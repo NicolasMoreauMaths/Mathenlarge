@@ -358,16 +358,446 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
   .side { flex-direction:column; }
   .card { min-width:unset; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   IDENTITÉ « CLUB D'ÉCHECS » — érable & parchemin (clair) / noyer & laiton (sombre)
+   ══════════════════════════════════════════════════════════════ */
+:root {
+  --bg:#efe3cf; --surface:#fbf5ea; --surface2:#f2e6d2; --border:#dcc6a3;
+  --text:#2b1d14; --muted:#86705a; --accent:#b0622f; --accent2:#8e4b22; --accent-soft:#f2dcc6;
+  --laiton:#b88a3e; --laiton-clair:#e3c47e;
+  --light-sq:#ead2a5; --dark-sq:#9c6a43;
+  --sel:rgba(214,120,52,.55); --last:rgba(236,186,84,.55); --check:rgba(214,64,52,.65);
+  --bois-1:#6b4428; --bois-2:#4a2c19; --bois-3:#2f1b0f;
+  --shadow:0 18px 50px rgba(70,40,15,.20);
+}
+:root[data-theme="dark"] {
+  --bg:#15100b; --surface:#211810; --surface2:#2b2016; --border:#3f2f20;
+  --text:#f3e8d6; --muted:#ab9576; --accent:#dc9a58; --accent2:#c27a3e; --accent-soft:#33251a;
+  --laiton:#d2ac63; --laiton-clair:#f0d898;
+  --light-sq:#e3c899; --dark-sq:#8e5d38;
+  --sel:rgba(226,132,62,.6); --last:rgba(240,190,80,.5); --check:rgba(226,74,60,.7);
+  --shadow:0 20px 56px rgba(0,0,0,.55);
+}
+body {
+  background:
+    radial-gradient(900px 520px at 50% -120px, color-mix(in srgb, var(--laiton) 22%, transparent), transparent 70%),
+    radial-gradient(700px 500px at 100% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment:fixed;
+}
+/* motif d'échiquier très discret dans le fond */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:-1; opacity:.035;
+  background:repeating-conic-gradient(var(--text) 0% 25%, transparent 0% 50%) 0 0/120px 120px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 30%, transparent 35%, #000 85%);
+          mask-image:radial-gradient(ellipse at 50% 30%, transparent 35%, #000 85%);
+}
+
+/* ── En-tête ── */
+header {
+  background:color-mix(in srgb, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border-bottom:1px solid color-mix(in srgb, var(--laiton) 45%, transparent);
+  position:sticky; top:0; z-index:100;
+}
+.brand .logo { width:42px; height:42px; display:flex; align-items:center; justify-content:center;
+  border-radius:12px; background:linear-gradient(145deg, var(--bois-1), var(--bois-3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15), 0 4px 12px rgba(0,0,0,.25); }
+.brand .logo img { width:34px; height:34px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+header h1 { font-size:1.55rem; font-weight:700; }
+header .sub { font-family:'DM Sans',sans-serif; font-size:.74rem; letter-spacing:.06em; text-transform:uppercase; color:var(--laiton); font-weight:700; }
+.engine-status { padding:6px 11px; border-radius:20px; background:var(--surface2); border:1px solid var(--border); }
+
+/* ── Accueil : héros ── */
+.club-hero { display:grid; grid-template-columns:1.05fr 1fr; align-items:center; gap:24px; max-width:1000px; margin:18px auto 6px; }
+.club-kicker { display:inline-flex; align-items:center; gap:8px; font-size:.74rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--laiton); }
+.club-kicker::before { content:''; width:26px; height:2px; background:var(--laiton); border-radius:2px; }
+.club-title { font-family:'Fraunces',serif; font-weight:700; font-size:clamp(2.2rem, 4.6vw, 3.6rem); line-height:1.02; letter-spacing:-.02em; margin:12px 0 14px; }
+.club-tag { font-size:1.05rem; color:var(--muted); line-height:1.55; max-width:420px; }
+.club-scene { position:relative; height:340px; display:flex; align-items:center; justify-content:center; perspective:1100px; }
+.club-halo { position:absolute; width:420px; height:260px; bottom:10px; border-radius:50%;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--laiton) 45%, transparent), transparent); filter:blur(18px); opacity:.7; }
+.club-board {
+  --cb:38px; position:relative; display:grid; grid-template-columns:repeat(8,var(--cb)); grid-template-rows:repeat(8,var(--cb));
+  padding:10px; border-radius:10px; transform-style:preserve-3d;
+  background:linear-gradient(135deg, var(--bois-1), var(--bois-2) 60%, var(--bois-3));
+  transform:rotateX(56deg) rotateZ(-34deg); 
+  box-shadow:0 0 0 1px rgba(0,0,0,.3), 12px 12px 0 #2a170b, 26px 30px 40px rgba(0,0,0,.35);
+  animation:club-flotte 7s ease-in-out infinite;
+}
+@keyframes club-flotte { 0%,100% { transform:rotateX(56deg) rotateZ(-34deg) translateZ(0); } 50% { transform:rotateX(56deg) rotateZ(-30deg) translateZ(10px); } }
+.cb-sq { position:relative; transform-style:preserve-3d; }
+.cb-l { background:var(--light-sq); } .cb-d { background:var(--dark-sq); }
+.cb-pc { position:absolute; left:50%; bottom:50%; width:118%; margin-left:-59%; transform-origin:50% 100%;
+  transform:rotateZ(34deg) rotateX(-90deg) translateY(12%); filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)); pointer-events:none; }
+
+/* ── Cartes de mode ── */
+.menu-grid { max-width:1000px; gap:20px; margin:26px auto 20px; }
+.mode-card {
+  position:relative; overflow:hidden; isolation:isolate; padding:28px 26px 22px; border-radius:22px;
+  color:var(--text); font-family:inherit;
+  background:linear-gradient(160deg, var(--surface), var(--surface2));
+  border:1.5px solid var(--border); display:flex; flex-direction:column; gap:6px; min-height:240px;
+}
+.mode-card::before { content:''; position:absolute; inset:0 0 auto 0; height:6px; z-index:1;
+  background:repeating-linear-gradient(90deg, var(--bois-1) 0 18px, var(--light-sq) 18px 36px); opacity:.9; }
+.mode-card::after { content:''; position:absolute; right:-60px; bottom:-60px; width:220px; height:220px; border-radius:50%; z-index:-1;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--laiton) 28%, transparent), transparent); }
+.mode-card:hover { transform:translateY(-5px); border-color:var(--laiton); box-shadow:0 24px 60px rgba(70,40,15,.25); }
+.mode-art { position:absolute; right:14px; top:22px; height:120px; width:150px; pointer-events:none; }
+.mode-art img { position:absolute; bottom:0; height:110px; filter:drop-shadow(0 10px 8px rgba(0,0,0,.3)); transition:transform .35s cubic-bezier(.34,1.56,.64,1); }
+.mode-art .ma-1 { right:46px; } .mode-art .ma-2 { right:0; height:88px; }
+.mode-duo .mode-art .ma-1 { right:62px; height:96px; } .mode-duo .mode-art .ma-2 { right:0; height:96px; }
+.mode-art .ma-flip { transform:scaleX(-1); }
+.mode-card:hover .ma-1 { transform:translateY(-8px) rotate(-6deg); }
+.mode-card:hover .ma-2 { transform:translateY(-4px) rotate(5deg); }
+.mode-card:hover .ma-2.ma-flip { transform:scaleX(-1) translateY(-4px) rotate(5deg); }
+.mode-kicker { font-size:.7rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:var(--laiton); margin-top:4px; }
+.mode-card h2 { font-size:1.55rem; font-weight:700; max-width:62%; }
+.mode-card p { max-width:70%; }
+.mode-foot { margin-top:auto; padding-top:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.mode-chip { font-size:.74rem; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:5px 11px; border-radius:20px; }
+.mode-go { font-weight:800; font-size:.9rem; color:#fff; padding:9px 16px; border-radius:12px;
+  background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* ── Conseil du club ── */
+.club-credit { text-align:center; font-size:.68rem; color:var(--muted); opacity:.75; margin:0 auto 90px; }
+.club-astuce { max-width:1000px; margin:0 auto 14px; display:flex; align-items:center; gap:16px; padding:16px 18px;
+  border-radius:18px; background:var(--surface); border:1.5px dashed color-mix(in srgb, var(--laiton) 60%, transparent); }
+.astuce-pion { width:44px; height:44px; flex-shrink:0; filter:drop-shadow(0 4px 3px rgba(0,0,0,.25)); }
+.astuce-corps { flex:1; min-width:0; }
+.astuce-titre { font-size:.7rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--laiton); }
+#astuce-txt { font-family:'Fraunces',serif; font-size:1.05rem; line-height:1.45; margin-top:2px; }
+#astuce-txt.astuce-in { animation:astuce-in .45s ease both; }
+@keyframes astuce-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.astuce-btn { flex-shrink:0; font-family:'DM Sans',sans-serif; font-weight:700; font-size:.82rem; color:var(--accent); background:transparent;
+  border:1.5px solid var(--border); border-radius:12px; padding:9px 13px; cursor:pointer; transition:all .15s; }
+.astuce-btn:hover { border-color:var(--accent); background:var(--accent-soft); }
+
+/* ── Plateau de jeu : cadre en bois, cases veinées ── */
+.board-wrap { padding:14px; border-radius:16px;
+  background:
+    repeating-linear-gradient(92deg, rgba(255,255,255,.035) 0 2px, transparent 2px 9px),
+    linear-gradient(145deg, var(--bois-1), var(--bois-2) 55%, var(--bois-3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 0 rgba(0,0,0,.35), 0 22px 50px rgba(40,20,5,.35), 0 0 0 1px rgba(0,0,0,.25); }
+#board { border:none; border-radius:4px; box-shadow:0 0 0 2px color-mix(in srgb, var(--laiton) 70%, transparent), 0 0 0 4px rgba(0,0,0,.35); }
+.sq.light { background:
+    repeating-linear-gradient(100deg, rgba(120,70,20,.045) 0 1px, transparent 1px 6px),
+    linear-gradient(160deg, color-mix(in srgb, var(--light-sq) 92%, #fff), var(--light-sq)); }
+.sq.dark  { background:
+    repeating-linear-gradient(100deg, rgba(0,0,0,.06) 0 1px, transparent 1px 5px),
+    linear-gradient(160deg, color-mix(in srgb, var(--dark-sq) 92%, #fff), var(--dark-sq)); }
+.sq.hl-lastmove { box-shadow:inset 0 0 0 1000px var(--last); }
+.sq.hl-selected { box-shadow:inset 0 0 0 1000px var(--sel), inset 0 0 0 3px color-mix(in srgb, var(--accent) 80%, #fff); }
+.sq.hl-check { box-shadow:inset 0 0 22px 6px var(--check); }
+.sq.hl-move::before { width:26%; height:26%; background:radial-gradient(circle, rgba(60,30,10,.42), rgba(60,30,10,.25)); box-shadow:0 0 0 2px rgba(255,240,210,.25); }
+.sq.hl-capture::after { box-shadow:inset 0 0 0 5px rgba(150,60,20,.45); }
+.sq .lbl-rank, .sq .lbl-file { font-family:'DM Sans',sans-serif; font-weight:800; font-size:.6rem; opacity:.75; }
+.piece { filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)); transition:transform .15s ease; }
+.sq:hover .piece { transform:translateY(-2px) scale(1.04); }
+.drag-ghost { filter:drop-shadow(0 14px 10px rgba(0,0,0,.45)); transform:translate(-50%,-58%) scale(1.12); }
+
+/* ── Barres des joueurs & pendules ── */
+.pbar { border-radius:14px; padding:9px 12px; background:var(--surface); border:1.5px solid var(--border); }
+.pbar.active { border-color:var(--laiton); box-shadow:0 0 0 3px color-mix(in srgb, var(--laiton) 22%, transparent); }
+.pavatar { width:30px; height:30px; background:linear-gradient(145deg, var(--bois-1), var(--bois-3)); box-shadow:inset 0 1px 0 rgba(255,255,255,.15); }
+.caps { display:flex; align-items:center; min-height:22px; }
+.caps img { width:20px; height:20px; margin-right:-6px; filter:drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.clock { background:#1d140d; color:#d9c4a2; border:1px solid #3a2a1c; border-radius:9px; padding:4px 10px; box-shadow:inset 0 2px 4px rgba(0,0,0,.5); }
+.clock.running { color:#ffc766; text-shadow:0 0 10px rgba(255,180,60,.55); }
+.clock.low { color:#ff7a5c; }
+
+/* ── Panneau latéral ── */
+.card { border-radius:16px; background:var(--surface); border:1.5px solid var(--border); }
+.card h3 { font-family:'DM Sans',sans-serif; font-size:.72rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; color:var(--laiton); }
+.card h3::before { content:''; width:10px; height:10px; border-radius:2px; transform:rotate(45deg); background:linear-gradient(135deg, var(--laiton-clair), var(--laiton)); flex-shrink:0; }
+#lvl-slider { height:8px; background:linear-gradient(to right, var(--accent) 0%, var(--laiton) var(--pct,0%), var(--border) var(--pct,0%), var(--border) 100%); }
+#lvl-slider::-webkit-slider-thumb { width:24px; height:24px; background:radial-gradient(circle at 35% 35%, var(--laiton-clair), var(--laiton)); border:3px solid var(--surface); }
+#lvl-slider::-moz-range-thumb { width:24px; height:24px; background:var(--laiton); }
+.col-btn { display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px 7px; border-radius:12px; }
+.col-btn img { width:30px; height:30px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.col-mix { display:flex; } .col-mix img { width:24px; height:30px; object-fit:cover; object-position:left; } .col-mix img + img { object-position:right; }
+.col-btn.on { background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 6px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn { border-radius:12px; }
+.btn.primary { background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+#status { font-family:'Fraunces',serif; font-size:.98rem; font-weight:600; border-radius:14px; border:1.5px solid var(--border);
+  background:linear-gradient(160deg, var(--surface), var(--surface2)); }
+#status.info { border-color:var(--laiton); color:var(--text); }
+#status.ok { color:var(--ok); } #status.err { color:var(--danger); }
+/* Feuille de partie : papier ligné */
+#movelist { font-family:'DM Mono',monospace; line-height:28px; padding:0 4px;
+  background:repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--border) 80%, transparent) 27px 28px); }
+.mnum { color:var(--laiton); font-weight:600; }
+.mcur { background:var(--accent-soft); }
+.roomcode-box { border:1.5px dashed var(--laiton); background:linear-gradient(160deg, var(--surface), var(--accent-soft)); }
+.roomcode-box .code { font-family:'Fraunces',serif; font-weight:700; color:var(--accent); }
+
+/* ── Fenêtres ── */
+.modal { border-radius:22px; border:1.5px solid var(--laiton); background:linear-gradient(160deg, var(--surface), var(--surface2)); }
+.modal h2 { font-weight:700; }
+.pbtn { border-radius:14px; background:var(--surface2); }
+.pbtn img { filter:drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
+
+/* ── Bouton Menu ── */
+.btn-retour-flottant { background:linear-gradient(135deg, var(--bois-1), var(--bois-3)); color:#f3e2c3; border:1px solid color-mix(in srgb, var(--laiton) 50%, transparent); }
+
+/* ── Responsive ── */
+@media (max-width:900px) {
+  .club-hero { grid-template-columns:1fr; text-align:center; gap:0; margin-top:6px; }
+  .club-tag { margin:0 auto; }
+  .club-kicker::before { display:none; }
+  .club-scene { height:300px; }
+  .side { gap:10px; }
+  #status { flex:1 1 100%; min-height:46px; }
+}
+@media (max-width:600px) {
+  .engine-status span { display:none; }
+  .engine-status { padding:8px; }
+  header .sub { font-size:.64rem; }
+  .brand .logo { width:36px; height:36px; } .brand .logo img { width:28px; height:28px; }
+  .club-scene { height:230px; margin-top:-6px; }
+  .club-board { --cb:26px; padding:7px; }
+  .club-halo { width:300px; height:180px; }
+  .menu-grid { margin-top:8px; }
+  .mode-card { min-height:0; padding:24px 20px 18px; }
+  .mode-art { height:64px; width:96px; top:16px; right:8px; }
+  .mode-art img { height:60px; } .mode-art .ma-1 { right:30px; } .mode-art .ma-2 { height:48px; }
+  .mode-duo .mode-art .ma-1 { right:38px; height:54px; } .mode-duo .mode-art .ma-2 { height:54px; }
+  .mode-card p { margin-top:4px; }
+  .mode-card h2 { font-size:1.3rem; max-width:65%; }
+  .mode-card p { max-width:100%; font-size:.86rem; }
+  .club-astuce { flex-wrap:wrap; }
+  .club-credit { margin-bottom:84px; }
+  .astuce-btn { width:100%; }
+  .board-wrap { padding:8px; border-radius:12px; }
+  .btn-retour-flottant { padding:0; width:46px; height:46px; justify-content:center; font-size:0; gap:0; border-radius:50%; }
+  .btn-retour-flottant svg { width:20px; height:20px; }
+  .wrap { padding-bottom:80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-board, #astuce-txt.astuce-in { animation:none !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   L'ÉCOLE DU CLUB — carte des chemins, leçons, étoiles
+   ══════════════════════════════════════════════════════════════ */
+/* ── Carte d'accueil, en grand, au-dessus des deux modes de jeu ── */
+.mode-ecole { grid-column:1/-1; min-height:0; flex-direction:row; align-items:center; gap:28px; padding:26px 30px 24px;
+  background:
+    radial-gradient(520px 260px at 12% 100%, color-mix(in srgb, var(--laiton) 30%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--surface), var(--surface2)); }
+.mode-ecole::after { display:none; }
+.ecole-parade { position:relative; flex-shrink:0; display:flex; align-items:flex-end; gap:0; padding:0 14px 14px; }
+.ecole-parade::after { content:''; position:absolute; left:0; right:0; bottom:0; height:16px; border-radius:6px;
+  background:linear-gradient(180deg, var(--bois-1), var(--bois-3)); box-shadow:0 10px 18px rgba(40,20,5,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.ecole-parade img { position:relative; z-index:1; margin:0 -5px; filter:drop-shadow(0 6px 4px rgba(0,0,0,.3)); transition:transform .4s cubic-bezier(.34,1.56,.64,1); }
+.ecole-parade img:nth-child(1){height:58px} .ecole-parade img:nth-child(2){height:72px} .ecole-parade img:nth-child(3){height:80px}
+.ecole-parade img:nth-child(4){height:76px} .ecole-parade img:nth-child(5){height:92px} .ecole-parade img:nth-child(6){height:100px}
+.mode-ecole:hover .ecole-parade img { transform:translateY(-10px); }
+.mode-ecole:hover .ecole-parade img:nth-child(2){transition-delay:.05s} .mode-ecole:hover .ecole-parade img:nth-child(3){transition-delay:.1s}
+.mode-ecole:hover .ecole-parade img:nth-child(4){transition-delay:.15s} .mode-ecole:hover .ecole-parade img:nth-child(5){transition-delay:.2s}
+.mode-ecole:hover .ecole-parade img:nth-child(6){transition-delay:.25s}
+.ecole-corps { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.mode-ecole h2, .mode-ecole p { max-width:none; }
+.mode-ecole p { max-width:560px; }
+.mode-ecole .mode-chip { background:linear-gradient(135deg, var(--bois-1), var(--bois-3)); color:var(--laiton-clair); }
+
+/* ── Écran de la carte ── */
+#screen-ecole, #screen-lecon { width:100%; max-width:1000px; margin:0 auto; }
+.ec-haut { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:2px 0 4px; }
+.ec-retour { background:none; border:none; color:var(--muted); cursor:pointer; font:700 .88rem 'DM Sans',sans-serif; padding:8px 2px; }
+.ec-retour:hover { color:var(--accent); }
+.ec-total { font-family:'Fraunces',serif; font-weight:700; font-size:1rem; padding:7px 15px; border-radius:20px; color:#f3e2c3;
+  background:linear-gradient(135deg, var(--bois-1), var(--bois-3)); border:1px solid color-mix(in srgb, var(--laiton) 60%, transparent);
+  box-shadow:0 6px 16px rgba(40,20,5,.25); }
+.ec-total span[aria-hidden], .ec-total b { color:var(--laiton-clair); }
+.ec-hero { text-align:center; margin:4px auto 22px; max-width:640px; }
+.ec-hero .club-kicker::after { content:''; width:26px; height:2px; background:var(--laiton); border-radius:2px; }
+.ec-hero h2 { font-family:'Fraunces',serif; font-weight:700; font-size:clamp(2rem, 4.4vw, 3rem); letter-spacing:-.02em; line-height:1.05; margin:8px 0 10px; }
+.ec-hero p { color:var(--muted); line-height:1.55; }
+
+.ec-chemin { --teinte:#c08a3a; position:relative; margin:0 0 22px; border-radius:24px; overflow:hidden; isolation:isolate;
+  background:linear-gradient(160deg, var(--surface), var(--surface2)); border:1.5px solid var(--border); box-shadow:var(--shadow); }
+.ec-chemin::before { content:''; position:absolute; inset:0 0 auto 0; height:6px; background:var(--teinte); }
+.ec-tete { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 16px; padding:20px 22px 6px; }
+.ec-num { width:58px; height:58px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1;
+  font-family:'Fraunces',serif; font-weight:700; font-size:1.6rem; color:#fff;
+  background:linear-gradient(145deg, color-mix(in srgb, var(--teinte) 85%, #fff), color-mix(in srgb, var(--teinte) 80%, #000));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px color-mix(in srgb, var(--teinte) 40%, transparent); }
+.ec-num small { font:800 .5rem 'DM Sans',sans-serif; letter-spacing:.12em; text-transform:uppercase; opacity:.85; margin-bottom:3px; }
+.ec-tete h3 { font-family:'Fraunces',serif; font-size:1.45rem; font-weight:700; line-height:1.1; }
+.ec-tete p { color:var(--muted); font-size:.9rem; margin-top:3px; }
+.ec-score { text-align:right; font-family:'Fraunces',serif; font-size:1.1rem; white-space:nowrap; }
+.ec-score b { color:color-mix(in srgb, var(--teinte) 80%, var(--text)); }
+.ec-score span { color:var(--muted); font-size:.9rem; }
+.ec-barre { display:block; width:120px; height:7px; margin:6px 0 0 auto; border-radius:4px; background:var(--border); overflow:hidden; }
+.ec-barre i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg, var(--teinte), var(--laiton-clair)); }
+.ec-sentier { position:relative; margin:6px 14px 16px; border-radius:18px; min-height:150px;
+  background:repeating-conic-gradient(color-mix(in srgb, var(--teinte) 8%, transparent) 0 25%, transparent 0 50%) 0 0/64px 64px; }
+.ec-route { position:absolute; inset:0; overflow:visible; pointer-events:none; }
+.ec-route path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.ec-route .r-fond { stroke:color-mix(in srgb, var(--teinte) 22%, var(--border)); stroke-width:16; }
+.ec-route .r-fait { stroke:var(--teinte); stroke-width:16; }
+.ec-route .r-pas { stroke:color-mix(in srgb, var(--surface) 85%, transparent); stroke-width:3; stroke-dasharray:1 12; }
+
+.ec-noeud { position:absolute; width:136px; margin-left:-68px; margin-top:-38px; display:flex; flex-direction:column; align-items:center; gap:4px;
+  background:none; border:0; padding:0; cursor:pointer; font-family:inherit; color:var(--text); z-index:1; }
+.ec-med { position:relative; width:76px; height:76px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+  background:radial-gradient(circle at 35% 28%, #fffaf0, var(--light-sq) 55%, color-mix(in srgb, var(--dark-sq) 55%, var(--light-sq)));
+  box-shadow:0 0 0 4px var(--teinte), 0 0 0 8px color-mix(in srgb, var(--teinte) 22%, transparent), 0 12px 20px rgba(40,20,5,.35), inset 0 -5px 0 rgba(0,0,0,.12); }
+.ec-med img { width:58px; height:58px; filter:drop-shadow(0 5px 3px rgba(0,0,0,.35)); }
+.ec-noeud:hover .ec-med { transform:translateY(-4px) scale(1.05); }
+.ec-lbl { font:800 .8rem/1.15 'DM Sans',sans-serif; text-align:center; padding:3px 9px; border-radius:9px; margin-top:4px;
+  background:color-mix(in srgb, var(--surface) 90%, transparent); box-shadow:0 2px 6px rgba(40,20,5,.12); }
+.ec-et { display:flex; gap:1px; font-size:1.05rem; line-height:1; }
+.ec-et i { font-style:normal; color:color-mix(in srgb, var(--muted) 40%, transparent); }
+.ec-et i.on { color:#f2b42c; text-shadow:0 1px 0 rgba(120,70,0,.45), 0 0 8px rgba(255,190,60,.45); }
+.ec-req { font:700 .7rem 'DM Sans',sans-serif; color:var(--muted); }
+.ec-verrou .ec-med { filter:grayscale(1); opacity:.55; box-shadow:0 0 0 4px var(--border), 0 8px 14px rgba(40,20,5,.2); }
+.ec-verrou .ec-lbl { color:var(--muted); }
+.ec-verrou:hover .ec-med { transform:none; }
+.ec-lock { position:absolute; right:-6px; bottom:-4px; width:28px; height:28px; border-radius:50%; background:var(--surface); box-shadow:0 2px 6px rgba(0,0,0,.25);
+  display:flex; align-items:center; justify-content:center; }
+.ec-lock::before { content:''; width:13px; height:15px; background:var(--muted);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M6 12V8a6 6 0 0 1 12 0v4' fill='none' stroke='black' stroke-width='3.4'/%3E%3Crect x='2' y='12' width='20' height='15' rx='4'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M6 12V8a6 6 0 0 1 12 0v4' fill='none' stroke='black' stroke-width='3.4'/%3E%3Crect x='2' y='12' width='20' height='15' rx='4'/%3E%3C/svg%3E") center/contain no-repeat; }
+.ec-courant .ec-med { animation:ec-appel 1.8s ease-in-out infinite; }
+.ec-courant::before { content:'À toi !'; position:absolute; top:-30px; left:50%; transform:translateX(-50%); z-index:2; white-space:nowrap;
+  font:800 .74rem 'DM Sans',sans-serif; color:#fff; padding:4px 10px; border-radius:10px; background:var(--teinte);
+  box-shadow:0 4px 10px color-mix(in srgb, var(--teinte) 45%, transparent); animation:ec-saute 1.4s ease-in-out infinite; }
+@keyframes ec-appel { 0%,100% { box-shadow:0 0 0 4px var(--teinte), 0 0 0 8px color-mix(in srgb, var(--teinte) 22%, transparent), 0 12px 20px rgba(40,20,5,.35), inset 0 -5px 0 rgba(0,0,0,.12); }
+  50% { box-shadow:0 0 0 4px var(--teinte), 0 0 0 16px color-mix(in srgb, var(--teinte) 0%, transparent), 0 12px 20px rgba(40,20,5,.35), inset 0 -5px 0 rgba(0,0,0,.12); } }
+@keyframes ec-saute { 0%,100% { transform:translate(-50%,0); } 50% { transform:translate(-50%,-5px); } }
+.ec-boss { margin-top:-48px; }
+.ec-boss .ec-med { width:96px; height:96px;
+  background:radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--bois-1) 70%, #fff), var(--bois-2) 60%, var(--bois-3));
+  box-shadow:0 0 0 4px var(--laiton), 0 0 0 9px color-mix(in srgb, var(--laiton) 30%, transparent), 0 14px 24px rgba(40,20,5,.4), inset 0 -6px 0 rgba(0,0,0,.25); }
+.ec-boss .ec-med img { width:72px; height:72px; }
+.ec-boss .ec-med::before { content:''; position:absolute; top:-20px; left:50%; width:34px; height:22px; margin-left:-17px;
+  background:linear-gradient(180deg, var(--laiton-clair), var(--laiton));
+  clip-path:polygon(0 100%, 0 25%, 25% 60%, 50% 0, 75% 60%, 100% 25%, 100% 100%); filter:drop-shadow(0 2px 1px rgba(0,0,0,.3)); }
+.ec-boss .ec-lbl { background:linear-gradient(135deg, var(--bois-1), var(--bois-3)); color:var(--laiton-clair); }
+.ec-boss.ec-courant::before { top:-52px; }
+.ec-ferme .ec-sentier { filter:grayscale(.85); opacity:.45; pointer-events:none; }
+.ec-ferme .ec-num { filter:grayscale(.8); }
+.ec-cadenas { display:inline-flex; align-items:center; gap:7px; margin-top:8px; font-weight:700; font-size:.8rem; color:var(--text);
+  padding:5px 11px; border-radius:10px; background:var(--surface); border:1.5px dashed var(--border); }
+.ec-cadenas::before { content:''; width:11px; height:13px; flex-shrink:0; background:var(--muted);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M6 12V8a6 6 0 0 1 12 0v4' fill='none' stroke='black' stroke-width='3.4'/%3E%3Crect x='2' y='12' width='20' height='15' rx='4'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M6 12V8a6 6 0 0 1 12 0v4' fill='none' stroke='black' stroke-width='3.4'/%3E%3Crect x='2' y='12' width='20' height='15' rx='4'/%3E%3C/svg%3E") center/contain no-repeat; }
+.ec-ferme .ec-sentier { min-height:0; }
+.ec-msg { position:fixed; left:50%; bottom:24px; z-index:150; transform:translate(-50%,20px); opacity:0; pointer-events:none; max-width:min(92vw,460px); text-align:center;
+  font-weight:700; font-size:.9rem; line-height:1.4; color:#f3e2c3; padding:12px 18px; border-radius:14px;
+  background:linear-gradient(135deg, var(--bois-1), var(--bois-3)); box-shadow:0 14px 34px rgba(0,0,0,.35); transition:opacity .25s, transform .25s; }
+.ec-msg.on { opacity:1; transform:translate(-50%,0); }
+
+/* ── Écran d'une leçon ── */
+.lecon { display:grid; grid-template-columns:auto minmax(270px,330px); grid-template-areas:"tete tete" "plateau cote";
+  gap:16px 26px; justify-content:center; align-items:start; }
+.lecon-tete { grid-area:tete; display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; }
+.lecon-id { display:flex; align-items:center; gap:12px; }
+.lecon-med { width:52px; height:52px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 35% 28%, #fffaf0, var(--light-sq) 60%, color-mix(in srgb, var(--dark-sq) 50%, var(--light-sq)));
+  box-shadow:0 0 0 3px var(--teinte), 0 6px 12px rgba(40,20,5,.3); }
+.lecon-med img { width:40px; height:40px; filter:drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
+.lecon-ch { font:800 .7rem 'DM Sans',sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--teinte); }
+.lecon-id h2 { font-family:'Fraunces',serif; font-size:1.55rem; font-weight:700; line-height:1.1; }
+.lecon-pas { margin-left:auto; display:flex; gap:6px; }
+.lecon-pas i { width:30px; height:7px; border-radius:4px; background:var(--border); transition:background .3s; }
+.lecon-pas i.fait { background:var(--ok); }
+.lecon-pas i.cur { background:var(--teinte); box-shadow:0 0 0 3px color-mix(in srgb, var(--teinte) 25%, transparent); }
+.lecon-plateau { grid-area:plateau; }
+#lboard { --lsq:min(var(--sq-size), calc((100vw - 64px) / 8)); display:grid; grid-template-columns:repeat(8,var(--lsq)); grid-template-rows:repeat(8,var(--lsq));
+  border-radius:4px; overflow:hidden; position:relative; touch-action:none; user-select:none; -webkit-user-select:none;
+  box-shadow:0 0 0 2px color-mix(in srgb, var(--laiton) 70%, transparent), 0 0 0 4px rgba(0,0,0,.35); }
+#lboard .sq { width:var(--lsq); height:var(--lsq); }
+#lboard.ec-faux { animation:ec-non .42s ease; }
+#lboard.ec-bravo { animation:ec-oui .9s ease; }
+@keyframes ec-non { 20%{transform:translateX(-7px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(2px)} }
+@keyframes ec-oui { 0%{box-shadow:0 0 0 2px var(--laiton), 0 0 0 4px rgba(0,0,0,.35)} 35%{box-shadow:0 0 0 4px #ffd45a, 0 0 34px 10px rgba(255,200,70,.65)} 100%{box-shadow:0 0 0 2px color-mix(in srgb, var(--laiton) 70%, transparent), 0 0 0 4px rgba(0,0,0,.35)} }
+.piece.ec-fixe { cursor:default; filter:drop-shadow(0 3px 2px rgba(0,0,0,.35)) saturate(.7); }
+.sq:hover .piece.ec-fixe { transform:none; }
+.sq.hl-indice { box-shadow:inset 0 0 0 4px #ffcf3f, inset 0 0 22px rgba(255,200,60,.75); animation:ec-indice .9s ease-in-out infinite alternate; }
+@keyframes ec-indice { to { box-shadow:inset 0 0 0 4px #ffcf3f, inset 0 0 6px rgba(255,200,60,.3); } }
+.ec-etoile { position:absolute; inset:17%; z-index:3; pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff2b0'/%3E%3Cstop offset='.55' stop-color='%23f7c531'/%3E%3Cstop offset='1' stop-color='%23d98e12'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7L1.9 9.2l7-1z' fill='url(%23g)' stroke='%239a5b08' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 3px 3px rgba(110,60,0,.45)); animation:ec-flotte 1.6s ease-in-out infinite alternate; }
+@keyframes ec-flotte { from { transform:translateY(2px) rotate(-6deg) scale(.96); } to { transform:translateY(-3px) rotate(6deg) scale(1.04); } }
+.ec-eclat { position:absolute; inset:-20%; z-index:6; pointer-events:none; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,226,120,.95) 0 18%, rgba(255,190,60,.55) 30%, transparent 62%); animation:ec-eclat .55s ease-out forwards; }
+@keyframes ec-eclat { from { transform:scale(.3); opacity:1; } to { transform:scale(1.5); opacity:0; } }
+.lecon-cote { grid-area:cote; display:flex; flex-direction:column; gap:12px; }
+.lecon-consigne { position:relative; padding:18px 18px 16px; border-radius:18px; background:var(--surface);
+  border:1.5px solid color-mix(in srgb, var(--teinte) 60%, var(--border)); box-shadow:var(--shadow); }
+.lecon-consigne::before { content:''; position:absolute; left:18px; top:-1.5px; width:46px; height:4px; border-radius:0 0 4px 4px; background:var(--teinte); }
+.lecon-etape { font:800 .7rem 'DM Sans',sans-serif; letter-spacing:.13em; text-transform:uppercase; color:var(--laiton); }
+#lecon-txt { font-family:'Fraunces',serif; font-size:1.16rem; line-height:1.45; margin-top:6px; }
+.lecon-fb { margin-top:10px; font-size:.9rem; font-weight:700; line-height:1.4; color:var(--muted); min-height:1.3em; }
+.lecon-fb:empty { display:none; }
+.lecon-fb.ok, .lecon-fb.err, .lecon-fb.info { padding:10px 12px; border-radius:12px; }
+.lecon-fb.ok { color:var(--ok); background:color-mix(in srgb, var(--ok) 13%, transparent); }
+.lecon-fb.err { color:var(--danger); background:color-mix(in srgb, var(--danger) 12%, transparent); }
+.lecon-fb.info { color:var(--text); background:color-mix(in srgb, #ffcf3f 22%, transparent); }
+.lecon-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.lecon-actions .btn { flex:1 1 auto; }
+.lecon-actions [hidden] { display:none !important; }
+#lecon-suite { flex-basis:100%; font-size:.98rem; padding:13px 16px; }
+.lecon-regle { padding:14px 16px; border-radius:16px; background:var(--surface); border:1.5px dashed color-mix(in srgb, var(--laiton) 60%, transparent); }
+.lecon-regle-t { font:800 .68rem 'DM Sans',sans-serif; letter-spacing:.13em; text-transform:uppercase; color:var(--laiton); }
+#lecon-regle { font-size:.9rem; line-height:1.5; margin-top:4px; }
+
+/* ── Bilan ── */
+.ec-bilan { max-width:400px; }
+.ec-bilan-et { display:flex; justify-content:center; gap:6px; margin:-4px 0 8px; }
+.ec-bilan-et i { font-style:normal; font-size:3.2rem; line-height:1; color:color-mix(in srgb, var(--muted) 30%, transparent); }
+.ec-bilan-et i:nth-child(2) { font-size:3.9rem; transform:translateY(-10px); }
+.ec-bilan-et i.on { color:#f2b42c; text-shadow:0 2px 0 #a8650a, 0 0 22px rgba(255,190,60,.6); animation:ec-gagne .55s cubic-bezier(.34,1.56,.64,1) both; }
+.ec-bilan-et i.on:nth-child(2) { animation-name:ec-gagne2; }
+@keyframes ec-gagne { from { transform:scale(0) rotate(-40deg); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes ec-gagne2 { from { transform:translateY(-10px) scale(0) rotate(-40deg); opacity:0; } to { transform:translateY(-10px); opacity:1; } }
+
+/* ── Responsive ── */
+@media (max-width:900px) {
+  .lecon { grid-template-columns:minmax(0,1fr); grid-template-areas:"tete" "consigne" "plateau" "actions" "regle"; justify-items:center; gap:12px; }
+  .lecon-tete, .lecon-consigne, .lecon-actions, .lecon-regle { width:100%; max-width:600px; }
+  .lecon-cote { display:contents; }
+  .lecon-consigne { grid-area:consigne; } .lecon-actions { grid-area:actions; } .lecon-regle { grid-area:regle; }
+  .lecon-pas { margin-left:0; }
+}
+@media (max-width:600px) {
+  .mode-ecole { flex-direction:column; align-items:stretch; gap:12px; padding:22px 18px 18px; }
+  .ecole-parade { align-self:center; padding:0 10px 11px; }
+  .ecole-parade::after { height:12px; }
+  .ecole-parade img:nth-child(1){height:40px} .ecole-parade img:nth-child(2){height:50px} .ecole-parade img:nth-child(3){height:56px}
+  .ecole-parade img:nth-child(4){height:53px} .ecole-parade img:nth-child(5){height:64px} .ecole-parade img:nth-child(6){height:70px}
+  .ec-tete { grid-template-columns:auto 1fr; padding:18px 16px 4px; }
+  .ec-score { grid-column:1/-1; display:flex; align-items:center; gap:6px; text-align:left; }
+  .ec-barre { flex:1; margin:0 0 0 8px; }
+  .ec-num { width:50px; height:50px; font-size:1.35rem; }
+  .ec-tete h3 { font-size:1.25rem; }
+  .ec-sentier { margin:4px 8px 12px; }
+  .ec-noeud { width:120px; margin-left:-60px; }
+  .ec-med { width:68px; height:68px; } .ec-med img { width:52px; height:52px; }
+  .ec-boss .ec-med { width:84px; height:84px; } .ec-boss .ec-med img { width:64px; height:64px; }
+  .lecon-id h2 { font-size:1.3rem; }
+  #lecon-txt { font-size:1.06rem; }
+  .lecon-actions .btn { min-width:0; }
+}
+@media (max-width:600px) { body.ec-ecole .btn-retour-flottant { display:none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ec-courant .ec-med, .ec-courant::before, .ec-etoile, .sq.hl-indice, #lboard.ec-faux, #lboard.ec-bravo, .ec-bilan-et i.on { animation:none !important; }
+}
 </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <span class="logo">♞</span>
+    <span class="logo" id="club-logo">♞</span>
     <div>
       <h1>Échecs</h1>
-      <div class="sub">mathenlarge · ch.21</div>
+      <div class="sub">Le club de Mathenlarge</div>
     </div>
   </div>
   <div class="head-right">
@@ -383,18 +813,53 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
 
   <!-- ░░░ ÉCRAN MENU ░░░ -->
   <div id="screen-menu">
+    <section class="club-hero">
+      <div class="club-hero-txt">
+        <span class="club-kicker">Le club d'échecs</span>
+        <h2 class="club-title">Chaque coup<br>se réfléchit.</h2>
+        <p class="club-tag">Affronte l'ordinateur à ton niveau, ou défie un camarade en ligne.</p>
+      </div>
+      <div class="club-scene" aria-hidden="true">
+        <div class="club-halo"></div>
+        <div class="club-board" id="club-board"></div>
+      </div>
+    </section>
+
     <div class="menu-grid">
-      <button class="mode-card" id="card-solo">
-        <span class="emoji">🤖</span>
+      <button class="mode-card mode-ecole" id="card-ecole">
+        <span class="ecole-parade" aria-hidden="true"><img data-p="wP" alt=""><img data-p="wN" alt=""><img data-p="wB" alt=""><img data-p="wR" alt=""><img data-p="wQ" alt=""><img data-p="wK" alt=""></span>
+        <span class="ecole-corps">
+          <span class="mode-kicker">Apprendre</span>
+          <h2>L'école du club</h2>
+          <p>Tu débutes ? Découvre comment bougent les pièces sur des cas concrets, puis relève des défis : échec et mat, fourchette, clouage… Gagne des étoiles et avance de chemin en chemin.</p>
+          <span class="mode-foot"><span class="mode-chip" id="ecole-chip">★ 0</span><span class="mode-go" id="ecole-go">Commencer <span aria-hidden="true">→</span></span></span>
+        </span>
+      </button>
+      <button class="mode-card mode-solo" id="card-solo">
+        <span class="mode-art" aria-hidden="true"><img data-p="bK" class="ma-1" alt=""><img data-p="bN" class="ma-2" alt=""></span>
+        <span class="mode-kicker">Seul</span>
         <h2>Contre l'ordinateur</h2>
         <p>Choisis un niveau de 1 à 20 et affronte le moteur Stockfish, du vrai débutant au joueur solide.</p>
+        <span class="mode-foot"><span class="mode-chip">20 niveaux</span><span class="mode-go">Jouer <span aria-hidden="true">→</span></span></span>
       </button>
-      <button class="mode-card" id="card-online">
-        <span class="emoji">🧑‍🤝‍🧑</span>
+      <button class="mode-card mode-duo" id="card-online">
+        <span class="mode-art" aria-hidden="true"><img data-p="wN" class="ma-1" alt=""><img data-p="bN" class="ma-2 ma-flip" alt=""></span>
+        <span class="mode-kicker">À deux</span>
         <h2>Contre un camarade</h2>
         <p>En ligne, sur deux appareils. Crée une partie, partage le code, et jouez chacun de votre côté en temps réel.</p>
+        <span class="mode-foot"><span class="mode-chip">Code à 4 lettres</span><span class="mode-go">Défier <span aria-hidden="true">→</span></span></span>
       </button>
     </div>
+
+    <div class="club-astuce">
+      <img data-p="wP" class="astuce-pion" alt="">
+      <div class="astuce-corps">
+        <span class="astuce-titre">Conseil du club</span>
+        <p id="astuce-txt"></p>
+      </div>
+      <button type="button" class="astuce-btn" id="astuce-next">Un autre conseil</button>
+    </div>
+    <p class="club-credit">Pièces « Staunty » de lichess.org par sadsnake1 — licence CC BY-NC-SA 4.0</p>
   </div>
 
   <!-- ░░░ LOBBY EN LIGNE ░░░ -->
@@ -402,7 +867,7 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
     <div class="lobby">
       <button class="back" id="lobby-back">← Retour au menu</button>
       <div class="card">
-        <h3>🧑‍🤝‍🧑 Jouer à deux, en ligne</h3>
+        <h3>Jouer à deux, en ligne</h3>
 
         <div id="lobby-choice">
           <button class="btn primary block" id="btn-create" style="margin-bottom:10px">➕ Créer une partie</button>
@@ -428,6 +893,46 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
     </div>
   </div>
 
+  <!-- ░░░ ÉCOLE : LA CARTE DES CHEMINS ░░░ -->
+  <div id="screen-ecole" style="display:none">
+    <div class="ec-haut">
+      <button class="ec-retour" id="ec-retour">← Le club</button>
+      <span class="ec-total" title="Étoiles gagnées"><span aria-hidden="true">★</span> <b id="ec-total">0</b> / <span id="ec-total-max">0</span></span>
+    </div>
+    <section class="ec-hero">
+      <span class="club-kicker">L'école du club</span>
+      <h2>Le chemin du joueur</h2>
+      <p>Chaque défi rapporte jusqu'à trois étoiles. Réussis le défi final d'un chemin pour ouvrir le suivant !</p>
+    </section>
+    <div id="ec-chemins"></div>
+    <p class="ec-msg" id="ec-msg" role="status"></p>
+  </div>
+
+  <!-- ░░░ ÉCOLE : UNE LEÇON ░░░ -->
+  <div id="screen-lecon" style="display:none">
+    <div class="lecon">
+      <div class="lecon-tete">
+        <button class="ec-retour" id="lecon-retour">← Le chemin</button>
+        <div class="lecon-id"><span class="lecon-med"><img id="lecon-ico" alt=""></span><div><span class="lecon-ch" id="lecon-ch"></span><h2 id="lecon-nom"></h2></div></div>
+        <div class="lecon-pas" id="lecon-pas" aria-hidden="true"></div>
+      </div>
+      <div class="lecon-plateau"><div class="board-wrap"><div id="lboard"></div></div></div>
+      <div class="lecon-cote">
+        <div class="lecon-consigne">
+          <span class="lecon-etape" id="lecon-etape"></span>
+          <p id="lecon-txt"></p>
+          <p class="lecon-fb" id="lecon-fb" aria-live="polite"></p>
+        </div>
+        <div class="lecon-actions">
+          <button class="btn" id="lecon-indice">💡 Indice</button>
+          <button class="btn" id="lecon-reset">↺ Recommencer</button>
+          <button class="btn primary" id="lecon-suite" hidden>Continuer →</button>
+        </div>
+        <div class="lecon-regle"><span class="lecon-regle-t">À retenir</span><p id="lecon-regle"></p></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ░░░ ÉCRAN JEU ░░░ -->
   <div id="screen-game" style="display:none">
     <div class="app">
@@ -449,7 +954,7 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
       <div class="side">
         <!-- Carte niveau (solo uniquement) -->
         <div class="card" id="card-level">
-          <h3>⚙️ Niveau</h3>
+          <h3>Niveau</h3>
           <div class="slider-wrap">
             <div class="slider-labels">
               <span id="lvl-label">Niveau 1</span>
@@ -463,17 +968,17 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
 
         <!-- Carte couleur (solo uniquement) -->
         <div class="card" id="card-color">
-          <h3>🎨 Couleur</h3>
+          <h3>Couleur</h3>
           <div class="col-btns">
-            <button class="col-btn on" data-col="white">♙ Blancs</button>
-            <button class="col-btn" data-col="black">♟ Noirs</button>
-            <button class="col-btn" data-col="random">🎲 Au hasard</button>
+            <button class="col-btn on" data-col="white"><img data-p="wK" alt=""><span>Blancs</span></button>
+            <button class="col-btn" data-col="black"><img data-p="bK" alt=""><span>Noirs</span></button>
+            <button class="col-btn" data-col="random"><span class="col-mix"><img data-p="wK" alt=""><img data-p="bK" alt=""></span><span>Au hasard</span></button>
           </div>
         </div>
 
         <!-- Carte partie -->
         <div class="card">
-          <h3>▶️ Partie</h3>
+          <h3>Partie</h3>
           <div class="actions">
             <button class="btn primary block" id="btn-new">▶ Nouvelle partie</button>
             <button class="btn block" id="btn-undo" disabled>↩ Annuler</button>
@@ -492,7 +997,7 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
         </div>
 
         <div class="card">
-          <h3>📜 Coups joués</h3>
+          <h3>Feuille de partie</h3>
           <div id="movelist"><span class="empty">Aucun coup joué</span></div>
         </div>
       </div>
@@ -517,6 +1022,16 @@ header .sub { font-size:.72rem; color:var(--muted); font-family:'DM Mono',monosp
     <h2>Promotion !</h2>
     <p>Choisis la pièce</p>
     <div class="promo-row" id="promo-row"></div>
+  </div>
+</div>
+
+<!-- Bilan d'un défi de l'école -->
+<div class="overlay" id="modal-ecole">
+  <div class="modal ec-bilan">
+    <div class="ec-bilan-et" id="ec-bilan-et"></div>
+    <h2 id="ec-bilan-t"></h2>
+    <p id="ec-bilan-p"></p>
+    <div class="mbts" id="ec-bilan-b"></div>
   </div>
 </div>
 
@@ -546,11 +1061,11 @@ if (FIREBASE_READY) {
 }
 
 /* ════════════════════════════════════════════════════════════════
-   1. IMAGES DES PIÈCES (jeu cburnett de Lichess)
+   1. IMAGES DES PIÈCES — jeu « Staunty » (lichess, par sadsnake1, adapté par shaack/cm-chessboard),
+      teinté ivoire / ébène et intégré au fichier : plus besoin d'accéder à lichess.org.
+      Licence : CC BY-NC-SA 4.0 — https://creativecommons.org/licenses/by-nc-sa/4.0/
    ════════════════════════════════════════════════════════════════ */
-const BASE='https://lichess1.org/assets/piece/cburnett/';
-const IMG={wK:BASE+'wK.svg',wQ:BASE+'wQ.svg',wR:BASE+'wR.svg',wB:BASE+'wB.svg',wN:BASE+'wN.svg',wP:BASE+'wP.svg',
-           bK:BASE+'bK.svg',bQ:BASE+'bQ.svg',bR:BASE+'bR.svg',bB:BASE+'bB.svg',bN:BASE+'bN.svg',bP:BASE+'bP.svg'};
+const IMG={wK:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC43ODAzMDMwMywwLDAsMC43ODAzMDMwMywwLjk5MjUwMDkxLDEuMzY2MzYzNikiPjxwYXRoIGQ9Im0gMjcuNjcsMTUuMjI1IHYgLTMuNTQ0IGggNC40NCBWIDcuMjUyIEggMjcuMTc1IFYgMy4zNiBIIDIyLjgxIHYgMy44OTMgaCAtNC45MzQgdiA0LjQzIGggNC40NCB2IDMuNTQzIgogICAgICAgICAgICAgIGZpbGw9IiNmM2U0YzgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzNiMjUxNiIvPjxyZWN0IHg9IjIwLjI5OSIgeT0iMTQuMjE1IiB3aWR0aD0iOS4zOTc5OTk4IiBoZWlnaHQ9IjIuNzg2OTk5OSIgcnk9IjEuMzk0MDAwMSIgZmlsbD0iI2YzZTRjOCIKICAgICAgICAgICAgICBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjM2IyNTE2Ii8+PHBhdGggZD0ibSAyNi40MTYsMTQuMjE1IGMgMC43MjUsMCAxLjMwOCwwLjYyMSAxLjMwOCwxLjM5MyAwLDAuNzczIC0wLjU4MywxLjM5NCAtMS4zMDgsMS4zOTQgaCAxLjk3NCBjIDAuNzI0LDAgMS4zMDgsLTAuNjIxIDEuMzA4LC0xLjM5MyAwLC0wLjc3MyAtMC41ODQsLTEuMzk0IC0xLjMwOCwtMS4zOTQgeiIKICAgICAgICAgICAgICBvcGFjaXR5PSIwLjE1Ii8+PHBhdGggZD0ibSAyMS42MzEsMTQuODQyIGMgLTAuNDAyLDAgLTAuNzI1LDAuMzQ1IC0wLjcyNSwwLjc3MyAwLDAuNDI3IDAuMzIzLDAuNzcyIDAuNzI1LDAuNzcyIGggMC44NzQgYyAtMC40MDIsMCAtMC43MjUsLTAuMzQ1IC0wLjcyNSwtMC43NzIgMCwtMC40MjggMC4zMjMsLTAuNzczIDAuNzI1LC0wLjc3MyB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48cGF0aCBkPSJtIDMzLjYzNSwzNi45ODYgYyAwLDAgNy43NzYsLTEzLjMxOCA2LjYxMywtMTUuOTE2IC0xLjE2NCwtMi41OTYgLTguNDgsLTQuNDk3IC0xNS4yNDgsLTQuNDk3IC02Ljc2OCwwIC0xNC4wODQsMS45IC0xNS4yNDgsNC40OTcgLTEuMTY0LDIuNTk3IDYuNjEyLDE1LjkxNiA2LjYxMiwxNS45MTYgeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMzYjI1MTYiLz48cGF0aCBkPSJtIDI0Ljk5NiwxNi41NzYgYyAxNS45MzgsMi42MjIgMTIuNTczLDkuMzU0IDYuNjQsMjIuNTQzIGwgMi4wMjgsLTEuNzI5IGMgMCwwIDcuNzQ3LC0xMy43MjMgNi41ODQsLTE2LjMyIC0xLjU0NSwtMi44MzMgLTcuNTAzLC00LjE1OSAtMTUuMjUyLC00LjQ5NCB6IgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJtIDIzLjc2NSwxNy4yOTUgYyAtMy45MDQsLTAuMTg0IC0xNC42MjEsMS44MDEgLTEzLjUwMyw1LjAxNyAwLjgxNywzLjcyNyAyLjc1NCw3LjI0NCA0LjUwOCwxMC41MDQgQyA5LjA4MywyMi40ODEgOC44MjgsMTkuMDQyIDIzLjc2NSwxNy4yOTUgWiBNIDIzLjM5MSwzLjk5NyAyMy4zNzUsNy4zMDkgaCAwLjU0NiBsIDAuMDE2LC0zLjMxMiB6IG0gLTQuOTMxLDMuODcgLTAuMDA4LDMuMjA4IGggMC43NzQgbCAwLjAwNywtMy4yMDggeiBtIDQuNDEzLDMuMjEzIDAuMDI1LDIuNDg2IGggMC41MiBMIDIzLjM5MywxMS4wOCBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48cGF0aCBkPSJtIDI2LjE4OSwzLjM1OCB2IDMuODk0IGggMC45ODcgViAzLjM1OCBaIG0gNC40NDEsMy44OTQgdiA0Ljk0NSBoIDEuNDggViA3LjI1MiBaIG0gLTQuNDQsNC40MjkgdiAyLjQ5MiBoIDEuNDggdiAtMi40OTIgeiIKICAgICAgICAgICAgICBvcGFjaXR5PSIwLjE1Ii8+PHBhdGggZD0ibSAyNSwzNi40NTcgYyAwLDAgLTkuMTMsMC4wNDggLTExLjY5MSwxLjYyIC0xLjcyNywxLjA2IC0yLjEzNSwzLjY1IC0xLjksNi4zMjMgaCAyNy4xODIgYyAwLjIzNSwtMi42NzIgLTAuMTcyLC01LjI2NCAtMS45LC02LjMyNCAtMi41NiwtMS41NyAtMTEuNjksLTEuNjE5IC0xMS42OSwtMS42MTkgeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjM2IyNTE2Ii8+PHBhdGggZD0ibSAyNSwzNy4xNDcgYyAwLDAgLTguNzEyLC0wLjEzNyAtMTEuNjI0LDEuNjY2IC0wLjM3LDAuMjI5IC0wLjcsMC44NCAtMC45NTQsMS4zOSAwLjI2MSwtMC4zMzEgMC41MDMsLTAuNjEzIDAuODg3LC0wLjg0OSAyLjU2LC0xLjU3MSAxMS42OTEsLTEuNjIgMTEuNjkxLC0xLjYyIDAsMCA5LjEzMiwwLjA0OSAxMS42OTIsMS42MiAwLjM5MSwwLjI0IDAuNTkyLDAuNTMyIDAuODU2LDAuODcgMC4wMjUsLTAuMDc2IC0wLjQwOSwtMS4xNTggLTEuMTQ0LC0xLjU5NiBDIDMzLjY0OCwzNy4xMzYgMjUsMzcuMTQ4IDI1LDM3LjE0OCBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48L2c+PC9zdmc+',wQ:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC44MTM3MDY2MSwwLDAsMC44MTM3MDY2MSwwLjE1NzMzNDcsLTAuMTM2Nzk3NTUpIj48cGF0aCBkPSJtIDI0Ljk1OSw1LjA5NCBhIDIuOTU4LDMuMzE2IDkwIDAgMCAtMy4zMTYsMi45NTggMi45NTgsMy4zMTYgOTAgMCAwIDMuMzE2LDIuOTU5IDIuOTU4LDMuMzE2IDkwIDAgMCAzLjMxNiwtMi45NTkgMi45NTgsMy4zMTYgOTAgMCAwIC0zLjMxNiwtMi45NTggeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMzYjI1MTYiLz48cGF0aCBkPSJNIDI0LjgzNiw1LjczMiBDIDI0LjQ2LDUuNTIyIDIxLjExMiw2LjUzOCAyMi42NTEsOS4zMDggMjIuNDE2LDcuNzYzIDIzLjA4OSw2LjEwNSAyNC44MzYsNS43MzIgWiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmYWYwIi8+PHBhdGggZD0ibSAyNC45NTksMTEuMDExIGMgLTYuNTA3LDAgLTkuNTk1LDUuODg0IC05LjU5NSwxMC4zNTggaCAxOS4yNjMgYyAwLC00LjQ3NCAtMy4xNiwtMTAuMzU4IC05LjY2OCwtMTAuMzU4IHoiCiAgICAgICAgICAgICAgZmlsbD0iI2YzZTRjOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjM2IyNTE2Ii8+PHBhdGggZD0ibSAxOC4xNjEsMTQuOTc3IGMgMS4wNDIsLTEuNDc4IDIuOTIsLTMuMjIgNi44NCwtMy4zOCAtMC4zMSwwLjI3NyAtNC43ODgsMS4xMzggLTYuODQsMy4zOCB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48cGF0aCBkPSJtIDI0LjgzNiw1LjAwNyBjIDAsMCAwLjA0NiwwLjIzOCAwLDAgMi40OCwxLjEyOSAyLjA1LDMuODQ3IDAuODE3LDUuNTQ3IDcuMzU0LDMuODAzIDIuMjEzLDguNjY5IDIuMjEyLDguNjY4IGggMi43MDEgYyAxLjc2MiwxLjI4NyA3LjIwOSwtMi43NDEgLTMuODM1LC04LjY3IDMuNTI4LC0zLjExNSAwLjA5NywtNS42MDYgLTEuODk1LC01LjU0NiB6IgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJtIDI1LDE1LjIyNSBjIC0xLjk3MSwwIC0yLjM0OCwyLjY1IC00LjEzNywyLjg2IC0xLjgyLDAuMjEzIC0zLjM4MSwtMi4zMTIgLTUuMjUsLTEuNzM3IC0xLjQ5NSwwLjQ2IC0wLjc3OCwyLjYgLTEuODA1LDMuMTc1IC0xLjQwMiwwLjc4NSAtMy4xODUsLTEuODMyIC01LjI5LC0wLjI5OCA2LjgzOCw4LjgyOSA4LjA4NSwxMi4zNzcgNy45ODMsMTguODE5IGggMTYuOTk4IGMgLTAuMTAzLC02LjQ0MyAxLjE0NCwtOS45OSA3Ljk4MywtMTguODIgLTIuMTA2LC0xLjUzMyAtMy44ODksMS4wODQgLTUuMjksMC4zIC0xLjAyNywtMC41NzYgLTAuMzExLC0yLjcxNiAtMS44MDYsLTMuMTc2IC0xLjg2OCwtMC41NzUgLTMuNDI5LDEuOTUgLTUuMjUsMS43MzYgLTEuNzg5LC0wLjIxIC0yLjE2NiwtMi44NiAtNC4xMzcsLTIuODYgeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMzYjI1MTYiLz48cGF0aCBkPSJtIDkuODk1LDE5LjM0IGMgLTAuMTM2LC0wLjAxIC0wLjMzMSwwLjA1NiAtMC40NTgsMC4wODUgMy4wODEsNC4xIDYuNTc1LDkuNTM3IDcuMDk5LDEyLjQxNyAtMS40MDcsLTQuOTMzIC0zLjI2NywtOS41NjIgLTYuMTQsLTEyLjQ3MiB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48cGF0aCBkPSJNIDM5Ljk3NCwxOC43MzUgQyAzMC40ODksMjguNzM4IDMwLjA1LDM2LjcyIDIzLjAzMywzOC4wNDUgaCAxMC40NzYgYyAtMC4xMDMsLTYuNDQzIDEuMTQ1LC05Ljk5IDcuOTgzLC0xOC44MTkgMCwwIC0wLjY4OCwtMC43NTYgLTEuNTE4LC0wLjQ5MSB6IgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJtIDE0LjkxMiwxOC45NDUgYyAwLjIwMywtMC4wODggMS4xODQsLTEuODA4IDEuOTgsLTEuOTUgLTEuNDIsLTAuMzQ2IC0xLjYxOCwtMC4wNDYgLTEuOTgsMS45NSB6IG0gNy41OTksLTEuMDY5IGMgMC45NTMsLTAuODQ3IDEuNjMzLC0yLjY1NSAzLjIzOCwtMS44NDUgLTAuNzk4LC0wLjIzIC0yLjIxNSwxLjA0IC0zLjIzOCwxLjg0NSB6IG0gOC42MDksMC4yNTcgYyAwLjIxLDAuMDcgMi4xNzYsLTEuNjQyIDIuODYyLC0xLjIxOCAwLDAgLTEuNDMsMS4xMiAtMi44NjIsMS4yMTggeiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmYWYwIi8+PHBhdGggZD0ibSAyNSwzNi40NTcgYyAwLDAgLTkuMTMsMC4wNDggLTExLjY5MSwxLjYyIC0xLjcyNywxLjA2IC0yLjEzNSwzLjY1IC0xLjksNi4zMjMgaCAyNy4xODIgYyAwLjIzNSwtMi42NzIgLTAuMTcyLC01LjI2NCAtMS45LC02LjMyNCAtMi41NiwtMS41NzEgLTExLjY5LC0xLjYyIC0xMS42OSwtMS42MiB6IgogICAgICAgICAgICAgIGZpbGw9IiNmM2U0YzgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMzYjI1MTYiLz48cGF0aCBkPSJtIDI1LDM3LjE0NyBjIDAsMCAtOC43MTIsLTAuMTM3IC0xMS42MjQsMS42NjYgLTAuMzcsMC4yMjkgLTAuNywwLjg0IC0wLjk1NCwxLjM5IDAuMjYxLC0wLjMzMSAwLjUwMiwtMC42MTMgMC44ODcsLTAuODQ5IDIuNTYsLTEuNTcxIDExLjY5MSwtMS42MiAxMS42OTEsLTEuNjIgMCwwIDkuMTMyLDAuMDQ5IDExLjY5MiwxLjYyIDAuMzkxLDAuMjQgMC41OTMsMC41MzIgMC44NTYsMC44NyAwLjAyNiwtMC4wNzYgLTAuNDA5LC0xLjE1OCAtMS4xNDQsLTEuNTk2IEMgMzMuNjQ4LDM3LjEzNiAyNSwzNy4xNDcgMjUsMzcuMTQ3IFoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmFmMCIvPjwvZz48L3N2Zz4=',wB:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC43NzU3Mzg3MSwwLDAsMC43NzU3Mzg3MSwxLjEwNjUwNDIsMS41NDE3NTgxKSI+PHBhdGggZD0ibSAyNSw1Ljc2NyBjIC0yLjEwNiwwIC0zLjgxMiwwLjg3OSAtMy44MTIsMS45NjMgbCAxLjUxNywyLjY1IEMgNi42NTUsMjQuNDcgMTYuOTk4LDM3LjUxNiAxNi45OTgsMzcuNTE2IGggMTYuMDA1IGMgMCwwIDcuMDUsLTguNjcyIDAuNzYzLC0xOS41MSBsIC0yLjk5LDQuODI3IGMgLTAuNjcsMS4wODQgLTEuOTYyLDEuNDkgLTIuODk3LDAuOTExIC0wLjkzNSwtMC41NzggLTEuMTQ3LC0xLjkxNyAtMC40NzcsLTMgbCAzLjg4NywtNi4yNzcgYSAzNS4zODIsMzUuMzgyIDAgMCAwIC0zLjk5MywtNC4wODYgbCAxLjUxNywtMi42NSBjIDAsLTEuMDg1IC0xLjcwNywtMS45NjQgLTMuODEyLC0xLjk2NCB6IgogICAgICAgICAgICAgIGZpbGw9IiNmM2U0YzgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMzYjI1MTYiLz48cGF0aCBkPSJtIDI1LDUuNzY3IGMgLTAuODE2LDAgLTEuNTcxLDAuMTM0IC0yLjE5MSwwLjM1OCA0LjMzOCwwLjg0OCA0Ljk3NiwxLjEyIDIuNTYsNC4zNTEgbCAzLjI0NiwzLjU2NyBjIC0zLjY1Nyw4LjI0IC0xLjYwNCw3Ljk5MSAtMS42MDQsNy45OTEgMCwwIDAuNjk2LC0yLjY0OCA0LjExMiwtNy43NjggQSAzNS42OTYsMzUuNjk2IDAgMCAwIDI3LjI5NiwxMC4zOCBMIDI4LjgxMiw3LjczIEMgMjguODEyLDYuNjQ2IDI3LjEwNiw1Ljc2NyAyNSw1Ljc2NyBaIG0gOC43NjUsMTIuMjM4IC0xLjAwOSwxLjUxMyBjIDMuNzM3LDguNDEzIC00LjEzNCwxNy45OTcgLTQuMTM0LDE3Ljk5NyBoIDQuMzgxIGMgMC4xNTgsMC4wMzQgNi45NTgsLTguODQ0IDAuNzYyLC0xOS41MSB6IgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJNIDE1LjE0NSwzMS43MjEgQyAxNC45MjUsMzEuNjkgMTEuNzIyLDIxLjkzNSAyMC44OTksMTIuOTcgMTguNTk3LDE0Ljg2NSAxMy43NjQsMjYuMTMzIDE1LjE0NSwzMS43MjEgWiBNIDIzLjI5MiwxMC4xOTYgMjEuODE1LDcuNjAyIGMgMCwwIDAuMjQyLC0wLjcyMiAxLjc4LC0xLjA0OCAtMS43MjYsMS4zNSAtMC45ODcsMS42NjMgLTAuMzAzLDMuNjQyIHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmFmMCIvPjxwYXRoIGQ9Im0gMjUsMzYuNDU3IGMgMCwwIC05LjEzLDAuMDQ4IC0xMS42OTEsMS42MiAtMS43MjcsMS4wNiAtMi4xMzUsMy42NSAtMS45LDYuMzIzIGggMjcuMTgyIGMgMC4yMzUsLTIuNjcyIC0wLjE3MiwtNS4yNjQgLTEuOSwtNi4zMjQgLTIuNTYsLTEuNTcgLTExLjY5LC0xLjYxOSAtMTEuNjksLTEuNjE5IHoiCiAgICAgICAgICAgICAgZmlsbD0iI2YzZTRjOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzNiMjUxNiIvPjxwYXRoIGQ9Im0gMjUsMzcuMTQ3IGMgMCwwIC04LjcxMiwtMC4xMzcgLTExLjYyNCwxLjY2NiAtMC4zNywwLjIyOSAtMC43LDAuODQgLTAuOTU0LDEuMzkgMC4yNjEsLTAuMzMxIDAuNTAyLC0wLjYxMyAwLjg4NywtMC44NSBDIDE1Ljg2OSwzNy43ODQgMjUsMzcuNzM2IDI1LDM3LjczNiBjIDAsMCA5LjEzMiwwLjA0OCAxMS42OTIsMS42MTkgMC4zOTEsMC4yNCAwLjU5MiwwLjUzMiAwLjg1NiwwLjg3IDAuMDI2LC0wLjA3NiAtMC40MDksLTEuMTU4IC0xLjE0NCwtMS41OTYgQyAzMy42NDgsMzcuMTM2IDI1LDM3LjE0NyAyNSwzNy4xNDcgWiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmYWYwIi8+PC9nPjwvc3ZnPg==',wN:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC43ODMzODg1LDAsMCwwLjc4MzMwMTU5LDEuMDMyMDMxMiwxLjE5OTY5OTYpIj48cGF0aCBkPSJtIDI1LjE5MiwyMy4wMTUgYyAtMC4xNjUsNi45NjcgLTExLjc1OCw1LjIxOSAtMTEuNTE2LDE4LjEwNCBsIDIyLjg2LDAuMTE4IEMgMzQuNDQyLDM0Ljc5NSA0Ni4yMjYsMTYuMDc3IDI0LjYwNSw4Ljk3OSB2IDAgYyAwLDAgLTIuNDM4LC0yLjYgLTUuOTY1LC0yLjgyMyBsIDAuMjIyLDMuNTM0IC00LjU1OCw0LjU4MiBjIC0yLjYzLDMuMTQ1IC04LjczNSw4LjM3OCAtNy43NTEsOS42MTEgMy4xMTUsNS4zMDQgNi4zMyw0LjQzMiA2LjMzLDQuNDMyIDQuMjQyLC00LjU0NCA1LjgyLC0yLjA5IDEyLjMxLC01LjMgeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2U9IiMzYjI1MTYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIi8+PHBhdGggZD0ibSAxOS4zMiwxNC42OTQgYyAtMC43NzYsMC44NiAtMC42OSwxLjExNiAtMC44MTQsMi4xNSAwLjgwNiwwLjEyMyAxLjUwNywwLjI0IDIuMjQ5LDAuMDY2IDIuMzgsLTEuMjYyIDAuMDc1LC0zLjQwMyAtMS40MzUsLTIuMjE2IHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4zNSIvPjxwYXRoIGQ9Im0gOS4xOTIsMjIuMTY2IGMgLTAuODUsMC40MDggLTAuOTk5LDAuOTYgLTEuMDU3LDEuNDc1IDAuNzI5LDAuNDE5IDEuODc3LC0wLjEyNSAyLjA0MSwtMS40MzEgeiIKICAgICAgICAgICAgICBvcGFjaXR5PSIwLjMiLz48cGF0aCBkPSJtIDguMTksMjUuMTUgYyAwLDAgMC42NTMsMS4xMzcgLTEuMTAxLC0xLjY0MSAwLjY1OSwtMS45NzcgOC4yNjMsLTkuMDggMTIuNDM4LC0xMy41MzQgTCAxOS4zNDMsNi44ODkgYyAwLDAgMS4wNjksMS42OSAxLjI0OCwzLjQ2OCBDIDE2LjIsMTQuNzQ3IDguMzcsMjEuMTkgNy43NjcsMjMuNTcgYyAwLjAyMywwLjY3NCAwLjI0LDEuMDI4IDAuNDIzLDEuNTggeiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmYWYwIi8+PHBhdGggZD0ibSAxMy4yNiwyOC4yNTcgYyAyLjAzLC0zLjMzNyA4LjM5MSwtMy4yMjQgMTEuOTMyLC01LjI0MiAwLjMyMywwLjEwMiAwLjEzLDEuMzcgMC4yNCwxLjIzIDAuODQ3LC0xLjA5IDIuOTI2LC0zLjI4IDAuODY4LC02Ljg3NSAwLjUyMiw1Ljk1OCAtMTMuNzE4LDUuNTkxIC0xNS44OSwxMC4zMDUgLTAuMiwwLjQzNiAyLjE4MiwwLjc5MyAyLjg1LDAuNTgyIHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xNSIvPjxwYXRoIGQ9Ik0gMjUuOCwyMy43ODEgQyAyNC43ODcsMjkuNTk0IDE2LjI1NSwyOS44OTggMTQuODEyLDM2LjQyMiAxNy42NDUsMzAuMDE2IDI1LjU3NCwzMC43MDggMjUuOCwyMy43ODEgWiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmYWYwIi8+PHBhdGggZD0ibSAxOC42NCw2LjE1NiBjIDAsMCAzLjA1MSwwLjczOCA0LjkwNCwzLjk4MiAyMC41LDcuMTU0IDcuNjQyLDI3LjkzNyA1Ljc4OSwzMS4wNzMgbCA3LjIwMywwLjAyNiBDIDM0LjU1LDM3Ljk5NCA0Ni4wODQsMTUuNjQgMjQuNjA2LDguOTggMjIuODMsNy45MSAyMS44MzcsNi4zNyAxOC42NCw2LjE1NSBaIgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJtIDI1LDM2LjQ1NyBjIDAsMCAtOS4xMywwLjA0OCAtMTEuNjkxLDEuNjIgLTEuNzI3LDEuMDYgLTIuMTM1LDMuNjUgLTEuOSw2LjMyMyBoIDI3LjE4MiBjIDAuMjM1LC0yLjY3MiAtMC4xNzIsLTUuMjY0IC0xLjksLTYuMzI0IC0yLjU2LC0xLjU3IC0xMS42OSwtMS42MTkgLTExLjY5LC0xLjYxOSB6IgogICAgICAgICAgICAgIGZpbGw9IiNmM2U0YzgiIHN0cm9rZT0iIzNiMjUxNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48cGF0aCBkPSJtIDI1LDM3LjE0NyBjIDAsMCAtOC43MTIsLTAuMTM3IC0xMS42MjQsMS42NjYgLTAuMzcsMC4yMjkgLTAuNywwLjg0IC0wLjk1NCwxLjM5IDAuMjYxLC0wLjMzMSAwLjUwMywtMC42MTMgMC44ODcsLTAuODQ5IEMgMTUuODcsMzcuNzgzIDI1LDM3LjczNCAyNSwzNy43MzQgYyAwLDAgOS4xMzIsMC4wNDkgMTEuNjkyLDEuNjIgMC4zOTEsMC4yNCAwLjU5MiwwLjUzMiAwLjg1NiwwLjg3IDAuMDI2LC0wLjA3NiAtMC40MDksLTEuMTU4IC0xLjE0NCwtMS41OTYgQyAzMy42NDgsMzcuMTM2IDI1LDM3LjE0OCAyNSwzNy4xNDggWiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmYWYwIi8+PC9nPjwvc3ZnPg==',wR:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC44NDI0NjY4NywwLDAsMC44NDI0NjY4NywtMS4wNjYyNjczLC0xLjQ2MTAwOTEpIj48cGF0aCBkPSJtIDE3LjkzMiwyMC40MTQgYyA0LjkwNiwtMC43NCA5LjU3OSwtMC41NzggMTQuMTM2LDAgTSAxNC4xODMsOS42NjIgYyAtMS4wNiw4Ljc2NyAxLjEwMywxMC42NzcgMy43NDgsMTAuNzUyIEwgMTQuNjE2LDM4LjU3MyBIIDM1LjM4MyBMIDMyLjA2NywyMC40MTQgYyAyLjY0NSwtMC4wNzQgNC44MDgsLTEuOTg1IDMuNzQ5LC0xMC43NTIgbCAtMy42MDgsLTAuNTMgLTEuMDczLDMuNjQ0IC0zLjE0MiwtMC4xIC0wLjUyMiwtMy43NTQgaCAtNC45NDUgbCAtMC41MiwzLjc1NCAtMy4xNDMsMC4xIC0xLjA3MywtMy42NDMgeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjM2IyNTE2Ii8+PHBhdGggZD0ibSAxNy45MzIsMjAuNDE0IGMgNi44MjgsMCAxMy4xMTgsMC40MDggMTQuOTQ4LDE2LjU3MiBsIDIuMzE5LDAuMzg2IC0zLjEzMSwtMTYuNDI4IEMgMzIuMDM2LDIwLjYzNiAyNS45OCwxOS4xMjEgMTcuOTMyLDIwLjQxNCBaIgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJtIDE0Ljc3NywxMC4yMTkgMi4yNzcsLTAuMjg2IGMgLTEuOTE0LDAuMzEyIC0yLjMxMyw1LjI5NiAtMi4zMTMsNS4yOTYgLTAuMjM4LC0wLjE3NyAtMC4xODgsLTQuOTAzIDAuMDM2LC01LjAxIHogTSAyNS4yNzYsOS41NSBjIC0xLjY0OCwwIC0yLjUyLDIuNzQ4IC0yLjUyLDIuNzQ4IGwgMC4zMzgsLTIuNzI5IHogbSA3LjM5NSwwLjI2NiAwLjkzNCwwLjExOCBjIC0wLjc4NSwwLjUgLTEuNTksMS45ODkgLTEuNTksMS45ODkgeiBtIC0xNC4xOTksMTEuMTQ4IDIuNjIsLTAuMjkzIGMgLTIuNjIsMC4yOTMgLTQuODg4LDEzLjExMyAtNC44ODgsMTMuMTEzIHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmFmMCIvPjxwYXRoIGQ9Im0gMzQuMDEzLDkuMzk4IGMgMC4zNTcsNi4zNjMgLTEuOTUsMTAuNjAzIC04LjA0MSwxMC41MzYgbCA0Ljc3NywwLjU2MyBjIDcuNTIzLDAuMzEgNS4xMDEsLTEwLjgwNiA1LjA2OCwtMTAuODM1IHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xNSIvPjxwYXRoIGQ9Im0gMjUsMzYuNDU3IGMgMCwwIC05LjEzLDAuMDQ4IC0xMS42OTEsMS42MiAtMS43MjcsMS4wNiAtMi4xMzUsMy42NSAtMS45LDYuMzIzIGggMjcuMTgyIGMgMC4yMzUsLTIuNjcyIC0wLjE3MiwtNS4yNjQgLTEuOSwtNi4zMjQgLTIuNTYsLTEuNTcgLTExLjY5LC0xLjYxOSAtMTEuNjksLTEuNjE5IHoiCiAgICAgICAgICAgICAgZmlsbD0iI2YzZTRjOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzNiMjUxNiIvPjxwYXRoIGQ9Im0gMjUsMzcuMTQ2IGMgMCwwIC04LjcxMiwtMC4xMzcgLTExLjYyNCwxLjY2NiAtMC4zNywwLjIyOSAtMC43LDAuODQgLTAuOTU0LDEuMzkgMC4yNjEsLTAuMzMxIDAuNTAzLC0wLjYxMyAwLjg4NywtMC44NDkgQyAxNS44NywzNy43ODIgMjUsMzcuNzMzIDI1LDM3LjczMyBjIDAsMCA5LjEzMiwwLjA0OSAxMS42OTIsMS42MiAwLjM5MSwwLjI0IDAuNTkyLDAuNTMyIDAuODU2LDAuODcgMC4wMjUsLTAuMDc2IC0wLjQwOSwtMS4xNTggLTEuMTQ0LC0xLjU5NiBDIDMzLjY0OCwzNy4xMzUgMjUsMzcuMTQ3IDI1LDM3LjE0NyBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48L2c+PC9zdmc+',wP:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC44MjAyOTg0OSwwLDAsMC44MjAyOTg0OSwtMC41MTIwMzMxLC0wLjUwNzIxNjkxKSI+PHBhdGggZD0ibSAyMS41MDMsMjcuNTk0IGggNi45OTQgTSAxOSwxNy41MDggYyAwLDEuNzMyIDAuNzEyLDMuMzg3IDEuOTY2LDQuNTg3IGwgLTMuNjUsMi4xIDAuNDMsMy4zOTkgaCA0LjMwNiBjIC0wLjc5NCwzLjU1OSAtMi43NTUsNy4zMyAtNS4wNjIsOC42MTcgLTIuMzA3LDEuMjg3IC01LjMsMy4wOTcgLTQuODQzLDguMTg5IGggMjUuNzA2IGMgMC40NTcsLTUuMDkyIC0yLjUzNSwtNi45MDIgLTQuODQyLC04LjE4OSAtMi4zMDcsLTEuMjg2IC00LjI2OCwtNS4wNTggLTUuMDYyLC04LjYxNyBoIDQuMzA2IGwgMC40MywtMy40IC0zLjY1LC0yLjA5OSBhIDYuMzUyLDYuMzUyIDAgMCAwIDEuOTY2LC00LjU4NyBjIDAsLTMuMzY3IC0yLjYyOCwtNS45MTIgLTYsLTUuOTEyIC0zLjM3MywwIC02LjAwMiwyLjU0NSAtNi4wMDEsNS45MTIgeiIKICAgICAgICAgICAgICBmaWxsPSIjZjNlNGM4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjM2IyNTE2Ii8+PHBhdGggZD0ibSAyNC45NjIsMTEuNTM3IGMgMS4xNywtMC40NTkgOS41MjcsNS45MDYgMC42NDcsMTAuNzczIGwgNC41MTIsMi4xIC0wLjU2MiwzLjEyNSBoIDIuNjU5IGwgMC40MjgsLTMuMzk5IC0zLjY1LC0yLjEgYyAxLjI1MywtMS4yIDEuOTYyLC0yLjU4IDEuOTY0LC00LjMxMiAtMC40NjgsLTUuNDE2IC01Ljk5OCwtNi4xODYgLTUuOTk4LC02LjE4NiB6IG0gLTIuOTQ5LDE1Ljk5OCBjIDQuNTAzLDcuOTM0IDkuNDcsOS45OTQgMTMuMDc0LDkuOTY1IEwgMzIuOTcyLDM2LjE1MyBDIDMwLjg5NywzNC42NjMgMjguMjQsMzEuMjk1IDI3LjkxLDI3LjUzNSBaIgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTUiLz48cGF0aCBkPSJtIDIxLjk4MywyMi4yMTMgLTEuNjQ3LDIuMzQ3IC0yLjM1NiwtMC4wMTQgNC4wMTMsLTIuMzI0IHogbSAyLjMyNCwtOS45NDYgYyAtMi41NDIsMC4xMzggLTUuNzMsMy4xNzMgLTQuMzg1LDYuOTE4IGwgMC4xOTksMC42NDMgYyAtMC4zMywtMy40ODkgMi4xMjcsLTcuMTE2IDQuMTg2LC03LjU2MSB6IG0gLTYuNDQ0LDI1LjM1OCBjIC0zLjk4NCwyLjMwNSAtNS4xMTcsNi4xNCAtNS4xMTcsNi4xNCAtMC4wMSwwIC0wLjU0OCwtNC4xNzUgMy45NTYsLTYuNjU0IDQuNTA0LC0yLjQ3OSA0LjgyMiwtNi4xNSA1Ljg2LC04Ljg5MyAtMC42MzYsMy43MDQgLTAuNzE1LDcuMTAyIC00LjY5OSw5LjQwNyB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZhZjAiLz48L2c+PC9zdmc+',bK:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC43ODAzMDMwMywwLDAsMC43ODAzMDMwMywwLjQ4NzkzNTcsMS4zNjYzNjM2KSI+PHBhdGggZD0ibSAyNy42NywxNS4yMjUgdiAtMy41NDQgaCA0LjQ0IFYgNy4yNTIgSCAyNy4xNzUgViAzLjM2IEggMjIuODEgdiAzLjg5MyBoIC00LjkzNCB2IDQuNDMgaCA0LjQ0IHYgMy41NDMiCiAgICAgICAgICAgICAgZmlsbD0iIzNkMmIyMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjMTQwYjA2Ii8+PHJlY3QgeD0iMjAuMjk5IiB5PSIxNC4yMTUiIHdpZHRoPSI5LjM5Nzk5OTgiIGhlaWdodD0iMi43ODY5OTk5IiByeT0iMS4zOTQwMDAxIiBmaWxsPSIjM2QyYjIwIgogICAgICAgICAgICAgIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMxNDBiMDYiLz48cGF0aCBkPSJtIDI2LjQxNiwxNC4yMTUgYyAwLjcyNSwwIDEuMzA4LDAuNjIxIDEuMzA4LDEuMzkzIDAsMC43NzMgLTAuNTgzLDEuMzk0IC0xLjMwOCwxLjM5NCBoIDEuOTc0IGMgMC43MjQsMCAxLjMwOCwtMC42MjEgMS4zMDgsLTEuMzkzIDAsLTAuNzczIC0wLjU4NCwtMS4zOTQgLTEuMzA4LC0xLjM5NCB6IgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTgiLz48cGF0aCBkPSJtIDIxLjYzMSwxNC44NDIgYyAtMC40MDIsMCAtMC43MjUsMC4zNDUgLTAuNzI1LDAuNzczIDAsMC40MjcgMC4zMjMsMC43NzIgMC43MjUsMC43NzIgaCAwLjg3NCBjIC0wLjQwMiwwIC0wLjcyNSwtMC4zNDUgLTAuNzI1LC0wLjc3MiAwLC0wLjQyOCAwLjMyMywtMC43NzMgMC43MjUsLTAuNzczIHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIvPjxwYXRoIGQ9Im0gMzMuNjM1LDM2Ljk4NiBjIDAsMCA3Ljc3NiwtMTMuMzE4IDYuNjEzLC0xNS45MTYgLTEuMTY0LC0yLjU5NiAtOC40OCwtNC40OTcgLTE1LjI0OCwtNC40OTcgLTYuNzY4LDAgLTE0LjA4NCwxLjkgLTE1LjI0OCw0LjQ5NyAtMS4xNjQsMi41OTcgNi42MTIsMTUuOTE2IDYuNjEyLDE1LjkxNiB6IgogICAgICAgICAgICAgIGZpbGw9IiMzZDJiMjAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzE0MGIwNiIvPjxwYXRoIGQ9Im0gMjQuOTk2LDE2LjU3NiBjIDE1LjkzOCwyLjYyMiAxMi41NzMsOS4zNTQgNi42NCwyMi41NDMgbCAyLjAyOCwtMS43MjkgYyAwLDAgNy43NDcsLTEzLjcyMyA2LjU4NCwtMTYuMzIgLTEuNTQ1LC0yLjgzMyAtNy41MDMsLTQuMTU5IC0xNS4yNTIsLTQuNDk0IHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xOCIvPjxwYXRoIGQ9Im0gMjMuNzY1LDE3LjI5NSBjIC0zLjkwNCwtMC4xODQgLTE0LjYyMSwxLjgwMSAtMTMuNTAzLDUuMDE3IDAuODE3LDMuNzI3IDIuNzU0LDcuMjQ0IDQuNTA4LDEwLjUwNCBDIDkuMDgzLDIyLjQ4MSA4LjgyOCwxOS4wNDIgMjMuNzY1LDE3LjI5NSBaIE0gMjMuMzkxLDMuOTk3IDIzLjM3NSw3LjMwOSBoIDAuNTQ2IGwgMC4wMTYsLTMuMzEyIHogbSAtNC45MzEsMy44NyAtMC4wMDgsMy4yMDggaCAwLjc3NCBsIDAuMDA3LC0zLjIwOCB6IG0gNC40MTMsMy4yMTMgMC4wMjUsMi40ODYgaCAwLjUyIEwgMjMuMzkzLDExLjA4IFoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIvPjxwYXRoIGQ9Im0gMjYuMTg5LDMuMzU4IHYgMy44OTQgaCAwLjk4NyBWIDMuMzU4IFogbSA0LjQ0MSwzLjg5NCB2IDQuOTQ1IGggMS40OCBWIDcuMjUyIFogbSAtNC40NCw0LjQyOSB2IDIuNDkyIGggMS40OCB2IC0yLjQ5MiB6IgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTgiLz48cGF0aCBkPSJtIDI1LDM2LjQ1NyBjIDAsMCAtOS4xMywwLjA0OCAtMTEuNjkxLDEuNjIgLTEuNzI3LDEuMDYgLTIuMTM1LDMuNjUgLTEuOSw2LjMyMyBoIDI3LjE4MiBjIDAuMjM1LC0yLjY3MiAtMC4xNzIsLTUuMjY0IC0xLjksLTYuMzI0IC0yLjU2LC0xLjU3IC0xMS42OSwtMS42MTkgLTExLjY5LC0xLjYxOSB6IgogICAgICAgICAgICAgIGZpbGw9IiMzZDJiMjAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMxNDBiMDYiLz48cGF0aCBkPSJtIDI1LDM3LjE0NyBjIDAsMCAtOC43MTIsLTAuMTM3IC0xMS42MjQsMS42NjYgLTAuMzcsMC4yMjkgLTAuNywwLjg0IC0wLjk1NCwxLjM5IDAuMjYxLC0wLjMzMSAwLjUwMywtMC42MTMgMC44ODcsLTAuODQ5IDIuNTYsLTEuNTcxIDExLjY5MSwtMS42MiAxMS42OTEsLTEuNjIgMCwwIDkuMTMyLDAuMDQ5IDExLjY5MiwxLjYyIDAuMzkxLDAuMjQgMC41OTIsMC41MzIgMC44NTYsMC44NyAwLjAyNSwtMC4wNzYgLTAuNDA5LC0xLjE1OCAtMS4xNDQsLTEuNTk2IEMgMzMuNjQ4LDM3LjEzNiAyNSwzNy4xNDggMjUsMzcuMTQ4IFoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIvPjwvZz48L3N2Zz4=',bQ:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC44MTM3MDY2MSwwLDAsMC44MTM3MDY2MSwtMC4zNDY3OTU1OCwtMC4xMzY3OTc0NykiPjxwYXRoIGQ9Im0gMjQuOTU5LDUuMDk0IGEgMi45NTgsMy4zMTYgOTAgMCAwIC0zLjMxNiwyLjk1OCAyLjk1OCwzLjMxNiA5MCAwIDAgMy4zMTYsMi45NTkgMi45NTgsMy4zMTYgOTAgMCAwIDMuMzE2LC0yLjk1OSAyLjk1OCwzLjMxNiA5MCAwIDAgLTMuMzE2LC0yLjk1OCB6IgogICAgICAgICAgICAgIGZpbGw9IiMzZDJiMjAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzE0MGIwNiIvPjxwYXRoIGQ9Ik0gMjQuODM2LDUuNzMyIEMgMjQuNDYsNS41MjIgMjEuMTEyLDYuNTM4IDIyLjY1MSw5LjMwOCAyMi40MTYsNy43NjMgMjMuMDg5LDYuMTA1IDI0LjgzNiw1LjczMiBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48cGF0aCBkPSJtIDI0Ljk1OSwxMS4wMTEgYyAtNi41MDcsMCAtOS41OTUsNS44ODQgLTkuNTk1LDEwLjM1OCBoIDE5LjI2MyBjIDAsLTQuNDc0IC0zLjE2LC0xMC4zNTggLTkuNjY4LC0xMC4zNTggeiIKICAgICAgICAgICAgICBmaWxsPSIjM2QyYjIwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS4yIiBzdHJva2U9IiMxNDBiMDYiLz48cGF0aCBkPSJtIDE4LjE2MSwxNC45NzcgYyAxLjA0MiwtMS40NzggMi45MiwtMy4yMiA2Ljg0LC0zLjM4IC0wLjMxLDAuMjc3IC00Ljc4OCwxLjEzOCAtNi44NCwzLjM4IHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIvPjxwYXRoIGQ9Im0gMjQuODM2LDUuMDA3IGMgMCwwIDAuMDQ2LDAuMjM4IDAsMCAyLjQ4LDEuMTI5IDIuMDUsMy44NDcgMC44MTcsNS41NDcgNy4zNTQsMy44MDMgMi4yMTMsOC42NjkgMi4yMTIsOC42NjggaCAyLjcwMSBjIDEuNzYyLDEuMjg3IDcuMjA5LC0yLjc0MSAtMy44MzUsLTguNjcgMy41MjgsLTMuMTE1IDAuMDk3LC01LjYwNiAtMS44OTUsLTUuNTQ2IHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xOCIvPjxwYXRoIGQ9Im0gMjUsMTUuMjI1IGMgLTEuOTcxLDAgLTIuMzQ4LDIuNjUgLTQuMTM3LDIuODYgLTEuODIsMC4yMTMgLTMuMzgxLC0yLjMxMiAtNS4yNSwtMS43MzcgLTEuNDk1LDAuNDYgLTAuNzc4LDIuNiAtMS44MDUsMy4xNzUgLTEuNDAyLDAuNzg1IC0zLjE4NSwtMS44MzIgLTUuMjksLTAuMjk4IDYuODM4LDguODI5IDguMDg1LDEyLjM3NyA3Ljk4MywxOC44MTkgaCAxNi45OTggYyAtMC4xMDMsLTYuNDQzIDEuMTQ0LC05Ljk5IDcuOTgzLC0xOC44MiAtMi4xMDYsLTEuNTMzIC0zLjg4OSwxLjA4NCAtNS4yOSwwLjMgLTEuMDI3LC0wLjU3NiAtMC4zMTEsLTIuNzE2IC0xLjgwNiwtMy4xNzYgLTEuODY4LC0wLjU3NSAtMy40MjksMS45NSAtNS4yNSwxLjczNiAtMS43ODksLTAuMjEgLTIuMTY2LC0yLjg2IC00LjEzNywtMi44NiB6IgogICAgICAgICAgICAgIGZpbGw9IiMzZDJiMjAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzE0MGIwNiIvPjxwYXRoIGQ9Im0gOS44OTUsMTkuMzQgYyAtMC4xMzYsLTAuMDEgLTAuMzMxLDAuMDU2IC0wLjQ1OCwwLjA4NSAzLjA4MSw0LjEgNi41NzUsOS41MzcgNy4wOTksMTIuNDE3IC0xLjQwNywtNC45MzMgLTMuMjY3LC05LjU2MiAtNi4xNCwtMTIuNDcyIHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIvPjxwYXRoIGQ9Ik0gMzkuOTc0LDE4LjczNSBDIDMwLjQ4OSwyOC43MzggMzAuMDUsMzYuNzIgMjMuMDMzLDM4LjA0NSBoIDEwLjQ3NiBjIC0wLjEwMywtNi40NDMgMS4xNDUsLTkuOTkgNy45ODMsLTE4LjgxOSAwLDAgLTAuNjg4LC0wLjc1NiAtMS41MTgsLTAuNDkxIHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xOCIvPjxwYXRoIGQ9Im0gMTQuOTEyLDE4Ljk0NSBjIDAuMjAzLC0wLjA4OCAxLjE4NCwtMS44MDggMS45OCwtMS45NSAtMS40MiwtMC4zNDYgLTEuNjE4LC0wLjA0NiAtMS45OCwxLjk1IHogbSA3LjU5OSwtMS4wNjkgYyAwLjk1MywtMC44NDcgMS42MzMsLTIuNjU1IDMuMjM4LC0xLjg0NSAtMC43OTgsLTAuMjMgLTIuMjE1LDEuMDQgLTMuMjM4LDEuODQ1IHogbSA4LjYwOSwwLjI1NyBjIDAuMjEsMC4wNyAyLjE3NiwtMS42NDIgMi44NjIsLTEuMjE4IDAsMCAtMS40MywxLjEyIC0yLjg2MiwxLjIxOCB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48cGF0aCBkPSJtIDI1LDM2LjQ1NyBjIDAsMCAtOS4xMywwLjA0OCAtMTEuNjkxLDEuNjIgLTEuNzI3LDEuMDYgLTIuMTM1LDMuNjUgLTEuOSw2LjMyMyBoIDI3LjE4MiBjIDAuMjM1LC0yLjY3MiAtMC4xNzIsLTUuMjY0IC0xLjksLTYuMzI0IC0yLjU2LC0xLjU3MSAtMTEuNjksLTEuNjIgLTExLjY5LC0xLjYyIHoiCiAgICAgICAgICAgICAgZmlsbD0iIzNkMmIyMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzE0MGIwNiIvPjxwYXRoIGQ9Im0gMjUsMzcuMTQ3IGMgMCwwIC04LjcxMiwtMC4xMzcgLTExLjYyNCwxLjY2NiAtMC4zNywwLjIyOSAtMC43LDAuODQgLTAuOTU0LDEuMzkgMC4yNjEsLTAuMzMxIDAuNTAyLC0wLjYxMyAwLjg4NywtMC44NDkgMi41NiwtMS41NzEgMTEuNjkxLC0xLjYyIDExLjY5MSwtMS42MiAwLDAgOS4xMzIsMC4wNDkgMTEuNjkyLDEuNjIgMC4zOTEsMC4yNCAwLjU5MywwLjUzMiAwLjg1NiwwLjg3IDAuMDI2LC0wLjA3NiAtMC40MDksLTEuMTU4IC0xLjE0NCwtMS41OTYgQyAzMy42NDgsMzcuMTM2IDI1LDM3LjE0NyAyNSwzNy4xNDcgWiIKICAgICAgICAgICAgICBmaWxsPSIjZmZmZmZmIiBvcGFjaXR5PSIwLjI1Ii8+PC9nPjwvc3ZnPg==',bB:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC4yMDUyNDc1MywwLDAsMC4yMDUyNDc1MywtMzEuNzU0NjE4LC00LjU5ODI4NzUpIj48cGF0aCBkPSJtIDI1Mi4xMzQ3LDUxLjcxMTg1NyBjIC03Ljk1OTY5LDAgLTE0LjQwNzU2LDMuMzIyMjA0IC0xNC40MDc1Niw3LjQxOTIxMiBsIDUuNzMzNTQsMTAuMDE1NzQ4IEMgMTgyLjc5OTI3LDEyMi40MDAzNiAyMjEuODkwOTIsMTcxLjcwODA4IDIyMS44OTA5MiwxNzEuNzA4MDggaCA2MC40OTEzNCBjIDAsMCAyNi42NDU2NywtMzIuNzc2MDYgMi44ODM3OCwtNzMuNzM4NTg1IGwgLTExLjMwMDc5LDE4LjI0Mzc3NSBjIC0yLjUzMjI4LDQuMDk3MDEgLTcuNDE1NDMsNS42MzE1IC0xMC45NDkyOSwzLjQ0MzE1IC0zLjUzMzg2LC0yLjE4NDU2IC00LjMzNTEyLC03LjI0NTM1IC0xLjgwMjgzLC0xMS4zMzg1OCBMIDI3NS45MDQxNSw4NC41OTM3NDcgQSAxMzMuNzI3MjUsMTMzLjcyNzI1IDAgMCAwIDI2MC44MTI1LDY5LjE1MDU5NyBsIDUuNzMzNTQsLTEwLjAxNTc0OCBjIDAsLTQuMTAwNzg4IC02LjQ1MTY1LC03LjQyMjk5MiAtMTQuNDA3NTYsLTcuNDIyOTkyIHoiCiAgICAgICAgICAgICAgZmlsbD0iIzNkMmIyMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSI0LjUzNTQzIiBzdHJva2U9IiMxNDBiMDYiLz48cGF0aCBkPSJtIDI1Mi4xMzQ3LDUxLjcxMTg1NyBjIC0zLjA4NDA5LDAgLTUuOTM3NjQsMC41MDY0NTYgLTguMjgwOTQsMS4zNTMwNzEgMTYuMzk1NTksMy4yMDUwMzkgMTguODA2OTIsNC4yMzMwNyA5LjY3NTU5LDE2LjQ0NDcyNCBsIDEyLjI2ODM0LDEzLjQ4MTU3NSBjIC0xMy44MjE3MywzMS4xNDMzMDMgLTYuMDYyMzYsMzAuMjAyMjAzIC02LjA2MjM2LDMwLjIwMjIwMyAwLDAgMi42MzA1NSwtMTAuMDA4MTkgMTUuNTQxNDIsLTI5LjM1OTM2OCBBIDEzNC45MTQwMiwxMzQuOTE0MDIgMCAwIDAgMjYwLjgxMjUsNjkuMTQ2ODE3IGwgNS43Mjk3NiwtMTAuMDE1NzQ4IGMgMCwtNC4wOTcwMDggLTYuNDQ3ODcsLTcuNDE5MjEyIC0xNC40MDc1NiwtNy40MTkyMTIgeiBtIDMzLjEyNzU2LDQ2LjI1Mzg1OCAtMy44MTM1NCw1LjcxODQyNSBjIDE0LjEyNDA5LDMxLjc5NzE3IC0xNS42MjQ1Nyw2OC4wMjAxNiAtMTUuNjI0NTcsNjguMDIwMTYgaCAxNi41NTgxMSBjIDAuNTk3MTYsMC4xMjg1IDI2LjI5Nzk1LC0zMy40MjYxNCAyLjg4LC03My43Mzg1ODUgeiIKICAgICAgICAgICAgICBvcGFjaXR5PSIwLjE4IiBzdHlsZT0ic3Ryb2tlLXdpZHRoOjMuNzc5NTMiLz48cGF0aCBkPSJtIDIxNC44ODc0NiwxNDkuODA1NzIgYyAtMC44MzE1LC0wLjExNzE3IC0xMi45MzczMywtMzYuOTg2NDYgMjEuNzQ3NCwtNzAuODY5OTI2IC04LjcwMDQ4LDcuMTYyMjA1IC0yNi45NjY5Myw0OS43NDk5MjYgLTIxLjc0NzQsNzAuODY5OTI2IHogTSAyNDUuNjc5MjcsNjguNDUxMzg0IDI0MC4wOTY5LDU4LjY0NzI5IGMgMCwwIDAuOTE0NjUsLTIuNzI4ODE5IDYuNzI3NTYsLTMuOTYwOTQ1IC02LjUyMzQ2LDUuMTAyMzYyIC0zLjczMDM5LDYuMjg1MzU0IC0xLjE0NTE5LDEzLjc2NTAzOSB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiIHN0eWxlPSJzdHJva2Utd2lkdGg6My43Nzk1MyIvPjxwYXRoIGQ9Im0gMjUyLjEzNDcsMTY3LjcwNTU2IGMgMCwwIC0zNC41MDcwOSwwLjE4MTQyIC00NC4xODY0Niw2LjEyMjgzIC02LjUyNzI0LDQuMDA2MyAtOC4wNjkyOSwxMy43OTUyOCAtNy4xODExLDIzLjg5Nzk2IGggMTAyLjczNTEyIGMgMC44ODgxOSwtMTAuMDk4OSAtMC42NTAwOCwtMTkuODk1NDQgLTcuMTgxMSwtMjMuOTAxNzQgLTkuNjc1NTksLTUuOTMzODUgLTQ0LjE4MjY4LC02LjExOTA1IC00NC4xODI2OCwtNi4xMTkwNSB6IgogICAgICAgICAgICAgIGZpbGw9IiMzZDJiMjAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iNC41MzU0MyIgc3Ryb2tlPSIjMTQwYjA2Ii8+PHBhdGggZD0ibSAyNTIuMTM0NywxNzAuMzEzNDMgYyAwLDAgLTMyLjkyNzI0LC0wLjUxNzc5IC00My45MzMyMyw2LjI5NjcgLTEuMzk4NDIsMC44NjU1MSAtMi42NDU2NywzLjE3NDggLTMuNjA1NjcsNS4yNTM1NCAwLjk4NjQ2LC0xLjI1MTAyIDEuODk3MzIsLTIuMzE2ODUgMy4zNTI0NCwtMy4yMTI2IDkuNjc1NTksLTUuOTMwMDggNDQuMTg2NDYsLTYuMTExNSA0NC4xODY0NiwtNi4xMTE1IDAsMCAzNC41MTQ2NSwwLjE4MTQyIDQ0LjE5MDI0LDYuMTE5MDYgMS40Nzc3OSwwLjkwNzA5IDIuMjM3NDgsMi4wMTA3MSAzLjIzNTI3LDMuMjg4MTkgMC4wOTgzLC0wLjI4NzI1IC0xLjU0NTgyLC00LjM3NjY5IC00LjMyMzc4LC02LjAzMjEzIC0xMC40MTYzOCwtNS42NDI4MyAtNDMuMTAxNzMsLTUuNjAxMjYgLTQzLjEwMTczLC01LjYwMTI2IHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIgc3R5bGU9InN0cm9rZS13aWR0aDozLjc3OTUzIi8+PC9nPjwvc3ZnPg==',bN:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC43ODMzODkxOSwwLDAsMC43ODMzODkxOSwwLjkyOTAyNjg0LDEuMTk3Njc3NykiPjxwYXRoIGQ9Im0gMjUuMTkyLDIzLjAxNSBjIC0wLjE2NSw2Ljk2NyAtMTEuNzU4LDUuMjE5IC0xMS41MTYsMTguMTA0IGwgMjIuODYsMC4xMTggQyAzNC40NDIsMzQuNzk1IDQ2LjIyNiwxNi4wNzcgMjQuNjA1LDguOTc5IHYgMCBjIDAsMCAtMi40MzgsLTIuNiAtNS45NjUsLTIuODIzIGwgMC4yMjIsMy41MzQgLTQuNTU4LDQuNTgyIGMgLTIuNjMsMy4xNDUgLTguNzM1LDguMzc4IC03Ljc1MSw5LjYxMSAzLjExNSw1LjMwNCA2LjMzLDQuNDMyIDYuMzMsNC40MzIgNC4yNDIsLTQuNTQ0IDUuODIsLTIuMDkgMTIuMzEsLTUuMyB6IgogICAgICAgICAgICAgIGZpbGw9IiMzZDJiMjAiIHN0cm9rZT0iIzE0MGIwNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48cGF0aCBkPSJtIDE5LjMyLDE0LjY5NCBjIC0wLjc3NiwwLjg2IC0wLjY5LDEuMTE2IC0wLjgxNCwyLjE1IDAuODA2LDAuMTIzIDEuNTA3LDAuMjQgMi4yNDksMC4wNjYgMi4zOCwtMS4yNjIgMC4wNzUsLTMuNDAzIC0xLjQzNSwtMi4yMTYgeiIKICAgICAgICAgICAgICBvcGFjaXR5PSIwLjQiLz48cGF0aCBkPSJtIDkuMTkyLDIyLjE2NiBjIC0wLjg1LDAuNDA4IC0wLjk5OSwwLjk2IC0xLjA1NywxLjQ3NSAwLjcyOSwwLjQxOSAxLjg3NywtMC4xMjUgMi4wNDEsLTEuNDMxIHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4zNSIvPjxwYXRoIGQ9Im0gOC4xOSwyNS4xNSBjIDAsMCAwLjY1MywxLjEzNyAtMS4xMDEsLTEuNjQxIDAuNjU5LC0xLjk3NyA4LjI2MywtOS4wOCAxMi40MzgsLTEzLjUzNCBMIDE5LjM0Myw2Ljg4OSBjIDAsMCAxLjA2OSwxLjY5IDEuMjQ4LDMuNDY4IEMgMTYuMiwxNC43NDcgOC4zNywyMS4xOSA3Ljc2NywyMy41NyBjIDAuMDIzLDAuNjc0IDAuMjQsMS4wMjggMC40MjMsMS41OCB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48cGF0aCBkPSJtIDEzLjI2LDI4LjI1NyBjIDIuMDMsLTMuMzM3IDguMzkxLC0zLjIyNCAxMS45MzIsLTUuMjQyIDAuMzIzLDAuMTAyIDAuMTMsMS4zNyAwLjI0LDEuMjMgMC44NDcsLTEuMDkgMi45MjYsLTMuMjggMC44NjgsLTYuODc1IDAuNTIyLDUuOTU4IC0xMy43MTgsNS41OTEgLTE1Ljg5LDEwLjMwNSAtMC4yLDAuNDM2IDIuMTgyLDAuNzkzIDIuODUsMC41ODIgeiIKICAgICAgICAgICAgICBvcGFjaXR5PSIwLjE4Ii8+PHBhdGggZD0iTSAyNS44LDIzLjc4MSBDIDI0Ljc4NywyOS41OTQgMTYuMjU1LDI5Ljg5OCAxNC44MTIsMzYuNDIyIDE3LjY0NSwzMC4wMTYgMjUuNTc0LDMwLjcwOCAyNS44LDIzLjc4MSBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48cGF0aCBkPSJtIDE4LjY0LDYuMTU2IGMgMCwwIDMuMDUxLDAuNzM4IDQuOTA0LDMuOTgyIDIwLjUsNy4xNTQgNy42NDIsMjcuOTM3IDUuNzg5LDMxLjA3MyBsIDcuMjAzLDAuMDI2IEMgMzQuNTUsMzcuOTk0IDQ2LjA4NCwxNS42NCAyNC42MDYsOC45OCAyMi44Myw3LjkxIDIxLjgzNyw2LjM3IDE4LjY0LDYuMTU1IFoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xOCIvPjxwYXRoIGQ9Im0gMjUsMzYuNDU3IGMgMCwwIC05LjEzLDAuMDQ4IC0xMS42OTEsMS42MiAtMS43MjcsMS4wNiAtMi4xMzUsMy42NSAtMS45LDYuMzIzIGggMjcuMTgyIGMgMC4yMzUsLTIuNjcyIC0wLjE3MiwtNS4yNjQgLTEuOSwtNi4zMjQgLTIuNTYsLTEuNTcgLTExLjY5LC0xLjYxOSAtMTEuNjksLTEuNjE5IHoiCiAgICAgICAgICAgICAgZmlsbD0iIzNkMmIyMCIgc3Ryb2tlPSIjMTQwYjA2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIvPjxwYXRoIGQ9Im0gMjUsMzcuMTQ3IGMgMCwwIC04LjcxMiwtMC4xMzcgLTExLjYyNCwxLjY2NiAtMC4zNywwLjIyOSAtMC43LDAuODQgLTAuOTU0LDEuMzkgMC4yNjEsLTAuMzMxIDAuNTAzLC0wLjYxMyAwLjg4NywtMC44NDkgQyAxNS44NywzNy43ODMgMjUsMzcuNzM0IDI1LDM3LjczNCBjIDAsMCA5LjEzMiwwLjA0OSAxMS42OTIsMS42MiAwLjM5MSwwLjI0IDAuNTkyLDAuNTMyIDAuODU2LDAuODcgMC4wMjYsLTAuMDc2IC0wLjQwOSwtMS4xNTggLTEuMTQ0LC0xLjU5NiBDIDMzLjY0OCwzNy4xMzYgMjUsMzcuMTQ4IDI1LDM3LjE0OCBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48L2c+PC9zdmc+',bR:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC44NDI0NjY4NywwLDAsMC44NDI0NjY4NywtMS4xMTc3NjczLC0xLjQ2MDgxNzkpIj48cGF0aCBkPSJtIDE3LjkzMiwyMC40MTQgYyA0LjkwNiwtMC43NCA5LjU3OSwtMC41NzggMTQuMTM2LDAgTSAxNC4xODMsOS42NjIgYyAtMS4wNiw4Ljc2NyAxLjEwMywxMC42NzcgMy43NDgsMTAuNzUyIEwgMTQuNjE2LDM4LjU3MyBIIDM1LjM4MyBMIDMyLjA2NywyMC40MTQgYyAyLjY0NSwtMC4wNzQgNC44MDgsLTEuOTg1IDMuNzQ5LC0xMC43NTIgbCAtMy42MDgsLTAuNTMgLTEuMDczLDMuNjQ0IC0zLjE0MiwtMC4xIC0wLjUyMiwtMy43NTQgaCAtNC45NDUgbCAtMC41MiwzLjc1NCAtMy4xNDMsMC4xIC0xLjA3MywtMy42NDMgeiIKICAgICAgICAgICAgICBmaWxsPSIjM2QyYjIwIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjMTQwYjA2Ii8+PHBhdGggZD0ibSAxNy45MzIsMjAuNDE0IGMgNi44MjgsMCAxMy4xMTgsMC40MDggMTQuOTQ4LDE2LjU3MiBsIDIuMzE5LDAuMzg2IC0zLjEzMSwtMTYuNDI4IEMgMzIuMDM2LDIwLjYzNiAyNS45OCwxOS4xMjEgMTcuOTMyLDIwLjQxNCBaIgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTgiLz48cGF0aCBkPSJtIDE0Ljc3NywxMC4yMTkgMi4yNzcsLTAuMjg2IGMgLTEuOTE0LDAuMzEyIC0yLjMxMyw1LjI5NiAtMi4zMTMsNS4yOTYgLTAuMjM4LC0wLjE3NyAtMC4xODgsLTQuOTAzIDAuMDM2LC01LjAxIHogTSAyNS4yNzYsOS41NSBjIC0xLjY0OCwwIC0yLjUyLDIuNzQ4IC0yLjUyLDIuNzQ4IGwgMC4zMzgsLTIuNzI5IHogbSA3LjM5NSwwLjI2NiAwLjkzNCwwLjExOCBjIC0wLjc4NSwwLjUgLTEuNTksMS45ODkgLTEuNTksMS45ODkgeiBtIC0xNC4xOTksMTEuMTQ4IDIuNjIsLTAuMjkzIGMgLTIuNjIsMC4yOTMgLTQuODk1LDEzLjA1MyAtNC45MDYsMTMuMTEzIHoiCiAgICAgICAgICAgICAgZmlsbD0iI2ZmZmZmZiIgb3BhY2l0eT0iMC4yNSIvPjxwYXRoIGQ9Im0gMzQuMDEzLDkuMzk4IGMgMC4zNTcsNi4zNjMgLTEuOTUsMTAuNjAzIC04LjA0MSwxMC41MzYgbCA0Ljc3NywwLjU2MyBjIDcuNTIzLDAuMzEgNS4xMDEsLTEwLjgwNiA1LjA2OCwtMTAuODM1IHoiCiAgICAgICAgICAgICAgb3BhY2l0eT0iMC4xOCIvPjxwYXRoIGQ9Im0gMjUsMzYuNDU3IGMgMCwwIC05LjEzLDAuMDQ4IC0xMS42OTEsMS42MiAtMS43MjcsMS4wNiAtMi4xMzUsMy42NSAtMS45LDYuMzIzIGggMjcuMTgyIGMgMC4yMzUsLTIuNjcyIC0wLjE3MiwtNS4yNjQgLTEuOSwtNi4zMjQgLTIuNTYsLTEuNTcgLTExLjY5LC0xLjYxOSAtMTEuNjksLTEuNjE5IHoiCiAgICAgICAgICAgICAgZmlsbD0iIzNkMmIyMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIxLjIiIHN0cm9rZT0iIzE0MGIwNiIvPjxwYXRoIGQ9Im0gMjUsMzcuMTQ2IGMgMCwwIC04LjcxMiwtMC4xMzcgLTExLjYyNCwxLjY2NiAtMC4zNywwLjIyOSAtMC43LDAuODQgLTAuOTU0LDEuMzkgMC4yNjEsLTAuMzMxIDAuNTAzLC0wLjYxMyAwLjg4NywtMC44NDkgQyAxNS44NywzNy43ODIgMjUsMzcuNzMzIDI1LDM3LjczMyBjIDAsMCA5LjEzMiwwLjA0OSAxMS42OTIsMS42MiAwLjM5MSwwLjI0IDAuNTkyLDAuNTMyIDAuODU2LDAuODcgMC4wMjUsLTAuMDc2IC0wLjQwOSwtMS4xNTggLTEuMTQ0LC0xLjU5NiBDIDMzLjY0OCwzNy4xMzUgMjUsMzcuMTQ3IDI1LDM3LjE0NyBaIgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48L2c+PC9zdmc+',bP:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PGcgdHJhbnNmb3JtPSJtYXRyaXgoMC44MjAyOTg0OSwwLDAsMC44MjAyOTg0OSwtMC41NjM1MzMxLC0wLjUwNzAyNTc2KSI+PHBhdGggZD0ibSAyMS41MDMsMjcuNTk0IGggNi45OTQgTSAxOSwxNy41MDggYyAwLDEuNzMyIDAuNzEyLDMuMzg3IDEuOTY2LDQuNTg3IGwgLTMuNjUsMi4xIDAuNDMsMy4zOTkgaCA0LjMwNiBjIC0wLjc5NCwzLjU1OSAtMi43NTUsNy4zMyAtNS4wNjIsOC42MTcgLTIuMzA3LDEuMjg3IC01LjMsMy4wOTcgLTQuODQzLDguMTg5IGggMjUuNzA2IGMgMC40NTcsLTUuMDkyIC0yLjUzNSwtNi45MDIgLTQuODQyLC04LjE4OSAtMi4zMDcsLTEuMjg2IC00LjI2OCwtNS4wNTggLTUuMDYyLC04LjYxNyBoIDQuMzA2IGwgMC40MywtMy40IC0zLjY1LC0yLjA5OSBhIDYuMzUyLDYuMzUyIDAgMCAwIDEuOTY2LC00LjU4NyBjIDAsLTMuMzY3IC0yLjYyOCwtNS45MTIgLTYsLTUuOTEyIC0zLjM3MywwIC02LjAwMiwyLjU0NSAtNi4wMDEsNS45MTIgeiIKICAgICAgICAgICAgICBmaWxsPSIjM2QyYjIwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuMiIgc3Ryb2tlPSIjMTQwYjA2Ii8+PHBhdGggZD0ibSAyNC45NjIsMTEuNTM3IGMgMS4xNywtMC40NTkgOS41MjcsNS45MDYgMC42NDcsMTAuNzczIGwgNC41MTIsMi4xIC0wLjU2MiwzLjEyNSBoIDIuNjU5IGwgMC40MjgsLTMuMzk5IC0zLjY1LC0yLjEgYyAxLjI1MywtMS4yIDEuOTYyLC0yLjU4IDEuOTY0LC00LjMxMiAtMC40NjgsLTUuNDE2IC01Ljk5OCwtNi4xODYgLTUuOTk4LC02LjE4NiB6IG0gLTIuOTQ5LDE1Ljk5OCBjIDQuNTAzLDcuOTM0IDkuNDcsOS45OTQgMTMuMDc0LDkuOTY1IEwgMzIuOTcyLDM2LjE1MyBDIDMwLjg5NywzNC42NjMgMjguMjQsMzEuMjk1IDI3LjkxLDI3LjUzNSBaIgogICAgICAgICAgICAgIG9wYWNpdHk9IjAuMTgiLz48cGF0aCBkPSJtIDIxLjk4MywyMi4yMTMgLTEuNjQ3LDIuMzQ3IC0yLjM1NiwtMC4wMTQgNC4wMTMsLTIuMzI0IHogbSAyLjMyNCwtOS45NDYgYyAtMi41NDIsMC4xMzggLTUuNzMsMy4xNzMgLTQuMzg1LDYuOTE4IGwgMC4xOTksMC42NDMgYyAtMC4zMywtMy40ODkgMi4xMjcsLTcuMTE2IDQuMTg2LC03LjU2MSB6IG0gLTYuNDQ0LDI1LjM1OCBjIC0zLjk4NCwyLjMwNSAtNS4xMTcsNi4xNCAtNS4xMTcsNi4xNCAtMC4wMSwwIC0wLjU0OCwtNC4xNzUgMy45NTYsLTYuNjU0IDQuNTA0LC0yLjQ3OSA0LjgyMiwtNi4xNSA1Ljg2LC04Ljg5MyAtMC42MzYsMy43MDQgLTAuNzE1LDcuMTAyIC00LjY5OSw5LjQwNyB6IgogICAgICAgICAgICAgIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9IjAuMjUiLz48L2c+PC9zdmc+'};
 
 /* ════════════════════════════════════════════════════════════════
    2. LOGIQUE D'ÉCHECS
@@ -766,24 +1281,40 @@ function render(){
     sq.addEventListener('click',onSqClick);
     el.appendChild(sq);
   }
+  // Un nouveau coup vient d'être joué (sans glisser-déposer) : la pièce glisse de sa case de départ
+  if(history.length>(render._n||0) && !render._sansAnim && lastTo>=0){
+    const pc=el.querySelector(`.piece[data-i="${lastTo}"]`);
+    const a=el.querySelector(`.sq[data-i="${lastFrom}"]`), b=el.querySelector(`.sq[data-i="${lastTo}"]`);
+    if(pc&&a&&b&&pc.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
+      pc.animate([{transform:`translate(${ra.left-rb.left}px,${ra.top-rb.top}px)`,zIndex:9},{transform:'none',zIndex:9}],
+                 {duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+    }
+  }
+  render._n=history.length; render._sansAnim=false;
   renderMovelist(); updateCaps(); updateClocks(); updateBars();
 }
+// Notation française pour l'affichage : C(avalier) F(ou) T(our) D(ame) R(oi)
+const enFrancais=an=>String(an).replace(/[NBRQK]/g,c=>({N:'C',B:'F',R:'T',Q:'D',K:'R'})[c]);
 function renderMovelist(){
   const el=document.getElementById('movelist');
   if(!history.length){el.innerHTML='<span class="empty">Aucun coup joué</span>';return;}
   let h='';
   for(let i=0;i<history.length;i+=2){
     const n=i/2+1,wm=history[i],bm=history[i+1];
-    h+=`<div class="mrow"><span class="mnum">${n}.</span><span class="mw${i===history.length-1?' mcur':''}">${wm.an}</span>`;
-    if(bm)h+=`<span class="mb${i+1===history.length-1?' mcur':''}">${bm.an}</span>`;
+    h+=`<div class="mrow"><span class="mnum">${n}.</span><span class="mw${i===history.length-1?' mcur':''}">${enFrancais(wm.an)}</span>`;
+    if(bm)h+=`<span class="mb${i+1===history.length-1?' mcur':''}">${enFrancais(bm.an)}</span>`;
     h+='</div>';
   }
   el.innerHTML=h; el.scrollTop=el.scrollHeight;
 }
 function updateCaps(){
-  const W={P:'♙',R:'♖',N:'♘',B:'♗',Q:'♕'},B={P:'♟',R:'♜',N:'♞',B:'♝',Q:'♛'};
-  document.getElementById('cap-top').textContent=(playerColor==='w'?capB:capW).map(p=>(playerColor==='w'?B:W)[typ(p)]||'').join('');
-  document.getElementById('cap-bot').textContent=(playerColor==='w'?capW:capB).map(p=>(playerColor==='w'?W:B)[typ(p)]||'').join('');
+  // Miniatures des pièces prises, triées par valeur (pion → dame)
+  const ord={P:1,N:2,B:3,R:4,Q:5};
+  const html=list=>list.slice().sort((a,b)=>ord[typ(a)]-ord[typ(b)]).map(p=>`<img src="${IMG[p]}" alt="">`).join('');
+  // chaque joueur voit à côté de son nom les pièces qu'il a prises (même répartition qu'avant)
+  document.getElementById('cap-top').innerHTML=html(playerColor==='w'?capB:capW);
+  document.getElementById('cap-bot').innerHTML=html(playerColor==='w'?capW:capB);
 }
 function fmtClock(s){ s=Math.max(0,Math.round(s)); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
 function updateClocks(){
@@ -975,7 +1506,10 @@ function endDrag(x,y){
   const to=sqFromPoint(x,y);
   if(to!==-1&&to!==drag.from&&legalDests.includes(to)){
     const isPromo=typ(board[drag.from])==='P'&&(rank(to)===0||rank(to)===7);
-    if(isPromo)showPromo(drag.from,to); else execMove(drag.from,to,null);
+    if(isPromo)showPromo(drag.from,to); else { render._sansAnim=true; execMove(drag.from,to,null); }
+  } else if(to===drag.from){
+    // Simple clic sur la pièce : on la garde sélectionnée, le clic suivant sur une case la déplace
+    render();
   } else { selSq=null; legalDests=[]; render(); }
   drag.from=-1;
 }
@@ -1259,7 +1793,11 @@ function goMenu(){
   gameOn=false; if(tickId)clearInterval(tickId);
   document.getElementById('screen-game').style.display='none';
   document.getElementById('screen-lobby').style.display='none';
+  document.getElementById('screen-ecole').style.display='none';
+  document.getElementById('screen-lecon').style.display='none';
   document.getElementById('screen-menu').style.display='block';
+  document.body.classList.remove('ec-ecole');
+  if(typeof ecMajAccueil==='function')ecMajAccueil();
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -1318,8 +1856,706 @@ document.querySelectorAll('.col-btn').forEach(b=>b.addEventListener('click',()=>
 
 /* Démarrage */
 initSF();
+resetBoardState();          // le plateau montre la position de départ, même avant de lancer une partie
 render();
 setStatus('Choisis un mode de jeu pour commencer.','');
+
+/* ── Décor du club : pièces des boutons, échiquier en perspective, conseils ── */
+document.querySelectorAll('img[data-p]').forEach(im=>{ im.src=IMG[im.dataset.p]; });
+(function(){ const l=document.getElementById('club-logo'); if(l) l.innerHTML=`<img src="${IMG.wN}" alt="">`; })();
+(function(){
+  const el=document.getElementById('club-board'); if(!el)return;
+  // Partie italienne : 1.e4 e5 2.Cf3 Cc6 3.Fc4 Fc5 — aux Blancs de jouer
+  const pos={0:'bR',2:'bB',3:'bQ',4:'bK',6:'bN',7:'bR',8:'bP',9:'bP',10:'bP',11:'bP',13:'bP',14:'bP',15:'bP',18:'bN',
+             26:'bB',28:'bP',34:'wB',36:'wP',45:'wN',48:'wP',49:'wP',50:'wP',51:'wP',53:'wP',54:'wP',55:'wP',
+             56:'wR',57:'wN',58:'wB',59:'wQ',60:'wK',63:'wR'};
+  for(let i=0;i<64;i++){
+    const sq=document.createElement('div'); sq.className='cb-sq '+(((i>>3)+(i&7))%2?'cb-d':'cb-l');
+    if(pos[i]){ const im=document.createElement('img'); im.src=IMG[pos[i]]; im.alt=''; im.className='cb-pc'; sq.appendChild(im); }
+    el.appendChild(sq);
+  }
+})();
+(function(){
+  const CONSEILS=[
+    "Contrôle le centre : au début, les cases d4, d5, e4 et e5 sont les plus importantes.",
+    "Sors tes cavaliers et tes fous avant de faire bouger ta dame.",
+    "Roque tôt pour mettre ton roi à l'abri.",
+    "Avant chaque coup, demande-toi : que menace mon adversaire ?",
+    "Pense aux échecs, aux prises et aux menaces : ce sont les trois questions à se poser.",
+    "Une pièce attaquée et non défendue est en danger : vérifie toujours avant de jouer.",
+    "Valeur des pièces : pion 1, cavalier 3, fou 3, tour 5, dame 9.",
+    "Le cavalier est la seule pièce qui peut sauter par-dessus les autres.",
+    "Deux tours sur la même colonne ou la même rangée sont redoutables.",
+    "En finale, le roi devient une pièce forte : fais-le avancer.",
+    "Un pion qui atteint la dernière rangée se transforme, le plus souvent en dame.",
+    "Évite de jouer deux fois la même pièce dans l'ouverture sans bonne raison."
+  ];
+  const t=document.getElementById('astuce-txt'), b=document.getElementById('astuce-next'); if(!t||!b)return;
+  let k=Math.floor(Math.random()*CONSEILS.length);
+  const show=()=>{ t.classList.remove('astuce-in'); void t.offsetWidth; t.textContent=CONSEILS[k]; t.classList.add('astuce-in'); };
+  show(); b.addEventListener('click',()=>{ k=(k+1)%CONSEILS.length; show(); });
+})();
+
+/* ════════════════════════════════════════════════════════════════
+   11. L'ÉCOLE DU CLUB — leçons et défis (chemins, étoiles)
+   ────────────────────────────────────────────────────────────────
+   C'est ici qu'on ajoute des défis. Chaque chemin = une catégorie ; on les ouvre
+   l'un après l'autre en réussissant le « défi final » (boss) du chemin précédent.
+   Défi : { id, nom, ico, regle, etapes:[…] }
+     id    : identifiant UNIQUE et DÉFINITIF (il sert à la sauvegarde des étoiles)
+     ico   : pièce affichée sur le chemin (wK, wQ, wR, wB, wN, wP, ou bK…)
+     boss:true + etoilesRequises : défi final, ouvert avec assez d'étoiles dans le chemin
+   Positions en notation française : R roi, D dame, T tour, F fou, C cavalier, rien pour un pion.
+     blancs:'Rg1 Te1 f2 g2'   noirs:'Rg8 Dd8 f7'
+   Coups : case de départ + case d'arrivée, par exemple 'd5c7' (le cavalier va de d5 à c7).
+   Types d'étape (but) :
+     'voir'      découverte libre d'une pièce (ne compte pas pour les étoiles)
+     'etoiles'   ramasser les étoiles (etoiles:'c4 f7') en le moins de coups possible
+     'prendre'   prendre toutes les pièces noires (elles ne bougent pas)
+     'echec'     mettre le roi noir en échec          'mat'   faire échec et mat en un coup
+     'parer'     sortir de l'échec, facon:'fuir' | 'prendre' | 'interposer'
+     'max'       prendre la pièce qui vaut le plus    'gratuit'  prendre une pièce non protégée
+     'abri'      mettre la pièce piece:'D' à l'abri   'gagne'    prendre la pièce piece:'D'
+     'roque'     roquer, cote:'petit' | 'grand' (roques:'KQ' = droits de roque des Blancs)
+     'promo'     promouvoir en piece:'D'              'enpassant' prendre en passant
+     'coup'      jouer un des coups coups:['d5c7']    'defendre' empêcher le mat des Noirs
+   Options : fixes:'a4 d1' (pions blancs qui ne bougent pas), avant:'d7d5' (coup noir joué d'abord),
+             reponse:'e8d8' (coup noir après la réussite), suite:true (on continue la position),
+             ok:'message de réussite', non:'message si mauvais coup', aide:'texte de l'indice'
+   Étoiles d'un défi : 3 sans erreur, 2 avec une ou deux erreurs, 1 au-delà.
+   (Un indice compte comme une erreur ; un coup de plus que le minimum aussi.)
+   ════════════════════════════════════════════════════════════════ */
+const ECOLE=[
+{id:'pieces', nom:"Les pièces", sous:"Comment se déplace chaque pièce ?", teinte:'#c08a3a', defis:[
+  {id:'tour', nom:"La tour", ico:'wR',
+   regle:"La tour se déplace en ligne droite, à l'horizontale ou à la verticale, d'autant de cases qu'elle veut. Elle ne peut pas sauter par-dessus une autre pièce.",
+   etapes:[
+    {but:'voir', blancs:'Td4', t:"Voici la tour. Les points montrent toutes les cases où elle peut aller. Déplace-la plusieurs fois pour bien comprendre."},
+    {but:'etoiles', blancs:'Ta1', etoiles:'a6 f6', t:"Ramasse les étoiles avec ta tour. Essaie d'utiliser le moins de coups possible !"},
+    {but:'etoiles', blancs:'Tb2', etoiles:'b7 g7 g2 d2', t:"Quatre étoiles cette fois. Réfléchis à ton trajet avant de jouer."},
+    {but:'etoiles', blancs:'Ta1 a4 d1 c6', fixes:'a4 d1 c6', etoiles:'c1 c5 h5 h8', t:"Tes pions bloquent le passage : la tour ne peut pas sauter par-dessus. Trouve un chemin jusqu'aux étoiles !"}
+   ]},
+  {id:'fou', nom:"Le fou", ico:'wB',
+   regle:"Le fou se déplace en diagonale, d'autant de cases qu'il veut. Il reste toujours sur des cases de la même couleur.",
+   etapes:[
+    {but:'voir', blancs:'Fd4', t:"Voici le fou. Il glisse en diagonale. Remarque : il reste toujours sur la même couleur de case !"},
+    {but:'etoiles', blancs:'Fc1', etoiles:'g5 d8', t:"Ramasse les étoiles avec ton fou."},
+    {but:'etoiles', blancs:'Ff1', etoiles:'b5 e8 h5 d1', t:"Toutes les étoiles sont sur des cases claires, comme ton fou. Ramasse-les !"},
+    {but:'etoiles', blancs:'Fa1 c3', fixes:'c3', etoiles:'a3 e1 h4 e7', t:"Ton pion bloque la grande diagonale. Contourne-le pour ramasser les étoiles !"}
+   ]},
+  {id:'dame', nom:"La dame", ico:'wQ',
+   regle:"La dame est la pièce la plus puissante : elle se déplace comme la tour ET comme le fou, en ligne droite ou en diagonale.",
+   etapes:[
+    {but:'voir', blancs:'Dd4', t:"Voici la dame : elle va en ligne droite comme la tour, et en diagonale comme le fou. Essaie-la !"},
+    {but:'etoiles', blancs:'Dd1', etoiles:'d7 a4 h4', t:"Ramasse les étoiles avec ta dame."},
+    {but:'etoiles', blancs:'Da1', etoiles:'h8 h1 a8 c6', t:"Les grandes diagonales et les bords de l'échiquier : à toi de jouer !"},
+    {but:'etoiles', blancs:'Dd1 c2 d2 e2', fixes:'c2 d2 e2', etoiles:'a4 h5 d8', t:"Ta dame est bloquée par ses pions… mais elle peut d'abord glisser sur le côté."}
+   ]},
+  {id:'roi', nom:"Le roi", ico:'wK',
+   regle:"Le roi avance d'une seule case, dans n'importe quelle direction. C'est la pièce la plus précieuse : s'il est fait échec et mat, la partie est perdue.",
+   etapes:[
+    {but:'voir', blancs:'Re4', t:"Voici le roi. Il ne fait qu'une case à la fois, mais dans toutes les directions."},
+    {but:'etoiles', blancs:'Re1', etoiles:'e3 f4 g4', t:"Ramasse les étoiles avec ton roi, case par case."},
+    {but:'etoiles', blancs:'Ra1', etoiles:'b3 d3 e1', t:"Encore des étoiles ! Pense aux déplacements en diagonale : ils font gagner du temps."}
+   ]},
+  {id:'cavalier', nom:"Le cavalier", ico:'wN',
+   regle:"Le cavalier se déplace en « L » : deux cases tout droit, puis une case sur le côté. C'est la seule pièce qui peut sauter par-dessus les autres !",
+   etapes:[
+    {but:'voir', blancs:'Cd4', t:"Voici le cavalier. Il saute en forme de « L » : deux cases tout droit, puis une case sur le côté."},
+    {but:'etoiles', blancs:'Cb1', etoiles:'c3 d5 f6', t:"Ramasse les étoiles en sautant avec ton cavalier."},
+    {but:'etoiles', blancs:'Cg1', etoiles:'f3 h4 g6 e5', t:"Quatre étoiles : trouve le bon ordre !"},
+    {but:'etoiles', blancs:'Cb1 a2 b2 c2 d2', fixes:'a2 b2 c2 d2', etoiles:'c3 e4 c5', t:"Ton cavalier est entouré de pions… mais lui, il saute par-dessus !"}
+   ]},
+  {id:'pion', nom:"Le pion", ico:'wP',
+   regle:"Le pion avance tout droit d'une case (ou de deux cases lors de son tout premier déplacement). Il ne recule jamais, et il prend en diagonale, vers l'avant.",
+   etapes:[
+    {but:'voir', blancs:'e2 c4', t:"Voici des pions. Depuis sa case de départ, un pion peut avancer d'une ou de deux cases ; ensuite, d'une seule."},
+    {but:'etoiles', blancs:'e2', etoiles:'e4 e6', t:"Ramasse les étoiles. Astuce : au premier coup, ton pion peut avancer de deux cases !"},
+    {but:'prendre', blancs:'c4', noirs:'Cd5 Fe6 Tf7', t:"Le pion prend en diagonale, vers l'avant. Prends toutes les pièces noires !"},
+    {but:'promo', piece:'D', blancs:'b7', t:"Un pion qui arrive au bout de l'échiquier se transforme ! Avance-le et choisis la dame.", ok:"Bravo ! Ton pion est devenu une dame : c'est la promotion."}
+   ]},
+  {id:'b-pieces', boss:true, etoilesRequises:9, nom:"Défi final : le parcours", ico:'wK',
+   regle:"Utilise tout ce que tu as appris sur les pièces : chaque coup compte !",
+   etapes:[
+    {but:'etoiles', blancs:'Cg1', etoiles:'e2 c3 a4 b6 d7', t:"Le parcours du cavalier : ramasse les cinq étoiles."},
+    {but:'etoiles', blancs:'Ta1 Fh1', etoiles:'a8 d5 b7 h7', t:"Deux pièces à ta disposition : la tour et le fou. Ramasse toutes les étoiles !"},
+    {but:'prendre', blancs:'Dd1', noirs:'Cd5 Fg5 Ta5 e8', t:"Avec ta dame, prends toutes les pièces noires, le plus vite possible."}
+   ]}
+]},
+{id:'prises', nom:"Prendre et protéger", sous:"Prendre les pièces adverses… sans perdre les tiennes.", teinte:'#c0603a', defis:[
+  {id:'prise', nom:"Prendre une pièce", ico:'bN',
+   regle:"Pour prendre une pièce adverse, on va sur sa case : elle est retirée de l'échiquier. On ne prend jamais ses propres pièces.",
+   etapes:[
+    {but:'prendre', blancs:'Td1', noirs:'Cd6 Fa6', t:"Prends les deux pièces noires avec ta tour."},
+    {but:'prendre', blancs:'Fc1', noirs:'e3 g5 d8', t:"Prends les trois pièces noires avec ton fou."},
+    {but:'prendre', blancs:'Cb1', noirs:'c3 e4 f6 d7', t:"Prends toutes les pièces noires avec ton cavalier."}
+   ]},
+  {id:'valeur', nom:"La valeur des pièces", ico:'bQ',
+   regle:"Pion 1 · Cavalier 3 · Fou 3 · Tour 5 · Dame 9. Le roi ne se prend jamais : on le fait échec et mat.",
+   etapes:[
+    {but:'max', blancs:'Dd4', noirs:'d7 Cg7 Tb6', t:"Ta dame peut prendre trois pièces. Prends celle qui vaut le plus !"},
+    {but:'max', blancs:'Ce4', noirs:'Fc5 Tf6 d6', t:"Ton cavalier a le choix entre trois pièces. Laquelle rapporte le plus ?"},
+    {but:'max', blancs:'Te1 Fc4', noirs:'Ce5 Tf7', t:"Ta tour et ton fou peuvent prendre. Quelle prise est la meilleure ?"}
+   ]},
+  {id:'protegee', nom:"Pièce protégée ?", ico:'bP',
+   regle:"Une pièce est protégée si l'adversaire peut reprendre quand tu la prends. Avant de prendre, demande-toi toujours : « Qui pourra reprendre ? »",
+   etapes:[
+    {but:'gratuit', blancs:'Td1', noirs:'Cd5 e6 Fa1', t:"Une seule pièce noire n'est pas protégée. Prends-la sans perdre ta tour !"},
+    {but:'gratuit', blancs:'Dd2', noirs:'Th6 g7 Cb4', t:"La tour vaut plus que le cavalier… mais est-elle protégée ? Prends sans te faire reprendre !"},
+    {but:'gratuit', blancs:'Cf3 Fb3', noirs:'e5 d6 Ff7', t:"Ton cavalier et ton fou peuvent prendre. Une seule prise est sans danger : laquelle ?"}
+   ]},
+  {id:'abri', nom:"Mettre à l'abri", ico:'wQ',
+   regle:"Quand une de tes pièces est attaquée, mets-la à l'abri : sur une case où aucune pièce adverse ne peut la prendre.",
+   etapes:[
+    {but:'abri', piece:'D', blancs:'Dd4', noirs:'Ce6', t:"Le cavalier noir attaque ta dame ! Déplace-la sur une case où elle ne peut pas être prise."},
+    {but:'abri', piece:'T', blancs:'Tc3', noirs:'Fa5 f6', t:"Le fou noir attaque ta tour. Mets-la à l'abri… attention, il surveille aussi d'autres cases !"},
+    {but:'abri', piece:'D', blancs:'De4', noirs:'d5 Fh7 Cc7', t:"Ta dame est attaquée deux fois. Trouve une case sûre !"}
+   ]},
+  {id:'b-prises', boss:true, etoilesRequises:6, nom:"Défi final : le marché", ico:'wK',
+   regle:"Prends ce qui vaut le plus, mais seulement quand c'est sans danger !",
+   etapes:[
+    {but:'max', blancs:'Dd1 Cf3', noirs:'Td8 a4 Cg5', t:"Quelle prise rapporte le plus ?"},
+    {but:'gratuit', blancs:'Tc1 Fe2', noirs:'Cc6 b7 Fh5', t:"Prends une pièce sans te faire reprendre."},
+    {but:'prendre', blancs:'Da1', noirs:'a5 e5 e1 h4', t:"Prends toutes les pièces noires avec ta dame, en un minimum de coups."}
+   ]}
+]},
+{id:'mat', nom:"Échec et mat", sous:"Attaquer le roi, protéger le sien, et gagner la partie.", teinte:'#3f8f5f', defis:[
+  {id:'echec', nom:"L'échec", ico:'bK',
+   regle:"Un roi est « en échec » quand une pièce adverse l'attaque. Le joueur doit tout de suite le sortir de l'échec.",
+   etapes:[
+    {but:'echec', blancs:'Rh1 Td1', noirs:'Re8', t:"Mets le roi noir en échec avec ta tour."},
+    {but:'echec', blancs:'Rh1 Ff1', noirs:'Re8', t:"Mets le roi noir en échec avec ton fou."},
+    {but:'echec', blancs:'Rh1 Cb5', noirs:'Re8', t:"Mets le roi noir en échec avec ton cavalier."},
+    {but:'echec', blancs:'Rh1 Dd1', noirs:'Re8 e7 f7', t:"Et avec la dame ? Attention, des pions protègent le roi."}
+   ]},
+  {id:'parer', nom:"Sortir de l'échec", ico:'wK',
+   regle:"Trois façons de sortir de l'échec : 1) déplacer le roi ; 2) prendre la pièce qui attaque ; 3) placer une pièce entre l'attaquant et le roi.",
+   etapes:[
+    {but:'parer', facon:'fuir', blancs:'Re1', noirs:'Rh8 Te8', t:"Ton roi est en échec ! Déplace-le sur une case où il n'est plus attaqué."},
+    {but:'parer', facon:'prendre', blancs:'Re1 Cc3', noirs:'Rh8 Te4', t:"Échec ! Cette fois, prends la pièce qui attaque ton roi."},
+    {but:'parer', facon:'interposer', blancs:'Re1 Cb1', noirs:'Rh8 Fb4', t:"Échec ! Place une de tes pièces entre le fou noir et ton roi."}
+   ]},
+  {id:'mat1', nom:"Échec et mat", ico:'wQ',
+   regle:"Échec et mat : le roi est en échec et il ne peut plus s'en sortir. C'est la victoire !",
+   etapes:[
+    {but:'mat', blancs:'Rg1 Ta1', noirs:'Rg8 f7 g7 h7', t:"Le roi noir est enfermé derrière ses pions. Fais échec et mat avec ta tour !", ok:"Échec et mat ! C'est le « mat du couloir »."},
+    {but:'mat', blancs:'Rg6 Db1', noirs:'Rh8', t:"Ton roi aide ta dame : fais échec et mat !"},
+    {but:'mat', blancs:'Rh1 Ta7 Tb1', noirs:'Rd8', t:"Une tour bloque la 7e rangée… à l'autre de finir le travail !", ok:"Échec et mat avec les deux tours !"}
+   ]},
+  {id:'pat', nom:"Mat… ou pat ?", ico:'bK',
+   regle:"Attention au pat ! Si le roi adverse n'est PAS en échec mais que l'adversaire ne peut plus jouer aucun coup, la partie est nulle.",
+   etapes:[
+    {but:'mat', blancs:'Rf7 Dg5', noirs:'Rh8', t:"Fais échec et mat… mais méfie-toi du pat !"},
+    {but:'mat', blancs:'Rc2 Db4', noirs:'Ra1', t:"Le roi noir est dans le coin. Fais mat, pas pat !"},
+    {but:'mat', blancs:'Rb6 Tc1', noirs:'Ra8', t:"Avec ta tour, cette fois !"}
+   ]},
+  {id:'b-mat', boss:true, etoilesRequises:6, nom:"Défi final : échec et mat !", ico:'wK',
+   regle:"Pour faire mat, cherche d'abord les échecs, puis vérifie toutes les cases de fuite du roi.",
+   etapes:[
+    {but:'mat', blancs:'Rg1 Td1 De2', noirs:'Rg8 Te8 f7 g7 h7', t:"Mat en un coup ! Quelle pièce peut aller sur la dernière rangée ?"},
+    {but:'mat', blancs:'Rg1 Cg5', noirs:'Rh8 Tg8 g7 h7', t:"Le roi noir est étouffé par ses propres pièces… Trouve le mat !", ok:"C'est le « mat à l'étouffée » !"},
+    {but:'mat', blancs:'Rh1 Ta7 Tb2', noirs:'Rg8', t:"Les deux tours, encore une fois !"}
+   ]}
+]},
+{id:'regles', nom:"Les règles spéciales", sous:"Le roque, la promotion et la prise en passant.", teinte:'#4a72bf', defis:[
+  {id:'roque', nom:"Le roque", ico:'wR',
+   regle:"Le roque met le roi à l'abri : le roi se déplace de deux cases vers une tour, puis la tour passe de l'autre côté du roi. Interdit si le roi ou la tour a déjà bougé, s'il y a une pièce entre eux, si le roi est en échec ou s'il doit traverser une case attaquée.",
+   etapes:[
+    {but:'roque', cote:'petit', roques:'KQ', blancs:'Re1 Ta1 Th1 a2 b2 c2 d2 e2 f2 g2 h2', noirs:'Re8', t:"Fais le petit roque : déplace ton roi de deux cases vers la tour de droite.", ok:"Petit roque ! La tour a sauté par-dessus le roi."},
+    {but:'roque', cote:'grand', roques:'KQ', blancs:'Re1 Ta1 Th1 a2 b2 c2 d2 e2 f2 g2 h2', noirs:'Re8', t:"Maintenant le grand roque, du côté de la dame : le roi va de deux cases vers la gauche.", ok:"Grand roque !"},
+    {but:'roque', roques:'KQ', blancs:'Re1 Ta1 Th1 a2 b2 c2 d2 g2 h2', noirs:'Re8 Fc4', t:"Un seul roque est possible ici. Lequel ? Regarde bien le fou noir.", ok:"Bien vu ! Le petit roque est interdit : le roi traverserait f1, attaquée par le fou."}
+   ]},
+  {id:'promotion', nom:"La promotion", ico:'wP',
+   regle:"Quand un pion atteint la dernière rangée, il se transforme en dame, en tour, en fou ou en cavalier. On choisit presque toujours la dame !",
+   etapes:[
+    {but:'promo', piece:'D', blancs:'Rg1 d7', noirs:'Rb6 Cd8 Te8', t:"Ton pion est bloqué… mais il peut prendre en diagonale pour arriver au bout. Transforme-le en dame !"},
+    {but:'mat', blancs:'Rg6 b7', noirs:'Rh8', t:"Transforme ton pion… et fais échec et mat !"},
+    {but:'promo', piece:'C', blancs:'Rh1 e7', noirs:'Rd6 Dg7', reponse:'d6d5', t:"Parfois, un cavalier vaut mieux qu'une dame ! Transforme ton pion en cavalier pour attaquer le roi ET la dame.", ok:"Le nouveau cavalier fait échec et attaque la dame !"},
+    {but:'gagne', piece:'D', suite:true, t:"Le roi noir s'est enfui. Prends la dame !"}
+   ]},
+  {id:'enpassant', nom:"La prise en passant", ico:'bP',
+   regle:"Si un pion adverse avance de deux cases et s'arrête juste à côté de ton pion, tu peux le prendre « en passant », comme s'il n'avait avancé que d'une case. Seulement au coup qui suit !",
+   etapes:[
+    {but:'enpassant', blancs:'Rg1 e5', noirs:'Rg8 d7', avant:'d7d5', t:"Regarde : le pion noir avance de deux cases et passe à côté du tien. Prends-le en passant !", ok:"Prise en passant ! Ton pion a pris en diagonale, sur la case que le pion noir a sautée."},
+    {but:'enpassant', blancs:'Rg1 b5', noirs:'Rg8 c7', avant:'c7c5', t:"Encore une fois : prends le pion noir en passant."},
+    {but:'enpassant', blancs:'Rg1 f5 h5', noirs:'Rg8 g7', avant:'g7g5', t:"Deux de tes pions peuvent le prendre en passant. Choisis !"}
+   ]},
+  {id:'b-regles', boss:true, etoilesRequises:5, nom:"Défi final : les règles", ico:'wK',
+   regle:"Roque, promotion, prise en passant : les trois règles spéciales réunies.",
+   etapes:[
+    {but:'roque', roques:'KQ', blancs:'Re1 Ta1 Th1 Cb1 a2 b2 c2 d2 f2 g2 h2', noirs:'Re8', t:"Mets ton roi à l'abri en roquant."},
+    {but:'enpassant', blancs:'Rg1 d5', noirs:'Rg8 e7', avant:'e7e5', t:"Prends le pion noir en passant."},
+    {but:'mat', blancs:'Rb6 h7', noirs:'Ra8', t:"Transforme ton pion et fais échec et mat !"}
+   ]}
+]},
+{id:'tactiques', nom:"Les tactiques", sous:"Les coups gagnants : fourchette, attaque double, clouage…", teinte:'#8a55b0', defis:[
+  {id:'fourchette', nom:"La fourchette", ico:'wN',
+   regle:"Une fourchette, c'est une seule pièce qui attaque deux pièces adverses en même temps. L'adversaire ne pourra en sauver qu'une !",
+   etapes:[
+    {but:'coup', coups:['d5c7'], reponse:'e8e7', blancs:'Rg1 Cd5', noirs:'Re8 Da8', t:"Trouve la case où ton cavalier attaque EN MÊME TEMPS le roi et la dame !", aide:"Cherche une case qui touche le roi ET la dame d'un saut de cavalier.", ok:"Fourchette ! Le roi est en échec : les Noirs doivent le sauver… et abandonner leur dame."},
+    {but:'gagne', piece:'D', suite:true, t:"À toi : prends la dame !"},
+    {but:'coup', coups:['d4d5'], reponse:'c6e5', blancs:'Rg1 c4 d4', noirs:'Rg8 Cc6 Fe6', t:"Même un simple pion peut faire une fourchette ! Attaque deux pièces en même temps.", ok:"Ton pion attaque le cavalier et le fou. Les Noirs ne peuvent en sauver qu'un !"},
+    {but:'gagne', piece:'F', suite:true, t:"Le cavalier s'est sauvé. Prends le fou !"}
+   ]},
+  {id:'double', nom:"L'attaque double", ico:'wQ',
+   regle:"Un échec qui attaque en même temps une autre pièce est redoutable : l'adversaire doit d'abord sauver son roi, et tu prends l'autre pièce.",
+   etapes:[
+    {but:'coup', coups:['d3e4'], reponse:'e8d8', blancs:'Rg1 Dd3', noirs:'Re8 Ta8', t:"Fais échec avec ta dame tout en attaquant la tour noire !", aide:"La dame doit attaquer le roi par la colonne e et la tour par la diagonale.", ok:"Échec, et la tour est attaquée en même temps !"},
+    {but:'gagne', piece:'T', suite:true, t:"Les Noirs ont sauvé leur roi. Prends la tour !"},
+    {but:'coup', coups:['d1a4','d1h5','d1e1'], reponse:'e8d8', blancs:'Rg1 Dd1', noirs:'Re8 Ch4', non:"Ce coup ne gagne rien. Cherche un échec qui attaque aussi le cavalier noir !", t:"Le cavalier noir en h4 n'est pas protégé. Fais échec avec ta dame en l'attaquant en même temps !", aide:"Cherche une case d'où ta dame vise à la fois le roi noir et la case h4.", ok:"Échec ! Et ta dame attaque aussi le cavalier."},
+    {but:'gagne', piece:'C', suite:true, t:"Le roi s'est déplacé. Prends le cavalier !"}
+   ]},
+  {id:'clouage', nom:"Le clouage", ico:'wB',
+   regle:"Une pièce est clouée quand elle ne peut pas bouger sans laisser son roi en échec. Attaque-la : elle ne peut pas s'enfuir !",
+   etapes:[
+    {but:'coup', coups:['f1b5'], blancs:'Rg1 Ff1', noirs:'Re8 Cd7', t:"Cloue le cavalier noir contre son roi avec ton fou !", aide:"Le fou doit viser le roi noir… à travers le cavalier.", ok:"Le cavalier est cloué : s'il bougeait, son roi serait en échec."},
+    {but:'coup', coups:['d4d5'], reponse:'e8f7', blancs:'Rg1 Fb5 d4', noirs:'Re8 Cc6', t:"Le cavalier noir est cloué. Attaque-le avec ton pion : il ne pourra pas s'échapper !", ok:"Le cavalier est attaqué et ne peut pas fuir !"},
+    {but:'gagne', piece:'C', suite:true, t:"Les Noirs n'ont rien pu faire. Prends le cavalier !"}
+   ]},
+  {id:'berger', nom:"Le coup du berger", ico:'wQ',
+   regle:"Le « coup du berger » : la dame et le fou attaquent ensemble la case f7 (ou f2), protégée seulement par le roi. Sache le faire… et surtout sache l'éviter !",
+   etapes:[
+    {but:'mat', roques:'KQkq', blancs:'Ta1 Cb1 Fc1 Re1 Cg1 Th1 Fc4 Dh5 a2 b2 c2 d2 e4 f2 g2 h2', noirs:'Ta8 Fc8 Dd8 Re8 Ff8 Th8 Cc6 Cf6 a7 b7 c7 d7 e5 f7 g7 h7', t:"Les Noirs ont oublié de protéger f7. Fais échec et mat !", ok:"Échec et mat ! C'est le coup du berger : la dame est protégée par le fou."},
+    {but:'defendre', coups:['d1e2','d1f3','g1h3','g2g3'], roques:'KQkq', blancs:'Ta1 Fc1 Dd1 Re1 Cg1 Th1 Cc3 Fc4 a2 b2 c2 d2 e4 f2 g2 h2', noirs:'Ta8 Cb8 Fc8 Re8 Cg8 Th8 Fc5 Dh4 a7 b7 c7 d7 e5 f7 g7 h7', t:"Attention ! La dame et le fou noirs visent f2 : ils menacent le coup du berger. Défends-toi !", aide:"Protège la case f2, ou bloque la dame noire.", ok:"Bien défendu ! La case f2 est protégée."}
+   ]},
+  {id:'b-tactiques', boss:true, etoilesRequises:6, nom:"Défi final : le tournoi", ico:'wK',
+   regle:"Avant chaque coup, cherche les échecs, les prises et les attaques doubles.",
+   etapes:[
+    {but:'coup', coups:['e4f6'], reponse:'g8g7', blancs:'Rg1 Ce4', noirs:'Rg8 De8 f7 h7', t:"Trouve la fourchette du cavalier !", ok:"Fourchette sur le roi et la dame !"},
+    {but:'gagne', piece:'D', suite:true, t:"Prends la dame !"},
+    {but:'mat', blancs:'Rg1 Td1 Te1', noirs:'Rg8 Td8 f7 g7 h7', t:"Mat en un coup !"},
+    {but:'coup', coups:['c1g5'], blancs:'Rg1 Fc1 h4', noirs:'Rg8 Cf6 Dd8', t:"Cloue le cavalier noir contre sa dame !", aide:"Le fou doit viser la dame noire à travers le cavalier.", ok:"Le cavalier est cloué : s'il bouge, la dame noire est prise."}
+   ]}
+]}
+];
+
+/* ── École : outils de calcul (aucun accès à la page) ── */
+const EC_LET={R:'K',D:'Q',T:'R',F:'B',C:'N'};
+const EC_FR={K:'R',Q:'D',R:'T',B:'F',N:'C'};
+const EC_NOM={P:'pion',N:'cavalier',B:'fou',R:'tour',Q:'dame',K:'roi'};
+const EC_LA=t=>(t==='R'||t==='Q')?'la ':'le ';
+const EC_VAL={P:1,N:3,B:3,R:5,Q:9,K:0};
+const ecSq=s=>(8-(+s[1]))*8+'abcdefgh'.indexOf(s[0]);
+const ecCase=i=>'abcdefgh'[i%8]+(8-Math.floor(i/8));
+const ecListe=s=>(s||'').trim().split(/\s+/).filter(Boolean);
+const ecType=p=>EC_LET[p]||p;               // 'D' → 'Q'
+function ecPos(bl,no){
+  const b=Array(64).fill(null);
+  const put=(s,c)=>ecListe(s).forEach(t=>{ const p=EC_LET[t[0]]; b[ecSq(p?t.slice(1):t)]=c+(p||'P'); });
+  put(bl,'w'); put(no,'b'); return b;
+}
+function ecCas(r){ r=r||''; return {wK:r.includes('K'),wQ:r.includes('Q'),bK:r.includes('k'),bQ:r.includes('q')}; }
+function ecCoup(s){ return {from:ecSq(s.slice(0,2)),to:ecSq(s.slice(2,4)),promo:s[4]?ecType(s[4]):null}; }
+function ecJouer(P,m){ const r=applyMove(P.b,m.from,m.to,P.ep,P.cas,m.promo||null); return {b:r.board,ep:r.ep,cas:r.cas}; }
+const ecEstPromo=(b,m)=>typ(b[m.from])==='P'&&(rank(m.to)===0||rank(m.to)===7);
+function ecLegaux(P,c,fixes){
+  const out=[];
+  allLegal(P.b,c,P.ep,P.cas).forEach(m=>{
+    if(fixes&&fixes.has(m.from))return;
+    if(ecEstPromo(P.b,m)) ['Q','R','B','N'].forEach(pr=>out.push({from:m.from,to:m.to,promo:pr}));
+    else out.push({from:m.from,to:m.to,promo:null});
+  });
+  return out;
+}
+const ecMat=(P,c)=>kingPos(P.b,c)>=0&&inCheck(P.b,c)&&allLegal(P.b,c,P.ep,P.cas).length===0;
+const ecPat=(P,c)=>!(kingPos(P.b,c)>=0&&inCheck(P.b,c))&&allLegal(P.b,c,P.ep,P.cas).length===0;
+const ecEchec=(P,c)=>kingPos(P.b,c)>=0&&inCheck(P.b,c);
+function ecAttaquants(b,sq,c){ const r=[]; for(let i=0;i<64;i++) if(col(b[i])===c&&rawMoves(b,i,c,null).includes(sq)) r.push(i); return r; }
+function ecPrise(P,m){ const p=P.b[m.from]; if(P.b[m.to])return P.b[m.to]; if(typ(p)==='P'&&m.to===P.ep&&file(m.to)!==file(m.from))return opp(col(p))+'P'; return null; }
+function ecMatEn1(P,c){ for(const m of ecLegaux(P,c)){ if(ecMat(ecJouer(P,m),opp(c)))return m; } return null; }
+
+/* Vérifie un coup des Blancs pour une étape. P : position avant, Q : après. */
+function ecVerif(st,P,m,Q){
+  const pc=P.b[m.from], pris=ecPrise(P,m), roi=typ(pc)==='K';
+  const non=msg=>({ok:false,msg:st.non||msg});
+  switch(st.but){
+    case 'echec': return ecEchec(Q,'b')?{ok:true}:non("Ce coup ne met pas le roi noir en échec.");
+    case 'mat':
+      if(ecMat(Q,'b'))return{ok:true};
+      if(ecPat(Q,'b'))return{ok:false,msg:"Pat ! Le roi noir n'est pas en échec, mais les Noirs ne peuvent plus jouer : la partie serait nulle. Cherche un coup qui fait échec ET mat."};
+      if(ecEchec(Q,'b'))return non("Échec… mais le roi noir peut encore s'en sortir. Cherche mieux !");
+      return non("Ce coup ne fait pas échec et mat.");
+    case 'parer': {
+      if(st.facon==='fuir') return roi?{ok:true}:non("Ici, c'est ton roi qui doit se déplacer.");
+      if(st.facon==='prendre') return ecAttaquants(P.b,kingPos(P.b,'w'),'b').includes(m.to)?{ok:true}:non("Il faut prendre la pièce qui met ton roi en échec.");
+      return (!roi&&!pris)?{ok:true}:non("Place une de tes pièces entre l'attaquant et ton roi.");
+    }
+    case 'max': {
+      if(!pris)return non("Il faut prendre une pièce noire.");
+      const best=Math.max(...ecLegaux(P,'w').map(x=>{const q=ecPrise(P,x);return q?EC_VAL[typ(q)]:0;}));
+      const v=EC_VAL[typ(pris)];
+      return v===best?{ok:true}:non(`${EC_LA(typ(pris)).trim()==='la'?'La':'Le'} ${EC_NOM[typ(pris)]} vaut ${v} point${v>1?'s':''}. Tu peux prendre une pièce qui vaut plus !`);
+    }
+    case 'gratuit': {
+      if(!pris)return non("Il faut prendre une pièce noire.");
+      const att=ecAttaquants(Q.b,m.to,'b'); if(!att.length)return{ok:true};
+      const t=typ(Q.b[att[0]]);
+      return non(`Cette pièce est protégée : ${EC_LA(t)}${EC_NOM[t]} noir${(t==='R'||t==='Q')?'e':''} reprendrait ${EC_LA(typ(pc))==='la '?'ta':'ton'} ${EC_NOM[typ(pc)]} !`);
+    }
+    case 'abri': {
+      const t=ecType(st.piece), i=Q.b.findIndex(p=>p==='w'+t), nm=EC_NOM[t], ta=(t==='R'||t==='Q')?'Ta':'Ton';
+      return (i>=0&&!ecAttaquants(Q.b,i,'b').length)?{ok:true}:non(`${ta} ${nm} peut encore être pris${(t==='R'||t==='Q')?'e':''} !`);
+    }
+    case 'roque': {
+      const ok=roi&&Math.abs(file(m.to)-file(m.from))===2&&(!st.cote||(st.cote==='petit')===(file(m.to)===6));
+      if(ok)return{ok:true};
+      if(roi&&Math.abs(file(m.to)-file(m.from))===2)return non(st.cote==='petit'?"C'est le grand roque. Ici, on veut le petit roque, vers la tour de droite.":"C'est le petit roque. Ici, on veut le grand roque, vers la tour de gauche.");
+      return non("Ce n'est pas un roque : déplace le roi de deux cases vers une tour.");
+    }
+    case 'promo': {
+      if(!m.promo)return non("Ton pion doit atteindre la dernière rangée.");
+      const t=ecType(st.piece||'D');
+      return m.promo===t?{ok:true}:non(`Ici, il faut choisir ${EC_LA(t)}${EC_NOM[t]}.`);
+    }
+    case 'enpassant': return (typ(pc)==='P'&&m.to===P.ep&&file(m.to)!==file(m.from))?{ok:true}:non("Ce n'est pas la prise en passant : ton pion doit prendre en diagonale, sur la case que le pion noir a sautée.");
+    case 'coup': return st.coups.some(c=>{const x=ecCoup(c);return x.from===m.from&&x.to===m.to;})?{ok:true}:non("Ce n'est pas le bon coup. Relis bien la consigne !");
+    case 'gagne': { const t=ecType(st.piece); return (pris&&typ(pris)===t)?{ok:true}:non(`Il faut prendre ${EC_LA(t)}${EC_NOM[t]} !`); }
+    case 'defendre': {
+      const mm=ecMatEn1(Q,'b');
+      const ok=st.coups?st.coups.some(c=>{const x=ecCoup(c);return x.from===m.from&&x.to===m.to;}):!mm;
+      if(ok)return{ok:true};
+      if(mm)return{ok:false,msg:"Les Noirs font échec et mat ! Ce coup ne défendait pas. Essaie encore.",riposte:mm};
+      return non("Ce coup évite le mat… mais ce n'est pas la bonne défense : il affaiblit ta position ou te coûte du matériel. Protège la case menacée !");
+    }
+  }
+  return {ok:false,msg:"?"};
+}
+
+/* Toutes les réponses acceptées dans une position (indices, vérification). */
+function ecSolutions(st,P,fixes){ return ecLegaux(P,'w',fixes).filter(m=>ecVerif(st,P,m,ecJouer(P,m)).ok); }
+
+/* Plus court chemin pour ramasser les étoiles / prendre toutes les pièces (recherche en largeur). */
+function ecBFS(P,st,etoiles,fixes){
+  const fini=(b,s)=>st.but==='etoiles'?s.length===0:!b.some(p=>col(p)==='b');
+  if(fini(P.b,etoiles))return{n:0,premier:null};
+  const cle=(b,s)=>{let k='';for(let i=0;i<64;i++)if(b[i])k+=i+b[i];return k+'|'+s.join(',');};
+  const sansRoque={wK:false,wQ:false,bK:false,bQ:false};
+  let front=[{b:P.b,s:etoiles,premier:null}]; const vu=new Set([cle(P.b,etoiles)]);
+  for(let d=1;d<=40&&front.length;d++){
+    const nx=[];
+    for(const S of front){
+      for(const m of allLegal(S.b,'w',null,sansRoque)){
+        if(fixes&&fixes.has(m.from))continue;
+        const r=applyMove(S.b,m.from,m.to,null,sansRoque,ecEstPromo(S.b,m)?'Q':null);
+        const s2=S.s.filter(x=>x!==m.to), k=cle(r.board,s2);
+        if(vu.has(k))continue; vu.add(k);
+        const premier=S.premier||m;
+        if(fini(r.board,s2))return{n:d,premier};
+        nx.push({b:r.board,s:s2,premier});
+      }
+    }
+    front=nx; if(vu.size>250000)break;
+  }
+  return{n:Infinity,premier:null};
+}
+
+/* ── École : sauvegarde des étoiles ── */
+const EC_CLE='echecs-ecole';
+let ecSauve={};
+try{ ecSauve=JSON.parse(localStorage.getItem(EC_CLE))||{}; }catch(e){ ecSauve={}; }
+ecSauve.s=ecSauve.s||{};
+const ecEt=id=>ecSauve.s[id]||0;
+function ecEnregistre(id,n){ if(n>ecEt(id)){ ecSauve.s[id]=n; try{ localStorage.setItem(EC_CLE,JSON.stringify(ecSauve)); }catch(e){} } }
+const ecMax=()=>ECOLE.reduce((a,c)=>a+c.defis.length*3,0);
+const ecTotal=()=>ECOLE.reduce((a,c)=>a+c.defis.reduce((b,d)=>b+ecEt(d.id),0),0);
+const ecBoss=c=>ECOLE[c].defis.find(d=>d.boss);
+const ecEtChemin=(c,sansBoss)=>ECOLE[c].defis.filter(d=>!(sansBoss&&d.boss)).reduce((a,d)=>a+ecEt(d.id),0);
+const ecCheminOuvert=c=>c===0||ecEt(ecBoss(c-1).id)>0;
+function ecEtat(c,k){
+  const ch=ECOLE[c], d=ch.defis[k];
+  if(ecEt(d.id)>0)return'fait';
+  if(!ecCheminOuvert(c))return'verrou';
+  if(d.boss){ const avant=ch.defis.filter(x=>!x.boss).every(x=>ecEt(x.id)>0); return(avant&&ecEtChemin(c,true)>=d.etoilesRequises)?'dispo':'verrou'; }
+  return(k===0||ecEt(ch.defis[k-1].id)>0)?'dispo':'verrou';
+}
+const ec$=id=>document.getElementById(id);
+
+/* ── Navigation ── */
+function ecMontrer(qui){
+  ['screen-menu','screen-lobby','screen-game','screen-ecole','screen-lecon'].forEach(id=>{ const el=ec$(id); if(el)el.style.display='none'; });
+  ec$('screen-'+qui).style.display='block';
+  document.body.classList.toggle('ec-ecole',qui==='ecole'||qui==='lecon');
+  window.scrollTo(0,0);
+}
+function ecMajAccueil(){
+  const t=ecTotal(), chip=ec$('ecole-chip'), go=ec$('ecole-go');
+  if(chip)chip.textContent=`★ ${t} / ${ecMax()}`;
+  if(go)go.firstChild.textContent=t?'Continuer ':'Commencer ';
+}
+
+/* ── La carte des chemins ── */
+function ecCarte(){
+  const box=ec$('ec-chemins'); box.innerHTML='';
+  let courant=false;
+  ECOLE.forEach((ch,c)=>{
+    const ouvert=ecCheminOuvert(c), max=ch.defis.length*3, got=ecEtChemin(c);
+    const sec=document.createElement('section');
+    sec.className='ec-chemin'+(ouvert?'':' ec-ferme'); sec.style.setProperty('--teinte',ch.teinte);
+    sec.innerHTML=`<header class="ec-tete"><span class="ec-num"><small>Chemin</small>${c+1}</span>
+      <div class="ec-tete-txt"><h3>${ch.nom}</h3><p>${ch.sous}</p>${ouvert?'':`<span class="ec-cadenas">Réussis le défi final du chemin ${c} pour ouvrir ce chemin.</span>`}</div>
+      <div class="ec-score"><b>★ ${got}</b><span> / ${max}</span><span class="ec-barre"><i style="width:${Math.round(100*got/max)}%"></i></span></div></header>
+      <div class="ec-sentier"><svg class="ec-route" aria-hidden="true"></svg></div>
+`;
+    const sent=sec.querySelector('.ec-sentier');
+    ch.defis.forEach((d,k)=>{
+      const e=ecEtat(c,k), n=ecEt(d.id), b=document.createElement('button');
+      b.type='button'; b.className=`ec-noeud ec-${e}${d.boss?' ec-boss':''}`;
+      if(e==='dispo'&&!courant){ courant=true; b.classList.add('ec-courant'); }
+      const req=d.boss&&e==='verrou'&&ouvert&&ecEtChemin(c,true)<d.etoilesRequises?`<span class="ec-req">★ ${ecEtChemin(c,true)} / ${d.etoilesRequises} requises</span>`:'';
+      b.innerHTML=`<span class="ec-med"><img src="${IMG[d.ico]}" alt="">${e==='verrou'?'<span class="ec-lock" aria-hidden="true"></span>':''}</span>
+        <span class="ec-lbl">${d.nom}</span><span class="ec-et" aria-label="${n} étoile${n>1?'s':''} sur 3">${[1,2,3].map(x=>`<i class="${x<=n?'on':''}">★</i>`).join('')}</span>${req}`;
+      b.addEventListener('click',()=>ecClicNoeud(c,k));
+      sent.appendChild(b);
+    });
+    box.appendChild(sec);
+  });
+  ec$('ec-total').textContent=ecTotal(); ec$('ec-total-max').textContent=ecMax();
+  ecMajAccueil();
+  requestAnimationFrame(ecDisposer);
+}
+function ecDisposer(){
+  document.querySelectorAll('.ec-sentier').forEach(sent=>{
+    const nds=[...sent.querySelectorAll('.ec-noeud')], n=nds.length, W=sent.clientWidth; if(!W)return;
+    const horiz=W>=640, pts=[];
+    let H;
+    if(horiz){ H=296; const px=78; nds.forEach((_,k)=>pts.push([px+k*(W-2*px)/Math.max(1,n-1), k%2?200:106])); }
+    else { const pas=124; H=n*pas+24; const amp=Math.min(W*.27,120); nds.forEach((_,k)=>pts.push([W/2+amp*Math.sin(k*1.25), 74+k*pas])); }
+    sent.style.height=H+'px';
+    nds.forEach((nd,k)=>{ nd.style.left=pts[k][0]+'px'; nd.style.top=pts[k][1]+'px'; });
+    // route : spline passant par tous les défis ; les tronçons parcourus sont dorés
+    const P=i=>pts[Math.max(0,Math.min(n-1,i))];
+    let base='', faits='';
+    for(let k=0;k<n-1;k++){
+      const p0=P(k-1),p1=P(k),p2=P(k+1),p3=P(k+2);
+      const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6], c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+      const seg=`M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      base+=seg; if(nds[k].classList.contains('ec-fait')&&!nds[k+1].classList.contains('ec-verrou'))faits+=seg;
+    }
+    const svg=sent.querySelector('.ec-route');
+    svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    svg.innerHTML=`<path class="r-fond" d="${base}"/><path class="r-fait" d="${faits}"/><path class="r-pas" d="${base}"/>`;
+  });
+}
+addEventListener('resize',()=>{ if(ec$('screen-ecole')&&ec$('screen-ecole').style.display!=='none')ecDisposer(); });
+function ecClicNoeud(c,k){
+  const e=ecEtat(c,k), d=ECOLE[c].defis[k];
+  if(e!=='verrou'){ ecOuvrir(c,k); return; }
+  let msg;
+  if(!ecCheminOuvert(c)) msg=`Ce chemin s'ouvrira quand tu auras réussi le défi final du chemin ${c}.`;
+  else if(d.boss){ const manque=ECOLE[c].defis.find(x=>!x.boss&&!ecEt(x.id));
+    msg=manque?`Termine d'abord « ${manque.nom} ».`:`Il te faut ${d.etoilesRequises} ★ dans ce chemin (tu en as ${ecEtChemin(c,true)}). Rejoue des défis pour gagner des étoiles !`; }
+  else msg=`Réussis d'abord « ${ECOLE[c].defis[k-1].nom} ».`;
+  const el=ec$('ec-msg'); el.textContent=msg; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(ecClicNoeud.t); ecClicNoeud.t=setTimeout(()=>el.classList.remove('on'),3200);
+}
+
+/* ── Une leçon ── */
+let EC=null;
+function ecOuvrir(c,k){
+  const node=ECOLE[c].defis[k];
+  EC={c,k,node,i:0,err:0};
+  ec$('lecon-ico').src=IMG[node.ico];
+  ec$('lecon-ch').textContent=`Chemin ${c+1} · ${ECOLE[c].nom}`;
+  ec$('lecon-nom').textContent=node.nom;
+  ec$('lecon-regle').textContent=node.regle;
+  ec$('screen-lecon').style.setProperty('--teinte',ECOLE[c].teinte);
+  ecMontrer('lecon');
+  ecEtape(0);
+}
+function ecFb(txt,cl){ const f=ec$('lecon-fb'); f.className='lecon-fb'+(cl?' '+cl:''); f.textContent=txt||''; }
+function ecPas(){
+  const tot=EC.node.etapes.length;
+  ec$('lecon-pas').innerHTML=EC.node.etapes.map((_,j)=>`<i class="${j<EC.i?'fait':j===EC.i?'cur':''}"></i>`).join('');
+  ec$('lecon-etape').textContent=`Étape ${EC.i+1} sur ${tot}`;
+}
+function ecEtape(i){
+  const st=EC.node.etapes[i];
+  Object.assign(EC,{i,st,lock:false,sel:null,dests:[],indice:null,nInd:0,coups:0,fini:false});
+  if(!st.suite){ EC.P={b:ecPos(st.blancs,st.noirs),ep:null,cas:ecCas(st.roques)}; EC.last=null; }
+  EC.fixes=new Set(ecListe(st.fixes).map(ecSq));
+  EC.etoiles=ecListe(st.etoiles).map(ecSq);
+  EC.depart={P:EC.P,last:EC.last,etoiles:[...EC.etoiles]};
+  EC.opt=(st.but==='etoiles'||st.but==='prendre')?ecBFS(EC.P,st,EC.etoiles,EC.fixes).n:0;
+  ec$('lecon-txt').textContent=st.t;
+  ecFb(st.but==='etoiles'?`${EC.etoiles.length} étoiles à ramasser · minimum ${EC.opt} coup${EC.opt>1?'s':''}`:st.but==='prendre'?`Minimum ${EC.opt} coup${EC.opt>1?'s':''}`:'');
+  ec$('lecon-suite').hidden=st.but!=='voir'; ec$('lecon-suite').textContent="J'ai compris →";
+  ec$('lecon-indice').hidden=st.but==='voir';
+  ec$('lecon-reset').hidden=false;
+  ecPas();
+  if(st.but==='voir'){ const i0=EC.P.b.findIndex(p=>col(p)==='w'); if(i0>=0){ ecChoisir(i0); return; } }
+  ecDessine();
+  if(st.avant){
+    EC.lock=true; ecFb('Les Noirs jouent…','info');
+    setTimeout(()=>ecNoir(ecCoup(st.avant),()=>{ EC.lock=false; EC.depart={P:EC.P,last:EC.last,etoiles:[...EC.etoiles]}; ecFb(''); }),800);
+  }
+}
+function ecChoisir(i){ EC.sel=i; EC.dests=legalMoves(EC.P.b,i,'w',EC.P.ep,EC.P.cas); ecDessine(); }
+function ecDessine(o){
+  o=o||{};
+  const el=ec$('lboard'), b=EC.P.b; el.innerHTML='';
+  const kw=kingPos(b,'w'), kb=kingPos(b,'b');
+  const chk=[kw>=0&&inCheck(b,'w')?kw:-1, kb>=0&&inCheck(b,'b')?kb:-1];
+  for(let i=0;i<64;i++){
+    const r=rank(i), f=file(i), sq=document.createElement('div');
+    sq.className='sq '+((r+f)%2===0?'light':'dark'); sq.dataset.i=i;
+    if(EC.last&&(i===EC.last.from||i===EC.last.to))sq.classList.add('hl-lastmove');
+    if(i===EC.sel)sq.classList.add('hl-selected');
+    if(EC.dests.includes(i))sq.classList.add(b[i]||(i===EC.P.ep&&typ(b[EC.sel])==='P')?'hl-capture':'hl-move');
+    if(chk.includes(i))sq.classList.add('hl-check');
+    if(EC.indice&&(i===EC.indice.from||i===EC.indice.to))sq.classList.add('hl-indice');
+    if(f===0){ const l=document.createElement('span'); l.className='lbl-rank'; l.textContent=8-r; sq.appendChild(l); }
+    if(r===7){ const l=document.createElement('span'); l.className='lbl-file'; l.textContent='abcdefgh'[f]; sq.appendChild(l); }
+    if(EC.etoiles.includes(i)){ const s=document.createElement('span'); s.className='ec-etoile'; sq.appendChild(s); }
+    if(b[i]){ const p=document.createElement('div'); p.className='piece'+(EC.fixes.has(i)?' ec-fixe':''); p.style.backgroundImage=`url('${IMG[b[i]]}')`; p.dataset.i=i; sq.appendChild(p); }
+    el.appendChild(sq);
+  }
+  if(o.anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const pc=el.querySelector(`.piece[data-i="${o.anim.to}"]`), a=el.querySelector(`.sq[data-i="${o.anim.from}"]`), z=el.querySelector(`.sq[data-i="${o.anim.to}"]`);
+    if(pc&&a&&z&&pc.animate){ const ra=a.getBoundingClientRect(), rz=z.getBoundingClientRect();
+      pc.animate([{transform:`translate(${ra.left-rz.left}px,${ra.top-rz.top}px)`,zIndex:9},{transform:'none',zIndex:9}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'}); }
+  }
+  if(o.eclat!=null){ const z=el.querySelector(`.sq[data-i="${o.eclat}"]`); if(z){ const s=document.createElement('span'); s.className='ec-eclat'; z.appendChild(s); } }
+}
+function ecNoir(m,fin){ EC.P=ecJouer(EC.P,m); EC.last=m; EC.sel=null; EC.dests=[]; ecDessine({anim:m}); setTimeout(()=>fin&&fin(),420); }
+function ecTente(from,to,glisse){
+  if(ecEstPromo(EC.P.b,{from,to})){
+    const row=document.getElementById('promo-row'); row.innerHTML='';
+    for(const pt of['Q','R','B','N']){
+      const bt=document.createElement('button'); bt.className='pbtn'; bt.title=EC_NOM[pt];
+      const im=document.createElement('img'); im.src=IMG['w'+pt]; im.alt=EC_NOM[pt]; bt.appendChild(im);
+      bt.onclick=()=>{ document.getElementById('modal-promo').classList.remove('show'); ecJoue({from,to,promo:pt},glisse); };
+      row.appendChild(bt);
+    }
+    document.getElementById('modal-promo').classList.add('show');
+    return;
+  }
+  ecJoue({from,to,promo:null},glisse);
+}
+function ecJoue(m,glisse){
+  const st=EC.st, avant={P:EC.P,last:EC.last};
+  EC.P=ecJouer(EC.P,m); EC.last=m; EC.sel=null; EC.dests=[]; EC.indice=null; EC.coups++;
+  const anim=glisse?null:m;
+  if(st.but==='voir'){ ecChoisir(m.to); if(anim)ecDessine({anim}); return; }
+  if(st.but==='etoiles'){
+    const pris=EC.etoiles.includes(m.to); EC.etoiles=EC.etoiles.filter(x=>x!==m.to);
+    ecDessine({anim,eclat:pris?m.to:null});
+    if(!EC.etoiles.length)ecReussi();
+    else ecFb(`${pris?'★ Bien ! ':''}Encore ${EC.etoiles.length} étoile${EC.etoiles.length>1?'s':''} · ${EC.coups} coup${EC.coups>1?'s':''} joué${EC.coups>1?'s':''}`, pris?'ok':'');
+    return;
+  }
+  if(st.but==='prendre'){
+    const reste=EC.P.b.filter(p=>col(p)==='b').length;
+    ecDessine({anim,eclat:avant.P.b[m.to]?m.to:null});
+    if(!reste)ecReussi(); else ecFb(`Encore ${reste} pièce${reste>1?'s':''} à prendre · ${EC.coups} coup${EC.coups>1?'s':''} joué${EC.coups>1?'s':''}`);
+    return;
+  }
+  const v=ecVerif(st,avant.P,m,EC.P);
+  ecDessine({anim});
+  if(v.ok){ ecReussi(); return; }
+  EC.err++; EC.lock=true; ecFb(v.msg,'err');
+  const bd=ec$('lboard'); bd.classList.remove('ec-faux'); void bd.offsetWidth; bd.classList.add('ec-faux');
+  const annule=()=>{ EC.P=avant.P; EC.last=avant.last; EC.lock=false; ecDessine(); };
+  if(v.riposte) setTimeout(()=>ecNoir(v.riposte,()=>setTimeout(annule,1500)),650);
+  else setTimeout(annule,1150);
+}
+function ecReussi(){
+  const st=EC.st; EC.lock=true; EC.fini=true;
+  let msg=st.ok||['Bravo !','Bien joué !','Excellent !','Parfait !'][Math.floor(Math.random()*4)];
+  if(st.but==='etoiles'||st.but==='prendre'){
+    const extra=Math.max(0,EC.coups-EC.opt); EC.err+=extra;
+    msg=extra?`Réussi en ${EC.coups} coups. C'était possible en ${EC.opt} : tu feras mieux la prochaine fois !`:`Parfait : ${EC.coups} coup${EC.coups>1?'s':''}, c'est le minimum !`;
+  }
+  ecFb(msg,'ok');
+  const bd=ec$('lboard'); bd.classList.remove('ec-bravo'); void bd.offsetWidth; bd.classList.add('ec-bravo');
+  ec$('lecon-indice').hidden=true;
+  const der=EC.i===EC.node.etapes.length-1;
+  const montre=()=>{ ec$('lecon-reset').hidden=true; const s=ec$('lecon-suite'); s.hidden=false; s.textContent=der?'Voir mes étoiles ★':'Étape suivante →'; s.focus({preventScroll:true}); };
+  if(st.reponse) setTimeout(()=>ecNoir(ecCoup(st.reponse),montre),750); else montre();
+}
+function ecSuivant(){
+  if(!EC)return;
+  if(EC.i<EC.node.etapes.length-1){ ecEtape(EC.i+1); return; }
+  ecBilan();
+}
+function ecBilan(){
+  const n=EC.err===0?3:EC.err<=2?2:1, id=EC.node.id, avantBoss=EC.node.boss&&!ecEt(id);
+  const avant=ecEt(id); ecEnregistre(id,n);
+  ec$('ec-bilan-et').innerHTML=[1,2,3].map(x=>`<i class="${x<=n?'on':''}" style="animation-delay:${.15+x*.22}s">★</i>`).join('');
+  ec$('ec-bilan-t').textContent=n===3?'Parfait !':n===2?'Bien joué !':'Défi réussi !';
+  let p=EC.err===0?'Aucune erreur : trois étoiles !':`${EC.err} erreur${EC.err>1?'s':''} ou indice${EC.err>1?'s':''}.`+(n<3?' Rejoue ce défi pour décrocher les trois étoiles.':'');
+  if(avant&&n<=avant)p+=` Ton record reste de ${avant} étoile${avant>1?'s':''}.`;
+  if(avantBoss&&EC.c<ECOLE.length-1)p+=` Nouveau chemin ouvert : « ${ECOLE[EC.c+1].nom} » !`;
+  if(avantBoss&&EC.c===ECOLE.length-1)p+=' Tu as terminé tous les chemins de l\'école. Bravo, champion !';
+  ec$('ec-bilan-p').textContent=p;
+  const bt=ec$('ec-bilan-b'); bt.innerHTML='';
+  const ajout=(txt,cl,fn)=>{ const b=document.createElement('button'); b.className='btn '+cl; b.textContent=txt; b.onclick=()=>{ ec$('modal-ecole').classList.remove('show'); fn(); }; bt.appendChild(b); };
+  ajout('↺ Rejouer','',()=>ecOuvrir(EC.c,EC.k));
+  // défi suivant : le prochain dans ce chemin, sinon le premier du chemin suivant
+  let nc=EC.c, nk=EC.k+1; if(nk>=ECOLE[nc].defis.length){ nc++; nk=0; }
+  if(nc<ECOLE.length&&ecEtat(nc,nk)!=='verrou') ajout('Défi suivant →','primary',()=>ecOuvrir(nc,nk));
+  ajout('Le chemin','ghost',()=>{ ecMontrer('ecole'); ecCarte(); });
+  ec$('modal-ecole').classList.add('show');
+}
+function ecIndice(){
+  if(!EC||EC.lock||EC.fini)return;
+  const st=EC.st; let m=null;
+  if(st.but==='etoiles'||st.but==='prendre') m=ecBFS(EC.P,st,EC.etoiles,EC.fixes).premier;
+  else m=ecSolutions(st,EC.P,EC.fixes)[0];
+  if(!m)return;
+  EC.err++; EC.nInd++;
+  EC.indice=EC.nInd===1?{from:m.from}:{from:m.from,to:m.to};
+  EC.sel=null; EC.dests=[]; ecDessine();
+  ecFb(EC.nInd===1?(st.aide||'Indice : regarde bien la pièce entourée…'):'Indice : joue la pièce entourée vers la case entourée.','info');
+}
+function ecRecommencer(){
+  if(!EC||EC.lock)return;
+  Object.assign(EC,{P:EC.depart.P,last:EC.depart.last,etoiles:[...EC.depart.etoiles],coups:0,sel:null,dests:[],indice:null});
+  if(EC.st.but==='voir'){ const i0=EC.P.b.findIndex(p=>col(p)==='w'); if(i0>=0){ ecChoisir(i0); return; } }
+  ecFb(EC.st.but==='etoiles'?`${EC.etoiles.length} étoiles à ramasser · minimum ${EC.opt} coup${EC.opt>1?'s':''}`:''); ecDessine();
+}
+
+/* ── Plateau de leçon : clic-clic ou glisser-déposer (souris et doigt) ── */
+(function(){
+  const el=ec$('lboard'); if(!el)return;
+  let d=null, fantome=null;
+  const sous=(x,y)=>{ const r=el.getBoundingClientRect(); if(x<r.left||y<r.top||x>r.right||y>r.bottom)return -1; return Math.min(7,Math.floor((y-r.top)/r.height*8))*8+Math.min(7,Math.floor((x-r.left)/r.width*8)); };
+  const nettoie=()=>{ if(fantome){fantome.remove();fantome=null;} const s=d&&el.querySelector(`.piece[data-i="${d.from}"]`); if(s)s.style.opacity=''; d=null; };
+  el.addEventListener('pointerdown',e=>{
+    if(!EC||EC.lock||EC.fini||e.button>0)return;
+    const sq=e.target.closest('.sq'); if(!sq)return; const i=+sq.dataset.i, p=EC.P.b[i];
+    if(EC.sel!=null&&EC.dests.includes(i)){ e.preventDefault(); ecTente(EC.sel,i,false); return; }
+    if(p&&col(p)==='w'&&!EC.fixes.has(i)){
+      e.preventDefault(); ecChoisir(i);
+      d={from:i,x:e.clientX,y:e.clientY,bouge:false}; try{ el.setPointerCapture(e.pointerId); }catch(_){}
+    } else if(EC.sel!=null){ EC.sel=null; EC.dests=[]; ecDessine(); }
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!d)return;
+    if(!d.bouge){ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return; d.bouge=true;
+      const sz=el.querySelector('.sq').getBoundingClientRect().width;
+      fantome=document.createElement('div'); fantome.className='drag-ghost';
+      fantome.style.cssText=`display:block;width:${sz}px;height:${sz}px;background-image:url('${IMG[EC.P.b[d.from]]}')`;
+      document.body.appendChild(fantome);
+      const s=el.querySelector(`.piece[data-i="${d.from}"]`); if(s)s.style.opacity='.2'; }
+    fantome.style.left=e.clientX+'px'; fantome.style.top=e.clientY+'px';
+  });
+  el.addEventListener('pointerup',e=>{
+    if(!d)return; const from=d.from, bouge=d.bouge; nettoie();
+    if(!bouge)return;
+    const to=sous(e.clientX,e.clientY);
+    if(to>=0&&to!==from&&EC.dests.includes(to)) ecTente(from,to,true); else ecDessine();
+  });
+  el.addEventListener('pointercancel',()=>{ nettoie(); if(EC)ecDessine(); });
+})();
+
+/* ── Boutons ── */
+ec$('card-ecole').addEventListener('click',()=>{ ecMontrer('ecole'); ecCarte(); });
+ec$('ec-retour').addEventListener('click',()=>{ goMenu(); });
+ec$('lecon-retour').addEventListener('click',()=>{ ecMontrer('ecole'); ecCarte(); });
+ec$('lecon-suite').addEventListener('click',ecSuivant);
+ec$('lecon-indice').addEventListener('click',ecIndice);
+ec$('lecon-reset').addEventListener('click',ecRecommencer);
+ecMajAccueil();
 </script>
 </body>
 </html>
