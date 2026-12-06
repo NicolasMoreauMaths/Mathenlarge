@@ -2446,6 +2446,9 @@
             .hero-margot-img, .margot-bulle { animation: none !important; }
         }
 
+        /* Un glissement horizontal ne doit pas renvoyer à la page précédente (geste « retour » du navigateur) */
+        html, body { overscroll-behavior-x: none; }
+
         /* ---- Ajustements responsive ---- */
         /* Ateliers : 4 cartes sur une ligne, ou 2 × 2 — jamais 3 + 1 */
         .jeux-grid { grid-template-columns: repeat(4, 1fr); }
@@ -2483,14 +2486,17 @@
         @media (max-width: 600px) {
             .level-section.niv-replie .chapter-bubble.bulle-cachee { display: none; }
             .filtre-actif .level-section.niv-replie .chapter-bubble.bulle-cachee:not(.filter-hidden) { display: inline-flex; }
-            .level-section.niv-replie .niv-deplier {
+            .level-section.a-replier .niv-deplier {
                 display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
                 margin-top: 12px; padding: 11px; border-radius: 14px; cursor: pointer;
                 font-family: 'Nunito', sans-serif; font-size: 0.85rem; font-weight: 800;
                 color: var(--niv); background: color-mix(in srgb, var(--niv) 10%, transparent);
                 border: 1.5px dashed color-mix(in srgb, var(--niv) 35%, transparent);
             }
-            .filtre-actif .level-section.niv-replie .niv-deplier { display: none; }
+            .level-section.a-replier:not(.niv-replie) .niv-deplier { border-style: solid; background: transparent; }
+            .niv-deplier .txt-reduire, .level-section.niv-replie .niv-deplier .txt-voir { display: inline; }
+            .niv-deplier .txt-voir, .level-section.niv-replie .niv-deplier .txt-reduire { display: none; }
+            .filtre-actif .level-section.a-replier .niv-deplier { display: none; }
 
             .chapter-bubble.bulle-outil { padding: 4px 11px 4px 4px; gap: 7px; font-size: 0.76rem; }
             .outil-ico { width: 24px; height: 24px; font-size: 0.82rem; border-radius: 7px; }
@@ -3025,9 +3031,16 @@
         if (numeroChap > NB_CHAPS_MOBILE) {
             const deplier = section.querySelector('.niv-deplier');
             deplier.hidden = false;
-            deplier.innerHTML = 'Voir les ' + numeroChap + ' chapitres <span aria-hidden="true">▾</span>';
-            section.classList.add('niv-replie');
-            deplier.addEventListener('click', () => section.classList.remove('niv-replie'));
+            deplier.innerHTML = '<span class="txt-voir">Voir les ' + numeroChap + ' chapitres <span aria-hidden="true">▾</span></span>'
+                              + '<span class="txt-reduire">Réduire la liste <span aria-hidden="true">▴</span></span>';
+            section.classList.add('niv-replie', 'a-replier');
+            deplier.addEventListener('click', () => {
+                // le bouton reste sous le doigt : on compense le défilement quand la liste se replie
+                const avant = deplier.getBoundingClientRect().top;
+                section.classList.toggle('niv-replie');
+                const apres = deplier.getBoundingClientRect().top;
+                if (section.classList.contains('niv-replie') && apres !== avant) window.scrollBy(0, apres - avant);
+            });
         }
 
         mainEl.appendChild(section);
@@ -3859,6 +3872,95 @@
 
     hamburgerBtn.addEventListener('click', toggleSidebar);
     navOverlay.addEventListener('click', closeSidebar);
+
+    // ============================================
+    //   GESTE TACTILE (téléphone/tablette) : glisser vers la droite ouvre le menu,
+    //   glisser vers la gauche le referme. Le menu suit le doigt.
+    // ============================================
+    (function () {
+        const mq = window.matchMedia('(max-width: 768px)');
+        const SEUIL_AXE = 10;       // px avant de décider si le geste est horizontal ou vertical
+        const ZONES_IGNOREES = 'input, textarea, select, [contenteditable="true"], .margot-panel, .modal-overlay, .bug-modal-overlay, .badges-modal-overlay, .annonces-overlay';
+        let g = null;
+
+        const fenetreOuverte = () => !!document.querySelector(
+            '.modal-overlay.active, .bug-modal-overlay.active, .badges-modal-overlay.active, .annonces-overlay.active, .margot-panel.open');
+
+        function debut() {
+            sidebarEl.style.transition = 'none';
+            navOverlay.style.transition = 'none';
+            navOverlay.style.animation = 'none';
+            navOverlay.style.display = 'block';
+        }
+
+        function suivre(pos) {   // pos : décalage du menu en px (-W = fermé, 0 = ouvert)
+            sidebarEl.style.transform = 'translateX(' + pos + 'px)';
+            navOverlay.style.opacity = String((g.W + pos) / g.W);
+        }
+
+        function fin(ouvrir) {
+            sidebarEl.style.transition = '';
+            sidebarEl.style.transform = '';
+            navOverlay.style.transition = 'opacity 0.3s ease';
+            const etaitOuvert = sidebarEl.classList.contains('open');
+            if (ouvrir && !etaitOuvert) toggleSidebar();
+            if (!ouvrir && etaitOuvert) closeSidebar();
+            if (ouvrir) {
+                navOverlay.style.opacity = '1';
+                navOverlay.style.display = '';
+            } else {
+                navOverlay.style.opacity = '0';
+                setTimeout(() => {
+                    if (!sidebarEl.classList.contains('open')) { navOverlay.style.display = ''; navOverlay.style.opacity = ''; }
+                }, 300);
+            }
+        }
+
+        document.addEventListener('touchstart', (e) => {
+            g = null;
+            if (!mq.matches || e.touches.length !== 1) return;
+            const ouvert = sidebarEl.classList.contains('open');
+            if (!ouvert) {
+                if (fenetreOuverte() || e.target.closest(ZONES_IGNOREES)) return;
+                navOverlay.style.animation = '';   // ouverture classique au bouton : garder le fondu
+            }
+            const t = e.touches[0];
+            g = { x0: t.clientX, y0: t.clientY, xPrec: t.clientX, tPrec: performance.now(), v: 0,
+                  ouvert, axe: null, W: sidebarEl.offsetWidth || 270, pos: ouvert ? 0 : -(sidebarEl.offsetWidth || 270) };
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (!g) return;
+            const t = e.touches[0];
+            const dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+            if (!g.axe) {
+                if (Math.abs(dx) < SEUIL_AXE && Math.abs(dy) < SEUIL_AXE) return;
+                const horizontal = Math.abs(dx) > Math.abs(dy) * 1.3;
+                // mauvais sens (déjà ouvert et on glisse à droite, ou fermé et on glisse à gauche) : on laisse faire
+                if (!horizontal || (g.ouvert ? dx > 0 : dx < 0)) { g = null; return; }
+                g.axe = 'h';
+                debut();
+            }
+            e.preventDefault();   // pas de défilement de la page pendant le glissement
+            const now = performance.now();
+            g.v = (t.clientX - g.xPrec) / Math.max(1, now - g.tPrec);   // px/ms
+            g.xPrec = t.clientX; g.tPrec = now;
+            g.pos = g.ouvert ? Math.min(0, Math.max(-g.W, dx)) : Math.min(0, -g.W + Math.max(0, dx));
+            suivre(g.pos);
+        }, { passive: false });
+
+        function relacher() {
+            if (!g || g.axe !== 'h') { g = null; return; }
+            const progression = (g.W + g.pos) / g.W;            // 0 = fermé, 1 = ouvert
+            let ouvrir = progression > 0.5;
+            if (g.v > 0.35) ouvrir = true;                         // geste rapide vers la droite
+            if (g.v < -0.35) ouvrir = false;                       // geste rapide vers la gauche
+            fin(ouvrir);
+            g = null;
+        }
+        document.addEventListener('touchend', relacher);
+        document.addEventListener('touchcancel', relacher);
+    })();
     sidebarEl.querySelectorAll('.level-link').forEach(link => {
         link.addEventListener('click', (e) => {
             e.preventDefault();
