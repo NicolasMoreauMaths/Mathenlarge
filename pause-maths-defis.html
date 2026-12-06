@@ -550,7 +550,8 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
 .dem-actions-tete{display:flex;gap:6px;flex-wrap:wrap}
 .dem-onglets{margin-bottom:12px}
 .dem-ress{border-style:dashed;border-color:rgba(127,211,255,.45)}
-.btn-dem-prof{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.prof-haut{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 16px}
+.btn-dem-prof{display:flex;align-items:center;gap:10px}
 @media (max-width:760px){
   .dem{grid-template-columns:1fr}
   .dem-r{border-left:none;border-top:1px solid var(--bord)}
@@ -613,6 +614,10 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "609573934667",
   appId: "1:609573934667:web:ea67ee1939eac14bf49fce"
 };
+/* Notifications sur ton téléphone à chaque nouvelle demande (application gratuite « ntfy ») :
+   installe ntfy, appuie sur « + » et abonne-toi exactement à ce nom. Laisse "" pour ne pas recevoir de notifications.
+   La notification ne contient que le niveau et les chapitres, jamais le message de l'élève. */
+const NOTIF_SUJET = "pause-maths-aja64uhcaamfsy";
 function empreinte(s){ let h=0x811c9dc5; for(const c of String(s).trim().toLowerCase()+"|pause-maths"){ h^=c.charCodeAt(0); h=Math.imul(h,0x01000193)>>>0; } return h.toString(36); }
 
 /* Chaque saison est une page du ciel avec 3 constellations (8 étoiles maximum chacune, pour que tout reste lisible).
@@ -3073,7 +3078,7 @@ const urlSure = u => { u=String(u||"").trim(); return /^https?:\/\/[^\s"'<>]+$/i
 
 /* --- l'écran des demandes --- */
 function ouvrirDemandes(mode){
-  dem.mode=mode||"eleve"; dem.form=null; couleur(null);
+  dem.mode=mode||"eleve"; dem.form=null; couleur(null); memoEcran(dem.mode==="prof"?"dem-prof":null);
   if(dem.mode==="eleve" && !dem.filtres.niveau) dem.filtres.niveau=etat.niveau;
   $("sousDem").textContent = dem.mode==="prof" ? "Coin du prof" : "Pause Maths";
   $("titreDem").textContent = dem.mode==="prof" ? "Les demandes des élèves" : "Les demandes";
@@ -3095,7 +3100,7 @@ function afficherDemandes(){
     const n=s=>dem.liste.filter(d=>d.statut===s).length;
     h+=`<div class="verre dem-info dem-prof-tete"><div><b>${dem.auth.currentUser.email||"Professeur"}</b> · connecté</div>
       <div class="dem-compteurs"><span>🕓 ${n("attente")} à lire</span><span>⏳ ${n("visible")} sans réponse</span><span>✅ ${n("repondue")} répondue${n("repondue")>1?"s":""}</span></div>
-      <div class="dem-actions-tete"><button class="btn fantome petit" id="btnMajDem">↻ Actualiser</button><button class="btn fantome petit" id="btnDecoDem">Se déconnecter</button></div></div>
+      <div class="dem-actions-tete">${NOTIF_SUJET?`<button class="btn fantome petit" id="btnNotifDem">🔔 Tester la notification</button>`:""}<button class="btn fantome petit" id="btnMajDem">↻ Actualiser</button><button class="btn fantome petit" id="btnDecoDem">Se déconnecter</button></div></div>
       <div class="onglets dem-onglets">${[["attente","🕓 À lire"],["visible","⏳ Sans réponse"],["repondue","✅ Répondues"],["toutes","Toutes"]].map(([v,t])=>`<button data-st="${v}" class="${dem.filtres.statut===v?"on":""}">${t}</button>`).join("")}</div>`;
   } else {
     h+=`<div class="verre dem-info dem-intro"><div class="dem-intro-ico">📬</div><div class="dem-intro-txt"><p><b>Une notion te pose problème ?</b> Demande une fiche d'exercices ou un exerciseur à ton professeur. Il lit chaque demande avant de la publier, et ses réponses sont partagées avec tout le monde.</p><p class="dem-anonyme">🔒 Ton pseudo n'apparaît jamais.</p></div>
@@ -3159,6 +3164,8 @@ function brancherDemandes(){
       else { m.className="msg ko"; m.textContent="Aucune demande avec ce code. Vérifie-le."; } };
     $("btnRetrOk").onclick=go; $("inRetrDem").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); }); $("inRetrDem").focus(); };
   const bmaj=$("btnMajDem"); if(bmaj) bmaj.onclick=()=>ouvrirDemandes("prof");
+  const bnot=$("btnNotifDem"); if(bnot) bnot.onclick=async()=>{ bnot.disabled=true; const ok=await notifierProf("Si tu lis ceci sur ton téléphone, les notifications fonctionnent.","🔔 Test · Pause Maths"); bnot.disabled=false;
+    bandeau(ok ? "Notification envoyée : regarde ton téléphone." : "La notification n'est pas partie (connexion ou réseau du collège ?)."); };
   const bdeco=$("btnDecoDem"); if(bdeco) bdeco.onclick=async()=>{ await dem.fb.signOut(dem.auth); await dem.fb.signInAnonymously(dem.auth); dem.prof=false; dem.liste=[]; listeProf(); montrer("eProf"); };
   Q("[data-ouvrir]").forEach(b=>b.onclick=()=>{ const d=dem.liste.find(x=>x.id===b.dataset.ouvrir), u=urlSure(d.reponse.url);
     if(u) ouvrirRessource({ titre:d.reponse.titre||"Ta fiche", icone:"✉️", url:u }); });
@@ -3224,10 +3231,16 @@ async function envoyerDemande(){
     await dem.fb.setDoc(refDem(id),{ niveau:F.niveau, chapitres:F.chapitres.map(c=>c.slice(0,80)), type:F.type, texte:texte.slice(0,400), statut:"attente", publique:false,
       date:dem.fb.serverTimestamp(), uid:dem.auth.currentUser.uid, soutiens:[], avis:null });
     ecrireLocal("ids",[...mesDemandes(),id]); dem.form=null;
+    notifierProf(`${F.niveau} · ${F.chapitres.join(", ")} · ${(TYPES_DEM[F.type]||{}).nom||""}`);
     await chargerDemandes(); afficherDemandes();
     $("zoneFormDem").innerHTML=`<div class="verre dem-envoyee"><div style="font-size:2rem">📨</div><p><b>Ta demande est envoyée !</b> Ton professeur va la lire. Tu la retrouveras ici avec ⭐ Mes demandes.</p>
       <p class="dem-code">Si tu changes d'appareil, note ce code pour la retrouver : <b>${codeLisible(id)}</b></p></div>`;
   }catch(e){ console.warn(e); b.disabled=false; ko("L'envoi n'a pas marché. Vérifie ta connexion et réessaie."); }
+}
+function notifierProf(message, titre="📬 Nouvelle demande · Pause Maths"){   // n'attend pas la réponse : une notification ratée ne bloque jamais l'élève
+  if(!NOTIF_SUJET) return Promise.resolve(false);
+  try{ return fetch("https://ntfy.sh/",{ method:"POST", keepalive:true, body:JSON.stringify({ topic:NOTIF_SUJET, title:titre, message, tags:["mailbox_with_mail"], priority:4, click:location.href.split("#")[0] }) }).then(r=>r.ok).catch(()=>false); }
+  catch(e){ return Promise.resolve(false); }
 }
 async function retrouverDemande(code){   // un élève qui change d'appareil retrouve sa demande avec son code
   const id=String(code).toUpperCase().replace(/[^0-9A-Z]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1");
@@ -3280,12 +3293,16 @@ function ouvrirProf(){
   etat.avantProf=document.querySelector(".ecran.actif").id; couleur(null);
   $("corpsProf").innerHTML=`<p style="margin-top:0">Entre le code pour voir les réponses.</p>
     <div class="saisie"><input type="password" id="inCoin" placeholder="Code du professeur" autocomplete="new-password" spellcheck="false"><button class="btn" id="btnCoin">Entrer</button></div><div class="msg" id="msgCoin"></div>`;
-  const go=()=>{ if(empreinte($("inCoin").value)===EMPREINTE_PROF) listeProf(); else { $("msgCoin").className="msg ko"; $("msgCoin").textContent="Code incorrect."; } };
+  const go=()=>{ if(empreinte($("inCoin").value)===EMPREINTE_PROF){ try{ sessionStorage.setItem("pm-prof",EMPREINTE_PROF); }catch(e){} listeProf(); } else { $("msgCoin").className="msg ko"; $("msgCoin").textContent="Code incorrect."; } };
   $("btnCoin").onclick=go; $("inCoin").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
   montrer("eProf");
+  if(profDeverrouille()) listeProf();
 }
+function profDeverrouille(){ try{ return sessionStorage.getItem("pm-prof")===EMPREINTE_PROF; }catch(e){ return false; } }
+function memoEcran(v){ try{ if(v) sessionStorage.setItem("pm-ecran",v); else sessionStorage.removeItem("pm-ecran"); }catch(e){} }
 function listeProf(){
-  let h=(demandesActives()?`<button class="btn btn-dem-prof" id="btnDemProf">📬 Les demandes des élèves</button>`:"")+`<p style="margin-top:0;color:var(--doux)">Les étoiles d'un élève se lisent dans son code : tape-le sur l'écran d'accueil pour voir sa progression. Ce même code valide aussi les étapes « ✍️ Validation de l'enseignant ».</p>
+  memoEcran("coin");
+  let h=`<div class="prof-haut">${demandesActives()?`<button class="btn btn-dem-prof" id="btnDemProf">📬 Les demandes des élèves</button>`:""}<button class="btn fantome petit" id="btnFermerCoin">🔒 Verrouiller le Coin du prof</button></div>`+`<p style="margin-top:0;color:var(--doux)">Les étoiles d'un élève se lisent dans son code : tape-le sur l'écran d'accueil pour voir sa progression. Ce même code valide aussi les étapes « ✍️ Validation de l'enseignant ».</p>
     <div class="onglets">${[...new Set(BRANCHES.map(b=>b.niveau))].map(n=>`<button data-aller="prof${n}">Ciel de ${n}</button>`).join("")}</div>`;
   for(const b of BRANCHES){
     if(b===BRANCHES.find(x=>x.niveau===b.niveau)) h+=`<h2 class="k prof-niv" id="prof${b.niveau}">Ciel de ${b.niveau}</h2>`;
@@ -3310,6 +3327,7 @@ function listeProf(){
   $("corpsProf").innerHTML=h; maths($("corpsProf"));
   $("corpsProf").querySelectorAll("[data-aller]").forEach(b=>b.onclick=()=>$(b.dataset.aller).scrollIntoView({behavior:"smooth"}));
   const bdp=$("btnDemProf"); if(bdp) bdp.onclick=()=>ouvrirDemandes("prof");
+  $("btnFermerCoin").onclick=()=>{ try{ sessionStorage.removeItem("pm-prof"); }catch(e){} memoEcran(null); ouvrirProf(); };
 }
 
 /* ================= DÉMARRAGE ================= */
@@ -3329,8 +3347,11 @@ const sortirVestiaire=()=>{ const e=etat.avantVestiaire; if(e==="eArbre"||e==="e
 $("btnPret").onclick=sortirVestiaire; $("btnSortieVestiaire").onclick=sortirVestiaire;
 $("btnProf").onclick=ouvrirProf;
 $("btnSortieDem").onclick=()=>{ fermerLiseuse(); if(dem.mode==="prof"){ listeProf(); montrer("eProf"); } else afficherMenu(); };
+$("btnSortieProf").addEventListener("click",()=>memoEcran(null));
 $("btnSortieProf").onclick=()=>{ const e=etat.avantProf; if(!etat.connecte) montrer("eAccueil"); else if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
 try{ const c=sessionStorage.getItem("pm-ciel3"); if(c){ const sv=lireCode(c); if(sv) connecter(sv); } }catch(e){}
+// après une actualisation, le prof retrouve l'écran où il était (tant que l'onglet reste ouvert)
+try{ const ec=sessionStorage.getItem("pm-ecran"); if(profDeverrouille() && ec){ etat.avantProf=etat.connecte?"eMenu":"eAccueil"; if(ec==="dem-prof" && demandesActives()) ouvrirDemandes("prof"); else { ouvrirProf(); } } }catch(e){}
 
 /* ---------- les programmes Scratch rétrécissent s'ils ne tiennent pas en largeur (téléphone) ---------- */
 function ajusterScratchs(){
