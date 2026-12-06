@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Pause Maths — La carte du ciel</title>
+<meta name="description" content="La Pause Maths : 23 défis de 4e en trois constellations, avec sauvegarde par code et personnage à faire évoluer.">
+<meta name="theme-color" content="#0E0B26">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --nuit1:#070B1F; --nuit2:#141038; --nuit3:#2A1650;
+  --texte:#EEF0FF; --doux:#A9AED6; --tresdoux:#6E7399;
+  --verre:rgba(255,255,255,.055); --verre2:rgba(255,255,255,.09); --bord:rgba(255,255,255,.13);
+  --or:#FFD66B; --or2:#FFB547; --ok:#5BE3A1; --ko:#FF7A8A; --c:#FFD66B;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh}
+html{background:#141038}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--texte);line-height:1.55;
+  background:radial-gradient(ellipse at 20% 0%,#2B1B5E 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#0E3A5C 0%,transparent 50%),linear-gradient(180deg,var(--nuit1),var(--nuit2) 60%,var(--nuit3));
+  background-attachment:fixed;overflow-x:hidden}
+#ciel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1}
+button{font-family:inherit;cursor:pointer}
+.k{font-family:'Fraunces',serif}
+canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* En-tête */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Fraunces',serif;font-weight:800;font-size:1.25rem;background:none;border:none;color:var(--texte);padding:0}
+.logo svg{filter:drop-shadow(0 0 6px rgba(255,214,107,.7))}
+.pills{display:none;gap:10px;align-items:center;flex-wrap:wrap}
+.pills.on{display:flex}
+.pill{background:var(--verre);border:1px solid var(--bord);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.9rem;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pill .lab{color:var(--doux);font-weight:500;margin-right:6px;font-size:.8rem}
+.pill.code{letter-spacing:1.2px;border-color:rgba(255,214,107,.45);text-wrap:balance}
+.pill.etoiles{color:var(--or)}
+.pill.joueur{display:flex;align-items:center;gap:8px;padding:3px 14px 3px 4px;color:var(--texte);transition:border-color .2s,transform .2s}
+.pill.joueur:hover{border-color:var(--or);transform:translateY(-1px)}
+.pill.joueur canvas{width:34px;height:34px;border-radius:50%;background:#151335}
+
+main{max-width:1180px;margin:0 auto;padding:10px 18px 30px}
+.etroit{max-width:1000px;margin:0 auto}
+.ecran{display:none}
+.ecran.actif{display:block;animation:entree .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes entree{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.verre{background:var(--verre);border:1px solid var(--bord);border-radius:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+
+.btn{background:linear-gradient(135deg,var(--or),var(--or2));color:#2A1A00;border:none;border-radius:14px;padding:12px 22px;font-weight:700;font-size:1rem;box-shadow:0 8px 24px rgba(255,181,71,.25);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(255,181,71,.38)}
+.btn.fantome{background:var(--verre2);color:var(--texte);border:1px solid var(--bord);box-shadow:none}
+.btn.petit{padding:8px 14px;font-size:.88rem;border-radius:11px}
+.btn.vert{background:linear-gradient(135deg,#5BE3A1,#2FB37A);color:#04291A;box-shadow:0 8px 24px rgba(91,227,161,.25)}
+input[type=text],input[type=password]{font-family:inherit;font-size:1.05rem;padding:11px 14px;border:1.5px solid var(--bord);border-radius:12px;background:rgba(0,0,0,.25);color:var(--texte);min-width:0;transition:border-color .2s,box-shadow .2s}
+input[type=text]::placeholder,input[type=password]::placeholder{color:var(--tresdoux)}
+input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+input[type=range]{accent-color:var(--c);width:100%}
+.msg{min-height:1.5em;margin-top:10px;font-weight:500}
+.msg.ok{color:var(--ok)} .msg.ko{color:var(--ko)}
+
+/* Accueil */
+.hero{text-align:center;padding:34px 10px 10px}
+.hero .surtitre{text-transform:uppercase;letter-spacing:5px;font-size:.78rem;color:var(--doux)}
+.hero h1{font-family:'Fraunces',serif;font-weight:800;font-size:clamp(2.6rem,7vw,4.6rem);line-height:1.02;margin:10px 0 14px;
+  background:linear-gradient(180deg,#FFF6D6 0%,var(--or) 45%,var(--or2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(255,200,90,.25))}
+.hero p{max-width:560px;margin:0 auto;color:var(--doux);font-size:1.05rem}
+.hero-carte{max-width:460px;margin:28px auto 0;padding:26px}
+.ligne-ou{display:flex;align-items:center;gap:12px;color:var(--tresdoux);font-size:.85rem;margin:18px 0}
+.ligne-ou::before,.ligne-ou::after{content:'';flex:1;height:1px;background:var(--bord)}
+.saisie{display:flex;gap:8px}
+.saisie input{flex:1}
+#logoAnim{display:block;margin:0 auto}
+.trois-persos{display:flex;justify-content:center;gap:18px;margin:6px 0 4px}
+.trois-persos canvas{width:84px;height:84px;border-radius:18px;background:#151335;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:flotte 3s ease-in-out infinite}
+.trois-persos canvas:nth-child(2){animation-delay:-1s;width:100px;height:100px}
+.trois-persos canvas:nth-child(3){animation-delay:-2s}
+@keyframes flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* Pseudo */
+.carte-pseudo{max-width:520px;margin:40px auto 0;padding:30px;text-align:center}
+.carte-pseudo h2{font-family:'Fraunces',serif;font-size:2rem;margin:0 0 6px}
+.carte-pseudo p{color:var(--doux);margin:0 0 18px}
+#inPseudo{text-transform:uppercase;letter-spacing:3px;text-align:center;font-weight:700;font-size:1.3rem}
+
+/* Vestiaire */
+.vestiaire{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
+.cabine{padding:22px;text-align:center;position:sticky;top:12px}
+.cabine canvas{width:280px;height:280px;border-radius:22px;max-width:100%;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:flotte 3.5s ease-in-out infinite}
+.cabine .nom{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:800;margin:14px 0 0;letter-spacing:1px}
+.cabine .rang{color:var(--or);font-weight:700;font-size:.9rem;letter-spacing:2px;text-transform:uppercase}
+.rayons{padding:18px}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.onglets button{background:rgba(255,255,255,.06);border:1px solid var(--bord);color:var(--doux);border-radius:999px;padding:7px 14px;font-weight:700;font-size:.86rem}
+.onglets button.on{background:var(--or);color:#2A1A00;border-color:var(--or)}
+.objets{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.objet{background:rgba(0,0,0,.2);border:2px solid transparent;border-radius:16px;padding:8px 6px 8px;color:var(--texte);display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s,border-color .2s;position:relative}
+.objet:hover{transform:translateY(-2px)}
+.objet canvas{width:84px;height:84px;border-radius:12px;background:#151335}
+.objet .n{font-size:.8rem;font-weight:700}
+.objet.porte{border-color:var(--or);box-shadow:0 0 18px rgba(255,214,107,.3)}
+.objet.ferme{cursor:not-allowed}
+.objet.ferme canvas{filter:grayscale(1) brightness(.45)}
+.objet .cad{position:absolute;top:34px;left:50%;transform:translateX(-50%);font-weight:800;color:var(--or);background:rgba(10,10,30,.8);padding:3px 9px;border-radius:999px;font-size:.8rem;white-space:nowrap}
+.objet .neuf{position:absolute;top:6px;right:6px;background:var(--ok);color:#04291A;font-size:.65rem;font-weight:800;padding:1px 6px;border-radius:999px}
+
+/* Carte du ciel (menu) */
+.intro-menu{text-align:center;margin:4px 0 14px}
+.intro-menu h2{font-family:'Fraunces',serif;font-size:2rem;margin:0}
+.intro-menu p{color:var(--doux);margin:6px 0 0}
+.grand-ciel{padding:8px 8px 4px;margin-bottom:18px;overflow:hidden}
+.saisons{display:flex;justify-content:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.saisons button{background:var(--verre);border:1px solid var(--bord);color:var(--texte);border-radius:16px;padding:8px 18px;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:130px;transition:border-color .2s,transform .2s}
+.saisons button span{font-size:.78rem;color:var(--doux)}
+.saisons button.on{border-color:var(--or);box-shadow:0 0 20px rgba(255,214,107,.25)}
+.saisons button.on b{color:var(--or)}
+.saisons button.futur{opacity:.6}
+.saisons button:hover{transform:translateY(-2px)}
+.saisons button.vers-obs{border-style:dashed;border-color:rgba(255,214,107,.45)}
+#svgCiel{width:100%;display:block}
+.cst-g{cursor:pointer}
+.cst-g .neb{opacity:.55;transition:opacity .35s}
+.cst-g:hover .neb{opacity:1}
+.cst-g .titre-cst{transition:letter-spacing .35s}
+.cst-g:hover .titre-cst{letter-spacing:5px}
+.flux{animation:flux 1.6s linear infinite}
+@keyframes flux{to{stroke-dashoffset:-24}}
+.constellations{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cst{text-align:left;color:var(--texte);padding:16px 18px 18px;transition:transform .25s,box-shadow .25s,border-color .25s;border:1px solid var(--bord)}
+.cst:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c) 60%,transparent);box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 40px color-mix(in srgb,var(--c) 22%,transparent)}
+.cst svg{width:100%;height:auto;display:none}
+.cst .nom-cst{font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--c);font-weight:700}
+.cst h3{font-family:'Fraunces',serif;font-size:1.35rem;margin:2px 0 4px}
+.cst p{margin:0;color:var(--doux);font-size:.9rem}
+.cst .bas{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-weight:700;font-size:.92rem}
+.cst .bas .e{color:var(--or)}
+.jauge{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}
+.jauge div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--c),#fff);box-shadow:0 0 12px var(--c);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+/* Constellation */
+.barre-nav{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.barre-nav h2{font-family:'Fraunces',serif;margin:0;font-size:1.7rem}
+.barre-nav .sous{color:var(--c);letter-spacing:3px;text-transform:uppercase;font-size:.72rem;font-weight:700}
+.barre-nav .droite{margin-left:auto;color:var(--or);font-weight:700}
+.zone-arbre{padding:10px 10px 18px;overflow:hidden}
+#svgArbre{width:100%;max-width:600px;max-height:80vh;display:block;margin:0 auto;overflow:visible}
+@media (max-height:500px){#svgArbre{max-height:none;max-width:440px}}
+.nd{cursor:pointer}
+.nd.verrou{cursor:default}
+.nd .halo{animation:respire 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes respire{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.8;transform:scale(1.25)}}
+.nd.fait .astre{animation:scintille 3.5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes scintille{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.08) rotate(8deg)}}
+.nd .orbite{animation:tourne 14s linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.apparait{animation:apparait .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes apparait{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.lien-allume{stroke-dasharray:400;animation:trace 1.2s ease forwards}
+@keyframes trace{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+.pont{cursor:pointer}
+.pont:hover .pont-c{stroke-width:3}
+.legende{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:.84rem;color:var(--doux)}
+.legende i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+/* Défi et étapes */
+.defi{padding:26px 28px;border-top:3px solid var(--c)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.badge{font-size:.78rem;font-weight:700;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--bord);color:var(--doux)}
+.badge.c{color:var(--c);border-color:var(--c);border-color:color-mix(in srgb,var(--c) 50%,transparent)}
+.badge.or{color:var(--or);border-color:rgba(255,214,107,.4)}
+.frise{display:flex;gap:6px;margin:0 0 18px}
+.frise span{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.1);transition:background .5s,box-shadow .5s}
+.frise span.ok{background:var(--or);box-shadow:0 0 10px rgba(255,214,107,.6)}
+.frise span.en{background:var(--c);box-shadow:0 0 10px var(--c)}
+.scene{margin:0 0 18px}
+.scene:empty{display:none}
+.etape{border-radius:18px;padding:18px 18px 16px;background:rgba(0,0,0,.14);border:1px solid var(--bord);margin-bottom:12px}
+.etape.faite{padding:10px 16px;background:rgba(255,214,107,.05);border-color:rgba(255,214,107,.25);color:var(--doux);font-size:.92rem}
+.etape.faite b.t{color:var(--or)}
+.recap{margin-top:6px;display:grid;gap:3px;font-size:.9rem;color:var(--texte)}
+.recap b{color:var(--ok);font-weight:700}
+.etape.neuve{animation:neuve .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes neuve{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.etape-titre{font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--c);font-weight:700;margin-bottom:6px}
+.contexte{font-size:1.05rem;margin-bottom:14px}
+.visuel{margin:6px 0 18px;display:flex;justify-content:center}
+.questions{display:grid;gap:12px}
+.questions.grille{grid-template-columns:repeat(2,1fr);gap:12px 22px}
+.q{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid transparent;transition:border-color .25s,background .25s}
+.q .enonce{flex:1 1 200px;font-size:1.03rem}
+.q input{width:130px}
+.q input.large{width:190px}
+.q .unite{color:var(--doux)}
+.q.juste{border-color:rgba(91,227,161,.55);background:rgba(91,227,161,.08)}
+.q.faux{border-color:rgba(255,122,138,.55);background:rgba(255,122,138,.07);animation:secoue .35s}
+.q .retour{flex-basis:100%;font-size:.85rem;color:var(--ko);margin-top:-2px}
+@keyframes secoue{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.chrono{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:800;color:var(--c);min-width:70px}
+.objectifs{font-size:.82rem;color:var(--doux)}
+.aide-saisie{font-size:.82rem;color:var(--tresdoux);margin-top:10px}
+.indice{margin-top:12px;padding:12px 16px;border-radius:14px;background:rgba(255,214,107,.07);border:1px solid rgba(255,214,107,.3);display:none}
+.bandeau{position:fixed;left:50%;top:22px;transform:translateX(-50%);z-index:30;padding:12px 22px;border-radius:999px;font-weight:700;
+  background:linear-gradient(135deg,var(--c),#fff);color:#1A1530;box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 30px var(--c);animation:bandeau 2.6s ease forwards;pointer-events:none;white-space:nowrap}
+@keyframes bandeau{0%{opacity:0;transform:translate(-50%,-20px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
+
+/* Figures, Scratch, labos */
+.figure{background:rgba(0,0,0,.18);border-radius:16px;padding:10px;max-width:100%}
+.figure svg{display:block;max-width:100%;height:auto}
+.scratch{background:#F9F9F9;border-radius:14px;padding:16px 18px;display:inline-flex;flex-direction:column;gap:2px;font:700 14px/1.2 'DM Sans',sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:100%;overflow-x:auto}
+.sb{color:#fff;padding:9px 12px;border-radius:5px;display:flex;align-items:center;gap:6px;width:max-content;min-width:150px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);transition:filter .2s,transform .2s}
+.sb.hat{border-radius:22px 22px 5px 5px;padding-top:15px;min-width:170px}
+.sb .drapeau{background:#fff;border-radius:50%;padding:2px;box-sizing:content-box}
+.btn .drapeau{vertical-align:-4px;background:#fff;border-radius:50%;padding:2px;box-sizing:content-box}
+.sb.actif{filter:brightness(1.18) drop-shadow(0 0 8px #FFE14D);transform:translateX(4px)}
+.ev{background:#FFBF00}.vr{background:#FF8C1A}.ct{background:#FFAB19}.mo{background:#4C97FF}.pn{background:#0FBD8C}.lk{background:#9966FF}.se{background:#5CB1D6}
+.sbc{display:flex;flex-direction:column}
+.sbc .haut{border-radius:5px 5px 5px 0}
+.sbc .dedans{border-left:18px solid #FFAB19;padding:2px 0;display:flex;flex-direction:column;gap:2px}
+.sbc .fin{height:16px;background:#FFAB19;border-radius:0 0 5px 5px;width:150px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.ov{background:#fff;color:#575E75;border-radius:999px;padding:3px 10px;font-weight:700}
+.ov.var{background:#FF8C1A;color:#fff;border:1.5px solid #DB6E00}
+.ov.op{background:#59C059;color:#fff;border:1.5px solid #389438;display:inline-flex;gap:5px;align-items:center}
+.ov.cond{background:#59C059;color:#fff;border:1.5px solid #389438;border-radius:6px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);padding:3px 14px;display:inline-flex;gap:5px;align-items:center}
+input.slot{width:50px;border:2px solid #FFE14D;border-radius:999px;text-align:center;font:700 14px 'DM Sans',sans-serif;color:#575E75;padding:3px 4px;background:#fff;outline:none}
+input.slot:focus{box-shadow:0 0 0 3px rgba(255,225,77,.6)}
+.labo{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%}
+.panneau{flex:1 1 230px;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.moniteurs{display:flex;gap:8px;flex-wrap:wrap}
+.moniteur{background:#E6F0FF;color:#575E75;border-radius:6px;padding:4px 6px 4px 8px;font:700 13px 'DM Sans',sans-serif;display:flex;align-items:center;gap:6px}
+.moniteur b{background:#FF8C1A;color:#fff;border-radius:4px;padding:1px 8px;min-width:36px;text-align:center}
+.renard{display:flex;align-items:flex-end;gap:8px;min-height:72px}
+.renard canvas{width:64px;height:64px}
+.bulle{background:#fff;color:#2a2a40;border-radius:16px 16px 16px 4px;padding:8px 14px;font-weight:700;opacity:0;transform:scale(.6);transform-origin:bottom left;transition:all .3s cubic-bezier(.2,1.5,.4,1);max-width:240px;word-break:break-word}
+.bulle.on{opacity:1;transform:none}
+.puz-cadre{width:100%;max-width:560px;margin:0 auto;position:relative}
+.puz-scene{position:absolute;left:0;top:0;transform-origin:0 0}
+.puz-zone{position:absolute;border:2px dashed rgba(255,255,255,.35);border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--tresdoux);font-size:.85rem;padding:8px;transition:all .5s}
+.puz-zone.gagne{border:3px solid #fff;box-shadow:0 0 30px rgba(255,255,255,.45);color:transparent}
+.piece{position:absolute;border-radius:3px;border:2px solid rgba(255,255,255,.85);cursor:grab;touch-action:none;transition:box-shadow .2s;user-select:none}
+.piece.prise{box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.piece.verrouille{cursor:default;border-color:rgba(255,255,255,.6)}
+.piece .lw,.piece .lh{position:absolute;font:italic 700 17px 'Fraunces',serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.piece .lw{top:2px;left:0;right:0;text-align:center}
+.piece .lh{left:6px;top:50%;transform:translateY(-50%)}
+.puz-aide{text-align:center;color:var(--doux);font-size:.85rem;margin-top:8px}
+.roue-zone{display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap}
+.roue-svg{width:230px;height:250px;overflow:visible}
+#roueG{transition:transform 3.4s cubic-bezier(.12,.75,.15,1)}
+.leg{display:flex;flex-direction:column;gap:8px;min-width:190px}
+.leg div{display:flex;align-items:center;gap:10px;font-weight:700}
+.leg i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.leg .p{margin-left:auto;color:var(--or);font-family:'Fraunces',serif}
+.barres{display:flex;flex-direction:column;gap:6px;min-width:220px}
+.barres .l{display:flex;align-items:center;gap:8px;font-size:.88rem}
+.barres .l span:first-child{width:70px}
+.barres .tr{flex:1;height:14px;background:rgba(255,255,255,.08);border-radius:7px;overflow:hidden}
+.barres .tr div{height:100%;border-radius:7px;transition:width .6s}
+.barres .v{width:70px;text-align:right;font-weight:700}
+.sac-zone{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:center}
+.sac-boutons{display:flex;gap:8px;flex-wrap:wrap}
+.coffre{display:flex;flex-direction:column;align-items:center;gap:10px}
+.coffre .roues{display:flex;gap:8px}
+.coffre .ch{width:54px;height:70px;border-radius:12px;background:linear-gradient(180deg,#2b2350,#151030);border:2px solid rgba(255,214,107,.45);display:flex;align-items:center;justify-content:center;font:800 2rem 'Fraunces',serif;color:var(--tresdoux);transition:all .5s}
+.coffre .ch.on{color:var(--or);border-color:var(--or);box-shadow:0 0 20px rgba(255,214,107,.5);transform:rotateX(360deg)}
+.coffre svg .couvercle{transform-origin:40px 52px;transition:transform 1s cubic-bezier(.3,1.5,.5,1)}
+.coffre.ouvert svg .couvercle{transform:rotate(-28deg)}
+
+/* Réussite */
+#voile{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,6,20,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px}
+#voile.on{display:flex}
+.bravo{max-width:500px;width:100%;max-height:92vh;overflow-y:auto;text-align:center;padding:30px 26px;position:relative;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.bravo h2{font-family:'Fraunces',serif;font-size:2.1rem;margin:4px 0}
+.bravo .heros{width:96px;height:96px;margin:0 auto 6px;display:block;animation:saute .9s cubic-bezier(.3,1.6,.5,1) 2}
+@keyframes saute{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px) scale(1.06)}}
+.salut{display:flex;align-items:center;justify-content:center;gap:14px}
+.salut canvas{width:58px;height:58px;border-radius:14px;background:#151335;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer}
+.trio{display:flex;justify-content:center;gap:10px;margin:14px 0 6px}
+.trio svg{width:54px;height:54px;opacity:0;transform:scale(.3) rotate(-40deg);overflow:visible}
+.trio svg.allumee{filter:drop-shadow(0 0 8px rgba(255,214,107,.8))}
+.trio svg.vu{animation:etoile .55s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes etoile{to{opacity:1;transform:none}}
+.ticket{margin:16px auto 6px;display:inline-block;padding:12px 20px;border-radius:14px;border:2px dashed var(--or);font-family:'Fraunces',serif;font-weight:800;font-size:1.35rem;letter-spacing:2px;color:var(--or);background:rgba(255,214,107,.06);overflow-wrap:anywhere;text-wrap:balance}
+.cadeaux{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+.cadeaux div{display:flex;flex-direction:column;align-items:center;font-size:.78rem;font-weight:700;gap:3px}
+.cadeaux canvas{width:62px;height:62px;border-radius:12px;background:#151335;border:2px solid var(--ok)}
+.etincelle{position:fixed;width:7px;height:7px;border-radius:50%;background:var(--or);pointer-events:none;z-index:25;animation:jaillit 1.1s ease-out forwards}
+@keyframes jaillit{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
+
+.observatoire{margin-top:34px}
+.obs-tete{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.obs-tete .lunette{font-size:2rem;filter:drop-shadow(0 0 10px rgba(255,214,107,.5))}
+.obs-tete h2{font-family:'Fraunces',serif;margin:0;font-size:1.7rem}
+.obs-tete p{margin:0;color:var(--doux);font-size:.92rem}
+.rubrique{margin:18px 0 8px;font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--doux);font-weight:700}
+.ressources{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.ress{text-align:left;color:var(--texte);padding:18px;border:1px solid var(--bord);display:flex;gap:14px;align-items:flex-start;position:relative;transition:transform .2s,border-color .2s,box-shadow .2s;text-decoration:none}
+.ress:hover{transform:translateY(-3px);border-color:var(--rc);box-shadow:0 18px 40px rgba(0,0,0,.4),0 0 26px color-mix(in srgb,var(--rc) 25%,transparent)}
+.ress .ic{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;background:rgba(255,255,255,.08);border:1px solid var(--bord);background:color-mix(in srgb,var(--rc) 22%,transparent);border:1px solid color-mix(in srgb,var(--rc) 50%,transparent)}
+.ress h3{margin:0 0 4px;font-family:'Fraunces',serif;font-size:1.15rem}
+.ress p{margin:0;color:var(--doux);font-size:.88rem}
+.ress .nv{position:absolute;top:10px;right:10px;background:var(--ok);color:#04291A;font-size:.66rem;font-weight:800;padding:2px 8px;border-radius:999px}
+.ress .ext{position:absolute;bottom:10px;right:12px;color:var(--tresdoux);font-size:.8rem}
+#liseuse{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;display:none;flex-direction:column;background:#0B0A1E}
+#liseuse.on{display:flex;animation:entree .35s ease}
+.barre-lis{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(20,16,56,.95);border-bottom:1px solid var(--bord)}
+.barre-lis .btn{white-space:nowrap}
+.barre-lis .court{display:none}
+.barre-lis .t{font-family:'Fraunces',serif;font-weight:800;font-size:1.1rem;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lisCadre{flex:1;border:none;width:100%;background:#fff}
+.item-prof{padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.18);border:1px solid var(--bord);margin-bottom:10px}
+.item-prof .badge{white-space:nowrap;display:inline-block;margin:2px 0}
+footer{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 24px}
+footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem;text-decoration:underline}
+.maison{width:46px;height:46px;border-radius:50%;background:var(--verre2);border:1px solid var(--bord);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:1.25rem;display:flex;align-items:center;justify-content:center;text-decoration:none}
+@media (min-width:1440px){main{padding-bottom:90px} .maison{position:fixed;bottom:18px;right:18px;z-index:5;width:50px;height:50px}}
+.katex{font-size:1.08em}
+
+@media (max-width:900px){
+  .vestiaire{grid-template-columns:1fr}.cabine{position:static}
+}
+@media (max-width:760px){
+  .grand-ciel{display:none}
+  .constellations{grid-template-columns:1fr;max-width:460px;margin:0 auto}
+  .cst svg{display:block}
+}
+@media (max-width:640px){
+  header{padding:12px 14px}.defi{padding:18px 12px}.etape{padding:14px 12px}.questions.grille{grid-template-columns:1fr}.barre-nav h2{font-size:1.35rem}
+  .pill.code{font-size:.78rem}
+}
+@media (max-width:900px) and (min-width:701px){ .vestiaire{grid-template-columns:270px 1fr} .cabine canvas{width:220px;height:220px} }
+@media (max-width:700px){ .vestiaire{grid-template-columns:1fr} .cabine{position:static} .cabine canvas{width:220px;height:220px} }
+@media (max-width:520px){
+  main{padding:8px 12px 24px}
+  .defi{padding:18px 14px}
+  .etape{padding:14px 12px 12px}
+  .etape.faite{padding:10px 12px}
+  .q{padding:10px 10px}
+  header{gap:8px;padding:10px 12px}
+  .pills{width:100%;gap:6px}
+  .pill{padding:5px 11px;font-size:.82rem}
+  .pill.code{width:100%;text-align:center;letter-spacing:.4px;font-size:.76rem;padding:6px 8px}
+  .pill.code .lab{margin-right:4px}
+  .hero-carte .saisie,.carte-pseudo .saisie,#corpsProf .saisie{flex-direction:column}
+  .hero{padding-top:18px}
+  .scratch{font-size:12px;padding:12px 10px}
+  .sb{padding:7px 8px;min-width:0;gap:4px}
+  .sb.hat{min-width:0;padding-top:12px}
+  .ov{padding:2px 6px}
+  .ov.cond{padding:2px 10px}
+  .sbc .dedans{border-left-width:12px}
+  .sbc .fin{width:100px;height:12px}
+  input.slot{width:42px;font-size:12px}
+  .barre-nav{gap:10px}
+  .barre-nav .droite{margin-left:0}
+  .q input,.q input.large{width:100%}
+  .q > span:last-child{flex:1 1 100%;display:flex;align-items:center;gap:8px}
+  .intro-menu h2{font-size:1.6rem}
+  .salut{flex-direction:column;gap:8px}
+  .bravo{padding:24px 16px}
+  .ticket{font-size:1.05rem;letter-spacing:1px;padding:10px 12px}
+  .barre-lis .btn{padding:7px 10px;font-size:.8rem}
+  .barre-lis .long{display:none} .barre-lis .court{display:inline}
+}
+@media (max-width:380px){
+  .pill.code{font-size:.68rem;letter-spacing:.1px;padding:6px 6px}
+  .pill.code .lab{margin-right:3px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<canvas id="ciel"></canvas>
+
+<script>
+/* ==================================================================
+   DONNÉES — c'est ici qu'on ajoute des défis
+   ------------------------------------------------------------------
+   n          : numéro UNIQUE et DÉFINITIF (code de sauvegarde, max 40)
+   id, branche ("auto" | "calc" | "geo"), titre, court, pos [x, y] (zone 400 × 560)
+   requires   : défis précédents ; un seul suffit, sauf si tous:true.
+                Un prérequis d'une autre branche crée un « pont » entre constellations.
+   boss:true + etoilesRequises : défi final, ouvert avec assez d'étoiles dans la constellation
+   chrono + seuils [s3, s2] + generer : contre-la-montre tiré au hasard (rejouable)
+   scene      : composant affiché pendant tout le défi ("puzzle" | "roue" | "sac" | "coffre")
+   visuel     : HTML affiché en haut du défi
+   etapes     : [{ titre, texte, visuel, interactif, questions, indice, finParScene, apres }]
+   Types de questions :
+     { label, reponses:["5/6"], unite }                réponse exacte à taper
+     { label, expr:"x^2+5x+6", reduite:true }          expression (vérifiée par le calcul)
+     { label, expr:"(x+3)(x+2)", produit:true }        expression sous forme de produit
+     { label, info:true }                              consigne sans réponse (cahier)
+   ================================================================== */
+
+/* Code du Coin du prof : le fichier ne contient que son « empreinte », pour qu'on ne puisse pas le lire dans le code source.
+   Pour le changer : ouvre cette page, appuie sur F12 → onglet Console, tape  empreinte("tonnouveaucode")
+   puis colle le résultat entre les guillemets ci-dessous. */
+const EMPREINTE_PROF = "1959ton";
+function empreinte(s){ let h=0x811c9dc5; for(const c of String(s).trim().toLowerCase()+"|pause-maths"){ h^=c.charCodeAt(0); h=Math.imul(h,0x01000193)>>>0; } return h.toString(36); }
+
+/* Chaque saison est une page du ciel avec 3 constellations (8 étoiles maximum chacune, pour que tout reste lisible).
+   Pour ajouter une saison : passer bientot:false et créer 3 nouvelles branches avec saison:2. */
+/* ==================================================================
+   L'OBSERVATOIRE — ressources en plus des défis (pages du site, PDF, liens…)
+   ------------------------------------------------------------------
+   titre, description, icone (un emoji), url (chemin sur le site ou lien complet),
+   rubrique (les cartes sont regroupées par rubrique), couleur,
+   nouveau:true pour afficher un badge « Nouveau »,
+   onglet:true pour ouvrir dans un nouvel onglet au lieu de la liseuse (sites extérieurs).
+   Pour retirer une ressource sans la supprimer : cachee:true
+   ================================================================== */
+const RESSOURCES = [
+  { titre:"Le Starter de 4e", icone:"⚡", rubrique:"S'entraîner", couleur:"#D98A3D", nouveau:true,
+    url:"4emelestarterfinal.html",
+    description:"Les Starters de l'année pour refaire ceux que tu as ratés, et les questions en vrac pour t'entraîner sur une notion." },
+  { titre:"mathenlarge.fr", icone:"🦊", rubrique:"Revoir le cours", couleur:"#FF8A3D",
+    url:"index.html", onglet:true,
+    description:"Toutes les leçons et les exerciseurs de la 4e, chapitre par chapitre." }
+];
+
+const SAISONS = [
+  { id:1, nom:"Saison 1", sous:"L'hiver" },
+  { id:2, nom:"Saison 2", sous:"Le printemps", bientot:true },
+  { id:3, nom:"Saison 3", sous:"L'été", bientot:true }
+];
+const BRANCHES = [
+  { id:"auto", saison:1, nom:"Automatismes", cst:"L'Éclair",  couleur:"#FFB547", description:"Calculer juste et vite. Questions tirées au hasard : rejoue pour battre ton record." },
+  { id:"calc", saison:1, nom:"Calculs",      cst:"Le Sablier", couleur:"#4FD1C5", description:"Des problèmes qui se compliquent étape après étape." },
+  { id:"geo",  saison:1, nom:"Géométrie",    cst:"Le Compas",  couleur:"#B794F4", description:"Pythagore, aires, Scratch et figures qui résistent." }
+];
+
+const DRAPEAU = `<svg class="drapeau" width="20" height="20" viewBox="0 0 20 20" aria-label="drapeau vert"><path d="M4.2 2.2v15.6" stroke="#45993D" stroke-width="2.2" stroke-linecap="round"/><path d="M5.2 3.1c2.9-1.7 5.2 1.5 9.6-.1v8.6c-4.4 1.6-6.7-1.6-9.6.1z" fill="#4CBF56" stroke="#45993D" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+const S = {
+  drapeau: () => `<div class="sb hat ev">quand ${DRAPEAU} est cliqué</div>`,
+  b: (cls, t, i) => `<div class="sb ${cls}"${i!=null?` data-i="${i}"`:""}>${t}</div>`,
+  repeter: (n, dedans, i) => `<div class="sbc"${i!=null?` data-i="${i}"`:""}><div class="sb ct haut">répéter ${n} fois</div><div class="dedans">${dedans}</div><div class="fin"></div></div>`,
+  v: t => `<span class="ov">${t}</span>`,
+  var: t => `<span class="ov var">${t}</span>`,
+  op: t => `<span class="ov op">${t}</span>`,
+  cond: t => `<span class="ov cond">${t}</span>`,
+  slot: (nom, val="") => `<input class="slot" data-slot="${nom}" value="${val}" inputmode="decimal" autocomplete="off" autocorrect="off">`
+};
+
+/* ---------- figures ---------- */
+const FLECHE = id => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" fill="#C9CCF0"/></marker></defs>`;
+const COTE = (id,x1,y1,x2,y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#C9CCF0" stroke-width="1.4" marker-start="url(#${id})" marker-end="url(#${id})"/>`;
+
+const FIGURE_JARDIN = `
+<div class="figure"><svg viewBox="0 0 400 280" width="400" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">${FLECHE("fl")}
+  <polygon points="50,215 350,215 170,80 50,80" fill="rgba(91,227,161,.16)" stroke="#E6E8FF" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M95,215 A45,45 0 0 1 185,215 Z" fill="rgba(110,180,255,.45)" stroke="#8EC5FF" stroke-width="1.5"/>
+  <text x="140" y="204" text-anchor="middle" font-size="12" fill="#DDEBFF">bassin</text>
+  <path d="M50,201 L64,201 L64,215" fill="none" stroke="#E6E8FF" stroke-width="1.5"/>
+  <path d="M50,94 L64,94 L64,80" fill="none" stroke="#E6E8FF" stroke-width="1.5"/>
+  ${COTE("fl",50,242,350,242)}<text x="200" y="262" text-anchor="middle" font-size="15" font-weight="700" fill="#EEF0FF">20 m</text>
+  ${COTE("fl",24,80,24,215)}<text x="14" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#EEF0FF" transform="rotate(-90 14 152)">9 m</text>
+  ${COTE("fl",50,54,170,54)}<text x="110" y="44" text-anchor="middle" font-size="15" font-weight="700" fill="#EEF0FF">8 m</text>
+  <g font-size="16" font-weight="700" fill="#FFD66B"><text x="40" y="232">A</text><text x="354" y="232">B</text><text x="176" y="76">C</text><text x="38" y="76">D</text></g>
+</svg></div>`;
+
+const FIGURE_DIAGONALE = `
+<div class="figure"><svg viewBox="0 0 330 290" width="330" xmlns="http://www.w3.org/2000/svg" font-family="Fraunces, serif">${FLECHE("fl2")}
+  <g transform="translate(80,60)">
+    <rect x="0" y="0" width="130" height="130" fill="rgba(79,209,197,.45)"/>
+    <rect x="130" y="0" width="75" height="130" fill="rgba(77,157,255,.6)"/>
+    <rect x="0" y="130" width="130" height="50" fill="rgba(183,148,244,.5)"/>
+    <rect x="130" y="130" width="75" height="50" fill="rgba(255,122,138,.5)"/>
+    <line x1="130" y1="0" x2="130" y2="180" stroke="#E6E8FF" stroke-width="1.2"/>
+    <line x1="0" y1="130" x2="205" y2="130" stroke="#E6E8FF" stroke-width="1.2"/>
+    <rect x="0" y="0" width="205" height="180" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+    <line x1="0" y1="0" x2="205" y2="180" stroke="#FFD66B" stroke-width="3" stroke-dasharray="8 5"/>
+    ${COTE("fl2",0,-24,130,-24)}${COTE("fl2",130,-24,205,-24)}
+    <text x="65" y="-32" text-anchor="middle" font-size="18" font-style="italic" font-weight="700" fill="#EEF0FF">x</text>
+    <text x="167" y="-32" text-anchor="middle" font-size="18" font-weight="700" fill="#EEF0FF">3</text>
+    ${COTE("fl2",-24,0,-24,130)}${COTE("fl2",-24,130,-24,180)}
+    <text x="-38" y="71" text-anchor="middle" font-size="18" font-style="italic" font-weight="700" fill="#EEF0FF">x</text>
+    <text x="-38" y="161" text-anchor="middle" font-size="18" font-weight="700" fill="#EEF0FF">2</text>
+  </g>
+</svg></div>`;
+
+/* cerf-volant : O(200,170), 18 px pour 1 cm ; AO = 8, OC = 4,5, BO = OD = 6 */
+const FIGURE_X4X1 = `
+<div class="figure"><svg viewBox="0 0 330 250" width="330" xmlns="http://www.w3.org/2000/svg" font-family="Fraunces, serif">${FLECHE("fl5")}
+  <g transform="translate(70,55)">
+    <rect x="0" y="0" width="130" height="130" fill="rgba(79,209,197,.6)"/>
+    <rect x="130" y="0" width="100" height="130" fill="rgba(77,157,255,.7)"/>
+    <rect x="0" y="130" width="130" height="25" fill="rgba(183,148,244,.65)"/>
+    <rect x="130" y="130" width="100" height="25" fill="rgba(255,122,138,.65)"/>
+    <line x1="130" y1="0" x2="130" y2="155" stroke="#E6E8FF" stroke-width="1.5"/>
+    <line x1="0" y1="130" x2="230" y2="130" stroke="#E6E8FF" stroke-width="1.5"/>
+    <rect x="0" y="0" width="230" height="155" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+    ${COTE("fl5",0,-22,130,-22)}${COTE("fl5",130,-22,230,-22)}
+    <text x="65" y="-30" text-anchor="middle" font-size="18" font-style="italic" font-weight="700" fill="#EEF0FF">x</text>
+    <text x="180" y="-30" text-anchor="middle" font-size="18" font-weight="700" fill="#EEF0FF">4</text>
+    ${COTE("fl5",-22,0,-22,130)}${COTE("fl5",-22,130,-22,155)}
+    <text x="-36" y="71" text-anchor="middle" font-size="18" font-style="italic" font-weight="700" fill="#EEF0FF">x</text>
+    <text x="-36" y="149" text-anchor="middle" font-size="18" font-weight="700" fill="#EEF0FF">1</text>
+  </g>
+</svg></div>`;
+
+/* quadrillage statique : pts = sommets d'un carré penché, cadre = carré droit en pointillés */
+function QUADRILLAGE(pts, cadre){
+  const C=7, L=5, P=40, M=20, W=M*2+P*(C-1), H=M*2+P*(L-1), X=i=>M+i*P, Y=j=>M+j*P;
+  let g="";
+  for(let i=0;i<C;i++) g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(L-1)}" stroke="rgba(255,255,255,.14)"/>`;
+  for(let j=0;j<L;j++) g+=`<line x1="${X(0)}" y1="${Y(j)}" x2="${X(C-1)}" y2="${Y(j)}" stroke="rgba(255,255,255,.14)"/>`;
+  if(cadre) g+=`<rect x="${X(cadre[0])}" y="${Y(cadre[1])}" width="${(cadre[2]-cadre[0])*P}" height="${(cadre[3]-cadre[1])*P}" fill="rgba(255,214,107,.10)" stroke="#FFD66B" stroke-width="2" stroke-dasharray="6 5"/>`;
+  g+=`<polygon points="${pts.map(p=>`${X(p[0])},${Y(p[1])}`).join(" ")}" fill="rgba(183,148,244,.45)" stroke="#B794F4" stroke-width="3" stroke-linejoin="round"/>`;
+  for(let i=0;i<C;i++) for(let j=0;j<L;j++) g+=`<circle cx="${X(i)}" cy="${Y(j)}" r="3" fill="rgba(255,255,255,.55)"/>`;
+  for(const p of pts) g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="#FFD66B"/>`;
+  return `<div class="figure"><svg viewBox="0 0 ${W} ${H}" width="${Math.round(W*1.35)}" xmlns="http://www.w3.org/2000/svg">${g}</svg></div>`;
+}
+
+const FIGURE_RIVIERE2 = `
+<div class="figure"><svg viewBox="0 0 400 250" width="400" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">${FLECHE("fl6")}
+  <rect x="0" y="190" width="400" height="60" fill="rgba(77,157,255,.3)"/><line x1="0" y1="190" x2="400" y2="190" stroke="#8EC5FF" stroke-width="2"/>
+  <text x="390" y="230" text-anchor="end" font-size="13" fill="#DDEBFF">rivière</text>
+  ${COTE("fl6",42,148,42,190)}<text x="34" y="174" text-anchor="end" font-size="13" font-weight="700" fill="#EEF0FF">3 m</text>
+  ${COTE("fl6",306,64,306,190)}<text x="314" y="132" font-size="13" font-weight="700" fill="#EEF0FF">9 m</text>
+  ${COTE("fl6",64,30,284,30)}<text x="174" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#EEF0FF">16 m</text>
+  <circle cx="64" cy="148" r="5" fill="#fff"/><text x="58" y="138" font-size="15" font-weight="700" fill="#FFD66B">A</text>
+  <circle cx="284" cy="64" r="5" fill="#fff"/><text x="278" y="54" font-size="15" font-weight="700" fill="#FFD66B">B</text>
+</svg></div>`;
+
+const FIGURE_CERF = `
+<div class="figure"><svg viewBox="0 0 400 300" width="400" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">${FLECHE("fl3")}
+  <polygon points="200,26 92,170 200,251 308,170" fill="rgba(255,122,138,.22)" stroke="#E6E8FF" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="200,26 92,170 200,170" fill="rgba(183,148,244,.18)"/>
+  <line x1="200" y1="26" x2="200" y2="251" stroke="#E6E8FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <line x1="92" y1="170" x2="308" y2="170" stroke="#E6E8FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <path d="M200,158 L212,158 L212,170" fill="none" stroke="#E6E8FF" stroke-width="1.5"/>
+  ${COTE("fl3",185.6,15.2,77.6,159.2)}<text x="112" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="#EEF0FF">10 cm</text>
+  ${COTE("fl3",81.2,184.4,189.2,265.4)}<text x="118" y="246" text-anchor="middle" font-size="15" font-weight="700" fill="#EEF0FF">7,5 cm</text>
+  <g font-size="16" font-weight="700" fill="#FFD66B"><text x="194" y="18">A</text><text x="70" y="176">B</text><text x="194" y="274">C</text><text x="314" y="176">D</text><text x="206" y="188" font-size="14">O</text></g>
+</svg></div>`;
+
+/* ---------- tirages au hasard pour les contre-la-montre ---------- */
+const alea=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const choix=t=>t[Math.floor(Math.random()*t.length)];
+function pgcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; }
+function frac(n,d){ if(d<0){ n=-n; d=-d; } const g=pgcd(n,d); n/=g; d/=g; return d===1?String(n):`${n}/${d}`; }
+const T=(n,d)=>`\\dfrac{${n}}{${d}}`;
+const num=d=>{ let n; do{ n=alea(1,d-1); }while(pgcd(n,d)!==1); return n; };
+const dec=v=>String(v).replace(".",",");
+function somme(termes){ let N=0, D=1; for(const [s,n,d] of termes){ N=N*d+s*n*D; D=D*d; } return frac(N,D); }
+function poly(a2,a1,a0){ let s=""; const t=(c,v)=>{ if(!c) return; const sg=c<0?"-":(s?"+":""), a=Math.abs(c); s+=sg+(v&&a===1?"":a)+v; }; t(a2,"x^2"); t(a1,"x"); t(a0,""); return s||"0"; }
+
+function genFractions(){
+  const q=[];
+  { const b=choix([2,3,4,5]), d=b*choix([2,3]), a=num(b), c=num(d); q.push({label:`\\(${T(a,b)}+${T(c,d)}\\)`, reponses:[somme([[1,a,b],[1,c,d]])]}); }
+  { const [b,d]=choix([[3,4],[4,6],[5,3],[6,4],[2,5],[3,5],[6,8]]); let a=num(b), c=num(d); if(a*d===c*b) a=1; q.push({label:`\\(${T(a,b)}-${T(c,d)}\\)`, reponses:[somme([[1,a,b],[-1,c,d]])]}); }
+  { const [b,d]=choix([[3,2],[5,2],[4,6],[3,4]]); let a=num(b), c=num(d); if(a*d===c*b) c=1; q.push({label:`\\(-${T(a,b)}+${T(c,d)}\\)`, reponses:[somme([[-1,a,b],[1,c,d]])]}); }
+  { const [b,d]=choix([[3,4],[2,6],[5,10],[4,3]]); const a=num(b), c=num(d); q.push({label:`\\(${T(a,b)}-\\left(-${T(c,d)}\\right)\\)`, reponses:[somme([[1,a,b],[1,c,d]])]}); }
+  { const [b,d,f]=choix([[2,3,6],[4,8,2],[3,4,12],[5,10,2],[6,4,12]]); const a=num(b), c=num(d), e=num(f); q.push({label:`\\(${T(a,b)}+${T(c,d)}-${T(e,f)}\\)`, reponses:[somme([[1,a,b],[1,c,d],[-1,e,f]])]}); }
+  { const [b,d]=choix([[6,4],[3,5],[8,6],[2,7]]); const a=num(b), c=num(d); q.push({label:`\\(-${T(a,b)}-${T(c,d)}\\)`, reponses:[somme([[-1,a,b],[-1,c,d]])]}); }
+  return q;
+}
+function genLitteral(){
+  const q=[];
+  { const a=alea(3,7), b=alea(2,5), d=alea(2,6); let c=alea(1,9); if(c===a) c++; q.push({label:`Réduis \\(${a}x+${b}x^2-${c}x+${d}x^2\\)`, expr:poly(b+d,a-c,0), reduite:true}); }
+  { const k=alea(2,6), a=alea(2,5), b=alea(1,9), c=alea(1,7); q.push({label:`Développe et réduis \\(${k}(${a}x+${b})+${c}x\\)`, expr:poly(0,k*a+c,k*b), reduite:true}); }
+  { const a=alea(2,8), b=alea(2,6); q.push({label:`Développe et réduis \\(x(x+${a})+${b}x\\)`, expr:poly(1,a+b,0), reduite:true}); }
+  { const a=alea(2,7), b=alea(2,7); q.push({label:`Réduis \\(${a}x\\times ${b}x\\)`, expr:poly(a*b,0,0), reduite:true}); }
+  { const k=alea(2,5), a=alea(2,6), b=alea(1,6); q.push({label:`Développe et réduis \\(${k}(x^2+${a}x)+${b}x^2\\)`, expr:poly(k+b,k*a,0), reduite:true}); }
+  { const a=alea(2,4), b=alea(1,6), c=alea(1,9), x=choix([-2,-3]); q.push({label:`Calcule \\(${a}x^2+${b}x-${c}\\) pour \\(x=${x}\\)`, reponses:[String(a*x*x+b*x-c)]}); }
+  return q;
+}
+function genRelatifs(){
+  const a=alea(4,15), b=alea(2,15), c=alea(2,9), d=alea(2,9), e=alea(2,9), f=alea(2,9), g=alea(1,20), h=alea(2,6), i=alea(1,5), j=i+alea(2,6), k=alea(2,9), l=alea(2,9);
+  return [
+    { label:`\\((-${a})+${b}\\)`, reponses:[String(b-a)] },
+    { label:`\\(-${b}-(-${a})\\)`, reponses:[String(a-b)] },
+    { label:`\\((-${c})\\times(-${d})\\)`, reponses:[String(c*d)] },
+    { label:`\\(${g}+${e}\\times(-${f})\\)`, reponses:[String(g-e*f)] },
+    { label:`\\(${g}-${h}\\times(${i}-${j})\\)`, reponses:[String(g-h*(i-j))] },
+    { label:`\\(\\dfrac{-${k*l}}{-${l}}\\)`, reponses:[String(k)] }
+  ];
+}
+const TRIPLETS=[[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20],[7,24,25],[15,20,25],[1.5,2,2.5],[20,21,29],[10,24,26]];
+function genPythagore(){
+  const q=[], vus=new Set();
+  for(let k=0;k<6;k++){
+    let t; do{ t=choix(TRIPLETS); }while(vus.has(t[2]) && vus.size<TRIPLETS.length); vus.add(t[2]);
+    if(k%2===0) q.push({ label:`Côtés de l'angle droit ${dec(t[0])} et ${dec(t[1])}. Hypoténuse :`, reponses:[dec(t[2])], unite:"cm" });
+    else { const g=choix([0,1]); q.push({ label:`Hypoténuse ${dec(t[2])}, un côté ${dec(t[g])}. Autre côté :`, reponses:[dec(t[1-g])], unite:"cm" }); }
+  }
+  return q;
+}
+function genAires(){
+  const L=alea(5,15), l=alea(2,9), b=2*alea(2,8), h=alea(3,11), a=alea(3,12), c=alea(3,11), L2=alea(4,12), l2=alea(2,9);
+  return [
+    { label:`Aire d'un rectangle de ${L} cm sur ${l} cm :`, reponses:[String(L*l)], unite:"cm²" },
+    { label:`Périmètre d'un rectangle de ${L2} cm sur ${l2} cm :`, reponses:[String(2*(L2+l2))], unite:"cm" },
+    { label:`Aire d'un triangle de base ${b} cm et de hauteur ${h} cm :`, reponses:[String(b*h/2)], unite:"cm²" },
+    { label:`Côté d'un carré d'aire ${a*a} cm² :`, reponses:[String(a)], unite:"cm" },
+    { label:`Aire d'un carré de périmètre ${4*c} cm :`, reponses:[String(c*c)], unite:"cm²" },
+    { label:`Largeur d'un rectangle d'aire ${L2*l2} cm² et de longueur ${L2} cm :`, reponses:[String(l2)], unite:"cm" }
+  ];
+}
+function genProbas(){
+  const de=choix([["un multiple de 3",2],["un nombre pair",3],["un nombre supérieur ou égal à 5",2],["un nombre premier",3],["un nombre inférieur à 5",4],["un 6",1]]);
+  const r=alea(2,6), bl=alea(2,6), v=alea(1,5), tot=r+bl+v;
+  const [n1,d1]=choix([[3,8],[2,7],[5,9],[4,11],[7,12],[2,5]]);
+  const ca=choix([["un as",4],["un cœur",8],["une figure (valet, dame ou roi)",12],["un roi de pique",1],["une carte rouge",16]]);
+  const ro=choix([["un nombre pair",4],["un multiple de 3",2],["un nombre premier",4],["un nombre supérieur ou égal à 6",3]]);
+  const [x1,y1,x2,y2]=choix([[1,4,1,3],[1,6,1,2],[2,5,1,10],[1,3,1,4],[3,8,1,4]]);
+  return [
+    { label:`Dé à 6 faces : probabilité d'obtenir ${de[0]} ?`, reponses:[frac(de[1],6), `${de[1]}/6`] },
+    { label:`Une urne contient ${r} boules rouges, ${bl} bleues et ${v} vertes. Probabilité de tirer une bleue ?`, reponses:[frac(bl,tot), `${bl}/${tot}`] },
+    { label:`\\(P(A)=${T(n1,d1)}\\). Probabilité de l'événement contraire de A ?`, reponses:[frac(d1-n1,d1)] },
+    { label:`Jeu de 32 cartes : probabilité de tirer ${ca[0]} ?`, reponses:[frac(ca[1],32), `${ca[1]}/32`] },
+    { label:`Roue à 8 secteurs égaux numérotés de 1 à 8 : probabilité d'obtenir ${ro[0]} ?`, reponses:[frac(ro[1],8), `${ro[1]}/8`] },
+    { label:`A et B ne peuvent pas se produire en même temps. \\(P(A)=${T(x1,y1)}\\) et \\(P(B)=${T(x2,y2)}\\). Probabilité de « A ou B » ?`, reponses:[somme([[1,x1,y1],[1,x2,y2]])] }
+  ];
+}
+function genMelange(){
+  const tr=choix(TRIPLETS.filter(t=>t[0]%1===0)), tr3=choix([[6,8],[5,12],[9,12],[8,6],[10,24]]);
+  const de=choix([["un multiple de 3",2],["un nombre pair",3],["un nombre premier",3],["un nombre inférieur à 5",4]]);
+  const a=alea(2,9), p=alea(2,5), r=alea(1,7), [n1,d1]=choix([[3,8],[2,7],[5,9],[4,11],[7,12]]);
+  const [b,d]=choix([[2,6],[3,9],[4,12],[2,8],[5,10]]), u=num(b), v=num(d);
+  return [
+    { label:`Triangle rectangle, côtés de l'angle droit ${tr[0]} et ${tr[1]} : hypoténuse ?`, reponses:[String(tr[2])] },
+    { label:`Aire d'un rectangle de côtés \\(x\\) et \\(x+${a}\\), développée :`, expr:poly(1,a,0), reduite:true },
+    { label:`Dé à 6 faces : probabilité d'obtenir ${de[0]} ?`, reponses:[frac(de[1],6), `${de[1]}/6`] },
+    { label:`Périmètre d'un carré de côté \\(${p}x+${r}\\), réduit :`, expr:poly(0,4*p,4*r), reduite:true },
+    { label:`\\(${T(u,b)}+${T(v,d)}\\)`, reponses:[somme([[1,u,b],[1,v,d]])] },
+    { label:`\\(P(A)=${T(n1,d1)}\\). Probabilité de l'événement contraire ?`, reponses:[frac(d1-n1,d1)] },
+    { label:`Triangle rectangle d'hypoténuse ${tr[2]} et d'un côté ${tr[1]} : autre côté ?`, reponses:[String(tr[0])] },
+    { label:`Aire d'un triangle rectangle dont les côtés de l'angle droit mesurent ${tr3[0]} et ${tr3[1]} ?`, reponses:[String(tr3[0]*tr3[1]/2)] }
+  ];
+}
+function genMarathon(){
+  const melange=t=>t.sort(()=>Math.random()-.5).slice(0,2);
+  return [...melange(genFractions()),...melange(genLitteral()),...melange(genRelatifs()),...melange(genPythagore()),...melange(genAires()),...melange(genProbas())];
+}
+
+/* ---------- programme Scratch statique ---------- */
+const PIEGES_AIRE = [
+  { expr:"x^2", msg:"C'est l'aire d'une seule pièce (la turquoise). On cherche l'aire du grand rectangle en entier." },
+  { expr:"3x", msg:"C'est l'aire d'une seule pièce (la bleue). On cherche l'aire du grand rectangle en entier." },
+  { expr:"2x", msg:"C'est l'aire d'une seule pièce (la violette). On cherche l'aire du grand rectangle en entier." },
+  { expr:"6", msg:"C'est l'aire d'une seule pièce (la rose). On cherche l'aire du grand rectangle en entier." },
+  { expr:"2x+5", msg:"C'est la longueur plus la largeur. Pour une aire, on ne les additionne pas." },
+  { expr:"4x+10", msg:"C'est le périmètre du grand rectangle, pas son aire." } ];
+const PIEGES_PERIM = [
+  { expr:"4x", msg:"C'est le périmètre d'une seule pièce (la turquoise). On cherche celui du grand rectangle." },
+  { expr:"2x+6", msg:"C'est le périmètre d'une seule pièce (la bleue). On cherche celui du grand rectangle." },
+  { expr:"2x+4", msg:"C'est le périmètre d'une seule pièce (la violette). On cherche celui du grand rectangle." },
+  { expr:"10", msg:"C'est le périmètre d'une seule pièce (la rose). On cherche celui du grand rectangle." },
+  { expr:"8x+20", msg:"Tu as additionné les périmètres des quatre pièces. Seul le contour extérieur du grand rectangle compte." },
+  { expr:"2x+5", msg:"C'est la moitié du périmètre : le contour fait le tour complet du rectangle." },
+  { expr:"x^2+5x+6", msg:"C'est l'aire du grand rectangle, pas son périmètre." } ];
+const SCRIPT_LUTIN = `<div class="scratch">${S.drapeau()}${S.b("vr",`mettre ${S.var("n")} à ${S.v("3")}`)}${S.repeter(S.v("4"), S.b("vr",`mettre ${S.var("n")} à ${S.op(`${S.op(`${S.var("n")} × ${S.v("2")}`)} − ${S.v("1")}`)}`))}${S.b("lk",`dire ${S.var("n")}`)}</div>`;
+const SCRIPT_LUTIN_X = `<div class="scratch">${S.drapeau()}${S.b("vr",`mettre ${S.var("n")} à ${S.v("<i>x</i>")}`)}${S.repeter(S.v("2"), S.b("vr",`mettre ${S.var("n")} à ${S.op(`${S.op(`${S.var("n")} × ${S.v("2")}`)} − ${S.v("1")}`)}`))}${S.b("lk",`dire ${S.var("n")}`)}</div>`;
+const SCRIPT_SPIRALE = `<div class="scratch">${S.drapeau()}${S.b("pn","stylo en position d'écriture")}${S.b("vr",`mettre ${S.var("côté")} à ${S.v("10")}`)}${S.repeter(S.v("20"), S.b("mo",`avancer de ${S.var("côté")}`)+S.b("mo",`tourner ↻ de ${S.v("90")} degrés`)+S.b("vr",`ajouter ${S.v("10")} à ${S.var("côté")}`))}</div>`;
+const SCRIPT_COFFRE = `<div class="scratch">${S.drapeau()}${S.b("vr",`mettre ${S.var("n")} à ${S.v("2")}`)}${S.repeter(S.v("3"), S.b("vr",`mettre ${S.var("n")} à ${S.op(`${S.op(`${S.var("n")} × ${S.var("n")}`)} − ${S.v("1")}`)}`))}${S.b("lk",`dire ${S.var("n")}`)}</div>`;
+const progBloc = (expr, f, slot) => ({ h:`mettre ${S.var("n")} à ${S.op(expr)}`, f });
+
+/* ---------- étoiles : est-ce un polygone étoilé ? ---------- */
+function etoileReguliere(n, a){ if(!Number.isInteger(n) || n<5) return false; const k=a*n/360; return Number.isInteger(k) && k>=2 && k<=n-2 && pgcd(k,n)===1; }
+
+const DEFIS = [
+  /* ================= AUTOMATISMES — L'Éclair ================= */
+  { n:1, id:"auto-1", branche:"auto", titre:"Contre-la-montre : fractions", court:"Fractions",
+    pos:[200,50], requires:[], support:"ecran", chrono:true, seuils:[300,480], generer:genFractions,
+    etapes:[{ texte:"Sans calculatrice. Écris chaque résultat sous forme d'un entier ou d'une fraction irréductible (exemples : 3/4, -5/6).", grille:true }] },
+  { n:2, id:"auto-2", branche:"auto", titre:"Contre-la-montre : calcul littéral", court:"Littéral",
+    pos:[110,160], requires:["auto-1"], support:"ecran", chrono:true, seuils:[300,480], generer:genLitteral,
+    etapes:[{ texte:"Sans calculatrice. Écris chaque expression développée et réduite.", saisieExpr:true }] },
+  { n:11, id:"auto-4", branche:"auto", titre:"Contre-la-montre : relatifs", court:"Relatifs",
+    pos:[290,160], requires:["auto-1"], support:"ecran", chrono:true, seuils:[150,270], generer:genRelatifs,
+    etapes:[{ texte:"Sans calculatrice. Attention aux priorités de calcul !", grille:true }] },
+  { n:3, id:"auto-3", branche:"auto", titre:"Contre-la-montre : tout mélangé", court:"Mélange",
+    pos:[200,265], requires:["auto-2","auto-4"], support:"ecran", chrono:true, seuils:[420,660], generer:genMelange,
+    etapes:[{ texte:"Huit questions, huit notions différentes. Sans calculatrice. Fractions irréductibles.", saisieExpr:true }] },
+  { n:12, id:"auto-5", branche:"auto", titre:"Contre-la-montre : Pythagore", court:"Pythagore",
+    pos:[90,375], requires:["auto-3"], support:"ecran", chrono:true, seuils:[300,480], generer:genPythagore,
+    etapes:[{ texte:"Chaque ligne décrit un triangle rectangle. Trouve la longueur manquante, sans calculatrice.", grille:true }] },
+  { n:13, id:"auto-6", branche:"auto", titre:"Contre-la-montre : aires et périmètres", court:"Aires",
+    pos:[200,405], requires:["auto-3"], support:"ecran", chrono:true, seuils:[210,360], generer:genAires,
+    etapes:[{ texte:"Sans calculatrice.", grille:true }] },
+  { n:14, id:"auto-7", branche:"auto", titre:"Contre-la-montre : probabilités", court:"Probabilités",
+    pos:[315,375], requires:["auto-3"], support:"ecran", chrono:true, seuils:[240,420], generer:genProbas,
+    etapes:[{ texte:"Sans calculatrice. Donne les probabilités sous forme de fractions irréductibles." }] },
+  { n:15, id:"auto-boss", branche:"auto", titre:"Le marathon de l'Éclair", court:"Le marathon",
+    pos:[200,548], requires:["auto-5","auto-6","auto-7"], boss:true, etoilesRequises:15, support:"ecran", chrono:true, seuils:[720,1080], generer:genMarathon,
+    etapes:[{ texte:"Le défi final : douze questions, six notions. Tiens la distance ! Sans calculatrice, fractions irréductibles.", grille:true, saisieExpr:true }] },
+
+  /* ================= CALCULS — Le Sablier ================= */
+  { n:4, id:"calc-1", branche:"calc", titre:"Le puzzle de x", court:"Puzzle de x",
+    pos:[200,50], requires:[], support:"ecran", scene:"puzzle",
+    etapes:[
+      { titre:"Assembler", texte:"Les quatre pièces de couleur s'assemblent pour former un grand rectangle. Les lettres et les nombres écrits sur les pièces sont leurs dimensions.<br>1) Fais glisser les pièces dans le cadre en pointillés. Pour faire tourner une pièce, clique dessus sans la déplacer.", finParScene:true },
+      { titre:"Chaque pièce", texte:"Les longueurs sont en cm. Commence par les pièces une par une.", saisieExpr:true, grille:true,
+        questions:[
+          { label:"1) Aire de la pièce <b style=\"color:#4FD1C5\">turquoise</b> :", expr:"x^2", reduite:true },
+          { label:"2) Aire de la pièce <b style=\"color:#4D9DFF\">bleue</b> :", expr:"3x", reduite:true },
+          { label:"3) Aire de la pièce <b style=\"color:#B794F4\">violette</b> :", expr:"2x", reduite:true },
+          { label:"4) Aire de la pièce <b style=\"color:#FF7A8A\">rose</b> :", expr:"6", reduite:true } ],
+        indice:"L'aire d'un rectangle, c'est longueur × largeur. Et \\(x\\times x\\) s'écrit \\(x^2\\)." },
+      { titre:"Le grand rectangle", texte:"On s'intéresse maintenant au <b>grand rectangle</b> entier, entouré en blanc.", saisieExpr:true,
+        questions:[
+          { label:"1) Aire du grand rectangle, en fonction de \\(x\\) (expression réduite) :", expr:"x^2+5x+6", reduite:true, pieges:PIEGES_AIRE },
+          { label:"2) Périmètre du grand rectangle, c'est-à-dire la longueur de son contour blanc (expression réduite) :", expr:"4x+10", reduite:true, pieges:PIEGES_PERIM } ],
+        indice:"Pour l'aire, utilise les aires des quatre pièces. Pour le périmètre, ne compte que le contour extérieur." },
+      { titre:"Longueur × largeur", texte:"Le grand rectangle a aussi une longueur et une largeur, qui s'écrivent en fonction de \\(x\\).", saisieExpr:true,
+        questions:[
+          { label:"1) Écris l'aire du grand rectangle sous la forme (longueur) × (largeur). Pour le signe ×, tape * ou rien :", expr:"(x+3)(x+2)", produit:true },
+          { label:"2) Pour quelle valeur entière de \\(x\\) l'aire du grand rectangle vaut-elle 156 cm² ?", reponses:["10"] } ],
+        indice:"La longueur du grand rectangle est faite de deux morceaux : lesquels ? Pour la question 2, essaie des valeurs de \\(x\\) avec l'écriture qui te paraît la plus pratique." },
+      { titre:"Un nouveau rectangle", texte:"Voici un autre rectangle découpé en quatre morceaux. Tu viens de voir que \\((x+3)(x+2)=x^2+5x+6\\) grâce aux pièces : fais pareil ici.", visuel:FIGURE_X4X1, saisieExpr:true,
+        questions:[ { label:"1) Écris l'aire de ce rectangle sous forme développée et réduite (sans parenthèses) :", expr:"x^2+5x+4", reduite:true } ],
+        indice:"Écris l'aire de chacun des quatre morceaux de couleur, puis additionne-les." } ],
+    noteProf:"Aires des pièces : x², 3x, 2x, 6. Grand rectangle : x² + 5x + 6 et périmètre 4x + 10. Puis (x+3)(x+2) : les deux écritures de la même aire (initiation à la double distributivité). 156 pour x = 10 (13 × 12). Dernière étape avec figure : (x+4)(x+1) = x² + 5x + 4." },
+
+  { n:6, id:"calc-3", branche:"calc", titre:"La roue de la fortune", court:"La roue",
+    pos:[105,165], requires:["calc-1"], support:"cahier", scene:"roue",
+    etapes:[
+      { titre:"La roue", texte:"Le forain annonce : rouge \\(\\dfrac{1}{4}\\), bleu \\(\\dfrac{1}{3}\\), vert \\(\\dfrac{1}{6}\\). Le jaune occupe le reste de la roue.",
+        questions:[ { label:"1) Probabilité d'obtenir jaune :", reponses:["1/4"] }, { label:"2) Probabilité d'obtenir rouge ou vert :", reponses:["5/12"] } ],
+        indice:"Quelle est la probabilité que la roue s'arrête sur une couleur, quelle qu'elle soit ?",
+        apres:ctx=>ctx.roue && ctx.roue.reveler("Jaune") },
+      { titre:"Simuler", texte:"Ce programme tire un nombre entier au hasard entre 1 et 12 pour imiter la roue.<br>1) Complète les cases jaunes pour qu'il respecte les probabilités de la roue.<br>2) Lance la simulation et compare les fréquences avec la roue.",
+        interactif:{ type:"sim" }, indice:"Pourquoi le programme tire-t-il un nombre entre 1 et 12, et pas entre 1 et 10 ?" },
+      { titre:"La roue change", texte:"Le forain partage la zone jaune en deux zones : violet et orange. Le violet est deux fois plus probable que l'orange.",
+        questions:[ { label:"1) Probabilité d'obtenir orange :", reponses:["1/12"] }, { label:"2) Probabilité d'obtenir violet :", reponses:["1/6"] } ],
+        indice:"Si la zone orange vaut 1 part, la zone violette vaut 2 parts. En combien de parts égales la zone jaune est-elle alors découpée ?",
+        apres:ctx=>ctx.roue && ctx.roue.partager() },
+      { titre:"Le pari", texte:"Avec la nouvelle roue, on gagne si elle s'arrête sur bleu ou sur orange.",
+        questions:[ { label:"1) Probabilité de perdre :", reponses:["7/12"] } ] } ],
+    noteProf:"Jaune 1/4 ; rouge ou vert 5/12. Simulation : rouge ≤ 3, bleu ≤ 7, vert ≤ 9. Orange 1/12, violet 1/6. Perdre : 1 − (4/12 + 1/12) = 7/12." },
+
+  { n:5, id:"calc-2", branche:"calc", titre:"Le programme magique", court:"Programme",
+    pos:[295,165], requires:["calc-1"], support:"ecran",
+    etapes:[
+      { titre:"Observer", texte:"Tape un nombre de départ à droite du programme, puis clique sur le drapeau vert pour le lancer. Essaie plusieurs nombres : entiers, négatifs, décimaux…", saisieExpr:true,
+        interactif:{ type:"prog", blocs:[ progBloc(`${S.var("départ")} + ${S.v("3")}`,(n,d)=>d+3), progBloc(`${S.var("n")} × ${S.v("4")}`,n=>n*4), progBloc(`${S.var("n")} − ${S.v("12")}`,n=>n-12) ] },
+        questions:[ { label:"1) On note \\(x\\) le nombre de départ. Écris le résultat en fonction de \\(x\\) (expression réduite) :", expr:"4x", reduite:true } ],
+        indice:"Suis la valeur de \\(n\\) bloc après bloc, en l'écrivant en fonction de \\(x\\)." },
+      { titre:"Plus fort", texte:"Ce programme utilise plusieurs fois le nombre de départ. Teste-le avec plusieurs nombres.", saisieExpr:true,
+        interactif:{ type:"prog", blocs:[ progBloc(`${S.var("départ")} + ${S.v("5")}`,(n,d)=>d+5), progBloc(`${S.var("n")} × ${S.var("départ")}`,(n,d)=>n*d), progBloc(`${S.var("n")} − ${S.op(`${S.v("5")} × ${S.var("départ")}`)}`,(n,d)=>n-5*d) ] },
+        questions:[ { label:"1) Écris le résultat en fonction de \\(x\\) (expression réduite) :", expr:"x^2", reduite:true } ],
+        indice:"Suis la valeur de \\(n\\) bloc après bloc, en l'écrivant en fonction de \\(x\\). Les essais avec des nombres peuvent t'aider à vérifier." },
+      { titre:"À toi de programmer", texte:"Le programme doit <b>toujours</b> donner <b>6 fois</b> le nombre de départ.<br>1) Remplis les trois cases jaunes. Quand tu valides, ton programme est testé avec plusieurs nombres.",
+        interactif:{ type:"prog", cible:d=>6*d, blocs:[ progBloc(`${S.var("départ")} + ${S.slot("a")}`,(n,d,s)=>d+s.a), progBloc(`${S.var("n")} × ${S.slot("b")}`,(n,d,s)=>n*s.b), progBloc(`${S.var("n")} − ${S.slot("c")}`,(n,d,s)=>n-s.c) ] },
+        indice:"Lance ton programme avec 0 comme nombre de départ. Que devrait-il afficher ?" },
+      { titre:"Encore plus précis", texte:"Cette fois, la première case est imposée. Le programme doit <b>toujours</b> donner \\(6x+10\\).<br>1) Remplis les deux cases jaunes.",
+        interactif:{ type:"prog", cible:d=>6*d+10, blocs:[ progBloc(`${S.var("départ")} + ${S.v("5")}`,(n,d)=>d+5), progBloc(`${S.var("n")} × ${S.slot("b")}`,(n,d,s)=>n*s.b), progBloc(`${S.var("n")} − ${S.slot("c")}`,(n,d,s)=>n-s.c) ] },
+        indice:"Écris le résultat de ton programme en fonction de \\(x\\), puis compare avec \\(6x+10\\)." } ],
+    noteProf:"Programme 1 : 4(x+3) − 12 = 4x. Programme 2 : (x+5)x − 5x = x². Étape 3 : b = 6 et c = 6a (une infinité de solutions). Étape 4 : b = 6, c = 20." },
+
+  { n:17, id:"calc-5", branche:"calc", titre:"Le sac mystère", court:"Sac mystère",
+    pos:[90,330], requires:["calc-3","auto-7"], tous:true, support:"cahier", scene:"sac",
+    etapes:[
+      { titre:"Enquêter", texte:"Le sac contient 20 boules : des rouges, des bleues et des vertes. On ne peut pas regarder dedans. Avec les boutons, tu peux tirer une boule au hasard : sa couleur est notée, puis elle est remise dans le sac. Fais autant de tirages que tu veux.",
+        questions:[ { label:"1) Combien de boules rouges le sac contient-il ?", reponses:["7"] }, { label:"2) Combien de boules vertes ?", reponses:["4"] } ],
+        indice:"Si le sac contenait 5 boules rouges sur 20, quelle fréquence de rouge obtiendrait-on à peu près sur un très grand nombre de tirages ?",
+        apres:ctx=>ctx.sac && ctx.sac.reveler() },
+      { titre:"Modifier le sac", texte:"Le sac est ouvert : 7 rouges, 9 bleues et 4 vertes. On ajoute uniquement des boules bleues.",
+        questions:[ { label:"1) Combien de boules bleues faut-il ajouter pour que la probabilité de tirer une rouge soit \\(\\dfrac{1}{4}\\) ?", reponses:["8"] } ],
+        indice:"Avec une probabilité de \\(\\dfrac{1}{4}\\), combien de boules en tout faudrait-il pour 7 rouges ?",
+        apres:ctx=>ctx.sac && ctx.sac.ajouterBleues(8) },
+      { titre:"Le nouveau sac", texte:"Le nouveau sac contient maintenant 7 boules rouges, 17 bleues et 4 vertes.",
+        questions:[ { label:"1) Probabilité de ne pas tirer une boule verte (fraction irréductible) :", reponses:["6/7"], irreductible:true } ] } ],
+    noteProf:"Composition cachée : 7 rouges, 9 bleues, 4 vertes. Avec 1 000 tirages, les fréquences sont proches de 0,35 et 0,20. Ajouter 8 bleues (7/28 = 1/4). Ne pas tirer de verte : 24/28 = 6/7." },
+
+  { n:16, id:"calc-4", branche:"calc", titre:"Le match des abonnements", court:"Abonnements",
+    pos:[200,285], requires:["calc-2","calc-3"], support:"cahier",
+    etapes:[
+      { titre:"Deux formules", texte:"Au club d'escalade, deux formules sont proposées.<br><b style=\"color:#4D9DFF\">Formule A</b> : 5 € par séance.<br><b style=\"color:#FF9F43\">Formule B</b> : 18 € d'inscription, puis 2 € par séance.<br>On note \\(x\\) le nombre de séances dans l'année.", saisieExpr:true,
+        questions:[ { label:"1) Prix payé avec la formule A, en fonction de \\(x\\) :", expr:"5x", reduite:true }, { label:"2) Prix payé avec la formule B, en fonction de \\(x\\) :", expr:"2x+18", reduite:true } ] },
+      { titre:"Comparer", texte:"Fais glisser le curseur pour changer le nombre de séances et comparer les prix.",
+        interactif:{ type:"tarifs", formules:["A","B"] },
+        questions:[ { label:"1) Pour combien de séances les deux formules coûtent-elles le même prix ?", reponses:["6"] }, { label:"2) Au-delà, quelle formule est la moins chère ? Écris A ou B :", reponses:["b"] } ] },
+      { titre:"Une troisième formule", texte:"Le club ajoute la <b style=\"color:#5BE3A1\">formule C</b> : 40 € pour l'année, séances illimitées.",
+        interactif:{ type:"tarifs", formules:["A","B","C"] },
+        questions:[ { label:"1) À partir de combien de séances la formule C est-elle strictement moins chère que A et que B ?", reponses:["12"] } ],
+        indice:"Pour chaque formule, cherche à partir de quand elle dépasse 40 €." },
+      { titre:"Le club ajuste", texte:"Le club garde l'inscription de la formule B à 18 €, mais change le prix d'une séance. Il veut que, pour 20 séances, les formules B et C coûtent exactement le même prix.",
+        questions:[ { label:"1) Nouveau prix d'une séance avec la formule B :", reponses:["1,1"], unite:"€" } ] } ],
+    noteProf:"A = 5x, B = 2x + 18. Égalité pour x = 6, puis B moins chère. C moins chère strictement à partir de 12 séances (B = 40 € pour 11). Dernière étape : 18 + 20p = 40, p = 1,10 €." },
+
+  { n:18, id:"calc-6", branche:"calc", titre:"Le lutin calculateur", court:"Lutin",
+    pos:[310,330], requires:["calc-2"], support:"ecran",
+    etapes:[
+      { titre:"Lire", texte:"On lance ce programme Scratch.", visuel:SCRIPT_LUTIN,
+        questions:[ { label:"1) Quel nombre le lutin dit-il ?", reponses:["33"] }, { label:"2) Par quel nombre faut-il remplacer le 3 pour que le lutin dise 81 ?", reponses:["6"] } ],
+        indice:"Pour la question 2, pars de la fin : quel nombre donne 81 après « × 2 puis − 1 » ?" },
+      { titre:"Explorer", texte:"Cette fois, tu peux changer le nombre de départ et le nombre de répétitions, puis lancer le programme.",
+        interactif:{ type:"boucle" },
+        questions:[ { label:"1) En partant de 3, après combien de répétitions le lutin dit-il pour la première fois un nombre supérieur à 1 000 ?", reponses:["9"] } ] },
+      { titre:"Avec des lettres", texte:"On part maintenant d'un nombre quelconque \\(x\\), et on fait seulement 2 répétitions.", visuel:SCRIPT_LUTIN_X, saisieExpr:true,
+        questions:[ { label:"1) Quel nombre dit le lutin, en fonction de \\(x\\) ? (expression réduite)", expr:"4x-3", reduite:true } ],
+        indice:"Écris ce que devient \\(n\\) après la première répétition, puis après la deuxième." } ],
+    noteProf:"3 → 5 → 9 → 17 → 33. À l'envers : 81 ← 41 ← 21 ← 11 ← 6. 1 025 après 9 répétitions. Deux répétitions : 2(2x − 1) − 1 = 4x − 3." },
+
+  { n:19, id:"calc-boss", branche:"calc", titre:"Le coffre de l'astronome", court:"Le coffre",
+    pos:[200,548], requires:["calc-4","calc-5","calc-6"], boss:true, etoilesRequises:12, support:"cahier", scene:"coffre",
+    etapes:[
+      { titre:"Premier chiffre", texte:"Le coffre s'ouvre avec un code à 4 chiffres. Chaque étape te donne un chiffre.",
+        questions:[ { label:"1) Le premier chiffre est la valeur de \\(x\\) pour laquelle \\(3(x+4)-2x=19\\). Premier chiffre :", reponses:["7"] } ],
+        apres:ctx=>ctx.coffre && ctx.coffre.chiffre(0,7) },
+      { titre:"Deuxième chiffre", texte:"Une urne contient 12 boules rouges, bleues ou vertes. La probabilité de tirer une rouge est \\(\\dfrac{1}{3}\\) et celle de tirer une bleue est \\(\\dfrac{1}{4}\\).",
+        questions:[ { label:"1) Le deuxième chiffre est le nombre de boules vertes :", reponses:["5"] } ],
+        apres:ctx=>ctx.coffre && ctx.coffre.chiffre(1,5) },
+      { titre:"Troisième chiffre", texte:"Un rectangle a une diagonale de 13 cm et une largeur de 5 cm.",
+        questions:[ { label:"1) Le troisième chiffre est le chiffre des dizaines de son aire en cm² :", reponses:["6"] } ],
+        apres:ctx=>ctx.coffre && ctx.coffre.chiffre(2,6) },
+      { titre:"Quatrième chiffre", texte:"On lance ce programme.", visuel:SCRIPT_COFFRE,
+        questions:[ { label:"1) Le dernier chiffre est le chiffre des unités du nombre dit par le lutin :", reponses:["3"] } ],
+        apres:ctx=>ctx.coffre && ctx.coffre.chiffre(3,3) },
+      { titre:"Ouvrir", texte:"Tu as les quatre chiffres.",
+        questions:[ { label:"1) Tape le code du coffre :", reponses:["7563"] } ],
+        apres:ctx=>ctx.coffre && ctx.coffre.ouvrir() } ],
+    noteProf:"3x + 12 − 2x = x + 12 = 19 → 7. Urne : 4 rouges, 3 bleues, 5 vertes. Rectangle 12 × 5, aire 60 → 6. Programme : 2 → 3 → 8 → 63 → 3. Code 7563." },
+
+  /* ================= GÉOMÉTRIE — Le Compas ================= */
+  { n:7, id:"geo-1", branche:"geo", titre:"Les carrés penchés", court:"Carrés penchés",
+    pos:[200,50], requires:[], support:"cahier",
+    etapes:[
+      { titre:"Prise en main", texte:"Sur ce quadrillage, chaque petit carreau mesure 1 cm sur 1 cm : son aire est 1 cm².<br>Clique sur 4 points du quadrillage pour placer les 4 sommets d'un carré. Clique à nouveau sur un point pour l'enlever.<br>1) Trace un carré d'aire 4 cm².",
+        interactif:{ type:"geo", forme:"carre", aire:4 } },
+      { titre:"Un carré penché", texte:"Un carré peut aussi être <b>penché</b>, posé sur une pointe. Voici un carré penché (en violet), placé dans un carré droit (en pointillés jaunes).",
+        visuel:QUADRILLAGE([[2,1],[3,2],[2,3],[1,2]],[1,1,3,3]),
+        questions:[ { label:"1) Quelle est l'aire du carré violet ?", reponses:["2"], unite:"cm²" } ],
+        indice:"Prends l'aire du carré en pointillés, et enlève les 4 triangles des coins qui ne sont pas violets." },
+      { titre:"Plus grand", texte:"Voici un autre carré penché, toujours placé dans un carré droit en pointillés.",
+        visuel:QUADRILLAGE([[2,1],[4,2],[3,4],[1,3]],[1,1,4,4]),
+        questions:[ { label:"1) Quelle est l'aire du carré violet ?", reponses:["5"], unite:"cm²" } ],
+        indice:"Même méthode : aire du carré en pointillés, moins les 4 triangles rectangles des coins." },
+      { titre:"À toi de tracer", texte:"<b>Ce qu'il faut retenir</b> : chaque côté d'un carré penché est l'hypoténuse d'un triangle rectangle des coins. Si ce triangle a pour côtés \\(a\\) et \\(b\\), Pythagore donne : aire du carré = côté² = \\(a^2+b^2\\). Le bouton « 📐 Voir les triangles » affiche ces triangles.<br>1) Trace un carré d'aire 10 cm².",
+        interactif:{ type:"geo", forme:"carre", aire:10, aide:true },
+        indice:"Essaie plusieurs côtés penchés : avance de 1 et monte de 2, avance de 1 et monte de 3, avance de 2 et monte de 2… Calcule l'aire à chaque fois." },
+      { titre:"Le carré caché", texte:"Un carré « droit » de 5 cm sur 5 cm a une aire de 25 cm². Mais il existe aussi un carré <b>penché</b> qui a la même aire !<br>1) Trace un carré d'aire 25 cm² dont aucun côté n'est horizontal.", interactif:{ type:"geo", forme:"carre", aire:25, penche:true, aide:true },
+        indice:"Le côté doit mesurer 5 cm. Connais-tu un triangle rectangle dont l'hypoténuse mesure 5 cm et dont les deux autres côtés sont des nombres entiers ?" } ],
+    noteProf:"Prise en main : carré droit 2 × 2. Carré penché 1 : 4 − 4 × 0,5 = 2 cm². Carré penché 2 : 9 − 4 × 1 = 5 cm² (côté = hypoténuse d'un triangle 1 × 2, et 1² + 2² = 5). Aire 10 : triangle 1 × 3. Carré caché : triangle 3 × 4 (côté 5). Constructions vérifiées automatiquement." },
+
+  { n:9, id:"geo-3", branche:"geo", titre:"La spirale du lutin", court:"Spirale",
+    pos:[100,160], requires:["geo-1"], support:"ecran",
+    etapes:[
+      { titre:"Lire le programme", texte:"Le lutin part du centre de la scène avec ce programme.", visuel:SCRIPT_SPIRALE,
+        questions:[ { label:"1) Longueur du dernier trait tracé (en pas Scratch) :", reponses:["200"], unite:"pas" }, { label:"2) De combien de degrés le lutin a-t-il tourné en tout, à la fin du programme ?", reponses:["1800"], unite:"degrés" } ],
+        indice:"Combien de fois le bloc « avancer » est-il exécuté ? Et le bloc « tourner » ?" },
+      { titre:"Spirale triangulaire", texte:"Le lutin trace une spirale « carrée » car il tourne de 90° à chaque fois.<br>1) Remplis la case jaune pour que le lutin trace une spirale <b>triangulaire</b> (à 3 côtés). Lance le programme pour vérifier, puis valide.",
+        interactif:{ type:"spirale", verif:a=> a===120 || a===240 ? "" : "Le dessin n'est pas encore une spirale triangulaire." },
+        indice:"En 3 virages, le lutin doit faire exactement un tour complet." } ],
+    noteProf:"20 traits de 10 à 200 : le dernier mesure 200 pas. 20 virages de 90° : 1 800°. Spirale triangulaire : tourner de 120° (ou 240°)." },
+
+  { n:8, id:"geo-2", branche:"geo", titre:"Le jardin", court:"Le jardin",
+    pos:[300,160], requires:["geo-1"], support:"cahier", visuel:FIGURE_JARDIN,
+    etapes:[
+      { titre:"Clôture et gazon", texte:"On veut entourer ce jardin ABCD d'une clôture, puis semer du gazon partout sauf dans le bassin en demi-disque de diamètre 6 m. Un sac de graines couvre 20 m².",
+        questions:[ { label:"1) Montre sur ton cahier que BC = 15 m.", info:true }, { label:"2) Longueur de la clôture :", reponses:["52"], unite:"m" }, { label:"3) Nombre de sacs de graines à acheter :", reponses:["6"], unite:"sacs" } ],
+        indice:"Pour BC, cherche un triangle rectangle caché dans le jardin." },
+      { titre:"L'allée", texte:"On trace une allée en ligne droite entre A et C.",
+        questions:[ { label:"1) Longueur de l'allée, arrondie au dixième de mètre :", reponses:["12"], unite:"m" } ] } ],
+    noteProf:"BC² = 12² + 9² = 225, BC = 15 m. Clôture 52 m. Aire 72 + 54 = 126 m², bassin ≈ 14,1 m², gazon ≈ 111,9 m² → 6 sacs. AC² = 8² + 9² = 145 → AC ≈ 12,0 m." },
+
+  { n:21, id:"geo-6", branche:"geo", titre:"Les polygones du lutin", court:"Polygones",
+    pos:[85,330], requires:["geo-3","calc-6"], tous:true, support:"ecran",
+    etapes:[
+      { titre:"Hexagone", texte:"Remplis les deux cases jaunes, puis clique sur « Lancer » pour voir le dessin. Tu peux tester autant de fois que tu veux avant de valider.<br>1) Le lutin doit tracer un hexagone régulier (6 côtés de même longueur, 6 angles égaux).",
+        interactif:{ type:"poly", verif:(n,a)=> n===6 && a===60 ? "" : "Le dessin n'est pas encore un hexagone régulier." },
+        indice:"Quand le lutin a fait le tour complet de l'hexagone, de combien de degrés a-t-il tourné en tout ?" },
+      { titre:"Étoile à 5 branches", texte:"1) Le lutin doit tracer une étoile à 5 branches et revenir à son point de départ.",
+        interactif:{ type:"poly", verif:(n,a)=> n===5 && etoileReguliere(n,a) ? "" : "Le dessin n'est pas encore une étoile à 5 branches." },
+        indice:"Pour une étoile, le lutin fait plus d'un tour complet avant de revenir à son départ." },
+      { titre:"Étoile à 9 branches", texte:"1) Le lutin doit tracer une étoile à 9 branches (pas un polygone à 9 côtés).",
+        interactif:{ type:"poly", verif:(n,a)=> n===9 && etoileReguliere(n,a) ? "" : "Le dessin n'est pas encore une étoile à 9 branches." },
+        indice:"Pour l'étoile à 5 branches, le lutin a fait 2 tours complets en tout. Combien de tours pourrait-il faire ici ?" },
+      { titre:"Sans tester", texte:"Plus de programme cette fois.",
+        questions:[ { label:"1) Pour tracer un polygone régulier à 12 côtés, de combien de degrés le lutin doit-il tourner à chaque fois ?", reponses:["30"], unite:"degrés" } ] } ],
+    noteProf:"Hexagone : 6 répétitions, 60°. Étoile à 5 branches : 144° (ou 216°). Étoile à 9 branches : 80°, 160°, 200° ou 280°. Dodécagone : 30°." },
+
+  { n:20, id:"geo-5", branche:"geo", titre:"Le raccourci", court:"Raccourci",
+    pos:[200,275], requires:["geo-2"], support:"cahier",
+    etapes:[
+      { titre:"Le parc", texte:"Un parc rectangulaire mesure 60 m sur 80 m. Léa traverse en ligne droite d'un coin au coin opposé. Tom passe par les bords du parc.",
+        questions:[ { label:"1) Combien de mètres Léa parcourt-elle de moins que Tom ?", reponses:["40"], unite:"m" } ] },
+      { titre:"La rivière", texte:"Le maître-nageur part de A, va remplir un seau en un point M au bord de la rivière, puis l'apporte en B. Fais glisser le curseur sous la figure pour déplacer M et trouver le trajet le plus court.",
+        interactif:{ type:"riviere" },
+        questions:[ { label:"1) Longueur du trajet le plus court :", reponses:["17"], unite:"m" } ] },
+      { titre:"Sans curseur", texte:"Nouvelle situation : A est à 3 m de la rivière, B est à 9 m de la rivière, et l'écart horizontal entre A et B est de 16 m. Cette fois, il n'y a plus de curseur.", visuel:FIGURE_RIVIERE2,
+        questions:[ { label:"1) Longueur du trajet le plus court :", reponses:["20"], unite:"m" } ],
+        indice:"À l'étape précédente, compare la longueur trouvée avec \\(\\sqrt{15^2+8^2}\\). D'où viennent 15 et 8 ?" } ],
+    noteProf:"Diagonale 100 m, tour 140 m → 40 m. Rivière : en remplaçant B par son symétrique par rapport à la rivière, trajet minimal = √(15² + 8²) = 17 m. Puis √(16² + 12²) = 20 m." },
+
+  { n:10, id:"geo-4", branche:"geo", titre:"La diagonale du puzzle", court:"Diagonale",
+    pos:[315,330], requires:["geo-2","calc-1"], tous:true, cotePont:1, support:"cahier", visuel:FIGURE_DIAGONALE,
+    etapes:[
+      { titre:"Un cas précis", texte:"On reprend le grand rectangle du puzzle de \\(x\\) (contour blanc). Sa diagonale est tracée en pointillés jaunes. Les longueurs sont en cm.",
+        questions:[ { label:"1) Pour \\(x=18\\), longueur de la diagonale du grand rectangle :", reponses:["29"], unite:"cm" } ] },
+      { titre:"La pièce bleue", texte:"On s'intéresse maintenant à une seule pièce : la pièce bleue (côtés 3 et \\(x\\)) et sa diagonale.",
+        questions:[ { label:"1) Pour quelle valeur de \\(x\\) la diagonale de la pièce bleue mesure-t-elle 5 cm ?", reponses:["4"] } ] },
+      { titre:"En fonction de x", texte:"Retour au grand rectangle, pour n'importe quelle valeur de \\(x\\). On note \\(d\\) la longueur de sa diagonale.", saisieExpr:true,
+        questions:[ { label:"1) Écris \\(d^2\\) en fonction de \\(x\\). Tu n'as pas besoin de développer :", expr:"(x+3)^2+(x+2)^2" } ],
+        indice:"Repère le triangle rectangle dont la diagonale est l'hypoténuse. Quelles sont les longueurs de ses deux autres côtés, en fonction de \\(x\\) ?" },
+      { titre:"Le plus petit", texte:"Dernière question.",
+        questions:[ { label:"1) Pour quelle valeur de \\(x\\) la diagonale du grand rectangle mesure-t-elle 5 cm ?", reponses:["1"] } ] } ],
+    noteProf:"x = 18 : 21² + 20² = 841 → 29. Pièce bleue 3 × x : 9 + x² = 25 → x = 4. d² = (x+3)² + (x+2)² (toute écriture égale est acceptée, développée ou non). d = 5 pour x = 1 (16 + 9 = 25)." },
+
+  { n:22, id:"geo-7", branche:"geo", titre:"Le cerf-volant", court:"Cerf-volant",
+    pos:[200,420], requires:["geo-5","geo-4"], support:"cahier", visuel:FIGURE_CERF,
+    etapes:[
+      { titre:"Les diagonales", texte:"Le cerf-volant ABCD a deux diagonales perpendiculaires qui se coupent en O. On sait que AB = AD = 10 cm, CB = CD = 7,5 cm et BD = 12 cm. O est le milieu de [BD].",
+        questions:[ { label:"1) Longueur AO :", reponses:["8"], unite:"cm" }, { label:"2) Longueur OC :", reponses:["4,5"], unite:"cm" } ],
+        indice:"Cherche des triangles rectangles dans la figure." },
+      { titre:"L'aire", texte:"On va recouvrir le cerf-volant de toile.",
+        questions:[ { label:"1) Aire du cerf-volant :", reponses:["75"], unite:"cm²" } ],
+        indice:"Le cerf-volant peut être découpé en deux triangles qui ont le même côté [BD]." },
+      { titre:"La fabrication", texte:"Les deux diagonales sont des baguettes de bois. Le contour est fait avec du fil.",
+        questions:[ { label:"1) Longueur totale de baguettes :", reponses:["24,5"], unite:"cm" }, { label:"2) Longueur de fil pour le contour :", reponses:["35"], unite:"cm" } ] } ],
+    noteProf:"AO = √(10² − 6²) = 8 ; OC = √(7,5² − 6²) = 4,5. Aire = 12 × 12,5 ÷ 2 = 75 cm². Baguettes 12 + 12,5 = 24,5 cm ; fil 2 × 10 + 2 × 7,5 = 35 cm." },
+
+  { n:23, id:"geo-boss", branche:"geo", titre:"Les penchés de l'astronome", court:"Les penchés",
+    pos:[200,548], requires:["geo-6","geo-7"], boss:true, etoilesRequises:15, support:"ecran",
+    etapes:[
+      { titre:"Aire 20", texte:"Le défi final reprend le quadrillage des carrés penchés : chaque carreau mesure 1 cm sur 1 cm, et tous les sommets doivent être sur des points du quadrillage.<br>1) Trace un carré d'aire 20 cm².", interactif:{ type:"geo", forme:"carre", aire:20, aide:true } },
+      { titre:"Aire 29", texte:"1) Trace un carré d'aire 29 cm².", interactif:{ type:"geo", forme:"carre", aire:29, aide:true } },
+      { titre:"Le rectangle penché", texte:"Cette fois, ce n'est plus un carré.<br>1) Trace un rectangle penché (aucun côté horizontal), qui n'est pas un carré, et dont l'aire vaut 10 cm².", interactif:{ type:"geo", forme:"rectangle", aire:10, penche:true, nonCarre:true, aide:true } },
+      { titre:"Le triangle penché", texte:"Il ne faut plus que 3 sommets.<br>1) Trace un triangle rectangle dont aucun côté n'est horizontal ni vertical, et dont l'aire vaut 5 cm².", interactif:{ type:"geo", forme:"triangle", aire:5, nonAxe:true, aide:true } } ],
+    noteProf:"Carré 20 : côté sur un triangle 2×4. Carré 29 : 2×5. Rectangle : côtés √5 (1×2) et √20 (2×4) perpendiculaires. Triangle : côtés de l'angle droit (2 ; 1) et (−2 ; 4), hypoténuse (−4 ; 3)." }
+];
+
+/* ---------- PERSONNAGE : objets débloqués avec les étoiles ---------- */
+const AVATAR = [
+  { cle:"peau", nom:"Peau", items:[ {nom:"Clair",c:"#FFD7B5",s:0},{nom:"Doré",c:"#E8B48A",s:0},{nom:"Hâlé",c:"#B9825A",s:0},{nom:"Foncé",c:"#7A4E31",s:0} ] },
+  { cle:"coiffure", nom:"Coiffure", items:[ {nom:"Courte",s:0},{nom:"Longue",s:0},{nom:"Chignon",s:0},{nom:"Pétard",s:4},{nom:"Couettes",s:8},{nom:"Crête",s:14},{nom:"Rasé",s:0} ] },
+  { cle:"cheveux", nom:"Couleur", items:[ {nom:"Brun",c:"#6B4226",s:0},{nom:"Noir",c:"#2B2B3A",s:0},{nom:"Blond",c:"#F2C94C",s:0},{nom:"Roux",c:"#D9622B",s:0},{nom:"Vert",c:"#3FCF8E",s:6},{nom:"Bleu",c:"#4D9DFF",s:10},{nom:"Rose",c:"#FF7EB6",s:16},{nom:"Argent",c:"#D7DCE8",s:24} ] },
+  { cle:"tenue", nom:"Tenue", items:[ {nom:"Bleue",c:"#4D7CFF",s:0},{nom:"Rouge",c:"#E5484D",s:0},{nom:"Verte",c:"#2FB37A",s:0},{nom:"Turquoise",c:"#21C7C7",s:3},{nom:"Violette",c:"#9B6BFF",s:9},{nom:"Nuit",c:"#2E2E52",s:15},{nom:"Neige",c:"#EDEFF7",s:22},{nom:"Or",c:"#FFC53D",s:35} ] },
+  { cle:"chapeau", nom:"Chapeau", items:[ {nom:"Aucun",s:0},{nom:"Casquette",s:2},{nom:"Bandeau",s:5},{nom:"Lunettes",s:11},{nom:"Antennes",s:18},{nom:"Sorcier",s:26},{nom:"Couronne",s:40},{nom:"Astronaute",s:50} ] },
+  { cle:"compagnon", nom:"Compagnon", items:[ {nom:"Aucun",s:0},{nom:"Chat",s:7},{nom:"Renard",s:13},{nom:"Hibou",s:20},{nom:"Robot",s:30},{nom:"Étoile",s:38},{nom:"Dragon",s:55} ] },
+  { cle:"aura", nom:"Ciel", items:[ {nom:"Nuit",s:0},{nom:"Étoiles",s:3},{nom:"Aurore",s:12},{nom:"Nébuleuse",s:21},{nom:"Soleil",s:33},{nom:"Galaxie",s:45} ] }
+];
+const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateur céleste"],[27,"Cartographe du ciel"],[40,"Maître des constellations"],[55,"Légende de la Pause Maths"]];
+</script>
+
+<div class="app">
+<header>
+  <button class="logo" id="logo"><svg width="26" height="26" viewBox="-12 -12 24 24"><path d="M0,-11 L2.6,-3.6 L10.5,-3.4 L4.2,1.4 L6.5,9 L0,4.6 L-6.5,9 L-4.2,1.4 L-10.5,-3.4 L-2.6,-3.6 Z" fill="#FFD66B"/></svg>La Pause Maths</button>
+  <div class="pills" id="pills">
+    <button class="pill joueur" id="pillJoueur" title="Mon personnage"><canvas class="pix" id="miniAvatar"></canvas><span id="pseudoAff"></span></button>
+    <div class="pill etoiles" id="pillEtoiles">★ 0</div>
+    <div class="pill code"><span class="lab">Ton code</span><span id="codeAff"></span></div>
+  </div>
+</header>
+<main>
+  <section class="ecran actif" id="eAccueil">
+    <div class="hero">
+      <div class="trois-persos" id="troisPersos"></div>
+      <div class="surtitre">La Pause Maths</div>
+      <h1>La carte du ciel</h1>
+      <p>Trois constellations reliées entre elles, 23 défis qui se compliquent étape après étape. Chaque étoile gagnée fait évoluer ton personnage et ouvre les défis finals.</p>
+      <div class="verre hero-carte">
+        <button class="btn" id="btnNouveau" style="width:100%">✦ Je commence l'aventure</button>
+        <div class="ligne-ou">ou</div>
+        <div class="saisie"><input type="text" id="inCode" placeholder="Mon code : PSEUDO-…" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn fantome" id="btnCode">Reprendre</button></div>
+        <div class="msg" id="msgCode"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ecran" id="ePseudo">
+    <div class="verre carte-pseudo">
+      <svg id="logoAnim" width="150" height="80" viewBox="0 0 150 90"></svg>
+      <h2>Ton nom d'explorateur</h2>
+      <p>Choisis un pseudo de 2 à 10 lettres ou chiffres. Il fera partie de ton code de sauvegarde.</p>
+      <div class="saisie"><input type="text" id="inPseudo" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PSEUDO"><button class="btn" id="btnPseudo">Valider</button></div>
+      <div class="msg" id="msgPseudo"></div>
+    </div>
+  </section>
+
+  <section class="ecran" id="eVestiaire">
+    <div class="barre-nav etroit"><button class="btn fantome petit" id="btnSortieVestiaire">← Le ciel</button><div><div class="sous">Ton explorateur</div><h2>Mon personnage</h2></div></div>
+    <div class="vestiaire etroit">
+      <div class="verre cabine">
+        <canvas class="pix vivant" id="grandAvatar"></canvas>
+        <div class="nom" id="cabineNom"></div>
+        <div class="rang" id="cabineRang"></div>
+        <p style="color:var(--doux);font-size:.9rem;margin:10px 0 14px" id="cabineInfo"></p>
+        <button class="btn" id="btnPret" style="width:100%">✦ Partir explorer</button>
+      </div>
+      <div class="verre rayons">
+        <div class="onglets" id="onglets"></div>
+        <div class="objets" id="objets"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ecran" id="eMenu">
+    <div class="intro-menu"><h2>La carte du ciel</h2><div class="salut"><canvas class="pix vivant" id="salutAvatar" title="Mon personnage"></canvas><p id="phraseMenu"></p></div></div>
+    <div class="saisons" id="saisons"></div>
+    <div id="cielSaison"><div class="verre grand-ciel"><svg id="svgCiel" viewBox="0 0 1200 620"></svg></div>
+    <div class="constellations" id="listeCst"></div></div>
+    <div class="verre" id="saisonFuture" style="display:none;text-align:center;padding:40px 24px"></div>
+    <section class="observatoire" id="observatoire"></section>
+  </section>
+
+  <section class="ecran" id="eArbre">
+    <div class="etroit">
+      <div class="barre-nav"><button class="btn fantome petit" data-retour="menu">← Le ciel</button><div><div class="sous" id="sousArbre"></div><h2 id="titreArbre"></h2></div><div class="droite" id="etoilesArbre"></div></div>
+      <div class="verre zone-arbre">
+        <svg id="svgArbre" viewBox="0 0 400 640"></svg>
+        <div class="legende">
+          <span><i style="background:var(--or);box-shadow:0 0 8px var(--or)"></i>Allumée</span>
+          <span><i style="background:var(--c);box-shadow:0 0 8px var(--c)"></i>À relever</span>
+          <span><i style="background:#3B3F63"></i>Verrouillée</span>
+          <span>♛ Défi final</span>
+          <span>✦ Pont vers une autre constellation</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ecran" id="eDefi">
+    <div class="etroit">
+      <div class="barre-nav"><button class="btn fantome petit" data-retour="arbre">← Constellation</button><div><div class="sous" id="sousDefi"></div><h2 id="titreDefi"></h2></div></div>
+      <div class="verre defi" id="corpsDefi"></div>
+    </div>
+  </section>
+
+  <section class="ecran" id="eProf">
+    <div class="etroit">
+      <div class="barre-nav"><button class="btn fantome petit" id="btnSortieProf">← Retour</button><div><div class="sous">Réservé</div><h2>Coin du prof</h2></div></div>
+      <div class="verre defi" id="corpsProf" style="border-top-color:var(--or)"></div>
+    </div>
+  </section>
+</main>
+</div>
+<footer><a class="maison" href="index.html" title="Accueil mathenlarge">🏠</a><button id="btnProf">Coin du prof</button></footer>
+<div id="voile"><div class="verre bravo" id="bravo"></div></div>
+<div id="liseuse"><div class="barre-lis"><span class="t" id="lisTitre"></span><a class="btn fantome petit" id="lisOnglet" target="_blank" rel="noopener" title="Ouvrir dans un nouvel onglet">↗<span class="long"> Nouvel onglet</span></a><button class="btn petit" id="lisFermer">✕<span class="long"> Revenir au ciel</span><span class="court"> Retour</span></button></div><iframe id="lisCadre" title="Ressource"></iframe></div>
+
+<script>
+/* ================= ÉTAT ================= */
+const AV0 = { peau:0, coiffure:0, cheveux:0, tenue:0, chapeau:0, compagnon:0, aura:0 };
+const etat = { saison:1, pseudo:"", avatar:{...AV0}, etoiles:{}, branche:null, d:null, ctx:null, E:null, chronoTimer:null, avantProf:"eAccueil", avantVestiaire:"eMenu", connecte:false, vus:new Set() };
+const $ = id => document.getElementById(id);
+// iPhone / iPad : évite le zoom automatique quand on touche une petite case à remplir (le zoom à deux doigts reste possible)
+if(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)){
+  const mv=document.querySelector('meta[name="viewport"]'); if(mv && !/maximum-scale/.test(mv.content)) mv.content+=", maximum-scale=1";
+}
+const defi = id => DEFIS.find(d => d.id === id);
+const branche = id => BRANCHES.find(b => b.id === id);
+const branchesSaison = s => BRANCHES.filter(b => b.saison === s);
+const idxBranche = id => { const b=BRANCHES.find(x=>x.id===id); return branchesSaison(b.saison).indexOf(b); };
+const vrais = b => DEFIS.filter(d => !b || d.branche === b);
+const fait = id => (etat.etoiles[id] || 0) > 0;
+const totalEtoiles = b => vrais(b).reduce((s, d) => s + (etat.etoiles[d.id] || 0), 0);
+const NS = "http://www.w3.org/2000/svg";
+const ETOILE = "M0,-11 L2.6,-3.6 L10.5,-3.4 L4.2,1.4 L6.5,9 L0,4.6 L-6.5,9 L-4.2,1.4 L-10.5,-3.4 L-2.6,-3.6 Z";
+const SUPPORT = { ecran:"🖥️ Sur l'écran", cahier:"📓 Écran + cahier" };
+const dispo = d => (!d.etoilesRequises || totalEtoiles(d.branche) >= d.etoilesRequises) && (!d.requires || !d.requires.length || (d.tous ? d.requires.every(fait) : d.requires.some(fait)));
+const rang = t => RANGS.filter(r=>t>=r[0]).pop()[1];
+
+/* ================= CODE DE SAUVEGARDE =================
+   ⚠️ Pour ne jamais casser les codes déjà recopiés par les élèves :
+   - le numéro n d'un défi ne change jamais et n'est jamais réutilisé (un nouveau défi prend le numéro suivant) ;
+   - dans AVATAR, on ajoute les nouveaux objets à la FIN de leur catégorie (16 objets maximum par catégorie),
+     et les nouvelles catégories à la fin de la liste (8 catégories maximum) ; on ne supprime ni ne déplace rien ;
+   - l'identifiant (id), le titre et le contenu d'un défi peuvent changer sans risque.
+   FORMATS[0] sert à fabriquer les codes ; les formats suivants restent lisibles (anciens codes). */
+const ALPH = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const FORMATS = [ { sel:"pm-ciel-4", bits:4, cats:8, n0:1 }, { sel:"pm-ciel-3", bits:3, cats:7, n0:0 } ];
+const posEtoiles = (f, d) => f.bits*f.cats + 2*(d.n - f.n0);
+function enB32(big){ if(big===0n) return "0"; let s=""; while(big>0n){ s=ALPH[Number(big%32n)]+s; big/=32n; } return s; }
+function deB32(s){ let big=0n; for(const c of s){ const i=ALPH.indexOf(c); if(i<0) return null; big=big*32n+BigInt(i); } return big; }
+function cle(s, sel){ let h=7; for(const c of s+"|"+sel){ h=(h*131+c.charCodeAt(0))%1021; } return ALPH[h%32]+ALPH[Math.floor(h/32)%32]; }
+function fabriquerCode(){
+  const f=FORMATS[0], m=(1<<f.bits)-1; let big=0n;
+  AVATAR.forEach((cat,i)=>{ big |= BigInt((etat.avatar[cat.cle]||0)&m) << BigInt(f.bits*i); });
+  for(const d of vrais()){ const v=etat.etoiles[d.id]||0; if(v) big |= BigInt(v) << BigInt(posEtoiles(f,d)); }
+  const corps=enB32(big), brut=corps+cle(etat.pseudo+corps, f.sel);
+  return etat.pseudo+"-"+brut.match(/.{1,4}/g).join("-");
+}
+function lireCode(saisie){
+  const s=saisie.trim().toUpperCase().replace(/\s+/g,"-");
+  const i=s.indexOf("-"); if(i<1) return null;
+  const pseudo=s.slice(0,i).replace(/[^A-Z0-9]/g,"");
+  const data=s.slice(i+1).replace(/O/g,"0").replace(/[IL]/g,"1").replace(/[^0-9A-Z]/g,"");
+  if(pseudo.length<2 || data.length<3) return null;
+  const corps=data.slice(0,-2), f=FORMATS.find(f=>cle(pseudo+corps, f.sel)===data.slice(-2)); if(!f) return null;
+  const big=deB32(corps); if(big===null) return null;
+  const m=BigInt((1<<f.bits)-1), av={};
+  AVATAR.forEach((cat,k)=>{ av[cat.cle] = k<f.cats ? Math.min(Number((big>>BigInt(f.bits*k))&m), cat.items.length-1) : 0; });
+  const e={}; for(const d of vrais()){ const v=Number((big>>BigInt(posEtoiles(f,d)))&3n); if(v) e[d.id]=v; }
+  return { pseudo, avatar:av, etoiles:e };
+}
+(function verifierDonnees(){
+  const f=FORMATS[0], vus=new Set();
+  for(const d of DEFIS){ if(!(d.n>=f.n0) || vus.has(d.n)) console.error("⚠️ Numéro de défi manquant ou en double :", d.id, d.n); vus.add(d.n); }
+  if(AVATAR.length>f.cats) console.error("⚠️ Trop de catégories d'avatar pour le code de sauvegarde");
+  AVATAR.forEach(c=>{ if(c.items.length>(1<<f.bits)) console.error("⚠️ Trop d'objets dans la catégorie", c.cle); });
+})();
+const codeCoupable = c => c.replace(/-(?=[^-]{3,})/g,"-<wbr>");   // passage à la ligne possible entre deux groupes (jamais avant un petit groupe final)
+function majEntete(){
+  const c=fabriquerCode();
+  $("codeAff").innerHTML=codeCoupable(c); $("pillEtoiles").textContent=`★ ${totalEtoiles()} / ${vrais().length*3}`;
+  $("pseudoAff").textContent=etat.pseudo;
+  dessinerAvatar($("miniAvatar"), etat.avatar, { echelle:1 });
+  $("pills").classList.toggle("on", etat.connecte);
+  try{ sessionStorage.setItem("pm-ciel3", c); }catch(e){}
+  return c;
+}
+
+/* ================= OUTILS ================= */
+let mathsSecours=false;   // devient vrai si KaTeX n'a pas pu être chargé (réseau filtré) : les formules sont alors écrites en texte simple
+function maths(el){ if(window.renderMathInElement) renderMathInElement(el,{delimiters:[{left:"\\(",right:"\\)",display:false},{left:"\\[",right:"\\]",display:true}],throwOnError:false}); else if(mathsSecours) texteSecours(el); }
+function texteSecours(racine){
+  const EXP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻"};
+  const conv=t=>t.replace(/\\dfrac\{([^{}]*)\}\{([^{}]*)\}/g,"$1/$2").replace(/\\sqrt\{([^{}]*)\}/g,"√($1)").replace(/\\times\s*/g," × ").replace(/\\left|\\right/g,"")
+    .replace(/\{,\}/g,",").replace(/\^\{?(-?\d+)\}?/g,(m,e)=>[...e].map(c=>EXP[c]).join("")).replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+  const w=document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), liste=[];
+  for(let n=w.nextNode(); n; n=w.nextNode()) if(n.data.includes("\\(")) liste.push(n);
+  liste.forEach(n=>{ n.data=n.data.replace(/\\\((.*?)\\\)/g,(m,t)=>conv(t)); });
+}
+function norm(s, unite){
+  let r=String(s).trim().toLowerCase().replace(/\s+/g,"").replace(/[−–—]/g,"-").replace(/\./g,",").replace(/^\+/,"");
+  if(unite){ const u=unite.toLowerCase().replace(/\s+/g,""); if(u && r.endsWith(u)) r=r.slice(0,-u.length); }
+  r=r.replace(/^(-?),/,"$10,");
+  if(/^-?\d+,\d*$/.test(r)) r=r.replace(/0+$/,"").replace(/,$/,"");
+  if(r==="-0") r="0";
+  return r;
+}
+function nombre(s){ const v=parseFloat(String(s).trim().replace(/[−–]/g,"-").replace(",",".")); return isNaN(v)?null:v; }
+function joli(v){ return String(Math.round(v*10000)/10000).replace(".",","); }
+function montrer(id){
+  document.querySelectorAll(".ecran").forEach(e=>e.classList.remove("actif"));
+  $(id).classList.add("actif"); window.scrollTo({top:0});
+  if(id!=="eDefi") stopChrono();
+}
+function stopChrono(){ clearInterval(etat.chronoTimer); etat.chronoTimer=null; }
+function el(tag, attrs={}, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function couleur(b){ document.documentElement.style.setProperty("--c", b ? branche(b).couleur : "#FFD66B"); }
+function bandeau(txt){ const b=document.createElement("div"); b.className="bandeau"; b.textContent=txt; document.body.appendChild(b); setTimeout(()=>b.remove(),2700); }
+function etincelles(x, y, coul){
+  for(let i=0;i<30;i++){ const s=document.createElement("span"); s.className="etincelle"; const a=Math.random()*6.28, r=70+Math.random()*160;
+    s.style.left=x+"px"; s.style.top=y+"px"; s.style.setProperty("--dx",Math.cos(a)*r+"px"); s.style.setProperty("--dy",Math.sin(a)*r+"px");
+    s.style.animationDelay=(Math.random()*.2)+"s"; if(i%3===0 && coul) s.style.background=coul; document.body.appendChild(s); setTimeout(()=>s.remove(),1500); }
+}
+
+/* ================= EXPRESSIONS LITTÉRALES ================= */
+function preparer(s){ return String(s).replace(/\)\s*[x×X]\s*\(/g,")*(").replace(/\s+/g,"").replace(/[−–—]/g,"-").replace(/[×·*]/g,"*").replace(/²/g,"^2").replace(/³/g,"^3").replace(/,/g,".").replace(/X/g,"x").replace(/÷/g,"/").replace(/x(\d)/g,"x^$1"); }
+function compiler(src){
+  const s=preparer(src); if(!s) return null;
+  const t=[]; let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(/[0-9.]/.test(c)){ let j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++; const v=Number(s.slice(i,j)); if(isNaN(v)) return null; t.push({k:"n",v}); i=j; continue; }
+    if(c==="x"){ t.push({k:"x"}); i++; continue; }
+    if("+-*/^()".includes(c)){ t.push({k:c}); i++; continue; }
+    return null;
+  }
+  const tk=[];
+  for(const b of t){ const a=tk[tk.length-1]; if(a && (a.k==="n"||a.k==="x"||a.k===")") && (b.k==="x"||b.k==="("||(b.k==="n"&&a.k!=="n"))) tk.push({k:"*"}); tk.push(b); }
+  let p=0; const vu=()=>tk[p];
+  function somme(){ let v=produit(); while(vu() && (vu().k==="+"||vu().k==="-")){ const o=tk[p++].k, r=produit(), l=v; v= o==="+" ? x=>l(x)+r(x) : x=>l(x)-r(x); } return v; }
+  function produit(){ let v=unaire(); while(vu() && (vu().k==="*"||vu().k==="/")){ const o=tk[p++].k, r=unaire(), l=v; v= o==="*" ? x=>l(x)*r(x) : x=>l(x)/r(x); } return v; }
+  function unaire(){ if(vu() && vu().k==="-"){ p++; const u=unaire(); return x=>-u(x); } if(vu() && vu().k==="+"){ p++; return unaire(); } return puissance(); }
+  function puissance(){ const b=atome(); if(vu() && vu().k==="^"){ p++; const e=unaire(); return x=>Math.pow(b(x),e(x)); } return b; }
+  function atome(){ const a=tk[p++]; if(!a) throw 0; if(a.k==="n") return ()=>a.v; if(a.k==="x") return x=>x;
+    if(a.k==="("){ const v=somme(); if(!vu()||vu().k!==")") throw 0; p++; return v; } throw 0; }
+  try{ const f=somme(); return p===tk.length ? f : null; }catch(e){ return null; }
+}
+function equivalentes(a, b){
+  const f=compiler(a), g=compiler(b); if(!f||!g) return false;
+  for(const x of [-2.3,-0.7,0.4,1.9,3.1]){ const u=f(x), v=g(x); if(!isFinite(u) || Math.abs(u-v) > 1e-7*(1+Math.abs(v))) return false; }
+  return true;
+}
+function estReduite(src){
+  let s=preparer(src);
+  if(/[()\/]/.test(s)) return false;
+  s=s.replace(/(\d)\*x/g,"$1x");
+  if(s.includes("*")) return false;
+  const termes=s.replace(/^\+/,"").replace(/-/g,"+-").split("+").filter(t=>t!=="");
+  const degres=new Set();
+  for(const t of termes){
+    const m=t.match(/^-?(\d+(\.\d+)?)?(x(\^(\d+))?)?$/);
+    if(!m || t==="-" || (!m[1] && !m[3])) return false;
+    if(m[1] && Number(m[1])===0) return false;
+    const d = m[3] ? (m[5] ? Number(m[5]) : 1) : 0;
+    if(degres.has(d)) return false; degres.add(d);
+  }
+  return true;
+}
+function controler(q, valeur){
+  if(q.expr){
+    if(!compiler(valeur)) return { ok:false, info:"Écriture non reconnue : écris par exemple 3x^2+5x-1." };
+    if(!equivalentes(valeur, q.expr)){ const p=(q.pieges||[]).find(p=>equivalentes(valeur,p.expr)); return { ok:false, info:p?p.msg:undefined }; }
+    if(q.reduite && !estReduite(valeur)) return { ok:false, info:"C'est égal, mais pas encore réduit (ou pas encore développé)." };
+    if(q.produit && !/\(/.test(valeur)) return { ok:false, info:"C'est égal, mais on attend un produit de la forme (…)(…)." };
+    return { ok:true };
+  }
+  const v=norm(valeur,q.unite).replace(/^(la)?formule/,"");
+  if(v!=="" && q.reponses.some(a=>norm(a,q.unite)===v)) return { ok:true };
+  // Problèmes : une écriture égale est acceptée (3/12 pour 1/4, 0,25…). Les contre-la-montre gardent l'écriture exigée.
+  if(v!=="" && !(etat.d && etat.d.generer)){
+    const x=rationnel(v);
+    if(x!==null && q.reponses.some(a=>{ const y=rationnel(norm(a,q.unite)); return y!==null && Math.abs(x-y)<1e-9; })){
+      if(q.irreductible && !irreductible(v)) return { ok:false, info:"C'est la bonne valeur, mais la fraction n'est pas encore irréductible." };
+      return { ok:true };
+    }
+  }
+  return { ok:false };
+}
+function rationnel(v){   // "3/12", "0,25", "25%", "-4" → nombre ; sinon null
+  const nb=t=>/^-?\d+(,\d+)?$/.test(t)?parseFloat(t.replace(",",".")):null;
+  let m=v.match(/^(.+)%$/); if(m){ const a=nb(m[1]); return a===null?null:a/100; }
+  m=v.match(/^(.+)\/(.+)$/); if(m){ const a=nb(m[1]), b=nb(m[2]); return a===null||b===null||b===0?null:a/b; }
+  return nb(v);
+}
+function irreductible(v){ const m=v.match(/^-?(\d+)\/(\d+)$/); if(!m) return !/\//.test(v); let a=+m[1], b=+m[2]; while(b){ [a,b]=[b,a%b]; } return a===1; }
+
+/* ================= PIXEL ART (32 × 32, dessiné par formes, contour automatique) ================= */
+const NOIR="#1B1530";
+function nuance(hex, f){ const n=parseInt(hex.slice(1),16); let r=n>>16, g=n>>8&255, b=n&255; const t=f<0?0:255, a=Math.abs(f);
+  r=Math.round(r+(t-r)*a); g=Math.round(g+(t-g)*a); b=Math.round(b+(t-b)*a); return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1); }
+function tons(c){ return { c, l:nuance(c,.3), d:nuance(c,-.24), dd:nuance(c,-.45) }; }
+const ell=(cx,cy,rx,ry)=>(x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+const COMPAGNONS = [
+  null,
+  { p:{G:"#A9AEC4",g:"#7C819A",L:"#E3E5EE",E:NOIR,P:"#FF9EB5"}, m:[".G......G.",".GG....GG.",".GGGGGGGG.",".GEGGGGEG.",".GGGPPGGG.","..GGGGGG..","..GLLLLG.g","..GLLLLGgg","..GLLLLG..","..gg..gg.."] },
+  { p:{O:"#FF8A3D",o:"#D9662A",W:"#FFF1DE",E:NOIR,K:NOIR}, m:["O......O..","OO....OO..","OOOOOOOO..","OEOOOOEO..","WWWKKWWW..",".WWWWWW...",".OOOOOO.OO",".OWWWWO.OW",".OOOOOOOO.",".oo..oo..."] },
+  { p:{N:"#8B5E3C",L:"#E9D2B0",Y:"#FFD66B",B:"#FF9F43",E:NOIR}, m:[".N......N.",".NN....NN.",".NNNNNNNN.","NYYYNNYYYN","NYEYNNYEYN","NYYYBBYYYN",".NNLLLLNN.",".NLLLLLLN.","..NLLLLN..","...B..B..."] },
+  { p:{G:"#C9CCDA",g:"#9196AE",B:"#5CE1E6",R:"#FF5A5A",Y:"#FFD66B"}, m:["....R.....","....g.....",".GGGGGGG..",".GBBGBBG..",".GGGGGGG..",".GgRRRgG..","...ggg....",".GGGGGGG..",".GGYYGGG..",".GG...GG.."] },
+  { p:{Y:"#FFD66B",y:"#F2A93B",E:NOIR,P:"#FF9EB5"}, m:["....YY....","....YY....","...YYYY...","YYYYYYYYYY",".YYEYYEYY.","..YPYYPY..","..YYYYYY..",".YYYyyYYY.",".YY....YY.","Y........Y"] },
+  { p:{D:"#3FCF8E",d:"#2A9D6B",Y:"#C8F5B0",E:NOIR,R:"#FF6B3D",O:"#FFD66B",W:"#7FE3B5"}, m:[".D.D......",".DDDD.....","DDEDDD....","DDDDDDRR..",".DDDD.RO..","WDDYYD....","WWDYYDD...",".DDYYDDD.D","..DDDD.DDD","..d..d...."] }
+];
+function fondAura(i, x, y){
+  const cx=x-15.5, cy=y-15.5, r=Math.hypot(cx,cy), h=(x*73+y*151+x*y*7)%97;
+  switch(i){
+    case 1: return h<4 ? (h<2?"#FFFFFF":"#FFE9A8") : "#151335";
+    case 2: { const t=Math.max(0,1-r/18)+((x+y)%2)*.04; return t>.7?"#4A2C8F":t>.45?"#35207A":t>.2?"#241860":"#161238"; }
+    case 3: { const v=Math.sin(x/4.5+y/10)*3.4+y; return h<3?"#FFFFFF":v<9?"#1F6F6B":v<13?"#2AA889":v<16?"#1C4F68":"#121A3A"; }
+    case 4: { const t=1-r/21; return t>.75?"#FFE38A":t>.55?"#FFC24A":t>.35?"#E8873A":t>.15?"#8C3F52":"#2A1840"; }
+    case 5: { const a=Math.atan2(cy,cx), s=(a*2+r*.4)%(Math.PI); const bras=Math.abs(s-Math.PI/2)<.33 && r>3.5;
+      if(r<3.5) return "#FFF3C4"; if(bras) return h%3===0?"#FFFFFF":h%3===1?"#B794F4":"#7FD3FF"; return h<3?"#FFFFFF":"#120F2E"; }
+    default: return "#151335";
+  }
+}
+function grilleAvatar(av, opts={}){
+  const N=32, perso=Array.from({length:N},()=>Array(N).fill(null)), ombre=[];
+  const comp=COMPAGNONS[av.compagnon], dx=comp?-3:0;
+  const S=tons(AVATAR[0].items[av.peau].c), H=tons(AVATAR[2].items[av.cheveux].c), O=tons(AVATAR[3].items[av.tenue].c);
+  H.l=nuance(H.c,.16); const PA=tons("#3A3F6B"), CH=tons("#6B4A35"), OR=tons("#FFD66B");
+  // zone(test, couleur) : test et couleur reçoivent le centre du pixel en coordonnées locales (perso centré sur x = 16)
+  const zone=(test,col,sansContour)=>{ for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const lx=x-dx+.5, ly=y+.5; if(test(lx,ly)){ const c=typeof col==="function"?col(lx,ly):col; if(c) perso[y][x]={c,n:sansContour}; } } };
+  const pix=(x,y,c)=>{ const X=x+dx; if(X>=0&&X<N&&y>=0&&y<N) perso[y][X]= c ? {c} : null; };
+  const tete=ell(16,12.6,7.6,7.2), calotte=ell(16,11.8,8.3,7.7);
+  const coif=av.coiffure, chap=av.chapeau;
+  /* cheveux de derrière */
+  if(coif===1) zone((x,y)=> y>9 && y<23.5 && ell(16,14.5,9.6,10.2)(x,y) && (y<17 || Math.abs(x-16)>5.6) && !(y>22 && Math.floor(x)%2===0), (x,y)=> x>21?H.d:H.c);
+  if(coif===4){ zone((x,y)=>ell(5.8,15.8,2.5,3.6)(x,y)||ell(26.2,15.8,2.5,3.6)(x,y),(x,y)=> y>17?H.d:H.c);
+    zone((x,y)=>ell(7.6,12.6,1.5,1.1)(x,y)||ell(24.4,12.6,1.5,1.1)(x,y),"#FF5A7A"); }
+  if(coif===2) zone(ell(16,4.4,3.3,2.8),(x,y)=> x<15.5&&y<4.5?H.l:x>17?H.d:H.c);
+  /* jambes et chaussures */
+  zone((x,y)=> y>27 && y<29 && ((x>12&&x<15)||(x>17&&x<20)), (x)=> x<13||x>19?PA.d:PA.c);
+  zone((x,y)=> y>29 && y<31 && ((x>11&&x<15)||(x>17&&x<21)), (x,y)=> y>30?CH.d:(x<12||x>20?CH.l:CH.c));
+  /* cou, buste, bras */
+  zone((x,y)=> x>14&&x<18&&y>18.5&&y<21, S.d);
+  const demi=y=>4.6+(y-20)*.22;
+  zone((x,y)=> y>20 && y<27 && Math.abs(x-16)<=demi(y) && !(y<21 && Math.abs(x-16)>3.6), (x,y)=>{
+    if(y>25&&y<26) return (x>15&&x<17)?OR.c:O.dd;
+    if(y<21 && Math.abs(x-16)<2) return S.c;
+    if(y>21&&y<22 && Math.abs(x-16)<1) return S.d;
+    if(y<21) return O.l;
+    return x>16+demi(y)-1.4?O.d: x<16-demi(y)+1.2?O.l:O.c; });
+  pix(18,22,"#FFF3B0"); pix(19,22,OR.c); pix(18,23,OR.c); pix(19,23,OR.d);
+  zone((x,y)=> y>21 && y<25 && ((x>9&&x<11)||(x>21&&x<23)), (x)=> x>21?O.d:O.c);
+  zone((x,y)=> y>25 && y<26.5 && ((x>9&&x<11)||(x>21&&x<23)), (x)=> x>21?S.d:S.c);
+  /* tête */
+  zone((x,y)=>ell(8.6,13.6,1.3,1.7)(x,y)||ell(23.4,13.6,1.3,1.7)(x,y), S.d);
+  zone(tete,(x,y)=> (((x-16)/7.6)**2+((y-12.6)/7.2)**2>.72 && (x-16)*.5+(y-12.6)>2.2) ? S.d : S.c);
+  /* visage */
+  if(opts.cligne){ [12,13,18,19].forEach(x=>pix(x,14,NOIR)); }
+  else { const I="#3557B8"; [[12,12,NOIR],[13,12,"#FFFFFF"],[12,13,NOIR],[13,13,NOIR],[12,14,I],[13,14,I],[18,12,NOIR],[19,12,"#FFFFFF"],[18,13,NOIR],[19,13,NOIR],[18,14,I],[19,14,I]].forEach(p=>pix(...p)); }
+  [[10,15],[11,15],[20,15],[21,15]].forEach(p=>pix(p[0],p[1],"#F29B9B"));
+  pix(15,16,"#9C3D54"); pix(16,16,"#9C3D54");
+  /* cheveux de devant */
+  const frange=x=>10+(Math.floor(x)%3===0?1:0);
+  const couleurMeche=(x,y)=> (y<8.2&&x>10.5&&x<15)?H.l : (y>frange(x)-1.2&&y<frange(x)) ? H.d : x>21.8 ? H.d : H.c;
+  if(coif<=4) zone((x,y)=> calotte(x,y) && (y<frange(x) || ((x<10.2||x>21.8) && y<(coif===1?19:15.5))), couleurMeche);
+  if(coif===3){ [[10,3],[13,1.2],[16,.6],[19,1.2],[22,3]].forEach(([sx,ty],k)=> zone((x,y)=> y>=ty && y<8.5 && Math.abs(x-sx)<=(y-ty)*.55, k>2?H.d:H.c)); }
+  if(coif===5){ zone((x,y)=> calotte(x,y) && y<8.6 && Math.abs(x-16)>2.2, S.d); zone((x,y)=> ell(16,6.6,2.4,6)(x,y) && y<11, (x)=> x<15.5?H.l:H.c); }
+  if(coif===6) zone((x,y)=> calotte(x,y) && y<8.4, H.d);
+  /* chapeaux */
+  if(chap===1){ const C=tons("#E5484D");
+    zone((x,y)=> ell(16,9.6,8.4,5.6)(x,y) && y<9.6, (x,y)=> x>19?C.d:(x<13&&y<7?C.l:C.c));
+    zone((x,y)=> y>8.6&&y<10.4&&x>7.6&&x<27, (x,y)=> y>9.6?C.dd:C.d); pix(15,4,C.l); pix(16,4,C.l); pix(13,7,OR.c); }
+  if(chap===2){ const R=tons("#E5484D");
+    zone((x,y)=> y>8&&y<10&&Math.abs(x-16)<=8.4, (x,y)=> y>9?R.d:R.c);
+    [[24,8,R.l],[25,8,R.c],[24,9,R.c],[25,9,R.d],[26,10,R.c],[27,11,R.d],[25,10,R.d],[26,11,R.c]].forEach(p=>pix(...p)); }
+  if(chap===3){ for(const x0 of [11,17]) for(let x=x0;x<x0+4;x++) for(let y=11;y<15;y++){ const bord=x===x0||x===x0+3||y===11||y===14; pix(x,y, bord?NOIR:(x===x0+1&&y===12?"#9CC4FF":"#2E3A6E")); }
+    [15,16,9,10,21,22].forEach(x=>pix(x,12,NOIR)); }
+  if(chap===4){ [[12,4],[11,3],[11,2],[19,4],[20,3],[20,2]].forEach(p=>pix(p[0],p[1],"#C9CCDA"));
+    zone((x,y)=>ell(10.6,1.4,1.5,1.4)(x,y)||ell(21.4,1.4,1.5,1.4)(x,y),"#5BE3A1"); pix(10,0,"#C8FFE6"); pix(21,0,"#C8FFE6"); }
+  if(chap===5){ const V=tons("#7B4BD6");
+    zone((x,y)=>{ if(y>8.3) return false; const cx=16+(8-y)*.35, hw=.6+y*.75; return Math.abs(x-cx)<=hw; }, (x,y)=> y>6.5&&y<8 ? OR.c : (x>16+(8-y)*.35+(.6+y*.75)*.35 ? V.d : V.c));
+    zone(ell(16,8.9,10.2,1.5),(x,y)=> y>9?V.dd:V.d); pix(16,4,"#FFF3B0"); pix(18,2,"#FFF3B0"); }
+  if(chap===6){ zone((x,y)=> y>4.6&&y<6.6&&Math.abs(x-16)<6, (x,y)=> y>5.6?OR.d:OR.c);
+    [10.5,13.25,16,18.75,21.5].forEach((px,k)=> zone((x,y)=> y>1.6&&y<4.8&&Math.abs(x-px)<=(y-1.6)*.55, k>2?OR.d:OR.c));
+    pix(12,5,"#4D9DFF"); pix(15,5,"#FF5A5A"); pix(16,5,"#FF5A5A"); pix(19,5,"#4D9DFF"); }
+  if(chap===7){ zone((x,y)=> y>19.5&&y<21.5&&Math.abs(x-16)<6.2, (x,y)=> y>20.5?"#9196AE":"#D8DBE6");
+    zone((x,y)=>{ const d=Math.hypot(x-16,y-12.6); return d>=9.7&&d<=10.9; }, "rgba(205,238,255,.95)", true);
+    zone((x,y)=>{ const d=Math.hypot(x-16,y-12.6), a=Math.atan2(y-12.6,x-16)*180/Math.PI; return d>=8.3&&d<9.4&&a>-150&&a<-110; }, "rgba(255,255,255,.9)", true); }
+  /* compagnon */
+  if(comp) comp.m.forEach((row,y)=>{ for(let x=0;x<10;x++){ const ch=row[x]; if(ch!=="." && comp.p[ch]) perso[21+y][22+x]={c:comp.p[ch]}; } });
+  /* contour automatique */
+  const contour=[];
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    if(perso[y][x]) continue;
+    if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{ const p=perso[y+b]&&perso[y+b][x+a]; return p && !p.n; })) contour.push([x,y]);
+  }
+  for(let x=0;x<N;x++){ const u=(x-dx+.5-16)/7.8; if(Math.abs(u)<1) ombre.push([x,31]); if(comp && x>=23 && x<=30) ombre.push([x,31]); }
+  return { perso, contour, ombre };
+}
+function dessinerAvatar(cv, av, opts={}){
+  const e=opts.echelle||1, g=grilleAvatar(av, opts);
+  cv.width=32*e; cv.height=32*e; cv._av={...av}; cv._opts={...opts};
+  const c=cv.getContext("2d"); c.clearRect(0,0,cv.width,cv.height);
+  if(!opts.sansFond) for(let y=0;y<32;y++) for(let x=0;x<32;x++){ c.fillStyle=fondAura(av.aura,x,y); c.fillRect(x*e,y*e,e,e); }
+  c.fillStyle="rgba(0,0,0,.32)"; for(const [x,y] of g.ombre) c.fillRect(x*e,y*e,e,e);
+  c.fillStyle=NOIR; for(const [x,y] of g.contour) c.fillRect(x*e,y*e,e,e);
+  for(let y=0;y<32;y++) for(let x=0;x<32;x++){ const p=g.perso[y][x]; if(p){ c.fillStyle=p.c; c.fillRect(x*e,y*e,e,e); } }
+}
+/* clignement des yeux sur les grands portraits */
+setInterval(()=>{
+  document.querySelectorAll("canvas.vivant").forEach(cv=>{ if(!cv._av || !cv.offsetParent) return;
+    const av=cv._av, o=cv._opts; dessinerAvatar(cv, av, {...o, cligne:true}); setTimeout(()=>dessinerAvatar(cv, av, {...o, cligne:false}),160); });
+}, 3400);
+function debloque(cat, i){ return totalEtoiles() >= AVATAR.find(a=>a.cle===cat).items[i].s; }
+
+/* ================= CIEL ANIMÉ ================= */
+(function(){
+  const cv=$("ciel"), ctx=cv.getContext("2d"); let W,H,astres=[],filante=null;
+  const calme=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function taille(){ const r=devicePixelRatio||1; W=cv.width=innerWidth*r; H=cv.height=innerHeight*r; cv.style.width=innerWidth+"px"; cv.style.height=innerHeight+"px";
+    astres=Array.from({length:Math.round(innerWidth*innerHeight/5000)},()=>({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.3+.3)*r,p:Math.random()*6.28,v:.4+Math.random()*1.4})); }
+  addEventListener("resize",taille); taille();
+  function dessiner(t){
+    ctx.clearRect(0,0,W,H); ctx.fillStyle="#fff";
+    for(const a of astres){ ctx.globalAlpha=calme?.7:.35+.65*Math.abs(Math.sin(a.p+t/1000*a.v)); ctx.beginPath(); ctx.arc(a.x,a.y,a.r,0,6.28); ctx.fill(); }
+    if(!calme){
+      if(!filante && Math.random()<.003) filante={x:Math.random()*W*.7,y:Math.random()*H*.4,vx:(6+Math.random()*4)*devicePixelRatio,vy:(2.5+Math.random()*2)*devicePixelRatio,vie:1};
+      if(filante){ const f=filante, g=ctx.createLinearGradient(f.x,f.y,f.x-f.vx*14,f.y-f.vy*14);
+        g.addColorStop(0,`rgba(255,240,200,${f.vie})`); g.addColorStop(1,"rgba(255,240,200,0)");
+        ctx.globalAlpha=1; ctx.strokeStyle=g; ctx.lineWidth=2*devicePixelRatio; ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(f.x-f.vx*14,f.y-f.vy*14); ctx.stroke();
+        f.x+=f.vx; f.y+=f.vy; f.vie-=.012; if(f.vie<=0) filante=null; }
+    }
+    ctx.globalAlpha=1; requestAnimationFrame(dessiner);
+  }
+  requestAnimationFrame(dessiner);
+})();
+(function(){
+  const s=$("logoAnim"), pts=[[15,60],[45,30],[75,50],[105,18],[135,45]];
+  for(let i=0;i<pts.length-1;i++) el("line",{x1:pts[i][0],y1:pts[i][1],x2:pts[i+1][0],y2:pts[i+1][1],stroke:"#FFD66B","stroke-width":1.5,opacity:.55,class:"lien-allume",style:`animation-delay:${i*.35}s;stroke-dashoffset:400`},s);
+  pts.forEach((p,i)=>{ const g=el("g",{transform:`translate(${p[0]} ${p[1]}) scale(${i===3?.75:.5})`},s); el("path",{d:ETOILE,fill:"#FFD66B",style:"filter:drop-shadow(0 0 6px #FFD66B)"},g); });
+  const z=$("troisPersos");
+  [{peau:1,coiffure:3,cheveux:5,tenue:4,chapeau:4,compagnon:4,aura:3},{peau:0,coiffure:1,cheveux:3,tenue:7,chapeau:6,compagnon:2,aura:5},{peau:3,coiffure:2,cheveux:1,tenue:3,chapeau:7,compagnon:3,aura:2}]
+    .forEach(av=>{ const c=document.createElement("canvas"); c.className="pix vivant"; dessinerAvatar(c,av,{echelle:4}); z.appendChild(c); });
+})();
+
+/* ================= PSEUDO ET VESTIAIRE ================= */
+function validerPseudo(){
+  const p=$("inPseudo").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(p.length<2){ $("msgPseudo").className="msg ko"; $("msgPseudo").textContent="Ton pseudo doit contenir au moins 2 lettres ou chiffres."; return; }
+  etat.pseudo=p; etat.avatar={...AV0, peau:Math.floor(Math.random()*4), cheveux:Math.floor(Math.random()*4), tenue:Math.floor(Math.random()*3)}; etat.etoiles={}; etat.connecte=true;
+  majEntete(); ouvrirVestiaire("eMenu", true);
+}
+let ongletVestiaire="peau";
+function ouvrirVestiaire(retour, premier){
+  etat.avantVestiaire = retour || document.querySelector(".ecran.actif").id;
+  couleur(null);
+  $("btnPret").textContent = premier ? "✦ Partir explorer" : "✓ C'est parfait";
+  dessinerVestiaire(); montrer("eVestiaire");
+}
+function dessinerVestiaire(){
+  const t=totalEtoiles();
+  dessinerAvatar($("grandAvatar"), etat.avatar, { echelle:10 });
+  $("cabineNom").textContent=etat.pseudo; $("cabineRang").textContent=rang(t);
+  const prochain=AVATAR.flatMap(c=>c.items).map(i=>i.s).filter(s=>s>t).sort((a,b)=>a-b)[0];
+  $("cabineInfo").innerHTML = `★ ${t} étoile${t>1?"s":""} gagnée${t>1?"s":""}.` + (prochain ? ` Prochain objet à ★&nbsp;${prochain}.` : " Tout est débloqué&nbsp;!");
+  $("onglets").innerHTML=AVATAR.map(c=>`<button data-o="${c.cle}" class="${c.cle===ongletVestiaire?"on":""}">${c.nom}</button>`).join("");
+  $("onglets").querySelectorAll("button").forEach(b=>b.onclick=()=>{ ongletVestiaire=b.dataset.o; dessinerVestiaire(); });
+  const cat=AVATAR.find(c=>c.cle===ongletVestiaire), z=$("objets"); z.innerHTML="";
+  cat.items.forEach((it,i)=>{
+    const ok=t>=it.s, b=document.createElement("button");
+    b.className="objet"+(etat.avatar[cat.cle]===i?" porte":"")+(ok?"":" ferme");
+    const essai={...etat.avatar,[cat.cle]:i};
+    const cv=document.createElement("canvas"); cv.className="pix"; dessinerAvatar(cv, essai, { echelle:3, sansFond: cat.cle!=="aura" });
+    b.appendChild(cv);
+    b.insertAdjacentHTML("beforeend",`<span class="n">${it.nom}</span>${ok?"":`<span class="cad">🔒 ★ ${it.s}</span>`}${ok && it.s>0 && !etat.vus.has(cat.cle+i)?'<span class="neuf">NOUVEAU</span>':""}`);
+    if(ok) b.onclick=()=>{ etat.avatar[cat.cle]=i; etat.vus.add(cat.cle+i); majEntete(); dessinerVestiaire(); };
+    z.appendChild(b);
+  });
+}
+
+/* ================= CARTE DU CIEL ================= */
+const ECH=0.88, OX=[24,424,824], OY=40;
+const glob = d => [OX[idxBranche(d.branche)] + d.pos[0]*ECH, OY + d.pos[1]*ECH];
+function ponts(){
+  const p=[]; for(const d of DEFIS) for(const r of d.requires||[]){ const s=defi(r); if(s && s.branche!==d.branche) p.push({ de:s, vers:d }); } return p;
+}
+function etatNoeud(d){ return fait(d.id)?"fait": dispo(d)?"dispo":"verrou"; }
+function filtres(svg, id){
+  const defs=el("defs",{},svg);
+  const f=el("filter",{id,x:"-100%",y:"-100%",width:"300%",height:"300%"},defs);
+  el("feGaussianBlur",{stdDeviation:5,result:"f"},f); const m=el("feMerge",{},f); el("feMergeNode",{in:"f"},m); el("feMergeNode",{in:"SourceGraphic"},m);
+  for(const b of BRANCHES){ const rg=el("radialGradient",{id:id+"neb"+b.id},defs); el("stop",{offset:"0%","stop-color":b.couleur,"stop-opacity":.32},rg); el("stop",{offset:"55%","stop-color":b.couleur,"stop-opacity":.08},rg); el("stop",{offset:"100%","stop-color":b.couleur,"stop-opacity":0},rg); }
+  return defs;
+}
+function dessinerCiel(){
+  const svg=$("svgCiel"); svg.innerHTML=""; const defs=filtres(svg,"gc");
+  const FT=Math.min(1.8, Math.max(1, 12/(13*(Math.min(innerWidth-36,1144)-16)/1200)));   // textes plus gros si le ciel est affiché petit
+  // ponts entre constellations (derrière)
+  ponts().filter(p=>branche(p.de.branche).saison===etat.saison && branche(p.vers.branche).saison===etat.saison).forEach((p,i)=>{
+    const [x1,y1]=glob(p.de), [x2,y2]=glob(p.vers), actif=fait(p.de.id);
+    const lg=el("linearGradient",{id:"gp"+i,gradientUnits:"userSpaceOnUse",x1,y1,x2,y2},defs);
+    el("stop",{offset:"0%","stop-color":branche(p.de.branche).couleur},lg); el("stop",{offset:"100%","stop-color":branche(p.vers.branche).couleur},lg);
+    const dx=pd=>pd.pos[0]>220?100:pd.pos[0]<180?-100:0, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+    const d=`M${x1},${y1} C${cl(x1+dx(p.de),10,1190)},${cl(y1-110,8,600)} ${cl(x2+dx(p.vers),10,1190)},${cl(y2-110,8,600)} ${x2},${y2}`;
+    el("path",{d,fill:"none",stroke:`url(#gp${i})`,"stroke-width":actif?6:3,opacity:actif?.25:.12},svg);
+    el("path",{d,fill:"none",stroke:`url(#gp${i})`,"stroke-width":2,"stroke-dasharray":"4 8","stroke-linecap":"round",opacity:actif?1:.45,class:actif?"flux":""},svg);
+  });
+  branchesSaison(etat.saison).forEach((b,bi)=>{
+    const g=el("g",{class:"cst-g"},svg), ox=OX[bi];
+    el("ellipse",{class:"neb",cx:ox+200*ECH,cy:OY+290*ECH,rx:230,ry:300,fill:`url(#gcneb${b.id})`},g);
+    el("rect",{x:ox,y:0,width:400*ECH,height:620,fill:"transparent"},g);
+    const t=el("text",{class:"titre-cst",x:ox+200*ECH,y:24,"text-anchor":"middle","font-size":13*FT,"letter-spacing":3*FT,"font-weight":700,fill:b.couleur,"font-family":"DM Sans,sans-serif"},g); t.textContent=b.cst.toUpperCase();
+    const noeuds=DEFIS.filter(d=>d.branche===b.id);
+    for(const d of noeuds) for(const r of d.requires||[]){ const p=defi(r); if(!p || p.branche!==b.id) continue;
+      const [x1,y1]=glob(p), [x2,y2]=glob(d), allume=fait(p.id)&&fait(d.id);
+      el("line",{x1,y1,x2,y2,stroke:allume?"#FFD66B":fait(p.id)?b.couleur:"rgba(255,255,255,.18)","stroke-width":allume?2.5:1.6,"stroke-linecap":"round",opacity:allume?.9:.8},g); }
+    for(const d of noeuds){
+      const [x,y]=glob(d), st=etatNoeud(d);
+      if(st==="fait"){ el("circle",{cx:x,cy:y,r:16,fill:"rgba(255,214,107,.13)"},g); el("path",{d:ETOILE,fill:"#FFD66B",transform:`translate(${x} ${y}) scale(${d.boss?1.6:1.2})`,filter:"url(#gc)"},g); }
+      else if(st==="dispo"){ el("circle",{cx:x,cy:y,r:9,fill:"#fff",filter:"url(#gc)"},g); el("circle",{cx:x,cy:y,r:9,fill:"none",stroke:b.couleur,"stroke-width":2.5},g); }
+      else { el("circle",{cx:x,cy:y,r:d.boss?8:5,fill:d.boss?"none":"#3B3F63",stroke:d.boss?"rgba(255,214,107,.45)":"rgba(255,255,255,.2)","stroke-width":1.5,"stroke-dasharray":d.boss?"3 3":"none"},g); }
+      if(d.boss){ const c=el("text",{x,y:y+(st==="fait"?-18:-12),"text-anchor":"middle","font-size":14,fill:"#FFD66B"},g); c.textContent="♛"; }
+    }
+    const s=el("text",{x:ox+200*ECH,y:612,"text-anchor":"middle","font-size":14*FT,"font-weight":700,fill:"#FFD66B","font-family":"DM Sans,sans-serif"},g);
+    s.textContent=`★ ${totalEtoiles(b.id)} / ${vrais(b.id).length*3}`;
+    g.addEventListener("click",()=>{ etat.branche=b.id; afficherArbre(); });
+  });
+}
+function afficherMenu(){
+  couleur(null);
+  const sa=SAISONS.find(x=>x.id===etat.saison);
+  $("saisons").innerHTML=SAISONS.map(x=>`<button data-s="${x.id}" class="${x.id===etat.saison?"on":""}${x.bientot?" futur":""}"><b>${x.nom}</b><span>${x.bientot?"🔒 Bientôt":x.sous}</span></button>`).join("");
+  if(RESSOURCES.some(r=>!r.cachee)) $("saisons").insertAdjacentHTML("beforeend",`<button class="vers-obs"><b>🔭 Ressources</b><span>L'Observatoire</span></button>`);
+  $("saisons").querySelectorAll("button[data-s]").forEach(bt=>bt.onclick=()=>{ etat.saison=+bt.dataset.s; afficherMenu(); });
+  const vo=$("saisons").querySelector(".vers-obs"); if(vo) vo.onclick=()=>$("observatoire").scrollIntoView({behavior:"smooth"});
+  $("cielSaison").style.display = sa.bientot ? "none" : "";
+  $("saisonFuture").style.display = sa.bientot ? "" : "none";
+  dessinerObservatoire();
+  if(sa.bientot){ $("saisonFuture").innerHTML=`<div style="font-size:2.6rem">🔭</div><h3 class="k" style="margin:6px 0">${sa.nom} · ${sa.sous}</h3><p style="color:var(--doux);max-width:520px;margin:0 auto">De nouvelles constellations apparaîtront ici plus tard dans l'année, avec de nouveaux défis. Tes étoiles et ton personnage te suivront d'une saison à l'autre.</p>`; montrer("eMenu"); return; }
+  dessinerCiel();
+  const z=$("listeCst"); z.innerHTML="";
+  for(const b of branchesSaison(etat.saison)){
+    const n=vrais(b.id).length, e=totalEtoiles(b.id), ok=vrais(b.id).filter(d=>fait(d.id)).length;
+    const bt=document.createElement("button"); bt.className="verre cst"; bt.style.setProperty("--c",b.couleur);
+    bt.innerHTML=`<div class="nom-cst">${b.cst}</div><h3>${b.nom}</h3><p>${b.description}</p><svg viewBox="0 0 400 640"></svg>
+      <div class="bas"><span>${ok} / ${n} défis</span><span class="e">★ ${e} / ${n*3}</span></div><div class="jauge"><div style="width:0"></div></div>`;
+    dessinerConstellation(bt.querySelector("svg"), b.id, false);
+    bt.onclick=()=>{ etat.branche=b.id; afficherArbre(); };
+    z.appendChild(bt);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ bt.querySelector(".jauge div").style.width=(e/(n*3)*100)+"%"; }));
+  }
+  const t=totalEtoiles();
+  dessinerAvatar($("salutAvatar"), etat.avatar, { echelle:3 }); $("salutAvatar").onclick=()=>ouvrirVestiaire();
+  $("phraseMenu").innerHTML = t===0 ? "Chaque constellation commence par une seule étoile à allumer. Les traits colorés relient les constellations entre elles." : `<b style="color:var(--or)">${etat.pseudo}</b>, ${rang(t).toLowerCase()} : ${t} étoile${t>1?"s":""} allumée${t>1?"s":""}. Continue !`;
+  montrer("eMenu");
+}
+
+/* ================= CONSTELLATION ================= */
+function etiquette(g, x, y, txt, opts={}){
+  const w=txt.length*(opts.taille||13)*.56+16, h=(opts.taille||13)+9;
+  el("rect",{x:x-w/2,y:y-h+5,width:w,height:h,rx:h/2,fill:opts.fond||"rgba(10,8,30,.55)",stroke:opts.bord||"none"},g);
+  const t=el("text",{x,y,"text-anchor":"middle","font-size":opts.taille||13,"font-weight":700,fill:opts.coul||"#EEF0FF","font-family":"DM Sans,sans-serif"},g); t.textContent=txt; return t;
+}
+const tailleTexte = () => {   // échelle d'affichage de la grande constellation → textes toujours lisibles (~13 px)
+  const larg=Math.min(600, Math.min(innerWidth,1180)-(innerWidth<=520?24:36)-22);
+  const haut=Math.min(innerHeight<500 ? 1e9 : innerHeight*.8, larg*1.6);
+  return Math.min(1.35, Math.max(1, 640/haut));
+};
+function dessinerConstellation(svg, b, grand){
+  const K = grand ? tailleTexte() : 1;
+  svg.innerHTML="";
+  const fid="lueur"+b+(grand?"G":""); const defs=filtres(svg,fid);
+  const coul=branche(b).couleur, noeuds=DEFIS.filter(d=>d.branche===b), bi=idxBranche(b);
+  if(grand){ el("ellipse",{cx:200,cy:270,rx:260,ry:330,fill:`url(#${fid}neb${b})`},svg);
+    for(let i=0;i<40;i++){ const h=(i*7919)%997; el("circle",{cx:(h*37)%400,cy:(h*53)%570,r:h%3===0?1.2:.7,fill:"#fff",opacity:.25+(h%5)/10},svg); } }
+  for(const d of noeuds) for(const r of d.requires||[]){
+    const p=defi(r); if(!p || p.branche!==b) continue;
+    const allume=fait(p.id) && fait(d.id), ouvert=fait(p.id);
+    if(allume && grand) el("line",{x1:p.pos[0],y1:p.pos[1],x2:d.pos[0],y2:d.pos[1],stroke:"#FFD66B","stroke-width":7,opacity:.18,"stroke-linecap":"round"},svg);
+    el("line",{x1:p.pos[0],y1:p.pos[1],x2:d.pos[0],y2:d.pos[1], stroke: allume?"#FFD66B": ouvert? coul : "rgba(255,255,255,.16)",
+      "stroke-width": allume?3:2, "stroke-linecap":"round", "stroke-dasharray": ouvert||allume?"none":"3 7", class: grand&&allume?"lien-allume":""},svg);
+  }
+  noeuds.forEach((d,k)=>{
+    const st=etatNoeud(d);
+    const g=el("g",{class:"nd "+st, transform:`translate(${d.pos[0]} ${d.pos[1]})`},svg);
+    const gi=el("g",{class:grand?"apparait":"",style:grand?`animation-delay:${k*60}ms`:""},g);
+    const R=d.boss?1.25:1;
+    if(st==="fait"){
+      el("circle",{r:(grand?30:24)*R,fill:"rgba(255,214,107,.12)"},gi);
+      if(grand) el("circle",{r:24*R,fill:"none",stroke:"rgba(255,214,107,.35)","stroke-width":1,"stroke-dasharray":"2 5",class:"orbite"},gi);
+      el("path",{d:ETOILE,fill:"#FFD66B",transform:`scale(${(grand?2:1.7)*R})`,filter:`url(#${fid})`},el("g",{class:"astre"},gi));
+    } else if(st==="dispo"){
+      el("circle",{r:(grand?30:22)*R,fill:coul,opacity:.3,class:"halo"},gi);
+      el("circle",{r:(grand?16:12)*R,fill:"#fff",filter:`url(#${fid})`},gi);
+      el("circle",{r:(grand?16:12)*R,fill:"none",stroke:coul,"stroke-width":3},gi);
+    } else {
+      el("circle",{r:d.boss?(grand?20:14):(grand?9:8),fill:d.boss?"rgba(255,214,107,.05)":"#3B3F63",stroke:d.boss?"rgba(255,214,107,.5)":"rgba(255,255,255,.2)","stroke-width":d.boss?1.5:1,"stroke-dasharray":d.boss?"3 4":"none"},gi);
+    }
+    if(d.boss){ const c=el("text",{"text-anchor":"middle",y:st==="fait"?(grand?-34:-28):(grand?-24:-18),"font-size":grand?20:16,fill:"#FFD66B",filter:`url(#${fid})`},gi); c.textContent="♛"; }
+    if(grand){
+      const y0=(st==="fait"?(46*R):st==="dispo"?(48*R):d.boss?40:30);
+      etiquette(gi,0,y0+(K-1)*8, st==="verrou" && !d.boss ? "???" : d.court, { coul: st==="verrou"?"rgba(255,255,255,.45)":"#EEF0FF", taille:13*K });
+      let sous="", sc="#FFD66B";
+      if(st==="fait"){ const n=etat.etoiles[d.id]; sous="★".repeat(n)+"☆".repeat(3-n); }
+      else if(d.boss && st!=="dispo"){ sous=`★ ${totalEtoiles(b)} / ${d.etoilesRequises} pour l'ouvrir`; sc= totalEtoiles(b)>=d.etoilesRequises?"#FFD66B":"rgba(255,214,107,.6)"; }
+      else if(st==="dispo"){ sous=d.chrono?"⏱ contre-la-montre":`${d.etapes.length} étapes`; sc=coul; }
+      else if(d.tous){ sous="2 étoiles à allumer avant"; sc="rgba(255,255,255,.4)"; }
+      if(sous){ const e=el("text",{"text-anchor":"middle",y:y0+(K-1)*8+17*K,"font-size":12*K,"font-weight":700,stroke:"#140F33","stroke-width":3,"stroke-linejoin":"round","paint-order":"stroke",fill:sc,"letter-spacing":st==="fait"?2:0},gi); e.textContent=sous; }
+      if(st!=="verrou") g.addEventListener("click",()=>ouvrirDefi(d.id));
+    }
+  });
+  if(grand){
+    // ponts : satellite collé à l'étoile, du côté de l'autre constellation
+    for(const p of ponts()){
+      let ici, autre, entrant;
+      if(p.vers.branche===b){ ici=p.vers; autre=p.de; entrant=true; } else if(p.de.branche===b){ ici=p.de; autre=p.vers; entrant=false; } else continue;
+      const ba=branche(autre.branche), cote = ici.cotePont || (idxBranche(autre.branche) < bi ? -1 : 1), actif=fait(p.de.id);
+      const sx=ici.pos[0]+cote*44, sy=ici.pos[1]-24, bordX = cote<0 ? -30 : 430;
+      const lg=el("linearGradient",{id:`pg${b}${ici.id}${autre.id}`,gradientUnits:"userSpaceOnUse",x1:bordX,y1:sy,x2:sx,y2:sy},defs);
+      el("stop",{offset:"0%","stop-color":ba.couleur,"stop-opacity":0},lg); el("stop",{offset:"100%","stop-color":ba.couleur,"stop-opacity":actif?.9:.45},lg);
+      el("path",{d:`M${bordX},${sy-30} Q${(bordX+sx)/2},${sy-34} ${sx},${sy}`,fill:"none",stroke:`url(#pg${b}${ici.id}${autre.id})`,"stroke-width":2,"stroke-dasharray":"3 6",class:actif?"flux":""},svg);
+      el("line",{x1:sx,y1:sy,x2:ici.pos[0],y2:ici.pos[1],stroke:ba.couleur,"stroke-width":1.5,opacity:actif?.9:.4,"stroke-dasharray":"2 4"},svg);
+      const g=el("g",{class:"pont",transform:`translate(${sx} ${sy})`},svg);
+      el("circle",{class:"pont-c",r:13,fill:"rgba(10,8,30,.75)",stroke:ba.couleur,"stroke-width":1.8},g);
+      el("path",{d:ETOILE,fill:actif?ba.couleur:"none",stroke:ba.couleur,"stroke-width":1.3,transform:"scale(.75)"},g);
+      const haut = sy<70, anc = haut ? (cote>0?"start":"end") : "middle";
+      const lx = haut ? cote*18 : Math.max(70,Math.min(330,sx))-sx, ly1 = haut ? -2 : -22-12*K, ly2 = haut ? 11*K : -20;
+      const t1=el("text",{x:lx,y:ly1,"text-anchor":anc,"font-size":9.5*K,"letter-spacing":1.2,"font-weight":700,stroke:"#140F33","stroke-width":3.5,"stroke-linejoin":"round","paint-order":"stroke",fill:ba.couleur},g); t1.textContent=(entrant?"DEPUIS ":"VERS ")+ba.cst.toUpperCase();
+      const t2=el("text",{x:lx,y:ly2,"text-anchor":anc,"font-size":11*K,"font-weight":700,stroke:"#140F33","stroke-width":3.5,"stroke-linejoin":"round","paint-order":"stroke",fill:"#EEF0FF"},g); t2.textContent=autre.court+(entrant&&!actif?" (à allumer)":"");
+      g.addEventListener("click",()=>{ etat.branche=autre.branche; afficherArbre(); });
+    }
+  }
+}
+function afficherArbre(){
+  const b=branche(etat.branche); couleur(b.id);
+  $("sousArbre").textContent=b.cst; $("titreArbre").textContent=b.nom;
+  $("etoilesArbre").textContent=`★ ${totalEtoiles(b.id)} / ${vrais(b.id).length*3}`;
+  dessinerConstellation($("svgArbre"), b.id, true);
+  montrer("eArbre");
+}
+
+/* ================= DÉFI ET ÉTAPES ================= */
+function ouvrirDefi(id){
+  const d=defi(id), b=branche(d.branche); couleur(b.id); etat.branche=d.branche;
+  etat.d=d; etat.ctx={ etape:0, erreurs:0, indices:0, debut:Date.now(), errEtape:0, reponses:[], entrainement: !d.chrono && fait(id) };
+  etat.E = d.generer ? [{ ...d.etapes[0], questions:d.generer() }] : d.etapes;
+  $("sousDefi").textContent=`${b.cst} · ${b.nom}${d.boss?" · Défi final":""}`; $("titreDefi").textContent=d.titre;
+  const rec=etat.etoiles[id]||0;
+  $("corpsDefi").innerHTML=`<div class="badges"><span class="badge c">${SUPPORT[d.support]}</span>
+    ${etat.E.length>1?`<span class="badge">🪜 ${etat.E.length} étapes</span>`:""}
+    ${d.chrono?`<span class="badge">⏱ Chronométré</span>`:""}
+    ${rec?`<span class="badge or">Record : ${"★".repeat(rec)}${"☆".repeat(3-rec)}</span>`:""}
+    ${etat.ctx.entrainement?`<span class="badge">🔁 Entraînement : tes étoiles sont déjà gagnées</span>`:""}
+    ${d.generer?`<span class="badge">🎲 Nouvelles questions à chaque essai</span>`:""}</div>
+    ${etat.E.length>1?`<div class="frise" id="frise">${etat.E.map(()=>"<span></span>").join("")}</div>`:""}
+    ${d.visuel?`<div class="visuel">${d.visuel}</div>`:""}<div class="scene" id="scene"></div><div id="etapes"></div>`;
+  const sc={ puzzle:monterPuzzle, roue:monterRoue, sac:monterSac, coffre:monterCoffre }[d.scene];
+  if(sc) etat.ctx[d.scene]=sc($("scene"));
+  maths($("corpsDefi"));
+  stopChrono();
+  if(d.chrono) etat.chronoTimer=setInterval(()=>{ const c=$("chrono"); if(c) c.textContent=fmt(Math.floor((Date.now()-etat.ctx.debut)/1000)); },250);
+  afficherEtapes(false);
+  montrer("eDefi");
+}
+function fmt(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function afficherEtapes(nouvelle){
+  const d=etat.d, ctx=etat.ctx, z=$("etapes");
+  if($("frise")) [...$("frise").children].forEach((s,i)=>{ s.className = i<ctx.etape?"ok":i===ctx.etape?"en":""; });
+  z.innerHTML="";
+  etat.E.forEach((e,i)=>{ if(i<ctx.etape && etat.E.length>1){ const div=document.createElement("div"); div.className="etape faite";
+    const rec=(ctx.reponses[i]||[]).map(r=>`<div>${r.label} <b>${r.html}</b></div>`).join("");
+    div.innerHTML=`<b class="t">✓ Étape ${i+1}</b> · ${e.titre||""}${rec?`<div class="recap">${rec}</div>`:""}`; z.appendChild(div); } });
+  maths(z);
+  const e=etat.E[ctx.etape]; ctx.errEtape=0;
+  const div=document.createElement("div"); div.className="etape"+(nouvelle?" neuve":"");
+  let h="";
+  if(etat.E.length>1) h+=`<div class="etape-titre">Étape ${ctx.etape+1} / ${etat.E.length}${e.titre?" · "+e.titre:""}</div>`;
+  if(e.texte) h+=`<div class="contexte">${e.texte}</div>`;
+  if(e.visuel) h+=`<div class="visuel">${e.visuel}</div>`;
+  if(e.interactif) h+=`<div class="visuel" id="interactif"></div>`;
+  const qs=e.questions||[];
+  if(qs.length){
+    h+=`<div class="questions ${e.grille?"grille":""}">`+qs.map((q,i)=> q.info
+      ? `<div class="q" style="background:none;padding:2px 14px"><span class="enonce">${q.label}</span></div>`
+      : `<div class="q" id="q${i}"><span class="enonce">${q.label}</span><span style="white-space:nowrap"><input type="text" id="r${i}" class="${q.expr?"large":""}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"> ${q.unite?`<span class="unite">${q.unite}</span>`:""}</span></div>`).join("")+`</div>`;
+    if(e.saisieExpr) h+=`<div class="aide-saisie">Pour écrire \\(x^2\\), tape <b>x^2</b> (ou x²). Pour multiplier, tape <b>*</b> ou rien du tout : 3*x et 3x, c'est pareil. Exemple : 3x^2+5x-1</div>`;
+  }
+  if(!e.finParScene){
+    h+=`<div class="actions"><button class="btn" id="btnValider">Valider</button>
+      ${d.chrono?`<span class="chrono" id="chrono">${fmt(Math.floor((Date.now()-ctx.debut)/1000))}</span><span class="objectifs">★★★ en moins de ${fmt(d.seuils[0])} · ★★ en moins de ${fmt(d.seuils[1])}</span>`:""}
+      ${e.indice?`<button class="btn fantome petit" id="btnIndice" style="display:none">💡 Indice (−1 ★)</button>`:""}</div>`;
+  } else if(e.indice){
+    h+=`<div class="actions"><button class="btn fantome petit" id="btnIndice" style="display:none">💡 Indice (−1 ★)</button></div>`;
+  }
+  h+=`<div class="indice" id="zoneIndice"></div><div class="msg" id="msgEtape"></div>`;
+  div.innerHTML=h; z.appendChild(div); maths(div);
+  if(e.interactif){
+    const zi=$("interactif"), ty=e.interactif.type;
+    const f={ prog:monterProg, sim:monterSim, spirale:monterSpirale, geo:monterGeoplan, tarifs:monterTarifs, boucle:monterBoucle, riviere:monterRiviere, poly:monterPoly }[ty];
+    ctx.inter = f ? f(zi, e.interactif) : null; maths(zi);
+  } else ctx.inter=null;
+  if($("btnValider")){ $("btnValider").onclick=valider; div.querySelectorAll(".questions input").forEach(inp=>inp.addEventListener("keydown",ev=>{ if(ev.key==="Enter") valider(); })); }
+  if($("btnIndice")) $("btnIndice").onclick=()=>{ ctx.indices++; const zz=$("zoneIndice"); zz.innerHTML="💡 "+e.indice; zz.style.display="block"; maths(zz); $("btnIndice").style.display="none"; };
+  if(e.finParScene && ctx.puzzle) ctx.puzzle.attendre(()=>etapeReussie());
+  if(nouvelle) setTimeout(()=>div.scrollIntoView({behavior:"smooth",block:"center"}),150);
+}
+function valider(){
+  const e=etat.E[etat.ctx.etape]; let ok=true, nbFaux=0;
+  const m=$("msgEtape");
+  if((e.questions||[]).some((q,i)=>!q.info && !$("r"+i).value.trim())){ m.className="msg ko"; m.textContent="Remplis toutes les cases avant de valider."; return; }
+  let v=null;
+  if(etat.ctx.inter && etat.ctx.inter.verifier){ v=etat.ctx.inter.verifier(); if(v.vide){ m.className="msg ko"; m.textContent=v.msg; return; } }
+  (e.questions||[]).forEach((q,i)=>{
+    if(q.info) return;
+    const r=controler(q, $("r"+i).value), box=$("q"+i);
+    box.classList.remove("juste","faux"); void box.offsetWidth; box.classList.add(r.ok?"juste":"faux");
+    const old=box.querySelector(".retour"); if(old) old.remove();
+    if(r.info){ const s=document.createElement("div"); s.className="retour"; s.textContent=r.info; box.appendChild(s); }
+    if(!r.ok){ ok=false; nbFaux++; }
+  });
+  if(v && !v.ok) ok=false;
+  if(ok) return etapeReussie();
+  echec((v && !v.ok && v.msg) || (nbFaux>1 ? `${nbFaux} réponses à revoir. Cherche encore !` : "Une réponse à revoir. Tu y es presque !"));
+}
+function echec(texte){
+  const ctx=etat.ctx, e=etat.E[ctx.etape];
+  ctx.erreurs++; ctx.errEtape++;
+  const m=$("msgEtape"); m.className="msg ko"; m.textContent=texte + (ctx.errEtape>=5 ? " Tu bloques ? Appelle le professeur : c'est le bon moment pour en discuter." : "");
+  if(ctx.errEtape>=2 && e.indice && $("btnIndice") && $("zoneIndice").style.display!=="block") $("btnIndice").style.display="inline-block";
+}
+function enTex(v){ return "\\("+preparer(v).replace(/\*/g,"\\times ").replace(/\^(\d+)/g,"^{$1}").replace(/\./g,"{,}")+"\\)"; }
+function etapeReussie(){
+  const d=etat.d, ctx=etat.ctx, e=etat.E[ctx.etape];
+  ctx.reponses[ctx.etape]=(e.questions||[]).map((q,i)=>{ const inp=$("r"+i); if(q.info||!inp) return null;
+    return { label:q.label, html: q.expr ? enTex(inp.value) : inp.value.trim()+(q.unite?" "+q.unite:"") }; }).filter(Boolean);
+  const slots=[...document.querySelectorAll("#interactif input.slot")];
+  if(slots.length && !(e.questions||[]).length) ctx.reponses[ctx.etape]=[{ label:"Cases du programme :", html:slots.map(i=>i.value).join(" ; ") }];
+  if(e.apres) e.apres(ctx);
+  ctx.etape++;
+  if(ctx.etape>=etat.E.length) return setTimeout(()=>reussir(d), d.scene==="coffre"?1200:0);
+  const r=$("etapes").getBoundingClientRect();
+  etincelles(innerWidth/2, Math.max(80, Math.min(innerHeight-80, r.bottom-60)), branche(d.branche).couleur);
+  bandeau(`✦ Étape ${ctx.etape+1} débloquée`);
+  afficherEtapes(true);
+}
+function calculEtoiles(d){
+  const ctx=etat.ctx;
+  if(d.chrono){ const t=(Date.now()-ctx.debut)/1000; return t<=d.seuils[0]?3:t<=d.seuils[1]?2:1; }
+  let s=3; if(ctx.erreurs>=1) s--; if(ctx.erreurs>=4) s--; if(ctx.indices>=1) s--;
+  return Math.max(1,s);
+}
+function reussir(d){
+  const temps = d.chrono ? Math.round((Date.now()-etat.ctx.debut)/1000) : null;
+  stopChrono();
+  if(etat.ctx.entrainement){
+    $("bravo").innerHTML=`<div style="font-size:.78rem;letter-spacing:4px;text-transform:uppercase;color:var(--c);font-weight:700">Entraînement</div><h2>Défi terminé !</h2>
+      <p style="color:var(--doux)">Tes étoiles pour ce défi étaient déjà gagnées : ${"★".repeat(etat.etoiles[d.id])}${"☆".repeat(3-etat.etoiles[d.id])}</p>
+      <div class="actions" style="justify-content:center"><button class="btn" id="btnFermer">Voir ma constellation</button></div>`;
+    $("voile").classList.add("on"); $("btnFermer").onclick=()=>{ $("voile").classList.remove("on"); afficherArbre(); }; return;
+  }
+  const totAvant=totalEtoiles();
+  const gagne=calculEtoiles(d), ancien=etat.etoiles[d.id]||0;
+  const avant=new Set(DEFIS.filter(dispo).map(x=>x.id));
+  etat.etoiles[d.id]=Math.max(ancien,gagne);
+  const code=majEntete(), totApres=totalEtoiles();
+  const neufs=DEFIS.filter(x=>dispo(x)&&!avant.has(x.id)&&!fait(x.id));
+  const cadeaux=[]; AVATAR.forEach(cat=>cat.items.forEach((it,i)=>{ if(it.s>totAvant && it.s<=totApres) cadeaux.push({cat,it,i}); }));
+  let h=`<canvas class="pix heros vivant" id="heros"></canvas><div style="font-size:.78rem;letter-spacing:4px;text-transform:uppercase;color:var(--c);font-weight:700">${d.boss?"Défi final réussi":"Étoile allumée"}</div>
+    <h2>${gagne===3?"Parfait !":gagne===2?"Bravo !":"Défi réussi !"}</h2>
+    <div class="trio">${[1,2,3].map(i=>`<svg viewBox="-12 -12 24 24" class="${i<=gagne?"allumee":""}"><path d="${ETOILE}" fill="${i<=gagne?"#FFD66B":"rgba(255,255,255,.15)"}"/></svg>`).join("")}</div>`;
+  if(temps!==null) h+=`<p style="margin:2px 0;color:var(--doux)">Ton temps : <b style="color:var(--texte)">${fmt(temps)}</b></p>`;
+  if(ancien>gagne) h+=`<p style="margin:2px 0;color:var(--doux)">Ton record de ${ancien} ★ est conservé.</p>`;
+  if(gagne<3) h+=`<p style="margin:4px 0;color:var(--doux);font-size:.9rem">${d.chrono?"Plus rapide, tu gagnerais une étoile de plus. Rejoue quand tu veux : les questions changent à chaque fois.":"Chaque erreur et chaque indice coûtent une étoile. Sur le prochain défi, prends le temps de vérifier avant de valider !"}</p>`;
+  const boss=DEFIS.find(x=>x.branche===d.branche && x.etoilesRequises);
+  if(boss && !d.boss) h+=`<p style="margin:8px 0 0;font-size:.9rem">♛ Défi final (${branche(d.branche).cst}) : <b style="color:var(--or)">★ ${totalEtoiles(d.branche)} / ${boss.etoilesRequises}</b></p>`;
+  if(neufs.length) h+=`<p style="margin:12px 0 0">Nouveau${neufs.length>1?"x":""} défi${neufs.length>1?"s":""} : <b>${neufs.map(x=>x.titre+(x.branche!==d.branche?` (${branche(x.branche).cst})`:"")).join("</b>, <b>")}</b></p>`;
+  if(cadeaux.length) h+=`<p style="margin:14px 0 0;color:var(--ok);font-weight:700">🎁 Nouveaux objets pour ton personnage !</p><div class="cadeaux" id="cadeaux"></div>`;
+  h+=`<div class="ticket">${codeCoupable(code)}</div><p style="margin:4px 0 16px;color:var(--doux);font-size:.9rem">✍️ Recopie ce code dans ton cahier.</p>
+    <div class="actions" style="justify-content:center;margin-top:0">${cadeaux.length?`<button class="btn fantome" id="btnEssayer">🎁 Essayer</button>`:""}<button class="btn" id="btnFermer">Voir ma constellation</button></div>`;
+  $("bravo").innerHTML=h; $("voile").classList.add("on");
+  dessinerAvatar($("heros"), etat.avatar, { echelle:4, sansFond:true });
+  if(cadeaux.length) cadeaux.forEach(c=>{ const div=document.createElement("div"); const cv=document.createElement("canvas"); cv.className="pix";
+    dessinerAvatar(cv,{...etat.avatar,[c.cat.cle]:c.i},{echelle:3,sansFond:c.cat.cle!=="aura"}); div.appendChild(cv); div.insertAdjacentHTML("beforeend",`<span>${c.it.nom}</span>`); $("cadeaux").appendChild(div); });
+  [...document.querySelectorAll(".trio svg")].forEach((s,i)=>setTimeout(()=>s.classList.add("vu"),250+i*280));
+  etincelles(innerWidth/2, innerHeight*.35, branche(d.branche).couleur);
+  $("btnFermer").onclick=()=>{ $("voile").classList.remove("on"); afficherArbre(); };
+  if($("btnEssayer")) $("btnEssayer").onclick=()=>{ $("voile").classList.remove("on"); ongletVestiaire=cadeaux[0].cat.cle; ouvrirVestiaire("eArbre"); };
+}
+
+/* ================= COMPOSANTS ================= */
+function monterPuzzle(zone){
+  const U=25, X=130, vertical = innerWidth<600, W = vertical?340:560, H = vertical?470:290;
+  zone.innerHTML=`<div class="puz-cadre"><div class="puz-scene" style="width:${W}px;height:${H}px"></div></div><div class="puz-aide">Fais glisser les pièces dans le cadre. Pour faire tourner une pièce, clique (ou touche-la) sans la déplacer.</div>`;
+  const cadre=zone.querySelector(".puz-cadre"), scene=zone.querySelector(".puz-scene");
+  const F = vertical ? {x:67,y:12,w:X+3*U,h:X+2*U} : {x:22,y:52,w:X+3*U,h:X+2*U};
+  const zf=document.createElement("div"); zf.className="puz-zone"; Object.assign(zf.style,{left:F.x+"px",top:F.y+"px",width:F.w+"px",height:F.h+"px"});
+  zf.textContent="Place les 4 pièces ici"; scene.appendChild(zf);
+  const P=[
+    { lw:"x", lh:"x", w:X, h:X, x:268, y:22, c:"rgba(79,209,197,.6)" },
+    { lw:"x", lh:"3", w:X, h:3*U, x:268, y:190, c:"rgba(77,157,255,.7)" },
+    { lw:"2", lh:"x", w:2*U, h:X, x:430, y:22, c:"rgba(183,148,244,.65)" },
+    { lw:"3", lh:"2", w:3*U, h:2*U, x:430, y:200, c:"rgba(255,122,138,.65)" } ];
+  if(vertical) [[18,228],[176,228],[176,322],[250,335]].forEach(([x,y],i)=>{ P[i].x=x; P[i].y=y; });
+  let ech=1, fini=false, rappel=null, zTop=1;
+  cadre.style.maxWidth=W+"px";
+  function ajuste(){ if(!cadre.clientWidth) return; ech=Math.min(1, cadre.clientWidth/W); scene.style.transform=`scale(${ech})`; cadre.style.height=(H*ech)+"px"; }
+  addEventListener("resize",ajuste); setTimeout(ajuste,0); ajuste();
+  function dessiner(p){ Object.assign(p.el.style,{left:p.x+"px",top:p.y+"px",width:p.w+"px",height:p.h+"px",background:p.c}); p.el.querySelector(".lw").textContent=p.lw; p.el.querySelector(".lh").textContent=p.lh; }
+  for(const p of P){
+    p.el=document.createElement("div"); p.el.className="piece"; p.el.innerHTML=`<span class="lw"></span><span class="lh"></span>`; scene.appendChild(p.el); dessiner(p);
+    let sx,sy,px,py,bouge=false;
+    p.el.addEventListener("pointerdown",ev=>{ if(fini) return; ev.preventDefault(); p.el.setPointerCapture(ev.pointerId); sx=ev.clientX; sy=ev.clientY; px=p.x; py=p.y; bouge=false; p.el.classList.add("prise"); p.el.style.zIndex=++zTop; });
+    p.el.addEventListener("pointermove",ev=>{ if(fini || !p.el.hasPointerCapture(ev.pointerId)) return;
+      const dx=(ev.clientX-sx)/ech, dy=(ev.clientY-sy)/ech; if(Math.abs(dx)+Math.abs(dy)>4) bouge=true;
+      p.x=Math.max(0,Math.min(W-p.w,px+dx)); p.y=Math.max(0,Math.min(H-p.h,py+dy)); dessiner(p); });
+    p.el.addEventListener("pointerup",()=>{ if(fini) return; p.el.classList.remove("prise");
+      if(!bouge){ const cx=p.x+p.w/2, cy=p.y+p.h/2; [p.w,p.h]=[p.h,p.w]; [p.lw,p.lh]=[p.lh,p.lw]; p.x=Math.max(0,Math.min(W-p.w,cx-p.w/2)); p.y=Math.max(0,Math.min(H-p.h,cy-p.h/2)); }
+      aimanter(p); dessiner(p); verifier(); });
+  }
+  const coins=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]];
+  function aimanter(p){
+    const cibles=[...coins(F)]; for(const q of P) if(q!==p) cibles.push(...coins(q));
+    let best=null;
+    for(const [a,b] of coins(p)) for(const [c,d] of cibles){ const dist=Math.hypot(c-a,d-b); if(dist<22 && (!best||dist<best.d)) best={d:dist,dx:c-a,dy:d-b}; }
+    if(best){ p.x+=best.dx; p.y+=best.dy; }
+  }
+  function verifier(){
+    if(!P.every(p=>p.x>=F.x-.5 && p.y>=F.y-.5 && p.x+p.w<=F.x+F.w+.5 && p.y+p.h<=F.y+F.h+.5)) return;
+    for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const a=P[i], b=P[j];
+      const ix=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x), iy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y); if(ix>1 && iy>1) return; }
+    fini=true; zf.classList.add("gagne"); P.forEach(p=>p.el.classList.add("verrouille"));
+    zone.querySelector(".puz-aide").innerHTML="Bravo ! Les quatre pièces forment un <b>grand rectangle</b>, entouré en blanc.";
+    if(rappel) setTimeout(rappel,500);
+  }
+  return { attendre(fn){ rappel=fn; if(fini) setTimeout(fn,300); } };
+}
+
+function monterRoue(zone){
+  let secteurs=[ { nom:"Rouge", c:"#FF6B6B", p:[1,4], connu:true }, { nom:"Bleu", c:"#4D9DFF", p:[1,3], connu:true }, { nom:"Vert", c:"#5BE3A1", p:[1,6], connu:true }, { nom:"Jaune", c:"#FFD66B", p:[1,4], connu:false } ];
+  let rot=0, tourne=false;
+  zone.innerHTML=`<div class="roue-zone"><svg class="roue-svg" viewBox="-115 -125 230 250"><g id="roueG"></g><path d="M0,-104 L-11,-124 L11,-124 Z" fill="#fff" stroke="#1A1530" stroke-width="2"/></svg>
+    <div class="leg"><div id="legende" style="display:flex;flex-direction:column;gap:8px"></div><button class="btn fantome petit" id="btnTourner" style="margin-top:6px">🎡 Faire tourner la roue</button><div id="resRoue" style="min-height:1.4em;color:var(--doux);font-weight:700"></div></div></div>`;
+  const g=zone.querySelector("#roueG"), pt=(a,r)=>[r*Math.sin(a*Math.PI/180), -r*Math.cos(a*Math.PI/180)];
+  function dessiner(){
+    g.innerHTML=""; let a=0;
+    for(const s of secteurs){ const ang=360*s.p[0]/s.p[1], [x0,y0]=pt(a,100), [x1,y1]=pt(a+ang,100);
+      el("path",{d:`M0,0 L${x0},${y0} A100,100 0 ${ang>180?1:0} 1 ${x1},${y1} Z`,fill:s.c,stroke:"#1A1530","stroke-width":2},g); s.debut=a; s.ang=ang; a+=ang; }
+    el("circle",{r:12,fill:"#1A1530",stroke:"#fff","stroke-width":2},g);
+    zone.querySelector("#legende").innerHTML=secteurs.map(s=>`<div><i style="background:${s.c}"></i>${s.nom}<span class="p">${s.connu?`${s.p[0]}/${s.p[1]}`:"?"}</span></div>`).join("");
+  }
+  dessiner();
+  zone.querySelector("#btnTourner").onclick=()=>{
+    if(tourne) return; tourne=true;
+    let r=Math.random(), s=secteurs[secteurs.length-1];
+    for(const x of secteurs){ const p=x.p[0]/x.p[1]; if(r<p){ s=x; break; } r-=p; }
+    const cible=s.debut+s.ang*(.15+Math.random()*.7);
+    rot += 1440 + ((360 - cible - rot%360) % 360 + 360) % 360;
+    g.style.transform=`rotate(${rot}deg)`; zone.querySelector("#resRoue").textContent="…";
+    setTimeout(()=>{ zone.querySelector("#resRoue").innerHTML=`La roue s'arrête sur : <span style="color:${s.c}">${s.nom}</span>`; tourne=false; },3500);
+  };
+  return {
+    reveler(nom){ const s=secteurs.find(x=>x.nom===nom); if(s){ s.connu=true; dessiner(); } },
+    partager(){ const i=secteurs.findIndex(x=>x.nom==="Jaune");
+      secteurs.splice(i,1,{ nom:"Violet", c:"#B794F4", p:[1,6], connu:true },{ nom:"Orange", c:"#FF9F43", p:[1,12], connu:true });
+      g.style.transition="none"; rot=0; g.style.transform="rotate(0deg)"; void g.offsetWidth; g.style.transition=""; zone.querySelector("#resRoue").textContent=""; dessiner(); }
+  };
+}
+function monterSim(zone){
+  zone.innerHTML=`<div class="labo">
+    <div class="scratch">${S.drapeau()}${S.b("vr",`mettre les compteurs à ${S.v("0")}`)}
+      ${S.repeter(S.v("1000"),
+        S.b("vr",`mettre ${S.var("t")} à ${S.op(`nombre aléatoire entre ${S.v("1")} et ${S.v("12")}`)}`)+
+        S.b("ct",`si ${S.cond(`${S.var("t")} ≤ ${S.slot("r")}`)} alors ajouter 1 à ${S.var("rouge")}`)+
+        S.b("ct",`sinon si ${S.cond(`${S.var("t")} ≤ ${S.slot("b")}`)} alors ajouter 1 à ${S.var("bleu")}`)+
+        S.b("ct",`sinon si ${S.cond(`${S.var("t")} ≤ ${S.slot("v")}`)} alors ajouter 1 à ${S.var("vert")}`)+
+        S.b("ct",`sinon ajouter 1 à ${S.var("jaune")}`))}</div>
+    <div class="panneau"><button class="btn vert petit" id="btnSim">${DRAPEAU} Lancer 1000 tirages</button><div class="barres" id="barres"></div><div id="simMsg" style="color:var(--doux);font-size:.88rem"></div></div></div>`;
+  const val=n=>nombre(zone.querySelector(`[data-slot="${n}"]`).value);
+  const COUL={rouge:"#FF6B6B",bleu:"#4D9DFF",vert:"#5BE3A1",jaune:"#FFD66B"};
+  function barres(cpt){ zone.querySelector("#barres").innerHTML=Object.keys(COUL).map(k=>`<div class="l"><span>${k}</span><div class="tr"><div style="width:${(cpt?cpt[k]/10:0)}%;background:${COUL[k]}"></div></div><span class="v">${cpt?(cpt[k]/10).toFixed(1).replace(".",",")+" %":"—"}</span></div>`).join(""); }
+  barres(null);
+  zone.querySelector("#btnSim").onclick=()=>{
+    const r=val("r"), b=val("b"), v=val("v");
+    if(r===null||b===null||v===null){ zone.querySelector("#simMsg").textContent="Remplis d'abord les trois cases jaunes."; return; }
+    const cpt={rouge:0,bleu:0,vert:0,jaune:0};
+    for(let i=0;i<1000;i++){ const t=1+Math.floor(Math.random()*12); if(t<=r) cpt.rouge++; else if(t<=b) cpt.bleu++; else if(t<=v) cpt.vert++; else cpt.jaune++; }
+    barres({rouge:0,bleu:0,vert:0,jaune:0}); setTimeout(()=>barres(cpt),30);
+    zone.querySelector("#simMsg").textContent="Compare ces fréquences avec les probabilités de la roue. Relance pour voir si ça change !";
+  };
+  return { verifier(){ const r=val("r"), b=val("b"), v=val("v");
+    if(r===null||b===null||v===null) return { ok:false, vide:true, msg:"Remplis les trois cases jaunes avant de valider." };
+    if(r===3 && b===7 && v===9) return { ok:true };
+    return { ok:false, msg:"La simulation ne respecte pas encore les probabilités de la roue." }; } };
+}
+function lutinCanvas(){ const c=document.createElement("canvas"); c.className="pix"; dessinerAvatar(c, etat.avatar, {echelle:2, sansFond:true}); return c; }
+function monterProg(zone, def){
+  zone.innerHTML=`<div class="labo">
+    <div class="scratch">${S.drapeau()}${S.b("se",`demander ${S.v("Nombre de départ ?")} et attendre`)}${S.b("vr",`mettre ${S.var("départ")} à ${S.v("réponse")}`)}
+      ${def.blocs.map((b,i)=>S.b("vr",b.h,i)).join("")}${S.b("lk",`dire ${S.var("n")}`,"dire")}</div>
+    <div class="panneau">
+      <div class="saisie"><input type="text" class="depart" placeholder="Nombre de départ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn vert petit lancer">${DRAPEAU}</button></div>
+      <div class="moniteurs"><div class="moniteur">départ <b class="mD">0</b></div><div class="moniteur">n <b class="mN">0</b></div></div>
+      <div class="renard"><span class="bulle"></span></div><div class="sortie" style="font-size:.88rem;color:var(--doux)"></div></div></div>`;
+  zone.querySelector(".renard").prepend(lutinCanvas());
+  const blocs=[...zone.querySelectorAll(".sb[data-i]")];
+  const slots=()=>{ const s={}; let ok=true; zone.querySelectorAll("input.slot").forEach(i=>{ const v=nombre(i.value); if(v===null) ok=false; s[i.dataset.slot]=v; }); return ok?s:null; };
+  const calcul=(d,s)=>def.blocs.reduce((n,b)=>b.f(n,d,s),0);
+  let enCours=false;
+  zone.querySelector(".lancer").onclick=()=>{
+    if(enCours) return;
+    const d=nombre(zone.querySelector(".depart").value), s=slots(), sortie=zone.querySelector(".sortie");
+    if(d===null){ sortie.textContent="Tape d'abord un nombre de départ."; return; }
+    if(!s){ sortie.textContent="Remplis d'abord les cases jaunes du programme."; return; }
+    sortie.textContent=""; enCours=true;
+    const bulle=zone.querySelector(".bulle"); bulle.classList.remove("on");
+    zone.querySelector(".mD").textContent=joli(d);
+    let n=0, i=0;
+    (function pas(){
+      blocs.forEach(b=>b.classList.remove("actif"));
+      if(i<def.blocs.length){ blocs[i].classList.add("actif"); n=def.blocs[i].f(n,d,s); zone.querySelector(".mN").textContent=joli(n); i++; setTimeout(pas,650); }
+      else { const dire=zone.querySelector('.sb[data-i="dire"]'); dire.classList.add("actif"); bulle.textContent=joli(n); bulle.classList.add("on"); setTimeout(()=>{ dire.classList.remove("actif"); enCours=false; },700); }
+    })();
+  };
+  zone.querySelector(".depart").addEventListener("keydown",e=>{ if(e.key==="Enter") zone.querySelector(".lancer").click(); });
+  if(!def.cible) return null;
+  return { verifier(){
+    const s=slots(); if(!s) return { ok:false, vide:true, msg:"Remplis toutes les cases jaunes du programme avant de valider." };
+    for(const d of [-3,0,2,7.5]){ const r=calcul(d,s), att=def.cible(d);
+      if(Math.abs(r-att)>1e-9) return { ok:false, msg:`Test raté : avec ${joli(d)} au départ, ton programme donne ${joli(r)} au lieu de ${joli(att)}.` }; }
+    return { ok:true };
+  } };
+}
+function monterBoucle(zone){
+  zone.innerHTML=`<div class="labo">
+    <div class="scratch">${S.drapeau()}${S.b("vr",`mettre ${S.var("n")} à ${S.slot("dep","3")}`)}${S.repeter(S.slot("rep","4"), S.b("vr",`mettre ${S.var("n")} à ${S.op(`${S.op(`${S.var("n")} × ${S.v("2")}`)} − ${S.v("1")}`)}`,"corps"))}${S.b("lk",`dire ${S.var("n")}`,"dire")}</div>
+    <div class="panneau"><button class="btn vert petit lancer">${DRAPEAU} Lancer</button>
+      <div class="moniteurs"><div class="moniteur">répétition <b class="mR">0</b></div><div class="moniteur">n <b class="mN">0</b></div></div>
+      <div class="renard"><span class="bulle"></span></div><div class="sortie" style="font-size:.88rem;color:var(--doux)"></div></div></div>`;
+  zone.querySelector(".renard").prepend(lutinCanvas());
+  let enCours=false;
+  zone.querySelector(".lancer").onclick=()=>{
+    if(enCours) return;
+    const d=nombre(zone.querySelector('[data-slot="dep"]').value); let r=Math.round(nombre(zone.querySelector('[data-slot="rep"]').value)??-1);
+    const sortie=zone.querySelector(".sortie"), bulle=zone.querySelector(".bulle"), corps=zone.querySelector('.sb[data-i="corps"]');
+    if(d===null || r<0){ sortie.textContent="Remplis les deux cases jaunes."; return; }
+    r=Math.min(r,25); enCours=true; bulle.classList.remove("on"); sortie.textContent="";
+    let n=d, k=0; zone.querySelector(".mN").textContent=joli(n); zone.querySelector(".mR").textContent="0";
+    (function pas(){
+      if(k<r){ corps.classList.add("actif"); n=2*n-1; k++; zone.querySelector(".mN").textContent=joli(n); zone.querySelector(".mR").textContent=k; setTimeout(()=>{ corps.classList.remove("actif"); setTimeout(pas,120); },300); }
+      else { bulle.textContent=joli(n); bulle.classList.add("on"); enCours=false; }
+    })();
+  };
+  return null;
+}
+function monterSpirale(zone, def){
+  zone.innerHTML=`<div class="labo">
+    <div class="scratch">${S.drapeau()}${S.b("pn","stylo en position d'écriture")}${S.b("vr",`mettre ${S.var("côté")} à ${S.v("10")}`)}
+      ${S.repeter(S.v("20"), S.b("mo",`avancer de ${S.var("côté")}`)+S.b("mo",`tourner ↻ de ${S.slot("ang")} degrés`)+S.b("vr",`ajouter ${S.v("10")} à ${S.var("côté")}`))}</div>
+    <div class="panneau" style="align-items:center"><button class="btn vert petit" id="btnSpi">${DRAPEAU} Lancer</button><canvas id="cvSpi" width="250" height="250" style="background:#fff;border-radius:14px;max-width:100%"></canvas><div class="sortie" style="font-size:.88rem;color:var(--doux)"></div></div></div>`;
+  const cv=zone.querySelector("#cvSpi"), c=cv.getContext("2d"); let timer=null;
+  const angle=()=>nombre(zone.querySelector('[data-slot="ang"]').value);
+  zone.querySelector("#btnSpi").onclick=()=>{
+    clearTimeout(timer); c.clearRect(0,0,250,250);
+    const a=angle(); if(a===null){ zone.querySelector(".sortie").textContent="Remplis d'abord la case jaune."; return; }
+    zone.querySelector(".sortie").textContent="";
+    let x=0,y=0,dir=0; const pts=[[0,0]];
+    for(let k=1;k<=20;k++){ x+=Math.cos(dir)*10*k; y+=Math.sin(dir)*10*k; pts.push([x,y]); dir+=a*Math.PI/180; }
+    tracer(c, pts, 250, "#0FBD8C", t=>timer=t, 75);
+  };
+  return { verifier(){ const a=angle(); if(a===null) return { ok:false, vide:true, msg:"Remplis la case jaune avant de valider." }; const m=def.verif(a); return m?{ok:false,msg:m}:{ok:true}; } };
+}
+function tracer(c, pts, taille, coul, setT, delai){
+  const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]), mx=Math.min(...xs),Mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys);
+  const e=(taille-40)/Math.max(Mx-mx,My-my,1), ox=taille/2-(mx+Mx)/2*e, oy=taille/2-(my+My)/2*e;
+  c.lineWidth=2.5; c.lineCap="round"; c.lineJoin="round"; c.strokeStyle=coul; let i=1;
+  (function pas(){ if(i>=pts.length) return; c.beginPath(); c.moveTo(ox+pts[i-1][0]*e,oy+pts[i-1][1]*e); c.lineTo(ox+pts[i][0]*e,oy+pts[i][1]*e); c.stroke(); i++; setT(setTimeout(pas,delai)); })();
+}
+function monterPoly(zone, def){
+  zone.innerHTML=`<div class="labo">
+    <div class="scratch">${S.drapeau()}${S.b("pn","stylo en position d'écriture")}${S.repeter(S.slot("n"), S.b("mo",`avancer de ${S.v("60")}`)+S.b("mo",`tourner ↻ de ${S.slot("a")} degrés`))}</div>
+    <div class="panneau" style="align-items:center"><button class="btn vert petit lancer">${DRAPEAU} Lancer</button><canvas width="250" height="250" style="background:#fff;border-radius:14px;max-width:100%"></canvas><div class="sortie" style="font-size:.88rem;color:var(--doux)"></div></div></div>`;
+  const cv=zone.querySelector("canvas"), c=cv.getContext("2d"); let timer=null;
+  const lire=()=>({ n:nombre(zone.querySelector('[data-slot="n"]').value), a:nombre(zone.querySelector('[data-slot="a"]').value) });
+  zone.querySelector(".lancer").onclick=()=>{
+    clearTimeout(timer); c.clearRect(0,0,250,250);
+    const {n,a}=lire(); if(n===null||a===null){ zone.querySelector(".sortie").textContent="Remplis les deux cases jaunes."; return; }
+    zone.querySelector(".sortie").textContent="";
+    const N=Math.max(1,Math.min(60,Math.round(n))); let x=0,y=0,dir=-Math.PI/2; const pts=[[0,0]];
+    for(let k=0;k<N;k++){ x+=Math.cos(dir)*60; y+=Math.sin(dir)*60; pts.push([x,y]); dir+=a*Math.PI/180; }
+    tracer(c, pts, 250, "#4C97FF", t=>timer=t, Math.max(40,900/N));
+  };
+  return { verifier(){ const {n,a}=lire(); if(n===null||a===null) return { ok:false, vide:true, msg:"Remplis les deux cases jaunes avant de valider." };
+    const m=def.verif(n,a); return m ? { ok:false, msg:m } : { ok:true }; } };
+}
+function monterGeoplan(zone, def){
+  const C=10, L=8, P=36, M=22, W=M*2+P*(C-1), H=M*2+P*(L-1), nb=def.forme==="triangle"?3:4;
+  zone.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%">
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W*1.25}px;background:rgba(255,255,255,.04);border-radius:14px;touch-action:manipulation"></svg>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center"><span class="nb" style="font-weight:700"></span><span style="color:var(--doux);font-size:.85rem">Clique sur un point pour placer un sommet, reclique pour l'enlever.</span>${def.aide?'<button class="btn fantome petit aideTri">📐 Voir les triangles</button>':""}<button class="btn fantome petit effacer">↺ Tout effacer</button></div></div>`;
+  const svg=zone.querySelector("svg"); let pts=[], aide=false;
+  const sx=i=>M+i*P, sy=j=>M+j*P;
+  function ordonner(){ if(pts.length<3) return pts.slice(); const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length, cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+    return pts.slice().sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx)); }
+  function dessiner(){
+    svg.innerHTML="";
+    for(let i=0;i<C;i++) el("line",{x1:sx(i),y1:sy(0),x2:sx(i),y2:sy(L-1),stroke:"rgba(255,255,255,.12)","stroke-width":1},svg);
+    for(let j=0;j<L;j++) el("line",{x1:sx(0),y1:sy(j),x2:sx(C-1),y2:sy(j),stroke:"rgba(255,255,255,.12)","stroke-width":1},svg);
+    const o=ordonner();
+    if(o.length>=2) el("polygon",{points:o.map(p=>`${sx(p[0])},${sy(p[1])}`).join(" "),fill:o.length>=3?"rgba(183,148,244,.28)":"none",stroke:"#B794F4","stroke-width":2.5,"stroke-linejoin":"round"},svg);
+    if(aide && o.length>=2){ const nbC = o.length===2 ? 1 : o.length;
+      for(let k=0;k<nbC;k++){ const a=o[k], b=o[(k+1)%o.length], dx=b[0]-a[0], dy=b[1]-a[1]; if(!dx || !dy) continue;
+        const gx=o.reduce((u,p)=>u+p[0],0)/o.length, gy=o.reduce((u,p)=>u+p[1],0)/o.length;
+        const c1=[b[0],a[1]], c2=[a[0],b[1]], d2=c=>(c[0]-gx)**2+(c[1]-gy)**2, c = o.length===2 || d2(c1)>=d2(c2) ? c1 : c2;
+        el("path",{d:`M${sx(a[0])},${sy(a[1])} L${sx(c[0])},${sy(c[1])} L${sx(b[0])},${sy(b[1])} Z`,fill:"rgba(255,214,107,.12)",stroke:"#FFD66B","stroke-width":2,"stroke-dasharray":"5 4"},svg);
+        // côté horizontal du triangle (entre c et le sommet qui a la même ordonnée) et côté vertical
+        const h = c[1]===a[1] ? a : b, v = h===a ? b : a;
+        const hx=(sx(h[0])+sx(c[0]))/2, hy=sy(c[1])+(sy(v[1])>sy(c[1])?-7:17);
+        const vx=sx(c[0])+(sx(h[0])>sx(c[0])?-8:8), vy=(sy(v[1])+sy(c[1]))/2+5;
+        const t1=el("text",{x:hx,y:hy,"text-anchor":"middle","font-size":14,"font-weight":700,fill:"#FFD66B"},svg); t1.textContent=Math.abs(dx);
+        const t2=el("text",{x:vx,y:vy,"text-anchor":sx(h[0])>sx(c[0])?"end":"start","font-size":14,"font-weight":700,fill:"#FFD66B"},svg); t2.textContent=Math.abs(dy); } }
+    for(let i=0;i<C;i++) for(let j=0;j<L;j++){
+      const pris=pts.some(p=>p[0]===i&&p[1]===j);
+      el("circle",{cx:sx(i),cy:sy(j),r:pris?7:3.2,fill:pris?"#FFD66B":"rgba(255,255,255,.55)"},svg);
+      const z=el("circle",{cx:sx(i),cy:sy(j),r:P/2.2,fill:"transparent",style:"cursor:pointer"},svg);
+      z.addEventListener("click",()=>{ const k=pts.findIndex(p=>p[0]===i&&p[1]===j); if(k>=0) pts.splice(k,1); else if(pts.length<nb) pts.push([i,j]); dessiner(); });
+    }
+    zone.querySelector(".nb").textContent=`${pts.length} / ${nb} sommets placés`;
+  }
+  zone.querySelector(".effacer").onclick=()=>{ pts=[]; dessiner(); };
+  if(zone.querySelector(".aideTri")) zone.querySelector(".aideTri").onclick=e=>{ aide=!aide; e.target.textContent=aide?"📐 Cacher les triangles":"📐 Voir les triangles"; dessiner(); };
+  dessiner();
+  const NOM={carre:"carré",rectangle:"rectangle",triangle:"triangle rectangle"}[def.forme];
+  return { verifier(){
+    if(pts.length!==nb) return { ok:false, vide:true, msg:`Place exactement ${nb} sommets avant de valider.` };
+    const o=ordonner(), v=o.map((p,k)=>{ const q=o[(k+1)%nb]; return [q[0]-p[0],q[1]-p[1]]; });
+    const n2=w=>w[0]*w[0]+w[1]*w[1], dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+    let aire2=0; o.forEach((p,k)=>{ const q=o[(k+1)%nb]; aire2+=p[0]*q[1]-q[0]*p[1]; }); const aire=Math.abs(aire2)/2;
+    if(aire===0) return { ok:false, msg:"Tes points sont alignés." };
+    let forme=false;
+    if(def.forme==="carre") forme = v.every(w=>n2(w)===n2(v[0])) && v.every((w,k)=>dot(w,v[(k+1)%4])===0);
+    if(def.forme==="rectangle") forme = v.every((w,k)=>dot(w,v[(k+1)%4])===0) && !(def.nonCarre && n2(v[0])===n2(v[1]));
+    if(def.forme==="triangle") forme = v.some((w,k)=>dot(w,v[(k+1)%3])===0);
+    if(!forme) return { ok:false, msg:`Ta figure n'est pas ${def.forme==="rectangle"&&def.nonCarre?"un rectangle non carré":"un "+NOM}.` };
+    if(Math.abs(aire-def.aire)>1e-9) return { ok:false, msg:`C'est bien un ${NOM}, mais son aire n'est pas ${def.aire} cm².` };
+    if(def.penche && v.some(w=>w[1]===0)) return { ok:false, msg:"Ta figure a un côté horizontal." };
+    if(def.nonAxe && v.some(w=>w[0]===0||w[1]===0)) return { ok:false, msg:"Ta figure a un côté horizontal ou vertical." };
+    return { ok:true };
+  } };
+}
+const FORMULES = { A:{nom:"Formule A",c:"#4D9DFF",f:x=>5*x}, B:{nom:"Formule B",c:"#FF9F43",f:x=>2*x+18}, C:{nom:"Formule C",c:"#5BE3A1",f:()=>40} };
+function monterTarifs(zone, def){
+  zone.innerHTML=`<div class="panneau" style="max-width:520px;width:100%">
+    <div style="display:flex;align-items:center;gap:12px"><b style="white-space:nowrap">Nombre de séances :</b><input type="range" min="0" max="25" value="4"><b class="xv k" style="font-size:1.5rem;color:var(--c);min-width:34px">4</b></div>
+    <div class="barres"></div></div>`;
+  const r=zone.querySelector("input"), bz=zone.querySelector(".barres");
+  function maj(){ const x=+r.value; zone.querySelector(".xv").textContent=x;
+    const max=Math.max(...def.formules.map(k=>FORMULES[k].f(25)));
+    bz.innerHTML=def.formules.map(k=>{ const F=FORMULES[k], v=F.f(x); return `<div class="l"><span style="color:${F.c};font-weight:700">${F.nom}</span><div class="tr" style="height:22px"><div style="width:${v/max*100}%;background:${F.c}"></div></div><span class="v">${joli(v)} €</span></div>`; }).join(""); }
+  r.oninput=maj; maj(); return null;
+}
+function monterRiviere(zone){
+  const S16=16, XA=70, YR=170, YA=YR-3*S16, XB=XA+15*S16, YB=YR-5*S16;
+  zone.innerHTML=`<div class="panneau" style="max-width:520px;width:100%">
+    <div class="figure"><svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">${FLECHE("fl4")}
+      <rect x="0" y="${YR}" width="400" height="60" fill="rgba(77,157,255,.3)"/><line x1="0" y1="${YR}" x2="400" y2="${YR}" stroke="#8EC5FF" stroke-width="2"/>
+      <text x="390" y="${YR+40}" text-anchor="end" font-size="13" fill="#DDEBFF">rivière</text>
+      ${COTE("fl4",XA-22,YA,XA-22,YR)}<text x="${XA-30}" y="${(YA+YR)/2+5}" text-anchor="end" font-size="13" font-weight="700" fill="#EEF0FF">3 m</text>
+      ${COTE("fl4",XB+22,YB,XB+22,YR)}<text x="${XB+30}" y="${(YB+YR)/2+5}" font-size="13" font-weight="700" fill="#EEF0FF">5 m</text>
+      ${COTE("fl4",XA,32,XB,32)}<text x="${(XA+XB)/2}" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#EEF0FF">15 m</text>
+      <line class="am" stroke="#FFD66B" stroke-width="2.5"/><line class="mb" stroke="#FFD66B" stroke-width="2.5"/>
+      <circle cx="${XA}" cy="${YA}" r="5" fill="#fff"/><text x="${XA-4}" y="${YA-10}" font-size="15" font-weight="700" fill="#FFD66B">A</text>
+      <circle cx="${XB}" cy="${YB}" r="5" fill="#fff"/><text x="${XB-4}" y="${YB-10}" font-size="15" font-weight="700" fill="#FFD66B">B</text>
+      <circle class="m" r="6" fill="#FF7A8A" stroke="#fff" stroke-width="2"/><text class="mt" font-size="14" font-weight="700" fill="#FF7A8A">M</text>
+    </svg></div>
+    <input type="range" min="0" max="15" step="0.1" value="10"><div style="text-align:center;font-weight:700">Trajet A → M → B : <span class="lg k" style="font-size:1.4rem;color:var(--or)"></span></div></div>`;
+  const r=zone.querySelector("input");
+  function maj(){ const m=+r.value, xm=XA+m*S16;
+    const set=(s,a)=>{ const e=zone.querySelector(s); for(const k in a) e.setAttribute(k,a[k]); };
+    set(".am",{x1:XA,y1:YA,x2:xm,y2:YR}); set(".mb",{x1:xm,y1:YR,x2:XB,y2:YB}); set(".m",{cx:xm,cy:YR}); set(".mt",{x:xm-5,y:YR+24});
+    const L=Math.hypot(m,3)+Math.hypot(15-m,5); zone.querySelector(".lg").textContent=L.toFixed(1).replace(".",",")+" m"; }
+  r.oninput=maj; maj(); return null;
+}
+function monterSac(zone){
+  const sac={rouge:7,bleue:9,verte:4}, COUL={rouge:"#FF6B6B",bleue:"#4D9DFF",verte:"#5BE3A1"};
+  let cpt={rouge:0,bleue:0,verte:0}, ouvert=false;
+  zone.innerHTML=`<div class="sac-zone"><svg width="190" height="200" viewBox="0 0 190 200"><g class="sacg"></g></svg>
+    <div class="panneau"><div class="sac-boutons"><button class="btn vert petit" data-n="1">Tirer 1</button><button class="btn vert petit" data-n="10">Tirer 10</button><button class="btn vert petit" data-n="100">Tirer 100</button><button class="btn vert petit" data-n="1000">Tirer 1000</button><button class="btn fantome petit" data-n="0">↺</button></div>
+    <div class="barres"></div><div class="tot" style="color:var(--doux);font-size:.88rem"></div></div></div>`;
+  const g=zone.querySelector(".sacg");
+  function dessinerSac(derniere){
+    g.innerHTML="";
+    el("path",{d:"M40,70 Q20,190 95,190 Q170,190 150,70 Z",fill:"#8B5E3C",stroke:"#5A3B2A","stroke-width":3},g);
+    el("path",{d:"M55,70 Q95,40 135,70",fill:"none",stroke:"#5A3B2A","stroke-width":6},g);
+    if(!ouvert){ const t=el("text",{x:95,y:140,"text-anchor":"middle","font-size":48,"font-weight":800,fill:"#E9D2B0","font-family":"Fraunces,serif"},g); t.textContent="?"; }
+    else { let k=0; for(const c of ["rouge","bleue","verte"]) for(let i=0;i<sac[c];i++){ const col=k%6, row=Math.floor(k/6); el("circle",{cx:52+col*17,cy:92+row*17,r:7,fill:COUL[c],stroke:"#1B1530","stroke-width":1},g); k++; } }
+    if(derniere){ el("circle",{cx:95,cy:30,r:14,fill:COUL[derniere],stroke:"#fff","stroke-width":2,class:"apparait"},g); }
+  }
+  function barres(){ const n=cpt.rouge+cpt.bleue+cpt.verte;
+    zone.querySelector(".barres").innerHTML=Object.keys(COUL).map(k=>`<div class="l"><span>${k}s</span><div class="tr"><div style="width:${n?cpt[k]/n*100:0}%;background:${COUL[k]}"></div></div><span class="v">${cpt[k]}</span></div>`).join("");
+    zone.querySelector(".tot").innerHTML = n ? `${n} tirage${n>1?"s":""}. Fréquences : `+Object.keys(COUL).map(k=>`${k}s ${(cpt[k]/n).toFixed(3).replace(".",",")}`).join(" · ") : "Aucun tirage pour l'instant."; }
+  const total=()=>sac.rouge+sac.bleue+sac.verte;
+  zone.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.n; if(n===0){ cpt={rouge:0,bleue:0,verte:0}; dessinerSac(); barres(); return; }
+    let der=null; for(let i=0;i<n;i++){ let t=Math.floor(Math.random()*total()); der = t<sac.rouge?"rouge": t<sac.rouge+sac.bleue?"bleue":"verte"; cpt[der]++; }
+    dessinerSac(der); barres(); });
+  dessinerSac(); barres();
+  return { reveler(){ ouvert=true; dessinerSac(); }, ajouterBleues(k){ sac.bleue+=k; dessinerSac(); } };
+}
+function monterCoffre(zone){
+  zone.innerHTML=`<div class="coffre"><svg width="140" height="110" viewBox="0 0 80 64"><rect x="8" y="30" width="64" height="30" rx="4" fill="#8B5E3C" stroke="#FFD66B" stroke-width="2"/>
+    <g class="couvercle"><path d="M8,30 L8,22 Q40,4 72,22 L72,30 Z" fill="#A9744C" stroke="#FFD66B" stroke-width="2"/></g>
+    <rect x="35" y="34" width="10" height="12" rx="2" fill="#FFD66B"/><circle cx="40" cy="39" r="2" fill="#5A3B2A"/></svg>
+    <div class="roues">${[0,1,2,3].map(i=>`<div class="ch" data-c="${i}">?</div>`).join("")}</div></div>`;
+  return { chiffre(i,v){ const c=zone.querySelector(`[data-c="${i}"]`); c.textContent=v; c.classList.add("on"); }, ouvrir(){ zone.querySelector(".coffre").classList.add("ouvert"); etincelles(innerWidth/2, 200, "#FFD66B"); } };
+}
+
+/* ================= L'OBSERVATOIRE ================= */
+function dessinerObservatoire(){
+  const liste=RESSOURCES.filter(r=>!r.cachee), z=$("observatoire");
+  if(!liste.length){ z.innerHTML=""; return; }
+  const rubriques=[...new Set(liste.map(r=>r.rubrique||"Ressources"))];
+  z.innerHTML=`<div class="obs-tete"><span class="lunette">🔭</span><div><h2>L'Observatoire</h2><p>Des ressources pour aller plus loin, en plus des défis.</p></div></div>`+
+    rubriques.map(rb=>`<div class="rubrique">${rb}</div><div class="ressources">`+liste.filter(r=>(r.rubrique||"Ressources")===rb).map(r=>{ const i=RESSOURCES.indexOf(r);
+      return `<button class="verre ress" data-r="${i}" style="--rc:${r.couleur||"#FFD66B"}"><span class="ic">${r.icone||"📄"}</span><span><h3>${r.titre}</h3><p>${r.description||""}</p></span>${r.nouveau?'<span class="nv">NOUVEAU</span>':""}${r.onglet?'<span class="ext">↗</span>':""}</button>`; }).join("")+`</div>`).join("");
+  z.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>ouvrirRessource(RESSOURCES[+b.dataset.r]));
+}
+function ouvrirRessource(r){
+  if(r.onglet){ window.open(r.url,"_blank","noopener"); return; }
+  $("lisTitre").textContent=(r.icone?r.icone+" ":"")+r.titre; $("lisOnglet").href=r.url; $("lisCadre").src=r.url;
+  $("liseuse").classList.add("on"); document.body.style.overflow="hidden";
+}
+function fermerLiseuse(){ $("liseuse").classList.remove("on"); $("lisCadre").src="about:blank"; document.body.style.overflow=""; }
+$("lisFermer").onclick=fermerLiseuse;
+addEventListener("keydown",e=>{ if(e.key==="Escape" && $("liseuse").classList.contains("on")) fermerLiseuse(); });
+
+/* ================= COIN DU PROF ================= */
+function ouvrirProf(){
+  etat.avantProf=document.querySelector(".ecran.actif").id; couleur(null);
+  $("corpsProf").innerHTML=`<p style="margin-top:0">Entre le code pour voir les réponses.</p>
+    <div class="saisie"><input type="password" id="inCoin" placeholder="Code du professeur" autocomplete="new-password" spellcheck="false"><button class="btn" id="btnCoin">Entrer</button></div><div class="msg" id="msgCoin"></div>`;
+  const go=()=>{ if(empreinte($("inCoin").value)===EMPREINTE_PROF) listeProf(); else { $("msgCoin").className="msg ko"; $("msgCoin").textContent="Code incorrect."; } };
+  $("btnCoin").onclick=go; $("inCoin").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
+  montrer("eProf");
+}
+function listeProf(){
+  let h=`<p style="margin-top:0;color:var(--doux)">Les étoiles d'un élève se lisent dans son code : tape-le sur l'écran d'accueil pour voir sa progression.</p>`;
+  for(const b of BRANCHES){
+    h+=`<h3 class="k" style="color:${b.couleur};margin:18px 0 8px">${b.cst} · ${b.nom}</h3>`;
+    for(const d of vrais(b.id)){
+      const rep = d.generer ? "<i>Questions tirées au hasard à chaque essai (réponses vérifiées automatiquement).</i>" : d.etapes.map((e,i)=>{
+        const qs=(e.questions||[]).filter(q=>!q.info).map(q=>`${q.label} → <b>${q.expr||q.reponses.join(" ou ")}</b>${q.unite?" "+q.unite:""}`);
+        if(e.interactif && e.interactif.cible) qs.push("<i>Programme vérifié automatiquement</i>");
+        if(e.interactif && e.interactif.type==="sim") qs.push("<i>Cases : 3, 7, 9</i>");
+        if(e.interactif && e.interactif.type==="geo") qs.push(`<i>Figure d'aire ${e.interactif.aire} cm² vérifiée automatiquement</i>`);
+        if(e.interactif && e.interactif.type==="poly") qs.push("<i>Dessin vérifié automatiquement</i>");
+        if(e.finParScene) qs.push("<i>Puzzle à assembler</i>");
+        return (d.etapes.length>1?`<div style="color:var(--doux);margin-top:6px">Étape ${i+1}</div>`:"")+qs.join("<br>");
+      }).join("");
+      h+=`<div class="item-prof"><b class="k">${d.boss?"♛ ":""}${d.titre}</b> <span class="badge">${SUPPORT[d.support]}</span> <span class="badge">n° ${d.n}</span>${d.etoilesRequises?` <span class="badge or">★ ${d.etoilesRequises} requises</span>`:""}
+        <div style="margin-top:6px">${rep}</div>${d.noteProf?`<div style="margin-top:8px;color:var(--doux)">📝 ${d.noteProf}</div>`:""}</div>`;
+    }
+  }
+  $("corpsProf").innerHTML=h; maths($("corpsProf"));
+}
+
+/* ================= DÉMARRAGE ================= */
+function connecter(sv){ etat.pseudo=sv.pseudo; etat.avatar=sv.avatar; etat.etoiles=sv.etoiles; etat.connecte=true;
+  AVATAR.forEach(c=>c.items.forEach((it,i)=>{ if(totalEtoiles()>=it.s) etat.vus.add(c.cle+i); })); majEntete(); afficherMenu(); }
+$("btnNouveau").onclick=()=>{ $("inPseudo").value=""; $("msgPseudo").textContent=""; montrer("ePseudo"); setTimeout(()=>$("inPseudo").focus(),100); };
+$("btnPseudo").onclick=validerPseudo;
+$("inPseudo").addEventListener("keydown",e=>{ if(e.key==="Enter") validerPseudo(); });
+function reprendre(){ const sv=lireCode($("inCode").value); if(sv) connecter(sv); else { $("msgCode").className="msg ko"; $("msgCode").textContent="Ce code n'existe pas. Vérifie-le dans ton cahier (pseudo compris)."; } }
+$("btnCode").onclick=reprendre;
+$("inCode").addEventListener("keydown",e=>{ if(e.key==="Enter") reprendre(); });
+document.querySelectorAll("[data-retour]").forEach(b=>b.onclick=()=> b.dataset.retour==="menu" ? afficherMenu() : afficherArbre());
+$("logo").onclick=()=>{ if(etat.connecte) afficherMenu(); };
+$("pillJoueur").onclick=()=>ouvrirVestiaire();
+const sortirVestiaire=()=>{ const e=etat.avantVestiaire; if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
+$("btnPret").onclick=sortirVestiaire; $("btnSortieVestiaire").onclick=sortirVestiaire;
+$("btnProf").onclick=ouvrirProf;
+$("btnSortieProf").onclick=()=>{ const e=etat.avantProf; if(!etat.connecte) montrer("eAccueil"); else if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
+try{ const c=sessionStorage.getItem("pm-ciel3"); if(c){ const sv=lireCode(c); if(sv) connecter(sv); } }catch(e){}
+
+/* ---------- les programmes Scratch rétrécissent s'ils ne tiennent pas en largeur (téléphone) ---------- */
+function ajusterScratchs(){
+  document.querySelectorAll("#corpsDefi .scratch").forEach(sc=>{
+    if(!sc.offsetParent) return;
+    sc.style.zoom=""; sc.style.maxWidth="none";
+    const p=sc.parentElement, cs=getComputedStyle(p);
+    const dispo=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight), w=Math.max(sc.offsetWidth, sc.scrollWidth+parseFloat(getComputedStyle(sc).paddingRight));
+    if(dispo>0 && w>dispo+1) sc.style.zoom=Math.max(.55,(dispo-2)/w).toFixed(3); else sc.style.maxWidth="";
+  });
+}
+/* les textes des figures restent lisibles quand la figure est réduite (téléphone) */
+function agrandirTextesFigures(){
+  document.querySelectorAll("#corpsDefi svg").forEach(svg=>{
+    const vb=svg.viewBox && svg.viewBox.baseVal; if(!vb || !vb.width || !svg.getClientRects().length) return;
+    const ratio=svg.getBoundingClientRect().width/vb.width;
+    svg.querySelectorAll("text").forEach(t=>{
+      if(t.closest(".sansZoom")) return;
+      if(!t.dataset.fs0) t.dataset.fs0=t.getAttribute("font-size")||"14";
+      const f0=parseFloat(t.dataset.fs0), f=ratio<.95 ? Math.min(f0*1.45, Math.max(f0, 11.5/ratio)) : f0;
+      if(Math.abs(parseFloat(t.getAttribute("font-size"))-f)>.05) t.setAttribute("font-size", f.toFixed(1));
+    });
+  });
+}
+/* Typographie : espace insécable avant ? ! : ; » et entre un nombre et son unité, pour qu'un « ? » ne se retrouve jamais seul en début de ligne */
+function insecables(racine){
+  const w=document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, { acceptNode: n => (!n.parentElement || n.parentElement.closest(".katex,script,style,textarea")) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for(let n=w.nextNode(); n; n=w.nextNode()){
+    const t=n.data, u=t.replace(/ (?=[?!:;»])/g,"\u00A0").replace(/« /g,"«\u00A0").replace(/(\d) (?=(cm²|cm|m²|m|km|€|%|degrés|pas|sacs|séances|boules|étapes|défis)(?![a-zà-ÿ]))/g,"$1\u00A0");
+    if(u!==t) n.data=u;
+  }
+}
+new MutationObserver(recs=>{ for(const r of recs) for(const n of r.addedNodes){ if(n.nodeType===1) insecables(n); else if(n.nodeType===3 && n.parentElement) insecables(n.parentElement); } }).observe(document.body,{childList:true,subtree:true});
+insecables(document.body);
+addEventListener("load",()=>{
+  if(!window.renderMathInElement){ mathsSecours=true; texteSecours(document.body); return; }
+  ["corpsDefi","corpsProf","saisonFuture"].forEach(id=>{ const e=$(id); if(e) maths(e); });   // si KaTeX arrive après l'ouverture d'un défi
+});
+let _ajSc=0; const planifierScratchs=()=>{ cancelAnimationFrame(_ajSc); _ajSc=requestAnimationFrame(()=>{ ajusterScratchs(); agrandirTextesFigures(); }); };
+addEventListener("resize",planifierScratchs);
+let _largeur=innerWidth, _tRes=0;
+addEventListener("resize",()=>{ clearTimeout(_tRes); _tRes=setTimeout(()=>{
+  if(Math.abs(innerWidth-_largeur)<40) return; _largeur=innerWidth;
+  if($("eMenu").classList.contains("actif") && $("cielSaison").style.display!=="none") dessinerCiel();
+  else if($("eArbre").classList.contains("actif") && etat.branche) dessinerConstellation($("svgArbre"), etat.branche, true);
+}, 250); });
+new MutationObserver(planifierScratchs).observe(document.getElementById("corpsDefi"),{childList:true,subtree:true});
+</script>
+</body>
+</html>
