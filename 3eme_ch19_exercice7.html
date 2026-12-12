@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Les mémoires d'un programme — 3ème</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#f0f3f8;--card:#ffffff;--text:#1a1a2e;--mid:#5a5a7a;--light:#8e8ea0;
+  --border:#d8dce6;--shadow:0 4px 20px rgba(0,0,0,.08);--radius:14px;--radius-sm:10px;
+  --motion:#4C97FF;--motion-dk:#3373CC;--motion-bg:#e9f0ff;
+  --control:#FFAB19;--control-dk:#CF8B17;--control-bg:#fff5e0;
+  --event:#FFBF00;
+  --variable:#FF8C1A;--variable-dk:#DB6E00;--variable-bg:#fff0e0;
+  --operator:#59C059;--operator-dk:#389438;--operator-bg:#e8f7e8;
+  --sensing:#5CB1D6;--sensing-dk:#2E8EB8;--sensing-bg:#e6f5fb;
+  --looks:#9966FF;--looks-dk:#774DCB;--looks-bg:#f1ebff;
+  --green:#0fBD8C;--green-l:#e3f8f1;--red:#FF6680;--red-l:#ffeaee;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;font-size:16px;-webkit-tap-highlight-color:transparent;}
+.header{background:linear-gradient(135deg,#9966FF 0%,#8655f0 50%,#774DCB 100%);color:#fff;padding:2.6rem 1.5rem 2.1rem;text-align:center;position:relative;overflow:hidden;}
+.header::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 15% 85%,rgba(255,140,26,.28) 0%,transparent 45%),radial-gradient(circle at 85% 15%,rgba(92,177,214,.28) 0%,transparent 45%);pointer-events:none;}
+.header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--variable),var(--operator),var(--sensing),var(--looks));}
+.header .badge{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.18em;opacity:.75;display:block;margin-bottom:.5rem;}
+.header h1{font-family:'Nunito',sans-serif;font-size:clamp(1.5rem,5vw,2.3rem);font-weight:900;line-height:1.25;}
+.header .subtitle{font-size:.88rem;opacity:.8;margin-top:.35rem;}
+.header-pills{display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-top:.9rem;}
+.header-pill{font-size:.7rem;font-weight:700;padding:.22rem .7rem;border-radius:50px;border:1px solid rgba(255,255,255,.3);color:rgba(255,255,255,.92);background:rgba(255,255,255,.1);}
+.scratch-cat{position:absolute;top:1.1rem;right:1.2rem;font-size:2.1rem;opacity:.45;}
+.progress-bar-wrap{background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.6rem 1.5rem;position:sticky;top:0;z-index:100;}
+.progress-label{font-size:.75rem;font-weight:600;color:var(--mid);margin-bottom:.35rem;display:flex;justify-content:space-between;align-items:center;}
+.progress-label span{font-weight:700;color:var(--looks-dk);}
+.progress-track{background:#e0e4ec;border-radius:50px;height:8px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--looks),var(--variable));border-radius:50px;transition:width .6s cubic-bezier(.4,0,.2,1);width:0%;}
+.progress-dots{display:flex;justify-content:center;gap:.4rem;margin-top:.45rem;flex-wrap:wrap;}
+.pdot{width:9px;height:9px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s;}
+.pdot.done{background:var(--green);transform:scale(1.15);}
+.container{max-width:860px;margin:0 auto;padding:1.6rem 1rem 5rem;}
+.section{margin-bottom:2.8rem;animation:fadeUp .5s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.section-header{display:flex;align-items:center;gap:.7rem;margin-bottom:.3rem;}
+.section-num{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;font-weight:900;font-size:.95rem;flex-shrink:0;}
+.section-titre{font-family:'Nunito',sans-serif;font-size:1.25rem;font-weight:800;flex:1;}
+.section-niveau{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:.2rem .7rem;border-radius:50px;margin-bottom:1rem;display:inline-block;}
+
+/* encadré court */
+.idea{display:flex;gap:.8rem;align-items:center;background:#fff;border:1.5px solid #cdb8ff;border-left:6px solid var(--looks);border-radius:var(--radius);padding:.8rem 1rem;margin:.4rem 0 1rem;box-shadow:var(--shadow);}
+.idea-ico{font-size:1.7rem;line-height:1;}
+.idea-txt{font-size:.95rem;line-height:1.55;}
+.idea-txt b{color:var(--looks-dk);}
+.idea.orange{border-color:#f5c48a;border-left-color:var(--variable);}
+.idea.orange .idea-txt b{color:var(--variable-dk);}
+.idea.yellow{border-color:#f5d48a;border-left-color:var(--control);}
+.idea.yellow .idea-txt b{color:var(--control-dk);}
+
+/* blocs */
+.scratch-workspace{background:#f9f9f9;background-image:radial-gradient(#dfe3ea 1px,transparent 1px);background-size:18px 18px;border-radius:var(--radius);padding:1.4rem 1rem .9rem;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;min-width:0;transition:box-shadow .3s;}
+.scratch-workspace::before{content:attr(data-label);position:absolute;top:.35rem;right:.7rem;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--light);}
+.scratch-workspace.ws-ok{box-shadow:0 0 0 3px rgba(15,189,140,.55),var(--shadow);}
+.scratch-workspace.ws-ko{box-shadow:0 0 0 3px rgba(255,102,128,.55),var(--shadow);animation:shake .35s ease;}
+.block-stack{display:flex;flex-direction:column;align-items:flex-start;}
+.s-block{font-family:'Nunito',sans-serif;font-size:.86rem;font-weight:700;color:#fff;padding:7px 12px;border-radius:5px;margin:1px 0;display:inline-flex;align-items:center;gap:6px;position:relative;user-select:none;text-shadow:0 1px 1px rgba(0,0,0,.12);line-height:1.35;flex-wrap:wrap;max-width:100%;border:1.5px solid rgba(0,0,0,.16);transition:box-shadow .2s;}
+.s-block.variable{background:var(--variable);}
+.s-block.event{background:var(--event);}
+.s-block.event.hat{border-radius:16px 16px 5px 5px;padding-top:9px;}
+.s-block.sensing{background:var(--sensing);}
+.s-block.looks{background:var(--looks);}
+.s-block.control{background:var(--control);}
+.s-block.running{box-shadow:0 0 0 3px #FFF45C,0 0 14px 3px rgba(255,230,0,.85);}
+.s-val{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#575E75;font-size:.82rem;font-weight:800;border-radius:50px;padding:1px 9px;min-width:26px;min-height:20px;text-shadow:none;}
+.s-txt{border-radius:4px;}
+.s-drop{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,.15);color:#fff;font-size:.8rem;font-weight:800;border-radius:4px;padding:1px 8px;text-shadow:none;}
+.s-rep{display:inline-flex;align-items:center;background:var(--variable);color:#fff;font-family:'Nunito',sans-serif;font-size:.8rem;font-weight:800;border-radius:50px;padding:1px 9px;text-shadow:0 1px 1px rgba(0,0,0,.15);border:1.5px solid rgba(0,0,0,.14);}
+.s-sense{display:inline-flex;align-items:center;background:var(--sensing);color:#fff;font-family:'Nunito',sans-serif;font-size:.8rem;font-weight:800;border-radius:50px;padding:1px 9px;text-shadow:0 1px 1px rgba(0,0,0,.15);border:1.5px solid rgba(0,0,0,.14);}
+.s-op{display:inline-flex;align-items:center;gap:5px;background:var(--operator);color:#fff;border-radius:50px;padding:2px 6px;border:1.5px solid rgba(0,0,0,.14);font-weight:800;}
+.s-opsym{font-size:.95rem;min-width:.6em;text-align:center;}
+.s-slot{display:inline-block;background:#fff;color:#3b3f55;font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:800;border-radius:50px;padding:2px 9px;width:6.2em;min-width:3.4em;text-shadow:none;border:2px dashed #7a7f99;outline:none;text-align:center;transition:border-color .25s,box-shadow .25s,background .25s;}
+@supports (field-sizing:content){.s-slot{field-sizing:content;width:auto;max-width:9em;}}
+.s-slot::placeholder{color:#a0a4b8;}
+.s-slot:focus{border-style:solid;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 0 6px rgba(119,77,203,.45);}
+.s-slot.correct{border:2px solid var(--green);background:var(--green-l);}
+.s-slot.wrong{border:2px solid var(--red);background:var(--red-l);animation:shake .35s ease;}
+.c-wrap{display:flex;flex-direction:column;align-items:flex-start;margin:1px 0;}
+.c-wrap>.c-top{margin:0;border-radius:5px 5px 5px 0;border-bottom:none;}
+.c-mid{display:flex;align-items:stretch;}
+.c-arm{width:16px;flex-shrink:0;background:var(--control);border-left:1.5px solid rgba(0,0,0,.16);border-right:1.5px solid rgba(0,0,0,.10);}
+.c-body{display:flex;flex-direction:column;align-items:flex-start;padding:2px 0 2px 1px;min-height:26px;}
+.c-bot{width:96px;height:18px;background:var(--control);border:1.5px solid rgba(0,0,0,.16);border-top:none;border-radius:0 0 5px 5px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;}
+.tour-badge{display:none;background:#fff;color:var(--control-dk);font-size:.72rem;font-weight:900;border-radius:50px;padding:0 8px;text-shadow:none;}
+.tour-badge.on{display:inline-block;animation:pop .35s ease;}
+
+/* éditeur : programme | scène + MÉMOIRE */
+.ide{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:.7rem;align-items:start;margin:.7rem 0;}
+.side{display:flex;flex-direction:column;gap:.6rem;}
+.stage{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+.stage-bar{background:#e9f1fc;border-bottom:1px solid var(--border);padding:.3rem .6rem;display:flex;align-items:center;gap:.5rem;}
+.stage-bar .flag,.stage-bar .stop-ico{cursor:pointer;display:inline-flex;}
+.stage-title{margin-left:auto;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--light);}
+.stage-area{position:relative;height:120px;background:linear-gradient(#fff 70%,#f4f7fb);}
+.sprite{position:absolute;left:22%;bottom:30px;transform:translateX(-50%);}
+.cat{font-size:2.6rem;line-height:1;display:block;}
+.bubble{position:absolute;bottom:calc(100% - 4px);left:calc(100% - 4px);background:#fff;border:2px solid #c6cbd6;border-radius:14px;padding:2px 11px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;color:#575E75;white-space:normal;width:max-content;max-width:170px;line-height:1.3;display:none;box-shadow:0 2px 6px rgba(0,0,0,.08);}
+.bubble.err{border-color:var(--red);color:#c0334d;}
+.bubble.show{display:block;animation:pop .3s ease;}
+.askbar{position:absolute;left:8px;right:8px;bottom:6px;background:#fff;border:2px solid var(--sensing);border-radius:50px;padding:1px 6px 1px 12px;display:none;align-items:center;justify-content:space-between;font-family:'Nunito',sans-serif;font-weight:800;font-size:.85rem;color:#575E75;}
+.askbar.show{display:flex;}
+.askbar span{background:var(--sensing);color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;}
+.memory{background:linear-gradient(180deg,#fffaf3,#fff);border:2px solid #f5c48a;border-radius:var(--radius);padding:.5rem .6rem .7rem;box-shadow:var(--shadow);}
+.mem-title{font-family:'Nunito',sans-serif;font-weight:900;font-size:.8rem;color:var(--variable-dk);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem;}
+.mem-grid{display:flex;flex-wrap:wrap;gap:.55rem .5rem;}
+.mbox{display:flex;flex-direction:column;align-items:center;min-width:74px;flex:1 1 74px;max-width:120px;position:relative;}
+.mbox .s-rep,.mbox .s-sense{border-radius:6px 6px 0 0;padding:1px 10px;border-bottom:none;font-size:.78rem;}
+.mval{width:100%;background:#fff;border:3px solid var(--variable);border-radius:9px;height:46px;display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;font-weight:900;font-size:1.35rem;color:var(--variable-dk);box-shadow:inset 0 -6px 0 rgba(255,140,26,.12);transition:box-shadow .25s,transform .25s;}
+.mbox.ans .mval{border-color:var(--sensing);color:var(--sensing-dk);box-shadow:inset 0 -6px 0 rgba(92,177,214,.15);}
+.mval.empty{color:#c7c9d4;}
+.mbox.w .mval{animation:pop .45s ease;box-shadow:0 0 0 4px rgba(255,140,26,.35),0 0 14px rgba(255,140,26,.5);}
+.mbox.r .mval{box-shadow:0 0 0 3px rgba(76,151,255,.55);}
+.mbox .mflag{position:absolute;top:-6px;right:-4px;font-size:.6rem;font-weight:900;font-family:'Nunito',sans-serif;border-radius:50px;padding:0 6px;color:#fff;display:none;text-transform:uppercase;letter-spacing:.04em;}
+.mbox.w .mflag{display:block;background:var(--variable-dk);}
+.mbox.r .mflag{display:block;background:var(--motion-dk);}
+.mem-legend{font-size:.68rem;color:var(--mid);margin-top:.45rem;line-height:1.35;}
+.hist{margin-top:.55rem;border-top:1px dashed #f5c48a;padding-top:.4rem;}
+.hist-title{font-family:'Nunito',sans-serif;font-weight:800;font-size:.7rem;color:var(--variable-dk);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem;}
+.hist table{width:100%;border-collapse:collapse;font-family:'Nunito',sans-serif;font-size:.74rem;}
+.hist th{color:var(--variable-dk);font-weight:800;padding:1px 3px;text-align:center;}
+.hist td{text-align:center;padding:1px 3px;border-top:1px solid #f3e6d6;font-weight:700;color:#575E75;}
+.hist tbody tr:first-child td{background:#fff5e8;font-weight:900;}
+.hist td.dit{color:var(--looks-dk);}
+table.clients{border-collapse:collapse;margin:.3rem 0 .6rem;font-size:.9rem;}
+table.clients th{font-size:.75rem;color:var(--mid);padding:.3rem .7rem;border-bottom:2px solid var(--border);text-align:center;}
+table.clients td{padding:.3rem .7rem;border-bottom:1px solid #eef0f5;text-align:center;font-family:'Nunito',sans-serif;font-weight:800;}
+table.clients td:first-child{text-align:left;color:var(--mid);font-weight:700;}
+.ide-ctrl{grid-column:1/-1;display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;}
+.ans-lbl{font-size:.85rem;font-weight:600;color:var(--mid);display:inline-flex;align-items:center;gap:.4rem;margin-right:.3rem;}
+
+/* exercices */
+.exo-card{background:var(--card);border-radius:var(--radius);padding:1.2rem;margin:.9rem 0;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;}
+.exo-tag{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem;display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .55rem;border-radius:4px;}
+.exo-tag.var{color:var(--variable-dk);background:var(--variable-bg);}
+.exo-tag.orange{color:var(--control-dk);background:var(--control-bg);}
+.exo-tag.purple{color:var(--looks-dk);background:var(--looks-bg);}
+.exo-prompt{margin-bottom:.4rem;line-height:1.6;font-size:.93rem;}
+.phrase{background:#f7f5ff;border-left:4px solid var(--looks);border-radius:8px;padding:.45rem .8rem;font-size:.92rem;margin:.3rem 0 .5rem;font-weight:600;}
+.exo-score{position:absolute;top:.9rem;right:1rem;font-size:.95rem;}
+.btn{font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:800;padding:.5rem 1.2rem;border:none;border-radius:50px;color:#fff;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem;}
+.btn:active{transform:scale(.96);}
+.btn.orange{background:var(--control);}.btn.orange:hover{background:var(--control-dk);}
+.btn.purple{background:var(--looks);}.btn.purple:hover{background:var(--looks-dk);}
+.btn.var{background:var(--variable);}.btn.var:hover{background:var(--variable-dk);}
+.btn.run{background:var(--operator);padding:.45rem 1rem;}.btn.run:hover{background:var(--operator-dk);}
+.btn.dark{background:#2b2d42;}.btn.dark:hover{background:#14151f;}
+.btn-outline{font-family:'Nunito',sans-serif;font-size:.8rem;font-weight:700;padding:.35rem .8rem;border-radius:50px;background:none;cursor:pointer;transition:all .2s;border:1.5px solid var(--border);color:var(--mid);}
+.btn-outline:hover{border-color:var(--looks);color:var(--looks-dk);}
+.btn-row{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.6rem;}
+.feedback{margin-top:.6rem;padding:.65rem 1rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:600;display:none;line-height:1.55;}
+.feedback.show{display:block;}
+.feedback.ok{background:var(--green-l);color:#0a7a58;border-left:4px solid var(--green);}
+.feedback.ko{background:var(--red-l);color:#c0334d;border-left:4px solid var(--red);}
+.hint-box{display:none;margin-top:.5rem;padding:.6rem .9rem;background:var(--control-bg);border-left:4px solid var(--control);border-radius:var(--radius-sm);font-size:.88rem;color:#8a6510;line-height:1.55;}
+.hint-box.show{display:block;}
+.fill-line{display:block;margin:.45rem 0;font-size:.92rem;line-height:2;}
+.fill-line .fi{margin:0 .25rem;vertical-align:middle;}
+.fi{background:#fff;border:2px solid var(--border);border-radius:8px;padding:.25rem .5rem;width:70px;text-align:center;font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;outline:none;transition:border-color .2s;}
+.fi.nm{width:150px;}
+.fi:focus{border-color:var(--looks);}
+.fi.correct{border-color:var(--green);background:var(--green-l);}
+.fi.wrong{border-color:var(--red);background:var(--red-l);animation:shake .35s ease;}
+.retiens{margin-top:.5rem;background:#fff;border:1.5px dashed var(--green);border-radius:var(--radius-sm);padding:.5rem .8rem;font-size:.9rem;color:#0a7a58;font-weight:700;}
+.exo-card.bonus{border:2px solid #2b2d42;background:linear-gradient(180deg,#fffdf3,#fff 40%);}
+.bonus-tag{color:#FFD54A;background:#2b2d42;}
+.score-final{background:linear-gradient(135deg,#774DCB,#9966FF);border-radius:var(--radius);padding:1.4rem 1.8rem;text-align:center;color:#fff;margin:2rem 0;}
+.score-num{font-family:'Nunito',sans-serif;font-size:2.5rem;font-weight:900;color:#fff7c2;}
+.score-label{font-size:.86rem;opacity:.8;margin-top:.15rem;}
+.score-msg{margin-top:.6rem;font-size:.95rem;font-weight:700;}
+.score-sub{font-size:.8rem;opacity:.85;margin-top:.3rem;}
+.score-bonus{margin-top:.5rem;font-family:'Nunito',sans-serif;font-weight:900;font-size:.95rem;background:rgba(0,0,0,.18);display:inline-block;padding:.2rem .9rem;border-radius:50px;}
+hr.sep{border:none;border-top:1.5px dashed var(--border);margin:1.2rem 0;}
+.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:var(--looks);color:#fff;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 18px rgba(153,102,255,.4);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform .2s;text-decoration:none;}
+.menu-btn:hover{transform:scale(1.1);}
+@keyframes pop{0%{transform:scale(1);}40%{transform:scale(1.12);}100%{transform:scale(1);}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
+@media(max-width:700px){
+  .scratch-cat{display:none;}
+  body{font-size:14.5px;}.container{padding:1rem .6rem 5rem;}
+  .section-titre{font-size:1.1rem;}.s-block{font-size:.8rem;padding:6px 9px;}
+  .exo-card{padding:1rem;}
+  .ide{grid-template-columns:1fr;}
+  .stage-area{height:100px;}
+}
+
+/* ── v3 : programme écrit + Scratch + mémoire ── */
+.container{max-width:1000px;}
+.ide.with-pc{grid-template-columns:200px minmax(0,1fr) 270px;}
+.pcalc{background:#fff;border:2px solid #cdb8ff;border-radius:var(--radius);padding:.6rem .7rem .7rem;box-shadow:var(--shadow);align-self:start;}
+.pc-title{font-family:'Nunito',sans-serif;font-weight:900;font-size:.75rem;color:var(--looks-dk);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.35rem;}
+.pcalc ol{list-style:none;display:flex;flex-direction:column;gap:.35rem;}
+.pcalc li{display:flex;gap:.45rem;align-items:flex-start;font-size:.88rem;line-height:1.35;padding:.35rem .45rem;border-radius:8px;border:1.5px solid transparent;transition:background .25s,border-color .25s;}
+.pcalc li b{flex-shrink:0;font-family:'Nunito',sans-serif;font-weight:900;font-size:.72rem;color:#fff;background:var(--looks);border-radius:50px;padding:.05rem .45rem;margin-top:.1rem;}
+.pcalc li.on{background:#fffbd6;border-color:#f2d34b;box-shadow:0 0 10px rgba(255,230,0,.45);}
+.s-block .stp{display:inline-flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:900;background:var(--looks);color:#fff;border-radius:50px;padding:0 .4rem;margin-left:2px;text-shadow:none;border:1.5px solid rgba(255,255,255,.7);}
+.askbar input{flex:1;min-width:0;border:none;outline:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;color:#3b3f55;background:transparent;}
+.askbar button{background:var(--sensing);color:#fff;border:none;border-radius:50%;width:24px;height:24px;font-weight:900;cursor:pointer;flex-shrink:0;}
+.askbar.wait{box-shadow:0 0 0 4px rgba(92,177,214,.35);animation:pulse 1.2s ease infinite;}
+.askbar.shake{animation:shake .35s ease;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(92,177,214,.25);}50%{box-shadow:0 0 0 6px rgba(92,177,214,.45);}}
+.hist td.ch{color:var(--sensing-dk);}
+.hist th.ch{color:var(--sensing-dk);}
+table.clients .fi{width:64px;}
+table.clients td.stepcell{text-align:left;font-weight:600;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.85rem;}
+@media(max-width:960px){
+  .ide.with-pc{grid-template-columns:minmax(0,1fr) 270px;}
+  .ide.with-pc .pcalc{grid-column:1/-1;}
+  .pcalc ol{flex-direction:row;flex-wrap:wrap;}
+  .pcalc li{flex:1 1 140px;}
+}
+@media(max-width:700px){
+  .ide.with-pc{grid-template-columns:1fr;}
+  .pcalc li{flex:1 1 100%;}
+  .hist table{font-size:.7rem;}
+}
+table.clients .fi.nm{width:120px;}
+@media(max-width:400px){table.clients .fi.nm{width:96px;}table.clients td{padding:.3rem .35rem;}}
+
+/* ── v4 : journal d'exécution, bouton unique, repérage ── */
+.exo-tag .katex{text-transform:none;}
+.journal{grid-column:1/-1;background:#fff;border:2px solid #d9dcf0;border-radius:var(--radius);padding:.5rem .7rem;box-shadow:var(--shadow);}
+.journal-title{font-family:'Nunito',sans-serif;font-weight:900;font-size:.72rem;color:var(--mid);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.25rem;}
+.journal ol{list-style:none;max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:.2rem;}
+.journal li{font-size:.88rem;line-height:1.5;padding:.25rem .5rem;border-radius:8px;color:#6b6f86;}
+.journal li.now{background:#fffbd6;color:var(--text);box-shadow:inset 3px 0 0 #f2c400;}
+.journal li .s-rep,.journal li .s-sense{font-size:.74rem;padding:0 7px;vertical-align:1px;}
+.journal li b{color:var(--text);}
+.journal li .old{color:#c0334d;font-size:.8rem;}
+.journal li.err{color:#c0334d;}
+.journal-empty{font-size:.85rem;color:var(--light);font-style:italic;padding:.2rem .5rem;}
+.ide-ctrl .btn.run{font-size:.95rem;padding:.55rem 1.4rem;}
+.ide-ctrl .btn.run.wait{background:#9aa0b4;}
+.mem-lock{display:none;font-size:.85rem;color:var(--mid);font-weight:600;text-align:center;padding:.8rem .3rem;}
+.ide.locked .mem-grid,.ide.locked .mem-legend,.ide.locked .hist,.ide.locked .ide-ctrl,.ide.locked .journal{display:none!important;}
+.ide.locked .mem-lock{display:block;}
+.spot{display:grid;grid-template-columns:auto 1fr;gap:.45rem .8rem;align-items:center;margin-top:.5rem;font-size:.9rem;}
+.spot .arrow{color:var(--looks-dk);font-weight:800;}
+.names{display:inline-flex;gap:.35rem;flex-wrap:wrap;vertical-align:middle;}
+@media(max-width:700px){.spot{grid-template-columns:1fr;gap:.15rem .5rem;}.spot>div:nth-child(odd){margin-top:.4rem;}}
+/* ── mobile : étapes intégrées au programme, affichage compact ── */
+.stcap{display:none;align-items:center;gap:.4rem;font-size:.8rem;line-height:1.3;color:var(--looks-dk);font-weight:700;background:#f5f2ff;border-left:3px solid var(--looks);border-radius:6px;padding:.15rem .5rem;margin:.45rem 0 .15rem;transition:background .25s;}
+.block-stack>.stcap:first-child{margin-top:0;}
+.stcap b{font-family:'Nunito',sans-serif;font-weight:900;font-size:.7rem;color:#fff;background:var(--looks);border-radius:50px;padding:0 .4rem;}
+.stcap.on{background:#fffbd6;box-shadow:0 0 0 2px #f2d34b;}
+.ide.locked .stage{display:none;}
+@media(max-width:960px){
+  .ide.with-pc .pcalc{display:none;}
+  .stcap{display:flex;}
+  .s-block .stp{display:none;}
+}
+@media(max-width:700px){
+  .scratch-workspace{padding:1.3rem .6rem .7rem;}
+  .stage-area{height:92px;}
+  .sprite{left:10%;bottom:36px;}
+  .cat{font-size:2rem;}
+  .bubble{bottom:2px;left:calc(100% + 4px);max-width:220px;font-size:.85rem;}
+  .askbar{bottom:5px;}
+  .memory{padding:.4rem .5rem .5rem;}
+  .mem-title{margin-bottom:.25rem;font-size:.72rem;}
+  .mem-grid{gap:.4rem;}
+  .mbox{min-width:64px;flex-basis:64px;}
+  .mval{height:36px;font-size:1.15rem;}
+  .mem-legend{font-size:.64rem;margin-top:.3rem;}
+  .journal ol{max-height:124px;}
+  .journal li{font-size:.84rem;}
+  .ide{gap:.5rem;}
+}
+
+/* ── barre d'exécution (bouton + étape en cours), fixée en bas sur mobile/tablette ── */
+.lastline,.ask-inline{display:none;}
+.ask-inline input{flex:1;min-width:0;border:none;outline:none;font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;color:#3b3f55;background:transparent;}
+.ask-inline button{background:var(--sensing);color:#fff;border:none;border-radius:50%;width:30px;height:30px;font-weight:900;cursor:pointer;flex-shrink:0;}
+@media(max-width:960px){
+  .ide-ctrl{position:sticky;bottom:0;z-index:20;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border:2px solid #d9dcf0;border-radius:var(--radius);padding:.5rem .6rem;box-shadow:0 -6px 18px rgba(0,0,0,.10);flex-direction:column;align-items:stretch;gap:.4rem;}
+  .ide-ctrl .btn.run{justify-content:center;}
+  .ide-ctrl .btn.run.wait{display:none;}
+  .lastline{display:block;font-size:.85rem;line-height:1.45;min-height:1.2em;}
+  .lastline:empty{display:none;}
+  .lastline .s-rep,.lastline .s-sense{font-size:.74rem;padding:0 7px;vertical-align:1px;}
+  .lastline .old{color:#c0334d;font-size:.78rem;}
+  .lastline.err{color:#c0334d;}
+  .ask-inline.show{display:flex;align-items:center;gap:.4rem;background:#fff;border:2px solid var(--sensing);border-radius:50px;padding:.25rem .3rem .25rem .9rem;box-shadow:0 0 0 4px rgba(92,177,214,.3);}
+  .ask-inline.shake{animation:shake .35s ease;}
+}
+@media(max-width:700px){
+  .ide .side{display:contents;}
+  .ide>.scratch-workspace{order:1;}
+  .ide .memory{order:2;}
+  .ide>.ide-ctrl{order:3;}
+  .ide .stage{order:4;}
+  .ide>.journal{order:5;}
+  .s-block{font-size:.76rem;padding:5px 8px;gap:4px;}
+  .s-rep,.s-sense,.s-val,.s-drop{font-size:.72rem;}
+  .s-op{padding:1px 4px;gap:3px;}
+  .s-slot{font-size:.76rem;padding:1px 7px;}
+  .stage-area{height:80px;}
+}
+
+/* étiquettes rangé / lu sous la boîte, pour ne pas cacher son nom */
+.mbox .mflag{top:auto;bottom:-8px;right:-3px;z-index:3;}
+@media(max-width:960px){
+  /* bouton maison en haut, pour ne pas couvrir la barre d'exécution */
+  .menu-btn{top:.55rem;bottom:auto;left:.5rem;width:38px;height:38px;font-size:1.1rem;z-index:150;}
+  .progress-bar-wrap{padding-left:3.4rem;}
+}
+@media(max-width:700px){
+  .ide-ctrl{padding:.4rem .5rem;gap:.3rem;}
+  .ide-ctrl .btn.run{padding:.45rem 1rem;}
+  .lastline{font-size:.82rem;line-height:1.4;}
+}
+@media(max-width:400px){
+  .mem-legend{display:none;}
+  .mval{height:32px;font-size:1.05rem;}
+  .stcap{margin:.35rem 0 .1rem;}
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <span class="scratch-cat">🐱</span>
+  <span class="badge">3ème · Activité numérique · Scratch n°2</span>
+  <h1>🧠 Les mémoires d'un programme</h1>
+  <p class="subtitle">Qui stocke quoi dans un programme de calcul ?</p>
+  <div class="header-pills">
+    <span class="header-pill">📦 Variables</span>
+    <span class="header-pill">🧮 Programmes de calcul</span>
+    <span class="header-pill">🧩 Compléter un programme</span>
+  </div>
+</header>
+<div class="progress-bar-wrap">
+  <div class="progress-label"><span>Ma progression</span><span id="prog-label">0 / 11 exercices</span></div>
+  <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+  <div class="progress-dots" id="prog-dots"></div>
+</div>
+<div class="container">
+
+<!-- ═════════ SECTION 1 : REPÉRER LES BOÎTES ═════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num" style="background:var(--looks-bg);color:var(--looks-dk);">1</div>
+    <div class="section-titre" style="color:var(--looks-dk);">Repérer les boîtes d'un programme</div>
+  </div>
+  <span class="section-niveau" style="background:var(--looks-bg);color:var(--looks-dk);">🟣 Je repère</span>
+
+  <div class="idea">
+    <div class="idea-ico">🔎</div>
+    <div class="idea-txt">Un programme range ses informations dans des <b>boîtes</b> : les variables. Dans Scratch, une boîte se reconnaît à son <b>nom orange</b>.
+      <div class="spot">
+        <div id="spot1"></div><div><span class="arrow">→</span> range une valeur dans la boîte <b>âge</b></div>
+        <div><span class="s-rep">âge</span></div><div><span class="arrow">→</span> lit ce qu'il y a dans la boîte <b>âge</b></div>
+        <div><span class="s-sense">réponse</span></div><div><span class="arrow">→</span> boîte spéciale de Scratch : elle contient ce que l'utilisateur a tapé</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXO 1 -->
+  <div class="exo-card" id="exo1">
+    <div class="exo-tag purple">🔎 Exercice 1 — Les boîtes du programme</div>
+    <div class="exo-score" id="star-1"></div>
+    <p class="exo-prompt">Lis le programme Scratch.</p>
+    <div id="ide1"></div>
+    <div class="fill-line">1️⃣ Combien de boîtes orange ce programme utilise-t-il ? <input class="fi" id="e1n" placeholder="?"></div>
+    <div class="fill-line">2️⃣ Écris leurs noms : <span class="names"><input class="fi nm" id="e1a" placeholder="nom"><input class="fi nm" id="e1b" placeholder="nom"><input class="fi nm" id="e1c" placeholder="nom"></span></div>
+    <div class="btn-row">
+      <button class="btn purple" onclick="checkExo1()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h1')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h1">Regarde le nom écrit dans chaque bloc « mettre … à ». Attention : une même boîte peut apparaître plusieurs fois.</div>
+    <div class="feedback" id="fb1"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 2 -->
+  <div class="exo-card" id="exo2">
+    <div class="exo-tag purple">🔎 Exercice 2 — Encore des boîtes</div>
+    <div class="exo-score" id="star-2"></div>
+    <p class="exo-prompt">Lis le programme Scratch.</p>
+    <div id="ide2"></div>
+    <div class="fill-line">1️⃣ Combien de boîtes orange ce programme utilise-t-il ? <input class="fi" id="e2n" placeholder="?"></div>
+    <div class="fill-line">2️⃣ Écris leurs noms : <span class="names"><input class="fi nm" id="e2a" placeholder="nom"><input class="fi nm" id="e2b" placeholder="nom"><input class="fi nm" id="e2c" placeholder="nom"><input class="fi nm" id="e2d" placeholder="nom"></span></div>
+    <div class="btn-row">
+      <button class="btn purple" onclick="checkExo2()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h2')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h2">Compte les noms <b>différents</b> dans les blocs « mettre … à ».</div>
+    <div class="feedback" id="fb2"></div>
+  </div>
+</div>
+
+<!-- ═════════ SECTION 2 : QUI STOCKE QUOI ? ═════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num" style="background:var(--looks-bg);color:var(--looks-dk);">2</div>
+    <div class="section-titre" style="color:var(--looks-dk);">Qui stocke quoi ?</div>
+  </div>
+  <span class="section-niveau" style="background:var(--looks-bg);color:var(--looks-dk);">🟣 J'observe</span>
+
+  <div class="idea">
+    <div class="idea-ico">🧠</div>
+    <div class="idea-txt">Le résultat de chaque étape est rangé dans une boîte. À chaque nouveau nombre choisi, <b>le contenu des boîtes change</b>, mais <b>le programme reste le même</b>.</div>
+  </div>
+
+  <!-- EXO 3 -->
+  <div class="exo-card" id="exo3">
+    <div class="exo-tag purple">🧮 Exercice 3 — Un programme, des boîtes</div>
+    <div class="exo-score" id="star-3"></div>
+    <p class="exo-prompt">Clique sur <b>Exécuter</b> pour avancer d'une étape. Lis ce que fait chaque étape.</p>
+    <div id="ide3"></div>
+    <div class="fill-line">1️⃣ Exécute le programme avec <b>trois nombres de ton choix</b>. Complète le tableau.</div>
+    <table class="clients"><thead><tr><th></th><th>Nombre choisi</th><th>Le lutin dit</th></tr></thead><tbody id="tc3"></tbody></table>
+    <div class="fill-line">2️⃣ Quelle boîte stocke le résultat de chaque étape ?</div>
+    <table class="clients"><tbody id="ts3"></tbody></table>
+    <div class="btn-row">
+      <button class="btn purple" onclick="checkExo3()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h3')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h3">Relis le journal d'exécution : à chaque étape, il dit quelle boîte stocke le résultat.</div>
+    <div class="feedback" id="fb3"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 4 -->
+  <div class="exo-card" id="exo4">
+    <div class="exo-tag purple">🏷️ Exercice 4 — Des boîtes appelées \(x\), \(y\), \(z\)</div>
+    <div class="exo-score" id="star-4"></div>
+    <p class="exo-prompt">C'est le programmeur qui choisit le nom des boîtes. Ici : \(x\), \(y\), \(z\) et résultat.</p>
+    <div id="ide4"></div>
+    <div class="fill-line">1️⃣ Exécute le programme avec <b>trois nombres de ton choix</b>. Complète le tableau.</div>
+    <table class="clients"><thead><tr><th></th><th>Nombre choisi</th><th>Le lutin dit</th></tr></thead><tbody id="tc4"></tbody></table>
+    <div class="fill-line">2️⃣ Quelle boîte stocke le résultat de chaque étape ?</div>
+    <table class="clients"><tbody id="ts4"></tbody></table>
+    <div class="btn-row">
+      <button class="btn purple" onclick="checkExo4()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h4')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h4">Relis le journal d'exécution : à chaque étape, il dit quelle boîte stocke le résultat.</div>
+    <div class="feedback" id="fb4"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 5 -->
+  <div class="exo-card" id="exo5">
+    <div class="exo-tag purple">♻️ Exercice 5 — Une boîte qui sert plusieurs fois</div>
+    <div class="exo-score" id="star-5"></div>
+    <p class="exo-prompt">Ce programme n'utilise que deux boîtes orange.</p>
+    <div id="ide5"></div>
+    <div class="fill-line">1️⃣ Exécute le programme avec <b>trois nombres de ton choix</b>. Complète le tableau.</div>
+    <table class="clients"><thead><tr><th></th><th>Nombre choisi</th><th>Le lutin dit</th></tr></thead><tbody id="tc5"></tbody></table>
+    <div class="fill-line">2️⃣ Quelle boîte stocke le résultat de chaque étape ?</div>
+    <table class="clients"><tbody id="ts5"></tbody></table>
+    <div class="fill-line">3️⃣ On choisit <b>4</b>. Que contient la boîte <span class="s-rep">nombre</span> juste après l'étape 3 ? <input class="fi" id="e5c" placeholder="?"></div>
+    <div class="btn-row">
+      <button class="btn purple" onclick="checkExo5()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h5')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h5">Quand on range une nouvelle valeur dans une boîte, l'ancienne est effacée. Exécute avec 4 et lis le journal.</div>
+    <div class="feedback" id="fb5"></div>
+  </div>
+</div>
+
+<!-- ═════════ SECTION 3 : COMPLÉTER ═════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num" style="background:var(--variable-bg);color:var(--variable-dk);">3</div>
+    <div class="section-titre" style="color:var(--variable-dk);">Compléter un programme de calcul</div>
+  </div>
+  <span class="section-niveau" style="background:var(--variable-bg);color:var(--variable-dk);">🟠 Je complète</span>
+
+  <div class="idea orange">
+    <div class="idea-ico">⏳</div>
+    <div class="idea-txt">Un programme est écrit <b>avant</b> qu'on choisisse le nombre. Il doit marcher <b>pour tous les nombres</b>.</div>
+  </div>
+
+  <!-- EXO 6 -->
+  <div class="exo-card" id="exo6">
+    <div class="exo-tag var">🧩 Exercice 6 — La case du double</div>
+    <div class="exo-score" id="star-6"></div>
+    <p class="exo-prompt">Il manque une case dans le programme Scratch.</p>
+    <div id="ide6"></div>
+    <div class="fill-line">1️⃣ L'étape 2 multiplie le nombre choisi par 2. Quelle boîte stocke le nombre choisi ? <input class="fi nm" id="e6c" placeholder="boîte"></div>
+    <div class="fill-line">2️⃣ Remplis la case du programme, puis exécute-le avec plusieurs nombres.</div>
+    <div class="btn-row">
+      <button class="btn var" onclick="checkExo6()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h6')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h6">Exécute le programme : le journal dit dans quelle boîte est rangé le nombre choisi.</div>
+    <div class="feedback" id="fb6"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 7 -->
+  <div class="exo-card" id="exo7">
+    <div class="exo-tag var">🧩 Exercice 7 — Trois cases</div>
+    <div class="exo-score" id="star-7"></div>
+    <p class="exo-prompt">Il manque trois cases dans le programme Scratch.</p>
+    <div id="ide7"></div>
+    <div class="fill-line">1️⃣ Quelle boîte stocke le nombre de départ ? <input class="fi nm" id="e7a" placeholder="boîte"></div>
+    <div class="fill-line">2️⃣ Quelle boîte stocke le résultat de l'étape 2 ? <input class="fi nm" id="e7b" placeholder="boîte"></div>
+    <div class="fill-line">3️⃣ Remplis les trois cases du programme, puis exécute-le avec plusieurs nombres.</div>
+    <div class="btn-row">
+      <button class="btn var" onclick="checkExo7()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h7')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h7">Les cases sont dans l'ordre du programme. À l'étape 3, on a besoin du résultat de l'étape 2 et du nombre de départ.</div>
+    <div class="feedback" id="fb7"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 8 -->
+  <div class="exo-card" id="exo8">
+    <div class="exo-tag var">🐛 Exercice 8 — Le programme de Léa</div>
+    <div class="exo-score" id="star-8"></div>
+    <p class="exo-prompt">Léa a testé son programme avec 5 : le lutin a dit 10. Elle est ravie…</p>
+    <div id="ide8"></div>
+    <div class="fill-line">1️⃣ Exécute son programme avec <b>8</b>. Que dit le lutin ? <input class="fi" id="e8a" placeholder="?"></div>
+    <div class="fill-line">2️⃣ Corrige la case de Léa.</div>
+    <div class="btn-row">
+      <button class="btn var" onclick="checkExo8()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h8')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h8">Les boîtes de Léa ne s'appellent pas comme dans l'exercice 6 : regarde sa mémoire.</div>
+    <div class="feedback" id="fb8"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 9 -->
+  <div class="exo-card" id="exo9">
+    <div class="exo-tag var">✍️ Exercice 9 — À toi d'écrire</div>
+    <div class="exo-score" id="star-9"></div>
+    <p class="exo-prompt">Toutes les cases du programme Scratch sont vides.</p>
+    <div id="ide9"></div>
+    <div class="fill-line">1️⃣ Remplis toutes les cases : un nombre ou le nom d'une boîte.</div>
+    <div class="btn-row">
+      <button class="btn var" onclick="checkExo9()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h9')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h9">Pour chaque case : « cette valeur est-elle la même quel que soit le nombre choisi ? » Si oui, c'est un nombre. Sinon, c'est une boîte.</div>
+    <div class="feedback" id="fb9"></div>
+  </div>
+</div>
+
+<!-- ═════════ SECTION 4 : BOUCLES ═════════ -->
+<div class="section">
+  <div class="section-header">
+    <div class="section-num" style="background:var(--control-bg);color:var(--control-dk);">4</div>
+    <div class="section-titre" style="color:var(--control-dk);">Une boîte qui change à chaque tour</div>
+  </div>
+  <span class="section-niveau" style="background:var(--control-bg);color:var(--control-dk);">🟡 Je programme</span>
+
+  <div class="idea yellow">
+    <div class="idea-ico">🔁</div>
+    <div class="idea-txt">Dans une boucle, une boîte peut <b>changer à chaque tour</b>. Un nombre écrit dans le programme, lui, <b>ne change jamais</b>.</div>
+  </div>
+
+  <!-- EXO 10 -->
+  <div class="exo-card" id="exo10">
+    <div class="exo-tag orange">🔢 Exercice 10 — Compter jusqu'à 5</div>
+    <div class="exo-score" id="star-10"></div>
+    <p class="exo-prompt">Le lutin doit dire 1, 2, 3, 4, 5.</p>
+    <div id="ide10"></div>
+    <div class="fill-line">1️⃣ Exécute le programme. Quelle boîte augmente de 1 à chaque tour ? <input class="fi nm" id="e10a" placeholder="boîte"></div>
+    <div class="fill-line">2️⃣ Remplis la case du programme pour que le lutin compte.</div>
+    <div class="btn-row">
+      <button class="btn orange" onclick="checkExo10()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h10')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h10">Le lutin doit dire 1 au tour 1, 2 au tour 2, 3 au tour 3… Quelle boîte contient justement ces nombres ?</div>
+    <div class="feedback" id="fb10"></div>
+  </div>
+
+  <hr class="sep">
+
+  <!-- EXO 11 -->
+  <div class="exo-card" id="exo11">
+    <div class="exo-tag orange">✖️ Exercice 11 — Réciter une table</div>
+    <div class="exo-score" id="star-11"></div>
+    <p class="exo-prompt">Le lutin doit réciter le début de la table du nombre choisi. Avec 7 : 7, 14, 21, 28, 35.</p>
+    <div id="ide11"></div>
+    <div class="fill-line">1️⃣ À chaque tour, le lutin dit : nombre choisi × numéro du tour. Quelle boîte stocke le nombre choisi ? <input class="fi nm" id="e11a" placeholder="boîte"> Et le numéro du tour ? <input class="fi nm" id="e11b" placeholder="boîte"></div>
+    <div class="fill-line">2️⃣ Remplis les deux cases du programme.</div>
+    <div class="btn-row">
+      <button class="btn orange" onclick="checkExo11()">✔ Vérifier</button>
+      <button class="btn-outline" onclick="toggleHint('h11')">💡 Indice</button>
+    </div>
+    <div class="hint-box" id="h11">Exécute le programme : le journal dit où est rangé le nombre choisi, et quelle boîte augmente de 1 à chaque tour.</div>
+    <div class="feedback" id="fb11"></div>
+  </div>
+</div>
+
+<div class="score-final">
+  <div class="score-num" id="score-num">0 / 11</div>
+  <div class="score-label">exercices réussis</div>
+  <div class="score-msg" id="score-msg">Commence les exercices pour voir ton score !</div>
+  <div class="score-sub" id="score-sub"></div>
+</div>
+
+</div>
+<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
+<script>
+/* ══ ICÔNES ══ */
+var FLAG_SVG='<svg width="15" height="16" viewBox="0 0 28 30" style="vertical-align:-2px;"><path d="M5 2 L5 28" stroke="#2E8B22" stroke-width="3" stroke-linecap="round"/><path d="M6.5 3 C 11 0.5, 15 5, 20 3 L 23.5 3 L 23.5 15.5 C 19 17.5, 15 13, 9 15.8 L 6.5 15.8 Z" fill="#43C22F" stroke="#2E8B22" stroke-width="0.8" stroke-linejoin="round"/></svg>';
+var STOP_SVG='<svg width="15" height="15" viewBox="0 0 14 14"><polygon points="4,0.5 10,0.5 13.5,4 13.5,10 10,13.5 4,13.5 0.5,10 0.5,4" fill="#EC5959" stroke="#B84848"/></svg>';
+var LOOP_SVG='<svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;"><path d="M17 3l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 7H8a5 5 0 0 0 0 10h2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+function fillIcons(root){
+  (root||document).querySelectorAll('.flag').forEach(function(el){if(!el.innerHTML)el.innerHTML=FLAG_SVG;});
+  (root||document).querySelectorAll('.stop-ico').forEach(function(el){if(!el.innerHTML)el.innerHTML=STOP_SVG;});
+}
+
+/* ══ SCORE ══ */
+var TOTAL=11,done={},tried={};
+function succeed(n){done[n]=true;var e=document.getElementById('star-'+n);if(e)e.textContent='⭐';updateProgress();}
+function fail(n){if(!done[n])tried[n]=true;updateProgress();}
+function updateProgress(){
+  var keys=Object.keys(done),n=keys.length,first=keys.filter(function(k){return !tried[k];}).length;
+  document.getElementById('prog-label').textContent=n+' / '+TOTAL+' exercices';
+  document.getElementById('prog-fill').style.width=(n/TOTAL*100)+'%';
+  var dots=document.getElementById('prog-dots');dots.innerHTML='';
+  for(var i=1;i<=TOTAL;i++){var d=document.createElement('div');d.className='pdot'+(done[i]?' done':'');dots.appendChild(d);}
+  document.getElementById('score-num').textContent=n+' / '+TOTAL;
+  document.getElementById('score-sub').textContent=n?('dont '+first+' réussi'+(first>1?'s':'')+' du premier coup'):'';
+  var m=document.getElementById('score-msg');
+  if(n===0)m.textContent='Commence les exercices pour voir ton score !';
+  else if(n<4)m.textContent='Bon début, continue ! 💪';
+  else if(n<8)m.textContent='Super, tu sais qui stocke quoi ! 🎉';
+  else if(n<TOTAL)m.textContent='Presque parfait, encore un effort ! 🌟';
+  else m.textContent='🏆 Score parfait ! Bravo !';
+}
+function toggleHint(id){var e=document.getElementById(id);if(e)e.classList.toggle('show');}
+
+/* ══ OUTILS ══ */
+function fmt(n){if(typeof n!=='number')return String(n);if(isNaN(n))return '?';return String(Math.round(n*1e6)/1e6).replace('.',',').replace('-','−');}
+function parseNum(s){s=String(s).trim().replace(',','.').replace('−','-');if(s===''||isNaN(Number(s)))return NaN;return Number(s);}
+function norm(s){return String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'');}
+function isNum(s){return !isNaN(parseNum(s));}
+var SYM={'+':'+','-':'−','*':'×','/':'÷'};
+
+/* ══ DESCRIPTION DES PROGRAMMES ══ */
+function V(n){return {v:n};}
+var ANS={ans:1};
+function OP(a,o,b){return {op:o,a:a,b:b};}
+var SID=0;
+function S(pre){return {slot:'sl'+(++SID),pre:pre||''};}   /* case blanche : un nombre OU le nom d'une boîte */
+function FLAGB(){return {k:'flag'};}
+function ASK(q,lbl){return {k:'ask',q:q||'Choisis un nombre',lbl:lbl||'Nombre choisi'};}
+function SET(v,e){return {k:'set',v:v,e:e};}
+function CHG(v,e){return {k:'chg',v:v,e:e};}
+function SAY(e,t){return {k:'say',e:e,t:t?1:0};}
+function REP(n,body){return {k:'rep',n:n,body:body};}
+function T(n,b){b.st=n;return b;}   /* le bloc fait l'étape n du programme de calcul */
+
+/* ══ RENDU ══ */
+function rE(e){
+  if(typeof e==='number')return '<span class="s-val">'+fmt(e)+'</span>';
+  if(e.v)return '<span class="s-rep">'+e.v+'</span>';
+  if(e.ans)return '<span class="s-sense">réponse</span>';
+  if(e.slot)return '<input class="s-slot" id="'+e.slot+'" value="'+e.pre+'" placeholder="?" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="text" enterkeyhint="done">';
+  if(e.op)return '<span class="s-op">'+rE(e.a)+'<b class="s-opsym">'+e.op+'</b>'+rE(e.b)+'</span>';
+  return '';
+}
+var UID=0;
+function rHead(b){
+  if(b._id==null)b._id=++UID;
+  var a=' data-i="'+b._id+'"',tag=(b.st&&b.k!=='ask')?'<span class="stp" title="étape '+b.st+'">'+b.st+'</span>':'';
+  switch(b.k){
+    case 'flag':return '<div'+a+' class="s-block event hat"><span class="flag"></span> quand est cliqué</div>';
+    case 'ask':return '<div'+a+' class="s-block sensing">demander <span class="s-val s-txt">'+b.q+'</span> et attendre</div>';
+    case 'set':return '<div'+a+' class="s-block variable">mettre <span class="s-drop">'+b.v+' ▾</span> à '+rE(b.e)+tag+'</div>';
+    case 'chg':return '<div'+a+' class="s-block variable">ajouter '+rE(b.e)+' à <span class="s-drop">'+b.v+' ▾</span>'+tag+'</div>';
+    case 'say':return '<div'+a+' class="s-block looks">dire '+rE(b.e)+(b.t?' pendant <span class="s-val">1</span> secondes':'')+'</div>';
+    case 'rep':return '<div'+a+' class="s-block control c-top">répéter '+rE(b.n)+' fois <span class="tour-badge"></span></div>';
+  }
+  return '';
+}
+function rStack(code,ctx){
+  ctx=ctx||{};
+  return code.map(function(b){
+    var cap='';
+    if(ctx.steps&&b.st&&b.st!==ctx.last){ctx.last=b.st;cap='<div class="stcap" data-st="'+b.st+'"><b>'+b.st+'</b><span>'+ctx.steps[b.st-1]+'</span></div>';}
+    if(b.k==='rep')return cap+'<div class="c-wrap">'+rHead(b)+'<div class="c-mid"><div class="c-arm"></div><div class="c-body">'+rStack(b.body,ctx)+'</div></div><div class="c-bot">'+LOOP_SVG+'</div></div>';
+    return cap+rHead(b);
+  }).join('');
+}
+function listAsks(code,out){code.forEach(function(b){if(b.k==='ask'){b.ai=out.length;out.push(b);}if(b.body)listAsks(b.body,out);});return out;}
+
+/* ══ EXÉCUTION ══ */
+function SErr(kind,slot,raw){this.kind=kind;this.slot=slot;this.raw=raw;}
+function slotTarget(e,st){   /* ce que désigne une case : {num} ou {box} */
+  var raw=document.getElementById(e.slot).value.trim();
+  if(raw==='')throw new SErr('empty',e.slot,raw);
+  if(isNum(raw))return {num:parseNum(raw)};
+  var k=norm(raw);
+  if(k==='reponse'&&st.hasAsk)return {box:'__ans'};
+  for(var name in st.vars)if(norm(name)===k)return {box:name};
+  throw new SErr('unknown',e.slot,raw);
+}
+function boxVal(st,box){return box==='__ans'?st.answer:st.vars[box];}
+function evE(e,st){
+  if(typeof e==='number')return e;
+  if(e.v){st.reads.push(e.v);return st.vars[e.v];}
+  if(e.ans){st.reads.push('__ans');return st.answer;}
+  if(e.slot){var t=slotTarget(e,st);if(t.box){st.reads.push(t.box);return boxVal(st,t.box);}return t.num;}
+  if(e.op){
+    var a=evE(e.a,st),b=evE(e.b,st);
+    if(e.op==='+')return a+b;if(e.op==='-')return a-b;if(e.op==='*')return a*b;return b===0?NaN:a/b;
+  }
+  return NaN;
+}
+function repN(b,st){var n=evE(b.n,st);if(isNaN(n)||n<0)return 0;return Math.min(Math.floor(n),30);}
+function* gen(code,st){
+  for(var i=0;i<code.length;i++){
+    var b=code[i];
+    if(b.k==='rep'){
+      var n=repN(b,st);
+      for(var t=1;t<=n;t++){yield {b:b,t:t,n:n};yield* gen(b.body,st);}
+      if(n===0)yield {b:b,t:0,n:0};
+    }else yield {b:b};
+  }
+}
+function newState(prog,answers){
+  var st={vars:{},answer:0,answers:answers||[],given:[],says:[],done:false,hasAsk:prog.asks.length>0,reads:[],write:null,written:{}};
+  prog.vars.forEach(function(v){st.vars[v]=0;});
+  return st;
+}
+function execB(b,st){
+  if(b.k==='ask'){st.answer=st.answers[b.ai];st.write='__ans';}
+  else if(b.k==='set'){st.vars[b.v]=evE(b.e,st);st.write=b.v;}
+  else if(b.k==='chg'){st.reads.push(b.v);st.vars[b.v]=st.vars[b.v]+evE(b.e,st);st.write=b.v;}
+  else if(b.k==='say'){var v=evE(b.e,st);st.says.push(v);return v;}
+}
+function runHeadless(prog,answers){
+  var st=newState(prog,answers),it=gen(prog.code,st),steps=0;
+  try{for(var r=it.next();!r.done;r=it.next()){if(r.value.b.k!=='rep')execB(r.value.b,st);if(++steps>3000)break;}}
+  catch(e){if(e instanceof SErr)return {err:e,says:st.says};throw e;}
+  return {says:st.says};
+}
+
+/* ══ JOURNAL : ce que fait chaque étape, en clair ══ */
+function chip(box){return box==='__ans'?'<span class="s-sense">réponse</span>':'<span class="s-rep">'+box+'</span>';}
+function nameStr(e,st){
+  if(typeof e==='number')return fmt(e);
+  if(e.v)return chip(e.v);
+  if(e.ans)return chip('__ans');
+  if(e.slot){var t=slotTarget(e,st);return t.box?chip(t.box):fmt(t.num);}
+  if(e.op)return nameStr(e.a,st)+' '+SYM[e.op]+' '+nameStr(e.b,st);
+  return '?';
+}
+function valStr(e,st){
+  if(typeof e==='number')return fmt(e);
+  if(e.v)return fmt(st.vars[e.v]);
+  if(e.ans)return fmt(st.answer);
+  if(e.slot){var t=slotTarget(e,st);return fmt(t.box?boxVal(st,t.box):t.num);}
+  if(e.op)return valStr(e.a,st)+' '+SYM[e.op]+' '+valStr(e.b,st);
+  return '?';
+}
+function isConst(e){return typeof e==='number'||(e.slot&&isNum(document.getElementById(e.slot).value));}
+function exprLine(e,st,res){
+  if(isConst(e))return '<b>'+fmt(res)+'</b>';
+  if(!e.op)return nameStr(e,st)+' = <b>'+fmt(res)+'</b>';
+  return nameStr(e,st)+' = '+valStr(e,st)+' = <b>'+fmt(res)+'</b>';
+}
+function stepLabel(b){if(!b.st)return '';return b.st===1?'le nombre choisi':'le résultat de l’étape '+b.st;}
+function log(ide,html,cls){
+  var ol=ide.host.querySelector('.journal ol');
+  var emp=ide.host.querySelector('.journal-empty');if(emp)emp.style.display='none';
+  ol.querySelectorAll('li.now').forEach(function(li){li.classList.remove('now');});
+  var li=document.createElement('li');li.className='now'+(cls?' '+cls:'');li.innerHTML=html;ol.appendChild(li);
+  ol.scrollTop=ol.scrollHeight;
+  var ll=ide.host.querySelector('.lastline');ll.innerHTML=html;ll.className='lastline'+(cls?' '+cls:'');
+}
+
+/* ══ ÉDITEUR : PROGRAMME ÉCRIT | SCRATCH | SCÈNE + MÉMOIRE ══ */
+var IDES={};
+function mountIDE(id,prog,opts){
+  opts=opts||{};
+  prog.asks=listAsks(prog.code,[]);
+  var host=document.getElementById(id),hasAsk=prog.asks.length>0;
+  var boxes=prog.vars.map(function(v){return '<div class="mbox" data-var="'+v+'"><span class="mflag"></span><span class="s-rep">'+v+'</span><div class="mval">0</div></div>';}).join('');
+  if(hasAsk)boxes+='<div class="mbox ans" data-var="__ans"><span class="mflag"></span><span class="s-sense">réponse</span><div class="mval"></div></div>';
+  var pc=prog.steps?'<div class="pcalc"><div class="pc-title">📝 Programme de calcul</div><ol>'+
+    prog.steps.map(function(s,i){return '<li data-st="'+(i+1)+'"><b>'+(i+1)+'</b><span>'+s+'</span></li>';}).join('')+'</ol></div>':'';
+  host.innerHTML='<div class="ide'+(pc?' with-pc':'')+(opts.locked?' locked':'')+'">'+pc+
+    '<div class="scratch-workspace" data-label="'+(opts.label||'Programme Scratch')+'"><div class="block-stack">'+rStack(prog.code,{steps:prog.steps,last:0})+'</div></div>'+
+    '<div class="side">'+
+      '<div class="stage"><div class="stage-bar"><span class="flag" title="Exécuter"></span><span class="stop-ico" title="Arrêter"></span><span class="stage-title">Scène</span></div>'+
+      '<div class="stage-area"><div class="sprite"><div class="bubble"></div><span class="cat">🐱</span></div><div class="askbar"></div></div></div>'+
+      '<div class="memory"><div class="mem-title">🧠 Mémoire du programme</div><div class="mem-lock">🔒 Trouve d’abord les boîtes du programme : la mémoire apparaîtra ici.</div><div class="mem-grid">'+boxes+'</div>'+
+      '<div class="mem-legend"><b style="color:var(--variable-dk)">rangé</b> : la boîte reçoit une valeur · <b style="color:var(--motion-dk)">lu</b> : le bloc utilise sa valeur</div>'+
+      '<div class="hist" style="display:none"><div class="hist-title">📜 Exécutions précédentes</div><table><thead><tr>'+
+        (hasAsk?'<th class="ch">choisi</th>':'')+prog.vars.map(function(v){return '<th>'+v+'</th>';}).join('')+'<th>dit</th></tr></thead><tbody></tbody></table></div></div>'+
+    '</div>'+
+    '<div class="ide-ctrl"><div class="ask-inline"></div><button class="btn run">▶ Exécuter</button><div class="lastline"></div></div>'+
+    '<div class="journal"><div class="journal-title">📖 Ce que fait le programme</div><div class="journal-empty">Clique sur Exécuter : chaque clic fait une étape.</div><ol></ol></div></div>';
+  fillIcons(host);
+  var ide={id:id,prog:prog,host:host,st:null,it:null,sample:opts.ans||[],waiting:null,running:false};IDES[id]=ide;
+  host.querySelector('.run').onclick=function(){clickRun(id);};
+  host.querySelector('.stage-bar .flag').onclick=function(){clickRun(id);};
+  host.querySelector('.stage-bar .stop-ico').onclick=function(){resetIDE(id);};
+  host.querySelectorAll('.s-slot').forEach(function(inp){
+    inp.addEventListener('input',function(){resetIDE(id);this.classList.remove('correct','wrong');host.querySelector('.scratch-workspace').classList.remove('ws-ok','ws-ko');});
+  });
+  resetIDE(id);
+}
+function unlockIDE(id){IDES[id].host.querySelector('.ide').classList.remove('locked');}
+function setBtn(ide){
+  var b=ide.host.querySelector('.run');
+  b.classList.toggle('wait',!!ide.waiting);
+  b.textContent=ide.waiting?'⌨️ Tape ton nombre':(ide.running?'⏭ Étape suivante':(ide.st&&ide.st.done?'▶ Exécuter à nouveau':'▶ Exécuter'));
+}
+function clickRun(id){
+  var ide=IDES[id];
+  if(ide.host.querySelector('.ide').classList.contains('locked'))return;
+  if(ide.waiting){shakeAsk(ide);return;}
+  if(!ide.running){
+    resetIDE(id);ide.running=true;
+    if(window.innerWidth<=700){
+      var ws=ide.host.querySelector('.scratch-workspace'),top=ws.getBoundingClientRect().top,bar=document.querySelector('.progress-bar-wrap').offsetHeight;
+      if(Math.abs(top-bar-8)>24)window.scrollTo({top:window.pageYOffset+top-bar-8,behavior:'smooth'});
+    }
+  }
+  stepIDE(id);setBtn(ide);
+}
+function hl(ide,bid){ide.host.querySelectorAll('[data-i]').forEach(function(el){el.classList.toggle('running',+el.dataset.i===bid);});}
+function hlStep(ide,n){ide.host.querySelectorAll('.pcalc li,.stcap').forEach(function(li){li.classList.toggle('on',+li.dataset.st===n);});}
+function setBox(ide,name,val,empty){
+  var b=ide.host.querySelector('.mbox[data-var="'+name+'"]');if(!b)return;
+  var mv=b.querySelector('.mval');mv.textContent=(val===''?'':fmt(val));mv.classList.toggle('empty',!!empty);
+}
+function markBoxes(ide,reads,write){
+  ide.host.querySelectorAll('.mbox').forEach(function(b){
+    var n=b.dataset.var,isW=(n===write),isR=!isW&&reads.indexOf(n)>=0;
+    b.classList.remove('w','r');void b.offsetWidth;
+    if(isW){b.classList.add('w');b.querySelector('.mflag').textContent='rangé';}
+    else if(isR){b.classList.add('r');b.querySelector('.mflag').textContent='lu';}
+  });
+}
+function resetIDE(id){
+  var ide=IDES[id];
+  ide.waiting=null;ide.running=false;
+  ide.st=newState(ide.prog,[]);
+  ide.it=gen(ide.prog.code,ide.st);
+  ide.prog.vars.forEach(function(v){setBox(ide,v,0,true);});
+  setBox(ide,'__ans','',true);
+  markBoxes(ide,[],null);
+  ide.host.querySelector('.bubble').classList.remove('show','err');
+  var ab=ide.host.querySelector('.askbar');ab.className='askbar';ab.innerHTML='';
+  ide.host.querySelectorAll('.tour-badge').forEach(function(t){t.textContent='';t.classList.remove('on');});
+  ide.host.querySelector('.journal ol').innerHTML='';
+  ide.host.querySelector('.lastline').innerHTML='';
+  var ai=ide.host.querySelector('.ask-inline');ai.innerHTML='';ai.classList.remove('show');
+  var emp=ide.host.querySelector('.journal-empty');if(emp)emp.style.display='';
+  hl(ide,-1);hlStep(ide,-1);setBtn(ide);
+}
+function showBubble(ide,txt,err){
+  var bub=ide.host.querySelector('.bubble');
+  bub.classList.remove('show','err');bub.textContent=txt;void bub.offsetWidth;
+  bub.classList.add('show');if(err)bub.classList.add('err');
+}
+function showErr(ide,e){
+  if(!(e instanceof SErr))throw e;
+  ide.st.done=true;ide.running=false;
+  var msg=e.kind==='empty'?'Une case est vide 🤔':'Je n’ai pas de boîte « '+e.raw+' » 🤔';
+  showBubble(ide,msg,true);
+  log(ide,'⚠️ '+(e.kind==='empty'?'Une case du programme est vide : le lutin ne peut pas calculer.':'Ce programme n’a pas de boîte « '+e.raw+' ». Ses boîtes sont dans la mémoire.'),'err');
+  var s=document.getElementById(e.slot);if(s){s.classList.remove('wrong');void s.offsetWidth;s.classList.add('wrong');}
+  setBtn(ide);
+}
+/* « demander … et attendre » : le lutin attend vraiment que l'élève tape un nombre */
+function askBox(ide){return window.innerWidth<=960?ide.host.querySelector('.ask-inline'):ide.host.querySelector('.askbar');}
+function openAsk(ide,b){
+  ide.waiting=b;
+  var ab=askBox(ide);
+  ab.innerHTML='<input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Tape un nombre…"><button type="button" title="Valider">✔</button>';
+  ab.className=(ab.classList.contains('ask-inline')?'ask-inline':'askbar')+' show wait';
+  var inp=ab.querySelector('input');
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();submitAsk(ide);}});
+  ab.querySelector('button').onclick=function(){submitAsk(ide);};
+  try{inp.focus({preventScroll:true});}catch(_){inp.focus();}
+}
+function shakeAsk(ide){var ab=ide.host.querySelector('.ask-inline.show')||ide.host.querySelector('.askbar');ab.classList.remove('shake');void ab.offsetWidth;ab.classList.add('shake');var i=ab.querySelector('input');if(i)i.focus();}
+function submitAsk(ide){
+  var ai=ide.host.querySelector('.ask-inline'),ab=ide.host.querySelector('.askbar');
+  var inp=(ai.querySelector('input')||ab.querySelector('input')),v=parseNum(inp?inp.value:'');
+  if(isNaN(v)){shakeAsk(ide);return;}
+  var st=ide.st;st.answer=v;st.given.push(v);
+  setBox(ide,'__ans',v);markBoxes(ide,[],'__ans');
+  ab.innerHTML=fmt(v)+' <span>✔</span>';ab.className='askbar show';ai.innerHTML='';ai.className='ask-inline';
+  ide.host.querySelector('.bubble').classList.remove('show');
+  log(ide,'📥 La boîte '+chip('__ans')+' stocke ce que tu as tapé : <b>'+fmt(v)+'</b>.');
+  ide.waiting=null;setBtn(ide);
+}
+function addHist(ide){
+  var h=ide.host.querySelector('.hist'),tb=h.querySelector('tbody'),st=ide.st;
+  var says=st.says.length>3?st.says.slice(0,2).map(fmt).join(', ')+', …, '+fmt(st.says[st.says.length-1]):(st.says.length?st.says.map(fmt).join(', '):'—');
+  var tr=document.createElement('tr');
+  tr.innerHTML=(ide.prog.asks.length?'<td class="ch">'+st.given.map(fmt).join(' ; ')+'</td>':'')+
+    ide.prog.vars.map(function(v){return '<td>'+fmt(st.vars[v])+'</td>';}).join('')+'<td class="dit">'+says+'</td>';
+  tb.insertBefore(tr,tb.firstChild);
+  while(tb.children.length>4)tb.removeChild(tb.lastChild);
+  h.style.display='';
+}
+function stepIDE(id){
+  var ide=IDES[id],st=ide.st,r;
+  st.reads=[];st.write=null;
+  try{r=ide.it.next();}catch(e){showErr(ide,e);return;}
+  if(r.done){
+    st.done=true;ide.running=false;hl(ide,-1);hlStep(ide,-1);markBoxes(ide,[],null);addHist(ide);
+    log(ide,'🏁 Fin du programme.');return;
+  }
+  var item=r.value,b=item.b;hl(ide,b._id);hlStep(ide,b.st||-1);
+  if(b.k==='flag'){log(ide,'🚩 Le programme démarre. Les boîtes sont vides : elles valent 0.');return;}
+  if(b.k==='rep'){
+    markBoxes(ide,st.reads,null);
+    var badge=ide.host.querySelector('[data-i="'+b._id+'"] .tour-badge');
+    if(badge){badge.textContent=item.n?('tour '+item.t+' / '+item.n):'0 tour';badge.classList.remove('on');void badge.offsetWidth;badge.classList.add('on');}
+    log(ide,item.n?'🔁 Tour <b>'+item.t+'</b> sur '+item.n+'.':'🔁 0 tour : on saute la boucle.');
+    return;
+  }
+  if(b.k==='ask'){showBubble(ide,b.q);markBoxes(ide,[],null);log(ide,'❓ Le lutin demande « '+b.q+' ». Tape ta réponse.');openAsk(ide,b);return;}
+  var ab=ide.host.querySelector('.askbar');ab.className='askbar';ab.innerHTML='';
+  if(b.k!=='say')ide.host.querySelector('.bubble').classList.remove('show','err');
+  var v,line;
+  try{
+    if(b.k==='set'){
+      var prev=st.vars[b.v],was=st.written[b.v],lab=stepLabel(b);
+      var names=nameStr(b.e,st),vals=valStr(b.e,st),cst=isConst(b.e),op=!!b.e.op;
+      execB(b,st);st.written[b.v]=1;
+      var res=st.vars[b.v];
+      var ex=cst?'<b>'+fmt(res)+'</b>':(op?names+' = '+vals+' = <b>'+fmt(res)+'</b>':names+' = <b>'+fmt(res)+'</b>');
+      line='📦 La boîte '+chip(b.v)+' stocke '+(lab?lab+' : ':'')+ex+'.'+(was?' <span class="old">(l’ancienne valeur, '+fmt(prev)+', est effacée)</span>':'');
+    }else if(b.k==='chg'){
+      var p2=st.vars[b.v],add=valStr(b.e,st),nm=nameStr(b.e,st);
+      execB(b,st);st.written[b.v]=1;
+      line='📦 On ajoute '+nm+' à la boîte '+chip(b.v)+' : '+fmt(p2)+' + '+add+' = <b>'+fmt(st.vars[b.v])+'</b>.';
+    }else if(b.k==='say'){
+      var n2=nameStr(b.e,st),v2=valStr(b.e,st),c2=isConst(b.e),o2=!!b.e.op;
+      v=execB(b,st);
+      line=c2?'💬 Le lutin dit <b>'+fmt(v)+'</b>.':(o2?'💬 Le lutin dit '+n2+' = '+v2+' = <b>'+fmt(v)+'</b>.':'💬 Le lutin dit ce que contient la boîte '+n2+' : <b>'+fmt(v)+'</b>.');
+    }
+  }catch(e){showErr(ide,e);return;}
+  if(b.k==='set'||b.k==='chg')setBox(ide,b.v,st.vars[b.v]);
+  else if(b.k==='say')showBubble(ide,fmt(v));
+  markBoxes(ide,st.reads,st.write);
+  if(line)log(ide,line);
+}
+
+/* ══ VÉRIFICATION AVEC DES NOMBRES CACHÉS ══ */
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function hiddenTests(ide,range){
+  var n=ide.prog.asks.length;if(!n)return [];
+  var used=[ide.sample.join(',')],out=[],guard=0;
+  while(out.length<3&&guard++<300){
+    var t=[];for(var i=0;i<n;i++)t.push(rnd(range[0],range[1]));
+    var k=t.join(',');if(used.indexOf(k)>=0)continue;
+    if(ide.sample.some(function(s){return t.indexOf(s)>=0;}))continue;
+    used.push(k);out.push(t);
+  }
+  return out;
+}
+function descT(ide,t){return t.length?'avec '+t.map(fmt).join(' et '):'';}
+function sameSays(a,b){if(a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(!(Math.abs(a[i]-b[i])<1e-6))return false;return true;}
+function fmtSays(s){if(!s.length)return 'rien';return s.slice(0,5).map(fmt).join(', ')+(s.length>5?', …':'');}
+function flashWs(ide,ok){var ws=ide.host.querySelector('.scratch-workspace');ws.classList.remove('ws-ok','ws-ko');void ws.offsetWidth;ws.classList.add(ok?'ws-ok':'ws-ko');}
+function boxNames(ide){return ide.prog.vars.concat(ide.prog.asks.length?['réponse']:[]);}
+function checkProg(ideId,spec){
+  var ide=IDES[ideId],slots=[].slice.call(ide.host.querySelectorAll('.s-slot'));
+  slots.forEach(function(s){s.classList.remove('correct','wrong');});
+  function mark(list){list.forEach(function(s){void s.offsetWidth;s.classList.add('wrong');});flashWs(ide,false);}
+  var allowed=boxNames(ide).map(norm),empties=[],unknown=[];
+  slots.forEach(function(s){
+    var r=s.value.trim();
+    if(r==='')empties.push(s);else if(!isNum(r)&&allowed.indexOf(norm(r))<0)unknown.push(s);
+  });
+  if(empties.length){mark(empties);return {ok:false,msg:'remplis toutes les cases du programme.'};}
+  if(unknown.length){mark(unknown);return {ok:false,msg:'ce programme n’a pas de boîte « '+unknown[0].value.trim()+' ». Regarde sa mémoire : ses boîtes sont '+boxNames(ide).join(', ')+'.'};}
+  var tests=[ide.sample].concat(hiddenTests(ide,spec.range||[2,12]));
+  var res=tests.map(function(t){var r=runHeadless(ide.prog,t),exp=spec.expect(t);return {t:t,got:r.says,exp:exp,pass:!r.err&&sameSays(r.says,exp)};});
+  if(res.every(function(r){return r.pass;})){slots.forEach(function(s){s.classList.add('correct');});flashWs(ide,true);return {ok:true};}
+  flashWs(ide,false);
+  var d=spec.diag&&spec.diag(slots.map(function(s){return norm(s.value);}));
+  if(d)return {ok:false,msg:d};
+  var bad=res.filter(function(r){return !r.pass;})[0];
+  /* le lutin dit la même chose quel que soit le nombre choisi : un nombre a été écrit à la place d'une boîte */
+  var same=ide.prog.asks.length&&res.length>1&&res.every(function(r){return sameSays(r.got,res[0].got);})&&slots.some(function(s){return isNum(s.value);});
+  if(same)return {ok:false,msg:'le lutin dit toujours <b>'+fmtSays(res[0].got)+'</b>, quel que soit le nombre choisi. Une case contient un nombre qui devrait être le nom d’une boîte.'};
+  if(res[0].pass&&ide.prog.asks.length)
+    return {ok:false,msg:'ça marche '+descT(ide,res[0].t)+', mais pas '+descT(ide,bad.t)+' (le lutin dit '+fmtSays(bad.got)+' au lieu de '+fmtSays(bad.exp)+'). Une case contient un nombre qui change selon le nombre choisi : remplace-le par la boîte qui le contient.'};
+  return {ok:false,msg:(bad.t.length?descT(ide,bad.t)+', l':'L')+'e lutin dit <b>'+fmtSays(bad.got)+'</b> au lieu de <b>'+fmtSays(bad.exp)+'</b>. Exécute le programme et lis le journal.'};
+}
+
+/* ══ TABLEAUX ══ */
+function chosenRows(tbId,pre){
+  var h='';for(var i=1;i<=3;i++)h+='<tr><td>Essai '+i+'</td><td><input class="fi" id="'+pre+'c'+i+'" placeholder="?"></td><td><input class="fi" id="'+pre+'d'+i+'" placeholder="?"></td></tr>';
+  document.getElementById(tbId).innerHTML=h;
+}
+function stepRows(tbId,pre,steps){
+  document.getElementById(tbId).innerHTML=steps.map(function(s,i){
+    return '<tr><td class="stepcell"><b style="color:var(--looks-dk)">Étape '+(i+1)+'</b> : '+s+'</td><td><input class="fi nm" id="'+pre+'s'+(i+1)+'" placeholder="boîte"></td></tr>';
+  }).join('');
+}
+function markFi(el,ok){el.classList.remove('correct','wrong');void el.offsetWidth;el.classList.add(ok?'correct':'wrong');}
+function checkChosen(pre,f){
+  var vals=[],ok=true,empty=false,dup=false;
+  for(var i=1;i<=3;i++){
+    var c=document.getElementById(pre+'c'+i),d=document.getElementById(pre+'d'+i),cv=parseNum(c.value),dv=parseNum(d.value);
+    if(isNaN(cv)||isNaN(dv)){empty=true;if(isNaN(cv))markFi(c,false);if(isNaN(dv))markFi(d,false);ok=false;continue;}
+    if(vals.indexOf(cv)>=0){dup=true;markFi(c,false);ok=false;continue;}
+    vals.push(cv);
+    var g=Math.abs(f(cv)-dv)<1e-6;markFi(c,g);markFi(d,g);if(!g)ok=false;
+  }
+  var ko=empty?'choisis un nombre pour chaque essai, exécute le programme et note ce que dit le lutin.':
+         dup?'choisis trois nombres <b>différents</b>.':
+         'pour certains nombres, ce n’est pas ce que dit le lutin : exécute le programme avec ces nombres.';
+  return {ok:ok,ko:ko};
+}
+/* repérer les boîtes : nombre + noms (dans n'importe quel ordre) */
+function checkBoxes(nId,ids,expected,nSet){
+  var nEl=document.getElementById(nId),nv=parseNum(nEl.value),okN=nv===expected.length;markFi(nEl,okN);
+  var exp=expected.map(norm),seen=[],okNames=true;
+  ids.forEach(function(id){
+    var el=document.getElementById(id),k=norm(el.value);
+    if(k===''){el.classList.remove('correct','wrong');return;}
+    var g=exp.indexOf(k)>=0&&seen.indexOf(k)<0;if(g)seen.push(k);markFi(el,g);if(!g)okNames=false;
+  });
+  var hasAns=ids.some(function(id){return norm(document.getElementById(id).value)==='reponse';});
+  var allGood=ids.every(function(id){var k=norm(document.getElementById(id).value);return k===''||exp.indexOf(k)>=0;});
+  if(seen.length<exp.length)okNames=false;
+  var res=[{ok:okN,ko:nv===nSet?'il y a '+nSet+' blocs « mettre », mais certains rangent dans <b>la même</b> boîte. Compte les noms différents.':(nv===expected.length+1?'la boîte bleue réponse est une boîte spéciale de Scratch : on compte seulement les boîtes orange.':'compte les noms <b>différents</b> écrits dans les blocs « mettre … à ».')},
+           {ok:okNames,ko:hasAns?'réponse est la boîte spéciale de Scratch (en bleu) : on cherche seulement les boîtes orange.':(allGood?'il manque une boîte.':'écris les noms exactement comme dans le programme.')}];
+  return res;
+}
+function checkFills(pairs){var ok=true;pairs.forEach(function(p){var el=document.getElementById(p[0]),g=parseNum(el.value)===p[1];markFi(el,g);if(!g)ok=false;});return ok;}
+function checkNames(pairs){var ok=true;pairs.forEach(function(p){var el=document.getElementById(p[0]),g=p[1].indexOf(norm(el.value))>=0;markFi(el,g);if(!g)ok=false;});return ok;}
+function showFb(n,ok,msg){var fb=document.getElementById('fb'+n);fb.className='feedback show '+(ok?'ok':'ko');fb.innerHTML=msg;renderMath(fb);}
+function report(n,res,okMsg){
+  if(res.every(function(r){return r.ok;})){showFb(n,true,okMsg);succeed(n);return true;}
+  var lines=res.length===1?['❌ Pas encore : '+res[0].ko]:res.map(function(r,i){return r.ok?'✅ Question '+(i+1)+' : c’est juste !':'❌ Question '+(i+1)+' : '+r.ko;});
+  showFb(n,false,lines.join('<br>'));fail(n);return false;
+}
+/* qs : {f:[[id,nombre]]} | {nm:[[id,[noms acceptés]]]} | {ch:prefixe,fn} | {p:ideId,spec} */
+function checkQs(n,qs,okMsg){
+  return report(n,qs.map(function(q){
+    if(q.p){var r=checkProg(q.p,q.spec);return {ok:r.ok,ko:r.msg};}
+    if(q.ch)return checkChosen(q.ch,q.fn);
+    if(q.nm)return {ok:checkNames(q.nm),ko:q.ko};
+    return {ok:checkFills(q.f),ko:q.ko};
+  }),okMsg);
+}
+
+/* ══ PROGRAMMES ══ */
+var P1={vars:['départ','total'],steps:['Choisir un nombre.','Lui ajouter 4.','Multiplier le résultat par 3.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('départ',ANS)),T(2,SET('total',OP(V('départ'),'+',4))),T(3,SET('total',OP(V('total'),'*',3))),SAY(V('total'))]};
+var P2={vars:['a','b','c'],steps:['Choisir un nombre.','Le multiplier par lui-même.','Soustraire le nombre de départ.','Multiplier le résultat par 2.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('a',ANS)),T(2,SET('b',OP(V('a'),'*',V('a')))),T(3,SET('c',OP(V('b'),'-',V('a')))),T(4,SET('c',OP(V('c'),'*',2))),SAY(V('c'))]};
+var P3={vars:['nombre','somme','produit'],steps:['Choisir un nombre.','Ajouter 3.','Multiplier le résultat par 2.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('nombre',ANS)),T(2,SET('somme',OP(V('nombre'),'+',3))),T(3,SET('produit',OP(V('somme'),'*',2))),SAY(V('produit'))]};
+var P4={vars:['x','y','z','résultat'],steps:['Choisir un nombre.','Le multiplier par 5.','Soustraire 4 au résultat.','Multiplier le résultat par 2.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('x',ANS)),T(2,SET('y',OP(V('x'),'*',5))),T(3,SET('z',OP(V('y'),'-',4))),T(4,SET('résultat',OP(V('z'),'*',2))),SAY(V('résultat'))]};
+var P5={vars:['départ','nombre'],steps:['Choisir un nombre.','Ajouter 7.','Multiplier le résultat par 3.','Soustraire le nombre de départ.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('départ',ANS)),T(2,SET('nombre',OP(V('départ'),'+',7))),T(3,SET('nombre',OP(V('nombre'),'*',3))),T(4,SET('nombre',OP(V('nombre'),'-',V('départ')))),SAY(V('nombre'))]};
+var P6={vars:['nombre','résultat'],steps:['Choisir un nombre.','Le multiplier par 2.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('nombre',ANS)),T(2,SET('résultat',OP(S(),'*',2))),SAY(V('résultat'))]};
+var P7={vars:['nombre','somme','résultat'],steps:['Choisir un nombre.','Lui ajouter 6.','Multiplier le résultat par le nombre de départ.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('nombre',ANS)),T(2,SET('somme',OP(S(),'+',6))),T(3,SET('résultat',OP(S(),'*',S()))),SAY(V('résultat'))]};
+var P8={vars:['n','double'],steps:['Choisir un nombre.','Le multiplier par 2.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('n',ANS)),T(2,SET('double',OP(S('5'),'*',2))),SAY(V('double'))]};
+var P9={vars:['nombre'],steps:['Choisir un nombre.','Le multiplier par 4.','Soustraire 3 au résultat.'],
+  code:[FLAGB(),T(1,ASK()),T(1,SET('nombre',S())),T(2,SET('nombre',OP(S(),'*',S()))),T(3,SET('nombre',OP(S(),'-',S()))),SAY(S())]};
+var P10={vars:['compteur'],code:[FLAGB(),SET('compteur',0),REP(5,[CHG('compteur',1),SAY(S(),1)])]};
+var P11={vars:['nombre','compteur'],code:[FLAGB(),ASK(),SET('nombre',ANS),SET('compteur',0),REP(5,[CHG('compteur',1),SAY(OP(S(),'*',S()),1)])]};
+
+/* ══ CORRECTIONS ══ */
+var KO_STEP='relis le journal : à chaque étape, il dit quelle boîte stocke le résultat.';
+var RETIENS='<div class="retiens">📌 Le programme ne connaît pas le nombre à l’avance : dans la case, on écrit le <b>nom de la boîte</b> qui le contient.</div>';
+function checkExo1(){
+  if(report(1,checkBoxes('e1n',['e1a','e1b','e1c'],['départ','total'],3),
+    '✅ Bravo ! Deux boîtes : <b>départ</b> et <b>total</b>. La boîte total est utilisée deux fois. 🔓 La mémoire est débloquée : exécute le programme pour voir les boîtes se remplir.'))unlockIDE('ide1');
+}
+function checkExo2(){
+  if(report(2,checkBoxes('e2n',['e2a','e2b','e2c','e2d'],['a','b','c'],4),
+    '✅ Exact ! Trois boîtes : <b>a</b>, <b>b</b> et <b>c</b>. 🔓 La mémoire est débloquée : exécute le programme.'))unlockIDE('ide2');
+}
+function checkExo3(){
+  checkQs(3,[{ch:'x3',fn:function(n){return (n+3)*2;}},
+             {nm:[['x3s1',['nombre','reponse']],['x3s2',['somme']],['x3s3',['produit']]],ko:KO_STEP}],
+  '✅ Bravo ! Le programme n’a jamais changé : seul le contenu des boîtes change avec le nombre choisi.');
+}
+function checkExo4(){
+  checkQs(4,[{ch:'x4',fn:function(n){return (n*5-4)*2;}},
+             {nm:[['x4s1',['x','reponse']],['x4s2',['y']],['x4s3',['z']],['x4s4',['resultat']]],ko:KO_STEP}],
+  '✅ Exact ! Ici, les boîtes s’appellent x, y, z et résultat : c’est le programmeur qui choisit le nom.');
+}
+function checkExo5(){
+  checkQs(5,[{ch:'x5',fn:function(n){return (n+7)*3-n;}},
+             {nm:[['x5s1',['depart','reponse']],['x5s2',['nombre']],['x5s3',['nombre']],['x5s4',['nombre']]],ko:KO_STEP},
+             {f:[['e5c',33]],ko:'avec 4 : étape 2 → 4 + 7 = 11, étape 3 → on multiplie par 3.'}],
+  '✅ Bravo ! La boîte <b>nombre</b> sert aux étapes 2, 3 et 4 : à chaque fois, l’ancienne valeur est effacée. C’est pour ça que le nombre de départ est gardé dans une autre boîte, <b>départ</b> : on en a besoin à l’étape 4.');
+}
+function checkExo6(){
+  checkQs(6,[{nm:[['e6c',['nombre','reponse']]],ko:'exécute le programme : le journal dit dans quelle boîte est rangé le nombre choisi.'},
+             {p:'ide6',spec:{expect:function(a){return [2*a[0]];}}}],
+  '✅ Bravo ! Le nombre choisi change à chaque fois, mais il est toujours rangé dans la boîte <b>nombre</b>.'+RETIENS);
+}
+function checkExo7(){
+  checkQs(7,[{nm:[['e7a',['nombre','reponse']]],ko:'exécute le programme : le journal dit où est rangé le nombre choisi.'},
+             {nm:[['e7b',['somme']]],ko:'regarde le bloc qui porte le numéro 2 : dans quelle boîte range-t-il le résultat ?'},
+             {p:'ide7',spec:{expect:function(a){return [(a[0]+6)*a[0]];},
+               diag:function(v){if(v[1]==='nombre'&&v[2]==='nombre')return 'nombre × nombre oublie le « + 6 » : il est rangé dans la boîte somme.';
+                 if(v[1]==='somme'&&v[2]==='somme')return 'somme × somme : à l’étape 3, on multiplie par le <b>nombre de départ</b>.';}}}],
+  '✅ Parfait ! Chaque case contient une valeur qui change avec le nombre choisi : on écrit donc la boîte qui la stocke.');
+}
+function checkExo8(){
+  checkQs(8,[{f:[['e8a',10]],ko:'remets 5 dans la case de Léa, puis exécute avec 8.'},
+             {p:'ide8',spec:{expect:function(a){return [2*a[0]];}}}],
+  '✅ Bravo ! Avec 5 écrit dans la case, le lutin dit toujours 10. Chez Léa, le nombre choisi est rangé dans la boîte <b>n</b>.');
+}
+function checkExo9(){
+  checkQs(9,[{p:'ide9',spec:{expect:function(a){return [a[0]*4-3];},
+    diag:function(v){if(v[0]==='nombre')return 'au début, la boîte nombre est vide (elle vaut 0). Où est rangé ce que l’utilisateur vient de taper ?';}}}],
+  '✅ Bravo ! Ton programme marche pour n’importe quel nombre.');
+}
+function checkExo10(){
+  checkQs(10,[{nm:[['e10a',['compteur']]],ko:'exécute le programme et lis le journal : quelle boîte reçoit « + 1 » ?'},
+             {p:'ide10',spec:{expect:function(){return [1,2,3,4,5];},
+               diag:function(v){if(isNum(v[0]))return 'avec un nombre dans la case, le lutin dit toujours la même chose. Il faut une boîte qui change à chaque tour.';}}}],
+  '✅ Bravo ! La boîte compteur change à chaque tour : le lutin dit 1, 2, 3, 4, 5.');
+}
+function checkExo11(){
+  checkQs(11,[{nm:[['e11a',['nombre','reponse']],['e11b',['compteur']]],ko:'exécute le programme : quelle boîte garde le nombre choisi ? Laquelle change à chaque tour ?'},
+             {p:'ide11',spec:{expect:function(a){var r=[];for(var i=1;i<=5;i++)r.push(a[0]*i);return r;},
+               diag:function(v){if(isNum(v[0])||isNum(v[1]))return 'un nombre dans une case reste le même pour tous les nombres choisis et à chaque tour. Les deux cases sont des boîtes.';}}}],
+  '✅ Super ! nombre ne change pas, compteur vaut 1, 2, 3… : le lutin dit nombre × compteur.');
+}
+
+/* ══ LaTeX ══ */
+function renderMath(el){
+  el=el||document.body;
+  if(window.renderMathInElement){try{renderMathInElement(el,{delimiters:[{left:'\\(',right:'\\)',display:false}],throwOnError:false});return;}catch(e){}}
+  var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),n,list=[];
+  while((n=walker.nextNode()))if(/\\\(/.test(n.nodeValue))list.push(n);
+  list.forEach(function(t){
+    var h=t.nodeValue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\\\(([\s\S]+?)\\\)/g,function(m,a){return '<i style="font-family:serif">'+a+'</i>';});
+    var sp=document.createElement('span');sp.innerHTML=h;t.parentNode.replaceChild(sp,t);
+  });
+}
+
+/* ══ INIT ══ */
+fillIcons(document);
+document.getElementById('spot1').innerHTML='<div class="s-block variable" style="font-size:.8rem;padding:5px 10px;">mettre <span class="s-drop">âge ▾</span> à <span class="s-val">12</span></div>';
+mountIDE('ide1',P1,{ans:[5],locked:true});
+mountIDE('ide2',P2,{ans:[5],locked:true});
+mountIDE('ide3',P3,{ans:[5]});chosenRows('tc3','x3');stepRows('ts3','x3',P3.steps);
+mountIDE('ide4',P4,{ans:[5]});chosenRows('tc4','x4');stepRows('ts4','x4',P4.steps);
+mountIDE('ide5',P5,{ans:[4]});chosenRows('tc5','x5');stepRows('ts5','x5',P5.steps);
+mountIDE('ide6',P6,{ans:[4]});
+mountIDE('ide7',P7,{ans:[4]});
+mountIDE('ide8',P8,{label:'Programme Scratch de Léa',ans:[5]});
+mountIDE('ide9',P9,{ans:[5]});
+mountIDE('ide10',P10);
+mountIDE('ide11',P11,{ans:[7]});
+
+document.querySelectorAll('.fi').forEach(function(inp){
+  var nm=inp.classList.contains('nm');
+  inp.setAttribute('inputmode',nm?'text':'decimal');inp.setAttribute('autocomplete','off');inp.setAttribute('enterkeyhint','done');
+  if(nm){inp.setAttribute('autocapitalize','off');inp.setAttribute('spellcheck','false');}
+  inp.addEventListener('input',function(){this.classList.remove('correct','wrong');});
+});
+document.querySelectorAll('.fi,.s-slot').forEach(function(inp){
+  inp.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var c=this.closest('.exo-card');if(c){var b=c.querySelector('.btn-row .btn');if(b)b.click();}});
+});
+updateProgress();
+document.addEventListener('DOMContentLoaded',function(){renderMath(document.body);});
+window.addEventListener('load',function(){setTimeout(function(){if(!window.renderMathInElement)renderMath(document.body);},400);});
+</script>
+</body>
+</html>
