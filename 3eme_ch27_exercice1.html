@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Images et antécédents – Feuille d'exercices n°1, partie 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Overpass:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+  /* Police des cases : lettres en italique mathématique, chiffres et signes comme dans les consignes */
+  @font-face{font-family:Champ;src:url(https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/fonts/KaTeX_Main-Regular.woff2) format('woff2');font-display:swap;}
+  @font-face{font-family:Champ;src:url(https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/fonts/KaTeX_Math-Italic.woff2) format('woff2');unicode-range:U+41-5A,U+61-7A;font-display:swap;}
+  :root{
+    --nuit:#131a40;--rue:#0b0f29;--panneau:#1e2760;--creux:#151c49;--trait:#39448a;--texte:#f0f2ff;--doux:#b9c2ec;
+    --taxi:#ffc93c;--depart:#86ccff;--arrivee:#ffa977;--vert:#6fe3a8;--rouge:#ff929e;
+    --rue-l:72px;--barre:58px;--pad:2.1rem;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;scroll-padding-top:calc(var(--barre) + 14px);background:var(--nuit);}
+  body{font-family:Overpass,sans-serif;font-size:1.09rem;line-height:1.65;color:var(--texte);background:var(--nuit);overflow-x:clip;}
+  button{font-family:inherit;color:inherit;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--taxi);outline-offset:3px;}
+  .nb{white-space:nowrap;}
+  strong{font-weight:700;}
+
+  /* ── BARRE : arrêts et taximètre ── */
+  .barre{position:sticky;top:0;z-index:20;height:var(--barre);background:var(--rue);display:flex;align-items:center;gap:1.25rem;padding:0 1.1rem;}
+  .btn-retour-flottant{text-decoration:none;font-weight:700;font-size:.98rem;padding:.35rem .9rem;border-radius:8px;background:var(--panneau);white-space:nowrap;}
+  .btn-retour-flottant:hover{background:var(--trait);}
+  .arrets{flex:1;display:flex;gap:1.1rem;max-width:820px;margin:0 auto;}
+  .arret{display:flex;align-items:center;gap:4px;}
+  .arret a{text-decoration:none;}
+  .arret>a:first-child{font-weight:800;color:var(--doux);margin-right:.3rem;}
+  .q-lien{flex:1;height:30px;display:flex;align-items:center;}
+  .q-lien::before{content:'';width:100%;height:7px;border-radius:4px;background:var(--trait);transition:background .3s;}
+  .q-lien:hover::before{background:var(--doux);}
+  .q-lien.vue::before{background:#8d7a3a;}
+  .q-lien.ok::before{background:var(--taxi);}
+  .taximetre{font-family:Doto,monospace;font-weight:900;font-size:1.75rem;line-height:1;color:#ff8a4c;background:#1c0d12;border:2px solid #4b2a2c;border-radius:7px;padding:.3rem .55rem .25rem;white-space:nowrap;}
+
+  /* ── LA VILLE ── */
+  .ville{position:relative;background:linear-gradient(#1a2256,#33337e 78%,#5a4591);overflow:hidden;}
+  .titre{max-width:1120px;margin:0 auto;padding:3rem 1.5rem 0;position:relative;z-index:2;}
+  h1{font-weight:900;font-size:clamp(2.35rem,7.2vw,5rem);line-height:1;letter-spacing:-.035em;}
+  .titre p{font-size:1.2rem;font-weight:500;margin-top:.7rem;color:#dfe3ff;}
+  .immeubles{display:flex;align-items:flex-end;height:230px;margin-top:-1rem;}
+  .immeubles i{flex:1 1 0;height:var(--h);position:relative;background:#10163a;}
+  .immeubles i:nth-child(3n){background:#151c48;flex-grow:1.25;}
+  .immeubles i:nth-child(4n+1){background:#0d1230;flex-grow:.85;}
+  /* Une question réussie allume les fenêtres d'un immeuble */
+  .immeubles i::before,.immeubles i::after{content:'';position:absolute;inset:14px 4px 0;background:linear-gradient(90deg,transparent 25%,var(--f) 0 75%,transparent 0) 0 0/18px 100% round;
+      -webkit-mask:repeating-linear-gradient(#000 0 11px,transparent 11px 23px);mask:repeating-linear-gradient(#000 0 11px,transparent 11px 23px);}
+  .immeubles i::before{--f:#232c66;}
+  .immeubles i::after{--f:#ffd873;clip-path:inset(100% 0 0 0);transition:clip-path 1s steps(8);}
+  .immeubles i.ok::after{clip-path:inset(0);}
+  .immeubles i.vue::after{--f:#77693f;clip-path:inset(0);}
+  .chaussee{position:relative;height:96px;background:var(--rue);border-top:9px solid #454f97;}
+  .chaussee::before{content:'';position:absolute;left:0;right:0;top:54px;height:4px;background:repeating-linear-gradient(90deg,#8d97d6 0 34px,transparent 34px 62px);}
+  .poteau{position:absolute;bottom:calc(100% + 9px);transform:translateX(-50%);text-align:center;line-height:1.15;font-weight:700;background:#f4f6ff;color:#131a40;border-radius:9px;padding:.5rem .95rem .35rem;border-bottom:6px solid var(--c);min-width:104px;margin-bottom:30px;}
+  .poteau::after{content:'';position:absolute;left:50%;top:calc(100% + 6px);width:6px;height:30px;margin-left:-3px;background:#c7cdf0;}
+  .poteau .katex{font-size:1.45em;}
+  .poteau.d{left:15%;--c:#2f8fe0;}.poteau.a{left:85%;--c:#ee7429;}
+  .voiture{position:absolute;bottom:16px;left:0;width:100%;pointer-events:none;transform:translateX(var(--pos,15%));}
+  .voiture svg{display:block;width:150px;margin-left:-75px;overflow:visible;transition:transform .35s;}
+  .voiture.roule{transition:transform 2.1s cubic-bezier(.5,0,.3,1);}
+  .voiture.retour svg{transform:scaleX(-1);}
+  .voiture .roue{transform-box:fill-box;transform-origin:center;}
+  .voiture.roule .roue{animation:roue .5s linear 4;}
+  @keyframes roue{to{transform:rotate(360deg);}}
+
+  .trajets{background:var(--rue);padding:0 1.5rem 2.2rem;}
+  .trajets>div{max-width:1072px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 3.5rem;}
+  .trajet h2{font-size:1.3rem;font-weight:800;line-height:1.3;}
+  .trajet p{color:#dde1ff;margin:.25rem 0 .7rem;max-width:30rem;}
+  .b-trajet{background:none;border:2px solid var(--c);color:var(--c);border-radius:8px;font-weight:700;font-size:1rem;padding:.4rem 1rem .3rem;cursor:pointer;min-height:2.6rem;}
+  .b-trajet:hover{background:var(--c);color:var(--rue);}
+  .cahier{max-width:1072px;margin:1.6rem auto 0;color:var(--doux);}
+
+  /* ── LA RUE, à gauche des exercices ── */
+  main{position:relative;max-width:1120px;margin:0 auto;padding:3rem 1.5rem 3rem calc(var(--rue-l) + 1.5rem + 1.6rem);}
+  .rue{position:absolute;left:1.5rem;top:0;bottom:0;width:var(--rue-l);background:var(--rue);}
+  .rue::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:repeating-linear-gradient(#8d97d6 0 30px,transparent 30px 58px);}
+  .taxi-haut{position:sticky;top:42vh;width:34px;margin:60px auto 0;transition:transform .5s;}
+  .taxi-haut svg{display:block;width:100%;overflow:visible;}
+  .taxi-haut.remonte{transform:rotate(180deg);}
+
+  /* ── EXERCICES ── */
+  .exercise{position:relative;background:var(--panneau);border-radius:6px 22px 22px 6px;padding:1.8rem var(--pad) 1.9rem;margin-bottom:3rem;}
+  .exercise::before{content:'';position:absolute;right:100%;top:2.1rem;width:1.6rem;height:1.5rem;background:var(--rue);}
+  .exercise-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.3rem 1.5rem;margin-bottom:.9rem;}
+  .exercise-title{font-size:clamp(1.55rem,3.4vw,2.05rem);font-weight:900;letter-spacing:-.02em;line-height:1.2;}
+  .ex-score{font-weight:700;color:var(--doux);margin-left:.5rem;font-size:1.05rem;letter-spacing:0;white-space:nowrap;}
+  .fini .ex-score{color:var(--vert);}
+  .btn-group{display:flex;gap:1.2rem;}
+  .ctx{max-width:44rem;}
+  .ctx+.ligne{margin-top:1rem;}
+
+  .question{position:relative;padding:1.25rem 0 1.3rem 2.9rem;margin-top:0;}
+  .question::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:repeating-linear-gradient(90deg,var(--trait) 0 16px,transparent 16px 28px);}
+  .exercise-content>.question:first-child::before,.duo-questions>.question:first-child::before{display:none;}
+  .exercise-content>.question:first-child,.duo-questions>.question:first-child{padding-top:.4rem;}
+  .question:last-child{padding-bottom:0;}
+  .exercise-content>.ctx,.exercise-content>.ligne{margin-bottom:1.3rem;}
+  .qnum{position:absolute;left:0;margin-top:-.02em;min-width:2.05rem;height:1.9rem;display:grid;place-items:center;border-radius:7px;background:var(--creux);font-weight:800;line-height:1;padding-top:.15em;}
+  .question.vue .qnum{background:#8d7a3a;color:#fff;}
+  .question.ok .qnum{background:var(--vert);color:#08301c;}
+  #q2-1{padding-left:0;}#q2-1 .qnum{display:none;}#q2-1 .q-enonce{padding-left:0;}
+  .petit,.aide-saisie,.consigne-graph{color:var(--doux);font-size:.98rem;}
+  .zone{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;margin-top:.75rem;}
+  .zone>.tab,.zone>.ligne,.zone>textarea,.zone>p,.zone>.pile{flex:0 0 100%;min-width:0;}
+  .saisie{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;}
+  .pile{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;}.pile .saisie{flex-wrap:nowrap;}.pile .long{flex:0 1 13rem;min-width:0;}
+  .pile .saisie>span:first-child{min-width:var(--lab,10.5rem);}
+  .aides{display:flex;flex-wrap:wrap;gap:0 1.1rem;margin-left:auto;}
+  .duo .aides{margin-left:0;}
+
+  .champ{font-family:Champ,KaTeX_Main,'Times New Roman',serif;font-size:1.36rem;line-height:1.2;height:2.8rem;width:6.2rem;max-width:100%;padding:.2rem .5rem;text-align:center;color:#fff;background:var(--creux);border:2px solid #6672bd;border-radius:8px;transition:border-color .2s,background .2s;}
+  .champ:hover{border-color:var(--doux);}
+  .champ:focus{border-color:var(--taxi);outline:0;background:var(--rue);}
+  .champ.moyen{width:9rem;}.champ.long{width:13rem;}
+  textarea.champ{font-family:inherit;font-size:1.06rem;height:auto;width:100%;text-align:left;padding:.65rem .85rem;line-height:1.55;resize:vertical;}
+  .champ::placeholder{color:#98a3da;}
+  .champ.juste{border-color:var(--vert);background:#173f3f;}
+  .champ.faux{border-color:var(--rouge);background:#4a2246;}
+
+  .btn-verif{background:#3f4b99;border:0;border-radius:8px;height:2.8rem;padding:.2rem 1.3rem 0;font-size:1.05rem;font-weight:700;cursor:pointer;transition:background .25s,color .25s;}
+  .btn-verif:hover{background:#5362bd;}
+  .pret .btn-verif,.recu .btn-verif{background:var(--taxi);color:#231a00;}
+  .pret .btn-verif:hover,.recu .btn-verif:hover{background:#ffdb7d;}
+  .btn-lien{background:none;border:0;font-size:1rem;font-weight:600;cursor:pointer;padding:.4rem 0;color:#dfe3ff;text-decoration:underline;text-decoration-color:#6672bd;text-decoration-thickness:2px;text-underline-offset:5px;white-space:nowrap;}
+  .btn-lien:hover{text-decoration-color:var(--taxi);}
+
+  .feedback{display:none;margin-top:.85rem;font-weight:600;}
+  .feedback.bon,.feedback.non,.feedback.info{display:block;animation:apparait .3s;}
+  .feedback.bon{color:var(--vert);}.feedback.non{color:var(--rouge);}.feedback.info{color:var(--taxi);}
+  .hint-text,.correction{display:none;}
+  .montre-indice .hint-text,.montre-corr .correction{display:block;animation:apparait .35s;}
+  .hint-text{margin-top:.85rem;background:var(--creux);border-radius:10px;padding:.75rem 1.1rem;max-width:46rem;}
+  .correction{margin-top:1rem;background:#173a44;border-radius:10px;padding:.9rem 1.2rem 1rem;max-width:46rem;}
+  .correction h3{font-size:1.05rem;font-weight:800;color:var(--vert);}
+  .correction p+p{margin-top:.2rem;}
+  .calc-steps{margin:.2rem 0 .2rem .4rem;line-height:2.05;}
+  .solution-text{color:var(--vert);font-weight:700;margin:.4rem 0 .1rem;}
+  .cas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.1rem 2rem;margin-top:.5rem;}
+  .cas .calc-steps{margin-left:0;}
+  @keyframes apparait{from{opacity:0;}to{opacity:1;}}
+
+  /* ── TABLEAUX : en lignes sur ordinateur, en colonnes sur téléphone ── */
+  .tab{display:flex;margin-right:max(0px,100% - 760px);border:2px solid #6672bd;border-radius:10px;overflow:hidden;}
+  .tab>div{flex:1 1 0;min-width:0;display:grid;grid-template-rows:3.5rem 3.5rem;}
+  .tab>div+div{border-left:2px solid #4a569f;}
+  .tab>div>*{display:grid;place-items:center;padding:.25rem .4rem;}
+  .tab>div>*+*{border-top:2px solid #4a569f;}
+  .tab>div:first-child{background:var(--creux);}
+  .tab .champ{width:100%;height:100%;max-width:6.5rem;}
+
+  /* ── PROGRAMME DE CALCUL : une ligne avec ses arrêts ── */
+  .ligne{display:flex;margin-right:max(0px,100% - 760px);}
+  .ligne>div{flex:1 1 0;position:relative;padding:0 .6rem 0 0;display:flex;flex-direction:column;gap:.5rem;}
+  .ligne>div::before{content:'';box-sizing:border-box;display:block;width:24px;height:24px;border-radius:50%;background:var(--panneau);border:6px solid var(--taxi);position:relative;z-index:1;}
+  .ligne>div:not(:last-child)::after{content:'';position:absolute;left:12px;right:-12px;top:9px;height:6px;background:var(--taxi);}
+  .ligne>div>span{font-weight:600;line-height:1.5rem;}.ligne .katex{line-height:1;}
+
+  /* ── GRAPHIQUES ── */
+  .duo{display:grid;grid-template-columns:minmax(0,1fr) var(--lg,330px);gap:2.2rem;align-items:start;}
+  .question+.duo{position:relative;padding-top:1.4rem;}
+  .question+.duo::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:repeating-linear-gradient(90deg,var(--trait) 0 16px,transparent 16px 28px);}
+  .duo-graph{order:2;position:sticky;top:calc(var(--barre) + 1rem);}
+  .graph{display:block;width:100%;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:pan-y;border-radius:10px;background:var(--creux);}
+  #graph5{touch-action:manipulation;}
+  .g-grid path{stroke:#4a569f;stroke-width:1.2;fill:none;}
+  .g-grid .demi{stroke-dasharray:4 4;stroke:#434e94;}
+  .g-axis path{stroke:#e4e8ff;stroke-width:2;fill:none;}.g-head path{fill:#e4e8ff;}
+  .g-tick{stroke:#e4e8ff;stroke-width:1.5;}
+  .g-curve{stroke:var(--taxi);stroke-width:3.6;fill:none;stroke-linecap:round;}
+  .graph text{font-family:KaTeX_Main,'Times New Roman',serif;font-size:17px;fill:#e4e8ff;paint-order:stroke;stroke:var(--creux);stroke-width:5px;stroke-linejoin:round;pointer-events:none;}
+  .graph .g-ax{font-family:KaTeX_Math,'Times New Roman',serif;font-style:italic;font-size:20px;}
+  .graph .g-fn{font-family:KaTeX_Caligraphic,cursive;font-size:25px;fill:var(--taxi);}
+  .graph .g-fn tspan{font-family:KaTeX_Math;font-style:italic;font-size:17px;}
+  .graph .g-read{font-weight:700;font-size:20px;stroke-width:7px;}
+  .graph .g-read.d{fill:var(--depart);}.graph .g-read.a{fill:var(--arrivee);}
+  .g-pt{fill:var(--vert);}
+  .g-dash{stroke:var(--vert);stroke-width:2.8;stroke-dasharray:6 4;fill:none;}.g-tip{fill:var(--vert);}
+  .trace,.reglet{display:none;}.trace.actif,.reglet.actif{display:inline;}
+  .actif .t1{animation:apparait .4s .1s both;}.actif .t2{animation:apparait .4s .7s both;}.actif .t3{animation:apparait .4s 1.3s both;}
+  .reglet path{stroke:#fff;stroke-width:2;stroke-dasharray:7 5;fill:none;}
+  .droite{display:none;}
+  .droite.actif{display:inline;stroke-dasharray:1;animation:trace 1.4s ease-in-out both;}
+  @keyframes trace{from{stroke-dashoffset:1;}to{stroke-dashoffset:0;}}
+  .pt-eleve{fill:#fff;stroke:var(--creux);stroke-width:2;}
+  .pt-eleve.faux{fill:var(--rouge);}.pt-eleve.juste{fill:var(--vert);}
+  #fantome{fill:#fff;opacity:.4;display:none;pointer-events:none;}
+  .consigne-graph{margin-top:.5rem;line-height:1.4;}
+
+  /* ── MÉTHODE DES FLÈCHES ── */
+  .arrow-method{display:inline-block;margin:.4rem 0;}
+  .eq-line{font-size:1.1rem;text-align:center;line-height:2;}
+  .circled{display:inline-block;border:2.5px solid var(--rouge);border-radius:6px;padding:0 .35rem;margin:0 .15rem;color:var(--rouge);line-height:1.6;}
+  .sol{display:inline-block;border:2.5px solid var(--vert);color:var(--vert);border-radius:8px;padding:.1rem 1rem;margin-top:.2rem;}
+  .arrow-row{display:flex;justify-content:center;align-items:center;gap:.4rem;margin:.1rem 0;color:var(--taxi);}
+  .arrow-row .op{width:3.2rem;}.arrow-row .op:first-child{text-align:right;}
+  .arrow-row .gap{width:5.5rem;}
+  .arrow-row svg{width:24px;height:54px;flex-shrink:0;}
+  .arrow-row svg path{stroke:var(--taxi);stroke-width:2.5;fill:none;stroke-linecap:round;}
+  .arrow-row svg .tip{fill:var(--taxi);stroke:none;}
+
+  /* ── SUBSTITUTION : le nombre quitte la consigne et prend la place de x ── */
+  .volant{position:fixed;z-index:30;left:0;top:0;pointer-events:none;}
+  .volant>*{background:var(--depart);color:#0b0f29;border-radius:6px;box-shadow:0 0 0 5px var(--depart);}
+  .cib{color:var(--depart);transition:opacity .15s;}
+  .attente .cib{opacity:0;}
+
+  /* ── LE REÇU ── */
+  .fin{padding:0 1.5rem;}
+  .recu{display:none;max-width:400px;margin:0 auto 4rem;background:#fbfbff;color:#171d44;padding:2rem 1.8rem 2.6rem;--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;-webkit-mask:var(--z);mask:var(--z);transform:rotate(-1deg);}
+  .recu.visible{display:block;animation:imprime 1s steps(14) both;}
+  @keyframes imprime{from{clip-path:inset(0 0 100% 0);}to{clip-path:inset(0);}}
+  .recu h2{font-weight:900;font-size:1.7rem;line-height:1.2;letter-spacing:-.02em;}
+  .recu dl{display:grid;grid-template-columns:1fr auto;gap:.15rem 1rem;margin:1rem 0;padding:.9rem 0;border:dashed #8c93bd;border-width:2px 0;font-variant-numeric:tabular-nums;}
+  .recu dd{text-align:right;font-weight:700;}
+  .recu .total{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.15rem;margin-bottom:1.2rem;}
+  .recu .total b{font-family:Doto,monospace;font-weight:900;font-size:2.4rem;line-height:1;}
+
+  @media(max-width:900px){
+    .duo{grid-template-columns:minmax(0,1fr);gap:.4rem;}
+    .duo-graph{order:0;top:var(--barre);z-index:5;background:var(--panneau);padding:.5rem 0 .6rem;margin:0 calc(-1*var(--pad));padding-inline:var(--pad);box-shadow:0 12px 12px -12px #080b20;}
+    .duo-graph .graph{height:min(46vh,430px);}
+    .duo .question{scroll-margin-top:calc(46vh + 70px);}
+    .duo-questions>.question:first-child{padding-top:1.1rem;}
+    .duo .champ,.duo button{scroll-margin:calc(46vh + 120px) 0 20px;}
+  }
+  @media(max-width:900px) and (max-height:520px){.duo-graph{position:static;}.duo-graph .graph{height:auto;max-width:420px;}}
+  @media(max-width:640px){
+    :root{--rue-l:26px;--barre:52px;--pad:.95rem;}
+    body{font-size:1.04rem;}
+    .barre{gap:.7rem;padding:0 .6rem;}
+    .btn-retour-flottant{font-size:.9rem;padding:.3rem .6rem;}
+    .arrets{gap:.55rem;}.arret{gap:2px;}.arret>a:first-child{font-size:.85rem;margin-right:.1rem;}
+    .taximetre{font-size:1.25rem;padding:.25rem .4rem .2rem;}
+    .titre{padding:1.9rem 1rem 0;}.titre p{font-size:1.05rem;}
+    .immeubles{height:190px;margin-top:1.2rem;}
+    .immeubles i::before,.immeubles i::after{inset:10px 1px 0;background-size:9px 100%;-webkit-mask:repeating-linear-gradient(#000 0 8px,transparent 8px 16px);mask:repeating-linear-gradient(#000 0 8px,transparent 8px 16px);}
+    .chaussee{height:78px;}.chaussee::before{top:44px;}
+    .voiture{bottom:13px;}.voiture svg{width:112px;margin-left:-56px;}
+    .poteau{min-width:86px;padding:.4rem .6rem .25rem;font-size:.95rem;}.poteau.d{left:19%;}.poteau.a{left:81%;}
+    .trajets{padding:0 1rem 1.6rem;}.trajets>div{grid-template-columns:1fr;gap:1.5rem;}
+    main{padding:1.8rem .5rem 1.5rem calc(var(--rue-l) + .5rem);}
+    .rue{left:0;}.rue::before{width:2px;margin-left:-1px;}
+    .taxi-haut{width:18px;}
+    .exercise{padding:1.25rem var(--pad) 1.4rem;border-radius:4px 16px 16px 4px;margin-bottom:1.6rem;}
+    .exercise::before{width:.5rem;height:1.1rem;top:1.6rem;}
+    .question{padding-left:0;}
+    .q-enonce{padding-left:2.5rem;}
+    .qnum{min-width:1.8rem;height:1.7rem;}
+    .exercise-title{font-size:1.45rem;}.ex-score{margin-left:.2rem;}
+    .aides{margin-left:0;}
+    .pile .saisie>span:first-child{min-width:min(var(--lab,10rem),46%);}
+    .tab{flex-direction:column;margin-right:max(0px,100% - 270px);}
+    .tab>div{grid-template-rows:none;grid-template-columns:1fr 1fr;height:3.2rem;}
+    .tab>div+div{border-left:0;border-top:2px solid #4a569f;}
+    .tab>div>*+*{border-top:0;border-left:2px solid #4a569f;}
+    .ligne{flex-direction:column;}
+    .ligne>div{flex:none;padding:0 0 1.1rem 2.2rem;}
+    .ligne>div:last-child{padding-bottom:0;min-height:0;}
+    .ligne>div::before{position:absolute;left:0;top:0;}
+    .ligne>div:not(:last-child)::after{left:9px;right:auto;width:6px;height:auto;top:12px;bottom:-12px;}
+    .ligne.vide>div{flex-direction:row;align-items:center;justify-content:space-between;padding-bottom:.6rem;}
+    .ligne.vide>div::before{top:.65rem;}.ligne.vide>div:not(:last-child)::after{top:22px;bottom:-22px;}
+    .ligne.vide .champ{width:7.4rem;flex-shrink:0;}
+    .correction{padding:.8rem .85rem .9rem;}
+    .calc-steps{margin-left:0;}
+  }
+  @media(max-width:360px){.arrow-row .gap{width:4rem;}.arrow-row .op{width:2.5rem;}.ligne.vide .champ{width:6.2rem;}.calc-steps{font-size:.94em;}.poteau{min-width:78px;font-size:.88rem;}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
+</style>
+</head>
+<body>
+<nav class="barre" aria-label="Progression">
+  <a href="index.html" class="btn-retour-flottant">🏠 Menu</a>
+  <div class="arrets" id="arrets"></div>
+  <span class="taximetre" id="compteur" title="Questions réussies"></span>
+</nav>
+
+<header class="ville">
+  <div class="titre">
+    <h1>Images et antécédents</h1>
+    <p>Feuille d'exercices n°1, partie 2, 3ème</p>
+  </div>
+  <div class="immeubles" id="immeubles" aria-hidden="true"></div>
+  <div class="chaussee">
+    <div class="poteau d">Départ<br>\(x\)</div>
+    <div class="poteau a">Arrivée<br>\(f(x)\)</div>
+    <div class="voiture" id="voiture" aria-hidden="true">
+      <svg viewBox="0 0 150 62">
+        <path d="M146 37l74 9v12l-74-8z" fill="#ffe9a8" opacity=".32"/>
+        <rect x="62" y="0" width="30" height="11" rx="3" fill="#fff6d8"/>
+        <path d="M4 50V35q0-7 9-8l20-2Q44 9 54 9h38q12 0 24 16l22 4q9 2 9 10v11z" fill="#ffc93c"/>
+        <path d="M42 26q7-11 14-11h14v11zM76 15h15q8 0 16 11H76z" fill="#1b2355"/>
+        <path d="M4 38h143v5H4z" fill="#131a40"/><path d="M12 38h8v5h-8zM28 38h8v5h-8zM44 38h8v5h-8zM60 38h8v5h-8zM76 38h8v5h-8zM92 38h8v5h-8zM108 38h8v5h-8zM124 38h8v5h-8z" fill="#ffe9a8"/>
+        <rect x="140" y="31" width="7" height="6" rx="2" fill="#fff"/><rect x="3" y="31" width="5" height="6" rx="2" fill="#ff6a5e"/>
+        <g class="roue"><circle cx="34" cy="50" r="11" fill="#070a1f"/><path d="M34 44v12M28 50h12" stroke="#c7cdf0" stroke-width="3"/></g>
+        <g class="roue"><circle cx="116" cy="50" r="11" fill="#070a1f"/><path d="M116 44v12M110 50h12" stroke="#c7cdf0" stroke-width="3"/></g>
+      </svg>
+    </div>
+  </div>
+  <div class="trajets">
+    <div>
+      <section class="trajet" style="--c:var(--depart)">
+        <h2>Chercher une image, c'est l'aller</h2>
+        <p>On connaît le nombre de départ. On remplace \(x\) par ce nombre, puis on calcule.</p>
+        <button type="button" class="b-trajet" data-sens="aller">Voir l'aller</button>
+      </section>
+      <section class="trajet" style="--c:var(--arrivee)">
+        <h2>Chercher un antécédent, c'est le retour</h2>
+        <p>On connaît le nombre d'arrivée. On cherche \(x\) en résolvant une équation.</p>
+        <button type="button" class="b-trajet" data-sens="retour">Voir le retour</button>
+      </section>
+    </div>
+    <p class="cahier">Écris tes calculs sur ton cahier, puis tape ta réponse ici. Chaque question réussie allume un immeuble.</p>
+  </div>
+</header>
+
+<main>
+  <div class="rue" aria-hidden="true">
+    <div class="taxi-haut" id="taxiHaut">
+      <svg viewBox="0 0 34 64">
+        <path d="M5 62l-9 46h16l2-46zM29 62l9 46H22l-2-46z" fill="#ffe9a8" opacity=".28"/>
+        <rect width="34" height="64" rx="9" fill="#ffc93c"/>
+        <path d="M5 39h24l-3 9H8zM7 12h20l-2 6H9z" fill="#1b2355"/>
+        <rect x="9" y="25" width="16" height="7" rx="2" fill="#fff6d8"/>
+        <path d="M4 60h7v3H4zM23 60h7v3h-7z" fill="#fff"/><path d="M4 1h7v3H4zM23 1h7v3h-7z" fill="#ff6a5e"/>
+      </svg>
+    </div>
+  </div>
+  <section class="exercise" id="ex1">
+    <div class="exercise-header">
+      <h2 class="exercise-title">1. Aller ou retour ? <span class="ex-score" id="score1"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="1">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="1">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">On considère la fonction <span class="nb">\(f : x \mapsto 2x + 7\).</span></p>
+      <div class="question" id="q1-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Calculer l'image de \(\htmlClass{src}{5}\) par la fonction <span class="nb">\(f\).</span></div>
+        <div class="zone"><div class="saisie"><span>Image :</span><input class="champ " id="c1-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Image de 5" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(5\) est-il au départ ou à l'arrivée ? Que faut-il faire de <span class="nb">\(x\) ?</span></div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>\(f(\htmlClass{cib}{5}) = 2 \times \htmlClass{cib}{5} + 7\)</div><div>\(f(5) = 10 + 7\)</div><div>\(f(5) = 17\)</div></div><div class="solution-text">L'image de \(5\) par \(f\) est <span class="nb">\(17\).</span></div></div>
+      </div>
+      <div class="question" id="q1-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Trouver \(x\) tel que <span class="nb">\(f(x) = -3\).</span></div>
+        <div class="zone"><div class="saisie"><span>\(x =\)</span><input class="champ " id="c1-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x =" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(-3\) est-il au départ ou à l'arrivée ? Quelle équation peux-tu écrire ?</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(2x + 7 = -3\).</span></p><div class="arrow-method">
+        <div class="eq-line">\(2x\) <span class="circled">\(+\,7\)</span> \(= -3\)</div>
+        <div class="arrow-row"><span class="op">\(-7\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-7\)</span></div>
+        <div class="eq-line"><span class="circled">\(2\)</span>\(x = -10\)</div>
+        <div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = -5\)</span></div>
+      </div><div class="solution-text">\(f(x) = -3\) pour <span class="nb">\(x = -5\).</span></div></div>
+      </div>
+      <div class="question" id="q1-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Trouver l'antécédent de \(15\) par la fonction <span class="nb">\(f\).</span></div>
+        <div class="zone"><div class="saisie"><span>Antécédent :</span><input class="champ " id="c1-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédent de 15" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">L'antécédent de <span class="nb">\(15\),</span> c'est le nombre \(x\) qui a pour image <span class="nb">\(15\).</span> Quelle équation peux-tu écrire ?</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(f(x) = 15\).</span></p><div class="arrow-method">
+        <div class="eq-line">\(2x\) <span class="circled">\(+\,7\)</span> \(= 15\)</div>
+        <div class="arrow-row"><span class="op">\(-7\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-7\)</span></div>
+        <div class="eq-line"><span class="circled">\(2\)</span>\(x = 8\)</div>
+        <div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 4\)</span></div>
+      </div><div class="solution-text">L'antécédent de \(15\) par \(f\) est <span class="nb">\(4\).</span></div></div>
+      </div>
+      <div class="question" id="q1-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Calculer <span class="nb">\(f(\htmlClass{src}{-4})\).</span></div>
+        <div class="zone"><div class="saisie"><span>\(f(-4) =\)</span><input class="champ " id="c1-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="f(−4) =" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text"><span class="nb">\(f(-4)\),</span> est-ce l'image de \(-4\) ou un antécédent de <span class="nb">\(-4\) ?</span> Pense aux parenthèses.</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>\(f(\htmlClass{cib}{-4}) = 2 \times \htmlClass{cib}{(-4)} + 7\)</div><div>\(f(-4) = -8 + 7\)</div><div>\(f(-4) = -1\)</div></div><div class="solution-text">\(f(-4) = -1\)</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="exercise" id="ex2">
+    <div class="exercise-header">
+      <h2 class="exercise-title">2. Tableau à compléter <span class="ex-score" id="score2"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="2">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="2">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content">
+      <div class="question" id="q2-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">On considère la fonction <span class="nb">\(g(x) = 5x - 4\).</span> Compléter le tableau suivant, en écrivant les calculs sur le cahier.</div>
+        <div class="zone"><div class="tab"><div><span>\(x\)</span><span>\(g(x)\)</span></div><div><span>\(3\)</span><span><input class="champ " id="c2-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="g(3)" placeholder=""></span></div><div><span><input class="champ " id="c2-1-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x tel que g(x) = 21" placeholder=""></span><span>\(21\)</span></div><div><span>\(-2\)</span><span><input class="champ " id="c2-1-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="g(-2)" placeholder=""></span></div><div><span><input class="champ " id="c2-1-3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x tel que g(x) = -19" placeholder=""></span><span>\(-19\)</span></div><div><span>\(0\)</span><span><input class="champ " id="c2-1-4" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="g(0)" placeholder=""></span></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Pour chaque colonne, demande-toi : le nombre donné est-il au départ ou à l'arrivée ? Faut-il calculer ou résoudre une équation ?</div>
+        <div class="correction"><h3>Correction</h3><div class="cas"><div><p><strong>Image de \(3\)</strong></p><div class="calc-steps"><div>\(g(3) = 5 \times 3 - 4\)</div><div>\(g(3) = 15 - 4\)</div><div>\(g(3) = 11\)</div></div></div><div><p><strong>Image de \(-2\)</strong></p><div class="calc-steps"><div>\(g(-2) = 5 \times (-2) - 4\)</div><div>\(g(-2) = -10 - 4\)</div><div>\(g(-2) = -14\)</div></div></div><div><p><strong>Image de \(0\)</strong></p><div class="calc-steps"><div>\(g(0) = 5 \times 0 - 4\)</div><div>\(g(0) = 0 - 4\)</div><div>\(g(0) = -4\)</div></div></div><div><p><strong>Antécédent de \(21\)</strong></p><div class="arrow-method">
+        <div class="eq-line">\(5x\) <span class="circled">\(-\,4\)</span> \(= 21\)</div>
+        <div class="arrow-row"><span class="op">\(+4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+4\)</span></div>
+        <div class="eq-line"><span class="circled">\(5\)</span>\(x = 25\)</div>
+        <div class="arrow-row"><span class="op">\(\div 5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 5\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 5\)</span></div>
+      </div></div><div><p><strong>Antécédent de \(-19\)</strong></p><div class="arrow-method">
+        <div class="eq-line">\(5x\) <span class="circled">\(-\,4\)</span> \(= -19\)</div>
+        <div class="arrow-row"><span class="op">\(+4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+4\)</span></div>
+        <div class="eq-line"><span class="circled">\(5\)</span>\(x = -15\)</div>
+        <div class="arrow-row"><span class="op">\(\div 5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 5\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = -3\)</span></div>
+      </div></div></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="exercise" id="ex3">
+    <div class="exercise-header">
+      <h2 class="exercise-title">3. Programme de calcul <span class="ex-score" id="score3"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="3">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="3">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">On considère le programme de calcul suivant, et on considère la fonction \(h\) qui associe à un nombre de départ du programme son nombre d'arrivée.</p><div class="ligne"><div><span>Choisir un nombre</span></div><div><span>Soustraire \(2\)</span></div><div><span>Multiplier le résultat par \(4\)</span></div></div>
+      <div class="question" id="q3-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Montrer que <span class="nb">\(h(5) = 12\).</span></div>
+        <div class="zone"><div class="ligne vide"><div><span>Choisir un nombre</span><input class="champ " id="c3-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre choisi" placeholder=""></div><div><span>Soustraire \(2\)</span><input class="champ " id="c3-1-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Résultat après avoir soustrait 2" placeholder=""></div><div><span>Multiplier le résultat par \(4\)</span><input class="champ " id="c3-1-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Résultat après avoir multiplié par 4" placeholder=""></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Quel nombre choisit-on au départ ? Chaque étape utilise le résultat de l'étape d'avant.</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>→ \(5\)</div><div>→ \(5 - 2 = 3\)</div><div>→ \(3 \times 4 = 12\)</div></div><div class="solution-text">Quand on choisit <span class="nb">\(5\),</span> on obtient <span class="nb">\(12\).</span> Donc <span class="nb">\(h(5) = 12\).</span></div></div>
+      </div>
+      <div class="question" id="q3-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Montrer que <span class="nb">\(h(x) = 4x - 8\).</span></div>
+        <div class="zone"><div class="ligne vide"><div><span>Choisir un nombre</span><input class="champ moyen" id="c3-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre choisi" placeholder=""></div><div><span>Soustraire \(2\)</span><input class="champ moyen" id="c3-2-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expression après avoir soustrait 2" placeholder=""></div><div><span>Multiplier le résultat par \(4\)</span><input class="champ moyen" id="c3-2-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expression après avoir multiplié par 4" placeholder=""></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Fais comme à la question 1, mais avec \(x\) au départ. À la dernière étape, on multiplie <strong>tout</strong> le résultat.</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>→ \(x\)</div><div>→ \(x - 2\)</div><div>→ \((x - 2) \times 4\)</div></div><p>On développe :</p><div class="calc-steps"><div>\(h(x) = 4 \times (x - 2)\)</div><div>\(h(x) = 4 \times x - 4 \times 2\)</div><div>\(h(x) = 4x - 8\)</div></div><div class="solution-text">On a bien <span class="nb">\(h(x) = 4x - 8\).</span></div></div>
+      </div>
+      <div class="question" id="q3-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Trouver l'antécédent de \(10\) en résolvant une équation.</div>
+        <div class="zone"><div class="saisie"><span>Antécédent :</span><input class="champ " id="c3-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédent de 10" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(10\) est à l'arrivée. Utilise l'expression de la question 2 pour écrire l'équation.</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(h(x) = 10\).</span></p><div class="arrow-method">
+        <div class="eq-line">\(4x\) <span class="circled">\(-\,8\)</span> \(= 10\)</div>
+        <div class="arrow-row"><span class="op">\(+8\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+8\)</span></div>
+        <div class="eq-line"><span class="circled">\(4\)</span>\(x = 18\)</div>
+        <div class="arrow-row"><span class="op">\(\div 4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 4\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 4{,}5\)</span></div>
+      </div><div class="solution-text">L'antécédent de \(10\) par \(h\) est <span class="nb">\(4{,}5\).</span></div></div>
+      </div>
+      <div class="question" id="q3-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Calculer l'image de \(\htmlClass{src}{-1}\) par la fonction <span class="nb">\(h\).</span></div>
+        <div class="zone"><div class="saisie"><span>Image :</span><input class="champ " id="c3-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Image de −1" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Tu peux utiliser le programme de calcul ou l'expression <span class="nb">\(h(x) = 4x - 8\).</span></div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>\(h(\htmlClass{cib}{-1}) = 4 \times \htmlClass{cib}{(-1)} - 8\)</div><div>\(h(-1) = -4 - 8\)</div><div>\(h(-1) = -12\)</div></div><div class="solution-text">L'image de \(-1\) par \(h\) est <span class="nb">\(-12\).</span></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="exercise" id="ex4">
+    <div class="exercise-header">
+      <h2 class="exercise-title">4. Lire, puis vérifier <span class="ex-score" id="score4"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="4">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="4">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">On a représenté la fonction <span class="nb">\(k(x) = 3x - 2\).</span></p><div class="duo" style="--lg:320px"><div class="duo-graph"><svg class="graph" id="graph4" viewBox="0 0 320 428" role="img" aria-label="Droite représentant la fonction k, x de −4 à 4, y de −6 à 6"><g class="g-grid"><path d="M32 406V22"/><path d="M64 406V22"/><path d="M96 406V22"/><path d="M128 406V22"/><path d="M160 406V22"/><path d="M192 406V22"/><path d="M224 406V22"/><path d="M256 406V22"/><path d="M288 406V22"/><path d="M32 406H288"/><path d="M32 374H288"/><path d="M32 342H288"/><path d="M32 310H288"/><path d="M32 278H288"/><path d="M32 246H288"/><path d="M32 214H288"/><path d="M32 182H288"/><path d="M32 150H288"/><path d="M32 118H288"/><path d="M32 86H288"/><path d="M32 54H288"/><path d="M32 22H288"/></g><g class="g-axis"><path d="M24 214H301"/><path d="M160 414V11"/></g><g class="g-head"><path d="M308 214l-11 -5v10z"/><path d="M160 4l-5 11h10z"/></g><path class="g-tick" d="M32 210v8"/><text class="g-num" x="28" y="236" text-anchor="middle">−4</text><path class="g-tick" d="M64 210v8"/><text class="g-num" x="60" y="236" text-anchor="middle">−3</text><path class="g-tick" d="M96 210v8"/><text class="g-num" x="92" y="236" text-anchor="middle">−2</text><path class="g-tick" d="M128 210v8"/><text class="g-num" x="119" y="236" text-anchor="middle">−1</text><path class="g-tick" d="M192 210v8"/><text class="g-num" x="192" y="236" text-anchor="middle">1</text><path class="g-tick" d="M224 210v8"/><text class="g-num" x="224" y="236" text-anchor="middle">2</text><path class="g-tick" d="M256 210v8"/><text class="g-num" x="256" y="236" text-anchor="middle">3</text><path class="g-tick" d="M288 210v8"/><text class="g-num" x="288" y="236" text-anchor="middle">4</text><path class="g-tick" d="M156 406h8"/><text class="g-num" x="169" y="412" text-anchor="start">−6</text><path class="g-tick" d="M156 374h8"/><text class="g-num" x="169" y="380" text-anchor="start">−5</text><path class="g-tick" d="M156 342h8"/><text class="g-num" x="169" y="348" text-anchor="start">−4</text><path class="g-tick" d="M156 310h8"/><text class="g-num" x="169" y="316" text-anchor="start">−3</text><path class="g-tick" d="M156 278h8"/><text class="g-num" x="169" y="284" text-anchor="start">−2</text><path class="g-tick" d="M156 246h8"/><text class="g-num" x="151" y="259" text-anchor="end">−1</text><path class="g-tick" d="M156 182h8"/><text class="g-num" x="151" y="188" text-anchor="end">1</text><path class="g-tick" d="M156 150h8"/><text class="g-num" x="151" y="156" text-anchor="end">2</text><path class="g-tick" d="M156 118h8"/><text class="g-num" x="151" y="124" text-anchor="end">3</text><path class="g-tick" d="M156 86h8"/><text class="g-num" x="151" y="92" text-anchor="end">4</text><path class="g-tick" d="M156 54h8"/><text class="g-num" x="151" y="60" text-anchor="end">5</text><path class="g-tick" d="M156 22h8"/><text class="g-num" x="151" y="28" text-anchor="end">6</text><text class="g-num" x="150" y="236" text-anchor="middle">0</text><path class="g-curve" d="M115.2 412.4L247.4 15.9"/><text class="g-fn" x="251" y="43">C<tspan dy="5">k</tspan></text><g class="trace" data-trace="4-1"><g class="t1"><text class="g-read d" x="224" y="236" text-anchor="middle">2</text></g><g class="t2"><path class="g-dash" d="M224 214L224 99"/><path class="g-tip" d="M224 90L228.5 99L219.5 99z"/></g><circle class="g-pt t2" cx="224" cy="86" r="6"/><g class="t3"><path class="g-dash" d="M224 86L173 86"/><path class="g-tip" d="M164 86L173 90.5L173 81.5z"/></g><g class="t3"><text class="g-read a" x="151" y="93" text-anchor="end">4</text></g></g><g class="trace" data-trace="4-2"><g class="t1"><text class="g-read a" x="169" y="381" text-anchor="start">−5</text></g><g class="t2"><path class="g-dash" d="M160 374L141 374"/><path class="g-tip" d="M132 374L141 378.5L141 369.5z"/></g><circle class="g-pt t2" cx="128" cy="374" r="6"/><g class="t3"><path class="g-dash" d="M128 374L128 227"/><path class="g-tip" d="M128 218L132.5 227L123.5 227z"/></g><g class="t3"><text class="g-read d" x="123" y="204" text-anchor="middle">−1</text></g></g><g class="trace" data-trace="4-4"><circle class="g-pt t1" cx="181.333" cy="214" r="6"/><g class="t2"><text class="g-read d" x="193.333" y="202" text-anchor="start">≈ 0,7</text></g></g><g class="trace" data-trace="4-3"><g class="t1"><text class="g-read d" x="224" y="236" text-anchor="middle">2</text></g><g class="t2"><path class="g-dash" d="M224 214L224 99"/><path class="g-tip" d="M224 90L228.5 99L219.5 99z"/></g><circle class="g-pt t2" cx="224" cy="86" r="6"/><g class="t3"><path class="g-dash" d="M224 86L173 86"/><path class="g-tip" d="M164 86L173 90.5L173 81.5z"/></g><g class="t3"><text class="g-read a" x="151" y="93" text-anchor="end">4</text></g><g class="t1"><text class="g-read a" x="169" y="381" text-anchor="start">−5</text></g><g class="t2"><path class="g-dash" d="M160 374L141 374"/><path class="g-tip" d="M132 374L141 378.5L141 369.5z"/></g><circle class="g-pt t2" cx="128" cy="374" r="6"/><g class="t3"><path class="g-dash" d="M128 374L128 227"/><path class="g-tip" d="M128 218L132.5 227L123.5 227z"/></g><g class="t3"><text class="g-read d" x="123" y="204" text-anchor="middle">−1</text></g></g><g class="reglet"><path/><path/></g></svg><p class="consigne-graph">Touche le graphique : des pointillés t'aident à lire.</p></div><div class="duo-questions">
+      <div class="question" id="q4-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Lire graphiquement l'image de \(2\) par la fonction <span class="nb">\(k\).</span></div>
+        <div class="zone"><div class="saisie"><span>Image :</span><input class="champ " id="c4-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Image de 2" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(2\) est-il au départ ou à l'arrivée ? Repère-le sur le bon axe, puis rejoins la droite.</div>
+        <div class="correction"><h3>Correction</h3><p>On part de \(2\) sur l'axe des abscisses, on rejoint la droite, puis on lit \(4\) sur l'axe des ordonnées.</p><div class="solution-text">L'image de \(2\) par \(k\) est <span class="nb">\(4\).</span></div></div>
+      </div>
+      <div class="question" id="q4-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Lire graphiquement l'antécédent de \(-5\) par la fonction <span class="nb">\(k\).</span></div>
+        <div class="zone"><div class="saisie"><span>Antécédent :</span><input class="champ " id="c4-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédent de −5" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(-5\) est-il au départ ou à l'arrivée ? Repère-le sur le bon axe, puis rejoins la droite.</div>
+        <div class="correction"><h3>Correction</h3><p>On part de \(-5\) sur l'axe des ordonnées, on rejoint la droite, puis on lit \(-1\) sur l'axe des abscisses.</p><div class="solution-text">L'antécédent de \(-5\) par \(k\) est <span class="nb">\(-1\).</span></div></div>
+      </div>
+      <div class="question" id="q4-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Vérifier ces deux résultats par le calcul.</div>
+        <div class="zone"><div class="pile" style="--lab:6.5rem"><div class="saisie"><span>Question 1 :</span><input class="champ long" id="c4-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Calcul pour la question 1" placeholder=""></div><div class="saisie"><span>Question 2 :</span><input class="champ long" id="c4-3-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Calcul pour la question 2" placeholder=""></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Remplace \(x\) dans \(3x - 2\) par le nombre de départ de chaque question. Obtiens-tu le bon nombre d'arrivée ?</div>
+        <div class="correction"><h3>Correction</h3><div class="cas"><div><p><strong>Question 1</strong></p><div class="calc-steps"><div>\(k(2) = 3 \times 2 - 2\)</div><div>\(k(2) = 6 - 2\)</div><div>\(k(2) = 4\) ✓</div></div></div><div><p><strong>Question 2</strong></p><div class="calc-steps"><div>\(k(-1) = 3 \times (-1) - 2\)</div><div>\(k(-1) = -3 - 2\)</div><div>\(k(-1) = -5\) ✓</div></div></div></div><p>Pour la question 2, on peut aussi résoudre l'équation <span class="nb">\(3x - 2 = -5\).</span></p></div>
+      </div>
+      <div class="question" id="q4-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Lire graphiquement une valeur approchée de l'antécédent de <span class="nb">\(0\),</span> puis trouver sa valeur exacte par le calcul.</div>
+        <div class="zone"><div class="pile"><div class="saisie"><span>Valeur approchée :</span><input class="champ " id="c4-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Valeur approchée" placeholder=""></div><div class="saisie"><span>Valeur exacte :</span><input class="champ " id="c4-4-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Valeur exacte" placeholder=""></div></div><p class="aide-saisie">Tu peux utiliser / pour écrire une division ou une fraction.</p>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Si <span class="nb">\(k(x) = 0\),</span> à quelle hauteur est le point sur le graphique ? Pour la valeur exacte, écris une équation.</div>
+        <div class="correction"><h3>Correction</h3><p>\(0\) est à l'arrivée : on cherche le point où la droite coupe l'axe des abscisses. On lit environ <span class="nb">\(0{,}7\).</span></p><p>Par le calcul, on cherche \(x\) tel que <span class="nb">\(k(x) = 0\).</span></p><div class="arrow-method">
+        <div class="eq-line">\(3x\) <span class="circled">\(-\,2\)</span> \(= 0\)</div>
+        <div class="arrow-row"><span class="op">\(+2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+2\)</span></div>
+        <div class="eq-line"><span class="circled">\(3\)</span>\(x = 2\)</div>
+        <div class="arrow-row"><span class="op">\(\div 3\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 3\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = \dfrac{2}{3}\)</span></div>
+      </div><div class="solution-text">L'antécédent de \(0\) par \(k\) est <span class="nb">\(\dfrac{2}{3}\),</span> soit environ <span class="nb">\(0{,}67\).</span></div></div>
+      </div></div></div>
+    </div>
+  </section>
+  <section class="exercise" id="ex5">
+    <div class="exercise-header">
+      <h2 class="exercise-title">5. Le prix du taxi <span class="ex-score" id="score5"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="5">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="5">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">Un taxi demande <span class="nb">\(4\) €</span> de prise en charge, puis <span class="nb">\(2\) €</span> par kilomètre. On considère la fonction \(t\) qui, au nombre \(x\) de kilomètres parcourus, associe le prix de la course en euros.</p>
+      <div class="question" id="q5-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Montrer que <span class="nb">\(t(x) = 2x + 4\).</span></div>
+        <div class="zone"><textarea class="champ" id="c5-1-0" rows="2" aria-label="Ton explication" placeholder="Explique avec une phrase ou un calcul…"></textarea>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Combien paie-t-on pour \(1\) kilomètre, sans la prise en charge ? Pour \(5\) kilomètres ? Pour \(x\) kilomètres ?</div>
+        <div class="correction"><h3>Correction</h3><p>Un kilomètre coûte <span class="nb">\(2\) €</span>, donc \(x\) kilomètres coûtent \(2 \times x = 2x\) euros.</p><p>On ajoute les <span class="nb">\(4\) €</span> de prise en charge, qu'on paie une seule fois.</p><div class="solution-text">Le prix de la course est <span class="nb">\(t(x) = 2x + 4\).</span></div></div>
+      </div>
+      <div class="question" id="q5-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Compléter le tableau suivant, en écrivant les calculs sur le cahier.</div>
+        <div class="zone"><div class="tab"><div><span>\(x\)</span><span>\(t(x)\)</span></div><div><span>\(3\)</span><span><input class="champ " id="c5-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="t(3)" placeholder=""></span></div><div><span><input class="champ " id="c5-2-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x tel que t(x) = 14" placeholder=""></span><span>\(14\)</span></div><div><span>\(8\)</span><span><input class="champ " id="c5-2-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="t(8)" placeholder=""></span></div><div><span><input class="champ " id="c5-2-3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x tel que t(x) = 22" placeholder=""></span><span>\(22\)</span></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Que représente un nombre de la première ligne dans la situation ? Et un nombre de la deuxième ligne ?</div>
+        <div class="correction"><h3>Correction</h3><div class="cas"><div><p><strong>Image de \(3\)</strong></p><div class="calc-steps"><div>\(t(3) = 2 \times 3 + 4\)</div><div>\(t(3) = 6 + 4\)</div><div>\(t(3) = 10\)</div></div></div><div><p><strong>Image de \(8\)</strong></p><div class="calc-steps"><div>\(t(8) = 2 \times 8 + 4\)</div><div>\(t(8) = 16 + 4\)</div><div>\(t(8) = 20\)</div></div></div><div><p><strong>Antécédent de \(14\)</strong></p><div class="arrow-method">
+        <div class="eq-line">\(2x\) <span class="circled">\(+\,4\)</span> \(= 14\)</div>
+        <div class="arrow-row"><span class="op">\(-4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-4\)</span></div>
+        <div class="eq-line"><span class="circled">\(2\)</span>\(x = 10\)</div>
+        <div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 5\)</span></div>
+      </div></div><div><p><strong>Antécédent de \(22\)</strong></p><div class="arrow-method">
+        <div class="eq-line">\(2x\) <span class="circled">\(+\,4\)</span> \(= 22\)</div>
+        <div class="arrow-row"><span class="op">\(-4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-4\)</span></div>
+        <div class="eq-line"><span class="circled">\(2\)</span>\(x = 18\)</div>
+        <div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 9\)</span></div>
+      </div></div></div></div>
+      </div><div class="duo" style="--lg:400px"><div class="duo-graph"><svg class="graph" id="graph5" viewBox="0 0 480 496" tabindex="0" role="application" aria-label="Repère : x de 0 à 10, t(x) de 0 à 24. Flèches pour se déplacer, Entrée pour placer un point."><g class="g-grid"><path d="M48 462V30"/><path d="M88 462V30"/><path d="M128 462V30"/><path d="M168 462V30"/><path d="M208 462V30"/><path d="M248 462V30"/><path d="M288 462V30"/><path d="M328 462V30"/><path d="M368 462V30"/><path d="M408 462V30"/><path d="M448 462V30"/><path d="M48 462H448"/><path class=demi d="M48 444H448"/><path d="M48 426H448"/><path class=demi d="M48 408H448"/><path d="M48 390H448"/><path class=demi d="M48 372H448"/><path d="M48 354H448"/><path class=demi d="M48 336H448"/><path d="M48 318H448"/><path class=demi d="M48 300H448"/><path d="M48 282H448"/><path class=demi d="M48 264H448"/><path d="M48 246H448"/><path class=demi d="M48 228H448"/><path d="M48 210H448"/><path class=demi d="M48 192H448"/><path d="M48 174H448"/><path class=demi d="M48 156H448"/><path d="M48 138H448"/><path class=demi d="M48 120H448"/><path d="M48 102H448"/><path class=demi d="M48 84H448"/><path d="M48 66H448"/><path class=demi d="M48 48H448"/><path d="M48 30H448"/></g><g class="g-axis"><path d="M42 462H465"/><path d="M48 468V15"/></g><g class="g-head"><path d="M472 462l-11 -5v10z"/><path d="M48 8l-5 11h10z"/></g><path class="g-tick" d="M88 458v8"/><text class="g-num" x="88" y="486" text-anchor="middle">1</text><path class="g-tick" d="M128 458v8"/><text class="g-num" x="128" y="486" text-anchor="middle">2</text><path class="g-tick" d="M168 458v8"/><text class="g-num" x="168" y="486" text-anchor="middle">3</text><path class="g-tick" d="M208 458v8"/><text class="g-num" x="208" y="486" text-anchor="middle">4</text><path class="g-tick" d="M248 458v8"/><text class="g-num" x="248" y="486" text-anchor="middle">5</text><path class="g-tick" d="M288 458v8"/><text class="g-num" x="288" y="486" text-anchor="middle">6</text><path class="g-tick" d="M328 458v8"/><text class="g-num" x="328" y="486" text-anchor="middle">7</text><path class="g-tick" d="M368 458v8"/><text class="g-num" x="368" y="486" text-anchor="middle">8</text><path class="g-tick" d="M408 458v8"/><text class="g-num" x="408" y="486" text-anchor="middle">9</text><path class="g-tick" d="M448 458v8"/><text class="g-num" x="448" y="486" text-anchor="middle">10</text><path class="g-tick" d="M44 426h8"/><text class="g-num" x="38" y="432" text-anchor="end">2</text><path class="g-tick" d="M44 390h8"/><text class="g-num" x="38" y="396" text-anchor="end">4</text><path class="g-tick" d="M44 354h8"/><text class="g-num" x="38" y="360" text-anchor="end">6</text><path class="g-tick" d="M44 318h8"/><text class="g-num" x="38" y="324" text-anchor="end">8</text><path class="g-tick" d="M44 282h8"/><text class="g-num" x="38" y="288" text-anchor="end">10</text><path class="g-tick" d="M44 246h8"/><text class="g-num" x="38" y="252" text-anchor="end">12</text><path class="g-tick" d="M44 210h8"/><text class="g-num" x="38" y="216" text-anchor="end">14</text><path class="g-tick" d="M44 174h8"/><text class="g-num" x="38" y="180" text-anchor="end">16</text><path class="g-tick" d="M44 138h8"/><text class="g-num" x="38" y="144" text-anchor="end">18</text><path class="g-tick" d="M44 102h8"/><text class="g-num" x="38" y="108" text-anchor="end">20</text><path class="g-tick" d="M44 66h8"/><text class="g-num" x="38" y="72" text-anchor="end">22</text><path class="g-tick" d="M44 30h8"/><text class="g-num" x="38" y="36" text-anchor="end">24</text><text class="g-num" x="36" y="486" text-anchor="middle">0</text><text class="g-ax" x="464" y="450" text-anchor="middle">x</text><text class="g-ax" x="62" y="22" text-anchor="start">t(x)</text><path class="g-curve droite" id="droite" pathLength="1" d="M48 390L448 30"/><g id="points5"></g><g class="trace" data-trace="5-4"><circle class="g-pt t1" cx="48" cy="390" r="7"/><g class="t1"><text class="g-read d" x="62" y="452" text-anchor="start">0</text></g><g class="t2"><text class="g-read a" x="38" y="397" text-anchor="end">4</text></g></g><g class="trace" data-trace="5-5"><g class="t1"><text class="g-read a" x="57" y="148" text-anchor="start">17</text></g><g class="t2"><path class="g-dash" d="M48 156L295 156"/><path class="g-tip" d="M304 156L295 151.5L295 160.5z"/></g><circle class="g-pt t2" cx="308" cy="156" r="7"/><g class="t3"><path class="g-dash" d="M308 156L308 449"/><path class="g-tip" d="M308 458L303.5 449L312.5 449z"/></g><g class="t3"><text class="g-read d" x="317" y="451" text-anchor="start">6,5</text></g></g><g class="reglet"><path/><path/></g><circle id="fantome" r="7"/></svg><p class="consigne-graph" id="lecture" aria-live="polite"></p></div><div class="duo-questions">
+      <div class="question" id="q5-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Placer sur le graphique les points correspondant au tableau de la question précédente, puis tracer la droite qui représente la fonction <span class="nb">\(t\).</span></div>
+        <div class="zone"><p class="aide-saisie">Quand tes quatre points sont justes, la droite se trace.</p>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien" id="effacer">Effacer</button><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Chaque colonne du tableau donne un point <span class="nb">\((x\,;\,t(x))\).</span> Regarde bien la graduation : elle n'est pas la même sur les deux axes.</div>
+        <div class="correction"><h3>Correction</h3><p>Chaque colonne du tableau donne un point : <span class="nb">\((3\,;\,10)\),</span> <span class="nb">\((5\,;\,14)\),</span> \((8\,;\,20)\) et <span class="nb">\((9\,;\,22)\).</span></p><p>On place ces points, puis on trace à la règle la droite qui passe par tous ces points.</p></div>
+      </div>
+      <div class="question" id="q5-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Calculer l'image de \(\htmlClass{src}{0}\) par la fonction <span class="nb">\(t\).</span> Que représente ce nombre pour le client ?</div>
+        <div class="zone"><div class="saisie"><span>Image :</span><input class="champ " id="c5-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Image de 0" placeholder=""></div><textarea class="champ" id="c5-4-1" rows="2" aria-label="Ce que représente ce nombre" placeholder="Pour le client, ce nombre représente…"></textarea>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Si <span class="nb">\(x = 0\),</span> combien de kilomètres le client a-t-il parcourus ?</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>\(t(\htmlClass{cib}{0}) = 2 \times \htmlClass{cib}{0} + 4\)</div><div>\(t(0) = 0 + 4\)</div><div>\(t(0) = 4\)</div></div><div class="solution-text">L'image de \(0\) par \(t\) est <span class="nb">\(4\).</span> C'est la prise en charge : le client paie <span class="nb">\(4\) €</span> avant même de rouler.</div></div>
+      </div>
+      <div class="question" id="q5-5">
+        <span class="qnum">5</span>
+        <div class="q-enonce">Léa a payé <span class="nb">\(17\) €</span>. Lire graphiquement la distance qu'elle a parcourue, puis vérifier en résolvant une équation.</div>
+        <div class="zone"><div class="pile" style="--lab:6.5rem"><div class="saisie"><span>Distance :</span><input class="champ " id="c5-5-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Distance en kilomètres" placeholder=""><span>km</span></div><div class="saisie"><span>Équation :</span><input class="champ long" id="c5-5-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Équation à résoudre" placeholder=""></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text"><span class="nb">\(17\) €</span> est un prix : sur quel axe le places-tu ? Pour l'équation, utilise l'expression de <span class="nb">\(t(x)\).</span></div>
+        <div class="correction"><h3>Correction</h3><p>On part de \(17\) sur l'axe des ordonnées, on rejoint la droite, puis on lit \(6{,}5\) sur l'axe des abscisses.</p><p>On vérifie en cherchant \(x\) tel que <span class="nb">\(t(x) = 17\).</span></p><div class="arrow-method">
+        <div class="eq-line">\(2x\) <span class="circled">\(+\,4\)</span> \(= 17\)</div>
+        <div class="arrow-row"><span class="op">\(-4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-4\)</span></div>
+        <div class="eq-line"><span class="circled">\(2\)</span>\(x = 13\)</div>
+        <div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 6{,}5\)</span></div>
+      </div><div class="solution-text">Léa a parcouru \(6{,}5\) km.</div></div>
+      </div></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="fin"><section class="recu" id="recu" aria-live="polite">
+  <h2 id="recuTitre"></h2>
+  <p id="recuTexte"></p>
+  <dl id="recuLignes"></dl>
+  <div class="total"><span>Questions réussies</span><b id="recuTotal"></b></div>
+  <button type="button" class="btn-verif" id="toutRefaire">Recommencer la feuille</button>
+</section></div>
+
+<script>
+/* ══════════ RÉPONSES ATTENDUES ══════════
+   n       : un nombre (tol = écart accepté, pieges = erreurs repérées → message)
+   expr    : une expression en x            calcul  : un calcul écrit en entier, pas seulement son résultat
+   equation: une équation en x              texte   : une phrase (test renvoie ce qui manque, ou rien) */
+const n = (v, pieges = [], tol) => ({type:'n', v, pieges, tol});
+const expr = (f, opt = {}) => ({type:'expr', f, ...opt});
+const ANT = v => `Tu as cherché un antécédent de ${v}. Ici, ${v} est au départ : on veut son image.`;
+const IMA = v => `Tu as calculé l'image de ${v}. Ici, ${v} est à l'arrivée : on cherche x.`;
+const QUESTIONS = {
+  '1-1': {champs:[n(17,[[-1,ANT(5)],[32,"Dans 2x, il y a une multiplication : 2 × 5, et pas 25."],[14,"Attention aux priorités : on commence par la multiplication."],[24,"Attention aux priorités : on commence par la multiplication."]])], bravo:'\\(f(5) = 17\\)'},
+  '1-2': {champs:[n(-5,[[1,IMA('−3')],[5,"Vérifie le signe : calcule f(5)."],[2,"Vérifie le signe quand tu enlèves 7 à −3."]])], bravo:'\\(f(-5) = -3\\)'},
+  '1-3': {champs:[n(4,[[37,IMA(15)],[11,"Quand tu enlèves 7, il reste 2x, et pas encore x."],[8,"Tu as trouvé 2x. Il reste une étape pour trouver x."]])], bravo:'\\(f(4) = 15\\)'},
+  '1-4': {champs:[n(-1,[[-5.5,ANT('−4')],[15,"Attention au signe de 2 × (−4)."],[-15,"Vérifie ton addition : −8 + 7."],[5,"Dans 2x, il y a une multiplication : 2 × (−4)."],[1,"Vérifie ton addition : −8 + 7."]])], bravo:'\\(f(-4) = -1\\)'},
+  '2-1': {cases:true, champs:[n(11,[[1.4,ANT(3)]]), n(5,[[101,IMA(21)],[25,"Pour g(x) = 21, tu as trouvé 5x. Il reste une étape."]]), n(-14,[[.4,ANT('−2')],[-6,"Pour −2, vérifie ton calcul : −10 − 4."],[6,"Pour −2, attention au signe de 5 × (−2)."]]), n(-3,[[-99,IMA('−19')],[-15,"Pour g(x) = −19, tu as trouvé 5x. Il reste une étape."],[3,"Pour g(x) = −19, vérifie le signe."]]), n(-4,[[.8,ANT(0)],[1,"Pour 0, calcule d'abord 5 × 0."],[4,"Pour 0, vérifie le signe."]])], bravo:'Le tableau est complet.'},
+  '3-1': {champs:[n(5), n(3), n(12,[[-3,"On multiplie le résultat de l'étape d'avant, pas seulement le 2."],[20,"On multiplie le résultat de l'étape d'avant, pas le nombre de départ."]])], bravo:'Tu as montré que \\(h(5) = 12\\).'},
+  '3-2': {champs:[expr(x=>x), expr(x=>x-2), expr(x=>4*x-8, {parentheses:true})], bravo:'Il reste à développer sur ton cahier pour obtenir \\(4x - 8\\).'},
+  '3-3': {champs:[n(4.5,[[32,IMA(10)],[18,"Tu as trouvé 4x. Il reste une étape pour trouver x."],[.5,"Vérifie la première étape : que faut-il faire pour supprimer −8 ?"]])], bravo:'\\(h(4{,}5) = 10\\)'},
+  '3-4': {champs:[n(-12,[[1.75,ANT('−1')],[4,"Vérifie tes signes : 4 × (−1) est négatif, et on soustrait 8."],[-4,"Vérifie ta dernière étape : −4 − 8."],[12,"Vérifie le signe de ton résultat."]])], bravo:'\\(h(-1) = -12\\)'},
+  '4-1': {champs:[n(4,[[1.33,"Tu as lu un antécédent de 2. Ici, 2 est au départ : sur quel axe le places-tu ?"]],.1)], bravo:'\\(k(2) = 4\\)'},
+  '4-2': {champs:[n(-1,[[1,"Attention au signe : de quel côté de 0 se trouve ce point ?"]],.1)], bravo:'\\(k(-1) = -5\\)'},
+  '4-3': {champs:[{type:'calcul', ok:[4]}, {type:'calcul', ok:[-5,-1]}], bravo:'Les deux lectures sont confirmées.'},
+  '4-4': {champs:[n(.67,[[-2,"Tu as lu l'image de 0. Ici, 0 est à l'arrivée : à quelle hauteur cherches-tu ?"]],.24), {...n(2/3,[[-2,IMA(0)],[2,"Tu as trouvé 3x. Il reste une étape pour trouver x."],[1.5,"Attention à l'ordre de la division : on divise par 3."]]), exact:true}], bravo:'\\(\\frac{2}{3} \\approx 0{,}67\\) : c\'est cohérent avec le graphique.'},
+  '5-1': {champs:[{type:'texte', corrige:true, test:t => !/2 ?x|2 ?\* ?x|x ?\* ?2|2 ?€? ?(par|le|du|pour chaque|pour un|fois)|(multipli|double)/.test(t) ? "Explique combien coûtent les x kilomètres." : !/(^|[^\d,.])4([^\d,.]|$)/.test(t) ? "N'oublie pas la prise en charge." : t.length<25 ? "Explique d'où viennent 2x et 4 dans la situation du taxi." : ''}], bravo:'Compare ta réponse avec la correction.'},
+  '5-2': {cases:true, champs:[n(10,[[-.5,ANT(3)],[18,"Pour 3 km : la prise en charge ne se paie qu'une fois."],[14,"Pour 3 km : la prise en charge ne se paie qu'une fois."]]), n(5,[[32,IMA(14)],[10,"Pour 14 €, tu as trouvé 2x. Il reste une étape."],[7,"Pour 14 €, pense à la prise en charge."]]), n(20,[[2,ANT(8)],[48,"Pour 8 km : la prise en charge ne se paie qu'une fois."]]), n(9,[[48,IMA(22)],[18,"Pour 22 €, tu as trouvé 2x. Il reste une étape."],[11,"Pour 22 €, pense à la prise en charge."]])], bravo:'Le tableau est complet.'},
+  '5-3': {graphe:true, champs:[], bravo:'Les quatre points sont alignés : la droite est tracée.'},
+  '5-4': {champs:[n(4,[[-2,ANT(0)],[6,"Combien coûtent 0 kilomètre ?"],[0,"Remplace x par 0 dans 2x + 4, sans oublier 4."]]), {type:'texte', test:t => /prise en charge|monte|entre|depart|avant (de|d')|fixe|minimum|sans (rouler|bouger|avancer)|meme (si|s'il|sans)|des le debut|0 ?km|0 kilometre|zero|de base/.test(t) ? '' : "Pour la phrase, relis l'énoncé : quand paie-t-on cette somme ?"}], bravo:'C\'est ce que l\'on paie avant de rouler.'},
+  '5-5': {champs:[n(6.5,[[38,IMA(17)],[13,"Tu as trouvé 2x. Il reste une étape pour trouver x."],[8.5,"Pense à la prise en charge."]],.1), {type:'equation', f:x => 2*x-13}], bravo:'Léa a parcouru \\(6{,}5\\) km.'}
+};
+
+/* ══════════ LECTURE DE CE QUE TAPE L'ÉLÈVE ══════════ */
+const propre = s => s.toLowerCase().replace(/[−–—]/g,'-').replace(/[×·∙]/g,'*').replace(/[÷:]/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\s+/g,' ').trim();
+// Petit calculateur : nombres, x, + − × ÷ ^ et parenthèses, « 3x » et « 3(x+1) » acceptés
+function calcule(txt, x){
+  const s = txt.replace(/ /g,'').replace(/(\d),(\d)/g,'$1.$2'); let i = 0;
+  const somme = () => { let v = produit(); while(s[i]==='+'||s[i]==='-'){ const o = s[i++], w = produit(); v = o==='+' ? v+w : v-w; } return v; };
+  const produit = () => { let v = signe(); for(;;){
+    if(s[i]==='*'){ i++; v *= signe(); } else if(s[i]==='/'){ i++; v /= signe(); }
+    else if(s[i] && /[\dx(]/.test(s[i])) v *= puiss(); else return v; } };
+  const signe = () => s[i]==='-' ? (i++, -signe()) : s[i]==='+' ? (i++, signe()) : puiss();
+  const puiss = () => { const v = atome(); return s[i]==='^' ? (i++, v ** signe()) : v; };
+  const atome = () => {
+    if(s[i]==='('){ i++; const v = somme(); if(s[i++]!==')') throw 0; return v; }
+    if(s[i]==='x'){ i++; if(x===undefined) throw 0; return x; }
+    const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if(!m) throw 0; i += m[0].length; return +m[0]; };
+  const v = somme(); if(i<s.length) throw 0; return v;
+}
+const apresEgal = s => s.slice(s.lastIndexOf('=')+1).replace(/≈/g,'').trim();
+function nombre(s){ try{ const v = calcule(apresEgal(propre(s))); return Number.isFinite(v) ? v : null; }catch(e){ return null; } }
+function memeExpression(s, f){
+  const t = apresEgal(propre(s)).replace(/ /g,'');
+  // « (x+1)x3 » : un x placé entre deux facteurs est lu comme un signe ×
+  return [t, t.replace(/([\d)])x(?=[\d(])/g,'$1*')].some(u => { try{ return [-2,.5,1,3,7].every(x => Math.abs(calcule(u,x)-f(x)) < 1e-9); }catch(e){ return false; } });
+}
+const sansAccent = s => propre(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'");
+const egalites = s => propre(s).split('=').map(p => p.trim()).filter(Boolean);
+const valeur = (s, x) => { try{ const v = calcule(s, x); return Number.isFinite(v) ? v : null; }catch(e){ return null; } };
+const enClair = v => String(v).replace('.',',').replace('-','−');
+/* Vérifie une case → {ok, presque, msg} */
+function verifie(c, s){
+  if(c.type==='n'){
+    const v = nombre(s); if(v===null) return {ok:false, msg:'Écris un nombre.'};
+    if(Math.abs(v-c.v) <= (c.tol||1e-9)) return {ok:true};
+    if(c.exact && Math.abs(v-c.v)<.05) return {ok:false, presque:true, msg:"C'est encore une valeur approchée. Laisse le résultat sous sa forme exacte."};
+    return {ok:false, msg:(c.pieges||[]).find(p => Math.abs(p[0]-v) <= (c.tol ? .101 : .006))?.[1]};
+  }
+  if(c.type==='expr'){
+    if(!memeExpression(s,c.f)) return {ok:false, msg:c.parentheses ? "Multiplie tout le résultat de l'étape d'avant : pense aux parenthèses." : ''};
+    if(c.parentheses && !/\(/.test(s)) return {ok:false, presque:true, msg:"C'est égal, mais il faut montrer d'où ça vient : écris d'abord la multiplication, avant de développer."};
+    return {ok:true};
+  }
+  if(c.type==='calcul'){
+    if(/[*/+]\s*-/.test(propre(s))) return {ok:false, presque:true, msg:'Deux signes ne se suivent pas : mets des parenthèses autour du nombre négatif.'};
+    const P = egalites(s.replace(/k\s*\([^)]*\)\s*=/gi,'')).filter(p => !/x/.test(p) || /\dx\d|\dx\(/.test(p)).map(p => p.replace(/(\d)\s*x\s*(?=[\d(])/g,'$1*'));
+    const V = P.map(p => valeur(p));
+    if(!V.length || V.includes(null)) return {ok:false, msg:'Écris un calcul, par exemple avec ×, + ou −.'};
+    if(!c.ok.some(v => V.every(w => Math.abs(v-w)<1e-9))) return {ok:false, msg:"Le résultat de ce calcul n'est pas celui que tu as lu : vérifie ton calcul, puis ta lecture."};
+    return P.some(p => /[*/(]/.test(p)) ? {ok:true} : {ok:false, presque:true, msg:'Écris le calcul en entier, pas seulement le résultat.'};
+  }
+  if(c.type==='equation'){
+    const P = egalites(s.replace(/t\s*\(\s*x\s*\)/gi,'(2x+4)')); if(P.length!==2) return {ok:false, msg:'Une équation contient un signe = et le nombre inconnu x.'};
+    const d = x => { const a = valeur(P[0],x), b = valeur(P[1],x); return a===null||b===null ? null : a-b; }, D = [0,1,6.5].map(d);
+    if(D.includes(null) || Math.abs(D[0]-D[1])<1e-9) return {ok:false, msg:'Écris une équation avec le nombre inconnu x.'};
+    if(Math.abs(D[2])>1e-9) return {ok:false, msg:"Cette équation ne correspond pas à la situation : quelle expression donne le prix de la course ?"};
+    return P.some(p => /^x$/.test(p)) ? {ok:false, presque:true, msg:"C'est la solution. Écris l'équation de départ, celle que tu as résolue."} : {ok:true};
+  }
+  if(c.type==='texte'){ const msg = c.test(sansAccent(s)); return msg ? {ok:false, presque:true, msg} : {ok:true}; }
+}
+
+/* ══════════ ÉCRITURE MATHÉMATIQUE DANS LES CASES ══════════
+   La police des cases (« Champ », voir le style) affiche les lettres comme dans les consignes.
+   Ici, on remplace les signes du clavier par les vrais signes : - → −   * → ×   1.5 → 1,5   x^2 → x²  */
+const signes = s => s.replace(/[-–—]/g,'−').replace(/\*/g,'×').replace(/(\d)\.(?=\d|$)/g,'$1,').replace(/\^2/g,'²').replace(/\^3/g,'³').replace(/X/g,'x');
+function ecritMaths(c){
+  const p = c.selectionStart, v = signes(c.value);
+  if(v!==c.value){ const q = signes(c.value.slice(0,p)).length; c.value = v; c.setSelectionRange(q,q); }
+}
+// En quittant la case : 3x+15 devient 3x + 15
+function espace(c){
+  if(c.matches('.large')){ c.value = c.value.replace(/\s*;\s*/g,' ; ').trim(); return; }
+  c.value = c.value.replace(/\s+/g,'').replace(/([\dx)²³])([+−×÷=≈])/g,'$1 $2 ').trim();
+}
+
+/* ══════════ ÉTAT ET SAUVEGARDE ══════════ */
+const IDS = Object.keys(QUESTIONS), EX = [1,2,3,4,5], ids = k => IDS.filter(q => q[0]==k), CLE = 'mathenlarge:3eme_ch4_partie2_feuille1';
+const $ = id => document.getElementById(id), tous = (s, e = document) => [...e.querySelectorAll(s)], bloc = q => $('q'+q), champs = q => tous('.champ', bloc(q));
+const calme = matchMedia('(prefers-reduced-motion:reduce)').matches, pause = ms => new Promise(r => setTimeout(r, ms));
+let etat = {}, saisies = {}, points = [];
+try{ const s = JSON.parse(localStorage.getItem(CLE)); if(s){ etat = s.etat||{}; saisies = s.saisies||{}; points = s.points||[]; } }catch(e){}
+const sauve = () => { try{ localStorage.setItem(CLE, JSON.stringify({etat,saisies,points})); }catch(e){} };
+
+function maths(el){ if(window.renderMathInElement) renderMathInElement(el, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false, trust:c => c.command==='\\htmlClass', strict:false}); }
+function message(q, type, txt){ const f = bloc(q).querySelector('.feedback'); f.className = 'feedback '+type; f.textContent = txt; maths(f); }
+function affiche(q, quoi, oui){
+  bloc(q).classList.toggle('montre-'+quoi, oui);
+  const b = bloc(q).querySelector('.b-'+quoi); b.setAttribute('aria-expanded', oui);
+  b.textContent = quoi==='indice' ? (oui ? "Masquer l'indice" : 'Indice') : (oui ? 'Masquer la correction' : 'Correction');
+}
+// Sur chaque graphique, on ne montre que la lecture de la dernière question traitée
+function trace(q){ const g = document.querySelector(`[data-trace="${q}"]`); if(!g) return; const s = g.closest('svg'); tous('.trace', s).forEach(t => t.classList.toggle('actif', t===g)); s.querySelector('.reglet').classList.remove('actif'); }
+function marque(q, e){ if(!etat[q]) etat[q] = e; sauve(); progression(); }
+function reussi(q){
+  const deja = etat[q]==='vue'; marque(q,'ok'); trace(q); bloc(q).classList.remove('pret');
+  message(q,'bon', (deja ? 'Juste ! ' : 'Bravo ! ')+(QUESTIONS[q].bravo||''));
+  if(QUESTIONS[q].champs.some(c => c.corrige)) affiche(q,'corr',true);
+}
+function ouvreCorrection(q, anime){ affiche(q,'corr',true); marque(q,'vue'); trace(q); if(q==='5-3') traceDroite(); if(anime) remplace(q); }
+
+// Le nombre quitte la consigne et vient prendre la place de x dans la correction
+async function remplace(q){
+  const B = bloc(q), src = B.querySelector('.src'), C = tous('.cib', B); if(!src || !C.length || calme || !src.animate) return;
+  B.classList.add('attente'); await pause(350);
+  await Promise.all(C.map(async (c, i) => {
+    const v = document.createElement('span'); v.className = 'volant katex'; v.style.font = getComputedStyle(c.closest('.katex')).font;
+    v.append(c.cloneNode(true)); v.firstChild.className = ''; document.body.append(v);
+    const d = src.getBoundingClientRect(), a = c.getBoundingClientRect(), w = v.getBoundingClientRect(), t = (r, dy, s) => `translate(${r.left+r.width/2-w.width/2}px,${r.top+r.height/2-w.height/2+dy}px) scale(${s})`;
+    await v.animate([{transform:t(d,0,1),opacity:0},{transform:t(d,-14,1.5),opacity:1,offset:.25},{transform:t(a,-30,1.5),opacity:1,offset:.75},{transform:t(a,0,1),opacity:1}], {duration:1900,delay:i*300,easing:'ease-in-out',fill:'both'}).finished; v.remove();
+  }));
+  B.classList.remove('attente');
+}
+
+/* ══════════ VÉRIFICATION ══════════ */
+function controle(q){
+  const def = QUESTIONS[q]; if(def.graphe) return controleGraphe(q);
+  const C = champs(q), vide = C.map(c => !c.value.trim()); C.forEach(c => c.classList.remove('juste','faux'));
+  if(vide.every(Boolean)){ message(q,'info',"Écris d'abord ta réponse."); C[0].focus(); return; }
+  const R = C.map((c,i) => vide[i] ? null : verifie(def.champs[i], c.value));
+  R.forEach((r,i) => r && !r.presque && C[i].classList.add(r.ok ? 'juste' : 'faux'));
+  const bons = R.filter(r => r && r.ok).length, faux = R.some(r => r && !r.ok && !r.presque);
+  if(bons===C.length) return reussi(q);
+  let msg = (faux ? R.filter(r => r && !r.ok && !r.presque) : R).map(r => r && r.msg).find(Boolean);
+  if(def.cases) msg = `${bons} case${bons>1?'s':''} juste${bons>1?'s':''} sur ${C.length}. ` + (msg || (faux ? 'Corrige les cases rouges.' : 'Continue !'));
+  else if(!msg && !faux) msg = "C'est bien parti. Complète la suite.";
+  message(q, faux ? 'non' : 'info', msg || "Ce n'est pas ça. Reprends ton calcul ou ouvre l'indice.");
+}
+
+/* ══════════ GRAPHIQUES ══════════ */
+const versSvg = (svg,e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+const borne = (v,a,b) => Math.min(b,Math.max(a,v));
+// Repères : position de l'origine, taille d'une unité, limites
+const REPERES = { graph4:{x0:160,y0:214,ux:32,uy:32,x:[-4,4],y:[-6,6],pas:1}, graph5:{x0:48,y0:462,ux:40,uy:18,x:[0,10],y:[0,24],pas:.5} };
+// Glisser le doigt sur le graphique : des pointillés aident à lire
+Object.entries(REPERES).forEach(([id, r]) => {
+  const g = $(id); let actif = false;
+  const aimante = (v,p) => Math.abs(v/p-Math.round(v/p))<.16 ? Math.round(v/p)*p : v;
+  const bouge = e => {
+    if(id==='graph5' && !$('droite').classList.contains('actif')) return;
+    const p = versSvg(g,e), x = borne(aimante((p.x-r.x0)/r.ux,r.pas),...r.x), y = borne(aimante((r.y0-p.y)/r.uy,1),...r.y), R = g.querySelector('.reglet');
+    tous('.trace',g).forEach(t => t.classList.remove('actif')); R.classList.add('actif');
+    R.children[0].setAttribute('d',`M${r.x0+r.ux*x} ${r.y0-r.uy*r.y[1]}V${r.y0-r.uy*r.y[0]}`); R.children[1].setAttribute('d',`M${r.x0+r.ux*r.x[0]} ${r.y0-r.uy*y}H${r.x0+r.ux*r.x[1]}`); };
+  g.addEventListener('pointerdown', e => { actif = true; bouge(e); });
+  g.addEventListener('pointermove', e => actif && bouge(e));
+  ['pointerup','pointercancel','pointerleave'].forEach(t => g.addEventListener(t, () => actif = false));
+});
+
+/* Exercice 5 : placer les points */
+const g5 = $('graph5'), G = REPERES.graph5, ATTENDUS = [[3,10],[5,14],[8,20],[9,22]];
+const egal = (a,b) => a[0]===b[0] && a[1]===b[1], attendu = p => ATTENDUS.some(a => egal(a,p)), tracee = () => $('droite').classList.contains('actif');
+const cx = p => G.x0+G.ux*p[0], cy = p => G.y0-G.uy*p[1]; let curseur = [0,0];
+const noeud = e => { const p = versSvg(g5,e); return [borne(Math.round((p.x-G.x0)/G.ux),...G.x), borne(Math.round((G.y0-p.y)/G.uy),...G.y)]; };
+function dessine(classe){ $('points5').innerHTML = points.map(p => `<circle class="pt-eleve ${classe ? classe(p) : ''}" cx="${cx(p)}" cy="${cy(p)}" r="7.5"/>`).join(''); bloc('5-3').classList.toggle('pret', points.length>0 && !tracee()); }
+function fantome(p){ const f = $('fantome'); f.style.display = p ? 'inline' : 'none'; if(p){ f.setAttribute('cx',cx(p)); f.setAttribute('cy',cy(p)); } }
+function lecture(t){ $('lecture').textContent = t || 'Touche le graphique pour placer tes quatre points. Touche un point pour l\'enlever.'; }
+function place(p){
+  if(tracee()) return;
+  const deja = points.findIndex(q => egal(q,p));
+  if(deja>=0){ points.splice(deja,1); lecture(`Point (${p[0]} ; ${p[1]}) enlevé.`); }
+  else { if(points.length<4) points.push(p); else { const d = points.map(q => Math.hypot(cx(q)-cx(p),cy(q)-cy(p))); points[d.indexOf(Math.min(...d))] = p; }
+    lecture(`Point placé : (${p[0]} ; ${p[1]}).`); }
+  dessine(); bloc('5-3').querySelector('.feedback').className = 'feedback'; sauve();
+}
+g5.addEventListener('click', e => place(noeud(e)));
+g5.addEventListener('pointermove', e => e.pointerType==='mouse' && fantome(tracee() ? null : noeud(e)));
+g5.addEventListener('pointerleave', () => fantome());
+g5.addEventListener('keydown', e => {
+  const d = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+  if(d && !tracee()){ curseur = [borne(curseur[0]+d[0],...G.x), borne(curseur[1]+d[1],...G.y)]; fantome(curseur); lecture(`(${curseur[0]} ; ${curseur[1]})`); e.preventDefault(); }
+  else if(e.key==='Enter'||e.key===' '){ place([...curseur]); e.preventDefault(); } });
+function traceDroite(){ points = ATTENDUS.map(p => [...p]); $('droite').classList.add('actif'); dessine(() => 'juste'); fantome(); lecture("Touche le graphique : des pointillés t'aident à lire."); sauve(); }
+function effaceGraphe(){ points = []; $('droite').classList.remove('actif'); dessine(); lecture(); tous('.trace,.reglet',g5).forEach(t => t.classList.remove('actif')); }
+$('effacer').addEventListener('click', () => { effaceGraphe(); bloc('5-3').querySelector('.feedback').className = 'feedback'; sauve(); });
+function controleGraphe(q){
+  const faux = points.filter(p => !attendu(p));
+  if(!faux.length) return points.length===4 ? (traceDroite(), reussi(q)) : message(q,'info', points.length ? `${points.length} point${points.length>1?'s':''} sur 4. Continue !` : "Place d'abord tes quatre points sur le graphique.");
+  dessine(p => attendu(p) ? 'juste' : 'faux');
+  const [x,y] = faux[0];
+  message(q,'non', `Le point (${x} ; ${y}) est mal placé. ` + (ATTENDUS.some(a => egal(a,[y,x])) ? "Tu as inversé ses deux coordonnées." : 2*x+4===y ? "Il est sur la droite, mais il n'est pas dans ton tableau." : "Compare-le avec ton tableau et regarde bien la graduation."));
+}
+
+/* ══════════ PROGRESSION ══════════ */
+$('arrets').innerHTML = EX.map(k => `<div class="arret" style="flex:${ids(k).length} 1 1.4rem"><a href="#ex${k}" aria-label="Exercice ${k}">${k}</a>${ids(k).map(q => `<a class="q-lien" id="l${q}" href="#q${q}" title="Exercice ${k}, question ${q[2]}" aria-label="Exercice ${k}, question ${q[2]}"></a>`).join('')}</div>`).join('');
+const HAUTEURS = [44,66,38,82,56,72,34,60,90,48,76,40,64,86,52,36,70,50];
+$('immeubles').innerHTML = IDS.map((q,i) => `<i id="i${q}" style="--h:${HAUTEURS[i%18]}%"></i>`).join('');
+function progression(){
+  const ok = IDS.filter(q => etat[q]==='ok').length;
+  IDS.forEach(q => ['ok','vue'].forEach(e => [bloc(q),$('l'+q),$('i'+q)].forEach(x => x.classList.toggle(e, etat[q]===e))));
+  $('compteur').textContent = `${String(ok).padStart(2,'0')}/${IDS.length}`;
+  const lignes = EX.map(k => { const L = ids(k), r = L.filter(q => etat[q]==='ok').length; $('score'+k).textContent = `${r} / ${L.length}`; $('ex'+k).classList.toggle('fini', r===L.length); return `<dt>Exercice ${k}</dt><dd>${r} / ${L.length}</dd>`; });
+  const fini = IDS.every(q => etat[q]); $('recu').classList.toggle('visible', fini); if(!fini) return;
+  const [t,m] = ok===IDS.length ? ['Course parfaite !','Toute la ville est allumée, sans regarder une seule correction.'] : ok>=13 ? ['Très belle course !','Refais les questions en jaune foncé pour allumer toute la ville.'] : ok>=7 ? ['Course terminée','Relis les corrections, puis refais les questions en jaune foncé.'] : ['Course terminée','Relis la leçon et les corrections, puis recommence un exercice.'];
+  $('recuTitre').textContent = t; $('recuTexte').textContent = m; $('recuLignes').innerHTML = lignes.join(''); $('recuTotal').textContent = `${ok}/${IDS.length}`;
+}
+function refaire(k){
+  ids(k).forEach(q => { delete etat[q]; delete saisies[q]; champs(q).forEach(c => { c.value = ''; c.classList.remove('juste','faux'); }); affiche(q,'indice',false); affiche(q,'corr',false); bloc(q).classList.remove('pret'); bloc(q).querySelector('.feedback').className = 'feedback'; });
+  if(k==5) effaceGraphe();
+  if(k==4) tous('.trace,.reglet',$('graph4')).forEach(t => t.classList.remove('actif'));
+  majBouton(k); sauve(); progression();
+}
+const toutOuvert = k => ids(k).every(q => bloc(q).classList.contains('montre-corr'));
+function majBouton(k){ document.querySelector(`.b-tout[data-ex="${k}"]`).textContent = toutOuvert(k) ? 'Masquer la correction' : 'Toute la correction'; }
+
+/* ══════════ LE TAXI ══════════ */
+const V = $('voiture'), bout = s => matchMedia('(max-width:640px)').matches ? (s ? '81%' : '19%') : (s ? '85%' : '15%'); let aDroite = false;
+V.style.setProperty('--pos', bout(false));
+tous('.b-trajet').forEach(b => b.addEventListener('click', () => {
+  const aller = b.dataset.sens==='aller';
+  V.classList.remove('roule'); V.classList.toggle('retour', !aller); V.style.setProperty('--pos', bout(!aller)); V.getBoundingClientRect();
+  V.classList.add('roule'); V.style.setProperty('--pos', bout(aller)); aDroite = aller;
+  if(V.getBoundingClientRect && $('voiture').closest('.chaussee').getBoundingClientRect().top < 150) scrollTo({top:0});
+}));
+addEventListener('resize', () => { V.classList.remove('roule'); V.style.setProperty('--pos', bout(aDroite)); });
+let avant = scrollY; addEventListener('scroll', () => { const d = scrollY-avant; if(Math.abs(d)>12){ $('taxiHaut').classList.toggle('remonte', d<0); avant = scrollY; } }, {passive:true});
+
+/* ══════════ BRANCHEMENTS ══════════ */
+maths(document.body);
+IDS.forEach(q => {
+  const b = bloc(q), C = champs(q), garde = () => { saisies[q] = C.map(c => c.value); sauve(); };
+  b.querySelector('.btn-verif').addEventListener('click', () => controle(q));
+  b.querySelector('.b-indice').addEventListener('click', () => affiche(q,'indice', !b.classList.contains('montre-indice')));
+  b.querySelector('.b-corr').addEventListener('click', () => { b.classList.contains('montre-corr') ? affiche(q,'corr',false) : (etat[q] || message(q,'info',"Tu as regardé la correction avant de réussir : la question passe en jaune foncé."), ouvreCorrection(q,true)); majBouton(q[0]); });
+  C.forEach((c,i) => {
+    const enMaths = !c.matches('textarea'); c.value = saisies[q]?.[i] || '';
+    if(enMaths){ c.value = signes(c.value); espace(c); c.addEventListener('blur', () => { espace(c); garde(); }); }
+    const pret = () => b.classList.toggle('pret', C.some(c => c.value.trim()) && !C.every(c => c.classList.contains('juste')));
+    c.addEventListener('input', () => { if(enMaths) ecritMaths(c); c.classList.remove('juste','faux'); pret(); garde(); }); pret();
+    c.addEventListener('keydown', e => { if(e.key!=='Enter') return; e.preventDefault(); const suivant = C.slice(i+1).find(c => !c.value.trim()); suivant ? suivant.focus() : controle(q); });
+  });
+});
+tous('.b-tout').forEach(b => b.addEventListener('click', () => { const k = b.dataset.ex, tout = toutOuvert(k); ids(k).forEach(q => tout ? affiche(q,'corr',false) : ouvreCorrection(q)); majBouton(k); }));
+tous('.b-refaire').forEach(b => b.addEventListener('click', () => refaire(b.dataset.ex)));
+$('toutRefaire').addEventListener('click', () => { EX.forEach(refaire); scrollTo(0,0); });
+lecture(); dessine(); if(etat['5-3']) traceDroite();
+IDS.filter(q => etat[q]==='ok').forEach(q => { champs(q).forEach(c => c.value && c.classList.add('juste')); bloc(q).classList.remove('pret'); });
+progression();
+</script>
+</body>
+</html>

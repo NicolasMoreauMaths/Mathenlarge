@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapitre 5 – Notion de fonction</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f1eb;--card-bg:#fff;--text:#2b2724;--text-mid:#5c5652;--text-light:#746d69;
+    --accent:#7c3aed;--blue:#1a6fa0;--blue-light:#e8f2fa;--green:#1b7a40;--green-light:#e6f5ec;
+    --purple:#6b3fa0;--purple-light:#f1ecf8;--orange:#b85c0b;--orange-light:#fef2e8;
+    --teal:#0b7a70;--teal-light:#ccfbf1;--gold:#8a6508;--gold-light:#fef8e8;
+    --border:#e0dbd4;--red:#c0392b;--read:#e11d48;--correction-border:#e8c84a;
+    --shadow:0 3px 16px rgba(0,0,0,.06);--radius:12px;--radius-sm:8px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:16.5px;}
+
+  /* ── HEADER ── */
+  .header{background:linear-gradient(160deg,#1a0533 0%,#2d0f5c 40%,#3b1278 100%);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
+  .header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(124,58,237,.2) 0%,transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(13,148,136,.14) 0%,transparent 55%);pointer-events:none;}
+  .header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#7c3aed,#0d9488,#1b7a40,#b8860b);}
+  .header .chapter-badge{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.2em;opacity:.7;display:block;margin-bottom:.6rem;}
+  .header h1{font-family:'Playfair Display',serif;font-size:clamp(1.55rem,4.2vw,2.5rem);font-weight:800;line-height:1.25;}
+  .header .line{width:50px;height:2px;background:rgba(255,255,255,.25);margin:.8rem auto 0;border-radius:2px;}
+
+  /* ── BARRE DE CONTRÔLE ── */
+  .controls-bar{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.7rem 1.5rem;display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;}
+  .btn-ctrl{font:600 .82rem/1.75 'DM Sans',sans-serif;padding:.45rem 1.1rem;border:2px solid var(--accent);border-radius:50px;background:transparent;color:var(--accent);cursor:pointer;transition:background .2s,color .2s;}
+  .btn-ctrl:hover{background:var(--accent);color:#fff;}
+  .btn-ctrl.sec{border-color:var(--text-light);color:var(--text-mid);}
+  .btn-ctrl.sec:hover{background:var(--text-mid);color:#fff;}
+  button:focus-visible,a:focus-visible{outline:3px solid #a78bfa;outline-offset:2px;}
+
+  /* ── MISE EN PAGE ── */
+  .container{max-width:820px;margin:0 auto;padding:2rem 1.2rem 5rem;}
+  .section{margin-bottom:2.8rem;}
+  .section-title{font-family:'Playfair Display',serif;font-size:1.45rem;line-height:1.35;font-weight:700;color:var(--accent);margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem;}
+  .section-title::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--accent),transparent);border-radius:2px;}
+  .sub-title{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--blue);margin:1.8rem 0 .8rem;}
+
+  /* ── BLOCS DE COURS ── */
+  .block,.ex-block,.exo-block{border-radius:var(--radius);padding:1.2rem 1.5rem;margin:.9rem 0;}
+  .block{background:var(--card-bg);box-shadow:var(--shadow);border-left:5px solid;}
+  .block.def{border-left-color:var(--blue);}
+  .block.rule{border-left-color:var(--purple);}
+  .block.warn{border-left-color:var(--orange);}
+  .block.key{border-left-color:var(--teal);background:#f0fdf9;}
+  .block-tag,.ex-tag,.exo-tag{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.5rem;display:inline-block;padding:.15rem .55rem;border-radius:4px;}
+  .block.def .block-tag{color:var(--blue);background:var(--blue-light);}
+  .block.rule .block-tag{color:var(--purple);background:var(--purple-light);}
+  .block.warn .block-tag{color:var(--orange);background:var(--orange-light);}
+  .block.key .block-tag{color:var(--teal);background:var(--teal-light);}
+  .more{margin-top:.5rem;color:var(--text-mid);}
+  .dots{margin:.3rem 0 0 1.3rem;}
+  .formula-box{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem 1rem;text-align:center;padding:.7rem 1rem;margin-top:.8rem;background:#faf8f5;border-radius:var(--radius-sm);border:1px solid var(--border);}
+  .steps-list{list-style:none;margin-top:.5rem;}
+  .steps-list li{display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .2rem;border-bottom:1px solid var(--border);}
+  .steps-list li:last-child{border-bottom:none;padding-bottom:0;}
+  .step-num{width:28px;height:28px;background:var(--purple);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;flex-shrink:0;}
+
+  /* ── EXEMPLES ET EXERCICES ── */
+  .ex-block{background:var(--card-bg);box-shadow:var(--shadow);border:1px solid var(--border);}
+  .ex-tag{color:var(--accent);background:#f5f0ff;}
+  .exo-block{background:linear-gradient(135deg,#f8f3ff,#f3eeff);border:1.5px solid #d5c4e8;}
+  .exo-tag{color:var(--purple);background:rgba(107,63,160,.1);}
+  .questions{list-style:none;counter-reset:q;margin-top:.4rem;}
+  .questions li{counter-increment:q;position:relative;padding-left:1.7rem;margin:.25rem 0;}
+  .questions li::before{content:counter(q) ')';position:absolute;left:0;font-weight:700;color:var(--purple);}
+
+  /* ── CORRECTIONS ── */
+  .corr-btn{font:600 .85rem/1.75 'DM Sans',sans-serif;padding:.4rem .95rem;border:1.5px solid var(--correction-border);border-radius:50px;background:var(--gold-light);color:var(--gold);cursor:pointer;transition:background .2s;display:flex;align-items:center;gap:.4rem;margin-top:.9rem;}
+  .corr-btn:hover{background:#fdf2c5;}
+  .corr-btn .chev{font-size:.6rem;transition:transform .25s;}
+  .corrige .corr-btn .chev{transform:rotate(90deg);}
+  .corr-body{display:none;background:linear-gradient(135deg,#fffef5,#fefbee);border-radius:var(--radius-sm);border:1.5px dashed var(--correction-border);margin-top:.7rem;padding:1rem 1.1rem;}
+  .corrige .corr-body{display:block;animation:apparait .35s ease;}
+  @keyframes apparait{from{opacity:0;}to{opacity:1;}}
+  .corr-body .q{margin-top:1.3rem;}
+  .corr-body > :first-child{margin-top:0;}
+  .nb{white-space:nowrap;}
+  .calc-steps{margin:.4rem 0 .4rem 1rem;line-height:2;}
+  .tip-box{background:#fef3c7;padding:.65rem 1rem;border-radius:var(--radius-sm);margin-top:.6rem;border:2px solid #f59e0b;font-weight:500;}
+  .check{margin-top:.6rem;color:var(--text-mid);}
+
+  /* ── SCHÉMA DE LA FONCTION ── */
+  .machine-schema{display:flex;align-items:center;justify-content:center;margin:1.2rem 0 .5rem;}
+  .machine-box{border:2px solid;padding:.5rem 1.3rem;font-weight:700;text-align:center;line-height:1.5;}
+  .machine-box span{font-weight:400;}
+  .machine-box > span{display:block;font-size:1.05rem;}
+  .machine-box.depart{background:#fce7f3;color:#9d174d;border-color:#f472b6;border-radius:50px;}
+  .machine-box.fn{background:var(--purple-light);color:var(--purple);border-color:#a78bfa;border-radius:var(--radius-sm);}
+  .machine-box.arrivee{background:#dcfce7;color:#166534;border-color:#4ade80;border-radius:50px;}
+  .machine-arrow{width:46px;height:2.5px;background:#a78bfa;margin:0 14px 0 6px;position:relative;flex-shrink:0;}
+  .machine-arrow::after{content:'';position:absolute;right:-8px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left:10px solid #a78bfa;border-right:0;}
+  .machine-note{text-align:center;margin-bottom:1.2rem;}
+
+  /* ── TABLEAUX DE VALEURS ── */
+  .table-wrap{overflow-x:auto;margin:.8rem 0;}
+  .val-table{border-collapse:collapse;margin:0 auto;}
+  .val-table th,.val-table td{border:1px solid #c4b5fd;padding:.45rem .9rem;text-align:center;min-width:62px;height:44px;white-space:nowrap;}
+  .val-table th{background:var(--purple-light);color:var(--purple);}
+  .val-table td{background:#fff;}
+  .val-table td.result{background:var(--green-light);color:var(--green);}
+
+  /* ── GRAPHIQUES ── */
+  .graph{display:block;width:100%;max-width:430px;margin:1rem auto .4rem;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;}
+  .g-grid path{stroke:#d9d4e3;stroke-width:1;fill:none;}
+  .g-axis path{stroke:#2b2724;stroke-width:2;fill:none;}
+  .g-head path{fill:#2b2724;}
+  .g-tick{stroke:#2b2724;stroke-width:1.5;}
+  .g-curve{stroke:var(--accent);stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+  .graph text{font-family:KaTeX_Main,'Times New Roman',serif;font-size:15px;fill:#2b2724;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;}
+  .graph .g-fn,.graph .g-name{font-family:KaTeX_Math,'Times New Roman',serif;font-style:italic;font-size:18px;}
+  .graph .g-fn{fill:var(--accent);}
+  .graph .g-name,.graph .g-read{fill:var(--read);}
+  .graph .g-read{font-size:17px;font-weight:700;}
+  .g-pt{fill:var(--read);}
+  .g-pt2{fill:#fff;stroke:var(--read);stroke-width:2;}
+  .g-dash{stroke:var(--read);stroke-width:2.2;stroke-dasharray:5 4;fill:none;}
+  .g-tip{fill:var(--read);}
+  .trace{display:none;}
+  .corrige .trace{display:inline;animation:apparait .4s ease;}
+  .corrige .t1{animation:apparait .4s .1s ease both;}
+  .corrige .t2{animation:apparait .4s .7s ease both;}
+  .corrige .t3{animation:apparait .4s 1.3s ease both;}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 .7rem;}
+  .chips span{white-space:nowrap;}
+  .chips > span{background:#fff1f3;border:1.5px solid #fda4af;border-radius:var(--radius-sm);padding:.15rem .7rem;}
+
+  /* ── MÉTHODE DES FLÈCHES ── */
+  .arrow-method{background:#fff;border-radius:var(--radius-sm);padding:1rem;margin:.7rem 0;border:1px solid var(--border);}
+  .eq-line{font-size:1.1rem;text-align:center;line-height:2;}
+  .circled{display:inline-block;border:2.5px solid var(--red);border-radius:6px;padding:0 .35rem;margin:0 .15rem;color:var(--red);line-height:1.6;}
+  .sol{display:inline-block;border:2.5px solid var(--accent);background:var(--purple-light);color:var(--accent);border-radius:var(--radius-sm);padding:0 1rem;margin-top:.2rem;}
+  .arrow-row{display:flex;justify-content:center;align-items:center;gap:.4rem;margin:.1rem 0;color:var(--purple);}
+  .arrow-row .op{width:3.2rem;font-size:1.05rem;}
+  .arrow-row .op:first-child{text-align:right;}
+  .arrow-row .gap{width:5.5rem;}
+  .arrow-row svg{width:24px;height:54px;flex-shrink:0;}
+  .arrow-row svg path{stroke:var(--purple);stroke-width:2.5;fill:none;stroke-linecap:round;}
+  .arrow-row svg .tip{fill:var(--purple);stroke:none;}
+
+  /* ── BILAN ── */
+  .concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.9rem 0;}
+  .concept-card{border-radius:var(--radius);padding:1.1rem 1.3rem;border:2px solid;}
+  .image-card{background:var(--blue-light);border-color:var(--blue);}
+  .ant-card{background:var(--green-light);border-color:var(--green);}
+  .cc-title{font-size:1.15rem;font-weight:700;margin-bottom:.2rem;}
+  .image-card .cc-title,.image-card dt{color:var(--blue);}
+  .ant-card .cc-title,.ant-card dt{color:var(--green);}
+  .concept-card dt{font-weight:700;font-size:.9rem;margin-top:.7rem;}
+  .concept-card dd{line-height:1.55;}
+
+  /* ── BOUTON MENU ── */
+  .btn-retour-flottant{position:fixed;top:8px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:#fff;color:#5c67f2;text-decoration:none;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,.1);transition:background .2s,color .2s;}
+  .btn-retour-flottant:hover{background:#5c67f2;color:#fff;}
+
+  @media(max-width:768px){
+    body{font-size:16px;}
+    .container{padding:1.5rem 1rem 5rem;}
+    .header{padding:2.2rem 1.2rem 1.8rem;}
+  }
+  @media(max-width:600px){
+    .container{padding:1.2rem .8rem 5.5rem;}
+    .block,.ex-block,.exo-block{padding:1rem 1.05rem;}
+    .corr-body{padding:.9rem .8rem;}
+    .section-title{font-size:1.3rem;}
+    .section-title::after{display:none;}
+    .controls-bar{padding:.55rem .6rem;gap:.4rem;}
+    .btn-ctrl{font-size:.76rem;padding:.35rem .75rem;}
+    .calc-steps{margin-left:.3rem;}
+    .val-table th,.val-table td{padding:.4rem .6rem;min-width:52px;}
+    .graph{padding:4px;}
+    .formula-box{flex-direction:column;gap:0;}
+    .concept-grid{grid-template-columns:1fr;}
+    .machine-schema{flex-direction:column;}
+    .machine-arrow{width:2.5px;height:24px;margin:4px 0 12px;}
+    .machine-arrow::after{right:auto;top:auto;left:50%;bottom:-8px;transform:translateX(-50%);border:6px solid transparent;border-top:10px solid #a78bfa;border-bottom:0;}
+    .btn-retour-flottant{top:auto;bottom:16px;left:16px;}
+  }
+  @media(max-width:380px){.val-table th,.val-table td{padding:.35rem .3rem;min-width:42px;}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <span class="chapter-badge">Chapitre 5</span>
+  <h1>Notion de fonction</h1>
+  <div class="line"></div>
+</header>
+
+<div class="controls-bar">
+  <button class="btn-ctrl" type="button" id="toutAfficher">📖 Afficher les corrections</button>
+  <button class="btn-ctrl sec" type="button" id="toutMasquer">🔒 Tout masquer</button>
+</div>
+
+<main class="container">
+
+<section class="section">
+  <h2 class="section-title">I. Utiliser la notion de fonction</h2>
+
+  <h3 class="sub-title">1) Définition et notation</h3>
+
+  <div class="block def">
+    <div class="block-tag">📘 Définition</div>
+    <p>Une <strong>fonction</strong> est un procédé qui, à un nombre <span class="nb">\(x\),</span> fait correspondre un autre nombre unique, noté <span class="nb">\(f(x)\).</span></p>
+  </div>
+
+  <div class="machine-schema">
+    <div class="machine-box depart">Nombre de départ<span>\(x\)</span></div>
+    <div class="machine-arrow" aria-hidden="true"></div>
+    <div class="machine-box fn">Fonction<span>\(f\)</span></div>
+    <div class="machine-arrow" aria-hidden="true"></div>
+    <div class="machine-box arrivee">Nombre correspondant<span>\(f(x)\)</span></div>
+  </div>
+  <p class="machine-note">On note : \(f : \textcolor{#be185d}{x} \mapsto \textcolor{#15803d}{f(x)}\)</p>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>On prend la fonction \(f\) qui, à un nombre de départ, associe son <strong>carré</strong>.</p>
+    <ol class="questions">
+      <li>Appliquer cette fonction aux nombres de départ \(2\) ; \(-1\) et <span class="nb">\(12\).</span></li>
+      <li>Comment s'écrit cette fonction \(f\) ?</li>
+    </ol>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p class="q">1) On calcule le carré de chaque nombre de départ :</p>
+      <div class="calc-steps">
+        <div>\(f(2) = 2^2 = 4\)</div>
+        <div>\(f(-1) = (-1)^2 = (-1) \times (-1) = 1\)</div>
+        <div>\(f(12) = 12^2 = 144\)</div>
+      </div>
+      <p class="q">2) Le carré de \(x\) se note <span class="nb">\(x^2\) :</span></p>
+      <div class="tip-box">La fonction \(f\) s'écrit \(f : x \mapsto x^2\) ou encore <span class="nb">\(f(x) = x^2\).</span></div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">2) Tableau de valeurs</h3>
+
+  <div class="block def">
+    <div class="block-tag">📘 À savoir</div>
+    <p>On peut représenter les couples de nombres liés par une même fonction dans un <strong>tableau de valeurs</strong>.</p>
+    <ul class="dots"><li>Ligne du haut : les nombres de départ <span class="nb">\(x\).</span></li><li>Ligne du bas : les nombres correspondants <span class="nb">\(f(x)\).</span></li></ul>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Pour la fonction <span class="nb">\(f(x) = x^2\),</span> remplir le tableau suivant :</p>
+    <div class="table-wrap"><table class="val-table">
+      <tr><th>\(x\)</th><td class="given">\(2\)</td><td class="given">\(0\)</td><td class="blank"></td><td class="given">\(-2\)</td></tr>
+      <tr><th>\(f(x)\)</th><td class="blank"></td><td class="blank"></td><td class="given">\(9\)</td><td class="blank"></td></tr>
+    </table></div>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <div class="calc-steps">
+        <div>\(f(2) = 2^2 = 4\)</div>
+        <div>\(f(0) = 0^2 = 0\)</div>
+        <div>\(f(-2) = (-2)^2 = (-2) \times (-2) = 4\)</div>
+      </div>
+      <p class="q">Pour la case vide du haut, on cherche un nombre dont le carré est <span class="nb">\(9\) :</span></p>
+      <div class="calc-steps">
+        <div>\(3^2 = 9\) et \((-3)^2 = 9\)</div>
+      </div>
+      <p class="q">On peut donc écrire \(3\) <strong>ou</strong> <span class="nb">\(-3\).</span></p>
+      <div class="table-wrap"><table class="val-table">
+      <tr><th>\(x\)</th><td class="given">\(2\)</td><td class="given">\(0\)</td><td class="result">\(3\) ou \(-3\)</td><td class="given">\(-2\)</td></tr>
+      <tr><th>\(f(x)\)</th><td class="result">\(4\)</td><td class="result">\(0\)</td><td class="given">\(9\)</td><td class="result">\(4\)</td></tr>
+    </table></div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">3) Représentation graphique</h3>
+
+  <div class="block def">
+    <div class="block-tag">📘 Définition</div>
+    <p>La <strong>représentation graphique</strong> d'une fonction \(f\) est l'ensemble des points de coordonnées <span class="nb">\((x\,;\,f(x))\).</span></p>
+    <p class="more">Chaque colonne d'un tableau de valeurs donne donc un point : comme <span class="nb">\(f(1) = 1\),</span> le point de coordonnées \((1\,;\,1)\) est sur la courbe de <span class="nb">\(f(x) = x^2\).</span></p>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Voici la représentation graphique de la fonction <span class="nb">\(f(x) = x^2\).</span> Repérer les points de coordonnées \((x\,;\,f(x))\) qui ont été remplis dans le tableau précédent.</p>
+    <svg class="graph" viewBox="0 0 400 350" role="img" aria-label="Courbe de la fonction f(x) = x² dans un repère"><g class="g-grid"><path d="M40 322V34"/><path d="M72 322V34"/><path d="M104 322V34"/><path d="M136 322V34"/><path d="M168 322V34"/><path d="M200 322V34"/><path d="M232 322V34"/><path d="M264 322V34"/><path d="M296 322V34"/><path d="M328 322V34"/><path d="M360 322V34"/><path d="M40 322H360"/><path d="M40 290H360"/><path d="M40 258H360"/><path d="M40 226H360"/><path d="M40 194H360"/><path d="M40 162H360"/><path d="M40 130H360"/><path d="M40 98H360"/><path d="M40 66H360"/><path d="M40 34H360"/></g><g class="g-axis"><path d="M18 322H379"/><path d="M200 330V15"/></g><g class="g-head"><path d="M386 322l-11 -5v10z"/><path d="M200 8l-5 11h10z"/></g><path class="g-tick" d="M40 318v8"/><text class="g-num" x="40" y="342" text-anchor="middle">−5</text><path class="g-tick" d="M72 318v8"/><text class="g-num" x="72" y="342" text-anchor="middle">−4</text><path class="g-tick" d="M104 318v8"/><text class="g-num" x="104" y="342" text-anchor="middle">−3</text><path class="g-tick" d="M136 318v8"/><text class="g-num" x="136" y="342" text-anchor="middle">−2</text><path class="g-tick" d="M168 318v8"/><text class="g-num" x="168" y="342" text-anchor="middle">−1</text><path class="g-tick" d="M232 318v8"/><text class="g-num" x="232" y="342" text-anchor="middle">1</text><path class="g-tick" d="M264 318v8"/><text class="g-num" x="264" y="342" text-anchor="middle">2</text><path class="g-tick" d="M296 318v8"/><text class="g-num" x="296" y="342" text-anchor="middle">3</text><path class="g-tick" d="M328 318v8"/><text class="g-num" x="328" y="342" text-anchor="middle">4</text><path class="g-tick" d="M360 318v8"/><text class="g-num" x="360" y="342" text-anchor="middle">5</text><path class="g-tick" d="M196 290h8"/><text class="g-num" x="191" y="295" text-anchor="end">1</text><path class="g-tick" d="M196 258h8"/><text class="g-num" x="191" y="263" text-anchor="end">2</text><path class="g-tick" d="M196 226h8"/><text class="g-num" x="191" y="231" text-anchor="end">3</text><path class="g-tick" d="M196 194h8"/><text class="g-num" x="191" y="199" text-anchor="end">4</text><path class="g-tick" d="M196 162h8"/><text class="g-num" x="191" y="167" text-anchor="end">5</text><path class="g-tick" d="M196 130h8"/><text class="g-num" x="191" y="135" text-anchor="end">6</text><path class="g-tick" d="M196 98h8"/><text class="g-num" x="191" y="103" text-anchor="end">7</text><path class="g-tick" d="M196 66h8"/><text class="g-num" x="191" y="71" text-anchor="end">8</text><path class="g-tick" d="M196 34h8"/><text class="g-num" x="191" y="39" text-anchor="end">9</text><text class="g-num" x="191" y="342" text-anchor="middle">0</text><path class="g-curve" d="M100.8 14.48Q200 629.52 299.2 14.48"/><g class="trace"><circle class="g-pt" cx="264" cy="194" r="5"/><text class="g-name" x="274" y="199" text-anchor="start">A</text><circle class="g-pt" cx="200" cy="322" r="5"/><text class="g-name" x="206" y="342" text-anchor="start">B</text><circle class="g-pt" cx="296" cy="34" r="5"/><text class="g-name" x="306" y="48" text-anchor="start">C</text><circle class="g-pt" cx="136" cy="194" r="5"/><text class="g-name" x="126" y="199" text-anchor="end">D</text><circle class="g-pt2" cx="104" cy="34" r="5"/></g></svg>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>Chaque colonne du tableau donne un point de la courbe :</p>
+      <div class="chips"><span>\(A(2\,;\,4)\)</span><span>\(B(0\,;\,0)\)</span><span>\(C(3\,;\,9)\)</span><span>\(D(-2\,;\,4)\)</span></div>
+      <p>Avec \(-3\) à la place de \(3\) dans le tableau, on place le point \((-3\,;\,9)\) (cercle vide).</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">II. Image d'un nombre par une fonction</h2>
+
+  <div class="block def">
+    <div class="block-tag">📘 Définition</div>
+    <p>Par une fonction <span class="nb">\(f\),</span> lorsqu'au nombre de départ <span class="nb">\(a\),</span> on fait correspondre le nombre <span class="nb">\(b\),</span> on dit que \(b\) est <strong>l'image de \(a\)</strong> par la fonction <span class="nb">\(f\).</span></p>
+    <div class="formula-box"><span>\(f(a) = b\)</span><span>\(\Longleftrightarrow\)</span><span>\(b\) est l'image de \(a\) par \(f\)</span></div>
+  </div>
+
+  <div class="block key">
+    <div class="block-tag">🔑 Point clé</div>
+    <p>« Image de \(a\) » : <strong>\(a\) est le nombre de départ</strong>. On cherche le nombre correspondant <span class="nb">\(f(a)\).</span></p>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Compléter : si <span class="nb">\(f : 2 \mapsto 10\),</span> alors …</p>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <div class="tip-box">… l'image de \(2\) par \(f\) est <span class="nb">\(10\).</span> On écrit <span class="nb">\(f(2) = 10\).</span></div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">1) À partir de l'expression algébrique</h3>
+
+  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <p>À partir de l'expression algébrique d'une fonction, on peut <strong>calculer</strong> l'image d'un nombre donné :</p>
+    <ul class="steps-list">
+      <li><span class="step-num">1</span><span>On écrit l'expression de la fonction.</span></li>
+      <li><span class="step-num">2</span><span>On <strong>remplace \(x\)</strong> par le nombre de départ.</span></li>
+      <li><span class="step-num">3</span><span>On <strong>calcule</strong>.</span></li>
+    </ul>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Soit la fonction <span class="nb">\(f : x \mapsto 2x + 5\).</span> Trouver l'image de \(3\) par la fonction <span class="nb">\(f\).</span></p>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>\(3\) est le nombre de départ : on calcule <span class="nb">\(f(3)\).</span></p>
+      <div class="calc-steps">
+        <div>\(f(x) = 2x + 5\)</div>
+        <div>\(f(3) = 2 \times 3 + 5\)</div>
+        <div>\(f(3) = 6 + 5\)</div>
+        <div>\(f(3) = 11\)</div>
+      </div>
+      <div class="tip-box">L'image de \(3\) par \(f\) est <span class="nb">\(11\).</span></div>
+    </div>
+  </div>
+
+  <div class="exo-block">
+    <div class="exo-tag">📝 Exercice</div>
+    <p>Soit la fonction <span class="nb">\(k : x \mapsto 3x - 7\).</span> Trouver l'image de \(4\) par la fonction <span class="nb">\(k\).</span></p>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>\(4\) est le nombre de départ : on calcule <span class="nb">\(k(4)\).</span></p>
+      <div class="calc-steps">
+        <div>\(k(x) = 3x - 7\)</div>
+        <div>\(k(4) = 3 \times 4 - 7\)</div>
+        <div>\(k(4) = 12 - 7\)</div>
+        <div>\(k(4) = 5\)</div>
+      </div>
+      <div class="tip-box">L'image de \(4\) par \(k\) est <span class="nb">\(5\).</span></div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">2) Dans un tableau de valeurs</h3>
+
+  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <p>Dans un tableau de valeurs, on peut <strong>lire</strong> l'image d'un nombre donné : on cherche ce nombre dans la ligne du <strong>haut</strong>, puis on lit le nombre <strong>en dessous</strong>.</p>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Voici un tableau de valeurs de la fonction <span class="nb">\(g\) :</span></p>
+    <div class="table-wrap"><table class="val-table">
+      <tr><th>\(x\)</th><td class="given">\(2\)</td><td class="given">\(8\)</td><td class="given">\(-52\)</td></tr>
+      <tr><th>\(g(x)\)</th><td class="given">\(5\)</td><td class="given">\(2\)</td><td class="given">\(8\)</td></tr>
+    </table></div>
+    <ol class="questions">
+      <li>Quelle est l'image de \(-52\) par \(g\) ?</li>
+      <li>Quelle est l'image de \(2\) par \(g\) ?</li>
+    </ol>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p class="q">1) On cherche \(-52\) dans la ligne du haut. En dessous, on lit <span class="nb">\(8\).</span></p>
+      <div class="tip-box">L'image de \(-52\) par \(g\) est <span class="nb">\(8\) :</span> <span class="nb">\(g(-52) = 8\).</span></div>
+      <p class="q">2) On cherche \(2\) dans la ligne du haut. En dessous, on lit <span class="nb">\(5\).</span></p>
+      <div class="tip-box">L'image de \(2\) par \(g\) est <span class="nb">\(5\) :</span> <span class="nb">\(g(2) = 5\).</span></div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">3) Sur une représentation graphique</h3>
+
+  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <p>Sur la représentation graphique d'une fonction, on peut <strong>lire</strong> l'image d'un nombre donné :</p>
+    <ul class="steps-list">
+      <li><span class="step-num">1</span><span>On place le nombre de départ sur l'<strong>axe des abscisses</strong> (horizontal).</span></li>
+      <li><span class="step-num">2</span><span>On rejoint la <strong>courbe</strong> verticalement.</span></li>
+      <li><span class="step-num">3</span><span>On lit l'image sur l'<strong>axe des ordonnées</strong> (vertical).</span></li>
+    </ul>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Voici la représentation graphique de la fonction <span class="nb">\(h\).</span> Lire l'image de \(2\) par <span class="nb">\(h\).</span></p>
+    <svg class="graph" viewBox="0 0 362 248" role="img" aria-label="Courbe de la fonction h dans un repère, graduée de 0,5 en 0,5"><g class="g-grid"><path d="M8 242V18"/><path d="M36 242V18"/><path d="M64 242V18"/><path d="M92 242V18"/><path d="M120 242V18"/><path d="M148 242V18"/><path d="M176 242V18"/><path d="M204 242V18"/><path d="M232 242V18"/><path d="M260 242V18"/><path d="M288 242V18"/><path d="M316 242V18"/><path d="M344 242V18"/><path d="M8 242H344"/><path d="M8 214H344"/><path d="M8 186H344"/><path d="M8 158H344"/><path d="M8 130H344"/><path d="M8 102H344"/><path d="M8 74H344"/><path d="M8 46H344"/><path d="M8 18H344"/></g><g class="g-axis"><path d="M4 186H351"/><path d="M176 246V9"/></g><g class="g-head"><path d="M358 186l-11 -5v10z"/><path d="M176 2l-5 11h10z"/></g><path class="g-tick" d="M36 182v8"/><path class="g-tick" d="M64 182v8"/><path class="g-tick" d="M92 182v8"/><path class="g-tick" d="M120 182v8"/><path class="g-tick" d="M148 182v8"/><path class="g-tick" d="M204 182v8"/><path class="g-tick" d="M232 182v8"/><path class="g-tick" d="M260 182v8"/><path class="g-tick" d="M288 182v8"/><path class="g-tick" d="M316 182v8"/><path class="g-tick" d="M172 214h8"/><path class="g-tick" d="M172 158h8"/><path class="g-tick" d="M172 130h8"/><path class="g-tick" d="M172 102h8"/><path class="g-tick" d="M172 74h8"/><path class="g-tick" d="M172 46h8"/><text class="g-num" x="232" y="206" text-anchor="middle">1</text><text class="g-num" x="117" y="206" text-anchor="middle">−1</text><text class="g-num" x="165" y="206" text-anchor="middle">0</text><text class="g-num" x="166" y="135" text-anchor="end">1</text><path class="g-curve" d="M36 186C45.3 158.0 54.7 139.3 64 130C82.7 111.3 101.3 115.1 120 102C129.3 95.5 138.7 84.3 148 74C157.3 63.7 166.7 46.0 176 46C185.3 46.0 194.7 60.5 204 74C213.3 87.5 222.7 104.8 232 130C241.3 155.2 250.7 214.0 260 214C269.3 214.0 278.7 148.7 288 130C297.3 111.3 306.7 109.0 316 102"/><text class="g-fn" x="40" y="117.68" text-anchor="middle">h</text><g class="trace"><g class="t1"><text class="g-read" x="288" y="206" text-anchor="middle">2</text></g><g class="t2"><path class="g-dash" d="M288 186L288 143"/><path class="g-tip" d="M288 134L292.5 143L283.5 143z"/></g><circle class="g-pt t2" cx="288" cy="130" r="4.5"/><g class="t3"><path class="g-dash" d="M288 130L189 130"/><path class="g-tip" d="M180 130L189 134.5L189 125.5z"/></g><g class="t3"><text class="g-read" x="166" y="135" text-anchor="end">1</text></g></g></svg>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>Sur ce graphique, un carreau correspond à <span class="nb">\(0{,}5\).</span></p>
+      <p>On part de \(2\) sur l'axe des abscisses, on rejoint la courbe, puis on lit \(1\) sur l'axe des ordonnées.</p>
+      <div class="tip-box">L'image de \(2\) par \(h\) est <span class="nb">\(1\).</span> On a donc <span class="nb">\(h(2) = 1\).</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">III. Antécédent d'un nombre par une fonction</h2>
+
+  <div class="block def">
+    <div class="block-tag">📘 Définition</div>
+    <p>Par une fonction <span class="nb">\(f\),</span> lorsqu'au nombre de départ <span class="nb">\(a\),</span> on fait correspondre le nombre <span class="nb">\(b\),</span> on dit que \(a\) est <strong>un antécédent de \(b\)</strong> par la fonction <span class="nb">\(f\).</span></p>
+    <div class="formula-box"><span>\(f(a) = b\)</span><span>\(\Longleftrightarrow\)</span><span>\(a\) est un antécédent de \(b\) par \(f\)</span></div>
+  </div>
+
+  <div class="block key">
+    <div class="block-tag">🔑 Point clé</div>
+    <p>« Antécédent de \(b\) » : <strong>\(b\) est le nombre d'arrivée</strong>. On cherche le nombre de départ \(x\) tel que <span class="nb">\(f(x) = b\).</span></p>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Compléter : si <span class="nb">\(f : -5 \mapsto 0\),</span> alors …</p>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <div class="tip-box">… \(-5\) est un antécédent de \(0\) par <span class="nb">\(f\).</span> On écrit <span class="nb">\(f(-5) = 0\).</span></div>
+    </div>
+  </div>
+
+  <div class="block warn">
+    <div class="block-tag">⚠️ Attention</div>
+    <p>Un nombre de départ a <strong>une seule</strong> image, mais un nombre peut avoir <strong>plusieurs</strong> antécédents, ou <strong>aucun</strong>.</p>
+    <p class="more">Avec <span class="nb">\(f(x) = x^2\) :</span> \(9\) a deux antécédents, \(3\) et <span class="nb">\(-3\).</span> Le nombre \(-1\) n'en a aucun, car un carré n'est jamais négatif.</p>
+  </div>
+
+  <h3 class="sub-title">1) À partir de l'expression algébrique</h3>
+
+  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <p>À partir de l'expression algébrique d'une fonction, on peut <strong>calculer</strong> l'antécédent d'un nombre donné :</p>
+    <ul class="steps-list">
+      <li><span class="step-num">1</span><span>On écrit l'<strong>équation</strong> <span class="nb">\(f(x) = b\),</span> où \(b\) est le nombre d'arrivée.</span></li>
+      <li><span class="step-num">2</span><span>On <strong>résout</strong> l'équation avec la méthode des flèches.</span></li>
+      <li><span class="step-num">3</span><span>On <strong>vérifie</strong> en calculant l'image du nombre trouvé.</span></li>
+    </ul>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Soit la fonction <span class="nb">\(f : x \mapsto 2x + 5\).</span> Trouver l'antécédent de \(3\) par la fonction <span class="nb">\(f\).</span></p>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>\(3\) est le nombre d'arrivée : on cherche \(x\) tel que <span class="nb">\(f(x) = 3\).</span></p>
+      <div class="arrow-method">
+        <div class="eq-line">\(2x\) <span class="circled">\(+\,5\)</span> \(= 3\)</div>
+        <div class="arrow-row"><span class="op">\(-5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-5\)</span></div>
+        <div class="eq-line"><span class="circled">\(2\)</span>\(x = -2\)</div>
+        <div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = -1\)</span></div>
+      </div>
+      <div class="tip-box">L'antécédent de \(3\) par \(f\) est <span class="nb">\(-1\).</span></div>
+      <p class="check"><strong>Vérification :</strong></p><div class="calc-steps">
+        <div>\(f(-1) = 2 \times (-1) + 5\)</div>
+        <div>\(f(-1) = -2 + 5\)</div>
+        <div>\(f(-1) = 3\) ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="exo-block">
+    <div class="exo-tag">📝 Exercice</div>
+    <p>Soit la fonction <span class="nb">\(k : x \mapsto 3x - 7\).</span> Trouver l'antécédent de \(11\) par la fonction <span class="nb">\(k\).</span></p>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>\(11\) est le nombre d'arrivée : on cherche \(x\) tel que <span class="nb">\(k(x) = 11\).</span></p>
+      <div class="arrow-method">
+        <div class="eq-line">\(3x\) <span class="circled">\(-\,7\)</span> \(= 11\)</div>
+        <div class="arrow-row"><span class="op">\(+7\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+7\)</span></div>
+        <div class="eq-line"><span class="circled">\(3\)</span>\(x = 18\)</div>
+        <div class="arrow-row"><span class="op">\(\div 3\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 3\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 6\)</span></div>
+      </div>
+      <div class="tip-box">L'antécédent de \(11\) par \(k\) est <span class="nb">\(6\).</span></div>
+      <p class="check"><strong>Vérification :</strong></p><div class="calc-steps">
+        <div>\(k(6) = 3 \times 6 - 7\)</div>
+        <div>\(k(6) = 18 - 7\)</div>
+        <div>\(k(6) = 11\) ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">2) Dans un tableau de valeurs</h3>
+
+  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <p>Dans un tableau de valeurs, on peut <strong>lire</strong> l'antécédent d'un nombre donné : on cherche ce nombre dans la ligne du <strong>bas</strong>, puis on lit le nombre <strong>au-dessus</strong>.</p>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Voici un tableau de valeurs de la fonction <span class="nb">\(g\) :</span></p>
+    <div class="table-wrap"><table class="val-table">
+      <tr><th>\(x\)</th><td class="given">\(2\)</td><td class="given">\(8\)</td><td class="given">\(-52\)</td></tr>
+      <tr><th>\(g(x)\)</th><td class="given">\(5\)</td><td class="given">\(2\)</td><td class="given">\(8\)</td></tr>
+    </table></div>
+    <ol class="questions">
+      <li>Lire un antécédent de \(8\) par <span class="nb">\(g\).</span></li>
+      <li>Lire un antécédent de \(2\) par <span class="nb">\(g\).</span></li>
+    </ol>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p class="q">1) On cherche \(8\) dans la ligne du bas. Au-dessus, on lit <span class="nb">\(-52\).</span></p>
+      <div class="tip-box">Un antécédent de \(8\) par \(g\) est <span class="nb">\(-52\) :</span> <span class="nb">\(g(-52) = 8\).</span></div>
+      <p class="q">2) On cherche \(2\) dans la ligne du bas. Au-dessus, on lit <span class="nb">\(8\).</span></p>
+      <div class="tip-box">Un antécédent de \(2\) par \(g\) est <span class="nb">\(8\) :</span> <span class="nb">\(g(8) = 2\).</span></div>
+    </div>
+  </div>
+
+  <h3 class="sub-title">3) Sur une représentation graphique</h3>
+
+  <div class="block rule">
+    <div class="block-tag">📋 Méthode</div>
+    <p>Sur la représentation graphique d'une fonction, on peut <strong>lire</strong> les antécédents d'un nombre donné :</p>
+    <ul class="steps-list">
+      <li><span class="step-num">1</span><span>On place le nombre d'arrivée sur l'<strong>axe des ordonnées</strong> (vertical).</span></li>
+      <li><span class="step-num">2</span><span>On rejoint la <strong>courbe</strong> horizontalement, des deux côtés : il peut y avoir plusieurs points.</span></li>
+      <li><span class="step-num">3</span><span>On lit le ou les antécédents sur l'<strong>axe des abscisses</strong> (horizontal).</span></li>
+    </ul>
+  </div>
+
+  <div class="ex-block">
+    <div class="ex-tag">✏️ Exemple</div>
+    <p>Voici la représentation graphique de la fonction <span class="nb">\(h\).</span> Lire les antécédents de \(2\) par <span class="nb">\(h\).</span></p>
+    <svg class="graph" viewBox="0 0 362 248" role="img" aria-label="Courbe de la fonction h dans un repère, graduée de 0,5 en 0,5"><g class="g-grid"><path d="M8 242V18"/><path d="M36 242V18"/><path d="M64 242V18"/><path d="M92 242V18"/><path d="M120 242V18"/><path d="M148 242V18"/><path d="M176 242V18"/><path d="M204 242V18"/><path d="M232 242V18"/><path d="M260 242V18"/><path d="M288 242V18"/><path d="M316 242V18"/><path d="M344 242V18"/><path d="M8 242H344"/><path d="M8 214H344"/><path d="M8 186H344"/><path d="M8 158H344"/><path d="M8 130H344"/><path d="M8 102H344"/><path d="M8 74H344"/><path d="M8 46H344"/><path d="M8 18H344"/></g><g class="g-axis"><path d="M4 186H351"/><path d="M176 246V9"/></g><g class="g-head"><path d="M358 186l-11 -5v10z"/><path d="M176 2l-5 11h10z"/></g><path class="g-tick" d="M36 182v8"/><path class="g-tick" d="M64 182v8"/><path class="g-tick" d="M92 182v8"/><path class="g-tick" d="M120 182v8"/><path class="g-tick" d="M148 182v8"/><path class="g-tick" d="M204 182v8"/><path class="g-tick" d="M232 182v8"/><path class="g-tick" d="M260 182v8"/><path class="g-tick" d="M288 182v8"/><path class="g-tick" d="M316 182v8"/><path class="g-tick" d="M172 214h8"/><path class="g-tick" d="M172 158h8"/><path class="g-tick" d="M172 130h8"/><path class="g-tick" d="M172 102h8"/><path class="g-tick" d="M172 74h8"/><path class="g-tick" d="M172 46h8"/><text class="g-num" x="232" y="206" text-anchor="middle">1</text><text class="g-num" x="117" y="206" text-anchor="middle">−1</text><text class="g-num" x="165" y="206" text-anchor="middle">0</text><text class="g-num" x="166" y="135" text-anchor="end">1</text><path class="g-curve" d="M36 186C45.3 158.0 54.7 139.3 64 130C82.7 111.3 101.3 115.1 120 102C129.3 95.5 138.7 84.3 148 74C157.3 63.7 166.7 46.0 176 46C185.3 46.0 194.7 60.5 204 74C213.3 87.5 222.7 104.8 232 130C241.3 155.2 250.7 214.0 260 214C269.3 214.0 278.7 148.7 288 130C297.3 111.3 306.7 109.0 316 102"/><text class="g-fn" x="40" y="117.68" text-anchor="middle">h</text><g class="trace"><g class="t1"><text class="g-read" x="167" y="92" text-anchor="end">2</text></g><g class="t2"><path class="g-dash" d="M176 74L161 74"/><path class="g-tip" d="M152 74L161 78.5L161 69.5z"/></g><g class="t2"><path class="g-dash" d="M176 74L191 74"/><path class="g-tip" d="M200 74L191 69.5L191 78.5z"/></g><circle class="g-pt t2" cx="148" cy="74" r="4.5"/><circle class="g-pt t2" cx="204" cy="74" r="4.5"/><g class="t3"><path class="g-dash" d="M148 74L148 173"/><path class="g-tip" d="M148 182L143.5 173L152.5 173z"/></g><g class="t3"><path class="g-dash" d="M204 74L204 173"/><path class="g-tip" d="M204 182L199.5 173L208.5 173z"/></g><g class="t3"><text class="g-read" x="144" y="224" text-anchor="middle">−0,5</text></g><g class="t3"><text class="g-read" x="204" y="224" text-anchor="middle">0,5</text></g></g></svg>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p>Sur ce graphique, un carreau correspond à <span class="nb">\(0{,}5\).</span></p>
+      <p>On part de \(2\) sur l'axe des ordonnées. Horizontalement, on rejoint la courbe en deux points. On lit leurs abscisses : \(-0{,}5\) et <span class="nb">\(0{,}5\).</span></p>
+      <div class="tip-box">Les antécédents de \(2\) par \(h\) sont \(-0{,}5\) et <span class="nb">\(0{,}5\).</span> On a donc \(h(-0{,}5) = 2\) et <span class="nb">\(h(0{,}5) = 2\).</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">IV. Bilan</h2>
+
+  <div class="concept-grid">
+    <div class="concept-card image-card">
+      <h3 class="cc-title">Image de \(a\)</h3>
+      <p class="cc-lead">\(a\) est le nombre de <strong>départ</strong>. On cherche <span class="nb">\(f(a)\).</span></p>
+      <dl>
+        <dt>Expression</dt><dd>On remplace \(x\) par \(a\) et on calcule.</dd>
+        <dt>Tableau</dt><dd>On cherche \(a\) en haut, on lit en dessous.</dd>
+        <dt>Graphique</dt><dd>On part de l'axe des abscisses, on lit sur l'axe des ordonnées.</dd>
+      </dl>
+    </div>
+    <div class="concept-card ant-card">
+      <h3 class="cc-title">Antécédent de \(b\)</h3>
+      <p class="cc-lead">\(b\) est le nombre d'<strong>arrivée</strong>. On cherche \(x\) tel que <span class="nb">\(f(x) = b\).</span></p>
+      <dl>
+        <dt>Expression</dt><dd>On résout l'équation <span class="nb">\(f(x) = b\).</span></dd>
+        <dt>Tableau</dt><dd>On cherche \(b\) en bas, on lit au-dessus.</dd>
+        <dt>Graphique</dt><dd>On part de l'axe des ordonnées, on lit sur l'axe des abscisses.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="exo-block">
+    <div class="exo-tag">📝 Exercice bilan</div>
+    <p>Soit la fonction <span class="nb">\(f : x \mapsto 4x - 2\).</span></p>
+    <ol class="questions">
+      <li>Calculer l'image de \(0\) par <span class="nb">\(f\).</span></li>
+      <li>Calculer l'image de \(-3\) par <span class="nb">\(f\).</span></li>
+      <li>Trouver l'antécédent de \(10\) par <span class="nb">\(f\).</span></li>
+      <li>Trouver l'antécédent de \(-6\) par <span class="nb">\(f\).</span></li>
+    </ol>
+    <button class="corr-btn" type="button" aria-expanded="false"><span class="chev">▶</span> <span class="lbl">Voir la correction</span></button>
+    <div class="corr-body">
+      <p class="q">1) \(0\) est le nombre de départ : on calcule <span class="nb">\(f(0)\).</span></p>
+      <div class="calc-steps">
+        <div>\(f(0) = 4 \times 0 - 2\)</div>
+        <div>\(f(0) = 0 - 2\)</div>
+        <div>\(f(0) = -2\)</div>
+      </div><div class="tip-box">L'image de \(0\) par \(f\) est <span class="nb">\(-2\).</span></div>
+      <p class="q">2) \(-3\) est le nombre de départ : on calcule <span class="nb">\(f(-3)\).</span></p>
+      <div class="calc-steps">
+        <div>\(f(-3) = 4 \times (-3) - 2\)</div>
+        <div>\(f(-3) = -12 - 2\)</div>
+        <div>\(f(-3) = -14\)</div>
+      </div><div class="tip-box">L'image de \(-3\) par \(f\) est <span class="nb">\(-14\).</span></div>
+      <p class="q">3) \(10\) est le nombre d'arrivée : on cherche \(x\) tel que <span class="nb">\(f(x) = 10\).</span></p>
+      <div class="arrow-method">
+        <div class="eq-line">\(4x\) <span class="circled">\(-\,2\)</span> \(= 10\)</div>
+        <div class="arrow-row"><span class="op">\(+2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+2\)</span></div>
+        <div class="eq-line"><span class="circled">\(4\)</span>\(x = 12\)</div>
+        <div class="arrow-row"><span class="op">\(\div 4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 4\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = 3\)</span></div>
+      </div><div class="tip-box">L'antécédent de \(10\) par \(f\) est <span class="nb">\(3\).</span></div>
+      <p class="check"><strong>Vérification :</strong></p><div class="calc-steps">
+        <div>\(f(3) = 4 \times 3 - 2\)</div>
+        <div>\(f(3) = 12 - 2\)</div>
+        <div>\(f(3) = 10\) ✓</div>
+      </div>
+      <p class="q">4) \(-6\) est le nombre d'arrivée : on cherche \(x\) tel que <span class="nb">\(f(x) = -6\).</span></p>
+      <div class="arrow-method">
+        <div class="eq-line">\(4x\) <span class="circled">\(-\,2\)</span> \(= -6\)</div>
+        <div class="arrow-row"><span class="op">\(+2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+2\)</span></div>
+        <div class="eq-line"><span class="circled">\(4\)</span>\(x = -4\)</div>
+        <div class="arrow-row"><span class="op">\(\div 4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 4\)</span></div>
+        <div class="eq-line"><span class="sol">\(x = -1\)</span></div>
+      </div><div class="tip-box">L'antécédent de \(-6\) par \(f\) est <span class="nb">\(-1\).</span></div>
+      <p class="check"><strong>Vérification :</strong></p><div class="calc-steps">
+        <div>\(f(-1) = 4 \times (-1) - 2\)</div>
+        <div>\(f(-1) = -4 - 2\)</div>
+        <div>\(f(-1) = -6\) ✓</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
+
+<script>
+  // Ouvre ou ferme une correction (et les tracés du graphique qui vont avec)
+  function regler(bloc, ouvert){
+    const btn = bloc.querySelector('.corr-btn');
+    bloc.classList.toggle('corrige', ouvert);
+    btn.setAttribute('aria-expanded', ouvert);
+    btn.querySelector('.lbl').textContent = ouvert ? 'Masquer la correction' : 'Voir la correction';
+  }
+  const blocs = [...document.querySelectorAll('.ex-block, .exo-block')];
+  blocs.forEach(b => b.querySelector('.corr-btn').addEventListener('click', () => regler(b, !b.classList.contains('corrige'))));
+  function showAll(){ blocs.forEach(b => regler(b, true)); }
+  function hideAll(){ blocs.forEach(b => regler(b, false)); }
+  document.getElementById('toutAfficher').addEventListener('click', showAll);
+  document.getElementById('toutMasquer').addEventListener('click', hideAll);
+
+  if(window.renderMathInElement){
+    renderMathInElement(document.body, {
+      delimiters:[{left:'\\(',right:'\\)',display:false}],
+      throwOnError:false
+    });
+  }
+</script>
+</body>
+</html>

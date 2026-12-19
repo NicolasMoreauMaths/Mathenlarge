@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La fonction carré – Feuille d'exercices n°3, partie 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@900&family=Overpass:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+  /* Police des cases : lettres en italique mathématique, chiffres et signes comme dans les consignes */
+  @font-face{font-family:Champ;src:url(https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/fonts/KaTeX_Main-Regular.woff2) format('woff2');font-display:swap;}
+  @font-face{font-family:Champ;src:url(https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/fonts/KaTeX_Math-Italic.woff2) format('woff2');unicode-range:U+41-5A,U+61-7A;font-display:swap;}
+  :root{
+    --nuit:#131a40;--rue:#0b0f29;--panneau:#1e2760;--creux:#151c49;--trait:#39448a;--texte:#f0f2ff;--doux:#b9c2ec;
+    --taxi:#ffc93c;--depart:#86ccff;--arrivee:#ffa977;--vert:#6fe3a8;--rouge:#ff929e;
+    --rue-l:72px;--barre:58px;--pad:2.1rem;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;scroll-padding-top:calc(var(--barre) + 14px);background:var(--nuit);}
+  body{font-family:Overpass,sans-serif;font-size:1.09rem;line-height:1.65;color:var(--texte);background:var(--nuit);overflow-x:clip;}
+  button{font-family:inherit;color:inherit;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--taxi);outline-offset:3px;}
+  .nb{white-space:nowrap;}
+  strong{font-weight:700;}
+
+  /* ── BARRE : arrêts et taximètre ── */
+  .barre{position:sticky;top:0;z-index:20;height:var(--barre);background:var(--rue);display:flex;align-items:center;gap:1.25rem;padding:0 1.1rem;}
+  .btn-retour-flottant{text-decoration:none;font-weight:700;font-size:.98rem;padding:.35rem .9rem;border-radius:8px;background:var(--panneau);white-space:nowrap;}
+  .btn-retour-flottant:hover{background:var(--trait);}
+  .arrets{flex:1;display:flex;gap:1.1rem;max-width:820px;margin:0 auto;}
+  .arret{display:flex;align-items:center;gap:4px;}
+  .arret a{text-decoration:none;}
+  .arret>a:first-child{font-weight:800;color:var(--doux);margin-right:.3rem;}
+  .q-lien{flex:1;height:30px;display:flex;align-items:center;}
+  .q-lien::before{content:'';width:100%;height:7px;border-radius:4px;background:var(--trait);transition:background .3s;}
+  .q-lien:hover::before{background:var(--doux);}
+  .q-lien.vue::before{background:#8d7a3a;}
+  .q-lien.ok::before{background:var(--taxi);}
+  .taximetre{font-family:Doto,monospace;font-weight:900;font-size:1.75rem;line-height:1;color:#ff8a4c;background:#1c0d12;border:2px solid #4b2a2c;border-radius:7px;padding:.3rem .55rem .25rem;white-space:nowrap;}
+
+  /* ── LA VILLE ── */
+  .ville{position:relative;background:linear-gradient(#1a2256,#33337e 78%,#5a4591);overflow:hidden;}
+  .titre{max-width:1120px;margin:0 auto;padding:3rem 1.5rem 0;position:relative;z-index:2;}
+  h1{font-weight:900;font-size:clamp(2.35rem,7.2vw,5rem);line-height:1;letter-spacing:-.035em;}
+  .titre p{font-size:1.2rem;font-weight:500;margin-top:.7rem;color:#dfe3ff;}
+  .immeubles{display:flex;align-items:flex-end;height:230px;margin-top:-1rem;}
+  .immeubles i{flex:1 1 0;height:var(--h);position:relative;background:#10163a;}
+  .immeubles i:nth-child(3n){background:#151c48;flex-grow:1.25;}
+  .immeubles i:nth-child(4n+1){background:#0d1230;flex-grow:.85;}
+  /* Une question réussie allume les fenêtres d'un immeuble */
+  .immeubles i::before,.immeubles i::after{content:'';position:absolute;inset:14px 4px 0;background:linear-gradient(90deg,transparent 25%,var(--f) 0 75%,transparent 0) 0 0/18px 100% round;
+      -webkit-mask:repeating-linear-gradient(#000 0 11px,transparent 11px 23px);mask:repeating-linear-gradient(#000 0 11px,transparent 11px 23px);}
+  .immeubles i::before{--f:#232c66;}
+  .immeubles i::after{--f:#ffd873;clip-path:inset(100% 0 0 0);transition:clip-path 1s steps(8);}
+  .immeubles i.ok::after{clip-path:inset(0);}
+  .immeubles i.vue::after{--f:#77693f;clip-path:inset(0);}
+  .chaussee{position:relative;height:96px;background:var(--rue);border-top:9px solid #454f97;}
+  .chaussee::before{content:'';position:absolute;left:0;right:0;top:54px;height:4px;background:repeating-linear-gradient(90deg,#8d97d6 0 34px,transparent 34px 62px);}
+  .poteau{position:absolute;bottom:calc(100% + 9px);transform:translateX(-50%);text-align:center;line-height:1.15;font-weight:700;background:#f4f6ff;color:#131a40;border-radius:9px;padding:.5rem .95rem .35rem;border-bottom:6px solid var(--c);min-width:104px;margin-bottom:30px;}
+  .poteau::after{content:'';position:absolute;left:50%;top:calc(100% + 6px);width:6px;height:30px;margin-left:-3px;background:#c7cdf0;}
+  .poteau .katex{font-size:1.45em;}
+  .poteau.d{left:15%;--c:#2f8fe0;}.poteau.a{left:85%;--c:#ee7429;}
+  .voiture{position:absolute;bottom:16px;left:0;width:100%;pointer-events:none;transform:translateX(var(--pos,15%));}
+  .voiture svg{display:block;width:150px;margin-left:-75px;overflow:visible;transition:transform .35s;}
+  .voiture.roule{transition:transform 2.1s cubic-bezier(.5,0,.3,1);}
+  .voiture.retour svg{transform:scaleX(-1);}
+  .voiture .roue{transform-box:fill-box;transform-origin:center;}
+  .voiture.roule .roue{animation:roue .5s linear 4;}
+  @keyframes roue{to{transform:rotate(360deg);}}
+
+  .trajets{background:var(--rue);padding:0 1.5rem 2.2rem;}
+  .trajets>div{max-width:1072px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 3.5rem;}
+  .trajet h2{font-size:1.3rem;font-weight:800;line-height:1.3;}
+  .trajet p{color:#dde1ff;margin:.25rem 0 .7rem;max-width:30rem;}
+  .b-trajet{background:none;border:2px solid var(--c);color:var(--c);border-radius:8px;font-weight:700;font-size:1rem;padding:.4rem 1rem .3rem;cursor:pointer;min-height:2.6rem;}
+  .b-trajet:hover{background:var(--c);color:var(--rue);}
+  .cahier{max-width:1072px;margin:1.6rem auto 0;color:var(--doux);}
+
+  /* ── LA RUE, à gauche des exercices ── */
+  main{position:relative;max-width:1120px;margin:0 auto;padding:3rem 1.5rem 3rem calc(var(--rue-l) + 1.5rem + 1.6rem);}
+  .rue{position:absolute;left:1.5rem;top:0;bottom:0;width:var(--rue-l);background:var(--rue);}
+  .rue::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:repeating-linear-gradient(#8d97d6 0 30px,transparent 30px 58px);}
+  .taxi-haut{position:sticky;top:42vh;width:34px;margin:60px auto 0;transition:transform .5s;}
+  .taxi-haut svg{display:block;width:100%;overflow:visible;}
+  .taxi-haut.remonte{transform:rotate(180deg);}
+
+  /* ── EXERCICES ── */
+  .exercise{position:relative;background:var(--panneau);border-radius:6px 22px 22px 6px;padding:1.8rem var(--pad) 1.9rem;margin-bottom:3rem;}
+  .exercise::before{content:'';position:absolute;right:100%;top:2.1rem;width:1.6rem;height:1.5rem;background:var(--rue);}
+  .exercise-header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.3rem 1.5rem;margin-bottom:.9rem;}
+  .exercise-title{font-size:clamp(1.55rem,3.4vw,2.05rem);font-weight:900;letter-spacing:-.02em;line-height:1.2;}
+  .ex-score{font-weight:700;color:var(--doux);margin-left:.5rem;font-size:1.05rem;letter-spacing:0;white-space:nowrap;}
+  .fini .ex-score{color:var(--vert);}
+  .btn-group{display:flex;gap:1.2rem;}
+  .ctx{max-width:44rem;}
+  .ctx+.ligne{margin-top:1rem;}
+
+  .question{position:relative;padding:1.25rem 0 1.3rem 2.9rem;margin-top:0;}
+  .question::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:repeating-linear-gradient(90deg,var(--trait) 0 16px,transparent 16px 28px);}
+  .exercise-content>.question:first-child::before,.duo-questions>.question:first-child::before{display:none;}
+  .exercise-content>.question:first-child,.duo-questions>.question:first-child{padding-top:.4rem;}
+  .question:last-child{padding-bottom:0;}
+  .exercise-content>.ctx,.exercise-content>.ligne{margin-bottom:1.3rem;}
+  .qnum{position:absolute;left:0;margin-top:-.02em;min-width:2.05rem;height:1.9rem;display:grid;place-items:center;border-radius:7px;background:var(--creux);font-weight:800;line-height:1;padding-top:.15em;}
+  .question.vue .qnum{background:#8d7a3a;color:#fff;}
+  .question.ok .qnum{background:var(--vert);color:#08301c;}
+  .dots{margin:.4rem 0 .4rem 1.3rem;}
+  .champ.mot{font-family:inherit;font-size:1.06rem;width:11rem;}.pile .mot{flex:0 1 11rem;min-width:0;}
+  .op-long .arrow-row .op{width:4.8rem;}.op-long .arrow-row .op:last-child{text-align:left;}
+  @media(max-width:640px){.op-long .arrow-row .gap{width:4rem;}}
+  @media(max-width:360px){.op-long .arrow-row{font-size:.88em;gap:.25rem;}.op-long .arrow-row .op{width:4rem;}.op-long .arrow-row .gap{width:1.3rem;}}
+  .progs{display:grid;gap:1.3rem;margin:1.1rem 0 1.3rem;}
+  .progs h3,.pile h3{font-size:1.05rem;font-weight:800;margin-bottom:.55rem;}.pile h3{margin-bottom:-.1rem;}.pile h3+.ligne{margin-bottom:.8rem;}
+  .tab.trois>div{grid-template-rows:repeat(3,3.5rem);}
+  .touches{display:flex;gap:.45rem;}
+  .touche{font-family:KaTeX_Main,serif;font-size:1.35rem;line-height:1;min-width:2.8rem;height:2.8rem;background:var(--panneau);border:2px solid #6672bd;border-radius:8px;cursor:pointer;}
+  .touche i{display:inline-block;width:.72rem;height:.82rem;border:2px solid currentColor;border-radius:3px;margin-right:1px;vertical-align:-.1em;}
+  @media(max-width:360px){nav.barre{gap:.45rem;padding:0 .4rem;}.barre .btn-retour-flottant{font-size:.8rem;padding:.3rem .45rem;}.barre .arrets{gap:.35rem;}.barre .arret{gap:1px;}.barre .taximetre{font-size:1rem;}}
+  .zone>.saisie{max-width:100%;}.calc-steps>div:has(.mfrac){margin:.7rem 0;}
+  .saisie:has(>.long){flex-wrap:nowrap;}.saisie>.long{flex:0 1 13rem;min-width:0;}
+  .touche:hover{border-color:var(--taxi);color:var(--taxi);}
+  .exercise-content>.petit{margin:.3rem 0 1.2rem;max-width:44rem;}
+  .ligne.quatre{margin-right:0;}.ligne.vide .champ{margin-top:auto;}
+  .graph .g-blanc{fill:#fff;}
+  .btn-lien.b-mode{border:2px solid var(--taxi);border-radius:8px;color:var(--taxi);text-decoration:none;padding:.35rem 1rem .25rem;min-height:2.6rem;}.btn-lien.b-mode:hover,.btn-lien.b-mode.actif{background:var(--taxi);color:#231a00;}.btn-lien.b-mode[hidden]{display:none;}
+  /* scènes animées des corrections */
+  .scene{margin:.6rem 0 .5rem;max-width:400px;}
+  .scene svg{display:block;width:100%;background:var(--creux);border-radius:10px;}
+  .scene text{font-family:Overpass,sans-serif;font-weight:700;font-size:16px;fill:#fff;text-anchor:middle;font-variant-numeric:tabular-nums;}
+  .scene .grand{font-size:21px;font-weight:800;fill:var(--taxi);}
+  .petit,.aide-saisie,.consigne-graph{color:var(--doux);font-size:.98rem;}
+  .zone{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;margin-top:.75rem;}
+  .zone>.tab,.zone>.ligne,.zone>textarea,.zone>p,.zone>.pile{flex:0 0 100%;min-width:0;}
+  .saisie{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;}
+  .pile{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;}.pile .saisie{flex-wrap:nowrap;}.pile .long{flex:0 1 13rem;min-width:0;}
+  .pile .saisie>span:first-child{min-width:var(--lab,10.5rem);}
+  .aides{display:flex;flex-wrap:wrap;gap:0 1.1rem;margin-left:auto;}
+  .duo .aides{margin-left:0;}
+
+  .champ{font-family:Champ,KaTeX_Main,'Times New Roman',serif;font-size:1.36rem;line-height:1.2;height:2.8rem;width:6.2rem;max-width:100%;padding:.2rem .5rem;text-align:center;color:#fff;background:var(--creux);border:2px solid #6672bd;border-radius:8px;transition:border-color .2s,background .2s;}
+  .champ:hover{border-color:var(--doux);}
+  .champ:focus{border-color:var(--taxi);outline:0;background:var(--rue);}
+  .champ.moyen{width:9rem;}.champ.long{width:13rem;}
+  textarea.champ{font-family:inherit;font-size:1.06rem;height:auto;width:100%;text-align:left;padding:.65rem .85rem;line-height:1.55;resize:vertical;}
+  .champ::placeholder{color:#98a3da;}
+  .champ.juste{border-color:var(--vert);background:#173f3f;}
+  .champ.faux{border-color:var(--rouge);background:#4a2246;}
+
+  .btn-verif{background:#3f4b99;border:0;border-radius:8px;height:2.8rem;padding:.2rem 1.3rem 0;font-size:1.05rem;font-weight:700;cursor:pointer;transition:background .25s,color .25s;}
+  .btn-verif:hover{background:#5362bd;}
+  .pret .btn-verif,.recu .btn-verif{background:var(--taxi);color:#231a00;}
+  .pret .btn-verif:hover,.recu .btn-verif:hover{background:#ffdb7d;}
+  .btn-lien{background:none;border:0;font-size:1rem;font-weight:600;cursor:pointer;padding:.4rem 0;color:#dfe3ff;text-decoration:underline;text-decoration-color:#6672bd;text-decoration-thickness:2px;text-underline-offset:5px;white-space:nowrap;}
+  .btn-lien:hover{text-decoration-color:var(--taxi);}
+
+  .feedback{display:none;margin-top:.85rem;font-weight:600;}
+  .feedback.bon,.feedback.non,.feedback.info{display:block;animation:apparait .3s;}
+  .feedback.bon{color:var(--vert);}.feedback.non{color:var(--rouge);}.feedback.info{color:var(--taxi);}
+  .hint-text,.correction{display:none;}
+  .montre-indice .hint-text,.montre-corr .correction{display:block;animation:apparait .35s;}
+  .hint-text{margin-top:.85rem;background:var(--creux);border-radius:10px;padding:.75rem 1.1rem;max-width:46rem;}
+  .correction{margin-top:1rem;background:#173a44;border-radius:10px;padding:.9rem 1.2rem 1rem;max-width:46rem;}
+  .correction h3{font-size:1.05rem;font-weight:800;color:var(--vert);}
+  .correction p+p{margin-top:.2rem;}
+  .calc-steps{margin:.2rem 0 .2rem .4rem;line-height:2.05;}
+  .solution-text{color:var(--vert);font-weight:700;margin:.4rem 0 .1rem;}
+  .cas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.1rem 2rem;margin-top:.5rem;}
+  .cas .calc-steps{margin-left:0;}
+  @keyframes apparait{from{opacity:0;}to{opacity:1;}}
+
+  /* ── TABLEAUX : en lignes sur ordinateur, en colonnes sur téléphone ── */
+  .tab{display:flex;margin-right:max(0px,100% - 760px);border:2px solid #6672bd;border-radius:10px;overflow:hidden;}
+  .tab>div{flex:1 1 0;min-width:0;display:grid;grid-template-rows:3.5rem 3.5rem;}
+  .tab>div+div{border-left:2px solid #4a569f;}
+  .tab>div>*{display:grid;place-items:center;padding:.25rem .4rem;}
+  .tab>div>*+*{border-top:2px solid #4a569f;}
+  .tab>div:first-child{background:var(--creux);}
+  .tab .champ{width:100%;height:100%;max-width:6.5rem;}
+
+  /* ── PROGRAMME DE CALCUL : une ligne avec ses arrêts ── */
+  .ligne{display:flex;margin-right:max(0px,100% - 760px);}
+  .ligne>div{flex:1 1 0;position:relative;padding:0 .6rem 0 0;display:flex;flex-direction:column;gap:.5rem;}
+  .ligne>div::before{content:'';box-sizing:border-box;display:block;width:24px;height:24px;border-radius:50%;background:var(--panneau);border:6px solid var(--taxi);position:relative;z-index:1;}
+  .ligne>div:not(:last-child)::after{content:'';position:absolute;left:12px;right:-12px;top:9px;height:6px;background:var(--taxi);}
+  .ligne>div>span{font-weight:600;line-height:1.5rem;}.ligne .katex{line-height:1;}
+
+  /* ── GRAPHIQUES ── */
+  .duo{display:grid;grid-template-columns:minmax(0,1fr) var(--lg,330px);gap:2.2rem;align-items:start;}
+  .question+.duo{position:relative;padding-top:1.4rem;}
+  .question+.duo::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:repeating-linear-gradient(90deg,var(--trait) 0 16px,transparent 16px 28px);}
+  .duo-graph{order:2;position:sticky;top:calc(var(--barre) + 1rem);}
+  .graph{display:block;width:100%;user-select:none;-webkit-user-select:none;cursor:crosshair;touch-action:pan-y;border-radius:10px;background:var(--creux);}
+  .place{touch-action:manipulation;}
+  .g-grid path{stroke:#4a569f;stroke-width:1.2;fill:none;}
+  .g-grid .demi{stroke-dasharray:4 4;stroke:#434e94;}
+  .g-axis path{stroke:#e4e8ff;stroke-width:2;fill:none;}.g-head path{fill:#e4e8ff;}
+  .g-tick{stroke:#e4e8ff;stroke-width:1.5;}
+  .g-curve{stroke:var(--taxi);stroke-width:3.6;fill:none;stroke-linecap:round;}
+  .graph text{font-family:KaTeX_Main,'Times New Roman',serif;font-size:17px;fill:#e4e8ff;paint-order:stroke;stroke:var(--creux);stroke-width:5px;stroke-linejoin:round;pointer-events:none;}
+  .graph .g-ax{font-family:KaTeX_Math,'Times New Roman',serif;font-style:italic;font-size:20px;}
+  .graph .g-fn{font-family:KaTeX_Caligraphic,cursive;font-size:25px;fill:var(--taxi);}
+  .graph .g-fn tspan{font-family:KaTeX_Math;font-style:italic;font-size:17px;}
+  .graph .g-read{font-weight:700;font-size:20px;stroke-width:7px;}
+  .graph .g-read.d{fill:var(--depart);}.graph .g-read.a{fill:var(--arrivee);}
+  .g-pt{fill:var(--vert);}
+  .g-dash{stroke:var(--vert);stroke-width:2.8;stroke-dasharray:6 4;fill:none;}.g-tip{fill:var(--vert);}
+  .trace,.reglet{display:none;}.trace.actif,.reglet.actif{display:inline;}
+  .actif .t1{animation:apparait .4s .1s both;}.actif .t2{animation:apparait .4s .7s both;}.actif .t3{animation:apparait .4s 1.3s both;}
+  .reglet path{stroke:#fff;stroke-width:2;stroke-dasharray:7 5;fill:none;}
+  .droite{display:none;}
+  .droite.actif{display:inline;}
+  .droite path{stroke-dasharray:1;animation:trace 1.4s ease-in-out both;}
+  .g-a{stroke:#fff;}
+  .graph .g-mot{font-family:Overpass,sans-serif;font-weight:700;font-size:16px;}.graph .g-b{fill:var(--taxi);}
+  @keyframes trace{from{stroke-dashoffset:1;}to{stroke-dashoffset:0;}}
+  .pt-eleve{fill:#fff;stroke:var(--creux);stroke-width:2;}
+  .pt-eleve.faux{fill:var(--rouge);}.pt-eleve.juste{fill:var(--vert);}
+  .fantome{fill:#fff;opacity:.4;display:none;pointer-events:none;}
+  .consigne-graph{margin-top:.5rem;line-height:1.4;}
+
+  /* ── MÉTHODE DES FLÈCHES ── */
+  .arrow-method{display:inline-block;margin:.4rem 0;}
+  .eq-line{font-size:1.1rem;text-align:center;line-height:2;}
+  .circled{display:inline-block;border:2.5px solid var(--rouge);border-radius:6px;padding:0 .35rem;margin:0 .15rem;color:var(--rouge);line-height:1.6;}
+  .sol{display:inline-block;border:2.5px solid var(--vert);color:var(--vert);border-radius:8px;padding:.1rem 1rem;margin-top:.2rem;}
+  .arrow-row{display:flex;justify-content:center;align-items:center;gap:.4rem;margin:.1rem 0;color:var(--taxi);}
+  .arrow-row .op{width:3.2rem;}.arrow-row .op:first-child{text-align:right;}
+  .arrow-row .gap{width:5.5rem;}
+  .arrow-row svg{width:24px;height:54px;flex-shrink:0;}
+  .arrow-row svg path{stroke:var(--taxi);stroke-width:2.5;fill:none;stroke-linecap:round;}
+  .arrow-row svg .tip{fill:var(--taxi);stroke:none;}
+
+  /* ── SUBSTITUTION : le nombre quitte la consigne et prend la place de x ── */
+  .volant{position:fixed;z-index:30;left:0;top:0;pointer-events:none;}
+  .volant>*{background:var(--depart);color:#0b0f29;border-radius:6px;box-shadow:0 0 0 5px var(--depart);}
+  .cib{color:var(--depart);transition:opacity .15s;}
+  .attente .cib{opacity:0;}
+
+  /* ── LE REÇU ── */
+  .fin{padding:0 1.5rem;}
+  .recu{display:none;max-width:400px;margin:0 auto 4rem;background:#fbfbff;color:#171d44;padding:2rem 1.8rem 2.6rem;--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%;-webkit-mask:var(--z);mask:var(--z);transform:rotate(-1deg);}
+  .recu.visible{display:block;animation:imprime 1s steps(14) both;}
+  @keyframes imprime{from{clip-path:inset(0 0 100% 0);}to{clip-path:inset(0);}}
+  .recu h2{font-weight:900;font-size:1.7rem;line-height:1.2;letter-spacing:-.02em;}
+  .recu dl{display:grid;grid-template-columns:1fr auto;gap:.15rem 1rem;margin:1rem 0;padding:.9rem 0;border:dashed #8c93bd;border-width:2px 0;font-variant-numeric:tabular-nums;}
+  .recu dd{text-align:right;font-weight:700;}
+  .recu .total{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.15rem;margin-bottom:1.2rem;}
+  .recu .total b{font-family:Doto,monospace;font-weight:900;font-size:2.4rem;line-height:1;}
+
+  @media(max-width:900px){
+    .duo{grid-template-columns:minmax(0,1fr);gap:.4rem;}
+    .duo-graph{order:0;top:var(--barre);z-index:5;background:var(--panneau);padding:.5rem 0 .6rem;margin:0 calc(-1*var(--pad));padding-inline:var(--pad);box-shadow:0 12px 12px -12px #080b20;}
+    .duo-graph .graph{height:min(46vh,430px);}
+    .duo .question{scroll-margin-top:calc(46vh + 70px);}
+    .duo-questions>.question:first-child{padding-top:1.1rem;}
+    .duo .champ,.duo button{scroll-margin:calc(46vh + 120px) 0 20px;}
+  }
+  @media(max-width:900px) and (max-height:520px){.duo-graph{position:static;}.duo-graph .graph{height:auto;max-width:420px;}}
+  @media(max-width:640px){
+    :root{--rue-l:26px;--barre:52px;--pad:.95rem;}
+    body{font-size:1.04rem;}
+    .barre{gap:.7rem;padding:0 .6rem;}
+    .btn-retour-flottant{font-size:.9rem;padding:.3rem .6rem;}
+    .arrets{gap:.55rem;}.arret{gap:2px;}.arret>a:first-child{font-size:.85rem;margin-right:.1rem;}
+    .taximetre{font-size:1.25rem;padding:.25rem .4rem .2rem;}
+    .titre{padding:1.9rem 1rem 0;}.titre p{font-size:1.05rem;}
+    .immeubles{height:190px;margin-top:1.2rem;}
+    .immeubles i::before,.immeubles i::after{inset:10px 1px 0;background-size:9px 100%;-webkit-mask:repeating-linear-gradient(#000 0 8px,transparent 8px 16px);mask:repeating-linear-gradient(#000 0 8px,transparent 8px 16px);}
+    .chaussee{height:78px;}.chaussee::before{top:44px;}
+    .voiture{bottom:13px;}.voiture svg{width:112px;margin-left:-56px;}
+    .poteau{min-width:86px;padding:.4rem .6rem .25rem;font-size:.95rem;}.poteau.d{left:19%;}.poteau.a{left:81%;}
+    .trajets{padding:0 1rem 1.6rem;}.trajets>div{grid-template-columns:1fr;gap:1.5rem;}
+    main{padding:1.8rem .5rem 1.5rem calc(var(--rue-l) + .5rem);}
+    .rue{left:0;}.rue::before{width:2px;margin-left:-1px;}
+    .taxi-haut{width:18px;}
+    .exercise{padding:1.25rem var(--pad) 1.4rem;border-radius:4px 16px 16px 4px;margin-bottom:1.6rem;}
+    .exercise::before{width:.5rem;height:1.1rem;top:1.6rem;}
+    .question{padding-left:0;}
+    .q-enonce{padding-left:2.5rem;}
+    .qnum{min-width:1.8rem;height:1.7rem;}
+    .exercise-title{font-size:1.45rem;}.ex-score{margin-left:.2rem;}
+    .aides{margin-left:0;}
+    .pile .saisie>span:first-child{min-width:min(var(--lab,10rem),46%);}
+    .tab{flex-direction:column;margin-right:max(0px,100% - 270px);}
+    .tab>div{grid-template-rows:none;grid-template-columns:1fr 1fr;height:3.2rem;}
+    .ligne.vide .champ{margin-top:0;}
+    .tab.trois{margin-right:0;}.tab.trois>div{grid-template-rows:none;grid-template-columns:.8fr 1fr 1fr;}
+    .tab>div+div{border-left:0;border-top:2px solid #4a569f;}
+    .tab>div>*+*{border-top:0;border-left:2px solid #4a569f;}
+    .ligne{flex-direction:column;}
+    .ligne>div{flex:none;padding:0 0 1.1rem 2.2rem;}
+    .ligne>div:last-child{padding-bottom:0;min-height:0;}
+    .ligne>div::before{position:absolute;left:0;top:0;}
+    .ligne>div:not(:last-child)::after{left:9px;right:auto;width:6px;height:auto;top:12px;bottom:-12px;}
+    .ligne.vide>div{flex-direction:row;align-items:center;justify-content:space-between;padding-bottom:.6rem;}
+    .ligne.vide>div::before{top:.65rem;}.ligne.vide>div:not(:last-child)::after{top:22px;bottom:-22px;}
+    .ligne.vide .champ{width:7.4rem;flex-shrink:0;}
+    .correction{padding:.8rem .85rem .9rem;}
+    .calc-steps{margin-left:0;}
+  }
+  @media(max-width:360px){.arrow-row .gap{width:4rem;}.arrow-row .op{width:2.5rem;}.ligne.vide .champ{width:6.2rem;}.calc-steps{font-size:.94em;}.poteau{min-width:78px;font-size:.88rem;}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
+</style>
+</head>
+<body>
+<nav class="barre" aria-label="Progression">
+  <a href="index.html" class="btn-retour-flottant">🏠 Menu</a>
+  <div class="arrets" id="arrets"></div>
+  <span class="taximetre" id="compteur" title="Questions réussies"></span>
+</nav>
+
+<header class="ville">
+  <div class="titre">
+    <h1>La fonction carré</h1>
+    <p>Feuille d'exercices n°3, partie 2, 3ème</p>
+  </div>
+  <div class="immeubles" id="immeubles" aria-hidden="true"></div>
+  <div class="chaussee">
+    <div class="poteau d">Départ<br>\(x\)</div>
+    <div class="poteau a">Arrivée<br>\(x^2\)</div>
+    <div class="voiture" id="voiture" aria-hidden="true">
+      <svg viewBox="0 0 150 62">
+        <path d="M146 37l74 9v12l-74-8z" fill="#ffe9a8" opacity=".32"/>
+        <rect x="62" y="0" width="30" height="11" rx="3" fill="#fff6d8"/>
+        <path d="M4 50V35q0-7 9-8l20-2Q44 9 54 9h38q12 0 24 16l22 4q9 2 9 10v11z" fill="#ffc93c"/>
+        <path d="M42 26q7-11 14-11h14v11zM76 15h15q8 0 16 11H76z" fill="#1b2355"/>
+        <path d="M4 38h143v5H4z" fill="#131a40"/><path d="M12 38h8v5h-8zM28 38h8v5h-8zM44 38h8v5h-8zM60 38h8v5h-8zM76 38h8v5h-8zM92 38h8v5h-8zM108 38h8v5h-8zM124 38h8v5h-8z" fill="#ffe9a8"/>
+        <rect x="140" y="31" width="7" height="6" rx="2" fill="#fff"/><rect x="3" y="31" width="5" height="6" rx="2" fill="#ff6a5e"/>
+        <g class="roue"><circle cx="34" cy="50" r="11" fill="#070a1f"/><path d="M34 44v12M28 50h12" stroke="#c7cdf0" stroke-width="3"/></g>
+        <g class="roue"><circle cx="116" cy="50" r="11" fill="#070a1f"/><path d="M116 44v12M110 50h12" stroke="#c7cdf0" stroke-width="3"/></g>
+      </svg>
+    </div>
+  </div>
+  <div class="trajets">
+    <div>
+      <section class="trajet" style="--c:var(--depart)">
+        <h2>Chercher une image, c'est l'aller</h2>
+        <p>On connaît le nombre de départ. On calcule son carré.</p>
+        <button type="button" class="b-trajet" data-sens="aller">Voir l'aller</button>
+      </section>
+      <section class="trajet" style="--c:var(--arrivee)">
+        <h2>Chercher les antécédents, c'est le retour</h2>
+        <p>On connaît le carré. On cherche \(x\) en résolvant une équation.</p>
+        <button type="button" class="b-trajet" data-sens="retour">Voir le retour</button>
+      </section>
+    </div>
+    <p class="cahier">Écris tes calculs sur ton cahier, puis tape ta réponse ici. Chaque question réussie allume un immeuble.</p>
+  </div>
+</header>
+
+<main>
+  <div class="rue" aria-hidden="true">
+    <div class="taxi-haut" id="taxiHaut">
+      <svg viewBox="0 0 34 64">
+        <path d="M5 62l-9 46h16l2-46zM29 62l9 46H22l-2-46z" fill="#ffe9a8" opacity=".28"/>
+        <rect width="34" height="64" rx="9" fill="#ffc93c"/>
+        <path d="M5 39h24l-3 9H8zM7 12h20l-2 6H9z" fill="#1b2355"/>
+        <rect x="9" y="25" width="16" height="7" rx="2" fill="#fff6d8"/>
+        <path d="M4 60h7v3H4zM23 60h7v3h-7z" fill="#fff"/><path d="M4 1h7v3H4zM23 1h7v3h-7z" fill="#ff6a5e"/>
+      </svg>
+    </div>
+  </div>
+  <section class="exercise" id="ex1">
+    <div class="exercise-header">
+      <h2 class="exercise-title">1. Au carré <span class="ex-score" id="score1"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="1">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="1">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">On considère la fonction carré <span class="nb">\(f(x) = x^2\).</span></p><p class="petit">S'il y a plusieurs réponses, sépare-les par un point-virgule. S'il n'y en a pas, écris « aucun ». La touche √ sert à écrire une racine carrée.</p>
+      <div class="question" id="q1-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Calculer l'image de \(\htmlClass{src}{7}\) par la fonction <span class="nb">\(f\).</span></div>
+        <div class="zone"><div class="saisie"><span>Image :</span><input class="champ " id="c1-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Image de 7" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(7\) est-il au départ ou à l'arrivée ? Comment calcule-t-on le carré d'un nombre ?</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>\(f(\htmlClass{cib}{7}) = \htmlClass{cib}{7}\mathclose{}^2\)</div><div>\(f(7) = 7 \times 7\)</div><div>\(f(7) = 49\)</div></div><div class="solution-text">L'image de \(7\) par \(f\) est <span class="nb">\(49\).</span></div></div>
+      </div>
+      <div class="question" id="q1-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Trouver les antécédents de \(81\) par la fonction <span class="nb">\(f\).</span></div>
+        <div class="zone"><div class="saisie"><span>Antécédents :</span><input class="champ long large" id="c1-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédents" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Quels nombres ont pour carré <span class="nb">\(81\) ?</span> Pense aussi aux nombres négatifs.</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(x^2 = 81\).</span></p><p><span class="nb">\(81 > 0\),</span> donc il y a deux antécédents : \(\sqrt{81}\) et <span class="nb">\(-\sqrt{81}\).</span></p><div class="calc-steps"><div>\(\sqrt{81} = 9\)</div><div>\(-\sqrt{81} = -9\)</div></div><div class="solution-text">Les antécédents de \(81\) par \(f\) sont \(9\) et <span class="nb">\(-9\).</span></div></div>
+      </div>
+      <div class="question" id="q1-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Calculer <span class="nb">\(f(\htmlClass{src}{-6})\).</span></div>
+        <div class="zone"><div class="saisie"><span>\(f(-6) =\)</span><input class="champ " id="c1-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="f(−6) =" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Pense aux parenthèses quand tu remplaces \(x\) par un nombre négatif.</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>\(f(\htmlClass{cib}{-6}) = \htmlClass{cib}{(-6)}\mathclose{}^2\)</div><div>\(f(-6) = (-6) \times (-6)\)</div><div>\(f(-6) = 36\)</div></div><div class="solution-text">\(f(-6) = 36\)</div></div>
+      </div>
+      <div class="question" id="q1-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Trouver les antécédents de \(10\) par la fonction <span class="nb">\(f\).</span></div>
+        <div class="zone"><div class="saisie"><span>Antécédents :</span><input class="champ long large" id="c1-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédents" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(10\) n'est pas le carré d'un nombre entier. Comment écrit-on un nombre positif dont le carré est <span class="nb">\(10\) ?</span></div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(x^2 = 10\).</span></p><p><span class="nb">\(10 > 0\),</span> donc il y a deux antécédents : \(\sqrt{10}\) et <span class="nb">\(-\sqrt{10}\).</span></p><p>\(10\) n'est pas le carré d'un nombre entier : on garde la racine carrée, c'est la valeur exacte.</p><div class="solution-text">Les antécédents de \(10\) par \(f\) sont \(\sqrt{10}\) et <span class="nb">\(-\sqrt{10}\).</span></div></div>
+      </div>
+      <div class="question" id="q1-5">
+        <span class="qnum">5</span>
+        <div class="q-enonce">Trouver \(x\) tel que <span class="nb">\(f(x) = -9\).</span></div>
+        <div class="zone"><div class="saisie"><span>\(x =\)</span><input class="champ long large" id="c1-5-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x =" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Quel est le signe du carré d'un nombre ? Essaie avec un nombre positif, puis avec un nombre négatif.</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(x^2 = -9\).</span></p><p>Le carré d'un nombre n'est jamais négatif, et <span class="nb">\(-9 < 0\).</span></p><div class="solution-text">Aucun nombre ne convient : \(-9\) n'a aucun antécédent par <span class="nb">\(f\).</span></div></div>
+      </div>
+      <div class="question" id="q1-6">
+        <span class="qnum">6</span>
+        <div class="q-enonce">Jade affirme : « Tous les nombres ont deux antécédents par la fonction carré. » A-t-elle raison ? Justifier.</div>
+        <div class="zone"><textarea class="champ" id="c1-6-0" rows="2" aria-label="Ta réponse justifiée" placeholder="Jade a raison / a tort, car…"></textarea>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Pour montrer qu'une affirmation est fausse, un seul exemple suffit. Relis tes réponses aux questions précédentes.</div>
+        <div class="correction"><h3>Correction</h3><div class="scene"><svg data-scene="jade" viewBox="0 0 380 236" role="img" aria-label="Une droite horizontale descend sur la parabole : elle la coupe en deux points, puis en un seul, puis en aucun"></svg><button type="button" class="btn-lien b-revoir">Revoir l'animation</button></div><p class="petit">La droite horizontale est à la hauteur <span class="nb">\(a\).</span> Chaque point où elle rencontre la courbe donne un antécédent de <span class="nb">\(a\).</span></p><p>Un nombre positif comme \(81\) a deux antécédents, mais ce n'est pas le cas de tous les nombres :</p><ul class="dots"><li>\(0\) a un seul antécédent : <span class="nb">\(0\).</span></li><li>\(-9\) n'a aucun antécédent, car un carré n'est jamais négatif.</li></ul><div class="solution-text">Jade a tort.</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="exercise" id="ex2">
+    <div class="exercise-header">
+      <h2 class="exercise-title">2. Six équations <span class="ex-score" id="score2"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="2">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="2">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">Résoudre les équations suivantes :</p><p class="petit">S'il n'y a pas de solution, écris « aucune ».</p>
+      <div class="question" id="q2-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">\(2x^2 = 50\)</div>
+        <div class="zone"><div class="saisie"><span>Solutions :</span><input class="champ long large" id="c2-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Solutions" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Cherche d'abord <span class="nb">\(x^2\),</span> puis <span class="nb">\(x\).</span></div>
+        <div class="correction"><h3>Correction</h3><div class="arrow-method"><div class="eq-line"><span class="circled">\(2\)</span>\(x^2 = 50\)</div><div class="arrow-row"><span class="op">\(\div 2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 2\)</span></div><div class="eq-line">\(x^2 = 25\)</div></div><p><span class="nb">\(25 > 0\),</span> donc il y a deux solutions : \(\sqrt{25}\) et <span class="nb">\(-\sqrt{25}\).</span></p><div class="calc-steps"><div>\(\sqrt{25} = 5\)</div><div>\(-\sqrt{25} = -5\)</div></div><div class="solution-text">Les solutions sont \(5\) et <span class="nb">\(-5\).</span></div></div>
+      </div>
+      <div class="question" id="q2-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">\(x^2 + 3 = 19\)</div>
+        <div class="zone"><div class="saisie"><span>Solutions :</span><input class="champ long large" id="c2-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Solutions" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Cherche d'abord <span class="nb">\(x^2\),</span> puis <span class="nb">\(x\).</span></div>
+        <div class="correction"><h3>Correction</h3><div class="arrow-method"><div class="eq-line">\(x^2\) <span class="circled">\(+\,3\)</span> \(= 19\)</div><div class="arrow-row"><span class="op">\(-3\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-3\)</span></div><div class="eq-line">\(x^2 = 16\)</div></div><p><span class="nb">\(16 > 0\),</span> donc il y a deux solutions : \(\sqrt{16}\) et <span class="nb">\(-\sqrt{16}\).</span></p><div class="calc-steps"><div>\(\sqrt{16} = 4\)</div><div>\(-\sqrt{16} = -4\)</div></div><div class="solution-text">Les solutions sont \(4\) et <span class="nb">\(-4\).</span></div></div>
+      </div>
+      <div class="question" id="q2-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">\(4x^2 - 1 = 35\)</div>
+        <div class="zone"><div class="saisie"><span>Solutions :</span><input class="champ long large" id="c2-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Solutions" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Il y a deux étapes pour trouver <span class="nb">\(x^2\).</span> Par laquelle commence-t-on ?</div>
+        <div class="correction"><h3>Correction</h3><div class="arrow-method"><div class="eq-line">\(4x^2\) <span class="circled">\(-\,1\)</span> \(= 35\)</div><div class="arrow-row"><span class="op">\(+1\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+1\)</span></div><div class="eq-line"><span class="circled">\(4\)</span>\(x^2 = 36\)</div><div class="arrow-row"><span class="op">\(\div 4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 4\)</span></div><div class="eq-line">\(x^2 = 9\)</div></div><p><span class="nb">\(9 > 0\),</span> donc il y a deux solutions : \(\sqrt{9}\) et <span class="nb">\(-\sqrt{9}\).</span></p><div class="calc-steps"><div>\(\sqrt{9} = 3\)</div><div>\(-\sqrt{9} = -3\)</div></div><div class="solution-text">Les solutions sont \(3\) et <span class="nb">\(-3\).</span></div></div>
+      </div>
+      <div class="question" id="q2-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">\(5x^2 + 20 = 0\)</div>
+        <div class="zone"><div class="saisie"><span>Solutions :</span><input class="champ long large" id="c2-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Solutions" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Quand tu as trouvé <span class="nb">\(x^2\),</span> regarde son signe.</div>
+        <div class="correction"><h3>Correction</h3><div class="arrow-method"><div class="eq-line">\(5x^2\) <span class="circled">\(+\,20\)</span> \(= 0\)</div><div class="arrow-row"><span class="op">\(-20\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-20\)</span></div><div class="eq-line"><span class="circled">\(5\)</span>\(x^2 = -20\)</div><div class="arrow-row"><span class="op">\(\div 5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 5\)</span></div><div class="eq-line">\(x^2 = -4\)</div></div><p><span class="nb">\(-4 < 0\),</span> et le carré d'un nombre n'est jamais négatif.</p><div class="solution-text">L'équation n'a aucune solution.</div></div>
+      </div>
+      <div class="question" id="q2-5">
+        <span class="qnum">5</span>
+        <div class="q-enonce">\(7x^2 + 4 = 4\)</div>
+        <div class="zone"><div class="saisie"><span>Solutions :</span><input class="champ long large" id="c2-5-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Solutions" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Quand tu as trouvé <span class="nb">\(x^2\),</span> demande-toi : quels nombres ont ce carré ?</div>
+        <div class="correction"><h3>Correction</h3><div class="arrow-method"><div class="eq-line">\(7x^2\) <span class="circled">\(+\,4\)</span> \(= 4\)</div><div class="arrow-row"><span class="op">\(-4\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-4\)</span></div><div class="eq-line"><span class="circled">\(7\)</span>\(x^2 = 0\)</div><div class="arrow-row"><span class="op">\(\div 7\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 7\)</span></div><div class="eq-line">\(x^2 = 0\)</div></div><p>Le seul nombre qui a pour carré \(0\) est <span class="nb">\(0\).</span></p><div class="solution-text">L'équation a une seule solution : <span class="nb">\(0\).</span></div></div>
+      </div>
+      <div class="question" id="q2-6">
+        <span class="qnum">6</span>
+        <div class="q-enonce">\(-2x^2 + 7 = -5\)</div>
+        <div class="zone"><div class="saisie"><span>Solutions :</span><input class="champ long large" id="c2-6-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Solutions" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Attention aux signes : on divise par un nombre négatif.</div>
+        <div class="correction"><h3>Correction</h3><div class="arrow-method op-long"><div class="eq-line">\(-2x^2\) <span class="circled">\(+\,7\)</span> \(= -5\)</div><div class="arrow-row"><span class="op">\(-7\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-7\)</span></div><div class="eq-line"><span class="circled">\(-2\)</span>\(x^2 = -12\)</div><div class="arrow-row"><span class="op">\(\div (-2)\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div (-2)\)</span></div><div class="eq-line">\(x^2 = 6\)</div></div><p><span class="nb">\(6 > 0\),</span> donc il y a deux solutions : \(\sqrt{6}\) et <span class="nb">\(-\sqrt{6}\).</span></p><p>\(6\) n'est pas le carré d'un nombre entier : on garde la racine carrée.</p><div class="solution-text">Les solutions sont \(\sqrt{6}\) et <span class="nb">\(-\sqrt{6}\).</span></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="exercise" id="ex3">
+    <div class="exercise-header">
+      <h2 class="exercise-title">3. Une courbe et une droite <span class="ex-score" id="score3"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="3">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="3">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">On a représenté la fonction carré <span class="nb">\(f : x \mapsto x^2\).</span> On considère aussi la fonction <span class="nb">\(g(x) = x + 2\).</span></p><div class="duo" style="--lg:340px"><div class="duo-graph"><svg class="graph place" id="graph3" viewBox="0 0 320 416" tabindex="0" role="application" aria-label="Courbe de la fonction carré, x de −4 à 4, y de −2 à 9. Flèches pour se déplacer, Entrée pour placer un point."><g class="g-grid"><path d="M32 396V44"/><path d="M64 396V44"/><path d="M96 396V44"/><path d="M128 396V44"/><path d="M160 396V44"/><path d="M192 396V44"/><path d="M224 396V44"/><path d="M256 396V44"/><path d="M288 396V44"/><path d="M32 396H288"/><path d="M32 364H288"/><path d="M32 332H288"/><path d="M32 300H288"/><path d="M32 268H288"/><path d="M32 236H288"/><path d="M32 204H288"/><path d="M32 172H288"/><path d="M32 140H288"/><path d="M32 108H288"/><path d="M32 76H288"/><path d="M32 44H288"/></g><g class="g-axis"><path d="M24 332H301"/><path d="M160 404V13"/></g><g class="g-head"><path d="M308 332l-11 -5v10z"/><path d="M160 6l-5 11h10z"/></g><path class="g-tick" d="M32 328v8"/><text class="g-num" x="27" y="353" text-anchor="middle">−4</text><path class="g-tick" d="M64 328v8"/><text class="g-num" x="59" y="353" text-anchor="middle">−3</text><path class="g-tick" d="M96 328v8"/><text class="g-num" x="91" y="353" text-anchor="middle">−2</text><path class="g-tick" d="M128 328v8"/><text class="g-num" x="119" y="353" text-anchor="middle">−1</text><path class="g-tick" d="M192 328v8"/><text class="g-num" x="192" y="353" text-anchor="middle">1</text><path class="g-tick" d="M224 328v8"/><text class="g-num" x="224" y="353" text-anchor="middle">2</text><path class="g-tick" d="M256 328v8"/><text class="g-num" x="256" y="353" text-anchor="middle">3</text><path class="g-tick" d="M288 328v8"/><text class="g-num" x="288" y="353" text-anchor="middle">4</text><path class="g-tick" d="M156 396h8"/><text class="g-num" x="151" y="402" text-anchor="end">−2</text><path class="g-tick" d="M156 364h8"/><text class="g-num" x="151" y="377" text-anchor="end">−1</text><path class="g-tick" d="M156 300h8"/><text class="g-num" x="151" y="306" text-anchor="end">1</text><path class="g-tick" d="M156 268h8"/><text class="g-num" x="151" y="274" text-anchor="end">2</text><path class="g-tick" d="M156 236h8"/><text class="g-num" x="151" y="242" text-anchor="end">3</text><path class="g-tick" d="M156 204h8"/><text class="g-num" x="151" y="210" text-anchor="end">4</text><path class="g-tick" d="M156 172h8"/><text class="g-num" x="151" y="178" text-anchor="end">5</text><path class="g-tick" d="M156 140h8"/><text class="g-num" x="151" y="146" text-anchor="end">6</text><path class="g-tick" d="M156 108h8"/><text class="g-num" x="151" y="114" text-anchor="end">7</text><path class="g-tick" d="M156 76h8"/><text class="g-num" x="151" y="82" text-anchor="end">8</text><path class="g-tick" d="M156 44h8"/><text class="g-num" x="151" y="50" text-anchor="end">9</text><text class="g-num" x="151" y="353" text-anchor="end">0</text><path class="g-curve" d="M60.8 24.5Q160 639.5 259.2 24.5"/><text class="g-fn" x="259.8" y="56.8">C<tspan dy="5">f</tspan></text><g class="droite"><path class="g-curve g-a" pathLength="1" d="M32 396L288 140"/><text class="g-fn g-blanc" x="265.6" y="191.2">C<tspan dy="5">g</tspan></text></g><g class="points"></g><g class="trace" data-trace="3-1"><g class="t1"><text class="g-read a" x="169" y="196" text-anchor="start">4</text></g><g class="t2"><path class="g-dash" d="M160 204L109 204"/><path class="g-tip" d="M100 204L109 208.5L109 199.5z"/></g><circle class="g-pt t2" cx="96" cy="204" r="6"/><g class="t3"><path class="g-dash" d="M96 204L96 319"/><path class="g-tip" d="M96 328L91.5 319L100.5 319z"/></g><g class="t3"><text class="g-read d" x="88" y="321" text-anchor="end">−2</text></g><g class="t2"><path class="g-dash" d="M160 204L211 204"/><path class="g-tip" d="M220 204L211 199.5L211 208.5z"/></g><circle class="g-pt t2" cx="224" cy="204" r="6"/><g class="t3"><path class="g-dash" d="M224 204L224 319"/><path class="g-tip" d="M224 328L219.5 319L228.5 319z"/></g><g class="t3"><text class="g-read d" x="232" y="321" text-anchor="start">2</text></g></g><g class="trace" data-trace="3-2"><g class="t1"><text class="g-read a" x="169" y="100" text-anchor="start">7</text></g><g class="t2"><path class="g-dash" d="M160 108L88.3 108"/><path class="g-tip" d="M79.3 108L88.3 112.5L88.3 103.5z"/></g><circle class="g-pt t2" cx="75.3" cy="108" r="6"/><g class="t3"><path class="g-dash" d="M75.3 108L75.3 319"/><path class="g-tip" d="M75.3 328L70.8 319L79.8 319z"/></g><g class="t3"><text class="g-read d" x="67.3" y="321" text-anchor="end">≈ −2,6</text></g><g class="t2"><path class="g-dash" d="M160 108L231.7 108"/><path class="g-tip" d="M240.7 108L231.7 103.5L231.7 112.5z"/></g><circle class="g-pt t2" cx="244.7" cy="108" r="6"/><g class="t3"><path class="g-dash" d="M244.7 108L244.7 319"/><path class="g-tip" d="M244.7 328L240.2 319L249.2 319z"/></g><g class="t3"><text class="g-read d" x="252.7" y="321" text-anchor="start">≈ 2,6</text></g></g><g class="trace" data-trace="3-5"><circle class="g-pt t1" cx="224" cy="204" r="6"/><g class="t2"><path class="g-dash" d="M224 204L224 319"/><path class="g-tip" d="M224 328L219.5 319L228.5 319z"/></g><g class="t2"><text class="g-read d" x="232" y="321" text-anchor="start">2</text></g><circle class="g-pt t1" cx="128" cy="300" r="6"/><g class="t2"><path class="g-dash" d="M128 300L128 319"/><path class="g-tip" d="M128 328L123.5 319L132.5 319z"/></g><g class="t2"><text class="g-read d" x="119" y="353" text-anchor="middle">−1</text></g></g><g class="reglet"><path/><path/></g><circle class="fantome" r="7"/></svg><p class="consigne-graph" data-lecture=graph3 aria-live="polite">Touche le graphique : des pointillés t'aident à lire.</p></div><div class="duo-questions">
+      <div class="question" id="q3-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Lire graphiquement les antécédents de \(4\) par la fonction <span class="nb">\(f\).</span></div>
+        <div class="zone"><div class="saisie"><span>Antécédents :</span><input class="champ long large" id="c3-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédents" placeholder=""></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(4\) est-il au départ ou à l'arrivée ? Cherche <strong>tous</strong> les points de la courbe à cette hauteur.</div>
+        <div class="correction"><h3>Correction</h3><p>On part de \(4\) sur l'axe des ordonnées. Horizontalement, on rejoint la courbe en deux points. On lit leurs abscisses.</p><div class="solution-text">Les antécédents de \(4\) par \(f\) sont \(-2\) et <span class="nb">\(2\).</span></div></div>
+      </div>
+      <div class="question" id="q3-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Lire graphiquement des valeurs approchées des antécédents de \(7\) par la fonction <span class="nb">\(f\),</span> puis donner leurs valeurs exactes.</div>
+        <div class="zone"><div class="pile" style="--lab:8.4rem"><div class="saisie"><span>Approchées :</span><input class="champ long large" id="c3-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Approchées" placeholder=""></div><div class="saisie"><span>Exactes :</span><input class="champ long large" id="c3-2-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Exactes" placeholder=""></div></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Pour les valeurs exactes, résous l'équation <span class="nb">\(x^2 = 7\).</span></div>
+        <div class="correction"><h3>Correction</h3><p>On part de \(7\) sur l'axe des ordonnées, on rejoint la courbe en deux points, puis on lit environ \(-2{,}6\) et <span class="nb">\(2{,}6\).</span></p><p>Par le calcul, on cherche \(x\) tel que <span class="nb">\(x^2 = 7\).</span></p><p><span class="nb">\(7 > 0\),</span> donc il y a deux antécédents : \(\sqrt{7}\) et <span class="nb">\(-\sqrt{7}\).</span></p><div class="solution-text">Les valeurs exactes sont \(\sqrt{7}\) et <span class="nb">\(-\sqrt{7}\).</span></div><p class="petit">Ta lecture peut être légèrement différente : un écart de 0,2 est accepté.</p></div>
+      </div>
+      <div class="question" id="q3-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Calculer l'image de \(3\) et l'antécédent de \(1\) par la fonction <span class="nb">\(g\).</span></div>
+        <div class="zone"><div class="pile" style="--lab:8.8rem"><div class="saisie"><span>Image de <span class="nb">\(3\) :</span></span><input class="champ " id="c3-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Image de 3" placeholder=""></div><div class="saisie"><span>Antécédent de <span class="nb">\(1\) :</span></span><input class="champ " id="c3-3-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédent de 1" placeholder=""></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Attention, ici la fonction est <span class="nb">\(g\).</span> Pour l'antécédent, quelle équation peux-tu écrire ?</div>
+        <div class="correction"><h3>Correction</h3><div class="cas"><div><p><strong>Image de \(3\)</strong></p><div class="calc-steps"><div>\(g(3) = 3 + 2\)</div><div>\(g(3) = 5\)</div></div></div><div><p><strong>Antécédent de \(1\)</strong></p><div class="arrow-method"><div class="eq-line">\(x\) <span class="circled">\(+\,2\)</span> \(= 1\)</div><div class="arrow-row"><span class="op">\(-2\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(-2\)</span></div><div class="eq-line"><span class="sol">\(x = -1\)</span></div></div></div></div><div class="solution-text">L'image de \(3\) par \(g\) est \(5\) et l'antécédent de \(1\) par \(g\) est <span class="nb">\(-1\).</span></div></div>
+      </div>
+      <div class="question" id="q3-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Tracer sur le graphique la droite qui représente la fonction <span class="nb">\(g\).</span></div>
+        <div class="zone"><button type="button" class="btn-lien b-mode" data-graph="graph3">Placer mes points</button><p class="aide-saisie">Place deux points de la droite. Quand ils sont justes, elle se trace.</p>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-efface" data-graph="graph3">Effacer</button><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">La question 3 te donne déjà deux points de cette droite.</div>
+        <div class="correction"><h3>Correction</h3><p>Il suffit de deux points. Avec la question 3 :</p><div class="calc-steps"><div><span class="nb">\(g(3) = 5\),</span> donc le point \((3\,;\,5)\)</div><div><span class="nb">\(g(-1) = 1\),</span> donc le point \((-1\,;\,1)\)</div></div><p>On place ces deux points, puis on trace à la règle la droite qui passe par les deux.</p></div>
+      </div>
+      <div class="question" id="q3-5">
+        <span class="qnum">5</span>
+        <div class="q-enonce">Lire graphiquement les nombres qui ont la même image par \(f\) et par <span class="nb">\(g\),</span> puis vérifier par le calcul.</div>
+        <div class="zone"><div class="pile" style="--lab:6.2rem"><div class="saisie"><span>Nombres :</span><input class="champ long large" id="c3-5-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombres" placeholder=""></div><div class="saisie"><span>Calcul 1 :</span><input class="champ long" id="c3-5-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vérification pour un nombre" placeholder=""></div><div class="saisie"><span>Calcul 2 :</span><input class="champ long" id="c3-5-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vérification pour un autre nombre" placeholder=""></div></div><p class="aide-saisie">Pour chaque nombre, écris une égalité entre son image par \(f\) et son image par <span class="nb">\(g\).</span></p><div class="touches"><button type="button" class="touche" data-t="²" aria-label="Au carré"><i></i>²</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Si un nombre a la même image par \(f\) et par <span class="nb">\(g\),</span> où se trouve le point correspondant sur le graphique ?</div>
+        <div class="correction"><h3>Correction</h3><p>La courbe et la droite se coupent en deux points. On lit leurs abscisses : \(-1\) et <span class="nb">\(2\).</span></p><div class="cas"><div><p><strong>Calcul 1</strong></p><div class="calc-steps"><div>\(f(-1) = (-1)^2 = 1\)</div><div>\(g(-1) = -1 + 2 = 1\) ✓</div></div></div><div><p><strong>Calcul 2</strong></p><div class="calc-steps"><div>\(f(2) = 2^2 = 4\)</div><div>\(g(2) = 2 + 2 = 4\) ✓</div></div></div></div><div class="solution-text">Les nombres qui ont la même image par \(f\) et par \(g\) sont \(-1\) et <span class="nb">\(2\).</span></div></div>
+      </div></div></div>
+    </div>
+  </section>
+  <section class="exercise" id="ex4">
+    <div class="exercise-header">
+      <h2 class="exercise-title">4. Programme de calcul <span class="ex-score" id="score4"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="4">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="4">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">On considère le programme de calcul suivant, et on considère la fonction \(h\) qui associe à un nombre de départ du programme son nombre d'arrivée.</p><div class="ligne quatre"><div><span>Choisir un nombre</span></div><div><span>Calculer son carré</span></div><div><span>Multiplier le résultat <span class="nb">par \(3\)</span></span></div><div><span>Soustraire \(5\)</span></div></div>
+      <div class="question" id="q4-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Montrer que <span class="nb">\(h(-2) = 7\).</span></div>
+        <div class="zone"><div class="ligne vide quatre"><div><span>Choisir un nombre</span><input class="champ " id="c4-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Résultat après l’étape 1" placeholder=""></div><div><span>Calculer son carré</span><input class="champ " id="c4-1-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Résultat après l’étape 2" placeholder=""></div><div><span>Multiplier le résultat <span class="nb">par \(3\)</span></span><input class="champ " id="c4-1-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Résultat après l’étape 3" placeholder=""></div><div><span>Soustraire \(5\)</span><input class="champ " id="c4-1-3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Résultat après l’étape 4" placeholder=""></div></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Quel nombre choisit-on au départ ? Attention au signe quand tu calcules son carré.</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>→ \(-2\)</div><div>→ \((-2)^2 = 4\)</div><div>→ \(4 \times 3 = 12\)</div><div>→ \(12 - 5 = 7\)</div></div><div class="solution-text">Quand on choisit <span class="nb">\(-2\),</span> on obtient <span class="nb">\(7\).</span> Donc <span class="nb">\(h(-2) = 7\).</span></div></div>
+      </div>
+      <div class="question" id="q4-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">Montrer que <span class="nb">\(h(x) = 3x^2 - 5\).</span></div>
+        <div class="zone"><div class="ligne vide quatre"><div><span>Choisir un nombre</span><input class="champ " id="c4-2-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expression après l’étape 1" placeholder=""></div><div><span>Calculer son carré</span><input class="champ " id="c4-2-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expression après l’étape 2" placeholder=""></div><div><span>Multiplier le résultat <span class="nb">par \(3\)</span></span><input class="champ " id="c4-2-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expression après l’étape 3" placeholder=""></div><div><span>Soustraire \(5\)</span><input class="champ " id="c4-2-3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Expression après l’étape 4" placeholder=""></div></div><div class="touches"><button type="button" class="touche" data-t="²" aria-label="Au carré"><i></i>²</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Fais comme à la question 1, mais avec \(x\) au départ.</div>
+        <div class="correction"><h3>Correction</h3><div class="calc-steps"><div>→ \(x\)</div><div>→ \(x^2\)</div><div>→ \(x^2 \times 3 = 3x^2\)</div><div>→ \(3x^2 - 5\)</div></div><div class="solution-text">Quand on choisit <span class="nb">\(x\),</span> on obtient <span class="nb">\(3x^2 - 5\).</span> Donc <span class="nb">\(h(x) = 3x^2 - 5\).</span></div></div>
+      </div>
+      <div class="question" id="q4-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Calculer les antécédents de \(43\) par la fonction <span class="nb">\(h\).</span></div>
+        <div class="zone"><div class="saisie"><span>Antécédents :</span><input class="champ long large" id="c4-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Antécédents" placeholder=""></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">\(43\) est à l'arrivée. Quelle équation peux-tu écrire avec l'expression de la question 2 ?</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(h(x) = 43\).</span></p><div class="arrow-method"><div class="eq-line">\(3x^2\) <span class="circled">\(-\,5\)</span> \(= 43\)</div><div class="arrow-row"><span class="op">\(+5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+5\)</span></div><div class="eq-line"><span class="circled">\(3\)</span>\(x^2 = 48\)</div><div class="arrow-row"><span class="op">\(\div 3\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 3\)</span></div><div class="eq-line">\(x^2 = 16\)</div></div><p><span class="nb">\(16 > 0\),</span> donc il y a deux antécédents : \(\sqrt{16}\) et <span class="nb">\(-\sqrt{16}\).</span></p><div class="calc-steps"><div>\(\sqrt{16} = 4\)</div><div>\(-\sqrt{16} = -4\)</div></div><div class="solution-text">Les antécédents de \(43\) par \(h\) sont \(4\) et <span class="nb">\(-4\).</span></div></div>
+      </div>
+      <div class="question" id="q4-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Peut-on obtenir \(-8\) avec ce programme ? Justifier.</div>
+        <div class="zone"><textarea class="champ" id="c4-4-0" rows="2" aria-label="Ta réponse justifiée" placeholder="Oui / non, car…"></textarea>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Obtenir <span class="nb">\(-8\),</span> c'est trouver un nombre \(x\) tel que <span class="nb">\(h(x) = -8\).</span></div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(h(x) = -8\).</span></p><div class="arrow-method"><div class="eq-line">\(3x^2\) <span class="circled">\(-\,5\)</span> \(= -8\)</div><div class="arrow-row"><span class="op">\(+5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(+5\)</span></div><div class="eq-line"><span class="circled">\(3\)</span>\(x^2 = -3\)</div><div class="arrow-row"><span class="op">\(\div 3\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 3\)</span></div><div class="eq-line">\(x^2 = -1\)</div></div><p><span class="nb">\(-1 < 0\),</span> et le carré d'un nombre n'est jamais négatif : cette équation n'a aucune solution.</p><div class="solution-text">Non, on ne peut pas obtenir \(-8\) avec ce programme.</div></div>
+      </div>
+    </div>
+  </section>
+  <section class="exercise" id="ex5">
+    <div class="exercise-header">
+      <h2 class="exercise-title">5. La chute du colis <span class="ex-score" id="score5"></span></h2>
+      <div class="btn-group"><button type="button" class="btn-lien b-refaire" data-ex="5">Refaire</button><button type="button" class="btn-lien b-tout" data-ex="5">Toute la correction</button></div>
+    </div>
+    <div class="exercise-content"><p class="ctx">Un drone immobile lâche un colis. On considère la fonction \(d\) qui, au temps de chute \(x\) en secondes, associe la distance parcourue par le colis depuis le drone, en mètres. On admet que <span class="nb">\(d(x) = 5x^2\),</span> quelle que soit la hauteur du drone.</p>
+      <div class="question" id="q5-1">
+        <span class="qnum">1</span>
+        <div class="q-enonce">Compléter le tableau suivant, en écrivant les calculs sur le cahier.</div>
+        <div class="zone"><div class="tab"><div><span>\(x\)</span><span>\(d(x)\)</span></div><div><span>\(1\)</span><span><input class="champ " id="c5-1-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="d(1)" placeholder=""></span></div><div><span>\(1{,}5\)</span><span><input class="champ " id="c5-1-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="d(1{,}5)" placeholder=""></span></div><div><span>\(2\)</span><span><input class="champ " id="c5-1-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="d(2)" placeholder=""></span></div><div><span><input class="champ " id="c5-1-3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="x tel que d(x) = 31{,}25" placeholder=""></span><span>\(31{,}25\)</span></div></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Dans <span class="nb">\(5x^2\),</span> sur quoi porte le carré ? Pour la dernière colonne, quelle équation peux-tu écrire ?</div>
+        <div class="correction"><h3>Correction</h3><div class="cas"><div><p><strong>Image de \(1\)</strong></p><div class="calc-steps"><div>\(d(1) = 5 \times 1^2\)</div><div>\(d(1) = 5 \times 1 = 5\)</div></div></div><div><p><strong>Image de \(1{,}5\)</strong></p><div class="calc-steps"><div>\(d(1{,}5) = 5 \times 1{,}5^2\)</div><div>\(d(1{,}5) = 5 \times 2{,}25 = 11{,}25\)</div></div></div><div><p><strong>Image de \(2\)</strong></p><div class="calc-steps"><div>\(d(2) = 5 \times 2^2\)</div><div>\(d(2) = 5 \times 4 = 20\)</div></div></div><div><p><strong>Antécédent de \(31{,}25\)</strong></p><div class="arrow-method"><div class="eq-line"><span class="circled">\(5\)</span>\(x^2 = 31{,}25\)</div><div class="arrow-row"><span class="op">\(\div 5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 5\)</span></div><div class="eq-line">\(x^2 = 6{,}25\)</div></div><p><span class="nb">\(\sqrt{6{,}25} = 2{,}5\).</span> Un temps est positif, donc <span class="nb">\(x = 2{,}5\).</span></p></div></div></div>
+      </div>
+      <div class="question" id="q5-2">
+        <span class="qnum">2</span>
+        <div class="q-enonce">La distance parcourue est-elle proportionnelle au temps de chute ? Justifier.</div>
+        <div class="zone"><textarea class="champ" id="c5-2-0" rows="2" aria-label="Ta réponse justifiée" placeholder="Oui / non, car…"></textarea>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Utilise deux colonnes du tableau : que dois-tu comparer pour savoir si une situation est proportionnelle ?</div>
+        <div class="correction"><h3>Correction</h3><p>On compare les quotients de la distance par le temps :</p><div class="calc-steps"><div>\(\dfrac{d(1)}{1} = \dfrac{5}{1} = 5\)</div><div>\(\dfrac{d(2)}{2} = \dfrac{20}{2} = 10\)</div></div><div class="solution-text">Les quotients ne sont pas égaux, donc la distance parcourue n'est pas proportionnelle au temps de chute.</div></div>
+      </div>
+      <div class="question" id="q5-3">
+        <span class="qnum">3</span>
+        <div class="q-enonce">Le drone est à \(45\) m de hauteur. À quelle hauteur se trouve le colis au bout de \(2\) secondes ?</div>
+        <div class="zone"><div class="saisie"><span>Hauteur :</span><input class="champ " id="c5-3-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Hauteur en mètres" placeholder=""><span>m</span></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Que représente <span class="nb">\(d(2)\) :</span> la distance depuis le drone ou la hauteur au-dessus du sol ? Fais un schéma.</div>
+        <div class="correction"><h3>Correction</h3><p>Au bout de \(2\) secondes, le colis a parcouru \(d(2) = 20\) m depuis le drone.</p><div class="calc-steps"><div>\(45 - 20 = 25\)</div></div><div class="solution-text">Le colis se trouve à \(25\) m de hauteur.</div></div>
+      </div>
+      <div class="question" id="q5-4">
+        <span class="qnum">4</span>
+        <div class="q-enonce">Au bout de combien de secondes le colis touche-t-il le sol ?</div>
+        <div class="zone"><div class="saisie"><span>Au bout de</span><input class="champ " id="c5-4-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre de secondes" placeholder=""><span>secondes</span></div><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Le drone est toujours à \(45\) m. Quelle distance le colis a-t-il parcourue quand il touche le sol ?</div>
+        <div class="correction"><h3>Correction</h3><p>Quand le colis touche le sol, il a parcouru \(45\) m. On cherche \(x\) tel que <span class="nb">\(d(x) = 45\).</span></p><div class="arrow-method"><div class="eq-line"><span class="circled">\(5\)</span>\(x^2 = 45\)</div><div class="arrow-row"><span class="op">\(\div 5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 5\)</span></div><div class="eq-line">\(x^2 = 9\)</div></div><p><span class="nb">\(\sqrt{9} = 3\).</span> Un temps est positif, donc <span class="nb">\(x = 3\).</span></p><div class="scene"><svg data-scene="drone" viewBox="0 0 380 300" role="img" aria-label="Le colis tombe de 45 m en 3 secondes : il parcourt 5 m, puis 15 m, puis 25 m"></svg><button type="button" class="btn-lien b-revoir">Revoir l'animation</button></div><div class="solution-text">Le colis touche le sol au bout de \(3\) secondes.</div></div>
+      </div>
+      <div class="question" id="q5-5">
+        <span class="qnum">5</span>
+        <div class="q-enonce">Le drone monte à \(90\) m et lâche un autre colis. Au bout de combien de secondes touche-t-il le sol ? Est-ce deux fois plus long qu'à \(45\) m ?</div>
+        <div class="zone"><div class="saisie"><span>Au bout de</span><input class="champ " id="c5-5-0" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nombre de secondes" placeholder=""><span>secondes</span></div><textarea class="champ" id="c5-5-1" rows="2" aria-label="Est-ce deux fois plus long ?" placeholder="Oui / non, car…"></textarea><div class="touches"><button type="button" class="touche" data-t="√" aria-label="Racine carrée">√</button></div>
+          <button type="button" class="btn-verif">Vérifier</button>
+          <div class="aides"><button type="button" class="btn-lien b-indice" aria-expanded="false">Indice</button><button type="button" class="btn-lien b-corr" aria-expanded="false">Correction</button></div>
+        </div>
+        <p class="feedback" role="status"></p>
+        <div class="hint-text">Résous l'équation <span class="nb">\(d(x) = 90\),</span> puis compare avec ta réponse à la question 4.</div>
+        <div class="correction"><h3>Correction</h3><p>On cherche \(x\) tel que <span class="nb">\(d(x) = 90\).</span></p><div class="arrow-method"><div class="eq-line"><span class="circled">\(5\)</span>\(x^2 = 90\)</div><div class="arrow-row"><span class="op">\(\div 5\)</span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M20 3Q2 25 15 45"/><path class="tip" d="M20 52l-10.5-5.5 8-5z"/></svg><span class="gap"></span><svg viewBox="0 0 24 54" aria-hidden="true"><path d="M4 3Q22 25 9 45"/><path class="tip" d="M4 52l10.5-5.5-8-5z"/></svg><span class="op">\(\div 5\)</span></div><div class="eq-line">\(x^2 = 18\)</div></div><p>Un temps est positif, donc <span class="nb">\(x = \sqrt{18} \approx 4{,}24\).</span></p><div class="scene"><svg data-scene="drones" viewBox="0 0 380 300" role="img" aria-label="Deux colis tombent en même temps : celui de 45 m touche le sol au bout de 3 secondes, celui de 90 m au bout de 4,24 secondes environ"></svg><button type="button" class="btn-lien b-revoir">Revoir l'animation</button></div><p>Deux fois plus long, ce serait \(2 \times 3 = 6\) secondes, et \(\sqrt{18}\) n'est pas égal à <span class="nb">\(6\).</span></p><div class="solution-text">Le colis touche le sol au bout de \(\sqrt{18}\) secondes, soit environ \(4{,}24\) secondes. Ce n'est pas deux fois plus long.</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="fin"><section class="recu" id="recu" aria-live="polite">
+  <h2 id="recuTitre"></h2>
+  <p id="recuTexte"></p>
+  <dl id="recuLignes"></dl>
+  <div class="total"><span>Questions réussies</span><b id="recuTotal"></b></div>
+  <button type="button" class="btn-verif" id="toutRefaire">Recommencer la feuille</button>
+</section></div>
+
+<script>
+/* ══════════ RÉPONSES ATTENDUES ══════════
+   n       : un nombre (tol = écart accepté, pieges = erreurs repérées → message)
+   expr    : une expression en x            calcul  : un calcul écrit en entier, pas seulement son résultat
+   equation: une équation en x              texte   : une phrase (test renvoie ce qui manque, ou rien) */
+const n = (v, pieges = [], tol) => ({type:'n', v, pieges, tol});
+const expr = (f, opt = {}) => ({type:'expr', f, ...opt});
+const ANT = v => `Tu as cherché un antécédent de ${v}. Ici, ${v} est au départ : on veut son image.`;
+const IMA = v => `Tu as calculé l'image de ${v}. Ici, ${v} est à l'arrivée : on cherche x.`;
+const manque = (...L) => t => (L.find(([test]) => !test.test(t)) || [])[1] || '';   // premier élément absent de la phrase
+// Les nombres dont le carré vaut a (eq : la question est une équation, où a n'est pas donné)
+const carres = (a, eq, pieges = []) => ({type:'carres', a, eq, pieges, v: a<0 ? [] : a===0 ? [0] : [Math.sqrt(a),-Math.sqrt(a)]});
+const DOUBLE = "Le carré d'un nombre, ce n'est pas son double.", X2 = "Tu as trouvé x². Il reste à chercher x.", TEMPS = "Un temps de chute ne peut pas être négatif.", PORTE = "Dans 5x², le carré porte seulement sur x : on calcule x² d'abord.";
+// Phrase qui doit commencer par répondre « non » ; « ! » : réponse fausse
+const pasOui = (faux, exige) => t => { const non = /\bnon\b|\btort\b|\bfau(x|sse)\b|n'a pas|n'est pas|ne (peut|peux|sont|marche)|on peut pas|pas (raison|deux|2|propor|le double|possible)|impossible|jamais/.test(t); return /^oui\b/.test(t) || (!non && /\boui\b|raison|possible|\bvrai\b/.test(t)) ? '!'+faux : !non ? 'Commence par répondre à la question : oui ou non ?' : exige(t); };
+const QUESTIONS = {
+  '1-1': {champs:[n(49,[[14,"7², c'est 7 × 7, et pas 7 × 2."],[2.6457,ANT(7)],[72,"7², c'est 7 × 7."]])], bravo:'\\(f(7) = 49\\)'},
+  '1-2': {champs:[carres(81)], bravo:'\\(9^2 = 81\\) et \\((-9)^2 = 81\\)'},
+  '1-3': {champs:[n(36,[[-36,"(−6)², c'est (−6) × (−6) : quel est le signe du résultat ?"],[-12,"(−6)², c'est (−6) × (−6), et pas (−6) × 2."],[12,"(−6)², c'est (−6) × (−6), et pas 6 × 2."]])], bravo:'\\(f(-6) = 36\\)'},
+  '1-4': {champs:[carres(10)], bravo:'\\((\\sqrt{10})^2 = 10\\) et \\((-\\sqrt{10})^2 = 10\\)'},
+  '1-5': {champs:[carres(-9)], bravo:'Un carré n\'est jamais négatif.'},
+  '1-6': {champs:[{type:'texte', corrige:true, test:pasOui("Relis tes réponses aux questions précédentes : chaque nombre avait-il deux antécédents ?", manque([/(^|[^\d,.])0([^\d,.]|$)|zero|nul|negati|- ?\d|aucun/, "Justifie : donne un nombre qui n'a pas deux antécédents."]))}], bravo:'Compare ta justification avec la correction.'},
+  '2-1': {champs:[carres(25,true,[[7.0711,"Dans 2x², le carré porte seulement sur x : divise d'abord par 2."],[50,"50, c'est 2x². Cherche d'abord x²."]])], bravo:'\\(2 \\times 5^2 = 50\\) et \\(2 \\times (-5)^2 = 50\\)'},
+  '2-2': {champs:[carres(16,true,[[4.6904,"Vérifie la première étape : que faut-il faire pour supprimer +3 ?"],[22,"Vérifie la première étape : que faut-il faire pour supprimer +3 ?"],[1.3589,"La racine carrée se prend à la fin : supprime d'abord +3."]])], bravo:'\\(4^2 + 3 = 19\\) et \\((-4)^2 + 3 = 19\\)'},
+  '2-3': {champs:[carres(9,true,[[2.9155,"Vérifie la première étape : que faut-il faire pour supprimer −1 ?"],[6,"Tu as pris la racine carrée de 36. Divise d'abord par 4 pour trouver x²."],[36,"36, c'est 4x². Cherche d'abord x²."]])], bravo:'\\(4 \\times 3^2 - 1 = 35\\) et \\(4 \\times (-3)^2 - 1 = 35\\)'},
+  '2-4': {champs:[carres(-4,true)], bravo:'On trouve \\(x^2 = -4\\), et un carré n\'est jamais négatif.'},
+  '2-5': {champs:[carres(0,true)], bravo:'\\(0\\) est le seul nombre qui a pour carré \\(0\\).'},
+  '2-6': {champs:[carres(6,true,[[12,"12, c'est 2x². Cherche d'abord x²."],[3.4641,"Tu as pris la racine carrée de 12. Divise d'abord par −2 pour trouver x²."],[1,"Vérifie la première étape : que faut-il faire pour supprimer +7 ?"]])], bravo:'On trouve \\(x^2 = 6\\).'},
+  '3-1': {champs:[{type:'liste', v:[-2,2], tol:.1, pieges:[[16,IMA(4)]]}], bravo:'\\(f(-2) = 4\\) et \\(f(2) = 4\\)'},
+  '3-2': {champs:[{type:'liste', v:[-2.646,2.646], tol:.2, pieges:[[49,IMA(7)],[3.5,DOUBLE],[-3.5,DOUBLE]]}, carres(7)], bravo:'\\(\\sqrt{7} \\approx 2{,}65\\) : c\'est cohérent avec le graphique.'},
+  '3-3': {champs:[n(5,[[1,ANT(3)],[9,"C'est l'image de 3 par f. Ici, la fonction est g."],[6,"g(x) = x + 2 : on ajoute 2, on ne multiplie pas."]]), n(-1,[[3,IMA(1)],[1,"Vérifie le signe : calcule g(1)."]])], bravo:'\\(g(3) = 5\\) et \\(g(-1) = 1\\)'},
+  '3-4': {graphe:'graph3', champs:[], bravo:'La droite est tracée.'},
+  '3-5': {differents:[1,2], champs:[{type:'liste', v:[-1,2], tol:.15, pieges:[[1,"Attention au signe : de quel côté de 0 se trouve ce point ?"],[4,"Lis l'abscisse du point, pas son ordonnée."]]}, {type:'memeImage'}, {type:'memeImage'}], bravo:'Les deux lectures sont confirmées.'},
+  '4-1': {champs:[n(-2), n(4,[[-4,"(−2)², c'est (−2) × (−2) : quel est le signe du résultat ?"]]), n(12,[[36,"Le carré est déjà calculé : multiplie seulement par 3."]]), n(7)], bravo:'Tu as montré que \\(h(-2) = 7\\).'},
+  '4-2': {champs:[expr(x=>x), expr(x=>x*x, {aide:"Le carré de x s'écrit x². Ce n'est pas 2x."}), expr(x=>3*x*x, {aide:"On multiplie le carré par 3 : le carré porte seulement sur x."}), expr(x=>3*x*x-5)], bravo:'Tu as montré que \\(h(x) = 3x^2 - 5\\).'},
+  '4-3': {champs:[carres(16,true,[[3.5590,"Vérifie la première étape : que faut-il faire pour supprimer −5 ?"],[48,"48, c'est 3x². Cherche d'abord x²."],[6.9282,"Tu as pris la racine carrée de 48. Divise d'abord par 3 pour trouver x²."],[5542,IMA(43)]])], bravo:'\\(h(4) = 43\\) et \\(h(-4) = 43\\)'},
+  '4-4': {champs:[{type:'texte', corrige:true, test:pasOui("Écris l'équation h(x) = −8 et résous-la jusqu'à trouver x².", manque([/carre|x ?\^2|- ?1|- ?3|positi|negati|- ?5/, "Justifie : que trouves-tu pour x² quand tu résous h(x) = −8 ?"]))}], bravo:'Compare ta justification avec la correction.'},
+  '5-1': {cases:true, champs:[n(5,[[25,PORTE],[10,DOUBLE]]), n(11.25,[[56.25,PORTE],[15,DOUBLE]]), n(20,[[100,PORTE]]), n(2.5,[[6.25,X2],[3.125,DOUBLE],[-2.5,TEMPS],[4882.8125,IMA('31,25')],[5.5902,"Divise d'abord par 5 pour trouver x²."]])], bravo:'Le tableau est complet.'},
+  '5-2': {champs:[{type:'texte', corrige:true, test:pasOui("Compare deux colonnes du tableau avant de répondre.", manque([/quotient|coefficient|divis|multipli|double|fois|\/|droite|origine|tableau|\d/, "Justifie avec des nombres du tableau."]))}], bravo:'Compare ta justification avec la correction.'},
+  '5-3': {champs:[n(25,[[20,"C'est la distance parcourue depuis le drone. Quelle est la hauteur au-dessus du sol ?"],[65,"Le colis descend : sa hauteur diminue."],[35,"Au bout de 2 secondes, le colis a parcouru d(2) mètres : regarde ton tableau."],[-55,PORTE]])], bravo:'Il a déjà parcouru \\(20\\) m.'},
+  '5-4': {champs:[n(3,[[9,X2],[4.5,DOUBLE],[-3,TEMPS],[10125,"Ici, 45 est une distance : elle est à l'arrivée."],[6.7082,"Divise d'abord par 5 pour trouver x²."],[2.236,"Quand le colis touche le sol, il a parcouru toute la hauteur du drone."]])], bravo:'\\(d(3) = 45\\)'},
+  '5-5': {champs:[n(Math.sqrt(18),[[6,"Calcule d(6) : obtiens-tu 90 ?"],[18,X2],[9,DOUBLE],[-4.24,TEMPS],[9.4868,"Divise d'abord par 5 pour trouver x²."],[4,"C'est un peu plus long : calcule d(4)."]],.05), {type:'texte', test:pasOui("Compare ta réponse avec deux fois le temps trouvé à la question 4.", manque([/6|six|3|trois|4[,.]2|√|double|proportion/, "Justifie en comparant avec le temps trouvé à la question 4."]))}], bravo:'\\(\\sqrt{18} \\approx 4{,}24\\), et \\(2 \\times 3 = 6\\).'}
+};
+
+/* ══════════ LECTURE DE CE QUE TAPE L'ÉLÈVE ══════════ */
+const RACINE = /racines?( carr[ée]es?)?( de)? *|sqrt *|\brac *|\bv(?=\d)/gi;
+const propre = s => s.toLowerCase().replace(/[−–—]/g,'-').replace(/[×·∙]/g,'*').replace(/[÷:]/g,'/').replace(/²/g,'^2').replace(/³/g,'^3').replace(RACINE,'√').replace(/√ +/g,'√').replace(/\s+/g,' ').trim();
+// Petit calculateur : nombres, x, + − × ÷ ^ et parenthèses, « 3x » et « 3(x+1) » acceptés
+function calcule(txt, x){
+  const s = txt.replace(/ /g,'').replace(/(\d),(\d)/g,'$1.$2'); let i = 0;
+  const somme = () => { let v = produit(); while(s[i]==='+'||s[i]==='-'){ const o = s[i++], w = produit(); v = o==='+' ? v+w : v-w; } return v; };
+  const produit = () => { let v = signe(); for(;;){
+    if(s[i]==='*'){ i++; v *= signe(); } else if(s[i]==='/'){ i++; v /= signe(); }
+    else if(s[i] && /[\dx(√]/.test(s[i])) v *= puiss(); else return v; } };
+  const signe = () => s[i]==='-' ? (i++, -signe()) : s[i]==='+' ? (i++, signe()) : puiss();
+  const puiss = () => { const v = atome(); return s[i]==='^' ? (i++, v ** signe()) : v; };
+  const atome = () => {
+    if(s[i]==='('){ i++; const v = somme(); if(s[i++]!==')') throw 0; return v; }
+    if(s[i]==='√'){ i++; return Math.sqrt(atome()); }
+    if(s[i]==='x'){ i++; if(x===undefined) throw 0; return x; }
+    const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if(!m) throw 0; i += m[0].length; return +m[0]; };
+  const v = somme(); if(i<s.length) throw 0; return v;
+}
+const apresEgal = s => s.slice(s.lastIndexOf('=')+1).replace(/≈/g,'').trim();
+function nombre(s){ try{ const v = calcule(apresEgal(propre(s))); return Number.isFinite(v) ? v : null; }catch(e){ return null; } }
+function memeExpression(s, f){
+  const t = apresEgal(propre(s)).replace(/ /g,'');
+  // « (x+1)x3 » : un x placé entre deux facteurs est lu comme un signe ×
+  return [t, t.replace(/([\d)])x(?=[\d(])/g,'$1*')].some(u => { try{ return [-2,.5,1,3,7].every(x => Math.abs(calcule(u,x)-f(x)) < 1e-9); }catch(e){ return false; } });
+}
+const sansAccent = s => propre(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'");
+const listeNombres = s => propre(s).replace(/[a-z]+(\(x\))?\s*[=≈]/g,' ').replace(/≈/g,' ').replace(/-\s+/g,'-')
+  .split(/;|\bet\b|\bou\b|,\s+|,(?=-)|\s+/).map(t => t.trim()).filter(Boolean).map(nombre);
+const egalites = s => propre(s).split('=').map(p => p.trim()).filter(Boolean);
+const valeur = (s, x) => { try{ const v = calcule(s, x); return Number.isFinite(v) ? v : null; }catch(e){ return null; } };
+const enClair = v => String(v).replace('.',',').replace('-','−');
+/* Vérifie une case → {ok, presque, msg} */
+function verifie(c, s){
+  if(c.type==='n'){
+    const v = nombre(s); if(v===null) return {ok:false, msg:'Écris un nombre.'};
+    if(Math.abs(v-c.v) <= (c.tol||1e-9)) return {ok:true};
+    if(c.exact && Math.abs(v-c.v)<.05) return {ok:false, presque:true, msg:"C'est encore une valeur approchée. Laisse le résultat sous sa forme exacte."};
+    return {ok:false, msg:(c.pieges||[]).find(p => Math.abs(p[0]-v) <= (c.tol ? .101 : .006))?.[1]};
+  }
+  if(c.type==='expr'){
+    if(!memeExpression(s,c.f)) return {ok:false, msg:c.aide ? c.aide : c.parentheses ? "Multiplie tout le résultat de l'étape d'avant : pense aux parenthèses." : ''};
+    if(c.parentheses && !/\(/.test(s)) return {ok:false, presque:true, msg:"C'est égal, mais il faut montrer d'où ça vient : écris d'abord la multiplication, avant de développer."};
+    return {ok:true};
+  }
+  if(c.type==='calcul'){
+    if(/[*/+]\s*-/.test(propre(s))) return {ok:false, presque:true, msg:'Deux signes ne se suivent pas : mets des parenthèses autour du nombre négatif.'};
+    const P = egalites(s.replace(/^\s*[a-z]\s*\([^)]*\)\s*=/i,'')).filter(p => !/x/.test(p) || /\dx\d|\dx\(/.test(p)).map(p => p.replace(/(\d)\s*x\s*(?=[\d(])/g,'$1*'));
+    const V = P.map(p => valeur(p));
+    if(!V.length || V.includes(null)) return {ok:false, msg:'Écris un calcul, par exemple avec ×, + ou −.'};
+    if(!c.ok.some(v => V.every(w => Math.abs(v-w)<1e-9))) return {ok:false, msg:"Le résultat de ce calcul n'est pas celui que tu as lu : vérifie ton calcul, puis ta lecture."};
+    return P.some(p => /[*/(]/.test(p)) ? {ok:true} : {ok:false, presque:true, msg:'Écris le calcul en entier, pas seulement le résultat.'};
+  }
+  if(c.type==='developpe'){
+    // « -5+2x-6x+6 = -4x+1 » est accepté : on regarde chaque membre, du plus détaillé au plus court
+    const P = egalites(s.replace(/^\s*g\s*\(x\)\s*=/i,'')).map(p => p.replace(/ /g,'')).sort((a,b) => b.split('x').length-a.split('x').length), u = P.find(p => !/\([^)]*x/.test(p) && p.split('x').length>2) || P[0] || '', vaut = f => P.length>0 && P.every(p => memeExpression(p,f));
+    if(/\([^)]*x/.test(u) && vaut(x => -4*x+1)) return {ok:false, presque:true, msg:"Il reste une parenthèse à supprimer : effectue les multiplications."};
+    if(vaut(x => -4*x-11) || vaut(x => -4*x-6) || vaut(x => -4*x-4)) return {ok:false, msg:"Regarde bien le dernier terme : −6 multiplie aussi −1. Quel est le signe du résultat ?"};
+    if(!vaut(x => -4*x+1)) return {ok:false, msg:"Cette expression n'est pas égale à g(x). Vérifie la multiplication par −6."};
+    return (u.match(/x/g)||[]).length<2 ? {ok:false, presque:true, msg:"C'est le résultat à montrer. Écris l'étape d'avant : l'expression développée, pas encore réduite."} : {ok:true};
+  }
+  if(c.type==='carres'){   // √10 ; -√10   ou   aucun
+    const p = propre(s), rien = /aucun|pas de |pas d'|impossible|∅|n'existe|n'y en a pas|jamais/.test(sansAccent(s));
+    if(rien) return c.v.length ? {ok:false, msg:c.eq ? "Il y en a au moins une. Vérifie le nombre que tu as trouvé pour x²." : `${c.a} est positif : cherche un nombre dont le carré est ${c.a}.`} : {ok:true};
+    if(/√\(? ?-/.test(p)) return {ok:false, msg:"On ne peut pas calculer la racine carrée d'un nombre négatif."};
+    const L = listeNombres(p.replace(/(\+ ?\/ ?-|±|\+-) ?([^;]+)/g,'$2 ; -$2')); if(!L.length || L.includes(null)) return {ok:false, msg:'Écris des nombres séparés par un point-virgule, ou « aucun ».'};
+    if(!c.v.length) return {ok:false, msg:c.eq ? `Remplace x par ${enClair(+L[0].toFixed(2))} dans l'équation : est-ce que ça marche ?` : `Calcule le carré de ${enClair(+L[0].toFixed(2))} : est-il égal à ${enClair(c.a)} ?`};
+    const juste = v => c.v.some(w => Math.abs(v-w)<1e-9), faux = L.filter(v => !juste(v));
+    if(faux.length){
+      if(faux.every(v => c.v.some(w => Math.abs(v-w)<.07)) && !Number.isInteger(c.v[0])) return {ok:false, presque:true, msg:"C'est une valeur approchée. Donne la valeur exacte, avec la touche √."};
+      const v = faux[0], piege = c.pieges.find(p => Math.abs(p[0]-Math.abs(v))<.006);
+      return {ok:false, msg: piege ? piege[1] : c.a && v===c.a ? (c.eq ? X2 : IMA(c.a).replace("calculé l'image de","écrit")) : c.a && Math.abs(v)===c.a/2 ? DOUBLE : `Vérifie : calcule le carré de ${enClair(+v.toFixed(2))}.`};
+    }
+    const vus = c.v.filter(w => L.some(v => Math.abs(v-w)<1e-9)).length;
+    if(vus<c.v.length) return {ok:false, presque:true, msg:"C'est juste, mais ce n'est pas complet : un autre nombre convient aussi."};
+    return /√/.test(p) && Number.isInteger(c.v[0]) ? {ok:false, presque:true, msg:"C'est juste, mais cette racine carrée se calcule : écris le résultat."} : {ok:true};
+  }
+  if(c.type==='memeImage'){   // (-1)² = -1 + 2
+    const P = propre(s).replace(/[fg] ?\([^)]*\) ?=/g,'=').split(/=|;|\bet\b/).map(p => p.trim()).filter(Boolean), V = P.map(p => valeur(p));
+    if(/(^|[^(\d)]|\s)- ?1 ?\^2/.test(propre(s))) return {ok:false, presque:true, msg:'Mets des parenthèses autour de −1 avant de calculer son carré.'};
+    if(!V.length || V.includes(null)) return {ok:false, msg:"Écris une égalité entre deux calculs, avec le nombre que tu as lu."};
+    if(!V.every(v => v===V[0])) return {ok:false, msg:"Les deux membres ne sont pas égaux : vérifie ta lecture et ton calcul."};
+    return ![1,4].includes(V[0]) ? {ok:false, msg:"Remplace x par le nombre lu dans x², puis dans x + 2."} : P.some(p => /\^2|\*/.test(p)) && P.some(p => /\+ ?2$|^2 ?\+/.test(p)) ? {ok:true} : {ok:false, presque:true, msg:"Écris les deux calculs : l'image par f et l'image par g."};
+  }
+  if(c.type==='liste'){
+    const L = listeNombres(s), juste = (v,w) => Math.abs(v-w)<=c.tol; if(!L.length || L.includes(null)) return {ok:false, msg:'Écris des nombres séparés par un point-virgule.'};
+    const faux = L.filter(v => !c.v.some(w => juste(v,w))), vus = c.v.filter(w => L.some(v => juste(v,w))).length;
+    if(faux.length) return {ok:false, msg:faux.map(v => (c.pieges.find(p => p[0]===v)||[])[1]).find(Boolean) || (vus ? `Il y a du bon, mais ${enClair(faux[0])} ne convient pas.` : '')};
+    return vus===c.v.length ? {ok:true} : {ok:false, presque:true, msg:"C'est juste, mais ce n'est pas complet : il en manque."};
+  }
+  if(c.type==='equation'){
+    const P = egalites(s.replace(/t\s*\(\s*x\s*\)/gi,'(2x+4)')); if(P.length!==2) return {ok:false, msg:'Une équation contient un signe = et le nombre inconnu x.'};
+    const d = x => { const a = valeur(P[0],x), b = valeur(P[1],x); return a===null||b===null ? null : a-b; }, D = [0,1,6.5].map(d);
+    if(D.includes(null) || Math.abs(D[0]-D[1])<1e-9) return {ok:false, msg:'Écris une équation avec le nombre inconnu x.'};
+    if(Math.abs(D[2])>1e-9) return {ok:false, msg:"Cette équation ne correspond pas à la situation : quelle expression donne le prix de la course ?"};
+    return P.some(p => /^x$/.test(p)) ? {ok:false, presque:true, msg:"C'est la solution. Écris l'équation de départ, celle que tu as résolue."} : {ok:true};
+  }
+  if(c.type==='texte'){ const msg = c.test(sansAccent(s)); return msg[0]==='!' ? {ok:false, msg:msg.slice(1)} : msg ? {ok:false, presque:true, msg} : {ok:true}; }
+}
+
+/* ══════════ ÉCRITURE MATHÉMATIQUE DANS LES CASES ══════════
+   La police des cases (« Champ », voir le style) affiche les lettres comme dans les consignes.
+   Ici, on remplace les signes du clavier par les vrais signes : - → −   * → ×   1.5 → 1,5   x^2 → x²  */
+const signes = s => s.replace(/[-–—]/g,'−').replace(/\*/g,'×').replace(/(\d)\.(?=\d|$)/g,'$1,').replace(/\^2/g,'²').replace(/\^3/g,'³').replace(/X/g,'x');
+function ecritMaths(c){
+  const p = c.selectionStart, v = signes(c.value);
+  if(v!==c.value){ const q = signes(c.value.slice(0,p)).length; c.value = v; c.setSelectionRange(q,q); }
+}
+// En quittant la case : 3x+15 devient 3x + 15
+function espace(c){
+  c.value = c.value.replace(RACINE,'√');
+  if(c.matches('.large') || /;| et /.test(c.value)){ c.value = c.value.replace(/\s*;\s*/g,' ; ').trim(); return; }
+  c.value = c.value.replace(/\s+/g,'').replace(/([\dx)²³])([+−×÷=≈])/g,'$1 $2 ').trim();
+}
+
+/* ══════════ ÉTAT ET SAUVEGARDE ══════════ */
+const IDS = Object.keys(QUESTIONS), EX = [1,2,3,4,5], ids = k => IDS.filter(q => q[0]==k), CLE = 'mathenlarge:3eme_ch4_partie2_feuille3';
+const $ = id => document.getElementById(id), tous = (s, e = document) => [...e.querySelectorAll(s)], bloc = q => $('q'+q), champs = q => tous('.champ', bloc(q));
+const calme = matchMedia('(prefers-reduced-motion:reduce)').matches, pause = ms => new Promise(r => setTimeout(r, ms));
+let etat = {}, saisies = {}, points = {};
+try{ const s = JSON.parse(localStorage.getItem(CLE)); if(s){ etat = s.etat||{}; saisies = s.saisies||{}; points = s.points||{}; } }catch(e){}
+const sauve = () => { try{ localStorage.setItem(CLE, JSON.stringify({etat,saisies,points})); }catch(e){} };
+
+function maths(el){ if(window.renderMathInElement) renderMathInElement(el, {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false, trust:c => c.command==='\\htmlClass', strict:false}); }
+function message(q, type, txt){ const f = bloc(q).querySelector('.feedback'); f.className = 'feedback '+type; f.textContent = txt; maths(f); }
+function affiche(q, quoi, oui){
+  bloc(q).classList.toggle('montre-'+quoi, oui);
+  const b = bloc(q).querySelector('.b-'+quoi); b.setAttribute('aria-expanded', oui);
+  b.textContent = quoi==='indice' ? (oui ? "Masquer l'indice" : 'Indice') : (oui ? 'Masquer la correction' : 'Correction');
+}
+// Sur chaque graphique, on ne montre que la lecture de la dernière question traitée
+function trace(q){ const g = document.querySelector(`[data-trace="${q}"]`); if(!g) return; const s = g.closest('svg'); tous('.trace', s).forEach(t => t.classList.toggle('actif', t===g)); s.querySelector('.reglet').classList.remove('actif'); }
+function marque(q, e){ if(!etat[q]) etat[q] = e; sauve(); progression(); }
+function reussi(q){
+  const deja = etat[q]==='vue'; marque(q,'ok'); trace(q); bloc(q).classList.remove('pret');
+  message(q,'bon', (deja ? 'Juste ! ' : 'Bravo ! ')+(QUESTIONS[q].bravo||''));
+  if(QUESTIONS[q].champs.some(c => c.corrige)) affiche(q,'corr',true);
+}
+function ouvreCorrection(q, anime){ affiche(q,'corr',true); marque(q,'vue'); trace(q); if(QUESTIONS[q].graphe) traceDroite(q); if(anime){ remplace(q); tous('[data-scene]',bloc(q)).forEach(g => joue(g,true)); } }
+
+// Le nombre quitte la consigne et vient prendre la place de x dans la correction
+async function remplace(q){
+  const B = bloc(q), src = B.querySelector('.src'), C = tous('.cib', B); if(!src || !C.length || calme || !src.animate) return;
+  B.classList.add('attente'); await pause(350);
+  await Promise.all(C.map(async (c, i) => {
+    const v = document.createElement('span'); v.className = 'volant katex'; v.style.font = getComputedStyle(c.closest('.katex')).font;
+    v.append(c.cloneNode(true)); v.firstChild.className = ''; document.body.append(v);
+    const d = src.getBoundingClientRect(), a = c.getBoundingClientRect(), w = v.getBoundingClientRect(), t = (r, dy, s) => `translate(${r.left+r.width/2-w.width/2}px,${r.top+r.height/2-w.height/2+dy}px) scale(${s})`;
+    await v.animate([{transform:t(d,0,1),opacity:0},{transform:t(d,-14,1.5),opacity:1,offset:.25},{transform:t(a,-30,1.5),opacity:1,offset:.75},{transform:t(a,0,1),opacity:1}], {duration:1900,delay:i*300,easing:'ease-in-out',fill:'both'}).finished; v.remove();
+  }));
+  B.classList.remove('attente');
+}
+
+/* ══════════ VÉRIFICATION ══════════ */
+function controle(q){
+  const def = QUESTIONS[q]; if(def.graphe) return controleGraphe(q);
+  const C = champs(q), vide = C.map(c => !c.value.trim()); C.forEach(c => c.classList.remove('juste','faux'));
+  if(vide.every(Boolean)){ message(q,'info',"Écris d'abord ta réponse."); C[0].focus(); return; }
+  const R = C.map((c,i) => vide[i] ? null : verifie(def.champs[i], c.value));
+  if(def.libre){ const E = C.map((c,i) => vide[i] ? null : verifie(def.champs[1-i], c.value)); if(E.every(r => !r || r.ok)) E.forEach((r,i) => R[i] = r); }   // les deux dimensions, dans n'importe quel ordre
+  if(def.differents){ const [a,b] = def.differents.map(i => propre(C[i].value).replace(/ /g,'')); if(a && a===b) R[def.differents[1]] = {ok:false, presque:true, msg:'Fais un calcul pour chaque antécédent.'}; }
+  R.forEach((r,i) => r && !r.presque && C[i].classList.add(r.ok ? 'juste' : 'faux'));
+  const bons = R.filter(r => r && r.ok).length, faux = R.some(r => r && !r.ok && !r.presque);
+  if(bons===C.length) return reussi(q);
+  let msg = (faux ? R.filter(r => r && !r.ok && !r.presque) : R).map(r => r && r.msg).find(Boolean);
+  if(def.cases) msg = `${bons} case${bons>1?'s':''} juste${bons>1?'s':''} sur ${C.length}. ` + (msg || (faux ? 'Corrige les cases rouges.' : 'Continue !'));
+  else if(!msg && !faux) msg = "C'est bien parti. Complète la suite.";
+  message(q, faux ? 'non' : 'info', msg || "Ce n'est pas ça. Reprends ton calcul ou ouvre l'indice.");
+}
+
+/* ══════════ GRAPHIQUES ══════════ */
+const versSvg = (svg,e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+const borne = (v,a,b) => Math.min(b,Math.max(a,v));
+// Repères : origine, taille d'une unité, limites. Pour une droite à tracer : f, pas du quadrillage où l'on place les points, écart accepté
+const REPERES = {
+  graph3:{x0:160,y0:332,ux:32,uy:32,x:[-4,4],y:[-2,9],pas:1, q:'3-4', nom:'g', f:x => x+2, sx:1, sy:1, ecart:0, modele:[[3,5],[-1,1]], choix:true} };
+const pt = p => `(${enClair(p[0])} ; ${enClair(p[1])})`;
+Object.entries(REPERES).forEach(([id, r]) => {
+  const g = r.g = $(id), R = g.querySelector('.reglet'); let actif = false;
+  // Glisser le doigt sur le graphique : des pointillés aident à lire
+  const aimante = (v,p) => Math.abs(v/p-Math.round(v/p))<.16 ? Math.round(v/p)*p : v;
+  const bouge = e => {
+    if(r.q && pose(r)) return;
+    const p = versSvg(g,e), x = borne(aimante((p.x-r.x0)/r.ux,r.pas),...r.x), y = borne(aimante((r.y0-p.y)/r.uy,1),...r.y);
+    tous('.trace',g).forEach(t => t.classList.remove('actif')); R.classList.add('actif');
+    R.children[0].setAttribute('d',`M${r.x0+r.ux*x} ${r.y0-r.uy*r.y[1]}V${r.y0-r.uy*r.y[0]}`); R.children[1].setAttribute('d',`M${r.x0+r.ux*r.x[0]} ${r.y0-r.uy*y}H${r.x0+r.ux*r.x[1]}`); };
+  g.addEventListener('pointerdown', e => { actif = true; bouge(e); });
+  g.addEventListener('pointermove', e => actif && bouge(e));
+  ['pointerup','pointercancel','pointerleave'].forEach(t => g.addEventListener(t, () => actif = false));
+  if(!r.q) return;
+  // Placer deux points de la droite
+  let curseur = [0,0]; const noeud = e => { const p = versSvg(g,e); return [borne(Math.round((p.x-r.x0)/r.ux/r.sx)*r.sx,...r.x), borne(Math.round((r.y0-p.y)/r.uy/r.sy)*r.sy,...r.y)]; };
+  g.addEventListener('click', e => place(r, noeud(e)));
+  g.addEventListener('pointermove', e => e.pointerType==='mouse' && fantome(r, pose(r) ? noeud(e) : null));
+  g.addEventListener('pointerleave', () => fantome(r));
+  g.addEventListener('keydown', e => {
+    const d = {ArrowLeft:[-r.sx,0],ArrowRight:[r.sx,0],ArrowUp:[0,r.sy],ArrowDown:[0,-r.sy]}[e.key];
+    if(d && pose(r)){ curseur = [borne(curseur[0]+d[0],...r.x), borne(curseur[1]+d[1],...r.y)]; fantome(r, curseur); lecture(r, pt(curseur)); e.preventDefault(); }
+    else if(e.key==='Enter'||e.key===' '){ place(r, [...curseur]); e.preventDefault(); } });
+});
+const repere = q => REPERES[QUESTIONS[q].graphe], tracee = r => r.g.querySelector('.droite').classList.contains('actif');
+// Sur un graphique qui sert aussi à lire, on choisit : lire avec les pointillés, ou placer ses points
+const pose = r => !tracee(r) && (!r.choix || !!r.pose);
+function mode(r, oui){ r.pose = oui; const b = document.querySelector(`.b-mode[data-graph="${r.g.id}"]`); if(!b) return; b.classList.toggle('actif', pose(r)); b.hidden = tracee(r); b.textContent = pose(r) ? 'Revenir à la lecture' : 'Placer mes points'; tous('.trace,.reglet',r.g).forEach(t => t.classList.remove('actif')); fantome(r); lecture(r); }
+const egal = (a,b) => a[0]===b[0] && a[1]===b[1], cx = (r,p) => r.x0+r.ux*p[0], cy = (r,p) => r.y0-r.uy*p[1];
+const surDroite = (r,p) => Math.abs(r.f(p[0])-p[1]) <= r.ecart+1e-9 && r.f(p[0])>=r.y[0];
+const liste = r => points[r.q] || (points[r.q] = []);
+function dessine(r, classe){ r.g.querySelector('.points').innerHTML = liste(r).map(p => `<circle class="pt-eleve ${classe ? classe(p) : ''}" cx="${cx(r,p)}" cy="${cy(r,p)}" r="7.5"/>`).join(''); bloc(r.q).classList.toggle('pret', liste(r).length>0 && !tracee(r)); }
+function fantome(r, p){ const f = r.g.querySelector('.fantome'); f.style.display = p ? 'inline' : 'none'; if(p){ f.setAttribute('cx',cx(r,p)); f.setAttribute('cy',cy(r,p)); } }
+function lecture(r, t){ document.querySelector(`[data-lecture="${r.g.id}"]`).textContent = t || (!pose(r) ? "Touche le graphique : des pointillés t'aident à lire." : "Touche le graphique pour placer deux points. Touche un point pour l'enlever."); }
+function place(r, p){
+  if(!pose(r)) return; const P = liste(r), deja = P.findIndex(q => egal(q,p));
+  if(deja>=0){ P.splice(deja,1); lecture(r, `Point ${pt(p)} enlevé.`); }
+  else { if(P.length<2) P.push(p); else { const d = P.map(q => Math.hypot(cx(r,q)-cx(r,p),cy(r,q)-cy(r,p))); P[d[0]<=d[1]?0:1] = p; } lecture(r, `Point placé : ${pt(p)}.`); }
+  dessine(r); bloc(r.q).querySelector('.feedback').className = 'feedback'; sauve();
+}
+function traceDroite(q){ const r = repere(q), P = liste(r); points[q] = P.length===2 && P.every(p => surDroite(r,p)) ? P.map(p => [p[0],r.f(p[0])]) : r.modele.map(p => [...p]); r.g.querySelector('.droite').classList.add('actif'); dessine(r, () => 'juste'); mode(r, false); sauve(); }
+function effaceGraphe(q){ const r = repere(q); points[q] = []; r.g.querySelector('.droite').classList.remove('actif'); dessine(r); mode(r, !!r.pose); tous('.trace,.reglet',r.g).forEach(t => t.classList.remove('actif')); }
+tous('.b-mode').forEach(b => b.addEventListener('click', () => { const r = REPERES[b.dataset.graph]; mode(r, !pose(r)); }));
+tous('.b-efface').forEach(b => b.addEventListener('click', () => { const q = REPERES[b.dataset.graph].q; effaceGraphe(q); bloc(q).querySelector('.feedback').className = 'feedback'; sauve(); }));
+function controleGraphe(q){
+  if(!liste(repere(q)).length) mode(repere(q), true);
+  const r = repere(q), P = liste(r), faux = P.filter(p => !surDroite(r,p));
+  if(!faux.length) return P.length===2 ? (traceDroite(q), reussi(q)) : message(q,'info', P.length ? 'Ce point est juste. Place aussi le deuxième.' : "Place d'abord deux points sur le graphique.");
+  dessine(r, p => surDroite(r,p) ? 'juste' : 'faux');
+  const p = faux[0];
+  message(q,'non', `Le point ${pt(p)} n'est pas sur la droite. ` + (Math.abs(r.f(p[1])-p[0])<1e-9 ? 'Tu as inversé ses deux coordonnées.' : `Quelle est l'image de ${enClair(p[0])} par ${r.nom} ?`));
+}
+
+/* ══════════ SCÈNES ANIMÉES DES CORRECTIONS ══════════
+   Chaque scène dessine une image pour un avancement u, de 0 à 1 */
+const virgule = (v, d = 1) => enClair(v.toFixed(d).replace(/\.?0+$/,''));
+const RACINE18 = Math.sqrt(18);
+const dessinDrone = (x, y) => `<path d="M${x-26} ${y-9}h18M${x+8} ${y-9}h18" stroke="#c7cdf0" stroke-width="3" stroke-linecap="round"/><path d="M${x-17} ${y-8}v6h34v-6" fill="none" stroke="#8d97d6" stroke-width="3"/><rect x="${x-11}" y="${y-7}" width="22" height="10" rx="4" fill="#f0f2ff"/>`;
+const dessinColis = (x, y) => `<rect x="${x-8}" y="${y-16}" width="16" height="16" rx="2" fill="#ffc93c"/><path d="M${x} ${y-16}v16" stroke="#8a5a00" stroke-width="2.5"/>`;
+const SCENES = {
+  // une droite horizontale descend sur la parabole
+  jade(u){
+    const a = u<.5 ? 8*(1-u/.5) : u<.72 ? 0 : -1.6*(u-.72)/.28, X = x => 130+30*x, Y = y => 196-18*y, p = a>0 ? [-Math.sqrt(a),Math.sqrt(a)] : a===0 ? [0] : [], c = a>0 ? '#6fe3a8' : a===0 ? '#ffc93c' : '#ff929e';
+    const [n1,n2] = a>0 ? ['a > 0','deux antécédents'] : a===0 ? ['a = 0','un seul antécédent'] : ['a < 0','aucun antécédent'];
+    return `<path d="M20 ${Y(0)}H240M130 232V14" stroke="#8d97d6" stroke-width="2"/><path d="M${X(-3.1)} ${Y(9.61)}Q${X(0)} ${Y(-9.61)} ${X(3.1)} ${Y(9.61)}" fill="none" stroke="#f0f2ff" stroke-width="3.5"/><path d="M20 ${Y(a)}H240" stroke="${c}" stroke-width="3"/>${p.map(x => `<circle cx="${X(x)}" cy="${Y(a)}" r="6.5" fill="${c}"/>`).join('')}<text class="grand" x="308" y="104" style="fill:${c}">${n1}</text><text x="308" y="130" style="font-size:14.5px">${n2}</text>`;
+  },
+  drone(u){
+    const t = 3*u, T = Math.floor(10*t+1e-6)/10, Y = h => 268-5*h, x = 130;
+    return `<path d="M30 269H230" stroke="#6672bd" stroke-width="3"/>${[0,15,30,45].map(h => `<path d="M52 ${Y(h)}h8" stroke="#8d97d6" stroke-width="2"/><text x="30" y="${Y(h)+5}" style="font-size:13px">${h}</text>`).join('')}<path d="M56 ${Y(45)}V${Y(0)}" stroke="#8d97d6" stroke-width="2"/>`
+      + [0,1,2,3].filter(s => s<=t+1e-9 && s>0).map(s => `<rect x="${x-8}" y="${Y(45-5*s*s)-16}" width="16" height="16" rx="2" fill="none" stroke="#ffc93c" stroke-dasharray="3 3"/><text x="${x+54}" y="${Y(45-5*s*s)-3}" style="font-size:14px">${s} s</text>`).join('')
+      + dessinDrone(x, Y(45)-20) + dessinColis(x, Y(45-5*t*t)) + `<text x="300" y="112">Temps</text><text class="grand" x="300" y="138">${enClair(T)} s</text><text x="300" y="176">Hauteur</text><text class="grand" x="300" y="202">${enClair(+(45-5*T*T).toFixed(2))} m</text>`;
+  },
+  drones(u){
+    const t = RACINE18*u, Y = h => 268-2.45*h, h1 = Math.max(0,45-5*t*t), h2 = Math.max(0,90-5*t*t);
+    return `<path d="M20 269H360" stroke="#6672bd" stroke-width="3"/>` + [[95,45,h1,3,'3 s'],[285,90,h2,RACINE18,'≈ 4,24 s']].map(([x,H,h,fin,mot]) => dessinDrone(x, Y(H)-20) + dessinColis(x, Y(h)) + `<text x="${x+58}" y="${Y(H)-18}">${H} m</text>` + (t>=fin-1e-9 ? `<text class="grand" x="${x-(x>200?58:-54)}" y="262">${mot}</text>` : '')).join('') + `<text x="190" y="290" style="font-size:14px">Les deux colis sont lâchés en même temps.</text>`;
+  }
+};
+const dureeScene = {jade:6500, drone:3000, drones:1000*RACINE18};   // les colis tombent en vitesse réelle
+function joue(svg, anime){
+  const s = svg.dataset.scene, jeton = svg.jeton = {}, dessin = u => svg.innerHTML = SCENES[s](u);
+  if(!anime || calme) return dessin(1);
+  let debut; dessin(0); const pas = t => { if(svg.jeton!==jeton) return; debut ??= t; const u = Math.min(1,Math.max(0,(t-debut-500)/dureeScene[s])); dessin(u); if(u<1) requestAnimationFrame(pas); }; requestAnimationFrame(pas);
+}
+tous('.scene').forEach(s => { const g = s.querySelector('svg'); joue(g,false); s.querySelector('.b-revoir').addEventListener('click', () => joue(g,true)); if(calme) s.querySelector('.b-revoir').hidden = true; });
+
+/* ══════════ PROGRESSION ══════════ */
+$('arrets').innerHTML = EX.map(k => `<div class="arret" style="flex:${ids(k).length} 1 1.4rem"><a href="#ex${k}" aria-label="Exercice ${k}">${k}</a>${ids(k).map(q => `<a class="q-lien" id="l${q}" href="#q${q}" title="Exercice ${k}, question ${q[2]}" aria-label="Exercice ${k}, question ${q[2]}"></a>`).join('')}</div>`).join('');
+const HAUTEURS = [44,66,38,82,56,72,34,60,90,48,76,40,64,86,52,36,70,50];
+$('immeubles').innerHTML = IDS.map((q,i) => `<i id="i${q}" style="--h:${HAUTEURS[i%18]}%"></i>`).join('');
+function progression(){
+  const ok = IDS.filter(q => etat[q]==='ok').length;
+  IDS.forEach(q => ['ok','vue'].forEach(e => [bloc(q),$('l'+q),$('i'+q)].forEach(x => x.classList.toggle(e, etat[q]===e))));
+  $('compteur').textContent = `${String(ok).padStart(2,'0')}/${IDS.length}`;
+  const lignes = EX.map(k => { const L = ids(k), r = L.filter(q => etat[q]==='ok').length; $('score'+k).textContent = `${r} / ${L.length}`; $('ex'+k).classList.toggle('fini', r===L.length); return `<dt>Exercice ${k}</dt><dd>${r} / ${L.length}</dd>`; });
+  const fini = IDS.every(q => etat[q]); $('recu').classList.toggle('visible', fini); if(!fini) return;
+  const [t,m] = ok===IDS.length ? ['Course parfaite !','Toute la ville est allumée, sans regarder une seule correction.'] : ok>=18 ? ['Très belle course !','Refais les questions en jaune foncé pour allumer toute la ville.'] : ok>=9 ? ['Course terminée','Relis les corrections, puis refais les questions en jaune foncé.'] : ['Course terminée','Relis la leçon et les corrections, puis recommence un exercice.'];
+  $('recuTitre').textContent = t; $('recuTexte').textContent = m; $('recuLignes').innerHTML = lignes.join(''); $('recuTotal').textContent = `${ok}/${IDS.length}`;
+}
+function refaire(k){
+  ids(k).forEach(q => { delete etat[q]; delete saisies[q]; champs(q).forEach(c => { c.value = ''; c.classList.remove('juste','faux'); }); affiche(q,'indice',false); affiche(q,'corr',false); bloc(q).classList.remove('pret'); bloc(q).querySelector('.feedback').className = 'feedback'; });
+  tous('.trace,.reglet',$('ex'+k)).forEach(t => t.classList.remove('actif'));
+  ids(k).filter(q => QUESTIONS[q].graphe).forEach(q => { repere(q).pose = false; effaceGraphe(q); });
+  majBouton(k); sauve(); progression();
+}
+const toutOuvert = k => ids(k).every(q => bloc(q).classList.contains('montre-corr'));
+function majBouton(k){ document.querySelector(`.b-tout[data-ex="${k}"]`).textContent = toutOuvert(k) ? 'Masquer la correction' : 'Toute la correction'; }
+
+/* ══════════ LE TAXI ══════════ */
+const V = $('voiture'), bout = s => matchMedia('(max-width:640px)').matches ? (s ? '81%' : '19%') : (s ? '85%' : '15%'); let aDroite = false;
+V.style.setProperty('--pos', bout(false));
+tous('.b-trajet').forEach(b => b.addEventListener('click', () => {
+  const aller = b.dataset.sens==='aller';
+  V.classList.remove('roule'); V.classList.toggle('retour', !aller); V.style.setProperty('--pos', bout(!aller)); V.getBoundingClientRect();
+  V.classList.add('roule'); V.style.setProperty('--pos', bout(aller)); aDroite = aller;
+  if(V.getBoundingClientRect && $('voiture').closest('.chaussee').getBoundingClientRect().top < 150) scrollTo({top:0});
+}));
+addEventListener('resize', () => { V.classList.remove('roule'); V.style.setProperty('--pos', bout(aDroite)); });
+let avant = scrollY; addEventListener('scroll', () => { const d = scrollY-avant; if(Math.abs(d)>12){ $('taxiHaut').classList.toggle('remonte', d<0); avant = scrollY; } }, {passive:true});
+
+/* ══════════ TOUCHES √ ET ² ══════════ */
+addEventListener('focusin', e => { if(e.target.matches('.champ')) e.target.closest('.question').dernier = e.target; });
+tous('.touche').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => {
+  const B = b.closest('.question'), C = tous('input.champ',B), c = C.includes(B.dernier) ? B.dernier : C.find(c => !c.value.trim()) || C[0], i = c.selectionStart ?? c.value.length, actif = document.activeElement===c, p = actif ? i : c.value.length;
+  c.focus(); c.value = c.value.slice(0,p)+b.dataset.t+c.value.slice(actif ? c.selectionEnd : p); c.setSelectionRange(p+1,p+1); c.dispatchEvent(new Event('input')); }); });
+
+/* ══════════ BRANCHEMENTS ══════════ */
+maths(document.body);
+IDS.forEach(q => {
+  const b = bloc(q), C = champs(q), garde = () => { saisies[q] = C.map(c => c.value); sauve(); };
+  b.querySelector('.btn-verif').addEventListener('click', () => controle(q));
+  b.querySelector('.b-indice').addEventListener('click', () => affiche(q,'indice', !b.classList.contains('montre-indice')));
+  b.querySelector('.b-corr').addEventListener('click', () => { b.classList.contains('montre-corr') ? affiche(q,'corr',false) : (etat[q] || message(q,'info',"Tu as regardé la correction avant de réussir : la question passe en jaune foncé."), ouvreCorrection(q,true)); majBouton(q[0]); });
+  C.forEach((c,i) => {
+    const enMaths = !c.matches('textarea,.mot'); c.value = saisies[q]?.[i] || '';
+    if(enMaths){ c.value = signes(c.value); espace(c); c.addEventListener('blur', () => { espace(c); garde(); }); }
+    const pret = () => b.classList.toggle('pret', C.some(c => c.value.trim()) && !C.every(c => c.classList.contains('juste')));
+    c.addEventListener('input', () => { if(enMaths) ecritMaths(c); c.classList.remove('juste','faux'); pret(); garde(); }); pret();
+    c.addEventListener('keydown', e => { if(e.key!=='Enter') return; e.preventDefault(); const suivant = C.slice(i+1).find(c => !c.value.trim()); suivant ? suivant.focus() : controle(q); });
+  });
+});
+tous('.b-tout').forEach(b => b.addEventListener('click', () => { const k = b.dataset.ex, tout = toutOuvert(k); ids(k).forEach(q => tout ? affiche(q,'corr',false) : ouvreCorrection(q)); majBouton(k); }));
+tous('.b-refaire').forEach(b => b.addEventListener('click', () => refaire(b.dataset.ex)));
+$('toutRefaire').addEventListener('click', () => { EX.forEach(refaire); scrollTo(0,0); });
+IDS.filter(q => QUESTIONS[q].graphe).forEach(q => { lecture(repere(q)); dessine(repere(q)); if(etat[q]) traceDroite(q); });
+IDS.filter(q => etat[q]==='ok').forEach(q => { champs(q).forEach(c => c.value && c.classList.add('juste')); bloc(q).classList.remove('pret'); });
+progression();
+</script>
+</body>
+</html>
