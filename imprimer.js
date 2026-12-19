@@ -1,0 +1,249 @@
+/* ═══════════════════════════════════════════════════════════════
+   imprimer.js — Mathenlarge
+   Ajoute un bouton « 🖨️ Imprimer » sur la page et une mise en page
+   d'impression épurée (fond blanc, sans menus, boutons ni décor).
+   - « Leçon seule »        : imprime sans les corrections
+   - « Avec les corrections » : déplie toutes les corrections avant d'imprimer
+   Ctrl+P (impression du navigateur) donne aussi la version épurée,
+   en laissant les corrections telles que la page les prévoit.
+   Utilisation : <script src="imprimer.js" defer></script>
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.__melPrint) return;
+  window.__melPrint = true;
+
+  var ROOT = document.documentElement;
+
+  /* ---------- Feuille de style d'impression ---------- */
+  var css = [
+    /* Bouton et menu (écran) */
+    '.mel-print-wrap{position:fixed;bottom:28px;right:28px;z-index:10001;font-family:"DM Sans",system-ui,sans-serif;}',
+    /* Si la calculatrice est présente, le bouton se place au-dessus d\'elle */
+    'body:has(#calc-fab) .mel-print-wrap{bottom:96px;right:30px;}',
+    '.mel-print-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;background:#fff;color:#1e3a5f;border:2px solid #1e3a5f;border-radius:50px;padding:0 16px;font:700 .88rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.15);}',
+    '.mel-print-btn:hover,.mel-print-btn:focus-visible{background:#1e3a5f;color:#fff;outline:none;}',
+    '.mel-print-menu{display:none;position:absolute;bottom:calc(100% + 8px);right:0;background:#fff;border:1px solid #d6d0c8;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;width:max-content;max-width:calc(100vw - 40px);}',
+    '.mel-print-wrap.open .mel-print-menu{display:block;}',
+    '.mel-print-menu button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 12px;font:600 .9rem/1.3 "DM Sans",system-ui,sans-serif;color:#2b2724;cursor:pointer;}',
+    '.mel-print-menu button small{display:block;font-weight:400;font-size:.75rem;color:#8a8380;}',
+    '.mel-print-menu button:hover,.mel-print-menu button:focus-visible{background:#eef4fa;outline:none;}',
+    '.mel-print-foot{display:none;}',
+    '@media(max-width:600px){.mel-print-wrap{bottom:20px;right:20px;}body:has(#calc-fab) .mel-print-wrap{bottom:92px;right:24px;}.mel-print-btn span{display:none;}.mel-print-btn{width:48px;padding:0;font-size:1.2rem;}}',
+    /* Correctif : la règle « svg{max-width:100%} » de certaines pages
+       faisait disparaître le symbole racine carrée (√) des formules KaTeX */
+    '.katex svg{max-width:none!important;}',
+
+    '@media print{',
+    '@page{margin:1.4cm 1.3cm;}',
+    /* Fond blanc, texte noir, aucun effet */
+    'html.mel-print,html.mel-print body{background:#fff!important;color:#000!important;}',
+    'html.mel-print body{font-size:11pt!important;line-height:1.45!important;overflow:visible!important;}',
+    'html.mel-print *,html.mel-print *::before,html.mel-print *::after{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}',
+    'html.mel-print *{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;}',
+    /* Les figures gardent leurs couleurs */
+    'html.mel-print svg,html.mel-print svg *,html.mel-print canvas,html.mel-print img,html.mel-print .mel-keep-color,html.mel-print .mel-keep-color *,html.mel-print .reg,html.mel-print .reg *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}',
+    /* En-tête de page : sobre */
+    'html.mel-print .header,html.mel-print header,html.mel-print .hero{background:none!important;color:#000!important;padding:0 0 .5em!important;margin:0 0 .8em!important;border-bottom:2px solid #000!important;min-height:0!important;text-align:left!important;}',
+    'html.mel-print .header::before,html.mel-print .header::after,html.mel-print header::before,html.mel-print header::after,html.mel-print .hero::before,html.mel-print .hero::after{display:none!important;}',
+    'html.mel-print .header *,html.mel-print header *,html.mel-print .hero *{color:#000!important;opacity:1!important;}',
+    'html.mel-print .header h1,html.mel-print header h1{font-size:18pt!important;}',
+    /* Tout ce qui sert à naviguer ou à cliquer disparaît */
+    'html.mel-print nav,html.mel-print button,html.mel-print .controls-bar,html.mel-print .ctrl-bar,html.mel-print .phase-nav,html.mel-print .progress-bar,html.mel-print .menu-btn,html.mel-print .btn-retour-flottant,html.mel-print .mel-print-wrap,html.mel-print .mel-hide-print,html.mel-print .reset-bar-btn,html.mel-print .guided-ctrls,html.mel-print .score-card,html.mel-print .quiz-score,html.mel-print .sommaire,html.mel-print .zoom-arrow,html.mel-print .zoom-arrow-down,html.mel-print #calc-fab,html.mel-print #calc-panel{display:none!important;}',
+    /* Retours « Bravo / Essaie encore » et indices : inutiles sur papier */
+    'html.mel-print .fb,html.mel-print .feedback,html.mel-print .quiz-feedback,html.mel-print .quiz-fb,html.mel-print .hint-box,html.mel-print .hint-text,html.mel-print .hint-content{display:none!important;}',
+    /* Contenu en plusieurs étapes / phases : tout est affiché */
+    'html.mel-print .phase{display:block!important;opacity:1!important;transform:none!important;}',
+    /* Mise en page : pleine largeur, blocs non coupés */
+    'html.mel-print .container,html.mel-print main,html.mel-print .wrap,html.mel-print .wrapper{max-width:none!important;width:auto!important;padding:0!important;margin:0!important;}',
+    'html.mel-print .card,html.mel-print .block,html.mel-print .ex-block,html.mel-print .exo-block,html.mel-print .carte,html.mel-print .method-box,html.mel-print .formula-box,html.mel-print .solution-box,html.mel-print .def-box,html.mel-print .prop-box{background:#fff!important;border:1px solid #999!important;border-radius:6px!important;break-inside:avoid;page-break-inside:avoid;margin:.5em 0!important;}',
+    /* Les grands blocs (surtout avec corrections) peuvent être coupés, sinon trop de blanc */
+    'html.mel-print .mel-allow-break,html.mel-print.mel-corr .card:has(.corr-body,.correction),html.mel-print.mel-corr .block:has(.corr-body,.correction),html.mel-print.mel-corr .ex-block:has(.corr-body,.correction),html.mel-print.mel-corr .exo-block:has(.corr-body,.correction),html.mel-print.mel-corr .carte:has(.corr-body,.correction){break-inside:auto!important;page-break-inside:auto!important;}',
+    'html.mel-print h1,html.mel-print h2,html.mel-print h3,html.mel-print h4,html.mel-print .section-title,html.mel-print .phase-title{break-after:avoid;page-break-after:avoid;color:#000!important;}',
+    'html.mel-print p,html.mel-print li{orphans:3;widows:3;}',
+    'html.mel-print svg,html.mel-print img,html.mel-print canvas,html.mel-print table,html.mel-print figure{max-width:100%!important;break-inside:avoid;page-break-inside:avoid;}',
+    'html.mel-print [style*="position:sticky"],html.mel-print [style*="position: sticky"]{position:static!important;}',
+    /* Champs de réponse : une ligne à compléter */
+    'html.mel-print input[type="text"],html.mel-print input[type="number"],html.mel-print input:not([type]),html.mel-print textarea{background:none!important;border:none!important;border-bottom:1px dotted #000!important;border-radius:0!important;color:#000!important;}',
+    'html.mel-print input[type="range"],html.mel-print input[type="button"],html.mel-print input[type="submit"],html.mel-print select{display:none!important;}',
+    'html.mel-print a{color:#000!important;text-decoration:none!important;}',
+    'html.mel-print .mel-force-dark{color:#000!important;}',
+    /* Pied de page avec l\'adresse */
+    'html.mel-print .mel-print-foot{display:block!important;margin-top:1.5em;padding-top:.4em;border-top:1px solid #999;font-size:8.5pt;color:#555!important;text-align:right;}',
+
+    /* Mode « leçon seule » : on cache les corrections */
+    'html.mel-print.mel-nocorr .corr-body,html.mel-print.mel-nocorr .correction,html.mel-print.mel-nocorr .corrige,html.mel-print.mel-nocorr .revealed-ans,html.mel-print.mel-nocorr .revealed-cell,html.mel-print.mel-nocorr .quiz-expl,html.mel-print.mel-nocorr .shape-answer{display:none!important;}',
+    /* Mode « avec corrections » : on les déplie toutes */
+    'html.mel-print.mel-corr .corr-body,html.mel-print.mel-corr .correction,html.mel-print.mel-corr .corrige{display:block!important;max-height:none!important;height:auto!important;opacity:1!important;overflow:visible!important;visibility:visible!important;}',
+    'html.mel-print.mel-corr .corr-body{padding:.6em .9em!important;border-left:3px solid #555!important;}',
+    '}'
+  ].join('\n');
+
+  var style = document.createElement('style');
+  style.id = 'mel-print-style';
+  style.textContent = css;
+  (document.head || ROOT).appendChild(style);
+
+  /* ---------- Préparation / remise en état ---------- */
+  var mode = null;          // 'nocorr' | 'corr' | null (Ctrl+P)
+  var prepared = false;
+  var openedByUs = false;
+  var darkened = [];
+  var opened = [];          // <details> ouverts pour l'impression
+  var breakable = [];
+  var BLOCKS = '.card,.block,.ex-block,.exo-block,.carte,.method-box,.formula-box,.solution-box,.def-box,.prop-box,svg,figure,table';
+
+  /* Un bloc plus haut qu'environ 2/3 de page A4 a le droit d'être coupé */
+  function markTallBlocks() {
+    document.querySelectorAll(BLOCKS).forEach(function (el) {
+      if (el.getBoundingClientRect().height > 650) {
+        el.classList.add('mel-allow-break');
+        breakable.push(el);
+      }
+    });
+  }
+
+  function luminance(rgb) {
+    var m = rgb.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+    if (!m) return 0;
+    if (m[4] !== undefined && parseFloat(m[4]) < 0.3) return 0; // presque transparent
+    return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255;
+  }
+
+  /* Un texte blanc posé sur un fond coloré devient invisible quand le fond
+     n'est pas imprimé : on le repasse en noir le temps de l'impression. */
+  function fixLightText() {
+    var all = document.body.getElementsByTagName('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.closest('svg') || el.closest('.mel-keep-color')) continue;
+      var t = el.tagName;
+      if (t === 'SCRIPT' || t === 'STYLE' || t === 'BR') continue;
+      var hasText = false;
+      for (var n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) { hasText = true; break; }
+      }
+      if (!hasText && t !== 'INPUT') continue;
+      if (luminance(getComputedStyle(el).color) > 0.82) {
+        el.classList.add('mel-force-dark');
+        darkened.push(el);
+      }
+    }
+  }
+
+  function addFooter() {
+    if (document.querySelector('.mel-print-foot')) return;
+    var f = document.createElement('div');
+    f.className = 'mel-print-foot';
+    var url = location.host ? location.host + location.pathname : 'mathenlarge.fr';
+    f.textContent = 'Mathenlarge — ' + url.replace(/^www\./, '');
+    document.body.appendChild(f);
+  }
+
+  function prepare() {
+    if (prepared) return;
+    prepared = true;
+    ROOT.classList.add('mel-print');
+    if (mode === 'nocorr') ROOT.classList.add('mel-nocorr');
+    if (mode === 'corr') {
+      ROOT.classList.add('mel-corr');
+      /* La fonction « Tout afficher » de la page déplie aussi les
+         corrections intégrées et y affiche les formules. */
+      if (typeof window.showAll === 'function') {
+        try { window.showAll(); openedByUs = true; } catch (e) {}
+      }
+      document.querySelectorAll('details:not([open])').forEach(function (d) {
+        d.open = true; opened.push(d);
+      });
+    }
+    addFooter();
+    fixLightText();
+    markTallBlocks();
+  }
+
+  function restore() {
+    if (!prepared) return;
+    prepared = false;
+    if (openedByUs && typeof window.hideAll === 'function') {
+      try { window.hideAll(); } catch (e) {}
+    }
+    openedByUs = false;
+    opened.forEach(function (d) { d.open = false; });
+    opened = [];
+    darkened.forEach(function (el) { el.classList.remove('mel-force-dark'); });
+    darkened = [];
+    breakable.forEach(function (el) { el.classList.remove('mel-allow-break'); });
+    breakable = [];
+    ROOT.classList.remove('mel-print', 'mel-nocorr', 'mel-corr');
+    mode = null;
+  }
+
+  window.addEventListener('beforeprint', prepare);
+  window.addEventListener('afterprint', restore);
+
+  function printWith(m) {
+    closeMenu();
+    mode = m;
+    prepare();
+    /* Laisse au navigateur le temps d'appliquer les changements */
+    setTimeout(function () {
+      window.print();
+      /* Certains navigateurs mobiles n'envoient pas « afterprint » */
+      setTimeout(restore, 1500);
+    }, 120);
+  }
+
+  /* ---------- Bouton ---------- */
+  var wrap, menu;
+  function closeMenu() { if (wrap) wrap.classList.remove('open'); }
+
+  function hasCorrections() {
+    return !!document.querySelector('.corr-body,.correction,.corrige,.revealed-ans,.quiz-expl,details');
+  }
+
+  function buildButton() {
+    if (document.querySelector('.mel-print-wrap')) return;
+    wrap = document.createElement('div');
+    wrap.className = 'mel-print-wrap';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mel-print-btn';
+    btn.setAttribute('aria-label', 'Imprimer cette page');
+    btn.title = 'Imprimer cette page (version papier, sans le décor du site)';
+    btn.innerHTML = '🖨️ <span>Imprimer</span>';
+    wrap.appendChild(btn);
+
+    if (!hasCorrections()) {
+      btn.addEventListener('click', function () { printWith('nocorr'); });
+    } else {
+      btn.setAttribute('aria-haspopup', 'true');
+      btn.setAttribute('aria-expanded', 'false');
+      menu = document.createElement('div');
+      menu.className = 'mel-print-menu';
+      menu.setAttribute('role', 'menu');
+      menu.innerHTML =
+        '<button type="button" role="menuitem" data-m="nocorr">📄 Sans les corrections<small>Pour réviser ou s\'entraîner sur papier</small></button>' +
+        '<button type="button" role="menuitem" data-m="corr">✅ Avec les corrections<small>Toutes les corrections sont dépliées</small></button>';
+      wrap.appendChild(menu);
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = wrap.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      menu.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-m]');
+        if (b) { e.stopPropagation(); printWith(b.getAttribute('data-m')); }
+      });
+      document.addEventListener('click', closeMenu);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+    }
+    document.body.appendChild(wrap);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', buildButton);
+  } else {
+    buildButton();
+  }
+})();
