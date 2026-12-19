@@ -1,0 +1,314 @@
+/* ═══════════════════════════════════════════════════════════════
+   sauvegarde.js — Mathenlarge
+   Garde la progression de l'élève quand la page est rechargée.
+
+   Principe : le script note, dans le navigateur (localStorage), ce que
+   fait l'élève (réponses tapées, cases cochées, clics sur « Vérifier »,
+   « Voir la correction »…). Au rechargement, il rejoue ces actions dans
+   le même ordre : la page retrouve exactement son état (score, étoiles…).
+   Les tirages au hasard sont rendus reproductibles, pour que les mêmes
+   questions réapparaissent.
+
+   À placer en PREMIER dans <head> (sans defer) :
+   <script src="sauvegarde.js"></script>
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.__melSave) return;
+  window.__melSave = true;
+
+  var JOURS_CONSERVATION = 7;          // la progression est oubliée après 7 jours sans visite
+  var MAX_ACTIONS = 3000;
+  var CLE = 'mel-save:' + location.pathname.replace(/\/index\.html$/, '/');
+
+  var store;
+  try { store = window.localStorage; store.getItem('x'); } catch (e) { return; } // navigation privée stricte : on ne fait rien
+
+  /* ---------- Lecture de la sauvegarde ---------- */
+  var data = null;
+  try { data = JSON.parse(store.getItem(CLE)); } catch (e) {}
+  if (!data || data.v !== 1 || (Date.now() - (data.t || 0)) > JOURS_CONSERVATION * 864e5) {
+    data = { v: 1, seed: (Math.random() * 4294967296) >>> 0, ev: [], sy: 0, t: Date.now() };
+  }
+  var aRejouer = data.ev.slice();
+
+  /* ---------- Hasard reproductible ---------- */
+  var s = data.seed >>> 0;
+  Math.random = function () {          // générateur « mulberry32 »
+    s = (s + 0x6D2B79F5) >>> 0;
+    var t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  /* ---------- Enregistrement ---------- */
+  var rejeuEnCours = aRejouer.length > 0;
+  var timer = null;
+  function sauver() {
+    clearTimeout(timer);
+    timer = null;
+    data.t = Date.now();
+    try { store.setItem(CLE, JSON.stringify(data)); } catch (e) {}
+  }
+  function sauverBientot() { if (!timer) timer = setTimeout(sauver, 300); }
+
+  function ajouter(ev) {
+    if (rejeuEnCours) return;
+    var last = data.ev[data.ev.length - 1];
+    if (ev.k === 'v' && last && last.k === 'v' && last.p === ev.p) {
+      last.x = ev.x;                    // on ne garde que la dernière valeur tapée
+    } else {
+      if (data.ev.length >= MAX_ACTIONS) return;
+      data.ev.push(ev);
+    }
+    sauverBientot();
+    majBoutonEffacer();
+  }
+
+  /* Adresse d'un élément : son id s'il est unique, sinon le chemin depuis
+     l'ancêtre le plus proche qui a un id (ou depuis <body>). */
+  function idUnique(el) {
+    if (!el.id) return false;
+    try { return document.querySelectorAll('#' + CSS.escape(el.id)).length === 1; } catch (e) { return false; }
+  }
+  function chemin(el) {
+    var parts = [];
+    while (el && el !== document.body && el.nodeType === 1) {
+      if (idUnique(el)) return '#' + el.id + (parts.length ? '>' + parts.join('>') : '');
+      var p = el.parentElement;
+      if (!p) return null;
+      parts.unshift(Array.prototype.indexOf.call(p.children, el));
+      el = p;
+    }
+    return el === document.body ? 'B' + (parts.length ? '>' + parts.join('>') : '') : null;
+  }
+  function retrouver(p) {
+    if (!p) return null;
+    var parts = p.split('>');
+    var el = parts[0] === 'B' ? document.body : document.getElementById(parts[0].slice(1));
+    for (var i = 1; el && i < parts.length; i++) el = el.children[+parts[i]];
+    return el || null;
+  }
+
+  function horsSauvegarde(el) {
+    return !!(el.closest && el.closest('.mel-print-wrap,.mel-save-ui,#calc-fab,#calc-panel'));
+  }
+  function estChamp(el) {
+    var t = el.tagName;
+    return t === 'TEXTAREA' || t === 'SELECT' ||
+      (t === 'INPUT' && !/^(checkbox|radio|button|submit|reset|image|file|range|color)$/i.test(el.type));
+  }
+  function cliquable(el) {
+    for (var n = el; n && n !== document.body; n = n.parentElement) {
+      var t = n.tagName;
+      if (t === 'BUTTON' || t === 'SELECT' || t === 'SUMMARY' || t === 'INPUT' || n.onclick ||
+          n.hasAttribute('onclick') || n.getAttribute('role') === 'button' || n.tabIndex >= 0 && t !== 'A') return true;
+      if (t === 'A') {
+        var h = n.getAttribute('href') || '';
+        return !h || h.charAt(0) === '#' || /^javascript:/i.test(h);
+      }
+      try { if (getComputedStyle(n).cursor === 'pointer') return true; } catch (e) {}
+    }
+    return false;
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted || rejeuEnCours) return;
+    var el = e.target;
+    if (!el || el.nodeType !== 1 || horsSauvegarde(el)) return;
+    if (el.tagName === 'LABEL' && el.control) return;          // le clic sur la case liée sera noté
+    if (estChamp(el)) return;                                   // simple mise au point dans un champ
+    var a = el.closest('a[href]');
+    if (a) {
+      var h = a.getAttribute('href');
+      if (h && h.charAt(0) !== '#' && !/^javascript:/i.test(h)) return; // lien vers une autre page
+    }
+    if (!cliquable(el)) return;
+    var p = chemin(el);
+    if (p) ajouter({ k: 'c', p: p });
+  }, true);
+
+  function noterValeur(e) {
+    if (!e.isTrusted || rejeuEnCours) return;
+    var el = e.target;
+    if (!el || !estChamp(el) || horsSauvegarde(el) || el.type === 'password') return;
+    var p = chemin(el);
+    if (p) ajouter({ k: 'v', p: p, x: el.value });
+  }
+  /* Arriver dans une case compte aussi (ex. : tableur, où cela choisit la cellule) */
+  document.addEventListener('focusin', function (e) {
+    if (!e.isTrusted || rejeuEnCours) return;
+    var el = e.target;
+    if (!el || !estChamp(el) || horsSauvegarde(el)) return;
+    var p = chemin(el);
+    var last = data.ev[data.ev.length - 1];
+    if (p && !(last && last.k === 'f' && last.p === p)) ajouter({ k: 'f', p: p });
+  }, true);
+  document.addEventListener('input', noterValeur, true);
+  document.addEventListener('change', noterValeur, true);
+
+  document.addEventListener('keydown', function (e) {
+    if (!e.isTrusted || rejeuEnCours || e.key !== 'Enter') return;
+    var el = e.target;
+    if (!el || !estChamp(el) || horsSauvegarde(el)) return;
+    var p = chemin(el);
+    if (p) ajouter({ k: 'v', p: p, x: el.value });
+    if (p) ajouter({ k: 'e', p: p });
+  }, true);
+
+  window.addEventListener('scroll', function () {
+    if (rejeuEnCours) return;
+    data.sy = Math.round(window.scrollY);
+    sauverBientot();
+  }, { passive: true });
+  window.addEventListener('pagehide', function () { if (!rejeuEnCours) sauver(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && !rejeuEnCours) sauver();
+  });
+
+  /* ---------- Rejeu au rechargement ---------- */
+  function attendre(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function trouverPret(p, delaiMax) {
+    var debut = Date.now();
+    return new Promise(function (resolve) {
+      (function essai() {
+        var el = retrouver(p);
+        if (el && !el.disabled && el.isConnected) return resolve(el);
+        if (Date.now() - debut > delaiMax) return resolve(null);
+        setTimeout(essai, 60);
+      })();
+    });
+  }
+
+  function poserValeur(el, x) {
+    var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype :
+      el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    var setter = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (setter && setter.set) setter.set.call(el, x); else el.value = x;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function rejouer() {
+    var alerte = window.alert, confirmer = window.confirm, demander = window.prompt;
+    window.alert = function () {};
+    window.confirm = function () { return true; };
+    window.prompt = function (m, d) { return d || ''; };
+    var voile = afficherVoile();
+    var i = 0, rates = 0;
+
+    function suivant() {
+      if (i >= aRejouer.length) return fin();
+      var ev = aRejouer[i++];
+      return trouverPret(ev.p, 2500).then(function (el) {
+        if (!el) { rates++; return; }
+        try {
+          if (ev.k === 'v') poserValeur(el, ev.x);
+          else if (ev.k === 'f') el.focus({ preventScroll: true });
+          else if (ev.k === 'c') el.click();
+          else if (ev.k === 'e') {
+            ['keydown', 'keypress', 'keyup'].forEach(function (type) {
+              el.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+            });
+          }
+        } catch (e) { rates++; }
+        return attendre(ev.k === 'v' || ev.k === 'f' ? 5 : 45);
+      }).then(suivant);
+    }
+
+    function fin() {
+      return attendre(250).then(function () {
+        window.alert = alerte; window.confirm = confirmer; window.prompt = demander;
+        rejeuEnCours = false;
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        window.scrollTo(0, data.sy || 0);
+        cacherVoile(voile, rates);
+        majBoutonEffacer();
+      });
+    }
+    suivant();
+  }
+
+  /* ---------- Interface : voile, message, bouton « Effacer » ---------- */
+  var css = [
+    '.mel-save-voile{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:100000;background:#1e3a5f;color:#fff;font:600 .9rem/1.3 "DM Sans",system-ui,sans-serif;padding:10px 18px;border-radius:50px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);}',
+    '.mel-save-voile button{background:#fff;color:#1e3a5f;border:none;border-radius:50px;padding:5px 12px;font:700 .8rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer;}',
+    '.mel-save-bas{text-align:center;margin:2rem auto 6rem;font-family:"DM Sans",system-ui,sans-serif;}',
+    '.mel-save-bas button{background:none;border:1px solid #b9b2a8;color:#6b645e;border-radius:50px;padding:7px 16px;font:600 .82rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer;}',
+    '.mel-save-bas button:hover{border-color:#c0392b;color:#c0392b;}',
+    '@media print{.mel-save-ui{display:none!important;}}'
+  ].join('\n');
+
+  function injecterStyle() {
+    if (document.getElementById('mel-save-style')) return;
+    var st = document.createElement('style');
+    st.id = 'mel-save-style';
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+
+  function afficherVoile() {
+    var v = document.createElement('div');
+    v.className = 'mel-save-voile mel-save-ui';
+    v.setAttribute('role', 'status');
+    v.textContent = '⏳ On remet ta progression…';
+    document.body.appendChild(v);
+    return v;
+  }
+  function cacherVoile(v, rates) {
+    v.innerHTML = '';
+    var span = document.createElement('span');
+    span.textContent = '✅ Progression retrouvée';
+    v.appendChild(span);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Recommencer à zéro';
+    b.addEventListener('click', effacer);
+    v.appendChild(b);
+    setTimeout(function () { if (v.parentNode) v.parentNode.removeChild(v); }, 6000);
+    if (rates) try { console.info('[sauvegarde] ' + rates + ' action(s) non rejouée(s)'); } catch (e) {}
+  }
+
+  var basEl = null;
+  function majBoutonEffacer() {
+    if (!document.body) return;
+    var visible = data.ev.length > 0 && !rejeuEnCours;
+    if (visible && !basEl) {
+      basEl = document.createElement('div');
+      basEl.className = 'mel-save-bas mel-save-ui';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.title = 'Ta progression est gardée si tu recharges la page. Ce bouton l\'efface.';
+      b.textContent = '🔄 Effacer ma progression sur cette page';
+      b.addEventListener('click', function () {
+        if (window.confirm('Effacer tes réponses sur cette page et recommencer à zéro ?')) effacer();
+      });
+      basEl.appendChild(b);
+      document.body.appendChild(basEl);
+    }
+    if (basEl) basEl.style.display = visible ? '' : 'none';
+  }
+
+  function effacer() {
+    rejeuEnCours = true;                 // plus rien n'est noté
+    clearTimeout(timer);
+    try { store.removeItem(CLE); } catch (e) {}
+    location.reload();
+  }
+
+  /* ---------- Démarrage ---------- */
+  function demarrer() {
+    injecterStyle();
+    if (aRejouer.length) {
+      /* On laisse la page finir de s'initialiser avant de rejouer */
+      setTimeout(rejouer, 350);
+    } else {
+      rejeuEnCours = false;
+      majBoutonEffacer();
+    }
+  }
+  if (document.readyState === 'complete') demarrer();
+  else window.addEventListener('load', demarrer);
+})();
