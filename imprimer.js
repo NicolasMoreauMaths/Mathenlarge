@@ -29,22 +29,26 @@
     '.mel-print-menu button small{display:block;font-weight:400;font-size:.75rem;color:#8a8380;}',
     '.mel-print-menu button:hover,.mel-print-menu button:focus-visible{background:#eef4fa;outline:none;}',
     '.mel-print-foot{display:none;}',
+    /* Pendant la préparation, les corrections se déplient sans animation */
+    'html.mel-corr .corr-body,html.mel-corr .corr-body *{transition:none!important;animation:none!important;}',
     '@media(max-width:600px){.mel-print-wrap{bottom:20px;right:20px;}body:has(#calc-fab) .mel-print-wrap{bottom:92px;right:24px;}.mel-print-btn span{display:none;}.mel-print-btn{width:48px;padding:0;font-size:1.2rem;}}',
     /* Correctif : la règle « svg{max-width:100%} » de certaines pages
        faisait disparaître le symbole racine carrée (√) des formules KaTeX */
     '.katex svg{max-width:none!important;}',
 
     '@media print{',
-    '@page{margin:1.4cm 1.3cm;}',
+    '@page{size:A4;margin:1cm 1.1cm;}',
     /* Fond blanc, texte noir, aucun effet */
     'html.mel-print,html.mel-print body{background:#fff!important;color:#000!important;}',
-    'html.mel-print body{font-size:11pt!important;line-height:1.45!important;overflow:visible!important;}',
+    /* Tout est réduit (comme un zoom à 72 %) : la mise en page reste celle
+       d'un écran d'ordinateur, mais tient beaucoup moins de pages */
+    'html.mel-print body{zoom:.72;overflow:visible!important;}',
     'html.mel-print *,html.mel-print *::before,html.mel-print *::after{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}',
     'html.mel-print *{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;}',
     /* Les figures gardent leurs couleurs */
     'html.mel-print svg,html.mel-print svg *,html.mel-print canvas,html.mel-print img,html.mel-print .mel-keep-color,html.mel-print .mel-keep-color *,html.mel-print .reg,html.mel-print .reg *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}',
     /* En-tête de page : sobre */
-    'html.mel-print .header,html.mel-print header,html.mel-print .hero{background:none!important;color:#000!important;padding:0 0 .5em!important;margin:0 0 .8em!important;border-bottom:2px solid #000!important;min-height:0!important;text-align:left!important;}',
+    'html.mel-print .header,html.mel-print header,html.mel-print .hero{background:none!important;color:#000!important;padding:0 0 .3em!important;margin:0 0 .5em!important;border-bottom:2px solid #000!important;min-height:0!important;text-align:left!important;}',
     'html.mel-print .header::before,html.mel-print .header::after,html.mel-print header::before,html.mel-print header::after,html.mel-print .hero::before,html.mel-print .hero::after{display:none!important;}',
     'html.mel-print .header *,html.mel-print header *,html.mel-print .hero *{color:#000!important;opacity:1!important;}',
     'html.mel-print .header h1,html.mel-print header h1{font-size:18pt!important;}',
@@ -54,14 +58,16 @@
     'html.mel-print .fb,html.mel-print .feedback,html.mel-print .quiz-feedback,html.mel-print .quiz-fb,html.mel-print .hint-box,html.mel-print .hint-text,html.mel-print .hint-content{display:none!important;}',
     /* Contenu en plusieurs étapes / phases : tout est affiché */
     'html.mel-print .phase{display:block!important;opacity:1!important;transform:none!important;}',
-    /* Mise en page : pleine largeur, blocs non coupés */
+    /* Mise en page : pleine largeur, espacements resserrés */
     'html.mel-print .container,html.mel-print main,html.mel-print .wrap,html.mel-print .wrapper{max-width:none!important;width:auto!important;padding:0!important;margin:0!important;}',
-    'html.mel-print .card,html.mel-print .block,html.mel-print .ex-block,html.mel-print .exo-block,html.mel-print .carte,html.mel-print .method-box,html.mel-print .formula-box,html.mel-print .solution-box,html.mel-print .def-box,html.mel-print .prop-box{background:#fff!important;border:1px solid #999!important;border-radius:6px!important;break-inside:avoid;page-break-inside:avoid;margin:.5em 0!important;}',
-    /* Les grands blocs (surtout avec corrections) peuvent être coupés, sinon trop de blanc */
-    'html.mel-print .mel-allow-break,html.mel-print.mel-corr .card:has(.corr-body,.correction),html.mel-print.mel-corr .block:has(.corr-body,.correction),html.mel-print.mel-corr .ex-block:has(.corr-body,.correction),html.mel-print.mel-corr .exo-block:has(.corr-body,.correction),html.mel-print.mel-corr .carte:has(.corr-body,.correction){break-inside:auto!important;page-break-inside:auto!important;}',
+    'html.mel-print .card,html.mel-print .block,html.mel-print .ex-block,html.mel-print .exo-block,html.mel-print .carte,html.mel-print .method-box,html.mel-print .formula-box,html.mel-print .solution-box,html.mel-print .def-box,html.mel-print .prop-box{background:#fff!important;border:1px solid #999!important;border-radius:6px!important;margin:.35em 0!important;padding:.5em .8em!important;}',
+    /* Seuls les petits blocs (marqués par le script) ne sont jamais coupés en deux ;
+       les grands peuvent l\'être, pour éviter les pages à moitié vides */
+    'html.mel-print .mel-keep{break-inside:avoid;page-break-inside:avoid;}',
+    'html.mel-print h1,html.mel-print h2,html.mel-print h3,html.mel-print .section-title,html.mel-print .phase-title{margin-top:.7em!important;margin-bottom:.3em!important;}',
     'html.mel-print h1,html.mel-print h2,html.mel-print h3,html.mel-print h4,html.mel-print .section-title,html.mel-print .phase-title{break-after:avoid;page-break-after:avoid;color:#000!important;}',
     'html.mel-print p,html.mel-print li{orphans:3;widows:3;}',
-    'html.mel-print svg,html.mel-print img,html.mel-print canvas,html.mel-print table,html.mel-print figure{max-width:100%!important;break-inside:avoid;page-break-inside:avoid;}',
+    'html.mel-print svg,html.mel-print img,html.mel-print canvas,html.mel-print table,html.mel-print figure{max-width:100%!important;}',
     'html.mel-print [style*="position:sticky"],html.mel-print [style*="position: sticky"]{position:static!important;}',
     /* Champs de réponse : une ligne à compléter */
     'html.mel-print input[type="text"],html.mel-print input[type="number"],html.mel-print input:not([type]),html.mel-print textarea{background:none!important;border:none!important;border-bottom:1px dotted #000!important;border-radius:0!important;color:#000!important;}',
@@ -69,7 +75,7 @@
     'html.mel-print a{color:#000!important;text-decoration:none!important;}',
     'html.mel-print .mel-force-dark{color:#000!important;}',
     /* Pied de page avec l\'adresse */
-    'html.mel-print .mel-print-foot{display:block!important;margin-top:1.5em;padding-top:.4em;border-top:1px solid #999;font-size:8.5pt;color:#555!important;text-align:right;}',
+    'html.mel-print .mel-print-foot{display:block!important;margin-top:1em;padding-top:.4em;border-top:1px solid #999;font-size:8.5pt;color:#555!important;text-align:right;}',
 
     /* Mode « leçon seule » : on cache les corrections */
     'html.mel-print.mel-nocorr .corr-body,html.mel-print.mel-nocorr .correction,html.mel-print.mel-nocorr .corrige,html.mel-print.mel-nocorr .revealed-ans,html.mel-print.mel-nocorr .revealed-cell,html.mel-print.mel-nocorr .quiz-expl,html.mel-print.mel-nocorr .shape-answer{display:none!important;}',
@@ -90,15 +96,23 @@
   var openedByUs = false;
   var darkened = [];
   var opened = [];          // <details> ouverts pour l'impression
-  var breakable = [];
-  var BLOCKS = '.card,.block,.ex-block,.exo-block,.carte,.method-box,.formula-box,.solution-box,.def-box,.prop-box,svg,figure,table';
+  var kept = [];
+  var BLOCKS = '.card,.block,.ex-block,.exo-block,.carte,.method-box,.formula-box,.solution-box,.def-box,.prop-box,.corr-body,svg,img,figure,table,tr,li';
 
-  /* Un bloc plus haut qu'environ 2/3 de page A4 a le droit d'être coupé */
-  function markTallBlocks() {
+  /* Un petit bloc (moins d'un tiers de page environ) n'est jamais coupé en deux.
+     Les grands peuvent l'être : sinon ils partent entiers à la page suivante
+     et laissent des pages à moitié vides. */
+  function markSmallBlocks() {
+    kept.forEach(function (el) { el.classList.remove('mel-keep'); });
+    kept = [];
     document.querySelectorAll(BLOCKS).forEach(function (el) {
-      if (el.getBoundingClientRect().height > 650) {
-        el.classList.add('mel-allow-break');
-        breakable.push(el);
+      var h = el.getBoundingClientRect().height;
+      if (h > 0 && h < 260 && !el.closest('svg')) {
+        el.classList.add('mel-keep');
+        kept.push(el);
+      } else if (el.tagName === 'svg' || el.tagName === 'IMG') {
+        el.classList.add('mel-keep');
+        kept.push(el);
       }
     });
   }
@@ -158,7 +172,7 @@
     }
     addFooter();
     fixLightText();
-    markTallBlocks();
+    markSmallBlocks();
   }
 
   function restore() {
@@ -172,8 +186,8 @@
     opened = [];
     darkened.forEach(function (el) { el.classList.remove('mel-force-dark'); });
     darkened = [];
-    breakable.forEach(function (el) { el.classList.remove('mel-allow-break'); });
-    breakable = [];
+    kept.forEach(function (el) { el.classList.remove('mel-keep'); });
+    kept = [];
     ROOT.classList.remove('mel-print', 'mel-nocorr', 'mel-corr');
     mode = null;
   }
@@ -187,6 +201,7 @@
     prepare();
     /* Laisse au navigateur le temps d'appliquer les changements */
     setTimeout(function () {
+      markSmallBlocks();   /* mesure une fois les corrections dépliées */
       window.print();
       /* Certains navigateurs mobiles n'envoient pas « afterprint » */
       setTimeout(restore, 1500);

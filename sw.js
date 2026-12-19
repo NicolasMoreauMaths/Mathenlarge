@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v182';
+const CACHE_NAME = 'mathenlarge-v183';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -378,7 +378,8 @@ const URLS_TO_CACHE = [
   "5eme_ch9_exerciseur4.html",
   "5eme_ch9_lecon1.html",
   "data.js",
-  "imprimer.js"
+  "imprimer.js",
+  "sauvegarde.js"
 ];
 
 // Fichiers nécessitant une stratégie Network First
