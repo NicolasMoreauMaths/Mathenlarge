@@ -166,8 +166,8 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 50px}
 .eqline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;font-size:1.25rem}
 .fchips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:6px}
 .fchip{min-width:40px;height:40px;border-radius:50%;border:2px solid var(--line2);background:var(--card2);font-weight:900;font-size:1.1rem;position:relative}
-.fchip.x{color:var(--ink3);background:var(--kobg);border-color:var(--ko)}
-.fchip.x::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:3px;background:var(--ko);transform:rotate(-35deg)}
+.fchip.x{color:var(--ko);background:var(--kobg);border:3px solid var(--ko);box-shadow:0 0 0 3px color-mix(in srgb,var(--ko) 25%,transparent)}
+.ent{display:inline-block;color:var(--ko);border:2px solid var(--ko);border-radius:50%;min-width:1.5em;line-height:1.3;text-align:center}
 .fchip.ok{border-color:var(--ok)}
 .fbar2{height:4px;background:var(--ink);border-radius:2px;max-width:420px;margin:2px auto}
 
@@ -550,13 +550,13 @@ function qSimpPF(){
       empty:'Complète les deux égalités.', hint(){ return `On recopie la colonne de droite de chaque tableau, avec des signes ×.`; },
       solve(){ eqSolve(a,'ta'); eqSolve(b,'tb'); }
     },{
-      html(){ crossed={n:new Set(),d:new Set()}; const ch=(arr,w)=>arr.map((p,i)=>`<button class="fchip" data-w="${w}" data-i="${i}">${p}</button>`).join('<span>×</span>'); return `<div class="slab"><span class="n">3</span>Dans la fraction, barre les facteurs communs (un en haut, le même en bas)</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span><div><div class="fchips">${ch(fa,'n')}</div><div class="fbar2"></div><div class="fchips">${ch(fb,'d')}</div></div></div>`; },
+      html(){ crossed={n:new Set(),d:new Set()}; const ch=(arr,w)=>arr.map((p,i)=>`<button class="fchip" data-w="${w}" data-i="${i}">${p}</button>`).join('<span>×</span>'); return `<div class="slab"><span class="n">3</span>On repère les facteurs communs : entoure-les en rouge (touche-les), au numérateur et au dénominateur</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span><div><div class="fchips">${ch(fa,'n')}</div><div class="fbar2"></div><div class="fchips">${ch(fb,'d')}</div></div></div>`; },
       mount(el){ el.querySelectorAll('.fchip').forEach(c=>c.onclick=()=>{ if(S.lock||c.disabled) return; const set=crossed[c.dataset.w], i=+c.dataset.i; if(set.has(i)){ set.delete(i); c.classList.remove('x'); } else { set.add(i); c.classList.add('x'); } }); },
       check(){ if(!crossed.n.size&&!crossed.d.size) return null; const cn=[...crossed.n].map(i=>fa[i]).sort(), cd=[...crossed.d].map(i=>fb[i]).sort();
-        if (cn.join()!==cd.join()) return {ok:false, why:`On barre toujours un facteur <b>en haut</b> et le <b>même</b> facteur en bas. En haut tu as barré [${cn.join(', ')||'rien'}], en bas [${cd.join(', ')||'rien'}].`};
-        if (cn.length<com.length) return {ok:false, why:`Il reste encore un facteur commun aux deux lignes : cherche-le !`};
+        if (cn.join()!==cd.join()) return {ok:false, why:`Un facteur commun s'entoure <b>en haut</b> et <b>en bas</b> (le même). En haut tu as entouré [${cn.join(', ')||'rien'}], en bas [${cd.join(', ')||'rien'}].`};
+        if (cn.length<com.length) return {ok:false, why:`Il reste encore un facteur commun aux deux lignes à entourer : cherche-le !`};
         return {ok:true}; },
-      empty:'Touche les facteurs à barrer.',
+      empty:'Touche les facteurs communs pour les entourer.',
       testWrong(){ crossed.n=new Set([0]); crossed.d=new Set(); },
       hint(){ return `Facteurs communs : cherche les nombres présents dans les deux lignes (autant de fois qu'ils apparaissent dans les deux).`; },
       solve(){ crossed={n:new Set(),d:new Set()}; const pn=[...fa], pd=[...fb]; com.forEach(p=>{ const i=pn.findIndex((x,j)=>x===p&&!crossed.n.has(j)); crossed.n.add(i); const j=pd.findIndex((x,k)=>x===p&&!crossed.d.has(k)); crossed.d.add(j); });
@@ -564,11 +564,11 @@ function qSimpPF(){
     },{
       html(){ return `<div class="slab"><span class="n">4</span>Écris la fraction simplifiée</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">=</span>${fracInput('ir')}</div>`; },
       check(){ const x=val('irn'), y=val('ird'); if(x===null||y===null||x===0||y===0) return null; if(x*b===y*a){ mark(['irn','ird'],'ok'); q.note = (x===sa&&y===sb) ? '' : `<p>Ton égalité est juste ; elle est encore simplifiable : ${fr(x,y)} = ${fr(sa,sb)}.</p>`; return {ok:true}; } mark(['irn','ird'],'ko');
-        return {ok:false, why:`Multiplie les facteurs non barrés : en haut ${pf(sa).join(' × ')||'1'} = ${sa}, en bas ${pf(sb).join(' × ')||'1'} = ${sb}.`}; },
-      empty:'Complète la fraction.', hint(){ return `Produit des facteurs restants en haut, produit des facteurs restants en bas (s'il ne reste rien : 1).`; },
+        return {ok:false, why:`Multiplie les facteurs qui ne sont pas entourés : en haut ${pf(sa).join(' × ')||'1'} = ${sa}, en bas ${pf(sb).join(' × ')||'1'} = ${sb}.`}; },
+      empty:'Complète la fraction.', hint(){ return `Les facteurs entourés se simplifient. On multiplie les facteurs non entourés en haut, puis en bas (s'il ne reste rien : 1).`; },
       solve(){ setv('irn',sa); setv('ird',sb); mark(['irn','ird'],'ok'); }
     }],
-    corr:`${a} = ${fa.join(' × ')} et ${b} = ${fb.join(' × ')}. Facteurs communs : ${com.join(' × ')} = ${g}. Donc ${fr(a,b)} = ${fr(sa,sb)}.`
+    corr:`${a} = ${fa.join(' × ')} et ${b} = ${fb.join(' × ')}. On repère les facteurs communs (entourés en rouge) : ${com.join(' × ')} = ${g}. Donc ${fr(a,b)} = ${fr(sa,sb)}.`
   };
   return q;
 }
@@ -738,7 +738,7 @@ function openGrim(){
     <h3>📕 Le grimoire <button class="xbtn" id="xb" aria-label="Fermer">✕</button></h3>
     <h4>Même dénominateur</h4><p>On multiplie numérateur et dénominateur par un même nombre. Si un dénominateur est multiple de l'autre, on ne transforme qu'une fraction ; sinon on cherche le plus petit multiple commun.</p><div class="ex">${fr(5,6)} et ${fr(3,4)} : multiples communs de 6 et 4 → 12. ${fr(5,6)} = ${fr(10,12)} et ${fr(3,4)} = ${fr(9,12)}.</div>
     <h4>Additionner, soustraire</h4><p>Même dénominateur, puis on additionne (soustrait) les numérateurs et on <b>garde</b> le dénominateur.</p><div class="ex">${fr(1,2)} − ${fr(1,3)} = ${fr(3,6)} − ${fr(2,6)} = ${fr(1,6)}</div>
-    <h4>Simplifier</h4><p>On divise numérateur et dénominateur par un diviseur commun, jusqu'à la fraction <b>irréductible</b>. Ou : on décompose en facteurs premiers et on barre les facteurs communs.</p><div class="ex">${fr(84,60)} = ${fr('2 × 2 × 3 × 7','2 × 2 × 3 × 5')} = ${fr(7,5)}</div>
+    <h4>Simplifier</h4><p>On divise numérateur et dénominateur par un diviseur commun, jusqu'à la fraction <b>irréductible</b>. Ou : on décompose en facteurs premiers (divisions successives) et on repère les facteurs communs (entourés en rouge).</p><div class="ex">${fr(84,60)} = ${fr('<span class="ent">2</span> × <span class="ent">2</span> × <span class="ent">3</span> × 7','<span class="ent">2</span> × <span class="ent">2</span> × <span class="ent">3</span> × 5')} = ${fr(7,5)}</div>
     <h4>Comparer</h4><p>${fr('a','b')} &lt; 1 si a &lt; b. Égalité : ${fr('a','b')} = ${fr('c','d')} ⟺ a × d = b × c. Pour ranger : même dénominateur, puis on compare les numérateurs.</p>
   </div></div>`;
   const close=()=>{ $('#modalZone').innerHTML=''; };

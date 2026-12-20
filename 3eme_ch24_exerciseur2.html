@@ -139,7 +139,8 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 50px}
 .flipcard.flip .in{transform:rotateX(360deg)}
 .fchips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:6px;align-items:center;font-weight:900}
 .fchip{min-width:42px;height:42px;border-radius:50%;border:2px solid #9a7426;background:radial-gradient(circle,#e9cf8c 0 55%,#c9a14a 57%);color:#2a1f08;font-weight:900;font-size:1.1rem;transition:transform .15s}
-.fchip.x{background:var(--redbg);border:3px solid var(--red);color:var(--red);transform:scale(1.08)}
+.fchip.x{background:var(--redbg);border:3px solid var(--red);color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 30%,transparent);transform:scale(1.08)}
+.ent{display:inline-block;color:var(--red);border:2px solid var(--red);border-radius:50%;min-width:1.5em;line-height:1.3;text-align:center}
 .fbar2{height:4px;background:var(--ink);border-radius:2px;min-width:160px;margin:2px auto}
 /* tableau des divisions successives */
 .ladders{display:flex;justify-content:center;gap:22px 30px;flex-wrap:wrap}
@@ -506,13 +507,13 @@ function qSimp(){
       empty:'Complète toutes les cases.', hint(){ return `Recopie la colonne de droite de chaque tableau : numérateurs en haut, dénominateurs en bas.`; },
       solve(){ nf.forEach((p,i)=>setv('rwn'+i,p)); df.forEach((p,i)=>setv('rwd'+i,p)); mark(nf.map((_,i)=>'rwn'+i).concat(df.map((_,i)=>'rwd'+i)),'ok'); }
     },{
-      html(){ cr={n:new Set(),d:new Set()}; const ch=(arr,w)=>arr.map((p,i)=>`${i?'<span>×</span>':''}<button class="fchip" data-w="${w}" data-i="${i}">${p}</button>`).join(''); return `<div class="slab"><span class="n">3</span>Surligne en rouge les <b>facteurs communs</b> au numérateur et au dénominateur (touche-les)</div><div class="fchips">${ch(nf,'n')}</div><div class="fbar2" style="max-width:420px"></div><div class="fchips">${ch(df,'d')}</div>`; },
+      html(){ cr={n:new Set(),d:new Set()}; const ch=(arr,w)=>arr.map((p,i)=>`${i?'<span>×</span>':''}<button class="fchip" data-w="${w}" data-i="${i}">${p}</button>`).join(''); return `<div class="slab"><span class="n">3</span>On repère les <b>facteurs communs</b> : entoure-les en rouge (touche-les), au numérateur et au dénominateur</div><div class="fchips">${ch(nf,'n')}</div><div class="fbar2" style="max-width:420px"></div><div class="fchips">${ch(df,'d')}</div>`; },
       mount(el){ el.querySelectorAll('.fchip').forEach(c=>c.onclick=()=>{ if(S.lock||c.disabled) return; const set=cr[c.dataset.w], i=+c.dataset.i; if(set.has(i)){ set.delete(i); c.classList.remove('x'); } else { set.add(i); c.classList.add('x'); } }); },
       check(){ if(!cr.n.size&&!cr.d.size) return null; const cn=sortJ([...cr.n].map(i=>nf[i])), cd=sortJ([...cr.d].map(i=>df[i]));
-        if(cn!==cd) return {ok:false, why:`Un facteur commun se surligne en haut <b>et</b> en bas. Haut : [${cn||'rien'}], bas : [${cd||'rien'}].`};
-        if(cr.n.size<com.length) return {ok:false, why:`Il reste au moins un facteur commun à surligner.`};
+        if(cn!==cd) return {ok:false, why:`Un facteur commun s'entoure en haut <b>et</b> en bas (le même). Haut : [${cn||'rien'}], bas : [${cd||'rien'}].`};
+        if(cr.n.size<com.length) return {ok:false, why:`Il reste au moins un facteur commun à entourer.`};
         return {ok:true}; },
-      empty:'Touche les facteurs communs.',
+      empty:'Touche les facteurs communs pour les entourer.',
       testWrong(){ cr.n=new Set([0]); cr.d=new Set(); },
       hint(){ return `Facteurs communs : ${com.length} paire${com.length>1?'s':''} à trouver (un en haut, le même en bas).`; },
       solve(){ cr={n:new Set(),d:new Set()}; com.forEach(p=>{ cr.n.add(nf.findIndex((x,j)=>x===p&&!cr.n.has(j))); cr.d.add(df.findIndex((x,j)=>x===p&&!cr.d.has(j))); }); $$('#work .step:last-child .fchip').forEach(c=>c.classList.toggle('x', cr[c.dataset.w].has(+c.dataset.i))); }
@@ -520,10 +521,10 @@ function qSimp(){
       html(){ return `<div class="slab"><span class="n">4</span>Écris la fraction simplifiée</div><div class="rowc"><span class="big">${fr(a,b)}</span><span class="op">×</span><span class="big">${fr(c,d)}</span><span class="op">=</span>${fracInput('sr')}</div>`; },
       check(){ const x=val('srn'), y=val('srd'); if(x===null||y===null||x===0||y===0) return null; if(x*sd===y*sn){ mark(['srn','srd'],'ok'); q.note = (x===sn&&y===sd)?'':`<p>Ton égalité est juste ; on peut encore simplifier : ${fr(x,y)} = ${fr(sn,sd)}.</p>`; return {ok:true}; } mark(['srn','srd'],'ko');
         return {ok:false, why:`Il reste au numérateur : ${nf.filter((p,i)=>!cr.n.has(i)).join(' × ')||'1'} ; au dénominateur : ${df.filter((p,i)=>!cr.d.has(i)).join(' × ')||'1'}.`}; },
-      empty:'Complète la fraction.', hint(){ return `On multiplie ce qui n'est pas surligné. S'il ne reste rien en haut (ou en bas), on écrit 1.`; },
+      empty:'Complète la fraction.', hint(){ return `Les facteurs entourés se simplifient : on multiplie ce qui n'est pas entouré. S'il ne reste rien en haut (ou en bas), on écrit 1.`; },
       solve(){ setv('srn',sn); setv('srd',sd); mark(['srn','srd'],'ok'); }
     }],
-    corr:`${fr(a,b)} × ${fr(c,d)} = ${fr(nf.join(' × '),df.join(' × '))} = ${fr(sn,sd)} (facteurs communs : ${com.join(' × ')}).` };
+    corr:`${fr(a,b)} × ${fr(c,d)} = ${fr(nf.join(' × '),df.join(' × '))} = ${fr(sn,sd)} (facteurs communs entourés en rouge : ${com.join(' × ')}).` };
   return q;
 }
 
@@ -646,7 +647,7 @@ function openMan(){
     <h4>Inverse</h4><p>Deux nombres sont inverses si leur produit vaut 1. L'inverse de ${fr('a','b')} est ${fr('b','a')} ; l'inverse de 5 = ${fr(5,1)} est ${fr(1,5)} ; l'inverse de 0,5 = ${fr(1,2)} est 2.</p>
     <h4>Multiplier</h4><p>On multiplie les numérateurs entre eux et les dénominateurs entre eux : ${fr('a','b')} × ${fr('c','d')} = ${fr('a × c','b × d')}</p><div class="ex">${fr(2,3)} × ${fr(5,7)} = ${fr('2 × 5','3 × 7')} = ${fr(10,21)}</div>
     <h4>Diviser</h4><p>Diviser par une fraction revient à multiplier par son inverse : ${fr('a','b')} ÷ ${fr('c','d')} = ${fr('a','b')} × ${fr('d','c')}.</p><div class="ex">${fr(2,3)} ÷ ${fr(5,7)} = ${fr(2,3)} × ${fr(7,5)} = ${fr('2 × 7','3 × 5')} = ${fr(14,15)}</div>
-    <h4>Simplifier par décomposition</h4><p>On décompose chaque nombre en facteurs premiers par divisions successives (quotient à gauche du trait, facteur premier à droite), on réécrit le calcul sur une seule barre, on repère les facteurs communs au numérateur et au dénominateur, et on les simplifie.</p><div class="ex">${fr(6,10)} × ${fr(15,9)} = ${fr('2 × 3 × 3 × 5','2 × 5 × 3 × 3')} = 1</div>
+    <h4>Simplifier par décomposition</h4><p>On décompose chaque nombre en facteurs premiers par divisions successives (quotient à gauche du trait, facteur premier à droite), on réécrit le calcul sur une seule barre, on repère les facteurs communs (entourés en rouge) au numérateur et au dénominateur : ils se simplifient.</p><div class="ex">${fr(84,60)} = ${fr('<span class="ent">2</span> × <span class="ent">2</span> × <span class="ent">3</span> × 7','<span class="ent">2</span> × <span class="ent">2</span> × <span class="ent">3</span> × 5')} = ${fr(7,5)}</div>
     <h4>Additionner, soustraire</h4><p>On met les deux fractions au même dénominateur, on additionne (ou soustrait) les numérateurs et on garde le dénominateur commun.</p><div class="ex">${fr(1,2)} − ${fr(1,3)} = ${fr('1 × 3','2 × 3')} − ${fr('1 × 2','3 × 2')} = ${fr(3,6)} − ${fr(2,6)} = ${fr('3 − 2',6)} = ${fr(1,6)}</div>
   </div></div>`;
   const close=()=>{ $('#modalZone').innerHTML=''; };
