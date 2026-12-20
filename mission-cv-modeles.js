@@ -560,5 +560,13 @@ ${barbe}${lunettes}
     return { zoom: z, deborde, air };
   }
 
-  window.MCV = { MODELES, renderCV, renderLettre, avatar, esc, EXEMPLE, installer, ajuster };
+  /* Niveaux de maîtrise des compétences (évaluation sans note) */
+  const NIVEAUX = [
+    { id: 'MI',  t: 'Maîtrise insuffisante',  court: 'Insuffisante', c: '#E5484D', f: '#fff' },
+    { id: 'MF',  t: 'Maîtrise fragile',       court: 'Fragile',      c: '#F5C518', f: '#3A2E00' },
+    { id: 'MS',  t: 'Maîtrise satisfaisante', court: 'Satisfaisante', c: '#2BA36B', f: '#fff' },
+    { id: 'TBM', t: 'Très bonne maîtrise',    court: 'Très bonne',   c: '#2D6BE0', f: '#fff' }
+  ];
+  const niveau = id => NIVEAUX.find(n => n.id === id) || null;
+  window.MCV = { MODELES, renderCV, renderLettre, avatar, esc, EXEMPLE, installer, ajuster, NIVEAUX, niveau };
 })();

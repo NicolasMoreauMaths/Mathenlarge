@@ -271,6 +271,12 @@ label.ch input:focus,label.ch textarea:focus{outline:none;border-color:var(--vio
 .niveau2 .cad{font-size:2.4rem}
 .note-prof{background:#fff;color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:20px;text-align:left}
 .note-prof .note{font-family:var(--fD);font-size:2.2rem;color:var(--violet)}
+.note-prof h3{font-family:var(--fD);font-size:1.15rem;margin-bottom:8px}
+.competences{list-style:none;padding:0;margin:0 0 4px}
+.competences li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid #EEF0F5;font-size:.92rem}
+.competences li:last-child{border-bottom:none}
+.competences b{flex:none;border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:800}
+.comm-prof{margin-top:10px;font-style:italic}
 
 .alerte-page{max-width:400px;font-size:.84rem;font-weight:700;padding:8px 12px;border-radius:10px;text-align:center}
 .alerte-page.av{background:#FFF4D6;color:#7A5300}.alerte-page.ko{background:#FDECEC;color:#8E2525}
@@ -631,7 +637,7 @@ function appliquerDoc(doc, premier){
   Store.doc = doc;
   const envoye = doc.p1 && doc.p1.statut === 'envoye';
   S.envois = S.envois || {};
-  S.envois.p1 = envoye ? { statut: doc.eval1 ? 'evalue' : 'envoye', note: doc.eval1 ? doc.eval1.note : '', commentaire: doc.eval1 ? doc.eval1.commentaire : '' } : null;
+  S.envois.p1 = envoye ? { statut: doc.eval1 ? 'evalue' : 'envoye', note: doc.eval1 ? doc.eval1.note : '', criteres: doc.eval1 ? doc.eval1.criteres || null : null, commentaire: doc.eval1 ? doc.eval1.commentaire : '' } : null;
   S.partie2 = { debloquee: !!doc.p2Debloquee };
   S.retour = !envoye && doc.retour ? doc.retour : '';
   if (envoye && S.etape !== 'attente') S.etape = 'attente';
@@ -641,7 +647,7 @@ function appliquerDoc(doc, premier){
   }
   // partie 2
   const envoye2 = doc.p2 && doc.p2.statut === 'envoye';
-  S.envois.p2 = envoye2 ? { statut: doc.eval2 ? 'evalue' : 'envoye', note: doc.eval2 ? doc.eval2.note : '', commentaire: doc.eval2 ? doc.eval2.commentaire : '' } : null;
+  S.envois.p2 = envoye2 ? { statut: doc.eval2 ? 'evalue' : 'envoye', note: doc.eval2 ? doc.eval2.note : '', criteres: doc.eval2 ? doc.eval2.criteres || null : null, commentaire: doc.eval2 ? doc.eval2.commentaire : '' } : null;
   if (S.p2){
     S.p2.retour = !envoye2 && doc.retour2 ? doc.retour2 : '';
     if (envoye2 && S.p2.etape !== 'attente') S.p2.etape = 'attente';
@@ -1299,7 +1305,7 @@ function vueAttente(){
     <div class="gros">${evalue ? '🏅' : '📨'}</div>
     <div class="titre-jeu"><h1>${evalue ? 'Dossier <span>évalué</span>' : 'Dossier <span>envoyé</span> !'}</h1>
       <p>${evalue ? 'Ton professeur a évalué la candidature de ' + esc(p.prenom) + '.' : 'Bravo ! La candidature de ' + esc(p.prenom) + ' est entre les mains de ton professeur. Il va l’évaluer, puis débloquer la suite de la mission.'}</p></div>
-    ${evalue ? `<div class="note-prof"><div class="note">${e.note !== '' && e.note != null ? esc(String(e.note).replace('.', ',')) + ' / 20' : ''}</div><p>${nlEsc(e.commentaire || '')}</p></div>` : ''}
+    ${evalue ? `${blocEvaluation(e)}` : ''}
     <div class="niveau2 ${ouvert ? 'ouvert' : ''}"><div class="cad">${ouvert ? '🔓' : '🔒'}</div>
       <h2>Partie 2 : mon propre CV</h2>
       <p style="color:rgba(255,255,255,.75);margin-top:6px">${ouvert ? 'C’est à toi ! Construis ton propre CV et ta propre lettre de motivation.' + (Store.mode === 'essai' ? ' (Mode essai : elle s’ouvre directement ; en classe, c’est ton professeur qui la débloque.)' : '') : 'Cette partie sera débloquée par ton professeur après l’évaluation de ton premier dossier.'}</p>
@@ -1497,6 +1503,14 @@ function etapesLettre2(){
   ];
 }
 
+/* Évaluation reçue : une couleur par compétence (rouge, jaune, vert, bleu) */
+function blocEvaluation(e){
+  const L = (e.criteres || []).map(c => ({ c, n: MCV.niveau(c.niveau) })).filter(x => x.n);
+  const ancienne = !L.length && e.note !== '' && e.note != null ? `<div class="note">${esc(String(e.note).replace('.', ','))} / 20</div>` : '';
+  return `<div class="note-prof"><h3>Mes compétences</h3>${ancienne}
+    ${L.length ? `<ul class="competences">${L.map(x => `<li><span>${esc(x.c.t)}</span><b style="background:${x.n.c};color:${x.n.f}">${esc(x.n.court)}</b></li>`).join('')}</ul>` : ''}
+    ${e.commentaire ? `<p class="comm-prof">${nlEsc(e.commentaire)}</p>` : ''}</div>`;
+}
 /* ─── Fin de la partie 2 ─── */
 function vueAttente2(){
   const e = S.envois.p2 || {}, evalue = e.statut === 'evalue';
@@ -1505,7 +1519,7 @@ function vueAttente2(){
     <div class="titre-jeu"><h1>${evalue ? 'Mission <span>accomplie</span>' : 'CV <span>envoyé</span> !'}</h1>
       <p>${evalue ? 'Ton professeur a évalué ton CV et ta lettre de motivation.' : 'Bravo ! Ton CV et ta lettre sont entre les mains de ton professeur.'}
       Tu as maintenant un vrai CV : imprime-le ou enregistre-le en PDF pour le garder (ta photo et tes coordonnées y figurent).</p></div>
-    ${evalue ? `<div class="note-prof"><div class="note">${e.note !== '' && e.note != null ? esc(String(e.note).replace('.', ',')) + ' / 20' : ''}</div><p>${nlEsc(e.commentaire || '')}</p></div>` : ''}
+    ${evalue ? `${blocEvaluation(e)}` : ''}
     <div class="actions-envoi"><button class="btn or" id="imprimer">🖨️ Imprimer / PDF de mon CV et de ma lettre</button>
       <button class="btn fantome" style="color:#fff" id="voir-p1">Revoir ma partie 1</button>
       ${Store.mode === 'essai' ? '<button class="btn fantome" style="color:#fff" id="reset">🔄 Recommencer l’essai</button>' : ''}</div>
