@@ -211,7 +211,7 @@ input.lf:focus{outline:none;border-style:solid}
     <div>
       <div class="kicker">Exerciseur · Jardin botanique</div>
       <h1>La tige de la <em>décomposition</em></h1>
-      <p>Le nombre pousse le long d'une <b>tige</b> : on le divise par un nombre premier, puis encore et encore, jusqu'à arriver à 1. Les <b>feuilles</b> accrochées à droite de la tige sont les <b>facteurs premiers</b> : leur produit redonne le nombre de départ.</p>
+      <p>Le nombre pousse le long d'une <b>tige</b> : on le divise toujours par le plus petit nombre premier possible, puis encore et encore, jusqu'à arriver à 1. Les <b>feuilles</b> accrochées à droite de la tige sont les <b>facteurs premiers</b> : leur produit redonne le nombre de départ.</p>
       <p class="latin">Arbor numerica — fig. 1 : 60 = 2 × 2 × 3 × 5</p>
     </div>
     <div class="heroTree" id="heroTree" aria-label="Tableau de décomposition de 60"></div>
@@ -252,7 +252,7 @@ input.lf:focus{outline:none;border-style:solid}
     <p>Un nombre premier a <b>exactement deux diviseurs</b> : 1 et lui-même. 1 n'est pas premier (un seul diviseur).</p>
     <div class="primes"><span>2</span><span>3</span><span>5</span><span>7</span><span>11</span><span>13</span><span>17</span><span>19</span><span>23</span><span>29</span></div>
     <h3>Décomposer en facteurs premiers</h3>
-    <p>On divise à chaque étape par un nombre premier (en commençant par le plus petit possible : 2, puis 3, 5…), on écrit le quotient dessous, et on recommence jusqu'à obtenir 1.</p>
+    <p>On divise successivement par le plus petit facteur premier possible (2, puis 3, puis 5, puis 7…), on écrit le quotient dessous, et on recommence jusqu'à obtenir 1.</p>
     <div id="helpTable" style="display:flex;justify-content:center;margin:10px 0"></div>
     <p>Les nombres à droite du trait sont les facteurs premiers : <b>132 = 2 × 2 × 3 × 11</b>.</p>
     <div class="below"><button class="btn go" id="helpClose">Compris !</button></div>
@@ -370,7 +370,7 @@ function askQ(){
 function curN(){ const q = cur; return q.steps.length ? q.steps[q.steps.length-1].n / q.steps[q.steps.length-1].p : q.n; }
 function askTree(){
   const q = cur; q.steps = []; q.tries = 0; q.done = false;
-  $('#cons').innerHTML = `Décompose <b>${q.n}</b> en produit de facteurs premiers.<small>Divise par un nombre premier (2, 3, 5…), écris le quotient dessous, et recommence jusqu'à obtenir 1.</small>`;
+  $('#cons').innerHTML = `Décompose <b>${q.n}</b> en produit de facteurs premiers.<small>Divise toujours par le plus petit nombre premier possible (2, puis 3, puis 5, puis 7…), écris le quotient dessous, et recommence jusqu'à obtenir 1.</small>`;
   drawTable();
 }
 function drawTable(anim){
@@ -404,12 +404,12 @@ function checkStep(){
   const p = +ps;
   if (!isPrime(p)){ const d = smallDiv(p); return oops(`${p} n'est pas un nombre premier (${p} = ${d} × ${p/d}). À droite du trait, on n'écrit que des nombres premiers.`, 'Pas une feuille', P); }
   if (c%p) return oops(`${c} n'est pas divisible par ${p} : ${c} = ${p} × ${Math.floor(c/p)} + ${c%p}.`, 'Division impossible', P);
+  const small = smallDiv(c);
+  if (p!==small) return oops(`C'est vrai, ${c} est divisible par ${p}… mais on divise toujours par le plus petit nombre premier possible, ici <b>${small}</b>.`, 'Pas le plus petit', P);
   if (!/^\d+$/.test(qs)) return oops(`Écris sous ${c} le résultat de ${c} ÷ ${p}.`, 'Quotient manquant', Q);
   if (+qs !== c/p) return oops(`${c} ÷ ${p} ne fait pas ${qs}. Vérifie : ${p} × ${qs} = ${p*+qs}.`, 'Calcul à revoir', Q);
   q.tries = 0;
-  const small = smallDiv(c);
-  if (p!==small) fb('ok','Ça marche !', `${c} ÷ ${p} = ${c/p}. Astuce : on commence en général par le plus petit nombre premier possible, ici ${small}.`);
-  else clearFb();
+  clearFb();
   q.steps.push({n:c, p});
   if (c/p===1) q.done = true;
   drawTable(true);

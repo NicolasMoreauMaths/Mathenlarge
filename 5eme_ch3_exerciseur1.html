@@ -187,6 +187,7 @@ h1 em{font-style:normal;color:var(--md)}
 .bin .tiny{font-size:.74rem;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .bin.ok{border-color:var(--ok);background:var(--okbg)}
 .bin.ko{border-color:var(--ko);background:var(--kobg)}
+.bins.b3{grid-template-columns:repeat(3,1fr)}
 
 /* phrases */
 .order{max-width:600px;margin:0 auto 14px;background:#fffbe6;color:#2b2a22;border-radius:6px;padding:16px 18px 14px 22px;box-shadow:0 6px 16px rgba(0,0,0,.12);position:relative;font-size:1.15rem;font-weight:600;line-height:1.45;border-left:6px solid var(--hz)}
@@ -249,6 +250,7 @@ h1 em{font-style:normal;color:var(--md)}
   .st .plate::before{display:none}
   .lamps{justify-content:flex-start}
   .bins{grid-template-columns:repeat(2,1fr)}
+  .bins.b3{grid-template-columns:1fr}
 }
 @keyframes beltv{to{background-position:0 28px}}
 @media (max-width:420px){ .topbar .ttl{font-size:.8rem} .pill .t{display:none} .pill{padding:0 12px} }
@@ -338,10 +340,10 @@ h1 em{font-style:normal;color:var(--md)}
       <h2 id="helpT">📖 Les règles de l'usine</h2>
       <h3>Le vocabulaire</h3>
       <table class="voc">
-        <tr><td>+</td><td>Le résultat d'une addition est une <b>somme</b> : 3 + 5 est la somme de 3 et de 5.</td></tr>
-        <tr><td>−</td><td>Le résultat d'une soustraction est une <b>différence</b> : 8 − 3 est la différence de 8 et de 3.</td></tr>
-        <tr><td>×</td><td>Le résultat d'une multiplication est un <b>produit</b> : 4 × 7 est le produit de 4 par 7.</td></tr>
-        <tr><td>÷</td><td>Le résultat d'une division est un <b>quotient</b> : 12 ÷ 3 est le quotient de 12 par 3.</td></tr>
+        <tr><td>+</td><td>Le résultat d'une addition est une <b>somme</b> : 3 + 5 est la somme de 3 et de 5. 3 et 5 sont les <b>termes</b>.</td></tr>
+        <tr><td>−</td><td>Le résultat d'une soustraction est une <b>différence</b> : 8 − 3 est la différence entre 8 et 3. 8 et 3 sont les <b>termes</b>.</td></tr>
+        <tr><td>×</td><td>Le résultat d'une multiplication est un <b>produit</b> : 4 × 7 est le produit de 4 et de 7. 4 et 7 sont les <b>facteurs</b>.</td></tr>
+        <tr><td>÷</td><td>Le résultat d'une division est un <b>quotient</b> : 12 ÷ 3 est le quotient de 12 par 3. 12 est le <b>dividende</b>, 3 est le <b>diviseur</b>.</td></tr>
       </table>
       <h3>L'ordre de démarrage des machines</h3>
       <div class="prio">
@@ -491,13 +493,20 @@ function draw(pool, used){
 }
 
 /* ---- Phrases : arbres de calcul ---- */
-const NAME = {'+':['la somme','et'],'−':['la différence','et'],'×':['le produit','par'],'÷':['le quotient','par']};
+const NAME = {'+':['la somme'],'−':['la différence'],'×':['le produit'],'÷':['le quotient']};
 const N = (o,a,b) => ({o,a,b});
-function nom(t){ return typeof t==='number' ? String(t) : NAME[t.o][0]+' '+deP(t.a)+' '+NAME[t.o][1]+' '+deP(t.b,NAME[t.o][1]); }
-function deP(t, link){ // « de 5 », « du produit », « de la somme » ; après « par » : « par 5 », « par la somme »
-  const s = nom(t);
-  if (link==='par') return s;
-  return s.startsWith('le ') ? 'du '+s.slice(3) : 'de '+s;
+/* Formulations du professeur (5eme_ch3_exercice2/3) :
+   « la somme de 7 et de 5 », « la différence entre 13 et 4 », « le produit de 6 et de 9 », « le quotient de 48 par 6 ».
+   Virgule avant le second élément quand le premier est lui-même un calcul :
+   « la somme du produit de 2 et de 6, et de 10 », « le quotient de la différence entre 30 et 18, par 6 ». */
+function deP(t){ const s = nom(t); return s.startsWith('le ') ? 'du '+s.slice(3) : 'de '+s; } // « de 5 », « du produit », « de la somme »
+function nom(t){
+  if (typeof t==='number') return String(t);
+  const v = typeof t.a==='number' ? '' : ',';
+  if (t.o==='+') return 'la somme '+deP(t.a)+v+' et '+deP(t.b);
+  if (t.o==='×') return 'le produit '+deP(t.a)+v+' et '+deP(t.b);
+  if (t.o==='−') return 'la différence entre '+nom(t.a)+v+' et '+nom(t.b);
+  return 'le quotient '+deP(t.a)+v+' par '+nom(t.b);
 }
 function calc(t, parent, side){
   if (typeof t==='number') return String(t);
@@ -547,7 +556,7 @@ function same(x,y,comm){
 
 /* ================= Modes ================= */
 const MODES = [
-  { id:'voc', name:'L\'étiqueteuse', num:'Poste 1', short:'Vocabulaire', desc:'Somme, différence, produit, quotient : étiquette chaque caisse.', n:10 },
+  { id:'voc', name:'L\'étiqueteuse', num:'Poste 1', short:'Vocabulaire', desc:'Somme, différence, produit, quotient ; termes, facteurs : étiquette chaque caisse.', n:10 },
   { id:'ord', name:'Le pupitre', num:'Poste 2', short:'Priorités', desc:'Programme l\'ordre de démarrage des machines.', n:8 },
   { id:'pas', name:'La chaîne', num:'Poste 3', short:'Pas à pas', desc:'Fais tourner les machines et calcule ligne par ligne.', n:8 },
   { id:'phr', name:'Les commandes', num:'Poste 4', short:'Phrases', desc:'Traduis les bons de commande en calculs, et inversement.', n:8 },
@@ -585,10 +594,11 @@ function buildSeries(id){
       const o = ops[i%4];
       let a=rnd(2,20), b=rnd(2,15);
       if (o==='−' && a<=b){ [a,b]=[b+3,a]; } if (o==='÷'){ b=rnd(2,9); a=b*rnd(2,9); }
-      qs.push({kind:'voc', dir: i<5?'op2w':'w2op', o, a, b});
+      qs.push({kind:'voc', dir: i<4?'op2w':i<7?'w2op':'elt', o, a, b});
     }
-    // un peu de mélange, en gardant l'alternance des deux sens
-    const A = shuffle(qs.slice(0,5)), B = shuffle(qs.slice(5)); qs.length=0; for(let i=0;i<5;i++){ qs.push(A[i], B[i]); }
+    // un peu de mélange : les trois sortes de questions alternent (calcul → nom, nom → signe, nom des éléments)
+    const A = shuffle(qs.slice(0,4)), B = shuffle(qs.slice(4,7)), C = shuffle(qs.slice(7)); qs.length=0;
+    for(let i=0;i<4;i++){ qs.push(A[i]); if (B[i]) qs.push(B[i]); if (C[i]) qs.push(C[i]); }
   } else if (id==='ord'){
     for (let i=0;i<8;i++) qs.push({kind:'ord', s: draw(i<3?SHORT:i<6?MED:LONG, used)});
   } else if (id==='pas'){
@@ -636,8 +646,30 @@ $('#nextBtn').onclick = () => { S.i++; if (S.i<S.qs.length) ask(); else end(); }
 
 /* ---------- Poste 1 : vocabulaire ---------- */
 const VOC = {'+':{w:'somme',art:'une',op:'addition',de:'de',li:'et'},'−':{w:'différence',art:'une',op:'soustraction',de:'de',li:'et'},'×':{w:'produit',art:'un',op:'multiplication',de:'de',li:'par'},'÷':{w:'quotient',art:'un',op:'division',de:'de',li:'par'}};
+/* Les éléments utilisés (leçon 5eme_ch3_lecon1, II. Vocabulaire) */
+const ELT = [{k:'t', w:'les termes', ops:['+','−']}, {k:'f', w:'les facteurs', ops:['×']}, {k:'d', w:'le dividende et le diviseur', ops:['÷']}];
+function eltPhrase(q){
+  const V = VOC[q.o], e = q.o==='÷' ? `le dividende est ${q.a} et le diviseur est ${q.b}` : `ses ${q.o==='×'?'facteurs':'termes'} sont ${q.a} et ${q.b}`;
+  return `L'expression ${q.a} ${q.o} ${q.b} est ${V.art} ${V.w}${q.o==='÷'?' ;':','} ${e}`;
+}
+function askElt(){
+  const q = cur, good = ELT.find(x=>x.ops.includes(q.o));
+  $('#work').innerHTML = `<div class="consigne">Dans ce calcul, comment s'appellent ${q.a} et ${q.b} ?<small>Envoie la caisse vers la bonne machine.</small></div>
+    <div class="crateQ" id="crateQ">${q.a} ${q.o} ${q.b}</div>
+    <div class="bins b3">${ELT.map(x => `<button class="bin" data-k="${x.k}"><span class="sm">${x.w}</span></button>`).join('')}</div>`;
+  $$('.bin').forEach(b => b.onclick = () => {
+    if (locked) return; const ok = b.dataset.k===good.k;
+    $$('.bin').forEach(x => x.disabled = true);
+    b.classList.add(ok?'ok':'ko'); if (!ok) $(`.bin[data-k="${good.k}"]`).classList.add('ok');
+    if (ok && !reduce) $('#crateQ').classList.add('fly');
+    if (ok) fb('ok','Bien étiqueté !', eltPhrase(q)+'.');
+    else fb('ko','Mauvaise machine', `Les nombres d'une somme ou d'une différence sont les <b>termes</b>, ceux d'un produit sont les <b>facteurs</b>, et dans un quotient on parle du <b>dividende</b> et du <b>diviseur</b>.<div class="corr">→ ${eltPhrase(q)}.</div>`);
+    finish(ok, `<b>${q.a} ${q.o} ${q.b}</b> : <span class="ans">${good.w}</span>`);
+  });
+}
 function askVoc(){
   const q = cur, ops = ['+','−','×','÷'];
+  if (q.dir==='elt') return askElt();
   const crate = q.dir==='op2w' ? `${q.a} ${q.o} ${q.b}` : `${VOC[q.o].art} ${VOC[q.o].w}`;
   $('#work').innerHTML = `<div class="consigne">${q.dir==='op2w' ? 'Ce calcul est…' : 'Quel signe faut-il pour obtenir…'}<small>Envoie la caisse vers la bonne machine.</small></div>
     <div class="crateQ" id="crateQ">${crate}</div>
@@ -649,7 +681,7 @@ function askVoc(){
     $$('.bin').forEach(x => x.disabled = true);
     b.classList.add(ok?'ok':'ko'); if (!ok) $(`.bin[data-o="${q.o}"]`).classList.add('ok');
     if (ok && !reduce) $('#crateQ').classList.add('fly');
-    const V = VOC[q.o], phrase = `${q.a} ${q.o} ${q.b} est ${V.art==='une'?'la':'le'} ${V.w} ${V.de} ${q.a} ${V.li} ${q.b}`;
+    const V = VOC[q.o], phrase = `${q.a} ${q.o} ${q.b} est ${nom(N(q.o,q.a,q.b))}`;
     if (ok) fb('ok','Bien étiqueté !', `Le résultat d'une ${V.op} est ${V.art} <b>${V.w}</b> : ${phrase}.`);
     else {
       const W = VOC[o];
@@ -702,6 +734,12 @@ function clickOrd(id, el){
 }
 
 /* ---------- Poste 3 : pas à pas ---------- */
+// lignes « regroupées » : à chaque ligne, on effectue tous les calculs indépendants autorisés (ex. 4 × 3 + 2 × 5 = 12 + 10)
+function grouped(str){
+  let t = tokenize(str); const L = [txt(t)];
+  while (!done(t)){ for (const id of allowed(t)) t = reduceAt(t,id); L.push(txt(t)); }
+  return L;
+}
 function askPas(){
   const q = cur; q.toks = tokenize(q.s); q.lines = [txt(q.toks)]; q.sel = null; q.tries = 0;
   $('#work').innerHTML = `<div class="consigne" id="pasC"></div><div class="expr click" id="ex"></div>${LEG}<div id="calc"></div><div class="registre" id="reg"></div>`;
@@ -712,8 +750,9 @@ function drawPas(newLine){
   $('#reg').innerHTML = q.lines.map((l,i)=>`<div class="rl ${i===q.lines.length-1&&newLine?'new':''} ${done(q.toks)&&i===q.lines.length-1?'fin':''}"><span>A =</span><span>${l}</span></div>`).join('');
   if (done(q.toks)){
     $('#ex').innerHTML = `<span class="n">${q.toks[0].v}</span>`; $('#pasC').innerHTML = 'Calcul terminé !'; $('#calc').innerHTML = '';
-    if (!q.err) fb('ok','Production parfaite !', `Toutes les machines ont tourné dans le bon ordre : A = <b>${q.toks[0].v}</b>.`);
-    else fb('ko','Terminé, avec des erreurs en route', `Le résultat est bien A = <b>${q.toks[0].v}</b>. Relis les lignes du registre pour voir l'ordre.`);
+    const G = grouped(q.s), gNote = G.length < q.lines.length ? `<div class="corr">💡 Comme dans le cours, on peut aussi effectuer sur la même ligne les calculs qui ne dépendent pas l'un de l'autre :<br>A = ${G.join('<br>A = ')}</div>` : '';
+    if (!q.err) fb('ok','Production parfaite !', `Toutes les machines ont tourné dans le bon ordre : A = <b>${q.toks[0].v}</b>.`+gNote);
+    else fb('ko','Terminé, avec des erreurs en route', `Le résultat est bien A = <b>${q.toks[0].v}</b>. Relis les lignes du registre pour voir l'ordre.`+gNote);
     finish(!q.err, `<span class="ans">A = ${q.lines.join(' = ')}</span>`);
     return;
   }
@@ -789,7 +828,7 @@ function checkP2c(){
   } else {
     let why = `Le premier mot, « ${NAME[q.t.o][0]} », indique la <b>dernière</b> opération à faire : le calcul doit se terminer par un ${q.t.o}.`;
     if (flat(u)===flat(q.t)) why = 'Les nombres et les signes sont bons, mais les <b>parenthèses</b> ne vont pas : sans elles, × et ÷ passent avant + et −.';
-    else if (same(u,q.t,'all')) why = 'Attention à l\'<b>ordre</b> des nombres : « la différence de 9 et de 4 » s\'écrit 9 − 4, « le quotient de 12 par 3 » s\'écrit 12 ÷ 3.';
+    else if (same(u,q.t,'all')) why = 'Attention à l\'<b>ordre</b> des nombres : « la différence entre 9 et 4 » s\'écrit 9 − 4, « le quotient de 12 par 3 » s\'écrit 12 ÷ 3.';
     fb('ko','Commande non conforme', why+`<div class="corr">→ ${good}</div>`);
   }
   finish(ok, `« ${cap(nom(q.t))} » : <span class="ans">${good}</span>`);

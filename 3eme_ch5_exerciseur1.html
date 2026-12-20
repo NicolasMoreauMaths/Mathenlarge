@@ -519,18 +519,20 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
       </div>
     </div>
     <div class="meth">
-      <div><h4>Calculer l'hypoténuse</h4>On <b>additionne</b> les carrés :<br><span class="mono">BC² = 6² + 8² = 36 + 64 = 100</span><br><span class="mono">BC = √100 = 10</span></div>
-      <div><h4>Calculer un côté de l'angle droit</h4>On <b>soustrait</b> :<br><span class="mono">AB² = BC² − AC²</span><br><span class="mono">AB² = 13² − 5² = 169 − 25 = 144</span> donc <span class="mono">AB = 12</span></div>
+      <div><h4>Calculer l'hypoténuse</h4>On <b>additionne</b> les carrés :<br><span class="mono">BC² = AB² + AC²</span><br><span class="mono">BC² = 6² + 8² = 36 + 64 = 100</span><br><span class="mono">BC = √100 = 10</span></div>
+      <div><h4>Calculer un côté de l'angle droit</h4>On écrit d'abord l'égalité de Pythagore, puis on <b>soustrait</b> :<br><span class="mono">BC² = AB² + AC²</span><br><span class="mono">AB² = BC² − AC²</span><br><span class="mono">AB² = 13² − 5² = 169 − 25 = 144</span><br><span class="mono">AB = √144 = 12</span></div>
       <div><h4>Carré et racine carrée</h4><span class="mono">7² = 7 × 7 = 49</span> donc <span class="mono">√49 = 7</span>.<br>Encadrer : <span class="mono">25 &lt; 30 &lt; 36</span> donc <span class="mono">5 &lt; √30 &lt; 6</span>.</div>
-      <div><h4>Arrondir</h4><span class="mono">√30 = 5,477…</span> au dixième : on regarde le chiffre suivant (7). Il vaut 5 ou plus, donc <span class="mono">√30 ≈ 5,5</span>.</div>
+      <div><h4>Valeur approchée</h4>Quand le nombre n'est pas un carré parfait, on utilise la <b>calculatrice</b> : <span class="mono">√30 ≈ 5,477…</span><br>Au dixième : on regarde le chiffre suivant (7). Il vaut 5 ou plus, donc <span class="mono">√30 ≈ 5,5</span>.</div>
     </div>
-    <h3>Modèle de rédaction (type brevet)</h3>
+    <h3>Modèle de rédaction</h3>
     <ol class="model">
-      <li>Le triangle ABC est rectangle en A, donc d'après le théorème de Pythagore :</li>
+      <li><b>On a :</b> le triangle ABC est rectangle en A ; AB = 6 cm ; AC = 9 cm ; Hypoténuse : [BC]</li>
+      <li><b>Or :</b> d'après le théorème de Pythagore :</li>
       <li>BC² = AB² + AC²</li>
-      <li>BC² = 6² + 8²</li>
-      <li>BC² = 36 + 64 = 100</li>
-      <li>BC = √100 = 10 cm</li>
+      <li>BC² = 6² + 9²</li>
+      <li>BC² = 36 + 81 = 117</li>
+      <li>BC = √117 ≈ 10,8</li>
+      <li><b>Donc :</b> BC a pour valeur exacte √117 cm et vaut environ 10,8 cm au dixième.</li>
     </ol>
   </div>
 </div>
@@ -1066,28 +1068,32 @@ function genRed(i,hard){
   const [f,lv]= hard ? [pick(['hyp','leg']),pick([0,1,2])] : plan[i%5];
   const g=genRT(f,lv), t=g.t;
   const H=t.seg('PQ');
-  const intro=`Le triangle ${t.name} est rectangle en ${t.R}, donc d'après le théorème de Pythagore :`;
+  const known=['RP','RQ','PQ'].filter(k=>k!==g.unk);
+  // rédaction du professeur : On a / Or / lignes de calcul / Donc
+  const onA=`<b>On a :</b> le triangle ${t.name} est rectangle en ${t.R} ; ${known.map(k=>`${t.seg(k)} = ${fmt(t.len(k))} cm`).join(' ; ')} ; Hypoténuse : [${H}]`;
+  const orTxt=`<b>Or :</b> d'après le théorème de Pythagore :`;
   const m=s=>`<span class="m">${s}</span>`;
   const fin = v => g.exact ? `= ${fmt(v)}` : `≈ ${fmt(g.e)}`;
+  const donc = (X,rad,v) => g.exact ? `<b>Donc :</b> ${X} a pour valeur exacte ${fmt(v)} cm.` : `<b>Donc :</b> ${X} a pour valeur exacte √${fmt(rad)} cm et vaut environ ${fmt(g.e)} cm ${RT[g.d]}.`;
   let cards, traps;
   if (f==='hyp'){
     const A=t.seg('RP'), B=t.seg('RQ'), x=t.a, y=t.b, Sm=r6(x*x+y*y);
-    cards=[intro, m(`${H}² = ${A}² + ${B}²`), m(`${H}² = ${fmt(x)}² + ${fmt(y)}²`), m(`${H}² = ${fmt(sq(x))} + ${fmt(sq(y))} = ${fmt(Sm)}`), m(`${H} = √${fmt(Sm)} ${fin(t.c)} cm`)];
+    cards=[onA, `${orTxt} ${m(`${H}² = ${A}² + ${B}²`)}`, m(`${H}² = ${fmt(x)}² + ${fmt(y)}²`), m(`${H}² = ${fmt(sq(x))} + ${fmt(sq(y))} = ${fmt(Sm)}`), m(`${H} = √${fmt(Sm)} ${fin(t.c)}`), donc(H,Sm,t.c)];
     traps=shuffle([
       {t:m(`${H}² = ${A}² − ${B}²`), why:`Pour calculer l'hypoténuse, on <b>additionne</b> les carrés des deux autres côtés.`},
       {t:m(`${H} = ${fmt(x)} + ${fmt(y)} = ${fmt(x+y)} cm`), why:`On n'additionne pas les longueurs, mais leurs <b>carrés</b>.`},
       {t:m(`${H}² = ${fmt(2*x)} + ${fmt(2*y)}`), why:`${fmt(x)}² veut dire ${fmt(x)} × ${fmt(x)}, et non 2 × ${fmt(x)}.`},
-      {t:`D'après la réciproque du théorème de Pythagore :`, why:`La <b>réciproque</b> sert à prouver qu'un triangle est rectangle. Ici, on le sait déjà : on utilise le <b>théorème</b>.`},
+      {t:`<b>Or :</b> d'après la réciproque du théorème de Pythagore :`, why:`La <b>réciproque</b> sert à prouver qu'un triangle est rectangle. Ici, on le sait déjà : on utilise le <b>théorème</b>.`},
       {t:m(`${H} = ${fmt(Sm)} cm`), why:`${fmt(Sm)}, c'est ${H}², pas ${H} : il faut prendre la <b>racine carrée</b>.`}
     ]).slice(0,2);
   } else {
     const X=t.seg(g.unk), o=g.unk==='RP'?'RQ':'RP', Y=t.seg(o), c=t.c, y=t.len(o), D=r6(c*c-y*y);
-    cards=[intro, m(`${H}² = ${X}² + ${Y}²`), m(`${X}² = ${H}² − ${Y}²`), m(`${X}² = ${fmt(c)}² − ${fmt(y)}²`), m(`${X}² = ${fmt(sq(c))} − ${fmt(sq(y))} = ${fmt(D)}`), m(`${X} = √${fmt(D)} ${fin(g.value)} cm`)];
+    cards=[onA, `${orTxt} ${m(`${H}² = ${X}² + ${Y}²`)}`, m(`${X}² = ${H}² − ${Y}²`), m(`${X}² = ${fmt(c)}² − ${fmt(y)}²`), m(`${X}² = ${fmt(sq(c))} − ${fmt(sq(y))} = ${fmt(D)}`), m(`${X} = √${fmt(D)} ${fin(g.value)}`), donc(X,D,g.value)];
     traps=shuffle([
       {t:m(`${X}² = ${H}² + ${Y}²`), why:`${X} n'est pas l'hypoténuse : pour un côté de l'angle droit, on <b>soustrait</b>.`},
       {t:m(`${X}² = ${Y}² − ${H}²`), why:`La soustraction est à l'envers : le carré de l'hypoténuse est le plus grand, il vient en premier.`},
       {t:m(`${X} = ${fmt(c)} − ${fmt(y)} = ${fmt(c-y)} cm`), why:`On ne soustrait pas les longueurs, mais leurs <b>carrés</b>.`},
-      {t:`D'après la réciproque du théorème de Pythagore :`, why:`La <b>réciproque</b> sert à prouver qu'un triangle est rectangle. Ici, on le sait déjà : on utilise le <b>théorème</b>.`},
+      {t:`<b>Or :</b> d'après la réciproque du théorème de Pythagore :`, why:`La <b>réciproque</b> sert à prouver qu'un triangle est rectangle. Ici, on le sait déjà : on utilise le <b>théorème</b>.`},
       {t:m(`${X} = ${fmt(D)} cm`), why:`${fmt(D)}, c'est ${X}², pas ${X} : il faut prendre la <b>racine carrée</b>.`}
     ]).slice(0,2);
   }
@@ -1285,16 +1291,25 @@ function diagRT(unkIsHyp,k1,k2,value,e,d,name,u){
   if (!unkIsHyp && u>=k1) return `Un côté de l'angle droit est toujours plus court que l'hypoténuse (${fmt(k1)}).`;
   return '';
 }
-function rtSteps(nm,v,unk,exact,e,unit){
-  const U=unit?' '+unit:'';
-  if (unk==='c'){ const Sm=r6(v.a*v.a+v.b*v.b);
-    return [`D'après le théorème de Pythagore : <b>${nm.c}² = ${nm.a}² + ${nm.b}²</b>`,
-      `${nm.c}² = ${fmt(v.a)}² + ${fmt(v.b)}² = ${fmt(sq(v.a))} + ${fmt(sq(v.b))} = ${fmt(Sm)}`,
-      `<span class="res">${nm.c} = √${fmt(Sm)} ${exact?'= '+fmt(v.c):'≈ '+fmt(e)}${U}</span>`]; }
-  const o=unk==='a'?'b':'a', D=r6(v.c*v.c-v[o]*v[o]);
-  return [`D'après le théorème de Pythagore : <b>${nm.c}² = ${nm.a}² + ${nm.b}²</b>`,
-    `donc ${nm[unk]}² = ${nm.c}² − ${nm[o]}² = ${fmt(v.c)}² − ${fmt(v[o])}² = ${fmt(sq(v.c))} − ${fmt(sq(v[o]))} = ${fmt(D)}`,
-    `<span class="res">${nm[unk]} = √${fmt(D)} ${exact?'= '+fmt(v[unk]):'≈ '+fmt(e)}${U}</span>`];
+/* Rédaction du professeur (4eme_ch3_lecon1, 4eme_ch3_exercice1-3) :
+   On a : le triangle … est rectangle en …, données, Hypoténuse : […]
+   Or : d'après le théorème de Pythagore, puis les lignes de calcul
+   Donc : … a pour valeur exacte √… cm et vaut environ … cm au dixième. */
+function rtSteps(nm,v,unk,exact,e,unit,o={}){
+  const U=unit?' '+unit:'', L=[];
+  if (o.onA) L.push(`<b>On a :</b> ${o.onA}`);
+  L.push(`<b>Or :</b> d'après le théorème de Pythagore :`);
+  let X, rad, val;
+  if (unk==='c'){ const Sm=r6(v.a*v.a+v.b*v.b); X=nm.c; rad=Sm; val=v.c;
+    L.push(`<b>${nm.c}² = ${nm.a}² + ${nm.b}²</b>`, `${nm.c}² = ${fmt(v.a)}² + ${fmt(v.b)}²`, `${nm.c}² = ${fmt(sq(v.a))} + ${fmt(sq(v.b))} = ${fmt(Sm)}`); }
+  else { const oo=unk==='a'?'b':'a', D=r6(v.c*v.c-v[oo]*v[oo]); X=nm[unk]; rad=D; val=v[unk];
+    L.push(`<b>${nm.c}² = ${nm.a}² + ${nm.b}²</b>`, `${nm[unk]}² = ${nm.c}² − ${nm[oo]}²`, `${nm[unk]}² = ${fmt(v.c)}² − ${fmt(v[oo])}²`, `${nm[unk]}² = ${fmt(sq(v.c))} − ${fmt(sq(v[oo]))} = ${fmt(D)}`); }
+  L.push(`${X} = √${fmt(rad)} ${exact?'= '+fmt(val):'≈ '+fmt(e)}`);
+  const d = o.d!==undefined ? o.d : decs(e);
+  const concl = o.donc ? o.donc(X,rad,val) : exact ? `${X} a pour valeur exacte ${fmt(val)}${U}.` : `${X} a pour valeur exacte √${fmt(rad)}${U} et vaut environ ${fmt(e)}${U} ${RT[d]||''}.`;
+  if (o.noDonc) return L;
+  L.push(`<span class="res"><b>Donc :</b> ${concl}</span>`);
+  return L;
 }
 const near = (u,v) => Math.abs(u-v)<1e-9;
 const nearAny = (u,v) => near(u,v) || [0,1,2].some(d=>near(u,roundTo(Math.abs(v),d)));
@@ -1308,43 +1323,60 @@ RENDER.eq = q => {
   B.insertAdjacentHTML('beforeend',`<p class="statement">${q.mark?`Sur la figure, le triangle <b>${t.name}</b> est rectangle (regarde le codage).`:`Le triangle <b>${t.name}</b> est rectangle en <b>${t.R}</b>.`}</p>`);
   const s1=stepLine(1,'Touche l\u2019hypoténuse sur la figure.'); B.appendChild(s1);
   const F=figTri(t,{mark:q.mark}); const st=stageBox(F.html,'plan'); B.appendChild(st);
-  q.help=`L'hypoténuse est le côté <b>opposé à l'angle droit</b> (celui qui ne touche pas le sommet ${q.mark?'de l\u2019angle droit':t.R}). C'est aussi le plus long côté. ${q.form==='hyp'?'Dans l\u2019égalité, son carré est seul d\u2019un côté du signe =.':'Pour un côté de l\u2019angle droit : son carré = carré de l\u2019hypoténuse − carré de l\u2019autre côté.'}`;
+  q.help=`L'hypoténuse est le côté <b>opposé à l'angle droit</b> (celui qui ne touche pas le sommet ${q.mark?'de l\u2019angle droit':t.R}). C'est aussi le plus long côté. Dans l\u2019égalité de Pythagore, son carré est seul d\u2019un côté du signe =.${q.form==='hyp'?'':' Pour un côté de l\u2019angle droit, on écrit d\u2019abord l\u2019égalité de Pythagore, puis on en déduit : son carré = carré de l\u2019hypoténuse − carré de l\u2019autre côté.'}`;
   hypPicker(st,q,F.geo,()=>{
     doneStep(s1);
     const tg=q.target, other=tg==='RP'?'RQ':'RP';
-    const s2=stepLine(2, q.form==='hyp' ? 'Écris l\u2019égalité de Pythagore : glisse ou touche les côtés.' : `Écris l'égalité qui permet de calculer <span class="seg">${t.seg(tg)}</span>.`); B.appendChild(s2);
-    const w=document.createElement('div'); B.appendChild(w);
-    const chips=shuffle(['RP','RQ','PQ']); const slots=[null,null,null];
-    w.innerHTML=`<div class="eqb">${[0,1,2].map(i=>`<span class="slot" data-i="${i}"></span><sup>2</sup>${i===0?'<span class="opr">=</span>':i===1?`<span class="opr">${q.form==='hyp'?'+':'−'}</span>`:''}`).join('')}</div><div class="chiptray" id="tray"></div><button class="go wide vbtn" id="eqGo" disabled>Valider l'égalité</button>`;
-    const paint=()=>{
-      $$('.slot',w).forEach((s,i)=>{ s.innerHTML = slots[i] ? `<button class="schip inslot" data-k="${slots[i]}">${t.seg(slots[i])}</button>` : ''; });
-      $('#tray').innerHTML = chips.filter(k=>!slots.includes(k)).map(k=>`<button class="schip" data-k="${k}">${t.seg(k)}</button>`).join('');
-      $('#eqGo').disabled = slots.includes(null);
-    };
-    paint();
-    dnd(w,{item:'.schip',target:'.slot,.chiptray',canDrag:()=>!answered,
-      onTap(it){ if(answered) return; const k=it.dataset.k, i=slots.indexOf(k); if(i>=0) slots[i]=null; else { const j=slots.indexOf(null); if(j>=0) slots[j]=k; } paint(); },
-      onDrop(it,tg){ if(answered||!tg) return; const k=it.dataset.k, from=slots.indexOf(k);
-        if (tg.classList.contains('slot')){ const j=+tg.dataset.i; if(from>=0){ slots[from]=slots[j]; } slots[j]=k; }
-        else if (from>=0) slots[from]=null; paint(); }});
-    $('#eqGo').onclick=()=>{
-      if (answered || slots.includes(null)) return;
-      let ok, diag='';
+    const A=t.seg('RP'), Bq=t.seg('RQ'), H=t.seg('PQ');
+    /* Constructeur d'égalité « □² = □² ± □² » : glisser ou toucher les côtés */
+    function builder(sfx, op, onValid){
+      const w=document.createElement('div'); B.appendChild(w);
+      const chips=shuffle(['RP','RQ','PQ']); const slots=[null,null,null];
+      w.innerHTML=`<div class="eqb">${[0,1,2].map(i=>`<span class="slot" data-i="${i}"></span><sup>2</sup>${i===0?'<span class="opr">=</span>':i===1?`<span class="opr">${op}</span>`:''}`).join('')}</div><div class="chiptray" id="tray${sfx}"></div><button class="go wide vbtn" id="eqGo${sfx}" disabled>Valider l'égalité</button>`;
+      let locked=false;
+      const paint=()=>{
+        $$('.slot',w).forEach((s,i)=>{ s.innerHTML = slots[i] ? `<button class="schip inslot" data-k="${slots[i]}">${t.seg(slots[i])}</button>` : ''; });
+        $('#tray'+sfx).innerHTML = chips.filter(k=>!slots.includes(k)).map(k=>`<button class="schip" data-k="${k}">${t.seg(k)}</button>`).join('');
+        $('#eqGo'+sfx).disabled = slots.includes(null);
+      };
+      paint();
+      dnd(w,{item:'.schip',target:'.slot,.chiptray',canDrag:()=>!answered&&!locked,
+        onTap(it){ if(answered||locked) return; const k=it.dataset.k, i=slots.indexOf(k); if(i>=0) slots[i]=null; else { const j=slots.indexOf(null); if(j>=0) slots[j]=k; } paint(); },
+        onDrop(it,tg2){ if(answered||locked||!tg2) return; const k=it.dataset.k, from=slots.indexOf(k);
+          if (tg2.classList.contains('slot')){ const j=+tg2.dataset.i; if(from>=0){ slots[from]=slots[j]; } slots[j]=k; }
+          else if (from>=0) slots[from]=null; paint(); }});
+      $('#eqGo'+sfx).onclick=()=>{ if (answered || locked || slots.includes(null)) return; locked=true; $('#eqGo'+sfx).classList.add('hidden'); $('#tray'+sfx).classList.add('hidden'); onValid(slots.slice(), w, want=>{ slots.splice(0,3,...want); paint(); }); };
+    }
+    const pyth=`${H}² = ${A}² + ${Bq}²`;
+    const s2=stepLine(2, q.form==='hyp' ? 'Écris l\u2019égalité de Pythagore : glisse ou touche les côtés.' : 'Écris d\u2019abord l\u2019égalité de Pythagore : glisse ou touche les côtés.'); B.appendChild(s2);
+    builder('a','+',(sl,w,fix)=>{
+      const okA = sl[0]==='PQ';
+      $$('.slot',w).forEach((s,i)=>s.classList.add(okA?'okk':(i===0?'kok':'okk')));
+      const diagA = okA ? '' : `Le carré <b>seul</b> d'un côté du signe =, c'est celui de l'<b>hypoténuse</b> [${H}], le plus long côté.`;
+      const stepsBase=[`<b>On a :</b> le triangle ${t.name} est rectangle en ${t.R} ; Hypoténuse : [${H}]`, `<b>Or :</b> d'après le théorème de Pythagore : <b>${pyth}</b>`];
       if (q.form==='hyp'){
-        ok = slots[0]==='PQ';
-        if (!ok) diag=`Le carré <b>seul</b> d'un côté du signe =, c'est celui de l'<b>hypoténuse</b> [${t.seg('PQ')}], le plus long côté.`;
-      } else {
-        ok = slots[0]===tg && slots[1]==='PQ' && slots[2]===other;
-        if (slots[0]!==tg) diag=`On cherche <b>${t.seg(tg)}</b> : c'est son carré qui doit être seul à gauche du signe =.`;
-        else if (slots[2]==='PQ') diag=`La soustraction est à l'envers : on part du carré de l'<b>hypoténuse</b> (le plus grand), puis on retire l'autre carré.`;
+        conclude(okA,{okTxt:pyth, steps:stepsBase, diag:diagA, koTxt:'Égalité incorrecte.', recap:`${t.name} rect. en ${t.R} : ${pyth}`, your:`${t.seg(sl[0])}² = ${t.seg(sl[1])}² + ${t.seg(sl[2])}²`});
+        return;
       }
-      $$('.slot',w).forEach((s,i)=>{ const good = q.form==='hyp' ? (i===0?slots[0]==='PQ':(slots[0]==='PQ')) : (i===0?slots[0]===tg:i===1?slots[1]==='PQ':slots[2]===other); s.classList.add(good?'okk':'kok'); });
-      const A=t.seg('RP'), Bq=t.seg('RQ'), H=t.seg('PQ');
-      const steps=[`Le triangle est rectangle en ${t.R} : l'hypoténuse est <b>[${H}]</b>, le côté en face.`, `<b>${H}² = ${A}² + ${Bq}²</b>`];
-      if (q.form==='leg') steps.push(`<span class="res">donc ${t.seg(tg)}² = ${H}² − ${t.seg(other)}²</span>`);
-      const res = q.form==='hyp' ? `${H}² = ${A}² + ${Bq}²` : `${t.seg(tg)}² = ${H}² − ${t.seg(other)}²`;
-      conclude(ok,{okTxt:res, steps, diag, koTxt:'Égalité incorrecte.', recap:`${t.name} rect. en ${t.R} : ${res}`, your:`${t.seg(slots[0])}² = ${t.seg(slots[1])}² ${q.form==='hyp'?'+':'−'} ${t.seg(slots[2])}²`});
-    };
+      // côté de l'angle droit : on écrit d'abord l'égalité de Pythagore, puis on la transforme
+      const note=document.createElement('div'); w.appendChild(note);
+      if (okA){ note.className='note good'; note.innerHTML=`✓ ${pyth} : c'est bien l'égalité de Pythagore.`; }
+      else {
+        note.className='note bad'; note.innerHTML=`${diagA}<br>L'égalité de Pythagore est : <b>${pyth}</b>.`;
+        fix(['PQ','RP','RQ']); $$('.slot',w).forEach(s=>{ s.classList.remove('kok'); s.classList.add('okk'); });
+      }
+      doneStep(s2);
+      const s3=stepLine(3,`Déduis-en l'égalité qui permet de calculer <span class="seg">${t.seg(tg)}</span>.`); B.appendChild(s3);
+      builder('b','−',(sl2,w2)=>{
+        const okB = sl2[0]===tg && sl2[1]==='PQ' && sl2[2]===other;
+        let diag = okA ? '' : diagA+'<br>';
+        if (sl2[0]!==tg) diag+=`On cherche <b>${t.seg(tg)}</b> : c'est son carré qui doit être seul à gauche du signe =.`;
+        else if (sl2[2]==='PQ') diag+=`La soustraction est à l'envers : on part du carré de l'<b>hypoténuse</b> (le plus grand), puis on retire l'autre carré.`;
+        $$('.slot',w2).forEach((s,i)=>{ const good = i===0?sl2[0]===tg:i===1?sl2[1]==='PQ':sl2[2]===other; s.classList.add(good?'okk':'kok'); });
+        const res=`${t.seg(tg)}² = ${H}² − ${t.seg(other)}²`;
+        conclude(okA&&okB,{okTxt:`${pyth}, donc ${res}`, steps:[...stepsBase, `<span class="res">donc ${res}</span>`], diag, koTxt: okB?'L\u2019égalité de Pythagore était incorrecte.':'Égalité incorrecte.', recap:`${t.name} rect. en ${t.R} : ${pyth}, donc ${res}`, your: okA?`${t.seg(sl2[0])}² = ${t.seg(sl2[1])}² − ${t.seg(sl2[2])}²`:'égalité de Pythagore'});
+      });
+    });
   });
 };
 
@@ -1460,7 +1492,7 @@ RENDER.enc = q => {
   B.insertAdjacentHTML('beforeend',`<p class="statement">Plante le piquet ${radH(n)} sur la droite graduée, entre les deux ${ten?'dixièmes':'entiers'} qui l'encadrent.</p>`);
   const st=stageBox('<div id="nlh"></div>'); B.appendChild(st);
   const nl=numberLine($('#nlh'),{from,to,step,n,flag:'√'+n});
-  q.help = ten ? `√${n} est entre ${k} et ${k+1}. Pour trouver les dixièmes, calcule des carrés : par exemple ${fmt(k+.5)}² = ${fmt(sq(k+.5))}. Touche les graduations !` : `Cherche deux entiers qui se suivent dont les carrés encadrent ${n}. Touche les graduations pour voir leurs carrés.`;
+  q.help = ten ? `√${n} est entre ${k} et ${k+1}. Ici, pas de calculatrice : pour trouver les dixièmes, calcule des carrés, par exemple ${fmt(k+.5)}² = ${fmt(sq(k+.5))}. Touche les graduations ! (Pour une valeur approchée, la méthode du cours reste la calculatrice.)` : `Cherche deux entiers qui se suivent dont les carrés encadrent ${n}. Touche les graduations pour voir leurs carrés.`;
   const go=document.createElement('button'); go.className='go wide vbtn'; go.textContent='Valider l\u2019emplacement'; B.appendChild(go);
   go.onclick=()=>{
     if (answered) return;
@@ -1471,7 +1503,7 @@ RENDER.enc = q => {
     let diag='';
     if (!ok){ const s1=sq(plo), s2=sq(phi); diag = s2<n ? `${fmt(phi)}² = ${fmt(s2)}, c'est encore plus petit que ${n} : √${n} est plus loin à droite.` : s1>n ? `${fmt(plo)}² = ${fmt(s1)}, c'est déjà plus grand que ${n} : √${n} est plus à gauche.` : ''; }
     conclude(ok,{okTxt:`${fmt(lo)} < √${n} < ${fmt(hi)}`, koTxt:`Tu as placé √${n} entre ${fmt(plo)} et ${fmt(phi)}.`, diag,
-      steps:[`${fmt(lo)}² = ${fmt(sq(lo))} et ${fmt(hi)}² = ${fmt(sq(hi))}`,`${fmt(sq(lo))} < ${n} < ${fmt(sq(hi))}`,`<span class="res">donc ${fmt(lo)} < √${n} < ${fmt(hi)}</span>`],
+      steps:[`${fmt(lo)}² = ${fmt(sq(lo))} et ${fmt(hi)}² = ${fmt(sq(hi))}`,`${fmt(sq(lo))} < ${n} < ${fmt(sq(hi))}`,`<span class="res">donc ${fmt(lo)} < √${n} < ${fmt(hi)}</span>`,`Pour une valeur approchée, on utilise la calculatrice : √${n} = ${fmt(truncTo(r,3))}…`],
       recap:`${fmt(lo)} < √${n} < ${fmt(hi)}`, your:`entre ${fmt(plo)} et ${fmt(phi)}`});
   };
 };
@@ -1550,14 +1582,14 @@ RENDER.rt = q => {
   const s1=stepLine(1,'Repère l\u2019hypoténuse : touche-la sur la figure.'); B.appendChild(s1);
   const F=figTri(t,{labels:lab}); const st=stageBox(F.html,'plan'); B.appendChild(st);
   const nm={a:t.seg('RP'),b:t.seg('RQ'),c:H}, v={a:t.a,b:t.b,c:t.c}, key={RP:'a',RQ:'b',PQ:'c'}[unk];
-  q.help = unk==='PQ' ? `${H} est l'hypoténuse : ${H}² = ${nm.a}² + ${nm.b}². Remplace par les longueurs, calcule, puis prends la racine carrée.` : `${t.seg(unk)} est un côté de l'angle droit. Pars de ${H}² = ${nm.a}² + ${nm.b}², donc ${t.seg(unk)}² = ${H}² − ${t.seg(unk==='RP'?'RQ':'RP')}². On <b>soustrait</b> !`;
+  q.help = unk==='PQ' ? `On a : le triangle ${t.name} est rectangle en ${t.R}, l'hypoténuse est [${H}]. Or : d'après le théorème de Pythagore : ${H}² = ${nm.a}² + ${nm.b}². Remplace par les longueurs, calcule, puis prends la racine carrée${q.exact?'':' (à la calculatrice pour la valeur approchée)'}.` : `On a : le triangle ${t.name} est rectangle en ${t.R}, l'hypoténuse est [${H}]. Or : d'après le théorème de Pythagore : ${H}² = ${nm.a}² + ${nm.b}², donc ${t.seg(unk)}² = ${H}² − ${t.seg(unk==='RP'?'RQ':'RP')}². On <b>soustrait</b> !`;
   hypPicker(st,q,F.geo,()=>{
     doneStep(s1);
     B.appendChild(stepLine(2,`Calcule ${t.seg(unk)}${q.exact?'':' (arrondi '+RT[q.d]+')'}.`));
     answerRow(B,{label:t.seg(unk)+(q.exact?' =':' ≈'),unit:'cm',onSubmit:u=>{
       const ok=near(u,q.e);
       const diag = ok ? '' : (unk==='PQ' ? diagRT(true,t.a,t.b,q.value,q.e,q.d,H,u) : diagRT(false,t.c,t.len(unk==='RP'?'RQ':'RP'),q.value,q.e,q.d,t.seg(unk),u));
-      const steps=[`Le triangle ${t.name} est rectangle en ${t.R}, son hypoténuse est [${H}].`, ...rtSteps(nm,v,key,q.exact,q.e,'cm')];
+      const steps=rtSteps(nm,v,key,q.exact,q.e,'cm',{d:q.d, onA:`le triangle ${t.name} est rectangle en ${t.R} ; ${known.map(k=>`${t.seg(k)} = ${fmt(t.len(k))} cm`).join(' ; ')} ; Hypoténuse : [${H}]`});
       const res=`${t.seg(unk)} ${q.exact?'=':'≈'} ${fmt(q.e)} cm`;
       conclude(ok,{okTxt:res, koTxt:`Tu as répondu ${fmt(u)} cm.`, diag, steps, recap:`${t.name} : ${res}`, your:'tu as mis '+fmt(u), after:okk=>{
         const g=st.querySelector(`[data-lab="${unk}"] .lab`); if (g){ g.classList.remove('unk'); g.classList.add('got'); const tx=g.querySelector('text'); tx.textContent=fmt(q.e)+' cm'; const w=Math.max(30,tx.textContent.length*8.7+16); const rr=g.querySelector('rect'); rr.setAttribute('width',w); rr.setAttribute('x',-w/2); }
@@ -1582,12 +1614,12 @@ RENDER.pb = q => {
   for (const k in lab){ const isU = k===unkK; h+=`<g data-lab="${k}">${pill(lab[k][0],lab[k][1], isU?'?':fmt(val[k])+' '+unitTxt, isU?'unk':'')}</g>`; }
   h+=`<g class="fx"></g></svg>`;
   const st=stageBox(h); B.appendChild(st);
-  q.help=`${ctx.tri} est rectangle ${ctx.rw}. Son hypoténuse est ${ctx.cw}. Écris l'égalité de Pythagore avec ces longueurs.${q.B?' Attention : le faîte est au-dessus du <b>milieu</b> de la base.':''}${q.saving?' Calcule d\u2019abord la diagonale, puis compare avec le trajet qui longe deux côtés.':''}`;
+  q.help=`On a : ${ctx.tri[0].toLowerCase()+ctx.tri.slice(1)} est rectangle ${ctx.rw}. Son hypoténuse est ${ctx.cw}. Or : d'après le théorème de Pythagore… écris l'égalité de Pythagore avec ces longueurs.${q.B?' Attention : le faîte est au-dessus du <b>milieu</b> de la base.':''}${q.saving?' Calcule d\u2019abord la diagonale, puis compare avec le trajet qui longe deux côtés.':''}`;
   hypPicker(st,q,{V},()=>{
     doneStep(s1);
     B.appendChild(stepLine(2, q.saving?'Calcule la distance économisée.':'Calcule la longueur demandée.'));
     answerRow(B,{label:'Réponse :',unit:unitTxt,onSubmit:u=>{
-      const ok=near(u,q.e) || (q.saving && near(u, r6(q.a+q.b-roundTo(q.c,q.d))));
+      const ok=near(u,q.e) || !!(q.saving && near(u, r6(q.a+q.b-roundTo(q.c,q.d))));
       let diag='';
       if (!ok){
         if (q.saving && nearAny(u,q.c)) diag=`Tu as calculé la diagonale (≈ ${fmt(roundTo(q.c,1))} m). La question demande combien de mètres Tom <b>économise</b> : ${q.a} + ${q.b} − diagonale.`;
@@ -1596,12 +1628,14 @@ RENDER.pb = q => {
         else if (q.saving) diag = nearAny(u,q.a+q.b+q.c) ? 'Tu as tout additionné. Il faut <b>retirer</b> la diagonale au trajet qui longe deux côtés.' : '';
         else diag = q.unk==='c' ? diagRT(true,q.a,q.b,q.value,q.e,q.d,ctx.nm.c,u) : diagRT(false,q.c,q.unk==='a'?q.b:q.a,q.value,q.e,q.d,ctx.nm[q.unk],u);
       }
-      const steps=[`${ctx.tri} est rectangle ${ctx.rw} : son hypoténuse est ${ctx.cw}.`];
+      const known=['a','b','c'].filter(k=>k!==q.unk && !(k==='a'&&q.hideA)).map(k=>`${ctx.nm[k]} = ${fmt(q[k])} ${unitTxt}`);
+      const steps=[];
       if (q.B) steps.push(`Le faîte est au-dessus du milieu : demi-base = ${fmt(q.B)} ÷ 2 = ${fmt(q.a)} m.`);
-      const vv={a:q.a,b:q.b,c:q.c};
-      if (q.saving){ const ex=isTenth(q.c); steps.push(...rtSteps(ctx.nm,vv,'c',ex,roundTo(q.c,2),'m').map(s=>s.replace('class="res"','')));
+      const vv={a:q.a,b:q.b,c:q.c}, onA=`${ctx.tri[0].toLowerCase()+ctx.tri.slice(1)} est rectangle ${ctx.rw} ; ${known.join(' ; ')}${q.hideA?` ; ${ctx.nm.a} = ${fmt(q.a)} ${unitTxt}`:''} ; Hypoténuse : ${ctx.cw}`;
+      const art=w=>/^[aeéèêiouh]/i.test(w)?'l\u2019'+w:(['câble','chevron','mât','sol','pied'].includes(w)?'le ':'la ')+w;
+      if (q.saving){ const ex=isTenth(q.c); steps.push(...rtSteps(ctx.nm,vv,'c',ex,roundTo(q.c,2),'m',{onA,d:2,donc:(X,rad,val)=>`${art(X)} mesure ${ex?fmt(val):'environ '+fmt(roundTo(q.c,2))} m${ex?'':' au centième'}.`}).map(s=>s.replace('class="res"','')));
         steps.push(`<span class="res">Économie : ${q.a} + ${q.b} − ${ex?fmt(q.c):fmt(roundTo(q.c,2))} ${q.exact?'=':'≈'} ${fmt(q.e)} m</span>`); }
-      else steps.push(...rtSteps(ctx.nm,vv,q.unk,q.exact,q.e,unitTxt));
+      else steps.push(...rtSteps(ctx.nm,vv,q.unk,q.exact,q.e,unitTxt,{onA,d:q.d,donc:(X,rad,val)=>`${art(X)} mesure ${q.exact?fmt(val):'environ '+fmt(q.e)} ${unitTxt}${q.exact?'':' '+RT[q.d]}.`}));
       const res = q.saving ? `Économie ${q.exact?'=':'≈'} ${fmt(q.e)} m` : `${ctx.nm[q.unk]} ${q.exact?'=':'≈'} ${fmt(q.e)} ${unitTxt}`;
       conclude(ok,{okTxt:res, koTxt:`Tu as répondu ${fmt(u)} ${unitTxt}.`, diag, steps, recap:res, your:'tu as mis '+fmt(u)});
     }});
@@ -1620,7 +1654,7 @@ RENDER.red = q => {
   const byId=id=>all.find(c=>c.id===id);
   const w=document.createElement('div'); B.appendChild(w);
   w.innerHTML=`<div class="red" id="rslots"></div><div class="rpool" id="rpool"></div><button class="go wide vbtn" id="redGo" disabled>Valider ma rédaction</button>`;
-  q.help='Une rédaction suit toujours le même plan : on cite le triangle rectangle et le théorème, on écrit l\u2019égalité avec les lettres, on remplace par les nombres, on calcule, puis on conclut (racine carrée).';
+  q.help='Une rédaction suit toujours le même plan : <b>On a :</b> le triangle rectangle, les données, l\u2019hypoténuse. <b>Or :</b> d\u2019après le théorème de Pythagore, l\u2019égalité avec les lettres, puis on remplace par les nombres, on calcule et on prend la racine carrée. <b>Donc :</b> on conclut avec la valeur exacte (et la valeur approchée) et l\u2019unité.';
   const paint=()=>{
     $('#rslots').innerHTML=slots.map((id,i)=>`<div class="rslot" data-i="${i}"><span class="num">${i+1}</span>${id?`<button class="rcard" data-id="${id}">${byId(id).t}</button>`:'<span class="empty">dépose une étiquette ici</span>'}</div>`).join('');
     $('#rpool').innerHTML='<div class="plab">étiquettes</div>'+order.filter(id=>!slots.includes(id)).map(id=>`<button class="rcard" data-id="${id}">${byId(id).t}</button>`).join('');
@@ -1641,7 +1675,7 @@ RENDER.red = q => {
     $$('#rpool .rcard',w).forEach(c=>{ if(byId(c.dataset.id).ok<0) c.classList.add('trap'); });
     let diag='';
     if (traps.length) diag=traps.map(c=>`Piège : « ${c.t} » — ${c.why}`).join('<br>');
-    else if (!ok) diag='Les bonnes étiquettes sont là, mais pas dans le bon ordre. Plan : triangle rectangle et théorème → égalité avec les lettres → nombres → calcul → racine carrée.';
+    else if (!ok) diag='Les bonnes étiquettes sont là, mais pas dans le bon ordre. Plan : On a (triangle rectangle, données, hypoténuse) → Or (théorème de Pythagore, égalité avec les lettres) → nombres → calcul → racine carrée → Donc (conclusion).';
     conclude(ok,{okTxt:'Rédaction impeccable, digne du brevet.', koTxt:'La rédaction n\u2019est pas encore juste.', diag, steps:q.cards, recap:`${t.name} : ${t.seg(g.unk)} ${g.exact?'=':'≈'} ${fmt(g.e)} cm (rédaction)`, your: traps.length?'piège utilisé':'ordre'});
   };
 };
@@ -1656,6 +1690,7 @@ const hero=playground($('#heroPg'),{max:5,a:3,b:4,onChange:p=>{
 }});
 $('#pourBtn').onclick=()=>hero.pour();
 renderSite();
+window.__chantier = { state: () => ({ S, cur, answered }) };
 })();
 </script>
 </body>

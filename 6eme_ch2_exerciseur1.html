@@ -401,7 +401,7 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
 .sheet ul{padding-left:1.1em}
 .sheet .ex{display:flex;align-items:center;gap:14px;background:var(--bg2);border-radius:14px;padding:10px 12px;margin-top:6px}
 .sheet .ex svg{width:84px;flex:none}
-.sheet .ex.wide svg{width:180px}
+.sheet .ex.wide svg{width:84px}
 .xbtn{width:40px;height:40px;border-radius:50%;background:var(--bg2);font-size:1.1rem;font-weight:900}
 
 /* Responsive */
@@ -712,6 +712,8 @@ function bindPaint(host, apply){
 /* ================= Les ateliers ================= */
 const LV = ['Apprenti','Commis','Chef'];
 function shapeFor(p){ const o=['tarte','barre']; if (TAB[p]) o.push('tablette'); return pick(o); }
+// « 1 unité + 3/8 » (leçon 6eme_ch2_lecon2 : 11/8 = 1 unité + 3/8)
+function uPlus(n,d){ const q=Math.floor(n/d); return `${q} ${q>1?'unités':'unité'} + ${fr(n%d,d)}`; }
 function benchWrap(inner, tip){ return `<div class="bench">${inner}<div class="tip" id="tip">${tip||''}</div></div>`; }
 
 /* ---------- 1. Lire la vitrine ---------- */
@@ -744,7 +746,7 @@ function qLire(lv){
       if (!f) return {invalid:'Complète le numérateur (en haut) et le dénominateur (en bas).'};
       if (f.d===0) return {invalid:'Le dénominateur ne peut pas être 0 : on ne coupe pas une tarte en 0 part !'};
       const given=fr(f.n,f.d), expected=fr(n,p);
-      if (f.n*p===n*f.d){ markBoxes('#fa .box','ok'); return {ok:true, given, expected, msg: k>1 ? `En tout : ${expected} ${U.dez} = ${Math.floor(n/p)} + ${fr(n%p,p)}.` : `${U.le[0].toUpperCase()+U.le.slice(1)} est garnie à ${expected}.`, note: f.n!==n?`Tu as écrit ${given} : c'est égal à ${expected}. Bravo !`:''}; }
+      if (f.n===n && f.d===p){ markBoxes('#fa .box','ok'); return {ok:true, given, expected, msg: k>1 ? `En tout : ${expected} ${U.dez} = ${uPlus(n,p)}.` : `${U.le[0].toUpperCase()+U.le.slice(1)} est garnie à ${expected}.`}; }
       markBoxes('#fa .box','ko');
       let diag='';
       if (f.n===p && f.d===n) diag = `Tu as <b>inversé</b> : en haut le numérateur (les parts <b>prises</b>), en bas le dénominateur (les parts <b>dans l'unité</b>).`;
@@ -756,7 +758,7 @@ function qLire(lv){
       return {ok:false, given, expected, diag, steps:[
         `L'unité (${k>1?'une '+U.nom:U.le}) est coupée en <b>${p}</b> parts égales → dénominateur <b>${p}</b>.`,
         `On compte <b>${n}</b> parts garnies → numérateur <b>${n}</b>.`,
-        ...(k>1?[`${fr(n,p)} = ${fr(p*Math.floor(n/p),p)} + ${fr(n%p,p)} = ${Math.floor(n/p)} + ${fr(n%p,p)} : ${Math.floor(n/p)} ${pl(Math.floor(n/p),U.nom,U.noms)} entière${Math.floor(n/p)>1?'s':''} et ${n%p} ${pl(n%p,'part')}.`]:[]),
+        ...(k>1?[`${fr(n,p)} = ${uPlus(n,p)} : ${Math.floor(n/p)} ${pl(Math.floor(n/p),U.nom,U.noms)} entière${Math.floor(n/p)>1?'s':''} et ${n%p} ${pl(n%p,'part')}.`]:[]),
         `<span class="res">Réponse : ${fr(n,p)}</span>`]};
     },
     aid(){ marks=[...on].sort((a,b)=>a-b); paintMarks($('#work .pastries'));
@@ -772,8 +774,7 @@ function qGarnir(lv){
   let d,p,n,k=1,shape;
   if (lv===0){ d=pick([2,3,4,5,6,8]); p=d; n=rnd(1,d-1); shape=shapeFor(p); }
   else if (lv===1){
-    [d,p,shape] = pick([[2,4,'tarte'],[3,6,'tarte'],[4,8,'tarte'],[2,8,'barre'],[5,10,'barre'],[3,12,'tablette'],[4,12,'tablette'],[6,12,'tablette'],[3,9,'tablette'],[5,10,'tablette'],[4,8,'tablette'],[3,6,'barre'],[4,16,'tablette'],[5,15,'tablette'],[5,20,'tablette'],[4,20,'tablette'],[3,18,'tablette'],[6,18,'tablette']]);
-    n=rnd(1,d-1);
+    d=pick([5,6,7,8,9,10,12]); p=d; n=rnd(2,d-1); shape=shapeFor(p);
   } else { d=pick([2,3,4,5,6]); p=d; k = d<=3 ? pick([2,3]) : 2; do { n=rnd(d+1,k*d-1); } while(n%d===0); shape=pick(['tarte','barre']); }
   const g=p/d, target=n*g, U=UN[shape];
   let sep=false;
@@ -799,14 +800,14 @@ function qGarnir(lv){
       if (p!==d && c===n) diag = `Tu as garni ${n} ${pl(n,'part')}, mais ${U.le} n'est pas coupée en ${d} : elle a ${p} parts. Ici, <b>${fr(1,d)} = ${g} parts</b>.`;
       else if (c===d && target!==d) diag = `Tu as garni ${d} parts : c'est le <b>dénominateur</b>. Le nombre de parts à garnir, c'est le <b>numérateur</b>.`;
       else if (c===k*p-target) diag = `Tu as garni les parts qui devaient rester <b>vides</b> !`;
-      else if (k>1 && c===n-d*Math.floor(n/d)) diag = `${fr(n,d)} c'est plus qu'une ${U.nom} : ${fr(n,d)} = ${Math.floor(n/d)} + ${fr(n%d,d)}. Il faut d'abord garnir ${Math.floor(n/d)} ${pl(Math.floor(n/d),U.nom,U.noms)} entière${Math.floor(n/d)>1?'s':''}.`;
+      else if (k>1 && c===n-d*Math.floor(n/d)) diag = `${fr(n,d)} c'est plus qu'une ${U.nom} : ${fr(n,d)} = ${uPlus(n,d)}. Il faut d'abord garnir ${Math.floor(n/d)} ${pl(Math.floor(n/d),U.nom,U.noms)} entière${Math.floor(n/d)>1?'s':''}.`;
       else diag = `Tu as garni <b>${c}</b> ${pl(c,'part')}, il en fallait <b>${target}</b>.`;
       return {ok:false, given, expected, diag, steps: p!==d ? [
         `${U.le[0].toUpperCase()+U.le.slice(1)} a ${p} parts. Pour avoir des ${DENW[d][1]}, on regroupe : ${p} ÷ ${d} = <b>${g}</b> parts pour ${fr(1,d)}.`,
         `${fr(n,d)} = ${n} × ${fr(1,d)} → ${n} × ${g} = <b>${target}</b> ${pl(target,'part')}.`,
         `<span class="res">On garnit ${target} ${pl(target,'part')} sur ${p}.</span>`] : [
         `Le dénominateur <b>${d}</b> : chaque ${U.nom} est coupée en ${d} parts égales.`,
-        `Le numérateur <b>${n}</b> : on garnit ${n} ${pl(n,'part')}${k>1?` (${fr(n,d)} = ${Math.floor(n/d)} + ${fr(n%d,d)} : ${Math.floor(n/d)} ${pl(Math.floor(n/d),U.nom,U.noms)} entière${Math.floor(n/d)>1?'s':''} et ${n%d} ${pl(n%d,'part')})`:''}.`,
+        `Le numérateur <b>${n}</b> : on garnit ${n} ${pl(n,'part')}${k>1?` (${fr(n,d)} = ${uPlus(n,d)} : ${Math.floor(n/d)} ${pl(Math.floor(n/d),U.nom,U.noms)} entière${Math.floor(n/d)>1?'s':''} et ${n%d} ${pl(n%d,'part')})`:''}.`,
         `<span class="res">On garnit ${target} ${pl(target,'part')}.</span>`]};
     },
     aid(){
@@ -865,9 +866,9 @@ function motsTap(){
       return {ok:false, given:String(val), expected:String(exp), diag:`${val} est le <b>${other}</b> !`, steps:[
         `Le <b>numérateur</b> est en haut : c'est le nombre de parts <b>prises</b> (${n}).`,
         `Le <b>dénominateur</b> est en bas : c'est le nombre de parts <b>dans l'unité</b> (${d}).`,
-        `Astuce : « dénominateur », comme « <b>D'en bas</b> ».`]};
+        `Astuce : le <b>D</b>énominateur est en <b>D</b>essous.`]};
     },
-    aid(){ return `<div class="ht">Astuce de chef</div>« Dénominateur » commence comme « <b>D'en bas</b> ». Le numérateur est en haut.`; },
+    aid(){ return `<div class="ht">Astuce de chef</div>Le <b>D</b>énominateur est en <b>D</b>essous. Le numérateur est en haut.`; },
     reveal(){ $(`.numbtn[data-w="${askNum?'n':'d'}"]`).classList.add('good'); }
   };
 }
@@ -894,9 +895,9 @@ function motsEtiq(){
       setTimeout(()=>$$('.slot').forEach(s=>s.classList.remove('okk','kok')), 1600);
       return {ok:false, given, expected:'numérateur en haut, dénominateur en bas',
         diag: place.n==='den'&&place.d==='num' ? `Numérateur et dénominateur sont <b>inversés</b>.` : place.b!=='bar' ? `Le trait de fraction, c'est la <b>barre</b> entre les deux nombres.` : '',
-        steps:[`En haut : le <b>numérateur</b> ${n}, le nombre de parts prises.`,`Au milieu : le <b>trait de fraction</b>.`,`En bas : le <b>dénominateur</b> ${d}, le nombre de parts dans l'unité (« D'en bas »).`]};
+        steps:[`En haut : le <b>numérateur</b> ${n}, le nombre de parts prises.`,`Au milieu : le <b>trait de fraction</b>.`,`En bas : le <b>dénominateur</b> ${d}, le nombre de parts dans l'unité (le <b>D</b>énominateur est en <b>D</b>essous).`]};
     },
-    aid(){ return `<div class="ht">Astuce de chef</div>« Dénominateur » commence comme « <b>D'en bas</b> ».`; },
+    aid(){ return `<div class="ht">Astuce de chef</div>Le <b>D</b>énominateur est en <b>D</b>essous.`; },
     reveal(){ place.n='num'; place.b='bar'; place.d='den'; paint(); $$('.slot').forEach(s=>s.classList.add('okk')); }
   };
   function paint(){
@@ -987,17 +988,18 @@ function qDecoupe(lv){
       if (c===1 && served.size===0) return {invalid:'Commence par découper avec le couteau (bouton +).'};
       if (served.size===0) return {invalid:'Touche les parts à servir : elles glissent vers le client.'};
       const s=served.size, given=`${s} ${pl(s,'part')} de ${fr(1,c)}`, expected=`${n} ${pl(n,'part')} de ${fr(1,d)}`;
-      if (s*d===n*c) return {ok:true, given, expected, msg:`Tu as servi ${fr(s,c)} ${U.dez}.`, note: c!==d?`${fr(s,c)} = ${fr(n,d)} : même quantité de gâteau. Bien joué !`:''};
+      if (c===d && s===n) return {ok:true, given, expected, msg:`Tu as servi ${fr(s,c)} ${U.dez}${k>1?` = ${uPlus(n,d)}`:''}.`};
       let diag='';
       if (c===n && n!==d) diag=`Tu as coupé en ${n} parts : ${n} est le <b>numérateur</b>. C'est le <b>dénominateur</b> (${d}) qui dit en combien de parts égales couper.`;
       else if (c===d && s===d-n) diag=`Tu as servi les parts qui devaient <b>rester</b>.`;
       else if (c===d) diag=`Bonne découpe en ${d} ! Mais il faut servir <b>${n}</b> ${pl(n,'part')} (le numérateur), tu en as servi ${s}.`;
+      else if (c!==d && s*d===n*c) diag=`Le dénominateur est <b>${d}</b> : coupe ${k>1?'chaque '+U.nom:U.le} en ${d} parts égales, puis sers-en ${n}.`;
       else if (k>1 && c===2*d) diag=`Chaque ${U.nom} est une unité : coupe <b>chacune</b> en ${d}, pas les deux ensemble en ${2*d}.`;
       else diag=`Avec ta découpe, chaque part vaut ${fr(1,c)} : tu as servi ${fr(s,c)}, et pas ${fr(n,d)}.`;
       return {ok:false, given, expected, diag, steps:[
         `Dénominateur <b>${d}</b> → on coupe ${k>1?'chaque '+U.nom:U.le} en ${d} parts égales : chaque part vaut ${fr(1,d)}.`,
         `Numérateur <b>${n}</b> → on sert ${n} ${pl(n,'part')} : ${fr(n,d)} = ${n} × ${fr(1,d)}.`,
-        ...(k>1?[`${fr(n,d)} = ${Math.floor(n/d)} + ${fr(n%d,d)} : une ${U.nom} entiere et ${n%d} ${pl(n%d,'part')}.`]:[])]};
+        ...(k>1?[`${fr(n,d)} = ${uPlus(n,d)} : une ${U.nom} entière et ${n%d} ${pl(n%d,'part')}.`]:[])]};
     },
     aid(){ guide=d; draw(false); return `<div class="ht">J'ai tracé des pointillés verts.</div>Le dénominateur ${d} dit en combien de parts égales couper${k>1?' <b>chaque</b> '+U.nom:''}. Règle le couteau sur ${d}, puis sers ${n} ${pl(n,'part')}.`; },
     reveal(){ c=d; guide=0; served=new Set(range(n)); $('#cVal').textContent=c; draw(true); }
@@ -1041,23 +1043,23 @@ function qMoule(lv){
         const f=getFrac('fa'); if(!f) return {invalid:'Écris la fraction : numérateur en haut, dénominateur en bas.'};
         if (f.d===0) return {invalid:'Le dénominateur ne peut pas être 0.'};
         const given=fr(f.n,f.d), expected=fr(1,d);
-        if (f.n*d===f.d){ markBoxes('#fa .box','ok'); return {ok:true, given, expected, msg:`Il faut ${d} parts pour remplir le moule : chaque part vaut ${fr(1,d)} ${U.dez}.`}; }
+        if (f.n===1 && f.d===d){ markBoxes('#fa .box','ok'); return {ok:true, given, expected, msg:`Il faut ${d} parts pour remplir le moule : chaque part vaut ${fr(1,d)} ${U.dez}.`}; }
         markBoxes('#fa .box','ko');
         let diag='';
         if (f.n===d && f.d===1) diag=`Tu as inversé : la part est <b>plus petite</b> que la ${U.nom} entière, c'est ${fr(1,d)}.`;
         else if (f.n===1 && f.d===cnt && cnt!==d) diag=`Tu as mis ${cnt} parts, mais le moule ${cnt>d?'déborde':'n\'est pas plein'}. Il faut le remplir <b>exactement</b>.`;
         else if (f.n===1) diag=`Combien de parts faut-il pour remplir exactement le moule ? C'est ce nombre qui va en bas.`;
-        return {ok:false, given, expected, diag, steps:[`Il faut <b>${d}</b> parts identiques pour faire une ${U.nom} entière.`,`Donc une part vaut ${fr(1,d)} ${U.dez}, et ${d} × ${fr(1,d)} = ${fr(d,d)} = 1.`]};
+        return {ok:false, given, expected, diag, steps:[`Il faut <b>${d}</b> parts identiques pour faire une ${U.nom} entière.`,`Donc une part vaut ${fr(1,d)} ${U.dez}, et ${d} × ${fr(1,d)} = ${fr(d,d)} = 1 unité.`]};
       }
       if (cnt===0) return {invalid:'Mets des parts dans le moule.'};
       const given=`${cnt} ${pl(cnt,'part')}`, expected=`${n} ${pl(n,'part')}`;
-      if (cnt===n) return {ok:true, given, expected, msg:`${fr(n,d)} = ${n} × ${fr(1,d)}${n>d?` = ${Math.floor(n/d)} + ${fr(n%d,d)}`:''}.`};
+      if (cnt===n) return {ok:true, given, expected, msg:`${fr(n,d)} = ${n} × ${fr(1,d)}${n>d?` = ${uPlus(n,d)}`:''}.`};
       let diag='';
-      if (cnt===d && n!==d) diag=`Tu as rempli une ${U.nom} entière : ${fr(d,d)} = 1. Mais on veut ${fr(n,d)}.`;
+      if (cnt===d && n!==d) diag=`Tu as rempli une ${U.nom} entière : ${fr(d,d)} = 1 unité. Mais on veut ${fr(n,d)}.`;
       else if (cnt===d-n) diag=`Tu as mis les parts qui <b>manquent</b> : il en faut ${n}.`;
       else if (n>d && cnt===n%d) diag=`${fr(n,d)} est plus grand que 1 : il faut d'abord une ${U.nom} entière (${d} parts), puis ${n%d} ${pl(n%d,'part')}.`;
       else diag=`Le numérateur ${n} dit combien de parts de ${fr(1,d)} il faut. Tu en as mis ${cnt}.`;
-      return {ok:false, given, expected, diag, steps:[`${fr(n,d)} = ${n} × ${fr(1,d)} : il faut <b>${n}</b> ${pl(n,'part')} de ${fr(1,d)}.`, ...(n>d?[`${d} parts remplissent une ${U.nom} : ${fr(n,d)} = 1 + ${fr(n-d,d)}${n-d>d?'…':''}.`]:[])]};
+      return {ok:false, given, expected, diag, steps:[`${fr(n,d)} = ${n} × ${fr(1,d)} : il faut <b>${n}</b> ${pl(n,'part')} de ${fr(1,d)}.`, ...(n>d?[`${d} parts remplissent une ${U.nom} : ${fr(d,d)} = 1 unité, donc ${fr(n,d)} = ${uPlus(n,d)}.`]:[])]};
     },
     aid(){ return task==='find' ? `<div class="ht">Remplis le moule jusqu'au bord, sans déborder.</div>Le nombre de parts qu'il faut, c'est le dénominateur : la part vaut 1 sur ce nombre.`
                                : `<div class="ht">${fr(n,d)}, c'est ${n} fois ${fr(1,d)}.</div>Le numérateur te dit combien de parts mettre.${n>d?` Un moule plein = ${d} parts.`:''}`; },
@@ -1155,7 +1157,8 @@ function quantBoites(lv){
 }
 function quantCheck(u, s, sel){
   const {n,d,Q,ans,p,unit}=s, given=`${nf(u)} ${unit}`, expected=`${nf(ans)} ${unit}`;
-  if (u===ans){ markBoxes(sel,'ok'); return {ok:true, given, expected, msg:`${fr(n,d)} de ${nf(Q)} ${unit} : ${nf(Q)} ÷ ${d} = ${nf(p)}, puis ${nf(p)} × ${n} = ${nf(ans)} ${unit}.`}; }
+  const e1 = `Étape 1 : ${fr(1,d)} de ${nf(Q)} ${unit} = ${nf(Q)} ÷ ${d} = ${nf(p)} ${unit}`, e2 = `Étape 2 : ${fr(n,d)} × ${nf(Q)} ${unit} = ${n} × ${nf(p)} ${unit} = ${nf(ans)} ${unit}`;
+  if (u===ans){ markBoxes(sel,'ok'); return {ok:true, given, expected, msg: n>1 ? `${e1}<br>${e2}` : e1}; }
   markBoxes(sel,'ko'); let diag='';
   if (u===p) diag=`Tu as trouvé ${fr(1,d)} de ${nf(Q)} (<b>une</b> part). Il en faut <b>${n}</b> : multiplie par ${n}.`;
   else if (u===Q*n) diag=`Tu as multiplié par ${n}, mais tu as oublié de <b>diviser par ${d}</b> (le partage en ${d}).`;
@@ -1163,9 +1166,9 @@ function quantCheck(u, s, sel){
   else if (u===Q-ans) diag=`Tu as calculé ce qui <b>reste</b> (${fr(d-n,d)}), pas ce qu'on prend.`;
   else if (u===Q/n*d || u===n*d) diag=`Attention à l'ordre : on <b>divise par ${d}</b> (dénominateur) puis on <b>multiplie par ${n}</b> (numérateur).`;
   return {ok:false, given, expected, diag, steps:[
-    `${fr(n,d)} de ${nf(Q)} ${unit} : on partage ${nf(Q)} en ${d} parts égales → ${nf(Q)} ÷ ${d} = <b>${nf(p)}</b>.`,
-    `On prend ${n} ${pl(n,'part')} → ${nf(p)} × ${n} = <b>${nf(ans)}</b>.`,
-    `<span class="res">${fr(n,d)} de ${nf(Q)} ${unit} = ${nf(ans)} ${unit}.</span>`]};
+    `${e1} <small>(on partage ${nf(Q)} ${unit} en ${d} parts égales)</small>`,
+    ...(n>1?[`${e2} <small>(on prend ${n} parts)</small>`]:[]),
+    `<span class="res">Prendre ${n>1?'les ':''}${fr(n,d)} de ${nf(Q)} ${unit}, c'est prendre ${nf(ans)} ${unit}.</span>`]};
 }
 function quantBarre(lv){
   const ctx = pick([
@@ -1185,7 +1188,7 @@ function quantBarre(lv){
       w.innerHTML = `<div class="bench"><svg class="qbar" id="qb" viewBox="0 -14 400 126" style="width:min(520px,100%);display:block;margin:0 auto;touch-action:manipulation"></svg>
         <div class="step1"><span>Étape 1 : ${fr(1,d)} de ${Q0} ${ctx.unit} =</span><input class="nbx" id="s1" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Valeur d'une part"><span>${ctx.unit}</span><button class="mini-ok" id="s1ok">OK</button><div class="s1msg" id="s1m"></div></div>
         <div class="tip" id="tip">Touche les parts que tu prends.</div></div>
-        <div class="ansrow"><span>Étape 2 : ${fr(n,d)} de ${Q0} ${ctx.unit} =</span><input class="nbx" id="na" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Ta réponse"><span>${ctx.unit}</span></div>`;
+        <div class="ansrow"><span>Étape 2 : ${fr(n,d)} × ${Q0} ${ctx.unit} =</span><input class="nbx" id="na" inputmode="numeric" autocomplete="off" placeholder="?" aria-label="Ta réponse"><span>${ctx.unit}</span></div>`;
       $('#s1ok').onclick=step1; $('#s1').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); step1(); } });
       draw();
     },
@@ -1199,7 +1202,7 @@ function quantBarre(lv){
   function step1(){
     if (locked) return; const v=intOf($('#s1').value), m=$('#s1m');
     if (v===null){ m.className='s1msg ko'; m.textContent='Écris un nombre.'; return; }
-    if (v===p){ s1=true; markBoxes('#s1','ok'); m.className='s1msg ok'; m.textContent=`Oui : ${Q0} ÷ ${d} = ${p}. Chaque part vaut ${p} ${ctx.unit}.`; draw(); setTimeout(()=>$('#na').focus({preventScroll:true}),50); }
+    if (v===p){ s1=true; markBoxes('#s1','ok'); m.className='s1msg ok'; m.textContent=`Oui : 1/${d} de ${Q0} ${ctx.unit} = ${Q0} ÷ ${d} = ${p} ${ctx.unit}. Chaque part vaut ${p} ${ctx.unit}.`; draw(); setTimeout(()=>$('#na').focus({preventScroll:true}),50); }
     else { s1tries++; markBoxes('#s1','ko'); m.className='s1msg ko'; m.innerHTML = s1tries<2 ? `Pas tout à fait. Partage ${Q0} en ${d} parts égales : ${Q0} ÷ ${d} = ?` : `${Q0} ÷ ${d} = ${p}. Écris ${p}.`; }
   }
   function draw(){
@@ -1379,15 +1382,16 @@ function carnet(){
     <h3>1. Une fraction, c'est un partage</h3>
     <div class="ex"><span style="width:84px;flex:none">${tarteSVG(4,0,{cls:on34})}</span><p>On partage l'<b>unité</b> (la tarte entière) en parts <b>égales</b> et on en prend quelques-unes.<br>Ici : 4 parts égales, 3 prises → ${fr(3,4)} de la tarte.</p></div>
     <h3>2. Le vocabulaire</h3>
-    <ul><li>En haut, le <b>numérateur</b> : le nombre de parts <b>prises</b>.</li><li>En bas, le <b>dénominateur</b> : le nombre de parts <b>dans l'unité</b> (« D'en bas »). Il ne peut pas être 0.</li><li>Entre les deux : le <b>trait de fraction</b>.</li></ul>
+    <ul><li>En haut, le <b>numérateur</b> : le nombre de parts <b>prises</b>.</li><li>En bas, le <b>dénominateur</b> : le nombre de parts <b>dans l'unité</b> (le <b>D</b>énominateur est en <b>D</b>essous). Il ne peut pas être 0.</li><li>Entre les deux : le <b>trait de fraction</b>.</li></ul>
     <h3>3. Lire une fraction</h3>
     <p>${fr(1,2)} un demi · ${fr(1,3)} un tiers · ${fr(3,4)} trois quarts · ${fr(2,5)} deux cinquièmes · ${fr(7,10)} sept dixièmes…</p>
     <h3>4. ${fr(3,5)} = 3 × ${fr(1,5)}</h3>
-    <p>${fr(3,5)}, c'est 3 fois la part ${fr(1,5)}. Et il faut 5 parts de ${fr(1,5)} pour reconstituer l'unité : ${fr(5,5)} = 1.</p>
+    <p>${fr(3,5)}, c'est 3 fois la part ${fr(1,5)}. Et il faut 5 parts de ${fr(1,5)} pour reconstituer l'unité : ${fr(5,5)} = 1 unité.</p>
     <h3>5. Plus grand que 1</h3>
-    <div class="ex wide"><span style="width:180px;flex:none;display:flex;gap:6px">${tarteSVG(4,0,{cls:()=>'on'})}${tarteSVG(4,4,{cls:i=>i<5?'on':''})}</span><p>${fr(5,4)} = ${fr(4,4)} + ${fr(1,4)} = 1 + ${fr(1,4)} : une tarte entière et un quart.</p></div>
+    <div class="ex wide"><span style="width:180px;flex:none;display:flex;gap:6px">${tarteSVG(4,0,{cls:()=>'on'})}${tarteSVG(4,4,{cls:i=>i<5?'on':''})}</span><p>${fr(5,4)} de la tarte = 1 unité + ${fr(1,4)} de la tarte : une tarte entière et un quart.</p></div>
     <h3>6. Fraction d'une quantité</h3>
-    <p>Pour prendre ${fr(3,4)} de 20 € : on <b>divise par le dénominateur</b> puis on <b>multiplie par le numérateur</b>.<br>20 ÷ 4 = 5 (un quart), puis 5 × 3 = <b>15 €</b>. N'oublie pas l'unité !</p>
+    <p>Prendre une fraction d'une quantité, c'est multiplier cette fraction par cette quantité. On <b>divise par le dénominateur</b> puis on <b>multiplie par le numérateur</b>.</p>
+    <p>Étape 1 : ${fr(1,4)} de 20 € = 20 ÷ 4 = 5 €<br>Étape 2 : ${fr(3,4)} × 20 € = 3 × 5 € = <b>15 €</b><br>Prendre les ${fr(3,4)} de 20 €, c'est prendre 15 €. N'oublie pas l'unité !</p>
   </div></div>`;
   $('#xBtn').onclick=closeCarnet; $('#modal').onclick=e=>{ if(e.target.id==='modal') closeCarnet(); };
   $('#xBtn').focus();
