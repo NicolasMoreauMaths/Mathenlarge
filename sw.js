@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v187';
+const CACHE_NAME = 'mathenlarge-v212';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -375,8 +375,10 @@ const URLS_TO_CACHE = [
   "atelier_triangles.html",
   "atelier-geo.css",
   "atelier-geo.js",
+  "margot.webp",
   "data.js",
   "imprimer.js",
+  "indices.js",
   "sauvegarde.js"
 ];
 

@@ -278,7 +278,7 @@ function lockSnap(raw,legOffs,key,mode){
     legOffs.forEach((off,li)=>{
       const legA=raw.a+off;let df=Math.abs(wrap180(legA-la));df=Math.min(df,180-df);
       const locked=cur&&cur.id===Ln.id&&cur.leg===li;
-      if(df>(locked?30:9))return;
+      if(df>(locked?30:12))return;
       const dO=Math.abs(crs(d,sub(O,Ln.a)));
       if(dO>(locked?R*2.4:R))return;
       if(!Ln.inf){const t=dot(sub(O,Ln.a),d),Ll=dist(Ln.a,Ln.b);if(t<-30||t>Ll+30)return;}
@@ -303,6 +303,31 @@ function angleCands(O){
   for(const q of snapPoints()){if(dist(q,O)>4)c.push(angOf(sub(q,O)));}
   for(const Ln of lines()){const a=angOf(sub(Ln.b,Ln.a));c.push(a,a+180);}
   return c;
+}
+/* règle : points posés sur son bord (lx = graduation, en mm) */
+function rulerEdgePts(){
+  const g=rulerG(),out=[];
+  for(const q of snapPoints()){const lx=dot(sub(q,g.O),g.u),ly=dot(sub(q,g.O),g.n);if(Math.abs(ly)<.5&&lx>-.3&&lx<=S.dim.rl+.3)out.push({q:V(q.x,q.y),lx:Math.max(0,lx)});}
+  return out.sort((a,b)=>a.lx-b.lx);
+}
+/* rotation autour d'un pivot P situé à la graduation pl : le bord s'aimante sur les points
+   (tolérance mesurée à l'écran, donc efficace même loin du pivot) et sur les droites */
+function snapAngPivot(a,P,pl){
+  const R=snapR();let best=null,bd=Infinity;
+  const tryC=(c,tol)=>{const d=Math.abs(wrap180(a-c));if(d<tol&&d<bd){bd=d;best=c;}};
+  for(const q of snapPoints()){const dd=dist(q,P);if(dd<2)continue;const tol=clamp(Math.atan(R/dd)/D,1,8),c=angOf(sub(q,P));
+    if(dd<=S.dim.rl-pl+.5)tryC(c,tol);
+    if(dd<=pl+.5)tryC(c+180,tol);}
+  for(const Ln of lines()){const d=norm(sub(Ln.b,Ln.a)),la=angOf(d),onL=Math.abs(crs(d,sub(P,Ln.a)))<.5,tol=onL?5:3;tryC(la,tol);tryC(la+180,tol);}
+  return best===null?a:best;
+}
+/* la règle est-elle exactement posée sur une droite ? (pour la colorer) */
+function rulerOnLine(){
+  const g=rulerG();
+  for(const Ln of lines()){const d=norm(sub(Ln.b,Ln.a));if(Math.abs(crs(d,g.u))>.002)continue;if(Math.abs(crs(d,sub(g.O,Ln.a)))>.05)continue;
+    if(!Ln.inf){const t0=dot(sub(Ln.a,g.O),g.u),t1=dot(sub(Ln.b,g.O),g.u);if(Math.max(t0,t1)<-1||Math.min(t0,t1)>S.dim.rl+1)continue;}
+    return{line:Ln,leg:0,Q:null,onPt:null,onAxis:!!Ln.hl};}
+  return null;
 }
 function snapAng(a,cands,offs,tol){let best=null,bd=tol;for(const off of offs)for(const c of cands){const d=Math.abs(wrap180(a+off-c));if(d<bd){bd=d;best=c-off;}}return best===null?a:best;}
 
@@ -493,7 +518,7 @@ function rulerSVG(){
       g+=`<text x="${f2(lx)}" y="${f2(-px(13))}" font-size="${f2(px(13))}" font-weight="800" fill="${C_AC}" text-anchor="middle" font-family="DM Sans,sans-serif" ${halo('#fff')}>${q.name&&q.name!=='intersection'?q.name+' : ':''}${fmt(lx)} cm</text>`;
     }
   }
-  if(S.rSnapPt)g+=`<circle cx="0" cy="0" r="${px(9)}" fill="none" stroke="${C_AC}" stroke-width="${px(2.5)}"/>`;
+  if(S.rSnapPt){const sx=dot(sub(S.rSnapPt,g0.O),g0.u),sy=dot(sub(S.rSnapPt,g0.O),g0.n);g+=`<circle cx="${f2(sx)}" cy="${f2(sy)}" r="${px(9)}" fill="none" stroke="${C_AC}" stroke-width="${px(2.5)}"/>`;}
   g+=handle(Lr*.5,rh*.6,'r-move','move','#a86400');
   g+=handle(Lr*.18,rh*.6,'r-pen','pen','#475569',.85);
   g+=`<line x1="${Lr+7}" y1="${rh/2}" x2="${f2(Lr+7+hr*1.1)}" y2="${rh/2}" stroke="#a86400" stroke-width="${px(3)}"/>`;
@@ -658,7 +683,10 @@ function onDown(e){
 function startHandle(name,w,p){
   const I=S.ins;act={type:name,p0:p,moved:false};
   if(name==='r-body'||name==='r-move'){act.type='r-move';act.off=sub(w,V(I.ruler.x,I.ruler.y));}
-  else if(name==='r-rot')act.off=angOf(sub(w,V(I.ruler.x,I.ruler.y)))-I.ruler.a;
+  else if(name==='r-rot'){
+    /* la règle pivote autour du point posé sur son bord (le plus proche du 0), sinon autour du 0 */
+    const ep=rulerEdgePts();act.piv=ep.length?ep[0].q:V(I.ruler.x,I.ruler.y);act.pl=ep.length?ep[0].lx:0;act.onPt=!!ep.length;
+    act.off=angOf(sub(w,act.piv))-I.ruler.a;}
   else if(name==='s-body'||name==='s-move'){act.type='s-move';act.off=sub(w,V(I.sq.x,I.sq.y));}
   else if(name==='s-rot')act.off=angOf(sub(w,V(I.sq.x,I.sq.y)))-I.sq.a;
   else if(name==='p-body'||name==='p-move'){act.type='p-move';act.off=sub(w,V(I.pro.x,I.pro.y));}
@@ -684,8 +712,17 @@ function onMove(e){
       const r=lockSnap(raw,[0],'rLock','on');let pose=r.pose;S.rSnapPt=null;
       if(!r.info){const q=nearestPt(V(raw.x,raw.y),snapR());if(q){pose={...raw,x:q.x,y:q.y};S.rSnapPt=q;}}
       else if(r.info&&nearestPt(V(pose.x,pose.y),.3))S.rSnapPt=V(pose.x,pose.y);
+      if(!r.info&&!S.rSnapPt){
+        /* le 0 n'est sur aucun point : le BORD de la règle s'aimante sur le point le plus proche,
+           à n'importe quelle graduation (comme quand on pose la règle contre un point) */
+        const u=dirA(raw.a),n=V(-u.y,u.x),O=V(raw.x,raw.y),Rr=snapR();let best=null,bd=Rr;
+        for(const q of snapPoints()){const lx=dot(sub(q,O),u),ly=dot(sub(q,O),n);if(lx<-.3||lx>S.dim.rl+.3)continue;if(Math.abs(ly)<bd){bd=Math.abs(ly);best={q,ly};}}
+        if(best){pose={...raw,x:raw.x+n.x*best.ly,y:raw.y+n.y*best.ly};S.rSnapPt=V(best.q.x,best.q.y);}
+      }
       Object.assign(I.ruler,pose);S.rInfo=r.info;break;}
-    case 'r-rot':{const O=V(I.ruler.x,I.ruler.y);let a=angOf(sub(w,O))-act.off;a=snapAng(a,angleCands(O),[0],3);I.ruler.a=a;S.rInfo=null;S.rLock=null;break;}
+    case 'r-rot':{const P=act.piv;let a=angOf(sub(w,P))-act.off;a=snapAngPivot(a,P,act.pl);
+      const u=dirA(a);I.ruler.a=a;I.ruler.x=P.x-u.x*act.pl;I.ruler.y=P.y-u.y*act.pl;
+      S.rSnapPt=act.onPt?P:null;S.rInfo=rulerOnLine();S.rLock=S.rInfo?{id:S.rInfo.line.id,leg:0}:null;break;}
     case 's-move':{
       const raw={x:w.x-act.off.x,y:w.y-act.off.y,a:I.sq.a};
       const r=lockSnap(raw,[0,sqOff2()],'sqLock','perp');let pose=r.pose;S.sqSnapPt=null;
@@ -877,7 +914,7 @@ function setFb(type,title,msg,stars){
   const fb=$('#fb');
   if(!type){fb.className='fb hidden';fb.innerHTML='';return;}
   fb.className='fb '+type;
-  fb.innerHTML=`<div class="av" aria-hidden="true">🦊</div><div role="status"><b>${title}</b><p>${msg}</p>${stars?`<div class="st" aria-label="${stars} étoile${stars>1?'s':''} sur 3">${'<i>★</i>'.repeat(stars)}${'★'.repeat(3-stars)}</div>`:''}</div><button class="x" aria-label="Fermer">✕</button>`;
+  fb.innerHTML=`<div class="av" aria-hidden="true">${MG}</div><div role="status"><b>${title}</b><p>${msg}</p>${stars?`<div class="st" aria-label="${stars} étoile${stars>1?'s':''} sur 3">${'<i>★</i>'.repeat(stars)}${'★'.repeat(3-stars)}</div>`:''}</div><button class="x" aria-label="Fermer">✕</button>`;
   fb.querySelector('.x').onclick=()=>setFb(null);
   fb.style.animation='none';void fb.offsetWidth;fb.style.animation='';
 }
@@ -899,7 +936,7 @@ function buildDOM(){
   const root=document.createElement('div');
   root.innerHTML=`
 <section id="home">
-  <div class="hm-top">${brand}<a class="home-link" href="index.html"><span aria-hidden="true">🏠</span> Menu</a></div>
+  <div class="hm-top"><div class="hm-top-in">${brand}<nav class="hm-nav" aria-label="Navigation"><a class="home-link" href="${HUB}"><span aria-hidden="true">📐</span> Ateliers</a><a class="home-link" href="index.html"><span aria-hidden="true">🏠</span> Accueil<span class="hl-x"> du site</span></a></nav></div></div>
   <div class="hm-wrap">
     <div class="hero">
       <svg class="hero-pic" viewBox="0 0 200 150" aria-hidden="true">${CFG.heroSVG||''}</svg>
@@ -917,20 +954,20 @@ function buildDOM(){
     <div class="tips">
       <div class="tip"><b>📐 Les vrais instruments</b>${CFG.tipInstr||'Règle, équerre, compas : ils s’utilisent comme sur ta table, et s’aimantent sur les points et les droites.'}</div>
       <div class="tip"><b>✏️ Tracé précis</b>Les points s’aimantent sur les graduations, les points existants et les intersections. Une bulle t’indique où tu es.</div>
-      <div class="tip"><b>🦊 Margot t’aide</b>Valide ta construction : Margot te dit ce qui va et ce qui ne va pas, et te donne des indices pas à pas.</div>
+      <div class="tip"><b><img class="mg-i" src="margot.webp" alt="" width="20" height="20"> Margot t’aide</b>Valide ta construction : Margot te dit ce qui va et ce qui ne va pas, et te donne des indices pas à pas.</div>
     </div>
     <div class="others"><span>Les autres ateliers :</span>${others}</div>
   </div>
 </section>
 <section id="work" class="hidden">
   <header class="topbar">
-    <button class="icon-btn" id="bBack" title="Retour au choix des exercices" aria-label="Retour au choix des exercices"></button>
+    <button class="nav-b" id="bBack" title="Retour au choix des niveaux"></button>
     <div class="tb-title"><span class="k" id="tbK">Niveau 1</span><b id="tbT"></b></div>
     <div class="pills" id="pills"></div>
     <div class="tb-right">
-      <button class="tuto-ib" id="bTuto" title="Tuto guidé"><span aria-hidden="true">🎓</span><span class="hl-t">Tuto</span></button>
-      <button class="icon-btn" id="bNew" title="Nouvel exercice" aria-label="Nouvel exercice"></button>
-      <a class="home-link" href="${HUB}" title="Tous les ateliers de géométrie"><span aria-hidden="true">📐</span><span class="hl-t">Ateliers</span></a>
+      <button class="nav-b tuto-nb" id="bTuto" title="Tuto guidé"><span class="e" aria-hidden="true">🎓</span><span class="l">Tuto</span></button>
+      <button class="nav-b" id="bNew" title="Nouvel exercice (même niveau)"></button>
+      <a class="nav-b" href="${HUB}" title="Tous les ateliers de géométrie"><span class="e" aria-hidden="true">📐</span><span class="l">Ateliers</span></a>
     </div>
   </header>
   <div class="wk">
@@ -947,7 +984,7 @@ function buildDOM(){
       <div class="bubble hidden" id="bubble"></div>
       <div class="confetti" id="confetti"></div>
     </div>
-    <div class="cons"><div class="card"><span class="k" id="cK">Niveau 1</span><p id="cTxt"></p><button class="how" id="bHow"><span>Méthode et outils</span></button></div></div>
+    <div class="cons"><div class="card"><span class="k" id="cK">Niveau 1</span><p id="cTxt"></p><button class="how" id="bHow"><span>Méthode et outils</span><span class="sh">Méthode</span></button></div></div>
     <div class="tools"><div><div class="grp-h">Tracer</div><div class="tgrid" id="tGrid"></div><div class="igrid" id="iGrid" style="--ni:${CFG.instruments.length}"></div></div></div>
     <div class="act">
       <div class="act-grid">
@@ -971,12 +1008,18 @@ function buildUI(){
   $('#iGrid').innerHTML=CFG.instruments.map(id=>{const t=INSTR_DEF[id];return `<button class="tbtn ibtn" data-ins="${id}" style="--c:${t.col}" title="${t.label} (${t.key})" aria-pressed="false">${ico(t.icon)}<span>${t.label}</span></button>`;}).join('');
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{S.tool=b.dataset.tool;hover=null;updateUI();requestRender(false);});
   document.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>toggleInstr(b.dataset.ins));
-  $('#bBack').innerHTML=ico('back');$('#bNew').innerHTML=ico('refresh');
+  $('#bBack').innerHTML=ico('back')+'<span class="l">Niveaux</span>';$('#bNew').innerHTML=ico('refresh')+'<span class="l">Nouveau</span>';
   $('#zIn').innerHTML=ico('plus');$('#zOut').innerHTML=ico('minus');$('#zFit').innerHTML=ico('fit');
   $('#bHow').insertAdjacentHTML('afterbegin',ico('help'));
-  $('#bHint').innerHTML=ico('bulb')+'Indice';$('#bUndo').innerHTML=ico('undo')+'Annuler';
-  $('#bClear').innerHTML=ico('trash')+'Effacer';$('#bCorr').innerHTML=ico('eye')+'Correction';
+  $('#bHint').innerHTML=ico('bulb')+'<span>Indice</span>';$('#bUndo').innerHTML=ico('undo')+'<span>Annuler</span>';
+  $('#bClear').innerHTML=ico('trash')+'<span>Effacer</span>';$('#bCorr').innerHTML=ico('eye')+'<span>Correction</span>';
   $('#bBack').onclick=goHome;$('#bNew').onclick=newExercise;
+  /* barre collante de l’accueil : une ombre apparaît dès qu’on fait défiler */
+  const hm=$('#home'),hmt=hm.querySelector('.hm-top');hm.addEventListener('scroll',()=>hmt.classList.toggle('sc',hm.scrollTop>4),{passive:true});
+  /* sur téléphone, le message de Margot se replie quand l’élève touche la feuille, et se rouvre d’un toucher */
+  const small=matchMedia('(max-width:900px)');
+  stage.addEventListener('pointerdown',()=>{const f=$('#fb');if(small.matches&&!f.classList.contains('hidden'))f.classList.add('mini');});
+  $('#fb').addEventListener('click',e=>{const f=$('#fb');if(f.classList.contains('mini')){e.stopPropagation();f.classList.remove('mini');}});
   $('#zIn').onclick=()=>{const s=stageSize();zoomAt(V(s.w/2,s.h/2),1.25);};
   $('#zOut').onclick=()=>{const s=stageSize();zoomAt(V(s.w/2,s.h/2),.8);};
   $('#zFit').onclick=fit;
@@ -1068,6 +1111,7 @@ function renderHome(){
 }
 
 /* ═══════════════ AIDE ═══════════════ */
+const MG='<img src="margot.webp" alt="" width="64" height="64" decoding="async" draggable="false">';
 const HB=n=>`<span class="hb">${ico(n)}</span>`;
 function openHelp(first){
   const h=CFG.help||{};
@@ -1075,7 +1119,7 @@ function openHelp(first){
     `<div><span class="dot" style="background:#2a2420">${ico('hand').replace('class="ico"','class="ico" style="width:15px;height:15px"')}</span><span><b>Déplacer</b> : fais glisser la feuille. Molette ou deux doigts : zoom.</span></div>`,
     `<div><span class="dot" style="background:#2a2420">✕</span><span><b>Point</b> et <b>Trait</b> : les points s’aimantent sur les graduations, les points existants et les intersections. Une bulle t’indique où tu es.</span></div>`];
   const I=CFG.instruments;
-  if(I.includes('ruler'))tools.push(`<div><span class="dot" style="background:var(--ruler)">R</span><span><b>Règle</b> : ${HB("move")} pour la déplacer (son 0 s’aimante sur les points et elle se colle sur les droites), ${HB("rot")} pour la tourner autour du 0, ${HB("pen")} pour tracer un trait de construction. Elle affiche la mesure des points posés sur son bord.</span></div>`);
+  if(I.includes('ruler'))tools.push(`<div><span class="dot" style="background:var(--ruler)">R</span><span><b>Règle</b> : ${HB("move")} pour la déplacer (son bord s’aimante sur les points, à n’importe quelle graduation, et se colle sur les traits), ${HB("rot")} pour la faire pivoter autour du point posé sur son bord : elle s’aimante sur le point visé, ${HB("pen")} pour tracer un trait de construction. Elle affiche la mesure des points posés sur son bord.</span></div>`);
   if(I.includes('sq'))tools.push(`<div><span class="dot" style="background:var(--square)">É</span><span><b>Équerre</b> : pose un côté de l’angle droit sur une droite : il s’y colle en vert. Fais-la glisser : l’autre côté devient orange quand il passe par un point. ${HB("pen")} trace le long d’un côté, ${HB("flip")} retourne l’équerre.</span></div>`);
   if(I.includes('cmp'))tools.push(`<div><span class="dot" style="background:var(--compass)">C</span><span><b>Compas</b> : la pointe rouge se pose sur un point, le crayon jaune règle l’écartement (au millimètre, ou sur un point), la tête violette se tourne pour tracer l’arc.</span></div>`);
   if(I.includes('pro'))tools.push(`<div><span class="dot" style="background:var(--pro)">A</span><span><b>Rapporteur</b> : ${HB("move")} pour le déplacer (son centre s’aimante sur les points, sa ligne de base se colle sur les droites), ${HB("rot")} pour le tourner, ${HB("flip")} pour le retourner. Avec l’outil Point, clique sur son bord pour marquer un angle : la bulle donne la mesure sur les deux graduations.</span></div>`);
@@ -1086,8 +1130,8 @@ function openHelp(first){
   ${h.method?`<h3>Méthode</h3>${h.method}`:''}
   <h3>Les outils</h3>
   <div class="howto">${tools.join('')}</div>
-  <h3>Raccourcis clavier</h3>
-  <p class="keys"><kbd>D</kbd> déplacer · <kbd>P</kbd> point · <kbd>T</kbd> trait · <kbd>G</kbd> gomme · ${I.map(k=>`<kbd>${INSTR_DEF[k].key}</kbd> ${INSTR_DEF[k].label.toLowerCase()}`).join(' · ')} · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir</p>
+  ${matchMedia('(pointer:coarse)').matches?'':`<h3>Raccourcis clavier</h3>
+  <p class="keys"><kbd>D</kbd> déplacer · <kbd>P</kbd> point · <kbd>T</kbd> trait · <kbd>G</kbd> gomme · ${I.map(k=>`<kbd>${INSTR_DEF[k].key}</kbd> ${INSTR_DEF[k].label.toLowerCase()}`).join(' · ')} · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir</p>`}
   ${CFG.tuto?'<button class="tu-relaunch">🎓 Lancer le tuto guidé</button>':''}
   <button class="ok-btn">C’est parti !</button>`;
   $('#modal').classList.remove('hidden');
@@ -1107,7 +1151,7 @@ function tutoSet(v){try{localStorage.setItem(TUTO_KEY(),v);}catch(_){}}
 let TU=null,tuEl=null,tutoEx=null; /* tutoEx : l’exercice du tuto, jamais sauvegardé (le travail en cours de l’élève est préservé) */
 const ART={ruler:'la règle',sq:'l’équerre',cmp:'le compas',pro:'le rapporteur'};
 const INSTR_TUTO=()=>({
-  ruler:`Attrape la règle par ${HB("move")} pour la déplacer : son 0 s’aimante sur les points. ${HB("rot")} la fait tourner autour du 0, ${HB("pen")} trace un trait le long du bord.`,
+  ruler:`Attrape la règle par ${HB("move")} et pose son bord sur un premier point (il s’aimante à n’importe quelle graduation). Puis ${HB("rot")} la fait pivoter autour de ce point : elle s’aimante sur le second point ou sur un trait. ${HB("pen")} trace un trait le long du bord.`,
   sq:`Fais glisser l’équerre par ${HB("move")} : quand un côté de l’angle droit se pose sur une droite, il devient <b style="color:#2b8a3e">vert</b>, il est collé. ${HB("rot")} la tourne, ${HB("pen")} trace le long d’un côté, ${HB("flip")} la retourne.`,
   cmp:`La <b style="color:#e11d48">pointe rouge</b> se pose sur un point, le <b style="color:#b7791f">crayon jaune</b> règle l’écartement, et la <b style="color:#7c3aed">tête violette</b> se tourne pour tracer un arc.`,
   pro:`Le centre du rapporteur s’aimante sur les points et sa ligne de base se colle sur les droites. ${HB("move")} le déplace, ${HB("rot")} le tourne, ${HB("flip")} le retourne. Avec l’outil Point, clique sur son bord pour marquer un angle.`,
@@ -1116,7 +1160,7 @@ function tuBuild(){
   if(tuEl)return;
   tuEl=document.createElement('div');tuEl.id='tuto';tuEl.className='tu hidden';
   tuEl.innerHTML=`<div class="tu-spot"></div><div class="tu-pop" role="dialog" aria-labelledby="tuT"><i class="tu-arrow"></i>
-    <div class="tu-head"><span class="tu-av" aria-hidden="true">🦊</span><span class="tu-step"></span><button class="tu-x" title="Quitter le tuto" aria-label="Quitter le tuto">✕</button></div>
+    <div class="tu-head"><span class="tu-av" aria-hidden="true">${MG}</span><span class="tu-step"></span><button class="tu-x" title="Quitter le tuto" aria-label="Quitter le tuto">✕</button></div>
     <h3 id="tuT"></h3><div class="tu-body"></div><div class="tu-do"></div><div class="tu-btns"></div><div class="tu-dots"></div></div>`;
   document.body.appendChild(tuEl);
   tuEl.querySelector('.tu-x').onclick=()=>endTuto(false);
@@ -1125,7 +1169,7 @@ function tuBuild(){
   /* pendant que l’élève manipule la feuille, la bulle s’efface pour ne pas gêner */
   let fadeT=0;
   stage.addEventListener('pointerdown',()=>{if(TU&&TU.lv){clearTimeout(fadeT);tuEl.classList.add('busy');}});
-  addEventListener('pointerup',()=>{clearTimeout(fadeT);fadeT=setTimeout(()=>tuEl&&tuEl.classList.remove('busy'),900);});
+  addEventListener('pointerup',()=>{clearTimeout(fadeT);fadeT=setTimeout(()=>{if(!tuEl)return;tuEl.classList.remove('busy');if(TU)TU.re=(TU.re||0)+1;},900);});
 }
 const tuQ=s=>typeof s==='function'?s():document.querySelector(s);
 function tuSteps(){
@@ -1143,22 +1187,22 @@ function tuSteps(){
   ];
   if(key)st.push({id:'key',world:()=>T.key(S.ex,helpers()).pts,g:()=>T.key(S.ex,helpers()).g||'',title:key.title,body:key.text});
   st.push(
-    {id:'cons',el:'.cons .card',title:'La consigne',body:'La consigne est toujours écrite ici. Le bouton <b>« Méthode et outils »</b> rappelle la définition et la méthode, si tu as un doute.'},
+    {id:'cons',el:'.cons .card',title:'La consigne',body:'La consigne est toujours écrite ici. Le bouton <b>« Méthode »</b> rappelle la définition et la méthode, si tu as un doute.'},
     {id:'ins',el:`[data-ins="${ins}"]`,title:'Tes instruments',body:`Comme dans ta trousse : ${joinFr(CFG.instruments.map(k=>INSTR_DEF[k].label.toLowerCase()))}. ${T.instrWhy||''}`,
       act:`Clique sur <b>${ART[ins]}</b>.`,
       wait:()=>S.ins[ins].on},
     {id:'insUse',el:'#stage',title:`${ART[ins].charAt(0).toUpperCase()+ART[ins].slice(1)} est sur ta feuille`,
-      body:INSTR_TUTO()[ins]+' <br><small>Pour le ranger, reclique sur son bouton. Molette ou deux doigts : zoom.</small>',next:'J’ai compris',enter:()=>{if(!S.ins[ins].on)toggleInstr(ins);}},
+      body:INSTR_TUTO()[ins]+' <br><small>Pour le ranger, reclique sur son bouton. Molette ou deux doigts : zoom.</small>',next:'J’ai compris',enter:()=>{if(!S.ins[ins].on)toggleInstr(ins);setTimeout(()=>{if(TU&&TU.steps[TU.i].id==='insUse')tuNudgeInstr(ins);},140);}},
     {id:'hint',el:'#bHint',title:'Margot t’aide',body:'Si tu ne sais pas par où commencer, demande un indice. Chaque indice est un peu plus précis que le précédent.',
       act:'Clique sur <b>« Indice »</b>.',wait:()=>S.hintsUsed>0},
-    {id:'hintRead',el:'#fb',title:'Lis l’indice',body:'L’indice s’écrit ici, et Margot dessine des repères en orange sur ta feuille. Tu peux redemander un indice pour aller plus loin : le troisième te montre la position exacte.<br><small>Chaque indice coûte une étoile… mais là, on s’entraîne !</small>',next:'Suivant'},
+    {id:'hintRead',el:'#fb',avoid:['#bHint'],title:'Lis l’indice',body:'L’indice s’écrit ici, et Margot dessine des repères en orange sur ta feuille. Tu peux redemander un indice pour aller plus loin : le troisième te montre la position exacte.<br><small>Chaque indice coûte une étoile… mais là, on s’entraîne !</small>',next:'Suivant'},
     {id:'tool',el:'[data-tool="point"]',title:'L’outil Point',body:'Pour placer un point, choisis l’outil <b>Point</b>. Il s’aimante sur les graduations des instruments, les points et les intersections.',
       act:'Choisis l’outil <b>Point</b>.',wait:()=>S.tool==='point'},
-    {id:'place',el:'#stage',title:'À toi de construire !',body:T.place?T.place(S.ex):`Construis ${tgtTxt} en suivant l’indice. Une bulle te dit où ton point s’accroche. Tu t’es trompé ? Le bouton <b>↶</b> annule.`,
-      act:T.place?null:`Place ${tgtTxt}.`,base:()=>S.objs.pts.length,wait:T.place?null:(b)=>S.objs.pts.length>b,next:T.place?'C’est fait':null,skip:'Je n’y arrive pas'},
-    {id:'val',el:'#bVal',title:'Vérifie ta construction',body:'Quand tu penses avoir fini, Margot vérifie ta figure.',act:'Clique sur <b>« Valider »</b>.',
+    {id:'place',el:'#stage',avoid:['#bUndo','#bVal','#fb'],figW:6,insW:1,title:'À toi de construire !',body:T.place?T.place(S.ex):`Construis ${tgtTxt} en suivant l’indice. Une bulle te dit où ton point s’accroche. Tu t’es trompé ? Le bouton <b>↶</b> annule.`,
+      act:T.place?null:`Place ${tgtTxt} en suivant l’indice (<b>↶ Annuler</b> si tu te trompes).`,base:()=>S.objs.pts.length,wait:T.place?null:(b)=>S.objs.pts.length>b,next:T.place?'C’est fait':null,skip:'Je n’y arrive pas'},
+    {id:'val',el:'#bVal',avoid:['#fb'],title:'Vérifie ta construction',body:'Quand tu penses avoir fini, Margot vérifie ta figure.',act:'Clique sur <b>« Valider »</b>.',
       base:()=>S.attempts,wait:(b)=>S.attempts>b?(S.solved?'fin':'retry'):false},
-    {id:'retry',el:'#fb',title:'Pas encore… c’est normal !',body:'Lis le message de Margot : il te dit ce qui ne va pas. Corrige avec <b>↶</b> ou la gomme, redemande un indice si besoin, puis valide à nouveau. Le bouton <b>Correction</b> montre la construction complète.',
+    {id:'retry',el:'#fb',avoid:['#bVal','#bUndo','#bHint','#bCorr'],title:'Pas encore… c’est normal !',body:'Lis le message de Margot : il te dit ce qui ne va pas. Corrige avec <b>↶</b> ou la gomme, redemande un indice si besoin, puis valide à nouveau. Le bouton <b>Correction</b> montre la construction complète.',
       act:'Corrige puis clique sur <b>« Valider »</b>.',wait:()=>S.solved||S.corr?'fin':false},
     {id:'fin',center:true,big:true,title:S.corr?'Regarde bien la correction':'Bravo, tu as réussi ta première construction ! 🎉',
       body:(T.recap?`<div class="tu-recap"><b>À retenir</b>${T.recap}</div>`:'')+'<p>Tu peux relancer ce tuto quand tu veux avec le bouton <b>🎓 Tuto</b>.</p>',fin:true}
@@ -1184,7 +1228,10 @@ function tuTick(){
   }
   const s=TU.steps[TU.i];
   if(!s.center&&!s.fin&&($('#work').classList.contains('hidden')||S.level!==TU.lv)){endTuto(false);return;}
-  if(s.wait&&!TU.adv){const r=s.wait(TU.base);if(r){TU.adv=1;setTimeout(()=>{if(!TU)return;TU.adv=0;tuGo(typeof r==='string'?r:TU.i+1);},450);}}
+  if(s.wait&&!TU.adv){const r=s.wait(TU.base);if(r){TU.adv=1;
+    const d=tuEl.querySelector('.tu-do');
+    if(r!=='retry'){d.classList.add('ok');d.innerHTML='<span aria-hidden="true">✓</span><span><b>Bien joué !</b></span>';}
+    setTimeout(()=>{if(!TU)return;TU.adv=0;d.classList.remove('ok');tuGo(typeof r==='string'?r:TU.i+1);},r==='retry'?500:900);}}
   tuPlace();
 }
 function tuGo(k){
@@ -1194,7 +1241,9 @@ function tuGo(k){
   TU.i=i;const s=st[i];if(s.enter)s.enter();TU.base=s.base?s.base():0;
   const pop=tuEl.querySelector('.tu-pop');
   tuEl.classList.toggle('center',!!s.center);tuEl.classList.toggle('big',!!s.big);tuEl.classList.remove('wait');
-  const visible=st.filter(x=>x.id!=='retry'),pos=visible.indexOf(s);
+  const visible=st.filter(x=>x.id!=='retry'),pos=visible.indexOf(s.id==='retry'?st.find(x=>x.id==='val'):s);
+  const small=innerWidth<600||innerHeight<700;
+  tuEl.classList.toggle('compact',!!(small&&s.act&&s.el==='#stage'));TU.key=null;
   tuEl.querySelector('.tu-step').textContent=s.fin?'Tuto terminé':`Tuto · étape ${Math.max(1,pos+1)} / ${visible.length}`;
   tuEl.querySelector('#tuT').innerHTML=s.title;
   tuEl.querySelector('.tu-body').innerHTML=s.body||'';
@@ -1236,6 +1285,22 @@ function tuRect(s){
   }
   return null;
 }
+/* rectangles écran utiles au placement de la bulle */
+const tuR=el=>{if(!el)return null;const r=el.getBoundingClientRect();return r.width||r.height?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null;};
+const tuOver=(a,b)=>a&&b?Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t)):0;
+function tuInstrRect(){const g=$('#lInstr');if(!g||!g.childNodes.length)return null;const r=tuR(g),sr=tuR(stage);if(!r||!sr)return null;
+  return {l:Math.max(r.l,sr.l),t:Math.max(r.t,sr.t),r:Math.min(r.r,sr.r),b:Math.min(r.b,sr.b)};}
+function tuFigRect(){
+  if(!S.ex)return null;const v=VAR(),sr=stage.getBoundingClientRect();
+  const pts=[...((S.ex.G&&S.ex.G.pts)||[]),...((v&&v.T)||[])].map(p=>toS(p));if(!pts.length)return null;
+  const m=30;return {l:sr.left+Math.min(...pts.map(p=>p.x))-m,t:sr.top+Math.min(...pts.map(p=>p.y))-m,r:sr.left+Math.max(...pts.map(p=>p.x))+m,b:sr.top+Math.max(...pts.map(p=>p.y))+m};
+}
+/* Ce que la bulle ne doit jamais cacher : l’instrument présenté, la figure, et les boutons dont l’élève a besoin à cette étape */
+function tuAvoid(s){
+  const out=[];(s.avoid||[]).forEach(q=>{const r=tuR(tuQ(q));if(r)out.push({r,w:4});});
+  if(s.el==='#stage'||s.world){const i=tuInstrRect();if(i)out.push({r:i,w:s.insW||3});const f=tuFigRect();if(f)out.push({r:f,w:s.figW||2});}
+  return out;
+}
 function tuPlace(){
   if(!TU||TU.i<0)return;
   const s=TU.steps[TU.i],spot=tuEl.querySelector('.tu-spot'),pop=tuEl.querySelector('.tu-pop'),ar=tuEl.querySelector('.tu-arrow');
@@ -1245,25 +1310,48 @@ function tuPlace(){
   const pd=s.el==='#stage'?2:7;
   spot.style.cssText=`display:block;left:${r.x-pd}px;top:${r.y-pd}px;width:${r.w+2*pd}px;height:${r.h+2*pd}px`;
   const pw=pop.offsetWidth,ph=pop.offsetHeight,g=16,M=10;
-  const R={l:r.x-pd,t:r.y-pd,r:r.x+r.w+pd,b:r.y+r.h+pd};
-  const opts=[
-    {side:'b',ok:Hh-R.b-g>=ph+M,x:R.l+(R.r-R.l)/2-pw/2,y:R.b+g},
-    {side:'t',ok:R.t-g>=ph+M,x:R.l+(R.r-R.l)/2-pw/2,y:R.t-g-ph},
-    {side:'r',ok:W-R.r-g>=pw+M,x:R.r+g,y:R.t+(R.b-R.t)/2-ph/2},
-    {side:'l',ok:R.l-g>=pw+M,x:R.l-g-pw,y:R.t+(R.b-R.t)/2-ph/2}];
-  let o=opts.find(q=>q.ok);
-  if(!o){ /* la cible occupe presque tout l’écran (la feuille) : bulle posée dans un coin de la cible */
-    o={side:'in',x:R.r-pw-12,y:R.t+12};
-    if(S.ex){ /* on se met du côté de la feuille opposé à la figure, pour la laisser visible */
-      const v=VAR(),pts=[...((S.ex.G&&S.ex.G.pts)||[]),...((v&&v.T)||[])].map(p=>toS(p)),sr=stage.getBoundingClientRect();
-      if(pts.length){const cx=sr.left+pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=sr.top+pts.reduce((a,p)=>a+p.y,0)/pts.length;
-        o.x=cx>(R.l+R.r)/2?R.l+12:R.r-pw-12;o.y=cy>(R.t+R.b)/2?R.t+12:R.b-ph-12;}
-    }
+  const R={l:r.x-pd,t:r.y-pd,r:r.x+r.w+pd,b:r.y+r.h+pd},cxR=(R.l+R.r)/2,cyR=(R.t+R.b)/2;
+  /* le choix de l’emplacement est figé pendant l’étape (pas de bulle qui saute), et refait au redimensionnement */
+  const key=[TU.i,W,Hh,pw,ph,Math.round(R.l),Math.round(R.t),Math.round(R.r),Math.round(R.b),TU.re||0].join('|');
+  if(TU.key!==key){
+    TU.key=key;
+    const cands=[
+      {side:'b',x:cxR-pw/2,y:R.b+g},{side:'t',x:cxR-pw/2,y:R.t-g-ph},
+      {side:'r',x:R.r+g,y:cyR-ph/2},{side:'l',x:R.l-g-pw,y:cyR-ph/2},
+      {side:'in',x:R.r-pw-12,y:R.t+12},{side:'in',x:R.l+12,y:R.t+12},
+      {side:'in',x:R.r-pw-12,y:R.b-ph-12},{side:'in',x:R.l+12,y:R.b-ph-12}];
+    const av=tuAvoid(s),big=(R.r-R.l)*(R.b-R.t)>W*Hh*.35;
+    let best=null;
+    cands.forEach((c,k)=>{
+      c.x=clamp(c.x,M,W-pw-M);c.y=clamp(c.y,M,Hh-ph-M);
+      const P={l:c.x,t:c.y,r:c.x+pw,b:c.y+ph};
+      /* recouvrir la cible : interdit pour un bouton, toléré (coin) pour la grande feuille */
+      let sc=tuOver(P,R)*(big?(c.side==='in'?.6:1):6);
+      av.forEach(a=>sc+=tuOver(P,a.r)*a.w);
+      sc+=k*.5; /* à égalité, ordre de préférence */
+      if(!best||sc<best.sc)best={...c,sc};
+    });
+    TU.pos=best;
   }
-  const x=clamp(o.x,M,W-pw-M),y=clamp(o.y,M,Hh-ph-M);
-  pop.style.left=x+'px';pop.style.top=y+'px';pop.dataset.side=o.side;
-  if(o.side==='b'||o.side==='t'){ar.style.left=clamp(R.l+(R.r-R.l)/2-x,18,pw-18)+'px';ar.style.top='';}
-  else if(o.side==='l'||o.side==='r'){ar.style.top=clamp(R.t+(R.b-R.t)/2-y,18,ph-18)+'px';ar.style.left='';}
+  const o=TU.pos,x=o.x,y=o.y;
+  pop.style.left=x+'px';pop.style.top=y+'px';
+  /* flèche seulement si la bulle est vraiment à côté de la cible */
+  const P={l:x,t:y,r:x+pw,b:y+ph};
+  pop.dataset.side=o.side!=='in'&&!tuOver(P,R)?o.side:'in';
+  if(o.side==='b'||o.side==='t'){ar.style.left=clamp(cxR-x,18,pw-18)+'px';ar.style.top='';}
+  else if(o.side==='l'||o.side==='r'){ar.style.top=clamp(cyR-y,18,ph-18)+'px';ar.style.left='';}
+}
+/* L’instrument qu’on présente est déplacé dans la partie libre de la feuille, pour qu’on le voie à côté de la bulle */
+function tuNudgeInstr(ins){
+  const I=S.ins[ins];if(!I||!I.on)return;
+  const ir=tuInstrRect(),sr=tuR(stage),pop=tuR(tuEl.querySelector('.tu-pop'));if(!ir||!sr||!pop)return;
+  if(!tuOver(ir,pop))return;
+  const zones=[{l:sr.l,t:sr.t,r:sr.r,b:Math.max(sr.t,pop.t)},{l:sr.l,t:Math.min(sr.b,pop.b),r:sr.r,b:sr.b},
+               {l:sr.l,t:sr.t,r:Math.max(sr.l,pop.l),b:sr.b},{l:Math.min(sr.r,pop.r),t:sr.t,r:sr.r,b:sr.b}];
+  const z=zones.reduce((a,q)=>(q.r-q.l)*(q.b-q.t)>(a.r-a.l)*(a.b-a.t)?q:a);
+  const dx=((z.l+z.r)-(ir.l+ir.r))/2/S.view.s,dy=((z.t+z.b)-(ir.t+ir.b))/2/S.view.s;
+  if('cx' in I&&ins==='cmp'){I.cx+=dx;I.cy+=dy;}else{I.x+=dx;I.y+=dy;}
+  requestRender(false);
 }
 function endTuto(done){
   if(!TU)return;cancelAnimationFrame(TU.raf);
@@ -1382,6 +1470,6 @@ window.Atelier={
   makeFig,makeCircle,
   catalog:CATALOG,hub:HUB,logo:LOGO,
   /* outils de test (utilisés par les tests automatiques) */
-  _t:{startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered}
+  _t:{startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered,rulerG,toS,get dim(){return S.dim;}}
 };
 })();
