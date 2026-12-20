@@ -750,7 +750,8 @@ function verifierCV(){
   ok(mots(c.accroche) >= 15, 'Phrase d’accroche rédigée.', 'Rédige une phrase d’accroche d’au moins 15 mots.');
   const toutTexte = ' ' + normalise(Object.values(c).flat().map(x => typeof x === 'object' ? Object.values(x).join(' ') : x).join(' ')) + ' ';
   const trouves = MOTS_SENSIBLES.filter(m => toutTexte.includes(' ' + m))
-    .concat((p.piegesMots || []).map(normalise).filter(m => m && toutTexte.includes(m)));
+    .concat((p.piegesMots || []).map(normalise).filter(m => m && toutTexte.includes(m)))
+    .filter((m, i, L) => !L.some((x, j) => j !== i && x.includes(m) && x !== m) && L.indexOf(m) === i);
   ok(!trouves.length, 'Aucune information privée repérée.', `Attention : ton CV contient « ${trouves.slice(0, 3).join(' », « ')} ». Est-ce vraiment une information à donner à un recruteur ?`, 'av');
   return R;
 }
