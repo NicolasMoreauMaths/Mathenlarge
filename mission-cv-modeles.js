@@ -93,25 +93,25 @@ ${barbe}${lunettes}
      puce   : point | pastille | tiret | carre | fleche
   */
   const MODELES = [
-    { id: 'm01', nom: 'Horizon',     tags: ['Moderne'],           layout: 'lateral',   cote: 'g', c1: '#1E3A5F', c2: '#3FA7D6', fT: 'Montserrat',        fB: 'Open Sans',       photo: 'rond',    puce: 'pastille' },
-    { id: 'm02', nom: 'Sobriété',    tags: ['Sobre'],             layout: 'classique', c1: '#222222', c2: '#555555', fT: 'Lora',              fB: 'Source Sans 3',  photo: 'carre',   puce: 'tiret' },
-    { id: 'm03', nom: 'Agrume',      tags: ['Coloré'],            layout: 'bandeau',   c1: '#F26B38', c2: '#FFB347', fT: 'Poppins',           fB: 'Nunito Sans',    photo: 'rond',    puce: 'pastille' },
-    { id: 'm04', nom: 'Fil du temps',tags: ['Moderne'],           layout: 'chrono',    c1: '#0E8C80', c2: '#7FD1C7', fT: 'Raleway',           fB: 'Open Sans',       photo: 'rond',    puce: 'point' },
+    { id: 'm01', icones: true, nom: 'Horizon',     tags: ['Moderne'],           layout: 'lateral',   cote: 'g', c1: '#1E3A5F', c2: '#3FA7D6', fT: 'Montserrat',        fB: 'Open Sans',       photo: 'rond',    puce: 'pastille' },
+    { id: 'm02', nomMaj: true, nom: 'Sobriété',    tags: ['Sobre'],             layout: 'classique', c1: '#222222', c2: '#555555', fT: 'Lora',              fB: 'Source Sans 3',  photo: 'carre',   puce: 'tiret' },
+    { id: 'm03', icones: true, nom: 'Agrume',      tags: ['Coloré'],            layout: 'bandeau',   c1: '#F26B38', c2: '#FFB347', fT: 'Poppins',           fB: 'Nunito Sans',    photo: 'rond',    puce: 'pastille' },
+    { id: 'm04', icones: true, nom: 'Fil du temps',tags: ['Moderne'],           layout: 'chrono',    c1: '#0E8C80', c2: '#7FD1C7', fT: 'Raleway',           fB: 'Open Sans',       photo: 'rond',    puce: 'point' },
     { id: 'm05', nom: 'Mosaïque',    tags: ['Créatif', 'Coloré'], layout: 'blocs',     c1: '#6C4AB6', c2: '#B9A3F5', fT: 'Quicksand',         fB: 'Nunito Sans',    photo: 'arrondi', puce: 'pastille' },
-    { id: 'm06', nom: 'Marge',       tags: ['Sobre', 'Élégant'],  layout: 'marge',     c1: '#2F3E46', c2: '#84A98C', fT: 'DM Serif Display',  fB: 'Work Sans',      photo: 'carre',   puce: 'tiret' },
+    { id: 'm06', nomMaj: true, nom: 'Marge',       tags: ['Sobre', 'Élégant'],  layout: 'marge',     c1: '#2F3E46', c2: '#84A98C', fT: 'DM Serif Display',  fB: 'Work Sans',      photo: 'carre',   puce: 'tiret' },
     { id: 'm07', nom: 'Arc-en-ciel', tags: ['Créatif', 'Coloré'], layout: 'arc',       c1: '#E63973', c2: '#FFC145', fT: 'Fredoka',           fB: 'Nunito Sans',    photo: 'rond',    puce: 'pastille' },
-    { id: 'm08', nom: 'Ardoise',     tags: ['Moderne', 'Sobre'],  layout: 'lateral',   cote: 'd', c1: '#37474F', c2: '#FF8A65', fT: 'Oswald',     fB: 'Roboto',         photo: 'carre',   puce: 'carre' },
-    { id: 'm09', nom: 'Prairie',     tags: ['Coloré'],            layout: 'lateral',   cote: 'g', c1: '#3B7D4F', c2: '#C5E1A5', fT: 'Josefin Sans',     fB: 'Nunito Sans',    photo: 'rond',    puce: 'fleche' },
-    { id: 'm10', nom: 'Gazette',     tags: ['Élégant'],           layout: 'classique', c1: '#7A1F2B', c2: '#C9A227', fT: 'Playfair Display',  fB: 'Merriweather',   photo: 'rond',    puce: 'point' },
-    { id: 'm11', nom: 'Océan',       tags: ['Moderne', 'Coloré'], layout: 'bandeau',   c1: '#0B5394', c2: '#5DADE2', fT: 'Montserrat',        fB: 'Open Sans',       photo: 'arrondi', puce: 'fleche' },
+    { id: 'm08', nomMaj: true, icones: true, nom: 'Ardoise',     tags: ['Moderne', 'Sobre'],  layout: 'lateral',   cote: 'd', c1: '#37474F', c2: '#FF8A65', fT: 'Oswald',     fB: 'Roboto',         photo: 'carre',   puce: 'carre' },
+    { id: 'm09', icones: true, nom: 'Prairie',     tags: ['Coloré'],            layout: 'lateral',   cote: 'g', c1: '#3B7D4F', c2: '#C5E1A5', fT: 'Josefin Sans',     fB: 'Nunito Sans',    photo: 'rond',    puce: 'fleche' },
+    { id: 'm10', nomMaj: true, nom: 'Gazette',     tags: ['Élégant'],           layout: 'classique', c1: '#7A1F2B', c2: '#C9A227', fT: 'Playfair Display',  fB: 'Merriweather',   photo: 'rond',    puce: 'point' },
+    { id: 'm11', icones: true, nom: 'Océan',       tags: ['Moderne', 'Coloré'], layout: 'bandeau',   c1: '#0B5394', c2: '#5DADE2', fT: 'Montserrat',        fB: 'Open Sans',       photo: 'arrondi', puce: 'fleche' },
     { id: 'm12', nom: 'Atelier',     tags: ['Créatif'],           layout: 'blocs',     c1: '#B5651D', c2: '#F3D9B1', fT: 'Roboto Slab',       fB: 'Roboto',         photo: 'carre',   puce: 'carre' },
-    { id: 'm13', nom: 'Minuit',      tags: ['Moderne', 'Élégant'],layout: 'lateral',   cote: 'g', c1: '#141B2D', c2: '#E0B354', fT: 'Playfair Display', fB: 'Work Sans',     photo: 'rond',    puce: 'tiret' },
-    { id: 'm14', nom: 'Étapes',      tags: ['Sobre'],             layout: 'chrono',    c1: '#4A4E69', c2: '#C9ADA7', fT: 'Work Sans',         fB: 'Source Sans 3',  photo: 'carre',   puce: 'tiret' },
+    { id: 'm13', icones: true, nom: 'Minuit',      tags: ['Moderne', 'Élégant'],layout: 'lateral',   cote: 'g', c1: '#141B2D', c2: '#E0B354', fT: 'Playfair Display', fB: 'Work Sans',     photo: 'rond',    puce: 'tiret' },
+    { id: 'm14', nomMaj: true, nom: 'Étapes',      tags: ['Sobre'],             layout: 'chrono',    c1: '#4A4E69', c2: '#C9ADA7', fT: 'Work Sans',         fB: 'Source Sans 3',  photo: 'carre',   puce: 'tiret' },
     { id: 'm15', nom: 'Corail',      tags: ['Coloré', 'Créatif'], layout: 'arc',       c1: '#FF6F61', c2: '#2EC4B6', fT: 'Poppins',           fB: 'Nunito Sans',    photo: 'arrondi', puce: 'pastille' },
     { id: 'm16', nom: 'Papier kraft',tags: ['Élégant', 'Créatif'],layout: 'marge',     c1: '#5D4037', c2: '#D7A86E', fT: 'Bitter',            fB: 'Lora',           photo: 'rond',    puce: 'fleche' },
-    { id: 'm17', nom: 'Lagune',      tags: ['Moderne'],           layout: 'lateral',   cote: 'd', c1: '#00838F', c2: '#B2EBF2', fT: 'Raleway',    fB: 'Open Sans',       photo: 'rond',    puce: 'pastille' },
-    { id: 'm18', nom: 'Bleu marine', tags: ['Sobre', 'Élégant'],  layout: 'bandeau',   c1: '#1B2A49', c2: '#8FA6CB', fT: 'Merriweather',      fB: 'Source Sans 3',  photo: 'carre',   puce: 'point' },
-    { id: 'm19', nom: 'Néon',        tags: ['Créatif', 'Moderne'],layout: 'blocs',     c1: '#1A1A2E', c2: '#00D1B2', fT: 'Space Grotesk',     fB: 'Work Sans',      photo: 'rond',    puce: 'carre' },
+    { id: 'm17', icones: true, nom: 'Lagune',      tags: ['Moderne'],           layout: 'lateral',   cote: 'd', c1: '#00838F', c2: '#B2EBF2', fT: 'Raleway',    fB: 'Open Sans',       photo: 'rond',    puce: 'pastille' },
+    { id: 'm18', nomMaj: true, nom: 'Bleu marine', tags: ['Sobre', 'Élégant'],  layout: 'bandeau',   c1: '#1B2A49', c2: '#8FA6CB', fT: 'Merriweather',      fB: 'Source Sans 3',  photo: 'carre',   puce: 'point' },
+    { id: 'm19', icones: true, nom: 'Néon',        tags: ['Créatif', 'Moderne'],layout: 'blocs',     c1: '#1A1A2E', c2: '#00D1B2', fT: 'Space Grotesk',     fB: 'Work Sans',      photo: 'rond',    puce: 'carre' },
     { id: 'm20', nom: 'Lavande',     tags: ['Élégant', 'Coloré'], layout: 'chrono',    c1: '#7B5EA7', c2: '#E2D4F0', fT: 'Josefin Sans',      fB: 'Lora',           photo: 'arrondi', puce: 'pastille' }
   ];
 
@@ -130,7 +130,20 @@ ${barbe}${lunettes}
     tel: '<svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',
     email: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     permis: '<svg viewBox="0 0 24 24"><path d="M5 16l1.5-5h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="20" r="1"/><circle cx="16.5" cy="20" r="1"/></svg>',
-    age: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
+    age: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    dispo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  };
+  // Icônes des titres de section (modèles « icones: true »)
+  const ICO_S = {
+    'Profil': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+    'Contact': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    'Expériences professionnelles': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+    'Formation': '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>',
+    'Compétences': '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    'Qualités': '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    'Langues': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+    'Informatique': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    'Centres d’intérêt': '<path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z"/>'
   };
 
   function photoHTML(cv, m, taille) {
@@ -150,12 +163,39 @@ ${barbe}${lunettes}
     if (!vide(cv.email)) l.push(['email', cv.email]);
     if (!vide(cv.age)) l.push(['age', cv.age]);
     if (!vide(cv.permis)) l.push(['permis', cv.permis]);
+    if (!vide(cv.dispo)) l.push(['dispo', cv.dispo]);
     if (!l.length) return '';
     return `<ul class="cv-contacts ${cls || ''}">` + l.map(([k, v]) => `<li><i>${ICO[k]}</i><span>${esc(v)}</span></li>`).join('') + '</ul>';
   }
 
   function titreSection(t, m) {
-    return `<h3 class="cv-h">${esc(t)}</h3>`;
+    const ic = m && m.icones && ICO_S[t] ? `<i class="cv-hi"><svg viewBox="0 0 24 24">${ICO_S[t]}</svg></i>` : '';
+    return `<h3 class="cv-h">${ic}<span>${esc(t)}</span></h3>`;
+  }
+
+  /* Langues : « Anglais : intermédiaire » → nom + jauge de niveau (5 points) */
+  const sansAccents = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function niveauLangue(t) {
+    const n = sansAccents(t);
+    if (/matern|natal|bilingue|\bc2\b/.test(n)) return 5;
+    if (/courant|\bc1\b|tres bon|excellent/.test(n)) return 4;
+    if (/intermediaire|\bb[12]\b|bon niveau/.test(n)) return 3;
+    if (/scolaire|\ba2\b|moyen/.test(n)) return 2;
+    if (/notion|debutant|\ba1\b|base/.test(n)) return 1;
+    return 0;
+  }
+  function langues(a) {
+    a = liste(a);
+    if (!a.length) return '';
+    return '<ul class="cv-langues">' + a.map(x => {
+      const i = x.search(/\s[:–-]\s|\s?:|\s\(/);
+      const nom = i > 0 ? x.slice(0, i).trim() : x;
+      const niv = i > 0 ? x.slice(i).replace(/^\s*[:–(-]\s*/, '').replace(/\)\s*$/, '').trim() : '';
+      const k = niv ? niveauLangue(niv) : 0;
+      if (!k) return `<li><span class="cv-lg">${esc(x)}</span></li>`;
+      const pts = [1, 2, 3, 4, 5].map(j => `<b class="${j <= k ? 'on' : ''}"></b>`).join('');
+      return `<li><span class="cv-lg">${esc(nom)}<small>${esc(niv)}</small></span><span class="cv-niv" aria-label="${esc(niv)}">${pts}</span></li>`;
+    }).join('') + '</ul>';
   }
 
   function listePuces(a, cls) {
@@ -200,7 +240,8 @@ ${barbe}${lunettes}
     };
     ajoute('Compétences', cv.competences, true);
     ajoute('Qualités', cv.qualites, true);
-    ajoute('Langues', cv.langues);
+    const lg = langues(cv.langues);
+    if (lg) s.push(`<section>${titreSection('Langues', m)}${lg}</section>`);
     ajoute('Informatique', cv.informatique);
     ajoute('Centres d’intérêt', cv.loisirs);
     return s.join('');
@@ -217,8 +258,9 @@ ${barbe}${lunettes}
   }
 
   function identite(cv, cls) {
-    const nom = [cv.prenom, cv.nom].filter(x => !vide(x)).join(' ') || 'Prénom Nom';
-    return `<div class="cv-identite ${cls || ''}"><h1 class="cv-nom">${esc(nom)}</h1>
+    const nom = vide(cv.prenom) && vide(cv.nom) ? 'Prénom <span class="cv-nomf">Nom</span>'
+      : [esc(cv.prenom), vide(cv.nom) ? '' : `<span class="cv-nomf">${esc(cv.nom)}</span>`].filter(Boolean).join(' ');
+    return `<div class="cv-identite ${cls || ''}"><h1 class="cv-nom">${nom}</h1>
       <div class="cv-titre">${esc(cv.titre || 'Intitulé du poste')}</div></div>`;
   }
 
@@ -262,7 +304,7 @@ ${barbe}${lunettes}
       ajoute('Formation', formations(cv));
       ajoute('Compétences', listePuces(cv.competences));
       ajoute('Qualités', listePuces(cv.qualites));
-      ajoute('Langues', listePuces(cv.langues));
+      ajoute('Langues', langues(cv.langues));
       ajoute('Informatique', listePuces(cv.informatique));
       ajoute('Centres d’intérêt', listePuces(cv.loisirs));
       return `<div class="cv-l-marge"><header class="cv-entete">${identite(cv)}${photoHTML(cv, m, 115)}</header>${lignes.join('')}</div>`;
@@ -282,7 +324,7 @@ ${barbe}${lunettes}
 .cvp *{box-sizing:border-box;margin:0;padding:0}
 .cvp h1,.cvp h3,.cvp .cv-titre{font-family:var(--fT),Georgia,serif}
 .cvp ul{list-style:none}
-.cvp section{margin-bottom:18px;break-inside:avoid}
+.cvp section{margin-bottom:calc(18px * var(--air,1));break-inside:avoid}
 .cvp .cv-nom{font-size:34px;line-height:1.1;font-weight:800;color:var(--c1);letter-spacing:.2px;overflow-wrap:anywhere}
 .cvp .cv-titre{font-size:17px;font-weight:600;color:var(--c2d);margin-top:6px;text-transform:uppercase;letter-spacing:1.6px}
 .cvp .cv-h{font-size:14.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;color:var(--c1);
@@ -303,7 +345,7 @@ ${barbe}${lunettes}
 .cvp .cv-pastilles{display:flex;flex-wrap:wrap;gap:6px}
 .cvp .cv-pastilles li{padding:3px 10px;margin:0;border-radius:8px;background:var(--c2l);color:var(--c1);font-weight:600;font-size:12px}
 .cvp .cv-pastilles li::before{display:none}
-.cvp .cv-item{display:grid;grid-template-columns:105px 1fr;gap:12px;margin-bottom:11px}
+.cvp .cv-item{display:grid;grid-template-columns:105px 1fr;gap:12px;margin-bottom:calc(11px * var(--air,1))}
 .cvp .cv-dates{font-weight:700;color:var(--c2d);font-size:12px;padding-top:1px}
 .cvp .cv-poste{font-weight:700;font-size:13.5px;color:#1F2430}
 .cvp .cv-lieu{font-style:italic;color:#5C6573;font-size:12.5px}
@@ -312,6 +354,22 @@ ${barbe}${lunettes}
 .cvp .cv-missions li{position:relative;padding-left:13px;font-size:12.5px;color:#3A4150;margin-bottom:1px}
 .cvp .cv-missions li::before{content:'';position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--c2d)}
 .cvp .cv-profil p{font-size:13px;color:#3A4150;overflow-wrap:anywhere}
+.cvp[data-nommaj] .cv-nomf{text-transform:uppercase;letter-spacing:.06em}
+.cvp .cv-h{display:flex;align-items:center;gap:8px}
+.cvp .cv-hi{display:inline-flex;width:18px;height:18px;flex-shrink:0;color:var(--c2d)}
+.cvp .cv-hi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cvp .cv-l-classique .cv-h{justify-content:center}
+.cvp .cv-langues li{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.cvp .cv-lg{overflow-wrap:anywhere;line-height:1.25}
+.cvp .cv-lg small{display:block;font-size:11px;opacity:.75;font-style:italic}
+.cvp .cv-niv{display:inline-flex;gap:3px;flex-shrink:0}
+.cvp .cv-niv b{width:8px;height:8px;border-radius:50%;background:#D7DCE3}
+.cvp .cv-niv b.on{background:var(--c2d)}
+.cvp .cv-l-lateral .cv-barre .cv-niv b{background:rgba(255,255,255,.22)}
+.cvp .cv-l-lateral .cv-barre .cv-niv b.on{background:var(--c2)}
+.cvp .cv-l-lateral .cv-barre .cv-hi{color:var(--c2)}
+.cvp .cv-l-marge .cv-langues,.cvp .cv-l-classique .cv-langues{display:flex;flex-wrap:wrap;gap:4px 26px}
+.cvp .cv-l-marge .cv-langues li,.cvp .cv-l-classique .cv-langues li{margin:0;justify-content:flex-start}
 /* latéral */
 .cvp .cv-l-lateral{display:grid;grid-template-columns:270px 1fr;height:100%}
 .cvp .cv-l-lateral.cv-droite{grid-template-columns:1fr 270px}
@@ -321,7 +379,7 @@ ${barbe}${lunettes}
 .cvp .cv-l-lateral .cv-barre .cv-pastilles li{background:rgba(255,255,255,.14);color:#fff}
 .cvp .cv-l-lateral .cv-barre .cv-contacts i{color:var(--c2)}
 .cvp .cv-l-lateral .cv-main{padding:48px 38px}
-.cvp .cv-l-lateral .cv-identite{margin-bottom:30px}
+.cvp .cv-l-lateral .cv-identite{margin-bottom:calc(30px * var(--air,1))}
 /* bandeau */
 .cvp .cv-l-bandeau .cv-bandeau{background:var(--c1);color:#fff;display:flex;align-items:center;gap:30px;padding:36px 44px}
 .cvp .cv-l-bandeau .cv-bandeau .cv-nom{color:#fff}
@@ -330,7 +388,7 @@ ${barbe}${lunettes}
 .cvp .cv-l-bandeau .cv-cols{display:grid;grid-template-columns:1fr 230px;gap:34px;padding:30px 44px}
 /* classique */
 .cvp .cv-l-classique{padding:40px 54px}
-.cvp .cv-l-classique section{margin-bottom:14px}
+.cvp .cv-l-classique section{margin-bottom:calc(14px * var(--air,1))}
 .cvp .cv-l-classique .cv-entete{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;
   padding-bottom:16px;margin-bottom:18px;border-bottom:3px double var(--c1)}
 .cvp .cv-l-classique .cv-contacts.cv-ligne{justify-content:center;color:#4A5260;font-size:12.5px}
@@ -346,7 +404,7 @@ ${barbe}${lunettes}
 .cvp .cv-chrono::before{content:'';position:absolute;left:-8px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c1)}
 /* blocs */
 .cvp .cv-l-blocs{background:var(--c2l);height:100%;padding:28px}
-.cvp .cv-l-blocs .cv-bloc{background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:16px}
+.cvp .cv-l-blocs .cv-bloc{background:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.05);margin-bottom:calc(16px * var(--air,1))}
 .cvp .cv-l-blocs .cv-entete{display:flex;gap:26px;align-items:center;background:var(--c1);color:#fff}
 .cvp .cv-l-blocs .cv-entete .cv-nom{color:#fff}.cvp .cv-l-blocs .cv-entete .cv-titre{color:var(--c2);margin-bottom:12px}
 .cvp .cv-l-blocs .cv-cols{display:grid;grid-template-columns:1fr 235px;gap:16px}
@@ -357,7 +415,7 @@ ${barbe}${lunettes}
 .cvp .cv-l-marge .cv-puces li,.cvp .cv-l-marge .cv-contacts li{margin:0}
 .cvp .cv-l-marge .cv-entete{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid #D9DDE3}
 .cvp .cv-l-marge .cv-nom{font-weight:400;font-size:38px}
-.cvp .cv-rang{display:grid;grid-template-columns:140px 1fr;gap:22px;margin-bottom:13px;break-inside:avoid}
+.cvp .cv-rang{display:grid;grid-template-columns:140px 1fr;gap:22px;margin-bottom:calc(13px * var(--air,1));break-inside:avoid}
 .cvp .cv-rang-t{font-family:var(--fT),serif;color:var(--c1);font-size:13px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;
   border-top:3px solid var(--c2);padding-top:6px}
 .cvp .cv-rang-c{padding-top:7px}
@@ -402,7 +460,7 @@ ${barbe}${lunettes}
     const m = MODELES.find(x => x.id === idModele) || MODELES[0];
     const vars = `--c1:${m.c1};--c2:${m.c2};--c2l:${teinte(m.c2, .78)};--c2d:${assombrir(m.c2, .72)};` +
       `--fT:'${m.fT}';--fB:'${m.fB}'`;
-    return `<div class="cvp" data-modele="${m.id}" data-puce="${m.puce}" style="${vars}">${LAYOUTS[m.layout](cv || {}, m)}</div>`;
+    return `<div class="cvp" data-modele="${m.id}" data-puce="${m.puce}"${m.nomMaj ? ' data-nommaj="1"' : ''} style="${vars}">${LAYOUTS[m.layout](cv || {}, m)}</div>`;
   }
 
   /* ───────────── Lettre de motivation ───────────── */
@@ -426,22 +484,25 @@ ${barbe}${lunettes}
 
   /* Données d'exemple pour les vignettes */
   const EXEMPLE = {
-    prenom: 'Alex', nom: 'Martin', titre: 'Vendeur conseil', accroche: 'Souriant et organisé, je souhaite mettre mon sens du contact au service de vos clients.',
+    prenom: 'Alex', nom: 'Martin', titre: 'Vendeur conseil',
+    accroche: 'Vendeur souriant et organisé, deux ans d’expérience en boutique. Je souhaite mettre mon sens du contact et mon goût du travail bien fait au service de vos clients.',
     adresse: '5 rue des Lilas', cp: '75011', ville: 'Paris', tel: '06 39 98 00 00', email: 'alex.martin@exemple.fr', permis: 'Permis B',
+    dispo: 'Disponible immédiatement',
     experiences: [
-      { dates: '2024 – 2026', poste: 'Vendeur', employeur: 'Boutique Le Comptoir', ville: 'Paris', details: 'Accueil et conseil des clients\nMise en rayon et gestion des stocks\nEncaissement et fidélisation' },
-      { dates: 'Été 2023', poste: 'Équipier polyvalent', employeur: 'Camping Les Pins', ville: 'Vannes', details: 'Accueil, entretien, animations' }],
-    formations: [{ dates: '2024', diplome: 'Bac pro Métiers du commerce', etablissement: 'Lycée Jean Moulin', ville: 'Paris' },
+      { dates: '2024 – 2026', poste: 'Vendeur conseil', employeur: 'Boutique Le Comptoir', ville: 'Paris', details: 'Accueil et conseil des clients\nMise en rayon et gestion des stocks\nEncaissement et fidélisation' },
+      { dates: '2023 – 2024', poste: 'Vendeur en alternance', employeur: 'Supermarché Le Marché Frais', ville: 'Paris', details: 'Réception des livraisons\nÉtiquetage et facing des rayons\nRenfort en caisse le samedi' },
+      { dates: 'Été 2023', poste: 'Équipier polyvalent', employeur: 'Camping Les Pins', ville: 'Vannes', details: 'Accueil des vacanciers\nEntretien des espaces communs' }],
+    formations: [{ dates: '2024', diplome: 'Bac pro Métiers du commerce et de la vente', etablissement: 'Lycée Jean Moulin', ville: 'Paris' },
       { dates: '2021', diplome: 'Diplôme national du brevet', etablissement: 'Collège Victor Hugo', ville: 'Paris' }],
-    competences: ['Accueil client', 'Encaissement', 'Mise en rayon'], qualites: ['Ponctuel', 'Souriant', 'Organisé'],
-    langues: ['Anglais : intermédiaire'], informatique: ['Traitement de texte'], loisirs: ['Football', 'Photographie'],
+    competences: ['Accueil client', 'Conseil et vente', 'Encaissement', 'Gestion des stocks', 'Mise en rayon'], qualites: ['Ponctuel', 'Souriant', 'Organisé', 'Esprit d’équipe'],
+    langues: ['Anglais : intermédiaire', 'Espagnol : notions'], informatique: ['Logiciel de caisse', 'Traitement de texte'], loisirs: ['Football en club depuis 8 ans', 'Photographie'],
     photoURL: 'mission-cv-portraits/exemple.svg', photoFond: '#DCE6F2'
   };
 
   /* Ajuste une page rendue (déjà dans le document) pour qu'elle tienne sur une feuille A4.
      Réduit progressivement l'échelle du contenu (propriété zoom) ; renvoie
      { zoom, deborde } : deborde = true si même réduit au minimum, ça ne tient pas. */
-  const ZOOM_MIN = 0.7;
+  const ZOOM_MIN = 0.7, ZOOM_MAX = 1.12, AIR_MAX = 2.2;
   function basContenu(page, inner) {
     const pr = page.getBoundingClientRect();
     const k = pr.height / 1123 || 1; // échelle d'affichage (aperçu réduit)
@@ -471,11 +532,30 @@ ${barbe}${lunettes}
       page.dataset.zoom = (f / 14.5).toFixed(2); page.dataset.deborde = d ? '1' : '';
       return { zoom: f / 14.5, deborde: d };
     }
-    let z = 1;
+    let z = 1, air = 1;
+    page.style.removeProperty('--air');
     while (basContenu(page, inner) > H - marge && z > ZOOM_MIN + 1e-6) { z = Math.round((z - 0.03) * 100) / 100; poser(z); }
     const deborde = basContenu(page, inner) > H - marge;
-    page.dataset.zoom = z.toFixed(2); page.dataset.deborde = deborde ? '1' : '';
-    return { zoom: z, deborde };
+    // CV court : on aère (espacements plus grands) pour qu'il occupe la page comme un vrai CV,
+    // en gardant une marge basse confortable.
+    if (z === 1 && !deborde) {
+      const cible = H - 50;
+      // d'abord un texte un peu plus grand (lisibilité), puis des espacements plus grands
+      while (z < ZOOM_MAX - 1e-6) {
+        const zs = Math.round((z + 0.03) * 100) / 100; poser(zs);
+        if (basContenu(page, inner) > cible) { poser(z); break; }
+        z = zs;
+      }
+      while (air < AIR_MAX - 1e-6) {
+        const suivant = Math.round((air + 0.1) * 10) / 10;
+        page.style.setProperty('--air', suivant);
+        if (basContenu(page, inner) > cible) { page.style.setProperty('--air', air); break; }
+        air = suivant;
+      }
+      if (air === 1) page.style.removeProperty('--air');
+    }
+    page.dataset.zoom = z.toFixed(2); page.dataset.deborde = deborde ? '1' : ''; page.dataset.air = air;
+    return { zoom: z, deborde, air };
   }
 
   window.MCV = { MODELES, renderCV, renderLettre, avatar, esc, EXEMPLE, installer, ajuster };
