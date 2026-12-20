@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="curseur.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Mathenlarge — Ressources gratuites de maths pour le collège : leçons, exercices et exerciseurs interactifs de la 6ème à la 3ème.">
@@ -2401,6 +2402,10 @@
         .deco-locked { cursor: not-allowed; }
         .deco-locked .deco-prev { filter: grayscale(1) opacity(0.45); }
         .deco-locked .deco-name { color: var(--text-muted); }
+        /* Sélecteur de curseur (même cartes que les décos) */
+        .cur-sub { font-size: 0.74rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px; }
+        .cur-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+        .cur-prev { height: 52px; background: var(--option-hover-bg); }
 
         /* ======= ANIMATION DE MONTÉE DE GRADE ======= */
         .lvl-overlay {
@@ -7466,18 +7471,62 @@ ${clone.outerHTML}
             });
             return html + '</div>';
         }
+
+        // Curseurs de souris et effets (curseur.js), débloqués par grade comme les décos
+        function curseurHTML(){
+            var C = window.mlCurseurs, ranks = window.XP_RANKS_PUBLIC;
+            if(!C || !ranks) return '';
+            var cur = C.get(), tous = [], nb = 0;
+            Object.keys(C.listes).forEach(function(t){ C.listes[t].forEach(function(o){ tous.push(o); if(C.debloque(o)) nb++; }); });
+            var html = '<div class="badges-section-title" id="curseurSection">&#x1F5B1;&#xFE0F; Mon curseur <span style="font-weight:600;opacity:0.6">(' + nb + '/' + tous.length + ')</span></div>' +
+                       '<div class="deco-intro">Choisis ton pointeur de souris et ses effets&nbsp;: ils te suivent sur toutes les pages. Sur t&eacute;l&eacute;phone, la tra&icirc;n&eacute;e suit ton doigt et l&rsquo;effet part quand tu touches l&rsquo;&eacute;cran.</div>';
+            Object.keys(C.listes).forEach(function(t){
+                html += '<div class="cur-sub">' + C.noms[t] + '</div><div class="deco-grid cur-grid">';
+                C.listes[t].forEach(function(o){
+                    var ok = C.debloque(o), active = ok && cur[t] === o.id;
+                    html += '<button type="button" class="deco-card cur-card' + (ok ? '' : ' deco-locked') + (active ? ' deco-active' : '') + '" data-cur-type="' + t + '" data-cur-id="' + o.id + '"' +
+                            (ok ? '' : ' aria-disabled="true"') + ' aria-pressed="' + active + '">' +
+                            '<span class="deco-prev cur-prev">' + (o.saison ? '<span class="deco-season">Saison</span>' : '') +
+                            '<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">' + o.svg + '</svg></span>' +
+                            '<span class="deco-name">' + o.nom + '</span>' +
+                            '<span class="deco-req">' + (ok ? (active ? 'Actif' : (o.saison ? 'Dispo en d&eacute;cembre' : 'Disponible')) :
+                                (o.saison ? 'Revient le 1er d&eacute;cembre' : window.mlRankEmblem(o.rang) + 'Grade ' + ranks[o.rang].name)) + '</span>' +
+                            '</button>';
+                });
+                html += '</div>';
+            });
+            return html;
+        }
+        document.addEventListener('click', function(e){
+            var card = e.target.closest('.cur-card');
+            if(!card || !window.mlCurseurs) return;
+            if(card.classList.contains('deco-locked')){
+                card.animate && card.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}], {duration:250});
+                return;
+            }
+            var t = card.getAttribute('data-cur-type');
+            if(window.mlCurseurs.set(t, card.getAttribute('data-cur-id'))){
+                document.querySelectorAll('.cur-card[data-cur-type="' + t + '"]').forEach(function(c){
+                    if(c.classList.contains('deco-locked')) return;
+                    var on = c === card;
+                    c.classList.toggle('deco-active', on);
+                    c.setAttribute('aria-pressed', on);
+                    c.querySelector('.deco-req').textContent = on ? 'Actif' : (c.querySelector('.deco-season') ? 'Dispo en décembre' : 'Disponible');
+                });
+            }
+        });
         function animLabel(){ return window.mlSceneAnim && window.mlSceneAnim() ? '&#x23F8;&#xFE0F; Couper les animations' : '&#x25B6;&#xFE0F; Remettre les animations'; }
         document.addEventListener('click', function(e){
             var ab = e.target.closest('#decoAnimBtn');
             if(ab && window.mlSceneAnim){ window.mlSceneAnim(!window.mlSceneAnim()); ab.innerHTML = animLabel(); return; }
-            var card = e.target.closest('.deco-card');
+            var card = e.target.closest('.deco-card:not(.cur-card)');
             if(!card || !window.mlDecos) return;
             if(card.classList.contains('deco-locked')){
                 card.animate && card.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}], {duration:250});
                 return;
             }
             if(window.mlDecos.set(card.getAttribute('data-deco-id'))){
-                document.querySelectorAll('.deco-card').forEach(function(c){
+                document.querySelectorAll('.deco-card:not(.cur-card)').forEach(function(c){
                     var on = c === card;
                     c.classList.toggle('deco-active', on);
                     if(!c.classList.contains('deco-locked')){
@@ -7551,6 +7600,7 @@ ${clone.outerHTML}
 
             html += gradesHTML();
             html += decoHTML();
+            html += curseurHTML();
             html += objectivesHTML(earned);
 
             var cats = [];
