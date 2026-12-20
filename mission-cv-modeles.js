@@ -237,7 +237,7 @@ ${barbe}${lunettes}
         <aside class="cv-second">${sectionsCourtes(cv, m)}</aside></div></div>`;
     },
     classique(cv, m) {
-      return `<div class="cv-l-classique"><header class="cv-entete">${photoHTML(cv, m, 110)}${identite(cv)}
+      return `<div class="cv-l-classique"><header class="cv-entete">${photoHTML(cv, m, 96)}${identite(cv)}
         ${contacts(cv, 'cv-ligne')}</header>
         <div class="cv-main">${sectionsLongues(cv, m)}</div>
         <div class="cv-grille">${sectionsCourtes(cv, m)}</div></div>`;
@@ -301,7 +301,7 @@ ${barbe}${lunettes}
 .cvp[data-puce="carre"] .cv-puces li::before{border-radius:1px;transform:rotate(45deg)}
 .cvp[data-puce="fleche"] .cv-puces li::before{content:'›';background:none;width:auto;height:auto;top:-2px;font-size:17px;font-weight:700;color:var(--c2d)}
 .cvp .cv-pastilles{display:flex;flex-wrap:wrap;gap:6px}
-.cvp .cv-pastilles li{padding:3px 10px;margin:0;border-radius:999px;background:var(--c2l);color:var(--c1);font-weight:600;font-size:12px}
+.cvp .cv-pastilles li{padding:3px 10px;margin:0;border-radius:8px;background:var(--c2l);color:var(--c1);font-weight:600;font-size:12px}
 .cvp .cv-pastilles li::before{display:none}
 .cvp .cv-item{display:grid;grid-template-columns:105px 1fr;gap:12px;margin-bottom:11px}
 .cvp .cv-dates{font-weight:700;color:var(--c2d);font-size:12px;padding-top:1px}
@@ -329,12 +329,13 @@ ${barbe}${lunettes}
 .cvp .cv-l-bandeau .cv-contact-ligne{background:var(--c2l);padding:12px 44px;color:var(--c1);font-weight:600;font-size:12.5px}
 .cvp .cv-l-bandeau .cv-cols{display:grid;grid-template-columns:1fr 230px;gap:34px;padding:30px 44px}
 /* classique */
-.cvp .cv-l-classique{padding:46px 60px}
+.cvp .cv-l-classique{padding:40px 54px}
+.cvp .cv-l-classique section{margin-bottom:14px}
 .cvp .cv-l-classique .cv-entete{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;
-  padding-bottom:20px;margin-bottom:24px;border-bottom:3px double var(--c1)}
+  padding-bottom:16px;margin-bottom:18px;border-bottom:3px double var(--c1)}
 .cvp .cv-l-classique .cv-contacts.cv-ligne{justify-content:center;color:#4A5260;font-size:12.5px}
 .cvp .cv-l-classique .cv-h{text-align:center;border-bottom:1px solid var(--c2);letter-spacing:3px}
-.cvp .cv-l-classique .cv-grille{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}
+.cvp .cv-l-classique .cv-grille{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 28px}
 /* chrono */
 .cvp .cv-l-chrono{display:flex;flex-direction:column;height:100%}
 .cvp .cv-l-chrono .cv-entete{display:flex;justify-content:space-between;align-items:center;padding:40px 46px 26px;border-bottom:6px solid var(--c1)}
@@ -351,10 +352,12 @@ ${barbe}${lunettes}
 .cvp .cv-l-blocs .cv-cols{display:grid;grid-template-columns:1fr 235px;gap:16px}
 .cvp .cv-l-blocs .cv-h{border:none;padding:0}
 /* marge */
-.cvp .cv-l-marge{padding:50px 56px}
-.cvp .cv-l-marge .cv-entete{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;padding-bottom:22px;border-bottom:1px solid #D9DDE3}
+.cvp .cv-l-marge{padding:42px 52px}
+.cvp .cv-l-marge .cv-puces,.cvp .cv-l-marge .cv-contacts{display:flex;flex-wrap:wrap;gap:4px 18px}
+.cvp .cv-l-marge .cv-puces li,.cvp .cv-l-marge .cv-contacts li{margin:0}
+.cvp .cv-l-marge .cv-entete{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid #D9DDE3}
 .cvp .cv-l-marge .cv-nom{font-weight:400;font-size:38px}
-.cvp .cv-rang{display:grid;grid-template-columns:150px 1fr;gap:22px;margin-bottom:16px;break-inside:avoid}
+.cvp .cv-rang{display:grid;grid-template-columns:140px 1fr;gap:22px;margin-bottom:13px;break-inside:avoid}
 .cvp .cv-rang-t{font-family:var(--fT),serif;color:var(--c1);font-size:13px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;
   border-top:3px solid var(--c2);padding-top:6px}
 .cvp .cv-rang-c{padding-top:7px}
@@ -435,5 +438,45 @@ ${barbe}${lunettes}
     photoURL: 'mission-cv-portraits/exemple.svg', photoFond: '#DCE6F2'
   };
 
-  window.MCV = { MODELES, renderCV, renderLettre, avatar, esc, EXEMPLE, installer };
+  /* Ajuste une page rendue (déjà dans le document) pour qu'elle tienne sur une feuille A4.
+     Réduit progressivement l'échelle du contenu (propriété zoom) ; renvoie
+     { zoom, deborde } : deborde = true si même réduit au minimum, ça ne tient pas. */
+  const ZOOM_MIN = 0.7;
+  function basContenu(page, inner) {
+    const pr = page.getBoundingClientRect();
+    const k = pr.height / 1123 || 1; // échelle d'affichage (aperçu réduit)
+    let max = 0;
+    // on ne mesure que les « feuilles » (texte, images) : les colonnes colorées
+    // occupent toute la hauteur par construction et ne comptent pas.
+    inner.querySelectorAll('*').forEach(e => {
+      if (e.children.length && !(e instanceof SVGElement) && e.tagName !== 'LI' && e.tagName !== 'P') return;
+      if (e.closest && e.closest('svg') && e.tagName.toLowerCase() !== 'svg') return;
+      if (e.classList.contains('cv-deco1') || e.classList.contains('cv-deco2')) return;
+      const r = e.getBoundingClientRect();
+      if (r.height > 0) max = Math.max(max, r.bottom - pr.top);
+    });
+    return max / k;
+  }
+  function ajuster(page) {
+    if (!page || !page.firstElementChild) return { zoom: 1, deborde: false };
+    const inner = page.firstElementChild;
+    const H = 1123, W = 794, marge = page.classList.contains('lmp') ? 60 : 8;
+    const poser = z => { inner.style.zoom = z === 1 ? '' : z; inner.style.width = z === 1 ? '' : (W / z) + 'px'; inner.style.height = z === 1 ? '' : (H / z) + 'px'; };
+    poser(1);
+    if (page.classList.contains('lmp')) { // la lettre : on réduit la taille du texte
+      page.style.fontSize = '';
+      let f = 14.5;
+      while (page.scrollHeight > H + 1 && f > 11) { f -= 0.5; page.style.fontSize = f + 'px'; }
+      const d = page.scrollHeight > H + 1;
+      page.dataset.zoom = (f / 14.5).toFixed(2); page.dataset.deborde = d ? '1' : '';
+      return { zoom: f / 14.5, deborde: d };
+    }
+    let z = 1;
+    while (basContenu(page, inner) > H - marge && z > ZOOM_MIN + 1e-6) { z = Math.round((z - 0.03) * 100) / 100; poser(z); }
+    const deborde = basContenu(page, inner) > H - marge;
+    page.dataset.zoom = z.toFixed(2); page.dataset.deborde = deborde ? '1' : '';
+    return { zoom: z, deborde };
+  }
+
+  window.MCV = { MODELES, renderCV, renderLettre, avatar, esc, EXEMPLE, installer, ajuster };
 })();

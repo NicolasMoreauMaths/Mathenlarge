@@ -18,6 +18,8 @@
 html,body{height:100%}
 body{font-family:var(--fB);color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5}
 button{font-family:inherit;cursor:pointer;font-size:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.histoire .ph:focus-visible{outline:2px solid var(--violet)}
 input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
 h1,h2,h3,h4{font-family:var(--fD);font-weight:600;line-height:1.2}
 .cache{display:none!important}
@@ -38,6 +40,8 @@ h1,h2,h3,h4{font-family:var(--fD);font-weight:600;line-height:1.2}
 .etapes .et.clic{cursor:pointer}.etapes .et.clic:hover{background:rgba(255,255,255,.1)}
 .etapes .et.actif.clic:hover{background:var(--or)}
 .statut{font-size:.78rem;color:rgba(255,255,255,.65);white-space:nowrap;display:flex;align-items:center;gap:10px}
+.reset-essai{background:rgba(255,255,255,.1);border:none;color:#fff;border-radius:999px;width:30px;height:28px}
+.reset-essai:hover{background:rgba(255,255,255,.2)}
 .statut .qui{background:rgba(255,255,255,.1);padding:4px 10px;border-radius:999px;font-weight:700;color:#fff}
 
 /* ── Boutons ── */
@@ -80,6 +84,7 @@ h1,h2,h3,h4{font-family:var(--fD);font-weight:600;line-height:1.2}
 .carte .dos::before{content:'';position:absolute;inset:14px;border:2px dashed rgba(255,255,255,.5);border-radius:12px}
 .carte .dos .sigle{font-family:var(--fD);font-size:5rem;font-weight:700;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.2)}
 .carte .dos .tap{position:absolute;bottom:34px;left:0;right:0;text-align:center;font-weight:800;letter-spacing:1px;font-size:.85rem;opacity:.9}
+.carte:focus-visible{outline:4px solid var(--or);outline-offset:6px;border-radius:22px}
 .carte:not(.retournee):hover{transform:translateY(-8px) rotate(-1.5deg)}
 .carte .avant{transform:rotateY(180deg);background:#fff;color:var(--ink);display:flex;flex-direction:column;border:6px solid var(--cc)}
 .carte .ent{background:var(--cc);color:#fff;padding:10px 14px 8px;display:flex;justify-content:space-between;align-items:center}
@@ -206,8 +211,8 @@ label.ch input:focus,label.ch textarea:focus{outline:none;border-color:var(--vio
 .verifs .ok .i{background:var(--ok)}.verifs .ko .i{background:var(--ko)}.verifs .av .i{background:var(--warn)}
 
 /* Lettre : étapes guidées */
-.pas-lettre{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
-.pas-lettre button{flex:1;min-width:70px;border:none;background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 4px;font-weight:800;font-size:.74rem;color:var(--muted)}
+.pas-lettre{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px}
+.pas-lettre button{min-width:0;border:none;background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 4px;font-weight:800;font-size:.74rem;color:var(--muted)}
 .pas-lettre button.ok{border-color:var(--ok);color:var(--ok)}
 .pas-lettre button.actif{background:var(--violet);border-color:var(--violet);color:#fff}
 .carte-etape{background:#fff;border-radius:var(--r);box-shadow:0 2px 10px rgba(18,26,51,.06);border:1px solid var(--line);padding:18px}
@@ -244,6 +249,8 @@ label.ch input:focus,label.ch textarea:focus{outline:none;border-color:var(--vio
 .note-prof{background:#fff;color:var(--ink);border-radius:18px;padding:18px 22px;margin-top:20px;text-align:left}
 .note-prof .note{font-family:var(--fD);font-size:2.2rem;color:var(--violet)}
 
+.alerte-page{max-width:400px;font-size:.84rem;font-weight:700;padding:8px 12px;border-radius:10px;text-align:center}
+.alerte-page.av{background:#FFF4D6;color:#7A5300}.alerte-page.ko{background:#FDECEC;color:#8E2525}
 .sauve{opacity:0;transition:opacity .3s}.sauve.vu{opacity:1}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:11px 20px;border-radius:12px;
   font-weight:700;z-index:300;box-shadow:var(--ombre);animation:monte .25s}
@@ -281,7 +288,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:400}
   <a class="menu" href="index.html">🏠 Menu</a>
   <div class="logo">🎯 Mission <b>CV</b></div>
   <nav class="etapes" id="etapes"></nav>
-  <div class="statut"><span class="sauve" id="sauve">✓ Enregistré</span><span class="qui cache" id="qui"></span></div>
+  <div class="statut"><span class="sauve" id="sauve">✓ Enregistré</span><span class="qui cache" id="qui"></span><button class="reset-essai cache" id="reset-essai" title="Effacer l’essai et recommencer">🔄</button></div>
 </header>
 <div id="app"></div>
 <div id="impression"></div>
@@ -327,6 +334,9 @@ function nouveauCV(){
 }
 
 let S = null;
+let surRedim = null; // fonction appelée au redimensionnement de la fenêtre (selon l’écran)
+let tRedim = null;
+window.addEventListener('resize', () => { clearTimeout(tRedim); tRedim = setTimeout(() => { if (surRedim) surRedim(); }, 120); });
 let minuterie = null;
 function sauver(){
   clearTimeout(minuterie);
@@ -335,6 +345,10 @@ function sauver(){
     const el = $('#sauve'); el.classList.add('vu'); setTimeout(() => el.classList.remove('vu'), 1200);
   }, 350);
 }
+
+function sauverMaintenant(){ if (S){ clearTimeout(minuterie); Store.enregistrer(Store.code, S); } }
+window.addEventListener('beforeunload', sauverMaintenant);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sauverMaintenant(); });
 
 /* ══════════════ Outils ══════════════ */
 const perso = () => PERSOS.find(p => p.id === S.perso);
@@ -404,9 +418,11 @@ function aller(etape){
   window.scrollTo(0, 0);
 }
 function afficher(){
+  surRedim = null;
   dessinerEtapes();
   const q = $('#qui');
   if (S){ q.classList.remove('cache'); q.textContent = Store.mode === 'essai' ? 'Mode essai' : Store.code; }
+  $('#reset-essai').classList.toggle('cache', !(S && Store.mode === 'essai'));
   const f = { accueil: vueAccueil, tirage: vueTirage, dossier: vueDossier, modeles: vueModeles, cv: vueCV, lettre: vueLettre, envoi: vueEnvoi, attente: vueAttente };
   (f[S ? S.etape : 'accueil'] || vueAccueil)();
 }
@@ -416,15 +432,15 @@ function vueAccueil(){
   dessinerEtapes();
   app.innerHTML = `<section class="scene">
     <div class="titre-jeu"><h1>Mission <span>CV</span></h1>
-      <p>Glisse-toi dans la peau d'un personnage, construis son CV et sa lettre de motivation… puis, une fois validé par ton professeur, réalise les tiens&nbsp;!</p></div>
+      <p>Glisse-toi dans la peau d’un personnage, construis son CV et sa lettre de motivation… puis, une fois validé par ton professeur, réalise les tiens&nbsp;!</p></div>
     <div class="accueil">
-      <div class="panneau"><h2>🔑 J'ai mon code</h2>
-        <p>Tape le code personnel donné par ton professeur. Ton travail sera enregistré et tu pourras le reprendre sur n'importe quel ordinateur.</p>
+      <div class="panneau"><h2>🔑 J’ai mon code</h2>
+        <p>Tape le code personnel donné par ton professeur. Ton travail sera enregistré et tu pourras le reprendre sur n’importe quel ordinateur.</p>
         <input class="champ-code" id="code" placeholder="RENARD-1234" autocomplete="off" maxlength="20">
         <button class="btn or" id="go-code" style="width:100%">Entrer dans la mission</button>
         <div class="msg" id="msg-code"></div></div>
       <div class="panneau"><h2>🧪 Mode essai</h2>
-        <p>Pour découvrir la mission sans code. Ton travail reste uniquement sur cet ordinateur et n'est pas envoyé au professeur.</p>
+        <p>Pour découvrir la mission sans code. Ton travail reste uniquement sur cet ordinateur et n’est pas envoyé au professeur.</p>
         <button class="btn fantome" id="go-essai" style="width:100%;color:#fff">Essayer sans code</button></div>
     </div>
     <div class="quete">
@@ -455,7 +471,8 @@ async function demarrer(mode, code){
 /* ══════════════ 2. Tirage des cartes ══════════════ */
 function carteHTML(p, i){
   const o = p.offre;
-  return `<div class="carte ${S.retournees[i] ? 'retournee' : ''}" data-i="${i}" style="${varsPerso(p)}">
+  return `<div class="carte ${S.retournees[i] ? 'retournee' : ''}" data-i="${i}" style="${varsPerso(p)}" tabindex="0" role="button"
+    aria-label="${S.retournees[i] ? esc(p.prenom + ' ' + p.nom + ', ' + p.age + ' ans, vise le poste de ' + p.offre.poste) : 'Carte ' + (i + 1) + ' face cachée : appuie sur Entrée pour la retourner'}">
     <div class="face dos"><div class="sigle">?</div><div class="tap">CLIQUE POUR RETOURNER</div></div>
     <div class="face avant">
       <div class="ent"><span class="sect">${esc(p.secteur)}</span><span class="em">${p.emoji}</span></div>
@@ -476,11 +493,15 @@ function vueTirage(){
     <div class="table-cartes">${ps.map(carteHTML).join('')}</div>
     <div class="aide-tirage">${tout ? '⭐ La difficulté indique la quantité d’informations à trier dans l’histoire.' : 'Retourne les trois cartes avant de choisir.'}</div>
   </section>`;
+  app.querySelectorAll('.carte').forEach(c => c.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === c){ e.preventDefault(); c.click(); }
+  }));
   app.querySelectorAll('.carte').forEach(c => c.addEventListener('click', e => {
     const i = +c.dataset.i;
     const b = e.target.closest('[data-choisir]');
     if (b){ e.stopPropagation(); if (!S.retournees.every(Boolean)){ toast('Retourne d’abord les trois cartes !'); return; } confirmerPerso(b.dataset.choisir); return; }
     if (!S.retournees[i]){ S.retournees[i] = true; c.classList.add('retournee'); sauver();
+      const p = PERSOS.find(x => x.id === S.tirage[i]); c.setAttribute('aria-label', `${p.prenom} ${p.nom}, ${p.age} ans, vise le poste de ${p.offre.poste}`);
       if (S.retournees.every(Boolean)) $('.aide-tirage').textContent = '⭐ La difficulté indique la quantité d’informations à trier dans l’histoire.'; }
   }));
 }
@@ -489,7 +510,7 @@ function confirmerPerso(id){
   const v = modale(`<div style="display:flex;gap:16px;align-items:center;${varsPerso(p)}">
       <div style="width:90px;height:90px;border-radius:50%;overflow:hidden;flex-shrink:0;border:4px solid var(--cc);background:var(--cl)" class="rond-modale">${portrait(p)}</div>
       <div><h2>Tu choisis ${esc(p.prenom)} ?</h2><p style="margin:0">Attention, ce choix est définitif : tu vas construire le CV et la lettre de motivation de ${esc(p.prenom)} pour le poste de <b>${esc(p.offre.poste)}</b>.</p></div></div>
-    <div class="actions"><button class="btn fantome" data-fermer>Je réfléchis encore</button><button class="btn or" id="ok-perso">C'est ${accord(p, 'lui', 'elle')} !</button></div>`);
+    <div class="actions"><button class="btn fantome" data-fermer>Je réfléchis encore</button><button class="btn or" id="ok-perso">C’est ${accord(p, 'lui', 'elle')} !</button></div>`);
   v.querySelector('#ok-perso').onclick = () => {
     v.remove(); S.perso = id; S.cv = nouveauCV(); confettis(); aller('dossier');
   };
@@ -528,11 +549,11 @@ function vueDossier(onglet){
       <p style="margin-top:8px;font-style:italic">« ${esc(p.accroche)} »</p>
       <div style="margin-top:10px">Difficulté ${etoiles(p.difficulte)}</div></div></aside>
     <div><div class="onglets"><button class="onglet ${onglet === 'histoire' ? 'actif' : ''}" data-o="histoire">📖 Son histoire</button>
-      <button class="onglet ${onglet === 'offre' ? 'actif' : ''}" data-o="offre">📌 L'offre d'emploi</button></div>
+      <button class="onglet ${onglet === 'offre' ? 'actif' : ''}" data-o="offre">📌 L’offre d’emploi</button></div>
       <div class="feuille">${onglet === 'histoire'
-        ? `<div class="consigne-surl">🖍️ <b>Surligneur :</b> clique sur une phrase pour la surligner quand elle contient une information utile pour le CV. Clique à nouveau pour l'effacer. Attention : certaines informations n'ont rien à faire dans un CV !</div><div class="histoire" id="hist">${histoireHTML(p)}</div>`
+        ? `<div class="consigne-surl">🖍️ <b>Surligneur :</b> clique sur une phrase pour la surligner quand elle contient une information utile pour le CV. Clique à nouveau pour l’effacer. Attention : certaines informations n’ont rien à faire dans un CV !</div><div class="histoire" id="hist">${histoireHTML(p)}</div>`
         : offreHTML(p)}
-      <div class="suite">${onglet === 'histoire' ? `<button class="btn" data-o="offre">Lire l'offre d'emploi →</button>` : `<button class="btn or" id="vers-modeles">Choisir un modèle de CV →</button>`}</div></div></div>
+      <div class="suite">${onglet === 'histoire' ? `<button class="btn" data-o="offre">Lire l’offre d’emploi →</button>` : `<button class="btn or" id="vers-modeles">Choisir un modèle de CV →</button>`}</div></div></div>
   </div></section>`;
   app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { vueDossier(b.dataset.o); window.scrollTo(0, 0); });
   const h = $('#hist'); if (h) brancherSurlignage(h);
@@ -553,7 +574,8 @@ function vueModeles(){
       <div class="cadre">${MCV.renderCV(exemple, m.id)}</div><div class="leg">${esc(m.nom)}<small>${m.tags.join(' · ')}</small></div></button>`).join('')}</div>
   </section>`;
   const ajuster = () => app.querySelectorAll('.vignette .cadre').forEach(c => { const cv = c.firstElementChild; cv.style.transform = `scale(${c.clientWidth / 794})`; });
-  ajuster(); window.onresize = ajuster;
+  ajuster(); surRedim = ajuster;
+  app.querySelectorAll('.vignette .cadre>.cvp').forEach(MCV.ajuster);
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtreModele = b.dataset.f; vueModeles(); });
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => apercuModele(b.dataset.m, exemple));
 }
@@ -563,6 +585,7 @@ function apercuModele(id, exemple){
     <div style="display:flex;justify-content:center;margin:10px 0"><div class="apercu-zone" style="width:${794 * .62}px;height:${1123 * .62}px">${MCV.renderCV(exemple, id)}</div></div>
     <div class="actions"><button class="btn fantome" data-fermer>Retour aux modèles</button><button class="btn or" id="ok-mod">Je prends ce modèle</button></div>`, true);
   v.querySelector('.apercu-zone>.cvp').style.transform = 'scale(.62)';
+  MCV.ajuster(v.querySelector('.apercu-zone>.cvp'));
   v.querySelector('#ok-mod').onclick = () => { v.remove(); S.modele = id; aller('cv'); };
 }
 
@@ -598,6 +621,7 @@ function calculerEchelle(){
 }
 function colonneApercu(){
   return `<div class="col col-apercu"><div class="apercu-zone" id="apercu" style="width:${794 * echelle}px;height:${1123 * echelle}px"></div>
+    <div class="alerte-page cache" id="alerte-page" role="status"></div>
     <div class="apercu-outils" id="apercu-outils"></div></div>`;
 }
 function cvAffiche(){
@@ -608,6 +632,13 @@ function majApercu(){
   const z = $('#apercu'); if (!z) return;
   z.innerHTML = S.etape === 'lettre' ? MCV.renderLettre(lettreFinale()) : MCV.renderCV(cvAffiche(), S.modele);
   z.firstElementChild.style.transform = `scale(${echelle})`;
+  const res = MCV.ajuster(z.firstElementChild);
+  const al = $('#alerte-page');
+  if (al){
+    al.className = 'alerte-page' + (res.deborde ? ' ko' : res.zoom < 0.86 ? ' av' : ' cache');
+    al.textContent = res.deborde ? (S.etape === 'lettre' ? '⚠️ La lettre dépasse une page : raccourcis tes paragraphes.' : '⚠️ Le CV dépasse une page : il faut être plus concis.')
+      : '💡 Le document est très rempli : le texte a été réduit pour tenir sur une page.';
+  }
 }
 function grandApercu(){
   const html = S.etape === 'lettre' ? MCV.renderLettre(lettreFinale()) : MCV.renderCV(cvAffiche(), S.modele);
@@ -616,6 +647,7 @@ function grandApercu(){
     <div class="actions"><button class="btn" data-fermer>Fermer</button></div>`, true);
   v.querySelector('.boite').style.maxWidth = (794 * k + 60) + 'px';
   v.querySelector('.apercu-zone').firstElementChild.style.transform = `scale(${k})`;
+  MCV.ajuster(v.querySelector('.apercu-zone').firstElementChild);
 }
 
 /* ══════════════ 5. Atelier CV ══════════════ */
@@ -686,10 +718,11 @@ function formulaireCV(){
       <button class="btn or" id="vers-lettre">Passer à la lettre →</button></div>`;
 }
 
-/* Vérification du CV par rapport à l'histoire */
-const MOTS_SENSIBLES = ['allerg', 'asthm', 'malad', 'diabet', 'handicap', 'enceinte', 'grossesse', 'religi', 'catholi', 'musulm', 'juif', 'juive', 'eglise', 'mosquee',
-  'synagogue', 'divorc', 'celibat', 'marie', 'petit ami', 'petite amie', 'copain', 'copine', 'salaire', 'euros', 'poids', 'kilos', 'kg', 'operation', 'opere', 'licencie pour',
-  'dispute', 'conflit', 'parti politique', 'vote', 'syndicat', 'regime', 'medicament', 'therapie', 'depression', 'angoiss', 'phobie', 'dettes'];
+/* Vérification du CV par rapport à l’histoire */
+// Informations privées : liste générique (début de mot) + mots propres à chaque personnage (piegesMots)
+const MOTS_SENSIBLES = ['allergi', 'allergique', 'asthm', 'maladi', 'malade', 'diabet', 'enceinte', 'grossesse', 'religi', 'catholi', 'musulm', 'eglise', 'mosquee',
+  'synagogue', 'paroisse', 'divorc', 'celibataire', 'petit ami', 'petite amie', 'salaire', 'euros par mois', 'kilos', 'operation du', 'opere', 'licencie pour',
+  'dispute', 'parti politique', 'medicament', 'therapie', 'depression', 'angoiss', 'phobie', 'dettes', 'eczema', 'redouble'];
 function verifierCV(){
   const p = perso(), c = S.cv, sol = p.solution, co = p.coordonnees, R = [];
   const ok = (cond, bien, mal, type) => R.push({ ok: !!cond, t: cond ? bien : mal, type: cond ? 'ok' : (type || 'ko') });
@@ -701,6 +734,13 @@ function verifierCV(){
   const nbE = c.experiences.filter(e => !vide(e.poste)).length, attenduE = sol.experiences.length;
   ok(nbE >= attenduE, `Expériences : ${nbE} trouvée${nbE > 1 ? 's' : ''}.`, `Expériences : tu en as ${nbE}, mais l’histoire en contient ${attenduE}. Relis-la bien !`);
   ok(c.experiences.filter(e => !vide(e.poste)).every(e => !vide(e.dates) && !vide(e.employeur)), 'Chaque expérience a des dates et un employeur.', 'Une expérience n’a pas de dates ou pas d’employeur.');
+  const annee = d => { if (/depuis|aujourd|en cours|actuel/i.test(d || '')) return 9999; const a = String(d || '').match(/\d{4}/g); return a ? Math.max(...a.map(Number)) : null; };
+  // Formations : ordre strict. Expériences : des activités peuvent se chevaucher (bénévolat, job d'été),
+  // on ne signale donc qu'une inversion nette (la première finit avant la dernière), sans compter les « depuis ».
+  const ordre = L => { const a = L.map(x => annee(x.dates)).filter(x => x !== null); return a.every((x, i) => i === 0 || a[i - 1] >= x); };
+  const ordreSouple = L => { const a = L.map(x => annee(x.dates)).filter(x => x !== null && x !== 9999); return a.length < 2 || a[0] >= a[a.length - 1]; };
+  ok(ordreSouple(c.experiences.filter(e => !vide(e.poste))) && ordre(c.formations.filter(f => !vide(f.diplome))),
+    'Expériences et formations classées du plus récent au plus ancien.', 'Classe les expériences et les formations du plus récent au plus ancien (flèches ↑ ↓).');
   const nbF = c.formations.filter(f => !vide(f.diplome)).length, attenduF = sol.formations.length;
   ok(nbF >= attenduF, `Formations : ${nbF} trouvée${nbF > 1 ? 's' : ''}.`, `Formations : tu en as ${nbF}, mais l’histoire en contient ${attenduF}.`);
   ok(c.competences.length >= Math.min(3, sol.competences.length), 'Assez de compétences.', 'Ajoute au moins 3 compétences (savoir-faire).');
@@ -708,8 +748,9 @@ function verifierCV(){
   if (sol.langues && sol.langues.length) ok(c.langues.length > 0, 'Langues renseignées.', 'L’histoire parle de langues : ajoute-les.');
   ok(c.loisirs.length > 0, 'Centres d’intérêt renseignés.', 'Ajoute au moins un centre d’intérêt.');
   ok(mots(c.accroche) >= 15, 'Phrase d’accroche rédigée.', 'Rédige une phrase d’accroche d’au moins 15 mots.');
-  const toutTexte = normalise(JSON.stringify(c));
-  const trouves = MOTS_SENSIBLES.filter(m => new RegExp('\\b' + m).test(toutTexte));
+  const toutTexte = ' ' + normalise(Object.values(c).flat().map(x => typeof x === 'object' ? Object.values(x).join(' ') : x).join(' ')) + ' ';
+  const trouves = MOTS_SENSIBLES.filter(m => toutTexte.includes(' ' + m))
+    .concat((p.piegesMots || []).map(normalise).filter(m => m && toutTexte.includes(m)));
   ok(!trouves.length, 'Aucune information privée repérée.', `Attention : ton CV contient « ${trouves.slice(0, 3).join(' », « ')} ». Est-ce vraiment une information à donner à un recruteur ?`, 'av');
   return R;
 }
@@ -744,10 +785,11 @@ function vueCV(){
   calculerEchelle();
   app.innerHTML = `<div class="atelier">${colonneRef()}<div class="col col-form" id="form-cv">${formulaireCV()}</div>${colonneApercu()}</div>`;
   brancherRef(); brancherFormCV(); majApercu(); majJauge();
-  $('#apercu-outils').innerHTML = `<button class="btn petit" id="zoom">🔍 Agrandir</button><button class="btn petit fantome" id="chg-modele2">🎨 Modèle</button>`;
-  $('#zoom').onclick = grandApercu; $('#chg-modele2').onclick = () => aller('modeles');
-  window.onresize = () => { calculerEchelle(); const z = $('#apercu'); if (z){ z.style.width = 794 * echelle + 'px'; z.style.height = 1123 * echelle + 'px'; majApercu(); } };
+  $('#apercu-outils').innerHTML = `<button class="btn petit" id="zoom">🔍 Agrandir</button><button class="btn petit fantome" id="chg-modele2">🎨 Modèle</button><button class="btn petit fantome" id="impr2">🖨️ Imprimer</button>`;
+  $('#zoom').onclick = grandApercu; $('#chg-modele2').onclick = () => aller('modeles'); $('#impr2').onclick = imprimer;
+  surRedim = redimApercu;
 }
+function redimApercu(){ calculerEchelle(); const z = $('#apercu'); if (z){ z.style.width = 794 * echelle + 'px'; z.style.height = 1123 * echelle + 'px'; majApercu(); } }
 function redessinerForm(){
   const f = $('#form-cv'), y = f.scrollTop;
   f.querySelectorAll('details.bloc').forEach(d => ouverts[d.dataset.bloc] = d.open);
@@ -784,9 +826,18 @@ const FAMILIER = ['salut', 'coucou', 'ouais', 'mdr', 'lol', 'bcp', 'stp', 'svp',
 function familier(t){
   const n = ' ' + normalise(t) + ' ';
   const f = FAMILIER.filter(m => n.includes(' ' + m + ' '));
-  if (/\b(tu|te|toi|ton|ta|tes)\b/i.test(String(t))) f.push('tutoiement');
+  if (/(^| )(tu|te|toi|ton|ta|tes|t)( |$)/.test(normalise(t))) f.push('tutoiement');
   return f;
 }
+const MOTS_GENERIQUES = new Set(['salon','boulangerie','garage','agence','clinique','restaurant','cabinet','atelier','societe','entreprise','centre',
+  'ferme','librairie','radio','reseau','office','tourisme','club','cuisine','centrale','boutique','laboratoire','ehpad','residence','les','des','du','de','la','le','et','sas','sarl']);
+function motsDistinctifs(nom){ // mots du nom de l’entreprise qui la désignent vraiment
+  const m = normalise(nom).split(' ').filter(x => x.length > 2 && !MOTS_GENERIQUES.has(x));
+  return m.length ? m : normalise(nom).split(' ').filter(x => x.length > 2);
+}
+function motsPoste(poste){ const m = normalise(poste).split(' ').filter(x => x.length > 4); return (m.length ? m : normalise(poste).split(' ').filter(x => x.length > 1)).map(x => x.slice(0, 6)); }
+const citePoste = (t, poste) => motsPoste(poste).some(m => normalise(t).includes(m));
+const citeEntreprise = (t, nom) => motsDistinctifs(nom).some(m => normalise(t).includes(m));
 function nomRecruteur(p){ // "Mme Sandrine Collet, gérante" → {civ:'Madame', nom:'Collet'}
   const r = (p.offre.recruteur || '').split(',')[0].trim();
   const m = /^(Mme|Madame|M\.|Monsieur|Mr)\s+(.*)$/.exec(r);
@@ -824,8 +875,8 @@ function etapesLettre(){
     { id: 'vous', t: 'Vous', titre: '🏢 Paragraphe « Vous » : l’entreprise', sous: `Montre à ${ent} que tu la connais et explique pourquoi elle attire ${p.prenom}.`,
       aide: 'Où trouver les idées ? Dans l’offre (présentation de l’entreprise) et dans l’histoire (ce que le personnage pense de cette entreprise).',
       debuts: [`Votre entreprise, ${ent}, `, `J’ai découvert votre offre pour le poste de ${poste} `, 'Je suis particulièrement attiré·e par ', 'Votre réputation de '],
-      min: 35, checks: [ ['Cite le nom de l’entreprise', t => normalise(t).includes(normalise(ent).split(' ').filter(m => m.length > 3)[0] || normalise(ent))],
-        ['Parle du poste visé', t => normalise(poste).split(' ').filter(m => m.length > 4).some(m => normalise(t).includes(m.slice(0, 6)))] ] },
+      min: 35, checks: [ ['Cite le nom de l’entreprise', t => citeEntreprise(t, ent)],
+        ['Parle du poste visé', t => citePoste(t, poste)] ] },
     { id: 'moi', t: 'Moi', titre: '🙋 Paragraphe « Moi » : le parcours', sous: `Présente l’expérience, la formation et les qualités de ${p.prenom} qui sont utiles pour CE poste.`,
       aide: 'Appuie-toi sur le CV que tu viens de remplir, et fais le lien avec les missions de l’offre.',
       debuts: ['Titulaire d’un ', 'Au cours de mon expérience chez ', 'J’ai appris à ', `Je suis ${qual}, ce qui `],
@@ -843,9 +894,21 @@ function etapesLettre(){
     { id: 'signature', t: 'Signature', titre: '✍️ La signature', sous: 'Le prénom et le nom du candidat, en bas à droite.' }
   ];
 }
+function controlesEntete(){
+  const L = S.lettre, p = perso(), o = p.offre, n = normalise;
+  const poste = o.poste.replace(/\s*\(.*?\)\s*/g, '');
+  return [
+    ['Expéditeur : prénom et nom du candidat', n(L.expediteur).includes(n(p.prenom)) && n(L.expediteur).includes(n(p.nom))],
+    ['Expéditeur : téléphone et e-mail', chiffres(L.expediteur).includes(chiffres(p.coordonnees.tel)) && n(L.expediteur).includes(n(p.coordonnees.email))],
+    ['Destinataire : nom de l’entreprise', citeEntreprise(L.destinataire, o.entreprise)],
+    ['Destinataire : adresse de l’entreprise', !!(o.adresse.match(/\d{5}/) || [''])[0] && chiffres(L.destinataire).includes((o.adresse.match(/\d{5}/) || ['§'])[0])],
+    ['Lieu et date (ex. « Metz, le 3 mars 2027 »)', /\ble\b/.test(n(L.lieuDate)) && /\d{4}/.test(L.lieuDate || '')],
+    ['Objet : candidature et poste visé', /candidat/.test(n(L.objet)) && citePoste(L.objet, poste)]
+  ];
+}
 function etatEtapeLettre(e){
   const L = S.lettre, p = perso();
-  if (e.id === 'entete') return !vide(L.expediteur) && !vide(L.destinataire) && !vide(L.lieuDate) && !vide(L.objet);
+  if (e.id === 'entete') return controlesEntete().every(c => c[1]);
   if (e.id === 'appel') return !!L.appelBon;
   if (e.id === 'politesse') return !!L.politesseBon;
   if (e.id === 'signature') return normalise(L.signature).includes(normalise(p.nom));
@@ -867,7 +930,7 @@ function vueLettre(){
   brancherRef(); dessinerEtapeLettre(); majApercu();
   $('#apercu-outils').innerHTML = `<button class="btn petit" id="zoom">🔍 Agrandir</button>`;
   $('#zoom').onclick = grandApercu;
-  window.onresize = () => { calculerEchelle(); const z = $('#apercu'); if (z){ z.style.width = 794 * echelle + 'px'; z.style.height = 1123 * echelle + 'px'; majApercu(); } };
+  surRedim = redimApercu;
 }
 function majEtapesLettre(){
   const E = etapesLettre();
@@ -876,6 +939,7 @@ function majEtapesLettre(){
   const cpt = $('#compteur'); if (cpt){ const e = E[S.lettrePas]; const n = mots(S.lettre[e.id]); cpt.textContent = `${n} mot${n > 1 ? 's' : ''} / ${e.min} minimum`; }
 }
 function checklist(e){
+  if (e.id === 'entete') return `<ul class="verifs">${controlesEntete().map(([x, ok]) => `<li class="${ok ? 'ok' : 'ko'}"><span class="i">${ok ? '✓' : '·'}</span>${esc(x)}</li>`).join('')}</ul>`;
   if (!e.checks) return '';
   const t = S.lettre[e.id] || '', fam = familier(t);
   const L = [[`Au moins ${e.min} mots`, mots(t) >= e.min]].concat(e.checks.map(c => [c[0], c[1](t)]));
@@ -894,7 +958,8 @@ function dessinerEtapeLettre(){
       <label class="ch">Lieu et date<input data-l="lieuDate" value="${esc(L.lieuDate || '')}" placeholder="${esc(S.cv.ville || 'Ville')}, le ${dateDuJour()}"></label>
       <button class="btn petit fantome" id="date-auj" style="margin:-4px 0 12px">📅 Insérer la date du jour</button>
       <label class="ch">Objet<input data-l="objet" value="${esc(L.objet || '')}" placeholder="Candidature au poste de …"></label>
-      <div class="aide">L’objet résume la lettre en quelques mots : pour quel poste ${esc(p.prenom)} postule-t-${accord(p, 'il', 'elle')} ?</div>`;
+      <div class="aide">L’objet résume la lettre en quelques mots : pour quel poste ${esc(p.prenom)} postule-t-${accord(p, 'il', 'elle')} ?</div>
+      <div style="font-size:.85rem;font-weight:800;margin-bottom:4px">Liste de vérification</div><div id="checks-lettre">${checklist(e)}</div>`;
   } else if (e.id === 'appel' || e.id === 'politesse'){
     const F = e.id === 'appel' ? formulesAppel() : formulesPolitesse(), cle = e.id;
     const choisi = F.find(f => f.t === L[cle + 'Choix']);
@@ -935,7 +1000,7 @@ function dessinerEtapeLettre(){
       const cle = e.id, F = cle === 'appel' ? formulesAppel() : formulesPolitesse(), fo = F.find(x => x.t === b.dataset.formule);
       S.lettre[cle + 'Choix'] = fo.t; S.lettre[cle + 'Bon'] = fo.bon;
       if (fo.bon) S.lettre[cle] = fo.t; else delete S.lettre[cle];
-      if (cle === 'appel' && S.lettre.politesseBon){ // garder la politesse cohérente avec l'appel
+      if (cle === 'appel' && S.lettre.politesseBon){ // garder la politesse cohérente avec l’appel
         S.lettre.politesseBon = false; delete S.lettre.politesse; delete S.lettre.politesseChoix; }
       dessinerEtapeLettre(); apresSaisie(); return;
     }
@@ -950,9 +1015,10 @@ function dessinerEtapeLettre(){
 }
 
 /* ══════════════ 7. Envoi ══════════════ */
-function zoneDoc(html, k){ return `<div class="apercu-zone" style="width:${794 * k}px;height:${1123 * k}px">${html.replace('class="cvp"', `class="cvp" style2`).replace('style2', '')}</div>`; }
+function zoneDoc(html, k){ return `<div class="apercu-zone" style="width:${794 * k}px;height:${1123 * k}px">${html}</div>`; }
+function pctCV(){ const R = verifierCV(); return Math.round(100 * R.filter(r => r.ok).length / R.length); }
 function vueEnvoi(){
-  const { pct } = { pct: Math.round(100 * verifierCV().filter(r => r.ok).length / verifierCV().length) };
+  const pct = pctCV();
   const E = etapesLettre(), faits = E.filter(etatEtapeLettre).length;
   const k = .42;
   app.innerHTML = `<section class="scene"><div class="envoi">
@@ -965,7 +1031,7 @@ function vueEnvoi(){
     <div class="actions-envoi"><button class="btn fantome" style="color:#fff" id="imprimer">🖨️ Imprimer / PDF</button>
       <button class="btn or" id="envoyer">📨 Envoyer à mon professeur</button></div>
   </div></section>`;
-  app.querySelectorAll('.recap .apercu-zone').forEach(z => z.firstElementChild.style.transform = `scale(${k})`);
+  app.querySelectorAll('.recap .apercu-zone').forEach(z => { z.firstElementChild.style.transform = `scale(${k})`; MCV.ajuster(z.firstElementChild); });
   app.querySelectorAll('[data-aller2]').forEach(b => b.onclick = () => aller(b.dataset.aller2));
   $('#imprimer').onclick = imprimer;
   $('#envoyer').onclick = () => {
@@ -973,16 +1039,22 @@ function vueEnvoi(){
       ${Store.mode === 'essai' ? '<p><b>Mode essai :</b> rien n’est vraiment envoyé, ton travail reste sur cet ordinateur.</p>' : ''}
       <div class="actions"><button class="btn fantome" data-fermer>Pas encore</button><button class="btn or" id="ok-envoi">Oui, j’envoie !</button></div>`);
     v.querySelector('#ok-envoi').onclick = async () => {
-      const dossier = { perso: S.perso, modele: S.modele, cv: S.cv, lettre: lettreFinale(), surlignes: S.surlignes, jauge: Math.round(100 * verifierCV().filter(r => r.ok).length / verifierCV().length) };
+      const dossier = { perso: S.perso, modele: S.modele, cv: S.cv, lettre: lettreFinale(), surlignes: S.surlignes, jauge: pctCV() };
       const r = await Store.envoyer(1, dossier);
       if (!r.ok){ toast('L’envoi a échoué, réessaie.'); return; }
       v.remove(); S.envois.p1 = { date: new Date().toISOString(), statut: 'envoye' }; confettis(); aller('attente');
     };
   };
 }
-function imprimer(){
-  $('#impression').innerHTML = `<div>${MCV.renderCV(cvAffiche(), S.modele)}</div><div>${MCV.renderLettre(lettreFinale())}</div>`;
-  setTimeout(() => window.print(), 300);
+async function imprimer(){
+  const zi = $('#impression');
+  zi.innerHTML = `<div>${MCV.renderCV(cvAffiche(), S.modele)}</div><div>${MCV.renderLettre(lettreFinale())}</div>`;
+  zi.style.cssText = 'display:block;position:fixed;left:-10000px;top:0'; // mesurable hors écran
+  await Promise.all([...zi.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  zi.querySelectorAll('.cvp,.lmp').forEach(MCV.ajuster);
+  zi.style.cssText = '';
+  window.print();
 }
 
 /* ══════════════ 8. En attente / partie 2 ══════════════ */
@@ -1002,15 +1074,19 @@ function vueAttente(){
       ${Store.mode === 'essai' ? '<button class="btn fantome" style="color:#fff" id="reset">🔄 Recommencer l’essai</button>' : ''}</div>
   </div></section>`;
   $('#imprimer').onclick = imprimer;
-  const r = $('#reset'); if (r) r.onclick = () => {
-    const v = modale(`<h2>Recommencer ?</h2><p>Tout le travail du mode essai sera effacé de cet ordinateur et tu tireras 3 nouvelles cartes.</p>
-      <div class="actions"><button class="btn fantome" data-fermer>Annuler</button><button class="btn rose" id="ok-reset">Tout effacer</button></div>`);
-    v.querySelector('#ok-reset').onclick = async () => { v.remove(); Store.effacer(Store.code); S = etatNeuf(); S.tirage = await Store.tirer(); sauver(); afficher(); };
-  };
+  const r = $('#reset'); if (r) r.onclick = recommencerEssai;
 }
+function recommencerEssai(){
+  const v = modale(`<h2>Recommencer l’essai ?</h2><p>Tout le travail du mode essai sera effacé de cet ordinateur et tu tireras 3 nouvelles cartes.</p>
+    <div class="actions"><button class="btn fantome" data-fermer>Annuler</button><button class="btn rose" id="ok-reset">Tout effacer</button></div>`);
+  v.querySelector('#ok-reset').onclick = async () => { v.remove(); Store.effacer(Store.code); S = etatNeuf(); S.tirage = await Store.tirer(); sauverMaintenant(); afficher(); };
+}
+$('#reset-essai').addEventListener('click', recommencerEssai);
 
 /* ══════════════ Démarrage ══════════════ */
 MCV.installer();
+if (document.fonts) document.fonts.addEventListener('loadingdone', () =>
+  document.querySelectorAll('#app .cvp, #app .lmp, .voile .cvp, .voile .lmp').forEach(MCV.ajuster));
 if (!PERSOS.length){ app.innerHTML = '<p style="padding:40px">Les personnages n’ont pas pu être chargés.</p>'; return; }
 vueAccueil();
 })();
