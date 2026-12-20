@@ -1,0 +1,52 @@
+rules_version = '2';
+// Règles Firestore du projet Firebase « Mission CV ».
+// À coller dans la console Firebase : Firestore Database → Règles → Publier.
+//
+// Principe :
+//  - le professeur se connecte avec e-mail + mot de passe ; il est reconnu
+//    parce qu'un document /profs/{son UID} existe (créé à la main dans la console) ;
+//  - chaque élève a un document /eleves/{code} ; le code personnel, impossible
+//    à deviner, sert de clé. L'élève (connexion anonyme) peut lire SON document
+//    s'il connaît le code, mais jamais lister les autres ;
+//  - l'élève ne peut modifier que son travail, plus rien après l'envoi,
+//    et ne peut ni se noter ni débloquer lui-même la partie 2.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estProf() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/profs/$(request.auth.uid));
+    }
+
+    match /profs/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /classes/{classe} {
+      allow read, write: if estProf();
+    }
+
+    match /eleves/{code} {
+      function cles() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function statut(p) { return resource.data.get(p, {}).get('statut', ''); }
+      function statutValide(p) {
+        return !cles().hasAny([p])
+          || request.resource.data.get(p, {}).get('statut', '') in ['brouillon', 'envoye'];
+      }
+
+      allow get: if request.auth != null;
+      allow list, create, delete: if estProf();
+      allow update: if estProf() || (
+        request.auth != null
+        && cles().hasOnly(['travail1', 'p1', 'travail2', 'p2', 'maj'])
+        && statutValide('p1') && statutValide('p2')
+        // partie 1 figée une fois envoyée
+        && (statut('p1') != 'envoye' || !cles().hasAny(['travail1', 'p1']))
+        // partie 2 modifiable seulement si le professeur l'a débloquée, et avant l'envoi
+        && (!cles().hasAny(['travail2', 'p2'])
+            || (resource.data.get('p2Debloquee', false) == true && statut('p2') != 'envoye'))
+      );
+    }
+  }
+}
