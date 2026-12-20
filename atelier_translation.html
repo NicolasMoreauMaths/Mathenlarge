@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Translation — L'Atelier de géométrie | Mathenlarge</title>
+<meta name="description" content="Atelier interactif : construis l'image d'un point, d'un segment, d'un triangle, d'un quadrilatère ou d'un cercle par une translation, avec la règle et le compas (méthode du parallélogramme).">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2420'/%3E%3Cpath d='M5 25a13 13 0 0 1 22 0' stroke='%23e4572e' stroke-width='2.4' fill='none' stroke-dasharray='3 3.2'/%3E%3Cpath d='M15 8L9 25M17 8L23 25' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atelier-geo.css">
+</head>
+<body>
+<noscript><p style="padding:20px">Cet atelier a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="atelier-geo.js"></script>
+<script>
+(function(){
+'use strict';
+const {V,add,sub,mul,dist,norm,dirA,rnd,pick,PR,fmt,centroid,distSeg,inBoard,angOf}=Atelier.geo;
+
+/* translation qui transforme E en F : P ↦ P + EF */
+const tr=(ex,P)=>add(P,sub(ex.F,ex.E));
+const VEC='<path d="M6 44L18 34" stroke="#e11d48" stroke-width="2.4" stroke-linecap="round"/><path d="M18 34l-6 .5 3.5 4z" fill="#e11d48"/>';
+const LEVELS=[
+  {name:'Un point',desc:'L’image du point A',col:'#7c3aed',n:1,
+   pic:VEC+'<path d="M8 10l6 6M14 10l-6 6" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><path d="M30 4l6 6M36 4l-6 6" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un segment',desc:'L’image de [AB]',col:'#2563eb',n:2,
+   pic:VEC+'<path d="M6 26L16 8" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M30 20L40 2" stroke="#1f2937" stroke-width="3" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un triangle',desc:'L’image de ABC',col:'#0d9488',n:3,
+   pic:VEC+'<path d="M4 26L12 8 20 24z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 20L34 2 42 18z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un quadrilatère',desc:'L’image de ABCD',col:'#d97706',n:4,
+   pic:VEC+'<path d="M4 16L14 8 22 20 10 28z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 10L36 2 44 14 32 22z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un cercle',desc:'L’image du cercle (C)',col:'#0891b2',circle:true,
+   pic:VEC+'<circle cx="14" cy="20" r="7" stroke="#2563eb" stroke-width="2.6" fill="#2563eb22"/><circle cx="35" cy="13" r="7" stroke="#1f2937" stroke-width="2.6" opacity=".45"/>'},
+  {name:'Mode libre',desc:'Trace ce que tu veux et observe',col:'#64748b',free:true,
+   pic:VEC+'<path d="M6 28c4-12 8-16 12-14" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M28 18c4-12 8-16 12-14" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>'}
+];
+
+function gen(level,ctx){
+  const {W,H}=ctx,L=LEVELS[level-1];
+  const u=mul(dirA(rnd(0,360)),rnd(32,56));
+  const ex={E:V(0,0),F:u};
+  const map=P=>add(P,u);
+  let f=null;
+  if(!L.free){
+    if(L.circle)f=Atelier.makeCircle({W,H,map,name:'I',sample:()=>V(rnd(12,W-12),rnd(12,H-12))});
+    else f=Atelier.makeFig({W,H,n:L.n,map,sepImg:8,sample:()=>V(rnd(12,W-12),rnd(12,H-12)),ok:(pts,imgs)=>dist(centroid(pts),centroid(imgs))>25});
+    if(!f)return null;
+  }
+  /* placer le vecteur [EF] à l'écart de la figure et de son image */
+  const obst=[];
+  if(f){f.G.pts.forEach(p=>obst.push(p));f.variants[0].T.forEach(p=>obst.push(p));(f.G.circles||[]).forEach(c=>obst.push({x:c.cx,y:c.cy,r:c.r}));(f.variants[0].circ||[]).forEach(c=>obst.push({x:c.cx,y:c.cy,r:c.r}));}
+  const segs=f?f.G.edges.map(([i,j])=>[f.G.pts[i],f.G.pts[j]]).concat(f.variants[0].req.map(s=>[s.a,s.b])):[];
+  for(let t=0;t<400;t++){
+    const E=V(rnd(10,W-10),rnd(10,H-10)),F=add(E,u);
+    if(!inBoard(F,W,H,10))continue;
+    const ok=obst.every(o=>distSeg(o,E,F)>(o.r||0)+11)&&segs.every(([a,b])=>distSeg(E,a,b)>9&&distSeg(F,a,b)>9&&distSeg(mul(add(E,F),.5),a,b)>9);
+    if(!ok)continue;
+    ex.E=E;ex.F=F;return f?Object.assign(ex,f):ex;
+  }
+  return null;
+}
+
+const M=s=>`<span class="m">${s}</span>`;
+function consigne(ex){
+  const t=`la translation qui transforme ${M('E')} en ${M('F')}`;
+  switch(LEVELS[ex.level-1].free?0:ex.level){
+    case 1:return `Place le point ${M('A'+PR)}, image du point ${M('A')} par ${t}.`;
+    case 2:return `Construis le segment ${M('[A'+PR+'B'+PR+']')}, image du segment ${M('[AB]')} par ${t}.`;
+    case 3:return `Construis le triangle ${M('A'+PR+'B'+PR+'C'+PR)}, image du triangle ${M('ABC')} par ${t}.`;
+    case 4:return `Construis le quadrilatère ${M('A'+PR+'B'+PR+'C'+PR+'D'+PR)}, image de ${M('ABCD')} par ${t}.`;
+    case 5:return `Construis le cercle ${M('(C'+PR+')')}, image du cercle ${M('(C)')} de centre ${M('I')} par ${t}. Place son centre ${M('I'+PR)}.`;
+    default:return `Mode libre : trace ce que tu veux, puis affiche son image par ${t}.`;
+  }
+}
+function drawGiven(ex,H){
+  let g=H.arrowS(ex.E,ex.F,H.C.hl,H.px(2.6));
+  const d=norm(sub(ex.F,ex.E)),n=V(-d.y,d.x);
+  g+=H.crossP(ex.E,H.px(5),H.C.hl,H.px(2.2));
+  g+=H.textAt(add(ex.E,add(mul(d,-H.px(14)),mul(n,H.px(4)))),'E',H.C.hl,18);
+  g+=H.textAt(add(ex.F,add(mul(d,H.px(14)),mul(n,H.px(4)))),'F',H.C.hl,18);
+  return g;
+}
+const givenSnap=ex=>({pts:[{x:ex.E.x,y:ex.E.y,label:'E'},{x:ex.F.x,y:ex.F.y,label:'F'}],lines:[{id:'vec',a:ex.E,b:ex.F,hl:true,label:'[EF]'}]});
+
+function arcAround(c,P,r,span){const a=angOf(sub(P,c));return{cx:c.x,cy:c.y,r,a0:a-span/2,sw:span};}
+function pointHint(ex,v,i,step,H){
+  const q=v.T[i],P=q.src,AC=H.C.ac;let g=H.pulseAt(P);
+  g+=H.dashed(ex.E,P,AC,H.px(1.4));
+  if(step>=2)g+=H.arcD(arcAround(P,q,dist(ex.E,ex.F),40));
+  if(step>=3)g+=H.arcD(arcAround(ex.F,q,dist(ex.E,P),40))+H.target(q);
+  const msg=step===1?`Commence par le point ${P.label}. Glisser selon la translation, c’est se déplacer comme de E vers F : même direction, même sens, même longueur. Donc E F ${q.label} ${P.label} est un parallélogramme.`
+    :step===2?`Prends au compas la longueur EF (${fmt(dist(ex.E,ex.F))} cm) et trace un arc de centre ${P.label} : ${q.label} est sur cet arc.`
+    :`Prends maintenant la longueur E${P.label} et trace un arc de centre F. Les deux arcs se coupent en ${q.label}, dans le cercle orange.`;
+  return{g,title:`Indice ${step}/3 · point ${q.label}`,msg};
+}
+function circHint(ex,v,i,step,H){
+  const c=v.circ[i];
+  return{g:H.pulseAt(V(c.cx,c.cy))+(step>=2?H.arcD({cx:c.cx,cy:c.cy,r:c.r,a0:0,sw:360}):''),title:'Indice · le cercle',
+    msg:step<2?`Le centre ${v.T[0].label} est bien placé. L’image d’un cercle par une translation est un cercle de même rayon.`
+      :`Prends le rayon du cercle (C) au compas (${fmt(c.r)} cm), puis fais un tour complet autour de ${v.T[0].label}.`};
+}
+function correction(ex,v,H){
+  let g='',k=0;const step=1.5,Gc=centroid(v.T),u=dist(ex.E,ex.F);
+  v.T.forEach(q=>{
+    const P=q.src,t0=k*step;k++;
+    g+=H.arcA(arcAround(P,q,u,36),t0,H.px(1.4));
+    g+=H.arcA(arcAround(ex.F,q,dist(ex.E,P),36),t0+.45,H.px(1.4));
+    g+=`<g opacity="${H.op(t0+.9)}" stroke-dasharray="${H.px(5)} ${H.px(4)}">${H.lineS(ex.E,P,H.G,H.px(1.2),`stroke-dasharray="${H.px(5)} ${H.px(4)}"`)}${H.lineS(ex.F,q,H.G,H.px(1.2),`stroke-dasharray="${H.px(5)} ${H.px(4)}"`)}</g>`;
+    g+=`<g opacity="${H.op(t0+1.1)}">${H.arrowS(P,q,'rgba(43,138,62,.55)',H.px(1.6))}${H.crossP(q,H.px(6),H.G,H.px(2.6))}${H.labelAt(q,v.T.length>1?Gc:add(q,V(1,1)),q.label,H.G)}</g>`;
+  });
+  return{g,t:k*step};
+}
+
+Atelier.start({
+  id:'translation',title:'Translation',titleHtml:'Atelier <em>Translation</em>',accent:'#2563eb',accentSoft:'#dbe7fd',
+  tagline:'Fais glisser une figure sans la tourner : construis l’image d’un point, d’un segment, d’un polygone ou d’un cercle par une translation, avec la méthode du parallélogramme.',
+  classes:['4e · 3e'],instruments:['ruler','sq','cmp'],
+  heroSVG:`<path d="M30 110L62 92" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/><path d="M66 90l-10 1 5 7z" fill="#e11d48"/><text x="22" y="124" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="15" fill="#e11d48">E</text><text x="68" y="88" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="15" fill="#e11d48">F</text><path d="M46 70L70 30 96 64z" fill="#cfdcfb" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><g style="animation:slide 3s ease-in-out infinite alternate"><path d="M46 70L70 30 96 64z" fill="#fff" fill-opacity=".6" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/></g><style>@keyframes slide{0%,15%{transform:translate(0,0);opacity:.2}70%,100%{transform:translate(88px,-48px);opacity:1}}</style>`,
+  tipInstr:'Le compas reporte les longueurs : la méthode du parallélogramme suffit pour construire chaque image.',
+  levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
+  image:(ex,P)=>tr(ex,P),freeBtn:'Voir l’image',legendGiven:'figure de départ',
+  successMsg:()=>'Ta figure est l’image exacte de la figure de départ : elle a glissé comme de E vers F.',
+  corrText:()=>'Pour chaque point M : un arc de centre M de rayon EF et un arc de centre F de rayon EM. Ils se coupent en M′, et EFM′M est un parallélogramme.',
+  help:{
+    def:'<p><b>Définition :</b> l’image d’un point M par la translation qui transforme E en F est le point M′ tel que <b>EFM′M est un parallélogramme</b> (éventuellement aplati).</p><p>Les segments [EF] et [MM′] ont alors la même direction, le même sens et la même longueur. La translation conserve les longueurs, les angles, l’alignement et les aires.</p>',
+    illus:'<path d="M40 120L120 100" stroke="#e11d48" stroke-width="2.6"/><path d="M124 99l-10-1 3 7z" fill="#e11d48"/><text x="30" y="134" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">E</text><text x="126" y="116" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">F</text><path d="M40 120L120 40M120 100L200 20" stroke="#9aa7b8" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M114 34l12 12M126 34l-12 12" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="104" y="30" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">M</text><path d="M194 14l12 12M206 14l-12 12" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><text x="210" y="22" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1f2937">M′</text><path d="M180 30a30 30 0 0 1 30 6M188 4a50 50 0 0 1 8 26" stroke="#2b8a3e" stroke-width="1.6" fill="none"/>',
+    method:'<ol><li>Avec le <b>compas</b>, prends la longueur EF et trace un arc de centre M.</li><li>Prends la longueur EM et trace un arc de centre F, du même côté.</li><li>Les deux arcs se coupent en M′ : EFM′M est un parallélogramme.</li><li>Pour une figure : construis l’image de chaque sommet, puis relie-les dans le même ordre.</li><li>Pour un cercle : construis l’image I′ du centre, puis le cercle de même rayon.</li></ol><p style="margin-top:8px;font-size:14px;color:var(--muted)">Autre méthode : trace la parallèle à (EF) passant par M (règle + équerre) et reporte la longueur EF dans le sens de E vers F.</p>'
+  }
+});
+})();
+</script>
+</body>
+</html>

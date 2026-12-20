@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Homothétie — L'Atelier de géométrie | Mathenlarge</title>
+<meta name="description" content="Atelier interactif de 3e : construis l'image d'un point, d'un segment, d'un triangle ou d'un cercle par une homothétie de centre O et de rapport k (positif ou négatif), avec la règle et le compas.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2420'/%3E%3Cpath d='M5 25a13 13 0 0 1 22 0' stroke='%23e4572e' stroke-width='2.4' fill='none' stroke-dasharray='3 3.2'/%3E%3Cpath d='M15 8L9 25M17 8L23 25' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atelier-geo.css">
+</head>
+<body>
+<noscript><p style="padding:20px">Cet atelier a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="atelier-geo.js"></script>
+<script>
+(function(){
+'use strict';
+const {V,add,sub,mul,dist,norm,dirA,rnd,rndi,pick,PR,fmt,fmtN,centroid}=Atelier.geo;
+
+/* homothétie de centre O et de rapport k : OM′ = k × OM (vecteurs) */
+const hom=(ex,P)=>add(ex.O,mul(sub(P,ex.O),ex.k));
+const kTxt=k=>{const f={0.5:'1/2','-0.5':'−1/2',1.5:'3/2','-1.5':'−3/2',2.5:'5/2'}[k];return f||fmtN(k,2);};
+const kAbs=k=>kTxt(Math.abs(k));
+const OD='<circle cx="25" cy="25" r="3" fill="#e11d48"/>';
+const LEVELS=[
+  {name:'Un point',desc:'k = 2 ou k = 3',col:'#7c3aed',n:1,k:()=>pick([2,3]),
+   pic:OD+'<path d="M25 25L45 8" stroke="#9aa7b8" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M31 15l5 5M36 15l-5 5" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><path d="M40 4l5 5M45 4l-5 5" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un segment',desc:'k = 1/2 ou k = 3/2',col:'#2563eb',n:2,k:()=>pick([0.5,0.5,1.5]),
+   pic:OD+'<path d="M40 6L46 30" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M32 16L35 28" stroke="#1f2937" stroke-width="3" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un triangle agrandi',desc:'k = 3/2, 2 ou 5/2',col:'#0d9488',n:3,k:()=>pick([1.5,2,2.5]),
+   pic:OD+'<path d="M30 18L36 12 38 22z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/><path d="M35 11L47 -1 51 19z" stroke="#1f2937" fill="none" stroke-width="2.4" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un triangle · k = −1',desc:'Rapport négatif',col:'#d97706',n:3,k:()=>-1,
+   pic:OD+'<path d="M32 14L44 10 40 22z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/><path d="M18 36L6 40 10 28z" stroke="#1f2937" fill="none" stroke-width="2.4" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Rapport négatif',desc:'k = −2, −1/2 ou −3/2',col:'#dc2626',n:3,k:()=>pick([-2,-0.5,-1.5]),
+   pic:OD+'<path d="M30 20L36 16 35 24z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 35L3 43 5 27z" stroke="#1f2937" fill="none" stroke-width="2.4" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un cercle',desc:'Le rayon est multiplié par |k|',col:'#0891b2',circle:true,k:()=>pick([2,-2,1.5,-1.5,0.5]),
+   pic:OD+'<circle cx="33" cy="17" r="4" stroke="#2563eb" stroke-width="2.4" fill="#2563eb22"/><circle cx="41" cy="9" r="8" stroke="#1f2937" stroke-width="2.4" opacity=".45"/>'},
+  {name:'Mode libre',desc:'Trace et observe l’effet de k',col:'#64748b',free:true,k:()=>pick([2,-1,0.5,-2,1.5]),
+   pic:OD+'<path d="M30 30c3-4 6-5 8-4" stroke="#1f2937" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M35 35c6-8 12-10 16-8" stroke="#2563eb" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>'}
+];
+
+function gen(level,ctx){
+  const {W,H}=ctx,L=LEVELS[level-1];
+  const k=L.k();
+  const ex={k,O:V(W/2+rnd(-20,20),H/2+rnd(-14,14))};
+  if(L.free)return ex;
+  const map=P=>hom(ex,P);
+  const a0=rnd(0,360),big=Math.abs(k)>1,maxR=big?52/Math.abs(k)+8:46;
+  /* distances OM entières (en mm) : la longueur OM′ se calcule exactement */
+  const sample=()=>add(ex.O,mul(dirA(a0+rnd(-50,50)),rndi(big?12:18,Math.round(maxR))));
+  let f;
+  if(L.circle)f=Atelier.makeCircle({W,H,map,k,name:'I',sample,r:()=>rndi(Math.abs(k)>1?7:12,Math.abs(k)>1?12:18)});
+  else f=Atelier.makeFig({W,H,n:L.n,map,sepImg:4,minD:Math.abs(k)<1?20:14,minSeg:Math.abs(k)<1?30:16,okPt:P=>dist(P,ex.O)>10,
+    poly:Math.abs(k)<1?{side:22,area:500}:{side:11,area:150,amin:30},sample,
+    });
+  if(!f)return null;
+  return Object.assign(ex,f);
+}
+
+const M=s=>`<span class="m">${s}</span>`;
+function consigne(ex){
+  const h=`l’homothétie de centre ${M('O')} et de rapport ${M('k = '+kTxt(ex.k))}`;
+  const L=LEVELS[ex.level-1];
+  if(L.free)return `Mode libre : trace ce que tu veux, puis affiche son image par ${h}.`;
+  if(L.circle)return `Construis le cercle ${M('(C'+PR+')')}, image du cercle ${M('(C)')} de centre ${M('I')} par ${h}. Place son centre ${M('I'+PR)}.`;
+  if(L.n===1)return `Place le point ${M('A'+PR)}, image du point ${M('A')} par ${h}.`;
+  if(L.n===2)return `Construis le segment ${M('[A'+PR+'B'+PR+']')}, image du segment ${M('[AB]')} par ${h}.`;
+  return `Construis le triangle ${M('A'+PR+'B'+PR+'C'+PR)}, image du triangle ${M('ABC')} par ${h}.`;
+}
+const drawGiven=(ex,H)=>H.centerDot(ex.O,H.C.hl,'O');
+const givenSnap=ex=>({pts:[{x:ex.O.x,y:ex.O.y,label:'O'}]});
+
+function pointHint(ex,v,i,step,H){
+  const q=v.T[i],P=q.src,O=ex.O,AC=H.C.ac,om=dist(O,P);let g=H.pulseAt(P);
+  if(step>=2){const d=norm(sub(P,O)),far=Math.max(om,dist(O,q))+12;g+=H.dashed(sub(O,mul(d,ex.k<0?far:10)),add(O,mul(d,far)));}
+  if(step>=3)g+=H.target(q);
+  const pos=ex.k>0;
+  const msg=step===1?`Commence par le point ${P.label}. Avec k = ${kTxt(ex.k)}, ${q.label} est sur la droite (O${P.label}), ${pos?'du même côté que '+P.label+' par rapport à O':'de l’autre côté de O par rapport à '+P.label}.`
+    :step===2?`Trace la droite (O${P.label}) avec la règle, puis mesure O${P.label} : O${P.label} = ${fmt(om)} cm.`
+    :`O${q.label} = ${kAbs(ex.k)} × O${P.label} = ${kAbs(ex.k)} × ${fmt(om)} = ${fmt(om*Math.abs(ex.k))} cm. Place ${q.label} à cette distance de O, ${pos?'du côté de '+P.label:'à l’opposé de '+P.label} : il est dans le cercle orange.`;
+  return{g,title:`Indice ${step}/3 · point ${q.label}`,msg};
+}
+function circHint(ex,v,i,step,H){
+  const c=v.circ[i],r0=ex.G.circles[0].r;
+  return{g:H.pulseAt(V(c.cx,c.cy))+(step>=2?H.arcD({cx:c.cx,cy:c.cy,r:c.r,a0:0,sw:360}):''),title:'Indice · le cercle',
+    msg:step<2?`Le centre ${v.T[0].label} est bien placé. L’image d’un cercle de rayon r est un cercle de rayon |k| × r.`
+      :`Rayon de (C) : ${fmt(r0)} cm. Rayon de (C′) : ${kAbs(ex.k)} × ${fmt(r0)} = ${fmt(c.r)} cm. Trace le cercle de centre ${v.T[0].label}.`};
+}
+function correction(ex,v,H){
+  let g='',k=0;const step=1.4,Gc=centroid(v.T),O=ex.O;
+  v.T.forEach(q=>{
+    const P=q.src,t0=k*step,d=norm(sub(P,O)),far=Math.max(dist(O,P),dist(O,q))+8;k++;
+    g+=H.dash(ex.k<0?sub(O,mul(d,far)):O,add(O,mul(d,far)),t0,H.px(1.2));
+    const n=V(-d.y,d.x),off=mul(n,H.px(16));
+    g+=`<g opacity="${H.op(t0+.6)}">${H.textAt(add(mid2(O,P),off),fmt(dist(O,P)),'#64748b',12)}${H.textAt(add(mid2(O,q),mul(off,-1)),fmt(dist(O,q)),H.G,12)}</g>`;
+    g+=`<g opacity="${H.op(t0+1)}">${H.crossP(q,H.px(6),H.G,H.px(2.6))}${H.labelAt(q,v.T.length>1?Gc:add(q,V(1,1)),q.label,H.G)}</g>`;
+  });
+  return{g,t:k*step};
+}
+const mid2=(a,b)=>V((a.x+b.x)/2,(a.y+b.y)/2);
+
+Atelier.start({
+  id:'homothetie',title:'Homothétie',titleHtml:'Atelier <em>Homothétie</em>',accent:'#db2777',accentSoft:'#fce3ef',
+  tagline:'Agrandis ou réduis une figure à partir d’un centre : construis son image par une homothétie de rapport positif ou négatif.',
+  classes:['3e'],instruments:['ruler','cmp'],
+  heroSVG:`<circle cx="34" cy="118" r="5.5" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="20" y="138" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><path d="M34 118L190 22M34 118L196 92M34 118L120 4" stroke="#9aa7b8" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M76 92L88 64 106 100z" fill="#fbd5e6" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><g style="transform-origin:34px 118px;animation:zoom2 3s ease-in-out infinite alternate"><path d="M76 92L88 64 106 100z" fill="#fff" fill-opacity=".55" stroke="#1f2937" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"/></g><style>@keyframes zoom2{0%,15%{transform:scale(1);opacity:.2}70%,100%{transform:scale(2);opacity:1}}</style>`,
+  tipInstr:'La règle trace la droite qui passe par O et mesure les distances depuis O ; le compas reporte les longueurs.',
+  levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
+  image:(ex,P)=>hom(ex,P),freeBtn:'Voir l’image',
+  successMsg:ex=>`Ta figure est l’image exacte de la figure de départ par l’homothétie de rapport ${kTxt(ex.k)} : ${Math.abs(ex.k)>1?'un agrandissement':Math.abs(ex.k)<1?'une réduction':'une figure de même taille'}${ex.k<0?', renversée de l’autre côté de O':''}.`,
+  corrText:ex=>`Pour chaque point M : la droite (OM), puis OM′ = ${kAbs(ex.k)} × OM, ${ex.k>0?'du même côté que M':'de l’autre côté de O'}. Les longueurs sont écrites en centimètres.`,
+  help:{
+    def:'<p><b>Définition :</b> l’image d’un point M par l’homothétie de centre O et de rapport k est le point M′ de la droite (OM) tel que <b>OM′ = |k| × OM</b>, avec :</p><ul><li>si <b>k &gt; 0</b> : M′ est du <b>même côté</b> que M par rapport à O ;</li><li>si <b>k &lt; 0</b> : M′ est <b>de l’autre côté</b> de O.</li></ul><p style="margin-top:6px">Si |k| &gt; 1, c’est un agrandissement ; si |k| &lt; 1, une réduction. Les longueurs sont multipliées par |k|, les aires par k². L’homothétie de rapport −1 est la symétrie de centre O.</p>',
+    illus:'<line x1="20" y1="110" x2="285" y2="40" stroke="#9aa7b8" stroke-width="1.6"/><circle cx="110" cy="86" r="4.5" fill="#e11d48"/><text x="104" y="108" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><path d="M159 66l12 12M171 66l-12 12" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="158" y="60" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">M</text><path d="M219 50l12 12M231 50l-12 12" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><text x="226" y="44" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="15" fill="#1f2937">M′ (k = 2)</text><path d="M44 97l12 12M56 97l-12 12" stroke="#1f2937" stroke-width="3" stroke-linecap="round" opacity=".55"/><text x="26" y="132" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="15" fill="#1f2937" opacity=".7">M″ (k = −1)</text>',
+    method:'<ol><li>Avec la <b>règle</b>, trace la droite (OM).</li><li>Mesure la longueur OM.</li><li>Calcule OM′ = |k| × OM.</li><li>Place M′ sur la droite à cette distance de O : du côté de M si k &gt; 0, de l’autre côté si k &lt; 0.</li><li>Pour un polygone, fais de même pour chaque sommet. Pour un cercle, construis l’image du centre puis trace le cercle de rayon |k| × r.</li></ol>'
+  }
+});
+})();
+</script>
+</body>
+</html>
