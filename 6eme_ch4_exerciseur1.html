@@ -15,392 +15,835 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&family=Bree+Serif&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
 :root{
-  --bg:#0f172a;--bg2:#1e293b;--card:#1e293b;--card2:#334155;
-  --accent:#38bdf8;--accent2:#818cf8;--accent-glow:rgba(56,189,248,.15);
-  --green:#34d399;--green-bg:rgba(52,211,153,.12);
-  --red:#f87171;--red-bg:rgba(248,113,113,.1);
-  --orange:#fb923c;--orange-bg:rgba(251,146,60,.12);
-  --text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;
-  --border:#334155;--border2:#475569;
-  --shadow:rgba(0,0,0,.3);
+  --sky1:#bfe3f7; --sky2:#eef8fd; --bg:#f3f8f4;
+  --ink:#1f2a24; --ink2:#4b5b52; --ink3:#7d8b83;
+  --card:#ffffff; --card2:#f6f3ec; --line:#dfe6df; --line2:#c5d1c7;
+  --pine:#2f6b4a; --pine2:#1f4d34; --pinebg:#e4f0e8;
+  --rock:#8a8f94; --rock2:#5f656b; --snow:#ffffff;
+  --earth:#c9a173; --earth2:#a87c4d;
+  --sign:#f6c21c; --sign2:#d9a50a; --signink:#1d1d1b;
+  --flag:#e5562b; --flag2:#b83a17;
+  --gr1:#d8362b; --gr2:#ffffff;
+  --ok:#2c8a54; --okbg:#e3f4e9; --ko:#c2412d; --kobg:#fde8e3; --tip:#b7791f; --tipbg:#fff4dc;
+  --lane:#2c3a33; --tick:#46544c;
+  --shadow:0 10px 26px rgba(31,61,45,.13),0 2px 6px rgba(31,61,45,.08);
+  --r:20px;
 }
-body{font-family:'Outfit',sans-serif;min-height:100vh;background:var(--bg);color:var(--text);display:flex;justify-content:center;padding:16px 10px 60px;-webkit-text-size-adjust:100%;position:relative;overflow-x:hidden;}
-body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 30% 0%,rgba(56,189,248,.06),transparent 60%),radial-gradient(ellipse at 70% 100%,rgba(129,140,248,.05),transparent 60%);pointer-events:none;z-index:0;}
-
-.app{max-width:880px;width:100%;position:relative;z-index:1;}
-.app-header{background:linear-gradient(135deg,rgba(56,189,248,.15),rgba(129,140,248,.15));backdrop-filter:blur(20px);border:1px solid rgba(56,189,248,.2);color:#fff;padding:18px 24px;border-radius:18px 18px 0 0;display:flex;align-items:center;justify-content:space-between;position:relative;}
-.app-title{font-family:'Space Grotesk',sans-serif;font-size:1.3em;font-weight:700;display:flex;align-items:center;gap:10px;letter-spacing:-.02em;}
-.app-title::before{content:'📍';font-size:1.1em;}
-
-.main{background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 18px 18px;padding:32px 28px;box-shadow:0 12px 40px var(--shadow);min-height:60vh;}
-
-.screen{display:none;animation:fadeIn .35s ease;}.screen.active{display:block;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
-@keyframes shake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-5px);}40%,80%{transform:translateX(5px);}}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(129,140,248,.4);}50%{box-shadow:0 0 0 10px rgba(129,140,248,0);}}
-
-h1{font-family:'Space Grotesk',sans-serif;font-size:1.6em;font-weight:700;text-align:center;margin-bottom:8px;color:var(--accent);letter-spacing:-.02em;}
-.sub{text-align:center;font-size:.95em;color:var(--text2);margin-bottom:24px;line-height:1.6;}
-
-.btn{font-family:'Outfit',sans-serif;padding:12px 28px;border-radius:12px;font-size:.95em;font-weight:600;cursor:pointer;transition:all .2s;border:2px solid;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;color:var(--text);}
-.btn:disabled{opacity:.3;cursor:not-allowed;}
-.btn-accent{background:var(--accent);color:var(--bg);border-color:var(--accent);box-shadow:0 2px 16px rgba(56,189,248,.25);}
-.btn-accent:hover:not(:disabled){filter:brightness(1.15);transform:translateY(-2px);box-shadow:0 4px 20px rgba(56,189,248,.35);}
-.btn-green{background:var(--green);color:var(--bg);border-color:var(--green);box-shadow:0 2px 12px rgba(52,211,153,.2);}
-.btn-green:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-2px);}
-.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border2);}
-.btn-ghost:hover{background:var(--card2);border-color:var(--text3);}
-.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;}
-
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0;}
-.mc{background:var(--card2);border:2px solid var(--border);border-radius:16px;padding:22px 16px;text-align:center;cursor:pointer;transition:all .25s;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}
-.mc:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 8px 30px rgba(56,189,248,.12);}
-.mc-icon{font-size:2em;margin-bottom:8px;}
-.mc-t{font-family:'Space Grotesk',sans-serif;font-size:.95em;color:var(--accent);font-weight:700;margin-bottom:4px;}
-.mc-d{font-size:.8em;color:var(--text3);line-height:1.4;}
-.mc-badge{position:absolute;top:10px;right:10px;background:var(--orange-bg);color:var(--orange);font-size:.7em;font-weight:700;padding:3px 10px;border-radius:12px;border:1px solid rgba(251,146,60,.25);}
-.mc.mix{border-color:rgba(251,146,60,.3);background:rgba(251,146,60,.06);}
-.mc.mix:hover{border-color:var(--orange);box-shadow:0 8px 30px rgba(251,146,60,.12);}
-.mc.mix .mc-t{color:var(--orange);}
-
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
-.ex-badge{background:var(--accent-glow);color:var(--accent);padding:6px 16px;border-radius:20px;font-size:.85em;font-weight:700;border:1px solid rgba(56,189,248,.2);}
-.ex-score{font-size:.9em;color:var(--text2);font-weight:600;}
-.pbar{width:100%;background:var(--border);border-radius:6px;height:6px;overflow:hidden;margin-bottom:20px;}
-.pfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;transition:width .4s;}
-
-.fb{border-radius:12px;padding:14px 20px;font-size:.95em;font-weight:600;line-height:1.5;display:none;margin-top:16px;}
-.fb.ok{display:block;background:var(--green-bg);color:var(--green);border:1px solid rgba(52,211,153,.2);}
-.fb.bad{display:block;background:var(--red-bg);color:var(--red);border:1px solid rgba(248,113,113,.2);}
-
-.rc{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:20px auto;border:6px solid var(--border);}
-.rc.good{border-color:var(--green);box-shadow:0 0 30px rgba(52,211,153,.15);}
-.rc.mid{border-color:var(--orange);box-shadow:0 0 30px rgba(251,146,60,.12);}
-.rc.bad{border-color:var(--red);box-shadow:0 0 30px rgba(248,113,113,.1);}
-.rp{font-family:'Space Grotesk',sans-serif;font-size:2.2em;font-weight:700;line-height:1;}
-.rm{font-size:1.1em;text-align:center;margin:16px 0;line-height:1.5;color:var(--text2);}
-
-.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .2em;line-height:1;}
-.frac .fn{border-bottom:2.5px solid currentColor;padding:0 .3em .1em;font-weight:700;}
-.frac .fd{padding:.1em .3em 0;font-weight:700;}
-.frac-lg{font-size:1.3em;}
-.frac-xl{font-size:2em;margin:.5rem 0;}
-
-.inp{font-family:'Space Grotesk',sans-serif;font-size:1.15rem;font-weight:700;width:60px;text-align:center;padding:.45rem .3rem;border:2.5px solid var(--border2);border-radius:10px;background:var(--bg);color:var(--text);transition:border-color .2s,box-shadow .2s;-moz-appearance:textfield;}
-.inp::-webkit-outer-spin-button,.inp::-webkit-inner-spin-button{-webkit-appearance:none;}
-.inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-glow);}
-.inp.ok{border-color:var(--green);background:var(--green-bg);color:var(--green);}
-.inp.err{border-color:var(--red);background:var(--red-bg);color:var(--red);animation:shake .4s ease;}
-.frac-input{display:inline-flex;flex-direction:column;align-items:center;gap:2px;}
-.frac-input .frac-line{width:56px;height:3px;background:var(--text);border-radius:2px;}
-.frac-input .inp{width:56px;font-size:1.1rem;padding:.35rem .2rem;}
-.q-text{font-size:1.1em;font-weight:600;line-height:1.6;margin-bottom:1rem;text-align:center;}
-
-.droite-wrap{position:relative;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:12px 8px 16px;margin:0 auto;background:rgba(15,23,42,.6);border:1.5px solid var(--border2);border-radius:12px;}
-.droite-wrap svg{display:block;margin:0 auto;}
-
-.encadre-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:1rem 0;}
-.encadre-row .sep{font-size:1.4em;font-weight:700;color:var(--text3);}
-.egal-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:1rem 0;}
-
-@media(max-width:640px){
-  .app-header{padding:14px 18px;border-radius:14px 14px 0 0;}.app-title{font-size:1.05em;}
-  .main{padding:22px 16px;border-radius:0 0 14px 14px;}h1{font-size:1.3em;}.menu-grid{grid-template-columns:1fr;}
-  .q-text{font-size:1em;}
+:root[data-theme="dark"]{
+  --sky1:#0e1a2c; --sky2:#16263d; --bg:#0f1824;
+  --ink:#e9f0ec; --ink2:#b7c6bd; --ink3:#839488;
+  --card:#18242f; --card2:#1f2d39; --line:#2a3a46; --line2:#3a4d5a;
+  --pine:#7cc49b; --pine2:#a6dcbc; --pinebg:#1b3328;
+  --rock:#4c5766; --rock2:#36404d; --snow:#d8e3ef;
+  --earth:#6d5238; --earth2:#8a6845;
+  --sign:#f2bd1a; --sign2:#c99a08; --signink:#1d1d1b;
+  --flag:#ff7a4d; --flag2:#ff9c78;
+  --ok:#6fd39a; --okbg:#173326; --ko:#ff8a73; --kobg:#3d1f1a; --tip:#f5c56a; --tipbg:#3a2e14;
+  --lane:#dfe9e3; --tick:#b9c8bf;
+  --shadow:0 10px 30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);
 }
-@media(max-width:380px){
-  .main{padding:16px 10px;}.inp{font-size:1rem;width:50px;}.frac-input .inp{width:48px;}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Overpass',system-ui,sans-serif;color:var(--ink);min-height:100vh;
+  background:linear-gradient(180deg,var(--sky1) 0,var(--sky2) 340px,var(--bg) 700px);
+  -webkit-tap-highlight-color:transparent;transition:background .3s,color .3s;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.disp{font-family:'Bree Serif',Georgia,serif;font-weight:400}
+
+/* ---------- Barre du haut ---------- */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:color-mix(in srgb,var(--sky2) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid color-mix(in srgb,var(--line2) 60%,transparent)}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;background:var(--card);
+  border:1.5px solid var(--line2);font-weight:800;font-size:.92rem;color:var(--ink);text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.06);transition:transform .15s,background .2s}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;text-align:center;font-family:'Bree Serif',serif;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{display:block;font-family:'Overpass';font-weight:800;font-size:.68rem;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase}
+
+main{max-width:880px;margin:0 auto;padding:18px 16px 50px}
+
+/* ---------- Accueil ---------- */
+.hero{position:relative;border-radius:26px;overflow:hidden;box-shadow:var(--shadow);background:var(--card)}
+.pano{display:block;width:100%;height:auto;aspect-ratio:880/300}
+:root[data-theme="dark"] .pano .mtn{filter:brightness(.5) saturate(.85)}
+:root[data-theme="dark"] .pano .sun{fill:#e8eef6}
+.hero-txt{position:absolute;left:0;right:0;top:0;padding:26px 28px;text-align:left;pointer-events:none}
+.kicker{display:inline-block;background:var(--sign);color:var(--signink);font-weight:900;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:5px 11px;border-radius:6px;box-shadow:0 2px 0 var(--sign2)}
+.hero h1{font-family:'Bree Serif',serif;font-weight:400;font-size:clamp(1.9rem,5.4vw,3rem);line-height:1.05;margin-top:12px;color:#173a28;text-shadow:0 2px 0 rgba(255,255,255,.55)}
+.hero h1 em{font-style:normal;color:var(--flag2)}
+:root[data-theme="dark"] .hero h1{color:#eef6f1;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+:root[data-theme="dark"] .hero h1 em{color:#ffb08f}
+.intro{background:var(--card);padding:16px 24px 22px;font-size:1.02rem;line-height:1.55;color:var(--ink2)}
+.intro b{color:var(--ink)}
+
+.post-zone{display:grid;grid-template-columns:1fr;justify-items:center;margin:26px 0 6px;position:relative}
+.post-title{font-family:'Bree Serif',serif;font-size:1.15rem;color:var(--ink2);text-align:center;margin-bottom:14px}
+.post{position:relative;width:min(560px,100%);padding:0 0 34px}
+.post::before{content:"";position:absolute;left:50%;top:-8px;bottom:0;width:22px;margin-left:-11px;border-radius:5px 5px 2px 2px;
+  background:linear-gradient(90deg,#7a5530,#a0743f 45%,#7a5530);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.post::after{content:"";position:absolute;left:50%;bottom:-6px;width:130px;margin-left:-65px;height:16px;border-radius:50%;background:radial-gradient(ellipse,rgba(47,107,74,.45),transparent 70%)}
+.cap{position:relative;z-index:2;margin:0 auto 12px;width:max-content;max-width:100%;background:#fff;color:#1d1d1b;border:3px solid #1d1d1b;border-radius:8px;padding:6px 14px;text-align:center;font-weight:900;font-size:.82rem;letter-spacing:.04em;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.cap small{display:block;font-weight:700;font-size:.7rem;color:#555}
+.plate{position:relative;z-index:2;display:flex;align-items:center;gap:12px;width:86%;min-height:66px;margin:10px 0;padding:9px 18px;
+  background:linear-gradient(180deg,#ffd43b,var(--sign));color:var(--signink);text-align:left;
+  box-shadow:0 4px 0 var(--sign2),0 8px 16px rgba(0,0,0,.14);transition:transform .18s,filter .18s}
+.plate.r{margin-left:auto;clip-path:polygon(0 0,calc(100% - 30px) 0,100% 50%,calc(100% - 30px) 100%,0 100%);padding-right:42px;border-radius:6px 0 0 6px}
+.plate.l{margin-right:auto;clip-path:polygon(30px 0,100% 0,100% 100%,30px 100%,0 50%);padding-left:42px;border-radius:0 6px 6px 0;flex-direction:row-reverse;text-align:right}
+.plate:hover,.plate:focus-visible{filter:brightness(1.05);outline:none}
+.plate.r:hover,.plate.r:focus-visible{transform:translateX(5px)}
+.plate.l:hover,.plate.l:focus-visible{transform:translateX(-5px)}
+.plate .pi{flex:none;width:44px;height:44px;border-radius:50%;background:#1d1d1b;color:#ffd43b;display:grid;place-items:center;font-size:1.35rem}
+.plate .pt{flex:1;min-width:0}
+.plate .pt b{display:block;font-weight:900;font-size:1.04rem;letter-spacing:.01em;text-transform:uppercase}
+.plate .pt span{display:block;font-size:.84rem;font-weight:700;opacity:.82;line-height:1.25}
+.plate .pd{flex:none;text-align:center;font-weight:900;font-size:.8rem;line-height:1.1}
+.plate .pd .stars{display:block;font-size:.82rem;letter-spacing:1px;margin-top:3px}
+.plate.mix{background:linear-gradient(180deg,#fff,#f2f2f2);box-shadow:0 4px 0 #c9c9c9,0 8px 16px rgba(0,0,0,.14)}
+.plate.mix .pi{background:var(--gr1);color:#fff}
+.gr{display:inline-block;width:22px;height:12px;background:linear-gradient(180deg,#fff 0 50%,var(--gr1) 50%);border:1px solid rgba(0,0,0,.25);vertical-align:middle;margin-left:4px}
+
+.carnet-btn{display:flex;align-items:center;gap:14px;width:100%;margin-top:18px;padding:14px 18px;border-radius:18px;background:var(--card);border:1.5px solid var(--line2);box-shadow:var(--shadow);text-align:left}
+.carnet-btn .ic{font-size:1.8rem}
+.carnet-btn b{font-family:'Bree Serif',serif;font-weight:400;font-size:1.08rem;display:block}
+.carnet-btn small{color:var(--ink2);font-size:.88rem}
+
+/* ---------- Jeu ---------- */
+.hud{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.blazes{flex:1;display:flex;gap:5px}
+.blz{flex:1;height:14px;border-radius:3px;background:var(--line);position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent)}
+.blz.cur{outline:2.5px solid var(--sign);outline-offset:1px}
+.blz.full{background:linear-gradient(180deg,var(--gr2) 0 50%,var(--gr1) 50%)}
+.blz.half{background:linear-gradient(180deg,var(--gr2) 0 50%,var(--sign) 50%)}
+.blz.miss{background:repeating-linear-gradient(45deg,var(--line2) 0 4px,var(--line) 4px 8px)}
+.alt{font-weight:900;font-size:.9rem;color:var(--ink2);white-space:nowrap}
+.alt b{color:var(--pine);font-size:1.05rem}
+
+.fiche{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px 20px;border-top:8px solid var(--sign);position:relative}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:900;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.fhead .tag{background:var(--pinebg);color:var(--pine);padding:4px 10px;border-radius:999px;letter-spacing:.05em}
+.guide{display:flex;gap:12px;align-items:flex-start;margin:12px 0 6px}
+.guide .av{flex:none;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--pinebg));border:2px solid var(--pine);display:grid;place-items:center;font-size:1.6rem}
+.bubble{position:relative;flex:1;background:var(--card2);border-radius:16px;padding:12px 15px;font-size:1.08rem;line-height:1.5;font-weight:600}
+.bubble::before{content:"";position:absolute;left:-8px;top:16px;border:8px solid transparent;border-left:0;border-right-color:var(--card2)}
+.bubble .sub{display:block;font-size:.88rem;color:var(--ink2);font-weight:600;margin-top:3px}
+
+#work{margin-top:10px}
+.step{animation:stepIn .35s ease both}
+.step+.step{margin-top:14px;padding-top:14px;border-top:2px dashed var(--line)}
+.step.done{opacity:.9}
+@keyframes stepIn{from{opacity:0;transform:translateY(8px)}}
+.slab{font-weight:800;color:var(--ink2);font-size:.95rem;margin-bottom:8px}
+.trail{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.trail-wrap{border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--sky1) 55%,var(--card)) 0,var(--card) 70%);border:1.5px solid var(--line);padding:4px 4px 2px;overflow:hidden}
+.trail-wrap.inter{cursor:pointer;border-color:color-mix(in srgb,var(--flag) 45%,var(--line))}
+.trail-wrap:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
+.cap-note{text-align:center;font-size:.86rem;color:var(--ink2);margin-top:6px;font-weight:600}
+
+/* objets SVG */
+.t-band{stroke:var(--earth);stroke-width:16;stroke-linecap:round;opacity:.38}
+.t-line{stroke:var(--lane);stroke-width:2.6}
+.t-arrow{fill:var(--lane)}
+.t-tick{stroke:var(--tick);stroke-width:1.8}
+.t-tickU{stroke:var(--lane);stroke-width:3}
+.t-tick.hl{stroke:var(--flag);stroke-width:3}
+.t-seg{stroke-width:7;stroke-linecap:butt;opacity:.85}
+.t-num{font:800 12px 'Overpass',sans-serif;fill:var(--flag);text-anchor:middle}
+.borne rect.b{fill:#fff;stroke:#555;stroke-width:1.2}
+.borne path.c{fill:var(--gr1)}
+.borne text{font:900 15px 'Overpass',sans-serif;fill:#1d1d1b;text-anchor:middle}
+.borne.tap{cursor:pointer}
+.borne.tap:hover rect.b,.borne.sel rect.b{fill:#fff3c4;stroke:#1d1d1b;stroke-width:2}
+.borne.sel path.c{fill:var(--sign2)}
+.borne.good rect.b{fill:#dff5e6;stroke:var(--ok);stroke-width:2.2}
+.tuft{stroke:var(--pine);stroke-width:1.6;fill:none;stroke-linecap:round;opacity:.55}
+.pin path{fill:var(--flag);stroke:#fff;stroke-width:2}
+.pin text{font:900 15px 'Overpass',sans-serif;fill:#fff;text-anchor:middle}
+.pdot{fill:var(--flag);stroke:var(--card);stroke-width:2.5}
+.pdot.ok{fill:var(--ok)}
+.flag .pole{stroke:#5b3b1d;stroke-width:3;stroke-linecap:round}
+.flag .cloth{fill:var(--flag);stroke:var(--flag2);stroke-width:1}
+.flag.ok .cloth{fill:var(--ok);stroke:var(--ok)}
+.flag.ko .cloth{fill:#9aa3a0;stroke:#6b7570}
+.flag.ghost{opacity:.95}
+.flag text,.lbl{font:900 13px 'Overpass',sans-serif;text-anchor:middle}
+.lbl.ok{fill:var(--ok)} .lbl.ko{fill:var(--ko)} .lbl.in{fill:var(--ink)}
+.conn{stroke:var(--ok);stroke-width:2;stroke-dasharray:5 4}
+.lane-lab{font:800 12px 'Overpass',sans-serif;fill:var(--ink2)}
+
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em;font-weight:900}
+.fr b{padding:0 .2em;border-bottom:.11em solid currentColor}
+.fr i{font-style:normal;padding:0 .2em}
+.big{font-size:2.2rem}
+.rowc{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.op{font-size:1.9rem;font-weight:900;color:var(--ink2)}
+.fin{display:inline-flex;flex-direction:column;align-items:center;gap:5px}
+.fin .bar{width:74px;height:4px;border-radius:3px;background:var(--ink)}
+.box{width:74px;height:52px;border-radius:12px;border:2px solid var(--line2);background:var(--card);text-align:center;font:900 1.55rem 'Overpass',sans-serif;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s;-moz-appearance:textfield}
+.box::-webkit-outer-spin-button,.box::-webkit-inner-spin-button{-webkit-appearance:none}
+.box:focus{border-color:var(--sign2);box-shadow:0 0 0 4px color-mix(in srgb,var(--sign) 35%,transparent)}
+.box.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.box.ko{border-color:var(--ko);background:var(--kobg);color:var(--ko);animation:shake .4s}
+.box.sm{width:62px;height:46px;font-size:1.3rem}
+.fixed{font:900 1.55rem 'Overpass',sans-serif;min-width:40px;text-align:center}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.encl{font-size:1.9rem;font-weight:900;color:var(--ink2)}
+
+.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.ghost{display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 16px;border-radius:14px;border:1.5px dashed var(--line2);font-weight:800;color:var(--ink2);background:transparent}
+.ghost:hover{background:var(--card2)}
+.ghost:disabled{opacity:.45;cursor:default}
+.go{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 26px;border-radius:14px;background:var(--pine);color:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 4px 0 var(--pine2);transition:transform .12s,box-shadow .12s}
+:root[data-theme="dark"] .go{color:#0f1824;box-shadow:0 4px 0 #3f8a62}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pine2)}
+.go.alt2{background:var(--flag);box-shadow:0 4px 0 var(--flag2)}
+:root[data-theme="dark"] .go.alt2{color:#1b0f0a;box-shadow:0 4px 0 #c75a33}
+.hintline{min-height:1.3em;margin-top:8px;font-size:.92rem;font-weight:700;color:var(--tip);text-align:center}
+
+.help{margin-top:12px;background:var(--tipbg);border:1.5px solid color-mix(in srgb,var(--tip) 45%,transparent);border-radius:14px;padding:12px 14px;font-size:.97rem;line-height:1.55;animation:stepIn .3s ease}
+.help .ht{font-weight:900;color:var(--tip);margin-bottom:3px}
+.mults{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mults span{padding:3px 9px;border-radius:8px;background:var(--card);border:1px solid var(--line2);font-weight:800;font-size:.9rem}
+.mults span.hit{background:var(--sign);color:var(--signink);border-color:var(--sign2)}
+
+.fb{margin-top:16px;border-radius:16px;padding:14px 16px;animation:fbIn .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes fbIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.fb.ok{background:var(--okbg);border:1.5px solid color-mix(in srgb,var(--ok) 45%,transparent)}
+.fb.ko{background:var(--kobg);border:1.5px solid color-mix(in srgb,var(--ko) 45%,transparent)}
+.fb.soft{background:var(--tipbg);border:1.5px solid color-mix(in srgb,var(--tip) 45%,transparent)}
+.fbh{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.06rem}
+.fb.ok .fbh{color:var(--ok)} .fb.ko .fbh{color:var(--ko)} .fb.soft .fbh{color:var(--tip)}
+.fbb{margin-top:6px;line-height:1.6;font-size:.98rem}
+.fbb .corr{margin-top:8px;padding:9px 12px;border-radius:10px;background:var(--card);border-left:4px solid var(--ok)}
+.next-row{display:flex;justify-content:flex-end;margin-top:12px}
+
+/* ---------- Bilan ---------- */
+.summit{background:var(--card);border-radius:26px;box-shadow:var(--shadow);overflow:hidden}
+.summit svg{display:block;width:100%;height:auto}
+.sbody{padding:8px 22px 24px;text-align:center}
+.sbody h2{font-family:'Bree Serif',serif;font-weight:400;font-size:1.8rem}
+.bigstars{font-size:2.3rem;letter-spacing:6px;margin:6px 0}
+.bigstars .off{filter:grayscale(1);opacity:.3}
+.endmsg{color:var(--ink2);font-size:1.02rem;line-height:1.5}
+.rlist{list-style:none;text-align:left;margin:16px auto 0;max-width:560px;display:grid;gap:7px}
+.rlist li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--card2);font-size:.95rem;line-height:1.4}
+.rlist li .m{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;font-size:.85rem}
+.rlist li.ok .m{background:var(--ok)} .rlist li.half .m{background:var(--tip)} .rlist li.ko .m{background:var(--ko)}
+.rlist li .c{color:var(--ink2);font-size:.88rem}
+.endbtns{display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+
+/* ---------- Carnet (modal) ---------- */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(10,20,16,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--card);border-radius:22px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px 24px;box-shadow:var(--shadow);border-top:8px solid var(--sign)}
+.sheet h3{font-family:'Bree Serif',serif;font-weight:400;font-size:1.4rem;display:flex;justify-content:space-between;align-items:center}
+.sheet h4{margin:14px 0 4px;color:var(--pine);font-size:1rem}
+.sheet p,.sheet li{line-height:1.6;font-size:.98rem}
+.sheet ul{padding-left:1.1em}
+.sheet .ex{background:var(--card2);border-radius:12px;padding:10px 12px;margin-top:6px}
+.xbtn{width:40px;height:40px;border-radius:50%;background:var(--card2);font-size:1.1rem;font-weight:900}
+@media(min-width:700px){.modal{align-items:center}}
+
+@media (max-width:640px){
+  main{padding:12px 10px 40px}
+  .hero-txt{padding:16px 16px}
+  .pano{aspect-ratio:auto;height:200px}
+  .intro{padding:14px 16px 18px;font-size:.97rem}
+  .plate{width:100%;margin-left:0!important;margin-right:0!important;clip-path:polygon(0 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,0 100%)!important;padding:9px 34px 9px 12px!important;flex-direction:row!important;text-align:left!important;border-radius:6px 0 0 6px!important}
+  .plate .pi{width:38px;height:38px;font-size:1.15rem}
+  .plate .pt b{font-size:.94rem}
+  .plate .pt span{font-size:.8rem}
+  .fiche{padding:14px 12px 16px}
+  .bubble{font-size:1rem;padding:10px 12px}
+  .guide .av{width:42px;height:42px;font-size:1.35rem}
+  .topbar .pill.home span.t{display:none}
+  .topbar .pill.home{width:40px;padding:0;justify-content:center}
+  .big{font-size:1.9rem}
+  .box{width:64px;height:48px;font-size:1.35rem}
+  .fin .bar{width:64px}
+  .go{padding:0 20px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="app-header">
-    <div class="app-title">Fraction nombre</div>
-    <button class="btn btn-ghost" onclick="show('S_menu')" style="color:var(--text2);border-color:rgba(255,255,255,.15);">← Menu</button>
-  </div>
-  <div class="main">
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour au poteau indicateur">↩</button>
+  <div class="ttl" id="topTitle">Fraction nombre<small>6ème · Le sentier des fractions</small></div>
+  <button class="pill icon" id="carnetTop" aria-label="Ouvrir le carnet de route (rappel de cours)">📒</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
 
-    <div id="S_menu" class="screen active">
-      <h1>Entraîne-toi sur les fractions</h1>
-      <p class="sub">Choisis une compétence pour commencer</p>
-      <div class="menu-grid">
-        <div class="mc" onclick="go(1)"><div class="mc-icon">📖</div><div class="mc-t">Lire sur une droite</div><div class="mc-d">Retrouve l'abscisse d'un point sur la droite graduée</div></div>
-        <div class="mc" onclick="go(2)"><div class="mc-icon">📍</div><div class="mc-t">Placer sur une droite</div><div class="mc-d">Clique au bon endroit pour placer la fraction demandée</div></div>
-        <div class="mc" onclick="go(3)"><div class="mc-icon">📐</div><div class="mc-t">Encadrer une fraction</div><div class="mc-d">Trouve les deux entiers qui encadrent la fraction</div></div>
-        <div class="mc" onclick="go(4)"><div class="mc-icon">⚖️</div><div class="mc-t">Égalité de fractions</div><div class="mc-d">Trouve le nombre manquant pour compléter l'égalité</div></div>
-        <div class="mc mix" onclick="go(5)"><div class="mc-badge">MIX</div><div class="mc-icon">🎯</div><div class="mc-t">Mélange de tout</div><div class="mc-d">Questions variées sur les 4 compétences</div></div>
+<main>
+  <!-- ============ ACCUEIL ============ -->
+  <section id="home">
+    <div class="hero">
+      <svg class="pano" id="pano" viewBox="0 0 880 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+      <div class="hero-txt">
+        <span class="kicker">Exerciseur · 6ème</span>
+        <h1>Le Sentier<br><em>des Fractions</em></h1>
+      </div>
+      <div class="intro">Sur ce sentier, chaque <b>kilomètre</b> (l'unité) est partagé en <b>parts égales</b> par des balises. Lis la position de la randonneuse, plante ton fanion au bon endroit, trouve entre quelles bornes tu te trouves… et compare les cartes !</div>
+    </div>
+
+    <div class="post-zone">
+      <div class="post-title">— Choisis ta direction —</div>
+      <div class="post" id="post"></div>
+    </div>
+    <button class="carnet-btn" id="carnetBtn"><span class="ic">📒</span><span><b>Le carnet de route</b><small>Le rappel de cours : lire, placer, encadrer, fractions égales.</small></span></button>
+  </section>
+
+  <!-- ============ EXERCICE ============ -->
+  <section id="play" class="hidden">
+    <div class="hud">
+      <div class="blazes" id="blazes" aria-hidden="true"></div>
+      <div class="alt" id="alt"></div>
+    </div>
+    <div class="fiche">
+      <div class="fhead"><span id="qnum">Étape 1</span><span class="tag" id="qtag">—</span></div>
+      <div class="guide"><div class="av" aria-hidden="true">🧭</div><div class="bubble" id="bubble" aria-live="polite"></div></div>
+      <div id="work"></div>
+      <div id="helpZone"></div>
+      <div id="actZone">
+        <div class="actions">
+          <button class="ghost" id="helpBtn">💡 Coup de pouce</button>
+          <button class="go" id="goBtn">Valider ✓</button>
+        </div>
+        <div class="hintline" id="hintline" aria-live="polite"></div>
+      </div>
+      <div id="fbZone" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ BILAN ============ -->
+  <section id="end" class="hidden">
+    <div class="summit">
+      <svg id="summitSvg" viewBox="0 0 600 170" aria-hidden="true"></svg>
+      <div class="sbody">
+        <h2 id="endTitle">Arrivée !</h2>
+        <div class="bigstars" id="bigstars"></div>
+        <p class="endmsg" id="endMsg"></p>
+        <ul class="rlist" id="recap"></ul>
+        <div class="endbtns">
+          <button class="ghost" id="otherBtn">↩ Poteau indicateur</button>
+          <button class="go" id="againBtn">Refaire ce parcours</button>
+        </div>
       </div>
     </div>
-
-    <div id="S_ex" class="screen">
-      <div class="ex-top"><div class="ex-badge" id="badge">—</div><div class="ex-score" id="scLbl">0 / 0</div></div>
-      <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-      <div id="zone"></div>
-      <div class="fb" id="fb"></div>
-      <div class="controls"><button class="btn btn-accent" id="nxt" style="display:none" onclick="nxtQ()">Question suivante →</button></div>
-    </div>
-
-    <div id="S_res" class="screen">
-      <h1>Résultats</h1>
-      <div class="rc" id="rCirc"><div class="rp" id="rPct">0%</div></div>
-      <div class="rm" id="rMsg"></div>
-      <div class="controls">
-        <button class="btn btn-accent" onclick="go(lv)">🔄 Recommencer</button>
-        <button class="btn btn-ghost" onclick="show('S_menu')">← Menu</button>
-      </div>
-    </div>
-
-  </div>
-</div>
+  </section>
+</main>
+<div id="modalZone"></div>
 
 <script>
-const NAMES={1:'Lire sur une droite',2:'Placer sur une droite',3:'Encadrer une fraction',4:'Égalité de fractions',5:'Mélange'};
-const NB=15;
-let lv=1,qs=[],qi=0,cq=null,sc=0;
-const $=id=>document.getElementById(id);
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
-function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
-function pick(a){return a[Math.floor(Math.random()*a.length)];}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;}
-function uniqKey(q){return q.num+'/'+q.den;}
-function dedup(arr){const seen=new Set();return arr.filter(q=>{const k=uniqKey(q);if(seen.has(k))return false;seen.add(k);return true;});}
+(function(){
+'use strict';
+/* ================= Utilitaires ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const gcd = (a,b) => { a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a; };
+const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FILE = 'mel-ex-6eme_ch4_exerciseur1';
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+const fr = (n,d,c='') => `<span class="fr ${c}"><b>${n}</b><i>${d}</i></span>`;
+const intOf = v => { v=String(v==null?'':v).trim(); return /^\d{1,4}$/.test(v) ? Number(v) : null; };
+const NS = 'http://www.w3.org/2000/svg';
+const DENW = {2:'demis',3:'tiers',4:'quarts',5:'cinquièmes',6:'sixièmes',7:'septièmes',8:'huitièmes',9:'neuvièmes',10:'dixièmes',11:'onzièmes',12:'douzièmes'};
+const partsName = d => DENW[d] || (d+' parts');
 
-/* ═══ GENERATORS ═══ */
-function genL1(){
-  const o=[],ds=[2,3,4,5,6,7,8,9,10,12];
-  // < 1
-  for(let i=0;i<20;i++){const d=pick(ds);const n=rnd(1,d-1);o.push({type:1,num:n,den:d});}
-  // > 1
-  for(let i=0;i<15;i++){const d=pick([2,3,4,5,6,7,8]);const n=rnd(d+1,d*3-1);o.push({type:1,num:n,den:d});}
-  // = entier
-  for(let i=0;i<5;i++){const d=pick([2,3,4,5]);const n=d*rnd(1,3);o.push({type:1,num:n,den:d});}
-  return shuffle(dedup(o)).slice(0,NB);
+/* ================= Thème ================= */
+const themeBtn = $('#themeBtn');
+function paintTheme(){ themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
+themeBtn.onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; store('mathenlarge-theme', t); paintTheme();
+};
+paintTheme();
+
+/* ================= Décor : panorama ================= */
+(function drawPano(){
+  const p = $('#pano');
+  let s = `<defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+    <linearGradient id="gM1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb4c4"/><stop offset="1" stop-color="#c9d7e0"/></linearGradient>
+    <linearGradient id="gM2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f8a7c"/><stop offset="1" stop-color="#8fa89a"/></linearGradient>
+    <linearGradient id="gM3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7356"/><stop offset="1" stop-color="#2f5e45"/></linearGradient>
+  </defs>
+  <rect width="880" height="300" fill="url(#gSky)"/>
+  <circle class="sun" cx="760" cy="70" r="34" fill="#ffd66b" opacity=".9"/>
+  <path class="mtn" d="M0 210 L90 120 L150 165 L240 70 L320 150 L380 110 L470 190 L560 95 L640 150 L720 80 L800 140 L880 110 L880 300 L0 300Z" fill="url(#gM1)"/>
+  <path d="M240 70 L268 96 L256 94 L246 104 L232 92 L222 88Z M560 95 L586 120 L572 116 L560 126 L548 114 L538 116Z M720 80 L746 104 L734 101 L722 110 L710 100 L700 100Z" fill="var(--snow)" opacity=".95"/>
+  <path class="mtn" d="M0 240 L120 170 L210 220 L330 160 L430 230 L540 175 L650 225 L760 180 L880 215 L880 300 L0 300Z" fill="url(#gM2)"/>
+  <path class="mtn" d="M0 270 C140 245 260 250 400 262 S700 240 880 258 L880 300 L0 300Z" fill="url(#gM3)"/>
+  <path d="M20 300 C200 282 330 268 470 262 S700 248 860 238" fill="none" stroke="#d9b98c" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 0" opacity=".9"/>`;
+  // sapins
+  const trees=[[40,262],[70,268],[610,250],[650,255],[690,247],[830,252],[860,246],[300,265]];
+  trees.forEach(([x,y])=>{ s+=`<path d="M${x} ${y-34} L${x+12} ${y-8} L${x+5} ${y-8} L${x+14} ${y+4} L${x-14} ${y+4} L${x-5} ${y-8} L${x-12} ${y-8}Z" fill="#1f4d34"/><rect x="${x-2}" y="${y+4}" width="4" height="6" fill="#5b3b1d"/>`; });
+  // bornes le long du sentier
+  [[180,280,'0'],[420,262,'1'],[640,247,'2']].forEach(([x,y,t])=>{ s+=`<g transform="translate(${x} ${y-26})"><rect x="-9" y="0" width="18" height="24" rx="8" fill="#fff" stroke="#555"/><path d="M-9 8 A9 8 0 0 1 9 8 L9 7 L-9 7Z" fill="#d8362b"/><text x="0" y="20" font-family="Overpass" font-weight="900" font-size="11" text-anchor="middle" fill="#1d1d1b">${t}</text></g>`; });
+  s += `<text x="520" y="248" font-size="22">🥾</text>`;
+  p.innerHTML = s;
+})();
+
+/* ================= Le tracé du sentier (demi-droite graduée) ================= */
+// Construit un SVG. lanes : [{den, label, pointAt:{n}, pin:'?', ticks:true}]
+function geom(mx, nLanes){
+  const host = $('#work');
+  const W = Math.max(330, Math.min(780, Math.round((host && host.clientWidth) || 700)));
+  const ox = 26, right = 34;
+  const u = (W - ox - right) / mx;
+  const laneH = 118;
+  return {W, ox, u, mx, H: laneH*nLanes + 6, laneH};
 }
-function genL2(){
-  const o=[],ds=[2,3,4,5,6,7,8,9,10];
-  for(let i=0;i<20;i++){const d=pick(ds);const n=rnd(1,d-1);o.push({type:2,num:n,den:d});}
-  for(let i=0;i<15;i++){const d=pick([2,3,4,5,6,7,8]);const n=rnd(d+1,d*3-1);o.push({type:2,num:n,den:d});}
-  return shuffle(dedup(o)).slice(0,NB);
-}
-function genL3(){
-  const o=[],ds=[2,3,4,5,6,7,8,9,10,11,12,15,20];
-  for(let i=0;i<40;i++){const d=pick(ds);let n=rnd(d+1,d*6);if(n%d===0)n++;o.push({type:3,num:n,den:d});}
-  return shuffle(dedup(o)).slice(0,NB);
-}
-function genL4(){
-  const o=[];
-  // Multiplications variées
-  for(let i=0;i<20;i++){
-    let n=rnd(1,11),d=rnd(2,12);
-    if(n>=d||gcd(n,d)!==1){continue;}
-    const k=rnd(2,9),ask=Math.random()<.5;
-    o.push({type:4,num:n,den:d,k,op:'mult',askNum:ask,numR:n*k,denR:d*k});
+function laneSVG(G, k, o){
+  const y0 = k*G.laneH, ay = y0 + 66; // axe
+  const X = v => G.ox + v*G.u;
+  let s = '';
+  // bande de sentier + touffes d'herbe
+  s += `<line class="t-band" x1="${G.ox-10}" y1="${ay}" x2="${G.W-24}" y2="${ay}"/>`;
+  for (let i=0;i<Math.floor(G.W/70);i++){ const x=G.ox+20+i*70+((i*37)%23); s += `<path class="tuft" d="M${x} ${ay-14} l3 -8 M${x+4} ${ay-14} l0 -10 M${x+8} ${ay-14} l-3 -8"/>`; }
+  s += `<line class="t-line" x1="${G.ox}" y1="${ay}" x2="${G.W-16}" y2="${ay}"/>`;
+  s += `<path class="t-arrow" d="M${G.W-18} ${ay-7} L${G.W-4} ${ay} L${G.W-18} ${ay+7}Z"/>`;
+  if (o.label) s += `<text class="lane-lab" x="${G.ox-6}" y="${y0+16}">${o.label}</text>`;
+  if (o.segs){ o.segs.forEach(sg=>{ s += `<line class="t-seg" x1="${X(sg.a)}" y1="${ay}" x2="${X(sg.b)}" y2="${ay}" stroke="${sg.c}"/>`; }); }
+  // graduations
+  const den = o.den || 1;
+  for (let i=0;i<=G.mx*den;i++){
+    const x = X(i/den), unit = i%den===0;
+    if (unit) continue;
+    if (o.ticks!==false) s += `<line class="t-tick" data-t="${i}" x1="${x}" y1="${ay-9}" x2="${x}" y2="${ay+9}"/>`;
   }
-  // Simplifications variées
-  for(let i=0;i<15;i++){
-    const k=pick([2,3,4,5,6,7,8]);let ns=rnd(1,9),ds=rnd(2,10);
-    if(ns>=ds||gcd(ns,ds)!==1){continue;}
-    const ask=Math.random()<.5;
-    o.push({type:4,num:ns*k,den:ds*k,k,op:'div',askNum:ask,numR:ns,denR:ds});
+  // bornes (entiers)
+  for (let j=0;j<=G.mx;j++){
+    const x = X(j);
+    s += `<line class="t-tickU" x1="${x}" y1="${ay-14}" x2="${x}" y2="${ay+14}"/>`;
+    s += `<g class="borne ${o.tapBornes?'tap':''}" data-k="${j}" transform="translate(${x} ${ay+18})" ${o.tapBornes?`role="button" tabindex="0" aria-label="borne ${j}"`:''}>
+      <rect class="b" x="-13" y="0" width="26" height="30" rx="10"/><path class="c" d="M-13 10 A13 10 0 0 1 13 10 L13 9 L-13 9Z"/><text x="0" y="25">${j}</text></g>`;
   }
-  return shuffle(dedup(o)).slice(0,NB);
+  if (o.extra) s += o.extra(X, ay);
+  return s;
 }
-function genL5(){
-  const m=[];
-  m.push(...genL1().slice(0,4),...genL2().slice(0,4),...genL3().slice(0,4),...genL4().slice(0,3));
-  return shuffle(m);
+function trailSVG(G, lanes, cls=''){
+  let s = `<svg class="trail ${cls}" viewBox="0 0 ${G.W} ${G.H}" width="${G.W}" height="${G.H}" role="img" aria-label="demi-droite graduée">`;
+  lanes.forEach((o,k)=>{ s += laneSVG(G,k,o); });
+  s += `<g class="over"></g></svg>`;
+  return `<div class="trail-wrap ${cls}">${s}</div>`;
+}
+function pinSVG(x, ay, txt, cls=''){
+  return `<g class="pin ${cls}"><path d="M${x} ${ay-8} C${x-4} ${ay-18} ${x-15} ${ay-24} ${x-15} ${ay-38} A15 15 0 0 1 ${x+15} ${ay-38} C${x+15} ${ay-24} ${x+4} ${ay-18} ${x} ${ay-8}Z"/><text x="${x}" y="${ay-33}">${txt}</text></g><circle class="pdot ${cls}" cx="${x}" cy="${ay}" r="6.5"/>`;
+}
+function flagSVG(x, ay, cls='', label=''){
+  return `<g class="flag ${cls}"><line class="pole" x1="${x}" y1="${ay}" x2="${x}" y2="${ay-44}"/><path class="cloth" d="M${x} ${ay-44} L${x+24} ${ay-37} L${x} ${ay-29}Z"/><circle cx="${x}" cy="${ay}" r="5" fill="#5b3b1d"/>${label?`<text class="lbl ${cls==='ok'?'ok':cls==='ko'?'ko':'in'}" x="${x}" y="${ay-50}">${label}</text>`:''}</g>`;
+}
+function svgPoint(svg, e){
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
 }
 
-/* ═══ RENDERERS ═══ */
-function renderQ(){
-  cq=qs[qi];cq._done=false;cq._tries=0;
-  $('scLbl').textContent=`${sc} / ${qi}`;
-  $('pfill').style.width=(qi/qs.length*100)+'%';
-  $('fb').className='fb';$('nxt').style.display='none';$('zone').innerHTML='';
-  if(cq.type===1)renderRead(cq);else if(cq.type===2)renderPlace(cq);
-  else if(cq.type===3)renderEnc(cq);else renderEgal(cq);
+/* ================= Saisie ================= */
+function fracInput(id, nVal, dVal){
+  const box = (sfx,v,lab) => v!==undefined && v!==null ? `<span class="fixed">${v}</span>` : `<input class="box" id="${id}${sfx}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${lab}" placeholder="?">`;
+  return `<div class="fin" id="${id}">${box('n',nVal,'Numérateur')}<div class="bar"></div>${box('d',dVal,'Dénominateur')}</div>`;
+}
+function val(id){ const e=$('#'+id); return e ? intOf(e.value) : null; }
+function mark(ids, cls){ ids.forEach(id=>{ const e=$('#'+id); if(!e) return; e.classList.remove('ok','ko'); if(cls){ void e.offsetWidth; e.classList.add(cls);} }); }
+function setv(id,v){ const e=$('#'+id); if(e) e.value=v; }
+function lockInputs(el){ (el||$('#work')).querySelectorAll('input').forEach(i=>i.disabled=true); }
+
+/* ================= Générateurs ================= */
+function uniq(gen, n, key){
+  const out=[], seen=new Set(); let guard=0;
+  while(out.length<n && guard++<500){ const q=gen(out.length); const k=key(q); if(seen.has(k)) continue; seen.add(k); out.push(q); }
+  return out;
+}
+// Lire : 3 fractions < 1, 4 > 1 (non entières), 1 entière
+function genLire(i){
+  let d,n;
+  if (i<3){ d=pick([2,3,4,5,6,8,10,12]); n=rnd(1,d-1); }
+  else if (i<7){ d=pick([2,3,4,5,6,8]); do{ n=rnd(d+1,3*d-1); }while(n%d===0); }
+  else { d=pick([2,3,4,5]); n=d*rnd(1,2); }
+  return {kind:'lire', n, d};
+}
+function genPlacer(i){
+  let d,n;
+  if (i<3){ d=pick([3,4,5,6,8,10]); n=rnd(1,d-1); }
+  else { d=pick([2,3,4,5,6,8]); do{ n=rnd(d+1,3*d-1); }while(n%d===0); }
+  return {kind:'placer', n, d};
+}
+function genEnc(i){
+  const d = i<4 ? pick([2,3,4,5,6,7,8,9,10]) : pick([6,7,8,9,10,11,12,15,20]);
+  let n; do{ n=rnd(d+1,5*d+d-1); }while(n%d===0);
+  return {kind:'enc', n, d};
+}
+function genEgal(i){
+  let a,b,k;
+  do{ b=rnd(2,9); a=rnd(1,b-1); k=rnd(2,6); }while(gcd(a,b)!==1 || b*k>36);
+  const dir = i%2===0 ? 'mult' : 'div';
+  const ask = Math.random()<.5 ? 'n' : 'd';
+  // mult : a/b = (a·k)/(b·k) ; div : (a·k)/(b·k) = a/b
+  return {kind:'egal', a, b, k, dir, ask};
+}
+const MODES = {
+  lire:   {name:'Où est Lou ?',            tag:'Lire une abscisse',       icon:'🔭', sub:'Lis la position de la randonneuse sur le sentier.', gen:()=>shuffle(uniq(genLire,8,q=>q.n+'/'+q.d))},
+  placer: {name:'Planter le fanion',       tag:'Placer une fraction',     icon:'🚩', sub:'Glisse le fanion à l’abscisse demandée.',           gen:()=>shuffle(uniq(genPlacer,8,q=>q.n+'/'+q.d))},
+  enc:    {name:'Entre deux bornes',       tag:'Encadrer par deux entiers',icon:'🪨', sub:'Trouve les deux bornes qui entourent la fraction.',  gen:()=>shuffle(uniq(genEnc,8,q=>q.n+'/'+q.d))},
+  egal:   {name:'Deux cartes, un point',   tag:'Fractions égales',        icon:'🗺️', sub:'Complète l’égalité : ×k ou ÷k en haut et en bas.',    gen:()=>uniq(genEgal,8,q=>q.a+'/'+q.b+q.k+q.dir)},
+  mix:    {name:'La grande traversée',     tag:'Mélange',                 icon:'⛰️', sub:'Deux étapes de chaque sorte, sans tout savoir à l’avance.',
+           gen:()=>shuffle([...uniq(genLire,2,q=>q.n+'/'+q.d).map((q,i)=>i?q:genLire(4)), ...uniq(i=>genPlacer(i+2),2,q=>q.n+'/'+q.d), ...uniq(genEnc,2,q=>q.n+'/'+q.d), ...uniq(genEgal,2,q=>q.dir+q.a)])}
+};
+const ORDER = ['lire','placer','enc','egal','mix'];
+
+/* ================= Construction des questions ================= */
+function build(q){
+  if (q.kind==='lire') return qLire(q);
+  if (q.kind==='placer') return qPlacer(q);
+  if (q.kind==='enc') return qEnc(q);
+  return qEgal(q);
 }
 
-/* ── SVG BUILDER ── */
-function buildD(den,mx,opts={}){
-  const sp=opts.showPoint||null,id=opts.id||'dr',ck=opts.click||false;
-  const uPx=Math.min(120,Math.max(65,480/mx)),ox=40,tw=ox+mx*uPx+40;
-  const h=ck?90:78,ay=ck?48:40;
-  let s=`<svg id="${id}" viewBox="0 0 ${tw} ${h}" xmlns="http://www.w3.org/2000/svg" style="width:${Math.min(tw,700)}px;height:${h}px;">`;
-  s+=`<line x1="${ox-10}" y1="${ay}" x2="${tw-10}" y2="${ay}" stroke="#cbd5e1" stroke-width="2.5"/>`;
-  s+=`<polygon points="${tw-12},${ay-5} ${tw},${ay} ${tw-12},${ay+5}" fill="#cbd5e1"/>`;
-  for(let i=0;i<=mx;i++){
-    const x=ox+i*uPx;
-    s+=`<line x1="${x}" y1="${ay-14}" x2="${x}" y2="${ay+14}" stroke="#f1f5f9" stroke-width="3"/>`;
-    s+=`<text x="${x}" y="${ay+32}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="14" font-weight="700" fill="#f8fafc">${i}</text>`;
-    if(i<mx)for(let j=1;j<den;j++){const sx=x+j*(uPx/den);s+=`<line x1="${sx}" y1="${ay-7}" x2="${sx}" y2="${ay+7}" stroke="#94a3b8" stroke-width="1.8"/>`;}
+// ---------- Lire ----------
+function qLire({n,d}){
+  const mx = Math.max(2, Math.floor(n/d)+1);
+  let G;
+  return {
+    tag:'Lire une abscisse', recap:`Lire ${fr(n,d)}`,
+    bubble:`Lou s'est arrêtée au point marqué <b>?</b>. Quelle est son <b>abscisse</b> ? <span class="sub">Écris-la sous forme de fraction.</span>`,
+    steps:[{
+      html(){ G=geom(mx,1); return trailSVG(G,[{den:d, extra:(X,ay)=>pinSVG(X(n/d),ay,'?')}]) + `<p class="cap-note">Le sentier est balisé : chaque kilomètre est partagé en parts égales.</p><div class="rowc"><span class="op">?</span><span class="op">=</span>${fracInput('fa')}</div>`; },
+      check(){
+        const a=val('fan'), b=val('fad');
+        if (a===null||b===null||b===0) return null;
+        if (a*d===b*n){ mark(['fan','fad'],'ok'); return {ok:true}; }
+        mark(['fan','fad'],'ko');
+        if (b===d-1) return {ok:false, why:`Tu as compté les <b>traits</b> entre 0 et 1 (il y en a ${d-1}). Il faut compter les <b>intervalles</b> : l'unité est partagée en <b>${d}</b> parts.`};
+        if (b!==d && a===n) return {ok:false, why:`Le numérateur est juste, mais regarde le <b>partage de l'unité</b> : entre la borne 0 et la borne 1, combien y a-t-il d'intervalles ?`};
+        if (b===d && n>d && a===n%d) return {ok:false, why:`Tu as compté depuis la borne ${Math.floor(n/d)}. Il faut compter <b>depuis 0</b> : ajoute les ${Math.floor(n/d)*d} parts des kilomètres déjà parcourus.`};
+        if (b===d && Math.abs(a-n)===1) return {ok:false, why:`Presque ! Le dénominateur ${d} est juste. Recompte les intervalles <b>un par un depuis 0</b> (ne compte pas le 0 lui-même).`};
+        if (b===d) return {ok:false, why:`Le dénominateur ${d} est juste : chaque kilomètre fait ${d} parts. Compte maintenant combien de parts il y a entre 0 et le point.`};
+        return {ok:false, why:`Commence par le dénominateur : en combien de parts égales l'unité (de 0 à 1) est-elle partagée ?`};
+      },
+      empty:'Remplis le numérateur et le dénominateur.',
+      hint(){ hlUnit(d); return `<div class="ht">Compte les parts</div>J'ai colorié le premier kilomètre : il est partagé en <b>${d}</b> parts égales. Compte ensuite les parts depuis 0 jusqu'au point.`; },
+      solve(){ setv('fan',n); setv('fad',d); mark(['fan','fad'],'ok'); numberTicks(n,d); }
+    }],
+    corr:`L'unité est partagée en <b>${d}</b> parts égales et le point est à <b>${n}</b> parts de 0 : son abscisse est ${fr(n,d)}${n%d===0?` = ${n/d}`:''}.`
+  };
+}
+function hlUnit(d){
+  const svg=$('#work svg.trail'); if(!svg) return;
+  const over=svg.querySelector('.over'); const W=+svg.getAttribute('width');
+  const mx = svg.querySelectorAll('.borne').length-1; const u=(W-26-34)/mx; const ay=66;
+  let s=''; for(let i=0;i<d;i++){ s+=`<line class="t-seg" x1="${26+i*u/d}" y1="${ay}" x2="${26+(i+1)*u/d}" y2="${ay}" stroke="${i%2?'#f6c21c':'#e5562b'}"/>`; }
+  over.insertAdjacentHTML('beforeend', s);
+}
+function numberTicks(n,d){
+  const svg=$('#work svg.trail'); if(!svg) return;
+  const over=svg.querySelector('.over'); const W=+svg.getAttribute('width');
+  const mx = svg.querySelectorAll('.borne').length-1; const u=(W-26-34)/mx; const ay=66;
+  let s=''; const step = n>16 ? 2 : 1;
+  for(let i=1;i<=n;i++){ if(i%step && i!==n) continue; s+=`<text class="t-num" x="${26+i*u/d}" y="${ay-14}">${i}</text>`; }
+  over.insertAdjacentHTML('beforeend', s);
+}
+
+// ---------- Placer ----------
+function qPlacer({n,d}){
+  const mx = Math.max(2, Math.floor(n/d)+1);
+  let G, pos=null, svg;
+  const draw = () => {
+    const over = svg.querySelector('.over');
+    over.innerHTML = pos===null ? '' : flagSVG(G.ox+pos*G.u/d, 66, 'ghost');
+  };
+  return {
+    tag:'Placer une fraction', recap:`Placer ${fr(n,d)}`,
+    bubble:`Plante le fanion au point d'abscisse <span class="big" style="font-size:1.5rem">${fr(n,d)}</span>. <span class="sub">Glisse ou touche le sentier, puis valide. (Clavier : flèches ← →)</span>`,
+    steps:[{
+      html(){ G=geom(mx,1); return trailSVG(G,[{den:d}],'inter'); },
+      mount(el){
+        const wrap = el.querySelector('.trail-wrap'); svg = wrap.querySelector('svg');
+        wrap.tabIndex=0; wrap.setAttribute('aria-label','Sentier : place le fanion avec les flèches');
+        const setFrom = e => { if(S.lock) return; const p=svgPoint(svg,e); let t=Math.round((p.x-G.ox)/(G.u/d)); t=Math.max(0,Math.min(mx*d,t)); if(t!==pos){ pos=t; draw(); } $('#hintline').textContent=''; };
+        let down=false;
+        svg.addEventListener('pointerdown', e=>{ if(S.lock) return; down=true; try{svg.setPointerCapture(e.pointerId);}catch(_){} setFrom(e); e.preventDefault(); });
+        svg.addEventListener('pointermove', e=>{ if(down) setFrom(e); });
+        const up=()=>{ down=false; };
+        svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+        wrap.addEventListener('keydown', e=>{
+          if (S.lock) return;
+          if (e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); if(pos===null) pos=0; pos=Math.max(0,Math.min(mx*d,pos+(e.key==='ArrowRight'?1:-1))); draw(); }
+          if (e.key==='Enter'){ e.preventDefault(); validate(); }
+        });
+      },
+      check(){
+        if (pos===null) return null;
+        const over = svg.querySelector('.over');
+        if (pos===n){ over.innerHTML = flagSVG(G.ox+pos*G.u/d,66,'ok',`${n}/${d}`); return {ok:true}; }
+        over.innerHTML = flagSVG(G.ox+pos*G.u/d,66,'ko',`${pos}/${d}`);
+        const msg = `Ton fanion est à <b>${pos}</b> parts de 0, c'est-à-dire en ${fr(pos,d)}.`;
+        if (Math.abs(pos-n)===1) return {ok:false, why:`${msg} Tu es à une balise près : compte ${n} intervalles <b>à partir de 0</b>.`};
+        if (pos===n%d) return {ok:false, why:`${msg} Tu as oublié les kilomètres entiers : ${fr(n,d)} = ${Math.floor(n/d)} + ${fr(n%d,d)}.`};
+        if (pos===d && n<d) return {ok:false, why:`${msg} Le dénominateur indique le partage (en ${d}) ; le numérateur indique combien de parts on <b>reporte</b> depuis 0 : ${n}.`};
+        return {ok:false, why:`${msg} Chaque kilomètre est partagé en ${d}. Il faut reporter <b>${n}</b> parts depuis 0.`};
+      },
+      empty:'Plante d’abord ton fanion sur le sentier.',
+      retry(){ setTimeout(()=>{ if(!S.lock && pos!==null) draw(); }, 900); },
+      hint(){ const q=Math.floor(n/d), r=n%d; return n>d ? `<div class="ht">Découpe le trajet</div>${fr(n,d)} = ${fr(q*d,d)} + ${fr(r,d)} = ${q} + ${fr(r,d)}. Va jusqu'à la borne <b>${q}</b>, puis avance encore de <b>${r}</b> part${r>1?'s':''}.` : `<div class="ht">Le dénominateur partage, le numérateur avance</div>Chaque kilomètre est partagé en <b>${d}</b> parts. Avance de <b>${n}</b> parts depuis 0.`; },
+      solve(){ const over=svg.querySelector('.over'); if(pos!==null && pos!==n) over.innerHTML = flagSVG(G.ox+pos*G.u/d,66,'ko',`${pos}/${d}`); else over.innerHTML=''; over.insertAdjacentHTML('beforeend', flagSVG(G.ox+n*G.u/d,66,'ok',`${n}/${d}`)); }
+    }],
+    corr:`On partage chaque unité en <b>${d}</b> parts égales et on reporte <b>${n}</b> parts à partir de 0${n>d?` : ${fr(n,d)} = ${Math.floor(n/d)} + ${fr(n%d,d)}, entre les bornes ${Math.floor(n/d)} et ${Math.floor(n/d)+1}`:''}.`
+  };
+}
+
+// ---------- Encadrer ----------
+function qEnc({n,d}){
+  const q=Math.floor(n/d), r=n%d, mx=Math.max(4, q+2);
+  let G, svg, picks=[];
+  const fill = () => {
+    setv('elo', picks[0]!==undefined?picks[0]:''); setv('ehi', picks[1]!==undefined?picks[1]:'');
+    svg.querySelectorAll('.borne').forEach(b=>b.classList.toggle('sel', picks.includes(+b.dataset.k)));
+  };
+  return {
+    tag:'Encadrer par deux entiers', recap:`Encadrer ${fr(n,d)}`,
+    bubble:`Entre quelles <b>bornes</b> (deux entiers consécutifs) se trouve le point d'abscisse ${fr(n,d)} ? <span class="sub">Touche deux bornes du sentier ou écris les nombres.</span>`,
+    steps:[{
+      html(){ G=geom(mx,1); return trailSVG(G,[{den:1, ticks:false, tapBornes:true}]) + `<div class="rowc"><input class="box sm" id="elo" inputmode="numeric" aria-label="entier inférieur" placeholder="?"><span class="encl">&lt;</span><span class="big">${fr(n,d)}</span><span class="encl">&lt;</span><input class="box sm" id="ehi" inputmode="numeric" aria-label="entier supérieur" placeholder="?"></div>`; },
+      mount(el){
+        svg = el.querySelector('svg');
+        const tap = b => { if(S.lock) return; const k=+b.dataset.k; const i=picks.indexOf(k); if(i>=0) picks.splice(i,1); else { picks.push(k); if(picks.length>2) picks.shift(); } picks.sort((a,b)=>a-b); fill(); };
+        svg.querySelectorAll('.borne.tap').forEach(b=>{ b.addEventListener('click',()=>tap(b)); b.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tap(b);} }); });
+        ['elo','ehi'].forEach(id=>$('#'+id).addEventListener('input',()=>{ picks=[val('elo'),val('ehi')].filter(v=>v!==null); svg.querySelectorAll('.borne').forEach(b=>b.classList.toggle('sel', picks.includes(+b.dataset.k))); }));
+      },
+      check(){
+        const lo=val('elo'), hi=val('ehi');
+        if (lo===null||hi===null) return null;
+        if (lo===q && hi===q+1){ mark(['elo','ehi'],'ok'); showEncOnTrail(); return {ok:true}; }
+        mark(['elo','ehi'],'ko');
+        if (hi!==lo+1) return {ok:false, why:`Il faut deux entiers <b>consécutifs</b> (qui se suivent, comme 3 et 4).`};
+        if (lo>hi) return {ok:false, why:`Le plus petit nombre se met à gauche du signe &lt;.`};
+        if (lo===q-1) return {ok:false, why:`Trop bas d'une borne. ${q} × ${d} = ${q*d}, et ${q*d} est encore plus petit que ${n} : ${fr(n,d)} est donc après la borne ${q}.`};
+        if (lo===q+1) return {ok:false, why:`Trop haut d'une borne. ${(q+1)} × ${d} = ${(q+1)*d}, c'est plus grand que ${n} : ${fr(n,d)} est avant la borne ${q+1}.`};
+        return {ok:false, why:`Cherche combien de fois ${d} « rentre » dans ${n} : c'est la division euclidienne de ${n} par ${d}.`};
+      },
+      empty:'Choisis les deux bornes (ou écris-les).',
+      retry(){ setTimeout(()=>{ if(!S.lock){ picks=[]; fill(); } }, 650); },
+      hint(){ let m=''; for(let k=1;k<=q+2;k++) m+=`<span class="${k===q||k===q+1?'hit':''}">${k} × ${d} = ${k*d}</span>`; return `<div class="ht">Les multiples de ${d}</div>On cherche entre quels multiples de ${d} se trouve ${n} :<div class="mults">${m}</div>`; },
+      solve(){ picks=[q,q+1]; fill(); mark(['elo','ehi'],'ok'); showEncOnTrail(); }
+    }],
+    corr:`Division euclidienne : ${n} = ${q} × ${d} + ${r} (avec ${r} &lt; ${d}). Donc ${fr(n,d)} = ${q} + ${fr(r,d)}, et comme ${fr(r,d)} est entre 0 et 1 : <b>${q} &lt; ${fr(n,d)} &lt; ${q+1}</b>.`
+  };
+  function showEncOnTrail(){
+    const over=svg.querySelector('.over'); const x=G.ox+(n/d)*G.u;
+    over.innerHTML = `<line class="t-seg" x1="${G.ox+q*G.u}" y1="66" x2="${G.ox+(q+1)*G.u}" y2="66" stroke="var(--ok)"/>` + pinSVG(x,66,'','ok');
+    svg.querySelectorAll('.borne').forEach(b=>{ b.classList.remove('sel'); if(+b.dataset.k===q||+b.dataset.k===q+1) b.classList.add('good'); });
   }
-  if(sp){const px=ox+(sp.num/sp.den)*uPx;s+=`<circle cx="${px}" cy="${ay}" r="7" fill="#38bdf8" stroke="#0f172a" stroke-width="2.5"/>`;if(sp.label)s+=`<text x="${px}" y="${ay-17}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="12" font-weight="700" fill="#38bdf8">${sp.label}</text>`;}
-  if(ck)s+=`<rect x="${ox}" y="${ay-22}" width="${mx*uPx}" height="44" fill="transparent" id="${id}_hit" style="cursor:crosshair;"/>`;
-  s+=`</svg>`;
-  return {svg:s,ox,uPx,ay,tw};
 }
 
-/* ── TYPE 1 : Lire ── */
-function renderRead(q){
-  const mx=Math.ceil(q.num/q.den)+1;
-  const d=buildD(q.den,mx,{showPoint:{num:q.num,den:q.den,label:'?'},id:'dr1'});
-  $('zone').innerHTML=`
-    <p class="q-text">Quelle est l'abscisse du point <span style="color:var(--accent);">?</span> sur cette droite ?</p>
-    <div class="droite-wrap">${d.svg}</div>
-    <p style="text-align:center;font-size:.85em;color:var(--text3);margin:.3rem 0;">L'unité est partagée en <strong style="color:var(--text2);">${q.den}</strong></p>
-    <div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:1rem;">
-      <div class="frac-input"><input class="inp" id="i_n" type="number" min="0" placeholder="?" autocomplete="off"><div class="frac-line"></div><input class="inp" id="i_d" type="number" min="1" placeholder="?" autocomplete="off"></div>
-      <button class="btn btn-green" onclick="chkRead()">Valider</button>
-    </div>`;
-  bindEnter(chkRead);setTimeout(()=>$('i_n').focus(),100);
-}
-function chkRead(){
-  if(cq._done)return;
-  const n=parseInt($('i_n').value),d=parseInt($('i_d').value);
-  if(isNaN(n)||isNaN(d)||d===0){sfb('bad','❌ Complète le numérateur et le dénominateur !');return;}
-  if(n/d===cq.num/cq.den){$('i_n').classList.add('ok');$('i_d').classList.add('ok');finish(true,`C'est bien <strong>${cq.num}/${cq.den}</strong> ✓`);}
-  else{$('i_n').classList.add('err');$('i_d').classList.add('err');finish(false,`L'abscisse est <strong>${cq.num}/${cq.den}</strong> — on compte ${cq.num} graduations depuis 0.`);}
+// ---------- Égalités ----------
+function qEgal({a,b,k,dir,ask}){
+  const A = dir==='mult' ? [a,b] : [a*k,b*k];   // fraction donnée
+  const B = dir==='mult' ? [a*k,b*k] : [a,b];   // fraction à compléter
+  const ans = ask==='n' ? B[0] : B[1];
+  const op = dir==='mult' ? '×' : '÷';
+  let G, svg;
+  return {
+    tag:'Fractions égales', recap:`${fr(A[0],A[1])} = ${fr(ask==='n'?'?':B[0], ask==='d'?'?':B[1])}`,
+    bubble:`Deux cartes du même sentier, graduées différemment. Le point est au même endroit : complète l'égalité.`,
+    steps:[{
+      html(){
+        G=geom(1,2);
+        const lanes=[{den:A[1], label:`carte graduée en ${partsName(A[1])}`, extra:(X,ay)=>pinSVG(X(A[0]/A[1]),ay,'★')},
+                     {den:B[1], label:`carte graduée en ${partsName(B[1])}`, ticks: ask==='n'}];
+        return trailSVG(G,lanes) + `<div class="rowc"><span class="big">${fr(A[0],A[1])}</span><span class="op">=</span>${fracInput('fe', ask==='n'?null:B[0], ask==='d'?null:B[1])}</div>`;
+      },
+      mount(el){ svg=el.querySelector('svg'); },
+      check(){
+        const id = ask==='n' ? 'fen' : 'fed'; const v=val(id);
+        if (v===null) return null;
+        if (v===ans){ mark([id],'ok'); showSame(); return {ok:true}; }
+        mark([id],'ko');
+        const known = ask==='n' ? [A[1],B[1]] : [A[0],B[0]]; // on connaît ce passage
+        const other = ask==='n' ? A[0] : A[1];
+        if (dir==='mult' && v===other + (known[1]-known[0])) return {ok:false, why:`On n'<b>ajoute</b> pas ${known[1]-known[0]} ! Pour passer de ${known[0]} à ${known[1]}, on <b>multiplie</b> par ${k}. Il faut faire pareil de l'autre côté.`};
+        if (dir==='div' && v===other - (known[0]-known[1])) return {ok:false, why:`On ne <b>soustrait</b> pas ! Pour passer de ${known[0]} à ${known[1]}, on <b>divise</b> par ${k}. Il faut faire pareil de l'autre côté.`};
+        return {ok:false, why:`Regarde la case complète : on passe de ${known[0]} à ${known[1]} en faisant <b>${op} ${k}</b>. On fait la même opération sur l'autre nombre.`};
+      },
+      empty:'Écris le nombre manquant.',
+      hint(){ const known = ask==='n' ? [A[1],B[1]] : [A[0],B[0]]; return `<div class="ht">Même opération en haut et en bas</div>${known[0]} ${op} <b>?</b> = ${known[1]}. Trouve ce nombre, puis applique-le à l'autre terme de la fraction.`; },
+      solve(){ setv(ask==='n'?'fen':'fed', ans); mark([ask==='n'?'fen':'fed'],'ok'); showSame(); }
+    }],
+    corr:`${fr(A[0],A[1])} = ${fr(`${A[0]} ${op} ${k}`, `${A[1]} ${op} ${k}`)} = ${fr(B[0],B[1])}. On ne change pas une fraction en ${dir==='mult'?'multipliant':'divisant'} son numérateur <b>et</b> son dénominateur par le même nombre.`
+  };
+  function showSame(){
+    const over=svg.querySelector('.over'); const x=G.ox+(A[0]/A[1])*G.u;
+    // graduations de la seconde carte si elles étaient masquées
+    let t=''; if (ask==='d'){ for(let i=1;i<B[1];i++) t+=`<line class="t-tick" x1="${G.ox+i*G.u/B[1]}" y1="${G.laneH+57}" x2="${G.ox+i*G.u/B[1]}" y2="${G.laneH+75}"/>`; }
+    over.innerHTML = t + `<line class="conn" x1="${x}" y1="66" x2="${x}" y2="${G.laneH+66}"/>` + pinSVG(x, G.laneH+66, '★','ok');
+  }
 }
 
-/* ── TYPE 2 : Placer (point muet, pas de label avant validation) ── */
-let pd=null;
-function renderPlace(q){
-  const mx=Math.ceil(q.num/q.den)+1;
-  const d=buildD(q.den,mx,{click:true,id:'dr2'});
-  pd={...d,sel:null,den:q.den,num:q.num,mx};
-  $('zone').innerHTML=`
-    <p class="q-text">Place <span class="frac frac-lg" style="color:var(--accent);"><span class="fn">${q.num}</span><span class="fd">${q.den}</span></span> sur la droite graduée.</p>
-    <div class="droite-wrap">${d.svg}</div>
-    <p id="pFb" style="text-align:center;font-size:.88em;color:var(--text3);margin:.4rem 0;">Clique sur la droite pour poser ton point, puis valide.</p>
-    <div class="controls" style="margin-top:.8rem;"><button class="btn btn-green" onclick="chkPlace()">Valider</button></div>`;
-  const h=$('dr2_hit');
-  if(h){h.addEventListener('click',e=>{const svg=$('dr2'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;doP(pt.matrixTransform(svg.getScreenCTM().inverse()).x);});
-  h.addEventListener('touchend',e=>{e.preventDefault();const t=e.changedTouches[0],svg=$('dr2'),pt=svg.createSVGPoint();pt.x=t.clientX;pt.y=t.clientY;doP(pt.matrixTransform(svg.getScreenCTM().inverse()).x);});}
+/* ================= Moteur ================= */
+const S = {mode:null, list:[], i:0, pts:0, log:[], q:null, step:0, tries:0, hadErr:false, failed:false, lock:false};
+function showSec(id){ ['home','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden', s!==id)); $('#backBtn').classList.toggle('hidden', id==='home'); window.scrollTo(0,0); }
+function startMode(m){
+  S.mode=m; S.list=MODES[m].gen(); S.i=0; S.pts=0; S.log=[];
+  $('#topTitle').innerHTML = `${MODES[m].name}<small>${MODES[m].tag}</small>`;
+  showSec('play'); loadQ();
 }
-function doP(cx){
-  if(cq._done)return;const d=pd,step=d.uPx/d.den;
-  let si=Math.round((cx-d.ox)/step);si=Math.max(0,Math.min(si,d.mx*d.den));d.sel=si;
-  const sx=d.ox+si*step;
-  ['uPt','uLb'].forEach(id=>{const e=document.getElementById(id);if(e)e.remove();});
-  const svg=$('dr2'),ns='http://www.w3.org/2000/svg';
-  const c=document.createElementNS(ns,'circle');
-  c.setAttribute('cx',sx);c.setAttribute('cy',d.ay);c.setAttribute('r','7');
-  c.setAttribute('fill','#818cf8');c.setAttribute('stroke','#0f172a');c.setAttribute('stroke-width','2.5');
-  c.setAttribute('id','uPt');
-  svg.appendChild(c);
-  $('pFb').innerHTML='Point placé. Clique ailleurs pour le déplacer, ou <strong>valide</strong>.';
-  $('pFb').style.color='var(--accent2)';
+function loadQ(){
+  S.q = build(S.list[S.i]); S.step=0; S.tries=0; S.hadErr=false; S.failed=false; S.lock=false;
+  $('#qnum').textContent = `Étape ${S.i+1} / ${S.list.length}`;
+  $('#qtag').textContent = S.q.tag;
+  $('#bubble').innerHTML = S.q.bubble;
+  $('#work').innerHTML=''; $('#helpZone').innerHTML=''; $('#fbZone').innerHTML=''; $('#hintline').textContent='';
+  $('#actZone').classList.remove('hidden');
+  drawHud(); renderStep();
 }
-function chkPlace(){
-  if(cq._done)return;
-  if(!pd||pd.sel===null){sfb('bad','❌ Clique d\'abord sur la droite !');return;}
-  const pt=document.getElementById('uPt'),svg=$('dr2'),ns='http://www.w3.org/2000/svg';
-  // Add label for user's answer
-  const addLbl=(idx,col)=>{const sx=pd.ox+idx*(pd.uPx/pd.den);const t=document.createElementNS(ns,'text');t.setAttribute('x',sx);t.setAttribute('y',pd.ay-17);t.setAttribute('text-anchor','middle');t.setAttribute('font-family','Space Grotesk,sans-serif');t.setAttribute('font-size','11');t.setAttribute('font-weight','700');t.setAttribute('fill',col);t.textContent=`${idx}/${pd.den}`;svg.appendChild(t);};
-  if(pd.sel===cq.num){
-    if(pt){pt.setAttribute('fill','#34d399');} addLbl(pd.sel,'#34d399');
-    finish(true,`Bravo ! <strong>${cq.num}/${cq.den}</strong> bien placé ✓`);
+function renderStep(){
+  const st = S.q.steps[S.step];
+  const div = document.createElement('div'); div.className='step';
+  $('#work').appendChild(div);
+  div.innerHTML = st.html();
+  if (st.mount) st.mount(div);
+  div.querySelectorAll('input').forEach(inp=>inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const ins=[...div.querySelectorAll('input:not([disabled])')]; const j=ins.indexOf(inp); if(j>=0 && j<ins.length-1 && ins[j+1].value==='') ins[j+1].focus(); else validate(); } }));
+  $('#helpBtn').disabled = !st.hint;
+  const f = div.querySelector('input:not([disabled])');
+  if (f && window.matchMedia('(pointer:fine)').matches) setTimeout(()=>f.focus({preventScroll:true}),60);
+}
+function validate(){
+  if (S.lock) return;
+  const st = S.q.steps[S.step];
+  const r = st.check();
+  if (r===null || r===undefined){ $('#hintline').textContent = st.empty || 'Complète d’abord ta réponse.'; return; }
+  $('#hintline').textContent='';
+  if (r.ok){ stepDone(); return; }
+  S.tries++; S.hadErr=true;
+  if (S.tries<2){
+    fb('ko','Pas tout à fait…', r.why + `<br><b>Réessaie !</b>`, false);
+    if (st.retry) st.retry();
+    setTimeout(()=>{ $$('#work .box.ko').forEach(b=>{ if(!b.disabled){ b.classList.remove('ko'); } }); }, 700);
   } else {
-    if(pt){pt.setAttribute('fill','#f87171');} addLbl(pd.sel,'#f87171');
-    // Show correct
-    const cx2=pd.ox+cq.num*(pd.uPx/pd.den);
-    const c2=document.createElementNS(ns,'circle');c2.setAttribute('cx',cx2);c2.setAttribute('cy',pd.ay);c2.setAttribute('r','7');c2.setAttribute('fill','#34d399');c2.setAttribute('stroke','#0f172a');c2.setAttribute('stroke-width','2.5');svg.appendChild(c2);
-    addLbl(cq.num,'#34d399');
-    finish(false,`Tu as placé ${pd.sel}/${pd.den}. La bonne position est <strong>${cq.num}/${cq.den}</strong>.`);
+    st.solve(); if(S.step===S.q.steps.length-1) S.failed=true;
+    stepDone(r.why);
   }
 }
+function stepDone(why){
+  const st = S.q.steps[S.step];
+  const cur = $('#work').lastElementChild; cur.classList.add('done'); lockInputs(cur);
+  S.step++; S.tries=0;
+  if (S.step < S.q.steps.length){
+    $('#fbZone').innerHTML=''; $('#helpZone').innerHTML='';
+    renderStep(); return;
+  }
+  // question terminée
+  S.lock=true; $('#actZone').classList.add('hidden'); $('#helpZone').innerHTML='';
+  const p = S.failed ? 0 : 1; S.pts += p;
+  S.log.push({recap:S.q.recap, p, e:S.hadErr, corr:S.q.corr});
+  drawHud(true);
+  const last = S.i === S.list.length-1;
+  if (p===1 && !S.hadErr) fb('ok', pick(['Bien vu !','Exact !','Parfait, tu es sur le bon chemin !','Bravo !']), S.q.corr, true, last);
+  else if (p===1) fb('ok','Résultat juste ! Relis quand même la correction', S.q.corr, true, last);
+  else fb('ko','Voici la correction', (why?why+'<div class="corr">':'<div class="corr">')+S.q.corr+'</div>', true, last);
+}
+function fb(type,title,body,withNext,last){
+  const ic = type==='ok' ? '✅' : type==='ko' ? '🧭' : '💡';
+  $('#fbZone').innerHTML = `<div class="fb ${type}"><div class="fbh">${ic} ${title}</div><div class="fbb">${body}</div>${withNext?`<div class="next-row"><button class="go alt2" id="nextBtn">${last?'Voir mon bilan 🏁':'Étape suivante →'}</button></div>`:''}</div>`;
+  if (withNext){ const b=$('#nextBtn'); b.onclick=next; setTimeout(()=>b.focus({preventScroll:true}),50); b.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'}); }
+}
+function next(){ S.i++; if (S.i>=S.list.length) endGame(); else loadQ(); }
+function drawHud(){
+  let h=''; for(let i=0;i<S.list.length;i++){ const l=S.log[i]; h+=`<div class="blz ${l?(l.p===1?'full':l.p?'half':'miss'):''} ${i===S.i && !l?'cur':''}"></div>`; }
+  $('#blazes').innerHTML=h;
+  $('#alt').innerHTML = `<b>${fmtPts(S.pts)}</b> / ${S.list.length}`;
+}
+const fmtPts = p => String(p).replace('.',',');
+$('#goBtn').onclick = validate;
+$('#helpBtn').onclick = () => {
+  const st=S.q.steps[S.step]; if(!st.hint||S.lock) return;
+  $('#helpZone').innerHTML = `<div class="help">${st.hint()}</div>`; $('#helpBtn').disabled=true;
+};
 
-/* ── TYPE 3 : Encadrer ── */
-function renderEnc(q){
-  $('zone').innerHTML=`
-    <p class="q-text">Encadre <span class="frac frac-lg" style="color:var(--accent);"><span class="fn">${q.num}</span><span class="fd">${q.den}</span></span> entre deux entiers consécutifs.</p>
-    <div class="encadre-row">
-      <input class="inp" id="i_lo" type="number" min="0" placeholder="?" autocomplete="off" style="width:55px;">
-      <span class="sep">&lt;</span><span class="frac frac-lg"><span class="fn">${q.num}</span><span class="fd">${q.den}</span></span><span class="sep">&lt;</span>
-      <input class="inp" id="i_hi" type="number" min="0" placeholder="?" autocomplete="off" style="width:55px;">
-    </div>
-    <div style="display:flex;justify-content:center;margin:.5rem 0;">
-      <button class="btn btn-ghost" id="aidE" onclick="aidEnc()" style="font-size:.85em;padding:8px 18px;">💡 Aide</button>
-    </div>
-    <div id="aidZ" style="display:none;"></div>
-    <div class="controls" style="margin-top:.6rem;"><button class="btn btn-green" onclick="chkEnc()">Valider</button></div>`;
-  bindEnter(chkEnc);setTimeout(()=>$('i_lo').focus(),100);
+/* ================= Bilan ================= */
+function starsOf(r){ return r>=.9?3:r>=.7?2:r>=.4?1:0; }
+function endGame(){
+  const tot=S.list.length, r=S.pts/tot, st=starsOf(r);
+  const rec = JSON.parse(store(FILE)||'{}'); if ((rec[S.mode]||0) < st){ rec[S.mode]=st; store(FILE, JSON.stringify(rec)); }
+  $('#endTitle').textContent = st===3 ? 'Sommet atteint !' : st===2 ? 'Beau parcours !' : st===1 ? 'Arrivée au refuge' : 'Le sentier continue…';
+  $('#bigstars').innerHTML = [0,1,2].map(i=>`<span class="${i<st?'':'off'}">⭐</span>`).join('');
+  $('#endMsg').innerHTML = `Tu as réussi <b>${fmtPts(S.pts)}</b> étape${S.pts>1?'s':''} sur ${tot}. ` + (st===3?'Tu lis les fractions sur une demi-droite comme une vraie guide de montagne !':st>=1?'Relis les corrections ci-dessous puis refais le parcours pour gagner une étoile de plus.':'Ouvre le carnet de route, puis retente le parcours : tu vas progresser vite.');
+  $('#recap').innerHTML = S.log.map(l=>`<li class="${l.p===1?'ok':l.p?'half':'ko'}"><span class="m">${l.p===1?'✓':l.p?'½':'✗'}</span><span>${l.recap}${l.p<1||l.e?`<br><span class="c">${l.e&&l.p===1?'Juste, après une erreur en route. ':''}${l.corr}</span>`:''}</span></li>`).join('');
+  drawSummit(st);
+  showSec('end');
 }
-function aidEnc(){
-  if(cq._done)return;$('aidE').disabled=true;$('aidE').style.opacity='.4';
-  $('aidZ').style.display='block';
-  $('aidZ').innerHTML=`<div style="background:var(--accent-glow);border:1.5px solid rgba(56,189,248,.2);border-radius:12px;padding:1rem 1.2rem;margin:.5rem 0;">
-    <p style="font-size:.9em;font-weight:600;color:var(--accent);margin-bottom:.4rem;">Division euclidienne</p>
-    <p style="font-size:.95em;text-align:center;"><strong>${cq.num} = ? × ${cq.den} + ?</strong></p>
-    <p style="font-size:.82em;color:var(--text3);margin-top:.4rem;">Combien de fois ${cq.den} rentre dans ${cq.num} ?</p>
-  </div>`;
+function drawSummit(st){
+  const y = 150 - st*28;
+  $('#summitSvg').innerHTML = `<rect width="600" height="170" fill="var(--sky2)"/><path d="M0 170 L140 80 L220 120 L300 30 L380 110 L460 70 L600 150 L600 170Z" fill="#8fa89a"/><path d="M300 30 L326 56 L312 52 L300 62 L288 52 L274 56Z" fill="var(--snow)"/><path d="M0 170 C120 150 220 160 300 165 S480 150 600 160 L600 170Z" fill="#2f5e45"/>
+  <path d="M60 168 C140 150 200 140 240 120 S290 60 300 ${y}" fill="none" stroke="#d9b98c" stroke-width="5" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <g transform="translate(300 ${y})"><line x1="0" y1="0" x2="0" y2="-34" stroke="#5b3b1d" stroke-width="3"/><path d="M0 -34 L24 -27 L0 -20Z" fill="var(--flag)"/></g>`;
 }
-function chkEnc(){
-  if(cq._done)return;
-  const lo=parseInt($('i_lo').value),hi=parseInt($('i_hi').value);
-  if(isNaN(lo)||isNaN(hi)){sfb('bad','❌ Complète les deux cases !');return;}
-  const q=Math.floor(cq.num/cq.den),r=cq.num-q*cq.den;
-  if(lo===q&&hi===q+1){$('i_lo').classList.add('ok');$('i_hi').classList.add('ok');finish(true,`<strong>${q}</strong> &lt; ${cq.num}/${cq.den} &lt; <strong>${q+1}</strong> ✓ &nbsp;(${cq.num} = ${q} × ${cq.den} + ${r})`);}
-  else{$('i_lo').classList.add('err');$('i_hi').classList.add('err');finish(false,`${cq.num} = ${q} × ${cq.den} + ${r}, donc <strong>${q}</strong> &lt; ${cq.num}/${cq.den} &lt; <strong>${q+1}</strong>`);}
-}
+$('#againBtn').onclick = () => startMode(S.mode);
+$('#otherBtn').onclick = goHome;
+$('#backBtn').onclick = goHome;
+function goHome(){ $('#topTitle').innerHTML='Fraction nombre<small>6ème · Le sentier des fractions</small>'; drawPost(); showSec('home'); }
 
-/* ── TYPE 4 : Égalité (AUCUNE aide dans la consigne) ── */
-function renderEgal(q){
-  const rt=q.askNum?'?':q.numR, rb=q.askNum?q.denR:'?';
-  const slot=(v,isI)=>isI?`<input class="inp" id="i_m" type="number" min="0" placeholder="?" autocomplete="off" style="width:55px;">`:`<span style="font-weight:700;font-size:1.1em;">${v}</span>`;
-  $('zone').innerHTML=`
-    <p class="q-text">Complète l'égalité :</p>
-    <div class="egal-row">
-      <span class="frac frac-xl"><span class="fn">${q.num}</span><span class="fd">${q.den}</span></span>
-      <span style="font-size:1.8em;font-weight:700;color:var(--text3);">=</span>
-      <div class="frac-input" style="gap:4px;">${slot(rt,rt==='?')}<div class="frac-line" style="width:55px;"></div>${slot(rb,rb==='?')}</div>
-    </div>
-    <div class="controls" style="margin-top:.8rem;"><button class="btn btn-green" onclick="chkEgal()">Valider</button></div>`;
-  bindEnter(chkEgal);setTimeout(()=>{const e=$('i_m');if(e)e.focus();},100);
+/* ================= Poteau indicateur (menu) ================= */
+function drawPost(){
+  const rec = JSON.parse(store(FILE)||'{}');
+  let h = `<div class="cap">SENTIER DES FRACTIONS<small>Départ : borne 0 · balisage <span class="gr"></span></small></div>`;
+  ORDER.forEach((m,i)=>{
+    const M=MODES[m], s=rec[m]||0, side = i%2 ? 'l' : 'r';
+    h += `<button class="plate ${side} ${m==='mix'?'mix':''}" data-m="${m}"><span class="pi">${M.icon}</span><span class="pt"><b>${M.name}</b><span>${M.sub}</span></span><span class="pd">${m==='mix'?'8 étapes':'8 étapes'}<span class="stars" aria-label="${s} étoile(s) sur 3">${'★'.repeat(s)}${'☆'.repeat(3-s)}</span></span></button>`;
+  });
+  $('#post').innerHTML = h;
+  $$('#post .plate').forEach(b=>b.onclick=()=>startMode(b.dataset.m));
 }
-function chkEgal(){
-  if(cq._done)return;
-  const v=parseInt($('i_m').value),exp=cq.askNum?cq.numR:cq.denR;
-  if(isNaN(v)){sfb('bad','❌ Entre un nombre !');return;}
-  const op=cq.op==='mult'?'×':'÷';
-  if(v===exp){$('i_m').classList.add('ok');finish(true,`<strong>${cq.num}/${cq.den} = ${cq.numR}/${cq.denR}</strong> ✓`);}
-  else{$('i_m').classList.add('err');finish(false,`${cq.num}/${cq.den} = <strong>${cq.numR}/${cq.denR}</strong> &nbsp;(${op} ${cq.k} en haut et en bas)`);}
-}
+drawPost();
 
-/* ═══ ENGINE ═══ */
-function sfb(t,m){$('fb').className='fb '+t;$('fb').innerHTML=m;}
-function bindEnter(fn){document.querySelectorAll('#zone .inp').forEach(i=>{i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}});});}
-function go(l){lv=l;sc=0;qi=0;qs=l===1?genL1():l===2?genL2():l===3?genL3():l===4?genL4():genL5();$('badge').textContent=NAMES[l];show('S_ex');renderQ();}
-function finish(ok,msg){
-  const fb=$('fb');
-  if(ok){cq._done=true;sc++;$('scLbl').textContent=`${sc} / ${qi+1}`;fb.className='fb ok';fb.innerHTML='✅ '+msg;$('nxt').style.display='';setTimeout(()=>$('nxt').focus(),200);}
-  else{cq._tries++;if(cq._tries<2){fb.className='fb bad';fb.innerHTML='❌ Ce n\'est pas ça… Essaie encore !';document.querySelectorAll('#zone .inp.err').forEach(i=>{setTimeout(()=>i.classList.remove('err'),600);});}
-  else{cq._done=true;$('scLbl').textContent=`${sc} / ${qi+1}`;fb.className='fb bad';fb.innerHTML='❌ '+msg;$('nxt').style.display='';setTimeout(()=>$('nxt').focus(),200);}}
+/* ================= Carnet de route ================= */
+function openCarnet(){
+  $('#modalZone').innerHTML = `<div class="modal" id="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="Carnet de route">
+    <h3>📒 Carnet de route <button class="xbtn" id="xb" aria-label="Fermer">✕</button></h3>
+    <h4>1. Lire / placer une fraction sur une demi-droite graduée</h4>
+    <p>Pour placer ${fr('a','b')} : on partage l'unité (de 0 à 1) en <b>b</b> parts égales (le <b>dénominateur</b>), puis on reporte <b>a</b> parts à partir de 0 (le <b>numérateur</b>).</p>
+    <div class="ex">Exemple : ${fr(8,5)} → l'unité est partagée en 5 ; on compte 8 parts depuis 0. ${fr(8,5)} = 1 + ${fr(3,5)}, entre 1 et 2.<br>⚠️ On compte les <b>intervalles</b>, pas les traits.</div>
+    <h4>2. Encadrer une fraction entre deux entiers consécutifs</h4>
+    <p>On fait la division euclidienne de a par b : si a = b × q + r (avec r &lt; b), alors <b>q &lt; ${fr('a','b')} &lt; q + 1</b>.</p>
+    <div class="ex">${fr(23,6)} : 23 = 3 × 6 + 5, donc ${fr(23,6)} = 3 + ${fr(5,6)} et 3 &lt; ${fr(23,6)} &lt; 4.</div>
+    <h4>3. Égalité de fractions</h4>
+    <p>On ne change pas une fraction en <b>multipliant</b> (ou en <b>divisant</b>) son numérateur <b>et</b> son dénominateur par un même nombre non nul.</p>
+    <div class="ex">${fr(2,3)} = ${fr('2 × 4','3 × 4')} = ${fr(8,12)} &nbsp;&nbsp; ${fr(15,20)} = ${fr('15 ÷ 5','20 ÷ 5')} = ${fr(3,4)}</div>
+  </div></div>`;
+  const close=()=>{ $('#modalZone').innerHTML=''; };
+  $('#xb').onclick=close; $('#modal').onclick=e=>{ if(e.target.id==='modal') close(); };
+  document.addEventListener('keydown', function esc(e){ if(e.key==='Escape'){ close(); document.removeEventListener('keydown',esc);} });
+  $('#xb').focus();
 }
-function nxtQ(){qi++;if(qi>=qs.length)showRes();else renderQ();}
-function showRes(){
-  const tot=qs.length,pct=tot>0?Math.round(sc/tot*100):0;
-  const tier=pct>=80?'good':pct>=50?'mid':'bad';
-  $('rCirc').className=`rc ${tier}`;
-  const rp=$('rPct');rp.textContent=`${pct}%`;
-  rp.style.color=tier==='good'?'var(--green)':tier==='mid'?'var(--orange)':'var(--red)';
-  $('rMsg').textContent=pct===100?'🎉 Parfait !':pct>=80?'👏 Très bien !':pct>=60?'👍 Tu progresses !':'💪 Continue !';
-  show('S_res');
-}
+$('#carnetBtn').onclick=openCarnet; $('#carnetTop').onclick=openCarnet;
+
+document.addEventListener('keydown', e=>{ if(e.key==='Enter' && S.lock && $('#nextBtn') && document.activeElement && document.activeElement.tagName!=='BUTTON'){ e.preventDefault(); next(); } });
+
+// accès pour les tests automatisés
+window.__ex = {S, MODES, startMode, validate, build};
+})();
 </script>
-
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>
-.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:var(--card);color:var(--accent);text-decoration:none;font-family:'Outfit',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid var(--accent);box-shadow:0 4px 20px rgba(56,189,248,.15);transition:all .3s;}
-.btn-retour-flottant:hover{transform:scale(1.05);background:var(--accent);color:var(--bg);}
-@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem;}}
-</style>
 </body>
 </html>
