@@ -72,7 +72,31 @@ h1 em{font-style:italic;color:var(--leaf2)}
 :root[data-theme="dark"] h1 em{color:var(--leaf)}
 .hero p{font-size:1.05rem;line-height:1.55;color:var(--ink2)}
 .latin{font-family:'Young Serif';font-style:italic;color:var(--ink3);font-size:.95rem;margin-top:8px}
-.heroTree svg{width:100%;max-height:250px;display:block}
+.heroTree{display:flex;justify-content:center}
+.tableWrap{display:flex;justify-content:center;margin:12px 0 4px}
+.stem{display:inline-flex;flex-direction:column;font-family:'Young Serif';font-size:1.7rem;position:relative;padding-bottom:8px}
+.stem.small{font-size:1.35rem}
+.stem::after{content:"";position:absolute;left:calc(50% - 4px);bottom:-6px;width:8px;height:14px;border-radius:0 0 4px 4px;background:var(--soil)}
+.sr{display:grid;grid-template-columns:120px 8px 120px;align-items:center;min-height:56px}
+.stem.small .sr{grid-template-columns:86px 8px 86px;min-height:44px}
+.sr .L{text-align:right;padding-right:14px}
+.sr .L.start{color:var(--leaf2);font-weight:700}
+:root[data-theme="dark"] .sr .L.start{color:var(--leaf)}
+.sr .L.one{color:var(--ink3)}
+.sr .M{align-self:stretch;background:linear-gradient(90deg,var(--leaf2),var(--leaf),var(--leaf2));border-radius:3px}
+.sr .R{padding-left:12px;display:flex;align-items:center;position:relative}
+.sr .R::before{content:"";position:absolute;left:0;top:50%;width:12px;height:3px;background:var(--leaf2);border-radius:2px}
+.sr .R:empty::before{display:none}
+.lf{display:inline-grid;place-items:center;min-width:58px;height:42px;padding:0 10px;background:var(--leaf);color:#fff;border-radius:6px 60% 6px 60%;box-shadow:inset -3px -3px 0 var(--leaf2);font-family:'Young Serif';font-size:1.3rem}
+.stem.small .lf{min-width:44px;height:34px;font-size:1.05rem}
+input.lf{width:70px;border:2.5px dashed var(--leaf);background:var(--bud);color:var(--ink);box-shadow:none;text-align:center;animation:glow 1.6s infinite}
+input.lf:focus{outline:none;border-style:solid}
+.qin{width:92px;height:46px;border-radius:10px;border:2.5px dashed var(--line2);background:var(--paper);color:var(--ink);font-family:'Young Serif';font-size:1.4rem;text-align:right;padding:0 10px}
+.qin:focus{outline:none;border-color:var(--leaf);border-style:solid}
+.bad{animation:shake .4s!important;border-color:var(--ko)!important}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes glow{50%{box-shadow:0 0 10px color-mix(in srgb,var(--leaf) 60%,transparent)}}
+.sr.grow{animation:fade .45s}
 .secT{font-family:'Young Serif';font-size:1.25rem;text-align:center;margin:28px 0 6px}
 .secS{text-align:center;color:var(--ink3);font-size:.95rem;margin-bottom:12px}
 .stages{display:grid;grid-template-columns:repeat(4,1fr);gap:0;align-items:start;position:relative;padding:0 6px}
@@ -165,7 +189,6 @@ h1 em{font-style:italic;color:var(--leaf2)}
 .primes span{background:var(--bud);border:1.5px solid var(--bud2);border-radius:999px;padding:2px 11px;font-weight:800}
 @media (max-width:720px){
   .hero{grid-template-columns:1fr;padding:20px 18px}
-  .heroTree svg{max-height:200px}
   .stages{grid-template-columns:repeat(2,1fr);gap:16px 6px}
   .stages::after{display:none}
   .stg svg{border-bottom:10px solid var(--soil);border-radius:0 0 6px 6px}
@@ -187,11 +210,11 @@ h1 em{font-style:italic;color:var(--leaf2)}
   <div class="plate hero">
     <div>
       <div class="kicker">Exerciseur · Jardin botanique</div>
-      <h1>L'arbre de la <em>décomposition</em></h1>
-      <p>Un nombre est un arbre : on coupe chaque branche en deux facteurs, encore et encore… jusqu'à ce qu'il ne reste que des <b>feuilles</b> : les <b>nombres premiers</b>. Leur produit redonne le nombre de départ.</p>
+      <h1>La tige de la <em>décomposition</em></h1>
+      <p>Le nombre pousse le long d'une <b>tige</b> : on le divise par un nombre premier, puis encore et encore, jusqu'à arriver à 1. Les <b>feuilles</b> accrochées à droite de la tige sont les <b>facteurs premiers</b> : leur produit redonne le nombre de départ.</p>
       <p class="latin">Arbor numerica — fig. 1 : 60 = 2 × 2 × 3 × 5</p>
     </div>
-    <div class="heroTree" id="heroTree" aria-label="Arbre de décomposition de 60"></div>
+    <div class="heroTree" id="heroTree" aria-label="Tableau de décomposition de 60"></div>
   </div>
   <div class="secT">Les quatre parcelles</div>
   <div class="secS">De la graine au grand arbre</div>
@@ -229,9 +252,9 @@ h1 em{font-style:italic;color:var(--leaf2)}
     <p>Un nombre premier a <b>exactement deux diviseurs</b> : 1 et lui-même. 1 n'est pas premier (un seul diviseur).</p>
     <div class="primes"><span>2</span><span>3</span><span>5</span><span>7</span><span>11</span><span>13</span><span>17</span><span>19</span><span>23</span><span>29</span></div>
     <h3>Décomposer en facteurs premiers</h3>
-    <p>On écrit le nombre comme un produit de deux facteurs (par exemple en divisant par 2, 3, 5…), puis on recommence avec chaque facteur qui n'est pas premier.</p>
-    <p style="margin-top:6px">60 = 6 × 10 → 6 = 2 × 3 et 10 = 2 × 5, donc <b>60 = 2 × 2 × 3 × 5</b>.</p>
-    <p style="margin-top:6px">🌿 On peut couper l'arbre autrement (60 = 2 × 30, ou 4 × 15…) : on trouve <b>toujours les mêmes feuilles</b>.</p>
+    <p>On divise à chaque étape par un nombre premier (en commençant par le plus petit possible : 2, puis 3, 5…), on écrit le quotient dessous, et on recommence jusqu'à obtenir 1.</p>
+    <div id="helpTable" style="display:flex;justify-content:center;margin:10px 0"></div>
+    <p>Les nombres à droite du trait sont les facteurs premiers : <b>132 = 2 × 2 × 3 × 11</b>.</p>
     <div class="below"><button class="btn go" id="helpClose">Compris !</button></div>
   </div>
 </div>
@@ -259,33 +282,20 @@ function isPrime(n){ if (n<2) return false; for (let d=2; d*d<=n; d++) if (n%d==
 function factors(n){ const f=[]; let d=2; while(n>1){ while(n%d===0){ f.push(d); n/=d; } d++; } return f; }
 const smallDiv = n => { for (let d=2; d*d<=n; d++) if (n%d===0) return d; return n; };
 
-/* ================= Arbre ================= */
-let NID = 0;
-const node = v => ({ id:NID++, v, kids:null, leaf:false });
-function treeSVG(root, opts={}){
-  // placement : une colonne par extrémité, parent au milieu de ses enfants ; racine en bas
-  let slot = 0, maxD = 0;
-  (function place(n,d){ n.d = d; maxD = Math.max(maxD,d); if (n.kids){ n.kids.forEach(k=>place(k,d+1)); n.x = (n.kids[0].x+n.kids[1].x)/2; } else { n.x = slot++; } })(root,0);
-  const SW = 78, RH = 84, W = Math.max(slot*SW, 300), H = (maxD+1)*RH + 70;
-  const X = n => (W - slot*SW)/2 + n.x*SW + SW/2, Y = n => H - 64 - n.d*RH;
-  let br = '', nd = '';
-  (function walk(n){
-    if (n.kids) n.kids.forEach(k => { const x1=X(n), y1=Y(n), x2=X(k), y2=Y(k); br += `<path d="M${x1} ${y1} C ${x1} ${y1-RH*.55}, ${x2} ${y2+RH*.5}, ${x2} ${y2}" stroke="var(--bark)" stroke-width="${Math.max(4,10-k.d*2)}" fill="none" stroke-linecap="round" ${opts.anim&&k.fresh?'class="grow"':''}/>`; walk(k); });
-    const x = X(n), y = Y(n), sel = opts.sel===n.id, g = (inner, cls='') => `<g class="nd ${cls} ${opts.anim&&n.fresh?'grow':''}" data-id="${n.id}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${n.v}">${inner}</g>`;
-    const fs = String(n.v).length>2 ? 17 : 20;
-    if (n.leaf){
-      nd += g(`<path d="M0 -30 C 24 -26, 30 6, 0 26 C -30 6, -24 -26, 0 -30 Z" fill="var(--leaf)" stroke="var(--leaf2)" stroke-width="2"/><path d="M0 -24 L0 20" stroke="var(--leafL)" stroke-width="1.5" opacity=".6"/><text y="7" text-anchor="middle" font-size="${fs}" fill="#fff">${n.v}</text>`, 'done');
-    } else if (n.kids){
-      nd += g(`<circle r="22" fill="var(--bark2)" stroke="var(--bark)" stroke-width="3"/><text y="7" text-anchor="middle" font-size="${fs-3}" fill="#f6e7d3">${n.v}</text>`, 'done');
-    } else {
-      nd += g(`${sel?'<circle class="ring" r="34"/>':''}<circle r="27" fill="var(--bud)" stroke="var(--bud2)" stroke-width="3"/><text y="7" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${n.v}</text>`, opts.static?'done':'');
-    }
-  })(root);
-  const pot = `<path d="M${W/2-46} ${H-40} L${W/2+46} ${H-40} L${W/2+36} ${H-4} L${W/2-36} ${H-4} Z" fill="var(--pot)"/><rect x="${W/2-52}" y="${H-48}" width="104" height="12" rx="4" fill="var(--pot2)"/><path d="M${X(root)} ${Y(root)+20} L${W/2} ${H-46}" stroke="var(--bark)" stroke-width="12" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" style="max-height:${Math.min(H*1.1, 520)}px" role="img" aria-label="Arbre de décomposition de ${root.v}">${pot}${br}${nd}</svg>`;
+/* ================= Tableau des divisions successives =================
+   À gauche : les quotients successifs ; le trait vertical (la tige) ; à droite : les diviseurs premiers (les feuilles). */
+function tableHTML(n0, steps, opts={}){
+  let h = `<div class="stem ${opts.small?'small':''}">`;
+  steps.forEach((s,i) => { h += `<div class="sr ${opts.anim&&i===steps.length-1?'grow':''}"><span class="L ${i===0?'start':''}">${s.n}</span><span class="M"></span><span class="R"><span class="lf">${s.p}</span></span></div>`; });
+  if (opts.active){
+    const c = steps.length ? steps[steps.length-1].n / steps[steps.length-1].p : n0;
+    h += `<div class="sr"><span class="L ${steps.length?'':'start'}">${c}</span><span class="M"></span><span class="R"><input class="lf in" id="inP" inputmode="numeric" autocomplete="off" aria-label="Diviseur premier"></span></div>`;
+    h += `<div class="sr"><span class="L"><input class="qin" id="inQ" inputmode="numeric" autocomplete="off" aria-label="Quotient ${c} divisé par le diviseur"></span><span class="M"></span><span class="R"></span></div>`;
+  } else h += `<div class="sr"><span class="L one">1</span><span class="M"></span><span class="R"></span></div>`;
+  return h + `</div>`;
 }
-function build(v, cuts){ const r = node(v); (function grow(n){ const c = cuts[n.v]; if (c){ n.kids=[node(c),node(n.v/c)]; n.kids.forEach(grow); } else n.leaf = true; })(r); return r; }
-$('#heroTree').innerHTML = treeSVG(build(60,{60:6,6:2,10:2}), {static:true});
+$('#heroTree').innerHTML = tableHTML(60, [{n:60,p:2},{n:30,p:2},{n:15,p:3},{n:5,p:5}], {small:true});
+$('#helpTable').innerHTML = tableHTML(132, [{n:132,p:2},{n:66,p:2},{n:33,p:3},{n:11,p:11}], {small:true});
 
 /* ================= Parcelles ================= */
 const MODES = [
@@ -333,7 +343,7 @@ function clearFb(){ $('#fb').className='fb'; $('#fb').innerHTML=''; }
 function ask(){ cur = S.qs[S.i]; cur.err = 0; cur.notes = []; locked=false; clearFb(); $('#acts').innerHTML=''; hud(); (cur.kind==='q' ? askQ : askTree)(); }
 function finish(ok, recap){
   locked = true; S.res[S.i]=ok; if (ok) S.score++; else S.errs.push(recap); hud();
-  $('#acts').innerHTML = `<button class="btn go" id="nextBtn">${S.i+1<S.qs.length?(cur.kind==='q'?'Graine suivante →':'Arbre suivant →'):'Carnet du jardinier →'}</button>`;
+  $('#acts').innerHTML = `<button class="btn go" id="nextBtn">${S.i+1<S.qs.length?(cur.kind==='q'?'Graine suivante →':'Nombre suivant →'):'Carnet du jardinier →'}</button>`;
   $('#nextBtn').onclick = () => { S.i++; if (S.i<S.qs.length) ask(); else end(); };
   $('#nextBtn').focus({preventScroll:true});
 }
@@ -356,79 +366,86 @@ function askQ(){
   });
 }
 
-/* ---------- Arbre ---------- */
+/* ---------- Décomposition ---------- */
+function curN(){ const q = cur; return q.steps.length ? q.steps[q.steps.length-1].n / q.steps[q.steps.length-1].p : q.n; }
 function askTree(){
-  const q = cur; q.root = node(q.n); q.sel = q.root.id;
-  $('#cons').innerHTML = `Décompose <b>${q.n}</b> en produit de facteurs premiers.<small>Touche un bourgeon : coupe-le en deux facteurs, ou transforme-le en feuille s'il est premier.</small>`;
-  drawTree();
+  const q = cur; q.steps = []; q.tries = 0; q.done = false;
+  $('#cons').innerHTML = `Décompose <b>${q.n}</b> en produit de facteurs premiers.<small>Divise par un nombre premier (2, 3, 5…), écris le quotient dessous, et recommence jusqu'à obtenir 1.</small>`;
+  drawTable();
 }
-function find(n,id){ if (n.id===id) return n; if (n.kids) for (const k of n.kids){ const r = find(k,id); if (r) return r; } return null; }
-function buds(n, out=[]){ if (!n.kids && !n.leaf) out.push(n); if (n.kids) n.kids.forEach(k=>buds(k,out)); return out; }
-function leaves(n, out=[]){ if (n.leaf) out.push(n.v); if (n.kids) n.kids.forEach(k=>leaves(k,out)); return out; }
-function drawTree(anim){
-  const q = cur, b = buds(q.root);
-  if (b.length && !b.some(x=>x.id===q.sel)) q.sel = b[0].id;
-  $('#work').innerHTML = `<div class="treeWrap">${treeSVG(q.root,{sel:b.length?q.sel:null, anim})}</div><div id="tool"></div>`;
-  (function clr(n){ n.fresh=false; if (n.kids) n.kids.forEach(clr); })(q.root);
-  $$('#work .nd:not(.done)').forEach(g => { const f = () => { if (locked) return; q.sel = +g.dataset.id; clearFb(); drawTree(); }; g.onclick = f; g.onkeydown = e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); f(); } }; });
-  if (!b.length) return askEq();
-  const n = find(q.root, q.sel);
-  $('#tool').innerHTML = `<div class="tool"><h4>Bourgeon ${n.v}</h4>
-    <div class="cut"><span>${n.v} =</span><input id="fa" inputmode="numeric" autocomplete="off" aria-label="Premier facteur"><span>×</span><input id="fb2" inputmode="numeric" autocomplete="off" aria-label="Second facteur"><button class="btn go" id="cutBtn">✂️ Couper</button></div>
-    <div class="or">ou</div>
-    <div class="toolBtns"><button class="btn leafy" id="leafBtn">🍃 ${n.v} est premier : c'est une feuille</button></div>
-    ${S.mode.id>=2 ? `<div class="loupe"><button id="loupeBtn">🔍 Loupe du botaniste (division)</button><div id="loupe"></div></div>` : ''}</div>`;
-  const fa = $('#fa'), fb_ = $('#fb2'); fa.focus({preventScroll:true});
-  fa.onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); fb_.focus(); } };
-  fb_.onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); cut(); } };
-  $('#cutBtn').onclick = cut; $('#leafBtn').onclick = makeLeaf;
+function drawTable(anim){
+  const q = cur;
+  $('#work').innerHTML = `<div class="tableWrap">${tableHTML(q.n, q.steps, {active:!q.done, anim})}</div><div id="tool"></div>`;
+  if (q.done) return askEq();
+  const c = curN(), P = $('#inP'), Q = $('#inQ');
+  P.focus({preventScroll:true});
+  P.onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); Q.focus(); } };
+  Q.onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); checkStep(); } };
+  $('#tool').innerHTML = `<div class="toolBtns" style="margin-top:12px"><button class="btn go" id="stepBtn">🌿 Valider l'étape</button></div>
+    ${S.mode.id>=2 ? `<div class="loupe"><button id="loupeBtn">🔍 Loupe du botaniste (division)</button><div id="loupe"></div></div>` : ''}`;
+  $('#stepBtn').onclick = checkStep;
   if ($('#loupeBtn')) $('#loupeBtn').onclick = () => {
-    $('#loupe').innerHTML = `<div class="row"><input id="la" inputmode="numeric" value="${n.v}" aria-label="Nombre"> ÷ <input id="lb" inputmode="numeric" aria-label="Diviseur"><button class="btn sec" id="lgo" style="min-height:38px">=</button></div><div class="res" id="lres"></div>`;
+    $('#loupe').innerHTML = `<div class="row"><input id="la" inputmode="numeric" value="${c}" aria-label="Nombre"> ÷ <input id="lb" inputmode="numeric" aria-label="Diviseur"><button class="btn sec" id="lgo" style="min-height:38px">=</button></div><div class="res" id="lres"></div>`;
     $('#loupeBtn').remove();
     const go = () => { const a = +$('#la').value, d = +$('#lb').value; if (!(a>0 && d>0)) return; $('#lres').textContent = a%d===0 ? `${a} ÷ ${d} = ${a/d} (tombe juste)` : `${a} ÷ ${d} = ${Math.floor(a/d)} reste ${a%d}`; };
     $('#lgo').onclick = go; $('#lb').onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); go(); } };
   };
 }
-function oops(msg, title='Attention'){ cur.err++; cur.notes.push(msg.replace(/<[^>]+>/g,'')); fb('ko', title, msg); }
-function cut(){
-  const q = cur; if (locked) return; const n = find(q.root, q.sel);
-  const a = +$('#fa').value.trim(), b = +$('#fb2').value.trim();
-  if (!$('#fa').value.trim() || !$('#fb2').value.trim()) return;
-  if (isPrime(n.v)) return oops(`${n.v} est un nombre premier : on ne peut pas l'écrire comme produit de deux nombres plus grands que 1. Fais-en une feuille 🍃.`, 'On ne coupe pas une feuille');
-  if (a===1 || b===1) return oops(`Couper avec un facteur 1 ne fait pas avancer l'arbre. Cherche un diviseur de ${n.v} autre que 1 et ${n.v} : essaie 2, 3, 5…`);
-  if ((a===n.v || b===n.v) && a*b!==n.v) return oops(`Si un facteur vaut ${n.v}, l'autre vaut forcément 1 : ça ne fait pas avancer l'arbre. Cherche un diviseur de ${n.v} autre que 1 et ${n.v} : essaie 2, 3, 5…`);
-  if (a*b!==n.v){
-    if (a>1 && n.v%a===0) return oops(`${n.v} ÷ ${a} = ${n.v/a}, pas ${b}. Vérifie : ${a} × ${b} = ${a*b}.`, 'Calcul à revoir');
-    if (b>1 && n.v%b===0) return oops(`${n.v} ÷ ${b} = ${n.v/b}, pas ${a}. Vérifie : ${a} × ${b} = ${a*b}.`, 'Calcul à revoir');
-    return oops(`${a} × ${b} = ${a*b}, et pas ${n.v}.${a>1 && n.v%a ? ` D'ailleurs ${n.v} n'est pas divisible par ${a} (${n.v} = ${a} × ${Math.floor(n.v/a)} + ${n.v%a}).` : ''}`, 'Calcul à revoir');
-  }
-  clearFb(); n.kids = [node(a), node(b)]; n.kids.forEach(k=>k.fresh=true);
-  q.sel = n.kids[0].id; drawTree(true);
+function oops(msg, title='Attention', el){
+  const q = cur; q.err++; q.tries++;
+  const hint = q.tries>=2 ? `<br>💡 Indice : essaie de diviser ${curN()} par <b>${smallDiv(curN())}</b>.` : '';
+  fb('ko', title, msg + hint);
+  if (el){ el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); el.focus({preventScroll:true}); }
 }
-function makeLeaf(){
-  const q = cur; if (locked) return; const n = find(q.root, q.sel);
-  if (!isPrime(n.v)){ const d = smallDiv(n.v); return oops(`${n.v} n'est pas premier : ${n.v} = ${d} × ${n.v/d}. Il faut encore le couper.`, 'Ce n\'est pas une feuille'); }
-  clearFb(); n.leaf = true; n.fresh = true; drawTree(true);
+function checkStep(){
+  const q = cur; if (locked || q.done) return;
+  const c = curN(), P = $('#inP'), Q = $('#inQ'), ps = P.value.trim(), qs = Q.value.trim();
+  if (!/^\d+$/.test(ps) || +ps<2) return oops('Écris un nombre premier dans la feuille, à droite du trait.', 'Feuille vide', P);
+  const p = +ps;
+  if (!isPrime(p)){ const d = smallDiv(p); return oops(`${p} n'est pas un nombre premier (${p} = ${d} × ${p/d}). À droite du trait, on n'écrit que des nombres premiers.`, 'Pas une feuille', P); }
+  if (c%p) return oops(`${c} n'est pas divisible par ${p} : ${c} = ${p} × ${Math.floor(c/p)} + ${c%p}.`, 'Division impossible', P);
+  if (!/^\d+$/.test(qs)) return oops(`Écris sous ${c} le résultat de ${c} ÷ ${p}.`, 'Quotient manquant', Q);
+  if (+qs !== c/p) return oops(`${c} ÷ ${p} ne fait pas ${qs}. Vérifie : ${p} × ${qs} = ${p*+qs}.`, 'Calcul à revoir', Q);
+  q.tries = 0;
+  const small = smallDiv(c);
+  if (p!==small) fb('ok','Ça marche !', `${c} ÷ ${p} = ${c/p}. Astuce : on commence en général par le plus petit nombre premier possible, ici ${small}.`);
+  else clearFb();
+  q.steps.push({n:c, p});
+  if (c/p===1) q.done = true;
+  drawTable(true);
 }
 function askEq(){
-  const q = cur, L = leaves(q.root);
-  $('#cons').innerHTML = `Toutes les branches portent des feuilles ! Écris l'égalité.<small>Range les facteurs premiers dans l'ordre croissant.</small>`;
-  $('#tool').innerHTML = `<div class="tool"><div class="eq"><span>${q.n} =</span>${L.map((_,i)=>`${i?'<span>×</span>':''}<input id="e${i}" inputmode="numeric" autocomplete="off" aria-label="Facteur ${i+1}">`).join('')}</div></div>`;
+  const q = cur, k = q.steps.length;
+  $('#cons').innerHTML = `On est arrivé à 1 : la tige est terminée ! Écris l'égalité.<small>Les facteurs premiers sont les feuilles, à droite du trait.</small>`;
+  $('#tool').innerHTML = `<div class="tool"><div class="eq"><span>${q.n} =</span>${q.steps.map((_,i)=>`${i?'<span>×</span>':''}<input id="e${i}" inputmode="numeric" autocomplete="off" aria-label="Facteur ${i+1}">`).join('')}</div></div>`;
   $('#acts').innerHTML = `<button class="btn go" id="eqOk">Valider l'égalité</button>`;
-  const ins = L.map((_,i)=>$('#e'+i)); ins[0].focus({preventScroll:true});
+  const ins = q.steps.map((_,i)=>$('#e'+i)); ins[0].focus({preventScroll:true});
   ins.forEach((el,i) => el.onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); if (i<ins.length-1) ins[i+1].focus(); else checkEq(); } });
   $('#eqOk').onclick = checkEq;
+  const good = factors(q.n), txt = `${q.n} = ${good.join(' × ')}`;
+  function close(ok){
+    ins.forEach(x=>x.disabled=true);
+    fb(ok?'ok':'ko', ok?'Décomposition réussie !':'Correction', `<b style="font-family:'Young Serif';font-size:1.25rem;font-weight:400">${txt}</b>${ok&&q.err?`<br>(${q.err} erreur${q.err>1?'s':''} corrigée${q.err>1?'s':''} en route : relis bien le tableau.)`:''}`);
+    finish(ok, txt);
+  }
   function checkEq(){
-    if (locked) return; const v = ins.map(x=>+x.value.trim()); if (ins.some(x=>!x.value.trim())) return;
-    const good = factors(q.n), same = [...v].sort((a,b)=>a-b).join()===good.join(), sorted = v.join()===good.join();
-    if (!same){ q.eqTry = (q.eqTry||0)+1; if (q.eqTry<2){ oops(`Le produit doit utiliser exactement les feuilles de l'arbre : ${[...L].sort((a,b)=>a-b).join(', ')}.`, 'Ce ne sont pas les feuilles'); return; } }
-    ins.forEach(x=>x.disabled=true); $('#eqOk').disabled = true;
-    const ok = q.err===0 && same;
-    const txt = `${q.n} = ${good.join(' × ')}`;
-    fb(ok?'ok':'ko', ok?'Arbre parfait !':(same?'Arbre terminé':'Correction'), `<b style="font-family:'Young Serif';font-size:1.25rem;font-weight:400">${txt}</b>${same&&!sorted?'<br>(Bonne réponse ; on préfère ranger les facteurs dans l\'ordre croissant.)':''}<br>🌿 Quelle que soit la façon de couper, on retrouve toujours ces mêmes feuilles.`);
-    finish(ok, `${txt}${q.notes.length?` <small>(${q.notes[0]})</small>`:''}`);
+    if (locked) return;
+    if (ins.some(x=>!/^\d+$/.test(x.value.trim()) || +x.value.trim()<2)){ fb('ko','','Remplis tous les facteurs.'); return; }
+    const v = ins.map(x=>+x.value.trim()), prod = v.reduce((a,b)=>a*b,1);
+    ins.forEach(x=>x.classList.remove('bad'));
+    let msg = null;
+    if (prod!==q.n) msg = `Le produit de tes facteurs vaut ${prod}, pas ${q.n}.`;
+    else { const i = v.findIndex(x=>!isPrime(x)); if (i>=0){ ins[i].classList.add('bad'); msg = `${v[i]} n'est pas un nombre premier !`; } }
+    if (!msg && [...v].sort((a,b)=>a-b).join()!==good.join()) msg = 'Les facteurs ne correspondent pas à la décomposition.';
+    if (msg){
+      fb('ko','Pas encore', msg+' Recopie les nombres écrits à droite du trait.');
+      if (!$('#giveUp')){ $('#acts').insertAdjacentHTML('beforeend', `<button class="btn sec" id="giveUp">Voir la correction</button>`); $('#giveUp').onclick = () => { if (!locked){ $('#eqOk').disabled = true; close(false); } }; }
+      return;
+    }
+    close(true);
   }
 }
+
 function end(){
   const n = S.qs.length, p = S.score/n, k = p>=.9?3:p>=.7?2:p>=.5?1:0, id = S.mode.id;
   if (k>(BEST[id]||0)){ BEST[id]=k; store(KEY, JSON.stringify(BEST)); }
@@ -439,7 +456,7 @@ function end(){
   show('end');
 }
 renderHome();
-window.__jardin = { state: () => ({ S, cur, locked }), factors, isPrime, find, buds };
+window.__jardin = { state: () => ({ S, cur, locked }), factors, isPrime, smallDiv };
 </script>
 </body>
 </html>

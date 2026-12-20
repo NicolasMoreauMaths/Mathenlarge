@@ -511,21 +511,30 @@ function down(i){
   fb('ko','Pas celui-là', i<want ? `Ce chiffre a déjà été utilisé. On abaisse le chiffre <b>suivant</b>, juste à droite.` : `On abaisse les chiffres un par un, dans l'ordre : prends celui juste après le ${String(st.a)[want-1]}.`);
 }
 function checkEq(){
+  if (st.ph!=='eq') return;
   const v = ['e1','e2','e3','e4'].map(readVal); const q = +st.qd.join(''), last = st.S[st.S.length-1], r = last.r;
   if (v.some(x=>x===null)) { fb('ko','', 'Remplis les quatre cases.'); return; }
   const ok = v[0]===st.a && v[3]===r && ((v[1]===st.b && v[2]===q) || (v[1]===q && v[2]===st.b));
   if (!ok){
-    st.tries++; if (st.tries===1) mistake('égalité finale');
     ['e1','e2','e3','e4'].forEach((id,i) => $('#'+id).classList.toggle('bad', ![[st.a],[st.b,q],[q,st.b],[r]][i].includes(v[i])));
-    if (st.tries<2){ fb('ko','Pas tout à fait', `On écrit : dividende = diviseur × quotient + reste. Le quotient se lit à droite, sous la potence : ${q}.`); return; }
+    fb('ko','Pas tout à fait', `On écrit : dividende = diviseur × quotient + reste. Le quotient se lit à droite, sous la potence. Corrige les cases en rouge.`);
+    if (!$('#giveUp')){ $('#acts').insertAdjacentHTML('beforeend', `<button class="btn sec" id="giveUp">Voir la correction</button>`); $('#giveUp').onclick = () => closeDiv(false); }
+    return;
   }
+  closeDiv(true);
+}
+// Comme dans l'ancien fichier : la division est réussie si l'égalité finale est juste.
+// Les erreurs intermédiaires sont signalées et corrigées en route, sans faire perdre le point.
+function closeDiv(ok){
+  if (st.ph!=='eq') return;
+  const q = +st.qd.join(''), r = st.S[st.S.length-1].r;
   $$('.eqRow input').forEach(x => x.disabled = true); $('#eqOk').disabled = true;
   st.ph = 'done';
   const eq = `${C.a(st.a)} = ${C.b(st.b)} × ${C.q(q)} + ${C.r(r)}`;
-  const perfect = st.err===0;
-  G.res[G.i] = perfect; if (!perfect) G.errs.push(`${st.a} ÷ ${st.b} : ${st.a} = ${st.b} × ${q} + ${r} <small>(à revoir : ${[...new Set(st.notes)].join(', ')})</small>`);
+  G.res[G.i] = ok; if (!ok) G.errs.push(`${st.a} ÷ ${st.b} : ${st.a} = ${st.b} × ${q} + ${r}`);
   $('#potWrap').innerHTML = potHTML(st); dots();
-  fb(perfect?'ok':'ko', perfect ? 'Division parfaite !' : 'Division terminée', `<span style="font-family:'Patrick Hand';font-size:1.35rem">${eq}</span><br>et ${r} &lt; ${st.b} ✓`);
+  const notes = [...new Set(st.notes)];
+  fb(ok?'ok':'ko', ok ? (st.err ? 'Division réussie' : 'Division parfaite !') : 'Correction', `<span style="font-family:'Patrick Hand';font-size:1.35rem">${eq}</span><br>et ${r} &lt; ${st.b} ✓${ok && notes.length ? `<br><small>Erreur${notes.length>1?'s':''} corrigée${notes.length>1?'s':''} en route : ${notes.join(', ')}.</small>` : ''}`);
   $('#acts').innerHTML = `<button class="btn go" id="nextBtn">${G.i+1<N ? 'Division suivante →' : 'Voir le bilan →'}</button>`;
   $('#nextBtn').onclick = () => { G.i++; if (G.i<N) next(); else end(); };
   $('#nextBtn').focus({preventScroll:true});
@@ -535,8 +544,8 @@ function end(){
   if (k>(BEST[G.lvl.id]||0)){ BEST[G.lvl.id]=k; store(KEY, JSON.stringify(BEST)); }
   $('#endTitle').textContent = ['À retravailler','Ça vient !','Très bien !','Parfait !'][k];
   $('#endStars').innerHTML = starsH(k);
-  $('#endScore').textContent = `${sc} / ${N} sans faute`;
-  $('#endMsg').textContent = G.errs.length ? 'Les divisions à revoir :' : 'Toutes les divisions sont parfaites. Passe au niveau suivant !';
+  $('#endScore').textContent = `${sc} / ${N} réussie${sc>1?'s':''}`;
+  $('#endMsg').textContent = G.errs.length ? 'Les divisions à revoir :' : 'Toutes les égalités sont justes. Passe au niveau suivant !';
   $('#endErrs').innerHTML = G.errs.map(e=>`<div>${e}</div>`).join('');
   show('end');
 }
