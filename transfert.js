@@ -39,8 +39,8 @@ const db = getFirestore(app);
 const COLLECTION = "transferts";
 const VALIDITE_JOURS = 7;                       // un code sert pendant 7 jours
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans I, L, O, 0, 1 (confusions)
-const TAILLE_MAX = 900000;                       // ~900 Ko après compression (limite Firestore : 1 Mo)
-const CLE_MAX = 150000;                          // une seule entrée > 150 Ko = cache/image, pas de la progression
+const MORCEAU = 800000;                          // taille d'un morceau (un document Firestore ≤ 1 Mo)
+const MORCEAUX_MAX = 10;                         // jusqu'à ~8 Mo compressés au total
 
 // ---------- Outils ----------
 function genererCode() {
@@ -49,65 +49,84 @@ function genererCode() {
   return Array.from(t, n => ALPHABET[n % ALPHABET.length]).join("");
 }
 
-// Lit le localStorage en laissant de côté les données internes et les entrées énormes
+// Lit tout le localStorage du site (sauf les données internes de Firebase)
 function lireProgression() {
   const donnees = {};
-  const ignorees = [];
   for (let i = 0; i < localStorage.length; i++) {
     const cle = localStorage.key(i);
-    const valeur = localStorage.getItem(cle);
     if (cle.startsWith("firebase")) continue;
-    if (valeur.length > CLE_MAX) { ignorees.push({ cle, ko: Math.round(valeur.length / 1000) }); continue; }
-    donnees[cle] = valeur;
+    donnees[cle] = localStorage.getItem(cle);
   }
-  if (ignorees.length) console.table(ignorees);    // pour voir ce qui a été laissé de côté
   return donnees;
 }
 
 // Écrit par-dessus les clés reçues, sans effacer le reste de l'appareil
 function ecrireProgression(donnees) {
+  let ratees = 0;
   for (const [cle, valeur] of Object.entries(donnees)) {
-    try { localStorage.setItem(cle, valeur); } catch (e) { console.warn("Non copié :", cle, e); }
+    try { localStorage.setItem(cle, valeur); } catch (e) { ratees++; console.warn("Non copié :", cle, e); }
   }
+  return ratees;
 }
 
-// Compression gzip → base64 (le texte JSON se compresse énormément)
-const peutCompresser = typeof CompressionStream !== "undefined";
+// ---------- Compression gzip → base64 ----------
+// Navigateur récent : CompressionStream. Sinon : bibliothèque fflate chargée à la demande.
+let fflate = null;
+async function chargerFflate() {
+  if (!fflate) fflate = await import("https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js");
+  return fflate;
+}
 
-async function compresser(texte) {
-  const flux = new Blob([texte]).stream().pipeThrough(new CompressionStream("gzip"));
-  const octets = new Uint8Array(await new Response(flux).arrayBuffer());
+function versBase64(octets) {
   let bin = "";
   for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode(...octets.subarray(i, i + 0x8000));
   return btoa(bin);
 }
 
+async function compresser(texte) {
+  if (typeof CompressionStream !== "undefined") {
+    const flux = new Blob([texte]).stream().pipeThrough(new CompressionStream("gzip"));
+    return versBase64(new Uint8Array(await new Response(flux).arrayBuffer()));
+  }
+  const f = await chargerFflate();
+  return versBase64(f.gzipSync(f.strToU8(texte), { level: 9 }));
+}
+
 async function decompresser(b64) {
   const octets = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  const flux = new Blob([octets]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return await new Response(flux).text();
+  if (typeof DecompressionStream !== "undefined") {
+    const flux = new Blob([octets]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return await new Response(flux).text();
+  }
+  const f = await chargerFflate();
+  return f.strFromU8(f.gunzipSync(octets));
 }
 
 // ---------- Envoi (ancien appareil) ----------
+// Les morceaux vont dans transferts/CODE/parts/0, 1, 2…
+// Le document principal transferts/CODE est écrit en DERNIER : s'il existe, tout est complet.
 async function envoyer() {
   const brut = JSON.stringify(lireProgression());
-  const z = peutCompresser;
-  const texte = z ? await compresser(brut) : brut;
-  console.info(`Transfert : ${Math.round(brut.length / 1000)} Ko → ${Math.round(texte.length / 1000)} Ko envoyés`);
-  if (texte.length > TAILLE_MAX) throw new Error("trop-gros");
+  const texte = await compresser(brut);
+  const morceaux = [];
+  for (let i = 0; i < texte.length; i += MORCEAU) morceaux.push(texte.slice(i, i + MORCEAU));
+  console.info(`Transfert : ${Math.round(brut.length / 1000)} Ko → ${Math.round(texte.length / 1000)} Ko compressés, ${morceaux.length} morceau(x)`);
+  if (morceaux.length > MORCEAUX_MAX) throw new Error("trop-gros");
 
-  // On réessaie si, par malchance, le code existe déjà
   for (let essai = 0; essai < 5; essai++) {
     const code = genererCode();
+    if ((await getDoc(doc(db, COLLECTION, code))).exists()) continue;   // code déjà pris
     try {
+      for (let i = 0; i < morceaux.length; i++) {
+        await setDoc(doc(db, COLLECTION, code, "parts", String(i)), { data: morceaux[i] });
+      }
       await setDoc(doc(db, COLLECTION, code), {
-        data: texte,
-        z,
+        n: morceaux.length,
         createdAt: serverTimestamp()
       });
       return code;
     } catch (e) {
-      if (e.code !== "permission-denied") throw e;   // permission-denied = code déjà pris
+      if (e.code !== "permission-denied") throw e;   // collision improbable : on change de code
     }
   }
   throw new Error("echec");
@@ -118,12 +137,15 @@ async function recuperer(code) {
   const snap = await getDoc(doc(db, COLLECTION, code));
   if (!snap.exists()) throw new Error("introuvable");
 
-  const { data, z, createdAt } = snap.data();
+  const { n, createdAt } = snap.data();
   if (createdAt && Date.now() - createdAt.toMillis() > VALIDITE_JOURS * 86400000) {
     throw new Error("expire");
   }
-  if (z && typeof DecompressionStream === "undefined") throw new Error("navigateur");
-  return JSON.parse(z ? await decompresser(data) : data);
+  const parts = await Promise.all(
+    Array.from({ length: n }, (_, i) => getDoc(doc(db, COLLECTION, code, "parts", String(i))))
+  );
+  const texte = parts.map(p => p.data().data).join("");
+  return JSON.parse(await decompresser(texte));
 }
 
 // ---------- Interface ----------
@@ -155,7 +177,7 @@ const css = `
 `;
 
 const MESSAGES = {
-  "trop-gros": "Ta progression est trop lourde pour être transférée. Préviens ton prof.",
+  "trop-gros": "Ta progression est vraiment énorme et ne peut pas être transférée. Préviens ton prof.",
   "introuvable": "Ce code n'existe pas. Vérifie les lettres et les chiffres.",
   "expire": `Ce code a plus de ${VALIDITE_JOURS} jours. Génère-en un nouveau sur ton ancien appareil.`,
   "echec": "Impossible de créer un code. Réessaie dans un instant.",
@@ -234,8 +256,8 @@ function construire() {
       if (!confirm("Ta progression sur cet appareil va être remplacée par celle de ton ancien appareil. On y va ?")) {
         dire(""); btn.disabled = false; return;
       }
-      ecrireProgression(donnees);
-      dire("C'est bon, ta progression est récupérée !", "tr-ok");
+      const ratees = ecrireProgression(donnees);
+      dire(ratees ? "Presque tout est récupéré (cet appareil manque de place pour quelques données)." : "C'est bon, ta progression est récupérée !", "tr-ok");
       setTimeout(() => location.reload(), 1200);
     } catch (err) { dire(messageErreur(err), "tr-err"); btn.disabled = false; }
   });
