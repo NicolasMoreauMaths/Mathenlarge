@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v187';
+const CACHE_NAME = 'mathenlarge-v188';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -378,6 +378,7 @@ const URLS_TO_CACHE = [
   "margot.webp",
   "data.js",
   "imprimer.js",
+  "indices.js",
   "sauvegarde.js"
 ];
 
