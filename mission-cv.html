@@ -251,7 +251,7 @@ label.ch input:focus,label.ch textarea:focus{outline:none;border-color:var(--vio
 
 .alerte-page{max-width:400px;font-size:.84rem;font-weight:700;padding:8px 12px;border-radius:10px;text-align:center}
 .alerte-page.av{background:#FFF4D6;color:#7A5300}.alerte-page.ko{background:#FDECEC;color:#8E2525}
-.sauve{opacity:0;transition:opacity .3s}.sauve.vu{opacity:1}
+.sauve{opacity:0;transition:opacity .3s}.sauve.vu{opacity:1}.sauve.alerte{color:#FFC145;font-weight:800}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--nuit);color:#fff;padding:11px 20px;border-radius:12px;
   font-weight:700;z-index:300;box-shadow:var(--ombre);animation:monte .25s}
 canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:400}
@@ -296,6 +296,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:400}
 
 <script src="mission-cv-modeles.js"></script>
 <script src="mission-cv-personnages.js"></script>
+<script src="mission-cv-firebase.js"></script>
 <script>
 (function(){
 'use strict';
@@ -307,21 +308,59 @@ const vide = s => !String(s == null ? '' : s).trim();
 
 /* ══════════════ Stockage ══════════════
    Mode essai : tout reste dans le navigateur (localStorage).
-   Le mode classe (Firebase) se branchera ici plus tard. */
+   Mode classe : le travail est enregistré dans Firebase (document /eleves/{code}),
+   avec une copie de secours dans le navigateur. */
 const CLE = 'missioncv:v1:';
+const DELAI_EN_LIGNE = 4000; // ms entre deux enregistrements en ligne pendant la saisie
 const Store = {
   mode: 'essai',
   code: 'ESSAI',
+  doc: null,            // document Firebase de l'élève (mode classe)
+  enAttente: false, minuterie: null, ecoute: null,
   charger(code){ try{ return JSON.parse(localStorage.getItem(CLE + code) || 'null'); }catch(e){ return null; } },
-  enregistrer(code, etat){ try{ localStorage.setItem(CLE + code, JSON.stringify(etat)); }catch(e){} },
+  enregistrer(code, etat, immediat){
+    etat.majLocal = Date.now();
+    try{ localStorage.setItem(CLE + code, JSON.stringify(etat)); }catch(e){}
+    if (this.mode !== 'classe') return indiquer('local');
+    if (etat.envois && etat.envois.p1) return indiquer('ligne'); // partie 1 envoyée : plus rien à enregistrer
+    this.enAttente = true; indiquer('attente');
+    clearTimeout(this.minuterie);
+    this.minuterie = setTimeout(() => this.pousser(), immediat ? 0 : DELAI_EN_LIGNE);
+  },
+  async pousser(){
+    if (!this.enAttente || !S) return;
+    this.enAttente = false;
+    try{ await MCVFB.eleveMaj(this.code, { travail1: travailPourEnvoi() }); indiquer('ligne'); }
+    catch(e){ this.enAttente = true; indiquer('horsligne'); clearTimeout(this.minuterie); this.minuterie = setTimeout(() => this.pousser(), 15000); }
+  },
   effacer(code){ localStorage.removeItem(CLE + code); },
-  async tirer(){ // 3 personnages différents
+  async tirer(){ // mode essai : 3 personnages différents (le mode classe utilise le tirage fait par le professeur)
     const ids = PERSOS.map(p => p.id);
     for (let i = ids.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
     return ids.slice(0, 3);
   },
-  async envoyer(partie, dossier){ return { ok: true, essai: true }; }
+  async envoyer(partie, bilan){
+    if (this.mode !== 'classe') return { ok: true, essai: true };
+    try{
+      clearTimeout(this.minuterie); this.enAttente = false;
+      await MCVFB.eleveMaj(this.code, { travail1: travailPourEnvoi(), p1: { statut: 'envoye', le: MCVFB.horodatage(), bilan } });
+      return { ok: true };
+    }catch(e){ return { ok: false, erreur: e }; }
+  }
 };
+// Le travail enregistré en ligne : l'état de l'élève, sans le tirage ni les retours du professeur
+function travailPourEnvoi(){
+  const t = JSON.parse(JSON.stringify(S));
+  delete t.tirage; delete t.envois; delete t.partie2; delete t.retour;
+  return t;
+}
+function indiquer(etat){
+  const el = $('#sauve'); if (!el) return;
+  const T = { local: '✓ Enregistré', attente: '… Enregistrement', ligne: '☁️ Enregistré en ligne', horsligne: '⚠️ Hors ligne : enregistré sur cet ordinateur' };
+  el.textContent = T[etat]; el.classList.toggle('alerte', etat === 'horsligne');
+  el.classList.add('vu'); clearTimeout(el._t);
+  if (etat !== 'horsligne' && etat !== 'attente') el._t = setTimeout(() => el.classList.remove('vu'), 1600);
+}
 
 function etatNeuf(){
   return { v: 1, etape: 'tirage', tirage: [], retournees: [false, false, false], perso: null, modele: null,
@@ -340,13 +379,10 @@ window.addEventListener('resize', () => { clearTimeout(tRedim); tRedim = setTime
 let minuterie = null;
 function sauver(){
   clearTimeout(minuterie);
-  minuterie = setTimeout(() => {
-    Store.enregistrer(Store.code, S);
-    const el = $('#sauve'); el.classList.add('vu'); setTimeout(() => el.classList.remove('vu'), 1200);
-  }, 350);
+  minuterie = setTimeout(() => Store.enregistrer(Store.code, S), 350);
 }
 
-function sauverMaintenant(){ if (S){ clearTimeout(minuterie); Store.enregistrer(Store.code, S); } }
+function sauverMaintenant(){ if (S){ clearTimeout(minuterie); Store.enregistrer(Store.code, S, true); } }
 window.addEventListener('beforeunload', sauverMaintenant);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sauverMaintenant(); });
 
@@ -357,6 +393,7 @@ function teinte(hex, k){ const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m)
 const varsPerso = p => `--cc:${p.couleur};--cl:${teinte(p.couleur, .82)}`;
 const urlPortrait = p => 'mission-cv-portraits/' + p.id + '.svg';
 const portrait = p => `<img class="portrait-img" src="${urlPortrait(p)}" alt="Portrait de ${esc(p.prenom)}">`;
+const nlEsc = t => esc(t).replace(/\n/g, '<br>');
 const accord = (p, m, f) => p.genre === 'f' ? f : m;
 function etoiles(n){ return '<span class="etoiles">' + '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i></span>'; }
 function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
@@ -421,7 +458,7 @@ function afficher(){
   surRedim = null;
   dessinerEtapes();
   const q = $('#qui');
-  if (S){ q.classList.remove('cache'); q.textContent = Store.mode === 'essai' ? 'Mode essai' : Store.code; }
+  if (S){ q.classList.remove('cache'); q.textContent = Store.mode === 'essai' ? 'Mode essai' : `${Store.doc.prenom} ${Store.doc.nom ? Store.doc.nom[0] + '.' : ''}`; q.title = Store.mode === 'essai' ? '' : 'Code : ' + Store.code; }
   $('#reset-essai').classList.toggle('cache', !(S && Store.mode === 'essai'));
   const f = { accueil: vueAccueil, tirage: vueTirage, dossier: vueDossier, modeles: vueModeles, cv: vueCV, lettre: vueLettre, envoi: vueEnvoi, attente: vueAttente };
   (f[S ? S.etape : 'accueil'] || vueAccueil)();
@@ -436,7 +473,7 @@ function vueAccueil(){
     <div class="accueil">
       <div class="panneau"><h2>🔑 J’ai mon code</h2>
         <p>Tape le code personnel donné par ton professeur. Ton travail sera enregistré et tu pourras le reprendre sur n’importe quel ordinateur.</p>
-        <input class="champ-code" id="code" placeholder="RENARD-1234" autocomplete="off" maxlength="20">
+        <input class="champ-code" id="code" placeholder="RENARD-1234-AB" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24">
         <button class="btn or" id="go-code" style="width:100%">Entrer dans la mission</button>
         <div class="msg" id="msg-code"></div></div>
       <div class="panneau"><h2>🧪 Mode essai</h2>
@@ -448,16 +485,64 @@ function vueAccueil(){
       <div><b>📄</b>Choisis un modèle et remplis son CV</div>
       <div><b>✉️</b>Rédige sa lettre de motivation</div>
       <div><b>🔓</b>Débloque la partie 2&nbsp;: ton propre CV</div>
-    </div></section>`;
+    </div>
+    <p style="text-align:center;margin-top:26px"><a href="mission-cv-prof.html" style="color:rgba(255,255,255,.45);font-size:.85rem;text-decoration:none">👩‍🏫 Espace professeur</a></p></section>`;
   $('#go-essai').onclick = () => demarrer('essai', 'ESSAI');
-  const go = () => {
-    const c = $('#code').value.trim().toUpperCase();
-    if (!c){ $('#msg-code').textContent = 'Tape ton code.'; $('#msg-code').className = 'msg ko'; return; }
-    $('#msg-code').textContent = 'La connexion par code sera bientôt activée par ton professeur. Utilise le mode essai en attendant.';
-    $('#msg-code').className = 'msg ko';
+  const go = async () => {
+    const c = MCVFB.normaliserCode($('#code').value), m = $('#msg-code'), b = $('#go-code');
+    if (!c){ m.textContent = 'Tape ton code.'; m.className = 'msg ko'; return; }
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Connexion…';
+    try{
+      const doc = await MCVFB.eleveOuvrir(c);
+      if (!doc){ m.textContent = 'Code inconnu. Vérifie-le (lettres, chiffres et tirets) ou demande-le à ton professeur.'; m.className = 'msg ko'; b.disabled = false; return; }
+      await demarrerClasse(doc);
+    }catch(e){
+      console.error(e);
+      m.textContent = 'Connexion impossible pour le moment. Vérifie la connexion Internet et réessaie.'; m.className = 'msg ko'; b.disabled = false;
+    }
   };
   $('#go-code').onclick = go;
   $('#code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+}
+
+/* Mode classe : on reprend le travail le plus récent (en ligne ou copie locale) */
+async function demarrerClasse(doc){
+  Store.mode = 'classe'; Store.code = doc.code; Store.doc = doc;
+  const local = Store.charger(doc.code), distant = doc.travail1 || null;
+  const candidats = [local, distant].filter(x => x && x.v === 1);
+  S = candidats.sort((a, b) => (b.majLocal || 0) - (a.majLocal || 0))[0] || etatNeuf();
+  S.tirage = doc.tirage || [];
+  if (S.perso && !S.tirage.includes(S.perso) && !PERSOS.some(p => p.id === S.perso)) S.perso = null;
+  appliquerDoc(doc, true);
+  if (Store.ecoute) Store.ecoute();
+  Store.ecoute = MCVFB.eleveEcouter(doc.code, d => {
+    if (d) return appliquerDoc(d, false);
+    // le professeur a changé le code ou supprimé le dossier : on arrête et on revient à l'accueil
+    Store.ecoute(); Store.ecoute = null; clearTimeout(Store.minuterie); Store.enAttente = false;
+    Store.effacer(Store.code); S = null; Store.mode = 'essai'; Store.doc = null;
+    $('#qui').classList.add('cache'); vueAccueil();
+    modale(`<h2>🔑 Ton code a changé</h2><p>Ton professeur t’a donné un nouveau code (ou a fermé ce dossier). Ton travail est conservé : reconnecte-toi avec ton nouveau code.</p><div class="actions"><button class="btn" data-fermer>Compris</button></div>`);
+  });
+  afficher();
+}
+/* Retours du professeur : envoi, évaluation, déblocage, dossier rendu pour correction */
+function appliquerDoc(doc, premier){
+  const avant = JSON.stringify([S.envois && S.envois.p1, S.partie2]);
+  Store.doc = doc;
+  const envoye = doc.p1 && doc.p1.statut === 'envoye';
+  S.envois = S.envois || {};
+  S.envois.p1 = envoye ? { statut: doc.eval1 ? 'evalue' : 'envoye', note: doc.eval1 ? doc.eval1.note : '', commentaire: doc.eval1 ? doc.eval1.commentaire : '' } : null;
+  S.partie2 = { debloquee: !!doc.p2Debloquee };
+  S.retour = !envoye && doc.retour ? doc.retour : '';
+  if (envoye && S.etape !== 'attente') S.etape = 'attente';
+  if (!envoye && S.etape === 'attente'){
+    S.etape = 'cv';
+    if (!premier) toast('Ton professeur t’a rendu ton dossier pour que tu le corriges.');
+  }
+  if (!premier && avant !== JSON.stringify([S.envois.p1, S.partie2])){
+    if (S.etape === 'attente' && S.envois.p1 && S.envois.p1.statut === 'evalue') confettis();
+    if (S.etape === 'attente' || !envoye) afficher();
+  }
 }
 
 async function demarrer(mode, code){
@@ -698,7 +783,8 @@ function formulaireCV(){
   const listes = CHAMPS_LISTES.map(L => bloc(L.k, L.t, L.ic, `<div class="aide">${L.aide}</div>
     <div class="etiquettes">${c[L.k].map((x, i) => `<span class="etiq">${esc(x)}<button data-retire="${L.k}.${i}" title="Retirer">✕</button></span>`).join('')}</div>
     <div class="ajout-etiq"><input data-ajout="${L.k}" placeholder="${L.ph}" maxlength="60"><button class="btn petit" data-ajout-btn="${L.k}">Ajouter</button></div>`, E[L.k])).join('');
-  return `<div class="jauge" id="jauge"></div>
+  return `${S.retour ? `<div class="aide" style="border-left-color:var(--or);background:#FFF8E6;color:#5C4300"><b>📝 Message de ton professeur :</b> ${esc(S.retour)}</div>` : ''}
+    <div class="jauge" id="jauge"></div>
     ${bloc('identite', 'Identité', '🪪', `<div class="aide">Le nom de ${esc(perso().prenom)} et l’intitulé du CV : le poste visé, écrit simplement (sans « H/F »).</div>
       <div class="grille2">${champ('cv.prenom', 'Prénom', '')}${champ('cv.nom', 'Nom', '')}</div>${champ('cv.titre', 'Intitulé du CV (poste visé)', 'Ex. Boulangère')}
       <div class="grille2">${champ('cv.age', 'Âge (facultatif)', 'Ex. 19 ans')}${champ('cv.permis', 'Permis (s’il y en a un)', 'Ex. Permis B')}</div>`, E.identite)}
@@ -1028,6 +1114,7 @@ function vueEnvoi(){
         <button class="btn petit fantome" style="color:#fff;margin-top:6px" data-aller2="cv">✏️ Modifier le CV</button></div>
       <div class="doc"><h3>✉️ La lettre</h3>${zoneDoc(MCV.renderLettre(lettreFinale()), k)}<p style="margin-top:10px">Étapes réussies : <b style="color:var(--or)">${faits} / ${E.length}</b></p>
         <button class="btn petit fantome" style="color:#fff;margin-top:6px" data-aller2="lettre">✏️ Modifier la lettre</button></div></div>
+    ${S.retour ? `<div class="bilan" style="margin-bottom:14px;border-left:6px solid var(--or)"><h3>📝 Message de ton professeur</h3><p>${esc(S.retour)}</p></div>` : ''}
     ${pct < 60 || faits < E.length ? `<div class="bilan"><h3>💡 Ton dossier peut encore s’améliorer</h3><p>${pct < 60 ? 'Le CV n’est pas encore complet : utilise le bouton « Vérifier mon CV ». ' : ''}${faits < E.length ? 'Certaines étapes de la lettre ne sont pas encore validées (elles ne sont pas vertes).' : ''}</p></div>` : ''}
     <div class="actions-envoi"><button class="btn fantome" style="color:#fff" id="imprimer">🖨️ Imprimer / PDF</button>
       <button class="btn or" id="envoyer">📨 Envoyer à mon professeur</button></div>
@@ -1040,9 +1127,12 @@ function vueEnvoi(){
       ${Store.mode === 'essai' ? '<p><b>Mode essai :</b> rien n’est vraiment envoyé, ton travail reste sur cet ordinateur.</p>' : ''}
       <div class="actions"><button class="btn fantome" data-fermer>Pas encore</button><button class="btn or" id="ok-envoi">Oui, j’envoie !</button></div>`);
     v.querySelector('#ok-envoi').onclick = async () => {
-      const dossier = { perso: S.perso, modele: S.modele, cv: S.cv, lettre: lettreFinale(), surlignes: S.surlignes, jauge: pctCV() };
-      const r = await Store.envoyer(1, dossier);
-      if (!r.ok){ toast('L’envoi a échoué, réessaie.'); return; }
+      const bouton = v.querySelector('#ok-envoi'); bouton.disabled = true; bouton.textContent = 'Envoi…';
+      const E = etapesLettre();
+      const bilan = { jauge: pctCV(), verifs: verifierCV().map(x => ({ t: x.t, type: x.type })),
+        lettre: E.map(e => ({ t: e.t, ok: etatEtapeLettre(e) })), surlignes: Object.keys(S.surlignes || {}).length };
+      const r = await Store.envoyer(1, bilan);
+      if (!r.ok){ bouton.disabled = false; bouton.textContent = 'Réessayer'; toast('L’envoi a échoué : vérifie la connexion Internet et réessaie.'); return; }
       v.remove(); S.envois.p1 = { date: new Date().toISOString(), statut: 'envoye' }; confettis(); aller('attente');
     };
   };
@@ -1066,7 +1156,7 @@ function vueAttente(){
     <div class="gros">${evalue ? '🏅' : '📨'}</div>
     <div class="titre-jeu"><h1>${evalue ? 'Dossier <span>évalué</span>' : 'Dossier <span>envoyé</span> !'}</h1>
       <p>${evalue ? 'Ton professeur a évalué la candidature de ' + esc(p.prenom) + '.' : 'Bravo ! La candidature de ' + esc(p.prenom) + ' est entre les mains de ton professeur. Il va l’évaluer, puis débloquer la suite de la mission.'}</p></div>
-    ${evalue ? `<div class="note-prof"><div class="note">${esc(e.note || '')}</div><p>${esc(e.commentaire || '')}</p></div>` : ''}
+    ${evalue ? `<div class="note-prof"><div class="note">${e.note !== '' && e.note != null ? esc(String(e.note).replace('.', ',')) + ' / 20' : ''}</div><p>${nlEsc(e.commentaire || '')}</p></div>` : ''}
     <div class="niveau2 ${ouvert ? 'ouvert' : ''}"><div class="cad">${ouvert ? '🔓' : '🔒'}</div>
       <h2>Partie 2 : mon propre CV</h2>
       <p style="color:rgba(255,255,255,.75);margin-top:6px">${ouvert ? 'C’est à toi ! Construis ton propre CV et ta propre lettre de motivation.' : 'Cette partie sera débloquée par ton professeur après l’évaluation de ton premier dossier.'}</p>
