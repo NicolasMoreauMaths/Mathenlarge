@@ -89,6 +89,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .foot small{font-size:12px;color:var(--muted);white-space:nowrap}
 .go{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:14px;padding:9px 14px;border-radius:999px;background:var(--c);color:#fff;text-decoration:none;box-shadow:0 4px 12px color-mix(in srgb,var(--c) 40%,transparent)}
 .go:hover{filter:brightness(1.06)}
+.tuto{font-weight:700;font-size:13px;padding:8px 11px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);text-decoration:none;white-space:nowrap;margin-left:auto}
+.tuto:hover{background:color-mix(in srgb,var(--c) 20%,transparent)}
+.tuto+.go{margin-left:0}
 /* parcours par classe */
 .path{margin-top:44px}
 .path h2{font-family:'Fraunces',serif;font-size:26px;font-weight:800}
@@ -103,10 +106,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
 .year li i{flex-shrink:0;width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--c)}
 .year li b{font-weight:800}
 .year li small{color:var(--muted)}
-.how{margin:44px 0 50px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.how{margin:44px 0 50px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .how div{background:var(--surface2);border:1px dashed var(--line);border-radius:18px;padding:16px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .how b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
-@media(max-width:960px){.grid{grid-template-columns:1fr 1fr}.years{grid-template-columns:1fr 1fr}.how{grid-template-columns:1fr 1fr}.hero{grid-template-columns:1fr}.hero-art{justify-self:center;max-width:320px}}
+@media(max-width:960px){.grid{grid-template-columns:1fr 1fr}.years{grid-template-columns:1fr 1fr}.how{grid-template-columns:1fr 1fr 1fr}.hero{grid-template-columns:1fr}.hero-art{justify-self:center;max-width:320px}}
 @media(max-width:620px){.grid,.years,.how{grid-template-columns:1fr}.hero{padding:26px 20px;border-radius:24px}.seg{width:100%;justify-content:space-between}.seg button{padding:8px 11px;flex:1}.brand-t small{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -169,6 +172,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
   <section class="how">
     <div><b>📐 De vrais instruments</b>La règle mesure, l’équerre se colle sur les droites, le compas trace des arcs, le rapporteur lit les angles.</div>
     <div><b>🧲 Tout s’aimante</b>Points, graduations, intersections : tes tracés sont précis au millimètre, même au doigt sur une tablette.</div>
+    <div><b>🎓 Un tuto pour démarrer</b>Jamais vu une transformation ? Margot te guide pas à pas sur ta première construction. Tu peux le lancer ou le refaire quand tu veux.</div>
     <div><b>🦊 Margot t’aide</b>Elle vérifie ta construction, te dit ce qui va et ce qui ne va pas, et te donne des indices en trois étapes.</div>
     <div><b>💾 Rien ne se perd</b>Ta construction est gardée si tu recharges la page, et tes étoiles s’affichent ici.</div>
   </section>
@@ -212,6 +216,7 @@ document.head.appendChild(css);
 function prog(id){try{return JSON.parse(localStorage.getItem('atelierGeo.'+id))||{}}catch(_){return{}}}
 let classe='all';try{classe=localStorage.getItem('atelierGeo.classe')||'all';}catch(_){}
 
+function tutoDone(id){try{return localStorage.getItem('atelierGeo.tuto.'+id)==='done';}catch(_){return false;}}
 function render(){
   document.querySelectorAll('#seg button').forEach(b=>{b.classList.toggle('on',b.dataset.k===classe);b.setAttribute('aria-selected',b.dataset.k===classe);});
   let tot=0,done=0,stars=0,maxStars=0;
@@ -231,7 +236,7 @@ function render(){
       <div class="body"><h3>${a.t} <em>${a.e}</em></h3><p>${a.d}</p>${note}
         <div class="ins">${ins}</div>
         <div class="lv">${lvls}</div>
-        <div class="foot"><div class="bar" title="${nd} niveau(x) réussi(s) sur ${nb}"><i style="width:${Math.round(100*nd/nb)}%"></i></div><small>${nd}/${nb}</small><a class="go" href="${a.url}">Entrer →</a></div>
+        <div class="foot"><div class="bar" title="${nd} niveau(x) réussi(s) sur ${nb}"><i style="width:${Math.round(100*nd/nb)}%"></i></div><small>${nd}/${nb}</small><a class="tuto" href="${a.url}?tuto=1" title="Tuto guidé pour découvrir ${(a.t+' '+a.e).trim().toLowerCase()}">🎓 ${tutoDone(a.id)?'Revoir le tuto':'Tuto'}</a><a class="go" href="${a.url}">Entrer →</a></div>
       </div></article>`;
   });
   /* ateliers de la classe choisie en premier */

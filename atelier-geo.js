@@ -133,6 +133,7 @@ function loadCur(){try{const c=JSON.parse(localStorage.getItem(KEY()+'.cur'));if
 let saveT=0;
 function saveCur(inWork){
   clearTimeout(saveT);
+  if((TU&&TU.lv)||(tutoEx&&S.ex===tutoEx))return;
   saveT=setTimeout(()=>{try{
     if(!S.ex){return;}
     localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:inWork!==false&&!$('#work').classList.contains('hidden'),t:Date.now()}));
@@ -380,7 +381,7 @@ function render(all){
   if(!S.ex)return;
   world.setAttribute('transform',`translate(${S.view.tx} ${S.view.ty}) scale(${S.view.s})`);
   if(all){renderPaper();renderGiven();renderStudent();renderMarks();}
-  renderHint();renderCorr();renderInstr();renderOver();
+  renderHint();renderTuto();renderCorr();renderInstr();renderOver();
 }
 function renderPaper(){
   const {w,h}=S.ex.board;let g='';
@@ -907,6 +908,7 @@ function buildDOM(){
         <h1>${CFG.titleHtml||CFG.title}</h1>
         <p>${CFG.tagline||''}</p>
         <div class="chips">${chips}</div>
+        ${CFG.tuto?'<button class="tuto-btn" id="bTutoH"></button>':''}
       </div>
     </div>
     <div id="resume"></div>
@@ -926,6 +928,7 @@ function buildDOM(){
     <div class="tb-title"><span class="k" id="tbK">Niveau 1</span><b id="tbT"></b></div>
     <div class="pills" id="pills"></div>
     <div class="tb-right">
+      <button class="tuto-ib" id="bTuto" title="Tuto guidé"><span aria-hidden="true">🎓</span><span class="hl-t">Tuto</span></button>
       <button class="icon-btn" id="bNew" title="Nouvel exercice" aria-label="Nouvel exercice"></button>
       <a class="home-link" href="${HUB}" title="Tous les ateliers de géométrie"><span aria-hidden="true">📐</span><span class="hl-t">Ateliers</span></a>
     </div>
@@ -933,7 +936,7 @@ function buildDOM(){
   <div class="wk">
     <div class="stage" id="stage">
       <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Feuille de construction">
-        <g id="world"><g id="lPaper"></g><g id="lFill"></g><g id="lGiven"></g><g id="lStudent"></g><g id="lMarks"></g><g id="lHint"></g><g id="lCorr"></g><g id="lInstr"></g><g id="lOver"></g></g>
+        <g id="world"><g id="lPaper"></g><g id="lFill"></g><g id="lGiven"></g><g id="lStudent"></g><g id="lMarks"></g><g id="lHint"></g><g id="lTuto"></g><g id="lCorr"></g><g id="lInstr"></g><g id="lOver"></g></g>
       </svg>
       <div class="zoom">
         <button id="zIn" title="Zoomer" aria-label="Zoomer"></button>
@@ -979,6 +982,7 @@ function buildUI(){
   $('#zFit').onclick=fit;
   $('#bVal').onclick=validate;$('#bHint').onclick=hint;$('#bUndo').onclick=undo;$('#bClear').onclick=clearAll;$('#bCorr').onclick=showCorrection;
   $('#bHow').onclick=()=>openHelp();
+  if(CFG.tuto){$('#bTutoH').onclick=startTuto;$('#bTuto').onclick=startTuto;}else $('#bTuto').remove();
   $('#pills').innerHTML=CFG.levels.map((l,i)=>`<button class="pill" data-lv="${i+1}" title="${l.name}">${l.free?'Libre':'N'+(i+1)}</button>`).join('');
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.level=+b.dataset.lv;newExercise();});
   $('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal();});
@@ -1030,7 +1034,7 @@ function newExercise(){
   S.ex=ex;S.objs={pts:[],segs:[],lines:[],arcs:[]};
   S.hintsUsed=0;S.attempts=0;S.solved=false;resetState();
   setFb(null);fit();updateUI();saveCur();
-  try{if(!localStorage.getItem('atelierGeo.seenHelp.'+CFG.id)){localStorage.setItem('atelierGeo.seenHelp.'+CFG.id,'1');openHelp(true);}}catch(_){}
+  if(!CFG.tuto)try{if(!localStorage.getItem('atelierGeo.seenHelp.'+CFG.id)){localStorage.setItem('atelierGeo.seenHelp.'+CFG.id,'1');openHelp(true);}}catch(_){}
 }
 function restore(c){
   S.level=c.level;S.ex=c.ex;S.objs=c.objs;S.hintsUsed=c.hintsUsed||0;S.attempts=c.attempts||0;S.solved=!!c.solved;
@@ -1064,16 +1068,17 @@ function renderHome(){
 }
 
 /* ═══════════════ AIDE ═══════════════ */
+const HB=n=>`<span class="hb">${ico(n)}</span>`;
 function openHelp(first){
   const h=CFG.help||{};
   const tools=[
     `<div><span class="dot" style="background:#2a2420">${ico('hand').replace('class="ico"','class="ico" style="width:15px;height:15px"')}</span><span><b>Déplacer</b> : fais glisser la feuille. Molette ou deux doigts : zoom.</span></div>`,
     `<div><span class="dot" style="background:#2a2420">✕</span><span><b>Point</b> et <b>Trait</b> : les points s’aimantent sur les graduations, les points existants et les intersections. Une bulle t’indique où tu es.</span></div>`];
   const I=CFG.instruments;
-  if(I.includes('ruler'))tools.push(`<div><span class="dot" style="background:var(--ruler)">R</span><span><b>Règle</b> : ✥ pour la déplacer (son 0 s’aimante sur les points et elle se colle sur les droites), ⟳ pour la tourner autour du 0, ✎ pour tracer un trait de construction. Elle affiche la mesure des points posés sur son bord.</span></div>`);
-  if(I.includes('sq'))tools.push(`<div><span class="dot" style="background:var(--square)">É</span><span><b>Équerre</b> : pose un côté de l’angle droit sur une droite : il s’y colle en vert. Fais-la glisser : l’autre côté devient orange quand il passe par un point. ✎ trace le long d’un côté, ⇋ retourne l’équerre.</span></div>`);
+  if(I.includes('ruler'))tools.push(`<div><span class="dot" style="background:var(--ruler)">R</span><span><b>Règle</b> : ${HB("move")} pour la déplacer (son 0 s’aimante sur les points et elle se colle sur les droites), ${HB("rot")} pour la tourner autour du 0, ${HB("pen")} pour tracer un trait de construction. Elle affiche la mesure des points posés sur son bord.</span></div>`);
+  if(I.includes('sq'))tools.push(`<div><span class="dot" style="background:var(--square)">É</span><span><b>Équerre</b> : pose un côté de l’angle droit sur une droite : il s’y colle en vert. Fais-la glisser : l’autre côté devient orange quand il passe par un point. ${HB("pen")} trace le long d’un côté, ${HB("flip")} retourne l’équerre.</span></div>`);
   if(I.includes('cmp'))tools.push(`<div><span class="dot" style="background:var(--compass)">C</span><span><b>Compas</b> : la pointe rouge se pose sur un point, le crayon jaune règle l’écartement (au millimètre, ou sur un point), la tête violette se tourne pour tracer l’arc.</span></div>`);
-  if(I.includes('pro'))tools.push(`<div><span class="dot" style="background:var(--pro)">A</span><span><b>Rapporteur</b> : ✥ pour le déplacer (son centre s’aimante sur les points, sa ligne de base se colle sur les droites), ⟳ pour le tourner, ⇋ pour le retourner. Avec l’outil Point, clique sur son bord pour marquer un angle : la bulle donne la mesure sur les deux graduations.</span></div>`);
+  if(I.includes('pro'))tools.push(`<div><span class="dot" style="background:var(--pro)">A</span><span><b>Rapporteur</b> : ${HB("move")} pour le déplacer (son centre s’aimante sur les points, sa ligne de base se colle sur les droites), ${HB("rot")} pour le tourner, ${HB("flip")} pour le retourner. Avec l’outil Point, clique sur son bord pour marquer un angle : la bulle donne la mesure sur les deux graduations.</span></div>`);
   $('#modalIn').innerHTML=`<button class="icon-btn close" aria-label="Fermer">${ico('x')}</button>
   <h2>${first?'Bienvenue dans l’atelier !':'Méthode et outils'}</h2>
   ${h.def?`<div class="def">${h.def}</div>`:''}
@@ -1083,12 +1088,226 @@ function openHelp(first){
   <div class="howto">${tools.join('')}</div>
   <h3>Raccourcis clavier</h3>
   <p class="keys"><kbd>D</kbd> déplacer · <kbd>P</kbd> point · <kbd>T</kbd> trait · <kbd>G</kbd> gomme · ${I.map(k=>`<kbd>${INSTR_DEF[k].key}</kbd> ${INSTR_DEF[k].label.toLowerCase()}`).join(' · ')} · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir</p>
+  ${CFG.tuto?'<button class="tu-relaunch">🎓 Lancer le tuto guidé</button>':''}
   <button class="ok-btn">C’est parti !</button>`;
   $('#modal').classList.remove('hidden');
   $('#modalIn .close').onclick=closeModal;$('#modalIn .ok-btn').onclick=closeModal;
+  const tr=$('#modalIn .tu-relaunch');if(tr)tr.onclick=startTuto;
   setTimeout(()=>{const b=$('#modalIn .ok-btn');if(b)b.focus();},30);
 }
 function closeModal(){$('#modal').classList.add('hidden');}
+
+/* ═══════════════ TUTORIEL GUIDÉ ═══════════════
+   Bulles façon « tuto de jeu vidéo » : une zone de l’écran est mise en lumière,
+   Margot explique, et certaines étapes attendent que l’élève agisse.
+   Proposé à la première visite ; relançable avec le bouton 🎓 (ou ?tuto=1). */
+const TUTO_KEY=()=>'atelierGeo.tuto.'+CFG.id;
+function tutoState(){try{return localStorage.getItem(TUTO_KEY())||'';}catch(_){return '';}}
+function tutoSet(v){try{localStorage.setItem(TUTO_KEY(),v);}catch(_){}}
+let TU=null,tuEl=null,tutoEx=null; /* tutoEx : l’exercice du tuto, jamais sauvegardé (le travail en cours de l’élève est préservé) */
+const ART={ruler:'la règle',sq:'l’équerre',cmp:'le compas',pro:'le rapporteur'};
+const INSTR_TUTO=()=>({
+  ruler:`Attrape la règle par ${HB("move")} pour la déplacer : son 0 s’aimante sur les points. ${HB("rot")} la fait tourner autour du 0, ${HB("pen")} trace un trait le long du bord.`,
+  sq:`Fais glisser l’équerre par ${HB("move")} : quand un côté de l’angle droit se pose sur une droite, il devient <b style="color:#2b8a3e">vert</b>, il est collé. ${HB("rot")} la tourne, ${HB("pen")} trace le long d’un côté, ${HB("flip")} la retourne.`,
+  cmp:`La <b style="color:#e11d48">pointe rouge</b> se pose sur un point, le <b style="color:#b7791f">crayon jaune</b> règle l’écartement, et la <b style="color:#7c3aed">tête violette</b> se tourne pour tracer un arc.`,
+  pro:`Le centre du rapporteur s’aimante sur les points et sa ligne de base se colle sur les droites. ${HB("move")} le déplace, ${HB("rot")} le tourne, ${HB("flip")} le retourne. Avec l’outil Point, clique sur son bord pour marquer un angle.`,
+});
+function tuBuild(){
+  if(tuEl)return;
+  tuEl=document.createElement('div');tuEl.id='tuto';tuEl.className='tu hidden';
+  tuEl.innerHTML=`<div class="tu-spot"></div><div class="tu-pop" role="dialog" aria-labelledby="tuT"><i class="tu-arrow"></i>
+    <div class="tu-head"><span class="tu-av" aria-hidden="true">🦊</span><span class="tu-step"></span><button class="tu-x" title="Quitter le tuto" aria-label="Quitter le tuto">✕</button></div>
+    <h3 id="tuT"></h3><div class="tu-body"></div><div class="tu-do"></div><div class="tu-btns"></div><div class="tu-dots"></div></div>`;
+  document.body.appendChild(tuEl);
+  tuEl.querySelector('.tu-x').onclick=()=>endTuto(false);
+  document.addEventListener('keydown',e=>{if(TU&&e.key==='Escape'){e.stopPropagation();endTuto(false);}},true);
+  addEventListener('resize',()=>{if(TU)tuPlace();});
+  /* pendant que l’élève manipule la feuille, la bulle s’efface pour ne pas gêner */
+  let fadeT=0;
+  stage.addEventListener('pointerdown',()=>{if(TU&&TU.lv){clearTimeout(fadeT);tuEl.classList.add('busy');}});
+  addEventListener('pointerup',()=>{clearTimeout(fadeT);fadeT=setTimeout(()=>tuEl&&tuEl.classList.remove('busy'),900);});
+}
+const tuQ=s=>typeof s==='function'?s():document.querySelector(s);
+function tuSteps(){
+  const T=CFG.tuto||{},v=VAR(),ex=S.ex,H=helpers(),ins=T.instr||CFG.instruments[0],IN=INSTR_DEF[ins];
+  const tgt=(v.T||[]).map(q=>q.label).filter(Boolean);
+  const tgtTxt=tgt.length===1?`le point <b>${tgt[0]}</b>`:tgt.length?`les points <b>${joinFr(tgt)}</b>`:'la figure demandée';
+  const figPts=()=>(S.ex.G&&S.ex.G.pts||[]).map(p=>V(p.x,p.y));
+  const key=T.key?T.key(S.ex,H):null;
+  const glowPts=pts=>pts.map(p=>`<circle class="tu-glow" cx="${f2(p.x)}" cy="${f2(p.y)}" r="${px(15)}"/>`).join('');
+  const st=[
+    {id:'intro',center:true,big:true,title:T.title||`${CFG.title} : c’est quoi ?`,
+      body:(T.intro||'')+(CFG.help&&CFG.help.illus?`<svg class="tu-illus" viewBox="0 0 300 150">${CFG.help.illus}</svg>`:''),next:'C’est parti !'},
+    {id:'fig',world:()=>figPts(),g:()=>glowPts(figPts()),title:'La figure de départ',
+      body:T.fig?T.fig(S.ex):`Voici ta figure de départ, en bleu. Ton objectif : construire ${tgtTxt}.`},
+  ];
+  if(key)st.push({id:'key',world:()=>T.key(S.ex,helpers()).pts,g:()=>T.key(S.ex,helpers()).g||'',title:key.title,body:key.text});
+  st.push(
+    {id:'cons',el:'.cons .card',title:'La consigne',body:'La consigne est toujours écrite ici. Le bouton <b>« Méthode et outils »</b> rappelle la définition et la méthode, si tu as un doute.'},
+    {id:'ins',el:`[data-ins="${ins}"]`,title:'Tes instruments',body:`Comme dans ta trousse : ${joinFr(CFG.instruments.map(k=>INSTR_DEF[k].label.toLowerCase()))}. ${T.instrWhy||''}`,
+      act:`Clique sur <b>${ART[ins]}</b>.`,
+      wait:()=>S.ins[ins].on},
+    {id:'insUse',el:'#stage',title:`${ART[ins].charAt(0).toUpperCase()+ART[ins].slice(1)} est sur ta feuille`,
+      body:INSTR_TUTO()[ins]+' <br><small>Pour le ranger, reclique sur son bouton. Molette ou deux doigts : zoom.</small>',next:'J’ai compris',enter:()=>{if(!S.ins[ins].on)toggleInstr(ins);}},
+    {id:'hint',el:'#bHint',title:'Margot t’aide',body:'Si tu ne sais pas par où commencer, demande un indice. Chaque indice est un peu plus précis que le précédent.',
+      act:'Clique sur <b>« Indice »</b>.',wait:()=>S.hintsUsed>0},
+    {id:'hintRead',el:'#fb',title:'Lis l’indice',body:'L’indice s’écrit ici, et Margot dessine des repères en orange sur ta feuille. Tu peux redemander un indice pour aller plus loin : le troisième te montre la position exacte.<br><small>Chaque indice coûte une étoile… mais là, on s’entraîne !</small>',next:'Suivant'},
+    {id:'tool',el:'[data-tool="point"]',title:'L’outil Point',body:'Pour placer un point, choisis l’outil <b>Point</b>. Il s’aimante sur les graduations des instruments, les points et les intersections.',
+      act:'Choisis l’outil <b>Point</b>.',wait:()=>S.tool==='point'},
+    {id:'place',el:'#stage',title:'À toi de construire !',body:T.place?T.place(S.ex):`Construis ${tgtTxt} en suivant l’indice. Une bulle te dit où ton point s’accroche. Tu t’es trompé ? Le bouton <b>↶</b> annule.`,
+      act:T.place?null:`Place ${tgtTxt}.`,base:()=>S.objs.pts.length,wait:T.place?null:(b)=>S.objs.pts.length>b,next:T.place?'C’est fait':null,skip:'Je n’y arrive pas'},
+    {id:'val',el:'#bVal',title:'Vérifie ta construction',body:'Quand tu penses avoir fini, Margot vérifie ta figure.',act:'Clique sur <b>« Valider »</b>.',
+      base:()=>S.attempts,wait:(b)=>S.attempts>b?(S.solved?'fin':'retry'):false},
+    {id:'retry',el:'#fb',title:'Pas encore… c’est normal !',body:'Lis le message de Margot : il te dit ce qui ne va pas. Corrige avec <b>↶</b> ou la gomme, redemande un indice si besoin, puis valide à nouveau. Le bouton <b>Correction</b> montre la construction complète.',
+      act:'Corrige puis clique sur <b>« Valider »</b>.',wait:()=>S.solved||S.corr?'fin':false},
+    {id:'fin',center:true,big:true,title:S.corr?'Regarde bien la correction':'Bravo, tu as réussi ta première construction ! 🎉',
+      body:(T.recap?`<div class="tu-recap"><b>À retenir</b>${T.recap}</div>`:'')+'<p>Tu peux relancer ce tuto quand tu veux avec le bouton <b>🎓 Tuto</b>.</p>',fin:true}
+  );
+  return st;
+}
+function startTuto(){
+  if(!CFG.tuto)return;
+  tuBuild();closeModal();setFb(null);
+  const lv=CFG.tuto.level||1,old=S.ex;
+  TU={i:-1,steps:null,lv,old,ready:false,base:0,adv:0};
+  tuEl.classList.remove('hidden');tuEl.classList.add('center','wait');
+  tuEl.querySelector('.tu-pop').style.visibility='hidden';
+  openLevel(lv);
+  const loop=()=>{if(!TU)return;tuTick();TU.raf=requestAnimationFrame(loop);};loop();
+}
+function tuTick(){
+  if(!TU.ready){
+    if(S.ex&&S.ex!==TU.old&&S.level===TU.lv&&!$('#work').classList.contains('hidden')){
+      TU.ready=true;tutoEx=S.ex;TU.steps=tuSteps();tuGo(0);
+    }
+    return;
+  }
+  const s=TU.steps[TU.i];
+  if(!s.center&&!s.fin&&($('#work').classList.contains('hidden')||S.level!==TU.lv)){endTuto(false);return;}
+  if(s.wait&&!TU.adv){const r=s.wait(TU.base);if(r){TU.adv=1;setTimeout(()=>{if(!TU)return;TU.adv=0;tuGo(typeof r==='string'?r:TU.i+1);},450);}}
+  tuPlace();
+}
+function tuGo(k){
+  const st=TU.steps;const i=typeof k==='string'?st.findIndex(s=>s.id===k):k;
+  if(i<0||i>=st.length){endTuto(true);return;}
+  if(st[i].id==='fin')st[i]=tuSteps().find(s=>s.id==='fin');
+  TU.i=i;const s=st[i];if(s.enter)s.enter();TU.base=s.base?s.base():0;
+  const pop=tuEl.querySelector('.tu-pop');
+  tuEl.classList.toggle('center',!!s.center);tuEl.classList.toggle('big',!!s.big);tuEl.classList.remove('wait');
+  const visible=st.filter(x=>x.id!=='retry'),pos=visible.indexOf(s);
+  tuEl.querySelector('.tu-step').textContent=s.fin?'Tuto terminé':`Tuto · étape ${Math.max(1,pos+1)} / ${visible.length}`;
+  tuEl.querySelector('#tuT').innerHTML=s.title;
+  tuEl.querySelector('.tu-body').innerHTML=s.body||'';
+  const d=tuEl.querySelector('.tu-do');d.innerHTML=s.act?`<span aria-hidden="true">👉</span><span><b>À toi :</b> ${s.act}</span>`:'';d.style.display=s.act?'':'none';
+  tuEl.querySelector('.tu-dots').innerHTML=s.fin?'':visible.map((x,j)=>`<i class="${j<pos?'d':j===pos?'on':''}"></i>`).join('');
+  const b=tuEl.querySelector('.tu-btns');let h='';
+  if(s.fin){
+    const nx=CFG.levels[TU.lv]&&!CFG.levels[TU.lv].free;
+    h=(nx?`<button class="tu-b pri" data-a="next">Niveau ${TU.lv+1} : ${CFG.levels[TU.lv].name} →</button>`:'')+`<button class="tu-b ${nx?'':'pri'}" data-a="end">Terminer le tuto</button>`;
+  } else {
+    if(s.skip)h+=`<button class="tu-b ghost" data-a="skip">${s.skip}</button>`;
+    else if(s.wait)h+=`<button class="tu-b ghost" data-a="skip">Passer</button>`;
+    if(s.next)h+=`<button class="tu-b pri" data-a="go">${s.next}</button>`;
+    else if(!s.wait)h+=`<button class="tu-b pri" data-a="go">Suivant →</button>`;
+  }
+  b.innerHTML=h;
+  b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{
+    const a=x.dataset.a;
+    if(a==='go')tuGo(i+1);
+    else if(a==='skip'){if(s.id==='place'){showCorrection();tuGo('fin');}else if(s.id==='val'||s.id==='retry'){if(!S.solved)showCorrection();tuGo('fin');}else tuGo(i+1);}
+    else if(a==='next'){const n=TU.lv+1;endTuto(true);openLevel(n);}
+    else if(a==='end')endTuto(true);
+  });
+  if(S.ex)$('#lTuto')&&($('#lTuto').innerHTML=s.g?s.g():'');
+  const t=s.el?tuQ(s.el):null;
+  if(t&&t.scrollIntoView&&s.el!=='#stage'){const r=t.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)t.scrollIntoView({block:'center',behavior:'smooth'});}
+  pop.style.visibility='';pop.classList.remove('in');void pop.offsetWidth;pop.classList.add('in');
+  tuPlace();
+  setTimeout(()=>{const f=b.querySelector('.pri')||b.querySelector('button');if(f&&TU&&TU.steps[TU.i]===s&&(s.center||!s.wait))f.focus({preventScroll:true});},60);
+}
+function tuRect(s){
+  if(s.el){const e=tuQ(s.el);if(!e)return null;const r=e.getBoundingClientRect();if(!r.width&&!r.height)return null;return {x:r.left,y:r.top,w:r.width,h:r.height};}
+  if(s.world){
+    const pts=s.world();if(!pts||!pts.length)return null;
+    const sr=stage.getBoundingClientRect(),ps=pts.map(p=>toS(p));
+    let x0=Math.min(...ps.map(p=>p.x)),x1=Math.max(...ps.map(p=>p.x)),y0=Math.min(...ps.map(p=>p.y)),y1=Math.max(...ps.map(p=>p.y));
+    const m=26;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(sr.width,x1+m);y1=Math.min(sr.height,y1+m);
+    return {x:sr.left+x0,y:sr.top+y0,w:Math.max(20,x1-x0),h:Math.max(20,y1-y0)};
+  }
+  return null;
+}
+function tuPlace(){
+  if(!TU||TU.i<0)return;
+  const s=TU.steps[TU.i],spot=tuEl.querySelector('.tu-spot'),pop=tuEl.querySelector('.tu-pop'),ar=tuEl.querySelector('.tu-arrow');
+  const W=innerWidth,Hh=innerHeight,r=s.center?null:tuRect(s);
+  if(!r){spot.style.cssText='display:none';pop.style.left=pop.style.top='';pop.dataset.side='c';tuEl.classList.add('dim');return;}
+  tuEl.classList.remove('dim');
+  const pd=s.el==='#stage'?2:7;
+  spot.style.cssText=`display:block;left:${r.x-pd}px;top:${r.y-pd}px;width:${r.w+2*pd}px;height:${r.h+2*pd}px`;
+  const pw=pop.offsetWidth,ph=pop.offsetHeight,g=16,M=10;
+  const R={l:r.x-pd,t:r.y-pd,r:r.x+r.w+pd,b:r.y+r.h+pd};
+  const opts=[
+    {side:'b',ok:Hh-R.b-g>=ph+M,x:R.l+(R.r-R.l)/2-pw/2,y:R.b+g},
+    {side:'t',ok:R.t-g>=ph+M,x:R.l+(R.r-R.l)/2-pw/2,y:R.t-g-ph},
+    {side:'r',ok:W-R.r-g>=pw+M,x:R.r+g,y:R.t+(R.b-R.t)/2-ph/2},
+    {side:'l',ok:R.l-g>=pw+M,x:R.l-g-pw,y:R.t+(R.b-R.t)/2-ph/2}];
+  let o=opts.find(q=>q.ok);
+  if(!o){ /* la cible occupe presque tout l’écran (la feuille) : bulle posée dans un coin de la cible */
+    o={side:'in',x:R.r-pw-12,y:R.t+12};
+    if(S.ex){ /* on se met du côté de la feuille opposé à la figure, pour la laisser visible */
+      const v=VAR(),pts=[...((S.ex.G&&S.ex.G.pts)||[]),...((v&&v.T)||[])].map(p=>toS(p)),sr=stage.getBoundingClientRect();
+      if(pts.length){const cx=sr.left+pts.reduce((a,p)=>a+p.x,0)/pts.length,cy=sr.top+pts.reduce((a,p)=>a+p.y,0)/pts.length;
+        o.x=cx>(R.l+R.r)/2?R.l+12:R.r-pw-12;o.y=cy>(R.t+R.b)/2?R.t+12:R.b-ph-12;}
+    }
+  }
+  const x=clamp(o.x,M,W-pw-M),y=clamp(o.y,M,Hh-ph-M);
+  pop.style.left=x+'px';pop.style.top=y+'px';pop.dataset.side=o.side;
+  if(o.side==='b'||o.side==='t'){ar.style.left=clamp(R.l+(R.r-R.l)/2-x,18,pw-18)+'px';ar.style.top='';}
+  else if(o.side==='l'||o.side==='r'){ar.style.top=clamp(R.t+(R.b-R.t)/2-y,18,ph-18)+'px';ar.style.left='';}
+}
+function endTuto(done){
+  if(!TU)return;cancelAnimationFrame(TU.raf);
+  if(done)tutoSet('done');else if(tutoState()!=='done')tutoSet('later');
+  TU=null;tuEl.classList.add('hidden');
+  const l=$('#lTuto');if(l)l.innerHTML='';
+  renderTutoBtns();
+}
+/* Proposition à la première visite, et rappel de l’emplacement du bouton */
+function offerTuto(){
+  if(!CFG.tuto)return;
+  tuBuild();
+  const T=CFG.tuto,pop=tuEl.querySelector('.tu-pop');
+  TU={i:0,offer:true,steps:[{center:true,big:true,fin:true}]};
+  tuEl.classList.remove('hidden','wait');tuEl.classList.add('center','big','dim');
+  tuEl.querySelector('.tu-step').textContent='Première visite';
+  tuEl.querySelector('#tuT').innerHTML=`Tu découvres ${T.name} ?`;
+  tuEl.querySelector('.tu-body').innerHTML=`<p>Je te propose un <b>tuto guidé de 2 minutes</b> : je t’explique ${T.name}, puis tu construis ta première figure avec moi, pas à pas.</p>${CFG.help&&CFG.help.illus?`<svg class="tu-illus" viewBox="0 0 300 150">${CFG.help.illus}</svg>`:''}`;
+  tuEl.querySelector('.tu-do').style.display='none';tuEl.querySelector('.tu-dots').innerHTML='';
+  const b=tuEl.querySelector('.tu-btns');
+  b.innerHTML=`<button class="tu-b ghost" data-a="no">Pas maintenant</button><button class="tu-b pri" data-a="yes">Oui, je lance le tuto !</button>`;
+  pop.style.visibility='';pop.style.left=pop.style.top='';pop.dataset.side='c';pop.classList.remove('in');void pop.offsetWidth;pop.classList.add('in');
+  b.querySelector('[data-a=yes]').onclick=()=>{TU=null;startTuto();};
+  b.querySelector('[data-a=no]').onclick=()=>{TU=null;tutoSet('later');pointTutoBtn();};
+  setTimeout(()=>{const f=b.querySelector('.pri');if(f)f.focus({preventScroll:true});},60);
+}
+function pointTutoBtn(){
+  const onHome=!$('#home').classList.contains('hidden'),sel=onHome?'#bTutoH':'#bTuto';
+  TU={i:0,steps:[{el:sel,title:'Le tuto t’attend ici',body:'Tu pourras le lancer quand tu veux, en cliquant sur ce bouton. Bonne construction !',fin:false}]};
+  tuEl.classList.remove('center','big','dim');
+  tuEl.querySelector('.tu-step').textContent='Plus tard';
+  tuEl.querySelector('#tuT').innerHTML=TU.steps[0].title;tuEl.querySelector('.tu-body').innerHTML=TU.steps[0].body;
+  const b=tuEl.querySelector('.tu-btns');b.innerHTML='<button class="tu-b pri">D’accord</button>';
+  b.firstChild.onclick=()=>{cancelAnimationFrame(TU.raf);TU=null;tuEl.classList.add('hidden');};
+  const pop=tuEl.querySelector('.tu-pop');pop.classList.remove('in');void pop.offsetWidth;pop.classList.add('in');
+  const loop=()=>{if(!TU||TU.offer)return;tuPlace();TU.raf=requestAnimationFrame(loop);};loop();
+  setTimeout(()=>b.firstChild&&b.firstChild.focus({preventScroll:true}),60);
+}
+function renderTutoBtns(){
+  if(!CFG.tuto)return;
+  const done=tutoState()==='done',h=$('#bTutoH');
+  if(h)h.innerHTML=`<span class="g" aria-hidden="true">🎓</span><span><b>${done?'Revoir le tuto':'Jamais vu '+CFG.tuto.name+' ?'}</b><small>${done?'Tuto terminé ✓ · relance-le quand tu veux':'Tuto guidé · 2 minutes avec Margot'}</small></span><span class="go" aria-hidden="true">→</span>`;
+}
+function renderTuto(){const l=$('#lTuto');if(!l||!TU||!TU.steps||TU.i<0)return;const s=TU.steps[TU.i];l.innerHTML=s&&s.g?s.g():'';}
 
 /* ═══════════════ DÉMARRAGE ═══════════════ */
 function start(cfg){
@@ -1100,12 +1319,17 @@ function start(cfg){
     const s=stageSize();if(s.w<10||s.h<10)return;
     if(!lastSz||Math.abs(s.w-lastSz.w)/lastSz.w>.12||Math.abs(s.h-lastSz.h)/lastSz.h>.12){lastSz=s;fit();}else requestRender(true);
   }).observe(stage);
-  window.addEventListener('pagehide',()=>{if(S.ex){clearTimeout(saveT);try{localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:!$('#work').classList.contains('hidden'),t:Date.now()}));}catch(_){}}});
+  window.addEventListener('pagehide',()=>{if(S.ex&&!(TU&&TU.lv)&&!(tutoEx&&S.ex===tutoEx)){clearTimeout(saveT);try{localStorage.setItem(KEY()+'.cur',JSON.stringify({level:S.level,ex:S.ex,objs:S.objs,hintsUsed:S.hintsUsed,attempts:S.attempts,solved:S.solved,inWork:!$('#work').classList.contains('hidden'),t:Date.now()}));}catch(_){}}});
   /* ?niveau=N : ouvre directement un niveau ; sinon, reprise après un rechargement */
   const q=new URLSearchParams(location.search),nv=parseInt(q.get('niveau'),10),c=loadCur();
   if(nv>=1&&nv<=CFG.levels.length){
     if(c&&c.inWork&&c.level===nv&&(hasWork(c)||c.solved))restore(c);else openLevel(nv);
   } else if(c&&c.inWork&&CFG.levels[c.level-1])restore(c);
+  renderTutoBtns();
+  if(CFG.tuto){
+    if(q.get('tuto')==='1')setTimeout(startTuto,250);
+    else if(!tutoState())setTimeout(()=>{if(!TU&&$('#modal').classList.contains('hidden'))offerTuto();},700);
+  }
 }
 
 /* ═══════════════ GÉNÉRATEURS DE FIGURES (partagés par les ateliers de transformations) ═══════════════
@@ -1158,6 +1382,6 @@ window.Atelier={
   makeFig,makeCircle,
   catalog:CATALOG,hub:HUB,logo:LOGO,
   /* outils de test (utilisés par les tests automatiques) */
-  _t:{S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered}
+  _t:{startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered}
 };
 })();
