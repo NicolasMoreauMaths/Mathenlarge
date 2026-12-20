@@ -44,6 +44,7 @@
 
   /* ---------- Enregistrement ---------- */
   var rejeuEnCours = aRejouer.length > 0;
+  window.__melSaveRejeu = rejeuEnCours;   // lu par corrections.js (attendre la fin du rejeu)
   var timer = null;
   function sauver() {
     clearTimeout(timer);
@@ -226,6 +227,8 @@
         window.scrollTo(0, data.sy || 0);
         cacherVoile(voile, rates);
         majBoutonEffacer();
+        window.__melSaveRejeu = false;
+        try { document.dispatchEvent(new Event('mel-save-fin')); } catch (e) {}
       });
     }
     suivant();
