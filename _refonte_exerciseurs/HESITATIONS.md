@@ -37,3 +37,9 @@
 - Bouton « Voir la correction » ajouté (2nde_ch3 ex4, ex5) après 2 essais faux, sans point.
 - 2nde_ch3_ex3 : ancien niveau 1 donnait le point même si faux (bug non reproduit) ; un nombre seul refusé à la place du calcul de substitution.
 - 2nde_ch3_ex2 : niveaux « fruits » supprimés ; ex4 : sommes de lignes supprimées.
+
+## Vague 2 — B2 proportionnalité 3e (commité)
+- Ratios absents de la leçon de 3e : méthode de 5eme_ch10_lecon2 appliquée (simplification par divisions successives, pas PGCD ; « valeur d'une part »).
+- 3eme_ch7_ex3 : conversion min → h, colonnes remises dans l'ordre de l'égalité (h | min) comme 4eme_ch17_lecon1 (l'ancien inversait).
+- ex2 et ex3 gardent 6 modes comme les anciens.
+- Bouton « Voir la correction » (0 point) ajouté dans les 4.

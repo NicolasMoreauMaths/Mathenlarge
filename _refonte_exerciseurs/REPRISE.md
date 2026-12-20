@@ -13,7 +13,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 
 ## En cours au moment de la coupure (NON commités, peut-être inachevés)
 - B1 : 3eme_ch5_ex2/3/4, 3eme_ch17_ex1/2
-- B2 : 3eme_ch7_ex2/3/4/5
+- B2 : 3eme_ch7_ex2/3/4/5 → FAIT et commité
 - B3 : 3eme_ch13_ex1, 3eme_ch15_ex1, 3eme_ch16_ex1, 3eme_ch8_ex1, 3eme_ch8_ex4
 → À la reprise : `git status`. Si ces fichiers ne sont pas modifiés/commités sur la branche, relancer ces lots.
 
