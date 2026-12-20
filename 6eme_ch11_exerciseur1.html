@@ -475,26 +475,32 @@ function qUnit(){
 ========================================================= */
 const ARC=`<svg viewBox="0 0 150 30" aria-hidden="true"><path d="M10 28 C40 0,110 0,140 28" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M140 28 l-10 -3 m10 3 l-2 -10" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
 function qLinMul(){
-  const p=pick(P), k=pick(p.k), f=rnd(2,5), a=rnd(1,p.kg?4:5), b=a*f, pa=a*k, pb=b*k;
+  // comme la fiche 4 : le double, le triple… ou la moitié (diviser par 2)
+  const p=pick(P), k=pick(p.k), half=Math.random()<.35;
+  let a,b,f; if(half){ a=pick(p.kg?[2,3,4,6]:[2,4,6,8]); b=a/2; f=2; } else { f=rnd(2,5); a=rnd(1,p.kg?4:5); b=a*f; }
+  const op=half?'÷':'×', pa=a*k, pb=half?pa/2:pa*f, nb=String(b).replace('.',',');
+  const lien = half ? `${nb} est la moitié de ${a}` : f===2 ? `${nb} est le double de ${a}` : f===3 ? `${nb} est le triple de ${a}` : `${a} × ${f} = ${nb}`;
+  const calc = half ? `moitié de ${a} : ${eur(pa)} ÷ 2 = <b>${eur(pb)} €</b>` : f===2 ? `double de ${a} : ${eur(pa)} × 2 = <b>${eur(pb)} €</b>` : f===3 ? `triple de ${a} : ${eur(pa)} × 3 = <b>${eur(pb)} €</b>` : `${eur(pa)} × ${f} = <b>${eur(pb)} €</b>`;
   return {label:'Linéarité (multiplication)', recap:`${qty(p,a)} → ${qty(p,b)}`,
-    bubble:`${qty(p,a).replace(/^./,c=>c.toUpperCase())} coûtent <b>${eur(pa)} €</b>. Combien coûtent <b>${qty(p,b)}</b> ? Repère par quel nombre on passe d'une colonne à l'autre !`,
-    render(w){ w.innerHTML=`<div class="lbl">Même facteur sur les deux lignes</div>
-      <div class="tw"><table class="t"><tr><th style="border:none"></th><td colspan="2" style="border:none;padding:0"><div class="arc">${ARC}<span>×</span><span class="mir" id="fm1">…</span></div></td></tr>
-      <tr><th>${row1(p)}</th><td>${a}</td><td>${b}</td></tr><tr><th>Prix (€)</th><td>${eur(pa)}</td><td class="q">?</td></tr>
-      <tr><th style="border:none"></th><td colspan="2" style="border:none;padding:0"><div class="arc bot">${ARC}<span>×</span><span class="mir" id="fm2">…</span></div></td></tr></table></div>
-      <div class="lbl">Quel facteur passe de ${a} à ${b} ?</div>
-      <div class="line"><span>${a} ×</span>${inp('f',64)}<span>= ${b}</span></div>
-      <div class="lbl">Applique le même facteur à l'autre ligne</div>
-      <div class="line"><span>${eur(pa)} ×</span>${inp('f2',64)}<span>=</span>${inp('a',100)}<span class="tag">€</span></div>`;
+    bubble:`${qty(p,a).replace(/^./,c=>c.toUpperCase())} coûtent <b>${eur(pa)} €</b>. Combien coûtent <b>${qty(p,b)}</b> ? Repère le lien entre les colonnes : le double, le triple, la moitié… ?`,
+    render(w){ w.innerHTML=`<div class="lbl">Ce qu'on fait sur la 1ʳᵉ ligne, on le fait aussi sur la 2ᵉ ligne</div>
+      <div class="tw"><table class="t"><tr><th style="border:none"></th><td colspan="2" style="border:none;padding:0"><div class="arc">${ARC}<span>${op}</span><span class="mir" id="fm1">…</span></div></td></tr>
+      <tr><th>${row1(p)}</th><td>${String(a).replace('.',',')}</td><td>${nb}</td></tr><tr><th>Prix (€)</th><td>${eur(pa)}</td><td class="q">?</td></tr>
+      <tr><th style="border:none"></th><td colspan="2" style="border:none;padding:0"><div class="arc bot">${ARC}<span>${op}</span><span class="mir" id="fm2">…</span></div></td></tr></table></div>
+      <div class="lbl">${half?`Par combien divise-t-on pour passer de ${a} à ${nb} ?`:`Par combien multiplie-t-on pour passer de ${a} à ${nb} ?`}</div>
+      <div class="line"><span>${a} ${op}</span>${inp('f',64)}<span>= ${nb}</span></div>
+      <div class="lbl">Fais la même opération sur le prix</div>
+      <div class="line"><span>${eur(pa)} ${op}</span>${inp('f2',64)}<span>=</span>${inp('a',100)}<span class="tag">€</span></div>`;
       $('#f').addEventListener('input',()=>{ $('#fm1').textContent=$('#f').value.trim()||'…'; }); $('#f2').addEventListener('input',()=>{ $('#fm2').textContent=$('#f2').value.trim()||'…'; }); },
     check(){ const ff=val('f'), f2=val('f2'), r=val('a'); if(r.v===null) return {invalid:'Écris le prix cherché.'};
       const okr=same(r.v,pb); mark(r.el,okr);
       const okf=ff.v===f, okf2=f2.v===f; if(ff.v!==null) mark(ff.el,okf); if(f2.v!==null) mark(f2.el,okf2);
-      const d=[]; if(!okf) d.push(`On passe de ${a} à ${b} en multipliant par ${f} (${a} × ${f} = ${b}).`); if(!okf2) d.push(`On applique le <b>même facteur</b> ${f} au prix.`);
+      const d=[]; if(!okf) d.push(half?`${nb} est la moitié de ${a} : on divise par 2.`:`On passe de ${a} à ${nb} en multipliant par ${f} (${a} × ${f} = ${nb}).`); if(!okf2) d.push(`On fait la <b>même opération</b> (${op} ${f}) sur le prix.`);
       if(okr) return {ok:true,given:r.raw+' €',expected:eur(pb)+' €', note:d.join(' ')};
-      if(same(r.v,pa+(b-a)*100)) d.push(`Attention : on ne fait pas « + ${b-a} », on fait « × ${f} » sur le prix aussi.`);
-      return {ok:false, diag:`<ul>${(d.length?d:['Vérifie ta multiplication.']).map(x=>`<li>${x}</li>`).join('')}</ul>`, steps:redac(p,`la propriété de linéarité (multiplication), car ${a} × ${f} = ${b}`,[`${eur(pa)} × ${f} = <b>${eur(pb)} €</b>`],`${qty(p,b)} coûtent ${eur(pb)} €`), given:r.raw+' €', expected:eur(pb)+' €'}; },
-    aid(){ return `Quand la quantité est multipliée par un nombre, le prix est multiplié par le <b>même nombre</b>. ${a} × ? = ${b}`; },
+      if(!half&&same(r.v,pa+(b-a)*100)) d.push(`Attention : on ne fait pas « + ${b-a} », on fait « × ${f} » sur le prix aussi.`);
+      if(half&&same(r.v,pa*2)) d.push(`Tu as pris le double. Ici la quantité diminue : c'est la <b>moitié</b>, on divise par 2.`);
+      return {ok:false, diag:`<ul>${(d.length?d:[half?'Vérifie ta division.':'Vérifie ta multiplication.']).map(x=>`<li>${x}</li>`).join('')}</ul>`, steps:redac(p,`la propriété de linéarité (multiplication), car ${lien}`,[calc],`${qty(p,b)} coûtent ${eur(pb)} €`), given:r.raw+' €', expected:eur(pb)+' €'}; },
+    aid(){ return half ? `Compare les colonnes : ${nb}, c'est la moitié de ${a}. Ce qu'on fait sur la 1ʳᵉ ligne, on le fait aussi sur la 2ᵉ : la moitié du prix.` : `Quand la quantité est multipliée par un nombre, le prix est multiplié par le <b>même nombre</b>. ${a} × ? = ${nb}`; },
     reveal(){ ['f','f2'].forEach(id=>{ $('#'+id).value=f; mark($('#'+id),true); }); $('#fm1').textContent=f; $('#fm2').textContent=f; $('#a').value=eur(pb); mark($('#a'),true); }
   };
 }
@@ -534,7 +540,7 @@ const MODES={
   prop:{nm:'Proportionnel ou pas ?', ds:'Vérifier une ardoise avec les quotients', em:'🍎', gen:qProp},
   coef:{nm:'Le coefficient', ds:'Trouver k, puis la valeur cachée', em:'🍐', gen:qCoef},
   unit:{nm:'Le retour à l\'unité', ds:'Passer par le prix d\'un seul', em:'🍋', gen:qUnit},
-  mul:{nm:'Linéarité ×', ds:'Même facteur sur les deux lignes', em:'🍅', gen:qLinMul},
+  mul:{nm:'Linéarité ×', ds:'Le double, le triple, la moitié…', em:'🍅', gen:qLinMul},
   add:{nm:'Linéarité +', ds:'Assembler des cagettes', em:'🥕', gen:qLinAdd}
 };
 const N=8;
@@ -611,7 +617,7 @@ function carnet(){
     <h3>Proportionnel ou pas ?</h3><p>On calcule les quotients « 2ᵉ ligne ÷ 1ʳᵉ ligne ». S'ils sont <b>tous égaux</b> → proportionnel. Un seul différent → pas proportionnel. (2 kg à 3 € et 5 kg à 7,50 € : 3 ÷ 2 = 1,5 et 7,5 ÷ 5 = 1,5 → proportionnel.)</p>
     <h3>1. Le coefficient</h3><p>coefficient = valeur d'arrivée ÷ valeur de départ (ici prix ÷ quantité). Puis on multiplie par ce coefficient : 3 kg coûtent 4,50 € → 4,50 ÷ 3 = 1,5 → 8 × 1,5 = 12 €.</p>
     <h3>2. Le retour à l'unité</h3><p>7 stylos coûtent 10,50 € → 1 stylo : 10,50 ÷ 7 = 1,50 € → 4 stylos : 4 × 1,50 = 6 €.</p>
-    <h3>3. Linéarité ×</h3><p>Si la quantité est multipliée (ou divisée) par un nombre, le prix l'est aussi : 3 kg → 12 € donc 6 kg (× 2) → 24 € (× 2).</p>
+    <h3>3. Linéarité ×</h3><p>Si une colonne est le double, le triple ou la moitié d'une autre, la valeur correspondante l'est aussi : 3 kg → 4,50 € donc 6 kg (double) → 4,50 × 2 = 9 € et 1,5 kg (moitié) → 4,50 ÷ 2 = 2,25 €.</p>
     <h3>4. Linéarité +</h3><p>Si les quantités s'additionnent, les prix s'additionnent : 2 kg → 5 € et 3 kg → 7,50 € donc 5 kg → 12,50 €.</p>
     <h3>Bien rédiger : 4 étapes</h3><p>1. Les grandeurs (« La masse de pommes est proportionnelle au prix. ») → 2. La méthode (« Je vais utiliser… ») → 3. Les calculs, ligne par ligne → 4. La conclusion (« Donc … », avec l'unité).</p>
   </div></div>`;
