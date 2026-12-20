@@ -39,7 +39,8 @@ const db = getFirestore(app);
 const COLLECTION = "transferts";
 const VALIDITE_JOURS = 7;                       // un code sert pendant 7 jours
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sans I, L, O, 0, 1 (confusions)
-const TAILLE_MAX = 500000;                       // ~500 Ko, limite aussi dans les règles
+const TAILLE_MAX = 900000;                       // ~900 Ko après compression (limite Firestore : 1 Mo)
+const CLE_MAX = 150000;                          // une seule entrée > 150 Ko = cache/image, pas de la progression
 
 // ---------- Outils ----------
 function genererCode() {
@@ -48,26 +49,51 @@ function genererCode() {
   return Array.from(t, n => ALPHABET[n % ALPHABET.length]).join("");
 }
 
+// Lit le localStorage en laissant de côté les données internes et les entrées énormes
 function lireProgression() {
   const donnees = {};
+  const ignorees = [];
   for (let i = 0; i < localStorage.length; i++) {
     const cle = localStorage.key(i);
-    if (cle.startsWith("firebase")) continue;        // on ignore les données internes Firebase
-    donnees[cle] = localStorage.getItem(cle);
+    const valeur = localStorage.getItem(cle);
+    if (cle.startsWith("firebase")) continue;
+    if (valeur.length > CLE_MAX) { ignorees.push({ cle, ko: Math.round(valeur.length / 1000) }); continue; }
+    donnees[cle] = valeur;
   }
+  if (ignorees.length) console.table(ignorees);    // pour voir ce qui a été laissé de côté
   return donnees;
 }
 
+// Écrit par-dessus les clés reçues, sans effacer le reste de l'appareil
 function ecrireProgression(donnees) {
-  localStorage.clear();
   for (const [cle, valeur] of Object.entries(donnees)) {
-    localStorage.setItem(cle, valeur);
+    try { localStorage.setItem(cle, valeur); } catch (e) { console.warn("Non copié :", cle, e); }
   }
+}
+
+// Compression gzip → base64 (le texte JSON se compresse énormément)
+const peutCompresser = typeof CompressionStream !== "undefined";
+
+async function compresser(texte) {
+  const flux = new Blob([texte]).stream().pipeThrough(new CompressionStream("gzip"));
+  const octets = new Uint8Array(await new Response(flux).arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode(...octets.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function decompresser(b64) {
+  const octets = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const flux = new Blob([octets]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return await new Response(flux).text();
 }
 
 // ---------- Envoi (ancien appareil) ----------
 async function envoyer() {
-  const texte = JSON.stringify(lireProgression());
+  const brut = JSON.stringify(lireProgression());
+  const z = peutCompresser;
+  const texte = z ? await compresser(brut) : brut;
+  console.info(`Transfert : ${Math.round(brut.length / 1000)} Ko → ${Math.round(texte.length / 1000)} Ko envoyés`);
   if (texte.length > TAILLE_MAX) throw new Error("trop-gros");
 
   // On réessaie si, par malchance, le code existe déjà
@@ -76,6 +102,7 @@ async function envoyer() {
     try {
       await setDoc(doc(db, COLLECTION, code), {
         data: texte,
+        z,
         createdAt: serverTimestamp()
       });
       return code;
@@ -91,11 +118,12 @@ async function recuperer(code) {
   const snap = await getDoc(doc(db, COLLECTION, code));
   if (!snap.exists()) throw new Error("introuvable");
 
-  const { data, createdAt } = snap.data();
+  const { data, z, createdAt } = snap.data();
   if (createdAt && Date.now() - createdAt.toMillis() > VALIDITE_JOURS * 86400000) {
     throw new Error("expire");
   }
-  return JSON.parse(data);
+  if (z && typeof DecompressionStream === "undefined") throw new Error("navigateur");
+  return JSON.parse(z ? await decompresser(data) : data);
 }
 
 // ---------- Interface ----------
@@ -130,7 +158,8 @@ const MESSAGES = {
   "trop-gros": "Ta progression est trop lourde pour être transférée. Préviens ton prof.",
   "introuvable": "Ce code n'existe pas. Vérifie les lettres et les chiffres.",
   "expire": `Ce code a plus de ${VALIDITE_JOURS} jours. Génère-en un nouveau sur ton ancien appareil.`,
-  "echec": "Impossible de créer un code. Réessaie dans un instant."
+  "echec": "Impossible de créer un code. Réessaie dans un instant.",
+  "navigateur": "Ton navigateur est trop ancien. Mets-le à jour ou essaie avec un autre."
 };
 const messageErreur = e => MESSAGES[e.message] || "Pas de connexion ? Vérifie ton internet et réessaie.";
 
