@@ -379,7 +379,9 @@ const URLS_TO_CACHE = [
   "data.js",
   "imprimer.js",
   "indices.js",
-  "sauvegarde.js"
+  "sauvegarde.js",
+  "corrections.js",
+  "retravailler.html"
 ];
 
 // Fichiers nécessitant une stratégie Network First
