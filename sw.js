@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v197';
+const CACHE_NAME = 'mathenlarge-v198';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
