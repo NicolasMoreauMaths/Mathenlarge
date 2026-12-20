@@ -278,7 +278,7 @@ function lockSnap(raw,legOffs,key,mode){
     legOffs.forEach((off,li)=>{
       const legA=raw.a+off;let df=Math.abs(wrap180(legA-la));df=Math.min(df,180-df);
       const locked=cur&&cur.id===Ln.id&&cur.leg===li;
-      if(df>(locked?30:9))return;
+      if(df>(locked?30:12))return;
       const dO=Math.abs(crs(d,sub(O,Ln.a)));
       if(dO>(locked?R*2.4:R))return;
       if(!Ln.inf){const t=dot(sub(O,Ln.a),d),Ll=dist(Ln.a,Ln.b);if(t<-30||t>Ll+30)return;}
@@ -303,6 +303,31 @@ function angleCands(O){
   for(const q of snapPoints()){if(dist(q,O)>4)c.push(angOf(sub(q,O)));}
   for(const Ln of lines()){const a=angOf(sub(Ln.b,Ln.a));c.push(a,a+180);}
   return c;
+}
+/* règle : points posés sur son bord (lx = graduation, en mm) */
+function rulerEdgePts(){
+  const g=rulerG(),out=[];
+  for(const q of snapPoints()){const lx=dot(sub(q,g.O),g.u),ly=dot(sub(q,g.O),g.n);if(Math.abs(ly)<.5&&lx>-.3&&lx<=S.dim.rl+.3)out.push({q:V(q.x,q.y),lx:Math.max(0,lx)});}
+  return out.sort((a,b)=>a.lx-b.lx);
+}
+/* rotation autour d'un pivot P situé à la graduation pl : le bord s'aimante sur les points
+   (tolérance mesurée à l'écran, donc efficace même loin du pivot) et sur les droites */
+function snapAngPivot(a,P,pl){
+  const R=snapR();let best=null,bd=Infinity;
+  const tryC=(c,tol)=>{const d=Math.abs(wrap180(a-c));if(d<tol&&d<bd){bd=d;best=c;}};
+  for(const q of snapPoints()){const dd=dist(q,P);if(dd<2)continue;const tol=clamp(Math.atan(R/dd)/D,1,8),c=angOf(sub(q,P));
+    if(dd<=S.dim.rl-pl+.5)tryC(c,tol);
+    if(dd<=pl+.5)tryC(c+180,tol);}
+  for(const Ln of lines()){const d=norm(sub(Ln.b,Ln.a)),la=angOf(d),onL=Math.abs(crs(d,sub(P,Ln.a)))<.5,tol=onL?5:3;tryC(la,tol);tryC(la+180,tol);}
+  return best===null?a:best;
+}
+/* la règle est-elle exactement posée sur une droite ? (pour la colorer) */
+function rulerOnLine(){
+  const g=rulerG();
+  for(const Ln of lines()){const d=norm(sub(Ln.b,Ln.a));if(Math.abs(crs(d,g.u))>.002)continue;if(Math.abs(crs(d,sub(g.O,Ln.a)))>.05)continue;
+    if(!Ln.inf){const t0=dot(sub(Ln.a,g.O),g.u),t1=dot(sub(Ln.b,g.O),g.u);if(Math.max(t0,t1)<-1||Math.min(t0,t1)>S.dim.rl+1)continue;}
+    return{line:Ln,leg:0,Q:null,onPt:null,onAxis:!!Ln.hl};}
+  return null;
 }
 function snapAng(a,cands,offs,tol){let best=null,bd=tol;for(const off of offs)for(const c of cands){const d=Math.abs(wrap180(a+off-c));if(d<bd){bd=d;best=c-off;}}return best===null?a:best;}
 
@@ -493,7 +518,7 @@ function rulerSVG(){
       g+=`<text x="${f2(lx)}" y="${f2(-px(13))}" font-size="${f2(px(13))}" font-weight="800" fill="${C_AC}" text-anchor="middle" font-family="DM Sans,sans-serif" ${halo('#fff')}>${q.name&&q.name!=='intersection'?q.name+' : ':''}${fmt(lx)} cm</text>`;
     }
   }
-  if(S.rSnapPt)g+=`<circle cx="0" cy="0" r="${px(9)}" fill="none" stroke="${C_AC}" stroke-width="${px(2.5)}"/>`;
+  if(S.rSnapPt){const sx=dot(sub(S.rSnapPt,g0.O),g0.u),sy=dot(sub(S.rSnapPt,g0.O),g0.n);g+=`<circle cx="${f2(sx)}" cy="${f2(sy)}" r="${px(9)}" fill="none" stroke="${C_AC}" stroke-width="${px(2.5)}"/>`;}
   g+=handle(Lr*.5,rh*.6,'r-move','move','#a86400');
   g+=handle(Lr*.18,rh*.6,'r-pen','pen','#475569',.85);
   g+=`<line x1="${Lr+7}" y1="${rh/2}" x2="${f2(Lr+7+hr*1.1)}" y2="${rh/2}" stroke="#a86400" stroke-width="${px(3)}"/>`;
@@ -658,7 +683,10 @@ function onDown(e){
 function startHandle(name,w,p){
   const I=S.ins;act={type:name,p0:p,moved:false};
   if(name==='r-body'||name==='r-move'){act.type='r-move';act.off=sub(w,V(I.ruler.x,I.ruler.y));}
-  else if(name==='r-rot')act.off=angOf(sub(w,V(I.ruler.x,I.ruler.y)))-I.ruler.a;
+  else if(name==='r-rot'){
+    /* la règle pivote autour du point posé sur son bord (le plus proche du 0), sinon autour du 0 */
+    const ep=rulerEdgePts();act.piv=ep.length?ep[0].q:V(I.ruler.x,I.ruler.y);act.pl=ep.length?ep[0].lx:0;act.onPt=!!ep.length;
+    act.off=angOf(sub(w,act.piv))-I.ruler.a;}
   else if(name==='s-body'||name==='s-move'){act.type='s-move';act.off=sub(w,V(I.sq.x,I.sq.y));}
   else if(name==='s-rot')act.off=angOf(sub(w,V(I.sq.x,I.sq.y)))-I.sq.a;
   else if(name==='p-body'||name==='p-move'){act.type='p-move';act.off=sub(w,V(I.pro.x,I.pro.y));}
@@ -684,8 +712,17 @@ function onMove(e){
       const r=lockSnap(raw,[0],'rLock','on');let pose=r.pose;S.rSnapPt=null;
       if(!r.info){const q=nearestPt(V(raw.x,raw.y),snapR());if(q){pose={...raw,x:q.x,y:q.y};S.rSnapPt=q;}}
       else if(r.info&&nearestPt(V(pose.x,pose.y),.3))S.rSnapPt=V(pose.x,pose.y);
+      if(!r.info&&!S.rSnapPt){
+        /* le 0 n'est sur aucun point : le BORD de la règle s'aimante sur le point le plus proche,
+           à n'importe quelle graduation (comme quand on pose la règle contre un point) */
+        const u=dirA(raw.a),n=V(-u.y,u.x),O=V(raw.x,raw.y),Rr=snapR();let best=null,bd=Rr;
+        for(const q of snapPoints()){const lx=dot(sub(q,O),u),ly=dot(sub(q,O),n);if(lx<-.3||lx>S.dim.rl+.3)continue;if(Math.abs(ly)<bd){bd=Math.abs(ly);best={q,ly};}}
+        if(best){pose={...raw,x:raw.x+n.x*best.ly,y:raw.y+n.y*best.ly};S.rSnapPt=V(best.q.x,best.q.y);}
+      }
       Object.assign(I.ruler,pose);S.rInfo=r.info;break;}
-    case 'r-rot':{const O=V(I.ruler.x,I.ruler.y);let a=angOf(sub(w,O))-act.off;a=snapAng(a,angleCands(O),[0],3);I.ruler.a=a;S.rInfo=null;S.rLock=null;break;}
+    case 'r-rot':{const P=act.piv;let a=angOf(sub(w,P))-act.off;a=snapAngPivot(a,P,act.pl);
+      const u=dirA(a);I.ruler.a=a;I.ruler.x=P.x-u.x*act.pl;I.ruler.y=P.y-u.y*act.pl;
+      S.rSnapPt=act.onPt?P:null;S.rInfo=rulerOnLine();S.rLock=S.rInfo?{id:S.rInfo.line.id,leg:0}:null;break;}
     case 's-move':{
       const raw={x:w.x-act.off.x,y:w.y-act.off.y,a:I.sq.a};
       const r=lockSnap(raw,[0,sqOff2()],'sqLock','perp');let pose=r.pose;S.sqSnapPt=null;
@@ -1082,7 +1119,7 @@ function openHelp(first){
     `<div><span class="dot" style="background:#2a2420">${ico('hand').replace('class="ico"','class="ico" style="width:15px;height:15px"')}</span><span><b>Déplacer</b> : fais glisser la feuille. Molette ou deux doigts : zoom.</span></div>`,
     `<div><span class="dot" style="background:#2a2420">✕</span><span><b>Point</b> et <b>Trait</b> : les points s’aimantent sur les graduations, les points existants et les intersections. Une bulle t’indique où tu es.</span></div>`];
   const I=CFG.instruments;
-  if(I.includes('ruler'))tools.push(`<div><span class="dot" style="background:var(--ruler)">R</span><span><b>Règle</b> : ${HB("move")} pour la déplacer (son 0 s’aimante sur les points et elle se colle sur les droites), ${HB("rot")} pour la tourner autour du 0, ${HB("pen")} pour tracer un trait de construction. Elle affiche la mesure des points posés sur son bord.</span></div>`);
+  if(I.includes('ruler'))tools.push(`<div><span class="dot" style="background:var(--ruler)">R</span><span><b>Règle</b> : ${HB("move")} pour la déplacer (son bord s’aimante sur les points, à n’importe quelle graduation, et se colle sur les traits), ${HB("rot")} pour la faire pivoter autour du point posé sur son bord : elle s’aimante sur le point visé, ${HB("pen")} pour tracer un trait de construction. Elle affiche la mesure des points posés sur son bord.</span></div>`);
   if(I.includes('sq'))tools.push(`<div><span class="dot" style="background:var(--square)">É</span><span><b>Équerre</b> : pose un côté de l’angle droit sur une droite : il s’y colle en vert. Fais-la glisser : l’autre côté devient orange quand il passe par un point. ${HB("pen")} trace le long d’un côté, ${HB("flip")} retourne l’équerre.</span></div>`);
   if(I.includes('cmp'))tools.push(`<div><span class="dot" style="background:var(--compass)">C</span><span><b>Compas</b> : la pointe rouge se pose sur un point, le crayon jaune règle l’écartement (au millimètre, ou sur un point), la tête violette se tourne pour tracer l’arc.</span></div>`);
   if(I.includes('pro'))tools.push(`<div><span class="dot" style="background:var(--pro)">A</span><span><b>Rapporteur</b> : ${HB("move")} pour le déplacer (son centre s’aimante sur les points, sa ligne de base se colle sur les droites), ${HB("rot")} pour le tourner, ${HB("flip")} pour le retourner. Avec l’outil Point, clique sur son bord pour marquer un angle : la bulle donne la mesure sur les deux graduations.</span></div>`);
@@ -1114,7 +1151,7 @@ function tutoSet(v){try{localStorage.setItem(TUTO_KEY(),v);}catch(_){}}
 let TU=null,tuEl=null,tutoEx=null; /* tutoEx : l’exercice du tuto, jamais sauvegardé (le travail en cours de l’élève est préservé) */
 const ART={ruler:'la règle',sq:'l’équerre',cmp:'le compas',pro:'le rapporteur'};
 const INSTR_TUTO=()=>({
-  ruler:`Attrape la règle par ${HB("move")} pour la déplacer : son 0 s’aimante sur les points. ${HB("rot")} la fait tourner autour du 0, ${HB("pen")} trace un trait le long du bord.`,
+  ruler:`Attrape la règle par ${HB("move")} et pose son bord sur un premier point (il s’aimante à n’importe quelle graduation). Puis ${HB("rot")} la fait pivoter autour de ce point : elle s’aimante sur le second point ou sur un trait. ${HB("pen")} trace un trait le long du bord.`,
   sq:`Fais glisser l’équerre par ${HB("move")} : quand un côté de l’angle droit se pose sur une droite, il devient <b style="color:#2b8a3e">vert</b>, il est collé. ${HB("rot")} la tourne, ${HB("pen")} trace le long d’un côté, ${HB("flip")} la retourne.`,
   cmp:`La <b style="color:#e11d48">pointe rouge</b> se pose sur un point, le <b style="color:#b7791f">crayon jaune</b> règle l’écartement, et la <b style="color:#7c3aed">tête violette</b> se tourne pour tracer un arc.`,
   pro:`Le centre du rapporteur s’aimante sur les points et sa ligne de base se colle sur les droites. ${HB("move")} le déplace, ${HB("rot")} le tourne, ${HB("flip")} le retourne. Avec l’outil Point, clique sur son bord pour marquer un angle.`,
@@ -1433,6 +1470,6 @@ window.Atelier={
   makeFig,makeCircle,
   catalog:CATALOG,hub:HUB,logo:LOGO,
   /* outils de test (utilisés par les tests automatiques) */
-  _t:{startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered}
+  _t:{startTuto,offerTuto,endTuto,tuGo,get TU(){return TU;},S,addPoint,addSeg,addLine,addArc,validate,evaluate,hint,showCorrection,newExercise,openLevel,goHome,toggleInstr,snapPt,proSnap,undo,redo,lineCovered,circleCovered,rulerG,toS,get dim(){return S.dim;}}
 };
 })();
