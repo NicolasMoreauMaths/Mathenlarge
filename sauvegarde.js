@@ -31,6 +31,11 @@
     data = { v: 1, seed: (Math.random() * 4294967296) >>> 0, ev: [], sy: 0, t: Date.now() };
   }
   var aRejouer = data.ev.slice();
+  /* Pendant le rejeu, c'est nous qui replaçons la page (en douceur, au
+     début de l'exercice) : le navigateur ne doit pas sauter tout seul. */
+  if (aRejouer.length && 'scrollRestoration' in history) {
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+  }
 
   /* ---------- Hasard reproductible ---------- */
   var s = data.seed >>> 0;
@@ -224,7 +229,7 @@
         window.alert = alerte; window.confirm = confirmer; window.prompt = demander;
         rejeuEnCours = false;
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        window.scrollTo(0, data.sy || 0);
+        replacer();
         cacherVoile(voile, rates);
         majBoutonEffacer();
         window.__melSaveRejeu = false;
@@ -232,6 +237,106 @@
       });
     }
     suivant();
+  }
+
+  /* ---------- Retour sur la page après le rejeu ----------
+     On ne revient pas pile sur la question où l'élève s'était arrêté, mais
+     au début de l'exercice qui la contient (pour relire l'énoncé), avec un
+     défilement doux. */
+  var EXOS = '.exercise,.exo-card,[id^="card-ex"]';
+  var BLOCS = '.exo-block,.ex-block,.exo,.ex,.qcm-question,.card,article,section';
+
+  function hautDoc(el) { return el.getBoundingClientRect().top + window.scrollY; }
+
+  /* Hauteur cachée en haut de l'écran par les barres collantes (progression,
+     boutons…) : on décale d'autant pour que le titre de l'exercice soit visible. */
+  function margeHaut() {
+    var m = 0, larg = window.innerWidth * 0.5, haut = window.innerHeight * 0.3;
+    var tous = document.body.getElementsByTagName('*');
+    for (var i = 0; i < tous.length; i++) {
+      var el = tous[i], cs;
+      try { cs = getComputedStyle(el); } catch (e) { continue; }
+      if (cs.position !== 'sticky' && cs.position !== 'fixed') continue;
+      if (horsSauvegarde(el) || el.closest('.mel-save-ui')) continue;
+      var t = parseFloat(cs.top);
+      if (isNaN(t) || t > 8) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < larg || r.height <= 0 || r.height > haut) continue;
+      m = Math.max(m, t + r.height);
+    }
+    return m;
+  }
+
+  /* L'exercice à rouvrir : celui de la dernière action de l'élève s'il était
+     à l'écran, sinon celui qui occupait l'écran au moment de partir. */
+  function exerciceVise(sy) {
+    var vh = window.innerHeight, docH = document.documentElement.scrollHeight;
+    function conteneur(el) {
+      if (!el || !el.closest) return null;
+      var c = el.closest(EXOS);
+      if (c) return c;
+      var b = null;
+      for (var n = el.closest(BLOCS); n; n = n.parentElement && n.parentElement.closest(BLOCS)) {
+        if (n.offsetHeight < docH * 0.8) b = n;     // le bloc le plus large qui n'est pas toute la page
+      }
+      return b;
+    }
+    for (var i = data.ev.length - 1; i >= 0; i--) {
+      var el = retrouver(data.ev[i].p);
+      if (!el || horsSauvegarde(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue;           // élément caché : on essaie l'action d'avant
+      var y = r.top + window.scrollY;
+      if (y + r.height >= sy && y <= sy + vh) { var c0 = conteneur(el); if (c0) return c0; }
+      break;                                         // l'élève avait défilé ailleurs depuis
+    }
+    var repere = sy + vh * 0.35;
+    function contient(liste) {
+      var choix = null;
+      for (var j = 0; j < liste.length; j++) {
+        var c = liste[j], h = c.offsetHeight;
+        if (!h || h >= docH * 0.8) continue;
+        var top = hautDoc(c);
+        if (top <= repere && top + h >= repere) choix = c;   // le dernier trouvé est le plus intérieur
+      }
+      return choix;
+    }
+    return contient(document.querySelectorAll(EXOS)) || contient(document.querySelectorAll(BLOCS));
+  }
+
+  var animation = null;
+  function defilerVers(y) {
+    var depart = window.scrollY;
+    y = Math.max(0, Math.min(y, document.documentElement.scrollHeight - window.innerHeight));
+    var dist = y - depart;
+    var doux = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!doux || Math.abs(dist) < 4) { window.scrollTo(0, y); return; }
+    var duree = Math.min(1100, Math.max(550, 450 + Math.abs(dist) * 0.12));
+    var t0 = null;
+    function stop() {
+      animation = null;
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.removeEventListener(t, stop, true); });
+    }
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: true }); });
+    animation = function pas(now) {
+      if (animation !== pas) return;                 // l'élève a repris la main
+      if (t0 === null) t0 = now;
+      var u = Math.min(1, (now - t0) / duree);
+      var e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      window.scrollTo(0, depart + dist * e);
+      if (u < 1) requestAnimationFrame(pas); else stop();
+    };
+    requestAnimationFrame(animation);
+  }
+
+  function replacer() {
+    if (/^#cq-/.test(location.hash)) return;          // corrections.js vise lui-même la question demandée
+    var sy = data.sy || 0, cible = sy;
+    try {
+      var ex = exerciceVise(sy);
+      if (ex) cible = hautDoc(ex) - margeHaut() - 12;
+    } catch (e) { cible = sy; }
+    defilerVers(cible);
   }
 
   /* ---------- Interface : voile, message, bouton « Effacer » ---------- */
