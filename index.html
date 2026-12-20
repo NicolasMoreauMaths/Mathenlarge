@@ -1395,11 +1395,16 @@
         /* Badge SVG container */
         .xp-badge-wrap {
             flex-shrink: 0;
-            width: 46px;
-            height: 46px;
+            width: 52px;
+            height: 52px;
             position: relative;
-            cursor: default;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
+        .xp-badge-wrap.bump svg { animation: xp-bump 0.45s cubic-bezier(0.34, 1.8, 0.64, 1); }
+        @keyframes xp-bump { 0% { transform: scale(1); } 35% { transform: scale(0.82) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
+        .xp-rank-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .xp-toast-badge svg { width: 60px; height: 60px; display: block; }
         .xp-badge-wrap svg {
             width: 100%;
             height: 100%;
@@ -2170,9 +2175,6 @@
         .badge-card.earned { border-color: transparent; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         .badge-card.earned:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(0,0,0,0.12); }
         .badge-card.locked { opacity: 0.45; }
-        .badge-card-icon { font-size: 2.2rem; line-height: 1; transition: transform 0.3s; }
-        .badge-card.locked .badge-card-icon { filter: grayscale(1) brightness(0.6); }
-        .badge-card.earned:hover .badge-card-icon { transform: scale(1.2) rotate(-5deg); }
         .badge-card-name { font-size: 0.78rem; font-weight: 800; color: var(--text); line-height: 1.3; }
         .badge-card.locked .badge-card-name { color: var(--text-muted); }
         .badge-card-desc { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); line-height: 1.4; }
@@ -2221,6 +2223,115 @@
         .badge-toast-text strong { display: block; font-size: 0.9rem; font-weight: 800; color: white; }
         .badge-toast-text span { font-size: 0.78rem; color: rgba(255,255,255,0.55); }
         .badge-toast-label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #f5c842; margin-bottom: 2px; display: block; }
+        /* ======= MÉDAILLONS DE BADGES ======= */
+        .bm {
+            --ring: #cfd6e0;
+            position: relative; flex-shrink: 0;
+            width: 64px; height: 64px; border-radius: 50%;
+            display: grid; place-items: center;
+            background: var(--bc);
+            background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--bc) 45%, white) 0%, var(--bc) 55%, color-mix(in srgb, var(--bc) 70%, black) 100%);
+            box-shadow: 0 0 0 3px var(--ring), 0 0 0 5px rgba(255,255,255,0.55),
+                        inset 0 -5px 0 rgba(0,0,0,0.18), inset 0 4px 0 rgba(255,255,255,0.3),
+                        0 6px 14px rgba(0,0,0,0.18);
+            overflow: visible; transition: transform 0.3s cubic-bezier(0.34, 1.6, 0.64, 1);
+        }
+        .bm::after {   /* reflet */
+            content: ''; position: absolute; inset: 0; border-radius: 50%;
+            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.55) 45%, transparent 60%);
+            background-size: 250% 100%; background-position: 120% 0; pointer-events: none;
+        }
+        .bm-ico { font-size: 1.95rem; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+        .bm-q { font-family: 'Fredoka One', cursive; font-size: 2rem; color: rgba(255,255,255,0.9); filter: none; }
+        .bm-rare       { --ring: #3b9fd4; }
+        .bm-epique     { --ring: #9b59d6; }
+        .bm-legendaire { --ring: #f2b705; box-shadow: 0 0 0 3px #f2b705, 0 0 0 5px #fff3b0, 0 0 18px rgba(242,183,5,0.55), inset 0 -5px 0 rgba(0,0,0,0.18), inset 0 4px 0 rgba(255,255,255,0.3); }
+        .bm-rank { background: transparent; box-shadow: none; }
+        .bm-rank::after { display: none; }
+        .bm-svg, .bm-svg svg { width: 70px; height: 70px; display: block; }
+        .bm-locked { background: #b8bcc6; box-shadow: 0 0 0 3px #d5d8de, 0 0 0 5px rgba(255,255,255,0.4), inset 0 -5px 0 rgba(0,0,0,0.12); }
+        .bm-locked .bm-ico, .bm-locked .bm-svg { filter: grayscale(1) brightness(0.75) opacity(0.55); }
+        .bm-locked.bm-rank { background: transparent; box-shadow: none; }
+        .bm-lock {
+            position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%;
+            background: var(--modal-bg, #fff); display: grid; place-items: center; font-size: 0.75rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .badge-card.earned:hover .bm { transform: scale(1.12) rotate(-6deg); }
+        .badge-card.earned:hover .bm::after { animation: bm-shine 0.9s ease; }
+        @keyframes bm-shine { from { background-position: 120% 0; } to { background-position: -60% 0; } }
+        .badge-card.earned.rar-legendaire .bm { animation: bm-glow 2.6s ease-in-out infinite; }
+        @keyframes bm-glow {
+            0%,100% { box-shadow: 0 0 0 3px #f2b705, 0 0 0 5px #fff3b0, 0 0 10px rgba(242,183,5,0.4), inset 0 -5px 0 rgba(0,0,0,0.18); }
+            50%     { box-shadow: 0 0 0 3px #f2b705, 0 0 0 5px #fff3b0, 0 0 24px rgba(242,183,5,0.85), inset 0 -5px 0 rgba(0,0,0,0.18); }
+        }
+        .badge-card.locked { opacity: 0.78; }
+        .badge-rar { font-size: 0.56rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; padding: 2px 8px; border-radius: 20px; margin-top: 4px; }
+        .rar-pill-commun     { background: rgba(140,150,165,0.15); color: #7a8494; }
+        .rar-pill-rare       { background: rgba(59,159,212,0.14);  color: #2a87bb; }
+        .rar-pill-epique     { background: rgba(155,89,214,0.14);  color: #8a46c8; }
+        .rar-pill-legendaire { background: linear-gradient(90deg, rgba(242,183,5,0.22), rgba(255,159,67,0.22)); color: #b07800; }
+        .badge-card-prog { width: 80%; height: 5px; border-radius: 10px; background: var(--bubble-border); overflow: hidden; display: block; }
+        .badge-card-prog span { display: block; height: 100%; border-radius: 10px; background: var(--badge-color, var(--primary)); }
+        .badge-card-progtxt { font-size: 0.62rem; font-weight: 800; color: var(--text-muted); margin-top: -4px; }
+
+        /* Toast de badge */
+        .badge-toast-icon .bm { width: 52px; height: 52px; }
+        .badge-toast-icon .bm-ico { font-size: 1.6rem; }
+        .badge-toast-icon .bm-svg, .badge-toast-icon .bm-svg svg { width: 58px; height: 58px; }
+        .badge-toast.show .bm { animation: bm-pop 0.7s cubic-bezier(0.34, 1.8, 0.64, 1) both; }
+        @keyframes bm-pop { 0% { transform: scale(0.2) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+        .badge-toast.toast-epique .badge-toast-label { color: #c39bff; }
+        .badge-toast.toast-rare .badge-toast-label { color: #7cc8f0; }
+
+        /* Échelle des grades */
+        .grades-intro { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+        .grades-intro strong { color: var(--text); }
+        .grades-ladder {
+            display: flex; gap: 4px; overflow-x: auto; padding: 10px 6px 10px; scroll-behavior: smooth;
+            scrollbar-width: thin;
+        }
+        .grade-step {
+            flex: 1 0 54px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+            padding: 8px 4px; border-radius: 14px; border: 1.5px solid transparent; position: relative;
+        }
+        .grade-emblem svg { width: 46px; height: 46px; display: block; }
+        .grade-name { font-size: 0.66rem; font-weight: 800; color: var(--text); white-space: nowrap; }
+        .grade-xp { font-size: 0.58rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+        .grade-todo .grade-emblem { filter: grayscale(1) opacity(0.4); }
+        .grade-todo .grade-name { color: var(--text-muted); }
+        .grade-current { background: var(--option-bg); border-color: var(--gc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gc) 20%, transparent); }
+        .grade-current .grade-emblem { animation: grade-float 2.4s ease-in-out infinite; }
+        .grade-current::after {
+            content: 'TOI'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+            background: var(--gc); color: white; font-size: 0.5rem; font-weight: 900; letter-spacing: 1px;
+            padding: 1px 6px; border-radius: 8px;
+        }
+        .grade-done::before {
+            content: '✓'; position: absolute; top: 4px; right: 6px; font-size: 0.62rem; font-weight: 900; color: #22c55e;
+        }
+        @keyframes grade-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+        /* Objectifs du moment */
+        .badges-objectives { display: flex; flex-direction: column; gap: 10px; }
+        .badge-objective {
+            display: flex; align-items: center; gap: 14px; padding: 10px 14px;
+            background: var(--option-bg); border: 1.5px solid var(--bubble-border); border-radius: 16px;
+        }
+        .badge-objective .bm { width: 46px; height: 46px; }
+        .badge-objective .bm-ico { font-size: 1.4rem; }
+        .badge-objective .bm-svg, .badge-objective .bm-svg svg { width: 50px; height: 50px; }
+        .badge-objective .bm-lock { width: 18px; height: 18px; font-size: 0.55rem; }
+        .bo-text { flex: 1; min-width: 0; }
+        .bo-name { font-size: 0.82rem; font-weight: 800; color: var(--text); }
+        .bo-how { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); margin: 1px 0 5px; }
+        .bo-bar { height: 6px; border-radius: 10px; background: var(--bubble-border); overflow: hidden; }
+        .bo-fill { height: 100%; border-radius: 10px; transition: width 0.6s ease; }
+        .bo-count { font-size: 0.62rem; font-weight: 800; color: var(--text-muted); text-align: right; margin-top: 2px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .badge-card.earned.rar-legendaire .bm, .grade-current .grade-emblem, .badge-toast.show .bm { animation: none !important; }
+        }
         @media (max-width: 768px) {
             .badges-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
             .badges-modal-content { padding: 26px 18px; }
@@ -2626,7 +2737,7 @@
         </button>
 
         <button class="badges-btn" id="badgesBtn" aria-label="Voir mes badges">
-            <span style="font-size:1.3rem">&#127885;</span>
+            <span style="font-size:1.3rem">&#x1F3C5;</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Mes badges</strong>
                 <span style="font-size:0.72rem;opacity:0.7">Succ&egrave;s &amp; r&eacute;compenses</span>
@@ -3230,6 +3341,7 @@
         const totalMin = totalSec / 60;
         const eb = (function(){ try{ return JSON.parse(localStorage.getItem('mathenlarge_badges'))||{}; }catch(e){ return {}; } })();
         const newB = (function(){ try{ return JSON.parse(localStorage.getItem('mathenlarge_badges_new'))||{}; }catch(e){ return {}; } })();
+        const alreadyEarned = Object.assign({}, eb);
         let changed = false;
 
         // Badge "Concentré" : 10 min cumulées
@@ -3256,24 +3368,11 @@
             try { localStorage.setItem('mathenlarge_badges', JSON.stringify(eb)); } catch(e) {}
             try { localStorage.setItem('mathenlarge_badges_new', JSON.stringify(newB)); } catch(e) {}
             // Afficher les toasts pour les nouveaux badges
-            const badgeToasts = [];
-            if (eb['time_10min'] && newB['time_10min']) badgeToasts.push({ icon:'&#x23F1;&#xFE0F;', name:'Concentré', desc:'10 minutes de travail cumulées !', color:'#3b9fd4' });
-            if (eb['time_1h']    && newB['time_1h'])    badgeToasts.push({ icon:'&#x1F4DA;',         name:'Bosseur',    desc:'1 heure de travail cumulée !',    color:'#7c5cbf' });
-            if (eb['time_5h']    && newB['time_5h'])    badgeToasts.push({ icon:'&#x1F9E0;',         name:'Chercheur acharné', desc:'5 heures de travail cumulées !', color:'#ff9f43' });
-            if (eb['time_immersion'] && newB['time_immersion']) badgeToasts.push({ icon:'&#x1F525;', name:'En immersion', desc:'30 minutes d\'une traite sur un fichier !', color:'#e8734a' });
-
-            badgeToasts.forEach((badge, i) => {
-                setTimeout(() => {
-                    const toast = document.getElementById('badgeToast');
-                    if (!toast) return;
-                    document.getElementById('badgeToastIcon').innerHTML = badge.icon;
-                    document.getElementById('badgeToastName').textContent = badge.name;
-                    document.getElementById('badgeToastDesc').textContent = badge.desc;
-                    toast.style.borderColor = badge.color;
-                    toast.classList.add('show');
-                    setTimeout(() => toast.classList.remove('show'), 4000);
-                }, i * 2200);
-            });
+            ['time_10min','time_1h','time_5h','time_immersion']
+                .filter(id => eb[id] && newB[id] && !alreadyEarned[id])
+                .forEach((id, i) => setTimeout(() => {
+                    if (typeof window.mlBadgeToast === 'function') window.mlBadgeToast(id);
+                }, i * 2200));
 
             // Mettre à jour le bouton badges
             setTimeout(() => {
@@ -3282,141 +3381,153 @@
         }
     }
 
+    // ============================================
+    //   BLASONS DES GRADES (SVG générés)
+    //   Chaque grade a sa matière (bois → bronze → argent → émeraude
+    //   → saphir → or → améthyste → légendaire) et une forme de plus
+    //   en plus ornée. La lettre du grade est au centre.
+    // ============================================
+    let _emblemSeq = 0;
+    function rankEmblem(i) {
+        const R = XP_RANK_STYLES[i];
+        const u = 'rk' + i + '_' + (++_emblemSeq);
+        const L = R.letter;
+        const parts = [];
+        const defs = [];
+
+        // Dégradé métal (diagonal) + reflet
+        defs.push(`<linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="${R.hi}"/><stop offset="0.5" stop-color="${R.mid}"/><stop offset="1" stop-color="${R.lo}"/></linearGradient>`);
+        defs.push(`<linearGradient id="${u}e" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="${R.mid}"/><stop offset="1" stop-color="${R.edge}"/></linearGradient>`);
+        defs.push(`<radialGradient id="${u}s" cx="0.35" cy="0.22" r="0.55">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`);
+
+        // ── Décors arrière ──
+        if (R.rays) {
+            // Rayons de lumière (légendaire)
+            let rays = '';
+            for (let k = 0; k < 16; k++) {
+                const a = k * Math.PI / 8;
+                const a1 = a - 0.09, a2 = a + 0.09;
+                rays += `M32 32 L${(32 + 31 * Math.cos(a1)).toFixed(1)} ${(32 + 31 * Math.sin(a1)).toFixed(1)} L${(32 + 31 * Math.cos(a2)).toFixed(1)} ${(32 + 31 * Math.sin(a2)).toFixed(1)}Z`;
+            }
+            defs.push(`<radialGradient id="${u}r" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0.3" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient>`);
+            parts.push(`<path d="${rays}" fill="url(#${u}r)"/>`);
+        }
+        if (R.wings) {
+            const wing = 'M17 27 C11 18 5 13 0.5 11 C1.5 15 2.5 18 1.5 21 C5 21 6.5 23 4.5 26.5 C8 26 9.5 28 7.5 31.5 C11 30.5 14 31.5 16 34 Z';
+            defs.push(`<linearGradient id="${u}w" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffcf4a"/></linearGradient>`);
+            parts.push(`<path d="${wing}" fill="url(#${u}w)" stroke="#c98a00" stroke-width="0.9" stroke-linejoin="round"/>`);
+            parts.push(`<path d="${wing}" transform="translate(64 0) scale(-1 1)" fill="url(#${u}w)" stroke="#c98a00" stroke-width="0.9" stroke-linejoin="round"/>`);
+        }
+        if (R.ribbon) {
+            parts.push(`<path d="M22 44 L15 61 L21 58 L25 63 L30 47 Z" fill="${R.ribbon[0]}" stroke="${R.ribbon[1]}" stroke-width="0.8" stroke-linejoin="round"/>`);
+            parts.push(`<path d="M42 44 L49 61 L43 58 L39 63 L34 47 Z" fill="${R.ribbon[0]}" stroke="${R.ribbon[1]}" stroke-width="0.8" stroke-linejoin="round"/>`);
+        }
+        if (R.laurel) {
+            // Couronne de laurier (feuilles le long d'un arc)
+            let leaves = '';
+            const n = R.laurel;
+            for (let side = -1; side <= 1; side += 2) {
+                for (let k = 0; k < n; k++) {
+                    const t = 0.62 + k * (1.55 / n);          // angle depuis le bas
+                    const ang = Math.PI / 2 + side * t;
+                    const x = 32 + 28 * Math.cos(ang), y = 33 + 28 * Math.sin(ang);
+                    const rot = ang * 180 / Math.PI + (side > 0 ? 90 : -90) + side * 25;
+                    leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4.6" ry="2.1" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+                }
+            }
+            parts.push(`<g fill="${R.laurelColor[0]}" stroke="${R.laurelColor[1]}" stroke-width="0.6">${leaves}</g>`);
+        }
+
+        // ── Corps du blason ──
+        const body = R.shape;
+        parts.push(`<path d="${body}" fill="url(#${u}e)"/>`);                         // tranche
+        parts.push(`<path d="${body}" fill="url(#${u}m)" transform="translate(32 32) scale(0.9) translate(-32 -32)"/>`); // face
+        parts.push(`<path d="${body}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="1.4" transform="translate(32 32) scale(0.74) translate(-32 -32)"/>`); // filet
+        if (R.dots) {
+            // Clous / pierres autour
+            let dots = '';
+            R.dots.forEach(([x, y]) => { dots += `<circle cx="${x}" cy="${y}" r="1.6"/>`; });
+            parts.push(`<g fill="${R.dotColor}" stroke="#fff" stroke-opacity="0.6" stroke-width="0.5">${dots}</g>`);
+        }
+        parts.push(`<path d="${body}" fill="url(#${u}s)" transform="translate(32 32) scale(0.9) translate(-32 -32)"/>`); // reflet
+
+        // ── Couronne ──
+        if (R.crown) {
+            parts.push(`<path d="M21 13 L19 3 L26 8 L32 0.5 L38 8 L45 3 L43 13 Z" fill="${R.crown[0]}" stroke="${R.crown[1]}" stroke-width="0.9" stroke-linejoin="round"/>`);
+            parts.push(`<circle cx="32" cy="9" r="1.7" fill="#ff4d6d"/><circle cx="25" cy="10.5" r="1.1" fill="#4dd0ff"/><circle cx="39" cy="10.5" r="1.1" fill="#4dd0ff"/>`);
+        }
+
+        // ── Lettre ──
+        const ty = R.letterY || 33;
+        parts.push(`<text x="32" y="${ty}" text-anchor="middle" dominant-baseline="central"
+            font-family="'Fredoka One', 'Nunito', sans-serif" font-size="${R.letterSize || 24}"
+            fill="${R.letterFill}" stroke="${R.letterStroke}" stroke-width="3" paint-order="stroke"
+            stroke-linejoin="round">${L}</text>`);
+
+        // ── Petites étoiles ──
+        if (R.sparkles) {
+            R.sparkles.forEach(([x, y, s]) => {
+                parts.push(`<path d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s}Z" fill="#fff" opacity="0.95"/>`);
+            });
+        }
+
+        return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grade ${L}">
+            <defs>${defs.join('')}</defs>${parts.join('')}</svg>`;
+    }
+
+    // Formes de base (centrées en 32,32)
+    const SHAPE_CIRCLE  = 'M32 8 A24 24 0 1 1 31.99 8 Z';
+    const SHAPE_SHIELD  = 'M32 6 L53 13 V30 C53 44 44 53 32 58 C20 53 11 44 11 30 V13 Z';
+    const SHAPE_HEX     = 'M32 6 L54.5 19 V45 L32 58 L9.5 45 V19 Z';
+    const SHAPE_OCT     = (function(){ let d=''; for(let k=0;k<16;k++){ const a=-Math.PI/2+k*Math.PI/8; const r=k%2?22:27; d+=(k?'L':'M')+(32+r*Math.cos(a)).toFixed(1)+' '+(32+r*Math.sin(a)).toFixed(1)+' '; } return d+'Z'; })();
+    const SHAPE_GEM     = 'M32 7 L50 17 L54 32 L44 52 L32 57 L20 52 L10 32 L14 17 Z';
+    const SHAPE_STAR    = (function(){ let d=''; for(let k=0;k<24;k++){ const a=-Math.PI/2+k*Math.PI/12; const r=k%2?19:24; d+=(k?'L':'M')+(32+r*Math.cos(a)).toFixed(1)+' '+(32+r*Math.sin(a)).toFixed(1)+' '; } return d+'Z'; })();
+
+    const XP_RANK_STYLES = [
+        { letter:'G', shape:SHAPE_CIRCLE, hi:'#d9b48a', mid:'#9a6b40', lo:'#5c3a1e', edge:'#3d2512',
+          letterFill:'#fff4e0', letterStroke:'#4a2c14',
+          dots:[[32,11],[53,32],[32,53],[11,32]], dotColor:'#6b4423' },
+        { letter:'F', shape:SHAPE_CIRCLE, hi:'#ffd2a0', mid:'#cd7f32', lo:'#7a4512', edge:'#4f2a08',
+          letterFill:'#fff3e3', letterStroke:'#6b3a0c', ribbon:['#d94a3d','#8e2219'], letterY:31 },
+        { letter:'E', shape:SHAPE_SHIELD, hi:'#ffffff', mid:'#b9c1cf', lo:'#6a7385', edge:'#454c5a',
+          letterFill:'#ffffff', letterStroke:'#4b5363', ribbon:['#3b7dd8','#1f4f96'], letterY:31 },
+        { letter:'D', shape:SHAPE_HEX, hi:'#a8ffd8', mid:'#22b573', lo:'#0b5e3a', edge:'#063d25',
+          letterFill:'#f0fff7', letterStroke:'#0a4d2f',
+          dots:[[32,11],[50.5,21.5],[50.5,42.5],[32,53],[13.5,42.5],[13.5,21.5]], dotColor:'#e8fff4' },
+        { letter:'C', shape:SHAPE_GEM, hi:'#c4e6ff', mid:'#2f80ed', lo:'#14357a', edge:'#0b2150',
+          letterFill:'#ffffff', letterStroke:'#122f6b', laurel:5, laurelColor:['#9fd8a0','#3f8a43'],
+          sparkles:[[50,12,3]] },
+        { letter:'B', shape:SHAPE_OCT, hi:'#fff6b3', mid:'#f2b705', lo:'#a86b00', edge:'#6e4500',
+          letterFill:'#fffbe8', letterStroke:'#8a5200', laurel:6, laurelColor:['#ffd54a','#a87400'],
+          sparkles:[[51,11,3.2],[12,50,2.4]] },
+        { letter:'A', shape:SHAPE_SHIELD, hi:'#f3e3ff', mid:'#9b59d6', lo:'#4b1f80', edge:'#2e1050',
+          letterFill:'#ffffff', letterStroke:'#3e1670', laurel:6, laurelColor:['#ffd54a','#a87400'],
+          crown:['#ffd54a','#a87400'], letterY:34, sparkles:[[53,20,3],[11,20,2.4]] },
+        { letter:'S', shape:SHAPE_STAR, hi:'#fffbe0', mid:'#ffb300', lo:'#e2402c', edge:'#8c1d10',
+          letterFill:'#ffffff', letterStroke:'#9c2412', rays:true, wings:true,
+          crown:['#fff1a8','#c98a00'], letterSize:22, letterY:33.5, sparkles:[[52,10,3.4],[12,52,2.8],[54,50,2.2]] },
+    ];
+
     // 8 paliers calibrés pour ~300 fichiers
     // XP max naturel : ~300*10 + ~80catégories*50 + ~80chapitres*100 ≈ 15 000 XP
     const XP_RANKS = [
-        {
-            name: 'G : Apprenti',
-            next: 100,
-            color: '#8B6542',
-            glow: 'rgba(139,101,66,0.5)',
-            badge: (c) => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs><radialGradient id="bg0" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#c4935a"/><stop offset="100%" stop-color="#6b3f1f"/></radialGradient></defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg0)" stroke="#7a4a20" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="16" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-                <text x="23" y="29" text-anchor="middle" font-size="16" fill="rgba(255,255,255,0.7)">🪨</text>
-            </svg>`
-        },
-        {
-            name: 'F : Élève',
-            next: 350,
-            color: '#cd7f32',
-            glow: 'rgba(205,127,50,0.55)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg1" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#e8a45a"/><stop offset="100%" stop-color="#a05c1a"/></radialGradient>
-                    <radialGradient id="sh1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,200,100,0.3)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg1)" stroke="#b86820" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh1)"/>
-                <path d="M23 8 L25.5 16 L34 16 L27.5 21 L30 29 L23 24 L16 29 L18.5 21 L12 16 L20.5 16Z" fill="rgba(255,220,150,0.5)" stroke="rgba(255,200,100,0.6)" stroke-width="0.8"/>
-                <text x="23" y="30" text-anchor="middle" font-size="14" fill="rgba(255,255,255,0.85)">🥉</text>
-            </svg>`
-        },
-        {
-            name: 'E : Studieux',
-            next: 900,
-            color: '#a8a8b8',
-            glow: 'rgba(168,168,184,0.55)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg2" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#d4d4e0"/><stop offset="100%" stop-color="#7a7a90"/></radialGradient>
-                    <radialGradient id="sh2" cx="40%" cy="30%" r="40%"><stop offset="0%" stop-color="rgba(255,255,255,0.4)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg2)" stroke="#9090a8" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh2)"/>
-                <polygon points="23,10 26,18 35,18 28,23.5 30.5,32 23,27 15.5,32 18,23.5 11,18 20,18" fill="rgba(255,255,255,0.35)" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
-                <text x="23" y="29" text-anchor="middle" font-size="13" fill="rgba(255,255,255,0.9)">⚔️</text>
-            </svg>`
-        },
-        {
-            name: 'D : Confirmé',
-            next: 2000,
-            color: '#c8c8dc',
-            glow: 'rgba(200,200,220,0.6)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg3" cx="50%" cy="25%" r="70%"><stop offset="0%" stop-color="#e8e8f4"/><stop offset="100%" stop-color="#9090b0"/></radialGradient>
-                    <radialGradient id="sh3" cx="35%" cy="25%" r="45%"><stop offset="0%" stop-color="rgba(255,255,255,0.6)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg3)" stroke="#a8a8c8" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh3)"/>
-                <path d="M23 10 L26 15 L32 13 L30 19 L36 22 L30 25 L32 31 L26 29 L23 34 L20 29 L14 31 L16 25 L10 22 L16 19 L14 13 L20 15Z" fill="rgba(255,255,255,0.3)" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/>
-                <text x="23" y="29" text-anchor="middle" font-size="13" fill="rgba(60,60,80,0.9)">🛡️</text>
-            </svg>`
-        },
-        {
-            name: 'C : Expert',
-            next: 4000,
-            color: '#f5c842',
-            glow: 'rgba(245,200,66,0.6)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg4" cx="50%" cy="25%" r="70%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#b8860b"/></radialGradient>
-                    <radialGradient id="sh4" cx="35%" cy="25%" r="45%"><stop offset="0%" stop-color="rgba(255,255,200,0.5)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg4)" stroke="#d4a010" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh4)"/>
-                <polygon points="23,9 25.8,17.5 35,17.5 27.6,22.5 30.4,31 23,26 15.6,31 18.4,22.5 11,17.5 20.2,17.5" fill="rgba(255,240,150,0.45)" stroke="rgba(255,220,50,0.7)" stroke-width="1"/>
-                <text x="23" y="29" text-anchor="middle" font-size="13" fill="rgba(100,60,0,0.9)">💎</text>
-            </svg>`
-        },
-        {
-            name: 'B : Savant',
-            next: 5500,
-            color: '#ffd700',
-            glow: 'rgba(255,215,0,0.7)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg5" cx="50%" cy="20%" r="75%"><stop offset="0%" stop-color="#fff0a0"/><stop offset="100%" stop-color="#c89400"/></radialGradient>
-                    <radialGradient id="sh5" cx="32%" cy="22%" r="40%"><stop offset="0%" stop-color="rgba(255,255,220,0.7)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg5)" stroke="#e0aa00" stroke-width="2"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh5)"/>
-                <circle cx="23" cy="23" r="13" fill="none" stroke="rgba(255,220,50,0.5)" stroke-width="1"/>
-                <polygon points="23,8 25.5,16.5 34.5,16.5 27.5,22 30,30 23,25 16,30 18.5,22 11.5,16.5 20.5,16.5" fill="rgba(255,240,100,0.5)" stroke="rgba(255,200,0,0.8)" stroke-width="1"/>
-                <text x="23" y="29.5" text-anchor="middle" font-size="13" fill="rgba(100,70,0,0.95)">🏆</text>
-            </svg>`
-        },
-        {
-            name: 'A : Érudit',
-            next: 8500,
-            color: '#e0d0ff',
-            glow: 'rgba(180,150,255,0.75)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg6" cx="50%" cy="20%" r="75%"><stop offset="0%" stop-color="#f0eaff"/><stop offset="100%" stop-color="#7040c0"/></radialGradient>
-                    <radialGradient id="sh6" cx="30%" cy="20%" r="45%"><stop offset="0%" stop-color="rgba(255,255,255,0.7)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                    <linearGradient id="pl6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#d0c0ff"/><stop offset="50%" stop-color="#f0e8ff"/><stop offset="100%" stop-color="#a080e0"/></linearGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg6)" stroke="#9060d0" stroke-width="2"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh6)"/>
-                <circle cx="23" cy="23" r="15" fill="none" stroke="rgba(200,170,255,0.5)" stroke-width="1" stroke-dasharray="3 3"/>
-                <polygon points="23,8 25.5,16 34,16 27.5,21.5 30,29.5 23,24.5 16,29.5 18.5,21.5 12,16 20.5,16" fill="url(#pl6)" stroke="rgba(220,200,255,0.8)" stroke-width="0.8" opacity="0.7"/>
-                <text x="23" y="29.5" text-anchor="middle" font-size="14" fill="white">👑</text>
-            </svg>`
-        },
-        {
-            name: 'S : Légende',
-            next: Infinity,
-            color: '#ff9f43',
-            glow: 'rgba(255,215,0,0.9)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg7" cx="50%" cy="20%" r="75%"><stop offset="0%" stop-color="#fff9c4"/><stop offset="40%" stop-color="#ffd700"/><stop offset="100%" stop-color="#c0392b"/></radialGradient>
-                    <radialGradient id="sh7" cx="28%" cy="20%" r="45%"><stop offset="0%" stop-color="rgba(255,255,255,0.8)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                    <linearGradient id="star7" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fff9c4"/><stop offset="50%" stop-color="#ffd700"/><stop offset="100%" stop-color="#ff9f43"/></linearGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg7)" stroke="#e0a000" stroke-width="2"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh7)"/>
-                <!-- Outer ring -->
-                <circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,220,100,0.6)" stroke-width="0.8"/>
-                <!-- 8-point star -->
-                <polygon points="23,7 24.8,15.5 32,9.5 26.5,17 35,18.8 27,22 35,25.2 26.5,27 32,34.5 24.8,30.5 23,39 21.2,30.5 14,34.5 19.5,27 11,25.2 19,22 11,18.8 19.5,17 14,9.5 21.2,15.5" fill="url(#star7)" stroke="rgba(255,200,50,0.8)" stroke-width="0.6" opacity="0.8"/>
-                <text x="23" y="29" text-anchor="middle" font-size="14" fill="rgba(80,40,0,0.95)">🌟</text>
-            </svg>`
-        }
+        { name: 'G : Apprenti', next: 100,      color: '#a87a4f', glow: 'rgba(139,101,66,0.55)',  desc: 'Tes premiers pas dans Mathenlarge.' },
+        { name: 'F : Élève',    next: 350,      color: '#cd7f32', glow: 'rgba(205,127,50,0.6)',   desc: 'Médaille de bronze : tu prends le rythme !' },
+        { name: 'E : Studieux', next: 900,      color: '#b9c1cf', glow: 'rgba(185,193,207,0.6)',  desc: 'Bouclier d’argent : le travail paie.' },
+        { name: 'D : Confirmé', next: 2000,     color: '#22b573', glow: 'rgba(34,181,115,0.6)',   desc: 'Émeraude : tes bases sont solides.' },
+        { name: 'C : Expert',   next: 4000,     color: '#2f80ed', glow: 'rgba(47,128,237,0.65)',  desc: 'Saphir et lauriers : un vrai expert.' },
+        { name: 'B : Savant',   next: 5500,     color: '#f2b705', glow: 'rgba(242,183,5,0.7)',    desc: 'Étoile d’or : peu d’élèves arrivent ici.' },
+        { name: 'A : Érudit',   next: 8500,     color: '#9b59d6', glow: 'rgba(155,89,214,0.75)',  desc: 'Améthyste couronnée : respect !' },
+        { name: 'S : Légende',  next: Infinity, color: '#ff9f43', glow: 'rgba(255,190,40,0.9)',   desc: 'Le grade ultime. Tu es une légende.' },
     ];
+    XP_RANKS.forEach((r, i) => { r.badge = () => rankEmblem(i); });
+    window.XP_RANKS_PUBLIC = XP_RANKS;
+    window.mlRankEmblem = rankEmblem;
 
     const XP_STORAGE_KEY = 'mathenlarge_xp_total';
 
@@ -5435,7 +5546,7 @@ ${clone.outerHTML}
         <div class="badges-modal-content">
             <div class="badges-modal-top-deco"></div>
             <button class="badges-close" id="badgesModalClose" aria-label="Fermer">&#x2715;</button>
-            <h2 class="badges-modal-title">&#127885; Mes badges</h2>
+            <h2 class="badges-modal-title">&#x1F3C5; Mes badges</h2>
             <p class="badges-modal-sub" id="badgesModalSub">Tes succ&egrave;s d&eacute;bloqu&eacute;s et ceux qui t&apos;attendent&hellip;</p>
             <div id="badgesModalBody"></div>
         </div>
@@ -5443,7 +5554,7 @@ ${clone.outerHTML}
 
     <!-- BADGE TOAST -->
     <div class="badge-toast" id="badgeToast" aria-live="polite" aria-atomic="true">
-        <div class="badge-toast-icon" id="badgeToastIcon">&#127885;</div>
+        <div class="badge-toast-icon" id="badgeToastIcon">&#x1F3C5;</div>
         <div class="badge-toast-text">
             <span class="badge-toast-label">Badge d&eacute;bloqu&eacute;&nbsp;!</span>
             <strong id="badgeToastName">Premier pas</strong>
@@ -5468,6 +5579,29 @@ ${clone.outerHTML}
         function markOpened(k){ var d=loadOpened(); d[k]=1; lsSet(OPENED_KEY,d); }
         function countOpened(){ return Object.keys(loadOpened()).length; }
         function openedLevels(){ return new Set(Object.keys(loadOpened()).map(function(k){return k.split(':')[0];})); }
+
+        // Drapeaux d’événements (badges débloqués par une action ponctuelle)
+        var FLAGS_KEY = 'mathenlarge_badge_flags';
+        function setFlag(id){ var f = lsGet(FLAGS_KEY); if(!f[id]){ f[id] = Date.now(); lsSet(FLAGS_KEY, f); } }
+        function hasFlag(id){ return !!lsGet(FLAGS_KEY)[id] || !!loadEarned()[id]; }
+
+        // Jours de visite (régularité)
+        var DAYS_KEY = 'mathenlarge_days';
+        function pad2(n){ return (n < 10 ? '0' : '') + n; }
+        function dayStr(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+        function recordToday(){
+            var days  = lsGet(DAYS_KEY);
+            var today = dayStr(new Date());
+            if(days[today]) return;
+            var keys = Object.keys(days).sort();
+            var last = keys[keys.length - 1];
+            if(last){
+                var gap = Math.round((new Date(today + 'T12:00:00') - new Date(last + 'T12:00:00')) / 86400000);
+                if(gap >= 7) setFlag('comeback');
+            }
+            days[today] = 1;
+            lsSet(DAYS_KEY, days);
+        }
 
         // Proxy XP + rang depuis le localStorage du script principal
         function getXP(){ try{ return parseInt(localStorage.getItem('mathenlarge_xp_total'))||0; }catch(e){ return 0; } }
@@ -5553,168 +5687,301 @@ ${clone.outerHTML}
 
         // ─────────────────────────────────────────────
         //  DÉFINITION DES BADGES
-        //  RÈGLE : pas d'apostrophe dans les strings JS
-        //  Utiliser des entités HTML ou reformuler
+        //  RÈGLE : pas d'apostrophe droite dans les strings JS
+        //  Utiliser l'apostrophe typographique ’ ou une entité HTML
+        //  rar   : commun | rare | epique | legendaire
+        //  secret: nom et description cachés tant que le badge n’est pas obtenu
+        //  rank  : indice du grade dont le blason sert d’icône
+        //  prog  : function() → [valeur actuelle, objectif] (barre de progression)
         // ─────────────────────────────────────────────
+        function streakDays(){
+            var days = lsGet(DAYS_KEY), d = new Date(), n = 0;
+            while(days[dayStr(d)]){ n++; d.setDate(d.getDate() - 1); }
+            return n;
+        }
+        function countDays(){ return Object.keys(lsGet(DAYS_KEY)).length; }
+        function timeMin(){ try{ return Math.floor((parseInt(localStorage.getItem('mathenlarge_time_total_sec'))||0)/60); }catch(e){ return 0; } }
+        function countEarned(){ return Object.keys(loadEarned()).length; }
+
         var BADGE_DEFS = [
             // ── Premiers pas ──
-            { id:'first_open',     icon:'&#x1F680;', name:'Premier pas',
+            { id:'first_open',     icon:'&#x1F680;', name:'Premier pas', rar:'commun',
               desc:'Tu as ouvert ton premier chapitre.',
               how:'Clique sur un chapitre disponible.',
               color:'#7c5cbf', cat:'Premiers pas' },
-            { id:'first_link',     icon:'&#x1F440;', name:'Curieux !',
+            { id:'first_link',     icon:'&#x1F440;', name:'Curieux !', rar:'commun',
               desc:'Tu as cliqué sur ta première ressource.',
               how:'Ouvre une leçon, un exercice ou un exerciseur.',
               color:'#3b9fd4', cat:'Premiers pas' },
-            { id:'first_complete', icon:'&#x2705;',  name:'En route !',
+            { id:'first_complete', icon:'&#x2705;',  name:'En route !', rar:'commun',
               desc:'Tu as complété ton premier chapitre en entier.',
               how:'Visite tous les liens disponibles dans un chapitre.',
               color:'#22c55e', cat:'Premiers pas' },
-            { id:'first_lecon',    icon:'&#x1F4D6;', name:'Studieux',
+            { id:'first_lecon',    icon:'&#x1F4D6;', name:'Studieux', rar:'commun',
               desc:'Tu as lu ta première leçon.',
               how:'Ouvre une leçon depuis un chapitre.',
               color:'#3b9fd4', cat:'Premiers pas' },
-            { id:'first_exerciseur',icon:'&#x1F3AE;',name:'Joueur !',
+            { id:'first_exerciseur',icon:'&#x1F3AE;',name:'Joueur !', rar:'commun',
               desc:'Tu as lancé ton premier exerciseur interactif.',
               how:'Ouvre un exerciseur depuis un chapitre.',
               color:'#d4a017', cat:'Premiers pas' },
 
             // ── Exploration ──
-            { id:'open_5',         icon:'&#x1F5FA;', name:'Explorateur',
+            { id:'open_5',         icon:'&#x1F5FA;&#xFE0F;', name:'Explorateur', rar:'commun',
               desc:'5 chapitres ouverts.',
               how:'Clique sur 5 chapitres différents.',
+              prog:function(){ return [countOpened(), 5]; },
               color:'#e8734a', cat:'Exploration' },
-            { id:'open_20',        icon:'&#x1F30D;', name:'Grand voyageur',
+            { id:'open_20',        icon:'&#x1F30D;', name:'Grand voyageur', rar:'rare',
               desc:'20 chapitres ouverts.',
               how:'Clique sur 20 chapitres différents.',
+              prog:function(){ return [countOpened(), 20]; },
               color:'#e8734a', cat:'Exploration' },
-            { id:'all_levels',     icon:'&#x1F3AD;', name:'Touche-à-tout',
+            { id:'all_levels',     icon:'&#x1F3AD;', name:'Touche-à-tout', rar:'rare',
               desc:'Un chapitre exploré dans chaque niveau.',
               how:'Ouvre au moins un chapitre par niveau (6e, 5e, 4e, 3e, 2nde, 1ère TC).',
+              prog:function(){ return [openedLevels().size, Object.keys(window.niveaux||{}).length || 6]; },
               color:'#d4a017', cat:'Exploration' },
-            { id:'open_all_levels_complete', icon:'&#x1F31E;', name:'Complet',
+            { id:'open_all_levels_complete', icon:'&#x1F31E;', name:'Complet', rar:'epique',
               desc:'Au moins un chapitre complété dans chaque niveau.',
               how:'Complète un chapitre dans les 6 niveaux.',
+              prog:function(){ return [completedLevels().size, Object.keys(window.niveaux||{}).length || 6]; },
               color:'#f5c842', cat:'Exploration' },
 
             // ── Complétion ──
-            { id:'complete_3',     icon:'&#x1F4DA;', name:'Appliqué',
+            { id:'complete_3',     icon:'&#x1F4DA;', name:'Appliqué', rar:'rare',
               desc:'3 chapitres entièrement complétés.',
               how:'Visite tous les liens de 3 chapitres.',
+              prog:function(){ return [countCompleted(), 3]; },
               color:'#22c55e', cat:'Complétion' },
-            { id:'complete_10',    icon:'&#x1F4AA;', name:'Acharné',
+            { id:'complete_10',    icon:'&#x1F4AA;', name:'Acharné', rar:'epique',
               desc:'10 chapitres entièrement complétés.',
               how:'Visite tous les liens de 10 chapitres.',
+              prog:function(){ return [countCompleted(), 10]; },
               color:'#22c55e', cat:'Complétion' },
-            { id:'complete_25',    icon:'&#x1F3C6;', name:'Champion',
+            { id:'complete_25',    icon:'&#x1F3C6;', name:'Champion', rar:'legendaire',
               desc:'25 chapitres entièrement complétés.',
               how:'Visite tous les liens de 25 chapitres.',
+              prog:function(){ return [countCompleted(), 25]; },
               color:'#f5c842', cat:'Complétion' },
-            { id:'complete_level', icon:'&#x1F393;', name:'Maître d&#x27;un niveau',
+            { id:'complete_level', icon:'&#x1F393;', name:'Maître d&#x27;un niveau', rar:'legendaire',
               desc:'Tous les chapitres d&#x27;un niveau terminés.',
               how:'Complète entièrement un niveau.',
               color:'#7c5cbf', cat:'Complétion' },
-            { id:'links_10',       icon:'&#x1F517;', name:'Bien actif',
+            { id:'links_10',       icon:'&#x1F517;', name:'Bien actif', rar:'commun',
               desc:'10 ressources différentes visitées au total.',
               how:'Clique sur 10 liens (leçons, exercices, exerciseurs).',
+              prog:function(){ return [countVisitedLinks(), 10]; },
               color:'#3b9fd4', cat:'Complétion' },
-            { id:'links_50',       icon:'&#x1F4AB;', name:'Infatigable',
+            { id:'links_50',       icon:'&#x1F4AB;', name:'Infatigable', rar:'rare',
               desc:'50 ressources différentes visitées au total.',
               how:'Clique sur 50 liens au total.',
+              prog:function(){ return [countVisitedLinks(), 50]; },
               color:'#7c5cbf', cat:'Complétion' },
-            { id:'exerciseurs_5',  icon:'&#x1F3AF;', name:'Pro des exerciseurs',
+            { id:'links_100',      icon:'&#x1F4AF;', name:'Centurion', rar:'epique',
+              desc:'100 ressources différentes visitées. Cent pour cent motivé !',
+              how:'Visite 100 ressources différentes.',
+              prog:function(){ return [countVisitedLinks(), 100]; },
+              color:'#e5484d', cat:'Complétion' },
+            { id:'exerciseurs_5',  icon:'&#x1F3AF;', name:'Pro des exerciseurs', rar:'commun',
               desc:'5 exerciseurs interactifs lancés.',
               how:'Lance 5 exerciseurs différents.',
+              prog:function(){ return [countExerciseurs(), 5]; },
               color:'#d4a017', cat:'Complétion' },
-            { id:'lecons_5',       icon:'&#x1F4DD;', name:'Lecteur assidu',
+            { id:'exerciseurs_20', icon:'&#x1F916;', name:'Machine à calculer', rar:'rare',
+              desc:'20 exerciseurs interactifs lancés. Bip bip, calcul terminé !',
+              how:'Lance 20 exerciseurs différents.',
+              prog:function(){ return [countExerciseurs(), 20]; },
+              color:'#0ea5a4', cat:'Complétion' },
+            { id:'lecons_5',       icon:'&#x1F4DD;', name:'Lecteur assidu', rar:'commun',
               desc:'5 leçons consultées.',
               how:'Ouvre 5 leçons différentes.',
+              prog:function(){ return [countLecons(), 5]; },
               color:'#3b9fd4', cat:'Complétion' },
+            { id:'lecons_20',      icon:'&#x1F42D;', name:'Rat de bibliothèque', rar:'rare',
+              desc:'20 leçons consultées. Tu dévores les cours !',
+              how:'Ouvre 20 leçons différentes.',
+              prog:function(){ return [countLecons(), 20]; },
+              color:'#8b6f47', cat:'Complétion' },
+
+            // ── Régularité ──
+            { id:'streak_3',       icon:'&#x1F4C5;', name:'Sur ta lancée', rar:'rare',
+              desc:'3 jours de suite sur Mathenlarge.',
+              how:'Viens travailler 3 jours d’affilée.',
+              prog:function(){ return [streakDays(), 3]; },
+              color:'#ff7a45', cat:'Régularité' },
+            { id:'streak_7',       icon:'&#x1F682;', name:'Inarrêtable', rar:'epique',
+              desc:'7 jours de suite ! Rien ne peut t’arrêter.',
+              how:'Viens travailler 7 jours d’affilée.',
+              prog:function(){ return [streakDays(), 7]; },
+              color:'#e5484d', cat:'Régularité' },
+            { id:'days_10',        icon:'&#x1F5D3;&#xFE0F;', name:'Fidèle au poste', rar:'rare',
+              desc:'Tu es venu(e) travailler 10 jours différents.',
+              how:'Reviens sur le site 10 jours différents.',
+              prog:function(){ return [countDays(), 10]; },
+              color:'#3b9fd4', cat:'Régularité' },
+            { id:'days_30',        icon:'&#x1F3DB;&#xFE0F;', name:'Pilier de Mathenlarge', rar:'legendaire',
+              desc:'30 jours différents de travail. Respect !',
+              how:'Reviens sur le site 30 jours différents.',
+              prog:function(){ return [countDays(), 30]; },
+              color:'#c9a84c', cat:'Régularité' },
+            { id:'weekend',        icon:'&#x1F6CB;&#xFE0F;', name:'Week-end matheux', rar:'commun',
+              desc:'Des maths le week-end, quelle motivation !',
+              how:'Viens sur le site un samedi ou un dimanche.',
+              color:'#22c55e', cat:'Régularité' },
+            { id:'comeback',       icon:'&#x1F9B8;', name:'Le grand retour', rar:'rare',
+              desc:'Tu es revenu(e) après une longue pause. Content de te revoir !',
+              how:'Reviens sur le site après au moins une semaine d’absence.',
+              color:'#7c5cbf', cat:'Régularité' },
 
             // ── XP ──
-            { id:'xp_100',         icon:'&#x26A1;',  name:'Motivé',
+            { id:'xp_100',         icon:'&#x26A1;',  name:'Motivé', rar:'commun',
               desc:'100 XP atteints.',
               how:'Accumule 100 XP en visitant des ressources.',
+              prog:function(){ return [getXP(), 100]; },
               color:'#f5c842', cat:'XP' },
-            { id:'xp_500',         icon:'&#x1F525;', name:'En feu',
+            { id:'xp_500',         icon:'&#x1F525;', name:'En feu', rar:'rare',
               desc:'500 XP atteints.',
               how:'Accumule 500 XP.',
-              color:'#f5c842', cat:'XP' },
-            { id:'xp_2000',        icon:'&#x1F9E0;', name:'Passionné',
+              prog:function(){ return [getXP(), 500]; },
+              color:'#ff7a45', cat:'XP' },
+            { id:'xp_2000',        icon:'&#x1F9E0;', name:'Passionné', rar:'epique',
               desc:'2 000 XP atteints.',
               how:'Accumule 2 000 XP.',
-              color:'#f5c842', cat:'XP' },
-            { id:'xp_5000',        icon:'&#x1F31F;', name:'Légende vivante',
+              prog:function(){ return [getXP(), 2000]; },
+              color:'#ec4899', cat:'XP' },
+            { id:'xp_5000',        icon:'&#x1F31F;', name:'Légende vivante', rar:'legendaire',
               desc:'5 000 XP atteints.',
               how:'Accumule 5 000 XP.',
+              prog:function(){ return [getXP(), 5000]; },
               color:'#ff9f43', cat:'XP' },
 
             // ── Rang ──
-            { id:'rank_studieux',  icon:'&#x2694;&#xFE0F;', name:'Rang E : Studieux',
+            { id:'rank_studieux',  rank:2, name:'Rang E : Studieux', rar:'rare',
               desc:'Tu as atteint le rang E : Studieux.',
               how:'Atteins 350 XP.',
-              color:'#a8a8b8', cat:'Rang' },
-            { id:'rank_expert',    icon:'&#x1F48E;', name:'Rang C : Expert',
+              prog:function(){ return [getXP(), 350]; },
+              color:'#9aa3b2', cat:'Rang' },
+            { id:'rank_expert',    rank:4, name:'Rang C : Expert', rar:'epique',
               desc:'Tu as atteint le rang C : Expert.',
               how:'Atteins 2 000 XP.',
-              color:'#f5c842', cat:'Rang' },
-            { id:'rank_legende',   icon:'&#x1F451;', name:'Rang S : Légende',
+              prog:function(){ return [getXP(), 2000]; },
+              color:'#2f80ed', cat:'Rang' },
+            { id:'rank_legende',   rank:7, name:'Rang S : Légende', rar:'legendaire',
               desc:'Tu as atteint le rang maximum : S : Légende !',
               how:'Atteins 8 500 XP.',
+              prog:function(){ return [getXP(), 8500]; },
               color:'#ff9f43', cat:'Rang' },
 
+            // ── Temps de travail ──
+            { id:'time_10min',   icon:'&#x23F1;&#xFE0F;', name:'Concentré', rar:'commun',
+              desc:'10 minutes de travail cumulées sur les ressources.',
+              how:'Passe du temps sur les leçons et exercices.',
+              prog:function(){ return [timeMin(), 10]; },
+              color:'#3b9fd4', cat:'Temps' },
+            { id:'time_1h',      icon:'&#x231B;',        name:'Bosseur', rar:'rare',
+              desc:'1 heure de travail cumulée au total.',
+              how:'Continue de travailler régulièrement sur le site.',
+              prog:function(){ return [timeMin(), 60]; },
+              color:'#7c5cbf', cat:'Temps' },
+            { id:'time_5h',      icon:'&#x1F9D7;',        name:'Chercheur acharné', rar:'epique',
+              desc:'5 heures de travail cumulées.',
+              how:'Accumule 5h de travail sur les ressources.',
+              prog:function(){ return [timeMin(), 300]; },
+              color:'#ff9f43', cat:'Temps' },
+            { id:'time_immersion', icon:'&#x1F93F;',      name:'En immersion', rar:'rare',
+              desc:'30 minutes d’une traite sur un seul fichier.',
+              how:'Reste au moins 30 min sur une ressource sans revenir en arrière.',
+              color:'#0ea5e9', cat:'Temps' },
+
+            // ── Curiosités mathématiques ──
+            { id:'pi_day',         icon:'&#x1F967;', name:'Jour de &#x03C0;', rar:'epique',
+              desc:'Tu es venu(e) le 14 mars, journée mondiale de &#x03C0; (3,14) !',
+              how:'Viens sur le site le jour de &#x03C0;… (indice : 3/14).',
+              color:'#c9a84c', cat:'Curiosités' },
+            { id:'fibonacci_day',  icon:'&#x1F41A;', name:'Jour de Fibonacci', rar:'epique',
+              desc:'Tu es venu(e) le 23 novembre (11/23 : 1, 1, 2, 3).',
+              how:'Viens le jour où la date suit la suite de Fibonacci (1, 1, 2, 3…).',
+              color:'#e8734a', cat:'Curiosités' },
+            { id:'palindrome',     icon:'&#x1FA9E;', name:'Heure miroir', rar:'rare',
+              desc:'Tu étais là à une heure palindrome, comme 12:21 !',
+              how:'Certaines heures se lisent dans les deux sens… sois là pile à ce moment.',
+              color:'#14b8a6', cat:'Curiosités' },
+            { id:'night_owl',      icon:'&#x1F989;', name:'Hibou de nuit', rar:'rare',
+              desc:'Tu as travaillé après 22h.',
+              how:'Visite le site après 22h.',
+              color:'#7c5cbf', cat:'Curiosités' },
+            { id:'early_bird',     icon:'&#x1F305;', name:'Lève-tôt', rar:'rare',
+              desc:'Tu as travaillé avant 7h du matin.',
+              how:'Visite le site avant 7h.',
+              color:'#e8734a', cat:'Curiosités' },
+
             // ── Spéciaux ──
-            { id:'margot_user',    icon:'&#x1F98A;', name:'Ami de Margot',
+            { id:'margot_user',    icon:'&#x1F98A;', name:'Ami de Margot', rar:'commun',
               desc:'Tu as utilisé Margot pour la première fois.',
               how:'Envoie un message à Margot depuis la sidebar.',
               color:'#d4a017', cat:'Spéciaux' },
-            { id:'night_owl',      icon:'&#x1F989;', name:'Hibou de nuit',
-              desc:'Tu as travaillé après 22h.',
-              how:'Visite le site après 22h.',
-              color:'#7c5cbf', cat:'Spéciaux' },
-            { id:'early_bird',     icon:'&#x1F305;', name:'Lève-tôt',
-              desc:'Tu as travaillé avant 7h du matin.',
-              how:'Visite le site avant 7h.',
-              color:'#e8734a', cat:'Spéciaux' },
-            { id:'brevet_warrior', icon:'&#x1F4CB;', name:'Candidat au brevet',
+            { id:'brevet_warrior', icon:'&#x1F4CB;', name:'Candidat au brevet', rar:'commun',
               desc:'Tu as ouvert un sujet de brevet.',
               how:'Ouvre le chapitre Brevet (3ème).',
               color:'#5cba7d', cat:'Spéciaux' },
-            { id:'dark_mode',      icon:'&#x1F319;', name:'Côté obscur',
+            { id:'dark_mode',      icon:'&#x1F319;', name:'Côté obscur', rar:'commun',
               desc:'Tu as activé le mode sombre.',
               how:'Clique sur le bouton lune en haut de la sidebar.',
-              color:'#7c5cbf', cat:'Spéciaux' },
-            { id:'search_used',    icon:'&#x1F50D;', name:'Chercheur',
+              color:'#4b5563', cat:'Spéciaux' },
+            { id:'search_used',    icon:'&#x1F50D;', name:'Chercheur', rar:'commun',
               desc:'Tu as utilisé la barre de recherche.',
               how:'Tape quelque chose dans la barre de recherche.',
               color:'#3b9fd4', cat:'Spéciaux' },
-            { id:'nombre_or',      icon:'&#x1F341;', name:'Nombre d&#x27;or',
-              desc:'Tu as découvert quelque chose de rare...',
-              how:'Ouvre le site au bon moment.',
-              color:'#c9a84c', cat:'Spéciaux' },
-            { id:'pi_sequence',    icon:'&#x1F9FF;', name:'&#x03C0;',
-              desc:'&#x2014; &#x2014; &#x2014;',
-              how:'???',
-              color:'#7c5cbf', cat:'Spéciaux' },
+            { id:'collect_10',     icon:'&#x1F9FA;', name:'Collectionneur', rar:'rare',
+              desc:'10 badges dans ta collection.',
+              how:'Débloque 10 badges.',
+              prog:function(){ return [countEarned(), 10]; },
+              color:'#f59e0b', cat:'Spéciaux' },
+            { id:'collect_25',     icon:'&#x1F575;&#xFE0F;', name:'Chasseur de badges', rar:'epique',
+              desc:'25 badges débloqués. Rien ne t’échappe !',
+              how:'Débloque 25 badges.',
+              prog:function(){ return [countEarned(), 25]; },
+              color:'#8b5cf6', cat:'Spéciaux' },
 
-            // ── Temps de travail ──
-            { id:'time_10min',   icon:'&#x23F1;&#xFE0F;', name:'Concentré',
-              desc:'10 minutes de travail cumulées sur les ressources.',
-              how:'Passe du temps sur les leçons et exercices.',
-              color:'#3b9fd4', cat:'Temps' },
-            { id:'time_1h',      icon:'&#x1F4DA;',        name:'Bosseur',
-              desc:'1 heure de travail cumulée au total.',
-              how:'Continue de travailler régulièrement sur le site.',
-              color:'#7c5cbf', cat:'Temps' },
-            { id:'time_5h',      icon:'&#x1F9E0;',        name:'Chercheur acharné',
-              desc:'5 heures de travail cumulées.',
-              how:'Accumule 5h de travail sur les ressources.',
-              color:'#ff9f43', cat:'Temps' },
-            { id:'time_immersion', icon:'&#x1F525;',      name:'En immersion',
-              desc:'30 minutes d\'une traite sur un seul fichier.',
-              how:'Reste au moins 30 min sur une ressource sans revenir en arrière.',
-              color:'#e8734a', cat:'Temps' },
+            // ── Secrets ──
+            { id:'pi_sequence',    icon:'&#x1F9FF;', name:'&#x03C0;', rar:'epique', secret:true,
+              desc:'Tu connais le début de &#x03C0; par cœur : 3, 1, 4 !',
+              how:'Certains nombres ouvrent des portes secrètes… Le plus célèbre commence par 3.',
+              color:'#7c5cbf', cat:'Secrets' },
+            { id:'euler',          icon:'&#x1F300;', name:'Le nombre e', rar:'epique', secret:true,
+              desc:'Tu as tapé 2, 7, 1, 8 : les premiers chiffres du nombre e d’Euler !',
+              how:'π n’est pas le seul nombre célèbre… Un autre commence par 2,7.',
+              color:'#0ea5a4', cat:'Secrets' },
+            { id:'nombre_or',      icon:'&#x1F341;', name:'Nombre d&#x27;or', rar:'legendaire', secret:true,
+              desc:'Tu étais là à 16h18 : comme le nombre d’or 1,618… !',
+              how:'Ouvre le site au bon moment. Le nombre d’or vaut environ 1,618…',
+              color:'#c9a84c', cat:'Secrets' },
+            { id:'tapoteur',       icon:'&#x1F446;', name:'Tapoteur fou', rar:'rare', secret:true,
+              desc:'Tu as tapoté 10 fois sur ton blason de grade. Ça chatouille !',
+              how:'Ton blason de grade aime qu’on s’occupe de lui…',
+              color:'#ec4899', cat:'Secrets' },
         ];
+        var BADGE_BY_ID = {};
+        BADGE_DEFS.forEach(function(b){ BADGE_BY_ID[b.id] = b; });
+
+        var RAR_LABEL = { commun:'Commun', rare:'Rare', epique:'Épique', legendaire:'Légendaire' };
+
+        // Médaillon visuel d’un badge (cartes, toast)
+        function medalHTML(b, isEarned){
+            var rar = b.rar || 'commun';
+            var inner;
+            if(b.rank !== undefined && typeof window.mlRankEmblem === 'function'){
+                inner = '<span class="bm-svg">' + window.mlRankEmblem(b.rank) + '</span>';
+            } else if(b.secret && !isEarned){
+                inner = '<span class="bm-ico bm-q">?</span>';
+            } else {
+                inner = '<span class="bm-ico">' + b.icon + '</span>';
+            }
+            return '<span class="bm bm-' + rar + (isEarned ? '' : ' bm-locked') + (b.rank !== undefined ? ' bm-rank' : '') +
+                   '" style="--bc:' + (b.color || '#7c5cbf') + '">' + inner +
+                   (isEarned ? '' : '<span class="bm-lock" aria-hidden="true">&#x1F512;</span>') + '</span>';
+        }
 
         // ─────────────────────────────────────────────
         //  ÉVALUATION DES CONDITIONS
@@ -5724,27 +5991,36 @@ ${clone.outerHTML}
             var opened    = countOpened();
             var completed = countCompleted();
             var links     = countVisitedLinks();
-            var earned    = loadEarned();
-            var h         = new Date().getHours();
             var levComp   = completedLevels();
+            var nbNiv     = Object.keys(window.niveaux || {}).length || 6;
+            var nbEarned  = countEarned();
             return {
                 'first_open':             opened >= 1,
-                'first_link':             hasAnyLink(),
+                'first_link':             hasAnyLink() || hasFlag('first_link'),
                 'first_complete':         completed >= 1,
                 'first_lecon':            countLecons() >= 1,
                 'first_exerciseur':       countExerciseurs() >= 1,
                 'open_5':                 opened >= 5,
                 'open_20':                opened >= 20,
-                'all_levels':             openedLevels().size >= Object.keys(niveaux).length,
-                'open_all_levels_complete': levComp.size >= Object.keys(niveaux).length,
+                'all_levels':             openedLevels().size >= nbNiv,
+                'open_all_levels_complete': levComp.size >= nbNiv,
                 'complete_3':             completed >= 3,
                 'complete_10':            completed >= 10,
                 'complete_25':            completed >= 25,
                 'complete_level':         checkLevelComplete(),
                 'links_10':               links >= 10,
                 'links_50':               links >= 50,
+                'links_100':              links >= 100,
                 'exerciseurs_5':          countExerciseurs() >= 5,
+                'exerciseurs_20':         countExerciseurs() >= 20,
                 'lecons_5':               countLecons() >= 5,
+                'lecons_20':              countLecons() >= 20,
+                'streak_3':               streakDays() >= 3,
+                'streak_7':               streakDays() >= 7,
+                'days_10':                countDays() >= 10,
+                'days_30':                countDays() >= 30,
+                'weekend':                hasFlag('weekend'),
+                'comeback':               hasFlag('comeback'),
                 'xp_100':                 xp >= 100,
                 'xp_500':                 xp >= 500,
                 'xp_2000':                xp >= 2000,
@@ -5752,18 +6028,25 @@ ${clone.outerHTML}
                 'rank_studieux':          getRankIdx(xp) >= 1,
                 'rank_expert':            getRankIdx(xp) >= 3,
                 'rank_legende':           getRankIdx(xp) >= 6,
-                'margot_user':            !!earned['margot_user'],
-                'night_owl':              (h >= 22 || h < 1) || !!earned['night_owl'],
-                'early_bird':             (h >= 5  && h < 7) || !!earned['early_bird'],
-                'brevet_warrior':         !!earned['brevet_warrior'],
-                'dark_mode':              !!earned['dark_mode'],
-                'search_used':            !!earned['search_used'],
-                'nombre_or':              !!earned['nombre_or'],
-                'pi_sequence':            !!earned['pi_sequence'],
-                'time_10min':             !!earned['time_10min'],
-                'time_1h':                !!earned['time_1h'],
-                'time_5h':                !!earned['time_5h'],
-                'time_immersion':         !!earned['time_immersion'],
+                'time_10min':             hasFlag('time_10min'),
+                'time_1h':                hasFlag('time_1h'),
+                'time_5h':                hasFlag('time_5h'),
+                'time_immersion':         hasFlag('time_immersion'),
+                'pi_day':                 hasFlag('pi_day'),
+                'fibonacci_day':          hasFlag('fibonacci_day'),
+                'palindrome':             hasFlag('palindrome'),
+                'night_owl':              hasFlag('night_owl'),
+                'early_bird':             hasFlag('early_bird'),
+                'margot_user':            hasFlag('margot_user'),
+                'brevet_warrior':         hasFlag('brevet_warrior'),
+                'dark_mode':              hasFlag('dark_mode'),
+                'search_used':            hasFlag('search_used'),
+                'collect_10':             nbEarned >= 10,
+                'collect_25':             nbEarned >= 25,
+                'pi_sequence':            hasFlag('pi_sequence'),
+                'euler':                  hasFlag('euler'),
+                'nombre_or':              hasFlag('nombre_or'),
+                'tapoteur':               hasFlag('tapoteur'),
             };
         }
 
@@ -5773,15 +6056,22 @@ ${clone.outerHTML}
         function checkAndAward(){
             var earned   = loadEarned();
             var newB     = loadNew();
-            var cond     = evalConditions();
             var toNotify = [];
-            BADGE_DEFS.forEach(function(b){
-                if(!earned[b.id] && cond[b.id]){
-                    earned[b.id] = Date.now();
-                    newB[b.id]   = 1;
-                    toNotify.push(b);
-                }
-            });
+            // Plusieurs passes : un badge obtenu peut en débloquer un autre (collection)
+            for(var pass = 0; pass < 3; pass++){
+                var cond  = evalConditions();
+                var added = 0;
+                BADGE_DEFS.forEach(function(b){
+                    if(!earned[b.id] && cond[b.id]){
+                        earned[b.id] = Date.now();
+                        newB[b.id]   = 1;
+                        toNotify.push(b);
+                        added++;
+                    }
+                });
+                if(!added) break;
+                saveEarned(earned);
+            }
             if(toNotify.length > 0){
                 saveEarned(earned);
                 saveNew(newB);
@@ -5798,13 +6088,20 @@ ${clone.outerHTML}
         function showToast(badge){
             var toast = document.getElementById('badgeToast');
             if(!toast) return;
-            document.getElementById('badgeToastIcon').innerHTML = badge.icon;
-            document.getElementById('badgeToastName').textContent = badge.name;
-            document.getElementById('badgeToastDesc').textContent = badge.desc;
+            document.getElementById('badgeToastIcon').innerHTML = medalHTML(badge, true);
+            document.getElementById('badgeToastName').innerHTML = badge.name;
+            document.getElementById('badgeToastDesc').innerHTML = badge.desc;
+            var lab = toast.querySelector('.badge-toast-label');
+            if(lab) lab.innerHTML = 'Badge ' + (RAR_LABEL[badge.rar] || '').toLowerCase() + ' d&eacute;bloqu&eacute;&nbsp;!';
+            toast.className = 'badge-toast toast-' + (badge.rar || 'commun');
             toast.style.borderColor = badge.color || '#f5c842';
+            void toast.offsetWidth;
             toast.classList.add('show');
-            setTimeout(function(){ toast.classList.remove('show'); }, 4000);
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(function(){ toast.classList.remove('show'); }, 4000);
         }
+        // Accessible depuis le script principal (badges de temps)
+        window.mlBadgeToast = function(id){ if(BADGE_BY_ID[id]) showToast(BADGE_BY_ID[id]); };
 
         // ─────────────────────────────────────────────
         //  BARRES DE PROGRESSION PAR NIVEAU
@@ -5845,7 +6142,7 @@ ${clone.outerHTML}
         // ─────────────────────────────────────────────
         function updateBtn(){
             var earned   = loadEarned();
-            var count    = Object.keys(earned).length;
+            var count    = BADGE_DEFS.filter(function(b){ return !!earned[b.id]; }).length;
             var newCount = Object.keys(loadNew()).length;
             var btn = document.getElementById('badgesBtnCount');
             if(!btn) return;
@@ -5853,36 +6150,88 @@ ${clone.outerHTML}
             btn.style.background = newCount > 0 ? '#f5c842' : '';
             btn.style.color      = newCount > 0 ? '#6b4800' : '';
         }
+        window.updateBtn = updateBtn;
 
         // ─────────────────────────────────────────────
         //  MODALE
         // ─────────────────────────────────────────────
-        function openModal(){
+        function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F'); }
+
+        // Échelle des grades (G → S)
+        function gradesHTML(){
+            var ranks = window.XP_RANKS_PUBLIC;
+            if(!ranks || typeof window.mlRankEmblem !== 'function') return '';
+            var xp = getXP();
+            var cur = 0;
+            for(var i = 0; i < ranks.length - 1; i++){ if(xp >= ranks[i].next) cur = i + 1; }
+            var html = '<div class="badges-section-title">Les grades <span style="font-weight:600;opacity:0.6">(' + (cur + 1) + '/' + ranks.length + ')</span></div>';
+            var next = ranks[cur + 1];
+            html += '<div class="grades-intro">Tu es <strong style="color:' + ranks[cur].color + '">' + ranks[cur].name + '</strong>' +
+                    (next ? ' &mdash; encore <strong>' + fmt(ranks[cur].next - xp) + ' XP</strong> pour devenir ' + next.name + '.' : ' &mdash; le grade le plus haut. Bravo&nbsp;!') + '</div>';
+            html += '<div class="grades-ladder">';
+            ranks.forEach(function(r, i){
+                var from = i === 0 ? 0 : ranks[i - 1].next;
+                var state = i < cur ? 'done' : (i === cur ? 'current' : 'todo');
+                html += '<div class="grade-step grade-' + state + '" style="--gc:' + r.color + '" title="' + r.name + ' : ' + r.desc + '">' +
+                        '<div class="grade-emblem">' + window.mlRankEmblem(i) + '</div>' +
+                        '<div class="grade-name">' + r.name.split(' : ')[1] + '</div>' +
+                        '<div class="grade-xp">' + fmt(from) + ' XP</div>' +
+                        '</div>';
+            });
+            html += '</div>';
+            return html;
+        }
+
+        // Objectifs du moment : les 3 badges verrouillés les plus proches
+        function objectivesHTML(earned){
+            var list = [];
+            BADGE_DEFS.forEach(function(b){
+                if(earned[b.id] || !b.prog || b.secret) return;
+                var p = b.prog(); var ratio = p[1] > 0 ? p[0] / p[1] : 0;
+                if(ratio > 0 && ratio < 1) list.push({ b:b, p:p, r:ratio });
+            });
+            list.sort(function(a, c){ return c.r - a.r; });
+            list = list.slice(0, 3);
+            if(!list.length) return '';
+            var html = '<div class="badges-section-title">&#x1F3AF; Tes prochains objectifs</div><div class="badges-objectives">';
+            list.forEach(function(o){
+                html += '<div class="badge-objective">' + medalHTML(o.b, false) +
+                        '<div class="bo-text"><div class="bo-name">' + o.b.name + '</div>' +
+                        '<div class="bo-how">' + o.b.how + '</div>' +
+                        '<div class="bo-bar"><div class="bo-fill" style="width:' + Math.round(o.r * 100) + '%;background:' + o.b.color + '"></div></div>' +
+                        '<div class="bo-count">' + fmt(o.p[0]) + ' / ' + fmt(o.p[1]) + '</div></div></div>';
+            });
+            return html + '</div>';
+        }
+
+        function openModal(scrollToGrades){
             var overlay = document.getElementById('badgesModalOverlay');
             var body    = document.getElementById('badgesModalBody');
             var sub     = document.getElementById('badgesModalSub');
             if(!overlay) return;
+            var newMap      = loadNew();
             saveNew({});
             updateBtn();
 
             var earned      = loadEarned();
-            var cond        = evalConditions();
             var total       = BADGE_DEFS.length;
-            var earnedCount = Object.keys(earned).length;
+            var earnedCount = BADGE_DEFS.filter(function(b){ return !!earned[b.id]; }).length;
             var pct         = Math.round(earnedCount / total * 100);
 
             sub.textContent = earnedCount + ' badge' + (earnedCount > 1 ? 's' : '') +
                               ' sur ' + total + ' débloqué' + (earnedCount > 1 ? 's' : '');
 
             var html = '<div class="badges-progress-summary">' +
-                '<span class="badges-progress-icon">&#127885;</span>' +
+                '<span class="badges-progress-icon">&#x1F3C5;</span>' +
                 '<div class="badges-progress-text">' +
                     '<div class="badges-progress-count">' + earnedCount + ' / ' + total + ' badges</div>' +
                     '<div class="badges-progress-sub">' + pct + '% de la collection</div>' +
                     '<div class="badges-progress-bar-wrap"><div class="badges-progress-bar-fill" style="width:' + pct + '%"></div></div>' +
                 '</div></div>';
 
-            // Tri : obtenus en premier
+            html += gradesHTML();
+            html += objectivesHTML(earned);
+
             var cats = [];
             BADGE_DEFS.forEach(function(b){ if(cats.indexOf(b.cat) === -1) cats.push(b.cat); });
 
@@ -5894,13 +6243,22 @@ ${clone.outerHTML}
                         '<div class="badges-grid">';
                 inCat.forEach(function(badge){
                     var isEarned = !!earned[badge.id];
-                    var isNew    = isEarned && (Date.now() - (earned[badge.id]||0) < 86400000*3);
-                    var style    = isEarned ? ' style="--badge-color:' + badge.color + '"' : '';
-                    html += '<div class="badge-card ' + (isEarned ? 'earned' + (isNew ? ' badge-new' : '') : 'locked') + '"' + style + '>' +
-                        '<span class="badge-card-icon">' + badge.icon + '</span>' +
-                        '<span class="badge-card-name">' + badge.name + '</span>' +
-                        '<span class="badge-card-desc">' + badge.desc + '</span>' +
+                    var isNew    = isEarned && (newMap[badge.id] || (Date.now() - (earned[badge.id]||0) < 86400000*3));
+                    var hidden   = badge.secret && !isEarned;
+                    var rar      = badge.rar || 'commun';
+                    var progHTML = '';
+                    if(!isEarned && badge.prog && !hidden){
+                        var p = badge.prog(); var r = p[1] > 0 ? Math.min(1, p[0] / p[1]) : 0;
+                        progHTML = '<span class="badge-card-prog"><span style="width:' + Math.round(r * 100) + '%"></span></span>' +
+                                   '<span class="badge-card-progtxt">' + fmt(Math.min(p[0], p[1])) + ' / ' + fmt(p[1]) + '</span>';
+                    }
+                    html += '<div class="badge-card rar-' + rar + ' ' + (isEarned ? 'earned' + (isNew ? ' badge-new' : '') : 'locked') + '" style="--badge-color:' + badge.color + '">' +
+                        medalHTML(badge, isEarned) +
+                        '<span class="badge-rar rar-pill-' + rar + '">' + RAR_LABEL[rar] + '</span>' +
+                        '<span class="badge-card-name">' + (hidden ? 'Badge secret' : badge.name) + '</span>' +
+                        '<span class="badge-card-desc">' + (hidden ? 'Un badge myst&egrave;re&hellip; &agrave; toi de le d&eacute;couvrir&nbsp;!' : badge.desc) + '</span>' +
                         (!isEarned ? '<span class="badge-card-how">&#x1F449; ' + badge.how + '</span>' : '') +
+                        progHTML +
                         '<span class="badge-card-status">' + (isEarned ? '&#x2713; Obtenu' : '&#x1F512; Verrouillé') + '</span>' +
                     '</div>';
                 });
@@ -5909,9 +6267,21 @@ ${clone.outerHTML}
 
             body.innerHTML = html;
             overlay.classList.add('active');
+            var content = overlay.querySelector('.badges-modal-content');
+            if(content) content.scrollTop = 0;
+            if(scrollToGrades === true){
+                var lad = body.querySelector('.grades-ladder');
+                if(lad && content) setTimeout(function(){ content.scrollTo({ top: lad.offsetTop - 90, behavior:'smooth' }); }, 350);
+            }
+            var curStep = body.querySelector('.grade-current');
+            if(curStep && curStep.parentNode){
+                var lad2 = curStep.parentNode;
+                if(lad2.scrollWidth > lad2.clientWidth) lad2.scrollLeft = curStep.offsetLeft - lad2.offsetLeft - (lad2.clientWidth - curStep.offsetWidth) / 2;
+            }
             var closeBtn = document.getElementById('badgesModalClose');
             if(closeBtn) closeBtn.focus();
         }
+        window.mlOpenBadges = openModal;
 
         function closeModal(){
             var overlay = document.getElementById('badgesModalOverlay');
@@ -5929,7 +6299,7 @@ ${clone.outerHTML}
                 markOpened(bubble.dataset.level + ':' + bubble.dataset.chap);
                 // Badge brevet
                 if(bubble.dataset.level === '3eme' && bubble.dataset.chap === 'Brevet'){
-                    var eb = loadEarned(); if(!eb['brevet_warrior']){ eb['brevet_warrior']=Date.now(); saveEarned(eb); }
+                    setFlag('brevet_warrior');
                 }
                 setTimeout(checkAndAward, 400);
             }
@@ -5939,8 +6309,7 @@ ${clone.outerHTML}
         document.addEventListener('click', function(e){
             var link = e.target.closest('.sub-item');
             if(link){
-                var eb = loadEarned();
-                if(!eb['first_link']){ eb['first_link']=Date.now(); saveEarned(eb); }
+                setFlag('first_link');
                 setTimeout(checkAndAward, 500);
             }
         }, true);
@@ -5948,8 +6317,7 @@ ${clone.outerHTML}
         // Margot : capturer AVANT que sendMargotMessage vide l'input
         // On utilise la phase capture (3e argument true) pour être exécuté en premier
         function markMargotUsed(){
-            var eb = loadEarned();
-            if(!eb['margot_user']){ eb['margot_user']=Date.now(); saveEarned(eb); setTimeout(checkAndAward,400); }
+            if(!hasFlag('margot_user')){ setFlag('margot_user'); setTimeout(checkAndAward,400); }
         }
         document.addEventListener('click', function(e){
             var btn = e.target.closest('#margotSend');
@@ -5971,8 +6339,7 @@ ${clone.outerHTML}
             var isDark = document.documentElement.getAttribute('data-theme') === 'dark'
                       || localStorage.getItem('mathenlarge-theme') === 'dark';
             if(isDark){
-                var eb = loadEarned();
-                if(!eb['dark_mode']){ eb['dark_mode']=Date.now(); saveEarned(eb); setTimeout(checkAndAward,300); }
+                if(!hasFlag('dark_mode')){ setFlag('dark_mode'); setTimeout(checkAndAward,300); }
             }
         }
         // Au clic sur le toggle : vérifier après la bascule (délai court)
@@ -5985,8 +6352,7 @@ ${clone.outerHTML}
         // Recherche utilisée
         document.addEventListener('input', function(e){
             if(e.target && e.target.id === 'searchInput' && e.target.value.trim().length >= 2){
-                var eb = loadEarned();
-                if(!eb['search_used']){ eb['search_used']=Date.now(); saveEarned(eb); setTimeout(checkAndAward,300); }
+                if(!hasFlag('search_used')){ setFlag('search_used'); setTimeout(checkAndAward,300); }
             }
         });
 
@@ -6028,10 +6394,16 @@ ${clone.outerHTML}
         // ╚══════════════════════════════════════════════╝
         var ANNONCES = [
             {
+                id: 'annonce-004',
+                date: '20/12/2026',
+                titre: '🏅 Nouveaux grades et badges',
+                desc: 'Les grades ont de nouveaux blasons (clique sur ton grade pour voir l’échelle complète). 16 nouveaux badges à gagner, dont des badges rares, épiques, légendaires… et quelques secrets !'
+            },
+            {
                 id: 'annonce-001',
                 date: '03/03/2026',
                 titre: '🎉 Système de badges',
-                desc: '30 badges à débloquer en explorant le site : ouvrir des chapitres, accumuler des XP, utiliser Margot…'
+                desc: 'Des badges à débloquer en explorant le site : ouvrir des chapitres, accumuler des XP, utiliser Margot…'
             },
             {
                 id: 'annonce-002',
@@ -6309,10 +6681,8 @@ ${clone.outerHTML}
             }
 
             function unlockPi(){
-                var eb = loadEarned();
-                if(eb['pi_sequence']) return;
-                eb['pi_sequence'] = Date.now();
-                saveEarned(eb);
+                if(hasFlag('pi_sequence')) return;
+                setFlag('pi_sequence');
                 celebratePi();
                 setTimeout(checkAndAward, 300);
             }
@@ -6363,18 +6733,67 @@ ${clone.outerHTML}
         window.addEventListener('pageshow', function(){ setTimeout(updateProgBars, 0); });
         checkDarkMode();
         initResumeBtn();
-        // Badges temporels
-        (function(){
-            var h  = new Date().getHours();
-            var m  = new Date().getMinutes();
-            var eb = loadEarned();
-            var ch = false;
-            if((h>=22||h<1) && !eb['night_owl']){ eb['night_owl']=Date.now(); ch=true; }
-            if(h>=5&&h<7    && !eb['early_bird']){ eb['early_bird']=Date.now(); ch=true; }
-            if(h===16&&m===18 && !eb['nombre_or']){ eb['nombre_or']=Date.now(); ch=true; }
-            if(ch) saveEarned(eb);
-        })();
+        // Badges liés au calendrier et à l’horloge
+        recordToday();
+        function checkClockBadges(){
+            var now = new Date();
+            var h = now.getHours(), m = now.getMinutes(), dow = now.getDay();
+            var hhmm = pad2(h) + pad2(m);
+            var before = JSON.stringify(lsGet(FLAGS_KEY));
+            if(h >= 22 || h < 1)                     setFlag('night_owl');
+            if(h >= 5 && h < 7)                      setFlag('early_bird');
+            if(h === 16 && m === 18)                 setFlag('nombre_or');
+            if(dow === 0 || dow === 6)               setFlag('weekend');
+            if(now.getMonth() === 2  && now.getDate() === 14) setFlag('pi_day');
+            if(now.getMonth() === 10 && now.getDate() === 23) setFlag('fibonacci_day');
+            if(hhmm === hhmm.split('').reverse().join('')) setFlag('palindrome');
+            return JSON.stringify(lsGet(FLAGS_KEY)) !== before;
+        }
+        checkClockBadges();
+        // L’heure change : on revérifie régulièrement (heure miroir, 16h18…)
+        setInterval(function(){
+            if(checkClockBadges()) checkAndAward();
+        }, 20000);
         setTimeout(checkAndAward, 600);
+
+        // ─────────────────────────────────────────────
+        //  SECRET : nombre e — 2, 7, 1, 8 au clavier
+        // ─────────────────────────────────────────────
+        (function(){
+            var SEQ = '2718', buf = '', t = null;
+            document.addEventListener('keydown', function(e){
+                if(hasFlag('euler')) return;
+                if(!/^[0-9]$/.test(e.key)){ buf = ''; return; }
+                buf = (buf + e.key).slice(-SEQ.length);
+                clearTimeout(t); t = setTimeout(function(){ buf = ''; }, 3000);
+                if(buf === SEQ){ buf = ''; setFlag('euler'); setTimeout(checkAndAward, 200); }
+            });
+        })();
+
+        // ─────────────────────────────────────────────
+        //  BLASON DE GRADE : rebond au clic, secret « Tapoteur fou »
+        //  Clic sur le nom du grade : ouvre l’échelle des grades
+        // ─────────────────────────────────────────────
+        (function(){
+            var wrap = document.getElementById('xpBadgeWrap');
+            var taps = 0, t = null;
+            if(wrap){
+                wrap.addEventListener('click', function(){
+                    wrap.classList.remove('bump'); void wrap.offsetWidth; wrap.classList.add('bump');
+                    taps++;
+                    clearTimeout(t); t = setTimeout(function(){ taps = 0; }, 4000);
+                    if(taps >= 10 && !hasFlag('tapoteur')){ taps = 0; setFlag('tapoteur'); setTimeout(checkAndAward, 200); }
+                });
+            }
+            var nameEl = document.getElementById('xpRankName');
+            if(nameEl){
+                nameEl.setAttribute('role', 'button');
+                nameEl.setAttribute('tabindex', '0');
+                nameEl.title = 'Voir tous les grades';
+                nameEl.addEventListener('click', function(){ openModal(true); });
+                nameEl.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openModal(true); } });
+            }
+        })();
 
     })();
     </script>
