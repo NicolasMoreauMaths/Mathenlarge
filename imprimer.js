@@ -79,6 +79,8 @@
 
     /* Mode « leçon seule » : on cache les corrections */
     'html.mel-print.mel-nocorr .corr-body,html.mel-print.mel-nocorr .correction,html.mel-print.mel-nocorr .corrige,html.mel-print.mel-nocorr .revealed-ans,html.mel-print.mel-nocorr .revealed-cell,html.mel-print.mel-nocorr .quiz-expl,html.mel-print.mel-nocorr .shape-answer{display:none!important;}',
+    /* Mode « fiche de cours » : les exercices sont retirés */
+    'html.mel-print .mel-hide-cours{display:none!important;}',
     /* Mode « avec corrections » : on les déplie toutes */
     'html.mel-print.mel-corr .corr-body,html.mel-print.mel-corr .correction,html.mel-print.mel-corr .corrige{display:block!important;max-height:none!important;height:auto!important;opacity:1!important;overflow:visible!important;visibility:visible!important;}',
     'html.mel-print.mel-corr .corr-body{padding:.6em .9em!important;border-left:3px solid #555!important;}',
@@ -158,7 +160,11 @@
     if (prepared) return;
     prepared = true;
     ROOT.classList.add('mel-print');
-    if (mode === 'nocorr') ROOT.classList.add('mel-nocorr');
+    if (mode === 'nocorr' || mode === 'cours') ROOT.classList.add('mel-nocorr');
+    if (mode === 'cours') {
+      ROOT.classList.add('mel-cours');
+      exerciseBlocks().forEach(function (el) { el.classList.add('mel-hide-cours'); hidden.push(el); });
+    }
     if (mode === 'corr') {
       ROOT.classList.add('mel-corr');
       /* La fonction « Tout afficher » de la page déplie aussi les
@@ -188,7 +194,9 @@
     darkened = [];
     kept.forEach(function (el) { el.classList.remove('mel-keep'); });
     kept = [];
-    ROOT.classList.remove('mel-print', 'mel-nocorr', 'mel-corr');
+    hidden.forEach(function (el) { el.classList.remove('mel-hide-cours'); });
+    hidden = [];
+    ROOT.classList.remove('mel-print', 'mel-nocorr', 'mel-corr', 'mel-cours');
     mode = null;
   }
 
@@ -212,6 +220,30 @@
   var wrap, menu;
   function closeMenu() { if (wrap) wrap.classList.remove('open'); }
 
+  /* Blocs d'exercices d'une leçon : repérés par leur étiquette
+     (« Exercice », « À toi », « Entraîne-toi », « Quiz »…) */
+  var hidden = [];
+  var MOT_EXO = /^(exercices?|à toi|a toi|entra[iî]ne|quiz|mini[- ]?quiz|bonus|d[ée]fi|teste[- ]toi|applique|auto[- ]?[ée]valuation|je m'entra[iî]ne|je m.exerce|exerce[- ]toi|challenge)\b/i;
+  var CONTENEUR = '.block,.card,.ex-block,.exo-block,.exo,.exercise,.exercice,.carte,.box,.quiz-block,.quiz,[class*="block"],[class*="card"]';
+  function exerciseBlocks() {
+    var found = [];
+    /* (les classes comme .ex-block servent parfois aux exemples : on se fie
+       uniquement à l'étiquette affichée) */
+    document.querySelectorAll('.quiz-block,.quiz-section,.quiz').forEach(function (el) { found.push(el); });
+    document.querySelectorAll('[class*="tag"],[class*="label"],[class*="badge"]').forEach(function (t) {
+      if (t.children.length > 3) return;
+      var txt = (t.textContent || '').replace(/[^\p{L}\p{N}' -]/gu, ' ').replace(/\s+/g, ' ').trim();
+      if (!txt || txt.length > 80 || !MOT_EXO.test(txt)) return;
+      var box = t.parentElement && t.parentElement.closest(CONTENEUR);
+      if (box && box !== document.body && !box.matches('.container,main,body')) found.push(box);
+    });
+    /* on ne garde que les plus extérieurs */
+    return found.filter(function (el, i) {
+      return found.indexOf(el) === i && !found.some(function (o) { return o !== el && o.contains(el); });
+    });
+  }
+  var isLecon = /_lecon/i.test(location.pathname);
+
   function hasCorrections() {
     return !!document.querySelector('.corr-body,.correction,.corrige,.revealed-ans,.quiz-expl,details');
   }
@@ -229,7 +261,9 @@
     btn.innerHTML = '🖨️ <span>Imprimer</span>';
     wrap.appendChild(btn);
 
-    if (!hasCorrections()) {
+    var avecCours = isLecon && exerciseBlocks().length > 0;
+    var avecCorr = hasCorrections();
+    if (!avecCorr && !avecCours) {
       btn.addEventListener('click', function () { printWith('nocorr'); });
     } else {
       btn.setAttribute('aria-haspopup', 'true');
@@ -238,8 +272,9 @@
       menu.className = 'mel-print-menu';
       menu.setAttribute('role', 'menu');
       menu.innerHTML =
-        '<button type="button" role="menuitem" data-m="nocorr">📄 Sans les corrections<small>Pour réviser ou s\'entraîner sur papier</small></button>' +
-        '<button type="button" role="menuitem" data-m="corr">✅ Avec les corrections<small>Toutes les corrections sont dépliées</small></button>';
+        (avecCours ? '<button type="button" role="menuitem" data-m="cours">📘 Fiche de cours<small>L\'essentiel à retenir, sans les exercices</small></button>' : '') +
+        '<button type="button" role="menuitem" data-m="nocorr">📄 ' + (avecCours ? 'Leçon complète' : 'Sans les corrections') + '<small>' + (avecCours ? 'Avec les exercices, sans leurs corrections' : 'Pour réviser ou s\'entraîner sur papier') + '</small></button>' +
+        (avecCorr ? '<button type="button" role="menuitem" data-m="corr">✅ Avec les corrections<small>Tout, corrections dépliées</small></button>' : '');
       wrap.appendChild(menu);
       btn.addEventListener('click', function (e) {
         e.stopPropagation();

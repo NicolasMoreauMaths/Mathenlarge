@@ -2,34 +2,48 @@
  * calculatrice.js — Mathenlarge
  * Calculatrice flottante (simple + scientifique) à injecter une seule fois.
  * Usage : <script src="calculatrice.js" defer></script>
+ *
+ * - Virgule décimale à la française, résultats arrondis proprement
+ * - Trigonométrie en DEGRÉS (comme au collège)
+ * - Multiplication implicite : 2π, 3(4+1), 2√(9)…
+ * - Parenthèses fermées automatiquement au moment du calcul
+ * - Touche « Rép » : réutiliser le dernier résultat
+ * - Le clavier de l'ordinateur ne tape dans la calculatrice que si l'élève
+ *   n'est pas en train d'écrire dans un champ de la page
  */
 (function () {
+  "use strict";
+  if (window.__melCalc) return;
+  window.__melCalc = true;
+
   // ── Styles ──────────────────────────────────────────────────────────────
   const style = document.createElement("style");
   style.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wght@600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@500;600;700&display=swap');
 
-    :root {
-      --calc-bg: #0f1117;
-      --calc-surface: #181c27;
-      --calc-border: #2a2f42;
-      --calc-accent: #6c8aff;
-      --calc-accent2: #a78bfa;
-      --calc-text: #e8eaf6;
-      --calc-muted: #7b82a0;
-      --calc-btn: #1e2235;
-      --calc-btn-hover: #252b42;
-      --calc-btn-op: #1a2040;
-      --calc-btn-op-hover: #1f2850;
-      --calc-btn-eq: #6c8aff;
-      --calc-btn-eq-hover: #8ba3ff;
-      --calc-btn-sci: #14183a;
-      --calc-btn-sci-hover: #1c2350;
-      --calc-danger: #ff6b8a;
-      --calc-radius: 16px;
-      --calc-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(108,138,255,0.15);
+    #calc-fab, #calc-panel {
+      --calc-navy: #1e3a5f;
+      --calc-navy-2: #2b5283;
+      --calc-bg: #ffffff;
+      --calc-body: #f4f1eb;
+      --calc-screen: #eef3f8;
+      --calc-text: #1f2a37;
+      --calc-muted: #6b7686;
+      --calc-key: #ffffff;
+      --calc-key-border: #ddd6cc;
+      --calc-op: #e3edf8;
+      --calc-op-text: #1a5e93;
+      --calc-fn: #f1ecf8;
+      --calc-fn-text: #5b3a8c;
+      --calc-red: #c0392b;
+      --calc-red-bg: #fceae8;
+      --calc-radius: 18px;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      box-sizing: border-box;
     }
+    #calc-panel *, #calc-fab * { box-sizing: border-box; }
 
+    /* Bouton rond d'ouverture */
     #calc-fab {
       position: fixed;
       bottom: 28px;
@@ -38,521 +52,513 @@
       width: 56px;
       height: 56px;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--calc-accent), var(--calc-accent2));
-      border: none;
+      background: var(--calc-navy);
+      color: #fff;
+      border: 3px solid #fff;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
-      box-shadow: 0 8px 32px rgba(108,138,255,0.45), 0 2px 8px rgba(0,0,0,0.4);
-      transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), box-shadow 0.18s;
+      box-shadow: 0 6px 20px rgba(30,58,95,.35);
+      transition: transform .18s ease, background .18s ease;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
-    #calc-fab:hover {
-      transform: scale(1.12) rotate(-8deg);
-      box-shadow: 0 12px 40px rgba(108,138,255,0.6), 0 2px 8px rgba(0,0,0,0.4);
-    }
-    #calc-fab.calc-open {
-      transform: scale(0.9) rotate(45deg);
-    }
+    #calc-fab:hover { transform: scale(1.07); background: var(--calc-navy-2); }
+    #calc-fab:focus-visible { outline: 3px solid #8fb8e6; outline-offset: 2px; }
+    #calc-fab svg { width: 26px; height: 26px; display: block; }
+    #calc-fab .calc-ico-x { display: none; }
+    #calc-fab.calc-open .calc-ico-calc { display: none; }
+    #calc-fab.calc-open .calc-ico-x { display: block; }
 
+    /* Panneau */
     #calc-panel {
       position: fixed;
       bottom: 96px;
       right: 28px;
       z-index: 99997;
-      width: 320px;
+      width: 312px;
+      max-width: calc(100vw - 24px);
       max-height: calc(100vh - 110px);
-      background: var(--calc-bg);
-      border: 1px solid var(--calc-border);
-      border-radius: var(--calc-radius);
-      box-shadow: var(--calc-shadow);
-      font-family: 'Nunito', sans-serif;
+      max-height: calc(100dvh - 110px);
       overflow-y: auto;
-      overflow-x: hidden;
+      overscroll-behavior: contain;
+      background: var(--calc-body);
+      border: 1px solid var(--calc-key-border);
+      border-radius: var(--calc-radius);
+      box-shadow: 0 18px 50px rgba(20,30,45,.28);
+      color: var(--calc-text);
       transform-origin: bottom right;
-      transition: transform 0.22s cubic-bezier(.34,1.56,.64,1), opacity 0.18s;
-      transform: scale(0.85) translateY(8px);
+      transition: transform .2s cubic-bezier(.34,1.4,.64,1), opacity .16s;
+      transform: scale(.9) translateY(10px);
       opacity: 0;
       pointer-events: none;
+      visibility: hidden;
     }
     #calc-panel.calc-visible {
-      transform: scale(1) translateY(0);
+      transform: none;
       opacity: 1;
-      pointer-events: all;
-    }
-    #calc-panel.calc-sci {
-      width: 380px;
+      pointer-events: auto;
+      visibility: visible;
     }
 
-    /* Header */
+    /* En-tête */
     .calc-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px 10px;
-      background: var(--calc-surface);
-      border-bottom: 1px solid var(--calc-border);
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--calc-navy);
+      color: #fff;
+      border-radius: var(--calc-radius) var(--calc-radius) 0 0;
     }
-    .calc-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--calc-muted);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
+    .calc-title { font-size: 14px; font-weight: 700; letter-spacing: .01em; }
     .calc-mode-toggle {
       display: flex;
-      gap: 4px;
+      background: rgba(255,255,255,.14);
+      border-radius: 50px;
+      padding: 3px;
     }
     .calc-mode-btn {
-      padding: 4px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--calc-border);
+      padding: 4px 11px;
+      border-radius: 50px;
+      border: none;
       background: transparent;
-      color: var(--calc-muted);
-      font-size: 11px;
-      font-weight: 700;
-      font-family: 'Nunito', sans-serif;
+      color: rgba(255,255,255,.85);
+      font: 700 12px/1.2 'DM Sans', system-ui, sans-serif;
       cursor: pointer;
-      transition: all 0.15s;
     }
-    .calc-mode-btn.active {
-      background: var(--calc-accent);
-      border-color: var(--calc-accent);
-      color: #fff;
-    }
+    .calc-mode-btn.active { background: #fff; color: var(--calc-navy); }
+    .calc-mode-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 
-    /* Display */
+    /* Écran */
     .calc-display {
-      padding: 14px 18px 10px;
-      background: var(--calc-bg);
-      min-height: 72px;
+      margin: 12px 12px 4px;
+      padding: 10px 14px 8px;
+      background: var(--calc-screen);
+      border: 1px solid #d3e0ec;
+      border-radius: 12px;
+      min-height: 78px;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
+      justify-content: flex-end;
       gap: 2px;
     }
+    .calc-topline {
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .calc-badge {
+      font: 700 10px/1 'DM Sans', system-ui, sans-serif;
+      color: var(--calc-op-text);
+      background: #fff;
+      border: 1px solid #c9daeb;
+      border-radius: 4px;
+      padding: 2px 5px;
+      letter-spacing: .06em;
+      visibility: hidden;
+      flex-shrink: 0;
+    }
+    #calc-panel.calc-sci .calc-badge { visibility: visible; }
     .calc-expr {
-      font-family: 'DM Mono', monospace;
-      font-size: 12px;
+      font-family: 'DM Mono', ui-monospace, monospace;
+      font-size: 14px;
       color: var(--calc-muted);
-      min-height: 16px;
-      word-break: break-all;
+      min-height: 18px;
       text-align: right;
-      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      direction: rtl;           /* on voit la fin de l'expression */
+      unicode-bidi: plaintext;
+      flex: 1;
     }
     .calc-result {
-      font-family: 'DM Mono', monospace;
-      font-size: 28px;
+      font-family: 'DM Mono', ui-monospace, monospace;
+      font-size: 30px;
       font-weight: 500;
       color: var(--calc-text);
-      word-break: break-all;
       text-align: right;
       max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-x: auto;
       white-space: nowrap;
-      transition: color 0.1s;
+      scrollbar-width: none;
     }
-    .calc-result.calc-error { color: var(--calc-danger); font-size: 18px; }
+    .calc-result::-webkit-scrollbar { display: none; }
+    .calc-result.calc-preview { color: var(--calc-muted); }
+    .calc-result.calc-error { color: var(--calc-red); font-size: 18px; font-family: 'DM Sans', system-ui, sans-serif; font-weight: 700; }
 
-    /* Buttons grid */
+    /* Touches */
     .calc-btns {
       display: grid;
-      gap: 6px;
-      padding: 10px 12px 14px;
-      background: var(--calc-bg);
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      padding: 8px 12px 12px;
     }
-    .calc-btns.simple { grid-template-columns: repeat(4, 1fr); }
-    .calc-btns.sci    { grid-template-columns: repeat(5, 1fr); }
+    .calc-sep { grid-column: 1 / -1; height: 1px; background: var(--calc-key-border); margin: 2px 0; }
 
     .calc-btn {
-      height: 46px;
-      border-radius: 10px;
-      border: 1px solid var(--calc-border);
-      background: var(--calc-btn);
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--calc-key-border);
+      border-bottom-width: 3px;
+      background: var(--calc-key);
       color: var(--calc-text);
-      font-size: 15px;
-      font-weight: 700;
-      font-family: 'Nunito', sans-serif;
+      font: 600 19px/1 'DM Sans', system-ui, sans-serif;
       cursor: pointer;
-      transition: background 0.12s, transform 0.08s, border-color 0.12s;
       user-select: none;
-      position: relative;
-      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .1s, transform .06s;
+      padding: 0;
     }
-    .calc-btn:hover  { background: var(--calc-btn-hover); }
-    .calc-btn:active { transform: scale(0.93); }
+    .calc-btn:hover  { background: #faf8f5; }
+    .calc-btn:active { transform: translateY(2px); border-bottom-width: 1px; margin-top: 2px; height: 46px; }
+    .calc-btn:focus-visible { outline: 3px solid #8fb8e6; outline-offset: 1px; }
 
-    .calc-btn.op {
-      background: var(--calc-btn-op);
-      color: var(--calc-accent);
-      border-color: #2a3860;
+    .calc-btn.op { background: var(--calc-op); color: var(--calc-op-text); border-color: #c4d7ea; font-size: 22px; }
+    .calc-btn.op:hover { background: #d6e6f5; }
+    .calc-btn.fn { background: var(--calc-fn); color: var(--calc-fn-text); border-color: #ddd0ee; font-size: 15px; height: 40px; }
+    .calc-btn.fn:hover { background: #e8def5; }
+    .calc-btn.fn:active { height: 38px; }
+    .calc-btn.eq { background: var(--calc-navy); border-color: #142a46; color: #fff; font-size: 24px; }
+    .calc-btn.eq:hover { background: var(--calc-navy-2); }
+    .calc-btn.clear { background: var(--calc-red-bg); color: var(--calc-red); border-color: #f1c9c4; font-size: 16px; font-weight: 700; }
+    .calc-btn.clear:hover { background: #f8dcd8; }
+    .calc-btn.back { font-size: 18px; color: var(--calc-muted); }
+    .calc-btn sup { font-size: .62em; line-height: 0; position: relative; top: -.15em; }
+
+    /* Petits écrans en largeur */
+    @media (max-width: 420px) {
+      #calc-panel { right: 12px; left: 12px; width: auto; max-width: none; bottom: 88px; }
+      #calc-fab { right: 20px; bottom: 20px; }
     }
-    .calc-btn.op:hover { background: var(--calc-btn-op-hover); }
-
-    .calc-btn.eq {
-      background: var(--calc-btn-eq);
-      border-color: var(--calc-btn-eq);
-      color: #fff;
-      font-size: 18px;
-    }
-    .calc-btn.eq:hover { background: var(--calc-btn-eq-hover); border-color: var(--calc-btn-eq-hover); }
-
-    .calc-btn.clear {
-      background: rgba(255,107,138,0.12);
-      color: var(--calc-danger);
-      border-color: rgba(255,107,138,0.25);
-    }
-    .calc-btn.clear:hover { background: rgba(255,107,138,0.22); }
-
-    .calc-btn.sci-fn {
-      background: var(--calc-btn-sci);
-      color: var(--calc-accent2);
-      border-color: #22275a;
-      font-size: 12px;
-      font-weight: 800;
-    }
-    .calc-btn.sci-fn:hover { background: var(--calc-btn-sci-hover); }
-
-    .calc-btn.span2 { grid-column: span 2; }
-
-    /* ── Petits écrans (hauteur ≤ 500px : mobiles paysage, petits appareils) ── */
-    @media (max-height: 500px) {
+    /* Écrans bas (téléphone à l'horizontale…) */
+    @media (max-height: 560px) {
       #calc-panel {
-        bottom: 0;
-        right: 0;
-        left: 0;
-        width: 100% !important;
-        max-width: 480px;
-        margin: 0 auto;
+        bottom: 0; right: 0; left: 0;
+        width: 100%; max-width: 480px; margin: 0 auto;
         border-radius: var(--calc-radius) var(--calc-radius) 0 0;
+        max-height: calc(100vh - 64px);
         max-height: calc(100dvh - 64px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        /* Scrollbar toujours visible pour signaler le contenu caché */
-        scrollbar-width: thin;
-        scrollbar-color: var(--calc-border) transparent;
       }
-      #calc-panel::-webkit-scrollbar { width: 4px; }
-      #calc-panel::-webkit-scrollbar-thumb { background: var(--calc-border); border-radius: 2px; }
-
-      #calc-fab {
-        bottom: 12px;
-        right: 16px;
-        width: 46px;
-        height: 46px;
-        font-size: 18px;
-      }
-
-      .calc-display {
-        padding: 8px 14px 6px;
-        min-height: 52px;
-      }
+      #calc-fab { bottom: 12px; right: 16px; width: 46px; height: 46px; }
+      .calc-display { min-height: 56px; margin: 8px 10px 2px; padding: 6px 12px; }
       .calc-result { font-size: 22px; }
-
-      .calc-btn { height: 38px; font-size: 13px; }
-      .calc-btns { gap: 4px; padding: 6px 10px 10px; }
+      .calc-btn { height: 38px; font-size: 16px; }
+      .calc-btn.fn { height: 34px; }
+      .calc-btns { gap: 5px; padding: 6px 10px 10px; }
     }
-
-    /* ── Très petits écrans (hauteur ≤ 360px) ── */
-    @media (max-height: 360px) {
-      #calc-panel {
-        max-height: calc(100dvh - 52px);
-      }
-      .calc-btn { height: 32px; font-size: 12px; }
-      .calc-btns { gap: 3px; padding: 4px 8px 8px; }
-      .calc-display { min-height: 44px; padding: 6px 12px 4px; }
-      .calc-result { font-size: 18px; }
-    }
-
-    /* ripple */
-    .calc-btn::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(255,255,255,0.06);
-      opacity: 0;
-      transition: opacity 0.1s;
-      border-radius: inherit;
-    }
-    .calc-btn:active::after { opacity: 1; }
+    @media print { #calc-fab, #calc-panel { display: none !important; } }
   `;
   document.head.appendChild(style);
 
-  // ── State ────────────────────────────────────────────────────────────────
-  let expression = "";
-  let displayExpr = "";
-  let mode = "simple"; // "simple" | "sci"
+  // ── Calcul ───────────────────────────────────────────────────────────────
+  // L'expression est une liste de « morceaux » : ce que l'ordinateur calcule (e)
+  // et ce que l'élève voit (d). La touche ⌫ enlève un morceau entier.
+  let tokens = [];
+  let mode = "simple";
   let justEvaled = false;
+  let lastAnswer = null;
+  let lastLine = "";
 
-  // ── DOM ──────────────────────────────────────────────────────────────────
+  const DEG = Math.PI / 180;
+  const helpers = {
+    S: x => { const r = Math.sin(x * DEG); return Math.abs(r) < 1e-12 ? 0 : r; },
+    C: x => { const r = Math.cos(x * DEG); return Math.abs(r) < 1e-12 ? 0 : r; },
+    T: x => {
+      if (Math.abs(Math.cos(x * DEG)) < 1e-12) return NaN;          // tan(90°) n'existe pas
+      const r = Math.tan(x * DEG); return Math.abs(r) < 1e-12 ? 0 : r;
+    },
+    R: x => (x < 0 ? NaN : Math.sqrt(x)),
+    L: x => (x <= 0 ? NaN : Math.log10(x)),
+    N: x => (x <= 0 ? NaN : Math.log(x)),
+    A: x => Math.abs(x)
+  };
+
+  function exprString(list) {
+    let e = list.map(t => t.e).join("");
+    const open = (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length;
+    if (open > 0) e += ")".repeat(open);       // parenthèses fermées automatiquement
+    return e;
+  }
+  function evaluate(list) {
+    const e = exprString(list);
+    if (!e) return null;
+    if (/[^0-9+\-*/().%SCTRLNAeE ]/.test(e.replace(/Math\.(PI|E)/g, ""))) throw new Error("caractère");
+    // eslint-disable-next-line no-new-func
+    const f = Function("S", "C", "T", "R", "L", "N", "A", '"use strict"; return (' + e + ");");
+    const r = f(helpers.S, helpers.C, helpers.T, helpers.R, helpers.L, helpers.N, helpers.A);
+    if (typeof r !== "number" || !isFinite(r)) throw new Error("impossible");
+    return r;
+  }
+
+  const SUP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻" };
+  function format(x) {
+    if (Object.is(x, -0)) x = 0;
+    let s = parseFloat(x.toPrecision(12)).toString();
+    if (/e/.test(s)) {
+      const [m, p] = s.split("e");
+      s = m.replace(".", ",") + " × 10" + String(parseInt(p, 10)).split("").map(c => SUP[c] || c).join("");
+      return s;
+    }
+    // espace fine entre les milliers : 1 234 567,89
+    const [ent, dec] = s.split(".");
+    const neg = ent.startsWith("-");
+    const digits = neg ? ent.slice(1) : ent;
+    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202F");
+    return (neg ? "−" : "") + grouped + (dec ? "," + dec : "");
+  }
+  function plain(x) {          // nombre réutilisable dans une expression
+    return parseFloat(x.toPrecision(12)).toString();
+  }
+
+  const last = () => tokens[tokens.length - 1];
+  // vrai si le dernier morceau « finit une valeur » (chiffre, constante, parenthèse fermante…)
+  const endsValue = () => { const t = last(); return !!t && /[0-9.)]$|Math\.(PI|E)$|\*\*2$/.test(t.e) && t.k !== "op"; };
+  const endsNumber = () => { const t = last(); return !!t && t.k === "num"; };
+
+  function push(e, d, k) {
+    // multiplication implicite : 2π, 3(…), 2√(…), (…)(…)
+    if ((k === "const" || k === "fn" || k === "open" || (k === "num" && last() && (last().k === "const" || last().k === "close" || last().k === "pow2"))) && endsValue()) {
+      tokens.push({ e: "*", d: "×", k: "op" });
+    }
+    tokens.push({ e, d, k });
+  }
+
+  function press(action, val) {
+    if (action === "clear") { tokens = []; justEvaled = false; lastLine = ""; return; }
+    if (action === "back") { if (justEvaled) { justEvaled = false; } tokens.pop(); return; }
+    if (action === "eval") return doEval();
+
+    if (justEvaled) {
+      // après « = » : un chiffre recommence, un opérateur continue avec le résultat
+      if (action === "digit" || action === "dot" || action === "const" || action === "fn" || action === "open" || action === "ans") tokens = [];
+      justEvaled = false;
+      lastLine = "";
+    }
+
+    switch (action) {
+      case "digit":
+        push(val, val, "num"); break;
+      case "dot": {
+        let i = tokens.length - 1, num = "";
+        while (i >= 0 && tokens[i].k === "num") { num = tokens[i].e + num; i--; }
+        if (num.includes(".")) return;
+        if (!endsNumber()) push("0", "0", "num");
+        push(".", ",", "num"); break;
+      }
+      case "op": {
+        const t = last();
+        if (!t) { if (val === "-") tokens.push({ e: "-", d: "−", k: "op" }); return; }
+        if (t.k === "op") { if (val === "-" && t.e !== "-") { tokens.push({ e: "-", d: "−", k: "op" }); } else { tokens[tokens.length - 1] = { e: val, d: OPD[val], k: "op" }; } return; }
+        if (t.k === "open" || t.k === "fn") { if (val === "-") tokens.push({ e: "-", d: "−", k: "op" }); return; }
+        tokens.push({ e: val, d: OPD[val], k: "op" }); break;
+      }
+      case "open": push("(", "(", "open"); break;
+      case "close": {
+        const e = tokens.map(t => t.e).join("");
+        if ((e.match(/\(/g) || []).length > (e.match(/\)/g) || []).length && endsValue()) tokens.push({ e: ")", d: ")", k: "close" });
+        break;
+      }
+      case "const": push(val === "pi" ? "Math.PI" : "Math.E", val === "pi" ? "π" : "e", "const"); break;
+      case "fn": push(FN[val].e, FN[val].d, "fn"); break;
+      case "pow2": if (endsValue()) tokens.push({ e: "**2", d: "²", k: "pow2" }); break;
+      case "pow": if (endsValue()) tokens.push({ e: "**", d: "^", k: "op" }); break;
+      case "ten": push("10**(", "10^(", "fn"); break;
+      case "ans": if (lastAnswer !== null) push("(" + plain(lastAnswer) + ")", "Rép", "const"); break;
+      case "inv":
+        if (tokens.length) { tokens = [{ e: "1/(", d: "1/(", k: "fn" }, ...tokens, { e: ")", d: ")", k: "close" }]; }
+        break;
+      case "sign":
+        if (tokens.length && tokens[0].e === "-(" ) { tokens.shift(); if (last() && last().k === "close") tokens.pop(); }
+        else if (tokens.length) { tokens = [{ e: "-(", d: "−(", k: "fn" }, ...tokens, { e: ")", d: ")", k: "close" }]; }
+        break;
+      case "pct":
+        if (endsValue()) tokens.push({ e: "/100", d: "%", k: "pow2" });
+        break;
+    }
+  }
+  const OPD = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+  const FN = {
+    sin: { e: "S(", d: "sin(" }, cos: { e: "C(", d: "cos(" }, tan: { e: "T(", d: "tan(" },
+    sqrt: { e: "R(", d: "√(" }, log: { e: "L(", d: "log(" }, ln: { e: "N(", d: "ln(" }, abs: { e: "A(", d: "|x|(" }
+  };
+
+  function doEval() {
+    if (!tokens.length) return;
+    const shown = tokens.map(t => t.d).join("") + closing();
+    try {
+      const r = evaluate(tokens);
+      lastAnswer = r;
+      lastLine = shown + " =";
+      tokens = [{ e: r < 0 ? "(" + plain(r) + ")" : plain(r), d: format(r), k: "res" }];
+      justEvaled = true;
+      render();
+    } catch (err) {
+      render("Calcul impossible");
+    }
+  }
+  function closing() {
+    const e = tokens.map(t => t.e).join("");
+    const open = (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length;
+    return open > 0 ? ")".repeat(open) : "";
+  }
+
+  // ── Affichage ────────────────────────────────────────────────────────────
+  let exprEl, resultEl;
+  function render(error) {
+    if (!resultEl) return;
+    resultEl.classList.remove("calc-error", "calc-preview");
+    if (error) {
+      exprEl.textContent = tokens.map(t => t.d).join("") + closing();
+      resultEl.textContent = error;
+      resultEl.classList.add("calc-error");
+      return;
+    }
+    if (justEvaled) {
+      exprEl.textContent = lastLine;
+      resultEl.textContent = tokens[0].d;
+      return;
+    }
+    const shown = tokens.map(t => t.d).join("");
+    if (!tokens.length) { exprEl.textContent = lastLine; resultEl.textContent = "0"; return; }
+    exprEl.textContent = shown + closing();
+    // aperçu du résultat en gris pendant la saisie
+    let preview = null;
+    try { const r = evaluate(tokens); preview = format(r); } catch (e) {}
+    const onlyNumber = tokens.every(t => t.k === "num");
+    if (onlyNumber) { resultEl.textContent = shown; }
+    else if (preview !== null) { resultEl.textContent = preview; resultEl.classList.add("calc-preview"); }
+    else { resultEl.textContent = "…"; resultEl.classList.add("calc-preview"); }
+  }
+
+  // ── Construction ─────────────────────────────────────────────────────────
   const fab = document.createElement("button");
   fab.id = "calc-fab";
+  fab.type = "button";
   fab.title = "Calculatrice";
   fab.setAttribute("aria-label", "Ouvrir la calculatrice");
-  fab.innerHTML = "🧮";
+  fab.setAttribute("aria-expanded", "false");
+  fab.innerHTML =
+    '<svg class="calc-ico-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+    '<rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><rect x="7.5" y="5.5" width="9" height="4" rx="1" fill="currentColor" stroke="none" opacity=".9"/>' +
+    '<circle cx="8.5" cy="13" r=".9" fill="currentColor"/><circle cx="12" cy="13" r=".9" fill="currentColor"/><circle cx="15.5" cy="13" r=".9" fill="currentColor"/>' +
+    '<circle cx="8.5" cy="17" r=".9" fill="currentColor"/><circle cx="12" cy="17" r=".9" fill="currentColor"/><circle cx="15.5" cy="17" r=".9" fill="currentColor"/></svg>' +
+    '<svg class="calc-ico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   const panel = document.createElement("div");
   panel.id = "calc-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Calculatrice");
 
   document.body.appendChild(panel);
   document.body.appendChild(fab);
 
-  // ── Build UI ─────────────────────────────────────────────────────────────
+  const SIMPLE = [
+    ["AC", "clear", "clear"], ["⌫", "back", "back"], ["%", "op", "pct"], ["÷", "op", "op", "/"],
+    ["7", "", "digit", "7"], ["8", "", "digit", "8"], ["9", "", "digit", "9"], ["×", "op", "op", "*"],
+    ["4", "", "digit", "4"], ["5", "", "digit", "5"], ["6", "", "digit", "6"], ["−", "op", "op", "-"],
+    ["1", "", "digit", "1"], ["2", "", "digit", "2"], ["3", "", "digit", "3"], ["+", "op", "op", "+"],
+    ["±", "", "sign"], ["0", "", "digit", "0"], [",", "", "dot"], ["=", "eq", "eval"]
+  ];
+  const SCI = [
+    ["sin", "fn", "fn", "sin"], ["cos", "fn", "fn", "cos"], ["tan", "fn", "fn", "tan"], ["π", "fn", "const", "pi"],
+    ["√", "fn", "fn", "sqrt"], ["x<sup>2</sup>", "fn", "pow2"], ["x<sup>y</sup>", "fn", "pow"], ["10<sup>x</sup>", "fn", "ten"],
+    ["(", "fn", "open"], [")", "fn", "close"], ["1/x", "fn", "inv"], ["|x|", "fn", "fn", "abs"],
+    ["log", "fn", "fn", "log"], ["ln", "fn", "fn", "ln"], ["e", "fn", "const", "e"], ["Rép", "fn", "ans"]
+  ];
+  const LABELS = { "/": "diviser", "*": "multiplier", "-": "soustraire", "+": "additionner" };
+
   function buildPanel() {
-    panel.className = "calc-panel" + (mode === "sci" ? " calc-sci" : "");
+    panel.className = (panel.classList.contains("calc-visible") ? "calc-visible " : "") + (mode === "sci" ? "calc-sci" : "");
+    panel.innerHTML =
+      '<div class="calc-header">' +
+        '<span class="calc-title">Calculatrice</span>' +
+        '<div class="calc-mode-toggle" role="group" aria-label="Type de calculatrice">' +
+          '<button type="button" class="calc-mode-btn' + (mode === "simple" ? " active" : "") + '" data-mode="simple" aria-pressed="' + (mode === "simple") + '">Simple</button>' +
+          '<button type="button" class="calc-mode-btn' + (mode === "sci" ? " active" : "") + '" data-mode="sci" aria-pressed="' + (mode === "sci") + '">Scientifique</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="calc-display">' +
+        '<div class="calc-topline"><span class="calc-badge" title="Angles en degrés">DEG</span><div class="calc-expr" id="calc-expr-display"></div></div>' +
+        '<div class="calc-result" id="calc-result-display" aria-live="polite">0</div>' +
+      "</div>" +
+      '<div class="calc-btns" id="calc-btns-grid"></div>';
 
-    const simpleButtons = [
-      { label: "AC",   cls: "clear",       action: "clear" },
-      { label: "±",    cls: "op",          action: "sign" },
-      { label: "%",    cls: "op",          action: "pct" },
-      { label: "÷",    cls: "op",          action: "op", val: "/" },
-      { label: "7",    cls: "",            action: "digit", val: "7" },
-      { label: "8",    cls: "",            action: "digit", val: "8" },
-      { label: "9",    cls: "",            action: "digit", val: "9" },
-      { label: "×",    cls: "op",          action: "op",   val: "*" },
-      { label: "4",    cls: "",            action: "digit", val: "4" },
-      { label: "5",    cls: "",            action: "digit", val: "5" },
-      { label: "6",    cls: "",            action: "digit", val: "6" },
-      { label: "−",    cls: "op",          action: "op",   val: "-" },
-      { label: "1",    cls: "",            action: "digit", val: "1" },
-      { label: "2",    cls: "",            action: "digit", val: "2" },
-      { label: "3",    cls: "",            action: "digit", val: "3" },
-      { label: "+",    cls: "op",          action: "op",   val: "+" },
-      { label: "0",    cls: "span2",       action: "digit", val: "0" },
-      { label: ".",    cls: "",            action: "dot" },
-      { label: "=",    cls: "eq",          action: "eval" },
-    ];
-
-    const sciBtns = [
-      { label: "sin",  cls: "sci-fn",  action: "fn", val: "Math.sin(" },
-      { label: "cos",  cls: "sci-fn",  action: "fn", val: "Math.cos(" },
-      { label: "tan",  cls: "sci-fn",  action: "fn", val: "Math.tan(" },
-      { label: "π",    cls: "sci-fn",  action: "const", val: String(Math.PI) },
-      { label: "e",    cls: "sci-fn",  action: "const", val: String(Math.E) },
-      { label: "√",    cls: "sci-fn",  action: "fn",  val: "Math.sqrt(" },
-      { label: "x²",   cls: "sci-fn",  action: "pow2" },
-      { label: "xⁿ",   cls: "sci-fn",  action: "op",  val: "**" },
-      { label: "log",  cls: "sci-fn",  action: "fn",  val: "Math.log10(" },
-      { label: "ln",   cls: "sci-fn",  action: "fn",  val: "Math.log(" },
-      { label: "(",    cls: "sci-fn",  action: "digit", val: "(" },
-      { label: ")",    cls: "sci-fn",  action: "digit", val: ")" },
-      { label: "1/x",  cls: "sci-fn",  action: "inv" },
-      { label: "|x|",  cls: "sci-fn",  action: "abs" },
-      { label: "⌫",    cls: "sci-fn clear",  action: "back" },
-    ];
-
-    const sciSimple = [
-      { label: "AC",   cls: "clear",   action: "clear" },
-      { label: "±",    cls: "op",      action: "sign" },
-      { label: "%",    cls: "op",      action: "pct" },
-      { label: "÷",    cls: "op",      action: "op",   val: "/" },
-      { label: "×",    cls: "op",      action: "op",   val: "*" },
-      { label: "7",    cls: "",        action: "digit", val: "7" },
-      { label: "8",    cls: "",        action: "digit", val: "8" },
-      { label: "9",    cls: "",        action: "digit", val: "9" },
-      { label: "−",    cls: "op",      action: "op",   val: "-" },
-      { label: "+",    cls: "op",      action: "op",   val: "+" },
-      { label: "4",    cls: "",        action: "digit", val: "4" },
-      { label: "5",    cls: "",        action: "digit", val: "5" },
-      { label: "6",    cls: "",        action: "digit", val: "6" },
-      { label: "1",    cls: "",        action: "digit", val: "1" },
-      { label: "2",    cls: "",        action: "digit", val: "2" },
-      { label: "3",    cls: "",        action: "digit", val: "3" },
-      { label: "0",    cls: "span2",   action: "digit", val: "0" },
-      { label: ".",    cls: "",        action: "dot" },
-      { label: "=",    cls: "eq span2", action: "eval" },
-    ];
-
-    panel.innerHTML = `
-      <div class="calc-header">
-        <span class="calc-title">Calculatrice</span>
-        <div class="calc-mode-toggle">
-          <button class="calc-mode-btn ${mode === 'simple' ? 'active' : ''}" data-mode="simple">Simple</button>
-          <button class="calc-mode-btn ${mode === 'sci' ? 'active' : ''}" data-mode="sci">Sci</button>
-        </div>
-      </div>
-      <div class="calc-display">
-        <div class="calc-expr" id="calc-expr-display">${displayExpr || ""}</div>
-        <div class="calc-result" id="calc-result-display">0</div>
-      </div>
-      <div class="calc-btns ${mode === 'simple' ? 'simple' : 'sci'}" id="calc-btns-grid"></div>
-    `;
-
+    exprEl = panel.querySelector("#calc-expr-display");
+    resultEl = panel.querySelector("#calc-result-display");
     const grid = panel.querySelector("#calc-btns-grid");
-    const buttons = mode === "simple" ? simpleButtons : [...sciBtns, ...sciSimple];
-
-    buttons.forEach(b => {
-      const btn = document.createElement("button");
-      btn.className = "calc-btn " + b.cls;
-      btn.textContent = b.label;
-      btn.dataset.action = b.action;
-      if (b.val !== undefined) btn.dataset.val = b.val;
-      btn.addEventListener("click", handleBtn);
-      grid.appendChild(btn);
+    const keys = mode === "sci" ? SCI.concat([null], SIMPLE) : SIMPLE;
+    keys.forEach(k => {
+      if (!k) { const s = document.createElement("div"); s.className = "calc-sep"; grid.appendChild(s); return; }
+      const [label, cls, action, val] = k;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "calc-btn " + cls;
+      b.innerHTML = label;
+      b.dataset.action = action;
+      if (val !== undefined) b.dataset.val = val;
+      if (LABELS[val]) b.setAttribute("aria-label", LABELS[val]);
+      if (action === "back") b.setAttribute("aria-label", "effacer le dernier élément");
+      if (action === "ans") b.title = "Réutiliser le dernier résultat";
+      grid.appendChild(b);
     });
-
-    // Mode buttons
+    grid.addEventListener("click", e => {
+      const b = e.target.closest(".calc-btn");
+      if (!b) return;
+      press(b.dataset.action, b.dataset.val);
+      if (b.dataset.action !== "eval") render();
+    });
     panel.querySelectorAll(".calc-mode-btn").forEach(b => {
-      b.addEventListener("click", () => {
-        mode = b.dataset.mode;
-        buildPanel();
-        panel.classList.add("calc-visible");
-      });
+      b.addEventListener("click", () => { mode = b.dataset.mode; buildPanel(); });
     });
-
-    updateDisplay();
+    render();
   }
 
-  // ── Logic ────────────────────────────────────────────────────────────────
-  function updateDisplay() {
-    const exprEl   = panel.querySelector("#calc-expr-display");
-    const resultEl = panel.querySelector("#calc-result-display");
-    if (!exprEl || !resultEl) return;
-
-    // Pretty-print expression
-    const pretty = displayExpr
-      .replace(/Math\.sin\(/g, "sin(")
-      .replace(/Math\.cos\(/g, "cos(")
-      .replace(/Math\.tan\(/g, "tan(")
-      .replace(/Math\.sqrt\(/g, "√(")
-      .replace(/Math\.log10\(/g, "log(")
-      .replace(/Math\.log\(/g, "ln(")
-      .replace(/\*/g, "×")
-      .replace(/\//g, "÷");
-
-    exprEl.textContent = pretty;
-
-    if (expression === "") {
-      resultEl.textContent = "0";
-      resultEl.classList.remove("calc-error");
-      return;
-    }
-    try {
-      // Safe eval: allow only math chars
-      const safe = expression.replace(/[^0-9+\-*/.()%Math\.sincotagqrtloe\s\*\*]/g, "");
-      // eslint-disable-next-line no-new-func
-      const res = Function('"use strict"; return (' + expression + ')')();
-      if (!isFinite(res)) throw new Error();
-      const str = parseFloat(res.toPrecision(12)).toString();
-      resultEl.textContent = str;
-      resultEl.classList.remove("calc-error");
-    } catch {
-      resultEl.textContent = expression === "" ? "0" : "...";
-      resultEl.classList.remove("calc-error");
-    }
-  }
-
-  function evalExpression() {
-    const exprEl   = panel.querySelector("#calc-expr-display");
-    const resultEl = panel.querySelector("#calc-result-display");
-    if (!resultEl) return;
-    try {
-      // eslint-disable-next-line no-new-func
-      const res = Function('"use strict"; return (' + expression + ')')();
-      if (!isFinite(res)) throw new Error("Division par zéro");
-      const str = parseFloat(res.toPrecision(12)).toString();
-      if (exprEl) exprEl.textContent = resultEl.textContent + " =";
-      expression = str;
-      displayExpr = str;
-      resultEl.textContent = str;
-      resultEl.classList.remove("calc-error");
-      justEvaled = true;
-    } catch (err) {
-      resultEl.textContent = "Erreur";
-      resultEl.classList.add("calc-error");
-      expression = "";
-      displayExpr = "";
-    }
-  }
-
-  function handleBtn(e) {
-    const action = e.currentTarget.dataset.action;
-    const val    = e.currentTarget.dataset.val;
-
-    if (action === "clear") {
-      expression = ""; displayExpr = ""; justEvaled = false;
-    } else if (action === "back") {
-      expression  = expression.slice(0, -1);
-      displayExpr = displayExpr.slice(0, -1);
-    } else if (action === "eval") {
-      evalExpression(); return;
-    } else if (action === "digit" || action === "op" || action === "fn" || action === "const") {
-      if (justEvaled && action === "digit") { expression = ""; displayExpr = ""; }
-      justEvaled = false;
-      expression  += val;
-      displayExpr += val;
-    } else if (action === "dot") {
-      // Avoid double dot in last number
-      const parts = expression.split(/[\+\-\*\/]/);
-      const last  = parts[parts.length - 1];
-      if (!last.includes(".")) { expression += "."; displayExpr += "."; }
-    } else if (action === "pct") {
-      try {
-        // eslint-disable-next-line no-new-func
-        const r = Function('"use strict"; return (' + expression + ')')();
-        expression  = String(r / 100);
-        displayExpr = expression;
-        justEvaled  = true;
-      } catch {}
-    } else if (action === "sign") {
-      if (expression.startsWith("-")) { expression = expression.slice(1); displayExpr = displayExpr.slice(1); }
-      else { expression = "-" + expression; displayExpr = "-" + displayExpr; }
-    } else if (action === "pow2") {
-      expression  += "**2";
-      displayExpr += "²";
-    } else if (action === "inv") {
-      expression  = "1/(" + expression + ")";
-      displayExpr = "1/(" + displayExpr + ")";
-    } else if (action === "abs") {
-      expression  = "Math.abs(" + expression + ")";
-      displayExpr = "|" + displayExpr + "|";
-    }
-
-    updateDisplay();
-  }
-
-  // ── Toggle ───────────────────────────────────────────────────────────────
+  // ── Ouvrir / fermer ──────────────────────────────────────────────────────
   let open = false;
-  fab.addEventListener("click", () => {
-    open = !open;
+  function setOpen(v) {
+    open = v;
     fab.classList.toggle("calc-open", open);
-    if (open) {
-      buildPanel();
-      requestAnimationFrame(() => panel.classList.add("calc-visible"));
-    } else {
-      panel.classList.remove("calc-visible");
-    }
-  });
+    fab.setAttribute("aria-expanded", String(open));
+    fab.setAttribute("aria-label", open ? "Fermer la calculatrice" : "Ouvrir la calculatrice");
+    panel.classList.toggle("calc-visible", open);
+  }
+  fab.addEventListener("click", () => setOpen(!open));
 
-  // Close on outside click
-  document.addEventListener("click", (e) => {
-    if (open && !panel.contains(e.target) && e.target !== fab && !fab.contains(e.target)) {
-      open = false;
-      fab.classList.remove("calc-open");
-      panel.classList.remove("calc-visible");
-    }
+  // Un clic ailleurs dans la page referme la calculatrice (le calcul est gardé)
+  document.addEventListener("click", e => {
+    if (open && !panel.contains(e.target) && !fab.contains(e.target)) setOpen(false);
   }, true);
 
-  // Keyboard support
-  document.addEventListener("keydown", (e) => {
-    if (!open) return;
-    const map = {
-      "0":"0","1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7":"7","8":"8","9":"9",
-      "+":"+","-":"-","*":"*","/":"/","(":"(",")":")",".":"."
-    };
-    if (map[e.key]) { expression += map[e.key]; displayExpr += map[e.key]; updateDisplay(); }
-    else if (e.key === "Enter" || e.key === "=") { evalExpression(); }
-    else if (e.key === "Backspace") { expression = expression.slice(0,-1); displayExpr = displayExpr.slice(0,-1); updateDisplay(); }
-    else if (e.key === "Escape") { expression = ""; displayExpr = ""; updateDisplay(); }
+  // Clavier de l'ordinateur
+  document.addEventListener("keydown", e => {
+    if (!open || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    const typing = t && !panel.contains(t) && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    if (typing) return;              // l'élève écrit dans la page : on ne touche à rien
+    const k = e.key;
+    let used = true;
+    if (/^[0-9]$/.test(k)) press("digit", k);
+    else if (k === "," || k === ".") press("dot");
+    else if (k === "+" || k === "-" || k === "*" || k === "/") press("op", k);
+    else if (k === "x" || k === "X") press("op", "*");
+    else if (k === "(") press("open");
+    else if (k === ")") press("close");
+    else if (k === "^") press("pow");
+    else if (k === "%") press("pct");
+    else if (k === "Enter" || k === "=") { press("eval"); e.preventDefault(); return; }
+    else if (k === "Backspace") press("back");
+    else if (k === "Delete") press("clear");
+    else if (k === "Escape") { setOpen(false); fab.focus(); }
+    else used = false;
+    if (used) { e.preventDefault(); render(); }
   });
 
-  // Initial build (hidden)
   buildPanel();
 })();
