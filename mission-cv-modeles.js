@@ -147,6 +147,7 @@ ${barbe}${lunettes}
   };
 
   function photoHTML(cv, m, taille) {
+    if (cv.sansPhoto) return '';
     const forme = m.photo === 'rond' ? '50%' : m.photo === 'arrondi' ? '18%' : '4px';
     const style = `width:${taille}px;height:${taille}px;border-radius:${forme}`;
     const fond = cv.photoFond ? `;background:${esc(cv.photoFond)}` : '';
@@ -168,8 +169,9 @@ ${barbe}${lunettes}
     return `<ul class="cv-contacts ${cls || ''}">` + l.map(([k, v]) => `<li><i>${ICO[k]}</i><span>${esc(v)}</span></li>`).join('') + '</ul>';
   }
 
-  function titreSection(t, m) {
-    const ic = m && m.icones && ICO_S[t] ? `<i class="cv-hi"><svg viewBox="0 0 24 24">${ICO_S[t]}</svg></i>` : '';
+  function titreSection(t, m, cle) {
+    cle = cle || t;
+    const ic = m && m.icones && ICO_S[cle] ? `<i class="cv-hi"><svg viewBox="0 0 24 24">${ICO_S[cle]}</svg></i>` : '';
     return `<h3 class="cv-h">${ic}<span>${esc(t)}</span></h3>`;
   }
 
@@ -251,7 +253,7 @@ ${barbe}${lunettes}
     const s = [];
     if (!vide(cv.accroche)) s.push(`<section class="cv-profil">${titreSection('Profil', m)}<p>${nl(cv.accroche)}</p></section>`);
     const ex = experiences(cv, chrono);
-    if (ex) s.push(`<section>${titreSection('Expériences professionnelles', m)}<div class="cv-liste">${ex}</div></section>`);
+    if (ex) s.push(`<section>${titreSection(cv.titreExp || 'Expériences professionnelles', m, 'Expériences professionnelles')}<div class="cv-liste">${ex}</div></section>`);
     const fo = formations(cv, chrono);
     if (fo) s.push(`<section>${titreSection('Formation', m)}<div class="cv-liste">${fo}</div></section>`);
     return s.join('');
@@ -300,7 +302,7 @@ ${barbe}${lunettes}
       const ajoute = (t, h) => { if (h) lignes.push(`<div class="cv-rang"><div class="cv-rang-t">${esc(t)}</div><div class="cv-rang-c">${h}</div></div>`); };
       ajoute('Contact', contacts(cv));
       ajoute('Profil', vide(cv.accroche) ? '' : `<p>${nl(cv.accroche)}</p>`);
-      ajoute('Expériences', experiences(cv));
+      ajoute(cv.titreExp ? 'Activités' : 'Expériences', experiences(cv));
       ajoute('Formation', formations(cv));
       ajoute('Compétences', listePuces(cv.competences));
       ajoute('Qualités', listePuces(cv.qualites));

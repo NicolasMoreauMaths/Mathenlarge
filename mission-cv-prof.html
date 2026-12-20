@@ -67,6 +67,10 @@ tr.ligne:hover td{background:#FAFAFE;cursor:pointer}
 /* Dossier d'un élève */
 .dossier-tete{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
 .dossier-tete h1{font-size:1.6rem}
+.parties{display:flex;gap:6px;margin:-4px 0 16px;flex-wrap:wrap}
+.parties button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 16px;font-weight:800;color:var(--muted);cursor:pointer}
+.parties button.sel{border-color:var(--violet);color:var(--violet);background:#F3F0FF}
+.masque{font-size:.85rem;color:#13603F;background:#E9FBF3;border-radius:8px;padding:8px 12px;margin-top:10px}
 .grille-dossier{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
 .carte{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(18,26,51,.05);border:1px solid var(--line);padding:16px 18px;margin-bottom:16px}
 .carte h2{font-size:1.15rem;margin-bottom:10px}
@@ -148,6 +152,17 @@ const GRILLE_P1 = [
   { id: 'lm_contenu', t: 'Lettre : contenu (vous, moi, nous)', d: 'Connaissance de l’entreprise, lien entre le parcours et l’offre, demande d’entretien.', max: 4 },
   { id: 'lm_langue',  t: 'Lettre : expression écrite', d: 'Registre soutenu, vouvoiement, orthographe et syntaxe soignées.', max: 2 }
 ];
+/* Grille d'évaluation de la partie 2 : le CV et la lettre de l'élève (sur 20). Modifiable ici. */
+const GRILLE_P2 = [
+  { id: 'cv_complet', t: 'CV : rubriques complètes', d: 'Coordonnées, formation, expériences et activités, compétences, qualités, langues, centres d’intérêt.', max: 5 },
+  { id: 'cv_valor',   t: 'CV : savoir se valoriser', d: 'Activités et compétences bien choisies et bien formulées, accroche personnelle adaptée au projet.', max: 4 },
+  { id: 'cv_pres',    t: 'CV : présentation', d: 'Modèle adapté, ordre antichronologique, e-mail sérieux, orthographe.', max: 2 },
+  { id: 'lm_forme',   t: 'Lettre : mise en forme', d: 'En-tête complet, objet, formule d’appel et formule de politesse correctes, signature.', max: 3 },
+  { id: 'lm_contenu', t: 'Lettre : contenu (vous, moi, nous)', d: 'Entreprise et projet expliqués, lien avec son parcours et ses qualités, demande d’entretien.', max: 4 },
+  { id: 'lm_langue',  t: 'Lettre : expression écrite', d: 'Registre soutenu, vouvoiement, orthographe et syntaxe soignées.', max: 2 }
+];
+const ETAPES2 = { projet: 'Choix du projet', modeles: 'Choix du modèle', cv: 'Rédaction du CV', lettre: 'Rédaction de la lettre', envoi: 'Relecture avant envoi', attente: 'Envoyé' };
+const TYPES2 = { stage: '🔎 Stage d’observation de 3e', job: '☀️ Petit job', alternance: '🛠️ Apprentissage', spontanee: '✉️ Candidature spontanée' };
 const ETAPES = { tirage: 'Choix du personnage', dossier: 'Lecture de l’histoire', modeles: 'Choix du modèle', cv: 'Rédaction du CV', lettre: 'Rédaction de la lettre', envoi: 'Relecture avant envoi', attente: 'Envoyé' };
 
 let classes = [], classeActive = null, eleves = [], eleveOuvert = null, codeEnChangement = null;
@@ -178,6 +193,14 @@ function statut(e){
   return { k: 1 + (t.etape === 'lettre' || t.etape === 'envoi' ? 1 : 0), t: ETAPES[t.etape] || 'En cours', c: 'p-bleu' };
 }
 const note = e => e.eval1 && e.eval1.note != null ? String(e.eval1.note).replace('.', ',') + ' / 20' : '';
+function statut2(e){
+  const envoye = e.p2 && e.p2.statut === 'envoye';
+  if (envoye) return e.eval2 ? { k: 4, t: 'Évalué', c: 'p-vert' } : { k: 3, t: 'À évaluer', c: 'p-or' };
+  if (!e.p2Debloquee) return { k: -1, t: '🔒', c: 'p-gris' };
+  if (!e.travail2) return { k: 0, t: '🔓 Pas commencé', c: 'p-violet' };
+  return { k: 1, t: ETAPES2[e.travail2.etape] || 'En cours', c: 'p-bleu' };
+}
+const note2 = e => e.eval2 && e.eval2.note != null ? String(e.eval2.note).replace('.', ',') + ' / 20' : '';
 
 /* ═════════ Connexion ═════════ */
 function vueConnexion(msg){
@@ -256,7 +279,7 @@ function vueClasse(){
       <button class="btn sec" id="imp" ${eleves.length ? '' : 'disabled'}>🖨️ Imprimer les codes</button>
       <button class="btn sec" id="ren">✏️ Renommer</button><button class="btn sec" id="sup">🗑️ Supprimer</button></div>
     <div class="stats"><div class="stat"><b>${eleves.length}</b><span>élèves</span></div>
-      <div class="stat"><b>${n(1) + n(2)}</b><span>en cours</span></div><div class="stat"><b>${n(3)}</b><span>à évaluer</span></div>
+      <div class="stat"><b>${n(1) + n(2)}</b><span>en cours</span></div><div class="stat"><b>${n(3) + eleves.filter(e => statut2(e).k === 3).length}</b><span>dossiers à évaluer</span></div>
       <div class="stat"><b>${n(4)}</b><span>évalués</span></div><div class="stat"><b>${moy}</b><span>moyenne / 20</span></div></div>
     ${eleves.length ? `<table><thead><tr><th data-t="nom">Élève ${tri.col === 'nom' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th>Code</th><th>Personnage</th>
       <th data-t="statut">Partie 1 ${tri.col === 'statut' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th data-t="note">Note ${tri.col === 'note' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th>Partie 2</th></tr></thead>
@@ -264,7 +287,7 @@ function vueClasse(){
         return `<tr class="ligne" data-e="${esc(e.code)}" tabindex="0"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td><td><span class="code">${esc(e.code)}</span></td>
           <td>${p ? `<span class="mini"><img src="${portrait(p)}" alt="">${esc(p.prenom)} ${esc(p.nom)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
           <td><span class="pastille ${s.c}">${esc(s.t)}</span></td><td><b>${note(e)}</b></td>
-          <td>${e.p2Debloquee ? '<span class="pastille p-violet">🔓 Débloquée</span>' : '<span class="pastille p-gris">🔒</span>'}</td></tr>`; }).join('')}</tbody></table>`
+          <td>${(s2 => `<span class="pastille ${s2.c}">${esc(s2.t)}</span>${note2(e) ? ` <b>${note2(e)}</b>` : ''}`)(statut2(e))}</td></tr>`; }).join('')}</tbody></table>`
       : `<div class="vide"><p style="margin-bottom:14px">Aucun élève dans cette classe pour l’instant.</p><button class="btn" id="aj2">＋ Ajouter des élèves</button></div>`}`;
   $('#aj').onclick = ajouterEleves; const a2 = $('#aj2'); if (a2) a2.onclick = ajouterEleves;
   $('#imp').onclick = imprimerCodes;
@@ -326,7 +349,8 @@ function imprimerCodes(){
 }
 
 /* ═════════ Dossier d'un élève ═════════ */
-function ouvrirEleve(code){ eleveOuvert = code; const e = eleves.find(x => x.code === code); if (e) vueEleve(e); window.scrollTo(0, 0); }
+function ouvrirEleve(code){ eleveOuvert = code; const e = eleves.find(x => x.code === code);
+  if (e){ partieVue = e.travail2 || (e.p2 && e.p2.statut === 'envoye') ? 2 : 1; vueEleve(e); } window.scrollTo(0, 0); }
 let brouillonEval = null; // ce que le professeur est en train de saisir (préservé lors des mises à jour en direct)
 function majDossierLive(e){
   // l'élève continue de travailler : on redessine, sans perdre la saisie de l'évaluation
@@ -334,18 +358,42 @@ function majDossierLive(e){
   vueEleve(e);
 }
 function lireEval(){
-  const g = {}; GRILLE_P1.forEach(c => { const v = parseFloat(String($(`[data-g="${c.id}"]`).value).replace(',', '.')); g[c.id] = isNaN(v) ? null : Math.max(0, Math.min(c.max, v)); });
-  return { grille: g, commentaire: $('#comm').value, debloquer: $('#debloquer').checked };
+  const G = partieVue === 2 ? GRILLE_P2 : GRILLE_P1;
+  const g = {}; G.forEach(c => { const v = parseFloat(String($(`[data-g="${c.id}"]`).value).replace(',', '.')); g[c.id] = isNaN(v) ? null : Math.max(0, Math.min(c.max, v)); });
+  const d = $('#debloquer'); return { grille: g, commentaire: $('#comm').value, debloquer: d ? d.checked : true };
+}
+let partieVue = 1; // onglet affiché dans le dossier de l'élève
+function enteteEleve(e){
+  const s = statut(e), s2 = statut2(e);
+  return `<div class="dossier-tete"><button class="btn sec petit" id="retour">← ${esc((classes.find(c => c.id === classeActive) || {}).nom || 'Classe')}</button>
+      <h1>${esc(e.prenom)} ${esc(e.nom)}</h1><span class="code">${esc(e.code)}</span>
+      <span style="margin-left:auto"></span><button class="btn sec petit" id="nv-code">🔑 Nouveau code</button><button class="btn sec petit" id="sup-e">🗑️ Supprimer</button></div>
+    <div class="parties"><button data-partie="1" class="${partieVue === 1 ? 'sel' : ''}">Partie 1 · personnage — ${esc(s.t)}${note(e) ? ' · ' + note(e) : ''}</button>
+      <button data-partie="2" class="${partieVue === 2 ? 'sel' : ''}">Partie 2 · son propre CV — ${esc(s2.t)}${note2(e) ? ' · ' + note2(e) : ''}</button></div>`;
+}
+function brancherEntete(e){
+  $('#retour').onclick = () => { eleveOuvert = null; vueClasse(); };
+  $('#contenu').querySelectorAll('[data-partie]').forEach(b => b.onclick = () => { partieVue = +b.dataset.partie; brouillonEval = null; vueEleve(e); });
+  $('#nv-code').onclick = async () => {
+    if (!await confirmer('Nouveau code ?', `L’ancien code <b>${esc(e.code)}</b> ne fonctionnera plus. Le travail de l’élève est conservé.`, 'Changer le code')) return;
+    codeEnChangement = e.code;
+    try{ const nv = await MCVFB.changerCode(e.code); eleveOuvert = nv; const n = eleves.find(x => x.code === nv); if (n) vueEleve(n); toast('Nouveau code : ' + nv); }
+    catch(er){ erreur(er); }
+    finally{ codeEnChangement = null; }
+  };
+  $('#sup-e').onclick = async () => {
+    if (!await confirmer('Supprimer cet élève ?', `Le dossier de ${esc(e.prenom)} ${esc(e.nom)} sera définitivement effacé.`, 'Supprimer', true)) return;
+    try{ eleveOuvert = null; await MCVFB.supprimerEleve(e.code); toast('Élève supprimé.'); }catch(er){ erreur(er); }
+  };
 }
 function vueEleve(e){
+  if (partieVue === 2) return vueEleve2(e);
   const t = e.travail1 || null, p = t && personnage(t.perso), s = statut(e), envoye = e.p1 && e.p1.statut === 'envoye';
   const ev = brouillonEval || (e.eval1 ? { grille: e.eval1.grille || {}, commentaire: e.eval1.commentaire || '', debloquer: !!e.p2Debloquee } : { grille: {}, commentaire: '', debloquer: true });
   brouillonEval = null;
   const k = 0.42;
   const bilan = e.p1 && e.p1.bilan;
-  $('#contenu').innerHTML = `<div class="dossier-tete"><button class="btn sec petit" id="retour">← ${esc((classes.find(c => c.id === classeActive) || {}).nom || 'Classe')}</button>
-      <h1>${esc(e.prenom)} ${esc(e.nom)}</h1><span class="code">${esc(e.code)}</span><span class="pastille ${s.c}">${esc(s.t)}</span>${note(e) ? `<span class="pastille p-violet">${note(e)}</span>` : ''}
-      <span style="margin-left:auto"></span><button class="btn sec petit" id="nv-code">🔑 Nouveau code</button><button class="btn sec petit" id="sup-e">🗑️ Supprimer</button></div>
+  $('#contenu').innerHTML = `${enteteEleve(e)}
     <div class="grille-dossier"><div>
       <div class="carte"><h2>Personnage</h2>${p ? `<div class="perso-l"><img src="${portrait(p)}" alt=""><div><b>${esc(p.prenom)} ${esc(p.nom)}</b>, ${p.age} ans — difficulté ${'★'.repeat(p.difficulte)}<br>
           <span style="color:var(--muted)">Vise : ${esc(p.offre.poste)} · ${esc(p.offre.entreprise)} (${esc(p.offre.contrat)})</span></div></div>`
@@ -387,19 +435,8 @@ function vueEleve(e){
     </div></div>`;
   $('#contenu').querySelectorAll('.zone').forEach(z => { z.firstElementChild.style.transform = `scale(${k})`; MCV.ajuster(z.firstElementChild);
     z.onclick = () => agrandir(z.dataset.zoom === 'cv' ? MCV.renderCV(cvEleve(t, p), t.modele) : MCV.renderLettre(t.lettreFinale || lettreDe(t))); });
-  $('#retour').onclick = () => { eleveOuvert = null; vueClasse(); };
+  brancherEntete(e);
   const id = $('#impr-doss'); if (id) id.onclick = () => imprimerDossier(t, p);
-  $('#nv-code').onclick = async () => {
-    if (!await confirmer('Nouveau code ?', `L’ancien code <b>${esc(e.code)}</b> ne fonctionnera plus. Le travail de l’élève est conservé.`, 'Changer le code')) return;
-    codeEnChangement = e.code;
-    try{ const nv = await MCVFB.changerCode(e.code); eleveOuvert = nv; const n = eleves.find(x => x.code === nv); if (n) vueEleve(n); toast('Nouveau code : ' + nv); }
-    catch(er){ erreur(er); }
-    finally{ codeEnChangement = null; }
-  };
-  $('#sup-e').onclick = async () => {
-    if (!await confirmer('Supprimer cet élève ?', `Le dossier de ${esc(e.prenom)} ${esc(e.nom)} sera définitivement effacé.`, 'Supprimer', true)) return;
-    try{ eleveOuvert = null; await MCVFB.supprimerEleve(e.code); toast('Élève supprimé.'); }catch(er){ erreur(er); }
-  };
   $('#bascule-p2').onclick = async () => { try{ await MCVFB.majEleve(e.code, { p2Debloquee: !e.p2Debloquee }); }catch(er){ erreur(er); } };
   if (envoye){
     const calc = () => { const g = lireEval().grille, vals = Object.values(g);
@@ -423,6 +460,76 @@ function vueEleve(e){
       };
     };
   }
+}
+/* ═════════ Partie 2 : le CV de l'élève ═════════ */
+function cvEleve2(t){ return Object.assign({ titreExp: 'Expériences et activités' }, t.cv || {}); }
+function vueEleve2(e){
+  const t = e.travail2 || null, envoye = e.p2 && e.p2.statut === 'envoye', k = 0.42, pj = t && t.projet || {};
+  const ev = brouillonEval || (e.eval2 ? { grille: e.eval2.grille || {}, commentaire: e.eval2.commentaire || '' } : { grille: {}, commentaire: '' });
+  brouillonEval = null;
+  const bilan = e.p2 && e.p2.bilan;
+  $('#contenu').innerHTML = `${enteteEleve(e)}
+    <div class="grille-dossier"><div>
+      <div class="carte"><h2>Projet</h2>${t && pj.type ? `<p><b>${esc(TYPES2[pj.type] || '')}</b> — ${esc(pj.poste)}</p>
+        <p>${esc(pj.entreprise)}${pj.recruteur ? ' · ' + esc(pj.recruteur) : ''}<br><span style="color:var(--muted)">${esc([pj.adresse, [pj.cp, pj.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</span></p>
+        ${pj.pourquoi ? `<p style="margin-top:6px"><i>${nl(pj.pourquoi)}</i></p>` : ''}`
+        : `<p style="color:var(--muted)">${e.p2Debloquee ? 'L’élève n’a pas encore choisi son projet.' : 'La partie 2 n’est pas encore débloquée.'}</p>`}</div>
+      ${t && t.modele ? `<div class="carte"><h2>${envoye ? 'CV et lettre envoyés' : 'Travail en cours (aperçu en direct)'}</h2>
+        <div class="docs"><div class="doc"><h3>CV</h3><div class="zone" data-zoom="cv" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderCV(cvEleve2(t), t.modele)}</div></div>
+          <div class="doc"><h3>Lettre de motivation</h3><div class="zone" data-zoom="lettre" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderLettre(lettreDe(t))}</div></div></div>
+        <div class="masque">🔒 La photo et les coordonnées personnelles (adresse, téléphone, e-mail) restent sur l’ordinateur de l’élève : tu n’en vois qu’une version masquée. Elles figurent sur le CV qu’il imprime.</div>
+        <div style="margin-top:10px"><button class="btn sec petit" id="impr-doss2">🖨️ Imprimer CV + lettre (version masquée)</button></div></div>` : ''}
+      ${bilan ? `<div class="carte"><h2>Vérifications automatiques au moment de l’envoi</h2>
+        <p style="margin-bottom:8px">Jauge du CV : <b>${bilan.jauge} %</b> · étapes de lettre validées : <b>${(bilan.lettre || []).filter(x => x.ok).length} / ${(bilan.lettre || []).length}</b> · photo : <b>${bilan.photo ? 'oui' : 'non'}</b></p>
+        <ul class="verifs">${(bilan.verifs || []).filter(x => x.type !== 'ok').map(x => `<li class="${x.type}"><span class="i">${x.type === 'av' ? '!' : '✕'}</span>${esc(x.t)}</li>`).join('') || '<li class="ok"><span class="i">✓</span>Toutes les vérifications du CV sont au vert (format du téléphone et de l’e-mail compris).</li>'}
+        ${(bilan.lettre || []).filter(x => !x.ok).map(x => `<li class="ko"><span class="i">✕</span>Lettre : étape « ${esc(x.t)} » non validée</li>`).join('')}</ul></div>` : ''}
+    </div><div>
+      ${envoye ? `<div class="carte" id="form-eval"><h2>Évaluation de la partie 2</h2>
+        ${GRILLE_P2.map(c => `<div class="critere"><div><b>${esc(c.t)}</b><small>${esc(c.d)}</small></div>
+          <label><input data-g="${c.id}" inputmode="decimal" value="${ev.grille[c.id] != null ? String(ev.grille[c.id]).replace('.', ',') : ''}" aria-label="${esc(c.t)} sur ${c.max}"><small style="text-align:center">/ ${c.max}</small></label></div>`).join('')}
+        <div class="total">Total <b id="total">—</b></div>
+        <label class="ch">Commentaire pour l’élève<textarea id="comm" rows="4" placeholder="Points forts, conseils pour son vrai stage…">${esc(ev.commentaire)}</textarea></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn vert" id="enr-eval">✓ Enregistrer l’évaluation</button>
+        <button class="btn sec" id="rendre">↩︎ Rendre pour correction</button></div>
+        <div class="msg" id="msg-eval"></div></div>`
+      : `<div class="carte"><h2>Évaluation de la partie 2</h2><p style="color:var(--muted)">L’évaluation sera possible quand l’élève aura envoyé son CV et sa lettre.</p></div>`}
+      <div class="carte"><h2>Accès</h2><p style="margin-bottom:10px">${e.p2Debloquee ? '🔓 Débloquée : l’élève peut réaliser son propre CV.' : '🔒 Verrouillée.'}</p>
+        <button class="btn ${e.p2Debloquee ? 'sec' : ''} petit" id="bascule-p2">${e.p2Debloquee ? 'Verrouiller la partie 2' : 'Débloquer la partie 2'}</button></div>
+    </div></div>`;
+  brancherEntete(e);
+  $('#contenu').querySelectorAll('.zone').forEach(z => { z.firstElementChild.style.transform = `scale(${k})`; MCV.ajuster(z.firstElementChild);
+    z.onclick = () => agrandir(z.dataset.zoom === 'cv' ? MCV.renderCV(cvEleve2(t), t.modele) : MCV.renderLettre(lettreDe(t))); });
+  const ip = $('#impr-doss2'); if (ip) ip.onclick = () => imprimerPages(MCV.renderCV(cvEleve2(t), t.modele), MCV.renderLettre(lettreDe(t)));
+  $('#bascule-p2').onclick = async () => { try{ await MCVFB.majEleve(e.code, { p2Debloquee: !e.p2Debloquee }); }catch(er){ erreur(er); } };
+  if (!envoye) return;
+  const calc = () => { const vals = Object.values(lireEval().grille);
+    $('#total').textContent = vals.every(v => v == null) ? '—' : (vals.reduce((a, b) => a + (b || 0), 0)).toLocaleString('fr-FR') + ' / 20'; };
+  $('#form-eval').querySelectorAll('[data-g]').forEach(i => i.oninput = calc); calc();
+  $('#enr-eval').onclick = async () => {
+    const x = lireEval(), vals = Object.values(x.grille);
+    if (vals.some(v => v == null)){ $('#msg-eval').className = 'msg ko'; $('#msg-eval').textContent = 'Remplis tous les critères (0 si besoin).'; return; }
+    const total = Math.round(vals.reduce((a, b) => a + b, 0) * 100) / 100;
+    try{ await MCVFB.majEleve(e.code, { eval2: { note: total, grille: x.grille, commentaire: x.commentaire.trim(), le: MCVFB.horodatage() } }); toast('Évaluation de la partie 2 enregistrée.'); }
+    catch(er){ erreur(er); }
+  };
+  $('#rendre').onclick = () => {
+    const v = modale(`<h2>Rendre le CV pour correction</h2><p>L’élève pourra de nouveau modifier son CV et sa lettre, puis les renvoyer. Ton message s’affichera sur son écran.</p>
+      <label class="ch">Message<textarea id="m-ret" rows="4" placeholder="Ex. Ajoute une deuxième activité et vérifie l’orthographe de la lettre.">${esc($('#comm').value)}</textarea></label>
+      <div class="actions"><button class="btn sec" data-fermer>Annuler</button><button class="btn" id="ok">Rendre le CV</button></div>`);
+    v.querySelector('#ok').onclick = async () => {
+      try{ await MCVFB.majEleve(e.code, { p2: { statut: 'brouillon' }, retour2: v.querySelector('#m-ret').value.trim(), eval2: MCVFB.effacerChamp() }); v.remove(); toast('CV rendu à l’élève.'); }
+      catch(er){ erreur(er); }
+    };
+  };
+}
+async function imprimerPages(...pages){
+  const zi = $('#impression');
+  zi.innerHTML = pages.map(h => `<div class="page-doc">${h}</div>`).join('');
+  zi.style.cssText = 'display:block;position:fixed;left:-10000px;top:0';
+  await Promise.all([...zi.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
+  if (document.fonts) await document.fonts.ready;
+  zi.querySelectorAll('.cvp,.lmp').forEach(MCV.ajuster); zi.style.cssText = '';
+  window.print();
 }
 function cvEleve(t, p){ return Object.assign({}, t.cv, { photoURL: portrait(p), photoFond: teinte(p.couleur, .8) }); }
 function lettreDe(t){ const L = t.lettre || {};
