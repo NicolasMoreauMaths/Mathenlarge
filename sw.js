@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v222';
+const CACHE_NAME = 'mathenlarge-v223';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -380,6 +380,7 @@ const URLS_TO_CACHE = [
   "imprimer.js",
   "indices.js",
   "sauvegarde.js",
+  "curseur.js",
   "corrections.js",
   "retravailler.html"
 ];
