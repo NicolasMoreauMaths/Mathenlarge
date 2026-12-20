@@ -285,20 +285,59 @@ label.ch input:focus,label.ch textarea:focus{outline:none;border-color:var(--vio
   font-weight:700;z-index:300;box-shadow:var(--ombre);animation:monte .25s}
 canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:400}
 
+.btn-apercu-mobile{display:none!important}
+.vues-mob{display:none}
 @media (max-width:1250px){
   .atelier{grid-template-columns:300px 1fr}
   .col-apercu{display:none}
   .btn-apercu-mobile{display:inline-flex!important}
 }
+/* ── Téléphone et petite tablette ── */
 @media (max-width:860px){
-  .atelier{grid-template-columns:1fr;height:auto}
-  .col-ref{max-height:45vh}
   .accueil,.dossier,.recap{grid-template-columns:1fr}
   .fiche{position:static}
   .quete{grid-template-columns:1fr 1fr}
-  .etapes .et span.t{display:none}
+  /* barre du haut sur deux lignes, étapes qui défilent */
+  .barre{flex-wrap:wrap;gap:6px 10px;padding:8px 12px}
+  .barre a.menu{padding:5px 10px}.barre a.menu .t{display:none}
+  .barre .logo{font-size:1.08rem}
+  .statut{margin-left:auto;gap:6px}
+  .etapes{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .etapes::-webkit-scrollbar{display:none}
+  .etapes .et{flex:none;padding:5px 9px}
+  .etapes .et span.t{display:none}.etapes .et.actif span.t{display:inline}
+  /* ateliers : une colonne à la fois, choisie dans la barre du bas */
+  .atelier{display:block;height:auto;padding:12px 12px 86px}
+  .atelier>.col{display:none}
+  .atelier[data-vm="ref"]>.col-ref{display:flex}
+  .atelier[data-vm="form"]>.col-form{display:block;padding-right:0}
+  .atelier[data-vm="apercu"]>.col-apercu{display:flex}
+  .col-ref .contenu{overflow:visible}
+  .btn-apercu-mobile{display:none!important}
+  .vues-mob{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:6px;background:var(--nuit);
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.25)}
+  .vues-mob button{flex:1;border:none;border-radius:12px;padding:10px 4px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:.86rem}
+  .vues-mob button.actif{background:var(--or);color:var(--nuit)}
+  /* champs en 16 px : évite le zoom automatique de l'iPhone */
+  input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{font-size:16px!important}
+  .scene{padding:24px 14px 50px}
+  .feuille{padding:18px 16px;border-radius:0 14px 14px 14px}
+  .voile{padding:10px}.boite{padding:20px 18px;max-height:94vh}
+  .galerie{grid-template-columns:repeat(2,1fr);gap:16px 12px}
+  .titre-jeu{margin-bottom:20px}
+  .titre-jeu p{font-size:.97rem}
 }
-.btn-apercu-mobile{display:none!important}
+@media (max-width:560px){
+  .sauve:not(.alerte){display:none}
+  .statut .qui{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+  .grille3{grid-template-columns:1fr}
+  .onglet{padding:8px 12px;font-size:.86rem}
+  .types{grid-template-columns:1fr}
+  .type{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.type .ic{grid-row:span 2}.type b{margin:0}
+  .panneau{padding:20px}
+  .actions-envoi .btn,.nav-etape .btn{flex:1 1 auto}
+  .histoire p{font-size:1rem}
+}
 
 /* Impression : seulement les documents */
 #impression{display:none}
@@ -314,7 +353,7 @@ canvas#confettis{position:fixed;inset:0;pointer-events:none;z-index:400}
 </head>
 <body>
 <header class="barre">
-  <a class="menu" href="index.html">🏠 Menu</a>
+  <a class="menu" href="index.html" aria-label="Menu">🏠 <span class="t">Menu</span></a>
   <div class="logo">🎯 Mission <b>CV</b></div>
   <nav class="etapes" id="etapes"></nav>
   <div class="statut"><span class="sauve" id="sauve">✓ Enregistré</span><span class="qui cache" id="qui"></span><button class="reset-essai cache" id="reset-essai" title="Effacer l’essai et recommencer">🔄</button></div>
@@ -543,11 +582,12 @@ function dessinerEtapes(){
     return `<button class="et ${i < cur || (verrou) ? 'fait' : ''} ${i === cur ? 'actif' : ''} ${clic ? 'clic' : ''}" ${clic ? `data-aller="${e.id}"` : 'tabindex="-1"'}>
       <span class="n">${i < cur || verrou ? '✓' : i + 1}</span><span class="t">${e.t}</span></button>`;
   }).join('');
+  const a = nav.querySelector('.actif'); if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - 60;
 }
 $('#etapes').addEventListener('click', e => { const b = e.target.closest('[data-aller]'); if (b) aller(b.dataset.aller); });
 
 function aller(etape){
-  T.etape = etape; sauver(); afficher();
+  T.etape = etape; vueMob = 'form'; sauver(); afficher();
   window.scrollTo(0, 0);
 }
 function afficher(){
@@ -785,11 +825,11 @@ function vueModeles(){
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => apercuModele(b.dataset.m, exemple));
 }
 function apercuModele(id, exemple){
-  const m = MCV.MODELES.find(x => x.id === id);
+  const m = MCV.MODELES.find(x => x.id === id), k = Math.min(.62, (innerWidth - 60) / 794);
   const v = modale(`<h2>Modèle « ${esc(m.nom)} »</h2>
-    <div style="display:flex;justify-content:center;margin:10px 0"><div class="apercu-zone" style="width:${794 * .62}px;height:${1123 * .62}px">${MCV.renderCV(exemple, id)}</div></div>
+    <div style="display:flex;justify-content:center;margin:10px 0"><div class="apercu-zone" style="width:${794 * k}px;height:${1123 * k}px">${MCV.renderCV(exemple, id)}</div></div>
     <div class="actions"><button class="btn fantome" data-fermer>Retour aux modèles</button><button class="btn or" id="ok-mod">Je prends ce modèle</button></div>`, true);
-  v.querySelector('.apercu-zone>.cvp').style.transform = 'scale(.62)';
+  v.querySelector('.apercu-zone>.cvp').style.transform = `scale(${k})`;
   MCV.ajuster(v.querySelector('.apercu-zone>.cvp'));
   v.querySelector('#ok-mod').onclick = () => { v.remove(); T.modele = id; aller('cv'); };
 }
@@ -822,9 +862,26 @@ function brancherRef(){
 
 /* ══════════════ Aperçu (colonne de droite) ══════════════ */
 let echelle = 0.5;
+const petitEcran = () => matchMedia('(max-width:860px)').matches;
 function calculerEchelle(){
+  if (petitEcran()){ echelle = Math.min(.62, (innerWidth - 30) / 794); return; }
   const dispo = innerHeight - 56 - 32 - 50;
   echelle = Math.max(.34, Math.min(.62, dispo / 1123));
+}
+/* Téléphone : barre du bas pour passer de l'histoire (ou du guide) au formulaire et à l'aperçu */
+let vueMob = 'form';
+function barreMobile(lettre){
+  const at = app.querySelector('.atelier'); if (!at) return;
+  at.dataset.vm = vueMob;
+  const nav = document.createElement('nav'); nav.className = 'vues-mob'; nav.setAttribute('aria-label', 'Affichage');
+  nav.innerHTML = [['ref', p2() ? '💡 Guide' : '📖 Histoire'], ['form', lettre ? '✏️ Ma lettre' : '✏️ Mon CV'], ['apercu', '👁 Aperçu']]
+    .map(([k, t]) => `<button data-vm="${k}" class="${vueMob === k ? 'actif' : ''}">${t}</button>`).join('');
+  nav.onclick = e => { const b = e.target.closest('[data-vm]'); if (!b) return;
+    vueMob = at.dataset.vm = b.dataset.vm;
+    nav.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b));
+    if (vueMob === 'apercu') redimApercu();
+    window.scrollTo(0, 0); };
+  at.appendChild(nav);
 }
 function colonneApercu(){
   return `<div class="col col-apercu"><div class="apercu-zone" id="apercu" style="width:${794 * echelle}px;height:${1123 * echelle}px"></div>
@@ -1006,6 +1063,7 @@ function vueCV(){
   brancherRef(); brancherFormCV(); majApercu(); majJauge();
   $('#apercu-outils').innerHTML = `<button class="btn petit" id="zoom">🔍 Agrandir</button><button class="btn petit fantome" id="chg-modele2">🎨 Modèle</button><button class="btn petit fantome" id="impr2">🖨️ Imprimer</button>`;
   $('#zoom').onclick = grandApercu; $('#chg-modele2').onclick = () => aller('modeles'); $('#impr2').onclick = imprimer;
+  barreMobile(false);
   surRedim = redimApercu;
 }
 function redimApercu(){ calculerEchelle(); const z = $('#apercu'); if (z){ z.style.width = 794 * echelle + 'px'; z.style.height = 1123 * echelle + 'px'; majApercu(); } }
@@ -1159,6 +1217,7 @@ function vueLettre(){
   brancherRef(); dessinerEtapeLettre(); majApercu();
   $('#apercu-outils').innerHTML = `<button class="btn petit" id="zoom">🔍 Agrandir</button>`;
   $('#zoom').onclick = grandApercu;
+  barreMobile(true);
   surRedim = redimApercu;
 }
 function majEtapesLettre(){
@@ -1253,7 +1312,7 @@ function pctCV(){ const R = verifierCV(); return Math.round(100 * R.filter(r => 
 function vueEnvoi(){
   const pct = pctCV();
   const E = etapesLettre(), faits = E.filter(etatEtapeLettre).length;
-  const k = .42;
+  const k = Math.min(.42, (innerWidth - 90) / 794);
   app.innerHTML = `<section class="scene"><div class="envoi">
     <div class="titre-jeu"><h1>Prêt pour <span>l’envoi</span> ?</h1><p>Relis une dernière fois ${p2() ? 'ton CV et ta lettre' : 'le CV et la lettre de ' + esc(perso().prenom)}. Une fois envoyés, tu ne pourras plus les modifier.</p></div>
     <div class="recap"><div class="doc"><h3>📄 Le CV</h3>${zoneDoc(MCV.renderCV(cvAffiche(), T.modele), k)}<p style="margin-top:10px">Jauge du CV : <b style="color:var(--or)">${pct} %</b></p>
