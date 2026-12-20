@@ -1,0 +1,39 @@
+# Points d'hésitation à faire trancher par le professeur
+
+## Vague 1 (en cours)
+- 4eme_ch11_exerciseur2 (Réciproque & contraposée de Pythagore n°2) : les 2 exercices de Thalès de l'ancienne fiche ont été retirés (page centrée sur Pythagore). Les remettre ?
+- 6eme_ch15 (périmètres) : triangle isocèle avec P = 2 × côté + base (ancien exerciseur) alors que la fiche additionne les 3 côtés. Aligner sur la fiche ?
+- 6eme_ch11 (proportionnalité) : linéarité × uniquement des multiplications (ancien), alors que la fiche 4 utilise aussi « la moitié ». Ajouter la moitié ? Cas « trouver la quantité (? = prix ÷ k) » repris de l'ancien, absent de la leçon de 6e.
+- 3eme_ch7_exerciseur1 (automatismes) : question « billet de train proportionnel à la distance (Non) » remplacée par un taxi avec prise en charge.
+- 5eme_ch16 (parallélogrammes) : gardés de l'ancien mais absents de la leçon : angles consécutifs supplémentaires, réciproque des diagonales, questions sur les solides. Les retirer ?
+- 3eme_ch24_exerciseur1 (fractions 5e/4e/3e) : 9 modules regroupés en 4 modes. « Barrer » les facteurs communs (ancien + fiches) vs « entourer en rouge » (leçon).
+- 6eme_ch9 (données) : effectifs choisis pour que les angles du diagramme circulaire tombent juste (l'ancien arrondissait).
+- 5eme_ch15 (conversions) : pièce « Bureau d'études » (ordres de grandeur) gardée seulement si l'ancien l'avait ; « Horloge » (durées) retirée.
+- Notation : quand l'ancien exerciseur était strict (toutes les étapes justes), la règle stricte a été gardée (soustraction, sommes algébriques, × ÷ relatifs).
+
+### Décisions du prof (20/12)
+- Thalès dans 4eme_ch11_ex2 : ne pas remettre. Isocèle : additionner les 3 côtés (en cours). Linéarité : ajouter la moitié (en cours). Parallélogrammes : OK tel quel. Simplification : ENTOURER, jamais barrer (en cours, ch24 ex1/ex2). Notation stricte : laisser ce qui était dans l'ancien.
+- 5eme_ch1_exerciseur1 : l'ancien faisait « sauter la virgule », contraire à la leçon 6eme_ch12 (« ce qui bouge, c'est le nombre, pas la virgule ») : refait selon la leçon. Le titre data.js « Voyage de la virgule » est donc trompeur : renommer (ex. « Le voyage des chiffres ») ?
+- 6eme_ch8 : l'ancien écrivait a = q × b + r et mettait des 0 en tête du quotient ; suivi la leçon (a = b × q + r, on commence au premier nombre ≥ diviseur).
+- 6eme_ch12 : deux problèmes absurdes de l'ancien remplacés (piscine en couloirs, 4,25 bonbons).
+- 6eme_ch14 : placement sur la droite graduée ajouté (dans la leçon, pas dans l'ancien).
+- Leçon 6eme_ch6 corrigée : « 103 400 : les 00 à la fin sont inutiles (= 1 034) » → « 103,400 = 103,4 ».
+- 3eme_ch24 ex1/ex2 : l'élève entoure chaque facteur commun en haut ET en bas (comme la leçon).
+
+## Lot 3e divers (ch2, ch3, ch4, ch10, ch18)
+- 3eme_ch18 (triangles semblables) : côtés rangés du plus petit au plus grand comme dans la fiche (l'ancien faisait l'inverse) ; l'ancien mode « à l'œil » remplacé par le critère des angles.
+- 3eme_ch4 (fonctions) : contenu centré sur les fonctions affines (image par substitution entre parenthèses, antécédent par flèches, tracé à partir de (0;b)).
+- 3eme_ch10 (trigo) : rédaction On a / Or / Donc, produit en croix avec cos(α)/1.
+
+## Corrections d'audit (pilotes + 5e)
+- Division posée 5eme_ch5_ex1 : ligne « − 0 » conservée (tes générateurs 6eme_ch8 l'écrivent).
+- Décomposition : un premier qui divise mais n'est pas le plus petit est refusé (sans pénalité).
+- Fractions 6e : seule la fraction exacte acceptée (fraction égale refusée avec explication).
+- Pythagore : ordre de la fiche (KL² = KM² − LM² avant de remplacer), conclusion « et vaut environ ».
+- Conversions : Horloge et Bureau retirés.
+- Signalés non corrigés : 5eme_ch3_exercice2 « différence de 10 et de 6 » vs « différence entre » ; 4eme_ch3_lecon1 « BC » sans crochets ; 6eme_ch2_lecon2 unité perdue en milieu de ligne (« 16 ÷ 4 = 4 L »).
+
+## Calcul littéral
+- Bouton « Voir la correction » ajouté (2nde_ch3 ex4, ex5) après 2 essais faux, sans point.
+- 2nde_ch3_ex3 : ancien niveau 1 donnait le point même si faux (bug non reproduit) ; un nombre seul refusé à la place du calcul de substitution.
+- 2nde_ch3_ex2 : niveaux « fruits » supprimés ; ex4 : sommes de lignes supprimées.

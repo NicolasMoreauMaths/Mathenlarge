@@ -1,0 +1,26 @@
+# Reprise de la refonte des exerciseurs (état au 20/12/2026, fin de session)
+
+Branche de travail : `claude/trusting-babbage-cjl4ia` (ne jamais pousser sur main, pas de PR sans demande).
+Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratchpad de la session) :
+- BRIEF.md : brief commun à donner à chaque agent (règles du prof : méthodes, notation d'origine, entourer jamais barrer, relatifs regroupés +/−, parenthèses d'abord, simplicité, conventions techniques). Les chemins /tmp/... qu'il cite (shots/, tests/) sont à remplacer par le scratchpad de la nouvelle session.
+- PLAN_VAGUES.md : univers attribués par lot (vague 2 = B1 à B10, vague 3 = C1 à C6) + tâches de fin.
+- HESITATIONS.md : hésitations et décisions du prof (vague 1 entièrement validée par le prof le 20/12).
+- groups2.json / inventaire_exerciseurs.md : inventaire et groupes de doublons.
+- smoke.js : test rapide (chargement, erreurs JS, débordement 390 px) : `node smoke.js fichier.html ...` depuis la racine du repo (adapter le chemin file://).
+
+## Fait et poussé
+- Pilotes + vague 1 entière (≈ 50 exerciseurs), corrections d'audit, leçons conversions corrigées, renommage « Le voyage des chiffres ».
+
+## En cours au moment de la coupure (NON commités, peut-être inachevés)
+- B1 : 3eme_ch5_ex2/3/4, 3eme_ch17_ex1/2
+- B2 : 3eme_ch7_ex2/3/4/5
+- B3 : 3eme_ch13_ex1, 3eme_ch15_ex1, 3eme_ch16_ex1, 3eme_ch8_ex1, 3eme_ch8_ex4
+→ À la reprise : `git status`. Si ces fichiers ne sont pas modifiés/commités sur la branche, relancer ces lots.
+
+## Reste à faire
+1. Vague 2 : B4 à B10 (par lots de 3 agents max, quota), puis récap des hésitations au prof.
+2. Vague 3 : C1 à C6 (jeux, pixel art, coloriage, parcours, puzzle), puis récap.
+3. Fin : recopier chaque exerciseur refait sur ses doublons (groups2.json) ; 4eme_ch4_exerciseur1 = copie de 5eme_ch9_exerciseur1 ;
+   lancer scripts/seo_titles.py UNIQUEMENT quand aucun agent ne tourne (il modifie ~110 fichiers dont les titres SEO sont en retard : vérifier le diff) ;
+   bump CACHE_NAME dans sw.js (était 'mathenlarge-v218') ; vérif globale ; commit/push.
+4. Supprimer ce dossier _refonte_exerciseurs/ avant la fusion sur main.
