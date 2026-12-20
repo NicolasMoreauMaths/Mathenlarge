@@ -13,6 +13,7 @@
     <meta name="apple-mobile-web-app-title" content="Mathenlarge">
     <link rel="apple-touch-icon" href="icon-192.png">
     <title>Mathenlarge | Ton Atelier de Maths</title>
+    <script>try{var d=localStorage.getItem('mathenlarge_deco');if(d)document.documentElement.setAttribute('data-deco',d);}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
@@ -1395,11 +1396,16 @@
         /* Badge SVG container */
         .xp-badge-wrap {
             flex-shrink: 0;
-            width: 46px;
-            height: 46px;
+            width: 52px;
+            height: 52px;
             position: relative;
-            cursor: default;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
         }
+        .xp-badge-wrap.bump svg { animation: xp-bump 0.45s cubic-bezier(0.34, 1.8, 0.64, 1); }
+        @keyframes xp-bump { 0% { transform: scale(1); } 35% { transform: scale(0.82) rotate(-8deg); } 100% { transform: scale(1) rotate(0); } }
+        .xp-rank-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+        .xp-toast-badge svg { width: 60px; height: 60px; display: block; }
         .xp-badge-wrap svg {
             width: 100%;
             height: 100%;
@@ -2170,9 +2176,6 @@
         .badge-card.earned { border-color: transparent; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
         .badge-card.earned:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(0,0,0,0.12); }
         .badge-card.locked { opacity: 0.45; }
-        .badge-card-icon { font-size: 2.2rem; line-height: 1; transition: transform 0.3s; }
-        .badge-card.locked .badge-card-icon { filter: grayscale(1) brightness(0.6); }
-        .badge-card.earned:hover .badge-card-icon { transform: scale(1.2) rotate(-5deg); }
         .badge-card-name { font-size: 0.78rem; font-weight: 800; color: var(--text); line-height: 1.3; }
         .badge-card.locked .badge-card-name { color: var(--text-muted); }
         .badge-card-desc { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); line-height: 1.4; }
@@ -2221,6 +2224,381 @@
         .badge-toast-text strong { display: block; font-size: 0.9rem; font-weight: 800; color: white; }
         .badge-toast-text span { font-size: 0.78rem; color: rgba(255,255,255,0.55); }
         .badge-toast-label { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #f5c842; margin-bottom: 2px; display: block; }
+        /* ======= MÉDAILLONS DE BADGES ======= */
+        .bm {
+            --ring: #cfd6e0;
+            position: relative; flex-shrink: 0;
+            width: 64px; height: 64px; border-radius: 50%;
+            display: grid; place-items: center;
+            background: var(--bc);
+            background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--bc) 45%, white) 0%, var(--bc) 55%, color-mix(in srgb, var(--bc) 70%, black) 100%);
+            box-shadow: 0 0 0 3px var(--ring), 0 0 0 5px rgba(255,255,255,0.55),
+                        inset 0 -5px 0 rgba(0,0,0,0.18), inset 0 4px 0 rgba(255,255,255,0.3),
+                        0 6px 14px rgba(0,0,0,0.18);
+            overflow: visible; transition: transform 0.3s cubic-bezier(0.34, 1.6, 0.64, 1);
+        }
+        .bm::after {   /* reflet */
+            content: ''; position: absolute; inset: 0; border-radius: 50%;
+            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.55) 45%, transparent 60%);
+            background-size: 250% 100%; background-position: 120% 0; pointer-events: none;
+        }
+        .bm-ico { font-size: 1.95rem; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+        .bm-q { font-family: 'Fredoka One', cursive; font-size: 2rem; color: rgba(255,255,255,0.9); filter: none; }
+        .bm-rare       { --ring: #3b9fd4; }
+        .bm-epique     { --ring: #9b59d6; }
+        .bm-legendaire { --ring: #f2b705; box-shadow: 0 0 0 3px #f2b705, 0 0 0 5px #fff3b0, 0 0 18px rgba(242,183,5,0.55), inset 0 -5px 0 rgba(0,0,0,0.18), inset 0 4px 0 rgba(255,255,255,0.3); }
+        .bm-rank { background: transparent; box-shadow: none; }
+        .bm-rank::after { display: none; }
+        .bm-svg, .bm-svg svg { width: 70px; height: 70px; display: block; }
+        .bm-locked { background: #b8bcc6; box-shadow: 0 0 0 3px #d5d8de, 0 0 0 5px rgba(255,255,255,0.4), inset 0 -5px 0 rgba(0,0,0,0.12); }
+        .bm-locked .bm-ico, .bm-locked .bm-svg { filter: grayscale(1) brightness(0.75) opacity(0.55); }
+        .bm-locked.bm-rank { background: transparent; box-shadow: none; }
+        .bm-lock {
+            position: absolute; right: -4px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%;
+            background: var(--modal-bg, #fff); display: grid; place-items: center; font-size: 0.75rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        .badge-card.earned:hover .bm { transform: scale(1.12) rotate(-6deg); }
+        .badge-card.earned:hover .bm::after { animation: bm-shine 0.9s ease; }
+        @keyframes bm-shine { from { background-position: 120% 0; } to { background-position: -60% 0; } }
+        .badge-card.earned.rar-legendaire .bm { animation: bm-glow 2.6s ease-in-out infinite; }
+        @keyframes bm-glow {
+            0%,100% { box-shadow: 0 0 0 3px #f2b705, 0 0 0 5px #fff3b0, 0 0 10px rgba(242,183,5,0.4), inset 0 -5px 0 rgba(0,0,0,0.18); }
+            50%     { box-shadow: 0 0 0 3px #f2b705, 0 0 0 5px #fff3b0, 0 0 24px rgba(242,183,5,0.85), inset 0 -5px 0 rgba(0,0,0,0.18); }
+        }
+        .badge-card.locked { opacity: 0.78; }
+        .badge-rar { font-size: 0.56rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; padding: 2px 8px; border-radius: 20px; margin-top: 4px; }
+        .rar-pill-commun     { background: rgba(140,150,165,0.15); color: #7a8494; }
+        .rar-pill-rare       { background: rgba(59,159,212,0.14);  color: #2a87bb; }
+        .rar-pill-epique     { background: rgba(155,89,214,0.14);  color: #8a46c8; }
+        .rar-pill-legendaire { background: linear-gradient(90deg, rgba(242,183,5,0.22), rgba(255,159,67,0.22)); color: #b07800; }
+        .badge-card-prog { width: 80%; height: 5px; border-radius: 10px; background: var(--bubble-border); overflow: hidden; display: block; }
+        .badge-card-prog span { display: block; height: 100%; border-radius: 10px; background: var(--badge-color, var(--primary)); }
+        .badge-card-progtxt { font-size: 0.62rem; font-weight: 800; color: var(--text-muted); margin-top: -4px; }
+
+        /* Toast de badge */
+        .badge-toast-icon .bm { width: 52px; height: 52px; }
+        .badge-toast-icon .bm-ico { font-size: 1.6rem; }
+        .badge-toast-icon .bm-svg, .badge-toast-icon .bm-svg svg { width: 58px; height: 58px; }
+        .badge-toast.show .bm { animation: bm-pop 0.7s cubic-bezier(0.34, 1.8, 0.64, 1) both; }
+        @keyframes bm-pop { 0% { transform: scale(0.2) rotate(-40deg); } 100% { transform: scale(1) rotate(0); } }
+        .badge-toast.toast-epique .badge-toast-label { color: #c39bff; }
+        .badge-toast.toast-rare .badge-toast-label { color: #7cc8f0; }
+
+        /* Échelle des grades */
+        .grades-intro { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+        .grades-intro strong { color: var(--text); }
+        .grades-ladder {
+            display: flex; gap: 4px; overflow-x: auto; padding: 10px 6px 10px; scroll-behavior: smooth;
+            scrollbar-width: thin;
+        }
+        .grade-step {
+            flex: 1 0 54px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+            padding: 8px 4px; border-radius: 14px; border: 1.5px solid transparent; position: relative;
+        }
+        .grade-emblem svg { width: 46px; height: 46px; display: block; }
+        .grade-name { font-size: 0.66rem; font-weight: 800; color: var(--text); white-space: nowrap; }
+        .grade-xp { font-size: 0.58rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+        .grade-todo .grade-emblem { filter: grayscale(1) opacity(0.4); }
+        .grade-todo .grade-name { color: var(--text-muted); }
+        .grade-current { background: var(--option-bg); border-color: var(--gc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gc) 20%, transparent); }
+        .grade-current .grade-emblem { animation: grade-float 2.4s ease-in-out infinite; }
+        .grade-current::after {
+            content: 'TOI'; position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+            background: var(--gc); color: white; font-size: 0.5rem; font-weight: 900; letter-spacing: 1px;
+            padding: 1px 6px; border-radius: 8px;
+        }
+        .grade-done::before {
+            content: '✓'; position: absolute; top: 4px; right: 6px; font-size: 0.62rem; font-weight: 900; color: #22c55e;
+        }
+        @keyframes grade-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+        /* Objectifs du moment */
+        .badges-objectives { display: flex; flex-direction: column; gap: 10px; }
+        .badge-objective {
+            display: flex; align-items: center; gap: 14px; padding: 10px 14px;
+            background: var(--option-bg); border: 1.5px solid var(--bubble-border); border-radius: 16px;
+        }
+        .badge-objective .bm { width: 46px; height: 46px; }
+        .badge-objective .bm-ico { font-size: 1.4rem; }
+        .badge-objective .bm-svg, .badge-objective .bm-svg svg { width: 50px; height: 50px; }
+        .badge-objective .bm-lock { width: 18px; height: 18px; font-size: 0.55rem; }
+        .bo-text { flex: 1; min-width: 0; }
+        .bo-name { font-size: 0.82rem; font-weight: 800; color: var(--text); }
+        .bo-how { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); margin: 1px 0 5px; }
+        .bo-bar { height: 6px; border-radius: 10px; background: var(--bubble-border); overflow: hidden; }
+        .bo-fill { height: 100%; border-radius: 10px; transition: width 0.6s ease; }
+        .bo-count { font-size: 0.62rem; font-weight: 800; color: var(--text-muted); text-align: right; margin-top: 2px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .badge-card.earned.rar-legendaire .bm, .grade-current .grade-emblem, .badge-toast.show .bm { animation: none !important; }
+        }
+        /* ======= DÉCOS ANIMÉES (scènes en Canvas) ======= */
+        .scene-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .scene-side { position: absolute; top: 0; left: 0; width: 100%; height: 190px; pointer-events: none; z-index: -1; }
+        html[data-deco="foret"] nav { background-image: linear-gradient(180deg, #1f4d2c 0%, transparent 230px); }
+        html[data-deco="ocean"] nav { background-image: linear-gradient(180deg, #123f66 0%, transparent 230px); }
+        html[data-deco="geometrie"] nav { background-image: linear-gradient(180deg, #0d4430 0%, transparent 230px); }
+        html[data-deco="etoiles"] nav { background-image: linear-gradient(180deg, #121c4a 0%, transparent 230px); }
+        html[data-deco="pyramides"] nav { background-image: linear-gradient(180deg, #5c4210 0%, transparent 230px); }
+        html[data-deco="galaxie"] nav { background-image: linear-gradient(180deg, #2e1150 0%, transparent 230px); }
+        html[data-deco="legende"] nav { background-image: linear-gradient(180deg, #6b3300 0%, transparent 230px); }
+        html[data-deco="noel"] nav { background-image: linear-gradient(180deg, #1d4a32 0%, transparent 230px); }
+        html[data-deco="halloween"] nav { background-image: linear-gradient(180deg, #3a1d4a 0%, transparent 230px); }
+
+        /* Aperçus des décos (sélecteur, bouton, montée de grade) */
+        .deco-prev-classique { background: linear-gradient(135deg, #faf7f2, #e9e2ff); }
+        .deco-prev-foret { background: linear-gradient(160deg, #1f4d2c, #5aa64f); }
+        .deco-prev-ocean { background: linear-gradient(180deg, #0e4a7a, #3bb0e0); }
+        .deco-prev-geometrie { background: linear-gradient(135deg, #0d4f35, #22b573); }
+        .deco-prev-etoiles { background: radial-gradient(circle at 70% 30%, #3a4fa0, #0e1538); }
+        .deco-prev-pyramides { background: linear-gradient(180deg, #ffd77a, #c98a2e); }
+        .deco-prev-galaxie { background: radial-gradient(circle at 60% 50%, #ffd27a 0, #9b59d6 30%, #1d0b38 75%); }
+        .deco-prev-legende { background: linear-gradient(135deg, #ffb300, #ff6b3d 55%, #fff3b0); }
+        .deco-prev-noel { background: linear-gradient(160deg, #1d4a32, #b3202a); }
+        .deco-prev-halloween { background: linear-gradient(160deg, #2a1f3d, #e8731a); }
+
+        /* Bouton « Ma déco » dans la sidebar */
+        .deco-btn-preview {
+            width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.15); display: grid; place-items: center; font-size: 0.85rem;
+        }
+
+        /* Sélecteur de déco (modale) */
+        .deco-intro { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; line-height: 1.5; }
+        .deco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+        .deco-card {
+            position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 10px;
+            border-radius: 16px; border: 2px solid var(--bubble-border); background: var(--option-bg);
+            cursor: pointer; text-align: left; font-family: inherit; color: var(--text);
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .deco-card:hover:not(.deco-locked) { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        .deco-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .deco-card.deco-active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(124,92,191,0.18); }
+        .deco-card.deco-active::after {
+            content: '✓'; position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%;
+            background: var(--primary); color: #fff; font-size: 0.72rem; font-weight: 900; display: grid; place-items: center;
+        }
+        .deco-prev {
+            height: 62px; border-radius: 11px; position: relative; overflow: hidden; display: grid; place-items: center;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
+        }
+        .deco-prev .deco-prev-ico { font-size: 1.9rem; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3)); transition: transform 0.25s; }
+        .deco-card:hover:not(.deco-locked) .deco-prev-ico { transform: scale(1.15) rotate(-6deg); }
+        .deco-season { position: absolute; top: 5px; left: 6px; font-size: 0.5rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+            background: rgba(255,255,255,0.9); color: #b3202a; padding: 2px 6px; border-radius: 6px; }
+        .deco-anim-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -2px 0 10px; }
+        .deco-anim-btn {
+            font-family: inherit; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+            padding: 6px 12px; border-radius: 20px; border: 1.5px solid var(--bubble-border); background: var(--option-bg); color: var(--text);
+        }
+        .deco-anim-btn:hover { border-color: var(--primary); }
+        .deco-anim-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .deco-name { font-size: 0.76rem; font-weight: 800; line-height: 1.2; }
+        .deco-req { font-size: 0.62rem; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+        .deco-req svg { width: 18px; height: 18px; flex-shrink: 0; }
+        .deco-locked { cursor: not-allowed; }
+        .deco-locked .deco-prev { filter: grayscale(1) opacity(0.45); }
+        .deco-locked .deco-name { color: var(--text-muted); }
+
+        /* ======= ANIMATION DE MONTÉE DE GRADE ======= */
+        .lvl-overlay {
+            position: fixed; inset: 0; z-index: 99990;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+            padding: 20px; text-align: center; color: #fff;
+            background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--lc) 35%, #120f22) 0%, rgba(12,10,24,0.94) 65%);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            animation: lvl-fade 0.35s ease both;
+        }
+        .lvl-overlay > :not(canvas) { position: relative; z-index: 1; }
+        .lvl-overlay.lvl-out { animation: lvl-fade-out 0.3s ease both; }
+        @keyframes lvl-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes lvl-fade-out { to { opacity: 0; } }
+        .lvl-stage { position: relative; width: 220px; height: 220px; margin-bottom: 4px; }
+        .lvl-rays {
+            position: absolute; inset: -40px; border-radius: 50%; opacity: 0;
+            background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--lc) 60%, #fff) 0deg 9deg, transparent 9deg 24deg);
+            -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%);
+            animation: lvl-rays-in 0.6s 1s ease forwards, deco-spin 14s 1s linear infinite;
+        }
+        @keyframes lvl-rays-in { to { opacity: 0.55; } }
+        .lvl-old, .lvl-new { position: absolute; inset: 30px; }
+        .lvl-old svg, .lvl-new svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 25px rgba(0,0,0,0.45)); }
+        .lvl-old { animation: lvl-wobble 0.9s 0.15s ease-in-out both, lvl-vanish 0.25s 1s ease-in forwards; }
+        @keyframes lvl-wobble {
+            0% { transform: scale(0.6); } 20% { transform: scale(1) rotate(0); }
+            35% { transform: scale(1.04, 0.92) rotate(-6deg); } 50% { transform: scale(0.94, 1.06) rotate(6deg); }
+            65% { transform: scale(1.06, 0.9) rotate(-8deg); } 80% { transform: scale(0.9, 1.1) rotate(8deg); }
+            100% { transform: scale(1.15, 0.8); }
+        }
+        @keyframes lvl-vanish { to { transform: scale(0); opacity: 0; } }
+        .lvl-new { transform: scale(0); animation: lvl-pop 0.75s 1.05s cubic-bezier(0.34, 1.7, 0.64, 1) forwards, lvl-float 2.6s 2s ease-in-out infinite; }
+        @keyframes lvl-pop { 0% { transform: scale(0) rotate(-200deg); } 100% { transform: scale(1) rotate(0); } }
+        @keyframes lvl-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+        .lvl-burst {
+            position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+            border: 6px solid #fff; opacity: 0; animation: lvl-burst 0.6s 1s ease-out forwards;
+        }
+        @keyframes lvl-burst { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(6); border-width: 1px; } }
+        .lvl-title { font-family: 'Fredoka One', cursive; font-size: clamp(1.7rem, 6vw, 2.6rem); letter-spacing: 1px; line-height: 1.1; white-space: nowrap; }
+        .lvl-title span {
+            display: inline-block; opacity: 0;
+            color: color-mix(in srgb, var(--lc) 35%, #fff);
+            text-shadow: 0 3px 0 color-mix(in srgb, var(--lc) 60%, #000), 0 0 22px color-mix(in srgb, var(--lc) 70%, transparent);
+            animation: lvl-letter 0.5s calc(1.25s + var(--i) * 0.045s) cubic-bezier(0.34, 1.8, 0.64, 1) forwards;
+        }
+        @keyframes lvl-letter { 0% { opacity: 0; transform: translateY(30px) scale(0.4); } 100% { opacity: 1; transform: none; } }
+        .lvl-sub, .lvl-quip, .lvl-deco, .lvl-actions { opacity: 0; animation: lvl-up 0.45s ease forwards; }
+        .lvl-sub { font-size: 1.05rem; font-weight: 700; animation-delay: 1.9s; }
+        .lvl-sub strong { color: color-mix(in srgb, var(--lc) 45%, #fff); }
+        .lvl-quip { font-size: 0.85rem; font-weight: 600; color: rgba(255,255,255,0.65); font-style: italic; animation-delay: 2.1s; }
+        .lvl-deco {
+            display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 16px; border-radius: 16px;
+            background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.15); font-size: 0.88rem; font-weight: 600;
+            animation-delay: 2.35s; text-align: left;
+        }
+        .lvl-deco .deco-prev { width: 70px; height: 44px; flex-shrink: 0; }
+        .lvl-deco .deco-prev .deco-prev-ico { font-size: 1.4rem; }
+        .lvl-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; justify-content: center; animation-delay: 2.55s; }
+        @keyframes lvl-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        .lvl-btn {
+            font-family: 'Nunito', sans-serif; font-size: 0.95rem; font-weight: 800; cursor: pointer;
+            padding: 11px 22px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.08); color: #fff; transition: transform 0.15s, background 0.15s;
+        }
+        .lvl-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,0.16); }
+        .lvl-btn.lvl-main { background: var(--lc); border-color: transparent; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.35); box-shadow: 0 6px 20px color-mix(in srgb, var(--lc) 50%, transparent); }
+        .lvl-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            .lvl-overlay * { animation: none !important; }
+            .lvl-old { display: none; }
+            .lvl-new, .lvl-title span, .lvl-sub, .lvl-quip, .lvl-deco, .lvl-actions { opacity: 1; transform: none; }
+            .lvl-rays { opacity: 0.4; }
+        }
+        /* ═════════ BADGES : CARTES À COLLECTIONNER ═════════ */
+        .bm { isolation: isolate; }
+        .bm::before {                          /* anneau métallique */
+            content: ''; position: absolute; inset: -6px; border-radius: 50%; z-index: -1;
+            -webkit-mask: radial-gradient(circle, transparent 60%, #000 61.5%); mask: radial-gradient(circle, transparent 60%, #000 61.5%);
+        }
+        .bm:not(.bm-rank) { box-shadow: inset 0 -5px 0 rgba(0,0,0,0.18), inset 0 4px 0 rgba(255,255,255,0.3), 0 6px 14px rgba(0,0,0,0.2); }
+        .bm-commun::before     { background: conic-gradient(#8a5a2b, #f0c08c, #8a5a2b, #f6d3a8, #7a4c22, #e8b27a, #8a5a2b); }
+        .bm-rare::before       { background: conic-gradient(#7d8aa0, #ffffff, #9aa8bf, #e9f1ff, #6e7b92, #ffffff, #7d8aa0); }
+        .bm-epique::before     { background: conic-gradient(#ff5ec4, #8a5cff, #3ad1ff, #7dffb0, #ffe45e, #ff5ec4); animation: bm-ring-spin 5s linear infinite; }
+        .bm-legendaire::before { background: conic-gradient(#8a5a00, #fff3b0, #f2b705, #fffbe0, #b07800, #ffe27a, #8a5a00); animation: bm-ring-spin 7s linear infinite; }
+        .bm-legendaire:not(.bm-locked) { box-shadow: 0 0 22px rgba(242,183,5,0.65), inset 0 -5px 0 rgba(0,0,0,0.18), inset 0 4px 0 rgba(255,255,255,0.3); }
+        .bm-locked::before { background: conic-gradient(#9aa0aa, #e3e6ea, #9aa0aa, #d0d4da, #9aa0aa); animation: none; }
+        .bm-rank::before { display: none; }
+        @keyframes bm-ring-spin { to { transform: rotate(360deg); } }
+
+        /* reflet holographique sur la face (épique, légendaire) */
+        .badge-card.earned .bm-epique::after, .badge-card.earned .bm-legendaire::after,
+        .badge-toast .bm-epique::after, .badge-toast .bm-legendaire::after {
+            background: linear-gradient(115deg, transparent 25%, rgba(255,80,200,0.45) 38%, rgba(80,220,255,0.45) 48%, rgba(255,240,90,0.45) 58%, transparent 72%);
+            background-size: 300% 100%; mix-blend-mode: color-dodge;
+            background-position: calc(var(--mx, 0.5) * 100%) 0;
+            animation: bm-holo 4s ease-in-out infinite;
+        }
+        @keyframes bm-holo { 0%,100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+        .badge-card.tilting .bm::after { animation: none; }
+
+        /* cartes : fond selon la rareté + inclinaison 3D au survol */
+        .badges-grid { perspective: 900px; }
+        .badge-card.earned { transform-style: preserve-3d; transition: transform 0.15s ease-out, box-shadow 0.25s; }
+        .badge-card.earned:hover { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px); }
+        .badge-card.earned:hover .bm { transform: translateZ(30px) scale(1.08); }
+        .badge-card.earned.rar-rare       { background: linear-gradient(160deg, rgba(59,159,212,0.10), var(--option-bg) 55%); }
+        .badge-card.earned.rar-epique     { background: linear-gradient(160deg, rgba(155,89,214,0.16), var(--option-bg) 55%); }
+        .badge-card.earned.rar-legendaire {
+            background: linear-gradient(160deg, rgba(242,183,5,0.22), var(--option-bg) 60%);
+            box-shadow: 0 0 0 1.5px rgba(242,183,5,0.6), 0 8px 24px rgba(242,183,5,0.25);
+        }
+        .badge-card.earned.rar-epique::after, .badge-card.earned.rar-legendaire::after {   /* reflet qui suit la souris */
+            content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+            background: radial-gradient(circle at calc(var(--mx, 0.5) * 100%) calc(var(--my, 0.3) * 100%), rgba(255,255,255,0.35), transparent 45%);
+            opacity: 0; transition: opacity 0.2s;
+        }
+        .badge-card.earned:hover::after { opacity: 1; }
+        .badge-card.earned.badge-new::after { opacity: 1; }
+
+        /* ═════════ BLASONS ANIMÉS ═════════ */
+        .rk-glint { animation: rk-glint 3.6s ease-in-out infinite; }
+        @keyframes rk-glint { 0%, 55% { transform: translateX(-30px); } 85%, 100% { transform: translateX(90px); } }
+        .rk-spark { transform-box: fill-box; transform-origin: center; animation: rk-spark 2.2s ease-in-out infinite; }
+        .rk-spark:nth-child(2) { animation-delay: -0.8s; } .rk-spark:nth-child(3) { animation-delay: -1.5s; }
+        @keyframes rk-spark { 0%,100% { transform: scale(0.2) rotate(0deg); opacity: 0; } 50% { transform: scale(1) rotate(90deg); opacity: 1; } }
+        .rk-rays { transform-origin: 32px 32px; animation: rk-rays 12s linear infinite; }
+        @keyframes rk-rays { to { transform: rotate(360deg); } }
+        .rk-wing-l { transform-origin: 18px 30px; animation: rk-flap-l 1.6s ease-in-out infinite; }
+        .rk-wing-r { transform-origin: 46px 30px; animation: rk-flap-r 1.6s ease-in-out infinite; }
+        @keyframes rk-flap-l { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
+        @keyframes rk-flap-r { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(12deg); } }
+        .rk-gem { animation: rk-gem 1.8s ease-in-out infinite; }
+        @keyframes rk-gem { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+        .rk-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: rk-flame 0.5s ease-in-out infinite alternate; }
+        .rk-flame:nth-child(2n) { animation-duration: 0.37s; animation-delay: -0.2s; }
+        @keyframes rk-flame { from { transform: scaleY(0.82) skewX(-4deg); } to { transform: scaleY(1.12) skewX(4deg); } }
+        .grade-todo .rk-glint, .grade-todo .rk-spark, .grade-todo .rk-rays, .grade-todo .rk-flame, .grade-todo .rk-wing-l, .grade-todo .rk-wing-r { animation: none; opacity: 0; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bm::before, .bm::after, .rk-glint, .rk-spark, .rk-rays, .rk-wing-l, .rk-wing-r, .rk-gem, .rk-flame { animation: none !important; }
+        }
+
+        /* ═════════ CARTE DE PROFIL (sidebar) ═════════ */
+        .xp-widget.pcard {
+            --rc: #7c5cbf;
+            position: relative; margin: 0 0 16px; padding: 12px 12px 11px;
+            border-radius: 18px;
+            background:
+                radial-gradient(circle at 18% 30%, color-mix(in srgb, var(--rc) 30%, transparent) 0%, transparent 55%),
+                linear-gradient(160deg, color-mix(in srgb, var(--rc) 16%, rgba(255,255,255,0.04)), rgba(255,255,255,0.03));
+            border: 1px solid color-mix(in srgb, var(--rc) 40%, rgba(255,255,255,0.08));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 22px rgba(0,0,0,0.18);
+            overflow: hidden;
+        }
+        .pcard::after {   /* reflet qui passe de temps en temps */
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.07) 48%, transparent 60%);
+            background-size: 250% 100%; animation: pcard-shine 7s ease-in-out infinite;
+        }
+        @keyframes pcard-shine { 0%, 70% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+        .pcard .xp-top { gap: 12px; margin-bottom: 10px; }
+        .pcard .xp-badge-wrap { width: 60px; height: 60px; }
+        .pcard .xp-badge-wrap svg { filter: drop-shadow(0 4px 10px var(--xp-glow, rgba(0,0,0,0.3))); }
+        .pcard-label {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 0.56rem; font-weight: 900; letter-spacing: 1.6px; text-transform: uppercase;
+            color: color-mix(in srgb, var(--rc) 55%, #fff); opacity: 0.9;
+        }
+        .pcard-letter {
+            display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 6px;
+            background: var(--rc); color: #fff; font-family: 'Fredoka One', cursive; font-size: 0.72rem; letter-spacing: 0;
+            box-shadow: 0 2px 6px color-mix(in srgb, var(--rc) 55%, transparent);
+        }
+        .pcard .xp-rank-name {
+            font-family: 'Fredoka One', cursive; font-weight: 400; font-size: 1.18rem; line-height: 1.15; margin-top: 2px;
+            color: #fff; text-shadow: 0 2px 10px color-mix(in srgb, var(--rc) 60%, transparent);
+            display: inline-flex; align-items: center; gap: 5px; border-radius: 6px;
+        }
+        .pcard .xp-rank-name::after { content: '›'; font-size: 1rem; opacity: 0.45; transition: transform 0.2s, opacity 0.2s; }
+        .pcard .xp-rank-name:hover { text-decoration: none; }
+        .pcard .xp-rank-name:hover::after { transform: translateX(3px); opacity: 0.9; }
+        .pcard .xp-rank-name:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        .pcard .xp-count { font-size: 0.7rem; color: rgba(255,255,255,0.55); font-weight: 700; margin-top: 2px; }
+        .pcard .xp-count b { color: #fff; font-weight: 900; }
+
+        .pcard-progress { display: flex; align-items: center; gap: 8px; }
+        .pcard .xp-bar-track { flex: 1; height: 9px; background: rgba(0,0,0,0.28); box-shadow: inset 0 1px 2px rgba(0,0,0,0.35); }
+        .pcard .xp-bar-fill { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 75%, #000), var(--rc) 55%, color-mix(in srgb, var(--rc) 55%, #fff)) !important; box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 60%, transparent); }
+        .pcard-next { width: 26px; height: 26px; flex-shrink: 0; position: relative; }
+        .pcard-next svg { width: 100%; height: 100%; display: block; filter: grayscale(0.85) brightness(0.9) opacity(0.75); transition: filter 0.3s; }
+        .pcard:hover .pcard-next svg { filter: none; }
+        .pcard .xp-bar-label { margin-top: 6px; font-size: 0.64rem; color: rgba(255,255,255,0.45); }
+        .pcard .xp-bar-label b { color: rgba(255,255,255,0.85); }
+
+        @media (prefers-reduced-motion: reduce) { .pcard::after { animation: none; } }
+
         @media (max-width: 768px) {
             .badges-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
             .badges-modal-content { padding: 26px 18px; }
@@ -2534,18 +2912,22 @@
 
 
         <!-- XP WIDGET -->
-        <div class="xp-widget" id="xpWidget" aria-label="Progression XP">
+        <div class="xp-widget pcard" id="xpWidget" aria-label="Progression XP">
             <div class="xp-top">
-                <div class="xp-badge-wrap" id="xpBadgeWrap" title="">
+                <div class="xp-badge-wrap" id="xpBadgeWrap">
                     <!-- SVG injecté par JS -->
                 </div>
                 <div class="xp-info">
-                    <div class="xp-rank-name" id="xpRankName">G : Apprenti</div>
+                    <div class="pcard-label">Grade <span class="pcard-letter" id="pcardLetter">G</span></div>
+                    <div class="xp-rank-name" id="xpRankName">Apprenti</div>
                     <div class="xp-count" id="xpCount">0 XP</div>
                 </div>
             </div>
-            <div class="xp-bar-track">
-                <div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div>
+            <div class="pcard-progress">
+                <div class="xp-bar-track">
+                    <div class="xp-bar-fill" id="xpBarFill" style="width:0%"></div>
+                </div>
+                <div class="pcard-next" id="pcardNext"></div>
             </div>
             <div class="xp-bar-label">
                 <span id="xpBarLeft">0 XP</span>
@@ -2626,12 +3008,19 @@
         </button>
 
         <button class="badges-btn" id="badgesBtn" aria-label="Voir mes badges">
-            <span style="font-size:1.3rem">&#127885;</span>
+            <span style="font-size:1.3rem">&#x1F3C5;</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Mes badges</strong>
                 <span style="font-size:0.72rem;opacity:0.7">Succ&egrave;s &amp; r&eacute;compenses</span>
             </span>
             <span class="badges-btn-count" id="badgesBtnCount">0</span>
+        </button>
+        <button class="badges-btn" id="decoBtn" aria-label="Choisir ma déco">
+            <span class="deco-btn-preview" id="decoBtnPreview" aria-hidden="true">&#x2728;</span>
+            <span>
+                <strong style="display:block;font-size:0.88rem">Ma d&eacute;co</strong>
+                <span style="font-size:0.72rem;opacity:0.7" id="decoBtnName">Classique</span>
+            </span>
         </button>
 
         <a class="badges-btn" id="retravBtn" href="retravailler.html" style="text-decoration:none" aria-label="Retravailler les questions marquées à revoir">
@@ -2893,12 +3282,727 @@
     </div>
 
     <script>
+    // ═══════════════════════════════════════════════════════════
+    //  DÉCOS ANIMÉES (Canvas 2D)
+    //  - un canevas fixe derrière le contenu (main)
+    //  - un petit canevas dans l'en-tête de la sidebar
+    //  - zone « calme » : sous le haut de page, au-dessus de la colonne
+    //    de contenu, les éléments deviennent presque transparents
+    // ═══════════════════════════════════════════════════════════
+    (function () {
+        const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const TAU = Math.PI * 2;
+
+        // ── Canevas ──
+        const bg = document.createElement('canvas');
+        bg.className = 'scene-canvas';
+        document.body.prepend(bg);
+        const nav = document.getElementById('sidebar');
+        const sb = document.createElement('canvas');
+        sb.className = 'scene-side';
+        if (nav) nav.prepend(sb);
+        const g = bg.getContext('2d'), s = sb.getContext('2d');
+        let W = 0, H = 0, SW = 0, SH = 0, dpr = 1;
+        let calm = { x0: 0, x1: 0, heroBottom: 420 };
+
+        function resize() {
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            W = innerWidth; H = innerHeight;
+            bg.width = W * dpr; bg.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            SW = nav ? nav.clientWidth : 0; SH = 190;
+            sb.width = SW * dpr; sb.height = SH * dpr; s.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const main = document.getElementById('main-content');
+            const hero = document.querySelector('.hero');
+            if (main) {
+                const r = main.getBoundingClientRect();
+                const cs = getComputedStyle(main);
+                calm.x0 = r.left + parseFloat(cs.paddingLeft) - 10;
+                calm.x1 = r.right - parseFloat(cs.paddingRight) + 10;
+            }
+            if (hero) calm.heroBottom = hero.getBoundingClientRect().bottom + scrollY - 20;
+        }
+
+        // Opacité selon la position : plein effet en haut de page et dans les marges,
+        // presque rien au-dessus des chapitres et des fichiers.
+        function zone(x, y) {
+            const py = y + scrollY;
+            if (py < calm.heroBottom) return 1;
+            if (x < calm.x0 || x > calm.x1) return 0.85;
+            const fade = Math.max(0, 1 - (py - calm.heroBottom) / 160);
+            return 0.12 + 0.88 * fade;
+        }
+
+        // ═════════ SCÈNES ═════════
+        const SCENES = {};
+
+        // ─── NOËL ───
+        SCENES.noel = function () {
+            const flakes = [], sflakes = [];
+            const N = Math.round(Math.min(90, W / 16));
+            for (let i = 0; i < N; i++) flakes.push(newFlake(true));
+            for (let i = 0; i < 26; i++) sflakes.push({ x: rnd(0, SW), y: rnd(0, SH), r: rnd(0.8, 2.2), v: rnd(10, 25), ph: rnd(0, TAU) });
+            function newFlake(any) {
+                const big = Math.random() < 0.12;
+                return { x: rnd(0, W), y: any ? rnd(-H, H) : rnd(-60, -10), r: big ? rnd(5, 9) : rnd(1.2, 3.2), big,
+                         v: big ? rnd(18, 30) : rnd(22, 55), sway: rnd(10, 30), ph: rnd(0, TAU), rot: rnd(0, TAU), vr: rnd(-0.6, 0.6) };
+            }
+            // Guirlande : chaînette en haut de page, ampoules qui clignotent
+            const COLS = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4dabff', '#ff7ae0'];
+            function crystal(ctx, r) {
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const a = k * Math.PI / 3, c = Math.cos(a), sn = Math.sin(a);
+                    ctx.moveTo(0, 0); ctx.lineTo(c * r, sn * r);
+                    const bx = c * r * 0.55, by = sn * r * 0.55;
+                    ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + 0.7) * r * 0.32, by + Math.sin(a + 0.7) * r * 0.32);
+                    ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a - 0.7) * r * 0.32, by + Math.sin(a - 0.7) * r * 0.32);
+                }
+                ctx.stroke();
+            }
+            function garland(ctx, x0, x1, y0, sag, t, n, alpha) {
+                ctx.save(); ctx.globalAlpha = alpha;
+                ctx.strokeStyle = isDark() ? 'rgba(200,220,200,0.35)' : 'rgba(40,80,50,0.45)'; ctx.lineWidth = 1.5;
+                const seg = (x1 - x0) / n;
+                for (let k = 0; k < n; k++) {
+                    const a = x0 + k * seg, b = a + seg;
+                    ctx.beginPath(); ctx.moveTo(a, y0); ctx.quadraticCurveTo((a + b) / 2, y0 + sag * 2, b, y0); ctx.stroke();
+                    for (let j = 1; j <= 3; j++) {
+                        const u = j / 4, bxp = a + seg * u, byp = y0 + sag * 2 * 2 * u * (1 - u) ;
+                        const idx = (k * 3 + j), col = COLS[idx % COLS.length];
+                        const on = 0.55 + 0.45 * Math.sin(t * 2.2 + idx * 1.7);
+                        ctx.save(); ctx.translate(bxp, byp + 3);
+                        const gl = ctx.createRadialGradient(0, 3, 0, 0, 3, 14);
+                        gl.addColorStop(0, col); gl.addColorStop(1, 'transparent');
+                        ctx.globalAlpha = alpha * on * 0.55; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 3, 14, 0, TAU); ctx.fill();
+                        ctx.globalAlpha = alpha; ctx.fillStyle = '#4a5a4e'; ctx.fillRect(-2, -3, 4, 3);
+                        ctx.globalAlpha = alpha * (0.5 + 0.5 * on); ctx.fillStyle = col;
+                        ctx.beginPath(); ctx.ellipse(0, 3.5, 3.2, 5, 0, 0, TAU); ctx.fill();
+                        ctx.restore();
+                    }
+                }
+                ctx.restore();
+            }
+            // Boules suspendues qui se balancent (en haut à droite)
+            const baubles = [{ x: 0.86, len: 70, r: 15, c: '#e5484d' }, { x: 0.93, len: 46, r: 11, c: '#f2b705' }, { x: 0.79, len: 36, r: 10, c: '#2f80ed' }];
+            function bauble(ctx, b, t, sy) {
+                const ax = calm.x1 > 0 ? b.x * W : b.x * W, ay = -sy;
+                const ang = Math.sin(t * 1.1 + b.x * 10) * 0.12;
+                const bx = ax + Math.sin(ang) * b.len, by = ay + Math.cos(ang) * b.len;
+                if (by + b.r < 0) return;
+                ctx.strokeStyle = isDark() ? 'rgba(255,255,255,0.35)' : 'rgba(80,60,40,0.4)'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by - b.r); ctx.stroke();
+                const gr = ctx.createRadialGradient(bx - b.r * 0.35, by - b.r * 0.35, b.r * 0.1, bx, by, b.r);
+                gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, b.c); gr.addColorStop(1, shade(b.c));
+                ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bx, by, b.r, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#c9a84c'; ctx.fillRect(bx - 3, by - b.r - 3, 6, 4);
+                ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2;
+                ctx.beginPath(); ctx.arc(bx, by, b.r * 0.62, Math.PI * 1.1, Math.PI * 1.45); ctx.stroke();
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    // neige
+                    for (const f of flakes) {
+                        f.y += f.v * dt; f.ph += dt; f.rot += f.vr * dt;
+                        const x = f.x + Math.sin(f.ph * 0.8) * f.sway;
+                        if (f.y > H + 20) Object.assign(f, newFlake(false));
+                        const z = zone(x, f.y);
+                        g.save(); g.globalAlpha = z * (dark ? 0.9 : 0.75);
+                        g.translate(x, f.y);
+                        if (f.big) {
+                            g.rotate(f.rot); g.strokeStyle = dark ? '#e8f1ff' : '#8fb4e0'; g.lineWidth = 1.3; g.lineCap = 'round';
+                            crystal(g, f.r);
+                        } else {
+                            g.fillStyle = dark ? '#ffffff' : '#a9c6e8';
+                            g.beginPath(); g.arc(0, 0, f.r, 0, TAU); g.fill();
+                        }
+                        g.restore();
+                    }
+                    // guirlande en haut de la page (défile avec la page)
+                    const gy = 6 - scrollY;
+                    if (gy > -60) garland(g, calm.x0 - 40, W + 20, gy - 4, 20, t, 6, 1);
+                    for (const b of baubles) bauble(g, b, t, scrollY);
+                    // sidebar : neige + mini guirlande
+                    s.clearRect(0, 0, SW, SH);
+                    for (const f of sflakes) {
+                        f.y += f.v * dt; f.ph += dt; if (f.y > SH) { f.y = -4; f.x = rnd(0, SW); }
+                        s.globalAlpha = 0.75 * (1 - f.y / SH); s.fillStyle = '#fff';
+                        s.beginPath(); s.arc(f.x + Math.sin(f.ph) * 6, f.y, f.r, 0, TAU); s.fill();
+                    }
+                    s.globalAlpha = 1;
+                    garland(s, -10, SW + 10, 2, 9, t, 3, 0.95);
+                }
+            };
+        };
+
+        // ─── FORÊT ───
+        SCENES.foret = function () {
+            const leaves = [], flies = [];
+            const COLS = ['#5aa64f', '#7cbf4a', '#e0a526', '#d9662b', '#9cc94f'];
+            for (let i = 0; i < Math.round(W / 42); i++) leaves.push(newLeaf(true));
+            for (let i = 0; i < 26; i++) flies.push({ x: rnd(0, W), y: rnd(0, H), a: rnd(0, TAU), v: rnd(8, 20), ph: rnd(0, TAU), side: false });
+            for (let i = 0; i < 10; i++) flies.push({ x: rnd(0, 280), y: rnd(0, 190), a: rnd(0, TAU), v: rnd(6, 14), ph: rnd(0, TAU), side: true });
+            function newLeaf(any) {
+                return { x: rnd(0, W), y: any ? rnd(-H, H) : -30, s: rnd(9, 17), v: rnd(25, 45), sway: rnd(30, 70), ph: rnd(0, TAU),
+                         spin: rnd(1.2, 2.6), c: COLS[Math.floor(rnd(0, COLS.length))] };
+            }
+            function leafShape(ctx, sz) {
+                ctx.beginPath(); ctx.moveTo(-sz, 0);
+                ctx.bezierCurveTo(-sz * 0.4, -sz * 0.75, sz * 0.5, -sz * 0.6, sz, 0);
+                ctx.bezierCurveTo(sz * 0.5, sz * 0.6, -sz * 0.4, sz * 0.75, -sz, 0); ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-sz * 1.15, 0); ctx.lineTo(sz * 0.85, 0); ctx.stroke();
+            }
+            function firefly(ctx, f, dt, w, h, alpha) {
+                f.a += rnd(-1.5, 1.5) * dt; f.x += Math.cos(f.a) * f.v * dt; f.y += Math.sin(f.a) * f.v * dt; f.ph += dt * rnd(1.5, 2.5);
+                if (f.x < -10) f.x = w + 10; if (f.x > w + 10) f.x = -10; if (f.y < -10) f.y = h + 10; if (f.y > h + 10) f.y = -10;
+                const blink = Math.max(0, Math.sin(f.ph)) ** 2;
+                if (blink < 0.02) return;
+                ctx.globalAlpha = alpha * blink;
+                const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 12);
+                gr.addColorStop(0, 'rgba(255,250,170,1)'); gr.addColorStop(0.25, 'rgba(220,255,120,0.55)'); gr.addColorStop(1, 'rgba(180,255,100,0)');
+                ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, 12, 0, TAU); ctx.fill();
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    for (const l of leaves) {
+                        l.y += l.v * dt; l.ph += dt;
+                        const x = l.x + Math.sin(l.ph * 0.9) * l.sway;
+                        if (l.y > H + 30) Object.assign(l, newLeaf(false));
+                        g.save(); g.globalAlpha = zone(x, l.y) * (dark ? 0.8 : 0.8);
+                        g.translate(x, l.y); g.rotate(Math.sin(l.ph * 0.7) * 1.2 + l.ph * 0.3);
+                        g.scale(1, Math.cos(l.ph * l.spin));          // la feuille tourne sur elle-même
+                        g.fillStyle = l.c; leafShape(g, l.s); g.restore();
+                    }
+                    if (dark) { for (const f of flies) if (!f.side) { const z = zone(f.x, f.y); firefly(g, f, dt, W, H, z); } }
+                    else {
+                        // rayons de soleil qui filtrent à travers les feuilles (haut de page)
+                        const top = -scrollY;
+                        if (top > -500) for (let k = 0; k < 4; k++) {
+                            const x = W * (0.55 + k * 0.12), w = 50 + k * 18;
+                            const a = 0.10 + 0.06 * Math.sin(t * 0.6 + k * 1.7);
+                            const gr = g.createLinearGradient(x, top, x - 260, top + 520);
+                            gr.addColorStop(0, `rgba(255,236,150,${a * 1.6})`); gr.addColorStop(1, 'rgba(255,236,150,0)');
+                            g.globalAlpha = 1; g.fillStyle = gr;
+                            g.beginPath(); g.moveTo(x, top); g.lineTo(x + w, top); g.lineTo(x + w - 300, top + 560); g.lineTo(x - 300, top + 560); g.closePath(); g.fill();
+                        }
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    for (const f of flies) if (f.side) firefly(s, f, dt, SW, SH, 0.95);
+                    s.globalAlpha = 0.55; s.fillStyle = '#0f2e1b';
+                    for (let k = 0; k < 9; k++) {           // sapins
+                        const tx = k * (SW / 8) - 6 + (k % 2) * 8, th = 34 + ((k * 37) % 22), by = SH;
+                        s.beginPath(); s.moveTo(tx, by - th); s.lineTo(tx + th * 0.38, by); s.lineTo(tx - th * 0.38, by); s.closePath(); s.fill();
+                    }
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        // ─── CIEL ÉTOILÉ ───
+        SCENES.etoiles = function () {
+            const stars = [], sstars = [];
+            for (let i = 0; i < Math.round(W * H / 9000); i++) stars.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.6, 2), ph: rnd(0, TAU), sp: rnd(1, 3) });
+            for (let i = 0; i < 30; i++) sstars.push({ x: rnd(0, SW || 280), y: rnd(0, 190), r: rnd(0.5, 1.6), ph: rnd(0, TAU), sp: rnd(1, 3) });
+            // Constellations (Grande Ourse, Cassiopée) dans les marges hautes
+            const CONST = [
+                { pts: [[0, 0], [38, 6], [70, 2], [98, 16], [104, 52], [146, 58], [150, 22]], ox: 0.80, oy: 70, lines: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]] },
+                { pts: [[0, 20], [22, 0], [44, 24], [66, 4], [88, 22]], ox: 0.60, oy: 26, lines: [[0,1],[1,2],[2,3],[3,4]] },
+            ];
+            let shooting = null, nextShoot = 2;
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    const starCol = dark ? '255,255,255' : '60,90,170';
+                    for (const st of stars) {
+                        const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph));
+                        g.globalAlpha = zone(st.x, st.y) * tw * (dark ? 0.9 : 0.5);
+                        g.fillStyle = dark ? '#fff' : (st.r > 1.4 ? '#d4a017' : '#6b5bd6');
+                        if (!dark || st.r > 1.6) {     // petites étoiles à 4 branches
+                            const k = (dark ? 2.2 : 3) * st.r;
+                            g.globalAlpha *= dark ? 1 : 1.5;
+                            g.beginPath(); g.moveTo(st.x, st.y - k); g.quadraticCurveTo(st.x, st.y, st.x + k, st.y); g.quadraticCurveTo(st.x, st.y, st.x, st.y + k);
+                            g.quadraticCurveTo(st.x, st.y, st.x - k, st.y); g.quadraticCurveTo(st.x, st.y, st.x, st.y - k); g.fill();
+                        } else { g.beginPath(); g.arc(st.x, st.y, st.r, 0, TAU); g.fill(); }
+                    }
+                    // constellations : traits qui se dessinent puis s'effacent
+                    for (const c of CONST) {
+                        const ox = c.ox * W, oy = c.oy - scrollY;
+                        if (oy < -100) continue;
+                        const prog = (Math.sin(t * 0.35 + c.ox * 5) + 1) / 2;
+                        g.globalAlpha = (dark ? 0.55 : 0.35) * prog; g.strokeStyle = `rgb(${starCol})`; g.lineWidth = 1; g.setLineDash([3, 4]);
+                        g.beginPath(); for (const [a, b] of c.lines) { g.moveTo(ox + c.pts[a][0], oy + c.pts[a][1]); g.lineTo(ox + c.pts[b][0], oy + c.pts[b][1]); } g.stroke();
+                        g.setLineDash([]); g.globalAlpha = dark ? 1 : 0.7; g.fillStyle = dark ? '#fff' : '#3c5aaa';
+                        for (const [x, y] of c.pts) { g.beginPath(); g.arc(ox + x, oy + y, 2.2, 0, TAU); g.fill(); }
+                    }
+                    // étoile filante (en haut de page)
+                    nextShoot -= dt;
+                    if (!shooting && nextShoot <= 0 && scrollY < 300) {
+                        shooting = { x: rnd(W * 0.35, W * 0.95), y: rnd(10, 160), vx: -rnd(500, 750), vy: rnd(160, 260), life: 0 };
+                        nextShoot = rnd(5, 10);
+                    }
+                    if (shooting) {
+                        shooting.life += dt; shooting.x += shooting.vx * dt; shooting.y += shooting.vy * dt;
+                        const L = 110, n = Math.hypot(shooting.vx, shooting.vy);
+                        const tx = shooting.x - shooting.vx / n * L, ty = shooting.y - shooting.vy / n * L;
+                        const gr = g.createLinearGradient(shooting.x, shooting.y, tx, ty);
+                        gr.addColorStop(0, dark ? 'rgba(255,255,255,0.95)' : 'rgba(70,100,200,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+                        g.globalAlpha = Math.max(0, 1 - shooting.life / 1.1); g.strokeStyle = gr; g.lineWidth = 2.2; g.lineCap = 'round';
+                        g.beginPath(); g.moveTo(shooting.x, shooting.y); g.lineTo(tx, ty); g.stroke();
+                        if (shooting.life > 1.1) shooting = null;
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    for (const st of sstars) {
+                        s.globalAlpha = (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph))) * (1 - st.y / 200);
+                        s.fillStyle = '#fff'; s.beginPath(); s.arc(st.x, st.y, st.r, 0, TAU); s.fill();
+                    }
+                    // lune
+                    s.globalAlpha = 1;
+                    const mx = SW - 46, my = 40;
+                    const gl = s.createRadialGradient(mx, my, 6, mx, my, 40); gl.addColorStop(0, 'rgba(255,245,200,0.35)'); gl.addColorStop(1, 'rgba(255,245,200,0)');
+                    s.fillStyle = gl; s.beginPath(); s.arc(mx, my, 40, 0, TAU); s.fill();
+                    s.fillStyle = '#fff4cf'; s.beginPath(); s.arc(mx, my, 14, 0, TAU); s.fill();
+                    s.globalCompositeOperation = 'destination-out'; s.beginPath(); s.arc(mx + 7, my - 4, 12, 0, TAU); s.fill();
+                    s.globalCompositeOperation = 'source-over';
+                }
+            };
+        };
+
+        // ─── OCÉAN SINUSOÏDAL ───
+        SCENES.ocean = function () {
+            const bubbles = [], fish = [], sb = [];
+            for (let i = 0; i < Math.round(W / 34); i++) bubbles.push(newBubble(true));
+            for (let i = 0; i < 5; i++) fish.push(newFish(true));
+            for (let i = 0; i < 14; i++) sb.push({ x: rnd(0, SW || 280), y: rnd(0, SH), r: rnd(1.5, 4), v: rnd(12, 30), ph: rnd(0, TAU) });
+            function newBubble(any) { return { x: rnd(0, W), y: any ? rnd(0, H) : H + 10, r: rnd(2, 7), v: rnd(18, 45), ph: rnd(0, TAU) }; }
+            function newFish(any) {
+                const dir = Math.random() < 0.5 ? 1 : -1;
+                return { dir, x: any ? rnd(0, W) : (dir > 0 ? -40 : W + 40), y: rnd(80, H * 0.9), v: rnd(18, 40), s: rnd(0.7, 1.3), ph: rnd(0, TAU),
+                         c: ['#ff8a3d', '#2fb5c9', '#f2b705', '#8a7dff'][Math.floor(rnd(0, 4))] };
+            }
+            function drawFish(ctx, f, t) {
+                ctx.save(); ctx.translate(f.x, f.y + Math.sin(t * 1.3 + f.ph) * 6); ctx.scale(f.dir * f.s, f.s);
+                const wag = Math.sin(t * 6 + f.ph) * 0.35;
+                ctx.fillStyle = f.c;
+                ctx.beginPath(); ctx.ellipse(0, 0, 14, 7, 0, 0, TAU); ctx.fill();
+                ctx.save(); ctx.translate(-12, 0); ctx.rotate(wag);
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -7); ctx.lineTo(-10, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+                ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(7, -2, 2.2, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#1b2433'; ctx.beginPath(); ctx.arc(7.6, -2, 1.1, 0, TAU); ctx.fill();
+                ctx.restore();
+            }
+            function waves(ctx, w, y0, t, col, n, amp) {
+                for (let k = 0; k < n; k++) {
+                    ctx.beginPath();
+                    for (let x = 0; x <= w; x += 6) {
+                        const y = y0 + k * 12 + Math.sin(x / (55 + k * 14) + t * (1.2 - k * 0.25) + k) * (amp - k * 2);
+                        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+                    }
+                    ctx.strokeStyle = col; ctx.globalAlpha = 0.5 - k * 0.12; ctx.lineWidth = 2 - k * 0.4; ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    // vagues (courbes sinus) en haut de page
+                    const top = 10 - scrollY;
+                    if (top > -60) { g.save(); g.translate(calm.x0 - 30, top); waves(g, W, 0, t, dark ? '#6cc3ff' : '#1d73b8', 3, 9); g.restore(); }
+                    for (const f of fish) {
+                        f.x += f.dir * f.v * dt;
+                        if ((f.dir > 0 && f.x > W + 50) || (f.dir < 0 && f.x < -50)) Object.assign(f, newFish(false));
+                        g.globalAlpha = zone(f.x, f.y) * (dark ? 0.75 : 0.6); drawFish(g, f, t);
+                    }
+                    for (const b of bubbles) {
+                        b.y -= b.v * dt; b.ph += dt * 2;
+                        if (b.y < -10) Object.assign(b, newBubble(false));
+                        const x = b.x + Math.sin(b.ph) * 4;
+                        g.globalAlpha = zone(x, b.y) * (dark ? 0.7 : 0.55);
+                        g.strokeStyle = dark ? '#9fdcff' : '#3d8fd1'; g.lineWidth = 1.2;
+                        g.beginPath(); g.arc(x, b.y, b.r, 0, TAU); g.stroke();
+                        g.fillStyle = dark ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.95)';
+                        g.beginPath(); g.arc(x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.28, 0, TAU); g.fill();
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    waves(s, SW, 14, t, '#8fd3ff', 3, 6);
+                    for (const b of sb) {
+                        b.y -= b.v * dt; b.ph += dt * 2; if (b.y < -6) { b.y = SH + 4; b.x = rnd(0, SW); }
+                        s.globalAlpha = 0.6 * Math.min(1, b.y / 60); s.strokeStyle = '#bfe8ff'; s.lineWidth = 1;
+                        s.beginPath(); s.arc(b.x + Math.sin(b.ph) * 3, b.y, b.r, 0, TAU); s.stroke();
+                    }
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        // ─── GÉOMÉTRIE : solides en fil de fer qui tournent ───
+        SCENES.geometrie = function () {
+            const phi = (1 + Math.sqrt(5)) / 2;
+            const SOLIDS = {
+                cube: { v: [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+                        e: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]] },
+                tetra: { v: [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]], e: [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]] },
+                octa: { v: [[1.4,0,0],[-1.4,0,0],[0,1.4,0],[0,-1.4,0],[0,0,1.4],[0,0,-1.4]],
+                        e: [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]] },
+                ico: (function () {
+                    const v = [[-1,phi,0],[1,phi,0],[-1,-phi,0],[1,-phi,0],[0,-1,phi],[0,1,phi],[0,-1,-phi],[0,1,-phi],[phi,0,-1],[phi,0,1],[-phi,0,-1],[-phi,0,1]].map(p => p.map(c => c * 0.75));
+                    const e = [];
+                    for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) {
+                        const d = Math.hypot(v[a][0]-v[b][0], v[a][1]-v[b][1], v[a][2]-v[b][2]);
+                        if (Math.abs(d - 1.5) < 0.05) e.push([a, b]);
+                    }
+                    return { v, e };
+                })(),
+            };
+            const names = Object.keys(SOLIDS);
+            const items = [];
+            const spots = [[0.92, 0.12], [0.08 + 0.2, 0.5], [0.96, 0.62], [0.55, 0.05], [0.97, 0.92], [0.33, 0.95]];
+            spots.forEach((p, i) => items.push({ sol: SOLIDS[names[i % names.length]], fx: p[0], fy: p[1], size: rnd(26, 42),
+                ax: rnd(0, TAU), ay: rnd(0, TAU), vx: rnd(0.2, 0.5), vy: rnd(0.25, 0.6), ph: rnd(0, TAU),
+                c: ['#13915b', '#2f80ed', '#9b59d6', '#e8734a'][i % 4] }));
+            const side = { sol: SOLIDS.ico, ax: 0, ay: 0 };
+            function draw3d(ctx, sol, cx, cy, size, ax, ay, col, alpha) {
+                const ca = Math.cos(ax), sa = Math.sin(ax), cb = Math.cos(ay), sbb = Math.sin(ay);
+                const P = sol.v.map(([x, y, z]) => {
+                    let y1 = y * ca - z * sa, z1 = y * sa + z * ca;
+                    let x2 = x * cb + z1 * sbb, z2 = -x * sbb + z1 * cb;
+                    const k = 4 / (4 + z2);
+                    return [cx + x2 * size * k, cy + y1 * size * k, z2];
+                });
+                ctx.strokeStyle = col; ctx.lineCap = 'round';
+                for (const [a, b] of sol.e) {
+                    const depth = (P[a][2] + P[b][2]) / 2;
+                    ctx.globalAlpha = alpha * (0.45 + 0.4 * (1 - (depth + 1.5) / 3));
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke();
+                }
+                ctx.fillStyle = col;
+                for (const p of P) { ctx.globalAlpha = alpha * 0.9; ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, TAU); ctx.fill(); }
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    for (const it of items) {
+                        it.ax += it.vx * dt; it.ay += it.vy * dt;
+                        const cx = it.fx * W, cy = it.fy * H + Math.sin(t * 0.6 + it.ph) * 10;
+                        const col = dark ? shadeLight(it.c) : it.c;
+                        draw3d(g, it.sol, cx, cy, it.size, it.ax, it.ay, col, zone(cx, cy) * (dark ? 0.85 : 0.7));
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    side.ax += 0.35 * dt; side.ay += 0.5 * dt;
+                    draw3d(s, side.sol, SW - 40, 44, 22, side.ax, side.ay, '#5be3a6', 0.9);
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        // ─── PYRAMIDES D'OR ───
+        SCENES.pyramides = function () {
+            const sand = [];
+            for (let i = 0; i < Math.round(W / 14); i++) sand.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.8, 2.2), v: rnd(25, 70), ph: rnd(0, TAU) });
+            function sun(ctx, x, y, r, t, alpha) {
+                ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+                const gl = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 3.2);
+                gl.addColorStop(0, 'rgba(255,214,90,0.55)'); gl.addColorStop(1, 'rgba(255,214,90,0)');
+                ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, r * 3.2, 0, TAU); ctx.fill();
+                ctx.rotate(t * 0.15);
+                ctx.fillStyle = 'rgba(255,200,60,0.45)';
+                for (let k = 0; k < 12; k++) {
+                    ctx.rotate(TAU / 12);
+                    ctx.beginPath(); ctx.moveTo(-4, r * 1.25); ctx.lineTo(4, r * 1.25); ctx.lineTo(0, r * (2 + 0.3 * Math.sin(t * 2 + k))); ctx.closePath(); ctx.fill();
+                }
+                const sg = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
+                sg.addColorStop(0, '#fff6c8'); sg.addColorStop(1, '#ffb300');
+                ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+                ctx.restore();
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    const top = -scrollY;
+                    if (top > -300) sun(g, calm.x0 + (calm.x1 - calm.x0) * 0.62, top + 46, 20, t, dark ? 0.8 : 0.75);
+                    for (const p of sand) {
+                        p.x += p.v * dt; p.ph += dt;
+                        if (p.x > W + 5) { p.x = -5; p.y = rnd(0, H); }
+                        const y = p.y + Math.sin(p.ph * 1.5 + p.x / 80) * 8;
+                        g.globalAlpha = zone(p.x, y) * (dark ? 0.7 : 0.6);
+                        g.fillStyle = dark ? '#ffd25a' : '#c99a2e';
+                        g.beginPath(); g.arc(p.x, y, p.r, 0, TAU); g.fill();
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    sun(s, SW - 52, 50, 13, t, 0.9);
+                    // dunes et pyramides
+                    s.fillStyle = '#7a5410'; s.globalAlpha = 0.55;
+                    s.beginPath(); s.moveTo(0, SH); s.lineTo(30, SH - 62); s.lineTo(78, SH); s.fill();
+                    s.beginPath(); s.moveTo(60, SH); s.lineTo(98, SH - 44); s.lineTo(136, SH); s.fill();
+                    s.globalAlpha = 0.35; s.fillStyle = '#b07a00';
+                    s.beginPath(); s.moveTo(30, SH - 62); s.lineTo(78, SH); s.lineTo(50, SH); s.fill();
+                    s.globalAlpha = 0.45; s.fillStyle = '#5c3f08';
+                    s.beginPath(); s.moveTo(0, SH); s.quadraticCurveTo(SW * 0.4, SH - 26, SW, SH - 8); s.lineTo(SW, SH); s.fill();
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        // ─── GALAXIE SPIRALE ───
+        SCENES.galaxie = function () {
+            const arms = 3, pts = [];
+            for (let i = 0; i < 420; i++) {
+                const arm = i % arms, r = Math.pow(Math.random(), 0.6);
+                pts.push({ r, a: arm * TAU / arms + r * 4.2 + rnd(-0.35, 0.35) * (1 - r * 0.5), s: rnd(0.6, 1.8),
+                           c: Math.random() < 0.25 ? '#ffd27a' : (Math.random() < 0.5 ? '#c9a0ff' : '#ffffff') });
+            }
+            const stars = [];
+            for (let i = 0; i < Math.round(W * H / 14000); i++) stars.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.5, 1.6), ph: rnd(0, TAU) });
+            function galaxy(ctx, cx, cy, R, rot, alpha, dark) {
+                const neb = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+                neb.addColorStop(0, dark ? 'rgba(255,220,160,0.55)' : 'rgba(255,200,120,0.45)');
+                neb.addColorStop(0.35, dark ? 'rgba(155,89,214,0.25)' : 'rgba(155,89,214,0.18)');
+                neb.addColorStop(1, 'rgba(155,89,214,0)');
+                ctx.globalAlpha = alpha; ctx.fillStyle = neb; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+                for (const p of pts) {
+                    const a = p.a + rot * (1.2 - p.r * 0.6), rr = p.r * R;
+                    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.55;
+                    ctx.globalAlpha = alpha * (1 - p.r * 0.6);
+                    ctx.fillStyle = dark ? p.c : (p.c === '#ffffff' ? '#7b3fc4' : p.c === '#ffd27a' ? '#d49a1a' : '#9b59d6');
+                    ctx.fillRect(x, y, p.s, p.s);
+                }
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    for (const st of stars) {
+                        g.globalAlpha = zone(st.x, st.y) * (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 2 + st.ph))) * (dark ? 0.8 : 0.45);
+                        g.fillStyle = dark ? '#fff' : '#7b3fc4'; g.beginPath(); g.arc(st.x, st.y, st.r, 0, TAU); g.fill();
+                    }
+                    const gy = 150 - scrollY;
+                    if (gy > -200) galaxy(g, W - 70, gy, 170, t * 0.12, dark ? 0.9 : 0.75, dark);
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    galaxy(s, SW - 55, 58, 60, t * 0.2, 0.95, true);
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        // ─── LÉGENDE : aurore dorée et étincelles ───
+        SCENES.legende = function () {
+            const embers = [], se = [];
+            for (let i = 0; i < Math.round(W / 22); i++) embers.push(newEmber(true));
+            for (let i = 0; i < 18; i++) se.push({ x: rnd(0, SW || 280), y: rnd(0, SH), v: rnd(15, 35), ph: rnd(0, TAU), r: rnd(0.8, 2) });
+            function newEmber(any) { return { x: rnd(0, W), y: any ? rnd(0, H) : H + 10, v: rnd(20, 50), ph: rnd(0, TAU), r: rnd(1, 2.6), tw: rnd(2, 5) }; }
+            function aurora(ctx, w, y0, t, alpha, cols) {
+                for (let k = 0; k < cols.length; k++) {
+                    ctx.beginPath();
+                    for (let x = 0; x <= w; x += 8) {
+                        const y = y0 + k * 16 + Math.sin(x / 120 + t * 0.6 + k * 1.3) * 18 + Math.sin(x / 47 + t * 1.1) * 6;
+                        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+                    }
+                    ctx.lineTo(w, y0 - 70); ctx.lineTo(0, y0 - 70); ctx.closePath();
+                    const gr = ctx.createLinearGradient(0, y0 - 70, 0, y0 + 40);
+                    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, cols[k]);
+                    ctx.globalAlpha = alpha * 0.55; ctx.fillStyle = gr; ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    const top = -scrollY;
+                    if (top > -160) {
+                        g.save(); g.translate(0, top);
+                        aurora(g, W, 50, t, dark ? 0.8 : 0.55, ['rgba(255,190,40,0.55)', 'rgba(255,120,60,0.35)', 'rgba(255,230,140,0.45)']);
+                        g.restore();
+                    }
+                    for (const e of embers) {
+                        e.y -= e.v * dt; e.ph += dt;
+                        if (e.y < -10) Object.assign(e, newEmber(false));
+                        const x = e.x + Math.sin(e.ph * 1.2) * 10;
+                        const tw = 0.4 + 0.6 * Math.abs(Math.sin(e.ph * e.tw));
+                        g.globalAlpha = zone(x, e.y) * tw * (dark ? 0.95 : 0.8);
+                        const gr = g.createRadialGradient(x, e.y, 0, x, e.y, e.r * 4);
+                        gr.addColorStop(0, dark ? '#fff3b0' : '#f2a900'); gr.addColorStop(1, 'rgba(255,180,0,0)');
+                        g.fillStyle = gr; g.beginPath(); g.arc(x, e.y, e.r * 4, 0, TAU); g.fill();
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    aurora(s, SW, 46, t, 0.9, ['rgba(255,190,40,0.7)', 'rgba(255,110,60,0.45)']);
+                    for (const e of se) {
+                        e.y -= e.v * dt; e.ph += dt; if (e.y < -4) { e.y = SH; e.x = rnd(0, SW); }
+                        s.globalAlpha = (0.4 + 0.6 * Math.abs(Math.sin(e.ph * 3))) * (e.y / SH);
+                        s.fillStyle = '#ffe07a'; s.beginPath(); s.arc(e.x, e.y, e.r, 0, TAU); s.fill();
+                    }
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        // ─── HALLOWEEN ───
+        SCENES.halloween = function () {
+            const bats = [], pumpkins = [], sbats = [];
+            for (let i = 0; i < 5; i++) bats.push(newBat(true));
+            for (let i = 0; i < 4; i++) sbats.push({ x: rnd(0, SW || 280), y: rnd(20, 120), v: rnd(20, 40), ph: rnd(0, TAU), s: rnd(0.5, 0.8) });
+            const spots = [[0.95, 0.3], [0.04 + 0.22, 0.78], [0.97, 0.85], [0.6, 0.97]];
+            spots.forEach(([fx, fy], i) => pumpkins.push({ fx, fy, r: rnd(14, 20), ph: rnd(0, TAU) }));
+            const spider = { len: 60, ph: 0 };
+            function newBat(any) { const dir = Math.random() < 0.5 ? 1 : -1;
+                return { dir, x: any ? rnd(0, W) : (dir > 0 ? -40 : W + 40), y: rnd(30, H * 0.7), v: rnd(60, 110), ph: rnd(0, TAU), s: rnd(0.7, 1.2) }; }
+            function bat(ctx, x, y, sc, flap, col) {
+                ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.fillStyle = col;
+                const f = Math.sin(flap) * 8;
+                ctx.beginPath(); ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(-8, -6 - f, -20, -4 - f); ctx.quadraticCurveTo(-16, 0, -18, 4 - f * 0.3);
+                ctx.quadraticCurveTo(-12, 2, -8, 6); ctx.quadraticCurveTo(-4, 3, 0, 5);
+                ctx.quadraticCurveTo(4, 3, 8, 6); ctx.quadraticCurveTo(12, 2, 18, 4 - f * 0.3);
+                ctx.quadraticCurveTo(16, 0, 20, -4 - f); ctx.quadraticCurveTo(8, -6 - f, 0, 0); ctx.fill();
+                ctx.beginPath(); ctx.arc(0, 1, 4, 0, TAU); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-3, -2); ctx.lineTo(-2, -6); ctx.lineTo(-0.5, -2); ctx.moveTo(3, -2); ctx.lineTo(2, -6); ctx.lineTo(0.5, -2); ctx.fill();
+                ctx.restore();
+            }
+            function pumpkin(ctx, x, y, r, t, alpha) {
+                ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+                const glow = 0.6 + 0.4 * Math.sin(t * 3 + x);
+                const gl = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 2.6);
+                gl.addColorStop(0, `rgba(255,150,30,${0.35 * glow})`); gl.addColorStop(1, 'rgba(255,150,30,0)');
+                ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, r * 2.6, 0, TAU); ctx.fill();
+                ctx.fillStyle = '#e8731a';
+                for (const dx of [-0.45, 0.45, 0]) { ctx.beginPath(); ctx.ellipse(dx * r, 0, r * 0.62, r * 0.82, 0, 0, TAU); ctx.fill(); }
+                ctx.strokeStyle = 'rgba(120,50,0,0.35)'; ctx.lineWidth = 1;
+                for (const dx of [-0.3, 0.3]) { ctx.beginPath(); ctx.ellipse(dx * r, 0, r * 0.3, r * 0.8, 0, 0, TAU); ctx.stroke(); }
+                ctx.fillStyle = '#3e6b1f'; ctx.fillRect(-2, -r * 0.95, 4, r * 0.3);
+                ctx.fillStyle = `rgba(255,${200 + 40 * glow},80,1)`;
+                ctx.beginPath(); ctx.moveTo(-r * 0.45, -r * 0.15); ctx.lineTo(-r * 0.2, -r * 0.15); ctx.lineTo(-r * 0.32, -r * 0.38); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.15); ctx.lineTo(r * 0.2, -r * 0.15); ctx.lineTo(r * 0.32, -r * 0.38); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.2); ctx.quadraticCurveTo(0, r * 0.65, r * 0.5, r * 0.2);
+                ctx.lineTo(r * 0.25, r * 0.3); ctx.lineTo(r * 0.12, r * 0.2); ctx.lineTo(0, r * 0.32); ctx.lineTo(-r * 0.12, r * 0.2); ctx.lineTo(-r * 0.25, r * 0.3); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+            return {
+                draw(t, dt) {
+                    const dark = isDark();
+                    g.clearRect(0, 0, W, H);
+                    for (const p of pumpkins) {
+                        const x = p.fx * W, y = p.fy * H + Math.sin(t * 1.2 + p.ph) * 6;
+                        pumpkin(g, x, y, p.r, t, zone(x, y) * 0.9);
+                    }
+                    for (const b of bats) {
+                        b.x += b.dir * b.v * dt; b.ph += dt;
+                        if ((b.dir > 0 && b.x > W + 50) || (b.dir < 0 && b.x < -50)) Object.assign(b, newBat(false));
+                        const y = b.y + Math.sin(b.ph * 2) * 14;
+                        g.globalAlpha = zone(b.x, y) * (dark ? 0.85 : 0.7);
+                        bat(g, b.x, y, b.s, b.ph * 14, dark ? '#c9b3ff' : '#2a1f3d');
+                    }
+                    // araignée qui monte et descend en haut de page
+                    spider.ph += dt;
+                    const sx = calm.x0 + (calm.x1 - calm.x0) * 0.58, top = -scrollY;
+                    const sl = 40 + (Math.sin(spider.ph * 0.7) + 1) * 45;
+                    if (top + sl > 0) {
+                        g.globalAlpha = 0.8; g.strokeStyle = dark ? 'rgba(255,255,255,0.5)' : 'rgba(40,30,50,0.45)'; g.lineWidth = 1;
+                        g.beginPath(); g.moveTo(sx, top); g.lineTo(sx, top + sl); g.stroke();
+                        g.fillStyle = dark ? '#e6dcff' : '#2a1f3d';
+                        g.beginPath(); g.arc(sx, top + sl + 5, 5, 0, TAU); g.arc(sx, top + sl - 1, 3, 0, TAU); g.fill();
+                        g.strokeStyle = g.fillStyle; g.lineWidth = 1.2;
+                        for (const k of [-1, 1]) for (let j = 0; j < 4; j++) {
+                            const yy = top + sl + 2 + j * 2.5, wig = Math.sin(t * 8 + j) * 1.5;
+                            g.beginPath(); g.moveTo(sx, yy); g.quadraticCurveTo(sx + k * 7, yy - 4 + wig, sx + k * 10, yy + 3 + j); g.stroke();
+                        }
+                    }
+                    g.globalAlpha = 1;
+                    s.clearRect(0, 0, SW, SH);
+                    const mx = SW - 48, my = 44;
+                    const gl = s.createRadialGradient(mx, my, 6, mx, my, 46); gl.addColorStop(0, 'rgba(255,170,60,0.45)'); gl.addColorStop(1, 'rgba(255,170,60,0)');
+                    s.fillStyle = gl; s.beginPath(); s.arc(mx, my, 46, 0, TAU); s.fill();
+                    s.fillStyle = '#ffb347'; s.beginPath(); s.arc(mx, my, 17, 0, TAU); s.fill();
+                    for (const b of sbats) {
+                        b.x += b.v * dt; b.ph += dt; if (b.x > SW + 20) { b.x = -20; b.y = rnd(20, 120); }
+                        s.globalAlpha = 0.9; bat(s, b.x, b.y + Math.sin(b.ph * 2) * 6, b.s, b.ph * 14, '#140d1f');
+                    }
+                    s.globalAlpha = 1;
+                }
+            };
+        };
+
+        function shadeLight(hex) {
+            const n = parseInt(hex.slice(1), 16), m = c => Math.round(c + (255 - c) * 0.45);
+            return `rgb(${m((n >> 16) & 255)},${m((n >> 8) & 255)},${m(n & 255)})`;
+        }
+
+        function shade(hex) {
+            const n = parseInt(hex.slice(1), 16), f = 0.55;
+            return `rgb(${((n >> 16) & 255) * f | 0},${((n >> 8) & 255) * f | 0},${(n & 255) * f | 0})`;
+        }
+
+        // ── Boucle (30 images/s max, pause si onglet caché ou animations coupées) ──
+        const ANIM_KEY = 'mathenlarge_anim';
+        let animOn = true;
+        try { animOn = localStorage.getItem(ANIM_KEY) !== 'off'; } catch (e) {}
+        let scene = null, cur = null, last = 0, t = 0, raf = 0;
+        function running() { return scene && animOn && !reduce && !document.hidden; }
+        function loop(now) {
+            raf = 0;
+            if (!running()) return;
+            raf = requestAnimationFrame(loop);
+            if (now - last < 33) return;
+            const dt = Math.min(0.05, (now - last) / 1000 || 0.033); last = now; t += dt;
+            scene.draw(t, dt);
+        }
+        function kick() {
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            if (!scene) return;
+            if (running()) { last = performance.now(); raf = requestAnimationFrame(loop); }
+            else scene.draw(t || 3, 0);          // image fixe
+        }
+        window.mlScene = function (id, force) {
+            if (id === cur && !force) return;
+            cur = id; resize();
+            g.clearRect(0, 0, W, H); s.clearRect(0, 0, SW, SH);
+            scene = SCENES[id] ? SCENES[id]() : null;
+            bg.style.display = sb.style.display = scene ? '' : 'none';
+            kick();
+        };
+        window.mlSceneAnim = function (on) {
+            if (on === undefined) return animOn;
+            animOn = !!on;
+            try { localStorage.setItem(ANIM_KEY, animOn ? 'on' : 'off'); } catch (e) {}
+            kick();
+            return animOn;
+        };
+        window.mlSceneAnimAvailable = !reduce;
+        document.addEventListener('visibilitychange', kick);
+        let rt = 0;
+        addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cur) window.mlScene(cur, true); }, 250); });
+        // le haut de page (zone pleine) défile : on redessine l'image fixe au défilement
+        addEventListener('scroll', () => { if (scene && !running()) scene.draw(t || 3, 0); }, { passive: true });
+        // changement clair / sombre : les couleurs de la scène changent
+        new MutationObserver(() => { if (cur) window.mlScene(cur, true); })
+            .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        resize();
+    })();
+
+    </script>
+
+    <script>
     // ============================================
     //   RESET VIA ?reset DANS L'URL
     // ============================================
     (function() {
         if (location.search.includes('reset')) {
-            ['mathenlarge_progress','mathenlarge_completion','mathenlarge_xp_rewarded','mathenlarge_xp_total','mathenlarge_xp_pending','mathenlarge_time_session','mathenlarge_time_total_sec','mathenlarge_time_rewarded'].forEach(k => localStorage.removeItem(k));
+            ['mathenlarge_progress','mathenlarge_completion','mathenlarge_xp_rewarded','mathenlarge_xp_total','mathenlarge_xp_pending','mathenlarge_time_session','mathenlarge_time_total_sec','mathenlarge_time_rewarded','mathenlarge_deco','mathenlarge_anim'].forEach(k => localStorage.removeItem(k));
             history.replaceState(null, '', location.pathname);
             const t = document.createElement('div');
             t.textContent = '\uD83D\uDDD1\uFE0F Progression r\u00e9initialis\u00e9e !';
@@ -3257,6 +4361,7 @@
         const totalMin = totalSec / 60;
         const eb = (function(){ try{ return JSON.parse(localStorage.getItem('mathenlarge_badges'))||{}; }catch(e){ return {}; } })();
         const newB = (function(){ try{ return JSON.parse(localStorage.getItem('mathenlarge_badges_new'))||{}; }catch(e){ return {}; } })();
+        const alreadyEarned = Object.assign({}, eb);
         let changed = false;
 
         // Badge "Concentré" : 10 min cumulées
@@ -3283,24 +4388,11 @@
             try { localStorage.setItem('mathenlarge_badges', JSON.stringify(eb)); } catch(e) {}
             try { localStorage.setItem('mathenlarge_badges_new', JSON.stringify(newB)); } catch(e) {}
             // Afficher les toasts pour les nouveaux badges
-            const badgeToasts = [];
-            if (eb['time_10min'] && newB['time_10min']) badgeToasts.push({ icon:'&#x23F1;&#xFE0F;', name:'Concentré', desc:'10 minutes de travail cumulées !', color:'#3b9fd4' });
-            if (eb['time_1h']    && newB['time_1h'])    badgeToasts.push({ icon:'&#x1F4DA;',         name:'Bosseur',    desc:'1 heure de travail cumulée !',    color:'#7c5cbf' });
-            if (eb['time_5h']    && newB['time_5h'])    badgeToasts.push({ icon:'&#x1F9E0;',         name:'Chercheur acharné', desc:'5 heures de travail cumulées !', color:'#ff9f43' });
-            if (eb['time_immersion'] && newB['time_immersion']) badgeToasts.push({ icon:'&#x1F525;', name:'En immersion', desc:'30 minutes d\'une traite sur un fichier !', color:'#e8734a' });
-
-            badgeToasts.forEach((badge, i) => {
-                setTimeout(() => {
-                    const toast = document.getElementById('badgeToast');
-                    if (!toast) return;
-                    document.getElementById('badgeToastIcon').innerHTML = badge.icon;
-                    document.getElementById('badgeToastName').textContent = badge.name;
-                    document.getElementById('badgeToastDesc').textContent = badge.desc;
-                    toast.style.borderColor = badge.color;
-                    toast.classList.add('show');
-                    setTimeout(() => toast.classList.remove('show'), 4000);
-                }, i * 2200);
-            });
+            ['time_10min','time_1h','time_5h','time_immersion']
+                .filter(id => eb[id] && newB[id] && !alreadyEarned[id])
+                .forEach((id, i) => setTimeout(() => {
+                    if (typeof window.mlBadgeToast === 'function') window.mlBadgeToast(id);
+                }, i * 2200));
 
             // Mettre à jour le bouton badges
             setTimeout(() => {
@@ -3309,141 +4401,186 @@
         }
     }
 
+    // ============================================
+    //   BLASONS DES GRADES (SVG générés)
+    //   Chaque grade a sa matière (bois → bronze → argent → émeraude
+    //   → saphir → or → améthyste → légendaire) et une forme de plus
+    //   en plus ornée. La lettre du grade est au centre.
+    // ============================================
+    let _emblemSeq = 0;
+    // Blason animé : reflet qui balaie la face, étincelles (dès D),
+    // rayons qui tournent, ailes qui battent et flammes pour S.
+    function star(x, y, s) {
+        return `<path class="rk-spark" d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s}Z" fill="#fff"/>`;
+    }
+    function rankEmblem(i) {
+        let svg = rankEmblemBase(i);
+        const R = XP_RANK_STYLES[i];
+        const id = 'rkc' + i + '_' + _emblemSeq;
+        // reflet qui balaie la face (découpé à la forme du blason)
+        const glint = `<clipPath id="${id}"><path d="${R.shape}" transform="translate(32 32) scale(0.9) translate(-32 -32)"/></clipPath>
+            <g clip-path="url(#${id})"><rect class="rk-glint" x="-10" y="-10" width="12" height="90" fill="#fff" opacity="0.55" transform="rotate(25 32 32)"/></g>`;
+        // étincelles qui scintillent (à partir de D)
+        const sparks = i >= 3 ? `<g>${star(52, 12, 3.4)}${star(11, 47, 2.6)}${star(53, 50, 2.2)}</g>` : '';
+        // flammes derrière le blason S
+        let flames = '';
+        if (i === 7) {
+            const fl = [[14, 46, -25], [50, 46, 25], [22, 54, -12], [42, 54, 12], [32, 58, 0]].map(([x, y, r]) =>
+                `<g transform="translate(${x} ${y}) rotate(${r})"><path class="rk-flame" d="M0 0 C-6 -6 -4 -14 0 -20 C4 -14 6 -6 0 0Z" fill="#ff7a1a" opacity="0.85"/></g>`).join('');
+            flames = fl;
+        }
+        svg = svg.replace(/<path d="([^"]+)" fill="url\(#([^"]+)r\)"\/>/, '<path class="rk-rays" d="$1" fill="url(#$2r)"/>');
+        // ailes : on les enveloppe pour pouvoir les animer
+        svg = svg.replace(/(<path d="M17 27[^>]*?transform="translate\(64 0\) scale\(-1 1\)"[^>]*\/>)/, '<g class="rk-wing-r">$1</g>');
+        svg = svg.replace(/(<path d="M17 27[^>]*?fill="url\(#[^"]+w\)" stroke="#c98a00" stroke-width="0.9" stroke-linejoin="round"\/>)(?!<\/g>)/, '<g class="rk-wing-l">$1</g>');
+        svg = svg.replace('<circle cx="32" cy="9" r="1.7" fill="#ff4d6d"/>', '<circle class="rk-gem" cx="32" cy="9" r="1.7" fill="#ff4d6d"/>');
+        // insertion : flammes au début, reflet + étincelles avant la lettre
+        svg = svg.replace('</defs>', '</defs>' + flames);
+        svg = svg.replace(/<text /, glint + '<text ');
+        svg = svg.replace('</svg>', sparks + '</svg>');
+        return svg;
+    }
+
+    function rankEmblemBase(i) {
+        const R = XP_RANK_STYLES[i];
+        const u = 'rk' + i + '_' + (++_emblemSeq);
+        const L = R.letter;
+        const parts = [];
+        const defs = [];
+
+        // Dégradé métal (diagonal) + reflet
+        defs.push(`<linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="${R.hi}"/><stop offset="0.5" stop-color="${R.mid}"/><stop offset="1" stop-color="${R.lo}"/></linearGradient>`);
+        defs.push(`<linearGradient id="${u}e" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="${R.mid}"/><stop offset="1" stop-color="${R.edge}"/></linearGradient>`);
+        defs.push(`<radialGradient id="${u}s" cx="0.35" cy="0.22" r="0.55">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`);
+
+        // ── Décors arrière ──
+        if (R.rays) {
+            // Rayons de lumière (légendaire)
+            let rays = '';
+            for (let k = 0; k < 16; k++) {
+                const a = k * Math.PI / 8;
+                const a1 = a - 0.09, a2 = a + 0.09;
+                rays += `M32 32 L${(32 + 31 * Math.cos(a1)).toFixed(1)} ${(32 + 31 * Math.sin(a1)).toFixed(1)} L${(32 + 31 * Math.cos(a2)).toFixed(1)} ${(32 + 31 * Math.sin(a2)).toFixed(1)}Z`;
+            }
+            defs.push(`<radialGradient id="${u}r" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0.3" stop-color="#fff3b0" stop-opacity="0.95"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient>`);
+            parts.push(`<path d="${rays}" fill="url(#${u}r)"/>`);
+        }
+        if (R.wings) {
+            const wing = 'M17 27 C11 18 5 13 0.5 11 C1.5 15 2.5 18 1.5 21 C5 21 6.5 23 4.5 26.5 C8 26 9.5 28 7.5 31.5 C11 30.5 14 31.5 16 34 Z';
+            defs.push(`<linearGradient id="${u}w" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#ffcf4a"/></linearGradient>`);
+            parts.push(`<path d="${wing}" fill="url(#${u}w)" stroke="#c98a00" stroke-width="0.9" stroke-linejoin="round"/>`);
+            parts.push(`<path d="${wing}" transform="translate(64 0) scale(-1 1)" fill="url(#${u}w)" stroke="#c98a00" stroke-width="0.9" stroke-linejoin="round"/>`);
+        }
+        if (R.ribbon) {
+            parts.push(`<path d="M22 44 L15 61 L21 58 L25 63 L30 47 Z" fill="${R.ribbon[0]}" stroke="${R.ribbon[1]}" stroke-width="0.8" stroke-linejoin="round"/>`);
+            parts.push(`<path d="M42 44 L49 61 L43 58 L39 63 L34 47 Z" fill="${R.ribbon[0]}" stroke="${R.ribbon[1]}" stroke-width="0.8" stroke-linejoin="round"/>`);
+        }
+        if (R.laurel) {
+            // Couronne de laurier (feuilles le long d'un arc)
+            let leaves = '';
+            const n = R.laurel;
+            for (let side = -1; side <= 1; side += 2) {
+                for (let k = 0; k < n; k++) {
+                    const t = 0.62 + k * (1.55 / n);          // angle depuis le bas
+                    const ang = Math.PI / 2 + side * t;
+                    const x = 32 + 28 * Math.cos(ang), y = 33 + 28 * Math.sin(ang);
+                    const rot = ang * 180 / Math.PI + (side > 0 ? 90 : -90) + side * 25;
+                    leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4.6" ry="2.1" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+                }
+            }
+            parts.push(`<g fill="${R.laurelColor[0]}" stroke="${R.laurelColor[1]}" stroke-width="0.6">${leaves}</g>`);
+        }
+
+        // ── Corps du blason ──
+        const body = R.shape;
+        parts.push(`<path d="${body}" fill="url(#${u}e)"/>`);                         // tranche
+        parts.push(`<path d="${body}" fill="url(#${u}m)" transform="translate(32 32) scale(0.9) translate(-32 -32)"/>`); // face
+        parts.push(`<path d="${body}" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="1.4" transform="translate(32 32) scale(0.74) translate(-32 -32)"/>`); // filet
+        if (R.dots) {
+            // Clous / pierres autour
+            let dots = '';
+            R.dots.forEach(([x, y]) => { dots += `<circle cx="${x}" cy="${y}" r="1.6"/>`; });
+            parts.push(`<g fill="${R.dotColor}" stroke="#fff" stroke-opacity="0.6" stroke-width="0.5">${dots}</g>`);
+        }
+        parts.push(`<path d="${body}" fill="url(#${u}s)" transform="translate(32 32) scale(0.9) translate(-32 -32)"/>`); // reflet
+
+        // ── Couronne ──
+        if (R.crown) {
+            parts.push(`<path d="M21 13 L19 3 L26 8 L32 0.5 L38 8 L45 3 L43 13 Z" fill="${R.crown[0]}" stroke="${R.crown[1]}" stroke-width="0.9" stroke-linejoin="round"/>`);
+            parts.push(`<circle cx="32" cy="9" r="1.7" fill="#ff4d6d"/><circle cx="25" cy="10.5" r="1.1" fill="#4dd0ff"/><circle cx="39" cy="10.5" r="1.1" fill="#4dd0ff"/>`);
+        }
+
+        // ── Lettre ──
+        const ty = R.letterY || 33;
+        parts.push(`<text x="32" y="${ty}" text-anchor="middle" dominant-baseline="central"
+            font-family="'Fredoka One', 'Nunito', sans-serif" font-size="${R.letterSize || 24}"
+            fill="${R.letterFill}" stroke="${R.letterStroke}" stroke-width="3" paint-order="stroke"
+            stroke-linejoin="round">${L}</text>`);
+
+        // ── Petites étoiles ──
+        if (R.sparkles) {
+            R.sparkles.forEach(([x, y, s]) => {
+                parts.push(`<path d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s}Z" fill="#fff" opacity="0.95"/>`);
+            });
+        }
+
+        return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grade ${L}">
+            <defs>${defs.join('')}</defs>${parts.join('')}</svg>`;
+    }
+
+    // Formes de base (centrées en 32,32)
+    const SHAPE_CIRCLE  = 'M32 8 A24 24 0 1 1 31.99 8 Z';
+    const SHAPE_SHIELD  = 'M32 6 L53 13 V30 C53 44 44 53 32 58 C20 53 11 44 11 30 V13 Z';
+    const SHAPE_HEX     = 'M32 6 L54.5 19 V45 L32 58 L9.5 45 V19 Z';
+    const SHAPE_OCT     = (function(){ let d=''; for(let k=0;k<16;k++){ const a=-Math.PI/2+k*Math.PI/8; const r=k%2?22:27; d+=(k?'L':'M')+(32+r*Math.cos(a)).toFixed(1)+' '+(32+r*Math.sin(a)).toFixed(1)+' '; } return d+'Z'; })();
+    const SHAPE_GEM     = 'M32 7 L50 17 L54 32 L44 52 L32 57 L20 52 L10 32 L14 17 Z';
+    const SHAPE_STAR    = (function(){ let d=''; for(let k=0;k<24;k++){ const a=-Math.PI/2+k*Math.PI/12; const r=k%2?19:24; d+=(k?'L':'M')+(32+r*Math.cos(a)).toFixed(1)+' '+(32+r*Math.sin(a)).toFixed(1)+' '; } return d+'Z'; })();
+
+    const XP_RANK_STYLES = [
+        { letter:'G', shape:SHAPE_CIRCLE, hi:'#d9b48a', mid:'#9a6b40', lo:'#5c3a1e', edge:'#3d2512',
+          letterFill:'#fff4e0', letterStroke:'#4a2c14',
+          dots:[[32,11],[53,32],[32,53],[11,32]], dotColor:'#6b4423' },
+        { letter:'F', shape:SHAPE_CIRCLE, hi:'#ffd2a0', mid:'#cd7f32', lo:'#7a4512', edge:'#4f2a08',
+          letterFill:'#fff3e3', letterStroke:'#6b3a0c', ribbon:['#d94a3d','#8e2219'], letterY:31 },
+        { letter:'E', shape:SHAPE_SHIELD, hi:'#ffffff', mid:'#b9c1cf', lo:'#6a7385', edge:'#454c5a',
+          letterFill:'#ffffff', letterStroke:'#4b5363', ribbon:['#3b7dd8','#1f4f96'], letterY:31 },
+        { letter:'D', shape:SHAPE_HEX, hi:'#a8ffd8', mid:'#22b573', lo:'#0b5e3a', edge:'#063d25',
+          letterFill:'#f0fff7', letterStroke:'#0a4d2f',
+          dots:[[32,11],[50.5,21.5],[50.5,42.5],[32,53],[13.5,42.5],[13.5,21.5]], dotColor:'#e8fff4' },
+        { letter:'C', shape:SHAPE_GEM, hi:'#c4e6ff', mid:'#2f80ed', lo:'#14357a', edge:'#0b2150',
+          letterFill:'#ffffff', letterStroke:'#122f6b', laurel:5, laurelColor:['#9fd8a0','#3f8a43'],
+          sparkles:[[50,12,3]] },
+        { letter:'B', shape:SHAPE_OCT, hi:'#fff6b3', mid:'#f2b705', lo:'#a86b00', edge:'#6e4500',
+          letterFill:'#fffbe8', letterStroke:'#8a5200', laurel:6, laurelColor:['#ffd54a','#a87400'],
+          sparkles:[[51,11,3.2],[12,50,2.4]] },
+        { letter:'A', shape:SHAPE_SHIELD, hi:'#f3e3ff', mid:'#9b59d6', lo:'#4b1f80', edge:'#2e1050',
+          letterFill:'#ffffff', letterStroke:'#3e1670', laurel:6, laurelColor:['#ffd54a','#a87400'],
+          crown:['#ffd54a','#a87400'], letterY:34, sparkles:[[53,20,3],[11,20,2.4]] },
+        { letter:'S', shape:SHAPE_STAR, hi:'#fffbe0', mid:'#ffb300', lo:'#e2402c', edge:'#8c1d10',
+          letterFill:'#ffffff', letterStroke:'#9c2412', rays:true, wings:true,
+          crown:['#fff1a8','#c98a00'], letterSize:22, letterY:33.5, sparkles:[[52,10,3.4],[12,52,2.8],[54,50,2.2]] },
+    ];
+
     // 8 paliers calibrés pour ~300 fichiers
     // XP max naturel : ~300*10 + ~80catégories*50 + ~80chapitres*100 ≈ 15 000 XP
     const XP_RANKS = [
-        {
-            name: 'G : Apprenti',
-            next: 100,
-            color: '#8B6542',
-            glow: 'rgba(139,101,66,0.5)',
-            badge: (c) => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs><radialGradient id="bg0" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#c4935a"/><stop offset="100%" stop-color="#6b3f1f"/></radialGradient></defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg0)" stroke="#7a4a20" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="16" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-                <text x="23" y="29" text-anchor="middle" font-size="16" fill="rgba(255,255,255,0.7)">🪨</text>
-            </svg>`
-        },
-        {
-            name: 'F : Élève',
-            next: 350,
-            color: '#cd7f32',
-            glow: 'rgba(205,127,50,0.55)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg1" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#e8a45a"/><stop offset="100%" stop-color="#a05c1a"/></radialGradient>
-                    <radialGradient id="sh1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="rgba(255,200,100,0.3)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg1)" stroke="#b86820" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh1)"/>
-                <path d="M23 8 L25.5 16 L34 16 L27.5 21 L30 29 L23 24 L16 29 L18.5 21 L12 16 L20.5 16Z" fill="rgba(255,220,150,0.5)" stroke="rgba(255,200,100,0.6)" stroke-width="0.8"/>
-                <text x="23" y="30" text-anchor="middle" font-size="14" fill="rgba(255,255,255,0.85)">🥉</text>
-            </svg>`
-        },
-        {
-            name: 'E : Studieux',
-            next: 900,
-            color: '#a8a8b8',
-            glow: 'rgba(168,168,184,0.55)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg2" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#d4d4e0"/><stop offset="100%" stop-color="#7a7a90"/></radialGradient>
-                    <radialGradient id="sh2" cx="40%" cy="30%" r="40%"><stop offset="0%" stop-color="rgba(255,255,255,0.4)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg2)" stroke="#9090a8" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh2)"/>
-                <polygon points="23,10 26,18 35,18 28,23.5 30.5,32 23,27 15.5,32 18,23.5 11,18 20,18" fill="rgba(255,255,255,0.35)" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
-                <text x="23" y="29" text-anchor="middle" font-size="13" fill="rgba(255,255,255,0.9)">⚔️</text>
-            </svg>`
-        },
-        {
-            name: 'D : Confirmé',
-            next: 2000,
-            color: '#c8c8dc',
-            glow: 'rgba(200,200,220,0.6)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg3" cx="50%" cy="25%" r="70%"><stop offset="0%" stop-color="#e8e8f4"/><stop offset="100%" stop-color="#9090b0"/></radialGradient>
-                    <radialGradient id="sh3" cx="35%" cy="25%" r="45%"><stop offset="0%" stop-color="rgba(255,255,255,0.6)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg3)" stroke="#a8a8c8" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh3)"/>
-                <path d="M23 10 L26 15 L32 13 L30 19 L36 22 L30 25 L32 31 L26 29 L23 34 L20 29 L14 31 L16 25 L10 22 L16 19 L14 13 L20 15Z" fill="rgba(255,255,255,0.3)" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/>
-                <text x="23" y="29" text-anchor="middle" font-size="13" fill="rgba(60,60,80,0.9)">🛡️</text>
-            </svg>`
-        },
-        {
-            name: 'C : Expert',
-            next: 4000,
-            color: '#f5c842',
-            glow: 'rgba(245,200,66,0.6)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg4" cx="50%" cy="25%" r="70%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#b8860b"/></radialGradient>
-                    <radialGradient id="sh4" cx="35%" cy="25%" r="45%"><stop offset="0%" stop-color="rgba(255,255,200,0.5)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg4)" stroke="#d4a010" stroke-width="1.5"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh4)"/>
-                <polygon points="23,9 25.8,17.5 35,17.5 27.6,22.5 30.4,31 23,26 15.6,31 18.4,22.5 11,17.5 20.2,17.5" fill="rgba(255,240,150,0.45)" stroke="rgba(255,220,50,0.7)" stroke-width="1"/>
-                <text x="23" y="29" text-anchor="middle" font-size="13" fill="rgba(100,60,0,0.9)">💎</text>
-            </svg>`
-        },
-        {
-            name: 'B : Savant',
-            next: 5500,
-            color: '#ffd700',
-            glow: 'rgba(255,215,0,0.7)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg5" cx="50%" cy="20%" r="75%"><stop offset="0%" stop-color="#fff0a0"/><stop offset="100%" stop-color="#c89400"/></radialGradient>
-                    <radialGradient id="sh5" cx="32%" cy="22%" r="40%"><stop offset="0%" stop-color="rgba(255,255,220,0.7)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg5)" stroke="#e0aa00" stroke-width="2"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh5)"/>
-                <circle cx="23" cy="23" r="13" fill="none" stroke="rgba(255,220,50,0.5)" stroke-width="1"/>
-                <polygon points="23,8 25.5,16.5 34.5,16.5 27.5,22 30,30 23,25 16,30 18.5,22 11.5,16.5 20.5,16.5" fill="rgba(255,240,100,0.5)" stroke="rgba(255,200,0,0.8)" stroke-width="1"/>
-                <text x="23" y="29.5" text-anchor="middle" font-size="13" fill="rgba(100,70,0,0.95)">🏆</text>
-            </svg>`
-        },
-        {
-            name: 'A : Érudit',
-            next: 8500,
-            color: '#e0d0ff',
-            glow: 'rgba(180,150,255,0.75)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg6" cx="50%" cy="20%" r="75%"><stop offset="0%" stop-color="#f0eaff"/><stop offset="100%" stop-color="#7040c0"/></radialGradient>
-                    <radialGradient id="sh6" cx="30%" cy="20%" r="45%"><stop offset="0%" stop-color="rgba(255,255,255,0.7)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                    <linearGradient id="pl6" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#d0c0ff"/><stop offset="50%" stop-color="#f0e8ff"/><stop offset="100%" stop-color="#a080e0"/></linearGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg6)" stroke="#9060d0" stroke-width="2"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh6)"/>
-                <circle cx="23" cy="23" r="15" fill="none" stroke="rgba(200,170,255,0.5)" stroke-width="1" stroke-dasharray="3 3"/>
-                <polygon points="23,8 25.5,16 34,16 27.5,21.5 30,29.5 23,24.5 16,29.5 18.5,21.5 12,16 20.5,16" fill="url(#pl6)" stroke="rgba(220,200,255,0.8)" stroke-width="0.8" opacity="0.7"/>
-                <text x="23" y="29.5" text-anchor="middle" font-size="14" fill="white">👑</text>
-            </svg>`
-        },
-        {
-            name: 'S : Légende',
-            next: Infinity,
-            color: '#ff9f43',
-            glow: 'rgba(255,215,0,0.9)',
-            badge: () => `<svg viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="bg7" cx="50%" cy="20%" r="75%"><stop offset="0%" stop-color="#fff9c4"/><stop offset="40%" stop-color="#ffd700"/><stop offset="100%" stop-color="#c0392b"/></radialGradient>
-                    <radialGradient id="sh7" cx="28%" cy="20%" r="45%"><stop offset="0%" stop-color="rgba(255,255,255,0.8)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
-                    <linearGradient id="star7" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fff9c4"/><stop offset="50%" stop-color="#ffd700"/><stop offset="100%" stop-color="#ff9f43"/></linearGradient>
-                </defs>
-                <circle cx="23" cy="23" r="21" fill="url(#bg7)" stroke="#e0a000" stroke-width="2"/>
-                <circle cx="23" cy="23" r="21" fill="url(#sh7)"/>
-                <!-- Outer ring -->
-                <circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,220,100,0.6)" stroke-width="0.8"/>
-                <!-- 8-point star -->
-                <polygon points="23,7 24.8,15.5 32,9.5 26.5,17 35,18.8 27,22 35,25.2 26.5,27 32,34.5 24.8,30.5 23,39 21.2,30.5 14,34.5 19.5,27 11,25.2 19,22 11,18.8 19.5,17 14,9.5 21.2,15.5" fill="url(#star7)" stroke="rgba(255,200,50,0.8)" stroke-width="0.6" opacity="0.8"/>
-                <text x="23" y="29" text-anchor="middle" font-size="14" fill="rgba(80,40,0,0.95)">🌟</text>
-            </svg>`
-        }
+        { name: 'G : Apprenti', next: 100,      color: '#a87a4f', glow: 'rgba(139,101,66,0.55)',  desc: 'Tes premiers pas dans Mathenlarge.' },
+        { name: 'F : Élève',    next: 350,      color: '#cd7f32', glow: 'rgba(205,127,50,0.6)',   desc: 'Médaille de bronze : tu prends le rythme !' },
+        { name: 'E : Studieux', next: 900,      color: '#b9c1cf', glow: 'rgba(185,193,207,0.6)',  desc: 'Bouclier d’argent : le travail paie.' },
+        { name: 'D : Confirmé', next: 2000,     color: '#22b573', glow: 'rgba(34,181,115,0.6)',   desc: 'Émeraude : tes bases sont solides.' },
+        { name: 'C : Expert',   next: 4000,     color: '#2f80ed', glow: 'rgba(47,128,237,0.65)',  desc: 'Saphir et lauriers : un vrai expert.' },
+        { name: 'B : Savant',   next: 5500,     color: '#f2b705', glow: 'rgba(242,183,5,0.7)',    desc: 'Étoile d’or : peu d’élèves arrivent ici.' },
+        { name: 'A : Érudit',   next: 8500,     color: '#9b59d6', glow: 'rgba(155,89,214,0.75)',  desc: 'Améthyste couronnée : respect !' },
+        { name: 'S : Légende',  next: Infinity, color: '#ff9f43', glow: 'rgba(255,190,40,0.9)',   desc: 'Le grade ultime. Tu es une légende.' },
     ];
+    XP_RANKS.forEach((r, i) => { r.badge = () => rankEmblem(i); });
+    window.XP_RANKS_PUBLIC = XP_RANKS;
+    window.mlRankEmblem = rankEmblem;
 
     const XP_STORAGE_KEY = 'mathenlarge_xp_total';
 
@@ -3478,7 +4615,6 @@
         if (wrap) {
             wrap.innerHTML = rank.badge();
             wrap.classList.toggle('legendary', ri === XP_RANKS.length - 1);
-            wrap.title = rank.name + ' — ' + xp + ' XP';
             wrap.style.setProperty('--xp-glow', rank.glow);
         }
 
@@ -3489,21 +4625,35 @@
             fill.style.background = rank.color;
         }
 
-        // Text
+        // Texte de la carte de profil
+        const next = XP_RANKS[ri + 1];
+        const [letter, shortName] = rank.name.split(' : ');
+        const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
+        const card = document.getElementById('xpWidget');
+        if (card) { card.style.setProperty('--rc', rank.color); card.style.setProperty('--rn', next ? next.color : rank.color); }
+        const letterEl = document.getElementById('pcardLetter');
+        if (letterEl) letterEl.textContent = letter;
+
         const rankEl = document.getElementById('xpRankName');
-        if (rankEl) rankEl.textContent = rank.name;
+        if (rankEl) rankEl.textContent = shortName || rank.name;
 
         const countEl = document.getElementById('xpCount');
-        if (countEl) countEl.textContent = xp + ' XP total';
+        if (countEl) countEl.innerHTML = '<b>' + fmt(xp) + '</b> XP au total';
 
         const leftEl = document.getElementById('xpBarLeft');
-        if (leftEl) leftEl.textContent = isMax ? '✦ Rang max !' : (xp - prevXP) + ' / ' + (nextXP - prevXP) + ' XP';
+        if (leftEl) leftEl.innerHTML = isMax || !next ? '✦ Grade maximum atteint' : '<b>' + fmt(nextXP - xp) + ' XP</b> avant ' + next.name.split(' : ')[1];
 
         const rightEl = document.getElementById('xpBarRight');
-        if (rightEl) rightEl.textContent = isMax ? '' : (ri < XP_RANKS.length - 1 ? 'Prochain : ' + XP_RANKS[ri + 1].name : '');
+        if (rightEl) rightEl.textContent = isMax || !next ? '' : pct + ' %';
+
+        const nextEl = document.getElementById('pcardNext');
+        if (nextEl) nextEl.innerHTML = next ? rankEmblem(ri + 1) : '';
 
         // Couleur CSS variable globale pour toast
         document.documentElement.style.setProperty('--xp-color', rank.color);
+
+        // Déco choisie (retombe sur « Classique » si le grade ne la permet plus)
+        if (typeof applyDeco === 'function') applyDeco();
     }
 
     function gainXP(amount, sourceEl, silent = false) {
@@ -3545,36 +4695,231 @@
         setTimeout(() => pop.remove(), 1600);
     }
 
-    function showLevelUpToast(rankIndex) {
-        const rank = XP_RANKS[rankIndex];
-        const toast = document.getElementById('xpToast');
-        const toastBadge = document.getElementById('xpToastBadge');
-        const toastTitle = document.getElementById('xpToastTitle');
-        const toastSub = document.getElementById('xpToastSub');
+    // ============================================
+    //   DÉCOS DU SITE — une par grade, au choix de l'élève
+    // ============================================
+    const DECO_KEY = 'mathenlarge_deco';
+    const DECOS = [
+            {
+                    "id": "classique",
+                    "rank": 0,
+                    "name": "Classique",
+                    "icon": "&#x2728;",
+                    "desc": "Le look d’origine de Mathenlarge."
+            },
+            {
+                    "id": "foret",
+                    "rank": 1,
+                    "name": "Forêt",
+                    "icon": "&#x1F33F;",
+                    "desc": "Des feuilles qui tombent tout autour de tes maths."
+            },
+            {
+                    "id": "ocean",
+                    "rank": 2,
+                    "name": "Océan sinusoïdal",
+                    "icon": "&#x1F30A;",
+                    "desc": "Des vagues en forme de courbe sinus. Surf mathématique !"
+            },
+            {
+                    "id": "geometrie",
+                    "rank": 3,
+                    "name": "Géométrie",
+                    "icon": "&#x1F4D0;",
+                    "desc": "Hexagones, triangles et carrés : le monde des figures."
+            },
+            {
+                    "id": "etoiles",
+                    "rank": 4,
+                    "name": "Ciel étoilé",
+                    "icon": "&#x1F30C;",
+                    "desc": "Une nuit pleine d’étoiles et de constellations."
+            },
+            {
+                    "id": "pyramides",
+                    "rank": 5,
+                    "name": "Pyramides d’or",
+                    "icon": "&#x1F3DC;&#xFE0F;",
+                    "desc": "Le désert des bâtisseurs de pyramides, sous un soleil d’or."
+            },
+            {
+                    "id": "galaxie",
+                    "rank": 6,
+                    "name": "Galaxie spirale",
+                    "icon": "&#x1F300;",
+                    "desc": "Une galaxie qui tourne en spirale d’or (Fibonacci !)."
+            },
+            {
+                    "id": "legende",
+                    "rank": 7,
+                    "name": "Légende",
+                    "icon": "&#x1F451;",
+                    "desc": "L’aura dorée réservée aux légendes. Tout brille."
+            },
+            {
+                    "id": "noel",
+                    "rank": 0,
+                    "season": "noel",
+                    "name": "Noël",
+                    "icon": "&#x1F384;",
+                    "desc": "Neige, sapins et guirlandes. Seulement en décembre !"
+            },
+            {
+                    "id": "halloween",
+                    "rank": 0,
+                    "season": "halloween",
+                    "name": "Halloween",
+                    "icon": "&#x1F383;",
+                    "desc": "Citrouilles, chauves-souris et araignée. Du 15 octobre au 2 novembre."
+            }
+    ];
+    // Décos de saison : ouvertes à tous, mais seulement pendant leur période
+    const DECO_SEASONS = {
+        noel:      { on: (m, d) => m === 12, until: 'jusqu’au 31 décembre', back: 'Revient le 1er décembre' },
+        halloween: { on: (m, d) => (m === 10 && d >= 15) || (m === 11 && d <= 2), until: 'jusqu’au 2 novembre', back: 'Revient le 15 octobre' }
+    };
+    function seasonActive(name) {
+        const now = new Date(), S = DECO_SEASONS[name];
+        return !!S && S.on(now.getMonth() + 1, now.getDate());
+    }
+    function decoUnlocked(d) { return d.season ? seasonActive(d.season) : getRankIndex(loadXP()) >= d.rank; }
+    function getDeco() {
+        let v = null;
+        try { v = localStorage.getItem(DECO_KEY); } catch {}
+        if (v) return v;
+        // rien de choisi : la déco de saison s'affiche d'elle-même
+        const s = DECOS.find(d => d.season && seasonActive(d.season));
+        return s ? s.id : 'classique';
+    }
+    function applyDeco() {
+        const d = DECOS.find(x => x.id === getDeco());
+        const id = (d && decoUnlocked(d)) ? d.id : 'classique';
+        document.documentElement.setAttribute('data-deco', id);
+        if (window.mlScene) window.mlScene(id === 'classique' ? null : id);
+        const prev = document.getElementById('decoBtnPreview');
+        if (prev) { prev.className = 'deco-btn-preview deco-prev-' + id; prev.innerHTML = (DECOS.find(x => x.id === id) || DECOS[0]).icon; }
+        const nm = document.getElementById('decoBtnName');
+        if (nm) nm.textContent = (DECOS.find(x => x.id === id) || DECOS[0]).name;
+    }
+    function setDeco(id) {
+        const d = DECOS.find(x => x.id === id);
+        if (!d || !decoUnlocked(d)) return false;
+        try { localStorage.setItem(DECO_KEY, id); } catch {}
+        applyDeco();
+        return true;
+    }
+    window.mlDecos = { list: DECOS, get: getDeco, set: setDeco, unlocked: decoUnlocked, seasons: DECO_SEASONS };
 
-        if (!toast) return;
-        toast.style.borderColor = rank.color;
-        toastBadge.innerHTML = rank.badge();
-        toastTitle.textContent = '✨ Niveau supérieur !';
-        toastSub.textContent = 'Tu es maintenant ' + rank.name;
+    // ============================================
+    //   MONTÉE DE GRADE : animation plein écran
+    // ============================================
+    const LEVELUP_QUIPS = [
+        'Même Pythagore est un peu jaloux.',
+        'Les calculatrices du monde entier tremblent.',
+        'Ton cerveau vient de faire 100 pompes.',
+        'Thalès a appelé : il veut ton autographe.',
+        'Les fractions te saluent bien bas.',
+        'Niveau de motivation : supérieur à l’infini (ou presque).',
+        'Tes neurones font la fête.',
+        'Euclide approuve ce message.',
+    ];
 
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 4000);
-
-        if (rankIndex === XP_RANKS.length - 1) {
-            launchConfetti();
-        }
+    function playLevelUpSound() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ctx = playLevelUpSound.ctx || (playLevelUpSound.ctx = new AC());
+            if (ctx.state === 'suspended') ctx.resume();
+            const t0 = ctx.currentTime + 0.02;
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {   // do mi sol do
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.type = 'triangle'; o.frequency.value = f;
+                const t = t0 + i * 0.09;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + (i === 3 ? 0.6 : 0.22));
+                o.connect(g).connect(ctx.destination);
+                o.start(t); o.stop(t + 0.7);
+            });
+        } catch {}
     }
 
-    function launchConfetti() {
+    function showLevelUpToast(rankIndex) {
+        const rank = XP_RANKS[rankIndex];
+        if (!rank) return;
+        const prevIndex = Math.max(0, rankIndex - 1);
+        const deco = DECOS.find(d => !d.season && d.rank === rankIndex);
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const old = document.querySelector('.lvl-overlay');
+        if (old) old.remove();
+
+        const title = 'NIVEAU SUPÉRIEUR !';
+        const letters = title.split('').map((ch, i) =>
+            `<span style="--i:${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+        const quip = LEVELUP_QUIPS[Math.floor(Math.random() * LEVELUP_QUIPS.length)];
+
+        const ov = document.createElement('div');
+        ov.className = 'lvl-overlay';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-modal', 'true');
+        ov.setAttribute('aria-label', 'Niveau supérieur : tu es maintenant ' + rank.name);
+        ov.style.setProperty('--lc', rank.color);
+        ov.innerHTML = `
+            <div class="lvl-stage" aria-hidden="true">
+                <div class="lvl-rays"></div>
+                ${rankIndex > 0 ? `<div class="lvl-old">${rankEmblem(prevIndex)}</div>` : ''}
+                <div class="lvl-burst"></div>
+                <div class="lvl-new">${rankEmblem(rankIndex)}</div>
+            </div>
+            <div class="lvl-title">${letters}</div>
+            <div class="lvl-sub">Tu es maintenant <strong>${rank.name}</strong></div>
+            <div class="lvl-quip">${quip}</div>
+            ${deco ? `<div class="lvl-deco"><span class="deco-prev deco-prev-${deco.id}"><span class="deco-prev-ico">${deco.icon}</span></span>
+                <span>Nouvelle déco débloquée&nbsp;:<br><strong>${deco.icon} ${deco.name}</strong></span></div>` : ''}
+            <div class="lvl-actions">
+                ${deco ? `<button type="button" class="lvl-btn lvl-main lvl-try">🎨 Mettre cette déco</button>
+                          <button type="button" class="lvl-btn lvl-ok">Plus tard</button>`
+                       : `<button type="button" class="lvl-btn lvl-main lvl-ok">Trop bien&nbsp;!</button>`}
+            </div>`;
+        document.body.appendChild(ov);
+
+        const close = () => {
+            document.removeEventListener('keydown', onKey);
+            ov.classList.add('lvl-out');
+            setTimeout(() => ov.remove(), 300);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        document.addEventListener('keydown', onKey);
+        const shownAt = Date.now();
+        ov.addEventListener('click', (e) => {
+            if (e.target.closest('.lvl-try')) { setDeco(deco.id); close(); return; }
+            if (e.target.closest('.lvl-ok')) { close(); return; }
+            // Clic dans le vide : on ferme seulement une fois l'animation jouée
+            if (!e.target.closest('.lvl-actions, .lvl-deco') && Date.now() - shownAt > 2500) close();
+        });
+        setTimeout(() => { const b = ov.querySelector('.lvl-main'); if (b) b.focus({ preventScroll: true }); }, reduce ? 50 : 2600);
+
+        setTimeout(() => {
+            playLevelUpSound();
+            if (!reduce) launchConfetti([rank.color, rank.color, '#ffffff', '#ffd700', '#ff6b6b', '#74b9ff', '#55efc4'], ov);
+        }, reduce ? 0 : 1000);
+    }
+    window.mlLevelUp = showLevelUpToast;   // pour tester : mlLevelUp(4)
+
+    function launchConfetti(customColors, container) {
         const canvas = document.createElement('canvas');
-        canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99999;';
-        document.body.appendChild(canvas);
+        if (container) {
+            canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+            container.prepend(canvas);
+        } else {
+            canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99999;';
+            document.body.appendChild(canvas);
+        }
         const ctx = canvas.getContext('2d');
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        const colors = ['#ff9f43','#ffd700','#ff6b6b','#a29bfe','#55efc4','#fdcb6e','#e17055','#74b9ff','#fd79a8','#ffffff'];
+        const colors = customColors || ['#ff9f43','#ffd700','#ff6b6b','#a29bfe','#55efc4','#fdcb6e','#e17055','#74b9ff','#fd79a8','#ffffff'];
         const pieces = Array.from({length: 160}, () => ({
             x: Math.random() * canvas.width,
             y: Math.random() * canvas.height - canvas.height,
@@ -5462,7 +6807,7 @@ ${clone.outerHTML}
         <div class="badges-modal-content">
             <div class="badges-modal-top-deco"></div>
             <button class="badges-close" id="badgesModalClose" aria-label="Fermer">&#x2715;</button>
-            <h2 class="badges-modal-title">&#127885; Mes badges</h2>
+            <h2 class="badges-modal-title">&#x1F3C5; Mes badges</h2>
             <p class="badges-modal-sub" id="badgesModalSub">Tes succ&egrave;s d&eacute;bloqu&eacute;s et ceux qui t&apos;attendent&hellip;</p>
             <div id="badgesModalBody"></div>
         </div>
@@ -5470,7 +6815,7 @@ ${clone.outerHTML}
 
     <!-- BADGE TOAST -->
     <div class="badge-toast" id="badgeToast" aria-live="polite" aria-atomic="true">
-        <div class="badge-toast-icon" id="badgeToastIcon">&#127885;</div>
+        <div class="badge-toast-icon" id="badgeToastIcon">&#x1F3C5;</div>
         <div class="badge-toast-text">
             <span class="badge-toast-label">Badge d&eacute;bloqu&eacute;&nbsp;!</span>
             <strong id="badgeToastName">Premier pas</strong>
@@ -5495,6 +6840,29 @@ ${clone.outerHTML}
         function markOpened(k){ var d=loadOpened(); d[k]=1; lsSet(OPENED_KEY,d); }
         function countOpened(){ return Object.keys(loadOpened()).length; }
         function openedLevels(){ return new Set(Object.keys(loadOpened()).map(function(k){return k.split(':')[0];})); }
+
+        // Drapeaux d’événements (badges débloqués par une action ponctuelle)
+        var FLAGS_KEY = 'mathenlarge_badge_flags';
+        function setFlag(id){ var f = lsGet(FLAGS_KEY); if(!f[id]){ f[id] = Date.now(); lsSet(FLAGS_KEY, f); } }
+        function hasFlag(id){ return !!lsGet(FLAGS_KEY)[id] || !!loadEarned()[id]; }
+
+        // Jours de visite (régularité)
+        var DAYS_KEY = 'mathenlarge_days';
+        function pad2(n){ return (n < 10 ? '0' : '') + n; }
+        function dayStr(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+        function recordToday(){
+            var days  = lsGet(DAYS_KEY);
+            var today = dayStr(new Date());
+            if(days[today]) return;
+            var keys = Object.keys(days).sort();
+            var last = keys[keys.length - 1];
+            if(last){
+                var gap = Math.round((new Date(today + 'T12:00:00') - new Date(last + 'T12:00:00')) / 86400000);
+                if(gap >= 7) setFlag('comeback');
+            }
+            days[today] = 1;
+            lsSet(DAYS_KEY, days);
+        }
 
         // Proxy XP + rang depuis le localStorage du script principal
         function getXP(){ try{ return parseInt(localStorage.getItem('mathenlarge_xp_total'))||0; }catch(e){ return 0; } }
@@ -5580,168 +6948,301 @@ ${clone.outerHTML}
 
         // ─────────────────────────────────────────────
         //  DÉFINITION DES BADGES
-        //  RÈGLE : pas d'apostrophe dans les strings JS
-        //  Utiliser des entités HTML ou reformuler
+        //  RÈGLE : pas d'apostrophe droite dans les strings JS
+        //  Utiliser l'apostrophe typographique ’ ou une entité HTML
+        //  rar   : commun | rare | epique | legendaire
+        //  secret: nom et description cachés tant que le badge n’est pas obtenu
+        //  rank  : indice du grade dont le blason sert d’icône
+        //  prog  : function() → [valeur actuelle, objectif] (barre de progression)
         // ─────────────────────────────────────────────
+        function streakDays(){
+            var days = lsGet(DAYS_KEY), d = new Date(), n = 0;
+            while(days[dayStr(d)]){ n++; d.setDate(d.getDate() - 1); }
+            return n;
+        }
+        function countDays(){ return Object.keys(lsGet(DAYS_KEY)).length; }
+        function timeMin(){ try{ return Math.floor((parseInt(localStorage.getItem('mathenlarge_time_total_sec'))||0)/60); }catch(e){ return 0; } }
+        function countEarned(){ return Object.keys(loadEarned()).length; }
+
         var BADGE_DEFS = [
             // ── Premiers pas ──
-            { id:'first_open',     icon:'&#x1F680;', name:'Premier pas',
+            { id:'first_open',     icon:'&#x1F680;', name:'Premier pas', rar:'commun',
               desc:'Tu as ouvert ton premier chapitre.',
               how:'Clique sur un chapitre disponible.',
               color:'#7c5cbf', cat:'Premiers pas' },
-            { id:'first_link',     icon:'&#x1F440;', name:'Curieux !',
+            { id:'first_link',     icon:'&#x1F440;', name:'Curieux !', rar:'commun',
               desc:'Tu as cliqué sur ta première ressource.',
               how:'Ouvre une leçon, un exercice ou un exerciseur.',
               color:'#3b9fd4', cat:'Premiers pas' },
-            { id:'first_complete', icon:'&#x2705;',  name:'En route !',
+            { id:'first_complete', icon:'&#x2705;',  name:'En route !', rar:'commun',
               desc:'Tu as complété ton premier chapitre en entier.',
               how:'Visite tous les liens disponibles dans un chapitre.',
               color:'#22c55e', cat:'Premiers pas' },
-            { id:'first_lecon',    icon:'&#x1F4D6;', name:'Studieux',
+            { id:'first_lecon',    icon:'&#x1F4D6;', name:'Studieux', rar:'commun',
               desc:'Tu as lu ta première leçon.',
               how:'Ouvre une leçon depuis un chapitre.',
               color:'#3b9fd4', cat:'Premiers pas' },
-            { id:'first_exerciseur',icon:'&#x1F3AE;',name:'Joueur !',
+            { id:'first_exerciseur',icon:'&#x1F3AE;',name:'Joueur !', rar:'commun',
               desc:'Tu as lancé ton premier exerciseur interactif.',
               how:'Ouvre un exerciseur depuis un chapitre.',
               color:'#d4a017', cat:'Premiers pas' },
 
             // ── Exploration ──
-            { id:'open_5',         icon:'&#x1F5FA;', name:'Explorateur',
+            { id:'open_5',         icon:'&#x1F5FA;&#xFE0F;', name:'Explorateur', rar:'commun',
               desc:'5 chapitres ouverts.',
               how:'Clique sur 5 chapitres différents.',
+              prog:function(){ return [countOpened(), 5]; },
               color:'#e8734a', cat:'Exploration' },
-            { id:'open_20',        icon:'&#x1F30D;', name:'Grand voyageur',
+            { id:'open_20',        icon:'&#x1F30D;', name:'Grand voyageur', rar:'rare',
               desc:'20 chapitres ouverts.',
               how:'Clique sur 20 chapitres différents.',
+              prog:function(){ return [countOpened(), 20]; },
               color:'#e8734a', cat:'Exploration' },
-            { id:'all_levels',     icon:'&#x1F3AD;', name:'Touche-à-tout',
+            { id:'all_levels',     icon:'&#x1F3AD;', name:'Touche-à-tout', rar:'rare',
               desc:'Un chapitre exploré dans chaque niveau.',
               how:'Ouvre au moins un chapitre par niveau (6e, 5e, 4e, 3e, 2nde, 1ère TC).',
+              prog:function(){ return [openedLevels().size, Object.keys(window.niveaux||{}).length || 6]; },
               color:'#d4a017', cat:'Exploration' },
-            { id:'open_all_levels_complete', icon:'&#x1F31E;', name:'Complet',
+            { id:'open_all_levels_complete', icon:'&#x1F31E;', name:'Complet', rar:'epique',
               desc:'Au moins un chapitre complété dans chaque niveau.',
               how:'Complète un chapitre dans les 6 niveaux.',
+              prog:function(){ return [completedLevels().size, Object.keys(window.niveaux||{}).length || 6]; },
               color:'#f5c842', cat:'Exploration' },
 
             // ── Complétion ──
-            { id:'complete_3',     icon:'&#x1F4DA;', name:'Appliqué',
+            { id:'complete_3',     icon:'&#x1F4DA;', name:'Appliqué', rar:'rare',
               desc:'3 chapitres entièrement complétés.',
               how:'Visite tous les liens de 3 chapitres.',
+              prog:function(){ return [countCompleted(), 3]; },
               color:'#22c55e', cat:'Complétion' },
-            { id:'complete_10',    icon:'&#x1F4AA;', name:'Acharné',
+            { id:'complete_10',    icon:'&#x1F4AA;', name:'Acharné', rar:'epique',
               desc:'10 chapitres entièrement complétés.',
               how:'Visite tous les liens de 10 chapitres.',
+              prog:function(){ return [countCompleted(), 10]; },
               color:'#22c55e', cat:'Complétion' },
-            { id:'complete_25',    icon:'&#x1F3C6;', name:'Champion',
+            { id:'complete_25',    icon:'&#x1F3C6;', name:'Champion', rar:'legendaire',
               desc:'25 chapitres entièrement complétés.',
               how:'Visite tous les liens de 25 chapitres.',
+              prog:function(){ return [countCompleted(), 25]; },
               color:'#f5c842', cat:'Complétion' },
-            { id:'complete_level', icon:'&#x1F393;', name:'Maître d&#x27;un niveau',
+            { id:'complete_level', icon:'&#x1F393;', name:'Maître d&#x27;un niveau', rar:'legendaire',
               desc:'Tous les chapitres d&#x27;un niveau terminés.',
               how:'Complète entièrement un niveau.',
               color:'#7c5cbf', cat:'Complétion' },
-            { id:'links_10',       icon:'&#x1F517;', name:'Bien actif',
+            { id:'links_10',       icon:'&#x1F517;', name:'Bien actif', rar:'commun',
               desc:'10 ressources différentes visitées au total.',
               how:'Clique sur 10 liens (leçons, exercices, exerciseurs).',
+              prog:function(){ return [countVisitedLinks(), 10]; },
               color:'#3b9fd4', cat:'Complétion' },
-            { id:'links_50',       icon:'&#x1F4AB;', name:'Infatigable',
+            { id:'links_50',       icon:'&#x1F4AB;', name:'Infatigable', rar:'rare',
               desc:'50 ressources différentes visitées au total.',
               how:'Clique sur 50 liens au total.',
+              prog:function(){ return [countVisitedLinks(), 50]; },
               color:'#7c5cbf', cat:'Complétion' },
-            { id:'exerciseurs_5',  icon:'&#x1F3AF;', name:'Pro des exerciseurs',
+            { id:'links_100',      icon:'&#x1F4AF;', name:'Centurion', rar:'epique',
+              desc:'100 ressources différentes visitées. Cent pour cent motivé !',
+              how:'Visite 100 ressources différentes.',
+              prog:function(){ return [countVisitedLinks(), 100]; },
+              color:'#e5484d', cat:'Complétion' },
+            { id:'exerciseurs_5',  icon:'&#x1F3AF;', name:'Pro des exerciseurs', rar:'commun',
               desc:'5 exerciseurs interactifs lancés.',
               how:'Lance 5 exerciseurs différents.',
+              prog:function(){ return [countExerciseurs(), 5]; },
               color:'#d4a017', cat:'Complétion' },
-            { id:'lecons_5',       icon:'&#x1F4DD;', name:'Lecteur assidu',
+            { id:'exerciseurs_20', icon:'&#x1F916;', name:'Machine à calculer', rar:'rare',
+              desc:'20 exerciseurs interactifs lancés. Bip bip, calcul terminé !',
+              how:'Lance 20 exerciseurs différents.',
+              prog:function(){ return [countExerciseurs(), 20]; },
+              color:'#0ea5a4', cat:'Complétion' },
+            { id:'lecons_5',       icon:'&#x1F4DD;', name:'Lecteur assidu', rar:'commun',
               desc:'5 leçons consultées.',
               how:'Ouvre 5 leçons différentes.',
+              prog:function(){ return [countLecons(), 5]; },
               color:'#3b9fd4', cat:'Complétion' },
+            { id:'lecons_20',      icon:'&#x1F42D;', name:'Rat de bibliothèque', rar:'rare',
+              desc:'20 leçons consultées. Tu dévores les cours !',
+              how:'Ouvre 20 leçons différentes.',
+              prog:function(){ return [countLecons(), 20]; },
+              color:'#8b6f47', cat:'Complétion' },
+
+            // ── Régularité ──
+            { id:'streak_3',       icon:'&#x1F4C5;', name:'Sur ta lancée', rar:'rare',
+              desc:'3 jours de suite sur Mathenlarge.',
+              how:'Viens travailler 3 jours d’affilée.',
+              prog:function(){ return [streakDays(), 3]; },
+              color:'#ff7a45', cat:'Régularité' },
+            { id:'streak_7',       icon:'&#x1F682;', name:'Inarrêtable', rar:'epique',
+              desc:'7 jours de suite ! Rien ne peut t’arrêter.',
+              how:'Viens travailler 7 jours d’affilée.',
+              prog:function(){ return [streakDays(), 7]; },
+              color:'#e5484d', cat:'Régularité' },
+            { id:'days_10',        icon:'&#x1F5D3;&#xFE0F;', name:'Fidèle au poste', rar:'rare',
+              desc:'Tu es venu(e) travailler 10 jours différents.',
+              how:'Reviens sur le site 10 jours différents.',
+              prog:function(){ return [countDays(), 10]; },
+              color:'#3b9fd4', cat:'Régularité' },
+            { id:'days_30',        icon:'&#x1F3DB;&#xFE0F;', name:'Pilier de Mathenlarge', rar:'legendaire',
+              desc:'30 jours différents de travail. Respect !',
+              how:'Reviens sur le site 30 jours différents.',
+              prog:function(){ return [countDays(), 30]; },
+              color:'#c9a84c', cat:'Régularité' },
+            { id:'weekend',        icon:'&#x1F6CB;&#xFE0F;', name:'Week-end matheux', rar:'commun',
+              desc:'Des maths le week-end, quelle motivation !',
+              how:'Viens sur le site un samedi ou un dimanche.',
+              color:'#22c55e', cat:'Régularité' },
+            { id:'comeback',       icon:'&#x1F9B8;', name:'Le grand retour', rar:'rare',
+              desc:'Tu es revenu(e) après une longue pause. Content de te revoir !',
+              how:'Reviens sur le site après au moins une semaine d’absence.',
+              color:'#7c5cbf', cat:'Régularité' },
 
             // ── XP ──
-            { id:'xp_100',         icon:'&#x26A1;',  name:'Motivé',
+            { id:'xp_100',         icon:'&#x26A1;',  name:'Motivé', rar:'commun',
               desc:'100 XP atteints.',
               how:'Accumule 100 XP en visitant des ressources.',
+              prog:function(){ return [getXP(), 100]; },
               color:'#f5c842', cat:'XP' },
-            { id:'xp_500',         icon:'&#x1F525;', name:'En feu',
+            { id:'xp_500',         icon:'&#x1F525;', name:'En feu', rar:'rare',
               desc:'500 XP atteints.',
               how:'Accumule 500 XP.',
-              color:'#f5c842', cat:'XP' },
-            { id:'xp_2000',        icon:'&#x1F9E0;', name:'Passionné',
+              prog:function(){ return [getXP(), 500]; },
+              color:'#ff7a45', cat:'XP' },
+            { id:'xp_2000',        icon:'&#x1F9E0;', name:'Passionné', rar:'epique',
               desc:'2 000 XP atteints.',
               how:'Accumule 2 000 XP.',
-              color:'#f5c842', cat:'XP' },
-            { id:'xp_5000',        icon:'&#x1F31F;', name:'Légende vivante',
+              prog:function(){ return [getXP(), 2000]; },
+              color:'#ec4899', cat:'XP' },
+            { id:'xp_5000',        icon:'&#x1F31F;', name:'Légende vivante', rar:'legendaire',
               desc:'5 000 XP atteints.',
               how:'Accumule 5 000 XP.',
+              prog:function(){ return [getXP(), 5000]; },
               color:'#ff9f43', cat:'XP' },
 
             // ── Rang ──
-            { id:'rank_studieux',  icon:'&#x2694;&#xFE0F;', name:'Rang E : Studieux',
+            { id:'rank_studieux',  rank:2, name:'Rang E : Studieux', rar:'rare',
               desc:'Tu as atteint le rang E : Studieux.',
               how:'Atteins 350 XP.',
-              color:'#a8a8b8', cat:'Rang' },
-            { id:'rank_expert',    icon:'&#x1F48E;', name:'Rang C : Expert',
+              prog:function(){ return [getXP(), 350]; },
+              color:'#9aa3b2', cat:'Rang' },
+            { id:'rank_expert',    rank:4, name:'Rang C : Expert', rar:'epique',
               desc:'Tu as atteint le rang C : Expert.',
               how:'Atteins 2 000 XP.',
-              color:'#f5c842', cat:'Rang' },
-            { id:'rank_legende',   icon:'&#x1F451;', name:'Rang S : Légende',
+              prog:function(){ return [getXP(), 2000]; },
+              color:'#2f80ed', cat:'Rang' },
+            { id:'rank_legende',   rank:7, name:'Rang S : Légende', rar:'legendaire',
               desc:'Tu as atteint le rang maximum : S : Légende !',
               how:'Atteins 8 500 XP.',
+              prog:function(){ return [getXP(), 8500]; },
               color:'#ff9f43', cat:'Rang' },
 
+            // ── Temps de travail ──
+            { id:'time_10min',   icon:'&#x23F1;&#xFE0F;', name:'Concentré', rar:'commun',
+              desc:'10 minutes de travail cumulées sur les ressources.',
+              how:'Passe du temps sur les leçons et exercices.',
+              prog:function(){ return [timeMin(), 10]; },
+              color:'#3b9fd4', cat:'Temps' },
+            { id:'time_1h',      icon:'&#x231B;',        name:'Bosseur', rar:'rare',
+              desc:'1 heure de travail cumulée au total.',
+              how:'Continue de travailler régulièrement sur le site.',
+              prog:function(){ return [timeMin(), 60]; },
+              color:'#7c5cbf', cat:'Temps' },
+            { id:'time_5h',      icon:'&#x1F9D7;',        name:'Chercheur acharné', rar:'epique',
+              desc:'5 heures de travail cumulées.',
+              how:'Accumule 5h de travail sur les ressources.',
+              prog:function(){ return [timeMin(), 300]; },
+              color:'#ff9f43', cat:'Temps' },
+            { id:'time_immersion', icon:'&#x1F93F;',      name:'En immersion', rar:'rare',
+              desc:'30 minutes d’une traite sur un seul fichier.',
+              how:'Reste au moins 30 min sur une ressource sans revenir en arrière.',
+              color:'#0ea5e9', cat:'Temps' },
+
+            // ── Curiosités mathématiques ──
+            { id:'pi_day',         icon:'&#x1F967;', name:'Jour de &#x03C0;', rar:'epique',
+              desc:'Tu es venu(e) le 14 mars, journée mondiale de &#x03C0; (3,14) !',
+              how:'Viens sur le site le jour de &#x03C0;… (indice : 3/14).',
+              color:'#c9a84c', cat:'Curiosités' },
+            { id:'fibonacci_day',  icon:'&#x1F41A;', name:'Jour de Fibonacci', rar:'epique',
+              desc:'Tu es venu(e) le 23 novembre (11/23 : 1, 1, 2, 3).',
+              how:'Viens le jour où la date suit la suite de Fibonacci (1, 1, 2, 3…).',
+              color:'#e8734a', cat:'Curiosités' },
+            { id:'palindrome',     icon:'&#x1FA9E;', name:'Heure miroir', rar:'rare',
+              desc:'Tu étais là à une heure palindrome, comme 12:21 !',
+              how:'Certaines heures se lisent dans les deux sens… sois là pile à ce moment.',
+              color:'#14b8a6', cat:'Curiosités' },
+            { id:'night_owl',      icon:'&#x1F989;', name:'Hibou de nuit', rar:'rare',
+              desc:'Tu as travaillé après 22h.',
+              how:'Visite le site après 22h.',
+              color:'#7c5cbf', cat:'Curiosités' },
+            { id:'early_bird',     icon:'&#x1F305;', name:'Lève-tôt', rar:'rare',
+              desc:'Tu as travaillé avant 7h du matin.',
+              how:'Visite le site avant 7h.',
+              color:'#e8734a', cat:'Curiosités' },
+
             // ── Spéciaux ──
-            { id:'margot_user',    icon:'&#x1F98A;', name:'Ami de Margot',
+            { id:'margot_user',    icon:'&#x1F98A;', name:'Ami de Margot', rar:'commun',
               desc:'Tu as utilisé Margot pour la première fois.',
               how:'Envoie un message à Margot depuis la sidebar.',
               color:'#d4a017', cat:'Spéciaux' },
-            { id:'night_owl',      icon:'&#x1F989;', name:'Hibou de nuit',
-              desc:'Tu as travaillé après 22h.',
-              how:'Visite le site après 22h.',
-              color:'#7c5cbf', cat:'Spéciaux' },
-            { id:'early_bird',     icon:'&#x1F305;', name:'Lève-tôt',
-              desc:'Tu as travaillé avant 7h du matin.',
-              how:'Visite le site avant 7h.',
-              color:'#e8734a', cat:'Spéciaux' },
-            { id:'brevet_warrior', icon:'&#x1F4CB;', name:'Candidat au brevet',
+            { id:'brevet_warrior', icon:'&#x1F4CB;', name:'Candidat au brevet', rar:'commun',
               desc:'Tu as ouvert un sujet de brevet.',
               how:'Ouvre le chapitre Brevet (3ème).',
               color:'#5cba7d', cat:'Spéciaux' },
-            { id:'dark_mode',      icon:'&#x1F319;', name:'Côté obscur',
+            { id:'dark_mode',      icon:'&#x1F319;', name:'Côté obscur', rar:'commun',
               desc:'Tu as activé le mode sombre.',
               how:'Clique sur le bouton lune en haut de la sidebar.',
-              color:'#7c5cbf', cat:'Spéciaux' },
-            { id:'search_used',    icon:'&#x1F50D;', name:'Chercheur',
+              color:'#4b5563', cat:'Spéciaux' },
+            { id:'search_used',    icon:'&#x1F50D;', name:'Chercheur', rar:'commun',
               desc:'Tu as utilisé la barre de recherche.',
               how:'Tape quelque chose dans la barre de recherche.',
               color:'#3b9fd4', cat:'Spéciaux' },
-            { id:'nombre_or',      icon:'&#x1F341;', name:'Nombre d&#x27;or',
-              desc:'Tu as découvert quelque chose de rare...',
-              how:'Ouvre le site au bon moment.',
-              color:'#c9a84c', cat:'Spéciaux' },
-            { id:'pi_sequence',    icon:'&#x1F9FF;', name:'&#x03C0;',
-              desc:'&#x2014; &#x2014; &#x2014;',
-              how:'???',
-              color:'#7c5cbf', cat:'Spéciaux' },
+            { id:'collect_10',     icon:'&#x1F9FA;', name:'Collectionneur', rar:'rare',
+              desc:'10 badges dans ta collection.',
+              how:'Débloque 10 badges.',
+              prog:function(){ return [countEarned(), 10]; },
+              color:'#f59e0b', cat:'Spéciaux' },
+            { id:'collect_25',     icon:'&#x1F575;&#xFE0F;', name:'Chasseur de badges', rar:'epique',
+              desc:'25 badges débloqués. Rien ne t’échappe !',
+              how:'Débloque 25 badges.',
+              prog:function(){ return [countEarned(), 25]; },
+              color:'#8b5cf6', cat:'Spéciaux' },
 
-            // ── Temps de travail ──
-            { id:'time_10min',   icon:'&#x23F1;&#xFE0F;', name:'Concentré',
-              desc:'10 minutes de travail cumulées sur les ressources.',
-              how:'Passe du temps sur les leçons et exercices.',
-              color:'#3b9fd4', cat:'Temps' },
-            { id:'time_1h',      icon:'&#x1F4DA;',        name:'Bosseur',
-              desc:'1 heure de travail cumulée au total.',
-              how:'Continue de travailler régulièrement sur le site.',
-              color:'#7c5cbf', cat:'Temps' },
-            { id:'time_5h',      icon:'&#x1F9E0;',        name:'Chercheur acharné',
-              desc:'5 heures de travail cumulées.',
-              how:'Accumule 5h de travail sur les ressources.',
-              color:'#ff9f43', cat:'Temps' },
-            { id:'time_immersion', icon:'&#x1F525;',      name:'En immersion',
-              desc:'30 minutes d\'une traite sur un seul fichier.',
-              how:'Reste au moins 30 min sur une ressource sans revenir en arrière.',
-              color:'#e8734a', cat:'Temps' },
+            // ── Secrets ──
+            { id:'pi_sequence',    icon:'&#x1F9FF;', name:'&#x03C0;', rar:'epique', secret:true,
+              desc:'Tu connais le début de &#x03C0; par cœur : 3, 1, 4 !',
+              how:'Certains nombres ouvrent des portes secrètes… Le plus célèbre commence par 3.',
+              color:'#7c5cbf', cat:'Secrets' },
+            { id:'euler',          icon:'&#x1F300;', name:'Le nombre e', rar:'epique', secret:true,
+              desc:'Tu as tapé 2, 7, 1, 8 : les premiers chiffres du nombre e d’Euler !',
+              how:'π n’est pas le seul nombre célèbre… Un autre commence par 2,7.',
+              color:'#0ea5a4', cat:'Secrets' },
+            { id:'nombre_or',      icon:'&#x1F341;', name:'Nombre d&#x27;or', rar:'legendaire', secret:true,
+              desc:'Tu étais là à 16h18 : comme le nombre d’or 1,618… !',
+              how:'Ouvre le site au bon moment. Le nombre d’or vaut environ 1,618…',
+              color:'#c9a84c', cat:'Secrets' },
+            { id:'tapoteur',       icon:'&#x1F446;', name:'Tapoteur fou', rar:'rare', secret:true,
+              desc:'Tu as tapoté 10 fois sur ton blason de grade. Ça chatouille !',
+              how:'Ton blason de grade aime qu’on s’occupe de lui…',
+              color:'#ec4899', cat:'Secrets' },
         ];
+        var BADGE_BY_ID = {};
+        BADGE_DEFS.forEach(function(b){ BADGE_BY_ID[b.id] = b; });
+
+        var RAR_LABEL = { commun:'Commun', rare:'Rare', epique:'Épique', legendaire:'Légendaire' };
+
+        // Médaillon visuel d’un badge (cartes, toast)
+        function medalHTML(b, isEarned){
+            var rar = b.rar || 'commun';
+            var inner;
+            if(b.rank !== undefined && typeof window.mlRankEmblem === 'function'){
+                inner = '<span class="bm-svg">' + window.mlRankEmblem(b.rank) + '</span>';
+            } else if(b.secret && !isEarned){
+                inner = '<span class="bm-ico bm-q">?</span>';
+            } else {
+                inner = '<span class="bm-ico">' + b.icon + '</span>';
+            }
+            return '<span class="bm bm-' + rar + (isEarned ? '' : ' bm-locked') + (b.rank !== undefined ? ' bm-rank' : '') +
+                   '" style="--bc:' + (b.color || '#7c5cbf') + '">' + inner +
+                   (isEarned ? '' : '<span class="bm-lock" aria-hidden="true">&#x1F512;</span>') + '</span>';
+        }
 
         // ─────────────────────────────────────────────
         //  ÉVALUATION DES CONDITIONS
@@ -5751,27 +7252,36 @@ ${clone.outerHTML}
             var opened    = countOpened();
             var completed = countCompleted();
             var links     = countVisitedLinks();
-            var earned    = loadEarned();
-            var h         = new Date().getHours();
             var levComp   = completedLevels();
+            var nbNiv     = Object.keys(window.niveaux || {}).length || 6;
+            var nbEarned  = countEarned();
             return {
                 'first_open':             opened >= 1,
-                'first_link':             hasAnyLink(),
+                'first_link':             hasAnyLink() || hasFlag('first_link'),
                 'first_complete':         completed >= 1,
                 'first_lecon':            countLecons() >= 1,
                 'first_exerciseur':       countExerciseurs() >= 1,
                 'open_5':                 opened >= 5,
                 'open_20':                opened >= 20,
-                'all_levels':             openedLevels().size >= Object.keys(niveaux).length,
-                'open_all_levels_complete': levComp.size >= Object.keys(niveaux).length,
+                'all_levels':             openedLevels().size >= nbNiv,
+                'open_all_levels_complete': levComp.size >= nbNiv,
                 'complete_3':             completed >= 3,
                 'complete_10':            completed >= 10,
                 'complete_25':            completed >= 25,
                 'complete_level':         checkLevelComplete(),
                 'links_10':               links >= 10,
                 'links_50':               links >= 50,
+                'links_100':              links >= 100,
                 'exerciseurs_5':          countExerciseurs() >= 5,
+                'exerciseurs_20':         countExerciseurs() >= 20,
                 'lecons_5':               countLecons() >= 5,
+                'lecons_20':              countLecons() >= 20,
+                'streak_3':               streakDays() >= 3,
+                'streak_7':               streakDays() >= 7,
+                'days_10':                countDays() >= 10,
+                'days_30':                countDays() >= 30,
+                'weekend':                hasFlag('weekend'),
+                'comeback':               hasFlag('comeback'),
                 'xp_100':                 xp >= 100,
                 'xp_500':                 xp >= 500,
                 'xp_2000':                xp >= 2000,
@@ -5779,18 +7289,25 @@ ${clone.outerHTML}
                 'rank_studieux':          getRankIdx(xp) >= 1,
                 'rank_expert':            getRankIdx(xp) >= 3,
                 'rank_legende':           getRankIdx(xp) >= 6,
-                'margot_user':            !!earned['margot_user'],
-                'night_owl':              (h >= 22 || h < 1) || !!earned['night_owl'],
-                'early_bird':             (h >= 5  && h < 7) || !!earned['early_bird'],
-                'brevet_warrior':         !!earned['brevet_warrior'],
-                'dark_mode':              !!earned['dark_mode'],
-                'search_used':            !!earned['search_used'],
-                'nombre_or':              !!earned['nombre_or'],
-                'pi_sequence':            !!earned['pi_sequence'],
-                'time_10min':             !!earned['time_10min'],
-                'time_1h':                !!earned['time_1h'],
-                'time_5h':                !!earned['time_5h'],
-                'time_immersion':         !!earned['time_immersion'],
+                'time_10min':             hasFlag('time_10min'),
+                'time_1h':                hasFlag('time_1h'),
+                'time_5h':                hasFlag('time_5h'),
+                'time_immersion':         hasFlag('time_immersion'),
+                'pi_day':                 hasFlag('pi_day'),
+                'fibonacci_day':          hasFlag('fibonacci_day'),
+                'palindrome':             hasFlag('palindrome'),
+                'night_owl':              hasFlag('night_owl'),
+                'early_bird':             hasFlag('early_bird'),
+                'margot_user':            hasFlag('margot_user'),
+                'brevet_warrior':         hasFlag('brevet_warrior'),
+                'dark_mode':              hasFlag('dark_mode'),
+                'search_used':            hasFlag('search_used'),
+                'collect_10':             nbEarned >= 10,
+                'collect_25':             nbEarned >= 25,
+                'pi_sequence':            hasFlag('pi_sequence'),
+                'euler':                  hasFlag('euler'),
+                'nombre_or':              hasFlag('nombre_or'),
+                'tapoteur':               hasFlag('tapoteur'),
             };
         }
 
@@ -5800,15 +7317,22 @@ ${clone.outerHTML}
         function checkAndAward(){
             var earned   = loadEarned();
             var newB     = loadNew();
-            var cond     = evalConditions();
             var toNotify = [];
-            BADGE_DEFS.forEach(function(b){
-                if(!earned[b.id] && cond[b.id]){
-                    earned[b.id] = Date.now();
-                    newB[b.id]   = 1;
-                    toNotify.push(b);
-                }
-            });
+            // Plusieurs passes : un badge obtenu peut en débloquer un autre (collection)
+            for(var pass = 0; pass < 3; pass++){
+                var cond  = evalConditions();
+                var added = 0;
+                BADGE_DEFS.forEach(function(b){
+                    if(!earned[b.id] && cond[b.id]){
+                        earned[b.id] = Date.now();
+                        newB[b.id]   = 1;
+                        toNotify.push(b);
+                        added++;
+                    }
+                });
+                if(!added) break;
+                saveEarned(earned);
+            }
             if(toNotify.length > 0){
                 saveEarned(earned);
                 saveNew(newB);
@@ -5825,13 +7349,20 @@ ${clone.outerHTML}
         function showToast(badge){
             var toast = document.getElementById('badgeToast');
             if(!toast) return;
-            document.getElementById('badgeToastIcon').innerHTML = badge.icon;
-            document.getElementById('badgeToastName').textContent = badge.name;
-            document.getElementById('badgeToastDesc').textContent = badge.desc;
+            document.getElementById('badgeToastIcon').innerHTML = medalHTML(badge, true);
+            document.getElementById('badgeToastName').innerHTML = badge.name;
+            document.getElementById('badgeToastDesc').innerHTML = badge.desc;
+            var lab = toast.querySelector('.badge-toast-label');
+            if(lab) lab.innerHTML = 'Badge ' + (RAR_LABEL[badge.rar] || '').toLowerCase() + ' d&eacute;bloqu&eacute;&nbsp;!';
+            toast.className = 'badge-toast toast-' + (badge.rar || 'commun');
             toast.style.borderColor = badge.color || '#f5c842';
+            void toast.offsetWidth;
             toast.classList.add('show');
-            setTimeout(function(){ toast.classList.remove('show'); }, 4000);
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(function(){ toast.classList.remove('show'); }, 4000);
         }
+        // Accessible depuis le script principal (badges de temps)
+        window.mlBadgeToast = function(id){ if(BADGE_BY_ID[id]) showToast(BADGE_BY_ID[id]); };
 
         // ─────────────────────────────────────────────
         //  BARRES DE PROGRESSION PAR NIVEAU
@@ -5872,7 +7403,7 @@ ${clone.outerHTML}
         // ─────────────────────────────────────────────
         function updateBtn(){
             var earned   = loadEarned();
-            var count    = Object.keys(earned).length;
+            var count    = BADGE_DEFS.filter(function(b){ return !!earned[b.id]; }).length;
             var newCount = Object.keys(loadNew()).length;
             var btn = document.getElementById('badgesBtnCount');
             if(!btn) return;
@@ -5880,36 +7411,148 @@ ${clone.outerHTML}
             btn.style.background = newCount > 0 ? '#f5c842' : '';
             btn.style.color      = newCount > 0 ? '#6b4800' : '';
         }
+        window.updateBtn = updateBtn;
 
         // ─────────────────────────────────────────────
         //  MODALE
         // ─────────────────────────────────────────────
-        function openModal(){
+        function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F'); }
+
+        // Échelle des grades (G → S)
+        function gradesHTML(){
+            var ranks = window.XP_RANKS_PUBLIC;
+            if(!ranks || typeof window.mlRankEmblem !== 'function') return '';
+            var xp = getXP();
+            var cur = 0;
+            for(var i = 0; i < ranks.length - 1; i++){ if(xp >= ranks[i].next) cur = i + 1; }
+            var html = '<div class="badges-section-title">Les grades <span style="font-weight:600;opacity:0.6">(' + (cur + 1) + '/' + ranks.length + ')</span></div>';
+            var next = ranks[cur + 1];
+            html += '<div class="grades-intro">Tu es <strong style="color:' + ranks[cur].color + '">' + ranks[cur].name + '</strong>' +
+                    (next ? ' &mdash; encore <strong>' + fmt(ranks[cur].next - xp) + ' XP</strong> pour devenir ' + next.name + '.' : ' &mdash; le grade le plus haut. Bravo&nbsp;!') + '</div>';
+            html += '<div class="grades-ladder">';
+            ranks.forEach(function(r, i){
+                var from = i === 0 ? 0 : ranks[i - 1].next;
+                var state = i < cur ? 'done' : (i === cur ? 'current' : 'todo');
+                html += '<div class="grade-step grade-' + state + '" style="--gc:' + r.color + '" title="' + r.name + ' : ' + r.desc + '">' +
+                        '<div class="grade-emblem">' + window.mlRankEmblem(i) + '</div>' +
+                        '<div class="grade-name">' + r.name.split(' : ')[1] + '</div>' +
+                        '<div class="grade-xp">' + fmt(from) + ' XP</div>' +
+                        '</div>';
+            });
+            html += '</div>';
+            return html;
+        }
+
+        // Décos du site (une par grade)
+        function decoHTML(){
+            var D = window.mlDecos, ranks = window.XP_RANKS_PUBLIC;
+            if(!D || !ranks) return '';
+            var cur = D.get();
+            var nb = D.list.filter(function(d){ return D.unlocked(d); }).length;
+            var html = '<div class="badges-section-title" id="decoSection">&#x1F3A8; Ma d&eacute;co <span style="font-weight:600;opacity:0.6">(' + nb + '/' + D.list.length + ')</span></div>' +
+                       '<div class="deco-anim-row"><div class="deco-intro" style="margin:0">Chaque grade d&eacute;bloque une nouvelle d&eacute;co anim&eacute;e pour ton site. Choisis celle que tu pr&eacute;f&egrave;res&nbsp;!</div>' +
+                       (window.mlSceneAnimAvailable ? '<button type="button" class="deco-anim-btn" id="decoAnimBtn">' + animLabel() + '</button>' : '') + '</div>' +
+                       '<div class="deco-grid">';
+            D.list.forEach(function(d){
+                var ok = D.unlocked(d);
+                var active = ok && d.id === cur || (d.id === 'classique' && !D.list.some(function(x){ return x.id === cur && D.unlocked(x); }));
+                html += '<button type="button" class="deco-card' + (ok ? '' : ' deco-locked') + (active ? ' deco-active' : '') + '" data-deco-id="' + d.id + '"' +
+                        (ok ? '' : ' aria-disabled="true"') + ' title="' + d.desc + '">' +
+                        '<span class="deco-prev deco-prev-' + d.id + '">' + (d.season ? '<span class="deco-season">Saison</span>' : '') + '<span class="deco-prev-ico">' + d.icon + '</span></span>' +
+                        '<span class="deco-name">' + d.name + '</span>' +
+                        '<span class="deco-req">' + (ok ? (active ? 'Active' : (d.season ? 'Dispo ' + D.seasons[d.season].until : 'Disponible')) :
+                            (d.season ? D.seasons[d.season].back : window.mlRankEmblem(d.rank) + 'Grade ' + ranks[d.rank].name)) + '</span>' +
+                        '</button>';
+            });
+            return html + '</div>';
+        }
+        function animLabel(){ return window.mlSceneAnim && window.mlSceneAnim() ? '&#x23F8;&#xFE0F; Couper les animations' : '&#x25B6;&#xFE0F; Remettre les animations'; }
+        document.addEventListener('click', function(e){
+            var ab = e.target.closest('#decoAnimBtn');
+            if(ab && window.mlSceneAnim){ window.mlSceneAnim(!window.mlSceneAnim()); ab.innerHTML = animLabel(); return; }
+            var card = e.target.closest('.deco-card');
+            if(!card || !window.mlDecos) return;
+            if(card.classList.contains('deco-locked')){
+                card.animate && card.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}], {duration:250});
+                return;
+            }
+            if(window.mlDecos.set(card.getAttribute('data-deco-id'))){
+                document.querySelectorAll('.deco-card').forEach(function(c){
+                    var on = c === card;
+                    c.classList.toggle('deco-active', on);
+                    if(!c.classList.contains('deco-locked')){
+                        var dd = window.mlDecos.list.find(function(x){ return x.id === c.getAttribute('data-deco-id'); });
+                        c.querySelector('.deco-req').textContent = on ? 'Active' : (dd && dd.season ? 'Dispo ' + window.mlDecos.seasons[dd.season].until : 'Disponible');
+                    }
+                });
+            }
+        });
+
+        // ═════════ CARTES DE BADGES : inclinaison 3D qui suit la souris ═════════
+        document.addEventListener('pointermove', function (e) {
+            const card = e.target.closest && e.target.closest('.badge-card.earned');
+            document.querySelectorAll('.badge-card.tilting').forEach(c => { if (c !== card) { c.classList.remove('tilting'); c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } });
+            if (!card) return;
+            const r = card.getBoundingClientRect();
+            const mx = (e.clientX - r.left) / r.width, my = (e.clientY - r.top) / r.height;
+            card.classList.add('tilting');
+            card.style.setProperty('--mx', mx.toFixed(3)); card.style.setProperty('--my', my.toFixed(3));
+            card.style.setProperty('--ry', ((mx - 0.5) * 18).toFixed(1) + 'deg');
+            card.style.setProperty('--rx', ((0.5 - my) * 14).toFixed(1) + 'deg');
+            const bm = card.querySelector('.bm'); if (bm) bm.style.setProperty('--mx', mx.toFixed(3));
+        });
+
+        // Objectifs du moment : les 3 badges verrouillés les plus proches
+        function objectivesHTML(earned){
+            var list = [];
+            BADGE_DEFS.forEach(function(b){
+                if(earned[b.id] || !b.prog || b.secret) return;
+                var p = b.prog(); var ratio = p[1] > 0 ? p[0] / p[1] : 0;
+                if(ratio > 0 && ratio < 1) list.push({ b:b, p:p, r:ratio });
+            });
+            list.sort(function(a, c){ return c.r - a.r; });
+            list = list.slice(0, 3);
+            if(!list.length) return '';
+            var html = '<div class="badges-section-title">&#x1F3AF; Tes prochains objectifs</div><div class="badges-objectives">';
+            list.forEach(function(o){
+                html += '<div class="badge-objective">' + medalHTML(o.b, false) +
+                        '<div class="bo-text"><div class="bo-name">' + o.b.name + '</div>' +
+                        '<div class="bo-how">' + o.b.how + '</div>' +
+                        '<div class="bo-bar"><div class="bo-fill" style="width:' + Math.round(o.r * 100) + '%;background:' + o.b.color + '"></div></div>' +
+                        '<div class="bo-count">' + fmt(o.p[0]) + ' / ' + fmt(o.p[1]) + '</div></div></div>';
+            });
+            return html + '</div>';
+        }
+
+        function openModal(scrollToGrades){
             var overlay = document.getElementById('badgesModalOverlay');
             var body    = document.getElementById('badgesModalBody');
             var sub     = document.getElementById('badgesModalSub');
             if(!overlay) return;
+            var newMap      = loadNew();
             saveNew({});
             updateBtn();
 
             var earned      = loadEarned();
-            var cond        = evalConditions();
             var total       = BADGE_DEFS.length;
-            var earnedCount = Object.keys(earned).length;
+            var earnedCount = BADGE_DEFS.filter(function(b){ return !!earned[b.id]; }).length;
             var pct         = Math.round(earnedCount / total * 100);
 
             sub.textContent = earnedCount + ' badge' + (earnedCount > 1 ? 's' : '') +
                               ' sur ' + total + ' débloqué' + (earnedCount > 1 ? 's' : '');
 
             var html = '<div class="badges-progress-summary">' +
-                '<span class="badges-progress-icon">&#127885;</span>' +
+                '<span class="badges-progress-icon">&#x1F3C5;</span>' +
                 '<div class="badges-progress-text">' +
                     '<div class="badges-progress-count">' + earnedCount + ' / ' + total + ' badges</div>' +
                     '<div class="badges-progress-sub">' + pct + '% de la collection</div>' +
                     '<div class="badges-progress-bar-wrap"><div class="badges-progress-bar-fill" style="width:' + pct + '%"></div></div>' +
                 '</div></div>';
 
-            // Tri : obtenus en premier
+            html += gradesHTML();
+            html += decoHTML();
+            html += objectivesHTML(earned);
+
             var cats = [];
             BADGE_DEFS.forEach(function(b){ if(cats.indexOf(b.cat) === -1) cats.push(b.cat); });
 
@@ -5921,13 +7564,22 @@ ${clone.outerHTML}
                         '<div class="badges-grid">';
                 inCat.forEach(function(badge){
                     var isEarned = !!earned[badge.id];
-                    var isNew    = isEarned && (Date.now() - (earned[badge.id]||0) < 86400000*3);
-                    var style    = isEarned ? ' style="--badge-color:' + badge.color + '"' : '';
-                    html += '<div class="badge-card ' + (isEarned ? 'earned' + (isNew ? ' badge-new' : '') : 'locked') + '"' + style + '>' +
-                        '<span class="badge-card-icon">' + badge.icon + '</span>' +
-                        '<span class="badge-card-name">' + badge.name + '</span>' +
-                        '<span class="badge-card-desc">' + badge.desc + '</span>' +
+                    var isNew    = isEarned && (newMap[badge.id] || (Date.now() - (earned[badge.id]||0) < 86400000*3));
+                    var hidden   = badge.secret && !isEarned;
+                    var rar      = badge.rar || 'commun';
+                    var progHTML = '';
+                    if(!isEarned && badge.prog && !hidden){
+                        var p = badge.prog(); var r = p[1] > 0 ? Math.min(1, p[0] / p[1]) : 0;
+                        progHTML = '<span class="badge-card-prog"><span style="width:' + Math.round(r * 100) + '%"></span></span>' +
+                                   '<span class="badge-card-progtxt">' + fmt(Math.min(p[0], p[1])) + ' / ' + fmt(p[1]) + '</span>';
+                    }
+                    html += '<div class="badge-card rar-' + rar + ' ' + (isEarned ? 'earned' + (isNew ? ' badge-new' : '') : 'locked') + '" style="--badge-color:' + badge.color + '">' +
+                        medalHTML(badge, isEarned) +
+                        '<span class="badge-rar rar-pill-' + rar + '">' + RAR_LABEL[rar] + '</span>' +
+                        '<span class="badge-card-name">' + (hidden ? 'Badge secret' : badge.name) + '</span>' +
+                        '<span class="badge-card-desc">' + (hidden ? 'Un badge myst&egrave;re&hellip; &agrave; toi de le d&eacute;couvrir&nbsp;!' : badge.desc) + '</span>' +
                         (!isEarned ? '<span class="badge-card-how">&#x1F449; ' + badge.how + '</span>' : '') +
+                        progHTML +
                         '<span class="badge-card-status">' + (isEarned ? '&#x2713; Obtenu' : '&#x1F512; Verrouillé') + '</span>' +
                     '</div>';
                 });
@@ -5936,9 +7588,25 @@ ${clone.outerHTML}
 
             body.innerHTML = html;
             overlay.classList.add('active');
+            var content = overlay.querySelector('.badges-modal-content');
+            if(content) content.scrollTop = 0;
+            if(scrollToGrades === 'deco'){
+                var ds = body.querySelector('#decoSection');
+                if(ds && content) setTimeout(function(){ content.scrollTo({ top: ds.offsetTop - 30, behavior:'smooth' }); }, 350);
+            }
+            if(scrollToGrades === true){
+                var lad = body.querySelector('.grades-ladder');
+                if(lad && content) setTimeout(function(){ content.scrollTo({ top: lad.offsetTop - 90, behavior:'smooth' }); }, 350);
+            }
+            var curStep = body.querySelector('.grade-current');
+            if(curStep && curStep.parentNode){
+                var lad2 = curStep.parentNode;
+                if(lad2.scrollWidth > lad2.clientWidth) lad2.scrollLeft = curStep.offsetLeft - lad2.offsetLeft - (lad2.clientWidth - curStep.offsetWidth) / 2;
+            }
             var closeBtn = document.getElementById('badgesModalClose');
             if(closeBtn) closeBtn.focus();
         }
+        window.mlOpenBadges = openModal;
 
         function closeModal(){
             var overlay = document.getElementById('badgesModalOverlay');
@@ -5956,7 +7624,7 @@ ${clone.outerHTML}
                 markOpened(bubble.dataset.level + ':' + bubble.dataset.chap);
                 // Badge brevet
                 if(bubble.dataset.level === '3eme' && bubble.dataset.chap === 'Brevet'){
-                    var eb = loadEarned(); if(!eb['brevet_warrior']){ eb['brevet_warrior']=Date.now(); saveEarned(eb); }
+                    setFlag('brevet_warrior');
                 }
                 setTimeout(checkAndAward, 400);
             }
@@ -5966,8 +7634,7 @@ ${clone.outerHTML}
         document.addEventListener('click', function(e){
             var link = e.target.closest('.sub-item');
             if(link){
-                var eb = loadEarned();
-                if(!eb['first_link']){ eb['first_link']=Date.now(); saveEarned(eb); }
+                setFlag('first_link');
                 setTimeout(checkAndAward, 500);
             }
         }, true);
@@ -5975,8 +7642,7 @@ ${clone.outerHTML}
         // Margot : capturer AVANT que sendMargotMessage vide l'input
         // On utilise la phase capture (3e argument true) pour être exécuté en premier
         function markMargotUsed(){
-            var eb = loadEarned();
-            if(!eb['margot_user']){ eb['margot_user']=Date.now(); saveEarned(eb); setTimeout(checkAndAward,400); }
+            if(!hasFlag('margot_user')){ setFlag('margot_user'); setTimeout(checkAndAward,400); }
         }
         document.addEventListener('click', function(e){
             var btn = e.target.closest('#margotSend');
@@ -5998,8 +7664,7 @@ ${clone.outerHTML}
             var isDark = document.documentElement.getAttribute('data-theme') === 'dark'
                       || localStorage.getItem('mathenlarge-theme') === 'dark';
             if(isDark){
-                var eb = loadEarned();
-                if(!eb['dark_mode']){ eb['dark_mode']=Date.now(); saveEarned(eb); setTimeout(checkAndAward,300); }
+                if(!hasFlag('dark_mode')){ setFlag('dark_mode'); setTimeout(checkAndAward,300); }
             }
         }
         // Au clic sur le toggle : vérifier après la bascule (délai court)
@@ -6012,8 +7677,7 @@ ${clone.outerHTML}
         // Recherche utilisée
         document.addEventListener('input', function(e){
             if(e.target && e.target.id === 'searchInput' && e.target.value.trim().length >= 2){
-                var eb = loadEarned();
-                if(!eb['search_used']){ eb['search_used']=Date.now(); saveEarned(eb); setTimeout(checkAndAward,300); }
+                if(!hasFlag('search_used')){ setFlag('search_used'); setTimeout(checkAndAward,300); }
             }
         });
 
@@ -6021,6 +7685,8 @@ ${clone.outerHTML}
         document.addEventListener('DOMContentLoaded', function(){
             var btn = document.getElementById('badgesBtn');
             if(btn) btn.addEventListener('click', openModal);
+            var dbtn = document.getElementById('decoBtn');
+            if(dbtn) dbtn.addEventListener('click', function(){ openModal('deco'); });
             var cl = document.getElementById('badgesModalClose');
             if(cl) cl.addEventListener('click', closeModal);
             var ov = document.getElementById('badgesModalOverlay');
@@ -6058,7 +7724,7 @@ ${clone.outerHTML}
                 id: 'annonce-001',
                 date: '03/03/2026',
                 titre: '🎉 Système de badges',
-                desc: '30 badges à débloquer en explorant le site : ouvrir des chapitres, accumuler des XP, utiliser Margot…'
+                desc: 'Des badges à débloquer en explorant le site : ouvrir des chapitres, accumuler des XP, utiliser Margot…'
             },
             {
                 id: 'annonce-002',
@@ -6336,10 +8002,8 @@ ${clone.outerHTML}
             }
 
             function unlockPi(){
-                var eb = loadEarned();
-                if(eb['pi_sequence']) return;
-                eb['pi_sequence'] = Date.now();
-                saveEarned(eb);
+                if(hasFlag('pi_sequence')) return;
+                setFlag('pi_sequence');
                 celebratePi();
                 setTimeout(checkAndAward, 300);
             }
@@ -6390,18 +8054,67 @@ ${clone.outerHTML}
         window.addEventListener('pageshow', function(){ setTimeout(updateProgBars, 0); });
         checkDarkMode();
         initResumeBtn();
-        // Badges temporels
-        (function(){
-            var h  = new Date().getHours();
-            var m  = new Date().getMinutes();
-            var eb = loadEarned();
-            var ch = false;
-            if((h>=22||h<1) && !eb['night_owl']){ eb['night_owl']=Date.now(); ch=true; }
-            if(h>=5&&h<7    && !eb['early_bird']){ eb['early_bird']=Date.now(); ch=true; }
-            if(h===16&&m===18 && !eb['nombre_or']){ eb['nombre_or']=Date.now(); ch=true; }
-            if(ch) saveEarned(eb);
-        })();
+        // Badges liés au calendrier et à l’horloge
+        recordToday();
+        function checkClockBadges(){
+            var now = new Date();
+            var h = now.getHours(), m = now.getMinutes(), dow = now.getDay();
+            var hhmm = pad2(h) + pad2(m);
+            var before = JSON.stringify(lsGet(FLAGS_KEY));
+            if(h >= 22 || h < 1)                     setFlag('night_owl');
+            if(h >= 5 && h < 7)                      setFlag('early_bird');
+            if(h === 16 && m === 18)                 setFlag('nombre_or');
+            if(dow === 0 || dow === 6)               setFlag('weekend');
+            if(now.getMonth() === 2  && now.getDate() === 14) setFlag('pi_day');
+            if(now.getMonth() === 10 && now.getDate() === 23) setFlag('fibonacci_day');
+            if(hhmm === hhmm.split('').reverse().join('')) setFlag('palindrome');
+            return JSON.stringify(lsGet(FLAGS_KEY)) !== before;
+        }
+        checkClockBadges();
+        // L’heure change : on revérifie régulièrement (heure miroir, 16h18…)
+        setInterval(function(){
+            if(checkClockBadges()) checkAndAward();
+        }, 20000);
         setTimeout(checkAndAward, 600);
+
+        // ─────────────────────────────────────────────
+        //  SECRET : nombre e — 2, 7, 1, 8 au clavier
+        // ─────────────────────────────────────────────
+        (function(){
+            var SEQ = '2718', buf = '', t = null;
+            document.addEventListener('keydown', function(e){
+                if(hasFlag('euler')) return;
+                if(!/^[0-9]$/.test(e.key)){ buf = ''; return; }
+                buf = (buf + e.key).slice(-SEQ.length);
+                clearTimeout(t); t = setTimeout(function(){ buf = ''; }, 3000);
+                if(buf === SEQ){ buf = ''; setFlag('euler'); setTimeout(checkAndAward, 200); }
+            });
+        })();
+
+        // ─────────────────────────────────────────────
+        //  BLASON DE GRADE : rebond au clic, secret « Tapoteur fou »
+        //  Clic sur le nom du grade : ouvre l’échelle des grades
+        // ─────────────────────────────────────────────
+        (function(){
+            var wrap = document.getElementById('xpBadgeWrap');
+            var taps = 0, t = null;
+            if(wrap){
+                wrap.addEventListener('click', function(){
+                    wrap.classList.remove('bump'); void wrap.offsetWidth; wrap.classList.add('bump');
+                    taps++;
+                    clearTimeout(t); t = setTimeout(function(){ taps = 0; }, 4000);
+                    if(taps >= 10 && !hasFlag('tapoteur')){ taps = 0; setFlag('tapoteur'); setTimeout(checkAndAward, 200); }
+                });
+            }
+            var nameEl = document.getElementById('xpRankName');
+            if(nameEl){
+                nameEl.setAttribute('role', 'button');
+                nameEl.setAttribute('tabindex', '0');
+                nameEl.setAttribute('aria-label', 'Voir tous les grades');
+                nameEl.addEventListener('click', function(){ openModal(true); });
+                nameEl.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openModal(true); } });
+            }
+        })();
 
     })();
     </script>
