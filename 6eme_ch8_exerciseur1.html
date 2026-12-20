@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Division euclidienne — Exerciseur interactif — Divisibilité 6ème</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Division euclidienne — Exerciseur interactif : exercice interactif de maths (Divisibilité, 6ème) à faire en ligne sur Mathenlarge.">
@@ -15,538 +15,856 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Quicksand:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
 :root{
-  --bg:#eef2f7;--grid:#d5dce6;--card:#fff;
-  --blue:#1d4ed8;--blue-light:#3b82f6;--blue-pale:rgba(59,130,246,.08);--blue-border:rgba(59,130,246,.2);
-  --purple:#7c3aed;--purple-pale:rgba(124,58,237,.1);
-  --orange:#ea580c;--orange-pale:rgba(234,88,12,.1);--orange-border:rgba(234,88,12,.25);
-  --amber:#d97706;--amber-pale:rgba(217,119,6,.1);--amber-border:rgba(217,119,6,.28);
-  --green:#16a34a;--green-pale:rgba(22,163,74,.1);
-  --red:#dc2626;--red-pale:rgba(220,38,38,.08);
-  --teal:#0d9488;--teal-pale:rgba(13,148,136,.08);--teal-border:rgba(13,148,136,.25);
-  --text:#1e293b;--text-light:#64748b;--border:#e2e8f0;--shadow:rgba(30,41,59,.08);
+  --bg:#eef6e4; --sky:#d4ecf8; --card:#fffdf6; --paper:#fffaf0;
+  --ink:#2f2a22; --ink2:#5b5346; --ink3:#8c8373; --line:#e7dcc6; --line2:#d3c3a4;
+  --barn:#b8432d; --barn2:#8e2f1c; --straw:#f2c14e; --straw2:#c4961f; --grass:#4e9a38; --grass2:#357426;
+  --wood:#8d5b34; --wood2:#66411f; --egg:#fffaf0; --eggs:#e9d6b8; --nest:#f3e2b8;
+  --ok:#2f7f3c; --okbg:#e3f3df; --ko:#c0392b; --kobg:#fbe5e0; --hint:#9a6a00; --hintbg:#fff1c9;
+  --shadow:0 10px 30px rgba(80,60,20,.12);
+  --g0:#e0785c; --g1:#3c9a74; --g2:#e4a92c; --g3:#5a8ed0; --g4:#a86bb0;
 }
-body{font-family:'DM Sans',sans-serif;min-height:100vh;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;display:flex;justify-content:center;padding:16px 10px 60px;color:var(--text);}
-.app{max-width:900px;width:100%;}
-.app-header{background:linear-gradient(135deg,#0f4c81,#1a6fa0 50%,#1b7a40);color:#fff;padding:18px 24px;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px rgba(15,76,129,.3);position:relative;overflow:hidden;}
-.app-header::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1),transparent 50%);pointer-events:none;}
-.app-title{font-size:1.3em;font-weight:700;position:relative;display:flex;align-items:center;gap:10px;}
-.app-title::before{content:'➗';font-size:1.2em;}
-.main{background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 16px 16px;padding:32px 28px;box-shadow:0 8px 28px var(--shadow);min-height:60vh;}
-.screen{display:none;animation:fadeIn .3s ease;}.screen.active{display:block;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
-@keyframes shake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-5px);}40%,80%{transform:translateX(5px);}}
-h1{font-size:1.6em;font-weight:700;text-align:center;margin-bottom:8px;color:var(--blue);}
-.sub{text-align:center;font-size:.95em;color:var(--text-light);margin-bottom:24px;line-height:1.6;}
-.btn{font-family:'DM Sans',sans-serif;padding:12px 28px;border-radius:12px;font-size:.95em;font-weight:600;cursor:pointer;transition:all .2s;border:2px solid;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;}
-.btn:disabled{opacity:.3;cursor:not-allowed;}
-.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 12px rgba(29,78,216,.2);}
-.btn-blue:hover:not(:disabled){background:var(--blue-light);transform:translateY(-2px);}
-.btn-green{background:var(--green);color:#fff;border-color:var(--green);}
-.btn-green:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-2px);}
-.btn-teal{background:var(--teal);color:#fff;border-color:var(--teal);}
-.btn-teal:hover:not(:disabled){background:#0f766e;transform:translateY(-1px);}
-.btn-ghost{background:transparent;color:var(--text-light);border-color:var(--border);}
-.btn-ghost:hover{background:var(--bg);border-color:var(--text-light);}
-.btn-sm{padding:8px 18px;font-size:.85em;min-height:36px;}
-.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;}
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:20px 0;}
-.mc{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:22px 16px;text-align:center;cursor:pointer;transition:all .25s;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}
-.mc:hover{border-color:var(--blue);transform:translateY(-4px);box-shadow:0 8px 24px var(--shadow);}
-.mc-icon{font-size:2em;margin-bottom:8px;}.mc-t{font-size:.95em;color:var(--blue);font-weight:700;margin-bottom:4px;}.mc-d{font-size:.8em;color:var(--text-light);line-height:1.4;}
-.mc-badge{position:absolute;top:10px;right:10px;background:var(--orange-pale);color:var(--orange);font-size:.7em;font-weight:700;padding:3px 10px;border-radius:12px;}
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
-.ex-badge{background:var(--blue-pale);color:var(--blue);padding:6px 16px;border-radius:20px;font-size:.85em;font-weight:700;}
-.ex-score{font-size:.9em;color:var(--text-light);font-weight:600;}
-.pbar{width:100%;background:var(--border);border-radius:6px;height:6px;overflow:hidden;margin-bottom:20px;}
-.pfill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:6px;transition:width .4s;}
-.fb{border-radius:12px;padding:14px 20px;font-size:.95em;font-weight:600;line-height:1.5;display:none;margin-top:16px;}
-.fb.ok{display:block;background:var(--green-pale);color:var(--green);border:1px solid rgba(22,163,74,.2);}
-.fb.bad{display:block;background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,.15);}
-.rc{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:20px auto;border:6px solid var(--border);}
-.rc.good{border-color:var(--green);}.rc.mid{border-color:var(--orange);}.rc.bad{border-color:var(--red);}
-.rp{font-size:2.2em;font-weight:700;line-height:1;}.rm{font-size:1.1em;text-align:center;margin:16px 0;line-height:1.5;}
-.inp{font-family:'DM Sans',sans-serif;font-size:1.15rem;font-weight:700;width:60px;text-align:center;padding:.45rem .3rem;border:2.5px solid var(--border);border-radius:10px;background:#fff;color:var(--text);transition:all .2s;-moz-appearance:textfield;}
-.inp::-webkit-outer-spin-button,.inp::-webkit-inner-spin-button{-webkit-appearance:none;}
-.inp:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-pale);}
-.inp.ok{border-color:var(--green);background:var(--green-pale);color:var(--green);}
-.inp.err{border-color:var(--red);background:var(--red-pale);color:var(--red);animation:shake .4s ease;}
-.q-text{font-size:1.1em;font-weight:600;line-height:1.6;margin-bottom:1rem;text-align:center;}
-.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:1rem 0;}
-.opt{font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;padding:10px 24px;border:2.5px solid var(--border);border-radius:12px;background:#fff;cursor:pointer;transition:all .2s;min-width:80px;text-align:center;}
-.opt:hover:not(.locked){border-color:var(--blue);background:var(--blue-pale);}
-.opt.locked{cursor:default;}.opt.right{border-color:var(--green);background:var(--green-pale);color:var(--green);}
-.opt.wrong{border-color:var(--red);background:var(--red-pale);color:var(--red);opacity:.6;}
-.click-bar{display:inline-flex;border-radius:8px;overflow:hidden;border:2.5px solid var(--border);background:#fff;margin:0 auto;}
-.click-bar .cell{width:36px;height:40px;border-right:1px solid rgba(0,0,0,.06);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:600;color:#94a3b8;cursor:pointer;transition:all .15s;user-select:none;}
-.click-bar .cell:last-child{border-right:none;}
-.click-bar .cell:hover:not(.on){background:rgba(59,130,246,.08);}
-.click-bar .cell.on{background:var(--blue-light);color:#fff;}
-.click-bar .cell.rest-on{background:#fdba74;color:#fff;}
-.click-bar.locked .cell{cursor:default;}
-.step-box{background:#f8fafc;border:2px solid var(--border);border-radius:14px;padding:1.2rem;margin:.8rem 0;}
-.step-box.done{border-color:var(--green);background:var(--green-pale);}
-.step-box .step-title{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-light);margin-bottom:.6rem;}
-.step-box.done .step-title{color:var(--green);}
-.eq-box{background:#f8fafc;border:2px solid var(--border);border-radius:14px;padding:1rem 1.2rem;margin:1rem auto;max-width:420px;text-align:center;}
-.eq-row{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.15rem;font-weight:700;flex-wrap:wrap;}
-.wp{background:var(--blue-pale);border:2px solid var(--blue-border);border-radius:13px;padding:15px 18px;margin-bottom:14px;font-size:.97em;line-height:1.6;font-weight:600;}
-.wp .hl{color:var(--blue);font-weight:800;}
-
-/* ═══ DIVISION POSÉE — fidèle au cahier ═══ */
-.div-container{margin:16px auto;overflow-x:auto;display:flex;justify-content:center;padding:8px 4px;}
-.div-pose-wrap{display:inline-flex;align-items:flex-start;gap:0;font-family:'Kalam',cursive;font-weight:700;background:#fff;border-radius:14px;padding:20px 22px;border:2px solid var(--border);box-shadow:0 4px 18px var(--shadow);}
-.div-pose-left{display:flex;flex-direction:column;gap:0;padding-right:14px;padding-left:30px;border-right:3px solid var(--text);}
-.dp-row{display:flex;align-items:center;min-height:46px;}
-.dp-cell{width:44px;min-width:44px;max-width:44px;display:flex;align-items:center;justify-content:center;font-size:1.45em;}
-.dp-fixed{color:var(--text);font-weight:700;}
-.dp-minus-float{width:0;overflow:visible;display:flex;align-items:center;justify-content:flex-end;font-size:1.45em;font-weight:700;color:var(--text);font-family:'Kalam',cursive;white-space:nowrap;flex-shrink:0;}
-.dp-inp-cell{width:44px;min-width:44px;max-width:44px;display:flex;align-items:center;justify-content:center;}
-.dp-descend-wrap{width:44px;min-width:44px;max-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;}
-.dp-arrow-icon{font-size:.75em;color:var(--teal);line-height:1;display:block;text-align:center;}
-.dp-descend-ch{font-size:1.45em;font-weight:700;color:var(--teal);font-family:'Kalam',cursive;line-height:1;}
-.dp-row-trait{min-height:8px!important;}
-.dp-trait{height:3px;background:var(--text);border-radius:2px;}
-.dp-row-produit{min-height:46px;}.dp-row-reste{min-height:46px;}
-.div-pose-bar{width:3px;background:var(--text);align-self:stretch;flex-shrink:0;}
-.div-pose-right{padding-left:16px;display:flex;flex-direction:column;gap:6px;}
-.dp-diviseur{font-size:1.45em;color:var(--text);font-weight:700;padding-bottom:8px;border-bottom:3px solid var(--text);min-height:46px;display:flex;align-items:center;padding-right:8px;}
-.dp-quotient-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;}
-.inp-div{font-family:'Kalam',cursive;font-size:1.2em;font-weight:700;width:42px;text-align:center;border:2px dashed var(--blue-border);border-radius:8px;background:#fff;padding:4px 2px;outline:none;color:var(--text);transition:all .2s;min-height:38px;}
-.inp-div:focus{border-style:solid;box-shadow:0 0 0 3px var(--blue-pale);}
-.inp-div.ok{border-color:var(--green)!important;border-style:solid!important;background:var(--green-pale)!important;color:var(--green)!important;}
-.inp-div.err{border-color:var(--red)!important;border-style:solid!important;background:var(--red-pale)!important;animation:shake .35s;}
-.inp-indigo{border-color:var(--blue-border);}.inp-indigo:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-pale);}
-.inp-amber{border-color:var(--amber-border);}.inp-amber:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-pale);}
-.inp-red{border-color:rgba(220,38,38,.35);}.inp-red:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-pale);}
-.div-legende{display:flex;gap:14px;justify-content:center;margin-top:10px;flex-wrap:wrap;}
-.leg{font-size:.78em;font-weight:800;padding:3px 10px;border-radius:8px;}
-.leg-indigo{background:var(--blue-pale);color:var(--blue);border:1.5px solid var(--blue-border);}
-.leg-amber{background:var(--amber-pale);color:var(--amber);border:1.5px solid var(--amber-border);}
-.leg-red{background:var(--red-pale);color:var(--red);border:1.5px solid rgba(220,38,38,.25);}
-/* Euclidean result block */
-.euclide-result{background:var(--purple-pale);border:2px solid rgba(124,58,237,.22);border-radius:14px;padding:16px 20px;margin:14px 0;}
-.euclide-result-title{font-size:.78em;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--purple);margin-bottom:10px;}
-.euclide-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:1em;}
-.euclide-label{font-weight:700;color:var(--text-light);font-size:.9em;min-width:90px;}
-.euclide-eq{font-family:'Kalam',cursive;font-size:1.1em;font-weight:700;color:var(--text);}
-.inp-euclide{font-family:'Kalam',cursive;font-size:1.05em;font-weight:700;width:64px;text-align:center;border:2px dashed rgba(124,58,237,.22);border-radius:8px;background:#fff;padding:5px 2px;outline:none;color:var(--text);transition:all .2s;min-height:38px;}
-.inp-euclide:focus{border-color:var(--purple);border-style:solid;box-shadow:0 0 0 3px var(--purple-pale);}
-.inp-euclide.ok{border-color:var(--green)!important;border-style:solid!important;background:var(--green-pale)!important;color:var(--green)!important;}
-.inp-euclide.err{border-color:var(--red)!important;border-style:solid!important;background:var(--red-pale)!important;animation:shake .35s;}
-.val-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;}
-/* ═══ PROBLÈMES ═══ */
-.pb-grid{display:flex;flex-direction:column;gap:10px;margin:14px 0;}
-.pb-card{background:var(--card);border:2px solid var(--border);border-radius:14px;padding:16px 18px;cursor:pointer;transition:all .25s;display:flex;align-items:flex-start;gap:12px;}
-.pb-card:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 6px 20px var(--shadow);}
-.pb-card.done{border-color:var(--green);background:var(--green-pale);}
-.pb-num{min-width:32px;height:32px;border-radius:8px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:.85em;font-weight:800;flex-shrink:0;}
-.pb-body{flex:1;}.pb-title{font-weight:800;font-size:.95em;margin-bottom:3px;}.pb-desc{font-size:.82em;color:var(--text-light);line-height:1.5;}
-.pb-enonce-box{border:2px solid var(--blue-border);background:var(--blue-pale);border-radius:14px;padding:18px 22px;margin-bottom:16px;}
-.pb-label{font-size:.72em;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--blue);margin-bottom:8px;}
-.pb-text{font-size:1em;font-weight:600;line-height:1.65;}.pb-question{font-size:.92em;font-weight:800;color:var(--blue);margin-top:10px;padding-top:8px;border-top:1.5px dashed var(--blue-border);}
-.method-choice{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0;}
-.method-btn{flex:1;min-width:140px;max-width:220px;padding:18px 14px;border:2.5px solid var(--border);border-radius:14px;background:#fff;cursor:pointer;text-align:center;transition:all .25s;}
-.method-btn:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 4px 16px var(--shadow);}
-.method-btn .mb-icon{font-size:2em;margin-bottom:6px;}.method-btn .mb-t{font-weight:700;font-size:.95em;color:var(--blue);}.method-btn .mb-d{font-size:.78em;color:var(--text-light);margin-top:3px;}
-.pb-fb{margin-top:12px;padding:13px 18px;border-radius:11px;font-size:.92em;font-weight:700;text-align:center;display:none;line-height:1.5;}
-.pb-fb.ok{display:block;background:var(--green-pale);color:var(--green);border:1.5px solid rgba(21,128,61,.2);}
-.pb-fb.bad{display:block;background:var(--red-pale);color:var(--red);border:1.5px solid rgba(220,38,38,.15);}
-
-@media(max-width:640px){
-  .app-header{padding:14px 18px;}.app-title{font-size:1.1em;}.main{padding:24px 18px;}h1{font-size:1.3em;}.menu-grid{grid-template-columns:1fr;}
-  .click-bar .cell{width:28px;height:34px;font-size:.65rem;}.dp-cell,.dp-inp-cell,.dp-descend-wrap{width:36px;min-width:36px;max-width:36px;}.dp-cell{font-size:1.2em;}
-  .inp-div{width:34px;font-size:1em;min-height:32px;}.div-pose-left{padding-left:20px;}
+:root[data-theme="dark"]{
+  --bg:#0e1822; --sky:#13263a; --card:#172430; --paper:#1d2c39;
+  --ink:#eef0ea; --ink2:#bcc5bd; --ink3:#859189; --line:#283946; --line2:#3a4d5a;
+  --barn:#e46a4e; --barn2:#b24a33; --straw:#f2c14e; --straw2:#d8a92e; --grass:#7cc566; --grass2:#5aa547;
+  --wood:#c48c5e; --wood2:#9a6a42; --egg:#f6eddc; --eggs:#cdb894; --nest:#3a3322;
+  --ok:#62c977; --okbg:#15301d; --ko:#f2735f; --kobg:#3d1c17; --hint:#f2bf4f; --hintbg:#3a2d10;
+  --shadow:0 10px 30px rgba(0,0,0,.4);
 }
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{font-family:'Quicksand',system-ui,sans-serif;font-weight:600;color:var(--ink);min-height:100vh;
+  background:linear-gradient(180deg,var(--sky) 0,var(--bg) 340px) fixed;overflow-x:hidden}
+:root[data-theme="dark"] body{background:radial-gradient(1px 1px at 12% 8%,#fff8 50%,transparent),radial-gradient(1px 1px at 72% 14%,#fff6 50%,transparent),radial-gradient(1.5px 1.5px at 40% 5%,#fff7 50%,transparent),radial-gradient(1px 1px at 88% 30%,#fff5 50%,transparent),linear-gradient(180deg,var(--sky) 0,var(--bg) 380px) fixed}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--straw2);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;
+  background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(10px);border-bottom:4px solid var(--wood)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:6px;background:repeating-linear-gradient(90deg,var(--wood) 0 6px,transparent 6px 34px);opacity:.75}
+.pill{display:inline-flex;align-items:center;gap:.35rem;border:2px solid var(--line2);background:var(--card);border-radius:999px;padding:.45rem .9rem;font-weight:700;color:var(--ink);text-decoration:none;font-size:.95rem;min-height:42px}
+.pill:hover{border-color:var(--barn)}
+.pill.icon{width:42px;height:42px;padding:0;justify-content:center;font-size:1.15rem}
+.top .ttl{flex:1;text-align:center;line-height:1.1}
+.top .ttl b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:1.25rem;color:var(--barn);display:block;letter-spacing:.02em}
+.top .ttl span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.top .right{display:flex;gap:.4rem}
+main{max-width:980px;margin:0 auto;padding:1.6rem .9rem 3rem}
+.screen{display:none}.screen.on{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* accueil */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:1rem;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:1.5rem 1.6rem;position:relative;overflow:hidden;border:1px solid var(--line)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(var(--grass),var(--grass2))}
+.hero .tag{display:inline-block;background:var(--grass);color:#fff;font-weight:700;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:.3rem .7rem;border-radius:999px}
+.hero h1{font-family:'Lilita One',sans-serif;font-weight:400;font-size:clamp(2rem,5.6vw,3.2rem);line-height:1;margin:.55rem 0 .5rem;color:var(--ink)}
+.hero h1 span{color:var(--barn)}
+.hero p{color:var(--ink2);line-height:1.55;font-weight:600}
+.hero .eqbig{margin-top:.8rem;display:inline-flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:baseline;background:var(--paper);border:2px dashed var(--line2);border-radius:14px;padding:.5rem .8rem;font-family:'Patrick Hand',cursive;font-size:1.45rem}
+.hero .eqbig small{font-family:'Quicksand';font-size:.75rem;color:var(--ink3);font-weight:700}
+.hero svg{width:100%;height:auto;max-height:250px;margin-bottom:8px}
+.board{margin-top:2rem;display:grid;grid-template-columns:28px 1fr;gap:0 .2rem;position:relative}
+.board .post{grid-row:1 / span 20;width:24px;margin:0 auto;border-radius:6px 6px 0 0;background:linear-gradient(90deg,var(--wood2),var(--wood) 45%,var(--wood2));min-height:100%}
+.board h2{grid-column:2;font-family:'Lilita One';font-weight:400;font-size:1.35rem;color:var(--wood2);margin:0 0 .6rem .4rem}
+:root[data-theme="dark"] .board h2{color:var(--wood)}
+.plank{grid-column:2;position:relative;display:flex;align-items:center;gap:.9rem;text-align:left;border:0;margin:.6rem 0;padding:.8rem 2.6rem .8rem 1rem;min-height:84px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--wood) 18%,var(--card)),color-mix(in srgb,var(--wood) 30%,var(--card)));
+  border-radius:10px;box-shadow:0 5px 0 color-mix(in srgb,var(--wood2) 70%,transparent),var(--shadow);clip-path:polygon(0 0,calc(100% - 28px) 0,100% 50%,calc(100% - 28px) 100%,0 100%);
+  transition:transform .2s;transform-origin:left center}
+.plank:nth-of-type(even){transform:rotate(-1.2deg)}.plank:nth-of-type(odd){transform:rotate(1deg)}
+.plank:hover,.plank:focus-visible{transform:translateX(6px) rotate(0)}
+.plank::before{content:"";position:absolute;left:-14px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--wood2);box-shadow:inset 0 0 0 3px color-mix(in srgb,#000 20%,var(--wood2))}
+.plank .ic{flex:0 0 58px;height:58px;border-radius:14px;background:var(--card);display:grid;place-items:center;border:2px solid var(--line2)}
+.plank .ic svg{width:46px;height:46px}
+.plank h3{font-family:'Lilita One';font-weight:400;font-size:1.2rem;color:var(--ink);letter-spacing:.01em}
+.plank p{font-size:.88rem;color:var(--ink2);margin-top:.15rem;line-height:1.35}
+.plank .rec{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:.15rem;font-size:.72rem;color:var(--ink3);white-space:nowrap}
+.plank.mix{background:linear-gradient(180deg,var(--barn),var(--barn2));color:#fff}
+.plank.mix h3,.plank.mix p,.plank.mix .rec{color:#fff}
+.plank.mix .ic{background:color-mix(in srgb,#fff 18%,transparent);border-color:color-mix(in srgb,#fff 40%,transparent)}
+.geggs{display:inline-flex;gap:3px}
+.geggs i{width:13px;height:16px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:var(--line2);display:inline-block}
+.geggs i.on{background:radial-gradient(circle at 35% 30%,#fff6c8,#f2c14e 55%,#c4961f)}
+.big .geggs i{width:34px;height:42px;margin:0 3px}
+
+/* jeu */
+.hud{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
+.hud .mode{font-family:'Lilita One';font-weight:400;font-size:1.25rem;color:var(--barn);margin-right:auto}
+.chip{border:2px solid var(--line2);background:var(--card);border-radius:999px;padding:.25rem .7rem;font-size:.85rem;font-weight:700}
+.row-eggs{display:flex;gap:6px;justify-content:center;margin:.2rem 0 .9rem;flex-wrap:wrap}
+.row-eggs i{width:22px;height:28px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:var(--card);border:2px dashed var(--line2);position:relative}
+.row-eggs i.cur{border:3px solid var(--barn);background:var(--egg)}
+.row-eggs i.ok{border:0;background:radial-gradient(circle at 35% 30%,#fff6c8,#f2c14e 55%,#c4961f)}
+.row-eggs i.ko{border:2px solid var(--line2);background:var(--egg)}
+.row-eggs i.ko::after{content:"";position:absolute;left:2px;right:2px;top:45%;height:6px;background:linear-gradient(135deg,transparent 40%,var(--ink3) 40% 55%,transparent 55%) 0 0/8px 6px repeat-x}
+.qcard{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:1.2rem 1.2rem 1.3rem;border:1px solid var(--line);position:relative}
+.farmer{display:flex;gap:.8rem;align-items:flex-start;margin-bottom:1rem}
+.farmer .face{flex:0 0 54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.8rem;background:var(--nest);border:3px solid var(--straw)}
+.farmer .txt{flex:1;background:var(--paper);border:2px solid var(--line);border-radius:4px 16px 16px 16px;padding:.6rem .85rem;line-height:1.5;font-size:1.02rem}
+.farmer .who{display:block;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--grass2);font-weight:700}
+:root[data-theme="dark"] .farmer .who{color:var(--grass)}
+.farmer strong{color:var(--barn)}
+.steplbl{font-weight:700;color:var(--ink2);margin:.9rem 0 .4rem;font-size:.95rem}
+.steplbl b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--straw);color:#3a2a00;font-size:.8rem;margin-right:.35rem}
+
+/* barre d'œufs (schéma en barre du cours) */
+.bar{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;background:var(--nest);border-radius:14px;padding:.6rem;max-width:560px;margin:0 auto}
+.cell{width:40px;height:46px;border:2px solid color-mix(in srgb,var(--wood) 35%,transparent);border-radius:9px;background:color-mix(in srgb,var(--card) 70%,transparent);display:grid;place-items:center;position:relative;padding:0;transition:background .15s}
+.cell .egg{width:22px;height:28px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;background:radial-gradient(circle at 35% 30%,#fff,var(--egg) 45%,var(--eggs));box-shadow:0 2px 3px rgba(0,0,0,.18)}
+.cell.br .egg{background:radial-gradient(circle at 35% 30%,#f5dcc0,#d9a774 55%,#b5814f)}
+.cell.on{border-color:transparent}
+.cell.on .egg{animation:pop .25s ease}
+.cell.rest{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--straw) 45%,transparent) 0 6px,color-mix(in srgb,var(--straw) 25%,transparent) 6px 12px);border:2px dashed var(--straw2)}
+.cell .gn{position:absolute;top:-8px;left:-6px;background:var(--ink);color:var(--card);font-size:.62rem;font-weight:700;border-radius:999px;padding:0 .3rem;line-height:1.35}
+@keyframes pop{50%{transform:scale(1.25)}}
+.barinfo{text-align:center;margin-top:.6rem;color:var(--ink2);font-weight:700}
+.barinfo b{color:var(--ink)}
+.barbtns{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
+.sbtn{border:2px solid var(--line2);background:var(--card);border-radius:12px;padding:.5rem .85rem;font-weight:700;font-size:.95rem;min-height:44px}
+.sbtn:hover:not(:disabled){border-color:var(--barn)}
+.sbtn.basket{border-color:var(--straw2);background:color-mix(in srgb,var(--straw) 22%,var(--card))}
+.sbtn:disabled{opacity:.45}
+
+/* égalité */
+.eq{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:.35rem .5rem;font-family:'Patrick Hand',cursive;font-size:2rem;margin:.8rem 0 .2rem}
+.eq .t{display:flex;flex-direction:column;align-items:center;min-width:2ch}
+.eq .t > span:first-child{line-height:48px}
+.eq .cap{font-family:'Quicksand';font-size:.68rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;max-width:120px;text-align:center;line-height:1.2;margin-top:.1rem}
+.eq .o{line-height:48px;color:var(--ink3)}
+.inp{width:86px;height:48px;font:inherit;font-size:1.7rem;text-align:center;border:2.5px solid var(--line2);border-radius:12px;background:var(--paper);color:var(--ink)}
+.inp:focus{outline:none;border-color:var(--barn);box-shadow:0 0 0 4px color-mix(in srgb,var(--barn) 18%,transparent)}
+.inp.good{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.inp.bad{border-color:var(--ko);background:var(--kobg)}
+.inp.sm{width:70px}
+.note{text-align:center;color:var(--ink3);font-size:.9rem}
+
+/* étiquettes du registre */
+.slotrow .slot{min-width:104px;min-height:38px;border:2px dashed var(--line2);border-radius:10px;margin-top:.3rem;display:grid;place-items:center;padding:2px;background:var(--paper)}
+.slotrow .slot.over{border-color:var(--barn);background:color-mix(in srgb,var(--barn) 10%,var(--paper))}
+.slotrow .slot.good{border:2px solid var(--ok);background:var(--okbg)}
+.slotrow .slot.bad{border:2px solid var(--ko);background:var(--kobg)}
+.tags{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:.9rem;min-height:44px}
+.tagk{display:inline-block;font-family:'Quicksand';font-size:.92rem;font-weight:700;background:var(--straw);color:#3a2a00;border-radius:8px;padding:.4rem .75rem;cursor:grab;touch-action:none;user-select:none;box-shadow:0 3px 0 var(--straw2)}
+.tagk.sel{outline:3px solid var(--barn)}
+.tagk.drag{position:fixed;z-index:50;pointer-events:none;transform:rotate(-4deg) scale(1.06)}
+.ctx{text-align:center;color:var(--ink2);margin:.3rem 0 .2rem}
+
+/* options */
+.opts{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin:.6rem 0}
+.opt{border:2.5px solid var(--line2);background:var(--card);border-radius:14px;padding:.65rem 1.2rem;font-weight:700;font-size:1.05rem;min-width:110px;min-height:48px}
+.opt:hover:not(:disabled){border-color:var(--barn);transform:translateY(-2px)}
+.opt.sel{border-color:var(--barn);background:color-mix(in srgb,var(--barn) 10%,var(--card))}
+.opt.good{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.opt.bad{border-color:var(--ko);background:var(--kobg);color:var(--ko)}
+.bignum{text-align:center;font-family:'Patrick Hand',cursive;font-size:2.2rem;margin:.2rem 0}
+.digits{display:flex;justify-content:center;gap:6px;margin:.4rem 0}
+.digits span{width:42px;height:52px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff,var(--egg) 45%,var(--eggs));color:#2f2a22;font-family:'Patrick Hand',cursive;font-size:1.6rem;box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.digits span.hl{background:radial-gradient(circle at 35% 30%,#fff6c8,#f2c14e 55%,#c4961f)}
+.digits span.sp{width:10px;background:none;box-shadow:none}
+.crit-done{opacity:.75}
+
+/* division posée (potence) */
+.divwrap{display:flex;justify-content:center;margin:.4rem auto 0;--cw:38px;font-family:'Patrick Hand',cursive;font-size:1.85rem;overflow-x:auto;padding:6px}
+.dleft{display:grid;grid-auto-rows:46px;padding-right:12px}
+.dc{width:var(--cw);display:flex;align-items:center;justify-content:center;position:relative}
+.dc.low{color:var(--grass2)}
+:root[data-theme="dark"] .dc.low{color:var(--grass)}
+.dc.low::before{content:"↓";position:absolute;top:-14px;font-size:.85rem;font-family:'Quicksand'}
+.dc.ul{border-bottom:2.5px solid var(--ink)}
+.dc.act{background:color-mix(in srgb,var(--straw) 35%,transparent);border-radius:6px}
+.dc.sub{color:var(--ink3)}
+.di{width:34px;height:40px;font:inherit;font-size:1.6rem;text-align:center;border:2px solid var(--barn);border-radius:8px;background:var(--paper);color:var(--ink);padding:0}
+.di:focus{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--barn) 25%,transparent)}
+.di.bad{border-color:var(--ko);background:var(--kobg)}
+.dright{border-left:3px solid var(--ink);padding-left:12px;min-width:110px}
+.dright .dv{height:46px;display:flex;align-items:center;border-bottom:3px solid var(--ink);padding-left:4px}
+.dright .qt{display:flex;align-items:center;min-height:50px;padding-top:4px;color:var(--barn)}
+.qt .qd{min-width:24px;text-align:center}
+.ask{text-align:center;color:var(--ink2);margin-top:.6rem;line-height:1.5}
+.ask b{color:var(--barn)}
+.truck{display:flex;justify-content:center;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-top:.8rem}
+.truck figure{text-align:center;font-weight:700;font-size:.9rem;color:var(--ink2)}
+.truck svg{width:120px;height:auto;display:block;margin:0 auto}
+
+/* feedback */
+.fb{display:none;margin-top:1rem;border-radius:14px;padding:.8rem 1rem;line-height:1.5;border:2px solid}
+.fb.on{display:block;animation:fade .25s ease}
+.fb .h{display:block;font-family:'Lilita One';font-weight:400;font-size:1.1rem;margin-bottom:.15rem}
+.fb.ok{background:var(--okbg);border-color:var(--ok)}.fb.ok .h{color:var(--ok)}
+.fb.ko{background:var(--kobg);border-color:var(--ko)}.fb.ko .h{color:var(--ko)}
+.fb.hint{background:var(--hintbg);border-color:var(--hint);border-style:dashed}.fb.hint .h{color:var(--hint)}
+.actions{display:flex;justify-content:center;gap:.6rem;margin-top:1.1rem;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:.75rem 1.4rem;font-weight:700;font-size:1.02rem;min-height:48px}
+.btn.main{background:var(--barn);color:#fff;box-shadow:0 4px 0 var(--barn2)}
+.btn.main:active{transform:translateY(3px);box-shadow:0 1px 0 var(--barn2)}
+.btn.next{background:var(--grass);color:#fff;box-shadow:0 4px 0 var(--grass2)}
+.btn.ghost{background:var(--card);border:2px solid var(--line2);color:var(--ink)}
+.btn[hidden]{display:none}
+
+/* bilan */
+.endcard{background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:1.6rem 1.4rem;text-align:center;border:1px solid var(--line);max-width:640px;margin:0 auto}
+.endcard h2{font-family:'Lilita One';font-weight:400;font-size:1.8rem;color:var(--barn)}
+.endcard .sub{color:var(--ink3);font-weight:700}
+.basket{margin:1rem auto .4rem;width:min(300px,80%)}
+.endcard .score{font-family:'Lilita One';font-size:1.5rem}
+.endcard .msg{color:var(--ink2);margin:.4rem 0 .8rem}
+.endcard ul{text-align:left;list-style:none;display:grid;gap:.4rem;margin-top:.6rem}
+.endcard li{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--straw);border-radius:10px;padding:.5rem .7rem;font-size:.92rem;line-height:1.45}
+
+/* carnet */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,16,8,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh .8rem;overflow-y:auto}
+.modal.on{display:flex}
+.modal .card{background:var(--paper);border-radius:18px;max-width:660px;width:100%;padding:1.3rem 1.3rem 1.5rem;box-shadow:var(--shadow);position:relative;border-top:10px solid var(--grass);background-image:repeating-linear-gradient(transparent 0 29px,color-mix(in srgb,var(--sky) 70%,transparent) 29px 30px)}
+.modal h2{font-family:'Lilita One';font-weight:400;color:var(--grass2);font-size:1.4rem;margin-bottom:.4rem}
+:root[data-theme="dark"] .modal h2{color:var(--grass)}
+.modal h3{font-family:'Lilita One';font-weight:400;color:var(--barn);margin:.9rem 0 .2rem;font-size:1.1rem}
+.modal p,.modal li{line-height:1.55;color:var(--ink2)}
+.modal ul{padding-left:1.2rem}
+.modal .x{position:absolute;top:.7rem;right:.7rem}
+.modal .f{font-family:'Patrick Hand',cursive;font-size:1.35rem;color:var(--ink)}
+.modal table{border-collapse:collapse;margin:.3rem 0;width:100%}
+.modal td{border:1px solid var(--line2);padding:.3rem .5rem;color:var(--ink2);font-size:.92rem}
+.modal td:first-child{font-weight:700;color:var(--ink);text-align:center;width:3.5rem}
+
+@media(max-width:700px){
+  .hero{grid-template-columns:1fr;padding:1.2rem 1.1rem 1.6rem}
+  .hero svg{max-height:170px;order:-1}
+  .plank{padding-right:2.2rem;gap:.6rem}
+  .plank .ic{flex-basis:46px;height:46px}.plank .ic svg{width:36px;height:36px}
+  .plank .rec small{display:none}
+  .top .ttl span{display:none}
+  .pill .t{display:none}
+}
+@media(max-width:430px){
+  main{padding:1.1rem .55rem 2.5rem}
+  .qcard{padding:1rem .75rem 1.1rem}
+  .cell{width:32px;height:38px}.cell .egg{width:18px;height:23px}
+  .eq{font-size:1.65rem}.inp{width:70px;font-size:1.45rem}
+  .divwrap{--cw:32px;font-size:1.6rem}.di{width:30px;font-size:1.4rem}
+  .farmer .face{flex-basis:44px;height:44px;font-size:1.4rem}
+  .plank{flex-wrap:wrap;align-items:flex-start}.plank > span:nth-child(2){flex:1 1 calc(100% - 60px)}.plank .rec{flex-direction:row;margin-left:56px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="app-header">
-    <div class="app-title">Division euclidienne</div>
-    <button class="btn btn-ghost" onclick="show('S_menu')" style="color:white;border-color:rgba(255,255,255,.3);">← Menu</button>
+<header class="top">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <div class="ttl"><b>La Ferme d'Euclide</b><span>6e · Division euclidienne</span></div>
+  <div class="right">
+    <button class="pill icon" id="helpTop" aria-label="Carnet du fermier (rappel de cours)" title="Carnet du fermier">📒</button>
+    <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
   </div>
-  <div class="main">
-    <div id="S_menu" class="screen active">
-      <h1>Entraîne-toi sur la division</h1>
-      <p class="sub">Choisis une compétence pour commencer</p>
-      <div class="menu-grid">
-        <div class="mc" onclick="go(1)"><div class="mc-icon">📊</div><div class="mc-t">Schéma en barre</div><div class="mc-d">Colorie les groupes toi-même sur la barre</div></div>
-        <div class="mc" onclick="go(2)"><div class="mc-icon">🔢</div><div class="mc-t">Vocabulaire</div><div class="mc-d">Identifie dividende, diviseur, quotient, reste</div></div>
-        <div class="mc" onclick="go(3)"><div class="mc-icon">✏️</div><div class="mc-t">Compléter l'égalité</div><div class="mc-d">Trouve quotient et reste dans a = b × q + r</div></div>
-        <div class="mc" onclick="go(4)"><div class="mc-icon">✖️</div><div class="mc-t">Multiples & diviseurs</div><div class="mc-d">Reconnais multiples et diviseurs d'un nombre</div></div>
-        <div class="mc" onclick="go(5)"><div class="mc-icon">🔍</div><div class="mc-t">Critères de divisibilité</div><div class="mc-d">Justifie avec le bon critère (2, 3, 5, 9, 10)</div></div>
-        <div class="mc" onclick="go(6)"><div class="mc-icon">📝</div><div class="mc-t">Division posée</div><div class="mc-d">Remplis la vraie division posée chiffre par chiffre</div></div>
-        <div class="mc" onclick="go(7)" style="border-color:var(--orange);background:var(--orange-pale);"><div class="mc-badge">MIX</div><div class="mc-icon">🎯</div><div class="mc-t" style="color:var(--orange);">Mélange de tout</div><div class="mc-d">Questions variées sur toutes les compétences</div></div>
-        <div class="mc" onclick="showPbMenu()" style="border-color:var(--teal-border);background:var(--teal-pale);grid-column:1/-1;"><div class="mc-icon">📝</div><div class="mc-t" style="color:var(--teal);">Problèmes</div><div class="mc-d">Lis l'énoncé et choisis ta méthode : barre ou division posée</div></div>
-      </div>
+</header>
+<main>
+<section class="screen on" id="home">
+  <div class="hero">
+    <div>
+      <span class="tag">Division euclidienne · 6e</span>
+      <h1>La Ferme <span>d'Euclide</span></h1>
+      <p>Chaque matin, on ramasse les œufs et on les range dans des boîtes. Les boîtes doivent être <b>complètes</b> ; les œufs qui restent vont dans le <b>panier</b>. C'est exactement ça, une division euclidienne&nbsp;!</p>
+      <div class="eqbig"><span>dividende</span><span>=</span><span>diviseur</span><span>×</span><span>quotient</span><span>+</span><span>reste</span><small>avec reste &lt; diviseur</small></div>
     </div>
-    <!-- ═══ SOUS-MENU PROBLÈMES ═══ -->
-    <div id="S_pb" class="screen">
-      <h1>📝 Problèmes</h1>
-      <p class="sub">Choisis un problème. Tu pourras le résoudre avec la méthode de ton choix !</p>
-      <div class="pb-grid" id="pbGrid"></div>
-      <div class="controls"><button class="btn btn-ghost" onclick="show('S_menu')">← Retour au menu</button></div>
+    <svg viewBox="0 0 300 220" aria-hidden="true">
+      <rect x="0" y="196" width="300" height="24" fill="var(--grass)"/>
+      <path d="M150 40 L230 90 V196 H70 V90 Z" fill="var(--barn)"/>
+      <path d="M150 28 L242 88 L232 96 L150 44 L68 96 L58 88 Z" fill="var(--barn2)"/>
+      <rect x="120" y="130" width="60" height="66" fill="var(--barn2)"/>
+      <path d="M120 130 L180 196 M180 130 L120 196" stroke="#fff" stroke-width="4"/>
+      <rect x="120" y="130" width="60" height="66" fill="none" stroke="#fff" stroke-width="4"/>
+      <circle cx="150" cy="92" r="14" fill="#fff8e6" stroke="#fff" stroke-width="3"/>
+      <g transform="translate(22 150)"><ellipse cx="22" cy="30" rx="22" ry="17" fill="#fff"/><circle cx="38" cy="14" r="10" fill="#fff"/><path d="M36 4 q4 -8 8 0 q4 -6 6 2" fill="#d8402c"/><path d="M47 15 l8 3 l-8 3z" fill="#f2a71b"/><circle cx="40" cy="12" r="1.8" fill="#222"/><path d="M14 44 v8 M26 46 v7" stroke="#f2a71b" stroke-width="3"/></g>
+      <g transform="translate(196 160)"><rect x="0" y="12" width="90" height="26" rx="4" fill="#c9b18c"/><path d="M0 12 L8 0 H82 L90 12" fill="#b59a72"/><g fill="#fffaf0"><ellipse cx="13" cy="14" rx="7" ry="9"/><ellipse cx="29" cy="14" rx="7" ry="9"/><ellipse cx="45" cy="14" rx="7" ry="9"/><ellipse cx="61" cy="14" rx="7" ry="9"/><ellipse cx="77" cy="14" rx="7" ry="9"/></g></g>
+      <g transform="translate(246 120)"><path d="M0 18 h44 l-6 26 h-32z" fill="var(--wood)"/><path d="M6 18 q16 -26 32 0" fill="none" stroke="var(--wood2)" stroke-width="4"/><ellipse cx="16" cy="16" rx="6" ry="8" fill="#e5bd8f"/><ellipse cx="28" cy="15" rx="6" ry="8" fill="#fffaf0"/></g>
+      <circle cx="262" cy="30" r="16" fill="var(--straw)"/>
+    </svg>
+  </div>
+  <div class="board">
+    <div class="post"></div>
+    <h2>Le panneau de la ferme</h2>
+    <div id="planks" style="display:contents"></div>
+  </div>
+</section>
+
+<section class="screen" id="play">
+  <div class="hud">
+    <div class="mode" id="modeName">—</div>
+    <span class="chip">Question <b id="qnum">1</b>/<span id="qtot">8</span></span>
+    <span class="chip">🥚 <b id="score">0</b></span>
+    <button class="pill" id="quitBtn" style="min-height:36px;padding:.25rem .8rem;font-size:.85rem">↩ Ferme</button>
+  </div>
+  <div class="row-eggs" id="track"></div>
+  <div class="qcard">
+    <div class="farmer"><div class="face" id="face">👩‍🌾</div><div class="txt" id="bubble"></div></div>
+    <div id="work"></div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn ghost" id="helpBtn">📒 Carnet</button>
+      <button class="btn main" id="goBtn">Valider</button>
+      <button class="btn next" id="nextBtn" hidden>Suivant →</button>
     </div>
-    <!-- ═══ PROBLÈME EN COURS ═══ -->
-    <div id="S_pb_ex" class="screen">
-      <div class="ex-top">
-        <div class="ex-badge" id="pb_badge">Problème</div>
-        <button class="btn btn-ghost btn-sm" onclick="showPbMenu()">← Problèmes</button>
-      </div>
-      <div id="pb_zone"></div>
-      <div class="pb-fb" id="pb_fb"></div>
+  </div>
+</section>
+
+<section class="screen" id="end">
+  <div class="endcard">
+    <h2>Le panier du jour</h2>
+    <div class="sub" id="endSub">—</div>
+    <svg class="basket" viewBox="0 0 300 150" aria-hidden="true">
+      <path d="M60 70 q90 -90 180 0" fill="none" stroke="var(--wood2)" stroke-width="9"/>
+      <path d="M30 70 h240 l-24 74 h-192z" fill="var(--wood)"/>
+      <path d="M40 92 h220 M48 116 h204" stroke="var(--wood2)" stroke-width="4"/>
+      <g id="endEggs"></g>
+    </svg>
+    <div class="big"><span class="geggs" id="endStars"></span></div>
+    <div class="score" id="endScore">0/8</div>
+    <p class="msg" id="endMsg"></p>
+    <ul id="endList"></ul>
+    <div class="actions">
+      <button class="btn main" id="againBtn">🔁 Recommencer</button>
+      <button class="btn ghost" id="homeBtn">↩ Retour à la ferme</button>
     </div>
-    <div id="S_ex" class="screen">
-      <div class="ex-top"><div class="ex-badge" id="badge">—</div><div class="ex-score" id="scLbl">0 / 0</div></div>
-      <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-      <div id="zone"></div>
-      <div class="fb" id="fb"></div>
-      <div class="controls"><button class="btn btn-blue" id="nxt" style="display:none" onclick="nxtQ()">Question suivante →</button></div>
-    </div>
-    <div id="S_res" class="screen">
-      <h1>Résultats</h1>
-      <div class="rc" id="rCirc"><div class="rp" id="rPct">0%</div></div>
-      <div class="rm" id="rMsg"></div>
-      <div class="controls"><button class="btn btn-blue" onclick="show('S_menu')">← Retour au menu</button></div>
-    </div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rapTitle">
+  <div class="card">
+    <button class="pill icon x" id="closeModal" aria-label="Fermer">✕</button>
+    <h2 id="rapTitle">📒 Le carnet du fermier</h2>
+    <h3>La division euclidienne</h3>
+    <p>Effectuer la division euclidienne de <b>a</b> par <b>b</b>, c'est trouver le <b>quotient</b> q et le <b>reste</b> r tels que :</p>
+    <p class="f">a = b × q + r &nbsp;&nbsp;avec&nbsp; r &lt; b</p>
+    <ul><li><b>Dividende</b> : le nombre qu'on partage (le total de départ).</li><li><b>Diviseur</b> : la taille de chaque groupe.</li><li><b>Quotient</b> : le nombre de groupes complets.</li><li><b>Reste</b> : ce qui ne rentre pas dans un groupe complet. Il est toujours <b>strictement plus petit</b> que le diviseur.</li></ul>
+    <p>Exemple : 29 œufs en boîtes de 6 → 4 boîtes complètes, 5 œufs dans le panier : <span class="f">29 = 6 × 4 + 5</span> (5 &lt; 6 ✓). Quand le reste vaut 0, le partage est <b>exact</b>.</p>
+    <h3>Poser une division</h3>
+    <p>On écrit le dividende à gauche et le diviseur à droite, séparés par un trait vertical. On commence par le premier chiffre (ou les deux premiers s'il est trop petit) : combien de fois le diviseur y « rentre » ? On écrit ce chiffre au quotient, on <b>multiplie</b>, on <b>soustrait</b> (le reste doit être plus petit que le diviseur), puis on <b>abaisse</b> le chiffre suivant. Le dernier résultat est le reste.</p>
+    <h3>Multiples et diviseurs</h3>
+    <p>Si le reste de la division de a par b vaut 0 : a est <b>divisible</b> par b, b est un <b>diviseur</b> de a, a est un <b>multiple</b> de b. Ex. : 42 = 7 × 6 + 0 → 42 est un multiple de 7.</p>
+    <h3>Critères de divisibilité</h3>
+    <table>
+      <tr><td>2</td><td>Le chiffre des unités est 0, 2, 4, 6 ou 8 (nombre pair).</td></tr>
+      <tr><td>5</td><td>Le chiffre des unités est 0 ou 5.</td></tr>
+      <tr><td>10</td><td>Le chiffre des unités est 0.</td></tr>
+      <tr><td>3</td><td>La somme des chiffres est un multiple de 3.</td></tr>
+      <tr><td>9</td><td>La somme des chiffres est un multiple de 9.</td></tr>
+    </table>
   </div>
 </div>
 
 <script>
-const NAMES={1:'Schéma en barre',2:'Vocabulaire',3:'Compléter l\'égalité',4:'Multiples & diviseurs',5:'Critères de divisibilité',6:'Division posée',7:'Mélange'};
-let lv=1,qs=[],qi=0,cq=null,sc=0;
-const $=id=>document.getElementById(id);
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
-function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
-function pick(a){return a[Math.floor(Math.random()*a.length)];}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function setOk(id){const el=$(id);if(el){el.classList.remove('err');el.classList.add('ok');}}
-function foc(id){setTimeout(()=>{const el=$(id);if(el){el.focus();el.select();}},80);}
-function addEnter(ids,fn){ids.forEach(id=>{const el=$(id);if(el){el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();fn();}});}});}
+(function(){
+'use strict';
+const FILE = '6eme_ch8_exerciseur1';
+const $ = s => document.querySelector(s);
+const store = (k,v) => { try { localStorage.setItem(k,v); } catch(e) {} };
+const load = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=[...a]; for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const sp = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
+const intOf = s => { const t = String(s).trim().replace(/[\s\u00a0\u202f]/g,''); return /^\d+$/.test(t) ? +t : null; };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const themeBtn = $('#themeBtn');
+function paintTheme(){ themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
+themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store('mathenlarge-theme', t); paintTheme(); };
+paintTheme();
 
-/* ═══ GENERATORS ═══ */
-function genL1(){const p=[[13,4],[19,5],[17,3],[23,7],[15,4],[25,6],[29,8],[18,5],[21,4],[27,7],[16,3],[14,6],[22,6],[26,5],[30,7]];shuffle(p);return p.slice(0,5).map(([a,b])=>({type:1,a,b,q:Math.floor(a/b),r:a%b}));}
-function genL2(){const e=[[37,5,7,2],[50,8,6,2],[45,9,5,0],[29,6,4,5],[33,7,4,5],[23,4,5,3],[41,8,5,1],[19,3,6,1],[47,9,5,2],[26,5,5,1]];shuffle(e);return e.slice(0,5).map(([a,b,q,r])=>({type:2,a,b,q,r,ask:pick(['dividende','diviseur','quotient','reste'])}));}
-function genL3(){const o=[];for(let i=0;i<5;i++){const b=rnd(3,9),q=rnd(2,12),r=rnd(0,b-1);o.push({type:3,a:b*q+r,b,q,r});}return o;}
-function genL4(){const o=[];for(let i=0;i<3;i++){const b=pick([3,4,5,6,7,8,9]);const m=Math.random()<.5;const n=m?b*rnd(2,12):b*rnd(2,12)+rnd(1,b-1);o.push({type:4,sub:'multiple',n,b,answer:n%b===0});}for(let i=0;i<2;i++){const n=pick([12,18,24,30,36,42,48,60]);const b=rnd(2,10);o.push({type:4,sub:'diviseur',n,b,answer:n%b===0});}return shuffle(o);}
-function genL5(){const nums=[1842,5640,9634,7643,97965,2700,345,891,4050,7236,5879,36017,27468,13542,42245,1260,3456,8100,729,5555];shuffle(nums);const o=[];for(let i=0;i<5;i++){const n=nums[i],by=pick([2,3,5,9,10]);const d=String(n).split('').map(Number),u=d[d.length-1],s=d.reduce((a,b)=>a+b,0);let ans;if(by===2)ans=u%2===0;else if(by===5)ans=u===0||u===5;else if(by===10)ans=u===0;else ans=s%by===0;o.push({type:5,n,by,answer:ans,unit:u,sum:s});}return o;}
-function genL6(){const p=[[87,4],[95,6],[143,5],[76,3],[197,9],[83,6],[154,7],[68,5],[91,4],[123,8]];shuffle(p);return p.slice(0,5).map(([a,b])=>({type:6,a,b,q:Math.floor(a/b),r:a%b}));}
-function genL7(){return shuffle([genL1()[0],genL2()[0],genL3()[0],genL4()[0],genL5()[0],genL6()[0]]).slice(0,5);}
+const K = {};
+let S = null, cur = null, locked = false;
+const say = html => { $('#bubble').innerHTML = `<span class="who">${esc(cur.who)}</span>${html}`; };
+const ED = (a,b,q,r) => `${a} = ${b} × ${q} + ${r}`;
 
-/* ═══ RENDER DISPATCHER ═══ */
-function renderQ(){cq=qs[qi];cq._done=false;cq._tries=0;cq._step=0;$('scLbl').textContent=`${sc} / ${qi}`;$('pfill').style.width=(qi/qs.length*100)+'%';$('fb').className='fb';$('nxt').style.display='none';$('zone').innerHTML='';({1:renderBar,2:renderVocab,3:renderEq,4:renderMultDiv,5:renderCrit,6:renderPosee})[cq.type](cq);}
-
-/* ═══ TYPE 1 : BARRE INTERACTIVE ═══ */
-function renderBar(q){
-  $('zone').innerHTML=`<p class="q-text">Partage <strong>${q.a} objets</strong> en groupes de <strong>${q.b}</strong>.</p>
-    <div class="step-box" id="bar_s1"><div class="step-title">Étape 1 — Colorie les groupes</div>
-      <p style="font-size:.92rem;margin-bottom:.8rem;color:var(--text-light);">Clique case par case (de gauche à droite) pour former des groupes de <strong>${q.b}</strong>.</p>
-      <div style="overflow-x:auto;text-align:center;padding:.3rem 0;"><div class="click-bar" id="cbar"></div></div>
-      <p id="bar_count" style="text-align:center;font-size:.88rem;font-weight:600;color:var(--text-light);margin-top:.5rem;">0 case coloriée</p>
-      <div style="text-align:center;margin-top:.6rem;"><button class="btn btn-green btn-sm" id="bar_val1" onclick="checkBarColoring()">Valider le coloriage</button></div>
-    </div>
-    <div class="step-box" id="bar_s2" style="display:none;"><div class="step-title">Étape 2 — Lis le résultat</div>
-      <div style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;">
-        <span style="font-weight:600;">Groupes complets :</span><input class="inp" id="i_bq" type="number" min="0" placeholder="?" autocomplete="off">
-        <span style="font-weight:600;">Reste :</span><input class="inp" id="i_br" type="number" min="0" placeholder="?" autocomplete="off">
-        <button class="btn btn-green btn-sm" onclick="checkBarAnswer()">Valider</button>
-      </div></div>`;
-  const bar=$('cbar'),gC=['#3b82f6','#f97316','#22c55e','#a855f7','#eab308'];
-  for(let i=0;i<q.a;i++){const c=document.createElement('div');c.className='cell';c.textContent=i+1;c.dataset.i=i;c.onclick=function(){if(cq._done||cq._step>=1)return;const colored=bar.querySelectorAll('.cell.on').length;if(parseInt(this.dataset.i)!==colored)return;this.classList.add('on');this.style.background=gC[Math.floor(colored/q.b)%5];this.style.color='#fff';const t=colored+1,g=Math.floor(t/q.b),p=t%q.b;$('bar_count').textContent=`${t} case${t>1?'s':''} — ${g} groupe${g>1?'s':''} complet${g>1?'s':''}${p>0?', '+p+' en cours':''}`;};bar.appendChild(c);}
+/* ───────── égalité a = b × [q] + [r] ───────── */
+function eqHTML(a, b, capQ, capR){
+  return `<div class="eq"><span class="t"><span>${sp(a)}</span><span class="cap">dividende</span></span><span class="o">=</span><span class="t"><span>${b}</span><span class="cap">diviseur</span></span><span class="o">×</span>
+    <span class="t"><input class="inp" id="inQ" inputmode="numeric" autocomplete="off" aria-label="Quotient"><span class="cap">${capQ}</span></span><span class="o">+</span>
+    <span class="t"><input class="inp sm" id="inR" inputmode="numeric" autocomplete="off" aria-label="Reste"><span class="cap">${capR}</span></span></div>`;
 }
-function checkBarColoring(){if(cq._done||cq._step>=1)return;const colored=$('cbar').querySelectorAll('.cell.on').length;if(colored===0){sfb('bad','Clique sur les cases !');return;}const expectedMin=cq.q*cq.b;if(colored<expectedMin){sfb('bad',`Continue ! Il manque des groupes complets.`);return;}const bar=$('cbar'),cells=bar.querySelectorAll('.cell');bar.classList.add('locked');for(let i=colored;i<cq.a;i++){cells[i].classList.add('rest-on');cells[i].style.background='#fdba74';cells[i].style.color='#fff';}cq._step=1;$('bar_s1').classList.add('done');$('bar_val1').disabled=true;sfb('ok',`${cq.q} groupe${cq.q>1?'s':''} coloriés, ${cq.r} restante${cq.r>1?'s':''}.`);$('bar_s2').style.display='';setTimeout(()=>{$('i_bq').focus();},300);addEnter(['i_bq','i_br'],checkBarAnswer);}
-function checkBarAnswer(){if(cq._done)return;const vq=parseInt($('i_bq').value),vr=parseInt($('i_br').value);if(isNaN(vq)||isNaN(vr)){sfb('bad','Complète les deux réponses !');return;}if(vq===cq.q&&vr===cq.r){$('i_bq').classList.add('ok');$('i_br').classList.add('ok');$('bar_s2').classList.add('done');finish(true,`${cq.a} = ${cq.b} × <strong>${cq.q}</strong> + <strong>${cq.r}</strong> ✓`);}else{$('i_bq').classList.add('err');$('i_br').classList.add('err');finish(false,`${cq.a} = ${cq.b} × <strong>${cq.q}</strong> + <strong>${cq.r}</strong>.`);}}
-
-/* ═══ TYPE 2 : VOCABULAIRE ═══ */
-function renderVocab(q){$('zone').innerHTML=`<p class="q-text">Dans la division euclidienne :</p><div style="text-align:center;font-size:1.5em;font-weight:700;margin:.8rem 0;color:var(--blue);">${q.a} = ${q.b} × ${q.q} + ${q.r}</div><p class="q-text">Quel est le <strong style="color:var(--purple);">${q.ask}</strong> ?</p><div style="display:flex;justify-content:center;align-items:center;gap:12px;margin-top:.8rem;"><input class="inp" id="i_v" type="number" min="0" placeholder="?" autocomplete="off" style="width:80px;"><button class="btn btn-green btn-sm" onclick="checkVocab()">Valider</button></div>`;addEnter(['i_v'],checkVocab);setTimeout(()=>$('i_v').focus(),100);}
-function checkVocab(){if(cq._done)return;const v=parseInt($('i_v').value),exp={dividende:cq.a,diviseur:cq.b,quotient:cq.q,reste:cq.r}[cq.ask];if(isNaN(v)){sfb('bad','Entre un nombre !');return;}if(v===exp){$('i_v').classList.add('ok');finish(true,`Le ${cq.ask} est bien <strong>${exp}</strong> ✓`);}else{$('i_v').classList.add('err');finish(false,`Le ${cq.ask} dans ${cq.a} = ${cq.b} × ${cq.q} + ${cq.r} est <strong>${exp}</strong>.`);}}
-
-/* ═══ TYPE 3 : COMPLÉTER L'ÉGALITÉ ═══ */
-function renderEq(q){$('zone').innerHTML=`<p class="q-text">Complète la division euclidienne de <strong>${q.a}</strong> par <strong>${q.b}</strong> :</p><div class="eq-box"><div class="eq-row"><span style="font-size:1.3em;color:var(--blue);">${q.a}</span><span>=</span><span>${q.b}</span><span>×</span><input class="inp" id="i_q" type="number" min="0" placeholder="?" autocomplete="off"><span>+</span><input class="inp" id="i_r" type="number" min="0" placeholder="?" autocomplete="off"></div><p style="font-size:.82rem;color:var(--text-light);margin-top:.4rem;">avec reste &lt; ${q.b}</p></div><div style="text-align:center;margin-top:.8rem;"><button class="btn btn-green btn-sm" onclick="checkEq()">Valider</button></div>`;addEnter(['i_q','i_r'],checkEq);setTimeout(()=>$('i_q').focus(),100);}
-function checkEq(){if(cq._done)return;const vq=parseInt($('i_q').value),vr=parseInt($('i_r').value);if(isNaN(vq)||isNaN(vr)){sfb('bad','Complète les deux cases !');return;}if(vq===cq.q&&vr===cq.r){$('i_q').classList.add('ok');$('i_r').classList.add('ok');finish(true,`${cq.a} = ${cq.b} × <strong>${cq.q}</strong> + <strong>${cq.r}</strong> ✓`);}else{$('i_q').classList.add('err');$('i_r').classList.add('err');let h='';if(vr>=cq.b)h=' Le reste doit être &lt; '+cq.b+' !';finish(false,`${cq.a} = ${cq.b} × <strong>${cq.q}</strong> + <strong>${cq.r}</strong>.${h}`);}}
-
-/* ═══ TYPE 4 : MULTIPLES & DIVISEURS ═══ */
-function renderMultDiv(q){const t=q.sub==='multiple'?`<strong>${q.n}</strong> est-il un multiple de <strong>${q.b}</strong> ?`:`<strong>${q.b}</strong> est-il un diviseur de <strong>${q.n}</strong> ?`;$('zone').innerHTML=`<p class="q-text">${t}</p><div class="opts"><div class="opt" onclick="pickOpt(this,true)">Oui</div><div class="opt" onclick="pickOpt(this,false)">Non</div></div>`;}
-function pickOpt(el,val){if(cq._done)return;document.querySelectorAll('.opt').forEach(o=>o.classList.add('locked'));el.classList.add('sel');const ok=val===cq.answer;const q2=Math.floor(cq.n/cq.b),r2=cq.n%cq.b;const expl=`${cq.n} = ${cq.b} × ${q2} + ${r2} → reste ${r2===0?'= 0 ✓':'= '+r2+' ≠ 0'}`;if(ok){el.classList.add('right');finish(true,expl);}else{el.classList.add('wrong');finish(false,expl);}}
-
-/* ═══ TYPE 5 : CRITÈRES (autonome) ═══ */
-function renderCrit(q){$('zone').innerHTML=`<p class="q-text"><strong>${q.n.toLocaleString('fr-FR')}</strong> est-il divisible par <strong>${q.by}</strong> ?</p>
-  <div class="step-box" id="crit_s1"><div class="step-title">Étape 1 — Quel critère utiliser ?</div><p style="font-size:.95rem;margin-bottom:.8rem;">Pour tester la divisibilité par <strong>${q.by}</strong>, que faut-il regarder ?</p><div class="opts" id="crit_opts"><div class="opt" onclick="pickCritMethod(this,'unit')">Le chiffre des unités</div><div class="opt" onclick="pickCritMethod(this,'sum')">La somme des chiffres</div></div></div>
-  <div class="step-box" id="crit_s2" style="display:none;"></div><div class="step-box" id="crit_s3" style="display:none;"></div>`;cq._method=(q.by===2||q.by===5||q.by===10)?'unit':'sum';}
-function pickCritMethod(el,val){if(cq._step>=1)return;document.querySelectorAll('#crit_opts .opt').forEach(o=>o.classList.add('locked'));el.classList.add('sel');if(val===cq._method){el.classList.add('right');cq._step=1;$('crit_s1').classList.add('done');sfb('ok','Bon choix !');setTimeout(()=>{$('fb').className='fb';showCritStep2();},600);}else{el.classList.add('wrong');sfb('bad',cq._method==='unit'?'Pour '+cq.by+', on regarde le <strong>chiffre des unités</strong>.':'Pour '+cq.by+', on regarde la <strong>somme des chiffres</strong>.');cq._step=1;$('crit_s1').classList.add('done');setTimeout(()=>{$('fb').className='fb';showCritStep2();},1200);}}
-function showCritStep2(){const s2=$('crit_s2');s2.style.display='';const label=cq._method==='unit'?'Quel est le chiffre des unités':'Quelle est la somme des chiffres';s2.innerHTML=`<div class="step-title">Étape 2 — Applique le critère</div><p style="font-size:.95rem;margin-bottom:.8rem;">${label} de <strong>${cq.n.toLocaleString('fr-FR')}</strong> ?</p><div style="display:flex;justify-content:center;align-items:center;gap:12px;"><input class="inp" id="i_crit2" type="number" min="0" placeholder="?" autocomplete="off" style="width:65px;"><button class="btn btn-green btn-sm" onclick="checkCrit2()">OK</button></div>`;setTimeout(()=>$('i_crit2').focus(),100);addEnter(['i_crit2'],checkCrit2);}
-function checkCrit2(){if(cq._step>=2)return;const v=parseInt($('i_crit2').value),exp=cq._method==='unit'?cq.unit:cq.sum;if(isNaN(v)){sfb('bad','Entre un nombre !');return;}if(v===exp){$('i_crit2').classList.add('ok');cq._step=2;$('crit_s2').classList.add('done');sfb('ok',(cq._method==='unit'?'Chiffre des unités':'Somme des chiffres')+' = '+exp+' ✓');setTimeout(()=>{$('fb').className='fb';showCritStep3();},600);}else{$('i_crit2').classList.add('err');setTimeout(()=>$('i_crit2').classList.remove('err'),600);sfb('bad',cq._method==='unit'?'Regarde le dernier chiffre du nombre.':'Additionne tous les chiffres un par un.');}}
-function showCritStep3(){const s3=$('crit_s3');s3.style.display='';s3.innerHTML=`<div class="step-title">Étape 3 — Conclusion</div><p style="font-size:.95rem;margin-bottom:.6rem;">Alors, <strong>${cq.n.toLocaleString('fr-FR')}</strong> est-il divisible par <strong>${cq.by}</strong> ?</p><div class="opts"><div class="opt" onclick="checkCritFinal(this,true)">Oui</div><div class="opt" onclick="checkCritFinal(this,false)">Non</div></div>`;}
-function checkCritFinal(el,val){if(cq._done)return;document.querySelectorAll('#crit_s3 .opt').forEach(o=>o.classList.add('locked'));el.classList.add('sel');let expl='';if(cq._method==='unit'){const u=cq.unit;if(cq.by===2)expl=u%2===0?u+' est pair → divisible ✓':u+' est impair → pas divisible';else if(cq.by===5)expl=(u===0||u===5)?u+' → divisible par 5 ✓':u+' → pas divisible par 5';else expl=u===0?'Unité = 0 → divisible par 10 ✓':'Unité ≠ 0 → pas divisible par 10';}else{const s=cq.sum;expl=s%cq.by===0?s+' est un multiple de '+cq.by+' → divisible ✓':s+' n\'est pas un multiple de '+cq.by+' → pas divisible';}if(val===cq.answer){el.classList.add('right');$('crit_s3').classList.add('done');finish(true,expl);}else{el.classList.add('wrong');finish(false,expl);}}
-
-/* ═══════════════════════════════════════════
-   TYPE 6 : DIVISION POSÉE — vraie grille cahier
-   (repris du fichier de référence Divisions_posées.html)
-═══════════════════════════════════════════ */
-function calcDivSteps(a,b){
-  const aStr=a.toString(),steps=[];let current=0;
-  for(let i=0;i<aStr.length;i++){
-    current=current*10+parseInt(aStr[i]);
-    const qi=Math.floor(current/b),pi=qi*b,ri=current-pi;
-    steps.push({partial:current,partialStr:current.toString(),qi,pi,ri,col:i,descendChar:i<aStr.length-1?aStr[i+1]:null});
-    current=ri;
-  }
-  return steps;
+function eqBind(){ const a = $('#inQ'), b = $('#inR'); a.onkeydown = e => { if (e.key==='Enter'){ if (b.value==='') b.focus(); else validate(); } }; b.onkeydown = e => { if (e.key==='Enter') validate(); }; [a,b].forEach(i => i.oninput = () => i.classList.remove('bad')); }
+function eqCheck(a, b, q, r){
+  const vq = intOf($('#inQ').value), vr = intOf($('#inR').value);
+  if (vq===null || vr===null) return null;
+  if (vq===q && vr===r) return {ok:true};
+  $('#inQ').classList.toggle('bad', vq!==q); $('#inR').classList.toggle('bad', vr!==r);
+  if (vr>=b) return {ok:false, hint:`Le reste (${vr}) doit être <b>plus petit que le diviseur</b> ${b} : on peut encore faire un groupe complet de ${b} !`};
+  if (b*vq+vr!==a) return {ok:false, hint:`Vérifie : ${b} × ${vq} + ${vr} = ${b*vq+vr}, et non ${a}. Cherche le plus grand multiple de ${b} qui ne dépasse pas ${a}.`};
+  return {ok:false, hint:`Relis le partage.`};
 }
+function eqMark(q, final, Q, R){ const a=$('#inQ'), b=$('#inR'); if (!a) return; if (q.won || final){ a.value = Q; b.value = R; a.classList.remove('bad'); b.classList.remove('bad'); a.classList.add('good'); b.classList.add('good'); a.disabled = b.disabled = true; } }
 
-function buildDivLayoutN(q,steps,aStr,b,qStr){
-  const nSteps=steps.length,CELL=44;
-  const blanks=n=>'<div class="dp-cell"></div>'.repeat(Math.max(0,n));
-  const fixed=(ch,cls='')=>'<div class="dp-cell dp-fixed '+cls+'">'+ch+'</div>';
-  const inp=(id,cc,tt)=>'<div class="dp-cell dp-inp-cell"><input class="inp-div '+cc+'" id="'+id+'" inputmode="numeric" placeholder="?" title="'+tt+'"></div>';
-  let h='<div class="div-container"><div class="div-pose-wrap"><div class="div-pose-left">';
-  h+='<div class="dp-row">';for(let c=0;c<aStr.length;c++)h+=fixed(aStr[c]);h+='</div>';
-  steps.forEach((st,i)=>{
-    const col=st.col,piStr=st.pi.toString(),piLen=piStr.length,riStr=st.ri.toString(),riLen=riStr.length;
-    const prodStart=Math.max(0,col-piLen+1);
-    h+='<div class="dp-row dp-row-produit">'+blanks(prodStart)+'<div class="dp-minus-float">−</div>';
-    for(let d=0;d<piLen;d++)h+=inp('dn_'+i+'p'+d,'inp-amber','Chiffre du produit');
-    h+='</div>';
-    const partLen=st.partialStr.length,traitStart=Math.max(0,col-partLen+1);
-    h+='<div class="dp-row dp-row-trait">'+blanks(traitStart)+'<div class="dp-trait" style="width:'+(partLen*CELL)+'px"></div></div>';
-    const riStart=Math.max(0,col-riLen+1);
-    h+='<div class="dp-row dp-row-reste">'+blanks(riStart);
-    for(let d=0;d<riLen;d++)h+=inp('dn_'+i+'r'+d,'inp-red','Chiffre du reste');
-    if(i<nSteps-1&&st.descendChar!==null)h+='<div class="dp-cell dp-descend-wrap"><span class="dp-arrow-icon">↓</span><span class="dp-descend-ch">'+st.descendChar+'</span></div>';
-    h+='</div>';
-  });
-  h+='</div><div class="div-pose-bar"></div><div class="div-pose-right"><div class="dp-diviseur">'+b+'</div><div class="dp-quotient-row">';
-  steps.forEach((st,i)=>h+=inp('dn_'+i+'q','inp-indigo','Chiffre du quotient'));
-  h+='</div></div></div></div>';
-  h+='<div class="div-legende"><span class="leg leg-indigo">🟦 Quotient</span><span class="leg leg-amber">🟠 Produit</span><span class="leg leg-red">🔴 Reste</span></div>';
-  return h;
-}
+/* ───────── 1. le schéma en barre (œufs à ranger) ───────── */
+const BAR = [[13,4],[19,5],[17,3],[23,7],[15,4],[25,6],[29,8],[18,5],[21,4],[27,7],[16,3],[14,6],[22,6],[26,5],[30,7],[20,4],[24,6],[28,5]];
+const GC = ['--g0','--g1','--g2','--g3','--g4'];
+K.bar = {
+  make(){ const [a,b] = pick(BAR); return {kind:'bar', a, b, q:Math.floor(a/b), r:a%b, n:0, rest:false, err:0, brown:Array.from({length:a},()=>Math.random()<.3)}; },
+  render(q){
+    say(`La poule Cocotte a pondu <strong>${q.a} œufs</strong>. Range-les dans des boîtes de <strong>${q.b}</strong> : touche les œufs un par un pour colorier les boîtes. Quand il n'y a plus assez d'œufs pour une boîte complète, le reste va dans le panier.`);
+    return `<div class="steplbl"><b>1</b>Colorie les boîtes de ${q.b}</div><div class="bar" id="bar"></div><div class="barinfo" id="barinfo"></div>
+      <div class="barbtns"><button class="sbtn" id="boxBtn" hidden>📦 Remplir une boîte entière</button><button class="sbtn basket" id="restBtn">🧺 Le reste va dans le panier</button></div>
+      <div id="eqzone"></div>`;
+  },
+  bind(q){
+    const bar = $('#bar');
+    bar.innerHTML = Array.from({length:q.a},(_,i)=>`<button class="cell ${q.brown[i]?'br':''}" data-i="${i}" aria-label="Œuf ${i+1}"><span class="egg"></span></button>`).join('');
+    bar.querySelectorAll('.cell').forEach(c => c.onclick = () => { if (locked || q.rest) return; if (q.n < q.a){ q.n++; K.bar.paint(q); } });
+    $('#boxBtn').onclick = () => { if (locked || q.rest) return; const left = q.b - (q.n % q.b);
+      if (q.a - q.n < left){ q.err++; feedback('hint','Pas assez d\'œufs !', `Il ne reste que ${q.a-q.n} œuf${q.a-q.n>1?'s':''} : impossible de remplir une boîte complète de ${q.b}. Ceux-là vont dans le <b>panier</b>.`); return; }
+      q.n += left; K.bar.paint(q); };
+    $('#restBtn').onclick = () => { if (locked || q.rest) return; const full = Math.floor(q.n/q.b);
+      if (q.a - full*q.b >= q.b){ q.err++; feedback('hint','Attends !', `Il reste encore ${q.a - full*q.b} œufs : on peut remplir au moins <b>une boîte complète</b> de ${q.b}. Continue à colorier.`); return; }
+      K.bar.toRest(q); };
+    K.bar.paint(q);
+  },
+  paint(q){
+    const cells = document.querySelectorAll('#bar .cell');
+    cells.forEach((c,i) => { const on = i < q.n && !(q.rest && i >= q.q*q.b); c.classList.toggle('on', on); c.classList.toggle('rest', q.rest && i >= q.q*q.b);
+      c.style.background = on ? `var(${GC[Math.floor(i/q.b)%5]})` : ''; c.innerHTML = `<span class="egg"></span>${on && i%q.b===0 ? `<span class="gn">${i/q.b+1}</span>` : ''}`; });
+    const g = Math.floor(q.n/q.b), p = q.n % q.b;
+    $('#barinfo').innerHTML = q.rest ? `<b>${q.q}</b> boîte${q.q>1?'s':''} complète${q.q>1?'s':''} · <b>${q.r}</b> œuf${q.r>1?'s':''} dans le panier 🧺`
+      : `Boîtes complètes : <b>${g}</b>${p?` · boîte en cours : <b>${p}</b>/${q.b}`:''} · œufs à ranger : <b>${q.a-q.n}</b>`;
+    $('#boxBtn').hidden = q.rest || q.n < q.b;
+    if (!q.rest && q.n===q.a && q.r===0) K.bar.toRest(q);
+  },
+  toRest(q){
+    q.rest = true; q.n = q.a; K.bar.paint(q);
+    $('#boxBtn').hidden = true; $('#restBtn').disabled = true;
+    $('#eqzone').innerHTML = `<div class="steplbl"><b>2</b>Écris l'égalité de la division euclidienne</div>${eqHTML(q.a, q.b, 'boîtes complètes', 'œufs au panier')}`;
+    eqBind(); $('#inQ').focus({preventScroll:true});
+    feedback('ok', q.r ? 'Œufs rangés !' : 'Tout est rangé, pas de reste !', q.r ? `${q.q} boîte${q.q>1?'s':''} complète${q.q>1?'s':''}, ${q.r} œuf${q.r>1?'s':''} dans le panier. Écris maintenant l'égalité.` : `Le partage est exact. Écris maintenant l'égalité.`);
+  },
+  incomplete(q){ return q.rest ? 'Complète les deux cases de l\'égalité.' : `Range d'abord les œufs : colorie des boîtes de ${q.b}, puis mets le reste dans le panier.`; },
+  check(q){ if (!q.rest) return null; return eqCheck(q.a, q.b, q.q, q.r); },
+  solution(q){ return `${q.q} boîtes de ${q.b} et ${q.r} œuf${q.r>1?'s':''} dans le panier : <b>${ED(q.a,q.b,q.q,q.r)}</b> (${q.r} &lt; ${q.b} ✓).`; },
+  mark(q, final){ if (final && !q.rest) K.bar.toRest(q); eqMark(q, final, q.q, q.r); if (final){ $('#restBtn').disabled = true; $('#boxBtn').hidden = true; } },
+  label(q){ return `${q.a} œufs en boîtes de ${q.b}`; }
+};
 
-function piDigits(st){return st.pi.toString().split('').map(Number);}
-function riDigits(st){return st.ri.toString().split('').map(Number);}
-function checkDigitInputs(prefix,expected){let ok=true;expected.forEach((digit,d)=>{const el=$(prefix+d);if(!el)return;el.classList.remove('err','ok');if(parseInt(el.value.trim(),10)===digit)setOk(prefix+d);else{el.classList.add('err');ok=false;}});return ok;}
+/* ───────── 2. l'égalité sans la barre ───────── */
+K.eq = {
+  make(){ const b = rnd(3,9), q = rnd(2,12), r = rnd(0,b-1); return {kind:'eq', a:b*q+r, b, q, r}; },
+  render(q){
+    say(pick([`Le fermier a compté <strong>${q.a} œufs</strong>, à ranger par boîtes de <strong>${q.b}</strong>. Pas le temps de dessiner : complète l'égalité de tête !`,`Sans la barre cette fois : effectue la division euclidienne de <strong>${q.a}</strong> par <strong>${q.b}</strong>.`]));
+    return eqHTML(q.a, q.b, 'quotient', 'reste') + `<p class="note">avec reste &lt; ${q.b}</p>`;
+  },
+  bind(){ eqBind(); $('#inQ').focus({preventScroll:true}); },
+  incomplete(){ return 'Complète les deux cases de l\'égalité.'; },
+  check(q){ return eqCheck(q.a, q.b, q.q, q.r); },
+  solution(q){ return `Le plus grand multiple de ${q.b} qui ne dépasse pas ${q.a} est ${q.b} × ${q.q} = ${q.b*q.q} : <b>${ED(q.a,q.b,q.q,q.r)}</b> (${q.r} &lt; ${q.b} ✓).`; },
+  mark(q, final){ eqMark(q, final, q.q, q.r); },
+  label(q){ return `Division de ${q.a} par ${q.b}`; }
+};
 
-function renderPosee(q){
-  const steps=calcDivSteps(q.a,q.b);
-  cq._steps=steps;
-  let h=`<div class="wp">Pose et effectue la division : <span class="hl">${q.a} ÷ ${q.b}</span><br><span style="font-size:.85em;color:var(--text-light);">Remplis les cases bleues (quotient), orange (produit), rouge (reste).</span></div>`;
-  h+=buildDivLayoutN(q,steps,String(q.a),q.b,String(q.q));
-  if(q.r>0){
-    h+=`<div class="euclide-result"><div class="euclide-result-title">📌 Relation euclidienne</div><div class="euclide-row"><span class="euclide-label">${q.a} =</span><input class="inp-euclide" id="eu_q" inputmode="numeric" placeholder="q"><span class="euclide-eq"> × ${q.b} + </span><input class="inp-euclide" id="eu_r" inputmode="numeric" placeholder="r"></div></div>`;
-  }
-  h+=`<div class="val-row"><button class="btn btn-teal" onclick="chkPosee()">✔ Valider</button></div>`;
-  $('zone').innerHTML=h;
-  foc('dn_0q');
-  const ids=[];steps.forEach((st,i)=>{ids.push('dn_'+i+'q');piDigits(st).forEach((_,d)=>ids.push('dn_'+i+'p'+d));riDigits(st).forEach((_,d)=>ids.push('dn_'+i+'r'+d));});
-  if(q.r>0)ids.push('eu_q','eu_r');
-  addEnter(ids,chkPosee);
-  setTimeout(setupDivArrows,80);
-}
-
-function chkPosee(){
-  if(cq._done)return;
-  const steps=cq._steps;let allOk=true;
-  steps.forEach((st,i)=>{
-    const elq=$('dn_'+i+'q');if(elq){elq.classList.remove('err','ok');if(parseInt(elq.value.trim(),10)===st.qi)setOk('dn_'+i+'q');else{elq.classList.add('err');allOk=false;}}
-    if(!checkDigitInputs('dn_'+i+'p',piDigits(st)))allOk=false;
-    if(!checkDigitInputs('dn_'+i+'r',riDigits(st)))allOk=false;
-  });
-  if(cq.r>0){
-    const vq=parseInt($('eu_q')?.value),vr=parseInt($('eu_r')?.value);
-    $('eu_q')?.classList.remove('err','ok');$('eu_r')?.classList.remove('err','ok');
-    if(vq===cq.q)setOk('eu_q');else{$('eu_q')?.classList.add('err');allOk=false;}
-    if(vr===cq.r)setOk('eu_r');else{$('eu_r')?.classList.add('err');allOk=false;}
-  }
-  if(allOk)finish(true,`${cq.a} = ${cq.b} × <strong>${cq.q}</strong> + <strong>${cq.r}</strong> ✓`);
-  else{cq._tries++;if(cq._tries>=3)finish(false,`${cq.a} = ${cq.b} × <strong>${cq.q}</strong> + <strong>${cq.r}</strong>.`);else sfb('bad','Certaines cases sont incorrectes. Vérifie et réessaie !');}
-}
-
-/* ═══ NAVIGATION CLAVIER DIVISION POSÉE ═══ */
-function setupDivArrows(){
-  const container=document.querySelector('.div-pose-left');
-  if(!container)return;
-  // Collect ALL inp-div from left AND right columns
-  const allInps=[...document.querySelectorAll('.div-pose-left input.inp-div, .dp-quotient-row input.inp-div')];
-  if(!allInps.length)return;
-  const TOL=10,rows=[];
-  allInps.forEach(inp=>{
-    const rect=inp.getBoundingClientRect(),midY=rect.top+rect.height/2;
-    const row=rows.find(r=>Math.abs(r.midY-midY)<TOL);
-    if(row)row.inputs.push(inp);else rows.push({midY,inputs:[inp]});
-  });
-  rows.sort((a,b)=>a.midY-b.midY);
-  rows.forEach(r=>r.inputs.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left));
-  const pos=new Map();
-  rows.forEach((r,ri)=>r.inputs.forEach((inp,ci)=>pos.set(inp,{ri,ci})));
-  allInps.forEach(inp=>{
-    if(inp._ah)inp.removeEventListener('keydown',inp._ah);
-    inp._ah=function(e){
-      const{ri,ci}=pos.get(this)||{};if(ri===undefined)return;
-      const row=rows[ri],nC=row.inputs.length;let target=null;
-      if(e.key==='ArrowRight'){e.preventDefault();target=ci<nC-1?row.inputs[ci+1]:ri<rows.length-1?rows[ri+1].inputs[0]:null;}
-      else if(e.key==='ArrowLeft'){e.preventDefault();target=ci>0?row.inputs[ci-1]:ri>0?rows[ri-1].inputs[rows[ri-1].inputs.length-1]:null;}
-      else if(e.key==='ArrowDown'){e.preventDefault();if(ri<rows.length-1){const myX=this.getBoundingClientRect().left;target=rows[ri+1].inputs.reduce((b,i)=>Math.abs(i.getBoundingClientRect().left-myX)<Math.abs(b.getBoundingClientRect().left-myX)?i:b);}}
-      else if(e.key==='ArrowUp'){e.preventDefault();if(ri>0){const myX=this.getBoundingClientRect().left;target=rows[ri-1].inputs.reduce((b,i)=>Math.abs(i.getBoundingClientRect().left-myX)<Math.abs(b.getBoundingClientRect().left-myX)?i:b);}}
-      else if(e.key==='Backspace'&&this.value===''){e.preventDefault();target=ci>0?row.inputs[ci-1]:ri>0?rows[ri-1].inputs[rows[ri-1].inputs.length-1]:null;}
-      if(target){target.focus();target.select();}
-    };
-    inp.addEventListener('keydown',inp._ah);
-  });
-}
-
-/* ═══ PROBLÈMES ═══ */
-const PROBLEMS=[
-  {id:1,titre:'Les billes',enonce:'Tom a <strong>19 billes</strong>. Il veut les mettre dans des sachets de <strong>5</strong>.',question:'Combien de sachets complets ? Combien de billes en trop ?',a:19,b:5},
-  {id:2,titre:'Les crayons',enonce:'La maîtresse distribue <strong>247 crayons</strong> à <strong>9 tables</strong> de façon équitable.',question:'Combien de crayons par table ? En restera-t-il ?',a:247,b:9},
-  {id:3,titre:'La sortie scolaire',enonce:'<strong>312 élèves</strong> partent en sortie. Chaque car contient <strong>7 places</strong>.',question:'Combien de cars complets peut-on remplir ? Faut-il un car de plus ?',a:312,b:7},
-  {id:4,titre:'Les gâteaux',enonce:'Maman a préparé <strong>14 gâteaux</strong> pour <strong>4 enfants</strong>. Elle veut les partager équitablement.',question:'Combien de gâteaux chacun ? En restera-t-il ?',a:14,b:4},
-  {id:5,titre:'La bibliothèque',enonce:'La bibliothèque a reçu <strong>156 livres</strong>. Elle veut les ranger sur des étagères de <strong>8 livres</strong>.',question:'Combien d\'étagères complètes ? Combien de livres sur la dernière ?',a:156,b:8},
-  {id:6,titre:'Les équipes',enonce:'<strong>26 élèves</strong> doivent former des équipes de <strong>5</strong> pour un jeu.',question:'Combien d\'équipes complètes ? Combien d\'élèves sans équipe ?',a:26,b:5},
-  {id:7,titre:'Les images',enonce:'Léa a <strong>23 images</strong>. Elle veut les coller sur des pages de <strong>6 images</strong> chacune.',question:'Combien de pages complètes ? Combien d\'images sur la dernière page ?',a:23,b:6},
-  {id:8,titre:'La chocolaterie',enonce:'Un chocolatier a fabriqué <strong>175 chocolats</strong>. Il les range dans des coffrets de <strong>6</strong>.',question:'Combien de coffrets complets ? Combien de chocolats restants ?',a:175,b:6},
-];
-const pbDone={};
-
-function showPbMenu(){
-  const g=$('pbGrid');g.innerHTML='';
-  PROBLEMS.forEach(p=>{
-    const done=!!pbDone[p.id];
-    const card=document.createElement('div');card.className='pb-card'+(done?' done':'');
-    card.innerHTML=`<div class="pb-num" style="background:${done?'var(--green)':'var(--blue)'};">${done?'✓':p.id}</div><div class="pb-body"><div class="pb-title">${p.titre}</div><div class="pb-desc">${p.enonce}</div></div>`;
-    card.onclick=()=>openPb(p);g.appendChild(card);
-  });
-  show('S_pb');
-}
-
-function openPb(p){
-  $('pb_badge').textContent='Problème '+p.id+' — '+p.titre;
-  $('pb_fb').className='pb-fb';
-  const q=Math.floor(p.a/p.b),r=p.a%p.b;
-  window._cpb={...p,q,r};
-  $('pb_zone').innerHTML=`
-    <div class="pb-enonce-box"><div class="pb-label">📖 Énoncé</div><div class="pb-text">${p.enonce}</div><div class="pb-question">❓ ${p.question}</div></div>
-    <p class="q-text">Choisis ta méthode de résolution :</p>
-    <div class="method-choice">
-      <div class="method-btn" onclick="pbMethod('bar')"><div class="mb-icon">📊</div><div class="mb-t">Schéma en barre</div><div class="mb-d">Colorie les groupes sur la barre</div></div>
-      <div class="method-btn" onclick="pbMethod('posee')"><div class="mb-icon">📝</div><div class="mb-t">Division posée</div><div class="mb-d">Remplis la division chiffre par chiffre</div></div>
-    </div>`;
-  show('S_pb_ex');
-}
-
-function pbMethod(method){
-  const p=window._cpb;
-  let h=$('pb_zone').innerHTML.split('Choisis ta méthode')[0]; // keep enonce
-  h+=`<p class="q-text" style="margin-top:1rem;">${method==='bar'?'📊 Méthode en barre':'📝 Division posée'}</p>`;
-  if(method==='bar'){
-    // Build clickable bar
-    h+=`<div class="step-box" id="pb_bar_s1"><div class="step-title">Colorie les groupes de ${p.b}</div>
-      <p style="font-size:.92rem;margin-bottom:.8rem;color:var(--text-light);">Clique case par case pour former des groupes de <strong>${p.b}</strong>.</p>
-      <div style="overflow-x:auto;text-align:center;padding:.3rem 0;"><div class="click-bar" id="pb_cbar"></div></div>
-      <p id="pb_bar_count" style="text-align:center;font-size:.88rem;font-weight:600;color:var(--text-light);margin-top:.5rem;">0 case coloriée</p>
-      <div style="text-align:center;margin-top:.6rem;"><button class="btn btn-green btn-sm" onclick="pbCheckBar()">Valider le coloriage</button></div></div>`;
-    h+=`<div id="pb_bar_s2" style="display:none;"></div>`;
-    h+=`<div id="pb_result" style="display:none;"></div>`;
-    $('pb_zone').innerHTML=h;
-    // Build bar cells
-    const bar=$('pb_cbar'),gC=['#3b82f6','#f97316','#22c55e','#a855f7','#eab308'];
-    for(let i=0;i<p.a;i++){
-      const c=document.createElement('div');c.className='cell';c.textContent=i+1;c.dataset.i=i;
-      c.onclick=function(){
-        const colored=bar.querySelectorAll('.cell.on').length;
-        if(parseInt(this.dataset.i)!==colored)return;
-        this.classList.add('on');this.style.background=gC[Math.floor(colored/p.b)%5];this.style.color='#fff';
-        const t=colored+1,g=Math.floor(t/p.b),pp=t%p.b;
-        $('pb_bar_count').textContent=`${t} cases — ${g} groupe${g>1?'s':''} complet${g>1?'s':''}${pp>0?', '+pp+' en cours':''}`;
+/* ───────── 3. le registre : vocabulaire ───────── */
+const WORDS = ['dividende','diviseur','quotient','reste'];
+function genEuclid(){ for (;;){ const b = rnd(3,9), q = rnd(2,9), r = rnd(1,b-1), a = b*q+r; if (new Set([a,b,q,r]).size===4) return {a,b,q,r}; } }
+K.lab = {
+  make(){ return {kind:'lab', ...genEuclid(), place:{}}; },
+  render(q){
+    say(`Les étiquettes du registre sont tombées ! Remets <strong>dividende</strong>, <strong>diviseur</strong>, <strong>quotient</strong> et <strong>reste</strong> sous les bons nombres (glisse-les, ou touche une étiquette puis une case).`);
+    const t = (k,v) => `<span class="t"><span>${v}</span><span class="slot" data-s="${k}"></span></span>`;
+    return `<p class="ctx">${q.a} œufs rangés par boîtes de ${q.b} : ${q.q} boîtes complètes et ${q.r} œuf${q.r>1?'s':''} dans le panier.</p>
+      <div class="eq slotrow">${t('a',q.a)}<span class="o">=</span>${t('b',q.b)}<span class="o">×</span>${t('q',q.q)}<span class="o">+</span>${t('r',q.r)}</div>
+      <div class="tags" id="tags"></div>`;
+  },
+  bind(q){ bindTags(q); },
+  incomplete(){ return 'Place les quatre étiquettes.'; },
+  check(q){
+    const want = {a:'dividende', b:'diviseur', q:'quotient', r:'reste'};
+    if (Object.keys(q.place).length<4) return null;
+    if (Object.keys(want).every(k=>q.place[k]===want[k])) return {ok:true};
+    if (q.place.b==='quotient' || q.place.q==='diviseur') return {ok:false, hint:`Le <b>diviseur</b> est la taille des groupes (${q.b} œufs par boîte) ; le <b>quotient</b> est le nombre de groupes complets (${q.q} boîtes).`};
+    if (q.place.a!=='dividende') return {ok:false, hint:`Le <b>dividende</b> est le nombre qu'on partage : il est seul, à gauche du signe =.`};
+    return {ok:false, hint:`Le <b>reste</b> est ce qui ne rentre pas dans un groupe complet (les œufs du panier) : il est toujours plus petit que le diviseur.`};
+  },
+  solution(q){ return `${ED(q.a,q.b,q.q,q.r)} : dividende = <b>${q.a}</b>, diviseur = <b>${q.b}</b>, quotient = <b>${q.q}</b>, reste = <b>${q.r}</b>.`; },
+  mark(q, final){
+    const want = {a:'dividende', b:'diviseur', q:'quotient', r:'reste'};
+    if (final && !q.won) q.place = {...want};
+    document.querySelectorAll('.slotrow .slot').forEach(s => { const k = s.dataset.s; s.classList.remove('good','bad'); if (q.place[k]) s.classList.add(q.place[k]===want[k]?'good':'bad'); if (final) s.innerHTML = `<span class="tagk" style="cursor:default">${q.place[k]}</span>`; });
+    if (final) $('#tags').innerHTML = '';
+  },
+  label(q){ return `Vocabulaire de ${ED(q.a,q.b,q.q,q.r)}`; }
+};
+function bindTags(q){
+  let sel = null;
+  const paint = () => {
+    document.querySelectorAll('.slotrow .slot').forEach(s => { const t = q.place[s.dataset.s]; s.innerHTML = t ? `<span class="tagk" data-t="${t}">${t}</span>` : ''; s.classList.remove('good','bad'); });
+    const used = Object.values(q.place);
+    $('#tags').innerHTML = WORDS.filter(t=>!used.includes(t)).map(t=>`<span class="tagk ${sel===t?'sel':''}" data-t="${t}" tabindex="0" role="button">${t}</span>`).join('');
+    wire();
+  };
+  const drop = (t, slot) => { for (const k in q.place) if (q.place[k]===t) delete q.place[k]; if (slot) q.place[slot] = t; sel = null; paint(); };
+  const slotAt = (x,y) => { let tg = null; document.querySelectorAll('.slotrow .slot').forEach(s => { const b = s.getBoundingClientRect(); if (x>b.left && x<b.right && y>b.top && y<b.bottom) tg = s.dataset.s; }); return tg; };
+  function wire(){
+    document.querySelectorAll('#work .tagk').forEach(el => {
+      el.onkeydown = e => { if (e.key==='Enter' || e.key===' '){ e.preventDefault(); sel = el.dataset.t; paint(); } };
+      el.onpointerdown = e => {
+        if (locked) return; e.preventDefault();
+        const t = el.dataset.t, r = el.getBoundingClientRect();
+        const ghost = el.cloneNode(true); ghost.classList.add('drag'); ghost.style.left = r.left+'px'; ghost.style.top = r.top+'px'; document.body.appendChild(ghost);
+        const dx = e.clientX - r.left, dy = e.clientY - r.top; let moved = false;
+        const mv = ev => { moved = moved || Math.hypot(ev.clientX-e.clientX, ev.clientY-e.clientY) > 6; ghost.style.left = (ev.clientX-dx)+'px'; ghost.style.top = (ev.clientY-dy)+'px';
+          const tg = slotAt(ev.clientX, ev.clientY); document.querySelectorAll('.slotrow .slot').forEach(s => s.classList.toggle('over', s.dataset.s===tg)); };
+        const up = ev => {
+          window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); ghost.remove();
+          document.querySelectorAll('.slotrow .slot').forEach(s => s.classList.remove('over'));
+          const tg = slotAt(ev.clientX, ev.clientY);
+          if (moved && tg) drop(t, tg); else if (moved && el.parentElement.classList.contains('slot')) drop(t, null); else { sel = sel===t ? null : t; paint(); }
+        };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
       };
-      bar.appendChild(c);
+    });
+    document.querySelectorAll('.slotrow .slot').forEach(s => s.onclick = () => { if (locked || !sel) return; drop(sel, s.dataset.s); });
+  }
+  paint();
+}
+
+/* ───────── 4. l'erreur de Hugo ───────── */
+K.hugo = {
+  auto:true, single:true,
+  make(){
+    const b = rnd(3,9), q = rnd(3,9), r = rnd(0,b-1), a = b*q+r, t = pick(['ok','big','big','calc']);
+    if (t==='big') return {kind:'hugo', a, b, q, r, t, sq:q-1, sr:r+b};
+    if (t==='calc'){ let sr = r + pick([1,-1]); if (sr<0) sr = r+1; if (sr>=b) sr = r-1; if (sr<0) return K.hugo.make(); return {kind:'hugo', a, b, q, r, t, sq:q, sr}; }
+    return {kind:'hugo', a, b, q, r, t, sq:q, sr:r};
+  },
+  render(q){
+    say(`Hugo, l'apprenti, a rangé <strong>${q.a} œufs</strong> par boîtes de <strong>${q.b}</strong> et a écrit dans le registre :`);
+    return `<div class="bignum">${ED(q.a,q.b,q.sq,q.sr)}</div><p class="note">Est-ce bien la division euclidienne de ${q.a} par ${q.b} ?</p>
+      <div class="opts"><button class="opt" data-v="1">Oui, c'est juste</button><button class="opt" data-v="0">Non, c'est faux</button></div>`;
+  },
+  bind(q){ document.querySelectorAll('#work .opt').forEach(b => b.onclick = () => { if (locked) return; q.choice = +b.dataset.v; validate(); }); },
+  check(q){ return (q.choice===1) === (q.t==='ok') ? {ok:true} : {ok:false}; },
+  why(q){
+    const calc = q.b*q.sq + q.sr;
+    if (q.t==='ok') return `${q.b} × ${q.sq} + ${q.sr} = ${calc} ✓ et le reste ${q.sr} &lt; ${q.b} ✓ : Hugo a raison.`;
+    if (q.t==='big') return `Le calcul tombe juste (${q.b} × ${q.sq} + ${q.sr} = ${calc})… mais le reste ${q.sr} n'est pas plus petit que ${q.b} : on peut encore remplir une boîte ! La bonne écriture : <b>${ED(q.a,q.b,q.q,q.r)}</b>.`;
+    return `${q.b} × ${q.sq} + ${q.sr} = ${calc}, et non ${q.a} : le calcul est faux. La bonne écriture : <b>${ED(q.a,q.b,q.q,q.r)}</b>.`;
+  },
+  okText(q){ return this.why(q); },
+  solution(q){ return this.why(q); },
+  mark(q){ document.querySelectorAll('#work .opt').forEach(b => { const v = +b.dataset.v; b.disabled = true; if ((v===1)===(q.t==='ok')) b.classList.add('good'); else if (v===q.choice) b.classList.add('bad'); }); },
+  label(q){ return `Hugo : ${ED(q.a,q.b,q.sq,q.sr)}`; }
+};
+
+/* ───────── 5. la division posée ───────── */
+function divSteps(a, b){
+  const d = String(a).split('').map(Number), steps = [];
+  let pos = 0, partial = d[0];
+  while (partial < b && pos < d.length-1){ pos++; partial = partial*10 + d[pos]; }
+  for (;;){
+    const qd = Math.floor(partial/b);
+    steps.push({partial, pos, qd, prod:qd*b, rem:partial-qd*b});
+    if (pos >= d.length-1) break;
+    pos++; partial = (partial-qd*b)*10 + d[pos];
+  }
+  return {d, steps, q:Math.floor(a/b), r:a%b};
+}
+const POSE_CTX = [
+  (a,b)=>[`La coopérative a ramassé <strong>${a} œufs</strong>. On les range dans des boîtes de <strong>${b}</strong>.`, 'boîtes complètes', 'œufs dans le panier', (q,r)=>`On remplit <b>${q} boîtes</b> et il reste <b>${r} œuf${r>1?'s':''}</b> dans le panier.`],
+  (a,b)=>[`Le verger a donné <strong>${a} pommes</strong>. On les met dans des cagettes de <strong>${b}</strong>.`, 'cagettes pleines', 'pommes en trop', (q,r)=>`On remplit <b>${q} cagettes</b> et il reste <b>${r} pomme${r>1?'s':''}</b>.`],
+  (a,b)=>[`Le potager a produit <strong>${a} carottes</strong>. On fait des bottes de <strong>${b}</strong> carottes.`, 'bottes', 'carottes restantes', (q,r)=>`On fait <b>${q} bottes</b> et il reste <b>${r} carotte${r>1?'s':''}</b>.`],
+  (a,b)=>[`<strong>${a} fleurs</strong> sont cueillies pour le marché, en bouquets de <strong>${b}</strong>.`, 'bouquets', 'fleurs restantes', (q,r)=>`On compose <b>${q} bouquets</b> et il reste <b>${r} fleur${r>1?'s':''}</b>.`]
+];
+const POSE_POOL = [[87,4],[95,6],[143,5],[76,3],[197,9],[83,6],[154,7],[68,5],[91,4],[123,8],[247,9],[312,7],[156,8],[175,6],[254,7],[215,9],[941,7]];
+function genPose(){
+  if (Math.random()<.5){ const [a,b] = pick(POSE_POOL); return {a,b}; }
+  for (;;){ const b = rnd(3,9), a = rnd(52, 399); const D = divSteps(a,b); if (D.steps.length>=2 && D.steps.length<=3 && (a%b!==0 || Math.random()<.25)) return {a,b}; }
+}
+K.pose = {
+  self:true,
+  make(){ const {a,b} = genPose(); const c = pick(POSE_CTX)(a,b); return {kind:'pose', a, b, D:divSteps(a,b), ctx:c, cur:0, phase:'steps', fix:false, err:0, stepErr:0, eqTries:0}; },
+  render(q){
+    say(`${q.ctx[0]} Pose la division euclidienne de <strong>${q.a}</strong> par <strong>${q.b}</strong>.`);
+    return `<div id="divbox"></div><div class="ask" id="ask"></div><div id="eqzone"></div><div id="truck"></div>`;
+  },
+  bind(q){ paintDiv(q); },
+  incomplete(q){ return q.phase==='eq' ? 'Complète les deux cases de l\'égalité.' : 'Écris le chiffre du quotient, le produit et le reste.'; },
+  check(q){
+    if (q.phase==='eq'){
+      const r = eqCheck(q.a, q.b, q.D.q, q.D.r); if (r===null) return null;
+      if (r.ok) return finishPose(q, !q.fix, '');
+      q.err++; q.eqTries++;
+      if (q.eqTries>=2) return finishPose(q, false, '');
+      return {cont:true, cls:'hint', head:'Pas tout à fait…', msg:r.hint + ` Relis ta division : le quotient est en dessous du diviseur, le reste est en bas.`};
     }
-  } else {
-    // Division posée
-    const steps=calcDivSteps(p.a,p.b);
-    window._cpb._steps=steps;
-    h+=buildDivLayoutN(p,steps,String(p.a),p.b,String(p.q));
-    h+=`<div class="euclide-result"><div class="euclide-result-title">📌 Relation euclidienne</div><div class="euclide-row"><span class="euclide-label">${p.a} =</span><input class="inp-euclide" id="pb_eu_q" inputmode="numeric" placeholder="q"><span class="euclide-eq"> × ${p.b} + </span><input class="inp-euclide" id="pb_eu_r" inputmode="numeric" placeholder="r"></div></div>`;
-    h+=`<div class="val-row"><button class="btn btn-teal" onclick="pbCheckPosee()">✔ Valider</button></div>`;
-    h+=`<div id="pb_result" style="display:none;"></div>`;
-    $('pb_zone').innerHTML=h;
-    foc('dn_0q');
-    const ids=[];steps.forEach((st,i)=>{ids.push('dn_'+i+'q');piDigits(st).forEach((_,d)=>ids.push('dn_'+i+'p'+d));riDigits(st).forEach((_,d)=>ids.push('dn_'+i+'r'+d));});
-    ids.push('pb_eu_q','pb_eu_r');
-    addEnter(ids,pbCheckPosee);
-    setTimeout(setupDivArrows,80);
+    const st = q.D.steps[q.cur];
+    const qv = intOf($('#qdIn').value), pv = intOf($('#prodIn').value), rv = intOf($('#remIn').value);
+    if (qv===null || pv===null || rv===null) return null;
+    let hint = null;
+    if (qv*q.b > st.partial) hint = `Trop grand : ${qv} × ${q.b} = ${qv*q.b}, c'est plus que ${st.partial}.`;
+    else if (st.partial - qv*q.b >= q.b) hint = `Trop petit : avec ${qv}, il resterait ${st.partial - qv*q.b}, et ${q.b} rentre encore une fois. Le reste doit être plus petit que ${q.b}.`;
+    else if (pv !== qv*q.b) hint = `Le chiffre ${qv} est bon ! Mais le produit : ${qv} × ${q.b} = ?`;
+    else if (rv !== st.partial - qv*q.b) hint = `Le chiffre ${qv} est bon ! Mais la soustraction : ${st.partial} − ${qv*q.b} = ?`;
+    if (hint){
+      q.err++; q.stepErr++;
+      if (q.stepErr >= 3){ q.fix = true; return advance(q, `Étape corrigée : dans ${st.partial}, combien de fois ${q.b} ? <b>${st.qd}</b> fois (${st.qd} × ${q.b} = ${st.prod}), reste <b>${st.rem}</b>.`, 'hint'); }
+      $('#qdIn').classList.toggle('bad', qv!==st.qd); $('#prodIn').classList.toggle('bad', pv!==st.prod); $('#remIn').classList.toggle('bad', rv!==st.rem);
+      return {cont:true, cls:'hint', head:'Pas tout à fait…', msg:hint};
+    }
+    return advance(q, '', 'ok');
+  },
+  solution(q){ return `<b>${ED(q.a,q.b,q.D.q,q.D.r)}</b> (${q.D.r} &lt; ${q.b} ✓). ${q.ctx[3](q.D.q,q.D.r)}`; },
+  label(q){ return `Poser ${q.a} ÷ ${q.b}`; }
+};
+function advance(q, msg, cls){
+  q.cur++; q.stepErr = 0;
+  if (q.cur >= q.D.steps.length){
+    q.phase = 'eq'; paintDiv(q, true);
+    $('#eqzone').innerHTML = `<div class="steplbl"><b>✓</b>Division terminée : écris l'égalité</div>${eqHTML(q.a, q.b, q.ctx[1], q.ctx[2])}`;
+    eqBind(); $('#inQ').focus({preventScroll:true});
+    return {cont:true, cls, head: cls==='ok' ? 'Dernière étape réussie !' : 'On termine', msg:(msg?msg+'<br>':'') + `Le dernier reste, <b>${q.D.r}</b>, est le reste de la division. Écris l'égalité.`};
+  }
+  paintDiv(q);
+  return {cont:true, cls, head: cls==='ok' ? pick(['Bien rangé !','Exact !','Parfait, on continue !']) : 'On continue', msg: msg || `On abaisse le chiffre suivant : ${q.D.d[q.D.steps[q.cur].pos]}.`};
+}
+function finishPose(q, good, extra){
+  const sc = good ? 1 : 0; /* comme l'ancien fichier : point si le résultat final est juste */
+  eqMark(q, true, q.D.q, q.D.r);
+  const n = Math.min(q.D.q, 12);
+  $('#truck').innerHTML = `<div class="truck"><figure><svg viewBox="0 0 120 70"><rect x="4" y="16" width="74" height="36" rx="4" fill="var(--barn)"/><path d="M78 26 h22 l14 14 v12 h-36z" fill="var(--barn2)"/><rect x="86" y="30" width="12" height="9" fill="#cfe9f7"/><circle cx="24" cy="56" r="9" fill="#333"/><circle cx="94" cy="56" r="9" fill="#333"/>${Array.from({length:n},(_,i)=>`<rect x="${8+(i%6)*11.5}" y="${i<6?6:18}" width="10" height="${i<6?10:0}" fill="#c9b18c" stroke="#8d7556"/>`).join('')}</svg>${q.D.q} ${q.ctx[1]}</figure>
+    <figure><svg viewBox="0 0 70 60"><path d="M6 22 h58 l-7 32 h-44z" fill="var(--wood)"/><path d="M14 22 q21 -26 42 0" fill="none" stroke="var(--wood2)" stroke-width="4"/>${Array.from({length:Math.min(q.D.r,8)},(_,i)=>`<ellipse cx="${16+(i%4)*12}" cy="${i<4?20:14}" rx="5" ry="7" fill="#fffaf0" stroke="#d8c39f"/>`).join('')}</svg>${q.D.r} ${q.ctx[2]}</figure></div>`;
+  return {done:true, score:sc, msg:`<b>${ED(q.a,q.b,q.D.q,q.D.r)}</b> (${q.D.r} &lt; ${q.b} ✓). ${q.ctx[3](q.D.q,q.D.r)}${extra}`};
+}
+function paintDiv(q, done){
+  const D = q.D, steps = D.steps, cur = done ? steps.length : q.cur;
+  const rows = [];
+  const cell = (c, txt, cls='') => `<div class="dc ${cls}" style="grid-column:${c+2};grid-row:ROW">${txt}</div>`;
+  let r0 = '';
+  for (let j=0;j<D.d.length;j++){ const act = !done && cur===0 && j<=steps[0].pos; r0 += cell(j, D.d[j], act?'act':''); }
+  rows.push(r0);
+  for (let i=0;i<Math.min(cur+1, steps.length);i++){
+    const st = steps[i], active = i===cur && !done, L = String(st.partial).length;
+    if (!active){
+      const ps = String(st.prod);
+      let r = `<div class="dc sub" style="grid-column:${st.pos-L+2};grid-row:ROW">−</div>`;
+      for (let k=0;k<L;k++){ const c = st.pos-L+1+k; const ch = k >= L-ps.length ? ps[k-(L-ps.length)] : ''; r += cell(c, ch, 'ul'); }
+      rows.push(r);
+      const nxt = i+1<steps.length && i+1<=cur, act2 = (i+1===cur && !done) ? 'act' : '';
+      const rs = String(st.rem); let rr = '';
+      for (let k=0;k<rs.length;k++) rr += cell(st.pos-rs.length+1+k, rs[k], nxt ? act2 : '');
+      if (nxt){ const nx = steps[i+1]; rr += cell(nx.pos, D.d[nx.pos], 'low '+act2); }
+      rows.push(rr);
+    } else {
+      rows.push(`<div class="dc sub" style="grid-column:${st.pos-L+2};grid-row:ROW">−</div><div class="dc ul" style="grid-column:${st.pos-L+3} / span ${L};width:auto;grid-row:ROW"><input class="di" id="prodIn" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="Produit" style="width:${L===1?'':'100%'}"></div>`);
+      rows.push(cell(st.pos, `<input class="di" id="remIn" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Reste">`));
+    }
+  }
+  const left = `<div class="dleft" style="grid-template-columns:repeat(${D.d.length+1},var(--cw))">${rows.map((r,i)=>r.replace(/ROW/g, i+1)).join('')}</div>`;
+  let qt = '';
+  for (let i=0;i<Math.min(cur, steps.length);i++) qt += `<span class="qd">${steps[i].qd}</span>`;
+  if (!done) qt += `<input class="di" id="qdIn" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Chiffre du quotient">`;
+  $('#divbox').innerHTML = `<div class="divwrap">${left}<div class="dright"><div class="dv">${q.b}</div><div class="qt">${qt}</div></div></div>`;
+  if (!done){
+    const st = steps[cur];
+    const first = cur===0 && st.pos>0 ? `Le premier chiffre ne suffit pas (${D.d[0]} &lt; ${q.b}) : on prend <b>${st.partial}</b>. ` : '';
+    $('#ask').innerHTML = `${first}Dans <b>${st.partial}</b>, combien de fois <b>${q.b}</b> ? Écris le chiffre au quotient, puis le produit et le reste.`;
+    const qi = $('#qdIn'), ri = $('#remIn'), pi = $('#prodIn');
+    qi.focus({preventScroll:true});
+    qi.oninput = () => { if (qi.value) pi.focus(); qi.classList.remove('bad'); };
+    pi.oninput = () => { if (pi.value.length >= String(st.prod).length) ri.focus(); pi.classList.remove('bad'); };
+    ri.oninput = () => ri.classList.remove('bad');
+    [qi,pi,ri].forEach(el => el.onkeydown = e => { if (e.key==='Enter') validate(); });
+  } else $('#ask').innerHTML = '';
+}
+
+/* ───────── 6. multiples et diviseurs ───────── */
+K.md = {
+  auto:true, single:true,
+  make(){
+    if (Math.random()<.6){ const b = pick([3,4,5,6,7,8,9]); const yes = Math.random()<.5; const n = yes ? b*rnd(3,12) : b*rnd(3,12)+rnd(1,b-1); return {kind:'md', sub:'multiple', n, b}; }
+    const n = pick([12,18,24,30,36,42,48,60,72]); let b; do { b = rnd(2,10); } while (b===n); return {kind:'md', sub:'diviseur', n, b};
+  },
+  render(q){
+    say(q.sub==='multiple' ? `Peut-on ranger <strong>${q.n} œufs</strong> dans des boîtes de <strong>${q.b}</strong> sans qu'il en reste dans le panier ?` : `Le fermier veut partager <strong>${q.n}</strong> œufs en boîtes de <strong>${q.b}</strong>, sans reste.`);
+    return `<div class="bignum">${q.sub==='multiple' ? `${q.n} est-il un multiple de ${q.b}&nbsp;?` : `${q.b} est-il un diviseur de ${q.n}&nbsp;?`}</div>
+      <div class="opts"><button class="opt" data-v="1">Oui</button><button class="opt" data-v="0">Non</button></div>`;
+  },
+  bind(q){ document.querySelectorAll('#work .opt').forEach(b => b.onclick = () => { if (locked) return; q.choice = +b.dataset.v; validate(); }); },
+  check(q){ return (q.choice===1) === (q.n % q.b === 0) ? {ok:true} : {ok:false}; },
+  why(q){ const qq = Math.floor(q.n/q.b), r = q.n % q.b; return `${ED(q.n,q.b,qq,r)} → reste ${r===0?'= 0 : <b>oui</b>':'= '+r+' ≠ 0 : <b>non</b>'}${r===0 ? (q.sub==='multiple'?`, ${q.n} est un multiple de ${q.b}.`:`, ${q.b} est un diviseur de ${q.n}.`) : (q.sub==='multiple'?`, ${q.n} n'est pas un multiple de ${q.b}.`:`, ${q.b} n'est pas un diviseur de ${q.n}.`)}`; },
+  okText(q){ return this.why(q); },
+  solution(q){ return this.why(q); },
+  mark(q){ const yes = q.n % q.b === 0; document.querySelectorAll('#work .opt').forEach(b => { const v = +b.dataset.v; b.disabled = true; if ((v===1)===yes) b.classList.add('good'); else if (v===q.choice) b.classList.add('bad'); }); },
+  label(q){ return q.sub==='multiple' ? `${q.n} multiple de ${q.b} ?` : `${q.b} diviseur de ${q.n} ?`; }
+};
+
+/* ───────── 7. critères de divisibilité (3 étapes, comme l'ancien fichier) ───────── */
+const CRIT_N = [1842,5640,9634,7643,97965,2700,345,891,4050,7236,5879,36017,27468,13542,42245,1260,3456,8100,729,5555,3470,8125,6413,1350];
+K.crit = {
+  self:true,
+  make(){
+    const n = pick(CRIT_N), by = pick([2,3,5,9,10]); const d = String(n).split('').map(Number), u = d[d.length-1], s = d.reduce((x,y)=>x+y,0);
+    const ans = by===2 ? u%2===0 : by===5 ? (u===0||u===5) : by===10 ? u===0 : s%by===0;
+    return {kind:'crit', n, by, d, u, s, ans, method: (by===3||by===9) ? 'sum' : 'unit', step:0, err:0, tries1:0};
+  },
+  render(q){
+    say(`Un client veut <strong>${sp(q.n)} œufs</strong> en boîtes de <strong>${q.by}</strong>, sans reste. Pas besoin de poser la division : utilise un <strong>critère de divisibilité</strong> !`);
+    return `<div class="bignum">${sp(q.n)} est-il divisible par ${q.by}&nbsp;?</div><div class="digits" id="dg"></div><div id="cz"></div>`;
+  },
+  bind(q){ K.crit.paint(q); },
+  paint(q){
+    const ds = String(sp(q.n)).split('');
+    let k = -1; const hlAll = q.step>=1 && q.method==='sum', hlU = q.step>=1 && q.method==='unit';
+    $('#dg').innerHTML = ds.map(c => { if (c==='\u00a0') return '<span class="sp"></span>'; k++; const hl = hlAll || (hlU && k===q.d.length-1); return `<span class="${hl?'hl':''}">${c}</span>`; }).join('');
+    let h = `<div class="steplbl ${q.step>0?'crit-done':''}"><b>1</b>Que faut-il regarder pour la divisibilité par ${q.by} ?</div>`;
+    h += q.step===0 ? `<div class="opts"><button class="opt" data-m="unit">Le chiffre des unités</button><button class="opt" data-m="sum">La somme des chiffres</button></div>`
+                    : `<p class="note">→ ${q.method==='unit'?'le chiffre des unités':'la somme des chiffres'}</p>`;
+    if (q.step>=1){
+      h += `<div class="steplbl ${q.step>1?'crit-done':''}"><b>2</b>${q.method==='unit' ? `Quel est le chiffre des unités de ${sp(q.n)} ?` : `Quelle est la somme des chiffres de ${sp(q.n)} ?`}</div>`;
+      h += q.step===1 ? `<div class="eq" style="margin:.2rem 0"><span class="o">${q.method==='unit'?'unités =':q.d.join(' + ')+' ='}</span><input class="inp" id="cIn" inputmode="numeric" autocomplete="off" aria-label="Réponse"></div>`
+                      : `<p class="note">→ ${q.method==='unit' ? `chiffre des unités = ${q.u}` : `${q.d.join(' + ')} = ${q.s}`}</p>`;
+    }
+    if (q.step>=2) h += `<div class="steplbl"><b>3</b>Conclusion : ${sp(q.n)} est-il divisible par ${q.by}&nbsp;?</div><div class="opts" id="concl"><button class="opt" data-v="1">Oui</button><button class="opt" data-v="0">Non</button></div>`;
+    $('#cz').innerHTML = h;
+    document.querySelectorAll('#cz .opt[data-m]').forEach(b => b.onclick = () => { if (locked) return; q.pickM = b.dataset.m; validate(); });
+    document.querySelectorAll('#cz .opt[data-v]').forEach(b => b.onclick = () => { if (locked) return; q.choice = +b.dataset.v; validate(); });
+    const ci = $('#cIn'); if (ci){ ci.focus({preventScroll:true}); ci.onkeydown = e => { if (e.key==='Enter') validate(); }; }
+  },
+  incomplete(q){ return q.step===0 ? 'Choisis ce qu\'il faut regarder.' : q.step===1 ? 'Écris ta réponse dans la case.' : 'Choisis Oui ou Non.'; },
+  check(q){
+    if (q.step===0){
+      if (!q.pickM) return null;
+      const good = q.pickM===q.method; if (!good) q.err++;
+      q.step = 1; K.crit.paint(q);
+      return {cont:true, cls: good?'ok':'hint', head: good ? 'Bon choix !' : 'Pas ce critère-là…', msg: q.method==='unit' ? `Pour ${q.by}, on regarde le <b>chiffre des unités</b>.` : `Pour ${q.by}, on regarde la <b>somme des chiffres</b> (pas seulement le dernier chiffre).`};
+    }
+    if (q.step===1){
+      const v = intOf($('#cIn').value); if (v===null) return null;
+      const want = q.method==='unit' ? q.u : q.s;
+      if (v!==want){ q.err++; q.tries1++;
+        if (q.tries1>=3){ q.step = 2; K.crit.paint(q); return {cont:true, cls:'hint', head:'Je te montre', msg: q.method==='unit' ? `Le chiffre des unités est le dernier chiffre : <b>${q.u}</b>.` : `${q.d.join(' + ')} = <b>${q.s}</b>.`}; }
+        $('#cIn').classList.add('bad'); return {cont:true, cls:'hint', head:'Pas tout à fait…', msg: q.method==='unit' ? 'Regarde le dernier chiffre du nombre.' : 'Additionne tous les chiffres un par un.'}; }
+      q.step = 2; K.crit.paint(q);
+      return {cont:true, cls:'ok', head:'Exact !', msg: q.method==='unit' ? `Chiffre des unités = ${q.u}.` : `Somme des chiffres = ${q.s}.`};
+    }
+    if (q.choice===undefined) return null;
+    const ok = (q.choice===1) === q.ans;
+    document.querySelectorAll('#concl .opt').forEach(b => { const v = +b.dataset.v; b.disabled = true; if ((v===1)===q.ans) b.classList.add('good'); else if (v===q.choice) b.classList.add('bad'); });
+    return {done:true, score: ok ? 1 : 0, msg: K.crit.why(q)};
+  },
+  why(q){
+    if (q.method==='unit'){ const u = q.u;
+      if (q.by===2) return u%2===0 ? `${u} est pair → ${sp(q.n)} est <b>divisible par 2</b>.` : `${u} est impair → ${sp(q.n)} <b>n'est pas divisible par 2</b>.`;
+      if (q.by===5) return (u===0||u===5) ? `Le chiffre des unités est ${u} → <b>divisible par 5</b>.` : `Le chiffre des unités est ${u} (ni 0 ni 5) → <b>pas divisible par 5</b>.`;
+      return u===0 ? `Le chiffre des unités est 0 → <b>divisible par 10</b>.` : `Le chiffre des unités est ${u} ≠ 0 → <b>pas divisible par 10</b>.`; }
+    return q.s % q.by===0 ? `${q.d.join(' + ')} = ${q.s}, et ${q.s} est dans la table de ${q.by} (${q.by} × ${q.s/q.by}) → <b>divisible par ${q.by}</b>.` : `${q.d.join(' + ')} = ${q.s}, et ${q.s} n'est pas dans la table de ${q.by} → <b>pas divisible par ${q.by}</b>.`;
+  },
+  solution(q){ return K.crit.why(q); },
+  label(q){ return `${sp(q.n)} divisible par ${q.by} ?`; }
+};
+
+/* ───────── modes ───────── */
+const MODES = {
+  ramassage:{name:'Le ramassage des œufs', size:'8 questions', desc:'Former des boîtes (schéma en barre), trouver quotient et reste, écrire l\'égalité.', ic:'egg',
+    gen:()=>['bar','bar','eq','bar','bar','eq','bar','eq'].map(k=>K[k].make())},
+  registre:{name:'Le registre de la ferme', size:'6 questions', desc:'Dividende, diviseur, quotient, reste… et les erreurs de Hugo.', ic:'book',
+    gen:()=>['lab','lab','hugo','lab','hugo','lab'].map(k=>K[k].make())},
+  camion:{name:'Le camion de la coopérative', size:'5 divisions', desc:'Poser la division euclidienne chiffre par chiffre, puis écrire l\'égalité.', ic:'truck',
+    gen:()=>Array.from({length:5},()=>K.pose.make())},
+  controle:{name:'Le contrôle des boîtes', size:'8 questions', desc:'Multiples, diviseurs et critères de divisibilité par 2, 3, 5, 9, 10.', ic:'check',
+    gen:()=>shuffle(['md','md','md','crit','crit','crit','crit','crit']).map(k=>K[k].make())},
+  foire:{name:'La foire agricole', size:'8 questions', desc:'Un peu de tout, mélangé : le grand concours de la ferme !', ic:'ribbon', mix:true,
+    gen:()=>shuffle(['bar','eq','lab','hugo','pose','md','crit','crit']).map(k=>K[k].make())}
+};
+const ICONS = {
+  egg:`<svg viewBox="0 0 48 48"><rect x="4" y="22" width="40" height="18" rx="3" fill="#c9b18c"/><ellipse cx="13" cy="22" rx="6" ry="8" fill="#fffaf0" stroke="#d8c39f"/><ellipse cx="24" cy="21" rx="6" ry="8" fill="#e5bd8f"/><ellipse cx="35" cy="22" rx="6" ry="8" fill="#fffaf0" stroke="#d8c39f"/></svg>`,
+  book:`<svg viewBox="0 0 48 48"><rect x="8" y="6" width="32" height="38" rx="3" fill="var(--barn)"/><rect x="12" y="10" width="24" height="30" rx="2" fill="#fffaf0"/><path d="M16 18h16M16 24h16M16 30h10" stroke="#b59a72" stroke-width="2"/><rect x="28" y="30" width="12" height="8" rx="2" fill="var(--straw)" transform="rotate(-15 34 34)"/></svg>`,
+  truck:`<svg viewBox="0 0 48 48"><rect x="2" y="14" width="28" height="20" rx="3" fill="var(--barn)"/><path d="M30 20h9l7 8v6H30z" fill="var(--barn2)"/><circle cx="11" cy="37" r="5" fill="#333"/><circle cx="37" cy="37" r="5" fill="#333"/><rect x="6" y="8" width="9" height="7" fill="#c9b18c"/><rect x="17" y="8" width="9" height="7" fill="#c9b18c"/></svg>`,
+  check:`<svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="12" fill="none" stroke="var(--wood2)" stroke-width="4"/><path d="M29 29l11 11" stroke="var(--wood2)" stroke-width="5" stroke-linecap="round"/><ellipse cx="20" cy="20" rx="5" ry="7" fill="#fffaf0" stroke="#d8c39f"/></svg>`,
+  ribbon:`<svg viewBox="0 0 48 48"><path d="M16 26l-6 18 8-4 4 7 4-14zM32 26l6 18-8-4-4 7-4-14z" fill="#fff" opacity=".85"/><circle cx="24" cy="20" r="14" fill="var(--straw)" stroke="#fff" stroke-width="3"/><text x="24" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#5a3a00" font-family="Arial">1er</text></svg>`
+};
+const WHO = [['👩‍🌾','La fermière'],['👨‍🌾','Le fermier'],['🧑‍🌾','Hugo, l\'apprenti'],['👵','Mamie Jeanne'],['🐔','Cocotte la poule']];
+
+/* ───────── moteur ───────── */
+const REC_KEY = 'mel-ex-' + FILE;
+let REC = {}; try { REC = JSON.parse(load(REC_KEY) || '{}') || {}; } catch(e) { REC = {}; }
+const starsOf = r => r>=0.9 ? 3 : r>=0.7 ? 2 : r>=0.5 ? 1 : 0;
+const geggs = n => `<span class="geggs">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
+function buildHome(){
+  const box = $('#planks'); box.innerHTML = '';
+  for (const [key,M] of Object.entries(MODES)){
+    const st = REC[key]||0;
+    const b = document.createElement('button'); b.className = 'plank' + (M.mix?' mix':'');
+    b.innerHTML = `<span class="ic">${ICONS[M.ic]}</span><span><h3>${M.name}</h3><p>${M.desc}</p></span><span class="rec">${geggs(st)}<small>${M.size}</small></span>`;
+    b.onclick = () => start(key); box.appendChild(b);
   }
 }
-
-function pbCheckBar(){
-  const p=window._cpb;
-  const bar=$('pb_cbar'),colored=bar.querySelectorAll('.cell.on').length;
-  if(colored<p.q*p.b){$('pb_fb').className='pb-fb bad';$('pb_fb').innerHTML='❌ Continue ! Il manque des groupes complets.';return;}
-  bar.classList.add('locked');
-  const cells=bar.querySelectorAll('.cell');
-  for(let i=colored;i<p.a;i++){cells[i].style.background='#fdba74';cells[i].style.color='#fff';}
-  $('pb_bar_s1').classList.add('done');
-  $('pb_fb').className='pb-fb';
-  // Show answer inputs
-  $('pb_bar_s2').style.display='';
-  $('pb_bar_s2').innerHTML=`<div class="step-box"><div class="step-title">Résultat</div>
-    <div style="display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;">
-      <span style="font-weight:600;">Groupes :</span><input class="inp" id="pb_bq" type="number" min="0" placeholder="?" autocomplete="off">
-      <span style="font-weight:600;">Reste :</span><input class="inp" id="pb_br" type="number" min="0" placeholder="?" autocomplete="off">
-      <button class="btn btn-green btn-sm" onclick="pbCheckBarAns()">Valider</button>
-    </div></div>`;
-  foc('pb_bq');addEnter(['pb_bq','pb_br'],pbCheckBarAns);
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); window.scrollTo({top:0}); }
+function start(key){ S = {key, qs:MODES[key].gen(), i:0, score:0, res:[], log:[]}; $('#modeName').textContent = MODES[key].name; $('#qtot').textContent = S.qs.length; show('play'); renderQ(); }
+function paintTrack(){ $('#track').innerHTML = S.qs.map((q,i)=>`<i class="${S.res[i]===1?'ok':S.res[i]===0?'ko':''} ${i===S.i && S.res[i]===undefined?'cur':''}" title="Question ${i+1}"></i>`).join(''); }
+function renderQ(){
+  cur = S.qs[S.i]; cur.tries = 0; cur.won = false; locked = false;
+  const w = pick(WHO); cur.who = w[1]; $('#face').textContent = w[0];
+  $('#qnum').textContent = S.i+1; $('#score').textContent = S.score;
+  const fb=$('#fb'); fb.className='fb'; fb.innerHTML='';
+  const Kd = K[cur.kind]; $('#work').innerHTML = Kd.render(cur); Kd.bind && Kd.bind(cur);
+  $('#goBtn').hidden = !!Kd.auto; $('#nextBtn').hidden = true;
+  paintTrack();
 }
-
-function pbCheckBarAns(){
-  const p=window._cpb;
-  const vq=parseInt($('pb_bq').value),vr=parseInt($('pb_br').value);
-  if(isNaN(vq)||isNaN(vr)){$('pb_fb').className='pb-fb bad';$('pb_fb').innerHTML='❌ Complète les deux réponses !';return;}
-  if(vq===p.q&&vr===p.r){
-    $('pb_bq').classList.add('ok');$('pb_br').classList.add('ok');
-    pbDone[p.id]=true;
-    $('pb_fb').className='pb-fb ok';$('pb_fb').innerHTML=`✅ ${p.a} = ${p.b} × <strong>${p.q}</strong> + <strong>${p.r}</strong> — Bravo !`;
-  } else {
-    $('pb_bq').classList.add('err');$('pb_br').classList.add('err');
-    $('pb_fb').className='pb-fb bad';$('pb_fb').innerHTML=`❌ ${p.a} = ${p.b} × <strong>${p.q}</strong> + <strong>${p.r}</strong>.`;
-    setTimeout(()=>{$('pb_bq').classList.remove('err');$('pb_br').classList.remove('err');},800);
+function feedback(cls, head, body){ const fb=$('#fb'); fb.className='fb on '+cls; fb.innerHTML=`<span class="h">${head}</span>${body||''}`; }
+function validate(){
+  if (locked) return;
+  const Kd = K[cur.kind]; const r = Kd.check(cur);
+  if (r===null){ feedback('hint','Il manque quelque chose', Kd.incomplete ? Kd.incomplete(cur) : 'Réponds avant de valider.'); return; }
+  if (r.cont){ feedback(r.cls, r.head, r.msg); return; }
+  if (r.done){
+    S.score += r.score; S.res[S.i] = r.score;
+    if (!r.score) S.log.push({label:Kd.label(cur), txt:Kd.solution(cur)});
+    else if (cur.err) S.log.push({label:Kd.label(cur), txt:'réussi à la fin, après quelques erreurs corrigées en route (point accordé)'});
+    lock(); feedback(r.score ? 'ok' : 'ko', r.score ? (cur.err ? 'Réussi ! (erreurs corrigées en route) 🥚' : pick(['Bravo, c\'est juste ! 🥚','Œuf d\'or gagné ! 🥚','Parfait ! 🥚'])) : 'Correction du fermier', r.msg); return;
   }
-}
-
-function pbCheckPosee(){
-  const p=window._cpb,steps=p._steps;let allOk=true;
-  steps.forEach((st,i)=>{
-    const elq=$('dn_'+i+'q');if(elq){elq.classList.remove('err','ok');if(parseInt(elq.value.trim(),10)===st.qi)setOk('dn_'+i+'q');else{elq.classList.add('err');allOk=false;}}
-    if(!checkDigitInputs('dn_'+i+'p',piDigits(st)))allOk=false;
-    if(!checkDigitInputs('dn_'+i+'r',riDigits(st)))allOk=false;
-  });
-  const vq=parseInt($('pb_eu_q')?.value),vr=parseInt($('pb_eu_r')?.value);
-  $('pb_eu_q')?.classList.remove('err','ok');$('pb_eu_r')?.classList.remove('err','ok');
-  if(vq===p.q)setOk('pb_eu_q');else{$('pb_eu_q')?.classList.add('err');allOk=false;}
-  if(vr===p.r)setOk('pb_eu_r');else{$('pb_eu_r')?.classList.add('err');allOk=false;}
-  if(allOk){
-    pbDone[p.id]=true;
-    $('pb_fb').className='pb-fb ok';$('pb_fb').innerHTML=`✅ ${p.a} = ${p.b} × <strong>${p.q}</strong> + <strong>${p.r}</strong> — Bravo !`;
-  } else {
-    $('pb_fb').className='pb-fb bad';$('pb_fb').innerHTML='❌ Certaines cases sont incorrectes. Vérifie et réessaie !';
+  if (r.ok){
+    cur.won = true; S.score += 1; S.res[S.i] = 1; /* comme l'ancien fichier : point acquis si la réponse finale est juste */
+    if (cur.tries) S.log.push({label:Kd.label(cur), txt:'juste au 2e essai (point accordé, erreur signalée)'});
+    Kd.mark && Kd.mark(cur,true); lock(); feedback('ok', pick(['Bravo, c\'est juste ! 🥚','Œuf d\'or gagné ! 🥚','Parfait ! 🥚']), Kd.okText ? Kd.okText(cur) : (cur.tries ? 'Bien corrigé.' : '')); return;
   }
+  cur.tries++;
+  if (!Kd.single && cur.tries<2){ Kd.mark && Kd.mark(cur,false); feedback('hint','Pas tout à fait…', r.hint||''); return; }
+  S.res[S.i]=0; S.log.push({label:Kd.label(cur), txt:Kd.solution(cur)});
+  Kd.mark && Kd.mark(cur,true); lock(); feedback('ko','Correction du fermier', Kd.solution(cur));
 }
-
-/* ═══ ENGINE ═══ */
-function sfb(type,msg){$('fb').className='fb '+type;$('fb').innerHTML=(type==='ok'?'✅ ':'❌ ')+msg;}
-function go(l){lv=l;sc=0;qi=0;qs=({1:genL1,2:genL2,3:genL3,4:genL4,5:genL5,6:genL6,7:genL7})[l]();$('badge').textContent=NAMES[l];show('S_ex');renderQ();}
-function finish(ok,msg){
-  const fb=$('fb');
-  if(ok){cq._done=true;sc++;$('scLbl').textContent=`${sc} / ${qi+1}`;fb.className='fb ok';fb.innerHTML='✅ '+(msg||'Bravo, c\'est correct !');$('nxt').style.display='';setTimeout(()=>$('nxt').focus(),200);}
-  else{cq._done=true;$('scLbl').textContent=`${sc} / ${qi+1}`;fb.className='fb bad';fb.innerHTML='❌ '+(msg||'Pas tout à fait…');$('nxt').style.display='';setTimeout(()=>$('nxt').focus(),200);}
+function lock(){ locked = true; $('#goBtn').hidden = true; $('#nextBtn').hidden = false; $('#nextBtn').textContent = S.i<S.qs.length-1 ? 'Question suivante →' : 'Voir le panier du jour →'; $('#score').textContent = S.score; paintTrack(); setTimeout(()=>$('#nextBtn').focus({preventScroll:true}),50); }
+function next(){ if (S.i<S.qs.length-1){ S.i++; renderQ(); } else finish(); }
+function finish(){
+  const n = S.qs.length, st = starsOf(S.score/n);
+  if (st > (REC[S.key]||0)){ REC[S.key]=st; store(REC_KEY, JSON.stringify(REC)); }
+  $('#endSub').textContent = MODES[S.key].name;
+  $('#endStars').innerHTML = geggs(st).replace(/^<span class="geggs">|<\/span>$/g,'');
+  $('#endEggs').innerHTML = Array.from({length:S.score},(_,i)=>`<ellipse cx="${70+(i%8)*22}" cy="${i<8?64:50}" rx="10" ry="13" fill="${i<n?'#f2c14e':'#fff'}" stroke="#c4961f" stroke-width="2"/>`).join('');
+  $('#endScore').textContent = `${S.score} / ${n} œufs d'or`;
+  $('#endMsg').textContent = st===3 ? 'Panier parfait : tu peux diriger la ferme !' : st===2 ? 'Très beau panier, quelques œufs à revoir.' : st===1 ? 'Pas mal ! Relis le carnet du fermier et recommence.' : 'Journée difficile… Relis le carnet du fermier, tu vas y arriver.';
+  $('#endList').innerHTML = S.log.length ? S.log.map(l=>`<li><b>${esc(l.label)}</b> — ${l.txt}</li>`).join('') : '<li>Aucune erreur : bravo !</li>';
+  show('end'); buildHome();
 }
-function nxtQ(){qi++;if(qi>=qs.length)showRes();else renderQ();}
-function showRes(){const tot=qs.length,pct=tot>0?Math.round(sc/tot*100):0;const tier=pct>=80?'good':pct>=50?'mid':'bad';$('rCirc').className=`rc ${tier}`;$('rPct').textContent=`${pct}%`;$('rPct').style.color=tier==='good'?'var(--green)':tier==='mid'?'var(--orange)':'var(--red)';$('rMsg').textContent=pct===100?'🎉 Parfait !':pct>=80?'👏 Très bien !':pct>=60?'👍 Bon travail !':'💪 Continue !';show('S_res');}
+$('#goBtn').onclick = validate; $('#nextBtn').onclick = next;
+$('#quitBtn').onclick = () => { show('home'); buildHome(); };
+$('#againBtn').onclick = () => start(S.key);
+$('#homeBtn').onclick = () => { show('home'); buildHome(); };
+const modal = $('#modal'); const openModal = () => { modal.classList.add('on'); $('#closeModal').focus(); };
+$('#helpBtn').onclick = openModal; $('#helpTop').onclick = openModal;
+$('#closeModal').onclick = () => modal.classList.remove('on');
+modal.onclick = e => { if (e.target===modal) modal.classList.remove('on'); };
+document.addEventListener('keydown', e => { if (e.key==='Escape') modal.classList.remove('on'); });
+buildHome();
+window.__ex = { state: () => ({S, cur, locked}), K, start, divSteps };
+})();
 </script>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:white;color:#5c67f2;text-decoration:none;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,.1);transition:all .3s;}.btn-retour-flottant:hover{transform:scale(1.05);background:#5c67f2;color:white;}@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem;}}</style>
 </body>
 </html>
