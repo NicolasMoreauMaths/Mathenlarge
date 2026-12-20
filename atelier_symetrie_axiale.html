@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Symétrie axiale — L'Atelier de géométrie | Mathenlarge</title>
+<meta name="description" content="Atelier interactif : construis le symétrique d'un point, d'un segment, d'un triangle, d'un quadrilatère ou d'un cercle par rapport à une droite, avec la règle, l'équerre et le compas.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2420'/%3E%3Cpath d='M5 25a13 13 0 0 1 22 0' stroke='%23e4572e' stroke-width='2.4' fill='none' stroke-dasharray='3 3.2'/%3E%3Cpath d='M15 8L9 25M17 8L23 25' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atelier-geo.css">
+</head>
+<body>
+<noscript><p style="padding:20px">Cet atelier a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="atelier-geo.js"></script>
+<script>
+(function(){
+'use strict';
+const {V,add,sub,mul,dot,dist,norm,dirA,rnd,pick,projLine,PR,fmt,centroid}=Atelier.geo;
+
+/* symétrique de P par rapport à l'axe (d) */
+const reflect=(ex,P)=>{const {p,d}=ex.axis;const H=projLine(P,p,d);return V(2*H.x-P.x,2*H.y-P.y);};
+const foot=(ex,P)=>projLine(P,ex.axis.p,ex.axis.d);
+const AX='<line x1="25" y1="4" x2="25" y2="46" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>';
+
+const LEVELS=[
+  {name:'Un point',desc:'Le symétrique du point A',col:'#7c3aed',n:1,
+   pic:AX+'<path d="M10 18l6 6M16 18l-6 6" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><path d="M34 18l6 6M40 18l-6 6" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un segment',desc:'Le symétrique de [AB]',col:'#2563eb',n:2,
+   pic:AX+'<path d="M8 12L18 38" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M42 12L32 38" stroke="#1f2937" stroke-width="3" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un triangle',desc:'Le symétrique de ABC',col:'#0d9488',n:3,
+   pic:AX+'<path d="M8 38L14 10 21 30z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M42 38L36 10 29 30z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un quadrilatère',desc:'Le symétrique de ABCD',col:'#d97706',n:4,
+   pic:AX+'<path d="M6 14L19 9 21 34 9 40z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M44 14L31 9 29 34 41 40z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Figure à cheval',desc:'Une figure qui traverse (d)',col:'#dc2626',n:5,
+   pic:'<line x1="6" y1="44" x2="44" y2="6" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/><path d="M10 22L22 8 34 20 26 38 12 36z M10 22L34 20" fill="#2563eb22" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/>'},
+  {name:'Un cercle',desc:'Le symétrique du cercle (C)',col:'#0891b2',circle:true,
+   pic:AX+'<circle cx="13" cy="25" r="8" stroke="#2563eb" stroke-width="2.6" fill="#2563eb22"/><circle cx="37" cy="25" r="8" stroke="#1f2937" stroke-width="2.6" opacity=".45"/>'},
+  {name:'Mode libre',desc:'Trace ce que tu veux et observe',col:'#64748b',free:true,
+   pic:AX+'<path d="M8 34c4-14 10-22 14-20" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M42 34c-4-14-10-22-14-20" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>'}
+];
+
+function gen(level,ctx){
+  const {W,H,portrait}=ctx,L=LEVELS[level-1];
+  const ang=portrait?pick([rnd(-30,30),rnd(25,55),-rnd(25,55),rnd(-8,8)]):pick([90+rnd(-10,10),rnd(55,80),-rnd(55,80),rnd(25,55),-rnd(25,55)]);
+  const d=dirA(ang),nr=V(-d.y,d.x),C=V(W/2,H/2);
+  const ex={axis:{p:add(C,mul(nr,rnd(-6,6))),d}};
+  if(L.free)return ex;
+  const side=pick([1,-1]),dmax=portrait?32:38,along=portrait?70:62;
+  const map=P=>reflect(ex,P);
+  let f;
+  if(L.circle){
+    f=Atelier.makeCircle({W,H,map,name:'I',sample:()=>add(add(ex.axis.p,mul(d,rnd(-40,40))),mul(nr,side*rnd(20,dmax)))});
+  } else {
+    const straddle=L.n===5;
+    f=Atelier.makeFig({W,H,n:L.n,map,diag:straddle?[[0,2]]:[],sepImg:straddle?15:10,
+      sample:()=>{let dd=straddle?rnd(-dmax,dmax):side*rnd(13,dmax);if(straddle&&Math.abs(dd)<7)dd=dd<0?-9:9;return add(add(ex.axis.p,mul(d,rnd(-along,along))),mul(nr,dd));},
+      ok:straddle?(pts)=>{const sd=pts.map(P=>dot(sub(P,ex.axis.p),nr));return sd.some(v=>v>7)&&sd.some(v=>v<-7);}:null});
+  }
+  if(!f)return null;
+  return Object.assign(ex,f);
+}
+
+const M=s=>`<span class="m">${s}</span>`;
+function consigne(ex){
+  switch(LEVELS[ex.level-1].free?0:ex.level){
+    case 1:return `Place le point ${M('A'+PR)}, symétrique du point ${M('A')} par rapport à la droite ${M('(d)')}.`;
+    case 2:return `Construis le segment ${M('[A'+PR+'B'+PR+']')}, symétrique du segment ${M('[AB]')} par rapport à ${M('(d)')}.`;
+    case 3:return `Construis le triangle ${M('A'+PR+'B'+PR+'C'+PR)}, symétrique du triangle ${M('ABC')} par rapport à ${M('(d)')}.`;
+    case 4:return `Construis le quadrilatère ${M('A'+PR+'B'+PR+'C'+PR+'D'+PR)}, symétrique de ${M('ABCD')} par rapport à ${M('(d)')}.`;
+    case 5:return `Construis le symétrique de la figure par rapport à ${M('(d)')}, sans oublier le segment ${M('[AC]')}.`;
+    case 6:return `Construis le cercle ${M('(C'+PR+')')}, symétrique du cercle ${M('(C)')} de centre ${M('I')} par rapport à ${M('(d)')}. Place son centre ${M('I'+PR)}.`;
+    default:return `Mode libre : trace des points, des segments, des arcs… puis affiche leur symétrique par rapport à ${M('(d)')}.`;
+  }
+}
+
+function drawGiven(ex,H){
+  const [a,b]=H.clipLine(ex.axis.p,ex.axis.d);
+  let g=H.lineS(a,b,H.C.hl,H.px(2.4));
+  const lp=add(sub(b,mul(ex.axis.d,H.px(26))),mul(V(-ex.axis.d.y,ex.axis.d.x),H.px(16)));
+  g+=H.textAt(lp,'(d)',H.C.hl,19);
+  return g;
+}
+const givenSnap=ex=>({lines:[{id:'axis',a:ex.axis.p,b:add(ex.axis.p,ex.axis.d),inf:true,hl:true,label:'(d)'}]});
+
+function pointHint(ex,v,i,step,H){
+  const q=v.T[i],P=q.src,Hf=foot(ex,P),AC=H.C.ac;let g=H.pulseAt(P);
+  if(step>=2){const dd=norm(sub(q,P)),a=sub(P,mul(dd,12)),b=add(q,mul(dd,12));g+=H.dashed(a,b);g+=`<path d="${H.rightAngle(Hf,P,ex.axis.d,H.px(10))}" fill="none" stroke="${AC}" stroke-width="${H.px(2)}"/>`;}
+  if(step>=3){g+=H.ticks(P,Hf,1,AC)+H.ticks(Hf,q,1,AC)+H.target(q);}
+  const msg=step===1?`Commence par le point ${P.label}. Avec l’équerre, trace la perpendiculaire à (d) qui passe par ${P.label} : pose un côté de l’angle droit sur (d), puis fais glisser l’équerre jusqu’à ${P.label}.`
+    :step===2?`Voici la perpendiculaire à (d) passant par ${P.label}. Mesure maintenant la distance entre ${P.label} et (d) avec la règle (ou prends-la au compas).`
+    :`${q.label} est sur la perpendiculaire, de l’autre côté de (d), à la même distance de (d) que ${P.label}. Il est dans le cercle orange : place-le précisément.`;
+  return{g,title:`Indice ${step}/3 · point ${q.label}`,msg};
+}
+function circHint(ex,v,i,step,H){
+  const c=v.circ[i];
+  return{g:H.pulseAt(V(c.cx,c.cy))+(step>=2?H.arcD({cx:c.cx,cy:c.cy,r:c.r,a0:0,sw:360}):''),title:'Indice · le cercle',
+    msg:step<2?`Le centre ${v.T[0].label} est bien placé. Le symétrique d’un cercle est un cercle de même rayon : pique le compas en ${v.T[0].label}.`
+      :`Prends le rayon du cercle (C) au compas (de I jusqu’au cercle : ${fmt(c.r)} cm), puis trace un tour complet autour de ${v.T[0].label}.`};
+}
+function correction(ex,v,H){
+  let g='',k=0;const step=1.15,Gc=centroid(v.T);
+  v.T.forEach(q=>{
+    const P=q.src,Hf=foot(ex,P),t0=k*step,nt=(k%3)+1;k++;
+    g+=H.dash(P,q,t0,H.px(1.5));
+    g+=`<g opacity="${H.op(t0+.45)}"><path d="${H.rightAngle(Hf,P,ex.axis.d,H.px(9))}" fill="none" stroke="${H.G}" stroke-width="${H.px(1.8)}"/>${H.ticks(P,Hf,nt,H.G)}${H.ticks(Hf,q,nt,H.G)}</g>`;
+    g+=`<g opacity="${H.op(t0+.8)}">${H.crossP(q,H.px(6),H.G,H.px(2.6))}${H.labelAt(q,v.T.length>1?Gc:add(q,V(1,1)),q.label,H.G)}</g>`;
+  });
+  return{g,t:k*step};
+}
+
+const tuL=(H,a,b)=>`<line class="tu-glowL" x1="${H.f2(a.x)}" y1="${H.f2(a.y)}" x2="${H.f2(b.x)}" y2="${H.f2(b.y)}" stroke-width="${H.px(16)}"/>`;
+const tuP=(H,P)=>`<circle class="tu-glow" cx="${H.f2(P.x)}" cy="${H.f2(P.y)}" r="${H.px(17)}"/>`;
+Atelier.start({
+  id:'sym-axiale',title:'Symétrie axiale',titleHtml:'Atelier <em>Symétrie axiale</em>',accent:'#e4572e',
+  tagline:'Construis le symétrique d’une figure par rapport à une droite avec la règle, l’équerre et le compas, sur ordinateur, tablette ou téléphone.',
+  classes:['6e · 5e · 4e · 3e'],instruments:['ruler','sq','cmp'],
+  heroSVG:`<defs><g id="halfB"><path d="M100 52 C 86 24, 52 14, 36 30 C 22 46, 40 70, 70 74 C 44 80, 34 104, 50 118 C 66 130, 90 112, 100 92 Z" fill="#fbcfb8" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><path d="M100 40 L 88 18" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="46" r="7" fill="#fff" stroke="#2563eb" stroke-width="2.5"/><circle cx="62" cy="102" r="5" fill="#fff" stroke="#2563eb" stroke-width="2.5"/></g></defs><use href="#halfB"/><g class="mirror-anim"><use href="#halfB" transform="matrix(-1 0 0 1 200 0)" opacity=".95"/></g><line x1="100" y1="4" x2="100" y2="146" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="7 5"/><text x="106" y="144" font-family="Fraunces,serif" font-style="italic" font-size="14" fill="#e11d48">(d)</text>`,
+  tipInstr:'L’équerre se colle sur la droite (d) et glisse le long, la règle mesure, le compas reporte les longueurs.',
+  levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
+  image:(ex,P)=>reflect(ex,P),freeBtn:'Voir le symétrique',
+  successMsg:()=>'Ta figure est exactement symétrique de la figure de départ par rapport à (d).',
+  corrText:()=>'Pour chaque point : la perpendiculaire à (d), l’angle droit, et deux longueurs égales de part et d’autre de (d). Les codages identiques montrent les longueurs égales.',
+  tuto:{name:'la symétrie axiale',instr:'sq',
+    title:'La symétrie axiale, c’est quoi ?',
+    intro:'<p>Imagine que la droite <b>(d)</b> est un <b>miroir</b>, ou la pliure d’une feuille : si tu plies la feuille le long de (d), chaque point vient se poser exactement sur son <b>symétrique</b>.</p><p>Le symétrique A′ d’un point A est donc <b>de l’autre côté</b> de (d), <b>à la même distance</b>, sur la <b>perpendiculaire</b> à (d) qui passe par A.</p>',
+    key:(ex,H)=>{const P=ex.G.pts[0],F=projLine(P,ex.axis.p,ex.axis.d),[a,b]=H.clipLine(ex.axis.p,ex.axis.d);return{pts:[add(F,mul(ex.axis.d,28)),add(F,mul(ex.axis.d,-28)),P],g:tuL(H,a,b)+tuP(H,F),title:'L’axe de symétrie (d)',
+      text:'La droite rouge <b>(d)</b> est l’<b>axe de symétrie</b> : c’est le miroir. Ton point et son symétrique seront de part et d’autre de (d), à la même distance.'};},
+    instrWhy:'Pour aller « tout droit » vers le miroir, il faut une <b>perpendiculaire</b> à (d) : c’est le travail de l’équerre.',
+    recap:'<p>A′ est le symétrique de A par rapport à (d) quand <b>(d) est la médiatrice de [AA′]</b> :</p><p>[AA′] est <b>perpendiculaire</b> à (d), et A et A′ sont <b>à la même distance</b> de (d).</p>'},
+  help:{
+    def:'<p><b>Définition :</b> le symétrique d’un point A par rapport à une droite (d) est le point A′ tel que (d) est la <b>médiatrice</b> du segment [AA′]. Si A est sur (d), son symétrique est A lui-même.</p><p><b>Propriété :</b> la symétrie axiale conserve les longueurs, les angles, l’alignement et les aires. Le symétrique d’un cercle est un cercle de même rayon.</p>',
+    illus:'<line x1="150" y1="8" x2="150" y2="142" stroke="#e11d48" stroke-width="2.5"/><text x="158" y="22" font-family="Fraunces,serif" font-style="italic" font-size="15" fill="#e11d48">(d)</text><line x1="62" y1="78" x2="238" y2="78" stroke="#9aa7b8" stroke-width="1.6"/><path d="M150 68h10v10" fill="none" stroke="#2b8a3e" stroke-width="2"/><path d="M104 72l4 12M112 72l4 12M184 72l4 12M192 72l4 12" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/><path d="M75 71l14 14M89 71l-14 14" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="70" y="62" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="17" fill="#1d4ed8">A</text><path d="M211 71l14 14M225 71l-14 14" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><text x="212" y="62" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="17" fill="#1f2937">A′</text><text x="150" y="104" font-family="Fraunces,serif" font-style="italic" font-size="13" fill="#7d6e60" text-anchor="middle">H</text>',
+    method:'<ol><li>Avec l’<b>équerre</b>, trace la perpendiculaire à (d) qui passe par A. Elle coupe (d) en un point H.</li><li>Avec la <b>règle</b> ou le <b>compas</b>, prends la longueur AH.</li><li>Reporte cette longueur de l’autre côté de (d), sur la perpendiculaire : tu obtiens A′.</li><li>Pour une figure : construis le symétrique de chaque sommet, puis relie-les dans le même ordre.</li><li>Pour un cercle : construis le symétrique I′ du centre, puis trace le cercle de centre I′ et de même rayon.</li></ol><p style="margin-top:8px;font-size:14px;color:var(--muted)">Autre méthode au compas seul : deux arcs de centres deux points de (d), passant par A, se recoupent en A′.</p>'
+  }
+});
+})();
+</script>
+</body>
+</html>

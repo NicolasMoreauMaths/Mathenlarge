@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Rotation — L'Atelier de géométrie | Mathenlarge</title>
+<meta name="description" content="Atelier interactif de 3e : construis l'image d'un point, d'un segment ou d'un triangle par une rotation de centre O, avec la règle, le compas et le rapporteur.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2420'/%3E%3Cpath d='M5 25a13 13 0 0 1 22 0' stroke='%23e4572e' stroke-width='2.4' fill='none' stroke-dasharray='3 3.2'/%3E%3Cpath d='M15 8L9 25M17 8L23 25' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atelier-geo.css">
+</head>
+<body>
+<noscript><p style="padding:20px">Cet atelier a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="atelier-geo.js"></script>
+<script>
+(function(){
+'use strict';
+const {V,add,sub,mul,dist,norm,dirA,rnd,rndi,pick,PR,fmt,centroid,rotAround,angOf,inBoard}=Atelier.geo;
+
+/* angle « écran » : positif = sens inverse des aiguilles d'une montre */
+const th=ex=>ex.ccw?ex.ang:-ex.ang;
+const rot=(ex,P)=>rotAround(P,ex.O,th(ex));
+const OD='<circle cx="25" cy="27" r="3" fill="#e11d48"/>';
+const LEVELS=[
+  {name:'Un point · 90°',desc:'Un quart de tour autour de O',col:'#7c3aed',n:1,ang:()=>90,
+   pic:OD+'<path d="M38 22l6 6M44 22l-6 6" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><path d="M20 4l6 6M26 4l-6 6" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" opacity=".45"/><path d="M40 20A16 16 0 0 0 28 10" stroke="#9aa7b8" stroke-width="1.6" fill="none" stroke-dasharray="3 3"/>'},
+  {name:'Un segment · 90°',desc:'L’image de [AB]',col:'#2563eb',n:2,ang:()=>90,
+   pic:OD+'<path d="M34 34L46 20" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M18 40L32 50" stroke="#1f2937" stroke-width="3" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un triangle · 90°',desc:'L’image de ABC',col:'#0d9488',n:3,ang:()=>90,
+   pic:OD+'<path d="M32 22L46 18 42 34z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 12L16 0 30 4z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un point · angle quelconque',desc:'Avec le rapporteur',col:'#d97706',n:1,ang:()=>pick([30,40,45,50,60,70,75,80,100,110,120,130,135,140,150]),
+   pic:OD+'<path d="M38 30l6 6M44 30l-6 6" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><path d="M33 8l6 6M39 8l-6 6" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" opacity=".45"/><path d="M33 27A8 8 0 0 0 31 21" stroke="#be185d" stroke-width="2" fill="none"/>'},
+  {name:'Un triangle · angle quelconque',desc:'Rapporteur et compas',col:'#dc2626',n:3,ang:()=>pick([40,45,50,60,70,80,100,110,120,135,150]),
+   pic:OD+'<path d="M32 30L46 28 40 42z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M30 12L40 4 42 18z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Mode libre',desc:'Choisis ta figure et observe',col:'#64748b',free:true,ang:()=>pick([60,90,120]),
+   pic:OD+'<path d="M30 40c6-6 12-8 16-6" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 36c-2-8 0-14 4-18" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>'}
+];
+
+function gen(level,ctx){
+  const {W,H}=ctx,L=LEVELS[level-1];
+  const ex={O:V(W/2+rnd(-14,14),H/2+rnd(-10,10)),ang:L.ang(),ccw:Math.random()<.6};
+  if(L.free)return ex;
+  const map=P=>rot(ex,P);
+  const a0=rnd(0,360);
+  const f=Atelier.makeFig({W,H,n:L.n,map,sepImg:10,okPt:P=>dist(P,ex.O)>16,
+    sample:()=>add(ex.O,mul(dirA(a0+rnd(-40,40)),rnd(18,50))),
+    ok:(pts,imgs)=>dist(centroid(pts),centroid(imgs))>22});
+  if(!f)return null;
+  return Object.assign(ex,f);
+}
+
+const M=s=>`<span class="m">${s}</span>`;
+const sens=ex=>ex.ccw?'dans le sens inverse des aiguilles d’une montre':'dans le sens des aiguilles d’une montre';
+function consigne(ex){
+  const r=`la rotation de centre ${M('O')} et d’angle ${M(ex.ang+'°')}, ${sens(ex)}`;
+  if(LEVELS[ex.level-1].free)return `Mode libre : trace ce que tu veux, puis affiche son image par ${r}.`;
+  const n=LEVELS[ex.level-1].n;
+  if(n===1)return `Place le point ${M('A'+PR)}, image du point ${M('A')} par ${r}.`;
+  if(n===2)return `Construis le segment ${M('[A'+PR+'B'+PR+']')}, image du segment ${M('[AB]')} par ${r}.`;
+  return `Construis le triangle ${M('A'+PR+'B'+PR+'C'+PR)}, image du triangle ${M('ABC')} par ${r}.`;
+}
+/* pastille qui rappelle l'angle et le sens, dans un coin libre de la feuille */
+function badgePos(ex){
+  const {w,h}=ex.board,c=[V(16,14),V(w-16,14),V(16,h-14),V(w-16,h-14)];
+  const pts=[ex.O].concat(ex.G?ex.G.pts:[]).concat(ex.variants?ex.variants[0].T:[]);
+  let best=c[0],bd=-1;c.forEach(p=>{const d=Math.min(...pts.map(q=>dist(p,q)));if(d>bd){bd=d;best=p;}});return best;
+}
+function drawGiven(ex,H){
+  let g=H.centerDot(ex.O,H.C.hl,'O');
+  const B=badgePos(ex),r=7,s=th(ex);
+  const a0=-30,a1=a0-s*0.9; /* arc fléché dans le sens de la rotation (repère écran : angle négatif = vers le haut) */
+  const P0=add(B,mul(dirA(a0),r)),P1=add(B,mul(dirA(a0-(ex.ccw?1:-1)*Math.min(300,Math.max(120,ex.ang*1.8))),r));
+  const sweep=ex.ccw?0:1,large=Math.max(120,ex.ang*1.8)>180?1:0;
+  const tg=norm(sub(P1,B)),tan=ex.ccw?V(tg.y,-tg.x):V(-tg.y,tg.x),hs=2.4;
+  g+=`<circle cx="${B.x}" cy="${B.y}" r="11" fill="rgba(255,255,255,.92)" stroke="#e7ddcf" stroke-width="${H.px(1)}"/>`;
+  g+=`<path d="M${P0.x} ${P0.y}A${r} ${r} 0 ${large} ${sweep} ${P1.x} ${P1.y}" fill="none" stroke="${H.C.hl}" stroke-width="1"/>`;
+  const tip=add(P1,mul(tan,hs)),b1=add(P1,mul(V(-tan.y,tan.x),hs*.6)),b2=sub(P1,mul(V(-tan.y,tan.x),hs*.6));
+  g+=`<path d="M${tip.x} ${tip.y}L${b1.x} ${b1.y}L${b2.x} ${b2.y}Z" fill="${H.C.hl}"/>`;
+  g+=`<text x="${B.x}" y="${B.y}" font-family="DM Sans,sans-serif" font-weight="800" font-size="4.2" fill="${H.C.hl}" text-anchor="middle" dominant-baseline="central">${ex.ang}°</text>`;
+  return g;
+}
+const givenSnap=ex=>({pts:[{x:ex.O.x,y:ex.O.y,label:'O'}]});
+
+function pointHint(ex,v,i,step,H){
+  const q=v.T[i],P=q.src,O=ex.O,AC=H.C.ac,r=dist(O,P);let g=H.pulseAt(P);
+  g+=H.dashed(O,P,AC,H.px(1.4));
+  if(step>=2){const d=norm(sub(q,O));g+=H.dashed(O,add(O,mul(d,r+14)));g+=H.angleArc(O,P,q,Math.min(12,r*.4),AC,H.px(2));}
+  if(step>=3){const a=angOf(sub(P,O)),b=angOf(sub(q,O));let sw=((b-a)%360+360)%360;let a0=a;if(sw>180){a0=b;sw=360-sw;}g+=H.arcD({cx:O.x,cy:O.y,r,a0,sw})+H.target(q);}
+  const msg=step===1?`Commence par le point ${P.label}. Trace le segment [O${P.label}] avec l’outil Trait.`
+    :step===2?`Pose le centre du rapporteur sur O et sa ligne de base sur [O${P.label}]. Tourne de ${ex.ang}° ${sens(ex)} : marque le point sur le bord du rapporteur, puis trace la demi-droite issue de O avec la règle.${ex.ang===90?' (Pour 90°, l’équerre marche aussi !)':''}`
+    :`${q.label} est sur cette demi-droite, à la même distance de O que ${P.label} : O${q.label} = O${P.label} = ${fmt(r)} cm. Reporte cette longueur au compas.`;
+  return{g,title:`Indice ${step}/3 · point ${q.label}`,msg};
+}
+function correction(ex,v,H){
+  let g='',k=0;const step=1.6,Gc=centroid(v.T),O=ex.O;
+  v.T.forEach(q=>{
+    const P=q.src,t0=k*step,r=dist(O,P);k++;
+    g+=H.dash(O,P,t0,H.px(1.3));
+    g+=H.dash(O,q,t0+.35,H.px(1.3));
+    g+=`<g opacity="${H.op(t0+.7)}">${H.angleArc(O,P,q,Math.min(11,r*.38),H.G,H.px(1.8),'rgba(43,138,62,.12)')}${k===1?H.textAt(add(O,mul(norm(add(norm(sub(P,O)),norm(sub(q,O)))),Math.min(11,r*.38)+H.px(14))),ex.ang+'°',H.G,13):''}</g>`;
+    const a=angOf(sub(P,O)),b=angOf(sub(q,O));let sw=((b-a)%360+360)%360,a0=a;if(sw>180){a0=b;sw=360-sw;}
+    g+=H.arcA({cx:O.x,cy:O.y,r,a0,sw},t0+.9,H.px(1.3));
+    g+=`<g opacity="${H.op(t0+1.3)}">${H.crossP(q,H.px(6),H.G,H.px(2.6))}${H.labelAt(q,v.T.length>1?Gc:add(q,V(1,1)),q.label,H.G)}</g>`;
+  });
+  return{g,t:k*step};
+}
+
+const tuL=(H,a,b)=>`<line class="tu-glowL" x1="${H.f2(a.x)}" y1="${H.f2(a.y)}" x2="${H.f2(b.x)}" y2="${H.f2(b.y)}" stroke-width="${H.px(16)}"/>`;
+const tuP=(H,P)=>`<circle class="tu-glow" cx="${H.f2(P.x)}" cy="${H.f2(P.y)}" r="${H.px(17)}"/>`;
+Atelier.start({
+  id:'rotation',title:'Rotation',titleHtml:'Atelier <em>Rotation</em>',accent:'#7c3aed',accentSoft:'#ece4fd',
+  tagline:'Fais tourner une figure autour d’un point : construis son image par une rotation avec le rapporteur, le compas et la règle.',
+  classes:['3e'],instruments:['ruler','sq','cmp','pro'],
+  heroSVG:`<circle cx="100" cy="88" r="5.5" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="90" y="110" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><path d="M120 78L170 70 160 112z" fill="#e2d7fb" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/><g style="transform-origin:100px 88px;animation:rot90 3.4s ease-in-out infinite alternate"><path d="M120 78L170 70 160 112z" fill="#fff" fill-opacity=".6" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/></g><path d="M150 58A55 55 0 0 0 96 34" stroke="#7c3aed" stroke-width="2" fill="none" stroke-dasharray="4 4"/><style>@keyframes rot90{0%,15%{transform:rotate(0);opacity:.2}70%,100%{transform:rotate(-90deg);opacity:1}}</style>`,
+  tipInstr:'Le rapporteur mesure l’angle, le compas garde la distance au centre O : les deux ensemble suffisent.',
+  levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,correction,
+  image:(ex,P)=>rot(ex,P),freeBtn:'Voir l’image',
+  successMsg:ex=>`Ta figure est l’image exacte de la figure de départ par la rotation de centre O et d’angle ${ex.ang}°.`,
+  corrText:ex=>`Pour chaque point M : le segment [OM], l’angle de ${ex.ang}° mesuré au rapporteur ${sens(ex)}, puis l’arc de centre O qui garde la longueur OM.`,
+  tuto:{name:'la rotation',instr:'pro',
+    title:'La rotation, c’est quoi ?',
+    intro:'<p>Une rotation, c’est faire <b>tourner</b> la figure autour d’un point O, d’un certain <b>angle</b>, dans un certain <b>sens</b> — comme l’aiguille d’une horloge autour de son axe.</p><p>Chaque point reste <b>à la même distance de O</b> : il se déplace sur un cercle de centre O.</p>',
+    key:(ex,H)=>{const B=badgePos(ex);return{pts:[ex.O,B],g:tuP(H,ex.O)+tuP(H,B),title:'Le centre O, l’angle et le sens',
+      text:`Le point rouge <b>O</b> est le <b>centre</b> de la rotation. L’étiquette indique l’<b>angle</b> (${ex.ang}°) et le <b>sens</b> : ${ex.ccw?'inverse des aiguilles d’une montre ↺':'celui des aiguilles d’une montre ↻'}.`};},
+    instrWhy:'Pour mesurer l’angle, il faut le <b>rapporteur</b> ; pour garder la même distance à O, la règle ou le compas.',
+    recap:'<p>M′ est l’image de M par la rotation de centre O et d’angle α quand <b>OM′ = OM</b> et que <b>l’angle MOM′ mesure α</b>, dans le sens indiqué.</p>'},
+  help:{
+    def:'<p><b>Définition :</b> l’image d’un point M par la rotation de centre O et d’angle α (dans un sens donné) est le point M′ tel que <b>OM′ = OM</b> et <b>l’angle MOM′ = α</b>, mesuré dans ce sens.</p><p><b>Propriété :</b> une rotation conserve les longueurs, les angles, l’alignement et les aires. Une rotation de 180° est une symétrie centrale.</p>',
+    illus:'<circle cx="80" cy="110" r="4.5" fill="#e11d48"/><text x="66" y="128" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><path d="M80 110L220 110M80 110L150 31" stroke="#9aa7b8" stroke-width="1.6"/><path d="M110 110A30 30 0 0 0 100 88" stroke="#be185d" stroke-width="2.2" fill="none"/><text x="118" y="96" font-family="DM Sans,sans-serif" font-weight="800" font-size="13" fill="#be185d">α</text><path d="M200 110A120 120 0 0 0 160 22" stroke="#2b8a3e" stroke-width="1.6" fill="none" stroke-dasharray="4 4"/><path d="M193 103l14 14M207 103l-14 14" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="204" y="98" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">M</text><path d="M134 24l14 14M148 24l-14 14" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><text x="152" y="24" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1f2937">M′</text>',
+    method:'<ol><li>Trace le segment [OM].</li><li>Pose le <b>rapporteur</b> : centre sur O, ligne de base sur [OM]. Repère l’angle α dans le bon sens et marque un point sur le bord.</li><li>Trace avec la <b>règle</b> la demi-droite issue de O qui passe par ce repère.</li><li>Avec le <b>compas</b> (pointe en O, écartement OM), reporte la longueur OM sur cette demi-droite : tu obtiens M′.</li><li>Pour une figure : construis l’image de chaque sommet, puis relie-les dans le même ordre.</li></ol>'
+  }
+});
+})();
+</script>
+</body>
+</html>

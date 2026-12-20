@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Triangles et droites — L'Atelier de géométrie | Mathenlarge</title>
+<meta name="description" content="Atelier interactif : construis des triangles (trois longueurs, deux longueurs et un angle, une longueur et deux angles, triangle rectangle), la médiatrice d'un segment, une hauteur et le cercle circonscrit, avec la règle, l'équerre, le compas et le rapporteur.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2420'/%3E%3Cpath d='M5 25a13 13 0 0 1 22 0' stroke='%23e4572e' stroke-width='2.4' fill='none' stroke-dasharray='3 3.2'/%3E%3Cpath d='M15 8L9 25M17 8L23 25' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atelier-geo.css">
+</head>
+<body>
+<noscript><p style="padding:20px">Cet atelier a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="atelier-geo.js"></script>
+<script>
+(function(){
+'use strict';
+const {V,add,sub,mul,dot,dist,norm,dirA,angOf,rnd,rndi,pick,PR,fmt,centroid,projLine,vAngle,inBoard,nicePoly,sortAround,mid}=Atelier.geo;
+
+const LEVELS=[
+  {name:'Trois longueurs',desc:'AB, AC et BC sont données',col:'#7c3aed',kind:'3L',cls:'6e',
+   pic:'<path d="M8 40H42" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M8 40L20 10 42 40" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linejoin="round" opacity=".45"/><path d="M12 14a18 18 0 0 1 14-4M14 6a26 26 0 0 1 12 6" stroke="#7c3aed" stroke-width="1.6" fill="none"/>'},
+  {name:'Deux longueurs, un angle',desc:'AB, AC et l’angle Â',col:'#2563eb',kind:'2L1A',cls:'6e · 5e',
+   pic:'<path d="M8 40H42" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M8 40L24 10 42 40" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linejoin="round" opacity=".45"/><path d="M18 40A10 10 0 0 0 13 31" stroke="#be185d" stroke-width="2.2" fill="none"/>'},
+  {name:'Une longueur, deux angles',desc:'AB, l’angle Â et l’angle B̂',col:'#0d9488',kind:'1L2A',cls:'5e',
+   pic:'<path d="M8 40H42" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M8 40L26 12 42 40" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linejoin="round" opacity=".45"/><path d="M17 40A9 9 0 0 0 13 32M34 40A8 8 0 0 1 38 33" stroke="#be185d" stroke-width="2.2" fill="none"/>'},
+  {name:'Triangle rectangle',desc:'Rectangle en B : l’équerre',col:'#d97706',kind:'rect',cls:'6e',
+   pic:'<path d="M8 40H38" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M8 40L38 10V40" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linejoin="round" opacity=".45"/><path d="M32 40V34H38" stroke="#2b8a3e" stroke-width="1.8" fill="none"/>'},
+  {name:'Médiatrice d’un segment',desc:'Au compas et à la règle',col:'#dc2626',kind:'med',cls:'6e',
+   pic:'<path d="M8 30H42" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M25 4V46" stroke="#1f2937" stroke-width="2.4" opacity=".45"/><path d="M19 14a14 14 0 0 1 12 0M19 40a14 14 0 0 0 12 0" stroke="#7c3aed" stroke-width="1.6" fill="none"/><path d="M14 27v6M36 27v6" stroke="#2b8a3e" stroke-width="1.6"/>'},
+  {name:'Hauteur d’un triangle',desc:'La hauteur issue de A',col:'#0891b2',kind:'haut',cls:'5e',
+   pic:'<path d="M6 40L20 8 44 40z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 8V40" stroke="#1f2937" stroke-width="2.4" opacity=".45"/><path d="M20 35h5v5" stroke="#2b8a3e" stroke-width="1.6" fill="none"/>'},
+  {name:'Cercle circonscrit',desc:'Le cercle qui passe par A, B et C',col:'#4f46e5',kind:'circ',cls:'6e · 5e',
+   pic:'<circle cx="25" cy="26" r="19" stroke="#1f2937" stroke-width="2.4" opacity=".45"/><path d="M8 34L22 7 43 30z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/><circle cx="25" cy="26" r="2" fill="#1f2937" opacity=".5"/>'},
+  {name:'Feuille libre',desc:'Tous les instruments, sans consigne',col:'#64748b',free:true,
+   pic:'<path d="M10 40L24 10 40 36" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linejoin="round"/><path d="M12 22a16 16 0 0 1 24 0" stroke="#7c3aed" stroke-width="1.8" fill="none" stroke-dasharray="3 3"/>'}
+];
+
+const lab=(P,l)=>({x:P.x,y:P.y,label:l});
+/* triangle de base : le côté [AB] est tracé, C est cherché d'un côté ou de l'autre de (AB) */
+function baseAB(ctx){
+  const {W,H,portrait}=ctx,c=portrait?rndi(40,60):rndi(48,72),u=dirA(rnd(-18,18)),M=V(W/2+rnd(-12,12),H/2+rnd(-6,6));
+  const A=sub(M,mul(u,c/2)),B=add(M,mul(u,c/2));return{A,B,u,n:V(-u.y,u.x),c};
+}
+function variantsC(ctx,A,B,Cs){
+  const {W,H}=ctx;
+  if(!Cs.every(C=>inBoard(C,W,H,9)))return null;
+  if(!Cs.every(C=>vAngle(B,A,C)>=24&&vAngle(A,B,C)>=24&&vAngle(A,C,B)>=24))return null;
+  return Cs.map(C=>({T:[Object.assign(lab(C,'C'),{anchor:centroid([A,B,C])})],req:[{a:A,b:C,name:'[AC]'},{a:B,b:C,name:'[BC]'}],poly:[[A,B,C]]}));
+}
+function niceTriangle(ctx,o){
+  const {W,H}=ctx;
+  for(let t=0;t<300;t++){
+    const G=V(W/2+rnd(-15,15),H/2+rnd(-8,8));let pts=[];
+    for(let i=0;i<3;i++)pts.push(add(G,mul(dirA(rnd(0,360)),rnd(22,ctx.portrait?42:50))));
+    pts=sortAround(pts);
+    if(!nicePoly(pts,{side:30,amin:o&&o.amin||32,amax:o&&o.amax||125,area:700}))continue;
+    if(!pts.every(p=>inBoard(p,W,H,12)))continue;
+    return pts;
+  }
+  return null;
+}
+function circumcenter(A,B,C){
+  const d=2*(A.x*(B.y-C.y)+B.x*(C.y-A.y)+C.x*(A.y-B.y));
+  const a2=A.x*A.x+A.y*A.y,b2=B.x*B.x+B.y*B.y,c2=C.x*C.x+C.y*C.y;
+  return V((a2*(B.y-C.y)+b2*(C.y-A.y)+c2*(A.y-B.y))/d,(a2*(C.x-B.x)+b2*(A.x-C.x)+c2*(B.x-A.x))/d);
+}
+
+function gen(level,ctx){
+  const L=LEVELS[level-1],{W,H}=ctx;
+  if(L.free)return{kind:'free'};
+  const ex={kind:L.kind};
+  if(['3L','2L1A','1L2A','rect'].includes(L.kind)){
+    const {A,B,u,n,c}=baseAB(ctx);
+    ex.G={pts:[lab(A,'A'),lab(B,'B')],edges:[[0,1]]};ex.c=c;
+    let Cs;
+    if(L.kind==='3L'){
+      const al=rnd(38,95),b0=rnd(34,ctx.portrait?58:66),C0=add(A,mul(add(mul(u,Math.cos(al*Math.PI/180)),mul(n,Math.sin(al*Math.PI/180))),b0));
+      const b=Math.round(dist(A,C0)),a=Math.round(dist(B,C0));
+      if(a+b<=c+6||Math.abs(a-b)>=c-6)return null;
+      const x=(b*b-a*a+c*c)/(2*c),y=Math.sqrt(b*b-x*x);
+      Cs=[add(add(A,mul(u,x)),mul(n,y)),sub(add(A,mul(u,x)),mul(n,y))];Object.assign(ex,{a,b});
+    } else if(L.kind==='2L1A'){
+      const al=rndi(30,120),b=rndi(32,ctx.portrait?56:64),r=al*Math.PI/180;
+      Cs=[1,-1].map(s=>add(A,mul(add(mul(u,Math.cos(r)),mul(n,s*Math.sin(r))),b)));Object.assign(ex,{al,b});
+    } else if(L.kind==='1L2A'){
+      const al=rndi(30,80),be=rndi(30,80);if(al+be>140)return null;
+      const r=al*Math.PI/180,b=c*Math.sin(be*Math.PI/180)/Math.sin((al+be)*Math.PI/180);
+      Cs=[1,-1].map(s=>add(A,mul(add(mul(u,Math.cos(r)),mul(n,s*Math.sin(r))),b)));Object.assign(ex,{al,be});
+    } else {
+      const bc=rndi(25,ctx.portrait?52:50);Cs=[add(B,mul(n,bc)),sub(B,mul(n,bc))];Object.assign(ex,{bc});
+    }
+    const vs=variantsC(ctx,A,B,Cs);if(!vs)return null;
+    ex.variants=vs;return ex;
+  }
+  if(L.kind==='med'){
+    const {A,B,n,c}=baseAB(ctx);
+    ex.G={pts:[lab(A,'A'),lab(B,'B')],edges:[[0,1]]};ex.c=c;
+    const M=mid(A,B);
+    ex.variants=[{lines:[{p:M,d:n,through:M,minLen:30,name:'la médiatrice de [AB]',label:'(d)'}]}];
+    return ex;
+  }
+  const pts=niceTriangle(ctx,L.kind==='haut'?{amax:Math.random()<.3?140:85}:{amax:118});if(!pts)return null;
+  const [A,B,C]=pts;
+  ex.G={pts:[lab(A,'A'),lab(B,'B'),lab(C,'C')],edges:[[0,1],[1,2],[2,0]],polys:[[A,B,C]]};
+  if(L.kind==='haut'){
+    const d=norm(sub(C,B)),Hf=projLine(A,B,d);
+    if(dist(A,Hf)<18)return null;
+    if(!inBoard(Hf,W,H,8))return null;
+    const tB=dot(sub(Hf,B),d),out=tB<0||tB>dist(B,C);
+    if(out&&Math.min(dist(Hf,B),dist(Hf,C))<6)return null;
+    ex.out=out;ex.Hf=Hf;
+    ex.variants=[{T:[Object.assign(lab(Hf,'H'),{anchor:A})],req:[{a:A,b:Hf,name:'[AH]'}]}];
+    return ex;
+  }
+  /* cercle circonscrit */
+  const O=circumcenter(A,B,C),R=dist(O,A);
+  if(R>(ctx.portrait?60:62)||!inBoard(V(O.x-R,O.y-R),W,H,3)||!inBoard(V(O.x+R,O.y+R),W,H,3))return null;
+  ex.variants=[{T:[lab(O,'O')],circ:[{cx:O.x,cy:O.y,r:R,name:'circonscrit',label:'(C)'}]}];
+  return ex;
+}
+
+const M_=s=>`<span class="m">${s}</span>`;
+const cm=mm=>fmt(mm)+' cm';
+function consigne(ex){
+  const D=s=>`<span class="data">${s}</span>`;
+  switch(ex.kind){
+    case '3L':return `Construis le triangle ${M_('ABC')} tel que ${M_('AB = '+cm(ex.c))}, ${M_('AC = '+cm(ex.b))} et ${M_('BC = '+cm(ex.a))}.${D('Le côté [AB] est déjà tracé.')}`;
+    case '2L1A':return `Construis le triangle ${M_('ABC')} tel que ${M_('AB = '+cm(ex.c))}, ${M_('AC = '+cm(ex.b))} et ${M_('BÂC = '+ex.al+'°')}.${D('Le côté [AB] est déjà tracé.')}`;
+    case '1L2A':return `Construis le triangle ${M_('ABC')} tel que ${M_('AB = '+cm(ex.c))}, ${M_('BÂC = '+ex.al+'°')} et ${M_('AB\u0302C = '+ex.be+'°')}.${D('Le côté [AB] est déjà tracé.')}`;
+    case 'rect':return `Construis le triangle ${M_('ABC')} rectangle en ${M_('B')} tel que ${M_('AB = '+cm(ex.c))} et ${M_('BC = '+cm(ex.bc))}.${D('Le côté [AB] est déjà tracé.')}`;
+    case 'med':return `Trace la médiatrice du segment ${M_('[AB]')}.${D('Utilise le compas et la règle (ou la règle et l’équerre).')}`;
+    case 'haut':return `Trace la hauteur issue de ${M_('A')} dans le triangle ${M_('ABC')} : le segment ${M_('[AH]')}, où ${M_('H')} est sur la droite ${M_('(BC)')}. Place le point ${M_('H')}.`;
+    case 'circ':return `Construis le cercle circonscrit au triangle ${M_('ABC')}. Place son centre ${M_('O')}.${D('Il passe par les trois sommets.')}`;
+    default:return 'Feuille libre : règle, équerre, compas et rapporteur sont à ta disposition. Aucune construction n’est vérifiée.';
+  }
+}
+
+function pointHint(ex,v,i,step,H){
+  const q=v.T[i],AC=H.C.ac;let g='',msg='',t='';
+  const [A,B,C]=ex.G.pts;
+  const arcAt=(c,P,r,s)=>H.arcD({cx:c.x,cy:c.y,r,a0:angOf(sub(P,c))-(s||22),sw:2*(s||22)});
+  const ray=(O,P)=>{const d=norm(sub(P,O));return H.dashed(O,add(P,mul(d,14)));};
+  switch(ex.kind){
+    case '3L':
+      t=`Indice ${step}/3 · point C`;
+      g=arcAt(A,q,ex.b);if(step>=2)g+=arcAt(B,q,ex.a);if(step>=3)g+=H.target(q);
+      msg=step===1?`C est à ${cm(ex.b)} de A : règle l’écartement du compas sur ${cm(ex.b)}, pique en A et trace un arc.`:step===2?`C est aussi à ${cm(ex.a)} de B : trace un deuxième arc de centre B et de rayon ${cm(ex.a)}.`:`C est à l’intersection des deux arcs. Place-le, puis trace [AC] et [BC].`;break;
+    case '2L1A':
+      t=`Indice ${step}/3 · point C`;
+      g=H.angleArc(A,B,q,9,AC,H.px(2))+ray(A,q);if(step>=2)g+=arcAt(A,q,ex.b);if(step>=3)g+=H.target(q);
+      msg=step===1?`Place le centre du rapporteur sur A et sa ligne de base sur [AB]. Lis la graduation qui part de B et marque ${ex.al}°, puis trace la demi-droite issue de A.`:step===2?`Sur cette demi-droite, place C à ${cm(ex.b)} de A (règle ou compas).`:`C est dans le cercle orange. Trace ensuite [AC] et [BC].`;break;
+    case '1L2A':
+      t=`Indice ${step}/3 · point C`;
+      g=H.angleArc(A,B,q,9,AC,H.px(2))+ray(A,q);if(step>=2)g+=H.angleArc(B,A,q,9,AC,H.px(2))+ray(B,q);if(step>=3)g+=H.target(q);
+      msg=step===1?`Rapporteur centré sur A, ligne de base sur [AB] : marque ${ex.al}° et trace la demi-droite issue de A.`:step===2?`Recommence en B : rapporteur centré sur B, ligne de base sur [AB], marque ${ex.be}° du même côté, et trace la demi-droite issue de B.`:`C est l’intersection des deux demi-droites.`;break;
+    case 'rect':
+      t=`Indice ${step}/3 · point C`;
+      {const d=norm(sub(q,B));g=H.dashed(sub(B,mul(d,10)),add(q,mul(d,12)))+`<path d="${H.rightAngle(B,A,d,H.px(10))}" fill="none" stroke="${AC}" stroke-width="${H.px(2)}"/>`;}
+      if(step>=2)g+=arcAt(B,q,ex.bc);if(step>=3)g+=H.target(q);
+      msg=step===1?`Le triangle est rectangle en B : avec l’équerre, trace la perpendiculaire à (AB) passant par B.`:step===2?`Sur cette perpendiculaire, place C à ${cm(ex.bc)} de B.`:`C est dans le cercle orange. Trace ensuite [AC] et [BC].`;break;
+    case 'haut':
+      t=`Indice ${step}/3 · point H`;
+      {const d=norm(sub(C,B));const [a,b]=H.clipLine(B,d);g=H.pulseAt(A)+H.lineS(a,b,'rgba(228,87,46,.45)',H.px(1.3),`stroke-dasharray="${H.px(3)} ${H.px(4)}"`);
+       if(step>=2)g+=H.dashed(A,add(q,mul(norm(sub(q,A)),10)))+`<path d="${H.rightAngle(q,A,d,H.px(9))}" fill="none" stroke="${AC}" stroke-width="${H.px(2)}"/>`;if(step>=3)g+=H.target(q);}
+      msg=step===1?`La hauteur issue de A passe par A et est perpendiculaire à la droite (BC).${ex.out?' Ici, il faut prolonger le côté [BC] : trace la droite (BC) avec la règle.':''}`:step===2?`Pose un côté de l’angle droit de l’équerre sur (BC), puis fais-la glisser jusqu’à A. Trace la perpendiculaire.`:`H est le point où la perpendiculaire coupe (BC). Place H puis trace le segment [AH].`;break;
+    case 'circ':
+      t=`Indice ${step}/3 · centre O`;
+      {const md=(P,Q)=>{const m=mid(P,Q),dd=norm(sub(Q,P)),n=V(-dd.y,dd.x);const [a,b]=H.clipLine(m,n);return H.dashed(a,b,AC,H.px(1.4));};
+       g=step>=2?md(A,B)+md(B,C):'';if(step>=3)g+=H.target(q);}
+      msg=step===1?`Le centre du cercle circonscrit est à la même distance des trois sommets : c’est le point de concours des médiatrices des côtés.`:step===2?`Trace les médiatrices de deux côtés, par exemple [AB] et [BC] (deux arcs de part et d’autre de chaque côté, puis la règle).`:`O est l’intersection des médiatrices : place-le, puis trace le cercle de centre O qui passe par A.`;break;
+  }
+  return{g,title:t,msg};
+}
+function lineHint(ex,v,i,step,H){
+  const [A,B]=ex.G.pts,r=ex.c*.68,M=mid(A,B),l=v.lines[i],AC=H.C.ac;
+  const n=l.d,h=Math.sqrt(r*r-(ex.c/2)**2),P=add(M,mul(n,h)),Q=sub(M,mul(n,h));
+  const arc=(c,X)=>H.arcD({cx:c.x,cy:c.y,r,a0:angOf(sub(X,c))-14,sw:28});
+  let g=arc(A,P)+arc(A,Q)+arc(B,P)+arc(B,Q);
+  if(step>=2){const [a,b]=H.clipLine(M,n);g+=H.dashed(a,b)+H.ticks(A,M,1,AC)+H.ticks(M,B,1,AC);}
+  return{g,title:`Indice ${step}/2 · la médiatrice`,msg:step<2?`Écarte le compas de plus de la moitié de AB (par exemple ${cm(r)}). Trace deux arcs de centre A, de part et d’autre de [AB], puis deux arcs de centre B avec le même écartement.`
+    :`Les arcs se coupent en deux points : la médiatrice est la droite qui passe par ces deux points. Trace-la avec la règle (crayon ✎ ou outil Trait).`};
+}
+function circHint(ex,v,i,step,H){
+  const c=v.circ[i];
+  return{g:H.pulseAt(V(c.cx,c.cy))+(step>=2?H.arcD({cx:c.cx,cy:c.cy,r:c.r,a0:0,sw:360}):''),title:'Indice · le cercle',
+    msg:step<2?`Le centre O est bien placé. Pique le compas en O et pose le crayon sur A : l’écartement est OA.`:`Fais un tour complet : le cercle doit passer par A, B et C.`};
+}
+function correction(ex,v,H){
+  let g='',t=0;const G=H.G,q=v.T[0],[A,B,C]=ex.G.pts;
+  const arcAt=(c,P,r,t0,s)=>H.arcA({cx:c.x,cy:c.y,r,a0:angOf(sub(P,c))-(s||18),sw:2*(s||18)},t0,H.px(1.4));
+  const ray=(O,P,t0)=>{const d=norm(sub(P,O));return H.dash(O,add(P,mul(d,10)),t0,H.px(1.2));};
+  const ang=(S,P,Q,val,t0)=>`<g opacity="${H.op(t0)}">${H.angleArc(S,P,Q,9,G,H.px(1.8),'rgba(43,138,62,.12)')}${H.textAt(add(S,mul(norm(add(norm(sub(P,S)),norm(sub(Q,S)))),9+H.px(16))),val+'°',G,12)}</g>`;
+  const ptC=(P,t0)=>`<g opacity="${H.op(t0)}">${H.crossP(P,H.px(6),G,H.px(2.6))}${H.labelAt(P,ex.G.pts.length>2?centroid(ex.G.pts):centroid([A,B,P]),P.label,G)}</g>`;
+  switch(ex.kind){
+    case '3L':g+=arcAt(A,q,ex.b,0)+arcAt(B,q,ex.a,.7)+ptC(q,1.4);t=1.8;break;
+    case '2L1A':g+=ang(A,B,q,ex.al,0)+ray(A,q,.4)+arcAt(A,q,ex.b,1)+ptC(q,1.6);t=2;break;
+    case '1L2A':g+=ang(A,B,q,ex.al,0)+ray(A,q,.35)+ang(B,A,q,ex.be,.9)+ray(B,q,1.25)+ptC(q,1.9);t=2.3;break;
+    case 'rect':{const d=norm(sub(q,B));g+=`<g opacity="${H.op(0)}"><path d="${H.rightAngle(B,A,d,H.px(10))}" fill="none" stroke="${G}" stroke-width="${H.px(2)}"/></g>`+ray(B,q,.3)+arcAt(B,q,ex.bc,.9)+ptC(q,1.5);t=1.9;break;}
+    case 'med':{const r=ex.c*.68,M=mid(A,B),n=v.lines[0].d,h=Math.sqrt(r*r-(ex.c/2)**2),P=add(M,mul(n,h)),Q=sub(M,mul(n,h));
+      g+=arcAt(A,P,r,0,14)+arcAt(A,Q,r,.3,14)+arcAt(B,P,r,.7,14)+arcAt(B,Q,r,1,14);
+      g+=`<g opacity="${H.op(1.5)}">${H.crossP(P,H.px(4),G,H.px(2))}${H.crossP(Q,H.px(4),G,H.px(2))}${H.ticks(A,M,1,G)}${H.ticks(M,B,1,G)}<path d="${H.rightAngle(M,A,n,H.px(8))}" fill="none" stroke="${G}" stroke-width="${H.px(1.6)}"/></g>`;t=1.9;break;}
+    case 'haut':{const d=norm(sub(C,B));if(ex.out){const [a,b]=H.clipLine(B,d);g+=H.dash(a,b,0,H.px(1.1));}
+      g+=`<g opacity="${H.op(.6)}"><path d="${H.rightAngle(q,A,d,H.px(9))}" fill="none" stroke="${G}" stroke-width="${H.px(1.8)}"/></g>`+ptC(q,1);t=1.4;break;}
+    case 'circ':{const md=(P,Q,t0)=>{const m=mid(P,Q),dd=norm(sub(Q,P)),n=V(-dd.y,dd.x);const [a,b]=H.clipLine(m,n);return H.dash(a,b,t0,H.px(1.2))+`<g opacity="${H.op(t0+.3)}">${H.ticks(P,m,1,G)}${H.ticks(m,Q,1,G)}</g>`;};
+      g+=md(A,B,0)+md(B,C,.6)+md(A,C,1.2)+ptC(q,1.8);t=2.2;break;}
+  }
+  return{g,t};
+}
+
+const tuL=(H,a,b)=>`<line class="tu-glowL" x1="${H.f2(a.x)}" y1="${H.f2(a.y)}" x2="${H.f2(b.x)}" y2="${H.f2(b.y)}" stroke-width="${H.px(16)}"/>`;
+const tuP=(H,P)=>`<circle class="tu-glow" cx="${H.f2(P.x)}" cy="${H.f2(P.y)}" r="${H.px(17)}"/>`;
+Atelier.start({
+  id:'triangles',title:'Triangles et droites',titleHtml:'Atelier <em>Triangles</em>',accent:'#b45309',accentSoft:'#fbeacc',
+  tagline:'Construis des triangles à partir de longueurs et d’angles, trace la médiatrice d’un segment, une hauteur et le cercle circonscrit, avec les vrais instruments.',
+  classes:['6e · 5e'],instruments:['ruler','sq','cmp','pro'],
+  heroSVG:`<path d="M28 124H172" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/><path d="M28 124L84 34 172 124" stroke="#1f2937" stroke-width="3" fill="none" stroke-linejoin="round" stroke-dasharray="260" style="animation:drawT 3.2s ease-in-out infinite alternate"/><path d="M54 52a76 76 0 0 1 52-10M74 22a106 106 0 0 1 50 24" stroke="#7c3aed" stroke-width="2.2" fill="none"/><circle cx="84" cy="34" r="4" fill="#e4572e"/><text x="16" y="142" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">A</text><text x="174" y="142" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">B</text><text x="78" y="24" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1f2937">C</text><style>@keyframes drawT{0%,15%{stroke-dashoffset:260}70%,100%{stroke-dashoffset:0}}</style>`,
+  tipInstr:'Compas pour les longueurs, rapporteur pour les angles, équerre pour les angles droits : chaque instrument s’aimante sur les points et les droites.',
+  levels:LEVELS,gen,consigne,pointHint,lineHint,circHint,correction,
+  successMsg:(ex)=>({'3L':'Ton triangle a exactement les trois longueurs demandées.','2L1A':'Ton triangle a les bonnes longueurs et le bon angle.','1L2A':'Ton triangle a le bon côté et les deux bons angles.','rect':'Ton triangle est bien rectangle en B, avec les bonnes longueurs.','med':'Ta droite est bien la médiatrice de [AB] : elle est perpendiculaire à [AB] et passe par son milieu.','haut':'[AH] est bien la hauteur issue de A : elle est perpendiculaire à (BC).','circ':'Ton cercle passe exactement par A, B et C : c’est le cercle circonscrit.'})[ex.kind],
+  corrText:(ex)=>({'3L':'Deux arcs de cercle : l’un de centre A et de rayon AC, l’autre de centre B et de rayon BC. C est à leur intersection (il y a deux solutions symétriques par rapport à (AB)).','2L1A':'L’angle mesuré au rapporteur depuis [AB], puis la longueur AC reportée sur la demi-droite.','1L2A':'Les deux angles mesurés au rapporteur, en A et en B : C est à l’intersection des deux demi-droites.','rect':'La perpendiculaire à (AB) en B (équerre), puis la longueur BC reportée au compas.','med':'Deux arcs de même rayon de centre A et deux de centre B : la médiatrice passe par leurs deux points d’intersection.','haut':'La perpendiculaire à (BC) passant par A : elle coupe (BC) en H.','circ':'Les médiatrices des côtés se coupent en O, centre du cercle circonscrit, qui passe par les trois sommets.'})[ex.kind],
+  hintOrder:['pt','line','circ','seg'],
+  tuto:{name:'la construction d’un triangle',instr:'cmp',
+    title:'Construire un triangle aux instruments',
+    intro:'<p>Pour construire un triangle, on trace d’abord un côté (ici, il est déjà tracé), puis on cherche le <b>troisième sommet</b>.</p><p>Quand on connaît les trois longueurs, le sommet C est à la fois à la bonne distance de A et à la bonne distance de B : on le trouve avec deux <b>arcs de cercle</b>.</p>',
+    fig:ex=>`Le côté <b>[AB]</b> est déjà tracé, en bleu. Il te reste à trouver le sommet <b>C</b>, sachant que <b>AC = ${fmt(ex.b)} cm</b> et <b>BC = ${fmt(ex.a)} cm</b>.`,
+    instrWhy:'Le <b>compas</b> trace tous les points situés à une même distance d’un point : c’est exactement ce qu’il faut.',
+    place:ex=>`<ol style="margin:6px 0 0 18px"><li>Compas : pointe en A, écartement <b>${fmt(ex.b)} cm</b>, trace un arc.</li><li>Pointe en B, écartement <b>${fmt(ex.a)} cm</b>, trace un arc qui coupe le premier.</li><li>Place <b>C</b> à l’intersection (outil Point), puis trace [AC] et [BC] (outil Trait).</li></ol>`,
+    recap:'<p>Avec trois longueurs : <b>deux arcs de cercle</b>, centrés sur les extrémités du côté déjà tracé. Leur point d’intersection est le troisième sommet.</p><p>Vérifie toujours que la plus grande longueur est plus petite que la somme des deux autres !</p>'},
+  help:{
+    def:'<p><b>Construire un triangle</b> : on trace d’abord un côté, puis on cherche le troisième sommet avec le compas (longueurs), le rapporteur (angles) ou l’équerre (angle droit). Souvent, il y a deux solutions, symétriques par rapport au premier côté.</p><p><b>Médiatrice</b> d’un segment : la droite perpendiculaire au segment en son milieu. Tout point de la médiatrice est à égale distance des extrémités.</p><p><b>Hauteur</b> issue d’un sommet : la droite qui passe par ce sommet et qui est perpendiculaire au côté opposé.</p>',
+    illus:'<path d="M40 120H220" stroke="#2563eb" stroke-width="3"/><path d="M40 120L110 30 220 120" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linejoin="round"/><path d="M80 40a90 90 0 0 1 56-8M98 14a120 120 0 0 1 50 30" stroke="#7c3aed" stroke-width="1.8" fill="none"/><text x="26" y="138" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">A</text><text x="224" y="138" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1d4ed8">B</text><text x="104" y="22" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#1f2937">C</text><path d="M110 30V120" stroke="#9aa7b8" stroke-width="1.4" stroke-dasharray="4 4"/><path d="M110 112h8v8" stroke="#2b8a3e" stroke-width="1.8" fill="none"/>',
+    method:'<ol><li><b>Trois longueurs</b> : arc de centre A et de rayon AC, arc de centre B et de rayon BC ; C est à l’intersection.</li><li><b>Un angle</b> : centre du rapporteur sur le sommet, ligne de base sur le côté ; lis la graduation qui part de 0 sur ce côté, marque l’angle, trace la demi-droite.</li><li><b>Angle droit</b> : pose un côté de l’angle droit de l’équerre sur la droite et fais-la glisser jusqu’au point.</li><li><b>Médiatrice</b> : avec un même écartement (plus grand que la moitié du segment), deux arcs de centre A et deux de centre B ; trace la droite qui passe par leurs intersections.</li><li><b>Cercle circonscrit</b> : son centre est l’intersection des médiatrices ; son rayon est la distance du centre à un sommet.</li></ol>'
+  }
+});
+})();
+</script>
+</body>
+</html>

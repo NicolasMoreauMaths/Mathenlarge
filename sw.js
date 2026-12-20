@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v185';
+const CACHE_NAME = 'mathenlarge-v186';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -19,8 +19,6 @@ const URLS_TO_CACHE = [
   "3eme_ch11_lecon1.html",
   "3eme_ch12_exercice1.html",
   "3eme_ch12_exercice2.html",
-  "3eme_ch12_exerciseur1.html",
-  "3eme_ch12_exerciseur2.html",
   "3eme_ch12_lecon1.html",
   "3eme_ch12_lecon2.html",
   "3eme_ch13_exercice1.html",
@@ -134,10 +132,7 @@ const URLS_TO_CACHE = [
   "3eme_ch8_exercice3.html",
   "3eme_ch8_exercice4.html",
   "3eme_ch8_exerciseur1.html",
-  "3eme_ch8_exerciseur2.html",
-  "3eme_ch8_exerciseur3.html",
   "3eme_ch8_exerciseur4.html",
-  "3eme_ch8_exerciseur5.html",
   "3eme_ch8_lecon1.html",
   "3eme_ch8_lecon2.html",
   "3eme_ch8_lecon3.html",
@@ -157,7 +152,6 @@ const URLS_TO_CACHE = [
   "4eme_ch11_lecon1.html",
   "4eme_ch12_exercice1.html",
   "4eme_ch12_exerciseur1.html",
-  "4eme_ch12_exerciseur2.html",
   "4eme_ch12_lecon1.html",
   "4eme_ch13_exercice1.html",
   "4eme_ch13_exercice2.html",
@@ -252,8 +246,6 @@ const URLS_TO_CACHE = [
   "4eme_ch6_exercice2.html",
   "4eme_ch6_exercice3.html",
   "4eme_ch6_exerciseur1.html",
-  "4eme_ch6_exerciseur2.html",
-  "4eme_ch6_exerciseur3.html",
   "4eme_ch6_lecon1.html",
   "4eme_ch6_lecon2.html",
   "4eme_ch7_exercice1.html",
@@ -290,7 +282,6 @@ const URLS_TO_CACHE = [
   "5eme_ch11_exerciseur4.html",
   "5eme_ch11_lecon1.html",
   "5eme_ch12_exercice1.html",
-  "5eme_ch12_exerciseur1.html",
   "5eme_ch12_lecon1.html",
   "5eme_ch13_exercice1.html",
   "5eme_ch13_exercice2.html",
@@ -346,7 +337,6 @@ const URLS_TO_CACHE = [
   "5eme_ch3_lecon1.html",
   "5eme_ch4_exercice1.html",
   "5eme_ch4_exerciseur1.html",
-  "5eme_ch4_exerciseur2.html",
   "5eme_ch4_lecon1.html",
   "5eme_ch5_exercice1.html",
   "5eme_ch5_exercice2.html",
@@ -362,7 +352,6 @@ const URLS_TO_CACHE = [
   "5eme_ch6_lecon1.html",
   "5eme_ch7_exercice1.html",
   "5eme_ch7_exercice2.html",
-  "5eme_ch7_exerciseur1.html",
   "5eme_ch7_lecon1.html",
   "5eme_ch8_exercice1.html",
   "5eme_ch8_exercice2.html",
@@ -377,6 +366,15 @@ const URLS_TO_CACHE = [
   "5eme_ch9_exerciseur3.html",
   "5eme_ch9_exerciseur4.html",
   "5eme_ch9_lecon1.html",
+  "ateliers_geometrie.html",
+  "atelier_symetrie_axiale.html",
+  "atelier_symetrie_centrale.html",
+  "atelier_translation.html",
+  "atelier_rotation.html",
+  "atelier_homothetie.html",
+  "atelier_triangles.html",
+  "atelier-geo.css",
+  "atelier-geo.js",
   "data.js",
   "imprimer.js",
   "sauvegarde.js"
@@ -384,7 +382,7 @@ const URLS_TO_CACHE = [
 
 // Fichiers nécessitant une stratégie Network First
 function isNetworkFirst(url) {
-  return url.endsWith('.html') || url.endsWith('.js');
+  return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css');
 }
 
 // Installation : mise en cache initiale
@@ -416,7 +414,7 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Fetch : Network First pour .html et .js, Cache First pour le reste
+// Fetch : Network First pour .html, .js et .css, Cache First pour le reste
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
@@ -432,7 +430,7 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(() =>
-          caches.match(event.request)
+          caches.match(event.request, { ignoreSearch: true })
             .then(cached => cached || caches.match('./index.html'))
         )
     );

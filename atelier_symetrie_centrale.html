@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Symétrie centrale — L'Atelier de géométrie | Mathenlarge</title>
+<meta name="description" content="Atelier interactif : construis le symétrique d'un point, d'un segment, d'un triangle, d'un quadrilatère ou d'un cercle par rapport à un point, avec la règle et le compas.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a2420'/%3E%3Cpath d='M5 25a13 13 0 0 1 22 0' stroke='%23e4572e' stroke-width='2.4' fill='none' stroke-dasharray='3 3.2'/%3E%3Cpath d='M15 8L9 25M17 8L23 25' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="atelier-geo.css">
+</head>
+<body>
+<noscript><p style="padding:20px">Cet atelier a besoin de JavaScript pour fonctionner.</p></noscript>
+<script src="atelier-geo.js"></script>
+<script>
+(function(){
+'use strict';
+const {V,add,sub,mul,dist,norm,dirA,rnd,pick,PR,fmt,centroid}=Atelier.geo;
+
+/* symétrique de P par rapport au point O : O est le milieu de [PP′] */
+const sym=(ex,P)=>V(2*ex.O.x-P.x,2*ex.O.y-P.y);
+const OD='<circle cx="25" cy="25" r="3" fill="#e11d48"/>';
+const LEVELS=[
+  {name:'Un point',desc:'Le symétrique du point A',col:'#7c3aed',n:1,
+   pic:OD+'<path d="M8 12l6 6M14 12l-6 6" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round"/><path d="M36 32l6 6M42 32l-6 6" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round" opacity=".45"/><path d="M11 15L39 35" stroke="#9aa7b8" stroke-width="1.4" stroke-dasharray="3 3"/>'},
+  {name:'Un segment',desc:'Le symétrique de [AB]',col:'#2563eb',n:2,
+   pic:OD+'<path d="M6 20L18 8" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><path d="M44 30L32 42" stroke="#1f2937" stroke-width="3" stroke-linecap="round" opacity=".45"/>'},
+  {name:'Un triangle',desc:'Le symétrique de ABC',col:'#0d9488',n:3,
+   pic:OD+'<path d="M6 18L18 6 20 20z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M44 32L32 44 30 30z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Un quadrilatère',desc:'Le symétrique de ABCD',col:'#d97706',n:4,
+   pic:OD+'<path d="M5 12L17 5 21 18 9 21z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round"/><path d="M45 38L33 45 29 32 41 29z" stroke="#1f2937" fill="none" stroke-width="2.6" stroke-linejoin="round" opacity=".45"/>'},
+  {name:'Autour du centre',desc:'Le centre O est dans la figure',col:'#dc2626',around:true,
+   pic:'<path d="M12 14L36 10 40 30 16 38z" fill="#2563eb22" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/>'+OD},
+  {name:'Un cercle',desc:'Le symétrique du cercle (C)',col:'#0891b2',circle:true,
+   pic:OD+'<circle cx="13" cy="15" r="8" stroke="#2563eb" stroke-width="2.6" fill="#2563eb22"/><circle cx="37" cy="35" r="8" stroke="#1f2937" stroke-width="2.6" opacity=".45"/>'},
+  {name:'Mode libre',desc:'Trace ce que tu veux et observe',col:'#64748b',free:true,
+   pic:OD+'<path d="M6 22c4-12 10-16 14-14" stroke="#1f2937" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M44 28c-4 12-10 16-14 14" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>'}
+];
+function inPoly(P,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a.y>P.y)!==(b.y>P.y)&&P.x<(b.x-a.x)*(P.y-a.y)/(b.y-a.y)+a.x)c=!c;}return c;}
+
+function gen(level,ctx){
+  const {W,H}=ctx,L=LEVELS[level-1];
+  const ex={O:V(W/2+rnd(-12,12),H/2+rnd(-10,10))};
+  if(L.free)return ex;
+  const map=P=>sym(ex,P);
+  let f;
+  if(L.circle)f=Atelier.makeCircle({W,H,map,name:'I',sample:()=>add(ex.O,mul(dirA(rnd(0,360)),rnd(24,48)))});
+  else if(L.around)f=Atelier.makeFig({W,H,n:4,map,diag:[[1,3]],sepImg:5,minD:16,
+      sample:()=>add(ex.O,mul(dirA(rnd(0,360)),rnd(14,36))),
+      ok:pts=>{if(!inPoly(ex.O,pts))return false;const m=centroid(pts);return dist(m,ex.O)>5;}});
+  else f=Atelier.makeFig({W,H,n:L.n,map,sepImg:12,
+      okPt:P=>dist(P,ex.O)>12,
+      sample:()=>{const a=ex.side==null?(ex.side=rnd(0,360)):ex.side;return add(ex.O,mul(dirA(a+rnd(-55,55)),rnd(14,52)));},
+      ok:(pts,imgs)=>{/* la figure et son image ne se chevauchent pas */const c1=centroid(pts),c2=centroid(imgs);return dist(c1,c2)>30;}});
+  if(!f)return null;
+  delete ex.side;
+  return Object.assign(ex,f);
+}
+
+const M=s=>`<span class="m">${s}</span>`;
+function consigne(ex){
+  switch(LEVELS[ex.level-1].free?0:ex.level){
+    case 1:return `Place le point ${M('A'+PR)}, symétrique du point ${M('A')} par rapport au point ${M('O')}.`;
+    case 2:return `Construis le segment ${M('[A'+PR+'B'+PR+']')}, symétrique du segment ${M('[AB]')} par rapport au point ${M('O')}.`;
+    case 3:return `Construis le triangle ${M('A'+PR+'B'+PR+'C'+PR)}, symétrique du triangle ${M('ABC')} par rapport au point ${M('O')}.`;
+    case 4:return `Construis le quadrilatère ${M('A'+PR+'B'+PR+'C'+PR+'D'+PR)}, symétrique de ${M('ABCD')} par rapport au point ${M('O')}.`;
+    case 5:return `Construis le symétrique de la figure par rapport au point ${M('O')}, sans oublier le segment ${M('[BD]')}.`;
+    case 6:return `Construis le cercle ${M('(C'+PR+')')}, symétrique du cercle ${M('(C)')} de centre ${M('I')} par rapport au point ${M('O')}. Place son centre ${M('I'+PR)}.`;
+    default:return `Mode libre : trace des points, des segments, des arcs… puis affiche leur symétrique par rapport au point ${M('O')}.`;
+  }
+}
+const drawGiven=(ex,H)=>H.centerDot(ex.O,H.C.hl,'O');
+const givenSnap=ex=>({pts:[{x:ex.O.x,y:ex.O.y,label:'O'}]});
+
+function pointHint(ex,v,i,step,H){
+  const q=v.T[i],P=q.src,O=ex.O,AC=H.C.ac;let g=H.pulseAt(P);
+  if(step>=2){const dd=norm(sub(q,P));g+=H.dashed(sub(P,mul(dd,10)),add(q,mul(dd,12)));}
+  if(step>=3){g+=H.ticks(P,O,1,AC)+H.ticks(O,q,1,AC)+H.target(q);}
+  const msg=step===1?`Commence par le point ${P.label}. Le point O doit être le milieu du segment [${P.label}${q.label}] : ${q.label} est sur la droite (${P.label}O).`
+    :step===2?`Trace la droite (${P.label}O) avec la règle : pose la règle sur ${P.label}, tourne-la jusqu’à O, puis trace avec ✎. Prends ensuite la longueur ${P.label}O au compas.`
+    :`Reporte la longueur ${P.label}O de l’autre côté de O : ${q.label} est à ${fmt(dist(P,O))} cm de O. Il est dans le cercle orange.`;
+  return{g,title:`Indice ${step}/3 · point ${q.label}`,msg};
+}
+function circHint(ex,v,i,step,H){
+  const c=v.circ[i];
+  return{g:H.pulseAt(V(c.cx,c.cy))+(step>=2?H.arcD({cx:c.cx,cy:c.cy,r:c.r,a0:0,sw:360}):''),title:'Indice · le cercle',
+    msg:step<2?`Le centre ${v.T[0].label} est bien placé. Le symétrique d’un cercle est un cercle de même rayon : pique le compas en ${v.T[0].label}.`
+      :`Prends le rayon du cercle (C) au compas (${fmt(c.r)} cm), puis fais un tour complet autour de ${v.T[0].label}.`};
+}
+function correction(ex,v,H){
+  let g='',k=0;const step=1.25,Gc=centroid(v.T),O=ex.O;
+  v.T.forEach(q=>{
+    const P=q.src,t0=k*step,nt=(k%3)+1;k++;
+    const r=dist(O,q),a=Math.atan2(q.y-O.y,q.x-O.x)*180/Math.PI;
+    g+=H.dash(P,q,t0,H.px(1.5));
+    g+=H.arcA({cx:O.x,cy:O.y,r,a0:a-14,sw:28},t0+.4,H.px(1.4));
+    g+=`<g opacity="${H.op(t0+.6)}">${H.ticks(P,O,nt,H.G)}${H.ticks(O,q,nt,H.G)}</g>`;
+    g+=`<g opacity="${H.op(t0+.9)}">${H.crossP(q,H.px(6),H.G,H.px(2.6))}${H.labelAt(q,v.T.length>1?Gc:add(q,V(1,1)),q.label,H.G)}</g>`;
+  });
+  return{g,t:k*step};
+}
+
+const tuL=(H,a,b)=>`<line class="tu-glowL" x1="${H.f2(a.x)}" y1="${H.f2(a.y)}" x2="${H.f2(b.x)}" y2="${H.f2(b.y)}" stroke-width="${H.px(16)}"/>`;
+const tuP=(H,P)=>`<circle class="tu-glow" cx="${H.f2(P.x)}" cy="${H.f2(P.y)}" r="${H.px(17)}"/>`;
+Atelier.start({
+  id:'sym-centrale',title:'Symétrie centrale',titleHtml:'Atelier <em>Symétrie centrale</em>',accent:'#0d9488',accentSoft:'#d5f2ee',
+  tagline:'Construis le symétrique d’une figure par rapport à un point : le centre de symétrie est le milieu de chaque segment qui relie un point à son image.',
+  classes:['5e · 4e · 3e'],instruments:['ruler','sq','cmp'],
+  heroSVG:`<g><path d="M34 40L84 26 92 66 48 78z" fill="#bfe9e2" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/></g><g style="transform-origin:100px 75px;animation:rot180 3.6s ease-in-out infinite alternate"><path d="M34 40L84 26 92 66 48 78z" fill="#ffffff" fill-opacity=".55" stroke="#1f2937" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/></g><path d="M34 40L166 110M84 26L116 124" stroke="#9aa7b8" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="100" cy="75" r="5.5" fill="#e11d48" stroke="#fff" stroke-width="2"/><text x="108" y="70" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48">O</text><style>@keyframes rot180{0%,15%{transform:rotate(0deg);opacity:.2}70%,100%{transform:rotate(180deg);opacity:1}}</style>`,
+  tipInstr:'La règle trace la droite qui passe par un point et par O, le compas reporte la longueur de l’autre côté de O.',
+  levels:LEVELS,gen,consigne,drawGiven,givenSnap,pointHint,circHint,correction,
+  image:(ex,P)=>sym(ex,P),freeBtn:'Voir le symétrique',legendGiven:'figure de départ',
+  successMsg:()=>'Ta figure est exactement symétrique de la figure de départ par rapport au point O : elle a fait un demi-tour autour de O.',
+  corrText:()=>'Pour chaque point : la droite qui passe par le point et par O, puis la même longueur reportée de l’autre côté de O au compas. O est le milieu de chaque segment.',
+  tuto:{name:'la symétrie centrale',instr:'cmp',
+    title:'La symétrie centrale, c’est quoi ?',
+    intro:'<p>Une symétrie centrale, c’est un <b>demi-tour</b> autour d’un point O, comme une roue qui tourne de 180°.</p><p>Le symétrique A′ d’un point A est sur la droite (AO), <b>de l’autre côté de O</b>, <b>à la même distance</b> : O est le <b>milieu</b> de [AA′].</p>',
+    key:(ex,H)=>({pts:[ex.O],g:tuP(H,ex.O),title:'Le centre de symétrie O',
+      text:'Le point rouge <b>O</b> est le <b>centre de symétrie</b> : c’est autour de lui que la figure fait son demi-tour. Il sera le milieu de chaque segment qui relie un point à son symétrique.'}),
+    instrWhy:'Pour reporter la longueur AO de l’autre côté de O, le plus précis est le <b>compas</b>.',
+    recap:'<p>A′ est le symétrique de A par rapport à O quand <b>O est le milieu de [AA′]</b> :</p><p>A, O et A′ sont <b>alignés</b>, et <b>OA′ = OA</b>.</p>'},
+  help:{
+    def:'<p><b>Définition :</b> le symétrique d’un point A par rapport à un point O est le point A′ tel que O est le <b>milieu</b> du segment [AA′]. Le symétrique de O est O lui-même.</p><p><b>Propriété :</b> la symétrie centrale correspond à un demi-tour autour de O. Elle conserve les longueurs, les angles, l’alignement et les aires ; elle transforme une droite en une droite parallèle.</p>',
+    illus:'<line x1="40" y1="110" x2="260" y2="40" stroke="#9aa7b8" stroke-width="1.6"/><circle cx="150" cy="75" r="5" fill="#e11d48"/><text x="150" y="98" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="16" fill="#e11d48" text-anchor="middle">O</text><path d="M74 92l14 14M88 92l-14 14" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/><text x="70" y="86" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="17" fill="#1d4ed8">A</text><path d="M212 44l14 14M226 44l-14 14" stroke="#1f2937" stroke-width="3" stroke-linecap="round"/><text x="230" y="44" font-family="Fraunces,serif" font-style="italic" font-weight="600" font-size="17" fill="#1f2937">A′</text><path d="M110 80l4 12M118 78l4 12" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/><path d="M178 60l4 12M186 57l4 12" stroke="#2b8a3e" stroke-width="2" stroke-linecap="round"/>',
+    method:'<ol><li>Avec la <b>règle</b>, trace la droite (AO).</li><li>Avec le <b>compas</b>, prends la longueur AO (pointe en O, crayon en A).</li><li>Reporte cette longueur de l’autre côté de O, sur la droite : tu obtiens A′.</li><li>Pour une figure : construis le symétrique de chaque sommet, puis relie-les dans le même ordre.</li><li>Pour un cercle : construis le symétrique I′ du centre, puis trace le cercle de centre I′ et de même rayon.</li></ol>'
+  }
+});
+})();
+</script>
+</body>
+</html>
