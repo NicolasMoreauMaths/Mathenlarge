@@ -261,7 +261,7 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
       <div class="ph">✦ Choisis ton étage ✦</div>
       <div id="fbtns"></div>
     </nav>
-    <button class="help-btn" id="helpBtn"><span class="ic">📖</span><span><b>Le règlement de l'immeuble</b><small>Rappel : lire les signes, calculer de gauche à droite, regrouper montées et descentes.</small></span></button>
+    <button class="help-btn" id="helpBtn"><span class="ic">📖</span><span><b>Le règlement de l'immeuble</b><small>Rappel : lire les signes, regrouper montées et descentes, conclure.</small></span></button>
   </section>
 
   <section id="play" class="hidden">
@@ -304,6 +304,7 @@ const KEY='mel-ex-4eme_ch4_exerciseur3';
 const S = n => n>0 ? '+'+n : n<0 ? '−'+(-n) : '0';
 const P = n => n===0 ? '0' : '('+S(n)+')';
 const sum = a => a.reduce((x,y)=>x+y,0);
+const regroup = t => [...t.filter(x=>x>0),...t.filter(x=>x<0)].map(S).join(' ');
 const C = n => n>0?'u':n<0?'d':'';
 function parseRel(s){ s=String(s).replace(/\s/g,'').replace(/[−–—]/g,'-').replace(/^\((.*)\)$/,'$1'); if(!/^[+-]?\d+$/.test(s)) return NaN; return parseInt(s,10); }
 const flName = n => n===0 ? 'le rez-de-chaussée (0)' : n>0 ? `l'étage ${n}` : `le sous-sol ${n}`.replace('-','−');
@@ -323,7 +324,7 @@ paintTheme();
 /* modes */
 const MODES={
   A:{n:8, name:'Le trajet simple', btn:'1', desc:'Deux nombres : lis les signes et trouve l’étage d’arrivée.', ex:'−3 + 8   ·   4 − 9'},
-  B:{n:6, name:'Plusieurs arrêts', btn:'2', desc:'3 ou 4 nombres : calcule de gauche à droite, arrêt par arrêt.', ex:'−2 + 7 − 9 + 3'},
+  B:{n:6, name:'Plusieurs arrêts', btn:'2', desc:'3 ou 4 nombres : regroupe les montées et les descentes, puis trouve l’étage.', ex:'−2 + 7 − 9 + 3'},
   C:{n:6, name:'Le grand regroupement', btn:'3', desc:'Longs calculs : regroupe les montées et les descentes.', ex:'5 − 8 + 12 − 3 − 7 + 4'}
 };
 function best(m){ const v=parseInt(store(KEY+'-'+m)||'',10); return isNaN(v)?null:v; }
@@ -336,9 +337,9 @@ renderMenu();
 /* génération */
 const sgn=()=>Math.random()<.5?-1:1;
 function genA(){ let a,b; do{ a=rnd(1,9)*sgn(); b=rnd(2,9)*sgn(); }while(Math.abs(a+b)>12 || a+b===a); return {terms:[a,b]}; }
-function genB(){ for(;;){ const n=rnd(3,4); const t=[rnd(1,9)*sgn()]; for(let i=1;i<n;i++) t.push(rnd(2,9)*sgn());
-  let s=0, ok=true; const part=[]; t.forEach(x=>{ s+=x; part.push(s); if(Math.abs(s)>11) ok=false; });
-  if(ok && t.some(x=>x<0) && t.slice(1).some(x=>x>0) && part.slice(1).every((p,i)=>p!==part[i])) return {terms:t,part}; } }
+function genB(){ for(;;){ const n=rnd(3,4); const t=[]; for(let i=0;i<n;i++) t.push(rnd(1,7)*sgn());
+  const su=sum(t.filter(x=>x>0)), sd=sum(t.filter(x=>x<0));
+  if(su>0 && sd<0 && su<=11 && -sd<=11 && sum(t)!==0) return {terms:t}; } }
 function genC(){ for(;;){ const n=rnd(5,6); const t=[]; for(let i=0;i<n;i++) t.push(rnd(1,15)*sgn());
   const pos=t.filter(x=>x>0).length; if(pos>=2 && n-pos>=2 && Math.abs(sum(t))<=30) return {terms:t}; } }
 function makeSeries(m){ const g={A:genA,B:genB,C:genC}[m]; const qs=[],seen=new Set(); while(qs.length<MODES[m].n){ const q=g(); const k=q.terms.join(','); if(seen.has(k)) continue; seen.add(k); q.res=sum(q.terms); qs.push(q); } return qs; }
@@ -402,40 +403,69 @@ function checkA(){
   finishQ(ok, ok?`<div class="fb ok"><h4>🛎️ Bon étage !</h4>L'ascenseur part de ${S(t[0])}, ${t[1]>0?'monte':'descend'} de ${Math.abs(t[1])} et arrive à ${flName(cur.res)}.<div class="calc">${chain}</div></div>`
      : `<div class="fb ko"><h4>Mauvais étage</h4>${errA(v)}<div class="calc">${chain}</div></div>`, v);
 }
-/* mode B : arrêt par arrêt */
+/* mode B : regroupement guidé, puis trajet sur l'immeuble */
 function loadB(){
-  const t=cur.terms, [lo,hi]=floorsFor(cur.part); building(lo,hi);
-  cur.k=1; cur.first=true;
-  $('#cbody').innerHTML=`<div class="order"><span class="av">🧑‍🔧</span><span>Le technicien fait plusieurs arrêts. On calcule <b>de gauche à droite</b> : touche l'étage atteint après chaque nombre.</span></div>
-    <div class="expr" id="exprB">${writtenHTML(t)}</div>
-    <div class="prompt" id="prompt"></div>
-    <div id="trail" class="reading"></div>
-    <div class="actions" id="act"><button class="ghost" id="hintBtn">💡 Lire les signes</button></div>
-    <div id="hint"></div><div id="fb"></div>`;
-  $('#hintBtn').onclick=()=>{ $('#hint').innerHTML=reading(t); };
-  requestAnimationFrame(()=>{ moveCab(t[0]); $(`.fl[data-f="${t[0]}"]`).classList.add('mark'); stepB(); });
-  $$('.fl').forEach(e=>e.classList.add('can'));
-  onFloor=pickB;
+  const t=cur.terms, su=sum(t.filter(x=>x>0)), sd=sum(t.filter(x=>x<0));
+  const [lo,hi]=floorsFor([su,cur.res]); building(lo,hi);
+  cur.place=t.map(()=>null); cur.phase=1; sel=null;
+  $('#cbody').innerHTML=`<div class="order"><span class="av">🧑‍🔧</span><span>Le technicien a noté ses déplacements. Pour trouver son étage d'arrivée, on <b>regroupe</b> les montées et les descentes.</span></div>
+    <div class="expr">${writtenHTML(t)}</div>
+    <div class="prompt" id="prompt">① Glisse chaque nombre (ou touche-le puis touche une colonne) : le signe <b>devant</b> le nombre lui appartient.</div>
+    <div class="chips" id="pool">${t.map((x,i)=>`<span class="chip" data-i="${i}" tabindex="0" role="button" aria-label="${S(x)}">${S(x)}</span>`).join('')}</div>
+    <div class="bins"><div class="bin u" data-b="u"><h4><span class="u">▲ Montées</span></h4><div class="in"></div><div class="tot hidden">Total : <input id="tu" autocomplete="off" placeholder="+?" aria-label="Total des montées"></div></div>
+      <div class="bin d" data-b="d"><h4><span class="d">▼ Descentes</span></h4><div class="in"></div><div class="tot hidden">Total : <input id="td" autocomplete="off" placeholder="−?" aria-label="Total des descentes"></div></div></div>
+    <div class="inrow hidden" id="resRow"><span>${written(t)} =</span><input id="ans" autocomplete="off" placeholder="?" aria-label="Résultat"></div>
+    <div class="actions" id="act"><button class="go" id="val">Valider le tri ✓</button></div>
+    <div id="step"></div><div id="fb"></div>`;
+  $$('.chip').forEach(ch=>dragify(ch));
+  $$('.bin').forEach(b=>b.onclick=()=>{ if(sel && cur.phase===1) drop(sel,b); });
+  requestAnimationFrame(()=>moveCab(0));
+  $('#val').onclick=checkB;
 }
-function stepB(){
-  const t=cur.terms, k=cur.k;
-  $$('#exprB .t').forEach((e,i)=>{ e.classList.toggle('now',i===k); e.classList.toggle('done',i<k); });
-  $('#prompt').innerHTML=`Arrêt ${k} : on est à <b>${S(cur.part[k-1])}</b>, puis <span class="${C(t[k])}">${t[k]>0?'+ '+t[k]+' (on monte)':'− '+(-t[k])+' (on descend)'}</span>. Touche l'étage atteint.`;
-}
-function pickB(f,el){
-  const t=cur.terms, k=cur.k, want=cur.part[k];
-  if(f===want){ el.classList.add('good'); setTimeout(()=>el.classList.remove('good'),600); }
-  else { cur.errs.push({k,f,want}); el.classList.add('bad'); setTimeout(()=>el.classList.remove('bad'),900);
-    $('#fb').innerHTML=`<div class="fb ko">Non : de ${S(cur.part[k-1])}, ${t[k]>0?'monter':'descendre'} de ${Math.abs(t[k])} mène à <b>${S(want)}</b> (pas ${S(f)}). On continue !</div>`; }
-  locked=true; moveCab(want);
-  $('#trail').innerHTML+=`<span class="rt ${C(t[k])}">${S(cur.part[k-1])} ${t[k]>0?'+':'−'} ${Math.abs(t[k])} = ${S(want)}</span>`;
-  setTimeout(()=>{ locked=false; if(f===want) $('#fb').innerHTML=''; cur.k++;
-    if(cur.k>=t.length){ locked=true; $$('#exprB .t').forEach(e=>e.classList.remove('now','done')); $('#prompt').innerHTML='';
-      const ok=!cur.errs.some(e=>e.k===t.length-1); /* réussi si l'arrivée est juste */ const chain=`${written(t)} = <b>${S(cur.res)}</b>`;
-      $('#act').classList.add('hidden');
-      finishQ(ok, ok?`<div class="fb ok"><h4>🛎️ ${cur.errs.length?'Bonne arrivée !':'Tous les arrêts sont justes !'}</h4>${cur.errs.length?'Attention aux arrêts en rouge : lis bien le signe <b>devant</b> chaque nombre. ':''}<div class="calc">${chain}</div></div>`:`<div class="fb ko"><h4>Trajet terminé avec ${cur.errs.length} erreur${cur.errs.length>1?'s':''}</h4>Lis bien le signe <b>devant</b> chaque nombre : + on monte, − on descend.<div class="calc">${chain}</div></div>`, ok?cur.res:null, true);
-    } else stepB();
-  }, reduce?50:650);
+function checkB(){
+  const t=cur.terms, su=sum(t.filter(x=>x>0)), sd=sum(t.filter(x=>x<0));
+  if(cur.phase===1){
+    if(cur.place.some(p=>p===null)){ $('#step').innerHTML='<div class="fb ko">Place tous les nombres dans une colonne avant de valider.</div>'; return; }
+    let bad=0; $$('.chip').forEach(ch=>{ const i=+ch.dataset.i, good=(t[i]>0?'u':'d'); if(cur.place[i]!==good){ bad++; ch.classList.add('bad'); $(`.bin[data-b="${good}"] .in`).appendChild(ch); } else ch.classList.add('good'); });
+    if(bad) cur.errs.push('tri');
+    $('#step').innerHTML=bad?`<div class="fb ko">${bad} nombre${bad>1?'s étaient mal placés':' était mal placé'} (en rouge) : je l'ai remis dans la bonne colonne. « − 8 » est une descente, « + 8 » une montée.</div>`:'';
+    cur.phase=2; $$('.bin .tot').forEach(e=>e.classList.remove('hidden'));
+    $('#pool').classList.add('hidden');
+    $('#prompt').innerHTML='② Calcule le total de chaque colonne.';
+    $('#val').textContent='Valider les totaux ✓';
+    ['#tu','#td'].forEach(id=>$(id).addEventListener('keydown',e=>{ if(e.key==='Enter') $('#val').click(); }));
+    setTimeout(()=>{ const n=$('#tu'); if(n) n.focus({preventScroll:true}); },50); return;
+  }
+  if(cur.phase===2){
+    const vu=parseRel($('#tu').value), vd=parseRel($('#td').value);
+    if(isNaN(vu)||isNaN(vd)){ $('#step').innerHTML='<div class="fb ko">Remplis les deux totaux avec des nombres entiers (ex. <b>+9</b>, <b>−7</b>).</div>'; return; }
+    const okU=vu===su, okD=vd===sd; $('#tu').classList.add(okU?'ok':'ko'); $('#td').classList.add(okD?'ok':'ko'); $('#tu').disabled=$('#td').disabled=true;
+    if(!okU||!okD) cur.errs.push('totaux');
+    let msg=''; if(!okU) msg+=`Montées : ${t.filter(x=>x>0).map(S).join(' ')} = <b class="u">${S(su)}</b>. `; if(!okD) msg+=`Descentes : ${t.filter(x=>x<0).map(S).join(' ')} = <b class="d">${S(sd)}</b>. `;
+    if(!okD && vd===-sd) msg+='Le total des descentes est <b>négatif</b>. ';
+    $('#step').innerHTML=msg?`<div class="fb ko">${msg}On continue avec les bons totaux.</div>`:'';
+    cur.phase=3; $('#resRow').classList.remove('hidden');
+    $('#prompt').innerHTML=`③ L'ascenseur part du rez-de-chaussée, <span class="u">monte de ${su}</span> puis <span class="d">descend de ${-sd}</span> : ${S(su)} − ${-sd} = ? Touche l'étage d'arrivée (ou écris-le).`;
+    $('#val').textContent='Valider l’arrivée ✓';
+    animTrip([0,su]);
+    $$('.fl').forEach(e=>e.classList.add('can'));
+    onFloor=(f,el)=>{ $$('.fl').forEach(e=>e.classList.remove('pick')); el.classList.add('pick'); $('#ans').value=S(f); };
+    $('#ans').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#val').click(); });
+    return;
+  }
+  if(cur.phase!==3 || locked) return;
+  const v=parseRel($('#ans').value);
+  if(isNaN(v)){ $('#step').innerHTML='<div class="fb ko">Touche un étage ou écris un nombre entier (ex. <b>−4</b>).</div>'; return; }
+  locked=true; cur.phase=4; const ok=v===cur.res; /* réussi si l'arrivée est juste */
+  $('#ans').disabled=true; $('#ans').classList.add(ok?'ok':'ko'); $('#act').classList.add('hidden'); onFloor=null;
+  if(!ok) cur.errs.push('arrivée');
+  clearMarks(); const mine=$(`.fl[data-f="${v}"]`); if(!ok && mine) mine.classList.add('bad');
+  const chain=`Montées : <span class="u">${S(su)}</span> · Descentes : <span class="d">${S(sd)}</span><div class="calc">${written(t)} = ${regroup(t)} = ${S(su)} − ${-sd} = <b>${S(cur.res)}</b></div>`;
+  animTrip([su,cur.res],()=>{ const g=$(`.fl[data-f="${cur.res}"]`); if(g) g.classList.add('good'); });
+  const other=cur.errs.filter(e=>e!=='arrivée');
+  let tip=''; if(!ok){ if(v===-cur.res) tip='Erreur de <b>signe</b> : le résultat a le signe du plus grand total (en distance à zéro). '; else tip='On soustrait les distances à zéro et on garde le signe du total le plus grand. '; }
+  $('#step').innerHTML='';
+  finishQ(ok, ok?`<div class="fb ok"><h4>🛎️ Bonne arrivée !</h4>${other.length?'À revoir : '+other.join(', ')+' (corrigé en rouge). ':''}${chain}</div>`:`<div class="fb ko"><h4>Mauvais étage</h4>${tip}${chain}</div>`, v);
 }
 /* mode C : regroupement (glisser-déposer ou toucher) */
 let sel=null;
@@ -491,7 +521,7 @@ function checkC(){
   if(!okR && vr===-cur.res) tips.push('Le résultat a le signe du plus grand total (en distance à zéro).');
   const max=Math.max(su,-sd)||1;
   const bars=`<div class="bars"><div class="bar" style="width:${su/max*100}%;background:var(--up)"></div><div class="bar" style="width:${-sd/max*100}%;background:var(--dn)"></div></div>`;
-  const chain=`Montées : ${t.filter(x=>x>0).map(S).join(' ')} = <span class="u">${S(su)}</span><br>Descentes : ${t.filter(x=>x<0).map(S).join(' ')} = <span class="d">${S(sd)}</span><br><span class="calc">${written(t)} = ${S(su)} ${sd<0?'− '+(-sd):''} = <b>${S(cur.res)}</b></span>`;
+  const chain=`Montées : ${t.filter(x=>x>0).map(S).join(' ')} = <span class="u">${S(su)}</span><br>Descentes : ${t.filter(x=>x<0).map(S).join(' ')} = <span class="d">${S(sd)}</span><br><span class="calc">${written(t)} = ${regroup(t)} = ${S(su)} ${sd<0?'− '+(-sd):''} = <b>${S(cur.res)}</b></span>`;
   const ok=okU&&okD&&okR; /* le tri n'est qu'une aide : seules les sommes et le résultat comptent */
   finishQ(ok, ok?`<div class="fb ok"><h4>📋 ${cur.errs.length?'Calculs justes !':'Rapport parfait !'}</h4>${cur.errs.length?'Le tri contenait une erreur (corrigée en rouge). ':''}${chain}${bars}</div>`:`<div class="fb ko"><h4>Il y a des erreurs dans le rapport</h4>${tips.join(' ')}<div>${chain}</div>${bars}</div>`, vr);
 }
@@ -510,7 +540,7 @@ function finish(){
   $('#endStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
   $('#endMsg').textContent= st===3?'Parfait : tu lis les signes comme un pro !': st>=1?'Bon travail. Revois les lignes en rouge ci-dessous.':'Relis le règlement (📖) : le signe devant un nombre lui appartient.';
   $('#recap').innerHTML=results.map(r=>{ const q=r.q; let e='';
-    if(!r.ok||(r.q.errs&&r.q.errs.length)){ if(mode==='B') e=' · erreur'+(q.errs.length>1?'s':'')+' aux arrêts '+q.errs.map(x=>x.k).join(', '); else if(mode==='C') e=' · à revoir : '+q.errs.join(', '); else e=' · tu as répondu '+S(r.user); }
+    if(!r.ok||(r.q.errs&&r.q.errs.length)){ if(mode==='B'||mode==='C') e=' · à revoir : '+q.errs.join(', '); else e=' · tu as répondu '+S(r.user); }
     return `<li><span class="k ${r.ok?'ok':'ko'}">${r.ok?'✔':'✘'}</span><span>${written(q.terms)} = <b>${S(q.res)}</b><small style="color:var(--ink3)">${e}</small></span></li>`; }).join('');
   show('end'); renderMenu(); if(st===3) confetti();
 }
@@ -525,9 +555,9 @@ function guide(){
   <p>Dans un calcul sans parenthèses, chaque nombre est précédé de son signe (le premier peut ne pas en avoir : il est alors positif).</p>
   <div class="ex"><span class="u">4</span> <span class="d">− 8</span> <span class="u">+ 3</span> = (+4) + (−8) + (+3)</div>
   <p>C'est l'écriture simplifiée d'une somme de nombres relatifs (comme pour les jetons : 4 jetons +, 8 jetons −, 3 jetons +).</p>
-  <h3>2. Calculer de gauche à droite</h3>
-  <p>On part du premier nombre, puis on <span class="u">monte</span> pour un nombre positif et on <span class="d">descend</span> pour un nombre négatif : 4 − 8 = −4, puis −4 + 3 = −1.</p>
-  <h3>3. Regrouper pour aller plus vite</h3>
+  <h3>2. Avec deux nombres</h3>
+  <p>On part du premier nombre, puis on <span class="u">monte</span> si le second est positif, on <span class="d">descend</span> s'il est négatif : 4 − 8 = −4.</p>
+  <h3>3. Avec plusieurs nombres : on regroupe</h3>
   <p>On additionne les positifs entre eux, les négatifs entre eux, puis on termine :</p>
   <div class="ex">5 − 8 + 12 − 3 → montées : +17 ; descentes : −11 → 17 − 11 = +6</div>
   <p>Pour la dernière étape : si les deux nombres ont des signes contraires, on soustrait les distances à zéro et on garde le signe de celui qui est le plus loin de zéro.</p>

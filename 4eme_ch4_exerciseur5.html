@@ -388,7 +388,7 @@ function loadMD(){
 /* --- mélange --- */
 function loadMix(){
   const q=cur; q.k=0; q.log=[];
-  $('#pb').innerHTML=`<div class="mission"><span class="av">🗺️</span><span>Priorités : on calcule d’abord les <b>multiplications et divisions</b>, ensuite les additions et soustractions.</span></div>
+  $('#pb').innerHTML=`<div class="mission"><span class="av">🗺️</span><span>Priorités : d’abord les <b>parenthèses</b>, puis les <b>multiplications et divisions</b>, enfin les additions et soustractions (le bilan).</span></div>
     <div class="expr">${q.txt}</div><div class="steps" id="steps"></div><div id="fb"></div>`;
   drawMix();
 }
@@ -406,7 +406,7 @@ function stepMix(){
   if(v!==s.ans){ q.mis=true; q.log.push(`étape ${q.k+1} : ${M(s.ans)} et non ${M(v)}`); $('#fb').innerHTML=`<div class="fb ko">Non : le bon résultat de cette étape est <b>${M(s.ans)}</b>${v===-s.ans?' (attention au signe)':''}. On continue avec cette valeur.</div>`; }
   else $('#fb').innerHTML='';
   q.k++; drawMix();
-  if(q.k>=q.st.length){ endQ(!q.mis, (!q.mis?'<h4>🗺️ Cap tenu !</h4>':'<h4>Arrivé, mais avec une erreur</h4>'+q.log.join(' ; ')+'. Relis les étapes : × et ÷ en premier, puis + et −.')+`<div class="calc">${q.txt} = ${M(q.r)}</div>`, null, true); }
+  if(q.k>=q.st.length){ endQ(!q.mis, (!q.mis?'<h4>🗺️ Cap tenu !</h4>':'<h4>Arrivé, mais avec une erreur</h4>'+q.log.join(' ; ')+'. Relis les étapes : parenthèses d’abord, puis × et ÷, enfin + et −.')+`<div class="calc">${q.txt} = ${M(q.r)}</div>`, null, true); }
 }
 function endQ(ok, html, user, keep){
   results.push({q:cur,ok,user}); streak=ok?streak+1:0; hud();
@@ -432,17 +432,17 @@ $('#toHome').onclick=home; $('#backBtn').onclick=home;
 function manual(){
   $('#modalZone').innerHTML=`<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Manuel de bord"><div class="mbox"><button class="ghost close" id="mclose">✕</button>
   <h2>📖 Le manuel de bord</h2>
-  <h3>1. Règle des signes (× et ÷)</h3>
+  <h3>1. Règle des signes : on compte les signes −</h3>
+  <p>Pour trouver le signe d’un produit ou d’un quotient, on compte le nombre de signes <b>−</b> : nombre <b>pair</b> (0, 2, 4…) → résultat <b>positif</b> ; nombre <b>impair</b> (1, 3, 5…) → résultat <b>négatif</b>. C’est la même règle pour la division.</p>
+  <div class="ex">−7 × 6 : 1 signe − → impair → négatif → −42 &nbsp;·&nbsp; −24 ÷ (−4) : 2 signes − → pair → positif → +6</div>
+  <h3>2. Méthode : le signe, puis la valeur</h3>
+  <ul><li>① Le signe : on compte les signes − (pair ou impair) ;</li><li>② La valeur : on calcule <b>sans les signes</b>.</li></ul>
+  <div class="ex">(−4) × (−5) × 2 × (−8) : 3 signes − → impair → négatif ; 4 × 5 × 2 × 8 = 320 → −320</div>
+  <h3>3. Moyen mnémotechnique</h3>
   <table><tr><td>×</td><td class="p">+</td><td class="n">−</td></tr><tr><td class="p">+</td><td class="p">+</td><td class="n">−</td></tr><tr><td class="n">−</td><td class="n">−</td><td class="p">+</td></tr></table>
-  <p>Deux nombres de <b>même signe</b> → résultat positif. De <b>signes contraires</b> → résultat négatif. C’est la même règle pour la division.</p>
-  <div class="ex">(−7) × 6 = −42 &nbsp;·&nbsp; (−42) ÷ (−6) = 7</div>
-  <h3>2. Avec plusieurs facteurs</h3>
-  <p>On compte les facteurs négatifs : nombre <b>pair</b> → produit positif ; nombre <b>impair</b> → produit négatif.</p>
-  <div class="ex">(−2) × 5 × (−3) × (−1) : 3 facteurs négatifs, impair → résultat −30</div>
-  <h3>3. Méthode</h3>
-  <ul><li>On trouve d’abord le signe ;</li><li>puis on calcule sans les signes (les distances à zéro).</li></ul>
+  <p>moins × moins = plus · moins × plus = moins · plus × plus = plus</p>
   <h3>4. Priorités opératoires</h3>
-  <p>On calcule d’abord ce qui est entre parenthèses, puis × et ÷, enfin + et − (de gauche à droite) : 5 − (−3) × 4 = 5 − (−12) = 5 + 12 = 17.</p>
+  <p>On calcule d’abord ce qui est entre parenthèses, puis × et ÷ (de gauche à droite), enfin + et − (on fait le bilan des positifs et des négatifs) : 5 − (−3) × 4 = 5 − (−12) = 5 + 12 = +17.</p>
   </div></div>`;
   $('#mclose').onclick=closeM; $('#modal').onclick=e=>{ if(e.target.id==='modal') closeM(); }; $('#mclose').focus();
 }

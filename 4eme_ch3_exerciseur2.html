@@ -109,6 +109,7 @@ input.ko{border-color:var(--ko)!important;background:var(--kobg)!important}
 .sq{display:inline-flex;align-items:center}
 .sq .rad{font-size:1.5rem;margin-right:2px}
 .sq .bar{border-top:2px solid var(--ink);padding:2px 4px 0}
+.sq #r{border-top:2px solid var(--ink)}
 .go{background:var(--led2);color:#fff;font-weight:800;font-size:1rem;padding:11px 20px;border-radius:10px;box-shadow:0 4px 0 #b85200}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #b85200}
 .ghost{background:var(--bg);border:1.5px solid var(--line2);color:var(--ink);font-weight:700;padding:10px 14px;border-radius:10px}
@@ -355,17 +356,21 @@ function phase2(){
 function phase3(){
   const q=cur, U=q.nm[q.unknown];
   if(q.unknown==='AC'){
-    $('#b3').innerHTML=`<div class="row">${U}² = <input id="s1" placeholder="?" aria-label="valeur"><sup>2</sup> + <input id="s2" placeholder="?" aria-label="valeur"><sup>2</sup></div>
-      <div class="row">${U}² = <input class="w" id="s3" placeholder="?" aria-label="somme des carrés"></div><div class="actions" id="a3"><button class="go" id="v3">Valider ✓</button></div><div id="m3"></div>`;
+    $('#b3').innerHTML=`<div class="hint">Substitution :</div><div class="row">${U}² = <input id="s1" placeholder="?" aria-label="valeur"><sup>2</sup> + <input id="s2" placeholder="?" aria-label="valeur"><sup>2</sup></div>
+      <div class="hint">Résultat :</div><div class="row">${U}² = <input class="w" id="s3" placeholder="?" aria-label="somme des carrés"></div><div class="actions" id="a3"><button class="go" id="v3">Valider ✓</button></div><div id="m3"></div>`;
   } else {
     const O = q.unknown==='AB'?'BC':'AB';
-    $('#b3').innerHTML=`<div class="row">${q.nm.AC}² = ${q.nm.AB}² + ${q.nm.BC}²</div><div class="hint">On isole ${U}² : ${U}² = ${q.nm.AC}² − ${q.nm[O]}²</div>
-      <div class="row">${U}² = <input id="s1" placeholder="?" aria-label="hypoténuse"><sup>2</sup> − <input id="s2" placeholder="?" aria-label="côté connu"><sup>2</sup></div>
-      <div class="row">${U}² = <input class="w" id="s3" placeholder="?" aria-label="différence des carrés"></div><div class="actions" id="a3"><button class="go" id="v3">Valider ✓</button></div><div id="m3"></div>`;
+    const eqU = q.unknown==='AB' ? `${U}² + <input id="s0b" placeholder="?" aria-label="côté connu"><sup>2</sup>` : `<input id="s0b" placeholder="?" aria-label="côté connu"><sup>2</sup> + ${U}²`;
+    $('#b3').innerHTML=`<div class="hint">Substitution :</div><div class="row"><input id="s0a" placeholder="?" aria-label="hypoténuse"><sup>2</sup> = ${eqU}</div>
+      <div class="hint">On isole ${U}² :</div><div class="row">${U}² = <input id="s1" placeholder="?" aria-label="hypoténuse"><sup>2</sup> − <input id="s2" placeholder="?" aria-label="côté connu"><sup>2</sup></div>
+      <div class="hint">Résultat :</div><div class="row">${U}² = <input class="w" id="s3" placeholder="?" aria-label="différence des carrés"></div><div class="actions" id="a3"><button class="go" id="v3">Valider ✓</button></div><div id="m3"></div>`;
   }
-  enter(['#s1','#s2','#s3'],'#v3');
+  const IDS=q.unknown==='AC'?['#s1','#s2','#s3']:['#s0a','#s0b','#s1','#s2','#s3'];
+  enter(IDS,'#v3');
   $('#v3').onclick=()=>{
-    const v=['#s1','#s2','#s3'].map(id=>parseNum($(id).value)); if(v.some(isNaN)){ $('#m3').innerHTML='<div class="msg ko">Remplis les trois cases avec des nombres.</div>'; return; }
+    const all=IDS.map(id=>parseNum($(id).value)); if(all.some(isNaN)){ $('#m3').innerHTML='<div class="msg ko">Remplis toutes les cases avec des nombres.</div>'; return; }
+    const v=all.slice(-3); let okSub=true;
+    if(q.unknown!=='AC'){ const O=q.unknown==='AB'?'BC':'AB'; okSub=all[0]===q.AC&&all[1]===q[O]; ['#s0a','#s0b'].forEach(id=>{ $(id).classList.add(okSub?'ok':'ko'); $(id).disabled=true; }); if(!okSub) q.err.push('substitution'); }
     let okS, sq, txt;
     if(q.unknown==='AC'){ okS=(v[0]===q.AB&&v[1]===q.BC)||(v[0]===q.BC&&v[1]===q.AB); sq=q.AB*q.AB+q.BC*q.BC; txt=`${U}² = ${q.AB}² + ${q.BC}² = ${q.AB*q.AB} + ${q.BC*q.BC} = <b>${sq}</b>`; }
     else { const O=q.unknown==='AB'?'BC':'AB'; okS=v[0]===q.AC&&v[1]===q[O]; sq=q.AC*q.AC-q[O]*q[O]; txt=`${U}² = ${q.AC}² − ${q[O]}² = ${q.AC*q.AC} − ${q[O]*q[O]} = <b>${sq}</b>`; }
@@ -373,24 +378,25 @@ function phase3(){
     ['#s1','#s2'].forEach(id=>$(id).classList.add(okS?'ok':'ko')); $('#s3').classList.add(okR?'ok':'ko');
     ['#s1','#s2','#s3'].forEach(id=>$(id).disabled=true); $('#a3').classList.add('hidden');
     const ok=okS&&okR; if(!ok) q.err.push('calcul');
-    let tip=''; if(!okR){ if(q.unknown==='AC'&&v[2]===q.AB+q.BC) tip='Attention : il faut additionner les <b>carrés</b>, pas les longueurs. '; else if(q.unknown!=='AC'&&v[2]===q.AC*q.AC+q[q.unknown==='AB'?'BC':'AB']**2) tip='Pour un côté de l\'angle droit, on <b>soustrait</b> les carrés. '; else tip='Vérifie le calcul des carrés (n² = n × n). '; }
-    if(!okS) tip=(q.unknown==='AC'?'On remplace par les longueurs des deux côtés de l\'angle droit. ':'On met en premier la longueur de l\'hypoténuse. ')+tip;
-    $('#m3').innerHTML=ok?`<div class="msg ok">${txt}</div>`:`<div class="msg ko">${tip}<br>${txt}</div>`;
-    setPh(3,ok); phase4(); };
+    let tip=okSub?'':`Substitution : ${q.AC}² = ${q.unknown==='AB'?U+'² + '+q.BC+'²':q.AB+'² + '+U+'²'} (on remplace chaque longueur connue). `; if(!okR){ if(q.unknown==='AC'&&v[2]===q.AB+q.BC) tip='Attention : il faut additionner les <b>carrés</b>, pas les longueurs. '; else if(q.unknown!=='AC'&&v[2]===q.AC*q.AC+q[q.unknown==='AB'?'BC':'AB']**2) tip='Pour un côté de l\'angle droit, on <b>soustrait</b> les carrés. '; else tip='Vérifie le calcul des carrés (n² = n × n). '; }
+    if(!okS) tip+=(q.unknown==='AC'?'On remplace par les longueurs des deux côtés de l\'angle droit. ':'On met en premier la longueur de l\'hypoténuse. ')+tip;
+    $('#m3').innerHTML=ok&&okSub?`<div class="msg ok">${txt}</div>`:`<div class="msg ko">${tip}<br>${txt}</div>`;
+    setPh(3,ok&&okSub); phase4(); };
 }
 function phase4(){
   const q=cur, U=q.nm[q.unknown];
-  $('#b4').innerHTML=`<div class="row">${U} = <span class="sq"><span class="rad">√</span><span class="bar">${q.sq}</span></span> ${q.exact?'=':'≈'} <input class="w" id="f" placeholder="?" aria-label="longueur"> m</div><div class="hint">${q.exact?'La racine carrée tombe juste.':'Utilise la touche √ de la calculatrice 🖩 et arrondis au dixième.'}</div><div class="actions" id="a4"><button class="go" id="v4">Valider ✓</button></div>`;
-  enter(['#f'],'#v4');
+  $('#b4').innerHTML=`<div class="hint">Racine carrée :</div><div class="row">${U} = <span class="sq"><span class="rad">√</span><input class="w" id="r" placeholder="?" aria-label="nombre sous la racine"></span> ${q.exact?'=':'≈'} <input class="w" id="f" placeholder="?" aria-label="longueur"> m</div><div class="hint">${q.exact?'La racine carrée tombe juste.':'Utilise la touche √ de la calculatrice 🖩 et arrondis au dixième.'}</div><div class="actions" id="a4"><button class="go" id="v4">Valider ✓</button></div>`;
+  enter(['#r','#f'],'#v4');
   $('#v4').onclick=()=>{
-    const v=parseNum($('#f').value); if(isNaN(v)) return;
+    const v=parseNum($('#f').value), rv=parseNum($('#r').value); if(isNaN(v)||isNaN(rv)) return;
+    const okRad=Math.abs(rv-q.sq)<1e-9; $('#r').classList.add(okRad?'ok':'ko'); $('#r').disabled=true; if(!okRad) q.err.push('nombre sous la racine');
     const val=Math.sqrt(q.sq); const want=q.exact?Math.round(val):r1(val);
     const ok=Math.abs(v-want)<1e-9; $('#f').classList.add(ok?'ok':'ko'); $('#f').disabled=true; $('#a4').classList.add('hidden');
     let tip=''; if(!ok){ q.err.push('racine / arrondi'); if(Math.abs(v-q.sq)<1e-9) tip='Tu as oublié de prendre la <b>racine carrée</b>. '; else if(!q.exact && Math.abs(v-Math.floor(val*10)/10)<1e-9) tip='Attention à l\'arrondi : regarde le chiffre des centièmes. '; else tip=''; }
-    setPh(4,ok);
+    setPh(4,ok&&okRad);
     const good=ok; results.push({q,ok:good}); hud();
     const story = q.unknown==='AC' ? `La diagonale du ${SPORTS[q.sport].nom} mesure ${q.exact?'':'environ '}${nf(want)} m.` : `Le côté ${U} du ${SPORTS[q.sport].nom} mesure ${q.exact?'':'environ '}${nf(want)} m.`;
-    $('#fin').innerHTML=`<div class="final ${good?'ok':'ko'}">${good?(q.err.length?'<b>⚽ BUT !</b> Résultat juste — mais à revoir : '+q.err.join(', ')+'.':'<b>⚽ BUT !</b> Rédaction parfaite.'):'<b>Action à revoir</b> : '+q.err.join(', ')+'.'} ${tip}<br><b>Donc ${U} ${q.exact?'=':'≈'} ${nf(want)} m.</b> ${story}</div><div class="actions"><button class="go" id="next">${qi===qs.length-1?'Coup de sifflet final →':'Action suivante →'}</button></div>`;
+    $('#fin').innerHTML=`<div class="final ${good?'ok':'ko'}">${good?(q.err.length?'<b>⚽ BUT !</b> Résultat juste — mais à revoir : '+q.err.join(', ')+'.':'<b>⚽ BUT !</b> Rédaction parfaite.'):'<b>Action à revoir</b> : '+q.err.join(', ')+'.'} ${tip}<br><b>Donc ${U} = √${q.sq} ${q.exact?'=':'≈'} ${nf(want)} m</b>${q.exact?'':' (valeur exacte √'+q.sq+' m, arrondi au dixième)'}. ${story}</div><div class="actions"><button class="go" id="next">${qi===qs.length-1?'Coup de sifflet final →':'Action suivante →'}</button></div>`;
     $('#next').onclick=()=>{ qi++; if(qi>=qs.length) finish(); else { loadQ(); window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); } };
     setTimeout(()=>{ const n=$('#next'); if(n) n.focus({preventScroll:true}); },60);
   };
