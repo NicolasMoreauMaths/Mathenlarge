@@ -99,7 +99,7 @@
   }
   // « (1/2) », « 1/2 », « 2 », « » : libellé sans cible → palier d'un même indice
   function estGenerique(t) {
-    return !t || /^\(?\s*\d+\s*(\/\s*\d+)?\s*\)?$/.test(t);
+    return !t || /^(\(\s*\d+\s*\/\s*\d+\s*\)|\d+\s*\/\s*\d+|\d+)$/.test(t);
   }
   function libelles(t) {
     var m = /^question\s*(\d+)\s*(.*)$/i.exec(t);
@@ -113,7 +113,9 @@
       };
     }
     // « a) », « b) et c) », « a) à d) » : sous-questions
-    if (/^[a-z]\)/.test(t)) {
+    var n = /^(\d+)\)\s*$/.exec(t);
+    if (n) return { court: 'Q' + n[1], long: 'Question ' + n[1] };
+    if (/^([a-z]|\d+)\)/.test(t)) {
       return { court: t, long: (/\b(et|à)\b|,/.test(t) ? 'Questions ' : 'Question ') + t };
     }
     var long = t.charAt(0).toUpperCase() + t.slice(1);
