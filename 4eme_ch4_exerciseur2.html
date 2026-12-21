@@ -210,6 +210,8 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
   *{animation:none!important;transition:none!important}
   #snow{display:none}
 }
+/* téléphone : le titre d'en-tête passe à la ligne au lieu d'être tronqué par « … » */
+@media (max-width:480px){header.topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.88rem;line-height:1.1;min-width:0}header.topbar .ttl small{white-space:normal;font-size:.6rem;letter-spacing:.04em;line-height:1.15;margin-top:1px}}
 </style>
 </head>
 <body>
@@ -532,6 +534,38 @@ function confetti(){
 }
 // accès test
 window.__ex = { get cur(){return cur;}, get results(){return results;} };
+})();
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb1'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#act2'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('header.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
+})();
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb2'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#nextZone'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('header.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
 })();
 </script>
 </body>

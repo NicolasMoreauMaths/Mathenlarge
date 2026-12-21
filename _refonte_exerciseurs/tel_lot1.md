@@ -31,3 +31,21 @@ Scripts : /tmp/claude-0/s/097664853170/scratchpad/tel1/ (sh.js, walk1.js, mont.p
 - 3eme_ch22_exerciseur2.html — CORRIGÉ, terminé : niveau Expert (5 gemmes) : les lanternes d'indice sortaient du plateau à 320px → cases réduites sous 400px ; défilement doux vers le message de fin. Plateau + plateau de gemmes collant en bas : peu de lignes visibles à la fois sur SE (laissé). Retour OK (🎉 Bravo… + bilan).
 - 3eme_ch22_exerciseur5.html — PROPRE (accueil, grilles 4×4 et 6×6 lisibles sur SE, cases ≥45 px, message de paire visible). Retour OK (message « paire trouvée » + perles).
 - 3eme_ch22_exerciseur8.html — PROPRE (8 modules vus sur SE : rien de coupé, boulier binaire à tiges 26×130 px correct, retour avec défilement déjà présent). Retour OK (✅ Exact ! + Question suivante).
+- 3eme_ch24_exerciseur1.html — CORRIGÉ, terminé : sous-titre d'en-tête tronqué/pastilles → titre qui passe à la ligne (min-width:0). 4 fioles propres, retour OK (« ✨ Bien dosé ! » + Formule suivante). t24.png
+- 3eme_ch2_exerciseur1.html — CORRIGÉ, terminé : titre d'en-tête tronqué en jeu (« Puissan… ») → à la ligne. 5 escales propres, retour OK (Mission suivante). t2b.png
+- 3eme_ch3_exerciseur1.html — CORRIGÉ, terminé : titre d'en-tête tronqué (« L'Atelier du Fl… », « Décomp… ») → à la ligne. 4 commandes propres, retour OK (Fiche suivante). t3b.png
+- 3eme_ch8_exerciseur4.html : titre header à la ligne (≤560) ; ≤400 décor .sheet::after réduit + .lane padding-right ; grille de jeu OK (snap au nœud, ~18px/case) ; reveal du retour #fb après vérification (était sous l'écran) ; bouton « Manche suivante » = retour positif OK. Terminé : oui
+- 3eme_ch4_exerciseur2.html : PROPRE (grille, panneau case, loupe 51px, palette, retours OK sur SE). Rien modifié. Terminé : oui
+- 3eme_ch6_exerciseur7.html : reveal du retour #fb + bouton « Étape suivante » (sortaient sous l'écran sur SE) ; observer sur la classe de #fb. Bravo + bouton Suite déjà présents. Terminé : oui
+- 3eme_ch7_exerciseur6.html : PROPRE à l'écran (même moteur atelier que 3eme_ch4_ex2). À SIGNALER (non corrigé, atelier) : une case dont le motif attendu est « fond » est comptée réussie (✓ + 1/25) dès qu'on choisit une réponse, même fausse (progress: same(G,T)&&touched). Même logique dans 3eme_ch4_ex2. Terminé : oui
+- 4eme_ch10_exerciseur2.html (atelier) : ≤400 les réponses-cartes « 2x(x + 6) » se cassaient sur 2-3 lignes au milieu de l'expression → nowrap + .9rem (tient en 67px). Reste propre. Terminé : oui
+- 4eme_ch13_exerciseur3.html : reveal du retour #fb + « Suite » (entièrement sous l'écran après Vérifier sur SE). Bravo déjà présent. Terminé : oui
+- 4eme_ch17_exerciseur3.html (atelier) : ≤400 réponse-carte « 10 000 km » cassée sur 2 lignes → nowrap + .9rem. Reste propre. Terminé : oui
+- 4eme_ch4_exerciseur2.html : titre d'en-tête à la ligne (titre + sous-titre, plus de « … ») ; reveal de #fb1 + saisie de l'étape 2 (sous l'écran) et de #fb2 « Porte franchie ! » + bouton suivant (entièrement sous l'écran sur SE). Terminé : oui
+- 4eme_ch4_exerciseur5.html : titre d'en-tête à la ligne (titre+sous-titre) ; les étapes suivantes (pair/impair, signe, ③④ guidés) et le retour final « Signal confirmé / Parfait / Bien joué » + « Plongée suivante » apparaissaient sous l'écran → MutationObserver sur #pb qui fait remonter en douceur le contenu ajouté (téléphone seulement). Terminé : oui
+- 4eme_ch5_exerciseur5.html : titre d'en-tête à la ligne (était « L'enquête du fa… »). Retour déjà remonté à l'écran par le code existant. Terminé : oui
+- 5eme_ch10_exerciseur5.html (atelier) : PROPRE. (Contenu, non touché : correction affiche « 22 ÷ 7 = ≈ 3,14 », double signe.) Terminé : oui
+- 5eme_ch15_exerciseur1.html : titre + sous-titre d'en-tête à la ligne (étaient tronqués « L'Atelier des Mes… ») ; légende du tableau d'accueil resserrée (chevauchait). Flèches ◀▶ 32×30 laissées. Retours OK (Suivant / flash chrono). Terminé : oui
+- 5eme_ch18_exerciseur2.html (atelier) : PROPRE. Terminé : oui
+- 5eme_ch1_exerciseur2.html : titre + sous-titre d'en-tête à la ligne (étaient « Capricci… », « Rotella d… »). Retours déjà amenés à l'écran (scrollIntoView du bouton suivant). Terminé : oui
+- 5eme_ch4_exerciseur3.html (atelier) : PROPRE (réussite en fenêtre « Feuille dépliée ! » qui tient sur SE ; carreaux 14px mais glisser possible — non touché). Terminé : oui

@@ -181,6 +181,8 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
   .pill .t{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#bubbles{display:none}}
+/* téléphone : le titre d'en-tête passe à la ligne au lieu d'être tronqué par « … » */
+@media (max-width:480px){header.topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.88rem;line-height:1.1;min-width:0}header.topbar .ttl small{white-space:normal;font-size:.6rem;letter-spacing:.04em;line-height:1.15;margin-top:1px}}
 </style>
 </head>
 <body>
@@ -416,6 +418,21 @@ function endQ(ok, html, user, keep){
   $('#next').onclick=()=>{ qi++; if(qi>=qs.length) finish(); else { loadQ(); window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); } };
   focusLater('#next');
 }
+/* téléphone : quand une nouvelle étape ou un retour s'affiche sous l'écran, on le fait remonter en douceur */
+(function(){
+  const pb=$('#pb'); if(!pb||!window.MutationObserver) return;
+  new MutationObserver(ms=>{
+    if(!matchMedia('(max-width:700px)').matches) return;
+    const add=[]; ms.forEach(m=>{ if(m.target!==pb) m.addedNodes.forEach(n=>{ if(n.nodeType===1&&n.getClientRects().length) add.push(n); }); });
+    if(!add.length) return;
+    requestAnimationFrame(()=>{
+      const h=document.querySelector('header.topbar'), top=(h?Math.max(0,h.getBoundingClientRect().bottom):0)+8;
+      const t=Math.min(...add.map(n=>n.getBoundingClientRect().top)), b=Math.max(...add.map(n=>n.getBoundingClientRect().bottom));
+      const d=Math.min(b+12-innerHeight, t-top);
+      if(d>0) window.scrollBy({top:d,behavior:reduce?'auto':'smooth'});
+    });
+  }).observe(pb,{childList:true,subtree:true});
+})();
 function label(q){ if(q.kind==='sig') return q.vis? q.f.map(F).join(' × ')+' : signe '+(q.neg%2?'−':'+') : `${q.tot} facteurs dont ${q.neg} négatifs : signe ${q.neg%2?'−':'+'}`;
   if(q.kind==='md') return `${F(q.a)} ${q.op} ${F(q.b)} = ${M(q.r)}`; return `${q.txt} = ${M(q.r)}`; }
 function finish(){
