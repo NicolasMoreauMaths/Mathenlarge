@@ -528,6 +528,8 @@ document.addEventListener('keydown',e=>{
 /* ================= générateurs (mêmes calculs que l'ancien exerciseur) ================= */
 const DENS=[2,3,4,5,6,8,9,10];
 const D6=[2,3,4,5,6];
+/* réponse égale au résultat mais pas irréductible : point acquis + conseil (décision du prof : on assouplit) */
+function okTip(r){if(r.d>0&&gcd(r.n,r.d)>1)return {res:'ok',tip:`Juste ! On peut encore simplifier : ${fr(r.n,r.d)}${simp(Math.abs(r.n),r.d)}`};return {res:'ok'};}
 function hintEmpty(){return {res:'retry',msg:'Complète toutes les cases avant de valider.'};}
 
 /* --- addition / soustraction de fractions --- */
@@ -543,10 +545,9 @@ function genFracAS(op){
     q.corr=()=>`<div class="cl">${fr(a,d)} ${O} ${fr(b,d)} = ${fr(`${a} ${O} ${b}`,d)} = ${frR(R,d)}${simp(R,d)}</div>`;
     q.steps=[{sol:()=>({n:rs,d:ds}),html:()=>`= ${fslot('n','d',1)}`,check(){
       const r=gf('n','d'); if(!r) return hintEmpty();
-      if(same(r,rs,ds)||same(r,R,d)) return {res:'ok'};
+      if(equiv(r,rs,ds)) return okTip(r);
       let m=`Le résultat est ${frR(rs,ds)}${ds!==d?` (ou ${fr(R,d)})`:''}.`;
       if(r.d===2*d) m='On garde le dénominateur commun : on ne l\'additionne pas. '+m;
-      else if(equiv(r,rs,ds)) m='Ta fraction est égale au résultat, mais on attend '+frR(R,d)+' ou sa forme simplifiée '+frR(rs,ds)+'.';
       return {res:'fail',bad:['n','d'],msg:m};
     }}];
     return q;
@@ -575,7 +576,7 @@ function genFracAS(op){
     }},
     {sol:()=>({rn:rs,rd:ds}),title:'Conclure',html:()=>`${fr(q.u.n1,q.u.D)}<span class="op">${O}</span>${fr(q.u.n2,q.u.D)} = ${fslot('rn','rd',1)}`,check(){
       const r=gf('rn','rd'); if(!r) return hintEmpty();
-      if(equiv(r,rs,ds)) return {res:'ok'};
+      if(equiv(r,rs,ds)) return okTip(r);
       let m=`Le résultat est ${frR(rs,ds)}.`;
       if(r.d===2*q.u.D) m='On garde le dénominateur commun : on ne l\'additionne pas. '+m;
       return {res:'fail',bad:['rn','rd'],msg:m};
@@ -593,10 +594,9 @@ function genFracMul(){
   q.corr=()=>`<div class="cl">${fr(a,d1)} × ${fr(b,d2)} = ${fr(`${a} × ${b}`,`${d1} × ${d2}`)} = ${fr(P,Q)}${simp(P,Q)}</div>`;
   q.steps=[{sol:()=>({n:rs,d:ds}),html:()=>`= ${fslot('n','d',1)}`,check(){
     const r=gf('n','d'); if(!r) return hintEmpty();
-    if(same(r,rs,ds)||same(r,P,Q)) return {res:'ok'};
+    if(equiv(r,rs,ds)) return okTip(r);
     let m=`Le résultat est ${frR(rs,ds)}${g>1?` (ou ${fr(P,Q)})`:''}.`;
     if(r.n===a*d2&&r.d===d1*b&&!(a*d2===P&&d1*b===Q)) m='Ça, c\'est la division ! Pour multiplier : numérateurs entre eux, dénominateurs entre eux. '+m;
-    else if(equiv(r,rs,ds)) m='Ta fraction est égale au résultat, mais on attend '+fr(P,Q)+' ou sa forme simplifiée '+frR(rs,ds)+'.';
     return {res:'fail',bad:['n','d'],msg:m};
   }}];
   return q;
@@ -611,7 +611,7 @@ function genFracDiv(){
   q.steps=[{sol:()=>({i1:d2,i2:b,n:rs,d:ds}),title:'Multiplier par l\'inverse, puis calculer',html:()=>`= ${fr(a,d1)}<span class="op">×</span>${fslot('i1','i2',1)} = ${fslot('n','d',1)}`,check(){
     const inv=gf('i1','i2'), r=gf('n','d'); if(!inv||!r) return hintEmpty();
     if(!same(inv,d2,b)) return {res:'fail',bad:['i1','i2','n','d'],msg:`Diviser par une fraction, c'est multiplier par son <b>inverse</b> : l'inverse de ${fr(b,d2)} est ${frR(d2,b)}. Résultat : ${frR(rs,ds)}.`};
-    if(same(r,rs,ds)||same(r,P,Q)) return {res:'ok'};
+    if(equiv(r,rs,ds)) return okTip(r);
     return {res:'fail',bad:['n','d'],msg:`L'inverse est juste. Le résultat est ${frR(rs,ds)}${g>1?` (ou ${fr(P,Q)})`:''}.`};
   }}];
   return q;
@@ -815,7 +815,7 @@ function genFracMixed(){
     }},
     {sol:()=>({rn:rs,rd:ds}),title:'Puis l\'addition',html:()=>{const U=frR(q.u.n,q.u.d);return (t===1?`${U}<span class="op">+</span>${fr(e,f)}`:`${fr(a,b)}<span class="op">+</span>${U}`)+` = ${fslot('rn','rd',1)}`;},check(){
       const r=gf('rn','rd'); if(!r) return hintEmpty();
-      if(equiv(r,rs,ds)) return {res:'ok'};
+      if(equiv(r,rs,ds)) return okTip(r);
       return {res:'fail',bad:['rn','rd'],msg:`Il faut mettre au même dénominateur avant d'additionner. Le résultat est ${frR(rs,ds)}.`};
     }}
   ];
@@ -920,14 +920,14 @@ function validate(){
       if(r.extra) el.querySelector('.st-b').insertAdjacentHTML('beforeend',r.extra);
       Q.si++; addStep(); return;
     }
-    freeze(el,true); el.classList.add('done'); finishQ(true,''); return;
+    freeze(el,true); el.classList.add('done'); finishQ(true,'',r.tip); return;
   }
   (r.bad||[]).forEach(id=>{const s=el.querySelector(`[data-slot="${id}"]`);if(s)s.classList.add('err');});
   freeze(el,false);
   finishQ(false,r.msg);
 }
 function hint(el,msg){const h=el.querySelector('.hint');h.innerHTML='💡 '+msg;h.className='hint on';}
-function finishQ(ok,msg){
+function finishQ(ok,msg,tip){
   done=true; setAct(null);
   if(ok) S.score++;
   S.log.push({ok,expr:Q.expr,ans:Q.ans,corr:Q.corr(),label:Q.label});
@@ -936,7 +936,7 @@ function finishQ(ok,msg){
   const v=$('#verdict');
   v.className='verdict on '+(ok?'ok':'bad');
   v.innerHTML=ok
-    ? `<div class="vt">✅ Arrêt parfait ! +1</div><details class="dem"><summary>▸ Voir la démarche</summary><div class="corr">${Q.corr()}</div></details>`
+    ? `<div class="vt">✅ Arrêt parfait ! +1</div>${tip?`<div class="vm">💡 ${tip}</div>`:''}<details class="dem"><summary>▸ Voir la démarche</summary><div class="corr">${Q.corr()}</div></details>`
     : `<div class="vt">❌ Pénalité</div><div class="vm">${msg||''}</div><div class="corr"><div class="cm">Correction :</div>${Q.corr()}</div>`;
   paintPad();
   const r=v.getBoundingClientRect(); if(r.top>innerHeight-260&&v.scrollIntoView) v.scrollIntoView({block:'center'});
