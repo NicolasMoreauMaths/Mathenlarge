@@ -15,11 +15,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  # Deux tâches séparées : si le déploiement échoue, « Re-run failed jobs »
+  # ne relance que « deploy », qui réutilise l'unique artefact déjà construit
+  # (relancer une tâche qui construit ET déploie crée un 2e artefact
+  # « github-pages », et deploy-pages refuse alors de publier).
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,5 +38,12 @@ jobs:
         with:
           path: .
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

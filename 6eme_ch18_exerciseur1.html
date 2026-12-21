@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Symétries Axiales avec quadrillage — 6ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Symétries Axiales avec quadrillage : exercice interactif de maths (Symétrie axiale, 6ème) à faire en ligne sur Mathenlarge.">
@@ -17,1096 +17,658 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-* { margin:0; padding:0; box-sizing:border-box; }
-:root {
-  --primary: #667eea;
-  --primary-dark: #5568d3;
-  --secondary: #764ba2;
-  --success: #48bb78;
-  --error: #f56565;
-  --warning: #ed8936;
-  --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --card-shadow: 0 10px 30px rgba(0,0,0,0.12);
-  --magic-gradient: linear-gradient(135deg, #f7971e 0%, #ffd200 50%, #f7971e 100%);
+:root{
+  --bg:#fbf5ec; --bg2:#f4eadb; --paper:#fffdf8; --ink:#2c2340; --ink2:#5f5577; --ink3:#9389a8;
+  --line:#eadfcf; --line2:#d9c9b2;
+  --lilac:#a35ee8; --rose:#f2668b; --sun:#f5a524; --mint:#2fae7f;
+  --axis:#e0457b; --fig:#23946c; --figfill:rgba(35,148,108,.13);
+  --user:#5a54d6; --userfill:rgba(90,84,214,.14); --exp:#e5484d;
+  --grid:#e7dccb; --node:#cdbfa8; --side:rgba(242,102,139,.06);
+  --ok:#21875c; --okbg:#e2f5ea; --ko:#c63a3f; --kobg:#fde6e4;
+  --shadow:0 12px 30px rgba(80,50,20,.12),0 2px 6px rgba(80,50,20,.07);
 }
-body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: var(--bg-gradient);
-  min-height: 100vh; padding: 16px; color: #2d3748;
+:root[data-theme="dark"]{
+  --bg:#16122a; --bg2:#1e1838; --paper:#211b3d; --ink:#f3eeff; --ink2:#c6bce2; --ink3:#8f84ad;
+  --line:#352c58; --line2:#463b70;
+  --lilac:#c18bff; --rose:#ff86a6; --sun:#ffc05a; --mint:#4fd1a0;
+  --axis:#ff6f9d; --fig:#4fd1a0; --figfill:rgba(79,209,160,.15);
+  --user:#9d98ff; --userfill:rgba(157,152,255,.16); --exp:#ff6b6f;
+  --grid:#3a3160; --node:#574c85; --side:rgba(255,134,166,.07);
+  --ok:#5fd59a; --okbg:#17382a; --ko:#ff7d7d; --kobg:#42202a;
+  --shadow:0 12px 30px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);
 }
-.container { max-width: 860px; margin: 0 auto; }
-header { text-align: center; color: white; margin-bottom: 20px; padding: 14px 10px; }
-header h1 { font-size: clamp(1.5em,4vw,2.3em); margin-bottom: 6px; text-shadow: 2px 2px 4px rgba(0,0,0,.2); }
-header p  { font-size: .95em; opacity: .9; }
-.main-card { background: white; border-radius: 20px; padding: clamp(16px,4vw,36px); box-shadow: var(--card-shadow); }
-.hidden { display: none !important; }
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Nunito',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--bg);
+  background-image:
+   radial-gradient(ellipse at 8% 12%, color-mix(in srgb,var(--lilac) 12%,transparent) 0 120px, transparent 260px),
+   radial-gradient(ellipse at 92% 30%, color-mix(in srgb,var(--rose) 11%,transparent) 0 110px, transparent 250px),
+   radial-gradient(ellipse at 70% 95%, color-mix(in srgb,var(--sun) 12%,transparent) 0 90px, transparent 230px),
+   linear-gradient(115deg, transparent 49.6%, color-mix(in srgb,var(--line2) 35%,transparent) 50%, transparent 50.4%);
+  background-attachment:fixed;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px dashed var(--line2)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--paper);
+  border:1.5px solid var(--line2);color:var(--ink);text-decoration:none;font-weight:800;font-size:.92rem;transition:transform .15s}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.ttl{flex:1;text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl small{display:block;font-family:'Nunito';font-weight:700;font-size:.7rem;color:var(--ink3);letter-spacing:.05em;text-transform:uppercase}
+main{max-width:860px;margin:0 auto;padding:20px 14px 60px}
 
-/* ── MENU ── */
-.menu-intro { color: #718096; margin-bottom: 22px; font-size: .95em; line-height: 1.65; }
-.menu-intro strong { color: var(--secondary); }
-.menu-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
-.menu-btn {
-  background: var(--bg-gradient); color: white; border: none;
-  padding: 22px 18px; border-radius: 14px; font-size: .95em; font-weight: 600;
-  cursor: pointer; transition: all .25s; box-shadow: 0 5px 15px rgba(102,126,234,.3);
-  text-align: left; width: 100%;
+/* ---------- Accueil ---------- */
+.hero{text-align:center;padding:10px 0 4px}
+.kicker{display:inline-block;font-weight:800;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);
+  border:1.5px dashed var(--rose);border-radius:999px;padding:4px 12px}
+.hero h1{font-family:'Fredoka',sans-serif;font-size:clamp(1.9rem,6vw,2.9rem);line-height:1.05;margin:12px 0 8px;letter-spacing:-.01em}
+.hero h1 span{background:linear-gradient(90deg,var(--lilac),var(--rose) 50%,var(--sun));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--ink2);max-width:560px;margin:0 auto;font-size:1.02rem}
+.meadow{position:relative;margin:22px auto 8px;max-width:760px;padding:18px 10px 26px;border-radius:28px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--paper) 70%,transparent),var(--paper));border:1.5px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+.meadow::before{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;
+  background:radial-gradient(ellipse at 50% 120%, color-mix(in srgb,var(--mint) 30%,transparent), transparent 70%)}
+.fold-line{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed color-mix(in srgb,var(--axis) 45%,transparent)}
+.flyers{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px}
+.fly{position:relative;width:170px;padding:8px 6px 12px;border-radius:22px;text-align:center;transition:transform .25s}
+.fly:nth-child(1){transform:translateY(8px) rotate(-3deg)}
+.fly:nth-child(2){transform:translateY(-6px) rotate(2deg)}
+.fly:nth-child(3){transform:translateY(12px) rotate(-1deg)}
+.fly:nth-child(4){transform:translateY(-2px) rotate(3deg)}
+.fly:hover,.fly:focus-visible{transform:translateY(-6px) scale(1.04);outline:none}
+.fly:focus-visible .tag{box-shadow:0 0 0 3px var(--user)}
+.fly svg{width:120px;height:96px;display:block;margin:0 auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.12))}
+.fly .wl,.fly .wr{transform-box:fill-box;transition:transform .4s}
+.fly .wl{transform-origin:right center}.fly .wr{transform-origin:left center}
+.fly:hover .wl{transform:scaleX(.72)}.fly:hover .wr{transform:scaleX(.72)}
+.tag{display:inline-block;margin-top:4px;background:var(--paper);border:1.5px solid var(--line2);border-radius:14px;padding:6px 10px;box-shadow:0 3px 0 var(--line2)}
+.tag b{display:block;font-family:'Fredoka';font-size:1.02rem}
+.tag small{display:block;color:var(--ink2);font-size:.8rem;line-height:1.25}
+.tag .best{display:block;margin-top:3px;font-size:.74rem;font-weight:800;color:var(--rose)}
+.home-foot{display:flex;justify-content:center;margin-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:14px;font-weight:800;font-size:.95rem;
+  background:var(--paper);border:1.5px solid var(--line2);box-shadow:0 3px 0 var(--line2);transition:transform .12s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line2)}
+.btn.main{background:var(--user);color:#fff;border-color:transparent;box-shadow:0 3px 0 color-mix(in srgb,var(--user) 60%,#000)}
+.btn.rose{background:var(--rose);color:#fff;border-color:transparent;box-shadow:0 3px 0 color-mix(in srgb,var(--rose) 60%,#000)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:38px;padding:0 12px;font-size:.86rem;border-radius:12px}
+.btn.on{background:color-mix(in srgb,var(--user) 16%,var(--paper));border-color:var(--user);color:var(--user)}
+
+/* ---------- Jeu ---------- */
+.playhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.playhead h2{font-family:'Fredoka';font-size:1.25rem;flex:1;min-width:180px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:var(--paper);border:1.5px solid var(--line2);font-weight:800;font-size:.85rem}
+.dots{display:flex;gap:5px;margin:0 0 12px}
+.dots i{flex:1;height:7px;border-radius:9px;background:var(--line)}
+.dots i.ok{background:var(--mint)}.dots i.ko{background:var(--exp)}.dots i.cur{background:var(--lilac)}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:14px}
+.consigne{display:flex;gap:10px;align-items:flex-start;font-size:1rem;font-weight:700;margin-bottom:10px}
+.consigne .ic{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rose) 16%,var(--paper));font-size:1.1rem}
+.recall{margin:0 0 10px;border-radius:14px;background:color-mix(in srgb,var(--sun) 12%,var(--paper));border:1.5px dashed color-mix(in srgb,var(--sun) 60%,var(--line));font-size:.92rem;color:var(--ink2)}
+.recall summary{cursor:pointer;padding:8px 12px;font-weight:800;color:var(--ink);list-style:none}
+.recall summary::-webkit-details-marker{display:none}
+.recall summary::before{content:"📌 "}
+.recall div{padding:0 12px 10px}
+.tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+.tools .sp{flex:1}
+.swatch{width:34px;height:34px;border-radius:50%;border:3px solid var(--paper);box-shadow:0 0 0 1.5px var(--line2)}
+.swatch.sel{box-shadow:0 0 0 3px var(--ink)}
+.hint{font-size:.82rem;color:var(--ink3);font-weight:700}
+.boardwrap{position:relative;max-width:660px;margin:0 auto;border-radius:16px;overflow:hidden;background:var(--paper);border:1.5px solid var(--line);touch-action:none}
+.boardwrap svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.foldlayer{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.foldlayer svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:9px 2px 0;font-size:.8rem;color:var(--ink2);font-weight:700}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+.fb{margin-top:12px;border-radius:16px;padding:12px 14px;font-weight:700;display:none;line-height:1.45}
+.fb.show{display:block;animation:pop .3s ease}
+.fb.ok{background:var(--okbg);color:var(--ok);border:1.5px solid color-mix(in srgb,var(--ok) 40%,transparent)}
+.fb.ko{background:var(--kobg);color:var(--ko);border:1.5px solid color-mix(in srgb,var(--ko) 40%,transparent)}
+.fb.warn{background:color-mix(in srgb,var(--sun) 15%,var(--paper));color:var(--ink);border:1.5px solid var(--sun)}
+.fb ul{margin:6px 0 0 18px;font-weight:600;color:var(--ink)}
+.fb .reveal{display:block;margin-top:6px;font-family:'Fredoka';font-size:1.25rem;color:var(--ink)}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- Résultats ---------- */
+.res{text-align:center;padding:10px 0}
+.res h2{font-family:'Fredoka';font-size:1.8rem;margin-bottom:4px}
+.stars{font-size:2.6rem;letter-spacing:.12em;margin:8px 0}
+.stars .off{opacity:.2;filter:grayscale(1)}
+.big{font-family:'Fredoka';font-size:3rem;font-weight:700;color:var(--user)}
+.reslist{text-align:left;max-width:520px;margin:14px auto;padding:0;list-style:none}
+.reslist li{padding:8px 12px;border-radius:12px;margin:5px 0;background:var(--paper);border:1.5px solid var(--line);font-weight:700;font-size:.93rem}
+.reslist li.ok{border-left:6px solid var(--mint)}.reslist li.ko{border-left:6px solid var(--exp)}
+
+/* ---------- Rappel ---------- */
+dialog{border:none;border-radius:24px;padding:0;max-width:640px;width:calc(100% - 24px);background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,12,40,.45)}
+.dlg{padding:20px 20px 16px;max-height:80vh;overflow:auto}
+.dlg h3{font-family:'Fredoka';font-size:1.4rem;margin-bottom:8px}
+.dlg h4{font-family:'Fredoka';font-size:1.05rem;margin:14px 0 4px;color:var(--rose)}
+.dlg p,.dlg li{font-size:.95rem;color:var(--ink2);line-height:1.5}
+.dlg ol,.dlg ul{margin-left:20px}
+.dlg strong{color:var(--ink)}
+.dlg .x{float:right}
+@media (max-width:560px){
+  .topbar .pill.home span{display:none}
+  .topbar .pill.home{width:40px;padding:0;justify-content:center}
+  .fly{width:150px}
+  .fly svg{width:104px;height:84px}
+  .card{padding:10px}
+  .ttl{font-size:.88rem}
 }
-.menu-btn:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(102,126,234,.4); }
-.menu-btn.free-btn  { background: linear-gradient(135deg,#f093fb 0%,#f5576c 100%); box-shadow: 0 5px 15px rgba(245,87,108,.3); }
-.menu-btn.free-btn:hover  { box-shadow: 0 8px 25px rgba(245,87,108,.45); }
-.menu-btn.magic-btn { background: linear-gradient(135deg,#f7971e 0%,#ffd200 100%); box-shadow: 0 5px 15px rgba(247,151,30,.35); color: #5d3a00; }
-.menu-btn.magic-btn:hover { box-shadow: 0 8px 25px rgba(247,151,30,.5); }
-.menu-btn .num {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; background: rgba(255,255,255,.3);
-  border-radius: 50%; margin-right: 8px; font-weight: bold; font-size: .9em;
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* téléphone : titre sur deux lignes plutôt que tronqué par « … » (passe mobile) */
+@media (max-width:700px){
+  .ttl{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-width:0;line-height:1.1;text-wrap:balance}
+  .ttl *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 }
-.menu-btn .sub { display: block; font-size: .8em; opacity: .88; margin-top: 7px; font-weight: 400; }
-
-/* ── EXERCISE HEADER ── */
-.ex-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.ex-title { font-size: 1.15em; font-weight: 700; color: var(--primary); }
-.top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.score-badge { background: var(--bg-gradient); color: white; padding: 5px 14px; border-radius: 20px; font-weight: 700; font-size: .85em; }
-.btn-back { background: #edf2f7; border: none; padding: 7px 16px; border-radius: 8px; cursor: pointer; font-size: .87em; color: #4a5568; font-weight: 600; transition: background .2s; white-space: nowrap; }
-.btn-back:hover { background: #e2e8f0; }
-.progress-bar { background: #e2e8f0; border-radius: 10px; height: 7px; margin-bottom: 6px; overflow: hidden; }
-.progress-fill { height: 100%; background: var(--bg-gradient); border-radius: 10px; transition: width .4s; }
-.progress-label { font-size: .8em; color: #718096; margin-bottom: 14px; }
-
-/* ── RECALL ── */
-.recall-toggle {
-  width: 100%; background: #edf2f7; border: none; border-radius: 10px;
-  padding: 10px 16px; text-align: left; cursor: pointer; font-size: .88em;
-  color: var(--primary); font-weight: 600; margin-bottom: 6px;
-  display: flex; justify-content: space-between; align-items: center; transition: background .2s;
+@media (max-width:380px){
+  .ttl{font-size:.95rem!important}
+  .ttl small{font-size:.6rem!important;letter-spacing:.03em!important}
 }
-.recall-toggle:hover { background: #e2e8f0; }
-.recall-toggle .arrow { transition: transform .3s; }
-.recall-toggle.open .arrow { transform: rotate(180deg); }
-.recall-box {
-  background: linear-gradient(135deg,#f7fafc,#edf2f7); border-left: 5px solid var(--primary);
-  border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; font-size: .88em;
-  color: #4a5568; line-height: 1.65; overflow: hidden; transition: max-height .35s ease, padding .3s;
-}
-.recall-box strong { color: var(--secondary); }
-.recall-box.collapsed { max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: 6px; }
-
-/* ── CANVAS CARD ── */
-.canvas-instructions {
-  font-size: .88em; color: #4a5568; margin-bottom: 10px;
-  background: #fff3cd; border-left: 4px solid var(--warning);
-  padding: 9px 14px; border-radius: 8px; line-height: 1.5;
-}
-.canvas-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
-.btn { padding: 9px 16px; border: none; border-radius: 8px; font-size: .85em; font-weight: 600; cursor: pointer; transition: all .2s ease; white-space: nowrap; }
-.btn-tool { background: #edf2f7; color: #4a5568; border: 2px solid transparent; }
-.btn-tool:hover { background: #e2e8f0; }
-.btn-tool.active-point  { border-color: var(--primary); background: #ebf0ff; color: var(--primary); }
-.btn-tool.active-line   { border-color: var(--secondary); background: #f3e8ff; color: var(--secondary); }
-.btn-tool.active-color  { border-color: #e67e00; background: #fff3e0; color: #b45309; }
-.btn-primary { background: var(--bg-gradient); color: white; box-shadow: 0 3px 10px rgba(102,126,234,.28); }
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 5px 15px rgba(102,126,234,.4); }
-.btn-primary:disabled { opacity: .5; cursor: default; transform: none; }
-.btn-danger { background: #fff5f5; color: var(--error); border: 1px solid #fed7d7; }
-.btn-danger:hover { background: #fed7d7; }
-.btn-magic { background: linear-gradient(135deg,#f7971e,#ffd200); color: #5d3a00; font-weight: 700; }
-.btn-magic:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(247,151,30,.4); }
-.canvas-wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; border: 2px solid #e2e8f0; background: white; touch-action: none; }
-.canvas-wrap canvas { display: block; width: 100%; height: auto; }
-.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: .78em; color: #718096; margin-top: 8px; align-items: center; }
-.leg { display: flex; align-items: center; gap: 4px; }
-.leg-dot  { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
-.leg-swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #ccc; flex-shrink: 0; }
-
-/* ── FEEDBACK ── */
-.feedback { padding: 13px 18px; border-radius: 10px; margin-top: 12px; font-size: .92em; line-height: 1.5; display: none; }
-.feedback.success { background: #f0fff4; border-left: 4px solid var(--success); color: #276749; display: block; }
-.feedback.error   { background: #fff5f5; border-left: 4px solid var(--error);   color: #742a2a; display: block; }
-.feedback.partial { background: #fffbeb; border-left: 4px solid var(--warning); color: #7b341e; display: block; }
-.feedback .fb-btns { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
-
-/* ── MAGIC REVEAL ── */
-.reveal-banner {
-  margin-top: 14px; padding: 14px 18px; border-radius: 12px; text-align: center;
-  background: linear-gradient(135deg,#fff9e6,#fffbe0); border: 2px solid #ffd200;
-  font-size: 1em; color: #5d3a00; font-weight: 600; display: none;
-}
-.reveal-banner.show { display: block; animation: pop .4s ease; }
-@keyframes pop { 0%{transform:scale(.8);opacity:0} 80%{transform:scale(1.05)} 100%{transform:scale(1);opacity:1} }
-
-/* ── COLOR PICKER ── */
-.color-palette {
-  display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
-  margin-bottom: 8px;
-}
-.color-swatch {
-  width: 28px; height: 28px; border-radius: 6px; border: 3px solid transparent;
-  cursor: pointer; transition: transform .15s, border-color .15s;
-}
-.color-swatch:hover { transform: scale(1.15); }
-.color-swatch.selected { border-color: #2d3748; transform: scale(1.15); }
-
-/* ── SPECIAL LABELS ── */
-.free-label { display: inline-block; font-size: .75em; font-weight: 700; background: linear-gradient(135deg,#f093fb,#f5576c); color: white; padding: 2px 10px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
-.magic-label { display: inline-block; font-size: .72em; font-weight: 700; background: linear-gradient(135deg,#f7971e,#ffd200); color: #5d3a00; padding: 2px 10px; border-radius: 20px; margin-left: 8px; vertical-align: middle; }
-.line-pending-hint { display: inline-flex; align-items: center; gap: 6px; background: #f3e8ff; color: var(--secondary); padding: 4px 12px; border-radius: 20px; font-size: .8em; font-weight: 600; margin-left: 6px; }
-
-/* ── RESULTS ── */
-.results-center { text-align: center; padding: 24px 10px; }
-.results-emoji  { font-size: 3.5em; margin-bottom: 12px; }
-.results-score  { font-size: 2.8em; font-weight: 800; color: var(--primary); margin: 16px 0 4px; }
-.results-pct    { font-size: 1.3em; color: var(--secondary); margin-bottom: 12px; }
-.results-msg    { font-size: 1.05em; color: #4a5568; margin-bottom: 26px; }
-.results-btns   { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-
-@media (max-width: 480px) {
-  body { padding: 8px; }
-  .main-card { padding: 14px; }
-  .canvas-toolbar { gap: 6px; }
-  .btn { padding: 8px 11px; font-size: .8em; }
-  header { padding: 8px; margin-bottom: 12px; }
-}
-
-  /* ══ RESPONSIVE ENHANCEMENTS ══ */
-  @media(max-width:768px){
-    .menu-buttons{grid-template-columns:1fr;}
-    .menu-btn{padding:16px 14px;font-size:.9em;}
-    .ex-header{flex-direction:column;align-items:flex-start;}
-    .canvas-toolbar{gap:6px;}
-    .btn{padding:8px 12px;font-size:.82em;}
-  }
-  @media(max-width:600px){
-    header h1{font-size:1.4em;}
-    .main-card{padding:14px;border-radius:14px;}
-    .recall-box{padding:10px 12px;font-size:.84em;}
-    .canvas-instructions{font-size:.82em;padding:8px 10px;}
-    .legend{font-size:.72em;gap:8px;}
-    .feedback{padding:10px 12px;font-size:.86em;}
-  }
-  @media(max-width:380px){
-    body{padding:6px;}
-    header{padding:6px;margin-bottom:8px;}
-    header h1{font-size:1.15em;}
-    .main-card{padding:10px;border-radius:10px;}
-    .btn{padding:6px 8px;font-size:.76em;}
-    .canvas-toolbar{gap:4px;}
-    .ex-title{font-size:1em;}
-  }
-
 </style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <h1>📐 Symétries Axiales</h1>
-    <p>Construis les figures symétriques sur le quadrillage</p>
-  </header>
-  <div class="main-card">
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span>Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Revenir à l'atelier">↩</button>
+  <div class="ttl">L'atelier des papillons<small>6ème · Symétrie axiale</small></div>
+  <button class="pill icon" id="helpBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
 
-    <!-- ══ MENU ══ -->
-    <div id="mainMenu">
-      <p class="menu-intro">
-        La <strong>symétrie axiale</strong> consiste à "retourner" une figure par rapport à un axe. Pour chaque point, son symétrique se trouve à la même distance de l'axe, de l'autre côté. Place les points symétriques sur le quadrillage, puis relie-les si tu veux !
-      </p>
-      <div class="menu-buttons">
-        <button class="menu-btn" onclick="startLevel(1)">
-          <span class="num">1</span>Axe vertical
-          <span class="sub">5 exercices guidés — droite verticale</span>
-        </button>
-        <button class="menu-btn" onclick="startLevel(2)">
-          <span class="num">2</span>Axe oblique
-          <span class="sub">5 exercices guidés — droite à 45°</span>
-        </button>
-        <button class="menu-btn free-btn" onclick="startFree()">
-          <span class="num">∞</span>Mode libre
-          <span class="sub">Figures et axes générés aléatoirement</span>
-        </button>
-        <button class="menu-btn magic-btn" onclick="startMagic()">
-          <span class="num">✨</span>Figures mystères
-          <span class="sub">Complète la symétrie et découvre l'image cachée !</span>
-        </button>
+<main>
+  <!-- ACCUEIL -->
+  <section id="home">
+    <div class="hero">
+      <span class="kicker">Exerciseur · Symétrie axiale</span>
+      <h1>L'atelier des <span>papillons</span></h1>
+      <p>Un papillon, c'est une aile… et son <strong>pliage</strong>. Place les points, colorie les cases : si tu plies le long de l'axe, les deux moitiés doivent se superposer parfaitement.</p>
+    </div>
+    <div class="meadow">
+      <div class="fold-line" aria-hidden="true"></div>
+      <div class="flyers" id="flyers"></div>
+    </div>
+    <div class="home-foot"><button class="btn" id="helpBtn2">📖 Le carnet de pliage (rappel de cours)</button></div>
+  </section>
+
+  <!-- JEU -->
+  <section id="play" class="hidden">
+    <div class="playhead">
+      <h2 id="pTitle">—</h2>
+      <span class="chip" id="pProg">1 / 5</span>
+      <span class="chip" id="pScore">🦋 0</span>
+    </div>
+    <div class="dots" id="pDots"></div>
+    <div class="card">
+      <div class="consigne"><span class="ic">✂️</span><span id="pInstr"></span></div>
+      <details class="recall" id="pRecall"><summary>Rappel</summary><div id="pRecallTxt"></div></details>
+      <div class="tools" id="pTools"></div>
+      <div class="boardwrap" id="board"></div>
+      <div class="legend" id="pLegend"></div>
+      <div class="actions">
+        <button class="btn sm" id="undoBtn">↩ Annuler</button>
+        <button class="btn sm" id="clearBtn">🗑️ Effacer</button>
+        <span style="flex:1"></span>
+        <button class="btn main" id="checkBtn">✓ Plier et vérifier</button>
+        <button class="btn rose hidden" id="nextBtn">Papillon suivant →</button>
+      </div>
+      <div class="fb" id="fb" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- RÉSULTATS -->
+  <section id="results" class="hidden">
+    <div class="card res">
+      <h2 id="rTitle">Ta collection</h2>
+      <div class="stars" id="rStars"></div>
+      <div class="big" id="rScore">0 / 5</div>
+      <p id="rMsg" style="color:var(--ink2);font-weight:700"></p>
+      <ul class="reslist" id="rList"></ul>
+      <div class="actions" style="justify-content:center">
+        <button class="btn" id="rHome">↩ L'atelier</button>
+        <button class="btn main" id="rAgain">🔄 Recommencer</button>
       </div>
     </div>
+  </section>
+</main>
 
-    <!-- ══ EXERCISE AREA ══ -->
-    <div id="exerciseArea" class="hidden">
-      <div class="ex-header">
-        <div class="ex-title" id="exTitle">Chargement…</div>
-        <div class="top-right">
-          <span class="score-badge" id="scoreBadge" style="display:none">Score : <span id="scoreVal">0</span> / <span id="scoreTotal">0</span></span>
-          <button class="btn-back" onclick="goBack()">← Menu</button>
-        </div>
-      </div>
-      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
-      <div class="progress-label" id="progressLabel"></div>
-      <div id="exerciseContent"></div>
-    </div>
-
+<dialog id="helpDlg">
+  <div class="dlg">
+    <button class="pill icon x" id="helpClose" aria-label="Fermer">✕</button>
+    <h3>📖 Le carnet de pliage</h3>
+    <h4>Définition</h4>
+    <p>Dire que deux figures sont <strong>symétriques par rapport à une droite</strong> signifie que, en effectuant un <strong>pliage</strong> le long de cette droite, les deux figures se superposent parfaitement. Cette droite s'appelle l'<strong>axe de symétrie</strong>.</p>
+    <h4>Propriétés</h4>
+    <ul>
+      <li>L'axe de symétrie est la <strong>médiatrice</strong> de chaque segment reliant un point à son symétrique : [AA'] est perpendiculaire à l'axe et l'axe le coupe en son milieu.</li>
+      <li>Un point situé sur l'axe est son propre symétrique.</li>
+      <li>La symétrie axiale conserve les longueurs, les angles et les aires.</li>
+    </ul>
+    <h4>Méthode — axe vertical sur quadrillage</h4>
+    <ol>
+      <li>Compter le nombre de carreaux qui séparent le point de l'axe.</li>
+      <li>Reporter la même distance de l'autre côté de l'axe, <strong>en restant sur la même ligne horizontale</strong>.</li>
+      <li>Nommer le point obtenu (A → A'), puis relier les images pour former la figure symétrique.</li>
+    </ol>
+    <h4>Méthode — axe oblique (diagonale du quadrillage)</h4>
+    <ol>
+      <li>Tracer mentalement la perpendiculaire à l'axe passant par le point : sur un axe à 45°, elle suit les <strong>diagonales des carreaux</strong>, dans l'autre sens.</li>
+      <li>Compter le nombre de diagonales qui séparent le point de l'axe en suivant cette perpendiculaire.</li>
+      <li>Reporter le même nombre de diagonales de l'autre côté de l'axe.</li>
+    </ol>
+    <p><strong>Astuce :</strong> sur un axe à 45°, on échange le déplacement horizontal et le déplacement vertical.</p>
   </div>
-</div>
+</dialog>
 
 <script>
-// ═══════════════════════════════════════════════════════
-//  CONSTANTS
-// ═══════════════════════════════════════════════════════
-const COLS      = 12;
-const ROWS      = 10;
-const BASE_CELL = 50;
-const CW        = COLS * BASE_CELL;
-const CH        = ROWS * BASE_CELL;
-const PT_R      = 7;
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEY='mel-ex-6eme_ch18_exerciseur1';
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null}}
+function getRec(){try{return JSON.parse(store(KEY)||'{}')||{}}catch(e){return{}}}
+function setRec(mode,val){const r=getRec();if(!(mode in r)||val>r[mode]){r[mode]=val;store(KEY,JSON.stringify(r));}}
 
-// ═══════════════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════════════
-let currentLevel = 0;
-let currentEx    = 0;
-let score        = 0;
-let userPoints   = [];
-let userSegments = [];
-let userCellMap = new Map();   // "col,row" strings — for pixel mode
-let verified     = false;
-let tool         = 'point';
-let lineFirst    = null;
-let recallOpen   = true;
-let canvas, ctx, currentExData;
-let activeColor  = '#667eea';
+/* ---------- Thème ---------- */
+const themeBtn=$('#themeBtn');
+function paintTheme(){themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}
+themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme();};
+paintTheme();
+const dlg=$('#helpDlg');
+function openHelp(){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');}
+$('#helpBtn').onclick=openHelp;$('#helpBtn2').onclick=openHelp;
+$('#helpClose').onclick=()=>dlg.close?dlg.close():dlg.removeAttribute('open');
 
-// ═══════════════════════════════════════════════════════
-//  COLOUR PALETTE
-// ═══════════════════════════════════════════════════════
-const PALETTE = ['#667eea','#f56565','#48bb78','#ed8936','#ecc94b','#0bc5ea','#fc8181','#9f7aea','#68d391','#4299e1'];
-
-// ═══════════════════════════════════════════════════════
-//  GUIDED EXERCISES — LEVEL 1 (vertical)
-// ═══════════════════════════════════════════════════════
-const exercisesLevel1 = [
-  { label:"Exercice 1 — Un point", axis:'vertical', axisCol:6,
-    recall:"Pour trouver le symétrique d'un point par rapport à un <strong>axe vertical</strong>, compte le nombre de carreaux entre le point et l'axe. Le symétrique se trouve au <strong>même nombre de carreaux de l'autre côté</strong>.",
-    instructions:"Place le symétrique du point A par rapport à l'axe vertical bleu.",
-    figure:[{x:3,y:5,label:'A'}], mode:'points' },
-  { label:"Exercice 2 — Deux points", axis:'vertical', axisCol:6,
-    recall:"Le symétrique de P est P' tel que l'axe passe par le <strong>milieu de [PP']</strong> et [PP'] est perpendiculaire à l'axe.",
-    instructions:"Place les symétriques des points A et B.",
-    figure:[{x:2,y:3,label:'A'},{x:4,y:7,label:'B'}], mode:'points' },
-  { label:"Exercice 3 — Un triangle", axis:'vertical', axisCol:6,
-    recall:"Pour symétriser une figure, on <strong>symétrise chaque sommet séparément</strong>, puis on relie les images.",
-    instructions:"Place les symétriques de A, B, C puis relie-les.",
-    figure:[{x:3,y:2,label:'A'},{x:5,y:2,label:'B'},{x:4,y:7,label:'C'}], mode:'points' },
-  { label:"Exercice 4 — Un carré", axis:'vertical', axisCol:6,
-    recall:"Un carré symétrique donne un carré identique, à la même distance de l'axe de l'autre côté.",
-    instructions:"Place les symétriques des 4 sommets puis relie-les.",
-    figure:[{x:3,y:3,label:'A'},{x:5,y:3,label:'B'},{x:5,y:5,label:'C'},{x:3,y:5,label:'D'}], mode:'points' },
-  { label:"Exercice 5 — Figure à 5 sommets", axis:'vertical', axisCol:6,
-    recall:"Même principe pour toute figure : chaque sommet est placé à la même distance de l'axe, en face.",
-    instructions:"Place les symétriques des 5 sommets puis relie-les dans l'ordre.",
-    figure:[{x:2,y:2,label:'A'},{x:5,y:2,label:'B'},{x:5,y:5,label:'C'},{x:4,y:7,label:'D'},{x:2,y:6,label:'E'}], mode:'points' }
+/* ---------- Données ---------- */
+const COLS=12,ROWS=10,C=40;
+const RECALL_V="Compte le nombre de carreaux entre le point et l'axe. Le symétrique est <strong>sur la même ligne horizontale</strong>, au <strong>même nombre de carreaux de l'autre côté</strong>.";
+const RECALL_O="Depuis le point, va vers l'axe <strong>perpendiculairement</strong> : sur un axe à 45°, on suit les <strong>diagonales des carreaux</strong>. Compte les diagonales jusqu'à l'axe, puis continue du même nombre de diagonales de l'autre côté. <em>Astuce : on échange le déplacement horizontal et le déplacement vertical.</em>";
+const L1=[
+ {label:"Un point",axis:'v',recall:RECALL_V,instr:"Place le symétrique A' du point A par rapport à l'axe.",figure:[{x:3,y:5,l:'A'}]},
+ {label:"Deux points",axis:'v',recall:"Le symétrique de P est P' tel que l'axe passe par le <strong>milieu de [PP']</strong> et que [PP'] soit <strong>perpendiculaire</strong> à l'axe.",instr:"Place les symétriques A' et B' des points A et B.",figure:[{x:2,y:3,l:'A'},{x:4,y:7,l:'B'}]},
+ {label:"Un triangle",axis:'v',closed:true,recall:"Pour construire le symétrique d'une figure, on construit <strong>le symétrique de chaque sommet</strong>, puis on relie les images.",instr:"Place les symétriques de A, B et C, puis relie-les.",figure:[{x:3,y:2,l:'A'},{x:5,y:2,l:'B'},{x:4,y:7,l:'C'}]},
+ {label:"Un carré",axis:'v',closed:true,recall:"La symétrie conserve les longueurs et les angles : l'image d'un carré est un carré de même taille.",instr:"Place les symétriques des 4 sommets, puis relie-les.",figure:[{x:3,y:3,l:'A'},{x:5,y:3,l:'B'},{x:5,y:5,l:'C'},{x:3,y:5,l:'D'}]},
+ {label:"Figure à 5 sommets",axis:'v',closed:true,recall:RECALL_V,instr:"Place les symétriques des 5 sommets, puis relie-les dans l'ordre.",figure:[{x:2,y:2,l:'A'},{x:5,y:2,l:'B'},{x:5,y:5,l:'C'},{x:4,y:7,l:'D'},{x:2,y:6,l:'E'}]}
 ];
-
-// ═══════════════════════════════════════════════════════
-//  GUIDED EXERCISES — LEVEL 2 (oblique)
-// ═══════════════════════════════════════════════════════
-const exercisesLevel2 = [
-  { label:"Exercice 1 — Un point", axis:'oblique',
-    recall:"Pour l'<strong>axe à 45°</strong> (y = x), le symétrique d'un point (colonne, ligne) est le point (ligne, colonne) : on <strong>échange les deux coordonnées</strong>.",
-    instructions:"Place le symétrique du point A par rapport à l'axe oblique orange.",
-    figure:[{x:3,y:7,label:'A'}], mode:'points' },
-  { label:"Exercice 2 — Deux points", axis:'oblique',
-    recall:"A(x, y) → A'(y, x). On échange abscisse et ordonnée.",
-    instructions:"Place les symétriques de A et B.",
-    figure:[{x:2,y:8,label:'A'},{x:4,y:7,label:'B'}], mode:'points' },
-  { label:"Exercice 3 — Un triangle", axis:'oblique',
-    recall:"Échange les coordonnées de chaque sommet, puis relie les images.",
-    instructions:"Place les symétriques de A, B, C puis relie-les.",
-    figure:[{x:2,y:5,label:'A'},{x:2,y:9,label:'B'},{x:5,y:9,label:'C'}], mode:'points' },
-  { label:"Exercice 4 — Un rectangle", axis:'oblique',
-    recall:"La symétrie à 45° transforme un rectangle horizontal en rectangle vertical.",
-    instructions:"Place les symétriques des 4 sommets puis relie-les.",
-    figure:[{x:2,y:5,label:'A'},{x:5,y:5,label:'B'},{x:5,y:7,label:'C'},{x:2,y:7,label:'D'}], mode:'points' },
-  { label:"Exercice 5 — Figure complexe", axis:'oblique',
-    recall:"Même méthode : échange les coordonnées de chaque sommet.",
-    instructions:"Place les symétriques des 5 sommets puis relie-les.",
-    figure:[{x:2,y:4,label:'A'},{x:4,y:4,label:'B'},{x:5,y:6,label:'C'},{x:3,y:9,label:'D'},{x:1,y:8,label:'E'}], mode:'points' }
+const L2=[
+ {label:"Un point",axis:'o',recall:RECALL_O,instr:"Place le symétrique A' du point A par rapport à l'axe oblique.",figure:[{x:3,y:7,l:'A'}]},
+ {label:"Deux points",axis:'o',recall:RECALL_O,instr:"Place les symétriques A' et B' des points A et B.",figure:[{x:2,y:8,l:'A'},{x:4,y:7,l:'B'}]},
+ {label:"Un triangle",axis:'o',closed:true,recall:"Construis le symétrique de chaque sommet en suivant les diagonales, puis relie les images.",instr:"Place les symétriques de A, B et C, puis relie-les.",figure:[{x:2,y:5,l:'A'},{x:2,y:9,l:'B'},{x:5,y:9,l:'C'}]},
+ {label:"Un rectangle",axis:'o',closed:true,recall:"Avec un axe à 45°, un rectangle « couché » devient un rectangle « debout » : les longueurs sont conservées.",instr:"Place les symétriques des 4 sommets, puis relie-les.",figure:[{x:2,y:5,l:'A'},{x:5,y:5,l:'B'},{x:5,y:7,l:'C'},{x:2,y:7,l:'D'}]},
+ {label:"Figure à 5 sommets",axis:'o',closed:true,recall:"Le sommet <strong>B est sur l'axe</strong> : un point situé sur l'axe est son propre symétrique (B' = B). Pour les autres sommets, suis les diagonales perpendiculaires à l'axe.",instr:"Place les symétriques des sommets A, C, D et E (B est sur l'axe !), puis relie A', B, C', D', E'.",figure:[{x:2,y:4,l:'A'},{x:4,y:4,l:'B'},{x:5,y:6,l:'C'},{x:3,y:9,l:'D'},{x:1,y:8,l:'E'}]}
 ];
-
-// ═══════════════════════════════════════════════════════
-//  FIGURES MYSTÈRES — PIXEL ART & POINTS
-//  axis: 'vertical', axisCol: column of axis
-//  mode: 'pixels' → colorie les carreaux
-//        'points' → place des points (puis relie)
-//  pixels: array of {x,y,color} — cells on the LEFT of axis
-//  answer_pixels: auto-generated as mirror (in verify)
-//  figure: for points mode, array of {x,y,label}
-// ═══════════════════════════════════════════════════════
-const magicExercises = [
-
-  // ── 1. PAPILLON (pixel, facile) ──────────────────────
-  {
-    label: "Figure 1 — Mystère 🎨",
-    reveal: "🦋 C'est un papillon !",
-    recall: "Pour colorier la symétrique d'une case, compte le nombre de carreaux qui la séparent de l'axe. Colorie la case correspondante de l'autre côté.",
-    instructions: "Colorie les cases symétriques par rapport à l'axe vertical pour découvrir la figure cachée !",
-    axis: 'vertical', axisCol: 6, mode: 'pixels',
-    pixels: [
-      // aile supérieure gauche
-      {x:5,y:2,color:'#9f7aea'},{x:4,y:2,color:'#9f7aea'},
-      {x:3,y:3,color:'#9f7aea'},{x:4,y:3,color:'#b794f4'},{x:5,y:3,color:'#b794f4'},
-      {x:2,y:4,color:'#9f7aea'},{x:3,y:4,color:'#b794f4'},{x:4,y:4,color:'#e9d8fd'},{x:5,y:4,color:'#b794f4'},
-      {x:3,y:5,color:'#9f7aea'},{x:4,y:5,color:'#b794f4'},{x:5,y:5,color:'#b794f4'},
-      // aile inférieure gauche
-      {x:4,y:6,color:'#f6ad55'},{x:5,y:6,color:'#f6ad55'},
-      {x:3,y:7,color:'#f6ad55'},{x:4,y:7,color:'#fbd38d'},{x:5,y:7,color:'#fbd38d'},
-      {x:4,y:8,color:'#f6ad55'},{x:5,y:8,color:'#f6ad55'},
-      // corps (sur l'axe)
-      {x:6,y:3,color:'#2d3748'},{x:6,y:4,color:'#2d3748'},
-      {x:6,y:5,color:'#2d3748'},{x:6,y:6,color:'#2d3748'},
-      {x:6,y:7,color:'#2d3748'},{x:6,y:8,color:'#2d3748'},
-    ]
-  },
-
-  // ── 2. POISSON (points, facile) ──────────────────────
-  {
-    label: "Figure 2 — Mystère 📍",
-    reveal: "🐟 C'est un poisson !",
-    recall: "Place les points symétriques de chaque sommet, puis relie-les pour révéler la figure.",
-    instructions: "Place les symétriques des points du contour du poisson, puis relie-les pour révéler la figure !",
-    axis: 'vertical', axisCol: 6, mode: 'points',
-    figure: [
-      {x:5,y:2,label:'A'},
-      {x:3,y:3,label:'B'},
-      {x:2,y:5,label:'C'},
-      {x:3,y:7,label:'D'},
-      {x:5,y:8,label:'E'},
-      {x:5,y:6,label:'F'},
-      {x:1,y:5,label:'G'},  // queue
-      {x:5,y:4,label:'H'},
-    ]
-  },
-
-  // ── 3. HIBOU (pixel, intermédiaire) ──────────────────
-  {
-    label: "Figure 3 — Mystère 🎨",
-    reveal: "🦉 C'est un hibou !",
-    recall: "Chaque case est à une certaine distance de l'axe. Son symétrique est exactement à la même distance, de l'autre côté.",
-    instructions: "Colorie les cases symétriques pour révéler le hibou !",
-    axis: 'vertical', axisCol: 6, mode: 'pixels',
-    pixels: [
-      // oreilles
-      {x:4,y:1,color:'#744210'},{x:5,y:1,color:'#744210'},
-      // tête
-      {x:3,y:2,color:'#975a16'},{x:4,y:2,color:'#975a16'},{x:5,y:2,color:'#975a16'},
-      {x:2,y:3,color:'#975a16'},{x:3,y:3,color:'#975a16'},{x:4,y:3,color:'#975a16'},{x:5,y:3,color:'#975a16'},
-      // yeux (gauche)
-      {x:4,y:3,color:'#e2e8f0'},{x:5,y:3,color:'#e2e8f0'},
-      {x:4,y:4,color:'#f6e05e'},{x:5,y:4,color:'#f6e05e'},
-      {x:4,y:4,color:'#1a202c'},{x:5,y:4,color:'#1a202c'},
-      // bec
-      {x:6,y:5,color:'#f6ad55'},
-      // corps
-      {x:3,y:5,color:'#975a16'},{x:4,y:5,color:'#975a16'},{x:5,y:5,color:'#975a16'},
-      {x:2,y:6,color:'#744210'},{x:3,y:6,color:'#975a16'},{x:4,y:6,color:'#975a16'},{x:5,y:6,color:'#975a16'},
-      {x:2,y:7,color:'#744210'},{x:3,y:7,color:'#975a16'},{x:4,y:7,color:'#c05621'},{x:5,y:7,color:'#c05621'},
-      // ailes
-      {x:1,y:6,color:'#744210'},{x:1,y:7,color:'#744210'},
-      // pattes
-      {x:4,y:8,color:'#975a16'},{x:5,y:8,color:'#975a16'},
-      {x:4,y:9,color:'#744210'},{x:5,y:9,color:'#744210'},
-    ]
-  },
-
-  // ── 4. CHAT (points + pixel, intermédiaire) ──────────
-  {
-    label: "Figure 4 — Mystère 📍",
-    reveal: "🐱 C'est un chat !",
-    recall: "Pour chaque sommet, son symétrique est à la même distance de l'axe, exactement en face.",
-    instructions: "Place les symétriques des points qui forment le contour du chat, puis relie-les !",
-    axis: 'vertical', axisCol: 6, mode: 'points',
-    figure: [
-      {x:4,y:1,label:'A'}, // oreille gauche haut
-      {x:3,y:2,label:'B'}, // oreille gauche base
-      {x:3,y:3,label:'C'}, // haut tête gauche
-      {x:2,y:4,label:'D'}, // joue gauche
-      {x:2,y:6,label:'E'}, // milieu gauche
-      {x:3,y:8,label:'F'}, // bas gauche
-      {x:4,y:9,label:'G'}, // menton gauche
-      {x:5,y:7,label:'H'}, // cou gauche
-      {x:5,y:5,label:'I'}, // moustache gauche
-    ]
-  },
-
-  // ── 5. SAPIN (pixel, difficile) ──────────────────────
-  {
-    label: "Figure 5 — Mystère 🎨",
-    reveal: "🌲 C'est un sapin !",
-    recall: "Pour les figures plus grandes, procède ligne par ligne : pour chaque case coloriée, compte sa distance à l'axe et colorie la case symétrique.",
-    instructions: "Colorie les cases symétriques pour révéler le sapin. Ligne par ligne, c'est plus facile !",
-    axis: 'vertical', axisCol: 6, mode: 'pixels',
-    pixels: [
-      // sommet
-      {x:6,y:1,color:'#276749'},
-      // rang 2
-      {x:5,y:2,color:'#276749'},{x:6,y:2,color:'#276749'},
-      // rang 3
-      {x:4,y:3,color:'#276749'},{x:5,y:3,color:'#48bb78'},{x:6,y:3,color:'#276749'},
-      // rang 4
-      {x:3,y:4,color:'#276749'},{x:4,y:4,color:'#48bb78'},{x:5,y:4,color:'#48bb78'},{x:6,y:4,color:'#276749'},
-      // rang 5 (décoration)
-      {x:3,y:5,color:'#276749'},{x:4,y:5,color:'#f6e05e'},{x:5,y:5,color:'#48bb78'},{x:6,y:5,color:'#276749'},
-      // rang 6
-      {x:2,y:6,color:'#276749'},{x:3,y:6,color:'#48bb78'},{x:4,y:6,color:'#48bb78'},{x:5,y:6,color:'#48bb78'},{x:6,y:6,color:'#276749'},
-      // rang 7 (décoration)
-      {x:2,y:7,color:'#276749'},{x:3,y:7,color:'#f56565'},{x:4,y:7,color:'#48bb78'},{x:5,y:7,color:'#f6e05e'},{x:6,y:7,color:'#276749'},
-      // tronc
-      {x:5,y:8,color:'#975a16'},{x:6,y:8,color:'#975a16'},
-      {x:5,y:9,color:'#975a16'},{x:6,y:9,color:'#975a16'},
-    ]
-  },
-
-  // ── 6. MAISON (points, difficile) ────────────────────
-  {
-    label: "Figure 6 — Mystère 📍",
-    reveal: "🏠 C'est une maison !",
-    recall: "Sur une figure plus complexe, identifie chaque sommet un par un, compte sa distance à l'axe et place le symétrique.",
-    instructions: "Place les symétriques des 9 sommets de la figure, puis relie-les pour révéler la surprise !",
-    axis: 'vertical', axisCol: 6, mode: 'points',
-    figure: [
-      {x:3,y:2,label:'A'}, // faîte gauche
-      {x:2,y:4,label:'B'}, // bas toit gauche
-      {x:2,y:9,label:'C'}, // bas gauche
-      {x:3,y:9,label:'D'}, // base porte gauche
-      {x:3,y:6,label:'E'}, // haut porte gauche
-      {x:4,y:6,label:'F'}, // haut porte milieu
-      {x:4,y:9,label:'G'}, // bas porte milieu
-      {x:5,y:9,label:'H'}, // coin bas gauche mur
-      {x:5,y:4,label:'I'}, // bas toit gauche proche axe
-    ]
-  },
+// Figures mystères : cases données à gauche de l'axe (colonnes 0 à 5), l'axe est la ligne x = 6.
+function pix(rows,map){const out=[];rows.forEach((r,y)=>{[...r].forEach((ch,x)=>{if(ch!=='.')out.push({x,y,c:map[ch]});});});return out;}
+const MAGIC=[
+ {label:"Mystère n°1",mode:'pixels',axis:'v',reveal:"🦋 C'est un papillon !",
+  recall:"Pour chaque case coloriée, compte le nombre de cases qui la séparent de l'axe et colorie la case située <strong>à la même distance de l'autre côté</strong>, sur la même ligne.",
+  instr:"Colorie les cases symétriques par rapport à l'axe pour découvrir la figure cachée.",
+  pixels:pix(["......",".pp.a.","pPPp.k","pPLPpk",".pPPpk","..oook",".oOOok",".oOo.k","..o..k","......"],{p:'#9f6ae8',P:'#c49bf6',L:'#eadcfd',o:'#f59f3a',O:'#fbd08b',k:'#3b3355',a:'#3b3355'})},
+ {label:"Mystère n°2",mode:'points',axis:'v',reveal:"🐟 C'est un poisson !",
+  recall:"Les points <strong>A et G sont sur l'axe</strong> : ce sont leurs propres symétriques, inutile de les placer. Place les autres, puis relie la nouvelle moitié.",
+  instr:"Place les symétriques des points B, C, D, E et F, puis relie-les (de A jusqu'à G) pour révéler la figure.",
+  figure:[{x:6,y:1,l:'A'},{x:4,y:3,l:'B'},{x:3,y:5,l:'C'},{x:4,y:7,l:'D'},{x:5,y:8,l:'E'},{x:3,y:9,l:'F'},{x:6,y:9,l:'G'}]},
+ {label:"Mystère n°3",mode:'pixels',axis:'v',reveal:"🦉 C'est un hibou !",
+  recall:"Procède ligne par ligne : la case collée à l'axe a son symétrique collé à l'axe, de l'autre côté.",
+  instr:"Colorie les cases symétriques pour révéler la figure cachée.",
+  pixels:pix([".d....",".dd...",".bbbbb","bwwbbb","bwkwbb","bwwbby","bbccbb",".bccbb","..bbbb","...o.o"],{d:'#744210',b:'#a0611c',w:'#eef1f6',k:'#1a202c',y:'#f6ad55',c:'#d9a441',o:'#ed8936'})},
+ {label:"Mystère n°4",mode:'points',axis:'v',reveal:"🐱 C'est un chat !",
+  recall:"A et G sont sur l'axe : ils sont leurs propres symétriques. Pour les autres, compte les carreaux jusqu'à l'axe et reporte-les de l'autre côté.",
+  instr:"Place les symétriques de B, C, D, E et F, puis relie-les pour révéler la figure.",
+  figure:[{x:6,y:3,l:'A'},{x:4,y:3,l:'B'},{x:3,y:1,l:'C'},{x:2,y:4,l:'D'},{x:2,y:7,l:'E'},{x:4,y:9,l:'F'},{x:6,y:9,l:'G'}]},
+ {label:"Mystère n°5",mode:'pixels',axis:'v',reveal:"🌲 C'est un sapin !",
+  recall:"Pour les grandes figures, avance ligne par ligne, de haut en bas.",
+  instr:"Colorie les cases symétriques pour révéler la figure cachée.",
+  pixels:pix([".....s",".....g","....gg","...gGg","..gGrg","...ggg","..gGyg",".gGgGg","ggggrg","....tt"],{g:'#276749',G:'#48bb78',r:'#f56565',y:'#f6e05e',s:'#ecc94b',t:'#975a16'})},
+ {label:"Mystère n°6",mode:'points',axis:'v',reveal:"🏠 C'est une maison !",
+  recall:"Sur une figure plus grande, traite les sommets un par un : distance à l'axe, puis report de l'autre côté.",
+  instr:"Place les symétriques de B, C, D, E et F, puis relie-les pour révéler la figure.",
+  figure:[{x:6,y:1,l:'A'},{x:2,y:4,l:'B'},{x:3,y:4,l:'C'},{x:3,y:9,l:'D'},{x:5,y:9,l:'E'},{x:5,y:6,l:'F'},{x:6,y:6,l:'G'}]}
 ];
+const MODES={
+ v:{name:"Pli vertical",sub:"Axe vertical · 5 papillons",list:L1,wing:['#a35ee8','#c99bff'],body:'#3b3355'},
+ o:{name:"Pli en diagonale",sub:"Axe oblique · 5 papillons",list:L2,wing:['#f2668b','#ffb0c4'],body:'#3b3355'},
+ free:{name:"Vol libre",sub:"Figures au hasard · sans score",list:null,wing:['#2fae7f','#8fe3c0'],body:'#28524a'},
+ magic:{name:"Papillons mystères",sub:"Figures cachées · 6 énigmes",list:MAGIC,wing:['#f5a524','#ffd27d'],body:'#5a3a10'}
+};
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function genFree(){
+  const axis=Math.random()<.5?'v':'o';const n=ri(2,5);const L='ABCDE';const used=new Set();const fig=[];
+  while(fig.length<n){let x,y;
+    if(axis==='v'){x=ri(1,5);y=ri(1,ROWS-1);}else{y=ri(3,ROWS-1);x=ri(1,y-1);}
+    const k=x+','+y;if(!used.has(k)){used.add(k);fig.push({x,y,l:L[fig.length]});}}
+  if(n>=3){const cx=fig.reduce((a,p)=>a+p.x,0)/n,cy=fig.reduce((a,p)=>a+p.y,0)/n;fig.sort((p,q)=>Math.atan2(p.y-cy,p.x-cx)-Math.atan2(q.y-cy,q.x-cx));fig.forEach((p,i)=>p.l=L[i]);}
+  return {label:'Figure au hasard',axis,closed:n>=3,recall:axis==='v'?RECALL_V:RECALL_O,
+    instr:`Place les symétriques des ${n} points par rapport à l'axe${n>1?', puis relie-les':''}.`,figure:fig};
+}
 
-// ═══════════════════════════════════════════════════════
-//  FREE MODE
-// ═══════════════════════════════════════════════════════
-function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
-function generateFreeExercise(){
-  const axis = Math.random()<.5 ? 'vertical' : 'oblique';
-  const nPts = randInt(2,5);
-  const labels = 'ABCDE'.split('');
-  let figure=[];
-  if(axis==='vertical'){
-    const used=new Set();
-    while(figure.length<nPts){
-      const x=randInt(1,4), y=randInt(1,ROWS-1), k=`${x},${y}`;
-      if(!used.has(k)){ used.add(k); figure.push({x,y,label:labels[figure.length]}); }
+/* ---------- Accueil ---------- */
+function bfly(w,body,id){
+  return `<svg viewBox="0 0 120 96" aria-hidden="true"><g class="wl"><path d="M58 46 C40 6 6 4 8 30 C10 50 34 52 56 50 Z" fill="${w[0]}"/><path d="M57 52 C36 54 14 66 24 84 C34 98 52 78 58 58 Z" fill="${w[1]}"/><circle cx="28" cy="28" r="6" fill="#fff" opacity=".7"/></g>
+  <g class="wr"><path d="M62 46 C80 6 114 4 112 30 C110 50 86 52 64 50 Z" fill="${w[0]}"/><path d="M63 52 C84 54 106 66 96 84 C86 98 68 78 62 58 Z" fill="${w[1]}"/><circle cx="92" cy="28" r="6" fill="#fff" opacity=".7"/></g>
+  <rect x="56.5" y="30" width="7" height="44" rx="3.5" fill="${body}"/><path d="M58 32 Q52 16 46 12 M62 32 Q68 16 74 12" stroke="${body}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <line x1="60" y1="2" x2="60" y2="94" stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity=".35"/></svg>`;
+}
+function renderHome(){
+  const rec=getRec();
+  $('#flyers').innerHTML=Object.entries(MODES).map(([k,m])=>{
+    const tot=m.list?m.list.length:0;
+    const best=k==='free'?'':(k in rec?`<span class="best">Record : ${rec[k]} / ${tot}</span>`:'<span class="best">Pas encore de record</span>');
+    return `<button class="fly" data-mode="${k}">${bfly(m.wing,m.body)}<span class="tag"><b>${m.name}</b><small>${m.sub}</small>${best}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.fly').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+}
+
+/* ---------- État ---------- */
+let mode=null,list=null,idx=0,score=0,results=[],ex=null;
+let pts=[],segs=[],cells=new Map(),tool='point',linkFrom=null,verified=false,history=[],color=null,freeDone=0;
+const isMagic=()=>mode==='magic';
+function show(id){['home','play','results'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#backBtn').classList.toggle('hidden',id==='home');window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});}
+$('#backBtn').onclick=()=>{renderHome();show('home');};
+
+function start(m){mode=m;list=MODES[m].list;idx=0;score=0;results=[];freeDone=0;show('play');load();}
+function load(){
+  ex=mode==='free'?genFree():list[idx];
+  if(!ex.mode)ex.mode='points';
+  pts=[];segs=[];cells=new Map();linkFrom=null;verified=false;history=[];
+  tool=ex.mode==='pixels'?'paint':'point';
+  if(ex.mode==='pixels'){const cs=[...new Set(ex.pixels.map(p=>p.c))];ex.palette=cs;color=cs[0];}
+  $('#pTitle').textContent=(mode==='free'?'Vol libre — ':MODES[mode].name+' — ')+ex.label;
+  if(mode==='free'){$('#pProg').textContent=ex.axis==='v'?'Axe vertical':'Axe oblique';$('#pScore').textContent='✓ '+freeDone+' réussie'+(freeDone>1?'s':'');$('#pDots').innerHTML='';}
+  else{$('#pProg').textContent=`${idx+1} / ${list.length}`;$('#pScore').textContent='🦋 '+score;
+    $('#pDots').innerHTML=list.map((_,i)=>`<i class="${i<results.length?(results[i].ok?'ok':'ko'):(i===idx?'cur':'')}"></i>`).join('');}
+  $('#pInstr').innerHTML=ex.instr;
+  $('#pRecallTxt').innerHTML=ex.recall||'';$('#pRecall').classList.toggle('hidden',!ex.recall);
+  $('#pRecall').open=(mode!=='free'&&idx===0);
+  $('#fb').className='fb';$('#fb').innerHTML='';
+  $('#checkBtn').classList.remove('hidden');$('#checkBtn').disabled=false;
+  $('#nextBtn').classList.add('hidden');
+  $('#nextBtn').textContent=mode==='free'?'🎲 Nouvelle figure':(idx===list.length-1?'Voir ma collection →':'Papillon suivant →');
+  renderTools();buildBoard();draw();
+}
+function renderTools(){
+  const T=$('#pTools');
+  if(ex.mode==='pixels'){
+    T.innerHTML=ex.palette.map((c,i)=>`<button class="swatch${c===color?' sel':''}" data-c="${c}" style="background:${c}" aria-label="Couleur ${i+1}"></button>`).join('')+
+      `<button class="btn sm${tool==='erase'?' on':''}" id="eraseT">🧽 Gomme</button><span class="sp"></span><span class="hint">Touche ou glisse sur les cases à droite de l'axe.</span>`;
+    T.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{color=b.dataset.c;tool='paint';renderTools();});
+    $('#eraseT').onclick=()=>{tool=tool==='erase'?'paint':'erase';renderTools();};
+    $('#pLegend').innerHTML=`<span style="--c:var(--axis)">Axe (pli)</span><span style="--c:#9f6ae8">Cases données</span><span style="--c:var(--exp)">Correction (après vérification)</span>`;
+  }else{
+    T.innerHTML=`<button class="btn sm${tool==='point'?' on':''}" id="tPoint">● Placer un point</button><button class="btn sm${tool==='link'?' on':''}" id="tLink">✏️ Relier</button><span class="sp"></span><span class="hint" id="tHint">${tool==='point'?'Touche un nœud du quadrillage. Glisse un point pour le déplacer, touche-le pour l\'enlever.':(linkFrom?'Touche le point suivant (ou le même pour arrêter).':'Touche un premier point, puis le suivant…')}</span>`;
+    $('#tPoint').onclick=()=>{tool='point';linkFrom=null;renderTools();draw();};
+    $('#tLink').onclick=()=>{tool='link';linkFrom=null;renderTools();draw();};
+    $('#pLegend').innerHTML=`<span style="--c:var(--fig)">Figure de départ</span><span style="--c:var(--user)">Tes points</span><span style="--c:var(--axis)">Axe (pli)</span><span style="--c:var(--exp)">Correction (après vérification)</span>`;
+  }
+}
+
+/* ---------- Géométrie ---------- */
+function refl(p){return ex.axis==='v'?{x:12-p.x,y:p.y}:{x:p.y,y:p.x};}
+function onAxis(p){return ex.axis==='v'?p.x===6:p.x===p.y;}
+function reflCell(c){return {x:11-c.x,y:c.y};}
+function expectedPts(){return ex.figure.filter(p=>!onAxis(p)).map(p=>({...refl(p),l:p.l+"'",src:p}));}
+const key=(x,y)=>x+','+y;
+function answerSide(x,y){ // le point est-il du côté opposé à la figure ?
+  if(ex.axis==='v')return x>6; return y<x;}
+
+/* ---------- Plateau ---------- */
+let svg,fold;
+function buildBoard(){
+  const W=COLS*C,H=ROWS*C;
+  $('#board').innerHTML=`<svg id="sv" viewBox="-16 -16 ${W+32} ${H+32}" role="img" aria-label="Quadrillage"></svg><div class="foldlayer" id="fold"></div>`;
+  svg=$('#sv');fold=$('#fold');
+  svg.addEventListener('pointerdown',onDown);
+  svg.addEventListener('pointermove',onMove);
+  svg.addEventListener('pointerup',onUp);
+  svg.addEventListener('pointercancel',()=>{drag=null;painting=null;});
+}
+function toGrid(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());return {fx:p.x/C,fy:p.y/C};}
+function axisSVG(){
+  if(ex.axis==='v')return `<line x1="${6*C}" y1="-10" x2="${6*C}" y2="${ROWS*C+10}" stroke="var(--axis)" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round"/><text x="${6*C+8}" y="10" fill="var(--axis)" font-weight="800" font-size="15" font-family="Fredoka">axe</text>`;
+  return `<line x1="-8" y1="-8" x2="${10*C+8}" y2="${10*C+8}" stroke="var(--axis)" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round"/><text x="${10*C+4}" y="${10*C-8}" fill="var(--axis)" font-weight="800" font-size="15" font-family="Fredoka" text-anchor="end">axe</text>`;
+}
+function sideSVG(){
+  if(ex.axis==='v')return `<rect x="${6*C}" y="0" width="${6*C}" height="${ROWS*C}" fill="var(--side)"/>`;
+  return `<polygon points="0,0 ${COLS*C},0 ${COLS*C},${ROWS*C} ${10*C},${10*C}" fill="var(--side)"/>`;
+}
+function gridSVG(){
+  let s='';
+  for(let c=0;c<=COLS;c++)s+=`<line x1="${c*C}" y1="0" x2="${c*C}" y2="${ROWS*C}" stroke="var(--grid)" stroke-width="1.2"/>`;
+  for(let r=0;r<=ROWS;r++)s+=`<line x1="0" y1="${r*C}" x2="${COLS*C}" y2="${r*C}" stroke="var(--grid)" stroke-width="1.2"/>`;
+  if(ex.mode!=='pixels')for(let c=0;c<=COLS;c++)for(let r=0;r<=ROWS;r++)s+=`<circle cx="${c*C}" cy="${r*C}" r="2.2" fill="var(--node)"/>`;
+  return s;
+}
+function poly(points,closed,stroke,fill,dash){
+  if(points.length<2)return '';
+  const d=points.map(p=>`${p.x*C},${p.y*C}`).join(' ');
+  return closed&&points.length>2?`<polygon points="${d}" fill="${fill||'none'}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round" ${dash?`stroke-dasharray="${dash}"`:''}/>`
+   :`<polyline points="${d}" fill="none" stroke="${stroke}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+}
+function labelAt(p,txt,col){
+  // étiquette décalée vers l'extérieur
+  const dx=ex.axis==='v'?(p.x<6?-14:p.x>6?14:12):(p.y>p.x?-12:12), dy=ex.axis==='v'?-12:(p.y>p.x?14:-10);
+  return `<text x="${p.x*C+dx}" y="${p.y*C+dy}" text-anchor="middle" fill="${col}" font-family="Fredoka" font-weight="700" font-size="19" paint-order="stroke" stroke="var(--paper)" stroke-width="4">${txt}</text>`;
+}
+function figureSVG(){
+  if(ex.mode==='pixels')return ex.pixels.map(p=>`<rect x="${p.x*C+1.5}" y="${p.y*C+1.5}" width="${C-3}" height="${C-3}" rx="5" fill="${p.c}"/>`).join('');
+  let s=poly(ex.figure,ex.closed,'var(--fig)',ex.closed?'var(--figfill)':'none');
+  ex.figure.forEach(p=>{s+=`<circle cx="${p.x*C}" cy="${p.y*C}" r="9" fill="var(--fig)" stroke="var(--paper)" stroke-width="2.5"/>`+labelAt(p,p.l,'var(--fig)');});
+  return s;
+}
+function draw(){
+  let s=sideSVG()+gridSVG()+axisSVG()+`<g id="figG">${figureSVG()}</g>`;
+  if(ex.mode==='pixels'){
+    cells.forEach((c,k)=>{const [x,y]=k.split(',').map(Number);s+=`<rect x="${x*C+1.5}" y="${y*C+1.5}" width="${C-3}" height="${C-3}" rx="5" fill="${c}"/>`;});
+    if(verified){
+      const exp=expCells();
+      exp.forEach((c,k)=>{if(!cells.has(k)){const [x,y]=k.split(',').map(Number);s+=`<rect x="${x*C+4}" y="${y*C+4}" width="${C-8}" height="${C-8}" rx="4" fill="${c}" opacity=".35" stroke="var(--exp)" stroke-width="2.5" stroke-dasharray="5 4"/>`;}});
+      cells.forEach((c,k)=>{if(!exp.has(k)){const [x,y]=k.split(',').map(Number);s+=`<path d="M${x*C+8} ${y*C+8}L${x*C+C-8} ${y*C+C-8}M${x*C+C-8} ${y*C+8}L${x*C+8} ${y*C+C-8}" stroke="var(--exp)" stroke-width="3.5" stroke-linecap="round"/>`;}});
     }
-    return {label:'Mode Libre',recall:null,axis:'vertical',axisCol:6,mode:'points',
-      instructions:`Place les symétriques des ${nPts} point(s) par rapport à l'axe vertical bleu, puis relie-les si tu veux.`,figure};
-  } else {
-    const used=new Set();
-    while(figure.length<nPts){
-      const y=randInt(3,ROWS-1), x=randInt(1,y-1);
-      if(x>=COLS) continue;
-      const k=`${x},${y}`;
-      if(!used.has(k)){ used.add(k); figure.push({x,y,label:labels[figure.length]}); }
+  }else{
+    const P=new Map(pts.map(p=>[key(p.x,p.y),p]));ex.figure.filter(onAxis).forEach(p=>P.set(key(p.x,p.y),p));
+    segs.forEach(([a,b])=>{const A=P.get(a),B=P.get(b);if(A&&B)s+=`<line x1="${A.x*C}" y1="${A.y*C}" x2="${B.x*C}" y2="${B.y*C}" stroke="var(--user)" stroke-width="3" stroke-linecap="round"/>`;});
+    if(verified){
+      const exp=expectedPts();
+      const fixed=ex.figure.filter(onAxis);
+      // correction : figure image complète en pointillés
+      const imgFig=ex.figure.map(p=>onAxis(p)?p:refl(p));
+      s+=poly(imgFig,ex.closed,'var(--exp)','none','7 6');
+      exp.forEach(e=>{const ok=pts.some(p=>p.x===e.x&&p.y===e.y);
+        s+=(ok?'':`<circle cx="${e.x*C}" cy="${e.y*C}" r="11" fill="none" stroke="var(--exp)" stroke-width="2.5" stroke-dasharray="4 3"/>`)+labelAt(e,e.l,ok?'var(--user)':'var(--exp)');});
+      void fixed;
     }
-    return {label:'Mode Libre',recall:null,axis:'oblique',mode:'points',
-      instructions:`Place les symétriques des ${nPts} point(s) par rapport à l'axe oblique orange, puis relie-les si tu veux.`,figure};
+    pts.forEach(p=>{const sel=linkFrom===key(p.x,p.y);
+      const wrong=verified&&!expectedPts().some(e=>e.x===p.x&&e.y===p.y);
+      s+=`<circle cx="${p.x*C}" cy="${p.y*C}" r="${sel?12:10}" fill="${wrong?'var(--exp)':'var(--user)'}" stroke="var(--paper)" stroke-width="2.5"/>`;
+      if(wrong)s+=`<path d="M${p.x*C-5} ${p.y*C-5}L${p.x*C+5} ${p.y*C+5}M${p.x*C+5} ${p.y*C-5}L${p.x*C-5} ${p.y*C+5}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`;
+    });
+    if(linkFrom){const [x,y]=linkFrom.split(',').map(Number);s+=`<circle cx="${x*C}" cy="${y*C}" r="15" fill="none" stroke="var(--user)" stroke-width="2.5" stroke-dasharray="4 3"/>`;}
   }
+  svg.innerHTML=s;
 }
+function expCells(){const m=new Map();ex.pixels.forEach(p=>{const r=reflCell(p);m.set(key(r.x,r.y),p.c);});return m;}
 
-// ═══════════════════════════════════════════════════════
-//  NAVIGATION
-// ═══════════════════════════════════════════════════════
-function startLevel(lv){
-  currentLevel=lv; currentEx=0; score=0;
-  document.getElementById('mainMenu').classList.add('hidden');
-  document.getElementById('exerciseArea').classList.remove('hidden');
-  document.getElementById('exTitle').textContent = lv===1?'📏 Axe vertical':'📐 Axe oblique (45°)';
-  document.getElementById('scoreBadge').style.display='';
-  document.getElementById('progressBar').style.display='';
-  document.getElementById('scoreTotal').textContent=exList().length;
-  recallOpen=true; loadExercise();
-}
-
-function startFree(){
-  currentLevel=99; currentEx=0; score=0;
-  document.getElementById('mainMenu').classList.add('hidden');
-  document.getElementById('exerciseArea').classList.remove('hidden');
-  document.getElementById('exTitle').innerHTML='🎲 Mode libre <span class="free-label">∞</span>';
-  document.getElementById('scoreBadge').style.display='none';
-  document.getElementById('progressBar').style.display='none';
-  document.getElementById('progressLabel').textContent='';
-  recallOpen=false; loadExercise();
-}
-
-function startMagic(){
-  currentLevel=3; currentEx=0; score=0;
-  document.getElementById('mainMenu').classList.add('hidden');
-  document.getElementById('exerciseArea').classList.remove('hidden');
-  document.getElementById('exTitle').innerHTML='✨ Figures mystères <span class="magic-label">secret</span>';
-  document.getElementById('scoreBadge').style.display='';
-  document.getElementById('progressBar').style.display='';
-  document.getElementById('scoreTotal').textContent=magicExercises.length;
-  recallOpen=true; loadExercise();
-}
-
-function exList(){
-  if(currentLevel===1) return exercisesLevel1;
-  if(currentLevel===2) return exercisesLevel2;
-  if(currentLevel===3) return magicExercises;
-  return [];
-}
-
-function goBack(){
-  document.getElementById('mainMenu').classList.remove('hidden');
-  document.getElementById('exerciseArea').classList.add('hidden');
-  currentLevel=0; currentEx=0; score=0;
-}
-
-// ═══════════════════════════════════════════════════════
-//  LOAD / RENDER EXERCISE
-// ═══════════════════════════════════════════════════════
-function loadExercise(){
-  userPoints=[]; userSegments=[]; userCellMap=new Map(); verified=false;
-  tool='point'; lineFirst=null; activeColor=PALETTE[0];
-
-  if(currentLevel===99){
-    currentExData=generateFreeExercise();
-    renderExercise(currentExData); return;
-  }
-  const list=exList(), total=list.length;
-  document.getElementById('scoreVal').textContent=score;
-  document.getElementById('progressFill').style.width=((currentEx/total)*100)+'%';
-  document.getElementById('progressLabel').textContent=`Exercice ${Math.min(currentEx+1,total)} / ${total}`;
-  if(currentEx>=total){ showResults(); return; }
-  currentExData=list[currentEx];
-  renderExercise(currentExData);
-}
-
-function renderExercise(ex){
-  const isFree  = currentLevel===99;
-  const isMagic = currentLevel===3;
-  const isPixel = ex.mode==='pixels';
-  const axisColor = ex.axis==='vertical'?'#667eea':'#ed8936';
-
-  const recallHTML = ex.recall ? `
-    <button class="recall-toggle ${recallOpen?'open':''}" id="recallToggle" onclick="toggleRecall()">
-      📚 Rappel de cours <span class="arrow">▼</span>
-    </button>
-    <div class="recall-box ${recallOpen?'':'collapsed'}" id="recallBox">${ex.recall}</div>` : '';
-
-  const nextBtn = isFree
-    ? `<button class="btn btn-magic" onclick="loadExercise()">🎲 Nouvelle figure</button>`
-    : `<button class="btn btn-primary" onclick="nextExercise()">Exercice suivant →</button>`;
-
-  // Toolbar differs by mode
-  let toolbarHTML = '';
-  if(isPixel){
-    const swatches = PALETTE.map((c,i)=>
-      `<div class="color-swatch${i===0?' selected':''}" style="background:${c}" onclick="pickColor('${c}',this)" title="${c}"></div>`
-    ).join('');
-    toolbarHTML = `
-      <div class="color-palette" id="colorPalette">${swatches}</div>
-      <div class="canvas-toolbar">
-        <button class="btn btn-tool active-color" id="btnColor" onclick="setTool('color')">🖌️ Colorier</button>
-        <button class="btn btn-danger" style="margin-left:auto" onclick="clearAll()">🗑️ Effacer</button>
-      </div>`;
-  } else {
-    toolbarHTML = `
-      <div class="canvas-toolbar" id="toolbar">
-        <button class="btn btn-tool active-point" id="btnPoint" onclick="setTool('point')">● Placer un point</button>
-        <button class="btn btn-tool" id="btnLine" onclick="setTool('line')">— Relier des points</button>
-        <span class="line-pending-hint hidden" id="linePendingHint">1er point sélectionné…</span>
-        <button class="btn btn-danger" style="margin-left:auto" onclick="clearAll()">🗑️ Effacer</button>
-      </div>`;
-  }
-
-  const legendHTML = isPixel
-    ? `<div class="legend">
-        <div class="leg"><div class="leg-swatch" style="background:#667eea"></div> Cases données</div>
-        <div class="leg"><div class="leg-swatch" style="background:#48bb78;border-color:#48bb78"></div> Cases à colorier</div>
-        <div class="leg"><div class="leg-line" style="background:${axisColor};height:3px"></div> Axe</div>
-      </div>`
-    : `<div class="legend">
-        <div class="leg"><div class="leg-dot" style="background:#48bb78"></div> Figure de départ</div>
-        <div class="leg"><div class="leg-dot" style="background:#667eea"></div> Tes points</div>
-        <div class="leg"><div class="leg-dot" style="background:#f56565;outline:2px dashed #f56565;outline-offset:2px;border-radius:50%"></div> Réponse (après vérif.)</div>
-        <div class="leg"><div class="leg-line" style="background:${axisColor};height:3px"></div> Axe</div>
-      </div>`;
-
-  const bottomToolbar = isPixel
-    ? `<div class="canvas-toolbar" style="margin-top:10px">
-        <button class="btn btn-primary" onclick="verify()" id="btnVerify">✓ Vérifier</button>
-      </div>`
-    : `<div class="canvas-toolbar" style="margin-top:10px">
-        <button class="btn btn-danger" onclick="undoLast()">↩ Annuler</button>
-        <button class="btn btn-primary" onclick="verify()" id="btnVerify" style="margin-left:auto">✓ Vérifier</button>
-      </div>`;
-
-  document.getElementById('exerciseContent').innerHTML = `
-    ${recallHTML}
-    <div class="canvas-instructions">${isMagic?'🔮':'🖱️'} ${ex.instructions}</div>
-    ${toolbarHTML}
-    <div class="canvas-wrap">
-      <canvas id="cvs" width="${CW}" height="${CH}"></canvas>
-    </div>
-    ${legendHTML}
-    ${bottomToolbar}
-    <div class="feedback" id="feedback"></div>
-    <div class="reveal-banner" id="revealBanner"></div>
-  `;
-
-  if(isPixel){ tool='color'; }
-  canvas=document.getElementById('cvs');
-  // Haute résolution : adapte le canvas au devicePixelRatio pour éviter le flou
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width  = CW * dpr;
-  canvas.height = CH * dpr;
-  ctx=canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  canvas.addEventListener('click',    onCanvasClick);
-  canvas.addEventListener('touchend', onTouch, {passive:false});
-  redraw();
-}
-
-function toggleRecall(){
-  recallOpen=!recallOpen;
-  document.getElementById('recallToggle').classList.toggle('open',recallOpen);
-  document.getElementById('recallBox').classList.toggle('collapsed',!recallOpen);
-}
-
-// ═══════════════════════════════════════════════════════
-//  TOOL / COLOR
-// ═══════════════════════════════════════════════════════
-function setTool(t){
-  tool=t; lineFirst=null;
-  const bp=document.getElementById('btnPoint');
-  const bl=document.getElementById('btnLine');
-  if(bp) bp.className='btn btn-tool'+(t==='point'?' active-point':'');
-  if(bl) bl.className='btn btn-tool'+(t==='line'?' active-line':'');
-  const lph=document.getElementById('linePendingHint');
-  if(lph) lph.classList.add('hidden');
-  redraw();
-}
-
-function pickColor(color, el){
-  activeColor=color;
-  document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected'));
-  el.classList.add('selected');
-}
-
-// ═══════════════════════════════════════════════════════
-//  CANVAS INTERACTIONS
-// ═══════════════════════════════════════════════════════
-function getGridPos(clientX, clientY){
-  const rect=canvas.getBoundingClientRect();
-  const sx=CW/rect.width, sy=CH/rect.height;
-  const x=(clientX-rect.left)*sx, y=(clientY-rect.top)*sy;
-  return {
-    gx: Math.max(0,Math.min(COLS,Math.round(x/BASE_CELL))),
-    gy: Math.max(0,Math.min(ROWS,Math.round(y/BASE_CELL))),
-    // For pixel mode: cell col/row (floor)
-    cx: Math.max(0,Math.min(COLS-1,Math.floor(x/BASE_CELL))),
-    cy: Math.max(0,Math.min(ROWS-1,Math.floor(y/BASE_CELL)))
-  };
-}
-
-function onCanvasClick(e){
-  if(verified) return;
-  const pos=getGridPos(e.clientX,e.clientY);
-  handleInteraction(pos);
-}
-
-function onTouch(e){
+/* ---------- Interactions ---------- */
+let drag=null,painting=null;
+function snapNode(e){const {fx,fy}=toGrid(e);return {x:Math.max(0,Math.min(COLS,Math.round(fx))),y:Math.max(0,Math.min(ROWS,Math.round(fy))),fx,fy};}
+function pushHist(){history.push(JSON.stringify({pts,segs,cells:[...cells]}));if(history.length>60)history.shift();}
+function onDown(e){
+  if(verified)return;
   e.preventDefault();
-  if(verified) return;
-  const t=e.changedTouches[0];
-  const pos=getGridPos(t.clientX,t.clientY);
-  handleInteraction(pos);
-}
-
-
-// ═══════════════════════════════════════════════════════
-//  UNDO / CLEAR
-// ═══════════════════════════════════════════════════════
-function undoLast(){
-  if(verified) return;
-  if(userSegments.length>0){ userSegments.pop(); }
-  else if(userPoints.length>0){
-    const idx=userPoints.length-1; userPoints.pop();
-    userSegments=userSegments.filter(s=>s[0]!==idx&&s[1]!==idx).map(s=>[s[0]>idx?s[0]-1:s[0],s[1]>idx?s[1]-1:s[1]]);
-  }
-  lineFirst=null;
-  const lph=document.getElementById('linePendingHint'); if(lph) lph.classList.add('hidden');
-  redraw();
-}
-
-function clearAll(){
-  if(verified) return;
-  userPoints=[]; userSegments=[]; userCellMap=new Map(); lineFirst=null;
-  const lph=document.getElementById('linePendingHint'); if(lph) lph.classList.add('hidden');
-  const fb=document.getElementById('feedback'); if(fb) fb.className='feedback';
-  redraw();
-}
-
-// ═══════════════════════════════════════════════════════
-//  PIXEL CELL MAP (replaces Set to store colors)
-// ═══════════════════════════════════════════════════════
-// userCellMap declared in STATE section above
-
-// Override handleInteraction for pixel to use Map
-function handleInteraction(pos){
-  const ex=currentExData;
-  if(tool==='color'){
-    const {cx,cy}=pos;
-    if(!ex.pixels) return;
-    // Only right side of axis
-    if(cx<=ex.axisCol) return;
-    const key=`${cx},${cy}`;
-    if(userCellMap.has(key)){
-      userCellMap.delete(key);
-    } else {
-      userCellMap.set(key,activeColor);
-    }
-    redraw();
-  } else if(tool==='point'){
-    const {gx,gy}=pos;
-    if(ex.figure && ex.figure.some(p=>p.x===gx&&p.y===gy)) return;
-    if(ex.axis==='vertical'&&gx===ex.axisCol) return;
-    const idx=userPoints.findIndex(p=>p.x===gx&&p.y===gy);
-    if(idx!==-1){
-      userPoints.splice(idx,1);
-      userSegments=userSegments.filter(s=>s[0]!==idx&&s[1]!==idx).map(s=>[s[0]>idx?s[0]-1:s[0],s[1]>idx?s[1]-1:s[1]]);
-    } else {
-      // Cherche le point source dont (gx,gy) serait le symétrique
-      const reflected = ex.figure ? ex.figure.find(p=>{
-        const r=reflectPoint(p,ex);
-        return r.x===gx && r.y===gy;
-      }) : null;
-      const lbl = reflected ? reflected.label+"'" : String.fromCharCode(65+userPoints.length)+"'";
-      userPoints.push({x:gx,y:gy,label:lbl});
-    }
-    redraw();
-  } else {
-    const {gx,gy}=pos;
-    const snap=BASE_CELL*0.65;
-    let best=-1,bestD=Infinity;
-    userPoints.forEach((p,i)=>{
-      const d=Math.hypot(p.x*BASE_CELL-gx*BASE_CELL,p.y*BASE_CELL-gy*BASE_CELL);
-      if(d<bestD&&d<=snap){bestD=d;best=i;}
-    });
-    if(best===-1) return;
-    if(lineFirst===null){
-      lineFirst=best;
-      const lph=document.getElementById('linePendingHint'); if(lph) lph.classList.remove('hidden');
-      redraw();
-    } else {
-      if(lineFirst!==best){
-        const dup=userSegments.some(s=>(s[0]===lineFirst&&s[1]===best)||(s[0]===best&&s[1]===lineFirst));
-        if(!dup) userSegments.push([lineFirst,best]);
-      }
-      lineFirst=null;
-      const lph=document.getElementById('linePendingHint'); if(lph) lph.classList.add('hidden');
-      redraw();
-    }
-  }
-}
-
-// ═══════════════════════════════════════════════════════
-//  REFLECT
-// ═══════════════════════════════════════════════════════
-function reflectPoint(p,ex){
-  if(ex.axis==='vertical') return {x:2*ex.axisCol-p.x,y:p.y};
-  return {x:p.y,y:p.x};
-}
-function reflectCell(cx,cy,ex){
-  if(ex.axis==='vertical') return {cx:2*ex.axisCol-cx-1,cy};
-  return {cx:cy,cy:cx};
-}
-
-// ═══════════════════════════════════════════════════════
-//  VERIFY
-// ═══════════════════════════════════════════════════════
-function verify(){
-  const ex=currentExData;
-  const fb=document.getElementById('feedback');
-  const isFree=currentLevel===99;
-  const isMagic=currentLevel===3;
-
   if(ex.mode==='pixels'){
-    // Build expected cells (right side mirror of given pixels, excluding axis column)
-    const expected=new Map();
-    (ex.pixels||[]).forEach(p=>{
-      if(p.x===ex.axisCol) return; // skip axis cells
-      const rx=2*ex.axisCol-p.x-1;
-      if(rx>ex.axisCol && rx<COLS){ // only right side
-        expected.set(`${rx},${p.y}`,p.color);
-      }
-    });
-
-    if(userCellMap.size===0){
-      fb.className='feedback error';
-      fb.innerHTML='⚠️ Tu n\'as colorié aucune case ! Clique sur les cases à droite de l\'axe.';
-      return;
-    }
-
-    let correct=0;
-    expected.forEach((_,key)=>{ if(userCellMap.has(key)) correct++; });
-    const total=expected.size;
-    const pct=Math.round(correct/total*100);
-
-    verified=true; redraw();
-
-    if(correct===total){
-      if(!isFree) { score++; document.getElementById('scoreVal').textContent=score; }
-      fb.className='feedback success';
-      fb.innerHTML=`✓ Parfait ! Toutes les cases sont bien coloriées !
-        <div class="fb-btns"><button class="btn btn-primary" onclick="nextExercise()">Exercice suivant →</button></div>`;
-      if(isMagic && ex.reveal){
-        const rb=document.getElementById('revealBanner');
-        rb.textContent='✨ '+ex.reveal;
-        rb.classList.add('show');
-      }
-    } else {
-      fb.className='feedback partial';
-      fb.innerHTML=`${pct >= 50 ? '👍' : '✗'} ${correct} case(s) correcte(s) sur ${total}. Les cases manquantes sont indiquées en rouge.
-        <div class="fb-btns"><button class="btn btn-primary" onclick="nextExercise()">Exercice suivant →</button></div>`;
-    }
-  } else {
-    // Points mode
-    const expected=ex.figure.map(p=>reflectPoint(p,ex));
-    if(userPoints.length===0){
-      fb.className='feedback error';
-      fb.innerHTML='⚠️ Tu n\'as placé aucun point ! Clique sur le quadrillage.';
-      return;
-    }
-    if(ex.figure.length>1 && userSegments.length===0){
-      fb.className='feedback error';
-      fb.innerHTML='⚠️ Tu as placé les points mais tu ne les as pas reliés ! Utilise l\'outil <strong>— Relier des points</strong>.';
-      return;
-    }
-    let correct=0;
-    const used=new Array(expected.length).fill(false);
-    userPoints.forEach(up=>{
-      const idx=expected.findIndex((ep,i)=>!used[i]&&ep.x===up.x&&ep.y===up.y);
-      if(idx!==-1){correct++;used[idx]=true;}
-    });
-    verified=true; redraw();
-    const nextBtn=isFree
-      ?`<button class="btn btn-magic" onclick="loadExercise()">🎲 Nouvelle figure</button>`
-      :`<button class="btn btn-primary" onclick="nextExercise()">Exercice suivant →</button>`;
-    if(correct===ex.figure.length){
-      if(!isFree){score++;document.getElementById('scoreVal').textContent=score;}
-      fb.className='feedback success';
-      fb.innerHTML=`✓ Bravo ! Tous les points symétriques sont bien placés !
-        <div class="fb-btns">${nextBtn}</div>`;
-      if(isMagic && ex.reveal){
-        const rb=document.getElementById('revealBanner');
-        rb.textContent='✨ '+ex.reveal;
-        rb.classList.add('show');
-      }
-    } else {
-      fb.className='feedback error';
-      fb.innerHTML=`✗ ${correct} point(s) correct(s) sur ${ex.figure.length}. Les positions exactes apparaissent en rouge.
-        <div class="fb-btns">${nextBtn}</div>`;
-    }
-    const bv=document.getElementById('btnVerify'); if(bv) bv.disabled=true;
+    const {fx,fy}=toGrid(e);const x=Math.floor(fx),y=Math.floor(fy);
+    if(x<6||x>=COLS||y<0||y>=ROWS)return;
+    pushHist();
+    const k=key(x,y);painting=(tool==='erase'||(cells.has(k)&&cells.get(k)===color))?'erase':'paint';
+    applyPaint(x,y);try{svg.setPointerCapture(e.pointerId);}catch(_){}
+    return;
   }
-  const bv=document.getElementById('btnVerify'); if(bv) bv.disabled=true;
+  const n=snapNode(e);
+  if(Math.hypot(n.fx-n.x,n.fy-n.y)>.45)return;
+  const k=key(n.x,n.y);
+  if(tool==='link'){
+    const linkable=pts.some(p=>key(p.x,p.y)===k)||ex.figure.some(p=>onAxis(p)&&key(p.x,p.y)===k);
+    if(!linkable){linkFrom=null;draw();renderTools();return;}
+    if(!linkFrom){linkFrom=k;}
+    else if(linkFrom===k){linkFrom=null;}
+    else{if(!segs.some(s=>(s[0]===linkFrom&&s[1]===k)||(s[0]===k&&s[1]===linkFrom))){pushHist();segs.push([linkFrom,k]);}linkFrom=k;}
+    draw();renderTools();return;
+  }
+  const i=pts.findIndex(p=>p.x===n.x&&p.y===n.y);
+  if(i>=0){drag={i,moved:false,start:k};try{svg.setPointerCapture(e.pointerId);}catch(_){}return;}
+  if(ex.figure.some(p=>p.x===n.x&&p.y===n.y))return;
+  if(ex.axis==='v'&&n.x===6)return;
+  pushHist();pts.push({x:n.x,y:n.y});draw();
 }
+function applyPaint(x,y){const k=key(x,y);if(painting==='erase')cells.delete(k);else cells.set(k,color);draw();}
+function onMove(e){
+  if(verified)return;
+  if(painting){const {fx,fy}=toGrid(e);const x=Math.floor(fx),y=Math.floor(fy);if(x>=6&&x<COLS&&y>=0&&y<ROWS){const k=key(x,y);const want=painting==='erase'?!cells.has(k):cells.get(k)===color;if(!want)applyPaint(x,y);}return;}
+  if(!drag)return;
+  const n=snapNode(e);const k=key(n.x,n.y);const p=pts[drag.i];
+  if(k===key(p.x,p.y))return;
+  if(pts.some((q,j)=>j!==drag.i&&q.x===n.x&&q.y===n.y)||ex.figure.some(q=>q.x===n.x&&q.y===n.y)||(ex.axis==='v'&&n.x===6))return;
+  if(!drag.moved){pushHist();drag.moved=true;}
+  const old=key(p.x,p.y);p.x=n.x;p.y=n.y;
+  segs=segs.map(s=>s.map(v=>v===old?k:v));draw();
+}
+function onUp(){
+  if(painting){painting=null;return;}
+  if(drag&&!drag.moved){pushHist();const p=pts[drag.i];const k=key(p.x,p.y);pts.splice(drag.i,1);segs=segs.filter(s=>s[0]!==k&&s[1]!==k);draw();}
+  drag=null;
+}
+$('#undoBtn').onclick=()=>{if(verified||!history.length)return;const h=JSON.parse(history.pop());pts=h.pts;segs=h.segs;cells=new Map(h.cells);linkFrom=null;draw();};
+$('#clearBtn').onclick=()=>{if(verified)return;pushHist();pts=[];segs=[];cells=new Map();linkFrom=null;$('#fb').className='fb';draw();};
 
-function nextExercise(){ currentEx++; loadExercise(); }
-
-// ═══════════════════════════════════════════════════════
-//  DRAW
-// ═══════════════════════════════════════════════════════
-function redraw(){
-  if(!ctx) return;
-  ctx.clearRect(0,0,CW,CH);
-  drawGrid();
-  drawAxis();
-  const ex=currentExData;
+/* ---------- Vérification ---------- */
+function showFb(cls,html){const f=$('#fb');f.className='fb show '+cls;f.innerHTML=html;}
+function diag(e,extras){
+  // explication ciblée pour un point image manquant
+  const S=e.src;
+  {
+    const d=Math.abs(S.x-6);
+    const same=extras.find(q=>q.y===e.y);
+    if(same){const d2=Math.abs(same.x-6);return `${e.l} : tu es bien sur la ligne de ${S.l}, mais ${S.l} est à <strong>${d} carreau${d>1?'x':''}</strong> de l'axe et ton point à ${d2}. ${e.l} doit être à ${d} carreau${d>1?'x':''} de l'autre côté.`;}
+    const col=extras.find(q=>q.x===e.x);
+    if(col)return `${e.l} : la bonne distance à l'axe, mais pas la bonne ligne. [${S.l}${e.l}] doit être <strong>horizontal</strong> (perpendiculaire à l'axe vertical).`;
+    return `${e.l} : ${S.l} est à ${d} carreau${d>1?'x':''} à gauche de l'axe ; ${e.l} est à ${d} carreau${d>1?'x':''} à droite, sur la même ligne.`;
+  }
+  return '';
+}
+function obliqueDiag(e,extras){
+  const S=e.src;
+  const onPerp=extras.find(q=>q.x+q.y===S.x+S.y);
+  if(onPerp)return `${e.l} : tu es bien sur la diagonale perpendiculaire à l'axe qui passe par ${S.l}, mais pas à la bonne distance : compte les diagonales entre ${S.l} et l'axe, puis reporte-les de l'autre côté.`;
+  const vert=extras.find(q=>q.x===12-S.x&&q.y===S.y);
+  if(vert)return `${e.l} : attention, l'axe est <strong>oblique</strong> ! On ne reste pas sur la même ligne horizontale : on suit la diagonale perpendiculaire à l'axe.`;
+  const h=Math.abs(S.y-S.x);
+  return `${e.l} : depuis ${S.l}, suis la diagonale perpendiculaire à l'axe ; ${e.l} est au même nombre de diagonales de l'autre côté (astuce : ${S.l} est ${h} carreau${h>1?'x':''} sous l'axe en descendant verticalement, donc ${e.l} est ${h} carreau${h>1?'x':''} à droite de l'axe horizontalement).`;
+}
+$('#checkBtn').onclick=()=>{
+  if(verified)return;
+  let ok=false,html='';
   if(ex.mode==='pixels'){
-    drawGivenPixels();
-    drawUserPixels();
-    if(verified) drawExpectedPixels();
-  } else {
-    drawFigureSegments();
-    drawUserSegments();
-    drawFigurePoints();
-    drawUserPoints();
-    if(verified) drawExpected();
-    if(tool==='line'&&lineFirst!==null&&userPoints[lineFirst]){
-      const p=userPoints[lineFirst];
-      ctx.beginPath(); ctx.arc(p.x*BASE_CELL,p.y*BASE_CELL,PT_R+5,0,Math.PI*2);
-      ctx.strokeStyle='#764ba2'; ctx.lineWidth=2.5; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
+    if(cells.size===0){showFb('warn','⚠️ Tu n\'as colorié aucune case : touche les cases à droite de l\'axe.');return;}
+    const exp=expCells();let good=0;exp.forEach((_,k)=>{if(cells.has(k))good++;});
+    const extra=[...cells.keys()].filter(k=>!exp.has(k)).length;
+    ok=good===exp.size&&extra===0;
+    html=ok?`✓ Parfait ! En pliant, chaque case retombe exactement sur sa symétrique.${ex.reveal?`<span class="reveal">✨ ${ex.reveal}</span>`:''}`
+      :`✗ ${good} case${good>1?'s':''} juste${good>1?'s':''} sur ${exp.size}${extra?`, et ${extra} case${extra>1?'s':''} en trop (croix rouges)`:''}. Les cases manquantes sont en pointillés rouges.<ul><li>Pour chaque case, compte sa distance à l'axe : la case collée à l'axe a sa symétrique collée à l'axe de l'autre côté.</li></ul>`;
+  }else{
+    const exp=expectedPts();
+    if(pts.length===0){showFb('warn','⚠️ Tu n\'as placé aucun point : touche un nœud du quadrillage.');return;}
+    const P=new Set(pts.map(p=>key(p.x,p.y)));
+    if(exp.length+ex.figure.filter(onAxis).length>1&&segs.length===0){showFb('warn','⚠️ Tu as placé des points mais tu ne les as pas reliés : utilise l\'outil <strong>✏️ Relier</strong>.');return;}
+    const good=exp.filter(e=>P.has(key(e.x,e.y)));
+    const extras=pts.filter(p=>!exp.some(e=>e.x===p.x&&e.y===p.y));
+    ok=good.length===exp.length&&extras.length===0;
+    if(ok)html=`✓ Bravo ! En pliant le long de l'axe, la figure retombe exactement sur la tienne.${ex.reveal?`<span class="reveal">✨ ${ex.reveal}</span>`:''}`;
+    else{
+      const miss=exp.filter(e=>!P.has(key(e.x,e.y)));
+      const tips=miss.slice(0,3).map(e=>`<li>${ex.axis==='v'?diag(e,extras):obliqueDiag(e,extras)}</li>`).join('');
+      html=`✗ ${good.length} point${good.length>1?'s':''} juste${good.length>1?'s':''} sur ${exp.length}${extras.length?` — ${extras.length} point${extras.length>1?'s':''} mal placé${extras.length>1?'s':''} (en rouge)`:''}. La correction est en pointillés rouges.<ul>${tips}${extras.length&&!miss.length?'<li>Chaque point a <strong>un seul</strong> symétrique : enlève les points en trop.</li>':''}</ul>`;
     }
   }
+  verified=true;linkFrom=null;
+  if(mode==='free'){if(ok)freeDone++;$('#pScore').textContent='✓ '+freeDone+' réussie'+(freeDone>1?'s':'');}
+  else{if(ok)score++;results.push({label:ex.label,ok});$('#pScore').textContent='🦋 '+score;
+    $('#pDots').innerHTML=list.map((_,i)=>`<i class="${i<results.length?(results[i].ok?'ok':'ko'):''}"></i>`).join('');}
+  draw();showFb(ok?'ok':'ko',html);
+  $('#checkBtn').classList.add('hidden');$('#nextBtn').classList.remove('hidden');
+  playFold();
+};
+$('#nextBtn').onclick=()=>{if(mode==='free'){load();return;}idx++;if(idx>=list.length)finish();else load();};
+
+/* ---------- Animation de pliage ---------- */
+function playFold(){
+  if(reduce)return;
+  const fig=$('#figG');if(!fig)return;
+  const vb=svg.getAttribute('viewBox').split(' ').map(Number);
+  // point de l'axe en % du plateau
+  const ox=((0-vb[0])/vb[2])*100, oy=((0-vb[1])/vb[3])*100;
+  const axX=((6*C-vb[0])/vb[2])*100;
+  fold.innerHTML=`<svg viewBox="${vb.join(' ')}" style="opacity:.8">${fig.innerHTML}</svg>`;
+  fold.style.transition='none';fold.style.opacity='1';
+  if(ex.axis==='v'){fold.style.transformOrigin=`${axX}% 50%`;fold.style.transform='perspective(1100px) rotateY(0deg)';}
+  else{fold.style.transformOrigin=`${ox}% ${oy}%`;fold.style.transform='perspective(1100px) rotate3d(1,1,0,0deg)';}
+  void fold.offsetWidth;
+  fold.style.transition='transform 1.3s cubic-bezier(.5,0,.3,1), opacity .6s ease 1.8s';
+  fold.style.transform=ex.axis==='v'?'perspective(1100px) rotateY(180deg)':'perspective(1100px) rotate3d(1,1,0,180deg)';
+  setTimeout(()=>{fold.style.opacity='0';},1500);
+  setTimeout(()=>{fold.innerHTML='';},2600);
 }
 
-function drawGrid(){
-  ctx.strokeStyle='#d1d9e6'; ctx.lineWidth=1;
-  for(let c=0;c<=COLS;c++){ctx.beginPath();ctx.moveTo(c*BASE_CELL,0);ctx.lineTo(c*BASE_CELL,CH);ctx.stroke();}
-  for(let r=0;r<=ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*BASE_CELL);ctx.lineTo(CW,r*BASE_CELL);ctx.stroke();}
-  ctx.fillStyle='#b0b8cc';
-  for(let c=0;c<=COLS;c++) for(let r=0;r<=ROWS;r++){ctx.beginPath();ctx.arc(c*BASE_CELL,r*BASE_CELL,2,0,Math.PI*2);ctx.fill();}
+/* ---------- Résultats ---------- */
+function finish(){
+  const tot=list.length;setRec(mode,score);
+  const r=score/tot;const st=r>=.99?3:r>=.6?2:r>=.2?1:0;
+  $('#rStars').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'':'off'}">🦋</span>`).join('');
+  $('#rScore').textContent=`${score} / ${tot}`;
+  $('#rTitle').textContent='Ta collection — '+MODES[mode].name;
+  $('#rMsg').textContent=r===1?'Parfait : toutes tes figures se superposent au pliage !':r>=.6?'Très bien ! Revois les figures ratées ci-dessous.':'Relis le carnet de pliage (📖) puis recommence.';
+  $('#rList').innerHTML=results.map(x=>`<li class="${x.ok?'ok':'ko'}">${x.ok?'✓':'✗'} ${x.label}</li>`).join('');
+  show('results');
 }
+$('#rHome').onclick=()=>{renderHome();show('home');};
+$('#rAgain').onclick=()=>start(mode);
 
-function drawAxis(){
-  const ex=currentExData;
-  ctx.save(); ctx.setLineDash([10,6]); ctx.lineWidth=3;
-  if(ex.axis==='vertical'){
-    ctx.strokeStyle='#667eea';
-    const ax=ex.axisCol*BASE_CELL;
-    ctx.beginPath(); ctx.moveTo(ax,0); ctx.lineTo(ax,CH); ctx.stroke();
-    ctx.fillStyle='#667eea'; ctx.font='bold 14px Segoe UI'; ctx.textAlign='center'; ctx.setLineDash([]);
-    ctx.fillText('axe',ax,16);
-  } else {
-    ctx.strokeStyle='#ed8936';
-    const len=Math.min(CW,CH);
-    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(len,len); ctx.stroke();
-    ctx.fillStyle='#ed8936'; ctx.font='bold 13px Segoe UI'; ctx.textAlign='left'; ctx.setLineDash([]);
-    ctx.fillText('axe 45°',len+4,len-2);
-  }
-  ctx.restore();
-}
-
-// ── PIXEL DRAWING ──
-function drawGivenPixels(){
-  const ex=currentExData;
-  (ex.pixels||[]).forEach(p=>{
-    ctx.fillStyle=p.color;
-    ctx.fillRect(p.x*BASE_CELL+1,p.y*BASE_CELL+1,BASE_CELL-2,BASE_CELL-2);
-  });
-}
-
-function drawUserPixels(){
-  userCellMap.forEach((color,key)=>{
-    const [cx,cy]=key.split(',').map(Number);
-    ctx.fillStyle=color;
-    ctx.fillRect(cx*BASE_CELL+1,cy*BASE_CELL+1,BASE_CELL-2,BASE_CELL-2);
-    // Light border
-    ctx.strokeStyle='rgba(0,0,0,0.1)'; ctx.lineWidth=1; ctx.setLineDash([]);
-    ctx.strokeRect(cx*BASE_CELL+1,cy*BASE_CELL+1,BASE_CELL-2,BASE_CELL-2);
-  });
-}
-
-function drawExpectedPixels(){
-  const ex=currentExData;
-  (ex.pixels||[]).forEach(p=>{
-    if(p.x===ex.axisCol) return;
-    const rx=2*ex.axisCol-p.x-1;
-    if(rx<=ex.axisCol||rx>=COLS) return;
-    const key=`${rx},${p.y}`;
-    if(!userCellMap.has(key)){
-      // Show missing in red tint
-      ctx.fillStyle='rgba(245,101,101,0.3)';
-      ctx.fillRect(rx*BASE_CELL+1,p.y*BASE_CELL+1,BASE_CELL-2,BASE_CELL-2);
-      ctx.strokeStyle='#f56565'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
-      ctx.strokeRect(rx*BASE_CELL+2,p.y*BASE_CELL+2,BASE_CELL-4,BASE_CELL-4);
-      ctx.setLineDash([]);
-    }
-  });
-}
-
-// ── POINTS DRAWING ──
-function drawFigureSegments(){
-  const ex=currentExData;
-  if(!ex.figure||ex.figure.length<2) return;
-  ctx.strokeStyle='rgba(72,187,120,0.6)'; ctx.lineWidth=2.5; ctx.setLineDash([]);
-  ctx.beginPath();
-  ex.figure.forEach((p,i)=>{
-    if(i===0) ctx.moveTo(p.x*BASE_CELL,p.y*BASE_CELL);
-    else ctx.lineTo(p.x*BASE_CELL,p.y*BASE_CELL);
-  });
-  ctx.stroke();
-}
-
-function drawUserSegments(){
-  if(!userSegments.length) return;
-  ctx.strokeStyle='rgba(102,126,234,0.7)'; ctx.lineWidth=2.5; ctx.setLineDash([]);
-  userSegments.forEach(([a,b])=>{
-    if(!userPoints[a]||!userPoints[b]) return;
-    ctx.beginPath(); ctx.moveTo(userPoints[a].x*BASE_CELL,userPoints[a].y*BASE_CELL);
-    ctx.lineTo(userPoints[b].x*BASE_CELL,userPoints[b].y*BASE_CELL); ctx.stroke();
-  });
-}
-
-function drawFigurePoints(){
-  const ex=currentExData;
-  if(!ex.figure) return;
-  ex.figure.forEach(p=>{
-    ctx.beginPath(); ctx.arc(p.x*BASE_CELL,p.y*BASE_CELL,PT_R,0,Math.PI*2);
-    ctx.fillStyle='#48bb78'; ctx.strokeStyle='#276749'; ctx.lineWidth=2; ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#276749'; ctx.font='bold 13px Segoe UI'; ctx.textAlign='left';
-    ctx.fillText(p.label,p.x*BASE_CELL+PT_R+4,p.y*BASE_CELL-PT_R);
-  });
-}
-
-function drawUserPoints(){
-  userPoints.forEach((p,i)=>{
-    const sel=tool==='line'&&lineFirst===i;
-    ctx.beginPath(); ctx.arc(p.x*BASE_CELL,p.y*BASE_CELL,PT_R,0,Math.PI*2);
-    ctx.fillStyle=sel?'#764ba2':'#667eea'; ctx.strokeStyle=sel?'#4a2080':'#3c4fc9'; ctx.lineWidth=2;
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle='#3c4fc9'; ctx.font='bold 12px Segoe UI'; ctx.textAlign='left';
-    ctx.fillText(p.label||String.fromCharCode(65+i)+"'",p.x*BASE_CELL+PT_R+3,p.y*BASE_CELL-PT_R);
-  });
-}
-
-function drawExpected(){
-  const ex=currentExData;
-  if(!ex.figure) return;
-  const expected=ex.figure.map(p=>reflectPoint(p,ex));
-  if(expected.length>1){
-    ctx.strokeStyle='rgba(245,101,101,0.5)'; ctx.lineWidth=2.5; ctx.setLineDash([5,4]);
-    ctx.beginPath();
-    expected.forEach((p,i)=>{
-      if(i===0) ctx.moveTo(p.x*BASE_CELL,p.y*BASE_CELL);
-      else ctx.lineTo(p.x*BASE_CELL,p.y*BASE_CELL);
-    });
-    ctx.stroke(); ctx.setLineDash([]);
-  }
-  expected.forEach((p,i)=>{
-    ctx.beginPath(); ctx.arc(p.x*BASE_CELL,p.y*BASE_CELL,PT_R+3,0,Math.PI*2);
-    ctx.strokeStyle='#f56565'; ctx.lineWidth=2.5; ctx.setLineDash([4,3]); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle='#f56565'; ctx.font='bold 11px Segoe UI'; ctx.textAlign='left';
-    ctx.fillText(ex.figure[i].label+"'",p.x*BASE_CELL+PT_R+5,p.y*BASE_CELL-PT_R-2);
-  });
-}
-
-// ═══════════════════════════════════════════════════════
-//  RESULTS
-// ═══════════════════════════════════════════════════════
-function showResults(){
-  const total=exList().length;
-  const pct=Math.round((score/total)*100);
-  let emoji,msg;
-  if(pct===100)   {emoji='🏆';msg='Parfait ! Tu maîtrises les symétries axiales !';}
-  else if(pct>=80){emoji='🌟';msg='Très bien ! Encore un petit effort !';}
-  else if(pct>=60){emoji='👍';msg='Pas mal ! Continue de t\'entraîner !';}
-  else            {emoji='💪';msg='Continue tes efforts, tu vas y arriver !';}
-  document.getElementById('progressFill').style.width='100%';
-  document.getElementById('exerciseContent').innerHTML=`
-    <div class="results-center">
-      <div class="results-emoji">${emoji}</div>
-      <h2 style="color:var(--primary);font-size:1.4em">Résultats</h2>
-      <div class="results-score">${score} / ${total}</div>
-      <div class="results-pct">${pct}%</div>
-      <p class="results-msg">${msg}</p>
-      <div class="results-btns">
-        <button class="btn btn-primary" onclick="startLevel(${currentLevel})">🔄 Recommencer</button>
-        <button class="btn btn-back" onclick="goBack()">← Retour au menu</button>
-      </div>
-    </div>`;
-}
+renderHome();
+window.__mel={get ex(){return ex},expectedPts:()=>expectedPts(),expCells:()=>expCells(),get state(){return {pts,segs,cells,verified,score,idx,mode}}};
+})();
 </script>
-
-<a href="index.html" class="btn-retour-flottant" title="Retour au menu">🏠</a>
-<style>
-.btn-retour-flottant{position:fixed;bottom:20px;left:20px;z-index:9999;display:flex;align-items:center;justify-content:center;background:white;color:#5c67f2;text-decoration:none;font-size:1.3rem;width:48px;height:48px;border-radius:50%;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,0.1);transition:all 0.3s ease;}
-.btn-retour-flottant:hover{transform:scale(1.1);background:#5c67f2;color:white;}
-</style>
+<script>
+/* téléphone : après une validation, si la correction apparaît sous l'écran, on la fait remonter en douceur (fbreveal, passe mobile) */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)'),rm=window.matchMedia('(prefers-reduced-motion: reduce)'),last=0,tm=0;
+  document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('[id*=calc],[class*=calc]'))return;if(e.target.closest('button,[role=button],.btn'))last=Date.now();},true);
+  function reveal(){
+    if(!mq.matches||Date.now()-last>1500)return;
+    var els=[].slice.call(document.querySelectorAll('#fb')).filter(function(x){return x.getClientRects().length&&x.textContent.trim().length>2;});
+    if(!els.length)return;var el=els[els.length-1],r=el.getBoundingClientRect(),H=window.innerHeight,top=80;
+    var d=Math.min(r.bottom+56-H,r.top-top);
+    if(d>0)window.scrollBy({top:d,behavior:rm.matches?'auto':'smooth'});
+  }
+  new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(reveal,80);}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+})();
+</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v232';
+const CACHE_NAME = 'mathenlarge-v242';
 // Polices Google Fonts : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 const URLS_TO_CACHE = [
@@ -492,6 +492,7 @@ const URLS_TO_CACHE = [
   "5eme_ch9_exerciseur4.html",
   "5eme_ch9_lecon1.html",
   "ateliers_geometrie.html",
+  "quete_geometrie.html",
   "atelier_symetrie_axiale.html",
   "atelier_symetrie_centrale.html",
   "atelier_translation.html",

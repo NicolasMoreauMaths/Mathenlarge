@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Symétrie Axiale — 5ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Symétrie Axiale : exercice interactif de maths (Symétrie axiale, 5ème) à faire en ligne sur Mathenlarge.">
@@ -17,266 +17,384 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#f5f5f0;--card:#fff;--txt:#1a1a1a;--txt2:#777;--bdr:#d0d0d0;
-  --acc:#2e86c1;--acc-lt:#d6eaf8;--ok:#1d9e75;
-  --ko:#e24b4a;
-  --pxoff:#e0dfda;--pxon:#2d2d2d;--pxbdr:#c5c4bc;
-  --axis:#e74c3c;--given:#2e86c1;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a1a;--card:#262626;--txt:#e8e8e8;--txt2:#999;--bdr:#444;
-  --acc:#5dade2;--acc-lt:#1a3a50;--ok:#5dcaa5;
-  --ko:#f09595;
-  --pxoff:#3a3a3a;--pxon:#e0e0e0;--pxbdr:#555;
-  --axis:#e74c3c;--given:#5dade2;
-}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  background:var(--bg);color:var(--txt);
-  max-width:700px;margin:0 auto;padding:12px;
-  -webkit-tap-highlight-color:transparent;
-  -webkit-user-select:none;user-select:none;
-}
-h1{font-size:18px;text-align:center;margin-bottom:2px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:10px}
-.levels{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
-.lv-btn{
-  padding:7px 14px;font-size:12px;font-weight:600;
-  border:1.5px solid var(--bdr);background:var(--card);
-  color:var(--txt);border-radius:8px;cursor:pointer;transition:all .15s;
-}
-.lv-btn:active{transform:scale(.97)}
-.lv-btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.lv-btn.done{background:var(--ok);color:#fff;border-color:var(--ok)}
-.info{text-align:center;margin-bottom:8px;font-size:13px;color:var(--txt2)}
-.info .axis-tag{
-  display:inline-block;background:var(--axis);color:#fff;
-  font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;margin-right:6px;
-}
-.hint{font-size:11px;color:var(--txt2);text-align:center;margin-bottom:10px;font-style:italic}
-.legend{
-  display:flex;gap:12px;justify-content:center;flex-wrap:wrap;
-  font-size:11px;color:var(--txt2);margin-bottom:10px;
-}
-.legend-item{display:flex;align-items:center;gap:4px}
-.legend-swatch{width:16px;height:16px;border-radius:3px;border:1px solid var(--bdr)}
-.grid-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
-.grid{
-  --cs:min(5.5vw,28px);
-  display:inline-grid;gap:0;
-  grid-template-columns:repeat(15,var(--cs));
-  grid-template-rows:repeat(15,var(--cs));
-  border:2px solid var(--txt);border-radius:4px;background:var(--card);
-  touch-action:none;
-}
-.cell{width:var(--cs);height:var(--cs);border:.5px solid var(--pxbdr);transition:background .1s}
-.cell.off{background:var(--pxoff)}
-.cell.on{background:var(--pxon)}
-.cell.given-on{background:var(--given);cursor:default;pointer-events:none}
-.cell.given-off{background:var(--pxoff);cursor:default;pointer-events:none;opacity:.6}
-.cell.axis-v{
-  background:var(--axis);opacity:.25;cursor:default;pointer-events:none;
-  border-left:1.5px solid var(--axis);border-right:1.5px solid var(--axis);
-}
-.cell.axis-h{
-  background:var(--axis);opacity:.25;cursor:default;pointer-events:none;
-  border-top:1.5px solid var(--axis);border-bottom:1.5px solid var(--axis);
-}
-.cell.editable{cursor:pointer}
-.cell.ok-on{background:var(--ok)}.cell.ko-on{background:var(--ko)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
-.btn{
-  padding:8px 14px;font-size:12px;font-weight:600;
-  border:1.5px solid var(--bdr);background:var(--card);
-  color:var(--txt);border-radius:8px;cursor:pointer;
-}
-.btn:active{transform:scale(.97)}
-.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}
-.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:20px;padding:6px 0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.model{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:1fr;justify-items:center}.loupe{width:min(190px,60vw)}.pal{justify-content:center}.tools{justify-content:center}.model{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage et symétrie propres à ce fichier ---- */
+:root{--bg:#f2efe8;--card:#fffdf8;--card2:#f5f1e8;--ink:#1f2433;--ink2:#5e6476;--line:#e0dacd;--acc:#2a4fa8;--acc-ink:#fff;--ok:#2b8a3e;--ok-bg:#e6f5ea;--ko:#d6336c;--ko-bg:#fdeaf1;--frame:#e7e1d3;--frame-line:#cfc6b2;--font:'Atkinson Hyperlegible',sans-serif;--font-t:'DM Serif Display',serif;--paper:#fbf8f1;--model:#2a4fa8;--pen:#1b1d26;--axis:#e03131}
+[data-theme="dark"]{--bg:#14161d;--card:#1d2029;--card2:#262a35;--ink:#eef0f6;--ink2:#aab0c0;--line:#353a48;--acc:#8fb0ff;--acc-ink:#0b1430;--ok:#69db7c;--ok-bg:#183022;--ko:#ff7aa2;--ko-bg:#3a1d29;--frame:#d9d2c2;--frame-line:#9d9480;--paper:#f4efe4;--model:#2a4fa8;--pen:#1b1d26;--axis:#e03131}
+
+body{background-image:radial-gradient(ellipse 60px 40px at 20% 30%,rgba(42,79,168,.07),transparent),radial-gradient(ellipse 50px 70px at 80% 70%,rgba(42,79,168,.06),transparent);background-size:260px 260px}
+.px-head h1{color:var(--acc)}
+#symApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:20px;align-items:start}
+@media(max-width:860px){#symApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 60px}}
+.lvls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+.lv{min-height:42px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:6px}
+.lv .ax{font-weight:900;color:var(--axis)}
+.lv.on{border-color:var(--acc);background:var(--card2)}
+.lv.done{border-color:var(--ok);background:var(--ok-bg)}
+.sheet{position:relative;max-width:520px;margin:0 auto;background:var(--frame);border-radius:16px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.sg{position:relative;display:grid;grid-template-columns:repeat(15,1fr);background:var(--paper);touch-action:none;border-radius:4px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.sc{aspect-ratio:1;position:relative;box-shadow:inset 0 0 0 .5px rgba(31,36,51,.13)}
+.sc.m1{background:var(--model)}
+.sc.ed{cursor:pointer}
+.sc.e1{background:var(--pen)}
+.sc.e1::after,.sc.m1::after{content:'';position:absolute;inset:8%;border-radius:40% 55% 45% 50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
+.sc.ok1{background:var(--ok)}
+.sc.ko1{background:var(--ko)}
+.sc.miss{box-shadow:inset 0 0 0 2.5px var(--ko)}
+.sc.hl{outline:3px solid #f59f00;outline-offset:-1px;z-index:2;animation:hlp 1s ease-in-out 2}
+@keyframes hlp{50%{outline-color:#ffd43b}}
+.axis{position:absolute;pointer-events:none;z-index:3}
+.axis.v{top:-6px;bottom:-6px;left:50%;width:0;border-left:3px dashed var(--axis);transform:translateX(-1.5px)}
+.axis.h{left:-6px;right:-6px;top:50%;height:0;border-top:3px dashed var(--axis);transform:translateY(-1.5px)}
+.side{position:absolute;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:.85rem;color:var(--ink2);margin:8px 0 0}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.symp{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.symp h2{font-family:var(--font-t);font-size:1.3rem;margin-bottom:4px}
+.tag{display:inline-block;background:var(--axis);color:#fff;font-size:.78rem;font-weight:800;padding:2px 10px;border-radius:10px;margin-right:6px}
+.hint{font-style:italic;color:var(--ink2);font-size:.92rem;margin:6px 0 10px}
+.how{font-size:.92rem;background:var(--card2);border-radius:12px;padding:9px 11px}
+.score{text-align:center;font-weight:700;color:var(--ink2);margin-top:10px;min-height:1.4em}
 .score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}
-.corr.show{display:block}
-.corr-g{
-  display:inline-grid;
-  grid-template-columns:repeat(15,min(4vw,16px));grid-template-rows:repeat(15,min(4vw,16px));
-  gap:0;border:2px solid var(--txt);border-radius:4px;
-}
-.corr-g div{border:.25px solid var(--pxbdr)}
-.corr-g .con{background:var(--pxon)}.corr-g .coff{background:var(--pxoff)}
-@media(max-width:500px){
-  .grid{--cs:min(6.2vw,28px)}
-  .corr-g{grid-template-columns:repeat(15,min(5.5vw,16px));grid-template-rows:repeat(15,min(5.5vw,16px))}
-}
+.errbox{margin-top:10px}
+.errbox .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.big-img .pxc[data-c="0"]{background:var(--paper)}
+
+
 </style>
 </head>
 <body>
-<h1>Pixel Art — Symétrie Axiale</h1>
-<p class="sub">Complète l'image en coloriant le symétrique de chaque pixel par rapport à l'axe.</p>
-<div class="levels" id="levels"></div>
-<div class="info" id="info"></div>
-<div class="hint" id="hint"></div>
-<div class="legend">
-  <div class="legend-item"><div class="legend-swatch" style="background:var(--given)"></div> Modèle</div>
-  <div class="legend-item"><div class="legend-swatch" style="background:var(--axis);opacity:.25"></div> Axe</div>
-  <div class="legend-item"><div class="legend-swatch" style="background:var(--pxoff);border:2px dashed var(--bdr)"></div> À compléter</div>
-</div>
-<div class="grid-wrap">
-  <div class="grid" id="grid"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="clearStudent()">Effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox">
-    <div class="corr-g" id="corrG"></div>
-    <p style="font-size:10px;color:var(--txt2);margin-top:4px">Image complète</p>
-  </div>
-</div>
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Atelier des taches d'encre · 5e · Symétrie axiale</div>
+  <h1>Les pliages à l'encre</h1>
+  <p>On a déposé de l'encre d'un côté du pli. Complète l'autre moitié en coloriant le symétrique de chaque carreau par rapport à l'axe, comme si on pliait la feuille. Quel dessin apparaîtra ?</p>
+</header>
+<main id="symApp">
+  <section>
+    <div class="lvls" id="lvls" aria-label="Choix de la feuille"></div>
+    <div class="sheet"><div class="sg" id="sg" aria-label="Feuille à compléter"></div></div>
+    <div class="legend"><span><i style="background:var(--model)"></i>modèle</span><span><i style="background:var(--pen)"></i>ton encre</span><span><i style="background:var(--axis)"></i>axe (pointillés)</span></div>
+    <div class="score" id="score"></div>
+    <div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>
+      <button class="pxbtn" id="bRappel">📘 Rappel de cours</button>
+      <button class="pxbtn" id="bCorr">Correction</button>
+      <button class="pxbtn warn" id="bRaz">Effacer</button></div>
+  </section>
+  <aside class="symp">
+    <h2 id="ptitle">Feuille 1</h2>
+    <div id="paxe"></div>
+    <p class="hint" id="phint"></p>
+    <div class="how">✏️ Touche un carreau pour le colorier, retouche-le pour l'effacer. Glisse le doigt pour en faire plusieurs d'un coup. Puis <b>Vérifier</b> : chaque erreur est expliquée.</div>
+    <div class="errbox" id="errbox" aria-live="polite"></div>
+  </aside>
+</main>
+<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>
 <script>
-const LEVELS=[{"name": "Fus\u00e9e", "axis": "vertical", "axisLabel": "Axe vertical", "image": [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0], [1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0]], "hint": "Reproduis la moiti\u00e9 gauche de l'autre c\u00f4t\u00e9 de l'axe."}, {"name": "Alien", "axis": "vertical", "axisLabel": "Axe vertical", "image": [[0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0]], "hint": "Chaque pixel \u00e0 gauche a son sym\u00e9trique \u00e0 droite, \u00e0 \u00e9gale distance de l'axe."}, {"name": "C\u0153ur", "axis": "vertical", "axisLabel": "Axe vertical", "image": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], "hint": "Le pixel en colonne 5 se retrouve en colonne 9, celui en 3 en 11, etc."}, {"name": "\u00c9toile", "axis": "vertical", "axisLabel": "Axe vertical", "image": [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0], [0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0], [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], "hint": "Attention aux d\u00e9tails dans les pointes !"}, {"name": "Papillon", "axis": "horizontal", "axisLabel": "Axe horizontal", "image": [[0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]], "hint": "Reproduis la moiti\u00e9 haute en dessous de l'axe."}, {"name": "Diamant", "axis": "horizontal", "axisLabel": "Axe horizontal", "image": [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]], "hint": "Le pixel en ligne 2 se retrouve en ligne 12, celui en 0 en 14, etc."}];
+/* Les 6 feuilles de l'ancien fichier (images symétriques vérifiées) */
+const LEVELS = [{"nom": "une fusée", "titre": "Fusée", "axe": "v", "img": [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0], [1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0]], "hint": "Reproduis la moitié gauche de l'autre côté de l'axe."}, {"nom": "un alien", "titre": "Alien", "axe": "v", "img": [[0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0], [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0]], "hint": "Chaque carreau à gauche a son symétrique à droite, à la même distance de l'axe."}, {"nom": "un cœur", "titre": "Cœur", "axe": "v", "img": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], "hint": "Un carreau à 2 carreaux à gauche de l'axe se retrouve à 2 carreaux à droite, sur la même ligne."}, {"nom": "une étoile", "titre": "Étoile", "axe": "v", "img": [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0], [0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0], [0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0], [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], "hint": "Attention aux détails dans les pointes !"}, {"nom": "un papillon", "titre": "Papillon", "axe": "h", "img": [[0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1], [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1], [1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1], [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]], "hint": "Reproduis la moitié haute en dessous de l'axe."}, {"nom": "un diamant", "titre": "Diamant", "axe": "h", "img": [[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]], "hint": "Un carreau à 3 carreaux au-dessus de l'axe se retrouve à 3 carreaux en dessous, sur la même colonne."}];
+const RAPPEL = "<p><b>Symétrie axiale</b> (leçon « Symétrie axiale ») : deux figures sont symétriques par rapport à une droite si, en <b>pliant</b> le long de cette droite, elles se superposent. Cette droite est l'<b>axe de symétrie</b>.</p>\n<p><b>Méthode sur quadrillage</b> :</p>\n<ul><li>je compte le nombre de carreaux qui séparent le point de l'axe ;</li>\n<li>je reporte <b>la même distance de l'autre côté</b> de l'axe, en restant sur la même ligne (axe vertical) ou la même colonne (axe horizontal).</li></ul>\n<p>Un point situé <b>sur l'axe</b> est son propre symétrique.</p>";
+</script>
+<script>
 
-let cur=0,studentGrid=[],drawing=false,drawMode=1;
-
-function init(){buildLvBtns();loadLevel(0)}
-
-function buildLvBtns(){
-  const c=document.getElementById('levels');c.innerHTML='';
-  LEVELS.forEach((lv,i)=>{
-    const b=document.createElement('button');
-    b.className='lv-btn'+(i===cur?' on':'');
-    b.textContent=lv.name;b.id='lvb'+i;
-    b.addEventListener('click',()=>loadLevel(i));
+/* =====================================================================
+   MOTEUR SYMÉTRIE C4 (propre à ce fichier : le moteur pixel art v1 ne convient pas,
+   il n'y a pas de calcul ni de code couleur). CSS commun du moteur v1 réutilisé tel quel
+   (pastilles, boutons, fenêtres, image révélée).
+   Règle de l'ancien fichier conservée : on colorie la moitié à compléter ; « Vérifier » compte
+   les carreaux justes sur la moitié à compléter (105) ; la feuille est réussie si tout est juste.
+   Ajouts : carreaux de l'axe affichés (un point de l'axe est son propre symétrique), explication
+   de chaque erreur (distance à l'axe) avec surlignage du carreau du modèle, image révélée animée.
+   ===================================================================== */
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur = 0, S = [], drawing = false, mode = 1, errs = [], ei = 0, checked = false;
+const done = LEVELS.map(() => false);
+function role(lv, y, x){
+  const k = lv.axe === 'v' ? x : y;
+  return k === 7 ? 'axis' : k < 7 ? 'model' : 'edit';
+}
+function mirror(lv, y, x){ return lv.axe === 'v' ? [y, 14 - x] : [14 - y, x]; }
+function buildLevels(){
+  const c = $('#lvls'); c.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const b = document.createElement('button');
+    b.className = 'lv' + (i === cur ? ' on' : '') + (done[i] ? ' done' : '');
+    b.innerHTML = '<span class="ax">' + (lv.axe === 'v' ? '│' : '─') + '</span>' + (done[i] ? '✓ ' + lv.titre : 'Feuille ' + (i + 1));
+    b.addEventListener('click', () => load(i));
     c.appendChild(b);
   });
 }
-
-function loadLevel(idx){
-  cur=idx;
-  document.querySelectorAll('.lv-btn').forEach((b,i)=>b.classList.toggle('on',i===idx));
-  const lv=LEVELS[idx];
-  document.getElementById('info').innerHTML='<span class="axis-tag">'+lv.axisLabel+'</span> '+lv.name;
-  document.getElementById('hint').textContent=lv.hint;
-  document.getElementById('score').innerHTML='';
-  document.getElementById('corrBox').classList.remove('show');
-  document.getElementById('bcorr').textContent='Correction';
-  buildGrid(lv);buildCorrG(lv);
+function load(i){
+  cur = i; const lv = LEVELS[i]; checked = false; errs = [];
+  buildLevels();
+  const g = $('#sg'); g.innerHTML = '';
+  S = [];
+  for (let y = 0; y < 15; y++) { S.push([]); for (let x = 0; x < 15; x++) {
+    const c = document.createElement('div'); c.className = 'sc'; c.dataset.y = y; c.dataset.x = x;
+    const r = role(lv, y, x);
+    if (r === 'edit') { c.classList.add('ed'); S[y].push(0); }
+    else { S[y].push(null); if (lv.img[y][x]) c.classList.add('m1'); }
+    g.appendChild(c);
+  } }
+  const ax = document.createElement('div'); ax.className = 'axis ' + lv.axe; g.appendChild(ax);
+  $('#ptitle').innerHTML = 'Feuille ' + (i + 1);
+  $('#paxe').innerHTML = '<span class="tag">' + (lv.axe === 'v' ? 'Axe vertical' : 'Axe horizontal') + '</span>' +
+    (lv.axe === 'v' ? 'modèle à gauche, à compléter à droite' : 'modèle en haut, à compléter en bas');
+  $('#phint').textContent = lv.hint;
+  $('#score').innerHTML = ''; $('#errbox').innerHTML = '';
 }
-
-function buildGrid(lv){
-  const g=document.getElementById('grid');g.innerHTML='';studentGrid=[];
-  const img=lv.image,ax=lv.axis;
-  for(let y=0;y<15;y++){
-    const row=[];
-    for(let x=0;x<15;x++){
-      const c=document.createElement('div');
-      c.className='cell';c.dataset.y=y;c.dataset.x=x;
-      let role;
-      if(ax==='vertical'){
-        if(x===7) role='axis';
-        else if(x<7) role='given';
-        else role='edit';
-      } else {
-        if(y===7) role='axis';
-        else if(y<7) role='given';
-        else role='edit';
-      }
-      if(role==='axis'){
-        c.classList.add(ax==='vertical'?'axis-v':'axis-h');
-        row.push(null);
-      } else if(role==='given'){
-        c.classList.add(img[y][x]?'given-on':'given-off');
-        row.push(null);
-      } else {
-        c.classList.add('off','editable');
-        row.push(0);
-        c.addEventListener('pointerdown',onDown);
-        c.addEventListener('pointerenter',onEnter);
-      }
-      g.appendChild(c);
-    }
-    studentGrid.push(row);
-  }
+function cell(y, x){ return document.querySelector('.sc[data-y="' + y + '"][data-x="' + x + '"]'); }
+function paint(c){
+  const y = +c.dataset.y, x = +c.dataset.x;
+  if (S[y][x] === null) return;
+  S[y][x] = mode;
+  c.classList.remove('ok1', 'ko1', 'miss', 'hl');
+  c.classList.toggle('e1', mode === 1);
+  if (checked) { checked = false; $('#errbox').innerHTML = ''; document.querySelectorAll('.sc.ok1,.sc.ko1,.sc.miss').forEach(e => e.classList.remove('ok1', 'ko1', 'miss')); document.querySelectorAll('.sc.ed').forEach(e => { const yy = +e.dataset.y, xx = +e.dataset.x; e.classList.toggle('e1', S[yy][xx] === 1); }); }
 }
-
-function onDown(e){
-  e.preventDefault();drawing=true;
-  const y=+e.target.dataset.y,x=+e.target.dataset.x;
-  if(studentGrid[y]===undefined||studentGrid[y][x]===null)return;
-  drawMode=studentGrid[y][x]?0:1;
-  paint(e.target,y,x);
+const grid = () => $('#sg');
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest && e.target.closest('.sc.ed'); if (!c) return;
+  e.preventDefault(); drawing = true;
+  const y = +c.dataset.y, x = +c.dataset.x; mode = S[y][x] ? 0 : 1; paint(c);
+  try { c.releasePointerCapture && c.releasePointerCapture(e.pointerId); } catch(_) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const t = document.elementFromPoint(e.clientX, e.clientY);
+  const c = t && t.closest && t.closest('.sc.ed'); if (c) paint(c);
+});
+['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { drawing = false; }));
+function dist(lv, y, x){ return lv.axe === 'v' ? x - 7 : y - 7; }
+function explain(k){
+  const lv = LEVELS[cur], [y, x, kind] = errs[k], d = dist(lv, y, x), [my, mx] = mirror(lv, y, x);
+  document.querySelectorAll('.sc.hl').forEach(e => e.classList.remove('hl'));
+  cell(y, x).classList.add('hl'); cell(my, mx).classList.add('hl');
+  const cote = lv.axe === 'v' ? ['à gauche', 'à droite', 'sur la même ligne'] : ['au-dessus', 'en dessous', 'sur la même colonne'];
+  const pl = d > 1 ? 's' : '';
+  let t;
+  if (kind === 'miss') t = 'Ce carreau est à <b>' + d + ' carreau' + pl + '</b> ' + cote[1] + ' de l\'axe. Son symétrique (à ' + d + ' carreau' + pl + ' ' + cote[0] + ', ' + cote[2] + ') est colorié dans le modèle : il faut donc le <b>colorier</b>.';
+  else t = 'Ce carreau est à <b>' + d + ' carreau' + pl + '</b> ' + cote[1] + ' de l\'axe. Son symétrique (à ' + d + ' carreau' + pl + ' ' + cote[0] + ', ' + cote[2] + ') est <b>blanc</b> dans le modèle : ce carreau doit rester blanc.';
+  $('#errbox').innerHTML = '<div class="pxfb show ko"><div class="t">Erreur ' + (k + 1) + ' sur ' + errs.length + '</div>' + t +
+    '<div style="font-size:.85rem;margin-top:4px;color:var(--ink2)">Les deux carreaux concernés clignotent en orange. Un point et son symétrique sont à égale distance de l\'axe.</div>' +
+    '<div class="nav"><button class="pxbtn" id="ePrev">‹ Précédente</button><button class="pxbtn" id="eNext">Suivante ›</button></div></div>';
+  $('#ePrev').onclick = () => { ei = (ei + errs.length - 1) % errs.length; explain(ei); };
+  $('#eNext').onclick = () => { ei = (ei + 1) % errs.length; explain(ei); };
 }
-function onEnter(e){
-  if(!drawing)return;
-  const y=+e.target.dataset.y,x=+e.target.dataset.x;
-  paint(e.target,y,x);
-}
-function paint(el,y,x){
-  if(studentGrid[y]===undefined||studentGrid[y][x]===null)return;
-  studentGrid[y][x]=drawMode;
-  el.classList.remove('off','on','ok-on','ko-on');
-  el.classList.add(drawMode?'on':'off');
-}
-
-document.addEventListener('pointerup',()=>{drawing=false});
-document.addEventListener('pointercancel',()=>{drawing=false});
-
-function clearStudent(){
-  for(let y=0;y<15;y++)for(let x=0;x<15;x++)
-    if(studentGrid[y]&&studentGrid[y][x]!==null)studentGrid[y][x]=0;
-  document.querySelectorAll('.cell.editable').forEach(c=>{
-    c.classList.remove('on','ok-on','ko-on');c.classList.add('off');
-  });
-  document.getElementById('score').innerHTML='';
-}
-
 function check(){
-  const img=LEVELS[cur].image;let total=0,correct=0;
-  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
-    if(studentGrid[y]===undefined||studentGrid[y][x]===null)continue;
+  const lv = LEVELS[cur]; let total = 0, ok = 0; errs = [];
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+    if (S[y][x] === null) continue;
     total++;
-    const exp=img[y][x],act=studentGrid[y][x];
-    const cell=document.querySelector('.grid .cell[data-y="'+y+'"][data-x="'+x+'"]');
-    cell.classList.remove('off','on','ok-on','ko-on');
-    if(act===exp){correct++;cell.classList.add(act?'ok-on':'off')}
-    else cell.classList.add(act?'ko-on':'off');
+    const exp = lv.img[y][x], act = S[y][x], c = cell(y, x);
+    c.classList.remove('ok1', 'ko1', 'miss', 'hl', 'e1');
+    if (act === exp) { ok++; if (act) c.classList.add('ok1'); }
+    else if (act) { c.classList.add('ko1'); errs.push([y, x, 'extra']); }
+    else { c.classList.add('miss'); errs.push([y, x, 'miss']); }
   }
-  const s=document.getElementById('score');
-  if(correct===total){
-    s.innerHTML='&#127881; <b>Parfait !</b> Symétrie correcte !';
-    document.getElementById('lvb'+cur).classList.add('done');
+  checked = true;
+  if (ok === total) {
+    $('#score').innerHTML = '🎉 <b>Parfait !</b> Symétrie correcte (' + ok + '/' + total + ')';
+    $('#errbox').innerHTML = '';
+    done[cur] = true; buildLevels(); reveal(true);
   } else {
-    const pct=Math.round(100*correct/total);
-    s.innerHTML='<b>'+correct+'/'+total+'</b> pixels corrects ('+pct+'%)';
+    $('#score').innerHTML = '<b>' + ok + '/' + total + '</b> carreaux corrects (' + Math.round(100 * ok / total) + ' %)';
+    ei = 0; explain(0);
+    if (innerWidth <= 860) $('#errbox').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'nearest'});
   }
 }
-
-function buildCorrG(lv){
-  const cg=document.getElementById('corrG');cg.innerHTML='';
-  lv.image.forEach(row=>row.forEach(v=>{
-    const d=document.createElement('div');d.className=v?'con':'coff';cg.appendChild(d);
-  }));
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(h){ dlg.innerHTML = h; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(lv){
+  let h = '<div class="big-img' + (reduce ? '' : ' anim') + '">';
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+    const d = Math.abs(lv.axe === 'v' ? x - 7 : y - 7);
+    h += '<div class="pxc" data-c="' + lv.img[y][x] + '" style="--c:' + (lv.img[y][x] ? 'var(--model)' : 'var(--paper)') + ';animation-delay:' + (d * 90) + 'ms"></div>';
+  }
+  return h + '</div>';
 }
-
-function corrTog(){
-  const b=document.getElementById('corrBox'),n=document.getElementById('bcorr');
-  if(b.classList.contains('show')){b.classList.remove('show');n.textContent='Correction'}
-  else{b.classList.add('show');n.textContent='Masquer'}
+function reveal(win){
+  const lv = LEVELS[cur], next = done.indexOf(false);
+  open('<h2>' + (win ? 'Feuille dépliée !' : 'La feuille complète') + '</h2>' + bigImage(lv) +
+    '<p class="reveal-name">' + (win ? 'C\'était ' + lv.nom + ' !' : 'C\'est ' + lv.nom + '.') + '</p>' +
+    (win ? '<p style="text-align:center">' + done.filter(Boolean).length + ' feuille(s) réussie(s) sur 6</p>' : '') +
+    '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' +
+    (win && next >= 0 ? '<button class="pxbtn" id="bNext">Feuille suivante</button>' : '') + '</div>');
+  const b = $('#bNext'); if (b) b.addEventListener('click', () => { close(); load(next); });
 }
+function clearS(){
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (S[y][x] !== null) S[y][x] = 0;
+  document.querySelectorAll('.sc.ed').forEach(c => c.classList.remove('e1', 'ok1', 'ko1', 'miss', 'hl'));
+  document.querySelectorAll('.sc.hl').forEach(c => c.classList.remove('hl'));
+  $('#score').innerHTML = ''; $('#errbox').innerHTML = ''; checked = false;
+}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + RAPPEL + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher la feuille complète ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let armed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (armed) { clearTimeout(armed); armed = null; b.textContent = 'Effacer'; clearS(); return; }
+  b.textContent = 'Sûr ? Touche encore'; armed = setTimeout(() => { armed = null; b.textContent = 'Effacer'; }, 3000);
+});
+const tb = $('#themeBtn');
+const pt = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+tb.addEventListener('click', () => { const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = v; try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {} pt(); });
+pt();
+load(0);
+window.__sym = {LEVELS, load, check, get S(){ return S; }, role, mirror};
+})();
+/* ===== MOTEUR SYMÉTRIE C4 (fin) ===== */
 
-init();
 </script>
-
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>
-.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:white;color:#5c67f2;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,0.1);transition:all .3s ease}
-.btn-retour-flottant:hover{transform:scale(1.05);background:#5c67f2;color:white}
-@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem}}
-@media(prefers-color-scheme:dark){.btn-retour-flottant{background:#262626;color:#5dade2;border-color:#5dade2}.btn-retour-flottant:hover{background:#5dade2;color:#fff}}
-</style>
 </body>
 </html>

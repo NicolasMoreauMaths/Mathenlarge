@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Découvrir Python — Activité SNT — 2nde | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Découvrir Python — Activité SNT : exercice interactif de maths (Python, 2nde) à faire en ligne sur Mathenlarge.">
@@ -17,754 +17,356 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#f4f1eb; --card:#ffffff; --text:#2b2724; --mid:#5c5652; --light:#8a8380;
-  --blue:#1a6fa0; --blue-l:#e8f2fa;
-  --green:#1b7a40; --green-l:#e6f5ec;
-  --purple:#6b3fa0; --purple-l:#f1ecf8;
-  --orange:#b85c0b; --orange-l:#fef2e8;
-  --red:#c0392b; --red-l:#fceae8;
-  --gold:#b8860b; --gold-l:#fef8e8;
-  --border:#e0dbd4;
-  --ide:#1e1e2e; --ide-hdr:#181825; --ide-border:#313244;
-  --str-c:#a6e3a1; --num-c:#fab387; --cm-c:#6c7086; --bi:#f9e2af; --op-c:#89b4fa; --ide-text:#cdd6f4;
-  --shadow:0 3px 16px rgba(0,0,0,.07);
-  --radius:12px; --radius-sm:8px;
+:root{
+  --bg:#f4f1ea; --paper:#fffdf8; --ink:#1f2328; --ink2:#4b5563; --ink3:#7b8494; --line:#e2dccf; --rule:#e9e4d8;
+  --term:#14171c; --term2:#1c2027; --termink:#d7dde8; --termdim:#8b95a7;
+  --kw:#b5179e; --bi:#2563eb; --str:#b45309; --num:#0f766e; --cm:#8b95a7;
+  --ok:#15803d; --okbg:#e6f6ea; --ko:#b91c1c; --kobg:#fde8e8;
+  --shadow:0 12px 30px rgba(20,23,28,.12),0 2px 6px rgba(20,23,28,.06);
 }
-*{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:16.5px;}
-
-/* HEADER */
-.header{background:linear-gradient(160deg,#0f1b2d 0%,#1a2940 40%,#1e3a5f 100%);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
-.header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(26,111,160,.18) 0%,transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(107,63,160,.14) 0%,transparent 55%);pointer-events:none;}
-.header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--green),var(--orange));}
-.header .chapter-badge{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.2em;opacity:.55;display:block;margin-bottom:.6rem;}
-.header h1{font-family:'Playfair Display',serif;font-size:clamp(1.6rem,4.5vw,2.6rem);font-weight:800;letter-spacing:-.01em;line-height:1.2;}
-.header .subtitle{font-size:.93rem;opacity:.55;margin-top:.5rem;}
-.header .line{width:50px;height:2px;background:rgba(255,255,255,.25);margin:.8rem auto 0;border-radius:2px;}
-.header-pills{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;}
-.header-pill{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:.25rem .8rem;border-radius:50px;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.75);}
-
-/* PROGRESS */
-.progress-bar-wrap{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.7rem 1.5rem;position:sticky;top:0;z-index:100;}
-.progress-label{font-size:.75rem;font-weight:600;color:var(--mid);margin-bottom:.4rem;display:flex;justify-content:space-between;align-items:center;}
-.progress-label span{font-weight:700;color:var(--blue);}
-.progress-track{background:#e0dbd4;border-radius:50px;height:8px;overflow:hidden;}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:50px;transition:width .6s cubic-bezier(.4,0,.2,1);width:0%;}
-.progress-dots{display:flex;justify-content:center;gap:.5rem;margin-top:.5rem;}
-.pdot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s;}
-.pdot.done{background:var(--green);}
-.pdot.active{background:var(--blue);transform:scale(1.4);}
-
-/* LAYOUT */
-.container{max-width:820px;margin:0 auto;padding:2rem 1.2rem 5rem;}
-.palier{margin-bottom:3.5rem;animation:fadeUp .5s ease both;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
-.palier-header{display:flex;align-items:center;gap:.8rem;margin-bottom:1.3rem;}
-.palier-num{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:800;font-size:1rem;flex-shrink:0;}
-.palier-num.blue{background:var(--blue-l);color:var(--blue);}
-.palier-num.green{background:var(--green-l);color:var(--green);}
-.palier-num.purple{background:var(--purple-l);color:var(--purple);}
-.palier-num.orange{background:var(--orange-l);color:var(--orange);}
-.palier-titre{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;flex:1;}
-.palier-titre.blue{color:var(--blue);}
-.palier-titre.green{color:var(--green);}
-.palier-titre.purple{color:var(--purple);}
-.palier-titre.orange{color:var(--orange);}
-.palier-titre::after{content:'';display:block;height:2px;background:linear-gradient(90deg,currentColor,transparent);border-radius:2px;margin-top:.2rem;opacity:.25;}
-
-/* BLOCKS */
-.block{background:var(--card);border-radius:var(--radius);padding:1.3rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border-left:5px solid;}
-.block.def{border-left-color:var(--blue);}
-.block.prop{border-left-color:var(--green);}
-.block.warn{border-left-color:var(--orange);}
-.block-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.5rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;}
-.block.def .block-tag{color:var(--blue);background:var(--blue-l);}
-.block.prop .block-tag{color:var(--green);background:var(--green-l);}
-.block.warn .block-tag{color:var(--orange);background:var(--orange-l);}
-.conclusion{margin-top:.8rem;padding:.7rem 1rem;background:var(--green-l);border-radius:var(--radius-sm);border-left:4px solid var(--green);}
-.conclusion .donc-label{font-weight:700;color:var(--green);font-size:.88rem;display:block;margin-bottom:.15rem;}
-
-/* CODE WINDOW lecture seule */
-.code-window{background:var(--ide);border-radius:var(--radius);overflow:hidden;margin:.8rem 0;box-shadow:0 6px 24px rgba(0,0,0,.22);border:1px solid var(--ide-border);}
-.code-header{background:var(--ide-hdr);padding:.5rem 1rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid var(--ide-border);}
-.dots{display:flex;gap:.4rem;}
-.dot{width:11px;height:11px;border-radius:50%;}
-.dot.r{background:#f38ba8;}.dot.y{background:#f9e2af;}.dot.g{background:#a6e3a1;}
-.file-name{font-size:.76rem;font-weight:600;color:#6c7086;flex:1;text-align:center;}
-.code-window pre{margin:0;padding:.9rem 1.2rem;overflow-x:auto;}
-.code-window pre code{font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;line-height:1.9;color:var(--ide-text);background:none;white-space:pre;}
-.bi{color:var(--bi);} .str{color:var(--str-c);} .nc{color:var(--num-c);} .cm{color:var(--cm-c);font-style:italic;} .op{color:var(--op-c);} .kw{color:#cba6f7;font-weight:600;}
-
-/* EXERCICE LACUNAIRE */
-.exo-inter{background:linear-gradient(135deg,#f0f7ff,#e8f2fa);border:1.5px solid #b8d9f0;border-radius:var(--radius);padding:1.4rem 1.5rem;margin:1.2rem 0;position:relative;}
-.exo-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.7rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--blue);background:rgba(26,111,160,.1);}
-.exo-prompt{margin-bottom:.9rem;line-height:1.75;}
-.exo-score{position:absolute;top:1rem;right:1rem;font-size:.95rem;color:var(--gold);}
-.code-fill{background:var(--ide);border-radius:var(--radius);overflow:hidden;margin:.6rem 0;box-shadow:0 4px 16px rgba(0,0,0,.2);border:1px solid var(--ide-border);}
-.code-fill pre{margin:0;padding:.9rem 1.2rem;font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;line-height:2.1;color:var(--ide-text);white-space:pre-wrap;}
-.fill-input{display:inline-block;font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;border:none;border-bottom:2px solid var(--op-c);background:rgba(137,180,250,.12);color:#89b4fa;outline:none;padding:.1rem .4rem;border-radius:4px 4px 0 0;min-width:50px;transition:border-color .25s,background .25s;vertical-align:baseline;}
-.fill-input:focus{border-bottom-color:#cba6f7;background:rgba(203,166,247,.15);}
-.fill-input.correct{border-bottom-color:var(--str-c);background:rgba(166,227,161,.15);color:var(--str-c);}
-.fill-input.wrong{border-bottom-color:#f38ba8;background:rgba(243,139,168,.12);color:#f38ba8;animation:shake .35s ease;}
-@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
-.btn-check{font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:700;padding:.5rem 1.3rem;border:none;border-radius:50px;background:var(--blue);color:#fff;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem;margin-top:.7rem;}
-.btn-check:hover{background:#155c87;transform:translateY(-1px);box-shadow:0 4px 14px rgba(26,111,160,.3);}
-.btn-check:disabled{background:#b0c8da;cursor:default;transform:none;box-shadow:none;}
-.feedback{margin-top:.65rem;padding:.7rem 1.1rem;border-radius:var(--radius-sm);font-size:.93rem;font-weight:600;display:none;align-items:center;gap:.5rem;line-height:1.55;}
-.feedback.show{display:flex;}
-.feedback.ok{background:var(--green-l);color:var(--green);border-left:4px solid var(--green);}
-.feedback.ko{background:var(--red-l);color:var(--red);border-left:4px solid var(--red);}
-.hint-btn{font-size:.8rem;font-weight:600;color:var(--mid);background:none;border:1px solid var(--border);border-radius:50px;padding:.3rem .8rem;cursor:pointer;transition:all .2s;margin-left:.5rem;}
-.hint-btn:hover{border-color:var(--orange);color:var(--orange);}
-.hint-box{display:none;margin-top:.6rem;padding:.65rem .95rem;background:var(--orange-l);border-left:4px solid var(--orange);border-radius:var(--radius-sm);font-size:.9rem;color:var(--orange);line-height:1.6;}
-.hint-box.show{display:block;}
-
-/* CONSOLE */
-.exercise-console{margin-top:.8rem;background:var(--ide);border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--ide-border);max-height:0;transition:max-height .5s cubic-bezier(.4,0,.2,1);}
-.exercise-console.open{max-height:300px;}
-.con-header{background:var(--ide-hdr);padding:.4rem .9rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--ide-border);}
-.con-dots{display:flex;gap:.35rem;}
-.con-dot{width:9px;height:9px;border-radius:50%;}
-.con-dot.r{background:#f38ba8;}.con-dot.y{background:#f9e2af;}.con-dot.g{background:#a6e3a1;}
-.con-title{font-size:.72rem;font-weight:600;color:#6c7086;flex:1;text-align:center;}
-.con-body{padding:.7rem 1.1rem;font-family:'DM Mono','Fira Code',monospace;font-size:.84rem;line-height:1.9;}
-.con-line{display:flex;gap:.6rem;}
-.con-sym{color:#6c7086;flex-shrink:0;width:2.4em;font-weight:600;}
-.con-txt.out{color:var(--str-c);}
-.con-txt.err{color:#f38ba8;}
-.con-txt.info{color:var(--bi);}
-.con-txt.prompt{color:var(--ide-text);}
-
-/* QCM */
-.qcm-options{display:flex;flex-direction:column;gap:.5rem;margin-top:.8rem;}
-.qcm-opt{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem 1.1rem;cursor:pointer;transition:all .2s;font-size:.95rem;display:flex;align-items:flex-start;gap:.7rem;line-height:1.5;}
-.qcm-opt:hover{border-color:var(--blue);background:var(--blue-l);}
-.qcm-opt.correct{border-color:var(--green);background:var(--green-l);pointer-events:none;}
-.qcm-opt.wrong{border-color:var(--red);background:var(--red-l);pointer-events:none;}
-.qcm-opt.grise{pointer-events:none;opacity:.55;}
-.opt-letter{font-weight:800;font-size:.85rem;flex-shrink:0;min-width:1.4em;color:var(--blue);}
-.qcm-opt.correct .opt-letter{color:var(--green);}
-.qcm-opt.wrong .opt-letter{color:var(--red);}
-.qcm-expl{display:none;margin-top:.7rem;padding:.85rem 1.1rem;background:var(--purple-l);border-left:4px solid var(--purple);border-radius:var(--radius-sm);font-size:.92rem;line-height:1.65;color:var(--text);}
-.qcm-expl.show{display:block;}
-
-/* SCORE FINAL */
-.score-final{background:linear-gradient(135deg,var(--ide-hdr),var(--ide));border-radius:var(--radius);padding:1.5rem 2rem;text-align:center;color:#fff;margin:2rem 0;}
-.score-num{font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:800;color:#a6e3a1;}
-.score-label{font-size:.9rem;opacity:.65;margin-top:.2rem;}
-.score-msg{margin-top:.8rem;font-size:1rem;font-weight:600;color:#f9e2af;}
-
-/* EXEMPLE ANNOTÉ */
-.ex-block{background:var(--card);border-radius:var(--radius);padding:1.2rem 1.5rem;margin:.9rem 0;box-shadow:var(--shadow);border:1px solid var(--border);}
-.ex-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.5rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--blue);background:var(--blue-l);}
-.step-list{margin:.6rem 0 0 0;display:flex;flex-direction:column;gap:.35rem;}
-.step-item{display:flex;align-items:baseline;gap:.7rem;font-size:.93rem;}
-.step-lbl{font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--mid);white-space:nowrap;min-width:80px;}
-
-/* CORR BOUTON */
-.corr-btn{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.4rem .95rem;border:1.5px solid #e8c84a;border-radius:50px;background:var(--gold-l);color:var(--gold);cursor:pointer;transition:all .22s;display:inline-flex;align-items:center;gap:.35rem;margin-top:.7rem;}
-.corr-btn:hover{background:#fdf2c5;}
-.corr-btn .chev{font-size:.6rem;transition:transform .3s;}
-.corr-btn.open .chev{transform:rotate(90deg);}
-.corr-body{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.4,0,.2,1),opacity .35s;opacity:0;background:linear-gradient(135deg,#fffef5,#fefbee);border-radius:var(--radius-sm);border:1.5px dashed #e8c84a;margin-top:.7rem;padding:0 1.1rem;}
-.corr-body.show{max-height:300px;opacity:1;padding:1rem 1.1rem;}
-
-@media(max-width:500px){
-  .palier-titre{font-size:1.15rem;}
+[data-theme="dark"]{
+  --bg:#0d1014; --paper:#161a20; --ink:#e6e9ef; --ink2:#aab3c2; --ink3:#7d8798; --line:#2a313b; --rule:#20262e;
+  --term:#07090c; --term2:#0f1318; --termink:#d7dde8; --termdim:#7d8798;
+  --kw:#f472b6; --bi:#7aa2ff; --str:#fbbf24; --num:#5eead4; --cm:#6b7586;
+  --ok:#4ade80; --okbg:#0f2a19; --ko:#f87171; --kobg:#2e1414;
+  --shadow:0 12px 30px rgba(0,0,0,.5);
 }
-/* -- Floating menu button -- */
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--blue),var(--blue));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(26,111,160,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(26,111,160,0.5);}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+html,body{margin:0}
+body{font-family:'Outfit',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.5;min-height:100vh;overflow-x:hidden}
+code,.mono,pre,input.fill{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-ligatures:none}
+.win,.concept,.out,.btn,h1,h2,.ititle{font-variant-ligatures:none}
+.wrap{max-width:900px;margin:0 auto;padding:12px 14px 60px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);cursor:pointer;text-decoration:none;font:600 .92rem 'Outfit',sans-serif;background:var(--paper);color:var(--ink);padding:8px 14px;border-radius:999px;min-height:40px}
+.pill.icon{padding:8px 11px}
+.hidden{display:none!important}
+h1{font-family:'JetBrains Mono',monospace;font-size:clamp(1.35rem,4.2vw,2rem);margin:.2em 0;letter-spacing:-.5px}
+h2{font-family:'JetBrains Mono',monospace;font-size:1.2rem;margin:.3em 0}
+.acc{color:var(--acc)}
+/* fenêtre de terminal */
+.win{background:var(--term);color:var(--termink);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;border:1px solid #000}
+.win .bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:var(--term2);font:500 .82rem 'JetBrains Mono',monospace;color:var(--termdim)}
+.win .bar i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.win .bar i:nth-child(1){background:#ff5f57}.win .bar i:nth-child(2){background:#febc2e}.win .bar i:nth-child(3){background:#28c840}
+.win .bar span{margin-left:8px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .body{padding:14px 16px;font:500 .95rem/1.6 'JetBrains Mono',monospace;overflow-x:auto}
+.cur{display:inline-block;width:.6em;height:1.1em;background:var(--acc);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* carnet (sommaire) */
+.toc{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.toc button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-radius:6px;color:var(--termink);flex-wrap:wrap}
+.toc button:hover,.toc button:focus-visible{background:rgba(255,255,255,.07);outline:1px dashed var(--acc)}
+.toc .pr{color:var(--acc)}
+.toc .dots{color:var(--termdim);letter-spacing:2px}
+.toc .st{margin-left:auto;color:var(--termdim)}
+.toc .st b{color:var(--acc);font-weight:600}
+/* feuille de carnet */
+.sheet{background:var(--paper);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--line);padding:18px 20px;position:relative;
+  background-image:repeating-linear-gradient(180deg,transparent 0 33px,var(--rule) 33px 34px)}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:0;width:6px;border-radius:12px 0 0 12px;background:var(--acc)}
+@media(max-width:560px){.sheet{padding:14px 12px}}
+@media(max-width:480px){.top{gap:5px}.top .pill{white-space:nowrap;padding:8px 9px;font-size:.84rem;gap:4px}.top .pill.icon{padding:8px 10px}}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pnum{font:700 1rem 'JetBrains Mono';background:var(--acc);color:#0b0e12;border-radius:8px;padding:2px 10px}
+.box{border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid var(--line);background:var(--bg)}
+.box .tag{font:700 .78rem 'JetBrains Mono';text-transform:uppercase;letter-spacing:1px;color:var(--acc);display:block;margin-bottom:4px}
+.box.warn .tag{color:#d97706}
+.code{background:var(--term);color:var(--termink);border-radius:10px;margin:10px 0;overflow:hidden;border:1px solid #000}
+.code .fn{display:block;padding:6px 12px;background:var(--term2);font:500 .78rem 'JetBrains Mono';color:var(--termdim)}
+.code pre{margin:0;padding:12px 14px;font-size:.95rem;line-height:1.7;overflow-x:auto;white-space:pre}
+.k{color:#ff7ab6}.b{color:#7aa2ff}.s{color:#fbbf24}.n{color:#5eead4}.c{color:#7d8798;font-style:italic}.o{color:#e5e7eb}
+input.fill{background:#0b0e12;color:#fff;border:1.5px dashed var(--acc);border-radius:6px;padding:2px 6px;font-size:.95rem;min-width:44px;text-align:center;caret-color:var(--acc)}
+input.fill:focus{outline:2px solid var(--acc);border-style:solid}
+input.fill.good{border:1.5px solid #4ade80;color:#4ade80}
+input.fill.bad{border:1.5px solid #f87171;color:#fca5a5;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.steps{margin:6px 0 0;padding:0;list-style:none}
+.steps li{margin:4px 0;padding-left:4px}
+.steps b.l{font-family:'JetBrains Mono';color:var(--acc)}
+.item{border-top:2px dashed var(--line);margin-top:18px;padding-top:14px}
+.ititle{display:flex;align-items:center;gap:8px;font:700 .95rem 'JetBrains Mono'}
+.ititle .star{margin-left:auto;font-size:1.1rem}
+.prompt{margin:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{border:none;cursor:pointer;font:700 .95rem 'JetBrains Mono',monospace;border-radius:9px;padding:10px 16px;min-height:44px;background:var(--acc);color:#0b0e12}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-family:'Outfit';font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.out{background:var(--term);color:var(--termink);border-radius:10px;margin-top:10px;font:500 .9rem/1.55 'JetBrains Mono',monospace;padding:10px 14px;display:none;overflow-x:auto}
+.out.show{display:block;animation:fade .25s}
+.out .p{color:var(--acc)}.out .e{color:#f87171}.out .i{color:#93c5fd}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}}
+.fb{margin-top:8px;padding:10px 12px;border-radius:9px;display:none;font-size:.96rem}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.fb.ko{background:var(--kobg);color:var(--ko);border:1px solid var(--ko)}
+.fb.hint{background:var(--bg);color:var(--ink);border:1px dashed var(--acc)}
+.fb .x{color:var(--ink);display:block;margin-top:3px}
+.qcm{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.qcm button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);min-height:46px}
+.qcm button:hover:not(:disabled){border-color:var(--acc)}
+.qcm button .L{font:700 .9rem 'JetBrains Mono';background:var(--bg);border:1px solid var(--line);border-radius:6px;width:28px;height:28px;display:grid;place-items:center;flex:0 0 auto}
+.qcm button.good{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.qcm button.bad{border-color:var(--ko);background:var(--kobg);color:var(--ko)}
+.qcm button:disabled{cursor:default}
+.qcm button:focus-visible{outline:2px solid var(--acc)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.progress{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.progress i{width:22px;height:8px;border-radius:4px;background:var(--line)}
+.progress i.first{background:var(--acc)}.progress i.after{background:var(--ink3)}.progress i.fail{background:var(--ko)}
+.legend{font-size:.82rem;color:var(--ink2)}
+.score{font:700 2.6rem 'JetBrains Mono';text-align:center;color:var(--acc);margin:6px 0}
+.errs li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ══ RESPONSIVE ENHANCEMENTS ══ */
-/* ── 900px tablette ── */
-@media(max-width:900px){
-  .container { padding:0 16px; }
-  .block, .ex-block { padding:16px; }
-}
-/* ── 600px mobile ── */
-@media(max-width:600px){
-  body { font-size:14px; }
-  .container { padding:0 10px; }
-  .block, .ex-block { padding:12px; }
-  .code-window { font-size:0.82rem; }
-  .con-dots { flex-wrap:wrap; }
-  .btn-check, .corr-btn { font-size:0.85rem; padding:8px 14px; }
-  .exercise-console { font-size:0.82rem; }
-  .fill-input { font-size:0.85rem; max-width:100%; }
-}
-/* ── 380px petit écran ── */
-@media(max-width:380px){
-  body { font-size:13px; }
-  .container { padding:0 6px; }
-  .block, .ex-block { padding:8px; }
-  .chapter-badge { font-size:0.9rem; }
-  h1 { font-size:1.1rem; }
-  .code-window { font-size:0.75rem; padding:8px; }
-  .code-header { font-size:0.8rem; padding:6px 8px; }
-  .con-dot { width:10px; height:10px; }
-  .btn-check, .corr-btn { font-size:0.8rem; padding:6px 10px; width:100%; box-sizing:border-box; }
-  .exo-inter { padding:8px; }
-  .exo-prompt { font-size:0.85rem; }
-  .exo-score, .exo-tag { font-size:0.8rem; }
-  .dots { flex-wrap:wrap; }
-  .feedback { font-size:0.85rem; }
-  .conclusion { padding:10px; }
-  .def { padding:10px; }
-  .fill-input { max-width:100%; box-sizing:border-box; }
-}
-/* ── overflow helpers ── */
-.code-window, .exercise-console { overflow-x:auto; }
-.block, .ex-block { overflow-wrap:break-word; word-break:break-word; }
-
+:root{--acc:#16a34a}
+[data-theme="dark"]{--acc:#4ade80}
 </style>
 </head>
 <body>
-
-<header class="header">
-  <span class="chapter-badge">SNT · Chapitre 15 · Activité de découverte</span>
-  <h1>🐍 Mes premiers pas avec Python</h1>
-  <p class="subtitle">Activité interactive · Seconde — aucun prérequis</p>
-  <div class="line"></div>
-  <div class="header-pills">
-    <span class="header-pill">🖨️ print()</span>
-    <span class="header-pill">📦 Variables</span>
-    <span class="header-pill">🔢 Opérations</span>
-    <span class="header-pill">❓ Questions</span>
+<div class="wrap">
+  <div class="top">
+    <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+    <button class="pill hidden" id="backBtn" type="button">↩ Sommaire</button>
+    <span class="sp"></span>
+    <span class="pill hidden mono" id="scoreTop"></span>
+    <button class="pill icon" id="themeBtn" type="button" aria-label="Changer de thème">🌙</button>
   </div>
-</header>
-
-<div class="progress-bar-wrap">
-  <div class="progress-label">
-    <span>Ma progression</span>
-    <span id="prog-label">0 / 9 exercices</span>
-  </div>
-  <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
-  <div class="progress-dots" id="prog-dots"></div>
+  <main id="main"></main>
 </div>
-
-<div class="container">
-
-<!-- ════════════════════════════════════
-     PALIER 1 — print()
-════════════════════════════════════ -->
-<div class="palier" id="palier-1">
-  <div class="palier-header">
-    <div class="palier-num blue">1</div>
-    <div class="palier-titre blue">Afficher un message — <code>print()</code></div>
-  </div>
-
-  <p>En Python, pour <strong>afficher quelque chose à l'écran</strong>, on utilise la commande <code>print()</code>.<br>
-  On écrit ce qu'on veut afficher <strong>entre les parenthèses</strong>.</p>
-
-  <div class="block def">
-    <div class="block-tag">📘 À retenir</div>
-    <p>Pour afficher du <strong>texte</strong>, on le met entre <strong>guillemets</strong> : <code>"Bonjour"</code><br>
-    Pour afficher un <strong>nombre</strong>, on l'écrit directement : <code>42</code></p>
-  </div>
-
-  <div class="ex-block">
-    <div class="ex-tag">🔍 Exemple</div>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exemple1.py</span></div>
-<pre><code><span class="bi">print</span>(<span class="str">"Bonjour !"</span>)
-<span class="bi">print</span>(<span class="nc">42</span>)</code></pre>
-    </div>
-    <div class="step-list">
-      <div class="step-item"><span class="step-lbl">Ligne 1 →</span> Python affiche : <strong>Bonjour !</strong></div>
-      <div class="step-item"><span class="step-lbl">Ligne 2 →</span> Python affiche : <strong>42</strong></div>
-    </div>
-  </div>
-
-  <!-- EXO 1 -->
-  <div class="exo-inter" data-exo="1">
-    <div class="exo-tag">✏️ Exercice 1</div>
-    <div class="exo-score" id="star-1"></div>
-    <p class="exo-prompt">Complète la commande pour afficher le message <strong>"Salut Python !"</strong></p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice1.py</span></div>
-<pre><code><input class="fill-input" id="e1a" data-ans="print" placeholder="  ?" style="width:55px;">(<span class="str">"Salut Python !"</span>)</code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(1)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(1)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-1">La commande pour afficher s'écrit <code>print</code> — c'est le mot anglais pour « afficher ».</div>
-    <div class="feedback" id="fb-1"></div>
-    <div class="exercise-console" id="con-1">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-1"></div>
-    </div>
-  </div>
-
-  <!-- EXO 2 -->
-  <div class="exo-inter" data-exo="2">
-    <div class="exo-tag">✏️ Exercice 2</div>
-    <div class="exo-score" id="star-2"></div>
-    <p class="exo-prompt">Complète pour afficher le nombre <strong>2025</strong> (sans guillemets — c'est un nombre, pas du texte).</p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice2.py</span></div>
-<pre><code><span class="bi">print</span>(<input class="fill-input" id="e2a" data-ans="2025" placeholder="  ?" style="width:55px;">)</code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(2)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(2)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-2">Pour un nombre, il n'y a pas de guillemets. Écris juste le nombre tel quel.</div>
-    <div class="feedback" id="fb-2"></div>
-    <div class="exercise-console" id="con-2">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-2"></div>
-    </div>
-  </div>
-
-  <!-- EXO 3 QCM -->
-  <div class="exo-inter" data-exo="3">
-    <div class="exo-tag">❓ Question 3</div>
-    <div class="exo-score" id="star-3"></div>
-    <p class="exo-prompt">Que va afficher ce code ?</p>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">question3.py</span></div>
-<pre><code><span class="bi">print</span>(<span class="str">"3 + 4"</span>)</code></pre>
-    </div>
-    <div class="qcm-options" id="qcm3">
-      <div class="qcm-opt" onclick="checkQCM(3,'A','B')"><span class="opt-letter">A</span>7</div>
-      <div class="qcm-opt" onclick="checkQCM(3,'B','B')"><span class="opt-letter">B</span>3 + 4</div>
-      <div class="qcm-opt" onclick="checkQCM(3,'C','B')"><span class="opt-letter">C</span>Rien, c'est une erreur</div>
-    </div>
-    <div class="qcm-expl" id="qcm3-expl">
-      ✅ <strong>Bonne réponse : B — Python affiche <code>3 + 4</code>.</strong><br><br>
-      Quand on met quelque chose entre guillemets, Python l'affiche <em>tel quel</em>, comme du texte. Il ne calcule rien. Pour que Python calcule, il ne faut pas de guillemets : <code>print(3 + 4)</code> afficherait <code>7</code>.
-    </div>
-  </div>
-</div><!-- /palier 1 -->
-
-
-<!-- ════════════════════════════════════
-     PALIER 2 — VARIABLES
-════════════════════════════════════ -->
-<div class="palier" id="palier-2">
-  <div class="palier-header">
-    <div class="palier-num green">2</div>
-    <div class="palier-titre green">Stocker une valeur — les variables</div>
-  </div>
-
-  <p>Une <strong>variable</strong>, c'est comme une <strong>boîte</strong> dans la mémoire de l'ordinateur. On lui donne un <strong>nom</strong> et on y range une <strong>valeur</strong>.</p>
-  <p style="margin-top:.5rem;">Pour ranger une valeur, on utilise le signe <code>=</code>. On appelle ça une <strong>affectation</strong>.</p>
-
-  <div class="block def">
-    <div class="block-tag">📘 Syntaxe</div>
-    <p><code>nom_de_variable = valeur</code></p>
-    <p style="margin-top:.4rem;font-size:.93rem;color:var(--mid);">Le nom est à gauche, la valeur à droite.</p>
-  </div>
-
-  <div class="ex-block">
-    <div class="ex-tag">🔍 Exemple</div>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exemple2.py</span></div>
-<pre><code>age <span class="op">=</span> <span class="nc">16</span>
-<span class="bi">print</span>(age)</code></pre>
-    </div>
-    <div class="step-list">
-      <div class="step-item"><span class="step-lbl">Ligne 1 →</span> Python crée une boîte appelée <strong>age</strong> et y range le nombre <strong>16</strong>.</div>
-      <div class="step-item"><span class="step-lbl">Ligne 2 →</span> Python ouvre la boîte <strong>age</strong> et affiche son contenu : <strong>16</strong></div>
-    </div>
-    <div class="conclusion"><span class="donc-label">⚠️ Attention</span>Dans <code>print(age)</code>, il n'y a <em>pas</em> de guillemets autour de <code>age</code>. Avec guillemets, Python afficherait le mot « age ». Sans guillemets, il affiche le <em>contenu</em> de la boîte (16).</div>
-  </div>
-
-  <!-- EXO 4 -->
-  <div class="exo-inter" data-exo="4">
-    <div class="exo-tag">✏️ Exercice 4</div>
-    <div class="exo-score" id="star-4"></div>
-    <p class="exo-prompt">On veut créer une variable <code>points</code> qui contient la valeur <strong>100</strong>, puis l'afficher. Complète les deux trous.</p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice4.py</span></div>
-<pre><code><input class="fill-input" id="e4a" data-ans="points" placeholder="  ?" style="width:65px;"> <span class="op">=</span> <span class="nc">100</span>
-<span class="bi">print</span>(<input class="fill-input" id="e4b" data-ans="points" placeholder="  ?" style="width:65px;">)</code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(4)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(4)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-4">Le nom de la variable est <code>points</code>. Il faut l'écrire deux fois : une fois pour créer la boîte, une fois pour l'afficher.</div>
-    <div class="feedback" id="fb-4"></div>
-    <div class="exercise-console" id="con-4">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-4"></div>
-    </div>
-  </div>
-
-  <!-- EXO 5 QCM -->
-  <div class="exo-inter" data-exo="5">
-    <div class="exo-tag">❓ Question 5</div>
-    <div class="exo-score" id="star-5"></div>
-    <p class="exo-prompt">Que va afficher ce code ?</p>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">question5.py</span></div>
-<pre><code>prenom <span class="op">=</span> <span class="str">"Alice"</span>
-<span class="bi">print</span>(<span class="str">"prenom"</span>)</code></pre>
-    </div>
-    <div class="qcm-options" id="qcm5">
-      <div class="qcm-opt" onclick="checkQCM(5,'A','B')"><span class="opt-letter">A</span>Alice</div>
-      <div class="qcm-opt" onclick="checkQCM(5,'B','B')"><span class="opt-letter">B</span>prenom</div>
-      <div class="qcm-opt" onclick="checkQCM(5,'C','B')"><span class="opt-letter">C</span>Rien, c'est une erreur</div>
-    </div>
-    <div class="qcm-expl" id="qcm5-expl">
-      ✅ <strong>Bonne réponse : B — Python affiche <code>prenom</code>.</strong><br><br>
-      Il y a des guillemets autour de <code>"prenom"</code> dans le <code>print</code>. Donc Python traite ça comme du texte et affiche le mot <em>prenom</em> tel quel. Pour afficher le contenu de la boîte (Alice), il faudrait écrire <code>print(prenom)</code> sans guillemets.
-    </div>
-  </div>
-</div><!-- /palier 2 -->
-
-
-<!-- ════════════════════════════════════
-     PALIER 3 — OPÉRATIONS
-════════════════════════════════════ -->
-<div class="palier" id="palier-3">
-  <div class="palier-header">
-    <div class="palier-num purple">3</div>
-    <div class="palier-titre purple">Calculer — les opérations</div>
-  </div>
-
-  <p>Python sait faire des calculs. La plupart des symboles ressemblent aux mathématiques, mais il y a deux différences importantes.</p>
-
-  <div class="block def">
-    <div class="block-tag">📘 Les opérateurs</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.5rem;margin-top:.6rem;font-size:.93rem;">
-      <div style="background:var(--blue-l);padding:.5rem .8rem;border-radius:6px;"><code>+</code> addition</div>
-      <div style="background:var(--blue-l);padding:.5rem .8rem;border-radius:6px;"><code>-</code> soustraction</div>
-      <div style="background:var(--blue-l);padding:.5rem .8rem;border-radius:6px;"><code>*</code> multiplication</div>
-      <div style="background:var(--blue-l);padding:.5rem .8rem;border-radius:6px;"><code>/</code> division</div>
-      <div style="background:var(--orange-l);padding:.5rem .8rem;border-radius:6px;border:1px solid #f0c88a;"><code>**</code> puissance ⚠️</div>
-      <div style="background:var(--orange-l);padding:.5rem .8rem;border-radius:6px;border:1px solid #f0c88a;"><code>%</code> reste ⚠️</div>
-    </div>
-  </div>
-
-  <div class="block warn">
-    <div class="block-tag">⚠️ Attention — la puissance</div>
-    <p>En mathématiques on écrit 2<sup>3</sup>. En Python on écrit <code>2 ** 3</code> (deux étoiles).<br>
-    Le symbole <code>^</code> <strong>ne fonctionne pas</strong> pour la puissance en Python !</p>
-  </div>
-
-  <div class="ex-block">
-    <div class="ex-tag">🔍 Exemple</div>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exemple3.py</span></div>
-<pre><code><span class="bi">print</span>(<span class="nc">3</span> <span class="op">+</span> <span class="nc">5</span>)    <span class="cm"># affiche 8</span>
-<span class="bi">print</span>(<span class="nc">10</span> <span class="op">-</span> <span class="nc">4</span>)   <span class="cm"># affiche 6</span>
-<span class="bi">print</span>(<span class="nc">2</span> <span class="op">**</span> <span class="nc">3</span>)   <span class="cm"># affiche 8  (2³)</span>
-<span class="bi">print</span>(<span class="nc">10</span> <span class="op">%</span> <span class="nc">3</span>)   <span class="cm"># affiche 1  (reste de 10÷3)</span></code></pre>
-    </div>
-  </div>
-
-  <!-- EXO 6 -->
-  <div class="exo-inter" data-exo="6">
-    <div class="exo-tag">✏️ Exercice 6</div>
-    <div class="exo-score" id="star-6"></div>
-    <p class="exo-prompt">Complète pour calculer et afficher <strong>5²</strong> (cinq au carré). N'oublie pas : la puissance s'écrit avec deux étoiles.</p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice6.py</span></div>
-<pre><code><span class="bi">print</span>(<span class="nc">5</span> <input class="fill-input" id="e6a" data-ans="**" placeholder=" ?" style="width:40px;"> <span class="nc">2</span>)   <span class="cm"># doit afficher 25</span></code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(6)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(6)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-6">La puissance en Python, c'est deux étoiles collées : <code>**</code></div>
-    <div class="feedback" id="fb-6"></div>
-    <div class="exercise-console" id="con-6">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-6"></div>
-    </div>
-  </div>
-
-  <!-- EXO 7 -->
-  <div class="exo-inter" data-exo="7">
-    <div class="exo-tag">✏️ Exercice 7</div>
-    <div class="exo-score" id="star-7"></div>
-    <p class="exo-prompt">On veut calculer le <strong>périmètre d'un rectangle</strong> de largeur 6 et de longueur 9. La formule est : <em>P = 2 × (l + L)</em>. Complète le code.</p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice7.py</span></div>
-<pre><code>largeur <span class="op">=</span> <span class="nc">6</span>
-longueur <span class="op">=</span> <span class="nc">9</span>
-perimetre <span class="op">=</span> <input class="fill-input" id="e7a" data-ans="2" placeholder="?" style="width:30px;"> <span class="op">*</span> (largeur <span class="op">+</span> longueur)
-<span class="bi">print</span>(perimetre)   <span class="cm"># doit afficher 30</span></code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(7)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(7)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-7">Le périmètre d'un rectangle, c'est <em>2 fois</em> la somme de la largeur et de la longueur. Quel nombre faut-il mettre à la place du trou ?</div>
-    <div class="feedback" id="fb-7"></div>
-    <div class="exercise-console" id="con-7">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-7"></div>
-    </div>
-  </div>
-</div><!-- /palier 3 -->
-
-
-<!-- ════════════════════════════════════
-     PALIER 4 — VARIABLES + OPÉRATIONS
-════════════════════════════════════ -->
-<div class="palier" id="palier-4">
-  <div class="palier-header">
-    <div class="palier-num orange">4</div>
-    <div class="palier-titre orange">Combiner — variables et calculs</div>
-  </div>
-
-  <p>On peut stocker le résultat d'un calcul dans une variable, et utiliser des variables dans des calculs.</p>
-
-  <div class="ex-block">
-    <div class="ex-tag">🔍 Exemple — Calcul du prix total</div>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">prix.py</span></div>
-<pre><code>prix_unitaire <span class="op">=</span> <span class="nc">8</span>
-quantite <span class="op">=</span> <span class="nc">3</span>
-total <span class="op">=</span> prix_unitaire <span class="op">*</span> quantite
-<span class="bi">print</span>(total)</code></pre>
-    </div>
-    <div class="step-list">
-      <div class="step-item"><span class="step-lbl">Ligne 1 →</span> Boîte <strong>prix_unitaire</strong> contient 8</div>
-      <div class="step-item"><span class="step-lbl">Ligne 2 →</span> Boîte <strong>quantite</strong> contient 3</div>
-      <div class="step-item"><span class="step-lbl">Ligne 3 →</span> Python calcule 8 × 3 = 24, range 24 dans <strong>total</strong></div>
-      <div class="step-item"><span class="step-lbl">Ligne 4 →</span> Python affiche : <strong>24</strong></div>
-    </div>
-  </div>
-
-  <!-- EXO 8 -->
-  <div class="exo-inter" data-exo="8">
-    <div class="exo-tag">✏️ Exercice 8</div>
-    <div class="exo-score" id="star-8"></div>
-    <p class="exo-prompt">Un élève a obtenu <strong>14</strong> en maths, <strong>12</strong> en français et <strong>16</strong> en SVT. Complète le code pour calculer et afficher sa <strong>moyenne</strong>.</p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice8.py</span></div>
-<pre><code>maths <span class="op">=</span> <span class="nc">14</span>
-francais <span class="op">=</span> <span class="nc">12</span>
-svt <span class="op">=</span> <span class="nc">16</span>
-moyenne <span class="op">=</span> (maths <span class="op">+</span> francais <span class="op">+</span> svt) <span class="op">/</span> <input class="fill-input" id="e8a" data-ans="3" placeholder="?" style="width:30px;">
-<span class="bi">print</span>(moyenne)   <span class="cm"># doit afficher 14.0</span></code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(8)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(8)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-8">Pour calculer une moyenne de 3 notes, on additionne les 3 notes puis on <em>divise par 3</em>.</div>
-    <div class="feedback" id="fb-8"></div>
-    <div class="exercise-console" id="con-8">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-8"></div>
-    </div>
-  </div>
-
-  <!-- EXO 9 QCM FINAL -->
-  <div class="exo-inter" data-exo="9">
-    <div class="exo-tag">❓ Question finale</div>
-    <div class="exo-score" id="star-9"></div>
-    <p class="exo-prompt">Que va afficher ce programme ?</p>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">question9.py</span></div>
-<pre><code>a <span class="op">=</span> <span class="nc">10</span>
-b <span class="op">=</span> <span class="nc">3</span>
-c <span class="op">=</span> a <span class="op">+</span> b
-<span class="bi">print</span>(c)</code></pre>
-    </div>
-    <div class="qcm-options" id="qcm9">
-      <div class="qcm-opt" onclick="checkQCM(9,'A','C')"><span class="opt-letter">A</span>a + b</div>
-      <div class="qcm-opt" onclick="checkQCM(9,'B','C')"><span class="opt-letter">B</span>c</div>
-      <div class="qcm-opt" onclick="checkQCM(9,'C','C')"><span class="opt-letter">C</span>13</div>
-      <div class="qcm-opt" onclick="checkQCM(9,'D','C')"><span class="opt-letter">D</span>103</div>
-    </div>
-    <div class="qcm-expl" id="qcm9-expl">
-      ✅ <strong>Bonne réponse : C — Python affiche <code>13</code>.</strong><br><br>
-      Python exécute ligne par ligne : il range 10 dans <code>a</code>, 3 dans <code>b</code>, puis calcule <code>10 + 3 = 13</code> et range 13 dans <code>c</code>. Enfin, <code>print(c)</code> affiche le <em>contenu</em> de la boîte <code>c</code>, c'est-à-dire <strong>13</strong>.
-    </div>
-  </div>
-</div><!-- /palier 4 -->
-
-<!-- SCORE FINAL -->
-<div class="score-final">
-  <div class="score-num" id="score-num">0 / 9</div>
-  <div class="score-label">exercices réussis</div>
-  <div class="score-msg" id="score-msg"></div>
-</div>
-
-</div><!-- /container -->
-
 <script>
-/* ═══════ PROGRESSION ═══════ */
-const TOTAL = 9;
-const done  = {};
-const tried = {};
+(function(){
+'use strict';
+const DATA={
+  key:'mel-ex-2nde_ch15_exerciseur1',
+  file:'premiers_pas.py',
+  title:'Mes premiers pas avec Python',
+  intro:'Ton carnet de bord de programmeur : 4 paliers, 9 exercices. Complète le code, appuie sur <b>▶ Exécuter</b> et regarde ce que répond Python dans le terminal.',
+  paliers:[
+  {title:'Afficher un message — print()',
+   lesson:`<p>En Python, pour <b>afficher quelque chose à l'écran</b>, on utilise la commande <code>print()</code>. On écrit ce qu'on veut afficher <b>entre les parenthèses</b>.</p>
+   <div class="box"><span class="tag">📘 À retenir</span>Pour afficher du <b>texte</b>, on le met entre <b>guillemets</b> : <code>"Bonjour"</code> (on dit : une chaîne de caractères).<br>Pour afficher un <b>nombre</b>, on l'écrit directement : <code>42</code>.</div>
+   <div class="code"><span class="fn">exemple1.py</span><pre><span class="b">print</span>(<span class="s">"Bonjour !"</span>)
+<span class="b">print</span>(<span class="n">42</span>)</pre></div>
+   <ul class="steps"><li><b class="l">Ligne 1 →</b> Python affiche : <b>Bonjour !</b></li><li><b class="l">Ligne 2 →</b> Python affiche : <b>42</b></li></ul>`,
+   items:[
+    {id:'e1',type:'fill',label:'Exercice 1',prompt:'Complète la commande pour afficher le message <b>"Salut Python !"</b>',file:'exercice1.py',
+     code:'⟦0:70⟧("Salut Python !")',answers:['print'],hint:'La commande pour afficher s\'écrit <code>print</code> — c\'est le mot anglais pour « imprimer, afficher ».',
+     check:([a])=>{
+       if(a==='print')return{ok:true,run:[['p','print("Salut Python !")'],['','Salut Python !']]};
+       if(a.toLowerCase()==='print')return{run:[['e',`NameError: name '${a}' is not defined`]],msg:'Python fait la différence entre majuscules et minuscules : la commande s\'écrit tout en minuscules, <code>print</code>.'};
+       if(/^print\s*\(/.test(a))return{run:[['e','SyntaxError: invalid syntax']],msg:'Les parenthèses sont déjà écrites : le trou ne contient que le nom de la commande.'};
+       if(/affich|ecri|écri/i.test(a))return{run:[['e',`NameError: name '${a}' is not defined`]],msg:'Python ne comprend pas le français : la commande d\'affichage est un mot anglais.'};
+       return{run:[['e',`NameError: name '${a}' is not defined`]],msg:'Python ne connaît pas cette commande. Laquelle sert à afficher ?'};}},
+    {id:'e2',type:'fill',label:'Exercice 2',prompt:'Complète pour afficher le nombre <b>2025</b> (sans guillemets — c\'est un nombre, pas du texte).',file:'exercice2.py',
+     code:'print(⟦0:70⟧)',answers:['2025'],hint:'Pour un nombre, il n\'y a pas de guillemets. Écris juste le nombre tel quel.',
+     check:([a])=>{
+       if(a==='2025')return{ok:true,run:[['p','print(2025)'],['','2025']]};
+       if(/^["'].*["']$/.test(a))return{run:[['p',`print(${a})`],['',a.slice(1,-1)]],msg:'L\'affichage semble identique, mais avec des guillemets tu as écrit du <b>texte</b>. La consigne demande le <b>nombre</b> 2025 : pas de guillemets.'};
+       if(/^\d[\d ]*\d$/.test(a)&&a.replace(/ /g,'')==='2025')return{run:[['e','SyntaxError: invalid syntax']],msg:'Pas d\'espace à l\'intérieur d\'un nombre en Python : on écrit 2025.'};
+       if(/^-?\d+$/.test(a))return{run:[['p',`print(${a})`],['',a]],msg:`Python affiche ${a}… mais on voulait 2025.`};
+       return{run:[['e','SyntaxError: invalid syntax']],msg:'Vérifie le nombre que tu as écrit.'};}},
+    {id:'q3',type:'qcm',label:'Question 3',prompt:'Que va afficher ce code ?',file:'question3.py',code:'print("3 + 4")',
+     opts:['<code>7</code>','<code>3 + 4</code>','Rien, c\'est une erreur'],ans:1,
+     expl:'Quand on met quelque chose entre guillemets, Python l\'affiche <i>tel quel</i>, comme du texte. Il ne calcule rien. Pour que Python calcule, il ne faut pas de guillemets : <code>print(3 + 4)</code> afficherait <code>7</code>.'}
+   ]},
+  {title:'Stocker une valeur — les variables',
+   lesson:`<p>Une <b>variable</b>, c'est comme une <b>boîte étiquetée</b> dans la mémoire de l'ordinateur. On lui donne un <b>nom</b> et on y range une <b>valeur</b>. Pour ranger une valeur, on utilise le signe <code>=</code> : on appelle ça une <b>affectation</b>.</p>
+   <div class="box"><span class="tag">📘 Syntaxe</span><code>nom_de_variable = valeur</code> — le nom est à gauche, la valeur à droite.</div>
+   <div class="code"><span class="fn">exemple2.py</span><pre>age = <span class="n">16</span>
+<span class="b">print</span>(age)</pre></div>
+   <ul class="steps"><li><b class="l">Ligne 1 →</b> Python crée une boîte appelée <b>age</b> et y range le nombre <b>16</b>.</li><li><b class="l">Ligne 2 →</b> Python ouvre la boîte <b>age</b> et affiche son contenu : <b>16</b>.</li></ul>
+   <div class="box warn"><span class="tag">⚠️ Attention</span>Dans <code>print(age)</code>, il n'y a <i>pas</i> de guillemets autour de <code>age</code>. Avec des guillemets, Python afficherait le mot « age ». Sans guillemets, il affiche le <i>contenu</i> de la boîte (16).</div>`,
+   items:[
+    {id:'e4',type:'fill',label:'Exercice 4',prompt:'On veut créer une variable <code>points</code> qui contient la valeur <b>100</b>, puis l\'afficher. Complète les deux trous.',file:'exercice4.py',
+     code:'⟦0:80⟧ = 100\nprint(⟦1:80⟧)',answers:['points','points'],hint:'Le nom de la variable est <code>points</code>. Il faut l\'écrire deux fois : une fois pour créer la boîte, une fois pour l\'afficher.',
+     check:([a,b])=>{
+       if(a==='points'&&b==='points')return{ok:true,run:[['p','points = 100'],['p','print(points)'],['','100']]};
+       if(/^["']points["']$/.test(b)&&a==='points')return{run:[['p','points = 100'],['p',`print(${b})`],['','points']],bad:[1],msg:'Avec des guillemets, Python affiche le <b>mot</b> « points », pas le contenu de la boîte. Enlève les guillemets.'};
+       if(/^["']/.test(a))return{run:[['e','SyntaxError: cannot assign to literal']],bad:[0],msg:'À gauche du <code>=</code>, on écrit le <b>nom</b> de la boîte, sans guillemets.'};
+       if(a!=='points'&&a.toLowerCase()==='points'||b!=='points'&&b.toLowerCase()==='points')return{run:[['e',`NameError: name '${b}' is not defined`]],bad:[a==='points'?1:0],msg:'Python distingue les majuscules : <code>Points</code> et <code>points</code> sont deux noms différents.'};
+       if(a===b)return{run:[['p',`${a} = 100`],['p',`print(${b})`],['','100']],bad:[0,1],msg:`Le programme marche, mais la consigne demande d'appeler la variable <code>points</code>.`};
+       return{run:[['e',`NameError: name '${b}' is not defined`]],bad:a==='points'?[1]:[0,1],msg:'On ne peut afficher que le contenu d\'une boîte qui existe : le même nom doit être écrit des deux côtés (<code>points</code>).'};}},
+    {id:'q5',type:'qcm',label:'Question 5',prompt:'Que va afficher ce code ?',file:'question5.py',code:'prenom = "Alice"\nprint("prenom")',
+     opts:['<code>Alice</code>','<code>prenom</code>','Rien, c\'est une erreur'],ans:1,
+     expl:'Il y a des guillemets autour de <code>"prenom"</code> dans le <code>print</code> : Python traite ça comme du texte et affiche le mot <i>prenom</i> tel quel. Pour afficher le contenu de la boîte (Alice), il faudrait écrire <code>print(prenom)</code> sans guillemets.'}
+   ]},
+  {title:'Calculer — les opérations',
+   lesson:`<p>Python sait faire des calculs. La plupart des symboles ressemblent aux mathématiques, mais il y a deux différences importantes.</p>
+   <div class="box"><span class="tag">📘 Les opérateurs</span><code>+</code> addition · <code>-</code> soustraction · <code>*</code> multiplication · <code>/</code> division · <code>**</code> puissance ⚠️ · <code>%</code> reste ⚠️</div>
+   <div class="box warn"><span class="tag">⚠️ La puissance</span>En mathématiques on écrit 2<sup>3</sup>. En Python on écrit <code>2 ** 3</code> (deux étoiles). Le symbole <code>^</code> <b>ne fonctionne pas</b> pour la puissance en Python !</div>
+   <div class="code"><span class="fn">exemple3.py</span><pre><span class="b">print</span>(<span class="n">3</span> + <span class="n">5</span>)    <span class="c"># affiche 8</span>
+<span class="b">print</span>(<span class="n">10</span> - <span class="n">4</span>)   <span class="c"># affiche 6</span>
+<span class="b">print</span>(<span class="n">2</span> ** <span class="n">3</span>)   <span class="c"># affiche 8  (2³)</span>
+<span class="b">print</span>(<span class="n">10</span> % <span class="n">3</span>)   <span class="c"># affiche 1  (reste de 10 ÷ 3)</span></pre></div>`,
+   items:[
+    {id:'e6',type:'fill',label:'Exercice 6',prompt:'Complète pour calculer et afficher <b>5²</b> (cinq au carré). N\'oublie pas : la puissance s\'écrit avec deux étoiles.',file:'exercice6.py',
+     code:'print(5 ⟦0:50⟧ 2)   # doit afficher 25',answers:['**'],hint:'La puissance en Python, c\'est deux étoiles collées : <code>**</code>.',
+     check:([a])=>{
+       if(a==='**')return{ok:true,run:[['p','print(5 ** 2)'],['','25']]};
+       if(a==='*')return{run:[['p','print(5 * 2)'],['','10']],msg:'Une seule étoile, c\'est la <b>multiplication</b> : 5 × 2 = 10. Pour la puissance, il en faut deux.'};
+       if(a==='^')return{run:[['p','print(5 ^ 2)'],['','7']],msg:'Surprise : Python affiche 7 ! En Python, <code>^</code> n\'est <b>pas</b> la puissance (c\'est une autre opération). La puissance s\'écrit <code>**</code>.'};
+       if(a==='+')return{run:[['p','print(5 + 2)'],['','7']],msg:'5 + 2 = 7 : c\'est une addition. On veut 5² = 5 × 5.'};
+       if(a==='x'||a==='×')return{run:[['e','SyntaxError: invalid syntax']],msg:'En Python, la multiplication s\'écrit <code>*</code> et la puissance <code>**</code>.'};
+       return{run:[['e','SyntaxError: invalid syntax']],msg:'Ce symbole n\'est pas un opérateur Python valable ici.'};}},
+    {id:'e7',type:'fill',label:'Exercice 7',prompt:'On veut calculer le <b>périmètre d\'un rectangle</b> de largeur 6 et de longueur 9. La formule est : <i>P = 2 × (l + L)</i>. Complète le code.',file:'exercice7.py',
+     code:'largeur = 6\nlongueur = 9\nperimetre = ⟦0:40⟧ * (largeur + longueur)\nprint(perimetre)   # doit afficher 30',answers:['2'],
+     hint:'Le périmètre d\'un rectangle, c\'est <i>2 fois</i> la somme de la largeur et de la longueur. Quel nombre faut-il mettre à la place du trou ?',
+     check:([a])=>{
+       const v=a.replace(',','.');
+       if(a==='2')return{ok:true,run:[['p','largeur = 6'],['p','longueur = 9'],['p','perimetre = 2 * (largeur + longueur)'],['p','print(perimetre)'],['','30']],msg:'2 × (6 + 9) = 2 × 15 = 30.'};
+       if(/^\d+,\d+$/.test(a)){const [x,y]=a.split(',');return{run:[['p',`perimetre = ${a} * (largeur + longueur)`],['p','print(perimetre)'],['',`(${x}, ${+y*15})`]],msg:'Python affiche un couple bizarre : en Python, la virgule <b>sépare</b> des valeurs. Un nombre décimal s\'écrit avec un point (2.5). Et ici, la formule demande un nombre entier : relis P = 2 × (l + L).'};}
+       if(/^-?\d+(\.\d+)?$/.test(v)){const r=+v*15;return{run:[['p',`perimetre = ${a} * (largeur + longueur)`],['p','print(perimetre)'],['',String(Number.isInteger(r)?r:+r.toFixed(6))]],msg:`Le terminal affiche ${String(r).replace('.',',')} au lieu de 30. Relis la formule P = 2 × (l + L).`};}
+       return{run:[['e','SyntaxError: invalid syntax']],msg:'Le trou attend un nombre.'};}}
+   ]},
+  {title:'Combiner — variables et calculs',
+   lesson:`<p>On peut ranger le résultat d'un calcul dans une variable, et utiliser des variables dans des calculs.</p>
+   <div class="code"><span class="fn">prix.py</span><pre>prix_unitaire = <span class="n">8</span>
+quantite = <span class="n">3</span>
+total = prix_unitaire * quantite
+<span class="b">print</span>(total)</pre></div>
+   <ul class="steps"><li><b class="l">Ligne 1 →</b> la boîte <b>prix_unitaire</b> contient 8</li><li><b class="l">Ligne 2 →</b> la boîte <b>quantite</b> contient 3</li><li><b class="l">Ligne 3 →</b> Python calcule 8 × 3 = 24 et range 24 dans <b>total</b></li><li><b class="l">Ligne 4 →</b> Python affiche : <b>24</b></li></ul>`,
+   items:[
+    {id:'e8',type:'fill',label:'Exercice 8',prompt:'Un élève a obtenu <b>14</b> en maths, <b>12</b> en français et <b>16</b> en SVT. Complète le code pour calculer et afficher sa <b>moyenne</b>.',file:'exercice8.py',
+     code:'maths = 14\nfrancais = 12\nsvt = 16\nmoyenne = (maths + francais + svt) / ⟦0:40⟧\nprint(moyenne)   # doit afficher 14.0',answers:['3'],
+     hint:'Pour calculer une moyenne de 3 notes, on additionne les 3 notes puis on <i>divise par 3</i>.',
+     check:([a])=>{
+       if(a==='3')return{ok:true,run:[['p','moyenne = (14 + 12 + 16) / 3'],['p','print(moyenne)'],['','14.0']],msg:'(14 + 12 + 16) / 3 = 42 / 3 = 14. Python écrit 14.0 car une division <code>/</code> donne toujours un nombre décimal.'};
+       if(a==='0')return{run:[['e','ZeroDivisionError: division by zero']],msg:'On ne peut pas diviser par 0 !'};
+       if(/^\d+$/.test(a)){const r=42/+a;const s=Number.isInteger(r)?r+'.0':String(+r.toFixed(10));return{run:[['p',`moyenne = (14 + 12 + 16) / ${a}`],['p','print(moyenne)'],['',s]],msg:`Le terminal affiche ${s} au lieu de 14.0 : on divise par le <b>nombre de notes</b>.`};}
+       return{run:[['e','SyntaxError: invalid syntax']],msg:'Le trou attend un nombre.'};}},
+    {id:'q9',type:'qcm',label:'Question finale',prompt:'Que va afficher ce programme ?',file:'question9.py',code:'a = 10\nb = 3\nc = a + b\nprint(c)',
+     opts:['<code>a + b</code>','<code>c</code>','<code>13</code>','<code>103</code>'],ans:2,
+     expl:'Python exécute ligne par ligne : il range 10 dans <code>a</code>, 3 dans <code>b</code>, puis calcule 10 + 3 = 13 et range 13 dans <code>c</code>. Enfin, <code>print(c)</code> affiche le <i>contenu</i> de la boîte <code>c</code> : <b>13</b>.'}
+   ]}
+  ]};
+/* ===== moteur commun « carnet de programmeur » (pas d'interpréteur Python : sorties simulées) ===== */
+const $=id=>document.getElementById(id);
+function store(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function paintTheme(){$('themeBtn').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}
+$('themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme();};paintTheme();
+const KW=['def','return','if','else','elif','for','while','in','import','from','and','or','not','True','False','None'];
+const BI=['print','int','float','str','bool','type','range','input','len'];
+// coloration syntaxique minimale ; les trous ⟦i⟧ sont préservés
+function hl(code){
+  return code.split('\n').map(line=>{
+    let out='',i=0;
+    while(i<line.length){
+      const r=line.slice(i);let m;
+      if((m=r.match(/^⟦\d+(:\d+)?⟧/))){out+=m[0];i+=m[0].length;continue;}
+      if((m=r.match(/^#.*/))){out+=`<span class="c">${esc(m[0])}</span>`;i+=m[0].length;continue;}
+      if((m=r.match(/^"[^"]*"/))){out+=`<span class="s">${esc(m[0])}</span>`;i+=m[0].length;continue;}
+      if((m=r.match(/^\d+(\.\d+)?/))){out+=`<span class="n">${m[0]}</span>`;i+=m[0].length;continue;}
+      if((m=r.match(/^[A-Za-z_]\w*/))){const w=m[0];out+=KW.includes(w)?`<span class="k">${w}</span>`:BI.includes(w)?`<span class="b">${w}</span>`:w;i+=w.length;continue;}
+      out+=esc(r[0]);i++;}
+    return out;}).join('\n');}
+function codeBlock(file,code,itemId){
+  let h=hl(code).replace(/⟦(\d+)(?::(\d+))?⟧/g,(m,k,w)=>`<input class="fill" id="${itemId}_${k}" style="width:${w||60}px" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Trou ${+k+1}">`);
+  return `<div class="code"><span class="fn">${esc(file)}</span><pre>${h}</pre></div>`;}
+function term(lines){return lines.map(([c,t])=>c==='p'?`<div><span class="p">&gt;&gt;&gt;</span> ${esc(t)}</div>`:`<div class="${c}">${esc(t)}</div>`).join('');}
 
-(function buildDots(){
-  const w = document.getElementById('prog-dots');
-  for(let i=1;i<=TOTAL;i++){
-    const d=document.createElement('span');
-    d.className='pdot'; d.id='pdot-'+i; d.title='Exercice '+i;
-    w.appendChild(d);
+const ALL=[];DATA.paliers.forEach((p,pi)=>p.items.forEach(it=>{it.pi=pi;ALL.push(it);}));
+const st={};const tried={};let cur=0;
+function stars(){return ALL.filter(it=>st[it.id]==='first').length;}
+function progressBar(){return '<div class="progress" aria-label="Progression">'+ALL.map(it=>`<i class="${st[it.id]||''}" title="${esc(it.label)}"></i>`).join('')+`</div>`;}
+function setStatus(it,s){if(!st[it.id])st[it.id]=s;const pb=document.querySelector('.progress');if(pb)pb.outerHTML=progressBar();refreshScore();}
+function refreshScore(){const e=$('scoreTop');if(e)e.textContent=`⭐ ${stars()} / ${ALL.length}`;}
+
+/* --- accueil : sommaire dans le terminal --- */
+function renderHome(){
+  let best=null;try{best=JSON.parse(load(DATA.key)||'null');}catch(e){}
+  const lines=DATA.paliers.map((p,i)=>{const its=p.items;const d=its.filter(it=>st[it.id]).length;
+    return `<button type="button" data-p="${i}"><span class="pr">&gt;</span><span>palier_${i+1} · ${esc(p.title)}</span><span class="st">[<b>${d}</b>/${its.length}]</span></button>`;}).join('');
+  $('main').innerHTML=`
+   <h1><span class="acc">#</span> ${DATA.title}</h1>
+   <p style="color:var(--ink2);margin:.2em 0 14px">${DATA.intro}</p>
+   <div class="win"><div class="bar"><i></i><i></i><i></i><span>~/carnet — ${esc(DATA.file)}</span></div>
+     <div class="body"><div><span style="color:var(--acc)">$</span> python3 ${esc(DATA.file)} --sommaire</div>
+       <div style="color:var(--termdim)"># ${ALL.length} exercices · ⭐ = réussi du premier coup${best!=null?' · record : '+best+' ⭐':''}</div>
+       <div class="toc">${lines}</div>
+       <div style="margin-top:8px"><span style="color:var(--acc)">$</span> <span class="cur"></span></div></div></div>
+   <div class="nav"><span></span><button class="btn" id="startBtn" type="button">▶ Ouvrir le palier 1</button></div>`;
+  $('main').querySelectorAll('.toc button').forEach(b=>b.onclick=()=>openPalier(+b.dataset.p));
+  $('startBtn').onclick=()=>openPalier(0);
+  $('backBtn').classList.add('hidden');$('scoreTop').classList.add('hidden');window.scrollTo(0,0);}
+
+/* --- palier --- */
+function openPalier(pi){
+  cur=pi;const p=DATA.paliers[pi];
+  let h=`<div class="sheet"><div class="phead"><span class="pnum">${pi+1}</span><h2>${p.title}</h2></div>${progressBar()}<div class="legend">⭐ réussi du premier coup · gris : réussi après une erreur · rouge : raté</div>${p.lesson}`;
+  p.items.forEach(it=>{h+=`<div class="item" id="it_${it.id}"><div class="ititle"><span>${it.type==='qcm'?'❓':'✏️'} ${esc(it.label)}</span><span class="star" id="star_${it.id}">${st[it.id]==='first'?'⭐':''}</span></div><p class="prompt">${it.prompt}</p><div id="body_${it.id}"></div></div>`;});
+  h+=`<div class="nav">${pi>0?`<button class="btn ghost" id="prevP" type="button">← Palier ${pi}</button>`:'<span></span>'}${pi<DATA.paliers.length-1?`<button class="btn" id="nextP" type="button">Palier ${pi+2} →</button>`:`<button class="btn" id="endP" type="button">Voir le bilan →</button>`}</div></div>`;
+  $('main').innerHTML=h;
+  p.items.forEach(it=>{const b=$('body_'+it.id);if(it.type==='fill')mountFill(it,b);else if(it.type==='qcm')mountQcm(it,b);else it.mount(b,api(it));});
+  if($('prevP'))$('prevP').onclick=()=>openPalier(pi-1);
+  if($('nextP'))$('nextP').onclick=()=>openPalier(pi+1);
+  if($('endP'))$('endP').onclick=showEnd;
+  $('backBtn').classList.remove('hidden');$('scoreTop').classList.remove('hidden');refreshScore();window.scrollTo(0,0);}
+function api(it){return{succeed:()=>succeed(it),fail:()=>{tried[it.id]=true;},status:()=>st[it.id]};}
+function succeed(it){setStatus(it,tried[it.id]?'after':'first');const s=$('star_'+it.id);if(s)s.textContent=st[it.id]==='first'?'⭐':'✓';}
+
+function mountFill(it,b){
+  b.innerHTML=codeBlock(it.file,it.code,it.id)+`<div class="actions"><button class="btn" type="button" id="run_${it.id}">▶ Exécuter</button><button class="btn ghost" type="button" id="hint_${it.id}">💡 Indice</button></div><div class="fb" id="fb_${it.id}"></div><div class="out" id="out_${it.id}"></div>`;
+  const ins=[...b.querySelectorAll('input.fill')];
+  ins.forEach(inp=>{inp.addEventListener('input',()=>{inp.style.width=Math.max(parseInt(inp.style.width)||40,inp.value.length*10+22)+'px';inp.classList.remove('bad');});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')run();});});
+  if(st[it.id]){ins.forEach((inp,k)=>{inp.value=it.answers[k];inp.disabled=true;inp.classList.add('good');});$('run_'+it.id).disabled=true;}
+  $('hint_'+it.id).onclick=()=>{const f=$('fb_'+it.id);f.className='fb show hint';f.innerHTML='💡 '+it.hint;};
+  function run(){
+    if(st[it.id])return;
+    const vals=ins.map(i=>i.value.trim());
+    if(vals.some(v=>v===''))return show('fb','ko','Complète tous les trous avant d\'exécuter.');
+    const r=it.check(vals);
+    const o=$('out_'+it.id);o.className='out'+(r.run&&r.run.length?' show':'');o.innerHTML=term(r.run||[]);
+    if(r.ok){ins.forEach(i=>{i.disabled=true;i.classList.add('good');});$('run_'+it.id).disabled=true;succeed(it);
+      show('fb','ok',(tried[it.id]?'✅ Ça fonctionne ! (réussi après une erreur)':'✅ Parfait, du premier coup !')+(r.msg?`<span class="x">${r.msg}</span>`:''));}
+    else{tried[it.id]=true;(r.bad||ins.map((_,k)=>k)).forEach(k=>ins[k]&&ins[k].classList.add('bad'));show('fb','ko','❌ Pas tout à fait.'+(r.msg?`<span class="x">${r.msg}</span>`:' Relis l\'indice et réessaie.'));}
   }
+  function show(_,c,h){const f=$('fb_'+it.id);f.className='fb show '+c;f.innerHTML=h;}
+  $('run_'+it.id).onclick=run;}
+function mountQcm(it,b){
+  b.innerHTML=(it.code?codeBlock(it.file,it.code,it.id):'')+`<div class="qcm" id="q_${it.id}">${it.opts.map((o,i)=>`<button type="button" data-i="${i}"><span class="L">${'ABCD'[i]}</span><span>${o}</span></button>`).join('')}</div><div class="fb" id="fb_${it.id}"></div>`;
+  const btns=[...b.querySelectorAll('.qcm button')];
+  const reveal=(choice)=>{btns.forEach((x,i)=>{x.disabled=true;if(i===it.ans)x.classList.add('good');else if(i===choice)x.classList.add('bad');});
+    const f=$('fb_'+it.id);const ok=choice===it.ans;f.className='fb show '+(ok?'ok':'ko');
+    f.innerHTML=(ok?'✅ Bonne réponse : ':'❌ La bonne réponse était ')+`<b>${'ABCD'[it.ans]}</b>.<span class="x">${it.expl}</span>`;};
+  if(st[it.id]){reveal(st[it.id]==='fail'?-1:it.ans);return;}
+  btns.forEach((x,i)=>x.onclick=()=>{if(st[it.id])return;reveal(i);
+    if(i===it.ans)succeed(it);else{tried[it.id]=true;setStatus(it,'fail');const s=$('star_'+it.id);if(s)s.textContent='✗';}});}
+
+/* --- bilan --- */
+function showEnd(){
+  const n=stars();let best=null;try{best=JSON.parse(load(DATA.key)||'null');}catch(e){}
+  if(best==null||n>best)store(DATA.key,JSON.stringify(n));
+  const miss=ALL.filter(it=>st[it.id]!=='first');
+  $('main').innerHTML=`<div class="sheet"><h2># Bilan</h2><div class="score">${n} / ${ALL.length}</div>
+    <p style="text-align:center;color:var(--ink2)">exercices réussis du premier coup. ${n===ALL.length?'Parfait ! 🐍🏆':n>=ALL.length*0.7?'Très bien ✨':n>=ALL.length*0.4?'Bon début, continue !':'C\'est en se trompant qu\'on apprend à programmer : refais les exercices marqués ci-dessous.'}</p>
+    ${miss.length?'<p><b>À revoir :</b></p><ul class="errs">'+miss.map(it=>`<li>Palier ${it.pi+1} · ${esc(it.label)} — ${!st[it.id]?'pas fait':st[it.id]==='fail'?'raté':'réussi après une erreur'}</li>`).join('')+'</ul>':''}
+    <div class="nav"><button class="btn ghost" type="button" id="toHome">↩ Sommaire</button><button class="btn" type="button" id="restart">🔁 Tout recommencer</button></div></div>`;
+  $('toHome').onclick=renderHome;
+  $('restart').onclick=()=>{ALL.forEach(it=>{delete st[it.id];delete tried[it.id];});renderHome();};
+  window.scrollTo(0,0);}
+$('backBtn').onclick=renderHome;
+renderHome();
+window.__test={st,tried,ALL,openPalier,showEnd,renderHome,stars};
+
 })();
-
-function updateProgress(){
-  const n = Object.values(done).filter(Boolean).length;
-  const pct = (n/TOTAL)*100;
-  document.getElementById('prog-fill').style.width = pct+'%';
-  document.getElementById('prog-label').textContent = n+' / '+TOTAL+' exercices';
-  document.getElementById('score-num').textContent  = n+' / '+TOTAL;
-  const msgs = [
-    '','C\'est parti ! 💪','Bien ! Continue.','À moitié chemin 🎯',
-    'Très bien !','Super travail ✨','Presque fini !','Excellent ! 🌟',
-    'Quasi parfait !','Parfait ! 🐍🏆'
-  ];
-  document.getElementById('score-msg').textContent = msgs[n]||'';
-}
-
-function setDot(n, state){
-  const d=document.getElementById('pdot-'+n);
-  if(d) d.className='pdot '+(state==='done'?'done':'');
-}
-
-/* ═══════ CONSOLE ═══════ */
-function conWrite(bodyId, lines){
-  const body=document.getElementById(bodyId);
-  if(!body) return;
-  body.innerHTML='';
-  lines.forEach(l=>{
-    const row=document.createElement('div');
-    row.className='con-line';
-    const sym=document.createElement('span');
-    sym.className='con-sym'; sym.textContent=l.sym||'';
-    const txt=document.createElement('span');
-    txt.className='con-txt '+(l.type||'');
-    txt.textContent=l.txt||'';
-    row.appendChild(sym); row.appendChild(txt);
-    body.appendChild(row);
-  });
-}
-function conOpen(id){
-  const el=document.getElementById(id);
-  if(el) el.classList.add('open');
-}
-
-/* ═══════ DONNÉES EXERCICES ═══════ */
-const EXOS = {
-  1:{
-    inputs:['e1a'],
-    ok:[{type:'prompt',sym:'>>>',txt:'print("Salut Python !")'},{type:'out',sym:'',txt:'Salut Python !'}],
-    ko:[{type:'err',sym:'',txt:'NameError: la commande "???" n\'existe pas. Essaie print.'}]
-  },
-  2:{
-    inputs:['e2a'],
-    ok:[{type:'prompt',sym:'>>>',txt:'print(2025)'},{type:'out',sym:'',txt:'2025'}],
-    ko:[{type:'err',sym:'',txt:'SyntaxError: vérifie le nombre que tu as écrit.'}]
-  },
-  4:{
-    inputs:['e4a','e4b'],
-    ok:[{type:'prompt',sym:'>>>',txt:'points = 100'},{type:'prompt',sym:'>>>',txt:'print(points)'},{type:'out',sym:'',txt:'100'}],
-    ko:[{type:'err',sym:'',txt:'NameError: vérifie le nom de la variable (doit être "points" des deux côtés).'}]
-  },
-  6:{
-    inputs:['e6a'],
-    ok:[{type:'prompt',sym:'>>>',txt:'print(5 ** 2)'},{type:'out',sym:'',txt:'25'}],
-    ko:[{type:'err',sym:'',txt:'SyntaxError: la puissance s\'écrit avec deux étoiles : **'}]
-  },
-  7:{
-    inputs:['e7a'],
-    ok:[{type:'prompt',sym:'>>>',txt:'largeur = 6'},{type:'prompt',sym:'>>>',txt:'longueur = 9'},{type:'prompt',sym:'>>>',txt:'perimetre = 2 * (6 + 9)'},{type:'out',sym:'',txt:'30'}],
-    ko:[{type:'err',sym:'',txt:'Résultat incorrect — le périmètre est 2 × (largeur + longueur). Quel facteur manque ?'}]
-  },
-  8:{
-    inputs:['e8a'],
-    ok:[{type:'prompt',sym:'>>>',txt:'moyenne = (14 + 12 + 16) / 3'},{type:'out',sym:'',txt:'14.0'}],
-    ko:[{type:'err',sym:'',txt:'Résultat incorrect — pour une moyenne de 3 notes, on divise par 3.'}]
-  }
-};
-
-/* ═══════ CHECK LACUNAIRES ═══════ */
-function check(n){
-  const exo=EXOS[n];
-  if(!exo) return;
-  const inputs=exo.inputs.map(id=>document.getElementById(id));
-  let allOk=true;
-  inputs.forEach(inp=>{
-    const ok=inp.value.trim()===inp.dataset.ans;
-    inp.classList.remove('correct','wrong');
-    inp.classList.add(ok?'correct':'wrong');
-    if(!ok) allOk=false;
-  });
-  const fb=document.getElementById('fb-'+n);
-  fb.classList.remove('ok','ko');
-  if(allOk){
-    fb.className='feedback show ok';
-    fb.innerHTML='✅ Parfait ! Bonne réponse.';
-    if(!tried[n]) done[n]=true;
-    setDot(n,'done');
-    inputs.forEach(i=>i.disabled=true);
-    document.querySelector('[data-exo="'+n+'"] .btn-check').disabled=true;
-    document.getElementById('star-'+n).textContent='⭐';
-    conWrite('con-body-'+n, exo.ok);
-    setTimeout(()=>conOpen('con-'+n),80);
-  } else {
-    fb.className='feedback show ko';
-    fb.innerHTML='❌ Pas tout à fait — relis l\'indice et réessaie !';
-    tried[n]=true;
-    conWrite('con-body-'+n, exo.ko);
-    setTimeout(()=>conOpen('con-'+n),80);
-  }
-  updateProgress();
-}
-
-/* ═══════ CHECK QCM ═══════ */
-function checkQCM(n, choice, correct){
-  const wrap=document.getElementById('qcm'+n);
-  if(!wrap||wrap.dataset.done) return;
-  const opts=wrap.querySelectorAll('.qcm-opt');
-  opts.forEach((opt,i)=>{
-    const letter=String.fromCharCode(65+i);
-    if(letter===correct) opt.classList.add('correct');
-    else if(letter===choice) opt.classList.add('wrong');
-    else opt.classList.add('grise');
-  });
-  wrap.dataset.done='1';
-  const expl=document.getElementById('qcm'+n+'-expl');
-  if(expl) expl.classList.add('show');
-  if(choice===correct){
-    document.getElementById('star-'+n).textContent='⭐';
-    if(!tried[n]) done[n]=true;
-    setDot(n,'done');
-  } else {
-    tried[n]=true;
-  }
-  updateProgress();
-}
-
-/* ═══════ HINT ═══════ */
-function toggleHint(n){
-  const b=document.getElementById('hint-'+n);
-  if(b) b.classList.toggle('show');
-}
-
-/* ═══════ ENTER KEY ═══════ */
-document.addEventListener('keydown',e=>{
-  if(e.key==='Enter' && e.target.classList.contains('fill-input')){
-    const exoDiv=e.target.closest('[data-exo]');
-    if(exoDiv) check(parseInt(exoDiv.dataset.exo));
-  }
-});
-
-/* ═══════ AUTO-RESIZE INPUTS ═══════ */
-document.querySelectorAll('.fill-input').forEach(inp=>{
-  inp.addEventListener('input',function(){
-    this.style.width=Math.max(35,this.value.length*11+20)+'px';
-  });
-});
-
-updateProgress();
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

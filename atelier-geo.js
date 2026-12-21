@@ -107,6 +107,14 @@ const CATALOG=[
   {id:'triangles',url:'atelier_triangles.html',name:'Triangles et droites',col:'#b45309',cls:'6e · 5e'}
 ];
 const HUB='ateliers_geometrie.html';
+/* Mode Quête (quete_geometrie.html) : une mission = un niveau d’un atelier, ouvert avec ?niveau=N&quete=cXmY.
+   La réussite de la mission est notée à part, dans atelierGeo.quete, sans toucher à la progression habituelle. */
+const QUETE='quete_geometrie.html',QUETE_KEY='atelierGeo.quete';
+let QM=null; /* mission en cours : {id,ch,level} */
+const inQuest=()=>!!(QM&&S.ex&&S.level===QM.level&&!(TU&&TU.lv)&&!(tutoEx&&S.ex===tutoEx));
+function questDone(stars){
+  try{const q=JSON.parse(localStorage.getItem(QUETE_KEY))||{};q.done=q.done||{};q.done[QM.id]=Math.max(q.done[QM.id]||0,stars);localStorage.setItem(QUETE_KEY,JSON.stringify(q));}catch(_){}
+}
 
 /* ═══════════════ ÉTAT ═══════════════ */
 let CFG=null;
@@ -843,6 +851,8 @@ function validate(){
     const msg=pick(['Bravo !','Parfait !','Excellent travail !','Superbe construction !']);
     let txt=CFG.successMsg?CFG.successMsg(S.ex,v):'Ta construction est juste.';
     setFb('ok',msg,txt,stars);
+    if(inQuest()){questDone(stars);
+      $('#fb [role=status]').insertAdjacentHTML('beforeend',`<a class="fb-quete" href="${QUETE}#c${QM.ch}">📜 Mission accomplie ! Retour à la quête →</a>`);}
     confetti();
   } else {
     const parts=[];
@@ -1014,6 +1024,9 @@ function buildUI(){
   $('#bHint').innerHTML=ico('bulb')+'<span>Indice</span>';$('#bUndo').innerHTML=ico('undo')+'<span>Annuler</span>';
   $('#bClear').innerHTML=ico('trash')+'<span>Effacer</span>';$('#bCorr').innerHTML=ico('eye')+'<span>Correction</span>';
   $('#bBack').onclick=goHome;$('#bNew').onclick=newExercise;
+  /* en mission de quête, le bouton retour ramène à l’histoire, pas au menu de l’atelier */
+  if(QM){$('#bBack').innerHTML=ico('back')+'<span class="l">Quête</span>';$('#bBack').title='Retour à la quête';
+    $('#bBack').onclick=()=>{saveCur(false);location.href=QUETE+'#c'+QM.ch;};}
   /* barre collante de l’accueil : une ombre apparaît dès qu’on fait défiler */
   const hm=$('#home'),hmt=hm.querySelector('.hm-top');hm.addEventListener('scroll',()=>hmt.classList.toggle('sc',hm.scrollTop>4),{passive:true});
   /* sur téléphone, le message de Margot se replie quand l’élève touche la feuille, et se rouvre d’un toucher */
@@ -1025,6 +1038,7 @@ function buildUI(){
   $('#zFit').onclick=fit;
   $('#bVal').onclick=validate;$('#bHint').onclick=hint;$('#bUndo').onclick=undo;$('#bClear').onclick=clearAll;$('#bCorr').onclick=showCorrection;
   $('#bHow').onclick=()=>openHelp();
+  if(QM)$('#cK').insertAdjacentHTML('beforebegin',`<a class="q-tag hidden" id="qTag" href="${QUETE}#c${QM.ch}" title="Retour à la quête">📜 Quête · chapitre ${QM.ch}</a>`);
   if(CFG.tuto){$('#bTutoH').onclick=startTuto;$('#bTuto').onclick=startTuto;}else $('#bTuto').remove();
   $('#pills').innerHTML=CFG.levels.map((l,i)=>`<button class="pill" data-lv="${i+1}" title="${l.name}">${l.free?'Libre':'N'+(i+1)}</button>`).join('');
   document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.level=+b.dataset.lv;newExercise();});
@@ -1048,6 +1062,7 @@ function updateUI(){
   document.documentElement.style.setProperty('--c',info.col);
   $('#tbK').textContent=CFG.title+' · '+(free?'Exploration':'Niveau '+lv);$('#tbT').textContent=info.name;
   $('#cK').textContent=free?'Mode libre':'Niveau '+lv+' · '+info.name;$('#cK').style.background=info.col;
+  const qt=$('#qTag');if(qt)qt.classList.toggle('hidden',!inQuest());
   if(ex)$('#cTxt').innerHTML=CFG.consigne(ex);
   document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===S.tool));
   document.querySelectorAll('[data-ins]').forEach(b=>{const on=S.ins[b.dataset.ins].on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
@@ -1400,6 +1415,8 @@ function renderTuto(){const l=$('#lTuto');if(!l||!TU||!TU.steps||TU.i<0)return;c
 /* ═══════════════ DÉMARRAGE ═══════════════ */
 function start(cfg){
   CFG=cfg;CFG.instruments=CFG.instruments||['ruler','sq','cmp'];
+  {const q0=new URLSearchParams(location.search),m=/^c(\d+)m(\d+)$/.exec(q0.get('quete')||''),n=parseInt(q0.get('niveau'),10);
+   if(m&&n>=1&&n<=CFG.levels.length&&!CFG.levels[n-1].free)QM={id:m[0],ch:+m[1],level:n};}
   buildDOM();buildUI();bindCanvas();renderHome();
   let lastSz=null;
   new ResizeObserver(()=>{
@@ -1411,12 +1428,13 @@ function start(cfg){
   /* ?niveau=N : ouvre directement un niveau ; sinon, reprise après un rechargement */
   const q=new URLSearchParams(location.search),nv=parseInt(q.get('niveau'),10),c=loadCur();
   if(nv>=1&&nv<=CFG.levels.length){
-    if(c&&c.inWork&&c.level===nv&&(hasWork(c)||c.solved))restore(c);else openLevel(nv);
+    /* en mission de quête, on ne rouvre pas un exercice déjà réussi : la mission doit être faite */
+    if(c&&c.inWork&&c.level===nv&&(QM?hasWork(c)&&!c.solved:(hasWork(c)||c.solved)))restore(c);else openLevel(nv);
   } else if(c&&c.inWork&&CFG.levels[c.level-1])restore(c);
   renderTutoBtns();
   if(CFG.tuto){
     if(q.get('tuto')==='1')setTimeout(startTuto,250);
-    else if(!tutoState())setTimeout(()=>{if(!TU&&$('#modal').classList.contains('hidden'))offerTuto();},700);
+    else if(!tutoState()&&!QM)setTimeout(()=>{if(!TU&&$('#modal').classList.contains('hidden'))offerTuto();},700);
   }
 }
 
