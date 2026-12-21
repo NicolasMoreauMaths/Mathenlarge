@@ -121,8 +121,9 @@ ${barbe}${lunettes}
     'Fredoka:wght@500;600;700', 'Oswald:wght@500;600;700', 'Roboto:wght@400;500;700', 'Josefin Sans:wght@400;600;700',
     'Playfair Display:wght@600;700;800', 'Merriweather:wght@400;700', 'Roboto Slab:wght@500;700', 'Space Grotesk:wght@500;600;700',
     'Bitter:wght@500;700'];
-  const urlPolices = 'https://fonts.googleapis.com/css2?' +
-    POLICES.map(p => 'family=' + p.replace(/ /g, '+')).join('&') + '&display=swap';
+  // Polices hébergées sur le site (scripts/polices_locales.py). Si la liste ci-dessus change,
+  // remettre ici l'adresse Google correspondante et relancer le script.
+  const urlPolices = 'polices/google/montserrat_open-sans_lora-358f8028.css';
 
   /* ───────────── Briques communes ───────────── */
   const ICO = {

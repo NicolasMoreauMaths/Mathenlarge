@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v252';
+const CACHE_NAME = 'mathenlarge-v253';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -12,6 +12,7 @@ const CACHE_PAGES = 'mathenlarge-pages';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
+  "polices/google/nunito_fredoka-one-f0cdeaf2.css",
   "retravailler.html",
   "margot.webp",
   "brevet-mobile.js",

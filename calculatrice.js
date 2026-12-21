@@ -19,7 +19,7 @@
   // ── Styles ──────────────────────────────────────────────────────────────
   const style = document.createElement("style");
   style.textContent = `
-    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@500;600;700&display=swap');
+    @import url('polices/google/dm-mono_dm-sans-b5b368b9.css');
 
     #calc-fab, #calc-panel {
       --calc-navy: #1e3a5f;
