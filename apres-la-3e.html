@@ -159,6 +159,24 @@ textarea:focus{border-color:var(--violet);outline:none}
 .fin .gros{font-size:4rem}
 #impression{display:none}
 
+/* Lexique */
+.lex-btn{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem;white-space:nowrap}
+.lex-btn:hover{background:rgba(255,255,255,.2)}
+.voile{position:fixed;inset:0;background:rgba(10,14,30,.66);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.boite{background:#fff;color:var(--ink);border-radius:20px;max-width:640px;width:100%;padding:22px 24px;max-height:88vh;overflow:auto;animation:monte .25s}
+.boite h2{font-size:1.35rem}
+.lex-cherche{width:100%;margin:14px 0 8px;padding:10px 12px;border:2px solid var(--line);border-radius:12px}
+.lex dt{font-weight:800;margin-top:10px;color:var(--violet)}
+.lex dd{margin:2px 0 0}
+/* Comparatif */
+table.compare{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;font-size:.9rem}
+.compare th,.compare td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.compare thead th{color:#fff;background:var(--c,var(--nuit));font-family:var(--fD);font-weight:600;font-size:.95rem}
+.compare thead th:first-child{background:transparent}
+.compare thead th.g{--c:var(--gt)}.compare thead th.t{--c:var(--te)}.compare thead th.p{--c:var(--pro)}.compare thead th.k{--c:var(--cap)}
+.compare tbody th{font-weight:800;width:150px;color:var(--muted)}
+.compare tbody tr:nth-child(even) td{background:#FAFBFE}
+.refaire{color:var(--ink);margin-left:10px;vertical-align:middle;margin-top:18px}
 @media (max-width:860px){
   .quete{grid-template-columns:1fr 1fr}
   .ordre,.bilan-grille{grid-template-columns:1fr}
@@ -170,7 +188,7 @@ textarea:focus{border-color:var(--violet);outline:none}
 @media (max-width:560px){
   .barre{gap:8px;padding:8px 10px}
   .barre .logo{display:none}
-  .barre a.menu .t{display:none}
+  .barre a.menu .t,.lex-btn .t{display:none}
   .page{padding:20px 12px 60px}
   .carte-blanche{padding:16px 14px}
 }
@@ -191,9 +209,11 @@ textarea:focus{border-color:var(--violet);outline:none}
   <a class="menu" href="index.html" aria-label="Menu">🏠 <span class="t">Menu</span></a>
   <div class="logo">🧭 Après la <b>3e</b></div>
   <nav class="etapes" id="etapes" aria-label="Étapes"></nav>
+  <button class="lex-btn" id="lex-btn" title="Lexique de l’orientation">📖 <span class="t">Lexique</span></button>
 </header>
 <div id="app"></div>
 <div id="impression"></div>
+<div id="modale"></div>
 
 <script>
 (function(){
@@ -217,6 +237,7 @@ const CASES = {
       ['Durée','1 an, commun à la voie générale et à la voie technologique.'],
       ['Contenu','Les mêmes matières pour tout le monde (français, maths, histoire-géo, langues, sciences…), avec parfois une option en plus.'],
       ['Le choix','En fin de 2nde, on choisit : 1re générale (et ses spécialités) ou 1re technologique (et sa série).'],
+      ['Comment y entrer ?','En fin de 3e, la décision d’orientation « 2nde GT », puis une affectation dans un lycée, le plus souvent celui de son secteur (selon l’adresse).'],
       ['Ce qu’il faut','Du travail personnel régulier, de l’autonomie, savoir lire et rédiger des textes de plus en plus longs.'] ] },
   '1g': { nom:'1re générale', cl:'g', titre:'La 1re générale',
     lignes:[
@@ -256,6 +277,7 @@ const CASES = {
       ['Où ?','Au lycée professionnel, ou en apprentissage dans un CFA.'],
       ['Contenu','On choisit un domaine (souvent une « famille de métiers » : métiers de la relation client, de la construction, de l’hôtellerie-restauration…). Une moitié environ des cours est consacrée à l’enseignement professionnel, le reste aux matières générales (français, maths, histoire-géo, langues…).'],
       ['En entreprise','Plusieurs semaines de stage en entreprise chaque année (les PFMP : périodes de formation en milieu professionnel).'],
+      ['Comment y entrer ?','En fin de 3e, la décision « voie professionnelle », puis des vœux de formations dans un ou plusieurs lycées, même hors de son secteur. Les places sont limitées : les résultats scolaires et la motivation comptent, surtout pour les formations très demandées.'],
       ['Ce qu’il faut','Aimer le concret, être motivé par le domaine choisi, être sérieux pendant les stages.'] ] },
   '1p': { nom:'1re professionnelle', cl:'p', titre:'La 1re professionnelle',
     lignes:[
@@ -277,6 +299,7 @@ const CASES = {
       ['Où ?','Au lycée professionnel, ou en apprentissage dans un CFA.'],
       ['Durée','En général 2 ans.'],
       ['Contenu','Très tourné vers un métier précis : cuisinier, coiffeur, maçon, fleuriste, mécanicien, agent de propreté… Beaucoup de pratique, des stages en entreprise, et des matières générales.'],
+      ['Comment y entrer ?','Comme pour la 2nde pro : décision « voie professionnelle », puis des vœux de formations. Certains CAP sont très demandés et ont peu de places.'],
       ['Ce qu’il faut','Avoir envie d’apprendre un métier rapidement, par la pratique.'] ] },
   '2k': { nom:'2e année de CAP', cl:'k', titre:'La 2e année de CAP',
     lignes:[
@@ -294,6 +317,7 @@ const CASES = {
       ['Le principe','On alterne entre un centre de formation (CFA) et une entreprise. On signe un contrat de travail : l’apprenti est salarié et reçoit un salaire.'],
       ['Pour quels diplômes ?','CAP, bac pro, et plus tard BTS, BUT, licence, diplômes d’ingénieur…'],
       ['Quand ?','En général à partir de 16 ans, ou 15 ans si l’on a terminé la 3e.'],
+      ['Comment y entrer ?','Chercher un employeur (souvent dès le printemps de la 3e), signer un contrat d’apprentissage, et s’inscrire dans un CFA. Le CFA et le Psy-EN peuvent aider dans les recherches.'],
       ['Ce qu’il faut','Trouver soi-même une entreprise qui accepte de nous embaucher, et être prêt au rythme du monde du travail.'] ] }
 };
 /* Grille : [id, colonne, ligne, flèche vers la droite ?] — les lignes 2 à 5 sont les voies. */
@@ -304,6 +328,43 @@ const GRILLE = [
   ['1k',2,5,true], ['2k',3,5,true], ['dk',5,5,true], ['sk',6,5,false]
 ];
 const A_VOIR = Object.keys(CASES);
+
+/* Tableau comparatif (affiché quand toute la carte est découverte). */
+const COMPARE = {
+  tetes: ['', 'Voie générale', 'Voie technologique', 'Bac pro', 'CAP'],
+  cl: ['', 'g', 't', 'p', 'k'],
+  lignes: [
+    ['Durée après la 3e', '3 ans jusqu’au bac', '3 ans jusqu’au bac', '3 ans jusqu’au bac', '2 ans en général'],
+    ['Où ?', 'Lycée général et technologique', 'Lycée général et technologique', 'Lycée professionnel ou CFA', 'Lycée professionnel ou CFA'],
+    ['Façon d’apprendre', 'Surtout des cours, de la réflexion, beaucoup de lecture et d’écrit', 'Des cours et du concret : projets, études de cas, travaux pratiques', 'Matières générales + atelier ou pratique du métier', 'Surtout la pratique d’un métier précis'],
+    ['Stages en entreprise', 'Non, en général', 'Non, en général', 'Oui : plusieurs mois en tout', 'Oui : plusieurs semaines chaque année'],
+    ['En apprentissage ?', 'Non', 'Non', 'Oui', 'Oui'],
+    ['Et après ?', 'Études longues le plus souvent', 'Études courtes ou moyennes (BTS, BUT…)', 'Emploi, ou BTS', 'Emploi, ou bac pro en 2 ans']
+  ]
+};
+
+/* Lexique, accessible à tout moment. */
+const LEXIQUE = [
+  ['Affectation', 'L’attribution d’une place dans un lycée et une formation, après les vœux de fin de 3e. Elle se fait avec un téléservice en ligne (Affelnet).'],
+  ['Apprenti, apprentissage', 'Se former en alternant CFA et entreprise, avec un contrat de travail et un salaire.'],
+  ['BTS', 'Brevet de technicien supérieur : diplôme en 2 ans après le bac, au lycée ou en apprentissage.'],
+  ['BUT', 'Bachelor universitaire de technologie : diplôme en 3 ans après le bac, à l’IUT.'],
+  ['CAP', 'Certificat d’aptitude professionnelle : diplôme d’un métier précis, en 2 ans en général.'],
+  ['CFA', 'Centre de formation d’apprentis : l’école où vont les apprentis quand ils ne sont pas en entreprise.'],
+  ['CIO', 'Centre d’information et d’orientation : on peut y rencontrer un Psy-EN, même pendant les vacances.'],
+  ['Commission d’appel', 'Si la famille n’est pas d’accord avec la décision d’orientation, elle peut faire appel : une commission réexamine la situation.'],
+  ['Conseil de classe', 'Réunion des professeurs, de la direction, de délégués d’élèves et de parents, chaque trimestre. En 3e, il donne un avis puis fait une proposition d’orientation.'],
+  ['CPGE', 'Classes préparatoires aux grandes écoles : 2 ans d’études intenses après le bac général, pour préparer les concours des écoles.'],
+  ['Famille de métiers', 'Un groupe de bacs pro proches. En 2nde pro, on découvre une famille de métiers, puis on choisit sa spécialité en 1re.'],
+  ['Licence', 'Diplôme de l’université en 3 ans après le bac.'],
+  ['Onisep', 'L’organisme public qui informe sur les formations et les métiers (onisep.fr).'],
+  ['Parcoursup', 'La plateforme en ligne où l’on fait ses vœux d’études supérieures, en terminale.'],
+  ['PFMP', 'Périodes de formation en milieu professionnel : les stages en entreprise de la voie professionnelle.'],
+  ['Psy-EN', 'Psychologue de l’Éducation nationale : il ou elle aide les élèves à construire leur projet d’orientation, au collège, au lycée et au CIO.'],
+  ['Série', 'En voie technologique, le grand domaine choisi en 1re : STMG, STI2D, ST2S, STL, STD2A, STHR, S2TMD, STAV.'],
+  ['Spécialité', 'En voie générale, un enseignement choisi par l’élève : 3 en 1re, puis 2 gardées en terminale.'],
+  ['Vœux', 'Les choix exprimés par l’élève et sa famille : vœux d’orientation (une voie), puis vœux d’affectation (des lycées et des formations).']
+];
 
 /* Étape 2 : vrai ou faux. */
 const VF = [
@@ -443,7 +504,8 @@ function vueAccueil(){
     <details class="prof"><summary>👩‍🏫 Pour le professeur</summary>
       <ul>
         <li><b>Public</b> : 4e (ou début de 3e), en autonomie, en salle informatique ou à la maison. Environ 45 à 55 minutes.</li>
-        <li><b>Déroulé</b> : 1. carte interactive des voies (toutes les cases à ouvrir) — 2. dix affirmations vrai/faux — 3. sept situations de passerelles — 4. remettre dans l’ordre le calendrier de l’orientation en 3e — 5. auto-positionnement (goûts, habitudes de travail) et plan d’action.</li>
+        <li><b>Déroulé</b> : 1. carte interactive des voies (toutes les cases à ouvrir, avec « comment y entrer »), puis tableau comparatif — 2. dix affirmations vrai/faux — 3. sept situations de passerelles — 4. remettre dans l’ordre le calendrier de l’orientation en 3e — 5. auto-positionnement (goûts, habitudes de travail) et plan d’action.</li>
+        <li><b>Lexique</b> : un bouton 📖 en haut de chaque page explique le vocabulaire (Psy-EN, CFA, PFMP, affectation, spécialité, BTS, BUT…). Les étapes 2, 3 et 4 peuvent être refaites.</li>
         <li><b>Production</b> : un bilan imprimable (ou à enregistrer en PDF) avec les scores, le profil, les points forts et à travailler, et le plan d’action de l’élève. Il peut servir de support à un entretien individuel ou à un échange avec la famille.</li>
         <li><b>Pas de notes minimales</b> : l’activité n’annonce aucun seuil de moyenne. Elle met en avant les habitudes de travail attendues dans chaque voie, et rappelle que pour certaines formations très demandées, les résultats scolaires comptent lors de l’affectation.</li>
         <li><b>À vérifier chaque année</b> : les règles évoluent (brevet, calendrier, procédures d’affectation). Les informations reflètent la situation de l’année 2026-2027 ; les dates précises sont celles de votre académie. Ressource de référence : <a href="https://www.onisep.fr" target="_blank" rel="noopener">onisep.fr</a>.</li>
@@ -481,11 +543,19 @@ function vueCarte(){
       <p style="margin-top:14px"><button class="btn ${vues.has('app') ? 'vert' : ''}" data-id="app" id="b-app">🤝 Et l’apprentissage&nbsp;? ${vues.has('app') ? '✓' : ''}</button></p>
       <div id="detail"></div>
     </div>
+    ${ok ? comparatifHTML() : ''}
     ${piedDePage('Accueil', 'Vrai ou faux', ok, `Cases découvertes : ${nb} / ${A_VOIR.length}`)}
   </div>`;
   app.querySelectorAll('[data-id]').forEach(b => b.onclick = () => ouvrirCase(b.dataset.id));
   if (caseOuverte) montrerDetail(caseOuverte, false);
   brancherPied();
+}
+function comparatifHTML(){
+  const c = COMPARE;
+  return `<div class="carte-blanche"><h2 style="font-size:1.3rem">⚖️ Comparer les voies d’un coup d’œil</h2>
+    <p style="color:var(--muted);margin:4px 0 12px">Bravo, tu as tout découvert ! Voici le résumé. Lis-le bien : il t’aidera pour la suite.</p>
+    <div class="defile"><table class="compare"><thead><tr>${c.tetes.map((t, i) => `<th class="${c.cl[i]}">${t}</th>`).join('')}</tr></thead>
+    <tbody>${c.lignes.map(l => `<tr>${l.map((x, i) => i ? `<td>${x}</td>` : `<th scope="row">${x}</th>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 function ouvrirCase(id){
   caseOuverte = id;
@@ -514,13 +584,14 @@ function vueVF(){
           <div class="choix"><button class="opt ${cls(true)}" data-i="${i}" data-v="1" ${fait ? 'disabled' : ''}>Vrai</button>
             <button class="opt ${cls(false)}" data-i="${i}" data-v="0" ${fait ? 'disabled' : ''}>Faux</button></div>
           ${fait ? `<div class="explic ${juste ? 'bon' : 'faux'}"><b>${juste ? 'Bien vu !' : 'Pas tout à fait…'}</b> C’est <b>${v.r ? 'vrai' : 'faux'}</b>. ${v.e}</div>` : ''}</div>`; }).join('')}
-      ${ok ? `<div class="score">Score : <b>${bons} / ${VF.length}</b> ${bons >= 8 ? '🎉' : ''}</div>` : ''}
+      ${ok ? `<div class="score">Score : <b>${bons} / ${VF.length}</b> ${bons >= 8 ? '🎉' : ''}</div> <button class="btn fantome refaire" id="refaire">🔄 Refaire cette étape</button>` : ''}
     </div>
     ${piedDePage('La carte', 'Les passerelles', ok, `Réponses : ${nbRep} / ${VF.length}`)}
   </div>`;
   app.querySelectorAll('.opt:not(:disabled)').forEach(b => b.onclick = () => {
     const y = window.scrollY; S.vf[b.dataset.i] = b.dataset.v === '1'; sauver(); vueVF(); window.scrollTo(0, y);
   });
+  const rf = $('#refaire'); if (rf) rf.onclick = () => { S.vf = {}; sauver(); vueVF(); window.scrollTo(0, 0); };
   brancherPied();
 }
 
@@ -536,13 +607,14 @@ function vuePass(){
         return `<div class="q"><div class="enonce perso"><span class="av">${p.av}</span><span><b>${p.nom}.</b> ${p.s}</span></div>
           <div class="choix col">${p.o.map((o, j) => `<button class="opt ${fait && j === p.b ? 'bon' : ''} ${fait && j === rep && !juste ? 'faux' : ''}" data-i="${i}" data-j="${j}" ${fait ? 'disabled' : ''}>${o}</button>`).join('')}</div>
           ${fait ? `<div class="explic ${juste ? 'bon' : 'faux'}"><b>${juste ? 'Exact !' : 'Non…'}</b> ${p.e}</div>` : ''}</div>`; }).join('')}
-      ${ok ? `<div class="score">Score : <b>${bons} / ${PASS.length}</b> ${bons >= 6 ? '🎉' : ''}</div>` : ''}
+      ${ok ? `<div class="score">Score : <b>${bons} / ${PASS.length}</b> ${bons >= 6 ? '🎉' : ''}</div> <button class="btn fantome refaire" id="refaire">🔄 Refaire cette étape</button>` : ''}
     </div>
     ${piedDePage('Vrai ou faux', 'Le calendrier', ok, `Situations : ${nbRep} / ${PASS.length}`)}
   </div>`;
   app.querySelectorAll('.opt:not(:disabled)').forEach(b => b.onclick = () => {
     const y = window.scrollY; S.pass[b.dataset.i] = +b.dataset.j; sauver(); vuePass(); window.scrollTo(0, y);
   });
+  const rf = $('#refaire'); if (rf) rf.onclick = () => { S.pass = {}; sauver(); vuePass(); window.scrollTo(0, 0); };
   brancherPied();
 }
 
@@ -563,7 +635,7 @@ function vueCal(){
             <span class="txt">${plein ? CAL[k].t + (fini ? `<span class="quand">${CAL[k].q}</span>` : '') : ''}</span>
             ${plein && !fini ? `<button class="ret" data-i="${i}" title="Retirer">✕</button>` : ''}</div>`; }).join('')}
         <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
-          ${fini ? '' : `<button class="btn" id="verif" ${CAL.every((c, i) => places[i] != null) ? '' : 'disabled'}>Vérifier</button>
+          ${fini ? '<button class="btn fantome" id="refaire-cal">🔄 Refaire</button>' : `<button class="btn" id="verif" ${CAL.every((c, i) => places[i] != null) ? '' : 'disabled'}>Vérifier</button>
           <button class="btn fantome" id="vider">Tout retirer</button>`}</div>
         <div id="msg-cal">${fini ? `<div class="explic bon"><b>Bravo !</b> ${S.ordreEssais <= 1 ? 'Du premier coup !' : `Réussi en ${S.ordreEssais} essais.`} Retiens que les dates précises sont données chaque année par ton collège.</div>`
           : verifie ? '<div class="explic faux">Certaines étapes ne sont pas à la bonne place (en rouge). Retire-les avec ✕ et réessaie !</div>' : ''}</div>
@@ -582,6 +654,8 @@ function vueCal(){
   });
   const v = $('#verif');
   if (v) v.onclick = () => { S.ordreEssais++; S.ordreOk = S.ordre.every((k, i) => k === i); sauver(); vueCal(); };
+  const rc = $('#refaire-cal');
+  if (rc) rc.onclick = () => { S.ordre = []; S.ordreOk = null; S.ordreEssais = 0; sauver(); vueCal(); };
   const vi = $('#vider');
   if (vi) vi.onclick = () => { S.ordre = []; S.ordreOk = null; sauver(); vueCal(); };
   brancherPied();
@@ -701,6 +775,30 @@ function imprimer(){
     </ul>`;
   window.print();
 }
+
+/* ══════════════ Lexique ══════════════ */
+function ouvrirLexique(){
+  const m = $('#modale');
+  m.innerHTML = `<div class="voile" id="voile"><div class="boite" role="dialog" aria-modal="true" aria-labelledby="lex-titre">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="lex-titre">📖 Lexique de l’orientation</h2>
+      <button class="btn fantome" id="lex-fermer" style="padding:6px 12px">✕ Fermer</button></div>
+    <input class="lex-cherche" id="lex-cherche" placeholder="Chercher un mot (ex. : CFA)" aria-label="Chercher un mot">
+    <dl class="lex" id="lex-liste"></dl></div></div>`;
+  const remplir = f => {
+    const n = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const l = LEXIQUE.filter(e => !f || n(e[0] + ' ' + e[1]).includes(n(f)));
+    $('#lex-liste').innerHTML = l.length ? l.map(e => `<dt>${e[0]}</dt><dd>${e[1]}</dd>`).join('') : '<dd>Aucun mot trouvé.</dd>';
+  };
+  remplir('');
+  const fermer = () => { m.innerHTML = ''; document.removeEventListener('keydown', echap); $('#lex-btn').focus(); };
+  const echap = e => { if (e.key === 'Escape') fermer(); };
+  document.addEventListener('keydown', echap);
+  $('#lex-fermer').onclick = fermer;
+  $('#voile').onclick = e => { if (e.target.id === 'voile') fermer(); };
+  $('#lex-cherche').oninput = e => remplir(e.target.value);
+  $('#lex-cherche').focus();
+}
+$('#lex-btn').onclick = ouvrirLexique;
 
 /* ══════════════ Démarrage ══════════════ */
 if (!Array.isArray(S.ordre)) S.ordre = [];
