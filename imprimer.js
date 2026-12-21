@@ -31,7 +31,10 @@
     '.mel-print-foot{display:none;}',
     /* Pendant la préparation, les corrections se déplient sans animation */
     'html.mel-corr .corr-body,html.mel-corr .corr-body *{transition:none!important;animation:none!important;}',
-    '@media(max-width:600px){.mel-print-wrap{bottom:20px;right:20px;}body:has(#calc-fab) .mel-print-wrap{bottom:92px;right:24px;}.mel-print-btn span{display:none;}.mel-print-btn{width:48px;padding:0;font-size:1.2rem;}}',
+    /* Sur téléphone, le bouton ne flotte plus par-dessus la page (il s\'ajoutait
+       au menu, à la calculatrice et aux onglets) : il se range en bas de page,
+       juste avant le pied de page, discret mais toujours disponible. */
+    '@media(max-width:600px){.mel-print-wrap,body:has(#calc-fab) .mel-print-wrap{position:relative;bottom:auto;right:auto;display:flex;justify-content:center;margin:28px auto 24px;clear:both;}.mel-print-wrap.mel-print-last{margin-bottom:110px;}.mel-print-btn{min-height:40px;padding:0 16px;font-size:.85rem;font-weight:600;color:#5a6577;border:1px solid #c9ced6;box-shadow:none;background:rgba(255,255,255,.85);}.mel-print-menu{right:auto;left:50%;transform:translateX(-50%);}}',
     /* Correctif : la règle « svg{max-width:100%} » de certaines pages
        faisait disparaître le symbole racine carrée (√) des formules KaTeX */
     '.katex svg{max-width:none!important;}',
@@ -288,7 +291,36 @@
       document.addEventListener('click', closeMenu);
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
     }
-    document.body.appendChild(wrap);
+    placeButton();
+    if (window.matchMedia) {
+      var mq = window.matchMedia(SMALL);
+      if (mq.addEventListener) mq.addEventListener('change', placeButton);
+      else if (mq.addListener) mq.addListener(placeButton);
+    }
+  }
+
+  /* Ordinateur : bouton flottant en bas à droite (ajouté à la fin du body).
+     Téléphone : bouton dans le cours de la page, juste avant le dernier
+     pied de page s'il y en a un, sinon tout en bas. */
+  var SMALL = '(max-width:600px)';
+  function placeButton() {
+    if (!wrap) return;
+    closeMenu();
+    var small = window.matchMedia && window.matchMedia(SMALL).matches;
+    var foot = null;
+    if (small) {
+      var feet = document.querySelectorAll('footer');
+      for (var i = feet.length - 1; i >= 0; i--) {
+        if (feet[i].offsetParent !== null && !feet[i].closest('.mel-print-wrap')) { foot = feet[i]; break; }
+      }
+    }
+    if (foot) {
+      wrap.classList.remove('mel-print-last');
+      if (wrap.nextSibling !== foot) foot.parentNode.insertBefore(wrap, foot);
+    } else {
+      wrap.classList.toggle('mel-print-last', !!small);
+      if (wrap.parentNode !== document.body || wrap.nextSibling) document.body.appendChild(wrap);
+    }
   }
 
   if (document.readyState === 'loading') {
