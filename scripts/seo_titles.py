@@ -27,14 +27,26 @@ BASE_URL = "https://mathenlarge.fr"
 TITLE_MAX = 65  # au-delà, Google tronque dans ses résultats
 
 GRADE_LABEL = {"6eme":"6ème","5eme":"5ème","4eme":"4ème",
-               "3eme":"3ème","2nde":"2nde","1ere":"1ère"}
+               "3eme":"3ème","2nde":"2nde","1ere":"1ère",
+               "1erestc":"1ère"}
 
 # Corrections d'affichage des sujets (data.js contient parfois des clés sans accent)
 TOPIC_FIX = {
     "Equations": "Équations",
     "Eléments de géométrie": "Éléments de géométrie",
     "Enchainement d'opérations": "Enchaînement d'opérations",
+    "Equations et Inequations": "Équations et inéquations",
+    "Théorème": "Théorèmes de Pythagore et de Thalès",
+    "Gestion de donnée": "Gestion de données",
 }
+# Rubriques qui ne sont pas un sujet de maths : inutile (voire déroutant)
+# de les répéter dans le titre (« Plus loin que la 3ème 3ème »…)
+TOPIC_HIDE = {"Autre que les maths", "Plus loin que la 3ème", "Rappels de 6ème"}
+STOP = {"rappels", "notion", "les", "la", "le", "de", "des", "du", "et"}
+
+def fix_topic(t):
+    t = TOPIC_FIX.get(t, t)
+    return re.sub(r'\s+partie\s+(\d+)$', r' (partie \1)', t)
 
 def deaccent(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s)
@@ -50,7 +62,7 @@ def parse_data_js():
     for i, (grade, topic, start) in enumerate(heads):
         end = heads[i+1][2] if i+1 < len(heads) else len(txt)
         block = txt[start:end]
-        topic = TOPIC_FIX.get(topic, topic)
+        topic = fix_topic(topic)
         for typ in ("lecon", "exercices", "exerciseurs"):
             m = re.search(typ + r'\s*:\s*\[', block)
             if not m:
@@ -69,11 +81,17 @@ def parse_data_js():
                 rec["grades"].add(grade)
                 if typ == "lecon":                      # la leçon prime
                     rec.update(type="lecon", name=name, topic=topic)
+    # chapitres qui ont plusieurs leçons : chacune doit avoir son propre titre
+    from collections import Counter
+    nb = Counter((tuple(sorted(r["grades"])), r["topic"])
+                 for r in mapping.values() if r["type"] == "lecon")
+    for r in mapping.values():
+        r["multi"] = r["type"] == "lecon" and nb[(tuple(sorted(r["grades"])), r["topic"])] > 1
     return mapping
 
 # ── 2. Titre / description ───────────────────────────────────────────────────
 def grade_str(grades):
-    order = ["6eme","5eme","4eme","3eme","2nde","1ere"]
+    order = ["6eme","5eme","4eme","3eme","2nde","1ere","1erestc"]
     g = sorted(grades, key=lambda x: order.index(x) if x in order else 9)
     labels = [GRADE_LABEL.get(x, x) for x in g]
     if len(labels) == 1: return labels[0]
@@ -83,27 +101,64 @@ def grade_str(grades):
 def clean_name(name):
     n = re.sub(r'^(Exercices?|Leçon|Activité|Chapitre[^–\-]*|Séquence[^–\-]*|Bilan)'
                r'\s*[–\-:]\s*', '', name).strip()
+    # « … — Exerciseur interactif » : mot de remplissage, n'aide pas l'élève
+    n = re.sub(r'\s*[—–-]\s*Exerciseur( interactif)?\s*$', '', n).strip()
     return n or name
 
 def has_topic(spec, topic):
-    return deaccent(topic.split()[0]) in deaccent(spec)
+    if topic in TOPIC_HIDE:
+        return True
+    words = [w for w in re.findall(r"[\w']+", deaccent(topic)) if w not in STOP]
+    w = (words or [deaccent(topic.split()[0])])[0]
+    return w.rstrip("s") in deaccent(spec)
+
+def lecon_spec(name):
+    """Nom d'une leçon quand le chapitre en a plusieurs : (Activité|Cours, sujet)."""
+    act = re.search(r"Activité( découverte| d'introduction)?", name)
+    if act:
+        label = "Activité" + (act.group(1) or "")
+        spec = re.sub(r"\s*[—–-]?\s*Activité( découverte| d'introduction)?\s*[—–-]?\s*",
+                      " ", name).strip()
+        return label, spec
+    return "Cours", re.sub(r'\s+partie\s+(\d+)$', r' (partie \1)', clean_name(name))
+
+def pick(cands):
+    """Premier titre qui tient en TITLE_MAX ; sinon le plus court.
+    Jamais de coupe au milieu d'un mot : un titre un peu long reste lisible,
+    « Trouver l'ordonnée à l'… » ne l'est pas."""
+    for c in cands:
+        lim = TITLE_MAX
+        if isinstance(c, tuple):        # (titre, limite tolérée)
+            c, lim = c
+        if len(c) <= lim:
+            return c
+    return min((c[0] if isinstance(c, tuple) else c for c in cands), key=len)
 
 def build_title(rec):
     topic, g, typ = rec["topic"], grade_str(rec["grades"]), rec["type"]
-    if typ == "lecon":
-        core = f"{topic} {g} : cours et exercices corrigés"
-    elif typ == "exercices":
+    S = f" | {SITE}"
+    if typ == "lecon" and rec.get("multi"):
+        label, spec = lecon_spec(rec["name"])
+        cands = [f"{label} : {spec} — {g}{S}", f"{label} : {spec} — {g}"]
+    elif typ == "lecon":
+        cands = [f"{topic} {g} : cours et exercices corrigés{S}",
+                 f"{topic} {g} : cours et exercices corrigés",
+                 f"{topic} {g} : cours{S}", f"{topic} {g} : cours"]
+    else:
         spec = clean_name(rec["name"])
-        core = f"{spec} — {g}" if has_topic(spec, topic) else f"{topic} {g} : {spec}"
-    else:  # exerciseurs
-        spec = clean_name(rec["name"])
-        core = f"{spec} — {g}" if has_topic(spec, topic) else f"{spec} — {topic} {g}"
-    full = f"{core} | {SITE}"
-    if len(full) > TITLE_MAX:          # trop long -> on retire le nom du site
-        full = core
-    if len(full) > TITLE_MAX:          # encore trop long -> on coupe proprement
-        full = full[:TITLE_MAX-1].rstrip(" –-:") + "…"
-    return full
+        if (typ == "exerciseurs" and "exerciseur" in rec["name"].lower()
+                and "exerciseur" not in spec.lower()):
+            spec = "Exerciseur : " + spec   # l'élève distingue l'exerciseur de la leçon
+        if has_topic(spec, topic):
+            cands = [f"{spec} — {g}{S}", f"{spec} — {g}"]
+        elif typ == "exercices":
+            # garder le chapitre : « En piste pour le brevet » seul ne dit rien
+            cands = [f"{topic} {g} : {spec}{S}", (f"{topic} {g} : {spec}", 75),
+                     f"{spec} — {g}{S}", f"{spec} — {g}"]
+        else:  # exerciseurs
+            cands = [f"{spec} — {topic} {g}{S}", f"{spec} — {topic} {g}",
+                     f"{spec} — {g}{S}", f"{spec} — {g}"]
+    return pick(cands)
 
 def build_desc(rec):
     topic, g, typ = rec["topic"], grade_str(rec["grades"]), rec["type"]
@@ -111,7 +166,9 @@ def build_desc(rec):
         return (f"{topic} en {g} : cours clair, méthodes et exercices corrigés "
                 f"à faire en ligne sur {SITE}.")
     if typ == "exercices":
-        return (f"{clean_name(rec['name'])} — exercices de {topic.lower()} en {g} "
+        spec = clean_name(rec["name"])
+        ctx = "" if has_topic(spec, topic) else f" ({topic})"
+        return (f"{spec} : exercices de maths en {g}{ctx} "
                 f"avec correction détaillée sur {SITE}.")
     return (f"{clean_name(rec['name'])} : exercice interactif de maths "
             f"({topic}, {g}) à faire en ligne sur {SITE}.")
@@ -178,7 +235,8 @@ def main():
     print(f"{'[dry-run] ' if dry else ''}{done} pages traitées, "
           f"{skipped} introuvables, {len(mapping)} entrées data.js.")
     if toolong:
-        print(f"⚠ {len(toolong)} titres > {TITLE_MAX} caractères")
+        print(f"⚠ {len(toolong)} titres > {TITLE_MAX} caractères (laissés entiers)")
+        for u, n, t in toolong: print(f"   {n}  {u}  {t}")
 
 if __name__ == "__main__":
     main()
