@@ -51,8 +51,7 @@ Tout ce qui est commun aux sujets est déjà prêt :
 5. **Le rendre visible sur le site** :
    - `data.js`, chapitre `"3eme:Brevet"` : ajouter
      `{ n: "DNB 2026 – Métropole", url: "3eme_ch20_exercice11.html" }` dans `exercices` ;
-   - `sw.js` : ajouter la page et ses images à `URLS_TO_CACHE` (mode hors ligne)
-     et augmenter le numéro de `CACHE_NAME` (`mathenlarge-v…`).
+   - `sw.js` : augmenter `CACHE_NAME` (v250 → v251…) pour que le nouveau menu soit rechargé ; inutile d'y lister la page et ses images, elles sont gardées dès leur première ouverture
 
 6. **L'index par thème** : dans `scripts/brevet_index.py`, ajouter le sujet dans
    `SUJETS` et ses exercices dans `EXOS` (numéro, id de la carte, libellé,
