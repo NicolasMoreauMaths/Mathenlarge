@@ -26,10 +26,9 @@ Deux outils :
 ## État au 21/12/2026
 
 - Avant : 161 pages sur 941 dépassaient au moins à une largeur.
-- Après : il en reste 5, toutes laissées volontairement :
-  - les outils prof `dm-prof`, `dm1-prof`, `dm3-prof` et `3emedm1-prof`. Leur zone d'annotation a une taille fixe : la réduire fausserait les annotations ;
-  - `bureau.html`, pensé pour l'ordinateur. Son en-tête déborde sous 412 px.
-- Audit complet refait le 21/12/2026, avec et sans les polices Google Fonts : seules ces 5 pages dépassent encore.
+- Après : il en reste 4, toutes laissées volontairement : les outils prof `dm-prof`, `dm1-prof`, `dm3-prof` et `3emedm1-prof`. Leur zone d'annotation a une taille fixe : la réduire fausserait les annotations.
+- Audit complet refait le 21/12/2026, avec et sans les polices Google Fonts : seules ces pages dépassent encore (plus `bureau.html`, corrigé depuis : voir ci-dessous).
+- `bureau.html` (mode Bureau) a ensuite été adapté au téléphone : sous 768 px, une seule barre en haut et deux onglets « Leçon » / « Exercice ». Il ne déborde plus, même à 320 px.
 
 ## Autres corrections faites au passage
 

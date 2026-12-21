@@ -23,7 +23,11 @@
             display: flex;
             flex-direction: column;
             height: 100vh;
+            height: 100dvh; /* téléphone : tient compte de la barre d'adresse */
         }
+
+        button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+        [hidden] { display: none !important; }
 
         /* ─── HEADER ─── */
         #bureau-header {
@@ -61,14 +65,14 @@
         }
         #header-chap .chap-label { color: rgba(255,255,255,0.35); font-weight: 600; font-size: 0.78rem; flex-shrink: 0; }
 
-        /* ── Sélecteur de chapitre custom ── */
+        /* ── Sélecteur de chapitre (ordinateur) ── */
         #chap-selector {
             flex: 1; min-width: 0;
             position: relative;
             overflow: visible;
         }
         #chap-input {
-            width: 100%; box-sizing: border-box;
+            width: 100%;
             background: transparent;
             border: none; outline: none;
             color: #e8e6f0;
@@ -108,7 +112,6 @@
         .chap-opt {
             padding: 8px 12px;
             border-radius: 9px;
-            font-family: 'Nunito', sans-serif;
             font-size: 0.84rem; font-weight: 700;
             line-height: 1.4;
             color: rgba(255,255,255,0.65);
@@ -117,7 +120,7 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
             flex-shrink: 0;
         }
-        .chap-opt:hover, .chap-opt.focused {
+        .chap-opt:hover {
             background: rgba(124,92,191,0.2);
             color: white;
             padding-left: 16px;
@@ -142,51 +145,48 @@
             white-space: nowrap;
             flex-shrink: 0;
         }
-        #header-xp .xp-anim {
-            position: absolute;
-            font-size: 0.75rem; font-weight: 800; color: #22c55e;
-            pointer-events: none; animation: xp-float 1.4s ease-out forwards;
-        }
-        @keyframes xp-float {
-            0% { opacity: 1; transform: translateY(0); }
-            100% { opacity: 0; transform: translateY(-28px); }
-        }
 
-        .btn-quit {
-            display: flex; align-items: center; gap: 6px;
+        /* Boutons de l'en-tête */
+        .btn-head {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
             background: rgba(255,255,255,0.06);
             border: 1px solid rgba(255,255,255,0.1);
             border-radius: 8px;
             padding: 6px 12px;
-            font-family: 'Nunito', sans-serif;
             font-size: 0.82rem; font-weight: 800;
             color: rgba(255,255,255,0.65);
             cursor: pointer;
-            transition: all 0.2s;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
             flex-shrink: 0;
             white-space: nowrap;
         }
-        .btn-quit:hover { background: rgba(232,115,74,0.15); border-color: rgba(232,115,74,0.3); color: #f9a880; }
+        .btn-head:hover { background: rgba(124,92,191,0.18); border-color: rgba(124,92,191,0.35); color: white; }
+        #btn-quit:hover { background: rgba(232,115,74,0.15); border-color: rgba(232,115,74,0.3); color: #f9a880; }
 
-        /* ─── SPLIT SCREEN ─── */
+        /* Onglets et bouton menu : téléphone uniquement */
+        #bureau-tabs, #btn-menu { display: none; }
+
+        /* ─── ZONES ─── */
         #bureau-body {
+            --split: 50%;
             flex: 1;
             display: flex;
             overflow: hidden;
-            gap: 0;
+            position: relative;
+            min-height: 0;
         }
+        #bureau-body.inverse { flex-direction: row-reverse; }
 
         .bureau-zone {
-            flex: 1;
             display: flex;
             flex-direction: column;
             min-width: 0;
             position: relative;
-            border-right: 1px solid rgba(255,255,255,0.06);
         }
-        .bureau-zone:last-child { border-right: none; }
+        #zone-gauche { flex: 0 0 var(--split); }
+        #zone-droite { flex: 1 1 0; }
 
-        /* Zone bar (titre + actions) */
+        /* Barre de zone (titre + actions) */
         .zone-bar {
             flex-shrink: 0;
             height: 40px;
@@ -195,7 +195,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 0 14px;
+            padding: 0 8px 0 14px;
         }
         .zone-label {
             font-size: 0.72rem; font-weight: 800;
@@ -205,6 +205,7 @@
         }
         .zone-title {
             flex: 1;
+            min-width: 0;
             font-size: 0.8rem; font-weight: 700;
             color: rgba(255,255,255,0.7);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -216,56 +217,104 @@
             color: #4ade80;
             padding: 2px 8px; border-radius: 10px;
             display: none;
+            flex-shrink: 0;
         }
         .zone-visited-badge.show { display: block; }
+        .zone-btn {
+            flex-shrink: 0;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 3px 8px;
+            font-size: 0.75rem; font-weight: 800;
+            color: rgba(255,255,255,0.45);
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .zone-btn:hover { background: rgba(124,92,191,0.18); border-color: rgba(124,92,191,0.3); color: white; }
+        .zone-btn-max { font-size: 0.95rem; padding: 1px 8px; }
 
         /* Iframe */
         .zone-iframe {
             flex: 1;
+            min-height: 0;
             border: none;
             display: block;
             background: #fff;
         }
 
-        /* Empty state */
+        /* Zone vide : liste des ressources directement */
         .zone-empty {
             flex: 1;
+            min-height: 0;
+            display: flex;
+            overflow-y: auto;
+            background: #12121a;
+            padding: 24px 16px;
+        }
+        .zone-empty-inner {
+            margin: auto;
+            width: 100%;
+            max-width: 440px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            background: #12121a;
-            padding: 32px;
+            align-items: stretch;
+            gap: 14px;
         }
-        .zone-empty-icon { font-size: 2.8rem; opacity: 0.3; }
+        .zone-empty-icon { font-size: 2.4rem; opacity: 0.3; text-align: center; }
         .zone-empty-text {
-            font-size: 0.88rem; color: rgba(255,255,255,0.3);
-            text-align: center; line-height: 1.6; max-width: 280px;
+            font-size: 0.88rem; color: rgba(255,255,255,0.4);
+            text-align: center; line-height: 1.6;
         }
+        .zone-list { display: flex; flex-direction: column; gap: 5px; }
 
-        /* Bouton + */
-        .btn-add {
-            display: flex; align-items: center; gap: 8px;
-            background: rgba(124,92,191,0.12);
-            border: 1.5px dashed rgba(124,92,191,0.3);
-            border-radius: 14px;
-            padding: 12px 22px;
-            font-family: 'Nunito', sans-serif;
-            font-size: 0.9rem; font-weight: 800;
-            color: #a07dd6;
+        /* ─── LISTES (zone vide + fenêtre de choix) ─── */
+        .picker-group-title {
+            font-size: 0.66rem; font-weight: 900; text-transform: uppercase;
+            letter-spacing: 2px; color: rgba(255,255,255,0.25);
+            padding: 10px 6px 4px;
+        }
+        .picker-item {
+            display: flex; align-items: center; gap: 10px;
+            width: 100%;
+            text-align: left;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 11px 14px;
             cursor: pointer;
-            transition: all 0.2s;
+            font-size: 0.85rem; font-weight: 700;
+            color: rgba(255,255,255,0.7);
+            transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
         }
-        .btn-add:hover {
-            background: rgba(124,92,191,0.22);
-            border-color: rgba(124,92,191,0.5);
-            color: #c4a8f5;
-            transform: scale(1.03);
+        .picker-item:hover, .picker-item:focus-visible {
+            background: rgba(124,92,191,0.2);
+            border-color: rgba(124,92,191,0.35);
+            color: white;
+            transform: translateX(3px);
+            outline: none;
         }
-        .btn-add .add-icon { font-size: 1.2rem; }
+        .picker-item.visited { color: rgba(255,255,255,0.4); }
+        .picker-item.current { border-color: rgba(124,92,191,0.55); color: #c4a8f5; }
+        .picker-item-icon { font-size: 0.95rem; flex-shrink: 0; opacity: 0.7; }
+        .picker-item-name { flex: 1; min-width: 0; }
+        .picker-check {
+            display: none;
+            font-size: 0.72rem;
+            color: #4ade80;
+            background: rgba(74,222,128,0.1);
+            border: 1px solid rgba(74,222,128,0.2);
+            border-radius: 20px;
+            padding: 1px 8px;
+            flex-shrink: 0;
+        }
+        .picker-item.visited .picker-check { display: block; }
+        .picker-no-results {
+            text-align: center; padding: 24px 0;
+            color: rgba(255,255,255,0.3); font-size: 0.85rem; font-style: italic;
+        }
 
-        /* ─── PICKER UNIVERSEL (modal centré) ─── */
+        /* ─── FENÊTRE DE CHOIX (modal centré) ─── */
         #bureau-picker-overlay {
             position: fixed; inset: 0;
             background: rgba(0,0,0,0.65);
@@ -285,15 +334,14 @@
             border-radius: 20px;
             width: min(500px, 94vw);
             max-height: 78vh;
+            max-height: 78dvh;
             display: flex;
             flex-direction: column;
             box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04) inset;
             overflow: hidden;
         }
-
-        /* Header picker */
         .picker-header {
-            display: flex; align-items: center; justify-content: space-between;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
             padding: 18px 20px 14px;
             border-bottom: 1px solid rgba(255,255,255,0.06);
             flex-shrink: 0;
@@ -308,19 +356,34 @@
             border: 1px solid rgba(255,255,255,0.08);
             border-radius: 8px; padding: 5px 12px; cursor: pointer;
             font-size: 0.8rem; color: rgba(255,255,255,0.45);
-            font-family: 'Nunito', sans-serif; font-weight: 700;
-            transition: all 0.15s;
+            font-weight: 700;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+            flex-shrink: 0;
         }
         .picker-close:hover { background: rgba(255,60,60,0.15); color: #f97171; border-color: rgba(255,60,60,0.3); }
 
-        /* Barre de recherche */
+        /* Ligne « Chapitre : … [Changer] » */
+        #picker-chap {
+            display: flex; align-items: center; gap: 8px;
+            padding: 10px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.8rem; color: rgba(255,255,255,0.4);
+            flex-shrink: 0;
+        }
+        #picker-chap strong {
+            flex: 1; min-width: 0;
+            color: rgba(255,255,255,0.8); font-weight: 800;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
         .picker-search-wrap {
+            position: relative;
             padding: 12px 20px;
             border-bottom: 1px solid rgba(255,255,255,0.05);
             flex-shrink: 0;
         }
         .picker-search-wrap input {
-            width: 100%; box-sizing: border-box;
+            width: 100%;
             background: rgba(255,255,255,0.06);
             border: 1px solid rgba(255,255,255,0.1);
             border-radius: 10px;
@@ -333,14 +396,12 @@
         }
         .picker-search-wrap input::placeholder { color: rgba(255,255,255,0.3); }
         .picker-search-wrap input:focus { border-color: rgba(124,92,191,0.5); background: rgba(124,92,191,0.08); }
-        .picker-search-wrap { position: relative; }
         .picker-search-icon {
             position: absolute; left: 33px; top: 50%;
             transform: translateY(-50%);
             font-size: 0.85rem; opacity: 0.35; pointer-events: none;
         }
 
-        /* Liste scrollable */
         #picker-list {
             overflow-y: auto;
             padding: 12px 16px 16px;
@@ -351,49 +412,7 @@
         #picker-list::-webkit-scrollbar-track { background: transparent; }
         #picker-list::-webkit-scrollbar-thumb { background: rgba(124,92,191,0.3); border-radius: 10px; }
 
-        .picker-group-title {
-            font-size: 0.66rem; font-weight: 900; text-transform: uppercase;
-            letter-spacing: 2px; color: rgba(255,255,255,0.25);
-            padding: 10px 6px 4px;
-        }
-        .picker-item {
-            display: flex; align-items: center; gap: 10px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.05);
-            border-radius: 12px;
-            padding: 11px 14px;
-            cursor: pointer;
-            font-size: 0.85rem; font-weight: 700;
-            color: rgba(255,255,255,0.7);
-            transition: all 0.15s;
-            position: relative;
-        }
-        .picker-item:hover {
-            background: rgba(124,92,191,0.2);
-            border-color: rgba(124,92,191,0.35);
-            color: white;
-            transform: translateX(3px);
-        }
-        .picker-item.visited { color: rgba(255,255,255,0.35); }
-        .picker-item.visited .picker-check { display: block; }
-        .picker-check {
-            display: none;
-            margin-left: auto;
-            font-size: 0.78rem;
-            color: #4ade80;
-            background: rgba(74,222,128,0.1);
-            border: 1px solid rgba(74,222,128,0.2);
-            border-radius: 20px;
-            padding: 1px 8px;
-            flex-shrink: 0;
-        }
-        .picker-item-icon { font-size: 0.95rem; flex-shrink: 0; opacity: 0.7; }
-        .picker-no-results {
-            text-align: center; padding: 24px 0;
-            color: rgba(255,255,255,0.25); font-size: 0.85rem; font-style: italic;
-        }
-
-        /* ─── RESIZER ─── */
+        /* ─── SÉPARATEUR ─── */
         #resizer {
             flex-shrink: 0;
             width: 6px;
@@ -402,8 +421,9 @@
             transition: background 0.2s;
             position: relative;
             z-index: 5;
+            touch-action: none;
         }
-        #resizer:hover, #resizer.dragging { background: rgba(124,92,191,0.35); }
+        #resizer:hover, #resizer:focus-visible, body.dragging #resizer { background: rgba(124,92,191,0.35); outline: none; }
         #resizer::before {
             content: '⋮';
             position: absolute; top: 50%; left: 50%;
@@ -411,6 +431,8 @@
             color: rgba(255,255,255,0.15);
             font-size: 1rem; letter-spacing: -2px;
         }
+        body.dragging { cursor: col-resize; user-select: none; }
+        body.dragging .zone-iframe { pointer-events: none; }
 
         /* ─── TOAST XP ─── */
         #xp-toast {
@@ -424,259 +446,405 @@
             color: #e8e6f0;
             box-shadow: 0 8px 30px rgba(0,0,0,0.4);
             transform: translateY(80px); opacity: 0;
-            transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+            transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s;
             z-index: 100;
             pointer-events: none;
         }
         #xp-toast.show { transform: translateY(0); opacity: 1; }
         #xp-toast .toast-xp { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: #a07dd6; }
 
-        /* ─── RESPONSIVE ─── */
-        @media (max-width: 700px) {
-            #bureau-body { flex-direction: column; }
-            #resizer { width: 100%; height: 6px; cursor: row-resize; }
-            #resizer::before { content: '···'; }
+        /* ─── ORDINATEUR : une zone agrandie ─── */
+        @media (min-width: 769px) {
+            body.max-gauche #zone-droite, body.max-gauche #resizer,
+            body.max-droite #zone-gauche, body.max-droite #resizer { display: none; }
+            body.max-gauche #zone-gauche { flex: 1 1 0; }
+        }
+
+        /* ─── TÉLÉPHONE : onglets Leçon / Exercice ───
+           Une seule barre fine en haut ; rien ne se superpose aux fiches. */
+        @media (max-width: 768px) {
+            #bureau-header { height: 48px; gap: 8px; padding: 0 8px; }
+            .header-logo, #header-chap, #header-xp, #btn-swap { display: none; }
+
+            #btn-quit { order: -1; padding: 6px 10px; }
+            #btn-quit .btn-text { display: none; }
+            #btn-menu { display: flex; padding: 6px 10px; font-size: 1rem; }
+
+            #bureau-tabs {
+                display: flex;
+                flex: 1; min-width: 0;
+                background: rgba(255,255,255,0.05);
+                border: 1px solid rgba(255,255,255,0.08);
+                border-radius: 10px;
+                padding: 3px;
+                gap: 3px;
+            }
+            .bureau-tab {
+                flex: 1; min-width: 0;
+                background: transparent;
+                border: none;
+                border-radius: 7px;
+                padding: 6px 4px;
+                font-size: 0.82rem; font-weight: 800;
+                color: rgba(255,255,255,0.5);
+                cursor: pointer;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                transition: background 0.2s, color 0.2s;
+            }
+            .bureau-tab[aria-selected="true"] { background: rgba(124,92,191,0.35); color: white; }
+
+            #resizer, .zone-bar { display: none; }
+
+            /* L'onglet caché garde sa taille (les pages se mettent en page
+               correctement) et son état (réponses déjà saisies). */
+            #zone-gauche, #zone-droite { flex: 1 1 0; }
+            body.tab-gauche #zone-droite,
+            body.tab-droite #zone-gauche {
+                position: absolute; inset: 0;
+                visibility: hidden;
+                pointer-events: none;
+            }
+
+            /* En haut : les fiches ont déjà leurs boutons en bas (menu, imprimer, calculatrice) */
+            #xp-toast { left: 50%; right: auto; top: 56px; bottom: auto; padding: 8px 14px; transform: translate(-50%, -20px); }
+            #xp-toast.show { transform: translate(-50%, 0); }
+            .picker-title { font-size: 1rem; }
+
+            #bureau-picker { width: 94vw; max-height: 85vh; max-height: 85dvh; }
+            .picker-header { padding: 14px 16px 12px; }
+            #picker-chap, .picker-search-wrap { padding-left: 16px; padding-right: 16px; }
+            .picker-search-icon { left: 29px; }
+            #picker-list { padding: 10px 12px 14px; }
         }
     </style>
 </head>
-<body>
+<body class="tab-gauche">
 
-<!-- ═══ HEADER ═══ -->
+<!-- ═══ EN-TÊTE ═══ -->
 <header id="bureau-header">
     <div class="header-logo">✦ Mathenlarge <span>/ Bureau</span></div>
     <div id="header-chap">
         <span class="chap-label">Chapitre :</span>
         <div id="chap-selector">
-            <input type="text" id="chap-input" placeholder="Rechercher un chapitre…" autocomplete="off" spellcheck="false">
+            <input type="text" id="chap-input" placeholder="Rechercher un chapitre…" autocomplete="off" spellcheck="false" aria-label="Chapitre">
             <div id="chap-dropdown"></div>
         </div>
     </div>
+    <div id="bureau-tabs" role="tablist" aria-label="Affichage">
+        <button class="bureau-tab" role="tab" data-side="gauche" aria-controls="zone-gauche" aria-selected="true">📖 Leçon</button>
+        <button class="bureau-tab" role="tab" data-side="droite" aria-controls="zone-droite" aria-selected="false">📝 Exercice</button>
+    </div>
     <div id="header-xp" title="XP total accumulé">⚡ <span id="header-xp-val">0</span> XP</div>
-    <button class="btn-quit" id="btn-quit" title="Retourner à l'index">← Quitter</button>
+    <button class="btn-head" id="btn-swap" title="Inverser leçon et exercice" aria-label="Inverser leçon et exercice">⇄</button>
+    <button class="btn-head" id="btn-menu" title="Choisir une ressource ou un chapitre" aria-label="Choisir une ressource ou un chapitre">☰</button>
+    <button class="btn-head" id="btn-quit" title="Retourner à l'accueil" aria-label="Quitter le Bureau">← <span class="btn-text">Quitter</span></button>
 </header>
 
-<!-- ═══ SPLIT SCREEN ═══ -->
+<!-- ═══ ZONES ═══ -->
 <div id="bureau-body">
 
-    <!-- ZONE GAUCHE (Leçon) -->
-    <div class="bureau-zone" id="zone-gauche">
+    <!-- ZONE LEÇON -->
+    <section class="bureau-zone" id="zone-gauche" aria-label="Leçon">
         <div class="zone-bar">
             <span class="zone-label">📖 Leçon</span>
             <span class="zone-title" id="title-gauche">—</span>
             <span class="zone-visited-badge" id="badge-gauche">✓ Vu</span>
+            <button class="zone-btn" data-action="choisir" data-side="gauche" title="Choisir une autre leçon" hidden>Changer</button>
+            <button class="zone-btn zone-btn-max" data-action="agrandir" data-side="gauche" title="Agrandir la leçon" aria-label="Agrandir la leçon">⤢</button>
         </div>
         <div class="zone-empty" id="empty-gauche">
-            <div class="zone-empty-icon">📖</div>
-            <p class="zone-empty-text">Aucune leçon chargée.<br>Cliquez sur <strong>+ Charger la leçon</strong> pour démarrer.</p>
-            <button class="btn-add" id="btn-add-gauche">
-                <span class="add-icon">+</span> Charger la leçon
-            </button>
+            <div class="zone-empty-inner">
+                <div class="zone-empty-icon">📖</div>
+                <p class="zone-empty-text" id="empty-text-gauche"></p>
+                <div class="zone-list" id="liste-gauche"></div>
+            </div>
         </div>
-        <iframe class="zone-iframe" id="iframe-gauche" src="about:blank" style="display:none"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        <iframe class="zone-iframe" id="iframe-gauche" src="about:blank" hidden
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
             title="Leçon"></iframe>
-    </div>
+    </section>
 
-    <!-- RESIZER -->
-    <div id="resizer" role="separator" aria-label="Redimensionner les zones"></div>
+    <!-- SÉPARATEUR -->
+    <div id="resizer" role="separator" aria-orientation="vertical" tabindex="0"
+         aria-label="Redimensionner les zones (flèches gauche et droite, double-clic pour centrer)"></div>
 
-    <!-- ZONE DROITE (Exercice) -->
-    <div class="bureau-zone" id="zone-droite">
+    <!-- ZONE EXERCICE -->
+    <section class="bureau-zone" id="zone-droite" aria-label="Exercice">
         <div class="zone-bar">
             <span class="zone-label">📝 Exercice</span>
             <span class="zone-title" id="title-droite">—</span>
             <span class="zone-visited-badge" id="badge-droite">✓ Vu</span>
+            <button class="zone-btn" data-action="choisir" data-side="droite" title="Choisir un autre exercice" hidden>Changer</button>
+            <button class="zone-btn zone-btn-max" data-action="agrandir" data-side="droite" title="Agrandir l'exercice" aria-label="Agrandir l'exercice">⤢</button>
         </div>
         <div class="zone-empty" id="empty-droite">
-            <div class="zone-empty-icon">📝</div>
-            <p class="zone-empty-text">Aucun exercice chargé.<br>Cliquez sur <strong>+ Choisir un exercice</strong> pour en sélectionner un.</p>
-            <button class="btn-add" id="btn-add-droite">
-                <span class="add-icon">+</span> Choisir un exercice
-            </button>
+            <div class="zone-empty-inner">
+                <div class="zone-empty-icon">📝</div>
+                <p class="zone-empty-text" id="empty-text-droite"></p>
+                <div class="zone-list" id="liste-droite"></div>
+            </div>
         </div>
-        <iframe class="zone-iframe" id="iframe-droite" src="about:blank" style="display:none"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        <iframe class="zone-iframe" id="iframe-droite" src="about:blank" hidden
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
             title="Exercice"></iframe>
-
-    </div>
+    </section>
 
 </div>
 
-<!-- PICKER UNIVERSEL (overlay centré) -->
+<!-- FENÊTRE DE CHOIX (leçon, exercice ou chapitre) -->
 <div id="bureau-picker-overlay">
-    <div id="bureau-picker">
+    <div id="bureau-picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
         <div class="picker-header">
-            <span class="picker-title" id="picker-title">Choisir un fichier</span>
+            <span class="picker-title" id="picker-title">Choisir</span>
             <button class="picker-close" id="picker-close">✕ Fermer</button>
+        </div>
+        <div id="picker-chap">
+            <span>Chapitre :</span>
+            <strong id="picker-chap-name">—</strong>
+            <button class="zone-btn" id="picker-chap-btn">Changer</button>
         </div>
         <div class="picker-search-wrap">
             <span class="picker-search-icon">🔍</span>
-            <input type="text" id="picker-search" placeholder="Rechercher…" autocomplete="off" spellcheck="false">
+            <input type="text" id="picker-search" placeholder="Rechercher…" autocomplete="off" spellcheck="false" aria-label="Rechercher">
         </div>
         <div id="picker-list"></div>
     </div>
 </div>
 
-<!-- DROPDOWN CHAPITRE — dialog natif (top layer, au-dessus des iframes) -->
-
-
 <!-- TOAST XP -->
-<div id="xp-toast">
+<div id="xp-toast" role="status" aria-live="polite">
     <span class="toast-xp" id="toast-xp-val">+10</span>
     <span id="toast-msg">XP gagnés !</span>
 </div>
 
 <script>
 // ════════════════════════════════════════════════════════
-//   BUREAU.HTML — Script principal
+//   BUREAU.HTML — leçon et exercice ensemble
+//   Ordinateur et tablette : côte à côte (séparateur réglable).
+//   Téléphone (≤ 768 px) : deux onglets, les deux pages restent chargées.
 // ════════════════════════════════════════════════════════
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    // ── Guard data.js ──
+    const $ = id => document.getElementById(id);
+    const chapInput    = $('chap-input');
+    const chapDropdown = $('chap-dropdown');
+
     if (typeof window.dataChapitres === 'undefined' || typeof window.niveaux === 'undefined') {
-        document.getElementById('header-chap-name').textContent = '⚠️ data.js non chargé — vérifier le chemin';
+        chapInput.placeholder = '⚠️ data.js non chargé — vérifier le chemin';
         console.error('[Bureau] data.js manquant.');
         return;
     }
 
     const dataChapitres = window.dataChapitres;
+    const ecranEtroit   = window.matchMedia('(max-width: 768px)');
+
+    // ── Petit stockage local sans risque ──
+    function lire(cle)      { try { return localStorage.getItem(cle); } catch { return null; } }
+    function ecrire(cle, v) { try { localStorage.setItem(cle, v); } catch {} }
+    function lireJSON(cle)  { try { return JSON.parse(localStorage.getItem(cle)) || {}; } catch { return {}; } }
+    function ecrireJSON(cle, v) { ecrire(cle, JSON.stringify(v)); }
+
+    const CLE_SPLIT   = 'mathenlarge_bureau_split';
+    const CLE_INVERSE = 'mathenlarge_bureau_inverse';
+
+    // Le Bureau compte lui-même le temps passé : on retire la session
+    // posée par l'accueil, sinon ce temps serait compté une seconde fois
+    // au retour sur l'accueil.
+    try { localStorage.removeItem('mathenlarge_time_session'); } catch {}
 
     // ════════════════════════════════════════════════════
-    //   LECTURE DES PARAMÈTRES URL
+    //   CHAPITRES (tous les niveaux présents dans data.js)
     // ════════════════════════════════════════════════════
-    const params  = new URLSearchParams(location.search);
-    const typeParam = params.get('type') || '';   // 'lecon' ou 'exo'
-    let   chapKey   = params.get('chap') || '';   // ex: '4eme:Théorème de Pythagore'
-    const fileUrl   = params.get('file') || '';   // ex: '4eme_ch3_lecon1.html'
-    let   chapData  = {};  // sera initialisé par updateChapKey()
-
-    // ── Sélecteur de chapitre custom avec recherche ──
-    const chapInput    = document.getElementById('chap-input');
-    const chapDropdown = document.getElementById('chap-dropdown');
-    const nivOrder     = ['6eme', '5eme', '4eme', '3eme'];
-    const nivLabels    = { '6eme': '6ème', '5eme': '5ème', '4eme': '4ème', '3eme': '3ème' };
-
-    // Construire la liste de toutes les options
-    const allChapOpts = []; // { key, label, niv }
-    nivOrder.forEach(niv => {
-        const nivData = (window.niveaux || {})[niv];
-        if (!nivData) return;
-        const groupEl = document.createElement('div');
-        groupEl.className = 'chap-opt-group';
-        groupEl.textContent = nivLabels[niv];
-        chapDropdown.appendChild(groupEl);
-        nivData.chaps.forEach(chap => {
-            const key = niv + ':' + chap;
-            const el = document.createElement('div');
-            el.className = 'chap-opt' + (key === chapKey ? ' selected' : '');
-            el.textContent = chap;
-            el.dataset.key = key;
-            el.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                selectChap(key, chap);
-            });
-            chapDropdown.appendChild(el);
-            allChapOpts.push({ key, label: chap, el, groupEl });
-        });
+    const chapitres = []; // { key, chap, nivLabel }
+    Object.keys(window.niveaux).forEach(niv => {
+        const n = window.niveaux[niv];
+        const nivLabel = (n.title || n.label || niv).split(' — ')[0];
+        (n.chaps || []).forEach(chap => chapitres.push({ key: niv + ':' + chap, chap, nivLabel }));
     });
 
-    const noResultEl = document.createElement('div');
-    noResultEl.className = 'chap-opt-no-result';
-    noResultEl.textContent = 'Aucun chapitre trouvé.';
-    noResultEl.style.display = 'none';
-    chapDropdown.appendChild(noResultEl);
-
-    function updateChapKey(newKey) {
-        chapKey  = newKey;
-        chapData = dataChapitres[chapKey] || {};
-        const name = newKey.includes(':') ? newKey.split(':').slice(1).join(':') : newKey;
-        document.title = name + ' — Bureau Mathenlarge';
+    function nomChapitre(key) {
+        return key.includes(':') ? key.split(':').slice(1).join(':') : key;
     }
 
-    function selectChap(key, label) {
-        updateChapKey(key);
-        chapInput.value = label;
-        allChapOpts.forEach(o => o.el.classList.toggle('selected', o.key === key));
-        closeDropdown();
-    }
+    const params   = new URLSearchParams(location.search);
+    const typeParam = params.get('type') || '';   // 'lecon' ou 'exo'
+    const fileUrl   = params.get('file') || '';   // ex: '4eme_ch3_lecon1.html'
+    let   chapKey   = '';
+    let   chapData  = {};
 
-    function openDropdown() {
-        filterOpts('');
-        chapDropdown.classList.add('open');
-    }
-
-    function closeDropdown() {
-        chapDropdown.classList.remove('open');
-        // Remettre le vrai nom si l'input a été modifié sans sélection
-        const name = chapKey.includes(':') ? chapKey.split(':').slice(1).join(':') : chapKey;
-        chapInput.value = name;
-    }
-
-    function filterOpts(q) {
-        const ql = q.toLowerCase();
-        let anyVisible = false;
-        let lastGroup = null;
-        let groupHasVisible = false;
-        allChapOpts.forEach(({ label, el, groupEl }) => {
-            const match = label.toLowerCase().includes(ql);
-            el.classList.toggle('hidden', !match);
-            if (groupEl !== lastGroup) {
-                if (lastGroup) lastGroup.style.display = groupHasVisible ? '' : 'none';
-                lastGroup = groupEl;
-                groupHasVisible = false;
-            }
-            if (match) { anyVisible = true; groupHasVisible = true; }
+    // ── Sélecteur de chapitre de l'en-tête (ordinateur) ──
+    const optionsChap = []; // { key, el, groupEl, texte }
+    let groupeCourant = null;
+    chapitres.forEach(c => {
+        if (!groupeCourant || groupeCourant.textContent !== c.nivLabel) {
+            groupeCourant = document.createElement('div');
+            groupeCourant.className = 'chap-opt-group';
+            groupeCourant.textContent = c.nivLabel;
+            chapDropdown.appendChild(groupeCourant);
+        }
+        const el = document.createElement('div');
+        el.className = 'chap-opt';
+        el.textContent = c.chap;
+        el.addEventListener('mousedown', e => {
+            e.preventDefault();
+            changerChapitre(c.key);
+            fermerDropdown();
+            chapInput.blur();
         });
-        if (lastGroup) lastGroup.style.display = groupHasVisible ? '' : 'none';
-        noResultEl.style.display = anyVisible ? 'none' : '';
+        chapDropdown.appendChild(el);
+        optionsChap.push({ key: c.key, el, groupEl: groupeCourant, texte: (c.chap + ' ' + c.nivLabel).toLowerCase() });
+    });
+
+    const aucunChap = document.createElement('div');
+    aucunChap.className = 'chap-opt-no-result';
+    aucunChap.textContent = 'Aucun chapitre trouvé.';
+    aucunChap.hidden = true;
+    chapDropdown.appendChild(aucunChap);
+
+    function filtrerDropdown(q) {
+        const ql = q.trim().toLowerCase();
+        const groupesVisibles = new Set();
+        optionsChap.forEach(o => {
+            const ok = o.texte.includes(ql);
+            o.el.classList.toggle('hidden', !ok);
+            if (ok) groupesVisibles.add(o.groupEl);
+        });
+        chapDropdown.querySelectorAll('.chap-opt-group').forEach(g => { g.hidden = !groupesVisibles.has(g); });
+        aucunChap.hidden = groupesVisibles.size > 0;
+    }
+    function ouvrirDropdown() {
+        filtrerDropdown('');
+        chapDropdown.classList.add('open');
+        const sel = chapDropdown.querySelector('.chap-opt.selected');
+        if (sel) sel.scrollIntoView({ block: 'center' });
+    }
+    function fermerDropdown() {
+        chapDropdown.classList.remove('open');
+        chapInput.value = nomChapitre(chapKey); // annule une recherche non validée
     }
 
-    chapInput.addEventListener('focus', () => openDropdown());
-    chapInput.addEventListener('input', () => filterOpts(chapInput.value));
-
-    // Fermer uniquement si le clic est en dehors du dropdown ET de l'input
-    document.addEventListener('mousedown', (e) => {
-        if (chapDropdown.classList.contains('open') &&
-            !chapDropdown.contains(e.target) &&
-            e.target !== chapInput) {
-            closeDropdown();
+    chapInput.addEventListener('focus', () => { chapInput.select(); ouvrirDropdown(); });
+    chapInput.addEventListener('input', () => filtrerDropdown(chapInput.value));
+    chapInput.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { fermerDropdown(); chapInput.blur(); }
+        if (e.key === 'Enter') {
+            const premier = optionsChap.find(o => !o.el.classList.contains('hidden'));
+            if (premier) { changerChapitre(premier.key); fermerDropdown(); chapInput.blur(); }
+        }
+    });
+    document.addEventListener('mousedown', e => {
+        if (chapDropdown.classList.contains('open') && !chapDropdown.contains(e.target) && e.target !== chapInput) {
+            fermerDropdown();
         }
     });
 
-
-    // Init : afficher le nom du chapitre courant
-    updateChapKey(chapKey || (allChapOpts[0]?.key || ''));
-    const initName = chapKey.includes(':') ? chapKey.split(':').slice(1).join(':') : '';
-    chapInput.value = initName;
-
-    // ════════════════════════════════════════════════════
-    //   NAVIGATION — Quitter
-    // ════════════════════════════════════════════════════
-    document.getElementById('btn-quit').addEventListener('click', () => {
-        window.location.href = 'index.html';
-    });
+    function changerChapitre(key) {
+        chapKey  = key;
+        chapData = dataChapitres[chapKey] || {};
+        document.title = nomChapitre(chapKey) + ' — Bureau Mathenlarge';
+        chapInput.value = nomChapitre(chapKey);
+        optionsChap.forEach(o => o.el.classList.toggle('selected', o.key === key));
+        // Les zones vides affichent la liste du nouveau chapitre
+        ['gauche', 'droite'].forEach(side => { if (!zones[side].url) afficherVide(side); });
+    }
 
     // ════════════════════════════════════════════════════
-    //   SYSTÈME PROGRESSION & XP (copie fidèle de l'index)
+    //   PROGRESSION & XP (mêmes clés que l'accueil)
     // ════════════════════════════════════════════════════
-    const PROGRESS_KEY     = 'mathenlarge_progress';
-    const XP_TOTAL_KEY     = 'mathenlarge_xp_total';
-    const XP_PENDING_KEY   = 'mathenlarge_xp_pending';
-    const XP_REWARDED_KEY  = 'mathenlarge_xp_rewarded';
+    const PROGRESS_KEY    = 'mathenlarge_progress';
+    const XP_TOTAL_KEY    = 'mathenlarge_xp_total';
+    const XP_PENDING_KEY  = 'mathenlarge_xp_pending';
+    const XP_REWARDED_KEY = 'mathenlarge_xp_rewarded';
 
     const XP_ITEM     = 10;
     const XP_CATEGORY = 50;
     const XP_CHAPTER  = 100;
 
+    const loadProgress = () => lireJSON(PROGRESS_KEY);
+    const loadRewarded = () => lireJSON(XP_REWARDED_KEY);
+    const loadXP = () => parseInt(lire(XP_TOTAL_KEY)) || 0;
+    function addPendingXP(n) { ecrire(XP_PENDING_KEY, String((parseInt(lire(XP_PENDING_KEY)) || 0) + n)); }
+    function normalizeUrl(url) { return url.replace(/^\.\//, '').toLowerCase().trim(); }
+
+    function getVisited(key) {
+        return loadProgress()[key] || { lecon: [], exercices: [], exerciseurs: [] };
+    }
+    function markItemVisited(key, cat, url) {
+        const norm = normalizeUrl(url);
+        const p = loadProgress();
+        if (!p[key]) p[key] = { lecon: [], exercices: [], exerciseurs: [] };
+        if (!p[key][cat]) p[key][cat] = [];
+        if (!p[key][cat].includes(norm)) p[key][cat].push(norm);
+        ecrireJSON(PROGRESS_KEY, p);
+    }
+    function isCatComplete(key, cat) {
+        const expected = (dataChapitres[key] || {})[cat] || [];
+        if (!expected.length) return false;
+        const seen = (getVisited(key)[cat] || []).map(normalizeUrl);
+        return expected.every(i => seen.includes(normalizeUrl(i.url)));
+    }
+    function isChapComplete(key) {
+        const data = dataChapitres[key] || {};
+        const cats = ['lecon', 'exercices', 'exerciseurs'].filter(c => (data[c] || []).length > 0);
+        return cats.length > 0 && cats.every(c => isCatComplete(key, c));
+    }
+
+    function gainXP(amount, msg) {
+        const total = loadXP() + amount;
+        ecrire(XP_TOTAL_KEY, String(total));
+        addPendingXP(amount);
+        showXPToast(amount, msg);
+        $('header-xp-val').textContent = total;
+    }
+
+    function checkAndRewardBonuses(key) {
+        const r = loadRewarded();
+        let bonus = 0;
+        ['lecon', 'exercices', 'exerciseurs'].forEach(cat => {
+            const k = key + ':cat:' + cat;
+            if (!r[k] && isCatComplete(key, cat)) { r[k] = 1; bonus += XP_CATEGORY; }
+        });
+        const kc = key + ':chap';
+        if (!r[kc] && isChapComplete(key)) { r[kc] = 1; bonus += XP_CHAPTER; }
+        if (bonus > 0) { ecrireJSON(XP_REWARDED_KEY, r); gainXP(bonus); }
+    }
+
+    // Ouverture d'une ressource : progression + 10 XP la première fois.
+    // Même repère anti-doublon que l'accueil (« chap:item:url »), pour qu'une
+    // ressource ouverte ici ne rapporte pas une seconde fois depuis l'accueil.
+    function recompenserOuverture(cat, url) {
+        if (!chapKey || !cat) return;
+        const norm   = normalizeUrl(url);
+        const cle    = chapKey + ':item:' + norm;
+        const r      = loadRewarded();
+        const dejaVu = r[cle] || (getVisited(chapKey)[cat] || []).includes(norm);
+        markItemVisited(chapKey, cat, url);
+        if (!r[cle]) { r[cle] = 1; ecrireJSON(XP_REWARDED_KEY, r); }
+        if (!dejaVu) gainXP(XP_ITEM);
+        checkAndRewardBonuses(chapKey);
+    }
+
+    $('header-xp-val').textContent = loadXP();
+
+    // ── Toast ──
+    let toastTimer = null;
+    function showXPToast(amount, msg) {
+        const toast = $('xp-toast');
+        $('toast-xp-val').textContent = '+' + amount;
+        $('toast-msg').textContent = msg || 'XP gagnés !';
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
     // ════════════════════════════════════════════════════
-    //   SYSTÈME XP TEMPOREL (partagé avec index.html)
-    //   Paliers : 2min=5XP, 5min=10XP, 10min=20XP,
-    //             20min=40XP, 30min=60XP (plafond/ressource)
+    //   XP DE TEMPS (clés partagées avec l'accueil)
+    //   Paliers par ressource : 2 min = 5 XP, 5 min = 10, 10 min = 20,
+    //   20 min = 40, 30 min = 60 (plafond). Seule une zone visible compte.
     // ════════════════════════════════════════════════════
     const XP_TIME_TOTAL_KEY = 'mathenlarge_time_total_sec';
     const XP_TIME_REWARDED  = 'mathenlarge_time_rewarded';
-
     const XP_TIME_TIERS = [
         { min: 2,  xp: 5  },
         { min: 5,  xp: 10 },
@@ -685,507 +853,445 @@ document.addEventListener('DOMContentLoaded', () => {
         { min: 30, xp: 60 },
     ];
 
-    // Compteurs en mémoire pour chaque zone (url → secondes écoulées cette session)
-    const zoneTimers = { gauche: { url: null, sec: 0 }, droite: { url: null, sec: 0 } };
-
-    function loadTimeTotalSec() {
-        try { return parseInt(localStorage.getItem(XP_TIME_TOTAL_KEY)) || 0; } catch { return 0; }
+    function xpDuPalier(minutes) {
+        let xp = 0;
+        for (const t of XP_TIME_TIERS) if (minutes >= t.min) xp = t.xp;
+        return xp;
     }
     function addTimeTotalSec(sec) {
-        try { localStorage.setItem(XP_TIME_TOTAL_KEY, String(loadTimeTotalSec() + sec)); } catch {}
-    }
-    function loadTimeRewarded() {
-        try { return JSON.parse(localStorage.getItem(XP_TIME_REWARDED)) || {}; } catch { return {}; }
-    }
-    function saveTimeRewarded(d) {
-        try { localStorage.setItem(XP_TIME_REWARDED, JSON.stringify(d)); } catch {}
+        ecrire(XP_TIME_TOTAL_KEY, String((parseInt(lire(XP_TIME_TOTAL_KEY)) || 0) + sec));
     }
 
-    // Appelée chaque seconde pour une zone donnée
+    // Par zone : ressource suivie, minutes déjà acquises au départ, secondes depuis.
+    const chronos = { gauche: { url: null, base: 0, sec: 0 }, droite: { url: null, base: 0, sec: 0 } };
+    const minutesDe = c => Math.min(c.base + c.sec / 60, 30);
+
+    function demarrerChrono(side, url) {
+        sauverChrono(side);
+        chronos[side] = { url, base: lireJSON(XP_TIME_REWARDED)[url] || 0, sec: 0 };
+    }
+
+    // Enregistre les minutes acquises (passages de moins de 30 s ignorés).
+    function sauverChrono(side) {
+        const c = chronos[side];
+        if (!c.url || c.sec < 30) return;
+        const r = lireJSON(XP_TIME_REWARDED);
+        const total = minutesDe(c);
+        if (total > (r[c.url] || 0)) { r[c.url] = total; ecrireJSON(XP_TIME_REWARDED, r); }
+        c.base = total;
+        c.sec = 0;
+    }
+
     function tickZone(side) {
-        const zone = zoneTimers[side];
-        if (!zone.url) return;
-
-        // Ne pas compter si l'onglet est en arrière-plan
-        if (document.visibilityState !== 'visible') return;
-
-        zone.sec += 1;
+        const c = chronos[side];
+        if (!c.url || document.visibilityState !== 'visible' || !zoneVisible(side)) return;
+        c.sec += 1;
         addTimeTotalSec(1);
 
-        const elapsedMin = zone.sec / 60;
-        const rewarded   = loadTimeRewarded();
-        const alreadyMin = rewarded[zone.url] || 0;
-        const totalMin   = Math.min(alreadyMin + elapsedMin, 30);
-
-        // XP déjà accordé pour cette ressource (sessions précédentes)
-        let xpAlready = 0;
-        for (const tier of XP_TIME_TIERS) {
-            if (alreadyMin >= tier.min) xpAlready = tier.xp;
-        }
-        // XP correspondant au nouveau total
-        let xpNew = 0;
-        for (const tier of XP_TIME_TIERS) {
-            if (totalMin >= tier.min) xpNew = tier.xp;
-        }
-
-        const xpToGain = xpNew - xpAlready;
-        if (xpToGain > 0) {
-            // Sauvegarder le nouveau total de minutes pour cette ressource
-            rewarded[zone.url] = totalMin;
-            saveTimeRewarded(rewarded);
-
-            gainXP(xpToGain, '⏱️ Temps de travail');
-
-            // Vérifier les badges temps
+        const total = minutesDe(c);
+        const r = lireJSON(XP_TIME_REWARDED);
+        const gain = xpDuPalier(total) - xpDuPalier(r[c.url] || 0);
+        if (gain > 0) {
+            r[c.url] = total;
+            ecrireJSON(XP_TIME_REWARDED, r);
+            gainXP(gain, '⏱️ Temps de travail');
             checkTimeBadgesBureau();
         }
     }
 
-    // Lance le timer de zone quand une iframe charge une nouvelle ressource
-    function startZoneTimer(side, url) {
-        const zone = zoneTimers[side];
-        // Sauvegarder le temps accumulé de la ressource précédente
-        if (zone.url && zone.sec > 0) {
-            saveZoneTime(zone.url, zone.sec);
-        }
-        zone.url = url;
-        zone.sec = 0;
-    }
-
-    // Sauvegarde le temps cumulé d'une ressource dans le localStorage global
-    function saveZoneTime(url, sec) {
-        if (sec < 30) return; // Ignorer les passages < 30 secondes
-        const rewarded  = loadTimeRewarded();
-        const alreadyMin = rewarded[url] || 0;
-        const addedMin   = sec / 60;
-        rewarded[url]    = Math.min(alreadyMin + addedMin, 30);
-        saveTimeRewarded(rewarded);
-        addTimeTotalSec(sec);
-    }
-
-    // Vérifier et attribuer les badges temps depuis bureau.html
     function checkTimeBadgesBureau() {
-        const totalSec = loadTimeTotalSec();
-        const totalMin = totalSec / 60;
-        const eb  = (function(){ try{ return JSON.parse(localStorage.getItem('mathenlarge_badges'))||{}; }catch(e){ return {}; } })();
-        const newB = (function(){ try{ return JSON.parse(localStorage.getItem('mathenlarge_badges_new'))||{}; }catch(e){ return {}; } })();
+        const totalMin = (parseInt(lire(XP_TIME_TOTAL_KEY)) || 0) / 60;
+        const eb   = lireJSON('mathenlarge_badges');
+        const newB = lireJSON('mathenlarge_badges_new');
         let changed = false;
+        const donner = id => { eb[id] = Date.now(); newB[id] = 1; changed = true; };
 
-        if (totalMin >= 10  && !eb['time_10min'])    { eb['time_10min']    = Date.now(); newB['time_10min']    = 1; changed = true; }
-        if (totalMin >= 60  && !eb['time_1h'])        { eb['time_1h']       = Date.now(); newB['time_1h']       = 1; changed = true; }
-        if (totalMin >= 300 && !eb['time_5h'])        { eb['time_5h']       = Date.now(); newB['time_5h']       = 1; changed = true; }
+        if (totalMin >= 10  && !eb['time_10min']) donner('time_10min');
+        if (totalMin >= 60  && !eb['time_1h'])    donner('time_1h');
+        if (totalMin >= 300 && !eb['time_5h'])    donner('time_5h');
+        const maxUne = Math.max(0, ...Object.values(lireJSON(XP_TIME_REWARDED)));
+        if (maxUne >= 30 && !eb['time_immersion']) donner('time_immersion');
 
-        const rewarded    = loadTimeRewarded();
-        const maxSingle   = Math.max(0, ...Object.values(rewarded));
-        if (maxSingle >= 30 && !eb['time_immersion']) { eb['time_immersion'] = Date.now(); newB['time_immersion'] = 1; changed = true; }
-
-        if (changed) {
-            try { localStorage.setItem('mathenlarge_badges', JSON.stringify(eb)); } catch(e) {}
-            try { localStorage.setItem('mathenlarge_badges_new', JSON.stringify(newB)); } catch(e) {}
-        }
+        if (changed) { ecrireJSON('mathenlarge_badges', eb); ecrireJSON('mathenlarge_badges_new', newB); }
     }
 
-    // Tick toutes les secondes pour les deux zones
-    setInterval(() => {
-        tickZone('gauche');
-        tickZone('droite');
-    }, 1000);
+    setInterval(() => { tickZone('gauche'); tickZone('droite'); }, 1000);
+    // « pagehide » est fiable aussi sur téléphone (contrairement à « beforeunload »)
+    window.addEventListener('pagehide', () => { sauverChrono('gauche'); sauverChrono('droite'); });
 
-    // Sauvegarde propre au départ de la page
-    window.addEventListener('beforeunload', () => {
-        for (const side of ['gauche', 'droite']) {
-            const zone = zoneTimers[side];
-            if (zone.url && zone.sec > 0) saveZoneTime(zone.url, zone.sec);
-        }
+    // ════════════════════════════════════════════════════
+    //   AFFICHAGE : onglets (téléphone), zone agrandie, inversion
+    // ════════════════════════════════════════════════════
+    const bureauBody = $('bureau-body');
+    let ongletActif  = 'gauche';
+    let zoneAgrandie = null;
+
+    function zoneVisible(side) {
+        if (ecranEtroit.matches) return side === ongletActif;
+        return !zoneAgrandie || zoneAgrandie === side;
+    }
+
+    function choisirOnglet(side) {
+        ongletActif = side;
+        document.body.classList.toggle('tab-gauche', side === 'gauche');
+        document.body.classList.toggle('tab-droite', side === 'droite');
+        document.querySelectorAll('.bureau-tab').forEach(t => {
+            t.setAttribute('aria-selected', String(t.dataset.side === side));
+        });
+    }
+    document.querySelectorAll('.bureau-tab').forEach(t => {
+        t.addEventListener('click', () => choisirOnglet(t.dataset.side));
     });
 
-    function loadProgress() {
-        try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch { return {}; }
-    }
-    function saveProgress(d) {
-        try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(d)); } catch {}
-    }
-    function loadXP() {
-        try { return parseInt(localStorage.getItem(XP_TOTAL_KEY)) || 0; } catch { return 0; }
-    }
-    function saveXP(v) {
-        try { localStorage.setItem(XP_TOTAL_KEY, String(v)); } catch {}
-    }
-    function addPendingXP(n) {
-        try {
-            const cur = parseInt(localStorage.getItem(XP_PENDING_KEY)) || 0;
-            localStorage.setItem(XP_PENDING_KEY, String(cur + n));
-        } catch {}
-    }
-    function loadRewarded() {
-        try { return JSON.parse(localStorage.getItem(XP_REWARDED_KEY)) || {}; } catch { return {}; }
-    }
-    function saveRewarded(d) {
-        try { localStorage.setItem(XP_REWARDED_KEY, JSON.stringify(d)); } catch {}
-    }
-    function normalizeUrl(url) { return url.replace(/^\.\//, '').toLowerCase().trim(); }
-
-    function getVisited(key) {
-        const p = loadProgress();
-        return p[key] || { lecon: [], exercices: [], exerciseurs: [] };
-    }
-
-    function markItemVisited(key, cat, url) {
-        const norm = normalizeUrl(url);
-        const p = loadProgress();
-        if (!p[key]) p[key] = { lecon: [], exercices: [], exerciseurs: [] };
-        if (!p[key][cat]) p[key][cat] = [];
-        if (!p[key][cat].includes(norm)) p[key][cat].push(norm);
-        saveProgress(p);
-    }
-
-    function isCatComplete(key, cat) {
-        const expected = (dataChapitres[key] || {})[cat] || [];
-        if (!expected.length) return false;
-        const seen = (getVisited(key)[cat] || []).map(normalizeUrl);
-        return expected.every(i => seen.includes(normalizeUrl(i.url)));
-    }
-
-    function isChapComplete(key) {
-        const data = dataChapitres[key] || {};
-        const cats = ['lecon','exercices','exerciseurs'].filter(c => (data[c] || []).length > 0);
-        return cats.length > 0 && cats.every(c => isCatComplete(key, c));
-    }
-
-    function gainXP(amount, msg) {
-        const old = loadXP();
-        saveXP(old + amount);
-        addPendingXP(amount);
-        showXPToast(amount, msg);
-        document.getElementById('header-xp-val').textContent = old + amount;
-    }
-
-    function checkAndRewardBonuses(key) {
-        const r = loadRewarded();
-        let bonus = 0;
-        ['lecon','exercices','exerciseurs'].forEach(cat => {
-            const k = key + ':cat:' + cat;
-            if (!r[k] && isCatComplete(key, cat)) { r[k] = 1; bonus += XP_CATEGORY; }
+    function agrandir(side) {
+        zoneAgrandie = (zoneAgrandie === side) ? null : side;
+        document.body.classList.toggle('max-gauche', zoneAgrandie === 'gauche');
+        document.body.classList.toggle('max-droite', zoneAgrandie === 'droite');
+        document.querySelectorAll('[data-action="agrandir"]').forEach(b => {
+            const actif = b.dataset.side === zoneAgrandie;
+            const quoi  = b.dataset.side === 'gauche' ? 'la leçon' : "l'exercice";
+            b.textContent = actif ? '⤡' : '⤢';
+            b.title = (actif ? 'Réduire ' : 'Agrandir ') + quoi;
+            b.setAttribute('aria-label', b.title);
         });
-        const kc = key + ':chap';
-        if (!r[kc] && isChapComplete(key)) { r[kc] = 1; bonus += XP_CHAPTER; }
-        if (bonus > 0) { saveRewarded(r); gainXP(bonus); }
+        reconstruireIframes();
     }
 
-    // Init XP header
-    document.getElementById('header-xp-val').textContent = loadXP();
+    function appliquerInversion(inverse) {
+        bureauBody.classList.toggle('inverse', inverse);
+        $('btn-swap').setAttribute('aria-pressed', String(inverse));
+    }
+    $('btn-swap').addEventListener('click', () => {
+        const inverse = !bureauBody.classList.contains('inverse');
+        appliquerInversion(inverse);
+        ecrire(CLE_INVERSE, inverse ? '1' : '0');
+        reconstruireIframes();
+    });
+
+    // Boutons « Changer » et « Agrandir » des barres de zone
+    document.querySelectorAll('.zone-btn[data-action]').forEach(b => {
+        b.addEventListener('click', () => {
+            if (b.dataset.action === 'choisir') ouvrirPicker(b.dataset.side);
+            else agrandir(b.dataset.side);
+        });
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && zoneAgrandie && !pickerOverlay.classList.contains('open')) agrandir(zoneAgrandie);
+    });
+
+    $('btn-quit').addEventListener('click', () => { window.location.href = 'index.html'; });
+    $('btn-menu').addEventListener('click', () => ouvrirPicker(ongletActif));
 
     // ════════════════════════════════════════════════════
-    //   TOAST XP
+    //   LISTES DE RESSOURCES
     // ════════════════════════════════════════════════════
-    let toastTimer = null;
-    function showXPToast(amount, msg) {
-        const toast = document.getElementById('xp-toast');
-        document.getElementById('toast-xp-val').textContent = '+' + amount;
-        document.getElementById('toast-msg').textContent = msg || 'XP gagnés !';
-        toast.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    const GROUPES = {
+        gauche: [{ cat: 'lecon', titre: '📖 Leçons', icon: '📖' }],
+        droite: [
+            { cat: 'exercices',   titre: '📝 Exercices',   icon: '📝' },
+            { cat: 'exerciseurs', titre: '⚙️ Exerciseurs', icon: '⚙️' },
+        ],
+    };
+
+    function creerItem(icon, nom, recherche, { vu = false, courant = false } = {}) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'picker-item' + (vu ? ' visited' : '') + (courant ? ' current' : '');
+        b.dataset.search = recherche.toLowerCase();
+        const i = document.createElement('span'); i.className = 'picker-item-icon'; i.textContent = icon;
+        const n = document.createElement('span'); n.className = 'picker-item-name'; n.textContent = nom;
+        const c = document.createElement('span'); c.className = 'picker-check'; c.textContent = '✓ Vu';
+        b.append(i, n, c);
+        return b;
+    }
+    function creerTitre(texte) {
+        const t = document.createElement('div');
+        t.className = 'picker-group-title';
+        t.textContent = texte;
+        return t;
     }
 
-    // ════════════════════════════════════════════════════
-    //   CHARGEMENT DANS UNE IFRAME
-    // ════════════════════════════════════════════════════
-    function loadInZone(side, url, label, cat) {
-        const iframeId = 'iframe-' + side;
-        const emptyId  = 'empty-' + side;
-        const titleId  = 'title-' + side;
-        const badgeId  = 'badge-' + side;
-
-        const iframe = document.getElementById(iframeId);
-        const empty  = document.getElementById(emptyId);
-
-        // Afficher l'iframe, cacher l'empty
-        empty.style.display  = 'none';
-        iframe.style.display = 'block';
-
-        // Cacher le bouton retour dans l'iframe (same-origin)
-        iframe.onload = function() {
-            try {
-                const doc = iframe.contentDocument || iframe.contentWindow.document;
-                if (!doc || !doc.body) return;
-
-                // Rendre le body focusable pour que le scroll fonctionne au survol
-                doc.body.setAttribute('tabindex', '-1');
-                doc.body.style.outline = 'none';
-
-                // Réduire le bouton retour — visible mais discret en mode bureau
-                const selectors = [
-                    '.btn-retour-flottant',
-                    'a[href="index.html"]',
-                    'a[href*="index.html"]',
-                    '.btn-retour', '.back-btn', '.btn-back',
-                    '.btn-home', '.nav-home', '.retour',
-                    '#btn-retour', '#back-btn', '#btnRetour', '#backBtn'
-                ];
-                const style = doc.createElement('style');
-                style.textContent = selectors.join(', ') + ` {
-                    transform: scale(0.78) !important;
-                    transform-origin: top left !important;
-                    opacity: 0.6 !important;
-                    transition: opacity 0.2s, transform 0.2s !important;
-                }` + ' ' + selectors.map(s => s+':hover').join(', ') + ` {
-                    opacity: 1 !important;
-                    transform: scale(0.85) !important;
-                }`;
-                (doc.head || doc.documentElement).appendChild(style);
-
-                // Intercepter les clics sur le bouton Menu :
-                // ouvre le picker du bureau dans la zone correspondante
-                // (gauche si l'iframe est à gauche, droite sinon)
-                doc.querySelectorAll(selectors.join(', ')).forEach(function(el) {
-                    el.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        try {
-                            // Déterminer dans quelle zone se trouve cette iframe
-                            const iframeEl = iframe; // closure sur l'iframe courante
-                            const side = iframeEl.id === 'iframe-gauche' ? 'gauche' : 'droite';
-                            if (typeof window.parent.ouvrirPickerBureau === 'function') {
-                                window.parent.ouvrirPickerBureau(side);
-                            }
-                        } catch(err) {}
-                    });
+    // Remplit un conteneur avec les leçons (gauche) ou les exercices (droite)
+    // du chapitre courant. Renvoie le nombre de ressources.
+    function remplirListe(conteneur, side, apresChoix) {
+        conteneur.textContent = '';
+        const visited = getVisited(chapKey);
+        const groupes = GROUPES[side].filter(g => (chapData[g.cat] || []).length);
+        let total = 0;
+        groupes.forEach(g => {
+            if (groupes.length > 1) conteneur.appendChild(creerTitre(g.titre));
+            const seen = (visited[g.cat] || []).map(normalizeUrl);
+            chapData[g.cat].forEach(item => {
+                const el = creerItem(g.icon, item.n, item.n, {
+                    vu: seen.includes(normalizeUrl(item.url)),
+                    courant: zones[side].url === item.url,
                 });
+                el.addEventListener('click', () => {
+                    chargerZone(side, item.url, item.n, g.cat);
+                    if (apresChoix) apresChoix();
+                });
+                conteneur.appendChild(el);
+                total++;
+            });
+        });
+        return total;
+    }
 
-            } catch(e) {
-                // Cross-origin — silencieux
-            }
-        };
+    function afficherVide(side) {
+        const n = remplirListe($('liste-' + side), side);
+        const quoi = side === 'gauche' ? 'une leçon' : 'un exercice';
+        $('empty-text-' + side).textContent = n
+            ? 'Choisis ' + quoi + ' :'
+            : (side === 'gauche' ? 'Aucune leçon' : 'Aucun exercice') + ' pour ce chapitre.';
+    }
 
+    // ════════════════════════════════════════════════════
+    //   CHARGEMENT DANS UNE ZONE
+    // ════════════════════════════════════════════════════
+    const zones = { gauche: { url: null }, droite: { url: null } };
+
+    // Sélecteurs des boutons « retour / menu » des pages du site
+    const SELECTEURS_RETOUR = [
+        '.btn-retour-flottant', 'a[href="index.html"]', 'a[href*="index.html"]',
+        '.btn-retour', '.back-btn', '.btn-back', '.btn-home', '.nav-home', '.retour',
+        '#btn-retour', '#back-btn', '#btnRetour', '#backBtn'
+    ].join(', ');
+
+    function preparerPage(iframe, side) {
+        try {
+            const doc = iframe.contentDocument;
+            if (!doc || !doc.body) return;
+
+            // Corps focusable : la molette fait défiler la page survolée
+            doc.body.setAttribute('tabindex', '-1');
+            doc.body.style.outline = 'none';
+
+            // Bouton retour : discret, et il ouvre le choix du Bureau
+            const style = doc.createElement('style');
+            style.textContent =
+                SELECTEURS_RETOUR + '{transform:scale(0.78)!important;transform-origin:top left!important;opacity:0.6!important;transition:opacity .2s,transform .2s!important}' +
+                SELECTEURS_RETOUR.split(', ').map(s => s + ':hover').join(', ') + '{opacity:1!important;transform:scale(0.85)!important}';
+            (doc.head || doc.documentElement).appendChild(style);
+
+            doc.querySelectorAll(SELECTEURS_RETOUR).forEach(el => {
+                el.addEventListener('click', e => { e.preventDefault(); ouvrirPicker(side); });
+            });
+        } catch (e) {
+            // Page d'une autre origine : rien à adapter
+        }
+    }
+
+    // options.auto : chargée automatiquement (ni XP, ni « vu »)
+    function chargerZone(side, url, label, cat, options = {}) {
+        const iframe = $('iframe-' + side);
+        $('empty-' + side).hidden = true;
+        iframe.hidden = false;
+        iframe.onload = () => preparerPage(iframe, side);
         iframe.src = url;
 
-        // Démarrer le chrono pour cette zone
-        startZoneTimer(side, normalizeUrl(url));
+        zones[side].url = url;
+        demarrerChrono(side, normalizeUrl(url));
+        $('title-' + side).textContent = label || url;
+        document.querySelector('[data-action="choisir"][data-side="' + side + '"]').hidden = false;
 
-        // Titre dans la barre
-        document.getElementById(titleId).textContent = label || url;
+        const badge = $('badge-' + side);
+        badge.classList.toggle('show', !options.auto && !!(chapKey && cat));
+        if (!options.auto) {
+            recompenserOuverture(cat, url);
+            choisirOnglet(side);
+        }
 
-        // Vérifier si déjà vu
-        const isNew = chapKey && cat && !getVisited(chapKey)[cat]?.includes(normalizeUrl(url));
-
-        if (chapKey && cat) {
-            markItemVisited(chapKey, cat, url);
-            const badge = document.getElementById(badgeId);
-            badge.classList.add('show');
-
-            if (isNew) {
-                gainXP(XP_ITEM);
-                checkAndRewardBonuses(chapKey);
-            }
+        // Un exercice ouvert sans leçon à côté : la leçon du chapitre vient se placer seule
+        // (de préférence la leçon elle-même plutôt qu'une activité ou des rappels)
+        if (side === 'droite' && !zones.gauche.url && (chapData.lecon || []).length) {
+            const lecon = chapData.lecon.find(i => /^(le[çc]on|chapitre)/i.test(i.n)) || chapData.lecon[0];
+            chargerZone('gauche', lecon.url, lecon.n, 'lecon', { auto: true });
         }
     }
 
     // ════════════════════════════════════════════════════
-    //   CHARGEMENT INITIAL SELON LES PARAMS URL
+    //   FENÊTRE DE CHOIX : ressources du chapitre, ou chapitres
     // ════════════════════════════════════════════════════
+    const pickerOverlay = $('bureau-picker-overlay');
+    const pickerList    = $('picker-list');
+    const pickerSearch  = $('picker-search');
+    let   pickerCible   = 'droite';
 
-    if (typeParam === 'lecon' && fileUrl) {
-        // Trouver le nom de la leçon
-        const leconItem = (chapData.lecon || []).find(i => i.url === fileUrl);
-        loadInZone('gauche', fileUrl, leconItem ? leconItem.n : fileUrl, 'lecon');
-    } else if (typeParam === 'exo' && fileUrl) {
-        // Trouver le nom de l'exercice
-        const exoItem = [
-            ...(chapData.exercices || []),
-            ...(chapData.exerciseurs || [])
-        ].find(i => i.url === fileUrl);
-        loadInZone('droite', fileUrl, exoItem ? exoItem.n : fileUrl,
-            (chapData.exerciseurs || []).some(i => i.url === fileUrl) ? 'exerciseurs' : 'exercices');
+    function ajouterAucunResultat(texte, visible) {
+        const d = document.createElement('div');
+        d.className = 'picker-no-results';
+        d.textContent = texte;
+        d.hidden = !visible;
+        pickerList.appendChild(d);
     }
 
-    // ════════════════════════════════════════════════════
-    //   PICKER UNIVERSEL — ouvre un sélecteur pour gauche ou droite
-    // ════════════════════════════════════════════════════
-    const pickerOverlay = document.getElementById('bureau-picker-overlay');
-    const pickerList    = document.getElementById('picker-list');
-    const pickerTitle   = document.getElementById('picker-title');
-    let   pickerTargetSide = 'droite'; // zone cible courante
-
-    // Barre de recherche du picker
-    const pickerSearch = document.getElementById('picker-search');
-    pickerSearch.addEventListener('input', () => {
-        const q = pickerSearch.value.trim().toLowerCase();
-        pickerList.querySelectorAll('.picker-item').forEach(el => {
-            const text = el.querySelector('span:last-of-type')?.textContent.toLowerCase() || '';
-            el.style.display = text.includes(q) ? '' : 'none';
-        });
-        // Cacher les group-titles si tous leurs items sont cachés
-        pickerList.querySelectorAll('.picker-group-title').forEach(title => {
-            let next = title.nextElementSibling;
-            let hasVisible = false;
-            while (next && !next.classList.contains('picker-group-title')) {
-                if (next.style.display !== 'none') hasVisible = true;
-                next = next.nextElementSibling;
-            }
-            title.style.display = hasVisible ? '' : 'none';
-        });
-        // Message si aucun résultat
-        const noRes = pickerList.querySelector('.picker-no-results');
-        const anyVisible = [...pickerList.querySelectorAll('.picker-item')].some(e => e.style.display !== 'none');
-        if (noRes) noRes.style.display = anyVisible ? 'none' : '';
-    });
-
-    function makePickerItem(icon, name, onClickFn, isVis) {
-        const el = document.createElement('div');
-        el.className = 'picker-item' + (isVis ? ' visited' : '');
-        el.innerHTML = `<span class="picker-item-icon">${icon}</span><span>${name}</span><span class="picker-check">✓ Vu</span>`;
-        el.addEventListener('click', onClickFn);
-        return el;
+    function montrerPicker() {
+        pickerSearch.value = '';
+        pickerOverlay.classList.add('open');
+        pickerList.scrollTop = 0;
+        // Sur téléphone, on n'ouvre pas le clavier d'office
+        if (!ecranEtroit.matches) setTimeout(() => pickerSearch.focus(), 50);
     }
 
     function ouvrirPicker(side) {
-        pickerTargetSide = side;
-        pickerList.innerHTML = '';
-        pickerSearch.value = '';
-        const visited = getVisited(chapKey);
-
-        if (side === 'gauche') {
-            pickerTitle.textContent = '📖 Choisir une leçon';
-            const items = chapData.lecon || [];
-            if (!items.length) {
-                pickerList.innerHTML = '<div class="picker-no-results">Aucune leçon disponible pour ce chapitre.</div>';
-            } else {
-                const seen = (visited['lecon'] || []).map(normalizeUrl);
-                items.forEach(item => {
-                    const isVis = seen.includes(normalizeUrl(item.url));
-                    pickerList.appendChild(makePickerItem('📖', item.n, () => {
-                        loadInZone('gauche', item.url, item.n, 'lecon');
-                        pickerOverlay.classList.remove('open');
-                    }, isVis));
-                });
-            }
-        } else {
-            pickerTitle.textContent = '📝 Choisir un exercice';
-            const sections = [
-                { cat: 'exercices',   label: '📝 Exercices',   icon: '📝' },
-                { cat: 'exerciseurs', label: '⚙️ Exerciseurs', icon: '⚙️' },
-            ];
-            let hasAny = false;
-            sections.forEach(({ cat, label, icon }) => {
-                const items = chapData[cat] || [];
-                if (!items.length) return;
-                hasAny = true;
-                const titleEl = document.createElement('div');
-                titleEl.className = 'picker-group-title';
-                titleEl.textContent = label;
-                pickerList.appendChild(titleEl);
-                const seen = (visited[cat] || []).map(normalizeUrl);
-                items.forEach(item => {
-                    const isVis = seen.includes(normalizeUrl(item.url));
-                    pickerList.appendChild(makePickerItem(icon, item.n, () => {
-                        loadInZone('droite', item.url, item.n, cat);
-                        pickerOverlay.classList.remove('open');
-                    }, isVis));
-                });
-            });
-            if (!hasAny) {
-                pickerList.innerHTML = '<div class="picker-no-results">Aucun exercice disponible pour ce chapitre.</div>';
-            }
-        }
-        // Ajouter div no-results caché (pour le filtre recherche)
-        if (!pickerList.querySelector('.picker-no-results')) {
-            const noRes = document.createElement('div');
-            noRes.className = 'picker-no-results';
-            noRes.textContent = 'Aucun résultat pour cette recherche.';
-            noRes.style.display = 'none';
-            pickerList.appendChild(noRes);
-        }
-
-        pickerOverlay.classList.add('open');
-        setTimeout(() => pickerSearch.focus(), 50);
+        pickerCible = side;
+        $('picker-title').textContent = side === 'gauche' ? '📖 Choisir une leçon' : '📝 Choisir un exercice';
+        $('picker-chap').hidden = false;
+        $('picker-chap-name').textContent = nomChapitre(chapKey) || '—';
+        pickerList.textContent = '';
+        const n = remplirListe(pickerList, side, fermerPicker);
+        ajouterAucunResultat(n ? 'Aucun résultat pour cette recherche.'
+                               : (side === 'gauche' ? 'Aucune leçon' : 'Aucun exercice') + ' pour ce chapitre.', !n);
+        montrerPicker();
     }
 
-    // Exposé globalement pour que les iframes puissent l'appeler via window.parent
+    function ouvrirChoixChapitre() {
+        $('picker-title').textContent = '📚 Choisir un chapitre';
+        $('picker-chap').hidden = true;
+        pickerList.textContent = '';
+        let groupe = null;
+        let courant = null;
+        chapitres.forEach(c => {
+            if (c.nivLabel !== groupe) { groupe = c.nivLabel; pickerList.appendChild(creerTitre(groupe)); }
+            const el = creerItem('📚', c.chap, c.chap + ' ' + c.nivLabel, { courant: c.key === chapKey });
+            el.addEventListener('click', () => { changerChapitre(c.key); ouvrirPicker(pickerCible); });
+            pickerList.appendChild(el);
+            if (c.key === chapKey) courant = el;
+        });
+        ajouterAucunResultat('Aucun chapitre trouvé.', false);
+        montrerPicker();
+        if (courant) courant.scrollIntoView({ block: 'center' });
+    }
+
+    function fermerPicker() { pickerOverlay.classList.remove('open'); }
+
+    // Recherche : filtre les éléments, masque les titres de groupe vides
+    pickerSearch.addEventListener('input', () => {
+        const q = pickerSearch.value.trim().toLowerCase();
+        let titre = null, titreVisible = false, unVisible = false;
+        const fermerGroupe = () => { if (titre) titre.hidden = !titreVisible; };
+        [...pickerList.children].forEach(el => {
+            if (el.classList.contains('picker-group-title')) {
+                fermerGroupe();
+                titre = el; titreVisible = false;
+            } else if (el.classList.contains('picker-item')) {
+                const ok = el.dataset.search.includes(q);
+                el.hidden = !ok;
+                if (ok) { titreVisible = true; unVisible = true; }
+            }
+        });
+        fermerGroupe();
+        const vide = pickerList.querySelector('.picker-no-results');
+        if (vide && pickerList.querySelector('.picker-item')) vide.hidden = unVisible;
+    });
+    pickerSearch.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            const premier = [...pickerList.querySelectorAll('.picker-item')].find(el => !el.hidden);
+            if (premier) premier.click();
+        }
+    });
+
+    $('picker-chap-btn').addEventListener('click', ouvrirChoixChapitre);
+    $('picker-close').addEventListener('click', fermerPicker);
+    pickerOverlay.addEventListener('click', e => { if (e.target === pickerOverlay) fermerPicker(); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && pickerOverlay.classList.contains('open')) fermerPicker();
+    });
+
+    // Les pages chargées peuvent ouvrir ce choix via window.parent
     window.ouvrirPickerBureau = ouvrirPicker;
 
-    // Boutons + des zones vides
-    document.getElementById('btn-add-gauche').addEventListener('click', () => ouvrirPicker('gauche'));
-    document.getElementById('btn-add-droite').addEventListener('click', () => ouvrirPicker('droite'));
-
-    // Fermeture picker
-    document.getElementById('picker-close').addEventListener('click', () => pickerOverlay.classList.remove('open'));
-    pickerOverlay.addEventListener('click', (e) => { if (e.target === pickerOverlay) pickerOverlay.classList.remove('open'); });
-
     // ════════════════════════════════════════════════════
-    //   RESIZER — redimensionnement horizontal
+    //   SÉPARATEUR (souris, doigt, clavier) — position mémorisée
     // ════════════════════════════════════════════════════
-    const resizer   = document.getElementById('resizer');
-    const zoneLeft  = document.getElementById('zone-gauche');
-    const zoneRight = document.getElementById('zone-droite');
-    const body      = document.getElementById('bureau-body');
+    const resizer = $('resizer');
+    let split = 50;
 
-    let isDragging = false;
+    function appliquerSplit(p) {
+        split = Math.max(15, Math.min(85, p));
+        bureauBody.style.setProperty('--split', split + '%');
+        resizer.setAttribute('aria-valuenow', String(Math.round(split)));
+    }
 
-    resizer.addEventListener('mousedown', (e) => {
-        isDragging = true;
-        resizer.classList.add('dragging');
-        document.body.style.cursor = 'col-resize';
-        document.body.style.userSelect = 'none';
-        // Couvrir les iframes pendant le drag pour ne pas perdre les events
-        document.querySelectorAll('.zone-iframe').forEach(f => f.style.pointerEvents = 'none');
-        e.preventDefault();
-    });
-
-    document.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        const bodyRect = body.getBoundingClientRect();
-        const leftPct  = Math.max(15, Math.min(85, (e.clientX - bodyRect.left) / bodyRect.width * 100));
-        zoneLeft.style.flex  = 'none';
-        zoneRight.style.flex = 'none';
-        zoneLeft.style.width  = leftPct + '%';
-        zoneRight.style.width = (100 - leftPct) + '%';
-    });
-
-    function rebuildIframeLayer(iframe) {
-        if (!iframe || iframe.getAttribute('src') === 'about:blank') return;
-        // Masquer/réafficher force le navigateur à reconstruire le compositing
-        // layer de l'iframe, ce qui recalcule les zones de scroll/hit-test
-        requestAnimationFrame(() => {
-            iframe.style.visibility = 'hidden';
+    // Masquer/réafficher force le navigateur à recalculer les zones de
+    // défilement des iframes après un changement de taille.
+    function reconstruireIframes() {
+        document.querySelectorAll('.zone-iframe').forEach(f => {
+            if (f.hidden) return;
             requestAnimationFrame(() => {
-                iframe.style.visibility = '';
+                f.style.visibility = 'hidden';
+                requestAnimationFrame(() => { f.style.visibility = ''; });
             });
         });
     }
 
-    function stopDrag() {
-        if (!isDragging) return;
-        isDragging = false;
-        resizer.classList.remove('dragging');
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
-        document.querySelectorAll('.zone-iframe').forEach(f => f.style.pointerEvents = '');
-        // Reconstruire les layers des deux iframes après resize
-        document.querySelectorAll('.zone-iframe').forEach(f => rebuildIframeLayer(f));
-    }
-
-    document.addEventListener('mouseup', stopDrag);
-    // Si la souris quitte la fenêtre pendant le drag, on stoppe proprement
-    document.addEventListener('mouseleave', stopDrag);
-
-    // Touch support pour mobile
-    resizer.addEventListener('touchstart', (e) => {
-        isDragging = true;
+    let glisse = false;
+    resizer.addEventListener('pointerdown', e => {
+        glisse = true;
+        resizer.setPointerCapture(e.pointerId);
+        document.body.classList.add('dragging');
         e.preventDefault();
-    }, { passive: false });
+    });
+    resizer.addEventListener('pointermove', e => {
+        if (!glisse) return;
+        const r = bureauBody.getBoundingClientRect();
+        const p = (e.clientX - r.left) / r.width * 100;
+        appliquerSplit(bureauBody.classList.contains('inverse') ? 100 - p : p);
+    });
+    function finGlisse() {
+        if (!glisse) return;
+        glisse = false;
+        document.body.classList.remove('dragging');
+        ecrire(CLE_SPLIT, String(Math.round(split)));
+        reconstruireIframes();
+    }
+    resizer.addEventListener('pointerup', finGlisse);
+    resizer.addEventListener('pointercancel', finGlisse);
+    resizer.addEventListener('lostpointercapture', finGlisse);
 
-    document.addEventListener('touchmove', (e) => {
-        if (!isDragging) return;
-        const touch = e.touches[0];
-        const bodyRect = body.getBoundingClientRect();
-        const leftPct  = Math.max(15, Math.min(85, (touch.clientX - bodyRect.left) / bodyRect.width * 100));
-        zoneLeft.style.flex  = 'none';
-        zoneRight.style.flex = 'none';
-        zoneLeft.style.width  = leftPct + '%';
-        zoneRight.style.width = (100 - leftPct) + '%';
-    }, { passive: true });
+    resizer.addEventListener('dblclick', () => {
+        appliquerSplit(50);
+        ecrire(CLE_SPLIT, '50');
+        reconstruireIframes();
+    });
+    resizer.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const sens = (e.key === 'ArrowRight' ? 1 : -1) * (bureauBody.classList.contains('inverse') ? -1 : 1);
+        appliquerSplit(split + 5 * sens);
+        ecrire(CLE_SPLIT, String(Math.round(split)));
+    });
+    resizer.setAttribute('aria-valuemin', '15');
+    resizer.setAttribute('aria-valuemax', '85');
 
-    document.addEventListener('touchend', () => { isDragging = false; });
+    // Passage ordinateur ↔ téléphone (rotation, fenêtre redimensionnée)
+    ecranEtroit.addEventListener('change', () => {
+        if (zoneAgrandie) agrandir(zoneAgrandie);
+        reconstruireIframes();
+    });
+
+    // ════════════════════════════════════════════════════
+    //   DÉMARRAGE
+    // ════════════════════════════════════════════════════
+    appliquerSplit(parseFloat(lire(CLE_SPLIT)) || 50);
+    appliquerInversion(lire(CLE_INVERSE) === '1');
+
+    const chapDemande = params.get('chap') || '';
+    changerChapitre(dataChapitres[chapDemande] || chapitres.some(c => c.key === chapDemande)
+        ? chapDemande
+        : (chapitres[0] ? chapitres[0].key : ''));
+
+    if (fileUrl && (typeParam === 'lecon' || typeParam === 'exo')) {
+        if (typeParam === 'lecon') {
+            const item = (chapData.lecon || []).find(i => i.url === fileUrl);
+            chargerZone('gauche', fileUrl, item ? item.n : fileUrl, 'lecon');
+        } else {
+            const estExerciseur = (chapData.exerciseurs || []).some(i => i.url === fileUrl);
+            const item = [...(chapData.exercices || []), ...(chapData.exerciseurs || [])].find(i => i.url === fileUrl);
+            chargerZone('droite', fileUrl, item ? item.n : fileUrl, estExerciseur ? 'exerciseurs' : 'exercices');
+        }
+    }
 
 }); // fin DOMContentLoaded
 </script>

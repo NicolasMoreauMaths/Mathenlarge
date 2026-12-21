@@ -1573,9 +1573,6 @@
         @media (max-width: 768px) {
             :root { --sidebar-w: 270px; }
 
-            /* Mode Bureau non disponible sur mobile */
-            .bureau-toggle-wrap { display: none !important; }
-
             nav {
                 transform: translateX(-100%);
                 box-shadow: none;
@@ -2962,7 +2959,7 @@
         </div>
 
         <!-- MODE BUREAU TOGGLE -->
-        <label class="bureau-toggle-wrap" id="bureauToggleWrap" title="Ouvrir les ressources en mode split-screen">
+        <label class="bureau-toggle-wrap" id="bureauToggleWrap" title="Ouvrir la leçon et l'exercice ensemble">
             <span class="bureau-toggle-icon" aria-hidden="true">🖥️</span>
             <span class="bureau-toggle-label">
                 <strong>Mode Bureau</strong>
@@ -4231,11 +4228,16 @@
         const status = document.getElementById('bureauToggleStatus');
         if (!toggle) return;
 
+        // Ordinateur : côte à côte. Téléphone : deux onglets.
+        const ecranEtroit = window.matchMedia('(max-width: 768px)');
         function applyBureauState(active) {
             toggle.checked = active;
             if (wrap)   wrap.classList.toggle('active', active);
-            if (status) status.textContent = active ? 'Activé — Split-Screen' : 'Désactivé';
+            if (status) status.textContent = !active ? 'Désactivé'
+                : ecranEtroit.matches ? 'Activé — Onglets leçon / exercice'
+                : 'Activé — Leçon et exercice côte à côte';
         }
+        ecranEtroit.addEventListener('change', () => applyBureauState(toggle.checked));
 
         // Restaurer l'état sauvegardé
         try {
