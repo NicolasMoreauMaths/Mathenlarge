@@ -42,6 +42,35 @@
     et: 1, ou: 1, le: 1, la: 1, les: 1, de: 1, un: 1, une: 1, oui: 1, non: 1, si: 1
   };
 
+  /* ---------- Police des lettres mathématiques ----------
+   * Seules les lettres 𝑎…𝑧 (et ℎ) utilisent cette police (unicode-range) : le reste du champ
+   * garde sa police. Cambria Math si l'appareil l'a (Windows, Office), sinon la police
+   * mathématique du site (italique de KaTeX, comme dans les leçons), gardée hors ligne. */
+  var BASE = (function () {
+    var sc = document.currentScript && document.currentScript.src;
+    return sc ? sc.replace(/saisie-maths\.js(\?.*)?$/, '') : '';
+  })();
+  var NOM_POLICE = 'MEL Saisie Maths';
+  try {
+    var css = document.createElement('style');
+    var plage = 'unicode-range:U+210E,U+1D44E-1D467;';
+    css.textContent =
+      "@font-face{font-family:'" + NOM_POLICE + "';font-style:normal;font-weight:100 550;" + plage +
+      "src:local('Cambria Math'),local('CambriaMath'),url('" + BASE + "polices/saisie-maths-italique.woff2') format('woff2');font-display:swap}" +
+      "@font-face{font-family:'" + NOM_POLICE + "';font-style:normal;font-weight:551 900;" + plage +
+      "src:local('Cambria Math'),local('CambriaMath'),url('" + BASE + "polices/saisie-maths-gras.woff2') format('woff2');font-display:swap}";
+    (document.head || document.documentElement).appendChild(css);
+  } catch (e) {}
+  var POLICE_POSEE = typeof WeakSet === 'function' ? new WeakSet() : null;
+  function poserPolice(el) {
+    if (!POLICE_POSEE || POLICE_POSEE.has(el)) return;
+    POLICE_POSEE.add(el);
+    try {
+      var ff = getComputedStyle(el).fontFamily || 'inherit';
+      if (ff.indexOf(NOM_POLICE) < 0) el.style.fontFamily = "'" + NOM_POLICE + "', " + ff;
+    } catch (e) {}
+  }
+
   /* ---------- Quels champs ? ---------- */
   function eligible(el) {
     var t = (el.getAttribute('type') || 'text').toLowerCase();
@@ -130,7 +159,11 @@
       return eligible(this) ? versAscii(v) : v;
     },
     set: function (v) {
-      if (eligible(this) && v != null && v !== '') ecrire.call(this, versMaths(versAscii(String(v)), this));
+      if (eligible(this) && v != null && v !== '') {
+        var m = versMaths(versAscii(String(v)), this);
+        ecrire.call(this, m);
+        if (/[\uD835\u210E]/.test(m)) poserPolice(this);
+      }
       else ecrire.call(this, v);
     }
   });
@@ -145,6 +178,7 @@
   function mettreEnForme(el) {
     if (!eligible(el)) return;
     var vu = lire.call(el);
+    if (vu && /[\uD835\u210E]/.test(vu)) poserPolice(el);
     if (!vu) return;
     var neuf = versMaths(versAscii(vu), el);
     if (neuf === vu) return;
@@ -152,6 +186,7 @@
     var deb = null, fin = null;
     try { if (actif) { deb = nbCar(vu.slice(0, el.selectionStart)); fin = nbCar(vu.slice(0, el.selectionEnd)); } } catch (e) {}
     ecrire.call(el, neuf);
+    if (/[\uD835\u210E]/.test(neuf)) poserPolice(el);
     if (deb != null) {
       try { el.setSelectionRange(indexDuCar(neuf, deb), indexDuCar(neuf, fin)); } catch (e) {}
     }
