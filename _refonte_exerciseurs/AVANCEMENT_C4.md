@@ -16,4 +16,4 @@ Calculs d'origine gardés (pas de variation aléatoire, comme C3) ; coloriage à
 | 5eme_ch18_exerciseur2 | à faire | | |
 | 5eme_ch19_exerciseur2 | à faire | | |
 | 4eme_ch4_exerciseur6 | FINI et testé | feutrine (pièces cousues) | mauvaises réponses : erreur de signe, facteur oublié, addition au lieu de multiplication, multiplication au lieu de division (les distracteurs « valeur proche » de l'ancien n'étaient pas des erreurs explicables) |
-| 4eme_ch9_exerciseur2 | à faire | | |
+| 4eme_ch9_exerciseur2 | FINI et testé | planche de BD (trame Ben-Day) | image 10×10 en cases 2×2 gardée → MOTEUR ÉTENDU v1.1 (C4/engine_k.js : PIXEL.k = taille de case, identique à v1 pour k = 3) ; indices « (pair) / (impair) » de l'ancien gardés sous la question |
