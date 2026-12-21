@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Réciproque &amp; Contraposée de Thalès — Exerciseur — 3ème</title>
+<title>Exerciseur : Réciproque &amp; Contraposée de Thalès — 3ème</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Réciproque &amp; Contraposée de Thalès — Exerciseur : exercice interactif de maths (Réciproque et contraposée du théorème de Thalès, 3ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Réciproque &amp; Contraposée de Thalès : exercice interactif de maths (Réciproque et contraposée du théorème de Thalès, 3ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/4eme_ch14_exerciseur1.html">
-<meta property="og:title" content="Réciproque &amp; Contraposée de Thalès — Exerciseur — 3ème">
-<meta property="og:description" content="Réciproque &amp; Contraposée de Thalès — Exerciseur : exercice interactif de maths (Réciproque et contraposée du théorème de Thalès, 3ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Réciproque &amp; Contraposée de Thalès — 3ème">
+<meta property="og:description" content="Réciproque &amp; Contraposée de Thalès : exercice interactif de maths (Réciproque et contraposée du théorème de Thalès, 3ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/4eme_ch14_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -199,6 +199,14 @@ input.cell.w{width:84px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+/* téléphone : calculatrice ancrée en bas de l'écran (au-dessus du bouton rond) */
+.calc-x{display:none}
+@media (max-width:700px){
+  #calc.on{display:grid;grid-template-columns:1fr auto;gap:6px;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;z-index:61;max-height:56vh;overflow:auto;padding:8px;box-shadow:0 -6px 26px rgba(0,0,0,.3)}
+  #calcD{margin-bottom:0}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:700;font-size:.88rem;cursor:pointer;white-space:nowrap}
+  #calc .keys{grid-column:1/-1;gap:5px}
+}
 </style>
 </head>
 <body>
@@ -294,7 +302,7 @@ input.cell.w{width:84px}
 
 <button id="calcBtn" aria-label="Calculatrice">🧮</button>
 <div id="calc" aria-label="Calculatrice">
-  <div id="calcD">0</div>
+  <div id="calcD">0</div><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button>
   <div class="keys">
     <button data-c="C">C</button><button data-c="B">⌫</button><button data-c="(">(</button><button data-c="/" class="op">÷</button>
     <button data-c="7">7</button><button data-c="8">8</button><button data-c="9">9</button><button data-c="*" class="op">×</button>
@@ -342,7 +350,17 @@ document.addEventListener('keydown', e => { if(e.key==='Escape'){ $('#help').cla
 /* ===== calculatrice ===== */
 let cexp='';
 const cd = $('#calcD');
-$('#calcBtn').onclick = () => $('#calc').classList.toggle('on');
+$('#calcBtn').onclick = () => { $('#calc').classList.toggle('on'); calcPad(true); };
+$('#calcX').onclick = () => { $('#calc').classList.remove('on'); calcPad(); $('#calcBtn').focus(); };
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question et les cases atteignables */
+const CALC_MQ = matchMedia('(max-width:700px)');
+function calcPad(scroll) {
+  const b = $('#calc'); const h = (CALC_MQ.matches && b.classList.contains('on') && b.getClientRects().length) ? Math.ceil(b.getBoundingClientRect().height) + 16 : 0;
+  document.body.style.paddingBottom = h ? h + 'px' : '';
+  if (scroll && h) { const L = [...document.querySelectorAll('main input:not([disabled])')].filter(i => i.getClientRects().length).map(i => i.getBoundingClientRect()); if (L.length) { const top = Math.min(...L.map(r => r.top)), bot = Math.max(...L.map(r => r.bottom)), lim = innerHeight - h, d = Math.min(bot + 10 - lim, top - 70); if (d > 0) scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
+}
+if (window.ResizeObserver) new ResizeObserver(() => calcPad()).observe($('#calc'));
+CALC_MQ.addEventListener && CALC_MQ.addEventListener('change', () => calcPad());
 $$('#calc [data-c]').forEach(b=>b.onclick=()=>{
   const c=b.dataset.c;
   if(c==='C') cexp=''; else if(c==='B') cexp=cexp.slice(0,-1);

@@ -659,6 +659,22 @@ function firstTry(path){return path.filter(p=>p.status==='success'&&!p.wasFail).
   const paint=()=>{b.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';};
   b.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mathenlarge-theme',t);}catch(e){}paint();};paint();})();
 
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#nxtBtn'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('header.top'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { attributes: true, attributeFilter: ['class'] });
+})();
 </script>
 </body>
 </html>

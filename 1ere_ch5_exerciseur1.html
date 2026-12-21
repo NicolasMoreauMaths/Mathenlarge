@@ -14,12 +14,12 @@
     document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
   })();
 </script>
-<title>Suites géométriques — Exerciseur interactif — 1erestc</title>
+<title>Exerciseur : Suites géométriques — 1ère | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Suites géométriques — Exerciseur interactif : exercice interactif de maths (Suites géométriques, 1erestc) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Suites géométriques : exercice interactif de maths (Suites géométriques, 1ère) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/1ere_ch5_exerciseur1.html">
-<meta property="og:title" content="Suites géométriques — Exerciseur interactif — 1erestc">
-<meta property="og:description" content="Suites géométriques — Exerciseur interactif : exercice interactif de maths (Suites géométriques, 1erestc) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Suites géométriques — 1ère | Mathenlarge">
+<meta property="og:description" content="Suites géométriques : exercice interactif de maths (Suites géométriques, 1ère) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/1ere_ch5_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -219,6 +219,20 @@ body{background-image:radial-gradient(circle,color-mix(in srgb,var(--acc) 9%,tra
 svg.plot .bar{fill:color-mix(in srgb,var(--col) 70%,transparent)}
 svg.plot .bar.hi{fill:var(--acc)}
 svg.plot .bv{fill:var(--ink);font-family:var(--mono);font-size:11px}
+/* téléphone : en-tête sur 2 lignes, calculatrice ancrée en bas de l'écran */
+.calc-x{display:none}
+@media (max-width:700px){
+  .topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.9rem;line-height:1.15;overflow-wrap:anywhere}
+  .topbar .ttl small{font-size:.6rem;letter-spacing:.03em}
+  .calc:not([hidden]){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;max-width:none;margin:0;max-height:56vh;overflow:auto;padding:8px;display:grid;grid-template-columns:1fr auto;gap:6px;box-shadow:0 -6px 26px rgba(0,0,0,.28)}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 .88rem var(--fontB);cursor:pointer;white-space:nowrap}
+  .calc-scr{min-height:46px;padding:4px 8px}
+  .calc-v{font-size:1.25rem}
+  .calc-keys{grid-column:1/-1;margin-top:0;gap:5px;grid-template-columns:repeat(5,1fr) .9fr}
+  .ck{min-height:40px;font-size:1rem}
+  .ck.eq{grid-column:6;grid-row:1/span 5}
+  .calc-help{display:none}
+}
 </style>
 </head>
 <body>
@@ -508,12 +522,22 @@ function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false,
 const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
 function calcInit() {
   const z = $('#calcZone');
-  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
   $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  $('#calcX').addEventListener('click', () => { CALC.open = false; calcShow(); $('#calcTg').focus(); });
+  if (window.ResizeObserver) new ResizeObserver(() => calcPad()).observe($('#calcBox'));
+  CALC_MQ.addEventListener && CALC_MQ.addEventListener('change', () => calcPad());
   z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
   CALC.s = calcNew(); calcDraw();
 }
-function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; }
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; calcPad(o); }
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question atteignable */
+const CALC_MQ = matchMedia('(max-width:700px)');
+function calcPad(scroll) {
+  const b = $('#calcBox'); const h = (CALC_MQ.matches && b && !b.hidden && b.getClientRects().length) ? Math.ceil(b.getBoundingClientRect().height) + 16 : 0;
+  document.body.style.paddingBottom = h ? h + 'px' : '';
+  if (scroll && h) { const t = $('#calcTg').getBoundingClientRect(), lim = innerHeight - h; if (t.bottom > lim) scrollBy({ top: t.bottom - lim + 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
 function calcHtml(s, cur) {
   const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
   const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');
@@ -720,6 +744,28 @@ const MODES = [
   }
 ];
 buildHome();
+</script>
+<script>
+/* téléphone : après une réponse, défilement doux pour montrer le retour (bravo / correction) et le bouton suivant */
+(function(){
+  const MQ=matchMedia('(max-width:700px)'), RM=matchMedia('(prefers-reduced-motion: reduce)');
+  const shown=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+  let was=false, lastFb='';
+  const FBSEL='#fb';
+  new MutationObserver(()=>{
+    const n=document.querySelector('#nextBtn'), v=shown(n);
+    if(v&&!was&&MQ.matches) requestAnimationFrame(()=>{
+      const f=[...document.querySelectorAll('#fb')].find(shown), nb=n.getBoundingClientRect(), fb=shown(f)?f.getBoundingClientRect():nb;
+      const top=Math.min(fb.top,nb.top), bot=Math.max(fb.bottom,nb.bottom);
+      const d=Math.min(bot+12-innerHeight, top-80);
+      if(d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'});
+    });
+    else if(!v&&MQ.matches){ const f=[...document.querySelectorAll(FBSEL)].find(shown), t=shown(f)?f.textContent:'';
+      if(t&&t!==lastFb) requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const d=Math.min(r.bottom+12-innerHeight, r.top-80); if(r.top>innerHeight-120&&d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'}); });
+      lastFb=t; }
+    was=v;
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
+})();
 </script>
 </body>
 </html>

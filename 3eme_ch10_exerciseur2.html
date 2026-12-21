@@ -149,6 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cb-del,.cb-clr{background:var(--kobg);color:var(--ko)}
 .cb-eq{background:var(--acc);color:var(--accink)}
 .cb-s2{grid-row:span 2}
+.cb-w2{grid-column:span 2}.cb-w3{grid-column:span 3}
 @media (max-width:820px){
   .wrap{grid-template-columns:1fr;gap:12px;padding:6px 8px}
   .top{padding:10px 10px 2px}.ttl .kick{display:none}.pillb .t{display:none}.pillb{padding:8px 11px}
@@ -158,6 +159,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 @media (max-width:380px){.qb{font-size:.98rem;padding:8px}.qb .lt{width:24px;height:24px}.tool{padding:8px 9px;font-size:.82rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* téléphone : calculatrice ancrée en bas de l'écran (non bloquante), bouton ✕ Fermer (passe mobile) */
+@media (max-width:700px){
+  #calcOverlay.show{inset:auto 0 0 0;background:transparent;pointer-events:none;padding:0 8px calc(8px + env(safe-area-inset-bottom));align-items:flex-end;z-index:90}
+  #calcOverlay .modal{pointer-events:auto;max-width:none;padding:8px;border-radius:14px;max-height:68vh;box-shadow:0 -4px 24px rgba(0,0,0,.35)}
+  #calcOverlay h2{display:none}
+  #calcOverlay .x{width:auto;height:36px;border-radius:10px;padding:0 12px;top:8px;right:8px;font-weight:800;font-size:.85rem}
+  #calcOverlay .x::after{content:" Fermer"}
+  #calcOverlay .c-mode{padding-right:96px;margin-bottom:6px;gap:4px}
+  #calcOverlay .c-mode button{padding:4px 10px}
+  #calcOverlay .c-mode span{font-size:.7rem;line-height:1.1}
+  #calcOverlay .c-disp{padding:4px 10px;margin-bottom:6px}
+  #calcOverlay .c-scr{font-size:1.3rem;line-height:1.2}
+  #calcOverlay .c-expr{font-size:.75rem}
+  #calcOverlay .c-grid{gap:4px}
+  #calcOverlay .cb{min-height:40px}
+}
 </style>
 </head>
 <body>
@@ -285,16 +303,16 @@ button{font:inherit;color:inherit;cursor:pointer}
       <button class="cb" onclick="cIn('5')">5</button>
       <button class="cb" onclick="cIn('6')">6</button>
       <button class="cb cb-op" onclick="cIn('*')">×</button>
-      <button class="cb cb-op cb-s2" onclick="cIn('+')">+</button>
+      <button class="cb cb-fn" onclick="cPM()">+/−</button>
+      <button class="cb cb-fn" onclick="cPct()">%</button>
       <button class="cb" onclick="cIn('1')">1</button>
       <button class="cb" onclick="cIn('2')">2</button>
       <button class="cb" onclick="cIn('3')">3</button>
       <button class="cb cb-op" onclick="cIn('-')">−</button>
-      <button class="cb cb-eq cb-s2" onclick="cEq()">=</button>
-      <button class="cb cb-s2" onclick="cIn('0')">0</button>
+      <button class="cb cb-op cb-w2" onclick="cIn('+')">+</button>
+      <button class="cb cb-w2" onclick="cIn('0')">0</button>
       <button class="cb" onclick="cIn('.')">,</button>
-      <button class="cb cb-fn" onclick="cPM()">+/−</button>
-      <button class="cb cb-fn" onclick="cPct()">%</button>
+      <button class="cb cb-eq cb-w3" onclick="cEq()">=</button>
     </div>
   </div>
 </div>
@@ -599,6 +617,14 @@ function cEq(){
   b.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mathenlarge-theme',t);}catch(e){}paint();};paint();})();
 buildGrid();
 
+</script>
+<script>
+/* téléphone : tant que la calculatrice est ouverte, le contenu garde une marge en dessous pour rester atteignable (calc-dock) */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)'),ov=document.getElementById('calcOverlay');if(!ov)return;
+  function sync(){var m=ov.querySelector('.modal');var v=(mq.matches&&ov.classList.contains('show'))?(m.offsetHeight+16)+'px':'';if(document.body.style.paddingBottom!==v)document.body.style.paddingBottom=v;}
+  new MutationObserver(sync).observe(ov,{attributes:true,attributeFilter:['class']});window.addEventListener('resize',sync);sync();
+})();
 </script>
 </body>
 </html>

@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Les Vecteurs — Exerciseur interactif — 2nde | Mathenlarge</title>
+<title>Exerciseur : Les Vecteurs — 2nde | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Les Vecteurs — Exerciseur interactif : exercice interactif de maths (Vecteurs, 2nde) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Les Vecteurs : exercice interactif de maths (Vecteurs, 2nde) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/2nde_ch8_exerciseur1.html">
-<meta property="og:title" content="Les Vecteurs — Exerciseur interactif — 2nde | Mathenlarge">
-<meta property="og:description" content="Les Vecteurs — Exerciseur interactif : exercice interactif de maths (Vecteurs, 2nde) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Les Vecteurs — 2nde | Mathenlarge">
+<meta property="og:description" content="Les Vecteurs : exercice interactif de maths (Vecteurs, 2nde) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/2nde_ch8_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -179,6 +179,25 @@ main{max-width:1120px;margin:0 auto;padding:18px 14px 60px}
   .ln{font-size:1.05rem}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* téléphone : titre sur deux lignes plutôt que tronqué par « … » (passe mobile) */
+@media (max-width:700px){
+  .brand{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-width:0;line-height:1.1;text-wrap:balance}
+  .brand *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+}
+@media (max-width:380px){
+  .brand{font-size:.95rem!important}
+  .brand small{font-size:.6rem!important;letter-spacing:.03em!important}
+}
+
+/* téléphone : calculatrice ancrée en bas de l'écran, bouton ✕ Fermer (passe mobile) */
+.calc-x{display:none}
+@media (max-width:700px){
+  #calc{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:90;margin:0!important;width:auto!important;max-width:none!important;max-height:58vh;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -4px 24px rgba(0,0,0,.35)}
+  #calc .calc-x{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:14px;left:14px;z-index:2;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;font:700 .85rem/1 system-ui,sans-serif;cursor:pointer}
+  #calc .scr{padding-left:104px!important;min-height:44px}
+  #calc .keys button{height:40px!important;min-height:40px!important}
+}
 </style>
 </head>
 <body>
@@ -514,6 +533,38 @@ function results(){
   <div class="actions"><button class="btn next" id="again" type="button">🔁 Rejouer la série</button><button class="btn ghost" id="dl" type="button">📄 Télécharger le bilan</button><button class="btn ghost" id="toHome" type="button">← Râtelier</button></div></div>`;
   $('#again').onclick=()=>start(S.m);$('#dl').onclick=download;$('#toHome').onclick=()=>{buildHome();show('home')};show('res')}
 buildHome();
+</script>
+<script>
+/* téléphone : calculatrice ancrée en bas ; le contenu garde une marge en dessous pour rester atteignable */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)');
+  function sync(){
+    var p=document.querySelector('#calc');
+    if(p&&!p.querySelector('.calc-x')){var x=document.createElement('button');x.type='button';x.className='calc-x';x.setAttribute('aria-label','Fermer la calculatrice');x.textContent='✕ Fermer';p.insertBefore(x,p.firstChild);}
+    var on=mq.matches&&p&&p.getClientRects().length>0&&(!p.checkVisibility||p.checkVisibility());
+    var v=on?(p.offsetHeight+16)+'px':'';
+    if(document.body.style.paddingBottom!==v)document.body.style.paddingBottom=v;
+  }
+  new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']});
+  window.addEventListener('resize',sync);
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.calc-x');if(!b)return;e.preventDefault();e.stopPropagation();var p=b.closest('#calc');p.classList.add('hidden');document.getElementById('calcBtn').classList.remove('on');sync();},true);
+  sync();
+})();
+</script>
+<script>
+/* téléphone : après une validation, si la correction apparaît sous l'écran, on la fait remonter en douceur (fbreveal, passe mobile) */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)'),rm=window.matchMedia('(prefers-reduced-motion: reduce)'),last=0,tm=0;
+  document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('[id*=calc],[class*=calc]'))return;if(e.target.closest('button,[role=button],.btn'))last=Date.now();},true);
+  function reveal(){
+    if(!mq.matches||Date.now()-last>1500)return;
+    var els=[].slice.call(document.querySelectorAll('#fb')).filter(function(x){return x.getClientRects().length&&x.textContent.trim().length>2;});
+    if(!els.length)return;var el=els[els.length-1],r=el.getBoundingClientRect(),H=window.innerHeight,top=80;
+    var d=Math.min(r.bottom+56-H,r.top-top);
+    if(d>0)window.scrollBy({top:d,behavior:rm.matches?'auto':'smooth'});
+  }
+  new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(reveal,80);}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+})();
 </script>
 </body>
 </html>

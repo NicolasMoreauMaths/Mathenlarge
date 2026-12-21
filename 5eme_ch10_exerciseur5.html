@@ -613,7 +613,7 @@ const PIXEL = {
      "pourquoi": "On peut le savoir : on dresse le tableau (ratio / nombres) et on compare les quotients."
     }
    ],
-   "corr": "<table class=\"ptab\"><tr><td>Ratio<\/td><td>3<\/td><td>4<\/td><\/tr><tr><td>Nombres<\/td><td>7<\/td><td>10<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Quotients<\/span><span>7 ÷ 3 = ≈ 2,33 &nbsp;et&nbsp; 10 ÷ 4 = 2,5<\/span><\/div><div class=\"ln\"><span class=\"lb\">Conclusion<\/span><span>quotients différents → <b>non<\/b>, 7 et 10 ne sont pas dans le ratio 3:4<\/span><\/div>"
+   "corr": "<table class=\"ptab\"><tr><td>Ratio<\/td><td>3<\/td><td>4<\/td><\/tr><tr><td>Nombres<\/td><td>7<\/td><td>10<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Quotients<\/span><span>7 ÷ 3 ≈ 2,33 &nbsp;et&nbsp; 10 ÷ 4 = 2,5<\/span><\/div><div class=\"ln\"><span class=\"lb\">Conclusion<\/span><span>quotients différents → <b>non<\/b>, 7 et 10 ne sont pas dans le ratio 3:4<\/span><\/div>"
   },
   {
    "q": "Mélange : 2 parts de sirop pour 8 parts d'eau.<br>Ratio simplifié ?",
@@ -853,7 +853,7 @@ const PIXEL = {
      "pourquoi": "On peut le savoir : on dresse le tableau (ratio / nombres) et on compare les quotients."
     }
    ],
-   "corr": "<table class=\"ptab\"><tr><td>Ratio<\/td><td>5<\/td><td>7<\/td><\/tr><tr><td>Nombres<\/td><td>15<\/td><td>22<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Quotients<\/span><span>15 ÷ 5 = 3 &nbsp;et&nbsp; 22 ÷ 7 = ≈ 3,14<\/span><\/div><div class=\"ln\"><span class=\"lb\">Conclusion<\/span><span>quotients différents → <b>non<\/b>, 15 et 22 ne sont pas dans le ratio 5:7<\/span><\/div>"
+   "corr": "<table class=\"ptab\"><tr><td>Ratio<\/td><td>5<\/td><td>7<\/td><\/tr><tr><td>Nombres<\/td><td>15<\/td><td>22<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Quotients<\/span><span>15 ÷ 5 = 3 &nbsp;et&nbsp; 22 ÷ 7 ≈ 3,14<\/span><\/div><div class=\"ln\"><span class=\"lb\">Conclusion<\/span><span>quotients différents → <b>non<\/b>, 15 et 22 ne sont pas dans le ratio 5:7<\/span><\/div>"
   }
  ],
  "rappel": "<p><b>Ratios<\/b> (leçon « Proportionnalité », partie Ratios) :<\/p>\n<p><b>Simplifier<\/b> : on divise <b>chaque terme<\/b> par un même nombre, progressivement, jusqu'à ce que les termes n'aient plus de diviseur commun.<br>\n÷ 2 : 20:12 → 10:6 &nbsp; ÷ 2 : 10:6 → 5:3.<\/p>\n<p><b>Vérifier si des nombres sont dans un ratio<\/b> : tableau (ratio / nombres), on calcule les quotients nombre ÷ terme du ratio. Égaux → oui ; différents → non.<\/p>\n<table class=\"ptab\"><tr><td>Ratio<\/td><td>2<\/td><td>3<\/td><\/tr><tr><td>Nombres<\/td><td>6<\/td><td>9<\/td><\/tr><\/table>\n<p style=\"text-align:center\">6 ÷ 2 = 3 et 9 ÷ 3 = 3 → oui.<\/p>\n<p>⚠️ L'ordre des termes compte : « rouges:bleues » n'est pas « bleues:rouges ».<\/p>",
@@ -995,7 +995,7 @@ function selectTile(t, scroll){
   $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
   drawTile(t); showModel(t);
   if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
-  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  else if (tileOk(t)) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
   if (scroll && innerWidth <= 860) {
     const r = a.getBoundingClientRect();
     if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
@@ -1072,11 +1072,14 @@ document.addEventListener('pointerup', onUp);
 document.addEventListener('pointercancel', onUp);
 
 /* ---------- correction au fil de l'eau ---------- */
+/* une case est réussie si son motif est juste ; si son motif est vide (rien à colorier),
+   il faut en plus que le dernier calcul choisi soit le bon */
+function tileOk(t){ return same(G[t], T[t]) && touched[t] && (T[t].some(v => v) || picked[t] < 0 || CH[t][picked[t]].k === 0); }
 function evalTile(t, fromPaint){
   const tile = $('#pxt' + t);
   tile.classList.remove('ko');
   const ok = same(G[t], T[t]);
-  tile.classList.toggle('ok', ok && touched[t]);
+  tile.classList.toggle('ok', tileOk(t));
   if (fromPaint && t === sel) {
     if (ok) {
       if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
@@ -1090,10 +1093,10 @@ function evalTile(t, fromPaint){
     }
   }
   progress();
-  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
+  if (!revealed && G.every((g, i) => tileOk(i))) setTimeout(() => reveal(true), 450);
 }
 function progress(){
-  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  const n = G.filter((g, i) => tileOk(i)).length;
   $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
   $('#pxbar').style.width = (n * 4) + '%';
 }

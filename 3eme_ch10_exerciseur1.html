@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Trigonométrie — Exerciseur — 3ème | Mathenlarge</title>
+<title>Exerciseur : Trigonométrie — 3ème | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Trigonométrie — Exerciseur : exercice interactif de maths (Trigonométrie, 3ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Trigonométrie : exercice interactif de maths (Trigonométrie, 3ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/3eme_ch10_exerciseur1.html">
-<meta property="og:title" content="Trigonométrie — Exerciseur — 3ème | Mathenlarge">
-<meta property="og:description" content="Trigonométrie — Exerciseur : exercice interactif de maths (Trigonométrie, 3ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Trigonométrie — 3ème | Mathenlarge">
+<meta property="og:description" content="Trigonométrie : exercice interactif de maths (Trigonométrie, 3ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/3eme_ch10_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -240,6 +240,25 @@ input.in:disabled{opacity:1}
   .alti .meter{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* téléphone : titres sur plusieurs lignes plutôt que tronqués par « … » */
+@media (max-width:700px){
+  .ttl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.05;font-size:17px;letter-spacing:.03em;}
+  .ttl small{font-size:10.5px;line-height:1.15}
+  .topbar{gap:4px;padding:8px 8px} .ttl{font-size:16px;letter-spacing:.02em}
+  .qhead .lab{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.2;}
+}
+/* téléphone : calculatrice ancrée en bas, bouton Fermer explicite, touches au doigt */
+.calc .x .xl{display:none}
+@media (max-width:700px){
+  .calc{bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;max-height:60vh;overflow:auto;padding:8px}
+  .calc .x{min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-size:14px;font-weight:700;color:var(--ink)}
+  .calc .x .xl{display:inline}
+  .calc .keys button{min-height:40px;padding:0}
+  .calc .keys{gap:4px}
+  .calc .ch1{margin-bottom:4px}
+  .calc .scr{padding:4px 8px;margin-bottom:6px}
+  .calc .res{font-size:18px;min-height:22px}
+}
 </style>
 </head>
 <body>
@@ -323,7 +342,7 @@ input.in:disabled{opacity:1}
 </main>
 
 <div class="calc hidden" id="calc" role="dialog" aria-label="Calculatrice">
-  <div class="ch1"><span>🧮 Calculatrice <span class="deg">DEG</span></span><button class="x" id="calcX" aria-label="Fermer la calculatrice">✕</button></div>
+  <div class="ch1"><span>🧮 Calculatrice <span class="deg">DEG</span></span><button class="x" id="calcX" aria-label="Fermer la calculatrice">✕<span class="xl"> Fermer</span></button></div>
   <div class="scr"><input id="calcIn" aria-label="Expression à calculer" autocomplete="off" spellcheck="false" placeholder="ex : cos(40) × 12"><div class="res" id="calcRes">&nbsp;</div></div>
   <div class="keys" id="calcKeys"></div>
 </div>
@@ -393,7 +412,14 @@ function calcKey(k){ const inp=$('#calcIn');
   if(['sin','cos','tan'].includes(k)){ inp.value+=(second?'arc':'')+k+'('; if(second){ second=false; paintKeys(); } return; }
   inp.value+=k; }
 function calcRun(){ const inp=$('#calcIn'); if(!inp.value.trim()) return; try{ const v=calcEval(inp.value); if(!isFinite(v)) throw 0; const r=Math.round(v*1e6)/1e6; $('#calcRes').textContent='= '+String(r).replace('.',','); }catch(e){ $('#calcRes').textContent='Erreur de saisie'; } }
-function toggleCalc(force){ const c=$('#calc'); const open=force!==undefined?force:c.classList.contains('hidden'); c.classList.toggle('hidden',!open); if(open&&!matchMedia('(pointer:coarse)').matches) $('#calcIn').focus(); }
+function toggleCalc(force){ const c=$('#calc'); const open=force!==undefined?force:c.classList.contains('hidden'); c.classList.toggle('hidden',!open); calcPad(open); if(open&&!matchMedia('(pointer:coarse)').matches) $('#calcIn').focus(); }
+/* téléphone : on réserve la hauteur de la calculatrice sous la page pour garder la question et les cases atteignables */
+const CALC_MQ=matchMedia('(max-width:700px)');
+function calcPad(scroll){ const b=$('#calc'); const h=(CALC_MQ.matches&&!b.classList.contains('hidden')&&b.getClientRects().length)?Math.ceil(b.getBoundingClientRect().height)+16:0;
+  document.body.style.paddingBottom=h?h+'px':'';
+  if(scroll&&h){ const L=[...document.querySelectorAll('main input:not([disabled]),main .chip:not([disabled])')].filter(i=>i.getClientRects().length&&!b.contains(i)).map(i=>i.getBoundingClientRect()); if(L.length){ const top=Math.min(...L.map(r=>r.top)),bot=Math.max(...L.map(r=>r.bottom)),lim=innerHeight-h,d=Math.min(bot+10-lim,top-70); if(d>0) scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); } } }
+if(window.ResizeObserver) new ResizeObserver(()=>calcPad()).observe($('#calc'));
+CALC_MQ.addEventListener&&CALC_MQ.addEventListener('change',()=>calcPad());
 $('#calcIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); calcRun(); } if(e.key==='Escape') toggleCalc(false); });
 $('#calcX').onclick=()=>toggleCalc(false); $('#calcTop').onclick=()=>toggleCalc(); $('#calcBtn').onclick=()=>toggleCalc();
 paintKeys();

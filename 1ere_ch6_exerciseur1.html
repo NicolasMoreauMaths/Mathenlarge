@@ -14,12 +14,12 @@
     document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
   })();
 </script>
-<title>Fonctions exponentielles — Exerciseur interactif — 1erestc</title>
+<title>Exerciseur : Fonctions exponentielles — 1ère | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Fonctions exponentielles — Exerciseur interactif : exercice interactif de maths (Fonction exponentielle, 1erestc) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Fonctions exponentielles : exercice interactif de maths (Fonction exponentielle, 1ère) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/1ere_ch6_exerciseur1.html">
-<meta property="og:title" content="Fonctions exponentielles — Exerciseur interactif — 1erestc">
-<meta property="og:description" content="Fonctions exponentielles — Exerciseur interactif : exercice interactif de maths (Fonction exponentielle, 1erestc) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Fonctions exponentielles — 1ère | Mathenlarge">
+<meta property="og:description" content="Fonctions exponentielles : exercice interactif de maths (Fonction exponentielle, 1ère) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/1ere_ch6_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -228,6 +228,28 @@ table.t.pick.locked td.c{pointer-events:none}
 .chain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-weight:700;margin:8px 0}
 .chain span.b{background:var(--tag);color:#3a2f1c;border-radius:4px;padding:2px 8px;font-family:var(--fontD)}
 :root[data-theme="dark"] .chain span.b{color:var(--ink)}
+
+/* téléphone : calculatrice ancrée en bas de l'écran, bouton ✕ Fermer (passe mobile) */
+.calc-x{display:none}
+@media (max-width:700px){
+  #calcBox{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:90;margin:0!important;width:auto!important;max-width:none!important;max-height:58vh;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -4px 24px rgba(0,0,0,.35)}
+  #calcBox .calc-x{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:14px;left:14px;z-index:2;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;font:700 .85rem/1 system-ui,sans-serif;cursor:pointer}
+  #calcBox .calc-scr{padding-left:104px!important;min-height:44px}
+  #calcBox .ck{height:40px!important;min-height:40px!important}
+  #calcBox{padding:8px;max-height:60vh}
+  #calcBox .calc-keys{gap:4px;margin-top:6px}
+  #calcBox .calc-scr{min-height:50px}
+}
+
+/* téléphone : titre sur deux lignes plutôt que tronqué par « … » (passe mobile) */
+@media (max-width:700px){
+  .topbar .ttl{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-width:0;line-height:1.1;text-wrap:balance}
+  .topbar .ttl *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+}
+@media (max-width:380px){
+  .topbar .ttl{font-size:.95rem!important}
+  .topbar .ttl small{font-size:.6rem!important;letter-spacing:.03em!important}
+}
 </style>
 </head>
 <body>
@@ -734,6 +756,38 @@ const MODES = [
   }
 ];
 buildHome();
+</script>
+<script>
+/* téléphone : calculatrice ancrée en bas ; le contenu garde une marge en dessous pour rester atteignable */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)');
+  function sync(){
+    var p=document.querySelector('#calcBox');
+    if(p&&!p.querySelector('.calc-x')){var x=document.createElement('button');x.type='button';x.className='calc-x';x.setAttribute('aria-label','Fermer la calculatrice');x.textContent='✕ Fermer';p.insertBefore(x,p.firstChild);}
+    var on=mq.matches&&p&&p.getClientRects().length>0&&(!p.checkVisibility||p.checkVisibility());
+    var v=on?(p.offsetHeight+16)+'px':'';
+    if(document.body.style.paddingBottom!==v)document.body.style.paddingBottom=v;
+  }
+  new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']});
+  window.addEventListener('resize',sync);
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.calc-x');if(!b)return;e.preventDefault();e.stopPropagation();var p=b.closest('#calcBox');CALC.open=false;calcShow();sync();},true);
+  sync();
+})();
+</script>
+<script>
+/* téléphone : après une validation, si la correction apparaît sous l'écran, on la fait remonter en douceur (fbreveal, passe mobile) */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)'),rm=window.matchMedia('(prefers-reduced-motion: reduce)'),last=0,tm=0;
+  document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('[id*=calc],[class*=calc]'))return;if(e.target.closest('button,[role=button],.btn'))last=Date.now();},true);
+  function reveal(){
+    if(!mq.matches||Date.now()-last>1500)return;
+    var els=[].slice.call(document.querySelectorAll('#fb')).filter(function(x){return x.getClientRects().length&&x.textContent.trim().length>2;});
+    if(!els.length)return;var el=els[els.length-1],r=el.getBoundingClientRect(),H=window.innerHeight,top=80;
+    var d=Math.min(r.bottom+56-H,r.top-top);
+    if(d>0)window.scrollBy({top:d,behavior:rm.matches?'auto':'smooth'});
+  }
+  new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(reveal,80);}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+})();
 </script>
 </body>
 </html>

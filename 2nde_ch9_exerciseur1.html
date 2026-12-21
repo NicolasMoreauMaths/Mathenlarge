@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Fonctions affines et linéaires — Exerciseur interactif — 2nde</title>
+<title>Exerciseur : Fonctions affines et linéaires — 2nde | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Fonctions affines et linéaires — Exerciseur interactif : exercice interactif de maths (Fonctions linéaires et affines, 2nde) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Fonctions affines et linéaires : exercice interactif de maths (Fonctions linéaires et affines, 2nde) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/2nde_ch9_exerciseur1.html">
-<meta property="og:title" content="Fonctions affines et linéaires — Exerciseur interactif — 2nde">
-<meta property="og:description" content="Fonctions affines et linéaires — Exerciseur interactif : exercice interactif de maths (Fonctions linéaires et affines, 2nde) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Fonctions affines et linéaires — 2nde | Mathenlarge">
+<meta property="og:description" content="Fonctions affines et linéaires : exercice interactif de maths (Fonctions linéaires et affines, 2nde) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/2nde_ch9_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -140,6 +140,14 @@ main{max-width:1120px;margin:0 auto;padding:18px 14px 60px}
 .calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
 .calc .keys button{height:40px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-weight:800}
 .calc .keys button.eqk{background:var(--yellow);color:#111}
+.calc-x{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+@media (max-width:700px){
+ #calc:not(.hidden){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;margin:0;max-width:none;max-height:60vh;overflow:auto;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:6px;box-shadow:0 -4px 22px rgba(0,0,0,.28)}
+ .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800;font-size:.85rem;white-space:nowrap;cursor:pointer}
+ .calc .scr{min-height:44px;padding:4px 8px;min-width:0}
+ .calc .keys{grid-column:1/-1;margin-top:0}
+}
 /* résultats */
 .rescard{max-width:740px;margin:10px auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .reshead{padding:22px;text-align:center;background:var(--asph);color:#eee}
@@ -205,7 +213,7 @@ main{max-width:1120px;margin:0 auto;padding:18px 14px 60px}
         <div class="q" id="qtxt"></div>
         <div class="tools"><button class="tool" id="recallBtn" type="button">📘 Rappel</button><button class="tool" id="calcBtn" type="button">🧮 Calculatrice</button></div>
         <div class="recall hidden" id="recall"></div>
-        <div class="calc hidden" id="calc"><div class="scr"><div class="e" id="cE"></div><div class="r" id="cR">0</div></div><div class="keys" id="cKeys"></div></div>
+        <div class="calc hidden" id="calc"><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="scr"><div class="e" id="cE"></div><div class="r" id="cR">0</div></div><div class="keys" id="cKeys"></div></div>
         <div id="zone"></div>
         <div id="fb" aria-live="polite"></div>
         <div class="actions">
@@ -438,7 +446,11 @@ $('#giveBtn').onclick=()=>{const q=S.q;if(q.over)return;q.gave=true;done(false,M
 $('#nextBtn').onclick=()=>{S.i++;if(S.i>=S.qs.length)results();else load()};
 $('#backBtn').onclick=()=>{buildHome();show('home')};
 $('#recallBtn').onclick=()=>{$('#recall').classList.toggle('hidden');$('#recallBtn').classList.toggle('on')};
-$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');$('#calcBtn').classList.toggle('on')};
+$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');$('#calcBtn').classList.toggle('on');calcPad()};
+$('#calcX').onclick=()=>{$('#calc').classList.add('hidden');$('#calcBtn').classList.remove('on');calcPad()};
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad(){const b=$('#calc');const on=b&&!b.classList.contains('hidden')&&b.getClientRects().length&&getComputedStyle(b).position==='fixed';document.body.style.paddingBottom=on?(b.offsetHeight+16)+'px':''}
+if(window.ResizeObserver)new ResizeObserver(calcPad).observe($('#calc'));
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||$('#play').classList.contains('hidden'))return;if(e.target&&(e.target.tagName==='BUTTON'||e.target.closest('#calc')))return;e.preventDefault();
   if(!$('#nextBtn').classList.contains('hidden'))$('#nextBtn').click();else if(!$('#checkBtn').classList.contains('hidden'))$('#checkBtn').click()});
 (function(){let ex='';const keys=['(',')','⌫','AC','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','=','+'];
@@ -456,6 +468,22 @@ function results(){
   <div class="actions"><button class="btn next" id="again" type="button">🔁 Nouvelle tournée</button><button class="btn ghost" id="toHome" type="button">← Compteur</button></div></div>`;
   $('#again').onclick=()=>start(S.m);$('#toHome').onclick=()=>{buildHome();show('home')};show('res')}
 buildHome();
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#play .actions'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
+})();
 </script>
 </body>
 </html>

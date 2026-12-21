@@ -160,8 +160,9 @@ dialog::backdrop{background:rgba(5,20,35,.5)}
   .lane:nth-of-type(2) .trail{width:30px}
   .sheet::after{width:170px;height:170px;right:-80px}
   .card{padding:10px}
-  .ttl{font-size:.88rem}
+  .ttl{font-size:.88rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.1;min-width:0}
 }
+@media (max-width:400px){.sheet::after{width:120px;height:120px;right:-72px}.lane{padding-right:44px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -497,6 +498,22 @@ $('#rHome').onclick=()=>{renderHome();show('home');};
 $('#rAgain').onclick=()=>start(mode);
 renderHome();
 window.__mel={get ex(){return ex},expected:()=>expected(),get anchor(){return anchor},get state(){return {pts,segs,verified,score,idx,mode}}};
+})();
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#nextBtn'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('header.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
 })();
 </script>
 </body>

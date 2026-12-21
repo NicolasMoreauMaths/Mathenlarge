@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculs sans parenthèses — Exerciseur — Nombres relatifs 5ème</title>
+    <title>Exerciseur : Calculs sans parenthèses — Nombres relatifs 5ème</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Calculs sans parenthèses — Exerciseur : exercice interactif de maths (Nombres relatifs, 5ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Calculs sans parenthèses : exercice interactif de maths (Nombres relatifs, 5ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/5eme_ch9_exerciseur3.html">
-<meta property="og:title" content="Calculs sans parenthèses — Exerciseur — Nombres relatifs 5ème">
-<meta property="og:description" content="Calculs sans parenthèses — Exerciseur : exercice interactif de maths (Nombres relatifs, 5ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Calculs sans parenthèses — Nombres relatifs 5ème">
+<meta property="og:description" content="Calculs sans parenthèses : exercice interactif de maths (Nombres relatifs, 5ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/5eme_ch9_exerciseur3.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -235,6 +235,10 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
   #qmode{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* téléphone : titres sur plusieurs lignes plutôt que tronqués par « … » */
+@media (max-width:700px){
+  .topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.15;font-size:0.9rem;}
+}
 </style>
 </head>
 <body>
@@ -574,6 +578,28 @@ function confetti(){ if(reduce) return; const c=$('#confetti'),x=c.getContext('2
   let t=0;(function f(){ x.clearRect(0,0,c.width,c.height); P.forEach(p=>{p.y+=p.v;p.a+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore();}); if(++t<200) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height); })(); }
 addEventListener('resize',()=>{ if(!$('#play').classList.contains('hidden') && $('#cab')) moveCab(cabPos); });
 window.__ex={ get cur(){return cur;}, get results(){return results;}, get mode(){return mode;} };
+})();
+</script>
+<script>
+/* téléphone : après une réponse, défilement doux pour montrer le retour (bravo / correction) et le bouton suivant */
+(function(){
+  const MQ=matchMedia('(max-width:700px)'), RM=matchMedia('(prefers-reduced-motion: reduce)');
+  const shown=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+  let was=false, lastFb='';
+  const FBSEL='#fb';
+  new MutationObserver(()=>{
+    const n=document.querySelector('#next'), v=shown(n);
+    if(v&&!was&&MQ.matches) requestAnimationFrame(()=>{
+      const f=document.querySelector('#fb'), nb=n.getBoundingClientRect(), fb=shown(f)?f.getBoundingClientRect():nb;
+      const top=Math.min(fb.top,nb.top), bot=Math.max(fb.bottom,nb.bottom);
+      const d=Math.min(bot+12-innerHeight, top-80);
+      if(d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'});
+    });
+    else if(!v&&MQ.matches){ const f=document.querySelector(FBSEL), t=shown(f)?f.textContent:'';
+      if(t&&t!==lastFb) requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const d=Math.min(r.bottom+12-innerHeight, r.top-80); if(r.top>innerHeight-120&&d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'}); });
+      lastFb=t; }
+    was=v;
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
 })();
 </script>
 </body>

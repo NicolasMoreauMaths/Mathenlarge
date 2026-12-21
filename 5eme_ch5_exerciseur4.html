@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Décomposition en facteurs premiers — Exerciseur — Multiples, div…</title>
+<title>Exerciseur : Décomposition en facteurs premiers — 5ème</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Décomposition en facteurs premiers — Exerciseur : exercice interactif de maths (Multiples, diviseurs et nombres premiers, 5ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Décomposition en facteurs premiers : exercice interactif de maths (Multiples, diviseurs et nombres premiers, 5ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/5eme_ch5_exerciseur4.html">
-<meta property="og:title" content="Décomposition en facteurs premiers — Exerciseur — Multiples, div…">
-<meta property="og:description" content="Décomposition en facteurs premiers — Exerciseur : exercice interactif de maths (Multiples, diviseurs et nombres premiers, 5ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Décomposition en facteurs premiers — 5ème">
+<meta property="og:description" content="Décomposition en facteurs premiers : exercice interactif de maths (Multiples, diviseurs et nombres premiers, 5ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/5eme_ch5_exerciseur4.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -197,6 +197,10 @@ input.lf:focus{outline:none;border-style:solid}
 }
 @media (max-width:420px){ .topbar .ttl{font-size:.92rem} .pill .t{display:none} .pill{padding:0 12px} .cut input{width:62px} }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* téléphone : titres sur plusieurs lignes plutôt que tronqués par « … » */
+@media (max-width:700px){
+  .topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.15;font-size:0.9rem;}
+}
 </style>
 </head>
 <body>
@@ -459,6 +463,28 @@ function end(){
 }
 renderHome();
 window.__jardin = { state: () => ({ S, cur, locked }), factors, isPrime, smallDiv };
+</script>
+<script>
+/* téléphone : après une réponse, défilement doux pour montrer le retour (bravo / correction) et le bouton suivant */
+(function(){
+  const MQ=matchMedia('(max-width:700px)'), RM=matchMedia('(prefers-reduced-motion: reduce)');
+  const shown=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+  let was=false, lastFb='';
+  const FBSEL='#fb';
+  new MutationObserver(()=>{
+    const n=document.querySelector('#nextBtn'), v=shown(n);
+    if(v&&!was&&MQ.matches) requestAnimationFrame(()=>{
+      const f=document.querySelector('#fb'), nb=n.getBoundingClientRect(), fb=shown(f)?f.getBoundingClientRect():nb;
+      const top=Math.min(fb.top,nb.top), bot=Math.max(fb.bottom,nb.bottom);
+      const d=Math.min(bot+12-innerHeight, top-80);
+      if(d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'});
+    });
+    else if(!v&&MQ.matches){ const f=document.querySelector(FBSEL), t=shown(f)?f.textContent:'';
+      if(t&&t!==lastFb) requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const d=Math.min(r.bottom+12-innerHeight, r.top-80); if(r.top>innerHeight-120&&d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'}); });
+      lastFb=t; }
+    was=v;
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
+})();
 </script>
 </body>
 </html>
