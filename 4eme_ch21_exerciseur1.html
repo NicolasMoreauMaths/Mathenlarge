@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Géométrie des Solides 3D — Périmètres, aires et volumes 4ème</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Géométrie des Solides 3D : exercice interactif de maths (Périmètres, aires et volumes, 4ème) à faire en ligne sur Mathenlarge.">
@@ -15,1221 +15,726 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
-<!-- Tailwind 2.2.19 compilé — zéro warning CDN -->
-<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-/* ══════════════════════════════════════════════════════════════════════
-   DESIGN SYSTEM — classes custom (remplace Tailwind 3 incompatible)
-══════════════════════════════════════════════════════════════════════ */
-*,*::before,*::after{box-sizing:border-box;}
-html,body{height:100%;margin:0;padding:0;}
-body{font-family:'Fira Code','Courier New',monospace;background:#080d1a;color:#dde6f0;-webkit-font-smoothing:antialiased;}
-
-/* ─── Scrollbar ─────────────────────────────────────────────────────── */
-::-webkit-scrollbar{width:4px;height:4px;}
-::-webkit-scrollbar-track{background:#080d1a;}
-::-webkit-scrollbar-thumb{background:#1a2a40;border-radius:4px;}
-input[type=number]::-webkit-outer-spin-button,
-input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
-input[type=number]{-moz-appearance:textfield;}
-
-/* ─── Typographie ───────────────────────────────────────────────────── */
-.font-display{font-family:'Syne','sans-serif';}
-.text-9px{font-size:9px;}
-.text-10px{font-size:10px;}
-.grad-text{background:linear-gradient(90deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-
-/* ─── Touch ──────────────────────────────────────────────────────────── */
-.touch-none{touch-action:none;}
-
-/* ─── Cards ──────────────────────────────────────────────────────────── */
-.card{background:#0d1526;border:1px solid #1a2a40;border-radius:.75rem;padding:1rem;}
-.card-inset{background:#080d1a;border:1px solid #1a2a40;border-radius:.5rem;padding:.75rem;}
-
-/* ─── Boutons solide ─────────────────────────────────────────────────── */
-.btn-solid-active{background:rgba(59,130,246,.18);border-color:#3b82f6;color:#60a5fa;}
-.btn-solid-off{background:#0d1526;border-color:#1a2a40;color:#3d5a7a;}
-.btn-solid-off:hover{border-color:#2d4a6a;color:#94a3b8;}
-
-/* ─── Onglets ────────────────────────────────────────────────────────── */
-.tabs-bar{display:flex;gap:4px;margin-bottom:1rem;background:#0d1526;border-radius:.75rem;padding:4px;border:1px solid #1a2a40;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-.tabs-bar::-webkit-scrollbar{display:none;}
-.tab-on{background:rgba(59,130,246,.18);border-bottom-color:#3b82f6;color:#60a5fa;}
-.tab-off{background:transparent;border-bottom-color:transparent;color:#3d5a7a;}
-.tab-off:hover{color:#94a3b8;}
-
-/* ─── SelBtn (coupes) ────────────────────────────────────────────────── */
-.selbtn{display:block;width:100%;text-align:left;padding:.5rem .75rem;border-radius:.5rem;margin-bottom:.5rem;border:1px solid #1a2a40;font-size:.75rem;font-weight:700;background:#080d1a;color:#3d5a7a;cursor:pointer;transition:all .12s;}
-.selbtn:hover{border-color:#2d4a6a;color:#94a3b8;}
-.selbtn.sel-on{background:rgba(59,130,246,.18);border-color:#3b82f6;color:#60a5fa;}
-.selbtn-sub{font-size:10px;font-weight:400;opacity:.55;margin-top:2px;}
-
-/* ─── Info boxes ─────────────────────────────────────────────────────── */
-.info-box{border-radius:.5rem;padding:.75rem;font-size:10px;line-height:1.65;margin-top:.5rem;border:1px solid;}
-.ib-blue {background:rgba(59,130,246,.10);border-color:rgba(59,130,246,.25);}
-.ib-cyan {background:rgba(6,182,212,.10); border-color:rgba(6,182,212,.25);}
-.ib-amber{background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.25);}
-.ib-violet{background:rgba(168,85,247,.10);border-color:rgba(168,85,247,.25);}
-
-/* ─── Volume hero ────────────────────────────────────────────────────── */
-.vol-hero{border-radius:.75rem;padding:1rem;margin-bottom:1rem;text-align:center;background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(6,182,212,.06));border:1px solid rgba(59,130,246,.28);}
-
-/* ─── Boutons pliage / supp. ─────────────────────────────────────────── */
-.btn-fold{flex:1;padding:.375rem 0;font-size:.75rem;background:#080d1a;border:1px solid #1a2a40;border-radius:.5rem;color:#3d5a7a;cursor:pointer;transition:color .12s;}
-.btn-fold:hover{color:#e2e8f0;}
-.btn-del{color:#fca5a5;border:1px solid #7f1d1d;background:rgba(127,29,29,.25);border-radius:.5rem;padding:.5rem;font-size:.75rem;width:100%;cursor:pointer;transition:background .15s;}
-.btn-del:hover{background:rgba(127,29,29,.5);}
-
-/* ─── Sliders ────────────────────────────────────────────────────────── */
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:#1a2a40;outline:none;cursor:pointer;touch-action:none;display:block;}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#3b82f6;cursor:pointer;border:2px solid #080d1a;box-shadow:0 0 0 4px rgba(59,130,246,.2);transition:box-shadow .15s,transform .1s;}
-input[type=range]::-webkit-slider-thumb:active{box-shadow:0 0 0 8px rgba(59,130,246,.28);transform:scale(1.12);}
-input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#3b82f6;cursor:pointer;border:2px solid #080d1a;}
-input[type=range].green-thumb::-webkit-slider-thumb{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2);}
-input[type=range].green-thumb::-webkit-slider-thumb:active{box-shadow:0 0 0 8px rgba(34,197,94,.28);}
-input[type=range].green-thumb::-moz-range-thumb{background:#22c55e;}
-input[type=range].yellow-thumb::-webkit-slider-thumb{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.2);}
-input[type=range].yellow-thumb::-webkit-slider-thumb:active{box-shadow:0 0 0 8px rgba(245,158,11,.28);}
-input[type=range].yellow-thumb::-moz-range-thumb{background:#f59e0b;}
-
-/* ─── Number input ───────────────────────────────────────────────────── */
-.num-input{width:56px;background:#080d1a;border:1px solid #1a2a40;border-radius:5px;color:#dde6f0;padding:3px 6px;font-family:'Fira Code',monospace;font-size:11px;text-align:right;}
-.num-input:focus{outline:none;border-color:#3b82f6;}
-
-/* ─── Slider wrapper ─────────────────────────────────────────────────── */
-.sl-wrap{margin-bottom:1.25rem;user-select:none;}
-.sl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
-.sl-label{color:#94a3b8;font-size:11px;font-weight:500;}
-.sl-vg{display:flex;align-items:center;gap:6px;}
-.sl-unit{color:#3d5a7a;font-size:10px;}
-
-/* ─── Canvas ─────────────────────────────────────────────────────────── */
-.canvas-wrap{position:relative;width:100%;height:100%;}
-.canvas-mount{width:100%;height:100%;}
-.canvas-hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:9px;color:#3d5a7a;background:rgba(8,13,26,.9);padding:3px 14px;border-radius:20px;pointer-events:none;white-space:nowrap;}
-
-/* ─── Légende ────────────────────────────────────────────────────────── */
-.leg-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
-.leg-dot{width:12px;height:12px;flex-shrink:0;}
-
-/* ─── Section label ──────────────────────────────────────────────────── */
-.slabel{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#3d5a7a;display:block;margin-bottom:.75rem;}
-
-/* ─── Layout 2 colonnes ──────────────────────────────────────────────── */
-.two-col{display:flex;flex-direction:column;gap:12px;}
-/* Canvas : 40 % de l'écran sur mobile, flex sur desktop */
-.canvas-zone{width:100%;border-radius:.75rem;overflow:hidden;border:1px solid #1a2a40;height:clamp(260px,40vh,480px);}
-/* Sidebar : max 50vh mobile pour que le canvas reste visible */
-.sidebar-zone{width:100%;display:flex;flex-direction:column;gap:12px;overflow-y:auto;max-height:50vh;padding-bottom:8px;}
-@media(min-width:1024px){
-  .two-col{flex-direction:row;}
-  .canvas-zone{flex:1;height:auto;min-height:440px;}
-  .sidebar-zone{width:264px;max-height:85vh;flex-shrink:0;}
+:root{
+  --bg:#efeadf; --bg2:#e4ddcd; --card:#fbf8f1; --ink:#22242b; --ink2:#5b5d66; --line:#d3cab6; --line2:#b9ae96;
+  --acc:#6b4fb3; --acc2:#0f8a83; --cit:#b7831a; --ok:#1f7a4d; --ko:#b23a3a; --okbg:#e3f2e8; --kobg:#f8e4e1;
+  --shadow:0 10px 26px rgba(60,48,20,.12); --stage:#f7f3ea; --grid:rgba(60,50,30,.10);
 }
-/* Grilles responsive 2 colonnes */
-.grid2{display:grid;grid-template-columns:1fr;gap:12px;}
-@media(min-width:768px){.grid2{grid-template-columns:1fr 1fr;}}
+:root[data-theme="dark"]{
+  --bg:#121319; --bg2:#1a1c25; --card:#1d1f2a; --ink:#ecebf2; --ink2:#a6a8b8; --line:#2f3242; --line2:#454a60;
+  --acc:#b59cf5; --acc2:#5fd2c8; --cit:#f0c25a; --ok:#5fd39a; --ko:#ff8a7e; --okbg:#173326; --kobg:#3a1d1d;
+  --shadow:0 12px 30px rgba(0,0,0,.45); --stage:#16171f; --grid:rgba(200,200,255,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Atkinson Hyperlegible',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(ellipse 80% 40% at 50% -10%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 70%)}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3,.syne{font-family:'Syne',sans-serif}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);text-decoration:none;font-weight:700}
+.pill.icon{width:40px;padding:0;justify-content:center}
+.topbar .ttl{flex:1;text-align:center;min-width:0}
+.topbar .ttl b{display:block;font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{color:var(--ink2);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.screen{display:none}.screen.on{display:block;animation:rise .35s ease}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-button{cursor:pointer;transition:filter .1s,border-color .1s,background .1s;}
-button:hover{filter:brightness(1.12);}
-button:active{filter:brightness(.9);}
+/* ---------- accueil : la grotte ---------- */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center;margin:6px 0 18px}
+.kicker{font-size:.78rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--acc2)}
+.hero h1{font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.02;margin:.25em 0 .3em;font-weight:800;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--acc)}
+.hero p{color:var(--ink2);font-size:1.05rem;line-height:1.5;margin:0}
+.cave{height:200px;position:relative}
+.cave svg{width:100%;height:100%}
+.drawer{position:relative;background:var(--bg2);border:2px solid var(--line2);border-radius:6px;padding:14px;box-shadow:var(--shadow) inset}
+.drawer::before{content:"TIROIR DE COLLECTION · 6 SPÉCIMENS";position:absolute;top:-11px;left:18px;background:var(--bg);padding:0 8px;font-size:.7rem;font-weight:700;letter-spacing:.18em;color:var(--ink2)}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:170px;gap:10px}
+.spec{position:relative;grid-column:span 2;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.spec:hover,.spec:focus-visible{transform:translateY(-2px);border-color:var(--acc)}
+.spec.w3{grid-column:span 3}.spec.w1{grid-column:span 1}.spec.w2{grid-column:span 2}
+.spec canvas{flex:1;width:100%;min-height:0;display:block}
+.tag{display:flex;align-items:baseline;gap:8px;padding:6px 10px;border-top:1px dashed var(--line2);background:color-mix(in srgb,var(--card) 80%,var(--bg2))}
+.tag .no{font-family:'Syne',sans-serif;font-weight:800;color:var(--acc);font-size:.8rem}
+.tag b{font-size:.98rem}
+.tag i{color:var(--ink2);font-size:.82rem;margin-left:auto;white-space:nowrap}
+.spec.w1 .tag i{display:none}
+.stamp{position:absolute;top:8px;right:8px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ok);border:1.5px solid var(--ok);border-radius:3px;padding:2px 6px;transform:rotate(4deg);background:var(--card)}
+.homeNote{margin:14px 2px 0;color:var(--ink2);font-size:.95rem}
+.homeNote b{color:var(--ink)}
+
+/* ---------- laboratoire ---------- */
+.switch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.switch button{border:1.5px solid var(--line2);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.9rem}
+.switch button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme="dark"] .switch button[aria-pressed="true"]{color:#14121c}
+.lab{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+.stage canvas{display:block;width:100%;height:460px;touch-action:none;cursor:grab}
+.stage canvas.fixed{cursor:default;touch-action:auto}
+.stage .cap{position:absolute;left:12px;top:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem}
+.stage .cap small{display:block;font-family:'Atkinson Hyperlegible',sans-serif;font-weight:400;color:var(--ink2);font-size:.8rem}
+.stage .hint{position:absolute;right:10px;bottom:8px;font-size:.78rem;color:var(--ink2);background:color-mix(in srgb,var(--stage) 85%,transparent);padding:2px 6px;border-radius:4px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1;border:none;background:transparent;padding:12px 8px;font-weight:700;font-size:.9rem;white-space:nowrap;border-bottom:3px solid transparent;color:var(--ink2)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc2)}
+.pane{padding:16px}
+.pane h3{margin:0 0 8px;font-size:1.05rem}
+.pane p{margin:.3em 0 .7em;line-height:1.45}
+.box{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0;background:color-mix(in srgb,var(--card) 70%,var(--bg))}
+.box .lbl{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2);margin-bottom:4px}
+.fx{font-size:1.12rem;font-weight:700}
+.fx i{font-family:Georgia,'Times New Roman',serif}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.steps{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.steps .k{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.steps .v{font-weight:700;font-size:1.05rem}
+.steps .v.res{color:var(--acc)}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:8px 0}
+.sl label{font-size:.92rem}
+.sl output{font-weight:700;font-family:'Syne',sans-serif;min-width:52px;text-align:right}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc)}
+.btn{border:none;border-radius:6px;padding:10px 16px;font-weight:700}
+.btn.main{background:var(--acc);color:#fff}
+:root[data-theme="dark"] .btn.main{color:#17131f}
+.btn.ghost{background:transparent;border:1.5px solid var(--line2)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:.95rem}
+.chk input{width:18px;height:18px;accent-color:var(--acc2)}
+table.saf{border-collapse:collapse;width:100%;margin:6px 0}
+table.saf td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--line2);border-radius:6px;overflow:hidden}
+.step button{border:none;background:var(--bg2);width:34px;height:34px;font-weight:800;font-size:1.1rem}
+.step span{min-width:38px;text-align:center;font-weight:800;font-family:'Syne',sans-serif}
+.step.ok{border-color:var(--ok)}.step.ko{border-color:var(--ko)}
+.fb{display:none;margin-top:10px;padding:10px 12px;border-radius:6px;line-height:1.4}
+.fb.on{display:block}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.ko{background:var(--kobg);color:var(--ko)}.fb.info{background:var(--bg2)}
+.rules{margin:6px 0 0;padding-left:18px;line-height:1.5}
+.shape{width:100%;height:170px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line2);background:var(--card);border-radius:6px;padding:7px 10px;font-weight:700;font-size:.88rem}
+.seg button[aria-pressed="true"]{border-color:var(--acc2);background:color-mix(in srgb,var(--acc2) 18%,var(--card))}
+
+/* modale */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(10,10,16,.55);padding:14px}
+.modal.on{display:flex}
+.sheet{background:var(--card);color:var(--ink);border-radius:10px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:20px;position:relative;box-shadow:var(--shadow)}
+.sheet .close{position:absolute;right:12px;top:12px}
+.sheet h2{margin:0 0 6px}
+.sheet h3{margin:14px 0 4px;color:var(--acc2);font-size:1rem}
+.sheet table{border-collapse:collapse;width:100%}
+.sheet td{padding:5px 6px;border-bottom:1px solid var(--line)}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr}
+  .cave{height:140px}
+  .lab{grid-template-columns:1fr}
+  .stage canvas{height:340px}
+}
+@media (max-width:560px){
+  .slots{grid-template-columns:repeat(2,1fr);grid-auto-rows:150px;grid-auto-flow:row dense}
+  .spec,.spec.w1,.spec.w2,.spec.w3{grid-column:span 1}
+  .spec.big{grid-column:span 2}
+  .topbar .pill.home span.t{display:none}
+  .topbar .pill.home{width:40px;padding:0;justify-content:center}
+  .topbar .ttl small{display:none}
+  main{padding:14px 12px 30px}
+  .tabs button{padding:11px 10px;font-size:.85rem}
+  .tag i{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
-<body style="background:#080d1a;color:#dde6f0;font-family:'Fira Code','Courier New',monospace;min-height:100vh;">
-<div id="root"></div>
+<body>
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Revenir au tiroir de collection">↩</button>
+  <div class="ttl"><b>La grotte aux cristaux</b><small>4ème · Périmètres, aires et volumes</small></div>
+  <button class="pill icon" id="helpBtn" aria-label="Rappel du cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
 
-<script type="text/babel">
-/* ══════════════════════════════════════════════════════════════════════════
-   GÉOMÉTRIE DES SOLIDES 3D — v6 : Cube · Pavé · Cylindre · Cône ·
-                                   Pyramide · Prisme triangulaire
-   Architecture :
-   • Canvas3D expose une API impérative {rebuild, setFold, setSec}
-   • Sliders : onInput/onChange → Three.js direct (zéro re-render React)
-               onPointerUp/MouseUp/TouchEnd → setState (fin du geste)
-   • resetKey forcé à chaque switchSolid → remount des FluidSliders
-   • Tailwind 2.2.19 compilé, zéro warning CDN
-══════════════════════════════════════════════════════════════════════════ */
-const {useState,useEffect,useRef}=React;
-
-/* ── Couleurs faces ────────────────────────────────────────────────────── */
-// 0:rouge 1:bleu 2:vert 3:ambre 4:violet 5:cyan
-const CF=["#ef4444","#3b82f6","#22c55e","#f59e0b","#a855f7","#06b6d4"];
-
-/* ── useThree ───────────────────────────────────────────────────────────── */
-function useThree(){
-  const[T,set]=useState(null);
-  useEffect(()=>{
-    if(window.THREE){set(window.THREE);return;}
-    const id=setInterval(()=>{if(window.THREE){set(window.THREE);clearInterval(id);}},50);
-    return()=>clearInterval(id);
-  },[]);
-  return T;
-}
-
-/* ── Orbit maison ───────────────────────────────────────────────────────── */
-function attachOrbit(cam,dom,T){
-  let drag=false,pan=false,lx=0,ly=0;
-  const sph={th:.6,phi:1.,r:9},tgt=new T.Vector3();
-  const sync=()=>{cam.position.set(tgt.x+sph.r*Math.sin(sph.phi)*Math.sin(sph.th),tgt.y+sph.r*Math.cos(sph.phi),tgt.z+sph.r*Math.sin(sph.phi)*Math.cos(sph.th));cam.lookAt(tgt);};
-  sync();
-  const dn=e=>{if(e.button===0)drag=true;if(e.button===2)pan=true;lx=e.clientX;ly=e.clientY;};
-  const up=()=>{drag=false;pan=false;};
-  const mv=e=>{const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(drag){sph.th-=dx*.008;sph.phi=Math.max(.05,Math.min(Math.PI-.05,sph.phi+dy*.008));sync();}if(pan){const f=new T.Vector3();cam.getWorldDirection(f);const r=new T.Vector3().crossVectors(f,cam.up).normalize(),u=new T.Vector3().crossVectors(r,f).normalize();tgt.addScaledVector(r,-dx*.013);tgt.addScaledVector(u,dy*.013);sync();}};
-  const wh=e=>{sph.r=Math.max(2,Math.min(20,sph.r+e.deltaY*.01));sync();};
-  dom.addEventListener("mousedown",dn);window.addEventListener("mouseup",up);window.addEventListener("mousemove",mv);dom.addEventListener("wheel",wh,{passive:true});dom.addEventListener("contextmenu",e=>e.preventDefault());
-  return()=>{dom.removeEventListener("mousedown",dn);window.removeEventListener("mouseup",up);window.removeEventListener("mousemove",mv);dom.removeEventListener("wheel",wh);};
-}
-
-/* ── Helpers matériaux ─────────────────────────────────────────────────── */
-const MC=new Map();
-function mat(T,hex,op=.86){const k=`${hex}|${op}`;if(MC.has(k))return MC.get(k);const m=new T.MeshStandardMaterial({color:hex,side:T.DoubleSide,transparent:true,opacity:op,roughness:.4,metalness:.05,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});MC.set(k,m);return m;}
-function edges(T,mesh){mesh.add(new T.LineSegments(new T.EdgesGeometry(mesh.geometry),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6})));}
-function dsp(o){if(!o)return;o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)Array.isArray(c.material)?c.material.forEach(m=>m.dispose()):c.material.dispose();});}
-function disc(T,R,color){const m=new T.Mesh(new T.CircleGeometry(R,64),mat(T,color));m.add(new T.Mesh(new T.RingGeometry(R*.93,R,64),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,depthWrite:false})));return m;}
-
-/* ════════════════════════════════════════════════════════════════════════
-   PATRONS (nets) — chacun retourne { root:Group, fold(t:0→1) }
-════════════════════════════════════════════════════════════════════════ */
-
-/* ── Box (cube / pavé) ─────────────────────────────────────────────────── */
-function buildBoxNet(T,L,W,H){
-  const M=T.Matrix4,root=new T.Group();
-  const pxz=(fw,fd,...tr)=>{let g=new T.PlaneGeometry(fw,fd);g.applyMatrix4(new M().makeRotationX(-Math.PI/2));tr.forEach(m=>g.applyMatrix4(m));return g;};
-  const face=(g,ci)=>{const m=new T.Mesh(g,mat(T,CF[ci]));edges(T,m);return m;};
-  root.add(face(pxz(L,W),0));
-  const pA=new T.Group();pA.position.set(0,0,-W/2);pA.add(face(pxz(L,H,new M().makeTranslation(0,0,-H/2)),2));
-  const pT=new T.Group();pT.position.set(0,0,-H);pT.add(face(pxz(L,W,new M().makeTranslation(0,0,-W/2)),5));pA.add(pT);pA._tp=pT;root.add(pA);
-  const pR=new T.Group();pR.position.set(0,0,W/2);pR.add(face(pxz(L,H,new M().makeTranslation(0,0,H/2)),3));root.add(pR);
-  const pG=new T.Group();pG.position.set(-L/2,0,0);const gG=new T.PlaneGeometry(H,W);gG.applyMatrix4(new M().makeRotationX(-Math.PI/2));gG.applyMatrix4(new M().makeTranslation(-H/2,0,0));pG.add(face(gG,4));root.add(pG);
-  const pD=new T.Group();pD.position.set(L/2,0,0);const gD=new T.PlaneGeometry(H,W);gD.applyMatrix4(new M().makeRotationX(-Math.PI/2));gD.applyMatrix4(new M().makeTranslation(H/2,0,0));pD.add(face(gD,1));root.add(pD);
-  const fold=t=>{const a=t*Math.PI/2;pA.rotation.x=a;pR.rotation.x=-a;pG.rotation.z=-a;pD.rotation.z=a;pA._tp.rotation.x=a;};
-  return{root,fold};
-}
-
-/* ── Cylindre ──────────────────────────────────────────────────────────── */
-const SEG=64;
-function latGeo(T,R,H,t){
-  const c=2*Math.PI*R,cols=SEG+1,pos=new Float32Array(cols*2*3),nor=new Float32Array(cols*2*3),uvs=new Float32Array(cols*2*2),idx=[];
-  for(let i=0;i<cols;i++){const u=i/SEG,a=(u-.5)*2*Math.PI,fx=(u-.5)*c,cx=R*Math.sin(a),cz=R*Math.cos(a),px=fx*(1-t)+cx*t,pz=cz*t,nx=Math.sin(a)*t,nz=Math.cos(a)*t-(1-t);for(let r=0;r<2;r++){const y=r?H/2:-H/2,j=(r*cols+i)*3;pos[j]=px;pos[j+1]=y;pos[j+2]=pz;nor[j]=nx;nor[j+1]=0;nor[j+2]=nz;uvs[(r*cols+i)*2]=u;uvs[(r*cols+i)*2+1]=r;}}
-  for(let i=0;i<SEG;i++)idx.push(i,i+1,cols+i,i+1,cols+i+1,cols+i);
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uvs,2));g.setIndex(idx);return g;
-}
-function buildCylNet(T,R,H){
-  const root=new T.Group(),c=2*Math.PI*R;
-  const lm=new T.Mesh(latGeo(T,R,H,0),new T.MeshStandardMaterial({color:CF[1],side:T.DoubleSide,transparent:true,opacity:.82,roughness:.35,depthWrite:false}));root.add(lm);
-  const wm=new T.Mesh(latGeo(T,R,H,0),new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.05,depthWrite:false}));root.add(wm);
-  const bm=new T.LineBasicMaterial({color:0x3b82f6,transparent:true,opacity:.8});
-  root.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-c/2,-H/2,0),new T.Vector3(c/2,-H/2,0),new T.Vector3(c/2,H/2,0),new T.Vector3(-c/2,H/2,0),new T.Vector3(-c/2,-H/2,0)]),bm));
-  const pH=new T.Group();pH.position.set(0,H/2+R/2,-R/2);const dH=disc(T,R,CF[5]);dH.position.set(0,R/2,R/2);pH.add(dH);root.add(pH);
-  const pB=new T.Group();pB.position.set(0,-H/2-R/2,-R/2);const dB=disc(T,R,CF[0]);dB.position.set(0,-R/2,R/2);pB.add(dB);root.add(pB);
-  const fold=t=>{const tD=Math.min(1,t/.5),tR=Math.max(0,(t-.5)/.5);const g=latGeo(T,R,H,tR);lm.geometry.dispose();lm.geometry=g;wm.geometry.dispose();wm.geometry=g.clone();bm.opacity=.8*(1-tR);pH.rotation.x=tD*Math.PI/2;pB.rotation.x=-tD*Math.PI/2;};
-  return{root,fold};
-}
-
-/* ── Cône ──────────────────────────────────────────────────────────────── */
-function coneNetGeo(T,R,H,t){
-  const l=Math.sqrt(R*R+H*H),th=2*Math.PI*R/l,S=80,n=S+2,pos=new Float32Array(n*3),nor=new Float32Array(n*3),uvs=new Float32Array(n*2),idx=[];
-  pos[0]=0;pos[1]=l*(1-t)+H*t;pos[2]=0;nor[1]=1;uvs[0]=.5;uvs[1]=1;
-  for(let i=0;i<=S;i++){const u=i/S,a=(u-.5)*th,fx=l*Math.sin(a),fy=l-l*Math.cos(a),phi=(u-.5)*2*Math.PI,cx=R*Math.sin(phi),cz=R*Math.cos(phi),v=(i+1)*3;pos[v]=fx*(1-t)+cx*t;pos[v+1]=fy*(1-t);pos[v+2]=cz*t;nor[v]=Math.sin(phi)*t;nor[v+1]=(R/l)*t;nor[v+2]=Math.cos(phi)*t-(1-t);uvs[(i+1)*2]=u;uvs[(i+1)*2+1]=0;if(i<S)idx.push(0,i+2,i+1);}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));g.setAttribute("uv",new T.BufferAttribute(uvs,2));g.setIndex(idx);return g;
-}
-function buildConeNet(T,R,H){
-  const root=new T.Group(),l=Math.sqrt(R*R+H*H),th=2*Math.PI*R/l;
-  const sm=new T.Mesh(coneNetGeo(T,R,H,0),new T.MeshStandardMaterial({color:CF[2],side:T.DoubleSide,transparent:true,opacity:.82,roughness:.35,depthWrite:false}));root.add(sm);
-  const wm=new T.Mesh(coneNetGeo(T,R,H,0),new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.05,depthWrite:false}));root.add(wm);
-  const bm=new T.LineBasicMaterial({color:0x3b82f6,transparent:true,opacity:.8});
-  const half=th/2,ap=[];for(let i=0;i<=60;i++){const a=-half+i*th/60;ap.push(new T.Vector3(l*Math.sin(a),l-l*Math.cos(a),0));}
-  root.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0,l,0),new T.Vector3(l*Math.sin(-half),l-l*Math.cos(-half),0),...ap,new T.Vector3(l*Math.sin(half),l-l*Math.cos(half),0),new T.Vector3(0,l,0)]),bm));
-  const pb=new T.Group();pb.position.set(0,R/2,-R/2);const db=disc(T,R,CF[0]);db.position.set(0,R/2,R/2);pb.add(db);root.add(pb);
-  const fold=t=>{const tD=Math.min(1,t/.5),tR=Math.max(0,(t-.5)/.5);const g=coneNetGeo(T,R,H,tR);sm.geometry.dispose();sm.geometry=g;wm.geometry.dispose();wm.geometry=g.clone();bm.opacity=.8*(1-tR);pb.rotation.x=tD*Math.PI/2;};
-  return{root,fold};
-}
-
-/* ── Pyramide ──────────────────────────────────────────────────────────── */
-function buildPyrNet(T,A,H){
-  const M=T.Matrix4,P2=Math.PI/2,root=new T.Group();
-  const m=Math.sqrt((A/2)**2+H*H),al=Math.acos(H/m);
-  const fm=ci=>new T.MeshStandardMaterial({color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.88,roughness:.38,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const we=mesh=>{mesh.add(new T.LineSegments(new T.EdgesGeometry(mesh.geometry),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6})));return mesh;};
-  const bg=new T.PlaneGeometry(A,A);bg.applyMatrix4(new M().makeRotationX(-P2));root.add(we(new T.Mesh(bg,fm(0))));
-  const mkt=()=>{const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(new Float32Array([-A/2,0,0,A/2,0,0,0,m,0]),3));g.setAttribute("normal",new T.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1]),3));g.setIndex([0,2,1]);return g;};
-  const cfg=[{p:[0,0,-A/2],ax:"x",r0:-P2,r1:+al,pY:null,ci:2},{p:[0,0,+A/2],ax:"x",r0:+P2,r1:-al,pY:null,ci:3},{p:[+A/2,0,0],ax:"z",r0:-P2,r1:+al,pY:+P2,ci:1},{p:[-A/2,0,0],ax:"z",r0:+P2,r1:-al,pY:-P2,ci:4}];
-  const pivs=cfg.map(({p,ax,r0,r1,pY,ci})=>{const grp=new T.Group();grp.position.set(...p);let geo=mkt();if(pY!==null){geo=geo.clone();geo.applyMatrix4(new M().makeRotationY(pY));}grp.add(we(new T.Mesh(geo,fm(ci))));root.add(grp);return{grp,ax,r0,r1};});
-  const fold=t=>{pivs.forEach(({grp,ax,r0,r1})=>{const r=r0+(r1-r0)*t;if(ax==="x")grp.rotation.x=r;else grp.rotation.z=r;});};
-  fold(0);return{root,fold};
-}
-
-/* ══════════════════════════════════════════════════════════════════════════
-   PRISME TRIANGULAIRE — net (patron) et solide
-   Géométrie : triangle équilatéral de côté a = R*√3
-                inscrit dans un cercle de rayon R.
-   Patron plat : bande de 3 rectangles (a × H) côte-à-côte,
-                 2 triangles équilatéraux en pivot sur le rect. central.
-   Animation : t 0→0.5 : triangles pivotent vers la verticale
-               t 0.5→1 : rectangles latéraux se replient autour des
-                          arêtes verticales du rect. central
-══════════════════════════════════════════════════════════════════════════ */
-function buildPrismeNet(T,R,H){
-  /* ════════════════════════════════════════════════════════════════════
-     PATRON DU PRISME TRIANGULAIRE ÉQUILATÉRAL — logique pivot propre
-     ────────────────────────────────────────────────────────────────────
-     Géométrie de base :
-       a  = côté du triangle = R*√3
-       hT = hauteur du triangle = a*√3/2 = 3R/2
-
-     Disposition à plat (t=0) — vue de dessus (plan XZ, y=0) :
-     ┌──────────────────────────────────────────────────────┐
-     │        △ triHaut  (apex vers +Z, pivot sur z=+H/2)  │
-     │   ┌─────────────────────────────────────────────┐    │
-     │   │        FACE 1 centrale (vert) CF[2]         │    │
-     │   │   x: [-a/2 .. +a/2]   z: [-H/2 .. +H/2]   │    │
-     │   └─────────────────────────────────────────────┘    │
-     │        ▽ triBas   (apex vers -Z, pivot sur z=-H/2)  │
-     │
-     │  ◁ Face 2 gauche (bleu)       Face 3 droite (ambre) ▷
-     │    pivot sur x=-a/2             pivot sur x=+a/2
-     └──────────────────────────────────────────────────────┘
-
-     Règle clé : chaque pièce est définie en COORDONNÉES LOCALES
-     de son PivotGroup. L'arête de jonction avec Face 1 est à
-     la position locale (0, 0, *) ou (*, 0, 0) selon l'axe.
-     Résultat : à t=0, rotation=0 → tout est parfaitement à plat.
-
-     Animation (1 seule phase, t 0→1) :
-       - triHaut  : rotation.x de 0 → -PI/2  (se lève vers +Y)
-       - triBas   : rotation.x de 0 → +PI/2  (se lève vers +Y)
-       - Face 2   : rotation.z de 0 → -2PI/3 (se replie vers +Y côté gauche, dièdre 60°)
-       - Face 3   : rotation.z de 0 → +2PI/3 (se replie vers +Y côté droit, dièdre 60°)
-     Angle dièdre cible du prisme équilatéral = 60°
-     Rotation depuis le plat = 180° − 60° = 120° = 2π/3
-  ════════════════════════════════════════════════════════════════════ */
-  const root=new T.Group();
-  const a=R*Math.sqrt(3);   // côté du triangle équilatéral
-  const hT=R*1.5;           // hauteur du triangle = a√3/2 = 3R/2
-
-  // ── matériaux ────────────────────────────────────────────────────────
-  const fm=ci=>new T.MeshStandardMaterial({
-    color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.88,
-    roughness:.38,metalness:.05,depthWrite:false,
-    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
-  });
-  const edgeMat=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7});
-  const addEdges=mesh=>{
-    mesh.add(new T.LineSegments(new T.EdgesGeometry(mesh.geometry),edgeMat.clone()));
-    return mesh;
-  };
-
-  // ── helper : rectangle dans le plan XZ, centré à l'origine locale ────
-  // width = dimension selon X, depth = dimension selon Z
-  function mkRectXZ(width,depth,ci){
-    // PlaneGeometry est dans le plan XY (normal +Z) → on tourne -90° autour de X
-    // pour l'amener dans le plan XZ (normal +Y), centré à l'origine
-    const geo=new T.PlaneGeometry(width,depth);
-    geo.applyMatrix4(new T.Matrix4().makeRotationX(-Math.PI/2));
-    // résultat : x ∈ [-w/2, +w/2], y=0, z ∈ [-d/2, +d/2]
-    return addEdges(new T.Mesh(geo,fm(ci)));
-  }
-
-  // ── helper : triangle équilatéral dans le plan XZ ────────────────────
-  // Base (longueur a) centrée sur X, apex vers +Z en LOCAL
-  // à plat : base sur z=0, apex à z=+hT
-  function mkTriXZ(ci){
-    const verts=new Float32Array([
-      -a/2, 0, 0,   // sommet bas-gauche
-       a/2, 0, 0,   // sommet bas-droit
-         0, 0, hT,  // apex (vers +Z en local)
-    ]);
-    const geo=new T.BufferGeometry();
-    geo.setAttribute("position",new T.BufferAttribute(verts,3));
-    geo.setAttribute("normal",new T.BufferAttribute(
-      new Float32Array([0,1,0, 0,1,0, 0,1,0]),3));
-    geo.setIndex([0,1,2]);
-    return addEdges(new T.Mesh(geo,fm(ci)));
-  }
-
-  // ══════════════════════════════════════════════════════════════════════
-  // FACE 1 — rectangle central (vert), FIXE, centré à l'origine
-  // Largeur a (selon X), profondeur H (selon Z), centré en (0,0,0)
-  // Span : x∈[-a/2,+a/2], z∈[-H/2,+H/2]
-  // ══════════════════════════════════════════════════════════════════════
-  const face1=mkRectXZ(a,H,2);
-  root.add(face1);
-
-  // ══════════════════════════════════════════════════════════════════════
-  // FACE 2 — rectangle gauche (bleu)
-  // Pivot : arête verticale gauche de Face 1 → x=-a/2, z∈[-H/2,+H/2]
-  //         en 3D : position monde (-a/2, 0, 0)
-  // La face 2 est définie avec sa propre arête de jonction à x_local=+a/2
-  // (côté droit de la face 2 = arête partagée avec face 1)
-  // Donc le mesh est décalé de -a/2 en local (centre du rect à x_local=-a/2... non)
-  //
-  // Plus simple : on crée le rect centré à l'origine locale, puis on le
-  // décale de -a/2 en X pour que son bord DROIT soit à x_local=0
-  // (= l'arête de pivot)
-  // ══════════════════════════════════════════════════════════════════════
-  const grpFace2=new T.Group();
-  grpFace2.position.set(-a/2, 0, 0);   // pivot = arête gauche de Face 1
-  const mesh2=mkRectXZ(a,H,1);
-  mesh2.position.set(-a/2, 0, 0);      // décale en local : bord droit à x=0
-  grpFace2.add(mesh2);
-  root.add(grpFace2);
-
-  // ══════════════════════════════════════════════════════════════════════
-  // FACE 3 — rectangle droit (ambre)
-  // Pivot : arête verticale droite de Face 1 → x=+a/2
-  // Le mesh est décalé de +a/2 en local pour que son bord GAUCHE = x_local=0
-  // ══════════════════════════════════════════════════════════════════════
-  const grpFace3=new T.Group();
-  grpFace3.position.set(+a/2, 0, 0);   // pivot = arête droite de Face 1
-  const mesh3=mkRectXZ(a,H,3);
-  mesh3.position.set(+a/2, 0, 0);      // décale en local : bord gauche à x=0
-  grpFace3.add(mesh3);
-  root.add(grpFace3);
-
-  // ══════════════════════════════════════════════════════════════════════
-  // TRIANGLE HAUT (cyan) — base triangulaire supérieure
-  // Pivot : arête haute de Face 1 → z=+H/2  (ligne x∈[-a/2,+a/2], z=+H/2)
-  // À plat, le triangle pointe vers +Z depuis cette arête.
-  // En local du grpTriH : la BASE du triangle est sur z_local=0
-  //   (ce qui correspond à z_monde=+H/2)
-  // ══════════════════════════════════════════════════════════════════════
-  const grpTriH=new T.Group();
-  grpTriH.position.set(0, 0, +H/2);    // pivot = arête haute de Face 1
-  const meshTriH=mkTriXZ(5);           // triangle avec apex vers +Z local
-  // La base est déjà à z_local=0 → arête de jonction sur z_monde=+H/2 ✓
-  grpTriH.add(meshTriH);
-  root.add(grpTriH);
-
-  // ══════════════════════════════════════════════════════════════════════
-  // TRIANGLE BAS (rouge) — base triangulaire inférieure
-  // Pivot : arête basse de Face 1 → z=-H/2
-  // À plat, le triangle pointe vers -Z depuis cette arête.
-  // On crée le triangle avec apex vers -Z : base à z_local=0, apex à z=-hT
-  // ══════════════════════════════════════════════════════════════════════
-  const grpTriB=new T.Group();
-  grpTriB.position.set(0, 0, -H/2);    // pivot = arête basse de Face 1
-  // Triangle avec apex vers -Z (on flip le mkTriXZ)
-  const vertsBas=new Float32Array([
-    -a/2, 0,  0,  // sommet haut-gauche (sur l'arête pivot)
-     a/2, 0,  0,  // sommet haut-droit
-       0, 0, -hT, // apex vers -Z (vers le bas du patron)
-  ]);
-  const geoBas=new T.BufferGeometry();
-  geoBas.setAttribute("position",new T.BufferAttribute(vertsBas,3));
-  geoBas.setAttribute("normal",new T.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0]),3));
-  geoBas.setIndex([0,2,1]); // face visible de dessus
-  const meshTriB=addEdges(new T.Mesh(geoBas,fm(0)));
-  grpTriB.add(meshTriB);
-  root.add(grpTriB);
-
-  // ── Centrage global du patron ──────────────────────────────────────────
-  // Patron à plat : x ∈ [-3a/2, +3a/2], z ∈ [-H/2-hT, +H/2+hT]
-  // Déjà centré en X (symétrique). En Z le centre est à 0. ✓
-  // On descend légèrement pour ne pas être dans le sol
-  root.position.set(0, 0.01, 0);
-
-  // ── ANIMATION ──────────────────────────────────────────────────────────
-  // t=0 : tout à plat, angles=0, aucune superposition
-  // t=1 : prisme fermé
-  //
-  // Triangles : rotation autour de X (axe horizontal Z=cst)
-  //   grpTriH : rotation.x de 0 → -PI/2 (apex monte vers +Y)
-  //   grpTriB : rotation.x de 0 → +PI/2 (apex monte vers +Y côté bas)
-  //
-  // Faces latérales : rotation autour de Z (axe vertical X=cst)
-  //   Pour angle dièdre = 60° du prisme équilatéral :
-  //   depuis le plat (180°) → 60° = rotation de 120° = 2π/3
-  //   grpFace2 (gauche) : rotation.z de 0 → +2π/3 (se replie vers +Y)
-  //   grpFace3 (droite) : rotation.z de 0 → -2π/3 (se replie vers +Y)
-
-  const fold=t=>{
-    const P2=Math.PI/2,P3=2*Math.PI/3;
-    // Triangles
-    grpTriH.rotation.x = -t*P2;
-    grpTriB.rotation.x = +t*P2;
-    // Faces latérales (sens vérifié : amène y>0, dièdre 60°)
-    grpFace2.rotation.z = -t*P3;
-    grpFace3.rotation.z = +t*P3;
-  };
-
-  fold(0);
-  return{root,fold};
-}
-
-/* ── Prisme solide ──────────────────────────────────────────────────────── */
-function buildPrismeSolid(T,R,H,cp=[]){
-  // CylinderGeometry(radiusTop, radiusBottom, height, 3 segments)
-  // Orienté base en bas (y=-H/2), sommet en haut (y=H/2)
-  // On le laisse tel quel (axes Y)
-  const g=new T.Group();
-  const cmk=ci=>new T.MeshStandardMaterial({color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.86,roughness:.38,metalness:.05,depthWrite:false,clippingPlanes:cp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const lmk=()=>new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55,clippingPlanes:cp});
-
-  // 3 faces latérales via CylinderGeometry ouverte
-  const latGeoP=new T.CylinderGeometry(R,R,H,3,1,true);
-  // Chaque face latérale a sa propre couleur → on décompose manuellement
-  // La lateral a 3 groupes de faces (i=0,1,2)
-  // Pour avoir 3 couleurs, on crée 3 quads séparés via des BufferGeometry
-  // On utilise les 3 arêtes du prisme (angles 90°, 210°, 330° + décalage)
-  // Rotation initiale : Three.js place le premier sommet à z=R (angle 0 = droite)
-  // On rotate de PI/6 pour avoir un sommet vers l'avant
-
-  // Calcul direct des 6 sommets du prisme
-  // Triangle du bas (y=-H/2) et du haut (y=H/2)
-  // Angles : 90°, 210°, 330° (triangle pointe vers le haut en 2D)
-  const angles=[90,210,330].map(d=>d*Math.PI/180);
-  const verts=angles.map(a=>({x:R*Math.cos(a),z:R*Math.sin(a)}));
-
-  // 3 faces rectangulaires
-  const faceColors=[2,1,3]; // vert, bleu, ambre
-  for(let i=0;i<3;i++){
-    const j=(i+1)%3;
-    const v0=verts[i],v1=verts[j];
-    // 4 coins de la face rect.
-    const BL=[v0.x,-H/2,v0.z],BR=[v1.x,-H/2,v1.z];
-    const TL=[v0.x, H/2,v0.z],TR=[v1.x, H/2,v1.z];
-    const pos=new Float32Array([...BL,...BR,...TR,...TL]);
-    // normale = produit vectoriel (BR-BL)×(TL-BL)
-    const ax=BR[0]-BL[0],ay=0,az=BR[2]-BL[2];
-    const bx=TL[0]-BL[0],by=H,bz=TL[2]-BL[2];
-    const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
-    const nl=Math.hypot(nx,ny,nz);
-    const nor=new Float32Array([nx/nl,ny/nl,nz/nl,nx/nl,ny/nl,nz/nl,nx/nl,ny/nl,nz/nl,nx/nl,ny/nl,nz/nl]);
-    const geo=new T.BufferGeometry();
-    geo.setAttribute("position",new T.BufferAttribute(pos,3));
-    geo.setAttribute("normal",new T.BufferAttribute(nor,3));
-    geo.setIndex([0,1,2,0,2,3]);
-    const mesh=new T.Mesh(geo,cmk(faceColors[i]));
-    mesh.add(new T.LineSegments(new T.EdgesGeometry(geo),lmk()));
-    g.add(mesh);
-  }
-
-  // Base inférieure (triangle rouge, y=-H/2)
-  const mkBase=(y,ci,rev)=>{
-    const P=new Float32Array(verts.flatMap(v=>[v.x,y,v.z]));
-    const geo=new T.BufferGeometry();
-    geo.setAttribute("position",new T.BufferAttribute(P,3));
-    const ny2=rev?1:-1;
-    geo.setAttribute("normal",new T.BufferAttribute(new Float32Array([0,ny2,0,0,ny2,0,0,ny2,0]),3));
-    geo.setIndex(rev?[0,2,1]:[0,1,2]);
-    const mesh=new T.Mesh(geo,cmk(ci));
-    mesh.add(new T.LineSegments(new T.EdgesGeometry(geo),lmk()));
-    return mesh;
-  };
-  g.add(mkBase(-H/2,0,false)); // base rouge
-  g.add(mkBase( H/2,4,true));  // dessus violet
-
-  // Arêtes verticales
-  verts.forEach(v=>{
-    const pts=[new T.Vector3(v.x,-H/2,v.z),new T.Vector3(v.x,H/2,v.z)];
-    g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),lmk()));
-  });
-  return g;
-}
-
-/* ════════════════════════════════════════════════════════════════════════
-   SOLIDES PLEINS (perspective / section)
-════════════════════════════════════════════════════════════════════════ */
-function buildBoxSolid(T,L,W,H,cp=[]){
-  const g=new T.Group();
-  [[L,W,[0,-H/2,0],[-Math.PI/2,0,0],0],[L,W,[0,H/2,0],[Math.PI/2,0,0],4],[L,H,[0,0,W/2],[0,0,0],2],[L,H,[0,0,-W/2],[0,Math.PI,0],3],[W,H,[-L/2,0,0],[0,Math.PI/2,0],1],[W,H,[L/2,0,0],[0,-Math.PI/2,0],5]].forEach(([fw,fh,p,r,ci])=>{const m=new T.Mesh(new T.PlaneGeometry(fw,fh),new T.MeshStandardMaterial({color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.82,roughness:.4,depthWrite:false,clippingPlanes:cp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.position.set(...p);m.rotation.set(...r);edges(T,m);g.add(m);});
-  const eg=new T.BoxGeometry(L,H,W);g.add(new T.LineSegments(new T.EdgesGeometry(eg),new T.LineBasicMaterial({color:0x1a3a5a})));eg.dispose();
-  return g;
-}
-function buildCylSolid(T,R,H,cp=[]){
-  const S=SEG,g=new T.Group();
-  const cm=ci=>new T.MeshStandardMaterial({color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.82,roughness:.35,depthWrite:false,clippingPlanes:cp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  g.add(new T.Mesh(new T.CylinderGeometry(R,R,H,S,1,true),cm(1)));
-  const cT=new T.CircleGeometry(R,S);cT.applyMatrix4(new T.Matrix4().makeRotationX(-Math.PI/2));cT.applyMatrix4(new T.Matrix4().makeTranslation(0,H/2,0));g.add(new T.Mesh(cT,cm(4)));
-  const cB=new T.CircleGeometry(R,S);cB.applyMatrix4(new T.Matrix4().makeRotationX(Math.PI/2));cB.applyMatrix4(new T.Matrix4().makeTranslation(0,-H/2,0));g.add(new T.Mesh(cB,cm(0)));
-  [H/2,-H/2].forEach(y=>{const pts=[];for(let i=0;i<=S;i++){const a=i/S*2*Math.PI;pts.push(new T.Vector3(R*Math.cos(a),y,R*Math.sin(a)));}g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.4})));});
-  return g;
-}
-function buildConeSolid(T,R,H,cp=[]){
-  const S=SEG,g=new T.Group();
-  const cm=ci=>new T.MeshStandardMaterial({color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.85,roughness:.4,depthWrite:false,clippingPlanes:cp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const cg=new T.ConeGeometry(R,H,S,1,true);cg.applyMatrix4(new T.Matrix4().makeTranslation(0,H/2,0));g.add(new T.Mesh(cg,cm(2)));
-  const bg=new T.CircleGeometry(R,S);bg.applyMatrix4(new T.Matrix4().makeRotationX(-Math.PI/2));g.add(new T.Mesh(bg,cm(0)));
-  const pts=[];for(let i=0;i<=S;i++){const a=i/S*2*Math.PI;pts.push(new T.Vector3(R*Math.cos(a),0,R*Math.sin(a)));}
-  g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.4})));
-  return g;
-}
-function buildPyrSolid(T,A,H,cp=[]){
-  const g=new T.Group(),a=A/2;
-  const cm=ci=>new T.MeshStandardMaterial({color:CF[ci],side:T.DoubleSide,transparent:true,opacity:.85,roughness:.4,depthWrite:false,clippingPlanes:cp,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  const lm=()=>new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5,clippingPlanes:cp});
-  const mf=(p0,p1,p2,ci)=>{const ax=p1[0]-p0[0],ay=p1[1]-p0[1],az=p1[2]-p0[2],bx=p2[0]-p0[0],by=p2[1]-p0[1],bz=p2[2]-p0[2];const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx,nl=Math.hypot(nx,ny,nz);const geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(new Float32Array([...p0,...p1,...p2]),3));geo.setAttribute("normal",new T.BufferAttribute(new Float32Array([nx/nl,ny/nl,nz/nl,nx/nl,ny/nl,nz/nl,nx/nl,ny/nl,nz/nl]),3));geo.setIndex([0,1,2]);const mesh=new T.Mesh(geo,cm(ci));mesh.add(new T.LineSegments(new T.EdgesGeometry(geo),lm()));return mesh;};
-  const S=[0,H,0],BG=[-a,0,-a],BD=[+a,0,-a],AD=[+a,0,+a],AG=[-a,0,+a];
-  g.add(mf(AG,AD,S,2));g.add(mf(BD,BG,S,3));g.add(mf(AD,BD,S,1));g.add(mf(BG,AG,S,4));
-  const bGeo=new T.PlaneGeometry(A,A);bGeo.applyMatrix4(new T.Matrix4().makeRotationX(-Math.PI/2));g.add(new T.Mesh(bGeo,cm(0)));
-  g.add(new T.Line(new T.BufferGeometry().setFromPoints([BG,BD,AD,AG,BG].map(p=>new T.Vector3(...p))),lm()));
-  return g;
-}
-
-/* ════════════════════════════════════════════════════════════════════════
-   SECTIONS (plan de coupe visible)
-════════════════════════════════════════════════════════════════════════ */
-function buildSecMesh(T,solid,dims,axis,pos){
-  const{L,W,H,R}=dims,M=T.Matrix4;let geo;
-  // Prisme : section horizontale = trapèze (simplifié rectangle dans la bande)
-  if(solid==="prisme"){
-    if(axis==="horizontal"){
-      geo=new T.BufferGeometry();
-      const angles=[90,210,330].map(d=>d*Math.PI/180);
-      const P=new Float32Array(angles.flatMap(a=>[R*Math.cos(a),pos*H/2,R*Math.sin(a)]));
-      geo.setAttribute("position",new T.BufferAttribute(P,3));geo.setAttribute("normal",new T.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0]),3));geo.setIndex([0,2,1]);
-    }else{
-      geo=new T.PlaneGeometry(R*Math.sqrt(3)+.08,H+.08);geo.applyMatrix4(new M().makeTranslation(0,0,pos*R*.5));
-    }
-  }else if(solid==="pyramide"){const A=L;if(axis==="horizontal"){const y=Math.max(.01,Math.min(H*.99,(pos+1)/2*H)),c=Math.max(.02,A*(H-y)/H);geo=new T.PlaneGeometry(c+.06,c+.06);geo.applyMatrix4(new M().makeRotationX(-Math.PI/2));geo.applyMatrix4(new M().makeTranslation(0,y,0));}else{geo=new T.PlaneGeometry(A+.08,H+.08);geo.applyMatrix4(new M().makeTranslation(0,H/2,0));}}
-  else if(solid==="cone"){if(axis==="horizontal"){const y=Math.max(.01,Math.min(H*.99,(pos+1)/2*H)),rC=R*(H-y)/H;geo=new T.CircleGeometry(Math.max(.01,rC)+.04,64);geo.applyMatrix4(new M().makeRotationX(-Math.PI/2));geo.applyMatrix4(new M().makeTranslation(0,y,0));}else{geo=new T.PlaneGeometry(2*R+.08,H+.08);geo.applyMatrix4(new M().makeTranslation(0,H/2,0));}}
-  else if(solid==="cylindre"){if(axis==="horizontal"){geo=new T.CircleGeometry(R+.05,64);geo.applyMatrix4(new M().makeRotationX(-Math.PI/2));geo.applyMatrix4(new M().makeTranslation(0,pos*H/2,0));}else{geo=new T.PlaneGeometry(2*R+.08,H+.08);geo.applyMatrix4(new M().makeTranslation(0,0,pos*R));}}
-  else if(axis==="horizontal"){geo=new T.PlaneGeometry(L+.08,W+.08);geo.applyMatrix4(new M().makeRotationX(-Math.PI/2));geo.applyMatrix4(new M().makeTranslation(0,pos*H/2,0));}
-  else if(axis==="vertical-x"){geo=new T.PlaneGeometry(W+.08,H+.08);geo.applyMatrix4(new M().makeRotationY(Math.PI/2));geo.applyMatrix4(new M().makeTranslation(pos*L/2,0,0));}
-  else{geo=new T.PlaneGeometry(L+.08,H+.08);geo.applyMatrix4(new M().makeTranslation(0,0,pos*W/2));}
-  return new T.Mesh(geo,new T.MeshBasicMaterial({color:0xf59e0b,transparent:true,opacity:.38,side:T.DoubleSide,depthWrite:false}));
-}
-function clipParams(T,solid,axis,dims){
-  const{L,W,H,R}=dims;
-  if(solid==="prisme"){if(axis==="horizontal")return{n:new T.Vector3(0,-1,0),maxD:H/2,off:0};return{n:new T.Vector3(0,0,-1),maxD:R,off:0};}
-  if(solid==="pyramide"){if(axis==="horizontal")return{n:new T.Vector3(0,-1,0),maxD:H/2,off:H/2};return{n:new T.Vector3(0,0,-1),maxD:0,off:0};}
-  if(solid==="cone"){if(axis==="horizontal")return{n:new T.Vector3(0,-1,0),maxD:H/2,off:H/2};return{n:new T.Vector3(0,0,-1),maxD:0,off:0};}
-  if(solid==="cylindre"){if(axis==="horizontal")return{n:new T.Vector3(0,-1,0),maxD:H/2,off:0};return{n:new T.Vector3(0,0,-1),maxD:R,off:0};}
-  if(axis==="horizontal")return{n:new T.Vector3(0,-1,0),maxD:H/2,off:0};
-  if(axis==="vertical-x")return{n:new T.Vector3(-1,0,0),maxD:L/2,off:0};
-  return{n:new T.Vector3(0,0,-1),maxD:W/2,off:0};
-}
-
-/* ════════════════════════════════════════════════════════════════════════
-   CANVAS 3D — API impérative, jamais déclenché par le drag React
-════════════════════════════════════════════════════════════════════════ */
-function Canvas3D({initSolid,initMode,initDims,initFoldT=0,initSecAxis="horizontal",initSecActive=false,initSecPos=0,sceneApiRef}){
-  const T=useThree(),mountRef=useRef(null),r=useRef({});
-  useEffect(()=>{
-    if(!T||!mountRef.current)return;
-    const el=mountRef.current;
-    const W0=el.clientWidth,H0=el.clientHeight;
-    const scene=new T.Scene();scene.background=new T.Color(0x080d1a);
-    const cam=new T.PerspectiveCamera(45,W0/H0,.1,200);
-    const ren=new T.WebGLRenderer({antialias:true});
-    ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(W0,H0);ren.localClippingEnabled=true;
-    el.appendChild(ren.domElement);
-    scene.add(new T.AmbientLight(0xffffff,.5));
-    const d1=new T.DirectionalLight(0xffffff,1.);d1.position.set(5,10,7);scene.add(d1);
-    const d2=new T.DirectionalLight(0x6688cc,.4);d2.position.set(-5,-3,-5);scene.add(d2);
-    const grid=new T.GridHelper(16,32,0x0f1f33,0x0f1f33);scene.add(grid);
-    Object.assign(r.current,{scene,cam,ren,grid,net:null,cp:[],sm:null,raf:null});
-    const killOrbit=attachOrbit(cam,ren.domElement,T);
-    const loop=()=>{r.current.raf=requestAnimationFrame(loop);ren.render(scene,cam);};loop();
-    const onRsz=()=>{const w=el.clientWidth,h=el.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();};
-    window.addEventListener("resize",onRsz);
-
-    // ── API ────────────────────────────────────────────────────────────────
-    const rebuild=(solid,mode,dims,secAxis,secActive,secPos)=>{
-      const{scene,grid}=r.current;if(!scene)return;
-      const{L=2,W=2,H=2,R=1}=dims;
-      const rm=[];scene.traverse(o=>{if(o.parent===scene&&!o.isLight&&o!==grid)rm.push(o);});
-      rm.forEach(o=>{dsp(o);scene.remove(o);});
-      r.current.net=null;r.current.cp=[];r.current.sm=null;
-      // grille : cône/pyramide/prisme(patron) au sol y=0, prisme(solide) et autres centrés
-      grid.position.y=(solid==="cone"||solid==="pyramide")? -.05 :
-                       solid==="prisme"&&mode==="patron"  ? -.05 :
-                       solid==="prisme"                   ? -H/2-.05 : -H/2-.05;
-      if(mode==="patron"){
-        const net=solid==="cylindre"?buildCylNet(T,R,H):
-                  solid==="cone"    ?buildConeNet(T,R,H):
-                  solid==="pyramide"?buildPyrNet(T,L,H):
-                  solid==="prisme"  ?buildPrismeNet(T,R,H):
-                                     buildBoxNet(T,L,W,H);
-        net.fold(r.current.foldT??0);scene.add(net.root);r.current.net=net;
-      }else{
-        let cp=[];
-        if(secActive){const{n,maxD,off=0}=clipParams(T,solid,secAxis,dims);const pl=new T.Plane(n,off+maxD*(r.current.secPos??0));cp=[pl];r.current.cp=cp;}
-        const mesh=solid==="cylindre"?buildCylSolid(T,R,H,cp):
-                   solid==="cone"    ?buildConeSolid(T,R,H,cp):
-                   solid==="pyramide"?buildPyrSolid(T,L,H,cp):
-                   solid==="prisme"  ?buildPrismeSolid(T,R,H,cp):
-                                      buildBoxSolid(T,L,W,H,cp);
-        scene.add(mesh);
-        if(secActive){const sm=buildSecMesh(T,solid,dims,secAxis,r.current.secPos??0);scene.add(sm);r.current.sm=sm;}
-      }
-    };
-    const setFold=t=>{r.current.foldT=t;if(r.current.net)r.current.net.fold(t);};
-    const setSec=(solid,dims,axis,active,pos)=>{
-      r.current.secPos=pos;const{scene,cp,sm}=r.current;if(!scene||!active)return;
-      if(cp?.length){const{maxD,off=0}=clipParams(T,solid,axis,dims);cp[0].constant=off+maxD*pos;}
-      if(sm){scene.remove(sm);dsp(sm);}
-      const nsm=buildSecMesh(T,solid,dims,axis,pos);scene.add(nsm);r.current.sm=nsm;
-    };
-    if(sceneApiRef)sceneApiRef.current={rebuild,setFold,setSec};
-    r.current.foldT=initFoldT;r.current.secPos=initSecPos;
-    rebuild(initSolid,initMode,initDims,initSecAxis,initSecActive,initSecPos);
-
-    return()=>{
-      cancelAnimationFrame(r.current.raf);killOrbit();window.removeEventListener("resize",onRsz);
-      scene.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)Array.isArray(c.material)?c.material.forEach(m=>m.dispose()):c.material.dispose();});
-      ren.dispose();if(el.contains(ren.domElement))el.removeChild(ren.domElement);
-      if(sceneApiRef)sceneApiRef.current=null;
-    };
-  },[T]); // eslint-disable-line
-  return(
-    <div className="canvas-wrap">
-      <div ref={mountRef} className="canvas-mount touch-none" style={{cursor:"grab"}}/>
-      {!T&&<div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",color:"#3d5a7a",fontSize:12}}>Chargement 3D…</div>}
-      <div className="canvas-hint">🖱 Drag : orbite · Scroll : zoom · Clic droit : pan</div>
+<main>
+  <section id="home" class="screen on">
+    <div class="hero">
+      <div>
+        <div class="kicker">Laboratoire de minéralogie</div>
+        <h1>La grotte <em>aux cristaux</em></h1>
+        <p>Les cristaux ont des formes de solides. Choisis un spécimen : fais-le tourner, compte ses faces, dessine-le en perspective cavalière, déplie son patron, calcule son volume et coupe-le.</p>
+      </div>
+      <div class="cave" aria-hidden="true">
+        <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet">
+          <path d="M0 0 H400 V30 L380 70 L360 34 L340 92 L318 30 L296 56 L270 28 L250 80 L228 26 L200 48 L176 24 L150 110 L128 30 L104 60 L80 26 L58 86 L36 30 L18 52 L0 30 Z" fill="var(--line2)" opacity=".55"/>
+          <path d="M0 200 V176 L30 160 L60 172 L100 150 L150 168 L200 158 L250 170 L300 150 L350 166 L400 156 V200 Z" fill="var(--line2)" opacity=".55"/>
+          <g stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round">
+            <polygon points="150,110 140,30 160,30" fill="#e3b341" opacity=".85"/>
+            <polygon points="230,160 250,96 270,160" fill="#9b7bd4" opacity=".85"/>
+            <polygon points="250,96 270,160 282,150" fill="#7a5bbd" opacity=".85"/>
+            <rect x="300" y="118" width="38" height="38" fill="#c9a23a" opacity=".9"/><polygon points="300,118 312,106 350,106 338,118" fill="#e8c35a"/><polygon points="338,118 350,106 350,144 338,156" fill="#a8831f"/>
+            <polygon points="70,160 70,110 104,110 104,160" fill="#5cc8c0" opacity=".8"/><polygon points="70,110 80,100 114,100 104,110" fill="#8fe0da"/><polygon points="104,110 114,100 114,150 104,160" fill="#3ea69e"/>
+            <polygon points="176,160 186,126 196,160" fill="#e07a5f" opacity=".85"/>
+          </g>
+        </svg>
+      </div>
     </div>
-  );
-}
+    <div class="drawer">
+      <div class="slots" id="slots"></div>
+    </div>
+    <p class="homeNote">Dans chaque fiche, une <b>mission de catalogage</b> t'attend : compte ce qu'on te demande sur le cristal pour le tamponner « catalogué ».</p>
+  </section>
 
-/* ════════════════════════════════════════════════════════════════════════
-   DONNÉES STATIQUES
-════════════════════════════════════════════════════════════════════════ */
-const SOLIDS={
-  cube:    {label:"Cube",        icon:"⬜",d:{L:2,W:2,H:2,R:1}},
-  pave:    {label:"Pavé droit",  icon:"📦",d:{L:3,W:2,H:1.5,R:1}},
-  cylindre:{label:"Cylindre",    icon:"🔵",d:{L:2,W:2,H:2.5,R:1}},
-  cone:    {label:"Cône",        icon:"🔺",d:{L:2,W:2,H:3,R:1}},
-  pyramide:{label:"Pyramide",    icon:"🔷",d:{L:2,W:2,H:2.5,R:1}},
-  prisme:  {label:"Prisme △",    icon:"🔻",d:{L:2,W:2,H:2.5,R:1.2}},
-};
-const SEC_AXES={
-  cube:    [["horizontal","⬛ Horizontale","Plan ∥ à la base"],["vertical-x","▊ Verticale X","⊥ longueur"],["vertical-z","▊ Verticale Z","⊥ profondeur"]],
-  pave:    [["horizontal","⬛ Horizontale","Plan ∥ à la base"],["vertical-x","▊ Verticale X","⊥ longueur"],["vertical-z","▊ Verticale Z","⊥ profondeur"]],
-  cylindre:[["horizontal","⬛ Horizontale","Révèle un cercle"],["vertical","▊ Verticale","Révèle un rectangle"]],
-  cone:    [["horizontal","⬛ Horizontale","Révèle un cercle"],["vertical-axe","▲ Axiale","Triangle isocèle"]],
-  pyramide:[["horizontal","⬛ Horizontale","Révèle un carré"],["vertical-axe","▲ Axiale","Triangle isocèle"]],
-  prisme:  [["horizontal","⬛ Horizontale","Révèle un triangle"],["vertical","▊ Verticale","Révèle un rectangle"]],
-};
-// a = R√3, hT = 3R/2
-const FICHE={
-  cube:    {c:[["Sommets",8],["Arêtes",12],["Faces",6]],e:"8−12+6=2 ✓",f:[["Volume","V = a³"],["Aire tot.","A = 6a²"],["Diagonale","d = a√3"],["Faces","6 carrés égaux"]]},
-  pave:    {c:[["Sommets",8],["Arêtes",12],["Faces",6]],e:"8−12+6=2 ✓",f:[["Volume","V = L×l×h"],["Aire tot.","A = 2(Ll+Lh+lh)"],["Diagonale","d = √(L²+l²+h²)"],["Faces","3 paires de rect."]]},
-  cylindre:{c:[["Sommets","∞"],["Arêtes","2"],["Faces","3"]],e:"— (surface courbe)",f:[["Volume","V = π·r²·h"],["Aire lat.","A = 2πrh"],["Aire tot.","A = 2πr(r+h)"],["Patron","Rect. + 2 disques"]]},
-  cone:    {c:[["Sommets","1"],["Arêtes","1"],["Faces","2"]],e:"— (surface courbe)",f:[["Volume","V = ⅓π·r²·h"],["Aire lat.","A = πrl"],["Aire tot.","A = πr(r+l)"],["Génératrice","l = √(r²+h²)"]]},
-  pyramide:{c:[["Sommets",5],["Arêtes",8],["Faces",5]],e:"5−8+5=2 ✓",f:[["Volume","V = ⅓·c²·h"],["Aire lat.","A = 2·c·m"],["Aire tot.","A = c²+2cm"],["Apothème","m = √((c/2)²+h²)"]]},
-  // Prisme équilatéral : a=côté=R√3, hT=hauteur triangle=3R/2
-  prisme:  {c:[["Sommets",6],["Arêtes",9],["Faces",5]],e:"6−9+5=2 ✓",f:[["Volume","V = Abase × h"],["Aire base","Abase = (a × hT) / 2"],["Aire lat.","Alat = 3 × a × h"],["Aire tot.","Atot = Alat + 2×Abase"]]},
-};
-const LEGEND={
-  cube:    [["Fond",0],["Dessus",4],["Avant",2],["Arrière",3],["Gauche",1],["Droite",5]],
-  pave:    [["Fond",0],["Dessus",4],["Avant",2],["Arrière",3],["Gauche",1],["Droite",5]],
-  cylindre:[["Base inf.",0],["Base sup.",4],["Latérale",1]],
-  cone:    [["Base",0],["Surface lat.",2]],
-  pyramide:[["Base",0],["Avant",2],["Arrière",3],["Gauche",1],["Droite",4]],
-  prisme:  [["Base inf.",0],["Base sup.",4],["Face avt",2],["Face gauche",1],["Face droite",3]],
-};
-const TABS=[{id:"fiche",icon:"📋",label:"Fiche"},{id:"patron",icon:"📐",label:"Patron 3D"},{id:"persp",icon:"🎯",label:"Perspective"},{id:"volume",icon:"🔢",label:"Volume"},{id:"section",icon:"✂️",label:"Section"}];
-
-/* ════════════════════════════════════════════════════════════════════════
-   FLUID SLIDER
-════════════════════════════════════════════════════════════════════════ */
-function FluidSlider({label,initVal,min,max,step,onLive,onCommit,color="blue",unit="cm"}){
-  const[disp,setDisp]=useState(initVal);
-  useEffect(()=>{setDisp(initVal);},[initVal]);
-  const sp=e=>e.stopPropagation();
-  const tc=color==="green"?"green-thumb":color==="yellow"?"yellow-thumb":"";
-  const onIn=e=>{const v=parseFloat(e.target.value);setDisp(v);onLive&&onLive(v);};
-  const onEnd=e=>{const v=parseFloat(e.target.value);setDisp(v);onCommit&&onCommit(v);};
-  const onNum=e=>{const v=Math.max(min,Math.min(max,parseFloat(e.target.value)||min));setDisp(v);onCommit&&onCommit(v);};
-  return(
-    <div className="sl-wrap" onMouseDown={sp} onPointerDown={sp} onTouchStart={sp}>
-      <div className="sl-head">
-        <label className="sl-label">{label}</label>
-        <div className="sl-vg">
-          <input type="number" value={disp} min={min} max={max} step={step} onMouseDown={sp} onPointerDown={sp} onKeyDown={sp} onChange={onNum} className="num-input"/>
-          <span className="sl-unit">{unit}</span>
+  <section id="lab" class="screen">
+    <div class="switch" id="switch" role="group" aria-label="Choisir un solide"></div>
+    <div class="lab">
+      <div class="stage">
+        <canvas id="cv" aria-label="Solide en 3D"></canvas>
+        <div class="cap" id="cap"></div>
+        <div class="hint" id="hint"></div>
+      </div>
+      <div class="panel">
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" data-t="fiche" aria-selected="true">📋 Fiche</button>
+          <button role="tab" data-t="persp" aria-selected="false">✏️ Perspective</button>
+          <button role="tab" data-t="patron" aria-selected="false">📐 Patron</button>
+          <button role="tab" data-t="vol" aria-selected="false">🧮 Volume</button>
+          <button role="tab" data-t="sec" aria-selected="false">✂️ Section</button>
         </div>
+        <div class="pane" id="pane"></div>
       </div>
-      <input type="range" min={min} max={max} step={step} value={disp} className={tc}
-        onMouseDown={sp} onPointerDown={sp} onMouseMove={sp} onTouchStart={sp} onKeyDown={sp}
-        onInput={onIn} onChange={onIn}
-        onPointerUp={onEnd} onMouseUp={onEnd} onTouchEnd={onEnd} onKeyUp={onEnd}/>
     </div>
-  );
-}
+  </section>
+</main>
 
-/* ── Composants UI ──────────────────────────────────────────────────────── */
-const Card=({children,cls=""})=><div className={`card ${cls}`}>{children}</div>;
-const SLabel=({children})=><span className="slabel">{children}</span>;
-const LegendCard=({solid})=>(
-  <Card>
-    <SLabel>Légende</SLabel>
-    {LEGEND[solid].map(([n,i])=>(
-      <div key={n} className="leg-row">
-        <div className="leg-dot" style={{borderRadius:(solid==="cylindre"||solid==="cone")?"50%":"3px",background:CF[i]}}/>
-        <span style={{color:"#3d5a7a",fontSize:"12px"}}>{n}</span>
-      </div>
-    ))}
-  </Card>
-);
-const TwoCol=({canvas,sidebar})=>(
-  <div className="two-col">
-    <div className="canvas-zone">{canvas}</div>
-    <div className="sidebar-zone">{sidebar}</div>
+<div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="sheet">
+    <button class="pill icon close" id="helpClose" aria-label="Fermer">✕</button>
+    <h2 id="helpT">Carnet du minéralogiste</h2>
+    <h3>Volumes (formules du cours)</h3>
+    <table>
+      <tr><td>Cube d'arête <i>a</i></td><td><b>V = a³</b></td></tr>
+      <tr><td>Pavé droit</td><td><b>V = L × l × h</b></td></tr>
+      <tr><td>Prisme droit</td><td><b>V = 𝒜<sub>b</sub> × h</b> (𝒜<sub>b</sub> : aire de la base)</td></tr>
+      <tr><td>Cylindre</td><td><b>V = π r² h</b></td></tr>
+      <tr><td>Pyramide</td><td><b>V = (𝒜<sub>b</sub> × h) ÷ 3</b></td></tr>
+      <tr><td>Cône</td><td><b>V = (π r² h) ÷ 3</b></td></tr>
+    </table>
+    <p>Méthode : <b>Formule</b> → <b>On substitue</b> → <b>Calcul</b>. Avec π, on donne la valeur exacte (ex. 90π) puis une valeur approchée. 1 L = 1 dm³.</p>
+    <h3>Perspective cavalière</h3>
+    <ul class="rules">
+      <li>Les arêtes fuyantes (en profondeur) sont tracées en oblique, à 45°.</li>
+      <li>Elles sont réduites à la moitié de leur longueur réelle.</li>
+      <li>Les arêtes parallèles restent parallèles sur le dessin.</li>
+      <li>Les arêtes cachées sont tracées en pointillés.</li>
+    </ul>
+    <h3>Patron</h3>
+    <p>Le patron d'un solide est une figure plane que l'on peut plier pour reconstituer le solide. Un même solide peut avoir plusieurs patrons (11 pour le cube).</p>
   </div>
-);
+</div>
 
-/* ════════════════════════════════════════════════════════════════════════
-   APP
-════════════════════════════════════════════════════════════════════════ */
-function App(){
-  const[solid,setSolid]    =useState("cube");
-  const[tab,setTab]        =useState("fiche");
-  const[dims,setDims]      =useState({L:2,W:2,H:2,R:1});
-  const[foldT,setFoldT]    =useState(0);
-  const[secAxis,setSecAxis]=useState("horizontal");
-  const[secOn,setSecOn]    =useState(false);
-  const[secPos,setSecPos]  =useState(0);
-  const[resetKey,setResetKey]=useState(0);
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STORE='mel-ex-4eme_ch21_exerciseur1';
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null}}
+const themeBtn=$('#themeBtn');
+function paintTheme(){ themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+themeBtn.onclick=()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; store('mathenlarge-theme',t); paintTheme(); redrawAll(); };
+paintTheme();
+$('#helpBtn').onclick=()=>$('#help').classList.add('on');
+$('#helpClose').onclick=()=>$('#help').classList.remove('on');
+$('#help').onclick=e=>{ if(e.target.id==='help') $('#help').classList.remove('on'); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#help').classList.remove('on'); });
 
-  const patronApi=useRef(null),perspApi=useRef(null),secApi=useRef(null);
-  const dimsRef=useRef(dims),solidRef=useRef(solid);
-  const secAxisRef=useRef(secAxis),secOnRef=useRef(secOn),secPosRef=useRef(secPos);
+/* ---------- nombres à la française ---------- */
+function eq(x){ return Math.abs(x*100-Math.round(x*100))<1e-6 ? '= '+fr(x) : '≈ '+fr(x); }
+function fr(x,d=2){ const r=Math.round(x*10**d)/10**d; return String(r).replace('.',','); }
 
-  useEffect(()=>{dimsRef.current=dims;},[dims]);
-  useEffect(()=>{solidRef.current=solid;},[solid]);
-  useEffect(()=>{secAxisRef.current=secAxis;},[secAxis]);
-  useEffect(()=>{secOnRef.current=secOn;},[secOn]);
-  useEffect(()=>{secPosRef.current=secPos;},[secPos]);
+/* ================= petit moteur 3D (canvas 2D) ================= */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+      mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+      cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+      len=a=>Math.hypot(a[0],a[1],a[2]), nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+function newell(P){ const n=[0,0,0]; for(let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length]; n[0]+=(a[1]-b[1])*(a[2]+b[2]); n[1]+=(a[2]-b[2])*(a[0]+b[0]); n[2]+=(a[0]-b[0])*(a[1]+b[1]); } return nrm(n); }
+const avg=P=>mul(P.reduce(add,[0,0,0]),1/P.length);
+// affine = {M:[9], t:[3]}
+const ID={M:[1,0,0,0,1,0,0,0,1],t:[0,0,0]};
+const mv=(M,v)=>[M[0]*v[0]+M[1]*v[1]+M[2]*v[2],M[3]*v[0]+M[4]*v[1]+M[5]*v[2],M[6]*v[0]+M[7]*v[1]+M[8]*v[2]];
+const mm=(A,B)=>{const C=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C.push(A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j]);return C;};
+const ap=(T,v)=>add(mv(T.M,v),T.t);
+const comp=(A,B)=>({M:mm(A.M,B.M),t:add(mv(A.M,B.t),A.t)});
+function rotAx(u,th){ const c=Math.cos(th),s=Math.sin(th),C=1-c,[x,y,z]=u;
+  return [c+x*x*C, x*y*C-z*s, x*z*C+y*s, y*x*C+z*s, c+y*y*C, y*z*C-x*s, z*x*C-y*s, z*y*C+x*s, c+z*z*C]; }
+function rotAbout(a,u,th){ const M=rotAx(u,th); return {M,t:sub(a,mv(M,a))}; }
 
-  const{L,W,H,R}=dims,pi=Math.PI;
-  // Prisme : côté a=R√3, hauteur triangle hT=3R/2
-  const pa=R*Math.sqrt(3),phT=R*1.5;
-  const lc=Math.sqrt(R*R+H*H),tc=2*pi*R/lc,mp=Math.sqrt((L/2)**2+H*H);
-  // Volume prisme = Abase * h = (a*hT/2)*H
-  const vol=solid==="cone"?pi*R*R*H/3:
-            solid==="cylindre"?pi*R*R*H:
-            solid==="pyramide"?L*L*H/3:
-            solid==="prisme"?(pa*phT/2)*H:
-            solid==="cube"?L**3:L*W*H;
-  const pAbase=pa*phT/2;        // aire base prisme
-  const pAlat =3*pa*H;          // aire lat. prisme
-  const pAtot =pAlat+2*pAbase;  // aire totale prisme
-  const air=solid==="cone"?pi*R*(R+lc):
-            solid==="cylindre"?2*pi*R*(R+H):
-            solid==="pyramide"?L*L+2*L*mp:
-            solid==="prisme"?pAtot:
-            solid==="cube"?6*L*L:2*(L*W+L*H+W*H);
-
-  const cDims=(k,v)=>{
-    const val=Math.max(.2,Math.min(5,parseFloat(v)||.2)),d=dimsRef.current;
-    if(solid==="cube")return{L:val,W:val,H:val,R:val/2};
-    if(solid==="pyramide")return k==="H"?{...d,H:val}:{L:val,W:val,H:d.H,R:1};
-    if(solid==="prisme")return{...d,[k]:val};  // R et H indépendants
-    return{...d,[k]:val};
-  };
-  const liveRebuild=(k,v)=>{
-    const nd=cDims(k,v);dimsRef.current=nd;
-    perspApi.current?.rebuild(solidRef.current,"box",nd,secAxisRef.current,secOnRef.current,secPosRef.current);
-    patronApi.current?.rebuild(solidRef.current,"patron",nd,"horizontal",false,0);
-    secApi.current?.rebuild(solidRef.current,"box",nd,secAxisRef.current,secOnRef.current,secPosRef.current);
-  };
-  const commitDim=(k,v)=>{setDims(cDims(k,v));};
-
-  const switchSolid=id=>{
-    const nd=SOLIDS[id].d;
-    setSolid(id);setDims(nd);dimsRef.current=nd;solidRef.current=id;
-    setFoldT(0);setTab("fiche");
-    setSecAxis("horizontal");setSecOn(false);setSecPos(0);
-    secAxisRef.current="horizontal";secOnRef.current=false;secPosRef.current=0;
-    setResetKey(k=>k+1);
-  };
-
-  const secDesc=()=>{
-    const p=secPos;
-    if(solid==="prisme"){if(secAxis==="horizontal")return`Triangle équilatéral a=${pa.toFixed(2)} cm`;return`Rect. ${pa.toFixed(2)}×${H.toFixed(1)} cm`;}
-    if(solid==="pyramide"){if(secAxis==="horizontal"){const y=Math.max(.01,Math.min(H*.99,(p+1)/2*H));return`Carré ≈${Math.max(0,L*(H-y)/H).toFixed(2)} cm`;}return`Triangle isocèle base ${L.toFixed(1)} cm`;}
-    if(solid==="cone"){if(secAxis==="horizontal"){const y=Math.max(.01,Math.min(H*.99,(p+1)/2*H));return`Cercle r≈${Math.max(0,R*(H-y)/H).toFixed(2)} cm`;}return`Triangle isocèle base ${(2*R).toFixed(1)} cm`;}
-    if(solid==="cylindre")return secAxis==="horizontal"?`Cercle r=${R.toFixed(1)} cm`:`Rect. ${(2*R).toFixed(1)}×${H.toFixed(1)} cm`;
-    if(secAxis==="horizontal")return`${L.toFixed(1)}×${W.toFixed(1)} cm`;
-    if(secAxis==="vertical-x")return`${W.toFixed(1)}×${H.toFixed(1)} cm`;
-    return`${L.toFixed(1)}×${H.toFixed(1)} cm`;
-  };
-
-  // ── Sliders dimensions (pour Perspective, Section, Patron) ──────────────
-  const DimSliders=()=>{
-    const mk=(lbl,k,mn,mx)=>(
-      <FluidSlider key={`${resetKey}-${solid}-${k}`}
-        label={lbl} initVal={dimsRef.current[k]??dims[k]}
-        min={mn} max={mx} step={0.1}
-        onLive={v=>liveRebuild(k,v)} onCommit={v=>commitDim(k,v)}/>
-    );
-    if(solid==="prisme") return(<>
-      {mk("Rayon inscrit (R)","R",.3,3)}
-      {mk("Hauteur (h)","H",.3,5)}
-      <div className="info-box ib-violet" style={{color:"#3d5a7a"}}>
-        Côté a = R√3 = <span style={{color:"#a855f7"}}>{pa.toFixed(3)} cm</span><br/>
-        Haut. △ hT = 3R/2 = <span style={{color:"#06b6d4"}}>{phT.toFixed(3)} cm</span><br/>
-        Aire base = <span style={{color:"#22c55e"}}>{pAbase.toFixed(3)} cm²</span>
-      </div>
-    </>);
-    if(solid==="cylindre"||solid==="cone") return(<>
-      {mk("Rayon (r)","R",.2,3)}
-      {mk("Hauteur (h)","H",.2,5)}
-      {solid==="cone"&&<div className="info-box ib-blue" style={{color:"#3d5a7a"}}>Génératrice l = <span style={{color:"#06b6d4"}}>{lc.toFixed(3)} cm</span><br/>Angle θ = <span style={{color:"#f59e0b"}}>{(tc*180/pi).toFixed(1)}°</span></div>}
-    </>);
-    if(solid==="pyramide") return(<>
-      {mk("Côté base (c)","L",.5,5)}
-      {mk("Hauteur (h)","H",.5,5)}
-      <div className="info-box ib-blue" style={{color:"#3d5a7a"}}>Apothème m = <span style={{color:"#06b6d4"}}>{mp.toFixed(3)} cm</span><br/>Euler : <span style={{color:"#22c55e"}}>5−8+5 = 2 ✓</span></div>
-    </>);
-    return(<>
-      {mk(solid==="cube"?"Arête (a)":"Longueur (L)","L",.5,5)}
-      {solid!=="cube"&&mk("Largeur (l)","W",.5,5)}
-      {solid!=="cube"&&mk("Hauteur (h)","H",.5,5)}
-    </>);
-  };
-
-  // ── Sliders volume (pas de 3D, commit direct) ───────────────────────────
-  const VolSliders=()=>{
-    const mk=(lbl,k,mn,mx)=>(
-      <FluidSlider key={`${resetKey}-vol-${solid}-${k}`}
-        label={lbl} initVal={dims[k]} min={mn} max={mx} step={0.1}
-        onCommit={v=>commitDim(k,v)}/>
-    );
-    if(solid==="prisme") return(<>
-      {mk("Rayon inscrit (R)","R",.3,3)}{mk("Hauteur (h)","H",.3,5)}
-      <div className="info-box ib-violet" style={{color:"#3d5a7a"}}>
-        a = <span style={{color:"#a855f7"}}>{pa.toFixed(3)} cm</span>  hT = <span style={{color:"#06b6d4"}}>{phT.toFixed(3)} cm</span>
-      </div>
-    </>);
-    if(solid==="cylindre"||solid==="cone") return(<>
-      {mk("Rayon (r)","R",.2,3)}{mk("Hauteur (h)","H",.2,5)}
-      {solid==="cone"&&<div className="info-box ib-blue" style={{color:"#3d5a7a"}}>l = <span style={{color:"#06b6d4"}}>{lc.toFixed(3)} cm</span>  θ = <span style={{color:"#f59e0b"}}>{(tc*180/pi).toFixed(1)}°</span></div>}
-      {solid==="cylindre"&&<div className="info-box ib-cyan" style={{color:"#3d5a7a"}}>Circ. = <span style={{color:"#06b6d4"}}>{(2*pi*R).toFixed(3)} cm</span></div>}
-    </>);
-    if(solid==="pyramide") return(<>
-      {mk("Côté (c)","L",.5,5)}{mk("Hauteur (h)","H",.5,5)}
-      <div className="info-box ib-blue" style={{color:"#3d5a7a"}}>m = <span style={{color:"#06b6d4"}}>{mp.toFixed(3)} cm</span></div>
-    </>);
-    return(<>
-      {mk(solid==="cube"?"Arête (a)":"Longueur (L)","L",.5,5)}
-      {solid!=="cube"&&mk("Largeur (l)","W",.5,5)}
-      {solid!=="cube"&&mk("Hauteur (h)","H",.5,5)}
-    </>);
-  };
-
-  // ── Formule volume affichée ─────────────────────────────────────────────
-  const volFormula=()=>{
-    if(solid==="prisme")  return`V = (a×hT/2)×h = (${pa.toFixed(2)}×${phT.toFixed(2)}/2)×${H.toFixed(2)}`;
-    if(solid==="cone")    return`V = ⅓π×${R.toFixed(2)}²×${H.toFixed(2)}`;
-    if(solid==="cylindre")return`V = π×${R.toFixed(2)}²×${H.toFixed(2)}`;
-    if(solid==="pyramide")return`V = ⅓×${L.toFixed(2)}²×${H.toFixed(2)}`;
-    if(solid==="cube")    return`V = ${L}³`;
-    return`V = ${L}×${W}×${H}`;
-  };
-  const airFormula=()=>{
-    if(solid==="prisme")  return`Alat = 3×${pa.toFixed(2)}×${H.toFixed(2)}`;
-    if(solid==="cone")    return`A = πr(r+l)`;
-    if(solid==="cylindre")return`A = 2πr(r+h)`;
-    if(solid==="pyramide")return`A = c²+2cm`;
-    if(solid==="cube")    return`A = 6a²`;
-    return`A = 2(Ll+Lh+lh)`;
-  };
-
-  // ── Info mécanique patron ────────────────────────────────────────────────
-  const MecaInfo=()=>{
-    if(solid==="prisme") return(
-      <div style={{fontSize:"12px",color:"#3d5a7a",lineHeight:1.7}}>
-        a = <span style={{color:"#a855f7"}}>{pa.toFixed(3)} cm</span>  ·  hT = <span style={{color:"#06b6d4"}}>{phT.toFixed(3)} cm</span><br/>
-        <span style={{color:"#22c55e"}}>Faces lat.</span> : pivotent autour de l'axe Z<br/>
-        <span style={{color:"#f59e0b"}}>Triangles</span> : pivotent autour de l'axe X<br/>
-        Rotation faces = 120° (dièdre 60°)<br/>
-        <span style={{fontSize:"10px"}}>t=0 : plat sans superposition ✓</span>
-      </div>
-    );
-    if(solid==="cube"||solid==="pave") return <div style={{fontSize:"12px",color:"#3d5a7a",lineHeight:1.7}}>5 pivots chaînés<br/>Fond → Avant → Dessus<br/>Angles à 90° exactement</div>;
-    if(solid==="cylindre") return <div style={{fontSize:"12px",color:"#3d5a7a",lineHeight:1.7}}><span style={{color:"#3b82f6"}}>Phase 1</span> : disques pivotent<br/><span style={{color:"#06b6d4"}}>Phase 2</span> : rectangle s'enroule</div>;
-    if(solid==="cone") return <div style={{fontSize:"12px",color:"#3d5a7a",lineHeight:1.7}}>l = <span style={{color:"#06b6d4"}}>{lc.toFixed(3)} cm</span><br/>θ = <span style={{color:"#f59e0b"}}>{(tc*180/pi).toFixed(1)}°</span><br/><span style={{color:"#3b82f6"}}>Phase 1</span> : disque<br/><span style={{color:"#06b6d4"}}>Phase 2</span> : secteur</div>;
-    if(solid==="pyramide") return <div style={{fontSize:"12px",color:"#3d5a7a",lineHeight:1.7}}>m = <span style={{color:"#06b6d4"}}>{mp.toFixed(3)} cm</span><br/>α = <span style={{color:"#f59e0b"}}>{(Math.acos(H/mp)*180/pi).toFixed(1)}°</span></div>;
-    return null;
-  };
-
-  /* ── RENDER ───────────────────────────────────────────────────────────── */
-  const S={minHeight:"100vh",background:"#080d1a",color:"#dde6f0",fontFamily:"'Fira Code','Courier New',monospace"};
-  return(
-    <div style={S}>
-
-      {/* ══ HEADER ══ */}
-      <header style={{borderBottom:"1px solid #1a2a40",background:"linear-gradient(to bottom,#0c1528,#080d1a)",padding:"12px 16px"}}>
-        <div style={{maxWidth:"980px",margin:"0 auto",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px"}}>
-          <div>
-            <h1 className="font-display grad-text" style={{fontSize:"1.2rem",fontWeight:900,margin:0}}>◈ Géométrie des Solides</h1>
-            <p className="text-10px" style={{color:"#3d5a7a",margin:"2px 0 0"}}>Cube · Pavé · Cylindre · Cône · Pyramide · Prisme △</p>
-          </div>
-          {/* Boutons solide — scrollables sur mobile */}
-          <div style={{display:"flex",flexWrap:"wrap",gap:"5px"}}>
-            {Object.entries(SOLIDS).map(([id,{label,icon}])=>(
-              <button key={id} onClick={()=>switchSolid(id)}
-                className={solid===id?"btn-solid-active":"btn-solid-off"}
-                style={{padding:"5px 10px",borderRadius:"8px",fontSize:"11px",fontWeight:700,border:"1px solid",fontFamily:"inherit"}}>
-                {icon} {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
-
-      {/* ══ MAIN ══ */}
-      <main style={{maxWidth:"980px",margin:"0 auto",padding:"14px"}}>
-
-        {/* Tabs */}
-        <div className="tabs-bar">
-          {TABS.map(t=>(
-            <button key={t.id} onClick={()=>setTab(t.id)}
-              className={tab===t.id?"tab-on":"tab-off"}
-              style={{flexShrink:0,padding:"7px 13px",borderRadius:"7px",fontSize:"12px",fontWeight:700,borderBottom:"2px solid",whiteSpace:"nowrap",background:"transparent",fontFamily:"inherit"}}>
-              {t.icon} {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* ════ FICHE ════ */}
-        {tab==="fiche"&&(
-          <div className="grid2">
-            <Card>
-              <SLabel>Caractéristiques</SLabel>
-              <h2 className="font-display" style={{color:"#60a5fa",fontSize:"1rem",fontWeight:700,marginBottom:"14px"}}>{SOLIDS[solid].icon} {SOLIDS[solid].label}</h2>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"8px",marginBottom:"14px"}}>
-                {FICHE[solid].c.map(([lbl,v],i)=>{
-                  const cols=["#3b82f6","#a855f7","#10b981"];
-                  return(
-                    <div key={lbl} style={{borderRadius:"8px",padding:"10px",textAlign:"center",border:`1px solid ${cols[i]}33`,background:`${cols[i]}18`}}>
-                      <div className="font-display" style={{fontSize:"1.2rem",fontWeight:900,color:cols[i]}}>{v}</div>
-                      <div className="text-10px" style={{color:"#3d5a7a",marginTop:"3px"}}>{lbl}</div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div style={{background:"#080d1a",borderRadius:"8px",padding:"10px",borderLeft:"4px solid #3b82f6"}}>
-                <span className="text-10px" style={{display:"block",color:"#3d5a7a",marginBottom:"3px",textTransform:"uppercase",letterSpacing:".08em"}}>Formule d'Euler</span>
-                <span style={{color:"#60a5fa",fontWeight:700}}>{FICHE[solid].e}</span>
-              </div>
-              {/* Fiche spéciale prisme */}
-              {solid==="prisme"&&(
-                <div className="info-box ib-violet" style={{color:"#3d5a7a",marginTop:"10px"}}>
-                  <div style={{color:"#a855f7",fontWeight:700,marginBottom:"4px"}}>TRIANGLE ÉQUILATÉRAL</div>
-                  Côté a = R√3 = <span style={{color:"#a855f7"}}>{pa.toFixed(3)} cm</span><br/>
-                  Haut. hT = (a√3)/2 = <span style={{color:"#06b6d4"}}>{phT.toFixed(3)} cm</span><br/>
-                  <strong style={{color:"#e2e8f0"}}>Aire base = (a × hT) / 2</strong><br/>
-                  = ({pa.toFixed(2)} × {phT.toFixed(2)}) / 2 = <span style={{color:"#22c55e",fontWeight:700}}>{pAbase.toFixed(3)} cm²</span>
-                </div>
-              )}
-            </Card>
-            <Card>
-              <SLabel>Formules clés</SLabel>
-              <div style={{overflowY:"auto",maxHeight:"55vh"}}>
-                {FICHE[solid].f.map(([lbl,f])=>(
-                  <div key={lbl} className="card-inset" style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"8px",fontSize:"12px"}}>
-                    <span style={{color:"#3d5a7a"}}>{lbl}</span>
-                    <span style={{color:"#06b6d4",fontWeight:700}}>{f}</span>
-                  </div>
-                ))}
-              </div>
-              {/* Méthode pas-à-pas volume prisme */}
-              {solid==="prisme"&&(
-                <div className="info-box ib-cyan" style={{color:"#3d5a7a",marginTop:"8px"}}>
-                  <div style={{color:"#06b6d4",fontWeight:700,marginBottom:"4px"}}>MÉTHODE VOLUME</div>
-                  1) Calculer l'aire de la base △<br/>
-                  <span style={{marginLeft:"8px"}}>Abase = (a × hT) / 2</span><br/>
-                  2) Multiplier par la hauteur<br/>
-                  <span style={{marginLeft:"8px"}}>V = Abase × h</span><br/>
-                  <div style={{marginTop:"6px",padding:"6px",background:"rgba(6,182,212,.08)",borderRadius:"4px"}}>
-                    = {pAbase.toFixed(3)} × {H.toFixed(2)} = <span style={{color:"#22c55e",fontWeight:700}}>{vol.toFixed(3)} cm³</span>
-                  </div>
-                </div>
-              )}
-            </Card>
-          </div>
-        )}
-
-        {/* ════ PATRON ════ */}
-        {tab==="patron"&&(
-          <TwoCol
-            canvas={<Canvas3D key={`patron-${solid}`} initSolid={solid} initMode="patron" initDims={dims} initFoldT={foldT} sceneApiRef={patronApi}/>}
-            sidebar={<>
-              <Card>
-                <SLabel>Pliage / Dépliage</SLabel>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"8px",fontSize:"12px"}}>
-                  <span style={{color:"#3d5a7a"}}>Patron</span>
-                  <span style={{color:"#22c55e",fontWeight:700,fontSize:"1rem"}}>{Math.round(foldT*100)}%</span>
-                  <span style={{color:"#3d5a7a"}}>Fermé</span>
-                </div>
-                <input type="range" min={0} max={1} step={0.005} value={foldT}
-                  className="green-thumb" style={{marginBottom:"12px"}}
-                  onMouseDown={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}
-                  onMouseMove={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}
-                  onInput={e=>{const v=Number(e.target.value);setFoldT(v);patronApi.current?.setFold(v);}}
-                  onChange={e=>{const v=Number(e.target.value);setFoldT(v);patronApi.current?.setFold(v);}}
-                />
-                <div style={{display:"flex",gap:"8px"}}>
-                  <button className="btn-fold" onClick={()=>{setFoldT(0);patronApi.current?.setFold(0);}}>📄 Plat</button>
-                  <button className="btn-fold" onClick={()=>{setFoldT(1);patronApi.current?.setFold(1);}}>📦 Fermé</button>
-                </div>
-              </Card>
-              <Card><SLabel>Mécanique</SLabel><MecaInfo/></Card>
-              <LegendCard solid={solid}/>
-            </>}
-          />
-        )}
-
-        {/* ════ PERSPECTIVE ════ */}
-        {tab==="persp"&&(
-          <TwoCol
-            canvas={<Canvas3D key={`persp-${solid}`} initSolid={solid} initMode="box" initDims={dims} initFoldT={1} sceneApiRef={perspApi}/>}
-            sidebar={<>
-              <Card><SLabel>Dimensions</SLabel><DimSliders/></Card>
-              <LegendCard solid={solid}/>
-            </>}
-          />
-        )}
-
-        {/* ════ VOLUME ════ */}
-        {tab==="volume"&&(
-          <div className="grid2">
-            <Card><SLabel>Dimensions</SLabel><VolSliders/></Card>
-            <Card>
-              <SLabel>Résultats</SLabel>
-              <div className="vol-hero">
-                <div className="text-10px" style={{color:"#3d5a7a",marginBottom:"4px",letterSpacing:".12em"}}>VOLUME</div>
-                <div className="font-display grad-text" style={{fontSize:"2.5rem",fontWeight:900}}>{vol.toFixed(3)}</div>
-                <div style={{color:"#3d5a7a",fontSize:"12px",marginTop:"4px"}}>cm³</div>
-              </div>
-              {[
-                ["CALCUL","#3b82f6",volFormula(),`= ${vol.toFixed(3)} cm³`],
-                ["AIRE TOTALE","#a855f7",airFormula(),`= ${air.toFixed(3)} cm²`],
-              ].map(([lbl,col,formula,result])=>(
-                <div key={lbl} className="card-inset" style={{marginBottom:"10px"}}>
-                  <div className="text-9px" style={{color:col,letterSpacing:".1em",marginBottom:"5px"}}>{lbl}</div>
-                  <div style={{fontSize:"12px",color:col}}>{formula}</div>
-                  <div style={{fontSize:"14px",fontWeight:700,color:col,marginTop:"3px"}}>{result}</div>
-                </div>
-              ))}
-              {/* Détail calcul prisme */}
-              {solid==="prisme"&&(
-                <div className="info-box ib-violet" style={{color:"#3d5a7a"}}>
-                  <div style={{color:"#a855f7",fontWeight:700,marginBottom:"4px"}}>DÉTAIL PRISME</div>
-                  Abase = a×hT/2 = <span style={{color:"#22c55e"}}>{pAbase.toFixed(3)} cm²</span><br/>
-                  Alat = 3×a×h = <span style={{color:"#06b6d4"}}>{pAlat.toFixed(3)} cm²</span><br/>
-                  Atot = Alat + 2×Abase = <span style={{color:"#f59e0b"}}>{pAtot.toFixed(3)} cm²</span>
-                </div>
-              )}
-            </Card>
-          </div>
-        )}
-
-        {/* ════ SECTION ════ */}
-        {tab==="section"&&(
-          <TwoCol
-            canvas={<Canvas3D key={`section-${solid}`} initSolid={solid} initMode="box" initDims={dims} initFoldT={1} initSecAxis={secAxis} initSecActive={secOn} initSecPos={secPos} sceneApiRef={secApi}/>}
-            sidebar={<>
-              <Card>
-                <SLabel>Type de coupe</SLabel>
-                {SEC_AXES[solid].map(([ax,lbl,desc])=>(
-                  <button key={ax} className={`selbtn${secOn&&secAxis===ax?" sel-on":""}`}
-                    onClick={()=>{
-                      setSecAxis(ax);setSecOn(true);setSecPos(0);
-                      secAxisRef.current=ax;secOnRef.current=true;secPosRef.current=0;
-                      secApi.current?.rebuild(solid,"box",dimsRef.current,ax,true,0);
-                    }}>
-                    {lbl}<div className="selbtn-sub">{desc}</div>
-                  </button>
-                ))}
-                {secOn&&(
-                  <button className="btn-del" onClick={()=>{setSecOn(false);secOnRef.current=false;secApi.current?.rebuild(solid,"box",dimsRef.current,secAxis,false,0);}}>
-                    ✕ Supprimer la coupe
-                  </button>
-                )}
-              </Card>
-
-              {secOn&&(
-                <Card>
-                  <SLabel>Position</SLabel>
-                  {(solid==="cone"||solid==="pyramide")&&secAxis==="vertical-axe"?(
-                    <div className="info-box ib-blue" style={{color:"#3d5a7a"}}>
-                      <div style={{color:"#60a5fa",fontSize:"10px",fontWeight:700,marginBottom:"4px"}}>PLAN AXIAL FORCÉ</div>
-                      Plan z=0 · <strong style={{color:"#e2e8f0"}}>Triangle isocèle</strong>
-                    </div>
-                  ):(<>
-                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:"8px"}}>
-                      <span style={{color:"#94a3b8",fontSize:"12px"}}>{secAxis==="horizontal"?"Hauteur":"Décalage"}</span>
-                      <span style={{color:"#f59e0b",fontSize:"1rem",fontWeight:700}}>{secPos>=0?"+":""}{(secPos*100).toFixed(0)}%</span>
-                    </div>
-                    <input type="range" min={-.92} max={.92} step={.01} value={secPos}
-                      className="yellow-thumb" style={{marginBottom:"8px"}}
-                      onMouseDown={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}
-                      onMouseMove={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}
-                      onInput={e=>{const v=Number(e.target.value);setSecPos(v);secPosRef.current=v;secApi.current?.setSec(solid,dimsRef.current,secAxis,true,v);}}
-                      onChange={e=>{const v=Number(e.target.value);setSecPos(v);secPosRef.current=v;secApi.current?.setSec(solid,dimsRef.current,secAxis,true,v);}}
-                    />
-                    <div style={{display:"flex",justifyContent:"space-between",fontSize:"9px",color:"#3d5a7a",marginBottom:"10px"}}>
-                      <span>Bas / Arr.</span><span>Centre</span><span>Haut / Av.</span>
-                    </div>
-                  </>)}
-                  <div className="info-box ib-amber" style={{color:"#3d5a7a",marginTop:"6px"}}>
-                    <div style={{color:"#f59e0b",fontSize:"10px",fontWeight:700,marginBottom:"3px"}}>SECTION</div>
-                    <div style={{color:"#94a3b8",fontWeight:700,fontSize:"12px"}}>{secDesc()}</div>
-                  </div>
-                </Card>
-              )}
-              <Card><SLabel>Dimensions</SLabel><DimSliders/></Card>
-            </>}
-          />
-        )}
-
-      </main>
-    </div>
-  );
+/* Construction d'un solide : sommets V, faces F (avec arbre de dépliage : parent) */
+function finalize(S){
+  const {V,F}=S, C=avg(V);
+  F.forEach(f=>{ const P=f.v.map(i=>V[i]); let n=newell(P); const c=avg(P); if(dot(sub(c,C),n)<0){ f.v.reverse(); n=mul(n,-1); } f.n=n; f.c=c; });
+  const E=new Map(); const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+  F.forEach((f,fi)=>f.v.forEach((a,k)=>{ const b=f.v[(k+1)%f.v.length], K=key(a,b); if(!E.has(K)) E.set(K,{a,b,faces:[]}); E.get(K).faces.push(fi); }));
+  E.forEach(e=>{ e.smooth = e.faces.length===2 && Math.acos(Math.max(-1,Math.min(1,dot(F[e.faces[0]].n,F[e.faces[1]].n))))<0.45; });
+  S.hinges=new Set();
+  F.forEach((f,fi)=>{ if(f.p==null) return; const p=F[f.p]; const sh=f.v.filter(i=>p.v.includes(i));
+    const a=V[sh[0]], b=V[sh[1]], u=nrm(sub(b,a)); f.hinge={a,u,phi:Math.atan2(dot(u,cross(f.n,p.n)),dot(f.n,p.n))}; S.hinges.add(key(sh[0],sh[1])); });
+  // ordre : parents avant enfants
+  const order=[], seen=new Set(); const visit=i=>{ if(seen.has(i)) return; if(F[i].p!=null) visit(F[i].p); seen.add(i); order.push(i); };
+  F.forEach((_,i)=>visit(i)); S.order=order; S.E=[...E.values()]; S.key=key; S.Emap=E;
+  return S;
+}
+function boxSolid(L,l,h){
+  const V=[[-L/2,0,-l/2],[L/2,0,-l/2],[L/2,0,l/2],[-L/2,0,l/2],[-L/2,h,-l/2],[L/2,h,-l/2],[L/2,h,l/2],[-L/2,h,l/2]];
+  const F=[{v:[0,1,2,3],g:0},{v:[0,1,5,4],g:1,p:0},{v:[1,2,6,5],g:2,p:0},{v:[2,3,7,6],g:1,p:0},{v:[3,0,4,7],g:2,p:0},{v:[4,5,6,7],g:0,p:1}];
+  return finalize({V,F,poly:true});
+}
+function prismSolid(a,b,h){ // base : triangle rectangle de côtés a (vers la droite) et b (en profondeur)
+  const x0=-a/3, z0=-b/3;
+  const B=[[x0,0,z0],[x0+a,0,z0],[x0,0,z0+b]];
+  const V=[...B,...B.map(p=>[p[0],h,p[2]])];
+  const F=[{v:[0,1,2],g:0},{v:[0,1,4,3],g:1,p:0},{v:[1,2,5,4],g:2,p:0},{v:[2,0,3,5],g:1,p:0},{v:[3,4,5],g:0,p:1}];
+  return finalize({V,F,poly:true});
+}
+function pyrSolid(c,h){
+  const V=[[-c/2,0,-c/2],[c/2,0,-c/2],[c/2,0,c/2],[-c/2,0,c/2],[0,h,0]];
+  const F=[{v:[0,1,2,3],g:0},{v:[0,1,4],g:1,p:0},{v:[1,2,4],g:2,p:0},{v:[2,3,4],g:1,p:0},{v:[3,0,4],g:2,p:0}];
+  return finalize({V,F,poly:true});
+}
+const NSEG=40;
+function cylSolid(r,h){
+  const n=NSEG, V=[];
+  for(let i=0;i<n;i++){ const t=-Math.PI/2+(i+.5)*2*Math.PI/n; V.push([r*Math.cos(t),0,r*Math.sin(t)]); }
+  for(let i=0;i<n;i++){ const p=V[i]; V.push([p[0],h,p[2]]); }
+  const F=[{v:[...Array(n).keys()],g:0}];
+  const m=Math.floor(n/2)-1; // bande devant ( vers -z )
+  const side=i=>({v:[i,(i+1)%n,n+(i+1)%n,n+i],g:1});
+  const strips=[]; for(let i=0;i<n;i++) strips.push(side(i));
+  // l'indice de la bande « devant » : centre de l'arc le plus proche de -z
+  let best=0,bz=1e9; for(let i=0;i<n;i++){ const z=(V[i][2]+V[(i+1)%n][2])/2; if(z<bz){bz=z;best=i;} }
+  const base=F.length; strips.forEach(s=>F.push(s));
+  F[base+best].p=0;
+  for(let k=1;k<=n/2;k++){ const R=(best+k)%n, Lf=(best-k+n)%n;
+    if(F[base+R].p==null) F[base+R].p=base+(best+k-1)%n;
+    if(F[base+Lf].p==null && Lf!==R) F[base+Lf].p=base+(best-k+1+n)%n; }
+  F.push({v:[...Array(n).keys()].map(i=>n+i),g:0,p:base+best});
+  const S=finalize({V,F,poly:false}); S.front=base+best; return S;
+}
+function coneSolid(r,h){
+  const n=NSEG, V=[];
+  for(let i=0;i<n;i++){ const t=-Math.PI/2+(i+.5)*2*Math.PI/n; V.push([r*Math.cos(t),0,r*Math.sin(t)]); }
+  V.push([0,h,0]); const A=n;
+  const F=[{v:[...Array(n).keys()],g:0}];
+  let best=0,bz=1e9; for(let i=0;i<n;i++){ const z=(V[i][2]+V[(i+1)%n][2])/2; if(z<bz){bz=z;best=i;} }
+  for(let i=0;i<n;i++) F.push({v:[i,(i+1)%n,A],g:1});
+  F[1+best].p=0;
+  for(let k=1;k<=n/2;k++){ const R=(best+k)%n, Lf=(best-k+n)%n;
+    if(F[1+R].p==null) F[1+R].p=1+(best+k-1)%n;
+    if(F[1+Lf].p==null && Lf!==R) F[1+Lf].p=1+(best-k+1+n)%n; }
+  const S=finalize({V,F,poly:false}); S.apex=A; return S;
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
-</script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
+/* ================= les 6 spécimens ================= */
+const SOL=[
+  {id:'cube', name:'Cube', min:'Pyrite', note:'La pyrite pousse en cubes presque parfaits.', hue:[218,170,52], w:'w2', dims:{a:4},
+   sl:[['a','a : arête',1,8]], build:d=>boxSolid(d.a,d.a,d.a),
+   desc:'6 faces : des carrés identiques. 8 sommets, 12 arêtes de même longueur.',
+   mission:[['Sommets',8],['Arêtes',12],['Faces',6]], poly:true},
+  {id:'pave', name:'Pavé droit', min:'Barytine', note:'Les tablettes de barytine ont la forme de pavés.', hue:[120,170,205], w:'w3', dims:{L:6,l:3,h:4},
+   sl:[['L','L : longueur',1,10],['l','l : largeur',1,10],['h','h : hauteur',1,10]], build:d=>boxSolid(d.L,d.l,d.h),
+   desc:'6 faces rectangulaires ; les faces opposées sont identiques et parallèles.',
+   mission:[['Sommets',8],['Arêtes',12],['Faces',6]], poly:true},
+  {id:'prisme', name:'Prisme droit', min:'Tourmaline', note:'Base : un triangle rectangle.', hue:[80,170,120], w:'w1', dims:{a:4,b:3,h:6},
+   sl:[['a','a : 1er côté de l\'angle droit',1,8],['b','b : 2e côté de l\'angle droit',1,8],['h','h : hauteur du prisme',1,10]], build:d=>prismSolid(d.a,d.b,d.h),
+   desc:'2 bases : des triangles identiques et parallèles (ici rectangles). 3 faces latérales : des rectangles.',
+   mission:[['Sommets',6],['Arêtes',9],['Faces',5]], poly:true},
+  {id:'pyr', name:'Pyramide', min:'Fluorine', note:'Base carrée, comme la moitié d\'un octaèdre de fluorine.', hue:[150,115,215], w:'w2', dims:{c:4,h:5},
+   sl:[['c','c : côté de la base',1,8],['h','h : hauteur',1,10]], build:d=>pyrSolid(d.c,d.h),
+   desc:'1 base carrée et 4 faces latérales triangulaires qui se rejoignent au sommet principal.',
+   mission:[['Sommets',5],['Arêtes',8],['Faces',5]], poly:true},
+  {id:'cyl', name:'Cylindre', min:'Carotte de forage', note:'Les géologues prélèvent la roche en cylindres.', hue:[176,150,120], w:'w1', dims:{r:3,h:6},
+   sl:[['r','r : rayon de la base',1,6],['h','h : hauteur',1,12]], build:d=>cylSolid(d.r,d.h),
+   desc:'2 bases : des disques identiques et parallèles. 1 surface latérale courbe, qui se déroule en rectangle. Ce n\'est pas un polyèdre : il n\'a pas de sommet.',
+   mission:[['Bases',2],['Sommets',0]], poly:false},
+  {id:'cone', name:'Cône', min:'Stalactite', note:'Une stalactite ressemble à un cône renversé.', hue:[222,150,96], w:'w3', dims:{r:3,h:6},
+   sl:[['r','r : rayon de la base',1,6],['h','h : hauteur',1,12]], build:d=>coneSolid(d.r,d.h),
+   desc:'1 base : un disque. 1 surface latérale courbe, qui se déroule en secteur de disque. 1 sommet. Ce n\'est pas un polyèdre.',
+   mission:[['Bases',1],['Sommets',1]], poly:false},
+];
+SOL.forEach(s=>s.d0={...s.dims});
+const BY=Object.fromEntries(SOL.map(s=>[s.id,s]));
+function saved(){ try{ return JSON.parse(store(STORE)||'{}'); }catch(e){ return {}; } }
+function setSaved(o){ store(STORE,JSON.stringify(o)); }
 
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5c67f2;
-        text-decoration: none;
-        font-family: 'Quicksand', sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
+/* ================= rendu ================= */
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+const LIGHT=nrm([-.4,.8,-.6]);
+function faceColor(sp,f,nw,alpha){
+  const [r,g,b]=sp.hue; const k=(f.g===0?1.12:f.g===2?.9:1)*(.62+.38*Math.max(0,dot(nw,LIGHT)));
+  const c=v=>Math.max(0,Math.min(255,Math.round(v*k)));
+  return `rgba(${c(r)},${c(g)},${c(b)},${alpha})`;
+}
+/* vue : {mode:'orbit'|'cav', yaw, pitch} ; renvoie projeteur */
+function makeView(view){
+  if(view.mode==='cav'){ const k=.5, c=Math.SQRT1_2;
+    return {proj:p=>[p[0]+k*p[2]*c, p[1]+k*p[2]*c, p[2]], toV:[k*c,k*c,-1], depth:p=>p[2]-k*c*(p[0]+p[1])}; }
+  const cy=Math.cos(view.yaw), sy=Math.sin(view.yaw), cp=Math.cos(view.pitch), spt=Math.sin(view.pitch);
+  // rotation : lacet autour de y puis tangage autour de x
+  const R=mm([1,0,0, 0,cp,spt, 0,-spt,cp],[cy,0,sy, 0,1,0, -sy,0,cy]);
+  const Rt=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]];
+  return {proj:p=>mv(R,p), toV:mv(Rt,[0,0,-1]), depth:p=>mv(R,p)[2]};
+}
+/* dessine un solide dans un canvas */
+function render(cv,sp,S,opt){
+  const dpr=Math.min(2,window.devicePixelRatio||1), W=cv.clientWidth, H=cv.clientHeight;
+  if(!W||!H) return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const ink=css('--ink'), ink2=css('--ink2'), acc=css('--acc'), acc2=css('--acc2'), cit=css('--cit');
+  const t=opt.fold==null?1:opt.fold, patron=opt.patron;
+  // transformations de dépliage
+  const G=[]; S.order.forEach(i=>{ const f=S.F[i]; if(f.p==null){ G[i]=ID; return; } G[i]=comp(G[f.p], rotAbout(f.hinge.a,f.hinge.u,(1-t)*f.hinge.phi)); });
+  const wp=S.F.map((f,i)=>f.v.map(j=>ap(G[i],S.V[j])));
+  const wn=S.F.map((f,i)=>nrm(mv(G[i].M,f.n)));
+  const vw=makeView(opt.view);
+  // centrage
+  let all=[].concat(...wp); const lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9];
+  all.forEach(p=>{ for(let k=0;k<3;k++){ lo[k]=Math.min(lo[k],p[k]); hi[k]=Math.max(hi[k],p[k]); } });
+  const ctr=mul(add(lo,hi),.5);
+  let scale, ox=W/2, oy=H/2;
+  const P2=p=>{ const q=vw.proj(sub(p,ctr)); return [ox+q[0]*scale, oy-q[1]*scale]; };
+  const pad=opt.pad||40;
+  if(opt.view.mode==='cav'){ const pr=all.map(p=>vw.proj(sub(p,ctr))); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; pr.forEach(q=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});
+    scale=Math.min((W-2*pad)/(x1-x0||1),(H-2*pad-30)/(y1-y0||1)); ox=W/2-(x0+x1)/2*scale; oy=H/2+(y0+y1)/2*scale+10; }
+  else { let R=0; all.forEach(p=>R=Math.max(R,len(sub(p,ctr)))); scale=(Math.min(W,H)/2-pad/2)/(R||1); if(opt.cap) oy+=10; }
+  // grille cavalière : un carreau = 1 cm
+  if(opt.view.mode==='cav' && opt.grid){ const s=scale; g.strokeStyle=css('--grid'); g.lineWidth=1; g.beginPath();
+    for(let x=ox%s;x<W;x+=s){ g.moveTo(x,0); g.lineTo(x,H); } for(let y=oy%s;y<H;y+=s){ g.moveTo(0,y); g.lineTo(W,y); } g.stroke(); }
+  const front=wn.map(n=>dot(n,vw.toV)>1e-6);
+  // faces (peintre)
+  const order=S.F.map((f,i)=>i).sort((a,b)=>vw.depth(avg(wp[b]))-vw.depth(avg(wp[a])));
+  const alpha=opt.alpha!=null?opt.alpha:(patron?.82:.5);
+  order.forEach(i=>{ const f=S.F[i], pts=wp[i].map(P2); g.beginPath(); pts.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath();
+    g.fillStyle=faceColor(sp,f,wn[i],alpha); g.fill(); if(!sp.poly&&f.g===1){ g.strokeStyle=g.fillStyle; g.lineWidth=.8; g.stroke(); } });
+  // arêtes
+  g.lineCap='round'; g.lineJoin='round';
+  const line=(a,b,dash,w,col)=>{ const A=P2(a),B=P2(b); g.setLineDash(dash?[6,5]:[]); g.lineWidth=w; g.strokeStyle=col; g.beginPath(); g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); g.stroke(); };
+  if(patron && t<0.999){
+    S.F.forEach((f,i)=>f.v.forEach((a,k)=>{ const b=f.v[(k+1)%f.v.length], e=S.Emap.get(S.key(a,b)), hinge=S.hinges.has(S.key(a,b));
+      if(e.smooth && hinge) return;
+      const vis=front[i]||t<0.05; line(ap(G[i],S.V[a]),ap(G[i],S.V[b]),!vis,vis?2:1.2,vis?ink:ink2); }));
+  } else {
+    S.E.forEach(e=>{ const fr0=front[e.faces[0]], fr1=e.faces[1]!=null?front[e.faces[1]]:fr0;
+      if(e.smooth){ if(fr0!==fr1) line(S.V[e.a],S.V[e.b],false,2,ink); return; }
+      const vis=fr0||fr1; if(!vis && opt.hidden===false) return;
+      line(S.V[e.a],S.V[e.b],!vis,vis?2.2:1.4,vis?ink:ink2); });
+  }
+  g.setLineDash([]);
+  // sommets
+  if(opt.dots){ const pts=sp.poly?S.V:(S.apex!=null?[S.V[S.apex]]:[]); g.fillStyle=cit; g.strokeStyle=ink; g.lineWidth=1.5;
+    pts.forEach(p=>{ const q=P2(p); g.beginPath(); g.arc(q[0],q[1],5,0,7); g.fill(); g.stroke(); }); }
+  // quadrillage d'unités (volume du cube / pavé)
+  if(opt.units){ g.lineWidth=1; g.strokeStyle=isDark()?'rgba(255,255,255,.35)':'rgba(0,0,0,.28)';
+    opt.units.forEach(([a,b,fi])=>{ if(!front[fi]) return; const A=P2(a),B=P2(b); g.beginPath(); g.moveTo(A[0],A[1]); g.lineTo(B[0],B[1]); g.stroke(); }); }
+  // section
+  if(opt.section && opt.section.poly.length>2){ const pts=opt.section.poly.map(P2);
+    if(opt.section.plane){ const pl=opt.section.plane.map(P2); g.beginPath(); pl.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.fillStyle=isDark()?'rgba(95,210,200,.08)':'rgba(15,138,131,.08)'; g.fill(); g.setLineDash([4,4]); g.strokeStyle=acc2; g.lineWidth=1; g.stroke(); g.setLineDash([]); }
+    g.beginPath(); pts.forEach((q,k)=>k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath(); g.fillStyle=isDark()?'rgba(240,194,90,.55)':'rgba(214,150,20,.55)'; g.fill(); g.strokeStyle=cit; g.lineWidth=2.5; g.stroke(); }
+  // cotes (perspective cavalière)
+  if(opt.labels){ g.font='700 13px "Atkinson Hyperlegible",sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+    opt.labels.forEach(([a,b,txt,off])=>{ const A=P2(a),B=P2(b); const mx=(A[0]+B[0])/2+off[0], my=(A[1]+B[1])/2+off[1];
+      const w=g.measureText(txt).width+8; g.fillStyle=css('--stage'); g.globalAlpha=.85; g.fillRect(mx-w/2,my-9,w,18); g.globalAlpha=1; g.fillStyle=acc; g.fillText(txt,mx,my); }); }
+}
+
+/* ================= accueil : tiroir de spécimens ================= */
+const minis=[];
+function buildHome(){
+  const sv=saved();
+  $('#slots').innerHTML=SOL.map((s,i)=>`<button class="spec ${s.w}${s.w==='w3'?' big':''}" data-s="${s.id}" aria-label="${s.name} — ${s.min}">
+    <canvas></canvas>${(sv.cat||[]).includes(s.id)?'<span class="stamp">Catalogué</span>':''}
+    <span class="tag"><span class="no">N° ${String(i+1).padStart(2,'0')}</span><b>${s.name}</b><i>${s.min}</i></span></button>`).join('');
+  minis.length=0;
+  $$('.spec').forEach(b=>{ const sp=BY[b.dataset.s]; minis.push({cv:b.querySelector('canvas'),sp,S:sp.build(sp.d0)}); b.onclick=()=>openLab(sp.id); });
+}
+let homeYaw=.6, homeRAF=0;
+function drawMinis(){ minis.forEach((m,i)=>render(m.cv,m.sp,m.S,{view:{mode:'orbit',yaw:homeYaw+i*.7,pitch:.42},pad:26,alpha:.62})); }
+function homeLoop(){ cancelAnimationFrame(homeRAF); if(reduce){ drawMinis(); return; }
+  const step=()=>{ if(!$('#home').classList.contains('on')) return; homeYaw+=.006; drawMinis(); homeRAF=requestAnimationFrame(step); }; step(); }
+
+/* ================= laboratoire ================= */
+let cur=null, S=null, tab='fiche';
+const view={mode:'orbit',yaw:.65,pitch:.38};
+const st={fold:1,hidden:true,dots:false,grid:true,units:false,secAx:null,secPos:.5,mission:{}};
+const cv=$('#cv');
+function show(id){ $$('.screen').forEach(s=>s.classList.remove('on')); $('#'+id).classList.add('on'); $('#backBtn').classList.toggle('hidden',id==='home'); window.scrollTo({top:0,behavior:'auto'}); }
+$('#backBtn').onclick=()=>{ stopAnim(); buildHome(); show('home'); homeLoop(); };
+$('#switch').innerHTML=SOL.map(s=>`<button data-s="${s.id}" aria-pressed="false">${s.name}</button>`).join('');
+$$('#switch button').forEach(b=>b.onclick=()=>openLab(b.dataset.s));
+$$('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+
+function openLab(id){
+  cur=BY[id]; cur.dims={...cur.dims}; S=cur.build(cur.dims);
+  $$('#switch button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===id)));
+  st.secAx=null; st.fold=1; st.mission={}; view.yaw=.65; view.pitch=.38;
+  show('lab'); setTab(tab);
+}
+function rebuild(){ S=cur.build(cur.dims); }
+function setTab(t){
+  tab=t; stopAnim();
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
+  view.mode = t==='persp' ? 'cav' : 'orbit';
+  if(t==='patron'){ view.pitch=1.05; } else if(view.pitch>.6) view.pitch=.38;
+  cv.classList.toggle('fixed',view.mode==='cav');
+  $('#cap').innerHTML=`${cur.name}<small>${cur.min} · ${cur.note}</small>`;
+  $('#hint').textContent = view.mode==='cav' ? 'Vue fixe : perspective cavalière' : 'Glisse pour faire tourner le cristal';
+  ({fiche:paneFiche,persp:panePersp,patron:panePatron,vol:paneVol,sec:paneSec})[t]();
+  draw();
+}
+function sliders(onch){
+  return cur.sl.map(([k,lab,a,b])=>`<div class="sl"><label for="s_${k}">${lab}</label><output id="o_${k}">${cur.dims[k]} cm</output><input type="range" id="s_${k}" data-k="${k}" min="${a}" max="${b}" step="1" value="${cur.dims[k]}"></div>`).join('');
+}
+function bindSliders(after){
+  $$('#pane input[type=range][data-k]').forEach(inp=>inp.oninput=()=>{ cur.dims[inp.dataset.k]=+inp.value; $('#o_'+inp.dataset.k).textContent=inp.value+' cm'; rebuild(); if(after) after(); draw(); });
+}
+
+/* ---------- Fiche + mission ---------- */
+function paneFiche(){
+  const sv=saved(), done=(sv.cat||[]).includes(cur.id);
+  const vf={cube:'V = a³',pave:'V = L × l × h',prisme:'V = 𝒜<sub>b</sub> × h',pyr:'V = (𝒜<sub>b</sub> × h) ÷ 3',cyl:'V = π r² h',cone:'V = (π r² h) ÷ 3'}[cur.id];
+  $('#pane').innerHTML=`<h3>${cur.name} <span style="color:var(--ink2);font-weight:400">· ${cur.min}</span></h3>
+    <p>${cur.desc}</p>
+    <div class="box"><div class="lbl">Volume (formule du cours)</div><div class="fx">${vf}</div></div>
+    <label class="chk"><input type="checkbox" id="cDots" ${st.dots?'checked':''}> Montrer ${cur.poly?'les sommets':'le(s) sommet(s)'}</label>
+    <label class="chk"><input type="checkbox" id="cHid" ${st.hidden?'checked':''}> Arêtes cachées en pointillés</label>
+    <div class="box"><div class="lbl">Mission de catalogage${done?' · ✅ déjà catalogué':''}</div>
+      <p style="margin-top:0">Fais tourner le cristal et compte.</p>
+      <table class="saf">${cur.mission.map(([k],i)=>`<tr><td>${k}</td><td style="text-align:right"><span class="step" id="m${i}"><button data-i="${i}" data-d="-1" aria-label="moins">−</button><span>${st.mission[i]??0}</span><button data-i="${i}" data-d="1" aria-label="plus">+</button></span></td></tr>`).join('')}</table>
+      <div class="row"><button class="btn main" id="mChk">Tamponner la fiche</button></div>
+      <div class="fb" id="mFb"></div></div>`;
+  $('#cDots').onchange=e=>{ st.dots=e.target.checked; draw(); };
+  $('#cHid').onchange=e=>{ st.hidden=e.target.checked; draw(); };
+  $$('#pane .step button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; st.mission[i]=Math.max(0,Math.min(30,(st.mission[i]??0)+ +b.dataset.d)); b.parentNode.querySelector('span').textContent=st.mission[i]; b.parentNode.classList.remove('ok','ko'); });
+  $('#mChk').onclick=checkMission;
+}
+function checkMission(){
+  let ok=true; cur.mission.forEach(([k,v],i)=>{ const g=(st.mission[i]??0)===v; ok=ok&&g; const e=$('#m'+i); e.classList.toggle('ok',g); e.classList.toggle('ko',!g); });
+  const f=$('#mFb');
+  if(ok){ const sv=saved(); sv.cat=[...new Set([...(sv.cat||[]),cur.id])]; setSaved(sv);
+    const m=cur.mission; f.className='fb on ok';
+    f.innerHTML = cur.poly ? `✅ Fiche tamponnée ! Remarque : S − A + F = ${m[0][1]} − ${m[1][1]} + ${m[2][1]} = 2 (relation d'Euler, vraie pour ces polyèdres).`
+      : cur.id==='cyl' ? '✅ Fiche tamponnée ! Le cylindre a 2 bases et aucun sommet : ses bords sont des cercles.' : '✅ Fiche tamponnée ! Le cône a 1 base et 1 sommet (la pointe).';
+  } else {
+    const bad=cur.mission.filter(([k,v],i)=>(st.mission[i]??0)!==v).map(([k])=>k.toLowerCase());
+    let tip = cur.poly ? 'Coche « Montrer les sommets » et fais tourner le cristal : les arêtes cachées comptent aussi.' : 'Un sommet est un point « pointu ». Un bord arrondi (un cercle) n\'est pas une arête de polyèdre.';
+    f.className='fb on ko'; f.innerHTML=`❌ Recompte : ${bad.join(', ')}. ${tip}`;
+  }
+}
+
+/* ---------- Perspective cavalière ---------- */
+function panePersp(){
+  $('#pane').innerHTML=`<h3>Dessin en perspective cavalière</h3>
+    <ul class="rules"><li>La face avant est dessinée <b>en vraie grandeur</b>.</li><li>Les fuyantes sont tracées <b>à 45°</b> et <b>réduites de moitié</b>.</li><li>Les arêtes parallèles restent parallèles.</li><li>Les arêtes cachées sont en <b>pointillés</b>.</li></ul>
+    ${sliders()}
+    <label class="chk"><input type="checkbox" id="cGrid" ${st.grid?'checked':''}> Papier quadrillé (1 carreau = 1 cm)</label>
+    <label class="chk"><input type="checkbox" id="cHid2" ${st.hidden?'checked':''}> Arêtes cachées en pointillés</label>
+    <div class="box" id="pInfo"></div>`;
+  $('#cGrid').onchange=e=>{ st.grid=e.target.checked; draw(); };
+  $('#cHid2').onchange=e=>{ st.hidden=e.target.checked; draw(); };
+  bindSliders(perspInfo); perspInfo();
+}
+function depthOf(){ const d=cur.dims; return {cube:d.a,pave:d.l,prisme:d.b,pyr:d.c,cyl:2*d.r,cone:2*d.r}[cur.id]; }
+function perspInfo(){ const p=depthOf();
+  $('#pInfo').innerHTML=`<div class="lbl">Fuyantes</div>Profondeur réelle : <b>${p} cm</b> → sur le dessin : <b>${fr(p/2)} cm</b> (la moitié), tracée à 45°.`; }
+function perspLabels(){
+  const d=cur.dims, V=S.V;
+  if(cur.id==='cube'||cur.id==='pave'){ const L=cur.id==='cube'?d.a:d.L, l=cur.id==='cube'?d.a:d.l, h=cur.id==='cube'?d.a:d.h;
+    return [[V[0],V[1],`${L} cm`,[0,14]],[V[0],V[4],`${h} cm`,[-28,0]],[V[1],V[2],`${l} cm → ${fr(l/2)}`,[34,8]]]; }
+  if(cur.id==='prisme') return [[V[0],V[1],`a = ${d.a} cm`,[0,14]],[V[0],V[3],`h = ${d.h} cm`,[-34,0]],[V[0],V[2],`b = ${d.b} → ${fr(d.b/2)}`,[-46,-4]]];
+  if(cur.id==='pyr') return [[V[0],V[1],`${d.c} cm`,[0,14]],[V[1],V[2],`${d.c} cm → ${fr(d.c/2)}`,[40,8]]];
+  return null;
+}
+
+/* ---------- Patron ---------- */
+let anim=0;
+function stopAnim(){ cancelAnimationFrame(anim); anim=0; }
+function patInfo(){
+  const d=cur.dims;
+  const info={cube:'6 carrés identiques (patron en croix). Il existe 11 patrons différents du cube.',
+    pave:'6 rectangles, identiques 2 à 2.',
+    prisme:'2 triangles rectangles identiques + 3 rectangles de même hauteur h.',
+    pyr:'1 carré + 4 triangles isocèles identiques.',
+    cyl:`2 disques de rayon ${d.r} cm + 1 rectangle de hauteur ${d.h} cm et de longueur égale au périmètre du disque : 2 × π × ${d.r} = ${2*d.r}π ≈ ${fr(2*Math.PI*d.r)} cm.`,
+    cone:'1 disque + 1 secteur de disque (la surface latérale déroulée).'}[cur.id];
+  $('#patInfo').innerHTML=info;
+}
+function panePatron(){
+  $('#pane').innerHTML=`<h3>Le patron du ${cur.name.toLowerCase()}</h3>
+    <p>Le patron d'un solide est une figure plane que l'on peut plier pour reconstituer le solide.</p>
+    <div class="sl"><label for="fold">Pliage</label><output id="oFold">${Math.round(st.fold*100)} %</output><input type="range" id="fold" min="0" max="100" step="1" value="${Math.round(st.fold*100)}"></div>
+    <div class="row"><button class="btn ghost" id="bFlat">📄 Déplier</button><button class="btn ghost" id="bClose">🧊 Replier</button></div>
+    <div class="box"><div class="lbl">Ce patron contient</div><span id="patInfo"></span></div>
+    ${sliders()}`;
+  $('#fold').oninput=e=>{ stopAnim(); st.fold=e.target.value/100; $('#oFold').textContent=e.target.value+' %'; draw(); };
+  $('#bFlat').onclick=()=>animFold(0); $('#bClose').onclick=()=>animFold(1);
+  bindSliders(patInfo); patInfo();
+}
+function animFold(to){ stopAnim(); const from=st.fold, t0=performance.now(), D=reduce?0:1200;
+  const step=now=>{ const k=D?Math.min(1,(now-t0)/D):1; const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; st.fold=from+(to-from)*e;
+    const f=$('#fold'); if(f){ f.value=Math.round(st.fold*100); $('#oFold').textContent=Math.round(st.fold*100)+' %'; }
+    draw(); if(k<1) anim=requestAnimationFrame(step); else anim=0; };
+  anim=requestAnimationFrame(step); }
+
+/* ---------- Volume ---------- */
+function paneVol(){
+  $('#pane').innerHTML=`<h3>Volume du ${cur.name.toLowerCase()}</h3>${sliders()}<div class="box" id="vBox"></div>
+   ${cur.id==='cube'||cur.id==='pave'?`<label class="chk"><input type="checkbox" id="cUnits" ${st.units?'checked':''}> Montrer les cubes de 1 cm³</label>`:''}`;
+  bindSliders(volInfo); volInfo();
+  const u=$('#cUnits'); if(u) u.onchange=e=>{ st.units=e.target.checked; draw(); };
+}
+function volInfo(){
+  const d=cur.dims; let F,Sb,C,v, extra='';
+  const ap=x=>fr(x,2);
+  switch(cur.id){
+    case 'cube': F='V = a³'; Sb=`V = ${d.a}³`; v=d.a**3; C=`V = ${d.a} × ${d.a} × ${d.a} = <span class="res">${v} cm³</span>`;
+      extra=`<div class="lbl" style="margin-top:10px">Aire totale (les 6 faces du patron)</div><div class="fx">𝒜 = 6 × ${d.a}² = 6 × ${d.a*d.a} = ${6*d.a*d.a} cm²</div>`; break;
+    case 'pave': F='V = L × l × h'; Sb=`V = ${d.L} × ${d.l} × ${d.h}`; v=d.L*d.l*d.h; C=`V = <span class="res">${v} cm³</span>`;
+      extra=`<div class="lbl" style="margin-top:10px">Aire totale (les 6 faces du patron)</div><div class="fx">𝒜 = 2 × (${d.L} × ${d.l} + ${d.L} × ${d.h} + ${d.l} × ${d.h}) = 2 × ${d.L*d.l+d.L*d.h+d.l*d.h} = ${2*(d.L*d.l+d.L*d.h+d.l*d.h)} cm²</div>`; break;
+    case 'prisme': { const ab=d.a*d.b/2; F='V = 𝒜<sub>b</sub> × h'; Sb=`𝒜<sub>b</sub> = (${d.a} × ${d.b}) ÷ 2 = ${fr(ab)} cm²`; v=ab*d.h; C=`V = ${fr(ab)} × ${d.h} = <span class="res">${fr(v)} cm³</span>`; break; }
+    case 'pyr': { const ab=d.c*d.c, n=ab*d.h; F='V = (𝒜<sub>b</sub> × h) ÷ 3'; Sb=`𝒜<sub>b</sub> = ${d.c}² = ${ab} cm² &nbsp;puis&nbsp; V = (${ab} × ${d.h}) ÷ 3`; v=n/3;
+      C= n%3===0 ? `V = ${n} ÷ 3 = <span class="res">${v} cm³</span>` : `V = ${n} ÷ 3 ≈ <span class="res">${ap(v)} cm³</span>`; break; }
+    case 'cyl': { const k=d.r*d.r*d.h; F='V = π r² h'; Sb=`V = π × ${d.r}² × ${d.h}`; v=Math.PI*k;
+      C=`V = π × ${d.r*d.r} × ${d.h} = <span class="res">${k}π cm³ ≈ ${ap(v)} cm³</span>`; break; }
+    case 'cone': { const k=d.r*d.r*d.h; F='V = (π r² h) ÷ 3'; Sb=`V = (π × ${d.r}² × ${d.h}) ÷ 3`; v=Math.PI*k/3;
+      C= k%3===0 ? `V = ${k}π ÷ 3 = <span class="res">${k/3}π cm³ ≈ ${ap(v)} cm³</span>` : `V = ${k}π ÷ 3 ≈ <span class="res">${ap(v)} cm³</span>`; break; }
+  }
+  $('#vBox').innerHTML=`<div class="steps"><span class="k">Formule</span><span class="v">${F}</span><span class="k">On substitue</span><span class="v">${Sb}</span><span class="k">Calcul</span><span class="v">${C}</span></div>
+    <p style="margin:10px 0 0;color:var(--ink2)">Soit environ ${fr(v/1000,3)} L (1 L = 1 dm³ = 1 000 cm³).</p>${extra}`;
+}
+function unitLines(){
+  if(!(cur.id==='cube'||cur.id==='pave')) return null; const d=cur.dims; const L=cur.id==='cube'?d.a:d.L, l=cur.id==='cube'?d.a:d.l, h=cur.id==='cube'?d.a:d.h;
+  const X=-L/2, Z=-l/2, out=[];
+  // faces : 0 bas,1 avant,2 droite,3 arrière,4 gauche,5 haut (indices de boxSolid)
+  for(let i=1;i<L;i++){ out.push([[X+i,h,Z],[X+i,h,Z+l],5],[[X+i,0,Z],[X+i,h,Z],1],[[X+i,0,Z+l],[X+i,h,Z+l],3],[[X+i,0,Z],[X+i,0,Z+l],0]); }
+  for(let j=1;j<l;j++){ out.push([[X,h,Z+j],[X+L,h,Z+j],5],[[X+L,0,Z+j],[X+L,h,Z+j],2],[[X,0,Z+j],[X,h,Z+j],4],[[X,0,Z+j],[X+L,0,Z+j],0]); }
+  for(let k=1;k<h;k++){ out.push([[X,k,Z],[X+L,k,Z],1],[[X+L,k,Z],[X+L,k,Z+l],2],[[X,k,Z+l],[X+L,k,Z+l],3],[[X,k,Z],[X,k,Z+l],4]); }
+  return out;
+}
+
+/* ---------- Section ---------- */
+const SECAX={
+  cube:[['h','Horizontale','parallèle à la base'],['z','Verticale','parallèle à la face avant'],['x','Verticale','parallèle à la face de côté']],
+  pave:[['h','Horizontale','parallèle à la base'],['z','Verticale','parallèle à la face avant'],['x','Verticale','parallèle à la face de côté']],
+  prisme:[['h','Horizontale','parallèle aux bases'],['x','Verticale','parallèle à une face latérale']],
+  pyr:[['h','Horizontale','parallèle à la base'],['ax','Verticale','passant par le sommet']],
+  cyl:[['h','Horizontale','parallèle aux bases'],['x','Verticale','parallèle à l\'axe']],
+  cone:[['h','Horizontale','parallèle à la base'],['ax','Verticale','passant par le sommet']],
+};
+function paneSec(){
+  if(!st.secAx) st.secAx=SECAX[cur.id][0][0];
+  $('#pane').innerHTML=`<h3>Couper le cristal</h3><p>On coupe le solide par un plan. La surface obtenue s'appelle une <b>section</b>.</p>
+    <div class="seg" id="secAx">${SECAX[cur.id].map(([k,a,b])=>`<button data-k="${k}" aria-pressed="${k===st.secAx}"><b>${a}</b><br><small>${b}</small></button>`).join('')}</div>
+    <div class="sl" id="secPosW"><label for="secPos">Position du plan</label><output id="oSec"></output><input type="range" id="secPos" min="5" max="95" step="1" value="${Math.round(st.secPos*100)}"></div>
+    <div class="box"><div class="lbl">La section en vraie grandeur</div><svg class="shape" id="shape" viewBox="0 0 300 170"></svg><div id="secTxt"></div></div>
+    ${sliders()}`;
+  $$('#secAx button').forEach(b=>b.onclick=()=>{ st.secAx=b.dataset.k; paneSec(); draw(); });
+  $('#secPos').oninput=e=>{ st.secPos=e.target.value/100; secInfo(); draw(); };
+  bindSliders(secInfo); secInfo();
+}
+function hull2(P){ P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const U=[]; P.forEach(p=>{ if(!U.length||Math.hypot(p[0]-U[U.length-1][0],p[1]-U[U.length-1][1])>1e-7) U.push(p); }); P=U;
+  if(P.length<3) return P; const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[]; for(const p of P){ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=1e-9) lo.pop(); lo.push(p); }
+  for(const p of P.slice().reverse()){ while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=1e-9) up.pop(); up.push(p); }
+  return lo.slice(0,-1).concat(up.slice(0,-1)); }
+function sectionData(){
+  const lo=[1e9,1e9,1e9], hi=[-1e9,-1e9,-1e9]; S.V.forEach(p=>{ for(let k=0;k<3;k++){ lo[k]=Math.min(lo[k],p[k]); hi[k]=Math.max(hi[k],p[k]); } });
+  let n,c,u,w; const ax=st.secAx, s=st.secPos;
+  if(ax==='h'){ n=[0,1,0]; c=lo[1]+(hi[1]-lo[1])*s; u=[1,0,0]; w=[0,0,1]; }
+  else if(ax==='z'){ n=[0,0,1]; c=lo[2]+(hi[2]-lo[2])*s; u=[1,0,0]; w=[0,1,0]; }
+  else if(ax==='x'){ n=[1,0,0]; c=lo[0]+(hi[0]-lo[0])*s; u=[0,0,1]; w=[0,1,0]; }
+  else { n=[1,0,0]; c=0; u=[0,0,1]; w=[0,1,0]; }
+  const pts=[];
+  S.F.forEach(f=>{ const P=f.v.map(i=>S.V[i]); for(let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length], da=dot(a,n)-c, db=dot(b,n)-c;
+    if(Math.abs(da)<1e-9) pts.push(a); if(da*db<0) pts.push(add(a,mul(sub(b,a),da/(da-db)))); } });
+  const q=hull2(pts.map(p=>[dot(p,u),dot(p,w)]));
+  const poly=q.map(([a,b])=>add(add(mul(u,a),mul(w,b)),mul(n,c)));
+  // plan de coupe (un peu plus grand que le solide)
+  const m=.6, A0=[lo[0]-m,lo[1]-m,lo[2]-m], A1=[hi[0]+m,hi[1]+m,hi[2]+m];
+  const ua=[dot(A0,u),dot(A1,u)], wa=[dot(A0,w),dot(A1,w)];
+  const plane=[[ua[0],wa[0]],[ua[1],wa[0]],[ua[1],wa[1]],[ua[0],wa[1]]].map(([a,b])=>add(add(mul(u,a),mul(w,b)),mul(n,c)));
+  return {poly,q,plane,c,lo,hi};
+}
+function secInfo(){
+  const D=sectionData(), d=cur.dims, ax=st.secAx;
+  const W=$('#secPosW'); if(W) W.classList.toggle('hidden',ax==='ax');
+  const o=$('#oSec'); if(o){ o.textContent = ax==='h' ? 'à '+fr(D.c-D.lo[1],1)+' cm du bas' : Math.round(st.secPos*100)+' %'; }
+  const q=D.q; let name='', dim='';
+  const sides=q.map((p,i)=>Math.hypot(q[(i+1)%q.length][0]-p[0],q[(i+1)%q.length][1]-p[1]));
+  const big=q.length>10;
+  if(big){ const cx=q.reduce((s,p)=>s+p[0],0)/q.length, cz=q.reduce((s,p)=>s+p[1],0)/q.length; const r=Math.max(...q.map(p=>Math.hypot(p[0]-cx,p[1]-cz)));
+    name='un disque'; dim = cur.id==='cyl' ? `de même rayon que la base : r = ${d.r} cm.` : `plus petit que la base : rayon = ${d.r} × ${fr(d.h-(D.c-D.lo[1]),1)} ÷ ${d.h} ${eq(d.r*(d.h-(D.c-D.lo[1]))/d.h)} cm (réduction de la base).`; }
+  else if(q.length===3){ if(ax==='ax'){ name='un triangle isocèle'; dim=`de base ${cur.id==='pyr'?d.c:2*d.r} cm et de hauteur ${d.h} cm.`; } else { name='un triangle rectangle'; dim=`identique à la base : côtés de l'angle droit ${d.a} cm et ${d.b} cm.`; } }
+  else if(q.length===4){ const a=sides[0], b=sides[1]; const sq=Math.abs(a-b)<1e-6;
+    if(cur.id==='pyr'&&ax==='h'){ name='un carré'; dim=`plus petit que la base : côté = ${d.c} × ${fr(d.h-(D.c-D.lo[1]),1)} ÷ ${d.h} ${eq(d.c*(d.h-(D.c-D.lo[1]))/d.h)} cm (réduction de la base).`; }
+    else { name= sq?'un carré':'un rectangle'; dim = sq?`de côté ${fr(a)} cm.`:`de dimensions ${fr(a)} cm × ${fr(b)} cm.`; }
+    if(cur.id==='cyl'){ const xc=D.c, ch=2*Math.sqrt(Math.max(0,d.r*d.r-xc*xc)); dim=`de largeur ${eq(ch).replace('= ','')} cm et de hauteur ${d.h} cm (la hauteur du cylindre).`; } }
+  $('#secTxt').innerHTML=`La section est <b>${name}</b> ${dim}`;
+  // dessin en vraie grandeur
+  const xs=q.map(p=>p[0]), ys=q.map(p=>p[1]); const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+  const k=Math.min(260/((x1-x0)||1),140/((y1-y0)||1),24);
+  const pts=q.map(([a,b])=>[150+(a-(x0+x1)/2)*k, 85-(b-(y0+y1)/2)*k]);
+  let svg='';
+  for(let gx=150%k; gx<300; gx+=k) svg+=`<line x1="${gx}" y1="0" x2="${gx}" y2="170" stroke="var(--grid)"/>`;
+  for(let gy=85%k; gy<170; gy+=k) svg+=`<line x1="0" y1="${gy}" x2="300" y2="${gy}" stroke="var(--grid)"/>`;
+  svg+=`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="color-mix(in srgb,var(--cit) 45%,transparent)" stroke="var(--cit)" stroke-width="2.5"/>`;
+  svg+=`<text x="6" y="164" font-size="11" fill="var(--ink2)">1 carreau = 1 cm</text>`;
+  $('#shape').innerHTML=svg;
+}
+
+/* ---------- dessin du laboratoire ---------- */
+function draw(){
+  if(!cur||!$('#lab').classList.contains('on')) return;
+  const opt={view, cap:true, pad:70};
+  if(tab==='fiche'){ opt.dots=st.dots; opt.hidden=st.hidden; }
+  if(tab==='persp'){ opt.hidden=st.hidden; opt.grid=st.grid; opt.labels=perspLabels(); opt.alpha=.38; opt.pad=60; }
+  if(tab==='patron'){ opt.patron=true; opt.fold=st.fold; }
+  if(tab==='vol'){ opt.units=st.units?unitLines():null; }
+  if(tab==='sec'){ opt.section=sectionData(); opt.alpha=.3; }
+  render(cv,cur,S,opt);
+}
+function redrawAll(){ draw(); if($('#home').classList.contains('on')) drawMinis(); if(tab==='sec'&&$('#shape')) secInfo(); }
+
+/* rotation au glisser */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{ if(view.mode==='cav') return; drag={x:e.clientX,y:e.clientY,yaw:view.yaw,pitch:view.pitch}; cv.setPointerCapture(e.pointerId); cv.style.cursor='grabbing'; });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; view.yaw=drag.yaw-(e.clientX-drag.x)*.01; view.pitch=Math.max(-1.45,Math.min(1.45,drag.pitch+(e.clientY-drag.y)*.01)); draw(); });
+const endDrag=()=>{ drag=null; cv.style.cursor=''; };
+cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('keydown',e=>{ if(view.mode==='cav') return; const k={ArrowLeft:[.15,0],ArrowRight:[-.15,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]}[e.key]; if(!k) return; e.preventDefault(); view.yaw+=k[0]; view.pitch=Math.max(-1.45,Math.min(1.45,view.pitch+k[1])); draw(); });
+cv.tabIndex=0;
+let rT=0; window.addEventListener('resize',()=>{ clearTimeout(rT); rT=setTimeout(redrawAll,80); });
+
+buildHome(); homeLoop();
+</script>
 </body>
 </html>
