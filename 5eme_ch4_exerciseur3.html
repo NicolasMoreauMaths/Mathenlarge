@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="sauvegarde.js"></script>
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
@@ -391,6 +392,22 @@ const pt = () => { tb.textContent = document.documentElement.dataset.theme === '
 tb.addEventListener('click', () => { const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = v; try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {} pt(); });
 pt();
 load(0);
+/* ---------- sauvegarde de la progression (sauvegarde.js, mode « état ») ----------
+   On garde la feuille en cours (carreaux coloriés) et les feuilles déjà réussies. */
+if (window.MelSauvegarde) MelSauvegarde.etat({
+  lire: () => ({cur, done: done.slice(), S: S.map(r => r.slice())}),
+  ecrire: s => {
+    if (!s || !Number.isInteger(s.cur) || s.cur < 0 || s.cur >= LEVELS.length) return;
+    if (Array.isArray(s.done) && s.done.length === LEVELS.length) s.done.forEach((v, i) => { done[i] = v === true; });
+    load(s.cur);
+    if (!Array.isArray(s.S) || s.S.length !== 15) return;
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) {
+      if (S[y][x] === null || !Array.isArray(s.S[y])) continue;
+      S[y][x] = s.S[y][x] === 1 ? 1 : 0;
+      const c = cell(y, x); if (c) c.classList.toggle('e1', S[y][x] === 1);
+    }
+  }
+});
 window.__sym = {LEVELS, load, check, get S(){ return S; }, role, mirror};
 })();
 /* ===== MOTEUR SYMÉTRIE C4 (fin) ===== */

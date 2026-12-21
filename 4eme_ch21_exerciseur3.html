@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="sauvegarde.js"></script>
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
@@ -559,6 +560,40 @@ function reveal(){
 }
 
 document.body.classList.add('mode-'+CFG.mode);prep();renderTools();newGame();
+/* ---------- sauvegarde de la progression (sauvegarde.js, mode « état ») ----------
+   Chaque nouvelle partie part d'une graine de hasard notée : au rechargement, on
+   retire les mêmes calculs, puis on remet les zones coloriées, les erreurs et la zone ouverte. */
+if(window.MelSauvegarde){
+  let graine=0;                                   /* 0 : la première partie de la page */
+  const ng=newGame;
+  newGame=function(){graine=1+Math.floor(Math.random()*4294967294);MelSauvegarde.graine(graine);ng();};
+  MelSauvegarde.etat({
+    lire:()=>{
+      if(revealed)return {graine:0,z:{}};        /* dessin terminé : rien à reprendre */
+      const z={};
+      Z.forEach(zz=>{const s=S[zz.id];
+        if(s.col||s.pend!=null||s.tried.size||s.fb||s.err)z[zz.id]={col:s.col,ok:s.ok,err:s.err,pend:s.pend,tried:[...s.tried],fb:s.fb,wrong:s.wrong};});
+      return Object.keys(z).length?{graine,z,sel}:{graine:0,z:{}};
+    },
+    ecrire:e=>{
+      if(!e||typeof e.z!=='object'||!e.z)return;
+      if(Number.isInteger(e.graine)&&e.graine>0){graine=e.graine;MelSauvegarde.graine(graine);ng();}
+      Object.keys(e.z).forEach(k=>{
+        const id=+k,s=S[id],v=e.z[k];if(!s||!v)return;
+        if(v.col!=null&&!CFG.colors[v.col])return;
+        s.col=v.col==null?null:String(v.col);s.ok=v.ok===true;s.err=Number.isInteger(v.err)?v.err:0;s.wrong=v.wrong===true;
+        s.pend=CFG.mode==='qcm'&&Number.isInteger(v.pend)&&s.Q.choices&&s.Q.choices[v.pend]?v.pend:null;
+        s.tried=new Set(Array.isArray(v.tried)?v.tried.filter(Number.isInteger):[]);
+        s.fb=v.fb&&typeof v.fb==='object'?{ok:v.fb.ok===true,diag:typeof v.fb.diag==='string'?v.fb.diag:'',full:v.fb.full===true}:null;
+        const el=zEl(id);el.style.fill=s.col?colCss(s.col):'';el.classList.toggle('pend',s.pend!=null);
+        zLn(id).setAttribute('class','zline'+(s.col&&!s.ok?' ko':''));
+      });
+      progress();
+      if(e.sel!=null&&S[e.sel])select(+e.sel);else{renderCard();renderList();}
+      if(Z.every(z=>S[z.id].ok))reveal();
+    }
+  });
+}
 window.__col={get S(){return S},CFG};
 })();
 </script>
