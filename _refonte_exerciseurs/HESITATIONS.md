@@ -81,3 +81,11 @@
 - 2nde_ch5_ex1 : choix « rectangle et isocèle » ajouté ; étape Pythagore pour tous les triangles (ne trahit plus la réponse).
 - 2nde_ch7_ex1 : 6 modes gardés ; tolérances de 50 % / 100 % de l'ancien remplacées par des réponses exactes.
 - 2nde_ch8_ex1 : « XX » accepté pour le vecteur nul (Chasles).
+
+## Vague 2 — B7 2nde droites, signes, fonctions de référence, stats, probas (commité)
+- Partout : une mauvaise réponse n'affiche plus la bonne (l'élève la recopiait) ; Vrai/Faux et +/− en un seul essai ; boutons « Passer » et « Voir la correction » (0 point).
+- 2nde_ch10_ex2 : coefficients non décimaux demandés en fraction (l'ancien acceptait 2,33 pour 7/3) ; droites parallèles par la méthode de la leçon (vecteurs u(−b;a), déterminant).
+- 2nde_ch12_ex1 : 26 anciens niveaux regroupés en 5 modes (carré, inverse, racine, cube, bilan).
+- 2nde_ch13_ex1 : question écart-type reformulée (l'ancienne déduisait « tous ont compris » d'un petit écart-type).
+- Leçon 2nde_ch10_lecon1 corrigée : « 11 questions » → « 14 questions » (le quiz en a 14).
+- Incohérence entre leçons, non modifiée : tableau de signes de 1/x — 2nde_ch12_lecon1 met « ‖ » sur la ligne du facteur x en 0, 2nde_ch11_lecon1 met 0 sur la ligne du dénominateur et ‖ seulement sur le quotient (exerciseur ch11_2 suit ch11).

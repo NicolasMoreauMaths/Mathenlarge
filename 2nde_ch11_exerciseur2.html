@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Signe d'un produit ou d'un quotient — Exerciseur interactif — Ta…</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Signe d&#x27;un produit ou d&#x27;un quotient — Exerciseur interactif : exercice interactif de maths (Tableaux de signes et de variations, 2nde) à faire en ligne sur Mathenlarge.">
@@ -15,1225 +23,360 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-    --bg: #eef2f7;
-    --grid: #d5dce6;
-    --card: #fff;
-    --blue: #1a6fa0;
-    --blue-light: #2d8dc7;
-    --blue-pale: rgba(26, 111, 160, 0.08);
-    --blue-border: rgba(26, 111, 160, 0.2);
-    --purple: #6b3fa0;
-    --purple-light: #8b5fc8;
-    --purple-pale: rgba(107, 63, 160, 0.1);
-    --orange: #b85c0b;
-    --orange-pale: rgba(184, 92, 11, 0.1);
-    --orange-border: rgba(184, 92, 11, 0.25);
-    --green: #1b7a40;
-    --green-pale: rgba(27, 122, 64, 0.1);
-    --red: #c0392b;
-    --red-pale: rgba(192, 57, 43, 0.08);
-    --teal: #0d9488;
-    --teal-pale: rgba(13, 148, 136, 0.1);
-    --gold: #b8860b;
-    --gold-pale: rgba(184, 134, 11, 0.12);
-    --text: #1e293b;
-    --text-light: #64748b;
-    --border: #e2e8f0;
-    --shadow: rgba(30, 41, 59, 0.08);
+:root{
+  --bg:#e4e7eb; --bg2:#d6dbe1; --plate:#f7f8fa; --ink:#1e2229; --ink2:#4d5563; --ink3:#848c99; --line:#c9cfd8;
+  --red:#d7263d; --red2:#ff6b7d; --redbg:#fde6e9; --blue:#1b6ec2; --blue2:#6aaef5; --bluebg:#e2eefb; --grey:#6b7280; --black:#23262d;
+  --ok:#14874f; --okbg:#ddf3e6; --ko:#c2412f; --kobg:#fbe5e1; --gold:#c8961a;
+  --shadow:0 10px 24px rgba(30,34,41,.14),0 2px 4px rgba(30,34,41,.08);
 }
-
-body {
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    background: var(--bg);
-    background-image:
-        linear-gradient(var(--grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 20px 20px;
-    display: flex;
-    justify-content: center;
-    padding: 16px 10px 60px;
-    color: var(--text);
-    -webkit-text-size-adjust: 100%;
+:root[data-theme="dark"]{
+  --bg:#141619; --bg2:#1b1e23; --plate:#20242b; --ink:#eceff3; --ink2:#b2b9c4; --ink3:#7c8492; --line:#343a44;
+  --red:#ff4d63; --red2:#ff8a98; --redbg:#3d1a20; --blue:#4c9bf0; --blue2:#8cc3ff; --bluebg:#16283f; --grey:#9aa1ad; --black:#e6e8ec;
+  --ok:#43c37f; --okbg:#133222; --ko:#ff7666; --kobg:#3b1a17; --gold:#e8b84a;
+  --shadow:0 10px 24px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.35);
 }
-
-.app { max-width: 900px; width: 100%; }
-
-.app-header {
-    background: linear-gradient(135deg, #0c1624 0%, #162236 45%, #1c3358 100%);
-    color: #fff;
-    padding: 18px 24px;
-    border-radius: 16px 16px 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 4px 20px rgba(12, 22, 36, 0.4);
-    position: relative;
-    overflow: hidden;
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{font-family:'Work Sans',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--bg);
+  background-image:repeating-linear-gradient(90deg,transparent 0 3px,color-mix(in srgb,var(--bg2) 55%,transparent) 3px 4px);}
+button{font-family:inherit;cursor:pointer}
+h1,h2,h3,.rb{font-family:'Rubik',sans-serif}
+.top{display:flex;align-items:center;gap:8px;padding:10px 14px;position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(5px)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:var(--plate);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;text-decoration:none}
+.pill.icon{width:40px;height:40px;justify-content:center;padding:0;font-size:18px}
+.top .sp{flex:1}
+.wrap{max-width:880px;margin:0 auto;padding:4px 14px 50px}
+.hidden{display:none!important}
+.hero{display:flex;gap:18px;align-items:center;background:var(--plate);border-radius:20px;padding:18px;box-shadow:var(--shadow);border:2px solid var(--line)}
+.hero svg{flex:none;width:96px;height:96px}
+.hero h1{font-size:clamp(24px,4.6vw,36px);font-weight:900;line-height:1.1}
+.hero h1 .r{color:var(--red)} .hero h1 .b{color:var(--blue)}
+.hero p{color:var(--ink2);margin-top:6px;line-height:1.45}
+.rule{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rule span{font:700 14px 'Rubik';padding:4px 10px;border-radius:8px;background:var(--bg)}
+/* menu : barreaux aimantés */
+.rack{margin-top:20px;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;align-items:stretch;width:100%;border:0;background:none;color:inherit;text-align:left;padding:0;border-radius:14px;box-shadow:var(--shadow);transition:transform .2s}
+.bar:nth-child(odd){transform:rotate(-.6deg)} .bar:nth-child(even){transform:rotate(.6deg)}
+.bar:hover,.bar:focus-visible{transform:translateX(6px) rotate(0)}
+.bar .pN,.bar .pS{flex:none;width:58px;display:grid;place-items:center;color:#fff;font:900 22px 'Rubik'}
+.bar .pN{background:linear-gradient(180deg,var(--red2),var(--red));border-radius:14px 0 0 14px}
+.bar .pS{background:linear-gradient(180deg,var(--blue2),var(--blue));border-radius:0 14px 14px 0}
+.bar .mid{flex:1;background:linear-gradient(180deg,#f3f5f8,#cfd5dd);color:#1e2229;padding:12px 16px}
+:root[data-theme="dark"] .bar .mid{background:linear-gradient(180deg,#3a414b,#262b33);color:#eceff3}
+.bar .t{font:800 18px/1.2 'Rubik'}
+.bar .d{font-size:14px;opacity:.8;margin-top:2px}
+.bar .s{font-size:12.5px;opacity:.65;margin-top:3px;font-weight:600}
+/* jeu */
+.hud h2{font-size:21px;font-weight:800}
+.hud small{color:var(--ink2);font-weight:600}
+.meter{display:flex;gap:5px;margin:8px 0 14px}
+.meter i{flex:1;height:10px;border-radius:5px;background:var(--line)}
+.meter i.on{background:var(--ok)} .meter i.off{background:var(--ko)} .meter i.cur{background:linear-gradient(90deg,var(--red),var(--blue))}
+.card{background:var(--plate);border-radius:20px;padding:18px;box-shadow:var(--shadow);border:2px solid var(--line)}
+.rem{font-size:14.5px;color:var(--ink2);background:var(--bg);border-radius:10px;padding:8px 12px;margin-bottom:12px;border-left:5px solid var(--red);border-right:5px solid var(--blue)}
+.q{font-size:17px;line-height:1.5;margin-bottom:10px}
+.expr{display:inline-block;font:600 24px 'Work Sans';background:var(--bg);border-radius:12px;padding:8px 16px;margin:4px 0 10px}
+.cx{text-align:center}
+.v{font-style:italic;font-family:Georgia,serif}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.mag{display:inline-flex;align-items:center;justify-content:center;min-width:54px;height:54px;border-radius:12px;color:#fff;font:900 30px 'Rubik';box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),var(--shadow)}
+.mag.p{background:linear-gradient(180deg,var(--red2),var(--red))} .mag.m{background:linear-gradient(180deg,var(--blue2),var(--blue))}
+.pair{display:flex;align-items:center;justify-content:center;gap:14px;font:800 30px 'Rubik';margin:8px 0 14px}
+.choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px}
+.ch{min-width:72px;background:var(--plate);color:var(--ink);border:2.5px solid var(--line);border-radius:12px;padding:10px 16px;font:800 20px 'Rubik'}
+.ch.wide{font-size:16px}
+.ch.sel{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
+.ch.ok{border-color:var(--ok);background:var(--okbg)} .ch.ko{border-color:var(--ko);background:var(--kobg)}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;align-items:center;margin:8px 0;font-size:18px}
+.row label{display:inline-flex;align-items:center;gap:6px}
+input.in{width:76px;font:700 19px 'Work Sans';text-align:center;padding:7px 4px;border:2.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input.in:focus{outline:none;border-color:var(--gold)}
+input.in.ok{border-color:var(--ok);background:var(--okbg)} input.in.ko{border-color:var(--ko);background:var(--kobg)}
+.step{border-left:5px solid var(--gold);padding:6px 0 6px 14px;margin:12px 0}
+.step.done{border-left-color:var(--ok)}
+.step h4{font:800 15px 'Rubik';color:var(--ink2);margin-bottom:6px}
+/* tableau de signes + tuiles aimantées */
+.tso{overflow-x:auto;margin:8px 0}
+table.ts{border-collapse:collapse;width:100%;min-width:330px;table-layout:fixed}
+table.ts td{border:1px solid var(--line);text-align:center;height:52px;padding:2px;background:var(--plate);font-weight:700;font-size:17px}
+table.ts .lbl{width:90px;background:var(--bg);font-size:16px}
+table.ts .bd{width:48px;background:var(--bg)}
+table.ts .zh{background:color-mix(in srgb,var(--gold) 14%,var(--plate));color:var(--ink)}
+.slot{width:100%;height:44px;border:2px dashed var(--ink3);border-radius:9px;background:transparent;font:900 22px 'Rubik';color:var(--ink);display:grid;place-items:center;transition:transform .12s}
+.slot:hover,.slot.hov{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.slot.f{border-style:solid;color:#fff}
+.slot.f.p{background:var(--red);border-color:var(--red)} .slot.f.m{background:var(--blue);border-color:var(--blue)} .slot.f.z{background:var(--grey);border-color:var(--grey)} .slot.f.i{background:var(--black);border-color:var(--black);color:var(--plate)}
+.slot.ok{box-shadow:0 0 0 3px var(--ok)} .slot.ko{box-shadow:0 0 0 3px var(--ko)}
+.slot.snap{animation:snap .25s ease-out}
+@keyframes snap{0%{transform:scale(1.25)}100%{transform:none}}
+.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px}
+.tile{width:56px;height:52px;border-radius:12px;border:0;color:#fff;font:900 26px 'Rubik';touch-action:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),var(--shadow)}
+.tile.p{background:linear-gradient(180deg,var(--red2),var(--red))} .tile.m{background:linear-gradient(180deg,var(--blue2),var(--blue))} .tile.z{background:linear-gradient(180deg,#a3a9b3,var(--grey))} .tile.i{background:linear-gradient(180deg,#4a4f59,#1f2228);color:#fff}
+.tile.arm{outline:4px solid var(--gold);outline-offset:2px}
+.ghost{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-50%) scale(1.1);opacity:.92}
+.thint{font-size:13.5px;color:var(--ink2);text-align:center}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.5;display:none}
+.fb.ok{display:block;background:var(--okbg);border:2px solid var(--ok)}
+.fb.ko{display:block;background:var(--kobg);border:2px solid var(--ko)}
+.fb.info{display:block;background:var(--bg);border:2px solid var(--gold)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:11px 20px;font:800 16px 'Rubik';background:var(--ink);color:var(--plate);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.btn.alt{background:var(--plate);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.end{text-align:center}
+.end .sc{font:900 54px 'Rubik'}
+.end .stars{font-size:38px;letter-spacing:6px;color:var(--gold)}
+.log{text-align:left;margin:14px auto 0;max-width:600px;list-style:none}
+.log li{padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;margin-right:6px}
+.tag.ok{background:var(--okbg);color:var(--ok)} .tag.ko{background:var(--kobg);color:var(--ko)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:50;padding:14px}
+.modal .card{max-width:640px;width:100%;max-height:86vh;overflow:auto}
+.modal h3{font-size:21px;margin-bottom:6px}
+.modal h5{font:800 15px 'Rubik';margin:12px 0 4px;color:var(--red)}
+.modal li{font-size:15.5px;line-height:1.5;margin-left:18px}
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+.card,.fb{animation:pop .25s ease-out}
+@media (max-width:560px){
+  .hero{flex-direction:column;text-align:center}.rule{justify-content:center}
+  .bar .pN,.bar .pS{width:40px;font-size:18px}
+  .card{padding:12px} table.ts{min-width:0} table.ts .lbl{width:50px;font-size:12.5px} table.ts .bd{width:28px;font-size:12px} table.ts td{font-size:14px;padding:1px}
+  .slot{height:40px;font-size:19px} .expr{font-size:20px}
 }
-
-.app-header::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.07), transparent 50%);
-    pointer-events: none;
-}
-
-.app-header-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, var(--red), var(--blue), var(--purple), var(--green));
-}
-
-.app-title {
-    font-size: 1.25em;
-    font-weight: 700;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.app-title::before { content: '➕➖'; font-size: 1.15em; }
-
-.main {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 16px 16px;
-    padding: 32px 28px;
-    box-shadow: 0 8px 28px var(--shadow);
-    min-height: 60vh;
-}
-
-.screen { display: none; animation: fadeIn 0.3s ease; }
-.screen.active { display: block; }
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
-}
-
-h1 {
-    font-size: 1.5em;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 8px;
-    color: var(--blue);
-}
-
-.sub {
-    text-align: center;
-    font-size: 0.92em;
-    color: var(--text-light);
-    margin-bottom: 24px;
-    line-height: 1.6;
-}
-
-/* ── BUTTONS ── */
-.btn {
-    font-family: 'DM Sans', sans-serif;
-    padding: 11px 26px;
-    border-radius: 12px;
-    font-size: 0.93em;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: 2px solid;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: none;
-}
-
-.btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 2px 12px rgba(26,111,160,0.2); }
-.btn-blue:hover:not(:disabled) { background: var(--blue-light); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,111,160,0.3); }
-
-.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
-.btn-green:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
-
-.btn-ghost { background: transparent; color: var(--text-light); border-color: var(--border); }
-.btn-ghost:hover { background: var(--bg); border-color: var(--text-light); }
-
-.controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-
-/* ── MENU ── */
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 14px;
-    margin: 20px 0;
-}
-
-.mc {
-    background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 16px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s;
-    position: relative;
-    min-height: 130px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.mc:hover { border-color: var(--blue); transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); }
-.mc-icon { font-size: 2em; margin-bottom: 8px; }
-.mc-t { font-size: 0.9em; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
-.mc-d { font-size: 0.78em; color: var(--text-light); line-height: 1.4; }
-.mc-badge {
-    position: absolute; top: 10px; right: 10px;
-    background: var(--orange-pale); color: var(--orange);
-    font-size: 0.68em; font-weight: 700; padding: 3px 10px; border-radius: 12px;
-}
-
-/* ── EX HEADER ── */
-.ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.ex-badge { background: var(--blue-pale); color: var(--blue); padding: 6px 16px; border-radius: 20px; font-size: 0.84em; font-weight: 700; }
-.ex-score { font-size: 0.88em; color: var(--text-light); font-weight: 600; }
-
-.pbar { width: 100%; background: var(--border); border-radius: 6px; height: 6px; overflow: hidden; margin-bottom: 20px; }
-.pfill { height: 100%; background: linear-gradient(90deg, var(--red), var(--blue), var(--purple)); border-radius: 6px; transition: width 0.4s; }
-
-/* ── FORMULA REMINDER ── */
-.formula-remind {
-    background: var(--gold-pale);
-    border: 1.5px dashed var(--gold);
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: 0.84em;
-    color: #7a5800;
-    margin: 0 0 18px;
-    text-align: center;
-    line-height: 1.7;
-}
-
-/* ── QUESTION BLOCK ── */
-.q-prompt {
-    font-size: 1.05em;
-    font-weight: 600;
-    margin-bottom: 18px;
-    line-height: 1.6;
-    text-align: center;
-}
-
-/* ── INPUT FIELD ── */
-.answer-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-.answer-input {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1.3em;
-    font-weight: 700;
-    width: 160px;
-    padding: 10px 12px;
-    text-align: center;
-    border: 3px dashed var(--purple);
-    border-radius: 12px;
-    background: white;
-    outline: none;
-    transition: all 0.2s;
-    color: var(--text);
-}
-
-.answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-pale); }
-.answer-input.ok { border-color: var(--green); background: var(--green-pale); color: var(--green); }
-.answer-input.err { border-color: var(--red); background: var(--red-pale); animation: shake 0.3s; }
-
-.answer-input.narrow { width: 100px; }
-
-/* ── MULTI-INPUT ROW ── */
-.row-inputs {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 14px 0;
-}
-
-.row-label {
-    font-size: 0.85em; font-weight: 600; color: var(--text-light);
-}
-
-/* ── CHOICE BUTTONS ── */
-.choice-grid {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: 20px 0;
-}
-
-.choice-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95em;
-    font-weight: 700;
-    padding: 14px 22px;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    min-width: 90px;
-    text-align: center;
-}
-
-.choice-btn:hover { border-color: var(--blue); transform: translateY(-2px); }
-.choice-btn.chosen { background: var(--purple); border-color: var(--purple); color: white; }
-.choice-btn.ok { background: var(--green-pale); border-color: var(--green); color: var(--green); }
-.choice-btn.err { background: var(--red-pale); border-color: var(--red); color: var(--red); animation: shake 0.3s; }
-
-/* ── TABLEAU DE SIGNES INTERACTIF ── */
-.ts-outer { overflow-x: auto; margin: 18px 0 10px; }
-table.ts { border-collapse: collapse; width: 100%; min-width: 440px; margin: 0 auto; font-family: 'DM Sans', sans-serif; font-size: 0.95em; table-layout: fixed; }
-table.ts td { border: 1px solid #c8c2ba; text-align: center; vertical-align: middle; padding: 10px 4px; }
-table.ts .ts-lbl { background: #f0ede8; font-weight: 700; color: var(--text-light); width: 62px; min-width: 62px; font-size: 0.9em; }
-table.ts .ts-bord { background: #f8f6f2; color: var(--text-light); font-weight: 600; width: 46px; }
-table.ts .ts-zero-h { background: #f5f0fc; color: var(--purple); font-weight: 800; width: 46px; }
-table.ts .ts-td { padding: 0; }
-input.ts-cell {
-    width: 100%; height: 48px; border: none; outline: none;
-    font-family: 'DM Sans', sans-serif; font-weight: 800; font-size: 1.1em; text-align: center;
-    background: #fff; color: var(--text); cursor: pointer; transition: all 0.15s;
-    -webkit-appearance: none; appearance: none;
-}
-input.ts-cell::placeholder { color: var(--border); opacity: 1; font-weight: 700; }
-input.ts-cell:focus { background: var(--blue-pale); box-shadow: inset 0 0 0 2px var(--blue); cursor: text; }
-input.ts-cell:hover:not(:focus) { background: var(--blue-pale); }
-input.ts-cell.locked { cursor: default; }
-input.ts-cell.filled-plus { background: var(--green-pale); color: var(--green); }
-input.ts-cell.filled-moins { background: var(--red-pale); color: var(--red); }
-input.ts-cell.filled-zero { background: var(--purple-pale); color: var(--purple); }
-input.ts-cell.filled-interdit { background: var(--orange-pale); color: var(--orange); }
-input.ts-cell.ok { box-shadow: inset 0 0 0 3px var(--green); }
-input.ts-cell.err { box-shadow: inset 0 0 0 3px var(--red); animation: shake 0.3s; }
-
-.palette-hint { text-align: center; font-size: 0.8em; color: var(--text-light); margin: 4px 0 10px; }
-.palette { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0 0 18px; }
-.palette-btn {
-    font-family: 'DM Sans', sans-serif; font-size: 1.15em; font-weight: 800;
-    width: 52px; height: 52px; border-radius: 12px; border: 2px solid var(--border);
-    background: #fff; color: var(--text); cursor: pointer; transition: all 0.15s;
-}
-.palette-btn:hover:not(:disabled) { border-color: var(--blue); transform: translateY(-2px); }
-.palette-btn.chosen { background: var(--purple); border-color: var(--purple); color: #fff; }
-.palette-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-/* ── STEP BLOCKS ── */
-.step-block { margin-bottom: 18px; padding-bottom: 14px; }
-.step-block.locked { opacity: 0.88; }
-.step-block.locked .answer-input { pointer-events: none; }
-
-.step-divider { border: none; border-top: 1.5px dashed var(--border); margin: 4px auto 18px; max-width: 500px; }
-
-.step-tag {
-    display: inline-block;
-    font-size: 0.72em; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.4px; color: var(--text-light);
-    text-align: center; width: 100%; margin-bottom: 8px;
-}
-
-.step-tag.locked-tag { color: var(--green); }
-.step-tag.locked-tag::before { content: '✓  '; }
-
-/* ── FEEDBACK ── */
-.fb {
-    margin-top: 20px; padding: 14px 18px; border-radius: 12px;
-    font-size: 0.93em; text-align: center; display: none;
-    animation: fadeIn 0.3s; font-weight: 600; line-height: 1.7;
-}
-.fb.ok { display: block; background: var(--green-pale); color: var(--green); border: 2px solid rgba(27,122,64,0.2); }
-.fb.bad { display: block; background: var(--red-pale); color: var(--red); border: 2px solid rgba(192,57,43,0.15); }
-
-/* ── RESULTS ── */
-.rc {
-    width: 140px; height: 140px; border-radius: 50%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    margin: 20px auto; border: 6px solid;
-}
-.rc.good { border-color: var(--green); background: var(--green-pale); }
-.rc.mid  { border-color: var(--orange); background: var(--orange-pale); }
-.rc.bad  { border-color: var(--red); background: var(--red-pale); }
-.rp { font-size: 2.2em; font-weight: 700; line-height: 1; }
-.rm { font-size: 1.05em; text-align: center; margin: 16px 0; line-height: 1.5; }
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px); }
-    75% { transform: translateX(8px); }
-}
-
-@media (max-width: 640px) {
-    .app-header { padding: 14px 18px; }
-    .app-title { font-size: 1.05em; }
-    .main { padding: 22px 16px; }
-    h1 { font-size: 1.25em; }
-    .menu-grid { grid-template-columns: 1fr; }
-    .answer-input { width: 130px; font-size: 1.1em; }
-}
-/* -- Floating menu button -- */
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--blue),var(--blue));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(26,111,160,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(26,111,160,0.5);}
-
-/* ══ RESPONSIVE ENHANCEMENTS ══ */
-/* ── 900px tablette ── */
-@media(max-width:900px){
-  .app { padding:0 12px; }
-  .main { padding:12px; }
-}
-/* ── 380px petit écran ── */
-@media(max-width:380px){
-  body { font-size:13px; }
-  .app { padding:0 6px; }
-  .app-header { padding:8px 10px; }
-  .app-header-bar { flex-wrap:wrap; gap:4px; }
-  .app-title { font-size:1rem; }
-  .mc { padding:10px; }
-  .mc-t { font-size:0.9rem; }
-  .mc-d { font-size:0.82rem; }
-  .mc-badge, .ex-badge { font-size:0.7rem; }
-  .main { padding:8px; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size:0.82rem; padding:7px 12px; }
-  .controls { flex-wrap:wrap; gap:6px; }
-  .choice-btn, .choice-grid .btn { font-size:0.85rem; padding:8px; }
-  .choice-grid { gap:6px; }
-  .q-prompt { font-size:0.9rem; }
-  .screen { font-size:0.85rem; padding:10px; }
-  .step-block { padding:8px; }
-  .step-tag { font-size:0.75rem; }
-  .fb { font-size:0.85rem; padding:8px; }
-  .formula-remind, .formula-box { font-size:0.85rem; padding:8px; overflow-x:auto; }
-  .ctx-card { padding:8px; font-size:0.85rem; }
-  .answer-input, .ans-input { font-size:0.9rem; }
-  .answer-wrap, .row-inputs { flex-wrap:wrap; gap:6px; }
-  .pbar { height:6px; }
-  .mode-toggle, .mode-btn { font-size:0.8rem; }
-  .menu-btn { font-size:0.8rem; }
-  .ex-top { flex-wrap:wrap; gap:4px; }
-  .ex-score { font-size:0.8rem; }
-}
-/* ── overflow helpers ── */
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-svg[viewBox] { max-width:100%; height:auto; }
-.mc, .screen, .step-block { overflow-wrap:break-word; word-break:break-word; }
-
-@media(max-width:380px){
-  .graph-wrap { overflow-x:auto; }
-  .tbl, .vtable { font-size:0.75rem; overflow-x:auto; display:block; }
-  .interval-row { flex-wrap:wrap; gap:4px; }
-  .arrow-cell { min-width:40px; }
-  .extremum-col, .gap-col, .lbl-col { font-size:0.75rem; }
-  .mini-choice { font-size:0.75rem; padding:3px 6px; }
-  .hint-box { font-size:0.82rem; padding:8px; }
-}
-
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-    <div class="app-header">
-        <div class="app-title">Signe d'un produit ou d'un quotient</div>
-        <div class="app-header-bar"></div>
-    </div>
-    <div class="main">
-
-        <!-- MENU -->
-        <div id="screen-menu" class="screen active">
-            <h1>Choisis un thème</h1>
-            <p class="sub">Cinq exerciseurs pour maîtriser la règle des signes, les tableaux de signes d'un produit ou d'un quotient, et la lecture rapide du signe en un point.</p>
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-
-        <!-- EXERCISE -->
-        <div id="screen-ex" class="screen">
-            <div class="ex-top">
-                <span class="ex-badge" id="exBadge">Thème</span>
-                <span class="ex-score" id="exScore">Question 1/8</span>
-            </div>
-            <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-            <div id="exBody"></div>
-            <div class="fb" id="fb"></div>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu">← Menu</button>
-                <button class="btn btn-blue" id="btnCheck">Vérifier</button>
-                <button class="btn btn-green" id="btnNext" style="display:none">Suivant →</button>
-            </div>
-        </div>
-
-        <!-- RESULTS -->
-        <div id="screen-res" class="screen">
-            <h1>Résultats</h1>
-            <div class="rc" id="rc"><div class="rp" id="rp">0%</div></div>
-            <p class="rm" id="rm"></p>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu2">← Menu</button>
-                <button class="btn btn-blue" id="btnRetry">Recommencer</button>
-            </div>
-        </div>
-
-    </div>
+<div class="top">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <span class="sp"></span>
+  <button class="pill icon" id="helpBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
 </div>
-
+<main class="wrap">
+  <section id="menu">
+    <div class="hero">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 12h20v44a10 10 0 0 0 20 0V12h20v44a30 30 0 0 1-60 0z" fill="#9aa3ae"/><rect x="20" y="12" width="20" height="16" fill="#d7263d"/><rect x="60" y="12" width="20" height="16" fill="#1b6ec2"/><text x="30" y="25" font-size="13" font-weight="900" fill="#fff" text-anchor="middle" font-family="Rubik">+</text><text x="70" y="25" font-size="13" font-weight="900" fill="#fff" text-anchor="middle" font-family="Rubik">−</text></svg>
+      <div><h1>L’atelier des <span class="r">ai</span><span class="b">mants</span></h1>
+      <p>Chaque signe est une tuile aimantée : <b style="color:var(--red)">+</b> rouge, <b style="color:var(--blue)">−</b> bleue, <b>0</b> grise, <b>‖</b> noire. Fais-les claquer dans les tableaux de signes d’un produit ou d’un quotient.</p>
+      <div class="rule"><span>même signe → +</span><span>signes différents → −</span><span>dénominateur nul → ‖</span></div></div>
+    </div>
+    <div class="rack" id="rack"></div>
+  </section>
+  <section id="play" class="hidden">
+    <div class="hud"><h2 id="pName"></h2><small id="pCount"></small></div>
+    <div class="meter" id="meter"></div>
+    <div class="card" id="qcard">
+      <div id="qzone"></div>
+      <div class="fb" id="fb"></div>
+      <div class="acts">
+        <button class="btn alt hidden" id="revealBtn">Voir la correction</button>
+        <button class="btn alt hidden" id="skipBtn">Passer →</button>
+        <button class="btn" id="checkBtn">Vérifier</button>
+        <button class="btn hidden" id="nextBtn">Pièce suivante →</button>
+      </div>
+    </div>
+  </section>
+  <section id="end" class="hidden">
+    <div class="card end"><h2>Bilan de l’atelier</h2><p id="eName" style="color:var(--ink2)"></p>
+      <div class="stars" id="eStars"></div><div class="sc" id="eScore"></div><p id="eMsg" style="color:var(--ink2)"></p><ul class="log" id="eLog"></ul>
+      <div class="acts" style="justify-content:center"><button class="btn alt" id="toMenu">Retour à l’atelier</button><button class="btn" id="again">Recommencer</button></div></div>
+  </section>
+</main>
+<div class="modal hidden" id="help"><div class="card" role="dialog" aria-label="Rappel de cours"><h3>📖 Rappel de cours</h3><div id="helpBody"></div><div class="acts"><button class="btn" id="helpClose">Fermer</button></div></div></div>
 <script>
-/* ==========================================================
-   CONFIG NIVEAUX
-   ========================================================== */
-const LEVELS = [
-    { id: 'regle',    icon: '⚖️', title: 'La règle des signes',              desc: 'Signe d\'un produit ou d\'un quotient à partir du signe de chaque facteur', n: 10 },
-    { id: 'facteur',  icon: '📏', title: 'Signe d\'un facteur affine',        desc: 'Trouver le zéro d\'un facteur puis son signe en un point', n: 10 },
-    { id: 'produit',  icon: '✖️', title: 'Tableau de signes d\'un produit',   desc: 'Zéros de (x−a)(x−b) puis signe sur chaque intervalle', n: 8 },
-    { id: 'quotient', icon: '➗', title: 'Tableau de signes d\'un quotient',  desc: 'Distinguer le zéro et la valeur interdite, puis les signes', n: 8 },
-    { id: 'lecture',  icon: '🔍', title: 'Signe en un point donné',           desc: 'Évaluer rapidement le signe d\'un produit ou d\'un quotient', n: 10 },
+const $=s=>document.querySelector(s);
+const KEY='mel-ex-2nde_ch11_exerciseur2';
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null}}
+const themeBtn=$('#themeBtn');
+function paintTheme(){ themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+themeBtn.onclick=()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; store('mathenlarge-theme',t); paintTheme(); };
+paintTheme();
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const MI='−', sN=n=>n<0?MI+Math.abs(n):String(n);
+function num(s){ if(s==null) return null; s=String(s).trim().replace(/\s+/g,'').replace(/[−–]/g,'-').replace(',','.'); if(!/^[-+]?\d+(\.\d+)?$/.test(s)) return null; return parseFloat(s); }
+const X='<span class="v">x</span>';
+const fac=k=>k===0?X:`${X} ${k>0?MI:'+'} ${Math.abs(k)}`;
+const facP=k=>k===0?X:`(${fac(k)})`;
+const facT=k=>fac(k).replace(/<[^>]+>/g,'');
+const SYM={'+':'+','-':MI,'0':'0','i':'‖'}, CLS={'+':'p','-':'m','0':'z','i':'i'};
+function rowSigns(k,z1,z2){ return [z1-1,z1,(z1+z2)/2,z2,z2+1].map(x=>x===k?'0':x>k?'+':'-'); }
+const prodRow=(A,B)=>A.map((v,i)=>v==='0'||B[i]==='0'?'0':v===B[i]?'+':'-');
+const quotRow=(A,B)=>A.map((v,i)=>B[i]==='0'?'i':v==='0'?'0':v===B[i]?'+':'-');
+
+const MODES=[
+ {id:'regle', name:'La règle des signes', ds:'Signe d’un produit ou d’un quotient à partir du signe de chaque facteur.', n:10},
+ {id:'facteur', name:'Signe d’un facteur affine', ds:'Trouver le zéro d’un facteur x − k, puis son signe en un point.', n:10},
+ {id:'produit', name:'Tableau de signes d’un produit', ds:'Zéros de (x − a)(x − b), puis signe sur chaque intervalle.', n:8},
+ {id:'quotient', name:'Tableau de signes d’un quotient', ds:'Distinguer le zéro et la valeur interdite, puis les signes.', n:8},
+ {id:'lecture', name:'Signe en un point donné', ds:'Évaluer rapidement le signe d’un produit ou d’un quotient.', n:10},
 ];
+const best=()=>{try{return JSON.parse(store(KEY)||'{}')}catch(e){return {}}};
+function buildMenu(){ const b=best();
+  $('#rack').innerHTML=MODES.map((m,i)=>`<button class="bar" data-id="${m.id}"><span class="pN">+</span><span class="mid"><div class="t">${i+1}. ${m.name}</div><div class="d">${m.ds}</div><div class="s">${m.n} pièces${b[m.id]!=null?` · record ${b[m.id]}/${m.n}`:''}</div></span><span class="pS">−</span></button>`).join('');
+  document.querySelectorAll('.bar').forEach(e=>e.onclick=()=>start(e.dataset.id)); }
+const two=()=>{ let a,b; do{a=rnd(-8,8);b=rnd(-8,8);}while(a===b); return [a,b]; };
+const GEN={
+  regle:n=>Array.from({length:n},()=>({s1:pick(['+','-']),s2:pick(['+','-']),op:pick(['×','÷'])})),
+  facteur:n=>Array.from({length:n},()=>{ const k=pick([-9,-8,-7,-6,-5,-4,-3,-2,-1,1,2,3,4,5,6,7,8,9]); let x; if(Math.random()<.25) x=k; else { let o; do{o=rnd(-6,6);}while(o===0); x=k+o; } return {k,x}; }),
+  produit:n=>Array.from({length:n},()=>{ const [a,b]=two(); return {a,b}; }),
+  quotient:n=>Array.from({length:n},()=>{ const [a,b]=two(); return {a,b}; }),
+  lecture:n=>Array.from({length:n},()=>{ const type=Math.random()<.5?'p':'q'; let a,b; do{a=rnd(-9,9);b=rnd(-9,9);}while(a===b); const r=Math.random(); let x;
+    if(r<.15) x=a; else if(r<.3) x=b; else do{x=rnd(-12,12);}while(x===a||x===b); return {type,a,b,x}; }),
+};
 
-let state = { levelId: null, qIndex: 0, total: 0, score: 0, questions: [], checked: false };
+/* ---------- moteur ---------- */
+let S=null;
+function start(id){ const M=MODES.find(m=>m.id===id); S={M,qs:GEN[id](M.n),i:0,score:0,log:[]}; $('#pName').textContent=`${MODES.indexOf(M)+1}. ${M.name}`; show('play'); render(); }
+function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); }
+function count(){ $('#pCount').textContent=`Pièce ${S.i+1} / ${S.M.n} · ${S.score} point${S.score>1?'s':''}`; $('#meter').innerHTML=Array.from({length:S.M.n},(_,k)=>`<i class="${k<S.i?(S.log[k]&&S.log[k].ok?'on':'off'):k===S.i?'cur':''}"></i>`).join(''); }
+function render(){ const q=S.qs[S.i]; q.tries=0; q.state='open'; q.step=0; q.sel=null; count();
+  $('#fb').className='fb'; $('#fb').innerHTML=''; ['nextBtn','skipBtn','revealBtn'].forEach(b=>$('#'+b).classList.add('hidden')); $('#checkBtn').classList.remove('hidden');
+  $('#qzone').innerHTML=''; R[S.M.id](q,$('#qzone')); }
+function feedback(c,h){ $('#fb').className='fb '+c; $('#fb').innerHTML=h; }
+function finish(ok){ const q=S.qs[S.i]; q.state='done'; if(ok) S.score++; S.log[S.i]={ok,label:q.label,tries:q.tries,revealed:!!q.revealed};
+  ['checkBtn','skipBtn','revealBtn'].forEach(b=>$('#'+b).classList.add('hidden')); $('#nextBtn').classList.remove('hidden'); $('#nextBtn').textContent=S.i===S.M.n-1?'Bilan →':'Pièce suivante →';
+  $('#qzone').querySelectorAll('input,.ch,.slot,.tile').forEach(e=>e.disabled=true); count(); }
+$('#checkBtn').onclick=()=>{ const q=S.qs[S.i]; if(q.state!=='open') return; const r=C[S.M.id](q);
+  if(r.wait){ feedback('info',r.msg); return; }
+  if(r.step){ feedback('ok','✓ '+r.msg); return; }
+  if(r.ok){ feedback('ok','✓ '+r.msg+(q.tries?`<div style="font-size:14px;margin-top:4px">Réussi après ${q.tries} erreur${q.tries>1?'s':''} : le point est gagné.</div>`:'')); finish(true); return; }
+  if(r.final){ q.tries++; feedback('ko','✗ '+r.msg); finish(false); return; }
+  q.tries++; feedback('ko','✗ '+r.msg); $('#skipBtn').classList.remove('hidden'); if(q.tries>=2) $('#revealBtn').classList.remove('hidden'); };
+$('#revealBtn').onclick=()=>{ const q=S.qs[S.i]; q.revealed=true; feedback('info','<b>Correction</b><br>'+CORR[S.M.id](q)+'<div style="font-size:14px;margin-top:6px">Pas de point pour cette pièce.</div>'); finish(false); };
+$('#skipBtn').onclick=()=>{ const q=S.qs[S.i]; S.log[S.i]={ok:false,label:q.label,tries:q.tries}; next(); };
+$('#nextBtn').onclick=next;
+function next(){ S.i++; if(S.i>=S.M.n) end(); else render(); }
+document.addEventListener('keydown',e=>{ if(e.key!=='Enter'||$('#play').classList.contains('hidden')||!$('#help').classList.contains('hidden')) return; e.preventDefault();
+  if(!$('#nextBtn').classList.contains('hidden')) $('#nextBtn').click(); else $('#checkBtn').click(); });
+function end(){ const n=S.M.n,sc=S.score,b=best(); if(b[S.M.id]==null||sc>b[S.M.id]){b[S.M.id]=sc;store(KEY,JSON.stringify(b));}
+  const st=sc/n>=0.9?3:sc/n>=0.6?2:sc/n>=0.3?1:0; $('#eName').textContent=S.M.name; $('#eStars').textContent='★'.repeat(st)+'☆'.repeat(3-st); $('#eScore').textContent=sc+' / '+n;
+  $('#eMsg').textContent=st===3?'Tous les aimants sont bien placés !':st===2?'Bon travail, encore un peu de précision.':'Relis le rappel de cours (📖) et recommence.';
+  $('#eLog').innerHTML=S.log.map((l,k)=>`<li><b>Pièce ${k+1}</b> · ${l.ok?(l.tries?'<span class="tag ok">réussi après erreur</span>':'<span class="tag ok">réussi</span>'):l.revealed?'<span class="tag ko">correction vue</span>':'<span class="tag ko">non réussi</span>'} ${l.label}</li>`).join('');
+  show('end'); }
+$('#toMenu').onclick=()=>{ buildMenu(); show('menu'); };
+$('#again').onclick=()=>start(S.M.id);
+const mk=(el,ok)=>{ el.classList.remove('ok','ko'); el.classList.add(ok?'ok':'ko'); };
+function bindCh(root,q){ root.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{ root.querySelectorAll('.ch').forEach(x=>x.classList.remove('sel','ko')); b.classList.add('sel'); q.sel=b.dataset.v; }); }
+function markSel(ok){ const b=$('#qzone .ch.sel'); if(b){ b.classList.remove('sel'); b.classList.add(ok?'ok':'ko'); } }
+function steps(html){ const st=$('#steps'); st.querySelectorAll('.step').forEach(s=>{ s.classList.add('done'); s.querySelectorAll('input,.ch').forEach(i=>i.disabled=true); }); st.insertAdjacentHTML('beforeend',`<div class="step">${html}</div>`); const f=st.querySelector('.step:last-child input'); if(f&&matchMedia('(pointer:fine)').matches) setTimeout(()=>f.focus({preventScroll:true}),30); }
 
-/* ==========================================================
-   UTILS
-   ========================================================== */
-function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-
-function normNum(str) {
-    if (str === null || str === undefined) return null;
-    let s = String(str).trim().replace(',', '.').replace(/\s+/g, '');
-    if (s === '') return null;
-    s = s.replace(/\u2212/g, '-');
-    const v = parseFloat(s);
-    return isNaN(v) ? null : v;
+/* ---------- tableau de signes à tuiles aimantées ---------- */
+function tableHTML(rows,z1,z2,fixed){ // rows: [{id,label,vals?}]
+  const head=`<tr><td class="lbl">${X}</td><td class="bd">−∞</td><td></td><td class="zh">${sN(z1)}</td><td></td><td class="zh">${sN(z2)}</td><td></td><td class="bd">+∞</td></tr>`;
+  const body=rows.map(r=>`<tr><td class="lbl">${r.label}</td><td class="bd"></td>${[0,1,2,3,4].map(c=>`<td class="${c%2?'zh':''}">${fixed?`<span class="slot f ${CLS[r.vals[c]]}" style="border:0">${SYM[r.vals[c]]}</span>`:`<button class="slot" data-r="${r.id}" data-c="${c}" aria-label="case ${r.id} ${c+1}"></button>`}</td>`).join('')}<td class="bd"></td></tr>`).join('');
+  return `<div class="tso"><table class="ts">${head}${body}</table></div>`; }
+function tilesHTML(withI){ return `<div class="tiles">${['+','-','0',...(withI?['i']:[])].map(v=>`<button class="tile ${CLS[v]}" data-v="${v}" aria-label="tuile ${SYM[v]}">${SYM[v]}</button>`).join('')}</div><p class="thint">Glisse une tuile sur une case, ou touche une tuile puis la case. Au clavier : + , − , 0${withI?' ou |':''} sur une case.</p>`; }
+function bindTiles(q,root){ q.cells={}; let armed=null, ghost=null, drag=null;
+  const set=(slot,v)=>{ if(slot.disabled) return; q.cells[slot.dataset.r+slot.dataset.c]=v; slot.className='slot f '+CLS[v]; slot.textContent=SYM[v]; slot.classList.add('snap'); };
+  root.querySelectorAll('.tile').forEach(t=>{
+    t.addEventListener('pointerdown',e=>{ if(t.disabled) return; e.preventDefault(); drag={v:t.dataset.v,x:e.clientX,y:e.clientY,moved:false,t}; try{ t.setPointerCapture(e.pointerId); }catch(_){} });
+    t.addEventListener('pointermove',e=>{ if(!drag) return; if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){ drag.moved=true; ghost=t.cloneNode(true); ghost.classList.add('ghost'); document.body.appendChild(ghost); }
+      if(ghost){ ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; root.querySelectorAll('.slot.hov').forEach(s=>s.classList.remove('hov')); const el=document.elementFromPoint(e.clientX,e.clientY); if(el&&el.classList.contains('slot')) el.classList.add('hov'); } });
+    const up=e=>{ if(!drag) return; if(drag.moved){ const el=document.elementFromPoint(e.clientX,e.clientY); if(el&&el.classList.contains('slot')&&root.contains(el)) set(el,drag.v); }
+      else { armed=drag.v; root.querySelectorAll('.tile').forEach(x=>x.classList.toggle('arm',x.dataset.v===armed)); }
+      if(ghost){ ghost.remove(); ghost=null; } root.querySelectorAll('.slot.hov').forEach(s=>s.classList.remove('hov')); drag=null; };
+    t.addEventListener('pointerup',up); t.addEventListener('pointercancel',()=>{ if(ghost){ghost.remove();ghost=null;} drag=null; });
+  });
+  root.querySelectorAll('.slot').forEach(s=>{
+    s.addEventListener('click',()=>{ if(armed) set(s,armed); });
+    s.addEventListener('keydown',e=>{ const m={'+':'+','-':'-','−':'-','0':'0','|':'i'}[e.key]; if(m&&(m!=='i'||root.querySelector('.tile.i'))){ e.preventDefault(); set(s,m); } });
+  });
 }
+function checkRows(q,rows){ let all=true, ok=true; rows.forEach(r=>r.vals.forEach((v,c)=>{ const el=document.querySelector(`.slot[data-r="${r.id}"][data-c="${c}"]`); const got=q.cells[r.id+c]; if(!got) all=false; else { const g=got===v; mk(el,g); if(!g) ok=false; } })); return {all,ok}; }
 
-function close(a, b, eps = 1e-6) { return Math.abs(a - b) < eps; }
+const R={},C={},CORR={};
+/* 1. règle */
+R.regle=(q,z)=>{ q.label=`(${SYM[q.s1]}) ${q.op} (${SYM[q.s2]})`;
+  z.innerHTML=`<div class="rem">Même signe → positif (+). Signes différents → négatif (−). Valable pour un produit <b>comme</b> pour un quotient.</div><p class="q">Quel est le signe du résultat ?</p>
+  <div class="pair"><span class="mag ${CLS[q.s1]}">${SYM[q.s1]}</span>${q.op}<span class="mag ${CLS[q.s2]}">${SYM[q.s2]}</span>=<span>?</span></div>
+  <div class="choices"><button class="ch" data-v="+">+</button><button class="ch" data-v="-">${MI}</button></div><p class="thint" style="margin-top:8px">Une seule réponse possible.</p>`; bindCh(z,q); };
+C.regle=q=>{ if(!q.sel) return {wait:1,msg:'Choisis + ou −.'}; const c=q.s1===q.s2?'+':'-', ok=q.sel===c; markSel(ok);
+  const m=`${q.s1===q.s2?'Les deux signes sont identiques':'Les deux signes sont différents'} → <b>${SYM[c]}</b>.`; return ok?{ok:1,msg:m}:{final:1,msg:m}; };
+CORR.regle=q=>`${q.s1===q.s2?'Même signe':'Signes différents'} → ${SYM[q.s1===q.s2?'+':'-']}.`;
 
-/* Écrit le facteur (x - k) sous forme LaTeX correcte */
-function factorTex(k) {
-    if (k === 0) return 'x';
-    return k > 0 ? `x-${k}` : `x+${Math.abs(k)}`;
-}
+/* 2. facteur */
+R.facteur=(q,z)=>{ q.label=`${facT(q.k)} en x = ${sN(q.x)}`;
+  z.innerHTML=`<div class="rem">Le facteur ${X} − k s’annule en ${X} = k : il est négatif avant k, positif après k.</div><p class="q">On considère le facteur <span class="expr">${fac(q.k)}</span></p><div id="steps"></div>`;
+  steps(`<h4>Étape 1 · Zéro du facteur</h4><div class="row"><label>Il s’annule pour ${X} =<input class="in" id="zero" autocomplete="off"></label></div>`); };
+C.facteur=q=>{ if(q.step===0){ const v=num($('#zero').value); if(v===null) return {wait:1,msg:'Écris un nombre.'}; const ok=v===q.k; mk($('#zero'),ok);
+    if(!ok) return {msg: v===-q.k?`Attention au signe : on résout ${facT(q.k)} = 0.`:`Résous ${facT(q.k)} = 0.`};
+    q.step=1; steps(`<h4>Étape 2 · Signe en un point</h4><p class="q">Quel est le signe de ce facteur pour ${X} = ${sN(q.x)} ?</p><div class="choices" id="sg"><button class="ch" data-v="+">+</button><button class="ch" data-v="-">${MI}</button><button class="ch" data-v="0">0</button></div>`); bindCh($('#sg'),q);
+    return {step:1,msg:`Le zéro du facteur est ${sN(q.k)}. Détermine maintenant son signe en ${X} = ${sN(q.x)}.`}; }
+  if(!q.sel) return {wait:1,msg:'Choisis un signe.'}; const c=q.x===q.k?'0':q.x>q.k?'+':'-', ok=q.sel===c; markSel(ok);
+  if(ok) return {ok:1,msg:`Pour ${X} = ${sN(q.x)} : ${sN(q.x)} − (${sN(q.k)}) = ${sN(q.x-q.k)}, le facteur est ${c==='0'?'nul':c==='+'?'positif':'négatif'}.`};
+  return {msg: q.sel==='0'?`Le facteur ne vaut 0 qu’en son zéro, ${sN(q.k)}.`:`Compare ${sN(q.x)} au zéro ${sN(q.k)} : avant le zéro le facteur est négatif, après il est positif.`}; };
+CORR.facteur=q=>`${facT(q.k)} = 0 ⟺ ${X} = ${sN(q.k)}.<br>En ${X} = ${sN(q.x)} : ${sN(q.x)} − (${sN(q.k)}) = ${sN(q.x-q.k)} → <b>${q.x===q.k?'0':q.x>q.k?'+':MI}</b>.`;
 
-/* Comme factorTex, mais entoure de parenthèses seulement si ce n'est pas un simple x
-   (évite d'écrire "(x)" dans un produit, on veut juste "x") */
-function factorParen(k) {
-    const t = factorTex(k);
-    return k === 0 ? t : `(${t})`;
-}
+/* 3. produit et 4. quotient */
+function tabMode(isQ){ return {
+  R:(q,z)=>{ const name=isQ?'q':'h'; q.z1=Math.min(q.a,q.b); q.z2=Math.max(q.a,q.b);
+    q.label=isQ?`q(x) = (${facT(q.a)}) / (${facT(q.b)})`:`h(x) = (${facT(q.a)})(${facT(q.b)})`;
+    const ex=isQ?`q(${X}) = <span class="fr"><span>${fac(q.a)}</span><span>${fac(q.b)}</span></span>`:`h(${X}) = ${facP(q.a)}${facP(q.b)}`;
+    z.innerHTML=`<div class="rem">${isQ?'Zéro du numérateur → le quotient vaut 0. Zéro du dénominateur → valeur interdite (double barre ‖).':'Méthode : 1) le zéro de chaque facteur 2) on les place sur la ligne des x 3) la ligne de chaque facteur 4) la règle des signes pour la ligne de h.'}</div>
+    <p class="q">On pose <span class="expr">${ex}</span></p><div id="steps"></div>`;
+    if(isQ) steps(`<h4>Étape 1 · Zéro et valeur interdite</h4><div class="row"><label>Valeur interdite :<input class="in" id="vi" autocomplete="off"></label><label>Zéro du quotient :<input class="in" id="vz" autocomplete="off"></label></div>`);
+    else steps(`<h4>Étape 1 · Les deux zéros (ordre croissant)</h4><div class="row"><input class="in" id="z1" autocomplete="off" aria-label="plus petit zéro"><span>&lt;</span><input class="in" id="z2" autocomplete="off" aria-label="plus grand zéro"></div>`); },
+  C:q=>{ const rA=rowSigns(q.a,q.z1,q.z2), rB=rowSigns(q.b,q.z1,q.z2), rR=isQ?quotRow(rA,rB):prodRow(rA,rB);
+    if(q.step===0){
+      if(isQ){ const vi=num($('#vi').value), vz=num($('#vz').value); if(vi===null||vz===null) return {wait:1,msg:'Remplis les deux cases.'};
+        const oi=vi===q.b, oz=vz===q.a; mk($('#vi'),oi); mk($('#vz'),oz);
+        if(!(oi&&oz)) return {msg: vi===q.a&&vz===q.b?'Tu as inversé : la valeur interdite annule le <b>dénominateur</b> (en bas), le zéro du quotient annule le <b>numérateur</b> (en haut).':'Cherche la valeur qui annule le numérateur, puis celle qui annule le dénominateur.'}; }
+      else { const v1=num($('#z1').value), v2=num($('#z2').value); if(v1===null||v2===null) return {wait:1,msg:'Remplis les deux cases.'};
+        const o1=v1===q.z1, o2=v2===q.z2; mk($('#z1'),o1); mk($('#z2'),o2);
+        if(!(o1&&o2)){ if(v1===q.z2&&v2===q.z1) return {msg:'Les bons zéros, mais range-les dans l’ordre croissant.'}; if([v1,v2].some(v=>v===-q.a||v===-q.b)) return {msg:'Attention au signe : x − k s’annule pour x = k (et x + k pour x = −k).'}; return {msg:'Résous chaque facteur = 0.'}; } }
+      q.step=1; const nm=isQ?'q':'h';
+      steps(`<h4>Étape 2 · Complète la ligne de chaque facteur, puis celle de ${nm}(${X})</h4>${tableHTML([{id:'A',label:fac(q.a)},{id:'B',label:fac(q.b)},{id:'R',label:nm+'('+X+')'}],q.z1,q.z2)}${tilesHTML(isQ)}`);
+      bindTiles(q,$('#steps .step:last-child'));
+      return {step:1,msg:isQ?`Valeur interdite : ${sN(q.b)}. Zéro du quotient : ${sN(q.a)}. Place maintenant les tuiles.`:`Les zéros sont ${sN(q.z1)} et ${sN(q.z2)}. Place maintenant les tuiles.`}; }
+    const rows=[{id:'A',vals:rA},{id:'B',vals:rB},{id:'R',vals:rR}]; const r=checkRows(q,rows);
+    if(!r.all) return {wait:1,msg:`Remplis toutes les cases des trois lignes (0 pour un zéro${isQ?', ‖ pour la valeur interdite dans la ligne de q':''}, + ou − pour chaque intervalle).`};
+    if(r.ok) return {ok:1,msg:isQ?`Tableau complet ! En ${X} = ${sN(q.b)}, le quotient n’existe pas (‖) ; en ${X} = ${sN(q.a)}, il vaut 0.`:'Tableau complet ! Même signe → +, signes différents → −, et 0 sous chaque zéro.'};
+    const g=c=>q.cells[c];
+    const facOK=[0,1,2,3,4].every(c=>g('A'+c)===rA[c]&&g('B'+c)===rB[c]);
+    if(!facOK){ const wrongInv=[0,1,2,3,4].every(c=>g('A'+c)===rA[c].replace('+','x').replace('-','+').replace('x','-')||rA[c]==='0');
+      return {msg:wrongInv?'Un facteur x − k est <b>négatif avant</b> son zéro et <b>positif après</b>.':'Chaque facteur s’annule en son propre zéro (0) et change de signe à cet endroit. Sous l’autre zéro, il garde son signe.'}; }
+    if(isQ&&rR.some((v,c)=>v==='i'&&g('R'+c)==='0')) return {msg:'Zéro du dénominateur : le quotient n’existe pas, on met la double barre ‖, jamais 0.'};
+    if(isQ&&rR.some((v,c)=>v!=='i'&&g('R'+c)==='i')) return {msg:'La double barre ‖ ne se met que sous le zéro du <b>dénominateur</b>.'};
+    return {msg:'Pour la dernière ligne, colonne par colonne : même signe → +, signes différents → −, et 0 dès qu’un facteur (du numérateur) vaut 0.'}; },
+  CORR:q=>{ const rA=rowSigns(q.a,q.z1,q.z2), rB=rowSigns(q.b,q.z1,q.z2), rR=isQ?quotRow(rA,rB):prodRow(rA,rB);
+    return `${isQ?`Le numérateur s’annule en ${sN(q.a)}, le dénominateur en ${sN(q.b)} (valeur interdite).`:`Les facteurs s’annulent en ${sN(q.a)} et ${sN(q.b)}.`}`+tableHTML([{label:fac(q.a),vals:rA},{label:fac(q.b),vals:rB},{label:(isQ?'q':'h')+'('+X+')',vals:rR}],q.z1,q.z2,true); } }; }
+const TP=tabMode(false), TQ=tabMode(true);
+R.produit=TP.R; C.produit=TP.C; CORR.produit=TP.CORR;
+R.quotient=TQ.R; C.quotient=TQ.C; CORR.quotient=TQ.CORR;
 
-function signText(s) {
-    if (s === '+') return 'positif (+)';
-    if (s === '-') return 'négatif (−)';
-    if (s === '0') return 'nul (égal à 0)';
-    return 'une valeur interdite';
-}
+/* 5. lecture */
+function lectAns(q){ if(q.type==='p') return (q.x===q.a||q.x===q.b)?'0':Math.sign(q.x-q.a)*Math.sign(q.x-q.b)>0?'+':'-';
+  if(q.x===q.a) return '0'; if(q.x===q.b) return 'i'; return Math.sign(q.x-q.a)*Math.sign(q.x-q.b)>0?'+':'-'; }
+R.lecture=(q,z)=>{ const ex=q.type==='p'?`h(${X}) = ${facP(q.a)}${facP(q.b)}`:`q(${X}) = <span class="fr"><span>${fac(q.a)}</span><span>${fac(q.b)}</span></span>`;
+  q.label=(q.type==='p'?`h(x) = (${facT(q.a)})(${facT(q.b)})`:`q(x) = (${facT(q.a)}) / (${facT(q.b)})`)+` en x = ${sN(q.x)}`;
+  z.innerHTML=`<div class="rem">Zéro d’un facteur d’un produit (ou du numérateur) → 0. Zéro du dénominateur → valeur interdite.</div><p class="q">On pose <span class="expr">${ex}</span><br>Quel est le signe de ${q.type==='p'?'h':'q'}(${X}) pour ${X} = ${sN(q.x)} ?</p>
+  <div class="choices"><button class="ch" data-v="+">+</button><button class="ch" data-v="-">${MI}</button><button class="ch" data-v="0">0</button><button class="ch wide" data-v="i">Valeur interdite</button></div>`; bindCh(z,q); };
+C.lecture=q=>{ if(!q.sel) return {wait:1,msg:'Choisis une réponse.'}; const c=lectAns(q), ok=q.sel===c; markSel(ok);
+  if(ok) return {ok:1,msg:CORR.lecture(q)};
+  if(c==='i') return {msg:'Regarde le dénominateur pour cette valeur de x : que vaut-il ?'};
+  if(q.sel==='i') return {msg:q.type==='p'?'Un produit n’a pas de valeur interdite : on ne divise par rien.':'Seul un dénominateur nul donne une valeur interdite. Est-ce le cas ici ?'};
+  if(c==='0') return {msg:'Calcule la valeur de chaque facteur pour cette valeur de x : l’un d’eux ne serait-il pas nul ?'};
+  return {msg:'Trouve le signe de chaque facteur pour cette valeur de x, puis applique la règle des signes.'}; };
+CORR.lecture=q=>{ const c=lectAns(q);
+  if(c==='0') return q.type==='p'?`En ${X} = ${sN(q.x)}, l’un des facteurs s’annule, donc h(${sN(q.x)}) = 0.`:`Le numérateur s’annule en ${X} = ${sN(q.x)}, donc q(${sN(q.x)}) = 0.`;
+  if(c==='i') return `Le dénominateur s’annule en ${X} = ${sN(q.x)} : le quotient n’existe pas (<b>valeur interdite</b>).`;
+  const s1=q.x-q.a>0?'+':MI, s2=q.x-q.b>0?'+':MI; return `${facT(q.a)} → ${s1} et ${facT(q.b)} → ${s2} : ${s1===s2?'même signe':'signes différents'} → <b>${SYM[c]}</b>.`; };
 
-/* ==========================================================
-   NAVIGATION
-   ========================================================== */
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function buildMenu() {
-    const grid = document.getElementById('menuGrid');
-    grid.innerHTML = '';
-    LEVELS.forEach(lv => {
-        const el = document.createElement('div');
-        el.className = 'mc';
-        el.innerHTML = `
-            ${lv.badge ? `<div class="mc-badge">${lv.badge}</div>` : ''}
-            <div class="mc-icon">${lv.icon}</div>
-            <div class="mc-t">${lv.title}</div>
-            <div class="mc-d">${lv.desc}</div>
-        `;
-        el.addEventListener('click', () => startLevel(lv.id));
-        grid.appendChild(el);
-    });
-}
-
-document.getElementById('btnMenu').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnMenu2').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnRetry').addEventListener('click', () => startLevel(state.levelId));
-
+$('#helpBtn').onclick=()=>{ $('#helpBody').innerHTML=`
+<h5>Règle des signes</h5><ul><li>Même signe → + ; signes différents → −. Valable pour un produit comme pour un quotient.</li></ul>
+<h5>Signe d’un facteur x − k</h5><ul><li>Il s’annule en x = k ; il est négatif pour x &lt; k et positif pour x &gt; k.</li></ul>
+<h5>Tableau de signes d’un produit</h5><ul><li>Une ligne par facteur, avec <b>tous</b> les zéros reportés sur la ligne x (ordre croissant).</li><li>Dernière ligne : règle des signes colonne par colonne, 0 sous chaque zéro.</li></ul>
+<h5>Quotient</h5><ul><li>Même règle. Zéro du numérateur → 0. Zéro du dénominateur → double barre ‖ (valeur interdite), jamais 0.</li></ul>`; $('#help').classList.remove('hidden'); };
+$('#helpClose').onclick=()=>$('#help').classList.add('hidden');
+$('#help').onclick=e=>{ if(e.target.id==='help') $('#help').classList.add('hidden'); };
 buildMenu();
-
-/* KaTeX auto-render — relancé après chaque rendu de question */
-function renderKatex(el) {
-    if (window.renderMathInElement) {
-        renderMathInElement(el || document.body, {
-            delimiters: [
-                { left: '\\(', right: '\\)', display: false },
-                { left: '\\[', right: '\\]', display: true },
-            ],
-            throwOnError: false
-        });
-    }
-}
-
-/* ==========================================================
-   MOTEUR GENERIQUE
-   ========================================================== */
-const GENERATORS = {};
-const RENDERERS = {};
-const CHECKERS = {};
-
-function startLevel(levelId) {
-    const lv = LEVELS.find(l => l.id === levelId);
-    state.levelId = levelId;
-    state.qIndex = 0;
-    state.score = 0;
-    state.total = lv.n;
-    state.questions = [];
-    for (let i = 0; i < lv.n; i++) state.questions.push(GENERATORS[levelId]());
-    document.getElementById('exBadge').textContent = lv.title;
-    showScreen('screen-ex');
-    renderQuestion();
-}
-
-function renderQuestion() {
-    state.checked = false;
-    const lv = LEVELS.find(l => l.id === state.levelId);
-    document.getElementById('exScore').textContent = `Question ${state.qIndex + 1}/${state.total}`;
-    document.getElementById('pfill').style.width = (state.qIndex / state.total * 100) + '%';
-    const body = document.getElementById('exBody');
-    body.innerHTML = '';
-    body._sel = {};
-    const fb = document.getElementById('fb');
-    fb.className = 'fb'; fb.textContent = '';
-    document.getElementById('btnCheck').style.display = '';
-    document.getElementById('btnCheck').disabled = false;
-    document.getElementById('btnNext').style.display = 'none';
-    RENDERERS[state.levelId](state.questions[state.qIndex], body);
-    renderKatex(body);
-}
-
-/* Attache les clics sur tous les boutons de choix groupés par data-group */
-function bindChoiceGroups(box) {
-    box._sel = box._sel || {};
-    box.querySelectorAll('.choice-btn[data-group]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (btn.disabled) return;
-            const group = btn.dataset.group;
-            box.querySelectorAll('.choice-btn[data-group="' + group + '"]').forEach(b => b.classList.remove('chosen'));
-            btn.classList.add('chosen');
-            box._sel[group] = btn.dataset.val;
-        });
-    });
-}
-
-/* Une case du tableau = un input texte : saisissable au clavier ET cliquable avec la palette */
-function tsInputTd(cellId) {
-    return `<td class="ts-td"><input type="text" class="ts-cell" data-cell="${cellId}" placeholder="?"
-        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text"></td>`;
-}
-
-/* Construit le tableau de signes interactif (ligne x fixe + une ligne par facteur/résultat, toutes à compléter)
-   rows: [{id:'fa', label:'x-3'}, {id:'fb', label:'x'}, {id:'res', label:'h(x)'}] */
-function signTableHTML(rows, zMin, zMax) {
-    const rowsHTML = rows.map(r => `
-            <tr>
-                <td class="ts-lbl">\\(${r.label}\\)</td>
-                <td></td>
-                ${tsInputTd(r.id + '-c0')}
-                ${tsInputTd(r.id + '-c1')}
-                ${tsInputTd(r.id + '-c2')}
-                ${tsInputTd(r.id + '-c3')}
-                ${tsInputTd(r.id + '-c4')}
-                <td></td>
-            </tr>`).join('');
-    return `
-    <div class="ts-outer">
-        <table class="ts">
-            <tr>
-                <td class="ts-lbl">x</td>
-                <td class="ts-bord">−∞</td>
-                <td></td>
-                <td class="ts-zero-h">${zMin}</td>
-                <td></td>
-                <td class="ts-zero-h">${zMax}</td>
-                <td></td>
-                <td class="ts-bord">+∞</td>
-            </tr>${rowsHTML}
-        </table>
-    </div>`;
-}
-
-/* Signe du facteur (x-k) sur les 5 positions du tableau :
-   [avant zMin, zMin, entre, zMax, après zMax] */
-function rowSigns(k, zMin, zMax) {
-    const positions = [zMin - 1, zMin, (zMin + zMax) / 2, zMax, zMax + 1];
-    return positions.map(x => x === k ? '0' : (x > k ? '+' : '-'));
-}
-
-/* Combine deux lignes de facteurs pour obtenir la ligne du produit */
-function combineProduit(rowA, rowB) {
-    return rowA.map((v, i) => {
-        const w = rowB[i];
-        if (v === '0' || w === '0') return '0';
-        return (v === w) ? '+' : '-';
-    });
-}
-
-/* Combine numérateur/dénominateur pour obtenir la ligne du quotient */
-function combineQuotient(rowNum, rowDen) {
-    return rowNum.map((v, i) => {
-        const w = rowDen[i];
-        if (w === '0') return 'interdit';
-        if (v === '0') return '0';
-        return (v === w) ? '+' : '-';
-    });
-}
-
-function paletteHTML(withInterdit) {
-    return `
-    <div class="palette-hint">Clique sur une case et tape + , − ou 0 au clavier (flèches pour naviguer), ou choisis un symbole ci-dessous puis clique sur la case.</div>
-    <div class="palette">
-        <button class="palette-btn" data-val="+" type="button">+</button>
-        <button class="palette-btn" data-val="-" type="button">−</button>
-        <button class="palette-btn" data-val="0" type="button">0</button>
-        ${withInterdit ? '<button class="palette-btn" data-val="interdit" type="button">‖</button>' : ''}
-    </div>`;
-}
-
-function symbolText(s) {
-    if (s === '+') return '+';
-    if (s === '-') return '−';
-    if (s === '0') return '0';
-    return '‖';
-}
-
-/* Vérifie une ligne du tableau (5 cases) par rapport à un tableau de valeurs attendues */
-function checkTableRow(box, rowId, expectedArr) {
-    const cols = ['c0', 'c1', 'c2', 'c3', 'c4'];
-    const sels = cols.map(c => box._sel && box._sel[rowId + '-' + c]);
-    const allAnswered = sels.every(s => s);
-    let allOk = true;
-    cols.forEach((c, i) => {
-        const el = box.querySelector('.ts-cell[data-cell="' + rowId + '-' + c + '"]');
-        el.classList.remove('ok', 'err');
-        if (sels[i] === expectedArr[i]) el.classList.add('ok');
-        else { el.classList.add('err'); allOk = false; }
-    });
-    return { allAnswered, allOk };
-}
-
-function lockAllTableCells(box) {
-    box.querySelectorAll('.ts-cell').forEach(c => { c.classList.add('locked'); c.readOnly = true; c.blur(); });
-    box.querySelectorAll('.palette-btn').forEach(b => b.disabled = true);
-}
-
-/* Applique un symbole (+, -, 0, interdit) à une case du tableau */
-function setTableCellValue(box, cell, val) {
-    box._sel[cell.dataset.cell] = val;
-    cell.classList.remove('filled-plus', 'filled-moins', 'filled-zero', 'filled-interdit', 'ok', 'err');
-    cell.classList.add('filled');
-    cell.value = symbolText(val);
-    if (val === '+') cell.classList.add('filled-plus');
-    else if (val === '-') cell.classList.add('filled-moins');
-    else if (val === '0') cell.classList.add('filled-zero');
-    else cell.classList.add('filled-interdit');
-}
-
-function focusAdjacentCell(box, cell, dir) {
-    const cells = Array.from(box.querySelectorAll('.ts-cell'));
-    const idx = cells.indexOf(cell);
-    for (let i = idx + dir; i >= 0 && i < cells.length; i += dir) {
-        if (!cells[i].classList.contains('locked')) { cells[i].focus(); return; }
-    }
-}
-
-/* Relie la palette de symboles ET le clavier (ordinateur ou téléphone) aux cases du tableau */
-function bindSignTable(box) {
-    box._sel = box._sel || {};
-    box._active = null;
-    box._focusedCell = null;
-
-    box.querySelectorAll('.palette-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const val = btn.dataset.val;
-            // Si une case a le focus, le bouton la remplit directement
-            if (box._focusedCell && !box._focusedCell.classList.contains('locked')) {
-                setTableCellValue(box, box._focusedCell, val);
-                box.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('chosen'));
-                return;
-            }
-            box.querySelectorAll('.palette-btn').forEach(b => b.classList.remove('chosen'));
-            btn.classList.add('chosen');
-            box._active = val;
-        });
-    });
-
-    box.querySelectorAll('.ts-cell').forEach(cell => {
-        cell.addEventListener('focus', () => { box._focusedCell = cell; cell.select(); });
-
-        cell.addEventListener('click', () => {
-            if (cell.classList.contains('locked')) return;
-            if (box._active) setTableCellValue(box, cell, box._active);
-        });
-
-        /* Saisie clavier (ordinateur ou clavier virtuel du téléphone) */
-        cell.addEventListener('input', () => {
-            if (cell.classList.contains('locked')) return;
-            const raw = cell.value;
-            if (raw === '') {
-                cell.classList.remove('filled', 'filled-plus', 'filled-moins', 'filled-zero', 'filled-interdit', 'ok', 'err');
-                delete box._sel[cell.dataset.cell];
-                return;
-            }
-            const last = raw.trim().slice(-1);
-            let val = null;
-            if (last === '+') val = '+';
-            else if (last === '-' || last === '−' || last === '_') val = '-';
-            else if (last === '0') val = '0';
-            if (val) {
-                setTableCellValue(box, cell, val);
-                focusAdjacentCell(box, cell, 1);
-            } else {
-                // Caractère non reconnu (clavier virtuel, etc.) : on restaure la valeur précédente
-                const prev = box._sel[cell.dataset.cell];
-                cell.value = prev ? symbolText(prev) : '';
-            }
-        });
-
-        cell.addEventListener('keydown', (e) => {
-            if (cell.classList.contains('locked')) return;
-            if (e.key === 'ArrowRight') { e.preventDefault(); focusAdjacentCell(box, cell, 1); }
-            else if (e.key === 'ArrowLeft') { e.preventDefault(); focusAdjacentCell(box, cell, -1); }
-            else if (e.key === 'ArrowDown') { e.preventDefault(); focusAdjacentCell(box, cell, 5); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); focusAdjacentCell(box, cell, -5); }
-            else if (e.key === 'Backspace' || e.key === 'Delete') {
-                cell.value = '';
-                cell.classList.remove('filled', 'filled-plus', 'filled-moins', 'filled-zero', 'filled-interdit', 'ok', 'err');
-                delete box._sel[cell.dataset.cell];
-            }
-        });
-    });
-}
-
-function lockStepSimple(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('locked');
-    const tag = el.querySelector('.step-tag');
-    if (tag) tag.classList.add('locked-tag');
-    el.querySelectorAll('input').forEach(i => i.disabled = true);
-}
-
-document.getElementById('btnCheck').addEventListener('click', () => {
-    if (state.checked) return;
-    const q = state.questions[state.qIndex];
-    const result = CHECKERS[state.levelId](q);
-    const fb = document.getElementById('fb');
-    if (result.ok) {
-        fb.className = 'fb ok';
-        fb.innerHTML = '✓ ' + (result.msg || 'Exact, bien joué !');
-        renderKatex(fb);
-        if (result.advanceOnly) {
-            setTimeout(() => { fb.className = 'fb'; fb.textContent = ''; }, 1400);
-            document.getElementById('btnNext').style.display = 'none';
-            return;
-        }
-        state.checked = true;
-        state.score++;
-        document.getElementById('btnCheck').style.display = 'none';
-        document.getElementById('btnNext').style.display = '';
-    } else {
-        fb.className = 'fb bad';
-        fb.innerHTML = '✗ ' + (result.msg || 'Ce n\'est pas encore ça, réessaie.');
-        renderKatex(fb);
-        /* On ne montre pas "Suivant" : l'élève corrige sa réponse et revérifie (Entrée relance Vérifier) */
-    }
-});
-
-document.getElementById('btnNext').addEventListener('click', () => {
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
-});
-
-document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const exScreen = document.getElementById('screen-ex');
-    if (!exScreen.classList.contains('active')) return;
-    e.preventDefault();
-    const btnNext  = document.getElementById('btnNext');
-    const btnCheck = document.getElementById('btnCheck');
-    if (btnNext.style.display !== 'none' && btnNext.offsetParent) btnNext.click();
-    else if (btnCheck.style.display !== 'none' && !btnCheck.disabled) btnCheck.click();
-});
-
-function showResults() {
-    document.getElementById('pfill').style.width = '100%';
-    const pct = Math.round(state.score / state.total * 100);
-    const rc = document.getElementById('rc');
-    rc.className = 'rc ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
-    document.getElementById('rp').textContent = pct + '%';
-    let msg;
-    if (pct >= 80) msg = `Excellent ! ${state.score}/${state.total} bonnes réponses. Tu maîtrises le signe d'un produit ou d'un quotient.`;
-    else if (pct >= 50) msg = `${state.score}/${state.total} bonnes réponses. C'est en bonne voie, encore un peu d'entraînement !`;
-    else msg = `${state.score}/${state.total} bonnes réponses. Reprends la leçon et réessaie, tu vas progresser.`;
-    document.getElementById('rm').textContent = msg;
-    showScreen('screen-res');
-}
-
-/* ==========================================================
-   NIVEAU 1 : LA RÈGLE DES SIGNES
-   ========================================================== */
-GENERATORS.regle = function () {
-    const signs = ['+', '-'];
-    const s1 = signs[rnd(0, 1)];
-    const s2 = signs[rnd(0, 1)];
-    const op = Math.random() < 0.5 ? '×' : '÷';
-    const correct = s1 === s2 ? '+' : '-';
-    return { s1, s2, op, correct };
-};
-
-RENDERERS.regle = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">Même signe → positif (+). Signes différents → négatif (−). Cette règle est valable pour un produit <strong>comme</strong> pour un quotient.</div>
-        <div class="q-prompt">Quel est le signe de \\((${q.s1})\\ ${q.op}\\ (${q.s2})\\) ?</div>
-        <div class="choice-grid">
-            <button class="choice-btn" data-group="main" data-val="+">+</button>
-            <button class="choice-btn" data-group="main" data-val="-">−</button>
-        </div>`;
-    bindChoiceGroups(box);
-};
-
-CHECKERS.regle = function (q) {
-    const box = document.getElementById('exBody');
-    const sel = box._sel && box._sel['main'];
-    document.querySelectorAll('[data-group="main"]').forEach(b => {
-        b.classList.remove('ok', 'err');
-        if (b.dataset.val === q.correct) b.classList.add('ok');
-        else if (b.dataset.val === sel) b.classList.add('err');
-    });
-    if (!sel) return { ok: false, msg: 'Choisis + ou −.' };
-    const ok = sel === q.correct;
-    const rel = q.s1 === q.s2 ? 'Les deux signes sont identiques' : 'Les deux signes sont différents';
-    return { ok, msg: `${rel} → <strong>${q.correct === '+' ? '+' : '−'}</strong>.` };
-};
-
-/* ==========================================================
-   NIVEAU 2 : SIGNE D'UN FACTEUR AFFINE
-   ========================================================== */
-GENERATORS.facteur = function () {
-    const pool = [-9, -8, -7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const k = pool[rnd(0, pool.length - 1)];
-    const r = Math.random();
-    let xEval;
-    if (r < 0.25) xEval = k;
-    else {
-        let offset;
-        do { offset = rnd(-6, 6); } while (offset === 0);
-        xEval = k + offset;
-    }
-    const diff = xEval - k;
-    const sign = diff === 0 ? '0' : (diff > 0 ? '+' : '-');
-    return { k, zero: k, xEval, sign };
-};
-
-RENDERERS.facteur = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">Le facteur \\(x-k\\) s'annule en \\(x=k\\) : il est négatif avant \\(k\\), positif après \\(k\\).</div>
-        <div class="q-prompt">On considère le facteur \\(${factorTex(q.k)}\\).</div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Zéro du facteur</div>
-            <div class="answer-wrap">
-                <span class="row-label">Zéro :</span>
-                <input type="text" class="answer-input narrow" id="zero" placeholder="…" inputmode="decimal">
-            </div>
-        </div>`;
-    setTimeout(() => document.getElementById('zero')?.focus(), 50);
-};
-
-CHECKERS.facteur = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    if (stepsDone === 0) {
-        const inp = document.getElementById('zero');
-        const v = normNum(inp.value);
-        inp.classList.remove('ok', 'err');
-        const ok = v !== null && close(v, q.zero, 0.001);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) {
-            lockStepSimple('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider'; box.appendChild(hr);
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Signe en un point</div>
-                <div class="q-prompt">Quel est le signe de ce facteur pour \\(x = ${q.xEval}\\) ?</div>
-                <div class="choice-grid">
-                    <button class="choice-btn" data-group="sgn" data-val="+">+</button>
-                    <button class="choice-btn" data-group="sgn" data-val="-">−</button>
-                    <button class="choice-btn" data-group="sgn" data-val="0">0</button>
-                </div>`;
-            box.appendChild(div);
-            bindChoiceGroups(box);
-            renderKatex(box);
-            return { ok: true, msg: `Le zéro du facteur est <strong>${q.zero}</strong>. Détermine maintenant son signe en \\(x=${q.xEval}\\) !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `Le facteur \\(${factorTex(q.k)}\\) s'annule quand \\(x-(${q.k})=0\\), donc \\(x=${q.zero}\\).` };
-    }
-
-    const sel = box._sel && box._sel['sgn'];
-    document.querySelectorAll('[data-group="sgn"]').forEach(b => {
-        b.classList.remove('ok', 'err');
-        if (b.dataset.val === q.sign) b.classList.add('ok');
-        else if (b.dataset.val === sel) b.classList.add('err');
-    });
-    if (!sel) return { ok: false, msg: 'Choisis d\'abord un signe.' };
-    const ok = sel === q.sign;
-    return { ok, msg: `Pour \\(x=${q.xEval}\\), \\(x-(${q.zero}) = ${q.xEval - q.zero}\\), donc le facteur est <strong>${signText(q.sign)}</strong>.` };
-};
-
-/* ==========================================================
-   NIVEAU 3 : TABLEAU DE SIGNES D'UN PRODUIT
-   ========================================================== */
-GENERATORS.produit = function () {
-    let a, b;
-    do { a = rnd(-8, 8); b = rnd(-8, 8); } while (a === b);
-    const zMin = Math.min(a, b), zMax = Math.max(a, b);
-    const rowA = rowSigns(a, zMin, zMax);
-    const rowB = rowSigns(b, zMin, zMax);
-    const expected = combineProduit(rowA, rowB);
-    return { a, b, zMin, zMax, rowA, rowB, expected };
-};
-
-RENDERERS.produit = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">Méthode : 1) trouve le zéro de chaque facteur 2) place-les sur la ligne des x 3) complète la ligne de chaque facteur 4) applique la règle des signes pour la ligne de h.</div>
-        <div class="q-prompt">On pose \\(h(x)=${factorParen(q.a)}${factorParen(q.b)}\\).</div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Les deux zéros (ordre croissant)</div>
-            <div class="row-inputs">
-                <input type="text" class="answer-input narrow" id="z1" placeholder="…" inputmode="decimal">
-                <span class="row-label">&lt;</span>
-                <input type="text" class="answer-input narrow" id="z2" placeholder="…" inputmode="decimal">
-            </div>
-        </div>`;
-    setTimeout(() => document.getElementById('z1')?.focus(), 50);
-};
-
-CHECKERS.produit = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    if (stepsDone === 0) {
-        const i1 = document.getElementById('z1'), i2 = document.getElementById('z2');
-        const v1 = normNum(i1.value), v2 = normNum(i2.value);
-        const ok1 = v1 !== null && close(v1, q.zMin, 0.001);
-        const ok2 = v2 !== null && close(v2, q.zMax, 0.001);
-        [i1, i2].forEach((el, idx) => { el.classList.remove('ok', 'err'); el.classList.add([ok1, ok2][idx] ? 'ok' : 'err'); });
-        if (ok1 && ok2) {
-            lockStepSimple('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider'; box.appendChild(hr);
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Complète les lignes des deux facteurs puis celle de h</div>
-                ${signTableHTML([
-                    { id: 'fa', label: factorTex(q.a) },
-                    { id: 'fb', label: factorTex(q.b) },
-                    { id: 'res', label: 'h(x)' }
-                ], q.zMin, q.zMax)}
-                ${paletteHTML(false)}`;
-            box.appendChild(div);
-            bindSignTable(box);
-            renderKatex(box);
-            setTimeout(() => box.querySelector('.ts-cell')?.focus(), 60);
-            return { ok: true, msg: `Les zéros sont <strong>${q.zMin}</strong> et <strong>${q.zMax}</strong>. Complète d'abord la ligne de chaque facteur, puis celle de h, avec + , − et 0 !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `Le premier facteur s'annule en <strong>${q.a}</strong>, le second en <strong>${q.b}</strong>. Dans l'ordre croissant : <strong>${q.zMin}</strong> puis <strong>${q.zMax}</strong>.` };
-    }
-
-    const rA = checkTableRow(box, 'fa', q.rowA);
-    const rB = checkTableRow(box, 'fb', q.rowB);
-    const rR = checkTableRow(box, 'res', q.expected);
-    if (!(rA.allAnswered && rB.allAnswered && rR.allAnswered)) {
-        return { ok: false, msg: 'Complète toutes les cases des trois lignes (0 pour un zéro, + ou − pour chaque intervalle).' };
-    }
-    const listeA = q.rowA.map(symbolText).join(' , ');
-    const listeB = q.rowB.map(symbolText).join(' , ');
-    const listeR = q.expected.map(symbolText).join(' , ');
-    if (rA.allOk && rB.allOk && rR.allOk) {
-        lockAllTableCells(box);
-        return { ok: true, msg: `Tableau complet ! Ligne \\(${factorTex(q.a)}\\) : ${listeA}. Ligne \\(${factorTex(q.b)}\\) : ${listeB}. Ligne h(x) : ${listeR}. Même signe → +, signes différents → −.` };
-    }
-    return { ok: false, msg: `Rappel : chaque facteur s'annule en son zéro (0), et change de signe à cet endroit. Pour h(x) : même signe → +, signes différents → −. Réponses attendues — \\(${factorTex(q.a)}\\) : ${listeA} ; \\(${factorTex(q.b)}\\) : ${listeB} ; h(x) : ${listeR}.` };
-};
-
-/* ==========================================================
-   NIVEAU 4 : TABLEAU DE SIGNES D'UN QUOTIENT
-   ========================================================== */
-GENERATORS.quotient = function () {
-    let a, b; // a = zéro du numérateur, b = valeur interdite (zéro du dénominateur)
-    do { a = rnd(-8, 8); b = rnd(-8, 8); } while (a === b);
-    const zMin = Math.min(a, b), zMax = Math.max(a, b);
-    const rowA = rowSigns(a, zMin, zMax); // numérateur
-    const rowB = rowSigns(b, zMin, zMax); // dénominateur
-    const expected = combineQuotient(rowA, rowB);
-    return { a, b, zMin, zMax, rowA, rowB, expected };
-};
-
-RENDERERS.quotient = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">Zéro du numérateur → le quotient vaut 0. Zéro du dénominateur → valeur interdite (double barre ‖).</div>
-        <div class="q-prompt">On pose \\(q(x)=\\dfrac{${factorTex(q.a)}}{${factorTex(q.b)}}\\).</div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Zéro et valeur interdite</div>
-            <div class="row-inputs">
-                <span class="row-label">Valeur interdite :</span>
-                <input type="text" class="answer-input narrow" id="interdite" placeholder="…" inputmode="decimal">
-            </div>
-            <div class="row-inputs">
-                <span class="row-label">Zéro du quotient :</span>
-                <input type="text" class="answer-input narrow" id="zeroQ" placeholder="…" inputmode="decimal">
-            </div>
-        </div>`;
-    setTimeout(() => document.getElementById('interdite')?.focus(), 50);
-};
-
-CHECKERS.quotient = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    if (stepsDone === 0) {
-        const ii = document.getElementById('interdite'), iz = document.getElementById('zeroQ');
-        const vi = normNum(ii.value), vz = normNum(iz.value);
-        const okI = vi !== null && close(vi, q.b, 0.001);
-        const okZ = vz !== null && close(vz, q.a, 0.001);
-        [ii, iz].forEach(el => el.classList.remove('ok', 'err'));
-        ii.classList.add(okI ? 'ok' : 'err'); iz.classList.add(okZ ? 'ok' : 'err');
-        if (okI && okZ) {
-            lockStepSimple('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider'; box.appendChild(hr);
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Complète les lignes du numérateur, du dénominateur puis de q</div>
-                ${signTableHTML([
-                    { id: 'fa', label: factorTex(q.a) },
-                    { id: 'fb', label: factorTex(q.b) },
-                    { id: 'res', label: 'q(x)' }
-                ], q.zMin, q.zMax)}
-                ${paletteHTML(true)}`;
-            box.appendChild(div);
-            bindSignTable(box);
-            renderKatex(box);
-            setTimeout(() => box.querySelector('.ts-cell')?.focus(), 60);
-            return { ok: true, msg: `Valeur interdite : <strong>${q.b}</strong>. Zéro du quotient : <strong>${q.a}</strong>. Complète la ligne du numérateur, celle du dénominateur, puis celle de q avec + , − , 0 et le bouton <strong>‖</strong> !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `Le dénominateur \\(${factorTex(q.b)}\\) s'annule en <strong>${q.b}</strong> (valeur interdite). Le numérateur \\(${factorTex(q.a)}\\) s'annule en <strong>${q.a}</strong> (zéro du quotient).` };
-    }
-
-    const rA = checkTableRow(box, 'fa', q.rowA);
-    const rB = checkTableRow(box, 'fb', q.rowB);
-    const rR = checkTableRow(box, 'res', q.expected);
-    if (!(rA.allAnswered && rB.allAnswered && rR.allAnswered)) {
-        return { ok: false, msg: 'Complète toutes les cases des trois lignes (0 pour un zéro, ‖ pour la valeur interdite du dénominateur, + ou − pour chaque intervalle).' };
-    }
-    const listeA = q.rowA.map(symbolText).join(' , ');
-    const listeB = q.rowB.map(symbolText).join(' , ');
-    const listeR = q.expected.map(symbolText).join(' , ');
-    if (rA.allOk && rB.allOk && rR.allOk) {
-        lockAllTableCells(box);
-        return { ok: true, msg: `Tableau complet ! Numérateur \\(${factorTex(q.a)}\\) : ${listeA}. Dénominateur \\(${factorTex(q.b)}\\) : ${listeB}. Ligne q(x) : ${listeR}. N'oublie pas : en \\(x=${q.b}\\), le quotient n'existe pas (‖).` };
-    }
-    return { ok: false, msg: `Rappel : chaque facteur s'annule en son propre zéro (0). Pour q(x) : le dénominateur nul donne ‖, le numérateur nul (ailleurs) donne 0, sinon on applique la règle des signes. Réponses attendues — numérateur : ${listeA} ; dénominateur : ${listeB} ; q(x) : ${listeR}.` };
-};
-
-/* ==========================================================
-   NIVEAU 5 : SIGNE EN UN POINT DONNÉ (lecture rapide)
-   ========================================================== */
-GENERATORS.lecture = function () {
-    const type = Math.random() < 0.5 ? 'produit' : 'quotient';
-    let a, b;
-    do { a = rnd(-9, 9); b = rnd(-9, 9); } while (a === b);
-    const r = Math.random();
-    let xEval;
-    if (r < 0.15) xEval = a;
-    else if (r < 0.30) xEval = b;
-    else {
-        do { xEval = rnd(-12, 12); } while (xEval === a || xEval === b);
-    }
-    let correct;
-    if (type === 'produit') {
-        correct = (xEval === a || xEval === b) ? '0' : ((Math.sign(xEval - a) * Math.sign(xEval - b)) > 0 ? '+' : '-');
-    } else {
-        if (xEval === a) correct = '0';
-        else if (xEval === b) correct = 'interdit';
-        else correct = (Math.sign(xEval - a) * Math.sign(xEval - b)) > 0 ? '+' : '-';
-    }
-    return { type, a, b, xEval, correct };
-};
-
-function explainLecture(q) {
-    if (q.type === 'produit') {
-        if (q.xEval === q.a || q.xEval === q.b) {
-            return `En \\(x=${q.xEval}\\), l'un des facteurs s'annule, donc \\(h(${q.xEval})=0\\).`;
-        }
-        const s1 = Math.sign(q.xEval - q.a) > 0 ? '+' : '−';
-        const s2 = Math.sign(q.xEval - q.b) > 0 ? '+' : '−';
-        return `\\(${factorTex(q.a)} \\to ${s1}\\), \\(${factorTex(q.b)} \\to ${s2}\\). ${s1 === s2 ? 'Même signe' : 'Signes différents'} → <strong>${q.correct === '+' ? '+' : '−'}</strong>.`;
-    }
-    if (q.xEval === q.a) return `Le numérateur s'annule en \\(x=${q.xEval}\\), donc \\(q(${q.xEval})=0\\).`;
-    if (q.xEval === q.b) return `Le dénominateur s'annule en \\(x=${q.xEval}\\) : le quotient n'existe pas (<strong>valeur interdite</strong>).`;
-    const s1 = Math.sign(q.xEval - q.a) > 0 ? '+' : '−';
-    const s2 = Math.sign(q.xEval - q.b) > 0 ? '+' : '−';
-    return `\\(${factorTex(q.a)} \\to ${s1}\\), \\(${factorTex(q.b)} \\to ${s2}\\). ${s1 === s2 ? 'Même signe' : 'Signes différents'} → <strong>${q.correct === '+' ? '+' : '−'}</strong>.`;
-}
-
-RENDERERS.lecture = function (q, box) {
-    const expr = q.type === 'produit'
-        ? `h(x)=${factorParen(q.a)}${factorParen(q.b)}`
-        : `q(x)=\\dfrac{${factorTex(q.a)}}{${factorTex(q.b)}}`;
-    box.innerHTML = `
-        <div class="formula-remind">Zéro du numérateur (ou d'un facteur d'un produit) → 0. Zéro du dénominateur → valeur interdite.</div>
-        <div class="q-prompt">On pose \\(${expr}\\).<br>Quel est le signe de ${q.type === 'produit' ? 'h' : 'q'}(x) pour \\(x = ${q.xEval}\\) ?</div>
-        <div class="choice-grid">
-            <button class="choice-btn" data-group="main" data-val="+">+</button>
-            <button class="choice-btn" data-group="main" data-val="-">−</button>
-            <button class="choice-btn" data-group="main" data-val="0">0</button>
-            <button class="choice-btn" data-group="main" data-val="interdit">Valeur interdite</button>
-        </div>`;
-    bindChoiceGroups(box);
-};
-
-CHECKERS.lecture = function (q) {
-    const box = document.getElementById('exBody');
-    const sel = box._sel && box._sel['main'];
-    document.querySelectorAll('[data-group="main"]').forEach(b => {
-        b.classList.remove('ok', 'err');
-        if (b.dataset.val === q.correct) b.classList.add('ok');
-        else if (b.dataset.val === sel) b.classList.add('err');
-    });
-    if (!sel) return { ok: false, msg: 'Choisis une réponse.' };
-    const ok = sel === q.correct;
-    return { ok, msg: explainLecture(q) };
-};
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>
