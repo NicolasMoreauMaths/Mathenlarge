@@ -1463,6 +1463,7 @@ function startClock(){
   if(tickId)clearInterval(tickId);
   tickId=setInterval(()=>{
     if(!gameOn)return;
+    if(mode==='solo'&&!history.length)return;  // la pendule part au premier coup : on peut régler niveau et couleur
     if(mode==='solo'&&sfBusy)return;          // on ne décompte pas pendant la réflexion du moteur
     if(mode==='online'){ onlineTick(); return; }
     if(turn==='w')clockW=Math.max(0,clockW-1); else clockB=Math.max(0,clockB-1);
@@ -1506,7 +1507,7 @@ function finishLocal(winner,reason,local){
 }
 
 function botMove(){
-  if(!gameOn||mode!=='solo')return;
+  if(!gameOn||mode!=='solo'||turn===playerColor||sfBusy)return;
   setThinking(true);
   const id=PARTIE_ID;
   askSF(sfLevel,mv=>{
@@ -1657,6 +1658,8 @@ document.addEventListener('pointercancel',e=>{ if(drag.active&&e.pointerId===dra
 /* ════════════════════════════════════════════════════════════════
    7. MODE SOLO
    ════════════════════════════════════════════════════════════════ */
+// Le joueur n'a encore rien joué : changer de couleur ou de pendule relance la partie sans rien perdre
+function soloPasCommence(){ return mode==='solo'&&gameOn&&history.length<(playerColor==='b'?2:1); }
 function startSolo(){
   mode='solo';
   showGameScreen('solo');
@@ -1910,7 +1913,9 @@ function hideRematchBanner(){ document.getElementById('rematch-banner').classLis
    9. NAVIGATION ÉCRANS
    ════════════════════════════════════════════════════════════════ */
 function screenIsGame(){ return document.getElementById('screen-game').style.display!=='none'; }
+function hautDePage(){ window.scrollTo({top:0,behavior:'instant'}); }
 function showGameScreen(m){
+  if(!screenIsGame())hautDePage();   // sinon, sur téléphone, on arrive en dessous de l'échiquier
   document.getElementById('screen-menu').style.display='none';
   document.getElementById('screen-lobby').style.display='none';
   document.getElementById('screen-game').style.display='block';
@@ -1937,7 +1942,7 @@ function goMenu(){
 /* ════════════════════════════════════════════════════════════════
    10. CONTRÔLES + INIT
    ════════════════════════════════════════════════════════════════ */
-document.getElementById('card-solo').addEventListener('click',()=>{ showGameScreen('solo'); setStatus('Choisis un niveau et une couleur, puis « Nouvelle partie ».','info'); gameOn=false; render(); });
+document.getElementById('card-solo').addEventListener('click',()=>startSolo());   // la partie démarre tout de suite
 document.getElementById('card-online').addEventListener('click',openLobby);
 document.getElementById('lobby-back').addEventListener('click',goMenu);
 document.getElementById('btn-create').addEventListener('click',createRoom);
@@ -1945,7 +1950,7 @@ document.getElementById('btn-join').addEventListener('click',joinRoom);
 document.getElementById('btn-cancel-room').addEventListener('click',cancelRoom);
 document.getElementById('copy-code').addEventListener('click',()=>{ navigator.clipboard?.writeText(roomCode).then(()=>{ document.getElementById('copy-code').textContent='✅ Copié !'; setTimeout(()=>document.getElementById('copy-code').textContent='📋 Copier le code',1500); }); });
 
-document.getElementById('btn-new').addEventListener('click',()=>{ if(mode==='online'){ offerRematch(); } else if(mode==='local'){ startLocal(); } else { startSolo(); } });
+document.getElementById('btn-new').addEventListener('click',()=>{ if(mode==='online'){ offerRematch(); } else { if(mode==='local')startLocal(); else startSolo(); hautDePage(); } });
 document.getElementById('btn-undo').addEventListener('click',undoMove);
 document.getElementById('btn-resign').addEventListener('click',()=>{
   if(!gameOn)return;
@@ -1968,7 +1973,7 @@ document.getElementById('btn-menu').addEventListener('click',goMenu);
       : val<=16 ? 'Fort : il faut un vrai plan pour le battre.'
       : 'Très fort : réservé aux joueurs aguerris.';
     slider.style.setProperty('--pct',((val-1)/19*100)+'%');
-    if(gameOn&&mode==='solo'){ document.getElementById('name-top').textContent='Ordinateur · N'+val; configureSFForLevel(val); }
+    if(gameOn&&mode==='solo'){ document.getElementById('name-top').textContent='Ordinateur · N'+val; }   // askSF envoie le niveau à chaque coup (reconfigurer ici annulait le coup en cours)
   }
   slider.addEventListener('input',()=>upd(parseInt(slider.value)));
   upd(1);
@@ -1977,6 +1982,8 @@ document.getElementById('btn-menu').addEventListener('click',goMenu);
 /* Boutons couleur */
 document.querySelectorAll('.col-btn').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.col-btn').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  if(soloPasCommence())startSolo();
+  else if(mode==='solo'&&gameOn)toast('Ta couleur changera à la prochaine partie.');
 }));
 
 /* Thème clair / sombre */
@@ -2833,7 +2840,7 @@ window.addEventListener('popstate',e=>{ const q=e.state&&e.state.s; POP=true; ND
 let CAD=10; try{CAD=+localStorage.getItem('echecs-cad')||10;}catch(e){}
 const _rb2=resetBoardState; resetBoardState=function(){ _rb2(); if(mode!=='online'){ clockW=clockB=CAD*60; } };
 (function(){ const sel=document.getElementById('cad-sel'); sel.value=String(CAD);
-  sel.onchange=()=>{ CAD=+sel.value; try{localStorage.setItem('echecs-cad',CAD);}catch(e){} }; })();
+  sel.onchange=()=>{ CAD=+sel.value; try{localStorage.setItem('echecs-cad',CAD);}catch(e){} if(soloPasCommence())startSolo(); }; })();
 
 document.querySelector('.ec-hero').insertAdjacentHTML('beforeend','<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="ec-sauve">💾 Enregistrer ma progression</button><button class="btn" id="ec-charge">📂 Reprendre ma progression</button><button class="btn ghost" id="ec-zero">🗑 Tout remettre à zéro</button></div>');
 const ecStocke=()=>{ try{localStorage.setItem(EC_CLE,JSON.stringify(ecSauve));}catch(e){} miroir(); };
