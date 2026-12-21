@@ -96,3 +96,8 @@
 - 2nde_ch16_ex1 : options du quiz mélangées (la bonne était toujours la première) ; étapes condensées de l'ancien gardées.
 - 2nde_ch2_ex2 : explication de 1/7 corrigée (« non périodique ») ; défi « hors de ℚ donc forcément dans ℝ » reformulé.
 - Pages du prof corrigées : 2nde_ch2_lecon2 « irationnel » → « irrationnel » ; 2nde_ch2_exercice1 à 4, en-tête et pied « Chapitre 1 · Calcul numérique » → « Chapitre 2 · Ensembles et intervalles ».
+
+## Vague 2 — B10 TP Python 1re (commité)
+- Ajout majeur : simulateur Python maison (pas de CDN) qui exécute le code de l'élève ; bouton « Lancer » non noté dans les programmes libres ; point des programmes libres toujours sur mots-clés comme l'ancien.
+- « 0,3 » refusé dans le code Python (avec explication), voulu.
+- Corrections de l'ancien : TP1 ex5 (propositions B et C identiques ; seuil 2 500 € atteint à n = 8, pas 9) ; TP2 « -x**2 invalide » faux ; TP2 ex4 (x2 + x1)/2 accepté ; TP2 ex7 largeur ≈ 8,9 m ; TP3/TP4 énoncés annonçant 2 probabilités / 2 bugs au lieu d'un.
