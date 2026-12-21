@@ -23,7 +23,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - B5 : 3eme_ch21_ex1/2/3, 2nde_ch4_ex1/2/4 → FAIT et commité
 - B6 : 2nde_ch5_ex1/2, 2nde_ch6_ex1, 2nde_ch7_ex1, 2nde_ch8_ex1 (billard), 2nde_ch9_ex1 → FAIT et commité
 - B7 : 2nde_ch10_ex1/2, 2nde_ch11_ex1/2, 2nde_ch12_ex1, 2nde_ch13_ex1, 2nde_ch14_ex1 → FAIT et commité
-- B8 : 2nde_ch2_ex1/2, 2nde_ch15_ex1/2/3, 2nde_ch16_ex1
+- B8 : 2nde_ch2_ex1/2, 2nde_ch15_ex1/2/3, 2nde_ch16_ex1 → FAIT et commité
 - B9 : 1ere_ch1 à ch7 exerciseur1
 - B10 : 1ere_ch8_ex1/2/3/4 (TP Python)
 

@@ -89,3 +89,10 @@
 - 2nde_ch13_ex1 : question écart-type reformulée (l'ancienne déduisait « tous ont compris » d'un petit écart-type).
 - Leçon 2nde_ch10_lecon1 corrigée : « 11 questions » → « 14 questions » (le quiz en a 14).
 - Incohérence entre leçons, non modifiée : tableau de signes de 1/x — 2nde_ch12_lecon1 met « ‖ » sur la ligne du facteur x en 0, 2nde_ch11_lecon1 met 0 sur la ligne du dénominateur et ‖ seulement sur le quotient (exerciseur ch11_2 suit ch11).
+
+## Vague 2 — B8 ensembles, Python 2nde, démonstrations (commité)
+- 2nde_ch15_ex3 : écritures équivalentes acceptées (l'ancien refusait des réponses justes comme 2*x*x - 3*x + 1).
+- 2nde_ch15_ex2 : 12 items (l'ancien en annonçait 11 mais pouvait donner 12/11 ; tri incomplet validé).
+- 2nde_ch16_ex1 : options du quiz mélangées (la bonne était toujours la première) ; étapes condensées de l'ancien gardées.
+- 2nde_ch2_ex2 : explication de 1/7 corrigée (« non périodique ») ; défi « hors de ℚ donc forcément dans ℝ » reformulé.
+- Pages du prof corrigées : 2nde_ch2_lecon2 « irationnel » → « irrationnel » ; 2nde_ch2_exercice1 à 4, en-tête et pied « Chapitre 1 · Calcul numérique » → « Chapitre 2 · Ensembles et intervalles ».

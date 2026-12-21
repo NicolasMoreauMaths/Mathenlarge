@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tuteur Python — 2nde | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Tuteur Python : exercice interactif de maths (Python, 2nde) à faire en ligne sur Mathenlarge.">
@@ -15,1368 +15,551 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Fraunces:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
-  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#f0ede8; --surface:#faf9f7; --card:#ffffff; --border:#e2ddd7;
-  --text:#1a1714; --text-2:#5a544e; --text-3:#9b918a;
-  --accent:#2563eb; --accent-l:#eff6ff; --accent-dk:#1d4ed8;
-  --green:#15803d; --green-l:#f0fdf4; --green-b:#bbf7d0;
-  --red:#b91c1c; --red-l:#fff1f2; --red-b:#fecdd3;
-  --gold:#b45309; --gold-l:#fffbeb; --gold-b:#fde68a;
-  --purple:#7c3aed; --purple-l:#f5f3ff;
-  --teal:#0e7490; --teal-l:#ecfeff;
-  --sidebar-w:268px; --radius:12px; --radius-sm:8px;
-  --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.05);
-  --shadow-md:0 4px 6px rgba(0,0,0,.07),0 12px 32px rgba(0,0,0,.08);
+:root{
+  --bg:#f4f1ea; --paper:#fffdf8; --ink:#1f2328; --ink2:#4b5563; --ink3:#7b8494; --line:#e2dccf; --rule:#e9e4d8;
+  --term:#14171c; --term2:#1c2027; --termink:#d7dde8; --termdim:#8b95a7;
+  --kw:#b5179e; --bi:#2563eb; --str:#b45309; --num:#0f766e; --cm:#8b95a7;
+  --ok:#15803d; --okbg:#e6f6ea; --ko:#b91c1c; --kobg:#fde8e8;
+  --shadow:0 12px 30px rgba(20,23,28,.12),0 2px 6px rgba(20,23,28,.06);
 }
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-html{font-size:16px;scroll-behavior:smooth;}
-body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.65;min-height:100vh;display:flex;flex-direction:column;}
-.topbar{background:var(--text);color:#fff;height:56px;display:flex;align-items:center;padding:0 1.25rem;gap:1rem;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.25);}
-.topbar-logo{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap;}
-.topbar-logo span{color:#93c5fd;}
-.topbar-sub{font-size:.75rem;color:#9ca3af;margin-left:.25rem;}
-.topbar-prog{flex:1;display:flex;align-items:center;gap:.75rem;margin-left:auto;max-width:320px;}
-.topbar-prog-label{font-size:.72rem;color:#9ca3af;white-space:nowrap;}
-.topbar-prog-track{flex:1;height:6px;background:#374151;border-radius:50px;overflow:hidden;}
-.topbar-prog-fill{height:100%;background:linear-gradient(90deg,#60a5fa,#a78bfa);border-radius:50px;transition:width .5s cubic-bezier(.4,0,.2,1);}
-.topbar-score{font-size:.78rem;font-weight:600;color:#60a5fa;white-space:nowrap;}
-.hamburger{display:none;background:none;border:none;color:#fff;cursor:pointer;padding:.4rem;border-radius:6px;}
-.hamburger:hover{background:#374151;}
-.hamburger svg{display:block;}
-.shell{display:flex;flex:1;min-height:0;}
-.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:1rem .75rem;position:sticky;top:56px;height:calc(100vh - 56px);}
-.sidebar-section-label{font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);padding:.25rem .5rem;margin-bottom:.25rem;margin-top:.75rem;}
-.sidebar-section-label:first-child{margin-top:0;}
-.nav-item{display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s,color .15s;width:100%;}
-.nav-item:hover{background:var(--border);}
-.nav-item.active{background:var(--accent-l);color:var(--accent);}
-.nav-item.active .nav-num{background:var(--accent);color:#fff;}
-.nav-item.complete .nav-num{background:var(--green);color:#fff;}
-.nav-item.complete{color:var(--green);}
-.nav-num{width:22px;height:22px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;flex-shrink:0;transition:background .2s,color .2s;}
-.nav-label{font-size:.82rem;font-weight:500;line-height:1.3;}
-.nav-badge{margin-left:auto;font-size:.65rem;font-weight:700;padding:.1rem .4rem;border-radius:50px;background:var(--green-b);color:var(--green);flex-shrink:0;}
-.main{flex:1;overflow-y:auto;padding:1.75rem 1.5rem 4rem;}
-.chapter{display:none;}
-.chapter.active{display:block;animation:fadeIn .3s ease;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
-.ch-header{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.5rem;}
-.ch-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
-.ch-num{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);}
-.ch-title{font-family:'Fraunces',serif;font-size:1.55rem;font-weight:700;line-height:1.25;margin-top:.1rem;}
-.ch-desc{font-size:.9rem;color:var(--text-2);margin-top:.3rem;}
-.ch-progress{display:flex;gap:.4rem;margin-bottom:1.5rem;flex-wrap:wrap;}
-.ch-step-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--text-3);transition:all .25s;}
-.ch-step-dot.done{background:var(--green);border-color:var(--green);color:#fff;}
-.ch-step-dot.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--accent-l);}
-.step-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);margin-bottom:1rem;overflow:hidden;}
-.step-card.locked{opacity:.45;pointer-events:none;}
-.step-head{padding:1rem 1.25rem .8rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem;}
-.step-tag{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:.2rem .6rem;border-radius:50px;background:var(--accent-l);color:var(--accent);}
-.step-tag.done-tag{background:var(--green-l);color:var(--green);}
-.step-title{font-size:.92rem;font-weight:600;flex:1;}
-.step-check{width:22px;height:22px;border-radius:50%;background:var(--green);display:none;align-items:center;justify-content:center;color:#fff;flex-shrink:0;}
-.step-check.show{display:flex;}
-.step-body{padding:1.1rem 1.25rem;}
-.step-question{font-size:.95rem;margin-bottom:1rem;line-height:1.7;}
-.answer-zone{display:flex;flex-direction:column;gap:.65rem;}
-.mcq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.5rem;}
-.mcq-btn{padding:.6rem 1rem;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:#fff;font-size:.9rem;cursor:pointer;text-align:left;transition:all .18s;font-family:inherit;color:var(--text);}
-.mcq-btn:hover:not(:disabled){border-color:var(--accent);background:var(--accent-l);color:var(--accent);}
-.mcq-btn.correct{border-color:var(--green);background:var(--green-l);color:var(--green);font-weight:600;}
-.mcq-btn.wrong{border-color:var(--red);background:var(--red-l);color:var(--red);}
-.mcq-btn:disabled{cursor:default;}
-.text-row{display:flex;gap:.5rem;flex-wrap:wrap;}
-.ans-input{padding:.55rem .85rem;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:.95rem;background:#fff;color:var(--text);outline:none;transition:border-color .15s;flex:1;min-width:120px;}
-.ans-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-l);}
-.ans-input.correct{border-color:var(--green);background:var(--green-l);}
-.ans-input.wrong{border-color:var(--red);background:var(--red-l);}
-.btn{font-family:inherit;font-weight:600;font-size:.88rem;padding:.55rem 1.25rem;border-radius:var(--radius-sm);border:none;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:.4rem;}
-.btn-primary{background:var(--accent);color:#fff;}
-.btn-primary:hover{background:var(--accent-dk);}
-.btn-primary:disabled{background:#93c5fd;cursor:default;}
-.feedback{border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:.88rem;line-height:1.6;display:none;margin-top:.1rem;}
-.feedback.show{display:block;}
-.feedback.ok{background:var(--green-l);border-left:4px solid var(--green);color:#166534;}
-.feedback.ko{background:var(--red-l);border-left:4px solid var(--red);color:var(--red);}
-.feedback.hint{background:var(--gold-l);border-left:4px solid var(--gold);color:var(--gold);margin-top:.4rem;}
-.feedback strong{display:block;margin-bottom:.2rem;}
-.solution-box{background:var(--purple-l);border:1.5px solid #c4b5fd;border-radius:var(--radius);padding:1rem 1.1rem;margin-top:.75rem;display:none;font-size:.9rem;line-height:1.75;}
-.solution-box.show{display:block;}
-.solution-box h4{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--purple);margin-bottom:.6rem;}
-.py-editor{background:#1e1e2e;border-radius:var(--radius-sm);overflow:hidden;margin:.5rem 0;}
-.py-header{background:#181825;padding:.45rem .9rem;font-size:.72rem;font-weight:600;color:#6c7086;display:flex;align-items:center;gap:.5rem;}
-.py-dots{display:flex;gap:.3rem;}
-.py-dot{width:10px;height:10px;border-radius:50%;}
-.py-dot.r{background:#f38ba8;}.py-dot.y{background:#f9e2af;}.py-dot.g{background:#a6e3a1;}
-.py-body{padding:.85rem 1rem;font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:2.1;color:#cdd6f4;}
-.py-kw{color:#cba6f7;}.py-fn{color:#89dceb;}.py-str{color:#a6e3a1;}.py-num{color:#fab387;}.py-cm{color:#6c7086;font-style:italic;}.py-op{color:#89b4fa;}
-.py-blank{display:inline-block;border-bottom:2px solid #89b4fa;min-width:50px;background:rgba(137,180,250,.12);color:#89b4fa;font-family:'JetBrains Mono',monospace;font-size:.85rem;outline:none;padding:.05rem .35rem;vertical-align:baseline;border-radius:3px 3px 0 0;transition:border-color .2s;}
-.py-blank:focus{border-color:#cba6f7;background:rgba(203,166,247,.12);}
-.py-blank.correct{border-color:#a6e3a1;background:rgba(166,227,161,.12);color:#a6e3a1;}
-.py-blank.wrong{border-color:#f38ba8;background:rgba(243,139,168,.1);color:#f38ba8;}
-.concept-box{background:var(--teal-l);border-left:4px solid var(--teal);border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:.88rem;margin:.75rem 0;line-height:1.6;color:#164e63;}
-.info-box{background:var(--accent-l);border-left:4px solid var(--accent);border-radius:var(--radius-sm);padding:.75rem 1rem;font-size:.88rem;margin:.75rem 0;line-height:1.6;color:#1e40af;}
-.run-box{background:#1e1e2e;border-radius:var(--radius-sm);padding:.7rem 1rem;font-family:'JetBrains Mono',monospace;font-size:.85rem;color:#a6e3a1;margin:.75rem 0;line-height:1.7;}
-.run-box .prompt{color:#6c7086;}
-/* Terminal interactif */
-.terminal{background:#1e1e2e;border-radius:var(--radius-sm);overflow:hidden;margin:.75rem 0;}
-.terminal-header{background:#181825;padding:.4rem .9rem;font-size:.72rem;font-weight:600;color:#6c7086;display:flex;align-items:center;justify-content:space-between;}
-.terminal-header-left{display:flex;align-items:center;gap:.5rem;}
-.btn-run{background:#a6e3a1;color:#1e1e2e;font-family:'JetBrains Mono',monospace;font-size:.78rem;font-weight:700;border:none;border-radius:4px;padding:.25rem .75rem;cursor:pointer;transition:background .15s;}
-.btn-run:hover{background:#94d9a0;}
-.terminal-body{padding:.85rem 1rem;font-family:'JetBrains Mono',monospace;font-size:.85rem;line-height:1.9;color:#cdd6f4;min-height:3.5rem;}
-.t-prompt{color:#6c7086;}
-.t-call{color:#89dceb;}
-.t-result{color:#a6e3a1;display:none;}
-.t-result.show{display:block;}
-.t-cursor{display:inline-block;width:8px;height:1em;background:#cdd6f4;vertical-align:text-bottom;animation:blink 1s step-end infinite;}
-@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
-.terminal-note{font-size:.82rem;color:var(--text-2);margin-top:.5rem;font-style:italic;}
-.complete-banner{background:linear-gradient(135deg,var(--green-l),#dcfce7);border:2px solid var(--green-b);border-radius:var(--radius);padding:1.25rem 1.5rem;text-align:center;margin-top:1.25rem;display:none;}
-.complete-banner.show{display:block;animation:popIn .4s cubic-bezier(.34,1.56,.64,1);}
-@keyframes popIn{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
-.complete-banner .emoji{font-size:2rem;display:block;margin-bottom:.4rem;}
-.complete-banner h3{font-family:'Fraunces',serif;font-size:1.2rem;color:var(--green);}
-.complete-banner p{font-size:.88rem;color:#166534;margin-top:.3rem;}
-@media(max-width:768px){
-  .sidebar{display:none;position:fixed;top:56px;left:0;bottom:0;z-index:150;width:min(var(--sidebar-w),85vw);box-shadow:var(--shadow-md);}
-  .sidebar.open{display:block;}
-  .hamburger{display:flex;}
-  .main{padding:1.25rem .9rem 4rem;}
-  .mcq-grid{grid-template-columns:1fr;}
-  .topbar-sub{display:none;}
-  .topbar-prog{max-width:180px;}
+[data-theme="dark"]{
+  --bg:#0d1014; --paper:#161a20; --ink:#e6e9ef; --ink2:#aab3c2; --ink3:#7d8798; --line:#2a313b; --rule:#20262e;
+  --term:#07090c; --term2:#0f1318; --termink:#d7dde8; --termdim:#7d8798;
+  --kw:#f472b6; --bi:#7aa2ff; --str:#fbbf24; --num:#5eead4; --cm:#6b7586;
+  --ok:#4ade80; --okbg:#0f2a19; --ko:#f87171; --kobg:#2e1414;
+  --shadow:0 12px 30px rgba(0,0,0,.5);
 }
-@media(max-width:480px){.ch-title{font-size:1.25rem;}.text-row{flex-direction:column;}}
-.katex-display{overflow-x:auto;padding:.25rem 0;}
-.mt-2{margin-top:.5rem;}.small{font-size:.82rem;color:var(--text-2);}
-.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:140;}
-.overlay.open{display:block;}
-/* -- Floating menu button -- */
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--accent),var(--accent));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(37,99,235,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(37,99,235,0.5);}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+html,body{margin:0}
+body{font-family:'Outfit',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.5;min-height:100vh;overflow-x:hidden}
+code,.mono,pre,input.fill{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-ligatures:none}
+.win,.concept,.out,.btn,h1,h2,.ititle{font-variant-ligatures:none}
+.wrap{max-width:900px;margin:0 auto;padding:12px 14px 60px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);cursor:pointer;text-decoration:none;font:600 .92rem 'Outfit',sans-serif;background:var(--paper);color:var(--ink);padding:8px 14px;border-radius:999px;min-height:40px}
+.pill.icon{padding:8px 11px}
+.hidden{display:none!important}
+h1{font-family:'JetBrains Mono',monospace;font-size:clamp(1.35rem,4.2vw,2rem);margin:.2em 0;letter-spacing:-.5px}
+h2{font-family:'JetBrains Mono',monospace;font-size:1.2rem;margin:.3em 0}
+.acc{color:var(--acc)}
+/* fenêtre de terminal */
+.win{background:var(--term);color:var(--termink);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;border:1px solid #000}
+.win .bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:var(--term2);font:500 .82rem 'JetBrains Mono',monospace;color:var(--termdim)}
+.win .bar i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.win .bar i:nth-child(1){background:#ff5f57}.win .bar i:nth-child(2){background:#febc2e}.win .bar i:nth-child(3){background:#28c840}
+.win .bar span{margin-left:8px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .body{padding:14px 16px;font:500 .95rem/1.6 'JetBrains Mono',monospace;overflow-x:auto}
+.cur{display:inline-block;width:.6em;height:1.1em;background:var(--acc);vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+/* carnet (sommaire) */
+.toc{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.toc button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-radius:6px;color:var(--termink);flex-wrap:wrap}
+.toc button:hover,.toc button:focus-visible{background:rgba(255,255,255,.07);outline:1px dashed var(--acc)}
+.toc .pr{color:var(--acc)}
+.toc .dots{color:var(--termdim);letter-spacing:2px}
+.toc .st{margin-left:auto;color:var(--termdim)}
+.toc .st b{color:var(--acc);font-weight:600}
+/* feuille de carnet */
+.sheet{background:var(--paper);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--line);padding:18px 20px;position:relative;
+  background-image:repeating-linear-gradient(180deg,transparent 0 33px,var(--rule) 33px 34px)}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:0;width:6px;border-radius:12px 0 0 12px;background:var(--acc)}
+@media(max-width:560px){.sheet{padding:14px 12px}}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pnum{font:700 1rem 'JetBrains Mono';background:var(--acc);color:#0b0e12;border-radius:8px;padding:2px 10px}
+.box{border-radius:10px;padding:10px 14px;margin:12px 0;border:1px solid var(--line);background:var(--bg)}
+.box .tag{font:700 .78rem 'JetBrains Mono';text-transform:uppercase;letter-spacing:1px;color:var(--acc);display:block;margin-bottom:4px}
+.box.warn .tag{color:#d97706}
+.code{background:var(--term);color:var(--termink);border-radius:10px;margin:10px 0;overflow:hidden;border:1px solid #000}
+.code .fn{display:block;padding:6px 12px;background:var(--term2);font:500 .78rem 'JetBrains Mono';color:var(--termdim)}
+.code pre{margin:0;padding:12px 14px;font-size:.95rem;line-height:1.7;overflow-x:auto;white-space:pre}
+.k{color:#ff7ab6}.b{color:#7aa2ff}.s{color:#fbbf24}.n{color:#5eead4}.c{color:#7d8798;font-style:italic}.o{color:#e5e7eb}
+input.fill{background:#0b0e12;color:#fff;border:1.5px dashed var(--acc);border-radius:6px;padding:2px 6px;font-size:.95rem;min-width:44px;text-align:center;caret-color:var(--acc)}
+input.fill:focus{outline:2px solid var(--acc);border-style:solid}
+input.fill.good{border:1.5px solid #4ade80;color:#4ade80}
+input.fill.bad{border:1.5px solid #f87171;color:#fca5a5;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.steps{margin:6px 0 0;padding:0;list-style:none}
+.steps li{margin:4px 0;padding-left:4px}
+.steps b.l{font-family:'JetBrains Mono';color:var(--acc)}
+.item{border-top:2px dashed var(--line);margin-top:18px;padding-top:14px}
+.ititle{display:flex;align-items:center;gap:8px;font:700 .95rem 'JetBrains Mono'}
+.ititle .star{margin-left:auto;font-size:1.1rem}
+.prompt{margin:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{border:none;cursor:pointer;font:700 .95rem 'JetBrains Mono',monospace;border-radius:9px;padding:10px 16px;min-height:44px;background:var(--acc);color:#0b0e12}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-family:'Outfit';font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.out{background:var(--term);color:var(--termink);border-radius:10px;margin-top:10px;font:500 .9rem/1.55 'JetBrains Mono',monospace;padding:10px 14px;display:none;overflow-x:auto}
+.out.show{display:block;animation:fade .25s}
+.out .p{color:var(--acc)}.out .e{color:#f87171}.out .i{color:#93c5fd}
+@keyframes fade{from{opacity:0;transform:translateY(-4px)}}
+.fb{margin-top:8px;padding:10px 12px;border-radius:9px;display:none;font-size:.96rem}
+.fb.show{display:block}
+.fb.ok{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.fb.ko{background:var(--kobg);color:var(--ko);border:1px solid var(--ko)}
+.fb.hint{background:var(--bg);color:var(--ink);border:1px dashed var(--acc)}
+.fb .x{color:var(--ink);display:block;margin-top:3px}
+.qcm{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.qcm button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);min-height:46px}
+.qcm button:hover:not(:disabled){border-color:var(--acc)}
+.qcm button .L{font:700 .9rem 'JetBrains Mono';background:var(--bg);border:1px solid var(--line);border-radius:6px;width:28px;height:28px;display:grid;place-items:center;flex:0 0 auto}
+.qcm button.good{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.qcm button.bad{border-color:var(--ko);background:var(--kobg);color:var(--ko)}
+.qcm button:disabled{cursor:default}
+.qcm button:focus-visible{outline:2px solid var(--acc)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+.progress{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.progress i{width:22px;height:8px;border-radius:4px;background:var(--line)}
+.progress i.first{background:var(--acc)}.progress i.after{background:var(--ink3)}.progress i.fail{background:var(--ko)}
+.legend{font-size:.82rem;color:var(--ink2)}
+.score{font:700 2.6rem 'JetBrains Mono';text-align:center;color:var(--acc);margin:6px 0}
+.errs li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* ══ RESPONSIVE ENHANCEMENTS ══ */
-/* ── 380px petit écran ── */
-@media(max-width:380px){
-  body { font-size:13px; }
-  .main { padding:0 6px; }
-  .ch-header { padding:10px; }
-  .ch-title { font-size:1rem; }
-  .ch-desc { font-size:0.85rem; }
-  .ch-num { font-size:0.9rem; }
-  .concept-box, .info-box { padding:8px; font-size:0.85rem; }
-  .answer-zone { padding:8px; }
-  .ans-input { font-size:0.9rem; }
-  .mcq-btn { font-size:0.85rem; padding:8px 12px; }
-  .btn, .btn-primary, .btn-run { font-size:0.85rem; padding:8px 14px; }
-  .ch-step-dot { width:10px; height:10px; }
-  .hint { font-size:0.85rem; padding:8px; }
-  .feedback { font-size:0.85rem; }
-  .complete-banner { padding:12px; font-size:0.9rem; }
+:root{--acc:#7c3aed;--acc2:#0e7490;--side:#ece8f6;--sideink:#3b3355;--tab:#f7f5fc}
+[data-theme="dark"]{--acc:#a78bfa;--acc2:#67e8f9;--side:#12101a;--sideink:#c9c2de;--tab:#1b1826}
+.btn{color:#fff}[data-theme="dark"] .btn{color:#0b0e12}
+.pnum{color:#fff}[data-theme="dark"] .pnum{color:#0b0e12}
+.wrap{max-width:1180px}
+.brand{font:700 1.02rem 'JetBrains Mono';white-space:nowrap}
+.brand span{color:var(--acc)}
+@media(max-width:560px){.brand{display:none}}
+/* IDE */
+.ide{display:grid;grid-template-columns:250px 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);background:var(--paper);min-height:72vh}
+.explorer{background:var(--side);color:var(--sideink);border-right:1px solid var(--line);padding:10px 0;font:500 .9rem 'JetBrains Mono',monospace}
+.explorer .hd{font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;opacity:.75;padding:4px 14px 8px}
+.explorer .folder{padding:4px 14px;font-weight:700}
+.explorer button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:8px 14px 8px 26px;border-left:3px solid transparent;min-height:40px}
+.explorer button:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.explorer button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.explorer button.on{background:color-mix(in srgb,var(--acc) 16%,transparent);border-left-color:var(--acc);color:var(--ink)}
+.explorer .fi{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.explorer .cnt{font-size:.75rem;opacity:.8}
+.explorer .ok .cnt{color:var(--ok);opacity:1;font-weight:700}
+.explorer .meter{height:3px;background:var(--line);border-radius:2px;margin:2px 14px 0 26px}
+.explorer .meter i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.pane{min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;background:var(--tab);border-bottom:1px solid var(--line);font:500 .85rem 'JetBrains Mono';overflow-x:auto}
+.tabs span{padding:9px 16px;border-right:1px solid var(--line);white-space:nowrap}
+.tabs span.on{background:var(--paper);border-top:2px solid var(--acc);color:var(--ink)}
+.tabs span.off{color:var(--ink3)}
+.editor{padding:18px 22px 30px;flex:1}
+@media(max-width:760px){
+  .ide{grid-template-columns:1fr;min-height:0}
+  .explorer{border-right:none;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:0;gap:0}
+  .explorer .hd,.explorer .folder,.explorer .meter{display:none}
+  .explorer button{width:auto;flex:0 0 auto;padding:10px 12px;border-left:none;border-bottom:3px solid transparent;font-size:.8rem}
+  .explorer button.on{border-bottom-color:var(--acc)}
+  .explorer .fi{overflow:visible}
+  .tabs{display:none}
+  .editor{padding:14px 12px 24px}
 }
-/* ── KaTeX overflow ── */
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-svg[viewBox] { max-width:100%; height:auto; }
-
+/* cellules */
+.thead{display:flex;gap:12px;align-items:center;margin-bottom:4px}
+.thead .ic{font-size:1.8rem;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,var(--paper));flex:0 0 auto}
+.thead .num{font:600 .78rem 'JetBrains Mono';color:var(--acc);text-transform:uppercase;letter-spacing:1px}
+.thead h2{margin:0;font-size:1.25rem}
+.thead p{margin:0;color:var(--ink2);font-size:.95rem}
+.sdots{display:flex;gap:6px;margin:12px 0 16px;flex-wrap:wrap}
+.sdots i{font:600 .75rem 'JetBrains Mono';font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);color:var(--ink3)}
+.sdots i.done{background:var(--acc);border-color:var(--acc);color:var(--paper)}
+.sdots i.now{border-color:var(--acc);color:var(--acc)}
+.cell{display:grid;grid-template-columns:64px 1fr;gap:0;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden}
+.cell .gut{font:600 .8rem 'JetBrains Mono';color:var(--acc);padding:14px 6px;text-align:right;background:var(--tab);border-right:1px solid var(--line)}
+.cell .cb{padding:12px 14px;min-width:0}
+.cell .ct{font:700 .98rem 'JetBrains Mono';display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cell .ct .v{margin-left:auto;font:600 .78rem 'Outfit';color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 9px}
+.cell.now{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.cell.locked{opacity:.55}
+.cell.locked .cb{color:var(--ink3);font-size:.92rem}
+@media(max-width:560px){.cell{grid-template-columns:1fr}.cell .gut{text-align:left;padding:6px 12px;border-right:none;border-bottom:1px solid var(--line)}}
+.q{margin:8px 0}
+.info{background:var(--bg);border-left:3px solid var(--acc2);border-radius:6px;padding:8px 12px;margin:8px 0;font-size:.95rem}
+.concept{background:var(--term);color:var(--termink);border-radius:8px;padding:10px 14px;margin:8px 0;font:500 .9rem/1.7 'JetBrains Mono';overflow-x:auto}
+.concept code{color:#e9d5ff}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.mgrid button{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper);min-height:46px;text-align:center}
+.mgrid button:hover:not(:disabled){border-color:var(--acc)}
+.mgrid button:focus-visible{outline:2px solid var(--acc)}
+.mgrid button.bad{border-color:var(--ko);background:var(--kobg);color:var(--ko)}
+.mgrid button.good{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.mgrid button:disabled{cursor:default}
+.trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.trow input{font:600 1rem 'JetBrains Mono';padding:9px 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);width:170px;min-height:44px}
+.trow input:focus{outline:2px solid var(--acc)}
+.trow input.bad{border-color:var(--ko)}.trow input.good{border-color:var(--ok);color:var(--ok)}
+.sol{margin-top:8px;padding:10px 12px;border-radius:9px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,var(--paper))}
+.sol h4{margin:0 0 4px;font:700 .82rem 'JetBrains Mono';color:var(--acc);text-transform:uppercase;letter-spacing:1px}
+.term .tb{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--term2);color:var(--termdim);font:500 .8rem 'JetBrains Mono'}
+.term .tb .sp{flex:1}
+.term .run{border:none;cursor:pointer;background:#22c55e;color:#06200f;font:700 .85rem 'JetBrains Mono';border-radius:7px;padding:7px 12px;min-height:38px}
+.term .tbody{padding:12px 14px;font:500 .92rem/1.6 'JetBrains Mono';color:var(--termink);min-height:70px}
+.term .pr{color:var(--acc2)}
+.term .res{color:#86efac}
+.term .res.f{color:#fca5a5}
+.cursor{display:inline-block;width:.55em;height:1em;background:var(--termink);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+.note{margin-top:8px;font-size:.93rem;color:var(--ink2)}
+.banner{border:2px solid var(--acc);border-radius:14px;padding:14px 16px;text-align:center;background:color-mix(in srgb,var(--acc) 9%,var(--paper));margin-top:10px}
+.banner b{font:700 1.1rem 'JetBrains Mono';color:var(--acc);display:block}
+@media(max-width:560px){input.fill{max-width:58vw}}
+/* maths en HTML */
+.m{font-family:'Outfit';white-space:nowrap}
+.m i{font-family:Georgia,'Times New Roman',serif;font-size:1.05em}
+.vec{position:relative;display:inline-block;padding-top:.35em;line-height:1}
+.vec::before{content:"";position:absolute;left:1px;right:3px;top:.05em;border-top:1.5px solid currentColor}
+.vec::after{content:"";position:absolute;right:0;top:-.17em;border:.22em solid transparent;border-left:.4em solid currentColor;border-right:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.1;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.rad{white-space:nowrap}.rad>span{border-top:1.5px solid currentColor;padding:0 2px;margin-left:1px}
+/* README */
+.md h1{font-size:1.5rem}
+.md h3{font:700 1rem 'JetBrains Mono';margin:18px 0 6px;color:var(--acc)}
+.map{display:grid;gap:8px;margin:12px 0}
+.map button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
+.map button:hover,.map button:focus-visible{border-color:var(--acc)}
+.map .ic{font-size:1.4rem;text-align:center}
+.map .t{font-weight:600}.map .d{font-size:.86rem;color:var(--ink2)}
+.map .c{font:600 .8rem 'JetBrains Mono';color:var(--ink3)}
+.map .ok .c{color:var(--ok)}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <button class="hamburger" id="hamburger" aria-label="Menu">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="max-width:100%;height:auto;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-  </button>
-  <div class="topbar-logo">Tuteur <span>Python</span><span class="topbar-sub">Seconde</span></div>
-  <div class="topbar-prog">
-    <span class="topbar-prog-label">Progression</span>
-    <div class="topbar-prog-track"><div class="topbar-prog-fill" id="globalFill" style="width:0%"></div></div>
-    <span class="topbar-score" id="globalScore">0 / 5</span>
+<div class="wrap">
+  <div class="top">
+    <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+    <span class="brand">Tuteur <span>Python</span></span>
+    <span class="sp"></span>
+    <span class="pill mono" id="scoreTop">🐍 0 / 5</span>
+    <button class="pill icon" id="themeBtn" type="button" aria-label="Changer de thème">🌙</button>
   </div>
-</header>
-<div class="overlay" id="overlay"></div>
-<div class="shell">
-<nav class="sidebar" id="sidebar">
-  <div class="sidebar-section-label">Thèmes</div>
-  <div id="navList"></div>
-</nav>
-<main class="main" id="mainArea">
-
-<!-- ═══════════════════════════════════════
-     THÈME 1 — PARITÉ & DIVISIBILITÉ
-════════════════════════════════════════ -->
-<div class="chapter" id="ch-0">
-  <div class="ch-header">
-    <div class="ch-icon" style="background:#eff6ff;">🔢</div>
-    <div class="ch-meta">
-      <div class="ch-num">Thème 1</div>
-      <div class="ch-title">Parité &amp; Divisibilité</div>
-      <div class="ch-desc">Comprendre et utiliser <code>%</code> (modulo) avec <code>if/else</code></div>
-    </div>
+  <div class="ide">
+    <nav class="explorer" id="explorer" aria-label="Fichiers"></nav>
+    <section class="pane"><div class="tabs" id="tabs"></div><div class="editor" id="editor"></div></section>
   </div>
-  <div class="ch-progress" id="prog-0"></div>
-
-  <!-- 1 : Calcul d'un reste à la main -->
-  <div class="step-card" id="s-0-0">
-    <div class="step-head"><span class="step-tag" id="tag-0-0">Étape 1</span><span class="step-title">Calculer un reste à la main</span><span class="step-check" id="chk-0-0">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Effectue la division euclidienne de $17$ par $5$ et donne uniquement le <strong>reste</strong>.
-        <div class="info-box mt-2">💡 $17 = 5 \times q + r$ avec $0 \leq r &lt; 5$. Trouve $q$ puis $r$.</div>
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-0-0">
-          <button class="mcq-btn" onclick="checkMCQ(0,0,this,'1')">$r = 1$</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,0,this,'3')">$r = 3$</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,0,this,'2')">$r = 2$</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,0,this,'0')">$r = 0$</button>
-        </div>
-        <div class="feedback" id="fb-0-0"></div><div class="feedback hint" id="hint-0-0"></div>
-        <div class="solution-box" id="sol-0-0"><h4>Solution</h4>$17 = 5 \times 3 + 2$. Le quotient est $3$ et le reste est $\mathbf{2}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2 : Qu'est-ce que divisible veut dire ? -->
-  <div class="step-card locked" id="s-0-1">
-    <div class="step-head"><span class="step-tag" id="tag-0-1">Étape 2</span><span class="step-title">Qu'est-ce que « divisible » veut dire ?</span><span class="step-check" id="chk-0-1">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        On dit que $n$ est <strong>divisible par $d$</strong> quand la division euclidienne de $n$ par $d$ donne un reste égal à…
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-0-1">
-          <button class="mcq-btn" onclick="checkMCQ(0,1,this,'1')">$1$</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,1,this,'0')">$0$ — il ne reste rien</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,1,this,'d')">$d$</button>
-        </div>
-        <div class="feedback" id="fb-0-1"></div><div class="feedback hint" id="hint-0-1"></div>
-        <div class="solution-box" id="sol-0-1"><h4>Solution</h4>$n$ est divisible par $d$ signifie exactement que $n = d \times q$, donc le reste est $\mathbf{0}$. Par exemple $15$ est divisible par $5$ car $15 = 5 \times 3 + 0$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3 : Exemples divisible / pas divisible -->
-  <div class="step-card locked" id="s-0-2">
-    <div class="step-head"><span class="step-tag" id="tag-0-2">Étape 3</span><span class="step-title">Exercices : divisible ou pas ?</span><span class="step-check" id="chk-0-2">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Parmi les propositions suivantes, laquelle est <strong>vraie</strong> ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-0-2">
-          <button class="mcq-btn" onclick="checkMCQ(0,2,this,'17par4')">$17$ est divisible par $4$</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,2,this,'13par3')">$13$ est divisible par $3$</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,2,this,'21par7')">$21$ est divisible par $7$</button>
-        </div>
-        <div class="feedback" id="fb-0-2"></div><div class="feedback hint" id="hint-0-2"></div>
-        <div class="solution-box" id="sol-0-2"><h4>Solution</h4>$21 = 7 \times 3 + 0$ → reste $0$ → divisible ✓<br>$17 = 4 \times 4 + 1$ → reste $1$ → pas divisible<br>$13 = 3 \times 4 + 1$ → reste $1$ → pas divisible</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4 : L'opérateur % en Python -->
-  <div class="step-card locked" id="s-0-3">
-    <div class="step-head"><span class="step-tag" id="tag-0-3">Étape 4</span><span class="step-title">L'opérateur <code>%</code> en Python</span><span class="step-check" id="chk-0-3">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        En Python, l'opérateur <code>%</code> calcule exactement le <strong>reste</strong> de la division euclidienne.
-        <div class="concept-box mt-2">
-          <code>17 % 5</code> → <code>2</code>&emsp;·&emsp;<code>21 % 7</code> → <code>0</code>&emsp;·&emsp;<code>13 % 3</code> → <code>1</code>
-        </div>
-        Que vaut <code>24 % 6</code> en Python ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-0-3">
-          <button class="mcq-btn" onclick="checkMCQ(0,3,this,'4')"><code>4</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(0,3,this,'0')"><code>0</code> — car 24 est divisible par 6</button>
-          <button class="mcq-btn" onclick="checkMCQ(0,3,this,'6')"><code>6</code></button>
-        </div>
-        <div class="feedback" id="fb-0-3"></div><div class="feedback hint" id="hint-0-3"></div>
-        <div class="solution-box" id="sol-0-3"><h4>Solution</h4>$24 = 6 \times 4 + 0$. Reste $= 0$, donc <code>24 % 6</code> vaut <code>0</code>.<br>Autrement dit : si <code>n % d == 0</code>, c'est que $n$ est divisible par $d$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5 : Code à compléter -->
-  <div class="step-card locked" id="s-0-4">
-    <div class="step-head"><span class="step-tag" id="tag-0-4">Étape 5</span><span class="step-title">Compléter la fonction <code>est_divisible</code></span><span class="step-check" id="chk-0-4">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Complète les deux trous de la fonction qui teste si <code>n</code> est divisible par <code>d</code>.<br>
-        <span class="small">Trou 1 : l'opérateur de reste — Trou 2 : la valeur à comparer</span>
-      </div>
-      <div class="py-editor">
-        <div class="py-header"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div>divisibilite.py</div>
-        <div class="py-body">
-<span class="py-kw">def</span> <span class="py-fn">est_divisible</span>(n, d):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">if</span> n <input class="py-blank" id="py-0-4-0" placeholder="op" style="width:28px" onkeydown="if(event.key==='Enter')checkPy(0,4)"> d <span class="py-op">==</span> <input class="py-blank" id="py-0-4-1" placeholder="?" style="width:28px" onkeydown="if(event.key==='Enter')checkPy(0,4)">:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> <span class="py-str">True</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">else</span>:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> <span class="py-str">False</span>
-        </div>
-      </div>
-      <div class="answer-zone">
-        <button class="btn btn-primary" onclick="checkPy(0,4)">Valider</button>
-        <div class="feedback" id="fb-0-4"></div><div class="feedback hint" id="hint-0-4"></div>
-        <div class="solution-box" id="sol-0-4"><h4>Solution</h4>Trou 1 : <code>%</code> (opérateur modulo — le reste)<br>Trou 2 : <code>0</code> (divisible = reste nul)<br>Ligne complète : <code>if n % d == 0:</code></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6 : Terminal interactif T1 -->
-  <div class="step-card locked" id="s-0-5">
-    <div class="step-head"><span class="step-tag" id="tag-0-5">Étape 6</span><span class="step-title">Lance ton programme !</span><span class="step-check" id="chk-0-5">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Clique sur <strong>▶ Lancer</strong> pour appeler ta fonction et voir le résultat s'afficher dans le terminal.
-      </div>
-      <div class="terminal">
-        <div class="terminal-header">
-          <div class="terminal-header-left"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div><span>Python 3 — terminal</span></div>
-          <button class="btn-run" onclick="runT1()">▶ Lancer</button>
-        </div>
-        <div class="terminal-body" id="term-0">
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">est_divisible(21, 7)</span><br>
-          <span class="t-result" id="tr-0-0"></span>
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">est_divisible(17, 4)</span><br>
-          <span class="t-result" id="tr-0-1"></span>
-          <span class="t-cursor" id="cur-0"></span>
-        </div>
-      </div>
-      <div class="terminal-note" id="tnote-0" style="display:none"></div>
-      <button class="btn btn-ghost" style="margin-top:.5rem;font-size:.8rem;" onclick="document.getElementById('sol-0-5').classList.add('show');if(window.renderMathInElement)renderMathInElement(document.getElementById('sol-0-5'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})">💡 Voir l'explication</button>
-      <div class="feedback" id="fb-0-5"></div>
-      <div class="solution-box" id="sol-0-5"><h4>Solution</h4><code>21 % 7 == 0</code> → <code>True</code> ✓ (21 est divisible par 7)<br><code>17 % 4 == 1 ≠ 0</code> → <code>False</code> ✓ (17 n'est pas divisible par 4)</div>
-    </div>
-  </div>
-
-  <div class="complete-banner" id="done-0"><span class="emoji">🐍</span><h3>Thème complété !</h3><p>Tu sais utiliser <code>%</code> pour tester la divisibilité en Python.</p></div>
 </div>
-
-<!-- ═══════════════════════════════════════
-     THÈME 2 — FONCTIONS & CALCULS
-════════════════════════════════════════ -->
-<div class="chapter" id="ch-1">
-  <div class="ch-header">
-    <div class="ch-icon" style="background:#f0fdf4;">📈</div>
-    <div class="ch-meta">
-      <div class="ch-num">Thème 2</div>
-      <div class="ch-title">Fonctions &amp; Calculs</div>
-      <div class="ch-desc">Écrire <code>def f(x)</code>, utiliser <code>**</code> et <code>math.sqrt</code></div>
-    </div>
-  </div>
-  <div class="ch-progress" id="prog-1"></div>
-
-  <!-- 1 : Calcul d'image à la main -->
-  <div class="step-card" id="s-1-0">
-    <div class="step-head"><span class="step-tag" id="tag-1-0">Étape 1</span><span class="step-title">Calculer une image à la main</span><span class="step-check" id="chk-1-0">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Soit $f(x) = 2x^2 - 3x + 1$. Calcule $f(3)$ à la main.
-      </div>
-      <div class="answer-zone">
-        <div class="text-row">
-          <input class="ans-input" id="inp-1-0" type="text" placeholder="f(3) = …" onkeydown="if(event.key==='Enter')checkText(1,0)">
-          <button class="btn btn-primary" onclick="checkText(1,0)">Valider</button>
-        </div>
-        <div class="feedback" id="fb-1-0"></div><div class="feedback hint" id="hint-1-0"></div>
-        <div class="solution-box" id="sol-1-0"><h4>Solution</h4>$f(3) = 2 \times 9 - 3 \times 3 + 1 = 18 - 9 + 1 = \mathbf{10}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2 : La puissance en Python avec ** -->
-  <div class="step-card locked" id="s-1-1">
-    <div class="step-head"><span class="step-tag" id="tag-1-1">Étape 2</span><span class="step-title">Les puissances en Python : <code>**</code></span><span class="step-check" id="chk-1-1">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        En Python, on n'écrit <strong>pas</strong> <code>x^2</code>. Le symbole <code>^</code> ne signifie pas « puissance » en Python !<br>
-        À la place, on utilise <code>**</code>.
-        <div class="concept-box mt-2">
-          <code>3**2</code> → <code>9</code>&emsp;·&emsp;<code>2**10</code> → <code>1024</code>&emsp;·&emsp;<code>5**3</code> → <code>125</code>
-        </div>
-        Comment écrit-on $x^2$ en Python ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-1-1">
-          <button class="mcq-btn" onclick="checkMCQ(1,1,this,'n1')"><code>x^2</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(1,1,this,'n3')"><code>pow2(x)</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(1,1,this,'ok')"><code>x**2</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(1,1,this,'n2')"><code>x*x*</code></button>
-        </div>
-        <div class="feedback" id="fb-1-1"></div><div class="feedback hint" id="hint-1-1"></div>
-        <div class="solution-box" id="sol-1-1"><h4>Solution</h4>En Python, $x^2$ s'écrit <code>x**2</code>. Le symbole <code>^</code> existe mais fait autre chose (opération binaire).<br>Note : <code>x*x</code> fonctionne aussi, mais <code>x**2</code> est plus lisible et généralise à toutes les puissances.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3 : Traduire f(x) en Python -->
-  <div class="step-card locked" id="s-1-2">
-    <div class="step-head"><span class="step-tag" id="tag-1-2">Étape 3</span><span class="step-title">Écrire <code>f(x)</code> en Python</span><span class="step-check" id="chk-1-2">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Complète la fonction Python qui calcule $f(x) = 2x^2 - 3x + 1$.<br>
-        <span class="small">Trou : la formule mathématique traduite en Python</span>
-      </div>
-      <div class="py-editor">
-        <div class="py-header"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div>fonction.py</div>
-        <div class="py-body">
-<span class="py-kw">def</span> <span class="py-fn">f</span>(x):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> <input class="py-blank" id="py-1-2-0" placeholder="2*x**2 - …" style="width:200px" onkeydown="if(event.key==='Enter')checkPy(1,2)">
-        </div>
-      </div>
-      <div class="answer-zone">
-        <button class="btn btn-primary" onclick="checkPy(1,2)">Valider</button>
-        <div class="feedback" id="fb-1-2"></div><div class="feedback hint" id="hint-1-2"></div>
-        <div class="solution-box" id="sol-1-2"><h4>Solution</h4><code>return 2*x**2 - 3*x + 1</code><br>Attention : en Python, on écrit toujours <code>2*x</code> (avec le <code>*</code>), pas <code>2x</code>.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4 : math.sqrt -->
-  <div class="step-card locked" id="s-1-3">
-    <div class="step-head"><span class="step-tag" id="tag-1-3">Étape 4</span><span class="step-title">La racine carrée : <code>math.sqrt</code></span><span class="step-check" id="chk-1-3">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Pour calculer une racine carrée, Python a besoin du module <code>math</code>. On l'importe une fois en haut du programme.
-        <div class="concept-box mt-2">
-          <code>import math</code><br>
-          <code>math.sqrt(9)</code> → <code>3.0</code>&emsp;·&emsp;<code>math.sqrt(2)</code> → <code>1.4142...</code>&emsp;·&emsp;<code>math.sqrt(100)</code> → <code>10.0</code>
-        </div>
-        Que retourne <code>math.sqrt(49)</code> ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-1-3">
-          <button class="mcq-btn" onclick="checkMCQ(1,3,this,'49')"><code>49</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(1,3,this,'7')"><code>7.0</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(1,3,this,'erreur')">une erreur</button>
-        </div>
-        <div class="feedback" id="fb-1-3"></div><div class="feedback hint" id="hint-1-3"></div>
-        <div class="solution-box" id="sol-1-3"><h4>Solution</h4>$\sqrt{49} = 7$. Python retourne <code>7.0</code> (un nombre décimal, même quand le résultat est entier).</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5 : Formule de distance -->
-  <div class="step-card locked" id="s-1-4">
-    <div class="step-head"><span class="step-tag" id="tag-1-4">Étape 5</span><span class="step-title">Calculer la distance $AB$ à la main</span><span class="step-check" id="chk-1-4">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Soient $A(1\,;\,2)$ et $B(4\,;\,6)$. Calcule la distance $AB$ à la main.<br>
-        <div class="info-box mt-2">💡 $AB = \sqrt{(x_B - x_A)^2 + (y_B - y_A)^2}$</div>
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-1-4">
-          <button class="mcq-btn" onclick="checkMCQ(1,4,this,'25')">$AB = 25$</button>
-          <button class="mcq-btn" onclick="checkMCQ(1,4,this,'7')">$AB = 7$</button>
-          <button class="mcq-btn" onclick="checkMCQ(1,4,this,'5')">$AB = 5$</button>
-          <button class="mcq-btn" onclick="checkMCQ(1,4,this,'racine7')">$AB = \sqrt{7}$</button>
-        </div>
-        <div class="feedback" id="fb-1-4"></div><div class="feedback hint" id="hint-1-4"></div>
-        <div class="solution-box" id="sol-1-4"><h4>Solution</h4>$AB = \sqrt{(4-1)^2 + (6-2)^2} = \sqrt{9+16} = \sqrt{25} = \mathbf{5}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6 : Code distance -->
-  <div class="step-card locked" id="s-1-5">
-    <div class="step-head"><span class="step-tag" id="tag-1-5">Étape 6</span><span class="step-title">Compléter la fonction <code>distance</code></span><span class="step-check" id="chk-1-5">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Complète les deux trous de la fonction qui calcule $AB$.<br>
-        <span class="small">Trou 1 : le module à importer — Trou 2 : la formule sous la racine (avec <code>**</code>)</span>
-      </div>
-      <div class="py-editor">
-        <div class="py-header"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div>distance.py</div>
-        <div class="py-body">
-<span class="py-kw">import</span> <input class="py-blank" id="py-1-5-0" placeholder="???" style="width:50px" onkeydown="if(event.key==='Enter')checkPy(1,5)"><br><br>
-<span class="py-kw">def</span> <span class="py-fn">distance</span>(xA, yA, xB, yB):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> math.<span class="py-fn">sqrt</span>(<input class="py-blank" id="py-1-5-1" placeholder="(xB-xA)**2 + …" style="width:220px" onkeydown="if(event.key==='Enter')checkPy(1,5)">)
-        </div>
-      </div>
-      <div class="answer-zone">
-        <button class="btn btn-primary" onclick="checkPy(1,5)">Valider</button>
-        <div class="feedback" id="fb-1-5"></div><div class="feedback hint" id="hint-1-5"></div>
-        <div class="solution-box" id="sol-1-5"><h4>Solution</h4>Trou 1 : <code>math</code><br>Trou 2 : <code>(xB-xA)**2 + (yB-yA)**2</code><br>On utilise <code>**2</code> pour élever au carré, et <code>math.sqrt</code> pour la racine.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 7 : Terminal interactif T2 -->
-  <div class="step-card locked" id="s-1-6">
-    <div class="step-head"><span class="step-tag" id="tag-1-6">Étape 7</span><span class="step-title">Lance ton programme !</span><span class="step-check" id="chk-1-6">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Clique sur <strong>▶ Lancer</strong> pour appeler tes deux fonctions et voir les résultats.
-      </div>
-      <div class="terminal">
-        <div class="terminal-header">
-          <div class="terminal-header-left"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div><span>Python 3 — terminal</span></div>
-          <button class="btn-run" onclick="runT2()">▶ Lancer</button>
-        </div>
-        <div class="terminal-body" id="term-1">
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">f(3)</span><br>
-          <span class="t-result" id="tr-1-0"></span>
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">distance(1, 2, 4, 6)</span><br>
-          <span class="t-result" id="tr-1-1"></span>
-          <span class="t-cursor" id="cur-1"></span>
-        </div>
-      </div>
-      <button class="btn btn-ghost" style="margin-top:.5rem;font-size:.8rem;" onclick="document.getElementById('sol-1-6').classList.add('show');if(window.renderMathInElement)renderMathInElement(document.getElementById('sol-1-6'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})">💡 Voir l'explication</button>
-      <div class="feedback" id="fb-1-6"></div>
-      <div class="solution-box" id="sol-1-6"><h4>Solution</h4><code>f(3) = 2×9 - 3×3 + 1 = 10</code><br><code>distance(1,2,4,6) = sqrt((4-1)²+(6-2)²) = sqrt(25) = 5.0</code></div>
-    </div>
-  </div>
-
-  <div class="complete-banner" id="done-1"><span class="emoji">🐍</span><h3>Thème complété !</h3><p>Tu sais utiliser <code>**</code> pour les puissances et <code>math.sqrt</code> pour les racines.</p></div>
-</div>
-
-<!-- ═══════════════════════════════════════
-     THÈME 3 — GÉOMÉTRIE : ALIGNEMENT
-════════════════════════════════════════ -->
-<div class="chapter" id="ch-2">
-  <div class="ch-header">
-    <div class="ch-icon" style="background:#fff7ed;">📐</div>
-    <div class="ch-meta">
-      <div class="ch-num">Thème 3</div>
-      <div class="ch-title">Géométrie analytique</div>
-      <div class="ch-desc">Tester l'alignement de 3 points avec le déterminant</div>
-    </div>
-  </div>
-  <div class="ch-progress" id="prog-2"></div>
-
-  <!-- 1 : Règle générale d'abord -->
-  <div class="step-card" id="s-2-0">
-    <div class="step-head"><span class="step-tag" id="tag-2-0">Étape 1</span><span class="step-title">La condition d'alignement</span><span class="step-check" id="chk-2-0">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Trois points $A$, $B$, $C$ sont alignés si et seulement si le <strong>déterminant</strong> des vecteurs $\overrightarrow{AB}$ et $\overrightarrow{AC}$ est égal à…
-        <div class="info-box mt-2">💡 $\det(\overrightarrow{AB}, \overrightarrow{AC}) = x_{AB} \times y_{AC} - y_{AB} \times x_{AC}$</div>
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-2-0">
-          <button class="mcq-btn" onclick="checkMCQ(2,0,this,'1')">$1$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,0,this,'0')">$0$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,0,this,'pos')">un nombre positif</button>
-        </div>
-        <div class="feedback" id="fb-2-0"></div><div class="feedback hint" id="hint-2-0"></div>
-        <div class="solution-box" id="sol-2-0"><h4>Solution</h4>$A$, $B$, $C$ sont alignés $\Leftrightarrow$ $\det(\overrightarrow{AB}, \overrightarrow{AC}) = \mathbf{0}$.<br>Si le déterminant est non nul, les vecteurs ne sont pas colinéaires et les points ne sont pas alignés.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2 : Calculer le vecteur AB -->
-  <div class="step-card locked" id="s-2-1">
-    <div class="step-head"><span class="step-tag" id="tag-2-1">Étape 2</span><span class="step-title">Calculer $\overrightarrow{AB}$ à la main</span><span class="step-check" id="chk-2-1">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        On prend $A(1\,;\,2)$ et $B(4\,;\,6)$.<br>
-        Les coordonnées du vecteur $\overrightarrow{AB}$ sont $(x_B - x_A \;;\; y_B - y_A)$.<br>
-        Quelles sont les coordonnées de $\overrightarrow{AB}$ ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-2-1">
-          <button class="mcq-btn" onclick="checkMCQ(2,1,this,'n1')">$(4\,;\,6)$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,1,this,'n2')">$(-3\,;\,-4)$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,1,this,'n3')">$(5\,;\,8)$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,1,this,'ok')">$(3\,;\,4)$</button>
-        </div>
-        <div class="feedback" id="fb-2-1"></div><div class="feedback hint" id="hint-2-1"></div>
-        <div class="solution-box" id="sol-2-1"><h4>Solution</h4>$\overrightarrow{AB} = (x_B - x_A \;;\; y_B - y_A) = (4-1 \;;\; 6-2) = \mathbf{(3\,;\,4)}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3 : Calculer le vecteur AC -->
-  <div class="step-card locked" id="s-2-2">
-    <div class="step-head"><span class="step-tag" id="tag-2-2">Étape 3</span><span class="step-title">Calculer $\overrightarrow{AC}$ à la main</span><span class="step-check" id="chk-2-2">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Maintenant avec $C(7\,;\,10)$.<br>
-        Quelles sont les coordonnées de $\overrightarrow{AC}$ ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-2-2">
-          <button class="mcq-btn" onclick="checkMCQ(2,2,this,'n1')">$(7\,;\,10)$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,2,this,'n2')">$(3\,;\,4)$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,2,this,'ok')">$(6\,;\,8)$</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,2,this,'n3')">$(-6\,;\,-8)$</button>
-        </div>
-        <div class="feedback" id="fb-2-2"></div><div class="feedback hint" id="hint-2-2"></div>
-        <div class="solution-box" id="sol-2-2"><h4>Solution</h4>$\overrightarrow{AC} = (x_C - x_A \;;\; y_C - y_A) = (7-1 \;;\; 10-2) = \mathbf{(6\,;\,8)}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4 : Calculer le déterminant -->
-  <div class="step-card locked" id="s-2-3">
-    <div class="step-head"><span class="step-tag" id="tag-2-3">Étape 4</span><span class="step-title">Calculer le déterminant</span><span class="step-check" id="chk-2-3">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Avec $\overrightarrow{AB} = (3\,;\,4)$ et $\overrightarrow{AC} = (6\,;\,8)$, calcule :<br>
-        $\det(\overrightarrow{AB}, \overrightarrow{AC}) = x_{AB} \times y_{AC} - y_{AB} \times x_{AC}$<br>
-        Les points $A$, $B$, $C$ sont-ils alignés ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-2-3">
-          <button class="mcq-btn" onclick="checkMCQ(2,3,this,'n1')">$\det = -2$ → non alignés</button>
-          <button class="mcq-btn" onclick="checkMCQ(2,3,this,'ok')">$\det = 0$ → <strong>alignés</strong></button>
-          <button class="mcq-btn" onclick="checkMCQ(2,3,this,'n2')">$\det = 8$ → non alignés</button>
-        </div>
-        <div class="feedback" id="fb-2-3"></div><div class="feedback hint" id="hint-2-3"></div>
-        <div class="solution-box" id="sol-2-3"><h4>Solution</h4>$\det = 3 \times 8 - 4 \times 6 = 24 - 24 = \mathbf{0}$.<br>Le déterminant est nul → $A$, $B$, $C$ sont <strong>alignés</strong>.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5 : Code avec variables intermédiaires -->
-  <div class="step-card locked" id="s-2-4">
-    <div class="step-head"><span class="step-tag" id="tag-2-4">Étape 5</span><span class="step-title">Traduire en Python, étape par étape</span><span class="step-check" id="chk-2-4">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        On calcule d'abord les coordonnées des vecteurs dans des variables, puis le déterminant.<br>
-        Complète les 4 trous (coordonnées des vecteurs $\overrightarrow{AB}$ et $\overrightarrow{AC}$).
-      </div>
-      <div class="py-editor">
-        <div class="py-header"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div>alignement.py</div>
-        <div class="py-body">
-<span class="py-kw">def</span> <span class="py-fn">alignes</span>(xA, yA, xB, yB, xC, yC):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-cm"># Coordonnées du vecteur AB</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;xAB <span class="py-op">=</span> <input class="py-blank" id="py-2-4-0" placeholder="???" style="width:90px" onkeydown="if(event.key==='Enter')checkPy(2,4)"><br>
-&nbsp;&nbsp;&nbsp;&nbsp;yAB <span class="py-op">=</span> <input class="py-blank" id="py-2-4-1" placeholder="???" style="width:90px" onkeydown="if(event.key==='Enter')checkPy(2,4)"><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-cm"># Coordonnées du vecteur AC</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;xAC <span class="py-op">=</span> <input class="py-blank" id="py-2-4-2" placeholder="???" style="width:90px" onkeydown="if(event.key==='Enter')checkPy(2,4)"><br>
-&nbsp;&nbsp;&nbsp;&nbsp;yAC <span class="py-op">=</span> <input class="py-blank" id="py-2-4-3" placeholder="???" style="width:90px" onkeydown="if(event.key==='Enter')checkPy(2,4)"><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-cm"># Déterminant</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;det <span class="py-op">=</span> xAB <span class="py-op">*</span> yAC <span class="py-op">-</span> yAB <span class="py-op">*</span> xAC<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> det <span class="py-op">==</span> <span class="py-num">0</span>
-        </div>
-      </div>
-      <div class="answer-zone">
-        <button class="btn btn-primary" onclick="checkPy(2,4)">Valider</button>
-        <div class="feedback" id="fb-2-4"></div><div class="feedback hint" id="hint-2-4"></div>
-        <div class="solution-box" id="sol-2-4"><h4>Solution</h4>
-          <code>xAB = xB - xA</code><br>
-          <code>yAB = yB - yA</code><br>
-          <code>xAC = xC - xA</code><br>
-          <code>yAC = yC - yA</code><br>
-          Chaque ligne traduit directement la formule mathématique du vecteur.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6 : Terminal interactif T3 -->
-  <div class="step-card locked" id="s-2-5">
-    <div class="step-head"><span class="step-tag" id="tag-2-5">Étape 6</span><span class="step-title">Lance ton programme !</span><span class="step-check" id="chk-2-5">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Clique sur <strong>▶ Lancer</strong> pour tester ta fonction avec deux triplets de points.
-      </div>
-      <div class="terminal">
-        <div class="terminal-header">
-          <div class="terminal-header-left"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div><span>Python 3 — terminal</span></div>
-          <button class="btn-run" onclick="runT3()">▶ Lancer</button>
-        </div>
-        <div class="terminal-body" id="term-2">
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">alignes(1, 2, 4, 6, 7, 10)</span><br>
-          <span class="t-result" id="tr-2-0"></span>
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">alignes(0, 0, 1, 2, 3, 4)</span><br>
-          <span class="t-result" id="tr-2-1"></span>
-          <span class="t-cursor" id="cur-2"></span>
-        </div>
-      </div>
-      <button class="btn btn-ghost" style="margin-top:.5rem;font-size:.8rem;" onclick="document.getElementById('sol-2-5').classList.add('show');if(window.renderMathInElement)renderMathInElement(document.getElementById('sol-2-5'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})">💡 Voir l'explication</button>
-      <div class="feedback" id="fb-2-5"></div>
-      <div class="solution-box" id="sol-2-5"><h4>Solution</h4>
-        1ᵉʳ appel : $\det = 3\times8 - 4\times6 = 0$ → <code>True</code> (alignés)<br>
-        2ᵉ appel : $\det = 1\times4 - 2\times3 = -2 \neq 0$ → <code>False</code> (non alignés)
-      </div>
-    </div>
-  </div>
-
-  <div class="complete-banner" id="done-2"><span class="emoji">🐍</span><h3>Thème complété !</h3><p>Tu sais calculer un déterminant et tester l'alignement en Python !</p></div>
-</div>
-
-<!-- ═══════════════════════════════════════
-     THÈME 4 — BOUCLES & SEUIL
-════════════════════════════════════════ -->
-<div class="chapter" id="ch-3">
-  <div class="ch-header">
-    <div class="ch-icon" style="background:#f5f3ff;">🔁</div>
-    <div class="ch-meta">
-      <div class="ch-num">Thème 4</div>
-      <div class="ch-title">Boucles &amp; Accumulation</div>
-      <div class="ch-desc">Additionner des nombres avec une boucle <code>for</code></div>
-    </div>
-  </div>
-  <div class="ch-progress" id="prog-3"></div>
-
-  <!-- 1 : Somme à la main -->
-  <div class="step-card" id="s-3-0">
-    <div class="step-head"><span class="step-tag" id="tag-3-0">Étape 1</span><span class="step-title">Calculer une somme à la main</span><span class="step-check" id="chk-3-0">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Calcule à la main $S = 1 + 2 + 3 + 4 + 5$.
-      </div>
-      <div class="answer-zone">
-        <div class="text-row">
-          <input class="ans-input" id="inp-3-0" type="text" placeholder="S = …" onkeydown="if(event.key==='Enter')checkText(3,0)">
-          <button class="btn btn-primary" onclick="checkText(3,0)">Valider</button>
-        </div>
-        <div class="feedback" id="fb-3-0"></div><div class="feedback hint" id="hint-3-0"></div>
-        <div class="solution-box" id="sol-3-0"><h4>Solution</h4>$S = 1+2+3+4+5 = \mathbf{15}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2 : L'idée du compteur -->
-  <div class="step-card locked" id="s-3-1">
-    <div class="step-head"><span class="step-tag" id="tag-3-1">Étape 2</span><span class="step-title">L'idée du compteur</span><span class="step-check" id="chk-3-1">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Quand tu as calculé $1+2+3+4+5$, tu as sûrement fait ça dans la tête :<br>
-        <div class="concept-box mt-2">
-          Commence à $S = 0$<br>
-          Ajoute $1$ → $S = 1$<br>
-          Ajoute $2$ → $S = 3$<br>
-          Ajoute $3$ → $S = 6$<br>
-          Ajoute $4$ → $S = 10$<br>
-          Ajoute $5$ → $S = 15$
-        </div>
-        Avant d'ajouter quoi que ce soit, on démarre toujours $S$ à…
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-3-1">
-          <button class="mcq-btn" onclick="checkMCQ(3,1,this,'1')"><code>1</code> — le premier nombre</button>
-          <button class="mcq-btn" onclick="checkMCQ(3,1,this,'5')"><code>5</code> — le dernier nombre</button>
-          <button class="mcq-btn" onclick="checkMCQ(3,1,this,'0')"><code>0</code> — comme un compteur vide</button>
-        </div>
-        <div class="feedback" id="fb-3-1"></div><div class="feedback hint" id="hint-3-1"></div>
-        <div class="solution-box" id="sol-3-1"><h4>Solution</h4>On démarre à <code>S = 0</code> parce qu'on n'a encore rien ajouté. C'est comme un verre vide avant de le remplir.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3 : range() -->
-  <div class="step-card locked" id="s-3-2">
-    <div class="step-head"><span class="step-tag" id="tag-3-2">Étape 3</span><span class="step-title">La boucle <code>for</code> et <code>range()</code></span><span class="step-check" id="chk-3-2">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        En Python, <code>for i in range(1, 6):</code> fait prendre à <code>i</code> les valeurs $1, 2, 3, 4, 5$ une par une.<br>
-        <div class="concept-box mt-2">
-          <code>range(1, 6)</code> génère : <strong>1, 2, 3, 4, 5</strong>&emsp;(6 est exclu)<br>
-          <code>range(1, 4)</code> génère : <strong>1, 2, 3</strong>&emsp;(4 est exclu)
-        </div>
-        Quelles valeurs génère <code>range(2, 5)</code> ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-3-2">
-          <button class="mcq-btn" onclick="checkMCQ(3,2,this,'2345')">2, 3, 4, 5</button>
-          <button class="mcq-btn" onclick="checkMCQ(3,2,this,'234')">2, 3, 4</button>
-          <button class="mcq-btn" onclick="checkMCQ(3,2,this,'345')">3, 4, 5</button>
-        </div>
-        <div class="feedback" id="fb-3-2"></div><div class="feedback hint" id="hint-3-2"></div>
-        <div class="solution-box" id="sol-3-2"><h4>Solution</h4><code>range(2, 5)</code> génère 2, 3, 4. La borne supérieure (5) est toujours exclue.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4 : Comprendre S += i -->
-  <div class="step-card locked" id="s-3-3">
-    <div class="step-head"><span class="step-tag" id="tag-3-3">Étape 4</span><span class="step-title">Comprendre <code>S += i</code></span><span class="step-check" id="chk-3-3">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        La ligne <code>S += i</code> est un raccourci Python. Elle signifie exactement :<br>
-        <div class="concept-box mt-2">
-          <code>S += i</code>&ensp; est identique à &ensp;<code>S = S + i</code><br><br>
-          Exemple : si <code>S = 3</code> et <code>i = 4</code>, après <code>S += i</code>, <code>S</code> vaut <code>7</code>.
-        </div>
-        Si <code>S = 10</code> et <code>i = 5</code>, que vaut <code>S</code> après <code>S += i</code> ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-3-3">
-          <button class="mcq-btn" onclick="checkMCQ(3,3,this,'5')"><code>5</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(3,3,this,'10')"><code>10</code> — S ne change pas</button>
-          <button class="mcq-btn" onclick="checkMCQ(3,3,this,'15')"><code>15</code></button>
-        </div>
-        <div class="feedback" id="fb-3-3"></div><div class="feedback hint" id="hint-3-3"></div>
-        <div class="solution-box" id="sol-3-3"><h4>Solution</h4><code>S += i</code> signifie <code>S = S + i = 10 + 5 = 15</code>.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5 : Code à compléter (jusqu'à 5) -->
-  <div class="step-card locked" id="s-3-4">
-    <div class="step-head"><span class="step-tag" id="tag-3-4">Étape 5</span><span class="step-title">Compléter la boucle pour additionner 1 à 5</span><span class="step-check" id="chk-3-4">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Complète les deux trous pour que la fonction calcule $1 + 2 + 3 + 4 + 5$.<br>
-        <span class="small">Trou 1 : la valeur de départ de <code>S</code> — Trou 2 : la borne dans <code>range</code> pour inclure 5</span>
-      </div>
-      <div class="py-editor">
-        <div class="py-header"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div>somme.py</div>
-        <div class="py-body">
-<span class="py-kw">def</span> <span class="py-fn">somme_jusqu_a_5</span>():<br>
-&nbsp;&nbsp;&nbsp;&nbsp;S <span class="py-op">=</span> <input class="py-blank" id="py-3-4-0" placeholder="?" style="width:28px" onkeydown="if(event.key==='Enter')checkPy(3,4)"><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">for</span> i <span class="py-kw">in</span> <span class="py-fn">range</span>(<span class="py-num">1</span>, <input class="py-blank" id="py-3-4-1" placeholder="?" style="width:28px" onkeydown="if(event.key==='Enter')checkPy(3,4)">):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S <span class="py-op">+=</span> i &nbsp;<span class="py-cm"># = S = S + i</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> S
-        </div>
-      </div>
-      <div class="answer-zone">
-        <button class="btn btn-primary" onclick="checkPy(3,4)">Valider</button>
-        <div class="feedback" id="fb-3-4"></div><div class="feedback hint" id="hint-3-4"></div>
-        <div class="solution-box" id="sol-3-4"><h4>Solution</h4>Trou 1 : <code>0</code> (le compteur démarre vide)<br>Trou 2 : <code>6</code> (car <code>range(1, 6)</code> génère 1, 2, 3, 4, 5 — 6 est exclu)<br><br>Trace d'exécution : $S=0 \to 1 \to 3 \to 6 \to 10 \to 15$.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 6 : Terminal interactif T4 -->
-  <div class="step-card locked" id="s-3-5">
-    <div class="step-head"><span class="step-tag" id="tag-3-5">Étape 6</span><span class="step-title">Lance ton programme !</span><span class="step-check" id="chk-3-5">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Clique sur <strong>▶ Lancer</strong> pour exécuter ta fonction. Compare le résultat avec celui que tu avais trouvé à la main à l'Étape 1 !
-      </div>
-      <div class="terminal">
-        <div class="terminal-header">
-          <div class="terminal-header-left"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div><span>Python 3 — terminal</span></div>
-          <button class="btn-run" onclick="runT4()">▶ Lancer</button>
-        </div>
-        <div class="terminal-body" id="term-3">
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">somme_jusqu_a_5()</span><br>
-          <span class="t-result" id="tr-3-0"></span>
-          <span class="t-cursor" id="cur-3"></span>
-        </div>
-      </div>
-      <div class="terminal-note" id="tnote-3" style="display:none">🎉 Ton programme donne le même résultat qu'à la main — c'est la preuve qu'il est correct !</div>
-      <button class="btn btn-ghost" style="margin-top:.5rem;font-size:.8rem;" onclick="document.getElementById('sol-3-5').classList.add('show');if(window.renderMathInElement)renderMathInElement(document.getElementById('sol-3-5'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})">💡 Voir l'explication</button>
-      <div class="feedback" id="fb-3-5"></div>
-      <div class="solution-box" id="sol-3-5"><h4>Solution</h4>La boucle additionne 1+2+3+4+5 = <code>15</code>. Même résultat qu'à l'Étape 1 !</div>
-    </div>
-  </div>
-
-  <div class="complete-banner" id="done-3"><span class="emoji">🐍</span><h3>Thème complété !</h3><p>Tu sais construire une boucle <code>for</code> avec un accumulateur en Python !</p></div>
-</div>
-
-<!-- ═══════════════════════════════════════
-     THÈME 5 — PROBABILITÉS & SIMULATION
-════════════════════════════════════════ -->
-<div class="chapter" id="ch-4">
-  <div class="ch-header">
-    <div class="ch-icon" style="background:#fff1f2;">🎲</div>
-    <div class="ch-meta">
-      <div class="ch-num">Thème 5</div>
-      <div class="ch-title">Probabilités &amp; Simulation</div>
-      <div class="ch-desc">Simuler un lancer de dé — <code>import random</code>, <code>randint</code></div>
-    </div>
-  </div>
-  <div class="ch-progress" id="prog-4"></div>
-
-  <div class="step-card" id="s-4-0">
-    <div class="step-head"><span class="step-tag" id="tag-4-0">Étape 1</span><span class="step-title">Probabilité théorique d'un dé</span><span class="step-check" id="chk-4-0">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        On lance un dé équilibré à 6 faces (numérotées 1 à 6). Quelle est la probabilité d'obtenir un nombre <strong>pair</strong> ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-4-0">
-          <button class="mcq-btn" onclick="checkMCQ(4,0,this,'1/6')">$\dfrac{1}{6}$</button>
-          <button class="mcq-btn" onclick="checkMCQ(4,0,this,'1/3')">$\dfrac{1}{3}$</button>
-          <button class="mcq-btn" onclick="checkMCQ(4,0,this,'1/2')">$\dfrac{1}{2}$</button>
-          <button class="mcq-btn" onclick="checkMCQ(4,0,this,'2/3')">$\dfrac{2}{3}$</button>
-        </div>
-        <div class="feedback" id="fb-4-0"></div><div class="feedback hint" id="hint-4-0"></div>
-        <div class="solution-box" id="sol-4-0"><h4>Solution</h4>Issues paires : $\{2, 4, 6\}$ — 3 issues sur 6. $P(\text{pair}) = \dfrac{3}{6} = \dfrac{1}{2}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="step-card locked" id="s-4-1">
-    <div class="step-head"><span class="step-tag" id="tag-4-1">Étape 2</span><span class="step-title">Simuler avec la loi des grands nombres</span><span class="step-check" id="chk-4-1">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Pour estimer une probabilité, on répète l'expérience un grand nombre de fois et on calcule la <strong>fréquence</strong>.<br>
-        En 1000 lancers, on obtient 487 fois un résultat pair. Quelle est la fréquence observée ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-4-1">
-          <button class="mcq-btn" onclick="checkMCQ(4,1,this,'487')">$487$</button>
-          <button class="mcq-btn" onclick="checkMCQ(4,1,this,'0.5')">$0{,}5$ exactement</button>
-          <button class="mcq-btn" onclick="checkMCQ(4,1,this,'0.487')">$0{,}487$</button>
-        </div>
-        <div class="feedback" id="fb-4-1"></div><div class="feedback hint" id="hint-4-1"></div>
-        <div class="solution-box" id="sol-4-1"><h4>Solution</h4>Fréquence $= \dfrac{487}{1000} = 0{,}487$. Proche de $0{,}5$ mais pas exactement (c'est une simulation !).</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="step-card locked" id="s-4-2">
-    <div class="step-head"><span class="step-tag" id="tag-4-2">Étape 3</span><span class="step-title"><code>random.randint</code> : tirer au sort</span><span class="step-check" id="chk-4-2">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        <code>random.randint(a, b)</code> tire un entier au hasard entre $a$ et $b$ <em>inclus les deux bornes</em>.
-        <div class="concept-box mt-2">
-          <code>import random</code><br>
-          <code>random.randint(1, 6)</code> → peut donner 1, 2, 3, 4, 5 ou 6<br>
-          <code>random.randint(0, 1)</code> → peut donner 0 ou 1 (pile ou face)
-        </div>
-        Pour simuler un dé à <strong>10 faces</strong> (numérotées 1 à 10), quelle instruction utiliser ?
-      </div>
-      <div class="answer-zone">
-        <div class="mcq-grid" id="mcq-4-2">
-          <button class="mcq-btn" onclick="checkMCQ(4,2,this,'n1')"><code>random.randint(0, 10)</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(4,2,this,'ok')"><code>random.randint(1, 10)</code></button>
-          <button class="mcq-btn" onclick="checkMCQ(4,2,this,'n2')"><code>random.randint(1, 9)</code></button>
-        </div>
-        <div class="feedback" id="fb-4-2"></div><div class="feedback hint" id="hint-4-2"></div>
-        <div class="solution-box" id="sol-4-2"><h4>Solution</h4><code>random.randint(1, 10)</code> — les deux bornes sont incluses, donc ça tire bien dans $\{1, 2, \ldots, 10\}$.</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="step-card locked" id="s-4-3">
-    <div class="step-head"><span class="step-tag" id="tag-4-3">Étape 4</span><span class="step-title">Compléter la simulation</span><span class="step-check" id="chk-4-3">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Complète les deux trous pour simuler <code>n</code> lancers d'un dé à 6 faces et compter les résultats pairs.<br>
-        <span class="small">Trou 1 : le tirage aléatoire — Trou 2 : tester si <code>de</code> est pair avec <code>%</code></span>
-      </div>
-      <div class="py-editor">
-        <div class="py-header"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div>simulation_de.py</div>
-        <div class="py-body">
-<span class="py-kw">import</span> random<br><br>
-<span class="py-kw">def</span> <span class="py-fn">freq_pair</span>(n):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;compteur <span class="py-op">=</span> <span class="py-num">0</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">for</span> i <span class="py-kw">in</span> <span class="py-fn">range</span>(n):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;de <span class="py-op">=</span> <input class="py-blank" id="py-4-3-0" placeholder="tirage…" style="width:180px" onkeydown="if(event.key==='Enter')checkPy(4,3)"><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">if</span> <input class="py-blank" id="py-4-3-1" placeholder="condition…" style="width:130px" onkeydown="if(event.key==='Enter')checkPy(4,3)">:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;compteur <span class="py-op">+=</span> <span class="py-num">1</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="py-kw">return</span> compteur <span class="py-op">/</span> n
-        </div>
-      </div>
-      <div class="answer-zone">
-        <button class="btn btn-primary" onclick="checkPy(4,3)">Valider</button>
-        <div class="feedback" id="fb-4-3"></div><div class="feedback hint" id="hint-4-3"></div>
-        <div class="solution-box" id="sol-4-3"><h4>Solution</h4>Trou 1 : <code>random.randint(1, 6)</code><br>Trou 2 : <code>de % 2 == 0</code> — on réutilise le <code>%</code> du Thème 1 !</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="step-card locked" id="s-4-4">
-    <div class="step-head"><span class="step-tag" id="tag-4-4">Étape 5</span><span class="step-title">Lance ta simulation !</span><span class="step-check" id="chk-4-4">✓</span></div>
-    <div class="step-body">
-      <div class="step-question">
-        Clique plusieurs fois sur <strong>▶ Lancer</strong>. Observe que le résultat change à chaque fois — et reste toujours proche de <code>0.5</code>.
-      </div>
-      <div class="terminal">
-        <div class="terminal-header">
-          <div class="terminal-header-left"><div class="py-dots"><span class="py-dot r"></span><span class="py-dot y"></span><span class="py-dot g"></span></div><span>Python 3 — terminal</span></div>
-          <button class="btn-run" onclick="runT5()">▶ Lancer</button>
-        </div>
-        <div class="terminal-body" id="term-4">
-          <span class="t-prompt">&gt;&gt;&gt; </span><span class="t-call">freq_pair(1000)</span><br>
-          <div id="tr-4-history"></div>
-          <span class="t-cursor" id="cur-4"></span>
-        </div>
-      </div>
-      <div class="terminal-note" id="tnote-4" style="display:none"></div>
-      <button class="btn btn-ghost" style="margin-top:.5rem;font-size:.8rem;" onclick="document.getElementById('sol-4-4').classList.add('show');if(window.renderMathInElement)renderMathInElement(document.getElementById('sol-4-4'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})">💡 Voir l'explication</button>
-      <div class="feedback" id="fb-4-4"></div>
-      <div class="solution-box" id="sol-4-4"><h4>Solution</h4>Le résultat varie à chaque lancer car les tirages sont aléatoires — c'est normal et attendu.<br>Plus <code>n</code> est grand, plus la fréquence se rapproche de $\frac{1}{2} = 0{,}5$ (loi des grands nombres).</div>
-    </div>
-  </div>
-
-  <div class="complete-banner" id="done-4"><span class="emoji">🎉</span><h3>Exerciseur complété !</h3><p>Tu as maîtrisé les 5 thèmes Python du programme de Seconde. Bravo !</p></div>
-</div>
-
-</main>
-</div>
-
 <script>
-/* ═══════ CONFIG ═══════ */
-const CHAPTERS = [
-  { title:"Parité & Divisibilité",        icon:"🔢", steps:6 },
-  { title:"Fonctions & Calculs",           icon:"📈", steps:7 },
-  { title:"Géométrie — Alignement",        icon:"📐", steps:6 },
-  { title:"Boucles & Accumulation",        icon:"🔁", steps:6 },
-  { title:"Probabilités & Simulation",     icon:"🎲", steps:5 },
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='mel-ex-2nde_ch15_exerciseur3';
+function store(v){try{localStorage.setItem(KEY,JSON.stringify(v));}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return null;}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function paintTheme(){$('themeBtn').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}
+$('themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mathenlarge-theme',t);}catch(e){}paintTheme();};paintTheme();
+
+/* ---------- petites aides d'écriture mathématique (HTML) ---------- */
+const V=s=>`<span class="vec">${s}</span>`;              // vecteur
+const F=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`; // fraction
+const R=s=>`<span class="rad">√<span>${s}</span></span>`;   // racine
+const M=s=>`<span class="m">${s}</span>`;
+const AB=V('AB'),AC=V('AC');
+
+/* ---------- coloration Python ---------- */
+const KW=['def','return','if','else','elif','for','while','in','import','from','and','or','not','True','False','None'];
+const BI=['print','int','float','str','range','sqrt','randint'];
+function hl(code){
+  return code.split('\n').map(line=>{let out='',i=0;
+    while(i<line.length){const r=line.slice(i);let m;
+      if((m=r.match(/^⟦\d+(:\d+)?⟧/))){out+=m[0];i+=m[0].length;continue;}
+      if((m=r.match(/^#.*/))){out+=`<span class="c">${esc(m[0])}</span>`;i+=m[0].length;continue;}
+      if((m=r.match(/^\d+(\.\d+)?/))){out+=`<span class="n">${m[0]}</span>`;i+=m[0].length;continue;}
+      if((m=r.match(/^[A-Za-z_]\w*/))){const w=m[0];out+=KW.includes(w)?`<span class="k">${w}</span>`:BI.includes(w)?`<span class="b">${w}</span>`:w;i+=w.length;continue;}
+      out+=esc(r[0]);i++;}
+    return out;}).join('\n');}
+
+/* ---------- équivalence d'expressions (pour ne pas refuser une écriture juste) ---------- */
+function equiv(expr,ref,vars){
+  const e=expr.replace(/\s+/g,'');
+  const stripped=vars.reduce((s,v)=>s.replace(new RegExp('\\b'+v+'\\b','g'),''),e);
+  if(!/^[0-9+\-*/().]*$/.test(stripped))return false;
+  if(/\d[A-Za-z(]|\)[\w(]/.test(e))return false; // 2x, 2(…) : multiplication implicite → refusée par Python
+  try{const f=Function(...vars,'"use strict";return ('+e+');'),g=Function(...vars,'"use strict";return ('+ref+');');
+    for(let k=0;k<6;k++){const a=vars.map(()=>Math.round(Math.random()*18-9)+0.5*(k%2));const x=f(...a),y=g(...a);
+      if(typeof x!=='number'||!isFinite(x)||Math.abs(x-y)>1e-9*Math.max(1,Math.abs(y)))return false;}
+    return true;}catch(err){return false;}}
+const norm=s=>s.trim().replace(/\s+/g,'');
+
+/* ---------- les 5 thèmes ---------- */
+const TH=[
+{file:'1_parite.py',icon:'🔢',title:'Parité & Divisibilité',desc:'Comprendre et utiliser <code>%</code> (modulo) avec <code>if/else</code>',done:'Tu sais utiliser <code>%</code> pour tester la divisibilité en Python.',
+ steps:[
+  {t:'mcq',title:'Calculer un reste à la main',q:`Effectue la division euclidienne de ${M('17')} par ${M('5')} et donne uniquement le <b>reste</b>.<div class="info">💡 ${M('17 = 5 × <i>q</i> + <i>r</i>')} avec ${M('0 ≤ <i>r</i> &lt; 5')}. Trouve ${M('<i>q</i>')} puis ${M('<i>r</i>')}.</div>`,
+   opts:[['1',M('<i>r</i> = 1')],['3',M('<i>r</i> = 3')],['2',M('<i>r</i> = 2')],['0',M('<i>r</i> = 0')]],ans:'2',
+   hint:`${M('5 × 3 = 15')}. Il reste ${M('17 − 15 = ?')}`,sol:`${M('17 = 5 × 3 + 2')}. Le quotient est ${M('3')} et le reste est <b>2</b>.`},
+  {t:'mcq',title:'Qu\'est-ce que « divisible » veut dire ?',q:`On dit que ${M('<i>n</i>')} est <b>divisible par ${M('<i>d</i>')}</b> quand la division euclidienne de ${M('<i>n</i>')} par ${M('<i>d</i>')} donne un reste égal à…`,
+   opts:[['1',M('1')],['0',M('0')+' — il ne reste rien'],['d',M('<i>d</i>')]],ans:'0',
+   hint:`Si ${M('<i>n</i> = <i>d</i> × <i>q</i>')} (sans reste), que vaut le reste ?`,sol:`${M('<i>n</i>')} est divisible par ${M('<i>d</i>')} signifie exactement que ${M('<i>n</i> = <i>d</i> × <i>q</i>')}, donc le reste est <b>0</b>. Par exemple ${M('15')} est divisible par ${M('5')} car ${M('15 = 5 × 3 + 0')}.`},
+  {t:'mcq',title:'Exercices : divisible ou pas ?',q:'Parmi les propositions suivantes, laquelle est <b>vraie</b> ?',
+   opts:[['17par4',M('17')+' est divisible par '+M('4')],['13par3',M('13')+' est divisible par '+M('3')],['21par7',M('21')+' est divisible par '+M('7')]],ans:'21par7',
+   hint:'Calcule le reste de chaque division. Lequel est nul ?',sol:`${M('21 = 7 × 3 + 0')} → reste ${M('0')} → divisible ✓<br>${M('17 = 4 × 4 + 1')} → reste ${M('1')} → pas divisible<br>${M('13 = 3 × 4 + 1')} → reste ${M('1')} → pas divisible`},
+  {t:'mcq',title:'L\'opérateur <code>%</code> en Python',q:`En Python, l'opérateur <code>%</code> calcule exactement le <b>reste</b> de la division euclidienne.<div class="concept"><code>17 % 5</code> → 2 · <code>21 % 7</code> → 0 · <code>13 % 3</code> → 1</div>Que vaut <code>24 % 6</code> en Python ?`,
+   opts:[['4','<code>4</code>'],['0','<code>0</code> — car 24 est divisible par 6'],['6','<code>6</code>']],ans:'0',
+   hint:`${M('24 = 6 × 4')}. Y a-t-il un reste ?`,sol:`${M('24 = 6 × 4 + 0')}. Reste ${M('= 0')}, donc <code>24 % 6</code> vaut <code>0</code>.<br>Autrement dit : si <code>n % d == 0</code>, c'est que ${M('<i>n</i>')} est divisible par ${M('<i>d</i>')}.`},
+  {t:'py',title:'Compléter la fonction <code>est_divisible</code>',q:'Complète les deux trous de la fonction qui teste si <code>n</code> est divisible par <code>d</code>.<br><small>Trou 1 : l\'opérateur de reste — Trou 2 : la valeur à comparer</small>',file:'divisibilite.py',
+   code:'def est_divisible(n, d):\n    if n ⟦0:44⟧ d == ⟦1:44⟧:\n        return True\n    else:\n        return False',ans:['%','0'],
+   advise:([a,b])=>a==='/'?'<code>/</code> donne le quotient décimal, pas le reste. L\'opérateur reste, c\'est <code>%</code>.':a==='//'?'<code>//</code> donne le quotient entier, pas le reste.':a!=='%'?'Trou 1 : l\'opérateur qui calcule le <b>reste</b>.':b!=='0'?'Trou 2 : « divisible » signifie que le reste vaut…':'',
+   hint:'L\'opérateur reste en Python est <code>%</code>. Divisible signifie reste = <code>0</code>.',sol:'Trou 1 : <code>%</code> (opérateur modulo — le reste)<br>Trou 2 : <code>0</code> (divisible = reste nul)<br>Ligne complète : <code>if n % d == 0:</code>'},
+  {t:'run',title:'Lance ton programme !',q:'Clique sur <b>▶ Lancer</b> pour appeler ta fonction et voir le résultat s\'afficher dans le terminal.',
+   calls:[['est_divisible(21, 7)',()=>'True'],['est_divisible(17, 4)',()=>'False']],okmsg:'<code>True</code> : 21 est divisible par 7. <code>False</code> : 17 ne l\'est pas par 4.',
+   sol:'<code>21 % 7 == 0</code> → <code>True</code> ✓ (21 est divisible par 7)<br><code>17 % 4</code> vaut <code>1</code>, différent de 0 → <code>False</code> ✓ (17 n\'est pas divisible par 4)'}
+ ]},
+{file:'2_fonctions.py',icon:'📈',title:'Fonctions & Calculs',desc:'Écrire <code>def f(x)</code>, utiliser <code>**</code> et <code>math.sqrt</code>',done:'Tu sais utiliser <code>**</code> pour les puissances et <code>math.sqrt</code> pour les racines.',
+ steps:[
+  {t:'text',title:'Calculer une image à la main',q:`Soit ${M('<i>f</i>(<i>x</i>) = 2<i>x</i>² − 3<i>x</i> + 1')}. Calcule ${M('<i>f</i>(3)')} à la main.`,ph:'f(3) = …',ans:'10',strip:/^f\(3\)=/i,
+   hint:`${M('<i>f</i>(3) = 2 × 9 − 3 × 3 + 1')}. Calcule terme par terme.`,sol:`${M('<i>f</i>(3) = 2 × 9 − 3 × 3 + 1 = 18 − 9 + 1 = <b>10</b>')}.`},
+  {t:'mcq',title:'Les puissances en Python : <code>**</code>',q:`En Python, on n'écrit <b>pas</b> <code>x^2</code>. Le symbole <code>^</code> ne signifie pas « puissance » en Python ! À la place, on utilise <code>**</code>.<div class="concept"><code>3**2</code> → 9 · <code>2**10</code> → 1024 · <code>5**3</code> → 125</div>Comment écrit-on ${M('<i>x</i>²')} en Python ?`,
+   opts:[['n1','<code>x^2</code>'],['n3','<code>pow2(x)</code>'],['ok','<code>x**2</code>'],['n2','<code>x*2</code>']],ans:'ok',
+   hint:'Le symbole puissance en Python n\'est pas <code>^</code>. C\'est deux étoiles côte à côte.',sol:'En Python, '+M('<i>x</i>²')+' s\'écrit <code>x**2</code>. Le symbole <code>^</code> existe mais fait autre chose (opération binaire), et <code>x*2</code> est le double de x.<br>Note : <code>x*x</code> fonctionne aussi, mais <code>x**2</code> est plus lisible et généralise à toutes les puissances.'},
+  {t:'py',title:'Écrire <code>f(x)</code> en Python',q:`Complète la fonction Python qui calcule ${M('<i>f</i>(<i>x</i>) = 2<i>x</i>² − 3<i>x</i> + 1')}.<br><small>Trou : la formule mathématique traduite en Python</small>`,file:'fonction.py',
+   code:'def f(x):\n    return ⟦0:220⟧',ans:['2*x**2 - 3*x + 1'],
+   accept:([a])=>[norm(a)===norm('2*x**2 - 3*x + 1')||equiv(a,'2*x**2-3*x+1',['x'])],
+   advise:([a])=>/\^/.test(a)?'En Python, la puissance s\'écrit <code>**</code>, pas <code>^</code>.':/\dx|\d\(/.test(a.replace(/\s/g,''))?'En Python, on écrit toujours <code>2*x</code> (avec le <code>*</code>), jamais <code>2x</code>.':/x²/.test(a)?'Le caractère ² n\'existe pas en Python : écris <code>x**2</code>.':'Relis la formule terme par terme : 2x² puis −3x puis +1.',
+   hint:'Traduis '+M('2<i>x</i>² − 3<i>x</i> + 1')+' : la puissance s\'écrit <code>**</code> et la multiplication <code>*</code>.',sol:'<code>return 2*x**2 - 3*x + 1</code><br>Attention : en Python, on écrit toujours <code>2*x</code> (avec le <code>*</code>), pas <code>2x</code>.'},
+  {t:'mcq',title:'La racine carrée : <code>math.sqrt</code>',q:`Pour calculer une racine carrée, Python a besoin du module <code>math</code>. On l'importe une fois en haut du programme.<div class="concept"><code>import math</code><br><code>math.sqrt(9)</code> → 3.0 · <code>math.sqrt(2)</code> → 1.4142… · <code>math.sqrt(100)</code> → 10.0</div>Que retourne <code>math.sqrt(49)</code> ?`,
+   opts:[['49','<code>49</code>'],['7','<code>7.0</code>'],['erreur','une erreur']],ans:'7',
+   hint:`${R('49')} = ? Quel entier multiplié par lui-même donne 49 ?`,sol:`${M(R('49')+' = 7')}. Python retourne <code>7.0</code> (un nombre décimal, même quand le résultat est entier).`},
+  {t:'mcq',title:'Calculer la distance AB à la main',q:`Soient ${M('<i>A</i>(1 ; 2)')} et ${M('<i>B</i>(4 ; 6)')}. Calcule la distance ${M('<i>AB</i>')} à la main.<div class="info">💡 ${M('<i>AB</i> = '+R('(<i>x<sub>B</sub></i> − <i>x<sub>A</sub></i>)² + (<i>y<sub>B</sub></i> − <i>y<sub>A</sub></i>)²'))}</div>`,
+   opts:[['25',M('<i>AB</i> = 25')],['7',M('<i>AB</i> = 7')],['5',M('<i>AB</i> = 5')],['racine7',M('<i>AB</i> = '+R('7'))]],ans:'5',
+   hint:`${M('<i>AB</i> = '+R('(4 − 1)² + (6 − 2)²')+' = '+R('9 + 16'))}. Simplifie !`,sol:`${M('<i>AB</i> = '+R('(4 − 1)² + (6 − 2)²')+' = '+R('9 + 16')+' = '+R('25')+' = <b>5</b>')}.`},
+  {t:'py',title:'Compléter la fonction <code>distance</code>',q:`Complète les deux trous de la fonction qui calcule ${M('<i>AB</i>')}.<br><small>Trou 1 : le module à importer — Trou 2 : la formule sous la racine (avec <code>**</code>)</small>`,file:'distance.py',
+   code:'import ⟦0:70⟧\n\ndef distance(xA, yA, xB, yB):\n    return math.sqrt(⟦1:240⟧)',ans:['math','(xB-xA)**2 + (yB-yA)**2'],
+   accept:([a,b])=>[a==='math',norm(b)===norm('(xB-xA)**2 + (yB-yA)**2')||equiv(b,'(xB-xA)**2+(yB-yA)**2',['xA','yA','xB','yB'])],
+   advise:([a,b])=>a!=='math'?(a.toLowerCase()==='math'?'Le nom du module s\'écrit en minuscules : <code>math</code>.':'Trou 1 : regarde la ligne <code>return</code> — de quel module vient <code>sqrt</code> ?'):/\^/.test(b)?'La puissance s\'écrit <code>**</code> en Python.':/sqrt/.test(b)?'La racine est déjà écrite (<code>math.sqrt(…)</code>) : le trou ne contient que ce qu\'il y a <i>sous</i> la racine.':/xB-xA\*\*2|xA\*\*2/.test(norm(b))?'Attention aux parenthèses : <code>xB-xA**2</code> n\'élève au carré que xA. Écris <code>(xB-xA)**2</code>.':'Trou 2 : la somme des deux carrés '+M('(<i>x<sub>B</sub></i> − <i>x<sub>A</sub></i>)² + (<i>y<sub>B</sub></i> − <i>y<sub>A</sub></i>)²')+' écrite en Python.',
+   hint:'Trou 1 : le module qui contient sqrt. Trou 2 : '+M('(<i>x<sub>B</sub></i> − <i>x<sub>A</sub></i>)² + (<i>y<sub>B</sub></i> − <i>y<sub>A</sub></i>)²')+' avec <code>**2</code>.',sol:'Trou 1 : <code>math</code><br>Trou 2 : <code>(xB-xA)**2 + (yB-yA)**2</code><br>On utilise <code>**2</code> pour élever au carré, et <code>math.sqrt</code> pour la racine.'},
+  {t:'run',title:'Lance ton programme !',q:'Clique sur <b>▶ Lancer</b> pour appeler tes deux fonctions et voir les résultats.',
+   calls:[['f(3)',()=>String(2*9-3*3+1)],['distance(1, 2, 4, 6)',()=>Math.sqrt(3*3+4*4).toFixed(1)]],okmsg:'<code>f(3) = 10</code> et <code>distance = 5.0</code>.',
+   sol:'<code>f(3) = 2×9 - 3×3 + 1 = 10</code><br><code>distance(1,2,4,6) = sqrt((4-1)²+(6-2)²) = sqrt(25) = 5.0</code>'}
+ ]},
+{file:'3_alignement.py',icon:'📐',title:'Géométrie — Alignement',desc:'Tester l\'alignement de 3 points avec le déterminant',done:'Tu sais calculer un déterminant et tester l\'alignement en Python !',
+ steps:[
+  {t:'mcq',title:'La condition d\'alignement',q:`Trois points ${M('<i>A</i>, <i>B</i>, <i>C</i>')} sont alignés si et seulement si le <b>déterminant</b> des vecteurs ${AB} et ${AC} est égal à…<div class="info">💡 ${M('det('+AB+', '+AC+') = <i>x</i><sub>AB</sub> × <i>y</i><sub>AC</sub> − <i>y</i><sub>AB</sub> × <i>x</i><sub>AC</sub>')}</div>`,
+   opts:[['1',M('1')],['0',M('0')],['pos','un nombre positif']],ans:'0',
+   hint:'Pense à deux vecteurs parallèles : dans ce cas, le « croisement » de leurs coordonnées donne toujours 0.',sol:`${M('<i>A</i>, <i>B</i>, <i>C</i>')} sont alignés ⟺ ${M('det('+AB+', '+AC+') = <b>0</b>')}.<br>Si le déterminant est non nul, les vecteurs ne sont pas colinéaires et les points ne sont pas alignés.`},
+  {t:'mcq',title:'Calculer le vecteur AB à la main',q:`On prend ${M('<i>A</i>(1 ; 2)')} et ${M('<i>B</i>(4 ; 6)')}.<br>Les coordonnées du vecteur ${AB} sont ${M('(<i>x<sub>B</sub></i> − <i>x<sub>A</sub></i> ; <i>y<sub>B</sub></i> − <i>y<sub>A</sub></i>)')}.<br>Quelles sont les coordonnées de ${AB} ?`,
+   opts:[['n1',M('(4 ; 6)')],['n2',M('(−3 ; −4)')],['n3',M('(5 ; 8)')],['ok',M('(3 ; 4)')]],ans:'ok',
+   hint:`${M(AB+' = (<i>x<sub>B</sub></i> − <i>x<sub>A</sub></i> ; <i>y<sub>B</sub></i> − <i>y<sub>A</sub></i>) = (4 − 1 ; 6 − 2)')}.`,sol:`${M(AB+' = (4 − 1 ; 6 − 2) = <b>(3 ; 4)</b>')}.`},
+  {t:'mcq',title:'Calculer le vecteur AC à la main',q:`Maintenant avec ${M('<i>C</i>(7 ; 10)')}.<br>Quelles sont les coordonnées de ${AC} ?`,
+   opts:[['n1',M('(7 ; 10)')],['n2',M('(3 ; 4)')],['ok',M('(6 ; 8)')],['n3',M('(−6 ; −8)')]],ans:'ok',
+   hint:`${M(AC+' = (<i>x<sub>C</sub></i> − <i>x<sub>A</sub></i> ; <i>y<sub>C</sub></i> − <i>y<sub>A</sub></i>) = (7 − 1 ; 10 − 2)')}.`,sol:`${M(AC+' = (7 − 1 ; 10 − 2) = <b>(6 ; 8)</b>')}.`},
+  {t:'mcq',title:'Calculer le déterminant',q:`Avec ${M(AB+' = (3 ; 4)')} et ${M(AC+' = (6 ; 8)')}, calcule :<br>${M('det('+AB+', '+AC+') = <i>x</i><sub>AB</sub> × <i>y</i><sub>AC</sub> − <i>y</i><sub>AB</sub> × <i>x</i><sub>AC</sub>')}<br>Les points ${M('<i>A</i>, <i>B</i>, <i>C</i>')} sont-ils alignés ?`,
+   opts:[['n1',M('det = −2')+' → non alignés'],['ok',M('det = 0')+' → <b>alignés</b>'],['n2',M('det = 8')+' → non alignés']],ans:'ok',
+   hint:`${M('det = 3 × 8 − 4 × 6')}. Calcule chaque produit.`,sol:`${M('det = 3 × 8 − 4 × 6 = 24 − 24 = <b>0</b>')}.<br>Le déterminant est nul → ${M('<i>A</i>, <i>B</i>, <i>C</i>')} sont <b>alignés</b>.`},
+  {t:'py',title:'Traduire en Python, étape par étape',q:`On calcule d'abord les coordonnées des vecteurs dans des variables, puis le déterminant.<br>Complète les 4 trous (coordonnées des vecteurs ${AB} et ${AC}).`,file:'alignement.py',
+   code:'def alignes(xA, yA, xB, yB, xC, yC):\n    # Coordonnées du vecteur AB\n    xAB = ⟦0:100⟧\n    yAB = ⟦1:100⟧\n    # Coordonnées du vecteur AC\n    xAC = ⟦2:100⟧\n    yAC = ⟦3:100⟧\n    # Déterminant\n    det = xAB * yAC - yAB * xAC\n    return det == 0',ans:['xB-xA','yB-yA','xC-xA','yC-yA'],
+   accept:vals=>{const VARS=['xA','yA','xB','yB','xC','yC'];return ['xB-xA','yB-yA','xC-xA','yC-yA'].map((r,k)=>norm(vals[k])===r||equiv(vals[k],r,VARS));},
+   advise:vals=>{const rev=['xA-xB','yA-yB','xA-xC','yA-yC'];if(vals.some((v,k)=>norm(v)===rev[k]))return'Une coordonnée de vecteur, c\'est <b>arrivée moins départ</b> : pour '+AB+', on fait '+M('<i>x<sub>B</sub></i> − <i>x<sub>A</sub></i>')+'.';
+     if(vals.some(v=>/^-?\d+$/.test(norm(v))))return'Écris une formule avec les variables (<code>xB - xA</code>…), pas un nombre : la fonction doit marcher pour <i>tous</i> les points.';
+     return'Pour '+AC+', le point d\'arrivée est '+M('<i>C</i>')+' et le départ est '+M('<i>A</i>')+'.';},
+   hint:'Chaque coordonnée d\'un vecteur = arrivée moins départ. Ex. <code>xAB = xB - xA</code>.',sol:'<code>xAB = xB - xA</code><br><code>yAB = yB - yA</code><br><code>xAC = xC - xA</code><br><code>yAC = yC - yA</code><br>Chaque ligne traduit directement la formule mathématique du vecteur.'},
+  {t:'run',title:'Lance ton programme !',q:'Clique sur <b>▶ Lancer</b> pour tester ta fonction avec deux triplets de points.',
+   calls:[['alignes(1, 2, 4, 6, 7, 10)',()=>String(3*8-4*6===0).replace(/^./,c=>c.toUpperCase())],['alignes(0, 0, 1, 2, 3, 4)',()=>String(1*4-2*3===0).replace(/^./,c=>c.toUpperCase())]],okmsg:'<code>True</code> : A, B, C alignés. <code>False</code> : non alignés.',
+   sol:`1<sup>er</sup> appel : ${M('det = 3 × 8 − 4 × 6 = 0')} → <code>True</code> (alignés)<br>2<sup>e</sup> appel : ${M('det = 1 × 4 − 2 × 3 = −2 ≠ 0')} → <code>False</code> (non alignés)`}
+ ]},
+{file:'4_boucles.py',icon:'🔁',title:'Boucles & Accumulation',desc:'Additionner des nombres avec une boucle <code>for</code>',done:'Tu sais construire une boucle <code>for</code> avec un accumulateur en Python !',
+ steps:[
+  {t:'text',title:'Calculer une somme à la main',q:`Calcule à la main ${M('<i>S</i> = 1 + 2 + 3 + 4 + 5')}.`,ph:'S = …',ans:'15',strip:/^S=/i,
+   hint:`${M('1 + 2 + 3 + 4 + 5')}. Regroupe : ${M('(1 + 5) + (2 + 4) + 3')}.`,sol:`${M('<i>S</i> = 1 + 2 + 3 + 4 + 5 = <b>15</b>')}.`},
+  {t:'mcq',title:'L\'idée du compteur',q:`Quand tu as calculé ${M('1 + 2 + 3 + 4 + 5')}, tu as sûrement fait ça dans la tête :<div class="concept">Commence à S = 0<br>Ajoute 1 → S = 1<br>Ajoute 2 → S = 3<br>Ajoute 3 → S = 6<br>Ajoute 4 → S = 10<br>Ajoute 5 → S = 15</div>Avant d'ajouter quoi que ce soit, on démarre toujours ${M('<i>S</i>')} à…`,
+   opts:[['1','<code>1</code> — le premier nombre'],['5','<code>5</code> — le dernier nombre'],['0','<code>0</code> — comme un compteur vide']],ans:'0',
+   hint:'Avant d\'ajouter quoi que ce soit, combien a-t-on additionné ? Pense au verre vide.',sol:'On démarre à <code>S = 0</code> parce qu\'on n\'a encore rien ajouté. C\'est comme un verre vide avant de le remplir.'},
+  {t:'mcq',title:'La boucle <code>for</code> et <code>range()</code>',q:`En Python, <code>for i in range(1, 6):</code> fait prendre à <code>i</code> les valeurs 1, 2, 3, 4, 5 une par une.<div class="concept"><code>range(1, 6)</code> génère : 1, 2, 3, 4, 5 (6 est exclu)<br><code>range(1, 4)</code> génère : 1, 2, 3 (4 est exclu)</div>Quelles valeurs génère <code>range(2, 5)</code> ?`,
+   opts:[['2345','2, 3, 4, 5'],['234','2, 3, 4'],['345','3, 4, 5']],ans:'234',
+   hint:'<code>range(a, b)</code> génère de <code>a</code> jusqu\'à <code>b-1</code>. La borne du haut est toujours exclue.',sol:'<code>range(2, 5)</code> génère 2, 3, 4. La borne supérieure (5) est toujours exclue.'},
+  {t:'mcq',title:'Comprendre <code>S += i</code>',q:`La ligne <code>S += i</code> est un raccourci Python. Elle signifie exactement :<div class="concept"><code>S += i</code> est identique à <code>S = S + i</code><br>Exemple : si S = 3 et i = 4, après S += i, S vaut 7.</div>Si <code>S = 10</code> et <code>i = 5</code>, que vaut <code>S</code> après <code>S += i</code> ?`,
+   opts:[['5','<code>5</code>'],['10','<code>10</code> — S ne change pas'],['15','<code>15</code>']],ans:'15',
+   hint:'<code>S += i</code> veut dire <code>S = S + i</code>. Remplace et calcule.',sol:'<code>S += i</code> signifie <code>S = S + i = 10 + 5 = 15</code>.'},
+  {t:'py',title:'Compléter la boucle pour additionner 1 à 5',q:`Complète les deux trous pour que la fonction calcule ${M('1 + 2 + 3 + 4 + 5')}.<br><small>Trou 1 : la valeur de départ de <code>S</code> — Trou 2 : la borne dans <code>range</code> pour inclure 5</small>`,file:'somme.py',
+   code:'def somme_jusqu_a_5():\n    S = ⟦0:44⟧\n    for i in range(1, ⟦1:44⟧):\n        S += i   # S = S + i\n    return S',ans:['0','6'],
+   advise:([a,b])=>a!=='0'?(a==='1'?'Si S démarre à 1, le résultat sera 16 : on compterait 1 deux fois. Le compteur démarre <b>vide</b>.':'Trou 1 : au départ, on n\'a encore rien additionné.'):b==='5'?'<code>range(1, 5)</code> s\'arrête à 4 : la borne du haut est <b>exclue</b>. Pour inclure 5, il faut aller une case plus loin.':'Trou 2 : quelle borne faut-il pour que <code>range</code> s\'arrête à 5 inclus ?',
+   hint:'Trou 1 : le compteur démarre vide = 0. Trou 2 : pour inclure 5, la borne doit être 6 (exclue).',sol:`Trou 1 : <code>0</code> (le compteur démarre vide)<br>Trou 2 : <code>6</code> (car <code>range(1, 6)</code> génère 1, 2, 3, 4, 5 — 6 est exclu)<br><br>Trace d'exécution : ${M('<i>S</i> = 0 → 1 → 3 → 6 → 10 → 15')}.`},
+  {t:'run',title:'Lance ton programme !',q:'Clique sur <b>▶ Lancer</b> pour exécuter ta fonction. Compare le résultat avec celui que tu avais trouvé à la main à l\'étape 1 !',
+   calls:[['somme_jusqu_a_5()',()=>{let S=0;for(let i=1;i<6;i++)S+=i;return String(S);}]],okmsg:'Résultat : <code>15</code> — identique à ton calcul à la main !',note:'🎉 Ton programme donne le même résultat qu\'à la main — c\'est la preuve qu\'il est correct !',
+   sol:'La boucle additionne 1+2+3+4+5 = <code>15</code>. Même résultat qu\'à l\'étape 1 !'}
+ ]},
+{file:'5_simulation.py',icon:'🎲',title:'Probabilités & Simulation',desc:'Simuler un lancer de dé — <code>import random</code>, <code>randint</code>',done:'Tu as maîtrisé les 5 thèmes Python du programme de Seconde. Bravo !',
+ steps:[
+  {t:'mcq',title:'Probabilité théorique d\'un dé',q:'On lance un dé équilibré à 6 faces (numérotées 1 à 6). Quelle est la probabilité d\'obtenir un nombre <b>pair</b> ?',
+   opts:[['1/6',F(1,6)],['1/3',F(1,3)],['1/2',F(1,2)],['2/3',F(2,3)]],ans:'1/2',
+   hint:'Les faces paires sont {2 ; 4 ; 6}. Combien sur 6 ?',sol:`Issues paires : {2 ; 4 ; 6} — 3 issues sur 6. ${M('<i>P</i>(pair) = '+F(3,6)+' = '+F(1,2))}.`},
+  {t:'mcq',title:'Simuler avec la loi des grands nombres',q:'Pour estimer une probabilité, on répète l\'expérience un grand nombre de fois et on calcule la <b>fréquence</b>.<br>En 1000 lancers, on obtient 487 fois un résultat pair. Quelle est la fréquence observée ?',
+   opts:[['487',M('487')],['0.5',M('0,5')+' exactement'],['0.487',M('0,487')]],ans:'0.487',
+   hint:'Fréquence = nombre de succès ÷ nombre total d\'essais.',sol:`Fréquence ${M('= '+F(487,1000)+' = 0,487')}. Proche de ${M('0,5')} mais pas exactement (c'est une simulation !).`},
+  {t:'mcq',title:'<code>random.randint</code> : tirer au sort',q:`<code>random.randint(a, b)</code> tire un entier au hasard entre <code>a</code> et <code>b</code>, <i>les deux bornes incluses</i>.<div class="concept"><code>import random</code><br><code>random.randint(1, 6)</code> → peut donner 1, 2, 3, 4, 5 ou 6<br><code>random.randint(0, 1)</code> → peut donner 0 ou 1 (pile ou face)</div>Pour simuler un dé à <b>10 faces</b> (numérotées 1 à 10), quelle instruction utiliser ?`,
+   opts:[['n1','<code>random.randint(0, 10)</code>'],['ok','<code>random.randint(1, 10)</code>'],['n2','<code>random.randint(1, 9)</code>']],ans:'ok',
+   hint:'Les deux bornes sont incluses. Pour les faces 1 à 10, il faut <code>randint(1, 10)</code>.',sol:'<code>random.randint(1, 10)</code> — les deux bornes sont incluses, donc ça tire bien dans {1 ; 2 ; … ; 10}.'},
+  {t:'py',title:'Compléter la simulation',q:'Complète les deux trous pour simuler <code>n</code> lancers d\'un dé à 6 faces et compter les résultats pairs.<br><small>Trou 1 : le tirage aléatoire — Trou 2 : tester si <code>de</code> est pair avec <code>%</code></small>',file:'simulation.py',
+   code:'import random\n\ndef freq_pair(n):\n    compteur = 0\n    for i in range(n):\n        de = ⟦0:200⟧\n        if ⟦1:150⟧:\n            compteur += 1\n    return compteur / n',ans:['random.randint(1, 6)','de % 2 == 0'],
+   accept:([a,b])=>[norm(a)==='random.randint(1,6)',['de%2==0','0==de%2'].includes(norm(b))],
+   advise:([a,b])=>{const A=norm(a),B=norm(b);
+     if(A!=='random.randint(1,6)'){if(A==='randint(1,6)')return'On a écrit <code>import random</code> : il faut préciser le module, <code>random.randint(…)</code>.';
+       const m=A.match(/^random\.randint\((-?\d+),(-?\d+)\)$/);if(m)return m[1]!=='1'?'Un dé à 6 faces commence à 1 : la première borne doit être 1.':'Les deux bornes sont <b>incluses</b> : pour aller jusqu\'à 6, la seconde borne est 6.';
+       return'Trou 1 : un tirage d\'entier entre 1 et 6 avec <code>random.randint</code>.';}
+     if(/^de%2=0$/.test(B))return'Pour <b>comparer</b>, on écrit <code>==</code> (deux signes égal). Un seul <code>=</code>, c\'est l\'affectation.';
+     if(B==='de%2==1')return'Avec <code>== 1</code>, tu comptes les résultats <b>impairs</b>.';
+     if(/de\/2|de\/\/2/.test(B))return'Pour tester la parité, on regarde le <b>reste</b> de la division par 2 : opérateur <code>%</code> (comme au thème 1).';
+     return'Trou 2 : « de est pair » se traduit par « le reste de de par 2 vaut 0 ».';},
+   hint:'Trou 1 : tirer un dé à 6 faces. Trou 2 : tester si le résultat est pair (thème 1 !).',sol:'Trou 1 : <code>random.randint(1, 6)</code><br>Trou 2 : <code>de % 2 == 0</code> — on réutilise le <code>%</code> du thème 1 !'},
+  {t:'run',title:'Lance ta simulation !',q:'Clique <b>plusieurs fois</b> sur <b>▶ Lancer</b>. Observe que le résultat change à chaque fois — et reste toujours proche de <code>0.5</code>.',
+   calls:[['freq_pair(1000)',()=>{let c=0;for(let i=0;i<1000;i++){if((Math.floor(Math.random()*6)+1)%2===0)c++;}return String(c/1000);}]],repeat:3,
+   note:'💡 Tu observes que le résultat change à chaque fois, mais reste toujours proche de 0,5 — c\'est la loi des grands nombres !',
+   sol:`Le résultat varie à chaque lancer car les tirages sont aléatoires — c'est normal et attendu.<br>Plus <code>n</code> est grand, plus la fréquence se rapproche de ${M(F(1,2)+' = 0,5')} (loi des grands nombres).`}
+ ]}
 ];
 
-const DATA = {
-  mcq: {
-    /* Thème 1 */
-    "0-0":{ ans:"2",    hint:"$17 = 5 \\times 3 = 15$. Il reste $17 - 15 = ?$" },
-    "0-1":{ ans:"0",    hint:"Si $n = d \\times q$ (sans reste), que vaut le reste ?" },
-    "0-2":{ ans:"21par7", hint:"Calcule le reste de chaque division. Lequel est nul ?" },
-    "0-3":{ ans:"0",    hint:"$24 = 6 \\times 4$. Y a-t-il un reste ?" },
+/* ---------- état ---------- */
+const saved=load()||{};
+const prog=TH.map((t,i)=>Math.min(t.steps.length,(saved.prog&&saved.prog[i])||0)); // nb d'étapes validées
+let best=saved.best||0;
+const att={};let view='readme';let runs={};
+const themeDone=i=>prog[i]>=TH[i].steps.length;
+const nDone=()=>TH.filter((_,i)=>themeDone(i)).length;
+function save(){best=Math.max(best,nDone());store({prog,best});}
+function score(){$('scoreTop').textContent=`🐍 ${nDone()} / 5`;$('scoreTop').title='Thèmes complétés';}
 
-    /* Thème 2 */
-    "1-1":{ ans:"ok",   hint:"Le symbole puissance en Python n'est pas <code>^</code>. C'est deux étoiles côte à côte." },
-    "1-3":{ ans:"7",    hint:"$\\sqrt{49} = ?$ Quel entier multiplié par lui-même donne 49 ?" },
-    "1-4":{ ans:"5",    hint:"$AB = \\sqrt{(4-1)^2 + (6-2)^2} = \\sqrt{9 + 16}$. Simplifie !" },
+/* ---------- explorateur ---------- */
+function renderExplorer(){
+  let h='<div class="hd">Explorateur</div><div class="folder">▾ 📁 tuteur_python/</div>';
+  h+=`<button type="button" data-v="readme" class="${view==='readme'?'on':''}"><span>📄</span><span class="fi">README.md</span></button>`;
+  TH.forEach((t,i)=>{const d=themeDone(i);
+    h+=`<button type="button" data-v="${i}" class="${view===i?'on':''} ${d?'ok':''}" aria-label="Thème ${i+1} : ${t.title}"><span>${t.icon}</span><span class="fi">${t.file}</span><span class="cnt">${d?'✓':prog[i]+'/'+t.steps.length}</span></button><div class="meter"><i style="width:${Math.round(prog[i]/t.steps.length*100)}%"></i></div>`;});
+  h+=`<button type="button" data-v="bilan" class="${view==='bilan'?'on':''}"><span>📊</span><span class="fi">bilan.txt</span></button>`;
+  $('explorer').innerHTML=h;
+  $('explorer').querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;open(v==='readme'||v==='bilan'?v:+v);});
+  const on=$('explorer').querySelector('.on');if(on&&on.scrollIntoView&&innerWidth<=760)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  score();}
+function renderTabs(name){$('tabs').innerHTML=`<span class="on">${name}</span>`+(name!=='README.md'?'<span class="off">README.md</span>':'');}
+function open(v){view=v;runs={};renderExplorer();
+  if(v==='readme')renderReadme();else if(v==='bilan')renderBilan();else renderTheme(v);
+  const ed=$('editor');if(ed.getBoundingClientRect().top<0)ed.scrollIntoView();}
 
-    /* Thème 3 */
-    "2-0":{ ans:"0",    hint:"Pense à deux vecteurs parallèles : dans ce cas, le « croisement » de leurs coordonnées donne toujours 0." },
-    "2-1":{ ans:"ok",   hint:"$\\overrightarrow{AB} = (x_B - x_A \\;; y_B - y_A) = (4-1 \\;; 6-2)$." },
-    "2-2":{ ans:"ok",   hint:"$\\overrightarrow{AC} = (x_C - x_A \\;; y_C - y_A) = (7-1 \\;; 10-2)$." },
-    "2-3":{ ans:"ok",   hint:"$\\det = 3 \\times 8 - 4 \\times 6$. Calcule chaque produit." },
+/* ---------- README (accueil) ---------- */
+function renderReadme(){renderTabs('README.md');
+  $('editor').innerHTML=`<div class="md"><h1><span class="acc">#</span> Tuteur Python — Seconde</h1>
+   <p>Cinq fichiers, cinq thèmes de maths que l'on traduit en Python. Dans chaque fichier, les <b>cellules</b> se débloquent une par une : on calcule d'abord <b>à la main</b>, on comprend l'outil Python, on complète le code, puis on <b>lance</b> le programme.</p>
+   <h3>## Les fichiers</h3>
+   <div class="map">${TH.map((t,i)=>`<button type="button" data-i="${i}" class="${themeDone(i)?'ok':''}"><span class="ic">${t.icon}</span><span><span class="t">${i+1}. ${t.title}</span><br><span class="d">${t.desc}</span></span><span class="c">${themeDone(i)?'✓ fini':prog[i]+' / '+t.steps.length}</span></button>`).join('')}</div>
+   <h3>## Comment ça marche</h3>
+   <ul><li>Essais illimités. Après une erreur, un <b>💡 indice</b> s'affiche ; après deux erreurs, la <b>solution</b>.</li>
+   <li>Le score compte les <b>thèmes complétés</b> (sur 5). Ta progression est gardée sur cet appareil.</li>
+   <li>Pour écrire un nombre décimal en Python, on utilise un point : <code>3.14</code>.</li></ul>
+   <div class="nav"><button class="btn ghost" type="button" id="rst">↺ Effacer ma progression</button><button class="btn" type="button" id="go">▶ Ouvrir ${TH[firstTodo()].file}</button></div></div>`;
+  $('editor').querySelectorAll('.map button').forEach(b=>b.onclick=()=>open(+b.dataset.i));
+  $('go').onclick=()=>open(firstTodo());
+  $('rst').onclick=()=>{if(!confirm('Effacer toute ta progression ?'))return;prog.fill(0);save();open('readme');};}
+function firstTodo(){const i=TH.findIndex((_,k)=>!themeDone(k));return i<0?0:i;}
 
-    /* Thème 4 */
-    "3-1":{ ans:"0",    hint:"Avant d'ajouter quoi que ce soit, combien a-t-on additionné ? Pense au verre vide." },
-    "3-2":{ ans:"234",  hint:"<code>range(a, b)</code> génère de <code>a</code> jusqu'à <code>b-1</code>. La borne du haut est toujours exclue." },
-    "3-3":{ ans:"15",   hint:"<code>S += i</code> veut dire <code>S = S + i</code>. Remplace et calcule." },
+/* ---------- un thème ---------- */
+function renderTheme(ci){const t=TH[ci];renderTabs(t.file);
+  let h=`<div class="thead"><span class="ic">${t.icon}</span><div><div class="num">Thème ${ci+1}</div><h2>${t.title}</h2><p>${t.desc}</p></div></div>
+   <div class="sdots" aria-label="Étapes">${t.steps.map((_,s)=>`<i class="${s<prog[ci]?'done':s===prog[ci]?'now':''}">${s+1}</i>`).join('')}</div>`;
+  t.steps.forEach((s,si)=>{const st=si<prog[ci]?'done':si===prog[ci]?'now':'locked';
+    h+=`<div class="cell ${st}" id="cell_${si}"><div class="gut">In [${st==='locked'?' ':si+1}]:</div><div class="cb"><div class="ct">Étape ${si+1} · ${s.title}${st==='done'?'<span class="v">✓ Validé</span>':''}</div>`;
+    if(st==='locked')h+=`<p>🔒 Valide l'étape ${si} pour déverrouiller cette cellule.</p>`;
+    else h+=`<div class="q">${s.q}</div><div id="w_${si}"></div>`;
+    h+='</div></div>';});
+  if(themeDone(ci))h+=`<div class="banner"><b>🐍 Thème complété !</b>${t.done}</div>`;
+  h+=`<div class="nav">${ci>0?`<button class="btn ghost" type="button" id="prv">← ${TH[ci-1].file}</button>`:'<span></span>'}${ci<TH.length-1?`<button class="btn" type="button" id="nxt">${TH[ci+1].file} →</button>`:`<button class="btn" type="button" id="nxt">📊 bilan.txt →</button>`}</div>`;
+  $('editor').innerHTML=h;
+  t.steps.forEach((s,si)=>{if(si<=prog[ci])mount(ci,si,s,si<prog[ci]);});
+  if($('prv'))$('prv').onclick=()=>open(ci-1);
+  $('nxt').onclick=()=>open(ci<TH.length-1?ci+1:'bilan');}
 
-    /* Thème 5 */
-    "4-0":{ ans:"1/2",  hint:"Les faces paires sont $\\{2, 4, 6\\}$. Combien sur 6 ?" },
-    "4-1":{ ans:"0.487",hint:"Fréquence = nombre de succès ÷ nombre total d'essais." },
-    "4-2":{ ans:"ok",   hint:"Les deux bornes sont incluses. Pour les faces 1 à 10, il faut <code>randint(1, 10)</code>." },
+function validate(ci,si,msg){
+  if(prog[ci]!==si)return;
+  prog[ci]=si+1;save();
+  const wasLast=themeDone(ci);
+  // on redessine en gardant le défilement : la cellule suivante s'ouvre
+  const y=scrollY;renderTheme(ci);renderExplorer();scrollTo(0,y);
+  const fb=$('fb_'+si);if(fb&&msg){fb.className='fb show ok';fb.innerHTML=msg;}
+  const nx=$('cell_'+(si+1));if(nx&&!matchMedia('(prefers-reduced-motion: reduce)').matches)nx.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(wasLast&&nDone()===5)setTimeout(()=>open('bilan'),900);}
 
-  },
-  text: {
-    "1-0":{ ans:"10", hint:"$f(3) = 2 \\times 9 - 3 \\times 3 + 1$. Calcule terme par terme." },
-    "3-0":{ ans:"15", hint:"$1+2+3+4+5$. Regroupe : $(1+5)+(2+4)+3$." },
-  },
-  py: {
-    "0-4":{ ids:["py-0-4-0","py-0-4-1"], ans:["%","0"],
-            hint:"L'opérateur reste en Python est <code>%</code>. Divisible signifie reste = <code>0</code>." },
-    "1-2":{ ids:["py-1-2-0"], ans:["2*x**2 - 3*x + 1"],
-            hint:"Traduis $2x^2-3x+1$ : la puissance s'écrit <code>**</code> et la multiplication <code>*</code>." },
-    "1-5":{ ids:["py-1-5-0","py-1-5-1"], ans:["math","(xB-xA)**2 + (yB-yA)**2"],
-            hint:"Trou 1 : le module qui contient sqrt. Trou 2 : $(x_B-x_A)^2 + (y_B-y_A)^2$ avec <code>**2</code>." },
-    "2-4":{ ids:["py-2-4-0","py-2-4-1","py-2-4-2","py-2-4-3"],
-            ans:["xB-xA","yB-yA","xC-xA","yC-yA"],
-            hint:"Chaque coordonnée d'un vecteur = arrivée moins départ. Ex. <code>xAB = xB - xA</code>." },
-    "3-4":{ ids:["py-3-4-0","py-3-4-1"], ans:["0","6"],
-            hint:"Trou 1 : le compteur démarre vide = 0. Trou 2 : pour inclure 5, la borne doit être 6 (exclue)." },
-    "4-3":{ ids:["py-4-3-0","py-4-3-1"], ans:["random.randint(1, 6)","de % 2 == 0"],
-            hint:"Trou 1 : tirer un dé à 6 faces. Trou 2 : tester si le résultat est pair (Thème 1 !)." },
-  }
-};
+function failMsg(key,ci,si,s,extra){
+  const n=att[key]=(att[key]||0)+1;
+  let h=`❌ ${s.t==='text'?'Incorrect. Vérifie ton calcul.':s.t==='py'?'Pas encore. Vérifie les cases en rouge.':'Pas tout à fait. Réessaie !'}`;
+  if(extra)h+=`<span class="x">${extra}</span>`;
+  const fb=$('fb_'+si);fb.className='fb show ko';fb.innerHTML=h;
+  const hb=$('hint_'+si);if(n>=1){hb.className='fb show hint';hb.innerHTML='<b>💡 Indice :</b> '+s.hint;}
+  if(n>=2)$('sol_'+si).classList.remove('hidden');}
 
-/* ═══════ ÉTAT ═══════ */
-const state = {};
-CHAPTERS.forEach((_,ci) => { state[ci] = { steps: Array(CHAPTERS[ci].steps).fill(false), done:false }; });
-const attempts = {};
-let activeChapter = 0;
-
-/* ═══════ NAV ═══════ */
-function buildNav(){
-  const list = document.getElementById('navList');
-  CHAPTERS.forEach((ch,i)=>{
-    const div = document.createElement('div');
-    div.className='nav-item'; div.id='nav-'+i;
-    div.innerHTML=`<span class="nav-num" id="navnum-${i}">${i+1}</span><span class="nav-label">${ch.icon} ${ch.title}</span>`;
-    div.addEventListener('click',()=>activateChapter(i));
-    list.appendChild(div);
-  });
+function mount(ci,si,s,done){
+  const w=$('w_'+si),key=ci+'-'+si;
+  const tail=`<div class="fb" id="fb_${si}"></div><div class="fb" id="hint_${si}"></div><div class="sol ${done?'':'hidden'}" id="sol_${si}"><h4>Solution</h4>${s.sol}</div>`;
+  if(s.t==='mcq'){
+    w.innerHTML=`<div class="mgrid">${s.opts.map(([v,l])=>`<button type="button" data-v="${v}" ${done?'disabled':''} class="${done&&v===s.ans?'good':''}">${l}</button>`).join('')}</div>`+tail;
+    if(done)return;
+    w.querySelectorAll('.mgrid button').forEach(b=>b.onclick=()=>{
+      if(b.dataset.v===s.ans){b.classList.add('good');validate(ci,si,'✅ <b>Excellent !</b> Bonne réponse.');}
+      else{b.classList.add('bad');b.disabled=true;failMsg(key,ci,si,s);}});}
+  else if(s.t==='text'){
+    w.innerHTML=`<div class="trow"><input type="text" id="in_${si}" placeholder="${s.ph}" inputmode="decimal" autocomplete="off" aria-label="Ta réponse" ${done?`value="${s.ans}" disabled class="good"`:''}><button class="btn" type="button" id="ok_${si}" ${done?'disabled':''}>Valider</button></div>`+tail;
+    if(done)return;
+    const inp=$('in_'+si);
+    const go=()=>{let v=inp.value.trim().replace(/\s+/g,'').replace(/−/g,'-');v=v.replace(s.strip,'').replace(',','.');
+      if(!v){inp.focus();return;}
+      if(v===s.ans){validate(ci,si,'✅ <b>Parfait !</b> C\'est la bonne réponse.');}
+      else{inp.classList.add('bad');failMsg(key,ci,si,s,/^-?\d+(\.\d+)?$/.test(v)?'':'Écris seulement un nombre.');}};
+    $('ok_'+si).onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};inp.oninput=()=>inp.classList.remove('bad');}
+  else if(s.t==='py'){
+    const code=hl(s.code).replace(/⟦(\d+)(?::(\d+))?⟧/g,(m,k,wd)=>`<input class="fill" id="py_${si}_${k}" style="width:${wd||60}px" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Trou ${+k+1}" ${done?`value="${esc(s.ans[k])}" disabled`:''}>`);
+    w.innerHTML=`<div class="code"><span class="fn">${s.file}</span><pre>${code}</pre></div><div class="actions"><button class="btn" type="button" id="ok_${si}" ${done?'disabled':''}>▶ Valider</button></div>`+tail;
+    const ins=[...w.querySelectorAll('input.fill')];
+    if(done){ins.forEach(i=>i.classList.add('good'));return;}
+    ins.forEach(i=>{i.addEventListener('input',()=>{i.style.width=Math.max(parseInt(i.style.width)||40,i.value.length*10+22)+'px';i.classList.remove('bad');});i.addEventListener('keydown',e=>{if(e.key==='Enter')go();});});
+    function go(){const vals=ins.map(i=>i.value.trim());
+      if(vals.some(v=>!v)){const fb=$('fb_'+si);fb.className='fb show ko';fb.innerHTML='Complète tous les trous avant de valider.';return;}
+      const oks=s.accept?s.accept(vals):vals.map((v,k)=>norm(v)===norm(s.ans[k]));
+      ins.forEach((i,k)=>{i.classList.toggle('good',oks[k]);i.classList.toggle('bad',!oks[k]);});
+      if(oks.every(Boolean))validate(ci,si,'✅ <b>Bravo !</b> Ton code est correct.');
+      else failMsg(key,ci,si,s,s.advise?s.advise(vals):'');}
+    $('ok_'+si).onclick=go;}
+  else if(s.t==='run'){
+    const rep=s.repeat||1;
+    w.innerHTML=`<div class="code term"><div class="tb"><span>Python 3 — terminal</span><span class="sp"></span><button class="run" type="button" id="run_${si}">▶ Lancer</button></div><div class="tbody" id="tb_${si}">${done?runLines(s,true):s.calls.map(c=>`<div><span class="pr">&gt;&gt;&gt;</span> ${esc(c[0])}</div>`).join('')+'<span class="cursor"></span>'}</div></div>
+      <div class="note ${done&&s.note?'':'hidden'}" id="note_${si}">${s.note||''}</div>
+      <div class="actions"><button class="btn ghost" type="button" id="ex_${si}">💡 Voir l'explication</button>${rep>1?`<span class="legend" id="rc_${si}">${done?'':'Lancements : 0 / '+rep}</span>`:''}</div>`+tail;
+    $('ex_'+si).onclick=()=>$('sol_'+si).classList.remove('hidden');
+    $('run_'+si).onclick=()=>{
+      runs[si]=(runs[si]||0)+1;const tb=$('tb_'+si);
+      if(rep===1||done){tb.innerHTML=runLines(s);}
+      else{if(runs[si]===1)tb.innerHTML='';const c=s.calls[0];tb.insertAdjacentHTML('beforeend',`<div><span class="pr">&gt;&gt;&gt;</span> ${esc(c[0])}</div><div class="res">${c[1]()}</div>`);}
+      if(done)return;
+      if(rep>1){$('rc_'+si).textContent=`Lancements : ${Math.min(runs[si],rep)} / ${rep}`;
+        const fb=$('fb_'+si);
+        if(runs[si]<rep){fb.className='fb show ok';fb.innerHTML='✅ <b>Simulation lancée !</b> Relance plusieurs fois pour voir le résultat changer.';}
+        else if(runs[si]===rep){$('note_'+si).classList.remove('hidden');const keep=tb.innerHTML;setTimeout(()=>{validate(ci,si,'✅ <b>Simulation terminée !</b> '+s.note.replace('💡 ',''));const t2=$('tb_'+si);if(t2)t2.innerHTML=keep;},500);}
+        return;}
+      if(s.note)$('note_'+si).classList.remove('hidden');
+      setTimeout(()=>validate(ci,si,'✅ <b>Programme exécuté !</b> '+s.okmsg),400);};}
 }
+function runLines(s,stat){return s.calls.map(c=>{const r=stat&&s.repeat?'…':c[1]();return `<div><span class="pr">&gt;&gt;&gt;</span> ${esc(c[0])}</div><div class="res ${r==='False'?'f':''}">${r}</div>`;}).join('');}
 
-function buildProgress(ci){
-  const wrap = document.getElementById('prog-'+ci);
-  if(!wrap) return;
-  wrap.innerHTML='';
-  for(let s=0;s<CHAPTERS[ci].steps;s++){
-    const dot=document.createElement('div');
-    dot.className='ch-step-dot'; dot.id=`pdot-${ci}-${s}`; dot.textContent=s+1;
-    wrap.appendChild(dot);
-  }
-  updateDots(ci);
-}
+/* ---------- bilan ---------- */
+function renderBilan(){renderTabs('bilan.txt');const n=nDone();save();
+  $('editor').innerHTML=`<h2><span class="acc">#</span> Bilan</h2><div class="score">${n} / 5</div>
+   <p style="text-align:center;color:var(--ink2)">thèmes complétés${best>n?` · ton record : ${best} / 5`:''}. ${n===5?'Bravo, tu as terminé le tuteur ! 🐍🏆':n>=3?'Très bien, continue !':'Chaque fichier se fait étape par étape : ouvre le suivant.'}</p>
+   <div class="map">${TH.map((t,i)=>`<button type="button" data-i="${i}" class="${themeDone(i)?'ok':''}"><span class="ic">${t.icon}</span><span><span class="t">${t.file}</span><br><span class="d">${t.title}</span></span><span class="c">${themeDone(i)?'✓ complété':prog[i]+' / '+t.steps.length+' étapes'}</span></button>`).join('')}</div>`;
+  $('editor').querySelectorAll('.map button').forEach(b=>b.onclick=()=>open(+b.dataset.i));}
 
-function updateDots(ci){
-  for(let s=0;s<CHAPTERS[ci].steps;s++){
-    const d=document.getElementById(`pdot-${ci}-${s}`);
-    if(!d) continue;
-    d.className='ch-step-dot';
-    if(state[ci].steps[s]) d.classList.add('done');
-    else if(s===0||state[ci].steps[s-1]) d.classList.add('active');
-  }
-}
+open('readme');
+window.__test={TH,prog,att,open,validate,equiv,nDone};
+})();
 
-function activateChapter(i){
-  document.querySelectorAll('.chapter').forEach(c=>c.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('ch-'+i).classList.add('active');
-  document.getElementById('nav-'+i).classList.add('active');
-  activeChapter=i;
-  buildProgress(i);
-  if(window.innerWidth<=768){
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('overlay').classList.remove('open');
-  }
-  if(window.renderMathInElement){
-    renderMathInElement(document.getElementById('ch-'+i),{
-      delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]
-    });
-  }
-}
-
-/* ═══════ FEEDBACK ═══════ */
-function showFeedback(id, type, msg){
-  const el=document.getElementById('fb-'+id);
-  if(!el) return;
-  el.className='feedback show '+type;
-  el.innerHTML=msg;
-}
-function showHint(id, msg){
-  const el=document.getElementById('hint-'+id);
-  if(!el) return;
-  el.className='feedback hint show';
-  el.innerHTML='<strong>💡 Indice :</strong> '+msg;
-  if(window.renderMathInElement) renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});
-}
-function showSolution(id){
-  const el=document.getElementById('sol-'+id);
-  if(!el) return;
-  el.classList.add('show');
-  if(window.renderMathInElement) renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});
-}
-function incAttempts(key){ attempts[key]=(attempts[key]||0)+1; return attempts[key]; }
-
-function markStepDone(ci, si){
-  state[ci].steps[si]=true;
-  const tag=document.getElementById(`tag-${ci}-${si}`);
-  if(tag){ tag.textContent='✓ Validé'; tag.classList.add('done-tag'); }
-  const chk=document.getElementById(`chk-${ci}-${si}`);
-  if(chk) chk.classList.add('show');
-  const next=document.getElementById(`s-${ci}-${si+1}`);
-  if(next) next.classList.remove('locked');
-  updateDots(ci);
-  if(state[ci].steps.every(Boolean)){
-    state[ci].done=true;
-    const banner=document.getElementById('done-'+ci);
-    if(banner) banner.classList.add('show');
-    const navItem=document.getElementById('nav-'+ci);
-    if(navItem) navItem.classList.add('complete');
-    const badge=document.createElement('span');
-    badge.className='nav-badge'; badge.textContent='✓';
-    if(navItem && !navItem.querySelector('.nav-badge')) navItem.appendChild(badge);
-  }
-  updateGlobalProgress();
-}
-
-function updateGlobalProgress(){
-  const total=CHAPTERS.reduce((a,c)=>a+c.steps,0);
-  const done=CHAPTERS.reduce((a,_,ci)=>a+state[ci].steps.filter(Boolean).length,0);
-  document.getElementById('globalFill').style.width=Math.round(done/total*100)+'%';
-  const chDone=CHAPTERS.filter((_,ci)=>state[ci].done).length;
-  document.getElementById('globalScore').textContent=chDone+' / 5';
-}
-
-/* ═══════ CHECK MCQ ═══════ */
-function checkMCQ(ci, si, btn, val){
-  const key=`${ci}-${si}`;
-  const data=DATA.mcq[key];
-  if(!data) return;
-  const grid=document.getElementById(`mcq-${key}`);
-  if(!grid||grid.dataset.done) return;
-  const n=incAttempts(key);
-  if(val===data.ans){
-    btn.classList.add('correct');
-    grid.dataset.done='1';
-    grid.querySelectorAll('.mcq-btn').forEach(b=>b.disabled=true);
-    showFeedback(key,'ok','<strong>✅ Excellent !</strong> Bonne réponse.');
-    markStepDone(ci,si);
-  } else {
-    btn.classList.add('wrong');
-    setTimeout(()=>btn.classList.remove('wrong'),600);
-    showFeedback(key,'ko','<strong>❌ Pas tout à fait.</strong> Réessaie !');
-    if(n>=1) showHint(key, data.hint);
-    if(n>=2) showSolution(key);
-  }
-}
-
-/* ═══════ CHECK TEXT ═══════ */
-function checkText(ci, si){
-  const key=`${ci}-${si}`;
-  const data=DATA.text[key];
-  if(!data) return;
-  const inp=document.getElementById(`inp-${key}`);
-  if(!inp||inp.disabled) return;
-  const val=inp.value.trim().replace(',','.').replace(/\s+/g,'');
-  const correct=String(data.ans).replace(',','.').replace(/\s+/g,'');
-  const n=incAttempts(key);
-  if(val===correct){
-    inp.classList.add('correct'); inp.disabled=true;
-    inp.closest('.step-body').querySelector('.btn-primary').disabled=true;
-    showFeedback(key,'ok','<strong>✅ Parfait !</strong> C\'est la bonne réponse.');
-    markStepDone(ci,si);
-  } else {
-    inp.classList.add('wrong');
-    setTimeout(()=>inp.classList.remove('wrong'),600);
-    showFeedback(key,'ko','<strong>❌ Incorrect.</strong> Vérifie ton calcul.');
-    if(n>=1) showHint(key, data.hint);
-    if(n>=2) showSolution(key);
-  }
-}
-
-/* ═══════ CHECK PYTHON ═══════ */
-function checkPy(ci, si){
-  const key=`${ci}-${si}`;
-  const data=DATA.py[key];
-  if(!data) return;
-  const n=incAttempts(key);
-  let allOk=true;
-  data.ids.forEach((id,i)=>{
-    const inp=document.getElementById(id);
-    if(!inp) return;
-    // Normalise : supprime tous les espaces autour des opérateurs pour comparer
-    const normalize = s => s.trim().replace(/\s+/g,'');
-    if(normalize(inp.value)===normalize(data.ans[i])){
-      inp.classList.remove('wrong'); inp.classList.add('correct'); inp.disabled=true;
-    } else {
-      inp.classList.add('wrong');
-      setTimeout(()=>inp.classList.remove('wrong'),700);
-      allOk=false;
-    }
-  });
-  if(allOk){
-    showFeedback(key,'ok','<strong>✅ Bravo !</strong> Ton code est correct.');
-    markStepDone(ci,si);
-  } else {
-    showFeedback(key,'ko','<strong>❌ Pas encore.</strong> Vérifie les cases en rouge.');
-    if(n>=1) showHint(key, data.hint);
-    if(n>=2) showSolution(key);
-  }
-}
-
-/* ═══════ HAMBURGER ═══════ */
-document.getElementById('hamburger').addEventListener('click',()=>{
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('overlay').classList.toggle('open');
-});
-document.getElementById('overlay').addEventListener('click',()=>{
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('overlay').classList.remove('open');
-});
-
-/* ═══════ FONCTIONS DES PROGRAMMES ═══════ */
-function est_divisible(n, d){ return n % d === 0; }
-function f(x){ return 2*x*x - 3*x + 1; }
-function distance(xA,yA,xB,yB){ return Math.sqrt((xB-xA)**2+(yB-yA)**2); }
-function alignes(xA,yA,xB,yB,xC,yC){
-  const xAB=xB-xA, yAB=yB-yA, xAC=xC-xA, yAC=yC-yA;
-  return (xAB*yAC - yAB*xAC) === 0;
-}
-function somme_jusqu_a_5(){
-  let S=0; for(let i=1;i<=5;i++) S+=i; return S;
-}
-function freq_pair(n){
-  let c=0;
-  for(let i=0;i<n;i++){ if(Math.floor(Math.random()*6+1)%2===0) c++; }
-  return c/n;
-}
-
-/* ═══════ TERMINAUX ═══════ */
-function afficherResultat(id, valeur, delai=0){
-  setTimeout(()=>{
-    const el=document.getElementById(id);
-    if(!el) return;
-    el.textContent=String(valeur);
-    el.classList.add('show');
-  }, delai);
-}
-
-function runT1(){
-  const r0=est_divisible(21,7), r1=est_divisible(17,4);
-  const cur=document.getElementById('cur-0');
-  if(cur) cur.style.display='none';
-  afficherResultat('tr-0-0', r0, 120);
-  afficherResultat('tr-0-1', r1, 350);
-  setTimeout(()=>{
-    showFeedback('0-5','ok','<strong>✅ Programme exécuté !</strong> <code>True</code> : 21 est divisible par 7. <code>False</code> : 17 ne l\'est pas par 4.');
-    markStepDone(0,5);
-  }, 600);
-}
-
-function runT2(){
-  const r0=f(3), r1=distance(1,2,4,6).toFixed(1);
-  const cur=document.getElementById('cur-1');
-  if(cur) cur.style.display='none';
-  afficherResultat('tr-1-0', r0, 120);
-  afficherResultat('tr-1-1', r1, 350);
-  setTimeout(()=>{
-    showFeedback('1-6','ok','<strong>✅ Programme exécuté !</strong> <code>f(3) = 10</code> et <code>distance = 5.0</code>.');
-    markStepDone(1,6);
-  }, 600);
-}
-
-function runT3(){
-  const r0=alignes(1,2,4,6,7,10), r1=alignes(0,0,1,2,3,4);
-  const cur=document.getElementById('cur-2');
-  if(cur) cur.style.display='none';
-  afficherResultat('tr-2-0', r0, 120);
-  afficherResultat('tr-2-1', r1, 350);
-  setTimeout(()=>{
-    showFeedback('2-5','ok','<strong>✅ Programme exécuté !</strong> <code>True</code> : A,B,C alignés. <code>False</code> : non alignés.');
-    markStepDone(2,5);
-  }, 600);
-}
-
-function runT4(){
-  const r=somme_jusqu_a_5();
-  const cur=document.getElementById('cur-3');
-  if(cur) cur.style.display='none';
-  afficherResultat('tr-3-0', r, 200);
-  const note=document.getElementById('tnote-3');
-  setTimeout(()=>{
-    if(note) note.style.display='block';
-    showFeedback('3-5','ok','<strong>✅ Programme exécuté !</strong> Résultat : <code>'+r+'</code> — identique à ton calcul à la main !');
-    markStepDone(3,5);
-  }, 500);
-}
-
-let t5runs=0;
-function runT5(){
-  const r=freq_pair(1000).toFixed(4);
-  t5runs++;
-  const hist=document.getElementById('tr-4-history');
-  if(hist){
-    const line=document.createElement('div');
-    line.style.color='#a6e3a1';
-    line.textContent=r;
-    hist.appendChild(line);
-    if(t5runs>1){
-      const extra=document.createElement('div');
-      extra.style.cssText='color:#89dceb;font-size:.8rem;margin-top:.2rem;';
-      extra.textContent='>>> freq_pair(1000)';
-      hist.appendChild(extra);
-    }
-  }
-  const note=document.getElementById('tnote-4');
-  if(t5runs===1){
-    setTimeout(()=>{
-      showFeedback('4-4','ok','<strong>✅ Simulation lancée !</strong> Relance plusieurs fois pour voir le résultat changer.');
-    }, 300);
-  }
-  if(t5runs===3){
-    if(note){ note.textContent='💡 Tu observes que le résultat change à chaque fois, mais reste toujours proche de 0,5 — c\'est la loi des grands nombres !'; note.style.display='block'; }
-    setTimeout(()=>{ markStepDone(4,4); }, 400);
-  }
-}
-
-/* ═══════ INIT ═══════ */
-buildNav();
-activateChapter(0);
-updateGlobalProgress();
-document.addEventListener('DOMContentLoaded',()=>{
-  setTimeout(()=>{
-    if(window.renderMathInElement){
-      renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});
-    }
-  },400);
-});
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>
