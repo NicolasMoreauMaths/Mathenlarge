@@ -83,9 +83,81 @@
     attr('data-cf-espace', r.espacement ? '1' : '');
     attr('data-cf-calme', r.animations ? '' : '1');
     voix(r.voix);
+    tailleFixe(r.taille);
     // Le texte a changé de largeur : largeur-mobile.js revérifie que rien ne dépasse
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}
     return r;
+  }
+
+  /* ---------- Pages dont les tailles sont écrites en pixels ----------
+     Le réglage de taille agrandit la taille de base de la page : il n'a aucun effet sur un texte
+     dont la taille est fixée en pixels. Pour ceux-là, on mesure la taille d'origine et on écrit
+     la taille agrandie directement sur l'élément. */
+  var IGNORE = '.katex,mjx-container,.MathJax,svg,canvas,pre,code,script,style,.mel-cf,#mel-cf-fond';
+  var tailleVoulue = 100, veilleTaille = null, minuteur = null, GRAND = 28;   // en pixels
+  function aDuTexte(e) {
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.tagName)) return true;
+    for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /\S/.test(n.nodeValue)) return true;
+    return false;
+  }
+  function retirerTailles() {
+    var l = document.querySelectorAll('[data-mel-taille]');
+    for (var i = 0; i < l.length; i++) {
+      l[i].style.setProperty('font-size', l[i].getAttribute('data-mel-taille-avant') || '');
+      if (!l[i].getAttribute('data-mel-taille-avant')) l[i].style.removeProperty('font-size');
+      l[i].removeAttribute('data-mel-taille'); l[i].removeAttribute('data-mel-taille-avant');
+    }
+  }
+  function fixerTailles() {
+    minuteur = null;
+    if (tailleVoulue === 100 || !document.body) return;
+    var tous = document.body.getElementsByTagName('*'), l = [], i, e;
+    for (i = 0; i < tous.length; i++) {
+      e = tous[i];
+      if (!e.hasAttribute('data-mel-taille') && aDuTexte(e) && !e.closest(IGNORE) && e.getClientRects().length) l.push(e);
+    }
+    if (!l.length) return;
+    // Taille d'origine (réglage retiré un instant), puis taille avec le réglage
+    var avant = [], apres = [];
+    racine.removeAttribute('data-cf-taille');
+    for (i = 0; i < l.length; i++) avant.push(parseFloat(getComputedStyle(l[i]).fontSize));
+    racine.setAttribute('data-cf-taille', String(tailleVoulue));
+    for (i = 0; i < l.length; i++) apres.push(parseFloat(getComputedStyle(l[i]).fontSize));
+    var k = tailleVoulue / 100, change = false;
+    for (i = 0; i < l.length; i++) {
+      if (!avant[i] || apres[i] >= avant[i] * (1 + (k - 1) * 0.6)) continue;   // déjà agrandi
+      if (avant[i] >= GRAND) continue;                                         // gros titre : déjà lisible
+      l[i].setAttribute('data-mel-taille', '1');
+      l[i].setAttribute('data-mel-taille-avant', l[i].style.getPropertyValue('font-size'));
+      l[i].style.setProperty('font-size', (Math.round(Math.min(avant[i] * k, GRAND + 4) * 10) / 10) + 'px', 'important');
+      change = true;
+    }
+    if (change) reverifierLargeur();
+  }
+  // Le texte agrandi peut dépasser de l'écran : le garde-fou de largeur-mobile.js repasse,
+  // tout de suite puis une fois la page stabilisée.
+  var minuteurLargeur = null;
+  function reverifierLargeur() {
+    function passer() { try { if (window.__melLargeur) window.__melLargeur.verifier(); } catch (err) {} }
+    passer();
+    clearTimeout(minuteurLargeur);
+    minuteurLargeur = setTimeout(function () { passer(); setTimeout(passer, 1200); }, 500);
+  }
+  function tailleFixe(taille) {
+    if (taille === tailleVoulue && taille === 100) return;
+    tailleVoulue = taille;
+    retirerTailles();
+    if (taille === 100) { if (veilleTaille) { veilleTaille.disconnect(); veilleTaille = null; } return; }
+    function lancer() {
+      fixerTailles();
+      if (!veilleTaille && window.MutationObserver) {
+        // Les exerciseurs réécrivent leurs questions : on repasse après chaque changement
+        veilleTaille = new MutationObserver(function () { if (!minuteur) minuteur = setTimeout(fixerTailles, 250); });
+        veilleTaille.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+    if (document.readyState === 'complete') lancer();
+    else window.addEventListener('load', function () { if (tailleVoulue !== 100) lancer(); }, { once: true });
   }
 
   /* ---------- Lecture à voix haute du texte sélectionné ---------- */
