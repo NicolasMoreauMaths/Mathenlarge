@@ -312,7 +312,7 @@
 
   /* ---------- Starter précédent / suivant ---------- */
   var ici = location.pathname.split('/').pop().match(/^(\w+?)lestar(?:t?)er(\d+)(?:\.html)?$/);
-  if (ici) {      // (pas encore d'exerciseur final en 6e)
+  if (ici) {
     var DERNIER = 32, no = +ici[2];
     var adresse = function (n) {
       if (n > DERNIER) return ici[1] + 'lestarterfinal.html';
@@ -327,7 +327,7 @@
       liens.appendChild(a);
     };
     if (no > 1) lien(no - 1, '← n°' + (no - 1));
-    if (no < DERNIER || ici[1] !== '6eme') lien(no + 1, no < DERNIER ? 'n°' + (no + 1) + ' →' : 'Exerciseur final →');
+    lien(no + 1, no < DERNIER ? 'n°' + (no + 1) + ' →' : 'Exerciseur final →');
     document.querySelector('.headrow').appendChild(liens);
   }
 
