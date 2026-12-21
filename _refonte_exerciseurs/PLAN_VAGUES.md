@@ -36,3 +36,9 @@ C3-C6 pixel art / coloriage / parcours / puzzle (39 fichiers)
 - 4eme_ch4_exerciseur1 = copie de 5eme_ch9_exerciseur1
 - recopier chaque refait sur ses doublons (groups2.json), lancer scripts/seo_titles.py, bump sw.js, vérif globale, commit/push
 - Fin : seo_titles.py modifie ~110 fichiers (titres SEO en retard sur data.js, y compris leçons/starters) : à lancer seulement quand aucun agent ne tourne, et vérifier le diff.
+
+## Décisions du prof pour la vague 3 (pixel arts / coloriages magiques), 21/12
+- GARDER SES IMAGES : la majorité de ses dessins pixel art sont réussis, on les conserve tels quels (motif, couleurs, code couleur). Seuls « les premiers » (les plus anciens) sont jugés laids : les repérer, montrer des captures au prof et proposer un redessin, sans rien remplacer sans son accord.
+- COLORIAGE À LA MAIN conservé (c'est le plaisir de l'activité).
+- Améliorations visées : correction au fil de l'eau (calcul faux expliqué avec la méthode du prof) au lieu du seul « Vérifier » final ; nombres variés à chaque partie en gardant la même image et le même code couleur (le résultat attendu de chaque case reste celui qui donne la bonne couleur) ; révélation finale soignée ; univers/habillage propre ; cases assez grandes au doigt ; notation d'origine.
+- À voir avec le prof : réduire la durée (25 tuiles × 9 pixels = long) sans abîmer ses images.
