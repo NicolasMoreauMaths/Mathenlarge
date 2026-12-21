@@ -1,1 +1,277 @@
-/* confort.js — provisoire */
+/* ═══════════════════════════════════════════════════════════
+   confort.js — Mathenlarge
+   Réglages de confort de lecture, choisis une fois dans « Paramètres »
+   (menu de l'accueil) et appliqués sur toutes les pages du site.
+
+     police      : 'defaut' | 'lisible' (Atkinson Hyperlegible) | 'dys' (OpenDyslexic)
+     taille      : 100 | 115 | 130   (en % de la taille normale du texte)
+     espacement  : false | true      (lignes, lettres et mots plus espacés)
+     animations  : true | false      (false = animations réduites)
+     voix        : false | true      (lire à voix haute le texte sélectionné)
+
+   Les réglages sont gardés dans le navigateur (« mathenlarge_confort »).
+   Le script est chargé par largeur-mobile.js, présent sur toutes les pages.
+   Les formules de maths (KaTeX, MathJax), le code et les dessins (SVG) ne
+   sont jamais modifiés. Une page peut tout refuser : <html data-confort="non">.
+
+   Depuis une page :  MelConfort.ouvrir()  ouvre le panneau des réglages.
+   ═══════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.MelConfort) return;
+
+  var CLE = 'mathenlarge_confort';
+  var DEFAUT = { police: 'defaut', taille: 100, espacement: false, animations: true, voix: false };
+  var racine = document.documentElement;
+  var base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '');
+  var refuse = racine.getAttribute('data-confort') === 'non';
+
+  function lire() {
+    var r = {}, d = {};
+    try { d = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) {}
+    for (var k in DEFAUT) r[k] = (typeof d[k] === typeof DEFAUT[k]) ? d[k] : DEFAUT[k];
+    if (['defaut', 'lisible', 'dys'].indexOf(r.police) < 0) r.police = 'defaut';
+    if ([100, 115, 130].indexOf(r.taille) < 0) r.taille = 100;
+    return r;
+  }
+  function ecrire(r) { try { localStorage.setItem(CLE, JSON.stringify(r)); } catch (e) {} }
+
+  /* ---------- Feuille de style ---------- */
+  // Tout le texte, sauf les formules, le code, les dessins et les icônes
+  var SAUF = ':not(.katex):not(.katex *):not(mjx-container):not(mjx-container *):not(.MathJax):not(.MathJax *)' +
+             ':not(pre):not(pre *):not(code):not(kbd):not(samp):not(svg):not(svg *):not(canvas)' +
+             ':not([class*="mel-saisie"]):not([class*="mel-saisie"] *)';
+  var POLICES = { lisible: '"Mel Lisible"', dys: '"Mel Dys"' };
+
+  function fontFace(nom, fichier, graisse, style) {
+    return '@font-face{font-family:"' + nom + '";src:url("' + base + 'polices/confort/' + fichier + '.woff2") format("woff2");' +
+           'font-weight:' + graisse + ';font-style:' + style + ';font-display:swap}';
+  }
+  var CSS =
+    fontFace('Mel Lisible', 'atkinson-hyperlegible-latin-400-normal', 400, 'normal') +
+    fontFace('Mel Lisible', 'atkinson-hyperlegible-latin-400-italic', 400, 'italic') +
+    fontFace('Mel Lisible', 'atkinson-hyperlegible-latin-700-normal', '600 900', 'normal') +
+    fontFace('Mel Dys', 'opendyslexic-latin-400-normal', 400, 'normal') +
+    fontFace('Mel Dys', 'opendyslexic-latin-400-italic', 400, 'italic') +
+    fontFace('Mel Dys', 'opendyslexic-latin-700-normal', '600 900', 'normal') +
+    'html[data-cf-police="lisible"] body, html[data-cf-police="lisible"] body *' + SAUF + '{font-family:"Mel Lisible",system-ui,sans-serif!important}' +
+    'html[data-cf-police="dys"] body, html[data-cf-police="dys"] body *' + SAUF + '{font-family:"Mel Dys","Mel Lisible",system-ui,sans-serif!important}' +
+    /* Taille : les pages écrites en « rem » suivent la taille de <html> */
+    'html[data-cf-taille="115"]{font-size:115%!important}' +
+    'html[data-cf-taille="130"]{font-size:130%!important}' +
+    /* Espacement */
+    'html[data-cf-espace] body *' + SAUF + '{letter-spacing:.03em!important;word-spacing:.1em!important}' +
+    'html[data-cf-espace] body :is(p,li,dd,dt,td,th,blockquote,label,figcaption)' + SAUF + '{line-height:1.8!important}' +
+    /* Animations réduites */
+    'html[data-cf-calme] *, html[data-cf-calme] *::before, html[data-cf-calme] *::after{animation-duration:.001s!important;animation-delay:0s!important;' +
+      'animation-iteration-count:1!important;transition-duration:.001s!important;transition-delay:0s!important;scroll-behavior:auto!important}';
+
+  var style = null;
+  function appliquer() {
+    var r = lire();
+    if (refuse) return r;
+    var actif = r.police !== 'defaut' || r.taille !== 100 || r.espacement || !r.animations;
+    if (actif && !style) {
+      style = document.createElement('style');
+      style.id = 'mel-confort';
+      style.textContent = CSS;
+      (document.head || racine).appendChild(style);
+    }
+    function attr(nom, val) { if (val) racine.setAttribute(nom, val); else racine.removeAttribute(nom); }
+    attr('data-cf-police', r.police !== 'defaut' ? r.police : '');
+    attr('data-cf-taille', r.taille !== 100 ? String(r.taille) : '');
+    attr('data-cf-espace', r.espacement ? '1' : '');
+    attr('data-cf-calme', r.animations ? '' : '1');
+    voix(r.voix);
+    // Le texte a changé de largeur : largeur-mobile.js revérifie que rien ne dépasse
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    return r;
+  }
+
+  /* ---------- Lecture à voix haute du texte sélectionné ---------- */
+  var bouton = null, voixActive = false, parle = false;
+  function texteChoisi() {
+    var s = window.getSelection && window.getSelection();
+    return s ? String(s).replace(/\s+/g, ' ').trim() : '';
+  }
+  function majBouton() {
+    if (!bouton) return;
+    var t = texteChoisi();
+    bouton.hidden = !(voixActive && (parle || t.length > 1));
+    bouton.textContent = parle ? '⏹ Arrêter' : '🔊 Lire';
+    bouton.setAttribute('aria-label', parle ? 'Arrêter la lecture' : 'Lire à voix haute le texte sélectionné');
+  }
+  function voix(active) {
+    voixActive = active && 'speechSynthesis' in window && !refuse;
+    if (!voixActive) { if (bouton) { bouton.hidden = true; try { speechSynthesis.cancel(); } catch (e) {} } return; }
+    if (bouton || !document.body) return;
+    bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.hidden = true;
+    bouton.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483600;border:none;cursor:pointer;' +
+      'background:#1e1b4b;color:#fff;font:700 16px/1 system-ui,sans-serif;padding:13px 20px;border-radius:999px;box-shadow:0 8px 24px rgba(30,27,75,.4)';
+    // garder la sélection quand on touche le bouton
+    bouton.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    bouton.addEventListener('click', function () {
+      if (parle) { speechSynthesis.cancel(); parle = false; majBouton(); return; }
+      var t = texteChoisi();
+      if (!t) return;
+      var u = new SpeechSynthesisUtterance(t.slice(0, 3000));
+      u.lang = 'fr-FR'; u.rate = 0.95;
+      u.onend = u.onerror = function () { parle = false; majBouton(); };
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+      parle = true; majBouton();
+    });
+    document.body.appendChild(bouton);
+    document.addEventListener('selectionchange', majBouton);
+    window.addEventListener('pagehide', function () { try { speechSynthesis.cancel(); } catch (e) {} });
+  }
+
+  /* ---------- Panneau « Paramètres » ---------- */
+  var CSS_PANNEAU =
+    '.mel-cf-fond{position:fixed;inset:0;z-index:2147483000;background:rgba(20,18,35,.55);display:flex;align-items:center;justify-content:center;padding:14px}' +
+    '.mel-cf{all:initial;display:block;box-sizing:border-box;width:min(520px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;background:#fff;color:#2d2d3a;' +
+      'border-radius:22px;padding:20px 20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:Nunito,system-ui,sans-serif;font-size:16px;line-height:1.45}' +
+    '.mel-cf *{box-sizing:border-box;font-family:inherit}' +
+    '.mel-cf-haut{display:flex;align-items:center;gap:10px;margin-bottom:4px}' +
+    '.mel-cf h2{all:unset;display:block;flex:1;font-size:1.35rem;font-weight:800;color:#5a3d9a}' +
+    '.mel-cf-fermer{all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;background:#f3effb;color:#5a3d9a;font-size:1.4rem;text-align:center;line-height:44px}' +
+    '.mel-cf-sous{display:block;color:#666675;font-size:.9rem;margin-bottom:14px}' +
+    '.mel-cf fieldset{all:unset;display:block;margin:0 0 16px}' +
+    '.mel-cf legend{all:unset;display:block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:#6b6b7b;margin-bottom:7px}' +
+    '.mel-cf-choix{display:flex;flex-wrap:wrap;gap:8px}' +
+    '.mel-cf-choix button{all:unset;cursor:pointer;flex:1 1 0;min-width:96px;min-height:48px;padding:8px 10px;border-radius:13px;border:2px solid #e6def7;background:#faf8fe;' +
+      'text-align:center;font-weight:700;color:#2d2d3a;display:flex;flex-direction:column;justify-content:center;gap:1px}' +
+    '.mel-cf-choix button small{font-weight:600;font-size:.72rem;color:#6b6b7b}' +
+    '.mel-cf-choix button[aria-pressed="true"]{border-color:#7c5cbf;background:#7c5cbf;color:#fff}' +
+    '.mel-cf-choix button[aria-pressed="true"] small{color:rgba(255,255,255,.85)}' +
+    '.mel-cf-ligne{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:13px;border:2px solid #e6def7;background:#faf8fe;margin-bottom:8px}' +
+    '.mel-cf-ligne span.mel-cf-t{flex:1;font-weight:700}' +
+    '.mel-cf-ligne span.mel-cf-t small{display:block;font-weight:600;font-size:.78rem;color:#6b6b7b}' +
+    '.mel-cf-bascule{flex:none;width:46px;height:26px;border-radius:99px;background:#cfc9dc;position:relative;transition:background .15s}' +
+    '.mel-cf-bascule::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}' +
+    '.mel-cf-ligne[aria-checked="true"] .mel-cf-bascule{background:#7c5cbf}' +
+    '.mel-cf-ligne[aria-checked="true"] .mel-cf-bascule::after{left:23px}' +
+    '.mel-cf button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
+    '.mel-cf-apercu{display:block;border:2px dashed #d9cff0;border-radius:13px;padding:10px 12px;margin:0 0 16px;font-size:1rem;color:#2d2d3a}' +
+    '.mel-cf-bas{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}' +
+    '.mel-cf-raz{all:unset;cursor:pointer;color:#5a3d9a;font-weight:700;text-decoration:underline;padding:10px 4px}' +
+    '.mel-cf-note{color:#6b6b7b;font-size:.8rem}';
+
+  var POLICE_CHOIX = [['defaut', 'Normale', 'celle de la page'], ['lisible', 'Très lisible', 'lettres bien distinctes'], ['dys', 'Dyslexie', 'OpenDyslexic']];
+  var TAILLE_CHOIX = [[100, 'A', 'normale'], [115, 'A+', 'plus grande'], [130, 'A++', 'très grande']];
+  var fond = null, avant = null;
+
+  function el(nom, classe, texte) {
+    var e = document.createElement(nom);
+    if (classe) e.className = classe;
+    if (texte != null) e.textContent = texte;
+    return e;
+  }
+  function regler(cle, valeur) {
+    var r = lire();
+    r[cle] = valeur;
+    ecrire(r);
+    appliquer();
+    if (fond) dessiner();
+  }
+  function groupe(titre, cle, choix, r) {
+    var f = el('fieldset');
+    f.appendChild(el('legend', null, titre));
+    var c = el('div', 'mel-cf-choix');
+    choix.forEach(function (o) {
+      var b = el('button'); b.type = 'button';
+      b.setAttribute('aria-pressed', String(r[cle] === o[0]));
+      b.appendChild(el('span', null, o[1]));
+      b.appendChild(el('small', null, o[2]));
+      if (cle === 'taille') b.firstChild.style.fontSize = (o[0] / 100) + 'em';
+      b.addEventListener('click', function () { regler(cle, o[0]); });
+      c.appendChild(b);
+    });
+    f.appendChild(c);
+    return f;
+  }
+  function bascule(titre, aide, coche, action) {
+    var b = el('button', 'mel-cf-ligne'); b.type = 'button';
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-checked', String(coche));
+    var t = el('span', 'mel-cf-t', titre);
+    t.appendChild(el('small', null, aide));
+    b.appendChild(t);
+    b.appendChild(el('span', 'mel-cf-bascule'));
+    b.addEventListener('click', action);
+    return b;
+  }
+  function dessiner() {
+    var r = lire(), boite = fond.firstChild, focus = document.activeElement, rang = -1;
+    if (boite.contains(focus)) rang = Array.prototype.indexOf.call(boite.querySelectorAll('button'), focus);
+    boite.textContent = '';
+    var haut = el('div', 'mel-cf-haut');
+    var h = el('h2', null, '⚙️ Paramètres'); h.id = 'mel-cf-titre';
+    var x = el('button', 'mel-cf-fermer', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer les paramètres');
+    x.addEventListener('click', fermer);
+    haut.appendChild(h); haut.appendChild(x);
+    boite.appendChild(haut);
+    boite.appendChild(el('span', 'mel-cf-sous', 'Règle le site pour lire plus confortablement. Tes choix sont gardés sur cet appareil et s\'appliquent à toutes les pages.'));
+
+    boite.appendChild(groupe('Police d\'écriture', 'police', POLICE_CHOIX, r));
+    boite.appendChild(groupe('Taille du texte', 'taille', TAILLE_CHOIX, r));
+    boite.appendChild(el('span', 'mel-cf-apercu', 'Aperçu : dans un triangle rectangle, le carré de l\'hypoténuse est égal à la somme des carrés des deux autres côtés.'));
+
+    var f = el('fieldset');
+    f.appendChild(el('legend', null, 'Autres réglages'));
+    f.appendChild(bascule('Texte plus espacé', 'Plus d\'espace entre les lignes, les mots et les lettres', r.espacement, function () { regler('espacement', !lire().espacement); }));
+    f.appendChild(bascule('Réduire les animations', 'Moins de mouvements à l\'écran', !r.animations, function () { regler('animations', !lire().animations); }));
+    if ('speechSynthesis' in window) {
+      f.appendChild(bascule('Lecture à voix haute', 'Sélectionne un texte, puis touche « 🔊 Lire »', r.voix, function () { regler('voix', !lire().voix); }));
+    }
+    boite.appendChild(f);
+
+    var bas = el('div', 'mel-cf-bas');
+    var raz = el('button', 'mel-cf-raz', 'Tout remettre comme avant'); raz.type = 'button';
+    raz.addEventListener('click', function () { ecrire(DEFAUT); appliquer(); dessiner(); });
+    bas.appendChild(raz);
+    bas.appendChild(el('span', 'mel-cf-note', 'Les formules de maths gardent leur écriture.'));
+    boite.appendChild(bas);
+
+    var boutons = boite.querySelectorAll('button');
+    (boutons[rang] || x).focus();
+  }
+  function fermer() {
+    if (!fond) return;
+    fond.remove(); fond = null;
+    document.removeEventListener('keydown', clavier, true);
+    if (avant && avant.focus) avant.focus();
+  }
+  function clavier(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); fermer(); return; }
+    if (e.key !== 'Tab') return;
+    var b = fond.querySelectorAll('button'), premier = b[0], dernier = b[b.length - 1];
+    if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); dernier.focus(); }
+    else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
+  }
+  function ouvrir() {
+    if (fond) return;
+    avant = document.activeElement;
+    if (!document.getElementById('mel-confort-panneau')) {
+      var s = document.createElement('style'); s.id = 'mel-confort-panneau'; s.textContent = CSS_PANNEAU;
+      document.head.appendChild(s);
+    }
+    fond = el('div', 'mel-cf-fond');
+    var boite = el('div', 'mel-cf');
+    boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-modal', 'true'); boite.setAttribute('aria-labelledby', 'mel-cf-titre');
+    fond.appendChild(boite);
+    fond.addEventListener('mousedown', function (e) { if (e.target === fond) fermer(); });
+    document.body.appendChild(fond);
+    document.addEventListener('keydown', clavier, true);
+    dessiner();
+  }
+
+  window.MelConfort = { lire: lire, regler: regler, ouvrir: ouvrir, fermer: fermer };
+
+  appliquer();
+  if (!document.body) document.addEventListener('DOMContentLoaded', appliquer);
+  // Réglage changé dans un autre onglet
+  window.addEventListener('storage', function (e) { if (e.key === CLE) appliquer(); });
+})();
