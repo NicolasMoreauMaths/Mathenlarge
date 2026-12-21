@@ -25,6 +25,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - B7 : 2nde_ch10_ex1/2, 2nde_ch11_ex1/2, 2nde_ch12_ex1, 2nde_ch13_ex1, 2nde_ch14_ex1 → FAIT et commité
 - B8 : 2nde_ch2_ex1/2, 2nde_ch15_ex1/2/3, 2nde_ch16_ex1
 - B9 : 1ere_ch1 à ch7 exerciseur1
+- B10 : 1ere_ch8_ex1/2/3/4 (TP Python)
 
 ## Reste à faire
 1. Vague 2 : B4 à B10 (par lots de 3 agents max, quota), puis récap des hésitations au prof.
