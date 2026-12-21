@@ -89,7 +89,7 @@ main{max-width:880px;margin:0 auto;padding:30px 14px 80px}
 .menuline{width:100%;display:flex;align-items:center;gap:10px;padding:10px 6px;border-radius:10px;text-align:left;color:var(--chalk);transition:background .15s}
 .menuline:hover,.menuline:focus-visible{background:rgba(255,255,255,.07)}
 .menuline .em{font-size:1.7rem;flex:none;width:40px;text-align:center}
-.menuline .tx{flex:none;max-width:60%}
+.menuline .tx{flex:0 1 auto;min-width:0;max-width:60%}
 .menuline .nm{display:block;font-family:'Kalam',cursive;font-weight:700;font-size:1.3rem;line-height:1.1}
 .menuline .ds{display:block;font-size:.82rem;color:var(--chalk2);line-height:1.25}
 .menuline .dots{flex:1;border-bottom:3px dotted rgba(243,240,230,.45);margin-bottom:6px;min-width:20px;align-self:flex-end}
@@ -258,6 +258,7 @@ details.calcw summary{cursor:pointer;font-weight:800;color:var(--cy);list-style:
 <body>
 <header class="topbar">
   <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour aux étals du marché" title="Retour aux étals du marché">↩</button>
   <div class="ttl" id="topTitle">Le Marché du Samedi<small>6ème · Proportionnalité</small></div>
   <button class="pill icon" id="carnetTop" aria-label="Ouvrir le carnet du marchand (rappel de cours)">📖</button>
   <button class="pill icon" id="themeBtn" aria-label="Basculer le thème clair / sombre">🌙</button>
@@ -571,7 +572,7 @@ function paintHome(){
     return `<button class="menuline" data-m="${m}"><span class="em" aria-hidden="true">${M.em}</span><span class="tx"><span class="nm">${M.nm}</span><span class="ds">${M.ds}</span></span><span class="dots"></span><span class="pr">${N} clients<small aria-label="${b} étoile(s) sur 3">${'★'.repeat(b)}${'☆'.repeat(3-b)}</small></span></button>`; }).join('');
   $$('.menuline').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
-function show(id){ ['home','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0);
+function show(id){ ['home','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); $('#backBtn').classList.toggle('hidden',id==='home');
   if(id==='home'){ paintHome(); $('#topTitle').innerHTML='Le Marché du Samedi<small>6ème · Proportionnalité</small>'; } }
 let S=null, cur=null, locked=false;
 function start(m){
@@ -629,7 +630,7 @@ function finish(){
   $('#recap').innerHTML=R.map((r,i)=>`<li class="${r.st}"><span>N°${i+1}</span><span class="w">${r.recap}${r.helped?' 💡':''}${r.st==='ko'?`<span class="l2">Attendu : ${r.expected} — toi : ${r.given}</span>`:r.st==='ok2'?`<span class="l2">Réussi au 2ᵉ essai</span>`:''}</span><span class="m">${r.st==='ko'?'✗':'✓'}</span></li>`).join('');
   if(nC>bestOf(S.mode)) store('mel-ex-'+FILE+'-'+S.mode,String(nC));
 }
-$('#againBtn').onclick=()=>start(S.mode); $('#otherBtn').onclick=()=>show('home');
+$('#againBtn').onclick=()=>start(S.mode); $('#otherBtn').onclick=()=>show('home'); $('#backBtn').onclick=()=>show('home');
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2200); }
 function carnet(){
   $('#modalZone').innerHTML=`<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Carnet du marchand"><div class="sheet">

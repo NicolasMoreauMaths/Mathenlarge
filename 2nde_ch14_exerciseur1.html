@@ -39,6 +39,7 @@ body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:var(--ink);font-s
 .tools{display:flex;gap:8px}
 .wrap{max-width:900px;margin:0 auto;padding:0 14px 40px}
 .hidden{display:none!important}
+@media (max-width:380px){#backBtn .bt{display:none}}
 h1,h2,h3{font-family:'Baloo 2',sans-serif;margin:.1em 0;line-height:1.1}
 h1{font-size:clamp(28px,5vw,42px);text-align:center}
 .sub{text-align:center;color:var(--ink2);margin:4px auto 14px;max-width:620px}
@@ -115,7 +116,7 @@ table.tab input.in{width:70px;font-size:16px;padding:5px}
 </style>
 </head>
 <body>
-<div class="top"><a class="pill" href="index.html">🏠 Menu</a><div class="tools"><button class="pill" id="helpBtn" aria-label="Rappel de cours">📖</button><button class="pill" id="themeBtn" aria-label="Changer de thème">🌙</button></div></div>
+<div class="top"><div class="tools"><a class="pill" href="index.html">🏠 Menu</a><button class="pill hidden" id="backBtn" aria-label="Retour au plateau" title="Retour au plateau">↩ <span class="bt">Plateau</span></button></div><div class="tools"><button class="pill" id="helpBtn" aria-label="Rappel de cours">📖</button><button class="pill" id="themeBtn" aria-label="Changer de thème">🌙</button></div></div>
 <main class="wrap">
   <section id="menu">
     <h1>Le plateau des probabilités</h1>
@@ -228,7 +229,7 @@ const catOf=q=>q.ext.length===0?'imp':q.ext.length===q.c.issues.length?'cer':q.e
 /* ---------- moteur ---------- */
 let S=null;
 function start(id){ const M=MODES.find(m=>m.id===id); S={M,qs:GEN[id](M.n),i:0,score:0,log:[]}; $('#pName').textContent=`${MODES.indexOf(M)+1}. ${M.name}`; show('play'); render(); }
-function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); }
+function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); $('#backBtn').classList.toggle('hidden',id==='menu'); }
 function count(){ $('#pCount').textContent=`Case ${S.i+1} / ${S.M.n} · ${S.score} point${S.score>1?'s':''}`; $('#track').innerHTML=Array.from({length:S.M.n},(_,k)=>`<i class="${k<S.i?(S.log[k]&&S.log[k].ok?'on':'off'):k===S.i?'cur':''}"></i>`).join(''); }
 function render(){ const q=S.qs[S.i]; q.tries=0; q.state='open'; q.step=0; q.sel=null; q.revealed=false; count();
   $('#fb').className='fb'; $('#fb').innerHTML=''; ['nextBtn','skipBtn','revealBtn'].forEach(b=>$('#'+b).classList.add('hidden')); $('#checkBtn').classList.remove('hidden');
@@ -259,6 +260,7 @@ function end(){ const n=S.M.n,sc=S.score,b=best(); if(b[S.M.id]==null||sc>b[S.M.
   $('#eLog').innerHTML=S.log.map((l,k)=>`<li><b>Case ${k+1}</b> · ${l.ok?(l.tries?'<span class="tag ok">réussi après erreur</span>':'<span class="tag ok">réussi</span>'):l.revealed?'<span class="tag ko">correction vue</span>':'<span class="tag ko">non réussi</span>'} ${l.label}</li>`).join('');
   show('end'); }
 $('#toMenu').onclick=()=>{ buildMenu(); show('menu'); };
+$('#backBtn').onclick=()=>$('#toMenu').click();
 $('#again').onclick=()=>start(S.M.id);
 const mk=(el,ok)=>{ el.classList.remove('ok','ko'); el.classList.add(ok?'ok':'ko'); };
 function steps(html){ const st=$('#steps'); st.querySelectorAll('.step').forEach(s=>{ s.classList.add('done'); s.querySelectorAll('input,.ch,.tk').forEach(i=>i.disabled=true); s.querySelectorAll('[id]').forEach(i=>i.removeAttribute('id')); }); st.insertAdjacentHTML('beforeend',`<div class="step">${html}</div>`);

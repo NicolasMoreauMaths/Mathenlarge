@@ -53,6 +53,7 @@ h1,h2,h3,.rb{font-family:'Rubik',sans-serif}
 .top .sp{flex:1}
 .wrap{max-width:880px;margin:0 auto;padding:4px 14px 50px}
 .hidden{display:none!important}
+@media (max-width:380px){#backBtn .bt{display:none}}
 .hero{display:flex;gap:18px;align-items:center;background:var(--plate);border-radius:20px;padding:18px;box-shadow:var(--shadow);border:2px solid var(--line)}
 .hero svg{flex:none;width:96px;height:96px}
 .hero h1{font-size:clamp(24px,4.6vw,36px);font-weight:900;line-height:1.1}
@@ -156,6 +157,7 @@ table.ts .zh{background:color-mix(in srgb,var(--gold) 14%,var(--plate));color:va
 <body>
 <div class="top">
   <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill hidden" id="backBtn" aria-label="Retour à l’atelier" title="Retour à l’atelier">↩ <span class="bt">Atelier</span></button>
   <span class="sp"></span>
   <button class="pill icon" id="helpBtn" aria-label="Rappel de cours">📖</button>
   <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
@@ -236,7 +238,7 @@ const GEN={
 /* ---------- moteur ---------- */
 let S=null;
 function start(id){ const M=MODES.find(m=>m.id===id); S={M,qs:GEN[id](M.n),i:0,score:0,log:[]}; $('#pName').textContent=`${MODES.indexOf(M)+1}. ${M.name}`; show('play'); render(); }
-function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); }
+function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); $('#backBtn').classList.toggle('hidden',id==='menu'); }
 function count(){ $('#pCount').textContent=`Pièce ${S.i+1} / ${S.M.n} · ${S.score} point${S.score>1?'s':''}`; $('#meter').innerHTML=Array.from({length:S.M.n},(_,k)=>`<i class="${k<S.i?(S.log[k]&&S.log[k].ok?'on':'off'):k===S.i?'cur':''}"></i>`).join(''); }
 function render(){ const q=S.qs[S.i]; q.tries=0; q.state='open'; q.step=0; q.sel=null; count();
   $('#fb').className='fb'; $('#fb').innerHTML=''; ['nextBtn','skipBtn','revealBtn'].forEach(b=>$('#'+b).classList.add('hidden')); $('#checkBtn').classList.remove('hidden');
@@ -263,6 +265,7 @@ function end(){ const n=S.M.n,sc=S.score,b=best(); if(b[S.M.id]==null||sc>b[S.M.
   $('#eLog').innerHTML=S.log.map((l,k)=>`<li><b>Pièce ${k+1}</b> · ${l.ok?(l.tries?'<span class="tag ok">réussi après erreur</span>':'<span class="tag ok">réussi</span>'):l.revealed?'<span class="tag ko">correction vue</span>':'<span class="tag ko">non réussi</span>'} ${l.label}</li>`).join('');
   show('end'); }
 $('#toMenu').onclick=()=>{ buildMenu(); show('menu'); };
+$('#backBtn').onclick=()=>$('#toMenu').click();
 $('#again').onclick=()=>start(S.M.id);
 const mk=(el,ok)=>{ el.classList.remove('ok','ko'); el.classList.add(ok?'ok':'ko'); };
 function bindCh(root,q){ root.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{ root.querySelectorAll('.ch').forEach(x=>x.classList.remove('sel','ko')); b.classList.add('sel'); q.sel=b.dataset.v; }); }

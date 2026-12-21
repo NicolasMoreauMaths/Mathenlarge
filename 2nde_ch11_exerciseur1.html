@@ -57,6 +57,7 @@ h1,h2,h3,.rd{font-family:'Comfortaa',sans-serif}
 .top .sp{flex:1}
 .wrap{max-width:900px;margin:0 auto;padding:4px 14px 50px}
 .hidden{display:none!important}
+@media (max-width:380px){#backBtn .bt{display:none}}
 .cloud{position:fixed;z-index:0;opacity:.7;pointer-events:none;width:160px;height:50px;border-radius:50px;background:#fff;filter:blur(1px)}
 .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
 .cloud::before{width:70px;height:70px;left:22px;top:-32px}.cloud::after{width:50px;height:50px;left:80px;top:-22px}
@@ -86,9 +87,9 @@ main{position:relative;z-index:1}
 .hud{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
 .hud h2{font-size:20px;line-height:1.2}
 .hud small{display:block;color:var(--ink2);font-weight:700}
-.alt{position:relative;height:12px;border-radius:6px;background:var(--card);margin:2px 0 14px;box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
-.alt .f{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--env2),var(--env));transition:width .4s}
-.alt .b{position:absolute;top:-14px;font-size:0;transition:left .4s}
+.altbar{position:relative;height:12px;border-radius:6px;background:var(--card);margin:2px 0 14px;box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
+.altbar .f{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--env2),var(--env));transition:width .4s}
+.altbar .b{position:absolute;top:-14px;font-size:0;transition:left .4s}
 .card{background:var(--card);border-radius:22px;padding:18px;box-shadow:var(--shadow);backdrop-filter:blur(4px)}
 .q{font-size:17px;line-height:1.5;margin-bottom:10px}
 .rem{font-size:14.5px;color:var(--ink2);background:var(--soft);border-radius:12px;padding:8px 12px;margin-bottom:12px}
@@ -174,6 +175,7 @@ input.in.ok{border-color:var(--ok);background:var(--okbg)} input.in.ko{border-co
 <div class="cloud c1"></div><div class="cloud c2"></div>
 <div class="top">
   <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill hidden" id="backBtn" aria-label="Retour aux ballons" title="Retour aux ballons">↩ <span class="bt">Ballons</span></button>
   <span class="sp"></span>
   <button class="pill icon" id="helpBtn" aria-label="Rappel de cours">📖</button>
   <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
@@ -189,7 +191,7 @@ input.in.ok{border-color:var(--ok);background:var(--okbg)} input.in.ko{border-co
   </section>
   <section id="play" class="hidden">
     <div class="hud"><div><h2 id="pName"></h2><small id="pCount"></small></div></div>
-    <div class="alt" id="alt"><div class="f" id="altF"></div></div>
+    <div class="altbar" id="alt"><div class="f" id="altF"></div></div>
     <div class="card" id="qcard">
       <div id="qzone"></div>
       <div class="hintbox hidden" id="hintBox"></div>
@@ -330,7 +332,7 @@ const GEN={
 let S=null;
 function start(id){ const M=MODES.find(m=>m.id===id); const d=M.noDiff?'standard':DIFF; S={M,d,qs:GEN[id](M.n,d),i:0,score:0,log:[]};
   $('#pName').textContent=M.name+(M.noDiff?'':' · vol '+(d==='facile'?'court':d==='avance'?'long':'standard')); show('play'); render(); }
-function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); }
+function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); $('#backBtn').classList.toggle('hidden',id==='menu'); }
 function count(){ $('#pCount').textContent=`Étape ${S.i+1} / ${S.M.n} · ${S.score} point${S.score>1?'s':''}`; $('#altF').style.width=(S.i/S.M.n*100)+'%'; }
 function render(){ const q=S.qs[S.i]; q.tries=0; q.state='open'; q.step=0; q.sel=null;
   count(); $('#fb').className='fb'; $('#fb').innerHTML=''; $('#hintBox').classList.add('hidden');
@@ -362,6 +364,7 @@ function end(){ const n=S.M.n,sc=S.score,b=best(); if(b[S.M.id]==null||sc>b[S.M.
   $('#eLog').innerHTML=S.log.map((l,k)=>`<li><b>Étape ${k+1}</b> · ${l.ok?(l.tries?'<span class="tag ok">réussi après erreur</span>':'<span class="tag ok">réussi</span>'):l.revealed?'<span class="tag ko">correction vue</span>':'<span class="tag ko">non réussi</span>'} ${l.label}</li>`).join('');
   show('end'); }
 $('#toMenu').onclick=()=>{ buildMenu(); show('menu'); };
+$('#backBtn').onclick=()=>$('#toMenu').click();
 $('#again').onclick=()=>start(S.M.id);
 const mk=(el,ok)=>{ el.classList.remove('ok','ko'); el.classList.add(ok?'ok':'ko'); };
 function steps(q,html){ const st=$('#steps'); st.querySelectorAll('.step').forEach(s=>{ s.classList.add('done'); s.querySelectorAll('input,.ch').forEach(i=>i.disabled=true); s.querySelectorAll('.acell,.scell,.ivb').forEach(e=>e.style.pointerEvents='none'); }); st.insertAdjacentHTML('beforeend',`<div class="step">${html}</div>`); }
