@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+%%SEO%%
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<style>
+:root{--fh:'Zilla Slab',Georgia,serif;--fb:'Nunito',system-ui,sans-serif;
+  --wood1:#d9a86c;--wood2:#c8925a;--wood3:#b9814b;--bg:#e9d3b0;
+  --card:#fffaf1;--card2:#f6ecdb;--ink:#2f2418;--ink2:#6e5a43;--line:#e7d6bb;--line2:#cfb48c;
+  --acc:#2e6e8e;--accink:#fff;--accbg:#dcebf2;--ok:#2f8a4a;--okbg:#e0f2e4;--ko:#c0392b;--kobg:#fbe3df;--warn:#b86e12;--warnbg:#fbecd2;
+  --title:#4a2f14;--kraft:#c9a172;--kraft2:#b88d5c;--kraftk:#8a6239;--knum:#6b4a26;--shadow:0 10px 24px rgba(80,50,20,.18);
+  --hyp:#2e6e8e;--unk:#c0392b}
+:root[data-theme="dark"]{--wood1:#3a281a;--wood2:#33231660;--wood3:#2c1e13;--bg:#1d150e;
+  --card:#251c14;--card2:#2e2319;--ink:#f1e6d4;--ink2:#c1ab8c;--line:#3c2e21;--line2:#57432f;
+  --acc:#6fb7d8;--accink:#10202a;--accbg:#1d3440;--ok:#79d18f;--okbg:#183321;--ko:#ff8c7c;--kobg:#45231e;--warn:#f1ae5b;--warnbg:#3d2b13;
+  --title:#f0c995;--kraft:#7d6040;--kraft2:#6c5035;--kraftk:#3d2a18;--knum:#f0dcbc;--shadow:0 10px 24px rgba(0,0,0,.5);
+  --hyp:#6fb7d8;--unk:#ff8c7c}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--fb);color:var(--ink);line-height:1.5;min-height:100vh;padding-bottom:40px;
+  background:repeating-linear-gradient(92deg,transparent 0 22px,rgba(0,0,0,.035) 22px 24px,transparent 24px 61px),
+             repeating-linear-gradient(90deg,var(--wood1) 0 140px,var(--wood2) 140px 142px,var(--wood1) 142px 280px),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px 4px;max-width:1100px;margin:0 auto}
+.pillb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.pillb.icon{width:42px;padding:0}
+.ttl{flex:1;text-align:center;min-width:0}
+.ttl .kick{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--title);font-weight:800;opacity:.8}
+.ttl h1{font-family:var(--fh);font-size:clamp(1.35rem,3.4vw,2.1rem);line-height:1.15;color:var(--title);font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:8px 14px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--card);border:1.5px solid var(--line2);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px}
+/* plateau */
+.boardcard{padding:12px;position:relative}
+.postcard{position:relative;border-radius:8px;overflow:hidden;background:#cfe8f5;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+#boardSvg{display:block;width:100%;height:auto;touch-action:manipulation}
+.pc{cursor:pointer;transition:opacity .55s ease,transform .55s cubic-bezier(.3,1.4,.5,1)}
+.pc path{fill:var(--kraft);stroke:var(--kraftk);stroke-width:1.6;transition:fill .2s}
+.pc .grain{fill:none;stroke:var(--kraft2);stroke-width:1;opacity:.6;pointer-events:none}
+.pc text{font-family:var(--fh);font-weight:700;font-size:34px;fill:var(--knum);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pc:hover path{fill:var(--kraft2)}
+.pc.sel path{fill:#f3d9a8;stroke:var(--acc);stroke-width:4}
+:root[data-theme="dark"] .pc.sel path{fill:#8e7049}
+.pc.tried text{fill:var(--ko)}
+.pc.gone{opacity:0;pointer-events:none}
+.pc.wrong{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.stamp{position:absolute;right:10px;top:10px;background:var(--card);color:var(--title);border:2px dashed var(--line2);border-radius:6px;padding:3px 8px;font-family:var(--fh);font-weight:700;font-size:.78rem;transform:rotate(4deg);pointer-events:none;opacity:0;transition:opacity .5s}
+.done .stamp{opacity:1}
+.bar{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.prog{flex:1;min-width:140px}
+.prog-t{font-weight:800;font-size:.9rem;color:var(--ink2)}
+.prog-t b{color:var(--title);font-size:1.05rem}
+.prog-bar{height:9px;border-radius:9px;background:var(--card2);border:1px solid var(--line);overflow:hidden;margin-top:3px}
+.prog-fill{height:100%;width:0;background:var(--ok);transition:width .5s}
+.tool{min-height:42px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card2);font-weight:800;font-size:.88rem}
+.tool:hover{border-color:var(--acc)}
+/* panneau */
+.panel-empty{text-align:center;color:var(--ink2);padding:30px 10px;font-weight:700}
+.panel-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.p-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.p-badge{font-family:var(--fh);font-size:1.25rem;font-weight:700;color:var(--title)}
+.p-state{font-size:.75rem;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--accbg);color:var(--acc)}
+.tri{display:flex;justify-content:center;margin:2px 0 6px}
+.tri svg{width:100%;max-width:300px;height:auto}
+.t-poly{fill:var(--card2);stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}
+.t-ra{fill:none;stroke:var(--ink);stroke-width:1.5}
+.t-arc{fill:none;stroke:var(--ko);stroke-width:1.8}
+.t-v{font:800 14px var(--fb);fill:var(--ink2)}
+.t-l{font:700 14px var(--fb);fill:var(--ink)}
+.t-l.unk{fill:var(--unk);font-size:16px;font-weight:800}
+.t-a{font:700 14px var(--fb);fill:var(--hyp)}
+.t-a.unk{fill:var(--unk);font-weight:800}
+.q{font-weight:700;font-size:1rem;margin:4px 0 10px;text-align:center}
+.qcm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qb{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px;border-radius:14px;border:2px solid var(--line2);background:var(--card);font-weight:800;font-size:1.08rem;text-align:left;transition:border-color .2s,background .2s}
+.qb:hover:not(:disabled){border-color:var(--acc)}
+.qb .lt{width:28px;height:28px;border-radius:8px;background:var(--card2);display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;color:var(--ink2);flex:none}
+.qb.ko{border-color:var(--ko);background:var(--kobg);color:var(--ko);text-decoration:line-through}
+.qb.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.qb.show{border-color:var(--ok);border-style:dashed}
+.qb:disabled{cursor:default}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.93rem;display:none;line-height:1.6}
+.fb.vis{display:block;animation:fbIn .3s}
+@keyframes fbIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fb.ko{background:var(--kobg);border:1.5px solid var(--ko)}
+.fb.ok{background:var(--okbg);border:1.5px solid var(--ok)}
+.fb-t{font-weight:800}
+.corr{margin-top:8px;background:var(--card);border:1.5px dashed var(--line2);border-radius:10px;padding:8px 10px;font-family:Georgia,'Times New Roman',serif;font-size:1rem;line-height:1.9}
+.corr .lbl{font-family:var(--fb);font-weight:800;color:var(--ink2);font-size:.85rem}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.unkc{color:var(--unk);font-weight:700}
+.next{margin-top:10px;width:100%;min-height:48px;border:none;border-radius:12px;background:var(--acc);color:var(--accink);font-weight:800;font-size:1rem}
+/* fin */
+.final{display:none;text-align:center;padding:6px 4px 2px}
+.final.vis{display:block;animation:fbIn .5s}
+.final .e{font-size:2.4rem}
+.final h2{font-family:var(--fh);color:var(--title);font-size:1.5rem}
+.final p{color:var(--ink2);margin:4px 0 10px}
+.final button{min-height:46px;padding:10px 22px;border:none;border-radius:999px;background:var(--acc);color:var(--accink);font-weight:800}
+/* modales */
+.ov{position:fixed;inset:0;background:rgba(20,12,4,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.ov.show{display:flex}
+.modal{background:var(--card);border-radius:18px;padding:18px;max-width:420px;width:100%;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.4);max-height:92vh;overflow:auto}
+.modal h2{font-family:var(--fh);color:var(--title);font-size:1.3rem;margin-bottom:8px;padding-right:40px}
+.x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line2);background:var(--card2);font-size:1rem}
+.f-row{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--card2);margin-top:6px;font-weight:700}
+.f-row .v{font-family:Georgia,serif}
+.f-svg{display:flex;justify-content:center}
+.f-svg svg{max-width:240px;width:100%;height:auto}
+.f-note{margin-top:10px;font-size:.88rem;color:var(--ink2);line-height:1.6}
+.c-mode{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.c-mode button{min-height:36px;padding:4px 12px;border-radius:10px;border:1.5px solid var(--line2);background:var(--card2);font-weight:800;font-size:.8rem}
+.c-mode button.active{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.c-mode span{font-size:.8rem;color:var(--ink2);font-weight:700}
+.c-disp{background:#1f2a24;color:#c8f5d2;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-family:'Courier New',monospace;text-align:right}
+.c-expr{font-size:.85rem;min-height:1.2em;opacity:.7;overflow-wrap:anywhere}
+.c-scr{font-size:1.7rem;font-weight:700;overflow-wrap:anywhere}
+.c-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.cb{min-height:44px;border-radius:10px;border:1.5px solid var(--line2);background:var(--card);font-weight:800;font-size:1rem;padding:0}
+.cb-fn{background:var(--card2);font-size:.86rem}
+.cb-op{background:var(--accbg);color:var(--acc)}
+.cb-del,.cb-clr{background:var(--kobg);color:var(--ko)}
+.cb-eq{background:var(--acc);color:var(--accink)}
+.cb-s2{grid-row:span 2}
+@media (max-width:820px){
+  .wrap{grid-template-columns:1fr;gap:12px;padding:6px 8px}
+  .top{padding:10px 10px 2px}.ttl .kick{display:none}.pillb .t{display:none}.pillb{padding:8px 11px}
+  .card{padding:12px}
+  .boardcard{padding:8px}
+  .prog{flex-basis:100%}.tool{flex:1}
+}
+@media (max-width:380px){.qb{font-size:.98rem;padding:8px}.qb .lt{width:24px;height:24px}.tool{padding:8px 9px;font-size:.82rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="pillb" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <div class="ttl"><div class="kick">L'atelier du puzzle · 3e</div><h1>Puzzle trigonométrie</h1></div>
+  <button class="pillb icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<div class="wrap">
+  <div class="card boardcard" id="boardCard">
+    <div class="postcard">
+      <svg id="boardSvg" viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Puzzle : un paysage de montagne caché sous 12 pièces">
+      %%LANDSCAPE%%
+      <g id="covers"></g>
+      </svg>
+      <div class="stamp">Souvenir des montagnes ✓</div>
+    </div>
+    <div class="bar">
+      <div class="prog"><div class="prog-t" id="progress"><b>0</b>/12 pièces</div><div class="prog-bar"><div class="prog-fill" id="progressFill"></div></div></div>
+      <button class="tool" onclick="toggleFormulas()">📐 Formules</button>
+      <button class="tool" onclick="toggleCalc()">🧮 Calculatrice</button>
+      <button class="tool" onclick="razAll()" aria-label="Recommencer le puzzle">↺</button>
+    </div>
+  </div>
+  <div class="card" id="panel">
+    <div class="panel-empty" id="pempty"><span class="big">🧩</span>Touche une pièce du puzzle pour voir le calcul à résoudre.<br>Chaque bonne réponse retire la pièce et dévoile un bout du paysage.</div>
+    <div id="pcontent" style="display:none">
+      <div class="p-head"><span class="p-badge" id="pbadge">Pièce 1</span><span class="p-state" id="pstate">à résoudre</span></div>
+      <div class="tri" id="triWrap"></div>
+      <div class="q" id="question"></div>
+      <div class="qcm" id="qcm"></div>
+      <div class="fb" id="fb"></div>
+    </div>
+    <div class="final" id="final"><div class="e">🏔️</div><h2>Puzzle complet !</h2><p id="finalTxt">Tous les calculs sont justes.</p><button onclick="razAll()">Refaire le puzzle</button></div>
+  </div>
+</div>
+
+<div class="ov" id="calcOverlay">
+  <div class="modal" role="dialog" aria-label="Calculatrice">
+    <button class="x" onclick="toggleCalc()" aria-label="Fermer">✕</button>
+    <h2>🧮 Calculatrice</h2>
+    <div class="c-mode"><button class="active" id="modeDeg" onclick="setMode('deg')">DEG</button><button id="modeRad" onclick="setMode('rad')">RAD</button><span id="modeLabel">Mode : degrés</span></div>
+    <div class="c-disp"><div class="c-expr" id="calcExpr">&nbsp;</div><div class="c-scr" id="calcScreen">0</div></div>
+    <div class="c-grid">
+      <button class="cb cb-fn" onclick="cIn('sin(')">sin</button>
+      <button class="cb cb-fn" onclick="cIn('cos(')">cos</button>
+      <button class="cb cb-fn" onclick="cIn('tan(')">tan</button>
+      <button class="cb cb-fn" onclick="cIn('asin(')">sin⁻¹</button>
+      <button class="cb cb-fn" onclick="cIn('acos(')">cos⁻¹</button>
+      <button class="cb cb-fn" onclick="cIn('atan(')">tan⁻¹</button>
+      <button class="cb cb-fn" onclick="cIn('sqrt(')">√</button>
+      <button class="cb cb-fn" onclick="cIn('^')">xⁿ</button>
+      <button class="cb cb-fn" onclick="cIn('pi')">π</button>
+      <button class="cb cb-op" onclick="cIn('(')">(</button>
+      <button class="cb cb-op" onclick="cIn(')')">)</button>
+      <button class="cb cb-del" onclick="cDel()" aria-label="Effacer">⌫</button>
+      <button class="cb" onclick="cIn('7')">7</button>
+      <button class="cb" onclick="cIn('8')">8</button>
+      <button class="cb" onclick="cIn('9')">9</button>
+      <button class="cb cb-op" onclick="cIn('/')">÷</button>
+      <button class="cb cb-clr" onclick="cClr()">C</button>
+      <button class="cb cb-clr" onclick="cAC()">AC</button>
+      <button class="cb" onclick="cIn('4')">4</button>
+      <button class="cb" onclick="cIn('5')">5</button>
+      <button class="cb" onclick="cIn('6')">6</button>
+      <button class="cb cb-op" onclick="cIn('*')">×</button>
+      <button class="cb cb-op cb-s2" onclick="cIn('+')">+</button>
+      <button class="cb" onclick="cIn('1')">1</button>
+      <button class="cb" onclick="cIn('2')">2</button>
+      <button class="cb" onclick="cIn('3')">3</button>
+      <button class="cb cb-op" onclick="cIn('-')">−</button>
+      <button class="cb cb-eq cb-s2" onclick="cEq()">=</button>
+      <button class="cb cb-s2" onclick="cIn('0')">0</button>
+      <button class="cb" onclick="cIn('.')">,</button>
+      <button class="cb cb-fn" onclick="cPM()">+/−</button>
+      <button class="cb cb-fn" onclick="cPct()">%</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="modalOverlay">
+  <div class="modal" role="dialog" aria-label="Formules de trigonométrie">
+    <button class="x" onclick="toggleFormulas()" aria-label="Fermer">✕</button>
+    <h2>📐 Trigonométrie</h2>
+    <div class="f-svg"><svg viewBox="0 0 250 160">
+      <polygon points="20,130 200,130 200,25" class="t-poly"/>
+      <rect x="188" y="118" width="12" height="12" class="t-ra"/>
+      <text x="110" y="150" class="t-l" text-anchor="middle">adjacent</text>
+      <text x="206" y="82" class="t-l">opposé</text>
+      <text x="98" y="66" class="t-a" text-anchor="middle" transform="rotate(-30,98,66)">hypoténuse</text>
+      <path d="M48,130 A28,28 0 0,0 44,116" class="t-arc"/>
+      <text x="52" y="124" class="t-l" style="fill:var(--ko)">α</text>
+    </svg></div>
+    <div class="f-row"><span>Cosinus — C·A·H</span><span class="v">cos(α) = adj ÷ hyp</span></div>
+    <div class="f-row"><span>Sinus — S·O·H</span><span class="v">sin(α) = opp ÷ hyp</span></div>
+    <div class="f-row"><span>Tangente — T·O·A</span><span class="v">tan(α) = opp ÷ adj</span></div>
+    <div class="f-note"><b>Trouver un côté :</b> on écrit le rapport, puis le produit en croix.<br><b>Trouver un angle :</b> on utilise arccos, arcsin ou arctan (touches cos⁻¹, sin⁻¹, tan⁻¹).<br><b>Arrondir</b> au dixième.</div>
+  </div>
+</div>
+
+<script>
+%%JS%%
+</script>
+</body>
+</html>
