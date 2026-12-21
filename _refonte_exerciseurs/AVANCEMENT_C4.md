@@ -1,0 +1,19 @@
+# Avancement C4 (pixel arts, vague 3)
+
+Sources : `_refonte_exerciseurs/moteur_pixelart/C4/` (gen_*.py : `python3 gen_xxx.py` réécrit le fichier du site ;
+`sh get_orig.sh` recrée orig/ = anciens fichiers ; tests : `node tests/pass.js <fichiers>` depuis la racine du repo).
+Moteur commun v1 de C3 recopié à l'identique (engine.css / engine.js) sauf mention.
+Calculs d'origine gardés (pas de variation aléatoire, comme C3) ; coloriage à la main ; notation inchangée (cases justes / 25).
+
+| Fichier | Statut | Univers | Hésitations |
+|---|---|---|---|
+| 6eme_ch4_exerciseur2 | FINI et testé | tricot (pull, mailles en V) | ancien : cliquer le code remplissait la case tout seul → supprimé (coloriage à la main) ; couleur « beige » de la palette d'origine jamais utilisée dans l'image, gardée |
+| 5eme_ch9_exerciseur5 | FINI et testé | vitrail (rosace, plomb) | calculs d'origine gardés, dont (+3) + (−13) cinq fois |
+| 5eme_ch5_exerciseur5 | FINI et testé | carreaux de ciment | « plus grand diviseur commun » (3 cases) gardé de l'ancien mais absent de la leçon 5eme_ch5 ; divisions très simples (15 ÷ 5…) gardées |
+| 5eme_ch4_exerciseur3 | à faire | | |
+| 5eme_ch10_exerciseur5 | à faire | | |
+| 5eme_ch14_exerciseur3 | à faire | | |
+| 5eme_ch18_exerciseur2 | à faire | | |
+| 5eme_ch19_exerciseur2 | à faire | | |
+| 4eme_ch4_exerciseur6 | à faire | | |
+| 4eme_ch9_exerciseur2 | à faire | | |

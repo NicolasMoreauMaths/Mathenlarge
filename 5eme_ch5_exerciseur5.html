@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Arithmétique — Multiples, diviseurs et nombres premi…</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Arithmétique : exercice interactif de maths (Multiples, diviseurs et nombres premiers, 5ème) à faire en ligne sur Mathenlarge.">
@@ -15,221 +15,1155 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Karla:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f5f0;--card:#fff;--txt:#1a1a1a;--txt2:#777;--bdr:#d0d0d0;--acc:#d63384;--acc-lt:#fce4ec;--ok:#1d9e75;--ko:#e24b4a;--pxbdr:#c5c4bc}
-@media(prefers-color-scheme:dark){:root{--bg:#1a1a1a;--card:#262626;--txt:#e8e8e8;--txt2:#999;--bdr:#444;--acc:#ff69b4;--acc-lt:#3d1a2e;--ok:#5dcaa5;--ko:#f09595;--pxbdr:#555}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);max-width:920px;margin:0 auto;padding:12px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-h1{font-size:18px;text-align:center;margin-bottom:2px}.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:14px}
-.main{display:flex;gap:16px;align-items:flex-start}@media(max-width:660px){.main{flex-direction:column;align-items:center}}
-.col-g{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}.col-p{flex:1;min-width:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(82vw,360px);padding:5px;background:var(--card);border:1.5px solid var(--bdr);border-radius:10px}
-.tile{position:relative;border:2px solid var(--bdr);border-radius:4px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-.tile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}.tile.ok{border-color:var(--ok)}.tile.ko{border-color:var(--ko);animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.tnum{position:absolute;top:0;left:2px;font-size:7px;color:var(--txt2);pointer-events:none;z-index:2;opacity:.55;line-height:1}
-.tg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
-.tg .px{aspect-ratio:1;border:.5px solid var(--pxbdr);cursor:pointer;transition:background .15s}
-.tile:not(.sel) .tg{pointer-events:none}
-.panel{background:var(--card);border:1.5px solid var(--bdr);border-radius:10px;padding:14px}
-.panel-empty{display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:13px;min-height:100px;text-align:center;line-height:1.6}
-.pcontent{display:none}.panel-calc{text-align:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--bdr)}
-.badge{display:inline-block;background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:10px;margin-bottom:6px}
-.question{font-size:16px;font-weight:500;line-height:1.5;padding:0 4px}.question .eq{color:var(--acc);font-weight:700}
-.ed-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}.ed-label{font-size:12px;color:var(--txt2)}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:72px;height:72px;border:2.5px solid var(--acc);border-radius:6px;overflow:hidden}
-.mini .mx{border:.5px solid var(--pxbdr);transition:background .15s;cursor:pointer}
-.leg-t{font-size:12px;font-weight:600;margin-bottom:6px;color:var(--txt2)}
-.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px}
-.li{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--bdr);border-radius:6px;background:var(--bg)}
-.lp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:27px;height:27px;border:1px solid var(--bdr);border-radius:2px;flex-shrink:0;overflow:hidden}
-.lp div{border:.5px solid rgba(0,0,0,.08)}
-.la{font-size:16px;font-weight:700}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.btn{padding:8px 14px;font-size:12px;font-weight:600;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:8px;cursor:pointer}.btn:active{transform:scale(.97)}
-.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:18px;padding:4px 0}.score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}.corr.show{display:block}
-.corr-g{display:inline-grid;grid-template-columns:repeat(15,min(4.5vw,18px));grid-template-rows:repeat(15,min(4.5vw,18px));gap:0;border:2px solid var(--txt);border-radius:4px}
-.corr-g div{border:.25px solid rgba(0,0,0,.05)}
-/* Color palette toolbar */
-.palette{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
-.pal-btn{width:28px;height:28px;border-radius:6px;border:2.5px solid transparent;cursor:pointer;transition:all .15s}
-.pal-btn.pick{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}
-.pal-label{font-size:10px;color:var(--txt2);text-align:center;margin-bottom:8px}
-@media(max-width:660px){.board{width:min(92vw,360px)}.panel{width:min(92vw,400px)}.leg{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.corr-g{grid-template-columns:repeat(15,min(5.5vw,18px));grid-template-rows:repeat(15,min(5.5vw,18px))}.question{font-size:15px}}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.model{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:1fr;justify-items:center}.loupe{width:min(190px,60vw)}.pal{justify-content:center}.tools{justify-content:center}.model{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage propre à ce fichier ---- */
+:root{--bg:#f1ebe1;--card:#fffdf9;--card2:#f5eee4;--ink:#2c2a26;--ink2:#6c665c;--line:#e0d6c6;--acc:#0f6e6a;--acc-ink:#fff;--ok:#2b8a3e;--ok-bg:#e6f5ea;--ko:#c92a2a;--ko-bg:#fdecec;--frame:#d9cdb8;--frame-line:#b9a98d;--font:'Karla',sans-serif;--font-t:'Abril Fatface',serif}
+[data-theme="dark"]{--bg:#191714;--card:#24211d;--card2:#2e2a25;--ink:#f1ebe1;--ink2:#c2b8a8;--line:#433d35;--acc:#5fd0c8;--acc-ink:#062624;--ok:#69db7c;--ok-bg:#183022;--ko:#ff8787;--ko-bg:#3a1f22;--frame:#cbbfa9;--frame-line:#8f8068}
+.px-ciment{--gap-px:2px}.px-ciment .pxt{background:#efe8da;padding:1px}.px-ciment .pxc{border-radius:1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}.px-ciment .pxc::after{content:'';position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28) 0 30%,transparent 32%),conic-gradient(from 45deg,rgba(0,0,0,.09) 0 25%,rgba(255,255,255,.12) 0 50%,rgba(0,0,0,.09) 0 75%,rgba(255,255,255,.12) 0);pointer-events:none}.pxb-wrap{border-radius:6px;background:repeating-conic-gradient(var(--frame) 0 25%,var(--frame-line) 0 50%) 0 0/22px 22px;padding:16px}.pxb{background:#efe8da;padding:3px;border-radius:3px}body{background-image:radial-gradient(circle at 12px 12px,rgba(15,110,106,.10) 3px,transparent 3.5px);background-size:24px 24px}.px-head h1{color:var(--acc);letter-spacing:.02em}.miss{display:inline-block;padding:0 3px;border:2px dashed var(--acc);border-radius:4px;color:var(--acc);font-weight:900}
+
 </style>
 </head>
-<body>
-<h1>Pixel Art — Arithmétique</h1>
-<p class="sub">Clique sur une tuile, réponds à la question, puis colorie-la avec les bonnes couleurs.</p>
-<div class="main">
-<div class="col-g">
-  <div class="board" id="board"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="raz()">Tout effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox"><div class="corr-g" id="corrG"></div><p style="font-size:10px;color:var(--txt2);margin-top:4px">Image révélée</p></div>
-</div>
-<div class="col-p">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty">&#x2190; Clique sur une tuile<br>pour voir sa question</div>
-    <div class="pcontent" id="pcontent">
-      <div class="panel-calc"><div class="badge" id="pbadge">Tuile 1</div><div class="question" id="pq"></div></div>
-      <div class="pal-label">Couleur sélectionnée :</div>
-      <div class="palette" id="palette"></div>
-      <div class="ed-row"><span class="ed-label">Colorie :</span><div class="mini" id="mini"></div></div>
-      <div class="leg-t">Code : réponse &#x2192; motif</div>
-      <div class="leg" id="leg"></div>
-    </div>
-  </div>
-</div>
-</div>
+<body class="px-ciment">
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Atelier carreaux de ciment · 5e · Multiples, diviseurs, nombres premiers</div>
+  <h1>Le carrelage des diviseurs</h1>
+  <p>Réponds à la question de chaque dalle, repère le motif de ta réponse, puis pose les carreaux toi-même. Quel oiseau va apparaître ?</p>
+</header>
+<main id="pxApp"></main>
 <script>
-const T=[[0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 2, 1, 2, 2, 2, 2, 2, 2], [1, 0, 0, 1, 0, 5, 1, 0, 0], [1, 1, 0, 0, 1, 6, 1, 6, 6], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 2, 0, 0, 2, 0, 0, 2], [2, 3, 2, 3, 3, 3, 3, 3, 3], [1, 1, 1, 2, 1, 1, 2, 2, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 2, 0, 0, 0, 0, 0, 0], [2, 3, 2, 2, 2, 4, 2, 4, 4], [2, 0, 0, 4, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [2, 4, 0, 2, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0]];
-const P=[{"num": 1, "q": "Dans la décomposition en facteurs premiers de 48, combien y a-t-il de facteurs (avec répétitions) ?", "answer": 5}, {"num": 2, "q": "Combien vaut 15 ÷ 5 ?", "answer": 3}, {"num": 3, "q": "Quel est le plus petit facteur premier de 49 ?", "answer": 7}, {"num": 4, "q": "Combien y a-t-il de nombres premiers entre 2 et 3 (inclus) ?", "answer": 2}, {"num": 5, "q": "Quel est le plus petit facteur premier de 35 ?", "answer": 5}, {"num": 6, "q": "Quel est le plus grand nombre premier inférieur à 6 ?", "answer": 5}, {"num": 7, "q": "Quel est le reste de la division euclidienne de 28 par 10 ?", "answer": 8}, {"num": 8, "q": "Quel est le plus grand diviseur commun de 27 et 45 ?", "answer": 9}, {"num": 9, "q": "Combien vaut 46 ÷ 2 ?", "answer": 23}, {"num": 10, "q": "Combien y a-t-il de nombres premiers entre 2 et 11 (inclus) ?", "answer": 5}, {"num": 11, "q": "Par quel chiffre remplacer ▢ dans 12▢ pour que ce nombre soit divisible par 7 ?", "answer": 6}, {"num": 12, "q": "Quel est le reste de la division euclidienne de 65 par 23 ?", "answer": 19}, {"num": 13, "q": "Combien vaut 33 ÷ 3 ?", "answer": 11}, {"num": 14, "q": "Combien y a-t-il de nombres premiers entre 1 et 29 (inclus) ?", "answer": 10}, {"num": 15, "q": "Parmi 72 ; 54 ; 18 ; 50 ; 45 ; 90, combien sont divisibles par 9 ?", "answer": 5}, {"num": 16, "q": "Combien vaut 12 ÷ 3 ?", "answer": 4}, {"num": 17, "q": "Quel est le plus grand nombre premier inférieur à 18 ?", "answer": 17}, {"num": 18, "q": "Quel est le reste de la division euclidienne de 47 par 17 ?", "answer": 13}, {"num": 19, "q": "Combien vaut 15 ÷ 3 ?", "answer": 5}, {"num": 20, "q": "Par quel chiffre remplacer ▢ dans 10▢ pour que ce nombre soit divisible par 7 ?", "answer": 5}, {"num": 21, "q": "Quel est le plus grand diviseur commun de 45 et 55 ?", "answer": 5}, {"num": 22, "q": "Quel est le plus grand diviseur commun de 36 et 48 ?", "answer": 12}, {"num": 23, "q": "Quel est le 3ème nombre premier ?", "answer": 5}, {"num": 24, "q": "Quel est le plus grand nombre premier inférieur à 7 ?", "answer": 5}, {"num": 25, "q": "Combien de diviseurs possède 81 ?", "answer": 5}];
-const L=[{"pattern": [0, 0, 0, 0, 0, 0, 1, 0, 0], "answer": 2}, {"pattern": [0, 0, 0, 0, 0, 0, 0, 0, 1], "answer": 3}, {"pattern": [0, 0, 2, 0, 0, 0, 0, 0, 0], "answer": 4}, {"pattern": [0, 0, 0, 0, 0, 0, 0, 0, 0], "answer": 5}, {"pattern": [0, 0, 2, 0, 0, 2, 0, 0, 2], "answer": 6}, {"pattern": [0, 0, 0, 1, 1, 1, 1, 1, 1], "answer": 7}, {"pattern": [0, 2, 1, 2, 2, 2, 2, 2, 2], "answer": 8}, {"pattern": [1, 0, 0, 1, 0, 5, 1, 0, 0], "answer": 9}, {"pattern": [1, 0, 0, 0, 0, 0, 0, 0, 0], "answer": 10}, {"pattern": [1, 1, 1, 2, 1, 1, 2, 2, 0], "answer": 11}, {"pattern": [2, 4, 0, 2, 0, 0, 0, 0, 0], "answer": 12}, {"pattern": [2, 0, 0, 4, 0, 0, 0, 0, 0], "answer": 13}, {"pattern": [2, 3, 2, 2, 2, 4, 2, 4, 4], "answer": 17}, {"pattern": [2, 3, 2, 3, 3, 3, 3, 3, 3], "answer": 19}, {"pattern": [1, 1, 0, 0, 1, 6, 1, 6, 6], "answer": 23}];
-const IM=[[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 2, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0], [0, 0, 0, 2, 2, 2, 1, 0, 5, 0, 1, 6, 0, 0, 0], [0, 0, 0, 2, 2, 2, 1, 0, 0, 1, 6, 6, 0, 0, 0], [0, 0, 2, 2, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 2, 3, 3, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0], [0, 0, 2, 3, 3, 3, 2, 2, 0, 0, 0, 0, 0, 0, 0], [0, 0, 2, 2, 3, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 2, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
-const COL={"0": "#f0efe8", "1": "#e63946", "2": "#d63384", "3": "#ff69b4", "4": "#ffa62b", "5": "#2d2d2d", "6": "#e67e22"};
-const COLD={"0": "#3a3a3a", "1": "#e63946", "2": "#d63384", "3": "#ff69b4", "4": "#ffa62b", "5": "#e0e0e0", "6": "#e67e22"};
-
-const NP=9,NC=7; // 7 colors (0-6)
-let G=Array.from({length:25},()=>Array(NP).fill(0));
-let sel=-1, curColor=0;
-const isDark=()=>window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
-function cc(c){return isDark()?COLD[c]:COL[c];}
-
-function buildBoard(){
-  const b=document.getElementById('board');
-  for(let t=0;t<25;t++){
-    const d=document.createElement('div');d.className='tile';d.id='t'+t;
-    d.innerHTML='<span class="tnum">'+(t+1)+'</span>';
-    const g=document.createElement('div');g.className='tg';
-    for(let p=0;p<NP;p++){
-      const c=document.createElement('div');c.className='px';
-      c.style.background=cc(0);
-      c.dataset.t=t;c.dataset.p=p;
-      c.addEventListener('click',onPx);
-      g.appendChild(c);
+/* Données de ce pixel art (structure décrite en tête du moteur ci-dessous) */
+const PIXEL = {
+ "nom": "un perroquet",
+ "palette": [
+  {
+   "nom": "fond",
+   "hex": "#f0efe8"
+  },
+  {
+   "nom": "rouge",
+   "hex": "#e63946"
+  },
+  {
+   "nom": "fuchsia",
+   "hex": "#d63384"
+  },
+  {
+   "nom": "rose",
+   "hex": "#ff69b4"
+  },
+  {
+   "nom": "orange",
+   "hex": "#ffa62b"
+  },
+  {
+   "nom": "noir",
+   "hex": "#2d2d2d"
+  },
+  {
+   "nom": "mandarine",
+   "hex": "#e67e22"
+  }
+ ],
+ "GRID": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   2,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   2,
+   2,
+   1,
+   0,
+   5,
+   0,
+   1,
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   2,
+   2,
+   1,
+   0,
+   0,
+   1,
+   6,
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   2,
+   3,
+   2,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   3,
+   3,
+   3,
+   2,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   3,
+   3,
+   3,
+   2,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   2,
+   3,
+   2,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   2,
+   4,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   4,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "tuiles": [
+  {
+   "q": "Dans la décomposition en facteurs premiers de 48, combien y a-t-il de facteurs (avec répétitions) ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "4",
+     "pourquoi": "48 = 2 × 2 × 2 × 6 n'est pas fini : 6 n'est pas premier (6 = 2 × 3). On continue le tableau jusqu'à 1."
+    },
+    {
+     "v": "2",
+     "pourquoi": "On compte <b>tous<\/b> les facteurs avec leurs répétitions, pas seulement les nombres premiers différents (2 et 3)."
     }
-    d.appendChild(g);
-    d.addEventListener('click',function(e){if(e.target.classList.contains('px'))return;selectTile(t);});
-    b.appendChild(d);
+   ],
+   "corr": "<span class=\"dtab\"><span>48<\/span><span>2<\/span><span>24<\/span><span>2<\/span><span>12<\/span><span>2<\/span><span>6<\/span><span>2<\/span><span>3<\/span><span>3<\/span><span>1<\/span><span><\/span><\/span><div>48 = 2 × 2 × 2 × 2 × 3 → <b>5 facteurs<\/b><\/div>"
+  },
+  {
+   "q": "Combien vaut 15 ÷ 5 ?",
+   "ok": "3",
+   "faux": [
+    {
+     "v": "75",
+     "pourquoi": "Tu as multiplié : 15 × 5 = 75. Ici on divise : 15 ÷ 5 = 3 car 5 × 3 = 15."
+    },
+    {
+     "v": "10",
+     "pourquoi": "Tu as soustrait : 15 − 5 = 10. Ici on divise : 5 × 3 = 15."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>5 × 3 = 15 donc 15 ÷ 5 = <b>3<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus petit facteur premier de 49 ?",
+   "ok": "7",
+   "faux": [
+    {
+     "v": "1",
+     "pourquoi": "1 n'est pas un nombre premier (il n'a qu'un seul diviseur)."
+    },
+    {
+     "v": "3",
+     "pourquoi": "49 n'est pas divisible par 3 : 4 + 9 = 13 n'est pas un multiple de 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">2 ?<\/span><span>49 est impair : non<\/span><\/div><div class=\"ln\"><span class=\"lb\">3 ?<\/span><span>4 + 9 = 13 : non<\/span><\/div><div class=\"ln\"><span class=\"lb\">5 ?<\/span><span>ne finit pas par 0 ou 5 : non<\/span><\/div><div class=\"ln\"><span class=\"lb\">7 ?<\/span><span>49 = 7 × 7 : <b>oui<\/b><\/span><\/div><span class=\"dtab\"><span>49<\/span><span>7<\/span><span>7<\/span><span>7<\/span><span>1<\/span><span><\/span><\/span>"
+  },
+  {
+   "q": "Combien y a-t-il de nombres premiers entre 2 et 3 (inclus) ?",
+   "ok": "2",
+   "faux": [
+    {
+     "v": "0",
+     "pourquoi": "« Inclus » : 2 et 3 font partie de la liste, et ils sont tous les deux premiers."
+    },
+    {
+     "v": "1",
+     "pourquoi": "2 est premier aussi : ses seuls diviseurs sont 1 et 2 (c'est le seul nombre premier pair)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>2 : diviseurs 1 et 2 → premier<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>3 : diviseurs 1 et 3 → premier<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span><b>2 nombres premiers<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus petit facteur premier de 35 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "7",
+     "pourquoi": "7 est un facteur premier de 35, mais pas le plus petit : 35 = 5 × 7."
+    },
+    {
+     "v": "1",
+     "pourquoi": "1 n'est pas premier. On teste 2, 3, 5… dans l'ordre."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">2 ?<\/span><span>35 est impair : non<\/span><\/div><div class=\"ln\"><span class=\"lb\">3 ?<\/span><span>3 + 5 = 8 : non<\/span><\/div><div class=\"ln\"><span class=\"lb\">5 ?<\/span><span>finit par 5 : <b>oui<\/b>, 35 = 5 × 7<\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus grand nombre premier inférieur à 6 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "3",
+     "pourquoi": "3 est premier mais pas le plus grand : 5 est premier et plus petit que 6."
+    },
+    {
+     "v": "4",
+     "pourquoi": "4 n'est pas premier : 4 = 2 × 2."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>Inférieurs à 6 : 5, 4, 3, 2<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>5 : diviseurs 1 et 5 → premier → <b>5<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le reste de la division euclidienne de 28 par 10 ?",
+   "ok": "8",
+   "faux": [
+    {
+     "v": "2",
+     "pourquoi": "2 est le <b>quotient<\/b>, pas le reste."
+    },
+    {
+     "v": "18",
+     "pourquoi": "Le reste doit être <b>plus petit que le diviseur<\/b> 10 : on peut encore enlever 10."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>28 = 10 × 2 + 8 &nbsp;(avec 8 &lt; 10)<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Le reste est <b>8<\/b>.<\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus grand diviseur commun de 27 et 45 ?",
+   "ok": "9",
+   "faux": [
+    {
+     "v": "3",
+     "pourquoi": "3 divise bien 27 et 45, mais ce n'est pas le <b>plus grand<\/b> diviseur commun."
+    },
+    {
+     "v": "5",
+     "pourquoi": "5 divise 45 mais pas 27."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">27<\/span><span>1 ; 3 ; 9 ; 27<\/span><\/div><div class=\"ln\"><span class=\"lb\">45<\/span><span>1 ; 3 ; 5 ; 9 ; 15 ; 45<\/span><\/div><div class=\"ln\"><span class=\"lb\">commun<\/span><span>le plus grand diviseur commun est <b>9<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Combien vaut 46 ÷ 2 ?",
+   "ok": "23",
+   "faux": [
+    {
+     "v": "22",
+     "pourquoi": "Erreur de calcul : 2 × 22 = 44, pas 46."
+    },
+    {
+     "v": "92",
+     "pourquoi": "Tu as multiplié : 46 × 2 = 92. Ici on divise."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>2 × 23 = 46 donc 46 ÷ 2 = <b>23<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Combien y a-t-il de nombres premiers entre 2 et 11 (inclus) ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "4",
+     "pourquoi": "« Inclus » : 2 et 11 comptent, et 11 est premier."
+    },
+    {
+     "v": "6",
+     "pourquoi": "9 n'est pas premier : 9 = 3 × 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>Premiers : 2 ; 3 ; 5 ; 7 ; 11 → <b>5<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>4, 6, 8, 9, 10 ne sont pas premiers<\/span><\/div>"
+  },
+  {
+   "q": "Par quel chiffre remplacer <span class=\"miss\">▢<\/span> dans 12<span class=\"miss\">▢<\/span> pour que ce nombre soit divisible par 7 ?",
+   "ok": "6",
+   "faux": [
+    {
+     "v": "7",
+     "pourquoi": "127 = 7 × 18 + 1 : le reste n'est pas 0, donc 127 n'est pas divisible par 7."
+    },
+    {
+     "v": "0",
+     "pourquoi": "120 = 7 × 17 + 1 : le reste n'est pas 0."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>126 = 7 × 18 + 0 → reste 0 → divisible par 7<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Le chiffre est <b>6<\/b>.<\/span><\/div>"
+  },
+  {
+   "q": "Quel est le reste de la division euclidienne de 65 par 23 ?",
+   "ok": "19",
+   "faux": [
+    {
+     "v": "2",
+     "pourquoi": "2 est le <b>quotient<\/b>, pas le reste."
+    },
+    {
+     "v": "42",
+     "pourquoi": "Le reste doit être plus petit que 23 : on peut encore enlever 23 (42 − 23 = 19)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>65 = 23 × 2 + 19 &nbsp;(avec 19 &lt; 23)<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Le reste est <b>19<\/b>.<\/span><\/div>"
+  },
+  {
+   "q": "Combien vaut 33 ÷ 3 ?",
+   "ok": "11",
+   "faux": [
+    {
+     "v": "10",
+     "pourquoi": "Erreur de calcul : 3 × 10 = 30, pas 33."
+    },
+    {
+     "v": "99",
+     "pourquoi": "Tu as multiplié : 33 × 3 = 99. Ici on divise."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>3 × 11 = 33 donc 33 ÷ 3 = <b>11<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Combien y a-t-il de nombres premiers entre 1 et 29 (inclus) ?",
+   "ok": "10",
+   "faux": [
+    {
+     "v": "11",
+     "pourquoi": "1 n'est pas premier : il n'a qu'un seul diviseur."
+    },
+    {
+     "v": "9",
+     "pourquoi": "Tu en as oublié un : 2 est premier, et 29 aussi (inclus)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>Premiers : 2 ; 3 ; 5 ; 7 ; 11 ; 13 ; 17 ; 19 ; 23 ; 29<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>→ <b>10<\/b> nombres premiers<\/span><\/div>"
+  },
+  {
+   "q": "Parmi 72 ; 54 ; 18 ; 50 ; 45 ; 90, combien sont divisibles par 9 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "6",
+     "pourquoi": "50 n'est pas divisible par 9 : 5 + 0 = 5 n'est pas un multiple de 9."
+    },
+    {
+     "v": "4",
+     "pourquoi": "90 est divisible par 9 : 9 + 0 = 9."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>72 : 7 + 2 = 9 → oui<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>54 : 5 + 4 = 9 → oui<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>18 : 1 + 8 = 9 → oui<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>50 : 5 + 0 = 5 → non<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>45 : 4 + 5 = 9 → oui<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>90 : 9 + 0 = 9 → oui<\/span><\/div><div>→ <b>5<\/b> nombres (critère : somme des chiffres multiple de 9)<\/div>"
+  },
+  {
+   "q": "Combien vaut 12 ÷ 3 ?",
+   "ok": "4",
+   "faux": [
+    {
+     "v": "36",
+     "pourquoi": "Tu as multiplié : 12 × 3 = 36. Ici on divise."
+    },
+    {
+     "v": "9",
+     "pourquoi": "Tu as soustrait : 12 − 3 = 9. Ici on divise."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>3 × 4 = 12 donc 12 ÷ 3 = <b>4<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus grand nombre premier inférieur à 18 ?",
+   "ok": "17",
+   "faux": [
+    {
+     "v": "19",
+     "pourquoi": "19 est premier mais il est plus grand que 18."
+    },
+    {
+     "v": "15",
+     "pourquoi": "15 n'est pas premier : 15 = 3 × 5."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>17 : diviseurs 1 et 17 → premier, et 17 &lt; 18<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Réponse : <b>17<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le reste de la division euclidienne de 47 par 17 ?",
+   "ok": "13",
+   "faux": [
+    {
+     "v": "2",
+     "pourquoi": "2 est le <b>quotient<\/b>, pas le reste."
+    },
+    {
+     "v": "30",
+     "pourquoi": "Le reste doit être plus petit que 17 : on peut encore enlever 17."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>47 = 17 × 2 + 13 &nbsp;(avec 13 &lt; 17)<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Le reste est <b>13<\/b>.<\/span><\/div>"
+  },
+  {
+   "q": "Combien vaut 15 ÷ 3 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "45",
+     "pourquoi": "Tu as multiplié : 15 × 3 = 45. Ici on divise."
+    },
+    {
+     "v": "12",
+     "pourquoi": "Tu as soustrait : 15 − 3 = 12. Ici on divise."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>3 × 5 = 15 donc 15 ÷ 3 = <b>5<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Par quel chiffre remplacer <span class=\"miss\">▢<\/span> dans 10<span class=\"miss\">▢<\/span> pour que ce nombre soit divisible par 7 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "7",
+     "pourquoi": "107 = 7 × 15 + 2 : le reste n'est pas 0."
+    },
+    {
+     "v": "0",
+     "pourquoi": "100 = 7 × 14 + 2 : le reste n'est pas 0."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>105 = 7 × 15 + 0 → divisible par 7<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Le chiffre est <b>5<\/b>.<\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus grand diviseur commun de 45 et 55 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "11",
+     "pourquoi": "11 divise 55 mais pas 45."
+    },
+    {
+     "v": "15",
+     "pourquoi": "15 divise 45 mais pas 55."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">45<\/span><span>1 ; 3 ; 5 ; 9 ; 15 ; 45<\/span><\/div><div class=\"ln\"><span class=\"lb\">55<\/span><span>1 ; 5 ; 11 ; 55<\/span><\/div><div class=\"ln\"><span class=\"lb\">commun<\/span><span>le plus grand est <b>5<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus grand diviseur commun de 36 et 48 ?",
+   "ok": "12",
+   "faux": [
+    {
+     "v": "6",
+     "pourquoi": "6 divise bien 36 et 48, mais ce n'est pas le <b>plus grand<\/b> diviseur commun."
+    },
+    {
+     "v": "4",
+     "pourquoi": "4 divise 36 et 48, mais 12 aussi, et 12 est plus grand."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">36<\/span><span>1 ; 2 ; 3 ; 4 ; 6 ; 9 ; 12 ; 18 ; 36<\/span><\/div><div class=\"ln\"><span class=\"lb\">48<\/span><span>1 ; 2 ; 3 ; 4 ; 6 ; 8 ; 12 ; 16 ; 24 ; 48<\/span><\/div><div class=\"ln\"><span class=\"lb\">commun<\/span><span>le plus grand est <b>12<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Quel est le 3ème nombre premier ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "3",
+     "pourquoi": "1 n'est pas premier : la liste commence à 2. 2 ; 3 ; 5 → le 3<sup>e<\/sup> est 5."
+    },
+    {
+     "v": "7",
+     "pourquoi": "7 est le 4<sup>e<\/sup> : 2 ; 3 ; 5 ; 7."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>Nombres premiers : 2 ; 3 ; <b>5<\/b> ; 7 ; 11…<\/span><\/div>"
+  },
+  {
+   "q": "Quel est le plus grand nombre premier inférieur à 7 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "7",
+     "pourquoi": "7 est premier mais il n'est pas <b>inférieur<\/b> à 7."
+    },
+    {
+     "v": "6",
+     "pourquoi": "6 n'est pas premier : 6 = 2 × 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>Inférieurs à 7 : 6, 5… → 5 est premier → <b>5<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Combien de diviseurs possède 81 ?",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "3",
+     "pourquoi": "N'oublie pas 1 et 81 : tout nombre est divisible par 1 et par lui-même."
+    },
+    {
+     "v": "4",
+     "pourquoi": "Liste complète : 1 ; 3 ; 9 ; 27 ; 81 (81 = 3 × 27 = 9 × 9)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>Diviseurs de 81 : 1 ; 3 ; 9 ; 27 ; 81<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>→ <b>5<\/b> diviseurs<\/span><\/div>"
   }
-}
-
-function onPx(e){
-  const el=e.target,t=+el.dataset.t,p=+el.dataset.p;
-  G[t][p]=curColor;
-  el.style.background=cc(curColor);
-  syncMini(t);
-}
-
-function selectTile(t){
-  sel=t;
-  document.querySelectorAll('.tile').forEach(el=>el.classList.remove('sel'));
-  document.getElementById('t'+t).classList.add('sel');
-  document.getElementById('pempty').style.display='none';
-  document.getElementById('pcontent').style.display='block';
-  document.getElementById('pbadge').textContent='Tuile '+(t+1);
-  document.getElementById('pq').innerHTML=P[t].q+' <span class="eq">= ?</span>';
-  buildMini(t);buildPalette();
-  if(window.innerWidth<=660)document.getElementById('panel').scrollIntoView({behavior:'smooth',block:'nearest'});
-}
-
-function buildPalette(){
-  const pal=document.getElementById('palette');pal.innerHTML='';
-  for(let c=0;c<NC;c++){
-    const b=document.createElement('div');
-    b.className='pal-btn'+(c===curColor?' pick':'');
-    b.style.background=cc(c);
-    b.addEventListener('click',function(){curColor=c;document.querySelectorAll('.pal-btn').forEach((p,i)=>p.classList.toggle('pick',i===c));});
-    pal.appendChild(b);
-  }
-}
-
-function buildMini(t){
-  const mg=document.getElementById('mini');mg.innerHTML='';
-  for(let p=0;p<NP;p++){
-    const c=document.createElement('div');c.className='mx';
-    c.style.background=cc(G[t][p]);
-    c.addEventListener('click',function(){
-      G[t][p]=curColor;
-      this.style.background=cc(curColor);
-      syncBoard(t);
-    });
-    mg.appendChild(c);
-  }
-}
-
-function syncBoard(t){
-  const pxs=document.querySelectorAll('#t'+t+' .tg .px');
-  for(let p=0;p<NP;p++) pxs[p].style.background=cc(G[t][p]);
-}
-function syncMini(t){
-  const mxs=document.querySelectorAll('#mini .mx');
-  if(mxs.length===NP) for(let p=0;p<NP;p++) mxs[p].style.background=cc(G[t][p]);
-}
-
-function buildLeg(){
-  const lg=document.getElementById('leg');
-  L.forEach(l=>{
-    const d=document.createElement('div');d.className='li';
-    let ph='<div class="lp">';
-    l.pattern.forEach(v=>{ph+='<div style="background:'+cc(v)+'"></div>';});
-    ph+='</div>';
-    d.innerHTML=ph+'<span class="la">'+l.answer+'</span>';
-    lg.appendChild(d);
-  });
-}
-
-function buildCorr(){
-  const cg=document.getElementById('corrG');
-  IM.forEach(row=>row.forEach(v=>{
-    const d=document.createElement('div');d.style.background=cc(v);cg.appendChild(d);
-  }));
-}
-
-function check(){
-  let ok=0;
-  for(let t=0;t<25;t++){
-    const el=document.getElementById('t'+t);el.classList.remove('ok','ko');
-    const match=T[t].every((v,i)=>v===G[t][i]);
-    if(match){el.classList.add('ok');ok++;}
-    else if(G[t].some(v=>v!==0)){el.classList.add('ko');}
-  }
-  const s=document.getElementById('score');
-  if(ok===25)s.innerHTML='&#127881; <b>Bravo !</b> 25/25 tuiles correctes !';
-  else s.innerHTML='<b>'+ok+'/25</b> tuiles correctes';
-}
-
-function raz(){
-  G=Array.from({length:25},()=>Array(NP).fill(0));
-  document.querySelectorAll('.tg .px').forEach(el=>{el.style.background=cc(0);});
-  document.querySelectorAll('.tile').forEach(el=>{el.classList.remove('ok','ko','sel');});
-  document.getElementById('score').innerHTML='';
-  document.getElementById('pempty').style.display='flex';
-  document.getElementById('pcontent').style.display='none';
-  sel=-1;
-}
-
-function corrTog(){
-  const b=document.getElementById('corrBox'),n=document.getElementById('bcorr');
-  if(b.classList.contains('show')){b.classList.remove('show');n.textContent='Correction';}
-  else{b.classList.add('show');n.textContent='Masquer';}
-}
-
-buildBoard();buildLeg();buildCorr();
+ ],
+ "rappel": "<p><b>Division euclidienne<\/b> : dividende = diviseur × quotient + reste, avec <b>reste &lt; diviseur<\/b>. Ex. 29 = 3 × 9 + 2.<\/p>\n<p><b>Divisible<\/b> : le reste de la division euclidienne est 0. Critères : par 2 (unités 0, 2, 4, 6, 8), par 5 (0 ou 5), par 10 (0), par 3 / par 9 (somme des chiffres multiple de 3 / de 9).<\/p>\n<p><b>Nombre premier<\/b> : exactement deux diviseurs, 1 et lui-même (1 n'est pas premier). 2 ; 3 ; 5 ; 7 ; 11 ; 13 ; 17 ; 19 ; 23 ; 29…<\/p>\n<p><b>Décomposition en facteurs premiers<\/b> : tableau des divisions successives par le plus petit nombre premier possible.<\/p>\n<p style=\"text-align:center\"><span class=\"dtab\"><span>132<\/span><span>2<\/span><span>66<\/span><span>2<\/span><span>33<\/span><span>3<\/span><span>11<\/span><span>11<\/span><span>1<\/span><span><\/span><\/span><br>132 = 2 × 2 × 3 × 11<\/p>",
+ "mots": {
+  "case": "dalle",
+  "verbe": "Pose"
+ }
+};
 </script>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>
-.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:white;color:#5c67f2;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,0.1);transition:all .3s ease}
-.btn-retour-flottant:hover{transform:scale(1.05);background:#5c67f2;color:white}
-@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem}}
-@media(prefers-color-scheme:dark){.btn-retour-flottant{background:#262626;color:#ff69b4;border-color:#ff69b4}.btn-retour-flottant:hover{background:#ff69b4;color:#fff}}
-</style>
+<script>
+/* =====================================================================
+   MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (début)
+   Bloc identique dans tous les pixel arts « couleur » : à recopier tel quel
+   (avec le bloc CSS « MOTEUR PIXEL ART … CSS commun »). Seul l'objet PIXEL change.
+
+   Principe (règle du professeur conservée) : image 15×15 découpée en 25 cases 3×3.
+   Pour chaque case : un calcul, 3 résultats possibles (le bon + 2 erreurs typiques),
+   chacun associé à un motif coloré. L'élève calcule, repère le motif de son résultat
+   et COLORIE LUI-MÊME la case (pinceau, glisser du doigt, seau, gomme).
+   Une case est juste si ses 9 pixels sont exactement ceux de l'image.
+   « Vérifier » compte les cases justes sur 25 (comme l'ancien fichier).
+   Ajouts : correction au fil de l'eau (choix d'un résultat faux ou motif d'un résultat
+   faux colorié → explication + correction rédigée), bilan, révélation finale animée.
+
+   Données attendues, déclarées AVANT ce bloc :
+   const PIXEL = {
+     nom:     'un sapin de Noël',        // révélé à la fin seulement
+     palette: [{nom:'fond',hex:'#f0ede4'}, {nom:'vert',hex:'#3aa655'}, …], // index = code couleur
+     GRID:    [[0,0,…15 valeurs],…15 lignes],   // image finale (codes couleur)
+     remap:   [[…],[…]],   // facultatif : 2 permutations des couleurs pour les motifs des
+                           // mauvaises réponses (défaut : décalage de +1 et +2 dans la palette)
+     tuiles:  [            // 25 cases, lues de gauche à droite puis de haut en bas
+       { q:'html de la question',
+         ok:'html du bon résultat',
+         faux:[{v:'html', pourquoi:'html : erreur typique'}, {v:'html', pourquoi:'html'}],
+         corr:'html de la correction rédigée (méthode du prof)' }, …],
+     rappel:  'html du rappel de cours',
+     mots:    {case:'case', verbe:'Colorie'}   // facultatif : vocabulaire de l'habillage
+   };
+   Le HTML doit contenir : <div id="pxApp"></div>, un bouton #themeBtn (facultatif).
+   Classes de styles de pixels sur <body> : voir le CSS commun.
+   ===================================================================== */
+(function(){
+'use strict';
+const D = PIXEL, N = D.palette.length, GRID = D.GRID;
+const W = Object.assign({case:'case', verbe:'Colorie'}, D.mots || {});
+const T = Array.from({length:25}, (_, t) => Array.from({length:9}, (_, i) => GRID[3*(t/5|0) + (i/3|0)][3*(t%5) + i%3]));
+const REMAP = D.remap || [Array.from({length:N}, (_, c) => (c+1)%N), Array.from({length:N}, (_, c) => (c+2)%N)];
+const HEX = c => D.palette[c].hex;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const same = (a, b) => a.every((v, i) => v === b[i]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* choix de chaque case : 0 = bon résultat, 1 et 2 = erreurs ; ordre mélangé une fois */
+const CH = D.tuiles.map((tu, t) => {
+  const arr = [{k:0, v:tu.ok, pat:T[t].slice()},
+               {k:1, v:tu.faux[0].v, pat:T[t].map(c => REMAP[0][c]), why:tu.faux[0].pourquoi},
+               {k:2, v:tu.faux[1].v, pat:T[t].map(c => REMAP[1][c]), why:tu.faux[1].pourquoi}];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+});
+
+/* ---------- état ---------- */
+let G, picked, first, touched, sel = -1, color = 1, tool = 'pinceau', painting = false, revealed = false;
+function fresh(){
+  G = Array.from({length:25}, () => Array(9).fill(0));
+  picked = Array(25).fill(-1); first = Array(25).fill(null); touched = Array(25).fill(false);
+}
+fresh();
+
+/* ---------- construction ---------- */
+const app = $('#pxApp');
+app.innerHTML =
+  '<section><div class="pxb-wrap"><div class="pxb" id="pxb" aria-label="Grille à colorier"></div></div>' +
+  '<div class="pxprog" id="pxprog"></div><div class="pxbar"><i id="pxbar"></i></div>' +
+  '<div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>' +
+  '<button class="pxbtn" id="bRappel">📘 Rappel de cours</button>' +
+  '<button class="pxbtn" id="bCorr">Correction</button>' +
+  '<button class="pxbtn warn" id="bRaz">Tout effacer</button></div></section>' +
+  '<aside class="pxa" id="pxa"><div class="pxa-empty"><span class="big">👆</span>Touche une ' + W.case +
+  ' de la grille pour voir son calcul.<br>Trouve le résultat, repère son motif dans le code, puis ' +
+  W.verbe.toLowerCase() + ' la ' + W.case + ' toi-même.</div></aside>' +
+  '<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>';
+
+const board = $('#pxb');
+for (let t = 0; t < 25; t++) {
+  const tile = el('div', 'pxt'); tile.dataset.t = t; tile.id = 'pxt' + t;
+  tile.appendChild(el('span', 'num', String(t+1)));
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; tile.appendChild(c); }
+  board.appendChild(tile);
+}
+function drawTile(t){
+  const cells = document.querySelectorAll('#pxt' + t + ' .pxc');
+  cells.forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+  if (t === sel) document.querySelectorAll('#loupe .pxc').forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+}
+for (let t = 0; t < 25; t++) drawTile(t);
+const motif = pat => '<span class="mot" aria-hidden="true">' + pat.map(c => '<i style="--c:' + HEX(c) + '"></i>').join('') + '</span>';
+
+/* ---------- atelier (panneau de la case) ---------- */
+function selectTile(t, scroll){
+  sel = t;
+  document.querySelectorAll('.pxt').forEach(e => e.classList.toggle('sel', +e.dataset.t === t));
+  const tu = D.tuiles[t], a = $('#pxa');
+  a.innerHTML =
+    '<div class="pxa-top"><button class="pxnav" id="pPrev" aria-label="Case précédente">‹</button>' +
+    '<span class="tag">' + W.case.charAt(0).toUpperCase() + W.case.slice(1) + ' n° ' + (t+1) + '</span>' +
+    '<button class="pxnav" id="pNext" aria-label="Case suivante">›</button></div>' +
+    '<div class="pxq">' + tu.q + '</div>' +
+    '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
+    '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
+    '<div class="paint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div><div class="pal" id="ppal"></div>' +
+    '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
+    '<button class="tool" data-tool="seau">🪣 Seau</button>' +
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div>' +
+    '<div class="model" id="pmodel"></div></div></div>';
+  const cards = $('#pcards');
+  CH[t].forEach((ch, i) => {
+    const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
+    b.dataset.i = i;
+    if (picked[t] === i) b.classList.add(ch.k === 0 ? 'good' : 'bad');
+    b.addEventListener('click', () => pick(t, i));
+    cards.appendChild(b);
+  });
+  const lp = $('#loupe');
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; c.dataset.loupe = '1'; lp.appendChild(c); }
+  const pal = $('#ppal');
+  D.palette.forEach((pc, c) => {
+    const b = el('button', 'sw' + (c === color ? ' on' : ''), '<i style="--c:' + pc.hex + '"></i>' + pc.nom);
+    b.dataset.c = c; b.setAttribute('aria-label', 'Couleur ' + pc.nom);
+    b.addEventListener('click', () => { color = c; if (tool === 'gomme') setTool('pinceau'); pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.c === c)); });
+    pal.appendChild(b);
+  });
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  setTool(tool);
+  $('#pPrev').addEventListener('click', () => selectTile((t + 24) % 25, false));
+  $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
+  drawTile(t); showModel(t);
+  if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
+  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  if (scroll && innerWidth <= 860) {
+    const r = a.getBoundingClientRect();
+    if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setTool(x){ tool = x; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === x)); }
+function showModel(t){
+  const m = $('#pmodel'); if (!m) return;
+  const i = picked[t];
+  if (i >= 0 && CH[t][i].k === 0) {
+    const n = G[t].filter((v, p) => v === T[t][p]).length;
+    m.innerHTML = motif(T[t]) + '<span>Modèle à reproduire<br><b>' + n + '/9</b> pixels comme le modèle</span>';
+  } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
+}
+function say(cls, title, body){
+  const f = $('#pfb'); if (!f) return;
+  f.className = 'pxfb show ' + cls;
+  f.innerHTML = '<div class="t">' + title + '</div>' + (body || '');
+}
+function feedback(t, ch, fresh){
+  const tu = D.tuiles[t];
+  if (ch.k === 0) {
+    say('ok', '✓ Bon calcul : ' + ch.v,
+      (same(G[t], T[t]) ? '<div>' + cap(W.case) + ' coloriée correctement. Bravo !</div>' : '<div>' + W.verbe + ' maintenant la ' + W.case + ' avec ce motif.</div>') +
+      '<details><summary>Voir la correction rédigée</summary><div class="corr">' + tu.corr + '</div></details>');
+  } else {
+    say('ko', '✗ ' + ch.v + ' n\'est pas le bon résultat.',
+      '<div>' + ch.why + '</div><div class="corr">' + tu.corr + '</div>');
+    if (fresh) { const f = $('#pfb'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  }
+}
+function pick(t, i){
+  picked[t] = i; touched[t] = true;
+  const ch = CH[t][i];
+  if (first[t] === null) first[t] = ch.k === 0;
+  document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
+  document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
+  feedback(t, ch, true); showModel(t); evalTile(t, false);
+}
+
+/* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
+function paintCell(c){
+  if (!c || !c.classList || !c.classList.contains('pxc') || c.dataset.t == null) return;
+  const t = +c.dataset.t, p = +c.dataset.p;
+  if (t !== sel) return;
+  touched[t] = true;
+  if (tool === 'seau') G[t] = Array(9).fill(color);
+  else G[t][p] = tool === 'gomme' ? 0 : color;
+  drawTile(t);
+}
+function onDown(e){
+  const c = e.target.closest('.pxc'), tile = e.target.closest('.pxt');
+  if (tile && +tile.dataset.t !== sel) { selectTile(+tile.dataset.t, true); return; }
+  if (!c) return;
+  e.preventDefault();
+  painting = true; paintCell(c);
+  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+function onMove(e){
+  if (!painting || tool === 'seau') return;
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (c && c.closest && c.closest('.pxc')) paintCell(c.closest('.pxc'));
+}
+function onUp(){ if (!painting) return; painting = false; if (sel >= 0) { evalTile(sel, true); showModel(sel); } }
+board.addEventListener('pointerdown', onDown);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#loupe')) onDown(e); });
+document.addEventListener('pointermove', onMove);
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+/* ---------- correction au fil de l'eau ---------- */
+function evalTile(t, fromPaint){
+  const tile = $('#pxt' + t);
+  tile.classList.remove('ko');
+  const ok = same(G[t], T[t]);
+  tile.classList.toggle('ok', ok && touched[t]);
+  if (fromPaint && t === sel) {
+    if (ok) {
+      if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
+      else say('ok', '✓ ' + cap(W.case) + ' réussie !', '<details><summary>Voir la correction rédigée</summary><div class="corr">' + D.tuiles[t].corr + '</div></details>');
+    } else {
+      const w = CH[t].find(ch => ch.k > 0 && same(G[t], ch.pat));
+      if (w) {
+        if (first[t] === null) first[t] = false;
+        say('ko', '✗ Tu as colorié le motif du résultat ' + w.v + '.', '<div>' + w.why + '</div><div class="corr">' + D.tuiles[t].corr + '</div>');
+      }
+    }
+  }
+  progress();
+  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
+}
+function progress(){
+  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
+  $('#pxbar').style.width = (n * 4) + '%';
+}
+progress();
+
+/* ---------- fenêtres ---------- */
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(html){ dlg.innerHTML = html; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(anim){
+  let h = '<div class="big-img' + (anim && !reduce ? ' anim' : '') + '">';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++)
+    h += '<div class="pxc" data-c="' + GRID[r][c] + '" style="--c:' + HEX(GRID[r][c]) + ';animation-delay:' + ((r + c) * 45) + 'ms"></div>';
+  return h + '</div>';
+}
+function bilan(score){
+  const tried = first.filter(v => v !== null).length, good = first.filter(v => v === true).length;
+  const errs = [];
+  for (let t = 0; t < 25; t++) {
+    const okT = same(G[t], T[t]);
+    if (!okT) errs.push([t, 'à corriger']);
+    else if (first[t] === false) errs.push([t, 'calcul faux au premier essai, puis corrigé']);
+  }
+  let h = '<p style="text-align:center"><b>' + score + '/25</b> ' + W.case + 's correctes';
+  if (tried) h += ' · calculs justes du premier coup : <b>' + good + '/' + tried + '</b>';
+  h += '</p>';
+  if (errs.length) h += '<details' + (score < 25 ? ' open' : '') + '><summary class="pxlab" style="cursor:pointer">À revoir (' + errs.length + ') — touche une ligne pour y aller</summary><ul class="errl">' +
+    errs.map(([t, why]) => '<li data-go="' + t + '"><b>' + cap(W.case) + ' ' + (t+1) + '</b> — ' + why + '</li>').join('') + '</ul></details>';
+  return h;
+}
+function stars(score){ const s = score === 25 ? 3 : score >= 20 ? 2 : score >= 12 ? 1 : 0; return '<div class="stars" aria-label="' + s + ' étoiles sur 3">' + '★'.repeat(s) + '<span style="opacity:.25">' + '★'.repeat(3 - s) + '</span></div>'; }
+function bindGo(){ dlg.querySelectorAll('[data-go]').forEach(li => li.addEventListener('click', () => { close(); selectTile(+li.dataset.go, true); })); }
+function reveal(win){
+  revealed = true;
+  open('<h2>' + (win ? 'Image révélée !' : 'Le dessin final') + '</h2>' + (win ? stars(25) : '') + bigImage(true) +
+       '<p class="reveal-name">C\'était ' + D.nom + ' !</p>' + (win ? bilan(25) : '') +
+       '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' + (win ? '<button class="pxbtn" id="bAgain">Recommencer</button>' : '') + '</div>');
+  const a = $('#bAgain'); if (a) a.addEventListener('click', () => { close(); raz(); });
+  bindGo();
+}
+function check(){
+  let score = 0;
+  for (let t = 0; t < 25; t++) {
+    const ok = same(G[t], T[t]), tile = $('#pxt' + t);
+    if (ok) score++;
+    tile.classList.toggle('ok', ok);
+    tile.classList.toggle('ko', !ok && (touched[t] || G[t].some(v => v)));
+  }
+  if (score === 25) { touched = touched.map(() => true); progress(); reveal(true); return; }
+  open('<h2>Vérification</h2>' + stars(score) + bilan(score) +
+       '<p style="font-size:.88rem;color:var(--ink2);text-align:center;margin-top:8px">Les ' + W.case + 's entourées en rouge sont à reprendre.</p>' +
+       '<div class="row"><button class="pxbtn main" data-close>Continuer</button></div>');
+  bindGo();
+}
+function raz(){
+  fresh(); revealed = false;
+  for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.remove('ok', 'ko'); }
+  progress();
+  if (sel >= 0) selectTile(sel, false);
+}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + D.rappel + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher l\'image finale ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let razArmed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (razArmed) { clearTimeout(razArmed); razArmed = null; b.textContent = 'Tout effacer'; raz(); return; }
+  b.textContent = 'Sûr ? Touche encore'; razArmed = setTimeout(() => { razArmed = null; b.textContent = 'Tout effacer'; }, 3000);
+});
+
+/* ---------- thème clair / sombre (clé partagée mathenlarge-theme) ---------- */
+const tb = $('#themeBtn');
+if (tb) {
+  const paint = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+  tb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {}
+    paint();
+  });
+  paint();
+}
+/* accès pour les tests automatiques */
+window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
+})();
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (fin) ===== */
+
+</script>
 </body>
 </html>
