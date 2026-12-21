@@ -29,7 +29,7 @@ Deux outils :
 - Après, avec les polices Google, il en reste 4, toutes volontairement laissées :
   - les outils prof `dm-prof`, `dm1-prof`, `dm3-prof` et `3emedm1-prof`. Leur zone d'annotation a une taille fixe : la réduire fausserait les annotations ;
   - `bureau.html`, pensé pour l'ordinateur. Son en-tête déborde sous 412 px.
-- L'audit **sans** polices (police de secours) n'avait pas fini au moment de cet enregistrement : à relancer avec `--sans-polices`.
+- Audit complet refait le 21/12/2026, avec et sans les polices Google Fonts : seules ces 5 pages dépassent encore.
 
 ## Autres corrections faites au passage
 
