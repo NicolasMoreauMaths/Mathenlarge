@@ -212,6 +212,10 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 60px}
 .term.intr{border-color:var(--red);color:var(--red);font-weight:700}
 .term.ok{border-color:var(--ok);background:var(--okbg)}.term.ko{border-color:var(--ko);background:var(--kobg)}
 .term:disabled{cursor:default}
+.term.drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.term.dragging{opacity:.3}
+.term.ghost{position:fixed;z-index:60;pointer-events:none;margin:0;cursor:grabbing;transform:rotate(-4deg) scale(1.1);box-shadow:0 10px 22px rgba(0,0,0,.25);border-color:var(--red)}
+.box.over,.pool.over{box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 45%,transparent)}
 .pool{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;margin:10px auto 0;padding:8px;border:2px dashed var(--line);border-radius:12px;max-width:560px}
 @media (max-width:460px){.boxes{gap:4px}.term{font-size:1.1rem;padding:2px 5px}.box .bt{font-size:.62rem;letter-spacing:0}.box{padding:5px 4px 8px}}
 
@@ -705,20 +709,48 @@ function genBoites(){
   const B5=()=>{for(;;){const a=rnd(3,6),b=rnd(1,a-1),c=nz(1,9)*s(),d=nz(1,9)*s();if(d-c)return {a,b,c,d}}};
   return [genTri(),genTri(),genTri(),...[B1(),B2(),B3(),B4(),B5()].map(q=>({...q,kind:'box'}))];
 }
+// glisser-déposer (souris et doigt) : au-delà de 6 px de déplacement, le terme suit le pointeur ;
+// en dessous, c'est un simple toucher (géré par onclick). onDrop reçoit la boîte (ou la réserve) visée, ou null.
+function dragify(btn,onDrop){
+  btn.addEventListener('pointerdown',e=>{
+    if(done||e.button>0)return;
+    const sx=e.clientX,sy=e.clientY;let ghost=null,over=null,ox=0,oy=0;
+    try{btn.setPointerCapture(e.pointerId)}catch(_){}
+    const target=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('#zone .box.target, #zone #pool')};
+    const move=ev=>{
+      if(!ghost){if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;
+        const r=btn.getBoundingClientRect();ox=sx-r.left;oy=sy-r.top;
+        ghost=btn.cloneNode(true);ghost.classList.add('ghost');ghost.classList.remove('sel');ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+        document.body.appendChild(ghost);btn.classList.add('dragging')}
+      ev.preventDefault();
+      ghost.style.left=(ev.clientX-ox)+'px';ghost.style.top=(ev.clientY-oy)+'px';
+      const t=target(ev.clientX,ev.clientY);if(t!==over){over&&over.classList.remove('over');over=t;over&&over.classList.add('over')}
+    };
+    const up=ev=>{
+      btn.removeEventListener('pointermove',move);btn.removeEventListener('pointerup',up);btn.removeEventListener('pointercancel',up);
+      if(!ghost)return;
+      ghost.remove();btn.classList.remove('dragging');over&&over.classList.remove('over');
+      btn._dragged=true;setTimeout(()=>{btn._dragged=false},0);
+      if(ev.type==='pointerup'&&!done)onDrop(over);
+    };
+    btn.addEventListener('pointermove',move);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);
+  });
+}
 function renderTri(q,zone){
   const all=[...q.Lt.map(t=>({...t,s:'L'})),...q.Rt.map(t=>({...t,s:'R'}))].map((t,i)=>({...t,id:i,box:null}));
   let sel=null;
-  zone.innerHTML=`<p class="consigne">Range chaque terme de l'équation dans sa boîte : la <b>boîte des lettres</b> pour les termes qui ont un ${X}, la <b>boîte des nombres</b> pour les nombres seuls. Chaque terme <b>garde son signe</b>. Touche un terme, puis la boîte où il va.</p>
+  zone.innerHTML=`<p class="consigne">Range chaque terme de l'équation dans sa boîte : la <b>boîte des lettres</b> pour les termes qui ont un ${X}, la <b>boîte des nombres</b> pour les nombres seuls. Chaque terme <b>garde son signe</b>. <b>Fais glisser</b> chaque terme dans sa boîte (ou touche le terme, puis la boîte).</p>
   <div class="eqbig">${sideT(q.Lt)} = ${sideT(q.Rt)}</div>
   <div class="pool" id="pool"></div>
   <div class="boxes"><div class="box bl target" data-b="x"><div class="bt">📦 Boîte des lettres</div><div class="bc" id="tbx"></div></div><div class="eqs"></div><div class="box bn target" data-b="k"><div class="bt">📦 Boîte des nombres</div><div class="bc" id="tbk"></div></div></div>
   <div class="warn" id="warn"></div>
   <div class="actions"><button class="btn vb" id="chk" disabled>Vérifier</button></div>`;
   const draw=()=>{
-    const chip=t=>`<button class="term tap${sel===t.id?' sel':''}" data-i="${t.id}">${tChip(t)}</button>`;
+    const chip=t=>`<button class="term tap drag${sel===t.id?' sel':''}" data-i="${t.id}">${tChip(t)}</button>`;
     $('#pool').innerHTML=all.filter(t=>!t.box).map(chip).join('')||'<span style="color:var(--ink3);font-size:.9rem;align-self:center">Tous les termes sont rangés.</span>';
     $('#tbx').innerHTML=all.filter(t=>t.box==='x').map(chip).join('');$('#tbk').innerHTML=all.filter(t=>t.box==='k').map(chip).join('');
-    $$('#zone .term').forEach(b=>b.onclick=e=>{e.stopPropagation();if(done)return;const t=all[+b.dataset.i];if(t.box&&sel!==null&&sel!==t.id){all[sel].box=t.box;sel=null}else if(t.box){t.box=null;sel=null}else sel=sel===t.id?null:t.id;draw()});
+    $$('#zone .term').forEach(b=>dragify(b,over=>{const t=all[+b.dataset.i];if(over&&over.dataset.b)t.box=over.dataset.b;else if(over&&over.id==='pool')t.box=null;sel=null;draw()}));
+    $$('#zone .term').forEach(b=>b.onclick=e=>{e.stopPropagation();if(done||b._dragged)return;const t=all[+b.dataset.i];if(t.box&&sel!==null&&sel!==t.id){all[sel].box=t.box;sel=null}else if(t.box){t.box=null;sel=null}else sel=sel===t.id?null:t.id;draw()});
     $('#chk').disabled=all.some(t=>!t.box);
   };
   $$('#zone .box.target').forEach(bx=>bx.onclick=()=>{if(done||sel===null)return;all[sel].box=bx.dataset.b;sel=null;draw()});
