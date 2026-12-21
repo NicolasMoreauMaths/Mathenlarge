@@ -29,7 +29,8 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - C1 (vague 3, jeux) : 3eme_ch22_ex1/11/2/3/4 (originaux ; copies 4eme_ch23 / 5eme_ch21 à recopier à la fin) → FAIT et commité
 - C2 (vague 3, jeux) : 3eme_ch22_ex5/6/7/8/9
 - C3 (pixel arts redessinés, moteur couleur réutilisable) : 5eme_ch3_ex2, 5eme_ch11_ex5, 4eme_ch7_ex2, 4eme_ch16_ex2, 3eme_ch3_ex2, 3eme_ch7_ex6, 3eme_ch9_ex2
-- À venir : C4/C5 = 20 autres pixel arts (avec le moteur de C3) ; C6 = 8 coloriages magiques + 3 parcours fléchés + puzzle 3eme_ch10_ex2 (voir BRIEF_PIXELART.md)
+- C6 (coloriages magiques ×8, parcours ×3, puzzle 3eme_ch10_ex2) : en cours
+- À venir : C4/C5 = 20 autres pixel arts (avec le moteur de C3)
 
 ## Reste à faire
 1. Vague 2 : B4 à B10 (par lots de 3 agents max, quota), puis récap des hésitations au prof.
