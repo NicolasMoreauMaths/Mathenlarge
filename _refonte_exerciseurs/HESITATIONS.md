@@ -74,3 +74,10 @@
 - 2nde_ch1_ex1 : notation d'origine (point toujours acquis, 6/6) + compteur « du premier coup » informatif ; « choisir la règle » trahit la bonne réponse (déjà le cas dans l'ancien, gardé).
 - 3eme_ch23_ex1 : chrono et compte à rebours ajoutés (hors note) ; factorisation pas toujours maximale dans la réponse attendue de l'ancien (non corrigé, à trancher).
 - Leçon 2nde_ch1_lecon1 (simplifier avant de multiplier) : \cancel remplacé par des facteurs entourés en rouge (encadrés KaTeX) ; rendu non vérifié (KaTeX CDN bloqué ici).
+
+## Vague 2 — B6 2nde repère, fonctions, info chiffrée, vecteurs, affines (commité)
+- 2nde_ch6_ex1 : anciens niveaux L1 (linéaire/affine), L5 (tracer), L6 (lire a et b) RETIRÉS car couverts par 2nde_ch9_ex1 : à remettre ?
+- QCM qui révélaient la réponse puis laissaient réessayer → une seule tentative (traité comme bug) ; « Voir la correction » (0 point) remplace « Suivant ».
+- 2nde_ch5_ex1 : choix « rectangle et isocèle » ajouté ; étape Pythagore pour tous les triangles (ne trahit plus la réponse).
+- 2nde_ch7_ex1 : 6 modes gardés ; tolérances de 50 % / 100 % de l'ancien remplacées par des réponses exactes.
+- 2nde_ch8_ex1 : « XX » accepté pour le vecteur nul (Chasles).
