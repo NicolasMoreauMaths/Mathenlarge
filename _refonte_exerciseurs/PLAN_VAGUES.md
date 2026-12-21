@@ -42,3 +42,6 @@ C3-C6 pixel art / coloriage / parcours / puzzle (39 fichiers)
 - COLORIAGE À LA MAIN conservé (c'est le plaisir de l'activité).
 - Améliorations visées : correction au fil de l'eau (calcul faux expliqué avec la méthode du prof) au lieu du seul « Vérifier » final ; nombres variés à chaque partie en gardant la même image et le même code couleur (le résultat attendu de chaque case reste celui qui donne la bonne couleur) ; révélation finale soignée ; univers/habillage propre ; cases assez grandes au doigt ; notation d'origine.
 - À voir avec le prof : réduire la durée (25 tuiles × 9 pixels = long) sans abîmer ses images.
+- Galerie des 39 images finales : _refonte_exerciseurs/galerie/planche_1..3.png (numérotées). Envoyée au prof le 21/12 ; en attente de son choix des dessins à redessiner.
+  Dessins candidats (silhouettes noires monochromes) : n°4 5eme_ch3_ex2, n°9 5eme_ch11_ex5, n°15 4eme_ch7_ex2, n°22 4eme_ch16_ex2, n°27 3eme_ch3_ex2, n°31 3eme_ch7_ex6, n°33 3eme_ch9_ex2 (+ n°7 oie, n°25 koala).
+  Doublons : n°24 = n°26 (même alien, 4eme_ch18_ex2 / 3eme_ch2_ex3) ; n°35 et n°39 même fleur. Texte faux : 5eme_ch18_ex2 annonce « révèle le panda ! » mais l'image est un Among Us.
