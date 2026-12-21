@@ -1234,6 +1234,13 @@
         .sub-item:hover { transform: translateX(8px); color: var(--primary-dark); }
         .sub-item:hover::before { opacity: 1; }
         .sub-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+        .sub-group {
+            margin: 14px 0 2px; padding: 3px 10px; display: inline-block;
+            font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+            color: var(--primary); background: var(--option-hover-bg); border-radius: 999px;
+        }
+        .sub-group:first-child { margin-top: 0; }
+        .sub-item:has(+ .sub-group) { border-bottom: none; }
         .no-content { color: var(--text-muted); font-style: italic; font-size: 0.83rem; padding: 10px 0; display: block; opacity: 0.6; }
 
         /* ======= BANNIÈRE "BIENTÔT" ======= */
@@ -5620,7 +5627,16 @@
             return;
         }
         const seen = getVisited(chapKey)[id] || [];
+        let groupeCourant = null;
         items.forEach(item => {
+            // Intertitre de catégorie (ex. « Session 2026 » dans le Brevet) : champ facultatif g
+            if (item.g && item.g !== groupeCourant) {
+                groupeCourant = item.g;
+                const h = document.createElement('div');
+                h.className = 'sub-group';
+                h.textContent = item.g;
+                c.appendChild(h);
+            }
             const a = document.createElement('a');
             a.href = item.url;
             a.className = 'sub-item' + (seen.includes(item.url) ? ' item-visited' : '');
