@@ -1,5 +1,10 @@
 # Ajouter un sujet de brevet
 
+> **Sujet au format 2027** (Partie 1 Automatismes + Partie 2 Problèmes) :
+> voir la section « Format 2027 » en bas de cette page. Les méthodes de
+> rédaction à respecter dans toutes les corrections sont dans
+> [`METHODES.md`](METHODES.md).
+
 Tout ce qui est commun aux sujets est déjà prêt :
 
 | Fichier | Rôle |
@@ -70,3 +75,25 @@ correction : les figures de l'énoncé doivent être repérées avant.
 
 Ils gardent leur propre style et leur propre script (écrits avant ce modèle) ;
 seuls `brevet-mobile.js` et les images de `brevet/img/` leur sont communs.
+
+## Format 2027 (deux parties, deux chronos)
+
+Les sujets de 2027 (`3eme_ch20_exercice11.html`, `…12.html`) reprennent
+exactement la coquille des Sujets Zéro 2026 (`3eme_ch20_exercice1.html`) :
+en-tête, « Organisation de l'épreuve », chrono Partie 1 (20 min) et chrono
+Partie 2 (1 h 40), une carte par question d'automatisme, bilan final.
+Le nombre de corrections est compté tout seul.
+
+1. Écrire le **corps** de la page (de `<!-- ═══ HEADER ═══ -->` jusqu'à la
+   dernière carte), en copiant le corps d'un sujet 2027 existant.
+   Les cartes s'appellent `card-ex1` … dans l'ordre, la correction `ex1` …
+2. Assembler :
+
+   ```bash
+   python3 scripts/brevet_sujet_2parties.py corps.html 3eme_ch20_exerciceN.html "DNB 2028 – Métropole" N "Métropole – DNB 2028" "DNB 2028 · Métropole · Mathématiques · Correction interactive"
+   ```
+
+   Macros disponibles dans le corps : `<!--ARROW \(-3\) | \(-3\)-->` (flèches
+   des équations) et `<!--THALES [Rapport 1/Rapport 2/Rapport 3] AE|AB ; AD|AC ; DE|BC-->`.
+3. Puis les étapes 5 et 6 ci-dessus (`data.js`, `sw.js`, `brevet_index.py`).
+

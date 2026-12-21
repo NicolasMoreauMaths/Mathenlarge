@@ -31,6 +31,8 @@ SUJETS = {
     8: "Brevet Pro 2025 – Polynésie",
     9: "Brevet Pro 2025 – Métropole",
     10: "Brevet Métropole 2024",
+    11: "DNB 2027 – Sujet de référence 1",
+    12: "DNB 2027 – Sujet de référence 2",
 }
 
 # clé → (emoji, nom affiché)
@@ -150,6 +152,32 @@ EXOS = [
      ["fonctions", "nombres", "transfo", "stats", "trigo"]),
     (10, "card-ex5a", "Ex. 5 · Sachets cadeaux (facteurs premiers)", ["arith"]),
     (10, "card-ex5b", "Ex. 5 · Remplir la piscine", ["grandeurs", "prop"]),
+
+    (11, "card-ex1", "Q1 · Soustraire deux fractions", ["nombres"]),
+    (11, "card-ex2", "Q2 · Calcul avec des puissances de 10", ["nombres"]),
+    (11, "card-ex3", "Q3 · (5 + 2√3)(5 − 2√3)", ["litteral", "nombres"]),
+    (11, "card-ex4", "Q4 · Ranger décimaux et fractions", ["nombres"]),
+    (11, "card-ex5", "Q5 · Résoudre 3x − 2 = 25", ["litteral"]),
+    (11, "card-ex6", "Q6 · Réduire 3a − 1 − 4(2a + 3)", ["litteral"]),
+    (11, "card-ex7", "Q7 · Image d'un triangle par une translation", ["transfo"]),
+    (11, "card-ex8", "Q8 · Thalès dans un triangle", ["thales"]),
+    (11, "card-ex9", "Q9 · Augmentation de 20 %", ["prop"]),
+    (11, "card-ex10", "Ex. 1 · Salaires femmes / hommes (moyenne, étendue, médiane)", ["stats"]),
+    (11, "card-ex11", "Ex. 2 · Fonctions affines et tarifs de bateau", ["fonctions", "litteral"]),
+    (11, "card-ex12", "Ex. 3 · Pythagore, hauteur, Thalès et angles", ["pythagore", "thales", "angles"]),
+
+    (12, "card-ex1", "Q1 · Priorités avec des décimaux relatifs", ["nombres"]),
+    (12, "card-ex2", "Q2 · Écrire 100³ × 10⁻² en puissance de 10", ["nombres"]),
+    (12, "card-ex3", "Q3 · Côté d'un carré d'aire 49 cm²", ["nombres", "grandeurs"]),
+    (12, "card-ex4", "Q4 · Nombre divisible par 9", ["arith"]),
+    (12, "card-ex5", "Q5 · Factoriser 9x² − 25", ["litteral"]),
+    (12, "card-ex6", "Q6 · Résoudre 3x − 2 = 2x + 5", ["litteral"]),
+    (12, "card-ex7", "Q7 · Patron d'un cylindre", ["grandeurs"]),
+    (12, "card-ex8", "Q8 · Rosace et rotations", ["transfo"]),
+    (12, "card-ex9", "Q9 · Scratch : dessiner des créneaux", ["scratch"]),
+    (12, "card-ex10", "Ex. 1 · Boules dans un sac, événement contraire", ["probas"]),
+    (12, "card-ex11", "Ex. 2 · Cercle, médiatrice, cosinus et Pythagore", ["angles", "trigo", "pythagore", "grandeurs"]),
+    (12, "card-ex12", "Ex. 3 · Programme de calcul, équation produit, antécédents", ["programme", "litteral", "fonctions"]),
 ]
 
 
