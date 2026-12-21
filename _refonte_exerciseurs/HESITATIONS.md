@@ -58,3 +58,11 @@
 - 3eme_ch15 : séries raccourcies (8/8/6 au lieu de 10/10/12) ; tableaux OUI/NON comme le cours ; tableau « produit > somme » retiré.
 - 3eme_ch8_ex4 : glissement écrit « X carreaux vers la droite et Y vers le haut » (l'ancien : →(+4 ; −3), sens vertical inversé).
 - En-têtes de leçons/fiches signalés (non modifiés, peut-être des copies partagées entre niveaux) : 3eme_ch13_lecon1 « Nombres relatifs — 5ème », 3eme_ch13_lecon2 « Repérage — 4ème », 3eme_ch13_exercice1 « 5ème », 3eme_ch8_exercice4 « 4ème », 3eme_ch8_exercice1 « 6ème ».
+
+## Vague 2 — B5 algèbre 3e/2nde (commité)
+- 3eme_ch21_ex3 (dérivées) : 16 niveaux → 4 modes ; règle stricte de l'ancien étendue au niveau 1A (qui donnait le point après une erreur, traité comme bug).
+- Discriminant et dérivées : aucune leçon sur le site, l'ancien fichier sert de référence.
+- 2nde_ch4_ex1 (équations) : 10 niveaux → 3 modes (balance, flèches, atelier libre) ; balance limitée à 20 objets ; opérations testées exactement (l'ancien acceptait ÷36 pour ÷3).
+- 2nde_ch4_ex2 : 6 questions par mode comme l'ancien ; incohérence d'origine gardée (carrés parfaits : réessai possible, autres cas : un essai).
+- 2nde_ch4_ex4 (inéquations) : 7 modes → 5.
+- « Voir la correction » (0 point) ajouté dans ex1 ch21, ex2 et ex4 ch4.
