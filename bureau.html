@@ -14,16 +14,19 @@
     <script src="data.js"></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        html, body { height: 100%; overflow: hidden; }
+        /* Le Bureau est fixé à l'écran : il ne défile jamais. Sinon, sur
+           téléphone (clavier qui s'ouvre, fiche défilée jusqu'au bout), toute
+           la page pouvait remonter et la barre du haut sortir de l'écran. */
+        html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
         body {
+            position: fixed;
+            inset: 0;
             font-family: 'Nunito', sans-serif;
             background: #12121a;
             color: #e8e6f0;
             display: flex;
             flex-direction: column;
-            height: 100vh;
-            height: 100dvh; /* téléphone : tient compte de la barre d'adresse */
         }
 
         button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
@@ -981,6 +984,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     $('btn-quit').addEventListener('click', () => { window.location.href = 'index.html'; });
+
+    // Sécurité : si le navigateur a quand même déplacé le Bureau (clavier du
+    // téléphone qui se ferme, par exemple), on le remet en place.
+    function recaler() { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }
+    window.addEventListener('scroll', recaler, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', recaler);
+    window.addEventListener('focusin', recaler);
+    window.addEventListener('focusout', () => setTimeout(recaler, 300));
     $('btn-menu').addEventListener('click', () => ouvrirPicker(ongletActif));
 
     // ════════════════════════════════════════════════════
@@ -1078,9 +1089,11 @@ document.addEventListener('DOMContentLoaded', () => {
             doc.body.setAttribute('tabindex', '-1');
             doc.body.style.outline = 'none';
 
-            // Bouton « Menu » : plus discret en mode Bureau
+            // Bouton « Menu » : plus discret en mode Bureau.
+            // Défilement de la page : il s'arrête à ses bords, sans entraîner le Bureau.
             const style = doc.createElement('style');
             style.textContent =
+                'html,body{overscroll-behavior-y:contain}' +
                 '.btn-retour-flottant{transform:scale(0.78)!important;transform-origin:top left!important;opacity:0.6!important;transition:opacity .2s,transform .2s!important}' +
                 '.btn-retour-flottant:hover{opacity:1!important;transform:scale(0.85)!important}';
             (doc.head || doc.documentElement).appendChild(style);
