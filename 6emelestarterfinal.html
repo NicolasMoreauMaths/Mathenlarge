@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le Starter — Exerciseur final — 6ème | Mathenlarge</title>
+<title>Réviser plusieurs Starters à la fois — 6ème | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Le Starter — Exerciseur final : exercice interactif de maths (Le Starter, 6ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Réviser plusieurs Starters à la fois : coche les Starters de 6ème à revoir, leurs questions sont mélangées dans un quiz corrigé question par question, sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/6emelestarterfinal.html">
-<meta property="og:title" content="Le Starter — Exerciseur final — 6ème | Mathenlarge">
-<meta property="og:description" content="Le Starter — Exerciseur final : exercice interactif de maths (Le Starter, 6ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Réviser plusieurs Starters à la fois — 6ème | Mathenlarge">
+<meta property="og:description" content="Réviser plusieurs Starters à la fois : coche les Starters de 6ème à revoir, leurs questions sont mélangées dans un quiz corrigé question par question, sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/6emelestarterfinal.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -128,6 +128,19 @@ h1{font-size:clamp(2rem,5.5vw,3.2rem); line-height:1.02; letter-spacing:-.01em}
   box-shadow:var(--shadow); padding:18px 20px;
 }
 .settings-card h3{font-size:.95rem; color:var(--muted); font-weight:700; letter-spacing:.02em; margin-bottom:6px}
+/* Blocs repliables (réglages, filtre) : fermés par défaut pour raccourcir la page */
+details.pli{padding:0; margin-top:12px}
+details.pli > summary{
+  list-style:none; cursor:pointer; padding:14px 18px; display:flex; align-items:center; gap:10px;
+  font-size:.95rem; font-weight:700; color:var(--muted); letter-spacing:.02em; border-radius:16px;
+}
+details.pli > summary::-webkit-details-marker{display:none}
+details.pli > summary::after{content:"▾"; margin-left:auto; flex:none; transition:transform .15s}
+details.pli[open] > summary::after{transform:rotate(180deg)}
+details.pli > summary:focus-visible{outline:2px solid var(--teal); outline-offset:2px}
+details.pli > summary .pli-titre{flex:none}
+details.pli > summary .pli-val{font-weight:600; font-size:.84rem; color:var(--ink); opacity:.8; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+details.pli > .pli-corps{padding:0 18px 14px}
 
 .quickselect-card{
   margin-top:18px; background:var(--card); border:1px solid var(--line); border-radius:16px;
@@ -151,42 +164,49 @@ h1{font-size:clamp(2rem,5.5vw,3.2rem); line-height:1.02; letter-spacing:-.01em}
 .qs-label b{color:var(--brique); font-family:"Fraunces",serif; font-size:1.05rem}
 .qs-hint{margin:10px 0 0; color:var(--muted); font-size:.84rem; font-style:italic}
 
-.starter-grid{display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+/* Liste compacte : une petite case par Starter. « Voir les thèmes » passe en liste détaillée. */
+.starter-grid{display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}
 .starter-card{
-  position:relative; background:var(--card); border:1px solid var(--line); border-radius:14px;
-  box-shadow:var(--shadow); padding:16px 16px 14px; cursor:pointer;
-  transition:border-color .15s, box-shadow .15s, transform .08s;
+  position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px;
+  min-height:50px; padding:4px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px;
+  transition:border-color .15s, background .15s, transform .08s; -webkit-tap-highlight-color:transparent;
 }
 .starter-card:hover{border-color:var(--muted)}
+.starter-card:active{transform:translateY(1px)}
 .starter-card:focus-visible{outline:2px solid var(--teal); outline-offset:2px}
-.starter-card.on{border-color:var(--brique); box-shadow:0 0 0 1px var(--brique), var(--shadow)}
-.sc-top{display:flex; align-items:flex-start; gap:10px}
-.sc-num{
-  font-family:"Fraunces",serif; font-weight:600; font-size:1.05rem;
-  width:38px; height:38px; flex:none; display:grid; place-items:center;
-  background:var(--chip); color:var(--ink); border-radius:10px;
+.starter-card.on{border-color:var(--brique); background:var(--brique); color:#fff}
+.sc-num{font-family:"Fraunces",serif; font-weight:600; font-size:1.1rem; flex:none; line-height:1}
+.sc-info{display:none; flex:1; min-width:0; text-align:left}
+.sc-titre{display:block; font-weight:700; font-size:.92rem}
+.sc-theme{display:block; font-size:.82rem; color:var(--muted); margin-top:1px}
+.starter-card.on .sc-theme{color:#fff; opacity:.85}
+.sc-check{display:none}
+/* Maîtrise : simple pastille en mode compact, pourcentage en liste détaillée */
+.sc-mastery{position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; font-size:0; overflow:hidden}
+.sc-mastery.good{background:var(--ok)}
+.sc-mastery.mid{background:var(--amber)}
+.sc-mastery.low{background:var(--ko)}
+.starter-card.on .sc-mastery{box-shadow:0 0 0 1.5px #fff}
+/* Case large (Questions en vrac) et liste détaillée : numéro + thème + coche */
+.starter-card.wide{grid-column:1/-1; justify-content:flex-start; padding:10px 14px}
+.starter-card.wide .sc-info{display:block}
+.starter-grid.detail{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.starter-grid.detail .starter-card{justify-content:flex-start; padding:9px 12px; min-height:0}
+.starter-grid.detail .starter-card.wide{grid-column:auto}
+.starter-grid.detail .sc-info{display:block}
+.starter-grid.detail .sc-num, .starter-card.wide .sc-num{width:30px; text-align:center}
+.starter-grid.detail .sc-mastery{
+  position:static; width:auto; height:auto; border-radius:20px; font-size:.7rem; font-weight:700;
+  padding:2px 7px; white-space:nowrap; flex:none; box-shadow:none;
 }
-.starter-card.on .sc-num{background:var(--brique); color:#fff}
-.sc-titles{flex:1; min-width:0}
-.sc-titre{font-family:"Fraunces",serif; font-weight:600; font-size:1.05rem}
-.sc-theme{font-size:.86rem; color:var(--muted); margin-top:1px}
-.sc-check{
-  flex:none; width:24px; height:24px; border-radius:7px; border:1.6px solid var(--line);
-  background:var(--card); display:grid; place-items:center; color:#fff; font-size:.85rem;
-  transition:background .15s, border-color .15s;
+.starter-grid.detail .sc-mastery.good{background:var(--ok-bg); color:var(--ok)}
+.starter-grid.detail .sc-mastery.mid{background:var(--chip); color:var(--amber)}
+.starter-grid.detail .sc-mastery.low{background:var(--ko-bg); color:var(--ko)}
+.starter-grid.detail .sc-check{
+  flex:none; width:22px; height:22px; border-radius:7px; border:1.6px solid var(--line);
+  background:var(--card); display:grid; place-items:center; color:transparent; font-size:.8rem;
 }
-.starter-card.on .sc-check{background:var(--brique); border-color:var(--brique)}
-.sc-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
-.sc-tag{
-  font-size:.72rem; letter-spacing:.02em; color:var(--muted); background:var(--chip);
-  padding:3px 8px; border-radius:20px; font-weight:600;
-}
-.sc-count{margin-top:11px; font-size:.82rem; color:var(--muted); display:flex; align-items:center; gap:8px; flex-wrap:wrap}
-.sc-count b{color:var(--ink)}
-.sc-mastery{font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:20px}
-.sc-mastery.good{background:var(--ok-bg); color:var(--ok)}
-.sc-mastery.mid{background:var(--chip); color:var(--amber)}
-.sc-mastery.low{background:var(--ko-bg); color:var(--ko)}
+.starter-grid.detail .starter-card.on .sc-check{color:var(--brique); border-color:#fff}
 
 .filter-card, .options-card{
   margin-top:22px; background:var(--card); border:1px solid var(--line); border-radius:16px;
@@ -221,6 +241,20 @@ h1{font-size:clamp(2rem,5.5vw,3.2rem); line-height:1.02; letter-spacing:-.01em}
 
 .launchbar{margin-top:26px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center; padding:8px 0 4px}
 .launchbar .hint{color:var(--muted); font-size:.86rem}
+/* Barre de lancement de la sélection : toujours visible en bas de l'écran */
+.launchbar.collante{
+  position:sticky; bottom:10px; z-index:30; margin-top:18px; padding:10px 14px; gap:12px; flex-wrap:nowrap;
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  box-shadow:0 -2px 10px rgba(60,45,20,.06), var(--shadow);
+}
+.launchbar.collante .btn.big{padding:12px 20px; font-size:1rem; flex:none; white-space:nowrap}
+.launchbar.collante .hint{font-weight:600; min-width:0}
+.launchbar.collante .hint.pret{color:var(--ink)}
+/* écran étroit : la barre laisse sa place au bouton maison flottant, à sa gauche */
+@media (max-width:1200px){
+  body:has(#viewSelect:not([hidden])) .launchbar.collante{margin-left:58px}
+  body:has(#viewSelect:not([hidden])) .btn-retour-flottant{left:12px; bottom:14px}
+}
 
 /* ================= VUE SÉANCE (quiz interactif) ================= */
 .q-console{
@@ -433,7 +467,19 @@ footer b{color:var(--ink)}
 [hidden]{display:none !important}
 
 @media (max-width:600px){
-  .starter-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .action-row{grid-template-columns:1fr 1fr; gap:10px}
+  .action-card{padding:12px; gap:8px; align-items:flex-start}
+  .ac-icon{font-size:1.3rem}
+  .ac-body{flex:1 1 60px}
+  .ac-title{font-size:.98rem}
+  .ac-sub{font-size:.76rem}
+  .action-card .btn{width:100%; padding:8px 6px; font-size:.82rem}
+  .quickselect-card{padding:14px 16px}
+  .toolbar{margin-top:14px}
+  .toolbar .btn{padding:7px 10px; font-size:.84rem}
+  .toolbar .count{flex:1 1 100%; white-space:normal}
+  .launchbar.collante{bottom:6px; padding:8px 10px}
+  .launchbar.collante .hint{font-size:.8rem}
   .chrono{font-size:1.1rem}
   .q-console{border-radius:14px}
   .opt-row label{min-width:0; flex:1 1 100%}
@@ -441,8 +487,7 @@ footer b{color:var(--ink)}
   .qc-enonce{font-size:1.16rem}
 }
 @media (max-width:420px){
-  .starter-grid{grid-template-columns:1fr}
-  .intro-card{flex-direction:column; text-align:center}
+  .starter-grid.detail{grid-template-columns:1fr}
   #answerForm{flex-direction:column}
   #answerForm .btn{width:100%}
   #answerInput{flex:none; width:100%}
@@ -494,7 +539,7 @@ footer b{color:var(--ink)}
     <p class="eyebrow">Rituel de calcul mental · mathenlarge.fr</p>
     <div class="headrow">
       <span class="logo" aria-hidden="true"><svg viewBox="0 0 100 104" fill="currentColor" stroke="currentColor" style="max-width:100%;height:auto;"><rect x="45" y="18" width="10" height="11" rx="1.5"/><rect x="41.5" y="11" width="17" height="8" rx="3.5"/><line x1="30" y1="40" x2="23.5" y2="33.5" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="58" r="30" fill="none" stroke-width="5"/><line x1="50" y1="30" x2="50" y2="36" stroke-width="3.4"/><line x1="78" y1="58" x2="72" y2="58" stroke-width="3.4"/><line x1="50" y1="86" x2="50" y2="80" stroke-width="3.4"/><line x1="22" y1="58" x2="28" y2="58" stroke-width="3.4"/><line x1="50" y1="58" x2="67" y2="43" stroke-width="5.5" stroke-linecap="round"/><circle cx="50" cy="58" r="4.2"/></svg></span>
-      <h1>Exerciseur · Le Starter</h1>
+      <h1>Réviser plusieurs Starters</h1>
       <span class="xp-badge" id="xpBadge" title="Ton niveau et ton expérience">🏅 Niveau 1 · 0 XP</span>
       <span class="streak-badge" id="streakBadge" hidden title="Jours de pratique consécutifs">🔥 0</span>
       <button class="btn icon ghost" id="theme" title="Thème clair / sombre" aria-label="Basculer le thème">☾</button>
@@ -504,11 +549,6 @@ footer b{color:var(--ink)}
 
   <!-- ============ VUE 1 : SÉLECTION ============ -->
   <section id="viewSelect">
-    <div class="intro-card">
-      <span class="fox" aria-hidden="true">🦊</span>
-      <p>Coche un ou plusieurs <b>Starters</b> : leurs questions seront mélangées dans un quiz interactif. Tu tapes ta réponse au clavier, l'exerciseur la valide aussitôt et te montre la correction avant de passer à la suivante.</p>
-    </div>
-
     <div class="action-row">
       <div class="action-card">
         <div class="ac-icon">🎯</div>
@@ -528,49 +568,33 @@ footer b{color:var(--ink)}
       </div>
     </div>
 
-    <div class="settings-card">
-      <h3>Réglages personnels</h3>
-      <div class="opt-row">
-        <label>🔊 Sons de feedback</label>
-        <label class="switch">
-          <input type="checkbox" id="setSound" checked>
-          <span class="track"><span class="knob"></span></span>
-        </label>
-      </div>
-      <div class="opt-row">
-        <label>🗣️ Lecture audio de l'énoncé</label>
-        <label class="switch">
-          <input type="checkbox" id="setTTS">
-          <span class="track"><span class="knob"></span></span>
-        </label>
-      </div>
-    </div>
-
     <div class="quickselect-card">
       <h3>Entraînement rapide</h3>
       <div class="qs-row">
         <input type="range" id="rangeSlider" min="1" max="2" value="1">
         <div class="qs-label">Starters n°1 à n°<b id="rangeVal">1</b></div>
       </div>
-      <p class="qs-hint">Glisse le curseur pour cocher d'un coup les premiers Starters (ex. jusqu'à la leçon du jour). Tu peux ensuite ajuster à la main.</p>
+      <p class="qs-hint">Glisse pour cocher d'un coup les premiers Starters.</p>
     </div>
 
     <div class="toolbar">
       <button class="btn" id="selAll">Tout cocher</button>
       <button class="btn ghost" id="selNone">Tout décocher</button>
+      <button class="btn ghost" id="detailBtn" aria-pressed="false">Voir les thèmes</button>
       <span class="spacer"></span>
       <span class="count" id="selCount"><b>0</b> Starter sélectionné · 0 question</span>
     </div>
 
     <div id="starterGroups"></div>
 
-    <div class="filter-card">
-      <h3>Filtrer par notion (optionnel)</h3>
-      <div class="tagfilter" id="tagFilter"></div>
-    </div>
+    <details class="filter-card pli">
+      <summary><span class="pli-titre">Filtrer par notion</span> <span class="pli-val" id="tagSummary"></span></summary>
+      <div class="pli-corps"><div class="tagfilter" id="tagFilter"></div></div>
+    </details>
 
-    <div class="options-card">
-      <h3>Réglages de la séance</h3>
+    <details class="options-card pli">
+      <summary><span class="pli-titre">Réglages de la séance</span> <span class="pli-val" id="optSummary"></span></summary>
+      <div class="pli-corps">
       <div class="opt-row">
         <label for="optCount">Nombre de questions</label>
         <select id="optCount"></select>
@@ -590,11 +614,32 @@ footer b{color:var(--ink)}
           <button class="btn icon ghost" id="selDurPlus" aria-label="Augmenter la durée">+</button>
         </span>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="launchbar">
-      <button class="btn primary big" id="launchBtn" disabled>Lancer le quiz ▶</button>
+    <details class="settings-card pli">
+      <summary>Sons et lecture audio</summary>
+      <div class="pli-corps">
+      <div class="opt-row">
+        <label>🔊 Sons de feedback</label>
+        <label class="switch">
+          <input type="checkbox" id="setSound" checked>
+          <span class="track"><span class="knob"></span></span>
+        </label>
+      </div>
+      <div class="opt-row">
+        <label>🗣️ Lecture audio de l'énoncé</label>
+        <label class="switch">
+          <input type="checkbox" id="setTTS">
+          <span class="track"><span class="knob"></span></span>
+        </label>
+      </div>
+      </div>
+    </details>
+
+    <div class="launchbar collante">
       <span class="hint" id="launchHint">Sélectionne au moins un Starter pour commencer.</span>
+      <button class="btn primary big" id="launchBtn" disabled>Lancer ▶</button>
     </div>
   </section>
 
@@ -1592,7 +1637,7 @@ function buildStarterGroups(){
     section.className = 'niveau-section';
     section.innerHTML = `<h2>${niveau}</h2>`;
     const grid = document.createElement('div');
-    grid.className = 'starter-grid';
+    grid.className = 'starter-grid' + (SETTINGS.detail ? ' detail' : '');
     byNiveau[niveau].forEach(s=>{
       const card = document.createElement('div');
       card.className = 'starter-card';
@@ -1600,19 +1645,21 @@ function buildStarterGroups(){
       card.dataset.id = s.id;
       card.setAttribute('role','checkbox');
       card.setAttribute('aria-checked','false');
-      const tags = [...new Set(s.questions.map(q=>q.t).filter(Boolean))];
       const mastery = starterMastery(s);
+      const notions = [...new Set(s.questions.map(q=>q.t).filter(Boolean))];
+      const detail = s.theme || (notions.slice(0,4).join(' · ') + (notions.length>4 ? ' …' : ''));
+      const nom = `${s.titre}${s.numero?` ${s.numero}`:''}`;
+      if(s.isVrac) card.classList.add('wide');
+      card.title = nom + (detail?` — ${detail}`:'');
+      card.setAttribute('aria-label', `${nom}${detail?`, ${detail}`:''}, ${s.questions.length} questions${mastery!==null?`, ${mastery} % maîtrisé`:''}`);
       card.innerHTML = `
-        <div class="sc-top">
-          <span class="sc-num">${s.isVrac ? '🎲' : (s.numero.replace(/[^\d]/g,'') || '•')}</span>
-          <div class="sc-titles">
-            <div class="sc-titre">${s.titre}${s.numero?` · ${s.numero}`:''}</div>
-            ${s.theme?`<div class="sc-theme">${s.theme}</div>`:''}
-          </div>
-          <span class="sc-check">✓</span>
-        </div>
-        <div class="sc-tags">${tags.slice(0,4).map(t=>`<span class="sc-tag">${t}</span>`).join('')}${tags.length>4?`<span class="sc-tag">+${tags.length-4}</span>`:''}</div>
-        <div class="sc-count"><b>${s.questions.length}</b> questions${mastery!==null?`<span class="sc-mastery ${mastery>=80?'good':mastery>=50?'mid':'low'}">${mastery}% maîtrisé</span>`:''}</div>`;
+        <span class="sc-num">${s.isVrac ? '🎲' : (s.numero.replace(/[^\d]/g,'') || '•')}</span>
+        <span class="sc-info">
+          <span class="sc-titre">${s.isVrac ? `${s.titre} · ${s.questions.length} questions` : (detail || nom)}</span>
+          ${s.isVrac && s.theme ? `<span class="sc-theme">${s.theme}</span>` : ''}
+        </span>
+        ${mastery!==null?`<span class="sc-mastery ${mastery>=80?'good':mastery>=50?'mid':'low'}">${mastery} %</span>`:''}
+        <span class="sc-check">✓</span>`;
       card.addEventListener('click', ()=>toggleStarter(s.id));
       card.addEventListener('keydown', e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggleStarter(s.id); } });
       grid.appendChild(card);
@@ -1665,10 +1712,42 @@ function refreshSelectUI(){
   const launchHint = document.getElementById('launchHint');
   const ok = selectedIds.size>0 && n>0;
   launchBtn.disabled = !ok;
-  launchHint.textContent = ok
-    ? 'Prêt·e ? Le renard n\u2019attend que toi.'
-    : (selectedIds.size===0 ? 'Sélectionne au moins un Starter pour commencer.' : 'Choisis au moins une notion dans le filtre.');
+  launchHint.classList.toggle('pret', ok);
+  launchHint.dataset.n = n;
+  launchHint.textContent = ok ? '' : (selectedIds.size===0 ? 'Touche les numéros des Starters à réviser.' : 'Choisis au moins une notion dans le filtre.');
+  const tagSum = document.getElementById('tagSummary');
+  tagSum.textContent = tags.length===0 ? '' : (activeTags.size>=tags.length ? '· toutes' : `· ${activeTags.size} sur ${tags.length}`);
+  paintOptSummary();
 }
+/* Résumé des réglages affiché sur le bloc replié */
+function paintOptSummary(){
+  const el = document.getElementById('optSummary');
+  const c = document.getElementById('optCount');
+  if(!el || !c) return;
+  let duree = '';
+  try{ duree = ` · ${selDur} min`; }catch(e){}
+  const nb = c.value==='all' || !c.value ? 'toutes les questions' : `${c.value} questions`;
+  const hint = document.getElementById('launchHint');
+  if(hint.classList.contains('pret')){
+    const q = c.value==='all' || !c.value ? +hint.dataset.n : Math.min(+hint.dataset.n, +c.value);
+    hint.textContent = `${selectedIds.size} Starter${selectedIds.size>1?'s':''} · ${q} question${q>1?'s':''}`;
+  }
+  el.textContent = `· ${nb}${document.getElementById('optShuffle').checked ? ' · mélangées' : ''}${duree}`;
+}
+document.getElementById('optCount').addEventListener('change', paintOptSummary);
+document.getElementById('optShuffle').addEventListener('change', paintOptSummary);
+/* Liste compacte (numéros) ou détaillée (thèmes) : le choix est retenu */
+(function(){
+  const btn = document.getElementById('detailBtn');
+  const paint = ()=>{
+    const on = !!SETTINGS.detail;
+    starterGroupsEl.querySelectorAll('.starter-grid').forEach(g=>g.classList.toggle('detail', on));
+    btn.textContent = on ? 'Masquer les thèmes' : 'Voir les thèmes';
+    btn.setAttribute('aria-pressed', on?'true':'false');
+  };
+  btn.addEventListener('click', ()=>{ SETTINGS.detail = !SETTINGS.detail; saveJSON(SETTINGS_KEY, SETTINGS); paint(); });
+  paint();
+})();
 document.getElementById('selAll').addEventListener('click', ()=>{
   STARTERS.forEach(s=>selectedIds.add(s.id)); activeTags=null; refreshSelectUI();
 });
@@ -1698,7 +1777,7 @@ rangeSlider.addEventListener('input', ()=>{
 
 /* ---------- Durée (vue sélection) ---------- */
 let selDur = 10;
-function paintSelDur(){ document.getElementById('selDurLbl').textContent = selDur+' min'; }
+function paintSelDur(){ document.getElementById('selDurLbl').textContent = selDur+' min'; paintOptSummary(); }
 document.getElementById('selDurMinus').addEventListener('click', ()=>{ selDur=Math.max(1,selDur-1); paintSelDur(); });
 document.getElementById('selDurPlus').addEventListener('click', ()=>{ selDur=Math.min(30,selDur+1); paintSelDur(); });
 paintSelDur();
