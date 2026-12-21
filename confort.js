@@ -150,6 +150,10 @@
     '.mel-cf-ligne span.mel-cf-t{flex:1;font-weight:700}' +
     '.mel-cf-ligne span.mel-cf-t small{display:block;font-weight:600;font-size:.78rem;color:#6b6b7b}' +
     '.mel-cf-rubrique{display:block;font-weight:800;font-size:1.05rem;color:#5a3d9a;margin:4px 0 10px;padding-top:12px;border-top:2px solid #efe9fa}' +
+    '.mel-cf-liste{cursor:default;flex-wrap:wrap}' +
+    '.mel-cf-liste .mel-cf-t{flex:1 1 60%}' +
+    '.mel-cf-liste select{flex:1 1 100%;margin-top:8px;min-height:44px;max-width:100%;padding:8px 10px;border-radius:10px;border:2px solid #7c5cbf;background:#fff;color:#2d2d3a;font:700 1rem system-ui,sans-serif}' +
+    '.mel-cf select:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
     '.mel-cf-ico{flex:none;width:28px;text-align:center;font-size:1.25rem}' +
     '.mel-cf-chevron{flex:none;font-size:1.5rem;color:#7c5cbf;line-height:1}' +
     '.mel-cf-pastille{flex:none;min-width:24px;padding:2px 7px;border-radius:99px;background:#f5b301;color:#3a2a00;font-weight:800;font-size:.8rem;text-align:center}' +
@@ -211,7 +215,9 @@
      « Changer d'appareil » et « Nouveautés ») :
        MelConfort.ajouter({ ou: 'haut' | 'bas', icone, titre, aide, action,
                             coche (pour un interrupteur), pastille (petit nombre), garder (ne pas fermer) })
-     aide, coche et pastille peuvent être des fonctions : elles sont relues à chaque affichage. */
+     aide, coche et pastille peuvent être des fonctions : elles sont relues à chaque affichage.
+     Avec « choix » (liste de [valeur, texte]) et « valeur », la ligne devient une liste déroulante
+     (ou: 'langue' la place tout en haut : c'est ce que fait traduction.js). */
   var extras = [];
   function val(v) { return typeof v === 'function' ? v() : v; }
   function ligneExtra(x) {
@@ -233,12 +239,33 @@
     });
     return b;
   }
+  /* Ligne avec une liste déroulante (choix : [[valeur, texte], …]) */
+  function listeExtra(x) {
+    var l = el('label', 'mel-cf-ligne mel-cf-liste');
+    var ico = el('span', 'mel-cf-ico', x.icone || ''); ico.setAttribute('aria-hidden', 'true');
+    l.appendChild(ico);
+    var t = el('span', 'mel-cf-t', x.titre);
+    var aide = val(x.aide);
+    if (aide) t.appendChild(el('small', null, aide));
+    l.appendChild(t);
+    var sel = document.createElement('select');
+    sel.className = 'notranslate'; sel.setAttribute('translate', 'no');
+    var actuel = val(x.valeur);
+    x.choix.forEach(function (c) {
+      var o = document.createElement('option');
+      o.value = c[0]; o.textContent = c[1]; o.selected = c[0] === actuel;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () { x.action(sel.value); });
+    l.appendChild(sel);
+    return l;
+  }
   function blocExtras(ou, titre) {
     var liste = extras.filter(function (x) { return x.ou === ou; });
     if (!liste.length) return null;
     var f = el('fieldset');
     f.appendChild(el('legend', null, titre));
-    liste.forEach(function (x) { f.appendChild(ligneExtra(x)); });
+    liste.forEach(function (x) { f.appendChild(x.choix ? listeExtra(x) : ligneExtra(x)); });
     return f;
   }
 
@@ -254,6 +281,8 @@
     boite.appendChild(haut);
     boite.appendChild(el('span', 'mel-cf-sous', 'Tes réglages sont gardés sur cet appareil. Ceux de lecture s\'appliquent à toutes les pages.'));
 
+    var lg = blocExtras('langue', 'Langue · Language · اللغة · Мова');
+    if (lg) boite.appendChild(lg);
     var haut2 = blocExtras('haut', 'Apparence');
     if (haut2) boite.appendChild(haut2);
     boite.appendChild(el('span', 'mel-cf-rubrique', 'Confort de lecture'));
@@ -291,7 +320,7 @@
   function clavier(e) {
     if (e.key === 'Escape') { e.stopPropagation(); fermer(); return; }
     if (e.key !== 'Tab') return;
-    var b = fond.querySelectorAll('button'), premier = b[0], dernier = b[b.length - 1];
+    var b = fond.querySelectorAll('button,select'), premier = b[0], dernier = b[b.length - 1];
     if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); dernier.focus(); }
     else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
   }
