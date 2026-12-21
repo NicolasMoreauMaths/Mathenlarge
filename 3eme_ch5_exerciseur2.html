@@ -164,7 +164,7 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 60px}
 .pen .dotc{width:14px;height:14px;border-radius:50%}
 .pen .btn{width:100%;margin-top:8px;padding:9px 10px;font-size:.9rem}
 .pen .slot{width:100%;max-width:120px}
-.fracs{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.fracs{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;margin:10px 0}
 .fcol{display:flex;flex-direction:column;align-items:center;gap:4px}
 .fcol .bar{width:64px;height:3px;background:var(--ink);border-radius:2px}
 .eq{font-size:1.4rem;font-weight:700}
@@ -207,6 +207,9 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 60px}
   .pens{grid-template-columns:1fr 1fr}
   .fracs{gap:4px}.fracs .slot.wide{width:74px}.fcol .bar{width:56px}
   .mk{width:20px;height:20px;font-size:.65rem}
+}
+@media (max-width:400px){
+  .fracs{gap:3px}.fracs .slot.wide{width:60px;font-size:1.05rem}.fcol .bar{width:50px}.fracs .eq{font-size:1.15rem}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -669,14 +672,14 @@ function renderM4(){
   $('#panel').innerHTML = `
     <div class="stepchip r" id="chip">Étape 1 sur 2 · stylo rouge</div>
     <p class="q" id="qtxt">En haut des fractions : les <b style="color:var(--red)">3 côtés du grand triangle</b> (dans l'ordre que tu veux).</p>
-    <p class="howto">Touche deux points de la figure pour écrire un côté, ou tape ses lettres.</p>
-    <div class="fracs">${[0,1,2].map(i=>`<div class="fcol"><input class="slot wide red" data-n="${i}" maxlength="2" autocomplete="off"><div class="bar"></div><input class="slot wide green" data-d="${i}" maxlength="2" autocomplete="off" disabled></div>${i<2?'<span class="eq">=</span>':''}`).join('')}</div>
+    <p class="howto">Touche deux points de la figure pour écrire un côté, ou tape ses lettres. Tu peux remplir le haut puis le bas (stylo vert) avant de valider.</p>
+    <div class="fracs">${[0,1,2].map(i=>`<div class="fcol"><input class="slot wide red" data-n="${i}" maxlength="2" autocomplete="off"><div class="bar"></div><input class="slot wide green" data-d="${i}" maxlength="2" autocomplete="off"></div>${i<2?'<span class="eq">=</span>':''}`).join('')}</div>
     <div class="actions" id="acts"><button class="btn main" id="val">Valider</button></div>
     <div class="fb" id="fb"></div>`;
   const nums = $$('[data-n]'), dens = $$('[data-d]');
   const st = { step:1, fails:0, help:false, order:null };
   let act = nums[0];
-  const all = () => st.step===1 ? nums : dens;
+  const all = () => [...nums, ...dens];
   [...nums,...dens].forEach(el=>{
     el.addEventListener('focus',()=>{ act=el; $$('.fracs .slot').forEach(s=>s.classList.remove('act')); el.classList.add('act'); });
     el.addEventListener('input',()=>{ el.value=el.value.toUpperCase().replace(/[^A-Z]/g,''); if(el.value.length===2) jump(el); });
@@ -707,7 +710,7 @@ function renderM4(){
     dens.forEach(el=>el.disabled=false);
     $('#chip').className='stepchip g'; $('#chip').textContent='Étape 2 sur 2 · stylo vert';
     $('#qtxt').innerHTML = 'En bas : le côté du <b style="color:var(--green)">petit triangle</b> qui correspond au côté écrit au-dessus.';
-    act = dens[0]; $$('.fracs .slot').forEach(s=>s.classList.remove('act')); act.classList.add('act');
+    act = dens.find(el=>el.value.length<2) || dens[0]; $$('.fracs .slot').forEach(s=>s.classList.remove('act')); act.classList.add('act');
   }
   function validate(){
     if(cur.done) return;
@@ -718,17 +721,19 @@ function renderM4(){
       nums.forEach((el,i)=>el.classList.toggle('ko', idx[i]<0 || idx.indexOf(idx[i])!==i));
       if(idx.every(x=>x>=0) && !dup){
         st.order = idx; lockNums();
-        fb('ok','✅ Les trois côtés du grand triangle sont en haut. Passe au stylo vert.');
         const h=$('#seeCorr'); if(h){ h.remove(); st.help=false; }
-        return;
+        // le bas déjà rempli ? on le corrige dans la foulée
+        if(dens.some(el=>el.value.length<2)){ fb('ok','✅ Les trois côtés du grand triangle sont en haut. Complète le bas avec le stylo vert.'); return; }
       }
-      st.fails++;
-      const badEl = nums.find((el,i)=>idx[i]<0);
-      let why;
-      if(dup) why = 'Tu as écrit deux fois le même côté : il faut les trois côtés différents.';
-      else if(badEl && cur.D.den.map(norm).includes(norm(badEl.value))) why = `${badEl.value} est un côté du <b>petit</b> triangle : il va en bas (stylo vert).`;
-      else why = `${badEl.value} n'est pas un côté du grand triangle <b>${cur.D.big}</b>.`;
-      fb('ko','❌ '+why); helpBtn(); return;
+      if(st.step===1){   // haut incorrect (sinon lockNums est passé à l'étape 2 : on corrige le bas)
+        st.fails++;
+        const badEl = nums.find((el,i)=>idx[i]<0);
+        let why;
+        if(dup) why = 'Tu as écrit deux fois le même côté : il faut les trois côtés différents.';
+        else if(badEl && cur.D.den.map(norm).includes(norm(badEl.value))) why = `${badEl.value} est un côté du <b>petit</b> triangle : il va en bas (stylo vert).`;
+        else why = `${badEl.value} n'est pas un côté du grand triangle <b>${cur.D.big}</b>.`;
+        fb('ko','❌ '+why); helpBtn(); return;
+      }
     }
     if(dens.some(el=>el.value.length<2)){ fb('info','Écris un côté (deux lettres) dans chaque case verte.'); return; }
     let okAll = true, why='';
