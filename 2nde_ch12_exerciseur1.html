@@ -39,6 +39,7 @@ body{margin:0;font-family:'Source Sans 3',system-ui,sans-serif;color:var(--ink);
 .tools{display:flex;gap:8px}
 .wrap{max-width:900px;margin:0 auto;padding:0 14px 40px}
 .hidden{display:none!important}
+@media (max-width:380px){#backBtn .bt{display:none}}
 h1,h2,h3{font-family:'Cinzel',serif;letter-spacing:.03em;margin:.2em 0}
 h1{font-size:clamp(26px,5vw,40px);text-align:center}
 .sub{text-align:center;color:var(--ink2);max-width:640px;margin:0 auto 10px}
@@ -108,7 +109,7 @@ input.ko,.ch.ko{border-color:var(--ko)!important;background:var(--kobg)!importan
 </style>
 </head>
 <body>
-<div class="top"><a class="pill" href="index.html">🏠 Menu</a><div class="tools"><button class="pill" id="helpBtn" aria-label="Rappel de cours">📖</button><button class="pill" id="themeBtn" aria-label="Changer de thème">🌙</button></div></div>
+<div class="top"><div class="tools"><a class="pill" href="index.html">🏠 Menu</a><button class="pill hidden" id="backBtn" aria-label="Retour au ciel" title="Retour au ciel">↩ <span class="bt">Ciel</span></button></div><div class="tools"><button class="pill" id="helpBtn" aria-label="Rappel de cours">📖</button><button class="pill" id="themeBtn" aria-label="Changer de thème">🌙</button></div></div>
 <main class="wrap">
   <section id="menu">
     <h1>L’observatoire des fonctions</h1>
@@ -247,7 +248,7 @@ const GEN={ C:n=>genAstre('C',n), I:n=>genAstre('I',n), S:n=>genAstre('S',n), K:
 /* ---------- moteur ---------- */
 let S=null;
 function start(id){ const M=MODES.find(m=>m.id===id); S={M,qs:GEN[id](M.n),i:0,score:0,log:[]}; $('#pName').textContent=`${MODES.indexOf(M)+1}. ${M.name}`; show('play'); render(); }
-function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); }
+function show(id){ ['menu','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); window.scrollTo(0,0); $('#backBtn').classList.toggle('hidden',id==='menu'); }
 function count(){ $('#pCount').textContent=`Observation ${S.i+1} / ${S.M.n} · ${S.score} point${S.score>1?'s':''}`; $('#meter').innerHTML=Array.from({length:S.M.n},(_,k)=>`<i class="${k<S.i?(S.log[k]&&S.log[k].ok?'on':'off'):k===S.i?'cur':''}"></i>`).join(''); }
 function render(){ const q=S.qs[S.i]; q.tries=0; q.state='open'; q.step=0; q.sel=null; q.revealed=false; count();
   $('#fb').className='fb'; $('#fb').innerHTML=''; $('#hintBox').classList.add('hidden'); ['nextBtn','skipBtn','revealBtn'].forEach(b=>$('#'+b).classList.add('hidden')); ['checkBtn','hintBtn'].forEach(b=>$('#'+b).classList.remove('hidden'));
@@ -275,6 +276,7 @@ function end(){ const n=S.M.n,sc=S.score,b=best(); if(b[S.M.id]==null||sc>b[S.M.
   $('#eLog').innerHTML=S.log.map((l,k)=>`<li><b>${k+1}.</b> ${l.ok?(l.tries?'<span class="tag ok">réussi après erreur</span>':'<span class="tag ok">réussi</span>'):l.revealed?'<span class="tag ko">correction vue</span>':'<span class="tag ko">non réussi</span>'} ${l.label}</li>`).join('');
   show('end'); }
 $('#toMenu').onclick=()=>{ buildMenu(); show('menu'); };
+$('#backBtn').onclick=()=>$('#toMenu').click();
 $('#again').onclick=()=>start(S.M.id);
 const mk=(el,ok)=>{ el.classList.remove('ok','ko'); el.classList.add(ok?'ok':'ko'); };
 function bindCh(root,q){ root.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{ root.querySelectorAll('.ch').forEach(x=>x.classList.remove('sel','ko')); b.classList.add('sel'); q.sel=b.dataset.v; }); }
