@@ -168,12 +168,12 @@ button{font:inherit;color:inherit;cursor:pointer}
   .pill .t{display:none}
   .pill{padding:8px 11px}
   .hintline{font-size:.78rem;padding:0 8px}
-  .pot{width:35px;height:35px;font-size:.88rem;border-width:2px}
-  .toolbar{gap:4px}
+  .pot{width:40px;height:40px;font-size:.9rem;border-width:2px}
+  .toolbar{gap:5px;flex-wrap:wrap;justify-content:center}
   .prog{max-width:none;padding:0 14px}
   .choices{grid-template-columns:1fr 1fr}
 }
-@media (max-width:380px){.pot{width:32px;height:32px}.choices{grid-template-columns:1fr}}
+@media (max-width:380px){.choices{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body{background-image:radial-gradient(circle at 50% 50%,transparent 9px,rgba(29,79,145,.07) 10px,transparent 11px),radial-gradient(circle at 0 0,rgba(29,79,145,.06) 6px,transparent 7px);background-size:44px 44px}
 .frame{position:relative;padding:22px;border-radius:6px;max-width:420px;background:
@@ -184,6 +184,8 @@ body{background-image:radial-gradient(circle at 50% 50%,transparent 9px,rgba(29,
 .pot{border-radius:8px}
 .q .big{font-family:var(--fh);font-size:1.4rem}
 @media (max-width:820px){.frame{padding:10px}}
+/* téléphone étroit : titre d'en-tête plus compact (il prenait 4 lignes) */
+@media (max-width:400px){.ttl h1{font-size:.92rem!important;line-height:1.12}}
 </style>
 </head>
 <body>
@@ -437,7 +439,7 @@ function renderTools(){
     let h='<button class="pot hand'+(brush?'':' on')+'" data-k="" aria-label="Main : lire les calculs" title="Main : lire les calculs">✋</button>';
     for(const k of Object.keys(CFG.colors))h+='<button class="pot'+(brush===k?' on':'')+'" data-k="'+k+'" style="background:'+colCss(k)+'" aria-label="Couleur '+k+' : '+colName(k)+'" title="'+k+' → '+colName(k)+'">'+k+'</button>';
     tb.innerHTML=h;
-    tb.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{brush=b.dataset.k||null;svg.classList.toggle('brush',!!brush);renderTools();if(sel!=null)renderCard();});
+    tb.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{brush=b.dataset.k||null;svg.classList.toggle('brush',!!brush);renderTools();if(sel!=null){renderCard();showPaintBtn();}});
     $('#hintline').innerHTML=brush?'Pinceau <b>'+brush+' → '+colName(brush)+'</b> : touche ou balaie les zones à colorier.':CFG.handHint;
   }else{
     tb.innerHTML='';$('#hintline').innerHTML=CFG.handHint;
@@ -536,6 +538,13 @@ function reveal(){
 document.body.classList.add('mode-'+CFG.mode);prep();renderTools();newGame();
 window.__col={get S(){return S},CFG};
 })();
+
+/* téléphone : après le choix d'une couleur, le bouton « Colorier la zone » est amené sous le dessin s'il est hors de l'écran */
+function showPaintBtn(){
+  const b=document.getElementById('paintBtn'); if(!b||!matchMedia('(max-width:820px)').matches) return;
+  const d=b.getBoundingClientRect().bottom+12-innerHeight;
+  if(d>0) window.scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
 </script>
 </body>
 </html>
