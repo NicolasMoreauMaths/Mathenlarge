@@ -219,6 +219,20 @@ table.t td .in{width:76px;height:40px}
 .stairviz .zero{stroke:var(--ax);stroke-width:2}
 svg.plot .coin{fill:var(--gold);stroke:var(--gold2);stroke-width:2.5}
 svg.plot .rd{stroke:var(--tk);stroke-dasharray:3 4;stroke-width:1}
+/* téléphone : en-tête sur 2 lignes, calculatrice ancrée en bas de l'écran */
+.calc-x{display:none}
+@media (max-width:700px){
+  .topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.9rem;line-height:1.15;overflow-wrap:anywhere}
+  .topbar .ttl small{font-size:.6rem;letter-spacing:.03em}
+  .calc:not([hidden]){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;max-width:none;margin:0;max-height:56vh;overflow:auto;padding:8px;display:grid;grid-template-columns:1fr auto;gap:6px;box-shadow:0 -6px 26px rgba(0,0,0,.28)}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 .88rem var(--fontB);cursor:pointer;white-space:nowrap}
+  .calc-scr{min-height:46px;padding:4px 8px}
+  .calc-v{font-size:1.25rem}
+  .calc-keys{grid-column:1/-1;margin-top:0;gap:5px;grid-template-columns:repeat(5,1fr) .9fr}
+  .ck{min-height:40px;font-size:1rem}
+  .ck.eq{grid-column:6;grid-row:1/span 5}
+  .calc-help{display:none}
+}
 </style>
 </head>
 <body>
@@ -518,12 +532,22 @@ function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false,
 const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
 function calcInit() {
   const z = $('#calcZone');
-  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
   $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  $('#calcX').addEventListener('click', () => { CALC.open = false; calcShow(); $('#calcTg').focus(); });
+  if (window.ResizeObserver) new ResizeObserver(() => calcPad()).observe($('#calcBox'));
+  CALC_MQ.addEventListener && CALC_MQ.addEventListener('change', () => calcPad());
   z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
   CALC.s = calcNew(); calcDraw();
 }
-function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; }
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; calcPad(o); }
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question atteignable */
+const CALC_MQ = matchMedia('(max-width:700px)');
+function calcPad(scroll) {
+  const b = $('#calcBox'); const h = (CALC_MQ.matches && b && !b.hidden && b.getClientRects().length) ? Math.ceil(b.getBoundingClientRect().height) + 16 : 0;
+  document.body.style.paddingBottom = h ? h + 'px' : '';
+  if (scroll && h) { const t = $('#calcTg').getBoundingClientRect(), lim = innerHeight - h; if (t.bottom > lim) scrollBy({ top: t.bottom - lim + 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+}
 function calcHtml(s, cur) {
   const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
   const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');

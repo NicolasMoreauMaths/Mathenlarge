@@ -219,6 +219,21 @@ svg.plot .tg{stroke:var(--ko);stroke-width:3}
 table.t td.hid{background:var(--kobg);font-weight:800}
 table.t td.use{background:var(--okbg);outline:2.5px solid var(--ok);outline-offset:-3px}
 table.t td.tuse{background:color-mix(in srgb,var(--sun) 30%,transparent);outline:2.5px solid var(--sun);outline-offset:-3px}
+
+/* téléphone : calculatrice ancrée en bas de l'écran, bouton ✕ Fermer (passe mobile) */
+.calc-x{display:none}
+@media (max-width:700px){
+  #calcBox{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:90;margin:0!important;width:auto!important;max-width:none!important;max-height:58vh;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -4px 24px rgba(0,0,0,.35)}
+  #calcBox .calc-x{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:14px;left:14px;z-index:2;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;font:700 .85rem/1 system-ui,sans-serif;cursor:pointer}
+  #calcBox .calc-scr{padding-left:104px!important;min-height:44px}
+  #calcBox .ck{height:40px!important;min-height:40px!important}
+}
+
+/* téléphone : titre sur deux lignes plutôt que tronqué par « … » (passe mobile) */
+@media (max-width:700px){
+  .topbar .ttl{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-width:0;line-height:1.1;text-wrap:balance}
+  .topbar .ttl *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+}
 </style>
 </head>
 <body>
@@ -808,6 +823,23 @@ const MODES = [
   }
 ];
 buildHome();
+</script>
+<script>
+/* téléphone : calculatrice ancrée en bas ; le contenu garde une marge en dessous pour rester atteignable */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)');
+  function sync(){
+    var p=document.querySelector('#calcBox');
+    if(p&&!p.querySelector('.calc-x')){var x=document.createElement('button');x.type='button';x.className='calc-x';x.setAttribute('aria-label','Fermer la calculatrice');x.textContent='✕ Fermer';p.insertBefore(x,p.firstChild);}
+    var on=mq.matches&&p&&p.getClientRects().length>0;
+    var v=on?(p.offsetHeight+16)+'px':'';
+    if(document.body.style.paddingBottom!==v)document.body.style.paddingBottom=v;
+  }
+  new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']});
+  window.addEventListener('resize',sync);
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.calc-x');if(!b)return;e.preventDefault();e.stopPropagation();var p=b.closest('#calcBox');CALC.open=false;calcShow();sync();},true);
+  sync();
+})();
 </script>
 </body>
 </html>

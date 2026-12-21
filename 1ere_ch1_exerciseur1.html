@@ -59,6 +59,7 @@ sub,sup{font-size:.68em;line-height:0}
 .pill:hover{transform:translateY(-1px)}
 .pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
 .topbar .ttl{flex:1;min-width:0;text-align:center;font-family:var(--fontD);font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){header.topbar{gap:5px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}header.topbar .pill.icon{width:38px;height:38px}header.topbar .pill.home{height:38px;padding:0 10px}header.topbar .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.9rem;line-height:1.1}header.topbar .ttl small{font-size:.6rem;letter-spacing:.02em}}
 .topbar .ttl small{display:block;font-family:var(--fontB);font-weight:600;font-size:.7rem;opacity:.7;letter-spacing:.05em;text-transform:uppercase}
 main{max-width:820px;margin:0 auto;padding:18px 14px 70px}
 /* ---------- jeu ---------- */
@@ -185,6 +186,17 @@ svg.plot .axl{fill:var(--tk);font-size:13px;font-style:italic;font-weight:700;fo
 .ck.ar{font-size:1rem;color:var(--ink2)}
 .ck.eq{grid-column:span 5;background:var(--acc);border-color:var(--acc);color:var(--accInk);font-size:1.2rem}
 .calc-help{font-size:.76rem;color:var(--ink2);margin:8px 2px 0;line-height:1.35}
+.calc-x{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+@media (max-width:700px){
+ .calc:not([hidden]){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;margin:0;max-width:none;max-height:60vh;overflow:auto;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:stretch}
+ .calc-x{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 .85rem var(--fontB);cursor:pointer;white-space:nowrap}
+ .calc-scr{min-height:46px;padding:4px 8px;min-width:0}
+ .calc-v{font-size:1.3rem}
+ .calc-keys{grid-column:1/-1;gap:5px;margin-top:0}
+ .ck{min-height:40px;font-size:1rem}
+ .calc-help{grid-column:1/-1;margin:2px 2px 0}
+}
 @media (prefers-reduced-motion:reduce){.cc{animation:none}}
 .cbadge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc2);white-space:nowrap;vertical-align:middle}
 
@@ -455,6 +467,18 @@ function focusFirst() {
 function fb(kind, html) {
   const title = { ok: '', ko: '', step: '', info: '', corr: CONFIG.corrTitle || 'Correction' }[kind];
   $('#fb').innerHTML = `<div class="fbx ${kind}">${title ? `<b class="t">${title}</b>` : ''}${html}</div>`;
+  requestAnimationFrame(fbReveal);
+}
+/* si le retour apparaît sous l'écran (téléphone), on le fait remonter en douceur avec les boutons */
+function fbReveal() {
+  const f = $('#fb'); if (!f || !f.firstChild) return;
+  const r = f.getBoundingClientRect(), a = document.querySelector('#card .actions'), ar = a ? a.getBoundingClientRect() : null;
+  const top = (document.querySelector('.topbar') || { getBoundingClientRect: () => ({ bottom: 0 }) }).getBoundingClientRect().bottom + 8;
+  const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+  const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+  if (bottom <= vb) return;
+  const d = Math.min(bottom - vb, r.top - top);
+  if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function closeQ(kind) {
   S.closed = true;
@@ -529,12 +553,16 @@ function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false,
 const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
 function calcInit() {
   const z = $('#calcZone');
-  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
   $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  $('#calcX').addEventListener('click', () => { CALC.open = false; calcShow(); });
+  if (window.ResizeObserver) new ResizeObserver(calcPad).observe($('#calcBox'));
   z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
   CALC.s = calcNew(); calcDraw();
 }
-function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; }
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; calcPad(); }
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad() { const b = $('#calcBox'); const on = b && !b.hidden && b.getClientRects().length && getComputedStyle(b).position === 'fixed'; document.body.style.paddingBottom = on ? (b.offsetHeight + 16) + 'px' : ''; }
 function calcHtml(s, cur) {
   const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
   const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');

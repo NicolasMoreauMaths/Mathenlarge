@@ -173,6 +173,16 @@ main{max-width:1120px;margin:0 auto;padding:16px 14px 60px}
   .in{width:104px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* téléphone : bandeau sur 2 lignes, calculatrice ancrée en bas de l'écran */
+.calc-x{display:none}
+@media (max-width:700px){
+  .brand{white-space:normal;overflow:visible;text-overflow:clip;font-size:.78rem;letter-spacing:.08em;line-height:1.2}
+  .calc:not(.hidden){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;max-width:none;margin:0;max-height:56vh;overflow:auto;padding:8px;display:grid;grid-template-columns:1fr auto;gap:6px;box-shadow:0 -6px 26px rgba(0,0,0,.28)}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font:700 .88rem 'JetBrains Mono',monospace;cursor:pointer;white-space:nowrap}
+  .calc .scr{min-height:46px;padding:4px 8px}
+  .calc .keys{grid-column:1/-1;margin-top:0;grid-template-columns:repeat(4,1fr) .9fr}
+  .calc .keys button.eqk{grid-column:5!important;grid-row:1/span 5;height:auto}
+}
 </style>
 </head>
 <body>
@@ -215,7 +225,7 @@ main{max-width:1120px;margin:0 auto;padding:16px 14px 60px}
         <div class="q" id="qtxt"></div>
         <div class="tools"><button class="tool" id="recallBtn" type="button">📘 Rappel de cours</button><button class="tool" id="calcBtn" type="button">🧮 Calculatrice</button></div>
         <div class="recall hidden" id="recall"></div>
-        <div class="calc hidden" id="calc"><div class="scr"><div class="e" id="cE"></div><div class="r" id="cR">0</div></div><div class="keys" id="cKeys"></div></div>
+        <div class="calc hidden" id="calc"><div class="scr"><div class="e" id="cE"></div><div class="r" id="cR">0</div></div><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="keys" id="cKeys"></div></div>
         <div id="zone"></div>
         <div id="fb" aria-live="polite"></div>
         <div class="actions">
@@ -480,7 +490,15 @@ $('#giveBtn').onclick=()=>{const q=S.q;if(q.over)return;q.gave=true;done(false,M
 $('#nextBtn').onclick=()=>{S.i++;if(S.i>=S.qs.length)results();else load()};
 $('#backBtn').onclick=()=>{buildHome();show('home')};
 $('#recallBtn').onclick=()=>{$('#recall').classList.toggle('hidden');$('#recallBtn').classList.toggle('on')};
-$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');$('#calcBtn').classList.toggle('on')};
+$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');$('#calcBtn').classList.toggle('on');calcPad(true)};
+$('#calcX').onclick=()=>{$('#calc').classList.add('hidden');$('#calcBtn').classList.remove('on');calcPad();$('#calcBtn').focus()};
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question et les cases atteignables */
+const CALC_MQ=matchMedia('(max-width:700px)');
+function calcPad(scroll){const b=$('#calc');const h=(CALC_MQ.matches&&!b.classList.contains('hidden')&&b.getClientRects().length)?Math.ceil(b.getBoundingClientRect().height)+16:0;
+  document.body.style.paddingBottom=h?h+'px':'';
+  if(scroll&&h){const t=($('#zone input:not([disabled])')||$('#zone')).getBoundingClientRect(),lim=innerHeight-h;if(t.bottom+10>lim)scrollBy({top:t.bottom+10-lim,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+if(window.ResizeObserver)new ResizeObserver(()=>calcPad()).observe($('#calc'));
+CALC_MQ.addEventListener&&CALC_MQ.addEventListener('change',()=>calcPad());
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||$('#play').classList.contains('hidden'))return;if(e.target&&(e.target.tagName==='BUTTON'||e.target.closest('#calc')))return;e.preventDefault();
   if(!$('#nextBtn').classList.contains('hidden'))$('#nextBtn').click();else if(!$('#checkBtn').classList.contains('hidden'))$('#checkBtn').click()});
 (function(){let ex='';const keys=['(',')','%','AC','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','⌫','+','='];
