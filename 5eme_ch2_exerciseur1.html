@@ -592,8 +592,8 @@ function renderGrille(){
   while(non.size<10){ const n=ri(2,hi); if(n%gT!==0) non.add(n); }
   const cells=shuffle([...mults,...non]);
   setScore(0); $('#score').innerHTML=`<b>0</b> / 10`;
-  $('#stage').innerHTML=`<div class="grid-head"><b>Les multiples de ${gT} lèvent leur chapeau !</b><span class="gcount" id="gc">0 / 10</span></div>
-    <p class="q-lab" style="margin-bottom:12px;letter-spacing:.06em;text-transform:none">Touche les 10 résultats de la table de ${gT} (${gT} × 1 à ${gT} × 10).</p>
+  $('#stage').innerHTML=`<div class="grid-head"><b>Les multiples de ${gT} lèvent leur chapeau !</b><span class="gcount" id="gc">0 trouvé</span></div>
+    <p class="q-lab" style="margin-bottom:12px;letter-spacing:.06em;text-transform:none">Touche les 10 résultats de la table de ${gT} (${gT} × 1 à ${gT} × 10).<br><b>Attention :</b> chaque case touchée qui n'est pas un multiple est une fausse note et retire 1 point (note = multiples trouvés − fausses notes).</p>
     <div class="gmsg" id="gmsg" aria-live="polite"></div>
     <div class="mgrid">${cells.map(v=>`<button class="mcell" data-v="${v}" data-m="${v%gT===0}">${v}</button>`).join('')}</div>
     <button class="small-btn" id="giveup">Je donne ma langue au chat : montrer les autres</button>`;
@@ -604,12 +604,12 @@ function renderGrille(){
 function tapCell(c){
   if(done||c.classList.contains('found')) return; const v=+c.dataset.v, fb=$('#fb');
   if(c.dataset.m==='true'){
-    c.classList.add('found'); mark(gFound,true); gFound++; sc=gFound;
-    $('#gc').textContent=`${gFound} / 10`; $('#score').innerHTML=`<b>${gFound}</b> / 10`; burst(c,'#c48a22');
+    c.classList.add('found'); mark(gFound,true); gFound++; sc=Math.max(0,gFound-gMiss);
+    $('#gc').textContent=`${gFound} trouvé${gFound>1?'s':''}`; $('#score').innerHTML=`<b>${sc}</b> / 10`; burst(c,'#c48a22');
     const gm=$('#gmsg'); gm.className='gmsg ok'; gm.textContent=`✓ ${v} = ${gT} × ${v/gT}`;
-    if(gFound===10){ done=true; gm.textContent=''; fb.className='fb ok show'; fb.innerHTML=`<div class="t">🎉 Toute la table de ${gT} défile ! ${gMiss?`(${gMiss} fausse${gMiss>1?'s':''} note${gMiss>1?'s':''} en route)`:''}</div>`; $('#giveup').remove(); showNext(true); }
+    if(gFound===10){ done=true; gm.textContent=''; fb.className='fb ok show'; fb.innerHTML=`<div class="t">🎉 Toute la table de ${gT} défile ! ${gMiss?`— ${gFound} trouvés − ${gMiss} fausse${gMiss>1?'s':''} note${gMiss>1?'s':''} = ${sc}/10`:'— aucune fausse note : 10/10'}</div>`; $('#giveup').remove(); showNext(true); }
   } else {
-    gMiss++; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+    gMiss++; sc=Math.max(0,gFound-gMiss); $('#score').innerHTML=`<b>${sc}</b> / 10`; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
     const k=Math.floor(v/gT);
     const gm=$('#gmsg'); gm.className='gmsg ko';
     gm.textContent=`✗ ${v} n'est pas dans la table de ${gT} : `+(k>=1?`${gT} × ${k} = ${gT*k} et ${gT} × ${k+1} = ${gT*(k+1)}, ${v} tombe entre les deux.`:`${v} est plus petit que ${gT}.`);
@@ -619,7 +619,7 @@ function giveUp(){
   if(done) return; done=true;
   document.querySelectorAll('.mcell').forEach(c=>{ if(c.dataset.m==='true'&&!c.classList.contains('found')) c.classList.add('shown'); });
   $('#fb').className='fb ko show';
-  $('#fb').innerHTML=`<div class="t">Tu en as trouvé ${gFound} sur 10.</div><div class="why">Les autres multiples de ${gT} sont entourés en pointillés. Table de ${gT} : ${Array.from({length:10},(_,i)=>gT*(i+1)).join(', ')}.</div>`;
+  $('#fb').innerHTML=`<div class="t">Tu en as trouvé ${gFound} sur 10${gMiss?` (− ${gMiss} fausse${gMiss>1?'s':''} note${gMiss>1?'s':''})`:''}.</div><div class="why">Les autres multiples de ${gT} sont entourés en pointillés. Table de ${gT} : ${Array.from({length:10},(_,i)=>gT*(i+1)).join(', ')}.</div>`;
   $('#giveup').remove(); showNext(true);
 }
 
@@ -636,7 +636,7 @@ function end(){
   $('#endKicker').textContent=NAMES[mode];
   $('#endTitle').textContent = pct===100?'Standing ovation !' : pct>=70?'Bravo la fanfare !' : pct>=40?'Ça commence à swinguer' : 'On répète encore !';
   $('#endMsg').textContent = pct===100?'Aucune fausse note : tu maîtrises ces tables.' : pct>=70?'Presque parfait, encore quelques mesures à polir.' : pct>=40?'Continue à t\'entraîner, ça rentre !' : 'Pas grave : rejoue le morceau, la répétition paie.';
-  let det = mode==='grille' ? `${sc} multiple${sc>1?'s':''} de ${gT} trouvé${sc>1?'s':''} sur 10${gMiss?` · ${gMiss} fausse${gMiss>1?'s':''} note${gMiss>1?'s':''}`:''}` : `${sc} bonne${sc>1?'s':''} réponse${sc>1?'s':''} sur ${tot}${comboMax>=3?` · meilleure série ×${comboMax}`:''}`;
+  let det = mode==='grille' ? `${gFound} trouvé${gFound>1?'s':''} − ${gMiss} fausse${gMiss>1?'s':''} note${gMiss>1?'s':''} = ${sc}/10 (multiples de ${gT})` : `${sc} bonne${sc>1?'s':''} réponse${sc>1?'s':''} sur ${tot}${comboMax>=3?` · meilleure série ×${comboMax}`:''}`;
   $('#endDet').textContent=det;
   // par table
   const st={};
