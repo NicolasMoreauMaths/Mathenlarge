@@ -101,3 +101,9 @@
 - Ajout majeur : simulateur Python maison (pas de CDN) qui exécute le code de l'élève ; bouton « Lancer » non noté dans les programmes libres ; point des programmes libres toujours sur mots-clés comme l'ancien.
 - « 0,3 » refusé dans le code Python (avec explication), voulu.
 - Corrections de l'ancien : TP1 ex5 (propositions B et C identiques ; seuil 2 500 € atteint à n = 8, pas 9) ; TP2 « -x**2 invalide » faux ; TP2 ex4 (x2 + x1)/2 accepté ; TP2 ex7 largeur ≈ 8,9 m ; TP3/TP4 énoncés annonçant 2 probabilités / 2 bugs au lieu d'un.
+
+## Vague 3 — C1 jeux (commité)
+- Crypto : mode 6, texte « BONJOUR TOUT LE MONDE » où O était plus fréquent que E (question fausse) remplacé ; réponses verrouillées après validation (avant, revalider redonnait le point) ; « si négatif, on ajoute 26 » ajouté ; LAUNE/CHATEUR → LUNE/ECOLE.
+- Dames : les Noirs (joueur) commencent comme l'ancien (règle officielle : les Blancs) ; pièces prises retirées en fin de rafle (règle officielle) ; IA dans un Worker (écran fluide).
+- Robot : noms de grilles incohérents gardés (« U ouvert » = couloir droit).
+- Mémoire : après une erreur, NOUVELLE séquence de même longueur (comportement réel de l'ancien, texte corrigé) — le prof veut-il rejouer la même ?
