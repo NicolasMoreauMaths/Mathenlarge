@@ -1024,6 +1024,9 @@ function buildUI(){
   $('#bHint').innerHTML=ico('bulb')+'<span>Indice</span>';$('#bUndo').innerHTML=ico('undo')+'<span>Annuler</span>';
   $('#bClear').innerHTML=ico('trash')+'<span>Effacer</span>';$('#bCorr').innerHTML=ico('eye')+'<span>Correction</span>';
   $('#bBack').onclick=goHome;$('#bNew').onclick=newExercise;
+  /* en mission de quête, le bouton retour ramène à l’histoire, pas au menu de l’atelier */
+  if(QM){$('#bBack').innerHTML=ico('back')+'<span class="l">Quête</span>';$('#bBack').title='Retour à la quête';
+    $('#bBack').onclick=()=>{saveCur(false);location.href=QUETE+'#c'+QM.ch;};}
   /* barre collante de l’accueil : une ombre apparaît dès qu’on fait défiler */
   const hm=$('#home'),hmt=hm.querySelector('.hm-top');hm.addEventListener('scroll',()=>hmt.classList.toggle('sc',hm.scrollTop>4),{passive:true});
   /* sur téléphone, le message de Margot se replie quand l’élève touche la feuille, et se rouvre d’un toucher */
