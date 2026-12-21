@@ -44,3 +44,13 @@ Deux outils :
   - Avant : une page MathJax ouverte hors connexion affichait du LaTeX brut.
 - **Google Fonts** (polices du texte) : `sw.js` les garde dans un cache à part, `mathenlarge-polices`, qui n'est pas vidé quand la version du site change. Hors connexion, le texte garde sa police.
 - Reste vrai comme avant : une page n'est disponible hors connexion que si elle a été ouverte une fois en ligne, ou si elle figure dans `URLS_TO_CACHE`.
+
+## Cache plus léger sur téléphone (21/12/2026, v249)
+
+- Avant : à chaque nouvelle version, `sw.js` retéléchargeait les 526 fichiers de `URLS_TO_CACHE` (environ 35 Mo), ce qui coûtait cher en données mobiles.
+- Maintenant :
+  - `URLS_TO_CACHE` ne contient plus que l'essentiel : l'accueil, `retravailler.html`, `margot.webp` et les scripts et feuilles de style communs. Il n'est plus nécessaire d'y ajouter les nouvelles pages.
+  - Les polices des formules (`POLICES_FORMULES`) vont dans `mathenlarge-polices` et ne sont téléchargées que si elles manquent.
+  - Les pages, scripts et images déjà ouverts vont dans `mathenlarge-pages`, qui n'est pas vidé quand la version change. Hors connexion, on retrouve donc tout ce qu'on a déjà ouvert, même après une mise à jour.
+  - Les images sont servies depuis le cache, puis mises à jour discrètement en arrière-plan.
+- L'accueil ne se recharge plus tout seul quand une nouvelle version s'installe, pour ne pas effacer une question à Margot en cours d'écriture.
