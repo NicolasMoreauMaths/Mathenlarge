@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Information chiffrée — Exerciseur interactif — Proportionnalité…</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Information chiffrée — Exerciseur interactif : exercice interactif de maths (Proportionnalité et proportion, 2nde) à faire en ligne sur Mathenlarge.">
@@ -17,1333 +17,488 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="katex/katex.min.css">
-<script src="katex/katex.min.js"></script>
-<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-    --bg: #eef2f7;
-    --grid: #d5dce6;
-    --card: #fff;
-    --blue: #1a6fa0;
-    --blue-light: #2d8dc7;
-    --blue-pale: rgba(26, 111, 160, 0.08);
-    --blue-border: rgba(26, 111, 160, 0.2);
-    --purple: #6b3fa0;
-    --purple-light: #8b5fc8;
-    --purple-pale: rgba(107, 63, 160, 0.1);
-    --orange: #b85c0b;
-    --orange-pale: rgba(184, 92, 11, 0.1);
-    --orange-border: rgba(184, 92, 11, 0.25);
-    --green: #1b7a40;
-    --green-pale: rgba(27, 122, 64, 0.1);
-    --red: #c0392b;
-    --red-pale: rgba(192, 57, 43, 0.08);
-    --teal: #0d9488;
-    --teal-pale: rgba(13, 148, 136, 0.1);
-    --gold: #b8860b;
-    --gold-pale: rgba(184, 134, 11, 0.12);
-    --text: #1e293b;
-    --text-light: #64748b;
-    --border: #e2e8f0;
-    --shadow: rgba(30, 41, 59, 0.08);
+:root{
+  --bg:#f9e4d3;--paper:#fff1e5;--panel:#fff6ee;--line:#e3c6af;--rule:#33302e;
+  --ink:#33302e;--ink2:#5e5650;--ink3:#8d8178;--claret:#990f3d;--teal:#0d7680;--up:#0a7b4f;--down:#c0392b;--hl:#f2d0b4;
+  --ok:#0a7b4f;--okbg:#e2f1e6;--ko:#c0392b;--kobg:#fbe0d8;--scr:#fff8f2;--scrgrid:#f0dccb;
+  --shadow:0 8px 22px rgba(80,40,20,.12);
 }
-
-body {
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    background: var(--bg);
-    background-image:
-        linear-gradient(var(--grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 20px 20px;
-    display: flex;
-    justify-content: center;
-    padding: 16px 10px 60px;
-    color: var(--text);
-    -webkit-text-size-adjust: 100%;
+:root[data-theme="dark"]{
+  --bg:#07090b;--paper:#0d1013;--panel:#11151a;--line:#232a31;--rule:#ffb000;
+  --ink:#d7dde3;--ink2:#9aa6b1;--ink3:#66727d;--claret:#ffb000;--teal:#38c6d9;--up:#2bd97c;--down:#ff5c5c;--hl:#2a2410;
+  --ok:#2bd97c;--okbg:#0e2a1b;--ko:#ff5c5c;--kobg:#2e1212;--scr:#050607;--scrgrid:#14202a;
+  --shadow:0 8px 22px rgba(0,0,0,.6);
 }
-
-.app { max-width: 900px; width: 100%; }
-
-.app-header {
-    background: linear-gradient(135deg, #0c1624 0%, #162236 45%, #1c3358 100%);
-    color: #fff;
-    padding: 18px 24px;
-    border-radius: 16px 16px 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 4px 20px rgba(12, 22, 36, 0.4);
-    position: relative;
-    overflow: hidden;
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Space Grotesk',system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.mono,.num{font-family:'JetBrains Mono',monospace}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper);border-bottom:3px double var(--rule)}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;border:1.5px solid var(--rule);color:var(--ink);text-decoration:none;font-weight:600;font-size:.92rem;background:var(--panel)}
+.pill:hover{background:var(--hl)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.1rem}
+.brand{flex:1;text-align:center;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand b{color:var(--claret)}
+main{max-width:1120px;margin:0 auto;padding:16px 14px 60px}
+/* ---------- Accueil ---------- */
+.tape{overflow:hidden;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--paper);white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:.86rem;padding:7px 0}
+.tape .tin{display:inline-block;animation:tape 38s linear infinite;padding-left:100%}
+.tape span{margin-right:28px}
+.tape .u{color:var(--up)}.tape .d{color:var(--down)}
+@keyframes tape{to{transform:translateX(-100%)}}
+.mast{text-align:center;padding:20px 10px 14px}
+.mast .kick{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:.2em;color:var(--ink2);text-transform:uppercase}
+.mast h1{font-size:clamp(1.7rem,5vw,2.8rem);letter-spacing:-.02em;margin:6px 0;line-height:1.05}
+.mast h1 em{font-style:normal;color:var(--claret)}
+.mast p{color:var(--ink2);max-width:640px;margin:6px auto 0;line-height:1.5}
+.board{background:var(--panel);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.board .bh{display:grid;grid-template-columns:90px 1fr 90px 110px 70px;gap:10px;padding:8px 14px;font-family:'JetBrains Mono',monospace;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);border-bottom:2px solid var(--rule)}
+.tick{display:grid;grid-template-columns:90px 1fr 90px 110px 70px;gap:10px;align-items:center;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);transition:background .15s}
+.tick:last-child{border-bottom:none}
+.tick:hover{background:var(--hl)}
+.tick .code{font-family:'JetBrains Mono',monospace;font-weight:800;color:var(--claret)}
+.tick b{display:block;font-size:1.04rem}
+.tick small{color:var(--ink2);font-size:.86rem}
+.tick .c{font-family:'JetBrains Mono',monospace;font-size:.9rem;color:var(--ink2)}
+.tick .ar{font-family:'JetBrains Mono',monospace;font-weight:800;text-align:right}
+.ar.u{color:var(--up)}.ar.d{color:var(--down)}
+.foot{font-family:'JetBrains Mono',monospace;font-size:.76rem;color:var(--ink3);margin-top:10px;text-align:right}
+/* ---------- Jeu ---------- */
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.back{font-weight:600;color:var(--ink2);padding:6px 4px}
+.hud .ttl{font-weight:700;font-size:1.08rem;flex:1;min-width:150px}
+.chip{font-family:'JetBrains Mono',monospace;border:1px solid var(--rule);padding:5px 10px;font-weight:700;font-size:.85rem;white-space:nowrap;background:var(--panel)}
+.chip.ok{color:var(--ok)}
+.pbar{height:3px;background:var(--line);margin-bottom:14px}
+.pbar i{display:block;height:100%;background:var(--claret);transition:width .4s}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:18px;align-items:start}
+.term{order:2;position:sticky;top:78px;background:var(--scr);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.term .th{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);font-family:'JetBrains Mono',monospace;font-size:.76rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em}
+.term .th b{color:var(--claret)}
+.term svg{display:block;width:100%;height:auto}
+.term .tf{padding:8px 12px;border-top:1px solid var(--line);font-family:'JetBrains Mono',monospace;font-size:.84rem;color:var(--ink2);min-height:36px}
+.card{order:1;background:var(--panel);border:1px solid var(--rule);padding:18px;box-shadow:var(--shadow)}
+.dep{font-family:'JetBrains Mono',monospace;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--claret);margin-bottom:6px}
+.q{font-size:1.08rem;line-height:1.6}
+.ctx{margin:8px 0;padding:10px 14px;border-left:3px solid var(--claret);background:var(--paper);line-height:1.55}
+.formula{margin-top:8px;font-size:.92rem;color:var(--ink2);font-family:'JetBrains Mono',monospace}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.tool{padding:6px 11px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:.9rem;color:var(--ink2)}
+.tool.on{border-color:var(--claret);color:var(--claret)}
+.recall{margin-top:8px;padding:12px 14px;border:1px dashed var(--rule);background:var(--paper);line-height:1.6;font-size:.95rem}
+.step{margin-top:14px;padding:14px;border:1px solid var(--line);background:var(--paper);animation:rise .3s ease}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.step h4{font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
+.step.lock{border-color:color-mix(in srgb,var(--ok) 50%,var(--line))}
+.step.lock h4{color:var(--ok)}
+.step.lock h4::after{content:" ✓"}
+.ln{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:1.08rem;margin:6px 0}
+.in{width:120px;height:44px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:700 1.02rem 'JetBrains Mono',monospace;text-align:center;outline:none;border-radius:0;transition:border-color .15s,background .15s}
+.in:focus{border-color:var(--teal)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.ko{border-color:var(--ko);background:var(--kobg);animation:shake .3s}
+.in:disabled{opacity:1;color:var(--ink)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.unit{font-family:'JetBrains Mono',monospace;font-weight:700}
+.hintline{font-size:.86rem;color:var(--ink3);margin-top:6px}
+.dirs{display:flex;gap:8px;flex-wrap:wrap}
+.dir{padding:9px 16px;border:2px solid var(--line);background:var(--panel);font-weight:700}
+.dir.sel{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+.dir.ok{border-color:var(--ok);background:var(--okbg)}
+.dir.ko{border-color:var(--ko);background:var(--kobg)}
+.box{margin-top:14px;padding:13px 15px;line-height:1.6;animation:rise .3s ease}
+.box h3{font-size:1rem;margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.box.ok{background:var(--okbg);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent)}
+.box.ko{background:var(--kobg);border:1px solid color-mix(in srgb,var(--ko) 45%,transparent)}
+.box.info{background:var(--paper);border:1px solid var(--line)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{padding:12px 20px;font-weight:700;font-size:1rem;border:2px solid var(--rule)}
+.btn.main{background:var(--rule);color:var(--paper)}
+.btn.ghost{color:var(--ink2);background:var(--panel);border-color:var(--line)}
+.btn.next{background:var(--claret);border-color:var(--claret);color:#fff}
+:root[data-theme="dark"] .btn.next{color:#111}
+.ff{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 2px}
+.ff>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.calc{margin-top:10px;max-width:300px;border:1px solid var(--rule);background:var(--paper);padding:10px}
+.calc .scr{background:var(--scr);border:1px solid var(--line);padding:6px 10px;min-height:56px;text-align:right;font-family:'JetBrains Mono',monospace}
+.calc .scr .e{font-size:.85rem;color:var(--ink2);min-height:1.2em;word-break:break-all}
+.calc .scr .r{font-size:1.3rem;font-weight:800}
+.calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.calc .keys button{height:40px;background:var(--panel);border:1px solid var(--line);font:700 1rem 'JetBrains Mono',monospace}
+.calc .keys button.op{color:var(--claret)}
+.calc .keys button.eqk{background:var(--rule);color:var(--paper)}
+/* résultats */
+.rescard{max-width:740px;margin:10px auto;background:var(--panel);border:1px solid var(--rule);box-shadow:var(--shadow)}
+.reshead{padding:22px;text-align:center;border-bottom:3px double var(--rule)}
+.reshead h2{font-size:1.25rem}
+.stars{font-size:1.9rem;color:var(--claret);letter-spacing:.1em;margin:6px 0}
+.big{font-family:'JetBrains Mono',monospace;font-size:2.3rem;font-weight:800}
+.resbody{padding:18px 22px}
+.reslist{list-style:none;margin-top:8px;display:grid;gap:8px}
+.reslist li{padding:10px 12px;background:var(--paper);border-left:4px solid var(--ko);line-height:1.55}
+.reslist li.w{border-left-color:var(--teal)}
+.drawin{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fadein{animation:fi .5s ease both}
+@keyframes fi{from{opacity:0}}
+@media (max-width:880px){
+  .grid2{grid-template-columns:1fr}
+  .term{order:0;position:static;max-width:460px;width:100%;margin:0 auto}
 }
-
-.app-header::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.07), transparent 50%);
-    pointer-events: none;
+@media (max-width:620px){
+  .pill .lbl{display:none}.pill{width:40px;padding:0;justify-content:center}
+  .brand{font-size:.74rem;letter-spacing:.08em}
+  .board .bh{display:none}
+  .tick{grid-template-columns:64px 1fr auto;gap:4px 10px}
+  .tick .c{grid-column:2;font-size:.8rem}
+  .tick .c.rec{grid-column:2}
+  .tick .c.none{display:none}
+  .tick .ar{grid-column:3;grid-row:1}
+  .card{padding:14px}
+  .hud .ttl{display:none}
+  .in{width:104px}
 }
-
-.app-header-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, var(--red), var(--blue), var(--purple), var(--green));
-}
-
-.app-title {
-    font-size: 1.25em;
-    font-weight: 700;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.app-title::before { content: '📊'; font-size: 1.15em; }
-
-.main {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 16px 16px;
-    padding: 32px 28px;
-    box-shadow: 0 8px 28px var(--shadow);
-    min-height: 60vh;
-}
-
-.screen { display: none; animation: fadeIn 0.3s ease; }
-.screen.active { display: block; }
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
-}
-
-h1 {
-    font-size: 1.5em;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 8px;
-    color: var(--blue);
-}
-
-.sub {
-    text-align: center;
-    font-size: 0.92em;
-    color: var(--text-light);
-    margin-bottom: 24px;
-    line-height: 1.6;
-}
-
-/* ── BUTTONS ── */
-.btn {
-    font-family: 'DM Sans', sans-serif;
-    padding: 11px 26px;
-    border-radius: 12px;
-    font-size: 0.93em;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: 2px solid;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: none;
-}
-
-.btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 2px 12px rgba(26,111,160,0.2); }
-.btn-blue:hover:not(:disabled) { background: var(--blue-light); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,111,160,0.3); }
-
-.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
-.btn-green:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
-
-.btn-ghost { background: transparent; color: var(--text-light); border-color: var(--border); }
-.btn-ghost:hover { background: var(--bg); border-color: var(--text-light); }
-
-.controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-
-/* ── MENU ── */
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 14px;
-    margin: 20px 0;
-}
-
-.mc {
-    background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 16px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s;
-    position: relative;
-    min-height: 130px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.mc:hover { border-color: var(--blue); transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); }
-.mc-icon { font-size: 2em; margin-bottom: 8px; }
-.mc-t { font-size: 0.9em; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
-.mc-d { font-size: 0.78em; color: var(--text-light); line-height: 1.4; }
-.mc-badge {
-    position: absolute; top: 10px; right: 10px;
-    background: var(--orange-pale); color: var(--orange);
-    font-size: 0.68em; font-weight: 700; padding: 3px 10px; border-radius: 12px;
-}
-
-/* ── EX HEADER ── */
-.ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.ex-badge { background: var(--blue-pale); color: var(--blue); padding: 6px 16px; border-radius: 20px; font-size: 0.84em; font-weight: 700; }
-.ex-score { font-size: 0.88em; color: var(--text-light); font-weight: 600; }
-
-.pbar { width: 100%; background: var(--border); border-radius: 6px; height: 6px; overflow: hidden; margin-bottom: 20px; }
-.pfill { height: 100%; background: linear-gradient(90deg, var(--red), var(--blue), var(--purple)); border-radius: 6px; transition: width 0.4s; }
-
-/* ── CONTEXT CARD ── */
-.ctx-card {
-    background: linear-gradient(135deg, #f5f9ff, #eff4ff);
-    border: 1.5px solid #c5d8f0;
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 20px;
-    font-size: 0.93em;
-    line-height: 1.7;
-}
-
-.ctx-card .ctx-label {
-    font-size: 0.68em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
-    color: var(--blue); margin-bottom: 6px; display: block;
-}
-
-/* ── FORMULA REMINDER ── */
-.formula-remind {
-    background: var(--gold-pale);
-    border: 1.5px dashed var(--gold);
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: 0.84em;
-    color: #7a5800;
-    margin: 0 0 18px;
-    text-align: center;
-    line-height: 1.7;
-}
-
-/* ── QUESTION BLOCK ── */
-.q-prompt {
-    font-size: 1.05em;
-    font-weight: 600;
-    margin-bottom: 18px;
-    line-height: 1.6;
-    text-align: center;
-}
-
-/* ── INPUT FIELD ── */
-.answer-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-.answer-unit {
-    font-weight: 700;
-    font-size: 1.05em;
-    color: var(--text-light);
-}
-
-.answer-input {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1.3em;
-    font-weight: 700;
-    width: 160px;
-    padding: 10px 12px;
-    text-align: center;
-    border: 3px dashed var(--purple);
-    border-radius: 12px;
-    background: white;
-    outline: none;
-    transition: all 0.2s;
-    color: var(--text);
-}
-
-.answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-pale); }
-.answer-input.ok { border-color: var(--green); background: var(--green-pale); color: var(--green); }
-.answer-input.err { border-color: var(--red); background: var(--red-pale); animation: shake 0.3s; }
-
-.answer-input.wide { width: 220px; }
-.answer-input.narrow { width: 110px; }
-
-/* ── MULTI-INPUT ROW ── */
-.row-inputs {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-.row-label {
-    font-size: 0.85em; font-weight: 600; color: var(--text-light);
-}
-
-/* ── CHOICE BUTTONS ── */
-.choice-grid {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: 20px 0;
-}
-
-.choice-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95em;
-    font-weight: 700;
-    padding: 14px 22px;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    min-width: 120px;
-    text-align: center;
-}
-
-.choice-btn:hover { border-color: var(--blue); transform: translateY(-2px); }
-.choice-btn.chosen { background: var(--purple); border-color: var(--purple); color: white; }
-.choice-btn.ok { background: var(--green-pale); border-color: var(--green); color: var(--green); }
-.choice-btn.err { background: var(--red-pale); border-color: var(--red); color: var(--red); animation: shake 0.3s; }
-
-/* ── CALCULATOR ── */
-.calc-wrap {
-    background: #1e293b;
-    border-radius: 16px;
-    padding: 16px;
-    max-width: 320px;
-    margin: 0 auto 20px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-}
-
-.calc-display {
-    background: #0f172a;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    font-family: 'DM Sans', monospace;
-    font-size: 1.5em;
-    font-weight: 600;
-    color: #7dd3fc;
-    text-align: right;
-    min-height: 52px;
-    overflow: hidden;
-    word-break: break-all;
-}
-
-.calc-expr {
-    font-size: 0.55em;
-    color: #475569;
-    text-align: right;
-    min-height: 18px;
-    margin-bottom: 4px;
-    font-family: 'DM Sans', monospace;
-}
-
-.calc-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-}
-
-.calc-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1em;
-    font-weight: 700;
-    padding: 12px 6px;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.15s;
-    min-height: 46px;
-}
-
-.calc-btn:active { transform: scale(0.93); }
-
-.calc-num { background: #334155; color: #f1f5f9; }
-.calc-num:hover { background: #475569; }
-.calc-op { background: #1a6fa0; color: #fff; }
-.calc-op:hover { background: #2d8dc7; }
-.calc-eq { background: #1b7a40; color: #fff; }
-.calc-eq:hover { filter: brightness(1.1); }
-.calc-clear { background: #7f1d1d; color: #fecaca; }
-.calc-clear:hover { background: #991b1b; }
-.calc-back { background: #4c1d95; color: #ddd6fe; }
-.calc-back:hover { background: #5b21b6; }
-.calc-zero { grid-column: span 2; }
-.calc-pct { background: #334155; color: #94a3b8; }
-.calc-pct:hover { background: #475569; }
-
-.calc-toggle {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78em;
-    font-weight: 600;
-    color: var(--text-light);
-    background: none;
-    border: 1.5px dashed var(--border);
-    border-radius: 20px;
-    padding: 5px 14px;
-    cursor: pointer;
-    margin: 0 auto 12px;
-    display: block;
-    transition: all 0.2s;
-}
-
-.calc-toggle:hover { background: var(--bg); border-color: var(--text-light); }
-
-.calc-container { display: none; }
-.calc-container.visible { display: block; }
-
-/* ── STEP BLOCKS ── */
-.step-block { margin-bottom: 18px; padding-bottom: 14px; }
-.step-block.locked { opacity: 0.88; }
-.step-block.locked .answer-input { pointer-events: none; }
-
-.step-divider { border: none; border-top: 1.5px dashed var(--border); margin: 4px auto 18px; max-width: 500px; }
-
-.step-tag {
-    display: inline-block;
-    font-size: 0.72em; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.4px; color: var(--text-light);
-    text-align: center; width: 100%; margin-bottom: 8px;
-}
-
-.step-tag.locked-tag { color: var(--green); }
-.step-tag.locked-tag::before { content: '✓  '; }
-
-/* ── FEEDBACK ── */
-.fb {
-    margin-top: 20px; padding: 14px 18px; border-radius: 12px;
-    font-size: 0.93em; text-align: center; display: none;
-    animation: fadeIn 0.3s; font-weight: 600; line-height: 1.7;
-}
-.fb.ok { display: block; background: var(--green-pale); color: var(--green); border: 2px solid rgba(27,122,64,0.2); }
-.fb.bad { display: block; background: var(--red-pale); color: var(--red); border: 2px solid rgba(192,57,43,0.15); }
-
-/* ── RESULTS ── */
-.rc {
-    width: 140px; height: 140px; border-radius: 50%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    margin: 20px auto; border: 6px solid;
-}
-.rc.good { border-color: var(--green); background: var(--green-pale); }
-.rc.mid  { border-color: var(--orange); background: var(--orange-pale); }
-.rc.bad  { border-color: var(--red); background: var(--red-pale); }
-.rp { font-size: 2.2em; font-weight: 700; line-height: 1; }
-.rm { font-size: 1.05em; text-align: center; margin: 16px 0; line-height: 1.5; }
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px); }
-    75% { transform: translateX(8px); }
-}
-
-@media (max-width: 640px) {
-    .app-header { padding: 14px 18px; }
-    .app-title { font-size: 1.05em; }
-    .main { padding: 22px 16px; }
-    h1 { font-size: 1.25em; }
-    .menu-grid { grid-template-columns: 1fr; }
-    .answer-input { width: 130px; font-size: 1.1em; }
-}
-/* -- Floating menu button -- */
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--blue),var(--blue));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(26,111,160,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(26,111,160,0.5);}
-
-/* ══ RESPONSIVE ENHANCEMENTS ══ */
-/* ── 900px tablette ── */
-@media(max-width:900px){
-  .app { padding:0 12px; }
-  .main { padding:12px; }
-}
-/* ── 380px petit écran ── */
-@media(max-width:380px){
-  body { font-size:13px; }
-  .app { padding:0 6px; }
-  .app-header { padding:8px 10px; }
-  .app-header-bar { flex-wrap:wrap; gap:4px; }
-  .app-title { font-size:1rem; }
-  .mc { padding:10px; }
-  .mc-t { font-size:0.9rem; }
-  .mc-d { font-size:0.82rem; }
-  .mc-badge, .ex-badge { font-size:0.7rem; }
-  .main { padding:8px; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size:0.82rem; padding:7px 12px; }
-  .controls { flex-wrap:wrap; gap:6px; }
-  .choice-btn, .choice-grid .btn { font-size:0.85rem; padding:8px; }
-  .choice-grid { gap:6px; }
-  .q-prompt { font-size:0.9rem; }
-  .screen { font-size:0.85rem; padding:10px; }
-  .step-block { padding:8px; }
-  .step-tag { font-size:0.75rem; }
-  .fb { font-size:0.85rem; padding:8px; }
-  .formula-remind, .formula-box { font-size:0.85rem; padding:8px; overflow-x:auto; }
-  .ctx-card { padding:8px; font-size:0.85rem; }
-  .answer-input, .ans-input { font-size:0.9rem; }
-  .answer-wrap, .row-inputs { flex-wrap:wrap; gap:6px; }
-  .pbar { height:6px; }
-  .mode-toggle, .mode-btn { font-size:0.8rem; }
-  .menu-btn { font-size:0.8rem; }
-  .ex-top { flex-wrap:wrap; gap:4px; }
-  .ex-score { font-size:0.8rem; }
-}
-/* ── overflow helpers ── */
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-svg[viewBox] { max-width:100%; height:auto; }
-.mc, .screen, .step-block { overflow-wrap:break-word; word-break:break-word; }
-
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-    <div class="app-header">
-        <div class="app-title">Information chiffrée — Proportions &amp; Évolutions</div>
-        <div class="app-header-bar"></div>
+<header class="topbar">
+  <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 <span class="lbl">Menu</span></a>
+  <div class="brand"><b>◆</b> La Cote · Information chiffrée</div>
+  <button class="pill icon" id="themeBtn" type="button" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+  <section id="home">
+    <div class="tape" aria-hidden="true"><div class="tin" id="tape"></div></div>
+    <div class="mast">
+      <div class="kick" id="today">Édition du jour</div>
+      <h1>La salle de bourse des <em>pourcentages</em></h1>
+      <p>Hausses, baisses, coefficients multiplicateurs : chaque valeur cotée est un type d'exercice. Choisis une valeur dans le tableau et passe tes ordres.</p>
     </div>
-    <div class="main">
-
-        <!-- MENU -->
-        <div id="screen-menu" class="screen active">
-            <h1>Choisis un thème</h1>
-            <p class="sub">Six exerciseurs pour maîtriser les proportions, les pourcentages et les évolutions.</p>
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-
-        <!-- EXERCISE -->
-        <div id="screen-ex" class="screen">
-            <div class="ex-top">
-                <span class="ex-badge" id="exBadge">Thème</span>
-                <span class="ex-score" id="exScore">Question 1/8</span>
-            </div>
-            <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-            <div id="exBody"></div>
-            <div class="fb" id="fb"></div>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu">← Menu</button>
-                <button class="btn btn-blue" id="btnCheck">Vérifier</button>
-                <button class="btn btn-green" id="btnNext" style="display:none">Suivant →</button>
-            </div>
-        </div>
-
-        <!-- RESULTS -->
-        <div id="screen-res" class="screen">
-            <h1>Résultats</h1>
-            <div class="rc" id="rc"><div class="rp" id="rp">0%</div></div>
-            <p class="rm" id="rm"></p>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu2">← Menu</button>
-                <button class="btn btn-blue" id="btnRetry">Recommencer</button>
-            </div>
-        </div>
-
+    <div class="board" role="list">
+      <div class="bh"><span>Code</span><span>Valeur</span><span>Ordres</span><span>Record</span><span style="text-align:right">Tend.</span></div>
+      <div id="ticks"></div>
     </div>
-</div>
+    <div class="foot">Calculatrice disponible dans chaque séance · Réponses décimales « 0,5 » ou « 0.5 »</div>
+  </section>
 
+  <section id="play" class="hidden">
+    <div class="hud">
+      <button class="back" id="backBtn" type="button">← Cotations</button>
+      <span class="ttl" id="mName"></span>
+      <span class="chip" id="prog">Ordre 1/10</span>
+      <span class="chip ok" id="score">✔ 0</span>
+    </div>
+    <div class="pbar"><i id="pbar"></i></div>
+    <div class="grid2">
+      <div class="term">
+        <div class="th"><span id="tL">Terminal</span><b id="tR"></b></div>
+        <div id="screen"></div>
+        <div class="tf" id="tF"></div>
+      </div>
+      <div class="card">
+        <div class="dep" id="dep">Dépêche</div>
+        <div class="q" id="qtxt"></div>
+        <div class="tools"><button class="tool" id="recallBtn" type="button">📘 Rappel de cours</button><button class="tool" id="calcBtn" type="button">🧮 Calculatrice</button></div>
+        <div class="recall hidden" id="recall"></div>
+        <div class="calc hidden" id="calc"><div class="scr"><div class="e" id="cE"></div><div class="r" id="cR">0</div></div><div class="keys" id="cKeys"></div></div>
+        <div id="zone"></div>
+        <div id="fb" aria-live="polite"></div>
+        <div class="actions">
+          <button class="btn main" id="checkBtn" type="button">Passer l'ordre</button>
+          <button class="btn ghost hidden" id="giveBtn" type="button">Voir la correction</button>
+          <button class="btn next hidden" id="nextBtn" type="button">Ordre suivant →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="res" class="hidden"><div class="rescard" id="resCard"></div></section>
+</main>
 <script>
-/* ==========================================================
-   CONFIG NIVEAUX
-   ========================================================== */
-const LEVELS = [
-    { id: 'ecritures',   icon: '🔢', title: 'Pourcentages et écritures décimales',    desc: 'Convertir entre %, écriture décimale et fraction', n: 10 },
-    { id: 'proprop',     icon: '🪆', title: 'Proportion de proportion',               desc: 'Calculer un pourcentage de pourcentage', n: 8, badge: 'Calculatrice' },
-    { id: 'variation',   icon: '📈', title: 'Variation absolue et taux d\'évolution', desc: 'Calculer la variation absolue et le taux d\'évolution', n: 8, badge: 'Calculatrice' },
-    { id: 'cm',          icon: '✖️', title: 'Coefficient multiplicateur',             desc: 'Écrire le CM depuis une hausse/baisse, et inversement', n: 10 },
-    { id: 'successives', icon: '🔗', title: 'Évolutions successives',                 desc: 'CM global = CM₁ × CM₂ × … Taux global', n: 8, badge: 'Calculatrice' },
-    { id: 'reciproque',  icon: '↩️', title: 'Évolution réciproque',                  desc: 'Trouver l\'évolution qui annule une autre', n: 8, badge: 'Calculatrice' },
-];
-
-let state = { levelId: null, qIndex: 0, total: 0, score: 0, questions: [], checked: false };
-
-/* ==========================================================
-   UTILS
-   ========================================================== */
-function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-
-function normNum(str) {
-    if (str === null || str === undefined) return null;
-    let s = String(str).trim().replace(',', '.').replace(/\s+/g, '');
-    if (s === '') return null;
-    s = s.replace(/\u2212/g, '-').replace(/÷/g, '/');
-    if (s.includes('/')) {
-        const [n, d] = s.split('/').map(Number);
-        if (isNaN(n) || isNaN(d) || d === 0) return null;
-        return n / d;
-    }
-    const v = parseFloat(s);
-    return isNaN(v) ? null : v;
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const FILE='mel-ex-2nde_ch7_exerciseur1';
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function rv(a){return a[Math.floor(Math.random()*a.length)]}
+function R(x){return Math.round(x*1e9)/1e9}
+function rd(x,n){const p=10**n;return Math.round(x*p)/p}
+function fmt(n){n=R(n);if(Object.is(n,-0))n=0;return (n<0?'−':'')+String(Math.abs(n)).replace('.',',')}
+function sg(n){return (n>0?'+':'')+fmt(n)}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function clean(s){return String(s==null?'':s).trim().replace(/\s+/g,'').replace(/,/g,'.').replace(/[−–]/g,'-').replace(/×/g,'*').replace(/÷/g,'/')}
+function evalExpr(src,pctKey){
+  let s=clean(src);if(pctKey)s=s.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');let i=0;if(!s)return NaN;
+  const pk=()=>s[i];
+  function num(){const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])}
+  function prim(){if(pk()==='('){i++;const v=add();if(pk()!==')')throw 0;i++;return v}return num()}
+  function un(){if(pk()==='-'){i++;return -un()}if(pk()==='+'){i++;return un()}return prim()}
+  function mul(){let v=un();for(;;){const c=pk();if(c==='*'){i++;v*=un()}else if(c==='/'){i++;const d=un();if(d===0)throw 0;v/=d}else if(c==='('){v*=un()}else return v}}
+  function add(){let v=mul();for(;;){const c=pk();if(c==='+'){i++;v+=mul()}else if(c==='-'){i++;v-=mul()}else return v}}
+  try{const v=add();if(i!==s.length)return NaN;return isFinite(v)?v:NaN}catch(e){return NaN}
 }
+/* lecture d'une saisie : nombre (ou quotient), avec « % » final éventuel */
+function pv(raw){const s=clean(raw);const pct=/%$/.test(s);return{v:evalExpr(s.replace(/%$/,'')),pct}}
+const near=(a,b,t)=>!isNaN(a)&&Math.abs(a-b)<=(t||1e-9);
+/* un taux est accepté en écriture décimale ou en pourcentage (comme dans l'ancien exerciseur) */
+function okRate(raw,t,tolDec,tolPct){const {v,pct}=pv(raw);if(pct)return near(v,t*100,tolPct);return near(v,t,tolDec)||near(v,t*100,tolPct)}
+const F=(a,b)=>`<span class="ff"><span>${a}</span><span>${b}</span></span>`;
+const CM='CM',sub=(a,b)=>`${a}<sub>${b}</sub>`;
 
-function close(a, b, eps = 1e-6) { return Math.abs(a - b) < eps; }
+/* ================= Thème ================= */
+const themeBtn=$('#themeBtn');
+function paintTheme(){themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}
+themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme()};
+paintTheme();
 
-function closeRel(a, b, eps = 1e-4) {
-    if (Math.abs(b) < 1e-10) return Math.abs(a) < eps;
-    return Math.abs((a - b) / b) < eps;
-}
+/* ================= Écran du terminal ================= */
+function chartSVG(vals,labs,reveal,opts={}){/* courbe de cotation entre plusieurs valeurs */
+  const W=380,H=220,pl=46,pr=26,pt=34,pb=36;const mn=Math.min(...vals),mx=Math.max(...vals),span=(mx-mn)||1;
+  const lo=mn-span*.25,hi=mx+span*.25;const X=k=>pl+k*(W-pl-pr)/(vals.length-1),Y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique de cotation"><rect width="${W}" height="${H}" fill="var(--scr)"/>`;
+  for(let k=0;k<=4;k++){const y=pt+k*(H-pt-pb)/4;s+=`<line x1="${pl-6}" y1="${y}" x2="${W-pr+10}" y2="${y}" stroke="var(--scrgrid)"/>`}
+  for(let k=0;k<vals.length-1;k++){const up=vals[k+1]>=vals[k];const c=up?'var(--up)':'var(--down)';
+    s+=`<line class="drawin" x1="${X(k)}" y1="${Y(vals[k])}" x2="${X(k+1)}" y2="${Y(vals[k+1])}" stroke="${c}" stroke-width="3" stroke-linecap="round" style="animation-delay:${k*.5}s"/>`;
+    const lab=(opts.mid&&opts.mid[k])||'';if(lab)s+=`<text x="${(X(k)+X(k+1))/2}" y="${(Y(vals[k])+Y(vals[k+1]))/2+(up?18:-10)}" text-anchor="middle" font-family="JetBrains Mono" font-size="12" font-weight="800" fill="${c}">${lab}</text>`}
+  vals.forEach((v,k)=>{s+=`<circle cx="${X(k)}" cy="${Y(v)}" r="5" fill="var(--scr)" stroke="var(--ink)" stroke-width="2"/>`;
+    const shown=reveal[k];s+=`<text x="${X(k)}" y="${Y(v)-12}" text-anchor="middle" font-family="JetBrains Mono" font-size="12.5" font-weight="800" fill="var(--ink)">${shown}</text><text x="${X(k)}" y="${H-12}" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="var(--ink2)">${labs[k]}</text>`});
+  return s+`</svg>`}
+function gridSVG(pct,show){/* 100 cases pour un pourcentage */
+  let s=`<svg viewBox="0 0 220 220" role="img" aria-label="Grille de 100 cases"><rect width="220" height="220" fill="var(--scr)"/>`;
+  for(let k=0;k<100;k++){const r=Math.floor(k/10),c=k%10,x=10+c*20,y=10+r*20;const f=show?Math.max(0,Math.min(1,pct-k)):0;
+    s+=`<rect x="${x+1}" y="${y+1}" width="18" height="18" fill="none" stroke="var(--line)"/>`;if(f>0)s+=`<rect class="fadein" style="animation-delay:${k*8}ms" x="${x+1}" y="${y+1}" width="${18*f}" height="18" fill="var(--teal)" opacity=".85"/>`}
+  return s+`</svg>`}
+function nestSVG(p1,p2,show){const W=380,H=180;const w1=(W-40)*p1,w2=w1*p2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Proportion de proportion"><rect width="${W}" height="${H}" fill="var(--scr)"/>`;
+  s+=`<rect x="20" y="30" width="${W-40}" height="34" fill="none" stroke="var(--ink2)" stroke-width="1.5"/><text x="20" y="22" font-family="JetBrains Mono" font-size="11" fill="var(--ink2)">ENSEMBLE · 100 %</text>`;
+  s+=`<rect x="20" y="30" width="${w1}" height="34" fill="var(--teal)" opacity=".35"/><text x="20" y="84" font-family="JetBrains Mono" font-size="11" fill="var(--teal)">p₁ = ${fmt(p1*100)} %</text>`;
+  s+=`<rect x="20" y="96" width="${w1}" height="34" fill="none" stroke="var(--teal)" stroke-width="1.5"/>`;
+  if(show)s+=`<rect class="fadein" x="20" y="96" width="${w2}" height="34" fill="var(--claret)" opacity=".8"/><rect class="fadein" x="20" y="30" width="${w2}" height="34" fill="var(--claret)" opacity=".8"/><text class="fadein" x="20" y="152" font-family="JetBrains Mono" font-size="11" font-weight="800" fill="var(--claret)">p₂ = ${fmt(p2*100)} % de la part → ${fmt(rd(p1*p2*100,4))} % du total</text>`;
+  else s+=`<text x="20" y="152" font-family="JetBrains Mono" font-size="11" fill="var(--ink2)">p₂ = ${fmt(p2*100)} % de cette part → ? % du total</text>`;
+  return s+`</svg>`}
+function term(l,r,svg,f){$('#tL').textContent=l;$('#tR').textContent=r||'';$('#screen').innerHTML=svg;$('#tF').innerHTML=f||''}
 
-function round2(x) { return Math.round(x * 100) / 100; }
-function round4(x) { return Math.round(x * 10000) / 10000; }
+/* ================= Moteur commun ================= */
+let S={m:0,qs:[],i:0,sc:0,log:[],q:null};
+function show(id){['home','play','res'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));window.scrollTo({top:0,behavior:'smooth'})}
+function addStep(title,html){const d=document.createElement('div');d.className='step';d.innerHTML=`<h4>${title}</h4>${html}`;$('#zone').appendChild(d);
+  d.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>i.classList.remove('ok','ko')));
+  setTimeout(()=>{const f=d.querySelector('input:not(:disabled)');if(f&&window.innerWidth>880)f.focus({preventScroll:true});if(window.innerWidth<=880&&$$('#zone .step').length>1)d.scrollIntoView({behavior:'smooth',block:'nearest'})},60);return d}
+function lockStep(){const st=$$('#zone .step'),d=st[st.length-1];if(!d)return;d.classList.add('lock');d.querySelectorAll('input,.dir').forEach(e=>e.disabled=true)}
+function mark(sel,ok){const e=$(sel);if(!e)return;e.classList.remove('ok','ko');void e.offsetWidth;e.classList.add(ok?'ok':'ko')}
+function info(h){$('#fb').innerHTML=`<div class="box info">${h}</div>`}
+function miss(h){S.q.mis=true;$('#fb').innerHTML=`<div class="box ko"><h3>▼ Ordre rejeté</h3>${h}</div>`;if(!S.q.over)$('#giveBtn').classList.remove('hidden')}
+function done(ok,html){const q=S.q;if(q.over)return;q.over=true;const pt=ok&&!q.gave;if(pt)S.sc++;
+  S.log.push({ok:pt,mis:q.mis,t:MODES[S.m].label(q),c:html});
+  $$('#zone input,#zone .dir').forEach(e=>e.disabled=true);
+  $('#fb').innerHTML=`<div class="box ${ok?'ok':'ko'}"><h3>${ok?rv(['▲ Ordre exécuté !','▲ Transaction validée !','▲ Bien joué, cotation exacte !']):'📋 Correction de l\'analyste'}</h3>${html}</div>`;
+  $('#checkBtn').classList.add('hidden');$('#giveBtn').classList.add('hidden');$('#nextBtn').classList.remove('hidden');$('#score').textContent=`✔ ${S.sc}`;
+  if(MODES[S.m].after)MODES[S.m].after(q);$('#nextBtn').focus({preventScroll:true})}
+const inp=(id,w,unit,lab)=>`<input class="in" id="${id}" ${w?`style="width:${w}px"`:''} inputmode="text" autocomplete="off" aria-label="${lab||id}">${unit?`<span class="unit">${unit}</span>`:''}`;
+const val=id=>$('#'+id).value;
+const empty=(...ids)=>ids.some(id=>!clean(val(id)));
 
-/* format number for display — avoids floating point noise */
-function fmt(x) {
-    const r = round2(x);
-    return r % 1 === 0 ? String(r) : String(r).replace('.', ',');
-}
+/* ---------- 1. Écritures (10) ---------- */
+const MEcr={id:'ecritures',code:'ECRT',name:'Pourcentages et écritures décimales',sub:'Convertir entre % et écriture décimale',n:10,
+  gen(){return Array.from({length:10},()=>{const pct=rv([5,10,12.5,15,20,25,30,40,45,50,60,75,80,90]);return{mode:Math.random()<.5?'p2d':'d2p',pct,dec:R(pct/100)}})},
+  label:q=>q.mode==='p2d'?`${fmt(q.pct)} % en écriture décimale`:`${fmt(q.dec)} en pourcentage`,
+  render(q){$('#dep').textContent='Conversion';
+    $('#qtxt').innerHTML=q.mode==='p2d'?`Écris <b>${fmt(q.pct)} %</b> sous forme décimale.`:`Écris <b>${fmt(q.dec)}</b> sous forme de pourcentage.`;
+    term('Grille de 100 cases',q.mode==='p2d'?`${fmt(q.pct)} %`:fmt(q.dec),gridSVG(q.pct,q.mode==='p2d'),q.mode==='p2d'?`${fmt(q.pct)} cases sur 100 → écriture décimale ?`:`Combien de cases sur 100 ?`);
+    addStep('Conversion',q.mode==='p2d'?`<div class="ln">${fmt(q.pct)} % = ${inp('a',0,'','écriture décimale')}</div>`:`<div class="ln">${fmt(q.dec)} = ${inp('a',0,'%','pourcentage')}</div>`)},
+  check(q){if(empty('a'))return info('Écris ta réponse.');const {v}=pv(val('a'));const want=q.mode==='p2d'?q.dec:q.pct;const ok=near(v,want);mark('#a',ok);
+    if(ok)return done(true,MEcr.corr(q));
+    if(q.mode==='p2d'){if(near(v,q.pct))return miss('Tu as recopié le pourcentage : il faut <b>diviser par 100</b>.');if(near(v,q.pct/10)||near(v,q.pct/1000))return miss('Diviser par 100, c\'est décaler la virgule de <b>2 rangs</b> vers la gauche.');return miss(`Rappel : x % = ${F('x','100')}.`)}
+    if(near(v,q.dec))return miss('Il faut <b>multiplier par 100</b> pour obtenir le pourcentage.');if(near(v,q.dec*10)||near(v,q.dec*1000))return miss('Multiplier par 100, c\'est décaler la virgule de <b>2 rangs</b> vers la droite.');return miss('Écriture décimale × 100 = pourcentage.')},
+  give:q=>MEcr.corr(q),
+  corr:q=>q.mode==='p2d'?`${fmt(q.pct)} % = ${F(fmt(q.pct),'100')} = <b>${fmt(q.dec)}</b>`:`${fmt(q.dec)} × 100 = ${fmt(q.pct)}, donc ${fmt(q.dec)} = <b>${fmt(q.pct)} %</b>`,
+  after(q){term('Grille de 100 cases',`${fmt(q.pct)} % = ${fmt(q.dec)}`,gridSVG(q.pct,true),`${fmt(q.pct)} cases sur 100 = ${fmt(q.dec)}`)}};
 
-function fmtPct(x) {
-    // x is a decimal, display as percentage
-    const p = round2(x * 100);
-    return p % 1 === 0 ? p + '\u202f%' : String(p).replace('.', ',') + '\u202f%';
-}
+/* ---------- 2. Proportion de proportion (8) ---------- */
+const CTX_PP=[(a,b)=>`Dans un lycée, <b>${a} %</b> des élèves sont des filles. Parmi les filles, <b>${b} %</b> ont choisi l'option Sport. Quelle est la proportion d'élèves filles ayant choisi l'option Sport dans l'ensemble du lycée ?`,
+  (a,b)=>`Une commune rurale représente <b>${a} %</b> de la population d'un département. <b>${b} %</b> de ses habitants sont des seniors. Quelle proportion les seniors de cette commune représentent-ils dans l'ensemble du département ?`,
+  (a,b)=>`Dans une usine, <b>${a} %</b> de la production est vendue à l'export. Sur cette part exportée, <b>${b} %</b> part vers l'Asie. Quelle est la proportion de la production totale vendue en Asie ?`,
+  (a,b)=>`Un sac contient des fruits. <b>${a} %</b> sont des pommes. Parmi les pommes, <b>${b} %</b> sont des pommes vertes. Quelle proportion les pommes vertes représentent-elles dans l'ensemble du sac ?`,
+  (a,b)=>`Dans une ville, <b>${a} %</b> des habitations sont des appartements. <b>${b} %</b> des appartements ont une terrasse. Quelle est la proportion d'habitations avec terrasse dans la ville ?`];
+const MPP={id:'proprop',code:'PROP',name:'Proportion de proportion',sub:'p = p₁ × p₂',n:8,
+  gen(){return Array.from({length:8},()=>{const a=rv([30,40,45,50,60,75,80]),b=rv([10,15,20,25,30,40,50]);return{p1:a/100,p2:b/100,res:R(a*b/10000),txt:rv(CTX_PP)(a,b)}})},
+  label:q=>`${fmt(q.p1*100)} % de ${fmt(q.p2*100)} %`,
+  render(q){$('#dep').textContent='Dépêche · proportions';$('#qtxt').innerHTML=`<div class="ctx">${q.txt}</div>`;
+    term('Proportions étagées','p = p₁ × p₂',nestSVG(q.p1,q.p2,false),'');
+    addStep('Proportion cherchée',`<div class="ln">${sub('p','global')} = ${inp('a',0,'','proportion')}</div><div class="hintline">En écriture décimale (ex. 0,15) ou en pourcentage (ex. 15 %).</div>`)},
+  check(q){if(empty('a'))return info('Écris la proportion.');const ok=okRate(val('a'),q.res,1e-9,1e-7);mark('#a',ok);if(ok)return done(true,MPP.corr(q));
+    const {v}=pv(val('a'));if(near(v,q.p1+q.p2)||near(v,(q.p1+q.p2)*100))return miss('On n\'additionne pas les proportions : on les <b>multiplie</b>.');
+    if(near(v,q.p1*100*q.p2*100))return miss('Multiplie les proportions en <b>écriture décimale</b> (ex. 0,60 × 0,25), pas les pourcentages.');
+    miss(`${sub('p','global')} = ${sub('p','1')} × ${sub('p','2')} avec les proportions en écriture décimale.`)},
+  give:q=>MPP.corr(q),
+  corr:q=>`${sub('p','1')} = ${fmt(q.p1)} ; ${sub('p','2')} = ${fmt(q.p2)}<br>${sub('p','global')} = ${fmt(q.p1)} × ${fmt(q.p2)} = <b>${fmt(q.res)}</b>, soit <b>${fmt(rd(q.res*100,4))} %</b>.`,
+  after(q){term('Proportions étagées',`${fmt(rd(q.res*100,4))} %`,nestSVG(q.p1,q.p2,true),'')}};
 
-/* ==========================================================
-   NAVIGATION
-   ========================================================== */
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+/* ---------- 3. Variation absolue et taux (8) ---------- */
+const CTX_V=[(a,b)=>[`Le prix d'un billet est passé de <b>${a} €</b> à <b>${b} €</b>.`,'€'],(a,b)=>[`Le nombre d'abonnés d'un réseau social est passé de <b>${a}</b> à <b>${b}</b>.`,''],
+  (a,b)=>[`Le cours d'une action est passé de <b>${a} €</b> à <b>${b} €</b>.`,'€'],(a,b)=>[`Le chiffre d'affaires d'une boutique est passé de <b>${a} €</b> à <b>${b} €</b>.`,'€'],
+  (a,b)=>[`Le stock d'une pièce est passé de <b>${a} unités</b> à <b>${b} unités</b>.`,''],(a,b)=>[`Le nombre d'élèves inscrits est passé de <b>${a}</b> à <b>${b}</b>.`,'']];
+const MVar={id:'variation',code:'VARI',name:'Variation absolue et taux d\'évolution',sub:'Vf − Vi, puis t = (Vf − Vi) / Vi',n:8,
+  gen(){return Array.from({length:8},()=>{const vi=rv([40,50,80,100,120,150,200,250,300,400,500]);let tp=0;while(!tp)tp=rnd(-8,12)*5;const vf=R(vi*(100+tp)/100);const [txt,u]=rv(CTX_V)(fmt(vi),fmt(vf));return{vi,vf,tp,t:R(tp/100),d:R(vf-vi),txt,u}})},
+  label:q=>`De ${fmt(q.vi)} à ${fmt(q.vf)}`,
+  render(q){q.ph=0;$('#dep').textContent='Dépêche · évolution';$('#qtxt').innerHTML=`<div class="ctx">${q.txt}</div><div class="formula">Variation absolue : Vf − Vi · Taux : t = (Vf − Vi) / Vi</div>`;
+    term('Cotation','?',chartSVG([q.vi,q.vf],['Vi','Vf'],[fmt(q.vi),fmt(q.vf)]),'Variation : ? · Taux : ?');
+    addStep('Étape 1 · Variation absolue',`<div class="ln">${sub('V','f')} − ${sub('V','i')} = ${inp('d',0,q.u,'variation absolue')}</div>`)},
+  check(q){if(q.ph===0){if(empty('d'))return info('Calcule la variation absolue.');const {v}=pv(val('d'));const ok=near(v,q.d,0.005);mark('#d',ok);
+      if(!ok){if(near(v,-q.d,0.005))return miss(`On calcule toujours ${sub('V','f')} − ${sub('V','i')} (arrivée moins départ) : si la valeur <b>baisse</b>, la variation est <b>négative</b>.`);return miss(`Variation absolue = ${sub('V','f')} − ${sub('V','i')} = ${fmt(q.vf)} − ${fmt(q.vi)}.`)}
+      lockStep();q.ph=1;$('#tF').textContent=`Variation : ${sg(q.d)}${q.u?' '+q.u:''} · Taux : ?`;info('✓ Variation absolue correcte. Calcule maintenant le taux d\'évolution.');
+      return addStep('Étape 2 · Taux d\'évolution',`<div class="ln">t = ${F(`${sub('V','f')} − ${sub('V','i')}`,sub('V','i'))} = ${inp('t',0,'','taux')}</div><div class="hintline">En écriture décimale (ex. −0,2) ou en pourcentage (ex. −20 %).</div>`)}
+    if(empty('t'))return info('Calcule le taux d\'évolution.');const ok=okRate(val('t'),q.t,1e-9,1e-7);mark('#t',ok);if(ok)return done(true,MVar.corr(q));
+    const {v}=pv(val('t'));if(near(v,-q.t)||near(v,-q.tp))return miss('Attention au signe : une hausse donne un taux positif, une baisse un taux négatif.');
+    if(near(v,q.d/q.vf,1e-4)||near(v,q.d/q.vf*100,1e-2))return miss(`On divise par la valeur <b>initiale</b> ${sub('V','i')}, pas par la valeur finale.`);
+    if(near(v,q.d,0.005))return miss('Ça, c\'est la variation absolue : il faut encore la diviser par la valeur initiale.');
+    miss(`t = ${F('variation absolue',sub('V','i'))} : divise ${sg(q.d)} par ${fmt(q.vi)}.`)},
+  give:q=>MVar.corr(q),
+  corr:q=>`Variation absolue : ${sub('V','f')} − ${sub('V','i')} = ${fmt(q.vf)} − ${fmt(q.vi)} = <b>${sg(q.d)}</b>${q.u?' '+q.u:''}<br>Taux : t = ${F(sg(q.d),fmt(q.vi))} = <b>${fmt(q.t)}</b>, soit <b>${sg(q.tp)} %</b> (${q.tp>0?'hausse':'baisse'}).`,
+  after(q){term('Cotation',`${sg(q.tp)} %`,chartSVG([q.vi,q.vf],['Vi','Vf'],[fmt(q.vi),fmt(q.vf)],{mid:[`${sg(q.tp)} %`]}),`Variation : ${sg(q.d)}${q.u?' '+q.u:''} · Taux : ${sg(q.tp)} %`)}};
 
-function buildMenu() {
-    const grid = document.getElementById('menuGrid');
-    grid.innerHTML = '';
-    LEVELS.forEach(lv => {
-        const el = document.createElement('div');
-        el.className = 'mc';
-        el.innerHTML = `
-            ${lv.badge ? `<div class="mc-badge">${lv.badge}</div>` : ''}
-            <div class="mc-icon">${lv.icon}</div>
-            <div class="mc-t">${lv.title}</div>
-            <div class="mc-d">${lv.desc}</div>
-        `;
-        el.addEventListener('click', () => startLevel(lv.id));
-        grid.appendChild(el);
-    });
-}
+/* ---------- 4. Coefficient multiplicateur (10) ---------- */
+const MCM={id:'cm',code:'COEF',name:'Coefficient multiplicateur',sub:'CM = 1 + t et t = CM − 1',n:10,
+  gen(){return Array.from({length:10},()=>{const h=Math.random()<.55,tp=rnd(1,8)*5*(h?1:-1);return{mode:rv(['t2cm','cm2t','v2cm','cm2v']),tp,t:R(tp/100),cm:R(1+tp/100),h}})},
+  label:q=>q.mode==='t2cm'||q.mode==='v2cm'?`CM d'une évolution de ${sg(q.tp)} %`:`Taux associé à CM = ${fmt(q.cm)}`,
+  render(q){$('#dep').textContent='Ordre · coefficient multiplicateur';const base=100;
+    const qs={t2cm:`Une valeur évolue de <b>${sg(q.tp)} %</b>. Quel est le coefficient multiplicateur correspondant ?`,
+      cm2t:`Le coefficient multiplicateur d'une évolution est <b>${fmt(q.cm)}</b>. Quel est le taux d'évolution en % ?`,
+      v2cm:`Une <b>${q.h?'hausse':'baisse'} de ${fmt(Math.abs(q.tp))} %</b> correspond à quel coefficient multiplicateur ?`,
+      cm2v:`Un coefficient multiplicateur de <b>${fmt(q.cm)}</b> correspond à une hausse ou à une baisse ? De combien de % ?`};
+    $('#qtxt').innerHTML=qs[q.mode];
+    const known=q.mode==='cm2t'||q.mode==='cm2v';
+    term('Simulation sur 100',known?`× ${fmt(q.cm)}`:`${sg(q.tp)} %`,chartSVG([base,base*q.cm],['avant','après'],['100',known?fmt(base*q.cm):'?'],{mid:[known?`× ${fmt(q.cm)}`:`${sg(q.tp)} %`]}),'');
+    if(q.mode==='t2cm'||q.mode==='v2cm')addStep('Coefficient multiplicateur',`<div class="ln">CM = ${inp('a',0,'','coefficient multiplicateur')}</div>`);
+    else if(q.mode==='cm2t')addStep('Taux d\'évolution',`<div class="ln">t = ${inp('a',0,'%','taux en pourcentage')}</div>`);
+    else{const d=addStep('Sens et pourcentage',`<div class="dirs"><button type="button" class="dir" data-v="h">▲ Hausse</button><button type="button" class="dir" data-v="b">▼ Baisse</button></div><div class="ln" style="margin-top:10px">de ${inp('a',90,'%','pourcentage')}</div>`);
+      d.querySelectorAll('.dir').forEach(b=>b.onclick=()=>{if(S.q.over)return;d.querySelectorAll('.dir').forEach(x=>x.classList.remove('sel','ok','ko'));b.classList.add('sel');q.dir=b.dataset.v})}},
+  check(q){if(empty('a'))return info('Écris ta réponse.');const {v,pct}=pv(val('a'));
+    if(q.mode==='t2cm'||q.mode==='v2cm'){const ok=near(v,q.cm,1e-9)&&!pct;mark('#a',ok);if(ok)return done(true,MCM.corr(q));
+      if(near(v,1+Math.abs(q.tp))||near(v,1-Math.abs(q.tp)))return miss('Écris le taux en <b>écriture décimale</b> avant de l\'ajouter à 1 (ex. 15 % = 0,15).');
+      if(near(v,1-q.t))return miss('Attention au signe : une hausse donne un CM <b>supérieur</b> à 1, une baisse un CM <b>inférieur</b> à 1.');
+      if(near(v,q.t)||near(v,Math.abs(q.t)))return miss('CM = 1 + t : n\'oublie pas d\'ajouter 1.');
+      return miss('CM = 1 + t, avec t en écriture décimale (négatif pour une baisse).')}
+    if(q.mode==='cm2t'){const ok=okRate(val('a'),q.t,1e-9,1e-7);mark('#a',ok);if(ok)return done(true,MCM.corr(q));
+      if(near(v,q.cm*100))return miss('On calcule d\'abord t = CM − 1, puis on multiplie par 100.');if(near(v,-q.tp)||near(v,-q.t))return miss('Attention au signe : CM &lt; 1 correspond à une baisse (taux négatif).');return miss('t = CM − 1, puis × 100 pour avoir le pourcentage.')}
+    if(!q.dir)return info('Choisis d\'abord <b>hausse</b> ou <b>baisse</b>, puis saisis le pourcentage.');
+    const okd=(q.dir==='h')===q.h,okv=near(v,Math.abs(q.tp));
+    $$('#zone .dir').forEach(b=>{b.classList.remove('ok','ko');if(b.classList.contains('sel'))b.classList.add(okd?'ok':'ko')});mark('#a',okv);
+    if(okd&&okv)return done(true,MCM.corr(q));
+    const t=[];if(!okd)t.push(`Compare le CM à 1 : CM ${q.h?'&gt;':'&lt;'} 1 ? Si CM &gt; 1 c'est une hausse, si CM &lt; 1 c'est une baisse.`);if(!okv)t.push('Pourcentage : t = CM − 1, puis × 100 (donne la valeur sans signe, le sens est choisi au-dessus).');miss(t.map(x=>'• '+x).join('<br>'))},
+  give:q=>MCM.corr(q),
+  corr(q){if(q.mode==='t2cm'||q.mode==='v2cm')return `t = ${sg(q.tp)} % = ${fmt(q.t)}<br>CM = 1 + t = 1 ${q.t>0?'+':'−'} ${fmt(Math.abs(q.t))} = <b>${fmt(q.cm)}</b>`;
+    return `t = CM − 1 = ${fmt(q.cm)} − 1 = ${fmt(q.t)}, soit <b>${sg(q.tp)} %</b> : c'est une <b>${q.h?'hausse':'baisse'} de ${fmt(Math.abs(q.tp))} %</b> (CM ${q.h?'&gt;':'&lt;'} 1).`},
+  after(q){term('Simulation sur 100',`${sg(q.tp)} % ⇔ × ${fmt(q.cm)}`,chartSVG([100,100*q.cm],['avant','après'],['100',fmt(100*q.cm)],{mid:[`× ${fmt(q.cm)}`]}),`${sg(q.tp)} % ⇔ CM = ${fmt(q.cm)}`)}};
 
-document.getElementById('btnMenu').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnMenu2').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnRetry').addEventListener('click', () => startLevel(state.levelId));
+/* ---------- 5. Évolutions successives (8) ---------- */
+const verb=t=>t>0?`augmenté de <b>${t} %</b>`:`réduit de <b>${-t} %</b>`;
+const CTX_S=[(a,b)=>`La valeur d'un appartement évolue de <b>${sg(a)} %</b> la première année, puis de <b>${sg(b)} %</b> la deuxième année.`,
+  (a,b)=>`Le prix d'un produit est d'abord ${verb(a)}, puis ${verb(b)}.`,
+  (a,b)=>`Les effectifs d'une école varient de <b>${sg(a)} %</b> une année, puis de <b>${sg(b)} %</b> l'année suivante.`,
+  (a,b)=>`Le cours d'une action varie de <b>${sg(a)} %</b> lundi, puis de <b>${sg(b)} %</b> mardi.`];
+const MSucc={id:'successives',code:'SUCC',name:'Évolutions successives',sub:'CM global = CM₁ × CM₂',n:8,
+  gen(){const P=[-30,-25,-20,-15,-10,-5,5,10,15,20,25,30,40,50];return Array.from({length:8},()=>{const t1=rv(P),t2=rv(P),c1=R(1+t1/100),c2=R(1+t2/100),cg=R(c1*c2);return{t1,t2,c1,c2,cg,tg:R(cg-1),txt:rv(CTX_S)(t1,t2)}})},
+  label:q=>`${sg(q.t1)} % puis ${sg(q.t2)} %`,
+  render(q){q.ph=0;$('#dep').textContent='Dépêche · séances successives';$('#qtxt').innerHTML=`<div class="ctx">${q.txt}</div><div class="formula">CM global = CM₁ × CM₂ · t global = CM global − 1</div>`;
+    term('Deux séances (base 100)','?',chartSVG([100,100*q.c1,100*q.cg],['départ','1re','2e'],['100','?','?'],{mid:[`${sg(q.t1)} %`,`${sg(q.t2)} %`]}),'');
+    addStep('Étape 1 · Coefficients multiplicateurs',`<div class="ln">${sub('CM','1')} = ${inp('c1',100)} &nbsp; ${sub('CM','2')} = ${inp('c2',100)}</div>`)},
+  check(q){if(q.ph===0){if(empty('c1','c2'))return info('Écris les deux coefficients multiplicateurs.');const o1=near(pv(val('c1')).v,q.c1),o2=near(pv(val('c2')).v,q.c2);mark('#c1',o1);mark('#c2',o2);
+      if(!(o1&&o2))return miss('CM = 1 + t, avec t en écriture décimale (négatif pour une baisse). Exemple : −20 % → CM = 0,8.');
+      lockStep();q.ph=1;info('✓ Coefficients corrects. Calcule maintenant le CM global puis le taux global.');
+      return addStep('Étape 2 · CM global et taux global',`<div class="ln">${sub('CM','global')} = ${inp('cg',110)}</div><div class="ln">${sub('t','global')} = ${inp('tg',110,'%','taux global en pourcentage')}</div>`)}
+    if(empty('cg','tg'))return info('Remplis le CM global et le taux global.');const vc=pv(val('cg')).v,oc=near(vc,q.cg)&&!pv(val('cg')).pct,ot=okRate(val('tg'),q.tg,1e-9,1e-7);mark('#cg',oc);mark('#tg',ot);
+    if(oc&&ot)return done(true,MSucc.corr(q));const t=[],vt=pv(val('tg')).v;
+    if(!oc)t.push(near(vc,q.c1+q.c2)?'Le CM global est le <b>produit</b> des CM, pas leur somme.':`${sub('CM','global')} = ${sub('CM','1')} × ${sub('CM','2')}.`);
+    if(!ot)t.push(near(vt,q.t1+q.t2)||near(vt,(q.t1+q.t2)/100)?'Piège n°1 : on n\'additionne <b>jamais</b> les taux ! Passe par le CM global.':`${sub('t','global')} = ${sub('CM','global')} − 1, puis × 100.`);
+    miss(t.map(x=>'• '+x).join('<br>'))},
+  give:q=>MSucc.corr(q),
+  corr:q=>`${sub('CM','1')} = 1 ${q.t1>0?'+':'−'} ${fmt(Math.abs(q.t1/100))} = ${fmt(q.c1)} ; ${sub('CM','2')} = 1 ${q.t2>0?'+':'−'} ${fmt(Math.abs(q.t2/100))} = ${fmt(q.c2)}<br>${sub('CM','global')} = ${fmt(q.c1)} × ${fmt(q.c2)} = <b>${fmt(q.cg)}</b><br>${sub('t','global')} = ${fmt(q.cg)} − 1 = ${fmt(q.tg)}, soit <b>${sg(R(q.tg*100))} %</b>.`,
+  after(q){term('Deux séances (base 100)',`global ${sg(R(q.tg*100))} %`,chartSVG([100,100*q.c1,100*q.cg],['départ','1re','2e'],['100',fmt(R(100*q.c1)),fmt(R(100*q.cg))],{mid:[`× ${fmt(q.c1)}`,`× ${fmt(q.c2)}`]}),`CM global = ${fmt(q.cg)} → ${sg(R(q.tg*100))} %`)}};
 
-buildMenu();
+/* ---------- 6. Évolution réciproque (8) ---------- */
+const CTX_RU=[t=>`Un article est augmenté de <b>${t} %</b>. Quelle évolution (en %) permettrait de retrouver le prix initial ?`,t=>`Un loyer est augmenté de <b>${t} %</b>. Quelle évolution (en %) lui ferait retrouver son niveau initial ?`,t=>`Une action prend <b>${t} %</b> en une séance. Quelle variation (en %) la ramènerait à sa valeur de la veille ?`];
+const CTX_RD=[t=>`La production d'une usine diminue de <b>${t} %</b>. Quelle évolution (en %) permettrait de retrouver le niveau initial ?`,t=>`Le nombre de visiteurs d'un site baisse de <b>${t} %</b>. Quelle évolution (en %) faudrait-il pour retrouver le niveau de départ ?`,t=>`Une action perd <b>${t} %</b> en une séance. Quelle variation (en %) la ramènerait à sa valeur de la veille ?`];
+const MRec={id:'reciproque',code:'RECI',name:'Évolution réciproque',sub:'CM réc. = 1 / CM',n:8,
+  gen(){return Array.from({length:8},()=>{const t=rv([-40,-30,-25,-20,-15,-10,10,15,20,25,30,40,50]),cm=R(1+t/100),cr=1/cm;return{t,cm,cr,tr:cr-1,txt:rv(t>0?CTX_RU:CTX_RD)(Math.abs(t))}})},
+  label:q=>`Réciproque de ${sg(q.t)} %`,
+  render(q){q.ph=0;$('#dep').textContent='Dépêche · aller-retour';$('#qtxt').innerHTML=`<div class="ctx">${q.txt}</div><div class="formula">CM réc. = 1 / CM · t réc. = CM réc. − 1</div>`;
+    term('Aller-retour (base 100)','?',chartSVG([100,100*q.cm,100],['Vi','Vf','Vi'],['100',fmt(R(100*q.cm)),'100'],{mid:[`${sg(q.t)} %`,'? %']}),'');
+    addStep('Étape 1 · CM de l\'évolution initiale',`<div class="ln">CM = ${inp('c',0,'','coefficient multiplicateur')}</div>`)},
+  check(q){if(q.ph===0){if(empty('c'))return info('Écris le CM de l\'évolution initiale.');const ok=near(pv(val('c')).v,q.cm);mark('#c',ok);
+      if(!ok)return miss('CM = 1 + t, avec t en écriture décimale (négatif pour une baisse).');
+      lockStep();q.ph=1;info('✓ CM correct. On « remonte le chemin » : calcule le CM réciproque puis le taux réciproque.');
+      return addStep('Étape 2 · CM réciproque et taux réciproque',`<div class="ln">${sub('CM','réc.')} = ${F('1',fmt(q.cm))} ≈ ${inp('cr',110)}</div><div class="ln">${sub('t','réc.')} ≈ ${inp('tr',110,'%','taux réciproque en pourcentage')}</div><div class="hintline">Valeurs arrondies acceptées : CM au centième (ou plus précis), taux au dixième de % (ou plus précis).</div>`)}
+    if(empty('cr','tr'))return info('Remplis le CM réciproque et le taux réciproque.');
+    const vc=pv(val('cr')).v,oc=near(vc,q.cr,0.005);const p=pv(val('tr'));
+    /* taux : proche de la valeur exacte, ou cohérent avec le CM réciproque arrondi saisi */
+    const own=oc?vc-1:NaN;const ot=p.pct?(near(p.v,q.tr*100,0.05)||near(p.v,own*100,1e-6)):(near(p.v,q.tr,0.0005)||near(p.v,own,1e-9)||near(p.v,q.tr*100,0.05)||near(p.v,own*100,1e-6));
+    mark('#cr',oc);mark('#tr',ot);if(oc&&ot)return done(true,MRec.corr(q));const t=[];
+    if(!oc)t.push(near(vc,2-q.cm)?'Le CM réciproque n\'est pas « 1 − t » : c\'est l\'<b>inverse</b> du CM, 1 ÷ CM.':`${sub('CM','réc.')} = 1 ÷ ${fmt(q.cm)} (arrondis au centième au moins).`);
+    if(!ot)t.push(near(p.v,-q.t)||near(p.v,-q.t/100)?'Piège n°2 : le taux réciproque n\'est <b>pas</b> l\'opposé du taux initial.':`${sub('t','réc.')} = ${sub('CM','réc.')} − 1, puis × 100.`);
+    miss(t.map(x=>'• '+x).join('<br>'))},
+  give:q=>MRec.corr(q),
+  corr:q=>`Étape 1 : CM = 1 ${q.t>0?'+':'−'} ${fmt(Math.abs(q.t/100))} = ${fmt(q.cm)}<br>Étape 2 : ${sub('CM','réc.')} = ${F('1',fmt(q.cm))} ${near(q.cr,rd(q.cr,4))?'=':'≈'} <b>${fmt(rd(q.cr,4))}</b><br>Étape 3 : ${sub('t','réc.')} = ${sub('CM','réc.')} − 1 ${near(q.tr,rd(q.tr,4))?'=':'≈'} ${fmt(rd(q.tr,4))}, soit <b>${near(q.tr*100,rd(q.tr*100,1))?'':'≈ '}${sg(rd(q.tr*100,1))} %</b>.`,
+  after(q){term('Aller-retour (base 100)',`réc. ≈ ${sg(rd(q.tr*100,1))} %`,chartSVG([100,100*q.cm,100],['Vi','Vf','Vi'],['100',fmt(R(100*q.cm)),'100'],{mid:[`× ${fmt(q.cm)}`,`× ${fmt(rd(q.cr,4))}`]}),`${sg(q.t)} % puis ${sg(rd(q.tr*100,1))} % → retour à 100`)}};
 
-/* KaTeX auto-render — relancé après chaque rendu de question */
-function renderKatex(el) {
-    if (window.renderMathInElement) {
-        renderMathInElement(el || document.body, {
-            delimiters: [
-                { left: '\\(', right: '\\)', display: false },
-                { left: '\\[', right: '\\]', display: true },
-            ],
-            throwOnError: false
-        });
-    }
-}
-
-/* ==========================================================
-   MOTEUR GENERIQUE
-   ========================================================== */
-const GENERATORS = {};
-const RENDERERS = {};
-const CHECKERS = {};
-
-function startLevel(levelId) {
-    const lv = LEVELS.find(l => l.id === levelId);
-    state.levelId = levelId;
-    state.qIndex = 0;
-    state.score = 0;
-    state.total = lv.n;
-    state.questions = [];
-    for (let i = 0; i < lv.n; i++) state.questions.push(GENERATORS[levelId]());
-    document.getElementById('exBadge').textContent = lv.title;
-    showScreen('screen-ex');
-    renderQuestion();
-}
-
-function renderQuestion() {
-    state.checked = false;
-    state.attempts = 0;
-    const lv = LEVELS.find(l => l.id === state.levelId);
-    document.getElementById('exScore').textContent = `Question ${state.qIndex + 1}/${state.total}`;
-    document.getElementById('pfill').style.width = (state.qIndex / state.total * 100) + '%';
-    const body = document.getElementById('exBody');
-    body.innerHTML = '';
-    const fb = document.getElementById('fb');
-    fb.className = 'fb'; fb.textContent = '';
-    document.getElementById('btnCheck').style.display = '';
-    document.getElementById('btnCheck').disabled = false;
-    document.getElementById('btnNext').style.display = 'none';
-    RENDERERS[state.levelId](state.questions[state.qIndex], body);
-    renderKatex(body);
-}
-
-document.getElementById('btnCheck').addEventListener('click', () => {
-    if (state.checked) return;
-    const q = state.questions[state.qIndex];
-    const result = CHECKERS[state.levelId](q);
-    const fb = document.getElementById('fb');
-    if (result.ok) {
-        fb.className = 'fb ok';
-        fb.innerHTML = '✓ ' + (result.msg || 'Exact, bien joué !');
-        renderKatex(fb);
-        if (result.advanceOnly) {
-            setTimeout(() => { fb.className = 'fb'; fb.textContent = ''; }, 1200);
-            // Cacher le Suivant provisoire (erreur précédente) s'il était visible
-            document.getElementById('btnNext').style.display = 'none';
-            return;
-        }
-        state.checked = true;
-        state.score++;
-        document.getElementById('btnCheck').style.display = 'none';
-        document.getElementById('btnNext').style.display = '';
-    } else {
-        fb.className = 'fb bad';
-        fb.innerHTML = '✗ ' + (result.msg || 'Ce n\'est pas encore ça, réessaie.');
-        renderKatex(fb);
-        // Dès la première erreur, afficher Suivant à côté de Vérifier
-        document.getElementById('btnNext').style.display = '';
-    }
-});
-
-document.getElementById('btnNext').addEventListener('click', () => {
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
-});
-
-document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const exScreen = document.getElementById('screen-ex');
-    if (!exScreen.classList.contains('active')) return;
-    e.preventDefault();
-    const btnNext  = document.getElementById('btnNext');
-    const btnCheck = document.getElementById('btnCheck');
-    if (btnNext.style.display !== 'none' && btnNext.offsetParent) btnNext.click();
-    else if (btnCheck.style.display !== 'none' && !btnCheck.disabled) btnCheck.click();
-});
-
-function showResults() {
-    document.getElementById('pfill').style.width = '100%';
-    const pct = Math.round(state.score / state.total * 100);
-    const rc = document.getElementById('rc');
-    rc.className = 'rc ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
-    document.getElementById('rp').textContent = pct + '%';
-    let msg;
-    if (pct >= 80) msg = `Excellent ! ${state.score}/${state.total} bonnes réponses. Tu maîtrises ce thème.`;
-    else if (pct >= 50) msg = `${state.score}/${state.total} bonnes réponses. C'est en bonne voie, encore un peu d'entraînement !`;
-    else msg = `${state.score}/${state.total} bonnes réponses. Reprends la leçon et réessaie, tu vas progresser.`;
-    document.getElementById('rm').textContent = msg;
-    showScreen('screen-res');
-}
-
-/* ==========================================================
-   CALCULATRICE INTÉGRÉE
-   ========================================================== */
-function calcHTML(id) {
-    return `
-    <button class="calc-toggle" id="calc-toggle-${id}" onclick="toggleCalc('${id}')">🔢 Afficher la calculatrice</button>
-    <div class="calc-container" id="calc-${id}">
-        <div class="calc-wrap">
-            <div class="calc-display" id="calc-disp-${id}">
-                <div class="calc-expr" id="calc-expr-${id}"></div>
-                <div id="calc-val-${id}">0</div>
-            </div>
-            <div class="calc-grid">
-                <button class="calc-btn calc-clear" onclick="cCalc('${id}','C')">C</button>
-                <button class="calc-btn calc-back"  onclick="cCalc('${id}','⌫')">⌫</button>
-                <button class="calc-btn calc-pct"   onclick="cCalc('${id}','%')">%</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','/')">÷</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','7')">7</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','8')">8</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','9')">9</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','×')">×</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','4')">4</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','5')">5</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','6')">6</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','-')">−</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','1')">1</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','2')">2</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','3')">3</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','+')">+</button>
-                <button class="calc-btn calc-num calc-zero" onclick="cCalc('${id}','0')">0</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}',',')">.</button>
-                <button class="calc-btn calc-eq"    onclick="cCalc('${id}','=')">＝</button>
-            </div>
-        </div>
-    </div>`;
-}
-
-const calcState = {};
-
-function toggleCalc(id) {
-    const c = document.getElementById('calc-' + id);
-    const btn = document.getElementById('calc-toggle-' + id);
-    const visible = c.classList.toggle('visible');
-    btn.textContent = visible ? '🔢 Masquer la calculatrice' : '🔢 Afficher la calculatrice';
-    if (!calcState[id]) calcState[id] = { expr: '', result: '0', fresh: true };
-}
-
-function cCalc(id, key) {
-    if (!calcState[id]) calcState[id] = { expr: '', result: '0', fresh: true };
-    const s = calcState[id];
-    const disp = document.getElementById('calc-val-' + id);
-    const exprEl = document.getElementById('calc-expr-' + id);
-
-    if (key === 'C') { s.expr = ''; s.result = '0'; s.fresh = true; }
-    else if (key === '⌫') {
-        if (s.fresh) { s.expr = ''; s.result = '0'; s.fresh = false; return; }
-        s.expr = s.expr.slice(0, -1);
-        if (!s.expr) { s.result = '0'; }
-    }
-    else if (key === '=') {
-        try {
-            let e = s.expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
-            // handle % : replace number% by number/100
-            e = e.replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
-            const v = Function('"use strict"; return (' + e + ')')();
-            s.result = isFinite(v) ? String(round4(v)).replace('.', ',') : 'Erreur';
-            exprEl.textContent = s.expr + ' =';
-            s.expr = s.result.replace(',', '.');
-            s.fresh = true;
-        } catch { s.result = 'Erreur'; }
-    }
-    else if (['+', '-', '×', '÷'].includes(key)) {
-        if (s.fresh) { s.fresh = false; }
-        s.expr += key;
-        s.result = s.expr;
-    }
-    else if (key === '%') {
-        s.expr += '%';
-        s.result = s.expr;
-    }
-    else {
-        if (s.fresh) { s.expr = key; s.fresh = false; }
-        else s.expr += key;
-        s.result = s.expr;
-    }
-    disp.textContent = s.result;
-    if (!s.fresh) exprEl.textContent = s.expr;
-}
-
-/* ==========================================================
-   NIVEAU 1 : ÉCRITURES — Pourcentage ↔ Décimal ↔ Fraction
-   ========================================================== */
-GENERATORS.ecritures = function () {
-    // Pourcentages propres : entiers ou demi
-    const pcts = [5, 10, 12.5, 15, 20, 25, 30, 40, 45, 50, 60, 75, 80, 90];
-    const pct = pcts[rnd(0, pcts.length - 1)];
-    const dec = pct / 100;
-    // Deux seuls modes : % → décimal ou décimal → %
-    const mode = Math.random() < 0.5 ? 'pct2dec' : 'dec2pct';
-    return { mode, pct, dec };
-};
-
-RENDERERS.ecritures = function (q, box) {
-    // Rappel en LaTeX via KaTeX
-    const formula = `<div class="formula-remind">Rappel : \\(x\\,\\% = \\dfrac{x}{100}\\) en écriture décimale &nbsp;|&nbsp; décimal \\(\\times\\,100 = \\%\\)</div>`;
-
-    if (q.mode === 'pct2dec') {
-        const pctStr = String(q.pct).replace('.', ',');
-        box.innerHTML = `
-            ${formula}
-            <div class="q-prompt">Écris <strong>${pctStr}&nbsp;%</strong> sous forme décimale :</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input" id="ans" placeholder="0,…" inputmode="decimal">
-            </div>`;
-    } else {
-        const decStr = String(q.dec).replace('.', ',');
-        box.innerHTML = `
-            ${formula}
-            <div class="q-prompt">Écris <strong>${decStr}</strong> sous forme de pourcentage :</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input" id="ans" placeholder="…" inputmode="decimal">
-                <span class="answer-unit">%</span>
-            </div>`;
-    }
-    setTimeout(() => document.getElementById('ans')?.focus(), 50);
-};
-
-CHECKERS.ecritures = function (q) {
-    const inp = document.getElementById('ans');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    const pctStr = String(q.pct).replace('.', ',');
-    const decStr = String(q.dec).replace('.', ',');
-
-    if (q.mode === 'pct2dec') {
-        const ok = v !== null && closeRel(v, q.dec, 0.005);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) return { ok: true, msg: `\\(${pctStr}\\,\\% = \\dfrac{${pctStr}}{100} = ${decStr}\\)` };
-        return { ok: false, msg: `On divise par 100 : \\(${pctStr}\\,\\% = \\dfrac{${pctStr}}{100} = ${decStr}\\)` };
-    } else {
-        const ok = v !== null && closeRel(v, q.pct, 0.5);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) return { ok: true, msg: `\\(${decStr} \\times 100 = ${pctStr}\\,\\%\\)` };
-        return { ok: false, msg: `On multiplie par 100 : \\(${decStr} \\times 100 = ${pctStr}\\,\\%\\)` };
-    }
-};
-
-/* ==========================================================
-   NIVEAU 2 : PROPORTION DE PROPORTION
-   ========================================================== */
-const CONTEXTS_PROPROP = [
-    (p1, p2) => ({ txt: `Dans un lycée, <strong>${fmt(p1*100)}&nbsp;%</strong> des élèves sont des filles. Parmi les filles, <strong>${fmt(p2*100)}&nbsp;%</strong> ont choisi l'option Sport. Quelle est la proportion d'élèves filles ayant choisi l'option Sport dans l'ensemble du lycée ?`, p1, p2 }),
-    (p1, p2) => ({ txt: `Une commune rurale représente <strong>${fmt(p1*100)}&nbsp;%</strong> de la population d'un département. <strong>${fmt(p2*100)}&nbsp;%</strong> de ses habitants sont des seniors. Quelle proportion les seniors de cette commune représentent-ils dans l'ensemble du département ?`, p1, p2 }),
-    (p1, p2) => ({ txt: `Dans une usine, <strong>${fmt(p1*100)}&nbsp;%</strong> de la production est vendue à l'export. Sur cette part exportée, <strong>${fmt(p2*100)}&nbsp;%</strong> part vers l'Asie. Quelle est la proportion de la production totale vendue en Asie ?`, p1, p2 }),
-    (p1, p2) => ({ txt: `Un sac contient des fruits. <strong>${fmt(p1*100)}&nbsp;%</strong> sont des pommes. Parmi les pommes, <strong>${fmt(p2*100)}&nbsp;%</strong> sont des pommes vertes. Quelle proportion les pommes vertes représentent-elles dans l'ensemble du sac ?`, p1, p2 }),
-    (p1, p2) => ({ txt: `Dans une ville, <strong>${fmt(p1*100)}&nbsp;%</strong> des habitations sont des appartements. <strong>${fmt(p2*100)}&nbsp;%</strong> des appartements ont une terrasse. Quelle est la proportion d'habitations avec terrasse dans la ville ?`, p1, p2 }),
-];
-
-GENERATORS.proprop = function () {
-    const pcts1 = [30, 40, 45, 50, 60, 75, 80];
-    const pcts2 = [10, 15, 20, 25, 30, 40, 50];
-    const p1 = pcts1[rnd(0, pcts1.length - 1)] / 100;
-    const p2 = pcts2[rnd(0, pcts2.length - 1)] / 100;
-    const ctx = CONTEXTS_PROPROP[rnd(0, CONTEXTS_PROPROP.length - 1)](p1, p2);
-    const result = round4(p1 * p2);
-    return { p1, p2, result, ctx };
-};
-
-RENDERERS.proprop = function (q, box) {
-    const resDec = round4(q.result);
-    const resPct = round2(resDec * 100);
-    box.innerHTML = `
-        <div class="formula-remind">Rappel : proportion de proportion = <strong>p<sub>1</sub> × p<sub>2</sub></strong></div>
-        <div class="ctx-card"><span class="ctx-label">📝 Situation</span>${q.ctx.txt}</div>
-        <div class="q-prompt">Donne la proportion cherchée (en écriture décimale ou en %) :</div>
-        <div class="answer-wrap">
-            <input type="text" class="answer-input" id="ans" placeholder="0,…" inputmode="decimal">
-        </div>
-        ${calcHTML('pp')}`;
-    setTimeout(() => document.getElementById('ans')?.focus(), 50);
-};
-
-CHECKERS.proprop = function (q) {
-    const inp = document.getElementById('ans');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    // Accept decimal (e.g. 0.15) or percentage (e.g. 15)
-    const asDecOk = v !== null && closeRel(v, q.result, 0.01);
-    const asPctOk  = v !== null && closeRel(v, q.result * 100, 0.5);
-    const ok = asDecOk || asPctOk;
-    inp.classList.add(ok ? 'ok' : 'err');
-    const decStr = String(round4(q.result)).replace('.', ',');
-    const pctStr = String(round2(q.result * 100)).replace('.', ',');
-    if (ok) return { ok: true, msg: `${fmt(q.p1*100)} % × ${fmt(q.p2*100)} % = ${fmt(q.p1*100)} % × ${fmt(q.p2*100)} % = <strong>${pctStr}&nbsp;%</strong> (soit ${decStr} en décimal).` };
-    return { ok: false, msg: `Multiplie les deux proportions : ${String(q.p1).replace('.', ',')} × ${String(q.p2).replace('.', ',')} = <strong>${decStr}</strong>, soit <strong>${pctStr}&nbsp;%</strong>.` };
-};
-
-/* ==========================================================
-   NIVEAU 3 : VARIATION ABSOLUE ET TAUX D'ÉVOLUTION
-   ========================================================== */
-const CONTEXTS_VAR = [
-    (vi, vf) => `Le prix d'un billet est passé de <strong>${fmt(vi)}&nbsp;€</strong> à <strong>${fmt(vf)}&nbsp;€</strong>.`,
-    (vi, vf) => `Le nombre d'abonnés d'un réseau social est passé de <strong>${fmt(vi)}</strong> à <strong>${fmt(vf)}</strong>.`,
-    (vi, vf) => `La température est passée de <strong>${fmt(vi)}&nbsp;°C</strong> à <strong>${fmt(vf)}&nbsp;°C</strong>.`,
-    (vi, vf) => `Le chiffre d'affaires d'une boutique est passé de <strong>${fmt(vi)}&nbsp;€</strong> à <strong>${fmt(vf)}&nbsp;€</strong>.`,
-    (vi, vf) => `Le stock d'une pièce est passé de <strong>${fmt(vi)}&nbsp;unités</strong> à <strong>${fmt(vf)}&nbsp;unités</strong>.`,
-    (vi, vf) => `Le nombre d'élèves inscrits est passé de <strong>${fmt(vi)}</strong> à <strong>${fmt(vf)}</strong>.`,
-];
-
-GENERATORS.variation = function () {
-    const vis = [40, 50, 80, 100, 120, 150, 200, 250, 300, 400, 500];
-    const vi = vis[rnd(0, vis.length - 1)];
-    // taux entre -40% et +60%, pas de 5%
-    const taux_pct = rnd(-8, 12) * 5;
-    if (taux_pct === 0) { return GENERATORS.variation(); }
-    const vf = round2(vi * (1 + taux_pct / 100));
-    const delta = round2(vf - vi);
-    const taux = round4(delta / vi);
-    const ctx = CONTEXTS_VAR[rnd(0, CONTEXTS_VAR.length - 1)](vi, vf);
-    return { vi, vf, delta, taux, taux_pct, ctx };
-};
-
-RENDERERS.variation = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">
-            Variation absolue : \\(V_f - V_i\\) &nbsp;|&nbsp;
-            Taux d'évolution : \\(t = \\dfrac{V_f - V_i}{V_i}\\)
-        </div>
-        <div class="ctx-card"><span class="ctx-label">📝 Situation</span>${q.ctx}</div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Variation absolue</div>
-            <div class="q-prompt">Calcule la variation absolue (en unités) :</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input narrow" id="delta" placeholder="…" inputmode="decimal">
-            </div>
-        </div>
-        ${calcHTML('var')}`;
-};
-
-function lockStepSimple(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('locked');
-    const tag = el.querySelector('.step-tag');
-    if (tag) tag.classList.add('locked-tag');
-    el.querySelectorAll('input').forEach(i => i.disabled = true);
-}
-
-function appendStepVar(q) {
-    const box = document.getElementById('exBody');
-    const hr = document.createElement('hr'); hr.className = 'step-divider';
-    // Insérer avant la calculatrice
-    const calcToggle = box.querySelector('.calc-toggle');
-    box.insertBefore(hr, calcToggle);
-    const div = document.createElement('div');
-    div.className = 'step-block active';
-    div.id = 'step1';
-    div.innerHTML = `
-        <div class="step-tag">Étape 2 · Taux d'évolution</div>
-        <div class="q-prompt">Calcule le taux d'évolution \\(t\\) (écriture décimale ou %) :</div>
-        <div class="answer-wrap">
-            <input type="text" class="answer-input" id="taux" placeholder="…" inputmode="decimal">
-        </div>`;
-    box.insertBefore(div, calcToggle);
-    renderKatex(div);
-    setTimeout(() => document.getElementById('taux')?.focus(), 50);
-}
-
-CHECKERS.variation = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-    const sign = q.delta >= 0 ? '+' : '';
-
-    if (stepsDone === 0) {
-        const inp = document.getElementById('delta');
-        const v = normNum(inp.value);
-        inp.classList.remove('ok', 'err');
-        const ok = v !== null && close(v, q.delta, 0.05);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) {
-            lockStepSimple('step0');
-            appendStepVar(q);
-            return { ok: true, msg: `\\(V_f - V_i = ${fmt(q.vf)} - ${fmt(q.vi)} = ${sign}${fmt(q.delta)}\\). Maintenant calcule le taux d'évolution !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `La variation absolue se calcule ainsi : \\(V_f - V_i = ${fmt(q.vf)} - ${fmt(q.vi)} = ${sign}${fmt(q.delta)}\\). Attention : si la valeur <em>baisse</em>, la variation est <strong>négative</strong>.` };
-    }
-
-    const inp = document.getElementById('taux');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    const asDecOk = v !== null && closeRel(v, q.taux, 0.005);
-    const asPctOk  = v !== null && closeRel(v, q.taux_pct, 0.5);
-    const ok = asDecOk || asPctOk;
-    inp.classList.add(ok ? 'ok' : 'err');
-    const tSign = q.taux_pct >= 0 ? '+' : '';
-    const tStr  = String(q.taux_pct).replace('.', ',');
-    const viStr = fmt(q.vi); const vfStr = fmt(q.vf); const dStr = fmt(Math.abs(q.delta));
-    if (ok) return { ok: true, msg: `\\(t = \\dfrac{V_f - V_i}{V_i} = \\dfrac{${sign}${fmt(q.delta)}}{${viStr}} = ${tSign}${String(q.taux).replace('.', ',')}\\), soit <strong>${tSign}${tStr} %</strong>. ${q.taux >= 0 ? 'C\'est une hausse.' : 'C\'est une baisse.'}` };
-    return { ok: false, msg: `On applique : \\(t = \\dfrac{V_f - V_i}{V_i} = \\dfrac{${fmt(q.vf)} - ${fmt(q.vi)}}{${viStr}} = \\dfrac{${sign}${fmt(q.delta)}}{${viStr}} = ${String(q.taux).replace('.', ',')}\\), soit <strong>${tSign}${tStr} %</strong>. Le taux est la variation rapportée à la valeur initiale.` };
-};
-
-/* ==========================================================
-   NIVEAU 4 : COEFFICIENT MULTIPLICATEUR
-   ========================================================== */
-GENERATORS.cm = function () {
-    const modes = ['taux2cm', 'cm2taux', 'verbal2cm', 'cm2verbal'];
-    const mode = modes[rnd(0, modes.length - 1)];
-    const hausse = Math.random() < 0.55;
-    const taux_pct = rnd(1, 8) * 5 * (hausse ? 1 : -1);
-    const taux = taux_pct / 100;
-    const cm = round4(1 + taux);
-    return { mode, taux_pct, taux, cm, hausse };
-};
-
-RENDERERS.cm = function (q, box) {
-    const sign = q.taux_pct >= 0 ? '+' : '';
-
-    if (q.mode === 'taux2cm') {
-        box.innerHTML = `
-            <div class="formula-remind">Rappel : CM = 1 + t &nbsp;(avec t en écriture décimale)</div>
-            <div class="q-prompt">Une valeur évolue de <strong>${sign}${String(q.taux_pct).replace('.', ',')} %</strong>.<br>Quel est le coefficient multiplicateur correspondant ?</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input" id="ans" placeholder="…" inputmode="decimal">
-            </div>`;
-    } else if (q.mode === 'cm2taux') {
-        box.innerHTML = `
-            <div class="formula-remind">Rappel : t = CM − 1 &nbsp;(puis × 100 pour le %)</div>
-            <div class="q-prompt">Le coefficient multiplicateur d'une évolution est <strong>${String(q.cm).replace('.', ',')}</strong>.<br>Quel est le taux d'évolution en % ?</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input" id="ans" placeholder="…" inputmode="decimal">
-                <span class="answer-unit">%</span>
-            </div>`;
-    } else if (q.mode === 'verbal2cm') {
-        const verb = q.hausse
-            ? `Une ${q.hausse ? 'hausse' : 'baisse'} de <strong>${Math.abs(q.taux_pct)} %</strong>`
-            : `Une baisse de <strong>${Math.abs(q.taux_pct)} %</strong>`;
-        box.innerHTML = `
-            <div class="formula-remind">Rappel : hausse de t % → CM = 1 + t/100 &nbsp;|&nbsp; baisse de t % → CM = 1 − t/100</div>
-            <div class="q-prompt">${verb} correspond à quel coefficient multiplicateur ?</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input" id="ans" placeholder="…" inputmode="decimal">
-            </div>`;
-    } else {
-        // cm2verbal
-        const hausse = q.cm > 1;
-        box.innerHTML = `
-            <div class="formula-remind">Rappel : CM &gt; 1 → hausse &nbsp;|&nbsp; CM &lt; 1 → baisse &nbsp;|&nbsp; t % = (CM − 1) × 100</div>
-            <div class="q-prompt">Un coefficient multiplicateur de <strong>${String(q.cm).replace('.', ',')}</strong> correspond à :<br>une hausse ou une baisse de combien de % ?</div>
-            <div class="choice-grid" id="choiceDir">
-                <button class="choice-btn" data-val="hausse">📈 Hausse</button>
-                <button class="choice-btn" data-val="baisse">📉 Baisse</button>
-            </div>
-            <div class="q-prompt" style="margin-top:12px;">De combien de % :</div>
-            <div class="answer-wrap">
-                <input type="text" class="answer-input narrow" id="ans" placeholder="…" inputmode="decimal">
-                <span class="answer-unit">%</span>
-            </div>`;
-        // Bouton direction
-        box.querySelectorAll('.choice-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-                btn.classList.add('chosen');
-                box._dir = btn.dataset.val;
-            });
-        });
-        box._dir = null;
-    }
-    setTimeout(() => document.getElementById('ans')?.focus(), 50);
-};
-
-CHECKERS.cm = function (q) {
-    const inp = document.getElementById('ans');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-
-    const sign = q.taux_pct >= 0 ? '+' : '';
-
-    if (q.mode === 'taux2cm' || q.mode === 'verbal2cm') {
-        const ok = v !== null && closeRel(v, q.cm, 0.005);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) return { ok: true, msg: `CM = 1 ${q.taux >= 0 ? '+' : '−'} ${String(Math.abs(q.taux)).replace('.', ',')} = <strong>${String(q.cm).replace('.', ',')}</strong>.` };
-        return { ok: false, msg: `CM = 1 + t = 1 + (${sign}${String(q.taux_pct).replace('.', ',')} / 100) = 1 ${q.taux >= 0 ? '+' : '−'} ${String(Math.abs(q.taux)).replace('.', ',')} = <strong>${String(q.cm).replace('.', ',')}</strong>.` };
-    }
-
-    if (q.mode === 'cm2taux') {
-        const asPctOk  = v !== null && closeRel(v, q.taux_pct, 0.5);
-        const asDecOk = v !== null && closeRel(v, q.taux, 0.005);
-        const ok = asPctOk || asDecOk;
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) return { ok: true, msg: `t = CM − 1 = ${String(q.cm).replace('.', ',')} − 1 = ${String(q.taux).replace('.', ',')} → <strong>${sign}${String(q.taux_pct).replace('.', ',')} %</strong>.` };
-        return { ok: false, msg: `t = CM − 1 = ${String(q.cm).replace('.', ',')} − 1 = ${String(q.taux).replace('.', ',')} → <strong>${sign}${String(q.taux_pct).replace('.', ',')} %</strong>.` };
-    }
-
-    // cm2verbal
-    const box = document.getElementById('exBody');
-    const dirOk = box._dir === (q.hausse ? 'hausse' : 'baisse');
-    const pctOk = v !== null && closeRel(v, Math.abs(q.taux_pct), 0.5);
-    box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('ok', 'err'));
-    box.querySelectorAll('.choice-btn').forEach(b => {
-        if (b.dataset.val === (q.hausse ? 'hausse' : 'baisse')) b.classList.add('ok');
-        else if (b.classList.contains('chosen')) b.classList.add('err');
-    });
-    inp.classList.add(pctOk ? 'ok' : 'err');
-    const ok = dirOk && pctOk;
-    if (ok) return { ok: true, msg: `CM = ${String(q.cm).replace('.', ',')} ${q.hausse ? '> 1' : '< 1'} → <strong>${q.hausse ? 'hausse' : 'baisse'} de ${Math.abs(q.taux_pct)} %</strong>.` };
-    if (!box._dir) return { ok: false, msg: 'Choisis d\'abord hausse ou baisse, puis saisis le pourcentage.' };
-    return { ok: false, msg: `t = CM − 1 = ${String(q.cm).replace('.', ',')} − 1 = ${String(q.taux).replace('.', ',')} → <strong>${q.hausse ? 'hausse' : 'baisse'} de ${Math.abs(q.taux_pct)} %</strong>.` };
-};
-
-/* ==========================================================
-   NIVEAU 5 : ÉVOLUTIONS SUCCESSIVES
-   ========================================================== */
-const CONTEXTS_SUCC = [
-    (t1, t2) => `Un appartement prend <strong>${t1 >= 0 ? '+' : ''}${t1} %</strong> en valeur la première année, puis <strong>${t2 >= 0 ? '+' : ''}${t2} %</strong> la deuxième année.`,
-    (t1, t2) => `Un produit est d'abord augmenté de <strong>${t1 >= 0 ? '+' : ''}${t1} %</strong>, puis ${t2 >= 0 ? 'augmenté' : 'réduit'} de <strong>${Math.abs(t2)} %</strong>.`,
-    (t1, t2) => `Les effectifs d'une école varient de <strong>${t1 >= 0 ? '+' : ''}${t1} %</strong> une année, puis de <strong>${t2 >= 0 ? '+' : ''}${t2} %</strong> l'année suivante.`,
-    (t1, t2) => `Un abonnement est soldes à <strong>${t1 >= 0 ? '+' : ''}${t1} %</strong> en janvier puis à <strong>${t2 >= 0 ? '+' : ''}${t2} %</strong> en mars.`,
-];
-
-GENERATORS.successives = function () {
-    const taux_pool = [-30, -25, -20, -15, -10, -5, 5, 10, 15, 20, 25, 30, 40, 50];
-    const t1 = taux_pool[rnd(0, taux_pool.length - 1)];
-    const t2 = taux_pool[rnd(0, taux_pool.length - 1)];
-    const cm1 = round4(1 + t1 / 100);
-    const cm2 = round4(1 + t2 / 100);
-    const cm_global = round4(cm1 * cm2);
-    const t_global = round4(cm_global - 1);
-    const t_global_pct = round2(t_global * 100);
-    const ctx = CONTEXTS_SUCC[rnd(0, CONTEXTS_SUCC.length - 1)](t1, t2);
-    return { t1, t2, cm1, cm2, cm_global, t_global, t_global_pct, ctx };
-};
-
-RENDERERS.successives = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">Rappel : CM<sub>global</sub> = CM<sub>1</sub> × CM<sub>2</sub> &nbsp;|&nbsp; t<sub>global</sub> = CM<sub>global</sub> − 1</div>
-        <div class="ctx-card"><span class="ctx-label">📝 Situation</span>${q.ctx}</div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Coefficients multiplicateurs individuels</div>
-            <div class="row-inputs">
-                <span class="row-label">CM<sub>1</sub> =</span>
-                <input type="text" class="answer-input narrow" id="cm1" placeholder="…" inputmode="decimal">
-                <span class="row-label" style="margin-left:16px;">CM<sub>2</sub> =</span>
-                <input type="text" class="answer-input narrow" id="cm2" placeholder="…" inputmode="decimal">
-            </div>
-        </div>
-        ${calcHTML('succ')}`;
-    setTimeout(() => document.getElementById('cm1')?.focus(), 50);
-};
-
-CHECKERS.successives = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    if (stepsDone === 0) {
-        const i1 = document.getElementById('cm1'), i2 = document.getElementById('cm2');
-        const v1 = normNum(i1.value), v2 = normNum(i2.value);
-        const ok1 = v1 !== null && closeRel(v1, q.cm1, 0.005);
-        const ok2 = v2 !== null && closeRel(v2, q.cm2, 0.005);
-        [i1, i2].forEach((el, idx) => { el.classList.remove('ok','err'); el.classList.add([ok1,ok2][idx] ? 'ok' : 'err'); });
-        if (ok1 && ok2) {
-            lockStepSimple('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.insertBefore(hr, box.querySelector('.calc-toggle'));
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · CM global et taux global</div>
-                <div class="row-inputs">
-                    <span class="row-label">CM<sub>global</sub> =</span>
-                    <input type="text" class="answer-input narrow" id="cmg" placeholder="…" inputmode="decimal">
-                    <span class="row-label" style="margin-left:16px;">t<sub>global</sub> =</span>
-                    <input type="text" class="answer-input narrow" id="tg" placeholder="…" inputmode="decimal">
-                    <span class="answer-unit">%</span>
-                </div>`;
-            box.insertBefore(div, box.querySelector('.calc-toggle'));
-            setTimeout(() => document.getElementById('cmg')?.focus(), 50);
-            return { ok: true, msg: `CM<sub>1</sub> = ${String(q.cm1).replace('.', ',')} et CM<sub>2</sub> = ${String(q.cm2).replace('.', ',')}. Maintenant calcule le CM global !`, advanceOnly: true };
-        }
-        const sign1 = q.t1 >= 0 ? '+' : '−'; const sign2 = q.t2 >= 0 ? '+' : '−';
-        return { ok: false, msg: `CM = 1 + t/100. CM<sub>1</sub> = 1 ${sign1} ${Math.abs(q.t1/100)} = <strong>${String(q.cm1).replace('.', ',')}</strong>, CM<sub>2</sub> = 1 ${sign2} ${Math.abs(q.t2/100)} = <strong>${String(q.cm2).replace('.', ',')}</strong>.` };
-    }
-
-    const icmg = document.getElementById('cmg'), itg = document.getElementById('tg');
-    const vcmg = normNum(icmg.value), vtg = normNum(itg.value);
-    const okCmg = vcmg !== null && closeRel(vcmg, q.cm_global, 0.005);
-    const okTgDec = vtg !== null && closeRel(vtg, q.t_global, 0.005);
-    const okTgPct = vtg !== null && closeRel(vtg, q.t_global_pct, 0.5);
-    const okTg = okTgDec || okTgPct;
-    [icmg, itg].forEach((el, idx) => { el.classList.remove('ok','err'); el.classList.add([okCmg, okTg][idx] ? 'ok' : 'err'); });
-    if (okCmg && okTg) {
-        const sign = q.t_global_pct >= 0 ? '+' : '';
-        return { ok: true, msg: `CM<sub>global</sub> = ${String(q.cm1).replace('.', ',')} × ${String(q.cm2).replace('.', ',')} = <strong>${String(q.cm_global).replace('.', ',')}</strong> → t<sub>global</sub> = <strong>${sign}${String(q.t_global_pct).replace('.', ',')} %</strong>.` };
-    }
-    const sign = q.t_global_pct >= 0 ? '+' : '';
-    return { ok: false, msg: `CM<sub>global</sub> = ${String(q.cm1).replace('.', ',')} × ${String(q.cm2).replace('.', ',')} = <strong>${String(q.cm_global).replace('.', ',')}</strong>, donc t<sub>global</sub> = <strong>${sign}${String(q.t_global_pct).replace('.', ',')} %</strong>.` };
-};
-
-/* ==========================================================
-   NIVEAU 6 : ÉVOLUTION RÉCIPROQUE
-   ========================================================== */
-const CONTEXTS_RECIP = [
-    t => `Un article est augmenté de <strong>${t} %</strong>. Quelle baisse (en %) permettrait de retrouver le prix initial ?`,
-    t => `La production d'une usine diminue de <strong>${t} %</strong>. Quelle hausse (en %) permettrait de retrouver le niveau initial ?`,
-    t => `Un loyer est augmenté de <strong>${t} %</strong>. Quelle évolution (en %) lui ferait retrouver son niveau initial ?`,
-    t => `Le nombre de visiteurs d'un site baisse de <strong>${t} %</strong>. Quelle hausse faudrait-il pour retrouver le niveau de départ ?`,
-    t => `Une action en bourse prend <strong>${t} %</strong> un jour. Quelle variation (en %) la ramènerait à sa valeur de la veille ?`,
-];
-
-GENERATORS.reciproque = function () {
-    const tauxPool = [-40, -30, -25, -20, -15, -10, 10, 15, 20, 25, 30, 40, 50];
-    const t = tauxPool[rnd(0, tauxPool.length - 1)];
-    const cm = round4(1 + t / 100);
-    const cm_recip = round4(1 / cm);
-    const t_recip = round4(cm_recip - 1);
-    const t_recip_pct = round2(t_recip * 100);
-    const ctx = CONTEXTS_RECIP[rnd(0, CONTEXTS_RECIP.length - 1)](Math.abs(t));
-    return { t, cm, cm_recip, t_recip, t_recip_pct, ctx };
-};
-
-RENDERERS.reciproque = function (q, box) {
-    box.innerHTML = `
-        <div class="formula-remind">Rappel : CM<sub>réciproque</sub> = 1 / CM &nbsp;|&nbsp; t<sub>réciproque</sub> = CM<sub>réciproque</sub> − 1</div>
-        <div class="ctx-card"><span class="ctx-label">📝 Situation</span>${q.ctx}</div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · CM de l'évolution initiale</div>
-            <div class="row-inputs">
-                <span class="row-label">CM =</span>
-                <input type="text" class="answer-input narrow" id="cm" placeholder="…" inputmode="decimal">
-            </div>
-        </div>
-        ${calcHTML('rec')}`;
-    setTimeout(() => document.getElementById('cm')?.focus(), 50);
-};
-
-CHECKERS.reciproque = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    if (stepsDone === 0) {
-        const inp = document.getElementById('cm');
-        const v = normNum(inp.value);
-        inp.classList.remove('ok', 'err');
-        const ok = v !== null && closeRel(v, q.cm, 0.005);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) {
-            lockStepSimple('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.insertBefore(hr, box.querySelector('.calc-toggle'));
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · CM réciproque et taux réciproque</div>
-                <div class="row-inputs">
-                    <span class="row-label">CM<sub>rép.</sub> = 1 / ${String(q.cm).replace('.', ',')} =</span>
-                    <input type="text" class="answer-input narrow" id="cmr" placeholder="…" inputmode="decimal">
-                </div>
-                <div class="row-inputs" style="margin-top:10px;">
-                    <span class="row-label">t<sub>rép.</sub> =</span>
-                    <input type="text" class="answer-input narrow" id="tr" placeholder="…" inputmode="decimal">
-                    <span class="answer-unit">%</span>
-                </div>`;
-            box.insertBefore(div, box.querySelector('.calc-toggle'));
-            setTimeout(() => document.getElementById('cmr')?.focus(), 50);
-            return { ok: true, msg: `CM = <strong>${String(q.cm).replace('.', ',')}</strong>. Maintenant calcule 1 / CM !`, advanceOnly: true };
-        }
-        const sign = q.t >= 0 ? '+' : '−';
-        return { ok: false, msg: `CM = 1 ${sign} ${Math.abs(q.t / 100)} = <strong>${String(q.cm).replace('.', ',')}</strong>.` };
-    }
-
-    const icmr = document.getElementById('cmr'), itr = document.getElementById('tr');
-    const vcmr = normNum(icmr.value), vtr = normNum(itr.value);
-    const okCmr = vcmr !== null && (closeRel(vcmr, q.cm_recip, 0.005) || close(vcmr, q.cm_recip, 0.001));
-    const okTrDec = vtr !== null && (closeRel(vtr, q.t_recip, 0.005) || close(vtr, q.t_recip, 0.001));
-    const okTrPct = vtr !== null && (closeRel(vtr, q.t_recip_pct, 1.0)  || close(vtr, q.t_recip_pct, 0.1));
-    const okTr = okTrDec || okTrPct;
-    [icmr, itr].forEach((el, idx) => { el.classList.remove('ok','err'); el.classList.add([okCmr, okTr][idx] ? 'ok' : 'err'); });
-    if (okCmr && okTr) {
-        const sign = q.t_recip_pct >= 0 ? '+' : '';
-        return { ok: true, msg: `CM<sub>rép.</sub> = 1 / ${String(q.cm).replace('.', ',')} ≈ <strong>${String(q.cm_recip).replace('.', ',')}</strong> → t<sub>rép.</sub> ≈ <strong>${sign}${String(q.t_recip_pct).replace('.', ',')} %</strong>.` };
-    }
-    const sign = q.t_recip_pct >= 0 ? '+' : '';
-    return { ok: false, msg: `CM<sub>rép.</sub> = 1 / ${String(q.cm).replace('.', ',')} ≈ <strong>${String(q.cm_recip).replace('.', ',')}</strong>, t<sub>rép.</sub> ≈ <strong>${sign}${String(q.t_recip_pct).replace('.', ',')} %</strong>.` };
-};
+const MODES=[MEcr,MPP,MVar,MCM,MSucc,MRec];
+const RECALL={
+  ecritures:`x % = ${F('x','100')} : pour passer d'un pourcentage à l'écriture décimale, on <b>divise par 100</b> (ex. 15 % = 0,15).<br>Dans l'autre sens, on <b>multiplie par 100</b> (ex. 0,4 = 40 %).`,
+  proprop:`Si A représente une proportion ${sub('p','1')} de l'ensemble et B une proportion ${sub('p','2')} de A, alors B représente ${sub('p','global')} = ${sub('p','1')} × ${sub('p','2')} de l'ensemble.<br>Exemple : 60 % puis 25 % → 0,60 × 0,25 = 0,15 = 15 %.`,
+  variation:`Variation absolue : ${sub('V','f')} − ${sub('V','i')} (négative en cas de baisse).<br>Taux d'évolution : t = ${F(`${sub('V','f')} − ${sub('V','i')}`,sub('V','i'))} ; positif = hausse, négatif = baisse. On le convertit en % en multipliant par 100.`,
+  cm:`CM = 1 + t (t en écriture décimale) : hausse de 20 % → CM = 1,2 ; baisse de 20 % → CM = 0,8.<br>Réciproquement t = CM − 1 : CM = 1,35 → +35 % ; CM = 0,72 → −28 %.<br>CM &gt; 1 : hausse ; CM &lt; 1 : baisse.`,
+  successives:`${sub('CM','global')} = ${sub('CM','1')} × ${sub('CM','2')} × … puis ${sub('t','global')} = ${sub('CM','global')} − 1.<br>⚠️ On n'additionne jamais les taux : +15 % puis −10 % donne 1,15 × 0,90 = 1,035, soit +3,5 % (et non +5 %).`,
+  reciproque:`3 étapes : 1) CM = 1 + t ; 2) ${sub('CM','réc.')} = ${F('1','CM')} ; 3) ${sub('t','réc.')} = ${sub('CM','réc.')} − 1, puis en %.<br>⚠️ Après −20 %, il faut +25 % pour revenir (1 ÷ 0,80 = 1,25), et non +20 %.`};
+function buildHome(){
+  const ups=[1,0,1,1,0,1];
+  $('#ticks').innerHTML=MODES.map((m,k)=>{const b=store(FILE+'-'+m.id);return `<button type="button" class="tick" data-m="${k}"><span class="code">${m.code}</span><span><b>${m.name}</b><small>${m.sub}</small></span><span class="c">${m.n} ordres</span><span class="c rec${b?'':' none'}">${b?'record '+b:'—'}</span><span class="ar ${ups[k]?'u':'d'}">${ups[k]?'▲':'▼'}</span></button>`}).join('');
+  $$('#ticks .tick').forEach(b=>b.onclick=()=>start(+b.dataset.m));
+  const T=[['ECRT','+12,5 %','u'],['PROP','×0,15','u'],['VARI','−20 %','d'],['COEF','×1,35','u'],['SUCC','+3,5 %','u'],['RECI','+25 %','u'],['CM','×0,72','d'],['TAUX','−28 %','d']];
+  const h=T.map(([a,b,c])=>`<span>${a} <span class="${c}">${c==='u'?'▲':'▼'} ${b}</span></span>`).join('');$('#tape').innerHTML=h+h;
+  try{$('#today').textContent='Édition du '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){}}
+function start(m){S={m,qs:MODES[m].gen(),i:0,sc:0,log:[],q:null};$('#mName').textContent=MODES[m].name;$('#recall').innerHTML=RECALL[MODES[m].id];$('#recall').classList.add('hidden');$('#recallBtn').classList.remove('on');show('play');load()}
+function load(){const q=S.q=S.qs[S.i];q.mis=false;q.gave=false;q.over=false;q.dir=null;
+  $('#fb').innerHTML='';$('#zone').innerHTML='';$('#giveBtn').classList.add('hidden');$('#nextBtn').classList.add('hidden');$('#checkBtn').classList.remove('hidden');
+  $('#prog').textContent=`Ordre ${S.i+1}/${S.qs.length}`;$('#score').textContent=`✔ ${S.sc}`;$('#pbar').style.width=(S.i/S.qs.length*100)+'%';
+  MODES[S.m].render(q)}
+$('#checkBtn').onclick=()=>{if(S.q&&!S.q.over)MODES[S.m].check(S.q)};
+$('#giveBtn').onclick=()=>{const q=S.q;if(q.over)return;q.gave=true;done(false,MODES[S.m].give(q))};
+$('#nextBtn').onclick=()=>{S.i++;if(S.i>=S.qs.length)results();else load()};
+$('#backBtn').onclick=()=>{buildHome();show('home')};
+$('#recallBtn').onclick=()=>{$('#recall').classList.toggle('hidden');$('#recallBtn').classList.toggle('on')};
+$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');$('#calcBtn').classList.toggle('on')};
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||$('#play').classList.contains('hidden'))return;if(e.target&&(e.target.tagName==='BUTTON'||e.target.closest('#calc')))return;e.preventDefault();
+  if(!$('#nextBtn').classList.contains('hidden'))$('#nextBtn').click();else if(!$('#checkBtn').classList.contains('hidden'))$('#checkBtn').click()});
+(function(){let ex='';const keys=['(',')','%','AC','7','8','9','÷','4','5','6','×','1','2','3','−','0',',','⌫','+','='];
+  $('#cKeys').innerHTML=keys.map(k=>`<button type="button" class="${'÷×−+()%'.includes(k)?'op':''} ${k==='='?'eqk':''}" ${k==='='?'style="grid-column:span 4"':''} data-k="${k}">${k}</button>`).join('');
+  const paint=r=>{$('#cE').textContent=ex;$('#cR').textContent=r==null?(ex||'0'):r};
+  $$('#cKeys button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+    if(k==='AC')ex='';else if(k==='⌫')ex=ex.slice(0,-1);else if(k==='='){const v=evalExpr(ex,true);paint(isNaN(v)?'Erreur':fmt(rd(v,8)));return}else ex+=k;paint()})})();
+function results(){
+  const n=S.qs.length,sc=S.sc,m=MODES[S.m];const st=sc/n>=.8?3:sc/n>=.5?2:sc>0?1:0;
+  const best=+(store(FILE+'-'+m.id)||'0').split('/')[0];if(sc>=best)store(FILE+'-'+m.id,`${sc}/${n}`);
+  const bad=S.log.filter(l=>!l.ok),late=S.log.filter(l=>l.ok&&l.mis);
+  const msg=st===3?'Excellente séance : tu maîtrises cette notion.':st===2?'Séance positive ! Encore un peu d\'entraînement et ce sera parfait.':'Séance difficile : relis le rappel de cours et retente ta chance.';
+  $('#resCard').innerHTML=`<div class="reshead"><div class="dep">Clôture de la séance</div><h2>${m.name}</h2><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><div class="big">${sc} / ${n}</div><div>${msg}</div></div>
+  <div class="resbody">${bad.length?`<b>À revoir (${bad.length}) :</b><ul class="reslist">${bad.map(l=>`<li>${l.t}<br>${l.c}</li>`).join('')}</ul>`:'<b>Aucun ordre à reprendre, bravo !</b>'}
+  ${late.length?`<p style="margin-top:12px"><b>Réussis après une erreur (${late.length}) :</b></p><ul class="reslist">${late.map(l=>`<li class="w">${l.t}</li>`).join('')}</ul>`:''}
+  <div class="actions"><button class="btn next" id="again" type="button">🔁 Nouvelle séance</button><button class="btn ghost" id="toHome" type="button">← Tableau des cotations</button></div></div>`;
+  $('#again').onclick=()=>start(S.m);$('#toHome').onclick=()=>{buildHome();show('home')};show('res')}
+buildHome();
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

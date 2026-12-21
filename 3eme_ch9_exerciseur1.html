@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Fonctions — Exerciseur interactif — 3ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Fonctions — Exerciseur interactif : exercice interactif de maths (Fonctions affines et linéaires, 3ème) à faire en ligne sur Mathenlarge.">
@@ -17,1508 +17,702 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="mathjax/es5/tex-chtml.js"></script>
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Rubik:ital,wght@0,400;0,500;0,700;1,500&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
 :root{
-  --bg:#eef2f7;
-  --grid:#d5dce6;
-  --card:#fff;
-  --blue:#1d4ed8;
-  --blue-l:#3b82f6;
-  --blue-pale:rgba(59,130,246,0.08);
-  --blue-border:rgba(59,130,246,0.2);
-  --purple:#7c3aed;
-  --purple-l:#a78bfa;
-  --purple-pale:rgba(124,58,237,0.1);
-  --orange:#ea580c;
-  --orange-pale:rgba(234,88,12,0.1);
-  --green:#16a34a;
-  --green-pale:rgba(22,163,74,0.1);
-  --red:#dc2626;
-  --red-pale:rgba(220,38,38,0.08);
-  --text:#1e293b;
-  --text-l:#64748b;
-  --border:#e2e8f0;
-  --shadow:rgba(30,41,59,0.08);
+  --bg:#fff6dc; --bg2:#fbe9b7; --ink:#1d2433; --ink2:#4a5468; --ink3:#7a8396;
+  --card:#ffffff; --card2:#fffbef; --line:#efdcaa; --line2:#d9c182;
+  --yel:#ffc629; --yel2:#e0a400; --yelbg:#fff1c2;
+  --blue:#2457c5; --blue2:#173f99; --bluebg:#e3ebff;
+  --red:#e5483b; --redbg:#fde5e2; --teal:#0f9b8e;
+  --steel:#5b6478; --steel2:#3b4252;
+  --ok:#1f9254; --okbg:#e0f4e8; --ko:#d23b30; --kobg:#fde4e1; --warn:#b26b00; --warnbg:#fff0d0;
+  --edge:#1d2433; --drop:#1d2433; --grid:#e6ddc6; --axis:#4a5468; --curve:#2457c5;
+  --shadow:0 12px 28px rgba(80,60,10,.13),0 2px 6px rgba(80,60,10,.08);
+  --r:20px;
 }
-body{
-  font-family:'DM Sans',sans-serif;
-  min-height:100vh;
-  background:var(--bg);
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:20px 20px;
-  display:flex;
-  justify-content:center;
-  padding:16px 10px 60px;
-  color:var(--text);
-  -webkit-text-size-adjust:100%;
+:root[data-theme="dark"]{
+  --bg:#15171d; --bg2:#1e2129; --ink:#f2f0e8; --ink2:#c0c3cd; --ink3:#8c92a2;
+  --card:#1f2229; --card2:#262a33; --line:#323745; --line2:#454c5e;
+  --yel:#ffcf47; --yel2:#e3a910; --yelbg:#3a3015;
+  --blue:#6f98ff; --blue2:#4471e0; --bluebg:#1d2a4d;
+  --red:#ff6b5e; --redbg:#44201d; --teal:#3fd0c0;
+  --steel:#8f99ad; --steel2:#6c768a;
+  --ok:#55d18d; --okbg:#143222; --ko:#ff776c; --kobg:#401c1a; --warn:#ffbe55; --warnbg:#35270d;
+  --edge:#59617a; --drop:#05060a; --grid:#2e3340; --axis:#aab0be; --curve:#6f98ff;
+  --shadow:0 12px 28px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3);
 }
-.app{max-width:920px;width:100%;}
-.app-header{
-  background:linear-gradient(135deg,#1d4ed8 0%,#7c3aed 100%);
-  color:#fff;
-  padding:18px 24px;
-  border-radius:16px 16px 0 0;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  box-shadow:0 4px 20px rgba(29,78,216,0.3);
-  position:relative;
-  overflow:hidden;
-  flex-wrap:wrap;
-  gap:10px;
-}
-.app-header::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent 50%);pointer-events:none;}
-.app-title{font-size:1.25em;font-weight:700;display:flex;align-items:center;gap:10px;position:relative;}
-.header-right{display:flex;align-items:center;gap:10px;position:relative;}
-.btn-menu-header{
-  background:rgba(255,255,255,0.18);
-  border:1.5px solid rgba(255,255,255,0.4);
-  color:#fff;
-  padding:8px 16px;
-  border-radius:10px;
-  font-size:0.88em;
-  font-weight:700;
-  cursor:pointer;
-  font-family:'DM Sans',sans-serif;
-  transition:all 0.2s;
-  display:flex;align-items:center;gap:6px;
-}
-.btn-menu-header:hover{background:rgba(255,255,255,0.3);}
-.main{
-  background:var(--card);
-  border:1px solid var(--border);
-  border-top:none;
-  border-radius:0 0 16px 16px;
-  padding:32px 28px;
-  box-shadow:0 8px 28px var(--shadow);
-  min-height:60vh;
-}
-@media(max-width:600px){
-  .main{padding:20px 14px;}
-  .app-header{padding:14px 16px;}
-}
-.screen{display:none;animation:fadeIn 0.3s ease;}
-.screen.active{display:block;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Rubik',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--bg);overflow-x:hidden;
+  background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 9%,transparent) 1.2px,transparent 1.6px);background-size:22px 22px;
+  -webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+.hidden{display:none!important}
+.disp{font-family:'Baloo 2',cursive}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-left)) 10px max(14px,env(safe-area-inset-right));
+  background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:4px solid transparent;
+  border-image:repeating-linear-gradient(-45deg,var(--yel) 0 12px,var(--ink) 12px 24px) 4}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:12px;background:var(--card);border:2px solid var(--edge);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;box-shadow:0 3px 0 var(--drop);transition:transform .1s,box-shadow .1s}
+.pill:hover{transform:translateY(-1px)} .pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--drop)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;min-width:0;text-align:center;font-family:'Baloo 2';font-weight:800;font-size:1.12rem;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{display:block;font-family:'Rubik';font-weight:500;font-size:.7rem;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase}
+main{max-width:820px;margin:0 auto;padding:22px 16px 70px}
 
-/* ---- MATH DISPLAY ---- */
-.math-display{
-  font-family:'Crimson Pro',serif;
-  font-size:1.55em;
-  font-style:italic;
-  text-align:center;
-  margin:18px 0;
-  color:var(--text);
-  line-height:1.6;
-}
-.math-display .fn{color:var(--blue);font-weight:700;font-style:normal;}
-.math-display .coef{color:var(--purple);}
-.math-display .cst{color:var(--orange);}
-.math-block{
-  background:var(--blue-pale);
-  border:1.5px solid var(--blue-border);
-  border-radius:14px;
-  padding:18px 24px;
-  margin:14px 0;
-  text-align:center;
-}
-.math-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;}
-.math-frac .num,.math-frac .den{display:block;padding:0 4px;}
-.math-frac .bar{width:100%;border-top:2px solid currentColor;margin:2px 0;}
+/* ---------- accueil ---------- */
+.hero{position:relative;display:grid;grid-template-columns:1fr 250px;gap:12px;align-items:center;padding:24px;border-radius:24px;background:var(--card);border:2.5px solid var(--edge);box-shadow:0 6px 0 var(--drop);overflow:hidden}
+.hero .kick{display:inline-block;padding:3px 10px;border-radius:8px;background:var(--yel);color:#1d2433;font-weight:700;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+.hero h1{font-family:'Baloo 2';font-weight:800;font-size:clamp(2rem,5.6vw,3.1rem);line-height:.98;margin:10px 0 8px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{color:var(--ink2);line-height:1.5}
+.hero .mini{margin-top:10px;font-family:'Baloo 2';font-weight:700;font-size:1.15rem;color:var(--red)}
+.mach{width:100%}
+.gear{transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}
+.gear.r{animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.belt-move{animation:belt 1.2s linear infinite}
+@keyframes belt{to{stroke-dashoffset:-24}}
+.toyIn{animation:toyIn 4s linear infinite} .toyOut{animation:toyOut 4s linear infinite}
+@keyframes toyIn{0%{transform:translateX(0);opacity:1}45%{transform:translateX(70px);opacity:1}50%,100%{transform:translateX(70px);opacity:0}}
+@keyframes toyOut{0%,50%{transform:translateX(0);opacity:0}55%{opacity:1}100%{transform:translateX(70px);opacity:1}}
+.rank{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:13px 16px;border-radius:16px;background:var(--card);border:2px solid var(--line2)}
+.rank .badge{width:46px;height:46px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:1.5rem;background:var(--yelbg)}
+.rank b{font-family:'Baloo 2';font-size:1.2rem}
+.rank small{display:block;color:var(--ink2);font-size:.84rem}
+.gauge{height:9px;border-radius:9px;background:var(--bg2);margin-top:7px;overflow:hidden;border:1px solid var(--line2)}
+.gauge i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--yel) 0 8px,var(--yel2) 8px 16px);transition:width .6s}
+.floorT{font-family:'Baloo 2';font-weight:800;font-size:1.2rem;margin:26px 0 10px;display:flex;align-items:center;gap:10px}
+.floorT::after{content:"";flex:1;height:10px;border-radius:5px;background:repeating-linear-gradient(-45deg,var(--yel) 0 10px,var(--ink) 10px 20px);opacity:.85}
+.line{position:relative;padding-left:46px}
+.line::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:22px;border-radius:11px;background:var(--steel2);box-shadow:inset 0 0 0 3px var(--steel)}
+.line::after{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:12px;background:repeating-linear-gradient(var(--steel) 0 6px,transparent 6px 14px);animation:roll 1s linear infinite}
+@keyframes roll{to{background-position:0 14px}}
+.st{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;margin:0 0 14px;padding:14px 16px;border-radius:16px;text-align:left;
+  background:var(--card);border:2.5px solid var(--edge);box-shadow:0 5px 0 var(--drop);transition:transform .12s,box-shadow .12s}
+.st:hover,.st:focus-visible{transform:translateY(-2px);box-shadow:0 7px 0 var(--drop);outline:none}
+.st:active{transform:translateY(3px);box-shadow:0 2px 0 var(--drop)}
+.st::before{content:"";position:absolute;left:-36px;top:50%;width:34px;height:6px;margin-top:-3px;background:var(--steel)}
+.lcd{min-width:118px;padding:8px 10px;border-radius:10px;background:#16241b;color:#7dffaf;font-family:'Baloo 2';font-weight:700;font-size:1.05rem;text-align:center;box-shadow:inset 0 0 0 3px #0d1510,inset 0 0 14px rgba(125,255,175,.25);text-shadow:0 0 6px rgba(125,255,175,.6);white-space:nowrap}
+.st .tx small{display:block;font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+.st .tx b{display:block;font-family:'Baloo 2';font-size:1.25rem;line-height:1.15}
+.st .tx span{color:var(--ink2);font-size:.9rem}
+.lamps{display:flex;gap:5px}
+.lamps i{width:13px;height:13px;border-radius:50%;background:var(--line);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.lamps i.on{background:var(--yel);box-shadow:0 0 8px var(--yel)}
+.memo-btn{display:flex;align-items:center;gap:14px;width:100%;margin-top:18px;padding:14px 18px;border-radius:16px;background:var(--yelbg);border:2px dashed var(--yel2);text-align:left}
+.memo-btn .ic{font-size:1.6rem} .memo-btn small{display:block;color:var(--ink2);font-size:.86rem}
 
-/* ---- BUTTONS ---- */
-.btn{
-  font-family:'DM Sans',sans-serif;
-  padding:11px 26px;
-  border-radius:12px;
-  font-size:0.93em;
-  font-weight:600;
-  cursor:pointer;
-  transition:all 0.2s;
-  border:2px solid;
-  min-height:44px;
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  background:none;
+/* ---------- partie ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.segs{flex:1;display:flex;gap:5px}
+.seg{flex:1;height:14px;border-radius:4px;background:var(--card);border:2px solid var(--line2)}
+.seg.cur{border-color:var(--ink);background:repeating-linear-gradient(-45deg,var(--yelbg) 0 5px,var(--card) 5px 10px)}
+.seg.ok{background:var(--ok);border-color:var(--ok)} .seg.ok2{background:var(--yel);border-color:var(--yel2)} .seg.ko{background:var(--ko);border-color:var(--ko)}
+.streak{font-family:'Baloo 2';font-weight:800;color:var(--red);min-width:50px;text-align:right}
+.streak.pop{animation:pop .4s} @keyframes pop{40%{transform:scale(1.35)}}
+.panel{position:relative;background:var(--card);border:2.5px solid var(--edge);border-radius:var(--r);box-shadow:0 6px 0 var(--drop);padding:16px 18px 20px}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.qhead .lab{padding:3px 10px;border-radius:8px;background:var(--bluebg);color:var(--blue);white-space:nowrap}
+.boss{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px}
+.boss .av{width:48px;height:48px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:1.7rem;background:var(--yelbg);border:2px solid var(--yel2)}
+.memo{flex:1;padding:10px 14px;border-radius:4px 14px 14px 14px;background:var(--card2);border:2px solid var(--line);line-height:1.5;font-size:1.04rem}
+.memo .who{display:block;font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
+#work{margin-top:14px}
+.zone{padding:16px 12px;border-radius:16px;background:var(--card2);border:2px solid var(--line)}
+.fx{font-family:'Baloo 2';font-weight:700;font-size:1.6rem;text-align:center;line-height:1.3}
+.fx i{font-family:'Rubik';font-style:italic;font-weight:500}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-size:.8em;margin:0 2px}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 4px 1px}
+.fr>span:last-child{padding:2px 4px 0}
+input.ans{width:96px;height:50px;border-radius:12px;border:2.5px solid var(--line2);background:var(--card);color:var(--ink);font-size:1.3rem;font-weight:700;text-align:center;outline:none;transition:border-color .2s,box-shadow .2s}
+input.ans:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--bluebg)}
+input.ans.ok{border-color:var(--ok);background:var(--okbg)} input.ans.ko{border-color:var(--ko);background:var(--kobg)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;font-size:1.2rem;font-weight:500}
+/* machine */
+.machine{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:6px 0 4px}
+.slotIn,.slotOut{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.8rem;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
+.token{min-width:70px;height:50px;padding:0 10px;border-radius:12px;display:grid;place-items:center;background:var(--yel);color:#1d2433;font-family:'Baloo 2';font-weight:800;font-size:1.5rem;border:2.5px solid var(--edge);box-shadow:0 3px 0 var(--drop)}
+.box{position:relative;padding:12px 16px 10px;border-radius:14px;background:var(--blue);color:#fff;border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--drop);text-align:center;min-width:150px}
+:root[data-theme="dark"] .box{color:#0d1530}
+.box .nm{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:700}
+.box .rule{font-family:'Baloo 2';font-size:1.3rem;font-weight:800;white-space:nowrap}
+.box .rule i{font-family:'Rubik';font-weight:500}
+.box .gr{position:absolute;top:-14px;right:10px;font-size:1.3rem}
+.box.run .gr{animation:spin 1s linear infinite;display:inline-block}
+.box.run{animation:shake .25s 3}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.arrow{font-size:1.5rem;color:var(--ink3)}
+.tbl{border-collapse:collapse;margin:10px auto 0;font-size:1.15rem}
+.tbl th,.tbl td{border:2px solid var(--edge);padding:6px 10px;text-align:center;min-width:64px}
+.tbl th{background:var(--yelbg);font-family:'Baloo 2'}
+.tbl input.ans{width:70px;height:42px;font-size:1.1rem}
+.sheet2{display:flex;flex-direction:column;gap:8px;margin-top:12px;align-items:stretch;max-width:520px;margin-left:auto;margin-right:auto}
+.sheet2 .ln{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:1.15rem;padding:6px 10px;border-radius:12px;background:var(--card)}
+.sheet2 .ln>span:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sheet2 .tg{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);min-width:104px}
+input.ans.s{width:64px}
+.arrows{display:grid;gap:4px;justify-content:center;margin-top:12px}
+.eqline,.opline{display:grid;grid-template-columns:minmax(110px,auto) 26px minmax(96px,auto);align-items:center;font-size:1.25rem;font-weight:600}
+.eqline .L{text-align:right}.eqline .E{text-align:center}.eqline .R{text-align:left}
+.opline{font-size:1rem;color:var(--red);font-weight:700}
+.opline .L{display:flex;justify-content:flex-end;align-items:center;gap:4px}.opline .R{display:flex;align-items:center;gap:4px}
+.opline .arr{font-size:1.1rem} .opline .divs{font-size:1.1rem}
+input.ans.op{width:70px;height:38px;font-size:1rem;color:var(--red)}
+.mirror{min-width:56px;padding:4px 8px;border:2px dashed color-mix(in srgb,var(--red) 50%,transparent);border-radius:10px;text-align:center}
+.steps2{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px}
+.rev{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:1.15rem;font-weight:500}
+.rev .op{padding:3px 10px;border-radius:999px;background:var(--redbg);color:var(--red);font-weight:700;font-size:.95rem;white-space:nowrap}
+/* choix */
+.choice{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.choice button{min-width:150px;height:50px;padding:0 14px;border-radius:12px;border:2.5px solid var(--line2);background:var(--card);font-weight:700;font-size:1rem}
+.choice button.sel{border-color:var(--blue);background:var(--bluebg);color:var(--blue)}
+.choice button.good{border-color:var(--ok);background:var(--okbg)} .choice button.bad{border-color:var(--ko);background:var(--kobg)}
+.ab{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:14px;font-size:1.2rem;font-weight:700}
+.ab label{display:flex;align-items:center;gap:8px}
+/* graphique */
+.graph{display:block;width:100%;max-width:400px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.graph .g{stroke:var(--grid);stroke-width:1}
+.graph .ax{stroke:var(--axis);stroke-width:2}
+.graph .lb{fill:var(--ink3);font-size:10px;font-family:'Rubik'}
+.graph .cv{stroke:var(--curve);stroke-width:3;fill:none;stroke-linecap:round}
+.graph .ok{stroke:var(--ok);stroke-width:3;fill:none}
+.graph .proj{stroke:var(--red);stroke-width:2;stroke-dasharray:5 4}
+.graph .cur{fill:var(--yel);stroke:var(--ink);stroke-width:2.5;cursor:grab}
+.graph .pt{fill:var(--red);stroke:var(--card);stroke-width:2}
+.graph .pt.good{fill:var(--ok)} .graph .ptok{fill:var(--ok);stroke:var(--card);stroke-width:2}
+.graph .nm{fill:var(--curve);font-weight:700;font-size:14px;font-family:'Baloo 2'}
+.graph .hit{fill:transparent;cursor:crosshair}
+.gtip{text-align:center;font-size:.9rem;color:var(--ink2);margin-top:6px}
+/* actions */
+.actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.go{height:50px;padding:0 24px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:1.02rem;border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--drop);transition:transform .1s,box-shadow .1s}
+:root[data-theme="dark"] .go{color:#1d0b09}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--drop)}
+.ghost-btn{height:50px;padding:0 18px;border-radius:12px;border:2.5px solid var(--edge);background:var(--card);font-weight:700;box-shadow:0 4px 0 var(--drop)}
+.hintline{min-height:1.2em;text-align:right;color:var(--warn);font-weight:700;font-size:.92rem;margin-top:8px}
+.wiggle{animation:wig .35s} @keyframes wig{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.help{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bluebg);border:2px solid color-mix(in srgb,var(--blue) 35%,transparent);line-height:1.5}
+.help .ht{font-family:'Baloo 2';font-weight:800;color:var(--blue)}
+.fb{margin-top:14px;padding:14px 16px;border-radius:16px;border:2.5px solid;line-height:1.5;animation:up .3s ease-out}
+@keyframes up{from{transform:translateY(8px);opacity:0}}
+.fb.ok{background:var(--okbg);border-color:var(--ok)} .fb.soft{background:var(--warnbg);border-color:var(--warn)} .fb.ko{background:var(--kobg);border-color:var(--ko)}
+.fbh{display:flex;align-items:center;gap:10px;font-family:'Baloo 2';font-weight:800;font-size:1.2rem}
+.fbh .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:.95rem;flex:none}
+.fb.ok .ic{background:var(--ok)} .fb.soft .ic{background:var(--warn)} .fb.ko .ic{background:var(--ko)}
+:root[data-theme="dark"] .fbh .ic{color:#111}
+.diag{margin-top:6px} .steps{margin:8px 0 0;padding-left:20px} .steps li{margin:3px 0}
+.fb .go{margin-top:12px}
+/* bilan */
+.ticket{border-radius:22px;background:var(--card);border:2.5px solid var(--edge);box-shadow:0 6px 0 var(--drop);padding:24px 20px;text-align:center}
+.ticket h2{font-family:'Baloo 2';font-size:1.9rem;line-height:1.1}
+.ticket .sub{color:var(--ink3);font-size:.9rem}
+.toys{display:flex;justify-content:center;gap:14px;margin:14px 0 6px;font-size:2.8rem}
+.toys span{filter:grayscale(1);opacity:.25;transition:all .4s} .toys span.on{filter:none;opacity:1;animation:pop .5s}
+.endmsg{color:var(--ink2);max-width:520px;margin:4px auto 0;line-height:1.5}
+.rlist{list-style:none;text-align:left;margin:18px 0 0;display:flex;flex-direction:column;gap:6px}
+.rlist li{padding:9px 12px;border-radius:12px;background:var(--card2);border:2px solid var(--line)}
+.rlist .l1{display:flex;gap:10px;align-items:center}
+.rlist .n{font-weight:700;color:var(--ink3);font-size:.85rem;flex:none}
+.rlist .w{flex:1} .rlist .m{font-weight:900}
+.rlist .m.ok{color:var(--ok)} .rlist .m.ok2{color:var(--yel2)} .rlist .m.ko{color:var(--ko)}
+.rlist .l2{font-size:.88rem;color:var(--ink2);margin:3px 0 0 38px}
+.rtot{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:3px dashed var(--line2);font-family:'Baloo 2';font-weight:800;font-size:1.25rem}
+.endbtns{display:flex;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;z-index:200;background:rgba(20,22,30,.55);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
+.sheet{width:min(640px,100%);background:var(--card);border-radius:20px;border:2.5px solid var(--edge);box-shadow:0 6px 0 var(--drop);padding:20px 22px 24px;line-height:1.55}
+.sheet h2{font-family:'Baloo 2';display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:1.5rem}
+.sheet h3{font-family:'Baloo 2';color:var(--blue);margin:14px 0 2px;font-size:1.15rem}
+.sheet .bx{padding:10px 12px;border-radius:12px;background:var(--card2);border:2px solid var(--line);margin-top:6px}
+.xbtn{width:38px;height:38px;border-radius:10px;border:2px solid var(--edge);font-size:1rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;padding:10px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:var(--shadow);animation:up .3s}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:250;width:100%;height:100%}
+@media (max-width:620px){
+  .hero{grid-template-columns:1fr;padding:20px 18px}
+  .mach{max-width:280px;justify-self:center}
+  .line{padding-left:30px} .line::before{left:4px;width:16px} .line::after{left:7px;width:10px}
+  .st::before{left:-26px;width:26px}
+  .st{grid-template-columns:1fr auto;gap:8px 10px;padding:12px}
+  .st .lcd{grid-column:1/-1;justify-self:start;min-width:0}
+  .machine{grid-template-columns:1fr;justify-items:center}
+  .arrow{transform:rotate(90deg)}
+  .fx{font-size:1.35rem}
+  .actions{justify-content:stretch} .actions .go,.actions .ghost-btn{flex:1}
+  .topbar .pill .t{display:none}
 }
-.btn:disabled{opacity:0.3;cursor:not-allowed;}
-.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 12px rgba(29,78,216,0.2);}
-.btn-blue:hover:not(:disabled){background:var(--blue-l);transform:translateY(-2px);box-shadow:0 4px 16px rgba(29,78,216,0.3);}
-.btn-green{background:var(--green);color:#fff;border-color:var(--green);}
-.btn-green:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-2px);}
-.btn-ghost{background:transparent;color:var(--text-l);border-color:var(--border);}
-.btn-ghost:hover{background:var(--bg);border-color:var(--text-l);}
-.btn-purple{background:var(--purple);color:#fff;border-color:var(--purple);}
-.btn-purple:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-2px);}
-.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;}
-
-/* ---- MENU ---- */
-h1{font-size:1.55em;font-weight:700;text-align:center;margin-bottom:8px;color:var(--blue);}
-.sub{text-align:center;font-size:0.95em;color:var(--text-l);margin-bottom:24px;line-height:1.6;}
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:20px 0;}
-.mc{
-  background:var(--card);
-  border:2px solid var(--border);
-  border-radius:14px;
-  padding:22px 16px;
-  text-align:center;
-  cursor:pointer;
-  transition:all 0.25s;
-  position:relative;
-  min-height:130px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-}
-.mc:hover{border-color:var(--blue);transform:translateY(-4px);box-shadow:0 8px 24px var(--shadow);}
-.mc-icon{font-size:2em;margin-bottom:8px;}
-.mc-t{font-size:0.93em;color:var(--blue);font-weight:700;margin-bottom:4px;}
-.mc-d{font-size:0.78em;color:var(--text-l);line-height:1.4;}
-.mc-num{
-  position:absolute;top:10px;left:12px;
-  background:var(--purple-pale);color:var(--purple);
-  font-size:0.75em;font-weight:700;
-  padding:3px 10px;border-radius:12px;
-}
-
-/* ---- EX TOP ---- */
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
-.ex-badge{background:var(--blue-pale);color:var(--blue);padding:6px 14px;border-radius:20px;font-size:0.83em;font-weight:700;}
-.ex-score{font-size:0.88em;color:var(--text-l);font-weight:600;}
-.pbar{width:100%;background:var(--border);border-radius:6px;height:6px;overflow:hidden;margin-bottom:20px;}
-.pfill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:6px;transition:width 0.4s;}
-.question-label{font-size:1em;font-weight:600;color:var(--text);margin-bottom:8px;}
-.question-label .light{color:var(--text-l);font-weight:400;}
-
-/* ---- INPUTS ---- */
-.ans-input{
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1.4em;
-  font-weight:600;
-  padding:10px 16px;
-  border:2.5px dashed var(--purple);
-  border-radius:12px;
-  background:#fff;
-  text-align:center;
-  outline:none;
-  transition:all 0.2s;
-  width:140px;
-  display:inline-block;
-}
-.ans-input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-pale);}
-.ans-input.ok{border-color:var(--green)!important;background:var(--green-pale);color:var(--green);border-style:solid;}
-.ans-input.err{border-color:var(--red)!important;background:var(--red-pale);animation:shake 0.3s;border-style:solid;}
-.step-input{
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1.35em;
-  font-weight:600;
-  padding:10px 14px;
-  border:2.5px dashed var(--purple);
-  border-radius:12px;
-  background:#fff;
-  text-align:center;
-  outline:none;
-  transition:all 0.2s;
-  width:260px;
-  max-width:100%;
-}
-@media(max-width:480px){.step-input{width:200px;}.ans-input{width:110px;}}
-.step-input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-pale);}
-.step-input.ok{border-color:var(--green)!important;background:var(--green-pale);color:var(--green);border-style:solid;}
-.step-input.err{border-color:var(--red)!important;background:var(--red-pale);animation:shake 0.3s;border-style:solid;}
-
-/* choice buttons for Q1 */
-.choice-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:20px 0;}
-.choice-btn{
-  font-family:'DM Sans',sans-serif;
-  font-size:1em;
-  font-weight:700;
-  padding:18px 36px;
-  border:2.5px solid var(--border);
-  border-radius:16px;
-  background:#fff;
-  cursor:pointer;
-  transition:all 0.25s;
-  min-width:160px;
-}
-.choice-btn:hover{border-color:var(--blue);background:var(--blue-pale);color:var(--blue);}
-.choice-btn.ok{border-color:var(--green);background:var(--green-pale);color:var(--green);}
-.choice-btn.err{border-color:var(--red);background:var(--red-pale);color:var(--red);}
-
-/* ---- ARROWS for antecedents ---- */
-.arrows-container{margin:24px auto;max-width:660px;}
-.equation-step-item{margin-bottom:8px;text-align:center;}
-.equation-line{
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1.5em;
-  text-align:center;
-  margin:0.4rem 0;
-  line-height:1.6;
-}
-.arrow-section{position:relative;height:80px;margin:6px 0;}
-.arrow-svg{position:absolute;width:100%;height:100%;}
-.op-input{
-  position:absolute;
-  top:50%;
-  transform:translateY(-50%);
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1em;
-  font-weight:700;
-  padding:6px 14px;
-  border:2px dashed var(--purple);
-  border-radius:10px;
-  background:#fff;
-  text-align:center;
-  outline:none;
-  width:110px;
-  transition:all 0.2s;
-}
-.op-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-pale);}
-.op-input.ok{border-color:var(--green)!important;background:var(--green-pale);color:var(--green);border-style:solid;}
-.op-input.err{border-color:var(--red)!important;background:var(--red-pale);animation:shake 0.3s;border-style:solid;}
-.sol-input{
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1.5em;
-  font-weight:700;
-  width:80px;
-  padding:8px;
-  text-align:center;
-  border:2.5px dashed var(--purple);
-  border-radius:12px;
-  background:#fff;
-  outline:none;
-  transition:all 0.2s;
-  display:inline-block;
-}
-.sol-input:focus{border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-pale);}
-.sol-input.ok{border-color:var(--green)!important;background:var(--green-pale);color:var(--green);border-style:solid;}
-.sol-input.err{border-color:var(--red)!important;background:var(--red-pale);animation:shake 0.3s;border-style:solid;}
-
-/* ---- CANVAS GRAPH ---- */
-.graph-wrap{
-  position:relative;
-  margin:16px auto;
-  max-width:520px;
-  background:#fff;
-  border:1.5px solid var(--border);
-  border-radius:14px;
-  overflow:hidden;
-  box-shadow:0 4px 16px var(--shadow);
-}
-canvas{display:block;width:100%;height:auto;}
-.graph-question{
-  background:var(--orange-pale);
-  border:1.5px solid rgba(234,88,12,0.25);
-  border-radius:12px;
-  padding:14px 18px;
-  margin:14px 0;
-  font-size:0.95em;
-  font-weight:600;
-  color:var(--orange);
-  text-align:center;
-}
-.read-row{display:flex;flex-direction:column;gap:14px;margin:10px 0;}
-.read-item{
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-  background:var(--blue-pale);
-  border:1.5px solid var(--blue-border);
-  border-radius:12px;
-  padding:14px 18px;
-}
-.read-label{font-family:'Crimson Pro',serif;font-style:italic;font-size:1.15em;font-weight:600;color:var(--text);flex:1 1 auto;}
-.read-input{
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1.3em;
-  font-weight:700;
-  padding:8px 14px;
-  border:2px dashed var(--purple);
-  border-radius:10px;
-  background:#fff;
-  text-align:center;
-  outline:none;
-  width:100px;
-  transition:all 0.2s;
-}
-.read-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-pale);}
-.read-input.ok{border-color:var(--green)!important;background:var(--green-pale);color:var(--green);border-style:solid;}
-.read-input.err{border-color:var(--red)!important;background:var(--red-pale);animation:shake 0.3s;border-style:solid;}
-
-/* ---- DRAWING GRAPH ---- */
-.draw-hint{font-size:0.88em;color:var(--text-l);text-align:center;margin-bottom:8px;}
-.draw-canvas-wrap{position:relative;margin:0 auto;max-width:520px;}
-#drawCanvas{cursor:crosshair;touch-action:none;}
-.dot-placed{
-  position:absolute;
-  width:12px;height:12px;
-  background:var(--red);
-  border:2px solid white;
-  border-radius:50%;
-  transform:translate(-50%,-50%);
-  pointer-events:none;
-  box-shadow:0 2px 6px rgba(0,0,0,0.25);
-}
-
-/* ---- FEEDBACK ---- */
-.fb{
-  margin-top:20px;
-  padding:14px 18px;
-  border-radius:12px;
-  font-size:0.93em;
-  text-align:center;
-  display:none;
-  animation:fadeIn 0.3s;
-  font-weight:600;
-  line-height:1.6;
-}
-.fb.ok{display:block;background:var(--green-pale);color:var(--green);border:2px solid rgba(22,163,74,0.2);}
-.fb.bad{display:block;background:var(--red-pale);color:var(--red);border:2px solid rgba(220,38,38,0.15);}
-
-/* ---- RESULTS ---- */
-.rc{width:140px;height:140px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:20px auto;border:6px solid;}
-.rc.good{border-color:var(--green);background:var(--green-pale);}
-.rc.mid{border-color:var(--orange);background:var(--orange-pale);}
-.rc.bad{border-color:var(--red);background:var(--red-pale);}
-.rp{font-size:2.2em;font-weight:700;}
-.rs{font-size:0.8em;color:var(--text-l);font-weight:600;margin-top:8px;text-align:center;}
-
-/* ---- COEF INPUT ROWS (L6) ---- */
-.coef-row{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:12px;
-  flex-wrap:wrap;
-  margin:16px 0;
-}
-.coef-label{
-  font-family:'Crimson Pro',serif;
-  font-style:italic;
-  font-size:1.3em;
-  font-weight:600;
-  color:var(--text);
-}
-
-@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- HEADER -->
-  <div class="app-header">
-    <div class="app-title">📐 Fonctions — Exerciseur interactif</div>
-    <div class="header-right">
-      <button class="btn-menu-header" id="menuBtn" onclick="showMenu()" style="display:none">☰ Menu</button>
-    </div>
-  </div>
+<header class="topbar">
+  <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour à l'usine">↩</button>
+  <div class="ttl" id="topTitle">L'Usine à fonctions<small>3ème · Fonctions affines et linéaires</small></div>
+  <button class="pill icon" id="memoTop" aria-label="Ouvrir le manuel de l'usine (rappel de cours)">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
 
-  <div class="main">
-    <!-- MENU -->
-    <div class="screen active" id="S_menu">
-      <h1>Fonctions</h1>
-      <p class="sub">Choisir un thème pour t'entraîner.</p>
-      <div class="menu-grid">
-        <div class="mc" onclick="go(1)">
-          <div class="mc-num">1</div>
-          <div class="mc-icon">🔍</div>
-          <div class="mc-t">Type de fonction</div>
-          <div class="mc-d">Linéaire ou affine ?</div>
-        </div>
-        <div class="mc" onclick="go(2)">
-          <div class="mc-num">2</div>
-          <div class="mc-icon">🖩</div>
-          <div class="mc-t">Calcul d'image</div>
-          <div class="mc-d">Trouver f(a) pour une valeur donnée</div>
-        </div>
-        <div class="mc" onclick="go(3)">
-          <div class="mc-num">3</div>
-          <div class="mc-icon">🔄</div>
-          <div class="mc-t">Calcul d'antécédent</div>
-          <div class="mc-d">Résoudre f(x) = k étape par étape</div>
-        </div>
-        <div class="mc" onclick="go(4)">
-          <div class="mc-num">4</div>
-          <div class="mc-icon">📈</div>
-          <div class="mc-t">Lecture graphique</div>
-          <div class="mc-d">Lire images et antécédents sur un graphique</div>
-        </div>
-        <div class="mc" onclick="go(5)">
-          <div class="mc-num">5</div>
-          <div class="mc-icon">✏️</div>
-          <div class="mc-t">Tracer une fonction</div>
-          <div class="mc-d">Placer deux points et tracer la droite</div>
-        </div>
-        <div class="mc" onclick="go(6)">
-          <div class="mc-num">6</div>
-          <div class="mc-icon">🎯</div>
-          <div class="mc-t">Coefficient et ordonnée</div>
-          <div class="mc-d">Identifier a et b dans f(x) = ax + b</div>
-        </div>
+<main>
+  <section id="home">
+    <div class="hero">
+      <div>
+        <span class="kick">Exerciseur · 3ème</span>
+        <h1>L'Usine <em>à fonctions</em></h1>
+        <p>Chaque machine de l'usine suit un programme : elle reçoit un nombre <i>x</i> et fabrique un nouveau nombre, son <b>image</b> <i>f</i>(<i>x</i>). À toi de régler, faire tourner, et contrôler les machines !</p>
+        <div class="mini">x &nbsp;⟶&nbsp; ⚙️ &nbsp;⟶&nbsp; f(x)</div>
       </div>
+      <svg class="mach" viewBox="0 0 250 170" aria-hidden="true">
+        <line x1="0" y1="138" x2="250" y2="138" stroke="#5b6478" stroke-width="10" stroke-linecap="round"/>
+        <line class="belt-move" x1="4" y1="138" x2="246" y2="138" stroke="#c9ced8" stroke-width="3" stroke-dasharray="12 12"/>
+        <g class="toyIn"><rect x="8" y="112" width="30" height="22" rx="5" fill="#ffc629" stroke="#1d2433" stroke-width="2.5"/><text x="23" y="128" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="14" fill="#1d2433">3</text></g>
+        <g class="toyOut"><text x="160" y="132" font-size="24">🧸</text></g>
+        <rect x="78" y="40" width="96" height="92" rx="12" fill="#2457c5" stroke="#1d2433" stroke-width="3"/>
+        <rect x="70" y="30" width="112" height="18" rx="6" fill="#e5483b" stroke="#1d2433" stroke-width="3"/>
+        <rect x="90" y="58" width="72" height="30" rx="6" fill="#16241b" stroke="#0d1510" stroke-width="2"/>
+        <text x="126" y="79" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="16" fill="#7dffaf">2x+1</text>
+        <circle cx="104" cy="110" r="7" fill="#ffc629" stroke="#1d2433" stroke-width="2"/><circle cx="126" cy="110" r="7" fill="#1f9254" stroke="#1d2433" stroke-width="2"/><circle cx="148" cy="110" r="7" fill="#e5483b" stroke="#1d2433" stroke-width="2"/>
+        <g class="gear" ><circle cx="200" cy="30" r="16" fill="none" stroke="#5b6478" stroke-width="7" stroke-dasharray="6 4"/><circle cx="200" cy="30" r="6" fill="#5b6478"/></g>
+        <g class="gear r"><circle cx="224" cy="56" r="11" fill="none" stroke="#e0a400" stroke-width="6" stroke-dasharray="5 4"/><circle cx="224" cy="56" r="4" fill="#e0a400"/></g>
+      </svg>
     </div>
+    <div class="rank" id="rank"></div>
+    <div class="floorT">La chaîne de montage</div>
+    <div class="line" id="stations"></div>
+    <button class="memo-btn" id="memoBtn"><span class="ic">📖</span><span><b>Le manuel de l'usine</b><small>Rappel de cours : image, antécédent, fonction linéaire ou affine, coefficients, représentation graphique</small></span></button>
+  </section>
 
-    <!-- EXERCISE SCREEN -->
-    <div class="screen" id="S_ex">
-      <div class="ex-top">
-        <span class="ex-badge" id="badge">—</span>
-        <span class="ex-score">Score : <span id="scLbl">0 / 0</span></span>
+  <section id="play" class="hidden">
+    <div class="hud"><div class="segs" id="segs" aria-hidden="true"></div><div class="streak" id="streak"></div></div>
+    <div class="panel">
+      <div class="qhead"><span id="qnum">Pièce 1</span><span class="lab" id="qtag">—</span></div>
+      <div class="boss"><div class="av" id="av">👷</div><div class="memo" id="bubble" aria-live="polite"></div></div>
+      <div id="work"></div>
+      <div id="helpZone"></div>
+      <div id="actZone">
+        <div class="actions"><button class="ghost-btn" id="helpBtn">💡 Astuce du chef d'atelier</button><button class="go" id="goBtn">Valider ✓</button></div>
+        <div class="hintline" id="hintline" aria-live="polite"></div>
       </div>
-      <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-      <div id="zone"></div>
-      <div class="fb" id="fb"></div>
-      <div class="controls" id="nxt" style="display:none">
-        <button class="btn btn-blue" onclick="nxtQ()">Question suivante →</button>
-      </div>
+      <div id="fbZone"></div>
     </div>
+  </section>
 
-    <!-- RESULTS SCREEN -->
-    <div class="screen" id="S_res">
-      <h1>Résultats</h1>
-      <div class="rc" id="rCirc"><div class="rp" id="rPct">—</div></div>
-      <p id="rMsg" class="sub"></p>
-      <div class="rs" id="rSub"></div>
-      <div class="controls" style="margin-top:24px;">
-        <button class="btn btn-blue" id="retryBtn" onclick="">🔁 Recommencer</button>
-        <button class="btn btn-ghost" onclick="showMenu()">☰ Menu</button>
-      </div>
+  <section id="end" class="hidden">
+    <div class="ticket">
+      <h2>Contrôle qualité de la série</h2>
+      <div class="sub" id="rsub"></div>
+      <div class="toys"><span>🧸</span><span>🚂</span><span>🤖</span></div>
+      <p class="endmsg" id="endMsg"></p>
+      <ul class="rlist" id="recap"></ul>
+      <div class="rtot"><span>Pièces conformes</span><span id="rtot"></span></div>
+      <div class="endbtns"><button class="ghost-btn" id="otherBtn">↩ Chaîne de montage</button><button class="go" id="againBtn">Nouvelle série</button></div>
     </div>
-  </div>
-</div>
+  </section>
+</main>
+<canvas id="confetti"></canvas>
+<div id="modalZone"></div>
 
 <script>
-const $ = id => document.getElementById(id);
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const rnz=(a,b)=>{ let v=0; while(v===0) v=rnd(a,b); return v; };
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const range=n=>[...Array(n).keys()];
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null}}
+const KEY='mel-ex-3eme_ch9_exerciseur1';
+const themeBtn=$('#themeBtn');
+function paintTheme(){ themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+themeBtn.onclick=()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; store('mathenlarge-theme',t); paintTheme(); };
+paintTheme();
 
-/* =============== HELPERS =============== */
-function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
-function rnz(a,b){let v=0;while(v===0)v=rnd(a,b);return v;}
-function pm(n){return n>=0?'+'+n:String(n);}
+/* ---------- nombres ---------- */
+const gcd=(a,b)=>{ a=Math.abs(a); b=Math.abs(b); while(b){[a,b]=[b,a%b];} return a; };
+const sg=n=>n<0?'−'+(-n):String(n);
+const par=n=>n<0?`(${sg(n)})`:String(n);
+// lecture d'une réponse : entier, décimal (virgule/point) ou fraction a/b → {n,d} exact
+function parseQ(s){
+  s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-').replace(',', '.');
+  let m=s.match(/^([+-]?\d+)\/([+-]?\d+)$/); if(m){ const n=+m[1], d=+m[2]; if(d===0) return null; return red(n,d); }
+  m=s.match(/^([+-]?)(\d*)\.?(\d*)$/); if(!m||(m[2]===''&&m[3]==='')) return null;
+  const d=10**m[3].length; const n=parseInt((m[2]||'0')+m[3],10)*(m[1]==='-'?-1:1); return red(n,d);
+}
+function red(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(n,d)||1; return {n:n/g,d:d/g}; }
+const eqQ=(p,q)=>!!p&&!!q&&p.n*q.d===q.n*p.d;
+const isInt=(p,v)=>!!p&&p.d===1&&p.n===v;
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const qHTML=q=>q.d===1?sg(q.n):(q.n<0?'−':'')+fr(Math.abs(q.n),q.d);
+const xi='<i>x</i>';
+// écriture d'une fonction affine : a = {n,d}, b entier, ordre 'ab' (ax + b) ou 'ba' (b + ax)
+function aTerm(a,abs){ const n=abs?Math.abs(a.n):a.n;
+  if(a.d===1) return n===1?xi:n===-1?'−'+xi:sg(n)+xi;
+  return (n<0?'−':'')+fr(Math.abs(n),a.d)+xi; }
+function expr(a,b,order){
+  if(order==='ba'&&b!==0) return `${sg(b)} ${a.n<0?'−':'+'} ${aTerm(a,true)}`;
+  return aTerm(a)+(b?` ${b>0?'+':'−'} ${Math.abs(b)}`:'');
+}
+const fx=(nm,a,b,order)=>`<i>${nm}</i>(${xi}) = ${expr(typeof a==='number'?{n:a,d:1}:a,b,order)}`;
+const ruleTxt=(a,b)=>expr({n:a,d:1},b,'ab');
 
-function fstr(a,b,fname){
-  // Returns HTML string representing a·x + b with colors
-  const fn=fname||'f';
-  let expr='';
-  if(a===1) expr='<span class="coef"><i>x</i></span>';
-  else if(a===-1) expr='<span class="coef">−<i>x</i></span>';
-  else expr=`<span class="coef">${a}<i>x</i></span>`;
-  if(b!==0){
-    if(b>0) expr+=` + <span class="cst">${b}</span>`;
-    else expr+=` − <span class="cst">${Math.abs(b)}</span>`;
-  }
-  return `<span class="fn">${fn}(<i>x</i>)</span> = ${expr}`;
+/* ---------- graphique SVG ---------- */
+const R=6, U=24, O=170;
+const X=v=>O+v*U, Y=v=>O-v*U;
+function gridSVG(inner){
+  let g='';
+  for(let k=-R;k<=R;k++){ g+=`<line class="g" x1="${X(k)}" y1="${Y(-R)}" x2="${X(k)}" y2="${Y(R)}"/><line class="g" x1="${X(-R)}" y1="${Y(k)}" x2="${X(R)}" y2="${Y(k)}"/>`; }
+  g+=`<line class="ax" x1="${X(-R)-6}" y1="${O}" x2="${X(R)+8}" y2="${O}"/><line class="ax" x1="${O}" y1="${Y(-R)+6}" x2="${O}" y2="${Y(R)-8}"/>`;
+  g+=`<path d="M${X(R)+10} ${O} l-8 -4 v8z M${O} ${Y(R)-10} l-4 8 h8z" fill="var(--axis)"/>`;
+  for(let k=-R;k<=R;k++){ if(!k) continue; g+=`<text class="lb" x="${X(k)}" y="${O+14}" text-anchor="middle">${sg(k)}</text><text class="lb" x="${O-6}" y="${Y(k)+3.5}" text-anchor="end">${sg(k)}</text>`; }
+  g+=`<text class="lb" x="${O-6}" y="${O+14}" text-anchor="end">0</text><text class="lb" x="${X(R)+6}" y="${O-8}" font-style="italic">x</text>`;
+  return `<svg class="graph" viewBox="0 0 340 340" role="img" aria-label="Repère du plan">${g}${inner||''}</svg>`;
+}
+function lineSVG(a,b,cls){ // segment visible dans la fenêtre
+  const pts=[]; const L=R+.4;
+  [[-L,a*-L+b],[L,a*L+b]].forEach(()=>{});
+  const xs=[-L,L], c=[];
+  xs.forEach(x=>{ const y=a*x+b; if(Math.abs(y)<=L) c.push([x,y]); });
+  [-L,L].forEach(y=>{ if(a!==0){ const x=(y-b)/a; if(Math.abs(x)<=L) c.push([x,y]); } });
+  c.sort((p,q)=>p[0]-q[0]);
+  if(c.length<2) return '';
+  const p=c[0], q=c[c.length-1];
+  return `<line class="${cls||'cv'}" x1="${X(p[0]).toFixed(1)}" y1="${Y(p[1]).toFixed(1)}" x2="${X(q[0]).toFixed(1)}" y2="${Y(q[1]).toFixed(1)}"/>`;
+}
+function svgPoint(svg,e){ const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const m=svg.getScreenCTM(); if(!m) return {x:0,y:0}; const r=pt.matrixTransform(m.inverse()); return {x:(r.x-O)/U, y:(O-r.y)/U}; }
+
+/* =================================================================
+   LES 5 STATIONS (mêmes compétences que l'ancien exerciseur)
+   ================================================================= */
+const BOSSES=['👷','👷‍♀️','🧑‍🔧','👩‍🔧','🤖'];
+const NM=['f','g','h','k'];
+
+/* ---- 1. Plan de la machine : linéaire/affine, a et b ---- */
+function qPlan(i){
+  const kind=pick(['ab','ab','ba','lin','lin','frac','x']);
+  let a,b,order='ab';
+  if(kind==='ab'){ a={n:rnz(-7,7),d:1}; b=rnz(-9,9); }
+  else if(kind==='ba'){ a={n:rnz(-6,6),d:1}; b=rnz(1,9); order='ba'; }
+  else if(kind==='lin'){ a={n:rnz(-8,8),d:1}; b=0; }
+  else if(kind==='frac'){ a=red(pick([1,-1,3,-3,1,-1]),pick([2,2,4,3])); b=Math.random()<.4?0:rnz(-6,6); }
+  else { a={n:pick([1,-1]),d:1}; b=Math.random()<.5?0:rnz(-6,6); }
+  const nm=pick(NM), lin=b===0;
+  const q={kind:'plan',key:'p'+a.n+'/'+a.d+','+b+order,tag:'Plan de la machine',recap:`${fx(nm,a,b,order)} : ${lin?'linéaire':'affine'}, a = ${qHTML(a)}, b = ${sg(b)}`};
+  let typ=null;
+  q.bubble=`Voici le plan d'une machine. Est-elle <b>linéaire</b> ? Et quels sont ses réglages <b><i>a</i></b> (coefficient directeur) et <b><i>b</i></b> (ordonnée à l'origine) dans l'écriture ${xi} ↦ <i>a</i>${xi} + <i>b</i> ?`;
+  q.render=w=>{ w.innerHTML=`<div class="zone"><div class="fx">${fx(nm,a,b,order)}</div>
+    <div class="choice"><button data-t="lin">Linéaire</button><button data-t="aff">Affine non linéaire</button></div>
+    <div class="ab"><label><i>a</i> =<input class="ans" id="ia" inputmode="text" autocomplete="off" aria-label="coefficient a"></label><label><i>b</i> =<input class="ans" id="ib" inputmode="text" autocomplete="off" aria-label="ordonnée à l'origine b"></label></div>
+    <div class="gtip">Fraction acceptée (ex. 1/2), signe « - » pour un nombre négatif.</div></div>`;
+    $$('#work .choice button').forEach(btn=>btn.onclick=()=>{ if(q.locked) return; typ=btn.dataset.t; $$('#work .choice button').forEach(x=>x.classList.toggle('sel',x===btn)); }); };
+  q.check=()=>{
+    if(!typ) return {invalid:'Choisis d\'abord : linéaire ou affine non linéaire ?'};
+    const pa=parseQ($('#ia').value), pb=parseQ($('#ib').value);
+    if(!pa||!pb) return {invalid:'Écris les valeurs de a et de b (b peut valoir 0).'};
+    const okT=(typ==='lin')===lin, okA=eqQ(pa,a), okB=isInt(pb,b);
+    $('#ia').className='ans '+(okA?'ok':'ko'); $('#ib').className='ans '+(okB?'ok':'ko');
+    const r={ok:okT&&okA&&okB,given:`${typ==='lin'?'linéaire':'affine'}, a = ${qHTML(pa)}, b = ${qHTML(pb)}`,expected:`${lin?'linéaire':'affine'}, a = ${qHTML(a)}, b = ${sg(b)}`};
+    if(eqQ(pa,{n:b,d:1})&&isInt(pb,a.n)&&a.d===1&&!okA) r.diag=`Tu as inversé <i>a</i> et <i>b</i> : <i>a</i> est le nombre <b>qui multiplie</b> ${xi}, <i>b</i> est le nombre <b>seul</b>.`;
+    else if(!okA&&order==='ba') r.diag=`Attention à l'ordre : ${fx(nm,a,b,order)} s'écrit aussi ${fx(nm,a,b,'ab')}. Le coefficient de ${xi} garde son signe.`;
+    else if(!okA&&eqQ(pa,{n:-a.n,d:a.d})) r.diag=`Le signe de <i>a</i> est faux : regarde le signe devant ${xi}.`;
+    else if(!okA&&Math.abs(a.n)===1&&a.d===1) r.diag=`${a.n===1?xi+' = 1'+xi:'−'+xi+' = −1'+xi} : le coefficient vaut ${sg(a.n)}.`;
+    else if(!okB&&b===0) r.diag=`Il n'y a pas de nombre seul : <i>b</i> = 0.`;
+    else if(!okB&&isInt(pb,-b)) r.diag=`Le signe de <i>b</i> est faux : « ${b<0?'− '+(-b):'+ '+b} » donne <i>b</i> = ${sg(b)}.`;
+    else if(!okT) r.diag = lin ? `Il n'y a pas de terme constant (<i>b</i> = 0) : la fonction est <b>linéaire</b>.` : `Il y a un terme constant (<i>b</i> = ${sg(b)} ≠ 0) : la fonction est affine <b>mais pas linéaire</b>.`;
+    r.steps=[`On écrit ${fx(nm,a,b,'ab')} sous la forme <i>a</i>${xi} + <i>b</i>.`,`<i>a</i> = ${qHTML(a)} (le nombre qui multiplie ${xi}) et <i>b</i> = ${sg(b)} (le nombre seul).`,lin?'<i>b</i> = 0 : fonction <b>linéaire</b> (c\'est une fonction affine particulière).':'<i>b</i> ≠ 0 : fonction affine <b>non linéaire</b>.'];
+    return r; };
+  q.aid=()=>`<div class="ht">Le plan type</div>Toute fonction affine s'écrit <i>f</i>(${xi}) = <i>a</i>${xi} + <i>b</i>. Si <i>b</i> = 0, c'est une fonction <b>linéaire</b> : <i>f</i>(${xi}) = <i>a</i>${xi}.${order==='ba'?' Ici, commence par réécrire l\'expression dans l\'ordre « a'+xi+' + b ».':''}`;
+  q.reveal=()=>{ $$('#work .choice button').forEach(x=>x.classList.toggle('good',(x.dataset.t==='lin')===lin)); $('#ia').value=a.d===1?a.n:a.n+'/'+a.d; $('#ib').value=b; $('#ia').className=$('#ib').className='ans ok'; typ=lin?'lin':'aff'; };
+  q.testWrong=()=>{ typ=lin?'aff':'lin'; };
+  q.testRight=()=>{ typ=lin?'lin':'aff'; $('#ia').value=a.d===1?a.n:a.n+'/'+a.d; $('#ib').value=b; };
+  return q;
 }
 
-function feval(a,b,x){return a*x+b;}
-
-function fracStr(num,den){
-  if(den===1) return String(num);
-  if(den===-1) return String(-num);
-  const sign=den<0?-1:1;
-  const n=sign*num, d=sign*den;
-  return `<span class="math-frac"><span class="num">${n}</span><span class="bar"></span><span class="den">${d}</span></span>`;
+/* ---- 2. La machine tourne : calculer des images (méthode de la leçon : expression → on substitue → on calcule → résultat) ---- */
+const pv=s=>parseQ(String(s).replace(/[()]/g,''));
+function substHTML(a,b,order,box){ // a entier : expression où x est remplacé par box
+  const t=a===1?box:a===-1?'−'+box:`${sg(a)} × ${box}`;
+  if(order==='ba'&&b!==0) return `${sg(b)} ${a<0?'−':'+'} ${Math.abs(a)===1?box:`${Math.abs(a)} × ${box}`}`;
+  return t+(b?` ${b>0?'+':'−'} ${Math.abs(b)}`:'');
 }
-
-function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;}
-
-/* =============== STATE =============== */
-let lv,qs,qi,sc,cq;
-
-const LVNAMES=['','Type de fonction','Calcul d\'image','Calcul d\'antécédent','Lecture graphique','Tracer une fonction','Coefficient et ordonnée'];
-
-/* =============== GENERATORS =============== */
-function genL1(){
-  const q=[];
-  for(let i=0;i<8;i++){
-    const linear=(Math.random()<0.5);
-    const a=rnz(-6,6);
-    const b=linear?0:rnz(-8,8);
-    const fname=['f','g','h','k'][rnd(0,3)];
-    q.push({a,b,fname,isLinear:linear});
+function calcLines(nm,a,b,order,x){ const y=a*x+b, ax=a*x;
+  const mid=b===0?null:(order==='ba'?`${sg(b)} ${a*x<0?'−':'+'} ${Math.abs(ax)}`:`${sg(ax)} ${b>0?'+':'−'} ${Math.abs(b)}`);
+  return [`On substitue : <i>${nm}</i>(${sg(x)}) = ${substHTML(a,b,order,par(x))}`].concat(mid?[`On calcule : <i>${nm}</i>(${sg(x)}) = ${mid}`]:[]).concat([`Résultat : <i>${nm}</i>(${sg(x)}) = <b>${sg(y)}</b>`]); }
+function qImg(i){
+  const a=rnz(-5,5), b=Math.random()<.35?0:rnz(-8,8), nm=pick(NM), order=Math.random()<.25&&b?'ba':'ab';
+  const f=x=>a*x+b; const table=i===3||i===6;
+  const q={kind:'img',tag:'Calcul d\'images'};
+  const calc=x=>`<i>${nm}</i>(${sg(x)}) = ${substHTML(a,b,order,par(x))} = ${sg(f(x))}`;
+  if(!table){
+    const x=rnd(-6,6); q.key='i'+a+b+x; q.recap=`image de ${sg(x)} : ${calc(x)}`;
+    q.bubble=`On place le nombre <b>${sg(x)}</b> dans la machine <i>${nm}</i>. Quel nombre sort ? Calcule l'<b>image</b> de ${sg(x)} par <i>${nm}</i> : écris d'abord le nombre de départ dans la parenthèse, puis remplace ${xi}.`;
+    q.render=w=>{ w.innerHTML=`<div class="zone"><div class="machine"><div class="slotIn">Entrée<span class="token">${sg(x)}</span></div><div class="box" id="box"><span class="gr">⚙️</span><div class="nm">Machine ${nm}</div><div class="rule">${xi} ↦ ${expr({n:a,d:1},b,order)}</div></div><div class="slotOut">Sortie<span class="token" id="outTok">?</span></div></div>
+      <div class="sheet2"><div class="ln"><span class="tg">Expression</span><span>${fx(nm,a,b,order)}</span></div>
+      <div class="ln"><span class="tg">On substitue</span><span><i>${nm}</i>(<input class="ans s" id="p0" inputmode="text" autocomplete="off" aria-label="nombre de départ">) = ${substHTML(a,b,order,'<input class="ans s" id="s0" inputmode="text" autocomplete="off" aria-label="x remplacé">')}</span></div>
+      <div class="ln"><span class="tg">Résultat</span><span><i>${nm}</i>(${sg(x)}) = <input class="ans" id="i0" inputmode="text" autocomplete="off" aria-label="Image"></span></div></div>
+      <div class="gtip">Un nombre négatif s'écrit entre parenthèses : par exemple 2 × (−3).</div></div>`; };
+    q.check=()=>{ const p=pv($('#p0').value), s=pv($('#s0').value), v=pv($('#i0').value);
+      if(!p) return {invalid:'Commence par la parenthèse : quel est le nombre de départ ?'};
+      if(!s) return {invalid:`Remplace ${'x'} par le nombre de départ dans l'expression.`};
+      if(!v) return {invalid:'Écris le résultat.'};
+      const okP=isInt(p,x), okS=isInt(s,x), ok=isInt(v,f(x));
+      $('#p0').className='ans s '+(okP?'ok':'ko'); $('#s0').className='ans s '+(okS?'ok':'ko'); $('#i0').className='ans '+(ok?'ok':'ko');
+      if(ok){ $('#box').classList.add('run'); $('#outTok').textContent=sg(f(x)); }
+      const r={ok,given:qHTML(v),expected:sg(f(x))};
+      const note=(!okP||!okS)?` Attention : dans la parenthèse et à la place de ${xi}, on écrit le nombre de départ ${sg(x)}.`:(x<0&&!/\(/.test($('#s0').value)&&Math.abs(a)!==1?` Sur ta copie, écris ${par(x)} entre parenthèses.`:'');
+      if(!ok){ if(!okP&&isInt(p,f(x))) r.diag=`Dans la parenthèse, on met le nombre de <b>départ</b> (${sg(x)}), pas le résultat.`;
+        else if(isInt(v,-f(x))) r.diag='Erreur de signe : attention à la règle des signes dans le produit.';
+        else if(isInt(v,a+x+b)) r.diag=`Tu as additionné : ${sg(a)}${xi} veut dire ${sg(a)} <b>×</b> ${xi}.`;
+        else if(isInt(v,a*(x+b))) r.diag='Priorité des opérations : on multiplie d\'abord, puis on ajoute.';
+        else if(isInt(v,a*x)&&b) r.diag=`Tu as oublié le ${b>0?'+':'−'} ${Math.abs(b)}.`;
+        else r.diag=`Recalcule ${substHTML(a,b,order,par(x))}.`;
+        if(note) r.diag+=note; }
+      r.steps=[`Expression : ${fx(nm,a,b,order)}`].concat(calcLines(nm,a,b,order,x));
+      r.msg=`${calc(x)} : l'image de ${sg(x)} par <i>${nm}</i> est ${sg(f(x))}.${note}`; return r; };
+    q.aid=()=>`<div class="ht">Méthode</div>1. On part de l'expression. 2. On remplace ${xi} par ${par(x)}. 3. On calcule (multiplication d'abord).`;
+    q.reveal=()=>{ $('#p0').value=sg(x); $('#s0').value=par(x); $('#i0').value=sg(f(x)); ['p0','s0'].forEach(k=>$('#'+k).className='ans s ok'); $('#i0').className='ans ok'; $('#outTok').textContent=sg(f(x)); };
+    q.testWrong=()=>{ $('#p0').value=sg(x); $('#s0').value=sg(x); $('#i0').value=f(x)+1; };
+  } else {
+    const xs=shuffle(range(13).map(k=>k-6)).slice(0,3).sort((p,q)=>p-q);
+    q.key='t'+a+b+xs; q.recap=`Tableau de ${nm} : ${xs.map(x=>`${nm}(${sg(x)}) = ${sg(f(x))}`).join(' ; ')}`;
+    q.bubble=`Contrôle de production : complète le <b>tableau de valeurs</b> de la machine <i>${nm}</i> (ligne du haut : ${xi} ; ligne du bas : les images).`;
+    q.render=w=>{ w.innerHTML=`<div class="zone"><div class="fx">${fx(nm,a,b,order)}</div><table class="tbl"><tr><th>${xi}</th>${xs.map(x=>`<td>${sg(x)}</td>`).join('')}</tr><tr><th><i>${nm}</i>(${xi})</th>${xs.map((x,k)=>`<td><input class="ans" id="t${k}" inputmode="text" autocomplete="off" aria-label="image de ${x}"></td>`).join('')}</tr></table></div>`; };
+    q.check=()=>{ const vs=xs.map((x,k)=>pv($('#t'+k).value)); if(vs.some(v=>!v)) return {invalid:'Remplis les trois cases du tableau.'};
+      let bad=[]; xs.forEach((x,k)=>{ const ok=isInt(vs[k],f(x)); $('#t'+k).className='ans '+(ok?'ok':'ko'); if(!ok) bad.push(x); });
+      const r={ok:!bad.length,given:vs.map(qHTML).join(' ; '),expected:xs.map(x=>sg(f(x))).join(' ; ')};
+      if(bad.length) r.diag=`Revois ${bad.map(x=>`<i>${nm}</i>(${sg(x)})`).join(' et ')}.`;
+      r.steps=xs.map(calc); return r; };
+    q.aid=()=>`<div class="ht">Méthode</div>Chaque case est une image : on remplace ${xi} par le nombre du dessus. Exemple : ${calc(xs[0])}.`;
+    q.reveal=()=>{ xs.forEach((x,k)=>{ $('#t'+k).value=f(x); $('#t'+k).className='ans ok'; }); };
   }
   return q;
 }
 
-function genL2(){
-  const q=[];
-  for(let i=0;i<7;i++){
-    const a=rnz(-5,5);
-    const b=(Math.random()<0.5)?0:rnz(-8,8);
-    const x=rnd(-6,6);
-    const fname=['f','g','h'][rnd(0,2)];
-    q.push({a,b,x,fname,img:feval(a,b,x)});
-  }
+/* ---- 3. Marche arrière : antécédent (méthode des flèches de la leçon) ---- */
+function parseOp(s,kind){ // kind 'add' : renvoie le nombre ajouté (±n) ; kind 'div' : renvoie le diviseur
+  s=String(s).trim().replace(/\s/g,'').replace(/−/g,'-').replace(/[()]/g,'');
+  if(kind==='add'){ const m=s.match(/^([+-])?(\d+)$/); if(!m) return null; return (m[1]==='-'?-1:1)*+m[2]; }
+  const m=s.match(/^(?:÷|:|\/)?([+-]?\d+)$/); if(!m) return null; return +m[1];
+}
+function qAnt(i){
+  const a=rnz(-5,5), b=i<2?0:rnz(-9,9), x0=rnz(-6,6), k=a*x0+b, nm=pick(NM);
+  const q={kind:'ant',key:'a'+a+b+x0,tag:'Antécédent',recap:`antécédent de ${sg(k)} par ${nm} (${xi} ↦ ${ruleTxt(a,b)}) : ${sg(x0)}`};
+  const lhs=ruleTxt(a,b), aT=aTerm({n:a,d:1});
+  q.bubble=`Une pièce <b>${sg(k)}</b> est sortie de la machine <i>${nm}</i>. Quel nombre avait-on mis à l'entrée ? Trouve l'<b>antécédent</b> de ${sg(k)} : on résout l'équation ${lhs} = ${sg(k)} avec la <b>méthode des flèches</b>.`;
+  q.render=w=>{ w.innerHTML=`<div class="zone"><div class="fx">${fx(nm,a,b,'ab')}</div>
+    <div class="arrows">
+      <div class="eqline"><span class="L">${lhs}</span><span class="E">=</span><span class="R">${sg(k)}</span></div>
+      ${b?`<div class="opline"><span class="L"><span class="arr">↓</span><input class="ans op" id="o1" inputmode="text" autocomplete="off" aria-label="opération à gauche"></span><span class="E"></span><span class="R"><span class="arr">↓</span><span class="mirror" id="m1">…</span></span></div>
+      <div class="eqline"><span class="L">${aT}</span><span class="E">=</span><span class="R"><input class="ans" id="s1" inputmode="text" autocomplete="off" aria-label="membre de droite après la première étape"></span></div>`:''}
+      <div class="opline"><span class="L"><span class="arr">↓</span><span class="divs">÷</span><input class="ans op" id="o2" inputmode="text" autocomplete="off" aria-label="diviseur"></span><span class="E"></span><span class="R"><span class="arr">↓</span><span class="mirror" id="m2">÷ …</span></span></div>
+      <div class="eqline"><span class="L">${xi}</span><span class="E">=</span><span class="R"><input class="ans" id="s2" inputmode="text" autocomplete="off" aria-label="Antécédent"></span></div>
+    </div><div class="gtip">On fait la même opération des deux côtés du signe « = ». Écris l'opération sous la flèche (ex : −5 ou +7, puis le diviseur).</div></div>`;
+    const o1=$('#o1'), o2=$('#o2');
+    if(o1) o1.addEventListener('input',()=>{ $('#m1').textContent=o1.value.trim()||'…'; });
+    o2.addEventListener('input',()=>{ $('#m2').textContent='÷ '+(o2.value.trim()?(/^[-−]/.test(o2.value.trim())?'('+o2.value.trim()+')':o2.value.trim()):'…'); }); };
+  q.check=()=>{ const op1=b?parseOp($('#o1').value,'add'):-b, v1=b?pv($('#s1').value):{n:k,d:1}, op2=parseOp($('#o2').value,'div'), v2=pv($('#s2').value);
+    if(b&&op1===null) return {invalid:`Écris l'opération qui enlève le ${b>0?'+':'−'} ${Math.abs(b)} (sous la flèche).`};
+    if(b&&!v1) return {invalid:`Écris le membre de droite : ${aT} = … ?`};
+    if(op2===null) return {invalid:'Écris le nombre par lequel on divise.'};
+    if(!v2) return {invalid:'Écris la valeur de x.'};
+    const okO1=op1===-b, ok1=isInt(v1,k-b), okO2=op2===a, ok2=isInt(v2,x0);
+    if(b){ $('#o1').className='ans op '+(okO1?'ok':'ko'); $('#s1').className='ans '+(ok1?'ok':'ko'); }
+    $('#o2').className='ans op '+(okO2?'ok':'ko'); $('#s2').className='ans '+(ok2?'ok':'ko');
+    const r={ok:ok2,given:qHTML(v2),expected:sg(x0)};
+    const sig=[]; if(b&&!okO1) sig.push(`pour annuler « ${b>0?'+ '+b:'− '+(-b)} », on fait ${b>0?'−':'+'}${Math.abs(b)} des deux côtés`); if(b&&!ok1) sig.push(`${sg(k)} ${b>0?'−':'+'} ${Math.abs(b)} = ${sg(k-b)}`); if(!okO2) sig.push(`on divise par ${sg(a)}, le nombre qui multiplie ${xi}`);
+    if(!ok2){ if(isInt(v2,(k-b)*a)) r.diag=`Pour annuler « ${sg(a)} × ${xi} », on <b>divise</b> par ${sg(a)} des deux côtés (on ne multiplie pas).`;
+      else if(isInt(v2,-x0)) r.diag='Erreur de signe dans la division : regarde le signe de chaque nombre.';
+      else if(b&&isInt(v2,(k+b)/a)) r.diag=`Première flèche : pour enlever « ${b>0?'+ '+b:'− '+(-b)} », on fait l'opération <b>inverse</b> : ${b>0?'−':'+'}${Math.abs(b)}.`;
+      else r.diag=sig.length?'Revois : '+sig.join(' ; ')+'.':`Calcule ${sg(k-b)} ÷ ${par(a)}.`; }
+    r.steps=[`${lhs} = ${sg(k)}`].concat(b?[`On fait ${b>0?'−':'+'}${Math.abs(b)} des deux côtés : ${aT} = ${sg(k-b)}`]:[]).concat([`On divise par ${sg(a)} des deux côtés : ${xi} = ${sg(k-b)} ÷ ${par(a)} = <b>${sg(x0)}</b>`,`Vérification : <i>${nm}</i>(${sg(x0)}) = ${sg(a)} × ${par(x0)}${b?` ${b>0?'+':'−'} ${Math.abs(b)}`:''} = ${sg(k)} ✓`]);
+    r.msg=`L'antécédent de ${sg(k)} par <i>${nm}</i> est ${xi} = ${sg(x0)}. Vérification : <i>${nm}</i>(${sg(x0)}) = ${sg(a)} × ${par(x0)}${b?` ${b>0?'+':'−'} ${Math.abs(b)}`:''} = ${sg(k)} ✓${ok2&&sig.length?`<br>Attention en route : ${sig.join(' ; ')}.`:''}`; return r; };
+  q.aid=()=>`<div class="ht">La méthode des flèches</div>${b?`D'abord on enlève le « ${b>0?'+ '+b:'− '+(-b)} » : on fait ${b>0?'−':'+'}${Math.abs(b)} des deux côtés. Puis `:''}on divise les deux côtés par ${sg(a)}, le nombre qui multiplie ${xi}.`;
+  q.reveal=()=>{ if(b){ $('#o1').value=(b>0?'−':'+')+Math.abs(b); $('#m1').textContent=$('#o1').value; $('#s1').value=sg(k-b); $('#o1').className='ans op ok'; $('#s1').className='ans ok'; } $('#o2').value=sg(a); $('#m2').textContent='÷ '+par(a); $('#o2').className='ans op ok'; $('#s2').value=sg(x0); $('#s2').className='ans ok'; };
+  q.testWrong=()=>{ if(b){ $('#o1').value=sg(b); $('#s1').value=k+b; } $('#o2').value=sg(a); $('#s2').value=x0+1; };
   return q;
 }
 
-function genL3(){
-  const q=[];
-  for(let i=0;i<6;i++){
-    // Always use integer x so solution is always a clean integer
-    const a=rnz(-4,4);
-    const b=(Math.random()<0.5)?0:rnz(-6,6);
-    const x=rnz(-5,5); // avoid x=0 (too trivial)
-    const k=feval(a,b,x);
-    const fname=['f','g','h'][rnd(0,2)];
-    q.push({a,b,k,x,fname});
+/* ---- 4. Écran de contrôle : lecture graphique ---- */
+function qRead(i){
+  let a,b,x0,y0,type; do{ a=pick([-3,-2,-1,1,2,3]); b=rnd(-3,3); x0=rnd(-5,5); y0=a*x0+b; type=Math.random()<.5?'img':'ant'; }while(Math.abs(y0)>5);
+  const nm=pick(NM); let cx=x0===0?1:0;
+  const vis=x=>Math.abs(a*x+b)<=R&&Math.abs(x)<=R;
+  if(!vis(cx)) cx=x0+(vis(x0+1)?1:-1);
+  const q={kind:'read',key:'r'+a+b+x0+type,tag:'Lecture graphique',recap:type==='img'?`lecture : ${nm}(${sg(x0)}) = ${sg(y0)}`:`lecture : antécédent de ${sg(y0)} par ${nm} = ${sg(x0)}`};
+  q.bubble = type==='img' ? `Sur l'écran, la droite représente la machine <i>${nm}</i>. Lis l'<b>image de ${sg(x0)}</b> : déplace le chariot jaune pour t'aider.` : `Sur l'écran, la droite représente la machine <i>${nm}</i>. Lis l'<b>antécédent de ${sg(y0)}</b> : déplace le chariot jaune pour t'aider.`;
+  const lab=()=>{ const xl=[5,4,3,2,1,-1,-2,-3,-4,-5].find(x=>Math.abs(a*x+b)<=5&&Math.abs(a*x+b)>=1); return xl===undefined?'':`<text class="nm" x="${X(xl)+8}" y="${Y(a*xl+b)+(a>0?16:-8)}">courbe de ${nm}</text>`; };
+  function draw(){ const y=a*cx+b;
+    $('#gr').innerHTML=gridSVG(`${lineSVG(a,b)}<line class="proj" x1="${X(cx)}" y1="${O}" x2="${X(cx)}" y2="${Y(y)}"/><line class="proj" x1="${O}" y1="${Y(y)}" x2="${X(cx)}" y2="${Y(y)}"/>${lab()}<rect class="hit" x="0" y="0" width="340" height="340"/><circle class="cur" cx="${X(cx)}" cy="${Y(y)}" r="9"/>`);
+    const svg=$('#gr svg'); let drag=false;
+    const mv=e=>{ const p=svgPoint(svg,e); let nx=Math.round(p.x); nx=Math.max(-R,Math.min(R,nx)); if(vis(nx)&&nx!==cx&&!q.locked){ cx=nx; draw(); } };
+    svg.addEventListener('pointerdown',e=>{ drag=true; try{svg.setPointerCapture(e.pointerId);}catch(_){} mv(e); });
+    svg.addEventListener('pointermove',e=>{ if(drag) mv(e); });
+    svg.addEventListener('pointerup',()=>drag=false);
   }
+  q.render=w=>{ w.innerHTML=`<div class="zone"><div id="gr"></div><div class="gtip">Fais glisser le doigt (ou la souris) sur l'écran : le chariot suit la droite.</div>
+    <div class="row" style="margin-top:10px"><span>${type==='img'?`<i>${nm}</i>(${sg(x0)}) =`:`antécédent de ${sg(y0)} :`}</span><input class="ans" id="r0" inputmode="text" autocomplete="off" aria-label="Réponse"></div></div>`; draw(); };
+  q.check=()=>{ const v=parseQ($('#r0').value); if(!v) return {invalid:'Écris le nombre lu.'};
+    const want=type==='img'?y0:x0, other=type==='img'?x0:y0; const ok=isInt(v,want); $('#r0').className='ans '+(ok?'ok':'ko');
+    const r={ok,given:qHTML(v),expected:sg(want)};
+    if(!ok&&isInt(v,other)) r.diag = type==='img' ? `Tu as répondu par l'abscisse. L'image se lit sur l'<b>axe vertical</b> (des ordonnées).` : `Tu as répondu par l'ordonnée. L'antécédent se lit sur l'<b>axe horizontal</b> (des abscisses).`;
+    else if(!ok&&isInt(v,-want)) r.diag='Regarde bien de quel côté de 0 tu te trouves : le signe est faux.';
+    r.steps = type==='img' ? [`On part de ${sg(x0)} sur l'axe des abscisses, on monte (ou descend) jusqu'à la droite,`,`puis on lit l'ordonnée : <i>${nm}</i>(${sg(x0)}) = <b>${sg(y0)}</b>.`] : [`On part de ${sg(y0)} sur l'axe des ordonnées, on va horizontalement jusqu'à la droite,`,`puis on lit l'abscisse : l'antécédent est <b>${sg(x0)}</b>.`];
+    return r; };
+  q.aid=()=>type==='img'?`<div class="ht">Lire une image</div>Image = ordonnée. Place le chariot à l'abscisse ${sg(x0)}, puis lis la hauteur du point sur l'axe vertical.`:`<div class="ht">Lire un antécédent</div>Antécédent = abscisse. Déplace le chariot jusqu'à ce que la ligne horizontale passe par ${sg(y0)}, puis lis l'axe horizontal.`;
+  q.reveal=()=>{ cx=x0; draw(); $('#r0').value=type==='img'?y0:x0; $('#r0').className='ans ok'; };
   return q;
 }
 
-function genL4(){
-  const q=[];
-  const SAFE=GRANGE-1; // values must be within -5..5 to be readable on the graph
-  for(let i=0;i<6;i++){
-    let a,b,fname,type,xVal,yVal,attempts=0;
-    do {
-      a=rnz(-3,3);
-      b=(Math.random()<0.5)?0:rnd(-3,3);
-      fname=['f','g','h'][rnd(0,2)];
-      type=(Math.random()<0.5)?'image':'antecedent';
-      if(type==='image'){
-        // Pick xVal such that f(xVal) stays within range
-        xVal=rnd(-SAFE,SAFE);
-        yVal=feval(a,b,xVal);
-      } else {
-        // Pick yVal first (integer, within range), derive xVal
-        // yVal = a*x + b → x = (yVal-b)/a
-        yVal=rnd(-SAFE,SAFE);
-        const xExact=(yVal-b)/a;
-        xVal=Math.round(xExact);
-        // Recalculate yVal to ensure it's exact on the function
-        yVal=feval(a,b,xVal);
-      }
-      attempts++;
-      // Ensure both values are within the displayable range and x-domain
-    } while(
-      (Math.abs(yVal)>SAFE || Math.abs(xVal)>SAFE || !Number.isInteger(xVal) || !Number.isInteger(yVal))
-      && attempts<50
-    );
-    if(attempts>=50){
-      // Fallback: simple safe values
-      a=1;b=0;type='image';xVal=rnd(-3,3);yVal=xVal;
-    }
-    q.push({a,b,fname,type,xVal,yVal});
+/* ---- 5. Le traceur : représenter une fonction affine ---- */
+function qPlot(i){
+  const a=pick([-3,-2,-1,1,2,3]), b=i<2?0:rnd(-3,3), nm=pick(NM);
+  const q={kind:'plot',key:'d'+a+b,tag:'Tracer',recap:`droite de ${nm}(${xi}) = ${ruleTxt(a,b)}`};
+  const P=[]; let showOk=false;
+  q.bubble=`Programme le traceur : représente ${fx(nm,a,b,'ab')}. Méthode : place l'<b>ordonnée à l'origine</b> (0 ; ${sg(b)}), puis avance de 1 vers la droite et ${a>0?'monte':'descends'} de ${Math.abs(a)} (<i>a</i> = ${sg(a)}). La droite se trace toute seule.`;
+  function draw(){
+    let inner='';
+    if(P.length===2&&(P[0][0]!==P[1][0])){ const s=(P[1][1]-P[0][1])/(P[1][0]-P[0][0]); inner+=lineSVG(s,P[0][1]-s*P[0][0],'cv'); }
+    if(showOk) inner+=lineSVG(a,b,'ok');
+    if(showOk&&Math.abs(b)<=R&&Math.abs(a+b)<=R) inner+=`<path d="M${X(0)} ${Y(b)} H${X(1)} V${Y(a+b)}" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="6 4"/>`;
+    inner+=`<rect class="hit" x="0" y="0" width="340" height="340"/>`;
+    P.forEach(p=>{ inner+=`<circle class="pt${showOk&&a*p[0]+b===p[1]?' good':''}" cx="${X(p[0])}" cy="${Y(p[1])}" r="7"/>`; });
+    $('#gr').innerHTML=gridSVG(inner);
+    $('#ptl').innerHTML=P.length?P.map(p=>`(${sg(p[0])} ; ${sg(p[1])})`).join(' et '):'aucun point placé';
+    const svg=$('#gr svg');
+    svg.addEventListener('pointerdown',e=>{ if(q.locked) return; const p=svgPoint(svg,e); const x=Math.round(p.x), y=Math.round(p.y);
+      if(Math.abs(x)>R||Math.abs(y)>R||Math.hypot(p.x-x,p.y-y)>.45) return;
+      const k=P.findIndex(t=>t[0]===x&&t[1]===y); if(k>=0) P.splice(k,1); else { if(P.length>=2) P.shift(); P.push([x,y]); } draw(); });
   }
+  q.render=w=>{ w.innerHTML=`<div class="zone"><div class="fx" style="font-size:1.3rem">${fx(nm,a,b,'ab')}</div><div id="gr"></div><div class="gtip">Touche un croisement du quadrillage pour placer un point (touche-le encore pour l'enlever).<br>Points : <b id="ptl"></b></div></div>`; draw(); };
+  q.check=()=>{ if(P.length<2) return {invalid:'Place deux points.'};
+    const bad=P.filter(p=>a*p[0]+b!==p[1]); const r={ok:!bad.length,given:P.map(p=>`(${sg(p[0])} ; ${sg(p[1])})`).join(' et '),expected:`deux points de la droite, par ex. (0 ; ${sg(b)}) et (1 ; ${sg(a+b)})`};
+    if(bad.length) r.diag=bad.map(p=>`Le point (${sg(p[0])} ; ${sg(p[1])}) n'est pas sur la droite : ${nm}(${sg(p[0])}) = ${sg(a*p[0]+b)}, pas ${sg(p[1])}.`).join('<br>');
+    const byM=P.some(p=>p[0]===0&&p[1]===b)&&P.some(p=>p[0]===1&&p[1]===a+b);
+    if(!bad.length&&!byM) r.msg=`Droite correcte ! La méthode du cours est plus rapide : on part de (0 ; ${sg(b)}), on avance de 1 et on ${a>0?'monte':'descend'} de ${Math.abs(a)} → (1 ; ${sg(a+b)}).`;
+    else if(!bad.length) r.msg=`Départ en (0 ; ${sg(b)}), +1 en abscisse, ${a>0?'+':'−'}${Math.abs(a)} en ordonnée → (1 ; ${sg(a+b)}).`;
+    if(bad.length&&P.some(p=>p[0]===0&&p[1]!==b)) r.diag+=`<br>Le point de départ est l'ordonnée à l'origine : (0 ; ${sg(b)}).`;
+    if(bad.length&&P.some(p=>p[0]===1&&p[1]===b-a)) r.diag+=`<br>Attention au sens : <i>a</i> = ${sg(a)}, on ${a>0?'monte':'descend'}.`;
+    const ex=[-1,0,1,2].filter(x=>Math.abs(a*x+b)<=R).slice(0,2);
+    r.steps=[`<i>b</i> = ${sg(b)} → départ en (0 ; ${sg(b)}).`,`+1 en abscisse, ${a>0?'monter':'descendre'} de ${Math.abs(a)} (<i>a</i> = ${sg(a)}) → point (1 ; ${sg(a+b)}).`,`On relie les deux points : la droite (en vert).`];
+    if(b===0) r.steps.push('Fonction linéaire : la droite passe par l\'origine (0 ; 0).');
+    return r; };
+  q.aid=()=>`<div class="ht">Méthode — tracer la droite</div>1. Placer l'ordonnée à l'origine (0 ; ${sg(b)})${b===0?' : c\'est l\'origine O':''}. 2. Avancer d'1 unité vers la droite. 3. ${a>0?'Monter':'Descendre'} de ${Math.abs(a)}. 4. Relier les deux points.`;
+  q.reveal=()=>{ showOk=true; draw(); };
+  q.testRight=()=>{ P.length=0; P.push([0,b],[1,a+b]); draw(); };
+  q.testWrong=()=>{ P.length=0; P.push([0,b+1>R?b-1:b+1],[1,a+b+1>R?a+b-1:a+b+1]); draw(); };
   return q;
 }
 
-function genL5(){
-  const q=[];
-  for(let i=0;i<4;i++){
-    const a=rnz(-3,3);
-    const b=(Math.random()<0.5)?0:rnd(-4,4);
-    const fname=['f','g','h'][rnd(0,2)];
-    q.push({a,b,fname});
-  }
-  return q;
+const MODES={
+  plan:{name:'Le plan de la machine',lcd:'x ↦ ax + b',desc:'Linéaire ou affine ? Trouver les réglages a et b',gen:qPlan},
+  img:{name:'La machine tourne',lcd:'f(3) = ?',desc:'Calculer des images et remplir un tableau de valeurs',gen:qImg},
+  ant:{name:'Marche arrière',lcd:'f(?) = 7',desc:'Retrouver l\'antécédent d\'un nombre',gen:qAnt},
+  read:{name:'L\'écran de contrôle',lcd:'📈 lecture',desc:'Lire une image ou un antécédent sur la courbe',gen:qRead},
+  plot:{name:'Le traceur',lcd:'✏️ 2 points',desc:'Placer deux points et tracer la droite',gen:qPlot}
+};
+const ORDER=['plan','img','ant','read','plot'];
+const RANKS=[[0,'🔩','Apprenti mécanicien'],[3,'🔧','Technicien'],[6,'⚙️','Chef d\'atelier'],[10,'🏭','Directeur d\'usine'],[15,'🏆','Génie des fonctions']];
+function bests(){ try{ return JSON.parse(store(KEY)||'{}')||{}; }catch(e){ return {}; } }
+function paintHome(){
+  const B=bests(), tot=ORDER.reduce((s,k)=>s+(B[k]||0),0); let ri=0; RANKS.forEach((r,k)=>{ if(tot>=r[0]) ri=k; }); const Rk=RANKS[ri],N=RANKS[ri+1];
+  $('#rank').innerHTML=`<div class="badge">${Rk[1]}</div><div style="flex:1"><b>${Rk[2]}</b><small>${tot} voyant${tot>1?'s':''} allumé${tot>1?'s':''} sur 15${N?` · encore ${N[0]-tot} pour devenir « ${N[2]} »`:' · niveau maximal !'}</small><div class="gauge"><i style="width:${tot/15*100}%"></i></div></div>`;
+  $('#stations').innerHTML=ORDER.map((k,i)=>{ const m=MODES[k], s=B[k]||0; return `<button class="st" data-m="${k}"><span class="lcd">${m.lcd}</span><span class="tx"><small>Station ${i+1}</small><b>${m.name}</b><span>${m.desc}</span></span><span class="lamps" aria-label="${s} voyant(s) sur 3">${[0,1,2].map(j=>`<i class="${j<s?'on':''}"></i>`).join('')}</span></button>`; }).join('');
+  $$('.st').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
 
-function genL6(){
-  const q=[];
-  // Générer 8 questions variées avec différents types de fonctions
-  for(let i=0;i<8;i++){
-    const type = rnd(0,5);
-    let a, b, fname, displayForm;
-    fname=['f','g','h','k'][rnd(0,3)];
-    
-    switch(type){
-      case 0: // Forme standard: ax + b
-        a=rnz(-7,7);
-        b=rnz(-9,9);
-        displayForm='standard';
-        break;
-      case 1: // Fonction linéaire (b=0)
-        a=rnz(-6,6);
-        b=0;
-        displayForm='linear';
-        break;
-      case 2: // Forme avec fraction pour a
-        const num=rnz(-5,5);
-        const den=rnz(2,5);
-        a=num/den;
-        b=rnz(-6,6);
-        displayForm='frac';
-        break;
-      case 3: // Forme développée: ax - b (pour montrer b négatif)
-        a=rnz(-5,5);
-        b=rnz(-8,-1); // b négatif
-        displayForm='standard';
-        break;
-      case 4: // Grand coefficient
-        a=rnz(-10,-7) || rnz(7,10);
-        b=rnz(-12,12);
-        displayForm='standard';
-        break;
-      case 5: // Forme mixte
-        a=rnd(0,1) ? rnz(-4,4) : rnz(-3,3)/2;
-        b=rnz(-7,7);
-        displayForm='mixed';
-        break;
-    }
-    
-    q.push({a,b,fname,displayForm});
-  }
-  return q;
+/* ---------- moteur ---------- */
+let S=null, cur=null, locked=false;
+function show(id){ ['home','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); $('#backBtn').classList.toggle('hidden',id==='home');
+  if(id==='home'){ $('#topTitle').innerHTML='L\'Usine à fonctions<small>3ème · Fonctions affines et linéaires</small>'; paintHome(); } window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); }
+function start(mode){ const N=8; S={mode,N,i:0,results:[],streak:0,best:0,keys:new Set()};
+  $('#segs').innerHTML=range(N).map(()=>'<i class="seg"></i>').join(''); $('#streak').textContent='';
+  $('#topTitle').innerHTML=MODES[mode].name+'<small>L\'Usine à fonctions</small>'; show('play'); ask(); }
+function ask(){
+  let q,g=0; do{ q=MODES[S.mode].gen(S.i); g++; }while(S.keys.has(q.key)&&g<25);
+  S.keys.add(q.key); cur=q; cur.tries=0; cur.helped=false; locked=false; q.locked=false;
+  $$('.seg').forEach((s,k)=>s.classList.toggle('cur',k===S.i));
+  $('#qnum').textContent=`Pièce ${S.i+1} / ${S.N}`; $('#qtag').textContent=q.tag; $('#av').textContent=pick(BOSSES);
+  $('#bubble').innerHTML=`<span class="who">Ordre de fabrication</span>${q.bubble}`;
+  $('#fbZone').innerHTML=''; $('#helpZone').innerHTML=''; $('#hintline').textContent=''; $('#actZone').classList.remove('hidden');
+  q.render($('#work'));
+  const first=$('#work input'); if(first&&!matchMedia('(pointer:coarse)').matches) setTimeout(()=>first.focus({preventScroll:true}),80);
 }
-
-/* =============== RENDERERS =============== */
-// L1 — type de fonction
-function renderL1(q){
-  $('zone').innerHTML=`
-    <p class="question-label">Observe la fonction suivante. Est-ce une fonction <strong>linéaire</strong> ou <strong>affine</strong> ?</p>
-    <div class="math-block"><div class="math-display">${fstr(q.a,q.b,q.fname)}</div></div>
-    <div class="choice-row">
-      <button class="choice-btn" onclick="checkL1(this,'linéaire')">Linéaire</button>
-      <button class="choice-btn" onclick="checkL1(this,'affine')">Affine</button>
-    </div>
-  `;
+function submit(){
+  if(locked||!cur) return;
+  const r=cur.check();
+  if(r.invalid){ const h=$('#hintline'); h.textContent=r.invalid; h.classList.remove('wiggle'); void h.offsetWidth; h.classList.add('wiggle'); return; }
+  $('#hintline').textContent='';
+  const nextTxt=S.i===S.N-1?'Voir le contrôle qualité':'Pièce suivante →';
+  if(r.ok){ const st=cur.tries===0?'ok':'ok2'; record(st,r);
+    $('#fbZone').innerHTML=`<div class="fb ok" role="status"><div class="fbh"><span class="ic">✓</span>${pick(['Pièce conforme !','La machine ronronne !','Contrôle qualité : OK !','Bien réglé !','Production parfaite !'])}${st==='ok2'?' (au 2ᵉ essai)':''}</div>${r.msg?`<div class="diag">${r.msg}</div>`:''}<button class="go next" id="nextBtn">${nextTxt}</button></div>`; burst(); }
+  else { cur.tries++;
+    if(cur.tries===1){ $('#fbZone').innerHTML=`<div class="fb soft" role="status"><div class="fbh"><span class="ic">!</span>Pièce à retoucher…</div>${r.diag?`<div class="diag">${r.diag}</div>`:''}${cur.aid?`<div class="help">${cur.aid()}</div>`:''}<div class="diag" style="color:var(--ink2)">Corrige puis valide à nouveau.</div></div>`; $('#fbZone').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'}); return; }
+    record('ko',r); cur.reveal&&cur.reveal();
+    $('#fbZone').innerHTML=`<div class="fb ko" role="status"><div class="fbh"><span class="ic">✗</span>La correction du chef d'atelier</div>${r.diag?`<div class="diag">${r.diag}</div>`:''}${r.steps?`<ul class="steps">${r.steps.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}<button class="go next" id="nextBtn">${nextTxt}</button></div>`; }
+  locked=true; cur.locked=true; $('#actZone').classList.add('hidden');
+  $$('#work input').forEach(x=>x.disabled=true); $$('#work button').forEach(x=>x.disabled=true);
+  $('#nextBtn').onclick=next; setTimeout(()=>{ const nb=$('#nextBtn'); if(!nb) return; nb.focus({preventScroll:true}); $('#fbZone').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'}); },60);
 }
-
-function checkL1(btn,choice){
-  const q=cq;
-  const correct=q.isLinear?'linéaire':'affine';
-  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
-  if(choice===correct){
-    btn.classList.add('ok');
-    const exp=q.isLinear?
-      `Une fonction linéaire est de la forme <i>f</i>(<i>x</i>) = <i>a</i>·<i>x</i>, sans terme constant. Ici <i>b</i> = 0.`:
-      `Une fonction affine est de la forme <i>f</i>(<i>x</i>) = <i>a</i>·<i>x</i> + <i>b</i> avec <i>b</i> ≠ 0.`;
-    finish(true,`Correct ! ${exp}`);
-  } else {
-    btn.classList.add('err');
-    document.querySelectorAll('.choice-btn').forEach(b=>{if(b.textContent.trim()===correct)b.classList.add('ok');});
-    const exp=q.isLinear?
-      `Cette fonction est <strong>linéaire</strong> car <i>b</i> = 0 : <i>f</i>(<i>x</i>) = ${q.a}<i>x</i>.`:
-      `Cette fonction est <strong>affine</strong> car <i>b</i> = ${q.b} ≠ 0.`;
-    finish(false,`${exp}`);
-  }
-}
-
-// L2 — image
-function renderL2(q){
-  $('zone').innerHTML=`
-    <p class="question-label">Calcule l'image de <strong>${q.x}</strong> par <strong>${q.fname}</strong>.</p>
-    <div class="math-block"><div class="math-display">${fstr(q.a,q.b,q.fname)}</div></div>
-    <p style="font-size:0.88em;color:var(--text-l);text-align:center;margin-bottom:6px;">Tu peux écrire le détail du calcul ou directement le résultat.</p>
-    <div id="l2fields">
-      <div class="math-display" style="font-size:1.25em;margin:14px 0;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
-        <span><span class="fn">${q.fname}</span>(<input type="text" class="ans-input" id="inX" placeholder="?" style="width:66px;font-size:0.85em;" />)</span>
-        <span>&nbsp;=&nbsp;</span>
-        <input type="text" class="ans-input" id="inCalc" placeholder="calcul ou résultat" style="width:220px;font-size:0.85em;" />
-      </div>
-    </div>
-    <div class="controls">
-      <button class="btn btn-green" id="btnVerif" onclick="checkL2()">✓ Vérifier</button>
-    </div>
-  `;
-  bindL2Enter();
-  $('inX').focus();
-}
-
-function bindL2Enter(){
-  $('zone').querySelectorAll('.ans-input').forEach(inp=>{
-    inp.addEventListener('keydown',e=>{if(e.key==='Enter') $('btnVerif').click();});
-  });
-}
-
-function safeEval(expr){
-  try {
-    let s = expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.').replace(/\s/g,'');
-    if(!/^[-\d\.\+\*\/\(\)]+$/.test(s)) return NaN;
-    if(s.includes('=')) s = s.split('=').pop();
-    // eslint-disable-next-line no-new-func
-    return Function('"use strict"; return (' + s + ')')();
-  } catch(e){ return NaN; }
-}
-
-function isExpressionNotNumber(raw){
-  // Returns true if the input looks like an expression (contains operators other than a leading minus)
-  const s = raw.replace(/\s/g,'').replace(/^-/,''); // strip leading minus
-  return /[+\-\*\/×÷]/.test(s);
-}
-
-function checkL2(){
-  const q=cq;
-
-  // --- Phase 1 ---
-  if(!cq._l2phase2){
-    let xOk = false, calcOk = false;
-
-    // Check x field
-    const xv = parseFloat($('inX').value.replace(',','.'));
-    if(xv !== q.x){
-      $('inX').classList.add('err'); $('inX').classList.remove('ok');
-    } else {
-      $('inX').classList.add('ok'); $('inX').classList.remove('err');
-      $('inX').disabled = true;
-      xOk = true;
-    }
-
-    // Check calc field
-    const calcRaw = $('inCalc').value.trim();
-    const evaluated = safeEval(calcRaw);
-    const isDirectNumber = !isExpressionNotNumber(calcRaw);
-
-    // Does the field evaluate to / equal the correct answer?
-    let calcValueOk = false;
-    if(Math.abs(evaluated - q.img) < 0.001) calcValueOk = true;
-    if(!calcValueOk && Math.abs(parseFloat(calcRaw.replace(',','.')) - q.img) < 0.001) calcValueOk = true;
-
-    if(!calcValueOk){
-      $('inCalc').classList.add('err'); $('inCalc').classList.remove('ok');
-      // Show error feedback but don't finish
-      let expl = `${q.a===1?'':q.a===-1?'−':q.a}×${q.x}`;
-      if(q.b>0) expl += ` + ${q.b}`; else if(q.b<0) expl += ` − ${Math.abs(q.b)}`;
-      expl += ` = ${q.img}`;
-      if(xOk){
-        // Only show calc error
-        const fb=$('fb');
-        fb.className='fb bad';
-        fb.innerHTML=`❌ Le détail ou le résultat n'est pas correct. Rappel : <i>${q.fname}(${q.x})</i> = ${expl}`;
-      } else {
-        const fb=$('fb');
-        fb.className='fb bad';
-        fb.innerHTML=`❌ Vérifie la valeur dans la parenthèse et le calcul.`;
-      }
-      return;
-    }
-
-    // calc field is correct
-    $('inCalc').classList.add('ok'); $('inCalc').classList.remove('err');
-
-    if(!xOk) return; // x still wrong, wait
-
-    // Both x and calc are correct.
-    if(isDirectNumber){
-      // User gave a plain number → done immediately
-      $('inCalc').disabled = true;
-      finish(true, `Correct ! <i>${q.fname}(${q.x})</i> = ${q.img}`);
-    } else {
-      // User gave an expression → lock it and ask for the final result
-      $('inCalc').disabled = true;
-      cq._l2phase2 = true;
-
-      // Append the "= ?" final result row
-      const fields = $('l2fields');
-      const row = document.createElement('div');
-      row.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0;';
-      row.innerHTML=`
-        <span style="font-family:'Crimson Pro',serif;font-style:italic;font-size:1.35em;color:var(--text-l);">= </span>
-        <input type="text" class="ans-input" id="inResult" placeholder="résultat ?" style="width:130px;font-size:0.9em;" autofocus />
-      `;
-      fields.appendChild(row);
-
-      // Update hint text
-      const hint = $('zone').querySelector('p[style]');
-      if(hint) hint.innerHTML = '✅ Bon calcul ! Maintenant donne le <strong>résultat final</strong>.';
-      if(hint) hint.style.color='var(--green)';
-
-      // Rebind enter key on the new input
-      $('inResult').addEventListener('keydown',e=>{if(e.key==='Enter') $('btnVerif').click();});
-      $('inResult').focus();
-    }
-    return;
-  }
-
-  // --- Phase 2 : user just needs to give the final numeric result ---
-  const resultRaw = $('inResult') ? $('inResult').value.trim() : '';
-  const resultVal = parseFloat(resultRaw.replace(',','.'));
-  if(Math.abs(resultVal - q.img) < 0.001){
-    $('inResult').classList.add('ok'); $('inResult').classList.remove('err');
-    $('inResult').disabled = true;
-    finish(true, `Correct ! <i>${q.fname}(${q.x})</i> = ${q.img}`);
-  } else {
-    $('inResult').classList.add('err'); $('inResult').classList.remove('ok');
-    const fb=$('fb');
-    fb.className='fb bad';
-    fb.innerHTML=`❌ Pas tout à fait. Le résultat final est <strong>${q.img}</strong>.`;
-  }
-}
-
-// L3 — antécédent (step by step with arrows)
-function renderL3(q){
-  // We solve a·x + b = k  →  (if b≠0) a·x = k - b  →  (if a≠1) x = (k-b)/a
-  const rhs1 = q.k - q.b;
-
-  $('zone').innerHTML=`
-    <p class="question-label">
-      Détermine l'antécédent de <strong>${q.k}</strong> par <strong>${q.fname}</strong>.<br>
-      <span class="light">Résous l'équation étape par étape.</span>
-    </p>
-    <div class="math-block"><div class="math-display">${fstr(q.a,q.b,q.fname)}</div></div>
-
-    <div class="arrows-container" id="arrowZone">
-      <!-- Step 0: write full equation -->
-      <div class="equation-step-item">
-        <input type="text" class="step-input" id="eq0" placeholder="Écrire l'équation complète" style="width:290px;">
-      </div>
-
-      ${q.b!==0?`
-      <div class="arrow-section">
-        <svg class="arrow-svg" viewBox="0 0 460 80" xmlns="http://www.w3.org/2000/svg">
-          <defs><marker id="ah1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#7c3aed"/></marker></defs>
-          <path d="M110 15 Q80 40 110 65" stroke="#7c3aed" stroke-width="2.5" fill="none" marker-end="url(#ah1)"/>
-          <path d="M350 15 Q380 40 350 65" stroke="#7c3aed" stroke-width="2.5" fill="none" marker-end="url(#ah1)"/>
-        </svg>
-        <input type="text" class="op-input" id="op1L" placeholder="opération" style="left:6%;top:50%;">
-        <input type="text" class="op-input" id="op1R" placeholder="opération" style="right:6%;top:50%;">
-      </div>
-      <div class="equation-step-item">
-        <input type="text" class="step-input" id="eq1" placeholder="Équation après 1ère étape">
-      </div>
-      `:''}
-
-      ${q.a!==1?`
-      <div class="arrow-section">
-        <svg class="arrow-svg" viewBox="0 0 460 80" xmlns="http://www.w3.org/2000/svg">
-          <defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#7c3aed"/></marker></defs>
-          <path d="M110 15 Q80 40 110 65" stroke="#7c3aed" stroke-width="2.5" fill="none" marker-end="url(#ah2)"/>
-          <path d="M350 15 Q380 40 350 65" stroke="#7c3aed" stroke-width="2.5" fill="none" marker-end="url(#ah2)"/>
-        </svg>
-        <input type="text" class="op-input" id="op2L" placeholder="opération" style="left:6%;top:50%;">
-        <input type="text" class="op-input" id="op2R" placeholder="opération" style="right:6%;top:50%;">
-      </div>
-      `:''}
-
-      <div class="equation-step-item" style="margin-top:4px">
-        <div class="equation-line"><i>x</i> = <input type="text" class="sol-input" id="solInp" placeholder="?"></div>
-      </div>
-    </div>
-    <div class="controls">
-      <button class="btn btn-green" onclick="checkL3()">✓ Vérifier</button>
-    </div>
-  `;
-  document.querySelectorAll('#arrowZone .step-input, #arrowZone .op-input, #arrowZone .sol-input').forEach(el=>{
-    el.addEventListener('keydown',e=>{if(e.key==='Enter')checkL3();});
-  });
-  $('eq0').focus();
-  cq._rhs1=rhs1;
-}
-
-function norm(s){return s.replace(/\s/g,'').replace(/−/g,'-').replace(/÷/g,'/').replace(/×/g,'*');}
-
-function checkL3(){
-  const q=cq;
-  let ok=true;
-  const rhs1=q._rhs1;
-
-  function fieldOk(id, accepted){
-    const el=$(id);
-    if(!el) return true;
-    const v=norm(el.value);
-    const hit = accepted.some(a => {
-      const an=norm(a);
-      return v===an || v.includes(an) || an.includes(v);
-    });
-    if(hit){el.classList.add('ok');el.classList.remove('err');el.disabled=true;}
-    else{el.classList.add('err');el.classList.remove('ok');ok=false;}
-    return hit;
-  }
-
-  // eq0: full equation f(x)=k OR ax+b=k
-  // Build many acceptable variants
-  const aStr = q.a===1?'x': q.a===-1?'-x': `${q.a}x`;
-  const eq0variants = [
-    `${q.fname}(x)=${q.k}`,
-    `${aStr}${q.b>0?'+'+q.b:q.b<0?q.b:''}=${q.k}`,
-    `${q.a}x${q.b>0?'+'+q.b:q.b<0?q.b:''}=${q.k}`,
-    q.b===0 ? `${aStr}=${q.k}` : null,
-    q.b===0 ? `${q.a}x=${q.k}` : null,
-  ].filter(Boolean);
-  fieldOk('eq0', eq0variants);
-
-  if(q.b!==0){
-    // op1: remove b — accept ±|b| on both sides
-    const opVal = q.b>0 ? [`-${q.b}`,`−${q.b}`] : [`+${Math.abs(q.b)}`];
-    fieldOk('op1L', opVal);
-    fieldOk('op1R', opVal);
-
-    // eq1: a·x = rhs1
-    const rhs1Str = String(rhs1);
-    const eq1variants = [
-      `${aStr}=${rhs1}`,
-      `${q.a}x=${rhs1}`,
-      `${q.a}*x=${rhs1}`,
-    ].filter(Boolean);
-    fieldOk('eq1', eq1variants);
-  }
-
-  if(q.a!==1){
-    // op2: divide by a (even if a=-1)
-    // Accept: /a, ÷a, :a, ×(1/a), ×(-1) when a=-1
-    const op2variants = [
-      `/${q.a}`, `÷${q.a}`, `:${q.a}`, `/${q.a}`,
-      `*${q.a===(-1)?'-1':1/q.a}`,
-    ];
-    if(q.a===-1) op2variants.push('*-1','×-1','÷-1','/-1',':-1','×(-1)');
-    fieldOk('op2L', op2variants);
-    fieldOk('op2R', op2variants);
-  }
-
-  // solution
-  const solv=parseFloat($('solInp').value.replace(',','.'));
-  if(Math.abs(solv-q.x)<0.001){$('solInp').classList.add('ok');$('solInp').classList.remove('err');$('solInp').disabled=true;}
-  else{$('solInp').classList.add('err');$('solInp').classList.remove('ok');ok=false;}
-
-  if(ok) finish(true,`Bravo ! L'antécédent de ${q.k} par ${q.fname} est <i>x</i> = ${q.x}`);
-  else finish(false,`Vérifie toutes les étapes. Solution : <i>x</i> = ${q.x}`);
-}
-
-/* ---- L4 — Graph reading ---- */
-const GSIZE=480;
-const GPAD=50;
-const GRANGE=6; // -6 to 6
-
-function drawGrid(ctx,size,pad,range){
-  const step=(size-2*pad)/(2*range);
-  ctx.clearRect(0,0,size,size);
-
-  // Background
-  ctx.fillStyle='#f8fafc';
-  ctx.fillRect(0,0,size,size);
-
-  // Grid
-  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1;
-  for(let v=-range;v<=range;v++){
-    const px=pad+((v+range)/(2*range))*(size-2*pad);
-    ctx.beginPath();ctx.moveTo(px,pad);ctx.lineTo(px,size-pad);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(pad,px);ctx.lineTo(size-pad,px);ctx.stroke();
-  }
-
-  // Axes
-  ctx.strokeStyle='#94a3b8';ctx.lineWidth=2;
-  const mx=pad+range*step, my=pad+range*step;
-  ctx.beginPath();ctx.moveTo(pad,my);ctx.lineTo(size-pad,my);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(mx,pad);ctx.lineTo(mx,size-pad);ctx.stroke();
-
-  // Arrows
-  ctx.fillStyle='#94a3b8';
-  ctx.beginPath();ctx.moveTo(size-pad,my);ctx.lineTo(size-pad-8,my-5);ctx.lineTo(size-pad-8,my+5);ctx.fill();
-  ctx.beginPath();ctx.moveTo(mx,pad);ctx.lineTo(mx-5,pad+8);ctx.lineTo(mx+5,pad+8);ctx.fill();
-
-  // Labels
-  ctx.fillStyle='#64748b';ctx.font=`${Math.round(step*0.4)}px DM Sans`;ctx.textAlign='center';ctx.textBaseline='top';
-  for(let v=-range;v<=range;v++){
-    if(v===0)continue;
-    const px=pad+((v+range)/(2*range))*(size-2*pad);
-    const py=pad+range*step;
-    ctx.fillText(v,px,py+5);
-  }
-  ctx.textAlign='right';ctx.textBaseline='middle';
-  for(let v=-range;v<=range;v++){
-    if(v===0)continue;
-    const py=pad+((range-v)/(2*range))*(size-2*pad);
-    const px=pad+range*step;
-    ctx.fillText(v,px-5,py);
-  }
-  ctx.fillStyle='#1e293b';ctx.textAlign='right';ctx.textBaseline='top';
-  ctx.fillText('x',size-pad+12,my+4);
-  ctx.fillStyle='#1e293b';ctx.textAlign='left';ctx.textBaseline='top';
-  ctx.fillText('y',mx+5,pad-16);
-}
-
-function toCanvas(v,size,pad,range){
-  // v in math coords → canvas pixel
-  return pad + ((v+range)/(2*range))*(size-2*pad);
-}
-function fromCanvas(px,size,pad,range){
-  return (px-pad)/(size-2*pad)*(2*range)-range;
-}
-
-function drawLine(ctx,a,b,size,pad,range,color,width){
-  ctx.strokeStyle=color||'#1d4ed8';ctx.lineWidth=width||2.5;
-  // clip to range
-  const xmin=-range, xmax=range;
-  const y0=a*xmin+b, y1=a*xmax+b;
-  ctx.beginPath();
-  ctx.moveTo(toCanvas(xmin,size,pad,range),toCanvas(-y0,size,pad,range));
-  ctx.lineTo(toCanvas(xmax,size,pad,range),toCanvas(-y1,size,pad,range));
-  ctx.stroke();
-}
-
-function renderL4(q){
-  const size=Math.min(GSIZE,window.innerWidth-60);
-  const pad=GPAD;
-  const range=GRANGE;
-
-  const isImg=(q.type==='image');
-  const question=isImg
-    ? `Lis l'image de <strong>${q.xVal}</strong> par <i>${q.fname}</i> sur le graphique.`
-    : `Lis l'antécédent de <strong>${q.yVal}</strong> par <i>${q.fname}</i> sur le graphique.`;
-
-  $('zone').innerHTML=`
-    <p class="question-label" style="margin-bottom:10px;">${question}</p>
-    <div class="graph-wrap" style="max-width:${size}px;"><canvas id="gc4" width="${size}" height="${size}"></canvas></div>
-    <div class="read-row">
-      <div class="read-item">
-        <div class="read-label">${isImg
-          ? `<i>${q.fname}(${q.xVal})</i> = `
-          : `<i>x</i> tel que <i>${q.fname}(<i>x</i>) = ${q.yVal}</i> :`
-        }</div>
-        <input type="text" class="read-input" id="readAns" placeholder="?">
-      </div>
-    </div>
-    <div class="controls">
-      <button class="btn btn-green" onclick="checkL4()">✓ Vérifier</button>
-    </div>
-  `;
-
-  const canvas=$('gc4');
-  const ctx=canvas.getContext('2d');
-  drawGrid(ctx,size,pad,range);
-  drawLine(ctx,q.a,q.b,size,pad,range,'#1d4ed8',2.5);
-
-  // Draw dashed helper lines
-  if(isImg){
-    const px=toCanvas(q.xVal,size,pad,range);
-    const py=toCanvas(-q.yVal,size,pad,range);
-    const ax=toCanvas(0,size,pad,range);
-    const ay=toCanvas(0,size,pad,range);
-    ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(234,88,12,0.6)';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(px,ay);ctx.lineTo(px,py);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(ax,py);ctx.lineTo(px,py);ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle='#ea580c';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();
-  } else {
-    const px=toCanvas(q.xVal,size,pad,range);
-    const py=toCanvas(-q.yVal,size,pad,range);
-    const ax=toCanvas(0,size,pad,range);
-    const ay=toCanvas(0,size,pad,range);
-    ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(124,58,237,0.6)';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(px,ay);ctx.lineTo(px,py);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(ax,py);ctx.lineTo(px,py);ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle='#7c3aed';ctx.beginPath();ctx.arc(px,py,5,0,Math.PI*2);ctx.fill();
-  }
-
-  $('readAns').addEventListener('keydown',e=>{if(e.key==='Enter')checkL4();});
-  $('readAns').focus();
-}
-
-function checkL4(){
-  const q=cq;
-  const ans=parseFloat($('readAns').value.replace(',','.'));
-  const correct=q.type==='image'?q.yVal:q.xVal;
-  if(ans===correct){
-    $('readAns').classList.add('ok');
-    finish(true,q.type==='image'
-      ?`Correct ! <i>${q.fname}(${q.xVal})</i> = ${q.yVal}`
-      :`Correct ! L'antécédent de ${q.yVal} est <i>x</i> = ${q.xVal}`);
-  } else {
-    $('readAns').classList.add('err');
-    finish(false,q.type==='image'
-      ?`La bonne réponse est <i>${q.fname}(${q.xVal})</i> = ${q.yVal}`
-      :`La bonne réponse est <i>x</i> = ${q.xVal}`);
-  }
-}
-
-/* ---- L5 — Draw function ---- */
-let drawState={};
-
-function renderL5(q){
-  const size=Math.min(GSIZE,window.innerWidth-60);
-  const pad=GPAD;
-  const range=GRANGE;
-
-  $('zone').innerHTML=`
-    <p class="question-label">Trace la droite représentant la fonction :</p>
-    <div class="math-block" style="margin-bottom:12px;"><div class="math-display">${fstr(q.a,q.b,q.fname)}</div></div>
-    <p class="draw-hint">Clique (ou appuie) sur <strong>deux points</strong> appartenant à la droite pour la tracer.</p>
-    <div class="draw-canvas-wrap" style="max-width:${size}px;" id="dcWrap">
-      <canvas id="drawCanvas" width="${size}" height="${size}"></canvas>
-    </div>
-    <div class="controls" style="margin-top:14px;">
-      <button class="btn btn-ghost" onclick="resetDraw()">🗑 Effacer</button>
-      <button class="btn btn-green" id="checkDrawBtn" onclick="checkL5()" disabled>✓ Vérifier</button>
-    </div>
-  `;
-
-  drawState={a:q.a,b:q.b,size,pad,range,points:[]};
-
-  const canvas=$('drawCanvas');
-  const ctx=canvas.getContext('2d');
-  drawGrid(ctx,size,pad,range);
-
-  function getCanvasPos(e){
-    const rect=canvas.getBoundingClientRect();
-    const scaleX=size/rect.width;
-    const scaleY=size/rect.height;
-    let rawCx,rawCy;
-    if(e.touches){
-      rawCx=(e.touches[0].clientX-rect.left)*scaleX;
-      rawCy=(e.touches[0].clientY-rect.top)*scaleY;
-    } else {
-      rawCx=(e.clientX-rect.left)*scaleX;
-      rawCy=(e.clientY-rect.top)*scaleY;
-    }
-    // Convert to math coordinates
-    // x: straight mapping
-    const mathX_raw = fromCanvas(rawCx, size, pad, range);
-    // y: INVERT because canvas y goes down but math y goes up
-    const mathY_raw = -fromCanvas(rawCy, size, pad, range);
-    // Snap to nearest integer
-    const mathX = Math.round(mathX_raw);
-    const mathY = Math.round(mathY_raw);
-    // Canvas pixel for the snapped math point
-    const canvasX = toCanvas(mathX, size, pad, range);
-    const canvasY = toCanvas(-mathY, size, pad, range); // negate y for canvas
-    return {mathX, mathY, canvasX, canvasY};
-  }
-
-  function redrawAll(){
-    drawGrid(ctx, size, pad, range);
-    // Re-draw placed dots
-    for(const p of drawState.points){
-      drawDot(ctx, p.canvasX, p.canvasY, '#dc2626');
-    }
-    // If 2 points placed, draw the student line through them
-    if(drawState.points.length===2){
-      const p1=drawState.points[0], p2=drawState.points[1];
-      if(Math.abs(p1.mathX - p2.mathX) > 0.01){
-        const sa=(p2.mathY - p1.mathY)/(p2.mathX - p1.mathX);
-        const sb=p1.mathY - sa*p1.mathX;
-        drawState.studentA=sa;
-        drawState.studentB=sb;
-        drawLine(ctx, sa, sb, size, pad, range, 'rgba(220,38,38,0.75)', 2.5);
-      }
-    }
-  }
-
-  function drawDot(ctx, cx, cy, color){
-    ctx.fillStyle=color;
-    ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='white';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.stroke();
-  }
-
-  function onTap(e){
-    e.preventDefault();
-    if(drawState.points.length>=2) return;
-    const pos=getCanvasPos(e);
-    // Avoid duplicate points
-    if(drawState.points.length===1){
-      const p=drawState.points[0];
-      if(p.mathX===pos.mathX && p.mathY===pos.mathY) return;
-    }
-    drawState.points.push(pos);
-    redrawAll();
-    if(drawState.points.length===2) $('checkDrawBtn').disabled=false;
-  }
-
-  canvas.addEventListener('click', onTap);
-  canvas.addEventListener('touchstart', onTap, {passive:false});
-  // Store redrawAll for reset
-  drawState.redrawAll = redrawAll;
-  drawState.drawDot = drawDot;
-}
-
-function resetDraw(){
-  drawState.points=[];
-  drawState.studentA=undefined;drawState.studentB=undefined;
-  $('checkDrawBtn').disabled=true;
-  const canvas=$('drawCanvas');
-  const ctx=canvas.getContext('2d');
-  const {size,pad,range}=drawState;
-  drawGrid(ctx,size,pad,range);
-}
-
-function checkL5(){
-  const q=cq;
-  const {size,pad,range}=drawState;
-  const canvas=$('drawCanvas');
-  const ctx=canvas.getContext('2d');
-
-  if(drawState.points.length<2){finish(false,'Place deux points d\'abord.');return;}
-
-  // Check if the two student points are actually on the correct line (within ±1 unit)
-  const tol=1.0; // generous tolerance — student point must be within 1 math unit of the true line
-  let ptsOk=0;
-  for(const p of drawState.points){
-    const expectedY = q.a*p.mathX + q.b;
-    if(Math.abs(p.mathY - expectedY) <= tol) ptsOk++;
-  }
-
-  // Also check slope/intercept if we computed them
-  let lineOk=false;
-  if(drawState.studentA!==undefined){
-    const aTol=0.6, bTol=1.2;
-    lineOk = Math.abs(drawState.studentA - q.a) < aTol && Math.abs(drawState.studentB - q.b) < bTol;
-  }
-
-  // Draw correct line in green
-  drawLine(ctx, q.a, q.b, size, pad, range, 'rgba(22,163,74,0.9)', 2.5);
-
-  const fnStr=`${q.fname}(x) = ${q.a===1?'':q.a===-1?'−':q.a}x${q.b>0?' + '+q.b:q.b<0?' − '+Math.abs(q.b):''}`;
-
-  if(ptsOk===2 || lineOk){
-    finish(true, `Excellent ! La droite <i>${fnStr}</i> est bien tracée.`);
-  } else {
-    finish(false, `Pas tout à fait. La droite verte est la bonne réponse : <i>${fnStr}</i>`);
-  }
-}
-
-/* ---- L6 — Coefficient directeur et ordonnée à l'origine ---- */
-function renderL6(q){
-  // Créer l'affichage de la fonction selon son type
-  let funcDisplay = '';
-  
-  // Construire l'expression mathématique
-  if(q.displayForm === 'frac' && !Number.isInteger(q.a)){
-    // Afficher avec fraction pour le coefficient directeur
-    const num = Math.round(q.a * 100) / 100;
-    const parts = num.toString().split('.');
-    let numerator, denominator;
-    if(parts[1]){
-      denominator = Math.pow(10, parts[1].length);
-      numerator = parseFloat(num) * denominator;
-      const g = gcd(Math.abs(numerator), denominator);
-      numerator = numerator / g;
-      denominator = denominator / g;
-    } else {
-      numerator = num;
-      denominator = 1;
-    }
-    
-    const fracPart = fracStr(numerator, denominator);
-    funcDisplay = `<span class="fn">${q.fname}(<i>x</i>)</span> = <span class="coef">${fracPart}<i>x</i></span>`;
-    if(q.b !== 0){
-      funcDisplay += q.b > 0 ? ` + <span class="cst">${q.b}</span>` : ` − <span class="cst">${Math.abs(q.b)}</span>`;
-    }
-  } else {
-    funcDisplay = fstr(q.a, q.b, q.fname);
-  }
-
-  $('zone').innerHTML=`
-    <p class="question-label">
-      Identifie le <strong>coefficient directeur</strong> (<i>a</i>) et l'<strong>ordonnée à l'origine</strong> (<i>b</i>) de la fonction suivante :
-    </p>
-    <div class="math-block">
-      <div class="math-display">${funcDisplay}</div>
-    </div>
-    
-    <p style="font-size:0.88em;color:var(--text-l);text-align:center;margin:16px 0 8px 0;">
-      Rappel : <i>f</i>(<i>x</i>) = <i>a</i><i>x</i> + <i>b</i> où <i>a</i> est le coefficient directeur et <i>b</i> l'ordonnée à l'origine
-    </p>
-    
-    <div class="read-row" style="max-width:500px;margin:20px auto;">
-      <div class="read-item">
-        <div class="read-label">Coefficient directeur <i>a</i> =</div>
-        <input type="text" class="read-input" id="coefA" placeholder="?" style="width:120px;">
-      </div>
-      <div class="read-item">
-        <div class="read-label">Ordonnée à l'origine <i>b</i> =</div>
-        <input type="text" class="read-input" id="coefB" placeholder="?" style="width:120px;">
-      </div>
-    </div>
-    
-    <div class="controls">
-      <button class="btn btn-green" onclick="checkL6()">✓ Vérifier</button>
-    </div>
-  `;
-  
-  // Bind enter key
-  ['coefA', 'coefB'].forEach(id => {
-    $(id).addEventListener('keydown', e => {
-      if(e.key === 'Enter') checkL6();
-    });
-  });
-  
-  $('coefA').focus();
-}
-
-function checkL6(){
-  const q = cq;
-  let ok = true;
-  
-  // Vérifier le coefficient directeur (a)
-  const aInput = $('coefA').value.trim().replace(',', '.');
-  let aVal;
-  
-  // Gérer les fractions entrées par l'utilisateur (ex: "3/2", "-5/4")
-  if(aInput.includes('/')){
-    const parts = aInput.split('/');
-    if(parts.length === 2){
-      const num = parseFloat(parts[0]);
-      const den = parseFloat(parts[1]);
-      if(!isNaN(num) && !isNaN(den) && den !== 0){
-        aVal = num / den;
-      } else {
-        aVal = NaN;
-      }
-    } else {
-      aVal = NaN;
-    }
-  } else {
-    aVal = parseFloat(aInput);
-  }
-  
-  const aTolerance = 0.01;
-  if(Math.abs(aVal - q.a) < aTolerance){
-    $('coefA').classList.add('ok');
-    $('coefA').classList.remove('err');
-    $('coefA').disabled = true;
-  } else {
-    $('coefA').classList.add('err');
-    $('coefA').classList.remove('ok');
-    ok = false;
-  }
-  
-  // Vérifier l'ordonnée à l'origine (b)
-  const bVal = parseFloat($('coefB').value.trim().replace(',', '.'));
-  if(Math.abs(bVal - q.b) < 0.01){
-    $('coefB').classList.add('ok');
-    $('coefB').classList.remove('err');
-    $('coefB').disabled = true;
-  } else {
-    $('coefB').classList.add('err');
-    $('coefB').classList.remove('ok');
-    ok = false;
-  }
-  
-  // Construire le message de feedback
-  let aDisplay = q.a;
-  if(!Number.isInteger(q.a) && q.displayForm === 'frac'){
-    // Afficher sous forme de fraction dans le feedback
-    const num = Math.round(q.a * 100) / 100;
-    const parts = num.toString().split('.');
-    if(parts[1]){
-      const denominator = Math.pow(10, parts[1].length);
-      const numerator = parseFloat(num) * denominator;
-      const g = gcd(Math.abs(numerator), denominator);
-      aDisplay = `${numerator/g}/${denominator/g}`;
-    }
-  }
-  
-  if(ok){
-    const explanation = q.b === 0 
-      ? `C'est une fonction <strong>linéaire</strong> avec <i>a</i> = ${aDisplay} et <i>b</i> = 0.`
-      : `Coefficient directeur <i>a</i> = ${aDisplay}, ordonnée à l'origine <i>b</i> = ${q.b}`;
-    finish(true, `Parfait ! ${explanation}`);
-  } else {
-    const correction = `La bonne réponse est : <i>a</i> = ${aDisplay} et <i>b</i> = ${q.b}`;
-    finish(false, correction);
-  }
-}
-
-/* =============== FLOW =============== */
-function show(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  $(id).classList.add('active');
-  $('menuBtn').style.display=(id==='S_menu')?'none':'flex';
-}
-
-function showMenu(){
-  show('S_menu');
-}
-
-function go(l){
-  lv=l;sc=0;qi=0;
-  if(l===1) qs=genL1();
-  else if(l===2) qs=genL2();
-  else if(l===3) qs=genL3();
-  else if(l===4) qs=genL4();
-  else if(l===5) qs=genL5();
-  else if(l===6) qs=genL6();
-  $('badge').textContent=LVNAMES[l];
-  show('S_ex');
-  loadQ();
-}
-
-function loadQ(){
-  cq=qs[qi];
-  cq._l2phase2=false;
-  $('scLbl').textContent=`${sc} / ${qi}`;
-  $('pfill').style.width=(qi/qs.length*100)+'%';
-  $('fb').className='fb';
-  $('nxt').style.display='none';
-  $('zone').innerHTML='';
-  if(lv===1) renderL1(cq);
-  else if(lv===2) renderL2(cq);
-  else if(lv===3) renderL3(cq);
-  else if(lv===4) renderL4(cq);
-  else if(lv===5) renderL5(cq);
-  else if(lv===6) renderL6(cq);
-}
-
-function finish(ok,msg){
-  if(ok) sc++;
-  $('scLbl').textContent=`${sc} / ${qi+1}`;
-  const fb=$('fb');
-  fb.className=ok?'fb ok':'fb bad';
-  fb.innerHTML=(ok?'✅ ':'❌ ')+msg;
-  $('nxt').style.display='';
-  // Disable check buttons
-  document.querySelectorAll('.btn-green').forEach(b=>b.disabled=true);
-  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
-}
-
-function nxtQ(){
-  qi++;
-  if(qi>=qs.length) showRes();
-  else loadQ();
-}
-
-function showRes(){
-  const tot=qs.length;
-  const pct=tot>0?Math.round(sc/tot*100):0;
-  const tier=pct>=80?'good':pct>=50?'mid':'bad';
-  $('rCirc').className=`rc ${tier}`;
-  const rp=$('rPct');
-  rp.textContent=`${pct}%`;
-  rp.style.color=tier==='good'?'var(--green)':tier==='mid'?'var(--orange)':'var(--red)';
-  $('rMsg').textContent=
-    pct===100?'🎉 Parfait ! Tu maîtrises les fonctions !':
-    pct>=80?'👏 Très bien ! Continue comme ça !':
-    pct>=60?'👍 Bon travail ! Tu progresses !':
-    '💪 Continue à t\'entraîner, tu vas y arriver !';
-  $('rSub').textContent=`${sc} bonne${sc>1?'s':''} réponse${sc>1?'s':''} sur ${tot}`;
-  $('retryBtn').onclick=()=>go(lv);
-  show('S_res');
-}
+function record(st,r){ S.results.push({recap:cur.recap,st,given:r.given,expected:r.expected,helped:cur.helped});
+  const seg=$$('.seg')[S.i]; seg.classList.remove('cur'); seg.classList.add(st);
+  S.streak=st==='ok'?S.streak+1:0; S.best=Math.max(S.best,S.streak);
+  const sk=$('#streak'); sk.textContent=S.streak>=2?'⚙️ ×'+S.streak:''; if(S.streak>=2){ sk.classList.remove('pop'); void sk.offsetWidth; sk.classList.add('pop'); }
+  if(S.streak===3||S.streak===6) toast(S.streak===3?'Série de 3 ! La chaîne s\'accélère ⚙️':'6 d\'affilée ! Employé du mois 🏆'); }
+function next(){ if(!locked) return; S.i++; if(S.i>=S.N) return finish(); ask(); $('.panel').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); }
+$('#goBtn').onclick=submit;
+$('#helpBtn').onclick=()=>{ if(locked||!cur||!cur.aid) return; cur.helped=true; $('#helpZone').innerHTML=`<div class="help">${cur.aid()}</div>`; };
+document.addEventListener('keydown',e=>{ if($('#play').classList.contains('hidden')||$('#modalZone').innerHTML) return;
+  if(e.key==='Enter'){ if(e.target.closest&&e.target.closest('button')) return; e.preventDefault(); locked?next():submit(); } });
+function finish(){ const Rr=S.results, ok=Rr.filter(r=>r.st==='ok').length, ok2=Rr.filter(r=>r.st==='ok2').length;
+  const pts=(ok+ok2)/S.N; /* réussi = résultat final juste */ const nS=pts>=.9?3:pts>=.7?2:pts>=.45?1:0;
+  show('end'); $('#rsub').textContent=MODES[S.mode].name;
+  $$('.toys span').forEach((c,k)=>{ c.classList.remove('on'); setTimeout(()=>{ if(k<nS) c.classList.add('on'); },300+k*300); });
+  $('#endMsg').textContent=['La machine a besoin de réglages : ouvre le manuel de l\'usine et utilise les astuces.','La production démarre ! Relis les corrections ci-dessous, puis relance une série.','Très bonne série ! Encore un effort pour les trois jouets ?','Série parfaite ! Trois jouets, l\'usine tourne à plein régime.'][nS]+(S.best>=3?` Meilleure série : ${S.best}.`:'');
+  $('#recap').innerHTML=Rr.map((r,i)=>`<li><div class="l1"><span class="n">N°${i+1}</span><span class="w">${r.recap}${r.helped?' 💡':''}</span><span class="m ${r.st}">${r.st==='ko'?'✗':'✓'}</span></div>${r.st==='ko'?`<div class="l2">Attendu : ${r.expected} · ta réponse : ${r.given}</div>`:r.st==='ok2'?'<div class="l2">Réussi au 2ᵉ essai</div>':''}</li>`).join('');
+  $('#rtot').textContent=`${ok+ok2} / ${S.N}`;
+  const B=bests(); if(nS>(B[S.mode]||0)){ B[S.mode]=nS; store(KEY,JSON.stringify(B)); } if(nS>=2) setTimeout(confetti,400); }
+$('#backBtn').onclick=()=>show('home'); $('#otherBtn').onclick=()=>show('home'); $('#againBtn').onclick=()=>start(S.mode);
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }
+function burst(){ if(reduce) return; const z=$('#fbZone').getBoundingClientRect(); const x=z.left+30,y=z.top+28;
+  for(let i=0;i<10;i++){ const s=document.createElement('div'); s.textContent=pick(['⚙️','🔩','⭐']); s.style.cssText=`position:fixed;left:${x}px;top:${y}px;z-index:320;pointer-events:none;font-size:13px`; document.body.appendChild(s);
+    const a=i/10*Math.PI*2, dd=30+Math.random()*30; s.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(a)*dd}px,${Math.sin(a)*dd}px) rotate(220deg)`,opacity:0}],{duration:700,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>s.remove(); } }
+function confetti(){ if(reduce) return; const cv=$('#confetti'), ctx=cv.getContext('2d'), dpr=window.devicePixelRatio||1;
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  const cols=['#ffc629','#2457c5','#e5483b','#1f9254','#ffffff'];
+  const P=range(120).map(()=>({x:innerWidth/2+(Math.random()-.5)*140,y:innerHeight*.3,vx:(Math.random()-.5)*12,vy:-Math.random()*12-4,s:6+Math.random()*6,c:pick(cols),r:Math.random()*6,vr:(Math.random()-.5)*.3}));
+  let f=0; (function loop(){ ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{ p.vy+=.3; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s); ctx.restore(); });
+    if(++f<170) requestAnimationFrame(loop); else ctx.clearRect(0,0,innerWidth,innerHeight); })(); }
+function memo(){
+  $('#modalZone').innerHTML=`<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Manuel de l'usine"><div class="sheet">
+    <h2>📖 Le manuel de l'usine <button class="xbtn" id="xBtn" aria-label="Fermer">✕</button></h2>
+    <h3>Une fonction, c'est une machine</h3><p>Une fonction <i>f</i> associe à chaque nombre ${xi} un unique nombre <i>f</i>(${xi}). On note <i>f</i> : ${xi} ↦ <i>f</i>(${xi}).</p>
+    <h3>Image et antécédent</h3><div class="bx">Si <i>f</i>(3) = 11 : <b>11 est l'image de 3</b>, et <b>3 est un antécédent de 11</b>.</div>
+    <h3>Calculer une image</h3><div class="bx">Expression : <i>f</i>(${xi}) = 2${xi} + 5<br>On substitue : <i>f</i>(3) = 2 × 3 + 5<br>On calcule : <i>f</i>(3) = 6 + 5<br>Résultat : <i>f</i>(3) = <b>11</b><br><small>Un nombre négatif se met entre parenthèses : <i>f</i>(−1) = 2 × (−1) + 5.</small></div>
+    <h3>Trouver un antécédent : méthode des flèches</h3><div class="bx">Antécédent de 3 : on résout 2${xi} + 5 = 3.<br>On fait −5 des deux côtés : 2${xi} = −2<br>On divise par 2 des deux côtés : ${xi} = −1<br>Vérification : <i>f</i>(−1) = 2 × (−1) + 5 = 3 ✓</div>
+    <h3>Fonctions affines et linéaires</h3><p>Affine : <i>f</i>(${xi}) = <i>a</i>${xi} + <i>b</i>. <i>a</i> est le <b>coefficient directeur</b>, <i>b</i> l'<b>ordonnée à l'origine</b>.<br>Si <i>b</i> = 0 : <i>f</i>(${xi}) = <i>a</i>${xi}, la fonction est <b>linéaire</b> (une fonction affine particulière).</p>
+    <div class="bx"><i>f</i>(${xi}) = 5 − 3${xi} = −3${xi} + 5 : <i>a</i> = −3 et <i>b</i> = 5.</div>
+    <h3>Représentation graphique</h3><p>C'est l'ensemble des points de coordonnées (${xi} ; <i>f</i>(${xi})). Pour une fonction affine, c'est une <b>droite</b> ; pour une fonction linéaire, elle passe par l'<b>origine</b>.</p>
+    <p>Image : on lit sur l'axe <b>vertical</b> (ordonnées). Antécédent : on lit sur l'axe <b>horizontal</b> (abscisses).</p>
+    <h3>Tracer la droite de <i>f</i>(${xi}) = <i>a</i>${xi} + <i>b</i></h3><p>1. Placer l'ordonnée à l'origine (0 ; <i>b</i>). 2. Avancer d'1 unité vers la droite. 3. Monter de <i>a</i> si <i>a</i> &gt; 0, descendre si <i>a</i> &lt; 0. 4. Relier les deux points.</p>
+  </div></div>`;
+  $('#xBtn').onclick=closeMemo; $('#modal').onclick=e=>{ if(e.target.id==='modal') closeMemo(); }; $('#xBtn').focus(); }
+function closeMemo(){ $('#modalZone').innerHTML=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#modalZone').innerHTML) closeMemo(); });
+$('#memoBtn').onclick=memo; $('#memoTop').onclick=memo;
+paintHome();
+window.__mel={ state:()=>({S,cur,locked}), parseQ };
 </script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5c67f2;
-        text-decoration: none;
-        font-family: Quicksand, sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
 </body>
 </html>

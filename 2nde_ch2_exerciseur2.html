@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Ensembles — Exerciseur — 2nde | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Ensembles — Exerciseur : exercice interactif de maths (Ensembles et intervalles, 2nde) à faire en ligne sur Mathenlarge.">
@@ -17,398 +17,207 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="katex/katex.min.css">
-<script src="katex/katex.min.js"></script>
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#eef2f7;--grid:#d5dce6;--card:#fff;
-  --blue:#1d4ed8;--blue-light:#3b82f6;--blue-pale:rgba(59,130,246,.08);--blue-border:rgba(59,130,246,.2);
-  --orange:#ea580c;--orange-pale:rgba(234,88,12,.1);--orange-border:rgba(234,88,12,.25);
-  --green:#16a34a;--green-pale:rgba(22,163,74,.1);--green-border:rgba(22,163,74,.25);
-  --red:#dc2626;--red-pale:rgba(220,38,38,.08);--red-border:rgba(220,38,38,.25);
-  --purple:#7c3aed;--purple-pale:rgba(124,58,237,.08);--purple-border:rgba(124,58,237,.2);
-  --teal:#0891b2;--teal-pale:rgba(8,145,178,.08);--teal-border:rgba(8,145,178,.22);
-  --rose:#e11d48;--rose-pale:rgba(225,29,72,.08);--rose-border:rgba(225,29,72,.22);
-  --text:#1e293b;--text-light:#64748b;--border:#e2e8f0;--shadow:rgba(30,41,59,.08);
+  --paper:#f6efdf; --paper2:#efe4cb; --card:#fffdf6; --ink:#2b1d14; --ink2:#5e4a3a; --ink3:#8d7766;
+  --wood:#7a4a2a; --wood2:#5b341b; --wood3:#9a6a44; --line:#dccfb2; --rule:#c9dbe8;
+  --bord:#8c1c13; --green:#2f5d50; --navy:#23395b; --brass:#b88a1e; --plum:#5b2a52; --teal:#1f6f78;
+  --ok:#2f6b3a; --okbg:#e4f1e1; --ko:#a3261b; --kobg:#f9e3df;
+  --shadow:0 12px 28px rgba(60,35,15,.18),0 2px 6px rgba(60,35,15,.1);
 }
-body{
-  font-family:'DM Sans',sans-serif;min-height:100vh;background:var(--bg);
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:20px 20px;display:flex;justify-content:center;padding:16px 10px 60px;color:var(--text);
-  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent
+[data-theme="dark"]{
+  --paper:#17110c; --paper2:#211812; --card:#2a2019; --ink:#f1e6d4; --ink2:#cdb9a0; --ink3:#9c8873;
+  --wood:#4a2e1b; --wood2:#2f1c10; --wood3:#6b4529; --line:#4a3a2c; --rule:#33424e;
+  --bord:#e0675b; --green:#6fb8a3; --navy:#8fb0e3; --brass:#e2bb55; --plum:#d79acb; --teal:#6cc6cf;
+  --ok:#8fd39b; --okbg:#1f3322; --ko:#ff9d90; --kobg:#3d1d18;
+  --shadow:0 12px 28px rgba(0,0,0,.5);
 }
-.app{max-width:760px;width:100%}
-
-/* ── Header ── */
-.app-header{
-  background:linear-gradient(135deg,#1d4ed8 0%,#6d28d9 100%);color:#fff;
-  padding:14px 22px;border-radius:14px 14px 0 0;
-  display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 4px 16px rgba(29,78,216,.25);position:relative;overflow:hidden
-}
-.app-header::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1),transparent 50%);pointer-events:none}
-.app-title{font-size:1.1em;font-weight:700;position:relative;display:flex;align-items:center;gap:8px}
-.hdr-menu{
-  background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 14px;
-  border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.82em;font-weight:600;
-  cursor:pointer;transition:all .2s;position:relative;display:none
-}
-.hdr-menu:hover{background:rgba(255,255,255,.35)}
-
-/* ── Main card ── */
-.main{
-  background:var(--card);border:1px solid var(--border);border-top:none;
-  border-radius:0 0 14px 14px;padding:28px 24px;
-  box-shadow:0 8px 28px var(--shadow);min-height:52vh
-}
-.screen{display:none;animation:fadeIn .3s ease}
-.screen.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-
-/* ── Typography ── */
-h1{font-size:1.45em;font-weight:700;text-align:center;margin-bottom:6px}
-.sub{text-align:center;font-size:.92em;color:var(--text-light);margin-bottom:20px;line-height:1.5}
-
-/* ── Buttons ── */
-.btn{
-  font-family:'DM Sans',sans-serif;padding:11px 24px;border-radius:10px;
-  font-size:.92em;font-weight:600;cursor:pointer;transition:all .2s;border:2px solid;
-  -webkit-tap-highlight-color:transparent;min-height:44px;touch-action:manipulation;
-  display:inline-flex;align-items:center;justify-content:center;gap:6px
-}
-.btn:disabled{opacity:.3;cursor:not-allowed}
-.btn-blue{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 8px rgba(29,78,216,.15)}
-.btn-blue:hover:not(:disabled){background:var(--blue-light);transform:translateY(-1px)}
-.btn-ghost{background:transparent;color:var(--text-light);border-color:var(--border)}
-.btn-ghost:hover{background:var(--bg);border-color:var(--text-light)}
-.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-
-/* ── Menu grid ── */
-.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
-.mc{
-  background:var(--card);border:2px solid var(--border);border-radius:12px;
-  padding:18px 14px;text-align:center;cursor:pointer;transition:all .25s;
-  position:relative;min-height:100px;touch-action:manipulation;
-  display:flex;flex-direction:column;align-items:center;justify-content:center
-}
-.mc:hover{transform:translateY(-3px);box-shadow:0 8px 20px var(--shadow)}
-.mc-icon{font-size:1.6em;margin-bottom:4px}
-.mc-t{font-size:.93em;font-weight:700;margin-bottom:2px}
-.mc-d{font-size:.78em;color:var(--text-light)}
-
-/* ── Exercise top bar ── */
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px}
-.ex-badge{padding:5px 14px;border-radius:20px;font-size:.85em;font-weight:700;color:#fff}
-.ex-score{font-size:.88em;color:var(--text-light);font-weight:600}
-.pbar{width:100%;background:var(--border);border-radius:4px;height:4px;overflow:hidden;margin-bottom:16px}
-.pfill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:4px;transition:width .4s}
-
-/* ── Question boxes ── */
-.seq-box{
-  background:var(--purple-pale);border:2px solid var(--purple-border);
-  border-radius:12px;padding:20px;margin-bottom:14px;text-align:center
-}
-.seq-box .katex{font-size:1.4em!important}
-.seq-label{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--purple);margin-bottom:10px}
-
-.cond-box{
-  background:var(--teal-pale);border:2px solid var(--teal-border);
-  border-radius:12px;padding:16px 18px;margin-bottom:14px
-}
-.cond-rule{
-  background:#fff;border:2px solid var(--teal-border);border-radius:8px;
-  padding:12px 16px;font-family:'Kalam',cursive;
-  font-size:1.04em;font-weight:700;color:var(--text);text-align:center;line-height:1.55
-}
-
-.intrus-box{
-  background:var(--rose-pale);border:2px solid var(--rose-border);
-  border-radius:12px;padding:16px 18px;margin-bottom:14px
-}
-.intrus-label{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--rose);margin-bottom:12px;text-align:center}
-.intrus-items-display{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:4px}
-
-.defi-box{
-  background:var(--purple-pale);border:2px solid var(--purple-border);
-  border-radius:12px;padding:16px 18px;margin-bottom:14px
-}
-.defi-label{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--purple);margin-bottom:8px;text-align:center}
-.defi-text{font-family:'Kalam',cursive;font-size:1.05em;font-weight:700;line-height:1.65;text-align:center}
-
-/* ── Union / intersection sets display ── */
-.setop-box{
-  background:var(--orange-pale);border:2px solid var(--orange-border);
-  border-radius:12px;padding:16px 18px;margin-bottom:14px
-}
-.setop-row{display:flex;align-items:center;gap:10px;margin:9px 0;flex-wrap:wrap}
-.setop-tag{
-  font-family:'Kalam',cursive;font-weight:700;font-size:1.15em;color:var(--orange);
-  flex-shrink:0;min-width:28px
-}
-.setop-chips{display:flex;flex-wrap:wrap;gap:6px}
-.setop-chip{
-  background:#fff;border:2px solid var(--orange-border);border-radius:8px;
-  padding:6px 13px;font-family:'Kalam',cursive;font-weight:700;font-size:.98em;color:var(--text)
-}
-
-/* ── MCQ ── */
-.q-prompt{font-size:.97em;text-align:center;margin:12px 0 6px;font-weight:600;color:var(--text)}
-.mcq-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.mcq-grid.cols1{grid-template-columns:1fr}
-.mcq-opt{
-  background:#fff;border:2px solid var(--border);border-radius:10px;
-  padding:12px 14px;cursor:pointer;transition:all .2s;
-  font-family:'Kalam',cursive;font-size:1em;font-weight:700;
-  text-align:center;line-height:1.45;min-height:52px;
-  display:flex;align-items:center;justify-content:center;
-  touch-action:manipulation;-webkit-tap-highlight-color:transparent
-}
-.mcq-opt:hover:not(.disabled){border-color:var(--blue);background:var(--blue-pale);transform:translateY(-1px)}
-.mcq-opt .katex{font-size:1.35em}
-.mcq-opt.correct,.show-correct{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important}
-.mcq-opt.correct{animation:bounceIn .3s}
-.mcq-opt.wrong{border-color:var(--red)!important;background:var(--red-pale)!important;color:var(--red)!important;animation:shake .35s}
-.mcq-opt.disabled{cursor:not-allowed;pointer-events:none;opacity:.7}
-/* intrus clickable items */
-.intrus-click{
-  cursor:pointer;transition:all .2s;
-  background:#fff;border:2px solid var(--rose-border);border-radius:8px;
-  padding:9px 16px;font-family:'Kalam',cursive;font-size:1.05em;font-weight:700;color:var(--text)
-}
-.intrus-click:hover:not(.disabled){border-color:var(--rose);background:var(--rose-pale);transform:translateY(-2px)}
-.intrus-click.correct{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important;animation:bounceIn .3s}
-.intrus-click.wrong{border-color:var(--red)!important;background:var(--red-pale)!important;color:var(--red)!important;animation:shake .35s}
-.intrus-click.show-correct{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important}
-.intrus-click.disabled{cursor:not-allowed;pointer-events:none;opacity:.7}
-
-/* ── Suite input ── */
-.seq-input-row{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0;flex-wrap:wrap}
-.seq-input{
-  font-family:'Kalam',cursive;font-size:1.3em;font-weight:700;
-  width:140px;text-align:center;border:2px dashed var(--purple-border);
-  border-radius:10px;background:#fff;padding:8px;outline:none;
-  color:var(--text);min-height:48px;touch-action:manipulation;transition:all .2s
-}
-.seq-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px var(--purple-pale)}
-.seq-input.ok{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important}
-.seq-input.err{border-color:var(--red)!important;background:var(--red-pale)!important;animation:shake .35s}
-.seq-input-label{font-family:'Kalam',cursive;font-size:1.1em;font-weight:700;color:var(--text-light)}
-.hint-pill{
-  display:inline-block;background:rgba(124,58,237,.08);border:1px solid var(--purple-border);
-  border-radius:20px;padding:4px 12px;font-size:.8em;color:var(--purple);font-weight:600;
-  margin:4px auto 10px;text-align:center
-}
-
-/* ── Feedback ── */
-.fb{
-  margin-top:14px;padding:12px 16px;border-radius:10px;font-size:.92em;
-  text-align:center;display:none;animation:fadeIn .25s;font-weight:600;line-height:1.6
-}
-.fb.ok{display:block;background:var(--green-pale);color:var(--green);border:1px solid var(--green-border)}
-.fb.bad{display:block;background:var(--red-pale);color:var(--red);border:1px solid var(--red-border)}
-
-/* ── Results ── */
-.rc{
-  width:120px;height:120px;border-radius:50%;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;margin:16px auto;border:5px solid
-}
-.rc.good{border-color:var(--green);background:var(--green-pale)}
-.rc.mid{border-color:var(--orange);background:var(--orange-pale)}
-.rc.bad{border-color:var(--red);background:var(--red-pale)}
-.rp{font-size:2em;font-weight:700;line-height:1}
-.rm{font-size:1.05em;text-align:center;margin:14px 0;line-height:1.5}
-
-/* ── Intro KaTeX ── */
-.intro-formula{text-align:center;margin:20px 0;opacity:.7}
-.intro-formula .katex{font-size:1.5em!important;color:var(--purple)}
-
-/* ── Animations ── */
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@keyframes bounceIn{0%{transform:scale(.94)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
-
-/* ── Responsive ── */
-@media(max-width:768px){
-  body{padding:16px 8px 60px}
-  .app-header{padding:12px 18px}
-  .main{padding:24px 18px}
-  h1{font-size:1.35em}
-  .menu-grid{grid-template-columns:1fr;gap:10px}
-  .mcq-grid{grid-template-columns:1fr}
-  .btn{padding:10px 22px;font-size:.9em}
-}
-@media(max-width:600px){
-  body{padding:14px 6px 60px}
-  .main{padding:20px 14px}
-  h1{font-size:1.25em}
-  .sub{font-size:.88em}
-  .menu-grid{max-width:340px;margin:16px auto}
-  .seq-box .katex{font-size:1.15em!important}
-  .cond-rule,.defi-text{font-size:.98em}
-  .mcq-opt{font-size:.95em;padding:10px 12px;min-height:46px}
-  .seq-input{width:120px;font-size:1.15em}
-}
-@media(max-width:480px){
-  .main{padding:18px 12px}
-  h1{font-size:1.15em}
-  .mcq-opt{font-size:.9em;min-height:42px}
-  .intrus-click{font-size:.95em;padding:8px 12px}
-}
-/* -- Floating menu button -- */
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--blue),var(--blue));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(29,78,216,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(29,78,216,0.5);}
-
-/* ══ RESPONSIVE ENHANCEMENTS ══ */
-/* ── 380px petit écran ── */
-@media(max-width:380px){
-  body { font-size:13px; }
-  .app { padding:0 6px; }
-  .app-header { padding:8px 10px; }
-  .app-title { font-size:1rem; }
-  .mc { padding:8px; }
-  .mc-t { font-size:0.9rem; }
-  .mc-d { font-size:0.82rem; }
-  .btn, .btn-blue, .btn-ghost { font-size:0.82rem; padding:6px 10px; }
-  .controls { flex-wrap:wrap; gap:6px; }
-  .mcq-grid { gap:6px; }
-  .mcq-opt { font-size:0.85rem; padding:8px; }
-  .q-prompt { font-size:0.9rem; }
-  .screen { font-size:0.85rem; padding:8px; }
-  .seq-box, .setop-box, .intrus-box, .cond-box, .defi-box { padding:8px; font-size:0.85rem; }
-  .seq-input-row { flex-wrap:wrap; gap:4px; }
-  .seq-input { font-size:0.85rem; max-width:100%; }
-  .setop-chips { flex-wrap:wrap; gap:4px; }
-  .setop-chip { font-size:0.8rem; padding:4px 8px; }
-  .intrus-items-display { flex-wrap:wrap; gap:4px; }
-  .intrus-click { font-size:0.82rem; padding:4px 8px; }
-  .intro-formula { font-size:0.85rem; overflow-x:auto; }
-  .hint-pill { font-size:0.8rem; }
-  .fb { font-size:0.85rem; padding:8px; }
-  .menu-btn { font-size:0.8rem; }
-  .ex-top { flex-wrap:wrap; gap:4px; }
-  .pbar { height:6px; }
-}
-/* ── overflow helpers ── */
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-.mc, .screen, .q-prompt { overflow-wrap:break-word; word-break:break-word; }
-
+*{box-sizing:border-box}
+html{background:var(--paper)}
+html,body{margin:0}
+body{font-family:'Karla',system-ui,sans-serif;color:var(--ink);font-size:17px;line-height:1.5;min-height:100vh;overflow-x:hidden;
+  background:radial-gradient(ellipse at 50% -10%,rgba(255,214,140,.45),transparent 60%),var(--paper)}
+[data-theme="dark"] body{background:radial-gradient(ellipse at 50% -10%,rgba(255,190,90,.16),transparent 55%),var(--paper)}
+.wrap{max-width:920px;margin:0 auto;padding:12px 14px 60px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);cursor:pointer;text-decoration:none;font:700 .92rem 'Karla',sans-serif;
+  background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.08);min-height:40px}
+.pill.icon{padding:8px 11px}
+.hidden{display:none!important}
+h1,h2,h3,.serif{font-family:'Libre Baskerville',Georgia,serif}
+h1{font-size:clamp(1.7rem,4.6vw,2.6rem);margin:.25em 0 .1em;text-align:center}
+h1 em{color:var(--bord)}
+.lede{text-align:center;color:var(--ink2);margin:0 auto 14px;max-width:620px}
+/* ---------- étagère ---------- */
+.case{background:linear-gradient(180deg,var(--wood3),var(--wood));border-radius:14px;padding:16px 16px 0;box-shadow:var(--shadow);max-width:720px;margin:0 auto;position:relative}
+.case::before{content:"";position:absolute;inset:8px;border-radius:8px;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.15));}
+.books{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:8px;min-height:310px;padding:0 10px}
+.book{position:relative;border:none;cursor:pointer;width:clamp(46px,11vw,82px);border-radius:5px 5px 2px 2px;color:#fff;font:inherit;padding:12px 4px 10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-shadow:inset -6px 0 0 rgba(0,0,0,.18),inset 4px 0 0 rgba(255,255,255,.12),0 2px 4px rgba(0,0,0,.35);
+  transition:transform .25s ease;transform-origin:bottom center}
+.book:hover,.book:focus-visible{transform:translateY(-14px) rotate(-1.5deg);outline:none}
+.book:focus-visible{box-shadow:0 0 0 3px var(--brass)}
+.book .bt{writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Libre Baskerville',serif;font-size:clamp(.78rem,2.2vw,1rem);font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.book .bn{font-family:'Libre Baskerville';font-size:1.05rem;border:1.5px solid rgba(255,255,255,.7);border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.book .band{width:100%;height:6px;background:rgba(255,215,120,.75);margin:4px 0}
+.book .best{font-size:.72rem;font-weight:700;background:rgba(0,0,0,.25);border-radius:6px;padding:0 4px}
+.shelf{position:relative;height:18px;background:linear-gradient(180deg,var(--wood3),var(--wood2));margin:0 -16px;border-radius:0 0 14px 14px;box-shadow:0 6px 10px rgba(0,0,0,.25)}
+.legend{max-width:720px;margin:14px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 18px;font-size:.92rem;color:var(--ink2)}
+.legend b{color:var(--ink)}
+/* ---------- fiche ---------- */
+.desk{max-width:760px;margin:0 auto}
+.meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.meta .rayon{font-family:'Libre Baskerville';font-weight:700;font-size:1.05rem}
+.marks{display:flex;gap:4px;flex:1;justify-content:flex-end}
+.marks i{width:12px;height:22px;background:var(--line);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.marks i.ok{background:var(--green)}.marks i.ko{background:var(--bord)}.marks i.cur{background:var(--brass)}
+.fiche{position:relative;background:var(--card);border-radius:6px;box-shadow:var(--shadow);padding:18px 20px 20px 64px;
+  background-image:linear-gradient(var(--card) 52px,transparent 52px),repeating-linear-gradient(180deg,transparent 0 31px,var(--rule) 31px 32px);}
+.fiche::before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:var(--bord);opacity:.55}
+.fiche .hole{position:absolute;left:16px;top:50%;width:16px;height:16px;border-radius:50%;background:var(--paper);box-shadow:inset 0 2px 3px rgba(0,0,0,.25)}
+.fiche .num{font-family:'Libre Baskerville';font-size:.85rem;color:var(--ink3);letter-spacing:1px;text-transform:uppercase}
+@media(max-width:560px){.fiche{padding:16px 14px 18px 40px}.fiche::before{left:28px}.fiche .hole{left:7px;width:12px;height:12px}}
+.big{font-family:'Karla';font-weight:700;font-size:clamp(1.8rem,6vw,2.6rem);text-align:center;margin:14px 0}
+.prompt{font-weight:700;font-size:1.08rem;margin:10px 0}
+.quote{font-family:'Libre Baskerville';font-style:italic;font-size:1.12rem;border-left:4px solid var(--brass);padding:6px 12px;margin:10px 0;background:rgba(184,138,30,.08)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(max-width:620px){.opts{grid-template-columns:1fr}}
+.opt{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 14px;text-align:left;cursor:pointer;font:500 1rem 'Karla',sans-serif;min-height:48px;transition:border-color .15s, transform .15s}
+.opt:hover:not(:disabled){border-color:var(--navy);transform:translateY(-1px)}
+.opt:disabled{cursor:default}
+.opt.good{border-color:var(--ok);background:var(--okbg);color:var(--ok);font-weight:700}
+.opt.bad{border-color:var(--ko);background:var(--kobg);color:var(--ko);text-decoration:line-through}
+.drawers{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.drawer{border:2px solid var(--wood3);background:linear-gradient(180deg,var(--paper2),var(--card));border-radius:8px;padding:10px 4px 8px;cursor:pointer;color:var(--ink);font:inherit;text-align:center;min-height:70px}
+.drawer b{display:block;font-family:'Libre Baskerville';font-size:1.7rem;line-height:1.1}
+.drawer small{font-size:.72rem;color:var(--ink2)}
+.drawer::after{content:"";display:block;width:26px;height:6px;border-radius:3px;background:var(--brass);margin:6px auto 0}
+.drawer.good{border-color:var(--ok);background:var(--okbg)}.drawer.bad{border-color:var(--ko);background:var(--kobg)}
+@media(max-width:480px){.drawer small{display:none}.drawer b{font-size:1.5rem}}
+.setrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.setrow span{font-family:'Karla';font-weight:600;font-size:1.15rem;padding:4px 12px;border-radius:8px;background:var(--paper2);border:1px solid var(--line)}
+.setrow .A{color:var(--navy)}.setrow .B{color:var(--bord)}
+.schema{width:100%;max-width:520px;height:auto;display:block;margin:4px auto}
+.schema text{font-family:'Karla';fill:var(--ink)}
+.intrus{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.intrus .opt{text-align:center;font-family:'Karla';font-weight:600;font-size:1.1rem;min-width:84px;border-radius:4px 4px 10px 10px;border-top:8px solid var(--teal)}
+.typed{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.typed input{font:700 1.4rem 'Karla',sans-serif;width:min(260px,70vw);padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
+.typed input:focus{outline:none;border-color:var(--navy)}
+.typed input.err{border-color:var(--ko);animation:shake .4s}
+.keys{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.key{border:1px solid var(--line);background:var(--paper2);color:var(--ink);border-radius:8px;min-width:44px;min-height:44px;font:700 1.1rem 'Karla',sans-serif;cursor:pointer}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.btn{border:none;cursor:pointer;font:700 1rem 'Karla',sans-serif;border-radius:10px;padding:11px 20px;min-height:46px;color:#fff;background:var(--green);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+[data-theme="dark"] .btn{color:#14100c}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.verdict{position:relative;margin-top:14px;padding:12px 14px 12px 14px;border-radius:8px;display:none;border:2px dashed var(--line);background:var(--card)}
+.verdict.show{display:block}
+.stamp{display:inline-block;font-family:'Libre Baskerville';font-weight:700;letter-spacing:2px;text-transform:uppercase;border:3px solid currentColor;border-radius:6px;padding:2px 10px;transform:rotate(-4deg);margin:0 8px 6px 0;font-size:.95rem}
+.verdict.ok .stamp{color:var(--ok)}.verdict.ko .stamp{color:var(--ko)}
+.verdict.show .stamp{animation:stamp .35s ease-out}
+@keyframes stamp{from{transform:scale(1.8) rotate(-12deg);opacity:0}}
+.hintpill{display:inline-block;font-size:.88rem;background:rgba(184,138,30,.14);border-radius:999px;padding:3px 12px;color:var(--ink2)}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 2px;font-size:.85em}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+.rr{border-top:2px solid currentColor;padding:0 2px;margin-left:1px}
+/* ---------- carte de lecteur (bilan) ---------- */
+.carte{max-width:560px;margin:0 auto;background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.carte header{background:var(--green);color:#fff;padding:12px 18px;font-family:'Libre Baskerville';display:flex;justify-content:space-between;align-items:center}
+[data-theme="dark"] .carte header{color:#13100c}
+.carte .in{padding:16px 18px}
+.pct{font-family:'Libre Baskerville';font-size:3rem;text-align:center;margin:0}
+.stars{text-align:center;font-size:2rem;color:var(--brass);letter-spacing:4px}
+.errs li{margin:6px 0}
+dialog{border:none;border-radius:12px;padding:0;max-width:600px;width:calc(100% - 24px);background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(30,18,8,.55)}
+.dlg{padding:18px 20px}.dlg h2{margin-top:0;font-size:1.3rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-<div class="app-header">
-  <span class="app-title">🔢 Ensembles</span>
-  <button class="hdr-menu" id="menuBtn" onclick="goMenu()">☰ Menu</button>
+<div class="wrap">
+  <div class="top">
+    <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+    <button class="pill hidden" id="backBtn" type="button">↩ Rayonnages</button>
+    <span class="sp"></span>
+    <button class="pill icon" id="rappelBtn" type="button" aria-label="Rappel de cours">📖</button>
+    <button class="pill icon" id="themeBtn" type="button" aria-label="Changer de thème">🌙</button>
+  </div>
+
+  <section id="S_home">
+    <h1>La Bibliothèque <em>des Ensembles</em></h1>
+    <p class="lede">Six rayons, six ouvrages. Choisis un livre sur l'étagère : chaque emprunt, c'est une série de 8 fiches à compléter.</p>
+    <div class="case"><div class="books" id="books"></div><div class="shelf"></div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section id="S_ex" class="hidden">
+    <div class="desk">
+      <div class="meta"><span class="rayon" id="rayon"></span><span class="hintpill" id="scoreLbl"></span><div class="marks" id="marks"></div></div>
+      <div class="fiche" id="fiche"><span class="hole"></span><div class="num" id="ficheNum"></div><div id="zone"></div>
+        <div class="verdict" id="verdict"></div>
+        <div class="row"><button class="btn hidden" id="nextBtn" type="button">Fiche suivante →</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="S_end" class="hidden">
+    <div class="carte">
+      <header><span>Carte de lecteur</span><span id="endRayon"></span></header>
+      <div class="in">
+        <p class="pct" id="endPct"></p>
+        <div class="stars" id="endStars"></div>
+        <p style="text-align:center;color:var(--ink2)" id="endMsg"></p>
+        <div id="endErrs"></div>
+        <div class="row"><button class="btn" id="againBtn" type="button">🔁 Réemprunter</button><button class="btn ghost" id="homeBtn" type="button">↩ Rayonnages</button></div>
+      </div>
+    </div>
+  </section>
 </div>
-<div class="main">
 
-  <!-- ══ INTRO ══ -->
-  <div class="screen active" id="S_intro">
-    <h1>Ensembles</h1>
-    <p class="sub">Ensembles de nombres, intervalles, union, intersection, quantificateurs…<br>Maîtrise le vocabulaire des ensembles de seconde&nbsp;!</p>
-    <div class="intro-formula" id="introK"></div>
-    <div class="controls">
-      <button class="btn btn-blue" onclick="show('S_menu');$('menuBtn').style.display='block'">C'est parti&nbsp;→</button>
-    </div>
-  </div>
-
-  <!-- ══ MENU ══ -->
-  <div class="screen" id="S_menu">
-    <h1>Choisis ton exercice</h1>
-    <p class="sub">6 types d'exercices sur la notion d'ensemble</p>
-    <div class="menu-grid">
-      <div class="mc" onclick="go(0)" style="border-color:rgba(29,78,216,.3)">
-        <div class="mc-icon">🔢</div>
-        <div class="mc-t" style="color:var(--blue)">Ensembles de nombres</div>
-        <div class="mc-d">Trouve le plus petit ensemble</div>
-      </div>
-      <div class="mc" onclick="go(1)" style="border-color:rgba(124,58,237,.3)">
-        <div class="mc-icon">📏</div>
-        <div class="mc-t" style="color:var(--purple)">Intervalles</div>
-        <div class="mc-d">Écris l'intervalle correspondant</div>
-      </div>
-      <div class="mc" onclick="go(2)" style="border-color:rgba(234,88,12,.3)">
-        <div class="mc-icon">🧩</div>
-        <div class="mc-t" style="color:var(--orange)">Union & intersection</div>
-        <div class="mc-d">∪, ∩ et complémentaire</div>
-      </div>
-      <div class="mc" onclick="go(3)" style="border-color:rgba(8,145,178,.3)">
-        <div class="mc-icon">💬</div>
-        <div class="mc-t" style="color:var(--teal)">Quantificateurs</div>
-        <div class="mc-d">« Pour tout… » ou « Il existe… »</div>
-      </div>
-      <div class="mc" onclick="go(4)" style="border-color:rgba(225,29,72,.3)">
-        <div class="mc-icon">🎯</div>
-        <div class="mc-t" style="color:var(--rose)">L'intrus</div>
-        <div class="mc-d">Trouve ce qui ne va pas</div>
-      </div>
-      <div class="mc" onclick="go(5)" style="border-color:rgba(124,58,237,.3)">
-        <div class="mc-icon">💡</div>
-        <div class="mc-t" style="color:var(--purple)">Défis logiques</div>
-        <div class="mc-d">Vrai/faux et pièges subtils</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ══ EXERCISE ══ -->
-  <div class="screen" id="S_ex">
-    <div class="ex-top">
-      <div class="ex-badge" id="badge">—</div>
-      <div class="ex-score" id="scLbl">0 / 0</div>
-    </div>
-    <div class="pbar"><div class="pfill" id="pfill"></div></div>
-    <div id="zone"></div>
-    <div class="fb" id="fb"></div>
-    <div class="controls" style="margin-top:14px">
-      <button class="btn btn-blue" id="nxt" style="display:none" onclick="nxtQ()">Suivant&nbsp;→</button>
-      <button class="btn btn-ghost" onclick="goMenu()">← Menu</button>
-    </div>
-  </div>
-
-  <!-- ══ RESULTS ══ -->
-  <div class="screen" id="S_res">
-    <h1>Résultats</h1>
-    <div class="rc" id="rCirc">
-      <div class="rp" id="rPct">0%</div>
-      <div style="font-size:.75em;color:var(--text-light);margin-top:2px">de réussite</div>
-    </div>
-    <div class="rm" id="rMsg"></div>
-    <div class="controls">
-      <button class="btn btn-blue" onclick="replayCat()">🔁 Rejouer</button>
-      <button class="btn btn-ghost" onclick="goMenu()">← Menu</button>
-    </div>
-  </div>
-
-</div>
-</div>
+<dialog id="rappel"><div class="dlg">
+  <h2>📖 Rappel du cours</h2>
+  <p><b>ℕ ⊂ ℤ ⊂ 𝔻 ⊂ ℚ ⊂ ℝ</b>. Le plus petit ensemble d'un nombre : entier positif ou nul → ℕ ; entier négatif → ℤ ; écriture décimale qui s'arrête → 𝔻 ; quotient d'entiers (écriture qui se répète) → ℚ ; sinon (√2, π…) → ℝ seulement.</p>
+  <p><b>∈</b> relie un nombre à un ensemble (3 ∈ ℕ) ; <b>⊂</b> relie deux ensembles (ℕ ⊂ ℤ).</p>
+  <p><b>Intervalles :</b> a ≤ x &lt; b s'écrit [a ; b[. Crochet tourné vers l'intérieur : borne incluse ; vers l'extérieur : borne exclue. L'infini est toujours exclu : ]−∞ ; b], [a ; +∞[.</p>
+  <p><b>A ∩ B</b> : dans A <b>et</b> dans B. <b>A ∪ B</b> : dans A <b>ou</b> dans B. Le complémentaire de A dans ℝ : tous les réels qui ne sont pas dans A.</p>
+  <p><b>« Pour tout… »</b> : pour la réfuter, un seul contre-exemple suffit. <b>« Il existe… »</b> : pour la prouver, un seul exemple suffit ; pour la réfuter, il faut montrer qu'aucun ne convient.</p>
+  <div class="row"><button class="btn" type="button" onclick="document.getElementById('rappel').close()">Refermer le livre</button></div>
+</div></dialog>
 
 <script>
-/* ══════════════════════════════════
-   UTILITIES
-══════════════════════════════════ */
+(function(){
+'use strict';
 const $=id=>document.getElementById(id);
-const rv=arr=>arr[Math.floor(Math.random()*arr.length)];
-function sh(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function tex(el,latex,dm=false){try{katex.render(latex,typeof el==='string'?$(el):el,{throwOnError:false,displayMode:dm})}catch(e){}}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
-function goMenu(){show('S_menu');$('menuBtn').style.display='block'}
+function sh(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function store(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+const KEY='mel-ex-2nde_ch2_exerciseur2';
+const M='\u2212';
+function paintTheme(){$('themeBtn').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}
+$('themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme();};paintTheme();
+$('rappelBtn').onclick=()=>{const d=$('rappel');if(d.showModal)d.showModal();else d.setAttribute('open','');};
 
-/* ══════════════════════════════════
-   STATE
-══════════════════════════════════ */
-let cat=-1,qs=[],qi=0,sc=0;
-const CATNAMES=['Ensembles de nombres','Intervalles','Union & intersection','Quantificateurs','L\'intrus','Défis logiques'];
-const CATCOLORS=['#1d4ed8','#7c3aed','#ea580c','#0891b2','#e11d48','#7c3aed'];
-const OPT5=['ℕ','ℤ','D','ℚ','ℝ'];
-
-/* ══════════════════════════════════
-   QUESTION BANKS
-══════════════════════════════════ */
-
+const OPT5=['ℕ','ℤ','𝔻','ℚ','ℝ'];
+/* ====== Banques de questions (reprises de l'ancien exerciseur, corrigées) ====== */
 /* ─── ENSEMBLES DE NOMBRES ───
    On affiche un seul nombre et on demande le plus petit
-   ensemble (parmi ℕ⊂ℤ⊂D⊂ℚ⊂ℝ) auquel il appartient. */
+   ensemble (parmi ℕ⊂ℤ⊂𝔻⊂ℚ⊂ℝ) auquel il appartient. */
 const bankNombres=[
   {latex:'7',options:OPT5,answer:0,
     expl:'7 est un entier positif&nbsp;: c\'est un entier naturel. Le plus petit ensemble est donc ℕ.'},
@@ -423,17 +232,17 @@ const bankNombres=[
   {latex:'-100',options:OPT5,answer:1,
     expl:'−100 est négatif&nbsp;: le plus petit ensemble qui le contient est ℤ.'},
   {latex:'1,5',options:OPT5,answer:2,
-    expl:'1,5 a une écriture décimale finie mais n\'est pas un entier&nbsp;: le plus petit ensemble est D.'},
+    expl:'1,5 a une écriture décimale finie mais n\'est pas un entier&nbsp;: le plus petit ensemble est 𝔻.'},
   {latex:'-0,25',options:OPT5,answer:2,
-    expl:'−0,25 a une écriture décimale finie&nbsp;: c\'est un nombre décimal (D), pas un entier.'},
+    expl:'−0,25 a une écriture décimale finie&nbsp;: c\'est un nombre décimal (𝔻), pas un entier.'},
   {latex:'3,75',options:OPT5,answer:2,
-    expl:'3,75 s\'écrit avec un nombre fini de chiffres après la virgule&nbsp;: c\'est un décimal, donc D.'},
+    expl:'3,75 s\'écrit avec un nombre fini de chiffres après la virgule&nbsp;: c\'est un décimal, donc 𝔻.'},
   {latex:'\\dfrac{1}{3}',options:OPT5,answer:3,
     expl:'1/3 = 0,333… a une écriture décimale infinie&nbsp;: ce n\'est pas un décimal. Mais c\'est une fraction, donc un rationnel&nbsp;: ℚ.'},
   {latex:'\\dfrac{2}{3}',options:OPT5,answer:3,
     expl:'2/3 = 0,666… ne s\'arrête jamais&nbsp;: pas un décimal, mais bien un rationnel (ℚ).'},
   {latex:'-\\dfrac{1}{7}',options:OPT5,answer:3,
-    expl:'1/7 a une écriture décimale infinie et non périodique simple&nbsp;: ce n\'est pas un décimal, mais c\'est une fraction&nbsp;: ℚ.'},
+    expl:'1/7 = 0,142857142857… : l\'écriture décimale est infinie mais périodique (le bloc 142857 se répète). Ce n\'est pas un décimal, mais c\'est un quotient d\'entiers : −1/7 ∈ ℚ.'},
   {latex:'\\dfrac{5}{6}',options:OPT5,answer:3,
     expl:'5/6 = 0,8333… ne se termine pas&nbsp;: pas un décimal, mais un rationnel (ℚ).'},
   {latex:'\\sqrt{2}',options:OPT5,answer:4,
@@ -455,11 +264,11 @@ const bankNombres=[
   {latex:'-50',options:OPT5,answer:1,
     expl:'−50 est négatif&nbsp;: le plus petit ensemble qui le contient est ℤ.'},
   {latex:'0,1',options:OPT5,answer:2,
-    expl:'0,1 a une écriture décimale finie mais n\'est pas un entier&nbsp;: le plus petit ensemble est D.'},
+    expl:'0,1 a une écriture décimale finie mais n\'est pas un entier&nbsp;: le plus petit ensemble est 𝔻.'},
   {latex:'12,5',options:OPT5,answer:2,
-    expl:'12,5 s\'écrit avec un nombre fini de chiffres après la virgule&nbsp;: c\'est un décimal, donc D.'},
+    expl:'12,5 s\'écrit avec un nombre fini de chiffres après la virgule&nbsp;: c\'est un décimal, donc 𝔻.'},
   {latex:'-7,2',options:OPT5,answer:2,
-    expl:'−7,2 a une écriture décimale finie&nbsp;: c\'est un nombre décimal (D), pas un entier.'},
+    expl:'−7,2 a une écriture décimale finie&nbsp;: c\'est un nombre décimal (𝔻), pas un entier.'},
   {latex:'\\dfrac{1}{9}',options:OPT5,answer:3,
     expl:'1/9 = 0,111… a une écriture décimale infinie&nbsp;: pas un décimal, mais une fraction, donc ℚ.'},
   {latex:'\\dfrac{7}{11}',options:OPT5,answer:3,
@@ -887,12 +696,12 @@ const bankIntrus=[
     expl:'ℕ ne contient que les entiers positifs ou nuls. −5 appartient bien à ℤ, ℚ et ℝ, mais pas à ℕ.'},
   {label:'Lequel de ces nombres est un décimal (écriture décimale finie)&nbsp;?',
     items:['1/3','0,25','2/3','1/7'],answer:1,
-    expl:'0,25 a une écriture décimale finie&nbsp;: il appartient à D. 1/3, 2/3 et 1/7 ont tous une écriture décimale infinie.'},
+    expl:'0,25 a une écriture décimale finie&nbsp;: il appartient à 𝔻. 1/3, 2/3 et 1/7 ont tous une écriture décimale infinie.'},
   {label:'Lequel de ces intervalles NE contient PAS le nombre 3&nbsp;?',
     items:['[3;5]',']3;5[',']0;10[','[1;3]'],answer:1,
     expl:']3;5[ exclut strictement sa borne 3 (crochet ouvert). Les trois autres intervalles contiennent bien le nombre 3.'},
   {label:'Laquelle de ces phrases est FAUSSE&nbsp;?',
-    items:['ℕ⊂ℤ','ℤ⊂D','D⊂ℚ','ℚ⊂ℕ'],answer:3,
+    items:['ℕ⊂ℤ','ℤ⊂𝔻','𝔻⊂ℚ','ℚ⊂ℕ'],answer:3,
     expl:'C\'est l\'inverse&nbsp;: ℕ⊂ℚ, pas ℚ⊂ℕ (ℚ contient des nombres non entiers comme 1/2, qui ne sont pas dans ℕ).'},
   {label:'Lequel de ces nombres n\'appartient PAS à l\'intervalle [-2;3[&nbsp;?',
     items:['−2','0','3','2,9'],answer:2,
@@ -900,10 +709,10 @@ const bankIntrus=[
   {label:'Lequel de ces nombres appartient à ℤ mais PAS à ℕ&nbsp;?',
     items:['−9','15','0','7'],answer:0,
     expl:'−9 est un entier relatif négatif&nbsp;: il appartient à ℤ mais pas à ℕ. Les trois autres sont dans ℕ (et donc aussi dans ℤ).'},
-  {label:'Lequel de ces nombres appartient à D mais PAS à ℤ&nbsp;?',
+  {label:'Lequel de ces nombres appartient à 𝔻 mais PAS à ℤ&nbsp;?',
     items:['0,5','7','−3','10'],answer:0,
-    expl:'0,5 est décimal mais pas entier. 7, −3 et 10 sont tous des entiers relatifs (donc aussi dans D, mais la question porte sur ce qui n\'est pas dans ℤ).'},
-  {label:'Laquelle de ces bornes désigne un intervalle NON borné (infini)&nbsp;?',
+    expl:'0,5 est décimal mais pas entier. 7, −3 et 10 sont tous des entiers relatifs (donc aussi dans 𝔻, mais la question porte sur ce qui n\'est pas dans ℤ).'},
+  {label:'Lequel de ces intervalles est NON borné (il va jusqu\'à l\'infini)&nbsp;?',
     items:['[2;7]',']-∞;5]','[0;10[',']1;9['],answer:1,
     expl:']-∞;5] s\'étend à l\'infini vers la gauche&nbsp;: c\'est un intervalle non borné. Les trois autres sont bornés.'},
   {label:'Parmi ces nombres, lequel est irrationnel&nbsp;?',
@@ -949,9 +758,9 @@ const bankDefis=[
   {text:'<strong>Vrai ou faux&nbsp;:</strong> si A⊂B et B⊂A, alors A=B.',
     options:['Vrai','Faux','Vrai seulement pour les intervalles','On ne peut jamais comparer deux ensembles ainsi'],answer:0,
     expl:'Si A⊂B et B⊂A, alors A et B ont exactement les mêmes éléments&nbsp;: ils sont donc égaux.'},
-  {text:'Existe-t-il un nombre appartenant à ℤ mais N\'appartenant PAS à D&nbsp;?',
-    options:['Non, car ℤ⊂D&nbsp;: tout entier relatif est décimal','Oui, par exemple −5','Oui, tous les entiers négatifs','On ne peut pas savoir'],answer:0,
-    expl:'Tout entier relatif possède une écriture décimale finie (ex&nbsp;: −5 = −5,0). Donc ℤ⊂D, sans exception.'},
+  {text:'Existe-t-il un nombre appartenant à ℤ mais N\'appartenant PAS à 𝔻&nbsp;?',
+    options:['Non, car ℤ⊂𝔻&nbsp;: tout entier relatif est décimal','Oui, par exemple −5','Oui, tous les entiers négatifs','On ne peut pas savoir'],answer:0,
+    expl:'Tout entier relatif possède une écriture décimale finie (ex&nbsp;: −5 = −5,0). Donc ℤ⊂𝔻, sans exception.'},
   {text:'A = {1;2;3} et B = {2;3;4}. A n\'est pas inclus dans B, mais A∩B n\'est pas vide. Que vaut A∩B&nbsp;?',
     options:['{2;3}','{1;4}','∅','{1;2;3;4}'],answer:0,
     expl:'A∩B contient les éléments communs&nbsp;: 2 et 3 apparaissent dans les deux ensembles.'},
@@ -993,13 +802,13 @@ const bankDefis=[
     expl:'A est fermé en 5 (crochet fermé) donc 5∈A, alors que B est ouvert en 5 (crochet ouvert) donc 5∉B.'},
   {text:'On sait que x appartient à ℕ. Peut-on affirmer que <strong>x appartient aussi à ℝ</strong>&nbsp;?',
     options:['Oui, car ℕ⊂ℝ','Non','On ne peut pas savoir','Seulement si x=0'],answer:0,
-    expl:'Grâce à la chaîne d\'inclusions ℕ⊂ℤ⊂D⊂ℚ⊂ℝ, tout entier naturel est aussi un nombre réel.'},
+    expl:'Grâce à la chaîne d\'inclusions ℕ⊂ℤ⊂𝔻⊂ℚ⊂ℝ, tout entier naturel est aussi un nombre réel.'},
   {text:'A=[2;6] et B=[2;6] (les deux mêmes intervalles). Que vaut A∩B et A∪B&nbsp;?',
     options:['A∩B=A∪B=[2;6]&nbsp;: les deux ensembles sont identiques','A∩B=∅','A∪B=∅','On ne peut pas savoir'],answer:0,
     expl:'Quand A=B, l\'intersection et l\'union redonnent simplement ce même ensemble&nbsp;: [2;6].'},
-  {text:'<strong>Vrai ou faux&nbsp;:</strong> si un nombre n\'appartient pas à ℚ, alors il appartient forcément à ℝ.',
-    options:['Vrai&nbsp;: un nombre irrationnel est un réel non rationnel','Faux','Vrai seulement pour les nombres positifs','On ne peut pas savoir'],answer:0,
-    expl:'Un nombre irrationnel (qui n\'est pas dans ℚ) appartient tout de même à ℝ&nbsp;: ℝ regroupe rationnels ET irrationnels.'},
+  {text:'<strong>Vrai ou faux&nbsp;:</strong> un nombre réel qui n\'appartient pas à ℚ est un nombre irrationnel.',
+    options:['Vrai&nbsp;: les réels, ce sont les rationnels plus les irrationnels','Faux','Vrai seulement pour les nombres positifs','On ne peut pas savoir'],answer:0,
+    expl:'ℝ regroupe les rationnels ET les irrationnels : un réel qui n\'est pas dans ℚ est donc irrationnel (comme √2 ou π).'},
   {text:'A={2;4;6} et B={1;3;5}. Que peut-on dire de A et B&nbsp;?',
     options:['Ils sont disjoints&nbsp;: A∩B=∅','A⊂B','B⊂A','A=B'],answer:0,
     expl:'A ne contient que des pairs, B que des impairs&nbsp;: aucun élément commun, donc A∩B=∅.'},
@@ -1008,332 +817,185 @@ const bankDefis=[
     expl:'Contredire une phrase "il existe" demande de montrer qu\'AUCUN élément ne vérifie la propriété&nbsp;: ici, que tous sont positifs.'}
 ];
 
+
 const BANKS=[bankNombres,bankIntervalles,bankOperations,bankQuantificateurs,bankIntrus,bankDefis];
 
-/* ══════════════════════════════════
-   RENDERING
-══════════════════════════════════ */
-function renderQ(q){
-  const Z=$('zone');
-  $('fb').className='fb';
-  $('nxt').style.display='none';
-  Z.innerHTML='';
-  if(cat===0)renderNombre(q,Z);
-  else if(cat===1)renderSuite(q,Z);
-  else if(cat===2)renderOperations(q,Z);
-  else if(cat===3)renderQuantif(q,Z);
-  else if(cat===4)renderIntrus(q,Z);
-  else renderDefi(q,Z);
-}
+/* ====== mise en forme : petit sous-ensemble de LaTeX → HTML ====== */
+function tl(s){
+  return s.replace(/\\dfrac\{([^}]*)\}\{([^}]*)\}/g,'<span class="frac"><span>$1</span><span>$2</span></span>')
+    .replace(/\\sqrt\{([^}]*)\}/g,'√<span class="rr">$1</span>')
+    .replace(/\\pi/g,'π').replace(/\\le\b/g,'≤').replace(/\\ge\b/g,'≥').replace(/\\in\b/g,'∈').replace(/\\mathbb\{R\}/g,'ℝ')
+    .replace(/\\infty/g,'∞').replace(/\\,/g,'\u202f').replace(/-/g,M).replace(/\s+/g,' ');}
+// écriture d'ensembles/intervalles : espaces autour de « ; » et vrai signe moins
+function prettyText(s){
+  if(typeof s!=='string')return s;
+  const fx=x=>x.replace(/-(?=[\d∞])/g,M);
+  return s.replace(/([\[\]])([^\s\[\]<>;{}]*);([^\s\[\]<>;{}]*)([\[\]])/g,(m,a,b,c,d)=>a+fx(b)+'\u00a0;\u00a0'+fx(c)+d)
+          .replace(/\{([^{}<>]*)\}/g,(m,x)=>'{'+x.split(';').map(t=>fx(t.trim())).join(' ; ')+'}');}
+function pretty(s){
+  if(/<|&/.test(s))return s.replace(/(\d|∞)\s*;\s*(\d|−|-|\+)/g,'$1 ; $2');
+  return s.replace(/;/g,' ; ').replace(/-(?=[\d∞])/g,M).replace(/\s+/g,' ').replace(/\{ /g,'{').replace(/ \}/g,'}');}
 
-const SYM2LATEX={'ℕ':'\\mathbb{N}','ℤ':'\\mathbb{Z}','D':'\\mathbb{D}','ℚ':'\\mathbb{Q}','ℝ':'\\mathbb{R}'};
+/* ====== intervalles : lecture et schéma ====== */
+function parseIv(str){ // '[1;5]' ']-∞;2]' → objet ou null
+  const s=str.replace(/\\infty/g,'∞').replace(/\s/g,'').replace(/−/g,'-');
+  const m=s.match(/^([\[\]])([^;]+);([^;]+)([\[\]])$/);if(!m)return null;
+  const v=x=>x==='-∞'?-Infinity:(x==='+∞'||x==='∞')?Infinity:parseFloat(x.replace(',','.'));
+  const lo=v(m[2]),hi=v(m[3]);if(isNaN(lo)||isNaN(hi))return null;
+  return{lo,hi,li:m[1]==='['&&isFinite(lo),hiI:m[4]===']'&&isFinite(hi),loBr:m[1],hiBr:m[4]};}
+function schema(rows){ // rows : [{iv,label,color}]
+  const fin=[];rows.forEach(r=>{[r.iv.lo,r.iv.hi].forEach(v=>{if(isFinite(v))fin.push(v);});});
+  let mn=Math.min(...fin),mx=Math.max(...fin);if(!fin.length){mn=-1;mx=1;}if(mn===mx){mn-=2;mx+=2;}
+  const pad=(mx-mn)*0.25+1;const a=mn-pad,b=mx+pad;const W=440,L=56,R=410;
+  const X=v=>v===-Infinity?L-30:v===Infinity?R+10:L+(v-a)/(b-a)*(R-L);
+  const H=rows.length*40+56;let g=`<svg class="schema" viewBox="0 0 ${W} ${H}" role="img" aria-label="Schéma sur la droite graduée">`;
+  rows.forEach((r,i)=>{const y=24+i*40;const c=r.color;
+    g+=`<text x="6" y="${y+6}" font-weight="700" font-size="20" fill="${c}" style="fill:${c}">${r.label}</text>`;
+    g+=`<line x1="${X(r.iv.lo)}" y1="${y}" x2="${X(r.iv.hi)}" y2="${y}" stroke="${c}" stroke-width="8" stroke-linecap="round" opacity=".85"/>`;
+    [[r.iv.lo,r.iv.li],[r.iv.hi,r.iv.hiI]].forEach(([v,inc])=>{if(isFinite(v))g+=`<circle cx="${X(v)}" cy="${y}" r="7" fill="${inc?c:'var(--card)'}" stroke="${c}" stroke-width="3"/>`;
+      else{const x=X(v),d=v<0?-1:1;g+=`<path d="M${x} ${y-9} l${d*14} 9 l${-d*14} 9z" fill="${c}"/>`;}});});
+  const y0=rows.length*40+12;
+  g+=`<line x1="34" y1="${y0}" x2="${W-4}" y2="${y0}" stroke="var(--ink3)" stroke-width="2"/>`;
+  const ticks=[...new Set(fin)].sort((p,q)=>p-q);
+  ticks.forEach(v=>{g+=`<line x1="${X(v)}" y1="${y0-6}" x2="${X(v)}" y2="${y0+6}" stroke="var(--ink3)" stroke-width="2"/><text x="${X(v)}" y="${y0+24}" text-anchor="middle" font-size="19">${String(v).replace('.',',').replace('-',M)}</text>`;
+    g+=`<line x1="${X(v)}" y1="12" x2="${X(v)}" y2="${y0}" stroke="var(--ink3)" stroke-dasharray="3 5" opacity=".5"/>`;});
+  return g+'</svg>';}
 
-function renderNombre(q,Z){
-  let h='<div class="seq-box"><div class="seq-label">Nombre</div><div id="numLatex"></div></div>';
-  h+='<p class="q-prompt">Quel est le plus petit ensemble contenant ce nombre&nbsp;?</p>';
-  h+='<div class="mcq-grid">';
-  q.options.forEach((opt,i)=>{
-    h+=`<div class="mcq-opt" id="opt${i}" onclick="chooseMCQ(${i})"><span id="optSym${i}"></span></div>`;
-  });
-  h+='</div>';
-  Z.innerHTML=h;
-  const el=$('numLatex');
-  if(el)tex(el,q.latex,true);
-  q.options.forEach((opt,i)=>{
-    const kEl=$('optSym'+i);
-    if(!kEl)return;
-    const latex=SYM2LATEX[opt];
-    if(latex)tex(kEl,latex,false);
-    else kEl.textContent=opt;
-  });
-  setupMCQ(q);
-}
+/* ====== accueil : l'étagère ====== */
+const RAYONS=[
+  {t:'Ensembles de nombres',s:'Trouve le plus petit ensemble',c:'#23395b',h:286},
+  {t:'Intervalles',s:'Écris l\'intervalle',c:'#8c1c13',h:232},
+  {t:'Union & intersection',s:'∪, ∩ et complémentaire',c:'#2f5d50',h:274},
+  {t:'Quantificateurs',s:'« Pour tout » ou « il existe »',c:'#b88a1e',h:250},
+  {t:'L\'intrus',s:'Trouve ce qui ne va pas',c:'#5b2a52',h:214},
+  {t:'Défis logiques',s:'Vrai/faux et pièges',c:'#1f6f78',h:262}];
+function renderHome(){
+  let best={};try{best=JSON.parse(load(KEY)||'{}')||{};}catch(e){}
+  const bk=$('books');bk.innerHTML='';const lg=$('legend');lg.innerHTML='';
+  RAYONS.forEach((r,i)=>{const b=document.createElement('button');b.type='button';b.className='book';
+    b.style.cssText=`height:${r.h}px;background:linear-gradient(90deg,${r.c},${r.c}ee 70%,${r.c}bb)`;
+    b.setAttribute('aria-label',`Rayon ${i+1} : ${r.t}. ${r.s}`);
+    b.innerHTML=`<span class="bn">${i+1}</span><span class="band"></span><span class="bt">${r.t}</span><span class="band"></span>${best[i]!=null?`<span class="best">${best[i]}%</span>`:'<span></span>'}`;
+    b.onclick=()=>go(i);bk.appendChild(b);
+    const l=document.createElement('div');l.innerHTML=`<b>${i+1}. ${r.t}</b> — ${r.s}`;lg.appendChild(l);});}
+const SCREENS=['S_home','S_ex','S_end'];
+function show(id){SCREENS.forEach(s=>$(s).classList.toggle('hidden',s!==id));$('backBtn').classList.toggle('hidden',id==='S_home');window.scrollTo(0,0);}
+$('backBtn').onclick=()=>{renderHome();show('S_home');};$('homeBtn').onclick=()=>{renderHome();show('S_home');};
 
-function renderSuite(q,Z){
-  let h='<div class="seq-box">';
-  h+=`<div class="seq-label">Intervalle</div>`;
-  h+=`<div id="seqLatex"></div>`;
-  h+='</div>';
-  h+=`<p class="q-prompt">${q.question}</p>`;
-  if(q.hint)h+=`<p style="text-align:center"><span class="hint-pill">💡 ${q.hint}</span></p>`;
-  h+=`<div class="seq-input-row">
-    <span class="seq-input-label">Réponse&nbsp;:</span>
-    <input class="seq-input" id="seqAns" placeholder="[a;b[" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-    <button type="button" class="btn btn-ghost" style="padding:8px 16px;font-size:.95em;min-height:44px" onclick="insertInf()" title="Insérer le symbole infini">∞</button>
-  </div>`;
-  h+=`<div class="controls"><button class="btn btn-blue" id="seqBtn" onclick="checkSuite()">Valider ✓</button></div>`;
-  Z.innerHTML=h;
-  const el=$('seqLatex');
-  if(el)tex(el,q.latex,true);
-  const inp=$('seqAns');
-  if(inp){
-    setTimeout(()=>inp.focus(),80);
-    inp.addEventListener('keydown',e=>{if(e.key==='Enter')checkSuite()});
-  }
-}
-
-function renderSetRow(tag,items,interval){
-  let h=`<div class="setop-row"><span class="setop-tag">${tag}&nbsp;=</span><div class="setop-chips">`;
-  if(interval){
-    h+=`<span class="setop-chip" id="int_${tag}"></span>`;
-  } else if(items){
-    if(items.length===0){h+=`<span class="setop-chip">∅</span>`;}
-    else items.forEach(it=>{h+=`<span class="setop-chip">${it}</span>`;});
-  }
-  h+='</div></div>';
-  return h;
-}
-
-function renderOperations(q,Z){
-  let h='<div class="setop-box">';
-  h+=renderSetRow('A',q.aItems,q.aInterval);
-  if(q.bItems||q.bInterval)h+=renderSetRow('B',q.bItems,q.bInterval);
-  h+='</div>';
-  h+=`<p class="q-prompt">${q.question}</p>`;
-  h+=renderMCQGrid(q.options,4);
-  Z.innerHTML=h;
-  if(q.aInterval){const el=$('int_A');if(el)tex(el,q.aInterval,false);}
-  if(q.bInterval){const el=$('int_B');if(el)tex(el,q.bInterval,false);}
-  setupMCQ(q);
-}
-
-function renderQuantif(q,Z){
-  let h='<div class="cond-box"><div class="cond-rule">💬 '+q.statement+'</div></div>';
-  h+=`<p class="q-prompt">${q.question}</p>`;
-  h+=renderMCQGrid(q.options,4);
-  Z.innerHTML=h;
-  setupMCQ(q);
-}
-
-function renderIntrus(q,Z){
-  let h='<div class="intrus-box">';
-  h+=`<div class="intrus-label">🎯 ${q.label}</div>`;
-  h+='<div class="intrus-items-display" id="intrusItems">';
-  q.items.forEach((it,i)=>{
-    h+=`<span class="intrus-click" id="opt${i}" onclick="chooseMCQ(${i})">${it}</span>`;
-  });
-  h+='</div></div>';
-  h+=`<p class="q-prompt">Clique sur l\'intrus&nbsp;!</p>`;
-  Z.innerHTML=h;
-}
-
-function renderDefi(q,Z){
-  let h='<div class="defi-box">';
-  h+=`<div class="defi-label">💡 Défi logique</div>`;
-  h+=`<div class="defi-text">${q.text}</div>`;
-  h+='</div>';
-  h+=`<p class="q-prompt">Quelle est la bonne réponse&nbsp;?</p>`;
-  h+=renderMCQGrid(q.options,4);
-  Z.innerHTML=h;
-  setupMCQ(q);
-}
-
-function renderMCQGrid(options,cols){
-  const colClass=options.length<=2?'cols1':'';
-  let h=`<div class="mcq-grid ${colClass}">`;
-  options.forEach((opt,i)=>{
-    h+=`<div class="mcq-opt" id="opt${i}" onclick="chooseMCQ(${i})">${opt}</div>`;
-  });
-  h+='</div>';
-  return h;
-}
-
-function setupMCQ(q){
-  // Add Enter key support for MCQ (focuses first option)
-  // We rely on click; keep it simple for accessibility
-}
-
-/* ══════════════════════════════════
-   INTERACTION
-══════════════════════════════════ */
-function chooseMCQ(idx){
-  const q=qs[qi];
-  // Disable all
-  const numOpts=q.options?q.options.length:q.items.length;
-  for(let i=0;i<numOpts;i++){
-    const el=$('opt'+i);
-    if(el){el.classList.add('disabled');el.onclick=null;}
-  }
-  const sel=$('opt'+idx);
-  const cor=$('opt'+q.answer);
-  if(idx===q.answer){
-    if(sel)sel.classList.add('correct');
-    sc++;
-    showFb(true,'✅ Correct&nbsp;! '+q.expl);
-  } else {
-    if(sel)sel.classList.add('wrong');
-    if(cor)cor.classList.add('show-correct');
-    showFb(false,'❌ Incorrect. '+q.expl);
-  }
-  $('nxt').style.display='';
-}
-
-/* Normalise une réponse d'intervalle pour la comparaison :
-   espaces supprimés, majuscules, accents retirés,
-   variantes de l'infini ("infini", "inf", "∞") unifiées. */
-function normAns(s){
-  return s.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-    .replace(/\s+/g,'')
-    .replace(/INFINI/g,'INF')
-    .replace(/∞/g,'INF');
-}
-
-function insertInf(){
-  const inp=$('seqAns');
-  if(!inp||inp.disabled)return;
-  const start=(inp.selectionStart!=null)?inp.selectionStart:inp.value.length;
-  const end=(inp.selectionEnd!=null)?inp.selectionEnd:inp.value.length;
-  const val=inp.value;
-  inp.value=val.slice(0,start)+'∞'+val.slice(end);
-  inp.focus();
-  const pos=start+1;
-  if(inp.setSelectionRange)inp.setSelectionRange(pos,pos);
-}
-
-function checkSuite(){
-  const q=qs[qi];
-  const inp=$('seqAns');
-  if(!inp||$('seqBtn').disabled)return;
-  inp.classList.remove('ok','err');
-  const val=normAns(inp.value);
-  const exp=normAns(q.answer);
-  if(val===exp){
-    inp.classList.add('ok');
-    $('seqBtn').disabled=true;
-    sc++;
-    showFb(true,'✅ Correct&nbsp;! '+q.expl);
-    $('nxt').style.display='';
-  } else {
-    q._att=(q._att||0)+1;
-    if(q._att>=2){
-      inp.value=q.answer;inp.classList.add('ok');
-      $('seqBtn').disabled=true;
-      showFb(false,'❌ La bonne réponse était&nbsp;: <strong>'+q.answer+'</strong>. '+q.expl);
-      $('nxt').style.display='';
-    } else {
-      inp.classList.add('err');
-      setTimeout(()=>{inp.classList.remove('err');inp.value='';inp.focus()},600);
-    }
-  }
-}
-
-function showFb(ok,msg){
-  const fb=$('fb');
-  fb.className=ok?'fb ok':'fb bad';
-  fb.innerHTML=msg;
-}
-
-/* ══════════════════════════════════
-   FLOW
-══════════════════════════════════ */
-function go(c){
-  cat=c;sc=0;qi=0;
-  qs=sh([...BANKS[c]]).slice(0,8);
-  $('badge').textContent=CATNAMES[c];
-  $('badge').style.background=CATCOLORS[c];
-  $('menuBtn').style.display='block';
-  show('S_ex');
-  loadQ();
-}
-
-/* Mélange les options (ou les items pour l'intrus) d'une question
-   et met à jour l'indice de la bonne réponse en conséquence.
-   On NE mélange PAS la catégorie 0 (ensembles de nombres) :
-   l'ordre ℕ,ℤ,D,ℚ,ℝ y est volontairement fixe et pédagogique. */
+/* ====== déroulé ====== */
+let cat=-1,qs=[],qi=0,sc=0,res=[],errs=[];
+function go(c){cat=c;sc=0;qi=0;res=[];errs=[];
+  qs=sh(BANKS[c]).slice(0,8).map(q=>JSON.parse(JSON.stringify(q)));
+  $('rayon').textContent=`Rayon ${c+1} · ${RAYONS[c].t}`;$('rayon').style.color=['var(--navy)','var(--bord)','var(--green)','var(--brass)','var(--plum)','var(--teal)'][c];
+  show('S_ex');loadQ();}
 function shuffleMCQ(q){
-  if(cat===0)return;
-  if(Array.isArray(q.options)){
-    const idx=sh(q.options.map((_,i)=>i));
-    q.options=idx.map(i=>q.options[i]);
-    q.answer=idx.indexOf(q.answer);
-  } else if(Array.isArray(q.items)){
-    const idx=sh(q.items.map((_,i)=>i));
-    q.items=idx.map(i=>q.items[i]);
-    q.answer=idx.indexOf(q.answer);
-  }
-}
+  if(cat===0)return; // ordre ℕ, ℤ, 𝔻, ℚ, ℝ volontairement fixe
+  const key=Array.isArray(q.options)?'options':Array.isArray(q.items)?'items':null;if(!key)return;const idx=sh(q[key].map((_,i)=>i));q[key]=idx.map(i=>q[key][i]);q.answer=idx.indexOf(q.answer);}
+function marks(){const m=$('marks');m.innerHTML='';qs.forEach((_,i)=>{const e=document.createElement('i');if(res[i]===true)e.className='ok';else if(res[i]===false)e.className='ko';else if(i===qi)e.className='cur';m.appendChild(e);});
+  $("scoreLbl").textContent=`${sc} / ${res.filter(x=>x!==undefined).length}`;}
+function loadQ(){const q=qs[qi];q._att=0;shuffleMCQ(q);
+  $('ficheNum').textContent=`Fiche n° ${qi+1} / ${qs.length}`;$('verdict').className='verdict';$('verdict').innerHTML='';$('nextBtn').classList.add('hidden');
+  marks();const Z=$('zone');Z.innerHTML='';
+  [rNombre,rInterv,rOper,rQuantif,rIntrus,rDefi][cat](q,Z);}
+function verdict(ok,html){const v=$('verdict');v.className='verdict show '+(ok?'ok':'ko');v.innerHTML=`<span class="stamp">${ok?'Validé':'À revoir'}</span>`+html;
+  $('nextBtn').classList.remove('hidden');$('nextBtn').textContent=qi+1>=qs.length?'Rendre le livre →':'Fiche suivante →';$('nextBtn').focus();}
+function record(ok,label,correct){res[qi]=ok;if(ok)sc++;else errs.push(`${label} → <b>${correct}</b>`);marks();}
+$('nextBtn').onclick=()=>{qi++;if(qi>=qs.length)results();else loadQ();};
 
-function loadQ(){
-  const q=qs[qi];
-  q._att=0;
-  shuffleMCQ(q);
-  $('scLbl').textContent=`${sc} / ${qi}`;
-  $('pfill').style.width=(qi/qs.length*100)+'%';
-  $('fb').className='fb';
-  $('nxt').style.display='none';
-  $('zone').innerHTML='';
-  renderQ(q);
-}
+function optButtons(q,Z,wrapCls,render){
+  const w=document.createElement('div');w.className=wrapCls;
+  q.options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className=wrapCls==='drawers'?'drawer':'opt';b.innerHTML=render?render(o,i):pretty(o);
+    b.onclick=()=>choose(q,i,w,b);w.appendChild(b);});
+  Z.appendChild(w);return w;}
+function choose(q,i,w,b){
+  const btns=[...w.children];btns.forEach(x=>x.disabled=true);
+  const ok=i===q.answer;btns[q.answer].classList.add('good');if(!ok)b.classList.add('bad');
+  record(ok,labelOf(q),plain(pretty((q.options||q.items)[q.answer])));
+  verdict(ok,(ok?'':'La bonne réponse était : <b>'+pretty((q.options||q.items)[q.answer])+'</b>. ')+prettyText(q.expl));}
+function plain(h){const d=document.createElement('div');d.innerHTML=h;return d.textContent;}
+function labelOf(q){
+  if(cat===0)return 'Plus petit ensemble de '+plain(tl(q.latex));
+  if(cat===1)return plain(tl(q.latex));
+  if(cat===2)return (q.aItems?'A = '+pretty('{'+q.aItems.join(';')+'}'):'A = '+pretty(tl(q.aInterval)))+(q.bItems?', B = '+pretty(q.bItems.length?'{'+q.bItems.join(';')+'}':'∅'):q.bInterval?', B = '+pretty(tl(q.bInterval)):'')+' : '+plain(q.question);
+  if(cat===3)return plain(q.statement);
+  if(cat===4)return plain(q.label);
+  return plain(q.text);}
+function extraSchema(q){return '';}
 
-function nxtQ(){
-  qi++;
-  if(qi>=qs.length)showResults();
-  else loadQ();
-}
+/* --- rayon 1 : ensembles de nombres --- */
+function rNombre(q,Z){
+  Z.innerHTML=`<p class="prompt">Dans quel tiroir ranger ce nombre ? Choisis le <b>plus petit</b> ensemble qui le contient.</p><div class="big">${tl(q.latex)}</div>`;
+  const names=['naturels','relatifs','décimaux','rationnels','réels'];
+  optButtons(q,Z,'drawers',(o,i)=>`<b>${o}</b><small>${names[i]}</small>`);}
+/* --- rayon 2 : intervalles (saisie, 2 essais) --- */
+function rInterv(q,Z){
+  Z.innerHTML=`<p class="prompt">${q.question}</p><div class="big">${tl(q.latex)}</div>`+(q.hint?`<p style="text-align:center"><span class="hintpill">💡 ${q.hint}</span></p>`:'')+
+  `<div class="typed"><label for="ans" class="serif">Intervalle :</label><input id="ans" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="[a ; b["></div>
+   <div class="keys">${['[',']',';','−','+∞','−∞',','].map(k=>`<button type="button" class="key" data-k="${k}">${k}</button>`).join('')}<button type="button" class="key" data-k="⌫" aria-label="Effacer">⌫</button></div>
+   <div class="row"><button class="btn" id="valBtn" type="button">Valider ✓</button></div>`;
+  const inp=$('ans');
+  Z.querySelectorAll('.key').forEach(k=>k.onclick=()=>{if(inp.disabled)return;const v=k.dataset.k;const st=inp.selectionStart??inp.value.length,en=inp.selectionEnd??inp.value.length;
+    if(v==='⌫'){if(st===en&&st>0){inp.value=inp.value.slice(0,st-1)+inp.value.slice(en);inp.setSelectionRange(st-1,st-1);}else{inp.value=inp.value.slice(0,st)+inp.value.slice(en);inp.setSelectionRange(st,st);}}
+    else{inp.value=inp.value.slice(0,st)+v+inp.value.slice(en);inp.setSelectionRange(st+v.length,st+v.length);}inp.focus();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')checkIv(q);});
+  $('valBtn').onclick=()=>checkIv(q);setTimeout(()=>inp.focus(),60);}
+function normAns(s){return s.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'').replace(/[−–]/g,'-')
+  .replace(/INFINI/g,'INF').replace(/∞/g,'INF').replace(/\./g,',');}
+function ivAdvice(q,raw){
+  const exp=parseIv(q.answer);const v=normAns(raw);
+  if(!v)return 'Écris un intervalle, par exemple [−2 ; 5[.';
+  if(/^\(|\)$/.test(v))return 'En France, on utilise des crochets, pas des parenthèses.';
+  if(/^\[-?INF|\+?INF\]$/.test(v))return 'L\'infini n\'est jamais inclus : le crochet est toujours ouvert de son côté (]−∞ ou +∞[).';
+  if(/;INF/.test(v))return 'Précise le signe : à droite, on écrit +∞.';
+  const got=parseIv(v.replace(/-INF/g,'-∞').replace(/\+INF/g,'+∞').replace(/(\d),(\d)/g,'$1.$2'));
+  if(!got)return 'Écriture non reconnue : un crochet, la borne de gauche, un point-virgule, la borne de droite, un crochet.';
+  if(got.lo>got.hi)return 'On écrit toujours la plus petite borne à gauche.';
+  if(got.lo!==exp.lo||got.hi!==exp.hi)return 'Relis les nombres de l\'inégalité : les bornes ne sont pas les bonnes.';
+  const f=x=>String(x).replace('-',M).replace('.',',');const m=[];
+  if(isFinite(exp.lo)&&got.li!==exp.li)m.push(`${f(exp.lo)} est ${exp.li?'inclus : crochet [ tourné vers l\'intérieur':'exclu : crochet ] tourné vers l\'extérieur'}`);
+  if(isFinite(exp.hi)&&got.hiI!==exp.hiI)m.push(`${f(exp.hi)} est ${exp.hiI?'inclus : crochet ] tourné vers l\'intérieur':'exclu : crochet [ tourné vers l\'extérieur'}`);
+  return m.length?'Les bornes sont bonnes, mais pas les crochets : '+m.join(' ; ')+'.':'Vérifie ton écriture.';}
+function checkIv(q){
+  const inp=$('ans');if(!inp||inp.disabled)return;
+  const ok=normAns(inp.value)===normAns(q.answer);
+  if(ok){inp.disabled=true;$('valBtn').disabled=true;record(true,labelOf(q),pretty(q.answer));verdict(true,prettyText(q.expl)+ivSchema(q));return;}
+  q._att++;
+  if(q._att>=2){inp.disabled=true;$('valBtn').disabled=true;record(false,labelOf(q),pretty(q.answer));
+    verdict(false,'La bonne réponse était : <b>'+pretty(q.answer)+'</b>. '+prettyText(q.expl)+ivSchema(q));return;}
+  inp.classList.add('err');setTimeout(()=>inp.classList.remove('err'),450);
+  const v=$('verdict');v.className='verdict show ko';v.innerHTML='<b>Pas encore (1 essai restant).</b> '+ivAdvice(q,inp.value);}
+function ivSchema(q){const iv=parseIv(q.answer);return iv?schema([{iv,label:'',color:'var(--green)'}]):'';}
+/* --- rayon 3 : union & intersection --- */
+function rOper(q,Z){
+  let h='<div class="setrow">';
+  const side=(t,items,ivl)=>items?`<span class="${t}">${t} = ${items.length?pretty('{'+items.join(';')+'}'):'∅'}</span>`:ivl?`<span class="${t}">${t} = ${pretty(tl(ivl))}</span>`:'';
+  h+=side('A',q.aItems,q.aInterval)+side('B',q.bItems,q.bInterval)+'</div>';
+  const rows=[];if(q.aInterval){const a=parseIv(q.aInterval);if(a)rows.push({iv:a,label:'A',color:'var(--navy)'});}
+  if(q.bInterval){const b=parseIv(q.bInterval);if(b)rows.push({iv:b,label:'B',color:'var(--bord)'});}
+  if(rows.length)h+=schema(rows);
+  h+=`<p class="prompt">${prettyText(q.question)}</p>`;Z.innerHTML=h;optButtons(q,Z,'opts');}
+/* --- rayon 4 : quantificateurs --- */
+function rQuantif(q,Z){Z.innerHTML=`<div class="quote">${prettyText(q.statement)}</div><p class="prompt">${q.question}</p>`;optButtons(q,Z,'opts');}
+/* --- rayon 5 : l'intrus --- */
+function rIntrus(q,Z){Z.innerHTML=`<p class="prompt">🔎 ${prettyText(q.label)}</p><p style="color:var(--ink2);margin:0">Sors le bon livre de la pile.</p>`;
+  const w=document.createElement('div');w.className='intrus';
+  q.items.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML=pretty(o);b.onclick=()=>choose(Object.assign(q,{options:q.items}),i,w,b);w.appendChild(b);});Z.appendChild(w);}
+/* --- rayon 6 : défis --- */
+function rDefi(q,Z){Z.innerHTML=`<p class="prompt" style="font-weight:500">💡 ${prettyText(q.text)}</p>`;optButtons(q,Z,'opts');}
 
-function showResults(){
-  const tot=qs.length,pct=tot>0?Math.round(sc/tot*100):0;
-  const tier=pct>=80?'good':pct>=50?'mid':'bad';
-  $('rCirc').className='rc '+tier;
-  $('rPct').textContent=pct+'%';
-  $('rPct').style.color=tier==='good'?'var(--green)':tier==='mid'?'var(--orange)':'var(--red)';
-  $('rMsg').innerHTML=pct===100?'🎉 Parfait&nbsp;! Tu maîtrises parfaitement cette notion d\'ensemble&nbsp;!':
-    pct>=80?'🌟 Très bien&nbsp;! Les ensembles n\'ont plus de secret pour toi&nbsp;!':
-    pct>=60?'👍 Pas mal&nbsp;! Encore quelques efforts et tu y seras&nbsp;!':
-    '💪 Continue à t\'entraîner, les ensembles ça se travaille&nbsp;!';
-  show('S_res');
-}
+/* ====== bilan ====== */
+function results(){
+  const pct=Math.round(sc/qs.length*100);let best={};try{best=JSON.parse(load(KEY)||'{}')||{};}catch(e){}
+  if(best[cat]==null||pct>best[cat]){best[cat]=pct;store(KEY,JSON.stringify(best));}
+  $('endRayon').textContent='Rayon '+(cat+1)+' · '+RAYONS[cat].t;$('endPct').textContent=pct+' %';
+  const st=pct>=80?3:pct>=50?2:pct>0?1:0;$('endStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('endMsg').textContent=`${sc} fiche${sc>1?'s':''} validée${sc>1?'s':''} sur ${qs.length}. `+(pct===100?'Lecteur émérite : rien à redire !':pct>=80?'Très bonne lecture !':pct>=50?'Pas mal, relis les fiches à revoir.':'Ouvre le rappel 📖 et réemprunte ce livre.');
+  $('endErrs').innerHTML=errs.length?'<p><b>Fiches à revoir :</b></p><ul class="errs">'+errs.map(e=>'<li>'+e+'</li>').join('')+'</ul>':'';
+  $('againBtn').onclick=()=>go(cat);show('S_end');}
 
-function replayCat(){go(cat)}
-
-/* ══════════════════════════════════
-   INIT
-══════════════════════════════════ */
-(function(){
-  const el=$('introK');
-  if(el)tex(el,'\\mathbb{N}\\subset\\mathbb{Z}\\subset\\mathbb{D}\\subset\\mathbb{Q}\\subset\\mathbb{R}',true);
+renderHome();
+window.__test={go,get q(){return qs[qi];},get sc(){return sc;},normAns,parseIv,BANKS,tl,pretty,ivAdvice:(q,r)=>ivAdvice(q,r)};
 })();
 </script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5c67f2;
-        text-decoration: none;
-        font-family: 'Quicksand', sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

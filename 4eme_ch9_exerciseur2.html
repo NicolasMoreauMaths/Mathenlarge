@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Statistiques — 4ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Statistiques : exercice interactif de maths (Statistiques, 4ème) à faire en ligne sur Mathenlarge.">
@@ -17,328 +17,1043 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f5f5f0;--card:#fff;--txt:#1a1a1a;--txt2:#777;--bdr:#d0d0d0;
-  --acc:#c0392b;--acc-lt:#fdecea;--ok:#1d9e75;--ko:#e24b4a;--pxbdr:#ccc9c2;
-  --c0:#1e3a6e;--c1:#1a1a1a;--c2:#909090;--c3:#f5f5f5;--c4:#e5c89a;--c5:#ffe020;
-  --c0d:#0e2040;--c1d:#333;--c2d:#606060;--c3d:#ccc;--c4d:#c0a060;--c5d:#c0a000;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a1a;--card:#262626;--txt:#e8e8e8;--txt2:#999;--bdr:#444;
-  --acc:#e57373;--acc-lt:#3b1010;--ok:#5dcaa5;--ko:#f09595;--pxbdr:#4a4840;
-}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--txt);max-width:960px;margin:0 auto;padding:14px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-h1{font-size:20px;font-weight:900;text-align:center;margin-bottom:2px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:14px}
-.main{display:flex;gap:18px;align-items:flex-start}
-@media(max-width:680px){.main{flex-direction:column;align-items:center}}
-.col-g{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
-.col-p{flex:1;min-width:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(82vw,380px);padding:6px;background:var(--card);border:2px solid var(--bdr);border-radius:12px}
-.tile{position:relative;border:2px solid var(--bdr);border-radius:5px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s;background:var(--bg)}
-.tile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}
-.tile.ok{border-color:var(--ok)}.tile.ko{border-color:var(--ko);animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.tnum{position:absolute;top:0;left:2px;font-size:7px;color:var(--txt2);pointer-events:none;z-index:2;opacity:.5;line-height:1}
-.tg{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
-.tg .px{aspect-ratio:1;border:.5px solid var(--pxbdr);cursor:pointer;transition:background .08s}
-.tg .px[data-c="0"]{background:var(--c0)}.tg .px[data-c="1"]{background:var(--c1)}
-.tg .px[data-c="2"]{background:var(--c2)}.tg .px[data-c="3"]{background:var(--c3)}
-.tg .px[data-c="4"]{background:var(--c4)}.tg .px[data-c="5"]{background:var(--c5)}
-.tile:not(.sel) .tg .px{cursor:default;pointer-events:none}
-.palette{display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
-.pal-btn{width:28px;height:28px;border-radius:6px;border:2.5px solid var(--bdr);cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0}
-.pal-btn.sel-pal{border-color:var(--acc);transform:scale(1.15);box-shadow:0 0 0 2px var(--acc-lt)}
-.pal-btn[data-c="0"]{background:var(--c0);border-color:var(--c0d)}.pal-btn[data-c="1"]{background:var(--c1);border-color:var(--c1d)}
-.pal-btn[data-c="2"]{background:var(--c2);border-color:var(--c2d)}.pal-btn[data-c="3"]{background:var(--c3);border-color:var(--c3d)}
-.pal-btn[data-c="4"]{background:var(--c4);border-color:var(--c4d)}.pal-btn[data-c="5"]{background:var(--c5);border-color:var(--c5d)}
-.pal-label{font-size:11px;color:var(--txt2);font-weight:600}
-.panel{background:var(--card);border:2px solid var(--bdr);border-radius:12px;padding:16px}
-.panel-empty{display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:13px;min-height:100px;text-align:center;line-height:1.6}
-.pcontent{display:none}
-.panel-calc{text-align:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1.5px solid var(--bdr)}
-.badge{display:inline-block;background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:3px 11px;border-radius:12px;margin-bottom:6px}
-.enonce{font-size:13px;color:var(--txt);margin-bottom:8px;line-height:1.55;text-align:left}
-.serie{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:8px 0}
-.sval{display:inline-block;min-width:28px;padding:3px 6px;background:var(--acc-lt);border:1.5px solid var(--acc);border-radius:5px;font-size:13px;font-weight:700;text-align:center}
-.question{font-size:13px;font-weight:600;color:var(--acc);text-align:center;margin-top:6px}
-.ed-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
-.ed-label{font-size:12px;color:var(--txt2);font-weight:700}
-.mini{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);width:64px;height:64px;border:2.5px solid var(--acc);border-radius:7px;overflow:hidden}
-.mini .mx{border:.5px solid var(--pxbdr);cursor:pointer;transition:background .08s}
-.mini .mx[data-c="0"]{background:var(--c0)}.mini .mx[data-c="1"]{background:var(--c1)}
-.mini .mx[data-c="2"]{background:var(--c2)}.mini .mx[data-c="3"]{background:var(--c3)}
-.mini .mx[data-c="4"]{background:var(--c4)}.mini .mx[data-c="5"]{background:var(--c5)}
-.leg-t{font-size:10px;font-weight:700;margin-bottom:6px;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em}
-.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:4px}
-.li{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1.5px solid var(--bdr);border-radius:7px;background:var(--bg);cursor:pointer;transition:border-color .15s}
-.li:hover{border-color:var(--acc)}.li.hl-ok{border-color:var(--ok);background:#e7f5ec}.li.hl-ko{border-color:var(--ko);background:#fef2f2}
-.lp{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);width:26px;height:26px;border:1px solid var(--bdr);border-radius:3px;flex-shrink:0;overflow:hidden}
-.lp div[data-c="0"]{background:var(--c0)}.lp div[data-c="1"]{background:var(--c1)}
-.lp div[data-c="2"]{background:var(--c2)}.lp div[data-c="3"]{background:var(--c3);border:.3px solid var(--pxbdr)}
-.lp div[data-c="4"]{background:var(--c4)}.lp div[data-c="5"]{background:var(--c5)}
-.lf{font-size:14px;font-weight:700;color:var(--acc);line-height:1.4;flex:1;text-align:center}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.btn{padding:8px 15px;font-size:12px;font-weight:700;border:2px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:9px;cursor:pointer;font-family:'Nunito',sans-serif;transition:transform .1s}
-.btn:active{transform:scale(.97)}.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:18px;padding:4px 0;font-weight:600}.score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}.corr.show{display:block}
-.corr-g{display:inline-grid;grid-template-columns:repeat(10,min(6vw,26px));grid-template-rows:repeat(10,min(6vw,26px));gap:0;border:2px solid var(--txt);border-radius:5px;overflow:hidden}
-.corr-g div{border:.2px solid rgba(0,0,0,.06)}
-.corr-g .cc0{background:var(--c0)}.corr-g .cc1{background:var(--c1)}
-.corr-g .cc2{background:var(--c2)}.corr-g .cc3{background:var(--c3)}
-.corr-g .cc4{background:var(--c4)}.corr-g .cc5{background:var(--c5)}
-.btn-retour-flottant{position:fixed;top:16px;left:16px;z-index:9999;display:flex;align-items:center;gap:7px;background:var(--card);color:var(--acc);text-decoration:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:8px 16px;border-radius:50px;border:2px solid var(--acc);box-shadow:0 3px 12px rgba(0,0,0,.1);transition:all .25s}
-.btn-retour-flottant:hover{transform:scale(1.05);background:var(--acc);color:#fff}
-@media(max-width:680px){
-  .board{width:min(92vw,380px)}.panel{width:min(92vw,420px)}
-  .leg{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
-  .corr-g{grid-template-columns:repeat(10,min(7.5vw,26px));grid-template-rows:repeat(10,min(7.5vw,26px))}
-  .btn-retour-flottant{top:auto;bottom:16px;left:16px;padding:10px 18px;font-size:.9rem}
-}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'lp ct';gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{grid-area:lp;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.pctl{grid-area:ct}.model{grid-area:md;display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'ct ct';gap:10px}.loupe{width:min(176px,52vw)}.model{flex-direction:column;align-items:center;text-align:center;font-size:.8rem}.model .mot{width:64px;height:64px}.pal{justify-content:center}.tools{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage propre à ce fichier ---- */
+:root{--bg:#fff8e1;--card:#ffffff;--card2:#fff3c4;--ink:#141414;--ink2:#4a4a4a;--line:#141414;--acc:#d62828;--acc-ink:#fff;--ok:#1f8a3a;--ok-bg:#e3f6e8;--ko:#d62828;--ko-bg:#ffe3e0;--frame:#ffd23f;--frame-line:#141414;--font:'Comic Neue',sans-serif;--font-t:'Bangers',cursive}
+[data-theme="dark"]{--bg:#14161f;--card:#1f2230;--card2:#2a2e40;--ink:#f5f2e8;--ink2:#c4c0b2;--line:#e8e2cf;--acc:#ffd23f;--acc-ink:#1a1400;--ok:#6fe08a;--ok-bg:#163222;--ko:#ff7b6b;--ko-bg:#3c1f1c;--frame:#ffd23f;--frame-line:#141414}
+.pxt,.loupe,.mot{grid-template-columns:repeat(2,1fr)}.big-img{grid-template-columns:repeat(10,1fr)}.px-bd .pxc{box-shadow:inset 0 0 0 1px rgba(0,0,0,.55)}.px-bd .pxc::after{content:'';position:absolute;inset:0;background:radial-gradient(rgba(0,0,0,.22) 1.1px,transparent 1.4px) 0 0/5px 5px;pointer-events:none}.px-bd .pxt{outline-width:3px}.pxb-wrap{border:4px solid #141414;border-radius:6px;box-shadow:8px 8px 0 #141414;background:var(--frame)}.pxa,.pxbtn,.pill,.pxcard,.pxdlg{border-color:#141414!important;box-shadow:4px 4px 0 rgba(20,20,20,.85)}[data-theme='dark'] .pxa,[data-theme='dark'] .pxbtn,[data-theme='dark'] .pill,[data-theme='dark'] .pxcard,[data-theme='dark'] .pxdlg{border-color:#e8e2cf!important;box-shadow:4px 4px 0 rgba(0,0,0,.8)}body{background-image:radial-gradient(rgba(214,40,40,.13) 1.6px,transparent 2px);background-size:12px 12px}.px-head h1{font-weight:400;letter-spacing:.06em;color:var(--acc);text-shadow:3px 3px 0 #141414;font-size:clamp(2rem,6vw,3rem)}.pxq .expr{letter-spacing:.05em}
+
 </style>
 </head>
-<body>
-<h1>🦇 Pixel Art — La Médiane</h1>
-<p class="sub">Clique sur une tuile · trie la série · calcule la médiane · choisis le bon motif · révèle Batman !</p>
-<div class="main">
-<div class="col-g">
-  <div class="board" id="board"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="raz()">Tout effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox">
-    <div class="corr-g" id="corrG"></div>
-    <p style="font-size:10px;color:var(--txt2);margin-top:5px">✦ Image révélée</p>
-  </div>
-</div>
-<div class="col-p">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty">← Clique sur une tuile<br>pour voir sa série</div>
-    <div class="pcontent" id="pcontent">
-      <div class="panel-calc">
-        <div class="badge" id="pbadge">Tuile 1</div>
-        <div class="enonce" id="penonce"></div>
-        <div class="serie" id="pserie"></div>
-        <div class="question" id="pquestion"></div>
-      </div>
-      <div class="palette" id="palette"></div>
-      <div class="ed-row"><span class="ed-label">Motif :</span><div class="mini" id="mini"></div></div>
-      <div class="leg-t">Médiane → motif</div>
-      <div class="leg" id="leg"></div>
-    </div>
-  </div>
-</div>
-</div>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
+<body class="px-bd">
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Planche de BD · 4e · La médiane</div>
+  <h1>La planche de la médiane</h1>
+  <p>Range chaque série, trouve sa médiane, repère le motif de ton résultat, puis encre la case toi-même. Quel héros va apparaître ?</p>
+</header>
+<main id="pxApp"></main>
 <script>
-// BATMAN 10×10 — résolution native 7×10 (chaque pixel source = 1 cellule, dédupliqué)
-// Pillow : vote majoritaire, grille 40px, 1/2 row, 1/2 col
-// 0=bleu(fond) 1=noir 2=gris(remap) 3=blanc(yeux) 4=beige(nez) 5=jaune(badge)
-// Tuiles 2×2, board 5×5, NP=4
-const GRID = [
-  [0,0,1,0,0,0,1,0,0,0],
-  [0,0,1,1,0,1,1,0,0,0],
-  [0,0,1,1,1,1,1,0,0,0],
-  [0,0,1,1,1,1,1,0,0,0],
-  [0,0,1,3,1,3,1,0,0,0],
-  [0,0,1,4,4,4,1,0,0,0],
-  [0,2,2,2,2,2,2,2,0,0],
-  [0,1,2,5,1,5,2,1,0,0],
-  [0,1,2,2,2,2,2,1,0,0],
-  [0,1,2,1,1,1,2,1,0,0],
-];
+/* Données de ce pixel art (structure décrite en tête du moteur ci-dessous) */
+const PIXEL = {
+ "nom": "Batman",
+ "palette": [
+  {
+   "nom": "bleu nuit",
+   "hex": "#1e3a6e"
+  },
+  {
+   "nom": "noir",
+   "hex": "#1a1a1a"
+  },
+  {
+   "nom": "gris",
+   "hex": "#909090"
+  },
+  {
+   "nom": "blanc",
+   "hex": "#f5f5f5"
+  },
+  {
+   "nom": "beige",
+   "hex": "#e5c89a"
+  },
+  {
+   "nom": "jaune",
+   "hex": "#ffe020"
+  }
+ ],
+ "GRID": [
+  [
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   3,
+   1,
+   3,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   4,
+   4,
+   4,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   5,
+   1,
+   5,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   2,
+   1,
+   1,
+   1,
+   2,
+   1,
+   0,
+   0
+  ]
+ ],
+ "k": 2,
+ "remap": [
+  [
+   1,
+   2,
+   0,
+   2,
+   2,
+   2
+  ],
+  [
+   2,
+   0,
+   1,
+   1,
+   1,
+   1
+  ]
+ ],
+ "tuiles": [
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">9 ; 2 ; 5 ; 4<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair : médiane = moyenne des 2 valeurs centrales<\/span>",
+   "ok": "4,5",
+   "faux": [
+    {
+     "v": "3,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 2 ; 4 ; 5 ; 9."
+    },
+    {
+     "v": "5",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (20 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>2 ; <b>4<\/b> ; <b>5<\/b> ; 9<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 4 et 5<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>4 + 5<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>9<\/span><span>2<\/span><\/span> = 4,5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 4,5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">9 ; 1 ; 6 ; 3 ; 4<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair : médiane = valeur centrale une fois triée<\/span>",
+   "ok": "4",
+   "faux": [
+    {
+     "v": "6",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 1 ; 3 ; 4 ; 6 ; 9."
+    },
+    {
+     "v": "4,6",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (23 ÷ 5). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>1 ; 3 ; <b>4<\/b> ; 6 ; 9<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 4.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">8 ; 1 ; 4 ; 3<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "3,5",
+   "faux": [
+    {
+     "v": "2,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 1 ; 3 ; 4 ; 8."
+    },
+    {
+     "v": "4",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (16 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>1 ; <b>3<\/b> ; <b>4<\/b> ; 8<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 3 et 4<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>3 + 4<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>7<\/span><span>2<\/span><\/span> = 3,5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 3,5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">7 ; 2 ; 4 ; 3<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "3,5",
+   "faux": [
+    {
+     "v": "3",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 2 ; 3 ; 4 ; 7."
+    },
+    {
+     "v": "4",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (16 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>2 ; <b>3<\/b> ; <b>4<\/b> ; 7<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 3 et 4<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>3 + 4<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>7<\/span><span>2<\/span><\/span> = 3,5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 3,5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">10 ; 3 ; 6 ; 5<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "5,5",
+   "faux": [
+    {
+     "v": "4,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 3 ; 5 ; 6 ; 10."
+    },
+    {
+     "v": "6",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (24 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>3 ; <b>5<\/b> ; <b>6<\/b> ; 10<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 5 et 6<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>5 + 6<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>11<\/span><span>2<\/span><\/span> = 5,5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 5,5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">15 ; 4 ; 12 ; 6 ; 9<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "9",
+   "faux": [
+    {
+     "v": "12",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 4 ; 6 ; 9 ; 12 ; 15."
+    },
+    {
+     "v": "9,2",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (46 ÷ 5). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>4 ; 6 ; <b>9<\/b> ; 12 ; 15<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 9.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">18 ; 2 ; 14 ; 6 ; 10<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "10",
+   "faux": [
+    {
+     "v": "14",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 2 ; 6 ; 10 ; 14 ; 18."
+    },
+    {
+     "v": "8",
+     "pourquoi": "Effectif impair (5 valeurs) : il y a une seule valeur au milieu, la 3<sup>e<\/sup>. On ne fait pas de moyenne."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>2 ; 6 ; <b>10<\/b> ; 14 ; 18<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 10.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">20 ; 8 ; 17 ; 11 ; 14<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "14",
+   "faux": [
+    {
+     "v": "17",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 8 ; 11 ; 14 ; 17 ; 20."
+    },
+    {
+     "v": "12,5",
+     "pourquoi": "Effectif impair (5 valeurs) : il y a une seule valeur au milieu, la 3<sup>e<\/sup>. On ne fait pas de moyenne."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>8 ; 11 ; <b>14<\/b> ; 17 ; 20<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 14.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">14 ; 6 ; 10 ; 8<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "9",
+   "faux": [
+    {
+     "v": "8",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 6 ; 8 ; 10 ; 14."
+    },
+    {
+     "v": "9,5",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (38 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>6 ; <b>8<\/b> ; <b>10<\/b> ; 14<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 8 et 10<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>8 + 10<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>18<\/span><span>2<\/span><\/span> = 9<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 9.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">16 ; 4 ; 11 ; 9<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "10",
+   "faux": [
+    {
+     "v": "7,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 4 ; 9 ; 11 ; 16."
+    },
+    {
+     "v": "9",
+     "pourquoi": "9 est une des deux valeurs centrales. Effectif pair : la médiane est la <b>moyenne<\/b> des deux valeurs centrales 9 et 11."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>4 ; <b>9<\/b> ; <b>11<\/b> ; 16<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 9 et 11<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>9 + 11<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>20<\/span><span>2<\/span><\/span> = 10<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 10.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">20 ; 8 ; 15 ; 13<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "14",
+   "faux": [
+    {
+     "v": "11,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 8 ; 13 ; 15 ; 20."
+    },
+    {
+     "v": "13",
+     "pourquoi": "13 est une des deux valeurs centrales. Effectif pair : la médiane est la <b>moyenne<\/b> des deux valeurs centrales 13 et 15."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>8 ; <b>13<\/b> ; <b>15<\/b> ; 20<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 13 et 15<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>13 + 15<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>28<\/span><span>2<\/span><\/span> = 14<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 14.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">19 ; 3 ; 15 ; 7 ; 11<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "11",
+   "faux": [
+    {
+     "v": "15",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 3 ; 7 ; 11 ; 15 ; 19."
+    },
+    {
+     "v": "9",
+     "pourquoi": "Effectif impair (5 valeurs) : il y a une seule valeur au milieu, la 3<sup>e<\/sup>. On ne fait pas de moyenne."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>3 ; 7 ; <b>11<\/b> ; 15 ; 19<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 11.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">9 ; 2 ; 6 ; 4<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "5",
+   "faux": [
+    {
+     "v": "4",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 2 ; 4 ; 6 ; 9."
+    },
+    {
+     "v": "5,25",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (21 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>2 ; <b>4<\/b> ; <b>6<\/b> ; 9<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 4 et 6<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>4 + 6<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>10<\/span><span>2<\/span><\/span> = 5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">18 ; 8 ; 13 ; 11<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "12",
+   "faux": [
+    {
+     "v": "10,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 8 ; 11 ; 13 ; 18."
+    },
+    {
+     "v": "12,5",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (50 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>8 ; <b>11<\/b> ; <b>13<\/b> ; 18<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 11 et 13<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>11 + 13<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>24<\/span><span>2<\/span><\/span> = 12<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 12.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">20 ; 10 ; 15 ; 13<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "14",
+   "faux": [
+    {
+     "v": "12,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 10 ; 13 ; 15 ; 20."
+    },
+    {
+     "v": "14,5",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (58 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>10 ; <b>13<\/b> ; <b>15<\/b> ; 20<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 13 et 15<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>13 + 15<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>28<\/span><span>2<\/span><\/span> = 14<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 14.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">13 ; 1 ; 9 ; 4 ; 6<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "6",
+   "faux": [
+    {
+     "v": "9",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 1 ; 4 ; 6 ; 9 ; 13."
+    },
+    {
+     "v": "6,6",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (33 ÷ 5). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>1 ; 4 ; <b>6<\/b> ; 9 ; 13<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 6.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">22 ; 6 ; 18 ; 10 ; 14<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "14",
+   "faux": [
+    {
+     "v": "18",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 6 ; 10 ; 14 ; 18 ; 22."
+    },
+    {
+     "v": "12",
+     "pourquoi": "Effectif impair (5 valeurs) : il y a une seule valeur au milieu, la 3<sup>e<\/sup>. On ne fait pas de moyenne."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>6 ; 10 ; <b>14<\/b> ; 18 ; 22<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 14.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">11 ; 3 ; 7 ; 6<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "6,5",
+   "faux": [
+    {
+     "v": "5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 3 ; 6 ; 7 ; 11."
+    },
+    {
+     "v": "6,75",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (27 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>3 ; <b>6<\/b> ; <b>7<\/b> ; 11<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 6 et 7<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>6 + 7<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>13<\/span><span>2<\/span><\/span> = 6,5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 6,5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">18 ; 10 ; 15 ; 13<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "14",
+   "faux": [
+    {
+     "v": "12,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 10 ; 13 ; 15 ; 18."
+    },
+    {
+     "v": "13",
+     "pourquoi": "13 est une des deux valeurs centrales. Effectif pair : la médiane est la <b>moyenne<\/b> des deux valeurs centrales 13 et 15."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>10 ; <b>13<\/b> ; <b>15<\/b> ; 18<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 13 et 15<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>13 + 15<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>28<\/span><span>2<\/span><\/span> = 14<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 14.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">12 ; 2 ; 9 ; 5 ; 7<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "7",
+   "faux": [
+    {
+     "v": "9",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 2 ; 5 ; 7 ; 9 ; 12."
+    },
+    {
+     "v": "6",
+     "pourquoi": "Effectif impair (5 valeurs) : il y a une seule valeur au milieu, la 3<sup>e<\/sup>. On ne fait pas de moyenne."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>2 ; 5 ; <b>7<\/b> ; 9 ; 12<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 7.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 5 valeurs :<span class=\"expr\">8 ; 1 ; 5 ; 2 ; 3<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair<\/span>",
+   "ok": "3",
+   "faux": [
+    {
+     "v": "5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 1 ; 2 ; 3 ; 5 ; 8."
+    },
+    {
+     "v": "3,8",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (19 ÷ 5). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>1 ; 2 ; <b>3<\/b> ; 5 ; 8<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>5 (impair) → la valeur du milieu est la 3<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 3.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">15 ; 3 ; 8 ; 7<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "7,5",
+   "faux": [
+    {
+     "v": "5,5",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 3 ; 7 ; 8 ; 15."
+    },
+    {
+     "v": "8,25",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (33 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>3 ; <b>7<\/b> ; <b>8<\/b> ; 15<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 7 et 8<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>7 + 8<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>15<\/span><span>2<\/span><\/span> = 7,5<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 7,5.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">7 ; 1 ; 3 ; 3<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "3",
+   "faux": [
+    {
+     "v": "2",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 1 ; 3 ; 3 ; 7."
+    },
+    {
+     "v": "3,5",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (14 ÷ 4). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>1 ; <b>3<\/b> ; <b>3<\/b> ; 7<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 3 et 3<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>3 + 3<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>6<\/span><span>2<\/span><\/span> = 3<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 3.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 4 valeurs :<span class=\"expr\">14 ; 2 ; 10 ; 6<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif pair<\/span>",
+   "ok": "8",
+   "faux": [
+    {
+     "v": "6",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 2 ; 6 ; 10 ; 14."
+    },
+    {
+     "v": "10",
+     "pourquoi": "10 est une des deux valeurs centrales. Effectif pair : la médiane est la <b>moyenne<\/b> des deux valeurs centrales 6 et 10."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>2 ; <b>6<\/b> ; <b>10<\/b> ; 14<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>4 (pair) → valeurs centrales 6 et 10<\/span><\/div><div class=\"ln\"><span class=\"lb\">Moyenne<\/span><span><span class=\"fr\"><span>6 + 10<\/span><span>2<\/span><\/span> = <span class=\"fr\"><span>16<\/span><span>2<\/span><\/span> = 8<\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 8.<\/b><\/div>"
+  },
+  {
+   "q": "Série de 3 valeurs :<span class=\"expr\">8 ; 1 ; 3<\/span>Quelle est la <b>médiane<\/b> ?<span class=\"hint\">Effectif impair : médiane = valeur du milieu<\/span>",
+   "ok": "3",
+   "faux": [
+    {
+     "v": "1",
+     "pourquoi": "Tu n'as pas <b>rangé<\/b> la série dans l'ordre croissant avant de prendre le milieu. Étape 1 : 1 ; 3 ; 8."
+    },
+    {
+     "v": "4",
+     "pourquoi": "Tu as calculé la <b>moyenne<\/b> de toute la série (12 ÷ 3). La médiane, c'est la valeur du milieu de la série rangée."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Ranger<\/span><span>1 ; <b>3<\/b> ; 8<\/span><\/div><div class=\"ln\"><span class=\"lb\">Effectif<\/span><span>3 (impair) → la valeur du milieu est la 2<sup>e<\/sup><\/span><\/div><div style=\"margin-top:4px\"><b>La médiane est 3.<\/b><\/div>"
+  }
+ ],
+ "rappel": "<p><b>Médiane<\/b> (leçon « Statistiques », partie IV) : nombre qui partage la série <b>rangée<\/b> en deux groupes de même effectif.<\/p>\n<ol style=\"padding-left:20px\"><li>On <b>range<\/b> les valeurs par ordre croissant.<\/li>\n<li>Effectif <b>impair<\/b> : la médiane est la <b>valeur du milieu<\/b>.<\/li>\n<li>Effectif <b>pair<\/b> : la médiane est la <b>moyenne des deux valeurs centrales<\/b>.<\/li><\/ol>\n<p>Ex. 6 ; 4 ; 13 ; 10 → 4 ; <b>6<\/b> ; <b>10<\/b> ; 13 → <span class=\"fr\"><span>6 + 10<\/span><span>2<\/span><\/span> = 8.<\/p>",
+ "mots": {
+  "case": "case",
+  "verbe": "Encre"
+ }
+};
+</script>
+<script>
+/* =====================================================================
+   MOTEUR PIXEL ART MATHENLARGE v1.1 — JS commun (début)
+   v1.1 = v1 + taille de case paramétrable : PIXEL.k (défaut 3 → image 15×15 ; k = 2 → image 10×10,
+   cases 2×2). Avec k ≠ 3, ajouter dans l'habillage : .pxt,.loupe,.mot{grid-template-columns:repeat(k,1fr)}
+   et .big-img{grid-template-columns:repeat(5k,1fr)}. Identique à v1 pour k = 3.
+   Bloc identique dans tous les pixel arts « couleur » : à recopier tel quel
+   (avec le bloc CSS « MOTEUR PIXEL ART … CSS commun »). Seul l'objet PIXEL change.
 
-const T = Array.from({length:25},(_,t)=>{
-  const r0=Math.floor(t/5)*2,c0=(t%5)*2;
-  return Array.from({length:4},(_,i)=>GRID[r0+(i>>1)][c0+(i&1)]);
+   Principe (règle du professeur conservée) : image 15×15 découpée en 25 cases 3×3.
+   Pour chaque case : un calcul, 3 résultats possibles (le bon + 2 erreurs typiques),
+   chacun associé à un motif coloré. L'élève calcule, repère le motif de son résultat
+   et COLORIE LUI-MÊME la case (pinceau, glisser du doigt, seau, gomme).
+   Une case est juste si ses 9 pixels sont exactement ceux de l'image.
+   « Vérifier » compte les cases justes sur 25 (comme l'ancien fichier).
+   Ajouts : correction au fil de l'eau (choix d'un résultat faux ou motif d'un résultat
+   faux colorié → explication + correction rédigée), bilan, révélation finale animée.
+
+   Données attendues, déclarées AVANT ce bloc :
+   const PIXEL = {
+     nom:     'un sapin de Noël',        // révélé à la fin seulement
+     palette: [{nom:'fond',hex:'#f0ede4'}, {nom:'vert',hex:'#3aa655'}, …], // index = code couleur
+     GRID:    [[0,0,…15 valeurs],…15 lignes],   // image finale (codes couleur)
+     remap:   [[…],[…]],   // facultatif : 2 permutations des couleurs pour les motifs des
+                           // mauvaises réponses (défaut : décalage de +1 et +2 dans la palette)
+     tuiles:  [            // 25 cases, lues de gauche à droite puis de haut en bas
+       { q:'html de la question',
+         ok:'html du bon résultat',
+         faux:[{v:'html', pourquoi:'html : erreur typique'}, {v:'html', pourquoi:'html'}],
+         corr:'html de la correction rédigée (méthode du prof)' }, …],
+     rappel:  'html du rappel de cours',
+     mots:    {case:'case', verbe:'Colorie'}   // facultatif : vocabulaire de l'habillage
+   };
+   Le HTML doit contenir : <div id="pxApp"></div>, un bouton #themeBtn (facultatif).
+   Classes de styles de pixels sur <body> : voir le CSS commun.
+   ===================================================================== */
+(function(){
+'use strict';
+const D = PIXEL, N = D.palette.length, GRID = D.GRID;
+const K = D.k || 3, NP = K * K, NG = 5 * K;
+const W = Object.assign({case:'case', verbe:'Colorie'}, D.mots || {});
+const T = Array.from({length:25}, (_, t) => Array.from({length:NP}, (_, i) => GRID[K*(t/5|0) + (i/K|0)][K*(t%5) + i%K]));
+const REMAP = D.remap || [Array.from({length:N}, (_, c) => (c+1)%N), Array.from({length:N}, (_, c) => (c+2)%N)];
+const HEX = c => D.palette[c].hex;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const same = (a, b) => a.every((v, i) => v === b[i]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* choix de chaque case : 0 = bon résultat, 1 et 2 = erreurs ; ordre mélangé une fois */
+const CH = D.tuiles.map((tu, t) => {
+  const arr = [{k:0, v:tu.ok, pat:T[t].slice()},
+               {k:1, v:tu.faux[0].v, pat:T[t].map(c => REMAP[0][c]), why:tu.faux[0].pourquoi},
+               {k:2, v:tu.faux[1].v, pat:T[t].map(c => REMAP[1][c]), why:tu.faux[1].pourquoi}];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
 });
 
-const REMAP1=[1,2,0,2,2,2],REMAP2=[2,0,1,1,1,1],REMAPS=[null,REMAP1,REMAP2];
-function applyRemap(pat,remap){return pat.map(c=>remap[c]);}
-function getPattern(t,rm){return rm===0?[...T[t]]:applyRemap(T[t],REMAPS[rm]);}
+/* ---------- état ---------- */
+let G, picked, first, touched, sel = -1, color = 1, tool = 'pinceau', painting = false, revealed = false;
+function fresh(){
+  G = Array.from({length:25}, () => Array(NP).fill(0));
+  picked = Array(25).fill(-1); first = Array(25).fill(null); touched = Array(25).fill(false);
+}
+fresh();
 
-const P=[
-  {enonce:"Série de 4 valeurs (pair — médiane = moyenne des 2 valeurs centrales) :",vals:[9,2,5,4],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair — médiane = valeur centrale une fois triée) :",vals:[9,1,6,3,4],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[8,1,4,3],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[7,2,4,3],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[10,3,6,5],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[15,4,12,6,9],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[18,2,14,6,10],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[20,8,17,11,14],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[14,6,10,8],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[16,4,11,9],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[20,8,15,13],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[19,3,15,7,11],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[9,2,6,4],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[18,8,13,11],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[20,10,15,13],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[13,1,9,4,6],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[22,6,18,10,14],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[11,3,7,6],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[18,10,15,13],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[12,2,9,5,7],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 5 valeurs (impair) :",vals:[8,1,5,2,3],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[15,3,8,7],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[7,1,3,3],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 4 valeurs (pair) :",vals:[14,2,10,6],question:"Quelle est la médiane ?"},
-  {enonce:"Série de 3 valeurs (impair — médiane = valeur du milieu) :",vals:[8,1,3],question:"Quelle est la médiane ?"},
-];
+/* ---------- construction ---------- */
+const app = $('#pxApp');
+app.innerHTML =
+  '<section><div class="pxb-wrap"><div class="pxb" id="pxb" aria-label="Grille à colorier"></div></div>' +
+  '<div class="pxprog" id="pxprog"></div><div class="pxbar"><i id="pxbar"></i></div>' +
+  '<div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>' +
+  '<button class="pxbtn" id="bRappel">📘 Rappel de cours</button>' +
+  '<button class="pxbtn" id="bCorr">Correction</button>' +
+  '<button class="pxbtn warn" id="bRaz">Tout effacer</button></div></section>' +
+  '<aside class="pxa" id="pxa"><div class="pxa-empty"><span class="big">👆</span>Touche une ' + W.case +
+  ' de la grille pour voir son calcul.<br>Trouve le résultat, repère son motif dans le code, puis ' +
+  W.verbe.toLowerCase() + ' la ' + W.case + ' toi-même.</div></aside>' +
+  '<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>';
 
-const ENTRIES=[
-  {ti:0,v:"4,5",ans:true,rm:0},{ti:0,v:"4",ans:false,rm:1},{ti:0,v:"5",ans:false,rm:2},
-  {ti:1,v:"4",ans:true,rm:0},{ti:1,v:"3,5",ans:false,rm:1},{ti:1,v:"4,5",ans:false,rm:2},
-  {ti:2,v:"3,5",ans:true,rm:0},{ti:2,v:"3",ans:false,rm:1},{ti:2,v:"4",ans:false,rm:2},
-  {ti:3,v:"3,5",ans:true,rm:0},{ti:3,v:"3",ans:false,rm:1},{ti:3,v:"4",ans:false,rm:2},
-  {ti:4,v:"5,5",ans:true,rm:0},{ti:4,v:"5",ans:false,rm:1},{ti:4,v:"6",ans:false,rm:2},
-  {ti:5,v:"9",ans:true,rm:0},{ti:5,v:"8",ans:false,rm:1},{ti:5,v:"10",ans:false,rm:2},
-  {ti:6,v:"10",ans:true,rm:0},{ti:6,v:"9",ans:false,rm:1},{ti:6,v:"11",ans:false,rm:2},
-  {ti:7,v:"14",ans:true,rm:0},{ti:7,v:"13",ans:false,rm:1},{ti:7,v:"15",ans:false,rm:2},
-  {ti:8,v:"9",ans:true,rm:0},{ti:8,v:"8",ans:false,rm:1},{ti:8,v:"10",ans:false,rm:2},
-  {ti:9,v:"10",ans:true,rm:0},{ti:9,v:"9",ans:false,rm:1},{ti:9,v:"11",ans:false,rm:2},
-  {ti:10,v:"14",ans:true,rm:0},{ti:10,v:"13",ans:false,rm:1},{ti:10,v:"15",ans:false,rm:2},
-  {ti:11,v:"11",ans:true,rm:0},{ti:11,v:"10",ans:false,rm:1},{ti:11,v:"12",ans:false,rm:2},
-  {ti:12,v:"5",ans:true,rm:0},{ti:12,v:"4,5",ans:false,rm:1},{ti:12,v:"5,5",ans:false,rm:2},
-  {ti:13,v:"12",ans:true,rm:0},{ti:13,v:"11",ans:false,rm:1},{ti:13,v:"13",ans:false,rm:2},
-  {ti:14,v:"14",ans:true,rm:0},{ti:14,v:"13",ans:false,rm:1},{ti:14,v:"15",ans:false,rm:2},
-  {ti:15,v:"6",ans:true,rm:0},{ti:15,v:"5",ans:false,rm:1},{ti:15,v:"7",ans:false,rm:2},
-  {ti:16,v:"14",ans:true,rm:0},{ti:16,v:"13",ans:false,rm:1},{ti:16,v:"15",ans:false,rm:2},
-  {ti:17,v:"6,5",ans:true,rm:0},{ti:17,v:"6",ans:false,rm:1},{ti:17,v:"7",ans:false,rm:2},
-  {ti:18,v:"14",ans:true,rm:0},{ti:18,v:"13",ans:false,rm:1},{ti:18,v:"15",ans:false,rm:2},
-  {ti:19,v:"7",ans:true,rm:0},{ti:19,v:"6,5",ans:false,rm:1},{ti:19,v:"7,5",ans:false,rm:2},
-  {ti:20,v:"3",ans:true,rm:0},{ti:20,v:"2",ans:false,rm:1},{ti:20,v:"4",ans:false,rm:2},
-  {ti:21,v:"7,5",ans:true,rm:0},{ti:21,v:"7",ans:false,rm:1},{ti:21,v:"8",ans:false,rm:2},
-  {ti:22,v:"3",ans:true,rm:0},{ti:22,v:"2",ans:false,rm:1},{ti:22,v:"3,5",ans:false,rm:2},
-  {ti:23,v:"8",ans:true,rm:0},{ti:23,v:"7",ans:false,rm:1},{ti:23,v:"9",ans:false,rm:2},
-  {ti:24,v:"3",ans:true,rm:0},{ti:24,v:"2,5",ans:false,rm:1},{ti:24,v:"4",ans:false,rm:2},
-];
+const board = $('#pxb');
+for (let t = 0; t < 25; t++) {
+  const tile = el('div', 'pxt'); tile.dataset.t = t; tile.id = 'pxt' + t;
+  tile.appendChild(el('span', 'num', String(t+1)));
+  for (let p = 0; p < NP; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; tile.appendChild(c); }
+  board.appendChild(tile);
+}
+function drawTile(t){
+  const cells = document.querySelectorAll('#pxt' + t + ' .pxc');
+  cells.forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+  if (t === sel) document.querySelectorAll('#loupe .pxc').forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+}
+for (let t = 0; t < 25; t++) drawTile(t);
+const motif = pat => '<span class="mot" aria-hidden="true">' + pat.map(c => '<i style="--c:' + HEX(c) + '"></i>').join('') + '</span>';
 
-const NP=4;
-let G=Array.from({length:25},()=>Array(NP).fill(0));
-let sel=-1,selColor=1;
-
-function buildPalette(){
-  const pal=document.getElementById('palette');
-  pal.innerHTML='<span class="pal-label">Couleur :</span>';
-  ['Bleu','Noir','Gris','Blanc','Beige','Jaune'].forEach((lbl,c)=>{
-    const btn=document.createElement('button');
-    btn.className='pal-btn'+(c===selColor?' sel-pal':'');
-    btn.dataset.c=c; btn.title=lbl;
-    btn.addEventListener('click',()=>{selColor=c;document.querySelectorAll('.pal-btn').forEach(b=>b.classList.toggle('sel-pal',+b.dataset.c===c));});
-    pal.appendChild(btn);
+/* ---------- atelier (panneau de la case) ---------- */
+function selectTile(t, scroll){
+  sel = t;
+  document.querySelectorAll('.pxt').forEach(e => e.classList.toggle('sel', +e.dataset.t === t));
+  const tu = D.tuiles[t], a = $('#pxa');
+  a.innerHTML =
+    '<div class="pxa-top"><button class="pxnav" id="pPrev" aria-label="Case précédente">‹</button>' +
+    '<span class="tag">' + W.case.charAt(0).toUpperCase() + W.case.slice(1) + ' n° ' + (t+1) + '</span>' +
+    '<button class="pxnav" id="pNext" aria-label="Case suivante">›</button></div>' +
+    '<div class="pxq">' + tu.q + '</div>' +
+    '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
+    '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
+    '<div class="paint" id="ppaint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div class="model" id="pmodel"></div>' +
+    '<div class="pctl"><div class="pal" id="ppal"></div>' +
+    '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
+    '<button class="tool" data-tool="seau">🪣 Seau</button>' +
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div></div></div>';
+  const cards = $('#pcards');
+  CH[t].forEach((ch, i) => {
+    const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
+    b.dataset.i = i;
+    if (picked[t] === i) b.classList.add(ch.k === 0 ? 'good' : 'bad');
+    b.addEventListener('click', () => pick(t, i));
+    cards.appendChild(b);
   });
+  const lp = $('#loupe');
+  for (let p = 0; p < NP; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; c.dataset.loupe = '1'; lp.appendChild(c); }
+  const pal = $('#ppal');
+  D.palette.forEach((pc, c) => {
+    const b = el('button', 'sw' + (c === color ? ' on' : ''), '<i style="--c:' + pc.hex + '"></i>' + pc.nom);
+    b.dataset.c = c; b.setAttribute('aria-label', 'Couleur ' + pc.nom);
+    b.addEventListener('click', () => { color = c; if (tool === 'gomme') setTool('pinceau'); pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.c === c)); });
+    pal.appendChild(b);
+  });
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  setTool(tool);
+  $('#pPrev').addEventListener('click', () => selectTile((t + 24) % 25, false));
+  $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
+  drawTile(t); showModel(t);
+  if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
+  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  if (scroll && innerWidth <= 860) {
+    const r = a.getBoundingClientRect();
+    if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setTool(x){ tool = x; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === x)); }
+function showModel(t){
+  const m = $('#pmodel'); if (!m) return;
+  const i = picked[t];
+  if (i >= 0 && CH[t][i].k === 0) {
+    const n = G[t].filter((v, p) => v === T[t][p]).length;
+    m.innerHTML = motif(T[t]) + '<span>Motif de <b>' + CH[t][i].v + '</b> à reproduire<br><b>' + n + '/' + NP + '</b> pixels comme le modèle</span>';
+  } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
+}
+function say(cls, title, body){
+  const f = $('#pfb'); if (!f) return;
+  f.className = 'pxfb show ' + cls;
+  f.innerHTML = '<div class="t">' + title + '</div>' + (body || '');
+}
+function feedback(t, ch, fresh){
+  const tu = D.tuiles[t];
+  if (ch.k === 0) {
+    say('ok', '✓ Bon calcul : ' + ch.v,
+      (same(G[t], T[t]) ? '<div>' + cap(W.case) + ' coloriée correctement. Bravo !</div>' : '<div>' + W.verbe + ' maintenant la ' + W.case + ' avec ce motif.</div>') +
+      '<details><summary>Voir la correction rédigée</summary><div class="corr">' + tu.corr + '</div></details>');
+  } else {
+    say('ko', '✗ ' + ch.v + ' n\'est pas le bon résultat.',
+      '<div>' + ch.why + '</div><div class="corr">' + tu.corr + '</div>');
+    if (fresh) { const f = $('#pfb'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  }
+}
+function pick(t, i){
+  picked[t] = i; touched[t] = true;
+  const ch = CH[t][i];
+  if (first[t] === null) first[t] = ch.k === 0;
+  document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
+  document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
+  feedback(t, ch, true); showModel(t); evalTile(t, false);
+  if (ch.k === 0 && innerWidth <= 860) {
+    const pz = $('#ppaint'), r = pz && pz.getBoundingClientRect();
+    if (r && (r.bottom > innerHeight || r.top < 0)) scrollTo({top: scrollY + r.top - 8, behavior: reduce ? 'auto' : 'smooth'});
+  }
 }
 
-function buildBoard(){
-  const b=document.getElementById('board');
-  for(let t=0;t<25;t++){
-    const d=document.createElement('div');
-    d.className='tile'; d.id='t'+t;
-    d.innerHTML='<span class="tnum">'+(t+1)+'</span>';
-    const g=document.createElement('div'); g.className='tg';
-    for(let p=0;p<NP;p++){
-      const c=document.createElement('div');
-      c.className='px'; c.dataset.c='0'; c.dataset.t=t; c.dataset.p=p;
-      c.addEventListener('click',onPxClick);
-      g.appendChild(c);
+/* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
+function paintCell(c){
+  if (!c || !c.classList || !c.classList.contains('pxc') || c.dataset.t == null) return;
+  const t = +c.dataset.t, p = +c.dataset.p;
+  if (t !== sel) return;
+  touched[t] = true;
+  if (tool === 'seau') G[t] = Array(NP).fill(color);
+  else G[t][p] = tool === 'gomme' ? 0 : color;
+  drawTile(t);
+}
+function onDown(e){
+  const c = e.target.closest('.pxc'), tile = e.target.closest('.pxt');
+  if (tile && +tile.dataset.t !== sel) { selectTile(+tile.dataset.t, true); return; }
+  if (!c) return;
+  e.preventDefault();
+  painting = true; paintCell(c);
+  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+function onMove(e){
+  if (!painting || tool === 'seau') return;
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (c && c.closest && c.closest('.pxc')) paintCell(c.closest('.pxc'));
+}
+function onUp(){ if (!painting) return; painting = false; if (sel >= 0) { evalTile(sel, true); showModel(sel); } }
+board.addEventListener('pointerdown', onDown);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#loupe')) onDown(e); });
+document.addEventListener('pointermove', onMove);
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+/* ---------- correction au fil de l'eau ---------- */
+function evalTile(t, fromPaint){
+  const tile = $('#pxt' + t);
+  tile.classList.remove('ko');
+  const ok = same(G[t], T[t]);
+  tile.classList.toggle('ok', ok && touched[t]);
+  if (fromPaint && t === sel) {
+    if (ok) {
+      if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
+      else say('ok', '✓ ' + cap(W.case) + ' réussie !', '<details><summary>Voir la correction rédigée</summary><div class="corr">' + D.tuiles[t].corr + '</div></details>');
+    } else {
+      const w = CH[t].find(ch => ch.k > 0 && same(G[t], ch.pat));
+      if (w) {
+        if (first[t] === null) first[t] = false;
+        say('ko', '✗ Tu as colorié le motif du résultat ' + w.v + '.', '<div>' + w.why + '</div><div class="corr">' + D.tuiles[t].corr + '</div>');
+      }
     }
-    d.appendChild(g);
-    d.addEventListener('click',e=>{if(e.target.classList.contains('px'))return;selectTile(t);});
-    b.appendChild(d);
   }
+  progress();
+  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
 }
-
-function onPxClick(e){const el=e.target,t=+el.dataset.t,p=+el.dataset.p;G[t][p]=selColor;el.dataset.c=selColor;syncMini(t);}
-
-function selectTile(t){
-  sel=t;
-  document.querySelectorAll('.tile').forEach(el=>el.classList.remove('sel'));
-  document.getElementById('t'+t).classList.add('sel');
-  document.getElementById('pempty').style.display='none';
-  document.getElementById('pcontent').style.display='block';
-  document.getElementById('pbadge').textContent='Tuile '+(t+1);
-  const pr=P[t];
-  document.getElementById('penonce').textContent=pr.enonce;
-  const sd=document.getElementById('pserie'); sd.innerHTML='';
-  pr.vals.forEach(v=>{const sp=document.createElement('span');sp.className='sval';sp.textContent=v;sd.appendChild(sp);});
-  document.getElementById('pquestion').textContent=pr.question;
-  buildMini(t); updateLeg(t);
-  if(window.innerWidth<=680)document.getElementById('panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+function progress(){
+  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
+  $('#pxbar').style.width = (n * 4) + '%';
 }
+progress();
 
-function buildMini(t){
-  const mg=document.getElementById('mini'); mg.innerHTML='';
-  for(let p=0;p<NP;p++){
-    const c=document.createElement('div'); c.className='mx'; c.dataset.c=G[t][p];
-    c.addEventListener('click',()=>{G[t][p]=selColor;c.dataset.c=selColor;syncBoard(t);});
-    mg.appendChild(c);
+/* ---------- fenêtres ---------- */
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(html){ dlg.innerHTML = html; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(anim){
+  let h = '<div class="big-img' + (anim && !reduce ? ' anim' : '') + '">';
+  for (let r = 0; r < NG; r++) for (let c = 0; c < NG; c++)
+    h += '<div class="pxc" data-c="' + GRID[r][c] + '" style="--c:' + HEX(GRID[r][c]) + ';animation-delay:' + ((r + c) * 45) + 'ms"></div>';
+  return h + '</div>';
+}
+function bilan(score){
+  const tried = first.filter(v => v !== null).length, good = first.filter(v => v === true).length;
+  const errs = [];
+  for (let t = 0; t < 25; t++) {
+    const okT = same(G[t], T[t]);
+    if (!okT) errs.push([t, 'à corriger']);
+    else if (first[t] === false) errs.push([t, 'calcul faux au premier essai, puis corrigé']);
   }
+  let h = '<p style="text-align:center"><b>' + score + '/25</b> ' + W.case + 's correctes';
+  if (tried) h += ' · calculs justes du premier coup : <b>' + good + '/' + tried + '</b>';
+  h += '</p>';
+  if (errs.length) h += '<details' + (score < 25 ? ' open' : '') + '><summary class="pxlab" style="cursor:pointer">À revoir (' + errs.length + ') — touche une ligne pour y aller</summary><ul class="errl">' +
+    errs.map(([t, why]) => '<li data-go="' + t + '"><b>' + cap(W.case) + ' ' + (t+1) + '</b> — ' + why + '</li>').join('') + '</ul></details>';
+  return h;
 }
-function syncBoard(t){document.querySelectorAll('#t'+t+' .tg .px').forEach((el,p)=>{el.dataset.c=G[t][p];});}
-function syncMini(t){if(sel!==t)return;document.querySelectorAll('#mini .mx').forEach((el,p)=>{el.dataset.c=G[t][p];});}
-
-function updateLeg(t){
-  const lg=document.getElementById('leg'); lg.innerHTML='';
-  const entries=ENTRIES.filter(e=>e.ti===t);
-  [...entries].sort(()=>Math.random()-.5).forEach(e=>{
-    const pat=getPattern(t,e.rm);
-    const d=document.createElement('div'); d.className='li';
-    let ph='<div class="lp">';
-    pat.forEach(v=>{ph+='<div data-c="'+v+'"></div>';});
-    ph+='</div>';
-    const span=document.createElement('span'); span.className='lf'; span.textContent=e.v;
-    d.innerHTML=ph; d.appendChild(span);
-    d.addEventListener('click',()=>{
-      G[t]=[...pat];syncBoard(t);buildMini(t);
-      document.querySelectorAll('.li').forEach(el=>el.classList.remove('hl-ok','hl-ko'));
-      d.classList.add(e.ans?'hl-ok':'hl-ko');
-    });
-    lg.appendChild(d);
-  });
+function stars(score){ const s = score === 25 ? 3 : score >= 20 ? 2 : score >= 12 ? 1 : 0; return '<div class="stars" aria-label="' + s + ' étoiles sur 3">' + '★'.repeat(s) + '<span style="opacity:.25">' + '★'.repeat(3 - s) + '</span></div>'; }
+function bindGo(){ dlg.querySelectorAll('[data-go]').forEach(li => li.addEventListener('click', () => { close(); selectTile(+li.dataset.go, true); })); }
+function reveal(win){
+  revealed = true;
+  open('<h2>' + (win ? 'Image révélée !' : 'Le dessin final') + '</h2>' + (win ? stars(25) : '') + bigImage(true) +
+       '<p class="reveal-name">C\'était ' + D.nom + ' !</p>' + (win ? bilan(25) : '') +
+       '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' + (win ? '<button class="pxbtn" id="bAgain">Recommencer</button>' : '') + '</div>');
+  const a = $('#bAgain'); if (a) a.addEventListener('click', () => { close(); raz(); });
+  bindGo();
 }
-
-function buildCorr(){
-  const cg=document.getElementById('corrG');
-  for(let r=0;r<10;r++)for(let c=0;c<10;c++){
-    const d=document.createElement('div'); d.className='cc'+GRID[r][c]; cg.appendChild(d);
-  }
-}
-
 function check(){
-  let ok=0;
-  for(let t=0;t<25;t++){
-    const el=document.getElementById('t'+t); el.classList.remove('ok','ko');
-    if(T[t].every((v,i)=>v===G[t][i])){el.classList.add('ok');ok++;}
-    else if(G[t].some(v=>v>0)){el.classList.add('ko');}
+  let score = 0;
+  for (let t = 0; t < 25; t++) {
+    const ok = same(G[t], T[t]), tile = $('#pxt' + t);
+    if (ok) score++;
+    tile.classList.toggle('ok', ok);
+    tile.classList.toggle('ko', !ok && (touched[t] || G[t].some(v => v)));
   }
-  const s=document.getElementById('score');
-  if(ok===25)s.innerHTML='🎉 <b>Bravo !</b> 25/25 tuiles correctes !';
-  else s.innerHTML='<b>'+ok+'/25</b> tuiles correctes';
+  if (score === 25) { touched = touched.map(() => true); progress(); reveal(true); return; }
+  open('<h2>Vérification</h2>' + stars(score) + bilan(score) +
+       '<p style="font-size:.88rem;color:var(--ink2);text-align:center;margin-top:8px">Les ' + W.case + 's entourées en rouge sont à reprendre.</p>' +
+       '<div class="row"><button class="pxbtn main" data-close>Continuer</button></div>');
+  bindGo();
 }
-
 function raz(){
-  G=Array.from({length:25},()=>Array(NP).fill(0));
-  document.querySelectorAll('.tg .px').forEach(el=>{el.dataset.c='0';});
-  document.querySelectorAll('.tile').forEach(el=>el.classList.remove('ok','ko','sel'));
-  document.getElementById('score').innerHTML='';
-  document.getElementById('pempty').style.display='flex';
-  document.getElementById('pcontent').style.display='none';
-  sel=-1;
+  fresh(); revealed = false;
+  for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.remove('ok', 'ko'); }
+  progress();
+  if (sel >= 0) selectTile(sel, false);
 }
-function corrTog(){
-  const b=document.getElementById('corrBox'),n=document.getElementById('bcorr');
-  if(b.classList.contains('show')){b.classList.remove('show');n.textContent='Correction';}
-  else{b.classList.add('show');n.textContent='Masquer';}
-}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + D.rappel + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher l\'image finale ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let razArmed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (razArmed) { clearTimeout(razArmed); razArmed = null; b.textContent = 'Tout effacer'; raz(); return; }
+  b.textContent = 'Sûr ? Touche encore'; razArmed = setTimeout(() => { razArmed = null; b.textContent = 'Tout effacer'; }, 3000);
+});
 
-buildBoard(); buildPalette(); buildCorr();
+/* ---------- thème clair / sombre (clé partagée mathenlarge-theme) ---------- */
+const tb = $('#themeBtn');
+if (tb) {
+  const paint = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+  tb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {}
+    paint();
+  });
+  paint();
+}
+/* accès pour les tests automatiques */
+window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
+})();
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1.1 — JS commun (fin) ===== */
+
 </script>
 </body>
 </html>

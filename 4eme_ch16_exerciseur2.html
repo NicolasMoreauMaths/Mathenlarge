@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Probabilités — 4ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Probabilités : exercice interactif de maths (Probabilités, 4ème) à faire en ligne sur Mathenlarge.">
@@ -17,471 +17,1151 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#f5f5f0;--card:#fff;--txt:#1a1a1a;--txt2:#777;--bdr:#d0d0d0;
-  --acc:#5b4fc4;--acc-lt:#eeedfe;--ok:#1d9e75;--ok-bg:#e1f5ee;
-  --ko:#e24b4a;
-  --pxoff:#dddcd5;--pxon:#2d2d2d;--pxbdr:#c5c4bc;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a1a;--card:#262626;--txt:#e8e8e8;--txt2:#999;--bdr:#444;
-  --acc:#8b82e8;--acc-lt:#2a2650;--ok:#5dcaa5;--ok-bg:#0a2e22;
-  --ko:#f09595;
-  --pxoff:#3a3a3a;--pxon:#e0e0e0;--pxbdr:#555;
-}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  background:var(--bg);color:var(--txt);
-  max-width:920px;margin:0 auto;padding:12px;
-  -webkit-tap-highlight-color:transparent;
-  -webkit-user-select:none;user-select:none;
-}
-h1{font-size:18px;text-align:center;margin-bottom:2px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:14px}
-.main{display:flex;gap:16px;align-items:flex-start}
-@media(max-width:660px){.main{flex-direction:column;align-items:center}}
-.col-g{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
-.col-p{flex:1;min-width:0}
-.board{
-  display:grid;grid-template-columns:repeat(5,1fr);gap:3px;
-  width:min(82vw,360px);padding:5px;
-  background:var(--card);border:1.5px solid var(--bdr);border-radius:10px;
-}
-.tile{
-  position:relative;border:2px solid var(--bdr);border-radius:4px;
-  overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s;
-}
-.tile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}
-.tile.ok{border-color:var(--ok)}
-.tile.ko{border-color:var(--ko);animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.tnum{
-  position:absolute;top:0;left:2px;font-size:7px;color:var(--txt2);
-  pointer-events:none;z-index:2;opacity:.55;line-height:1;
-}
-.tg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
-.tg .px{aspect-ratio:1;border:.5px solid var(--pxbdr)}
-.tg .px.off{background:var(--pxoff)}
-.tg .px.on{background:var(--pxon)}
-.tile:not(.sel) .tg{pointer-events:none}
-.panel{
-  background:var(--card);border:1.5px solid var(--bdr);border-radius:10px;padding:14px;
-}
-.panel-empty{
-  display:flex;align-items:center;justify-content:center;
-  color:var(--txt2);font-size:13px;min-height:100px;text-align:center;line-height:1.6;
-}
-.pcontent{display:none}
-.panel-calc{
-  text-align:center;margin-bottom:14px;padding-bottom:10px;
-  border-bottom:1px solid var(--bdr);
-}
-.badge{
-  display:inline-block;background:var(--acc);color:#fff;
-  font-size:11px;font-weight:700;padding:2px 10px;
-  border-radius:10px;margin-bottom:6px;
-}
-.enonce{font-size:13px;color:var(--txt);margin-bottom:8px;line-height:1.55;text-align:left}
-.question{font-size:13px;font-weight:600;color:var(--acc);text-align:center;margin-bottom:2px}
-.frac{
-  display:inline-flex;flex-direction:column;align-items:center;
-  vertical-align:middle;line-height:1.1;margin:0 2px;
-}
-.frac .bar{display:block;height:2px;background:currentColor;width:100%;min-width:12px;margin:2px 0}
-.ed-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:14px}
-.ed-label{font-size:12px;color:var(--txt2)}
-.mini{
-  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-  width:72px;height:72px;border:2.5px solid var(--acc);border-radius:6px;overflow:hidden;
-}
-.mini .mx{cursor:pointer;border:.5px solid var(--pxbdr);transition:background .1s}
-.mini .mx.off{background:var(--pxoff)}
-.mini .mx.on{background:var(--pxon)}
-.leg-t{font-size:12px;font-weight:600;margin-bottom:6px;color:var(--txt2)}
-.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(95px,1fr));gap:4px}
-.li{
-  display:flex;align-items:center;gap:6px;
-  padding:4px 6px;border:1px solid var(--bdr);border-radius:6px;background:var(--bg);
-}
-.lp{
-  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-  width:27px;height:27px;border:1px solid var(--bdr);border-radius:2px;
-  flex-shrink:0;overflow:hidden;
-}
-.lp .lon{background:var(--pxon)}.lp .loff{background:var(--pxoff);border:.5px solid var(--pxbdr)}
-.lf{font-size:14px;font-weight:700}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.btn{
-  padding:8px 14px;font-size:12px;font-weight:600;
-  border:1.5px solid var(--bdr);background:var(--card);
-  color:var(--txt);border-radius:8px;cursor:pointer;
-}
-.btn:active{transform:scale(.97)}
-.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}
-.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:18px;padding:4px 0}
-.score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}
-.corr.show{display:block}
-.corr-g{
-  display:inline-grid;
-  grid-template-columns:repeat(15,min(4.5vw,18px));
-  grid-template-rows:repeat(15,min(4.5vw,18px));
-  gap:0;border:2px solid var(--txt);border-radius:4px;
-}
-.corr-g div{border:.25px solid var(--pxbdr)}
-.corr-g .con{background:var(--pxon)}.corr-g .coff{background:var(--pxoff)}
-@media(max-width:660px){
-  .board{width:min(92vw,360px)}
-  .panel{width:min(92vw,400px)}
-  .leg{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
-  .corr-g{grid-template-columns:repeat(15,min(5.5vw,18px));grid-template-rows:repeat(15,min(5.5vw,18px))}
-}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'lp ct';gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{grid-area:lp;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.pctl{grid-area:ct}.model{grid-area:md;display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'ct ct';gap:10px}.loupe{width:min(176px,52vw)}.model{flex-direction:column;align-items:center;text-align:center;font-size:.8rem}.model .mot{width:64px;height:64px}.pal{justify-content:center}.tools{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage propre à ce fichier ---- */
+:root{--bg:#edf2f8;--card:#ffffff;--card2:#eef3fa;--ink:#18222e;--ink2:#566577;--line:#d3deea;--acc:#1864ab;--acc-ink:#fff;--ok:#2b8a3e;--ok-bg:#e8f6ec;--ko:#c92a2a;--ko-bg:#fdecec;--frame:#c9d3de;--frame-line:#aab7c6;--font:'Fredoka',sans-serif;--font-t:'Fredoka',sans-serif;--gap-px:1px}
+[data-theme="dark"]{--bg:#121820;--card:#1c2430;--card2:#243040;--ink:#e7eef6;--ink2:#a9b8c9;--line:#334255;--acc:#74c0fc;--acc-ink:#0b1d2e;--ok:#69db7c;--ok-bg:#1d3324;--ko:#ff8787;--ko-bg:#3b1f1f;--frame:#8a97a6;--frame-line:#6b7888}
+body{background-image:linear-gradient(rgba(24,100,171,.06) 2px,transparent 2px),linear-gradient(90deg,rgba(24,100,171,.06) 2px,transparent 2px);background-size:40px 20px}.pxb-wrap{border-radius:10px;border-bottom:8px solid var(--frame-line)}.px-head h1{font-weight:700;color:var(--acc)}.pxbtn,.pxcard,.tool{border-radius:8px;box-shadow:0 3px 0 var(--line)}
+
 </style>
 </head>
-<body>
-
-<h1>Pixel Art — Probabilités (4ème)</h1>
-<p class="sub">Clique sur une tuile, lis l'énoncé, calcule la probabilité, puis colorie selon le code.</p>
-
-<div class="main">
-<div class="col-g">
-  <div class="board" id="board"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="raz()">Tout effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox">
-    <div class="corr-g" id="corrG"></div>
-    <p style="font-size:10px;color:var(--txt2);margin-top:4px">Image révélée</p>
-  </div>
-</div>
-<div class="col-p">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty">
-      &#x2190; Clique sur une tuile<br>pour voir son énoncé
-    </div>
-    <div class="pcontent" id="pcontent">
-      <div class="panel-calc">
-        <div class="badge" id="pbadge">Tuile 1</div>
-        <div class="enonce" id="penonce"></div>
-        <div class="question" id="pquestion"></div>
-      </div>
-      <div class="ed-row">
-        <span class="ed-label">Colorie :</span>
-        <div class="mini" id="mini"></div>
-      </div>
-      <div class="leg-t">Code : probabilité &#x2192; motif</div>
-      <div class="leg" id="leg"></div>
-    </div>
-  </div>
-</div>
-</div>
-
+<body class="px-brique">
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Briques à construire · 4e · Probabilités</div>
+  <h1>Le mur des probabilités</h1>
+  <p>Lis l'expérience, calcule la probabilité, repère le motif de ton résultat et construis chaque case brique par brique. Quel dessin va apparaître ?</p>
+</header>
+<main id="pxApp"></main>
 <script>
-// ── T : motifs corrects extraits pixel par pixel de l'image (blocs 3×3) ──
-const T = [
-  [0,0,0,0,0,1,0,1,1], // tuile 1  → 1/3
-  [1,1,1,1,1,1,1,0,0], // tuile 2  → 2/3
-  [1,1,1,1,1,1,1,1,1], // tuile 3  → 1
-  [1,1,1,1,1,1,0,0,1], // tuile 4  → 3/4
-  [0,0,0,1,0,0,1,1,0], // tuile 5  → 1/4
-  [1,1,1,1,1,1,1,1,1], // tuile 6  → 1
-  [1,0,0,1,0,0,1,1,1], // tuile 7  → 1/2
-  [1,1,1,1,1,1,1,1,1], // tuile 8  → 1
-  [0,0,1,0,0,1,1,1,1], // tuile 9  → 2/5
-  [1,1,1,1,1,1,1,1,1], // tuile 10 → 1
-  [1,1,1,1,1,0,1,1,1], // tuile 11 → 5/6
-  [1,1,1,1,1,1,0,1,1], // tuile 12 → 4/5
-  [1,1,1,1,1,1,1,1,1], // tuile 13 → 1
-  [1,1,1,1,1,1,1,1,0], // tuile 14 → 5/6
-  [1,1,1,0,1,1,1,1,1], // tuile 15 → 4/5
-  [1,1,1,1,1,1,0,1,1], // tuile 16 → 4/5
-  [1,0,1,1,1,0,1,1,1], // tuile 17 → 5/6
-  [1,1,1,0,1,0,0,1,0], // tuile 18 → 3/5
-  [1,0,1,0,1,1,1,1,1], // tuile 19 → 4/5
-  [1,1,1,1,1,1,1,1,0], // tuile 20 → 5/6
-  [0,1,1,0,0,1,0,0,0], // tuile 21 → 1/6
-  [1,1,1,1,1,1,1,1,1], // tuile 22 → 1
-  [1,1,1,1,1,1,1,1,1], // tuile 23 → 1
-  [1,1,1,1,1,1,1,1,1], // tuile 24 → 1
-  [1,1,0,1,0,0,0,0,0], // tuile 25 → 1/5
-];
-
-// ── L : légende — chaque motif est un bloc réellement présent dans l'image ──
-const L = [
-  {pattern:[0,1,1,0,0,1,0,0,0], n:1, d:6},
-  {pattern:[1,1,0,1,0,0,0,0,0], n:1, d:5},
-  {pattern:[0,0,0,1,0,0,1,1,0], n:1, d:4},
-  {pattern:[0,0,0,0,0,1,0,1,1], n:1, d:3},
-  {pattern:[0,0,1,0,0,1,1,1,1], n:2, d:5},
-  {pattern:[1,0,0,1,0,0,1,1,1], n:1, d:2},
-  {pattern:[1,1,1,0,1,0,0,1,0], n:3, d:5},
-  {pattern:[1,1,1,1,1,1,1,0,0], n:2, d:3},
-  {pattern:[1,1,1,1,1,1,0,0,1], n:3, d:4},
-  {pattern:[1,0,1,0,1,1,1,1,1], n:4, d:5},
-  {pattern:[1,1,1,1,1,1,0,1,1], n:4, d:5},
-  {pattern:[1,1,1,0,1,1,1,1,1], n:4, d:5},
-  {pattern:[1,0,1,1,1,0,1,1,1], n:5, d:6},
-  {pattern:[1,1,1,1,1,0,1,1,1], n:5, d:6},
-  {pattern:[1,1,1,1,1,1,1,1,0], n:5, d:6},
-  {pattern:[1,1,1,1,1,1,1,1,1], n:1, d:1},
-];
-
-// ── IM : image de correction 15×15 (smiley, construit en assemblant les blocs) ──
-const IM = [
-  [0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],
-  [0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],
-  [0,1,1,1,0,0,1,1,1,0,0,1,1,1,0],
-  [1,1,1,1,0,0,1,1,1,0,0,1,1,1,1],
-  [1,1,1,1,0,0,1,1,1,0,0,1,1,1,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-  [1,1,0,1,1,1,1,1,1,1,1,1,0,1,1],
-  [1,1,1,0,1,1,1,1,1,1,1,0,1,1,1],
-  [1,1,1,1,0,1,1,1,1,1,0,1,1,1,1],
-  [1,1,1,1,1,0,0,1,0,0,1,1,1,1,1],
-  [0,1,1,1,1,1,0,1,0,1,1,1,1,1,0],
-  [0,1,1,1,1,1,1,1,1,1,1,1,1,1,0],
-  [0,0,1,1,1,1,1,1,1,1,1,1,1,0,0],
-  [0,0,0,1,1,1,1,1,1,1,1,1,0,0,0],
-];
-
-// ── P : 25 énoncés — vocabulaire 4ème ──
-const P = [
-  // 1 → 1/3
-  {enonce:"On lance un dé équilibré à 6 faces (expérience aléatoire). L'univers des issues est Ω = {1 ; 2 ; 3 ; 4 ; 5 ; 6}, toutes équiprobables.",
-   question:"Quelle est la probabilité de l'événement A = « obtenir un multiple de 3 » ?"},
-  // 2 → 2/3
-  {enonce:"On lance un dé équilibré à 6 faces. On considère l'événement A = « obtenir un multiple de 3 ».",
-   question:"Quelle est la probabilité de l'événement contraire Ā = « ne pas obtenir un multiple de 3 » ?"},
-  // 3 → 1
-  {enonce:"On tire une bille dans un sac contenant uniquement des billes rouges et bleues.",
-   question:"L'événement A = « tirer une bille rouge ou bleue » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 4 → 3/4
-  {enonce:"On tire au sort une carte parmi 4 cartes numérotées 1, 2, 3, 4 — expérience aléatoire à 4 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement contraire Ā de l'événement A = « tirer le 4 » ?"},
-  // 5 → 1/4
-  {enonce:"On tire au sort une carte parmi 4 cartes numérotées 1, 2, 3, 4 — expérience aléatoire à 4 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement A = « tirer le chiffre 1 » ?"},
-  // 6 → 1
-  {enonce:"On lance un dé équilibré à 6 faces numérotées de 1 à 6.",
-   question:"L'événement A = « obtenir un entier compris entre 1 et 6 » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 7 → 1/2
-  {enonce:"Une urne contient 3 billes rouges et 3 billes bleues. On tire une bille au hasard : 6 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement A = « tirer une bille rouge » ?"},
-  // 8 → 1
-  {enonce:"On lance une pièce équilibrée (expérience aléatoire). L'univers des issues est Ω = {Pile ; Face}.",
-   question:"L'événement A = « obtenir Pile ou Face » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 9 → 2/5
-  {enonce:"Un sac contient 5 jetons numérotés de 1 à 5. On en tire un au hasard : 5 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement A = « obtenir un nombre pair » (issues favorables : 2 et 4) ?"},
-  // 10 → 1
-  {enonce:"On tire une lettre au sort dans le mot « MATHS ».",
-   question:"L'événement A = « tirer une lettre du mot MATHS » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 11 → 5/6
-  {enonce:"On lance un dé équilibré à 6 faces. On considère l'événement A = « obtenir un 1 ».",
-   question:"Quelle est la probabilité de l'événement contraire Ā = « ne pas obtenir un 1 » ?"},
-  // 12 → 4/5
-  {enonce:"Une urne contient 5 boules numérotées 1 à 5 — expérience aléatoire à 5 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement contraire Ā de l'événement A = « tirer la boule 3 » ?"},
-  // 13 → 1
-  {enonce:"On lance un dé équilibré à 6 faces.",
-   question:"L'événement A = « obtenir un nombre strictement positif » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 14 → 5/6
-  {enonce:"On lance un dé équilibré à 6 faces. On considère l'événement A = « obtenir un 6 ».",
-   question:"Quelle est la probabilité de l'événement contraire Ā = « ne pas obtenir un 6 » ?"},
-  // 15 → 4/5
-  {enonce:"On tire au sort un jour parmi les 5 jours de la semaine scolaire (lundi à vendredi) — 5 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement contraire Ā de l'événement A = « tirer le lundi » ?"},
-  // 16 → 4/5
-  {enonce:"Une roue est divisée en 5 secteurs égaux numérotés de 1 à 5 — expérience aléatoire à 5 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement A = « ne pas tomber sur le secteur 2 » ?"},
-  // 17 → 5/6
-  {enonce:"On lance un dé équilibré à 6 faces numérotées de 1 à 6.",
-   question:"Quelle est la probabilité de l'événement A = « obtenir un nombre différent de 3 » ?"},
-  // 18 → 3/5
-  {enonce:"Un sac contient 5 billes : 3 vertes et 2 jaunes. On tire une bille au hasard dans cette expérience aléatoire.",
-   question:"Quelle est la probabilité de l'événement A = « tirer une bille verte » ?"},
-  // 19 → 4/5
-  {enonce:"On tire au sort une lettre parmi les 5 voyelles A, E, I, O, U — 5 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement contraire Ā de l'événement A = « tirer la lettre O » ?"},
-  // 20 → 5/6
-  {enonce:"On lance un dé équilibré à 6 faces. On considère l'événement A = « obtenir un 4 ».",
-   question:"Quelle est la probabilité de l'événement contraire Ā = « ne pas obtenir un 4 » ?"},
-  // 21 → 1/6
-  {enonce:"On lance un dé équilibré à 6 faces. L'univers des issues Ω = {1 ; 2 ; 3 ; 4 ; 5 ; 6} est équiprobable.",
-   question:"Quelle est la probabilité de l'événement A = « obtenir le 5 » ?"},
-  // 22 → 1
-  {enonce:"On tire une bille dans une urne contenant uniquement des billes blanches et noires.",
-   question:"L'événement A = « tirer une bille blanche ou noire » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 23 → 1
-  {enonce:"On lance une pièce équilibrée (expérience aléatoire à 2 issues équiprobables).",
-   question:"L'événement A = « obtenir Pile ou Face » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 24 → 1
-  {enonce:"On tire un jeton dans un sac contenant uniquement des jetons rouges.",
-   question:"L'événement A = « tirer un jeton rouge » est-il un événement certain ? Quelle est sa probabilité ?"},
-  // 25 → 1/5
-  {enonce:"On tire au sort une lettre parmi les 5 voyelles A, E, I, O, U — 5 issues équiprobables.",
-   question:"Quelle est la probabilité de l'événement A = « tirer la lettre A » ?"},
-];
-
-const NP = 9;
-let G = Array.from({length:25}, () => Array(NP).fill(0));
-let sel = -1;
-
-function fh(n, d, s) {
-  if (d === 1 && n === 0) return '<span style="font-size:'+(s||'inherit')+'">0</span>';
-  if (d === 1 && n === 1) return '<span style="font-size:'+(s||'inherit')+'">1</span>';
-  s = s || 'inherit';
-  return '<span class="frac" style="font-size:'+s+'"><span>'+n+'</span><span class="bar"></span><span>'+d+'</span></span>';
-}
-
-function buildBoard() {
-  const b = document.getElementById('board');
-  for (let t = 0; t < 25; t++) {
-    const d = document.createElement('div');
-    d.className = 'tile'; d.id = 't' + t;
-    d.innerHTML = '<span class="tnum">' + (t+1) + '</span>';
-    const g = document.createElement('div'); g.className = 'tg';
-    for (let p = 0; p < NP; p++) {
-      const c = document.createElement('div');
-      c.className = 'px off'; c.dataset.t = t; c.dataset.p = p;
-      c.addEventListener('click', onPxClick);
-      g.appendChild(c);
+/* Données de ce pixel art (structure décrite en tête du moteur ci-dessous) */
+const PIXEL = {
+ "nom": "un trèfle à quatre feuilles",
+ "palette": [
+  {
+   "nom": "fond",
+   "hex": "#f0ede4"
+  },
+  {
+   "nom": "vert",
+   "hex": "#2f9e44"
+  },
+  {
+   "nom": "vert pomme",
+   "hex": "#69c94a"
+  },
+  {
+   "nom": "vert foncé",
+   "hex": "#1f6b3a"
+  },
+  {
+   "nom": "vert clair (reflet)",
+   "hex": "#b2f27a"
+  }
+ ],
+ "GRID": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   4,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   2,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   2,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   2,
+   2,
+   0,
+   1,
+   1,
+   1,
+   0,
+   2,
+   2,
+   4,
+   2,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   1,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   1,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0
+  ],
+  [
+   0,
+   2,
+   4,
+   2,
+   2,
+   0,
+   1,
+   1,
+   1,
+   3,
+   2,
+   2,
+   2,
+   2,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   2,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   3,
+   2,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   3,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   4,
+   1,
+   3,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   3,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0
+  ]
+ ],
+ "tuiles": [
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces (expérience aléatoire). L'univers des issues est Ω = {1 ; 2 ; 3 ; 4 ; 5 ; 6}, toutes équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement A = « obtenir un multiple de 3 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>1<\/span><span>3<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "2 issues réalisent A (3 et 6) et 4 ne la réalisent pas : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    },
+    {
+     "v": "<span class=\"fr\"><span>2<\/span><span>3<\/span><\/span>",
+     "pourquoi": "C'est la probabilité de l'évènement contraire. Relis bien l'évènement demandé."
     }
-    d.appendChild(g);
-    d.addEventListener('click', function(e) {
-      if (e.target.classList.contains('px')) return;
-      selectTile(t);
-    });
-    b.appendChild(d);
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>3 et 6 : 2 issues sur 6<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <span class=\"fr\"><span>2<\/span><span>6<\/span><\/span> = <b><span class=\"fr\"><span>1<\/span><span>3<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces. On considère l'évènement A = « obtenir un multiple de 3 ».<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> = « ne pas obtenir un multiple de 3 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>2<\/span><span>3<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>3<\/span><\/span>",
+     "pourquoi": "C'est P(A). Pour l'évènement contraire, on utilise P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − P(A)."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Ā est réalisé par 1, 2, 4 et 5 : 4 issues sur 6, ce n'est pas « une chance sur deux »."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>2<\/span><span>6<\/span><\/span> = <span class=\"fr\"><span>1<\/span><span>3<\/span><\/span> (issues 3 et 6)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>3<\/span><\/span> = <b><span class=\"fr\"><span>2<\/span><span>3<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire une bille dans un sac contenant uniquement des billes rouges et bleues.<\/span><br><b>L'évènement A = « tirer une bille rouge ou bleue » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Toutes les billes sont rouges ou bleues : A se réalise à coup sûr. Ce n'est pas « une chance sur deux »."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire au sort une carte parmi 4 cartes numérotées 1, 2, 3, 4 — expérience aléatoire à 4 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> de l'évènement A = « tirer le 4 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>3<\/span><span>4<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité de tirer le 4. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>3<\/span><\/span>",
+     "pourquoi": "1 issue contre 3 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>4<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>4<\/span><\/span> = <b><span class=\"fr\"><span>3<\/span><span>4<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire au sort une carte parmi 4 cartes numérotées 1, 2, 3, 4 — expérience aléatoire à 4 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement A = « tirer le chiffre 1 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>3<\/span><span>4<\/span><\/span>",
+     "pourquoi": "C'est la probabilité de l'évènement contraire. Relis bien l'évènement demandé."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>3<\/span><\/span>",
+     "pourquoi": "1 issue favorable, 3 autres : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issue de A<\/span><span>le 1 : 1 issue sur 4<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>1<\/span><span>4<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces numérotées de 1 à 6.<\/span><br><b>L'évènement A = « obtenir un entier compris entre 1 et 6 » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Toutes les faces (1 à 6) réalisent A : l'évènement est certain."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">Une urne contient 3 billes rouges et 3 billes bleues. On tire une bille au hasard : 6 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement A = « tirer une bille rouge » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>3<\/span><\/span>",
+     "pourquoi": "Il y a 3 billes rouges sur 6 billes en tout : <span class=\"fr\"><span>3<\/span><span>6<\/span><\/span> = <span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>."
+    },
+    {
+     "v": "1",
+     "pourquoi": "3 rouges pour 3 bleues : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>3 billes rouges sur 6 billes<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <span class=\"fr\"><span>3<\/span><span>6<\/span><\/span> = <b><span class=\"fr\"><span>1<\/span><span>2<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance une pièce équilibrée (expérience aléatoire). L'univers des issues est Ω = {Pile ; Face}.<\/span><br><b>L'évènement A = « obtenir Pile ou Face » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Pile OU Face : l'une des deux faces sort toujours. L'évènement est certain."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">Un sac contient 5 jetons numérotés de 1 à 5. On en tire un au hasard : 5 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement A = « obtenir un nombre pair » (issues favorables : 2 et 4) ?<\/b>",
+   "ok": "<span class=\"fr\"><span>2<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>3<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est la probabilité d'obtenir un nombre impair (évènement contraire)."
+    },
+    {
+     "v": "<span class=\"fr\"><span>2<\/span><span>3<\/span><\/span>",
+     "pourquoi": "2 issues favorables, 3 autres : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>2 et 4 : 2 issues sur 5<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>2<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire une lettre au sort dans le mot « MATHS ».<\/span><br><b>L'évènement A = « tirer une lettre du mot MATHS » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Toutes les lettres tirées viennent du mot MATHS : l'évènement est certain."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces. On considère l'évènement A = « obtenir un 1 ».<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> = « ne pas obtenir un 1 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>5<\/span><span>6<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>6<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité d'obtenir un 1. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "1 face contre 5 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>6<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>6<\/span><\/span> = <b><span class=\"fr\"><span>5<\/span><span>6<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">Une urne contient 5 boules numérotées 1 à 5 — expérience aléatoire à 5 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> de l'évènement A = « tirer la boule 3 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>4<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité de tirer la boule 3. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+     "pourquoi": "1 boule contre 4 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>5<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>5<\/span><\/span> = <b><span class=\"fr\"><span>4<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces.<\/span><br><b>L'évènement A = « obtenir un nombre strictement positif » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>5<\/span><span>6<\/span><\/span>",
+     "pourquoi": "Toutes les faces 1, 2, 3, 4, 5, 6 sont strictement positives : aucune n'est exclue."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>1, 2, 3, 4, 5, 6 : toutes<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces. On considère l'évènement A = « obtenir un 6 ».<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> = « ne pas obtenir un 6 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>5<\/span><span>6<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>6<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité d'obtenir un 6. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "1 face contre 5 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>6<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>6<\/span><\/span> = <b><span class=\"fr\"><span>5<\/span><span>6<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire au sort un jour parmi les 5 jours de la semaine scolaire (lundi à vendredi) — 5 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> de l'évènement A = « tirer le lundi » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>4<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité de tirer le lundi. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+     "pourquoi": "1 jour contre 4 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>5<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>5<\/span><\/span> = <b><span class=\"fr\"><span>4<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">Une roue est divisée en 5 secteurs égaux numérotés de 1 à 5 — expérience aléatoire à 5 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement A = « ne pas tomber sur le secteur 2 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>4<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est la probabilité de tomber SUR le secteur 2. On demande de ne PAS tomber dessus."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+     "pourquoi": "1 secteur contre 4 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>1, 3, 4, 5 : 4 issues sur 5<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>4<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces numérotées de 1 à 6.<\/span><br><b>Quelle est la probabilité de l'évènement A = « obtenir un nombre différent de 3 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>5<\/span><span>6<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>6<\/span><\/span>",
+     "pourquoi": "C'est la probabilité d'obtenir 3. On demande un nombre DIFFÉRENT de 3."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "1 face contre 5 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>1, 2, 4, 5, 6 : 5 issues sur 6<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>5<\/span><span>6<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">Un sac contient 5 billes : 3 vertes et 2 jaunes. On tire une bille au hasard dans cette expérience aléatoire.<\/span><br><b>Quelle est la probabilité de l'évènement A = « tirer une bille verte » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>3<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>2<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est la probabilité de tirer une bille jaune."
+    },
+    {
+     "v": "<span class=\"fr\"><span>3<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Une probabilité est toujours comprise entre 0 et 1. 3 vertes pour 2 jaunes : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issues de A<\/span><span>3 billes vertes sur 5 billes<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>3<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire au sort une lettre parmi les 5 voyelles A, E, I, O, U — 5 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> de l'évènement A = « tirer la lettre O » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>4<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité de tirer le O. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+     "pourquoi": "1 lettre contre 4 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>5<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>5<\/span><\/span> = <b><span class=\"fr\"><span>4<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces. On considère l'évènement A = « obtenir un 4 ».<\/span><br><b>Quelle est la probabilité de l'évènement contraire <span style=\"text-decoration:overline\">A<\/span> = « ne pas obtenir un 4 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>5<\/span><span>6<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>6<\/span><\/span>",
+     "pourquoi": "C'est P(A), la probabilité d'obtenir un 4. On demande l'évènement contraire."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "1 face contre 5 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">P(A)<\/span><span><span class=\"fr\"><span>1<\/span><span>6<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Contraire<\/span><span>P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>6<\/span><\/span> = <b><span class=\"fr\"><span>5<\/span><span>6<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance un dé équilibré à 6 faces. L'univers des issues Ω = {1 ; 2 ; 3 ; 4 ; 5 ; 6} est équiprobable.<\/span><br><b>Quelle est la probabilité de l'évènement A = « obtenir le 5 » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>1<\/span><span>6<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>5<\/span><span>6<\/span><\/span>",
+     "pourquoi": "C'est la probabilité de l'évènement contraire. Relis bien l'évènement demandé."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+     "pourquoi": "1 face contre 5 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issue de A<\/span><span>le 5 : 1 issue sur 6<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>1<\/span><span>6<\/span><\/span><\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire une bille dans une urne contenant uniquement des billes blanches et noires.<\/span><br><b>L'évènement A = « tirer une bille blanche ou noire » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Toutes les billes sont blanches ou noires : A se réalise à coup sûr. Ce n'est pas « une chance sur deux »."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On lance une pièce équilibrée (expérience aléatoire à 2 issues équiprobables).<\/span><br><b>L'évènement A = « obtenir Pile ou Face » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Pile OU Face : l'une des deux faces sort toujours. L'évènement est certain."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire un jeton dans un sac contenant uniquement des jetons rouges.<\/span><br><b>L'évènement A = « tirer un jeton rouge » est-il un évènement certain ? Quelle est sa probabilité ?<\/b>",
+   "ok": "1",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>",
+     "pourquoi": "Le sac ne contient que des jetons rouges : on tire forcément un jeton rouge."
+    },
+    {
+     "v": "0",
+     "pourquoi": "0 est la probabilité d'un évènement <b>impossible<\/b> ; ici l'évènement se réalise toujours."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Certain ?<\/span><span>Oui : l'évènement se réalise à chaque fois.<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>Évènement certain : P(A) = <b>1<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<span style=\"font-size:.93rem\">On tire au sort une lettre parmi les 5 voyelles A, E, I, O, U — 5 issues équiprobables.<\/span><br><b>Quelle est la probabilité de l'évènement A = « tirer la lettre A » ?<\/b>",
+   "ok": "<span class=\"fr\"><span>1<\/span><span>5<\/span><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"fr\"><span>4<\/span><span>5<\/span><\/span>",
+     "pourquoi": "C'est la probabilité de l'évènement contraire. Relis bien l'évènement demandé."
+    },
+    {
+     "v": "<span class=\"fr\"><span>1<\/span><span>4<\/span><\/span>",
+     "pourquoi": "1 lettre contre 4 : On divise par le nombre <b>total<\/b> d'issues, pas par le nombre d'issues qui ne réalisent pas l'évènement."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Issue de A<\/span><span>la lettre A : 1 issue sur 5<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>P(A) = <b><span class=\"fr\"><span>1<\/span><span>5<\/span><\/span><\/b><\/span><\/div>"
   }
-}
-
-function onPxClick(e) {
-  const el = e.target;
-  const t = +el.dataset.t, p = +el.dataset.p;
-  G[t][p] = G[t][p] ? 0 : 1;
-  el.className = 'px ' + (G[t][p] ? 'on' : 'off');
-  syncMini(t);
-}
-
-function selectTile(t) {
-  sel = t;
-  document.querySelectorAll('.tile').forEach(el => el.classList.remove('sel'));
-  document.getElementById('t' + t).classList.add('sel');
-  document.getElementById('pempty').style.display = 'none';
-  document.getElementById('pcontent').style.display = 'block';
-  const pr = P[t];
-  document.getElementById('pbadge').textContent = 'Tuile ' + (t+1);
-  document.getElementById('penonce').textContent = pr.enonce;
-  document.getElementById('pquestion').textContent = pr.question;
-  buildMini(t);
-  buildLeg();
-  if (window.innerWidth <= 660)
-    document.getElementById('panel').scrollIntoView({behavior:'smooth', block:'nearest'});
-}
-
-function buildMini(t) {
-  const mg = document.getElementById('mini'); mg.innerHTML = '';
-  for (let p = 0; p < NP; p++) {
-    const c = document.createElement('div');
-    c.className = 'mx ' + (G[t][p] ? 'on' : 'off');
-    c.addEventListener('click', function() {
-      G[t][p] = G[t][p] ? 0 : 1;
-      this.className = 'mx ' + (G[t][p] ? 'on' : 'off');
-      syncBoard(t);
-    });
-    mg.appendChild(c);
-  }
-}
-
-function syncBoard(t) {
-  const pxs = document.querySelectorAll('#t' + t + ' .tg .px');
-  for (let p = 0; p < NP; p++) pxs[p].className = 'px ' + (G[t][p] ? 'on' : 'off');
-}
-
-function syncMini(t) {
-  const mxs = document.querySelectorAll('#mini .mx');
-  if (mxs.length === NP) {
-    for (let p = 0; p < NP; p++) mxs[p].className = 'mx ' + (G[t][p] ? 'on' : 'off');
-  }
-}
-
-function buildLeg() {
-  const lg = document.getElementById('leg');
-  lg.innerHTML = '';
-  L.forEach(l => {
-    const d = document.createElement('div'); d.className = 'li';
-    let ph = '<div class="lp">';
-    l.pattern.forEach(v => { ph += '<div class="' + (v ? 'lon' : 'loff') + '"></div>'; });
-    ph += '</div>';
-    d.innerHTML = ph + '<span class="lf">' + fh(l.n, l.d, '13px') + '</span>';
-    lg.appendChild(d);
-  });
-}
-
-function buildCorr() {
-  const cg = document.getElementById('corrG');
-  IM.forEach(row => row.forEach(v => {
-    const d = document.createElement('div'); d.className = v ? 'con' : 'coff'; cg.appendChild(d);
-  }));
-}
-
-function check() {
-  let ok = 0;
-  for (let t = 0; t < 25; t++) {
-    const el = document.getElementById('t' + t);
-    el.classList.remove('ok', 'ko');
-    const match = T[t].every((v, i) => v === G[t][i]);
-    if (match) { el.classList.add('ok'); ok++; }
-    else if (G[t].some(v => v)) { el.classList.add('ko'); }
-  }
-  const s = document.getElementById('score');
-  if (ok === 25) s.innerHTML = '&#127881; <b>Bravo !</b> 25/25 tuiles correctes !';
-  else s.innerHTML = '<b>' + ok + '/25</b> tuiles correctes';
-}
-
-function raz() {
-  G = Array.from({length:25}, () => Array(NP).fill(0));
-  document.querySelectorAll('.tg .px').forEach(el => { el.className = 'px off'; });
-  document.querySelectorAll('.tile').forEach(el => { el.classList.remove('ok','ko','sel'); });
-  document.getElementById('score').innerHTML = '';
-  document.getElementById('pempty').style.display = 'flex';
-  document.getElementById('pcontent').style.display = 'none';
-  sel = -1;
-}
-
-function corrTog() {
-  const b = document.getElementById('corrBox'), n = document.getElementById('bcorr');
-  if (b.classList.contains('show')) { b.classList.remove('show'); n.textContent = 'Correction'; }
-  else { b.classList.add('show'); n.textContent = 'Masquer'; }
-}
-
-buildBoard(); buildCorr();
+ ],
+ "rappel": "<p><b>Cas équiprobable<\/b> : P(A) = <span class=\"fr\"><span>nombre d'issues qui réalisent A<\/span><span>nombre total d'issues<\/span><\/span><\/p>\n<p>Une probabilité est comprise entre <b>0<\/b> et <b>1<\/b>. Évènement <b>impossible<\/b> : probabilité 0. Évènement <b>certain<\/b> : probabilité 1.<\/p>\n<p><b>Évènement contraire<\/b> : P(A) + P(<span style=\"text-decoration:overline\">A<\/span>) = 1, donc P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − P(A).<\/p>\n<p>Exemple : dé à 6 faces, A « obtenir un 6 » : P(A) = <span class=\"fr\"><span>1<\/span><span>6<\/span><\/span> et P(<span style=\"text-decoration:overline\">A<\/span>) = 1 − <span class=\"fr\"><span>1<\/span><span>6<\/span><\/span> = <span class=\"fr\"><span>5<\/span><span>6<\/span><\/span><\/p>",
+ "mots": {
+  "case": "case",
+  "verbe": "Construis"
+ }
+};
 </script>
+<script>
+/* =====================================================================
+   MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (début)
+   Bloc identique dans tous les pixel arts « couleur » : à recopier tel quel
+   (avec le bloc CSS « MOTEUR PIXEL ART … CSS commun »). Seul l'objet PIXEL change.
 
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-<style>
-.btn-retour-flottant {
-    position: fixed;top: 20px;left: 20px;z-index: 9999;
-    display: flex;align-items: center;gap: 8px;
-    background: white;color: #5b4fc4;text-decoration: none;
-    font-family: 'Quicksand', sans-serif;font-weight: 700;font-size: 0.9rem;
-    padding: 10px 18px;border-radius: 50px;border: 2px solid #5b4fc4;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);transition: all 0.3s ease;
+   Principe (règle du professeur conservée) : image 15×15 découpée en 25 cases 3×3.
+   Pour chaque case : un calcul, 3 résultats possibles (le bon + 2 erreurs typiques),
+   chacun associé à un motif coloré. L'élève calcule, repère le motif de son résultat
+   et COLORIE LUI-MÊME la case (pinceau, glisser du doigt, seau, gomme).
+   Une case est juste si ses 9 pixels sont exactement ceux de l'image.
+   « Vérifier » compte les cases justes sur 25 (comme l'ancien fichier).
+   Ajouts : correction au fil de l'eau (choix d'un résultat faux ou motif d'un résultat
+   faux colorié → explication + correction rédigée), bilan, révélation finale animée.
+
+   Données attendues, déclarées AVANT ce bloc :
+   const PIXEL = {
+     nom:     'un sapin de Noël',        // révélé à la fin seulement
+     palette: [{nom:'fond',hex:'#f0ede4'}, {nom:'vert',hex:'#3aa655'}, …], // index = code couleur
+     GRID:    [[0,0,…15 valeurs],…15 lignes],   // image finale (codes couleur)
+     remap:   [[…],[…]],   // facultatif : 2 permutations des couleurs pour les motifs des
+                           // mauvaises réponses (défaut : décalage de +1 et +2 dans la palette)
+     tuiles:  [            // 25 cases, lues de gauche à droite puis de haut en bas
+       { q:'html de la question',
+         ok:'html du bon résultat',
+         faux:[{v:'html', pourquoi:'html : erreur typique'}, {v:'html', pourquoi:'html'}],
+         corr:'html de la correction rédigée (méthode du prof)' }, …],
+     rappel:  'html du rappel de cours',
+     mots:    {case:'case', verbe:'Colorie'}   // facultatif : vocabulaire de l'habillage
+   };
+   Le HTML doit contenir : <div id="pxApp"></div>, un bouton #themeBtn (facultatif).
+   Classes de styles de pixels sur <body> : voir le CSS commun.
+   ===================================================================== */
+(function(){
+'use strict';
+const D = PIXEL, N = D.palette.length, GRID = D.GRID;
+const W = Object.assign({case:'case', verbe:'Colorie'}, D.mots || {});
+const T = Array.from({length:25}, (_, t) => Array.from({length:9}, (_, i) => GRID[3*(t/5|0) + (i/3|0)][3*(t%5) + i%3]));
+const REMAP = D.remap || [Array.from({length:N}, (_, c) => (c+1)%N), Array.from({length:N}, (_, c) => (c+2)%N)];
+const HEX = c => D.palette[c].hex;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const same = (a, b) => a.every((v, i) => v === b[i]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* choix de chaque case : 0 = bon résultat, 1 et 2 = erreurs ; ordre mélangé une fois */
+const CH = D.tuiles.map((tu, t) => {
+  const arr = [{k:0, v:tu.ok, pat:T[t].slice()},
+               {k:1, v:tu.faux[0].v, pat:T[t].map(c => REMAP[0][c]), why:tu.faux[0].pourquoi},
+               {k:2, v:tu.faux[1].v, pat:T[t].map(c => REMAP[1][c]), why:tu.faux[1].pourquoi}];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+});
+
+/* ---------- état ---------- */
+let G, picked, first, touched, sel = -1, color = 1, tool = 'pinceau', painting = false, revealed = false;
+function fresh(){
+  G = Array.from({length:25}, () => Array(9).fill(0));
+  picked = Array(25).fill(-1); first = Array(25).fill(null); touched = Array(25).fill(false);
 }
-.btn-retour-flottant:hover{transform:scale(1.05);background:#5b4fc4;color:white;}
-@media(max-width:600px){
-    .btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem;}
+fresh();
+
+/* ---------- construction ---------- */
+const app = $('#pxApp');
+app.innerHTML =
+  '<section><div class="pxb-wrap"><div class="pxb" id="pxb" aria-label="Grille à colorier"></div></div>' +
+  '<div class="pxprog" id="pxprog"></div><div class="pxbar"><i id="pxbar"></i></div>' +
+  '<div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>' +
+  '<button class="pxbtn" id="bRappel">📘 Rappel de cours</button>' +
+  '<button class="pxbtn" id="bCorr">Correction</button>' +
+  '<button class="pxbtn warn" id="bRaz">Tout effacer</button></div></section>' +
+  '<aside class="pxa" id="pxa"><div class="pxa-empty"><span class="big">👆</span>Touche une ' + W.case +
+  ' de la grille pour voir son calcul.<br>Trouve le résultat, repère son motif dans le code, puis ' +
+  W.verbe.toLowerCase() + ' la ' + W.case + ' toi-même.</div></aside>' +
+  '<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>';
+
+const board = $('#pxb');
+for (let t = 0; t < 25; t++) {
+  const tile = el('div', 'pxt'); tile.dataset.t = t; tile.id = 'pxt' + t;
+  tile.appendChild(el('span', 'num', String(t+1)));
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; tile.appendChild(c); }
+  board.appendChild(tile);
 }
-</style>
+function drawTile(t){
+  const cells = document.querySelectorAll('#pxt' + t + ' .pxc');
+  cells.forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+  if (t === sel) document.querySelectorAll('#loupe .pxc').forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+}
+for (let t = 0; t < 25; t++) drawTile(t);
+const motif = pat => '<span class="mot" aria-hidden="true">' + pat.map(c => '<i style="--c:' + HEX(c) + '"></i>').join('') + '</span>';
+
+/* ---------- atelier (panneau de la case) ---------- */
+function selectTile(t, scroll){
+  sel = t;
+  document.querySelectorAll('.pxt').forEach(e => e.classList.toggle('sel', +e.dataset.t === t));
+  const tu = D.tuiles[t], a = $('#pxa');
+  a.innerHTML =
+    '<div class="pxa-top"><button class="pxnav" id="pPrev" aria-label="Case précédente">‹</button>' +
+    '<span class="tag">' + W.case.charAt(0).toUpperCase() + W.case.slice(1) + ' n° ' + (t+1) + '</span>' +
+    '<button class="pxnav" id="pNext" aria-label="Case suivante">›</button></div>' +
+    '<div class="pxq">' + tu.q + '</div>' +
+    '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
+    '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
+    '<div class="paint" id="ppaint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div class="model" id="pmodel"></div>' +
+    '<div class="pctl"><div class="pal" id="ppal"></div>' +
+    '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
+    '<button class="tool" data-tool="seau">🪣 Seau</button>' +
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div></div></div>';
+  const cards = $('#pcards');
+  CH[t].forEach((ch, i) => {
+    const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
+    b.dataset.i = i;
+    if (picked[t] === i) b.classList.add(ch.k === 0 ? 'good' : 'bad');
+    b.addEventListener('click', () => pick(t, i));
+    cards.appendChild(b);
+  });
+  const lp = $('#loupe');
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; c.dataset.loupe = '1'; lp.appendChild(c); }
+  const pal = $('#ppal');
+  D.palette.forEach((pc, c) => {
+    const b = el('button', 'sw' + (c === color ? ' on' : ''), '<i style="--c:' + pc.hex + '"></i>' + pc.nom);
+    b.dataset.c = c; b.setAttribute('aria-label', 'Couleur ' + pc.nom);
+    b.addEventListener('click', () => { color = c; if (tool === 'gomme') setTool('pinceau'); pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.c === c)); });
+    pal.appendChild(b);
+  });
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  setTool(tool);
+  $('#pPrev').addEventListener('click', () => selectTile((t + 24) % 25, false));
+  $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
+  drawTile(t); showModel(t);
+  if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
+  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  if (scroll && innerWidth <= 860) {
+    const r = a.getBoundingClientRect();
+    if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setTool(x){ tool = x; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === x)); }
+function showModel(t){
+  const m = $('#pmodel'); if (!m) return;
+  const i = picked[t];
+  if (i >= 0 && CH[t][i].k === 0) {
+    const n = G[t].filter((v, p) => v === T[t][p]).length;
+    m.innerHTML = motif(T[t]) + '<span>Motif de <b>' + CH[t][i].v + '</b> à reproduire<br><b>' + n + '/9</b> pixels comme le modèle</span>';
+  } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
+}
+function say(cls, title, body){
+  const f = $('#pfb'); if (!f) return;
+  f.className = 'pxfb show ' + cls;
+  f.innerHTML = '<div class="t">' + title + '</div>' + (body || '');
+}
+function feedback(t, ch, fresh){
+  const tu = D.tuiles[t];
+  if (ch.k === 0) {
+    say('ok', '✓ Bon calcul : ' + ch.v,
+      (same(G[t], T[t]) ? '<div>' + cap(W.case) + ' coloriée correctement. Bravo !</div>' : '<div>' + W.verbe + ' maintenant la ' + W.case + ' avec ce motif.</div>') +
+      '<details><summary>Voir la correction rédigée</summary><div class="corr">' + tu.corr + '</div></details>');
+  } else {
+    say('ko', '✗ ' + ch.v + ' n\'est pas le bon résultat.',
+      '<div>' + ch.why + '</div><div class="corr">' + tu.corr + '</div>');
+    if (fresh) { const f = $('#pfb'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  }
+}
+function pick(t, i){
+  picked[t] = i; touched[t] = true;
+  const ch = CH[t][i];
+  if (first[t] === null) first[t] = ch.k === 0;
+  document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
+  document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
+  feedback(t, ch, true); showModel(t); evalTile(t, false);
+  if (ch.k === 0 && innerWidth <= 860) {
+    const pz = $('#ppaint'), r = pz && pz.getBoundingClientRect();
+    if (r && (r.bottom > innerHeight || r.top < 0)) scrollTo({top: scrollY + r.top - 8, behavior: reduce ? 'auto' : 'smooth'});
+  }
+}
+
+/* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
+function paintCell(c){
+  if (!c || !c.classList || !c.classList.contains('pxc') || c.dataset.t == null) return;
+  const t = +c.dataset.t, p = +c.dataset.p;
+  if (t !== sel) return;
+  touched[t] = true;
+  if (tool === 'seau') G[t] = Array(9).fill(color);
+  else G[t][p] = tool === 'gomme' ? 0 : color;
+  drawTile(t);
+}
+function onDown(e){
+  const c = e.target.closest('.pxc'), tile = e.target.closest('.pxt');
+  if (tile && +tile.dataset.t !== sel) { selectTile(+tile.dataset.t, true); return; }
+  if (!c) return;
+  e.preventDefault();
+  painting = true; paintCell(c);
+  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+function onMove(e){
+  if (!painting || tool === 'seau') return;
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (c && c.closest && c.closest('.pxc')) paintCell(c.closest('.pxc'));
+}
+function onUp(){ if (!painting) return; painting = false; if (sel >= 0) { evalTile(sel, true); showModel(sel); } }
+board.addEventListener('pointerdown', onDown);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#loupe')) onDown(e); });
+document.addEventListener('pointermove', onMove);
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+/* ---------- correction au fil de l'eau ---------- */
+function evalTile(t, fromPaint){
+  const tile = $('#pxt' + t);
+  tile.classList.remove('ko');
+  const ok = same(G[t], T[t]);
+  tile.classList.toggle('ok', ok && touched[t]);
+  if (fromPaint && t === sel) {
+    if (ok) {
+      if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
+      else say('ok', '✓ ' + cap(W.case) + ' réussie !', '<details><summary>Voir la correction rédigée</summary><div class="corr">' + D.tuiles[t].corr + '</div></details>');
+    } else {
+      const w = CH[t].find(ch => ch.k > 0 && same(G[t], ch.pat));
+      if (w) {
+        if (first[t] === null) first[t] = false;
+        say('ko', '✗ Tu as colorié le motif du résultat ' + w.v + '.', '<div>' + w.why + '</div><div class="corr">' + D.tuiles[t].corr + '</div>');
+      }
+    }
+  }
+  progress();
+  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
+}
+function progress(){
+  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
+  $('#pxbar').style.width = (n * 4) + '%';
+}
+progress();
+
+/* ---------- fenêtres ---------- */
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(html){ dlg.innerHTML = html; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(anim){
+  let h = '<div class="big-img' + (anim && !reduce ? ' anim' : '') + '">';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++)
+    h += '<div class="pxc" data-c="' + GRID[r][c] + '" style="--c:' + HEX(GRID[r][c]) + ';animation-delay:' + ((r + c) * 45) + 'ms"></div>';
+  return h + '</div>';
+}
+function bilan(score){
+  const tried = first.filter(v => v !== null).length, good = first.filter(v => v === true).length;
+  const errs = [];
+  for (let t = 0; t < 25; t++) {
+    const okT = same(G[t], T[t]);
+    if (!okT) errs.push([t, 'à corriger']);
+    else if (first[t] === false) errs.push([t, 'calcul faux au premier essai, puis corrigé']);
+  }
+  let h = '<p style="text-align:center"><b>' + score + '/25</b> ' + W.case + 's correctes';
+  if (tried) h += ' · calculs justes du premier coup : <b>' + good + '/' + tried + '</b>';
+  h += '</p>';
+  if (errs.length) h += '<details' + (score < 25 ? ' open' : '') + '><summary class="pxlab" style="cursor:pointer">À revoir (' + errs.length + ') — touche une ligne pour y aller</summary><ul class="errl">' +
+    errs.map(([t, why]) => '<li data-go="' + t + '"><b>' + cap(W.case) + ' ' + (t+1) + '</b> — ' + why + '</li>').join('') + '</ul></details>';
+  return h;
+}
+function stars(score){ const s = score === 25 ? 3 : score >= 20 ? 2 : score >= 12 ? 1 : 0; return '<div class="stars" aria-label="' + s + ' étoiles sur 3">' + '★'.repeat(s) + '<span style="opacity:.25">' + '★'.repeat(3 - s) + '</span></div>'; }
+function bindGo(){ dlg.querySelectorAll('[data-go]').forEach(li => li.addEventListener('click', () => { close(); selectTile(+li.dataset.go, true); })); }
+function reveal(win){
+  revealed = true;
+  open('<h2>' + (win ? 'Image révélée !' : 'Le dessin final') + '</h2>' + (win ? stars(25) : '') + bigImage(true) +
+       '<p class="reveal-name">C\'était ' + D.nom + ' !</p>' + (win ? bilan(25) : '') +
+       '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' + (win ? '<button class="pxbtn" id="bAgain">Recommencer</button>' : '') + '</div>');
+  const a = $('#bAgain'); if (a) a.addEventListener('click', () => { close(); raz(); });
+  bindGo();
+}
+function check(){
+  let score = 0;
+  for (let t = 0; t < 25; t++) {
+    const ok = same(G[t], T[t]), tile = $('#pxt' + t);
+    if (ok) score++;
+    tile.classList.toggle('ok', ok);
+    tile.classList.toggle('ko', !ok && (touched[t] || G[t].some(v => v)));
+  }
+  if (score === 25) { touched = touched.map(() => true); progress(); reveal(true); return; }
+  open('<h2>Vérification</h2>' + stars(score) + bilan(score) +
+       '<p style="font-size:.88rem;color:var(--ink2);text-align:center;margin-top:8px">Les ' + W.case + 's entourées en rouge sont à reprendre.</p>' +
+       '<div class="row"><button class="pxbtn main" data-close>Continuer</button></div>');
+  bindGo();
+}
+function raz(){
+  fresh(); revealed = false;
+  for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.remove('ok', 'ko'); }
+  progress();
+  if (sel >= 0) selectTile(sel, false);
+}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + D.rappel + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher l\'image finale ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let razArmed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (razArmed) { clearTimeout(razArmed); razArmed = null; b.textContent = 'Tout effacer'; raz(); return; }
+  b.textContent = 'Sûr ? Touche encore'; razArmed = setTimeout(() => { razArmed = null; b.textContent = 'Tout effacer'; }, 3000);
+});
+
+/* ---------- thème clair / sombre (clé partagée mathenlarge-theme) ---------- */
+const tb = $('#themeBtn');
+if (tb) {
+  const paint = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+  tb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {}
+    paint();
+  });
+  paint();
+}
+/* accès pour les tests automatiques */
+window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
+})();
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (fin) ===== */
+
+</script>
 </body>
 </html>

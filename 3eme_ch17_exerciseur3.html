@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Coloriage Magique : Périmètres, Aires et Volumes — Périmètre, ai…</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Coloriage Magique : Périmètres, Aires et Volumes : exercice interactif de maths (Périmètre, aire, volume et angle, 3ème) à faire en ligne sur Mathenlarge.">
@@ -17,381 +17,547 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Alegreya:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-:root{--bg:#faf9f6;--card:#fff;--txt:#2d2d2d;--txt2:#888;--bdr:#e0ddd5;--acc:#1a7a5a;--acc-lt:#d5f5e3}
+:root{--fh:'Cinzel Decorative',Georgia,serif;--fhw:700;--fb:'Alegreya',Georgia,serif;
+  --bg:#efe2c4;--card:#fbf3df;--card2:#f5e9cc;--ink:#2d1f12;--ink2:#6e5536;--line:#e6d3a9;--line2:#cdb27a;
+  --acc:#8e1f1f;--accink:#fff6e0;--acc2:#6e1515;--accbg:#f4d9cc;--ok:#2d6e3a;--okbg:#e1eed9;--ko:#b3261e;--kobg:#f6dccf;
+  --zone:#f8eed6;--stroke:#3b2a16;--sw:1.8;--num:#8a6c42;--pend:#ecc9b5;--title:#7a1a1a;--shadow:0 8px 20px rgba(80,50,10,.16);--rad:6px}
+:root[data-theme="dark"]{--bg:#1c150d;--card:#2a2014;--card2:#322618;--ink:#f3e6c8;--ink2:#c9b088;--line:#41331f;--line2:#5f4a2b;
+  --acc:#e0a33a;--accink:#1c150d;--acc2:#f0c56c;--accbg:#4a3416;--ok:#86cf8f;--okbg:#20331f;--ko:#ff8b7b;--kobg:#45231c;
+  --zone:#3a2e1d;--stroke:#efdcae;--num:#cdb48a;--pend:#5e4320;--title:#f0c56c;--shadow:0 8px 20px rgba(0,0,0,.45)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Quicksand',sans-serif;background:var(--bg);color:var(--txt);max-width:920px;margin:0 auto;padding:12px;-webkit-user-select:none;user-select:none}
-h1{font-size:19px;text-align:center;font-weight:700;margin-bottom:2px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:12px}
-.layout{display:flex;gap:16px;align-items:flex-start}
-@media(max-width:700px){.layout{flex-direction:column;align-items:center}}
-.col-draw{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
-.col-panel{flex:1;min-width:0}
-.svg-wrap{background:var(--card);border:1.5px solid var(--bdr);border-radius:12px;padding:10px;width:min(85vw,400px)}
-.svg-wrap svg{width:100%;height:auto}
-.zone{fill:#f5f4ef;stroke:#333;stroke-width:1.8;cursor:pointer;transition:fill .2s}
-.zone:hover{filter:brightness(.95)}
-.zone-num{font-family:'Quicksand',sans-serif;font-weight:700;font-size:11px;fill:#666;pointer-events:none;text-anchor:middle;dominant-baseline:central}
-.panel{background:var(--card);border:1.5px solid var(--bdr);border-radius:12px;padding:14px}
-.panel-empty{display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:14px;min-height:100px;text-align:center;line-height:1.6}
-.pcontent{display:none}
-.zone-badge{display:inline-block;background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:3px 12px;border-radius:12px;margin-bottom:8px}
-.equation{text-align:center;font-size:16px;font-weight:600;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--bdr);line-height:1.5}
-.qcm{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.qcm-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--bdr);border-radius:10px;background:var(--card);cursor:pointer;transition:all .15s;font-size:14px;font-weight:600;font-family:'Quicksand',sans-serif}
-.qcm-btn:hover{background:var(--acc-lt);border-color:var(--acc)}
-.qcm-btn.picked{border-color:var(--acc);background:var(--acc-lt)}
-.qcm-swatch{width:24px;height:24px;border-radius:6px;border:1px solid rgba(0,0,0,.1);flex-shrink:0}
-.qcm-letter{width:22px;height:22px;line-height:22px;text-align:center;background:var(--acc);color:#fff;font-weight:700;font-size:11px;border-radius:6px;flex-shrink:0}
-.qcm-expr{flex:1;min-width:0}
-.leg-title{font-size:13px;font-weight:700;margin-bottom:8px;color:var(--txt2)}
-.leg-grid{display:flex;flex-wrap:wrap;gap:4px}
-.leg-item{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--bdr);border-radius:8px;background:var(--bg);font-size:12px}
-.leg-swatch{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.1);flex-shrink:0}
-.leg-text{font-weight:600}
-.eq-title{font-size:13px;font-weight:700;margin:12px 0 6px;color:var(--txt2)}
-.eq-list{display:flex;flex-direction:column;gap:3px}
-.eq-item{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--bdr);border-radius:6px;font-size:11px;cursor:pointer;transition:all .15s}
-.eq-item:hover{background:var(--acc-lt)}
-.eq-item.done{background:#e8f8f0;border-color:#1d9e75}
-.eq-num{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;background:var(--acc);color:#fff;font-weight:700;font-size:10px;border-radius:5px;flex-shrink:0}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
-.btn{padding:9px 16px;font-size:13px;font-weight:700;font-family:'Quicksand',sans-serif;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:8px;cursor:pointer}
-.btn:active{transform:scale(.97)}
-.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}
-.btn-g{background:#1d9e75;color:#fff;border-color:#1d9e75}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:20px;padding:6px 0}
-.score b{color:var(--acc)}
-
-/* Formula modal */
-.formula-btn{
-  padding:8px 14px;font-size:12px;font-weight:700;font-family:'Quicksand',sans-serif;
-  border:1.5px solid #e67e22;background:#fef9e7;color:#e67e22;border-radius:8px;cursor:pointer;
-  transition:all .15s;
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--fb);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px 6px;max-width:1120px;margin:0 auto}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font-weight:700;font-size:.92rem;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.pill:hover{border-color:var(--acc)}
+.pill.icon{width:42px;padding:0}
+.ttl{flex:1;text-align:center;min-width:0}
+.ttl .kick{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);font-weight:700}
+.ttl h1{font-family:var(--fh);font-size:clamp(1.25rem,3.2vw,1.9rem);line-height:1.15;color:var(--title);font-weight:var(--fhw,700)}
+.tools{display:flex;gap:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:6px 16px 40px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+.stage{position:sticky;top:8px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.frame{width:100%;display:flex;justify-content:center;align-items:center}
+#dessin{display:block;width:100%;height:auto;max-height:min(70vh,620px);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#dessin.brush{touch-action:none;cursor:crosshair}
+.zone{fill:var(--zone);stroke:none;cursor:pointer}
+.zline{fill:none;stroke:var(--stroke);stroke-width:var(--sw,1.6);pointer-events:none;stroke-linejoin:round}
+.zline.sel{stroke:var(--acc);stroke-width:3.4}
+.zline.ko{stroke:var(--ko);stroke-width:3;stroke-dasharray:6 4}
+.zline.flash{animation:flash .9s ease 2}
+@keyframes flash{50%{stroke-width:6;stroke:var(--ko)}}
+.zone.pend{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{fill:var(--pend)}}
+.paint{pointer-events:none}
+.zone-num{font-family:var(--fb);font-weight:700;font-size:10px;fill:var(--num);opacity:.62;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.deco{pointer-events:none}
+.hit{fill:transparent;cursor:pointer}
+#dessin.done .zone-num,#dessin.done .hit{display:none}
+#dessin.done .zline{stroke-width:calc(var(--sw,1.6) * .8)}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+.pot{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line2),0 2px 5px rgba(0,0,0,.15);display:grid;place-items:center;font-weight:800;font-size:1rem;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);position:relative}
+.pot.on{box-shadow:0 0 0 3px var(--acc),0 4px 10px rgba(0,0,0,.25);transform:translateY(-3px)}
+.pot.hand{background:var(--card);color:var(--ink);text-shadow:none;font-size:1.2rem}
+.hintline{font-size:.86rem;color:var(--ink2);text-align:center;max-width:520px}
+.prog{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;font-size:.85rem;font-weight:700;color:var(--ink2)}
+.prog .bar{flex:1;height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:9px;transition:width .4s}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:1.5px solid var(--line2);border-radius:var(--rad,16px);padding:16px 16px 14px;box-shadow:var(--shadow)}
+.empty h2{font-family:var(--fh);font-size:1.15rem;color:var(--title);margin-bottom:6px;font-weight:var(--fhw,700)}
+.empty ol{padding-left:1.2em;font-size:.93rem;color:var(--ink);display:grid;gap:4px}
+.empty p{font-size:.9rem;color:var(--ink2);margin-top:8px}
+.go{margin-top:12px;border:none;background:var(--acc);color:var(--accink);font-weight:800;padding:11px 18px;border-radius:12px;min-height:44px}
+.zhead{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.zbadge{background:var(--acc);color:var(--accink);font-weight:800;font-size:.82rem;padding:3px 12px;border-radius:999px}
+.zstate{font-size:.82rem;font-weight:700;color:var(--ink2)}
+.zstate.ok{color:var(--ok)}.zstate.ko{color:var(--ko)}
+.q{font-size:1.12rem;font-weight:600;line-height:1.55;padding:6px 0 10px;border-bottom:1.5px dashed var(--line2);margin-bottom:10px;overflow-wrap:anywhere}
+.q .big{display:block;text-align:center;font-size:1.3rem;font-weight:800;margin-top:4px}
+.q small{display:block;font-size:.8rem;color:var(--ink2);font-weight:600;margin-top:4px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ch{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card2);font-weight:700;font-size:1.02rem;text-align:left}
+.ch:hover:not(:disabled){border-color:var(--acc)}
+.ch .l{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--line);color:var(--ink);font-size:.8rem;font-weight:800}
+.ch.pend{border-color:var(--acc);background:var(--accbg)}
+.ch.no{opacity:.55;text-decoration:line-through;text-decoration-color:var(--ko)}
+.ch.yes{border-color:var(--ok);background:var(--okbg)}
+.ch:disabled{cursor:default}
+.brushmsg{margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.92rem;font-weight:600;background:var(--accbg);border-radius:12px;padding:9px 12px}
+.brushmsg button{border:none;background:var(--acc);color:var(--accink);font-weight:800;padding:8px 14px;border-radius:10px;min-height:40px}
+.palhint{font-size:.9rem;color:var(--ink2);font-weight:600}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.93rem;line-height:1.55}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}
+.fb.ko{background:var(--kobg);border-left:5px solid var(--ko)}
+.fb b.t{display:block;margin-bottom:2px}
+.fb .corr{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line2)}
+.fb .corr em.h{font-style:normal;font-weight:800;color:var(--ink2);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;display:block}
+.carnet h2{font-family:var(--fh);font-size:1.05rem;color:var(--title);margin-bottom:8px;font-weight:var(--fhw,700)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:6px}
+.cal{display:flex;align-items:center;gap:7px;min-height:40px;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card2);font-size:.82rem;text-align:left;font-weight:600;min-width:0}
+.cal b{flex:none;min-width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--line);font-size:.75rem}
+.cal span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.cal i{flex:none;font-style:normal;font-weight:800}
+.cal.ok{border-color:var(--ok)}.cal.ok b{background:var(--ok);color:#fff}.cal.ok i{color:var(--ok)}
+.cal.ko{border-color:var(--ko)}.cal.ko b{background:var(--ko);color:#fff}.cal.ko i{color:var(--ko)}
+.cal.sel{outline:2.5px solid var(--acc);outline-offset:1px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{flex:1 1 auto;min-height:44px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line2);background:var(--card);font-weight:800;font-size:.92rem}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.msg{font-size:.92rem;font-weight:700;text-align:center;min-height:1.2em;color:var(--ink2)}
+.msg b{color:var(--acc2)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em;font-size:.95em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.fr>span:last-child{padding:0 .2em}
+.op{display:inline-block;background:var(--accbg);color:var(--acc2);font-weight:800;border-radius:6px;padding:0 .35em;margin:0 .1em}
+.tabw{overflow-x:auto;max-width:100%}
+.tab{border-collapse:collapse;margin:6px 0;font-weight:700}
+.tab.num th{font-size:.62rem;font-weight:700;padding:2px 4px;text-transform:none}
+.tab.num td{padding:2px 6px}
+.tab td.hl{background:var(--accbg);color:var(--acc2)}
+.tab td,.tab th{border:1.5px solid var(--line2);padding:3px 10px;text-align:center}
+.tab th{background:var(--line)}
+.c1{color:var(--c1,#c0392b)}.c2{color:var(--c2,#2563eb)}
+.circ{display:inline-block;border:2px solid #d62828;border-radius:50%;padding:0 .25em}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,10,20,.55);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal .box{background:var(--card);color:var(--ink);border-radius:18px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:20px 20px 18px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line2);background:var(--card2);font-weight:800}
+.modal h2{font-family:var(--fh);color:var(--title);font-size:1.3rem;margin-bottom:8px;padding-right:40px;font-weight:var(--fhw,700)}
+.modal h3{font-size:1rem;margin:12px 0 4px;color:var(--acc2)}
+.modal p,.modal li{font-size:.94rem;line-height:1.55}
+.modal ul{padding-left:1.2em}
+.ex{background:var(--card2);border-radius:10px;padding:8px 10px;margin:6px 0;border:1px solid var(--line)}
+#reveal .box{max-width:680px;text-align:center}
+.rv-art{margin:8px auto 10px;max-width:440px}
+.rv-art svg{width:100%;height:auto;max-height:52vh}
+.rv-name{font-family:var(--fh);font-size:clamp(1.6rem,5vw,2.4rem);color:var(--title);line-height:1.1;font-weight:var(--fhw,700)}
+.rv-sub{color:var(--ink2);font-weight:600;margin:4px 0 8px}
+.rv-stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0}
+.rv-stats span{background:var(--card2);border:1.5px solid var(--line2);border-radius:999px;padding:5px 12px;font-weight:800;font-size:.88rem}
+.rv-rev{text-align:left;font-size:.88rem;margin:8px auto;max-width:460px}
+.rv-rev li{margin-left:1.2em}
+.rv-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.rv-art.anim svg{animation:rvin 1.1s cubic-bezier(.2,.8,.2,1)}
+@keyframes rvin{from{transform:scale(.6) rotate(-4deg);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+.rv-name.anim{animation:rvname .6s .25s both}
+@keyframes rvname{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (max-width:820px){
+  .wrap{grid-template-columns:1fr;gap:12px;padding:4px 10px 40px}
+  .stage{top:0;z-index:20;background:var(--bg);padding:6px 0 8px;margin:0 -10px;border-bottom:1.5px solid var(--line);box-shadow:0 6px 12px -8px rgba(0,0,0,.25)}
+  #dessin{max-height:34vh;width:auto;max-width:100%}
+  .mode-qcm .hintline{display:none}
+  .ttl h1{font-size:1.25rem!important}
+  .stage{gap:6px}
+  .top{padding:10px 10px 4px}
+  .ttl .kick{display:none}
+  .pill .t{display:none}
+  .pill{padding:8px 11px}
+  .hintline{font-size:.78rem;padding:0 8px}
+  .pot{width:35px;height:35px;font-size:.88rem;border-width:2px}
+  .toolbar{gap:4px}
+  .prog{max-width:none;padding:0 14px}
+  .choices{grid-template-columns:1fr 1fr}
 }
-.formula-btn:hover{background:#e67e22;color:#fff}
-.modal-overlay{
-  display:none;position:fixed;top:0;left:0;width:100%;height:100%;
-  background:rgba(0,0,0,.45);z-index:10000;
-  justify-content:center;align-items:center;padding:16px;
-}
-.modal-overlay.show{display:flex}
-.modal{
-  background:var(--card);border-radius:14px;padding:20px;
-  max-width:500px;width:100%;max-height:85vh;overflow-y:auto;
-  box-shadow:0 8px 30px rgba(0,0,0,.2);position:relative;
-}
-.modal h2{font-size:17px;margin-bottom:12px;text-align:center}
-.modal-close{
-  position:absolute;top:10px;right:14px;font-size:22px;cursor:pointer;
-  color:var(--txt2);font-weight:700;line-height:1;
-}
-.formula-section{margin-bottom:14px}
-.formula-section h3{font-size:14px;font-weight:700;color:var(--acc);margin-bottom:6px;border-bottom:1px solid var(--bdr);padding-bottom:3px}
-.formula-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px;border-bottom:1px dotted var(--bdr)}
-.formula-row:last-child{border-bottom:none}
-.formula-name{color:var(--txt2);font-weight:600}
-.formula-val{font-weight:700;font-size:13px}
-
-@media(max-width:700px){.svg-wrap{width:min(95vw,400px)}.panel{width:min(95vw,400px)}.equation{font-size:14px}.qcm-btn{font-size:13px;padding:8px 10px}}
+@media (max-width:380px){.pot{width:32px;height:32px}.choices{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{font-size:1.06rem;background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.35),transparent 60%),var(--bg)}
+:root[data-theme="dark"] body{background:radial-gradient(ellipse at 50% 0,rgba(224,163,58,.08),transparent 60%),var(--bg)}
+.ttl h1{font-size:clamp(1.05rem,2.5vw,1.6rem)}
+.ttl h1::first-letter{color:var(--acc);font-size:1.3em}
+.frame{max-width:460px;padding:16px;background:var(--card);border:3px solid #b8892e;outline:2px solid #b8892e;outline-offset:5px;border-radius:4px;margin:8px;box-shadow:var(--shadow);background-image:radial-gradient(circle at 0 0,#b8892e 0 5px,transparent 6px),radial-gradient(circle at 100% 0,#b8892e 0 5px,transparent 6px),radial-gradient(circle at 0 100%,#b8892e 0 5px,transparent 6px),radial-gradient(circle at 100% 100%,#b8892e 0 5px,transparent 6px)}
+#dessin .zone{fill:url(#hatch)}
+.card{border-color:#cdb27a}
+.zbadge{font-family:var(--fh);font-size:.72rem;border-radius:3px}
+.q{font-size:1.15rem}
+@media (max-width:820px){.frame{padding:8px;margin:6px}}
 </style>
 </head>
 <body>
-<h1>Coloriage Magique — Périmètres, Aires & Volumes</h1>
-<p class="sub">Calcule le périmètre, l'aire ou le volume demandé, choisis la bonne réponse, et colorie.</p>
 
-<div class="layout">
-<div class="col-draw">
-  <div class="svg-wrap">
-    <svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg">
-      <!-- Castle -->
-      <!-- Left tower -->
-      <rect class="zone" id="z1" x="30" y="120" width="60" height="160"/>
-      <text class="zone-num" x="60" y="200">1</text>
-      <!-- Left tower top (battlement) -->
-      <rect class="zone" id="z2" x="25" y="95" width="70" height="30"/>
-      <text class="zone-num" x="60" y="112">2</text>
-      <!-- Left tower roof -->
-      <polygon class="zone" id="z3" points="60,50 25,95 95,95"/>
-      <text class="zone-num" x="60" y="82">3</text>
-
-      <!-- Right tower -->
-      <rect class="zone" id="z4" x="310" y="120" width="60" height="160"/>
-      <text class="zone-num" x="340" y="200">4</text>
-      <!-- Right tower top -->
-      <rect class="zone" id="z5" x="305" y="95" width="70" height="30"/>
-      <text class="zone-num" x="340" y="112">5</text>
-      <!-- Right tower roof -->
-      <polygon class="zone" id="z6" points="340,50 305,95 375,95"/>
-      <text class="zone-num" x="340" y="82">6</text>
-
-      <!-- Main wall -->
-      <rect class="zone" id="z7" x="90" y="160" width="220" height="120"/>
-      <text class="zone-num" x="200" y="215">7</text>
-
-      <!-- Gate arch -->
-      <path class="zone" id="z8" d="M170,280 L170,220 Q200,190 230,220 L230,280 Z"/>
-      <text class="zone-num" x="200" y="250">8</text>
-
-      <!-- Left window -->
-      <rect class="zone" id="z9" x="110" y="190" width="30" height="35" rx="3"/>
-      <text class="zone-num" x="125" y="210">9</text>
-      <!-- Right window -->
-      <rect class="zone" id="z10" x="260" y="190" width="30" height="35" rx="3"/>
-      <text class="zone-num" x="275" y="210">10</text>
-
-      <!-- Battlement center -->
-      <rect class="zone" id="z11" x="90" y="140" width="220" height="25"/>
-      <text class="zone-num" x="200" y="155">11</text>
-
-      <!-- Flag pole + flag on left -->
-      <line x1="60" y1="50" x2="60" y2="15" stroke="#333" stroke-width="2"/>
-      <polygon class="zone" id="z12" points="60,15 60,38 85,26"/>
-      <text class="zone-num" x="70" y="27" style="font-size:9px">12</text>
-
-      <!-- Flag pole + flag on right -->
-      <line x1="340" y1="50" x2="340" y2="15" stroke="#333" stroke-width="2"/>
-      <polygon class="zone" id="z13" points="340,15 340,38 365,26"/>
-      <text class="zone-num" x="350" y="27" style="font-size:9px">13</text>
-
-      <!-- Ground -->
-      <rect class="zone" id="z14" x="0" y="280" width="400" height="40"/>
-      <text class="zone-num" x="355" y="303">14</text>
-
-      <!-- Left bush -->
-      <ellipse class="zone" id="z15" cx="20" cy="295" rx="22" ry="18"/>
-      <text class="zone-num" x="20" y="296">15</text>
-
-      <!-- Right bush -->
-      <ellipse class="zone" id="z16" cx="380" cy="295" rx="22" ry="18"/>
-      <text class="zone-num" x="380" y="296">16</text>
-
-      <!-- Path -->
-      <path class="zone" id="z17" d="M170,320 L160,370 L240,370 L230,320 Z"/>
-      <text class="zone-num" x="200" y="350">17</text>
-
-      <!-- Moat -->
-      <rect class="zone" id="z18" x="0" y="365" width="400" height="40"/>
-      <text class="zone-num" x="30" y="388">18</text>
-
-      <!-- Sun -->
-      <circle class="zone" id="z19" cx="360" cy="42" r="22"/>
-      <text class="zone-num" x="360" y="42">19</text>
-
-      <!-- Cloud -->
-      <ellipse class="zone" id="z20" cx="180" cy="30" rx="40" ry="16"/>
-      <text class="zone-num" x="180" y="31">20</text>
-    </svg>
+<header class="top">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <div class="ttl"><div class="kick">Le scriptorium · 3e</div><h1>Coloriage magique — périmètres, aires et volumes</h1></div>
+  <div class="tools">
+    <button class="pill icon" id="rappelBtn" aria-label="Rappel de cours" title="Rappel de cours">📖</button>
+    <button class="pill icon" id="themeBtn" aria-label="Changer de thème" title="Clair / sombre">🌙</button>
   </div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="razAll()">Tout effacer</button>
-    <button class="btn btn-a" onclick="checkAll()">Vérifier</button>
-    <button class="formula-btn" onclick="toggleFormulas()">📐 Formules</button>
-  </div>
-</div>
-<div class="col-panel">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty">← Clique sur une zone<br>pour voir son calcul</div>
-    <div class="pcontent" id="pcontent">
-      <div class="zone-badge" id="zbadge">Zone 1</div>
-      <div class="equation" id="peq"></div>
-      <div class="qcm" id="qcm"></div>
+</header>
+<main class="wrap">
+  <section class="stage" id="stage">
+    <div class="frame" id="frame">
+<svg id="dessin" viewBox="0 0 400 410" xmlns="http://www.w3.org/2000/svg" aria-label="Enluminure mystère à colorier">
+  <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="7" height="7" style="fill:var(--zone)"/><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--line2);stroke-width:1.3"/></pattern></defs>
+  <rect class="zone" id="z1" x="30" y="120" width="60" height="160"/><text class="zone-num" x="60" y="200">1</text>
+  <rect class="zone" id="z2" x="25" y="95" width="70" height="30"/><text class="zone-num" x="60" y="112">2</text>
+  <polygon class="zone" id="z3" points="60,50 25,95 95,95"/><text class="zone-num" x="60" y="80">3</text>
+  <rect class="zone" id="z4" x="310" y="120" width="60" height="160"/><text class="zone-num" x="340" y="200">4</text>
+  <rect class="zone" id="z5" x="305" y="95" width="70" height="30"/><text class="zone-num" x="340" y="112">5</text>
+  <polygon class="zone" id="z6" points="340,50 305,95 375,95"/><text class="zone-num" x="340" y="80">6</text>
+  <rect class="zone" id="z7" x="90" y="160" width="220" height="120"/><text class="zone-num" x="160" y="262">7</text>
+  <path class="zone" id="z8" d="M170,280 L170,220 Q200,190 230,220 L230,280 Z"/><text class="zone-num" x="200" y="250">8</text>
+  <rect class="zone" id="z9" x="110" y="190" width="30" height="35" rx="3"/><text class="zone-num" x="125" y="208">9</text>
+  <rect class="zone" id="z10" x="260" y="190" width="30" height="35" rx="3"/><text class="zone-num" x="275" y="208">10</text>
+  <rect class="zone" id="z11" x="90" y="140" width="220" height="25"/><text class="zone-num" x="200" y="153">11</text>
+  <line class="deco" x1="60" y1="50" x2="60" y2="15" style="stroke:var(--stroke)" stroke-width="2"/>
+  <polygon class="zone" id="z12" points="60,15 60,38 85,26"/><text class="zone-num" x="68" y="27" style="font-size:8px">12</text>
+  <line class="deco" x1="340" y1="50" x2="340" y2="15" style="stroke:var(--stroke)" stroke-width="2"/>
+  <polygon class="zone" id="z13" points="340,15 340,38 365,26"/><text class="zone-num" x="348" y="27" style="font-size:8px">13</text>
+  <rect class="zone" id="z14" x="0" y="280" width="400" height="40"/><text class="zone-num" x="355" y="302">14</text>
+  <ellipse class="zone" id="z15" cx="20" cy="295" rx="22" ry="18"/><text class="zone-num" x="20" y="296">15</text>
+  <ellipse class="zone" id="z16" cx="380" cy="295" rx="22" ry="18"/><text class="zone-num" x="380" y="296">16</text>
+  <path class="zone" id="z17" d="M170,320 L160,370 L240,370 L230,320 Z"/><text class="zone-num" x="200" y="345">17</text>
+  <rect class="zone" id="z18" x="0" y="365" width="400" height="40"/><text class="zone-num" x="30" y="388">18</text>
+  <circle class="zone" id="z19" cx="360" cy="42" r="22"/><text class="zone-num" x="360" y="42">19</text>
+  <ellipse class="zone" id="z20" cx="180" cy="30" rx="40" ry="16"/><text class="zone-num" x="180" y="31">20</text>
+</svg>
     </div>
-    <div class="leg-title" style="margin-top:12px">Couleurs</div>
-    <div class="leg-grid" id="legGrid"></div>
-    <div class="eq-title">Tous les calculs</div>
-    <div class="eq-list" id="eqList"></div>
-  </div>
-</div>
-</div>
-
-<!-- Formula modal -->
-<div class="modal-overlay" id="modalOverlay">
-  <div class="modal">
-    <span class="modal-close" onclick="toggleFormulas()">✕</span>
-    <h2>📐 Formulaire</h2>
-    <div class="formula-section">
-      <h3>Périmètres</h3>
-      <div class="formula-row"><span class="formula-name">Carré (côté c)</span><span class="formula-val">P = 4 × c</span></div>
-      <div class="formula-row"><span class="formula-name">Rectangle (L × l)</span><span class="formula-val">P = 2 × (L + l)</span></div>
-      <div class="formula-row"><span class="formula-name">Triangle</span><span class="formula-val">P = a + b + c</span></div>
-      <div class="formula-row"><span class="formula-name">Cercle (rayon r)</span><span class="formula-val">P = 2 × π × r</span></div>
+    <div class="toolbar" id="toolbar"></div>
+    <div class="hintline" id="hintline"></div>
+    <div class="prog"><div class="bar"><i id="progBar"></i></div><span id="progTxt"></span></div>
+  </section>
+  <section class="side">
+    <div class="card" id="card"></div>
+    <div class="acts">
+      <button class="btn main" id="checkBtn">Vérifier l'enluminure</button>
+      <button class="btn" id="clearBtn">Tout effacer</button>
+      <button class="btn" id="newBtn">Nouvelles valeurs</button>
     </div>
-    <div class="formula-section">
-      <h3>Aires</h3>
-      <div class="formula-row"><span class="formula-name">Carré</span><span class="formula-val">A = c × c</span></div>
-      <div class="formula-row"><span class="formula-name">Rectangle</span><span class="formula-val">A = L × l</span></div>
-      <div class="formula-row"><span class="formula-name">Triangle</span><span class="formula-val">A = (b × h) ÷ 2</span></div>
-      <div class="formula-row"><span class="formula-name">Disque</span><span class="formula-val">A = π × r²</span></div>
-      <div class="formula-row"><span class="formula-name">Parallélogramme</span><span class="formula-val">A = b × h</span></div>
-    </div>
-    <div class="formula-section">
-      <h3>Volumes</h3>
-      <div class="formula-row"><span class="formula-name">Cube (arête a)</span><span class="formula-val">V = a³</span></div>
-      <div class="formula-row"><span class="formula-name">Pavé droit</span><span class="formula-val">V = L × l × h</span></div>
-      <div class="formula-row"><span class="formula-name">Cylindre</span><span class="formula-val">V = π × r² × h</span></div>
-      <div class="formula-row"><span class="formula-name">Prisme</span><span class="formula-val">V = Aire base × h</span></div>
-    </div>
-  </div>
-</div>
-
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="card carnet"><h2>Le registre des calculs</h2><div class="list" id="list"></div></div>
+  </section>
+</main>
+<div class="modal" id="rappel" role="dialog" aria-modal="true" aria-label="Rappel de cours"><div class="box"><button class="x" data-close aria-label="Fermer">✕</button>
+<h2>📖 Le formulaire</h2>
+<h3>Périmètres (longueur du contour, en cm)</h3>
+<ul><li>Carré de côté c : P = 4 × c</li><li>Rectangle : P = 2 × (L + l)</li><li>Triangle : P = a + b + c (somme des côtés)</li></ul>
+<h3>Aires (en cm²)</h3>
+<ul><li>Carré : 𝒜 = c²</li><li>Rectangle : 𝒜 = L × l</li><li>Triangle : 𝒜 = <span class="fr"><span>b × h</span><span>2</span></span></li><li>Parallélogramme : 𝒜 = b × h</li></ul>
+<h3>Volumes (en cm³)</h3>
+<ul><li>Cube d'arête a : V = a³</li><li>Pavé droit : V = L × l × h</li></ul>
+<div class="ex">Aire d'un triangle de base 8 cm et de hauteur 5 cm :<br>Formule : 𝒜 = <span class="fr"><span>b × h</span><span>2</span></span> · On substitue : 𝒜 = <span class="fr"><span>8 × 5</span><span>2</span></span> · Calcul : 𝒜 = <span class="fr"><span>40</span><span>2</span></span> = 20 cm²</div>
+<p>Attention aux unités : cm pour un périmètre, cm² pour une aire, cm³ pour un volume.</p>
+<h3>Le code de l'enluminure</h3>
+<p>Chaque réponse proposée cache une couleur : la bonne réponse donne la bonne couleur.</p>
+</div></div>
+<div class="modal" id="reveal" role="dialog" aria-modal="true" aria-label="Révélation"><div class="box"><button class="x" data-close aria-label="Fermer">✕</button>
+  <div class="rv-sub" id="rvKick"></div>
+  <div class="rv-art" id="rvArt"></div>
+  <div class="rv-name" id="rvName"></div>
+  <div class="rv-sub" id="rvSub"></div>
+  <div class="rv-stats" id="rvStats"></div>
+  <div class="rv-rev" id="rvRev"></div>
+  <div class="rv-acts"><button class="btn" data-close>Admirer mon dessin</button><button class="btn main" id="rvNew">Nouvelle partie</button></div>
+</div></div>
 <script>
-const COLORS={
-  rouge:{name:"Rouge",css:"#e74c3c"},
-  orange:{name:"Orange",css:"#e67e22"},
-  jaune:{name:"Jaune",css:"#f1c40f"},
-  vert:{name:"Vert",css:"#27ae60"},
-  bleu:{name:"Bleu",css:"#5dade2"},
-  violet:{name:"Violet",css:"#8e44ad"},
-  gris:{name:"Gris",css:"#7f8c8d"},
-  marron:{name:"Marron",css:"#8B4513"},
-  beige:{name:"Beige",css:"#d4a574"},
-  blanc:{name:"Blanc",css:"#ecf0f1"}
+/* ---------- outils ---------- */
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[ri(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;};
+const M='−';
+const rel=n=>n<0?M+(-n):''+n;               // −3
+const par=n=>n<0?'('+M+(-n)+')':''+n;        // (−3)
+const fr=(n,d)=>'<span class="fr"><span>'+n+'</span><span>'+d+'</span></span>';
+const nb=n=>{const s=String(n).replace('.',',');const [i,d]=s.split(',');const ii=i.replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');return d!==undefined?ii+','+d:ii;};
+const cm=(v,u)=>nb(v)+' cm'+(u||'');
+const R=(f,s,c)=>'Formule : '+f+'<br>On substitue : '+s+'<br>Calcul : <b>'+c+'</b>';
+const T={
+ aireRect(){const L=ri(6,16),l=ri(3,L-1);return {q:'Aire d\'un rectangle de longueur '+L+' cm et de largeur '+l+' cm',ok:cm(L*l,'²'),
+   wrong:[{v:cm(2*(L+l),'²'),diag:'2 × (L + l), c\'est le <b>périmètre</b>. Pour l\'aire : 𝒜 = L × l.'},{v:cm(L+l,'²'),diag:'On ne fait pas L + l : l\'aire d\'un rectangle est L × l.'},{v:cm(2*L*l,'²'),diag:'L\'aire d\'un rectangle est L × l (sans multiplier par 2).'},{v:cm(L*l),diag:'Le nombre est bon mais une aire s\'exprime en cm².'}],
+   corr:R('𝒜 = L × l','𝒜 = '+L+' × '+l,'𝒜 = '+cm(L*l,'²'))};},
+ periRect(){const L=ri(4,12),l=ri(2,L-1);return {q:'Périmètre d\'un rectangle de longueur '+L+' cm et de largeur '+l+' cm',ok:cm(2*(L+l)),
+   wrong:[{v:cm(L*l,'²'),diag:'L × l, c\'est l\'<b>aire</b>. Le périmètre est la longueur du contour : P = 2 × (L + l).'},{v:cm(L+l),diag:'L + l ne fait que la moitié du contour : P = 2 × (L + l).'},{v:cm(2*L+l),diag:'Il manque un côté : le contour a deux longueurs et deux largeurs.'},{v:cm(4*(L+l)),diag:'P = 2 × (L + l), pas 4 × (L + l).'}],
+   corr:R('P = 2 × (L + l)','P = 2 × ('+L+' + '+l+')','P = 2 × '+(L+l)+' = '+cm(2*(L+l)))};},
+ aireTri(){let b,h;do{b=ri(4,14);h=ri(3,10);}while((b*h)%4);return {q:'Aire d\'un triangle de base '+b+' cm et de hauteur '+h+' cm',ok:cm(b*h/2,'²'),
+   wrong:[{v:cm(b*h,'²'),diag:'N\'oublie pas de diviser par 2 : 𝒜 = (b × h) ÷ 2.'},{v:cm(b+h,'²'),diag:'On multiplie la base par la hauteur (puis on divise par 2), on n\'additionne pas.'},{v:cm(b*h/4,'²'),diag:'On divise b × h par 2 seulement.'},{v:cm(b*h/2),diag:'Le nombre est bon mais une aire s\'exprime en cm².'}],
+   corr:R('𝒜 = (b × h) ÷ 2','𝒜 = ('+b+' × '+h+') ÷ 2','𝒜 = '+(b*h)+' ÷ 2 = '+cm(b*h/2,'²'))};},
+ volPave(){const L=ri(4,10),l=ri(2,6),h=ri(2,5);return {q:'Volume d\'un pavé droit de longueur '+L+' cm, de largeur '+l+' cm et de hauteur '+h+' cm',ok:cm(L*l*h,'³'),
+   wrong:[{v:cm(L+l+h,'³'),diag:'On multiplie les trois dimensions : V = L × l × h.'},{v:cm(L*l,'³'),diag:'Il manque la hauteur : V = L × l × h.'},{v:cm(2*L*l*h,'³'),diag:'V = L × l × h, sans multiplier par 2.'},{v:cm(L*l*h,'²'),diag:'Le nombre est bon mais un volume s\'exprime en cm³.'}],
+   corr:R('V = L × l × h','V = '+L+' × '+l+' × '+h,'V = '+cm(L*l*h,'³'))};},
+ periCar(){const c=ri(3,12);return {q:'Périmètre d\'un carré de côté '+c+' cm',ok:cm(4*c),
+   wrong:[{v:cm(c*c,'²'),diag:'c × c, c\'est l\'<b>aire</b>. Le périmètre d\'un carré est P = 4 × c.'},{v:cm(2*c),diag:'Un carré a 4 côtés : P = 4 × c.'},{v:cm(3*c),diag:'Un carré a 4 côtés : P = 4 × c.'},{v:cm(4+c),diag:'On multiplie : P = 4 × c.'}],
+   corr:R('P = 4 × c','P = 4 × '+c,'P = '+cm(4*c))};},
+ airePara(){const b=ri(5,14),h=ri(3,9);return {q:'Aire d\'un parallélogramme de base '+b+' cm et de hauteur '+h+' cm',ok:cm(b*h,'²'),
+   wrong:[{v:cm(b*h/2,'²'),diag:'Pas de division par 2 pour un parallélogramme : 𝒜 = b × h.'},{v:cm(b+h,'²'),diag:'On multiplie la base par la hauteur : 𝒜 = b × h.'},{v:cm(2*(b+h),'²'),diag:'2 × (b + h) ressemble à un périmètre. L\'aire est b × h.'}],
+   corr:R('𝒜 = b × h','𝒜 = '+b+' × '+h,'𝒜 = '+cm(b*h,'²'))};},
+ periTri(){const a=ri(4,9),b=ri(3,a),c=ri(a-b+1,a);return {q:'Périmètre d\'un triangle dont les côtés mesurent '+a+' cm, '+b+' cm et '+c+' cm',ok:cm(a+b+c),
+   wrong:[{v:cm(a*b*c,'²'),diag:'Le périmètre est la longueur du contour : on <b>additionne</b> les côtés.'},{v:cm(a+b),diag:'Il manque un côté : P = a + b + c.'},{v:cm(2*(a+b+c)),diag:'On additionne les trois côtés une seule fois.'},{v:cm(a*b),diag:'On additionne les trois côtés : P = a + b + c.'}],
+   corr:R('P = a + b + c','P = '+a+' + '+b+' + '+c,'P = '+cm(a+b+c))};},
+ volCube(){const a=ri(2,6);return {q:'Volume d\'un cube d\'arête '+a+' cm',ok:cm(a*a*a,'³'),
+   wrong:[{v:cm(a*a,'³'),diag:'a² ne donne que l\'aire d\'une face : V = a³ = a × a × a.'},{v:cm(3*a,'³'),diag:'a³ veut dire a × a × a, pas 3 × a.'},{v:cm(6*a*a,'³'),diag:'6 × a², c\'est l\'aire des 6 faces. Le volume est a³.'}],
+   corr:R('V = a³','V = '+a+' × '+a+' × '+a,'V = '+cm(a*a*a,'³'))};},
+ aireCar(){const c=ri(3,12);return {q:'Aire d\'un carré de côté '+c+' cm',ok:cm(c*c,'²'),
+   wrong:[{v:cm(4*c),diag:'4 × c, c\'est le <b>périmètre</b>. L\'aire d\'un carré est c² = c × c.'},{v:cm(2*c,'²'),diag:'c² veut dire c × c, pas 2 × c.'},{v:cm(4*c,'²'),diag:'4 × c, c\'est le périmètre. L\'aire est c × c.'}],
+   corr:R('𝒜 = c²','𝒜 = '+c+' × '+c,'𝒜 = '+cm(c*c,'²'))};}
 };
+const G=t=>()=>{const r=T[t]();r.short=r.q.replace(/ de longueur| de largeur| de hauteur| de base| de côté| dont les côtés mesurent/g,'').replace(/ et /g,', ').replace(/ cm/g,'');r.q=r.q+'.';return r;};
+const CFG={file:'3eme_ch17_exerciseur3',mode:'qcm',
+  colors:{rouge:{n:'Rouge',c:'#e74c3c'},orange:{n:'Orange',c:'#e67e22'},jaune:{n:'Jaune',c:'#f1c40f'},vert:{n:'Vert',c:'#27ae60'},bleu:{n:'Bleu',c:'#5dade2'},violet:{n:'Violet',c:'#8e44ad'},gris:{n:'Gris',c:'#7f8c8d'},marron:{n:'Marron',c:'#8b4513'},beige:{n:'Beige',c:'#d4a574'},blanc:{n:'Blanc',c:'#ecf0f1'}},
+  zones:[[1,'gris','aireRect'],[2,'gris','periRect'],[3,'rouge','aireTri'],[4,'gris','volPave'],[5,'gris','periCar'],[6,'rouge','aireTri'],[7,'beige','aireRect'],[8,'marron','volCube'],[9,'bleu','aireCar'],[10,'bleu','periRect'],[11,'gris','airePara'],[12,'rouge','aireTri'],[13,'rouge','periTri'],[14,'vert','volPave'],[15,'vert','aireCar'],[16,'vert','periCar'],[17,'beige','aireRect'],[18,'bleu','volPave'],[19,'jaune','periCar'],[20,'blanc','volCube']].map(([id,col,t])=>({id,col,gen:G(t)})),
+  hit:[[12,68,26,13],[13,348,26,13]],
+  zoneWord:'Zone',
+  intro:'<h2>Le scriptorium</h2><ol><li>Touche une zone de l\'enluminure : son calcul s\'affiche.</li><li>Choisis la bonne formule, calcule, et choisis la bonne réponse (attention aux unités !).</li><li>Ta plume se charge : colorie la zone au doigt.</li></ol><p>Une zone fausse ? Le registre t\'explique l\'erreur et tu peux la repeindre. L\'enluminure se révèle quand tout est juste. Le formulaire est dans 📖.</p>',
+  goTxt:'Commencer par la zone 1',
+  handHint:'Touche une zone pour lire son calcul.',
+  qcmHint:'Choisis la bonne réponse : elle chargera ta plume.',
+  brushMsg:'Plume chargée ! Touche la zone # de l\'enluminure pour la colorier.',
+  palHint:'',
+  okMsgs:['Calcul juste !','Exact, noble scribe !','Bravo !'],
+  koTitle:'Mauvaise couleur : la réponse est fausse.',
+  retry:'Choisis une autre réponse puis recolorie la zone.',
+  reveal:{kick:'L\'enluminure mystère représentait…',name:'Un château fort',sub:'Tours, créneaux, drapeaux et douves : le manuscrit est achevé !'}
+};
+/* ---------- moteur de coloriage ---------- */
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS='http://www.w3.org/2000/svg';
+const svg=$('#dessin'), Z=CFG.zones, byId={};
+Z.forEach(z=>byId[z.id]=z);
+const KEY='mel-ex-'+CFG.file;
+let S={}, sel=null, brush=null, drag=null, revealed=false;
 
-const ZONES=[
-  // z1: Left tower → gris. Aire rectangle 6×16
-  {id:1, eq:"Aire d'un rectangle de longueur 16 cm et largeur 6 cm", choices:[
-    {val:"96 cm²",color:"gris",correct:true},
-    {val:"44 cm²",color:"rouge"},
-    {val:"22 cm²",color:"bleu"},
-    {val:"192 cm²",color:"vert"}]},
-  // z2: Left battlement → gris. Périmètre rectangle 7×3
-  {id:2, eq:"Périmètre d'un rectangle de longueur 7 cm et largeur 3 cm", choices:[
-    {val:"20 cm",color:"gris",correct:true},
-    {val:"21 cm²",color:"rouge"},
-    {val:"10 cm",color:"jaune"},
-    {val:"40 cm",color:"bleu"}]},
-  // z3: Left roof → rouge. Aire triangle base 7, hauteur 4,5
-  {id:3, eq:"Aire d'un triangle de base 8 cm et hauteur 6 cm", choices:[
-    {val:"24 cm²",color:"rouge",correct:true},
-    {val:"48 cm²",color:"gris"},
-    {val:"14 cm²",color:"vert"},
-    {val:"12 cm²",color:"bleu"}]},
-  // z4: Right tower → gris. Volume pavé 6×6×16
-  {id:4, eq:"Volume d'un pavé droit de longueur 8 cm, largeur 4 cm et hauteur 3 cm", choices:[
-    {val:"96 cm³",color:"gris",correct:true},
-    {val:"30 cm³",color:"orange"},
-    {val:"15 cm³",color:"vert"},
-    {val:"48 cm³",color:"bleu"}]},
-  // z5: Right battlement → gris. Périmètre carré côté 5
-  {id:5, eq:"Périmètre d'un carré de côté 5 cm", choices:[
-    {val:"25 cm",color:"violet"},
-    {val:"10 cm",color:"orange"},
-    {val:"20 cm",color:"gris",correct:true},
-    {val:"15 cm",color:"rouge"}]},
-  // z6: Right roof → rouge. Aire triangle base 7, hauteur 4
-  {id:6, eq:"Aire d'un triangle de base 12 cm et hauteur 4 cm", choices:[
-    {val:"24 cm²",color:"rouge",correct:true},
-    {val:"48 cm²",color:"bleu"},
-    {val:"16 cm²",color:"gris"},
-    {val:"32 cm²",color:"jaune"}]},
-  // z7: Main wall → beige. Aire rectangle 22×12
-  {id:7, eq:"Aire d'un rectangle de longueur 11 cm et largeur 8 cm", choices:[
-    {val:"88 cm²",color:"beige",correct:true},
-    {val:"38 cm²",color:"rouge"},
-    {val:"19 cm²",color:"gris"},
-    {val:"44 cm²",color:"bleu"}]},
-  // z8: Gate → marron. Volume cube arête 3
-  {id:8, eq:"Volume d'un cube d'arête 3 cm", choices:[
-    {val:"9 cm³",color:"gris"},
-    {val:"12 cm³",color:"rouge"},
-    {val:"27 cm³",color:"marron",correct:true},
-    {val:"18 cm³",color:"bleu"}]},
-  // z9: Left window → bleu. Aire carré côté 6
-  {id:9, eq:"Aire d'un carré de côté 6 cm", choices:[
-    {val:"36 cm²",color:"bleu",correct:true},
-    {val:"24 cm²",color:"marron"},
-    {val:"12 cm²",color:"rouge"},
-    {val:"48 cm²",color:"vert"}]},
-  // z10: Right window → bleu. Périmètre rectangle 5×4
-  {id:10, eq:"Périmètre d'un rectangle de longueur 5 cm et largeur 4 cm", choices:[
-    {val:"18 cm",color:"bleu",correct:true},
-    {val:"20 cm²",color:"gris"},
-    {val:"9 cm",color:"rouge"},
-    {val:"40 cm",color:"orange"}]},
-  // z11: Battlements center → gris. Périmètre rectangle 22×2,5
-  {id:11, eq:"Aire d'un parallélogramme de base 10 cm et hauteur 4 cm", choices:[
-    {val:"40 cm²",color:"gris",correct:true},
-    {val:"28 cm²",color:"rouge"},
-    {val:"14 cm²",color:"jaune"},
-    {val:"20 cm²",color:"vert"}]},
-  // z12: Left flag → rouge. Aire triangle base 2,5 hauteur 2,3 → too decimal. Use base 5, h 4
-  {id:12, eq:"Aire d'un triangle de base 10 cm et hauteur 5 cm", choices:[
-    {val:"50 cm²",color:"vert"},
-    {val:"25 cm²",color:"rouge",correct:true},
-    {val:"15 cm²",color:"bleu"},
-    {val:"30 cm²",color:"jaune"}]},
-  // z13: Right flag → rouge. Périmètre triangle 5+4+3
-  {id:13, eq:"Périmètre d'un triangle dont les côtés mesurent 7 cm, 3 cm et 2 cm", choices:[
-    {val:"12 cm",color:"rouge",correct:true},
-    {val:"42 cm²",color:"bleu"},
-    {val:"21 cm",color:"gris"},
-    {val:"6 cm",color:"vert"}]},
-  // z14: Ground → vert. Volume pavé 10×5×2
-  {id:14, eq:"Volume d'un pavé droit de longueur 10 cm, largeur 5 cm et hauteur 2 cm", choices:[
-    {val:"17 cm³",color:"marron"},
-    {val:"50 cm³",color:"orange"},
-    {val:"100 cm³",color:"vert",correct:true},
-    {val:"200 cm³",color:"bleu"}]},
-  // z15: Left bush → vert. Aire carré côté 10
-  {id:15, eq:"Aire d'un carré de côté 10 cm", choices:[
-    {val:"40 cm²",color:"gris"},
-    {val:"100 cm²",color:"vert",correct:true},
-    {val:"20 cm²",color:"rouge"},
-    {val:"400 cm²",color:"orange"}]},
-  // z16: Right bush → vert. Périmètre carré côté 7
-  {id:16, eq:"Périmètre d'un carré de côté 7 cm", choices:[
-    {val:"28 cm",color:"vert",correct:true},
-    {val:"49 cm²",color:"bleu"},
-    {val:"14 cm",color:"rouge"},
-    {val:"21 cm",color:"gris"}]},
-  // z17: Path → beige. Aire rectangle 8×7
-  {id:17, eq:"Aire d'un rectangle de longueur 8 cm et largeur 7 cm", choices:[
-    {val:"56 cm²",color:"beige",correct:true},
-    {val:"30 cm²",color:"bleu"},
-    {val:"15 cm²",color:"vert"},
-    {val:"112 cm²",color:"rouge"}]},
-  // z18: Moat → bleu. Volume pavé 40×4×2
-  {id:18, eq:"Volume d'un pavé droit de longueur 8 cm, largeur 5 cm et hauteur 4 cm", choices:[
-    {val:"160 cm³",color:"bleu",correct:true},
-    {val:"80 cm³",color:"vert"},
-    {val:"17 cm³",color:"rouge"},
-    {val:"320 cm³",color:"gris"}]},
-  // z19: Sun → jaune. Périmètre carré côté 9
-  {id:19, eq:"Périmètre d'un carré de côté 9 cm", choices:[
-    {val:"81 cm²",color:"rouge"},
-    {val:"36 cm",color:"jaune",correct:true},
-    {val:"18 cm",color:"bleu"},
-    {val:"27 cm",color:"vert"}]},
-  // z20: Cloud → blanc. Volume cube arête 5
-  {id:20, eq:"Volume d'un cube d'arête 5 cm", choices:[
-    {val:"125 cm³",color:"blanc",correct:true},
-    {val:"25 cm³",color:"jaune"},
-    {val:"75 cm³",color:"bleu"},
-    {val:"150 cm³",color:"gris"}]},
-];
+/* thème */
+const themeBtn=$('#themeBtn');
+const paintTheme=()=>{themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';};
+themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mathenlarge-theme',t);}catch(e){}paintTheme();};
+paintTheme();
 
-let zoneColors={},selZone=-1;
-function init(){buildLegend();buildEqList();ZONES.forEach(z=>{const el=document.getElementById('z'+z.id);if(el)el.addEventListener('click',()=>selectZone(z.id));});}
-function selectZone(id){selZone=id;document.getElementById('pempty').style.display='none';document.getElementById('pcontent').style.display='block';const z=ZONES.find(z=>z.id===id);document.getElementById('zbadge').textContent='Zone '+id;document.getElementById('peq').textContent=z.eq;buildQCM(z);document.querySelectorAll('.eq-item').forEach(el=>{el.style.outline=el.dataset.id==id?'2px solid var(--acc)':'none';});if(window.innerWidth<=700)document.getElementById('panel').scrollIntoView({behavior:'smooth',block:'nearest'});}
-function buildQCM(z){const qcm=document.getElementById('qcm');qcm.innerHTML='';const L=['A','B','C','D'];z.choices.forEach((ch,i)=>{const btn=document.createElement('div');btn.className='qcm-btn'+(zoneColors[z.id]===ch.color?' picked':'');btn.innerHTML='<span class="qcm-letter">'+L[i]+'</span><div class="qcm-swatch" style="background:'+COLORS[ch.color].css+'"></div><span class="qcm-expr">'+ch.val+'</span>';btn.addEventListener('click',()=>pickChoice(z.id,ch.color));qcm.appendChild(btn);});}
-function pickChoice(zid,ck){zoneColors[zid]=ck;const el=document.getElementById('z'+zid);if(el){el.style.fill=COLORS[ck].css;el.classList.add('colored');}const z=ZONES.find(z=>z.id===zid);buildQCM(z);const ei=document.querySelector('.eq-item[data-id="'+zid+'"]');if(ei)ei.classList.add('done');}
-function buildLegend(){const g=document.getElementById('legGrid');const r=document.createElement('div');r.style.cssText='font-size:12px;color:var(--txt2);margin-bottom:6px;line-height:1.5;width:100%';r.innerHTML='Calcule puis choisis <b>la bonne réponse</b>. Attention aux unités !';g.appendChild(r);for(const[k,c] of Object.entries(COLORS)){const i=document.createElement('div');i.className='leg-item';i.innerHTML='<div class="leg-swatch" style="background:'+c.css+'"></div><span class="leg-text">'+c.name+'</span>';g.appendChild(i);}}
-function buildEqList(){const l=document.getElementById('eqList');ZONES.forEach(z=>{const i=document.createElement('div');i.className='eq-item';i.dataset.id=z.id;i.innerHTML='<span class="eq-num">'+z.id+'</span> '+z.eq;i.addEventListener('click',()=>selectZone(z.id));l.appendChild(i);});}
-function checkAll(){let ok=0;ZONES.forEach(z=>{const el=document.getElementById('z'+z.id);const c=z.choices.find(c=>c.correct).color;if(zoneColors[z.id]===c){ok++;el.style.stroke='#1d9e75';el.style.strokeWidth='3';}else if(zoneColors[z.id]!==undefined){el.style.stroke='#e24b4a';el.style.strokeWidth='3';}});const s=document.getElementById('score');if(ok===ZONES.length)s.innerHTML='🎉 <b>Parfait !</b> '+ok+'/'+ZONES.length+' zones correctes !';else s.innerHTML='<b>'+ok+'/'+ZONES.length+'</b> zones correctes';}
-function razAll(){zoneColors={};ZONES.forEach(z=>{const el=document.getElementById('z'+z.id);if(el){el.style.fill='#f5f4ef';el.style.stroke='#333';el.style.strokeWidth='1.8';el.classList.remove('colored');}});document.querySelectorAll('.eq-item').forEach(el=>{el.classList.remove('done');el.style.outline='none';});document.getElementById('score').innerHTML='';document.getElementById('pempty').style.display='flex';document.getElementById('pcontent').style.display='none';selZone=-1;}
-function toggleFormulas(){const m=document.getElementById('modalOverlay');m.classList.toggle('show');}
-document.getElementById('modalOverlay').addEventListener('click',function(e){if(e.target===this)toggleFormulas();});
-init();
+/* modales */
+const openM=id=>{$(id).classList.add('show');};
+$$('.modal').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.classList.remove('show');});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal.show').forEach(m=>m.classList.remove('show'));});
+$('#rappelBtn').onclick=()=>openM('#rappel');
+
+/* préparation du dessin : calque de peinture + contour par zone */
+function prep(){
+  let defs=svg.querySelector('defs');
+  if(!defs){defs=document.createElementNS(NS,'defs');svg.prepend(defs);}
+  $$('#dessin .zone').forEach(el=>{
+    const id=+el.id.slice(1);el.dataset.z=id;
+    const cp=document.createElementNS(NS,'clipPath');cp.id='cp'+id;
+    const cl=el.cloneNode(false);cl.removeAttribute('id');cl.removeAttribute('class');
+    if(el.getAttribute('fill-rule'))cl.setAttribute('clip-rule',el.getAttribute('fill-rule'));
+    cp.appendChild(cl);defs.appendChild(cp);
+    const g=document.createElementNS(NS,'g');g.setAttribute('clip-path','url(#cp'+id+')');g.setAttribute('class','paint');
+    const c=document.createElementNS(NS,'circle');c.setAttribute('r','0');c.setAttribute('cx','0');c.setAttribute('cy','0');g.appendChild(c);
+    const ln=el.cloneNode(false);ln.removeAttribute('id');ln.setAttribute('class','zline');ln.id='zl'+id;
+    el.after(g);g.after(ln);
+  });
+  (CFG.hit||[]).forEach(([id,cx,cy,r])=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',r);c.setAttribute('class','hit');c.dataset.z=id;svg.appendChild(c);});
+}
+const zEl=id=>document.getElementById('z'+id);
+const zLn=id=>document.getElementById('zl'+id);
+const colCss=k=>CFG.colors[k].c;
+const colName=k=>CFG.colors[k].n;
+
+/* nouvelle partie : nouvelles valeurs, mêmes couleurs */
+function makeQ(z){
+  const Q=z.gen();
+  if(CFG.mode==='qcm'){
+    const seen=new Set([Q.ok]);const wr=[];
+    for(const w of Q.wrong){if(!seen.has(w.v)){seen.add(w.v);wr.push(w);}if(wr.length===3)break;}
+    const others=shuffle(Object.keys(CFG.colors).filter(k=>k!==z.col));
+    Q.choices=shuffle([{v:Q.ok,ok:true,col:z.col},...wr.map((w,i)=>({v:w.v,diag:w.diag,col:others[i%others.length]}))]);
+  }
+  return Q;
+}
+function newGame(){
+  S={};const seen=new Set();Z.forEach(z=>{let Q,t=0;do{Q=makeQ(z);t++;}while(seen.has(Q.short)&&t<30);seen.add(Q.short);S[z.id]={Q,col:null,ok:false,err:0,pend:null,tried:new Set(),fb:null,wrong:false};});
+  revealed=false;svg.classList.remove('done');
+  Z.forEach(z=>{const e=zEl(z.id);e.style.fill='';e.classList.remove('pend');zLn(z.id).setAttribute('class','zline');});
+  sel=null;renderCard();renderList();progress();$('#msg').innerHTML='';
+}
+function clearAll(){
+  Z.forEach(z=>{const s=S[z.id];s.col=null;s.ok=false;s.pend=null;s.tried=new Set();s.fb=null;const e=zEl(z.id);e.style.fill='';e.classList.remove('pend');zLn(z.id).setAttribute('class','zline');});
+  revealed=false;svg.classList.remove('done');sel=null;renderCard();renderList();progress();$('#msg').innerHTML='';
+}
+
+/* sélection d'une zone */
+function select(id,scroll){
+  if(sel!=null)zLn(sel).classList.remove('sel');
+  sel=id;zLn(id).classList.add('sel');
+  renderCard();renderList();
+  if(scroll){const c=$('#card');const r=c.getBoundingClientRect();const st=$('#stage');const top=getComputedStyle(st).position==='sticky'&&innerWidth<=820?st.getBoundingClientRect().bottom:0;if(r.top<top||r.top>innerHeight-120)window.scrollTo({top:scrollY+r.top-top-8,behavior:RM?'auto':'smooth'});}
+}
+
+/* peinture (au doigt) */
+function svgPt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0};}
+function spread(id,css,pt,done){
+  const el=zEl(id);const g=el.nextElementSibling;const c=g.firstChild;
+  if(RM||!pt){el.style.fill=css;done&&done();return;}
+  const b=el.getBBox();const R=Math.hypot(b.width,b.height)*1.6+40;
+  c.setAttribute('fill',css);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);
+  const t0=performance.now(),D=420;
+  const step=t=>{const k=Math.min(1,(t-t0)/D);const e=1-Math.pow(1-k,3);c.setAttribute('r',R*e);
+    if(k<1)requestAnimationFrame(step);else{el.style.fill=css;c.setAttribute('r',0);done&&done();}};
+  requestAnimationFrame(step);
+}
+function paint(id,key,pt){
+  const s=S[id];if(s.ok)return;
+  let good;
+  if(CFG.mode==='qcm'){
+    if(s.pend==null)return;
+    const ch=s.Q.choices[s.pend];good=!!ch.ok;key=ch.col;
+    if(!good){s.tried.add(s.pend);s.fb={ok:false,diag:ch.diag};}
+    s.pend=null;zEl(id).classList.remove('pend');
+  }else{
+    good=key===byId[id].col;
+    if(!good)s.fb={ok:false,diag:s.Q.diag?s.Q.diag(+key):''};
+  }
+  s.col=key;
+  if(good){s.ok=true;s.fb={ok:true};}else{s.err++;s.wrong=true;s.fb.full=s.err>=2;}
+  const ln=zLn(id);ln.classList.toggle('ko',!good);
+  spread(id,colCss(key),pt,()=>{if(allOk())setTimeout(reveal,RM?100:650);});
+  if(sel!==id)select(id);else{renderCard();renderList();}
+  progress();
+}
+const allOk=()=>Z.every(z=>S[z.id].ok);
+
+svg.addEventListener('pointerdown',e=>{
+  if(revealed)return;
+  if(CFG.mode!=='palette'||!brush)return;
+  const t=e.target.closest&&e.target.closest('[data-z]');if(!t)return;
+  e.preventDefault();
+  const id=+t.dataset.z;drag={last:id};
+  const s=S[id];
+  if(s.col!==brush&&!s.ok)paint(id,brush,svgPt(e));else select(id);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const t=el&&el.closest&&el.closest('#dessin [data-z]');if(!t)return;
+  const id=+t.dataset.z;if(id===drag.last)return;drag.last=id;
+  const s=S[id];if(!s.ok&&s.col!==brush)paint(id,brush,svgPt(e));
+});
+addEventListener('pointerup',()=>{drag=null;});addEventListener('pointercancel',()=>{drag=null;});
+svg.addEventListener('click',e=>{
+  if(CFG.mode==='palette'&&brush)return;
+  const t=e.target.closest&&e.target.closest('[data-z]');if(!t)return;
+  const id=+t.dataset.z;const s=S[id];
+  if(CFG.mode==='qcm'&&s.pend!=null&&!s.ok){paint(id,null,svgPt(e));return;}
+  select(id,true);
+});
+
+/* barre d'outils */
+function renderTools(){
+  const tb=$('#toolbar');
+  if(CFG.mode==='palette'){
+    let h='<button class="pot hand'+(brush?'':' on')+'" data-k="" aria-label="Main : lire les calculs" title="Main : lire les calculs">✋</button>';
+    for(const k of Object.keys(CFG.colors))h+='<button class="pot'+(brush===k?' on':'')+'" data-k="'+k+'" style="background:'+colCss(k)+'" aria-label="Couleur '+k+' : '+colName(k)+'" title="'+k+' → '+colName(k)+'">'+k+'</button>';
+    tb.innerHTML=h;
+    tb.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{brush=b.dataset.k||null;svg.classList.toggle('brush',!!brush);renderTools();});
+    $('#hintline').innerHTML=brush?'Pinceau <b>'+brush+' → '+colName(brush)+'</b> : touche ou balaie les zones à colorier.':CFG.handHint;
+  }else{
+    tb.innerHTML='';$('#hintline').innerHTML=CFG.handHint;
+  }
+}
+
+/* carte de la zone */
+function renderCard(){
+  const c=$('#card');
+  if(sel==null){c.innerHTML='<div class="empty">'+CFG.intro+'<button class="go" id="goFirst">'+CFG.goTxt+'</button></div>';$('#goFirst').onclick=()=>select(Z[0].id,true);return;}
+  const z=byId[sel],s=S[sel],Q=s.Q;
+  let st='',sc='';
+  if(s.ok){st='✓ juste';sc='ok';}else if(s.col){st='✗ à corriger';sc='ko';}else st='à colorier';
+  let h='<div class="zhead"><span class="zbadge">'+CFG.zoneWord+' '+sel+'</span><span class="zstate '+sc+'">'+st+'</span></div>';
+  h+='<div class="q">'+Q.q+'</div>';
+  if(CFG.mode==='qcm'){
+    h+='<div class="choices">';
+    Q.choices.forEach((ch,i)=>{
+      let cl='ch';if(s.tried.has(i))cl+=' no';if(s.pend===i)cl+=' pend';if(s.ok&&ch.ok)cl+=' yes';
+      const dis=s.ok||s.pend!=null||s.tried.has(i);
+      h+='<button class="'+cl+'" data-i="'+i+'"'+(dis?' disabled':'')+'><span class="l">'+'ABCD'[i]+'</span><span>'+ch.v+'</span></button>';
+    });
+    h+='</div>';
+    if(s.pend!=null)h+='<div class="brushmsg">🖌️ <span>'+CFG.brushMsg.replace('#',sel)+'</span><button id="paintBtn">Colorier</button></div>';
+    else if(!s.ok)h+='<div class="palhint" style="margin-top:8px">'+CFG.qcmHint+'</div>';
+  }else if(!s.ok){
+    h+='<div class="palhint">'+CFG.palHint+'</div>';
+  }
+  if(s.fb){
+    if(s.fb.ok)h+='<div class="fb ok"><b class="t">✓ '+pick(CFG.okMsgs)+'</b>'+(Q.corr?'<div class="corr">'+Q.corr+'</div>':'')+'</div>';
+    else{
+      h+='<div class="fb ko"><b class="t">✗ '+CFG.koTitle+'</b>'+(s.fb.diag||'');
+      if(s.fb.full)h+='<div class="corr"><em class="h">Correction</em>'+Q.corr+'</div>';
+      else h+='<div class="corr">'+CFG.retry+'</div>';
+      h+='</div>';
+    }
+  }
+  c.innerHTML=h;
+  c.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;S[sel].pend=i;S[sel].fb=null;zEl(sel).classList.add('pend');renderCard();});
+  const pb=$('#paintBtn');if(pb)pb.onclick=()=>{const b=zEl(sel).getBBox();paint(sel,null,{x:b.x+b.width/2,y:b.y+b.height/2});};
+}
+function renderList(){
+  const l=$('#list');let h='';
+  Z.slice().sort((a,b)=>a.id-b.id).forEach(z=>{const s=S[z.id];
+    const cl='cal'+(s.ok?' ok':s.col?' ko':'')+(sel===z.id?' sel':'');
+    h+='<button class="'+cl+'" data-z="'+z.id+'"><b>'+z.id+'</b><span>'+s.Q.short+'</span><i>'+(s.ok?'✓':s.col?'✗':'')+'</i></button>';});
+  l.innerHTML=h;
+  l.querySelectorAll('.cal').forEach(b=>b.onclick=()=>select(+b.dataset.z,true));
+}
+function progress(){
+  const n=Z.filter(z=>S[z.id].ok).length;
+  $('#progBar').style.width=(100*n/Z.length)+'%';
+  $('#progTxt').textContent=n+' / '+Z.length;
+}
+
+/* vérification globale (comme l'ancien bouton « Vérifier ») */
+$('#checkBtn').onclick=()=>{
+  let ok=0,ko=[],vide=0;
+  Z.forEach(z=>{const s=S[z.id];if(s.ok)ok++;else if(s.col)ko.push(z.id);else vide++;});
+  let m='<b>'+ok+' / '+Z.length+'</b> '+CFG.zoneWord.toLowerCase()+'s justes';
+  if(ko.length)m+=' · '+ko.length+' à corriger (n° '+ko.join(', ')+')';
+  if(vide)m+=' · '+vide+' non coloriée'+(vide>1?'s':'');
+  $('#msg').innerHTML=m;
+  ko.forEach(id=>{const l=zLn(id);l.classList.remove('flash');void l.getBBox();l.classList.add('flash');});
+  if(ok===Z.length)reveal();
+};
+$('#clearBtn').onclick=()=>{if(Z.some(z=>S[z.id].col)&&!confirm('Effacer tout le coloriage ?'))return;clearAll();};
+$('#newBtn').onclick=()=>{if(!revealed&&Z.some(z=>S[z.id].col)&&!confirm('Recommencer avec de nouvelles valeurs ? Le coloriage sera effacé.'))return;newGame();};
+$('#rvNew').onclick=()=>{$('#reveal').classList.remove('show');newGame();window.scrollTo({top:0});};
+
+/* révélation finale */
+function reveal(){
+  if(revealed)return;revealed=true;
+  if(sel!=null)zLn(sel).classList.remove('sel');sel=null;
+  svg.classList.add('done');brush=null;svg.classList.remove('brush');renderTools();
+  const cl=svg.cloneNode(true);cl.removeAttribute('id');cl.classList.add('done');
+  cl.querySelectorAll('.zone-num,.hit').forEach(e=>e.remove());
+  cl.querySelectorAll('[id]').forEach(e=>{if(!['clipPath','linearGradient','radialGradient','pattern'].includes(e.tagName))e.removeAttribute('id');});
+  cl.querySelectorAll('clipPath').forEach(e=>e.remove());cl.querySelectorAll('.paint').forEach(e=>e.remove());
+  const art=$('#rvArt');art.innerHTML='';art.appendChild(cl);art.classList.toggle('anim',!RM);
+  $('#rvKick').textContent=CFG.reveal.kick;
+  $('#rvName').textContent=CFG.reveal.name;$('#rvName').classList.toggle('anim',!RM);
+  $('#rvSub').textContent=CFG.reveal.sub;
+  const fix=Z.filter(z=>S[z.id].wrong);
+  $('#rvStats').innerHTML='<span>✓ '+Z.length+' / '+Z.length+' '+CFG.zoneWord.toLowerCase()+'s justes</span><span>'+(fix.length?'✎ '+fix.length+' corrigée'+(fix.length>1?'s':'')+' en route':'★ aucune erreur')+'</span>';
+  $('#rvRev').innerHTML=fix.length?'<b>Calculs à revoir :</b><ul>'+fix.map(z=>'<li>'+CFG.zoneWord+' '+z.id+' : '+S[z.id].Q.short+'</li>').join('')+'</ul>':'';
+  try{const best=JSON.parse(localStorage.getItem(KEY)||'{}');best.done=(best.done||0)+1;localStorage.setItem(KEY,JSON.stringify(best));}catch(e){}
+  renderCard();renderList();
+  $('#card').innerHTML='<div class="empty"><h2>'+CFG.reveal.name+'</h2><p>'+CFG.reveal.sub+'</p><button class="go" id="again">Nouvelle partie</button></div>';
+  $('#again').onclick=()=>{newGame();};
+  openM('#reveal');
+}
+
+document.body.classList.add('mode-'+CFG.mode);prep();renderTools();newGame();
+window.__col={get S(){return S},CFG};
+})();
 </script>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>
-.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:white;color:#5c67f2;text-decoration:none;font-family:'Quicksand',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,0.1);transition:all .3s ease}
-.btn-retour-flottant:hover{transform:scale(1.05);background:#5c67f2;color:white}
-@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem}}
-</style>
 </body>
 </html>

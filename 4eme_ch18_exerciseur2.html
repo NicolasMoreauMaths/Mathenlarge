@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Puissances de 10 — 4ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Puissances de 10 : exercice interactif de maths (Puissances, 4ème) à faire en ligne sur Mathenlarge.">
@@ -17,350 +17,1155 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Exo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f5f5f0;--card:#fff;--txt:#1c1917;--txt2:#78716c;--bdr:#d6d3ce;
-  --acc:#1a7a3a;--acc-lt:#e6f4ec;--ok:#15803d;--ko:#dc2626;
-  --pxbdr:#ccc9c2;
-  /* 0=blanc  1=noir  2=vert  3=bleu foncé  4=bleu clair  5=rouge */
-  --c0:#ffffff;--c1:#1a1a18;--c2:#5dc010;--c3:#0000a0;--c4:#4ab0e0;--c5:#e02020;
-  --c0d:#d0d0d0;--c1d:#000;--c2d:#3a8008;--c3d:#000060;--c4d:#2880a8;--c5d:#a01010;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a18;--card:#262620;--txt:#e7e5e0;--txt2:#a8a29e;--bdr:#44403a;
-  --acc:#4ada70;--acc-lt:#0a3018;--ok:#4ade80;--ko:#f87171;
-  --c0:#ffffff;--c1:#1a1a18;--c2:#5dc010;--c3:#0000a0;--c4:#4ab0e0;--c5:#e02020;
-  --c0d:#aaa;
-}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--txt);max-width:960px;margin:0 auto;padding:14px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-h1{font-size:20px;font-weight:900;text-align:center;margin-bottom:2px;letter-spacing:-.3px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:14px}
-.main{display:flex;gap:18px;align-items:flex-start}
-@media(max-width:680px){.main{flex-direction:column;align-items:center}}
-.col-g{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
-.col-p{flex:1;min-width:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(82vw,380px);padding:6px;background:var(--card);border:2px solid var(--bdr);border-radius:12px}
-.tile{position:relative;border:2px solid var(--bdr);border-radius:5px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s;background:var(--bg)}
-.tile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}
-.tile.ok{border-color:var(--ok)}
-.tile.ko{border-color:var(--ko);animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.tnum{position:absolute;top:0;left:2px;font-size:7px;color:var(--txt2);pointer-events:none;z-index:2;opacity:.5;line-height:1}
-.tg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
-.tg .px{aspect-ratio:1;border:.5px solid var(--pxbdr);cursor:pointer;transition:background .08s}
-.tg .px[data-c="0"]{background:var(--c0)}
-.tg .px[data-c="1"]{background:var(--c1)}
-.tg .px[data-c="2"]{background:var(--c2)}
-.tg .px[data-c="3"]{background:var(--c3)}
-.tg .px[data-c="4"]{background:var(--c4)}
-.tg .px[data-c="5"]{background:var(--c5)}
-.tile:not(.sel) .tg .px{cursor:default;pointer-events:none}
-.palette{display:flex;gap:5px;align-items:center;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
-.pal-btn{width:28px;height:28px;border-radius:6px;border:2.5px solid transparent;cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0}
-.pal-btn.sel-pal{border-color:var(--acc);transform:scale(1.2);box-shadow:0 0 0 2px var(--acc-lt)}
-.pal-btn[data-c="0"]{background:var(--c0);border-color:var(--c0d)}
-.pal-btn[data-c="1"]{background:var(--c1);border-color:var(--c1d)}
-.pal-btn[data-c="2"]{background:var(--c2);border-color:var(--c2d)}
-.pal-btn[data-c="3"]{background:var(--c3);border-color:var(--c3d)}
-.pal-btn[data-c="4"]{background:var(--c4);border-color:var(--c4d)}
-.pal-btn[data-c="5"]{background:var(--c5);border-color:var(--c5d)}
-.pal-label{font-size:11px;color:var(--txt2);font-weight:600}
-.panel{background:var(--card);border:2px solid var(--bdr);border-radius:12px;padding:16px}
-.panel-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--txt2);font-size:13px;min-height:120px;text-align:center;line-height:1.7}
-.pcontent{display:none}
-.panel-calc{text-align:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1.5px solid var(--bdr)}
-.badges{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
-.badge{display:inline-block;background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:3px 11px;border-radius:12px}
-.type-badge{font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;background:var(--acc-lt);color:var(--acc)}
-.q-text{font-size:24px;font-weight:900;color:var(--acc);margin:8px 0 4px;font-family:'Nunito',monospace}
-.q-sub{font-size:12px;color:var(--txt2)}
-.ed-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
-.ed-label{font-size:12px;color:var(--txt2);font-weight:700}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:72px;height:72px;border:2.5px solid var(--acc);border-radius:7px;overflow:hidden}
-.mini .mx{border:.5px solid var(--pxbdr);cursor:pointer;transition:background .08s}
-.mini .mx[data-c="0"]{background:var(--c0)}
-.mini .mx[data-c="1"]{background:var(--c1)}
-.mini .mx[data-c="2"]{background:var(--c2)}
-.mini .mx[data-c="3"]{background:var(--c3)}
-.mini .mx[data-c="4"]{background:var(--c4)}
-.mini .mx[data-c="5"]{background:var(--c5)}
-.leg-t{font-size:10px;font-weight:700;margin-bottom:6px;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em}
-.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:4px}
-.li{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1.5px solid var(--bdr);border-radius:7px;background:var(--bg);cursor:pointer;transition:border-color .15s}
-.li:hover{border-color:var(--acc)}.li.hl{border-color:var(--ok);background:#e1f5ee}
-.lp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:27px;height:27px;border:1px solid var(--bdr);border-radius:3px;flex-shrink:0;overflow:hidden}
-.lp div[data-c="0"]{background:var(--c0);border:.3px solid var(--c0d)}
-.lp div[data-c="1"]{background:var(--c1)}
-.lp div[data-c="2"]{background:var(--c2)}
-.lp div[data-c="3"]{background:var(--c3)}
-.lp div[data-c="4"]{background:var(--c4)}
-.lp div[data-c="5"]{background:var(--c5)}
-.lf{font-size:13px;font-weight:700;color:var(--acc);font-family:'Nunito',monospace}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.btn{padding:8px 15px;font-size:12px;font-weight:700;border:2px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:9px;cursor:pointer;font-family:'Nunito',sans-serif;transition:transform .1s}
-.btn:active{transform:scale(.97)}
-.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}
-.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:18px;padding:4px 0;font-weight:600}
-.score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}
-.corr.show{display:block}
-.corr-g{display:inline-grid;grid-template-columns:repeat(15,min(4.2vw,17px));grid-template-rows:repeat(15,min(4.2vw,17px));gap:0;border:2px solid var(--txt);border-radius:5px;overflow:hidden}
-.corr-g div{border:.2px solid rgba(0,0,0,.06)}
-.corr-g .cc0{background:var(--c0)}.corr-g .cc1{background:var(--c1)}
-.corr-g .cc2{background:var(--c2)}.corr-g .cc3{background:var(--c3)}
-.corr-g .cc4{background:var(--c4)}.corr-g .cc5{background:var(--c5)}
-.btn-retour-flottant{position:fixed;top:16px;left:16px;z-index:9999;display:flex;align-items:center;gap:7px;background:var(--card);color:var(--acc);text-decoration:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:8px 16px;border-radius:50px;border:2px solid var(--acc);box-shadow:0 3px 12px rgba(0,0,0,.1);transition:all .25s}
-.btn-retour-flottant:hover{transform:scale(1.05);background:var(--acc);color:#fff}
-@media(max-width:680px){
-  .board{width:min(92vw,380px)}.panel{width:min(92vw,420px)}
-  .leg{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
-  .corr-g{grid-template-columns:repeat(15,min(5.2vw,17px));grid-template-rows:repeat(15,min(5.2vw,17px))}
-  .btn-retour-flottant{top:auto;bottom:16px;left:16px;padding:10px 18px;font-size:.9rem}
-}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'lp ct';gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{grid-area:lp;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.pctl{grid-area:ct}.model{grid-area:md;display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'ct ct';gap:10px}.loupe{width:min(176px,52vw)}.model{flex-direction:column;align-items:center;text-align:center;font-size:.8rem}.model .mot{width:64px;height:64px}.pal{justify-content:center}.tools{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage propre à ce fichier ---- */
+:root{--bg:#eef0fb;--card:#ffffff;--card2:#eef0fa;--ink:#1d1f3a;--ink2:#5b5f86;--line:#d3d7f0;--acc:#6741d9;--acc-ink:#fff;--ok:#2b8a3e;--ok-bg:#e7f6ea;--ko:#c92a2a;--ko-bg:#fdecec;--frame:#2b2350;--frame-line:#4c3f8a;--font:'Exo 2',sans-serif;--font-t:'Cinzel','Exo 2',serif;--gap-px:1px}
+[data-theme="dark"]{--bg:#0f0e1c;--card:#191830;--card2:#22203d;--ink:#eceaff;--ink2:#a9a5d0;--line:#34315a;--acc:#b197fc;--acc-ink:#1a0f3a;--ok:#69db7c;--ok-bg:#173022;--ko:#ff8787;--ko-bg:#3b1f1f;--frame:#0a0916;--frame-line:#3d3470}
+body{background-image:radial-gradient(circle at 15% 10%,rgba(103,65,217,.12),transparent 40%),radial-gradient(circle at 90% 80%,rgba(74,176,224,.14),transparent 45%)}.pxb-wrap{border-radius:14px;padding:16px;background:radial-gradient(circle at 30% 20%,#3a2f6e,var(--frame) 70%);box-shadow:0 12px 34px rgba(40,20,110,.35),inset 0 0 0 2px var(--frame-line),inset 0 0 24px rgba(177,151,252,.25)}.px-cristal .pxc{clip-path:polygon(22% 0,78% 0,100% 22%,100% 78%,78% 100%,22% 100%,0 78%,0 22%)}.px-cristal .pxc::after{content:'';position:absolute;inset:0;pointer-events:none;background:conic-gradient(from 45deg at 50% 50%,rgba(255,255,255,.38),rgba(0,0,0,.10) 25%,rgba(255,255,255,.12) 50%,rgba(0,0,0,.24) 75%,rgba(255,255,255,.38))}.px-cristal .pxc[data-c='0']::after{opacity:.45}.px-cristal .pxt .num{color:#fff;text-shadow:0 0 3px #000}.px-head h1{letter-spacing:.04em;background:linear-gradient(90deg,var(--acc),#4ab0e0);-webkit-background-clip:text;background-clip:text;color:transparent}
+
 </style>
 </head>
-<body>
-<h1>👽 Pixel Art — Puissances de 10</h1>
-<p class="sub">Calcule · identifie le résultat dans le code · colorie la tuile · révèle l'alien !</p>
-<div class="main">
-<div class="col-g">
-  <div class="board" id="board"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="raz()">Tout effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox">
-    <div class="corr-g" id="corrG"></div>
-    <p style="font-size:10px;color:var(--txt2);margin-top:5px">👽 Alien révélé !</p>
-  </div>
-</div>
-<div class="col-p">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty"><span>← Clique sur une tuile<br>pour voir le calcul</span></div>
-    <div class="pcontent" id="pcontent">
-      <div class="panel-calc">
-        <div class="badges">
-          <div class="badge" id="pbadge">Tuile 1</div>
-          <span class="type-badge">Puissance de 10</span>
-        </div>
-        <div class="q-text" id="pexpr"></div>
-        <div class="q-sub">Calcule et trouve le résultat dans le code ↓</div>
-      </div>
-      <div class="palette" id="palette"></div>
-      <div class="ed-row">
-        <span class="ed-label">Motif :</span>
-        <div class="mini" id="mini"></div>
-      </div>
-      <div class="leg-t">Code : résultat → motif (clique pour appliquer)</div>
-      <div class="leg" id="leg"></div>
-    </div>
-  </div>
-</div>
-</div>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
+<body class="px-cristal">
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Cabinet de minéralogie · 4e · Puissances de 10</div>
+  <h1>La vitrine des cristaux</h1>
+  <p>Multiplie par la puissance de 10, repère le motif de ton résultat et fais pousser chaque géode cristal par cristal. Quelle créature se forme dans la vitrine ?</p>
+</header>
+<main id="pxApp"></main>
 <script>
-// 0=blanc  1=noir  2=vert  3=bleu foncé  4=bleu clair  5=rouge
-const GRID = [
-  [0,0,0,0,0,0,2,0,0,0,0,0,0,0,0],
-  [0,0,0,0,0,0,2,0,0,0,0,0,0,0,0],
-  [0,2,0,2,2,2,2,2,2,2,0,2,0,0,0],
-  [0,2,2,2,0,2,0,2,0,2,2,2,0,0,0],
-  [0,2,2,0,1,0,1,0,1,0,2,2,0,0,0],
-  [0,2,2,2,0,2,0,2,0,2,2,2,0,0,0],
-  [0,0,2,2,2,2,2,2,2,2,2,0,0,0,0],
-  [0,0,0,2,2,2,2,2,2,2,0,0,0,0,0],
-  [0,0,0,3,3,3,3,3,3,3,0,0,0,0,0],
-  [0,2,4,4,4,4,4,4,5,4,4,2,0,0,0],
-  [0,0,0,4,4,4,4,4,4,4,0,0,0,0,0],
-  [0,0,0,3,3,3,3,3,3,3,0,0,0,0,0],
-  [0,0,0,4,4,4,4,4,4,4,0,0,0,0,0],
-  [0,0,3,3,3,3,0,3,3,3,3,0,0,0,0],
-  [0,0,3,3,3,3,0,3,3,3,3,0,0,0,0],
-];
+/* Données de ce pixel art (structure décrite en tête du moteur ci-dessous) */
+const PIXEL = {
+ "nom": "un alien",
+ "palette": [
+  {
+   "nom": "blanc",
+   "hex": "#ffffff"
+  },
+  {
+   "nom": "noir",
+   "hex": "#1a1a18"
+  },
+  {
+   "nom": "vert",
+   "hex": "#5dc010"
+  },
+  {
+   "nom": "bleu nuit",
+   "hex": "#0000a0"
+  },
+  {
+   "nom": "bleu ciel",
+   "hex": "#4ab0e0"
+  },
+  {
+   "nom": "rouge",
+   "hex": "#e02020"
+  }
+ ],
+ "GRID": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   2,
+   0,
+   2,
+   0,
+   2,
+   0,
+   2,
+   2,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   2,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   2,
+   2,
+   0,
+   2,
+   0,
+   2,
+   0,
+   2,
+   2,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   5,
+   4,
+   4,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   3,
+   3,
+   3,
+   3,
+   0,
+   3,
+   3,
+   3,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   3,
+   3,
+   3,
+   3,
+   0,
+   3,
+   3,
+   3,
+   3,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "tuiles": [
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3,8 × 10<sup>−3<\/sup><\/span>",
+   "ok": "0,0038",
+   "faux": [
+    {
+     "v": "3 800",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−3<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,00038",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>3<\/b> rangs vers la gauche, pas 4."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−3 < 0 → on déplace la virgule de <b>3 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3,8 → <b>0,0038<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3,8 × 10<sup>−3<\/sup> = <b>0,0038<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3,8 × 10<sup>−2<\/sup><\/span>",
+   "ok": "0,038",
+   "faux": [
+    {
+     "v": "380",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−2<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,0038",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>2<\/b> rangs vers la gauche, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−2 < 0 → on déplace la virgule de <b>2 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3,8 → <b>0,038<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3,8 × 10<sup>−2<\/sup> = <b>0,038<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3,8 × 10<sup>−1<\/sup><\/span>",
+   "ok": "0,38",
+   "faux": [
+    {
+     "v": "38",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−1<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,038",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>1<\/b> rang vers la gauche, pas 2."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−1 < 0 → on déplace la virgule de <b>1 rang vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3,8 → <b>0,38<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3,8 × 10<sup>−1<\/sup> = <b>0,38<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">38 × 10<sup>−1<\/sup><\/span>",
+   "ok": "3,8",
+   "faux": [
+    {
+     "v": "380",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−1<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,38",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>1<\/b> rang vers la gauche, pas 2."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−1 < 0 → on déplace la virgule de <b>1 rang vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>38 → <b>3,8<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>38 × 10<sup>−1<\/sup> = <b>3,8<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3,8 × 10<sup>1<\/sup><\/span>",
+   "ok": "38",
+   "faux": [
+    {
+     "v": "0,38",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>1<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "380",
+     "pourquoi": "Tu as ajouté 1 zéro aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 1 rang vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>1 > 0 → on déplace la virgule de <b>1 rang vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3,8 → <b>38<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3,8 × 10<sup>1<\/sup> = <b>38<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3,8 × 10<sup>2<\/sup><\/span>",
+   "ok": "380",
+   "faux": [
+    {
+     "v": "0,038",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>2<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "3 800",
+     "pourquoi": "Tu as ajouté 2 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 2 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>2 > 0 → on déplace la virgule de <b>2 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3,8 → <b>380<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3,8 × 10<sup>2<\/sup> = <b>380<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3,8 × 10<sup>3<\/sup><\/span>",
+   "ok": "3 800",
+   "faux": [
+    {
+     "v": "0,0038",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>3<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "38 000",
+     "pourquoi": "Tu as ajouté 3 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 3 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>3 > 0 → on déplace la virgule de <b>3 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3,8 → <b>3 800<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3,8 × 10<sup>3<\/sup> = <b>3 800<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">2,54 × 10<sup>−2<\/sup><\/span>",
+   "ok": "0,0254",
+   "faux": [
+    {
+     "v": "254",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−2<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,00254",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>2<\/b> rangs vers la gauche, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−2 < 0 → on déplace la virgule de <b>2 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>2,54 → <b>0,0254<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>2,54 × 10<sup>−2<\/sup> = <b>0,0254<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">254 × 10<sup>−2<\/sup><\/span>",
+   "ok": "2,54",
+   "faux": [
+    {
+     "v": "25 400",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−2<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,254",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>2<\/b> rangs vers la gauche, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−2 < 0 → on déplace la virgule de <b>2 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>254 → <b>2,54<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>254 × 10<sup>−2<\/sup> = <b>2,54<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">380 × 10<sup>−1<\/sup><\/span>",
+   "ok": "38",
+   "faux": [
+    {
+     "v": "3 800",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−1<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "3,8",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>1<\/b> rang vers la gauche, pas 2."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−1 < 0 → on déplace la virgule de <b>1 rang vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>380 → <b>38<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>380 × 10<sup>−1<\/sup> = <b>38<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">2,54 × 10<sup>1<\/sup><\/span>",
+   "ok": "25,4",
+   "faux": [
+    {
+     "v": "0,254",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>1<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "2 540",
+     "pourquoi": "Tu as ajouté 1 zéro aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 1 rang vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>1 > 0 → on déplace la virgule de <b>1 rang vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>2,54 → <b>25,4<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>2,54 × 10<sup>1<\/sup> = <b>25,4<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">2,54 × 10<sup>3<\/sup><\/span>",
+   "ok": "2 540",
+   "faux": [
+    {
+     "v": "0,00254",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>3<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "254 000",
+     "pourquoi": "Tu as ajouté 3 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 3 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>3 > 0 → on déplace la virgule de <b>3 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>2,54 → <b>2 540<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>2,54 × 10<sup>3<\/sup> = <b>2 540<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">25,4 × 10<sup>2<\/sup><\/span>",
+   "ok": "2 540",
+   "faux": [
+    {
+     "v": "0,254",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>2<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "25 400",
+     "pourquoi": "Tu as ajouté 2 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 2 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>2 > 0 → on déplace la virgule de <b>2 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>25,4 → <b>2 540<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>25,4 × 10<sup>2<\/sup> = <b>2 540<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">2,54 × 10<sup>2<\/sup><\/span>",
+   "ok": "254",
+   "faux": [
+    {
+     "v": "0,0254",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>2<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "25 400",
+     "pourquoi": "Tu as ajouté 2 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 2 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>2 > 0 → on déplace la virgule de <b>2 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>2,54 → <b>254<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>2,54 × 10<sup>2<\/sup> = <b>254<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">0,38 × 10<sup>2<\/sup><\/span>",
+   "ok": "38",
+   "faux": [
+    {
+     "v": "0,0038",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>2<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "3 800",
+     "pourquoi": "Tu as ajouté 2 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 2 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>2 > 0 → on déplace la virgule de <b>2 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>0,38 → <b>38<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>0,38 × 10<sup>2<\/sup> = <b>38<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">4,5 × 10<sup>−2<\/sup><\/span>",
+   "ok": "0,045",
+   "faux": [
+    {
+     "v": "450",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−2<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,0045",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>2<\/b> rangs vers la gauche, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−2 < 0 → on déplace la virgule de <b>2 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>4,5 → <b>0,045<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>4,5 × 10<sup>−2<\/sup> = <b>0,045<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">4,5 × 10<sup>−1<\/sup><\/span>",
+   "ok": "0,45",
+   "faux": [
+    {
+     "v": "45",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−1<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,045",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>1<\/b> rang vers la gauche, pas 2."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−1 < 0 → on déplace la virgule de <b>1 rang vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>4,5 → <b>0,45<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>4,5 × 10<sup>−1<\/sup> = <b>0,45<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">45 × 10<sup>−1<\/sup><\/span>",
+   "ok": "4,5",
+   "faux": [
+    {
+     "v": "450",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−1<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,45",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>1<\/b> rang vers la gauche, pas 2."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−1 < 0 → on déplace la virgule de <b>1 rang vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>45 → <b>4,5<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>45 × 10<sup>−1<\/sup> = <b>4,5<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">4,5 × 10<sup>1<\/sup><\/span>",
+   "ok": "45",
+   "faux": [
+    {
+     "v": "0,45",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>1<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "450",
+     "pourquoi": "Tu as ajouté 1 zéro aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 1 rang vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>1 > 0 → on déplace la virgule de <b>1 rang vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>4,5 → <b>45<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>4,5 × 10<sup>1<\/sup> = <b>45<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">0,038 × 10<sup>3<\/sup><\/span>",
+   "ok": "38",
+   "faux": [
+    {
+     "v": "0,000038",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>3<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "38 000",
+     "pourquoi": "Tu as ajouté 3 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 3 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>3 > 0 → on déplace la virgule de <b>3 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>0,038 → <b>38<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>0,038 × 10<sup>3<\/sup> = <b>38<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">9,1 × 10<sup>−2<\/sup><\/span>",
+   "ok": "0,091",
+   "faux": [
+    {
+     "v": "910",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−2<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "0,0091",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>2<\/b> rangs vers la gauche, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−2 < 0 → on déplace la virgule de <b>2 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>9,1 → <b>0,091<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>9,1 × 10<sup>−2<\/sup> = <b>0,091<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">9,1 × 10<sup>2<\/sup><\/span>",
+   "ok": "910",
+   "faux": [
+    {
+     "v": "0,091",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>2<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "9 100",
+     "pourquoi": "Tu as ajouté 2 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 2 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>2 > 0 → on déplace la virgule de <b>2 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>9,1 → <b>910<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>9,1 × 10<sup>2<\/sup> = <b>910<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">9,1 × 10<sup>1<\/sup><\/span>",
+   "ok": "91",
+   "faux": [
+    {
+     "v": "0,91",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>1<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "910",
+     "pourquoi": "Tu as ajouté 1 zéro aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 1 rang vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>1 > 0 → on déplace la virgule de <b>1 rang vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>9,1 → <b>91<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>9,1 × 10<sup>1<\/sup> = <b>91<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">9,1 × 10<sup>3<\/sup><\/span>",
+   "ok": "9 100",
+   "faux": [
+    {
+     "v": "0,0091",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>3<\/sup>, l'exposant est positif, donc on déplace la virgule vers la <b>droite<\/b> (le nombre grossit)."
+    },
+    {
+     "v": "91 000",
+     "pourquoi": "Tu as ajouté 3 zéros aux chiffres sans tenir compte de la virgule. On <b>déplace la virgule<\/b> de 3 rangs vers la droite."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>3 > 0 → on déplace la virgule de <b>3 rangs vers la droite<\/b> (le nombre grossit).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>9,1 → <b>9 100<\/b> (on complète avec des zéros)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>9,1 × 10<sup>3<\/sup> = <b>9 100<\/b><\/span><\/div>"
+  },
+  {
+   "q": "Écris en écriture décimale :<span class=\"expr\">3 800 × 10<sup>−2<\/sup><\/span>",
+   "ok": "38",
+   "faux": [
+    {
+     "v": "380 000",
+     "pourquoi": "Tu as déplacé la virgule dans le mauvais sens : avec 10<sup>−2<\/sup>, l'exposant est négatif, donc on déplace la virgule vers la <b>gauche<\/b> (le nombre diminue)."
+    },
+    {
+     "v": "3,8",
+     "pourquoi": "Un rang de trop : on déplace la virgule de <b>2<\/b> rangs vers la gauche, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Exposant<\/span><span>−2 < 0 → on déplace la virgule de <b>2 rangs vers la gauche<\/b> (le nombre diminue).<\/span><\/div><div class=\"ln\"><span class=\"lb\">Je décale<\/span><span>3800 → <b>38<\/b><\/span><\/div><div class=\"ln\"><span class=\"lb\">Résultat<\/span><span>3 800 × 10<sup>−2<\/sup> = <b>38<\/b><\/span><\/div>"
+  }
+ ],
+ "rappel": "<p><b>Multiplier par une puissance de 10<\/b> (méthode du déplacement de la virgule) :<\/p>\n<ul><li>× 10<sup><i>n<\/i><\/sup> avec <i>n<\/i> &gt; 0 : on déplace la virgule de <i>n<\/i> rangs vers la <b>droite<\/b> (le nombre grossit).<br>3,14 × 10<sup>3<\/sup> = 3 140<\/li>\n<li>× 10<sup>−<i>n<\/i><\/sup> : on déplace la virgule de <i>n<\/i> rangs vers la <b>gauche<\/b> (le nombre diminue).<br>5,7 × 10<sup>−2<\/sup> = 0,057<\/li><\/ul>\n<p>Si on manque de chiffres, on complète avec des zéros.<\/p>",
+ "mots": {
+  "case": "géode",
+  "verbe": "Colorie"
+ }
+};
+</script>
+<script>
+/* =====================================================================
+   MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (début)
+   Bloc identique dans tous les pixel arts « couleur » : à recopier tel quel
+   (avec le bloc CSS « MOTEUR PIXEL ART … CSS commun »). Seul l'objet PIXEL change.
 
-const T = Array.from({length:25}, (_,t) => {
-  const r0=(t/5|0)*3, c0=(t%5)*3;
-  return Array.from({length:9}, (_,i) => GRID[r0+(i/3|0)][c0+(i%3)]);
+   Principe (règle du professeur conservée) : image 15×15 découpée en 25 cases 3×3.
+   Pour chaque case : un calcul, 3 résultats possibles (le bon + 2 erreurs typiques),
+   chacun associé à un motif coloré. L'élève calcule, repère le motif de son résultat
+   et COLORIE LUI-MÊME la case (pinceau, glisser du doigt, seau, gomme).
+   Une case est juste si ses 9 pixels sont exactement ceux de l'image.
+   « Vérifier » compte les cases justes sur 25 (comme l'ancien fichier).
+   Ajouts : correction au fil de l'eau (choix d'un résultat faux ou motif d'un résultat
+   faux colorié → explication + correction rédigée), bilan, révélation finale animée.
+
+   Données attendues, déclarées AVANT ce bloc :
+   const PIXEL = {
+     nom:     'un sapin de Noël',        // révélé à la fin seulement
+     palette: [{nom:'fond',hex:'#f0ede4'}, {nom:'vert',hex:'#3aa655'}, …], // index = code couleur
+     GRID:    [[0,0,…15 valeurs],…15 lignes],   // image finale (codes couleur)
+     remap:   [[…],[…]],   // facultatif : 2 permutations des couleurs pour les motifs des
+                           // mauvaises réponses (défaut : décalage de +1 et +2 dans la palette)
+     tuiles:  [            // 25 cases, lues de gauche à droite puis de haut en bas
+       { q:'html de la question',
+         ok:'html du bon résultat',
+         faux:[{v:'html', pourquoi:'html : erreur typique'}, {v:'html', pourquoi:'html'}],
+         corr:'html de la correction rédigée (méthode du prof)' }, …],
+     rappel:  'html du rappel de cours',
+     mots:    {case:'case', verbe:'Colorie'}   // facultatif : vocabulaire de l'habillage
+   };
+   Le HTML doit contenir : <div id="pxApp"></div>, un bouton #themeBtn (facultatif).
+   Classes de styles de pixels sur <body> : voir le CSS commun.
+   ===================================================================== */
+(function(){
+'use strict';
+const D = PIXEL, N = D.palette.length, GRID = D.GRID;
+const W = Object.assign({case:'case', verbe:'Colorie'}, D.mots || {});
+const T = Array.from({length:25}, (_, t) => Array.from({length:9}, (_, i) => GRID[3*(t/5|0) + (i/3|0)][3*(t%5) + i%3]));
+const REMAP = D.remap || [Array.from({length:N}, (_, c) => (c+1)%N), Array.from({length:N}, (_, c) => (c+2)%N)];
+const HEX = c => D.palette[c].hex;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const same = (a, b) => a.every((v, i) => v === b[i]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* choix de chaque case : 0 = bon résultat, 1 et 2 = erreurs ; ordre mélangé une fois */
+const CH = D.tuiles.map((tu, t) => {
+  const arr = [{k:0, v:tu.ok, pat:T[t].slice()},
+               {k:1, v:tu.faux[0].v, pat:T[t].map(c => REMAP[0][c]), why:tu.faux[0].pourquoi},
+               {k:2, v:tu.faux[1].v, pat:T[t].map(c => REMAP[1][c]), why:tu.faux[1].pourquoi}];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
 });
 
-const L = [
-  {label:'0,0038'},{label:'0,0254'},{label:'0,038'},{label:'0,045'},
-  {label:'0,091'}, {label:'0,38'},  {label:'0,45'}, {label:'2,54'},
-  {label:'3,8'},   {label:'4,5'},   {label:'25,4'}, {label:'38'},
-  {label:'45'},    {label:'91'},    {label:'254'},  {label:'380'},
-  {label:'910'},   {label:'2 540'}, {label:'3 800'},{label:'9 100'},
-];
-
-const P = [
-  // T1–T5
-  {answer:'0,0038', expr:'3,8 × 10<sup>−3</sup> = ?'},
-  {answer:'0,038',  expr:'3,8 × 10<sup>−2</sup> = ?'},
-  {answer:'0,38',   expr:'3,8 × 10<sup>−1</sup> = ?'},
-  {answer:'3,8',    expr:'38 × 10<sup>−1</sup> = ?'},
-  {answer:'38',     expr:'3,8 × 10<sup>1</sup> = ?'},
-  // T6–T10
-  {answer:'380',    expr:'3,8 × 10<sup>2</sup> = ?'},
-  {answer:'3 800',  expr:'3,8 × 10<sup>3</sup> = ?'},
-  {answer:'0,0254', expr:'2,54 × 10<sup>−2</sup> = ?'},
-  {answer:'2,54',   expr:'254 × 10<sup>−2</sup> = ?'},
-  {answer:'38',     expr:'380 × 10<sup>−1</sup> = ?'},
-  // T11–T15
-  {answer:'25,4',   expr:'2,54 × 10<sup>1</sup> = ?'},
-  {answer:'2 540',  expr:'2,54 × 10<sup>3</sup> = ?'},
-  {answer:'2 540',  expr:'25,4 × 10<sup>2</sup> = ?'},
-  {answer:'254',    expr:'2,54 × 10<sup>2</sup> = ?'},
-  {answer:'38',     expr:'0,38 × 10<sup>2</sup> = ?'},
-  // T16–T20
-  {answer:'0,045',  expr:'4,5 × 10<sup>−2</sup> = ?'},
-  {answer:'0,45',   expr:'4,5 × 10<sup>−1</sup> = ?'},
-  {answer:'4,5',    expr:'45 × 10<sup>−1</sup> = ?'},
-  {answer:'45',     expr:'4,5 × 10<sup>1</sup> = ?'},
-  {answer:'38',     expr:'0,038 × 10<sup>3</sup> = ?'},
-  // T21–T25
-  {answer:'0,091',  expr:'9,1 × 10<sup>−2</sup> = ?'},
-  {answer:'910',    expr:'9,1 × 10<sup>2</sup> = ?'},
-  {answer:'91',     expr:'9,1 × 10<sup>1</sup> = ?'},
-  {answer:'9 100',  expr:'9,1 × 10<sup>3</sup> = ?'},
-  {answer:'38',     expr:'3 800 × 10<sup>−2</sup> = ?'},
-];
-
-const NP = 9;
-let G = Array.from({length:25}, () => Array(NP).fill(0));
-let sel = -1;
-let selColor = 2;
-const PAL_NAMES = ['Blanc','Noir','Vert','Bleu foncé','Bleu clair','Rouge'];
-
-function buildPalette() {
-  const pal = document.getElementById('palette');
-  pal.innerHTML = '<span class="pal-label">Couleur :</span>';
-  [0,1,2,3,4,5].forEach(c => {
-    const btn = document.createElement('button');
-    btn.className = 'pal-btn' + (c===selColor?' sel-pal':'');
-    btn.dataset.c = c; btn.title = PAL_NAMES[c];
-    btn.addEventListener('click', () => {
-      selColor = c;
-      document.querySelectorAll('.pal-btn').forEach(b => b.classList.toggle('sel-pal', +b.dataset.c===c));
-    });
-    pal.appendChild(btn);
-  });
+/* ---------- état ---------- */
+let G, picked, first, touched, sel = -1, color = 1, tool = 'pinceau', painting = false, revealed = false;
+function fresh(){
+  G = Array.from({length:25}, () => Array(9).fill(0));
+  picked = Array(25).fill(-1); first = Array(25).fill(null); touched = Array(25).fill(false);
 }
+fresh();
 
-function buildBoard() {
-  const b = document.getElementById('board');
-  for (let t = 0; t < 25; t++) {
-    const d = document.createElement('div');
-    d.className = 'tile'; d.id = 't' + t;
-    d.innerHTML = '<span class="tnum">' + (t+1) + '</span>';
-    const g = document.createElement('div'); g.className = 'tg';
-    for (let p = 0; p < NP; p++) {
-      const c = document.createElement('div');
-      c.className = 'px'; c.dataset.c = '0'; c.dataset.t = t; c.dataset.p = p;
-      c.addEventListener('click', onPxClick);
-      g.appendChild(c);
-    }
-    d.appendChild(g);
-    d.addEventListener('click', e => { if (e.target.classList.contains('px')) return; selectTile(t); });
-    b.appendChild(d);
-  }
+/* ---------- construction ---------- */
+const app = $('#pxApp');
+app.innerHTML =
+  '<section><div class="pxb-wrap"><div class="pxb" id="pxb" aria-label="Grille à colorier"></div></div>' +
+  '<div class="pxprog" id="pxprog"></div><div class="pxbar"><i id="pxbar"></i></div>' +
+  '<div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>' +
+  '<button class="pxbtn" id="bRappel">📘 Rappel de cours</button>' +
+  '<button class="pxbtn" id="bCorr">Correction</button>' +
+  '<button class="pxbtn warn" id="bRaz">Tout effacer</button></div></section>' +
+  '<aside class="pxa" id="pxa"><div class="pxa-empty"><span class="big">👆</span>Touche une ' + W.case +
+  ' de la grille pour voir son calcul.<br>Trouve le résultat, repère son motif dans le code, puis ' +
+  W.verbe.toLowerCase() + ' la ' + W.case + ' toi-même.</div></aside>' +
+  '<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>';
+
+const board = $('#pxb');
+for (let t = 0; t < 25; t++) {
+  const tile = el('div', 'pxt'); tile.dataset.t = t; tile.id = 'pxt' + t;
+  tile.appendChild(el('span', 'num', String(t+1)));
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; tile.appendChild(c); }
+  board.appendChild(tile);
 }
-
-function onPxClick(e) {
-  const el = e.target, t = +el.dataset.t, p = +el.dataset.p;
-  G[t][p] = selColor; el.dataset.c = selColor; syncMini(t);
+function drawTile(t){
+  const cells = document.querySelectorAll('#pxt' + t + ' .pxc');
+  cells.forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+  if (t === sel) document.querySelectorAll('#loupe .pxc').forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
 }
+for (let t = 0; t < 25; t++) drawTile(t);
+const motif = pat => '<span class="mot" aria-hidden="true">' + pat.map(c => '<i style="--c:' + HEX(c) + '"></i>').join('') + '</span>';
 
-function selectTile(t) {
+/* ---------- atelier (panneau de la case) ---------- */
+function selectTile(t, scroll){
   sel = t;
-  document.querySelectorAll('.tile').forEach(el => el.classList.remove('sel'));
-  document.getElementById('t' + t).classList.add('sel');
-  document.getElementById('pempty').style.display = 'none';
-  document.getElementById('pcontent').style.display = 'block';
-  document.getElementById('pbadge').textContent = 'Tuile ' + (t+1);
-  document.getElementById('pexpr').innerHTML = P[t].expr;
-  buildPalette(); buildMini(t); buildLeg(t);
-  if (window.innerWidth <= 680) document.getElementById('panel').scrollIntoView({behavior:'smooth', block:'nearest'});
-}
-
-function buildMini(t) {
-  const mg = document.getElementById('mini'); mg.innerHTML = '';
-  for (let p = 0; p < NP; p++) {
-    const c = document.createElement('div');
-    c.className = 'mx'; c.dataset.c = G[t][p];
-    c.addEventListener('click', () => { G[t][p] = selColor; c.dataset.c = selColor; syncBoard(t); });
-    mg.appendChild(c);
-  }
-}
-function syncBoard(t) {
-  document.querySelectorAll('#t' + t + ' .tg .px').forEach((el, p) => { el.dataset.c = G[t][p]; });
-}
-function syncMini(t) {
-  if (sel !== t) return;
-  document.querySelectorAll('#mini .mx').forEach((el, p) => { el.dataset.c = G[t][p]; });
-}
-
-function buildLeg(t) {
-  const lg = document.getElementById('leg'); lg.innerHTML = '';
-  L.forEach(l => {
-    const refT = P.findIndex(p => p.answer === l.label);
-    const pattern = refT >= 0 ? T[refT] : Array(9).fill(0);
-    const d = document.createElement('div'); d.className = 'li';
-    let ph = '<div class="lp">';
-    pattern.forEach(v => { ph += '<div data-c="' + v + '"></div>'; });
-    ph += '</div>';
-    d.innerHTML = ph + '<span class="lf">' + l.label + '</span>';
-    d.addEventListener('click', () => {
-      if (sel < 0 || P[sel].answer !== l.label) return;
-      G[sel] = [...pattern];
-      syncBoard(sel); buildMini(sel);
-      document.querySelectorAll('.li').forEach(el => el.classList.remove('hl'));
-      d.classList.add('hl');
-    });
-    lg.appendChild(d);
+  document.querySelectorAll('.pxt').forEach(e => e.classList.toggle('sel', +e.dataset.t === t));
+  const tu = D.tuiles[t], a = $('#pxa');
+  a.innerHTML =
+    '<div class="pxa-top"><button class="pxnav" id="pPrev" aria-label="Case précédente">‹</button>' +
+    '<span class="tag">' + W.case.charAt(0).toUpperCase() + W.case.slice(1) + ' n° ' + (t+1) + '</span>' +
+    '<button class="pxnav" id="pNext" aria-label="Case suivante">›</button></div>' +
+    '<div class="pxq">' + tu.q + '</div>' +
+    '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
+    '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
+    '<div class="paint" id="ppaint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div class="model" id="pmodel"></div>' +
+    '<div class="pctl"><div class="pal" id="ppal"></div>' +
+    '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
+    '<button class="tool" data-tool="seau">🪣 Seau</button>' +
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div></div></div>';
+  const cards = $('#pcards');
+  CH[t].forEach((ch, i) => {
+    const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
+    b.dataset.i = i;
+    if (picked[t] === i) b.classList.add(ch.k === 0 ? 'good' : 'bad');
+    b.addEventListener('click', () => pick(t, i));
+    cards.appendChild(b);
   });
+  const lp = $('#loupe');
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; c.dataset.loupe = '1'; lp.appendChild(c); }
+  const pal = $('#ppal');
+  D.palette.forEach((pc, c) => {
+    const b = el('button', 'sw' + (c === color ? ' on' : ''), '<i style="--c:' + pc.hex + '"></i>' + pc.nom);
+    b.dataset.c = c; b.setAttribute('aria-label', 'Couleur ' + pc.nom);
+    b.addEventListener('click', () => { color = c; if (tool === 'gomme') setTool('pinceau'); pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.c === c)); });
+    pal.appendChild(b);
+  });
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  setTool(tool);
+  $('#pPrev').addEventListener('click', () => selectTile((t + 24) % 25, false));
+  $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
+  drawTile(t); showModel(t);
+  if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
+  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  if (scroll && innerWidth <= 860) {
+    const r = a.getBoundingClientRect();
+    if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  }
 }
-
-function buildCorr() {
-  const cg = document.getElementById('corrG');
-  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
-    const d = document.createElement('div'); d.className = 'cc' + GRID[r][c]; cg.appendChild(d);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setTool(x){ tool = x; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === x)); }
+function showModel(t){
+  const m = $('#pmodel'); if (!m) return;
+  const i = picked[t];
+  if (i >= 0 && CH[t][i].k === 0) {
+    const n = G[t].filter((v, p) => v === T[t][p]).length;
+    m.innerHTML = motif(T[t]) + '<span>Motif de <b>' + CH[t][i].v + '</b> à reproduire<br><b>' + n + '/9</b> pixels comme le modèle</span>';
+  } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
+}
+function say(cls, title, body){
+  const f = $('#pfb'); if (!f) return;
+  f.className = 'pxfb show ' + cls;
+  f.innerHTML = '<div class="t">' + title + '</div>' + (body || '');
+}
+function feedback(t, ch, fresh){
+  const tu = D.tuiles[t];
+  if (ch.k === 0) {
+    say('ok', '✓ Bon calcul : ' + ch.v,
+      (same(G[t], T[t]) ? '<div>' + cap(W.case) + ' coloriée correctement. Bravo !</div>' : '<div>' + W.verbe + ' maintenant la ' + W.case + ' avec ce motif.</div>') +
+      '<details><summary>Voir la correction rédigée</summary><div class="corr">' + tu.corr + '</div></details>');
+  } else {
+    say('ko', '✗ ' + ch.v + ' n\'est pas le bon résultat.',
+      '<div>' + ch.why + '</div><div class="corr">' + tu.corr + '</div>');
+    if (fresh) { const f = $('#pfb'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  }
+}
+function pick(t, i){
+  picked[t] = i; touched[t] = true;
+  const ch = CH[t][i];
+  if (first[t] === null) first[t] = ch.k === 0;
+  document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
+  document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
+  feedback(t, ch, true); showModel(t); evalTile(t, false);
+  if (ch.k === 0 && innerWidth <= 860) {
+    const pz = $('#ppaint'), r = pz && pz.getBoundingClientRect();
+    if (r && (r.bottom > innerHeight || r.top < 0)) scrollTo({top: scrollY + r.top - 8, behavior: reduce ? 'auto' : 'smooth'});
   }
 }
 
-function check() {
-  let ok = 0;
+/* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
+function paintCell(c){
+  if (!c || !c.classList || !c.classList.contains('pxc') || c.dataset.t == null) return;
+  const t = +c.dataset.t, p = +c.dataset.p;
+  if (t !== sel) return;
+  touched[t] = true;
+  if (tool === 'seau') G[t] = Array(9).fill(color);
+  else G[t][p] = tool === 'gomme' ? 0 : color;
+  drawTile(t);
+}
+function onDown(e){
+  const c = e.target.closest('.pxc'), tile = e.target.closest('.pxt');
+  if (tile && +tile.dataset.t !== sel) { selectTile(+tile.dataset.t, true); return; }
+  if (!c) return;
+  e.preventDefault();
+  painting = true; paintCell(c);
+  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+function onMove(e){
+  if (!painting || tool === 'seau') return;
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (c && c.closest && c.closest('.pxc')) paintCell(c.closest('.pxc'));
+}
+function onUp(){ if (!painting) return; painting = false; if (sel >= 0) { evalTile(sel, true); showModel(sel); } }
+board.addEventListener('pointerdown', onDown);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#loupe')) onDown(e); });
+document.addEventListener('pointermove', onMove);
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+/* ---------- correction au fil de l'eau ---------- */
+function evalTile(t, fromPaint){
+  const tile = $('#pxt' + t);
+  tile.classList.remove('ko');
+  const ok = same(G[t], T[t]);
+  tile.classList.toggle('ok', ok && touched[t]);
+  if (fromPaint && t === sel) {
+    if (ok) {
+      if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
+      else say('ok', '✓ ' + cap(W.case) + ' réussie !', '<details><summary>Voir la correction rédigée</summary><div class="corr">' + D.tuiles[t].corr + '</div></details>');
+    } else {
+      const w = CH[t].find(ch => ch.k > 0 && same(G[t], ch.pat));
+      if (w) {
+        if (first[t] === null) first[t] = false;
+        say('ko', '✗ Tu as colorié le motif du résultat ' + w.v + '.', '<div>' + w.why + '</div><div class="corr">' + D.tuiles[t].corr + '</div>');
+      }
+    }
+  }
+  progress();
+  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
+}
+function progress(){
+  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
+  $('#pxbar').style.width = (n * 4) + '%';
+}
+progress();
+
+/* ---------- fenêtres ---------- */
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(html){ dlg.innerHTML = html; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(anim){
+  let h = '<div class="big-img' + (anim && !reduce ? ' anim' : '') + '">';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++)
+    h += '<div class="pxc" data-c="' + GRID[r][c] + '" style="--c:' + HEX(GRID[r][c]) + ';animation-delay:' + ((r + c) * 45) + 'ms"></div>';
+  return h + '</div>';
+}
+function bilan(score){
+  const tried = first.filter(v => v !== null).length, good = first.filter(v => v === true).length;
+  const errs = [];
   for (let t = 0; t < 25; t++) {
-    const el = document.getElementById('t' + t);
-    el.classList.remove('ok', 'ko');
-    if (T[t].every((v, i) => v === G[t][i])) { el.classList.add('ok'); ok++; }
-    else if (G[t].some(v => v !== 0)) { el.classList.add('ko'); }
+    const okT = same(G[t], T[t]);
+    if (!okT) errs.push([t, 'à corriger']);
+    else if (first[t] === false) errs.push([t, 'calcul faux au premier essai, puis corrigé']);
   }
-  const s = document.getElementById('score');
-  if (ok === 25) s.innerHTML = '🎉 <b>Bravo !</b> 25/25 tuiles correctes !';
-  else s.innerHTML = '<b>' + ok + '/25</b> tuiles correctes';
+  let h = '<p style="text-align:center"><b>' + score + '/25</b> ' + W.case + 's correctes';
+  if (tried) h += ' · calculs justes du premier coup : <b>' + good + '/' + tried + '</b>';
+  h += '</p>';
+  if (errs.length) h += '<details' + (score < 25 ? ' open' : '') + '><summary class="pxlab" style="cursor:pointer">À revoir (' + errs.length + ') — touche une ligne pour y aller</summary><ul class="errl">' +
+    errs.map(([t, why]) => '<li data-go="' + t + '"><b>' + cap(W.case) + ' ' + (t+1) + '</b> — ' + why + '</li>').join('') + '</ul></details>';
+  return h;
 }
-
-function raz() {
-  G = Array.from({length:25}, () => Array(NP).fill(0));
-  document.querySelectorAll('.tg .px').forEach(el => { el.dataset.c = '0'; });
-  document.querySelectorAll('.tile').forEach(el => el.classList.remove('ok', 'ko', 'sel'));
-  document.getElementById('score').innerHTML = '';
-  document.getElementById('pempty').style.display = 'flex';
-  document.getElementById('pcontent').style.display = 'none';
-  sel = -1;
+function stars(score){ const s = score === 25 ? 3 : score >= 20 ? 2 : score >= 12 ? 1 : 0; return '<div class="stars" aria-label="' + s + ' étoiles sur 3">' + '★'.repeat(s) + '<span style="opacity:.25">' + '★'.repeat(3 - s) + '</span></div>'; }
+function bindGo(){ dlg.querySelectorAll('[data-go]').forEach(li => li.addEventListener('click', () => { close(); selectTile(+li.dataset.go, true); })); }
+function reveal(win){
+  revealed = true;
+  open('<h2>' + (win ? 'Image révélée !' : 'Le dessin final') + '</h2>' + (win ? stars(25) : '') + bigImage(true) +
+       '<p class="reveal-name">C\'était ' + D.nom + ' !</p>' + (win ? bilan(25) : '') +
+       '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' + (win ? '<button class="pxbtn" id="bAgain">Recommencer</button>' : '') + '</div>');
+  const a = $('#bAgain'); if (a) a.addEventListener('click', () => { close(); raz(); });
+  bindGo();
 }
-
-function corrTog() {
-  const b = document.getElementById('corrBox'), n = document.getElementById('bcorr');
-  if (b.classList.contains('show')) { b.classList.remove('show'); n.textContent = 'Correction'; }
-  else { b.classList.add('show'); n.textContent = 'Masquer'; }
+function check(){
+  let score = 0;
+  for (let t = 0; t < 25; t++) {
+    const ok = same(G[t], T[t]), tile = $('#pxt' + t);
+    if (ok) score++;
+    tile.classList.toggle('ok', ok);
+    tile.classList.toggle('ko', !ok && (touched[t] || G[t].some(v => v)));
+  }
+  if (score === 25) { touched = touched.map(() => true); progress(); reveal(true); return; }
+  open('<h2>Vérification</h2>' + stars(score) + bilan(score) +
+       '<p style="font-size:.88rem;color:var(--ink2);text-align:center;margin-top:8px">Les ' + W.case + 's entourées en rouge sont à reprendre.</p>' +
+       '<div class="row"><button class="pxbtn main" data-close>Continuer</button></div>');
+  bindGo();
 }
+function raz(){
+  fresh(); revealed = false;
+  for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.remove('ok', 'ko'); }
+  progress();
+  if (sel >= 0) selectTile(sel, false);
+}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + D.rappel + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher l\'image finale ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let razArmed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (razArmed) { clearTimeout(razArmed); razArmed = null; b.textContent = 'Tout effacer'; raz(); return; }
+  b.textContent = 'Sûr ? Touche encore'; razArmed = setTimeout(() => { razArmed = null; b.textContent = 'Tout effacer'; }, 3000);
+});
 
-buildBoard(); buildCorr();
+/* ---------- thème clair / sombre (clé partagée mathenlarge-theme) ---------- */
+const tb = $('#themeBtn');
+if (tb) {
+  const paint = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+  tb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {}
+    paint();
+  });
+  paint();
+}
+/* accès pour les tests automatiques */
+window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
+})();
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (fin) ===== */
+
 </script>
 </body>
 </html>

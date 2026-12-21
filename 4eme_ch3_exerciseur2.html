@@ -17,611 +17,452 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="katex/katex.min.css">
-<script defer src="katex/katex.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
 :root{
---bg:#f0f4f8;--grid:#d4dce6;--card:#ffffff;--card-light:#f8fafc;
---indigo:#4f46e5;--cyan:#0891b2;--orange:#f97316;--neon:#10b981;--red:#ef4444;
---text:#1e293b;--text-dim:#64748b;--border:#cbd5e1;--glow:rgba(79,70,229,.2);
---blue:#2563eb;--green:#1b7a40;--purple:#7c3aed;
+  --bg:#eef3ea; --grass1:#3f9b4a; --grass2:#358a40; --ink:#16231a; --ink2:#4a5d4f; --ink3:#88998c;
+  --card:#ffffff; --line:#d6e2d3; --line2:#aec3a9;
+  --board:#14181b; --led:#ffb400; --led2:#ff7a00;
+  --hyp:#e5352b; --leg:#1f6fd1; --rt:#f2a900;
+  --ok:#1e8a43; --okbg:#e0f3e6; --ko:#d43a2c; --kobg:#fde5e1;
+  --shadow:0 12px 28px rgba(20,40,20,.16),0 2px 6px rgba(20,40,20,.08);
 }
-body{font-family:'Rajdhani',sans-serif;min-height:100vh;background:var(--bg);
-background-image:
-repeating-linear-gradient(0deg,transparent,transparent 19px,var(--grid) 19px,var(--grid) 20px),
-repeating-linear-gradient(90deg,transparent,transparent 19px,var(--grid) 19px,var(--grid) 20px);
-background-size:20px 20px;display:flex;justify-content:center;padding:16px 10px 60px;color:var(--text);
-position:relative;overflow-x:hidden}
-body::before{content:'';position:fixed;top:0;left:0;right:0;height:200px;
-background:radial-gradient(ellipse at top,rgba(79,70,229,.08),transparent);pointer-events:none;z-index:0}
-
-.app{max-width:900px;width:100%;position:relative;z-index:1}
-.app-header{background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#fff;
-padding:16px 24px;border-radius:16px 16px 0 0;display:flex;align-items:center;
-justify-content:space-between;box-shadow:0 0 30px var(--glow);position:relative;overflow:hidden}
-.app-header::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;
-background:repeating-linear-gradient(45deg,transparent,transparent 10px,rgba(255,255,255,.03) 10px,rgba(255,255,255,.03) 20px);
-pointer-events:none}
-.app-title{font-family:'Orbitron',sans-serif;font-size:1.2em;font-weight:900;
-position:relative;text-transform:uppercase;letter-spacing:2px;text-shadow:0 0 10px rgba(255,255,255,.5)}
-.app-title::before{content:'△';margin-right:10px;font-size:1.2em;animation:pulse 2s infinite}
-
-.main{background:var(--card);border:2px solid var(--border);border-top:none;
-border-radius:0 0 16px 16px;padding:32px 28px;box-shadow:0 8px 32px rgba(0,0,0,.05);
-min-height:50vh;position:relative}
-.main::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
-background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
-
-.screen{display:none;animation:fadeIn .4s ease}.screen.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-@keyframes glow{0%,100%{filter:drop-shadow(0 0 5px var(--neon))}50%{filter:drop-shadow(0 0 15px var(--neon))}}
-@keyframes slideDown{from{height:0}to{height:100%}}
-
-h1{font-family:'Orbitron',sans-serif;font-size:1.5em;font-weight:700;text-align:center;
-margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;
-background:linear-gradient(135deg,var(--cyan),var(--indigo));
--webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.sub{text-align:center;font-size:.95em;color:var(--text-dim);margin-bottom:24px;line-height:1.6}
-
-.btn{font-family:'Rajdhani',sans-serif;padding:12px 28px;border-radius:8px;font-size:1em;
-font-weight:700;cursor:pointer;transition:all .3s;border:2px solid;
-text-transform:uppercase;letter-spacing:1px;position:relative;overflow:hidden}
-.btn::before{content:'';position:absolute;top:50%;left:50%;width:0;height:0;
-border-radius:50%;background:rgba(255,255,255,.2);transform:translate(-50%,-50%);
-transition:width .6s,height .6s}
-.btn:hover::before{width:300px;height:300px}
-.btn:disabled{opacity:.3;cursor:not-allowed}
-.btn-primary{background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#fff;
-border-color:transparent;box-shadow:0 4px 15px var(--glow)}
-.btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 20px var(--glow)}
-.btn-ghost{background:transparent;color:var(--text-dim);border-color:var(--border)}
-.btn-ghost:hover{background:var(--card-light);border-color:var(--cyan)}
-.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
-
-/* MENU */
-.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
-.mc{background:var(--card-light);border:2px solid var(--border);border-radius:14px;
-padding:28px 20px;text-align:center;cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
-.mc::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;
-background:linear-gradient(180deg,var(--cyan),var(--indigo));transform:scaleY(0);
-transition:transform .3s;transform-origin:top}
-.mc:hover::before{transform:scaleY(1)}
-.mc:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 12px 30px rgba(6,182,212,.2)}
-.mc-icon{font-size:2.5em;margin-bottom:10px;filter:drop-shadow(0 0 10px var(--cyan))}
-.mc-t{font-family:'Orbitron',sans-serif;font-size:.82em;color:var(--cyan);font-weight:700;
-margin-bottom:5px;text-transform:uppercase;letter-spacing:1px}
-.mc-d{font-size:.85em;color:var(--text-dim);line-height:1.5}
-
-/* EX HEADER */
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
-.ex-badge{background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#fff;
-padding:6px 16px;border-radius:20px;font-size:.82em;font-weight:700;
-text-transform:uppercase;letter-spacing:1px;box-shadow:0 0 15px var(--glow)}
-.ex-score{font-family:'Orbitron',sans-serif;font-size:.95em;color:var(--cyan);font-weight:700}
-.pbar{width:100%;background:var(--border);border-radius:6px;height:6px;overflow:hidden;margin-bottom:20px}
-.pfill{height:100%;background:linear-gradient(90deg,var(--indigo),var(--cyan));
-border-radius:6px;transition:width .5s;box-shadow:0 0 10px var(--cyan)}
-
-/* TRIANGLE */
-.triangle-zone{background:var(--card-light);border:2px solid var(--border);border-radius:16px;
-padding:16px;margin:0 0 16px;position:relative;overflow:hidden}
-.triangle-zone::before{content:'FIGURE';position:absolute;top:8px;right:12px;
-font-family:'Orbitron',sans-serif;font-size:.6em;color:var(--text-dim);letter-spacing:2px;opacity:.6}
-.svg-wrap{text-align:center}.svg-wrap svg{max-width:100%;height:auto}
-
-/* ENONCE */
-.enonce{background:rgba(37,99,235,.06);border:2px solid rgba(37,99,235,.2);border-radius:12px;
-padding:14px 18px;margin-bottom:16px;font-size:1.02em;line-height:1.7;text-align:center}
-.enonce strong{color:var(--blue)}
-
-/* REDACTION */
-.redac{margin:16px 0}
-.redac-phase{background:var(--card-light);border:2px solid var(--border);border-radius:12px;
-padding:16px 18px;margin-bottom:12px;position:relative;overflow:hidden}
-.redac-phase::before{content:'';position:absolute;top:0;left:0;width:5px;height:100%}
-.phase-ona::before{background:var(--blue)}
-.phase-or::before{background:var(--purple)}
-.phase-calc::before{background:var(--orange)}
-.phase-donc::before{background:var(--neon)}
-.phase-label{font-family:'Orbitron',sans-serif;font-size:.68em;font-weight:700;
-text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;display:inline-block;
-padding:3px 10px;border-radius:4px}
-.phase-ona .phase-label{color:var(--blue);background:rgba(37,99,235,.1)}
-.phase-or .phase-label{color:var(--purple);background:rgba(124,58,237,.1)}
-.phase-calc .phase-label{color:var(--orange);background:rgba(249,115,22,.1)}
-.phase-donc .phase-label{color:var(--neon);background:rgba(16,185,129,.1)}
-.phase-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;font-size:1.02em;line-height:2}
-.phase-row .ltxt{color:var(--text-dim);font-weight:600;font-size:.85em}
-
-.ri{font-family:'Kalam',cursive;font-size:.95em;min-width:38px;max-width:90px;width:auto;
-text-align:center;border:2px dashed var(--border);border-radius:6px;
-background:rgba(255,255,255,.8);padding:5px 8px;outline:none;color:var(--text);
-font-weight:700;transition:all .3s}
-.ri:focus{border-color:var(--cyan);box-shadow:0 0 12px rgba(8,145,178,.25);background:#fff}
-.ri.ok{border-color:var(--neon)!important;background:rgba(16,185,129,.15)!important;color:var(--neon)!important;animation:glow .8s}
-.ri.err{border-color:var(--red)!important;background:rgba(239,68,68,.15)!important;animation:shake .4s}
-.ri.w70{min-width:55px;max-width:80px}.ri.w90{min-width:70px;max-width:110px}.ri.w50{min-width:38px;max-width:60px}
-.sup2{font-size:.85em;vertical-align:super;font-weight:700;color:var(--orange)}
-.eq-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0 5px 14px;font-size:1.02em;font-weight:600}
-.eq-sym{color:var(--purple);font-weight:700;font-size:1.1em}
-
-/* SQRT — single wrapper, SVG draws radical+bar as one connected shape */
-.sqrt-box{display:inline-flex;align-items:center;vertical-align:middle;position:relative;
-padding:6px 8px 4px 26px;margin:0 2px;
-background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' preserveAspectRatio='none' viewBox='0 0 120 40'%3E%3Cpath d='M4 28 L9 26 L16 38 L22 2 L120 2' fill='none' stroke='%237c3aed' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center/100% 100%}
-
-/* FEEDBACK */
-.fb{margin-top:14px;padding:12px 16px;border-radius:12px;font-size:.95em;text-align:center;
-display:none;animation:fadeIn .3s;font-weight:600;line-height:1.6;border:2px solid;position:relative;overflow:hidden}
-.fb::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:currentColor;animation:slideDown .3s}
-.fb.ok{display:block;background:rgba(16,185,129,.12);color:var(--neon);border-color:var(--neon)}
-.fb.bad{display:block;background:rgba(239,68,68,.12);color:var(--red);border-color:var(--red)}
-.fb.warn{display:block;background:rgba(249,115,22,.12);color:var(--orange);border-color:var(--orange)}
-
-/* CORRECTION */
-.correction-box{background:linear-gradient(135deg,#fffef5,#fefbee);border:2px dashed #e8c84a;
-border-radius:12px;padding:14px 18px;margin-top:10px;display:none;animation:fadeIn .4s}
-.correction-box.show{display:block}
-.corr-title{font-family:'Orbitron',sans-serif;font-size:.7em;color:#b8860b;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px}
-.corr-line{margin:3px 0 3px 10px;font-size:.95em;line-height:1.8}
-.corr-label{font-weight:700;margin-right:4px}
-.cl-blue{color:var(--blue)}.cl-purple{color:var(--purple)}.cl-green{color:var(--neon)}.cl-orange{color:var(--orange)}
-
-/* CALCULATOR */
-.calc-toggle{position:fixed;bottom:20px;right:20px;z-index:9998;width:50px;height:50px;
-border-radius:50%;background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#fff;
-border:none;font-size:1.4em;cursor:pointer;box-shadow:0 4px 20px var(--glow);
-display:flex;align-items:center;justify-content:center;transition:all .3s}
-.calc-toggle:hover{transform:scale(1.1)}
-.calc-panel{position:fixed;bottom:80px;right:20px;z-index:9997;width:240px;
-background:var(--card);border:2px solid var(--border);border-radius:14px;
-box-shadow:0 8px 32px rgba(0,0,0,.15);padding:14px;display:none;animation:fadeIn .3s}
-.calc-panel.open{display:block}
-.calc-display{width:100%;background:#f1f5f9;border:2px solid var(--border);border-radius:8px;
-padding:10px;font-family:'Orbitron',sans-serif;font-size:1.05em;text-align:right;
-min-height:38px;word-break:break-all;color:var(--text);margin-bottom:10px}
-.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.cb{font-family:'Rajdhani',sans-serif;font-size:1em;font-weight:700;padding:10px 0;
-border:2px solid var(--border);border-radius:8px;background:var(--card-light);color:var(--text);
-cursor:pointer;transition:all .2s;text-align:center;-webkit-tap-highlight-color:transparent}
-.cb:hover{background:rgba(8,145,178,.1);border-color:var(--cyan)}
-.cb:active{transform:scale(.95)}
-.cb.op{background:rgba(79,70,229,.08);color:var(--indigo);border-color:rgba(79,70,229,.2)}
-.cb.eq{background:linear-gradient(135deg,var(--indigo),var(--cyan));color:#fff;border-color:transparent}
-.cb.clr{background:rgba(239,68,68,.08);color:var(--red);border-color:rgba(239,68,68,.2)}
-
-/* RESULTS */
-.rc{width:150px;height:150px;border-radius:50%;display:flex;flex-direction:column;
-align-items:center;justify-content:center;margin:24px auto;border:6px solid;position:relative}
-.rc::before{content:'';position:absolute;inset:-6px;border-radius:50%;
-background:conic-gradient(from 0deg,transparent,currentColor,transparent);opacity:.3;animation:spin 3s linear infinite}
-.rc.good{border-color:var(--neon);background:rgba(16,185,129,.1);color:var(--neon)}
-.rc.mid{border-color:var(--orange);background:rgba(249,115,22,.1);color:var(--orange)}
-.rc.bad{border-color:var(--red);background:rgba(239,68,68,.1);color:var(--red)}
-.rp{font-family:'Orbitron',sans-serif;font-size:2.5em;font-weight:900;line-height:1;position:relative;z-index:1}
-.rm{font-family:'Orbitron',sans-serif;font-size:1.1em;text-align:center;margin:20px 0;font-weight:600}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-@media(max-width:700px){
-.menu-grid{grid-template-columns:1fr}.main{padding:20px 14px}
-h1{font-size:1.15em}.app-title{font-size:.9em}
-.phase-row{font-size:.93em}.eq-line{font-size:.93em;gap:4px;margin-left:8px}
-.ri{padding:4px 6px;font-size:.88em}.enonce{font-size:.92em;padding:12px 14px}
-.triangle-zone{padding:12px}.redac-phase{padding:12px 14px}
-.btn{padding:10px 18px;font-size:.9em}.mc-t{font-size:.75em}.mc-d{font-size:.8em}.mc{padding:20px 14px}
-.calc-panel{width:210px;right:10px;bottom:75px}
-.calc-toggle{width:44px;height:44px;font-size:1.2em;right:12px;bottom:14px}
+:root[data-theme="dark"]{
+  --bg:#0c130e; --grass1:#1e5a28; --grass2:#184d22; --ink:#e7f1e8; --ink2:#a9bdad; --ink3:#6f8574;
+  --card:#152019; --line:#243328; --line2:#35503c;
+  --board:#07090a; --led:#ffc233; --led2:#ff8a1f;
+  --hyp:#ff6157; --leg:#5ea4ff; --rt:#ffc233;
+  --ok:#47c776; --okbg:#143221; --ko:#ff6a5c; --kobg:#3c1a17;
+  --shadow:0 12px 28px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.3);
 }
-@media(max-width:420px){
-.phase-row{font-size:.86em}.eq-line{font-size:.86em}
-.ri{min-width:32px;max-width:65px;padding:3px 5px;font-size:.82em}
-.ri.w70{min-width:42px;max-width:60px}.ri.w90{min-width:50px;max-width:80px}.ri.w50{min-width:32px;max-width:50px}
-.enonce{font-size:.85em}.controls{gap:8px}.redac-phase{padding:10px 12px}.sup2{font-size:.75em}
-.calc-panel{width:190px;padding:10px}.cb{padding:8px 0;font-size:.9em}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Barlow',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--bg);
+  background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--grass1) 9%,transparent) 0 60px,transparent 60px 120px);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.bb{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.04em}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--board);color:#fff;border-bottom:3px solid var(--led)}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;font-weight:700;font-size:.92rem}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;text-align:center;font-family:'Bebas Neue';font-size:1.35rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
+.topbar .ttl small{display:block;font-family:'Barlow';font-weight:600;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+main{max-width:860px;margin:0 auto;padding:18px 14px 60px}
+.H{color:var(--hyp);font-weight:800}.L{color:var(--leg);font-weight:800}
+/* accueil */
+.pitch{position:relative;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);background:repeating-linear-gradient(90deg,var(--grass1) 0 70px,var(--grass2) 70px 140px);color:#fff;padding:24px 22px;min-height:250px}
+.pitch svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.pitch .txt{position:relative;max-width:500px}
+.kicker{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;background:#fff;color:var(--grass2);padding:5px 10px;border-radius:4px}
+.pitch h1{font-family:'Bebas Neue';font-weight:400;font-size:clamp(2.6rem,9vw,4.2rem);line-height:.9;margin:12px 0 8px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.pitch h1 em{font-style:normal;color:var(--led)}
+.pitch p{font-weight:600;line-height:1.45;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.formula{position:absolute;right:20px;bottom:18px;background:rgba(0,0,0,.45);border-radius:12px;padding:8px 14px;font-weight:800;font-size:1.2rem;backdrop-filter:blur(3px)}
+.formula .H{color:#ffb0aa}.formula .L{color:#b9d6ff}
+.board{margin-top:22px;background:var(--board);border-radius:18px;padding:16px;box-shadow:var(--shadow);border:4px solid #2a2f33}
+.board .bh{display:flex;justify-content:space-between;align-items:center;color:var(--led);font-family:'Bebas Neue';font-size:1.3rem;letter-spacing:.1em;padding:0 4px 10px;border-bottom:1px dashed #333}
+.match{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 8px;border-bottom:1px dashed #333;color:#e9eef0;transition:background .15s}
+.match:hover{background:rgba(255,180,0,.08)}
+.match .no{font-family:'Bebas Neue';font-size:2.2rem;color:var(--led);text-shadow:0 0 10px rgba(255,180,0,.6);width:44px;text-align:center}
+.match h3{font-family:'Bebas Neue';font-weight:400;font-size:1.5rem;letter-spacing:.05em;line-height:1}
+.match p{font-size:.9rem;color:#b7c0c4}
+.match .go2{margin-left:auto;flex:none;font-weight:800;font-size:.85rem;color:#111;background:var(--led);border-radius:6px;padding:6px 10px;white-space:nowrap}
+.match .rec{display:block;font-size:.78rem;color:var(--led);margin-top:2px}
+.lesson{display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;background:var(--card);border:1.5px solid var(--line2);border-radius:14px;padding:12px 16px;text-align:left}
+.lesson .ic{font-size:1.6rem}.lesson small{display:block;color:var(--ink2)}
+/* jeu */
+.score{display:flex;align-items:center;gap:12px;margin-bottom:12px;background:var(--board);color:#fff;border-radius:12px;padding:8px 12px}
+.score .led{font-family:'Bebas Neue';font-size:1.6rem;color:var(--led);text-shadow:0 0 8px rgba(255,180,0,.5);letter-spacing:.05em}
+.score .pips{display:flex;gap:5px;flex:1;flex-wrap:wrap}
+.score .pip{width:14px;height:14px;border-radius:50%;background:#333}
+.score .pip.cur{background:var(--led)}.score .pip.ok{background:#3fcf6e}.score .pip.ko{background:#ff5a4c}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px}
+.figcard{position:sticky;top:76px}
+.figcard svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.enonce{line-height:1.5;margin-top:10px;font-size:1rem}
+.side{cursor:default}
+.side.tap{cursor:pointer}
+.side.tap:hover .vis{stroke-width:9}
+.ph{border-left:5px solid var(--line2);padding:4px 0 8px 12px;margin-bottom:12px}
+.ph.cur{border-color:var(--led2)}
+.ph.done{border-color:var(--ok)}
+.ph.err{border-color:var(--ko)}
+.ph .t{font-family:'Bebas Neue';font-size:1.35rem;letter-spacing:.05em;color:var(--ink2)}
+.ph.cur .t{color:var(--ink)}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:1.15rem;font-weight:700;margin:6px 0}
+.row input{width:74px;height:44px;border-radius:10px;border:2.5px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:1.1rem;text-align:center;outline:none}
+.row input.w{width:96px}
+.row input:focus{border-color:var(--led2)}
+.row sup{font-size:.7em;align-self:flex-start;margin:2px 0 0 -3px}
+input.ok{border-color:var(--ok)!important;background:var(--okbg)!important}
+input.ko{border-color:var(--ko)!important;background:var(--kobg)!important}
+.sq{display:inline-flex;align-items:center}
+.sq .rad{font-size:1.5rem;margin-right:2px}
+.sq .bar{border-top:2px solid var(--ink);padding:2px 4px 0}
+.sq #r{border-top:2px solid var(--ink)}
+.go{background:var(--led2);color:#fff;font-weight:800;font-size:1rem;padding:11px 20px;border-radius:10px;box-shadow:0 4px 0 #b85200}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b85200}
+.ghost{background:var(--bg);border:1.5px solid var(--line2);color:var(--ink);font-weight:700;padding:10px 14px;border-radius:10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.msg{margin-top:8px;border-radius:10px;padding:8px 12px;line-height:1.45;font-size:.95rem;animation:pop .3s}
+.msg.ok{background:var(--okbg);border:1.5px solid var(--ok)}
+.msg.ko{background:var(--kobg);border:1.5px solid var(--ko)}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+.hint{color:var(--ink3);font-size:.9rem;margin:2px 0 4px}
+.final{margin-top:10px;border-radius:12px;padding:12px 14px;line-height:1.55}
+.final.ok{background:var(--okbg);border:1.5px solid var(--ok)}.final.ko{background:var(--kobg);border:1.5px solid var(--ko)}
+/* calculatrice */
+.calcBtn{position:fixed;right:16px;bottom:16px;z-index:60;width:56px;height:56px;border-radius:50%;background:var(--board);color:var(--led);font-size:1.5rem;box-shadow:var(--shadow);border:2px solid var(--led)}
+.calc{position:fixed;right:16px;bottom:82px;z-index:60;width:230px;background:var(--board);border-radius:16px;padding:10px;box-shadow:var(--shadow);border:2px solid #333}
+.calc .scr{background:#0d1f0f;color:#9dff9d;font-family:'Bebas Neue';font-size:1.7rem;text-align:right;padding:4px 10px;border-radius:8px;margin-bottom:8px;min-height:44px;overflow:hidden;white-space:nowrap}
+.calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.calc .keys button{height:40px;border-radius:8px;background:#2a3035;color:#fff;font-weight:800;font-size:1.05rem}
+.calc .keys button.o{background:#3b4248;color:var(--led)}
+.calc .keys button.e{background:var(--led2)}
+/* bilan */
+.end{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:20px 18px;text-align:center;border:1.5px solid var(--line)}
+.end .final-score{display:inline-block;background:var(--board);color:var(--led);font-family:'Bebas Neue';font-size:3rem;letter-spacing:.08em;padding:6px 26px;border-radius:12px;text-shadow:0 0 12px rgba(255,180,0,.6);margin:8px 0}
+.end h2{font-family:'Bebas Neue';font-weight:400;font-size:2rem;letter-spacing:.05em}
+.stars{font-size:1.6rem;color:var(--led2);letter-spacing:4px}
+.recap{list-style:none;text-align:left;margin:12px auto 0;max-width:560px}
+.recap li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-bottom:1px dashed var(--line);font-size:.95rem}
+.recap .k{flex:none;font-weight:800}.recap .k.ok{color:var(--ok)}.recap .k.ko{color:var(--ko)}
+.modal{position:fixed;inset:0;z-index:200;background:rgba(5,12,6,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--card);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:var(--shadow);border-top:6px solid var(--led2);animation:pop .25s}
+.mbox h2{font-family:'Bebas Neue';font-weight:400;font-size:1.8rem;letter-spacing:.04em}
+.mbox h3{font-size:1rem;margin:12px 0 4px}
+.mbox p{line-height:1.5;color:var(--ink2)}
+.mbox .ex{background:var(--bg);border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:600;line-height:1.6}
+.mbox .close{float:right}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
+@media (max-width:720px){
+  .grid{grid-template-columns:1fr}
+  .figcard{position:static}
+  .formula{position:relative;right:auto;bottom:auto;display:inline-block;margin-top:14px}
+  .match .go2{display:none}
 }
+@media (max-width:560px){ .pill .t{display:none} .row{font-size:1.02rem} .row input{width:64px} .row input.w{width:84px} }
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-<div class="app-header">
-<div class="app-title">Pythagore — Calculs</div>
-<div id="badgeEx" class="ex-badge" style="display:none"></div>
-</div>
-<div class="main">
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour au tableau des matchs">↩</button>
+  <div class="ttl" id="topTitle">Stade Pythagore<small>Théorème de Pythagore · calculs</small></div>
+  <button class="pill icon" id="lessonTop" aria-label="Ouvrir le tableau du coach (rappel de cours)">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+  <section id="home">
+    <div class="pitch">
+      <svg class="lines" viewBox="0 0 800 260" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3"><rect x="14" y="14" width="772" height="232"/><line x1="400" y1="14" x2="400" y2="246"/><circle cx="400" cy="130" r="42"/><rect x="14" y="70" width="70" height="120"/><rect x="716" y="70" width="70" height="120"/></g><line x1="14" y1="246" x2="786" y2="14" stroke="#ffb400" stroke-width="4" stroke-dasharray="12 9"/><circle cx="786" cy="14" r="9" fill="#fff"/></svg>
+      <div class="txt">
+        <span class="kicker">Exerciseur · 4e</span>
+        <h1>Stade <em>Pythagore</em></h1>
+        <p>Diagonales de terrains, courses en travers du court… Dans un terrain rectangulaire, la diagonale forme un <b>triangle rectangle</b>. Calcule les longueurs avec le théorème de Pythagore et rédige comme un champion : <b>On a / Or / Donc</b>.</p>
+      </div>
+      <div class="formula">Hypoténuse² = côté² + côté²</div>
+    </div>
+    <nav class="board" aria-label="Choix de l'exercice">
+      <div class="bh"><span>Programme des matchs</span><span>8 actions</span></div>
+      <div id="matches"></div>
+    </nav>
+    <button class="lesson" id="lessonBtn"><span class="ic">📋</span><span><b>Le tableau du coach</b><small>Le théorème, la méthode de rédaction et un exemple complet.</small></span></button>
+  </section>
 
-<div id="S_menu" class="screen active">
-<h1>Choisissez un exercice</h1>
-<p class="sub">Calculer une longueur dans un triangle rectangle<br>en rédigeant avec la méthode : <strong>On a</strong> / <strong>Or</strong> / <strong>Donc</strong></p>
-<div class="menu-grid">
-<div class="mc" onclick="go(1)"><div class="mc-icon">📐</div><div class="mc-t">Hypoténuse</div><div class="mc-d">Calculer la longueur de l'hypoténuse</div></div>
-<div class="mc" onclick="go(2)"><div class="mc-icon">📏</div><div class="mc-t">Côté</div><div class="mc-d">Calculer un côté de l'angle droit</div></div>
-<div class="mc" onclick="go(3)"><div class="mc-icon">🔀</div><div class="mc-t">Mélange</div><div class="mc-d">Mélange des deux méthodes</div></div>
-</div>
-</div>
+  <section id="play" class="hidden">
+    <div class="score"><span class="led" id="led">0 – 0</span><div class="pips" id="pips"></div></div>
+    <div class="grid">
+      <div class="card figcard"><div id="fig"></div><div class="enonce" id="enonce"></div></div>
+      <div class="card" id="redac"></div>
+    </div>
+  </section>
 
-<div id="S_ex" class="screen">
-<div class="ex-top"><div class="ex-badge" id="badge"></div><div class="ex-score" id="scLbl">0 / 0</div></div>
-<div class="pbar"><div class="pfill" id="pfill"></div></div>
-<div id="zone"></div>
-<div id="fb" class="fb"></div>
-<div id="corrBox" class="correction-box"></div>
-<div class="controls">
-<button class="btn btn-primary" id="nxt" onclick="nxtQ()" style="display:none">Suivant →</button>
-<button class="btn btn-ghost" onclick="backMenu()">← Menu</button>
-</div>
-</div>
-
-<div id="S_res" class="screen">
-<h1>Résultats</h1>
-<div id="rCirc" class="rc good"><div class="rp" id="rPct">100%</div></div>
-<div class="rm" id="rMsg">Parfait !</div>
-<div class="controls"><button class="btn btn-primary" onclick="show('S_menu')">← Retour au menu</button></div>
-</div>
-
-</div>
-</div>
-
-<!-- CALCULATOR -->
-<button class="calc-toggle" id="calcToggle" onclick="toggleCalc()" title="Calculatrice">🖩</button>
-<div class="calc-panel" id="calcPanel">
-<div class="calc-display" id="cDisp">0</div>
-<div class="calc-grid">
-<button class="cb" onclick="ci('7')">7</button><button class="cb" onclick="ci('8')">8</button>
-<button class="cb" onclick="ci('9')">9</button><button class="cb op" onclick="co('+')">+</button>
-<button class="cb" onclick="ci('4')">4</button><button class="cb" onclick="ci('5')">5</button>
-<button class="cb" onclick="ci('6')">6</button><button class="cb op" onclick="co('-')">−</button>
-<button class="cb" onclick="ci('1')">1</button><button class="cb" onclick="ci('2')">2</button>
-<button class="cb" onclick="ci('3')">3</button><button class="cb op" onclick="co('*')">×</button>
-<button class="cb" onclick="ci('0')">0</button><button class="cb" onclick="ci('.')">.</button>
-<button class="cb op" onclick="csqrt()">√</button><button class="cb op" onclick="csq()">x²</button>
-<button class="cb clr" onclick="cc()" style="grid-column:span 2">C</button>
-<button class="cb eq" onclick="ceq()" style="grid-column:span 2">=</button>
-</div>
-</div>
-
+  <section id="end" class="hidden">
+    <div class="end">
+      <div style="color:var(--ink3);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.78rem">Fin du match</div>
+      <div class="final-score" id="endScore"></div>
+      <h2 id="endTitle"></h2>
+      <div class="stars" id="endStars"></div>
+      <p id="endMsg" style="color:var(--ink2);margin-top:6px"></p>
+      <ul class="recap" id="recap"></ul>
+      <div class="actions" style="justify-content:center;margin-top:16px"><button class="ghost" id="toHome">↩ Programme</button><button class="go" id="again">Rejouer le match</button></div>
+    </div>
+  </section>
+</main>
+<button class="calcBtn" id="calcBtn" aria-label="Calculatrice">🖩</button>
+<div class="calc hidden" id="calc" aria-label="Calculatrice"><div class="scr" id="scr">0</div><div class="keys" id="keys"></div></div>
+<canvas id="confetti"></canvas>
+<div id="modalZone"></div>
 <script>
-// ===== CALCULATOR =====
-let cExpr='',cCur='0',cJustEval=false;
-function toggleCalc(){$('calcPanel').classList.toggle('open')}
-function ucD(){
-  const display=$('cDisp');
-  if(cExpr&&!cJustEval)display.textContent=cExpr+cCur;
-  else display.textContent=cCur;
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+const KEY='mel-ex-4eme_ch3_exerciseur2';
+const nf=x=>String(x).replace('.',',');
+const r1=x=>Math.round(x*10)/10;
+function parseNum(s){ s=String(s).replace(/\s/g,'').replace(',','.').replace(/m$/,''); if(!/^\d+(\.\d+)?$/.test(s)) return NaN; return parseFloat(s); }
+const normName=s=>String(s).toUpperCase().replace(/[\s\[\]()]/g,'').split('').sort().join('');
+/* thème */
+const themeBtn=$('#themeBtn');
+function paintTheme(){ themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+themeBtn.onclick=()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; store('mathenlarge-theme',t); paintTheme(); if(cur) drawFig(); };
+paintTheme();
+/* modes */
+const MODES={
+  hyp:{name:'Hypoténuse',desc:'On connaît la longueur et la largeur du terrain : calcule la diagonale.'},
+  cote:{name:'Côté de l’angle droit',desc:'On connaît la diagonale et un côté : calcule l’autre côté.'},
+  mix:{name:'Match mixte',desc:'4 diagonales et 4 côtés, mélangés.'}
+};
+const N=8;
+function best(m){ const v=parseInt(store(KEY+'-'+m)||'',10); return isNaN(v)?null:v; }
+function renderMatches(){
+  $('#matches').innerHTML=Object.entries(MODES).map(([k,m],i)=>{ const b=best(k);
+    return `<button class="match" data-m="${k}"><span class="no">${i+1}</span><span><h3>${m.name}</h3><p>${m.desc}</p>${b!==null?`<span class="rec">Record : ${b} / ${N}</span>`:''}</span><span class="go2">Jouer ▶</span></button>`; }).join('');
+  $$('.match').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
-function ci(c){
-  if(cJustEval){cExpr='';cCur='0';cJustEval=false}
-  if(c==='.'&&cCur.includes('.'))return;
-  cCur=(cCur==='0'&&c!=='.')?c:cCur+c;ucD();
-}
-function co(op){
-  if(cJustEval){cExpr=cCur;cCur='0';cJustEval=false}
-  const sym=op==='+'?' + ':op==='-'?' − ':' × ';
-  cExpr+=cCur+sym;cCur='0';ucD();
-}
-function ceq(){
-  if(!cExpr&&!cCur)return;
-  const full=cExpr+cCur;
-  // Parse and evaluate
-  const tokens=full.replace(/−/g,'-').replace(/×/g,'*').replace(/\s/g,'');
-  try{const r=Function('"use strict";return('+tokens+')')();
-  cCur=String(Math.round(r*1e10)/1e10);cExpr='';cJustEval=true;ucD()}
-  catch(e){cCur='Erreur';cExpr='';cJustEval=true;ucD()}
-}
-function csqrt(){
-  const v=parseFloat(cCur);
-  if(v<0){cCur='Erreur';ucD();cJustEval=true;return}
-  const r=Math.round(Math.sqrt(v)*1e10)/1e10;
-  if(cJustEval){cExpr='';cJustEval=false}
-  cCur=String(r);ucD();
-}
-function csq(){
-  const v=parseFloat(cCur);
-  const r=Math.round(v*v*1e10)/1e10;
-  if(cJustEval){cExpr='';cJustEval=false}
-  cCur=String(r);ucD();
-}
-function cc(){cExpr='';cCur='0';cJustEval=false;ucD()}
-
-// ===== APP =====
-const $=id=>document.getElementById(id);
-const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')};
-const LVNAMES=['','Hypoténuse','Côté de l\'angle droit','Mélange'];
-let lv=0,qs=[],cq=null,qi=0,sc=0,attempt=0;
-
-function rv(a){return a[Math.floor(Math.random()*a.length)]}
-function sh(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
-function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
-function isInt(n){return Math.abs(n-Math.round(n))<0.001}
-function fmtNum(n){if(isInt(n))return Math.round(n).toString();return(Math.round(n*10)/10).toString().replace('.',',')}
-
-// ===== GENERATION =====
-const POOL='EFGHIJKLMNPQRSTUVW'.split('');
-const EXACT=[[3,4,5],[5,12,13],[6,8,10],[8,15,17],[9,12,15],[7,24,25],[9,40,41],[12,16,20],[15,20,25],[20,21,29],[12,35,37],[10,24,26],[14,48,50],[16,30,34],[18,24,30],[21,28,35]];
-const NONEX_H=[[3,5],[4,7],[5,8],[6,7],[3,7],[4,9],[5,7],[2,5],[6,11],[3,8],[4,6],[5,9],[7,10],[8,11],[3,10],[4,11],[7,8],[9,10]];
-const NONEX_C=[[10,3],[10,7],[13,5],[13,8],[15,4],[15,7],[17,6],[17,9],[20,7],[20,11],[25,8],[25,12],[26,9],[29,10],[30,11],[34,15]];
-
-function makeEx(type){
-  const lets=sh(POOL).slice(0,3);
-  const X=lets[0],Y=lets[1],Z=lets[2];
-  const orient=randInt(0,3);
-  const hypName=X+Y,c1Name=X+Z,c2Name=Y+Z;
-  let sA,sB,hypVal,unknownName,unknownVal,knownInfo,exact;
-
+renderMatches();
+/* données (toutes vérifiées : c² = a² + b²) */
+const EXACT=[[6,8,10],[9,12,15],[12,16,20],[15,20,25],[18,24,30],[20,21,29],[10,24,26],[16,30,34],[24,32,40],[21,28,35],[8,15,17],[12,35,37],[9,40,41],[30,40,50],[5,12,13],[7,24,25]];
+const NH=[[12,20],[15,28],[18,30],[20,35],[9,14],[14,25],[16,22],[25,40],[11,19],[13,23],[20,32],[7,18]]; // largeur, longueur
+const NC=[[30,14],[25,9],[40,22],[35,18],[28,12],[45,20],[33,15],[26,11],[38,16],[24,10]]; // diagonale, côté connu
+const SPORTS={
+  foot:{nom:'terrain de foot à 5',bg:'#3f9b4a',bg2:'#358a40',lineC:'#fff',who:'Un joueur traverse le terrain en diagonale',emoji:'⚽'},
+  basket:{nom:'parquet de basket',bg:'#d79a5a',bg2:'#c98a4b',lineC:'#fff',who:'Une basketteuse dribble en diagonale',emoji:'🏀'},
+  tennis:{nom:'court de tennis',bg:'#2f6fb2',bg2:'#2a64a1',lineC:'#fff',who:'Une balle traverse le court en diagonale',emoji:'🎾'},
+  hand:{nom:'terrain de handball',bg:'#e07a3c',bg2:'#d06d31',lineC:'#fff',who:'Un ailier court en diagonale',emoji:'🤾'}
+};
+const POOL='ABCDEFGHJKLMNPRSTUV'.split('');
+function makeQ(type){
+  const [A,B,C]=shuffle(POOL.slice()).slice(0,3);
+  const sport=pick(Object.keys(SPORTS));
+  let L,W,D,exact,unknown,known;
   if(type==='hyp'){
-    if(Math.random()<0.4){const t=rv(EXACT);sA=t[0];sB=t[1];hypVal=t[2];exact=true}
-    else{const p=rv(NONEX_H);sA=p[0];sB=p[1];hypVal=Math.sqrt(p[0]*p[0]+p[1]*p[1]);exact=false}
-    unknownName=hypName;unknownVal=hypVal;
-    knownInfo=[{name:c1Name,val:sA},{name:c2Name,val:sB}];
-  }else{
-    if(Math.random()<0.35){const t=rv(EXACT);if(Math.random()<.5){unknownVal=t[0];sB=t[1]}else{unknownVal=t[1];sB=t[0]}
-    hypVal=t[2];sA=unknownVal;exact=true}
-    else{const p=rv(NONEX_C);hypVal=p[0];sB=p[1];unknownVal=Math.sqrt(hypVal*hypVal-sB*sB);sA=unknownVal;exact=isInt(unknownVal)}
-    unknownName=c1Name;
-    knownInfo=[{name:hypName,val:hypVal,isHyp:true},{name:c2Name,val:sB}];
+    if(Math.random()<.45){ const t=pick(EXACT); W=t[0];L=t[1];D=t[2];exact=true; } else { const p=pick(NH); W=p[0];L=p[1];D=Math.sqrt(W*W+L*L); exact=false; }
+    unknown='AC';
+  } else {
+    if(Math.random()<.45){ const t=pick(EXACT); D=t[2]; if(Math.random()<.5){W=t[0];L=t[1];} else {W=t[0];L=t[1];} exact=true; }
+    else { const p=pick(NC); D=p[0]; W=p[1]; L=Math.sqrt(D*D-W*W); exact=Number.isInteger(L); }
+    unknown=Math.random()<.5?'AB':'BC';
+    if(unknown==='BC'){ const tmp=L; L=W; W=tmp; } // côté inconnu = BC : on échange pour garder des données cohérentes
   }
-  const cote1=sA,cote2=sB;
-  let expSqRes;
-  if(type==='hyp')expSqRes=cote1*cote1+cote2*cote2;
-  else expSqRes=hypVal*hypVal-sB*sB;
-
-  return{type,orient,X,Y,Z,hypName,c1Name,c2Name,unknownName,unknownVal,knownInfo,cote1,cote2,hypVal,exact,expSqRes};
+  // AB = L (bord horizontal), BC = W (bord vertical), AC = D (diagonale), angle droit en B
+  const q={type,A,B,C,sport,AB:L,BC:W,AC:D,exact,unknown,flipX:Math.random()<.5,flipY:Math.random()<.5};
+  q.nm={AB:A+B,BC:B+C,AC:A+C};
+  q.tri=A+B+C;
+  q.val=q[unknown];
+  return q;
 }
-
-function genList(type,n){const exs=[],used=new Set();for(let i=0;i<n;i++){let ex,k,att=0;
-do{ex=makeEx(type);k=[Math.round(ex.cote1*10),Math.round(ex.cote2*10),Math.round(ex.hypVal*10)].sort().join('-');att++}
-while(used.has(k)&&att<60);used.add(k);exs.push(ex)}return exs}
-function genHyp(){return genList('hyp',12)}
-function genCote(){return genList('cote',12)}
-function genMix(){return sh([...genList('hyp',6),...genList('cote',6)])}
-
-// ===== SVG =====
-function buildSVG(q){
-  const W=320,H=220,pad=50;
-  const cfgs=[
-    {pX:{x:pad,y:pad},pY:{x:W-pad,y:H-pad},pZ:{x:pad,y:H-pad},sqDx:1,sqDy:-1},
-    {pX:{x:W-pad,y:pad},pY:{x:pad,y:H-pad},pZ:{x:W-pad,y:H-pad},sqDx:-1,sqDy:-1},
-    {pX:{x:pad,y:H-pad},pY:{x:W-pad,y:pad},pZ:{x:pad,y:pad},sqDx:1,sqDy:1},
-    {pX:{x:W-pad,y:H-pad},pY:{x:pad,y:pad},pZ:{x:W-pad,y:pad},sqDx:-1,sqDy:1}];
-  const c=cfgs[q.orient],{pX,pY,pZ}=c,sq=16;
-  const sides=[];
-  if(q.type==='hyp'){
-    sides.push({p1:pX,p2:pZ,val:q.cote1+' cm',col:'#1b7a40'});
-    sides.push({p1:pY,p2:pZ,val:q.cote2+' cm',col:'#1b7a40'});
-    sides.push({p1:pX,p2:pY,val:'?',col:'#ef4444',isH:true});
-  }else{
-    const hs=q.knownInfo.find(s=>s.isHyp),os=q.knownInfo.find(s=>!s.isHyp);
-    sides.push({p1:pX,p2:pY,val:hs.val+' cm',col:'#2563eb',isH:true});
-    sides.push({p1:pY,p2:pZ,val:os.val+' cm',col:'#1b7a40'});
-    sides.push({p1:pX,p2:pZ,val:'?',col:'#ef4444'});
-  }
-  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
-  s+=`<polygon points="${pX.x},${pX.y} ${pY.x},${pY.y} ${pZ.x},${pZ.y}" fill="rgba(8,145,178,.05)"/>`;
-  s+=`<line x1="${pX.x}" y1="${pX.y}" x2="${pZ.x}" y2="${pZ.y}" stroke="#0891b2" stroke-width="2.5"/>`;
-  s+=`<line x1="${pY.x}" y1="${pY.y}" x2="${pZ.x}" y2="${pZ.y}" stroke="#0891b2" stroke-width="2.5"/>`;
-  s+=`<line x1="${pX.x}" y1="${pX.y}" x2="${pY.x}" y2="${pY.y}" stroke="#2563eb" stroke-width="3"/>`;
-  s+=`<polyline points="${pZ.x+c.sqDx*sq},${pZ.y} ${pZ.x+c.sqDx*sq},${pZ.y+c.sqDy*sq} ${pZ.x},${pZ.y+c.sqDy*sq}" fill="none" stroke="#f97316" stroke-width="2"/>`;
-  const cx3=(pX.x+pY.x+pZ.x)/3,cy3=(pX.y+pY.y+pZ.y)/3;
-  [[q.X,pX],[q.Y,pY],[q.Z,pZ]].forEach(([l,p])=>{let dx=p.x-cx3,dy=p.y-cy3;const len=Math.sqrt(dx*dx+dy*dy);dx=dx/len*22;dy=dy/len*22;
-  s+=`<text x="${p.x+dx}" y="${p.y+dy+5}" font-family="'Rajdhani',sans-serif" font-size="17" font-weight="700" fill="#1e293b" text-anchor="middle">${l}</text>`});
-  sides.forEach(sd=>{const mx=(sd.p1.x+sd.p2.x)/2,my=(sd.p1.y+sd.p2.y)/2;
-  const dx=sd.p2.x-sd.p1.x,dy=sd.p2.y-sd.p1.y;const len=Math.sqrt(dx*dx+dy*dy)||1;
-  let nx=-dy/len*20,ny=dx/len*20;
-  if((mx+nx-cx3)**2+(my+ny-cy3)**2<(mx-nx-cx3)**2+(my-ny-cy3)**2){nx=-nx;ny=-ny}
-  const m=sd.isH?1.2:1;
-  s+=`<text x="${mx+nx*m}" y="${my+ny*m+4}" font-family="'Rajdhani',sans-serif" font-size="12.5" font-weight="700" fill="${sd.col}" text-anchor="middle">${sd.val}</text>`});
-  [pX,pY,pZ].forEach(p=>{s+=`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#0891b2" stroke="#fff" stroke-width="1.5"/>`});
-  s+=`</svg>`;return s;
+function series(m){ const out=[],seen=new Set(); const types=m==='mix'?shuffle(['hyp','hyp','hyp','hyp','cote','cote','cote','cote']):Array(N).fill(m);
+  types.forEach(t=>{ let q,k=0; do{ q=makeQ(t); k++; }while(seen.has(q.AB+'_'+q.BC+'_'+q.unknown)&&k<40); seen.add(q.AB+'_'+q.BC+'_'+q.unknown); out.push(q); }); return out; }
+/* état */
+let mode=null, qs=[], qi=0, cur=null, results=[], phase=0, tapOn=false;
+function show(id){ ['home','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id)); $('#backBtn').classList.toggle('hidden',id==='home'); window.scrollTo(0,0); }
+function start(m){ mode=m; qs=series(m); qi=0; results=[]; $('#topTitle').innerHTML=`${MODES[m].name}<small>Stade Pythagore</small>`; show('play'); loadQ(); }
+function hud(){ const ok=results.filter(r=>r.ok).length; $('#led').textContent=`${ok} – ${results.length-ok}`; $('#pips').innerHTML=qs.map((q,i)=>`<span class="pip ${i<results.length?(results[i].ok?'ok':'ko'):(i===qi?'cur':'')}"></span>`).join(''); }
+const fmtLen=(q,k)=> q.unknown===k ? '?' : nf(r1(q[k]))+' m';
+/* figure */
+function drawFig(){
+  const q=cur, sp=SPORTS[q.sport];
+  const W0=340,H0=250, pad=42, padX=66;
+  let ratio=q.AB/q.BC; ratio=Math.max(0.6,Math.min(2.4,ratio));
+  let w=W0-2*padX, h=w/ratio; if(h>H0-2*pad){ h=H0-2*pad; w=h*ratio; }
+  const x0=(W0-w)/2, y0=(H0-h)/2;
+  const P=(fx,fy)=>({x: x0+(q.flipX?1-fx:fx)*w, y: y0+(q.flipY?1-fy:fy)*h});
+  const pA=P(0,1), pB=P(1,1), pC=P(1,0), pD=P(0,0);
+  let s=`<svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Terrain ${q.tri}">`;
+  s+=`<rect x="${x0-14}" y="${y0-14}" width="${w+28}" height="${h+28}" rx="10" fill="${sp.bg2}"/>`;
+  for(let i=0;i<6;i++) s+=`<rect x="${x0+i*w/6}" y="${y0}" width="${w/12}" height="${h}" fill="${sp.bg}" opacity=".7"/>`;
+  s+=`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2"/>`;
+  if(q.sport==='foot'||q.sport==='hand'){ s+=`<line x1="${x0+w/2}" y1="${y0}" x2="${x0+w/2}" y2="${y0+h}" stroke="rgba(255,255,255,.6)" stroke-width="2"/><circle cx="${x0+w/2}" cy="${y0+h/2}" r="${h/6}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2"/>`; }
+  if(q.sport==='basket'){ s+=`<line x1="${x0+w/2}" y1="${y0}" x2="${x0+w/2}" y2="${y0+h}" stroke="rgba(255,255,255,.6)" stroke-width="2"/><rect x="${x0}" y="${y0+h/3}" width="${w/6}" height="${h/3}" fill="rgba(160,60,30,.35)" stroke="rgba(255,255,255,.6)"/><rect x="${x0+w*5/6}" y="${y0+h/3}" width="${w/6}" height="${h/3}" fill="rgba(160,60,30,.35)" stroke="rgba(255,255,255,.6)"/>`; }
+  if(q.sport==='tennis'){ s+=`<line x1="${x0+w/2}" y1="${y0-6}" x2="${x0+w/2}" y2="${y0+h+6}" stroke="#fff" stroke-width="3"/><line x1="${x0+w/4}" y1="${y0+h/2}" x2="${x0+3*w/4}" y2="${y0+h/2}" stroke="rgba(255,255,255,.6)" stroke-width="2"/><line x1="${x0+w/4}" y1="${y0}" x2="${x0+w/4}" y2="${y0+h}" stroke="rgba(255,255,255,.6)"/><line x1="${x0+3*w/4}" y1="${y0}" x2="${x0+3*w/4}" y2="${y0+h}" stroke="rgba(255,255,255,.6)"/>`; }
+  // triangle
+  const sides=[['AB',pA,pB],['BC',pB,pC],['AC',pA,pC]];
+  const hl=cur.hypFound;
+  sides.forEach(([k,p1,p2])=>{ const isH=k==='AC'; const col= hl ? (isH?'var(--hyp)':'var(--leg)') : '#ffffff';
+    s+=`<g class="side ${tapOn?'tap':''}" data-k="${k}"><line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="transparent" stroke-width="26"/><line class="vis" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${col}" stroke-width="5" stroke-linecap="round" ${isH&&!hl?'stroke-dasharray="10 7"':''}/></g>`; });
+  // angle droit en B
+  const ux=(pA.x-pB.x)/Math.abs(pA.x-pB.x), vy=(pC.y-pB.y)/Math.abs(pC.y-pB.y), k=13;
+  s+=`<path d="M${pB.x+ux*k} ${pB.y} L${pB.x+ux*k} ${pB.y+vy*k} L${pB.x} ${pB.y+vy*k}" fill="none" stroke="var(--rt)" stroke-width="3"/>`;
+  // longueurs
+  const lab=(k,p1,p2,dx,dy)=>{ const mx=(p1.x+p2.x)/2+dx, my=(p1.y+p2.y)/2+dy; const t=fmtLen(q,k); const unk=t==='?';
+    return `<g pointer-events="none"><rect x="${mx-30}" y="${my-13}" width="60" height="24" rx="12" fill="${unk?'var(--hyp)':'rgba(0,0,0,.6)'}"/><text x="${mx}" y="${my+5}" font-size="14" font-weight="800" fill="#fff" text-anchor="middle" font-family="Barlow">${t}</text></g>`; };
+  const offB=q.flipY?-24:24, offC=q.flipX?-34:34;
+  s+=lab('AB',pA,pB,0,offB)+lab('BC',pB,pC,offC,0);
+  const dxn=-(pC.y-pA.y), dyn=(pC.x-pA.x), ln=Math.hypot(dxn,dyn); s+=lab('AC',pA,pC,dxn/ln*20,dyn/ln*20);
+  // sommets
+  [[q.A,pA],[q.B,pB],[q.C,pC]].forEach(([n,p])=>{ const cx=x0+w/2, cy=y0+h/2; const dx=Math.sign(p.x-cx)*16, dy=Math.sign(p.y-cy)*16;
+    s+=`<circle pointer-events="none" cx="${p.x}" cy="${p.y}" r="5" fill="#fff" stroke="#222" stroke-width="2"/><text x="${p.x+dx}" y="${p.y+dy+5}" font-size="17" font-weight="800" fill="var(--ink)" text-anchor="middle" font-family="Barlow">${n}</text>`; });
+  s+=`<text x="${W0-8}" y="${H0-6}" font-size="20" text-anchor="end">${sp.emoji}</text></svg>`;
+  $('#fig').innerHTML=s;
+  if(tapOn) $$('#fig .side').forEach(g=>g.addEventListener('click',()=>tapSide(g.dataset.k)));
 }
-
-// ===== RENDER =====
-function renderEx(q){
-  const zone=$('zone'),tri=q.X+q.Y+q.Z;
-  let enonce;
-  if(q.type==='hyp'){
-    enonce=`Le triangle <strong>${tri}</strong> est rectangle en <strong>${q.Z}</strong> avec <strong>${q.knownInfo[0].name} = ${q.knownInfo[0].val} cm</strong> et <strong>${q.knownInfo[1].name} = ${q.knownInfo[1].val} cm</strong>.<br>Calculer <strong>${q.unknownName}</strong>.`;
-  }else{
-    const hs=q.knownInfo.find(s=>s.isHyp),os=q.knownInfo.find(s=>!s.isHyp);
-    enonce=`Le triangle <strong>${tri}</strong> est rectangle en <strong>${q.Z}</strong> avec <strong>${hs.name} = ${hs.val} cm</strong> et <strong>${os.name} = ${os.val} cm</strong>.<br>Calculer <strong>${q.unknownName}</strong>.`;
+function enonce(q){
+  const sp=SPORTS[q.sport];
+  const g=k=>`${q.nm[k]} = ${nf(q[k])} m`;
+  const data = q.unknown==='AC' ? `${g('AB')} et ${g('BC')}` : (q.unknown==='AB' ? `${g('AC')} et ${g('BC')}` : `${g('AC')} et ${g('AB')}`);
+  const what = q.unknown==='AC' ? `la longueur de la diagonale <b>${q.nm.AC}</b>` : `la longueur <b>${q.nm[q.unknown]}</b>`;
+  return `${sp.emoji} ${sp.who} d'un ${sp.nom}, du coin <b>${q.A}</b> au coin <b>${q.C}</b>. Le triangle <b>${q.tri}</b> est <b>rectangle en ${q.B}</b>, avec ${data}.<br>Calcule ${what}${q.exact?'':' (arrondie au dixième)'}.`;
+}
+function loadQ(){
+  cur=qs[qi]; cur.err=[]; cur.hypFound=false; phase=1; tapOn=true; hud();
+  drawFig(); $('#enonce').innerHTML=enonce(cur);
+  $('#redac').innerHTML=`<div class="ph cur" id="ph1"><div class="t">① On a</div><div class="hint" id="h1">Touche sur la figure le côté qui est l'<b>hypoténuse</b>.</div><div id="b1"></div></div>
+    <div class="ph" id="ph2"><div class="t">② Or, d'après le théorème de Pythagore</div><div id="b2"></div></div>
+    <div class="ph" id="ph3"><div class="t">③ Calcul</div><div id="b3"></div></div>
+    <div class="ph" id="ph4"><div class="t">④ Donc</div><div id="b4"></div></div><div id="fin"></div>`;
+}
+function tapSide(k){
+  if(!tapOn) return; const q=cur;
+  const ok=k==='AC'; tapOn=false; q.hypFound=true; drawFig();
+  if(!ok) q.err.push('hypoténuse');
+  $('#h1').innerHTML='';
+  $('#b1').innerHTML=`<div style="font-weight:600;line-height:1.5;margin:4px 0">Le triangle ${q.tri} est rectangle en ${q.B}, donc son hypoténuse est <span class="H">[${q.nm.AC}]</span>.</div>`+
+    (ok?`<div class="msg ok">✔ Bien vu : l'hypoténuse est le côté <b>opposé à l'angle droit</b> (c'est aussi le plus long).</div>`:`<div class="msg ko">Non : [${q.nm[k]}] est un côté de l'angle droit. L'hypoténuse est le côté <b>opposé à l'angle droit</b> en ${q.B} : [${q.nm.AC}].</div>`);
+  setPh(1, ok); phase2();
+}
+function setPh(i,ok){ const p=$('#ph'+i); p.classList.remove('cur'); p.classList.add(ok?'done':'err'); const n=$('#ph'+(i+1)); if(n) n.classList.add('cur'); }
+function enter(ids,btn){ ids.forEach(id=>{ const e=$(id); if(e) e.addEventListener('keydown',ev=>{ if(ev.key==='Enter') $(btn).click(); }); }); setTimeout(()=>{ const e=$(ids[0]); if(e) e.focus({preventScroll:true}); },60); }
+function phase2(){
+  $('#b2').innerHTML=`<div class="row"><input id="e1" maxlength="3" placeholder="?" aria-label="hypoténuse"><sup>2</sup> = <input id="e2" maxlength="3" placeholder="?" aria-label="premier côté"><sup>2</sup> + <input id="e3" maxlength="3" placeholder="?" aria-label="second côté"><sup>2</sup></div><div class="hint">Écris les noms des côtés (ex. ${cur.nm.AB}).</div><div class="actions" id="a2"><button class="go" id="v2">Valider ✓</button></div><div id="m2"></div>`;
+  enter(['#e1','#e2','#e3'],'#v2');
+  $('#v2').onclick=()=>{ const q=cur, a=normName($('#e1').value), b=normName($('#e2').value), c=normName($('#e3').value);
+    if(!a||!b||!c) return;
+    const H=normName(q.nm.AC), X=normName(q.nm.AB), Y=normName(q.nm.BC);
+    const okA=a===H, okBC=(b===X&&c===Y)||(b===Y&&c===X);
+    $('#e1').classList.add(okA?'ok':'ko'); ['#e2','#e3'].forEach(id=>$(id).classList.add(okBC?'ok':'ko'));
+    ['#e1','#e2','#e3'].forEach(id=>$(id).disabled=true); $('#a2').classList.add('hidden');
+    const ok=okA&&okBC; if(!ok) q.err.push('égalité de Pythagore');
+    $('#m2').innerHTML=ok?'':`<div class="msg ko">L'égalité de Pythagore : le carré de l'<b>hypoténuse</b> est égal à la somme des carrés des deux autres côtés :<br><b>${q.nm.AC}² = ${q.nm.AB}² + ${q.nm.BC}²</b></div>`;
+    setPh(2,ok); phase3(); };
+}
+function phase3(){
+  const q=cur, U=q.nm[q.unknown];
+  if(q.unknown==='AC'){
+    $('#b3').innerHTML=`<div class="hint">Substitution :</div><div class="row">${U}² = <input id="s1" placeholder="?" aria-label="valeur"><sup>2</sup> + <input id="s2" placeholder="?" aria-label="valeur"><sup>2</sup></div>
+      <div class="hint">Résultat :</div><div class="row">${U}² = <input class="w" id="s3" placeholder="?" aria-label="somme des carrés"></div><div class="actions" id="a3"><button class="go" id="v3">Valider ✓</button></div><div id="m3"></div>`;
+  } else {
+    const O = q.unknown==='AB'?'BC':'AB';
+    const eqU = q.unknown==='AB' ? `${U}² + <input id="s0b" placeholder="?" aria-label="côté connu"><sup>2</sup>` : `<input id="s0b" placeholder="?" aria-label="côté connu"><sup>2</sup> + ${U}²`;
+    $('#b3').innerHTML=`<div class="hint">Substitution :</div><div class="row"><input id="s0a" placeholder="?" aria-label="hypoténuse"><sup>2</sup> = ${eqU}</div>
+      <div class="hint">On isole ${U}² :</div><div class="row">${U}² = <input id="s1" placeholder="?" aria-label="hypoténuse"><sup>2</sup> − <input id="s2" placeholder="?" aria-label="côté connu"><sup>2</sup></div>
+      <div class="hint">Résultat :</div><div class="row">${U}² = <input class="w" id="s3" placeholder="?" aria-label="différence des carrés"></div><div class="actions" id="a3"><button class="go" id="v3">Valider ✓</button></div><div id="m3"></div>`;
   }
-  if(!q.exact)enonce+=` <em style="color:var(--text-dim);font-size:.9em">Arrondir au dixième.</em>`;
-
-  let h='';
-  h+=`<div class="triangle-zone"><div class="svg-wrap">${buildSVG(q)}</div></div>`;
-  h+=`<div class="enonce">${enonce}</div><div class="redac">`;
-
-  // ON A
-  h+=`<div class="redac-phase phase-ona"><div class="phase-label">On a</div>
-  <div class="phase-row"><span>Le triangle ${tri} est rectangle en</span>
-  <input type="text" class="ri w50" id="iAngle" maxlength="2" placeholder="?"></div>
-  <div class="phase-row"><span>L'hypoténuse est :</span>
-  <input type="text" class="ri w70" id="iHyp" maxlength="5" placeholder="??"></div></div>`;
-
-  // OR
-  h+=`<div class="redac-phase phase-or"><div class="phase-label">Or — d'après le théorème de Pythagore</div>
-  <div class="eq-line">
-  <input type="text" class="ri w70" id="iEq1" placeholder="??"><span class="sup2">²</span>
-  <span class="eq-sym">=</span>
-  <input type="text" class="ri w70" id="iEq2" placeholder="??"><span class="sup2">²</span>
-  <span class="eq-sym">+</span>
-  <input type="text" class="ri w70" id="iEq3" placeholder="??"><span class="sup2">²</span>
+  const IDS=q.unknown==='AC'?['#s1','#s2','#s3']:['#s0a','#s0b','#s1','#s2','#s3'];
+  enter(IDS,'#v3');
+  $('#v3').onclick=()=>{
+    const all=IDS.map(id=>parseNum($(id).value)); if(all.some(isNaN)){ $('#m3').innerHTML='<div class="msg ko">Remplis toutes les cases avec des nombres.</div>'; return; }
+    const v=all.slice(-3); let okSub=true;
+    if(q.unknown!=='AC'){ const O=q.unknown==='AB'?'BC':'AB'; okSub=all[0]===q.AC&&all[1]===q[O]; ['#s0a','#s0b'].forEach(id=>{ $(id).classList.add(okSub?'ok':'ko'); $(id).disabled=true; }); if(!okSub) q.err.push('substitution'); }
+    let okS, sq, txt;
+    if(q.unknown==='AC'){ okS=(v[0]===q.AB&&v[1]===q.BC)||(v[0]===q.BC&&v[1]===q.AB); sq=q.AB*q.AB+q.BC*q.BC; txt=`${U}² = ${q.AB}² + ${q.BC}² = ${q.AB*q.AB} + ${q.BC*q.BC} = <b>${sq}</b>`; }
+    else { const O=q.unknown==='AB'?'BC':'AB'; okS=v[0]===q.AC&&v[1]===q[O]; sq=q.AC*q.AC-q[O]*q[O]; txt=`${U}² = ${q.AC}² − ${q[O]}² = ${q.AC*q.AC} − ${q[O]*q[O]} = <b>${sq}</b>`; }
+    q.sq=sq; const okR=Math.abs(v[2]-sq)<1e-9;
+    ['#s1','#s2'].forEach(id=>$(id).classList.add(okS?'ok':'ko')); $('#s3').classList.add(okR?'ok':'ko');
+    ['#s1','#s2','#s3'].forEach(id=>$(id).disabled=true); $('#a3').classList.add('hidden');
+    const ok=okS&&okR; if(!ok) q.err.push('calcul');
+    let tip=okSub?'':`Substitution : ${q.AC}² = ${q.unknown==='AB'?U+'² + '+q.BC+'²':q.AB+'² + '+U+'²'} (on remplace chaque longueur connue). `; if(!okR){ if(q.unknown==='AC'&&v[2]===q.AB+q.BC) tip='Attention : il faut additionner les <b>carrés</b>, pas les longueurs. '; else if(q.unknown!=='AC'&&v[2]===q.AC*q.AC+q[q.unknown==='AB'?'BC':'AB']**2) tip='Pour un côté de l\'angle droit, on <b>soustrait</b> les carrés. '; else tip='Vérifie le calcul des carrés (n² = n × n). '; }
+    if(!okS) tip+=(q.unknown==='AC'?'On remplace par les longueurs des deux côtés de l\'angle droit. ':'On met en premier la longueur de l\'hypoténuse. ')+tip;
+    $('#m3').innerHTML=ok&&okSub?`<div class="msg ok">${txt}</div>`:`<div class="msg ko">${tip}<br>${txt}</div>`;
+    setPh(3,ok&&okSub); phase4(); };
+}
+function phase4(){
+  const q=cur, U=q.nm[q.unknown];
+  $('#b4').innerHTML=`<div class="hint">Racine carrée :</div><div class="row">${U} = <span class="sq"><span class="rad">√</span><input class="w" id="r" placeholder="?" aria-label="nombre sous la racine"></span> ${q.exact?'=':'≈'} <input class="w" id="f" placeholder="?" aria-label="longueur"> m</div><div class="hint">${q.exact?'La racine carrée tombe juste.':'Utilise la touche √ de la calculatrice 🖩 et arrondis au dixième.'}</div><div class="actions" id="a4"><button class="go" id="v4">Valider ✓</button></div>`;
+  enter(['#r','#f'],'#v4');
+  $('#v4').onclick=()=>{
+    const v=parseNum($('#f').value), rv=parseNum($('#r').value); if(isNaN(v)||isNaN(rv)) return;
+    const okRad=Math.abs(rv-q.sq)<1e-9; $('#r').classList.add(okRad?'ok':'ko'); $('#r').disabled=true; if(!okRad) q.err.push('nombre sous la racine');
+    const val=Math.sqrt(q.sq); const want=q.exact?Math.round(val):r1(val);
+    const ok=Math.abs(v-want)<1e-9; $('#f').classList.add(ok?'ok':'ko'); $('#f').disabled=true; $('#a4').classList.add('hidden');
+    let tip=''; if(!ok){ q.err.push('racine / arrondi'); if(Math.abs(v-q.sq)<1e-9) tip='Tu as oublié de prendre la <b>racine carrée</b>. '; else if(!q.exact && Math.abs(v-Math.floor(val*10)/10)<1e-9) tip='Attention à l\'arrondi : regarde le chiffre des centièmes. '; else tip=''; }
+    setPh(4,ok&&okRad);
+    const good=ok; results.push({q,ok:good}); hud();
+    const story = q.unknown==='AC' ? `La diagonale du ${SPORTS[q.sport].nom} mesure ${q.exact?'':'environ '}${nf(want)} m.` : `Le côté ${U} du ${SPORTS[q.sport].nom} mesure ${q.exact?'':'environ '}${nf(want)} m.`;
+    $('#fin').innerHTML=`<div class="final ${good?'ok':'ko'}">${good?(q.err.length?'<b>⚽ BUT !</b> Résultat juste — mais à revoir : '+q.err.join(', ')+'.':'<b>⚽ BUT !</b> Rédaction parfaite.'):'<b>Action à revoir</b> : '+q.err.join(', ')+'.'} ${tip}<br><b>Donc ${U} = √${q.sq} ${q.exact?'=':'≈'} ${nf(want)} m</b>${q.exact?'':' (valeur exacte √'+q.sq+' m, arrondi au dixième)'}. ${story}</div><div class="actions"><button class="go" id="next">${qi===qs.length-1?'Coup de sifflet final →':'Action suivante →'}</button></div>`;
+    $('#next').onclick=()=>{ qi++; if(qi>=qs.length) finish(); else { loadQ(); window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); } };
+    setTimeout(()=>{ const n=$('#next'); if(n) n.focus({preventScroll:true}); },60);
+  };
+}
+function finish(){
+  const sc=results.filter(r=>r.ok).length, prev=best(mode); if(prev===null||sc>prev) store(KEY+'-'+mode,String(sc));
+  const st=sc===N?3:sc>=6?2:sc>=4?1:0;
+  $('#endScore').textContent=`${sc} – ${N-sc}`; $('#endTitle').textContent=['Match à rejouer','Match nul… presque','Belle victoire','Victoire écrasante !'][st];
+  $('#endStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  $('#endMsg').textContent=st===3?'Rédaction et calculs parfaits.':st?'Revois les actions en rouge ci-dessous.':'Relis le tableau du coach (📖) puis rejoue.';
+  $('#recap').innerHTML=results.map(r=>{ const q=r.q, U=q.nm[q.unknown], v=Math.sqrt(q.sq);
+    return `<li><span class="k ${r.ok?'ok':'ko'}">${r.ok?'✔':'✘'}</span><span>Triangle ${q.tri} rectangle en ${q.B} : ${U} ${q.exact?'=':'≈'} ${nf(q.exact?Math.round(v):r1(v))} m${q.err.length?`<small style="color:var(--ink3)"> · à revoir : ${q.err.join(', ')}</small>`:''}</span></li>`; }).join('');
+  show('end'); renderMatches(); if(st===3) confetti();
+}
+$('#again').onclick=()=>start(mode);
+const home=()=>{ cur=null; $('#topTitle').innerHTML='Stade Pythagore<small>Théorème de Pythagore · calculs</small>'; show('home'); };
+$('#toHome').onclick=home; $('#backBtn').onclick=home;
+/* rappel */
+function lesson(){
+  $('#modalZone').innerHTML=`<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Tableau du coach"><div class="mbox"><button class="ghost close" id="mclose">✕</button>
+  <h2>📋 Le tableau du coach</h2>
+  <h3>Le théorème de Pythagore</h3>
+  <p>Si un triangle est rectangle, alors le carré de l'<span class="H">hypoténuse</span> est égal à la somme des carrés des deux <span class="L">côtés de l'angle droit</span>.</p>
+  <p>L'hypoténuse est le côté <b>opposé à l'angle droit</b> ; c'est le plus long côté.</p>
+  <h3>Exemple : calculer l'hypoténuse</h3>
+  <div class="ex">On a : ABC rectangle en B, AB = 8 m, BC = 6 m.<br>Or, d'après le théorème de Pythagore : AC² = AB² + BC²<br>AC² = 8² + 6² = 64 + 36 = 100<br>Donc AC = √100 = 10 m.</div>
+  <h3>Exemple : calculer un côté de l'angle droit</h3>
+  <div class="ex">AC² = AB² + BC² donc AB² = AC² − BC²<br>AB² = 13² − 5² = 169 − 25 = 144<br>AB = √144 = 12 m.</div>
+  <p>Si la racine ne tombe pas juste, on utilise la touche √ de la calculatrice et on donne une valeur arrondie (≈).</p>
   </div></div>`;
-
-  // CALCUL
-  if(q.type==='hyp'){
-    h+=`<div class="redac-phase phase-calc"><div class="phase-label">Calcul</div>
-    <div class="phase-row"><span class="ltxt">Substitution :</span></div>
-    <div class="eq-line"><span>${q.unknownName}²</span><span class="eq-sym">=</span>
-    <input type="text" class="ri w50" id="iS1" placeholder="?"><span class="sup2">²</span>
-    <span class="eq-sym">+</span>
-    <input type="text" class="ri w50" id="iS2" placeholder="?"><span class="sup2">²</span></div>
-    <div class="phase-row"><span class="ltxt">Résultat :</span></div>
-    <div class="eq-line"><span>${q.unknownName}²</span><span class="eq-sym">=</span>
-    <input type="text" class="ri w90" id="iRes" placeholder="?"></div>
-    <div class="phase-row"><span class="ltxt">Racine carrée :</span></div>
-    <div class="eq-line"><span>${q.unknownName}</span><span class="eq-sym">=</span>
-    <span class="sqrt-box"><input type="text" class="ri w70" id="iSqrt" placeholder="?"></span>
-    <span class="eq-sym">${q.exact?'=':'≈'}</span>
-    <input type="text" class="ri w90" id="iFinal" placeholder="?"><span> cm</span></div></div>`;
-  }else{
-    const hs=q.knownInfo.find(s=>s.isHyp),os=q.knownInfo.find(s=>!s.isHyp);
-    h+=`<div class="redac-phase phase-calc"><div class="phase-label">Calcul</div>
-    <div class="phase-row"><span class="ltxt">Substitution :</span></div>
-    <div class="eq-line">
-    <input type="text" class="ri w50" id="iS1" placeholder="?"><span class="sup2">²</span>
-    <span class="eq-sym">=</span><span>${q.unknownName}²</span><span class="eq-sym">+</span>
-    <input type="text" class="ri w50" id="iS2" placeholder="?"><span class="sup2">²</span></div>
-    <div class="phase-row"><span class="ltxt">On isole ${q.unknownName}² :</span></div>
-    <div class="eq-line"><span>${q.unknownName}²</span><span class="eq-sym">=</span>
-    <input type="text" class="ri w50" id="iSubA" placeholder="?"><span class="sup2">²</span>
-    <span class="eq-sym">−</span>
-    <input type="text" class="ri w50" id="iSubB" placeholder="?"><span class="sup2">²</span></div>
-    <div class="phase-row"><span class="ltxt">Résultat :</span></div>
-    <div class="eq-line"><span>${q.unknownName}²</span><span class="eq-sym">=</span>
-    <input type="text" class="ri w90" id="iRes" placeholder="?"></div>
-    <div class="phase-row"><span class="ltxt">Racine carrée :</span></div>
-    <div class="eq-line"><span>${q.unknownName}</span><span class="eq-sym">=</span>
-    <span class="sqrt-box"><input type="text" class="ri w70" id="iSqrt" placeholder="?"></span>
-    <span class="eq-sym">${q.exact?'=':'≈'}</span>
-    <input type="text" class="ri w90" id="iFinal" placeholder="?"><span> cm</span></div></div>`;
-  }
-
-  // DONC
-  h+=`<div class="redac-phase phase-donc"><div class="phase-label">Donc</div>
-  <div class="phase-row"><span>${q.unknownName} mesure ${q.exact?'':'environ '}</span>
-  <input type="text" class="ri w90" id="iDonc" placeholder="?"><span> cm.</span></div></div>`;
-
-  h+=`</div><div style="text-align:center;margin-top:16px">
-  <button class="btn btn-primary" id="btnVal" onclick="checkAll()">Valider</button></div>`;
-
-  zone.innerHTML=h;
-  zone.querySelectorAll('input').forEach(inp=>{inp.addEventListener('keypress',e=>{if(e.key==='Enter')checkAll()})});
+  $('#mclose').onclick=closeM; $('#modal').onclick=e=>{ if(e.target.id==='modal') closeM(); }; $('#mclose').focus();
 }
-
-// ===== VALIDATION =====
-function normS(s){return s.toUpperCase().replace(/[\[\]\s\(\)]/g,'').split('').sort().join('')}
-function normK(s){return s.toUpperCase().replace(/[\[\]\s\(\)]/g,'')}
-function pN(s){return parseFloat(s.replace(',','.').replace(/\s/g,''))}
-function ap(a,b,t){return Math.abs(a-b)<=t}
-
-function checkAll(){
-  const q=cq;attempt++;
-  const allIn=document.querySelectorAll('#zone .ri');
-  // Only reset non-ok inputs
-  allIn.forEach(i=>{if(!i.classList.contains('ok'))i.classList.remove('err')});
-  let ok=true;
-
-  function mark(el,good){
-    if(el.classList.contains('ok'))return; // already validated
-    el.classList.add(good?'ok':'err');if(!good)ok=false;
+function closeM(){ $('#modalZone').innerHTML=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeM(); });
+$('#lessonBtn').onclick=lesson; $('#lessonTop').onclick=lesson;
+/* calculatrice simple (saisie immédiate) */
+(function(){
+  const K=['7','8','9','÷','4','5','6','×','1','2','3','−','0',',','x²','+','C','√','=','='];
+  const keys=[['7','8','9','÷'],['4','5','6','×'],['1','2','3','−'],['0',',','x²','+'],['C','√','=']];
+  let curS='0', acc=null, op=null, fresh=true;
+  const scr=$('#scr');
+  const disp=v=>{ scr.textContent=String(v).replace('.',','); };
+  const num=()=>parseFloat(curS);
+  const fix=x=>Math.round(x*1e8)/1e8;
+  function apply(){ if(op===null||acc===null) return num(); const b=num(); return op==='+'?acc+b:op==='−'?acc-b:op==='×'?acc*b:(b===0?NaN:acc/b); }
+  function press(k){
+    if(/\d/.test(k)){ curS = fresh||curS==='0' ? k : curS+k; fresh=false; disp(curS); return; }
+    if(k===','){ if(fresh){curS='0.';fresh=false;} else if(!curS.includes('.')) curS+='.'; disp(curS); return; }
+    if(k==='C'){ curS='0'; acc=null; op=null; fresh=true; disp('0'); return; }
+    if(k==='x²'){ curS=String(fix(num()*num())); fresh=true; disp(curS); return; }
+    if(k==='√'){ const v=num(); curS= v<0?'NaN':String(fix(Math.sqrt(v))); fresh=true; disp(curS==='NaN'?'Erreur':curS); return; }
+    if(k==='='){ const r=apply(); acc=null; op=null; curS=isNaN(r)?'0':String(fix(r)); fresh=true; disp(isNaN(r)?'Erreur':curS); return; }
+    if(!fresh||acc===null){ acc= op?apply():num(); acc=fix(acc); disp(acc); } op=k; fresh=true;
   }
-
-  mark($('iAngle'),normK($('iAngle').value)===q.Z);
-  mark($('iHyp'),normS($('iHyp').value)===normS(q.hypName));
-
-  const e1=normS($('iEq1').value),e2=normS($('iEq2').value),e3=normS($('iEq3').value);
-  mark($('iEq1'),e1===normS(q.hypName));
-  const sOk=(e2===normS(q.c1Name)&&e3===normS(q.c2Name))||(e2===normS(q.c2Name)&&e3===normS(q.c1Name));
-  mark($('iEq2'),sOk);mark($('iEq3'),sOk);
-
-  const s1=pN($('iS1').value),s2=pN($('iS2').value);
-  if(q.type==='hyp'){
-    const subOk=(ap(s1,q.cote1,.01)&&ap(s2,q.cote2,.01))||(ap(s1,q.cote2,.01)&&ap(s2,q.cote1,.01));
-    mark($('iS1'),subOk);mark($('iS2'),subOk);
-  }else{
-    const hs=q.knownInfo.find(s=>s.isHyp),os=q.knownInfo.find(s=>!s.isHyp);
-    mark($('iS1'),ap(s1,hs.val,.01));mark($('iS2'),ap(s2,os.val,.01));
-    const sA=pN($('iSubA').value),sB=pN($('iSubB').value);
-    mark($('iSubA'),ap(sA,hs.val,.01));mark($('iSubB'),ap(sB,os.val,.01));
-  }
-
-  const res=pN($('iRes').value);mark($('iRes'),ap(res,q.expSqRes,.5));
-  const sqrtV=pN($('iSqrt').value);mark($('iSqrt'),ap(sqrtV,q.expSqRes,.5));
-
-  const fin=pN($('iFinal').value);let finOk;
-  if(q.exact)finOk=ap(fin,Math.round(q.unknownVal),.01);
-  else{const r1=Math.round(q.unknownVal*10)/10;finOk=ap(fin,r1,.06)||ap(fin,Math.round(q.unknownVal*100)/100,.02)}
-  mark($('iFinal'),finOk);
-
-  const donc=pN($('iDonc').value);let dOk;
-  if(q.exact)dOk=ap(donc,Math.round(q.unknownVal),.01);
-  else{const r1=Math.round(q.unknownVal*10)/10;dOk=ap(donc,r1,.06)||ap(donc,Math.round(q.unknownVal*100)/100,.02)}
-  mark($('iDonc'),dOk);
-
-  const fb=$('fb');
-  if(ok){
-    fb.className='fb ok';fb.textContent='✅ Bravo ! Rédaction parfaite !';
-    sc++;allIn.forEach(i=>i.disabled=true);
-    $('scLbl').textContent=`${sc} / ${qi+1}`;$('nxt').style.display='';$('btnVal').disabled=true;
-  }else if(attempt===1){
-    fb.className='fb warn';fb.textContent='⚠️ Il y a des erreurs (en rouge). Corrige-les et re-valide !';
-    // Lock correct inputs, keep wrong ones editable
-    allIn.forEach(i=>{if(i.classList.contains('ok'))i.disabled=true});
-  }else{
-    fb.className='fb bad';fb.textContent='❌ Voici la correction :';
-    showCorr(q);allIn.forEach(i=>i.disabled=true);
-    $('scLbl').textContent=`${sc} / ${qi+1}`;$('nxt').style.display='';$('btnVal').disabled=true;
-  }
-}
-
-function showCorr(q){
-  const box=$('corrBox'),tri=q.X+q.Y+q.Z;
-  let h=`<div class="corr-title">Correction</div>`;
-  if(q.type==='hyp'){
-    const v1=q.cote1,v2=q.cote2,sq1=v1*v1,sq2=v2*v2,sum=sq1+sq2,fv=q.unknownVal;
-    h+=`<div class="corr-line"><span class="corr-label cl-blue">On a :</span> Le triangle ${tri} est rectangle en <b>${q.Z}</b></div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.knownInfo[0].name} = ${v1} cm ; ${q.knownInfo[1].name} = ${v2} cm ; Hypoténuse : ${q.hypName}</div>`;
-    h+=`<div class="corr-line"><span class="corr-label cl-purple">Or :</span> d'après le théorème de Pythagore</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.hypName}² = ${q.c1Name}² + ${q.c2Name}²</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.hypName}² = ${v1}² + ${v2}²</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.hypName}² = ${sq1} + ${sq2} = <b>${sum}</b></div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.hypName} = √${sum}${q.exact?' = <b class="cl-green">'+Math.round(fv)+' cm</b>':' ≈ <b class="cl-green">'+fmtNum(fv)+' cm</b>'}</div>`;
-    h+=`<div class="corr-line"><span class="corr-label cl-green">Donc :</span> ${q.hypName} mesure ${q.exact?Math.round(fv)+' cm':'environ '+fmtNum(fv)+' cm'}.</div>`;
-  }else{
-    const hs=q.knownInfo.find(s=>s.isHyp),os=q.knownInfo.find(s=>!s.isHyp);
-    const hv=hs.val,ov=os.val,hsq=hv*hv,osq=ov*ov,diff=hsq-osq,fv=q.unknownVal;
-    h+=`<div class="corr-line"><span class="corr-label cl-blue">On a :</span> Le triangle ${tri} est rectangle en <b>${q.Z}</b></div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${hs.name} = ${hv} cm ; ${os.name} = ${ov} cm ; Hypoténuse : ${q.hypName}</div>`;
-    h+=`<div class="corr-line"><span class="corr-label cl-purple">Or :</span> d'après le théorème de Pythagore</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.hypName}² = ${q.c1Name}² + ${q.c2Name}²</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${hv}² = ${q.unknownName}² + ${ov}²</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.unknownName}² = ${hv}² − ${ov}²</div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.unknownName}² = ${hsq} − ${osq} = <b>${diff}</b></div>`;
-    h+=`<div class="corr-line" style="margin-left:22px">${q.unknownName} = √${diff}${q.exact?' = <b class="cl-green">'+Math.round(fv)+' cm</b>':' ≈ <b class="cl-green">'+fmtNum(fv)+' cm</b>'}</div>`;
-    h+=`<div class="corr-line"><span class="corr-label cl-green">Donc :</span> ${q.unknownName} mesure ${q.exact?Math.round(fv)+' cm':'environ '+fmtNum(fv)+' cm'}.</div>`;
-  }
-  box.innerHTML=h;box.classList.add('show');
-}
-
-// ===== FLOW =====
-function go(level){lv=level;sc=0;qi=0;
-if(level===1)qs=genHyp();else if(level===2)qs=genCote();else qs=genMix();
-$('badge').textContent=LVNAMES[level];$('badgeEx').textContent=LVNAMES[level];
-$('badgeEx').style.display='block';show('S_ex');loadQ()}
-
-function loadQ(){cq=qs[qi];attempt=0;
-$('scLbl').textContent=`${sc} / ${qi}`;$('pfill').style.width=(qi/qs.length*100)+'%';
-$('fb').className='fb';$('corrBox').className='correction-box';$('corrBox').innerHTML='';
-$('nxt').style.display='none';$('zone').innerHTML='';renderEx(cq)}
-
-function nxtQ(){qi++;if(qi>=qs.length)showRes();else loadQ()}
-function backMenu(){show('S_menu');$('badgeEx').style.display='none'}
-
-function showRes(){const tot=qs.length,pct=tot>0?Math.round(sc/tot*100):0;
-const tier=pct>=80?'good':pct>=50?'mid':'bad';
-$('rCirc').className=`rc ${tier}`;$('rPct').textContent=`${pct}%`;
-$('rMsg').textContent=pct===100?'Parfait ! Tu maîtrises Pythagore !':pct>=80?'Très bien ! Continue !':pct>=60?'Continue tes efforts !':'Reprends la leçon et réessaie.';
-show('S_res')}
+  $('#keys').innerHTML=keys.flat().map(k=>`<button class="${/[÷×−+x√]/.test(k)?'o':k==='='?'e':''}" ${k==='='?'style="grid-column:span 2"':''} data-k="${k}">${k}</button>`).join('');
+  $$('#keys button').forEach(b=>b.onclick=()=>press(b.dataset.k));
+  $('#calcBtn').onclick=()=>$('#calc').classList.toggle('hidden');
+  window.__calc=press;
+})();
+function confetti(){ if(reduce) return; const c=$('#confetti'),x=c.getContext('2d'); c.width=innerWidth; c.height=innerHeight;
+  const P=[...Array(110)].map(()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,w:5+Math.random()*6,v:2+Math.random()*3,a:Math.random()*6,c:pick(['#ffb400','#ff7a00','#3f9b4a','#ffffff','#1f6fd1'])}));
+  let t=0;(function f(){ x.clearRect(0,0,c.width,c.height); P.forEach(p=>{p.y+=p.v;p.a+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);x.restore();}); if(++t<200) requestAnimationFrame(f); else x.clearRect(0,0,c.width,c.height); })(); }
+window.__ex={ get cur(){return cur;}, get results(){return results;} };
+})();
 </script>
-
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>
-.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:white;color:#5c67f2;text-decoration:none;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,.1);transition:all .3s}
-.btn-retour-flottant:hover{transform:scale(1.05);background:#5c67f2;color:white}
-@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem}}
-</style>
 </body>
 </html>

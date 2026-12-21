@@ -17,1085 +17,659 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,500&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-:root {
-    --bg: #eef2f7; --grid: #d5dce6; --card: #fff;
-    --blue: #1a6fa0; --blue-light: #2d8dc7;
-    --blue-pale: rgba(26,111,160,0.08); --blue-border: rgba(26,111,160,0.2);
-    --purple: #6b3fa0; --purple-pale: rgba(107,63,160,0.1);
-    --orange: #b85c0b; --orange-pale: rgba(184,92,11,0.1);
-    --green: #1b7a40; --green-pale: rgba(27,122,64,0.1);
-    --red: #c0392b; --red-pale: rgba(192,57,43,0.08);
-    --gold: #b8860b; --gold-pale: rgba(184,134,11,0.12);
-    --text: #1e293b; --text-light: #64748b; --border: #e2e8f0;
-    --shadow: rgba(30,41,59,0.08);
+:root{
+  --bg:#e7f1f3; --bg2:#d6e7eb; --ink:#0f2a3b; --ink2:#46636f; --ink3:#7c939c;
+  --card:#fbfdfd; --line:#cfe0e5; --line2:#adc8d0;
+  --sea:#1d5f7a; --sea2:#123f55; --sky1:#cfeaf1; --sky2:#f6e7cf;
+  --beam:#f5b82e; --beambg:#fff3cf; --beamink:#8a5a00;
+  --red:#d6452f; --redbg:#fbe4df; --navy:#1b4f8a; --navybg:#e0ebf8;
+  --radar:#0e2b25; --radar2:#174238; --rg:#47e39a; --ra:#ffc65a;
+  --ok:#17875a; --okbg:#ddf3e8; --ko:#c63b2b; --kobg:#fbe3de; --softbg:#fff3d6; --soft:#a66a00;
+  --shadow:0 10px 28px rgba(15,50,70,.14), 0 2px 6px rgba(15,50,70,.08);
+  --r:18px;
 }
-body {
-    font-family: 'DM Sans', sans-serif; min-height: 100vh;
-    background: var(--bg);
-    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 20px 20px;
-    display: flex; justify-content: center;
-    padding: 16px 10px 60px; color: var(--text); -webkit-text-size-adjust: 100%;
+:root[data-theme="dark"]{
+  --bg:#08131f; --bg2:#0f1f30; --ink:#e7f1f6; --ink2:#a9bfcb; --ink3:#6d8796;
+  --card:#10202f; --line:#1f3346; --line2:#2e4860;
+  --sea:#0f3a52; --sea2:#08263a; --sky1:#0b1a2c; --sky2:#13243a;
+  --beam:#ffd25e; --beambg:#3b2f10; --beamink:#ffd25e;
+  --red:#ff6b55; --redbg:#46201a; --navy:#8db8f0; --navybg:#172c48;
+  --radar:#06201a; --radar2:#0c3328;
+  --ok:#4fd896; --okbg:#123326; --ko:#ff7a66; --kobg:#45201b; --softbg:#3a2f12; --soft:#ffd25e;
+  --shadow:0 10px 30px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
 }
-.app { max-width: 900px; width: 100%; }
-.app-header {
-    background: linear-gradient(135deg,#0c1624 0%,#162236 45%,#1c3358 100%);
-    color:#fff; padding:18px 24px; border-radius:16px 16px 0 0;
-    display:flex; align-items:center; justify-content:space-between;
-    box-shadow:0 4px 20px rgba(12,22,36,0.4); position:relative; overflow:hidden;
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Outfit',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--bg);
+  background-image:radial-gradient(ellipse at 50% -10%,var(--sky1) 0,transparent 60%),repeating-radial-gradient(circle at 50% 120%,transparent 0 38px,color-mix(in srgb,var(--sea) 5%,transparent) 38px 40px);
+  background-attachment:fixed;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.st{font-family:'Saira Stencil One',Impact,sans-serif;font-weight:400;letter-spacing:.02em}
+.mono{font-family:'JetBrains Mono',monospace}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:9px max(12px,env(safe-area-inset-left)) 9px max(12px,env(safe-area-inset-right));
+  background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line2);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;flex:none;transition:transform .15s}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;min-width:0;text-align:center;font-family:'Saira Stencil One';font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sea)}
+:root[data-theme="dark"] .topbar .ttl{color:var(--beam)}
+.topbar .ttl small{display:block;font-family:'Outfit';font-weight:700;font-size:.68rem;color:var(--ink3);letter-spacing:.1em;text-transform:uppercase}
+main{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+
+/* ----- accueil ----- */
+.scene{position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%);min-height:300px}
+.scene .txt{position:relative;padding:30px 26px 90px 250px;z-index:2}
+.kicker{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--beamink);background:var(--beambg);padding:6px 12px;border-radius:8px}
+.scene h1{font-family:'Saira Stencil One';font-weight:400;font-size:clamp(2rem,6.5vw,3.3rem);line-height:1.02;margin:10px 0 8px;color:var(--ink)}
+.scene h1 em{font-style:normal;color:var(--red)}
+.scene p{color:var(--ink2);font-size:1.03rem;line-height:1.45;max-width:28em;font-weight:500}
+.scene svg.tower{overflow:visible;position:absolute;left:4%;bottom:34px;width:190px;height:240px;z-index:1}
+.scene svg.sea{position:absolute;left:0;right:0;bottom:0;width:100%;height:70px;z-index:1}
+.scene svg.boat{position:absolute;right:8%;bottom:44px;width:46px;height:40px;z-index:1;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(3deg)}}
+.beamrot{transform-origin:120px 92px;animation:sweep 7s ease-in-out infinite}
+@keyframes sweep{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+.rank{display:flex;align-items:center;gap:12px;margin:16px 0 6px;padding:12px 14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);box-shadow:var(--shadow)}
+.rank .ic{font-size:1.8rem}
+.rank .rt{flex:1;min-width:0}
+.rank b{font-family:'Saira Stencil One';font-weight:400;font-size:1.08rem}
+.rank small{display:block;color:var(--ink2);font-size:.85rem}
+.rank .bar{height:8px;border-radius:8px;background:var(--line);margin-top:6px;overflow:hidden}
+.rank .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--beam),var(--red));transition:width .6s}
+.console{margin-top:16px;border-radius:22px;padding:16px 14px 18px;background:linear-gradient(180deg,#2c3e4a,#1b2a34);box-shadow:var(--shadow),inset 0 2px 0 rgba(255,255,255,.08);color:#dbe9ef}
+.console .clabel{display:flex;align-items:center;gap:8px;justify-content:center;font-family:'JetBrains Mono';font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:#9fc3cf;margin-bottom:12px}
+.console .clabel i{width:8px;height:8px;border-radius:50%;background:var(--rg);box-shadow:0 0 8px var(--rg);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+.scopes{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.scope{width:220px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 10px 12px;border-radius:18px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);transition:transform .18s,background .2s;color:#e8f3f7;text-align:center}
+.scope:hover,.scope:focus-visible{transform:translateY(-3px);background:rgba(255,255,255,.08)}
+.scope:focus-visible{outline:3px solid var(--beam)}
+.scope svg{width:130px;height:130px;display:block}
+.scope b{font-family:'Saira Stencil One';font-weight:400;font-size:1.12rem;color:#ffd25e}
+.scope small{font-size:.83rem;color:#b9d0d8;line-height:1.3}
+.lights{display:flex;gap:5px;justify-content:center}
+.lights i{width:13px;height:13px;border-radius:50%;background:#3b4d58;display:inline-block}
+.lights i.on{background:#ffd25e;box-shadow:0 0 8px #ffd25e}
+.carnet-btn{display:flex;align-items:center;gap:12px;margin:16px auto 0;max-width:560px;width:100%;padding:12px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);text-align:left;box-shadow:var(--shadow)}
+.carnet-btn .ic{font-size:1.6rem}
+.carnet-btn small{display:block;color:var(--ink2);font-size:.85rem}
+
+/* ----- jeu ----- */
+.hud{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.segs{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.seg{width:26px;height:26px;border-radius:50% 50% 6px 6px;background:var(--card);border:1.5px solid var(--line2);font-style:normal;font-size:.7rem;font-weight:700;display:grid;place-items:center;color:var(--ink3);transition:all .25s}
+.seg.cur{border-color:var(--beam);color:var(--beamink);box-shadow:0 0 0 3px color-mix(in srgb,var(--beam) 35%,transparent)}
+.seg.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg.ok2{background:var(--beam);border-color:var(--beam);color:#3a2a00}
+.seg.ko{background:var(--red);border-color:var(--red);color:#fff}
+.streak{font-weight:800;color:var(--beamink);min-width:50px;text-align:right}
+.streak.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.4)}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:1.5px solid var(--line);overflow:hidden}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;background:linear-gradient(90deg,var(--sea2),var(--sea));color:#e5f2f7;font-family:'JetBrains Mono';font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.lvl{padding:3px 9px;border-radius:6px;font-size:.7rem;background:rgba(255,255,255,.16)}
+.lvl.l1{background:color-mix(in srgb,var(--beam) 45%,transparent)}
+.lvl.l2{background:color-mix(in srgb,var(--red) 60%,transparent)}
+.cbody{padding:14px 16px 18px}
+.msg{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.msg .ico{font-size:1.6rem;flex:none}
+.bubble{flex:1;background:var(--bg2);border-left:4px solid var(--beam);border-radius:4px 14px 14px 4px;padding:10px 14px;font-size:1.05rem;line-height:1.45;font-weight:500}
+.ang{display:inline-block;position:relative;padding-top:.42em;line-height:1;font-family:'JetBrains Mono';font-weight:700;white-space:nowrap}
+.ang .hat{position:absolute;top:0;left:-2%;width:104%;height:.42em;overflow:visible}
+.ang .hat polyline{fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ang .v{color:var(--red)}
+.chart{max-width:540px;margin:0 auto;border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--sky1) 70%,var(--card)),color-mix(in srgb,var(--sea) 12%,var(--card)));border:1.5px solid var(--line);position:relative;overflow:hidden}
+.chart svg{display:block;width:100%;height:auto}
+svg text{font-family:'Outfit',sans-serif;font-weight:700}
+.ray{stroke:var(--sea);stroke-width:3;stroke-linecap:round}
+:root[data-theme="dark"] .ray{stroke:#9fd0e6}
+.wedge{fill:var(--beam);fill-opacity:.28}
+.arc{fill:none;stroke:var(--beamink);stroke-width:2.2}
+:root[data-theme="dark"] .arc{stroke:var(--beam)}
+.sqm{fill:color-mix(in srgb,var(--beam) 30%,transparent);stroke:var(--beamink);stroke-width:2}
+.vtx{fill:var(--beam);stroke:var(--red);stroke-width:2.5}
+.buoy{fill:var(--red);stroke:#fff;stroke-width:1.5}
+.blab{fill:var(--ink);font-size:18px}
+.vlab{fill:var(--red);font-size:19px}
+.hitc{fill:transparent;cursor:pointer}
+.tapring{fill:none;stroke:var(--navy);stroke-width:2.5;stroke-dasharray:4 3}
+.slots{display:flex;justify-content:center;margin-top:14px}
+.slotwrap{position:relative;padding-top:20px}
+.slotwrap svg.bighat{position:absolute;top:0;left:6px;right:6px;width:calc(100% - 12px);height:20px}
+.slotwrap svg.bighat polyline{fill:none;stroke:var(--ink2);stroke-width:2.5;stroke-linejoin:round}
+.sl{display:flex;gap:8px}
+.slot{width:54px;height:58px;border-radius:12px;border:2px dashed var(--line2);background:var(--card);font:700 1.8rem 'JetBrains Mono';display:grid;place-items:center;color:var(--ink)}
+.slot.mid{border-color:color-mix(in srgb,var(--red) 50%,transparent)}
+.slot.f{border-style:solid;border-color:var(--navy)}
+.slot.mid.f{color:var(--red);border-color:var(--red)}
+.slot.ok{border-color:var(--ok);background:var(--okbg)} .slot.ko{border-color:var(--ko);background:var(--kobg)}
+.tipline{text-align:center;color:var(--ink2);font-size:.92rem;margin-top:8px;min-height:1.3em}
+.small-btn{padding:8px 14px;border-radius:10px;background:var(--bg2);border:1.5px solid var(--line2);font-weight:700}
+.row{display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.radar svg{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.radar{max-width:560px;margin:0 auto;border-radius:18px;padding:8px 8px 4px;background:linear-gradient(180deg,#2c3e4a,#1b2a34);box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
+.readout{display:inline-flex;align-items:center;gap:8px;font-family:'JetBrains Mono';font-weight:700;background:#0e2b25;color:var(--rg);padding:8px 14px;border-radius:10px;border:1.5px solid #1f5a49;font-size:1.05rem}
+.readout.off{color:#6b8f83}
+.target{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:600}
+.target .tv{font-family:'JetBrains Mono';font-weight:700;font-size:1.5rem;color:var(--red)}
+.choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.ch{padding:11px 16px;border-radius:12px;background:var(--card);border:2px solid var(--line2);font-weight:700;font-size:1rem;min-width:92px;transition:transform .12s;position:relative}
+.ch:hover{transform:translateY(-2px)}
+.ch small{display:block;font-weight:500;font-size:.72rem;color:var(--ink3)}
+.ch.sel{border-color:var(--navy);background:var(--navybg);color:var(--navy)}
+.ch.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.ch.ko{border-color:var(--ko);background:var(--kobg);color:var(--ko)}
+.numrow{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;font-size:1.1rem;font-weight:600;flex-wrap:wrap}
+.num{width:110px;height:50px;border-radius:12px;border:2px solid var(--line2);background:var(--card);color:var(--ink);font:700 1.3rem 'JetBrains Mono';text-align:center}
+.num:focus{outline:none;border-color:var(--navy)}
+.num.ok{border-color:var(--ok);background:var(--okbg)} .num.ko{border-color:var(--ko);background:var(--kobg)}
+.telegram{max-width:420px;margin:6px auto 0;text-align:center;padding:18px;border-radius:14px;background:var(--beambg);border:2px dashed var(--beam);font-family:'JetBrains Mono';font-size:1.15rem}
+.telegram b{font-size:2rem;color:var(--red);display:block;margin-top:4px}
+.actions{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.go{padding:13px 24px;border-radius:12px;background:var(--red);color:#fff;font-weight:800;font-size:1.03rem;box-shadow:0 4px 0 color-mix(in srgb,var(--red) 55%,#000);transition:transform .1s}
+:root[data-theme="dark"] .go{color:#2a0d08}
+.go:active{transform:translateY(3px);box-shadow:none}
+.ghost-btn{padding:12px 18px;border-radius:12px;background:var(--bg2);border:1.5px solid var(--line2);font-weight:700}
+.hintline{text-align:center;color:var(--ko);font-weight:700;min-height:1.4em;margin-top:8px}
+.wiggle{animation:wig .4s}
+@keyframes wig{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.help{margin-top:12px;padding:11px 14px;border-radius:12px;background:var(--navybg);border-left:5px solid var(--navy);line-height:1.45}
+.fb{margin-top:14px;padding:13px 15px;border-radius:14px;line-height:1.5;animation:fbIn .3s}
+@keyframes fbIn{from{opacity:0;transform:translateY(6px)}}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}
+.fb.soft{background:var(--softbg);border:2px solid var(--beam)}
+.fb.ko{background:var(--kobg);border:2px solid var(--ko)}
+.fbh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem;margin-bottom:4px}
+.fbh .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.9rem;flex:none}
+.fb.ok .ic{background:var(--ok)} .fb.soft .ic{background:var(--beam);color:#3a2a00} .fb.ko .ic{background:var(--ko)}
+.steps{margin:6px 0 0;list-style:none}
+.steps li{padding:3px 0 3px 22px;position:relative}
+.steps li::before{content:"➤";position:absolute;left:0;color:var(--beamink)}
+.fb .next{margin-top:12px}
+/* bilan */
+.log{max-width:640px;margin:0 auto;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:1.5px solid var(--line);overflow:hidden;text-align:center}
+.log .lh{padding:18px 16px 14px;background:linear-gradient(180deg,var(--sea2),var(--sea));color:#e5f2f7}
+.log h2{font-family:'Saira Stencil One';font-weight:400;font-size:1.8rem;color:#ffd25e}
+.log .sub{font-family:'JetBrains Mono';font-size:.82rem;opacity:.8}
+.beacons{display:flex;justify-content:center;gap:16px;margin-top:12px}
+.beacon{width:40px;height:40px;border-radius:50%;background:#2f4b5b;border:3px solid #6f8b99;transition:all .4s cubic-bezier(.3,1.6,.5,1);transform:scale(.85)}
+.beacon.on{background:#ffd25e;border-color:#fff3c4;box-shadow:0 0 22px 6px rgba(255,210,94,.7);transform:scale(1)}
+.endmsg{margin:14px 16px 6px;color:var(--ink2)}
+.rlist{list-style:none;text-align:left;margin:6px 16px 0}
+.rlist li{padding:8px 4px;border-bottom:1px dashed var(--line2)}
+.rlist .l1{display:flex;gap:10px;align-items:center}
+.rlist .n{color:var(--ink3);font-size:.8rem;width:34px;flex:none;font-family:'JetBrains Mono'}
+.rlist .w{flex:1}
+.rlist .m{font-weight:800}
+.rlist .m.ok{color:var(--ok)} .rlist .m.ok2{color:var(--soft)} .rlist .m.ko{color:var(--ko)}
+.rlist .l2{font-size:.85rem;color:var(--ink2);padding-left:44px;margin-top:2px}
+.rtot{display:flex;justify-content:space-between;font-weight:800;padding:10px 20px;font-size:1.05rem}
+.endbtns{display:flex;gap:10px;justify-content:center;padding:4px 16px 20px;flex-wrap:wrap}
+/* carnet */
+.modal{position:fixed;inset:0;z-index:400;background:rgba(5,15,25,.6);display:flex;align-items:flex-start;justify-content:center;padding:20px 12px;overflow:auto}
+.sheet{background:var(--card);border-radius:16px;max-width:640px;width:100%;padding:20px;box-shadow:var(--shadow);line-height:1.5;border-top:6px solid var(--beam)}
+.sheet h2{font-family:'Saira Stencil One';font-weight:400;color:var(--sea);display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:1.45rem}
+:root[data-theme="dark"] .sheet h2{color:var(--beam)}
+.sheet h3{margin:14px 0 4px;color:var(--red);font-size:1.02rem}
+.sheet table{border-collapse:collapse;width:100%;margin-top:4px}
+.sheet td{padding:5px 8px;border-bottom:1px solid var(--line)}
+.xbtn{width:38px;height:38px;border-radius:50%;background:var(--bg2);font-size:1rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--sea2);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;z-index:500;animation:fbIn .3s;max-width:90vw;text-align:center;border:1.5px solid var(--beam)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:300;width:100%;height:100%}
+@media (max-width:620px){
+  .scene .txt{padding:20px 18px 190px}
+  .scene svg.tower{width:130px;height:165px;bottom:30px}
+  .scene{min-height:0}
+  .scope{width:100%;flex-direction:row;text-align:left;padding:10px 12px}
+  .scope svg{width:84px;height:84px;flex:none}
+  .scope .lights{justify-content:flex-start;margin-top:4px}
+  .topbar .ttl{font-size:.95rem}
+  .pill .t{display:none}
+  .pill.home{width:40px;padding:0;justify-content:center}
+  .slot{width:48px;height:54px}
+  .ch{min-width:0;flex:1 1 28%}
 }
-.app-header::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.07),transparent 50%); pointer-events:none; }
-.app-header-bar { position:absolute; bottom:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#1b7a40,#1a6fa0,#6b3fa0,#c0392b); }
-.app-title { font-size:1.2em; font-weight:700; position:relative; display:flex; align-items:center; gap:10px; font-family:'Playfair Display',serif; }
-.app-title::before { content:'📐'; font-size:1.1em; font-family:sans-serif; }
-.main { background:var(--card); border:1px solid var(--border); border-top:none; border-radius:0 0 16px 16px; padding:32px 28px; box-shadow:0 8px 28px var(--shadow); min-height:60vh; }
-.screen { display:none; animation:fadeIn 0.3s ease; }
-.screen.active { display:block; }
-@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
-@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
-h1 { font-size:1.5em; font-weight:700; text-align:center; margin-bottom:8px; color:var(--blue); font-family:'Playfair Display',serif; }
-.sub { text-align:center; font-size:0.92em; color:var(--text-light); margin-bottom:24px; line-height:1.6; }
-.btn { font-family:'DM Sans',sans-serif; padding:11px 26px; border-radius:12px; font-size:0.93em; font-weight:600; cursor:pointer; transition:all 0.2s; border:2px solid; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:6px; background:none; }
-.btn:disabled { opacity:0.3; cursor:not-allowed; }
-.btn-blue { background:var(--blue); color:#fff; border-color:var(--blue); box-shadow:0 2px 12px rgba(26,111,160,0.2); }
-.btn-blue:hover:not(:disabled) { background:var(--blue-light); transform:translateY(-2px); }
-.btn-green { background:var(--green); color:#fff; border-color:var(--green); }
-.btn-green:hover:not(:disabled) { filter:brightness(1.1); transform:translateY(-2px); }
-.btn-ghost { background:transparent; color:var(--text-light); border-color:var(--border); }
-.btn-ghost:hover { background:var(--bg); border-color:var(--text-light); }
-.controls { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
-.menu-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin:20px 0; }
-.mc { background:var(--card); border:2px solid var(--border); border-radius:14px; padding:20px 16px; text-align:center; cursor:pointer; transition:all 0.25s; position:relative; min-height:130px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.mc:hover { border-color:var(--blue); transform:translateY(-4px); box-shadow:0 8px 24px var(--shadow); }
-.mc-icon { font-size:2em; margin-bottom:8px; }
-.mc-t { font-size:0.9em; color:var(--blue); font-weight:700; margin-bottom:4px; }
-.mc-d { font-size:0.78em; color:var(--text-light); line-height:1.4; }
-.ex-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; }
-.ex-badge { background:var(--blue-pale); color:var(--blue); padding:6px 16px; border-radius:20px; font-size:0.84em; font-weight:700; }
-.ex-score { font-size:0.88em; color:var(--text-light); font-weight:600; }
-.pbar { width:100%; background:var(--border); border-radius:6px; height:6px; overflow:hidden; margin-bottom:20px; }
-.pfill { height:100%; background:linear-gradient(90deg,#1b7a40,#1a6fa0,#6b3fa0); border-radius:6px; transition:width 0.4s; }
-.hint-wrap { margin:0 0 18px; text-align:center; }
-.hint-btn { background:none; border:1.5px dashed var(--gold); border-radius:10px; color:var(--gold); font-family:'DM Sans',sans-serif; font-size:0.84em; font-weight:600; cursor:pointer; padding:7px 18px; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
-.hint-btn:hover { background:var(--gold-pale); }
-.hint-body { display:none; margin-top:8px; background:var(--gold-pale); border:1.5px dashed var(--gold); border-radius:10px; padding:10px 16px; font-size:0.84em; color:#7a5800; line-height:1.7; }
-.hint-body.open { display:block; animation:fadeIn 0.2s; }
-.q-prompt { font-size:1.05em; font-weight:600; margin-bottom:18px; line-height:1.6; text-align:center; }
-.angle-canvas-wrap { display:flex; justify-content:center; margin:12px 0; background:#f8fafc; border-radius:12px; border:1px solid var(--border); padding:16px; overflow-x:auto; }
-
-/* ── SAISIE ANGLE : canvas-based, pas de styles spécifiques nécessaires ── */
-
-/* ── CHOICE BUTTONS ── */
-.choice-grid { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:20px 0; }
-.choice-btn { font-family:'DM Sans',sans-serif; font-size:0.95em; font-weight:700; padding:14px 22px; border:2px solid var(--border); border-radius:12px; background:white; cursor:pointer; transition:all 0.2s; min-width:100px; text-align:center; }
-.choice-btn:hover { border-color:var(--blue); transform:translateY(-2px); }
-.choice-btn.chosen { background:var(--purple-pale); border-color:var(--purple); color:var(--purple); }
-.choice-btn.ok { background:var(--green-pale); border-color:var(--green); color:var(--green); }
-.choice-btn.err { background:var(--red-pale); border-color:var(--red); color:var(--red); animation:shake 0.3s; }
-.fb { margin-top:20px; padding:14px 18px; border-radius:12px; font-size:0.93em; text-align:center; display:none; animation:fadeIn 0.3s; font-weight:600; line-height:1.7; }
-.fb.ok  { display:block; background:var(--green-pale); color:var(--green); border:2px solid rgba(27,122,64,0.2); }
-.fb.bad { display:block; background:var(--red-pale); color:var(--red); border:2px solid rgba(192,57,43,0.15); }
-.rc { width:140px; height:140px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:20px auto; border:6px solid; }
-.rc.good { border-color:var(--green); background:var(--green-pale); }
-.rc.mid  { border-color:var(--orange); background:var(--orange-pale); }
-.rc.bad  { border-color:var(--red); background:var(--red-pale); }
-.rp { font-size:2.2em; font-weight:700; line-height:1; font-family:'Playfair Display',serif; }
-.rm { font-size:1.05em; text-align:center; margin:16px 0; line-height:1.5; }
-
-/* ── RAPPORTEUR ── */
-.proto-controls { display:flex; gap:.8rem; margin:.8rem 0; flex-wrap:wrap; align-items:center; justify-content:center; }
-.proto-controls label { font-size:.85rem; font-weight:600; color:var(--text-light); }
-.proto-controls input[type=range] { flex:1; min-width:180px; max-width:280px; accent-color:var(--blue); }
-.proto-display { font-family:'JetBrains Mono',monospace; font-size:1.8rem; font-weight:600; color:var(--blue); min-width:80px; text-align:center; }
-.proto-nature { font-family:'DM Sans',sans-serif; font-size:.88rem; font-weight:600; padding:.25rem .7rem; border-radius:50px; display:inline-block; }
-.proto-canvas-wrap { display:flex; justify-content:center; margin:1rem 0; overflow-x:auto; touch-action:none; }
-.proto-canvas-wrap canvas { cursor:grab; touch-action:none; display:block; }
-.proto-canvas-wrap canvas:active { cursor:grabbing; }
-.proto-hint { font-size:.82rem; color:var(--text-light); text-align:center; margin-top:.3rem; }
-.proto-target { background:var(--blue-pale); border:2px solid var(--blue-border); border-radius:10px; padding:10px 20px; text-align:center; margin-bottom:12px; font-size:0.95em; font-weight:600; }
-.proto-target .target-val { font-family:'JetBrains Mono',monospace; font-size:1.5em; font-weight:700; color:var(--blue); }
-.proto-tolerance { font-size:0.75em; color:var(--text-light); margin-top:2px; }
-
-@media (max-width:640px) {
-    .app-header{padding:14px 18px} .app-title{font-size:1em} .main{padding:22px 16px}
-    h1{font-size:1.25em} .menu-grid{grid-template-columns:1fr}
-    .choice-btn{min-width:80px;padding:10px 14px;font-size:0.88em}
-}
-
-  /* ══ RESPONSIVE ENHANCEMENTS ══ */
-  svg{max-width:100%;height:auto;}
-  @media(max-width:480px){
-    .app-header{padding:12px 14px;}
-    .app-title{font-size:0.92em;gap:6px;}
-    .app-badge{font-size:0.6em;}
-    .main{padding:16px 12px;}
-    h1{font-size:1.1em;}
-    .sub{font-size:.84em;}
-    .btn{padding:9px 16px;font-size:.86em;min-height:40px;}
-    .mc{padding:14px 12px;min-height:100px;}
-    .mc-icon{font-size:1.6em;}
-    .mc-t{font-size:.82em;}
-    .mc-d{font-size:.72em;}
-    .ctx-card{padding:10px 12px;font-size:.86em;}
-    .formula-remind{padding:8px 10px;font-size:.8em;}
-    .q-prompt{font-size:.95em;}
-    .answer-input{width:110px;font-size:1em;padding:8px 10px;}
-    .fb{padding:10px 12px;font-size:.86em;}
-    .rc{width:110px;height:110px;}
-    .rp{font-size:1.8em;}
-    .controls{gap:8px;}
-    .choice-btn{min-width:60px;padding:8px 10px;font-size:.82em;}
-  }
-  @media(max-width:380px){
-    body{padding:8px 4px 50px;}
-    .app-header{padding:10px 10px;}
-    .app-title{font-size:0.85em;}
-    .main{padding:12px 8px;}
-    h1{font-size:1em;}
-    .mc{min-height:80px;padding:10px 8px;}
-    .answer-input{width:95px;font-size:.9em;}
-    .btn{padding:7px 12px;font-size:.8em;}
-  }
-
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-    <div class="app-header">
-        <div class="app-title">Les Angles — 6ème</div>
-        <div class="app-header-bar"></div>
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour à la console">↩</button>
+  <div class="ttl" id="topTitle">Le Phare des angles<small>6ème · Les angles</small></div>
+  <button class="pill icon" id="carnetTop" aria-label="Ouvrir le manuel du gardien (rappel de cours)">📘</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+  <section id="home">
+    <div class="scene">
+      <svg class="tower" viewBox="50 64 150 190" aria-hidden="true"><g class="beamrot"><path d="M120 92 L900 -120 L900 260 Z" fill="var(--beam)" opacity=".2"/></g>
+        <path d="M60 252 Q90 214 150 222 Q180 232 186 252Z" fill="#59666d"/>
+        <path d="M102 230 L108 112 H132 L138 230 Z" fill="#f4f1ea"/>
+        <path d="M104 196 H136 L137 214 H103Z M106 154 H134 L135 172 H105Z M107 118 H133 L133.6 134 H106.4Z" fill="var(--red)"/>
+        <rect x="104" y="100" width="32" height="12" rx="2" fill="#2a3a44"/>
+        <rect x="110" y="84" width="20" height="16" rx="3" fill="var(--beam)"/>
+        <circle cx="120" cy="92" r="5" fill="#fff8dc"/>
+        <path d="M106 84 L120 72 L134 84Z" fill="#2a3a44"/>
+      </svg>
+      <svg class="sea" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 V60 H0Z" fill="var(--sea)"/>
+        <path d="M0 30 Q50 22 100 30 T200 30 T300 30 T400 30 V60 H0Z" fill="var(--sea2)"/>
+      </svg>
+      <svg class="boat" viewBox="294 226 32 28" aria-hidden="true"><path d="M300 246 l10 -18 l10 18z" fill="var(--red)"/><path d="M296 246 h28 l-4 7 h-20z" fill="#2a3a44"/></svg>
+      <div class="txt">
+        <span class="kicker">Exerciseur · 6ème</span>
+        <h1>Le Phare <em>des angles</em></h1>
+        <p>Gardien ou gardienne du phare, à toi la barre ! Nomme les angles des faisceaux, règle le radar au degré près et reconnais chaque signal&nbsp;: nul, aigu, droit, obtus ou plat.</p>
+      </div>
     </div>
-    <div class="main">
-        <div id="screen-menu" class="screen active">
-            <h1>Choisis un exercice</h1>
-            <p class="sub">Trois exerciseurs pour maîtriser la notion d'angle, le rapporteur et les types d'angles.</p>
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-        <div id="screen-ex" class="screen">
-            <div class="ex-top">
-                <span class="ex-badge" id="exBadge">Thème</span>
-                <span class="ex-score" id="exScore">Question 1/8</span>
-            </div>
-            <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-            <div id="exBody"></div>
-            <div class="fb" id="fb"></div>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu">← Menu</button>
-                <button class="btn btn-blue"  id="btnCheck">Vérifier</button>
-                <button class="btn btn-green" id="btnNext" style="display:none">Suivant →</button>
-            </div>
-        </div>
-        <div id="screen-res" class="screen">
-            <h1>Résultats</h1>
-            <div class="rc" id="rc"><div class="rp" id="rp">0/0</div></div>
-            <p class="rm" id="rm"></p>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu2">← Menu</button>
-                <button class="btn btn-blue"  id="btnRetry">Recommencer</button>
-            </div>
-        </div>
+    <div class="rank" id="rank"></div>
+    <div class="console">
+      <div class="clabel"><i></i>Console de navigation — choisis ta mission</div>
+      <div class="scopes" id="scopes"></div>
     </div>
-</div>
+    <button class="carnet-btn" id="carnetBtn"><span class="ic">📘</span><span><b>Le manuel du gardien</b><small>Le rappel de cours : nommer un angle, utiliser le rapporteur, natures des angles.</small></span></button>
+  </section>
+
+  <section id="play" class="hidden">
+    <div class="hud"><div class="segs" id="segs" aria-hidden="true"></div><div class="streak" id="streak"></div></div>
+    <div class="card">
+      <div class="qhead"><span id="qnum">Mission 1</span><span class="lvl" id="qlvl">Mousse</span></div>
+      <div class="cbody">
+        <div class="msg"><div class="ico" aria-hidden="true">📡</div><div class="bubble" id="bubble" aria-live="polite"></div></div>
+        <div id="work"></div>
+        <div id="helpZone"></div>
+        <div id="actZone">
+          <div class="actions"><button class="ghost-btn" id="helpBtn">🔦 Coup de pouce</button><button class="go" id="goBtn">Valider ✓</button></div>
+          <div class="hintline" id="hintline" aria-live="polite"></div>
+        </div>
+        <div id="fbZone"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="hidden">
+    <div class="log">
+      <div class="lh"><h2>Journal de bord</h2><div class="sub" id="rsub"></div>
+        <div class="beacons"><span class="beacon"></span><span class="beacon"></span><span class="beacon"></span></div></div>
+      <p class="endmsg" id="endMsg"></p>
+      <ul class="rlist" id="recap"></ul>
+      <div class="rtot"><span>Missions réussies</span><span id="rtot"></span></div>
+      <div class="endbtns"><button class="ghost-btn" id="otherBtn">↩ Console</button><button class="go" id="againBtn">Nouvelle traversée</button></div>
+    </div>
+  </section>
+</main>
+<canvas id="confetti"></canvas>
+<div id="modalZone"></div>
 
 <script>
-/* ============================================================
-   CONFIG
-   ============================================================ */
-const LEVELS = [
-    { id:'nommer',     icon:'🔤', title:'Nommer un angle',        desc:'Écrire les trois lettres — le chapeau apparaît automatiquement sur le sommet', n:8 },
-    { id:'rapporteur', icon:'📐', title:'Utiliser le rapporteur', desc:'Construire un angle donné en degrés à l\'aide du rapporteur interactif', n:6 },
-    { id:'nature',     icon:'🔷', title:'Nature d\'un angle',     desc:'Reconnaître si un angle est nul, aigu, droit, obtus ou plat', n:10 },
-];
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const rf = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const range = n => [...Array(n).keys()];
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+const FILE='mel-ex-6eme_ch7_exerciseur1';
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
+const r1 = v => Math.round(v*10)/10;
+const LETTERS='ABCDEFGHJKLMNPRSTUVWXYZ'.split('');
+const letters = n => shuffle(LETTERS.slice()).slice(0,n);
+const RAD = Math.PI/180;
+function parseInt0(s){ s=String(s).trim().replace(/\s+/g,'').replace(/°$/,''); if(!/^\d+$/.test(s)) return null; return parseInt(s,10); }
+/* chapeau d'angle */
+function ang(n){ return `<span class="ang"><svg class="hat" viewBox="0 0 30 6" preserveAspectRatio="none" aria-hidden="true"><polyline points="1,6 15,0.5 29,6"/></svg>${n[0]}<span class="v">${n[1]}</span>${n[2]}</span>`; }
+const angTxt = n => n; // pour le récapitulatif (le chapeau est rendu par ang())
 
-let state = { levelId:null, qIndex:0, total:0, score:0, questions:[], checked:false };
+const themeBtn=$('#themeBtn');
+function paintTheme(){ themeBtn.textContent = document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+themeBtn.onclick=()=>{ const t=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=t; store('mathenlarge-theme',t); paintTheme(); };
+paintTheme();
 
-/* ============================================================
-   UTILS
-   ============================================================ */
-function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
-function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; }
-
-function hint(text){
-    return `<div class="hint-wrap">
-        <button class="hint-btn" onclick="toggleHint(this)">💡 Indice</button>
-        <div class="hint-body">${text}</div>
-    </div>`;
+/* ================= Figures d'angles (carte marine) ================= */
+const W=360, H=230;
+const pt = (V,deg,d) => ({x:V.x+d*Math.cos(deg*RAD), y:V.y-d*Math.sin(deg*RAD)});
+function arcPath(V,a1,a2,r){ // a1<a2, angles en degrés (sens direct)
+  const p1=pt(V,a1,r), p2=pt(V,a2,r), large=(a2-a1)>180?1:0;
+  return `M${r1(p1.x)} ${r1(p1.y)} A${r} ${r} 0 ${large} 0 ${r1(p2.x)} ${r1(p2.y)}`;
 }
-function toggleHint(btn){
-    const b=btn.nextElementSibling;
-    b.classList.toggle('open');
-    btn.textContent=b.classList.contains('open')?'💡 Masquer l\'indice':'💡 Indice';
+function wedge(V,a1,a2,r){ return `<path class="wedge" d="M${r1(V.x)} ${r1(V.y)} L${arcPath(V,a1,a2,r).slice(1)} Z"/>`; }
+function mark(V,a1,a2){ // codage de l'angle entre deux directions
+  const d=a2-a1;
+  if(d===0) return '';
+  if(d===90){ const p=pt(V,a1,18), q=pt(V,a2,18), c={x:p.x+q.x-V.x,y:p.y+q.y-V.y}; return `<path class="sqm" d="M${r1(V.x)} ${r1(V.y)} L${r1(p.x)} ${r1(p.y)} L${r1(c.x)} ${r1(c.y)} L${r1(q.x)} ${r1(q.y)} Z"/>`; }
+  return `<path class="arc" d="${arcPath(V,a1,a2,d===180?30:34)}"/>`;
 }
-
-/* Rend un nom d'angle (3 lettres) avec chapeau LARGE sur les 3 lettres — style widehat LaTeX */
-function renderAngleName(name, colorVertex='#c0392b', colorSide='#1a6fa0'){
-    if(name.length!==3) return `<strong>${name}</strong>`;
-    const [a,v,b]=name;
-    /* SVG chapeau large : s'étend sur toute la largeur du groupe de 3 lettres.
-       On utilise un SVG positionné en absolute au-dessus d'un span relatif. */
-    const W=58, H=14; // dimensions du chapeau SVG
-    const hat=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"
-        style="max-width:100%;height:auto;position:absolute;top:-${H}px;left:50%;transform:translateX(-50%);display:block;pointer-events:none;">
-        <polyline points="2,${H} ${W/2},2 ${W-2},${H}"
-            fill="none" stroke="${colorSide}" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`;
-    return `<span style="display:inline-flex;align-items:baseline;gap:1px;font-family:'JetBrains Mono',monospace;font-size:1.05em;font-weight:700;position:relative;padding-top:${H}px">
-        ${hat}
-        <span style="color:${colorSide}">${a}</span><span style="color:${colorVertex}">${v}</span><span style="color:${colorSide}">${b}</span>
-    </span>`;
+/* place le sommet pour que tous les rayons tiennent dans la carte */
+function placeV(dirs,len){
+  for(let k=0;k<200;k++){
+    const V={x:rf(40,W-40), y:rf(40,H-40)};
+    if(dirs.every(a=>{ const p=pt(V,a,len+26); return p.x>22&&p.x<W-22&&p.y>22&&p.y<H-18; })) return V;
+  }
+  return {x:W/2,y:H/2};
 }
-
-/* ============================================================
-   NAVIGATION
-   ============================================================ */
-function showScreen(id){
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({top:0,behavior:'smooth'});
+function rayEnd(V,a){ // bord de la carte
+  const dx=Math.cos(a*RAD), dy=-Math.sin(a*RAD); let t=1e9;
+  if(dx>1e-9) t=Math.min(t,(W-8-V.x)/dx); if(dx<-1e-9) t=Math.min(t,(8-V.x)/dx);
+  if(dy>1e-9) t=Math.min(t,(H-8-V.y)/dy); if(dy<-1e-9) t=Math.min(t,(8-V.y)/dy);
+  return {x:V.x+dx*t, y:V.y+dy*t};
 }
-
-function buildMenu(){
-    const grid=document.getElementById('menuGrid');
-    grid.innerHTML='';
-    LEVELS.forEach(lv=>{
-        const el=document.createElement('div');
-        el.className='mc';
-        el.innerHTML=`<div class="mc-icon">${lv.icon}</div><div class="mc-t">${lv.title}</div><div class="mc-d">${lv.desc}</div>`;
-        el.addEventListener('click',()=>startLevel(lv.id));
-        grid.appendChild(el);
-    });
-}
-document.getElementById('btnMenu').addEventListener('click',()=>showScreen('screen-menu'));
-document.getElementById('btnMenu2').addEventListener('click',()=>showScreen('screen-menu'));
-document.getElementById('btnRetry').addEventListener('click',()=>startLevel(state.levelId));
-
-/* ============================================================
-   ENGINE
-   ============================================================ */
-const GENERATORS={}, RENDERERS={}, CHECKERS={};
-
-function startLevel(id){
-    const lv=LEVELS.find(l=>l.id===id);
-    state={levelId:id,qIndex:0,total:lv.n,score:0,questions:[],checked:false};
-    for(let i=0;i<lv.n;i++) state.questions.push(GENERATORS[id]());
-    document.getElementById('exBadge').textContent=lv.title;
-    showScreen('screen-ex');
-    renderQuestion();
+function buoy(P,name,V,i){ const u={x:P.x-V.x,y:P.y-V.y}, l=Math.hypot(u.x,u.y)||1, n={x:-u.y/l,y:u.x/l};
+  const L={x:P.x+n.x*(i%2?-17:17), y:P.y+n.y*(i%2?-17:17)};
+  return `<circle class="buoy" cx="${r1(P.x)}" cy="${r1(P.y)}" r="6"/><text class="blab" x="${r1(L.x)}" y="${r1(L.y)}" text-anchor="middle" dominant-baseline="middle">${name}</text>`; }
+function vLabel(V,dirs,name){ // à l'opposé de la bissectrice
+  let sx=0,sy=0; dirs.forEach(a=>{ sx+=Math.cos(a*RAD); sy+=Math.sin(a*RAD); });
+  let b = Math.hypot(sx,sy)<1e-6 ? dirs[0]+90 : Math.atan2(sy,sx)/RAD;
+  const L=pt(V,b+180,22); return `<text class="vlab" x="${r1(L.x)}" y="${r1(L.y)}" text-anchor="middle" dominant-baseline="middle">${name}</text>`;
 }
 
-function renderQuestion(){
-    const q=state.questions[state.qIndex];
-    document.getElementById('exScore').textContent=`Question ${state.qIndex+1}/${state.total}`;
-    document.getElementById('pfill').style.width=`${(state.qIndex/state.total)*100}%`;
-    const fb=document.getElementById('fb'); fb.className='fb'; fb.innerHTML='';
-    document.getElementById('btnCheck').style.display='inline-flex';
-    document.getElementById('btnNext').style.display='none';
-    state.checked=false;
-    const box=document.getElementById('exBody'); box.innerHTML='';
-    RENDERERS[state.levelId](q,box);
+/* ================= Mode 1 : nommer ================= */
+function qNom(lv){
+  let dirs, hi, base=rf(0,360);
+  if(lv<2){ const a = lv===0 ? rnd(35,80) : pick([rnd(30,80),rnd(100,150)]); dirs=[base, base+a]; hi=[0,1]; if(lv===0){ base=rf(-10,15); dirs=[base,base+a]; } }
+  else { const a1=rnd(35,65), a2=rnd(35,65); dirs=[base,base+a1,base+a1+a2]; hi=pick([[0,1],[1,2],[0,2]]); }
+  const len=118, V=placeV(dirs,len), names=letters(dirs.length+1), vn=names[0], pn=names.slice(1);
+  const P=dirs.map((a,i)=>pt(V,a,rf(88,len)));
+  const ans1=pn[hi[0]]+vn+pn[hi[1]], ans2=pn[hi[1]]+vn+pn[hi[0]];
+  let slots=[];
+  const q={kind:'nom', lv, key:'n'+ans1,
+    bubble: lv<2 ? `Le phare <b>${vn}</b> envoie deux faisceaux. Nomme l'angle qu'ils forment : <b>touche les trois points</b> dans l'ordre.` : `Trois faisceaux partent du phare <b>${vn}</b>. Nomme l'angle <b>éclairé en jaune</b> : touche les trois points dans l'ordre.`,
+    recap:`Nommer l'angle de sommet ${vn}`,
+    render(host){ host.innerHTML=`<div class="chart" id="fig"></div><div class="slots"><div class="slotwrap"><svg class="bighat" viewBox="0 0 100 20" preserveAspectRatio="none"><polyline points="3,19 50,3 97,19"/></svg><div class="sl" id="sl">${range(3).map(i=>`<button class="slot ${i===1?'mid':''}" data-i="${i}" aria-label="lettre ${i+1}"></button>`).join('')}</div></div></div>
+      <div class="row"><button class="small-btn" id="clr">⌫ Effacer</button></div><div class="tipline">Astuce : touche aussi une case pour la vider.</div>`;
+      draw(); $('#clr').onclick=()=>{ if(locked) return; slots.pop(); paint(); };
+      $$('#sl .slot').forEach(s=>s.onclick=()=>{ if(locked) return; slots.splice(+s.dataset.i,1); paint(); }); paint(); },
+    check(){ if(slots.length<3) return {invalid:'Il faut trois lettres : touche trois points.'};
+      const s=slots.join(''), ok=s===ans1||s===ans2;
+      let diag='';
+      if(new Set(slots).size<3) diag='Il faut trois lettres différentes : un point sur chaque côté et le sommet.';
+      else if(s[1]!==vn) diag=`Le sommet est le phare <b>${vn}</b> : sa lettre se place toujours <b>au milieu</b>.`;
+      else { const bad=[s[0],s[2]].find(x=>x!==pn[hi[0]]&&x!==pn[hi[1]]); diag = bad?`Le point ${bad} n'est pas sur un côté de l'angle éclairé. Les côtés de cet angle passent par ${pn[hi[0]]} et ${pn[hi[1]]}.`:''; }
+      return {ok, msg: ok?`L'angle se note ${ang(ans1)} ou ${ang(ans2)} : le sommet ${vn} est au milieu.`:'', diag,
+        steps:[`Le sommet est ${vn} : il va au milieu.`,`Les côtés passent par ${pn[hi[0]]} et ${pn[hi[1]]}.`,`L'angle se note ${ang(ans1)} ou ${ang(ans2)}.`], given:s||'—', expected:`${ans1} ou ${ans2}`}; },
+    aid:()=>`Un angle se nomme avec <b>3 lettres</b> : un point d'un côté, <b>le sommet au milieu</b>, un point de l'autre côté. Exemple : ${ang('BAC')}.`,
+    reveal(){ slots=ans1.split(''); paint(); $$('#sl .slot').forEach(x=>x.classList.add('ok')); },
+    autoset(good){ slots = good? ans1.split('') : [vn,pn[hi[0]],pn[hi[1]]]; paint(); }
+  };
+  function draw(){
+    let s='';
+    const [a1,a2]=[dirs[hi[0]],dirs[hi[1]]];
+    s+=wedge(V,a1,a2,len+10)+mark(V,a1,a2);
+    dirs.forEach(a=>{ const E=rayEnd(V,a); s+=`<line class="ray" x1="${r1(V.x)}" y1="${r1(V.y)}" x2="${r1(E.x)}" y2="${r1(E.y)}"/>`; });
+    P.forEach((p,i)=>{ s+=buoy(p,pn[i],V,i); });
+    s+=`<circle class="vtx" cx="${r1(V.x)}" cy="${r1(V.y)}" r="8"/>`+vLabel(V,dirs,vn);
+    const all=[{p:V,n:vn},...P.map((p,i)=>({p,n:pn[i]}))];
+    all.forEach(o=>{ s+=`<circle class="hitc" data-n="${o.n}" cx="${r1(o.p.x)}" cy="${r1(o.p.y)}" r="24"/>`; });
+    $('#fig').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="angle à nommer">${s}</svg>`;
+    $$('#fig .hitc').forEach(h=>h.onclick=()=>{ if(locked||slots.length>=3) return; slots.push(h.dataset.n); paint(); });
+  }
+  function paint(){ $$('#sl .slot').forEach((x,i)=>{ x.textContent=slots[i]||''; x.classList.toggle('f',!!slots[i]); }); }
+  return q;
 }
 
-document.getElementById('btnCheck').addEventListener('click',()=>{
-    if(state.checked) return;
-    const q=state.questions[state.qIndex];
-    const result=CHECKERS[state.levelId](q);
-    if(!result) return;
-    state.checked=true;
-    const fb=document.getElementById('fb');
-    fb.className=result.ok?'fb ok':'fb bad';
-    fb.innerHTML=(result.ok?'✓ ':'✗ ')+result.msg;
-    if(result.ok) state.score++;
-    document.getElementById('btnCheck').style.display='none';
-    document.getElementById('btnNext').style.display='inline-flex';
-    document.getElementById('btnNext').textContent=state.qIndex+1<state.total?'Suivant →':'Voir les résultats';
-});
-
-document.getElementById('btnNext').addEventListener('click',()=>{
-    state.qIndex++;
-    if(state.qIndex>=state.total) showResults();
-    else renderQuestion();
-});
-
-function showResults(){
-    const s=state.score,t=state.total,pct=Math.round(s/t*100);
-    const rc=document.getElementById('rc');
-    rc.className='rc '+(pct>=70?'good':pct>=40?'mid':'bad');
-    document.getElementById('rp').textContent=`${s}/${t}`;
-    document.getElementById('rm').textContent=pct===100?'🎉 Excellent ! Tu maîtrises parfaitement ce chapitre !':pct>=70?'👍 Très bien ! Continue tes efforts.':pct>=40?'💪 Pas mal ! Relis la leçon et recommence.':'📚 Courage ! Revois la leçon sur les angles.';
-    showScreen('screen-res');
+/* ================= Mode 2 : le radar (rapporteur) ================= */
+const RC={x:180,y:192}, RR=152;
+function radarSVG(o){ // o: {side:'R'|'L', a: angle math de la balise, target?, showT?}
+  let s=`<defs><radialGradient id="rgl" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#1a5546"/><stop offset="1" stop-color="#0b241e"/></radialGradient></defs>`;
+  s+=`<path d="M${RC.x-RR-6} ${RC.y} A${RR+6} ${RR+6} 0 0 1 ${RC.x+RR+6} ${RC.y} Z" fill="url(#rgl)" stroke="#5fae95" stroke-width="2"/>`;
+  [0.35,0.6].forEach(k=>{ s+=`<path d="M${RC.x-RR*k} ${RC.y} A${RR*k} ${RR*k} 0 0 1 ${RC.x+RR*k} ${RC.y}" fill="none" stroke="#2f7a64" stroke-width="1" stroke-dasharray="3 4"/>`; });
+  for(let d=0;d<=180;d++){
+    const big=d%10===0, mid=d%5===0, l=big?13:mid?8:4;
+    const p=pt(RC,d,RR), q=pt(RC,d,RR-l);
+    s+=`<line x1="${r1(p.x)}" y1="${r1(p.y)}" x2="${r1(q.x)}" y2="${r1(q.y)}" stroke="#8fe8c2" stroke-width="${big?1.6:1}" opacity="${big?1:.75}"/>`;
+    if(big){ const t=pt(RC,d,RR-24), t2=pt(RC,d,RR-44);
+      s+=`<text x="${r1(t.x)}" y="${r1(t.y)}" fill="#ffffff" font-size="11" text-anchor="middle" dominant-baseline="middle" font-family="JetBrains Mono">${d}</text>`;
+      if(d>0&&d<180) s+=`<text x="${r1(t2.x)}" y="${r1(t2.y)}" fill="#8cc4ff" font-size="9.5" text-anchor="middle" dominant-baseline="middle" font-family="JetBrains Mono">${180-d}</text>`;
+      else s+=`<text x="${r1(t2.x)}" y="${r1(t2.y-6)}" fill="#8cc4ff" font-size="9.5" text-anchor="middle" dominant-baseline="middle" font-family="JetBrains Mono">${180-d}</text>`; }
+  }
+  s+=`<line x1="${RC.x-RR-6}" y1="${RC.y}" x2="${RC.x+RR+6}" y2="${RC.y}" stroke="#5fae95" stroke-width="1.5"/>`;
+  // côté fixe
+  const fa = o.side==='R'?0:180, F=pt(RC,fa,RR+4);
+  const a=o.a;
+  const lo=Math.min(fa,a), hi=Math.max(fa,a);
+  if(hi-lo>0) s+=`<path d="M${RC.x} ${RC.y} L${arcPath(RC,lo,hi,RR-52).slice(1)} Z" fill="#ffd25e" fill-opacity=".22"/>`;
+  s+=`<line x1="${RC.x}" y1="${RC.y}" x2="${r1(F.x)}" y2="${r1(F.y)}" stroke="#ffd25e" stroke-width="4" stroke-linecap="round"/>`;
+  const B=pt(RC,a,RR+4);
+  s+=`<line x1="${RC.x}" y1="${RC.y}" x2="${r1(B.x)}" y2="${r1(B.y)}" stroke="#ff6b55" stroke-width="3.5" stroke-linecap="round"/><circle cx="${r1(B.x)}" cy="${r1(B.y)}" r="${o.fixed?4:7}" fill="#ff6b55" stroke="#fff" stroke-width="1.5"/>`;
+  s+=`<circle cx="${RC.x}" cy="${RC.y}" r="5" fill="#ffd25e" stroke="#fff" stroke-width="1.5"/>`;
+  s+=`<text x="${RC.x}" y="${RC.y+14}" fill="#e7f1f6" font-size="13" text-anchor="middle">${o.names[0]}</text>`;
+  s+=`<text x="${r1(F.x+(o.side==='R'?-6:6))}" y="${RC.y+14}" fill="#ffd25e" font-size="13" text-anchor="middle">${o.names[1]}</text>`;
+  const BL=pt(RC,a,RR+16); s+=`<text x="${r1(Math.max(10,Math.min(W-10,BL.x)))}" y="${r1(Math.max(10,BL.y))}" fill="#ffb3a6" font-size="13" text-anchor="middle" dominant-baseline="middle">${o.names[2]}</text>`;
+  return `<svg viewBox="0 0 ${W} 210" role="img" aria-label="rapporteur du radar">${s}</svg>`;
+}
+function natureOf(d){ return d===0?'nul':d<90?'aigu':d===90?'droit':d<180?'obtus':'plat'; }
+function qRadar(lv){ return lv===1 ? radarMesure(lv) : radarConstr(lv); }
+function radarConstr(lv){
+  const side = lv===0 ? 'R' : pick(['R','L']);
+  const target = lv===0 ? 5*rnd(4,32) : rnd(12,168);
+  const tol = 3; // tolérance de l'ancien exerciseur : ± 3°
+  const names = letters(3);
+  let a = side==='R' ? pick([rnd(10,60),rnd(120,170)]) : pick([rnd(10,60),rnd(120,170)]);
+  const meas = () => side==='R' ? a : 180-a;
+  if(Math.abs(meas()-target)<8) a = (a+60)%170+5;
+  const q={kind:'radar', lv, key:'c'+target+side,
+    bubble:`Règle le radar : fais pivoter le faisceau rouge pour construire l'angle ${ang(names[1]+names[0]+names[2])} = <b>${target}°</b>.${side==='L'?' <br><small>Attention : le côté fixe est à <b>gauche</b>.</small>':''}`,
+    recap:`Construire ${target}° (côté fixe à ${side==='R'?'droite':'gauche'})`,
+    render(host){ host.innerHTML=`<div class="radar" id="rad"></div><div class="row"><button class="small-btn" id="m1" aria-label="moins un degré">− 1°</button><span class="readout ${lv===0?'':'off'}" id="ro"></span><button class="small-btn" id="p1" aria-label="plus un degré">+ 1°</button></div><div class="tipline">Touche ou fais glisser sur le radar. ${lv===0?'':'Lis toi-même la graduation : l\'écran est éteint !'}</div>`;
+      draw(); const z=$('#rad');
+      const set=e=>{ const svg=$('#rad svg'), r=svg.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*210;
+        let d=Math.atan2(RC.y-y, x-RC.x)/RAD; if(d<0) d = x>RC.x?0:180; a=Math.max(0,Math.min(180,Math.round(d))); draw(); };
+      z.onpointerdown=e=>{ if(locked) return; e.preventDefault(); set(e); const mv=ev=>{ if(!locked) set(ev); }; const up=()=>{ window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',up); }; window.addEventListener('pointermove',mv); window.addEventListener('pointerup',up); };
+      const step=k=>{ if(locked) return; const dir = side==='R'?1:-1; a=Math.max(0,Math.min(180,a+k*dir)); draw(); };
+      $('#p1').onclick=()=>step(1); $('#m1').onclick=()=>step(-1); },
+    check(){ const m=meas(), ok=Math.abs(m-target)<=tol;
+      let diag;
+      if(Math.abs((180-m)-target)<=tol) diag=`Ton angle mesure ${m}° : tu as lu la <b>mauvaise graduation</b>. Il faut partir du 0 qui est sur le côté fixe ${names[0]}${names[1]} (${side==='R'?'graduation extérieure, blanche':'graduation intérieure, bleue'}).`;
+      else if(natureOf(target)!==natureOf(m)) diag=`Un angle de ${target}° est ${natureOf(target)}, or ton angle (${m}°) est ${natureOf(m)}. Estime d'abord l'ouverture avant de lire la graduation.`;
+      else diag=`Ton angle mesure ${m}° au lieu de ${target}° (écart ${Math.abs(m-target)}°). Ajuste avec les boutons − 1° / + 1°.`;
+      return {ok, msg: ok?`Angle de ${m}°${tol?` (cible ${target}°, tolérance ± ${tol}°)`:''} : réglage parfait.`:'', diag,
+        steps:[`On part du 0 placé sur le côté fixe [${names[0]}${names[1]}) : c'est la graduation ${side==='R'?'extérieure (blanche)':'intérieure (bleue)'}.`,`On compte jusqu'à ${target}° et on y fait passer le côté [${names[0]}${names[2]}).`], given:`${m}°`, expected:`${target}°`}; },
+    aid:()=>`Le côté fixe est sur un « 0 ». ${side==='R'?'Ici le 0 est à droite : lis les nombres <b>blancs</b> (graduation extérieure).':'Ici le 0 est à gauche : lis les nombres <b>bleus</b> (graduation intérieure).'} ${target<90?'Ton angle doit être aigu (plus petit qu\'un angle droit).':target>90?'Ton angle doit être obtus (plus ouvert qu\'un angle droit).':''}`,
+    reveal(){ a = side==='R'?target:180-target; draw(); },
+    autoset(good){ a = side==='R' ? (good?target:180-target) : (good?180-target:target); if(!good && Math.abs(meas()-target)<=tol) a=(a+30)%180; draw(); }
+  };
+  function draw(){ $('#rad').innerHTML=radarSVG({side,a,names}); const ro=$('#ro'); if(ro) ro.textContent = lv===0 ? `Écran : ${meas()}°` : 'Écran : ---'; }
+  return q;
+}
+function radarMesure(lv){
+  const side=pick(['R','L']), m=5*rnd(3,33), names=letters(3);
+  const a = side==='R'?m:180-m;
+  const q={kind:'radar', lv, key:'m'+m+side,
+    bubble:`Le radar a repéré un bateau. Lis la mesure de l'angle ${ang(names[1]+names[0]+names[2])}.`,
+    recap:`Mesurer ${names[1]+names[0]+names[2]} (côté fixe à ${side==='R'?'droite':'gauche'})`,
+    render(host){ host.innerHTML=`<div class="radar">${radarSVG({side,a,names,fixed:true})}</div><div class="numrow"><label for="ans">${ang(names[1]+names[0]+names[2])} =</label><input class="num" id="ans" inputmode="numeric" autocomplete="off" placeholder="?"><span>°</span></div>`; },
+    check(){ const el=$('#ans'), v=parseInt0(el.value); if(v===null) return {invalid:'Écris un nombre entier de degrés.'};
+      const ok=Math.abs(v-m)<=2; el.classList.toggle('ok',ok); el.classList.toggle('ko',!ok);
+      let diag = Math.abs(v-(180-m))<=2 ? `Tu as lu la <b>mauvaise graduation</b> : ${v}° serait un angle ${natureOf(v)}, mais cet angle est visiblement ${natureOf(m)}. Pars du 0 situé sur le côté fixe.` : `Pars du 0 qui est sur le côté fixe [${names[0]}${names[1]}) et suis la graduation jusqu'au faisceau rouge.`;
+      return {ok, msg: ok?`${ang(names[1]+names[0]+names[2])} = ${m}°.`:'', diag,
+        steps:[`Le côté fixe [${names[0]}${names[1]}) est sur le 0 de la graduation ${side==='R'?'extérieure (blanche)':'intérieure (bleue)'}.`,`Le faisceau rouge passe sur ${m} : ${ang(names[1]+names[0]+names[2])} = <b>${m}°</b> (angle ${natureOf(m)}).`], given:`${v}°`, expected:`${m}°`}; },
+    aid:()=>`D'abord, estime : l'angle est-il aigu ou obtus ? Puis lis la graduation qui commence par 0 sur le côté fixe ${side==='R'?'(à droite : graduation extérieure, nombres blancs)':'(à gauche : graduation intérieure, nombres bleus)'}.`,
+    reveal(){ const el=$('#ans'); el.value=m; el.classList.remove('ko'); el.classList.add('ok'); },
+    autoset(good){ $('#ans').value = good? m : 180-m; }
+  };
+  return q;
 }
 
-/* ============================================================
-   DESSIN D'UN ANGLE (SVG propre)
-   ============================================================ */
-/*
-   Principe : le sommet est toujours à gauche-bas (vx,vy).
-   Côté A : horizontal vers la droite.
-   Côté B : à angleDeg au-dessus de l'horizontale.
-   On choisit les dimensions pour que le dessin soit toujours lisible.
-*/
-function drawAngleFigure(vertex, sideA, sideB, angleDeg, {W=300,H=200,colorV='#c0392b',colorS='#1a6fa0'}={}){
-    // Sommet positionné pour laisser de la place aux labels
-    const vx=60, vy=H-30;
-    const len=W-90; // longueur des côtés
+/* ================= Mode 3 : nature (signaux) ================= */
+const NAT=[['nul','Nul','0°'],['aigu','Aigu','entre 0° et 90°'],['droit','Droit','90°'],['obtus','Obtus','entre 90° et 180°'],['plat','Plat','180°']];
+function qNature(lv){
+  const type = pick(lv===0?['aigu','droit','obtus','aigu','obtus']:['nul','aigu','droit','obtus','plat']);
+  const deg = type==='nul'?0: type==='aigu'?rnd(15,78): type==='droit'?90: type==='obtus'?rnd(102,165):180;
+  const byText = lv===2 && Math.random()<.5;
+  const tDeg = byText ? (type==='aigu'?rnd(1,89): type==='obtus'?rnd(91,179): deg) : deg;
+  const names=letters(3);
+  const base = lv===0 ? rf(-10,20) : rf(0,360);
+  let sel=null;
+  const q={kind:'nature', lv, key:'t'+type+tDeg+byText,
+    bubble: byText ? `Message radio : « L'angle ${ang(names[1]+names[0]+names[2])} mesure <b>${tDeg}°</b>. » Quelle est sa nature ?` : `Quel signal le phare envoie-t-il ? Donne la <b>nature</b> de l'angle ${ang(names[1]+names[0]+names[2])}.`,
+    recap: byText?`Angle de ${tDeg}°`:`Nature de l'angle dessiné`,
+    render(host){
+      let fig;
+      if(byText) fig=`<div class="telegram">📻 ··· —— ···<b>${tDeg}°</b></div>`;
+      else {
+        const dirs=[base, base+tDeg], V=placeV(type==='plat'?[base,base+180]:dirs,110);
+        let s=''; const A=pt(V,dirs[0],100), B=pt(V,dirs[1],type==='nul'?70:100);
+        if(tDeg>0) s+=wedge(V,dirs[0],dirs[1],tDeg===180?60:120);
+        s+=mark(V,dirs[0],dirs[1]);
+        dirs.forEach(a=>{ const E=rayEnd(V,a); s+=`<line class="ray" x1="${r1(V.x)}" y1="${r1(V.y)}" x2="${r1(E.x)}" y2="${r1(E.y)}"/>`; });
+        s+=buoy(A,names[1],V,0)+buoy(B,names[2],V,1)+`<circle class="vtx" cx="${r1(V.x)}" cy="${r1(V.y)}" r="8"/>`+vLabel(V,type==='nul'?[base]:dirs,names[0]);
+        fig=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="angle">${s}</svg></div>`;
+      }
+      host.innerHTML=fig+`<div class="choices" id="chs">${NAT.map(([k,t,d])=>`<button class="ch" data-k="${k}">${t}<small>${d}</small></button>`).join('')}</div>`;
+      $$('#chs .ch').forEach(b=>b.onclick=()=>{ if(locked) return; sel=b.dataset.k; $$('#chs .ch').forEach(x=>x.classList.toggle('sel',x===b)); }); },
+    check(){ if(!sel) return {invalid:'Choisis une nature.'};
+      const ok=sel===type, R={nul:'les deux côtés sont confondus : 0°',aigu:`il est plus petit qu'un angle droit${byText?` (0° < ${tDeg}° < 90°)`:''}`,droit:'il mesure exactement 90° (petit carré)',obtus:`il est plus grand qu'un angle droit mais plus petit qu'un angle plat${byText?` (90° < ${tDeg}° < 180°)`:''}`,plat:'ses deux côtés forment une droite : 180°'};
+      const label=NAT.find(n=>n[0]===type)[1].toLowerCase(), gl=NAT.find(n=>n[0]===sel)[1].toLowerCase();
+      return {ok, msg: ok?`Angle ${label} : ${R[type]}.`:'', diag:`Un angle ${gl} mesure ${NAT.find(n=>n[0]===sel)[2]}. Or ici, ${R[type]}.`, steps:[`Ici, ${R[type]}.`,`C'est un angle <b>${label}</b>.`], given:gl, expected:label}; },
+    aid:()=>`Compare avec un angle droit (le coin d'une feuille) : plus fermé → <b>aigu</b> ; plus ouvert → <b>obtus</b>. Côtés confondus → <b>nul</b> ; côtés alignés de part et d'autre → <b>plat</b>.`,
+    reveal(){ $$('#chs .ch').forEach(x=>{ x.classList.remove('sel'); if(x.dataset.k===type) x.classList.add('ok'); else if(x.dataset.k===sel) x.classList.add('ko'); }); },
+    autoset(good){ sel = good?type:(type==='aigu'?'obtus':'aigu'); }
+  };
+  return q;
+}
 
-    // Côté A : horizontal
-    const ax=vx+len, ay=vy;
+/* ================= Modes & accueil ================= */
+const MODES={
+  nom:{name:'Le registre de bord', sub:'Nommer un angle avec trois lettres', gen:qNom},
+  radar:{name:'Le radar', sub:'Construire et mesurer avec le rapporteur', gen:qRadar},
+  nature:{name:'Les signaux', sub:'Nul, aigu, droit, obtus ou plat ?', gen:qNature}
+};
+const ORDER=['nom','radar','nature'];
+const LV=['Mousse','Matelot','Capitaine'];
+const ICONS={
+  nom:`<circle cx="65" cy="65" r="60" fill="#0e2b25" stroke="#5fae95" stroke-width="3"/><path d="M40 92 L104 92 M40 92 L92 40" stroke="#8fe8c2" stroke-width="4" stroke-linecap="round"/><path d="M60 92 A20 20 0 0 0 54 78" fill="none" stroke="#ffd25e" stroke-width="3"/><circle cx="40" cy="92" r="6" fill="#ffd25e"/><text x="30" y="80" fill="#ff8a76" font-size="14" font-family="JetBrains Mono" font-weight="700">A</text><polyline points="52,30 66,22 80,30" fill="none" stroke="#ffd25e" stroke-width="2.5"/><text x="66" y="48" fill="#e7f1f6" font-size="13" text-anchor="middle" font-family="JetBrains Mono" font-weight="700">BAC</text>`,
+  radar:`<circle cx="65" cy="65" r="60" fill="#0e2b25" stroke="#5fae95" stroke-width="3"/><path d="M18 88 A47 47 0 0 1 112 88 Z" fill="#174238" stroke="#8fe8c2" stroke-width="2"/>${range(19).map(i=>{const a=i*10*RAD;return `<line x1="${65+47*Math.cos(a)}" y1="${88-47*Math.sin(a)}" x2="${65+40*Math.cos(a)}" y2="${88-40*Math.sin(a)}" stroke="#8fe8c2" stroke-width="1.2"/>`;}).join('')}<line x1="65" y1="88" x2="112" y2="88" stroke="#ffd25e" stroke-width="3.5"/><line x1="65" y1="88" x2="${65+50*Math.cos(55*RAD)}" y2="${88-50*Math.sin(55*RAD)}" stroke="#ff6b55" stroke-width="3.5"/><circle cx="65" cy="88" r="4" fill="#ffd25e"/>`,
+  nature:`<circle cx="65" cy="65" r="60" fill="#0e2b25" stroke="#5fae95" stroke-width="3"/><path d="M30 80 L60 80 L42 52 Z" fill="#ffd25e" opacity=".8"/><rect x="66" y="52" width="28" height="28" fill="none" stroke="#8fe8c2" stroke-width="3"/><path d="M28 98 H102" stroke="#ff8a76" stroke-width="3.5"/><circle cx="65" cy="98" r="4" fill="#ffd25e"/>`
+};
+const bestOf=m=>Number(store(FILE+'-best-'+m)||0);
+function paintHome(){
+  $('#scopes').innerHTML=ORDER.map(m=>{ const b=bestOf(m); return `<button class="scope" data-mode="${m}"><svg viewBox="0 0 130 130" aria-hidden="true">${ICONS[m]}</svg><span><b>${MODES[m].name}</b><br><small>${MODES[m].sub}</small><span class="lights" aria-label="Record : ${b} sur 3">${[0,1,2].map(i=>`<i class="${i<b?'on':''}"></i>`).join('')}</span></span></button>`; }).join('');
+  $$('.scope').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+  const tot=ORDER.reduce((s,m)=>s+bestOf(m),0), max=9;
+  const ranks=[[0,'Mousse du phare','⚓'],[3,'Matelot','🧭'],[6,'Second','🔭'],[9,'Capitaine des angles','👨‍✈️']];
+  const r=ranks.filter(x=>tot>=x[0]).pop(), nx=ranks.find(x=>x[0]>tot);
+  $('#rank').innerHTML=`<span class="ic">${r[2]}</span><div class="rt"><b>${r[1]}</b><small>${tot} feu${tot>1?'x':''} allumé${tot>1?'s':''} sur ${max}${nx?` · encore ${nx[0]-tot} pour devenir « ${nx[1]} »`:' · le grade maximum !'}</small><div class="bar"><i style="width:${Math.round(tot/max*100)}%"></i></div></div>`;
+}
 
-    // Côté B
-    const rad=angleDeg*Math.PI/180;
-    const bx=vx+len*Math.cos(rad);
-    const by=vy-len*Math.sin(rad);
-
-    // Arc de l'angle (rayon 40)
-    const arcR=40;
-    let arcPath='';
-    let rightMark='';
-
-    if(angleDeg===0){
-        // Pas d'arc pour angle nul
-        arcPath='';
-    } else if(Math.abs(angleDeg-90)<0.5){
-        // Carré pour angle droit (pas d'arc)
-        const sq=20;
-        rightMark=`<rect x="${vx}" y="${vy-sq}" width="${sq}" height="${sq}" fill="rgba(184,92,11,0.10)" stroke="var(--orange)" stroke-width="1.8" fill-rule="evenodd"/>`;
-    } else {
-        const ax2=vx+arcR, ay2=vy;
-        const bx2=vx+arcR*Math.cos(rad), by2=vy-arcR*Math.sin(rad);
-        const large=angleDeg>180?1:0;
-        arcPath=`<path d="M ${ax2.toFixed(2)} ${ay2.toFixed(2)} A ${arcR} ${arcR} 0 ${large} 0 ${bx2.toFixed(2)} ${by2.toFixed(2)}"
-            stroke="var(--orange)" stroke-width="2" fill="rgba(184,92,11,0.09)"/>`;
+/* ================= Moteur ================= */
+let S=null, cur=null, locked=false;
+function show(id){
+  ['home','play','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));
+  $('#backBtn').classList.toggle('hidden',id==='home');
+  if(id==='home'){ $('#topTitle').innerHTML='Le Phare des angles<small>6ème · Les angles</small>'; paintHome(); }
+  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+function start(mode){
+  const N=8;
+  const plan=range(N).map(i=>({k:mode, lv:i<3?0:i<6?1:2}));
+  S={mode,N,i:0,plan,results:[],streak:0,best:0,keys:new Set()};
+  $('#segs').innerHTML=range(N).map(i=>`<i class="seg">${i+1}</i>`).join('');
+  $('#streak').textContent='';
+  $('#topTitle').innerHTML=MODES[mode].name+'<small>6ème · Les angles</small>';
+  show('play'); ask();
+}
+function ask(){
+  const p=S.plan[S.i]; let q,g=0;
+  do{ q=MODES[p.k].gen(p.lv); g++; }while(S.keys.has(q.key)&&g<15);
+  S.keys.add(q.key); cur=q; cur.tries=0; cur.helped=false; locked=false;
+  $$('.seg').forEach((s,k)=>s.classList.toggle('cur',k===S.i));
+  $('#qnum').textContent=`Mission ${S.i+1} / ${S.N}`;
+  $('#qlvl').textContent=LV[q.lv]; $('#qlvl').className='lvl l'+q.lv;
+  $('#bubble').innerHTML=q.bubble;
+  $('#fbZone').innerHTML=''; $('#helpZone').innerHTML=''; $('#hintline').textContent='';
+  $('#actZone').classList.remove('hidden');
+  q.render($('#work'));
+  const first=$('#work input'); if(first && !matchMedia('(pointer:coarse)').matches) setTimeout(()=>first.focus({preventScroll:true}),80);
+}
+function submit(){
+  if(locked||!cur) return;
+  const r=cur.check();
+  if(r.invalid){ const h=$('#hintline'); h.textContent=r.invalid; h.classList.remove('wiggle'); void h.offsetWidth; h.classList.add('wiggle'); return; }
+  $('#hintline').textContent='';
+  if(r.ok){
+    const st=cur.tries===0?'ok':'ok2'; record(st,r);
+    $('#fbZone').innerHTML=`<div class="fb ok" role="status"><div class="fbh"><span class="ic">✓</span>${pick(['Cap tenu !','Message reçu !','Bien joué, moussaillon !','Exact !','Signal parfait !'])}${st==='ok2'?' (au 2ᵉ essai)':''}</div>${r.msg?`<div>${r.msg}</div>`:''}<button class="go next" id="nextBtn">${S.i===S.N-1?'Voir le journal de bord':'Mission suivante →'}</button></div>`;
+    burst();
+  } else {
+    cur.tries++;
+    if(cur.tries===1){
+      $('#fbZone').innerHTML=`<div class="fb soft" role="status"><div class="fbh"><span class="ic">!</span>Attention, on dévie du cap…</div>${r.diag?`<div>${r.diag}</div>`:''}<div style="color:var(--ink2);margin-top:4px">Corrige puis valide à nouveau.</div></div>`;
+      $('#fbZone').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'}); return;
     }
-
-    // Label B : positionner en bout du côté B, décalé perpendiculairement
-    const labelOffset=16;
-    // Normale à la direction de B
-    const bLx=(bx+labelOffset*Math.cos(rad+Math.PI/2)).toFixed(1);
-    const bLy=(by-labelOffset*Math.sin(rad+Math.PI/2)+5).toFixed(1);
-    // Si ça dépasse en haut, on met juste au-dessus
-    const bLyFinal=by<20?'12':bLy;
-
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"
-        style="width:${W}px;height:${H}px;max-width:100%;overflow:visible;">
-  <!-- Côté A -->
-  <line x1="${vx}" y1="${vy}" x2="${ax}" y2="${ay}"
-        stroke="${colorS}" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- Côté B -->
-  ${angleDeg===0?'':`<line x1="${vx}" y1="${vy}" x2="${bx.toFixed(2)}" y2="${by.toFixed(2)}"
-        stroke="${colorS}" stroke-width="2.5" stroke-linecap="round"/>`}
-  ${arcPath}
-  ${rightMark}
-  <!-- Sommet -->
-  <circle cx="${vx}" cy="${vy}" r="5" fill="${colorV}"/>
-  <!-- Bouts des côtés -->
-  <circle cx="${ax}" cy="${ay}" r="3.5" fill="${colorS}"/>
-  ${angleDeg===0?'':`<circle cx="${bx.toFixed(2)}" cy="${by.toFixed(2)}" r="3.5" fill="${colorS}"/>`}
-  <!-- Label sommet -->
-  <text x="${vx-14}" y="${vy+16}" font-family="DM Sans,sans-serif" font-size="15"
-        fill="${colorV}" font-weight="700">${vertex}</text>
-  <!-- Label sideA -->
-  <text x="${ax+8}" y="${ay+6}" font-family="DM Sans,sans-serif" font-size="15"
-        fill="${colorS}" font-weight="700">${sideA}</text>
-  <!-- Label sideB -->
-  ${angleDeg===0
-    ? `<text x="${ax+8}" y="${ay-16}" font-family="DM Sans,sans-serif" font-size="15" fill="${colorS}" font-weight="700">${sideB}</text>`
-    : `<text x="${bLx}" y="${bLyFinal}" font-family="DM Sans,sans-serif" font-size="15" fill="${colorS}" font-weight="700">${sideB}</text>`}
-</svg>`;
+    record('ko',r); cur.reveal&&cur.reveal();
+    $('#fbZone').innerHTML=`<div class="fb ko" role="status"><div class="fbh"><span class="ic">✗</span>Voici le bon cap.</div>${r.steps?`<ul class="steps">${r.steps.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}<button class="go next" id="nextBtn">${S.i===S.N-1?'Voir le journal de bord':'Mission suivante →'}</button></div>`;
+  }
+  locked=true; $('#actZone').classList.add('hidden'); $('#nextBtn').onclick=next;
+  setTimeout(()=>{ const nb=$('#nextBtn'); if(!nb) return; nb.focus({preventScroll:true}); $('#fbZone').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'}); },60);
 }
-
-/* ============================================================
-   NIVEAU 1 : NOMMER UN ANGLE
-   ============================================================ */
-const ANGLE_CONFIGS=[
-    {vertex:'A',sideA:'B',sideB:'C',angleDeg:50},
-    {vertex:'O',sideA:'M',sideB:'N',angleDeg:75},
-    {vertex:'P',sideA:'T',sideB:'L',angleDeg:35},
-    {vertex:'S',sideA:'R',sideB:'U',angleDeg:110},
-    {vertex:'E',sideA:'F',sideB:'G',angleDeg:90},
-    {vertex:'K',sideA:'J',sideB:'H',angleDeg:130},
-    {vertex:'M',sideA:'A',sideB:'B',angleDeg:60},
-    {vertex:'C',sideA:'D',sideB:'E',angleDeg:45},
-    {vertex:'R',sideA:'S',sideB:'T',angleDeg:120},
-    {vertex:'V',sideA:'W',sideB:'X',angleDeg:25},
-    {vertex:'N',sideA:'P',sideB:'Q',angleDeg:80},
-    {vertex:'Z',sideA:'Y',sideB:'X',angleDeg:155},
-];
-
-GENERATORS.nommer=function(){
-    return {...ANGLE_CONFIGS[rnd(0,ANGLE_CONFIGS.length-1)]};
-};
-
-/* ── Widget saisie : un seul champ canvas qui affiche les lettres + chapeau ── */
-function buildAngleInputWidget(q){
-    /*
-      Principe : un <canvas> affiche les 3 lettres avec le chapeau dessiné
-      par-dessus la lettre du milieu. Un <input> invisible superposé capte
-      la frappe. Pas de doublon : l'input réel est rendu invisible (opacity:0)
-      et le canvas est l'unique rendu visuel.
-    */
-    const wrap=document.createElement('div');
-    wrap.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;margin:22px 0;';
-
-    // Instruction
-    const instr=document.createElement('div');
-    instr.style.cssText='font-size:0.82em;color:var(--text-light);';
-    instr.textContent='Saisis les 3 lettres — le chapeau apparaît sur le sommet (lettre du milieu)';
-    wrap.appendChild(instr);
-
-    // Conteneur canvas + input superposé
-    const holder=document.createElement('div');
-    holder.style.cssText='position:relative;cursor:text;';
-
-    // Canvas de rendu
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    const CW=220, CH=80; // taille logique en px CSS
-    const canvas=document.createElement('canvas');
-    canvas.width=CW*dpr; canvas.height=CH*dpr;
-    canvas.style.cssText=`width:${CW}px;height:${CH}px;display:block;border-radius:14px;`;
-    holder.appendChild(canvas);
-
-    // Input invisible par-dessus (capte la frappe)
-    const inp=document.createElement('input');
-    inp.type='text'; inp.maxLength=3;
-    inp.autocomplete='off'; inp.autocorrect='off'; inp.autocapitalize='characters'; inp.spellcheck=false;
-    inp.style.cssText=`position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text;font-size:16px;border:none;outline:none;background:transparent;`;
-    holder.appendChild(inp);
-    wrap.appendChild(holder);
-
-    const ctx=canvas.getContext('2d');
-    ctx.scale(dpr,dpr);
-
-    // Couleurs et état
-    let borderColor='#9b72cf'; // purple par défaut
-    let borderStyle='dashed';
-    let bgColor='#ffffff';
-    let stateVal='idle';
-
-    const FONT_SIZE=34; // taille des lettres
-    const LETTER_Y=CH-10; // baseline des lettres
-    // Marges horizontales pour centrer les 3 lettres avec espacement naturel
-    const PAD=18; // marge gauche/droite
-    const USABLE=CW-PAD*2;
-    // Positions X des 3 lettres : réparties uniformément
-    const XS=[PAD+USABLE*0.15, CW/2, PAD+USABLE*0.85];
-
-    function drawField(val){
-        ctx.clearRect(0,0,CW,CH);
-
-        /* ── Fond + bordure ── */
-        ctx.save();
-        roundRect(ctx,2,2,CW-4,CH-4,12);
-        ctx.fillStyle=bgColor; ctx.fill();
-        ctx.strokeStyle=borderColor; ctx.lineWidth=3;
-        ctx.setLineDash(borderStyle==='dashed'?[6,4]:[]);
-        ctx.stroke();
-        ctx.restore();
-
-        /* ── Les 3 lettres ── */
-        ctx.font=`700 ${FONT_SIZE}px 'JetBrains Mono',monospace`;
-        ctx.textBaseline='alphabetic';
-
-        // Lettre 1 — côté (bleue)
-        if(val[0]){
-            ctx.save(); ctx.fillStyle='#1a6fa0';
-            ctx.textAlign='center';
-            ctx.fillText(val[0], XS[0], LETTER_Y);
-            ctx.restore();
-        }
-        // Lettre 2 — sommet (rouge)
-        if(val[1]){
-            ctx.save(); ctx.fillStyle='#c0392b';
-            ctx.textAlign='center';
-            ctx.fillText(val[1], XS[1], LETTER_Y);
-            ctx.restore();
-        }
-        // Lettre 3 — côté (bleue)
-        if(val[2]){
-            ctx.save(); ctx.fillStyle='#1a6fa0';
-            ctx.textAlign='center';
-            ctx.fillText(val[2], XS[2], LETTER_Y);
-            ctx.restore();
-        }
-
-        /* ── Underscores pour les lettres manquantes ── */
-        for(let i=val.length;i<3;i++){
-            ctx.save();
-            ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=2; ctx.setLineDash([]);
-            const ux=XS[i], uy=LETTER_Y+3;
-            ctx.beginPath(); ctx.moveTo(ux-12,uy); ctx.lineTo(ux+12,uy);
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        /* ── Chapeau large sur les 3 lettres (style widehat LaTeX) ──
-           Le chapeau s'étend de la lettre 1 à la lettre 3.
-           Forme : deux segments qui se rejoignent en pointe au-dessus du centre.
-           Extrémités légèrement relevées (petites pattes) comme un vrai widehat.
-        */
-        if(val.length===3){
-            // Coordonnées du chapeau
-            const hatY_tip  = 8;   // pointe du chapeau (haut)
-            const hatY_ends = 20;  // hauteur des extrémités
-            const hatY_feet = 17;  // petite patte aux extrémités (légèrement au-dessus de ends)
-            const margin=6;        // débordement de chaque côté par rapport aux lettres extrêmes
-            const xLeft  = XS[0]-margin;
-            const xRight = XS[2]+margin;
-            const xMid   = CW/2;
-            // Petites pattes verticales aux extrémités (comme le vrai widehat)
-            const footLen=5;
-
-            ctx.save();
-            ctx.strokeStyle='#1a6fa0'; // bleu foncé, neutre
-            ctx.lineWidth=2.4;
-            ctx.lineCap='round'; ctx.lineJoin='round';
-            ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.moveTo(xLeft,  hatY_ends);
-            ctx.lineTo(xMid,   hatY_tip);
-            ctx.lineTo(xRight, hatY_ends);
-            ctx.stroke();
-            ctx.restore();
-        } else if(val.length===2){
-            /* Chapeau partiel : couvre lettres 1+2, pointe au centre provisoire */
-            const hatY_tip=10, hatY_ends=21, footLen=4;
-            const xLeft=XS[0]-6, xRight=XS[1]+6, xMid=(XS[0]+XS[1])/2;
-            ctx.save();
-            ctx.strokeStyle='rgba(26,111,160,0.5)';
-            ctx.lineWidth=2; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.moveTo(xLeft, hatY_ends);
-            ctx.lineTo(xMid,  hatY_tip);
-            ctx.lineTo(xRight, hatY_ends);
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        /* ── Curseur clignotant ── */
-        if(val.length<3 && document.activeElement===inp){
-            const curX = val.length===0 ? XS[0] : val.length===1 ? XS[1] : XS[2];
-            ctx.save();
-            ctx.strokeStyle='#64748b'; ctx.lineWidth=1.5; ctx.setLineDash([]);
-            ctx.beginPath();
-            ctx.moveTo(curX+16, CH*0.3);
-            ctx.lineTo(curX+16, CH*0.88);
-            ctx.stroke();
-            ctx.restore();
-        }
-    }
-
-    function roundRect(ctx,x,y,w,h,r){
-        ctx.beginPath();
-        ctx.moveTo(x+r,y);
-        ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
-        ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
-        ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
-        ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r);
-        ctx.closePath();
-    }
-
-    // Curseur clignotant
-    let cursorInterval=null;
-    inp.addEventListener('focus',()=>{
-        borderColor='#1a6fa0'; borderStyle='solid'; drawField(inp.value.toUpperCase());
-        cursorInterval=setInterval(()=>drawField(inp.value.toUpperCase()),500);
-    });
-    inp.addEventListener('blur',()=>{
-        if(stateVal==='idle'){ borderColor='#9b72cf'; borderStyle='dashed'; }
-        clearInterval(cursorInterval); drawField(inp.value.toUpperCase());
-    });
-
-    inp.addEventListener('input',function(){
-        const val=this.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
-        this.value=val;
-        drawField(val);
-    });
-
-    // Clic sur canvas → focus input
-    canvas.addEventListener('click',()=>inp.focus());
-
-    // Méthodes publiques
-    wrap._getValue=()=>inp.value.toUpperCase().trim();
-    wrap._setState=(s)=>{
-        stateVal=s;
-        if(s==='ok'){  borderColor='#1b7a40'; borderStyle='solid'; bgColor='rgba(27,122,64,0.08)'; }
-        if(s==='err'){ borderColor='#c0392b'; borderStyle='solid'; bgColor='rgba(192,57,43,0.06)'; }
-        drawField(inp.value.toUpperCase());
-    };
-    wrap._focus=()=>{ setTimeout(()=>inp.focus(),60); };
-
-    // Dessin initial
-    drawField('');
-    return wrap;
+function record(st,r){
+  S.results.push({kind:cur.kind,recap:cur.recap,st,given:r.given,expected:r.expected,helped:cur.helped});
+  const seg=$$('.seg')[S.i]; seg.classList.remove('cur'); seg.classList.add(st);
+  S.streak=st==='ok'?S.streak+1:0; S.best=Math.max(S.best,S.streak);
+  const sk=$('#streak'); sk.textContent=S.streak>=2?'💡 ×'+S.streak:'';
+  if(S.streak>=2){ sk.classList.remove('pop'); void sk.offsetWidth; sk.classList.add('pop'); }
+  if(S.streak===3||S.streak===5||S.streak===8) toast(S.streak===3?'Série de 3 ! Le phare brille 💡':S.streak===5?'Série de 5 ! Vent dans le dos ⛵':'8 sur 8 ! Capitaine des angles 👨‍✈️');
 }
-
-let _angleWidget=null;
-
-RENDERERS.nommer=function(q,box){
-    const svgHtml=drawAngleFigure(q.vertex,q.sideA,q.sideB,q.angleDeg,{W:300,H:180});
-    box.innerHTML=`
-        ${hint(`Un angle se nomme avec <strong>3 lettres</strong>. La lettre du <strong style="color:var(--red)">sommet</strong> est toujours <strong>au milieu</strong>. Exemple : pour un angle de sommet A entre les côtés [AB) et [AC), on écrit B̂AC.`)}
-        <p class="q-prompt">Nomme l'angle ci-dessous :<br>
-        <span style="font-size:0.82em;font-weight:400;color:var(--text-light)">(le sommet est le point rouge — deux noms sont acceptés)</span></p>
-        <div class="angle-canvas-wrap">${svgHtml}</div>
-    `;
-    _angleWidget=buildAngleInputWidget(q);
-    box.appendChild(_angleWidget);
-    _angleWidget._focus();
-};
-
-CHECKERS.nommer=function(q){
-    const val=_angleWidget._getValue();
-    const ok1=q.sideA+q.vertex+q.sideB;
-    const ok2=q.sideB+q.vertex+q.sideA;
-    const ok=val===ok1||val===ok2;
-    _angleWidget._setState(ok?'ok':'err');
-    if(ok) return {ok:true, msg:`Bravo ! L'angle se note ${renderAngleName(ok1)} ou ${renderAngleName(ok2)}. Le sommet <strong style="color:var(--red)">${q.vertex}</strong> est bien au milieu !`};
-    if(val.length!==3) return {ok:false, msg:`Il faut exactement 3 lettres. La réponse était ${renderAngleName(ok1)} ou ${renderAngleName(ok2)}.`};
-    if(val[1]!==q.vertex) return {ok:false, msg:`Le sommet <strong style="color:var(--red)">${q.vertex}</strong> doit être <strong>au milieu</strong> ! La réponse : ${renderAngleName(ok1)} ou ${renderAngleName(ok2)}.`};
-    return {ok:false, msg:`Pas tout à fait. La réponse était ${renderAngleName(ok1)} ou ${renderAngleName(ok2)}.`};
-};
-
-/* ============================================================
-   NIVEAU 2 : RAPPORTEUR INTERACTIF
-   ============================================================ */
-let protoAngle=45, protoTarget=0, protoDragging=false;
-let _protoCx, _protoBaseY, _protoR, _protoCssW, _protoCssH;
-
-function getNature(d){
-    if(d===0)   return {text:'Nul',   bg:'#f1f5f9',             color:'#64748b'};
-    if(d<90)    return {text:'Aigu',  bg:'var(--blue-pale)',    color:'var(--blue)'};
-    if(d===90)  return {text:'Droit', bg:'var(--green-pale)',   color:'var(--green)'};
-    if(d<180)   return {text:'Obtus', bg:'var(--purple-pale)',  color:'var(--purple)'};
-    return              {text:'Plat',  bg:'var(--red-pale)',     color:'var(--red)'};
+function next(){ if(!locked) return; S.i++; if(S.i>=S.N) return finish(); ask(); $('.card').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}); }
+$('#goBtn').onclick=submit;
+$('#helpBtn').onclick=()=>{ if(locked||!cur) return; cur.helped=true; $('#helpZone').innerHTML=`<div class="help">🔦 ${cur.aid()}</div>`; };
+document.addEventListener('keydown',e=>{ if($('#play').classList.contains('hidden')||$('#modalZone').innerHTML) return; if(e.key==='Enter'){ if(e.target.closest&&e.target.closest('button')) return; e.preventDefault(); locked?next():submit(); } });
+function finish(){
+  const R=S.results, ok=R.filter(r=>r.st==='ok').length, ok2=R.filter(r=>r.st==='ok2').length;
+  const p=(ok+ok2)/S.N, nC=p>=.9?3:p>=.7?2:p>=.45?1:0;
+  show('end');
+  $('#rsub').textContent=MODES[S.mode].name+' · '+S.N+' missions';
+  $$('.beacon').forEach((c,k)=>{ c.classList.remove('on'); setTimeout(()=>{ if(k<nC) c.classList.add('on'); },300+k*300); });
+  $('#endMsg').textContent=['Mer agitée ! Relis le manuel du gardien et utilise le coup de pouce.','On garde le cap : relis les corrections ci-dessous, puis repars.','Belle traversée ! Encore un effort pour allumer les trois feux.','Traversée parfaite : les trois feux du phare sont allumés !'][nC]+(S.best>=3?` Meilleure série : ${S.best}.`:'');
+  $('#recap').innerHTML=R.map((r,i)=>`<li><div class="l1"><span class="n">N°${i+1}</span><span class="w">${r.recap}${r.helped?' 🔦':''}</span><span class="m ${r.st}">${r.st==='ko'?'✗':'✓'}</span></div>${r.st==='ko'?`<div class="l2">Attendu : ${r.expected} · toi : ${r.given}</div>`:r.st==='ok2'?`<div class="l2">Réussi au 2ᵉ essai</div>`:''}</li>`).join('');
+  $('#rtot').textContent=`${ok+ok2} / ${S.N}`;
+  if(nC>bestOf(S.mode)) store(FILE+'-best-'+S.mode,String(nC));
+  if(nC>=2) setTimeout(confetti,400);
 }
-
-GENERATORS.rapporteur=function(){
-    const pool=[30,45,55,60,70,75,90,105,115,120,135,150,25,140];
-    return {target:shuffle(pool)[0]};
-};
-
-RENDERERS.rapporteur=function(q,box){
-    protoTarget=q.target;
-    protoAngle=rnd(15,165);
-    const nat=getNature(q.target);
-    box.innerHTML=`
-        ${hint('Place le côté mobile (point violet) sur la graduation cible. La <strong>ligne de foi</strong> est alignée sur le côté horizontal. Lis la valeur sur la <strong>graduation extérieure</strong> du rapporteur !')}
-        <div class="proto-target">
-            Construis un angle de <span class="target-val">${q.target}°</span>
-            <span style="margin-left:8px;padding:3px 10px;border-radius:20px;font-size:0.82em;background:${nat.bg};color:${nat.color};font-weight:700">${nat.text}</span>
-            <div class="proto-tolerance">Tolérance : ± 3°</div>
-        </div>
-        <div class="proto-controls">
-            <label for="protoSlider">Angle :</label>
-            <input type="range" id="protoSlider" min="0" max="180" value="${protoAngle}" step="1">
-            <span class="proto-display" id="protoDisplay">${protoAngle}°</span>
-            <span class="proto-nature" id="protoNature"></span>
-        </div>
-        <div class="proto-canvas-wrap">
-            <canvas id="protoCanvas"></canvas>
-        </div>
-        <div class="proto-hint">💡 Fais glisser le curseur, ou clique/touche directement sur le rapporteur !</div>
-    `;
-    initProtractor(q);
-};
-
-function initProtractor(q){
-    const canvas=document.getElementById('protoCanvas');
-    const ctx=canvas.getContext('2d');
-    const slider=document.getElementById('protoSlider');
-    const display=document.getElementById('protoDisplay');
-    const natureEl=document.getElementById('protoNature');
-
-    /* Dimensions responsives */
-    const maxW=Math.min(560, window.innerWidth-60);
-    const cssW=maxW, cssH=Math.round(maxW*0.62);
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    canvas.width=cssW*dpr; canvas.height=cssH*dpr;
-    canvas.style.width=cssW+'px'; canvas.style.height=cssH+'px';
-    ctx.scale(dpr,dpr);
-
-    /* Géométrie du rapporteur */
-    const cx=cssW/2;
-    const baseY=cssH*0.68;
-    const R=Math.round(cssW*0.40);
-    _protoCx=cx; _protoBaseY=baseY; _protoR=R; _protoCssW=cssW; _protoCssH=cssH;
-
-    function drawProto(deg){
-        ctx.clearRect(0,0,cssW,cssH);
-
-        /* ── Demi-disque du rapporteur ── */
-        ctx.beginPath();
-        ctx.arc(cx,baseY,R,Math.PI,0,false);
-        ctx.closePath();
-        ctx.fillStyle='rgba(219,234,254,0.45)';
-        ctx.fill();
-        // Bord extérieur
-        ctx.beginPath();
-        ctx.arc(cx,baseY,R,Math.PI,0,false);
-        ctx.strokeStyle='#1a6fa0'; ctx.lineWidth=2.5; ctx.stroke();
-        // Ligne de base
-        ctx.beginPath();
-        ctx.moveTo(cx-R,baseY); ctx.lineTo(cx+R,baseY);
-        ctx.strokeStyle='#1a6fa0'; ctx.lineWidth=2; ctx.stroke();
-
-        /*
-         ── Double graduation comme un vrai rapporteur ──
-         Graduation EXTÉRIEURE : 0° à droite → 180° à gauche  (sens direct de lecture, côté droit = 0)
-         Graduation INTÉRIEURE : 0° à gauche → 180° à droite  (sens inverse, côté gauche = 0)
-         Chaque graduation d° se place sur le cercle à l'angle (180-d)*π/180 depuis l'axe +x.
-         Les ticks extérieurs partent du bord vers l'intérieur.
-         Les labels extérieurs (graduation 1) sont proches du bord.
-         Les labels intérieurs (graduation 2) sont un peu plus à l'intérieur.
-        */
-        const Rout=R;          // bord extérieur
-        const Rin =R*0.72;    // limite intérieure des ticks
-
-        for(let d=0;d<=180;d++){
-            // Position sur le demi-cercle : d° de la graduation extérieure
-            // angle trigonométrique depuis +x : (180-d)*π/180
-            const theta=(180-d)*Math.PI/180;
-            const cosT=Math.cos(theta), sinT=Math.sin(theta);
-            const x0=cx+Rout*cosT, y0=baseY-Rout*sinT;
-
-            const isMain=d%10===0, isMid=d%5===0;
-
-            // Ticks extérieurs (graduation 1 : 0→180 de droite à gauche)
-            const tOuter=isMain?18:isMid?11:5;
-            const x1=cx+(Rout-tOuter)*cosT, y1=baseY-(Rout-tOuter)*sinT;
-            ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
-            ctx.strokeStyle=isMain?'#1e40af':'#93c5fd';
-            ctx.lineWidth=isMain?1.8:isMid?1.1:0.6;
-            ctx.setLineDash([]);
-            ctx.stroke();
-
-            // Ticks intérieurs (graduation 2 : 0→180 de gauche à droite, donc valeur = 180-d)
-            const tInner=isMain?14:isMid?9:4;
-            const x2=cx+(Rin+tInner)*cosT, y2=baseY-(Rin+tInner)*sinT;
-            const xIn=cx+Rin*cosT, yIn=baseY-Rin*sinT;
-            ctx.beginPath(); ctx.moveTo(xIn,yIn); ctx.lineTo(x2,y2);
-            ctx.strokeStyle=isMain?'#6b21a8':'#c4b5fd';
-            ctx.lineWidth=isMain?1.4:isMid?0.9:0.5;
-            ctx.stroke();
-
-            // Labels graduation extérieure (0→180, droite→gauche) — proches du bord
-            if(isMain){
-                const lDist=Rout-27;
-                const lx=cx+lDist*cosT, ly=baseY-lDist*sinT;
-                ctx.save();
-                ctx.font=`600 ${d===0||d===180?10:8.5}px "DM Sans",sans-serif`;
-                ctx.fillStyle='#1e3a8a';
-                ctx.textAlign='center'; ctx.textBaseline='middle';
-                ctx.fillText(String(d),lx,ly);
-                ctx.restore();
-            }
-
-            // Labels graduation intérieure (0→180, gauche→droite) = valeur 180-d
-            if(isMain){
-                const d2=180-d; // valeur affichée sur la graduation intérieure
-                const lDist2=Rin+28;
-                const lx2=cx+lDist2*cosT, ly2=baseY-lDist2*sinT;
-                ctx.save();
-                ctx.font=`500 ${d2===0||d2===180?10:8}px "DM Sans",sans-serif`;
-                ctx.fillStyle='#6b21a8';
-                ctx.textAlign='center'; ctx.textBaseline='middle';
-                ctx.fillText(String(d2),lx2,ly2);
-                ctx.restore();
-            }
-        }
-
-        /* ── Point central ── */
-        ctx.beginPath(); ctx.arc(cx,baseY,5,0,Math.PI*2);
-        ctx.fillStyle='#c0392b'; ctx.fill();
-
-        /* ── L'angle tracé ── */
-        const angleRad=deg*Math.PI/180;
-        const sideColor='#6b3fa0';
-
-        // Arc de l'angle (remplissage)
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(cx,baseY);
-        ctx.arc(cx,baseY,55,0,-angleRad,true);
-        ctx.closePath();
-        ctx.fillStyle='rgba(107,63,160,0.15)';
-        ctx.fill();
-        ctx.restore();
-
-        // Arc stroke
-        if(deg>0&&deg<180){
-            ctx.beginPath();
-            ctx.arc(cx,baseY,55,0,-angleRad,true);
-            ctx.strokeStyle=sideColor; ctx.lineWidth=2.2; ctx.setLineDash([]); ctx.stroke();
-        }
-
-        // Côté fixe (horizontal, vers la droite)
-        ctx.beginPath();
-        ctx.moveTo(cx,baseY); ctx.lineTo(cx+R+26,baseY);
-        ctx.strokeStyle=sideColor; ctx.lineWidth=2.8; ctx.setLineDash([]); ctx.stroke();
-
-        // Côté mobile
-        const mobX=cx+(R+26)*Math.cos(angleRad);
-        const mobY=baseY-(R+26)*Math.sin(angleRad);
-        ctx.beginPath();
-        ctx.moveTo(cx,baseY); ctx.lineTo(mobX,mobY);
-        ctx.strokeStyle=sideColor; ctx.lineWidth=2.8; ctx.stroke();
-
-        // Point draggable sur le côté mobile
-        const dotR2=R*0.72;
-        const dotX=cx+dotR2*Math.cos(angleRad);
-        const dotY=baseY-dotR2*Math.sin(angleRad);
-        ctx.beginPath(); ctx.arc(dotX,dotY,9,0,Math.PI*2);
-        ctx.fillStyle=sideColor; ctx.fill();
-        ctx.beginPath(); ctx.arc(dotX,dotY,5,0,Math.PI*2);
-        ctx.fillStyle='rgba(255,255,255,0.75)'; ctx.fill();
-
-        // Repère sur le bord extérieur (graduation ext, angle courant)
-        const hlTheta=(180-deg)*Math.PI/180;
-        const hlX=cx+R*Math.cos(hlTheta), hlY=baseY-R*Math.sin(hlTheta);
-        ctx.beginPath(); ctx.arc(hlX,hlY,5,0,Math.PI*2);
-        ctx.fillStyle=sideColor; ctx.fill();
-
-        // Valeur de l'angle dans le secteur
-        if(deg>6&&deg<174){
-            const midRad=angleRad/2;
-            const lr=Math.min(68,R*0.36);
-            const lx=cx+lr*Math.cos(midRad), ly=baseY-lr*Math.sin(midRad);
-            ctx.save();
-            ctx.font=`700 13px "DM Sans",sans-serif`;
-            ctx.fillStyle=sideColor;
-            ctx.textAlign='center'; ctx.textBaseline='middle';
-            ctx.fillText(deg+'°',lx,ly);
-            ctx.restore();
-        }
-
-        // Labels O, A, B
-        ctx.save();
-        ctx.font='700 14px "DM Sans",sans-serif';
-        ctx.fillStyle='#c0392b'; ctx.textAlign='center';
-        ctx.fillText('O',cx,baseY+18);
-        ctx.fillStyle=sideColor; ctx.textAlign='left';
-        ctx.fillText('A',cx+R+32,baseY+6);
-        // B : au bout du côté mobile, décalé perpendiculairement
-        const bLx=mobX+14*Math.cos(angleRad);
-        const bLy=mobY-14*Math.sin(angleRad);
-        ctx.textAlign='center';
-        ctx.fillText('B',bLx,bLy);
-        ctx.restore();
-
-        // "ligne de foi"
-        ctx.save();
-        ctx.font='italic 9px "DM Sans",sans-serif';
-        ctx.fillStyle='rgba(26,111,160,0.55)';
-        ctx.textAlign='center';
-        ctx.fillText('ligne de foi',cx+R*0.45,baseY+16);
-        ctx.restore();
-
-        // Flèche cible sur le bord du rapporteur (vert)
-        const tTheta=(180-protoTarget)*Math.PI/180;
-        const tX=cx+(R+10)*Math.cos(tTheta), tY=baseY-(R+10)*Math.sin(tTheta);
-        ctx.save();
-        ctx.beginPath(); ctx.arc(tX,tY,5,0,Math.PI*2);
-        ctx.fillStyle='rgba(27,122,64,0.65)'; ctx.fill();
-        ctx.restore();
-    }
-
-    function updateProto(val){
-        protoAngle=Math.round(Math.max(0,Math.min(180,parseInt(val))));
-        slider.value=protoAngle;
-        display.textContent=protoAngle+'°';
-        const n=getNature(protoAngle);
-        natureEl.textContent=n.text;
-        natureEl.style.background=n.bg;
-        natureEl.style.color=n.color;
-        drawProto(protoAngle);
-    }
-
-    slider.addEventListener('input',function(){ updateProto(this.value); });
-
-    function angleFromEvent(e){
-        const rect=canvas.getBoundingClientRect();
-        let cx2,cy2;
-        if(e.touches){ cx2=e.touches[0].clientX; cy2=e.touches[0].clientY; }
-        else { cx2=e.clientX; cy2=e.clientY; }
-        const sx=cssW/rect.width, sy=cssH/rect.height;
-        const dx=(cx2-rect.left)*sx-_protoCx;
-        const dy=(cy2-rect.top)*sy-_protoBaseY;
-        if(dy>12) return null; // sous la ligne de base
-        let a=Math.atan2(-dy,dx)*180/Math.PI;
-        if(a<0) a+=360;
-        if(a>180) return null;
-        return Math.round(a);
-    }
-
-    canvas.addEventListener('mousedown',e=>{ protoDragging=true; const a=angleFromEvent(e); if(a!==null) updateProto(a); });
-    canvas.addEventListener('mousemove',e=>{ if(!protoDragging)return; const a=angleFromEvent(e); if(a!==null) updateProto(a); });
-    document.addEventListener('mouseup',()=>{ protoDragging=false; });
-    canvas.addEventListener('touchstart',e=>{ e.preventDefault(); protoDragging=true; const a=angleFromEvent(e); if(a!==null) updateProto(a); },{passive:false});
-    canvas.addEventListener('touchmove', e=>{ e.preventDefault(); if(!protoDragging)return; const a=angleFromEvent(e); if(a!==null) updateProto(a); },{passive:false});
-    canvas.addEventListener('touchend', ()=>{ protoDragging=false; });
-
-    updateProto(protoAngle);
+$('#backBtn').onclick=()=>show('home'); $('#otherBtn').onclick=()=>show('home'); $('#againBtn').onclick=()=>start(S.mode);
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2300); }
+function burst(){ if(reduce) return; const z=$('#fbZone').getBoundingClientRect(), x=z.left+30, y=z.top+28;
+  for(let i=0;i<10;i++){ const s=document.createElement('div'); s.style.cssText=`position:fixed;left:${x}px;top:${y}px;width:4px;height:16px;border-radius:3px;z-index:320;pointer-events:none;background:#ffd25e;box-shadow:0 0 6px #ffd25e`; document.body.appendChild(s);
+    const a=i/10*Math.PI*2, d=32+Math.random()*20; s.animate([{transform:`rotate(${a}rad) translateY(0)`,opacity:1},{transform:`rotate(${a}rad) translateY(-${d}px)`,opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>s.remove(); } }
+function confetti(){ if(reduce) return; const cv=$('#confetti'), ctx=cv.getContext('2d'), dpr=window.devicePixelRatio||1;
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  const P=range(70).map(()=>({x:innerWidth*Math.random(),y:innerHeight*(0.3+Math.random()*0.5),vy:-1-Math.random()*2,r:2+Math.random()*4,c:pick(['#ffd25e','#ff6b55','#47e39a','#8db8f0']),t:Math.random()*6}));
+  let f=0; (function loop(){ ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{ p.y+=p.vy; p.t+=.1; ctx.globalAlpha=Math.max(0,1-f/160)*(.6+.4*Math.sin(p.t)); ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x+Math.sin(p.t)*6,p.y,p.r,0,Math.PI*2); ctx.fill(); });
+    ctx.globalAlpha=1; if(++f<160) requestAnimationFrame(loop); else ctx.clearRect(0,0,innerWidth,innerHeight); })(); }
+function carnet(){
+  $('#modalZone').innerHTML=`<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Le manuel du gardien"><div class="sheet">
+    <h2>📘 Le manuel du gardien <button class="xbtn" id="xBtn" aria-label="Fermer">✕</button></h2>
+    <h3>Un angle</h3><p>Deux demi-droites de même origine forment un angle. L'origine commune est le <b>sommet</b>, les demi-droites sont les <b>côtés</b>.</p>
+    <h3>Nommer un angle</h3><p>Trois lettres, <b>le sommet au milieu</b>, avec un chapeau : l'angle de sommet A et de côtés [AB) et [AC) se note ${ang('BAC')} ou ${ang('CAB')}.</p>
+    <h3>Le rapporteur</h3><p>L'unité est le <b>degré</b> (°). Le rapporteur a deux graduations qui se lisent en sens opposé : l'<b>extérieure</b> (ici en blanc) et l'<b>intérieure</b> (en bleu).</p><p><b>La méthode en 4 étapes :</b> 1) centre du rapporteur sur le <b>sommet</b> ; 2) <b>ligne de foi</b> alignée avec un côté ; 3) repérer sur quelle graduation se trouve le <b>0</b> du côté aligné (extérieure ou intérieure) : c'est celle-là qu'il faut suivre ; 4) lire la mesure où passe le <b>second côté</b>, sur cette même graduation.</p>
+    <h3>Les natures d'angles</h3><table><tr><td><b>Nul</b></td><td>0° (côtés confondus)</td></tr><tr><td><b>Aigu</b></td><td>entre 0° et 90°</td></tr><tr><td><b>Droit</b></td><td>90° (petit carré)</td></tr><tr><td><b>Obtus</b></td><td>entre 90° et 180°</td></tr><tr><td><b>Plat</b></td><td>180° (côtés alignés)</td></tr></table>
+  </div></div>`;
+  $('#xBtn').onclick=closeC; $('#modal').onclick=e=>{ if(e.target.id==='modal') closeC(); }; $('#xBtn').focus();
 }
-
-CHECKERS.rapporteur=function(q){
-    const diff=Math.abs(protoAngle-q.target);
-    const nat=getNature(q.target);
-    if(diff<=3) return {ok:true,  msg:`Bravo ! Tu as construit un angle de <strong>${protoAngle}°</strong> — la cible était <strong>${q.target}°</strong>. C'est un angle <strong>${nat.text.toLowerCase()}</strong> !`};
-    return {ok:false, msg:`Ton angle mesure <strong>${protoAngle}°</strong> mais la cible était <strong>${q.target}°</strong> (écart : ${diff}°). Le point vert sur le rapporteur indique la graduation à atteindre.`};
-};
-
-/* ============================================================
-   NIVEAU 3 : NATURE D'UN ANGLE
-   ============================================================ */
-GENERATORS.nature=function(){
-    const types=['nul','aigu','droit','obtus','plat'];
-    const type=types[rnd(0,types.length-1)];
-    let deg;
-    switch(type){
-        case 'nul':   deg=0;         break;
-        case 'aigu':  deg=rnd(15,85); break;
-        case 'droit': deg=90;        break;
-        case 'obtus': deg=rnd(95,165);break;
-        case 'plat':  deg=180;       break;
-    }
-    return {deg,type};
-};
-
-RENDERERS.nature=function(q,box){
-    let svgHtml;
-    if(q.deg===0){
-        svgHtml=drawAngleNul();
-    } else if(q.deg===180){
-        svgHtml=drawAnglePlat();
-    } else {
-        svgHtml=drawAngleFigure('S','A','B',q.deg,{W:300,H:190,colorV:'#c0392b',colorS:'#1a6fa0'});
-    }
-
-    const choices=[
-        {val:'nul',   label:'Nul',   color:'#64748b',       bg:'#f1f5f9'},
-        {val:'aigu',  label:'Aigu',  color:'var(--blue)',   bg:'var(--blue-pale)'},
-        {val:'droit', label:'Droit', color:'var(--green)',  bg:'var(--green-pale)'},
-        {val:'obtus', label:'Obtus', color:'var(--purple)', bg:'var(--purple-pale)'},
-        {val:'plat',  label:'Plat',  color:'var(--red)',    bg:'var(--red-pale)'},
-    ];
-
-    box.innerHTML=`
-        ${hint(`<strong>Aide-mémoire :</strong><br>
-        • <strong>Nul</strong> : 0° — les deux côtés se confondent<br>
-        • <strong>Aigu</strong> : strictement entre 0° et 90°<br>
-        • <strong>Droit</strong> : exactement 90° (petit carré dans le dessin)<br>
-        • <strong>Obtus</strong> : strictement entre 90° et 180°<br>
-        • <strong>Plat</strong> : exactement 180° — les côtés forment une droite`)}
-        <p class="q-prompt">Quelle est la nature de cet angle ?</p>
-        <div class="angle-canvas-wrap">${svgHtml}</div>
-        <div class="choice-grid">
-            ${choices.map(c=>`<button class="choice-btn" data-val="${c.val}"
-                style="border-color:${c.color};color:${c.color}"
-                onclick="selectNature(this)">${c.label}</button>`).join('')}
-        </div>
-    `;
-};
-
-/* Angle nul : dessin propre montrant deux côtés superposés */
-function drawAngleNul(){
-    const W=300,H=130;
-    // Deux flèches superposées, légèrement décalées visuellement
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"
-        style="width:${W}px;height:${H}px;max-width:100%;overflow:visible;">
-  <!-- Fond indiquant que c'est spécial -->
-  <!-- Côté A et côté B confondus (tracés en tirets l'un sur l'autre) -->
-  <line x1="60" y1="70" x2="230" y2="70" stroke="#1a6fa0" stroke-width="3" stroke-linecap="round"/>
-  <line x1="60" y1="70" x2="230" y2="70" stroke="#6b3fa0" stroke-width="1.5" stroke-dasharray="8 6" stroke-linecap="round"/>
-  <!-- Sommet -->
-  <circle cx="60" cy="70" r="5" fill="#c0392b"/>
-  <!-- Bouts -->
-  <circle cx="230" cy="70" r="3.5" fill="#1a6fa0"/>
-  <!-- Labels -->
-  <text x="45" y="92" font-family="DM Sans,sans-serif" font-size="15" fill="#c0392b" font-weight="700">S</text>
-  <text x="234" y="65" font-family="DM Sans,sans-serif" font-size="15" fill="#1a6fa0" font-weight="700">A</text>
-  <text x="234" y="84" font-family="DM Sans,sans-serif" font-size="15" fill="#6b3fa0" font-weight="700">B</text>
-  <!-- Annotation -->
-  <text x="120" y="48" font-family="DM Sans,sans-serif" font-size="11" fill="#64748b" text-anchor="middle">côtés confondus (0°)</text>
-  <line x1="120" y1="52" x2="120" y2="65" stroke="#64748b" stroke-width="1" stroke-dasharray="2 2"/>
-</svg>`;
-}
-
-/* Angle plat : une droite avec arc au-dessus */
-function drawAnglePlat(){
-    const W=300,H=140;
-    const vx=60,vy=100,ex=240;
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"
-        style="width:${W}px;height:${H}px;max-width:100%;overflow:visible;">
-  <line x1="${vx}" y1="${vy}" x2="${ex}" y2="${vy}" stroke="#1a6fa0" stroke-width="2.5" stroke-linecap="round"/>
-  <!-- Arc semi-circulaire au-dessus -->
-  <path d="M ${vx+50} ${vy} A 50 50 0 0 1 ${vx+50+100} ${vy}"
-        stroke="var(--orange)" stroke-width="2" fill="rgba(184,92,11,0.08)"/>
-  <!-- Sommet -->
-  <circle cx="${vx+50}" cy="${vy}" r="5" fill="#c0392b"/>
-  <!-- Bouts -->
-  <circle cx="${vx}" cy="${vy}" r="3.5" fill="#1a6fa0"/>
-  <circle cx="${ex}" cy="${vy}" r="3.5" fill="#1a6fa0"/>
-  <!-- Labels -->
-  <text x="${vx+50-6}" y="${vy+18}" font-family="DM Sans,sans-serif" font-size="15" fill="#c0392b" font-weight="700">S</text>
-  <text x="${vx-14}" y="${vy+5}" font-family="DM Sans,sans-serif" font-size="15" fill="#1a6fa0" font-weight="700">A</text>
-  <text x="${ex+6}" y="${vy+5}" font-family="DM Sans,sans-serif" font-size="15" fill="#1a6fa0" font-weight="700">B</text>
-</svg>`;
-}
-
-function selectNature(btn){
-    if(state.checked) return;
-    document.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('chosen'));
-    btn.classList.add('chosen');
-}
-
-CHECKERS.nature=function(q){
-    const chosen=document.querySelector('.choice-btn.chosen');
-    if(!chosen) return {ok:false, msg:'Clique sur une réponse avant de vérifier !'};
-    const val=chosen.dataset.val;
-    const ok=val===q.type;
-    document.querySelectorAll('.choice-btn').forEach(b=>{
-        b.classList.remove('ok','err','chosen');
-        if(b.dataset.val===q.type) b.classList.add('ok');
-        else if(b.dataset.val===val&&!ok) b.classList.add('err');
-    });
-    const reasons={
-        nul:   `0° — les deux côtés se confondent.`,
-        aigu:  `${q.deg}° est strictement compris entre 0° et 90°.`,
-        droit: `90° exactement — repère le petit carré dans le dessin !`,
-        obtus: `${q.deg}° est strictement compris entre 90° et 180°.`,
-        plat:  `180° — les deux côtés forment une droite.`,
-    };
-    const label=q.type.charAt(0).toUpperCase()+q.type.slice(1);
-    if(ok) return {ok:true,  msg:`Exact ! Cet angle est <strong>${label}</strong> : ${reasons[q.type]}`};
-    return {ok:false, msg:`Pas tout à fait. Cet angle est <strong>${label}</strong> : ${reasons[q.type]}`};
-};
-
-/* ============================================================
-   TOUCHE ENTRÉE
-   ============================================================ */
-document.addEventListener('keydown',e=>{
-    if(e.key!=='Enter') return;
-    if(document.activeElement&&document.activeElement.tagName==='TEXTAREA') return;
-    const nxt=document.getElementById('btnNext');
-    const chk=document.getElementById('btnCheck');
-    if(nxt.style.display!=='none'){ nxt.click(); return; }
-    if(chk.style.display!=='none'&&!state.checked) chk.click();
-});
-
-/* ============================================================
-   INIT
-   ============================================================ */
-buildMenu();
+function closeC(){ $('#modalZone').innerHTML=''; }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#modalZone').innerHTML) closeC(); });
+$('#carnetBtn').onclick=carnet; $('#carnetTop').onclick=carnet;
+paintHome();
+window.__phare={ state:()=>({S,cur,locked}), submit, next };
+})();
 </script>
-
-<a href="index.html" class="btn-retour-flottant" title="Retour au menu">🏠</a>
-<style>
-.btn-retour-flottant{position:fixed;bottom:20px;left:20px;z-index:9999;display:flex;align-items:center;justify-content:center;background:white;color:#5c67f2;text-decoration:none;font-size:1.3rem;width:48px;height:48px;border-radius:50%;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,0.1);transition:all 0.3s ease;}
-.btn-retour-flottant:hover{transform:scale(1.1);background:#5c67f2;color:white;}
-</style>
 </body>
 </html>

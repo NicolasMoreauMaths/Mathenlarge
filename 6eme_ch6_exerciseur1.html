@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Nombres décimaux — Exerciseur — Les nombres décimaux 6ème</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Nombres décimaux — Exerciseur : exercice interactif de maths (Les nombres décimaux, 6ème) à faire en ligne sur Mathenlarge.">
@@ -17,979 +17,1063 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
 :root{
-  --bg:#f0f4f8;
-  --card:#ffffff;
-  --blue:#2563eb;--blue-l:#3b82f6;--blue-pale:#eff6ff;--blue-mid:#bfdbfe;
-  --purple:#7c3aed;--purple-pale:#f5f3ff;--purple-mid:#ddd6fe;
-  --green:#15803d;--green-pale:#f0fdf4;--green-mid:#bbf7d0;
-  --red:#dc2626;--red-pale:#fef2f2;--red-mid:#fecaca;
-  --orange:#c2410c;--orange-pale:#fff7ed;--orange-mid:#fed7aa;
-  --gold:#b45309;--gold-pale:#fffbeb;--gold-mid:#fde68a;
-  --text:#0f172a;--text-mid:#475569;--text-light:#94a3b8;
-  --border:#e2e8f0;--shadow:0 4px 24px rgba(15,23,42,.08);
-  --radius:16px;--radius-sm:10px;
+  --bg:#f2ead9; --bg2:#e9dec6; --paper:#fffaf0; --ink:#1c2738; --ink2:#4a5566; --ink3:#7d8592;
+  --line:#e0d3b8; --line2:#cdbb95;
+  --brass:#b8862a; --brass2:#8d6416; --brassbg:#f6e7c4;
+  --navy:#22406a; --navy2:#162c4c;
+  --n1:#2d5f8f; --n2:#8c2d46; --n3:#5b4a9c; --n4:#a4561f; --n5:#9a7417;
+  --silver:#b9c0c9; --copper:#c0703f; --bronze:#9b7a3c; --gold:#e1b43f;
+  --ok:#2b7a4b; --okbg:#e2f2e7; --ko:#b8382b; --kobg:#fae4df;
+  --shadow:0 12px 32px rgba(52,38,12,.14), 0 2px 6px rgba(52,38,12,.08);
+  --r:18px;
 }
-body{
-  font-family:'DM Sans',sans-serif;
-  min-height:100vh;
-  background:var(--bg);
+:root[data-theme="dark"]{
+  --bg:#11151c; --bg2:#171d26; --paper:#1b222d; --ink:#f1e8d6; --ink2:#c3b9a6; --ink3:#8d8575;
+  --line:#2d3644; --line2:#3e4858;
+  --brass:#e0b04f; --brass2:#f0c86e; --brassbg:#3a2f17;
+  --navy:#8fb3e6; --navy2:#c2d6f4;
+  --n1:#3c76ad; --n2:#a3405b; --n3:#6f5fb8; --n4:#b8662c; --n5:#b38a22;
+  --ok:#55c27f; --okbg:#173523; --ko:#f07362; --kobg:#401d18;
+  --shadow:0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Manrope',system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;
   background-image:
-    radial-gradient(circle at 15% 15%,rgba(37,99,235,.06) 0%,transparent 50%),
-    radial-gradient(circle at 85% 80%,rgba(124,58,237,.06) 0%,transparent 50%);
-  display:flex;justify-content:center;
-  padding:20px 12px 80px;
-  color:var(--text);
-  -webkit-text-size-adjust:100%;
+    repeating-radial-gradient(circle at 0 0, transparent 0 14px, color-mix(in srgb,var(--brass) 7%,transparent) 14px 15px),
+    repeating-radial-gradient(circle at 100% 100%, transparent 0 18px, color-mix(in srgb,var(--navy) 6%,transparent) 18px 19px);
+  background-attachment:fixed; overflow-x:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3,.serif{font-family:'DM Serif Display',Georgia,serif;font-weight:400}
+
+/* ── barre du haut ── */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:.6rem;
+  padding:.55rem .9rem;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:.4rem;border:1.5px solid var(--line2);background:var(--paper);
+  border-radius:999px;padding:.45rem .9rem;font-weight:700;font-size:.92rem;text-decoration:none;color:var(--ink);
+  box-shadow:0 2px 6px rgba(0,0,0,.06);transition:transform .15s}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:42px;height:42px;padding:0;justify-content:center;font-size:1.1rem}
+.top .ttl{text-align:center;line-height:1.1}
+.top .ttl b{font-family:'DM Serif Display',serif;font-weight:400;font-size:1.15rem;display:block}
+.top .ttl span{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+.top .right{display:flex;gap:.45rem}
+@media(max-width:520px){.top .ttl span{display:none}.top .ttl b{font-size:1rem}.pill .t{display:none}.pill{padding:.45rem .7rem}}
+
+main{max-width:980px;margin:0 auto;padding:1.1rem .9rem 3rem}
+.screen{display:none}.screen.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ── accueil ── */
+.hero{position:relative;display:grid;grid-template-columns:1.3fr 1fr;gap:1rem;align-items:center;
+  background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:1.6rem 1.6rem 1.4rem;box-shadow:var(--shadow);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:8px;border:1.5px dashed color-mix(in srgb,var(--brass) 45%,transparent);border-radius:18px;pointer-events:none}
+.tag{display:inline-block;background:var(--brassbg);color:var(--brass2);font-weight:800;font-size:.72rem;letter-spacing:.14em;
+  text-transform:uppercase;padding:.3rem .7rem;border-radius:999px}
+.hero h1{font-size:clamp(2rem,5.4vw,3.3rem);line-height:1.02;margin:.6rem 0 .5rem;color:var(--navy2)}
+.hero h1 em{color:var(--brass);font-style:italic}
+.hero p{color:var(--ink2);max-width:36rem;line-height:1.55}
+.hero-art{display:flex;justify-content:center}
+.hero-art svg{width:100%;max-width:300px;height:auto}
+.wallet{margin-top:1rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;color:var(--ink2);font-size:.9rem}
+.wallet .bar{flex:1;min-width:160px;height:8px;border-radius:9px;background:var(--bg2);overflow:hidden}
+.wallet .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--gold));border-radius:9px}
+@media(max-width:700px){.hero{grid-template-columns:1fr;padding:1.3rem 1.1rem}.hero-art{order:-1}.hero-art svg{max-width:220px}}
+
+.sect{display:flex;align-items:center;gap:.8rem;margin:1.8rem 0 .9rem;color:var(--ink2)}
+.sect::before,.sect::after{content:"";flex:1;height:1px;background:var(--line2)}
+.sect h2{font-size:1.35rem;color:var(--ink)}
+
+/* billets = choix des guichets */
+.notes{display:grid;grid-template-columns:repeat(2,1fr);gap:1.1rem 1.2rem}
+.note{--c:var(--n1);position:relative;display:grid;grid-template-columns:86px 1fr;gap:.9rem;align-items:center;text-align:left;
+  border:none;border-radius:14px;padding:1rem 1.1rem;min-height:128px;color:#fff;
+  background:
+    radial-gradient(circle at 92% 50%, rgba(255,255,255,.18) 0 34px, transparent 35px),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 2px, transparent 2px 7px),
+    linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--c) 35%,transparent),inset 0 0 0 4px rgba(255,255,255,.12),inset 0 0 0 6px color-mix(in srgb,var(--c) 80%,#000);
+  transition:transform .2s ease, box-shadow .2s}
+.note:nth-child(1){transform:rotate(-1.2deg)}.note:nth-child(2){transform:rotate(.9deg)}
+.note:nth-child(3){transform:rotate(.7deg)}.note:nth-child(4){transform:rotate(-.8deg)}
+.note:hover,.note:focus-visible{transform:rotate(0) translateY(-4px) scale(1.015);outline:none}
+.note .medal{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),inset 0 0 0 7px rgba(255,255,255,.08)}
+.note .medal svg{width:64px;height:64px}
+.note .den{position:absolute;top:.5rem;right:.8rem;font-family:'DM Serif Display',serif;font-size:1.5rem;opacity:.55}
+.note h3{font-size:1.32rem;line-height:1.1}
+.note p{font-size:.86rem;opacity:.9;margin-top:.25rem;line-height:1.35}
+.note .stars{margin-top:.4rem;font-size:.85rem;letter-spacing:.1em}
+.note .stars .off{opacity:.3}
+.safe{grid-column:1/-1;display:flex;align-items:center;gap:1.1rem;border:none;border-radius:18px;padding:1rem 1.3rem;text-align:left;
+  background:linear-gradient(180deg,#59626f,#38404b);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.22),inset 0 0 0 3px #8a939e,inset 0 0 0 7px #2b3139;transition:transform .2s}
+.safe:hover,.safe:focus-visible{transform:translateY(-3px);outline:none}
+.safe .dial{flex:0 0 74px;height:74px;border-radius:50%;background:radial-gradient(circle,#d9dde2 0 22%,#9aa3ad 23% 26%,#c9ced4 27% 60%,#7c8590 61%);
+  position:relative;box-shadow:0 3px 8px rgba(0,0,0,.4);transition:transform .6s}
+.safe .dial::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:14px;margin-left:-2px;background:#2b3139;border-radius:2px}
+.safe:hover .dial{transform:rotate(140deg)}
+.safe h3{font-size:1.4rem}.safe p{font-size:.88rem;opacity:.85}
+.safe .stars{margin-left:auto;font-size:.9rem;white-space:nowrap}.safe .stars .off{opacity:.3}
+@media(max-width:700px){.notes{grid-template-columns:1fr}.note{grid-template-columns:64px 1fr;min-height:0}.note .medal{width:64px;height:64px}.note .medal svg{width:48px;height:48px}.safe .dial{flex-basis:56px;height:56px}}
+
+/* ── jeu ── */
+.hud{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem}
+.hud .mode{font-family:'DM Serif Display',serif;font-size:1.25rem;margin-right:auto}
+.chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.3rem .75rem;font-weight:700;font-size:.85rem;white-space:nowrap}
+.chip b{color:var(--brass2)}
+.track{display:flex;gap:6px;margin-bottom:1rem}
+.track i{flex:1;height:10px;border-radius:9px;background:var(--bg2);border:1px solid var(--line);transition:background .3s}
+.track i.ok{background:var(--gold);border-color:var(--brass)}
+.track i.half{background:linear-gradient(90deg,var(--gold) 50%,var(--bg2) 50%);border-color:var(--brass)}
+.track i.ko{background:var(--ko);border-color:var(--ko);opacity:.65}
+.track i.cur{outline:2px solid var(--navy);outline-offset:1px}
+.desk{background:var(--paper);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:1.2rem 1.2rem 1.3rem;position:relative}
+.desk::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;border-radius:24px 24px 0 0;
+  background:repeating-linear-gradient(90deg,var(--brass) 0 18px,var(--gold) 18px 36px);opacity:.85}
+.client{display:flex;gap:.8rem;align-items:flex-start;margin:.5rem 0 1rem}
+.avatar{flex:0 0 54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.9rem;background:var(--brassbg);border:2px solid var(--brass)}
+.bubble{position:relative;background:var(--bg);border:1px solid var(--line2);border-radius:16px;padding:.75rem 1rem;line-height:1.5;font-size:1.04rem;flex:1}
+.bubble::before{content:"";position:absolute;left:-8px;top:18px;width:14px;height:14px;background:var(--bg);border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);transform:rotate(45deg)}
+.bubble .who{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:800;margin-bottom:.15rem}
+.bubble strong{color:var(--navy)}
+#work{min-height:120px}
+.actions{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.1rem}
+.btn{border:none;border-radius:999px;padding:.75rem 1.4rem;font-weight:800;font-size:1rem;transition:transform .12s, box-shadow .12s}
+.btn:active{transform:translateY(1px)}
+.btn.main{background:linear-gradient(180deg,var(--brass),var(--brass2));color:#fff;box-shadow:0 5px 0 color-mix(in srgb,var(--brass2) 70%,#000)}
+:root[data-theme="dark"] .btn.main{color:#1b1406}
+.btn.ghost{background:transparent;border:1.5px solid var(--line2);color:var(--ink2)}
+.btn.navy{background:var(--navy);color:#fff;box-shadow:0 5px 0 var(--navy2)}
+:root[data-theme="dark"] .btn.navy{color:#0f1726;box-shadow:0 5px 0 #4b6b98}
+.btn[hidden]{display:none}
+.fb{margin-top:1rem;border-radius:14px;padding:.8rem 1rem;line-height:1.5;display:none}
+.fb.on{display:block;animation:rise .25s ease}
+.fb.ok{background:var(--okbg);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent)}
+.fb.ko{background:var(--kobg);border:1px solid color-mix(in srgb,var(--ko) 40%,transparent)}
+.fb.hint{background:var(--brassbg);border:1px solid color-mix(in srgb,var(--brass) 45%,transparent)}
+.fb .h{font-weight:800;display:block;margin-bottom:.15rem}
+.fb.ok .h{color:var(--ok)}.fb.ko .h{color:var(--ko)}.fb.hint .h{color:var(--brass2)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* fractions écrites en HTML */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em;font-variant-numeric:tabular-nums}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.fr>span:last-child{padding:0 .2em}
+.big{font-size:2.6rem;font-weight:800;color:var(--navy2)}
+.stage{display:flex;justify-content:center;align-items:center;gap:1rem;margin:.3rem 0 1rem;flex-wrap:wrap}
+.coinbig{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#fff6d6,var(--gold) 45%,var(--brass2));
+  box-shadow:inset 0 0 0 6px rgba(255,255,255,.35),inset 0 0 0 9px rgba(0,0,0,.12),0 10px 20px rgba(80,50,0,.25);color:#3a2a06}
+.coinbig .fr>span:first-child{border-color:#3a2a06}
+.coinbig .big{color:#3a2a06;font-size:2.3rem}
+.slip{display:inline-block;background:var(--bg);border:1.5px dashed var(--line2);border-radius:12px;padding:.6rem 1.2rem}
+
+/* choix (QCM) */
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;max-width:620px;margin:0 auto}
+.opt{border:2px solid var(--line2);background:var(--bg);border-radius:14px;padding:.85rem .8rem;font-weight:700;font-size:1.05rem;min-height:58px;
+  display:flex;align-items:center;justify-content:center;gap:.4rem;text-align:center;transition:transform .12s,border-color .12s,background .12s}
+.opt:hover:not(:disabled){border-color:var(--brass);transform:translateY(-2px)}
+.opt:disabled{cursor:default}
+.opt.dead{opacity:.4;text-decoration:line-through}
+.opt.good{background:var(--okbg);border-color:var(--ok);opacity:1;text-decoration:none}
+.opt.bad{background:var(--kobg);border-color:var(--ko)}
+.opt .fr{font-size:1.25rem}
+.opts.yn .opt{font-size:1.1rem;min-height:70px}
+
+/* champ de saisie */
+.answer{display:flex;justify-content:center;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.4rem}
+.inp{font:inherit;font-weight:800;font-size:1.5rem;text-align:center;width:180px;padding:.5rem .7rem;border-radius:12px;border:2px solid var(--line2);
+  background:var(--paper);color:var(--ink);font-variant-numeric:tabular-nums}
+.inp:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 4px color-mix(in srgb,var(--brass) 22%,transparent)}
+.inp.small{width:70px;font-size:1.3rem;padding:.35rem .3rem}
+.inp.good{border-color:var(--ok);background:var(--okbg)}.inp.bad{border-color:var(--ko);background:var(--kobg)}
+
+/* comptoir = tableau de numération manipulable */
+.till{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 14px repeat(3,minmax(0,1fr));gap:5px;max-width:760px;margin:0 auto;
+  background:linear-gradient(180deg,#6f4a24,#4e321a);padding:8px;border-radius:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.4),0 8px 18px rgba(60,35,10,.25)}
+.till .grp{grid-row:1;color:#f6e2b8;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:.15rem 0 .1rem}
+.till .comma{grid-row:2 / span 1;display:flex;align-items:flex-end;justify-content:center;color:#ffd56b;font-size:2.2rem;font-weight:800;line-height:1;padding-bottom:6px}
+.col{background:#f8f1e1;border-radius:10px;display:flex;flex-direction:column;align-items:center;padding:6px 3px 6px;gap:4px;min-width:0}
+:root[data-theme="dark"] .col{background:#262e3a}
+.col.dec{background:#eef1f5}
+:root[data-theme="dark"] .col.dec{background:#222936}
+.col .lab{font-size:.68rem;font-weight:800;color:var(--ink2);text-align:center;line-height:1.1;min-height:2.2em;display:flex;align-items:center}
+.col .lab .sm{display:none}
+.col .tok{width:100%;display:flex;justify-content:center;border:none;background:none;padding:2px;border-radius:8px}
+.col .tok svg{width:56px;height:42px}
+.col .tok:hover svg{transform:translateY(-2px)}
+.col .pile{width:100%;height:58px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:2px;place-items:center;
+  border-radius:8px;background:rgba(0,0,0,.05);border:none}
+:root[data-theme="dark"] .col .pile{background:rgba(255,255,255,.05)}
+.pile i{width:13px;height:13px;border-radius:50%;display:block;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);animation:pop .2s ease}
+.pile i.r0{border-radius:2px;width:15px;height:10px;background:linear-gradient(180deg,#ffe48a,#c8951c)}
+.pile i.r1{border-radius:2px;width:16px;height:10px;background:#7d5fc4}
+.pile i.r2{border-radius:2px;width:16px;height:10px;background:#3b7fc0}
+.pile i.r3{background:radial-gradient(circle at 35% 35%,#fff2b8,#d9a425)}
+.pile i.r4{background:radial-gradient(circle at 35% 35%,#ffffff,#9aa4b0)}
+.pile i.r5{background:radial-gradient(circle at 35% 35%,#ffd2b3,#b5602d);width:11px;height:11px}
+.pile i.r6{background:radial-gradient(circle at 35% 35%,#f2dca8,#8b6a2b);width:9px;height:9px}
+@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
+.col .digit{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;width:100%;text-align:center;border-radius:8px;background:var(--paper);border:1.5px solid var(--line2);line-height:1.35}
+.col .digit.zero{color:var(--ink3)}
+.col.wrong .digit{border-color:var(--ko);background:var(--kobg)}
+.col.right .digit{border-color:var(--ok);background:var(--okbg)}
+.col .pm{display:flex;gap:3px;width:100%}
+.col .pm button{flex:1;border:1.5px solid var(--line2);background:var(--paper);border-radius:8px;font-weight:800;font-size:1.1rem;padding:.15rem 0;min-height:34px}
+.col .pm button:hover{border-color:var(--brass)}
+.tillnote{text-align:center;color:var(--ink3);font-size:.86rem;margin-top:.6rem}
+@media(max-width:560px){
+  .till{gap:3px;padding:5px;grid-template-columns:repeat(4,minmax(0,1fr)) 8px repeat(3,minmax(0,1fr))}
+  .col{padding:4px 1px}
+  .col .lab .lg{display:none}.col .lab .sm{display:inline}
+  .col .tok svg{width:36px;height:27px}
+  .col .pile{height:50px}.pile i{width:10px;height:10px}.pile i.r0,.pile i.r1,.pile i.r2{width:11px;height:8px}
+  .col .digit{font-size:1.3rem}
+  .col .pm button{font-size:1rem;min-height:32px}
+  .till .comma{font-size:1.6rem}
+  .till .grp{font-size:.58rem;letter-spacing:.05em}
 }
-.app{max-width:860px;width:100%;}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;z-index:60;background:var(--navy2);color:var(--bg);
+  padding:.7rem 1.1rem;border-radius:14px;font-weight:700;box-shadow:var(--shadow);transition:all .3s;max-width:92vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* ── HEADER ── */
-.app-header{
-  background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#7c3aed 100%);
-  color:#fff;padding:20px 28px;
-  border-radius:20px 20px 0 0;
-  display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 6px 28px rgba(37,99,235,.35);
-  position:relative;overflow:hidden;
-}
-.app-header::before{content:'';position:absolute;inset:0;opacity:.05;background:repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 0,transparent 50%);background-size:20px 20px;pointer-events:none;}
-.app-title{font-family:'Playfair Display',serif;font-size:1.35em;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;position:relative;}
-.app-title::before{content:'🔢';font-size:1.15em;font-family:sans-serif;}
-.btn-back{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:8px 18px;border-radius:50px;background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.35);cursor:pointer;transition:all .2s;position:relative;}
-.btn-back:hover{background:rgba(255,255,255,.28);}
+/* chiffres à toucher */
+.digits{display:flex;justify-content:center;align-items:flex-end;gap:4px;flex-wrap:wrap;margin:.4rem 0 .6rem}
+.dg{font-size:2.6rem;font-weight:800;min-width:48px;height:68px;border-radius:12px;border:2px solid var(--line2);background:var(--bg);color:var(--navy2);
+  font-variant-numeric:tabular-nums;transition:transform .12s,background .12s}
+.dg:hover:not(:disabled){transform:translateY(-3px);border-color:var(--brass)}
+.dg.good{background:var(--okbg);border-color:var(--ok)}.dg.bad{background:var(--kobg);border-color:var(--ko)}
+.dg:disabled{cursor:default}
+.sep{font-size:2.6rem;font-weight:800;color:var(--brass);padding:0 2px;line-height:68px}
+.sep.sp{width:10px}
+.cross .dg.zero{color:var(--navy2)}
+.cross .dg.nz{border-style:dashed;opacity:.85;cursor:default}
+.cross .dg.x{color:var(--ko);background:var(--kobg);border-color:var(--ko);position:relative;opacity:.7}
+.cross .dg.x::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:4px;background:var(--ko);transform:rotate(-30deg);border-radius:2px}
+.cross .dg.must{background:var(--okbg);border-color:var(--ok)}
+.preview{text-align:center;color:var(--ink2);margin-top:.3rem}
+.preview b{font-size:1.4rem;color:var(--navy2)}
+.hl{background:var(--brassbg);border-color:var(--brass)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--brass) 30%,transparent)}
 
-/* ── MAIN ── */
-.main{background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 20px 20px;padding:36px 32px;box-shadow:var(--shadow);min-height:65vh;}
-.screen{display:none;animation:fadeUp .3s ease both;}.screen.active{display:block;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
-@keyframes shake{0%,100%{transform:translateX(0);}20%,60%{transform:translateX(-6px);}40%,80%{transform:translateX(6px);}}
+/* ticket de caisse */
+.ticket{max-width:420px;margin:0 auto;background:#fffdf7;color:#2a2a2a;padding:1rem 1.2rem 1.2rem;font-family:'Courier New',monospace;position:relative;
+  box-shadow:0 8px 18px rgba(0,0,0,.12);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat, radial-gradient(circle at 8px 0,transparent 0 6px,#000 7px) bottom/16px 10px repeat-x;
+          mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat, radial-gradient(circle at 8px 0,transparent 0 6px,#000 7px) bottom/16px 10px repeat-x}
+:root[data-theme="dark"] .ticket{background:#ece6d6}
+.ticket .th{text-align:center;font-weight:700;letter-spacing:.15em;border-bottom:1px dashed #999;padding-bottom:.4rem;margin-bottom:.5rem}
+.ticket .ln{display:flex;justify-content:space-between;align-items:center;padding:.25rem 0;font-size:1.15rem;gap:.5rem}
+.ticket .ln .q{font-weight:700}
+.ticket .tot{border-top:1px dashed #999;margin-top:.5rem;padding-top:.5rem;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:1.15rem;gap:.5rem}
+.ticket .inp{font-family:'Manrope',sans-serif;background:#fff;color:#222;border-color:#bbb}
+.dcp{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.35rem .3rem;font-size:1.35rem;font-weight:700;margin:.4rem 0}
+.dcp .t{display:inline-flex;align-items:center;gap:.25rem;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:.25rem .5rem}
+.dcp .eq{color:var(--brass);font-weight:800}
+.dcp .gap{display:inline-block;min-width:64px;text-align:center;border-bottom:3px solid var(--brass);color:var(--brass2)}
+.units{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;max-width:620px;margin:.8rem auto 0}
+.units .opt{min-width:78px;flex:0 0 auto;min-height:48px}
 
-/* ── TYPO ── */
-h1{font-family:'Playfair Display',serif;font-size:1.75em;font-weight:800;text-align:center;margin-bottom:6px;background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.sub{text-align:center;font-size:.95em;color:var(--text-mid);margin-bottom:28px;line-height:1.6;}
-.q-text{font-size:1.1em;font-weight:600;line-height:1.65;margin-bottom:1.2rem;text-align:center;color:var(--text);}
+/* fin */
+.receipt{max-width:520px;margin:0 auto;background:#fffdf7;color:#262626;padding:1.4rem 1.4rem 2rem;font-family:'Courier New',monospace;box-shadow:var(--shadow);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 10px 0,transparent 0 8px,#000 9px) bottom/20px 12px repeat-x;
+          mask:linear-gradient(#000,#000) top/100% calc(100% - 12px) no-repeat, radial-gradient(circle at 10px 0,transparent 0 8px,#000 9px) bottom/20px 12px repeat-x}
+:root[data-theme="dark"] .receipt{background:#ece6d6}
+.receipt h2{font-family:'DM Serif Display',serif;text-align:center;font-size:1.7rem}
+.receipt .sub{text-align:center;font-size:.85rem;color:#666;margin-bottom:.8rem}
+.receipt .stars{text-align:center;font-size:2.4rem;letter-spacing:.2em;margin:.3rem 0}
+.receipt .stars .off{filter:grayscale(1);opacity:.3}
+.receipt .scoreline{display:flex;justify-content:space-between;border-top:1px dashed #999;border-bottom:1px dashed #999;padding:.5rem 0;margin:.6rem 0;font-weight:700;font-size:1.1rem}
+.receipt .msg{text-align:center;font-family:'Manrope',sans-serif;margin:.6rem 0}
+.receipt ul{list-style:none;font-size:.9rem;line-height:1.45}
+.receipt li{padding:.35rem 0;border-bottom:1px dotted #bbb}
+.receipt li b{color:#a3321f}
+.endbtns{display:flex;gap:.7rem;justify-content:center;flex-wrap:wrap;margin-top:1.3rem}
 
-/* ── BOUTONS ── */
-.btn{font-family:'DM Sans',sans-serif;padding:13px 30px;border-radius:12px;font-size:.95em;font-weight:700;cursor:pointer;transition:all .2s;border:2.5px solid transparent;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
-.btn:disabled{opacity:.35;cursor:not-allowed;}
-.btn-primary{background:linear-gradient(135deg,var(--blue),var(--blue-l));color:#fff;box-shadow:0 3px 14px rgba(37,99,235,.3);}
-.btn-primary:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 6px 20px rgba(37,99,235,.35);}
-.btn-success{background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;box-shadow:0 3px 14px rgba(21,128,61,.25);}
-.btn-success:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-2px);}
-.btn-outline{background:transparent;color:var(--text-mid);border:2.5px solid var(--border);}
-.btn-outline:hover{background:var(--bg);border-color:var(--text-light);color:var(--text);}
-.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px;}
-
-/* ── MENU ── */
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0;}
-.mc{background:var(--card);border:2px solid var(--border);border-radius:16px;padding:24px 18px;text-align:center;cursor:pointer;transition:all .25s;min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-shadow:0 2px 8px rgba(15,23,42,.04);}
-.mc:hover{border-color:var(--blue);transform:translateY(-5px);box-shadow:0 10px 28px rgba(37,99,235,.15);}
-.mc.mix{border-color:var(--orange-mid);background:var(--orange-pale);}
-.mc.mix:hover{border-color:var(--orange);box-shadow:0 10px 28px rgba(194,65,12,.15);}
-.mc-icon{font-size:2.2em;margin-bottom:10px;line-height:1;}
-.mc-title{font-size:.95em;color:var(--blue);font-weight:700;margin-bottom:5px;line-height:1.3;}
-.mc.mix .mc-title{color:var(--orange);}
-.mc-desc{font-size:.78em;color:var(--text-light);line-height:1.45;}
-.mc-badge{position:absolute;top:10px;right:12px;background:var(--gold-pale);color:var(--gold);font-size:.68em;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid var(--gold-mid);}
-
-/* ── PROGRESS ── */
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
-.ex-badge{background:var(--blue-pale);color:var(--blue);padding:6px 18px;border-radius:20px;font-size:.82em;font-weight:700;border:1.5px solid var(--blue-mid);}
-.ex-score{font-size:.88em;color:var(--text-mid);font-weight:600;}
-.pbar{width:100%;background:var(--border);border-radius:8px;height:7px;overflow:hidden;margin-bottom:24px;}
-.pfill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:8px;transition:width .5s cubic-bezier(.4,0,.2,1);}
-
-/* ── FEEDBACK ── */
-.fb{border-radius:12px;padding:15px 20px;font-size:.95em;font-weight:600;line-height:1.55;display:none;margin-top:18px;}
-.fb.ok{display:block;background:var(--green-pale);color:var(--green);border:1.5px solid var(--green-mid);}
-.fb.bad{display:block;background:var(--red-pale);color:var(--red);border:1.5px solid var(--red-mid);}
-
-/* ── RESULTS ── */
-.rc{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:24px auto 8px;border:7px solid var(--border);}
-.rc.good{border-color:var(--green);}.rc.mid{border-color:var(--orange);}.rc.bad{border-color:var(--red);}
-.rp{font-size:2.4em;font-weight:800;line-height:1;}
-.rm{font-size:1.1em;text-align:center;margin:12px 0;line-height:1.5;font-weight:600;}
-.r-detail{max-width:420px;margin:0 auto 20px;background:var(--bg);border-radius:12px;padding:14px 20px;font-size:.9em;color:var(--text-mid);line-height:1.8;text-align:center;border:1px solid var(--border);}
-
-/* ── FRACTION ── */
-.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .18em;line-height:1.05;}
-.frac .fn{border-bottom:2.5px solid currentColor;padding:0 .3em .08em;font-weight:700;}
-.frac .fd{padding:.08em .3em 0;font-weight:700;}
-.frac-lg{font-size:1.5em;}
-.frac-xl{font-size:2.4em;margin:.4rem 0;}
-
-/* ── QCM OPTIONS ── */
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:600px;margin:1rem auto 0;}
-.opt{padding:16px 18px;border:2.5px solid var(--border);border-radius:14px;cursor:pointer;font-weight:600;font-size:.95em;transition:all .2s;text-align:center;background:var(--card);line-height:1.4;box-shadow:0 1px 4px rgba(15,23,42,.04);}
-.opt:hover{border-color:var(--blue);background:var(--blue-pale);transform:translateY(-2px);box-shadow:0 4px 12px rgba(37,99,235,.12);}
-.opt.ok{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important;pointer-events:none;}
-.opt.bad-flash{border-color:var(--red)!important;background:var(--red-pale)!important;color:var(--red)!important;animation:shake .4s ease;}
-.opt.dead{pointer-events:none;opacity:.45;}
-.opts.locked .opt{pointer-events:none;}
-
-/* ── INPUT ── */
-.inp{font-family:'DM Sans',sans-serif;font-weight:700;text-align:center;padding:.45rem .35rem;border:2.5px solid var(--border);border-radius:10px;background:#fff;color:var(--text);transition:border-color .2s,box-shadow .2s;-moz-appearance:textfield;-webkit-appearance:none;font-size:16px;}
-.inp::-webkit-outer-spin-button,.inp::-webkit-inner-spin-button{-webkit-appearance:none;}
-.inp:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-pale);}
-.inp.ok{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important;}
-.inp.bad{border-color:var(--red)!important;background:var(--red-pale)!important;color:var(--red)!important;animation:shake .4s ease;}
-
-/* ── TABLEAU DE NUMÉRATION ── */
-.num-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1.2rem 0;padding-bottom:4px;}
-.num-tbl{border-collapse:separate;border-spacing:4px;margin:0 auto;min-width:700px;}
-.num-tbl .grp-th{padding:.65rem .6rem;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;text-align:center;border-radius:10px 10px 0 0;}
-.grp-entiere{background:#dbeafe;color:#1e40af;}
-.grp-vir{background:#fef9c3;color:#854d0e;font-size:1rem;font-weight:900;}
-.grp-dec{background:#dcfce7;color:#166534;}
-.num-tbl .col-th{padding:.65rem .55rem;font-size:.82rem;font-weight:700;text-align:center;white-space:nowrap;border-radius:0 0 8px 8px;}
-.col-ent{background:#eff6ff;color:#1d4ed8;}
-.col-vir{background:#fefce8;color:#854d0e;font-weight:900;font-size:1.2rem;}
-.col-dec{background:#f0fdf4;color:#15803d;}
-.num-lbl{padding:.85rem 1.2rem;background:#f8fafc;border:2px solid var(--border);border-radius:12px;font-weight:800;font-size:1.1rem;color:var(--text);white-space:nowrap;text-align:center;min-width:90px;}
-.vir-td{padding:.7rem .6rem;background:#fefce8;border:2px solid #fde68a;border-radius:10px;font-weight:900;font-size:1.4rem;color:#854d0e;text-align:center;min-width:46px;}
-.inp-td-ent{background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:.5rem .45rem;text-align:center;}
-.inp-td-dec{background:#f0fdf4;border:2px solid #bbf7d0;border-radius:10px;padding:.5rem .45rem;text-align:center;}
-.num-tbl .cell-inp{width:62px;height:58px;font-size:1.25rem;font-weight:800;border:2px solid rgba(0,0,0,.1);border-radius:10px;text-align:center;background:rgba(255,255,255,.9);color:var(--text);transition:border-color .2s,box-shadow .2s;font-family:'DM Sans',sans-serif;display:block;margin:0 auto;-webkit-appearance:none;touch-action:manipulation;}
-.num-tbl .cell-inp::placeholder{color:#cbd5e1;font-weight:600;}
-.num-tbl .cell-inp:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px var(--blue-pale);}
-.num-tbl .cell-inp.ok{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important;}
-.num-tbl .cell-inp.bad{border-color:var(--red)!important;background:var(--red-pale)!important;color:var(--red)!important;animation:shake .4s ease;}
-
-/* ── NUM DISPLAY ── */
-.num-display{font-size:2.6rem;font-weight:800;text-align:center;margin:1rem 0;letter-spacing:.08em;}
-
-/* ── SIMP ROW ── */
-.simp-row{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:1.2rem;flex-wrap:wrap;}
-
-/* ── DÉCOMPOSITION ── */
-.dc-box{
-  background:var(--blue-pale);
-  border:2px solid var(--blue-mid);
-  border-radius:16px;
-  padding:1.2rem 1.5rem;
-  margin:1rem auto;
-  max-width:680px;
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  justify-content:center;
-  gap:.3rem;
-  font-size:1.15rem;
-}
-.dc-term{
-  display:inline-flex;align-items:center;gap:.3rem;
-  background:#fff;
-  border:1.5px solid var(--blue-mid);
-  border-radius:10px;
-  padding:.45rem .75rem;
-  font-weight:700;
-  color:var(--text);
-  white-space:nowrap;
-}
-.dc-times{color:var(--text-light);font-size:.9em;font-weight:400;margin:0 .1rem;}
-.dc-plus{font-size:1.2rem;font-weight:700;color:var(--purple);padding:0 .2rem;}
-.frac-sm{font-size:.9em;}
-.frac-sm .fn{border-bottom:2px solid currentColor;padding:0 .2em .05em;font-weight:700;}
-.frac-sm .fd{padding:.05em .2em 0;font-weight:700;}
-
-@media(max-width:640px){
-  .main{padding:22px 16px;}
-  h1{font-size:1.4em;}
-  .menu-grid{grid-template-columns:1fr;}
-  .opts{grid-template-columns:1fr;}
-  .app-header{padding:16px 20px;}
-  .app-title{font-size:1.1em;}
-  .num-tbl .cell-inp{width:48px;height:48px;font-size:1rem;}
-  .num-display{font-size:2rem;}
-  .num-tbl{min-width:480px;}
-  .num-tbl .col-th{font-size:.7rem;padding:.5rem .35rem;}
-  .num-tbl .grp-th{font-size:.67rem;padding:.5rem .35rem;}
+/* rappel */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh .8rem;overflow:auto}
+.modal.on{display:flex}
+.card{background:var(--paper);border-radius:20px;max-width:640px;width:100%;padding:1.3rem 1.3rem 1.5rem;box-shadow:var(--shadow);position:relative;border:1px solid var(--line)}
+.card h2{font-size:1.6rem;margin-bottom:.6rem;color:var(--navy2)}
+.card h3{font-family:'Manrope';font-weight:800;font-size:1rem;margin:1rem 0 .3rem;color:var(--brass2)}
+.card p,.card li{line-height:1.55;color:var(--ink2)}
+.card ul{padding-left:1.2rem}
+.card .x{position:absolute;right:.8rem;top:.8rem}
+.mini{width:100%;border-collapse:collapse;margin:.4rem 0;font-size:.85rem;text-align:center}
+.mini th,.mini td{border:1px solid var(--line2);padding:.3rem .2rem}
+.mini th{background:var(--bg2)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:520px){
+  main{padding:.8rem .6rem 2.5rem}
+  .desk{padding:1rem .75rem 1.1rem;border-radius:18px}
+  .avatar{flex-basis:44px;height:44px;font-size:1.5rem}
+  .bubble{font-size:.98rem;padding:.6rem .75rem}
+  .opts{grid-template-columns:1fr}
+  .dg{font-size:2rem;min-width:38px;height:56px}.sep{font-size:2rem;line-height:56px}
+  .coinbig{width:124px;height:124px}
+  .big{font-size:2.1rem}
 }
 </style>
 </head>
 <body>
-<div class="app">
+<header class="top">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <div class="ttl"><b>Le Comptoir des Décimaux</b><span>6e · Nombres décimaux</span></div>
+  <div class="right">
+    <button class="pill icon" id="helpTop" aria-label="Carnet du caissier (rappel de cours)" title="Carnet du caissier">📖</button>
+    <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+  </div>
+</header>
 
-  <div class="app-header">
-    <div class="app-title">Nombres décimaux</div>
-    <button class="btn-back" onclick="show('S_menu')">← Menu</button>
+<main>
+<!-- ═════════ ACCUEIL ═════════ -->
+<section class="screen on" id="home">
+  <div class="hero">
+    <div>
+      <span class="tag">Bureau de change · 6e</span>
+      <h1>Le Comptoir <em>des Décimaux</em></h1>
+      <p>Au comptoir, chaque rang a sa monnaie : lingots, billets, pièces d'une unité… et des petites pièces d'un <b>dixième</b>, d'un <b>centième</b>, d'un <b>millième</b>. Sers les clients sans jamais te tromper de rang&nbsp;!</p>
+      <div class="wallet"><span id="walletTxt">Caisse du jour : 0 étoile</span><span class="bar"><i id="walletBar" style="width:0%"></i></span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 300 220">
+        <defs>
+          <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#c38f1d"/></linearGradient>
+          <linearGradient id="gNote" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a6fa3"/><stop offset="1" stop-color="#1d3f66"/></linearGradient>
+          <radialGradient id="gSil" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#97a1ad"/></radialGradient>
+          <radialGradient id="gCop" cx=".35" cy=".3"><stop offset="0" stop-color="#ffd7bb"/><stop offset="1" stop-color="#ad5a2a"/></radialGradient>
+        </defs>
+        <g transform="rotate(-8 150 80)">
+          <rect x="40" y="30" width="200" height="100" rx="10" fill="url(#gNote)"/>
+          <rect x="48" y="38" width="184" height="84" rx="6" fill="none" stroke="#9cc0e6" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="190" cy="80" r="30" fill="#ffffff22" stroke="#cfe2f7" stroke-width="2"/>
+          <text x="190" y="90" font-size="28" text-anchor="middle" fill="#fff" font-family="Georgia,serif">10</text>
+          <text x="62" y="62" font-size="13" fill="#d7e7f8" font-family="Georgia,serif">COMPTOIR</text>
+          <text x="62" y="78" font-size="11" fill="#d7e7f8" font-family="Georgia,serif">des décimaux</text>
+        </g>
+        <g>
+          <ellipse cx="88" cy="196" rx="44" ry="11" fill="#9a6b12"/>
+          <rect x="44" y="160" width="88" height="36" fill="url(#gGold)"/>
+          <ellipse cx="88" cy="160" rx="44" ry="11" fill="#ffe9a3" stroke="#c38f1d" stroke-width="2"/>
+          <ellipse cx="88" cy="176" rx="44" ry="11" fill="none" stroke="#c38f1d" stroke-width="1.5" opacity=".7"/>
+          <text x="88" y="165" font-size="13" text-anchor="middle" fill="#7a540c" font-weight="700" font-family="Arial">1</text>
+        </g>
+        <circle cx="180" cy="178" r="26" fill="url(#gSil)" stroke="#7c8692" stroke-width="2"/>
+        <text x="180" y="184" font-size="15" text-anchor="middle" fill="#3d4652" font-weight="700" font-family="Arial">0,1</text>
+        <circle cx="236" cy="190" r="19" fill="url(#gCop)" stroke="#8a4520" stroke-width="2"/>
+        <text x="236" y="195" font-size="11" text-anchor="middle" fill="#4e2410" font-weight="700" font-family="Arial">0,01</text>
+        <circle cx="274" cy="200" r="13" fill="#c9a660" stroke="#7a5d22" stroke-width="2"/>
+        <text x="274" y="203.5" font-size="7.5" text-anchor="middle" fill="#3d2c0b" font-weight="700" font-family="Arial">0,001</text>
+      </svg>
+    </div>
   </div>
 
-  <div class="main">
+  <div class="sect"><h2>Choisis ton guichet</h2></div>
+  <div class="notes" id="notes"></div>
+</section>
 
-    <!-- ══ MENU ══ -->
-    <div id="S_menu" class="screen active">
-      <h1>Entraîne-toi !</h1>
-      <p class="sub">Choisis une compétence pour commencer</p>
-      <div class="menu-grid">
-        <div class="mc" onclick="go(1)">
-          <div class="mc-icon">🔡</div>
-          <div class="mc-title">Fractions décimales</div>
-          <div class="mc-desc">Reconnaître une fraction décimale et la lire</div>
-        </div>
-        <div class="mc" onclick="go(2)">
-          <div class="mc-icon">✂️</div>
-          <div class="mc-title">Dixième · Centième · Millième</div>
-          <div class="mc-desc">Associer fraction et écriture décimale</div>
-        </div>
-        <div class="mc" onclick="go(3)">
-          <div class="mc-icon">📊</div>
-          <div class="mc-title">Tableau de numération</div>
-          <div class="mc-desc">Placer les chiffres dans le bon tableau</div>
-        </div>
-        <div class="mc" onclick="go(4)">
-          <div class="mc-icon">🔎</div>
-          <div class="mc-title">Valeur d'un chiffre</div>
-          <div class="mc-desc">Dixièmes ? Centièmes ? Millièmes ?</div>
-        </div>
-        <div class="mc" onclick="go(5)">
-          <div class="mc-icon">0️⃣</div>
-          <div class="mc-title">Zéros utiles / inutiles</div>
-          <div class="mc-desc">Repérer les zéros qui changent la valeur</div>
-        </div>
-        <div class="mc" onclick="go(6)">
-          <div class="mc-icon">🧩</div>
-          <div class="mc-title">Décomposer un nombre</div>
-          <div class="mc-desc">Écrire un nombre comme somme de produits (5×100 + 3×1…)</div>
-        </div>
-        <div class="mc mix" onclick="go(7)">
-          <div class="mc-badge">MIX</div>
-          <div class="mc-icon">🎯</div>
-          <div class="mc-title">Mélange de tout</div>
-          <div class="mc-desc">Questions variées sur toutes les notions</div>
-        </div>
-      </div>
+<!-- ═════════ JEU ═════════ -->
+<section class="screen" id="play">
+  <div class="hud">
+    <div class="mode" id="modeName">—</div>
+    <span class="chip">Client <b id="qnum">1</b>/<span id="qtot">8</span></span>
+    <span class="chip">Caisse <b id="score">0</b></span>
+    <button class="pill" id="quitBtn" style="padding:.3rem .8rem;font-size:.85rem">↩ Guichets</button>
+  </div>
+  <div class="track" id="track"></div>
+  <div class="desk">
+    <div class="client"><div class="avatar" id="avatar">🧑</div><div class="bubble" id="bubble"></div></div>
+    <div id="work"></div>
+    <div class="actions">
+      <button class="btn ghost" id="helpBtn">📖 Carnet</button>
+      <button class="btn main" id="goBtn">Encaisser ✓</button>
+      <button class="btn navy" id="nextBtn" hidden>Client suivant →</button>
     </div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+  </div>
+</section>
 
-    <!-- ══ EXERCISE ══ -->
-    <div id="S_ex" class="screen">
-      <div class="ex-top">
-        <div class="ex-badge" id="badge">—</div>
-        <div class="ex-score" id="scLbl">0 / 0</div>
-      </div>
-      <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-      <div id="zone"></div>
-      <div class="fb" id="fb"></div>
-      <div class="controls">
-        <button class="btn btn-primary" id="nxt" style="display:none" onclick="nxtQ()">Question suivante →</button>
-      </div>
-    </div>
+<!-- ═════════ BILAN ═════════ -->
+<section class="screen" id="end">
+  <div class="receipt">
+    <h2>Fermeture de caisse</h2>
+    <div class="sub" id="endSub">—</div>
+    <div class="stars" id="endStars"></div>
+    <div class="scoreline"><span>TOTAL ENCAISSÉ</span><span id="endScore">0 / 8</span></div>
+    <p class="msg" id="endMsg"></p>
+    <ul id="endList"></ul>
+  </div>
+  <div class="endbtns">
+    <button class="btn main" id="againBtn">🔁 Rouvrir ce guichet</button>
+    <button class="btn ghost" id="homeBtn">↩ Choisir un autre guichet</button>
+  </div>
+</section>
+</main>
 
-    <!-- ══ RESULTS ══ -->
-    <div id="S_res" class="screen">
-      <h1>Résultats</h1>
-      <div class="rc" id="rCirc"><div class="rp" id="rPct">0%</div></div>
-      <div class="rm" id="rMsg"></div>
-      <div class="r-detail" id="rDetail"></div>
-      <div class="controls">
-        <button class="btn btn-primary" onclick="go(lv)">🔁 Rejouer</button>
-        <button class="btn btn-outline" onclick="show('S_menu')">← Menu</button>
-      </div>
-    </div>
-
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="rapTitle">
+  <div class="card">
+    <button class="pill icon x" id="closeModal" aria-label="Fermer">✕</button>
+    <h2 id="rapTitle">📖 Le carnet du caissier</h2>
+    <h3>1. Les fractions décimales</h3>
+    <p>Une <b>fraction décimale</b> a pour dénominateur 10, 100 ou 1 000.<br>
+      <span class="fr"><span>7</span><span>10</span></span> = 0,7 « sept dixièmes » · <span class="fr"><span>7</span><span>100</span></span> = 0,07 « sept centièmes » · <span class="fr"><span>7</span><span>1 000</span></span> = 0,007 « sept millièmes ».<br>
+      ⚠️ Ne confonds pas <b>dixième</b> (une unité partagée en 10) et <b>dizaine</b> (10 unités).</p>
+    <h3>2. Le tableau de numération</h3>
+    <table class="mini"><tr><th>Milliers</th><th>Centaines</th><th>Dizaines</th><th>Unités</th><th>,</th><th>Dixièmes</th><th>Centièmes</th><th>Millièmes</th></tr>
+      <tr><td>1 000</td><td>100</td><td>10</td><td>1</td><td>,</td><td>0,1</td><td>0,01</td><td>0,001</td></tr>
+      <tr><td></td><td>1</td><td>3</td><td>0</td><td><b>,</b></td><td>0</td><td>4</td><td>5</td></tr></table>
+    <p>La virgule est toujours juste après le chiffre des <b>unités</b>. Dans 130,045 : 4 est le chiffre des centièmes. 10 pièces d'un rang = 1 pièce du rang à gauche.</p>
+    <h3>3. Zéros utiles, zéros inutiles</h3>
+    <p>Sont <b>inutiles</b> : les zéros tout à gauche de la partie entière (<b>0</b>4,5 = 4,5) et tout à droite de la partie décimale (3,06<b>00</b> = 3,06 ; 14,<b>0</b> = 14).<br>
+      Les autres sont <b>utiles</b> : 3,<b>0</b>5 ≠ 3,5 ; 3<b>0</b>9 ≠ 39 ; <b>0</b>,5 garde son 0 des unités.</p>
+    <h3>4. Décomposer un nombre</h3>
+    <p>502,4 = (5 × 100) + (2 × 1) + (4 × 0,1). Un rang absent de la décomposition vaut 0 : il ne faut pas oublier son zéro.</p>
   </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
-const NAMES={
-  1:'Fractions décimales',
-  2:'Dixième / Centième / Millième',
-  3:'Tableau de numération',
-  4:'Valeur d\'un chiffre',
-  5:'Zéros utiles / inutiles',
-  6:'Décomposer un nombre',
-  7:'Mélange'
-};
-let lv=1, qs=[], qi=0, cq=null, sc=0;
-const $=id=>document.getElementById(id);
+(function(){
+'use strict';
+const FILE = '6eme_ch6_exerciseur1';
+const $ = s => document.querySelector(s);
+const store = (k,v) => { try { localStorage.setItem(k,v); } catch(e) {} };
+const load = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a = [...a]; for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const NB = '\u00a0';
 
-function show(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  $(id).classList.add('active');
+/* ───────── thème ───────── */
+const themeBtn = $('#themeBtn');
+function paintTheme(){ themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
+themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store('mathenlarge-theme', t); paintTheme(); };
+paintTheme();
+
+/* ───────── rangs et nombres ─────────
+   Un nombre = tableau r[0..6] de chiffres : milliers, centaines, dizaines, unités, dixièmes, centièmes, millièmes */
+const RK = [
+  {pl:'milliers', sg:'millier',  v:'1 000', sm:'M',  pos:'4e chiffre avant la virgule'},
+  {pl:'centaines',sg:'centaine', v:'100',   sm:'C',  pos:'3e chiffre avant la virgule'},
+  {pl:'dizaines', sg:'dizaine',  v:'10',    sm:'D',  pos:'2e chiffre avant la virgule'},
+  {pl:'unités',   sg:'unité',    v:'1',     sm:'U',  pos:'chiffre juste avant la virgule'},
+  {pl:'dixièmes', sg:'dixième',  v:'0,1',   sm:'d',  pos:'1er chiffre après la virgule'},
+  {pl:'centièmes',sg:'centième', v:'0,01',  sm:'c',  pos:'2e chiffre après la virgule'},
+  {pl:'millièmes',sg:'millième', v:'0,001', sm:'m',  pos:'3e chiffre après la virgule'}
+];
+const TOKNAME = ['lingot de 1 000','billet de 100','billet de 10','pièce de 1','pièce de 0,1','pièce de 0,01','pièce de 0,001'];
+function first(r){ for (let i=0;i<3;i++) if (r[i]) return i; return 3; }
+function last(r){ for (let i=6;i>=4;i--) if (r[i]) return i; return 3; }
+function fmt(r){
+  const f = first(r), l = last(r);
+  let s = '';
+  for (let i=f;i<=3;i++){ s += r[i]; if (i===0) s += NB; }
+  if (l>3){ s += ','; for (let i=4;i<=l;i++) s += r[i]; }
+  return s;
 }
-function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
-function pick(a){return a[Math.floor(Math.random()*a.length)];}
-function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
-
-/* ═══════════════════════════════
-   GÉNÉRATEURS
-═══════════════════════════════ */
-
-function genL1(){
-  const fracDec=[
-    {num:3,den:10},{num:7,den:10},{num:31,den:100},{num:9,den:100},
-    {num:253,den:1000},{num:17,den:100},{num:5,den:10},{num:8,den:1000},
-    {num:41,den:100},{num:1,den:10},{num:50,den:100},{num:7,den:1000}
-  ];
-  const fracNon=[
-    {num:3,den:7},{num:2,den:3},{num:5,den:6},{num:4,den:9},
-    {num:7,den:12},{num:11,den:15},{num:2,den:7},{num:5,den:8}
-  ];
-
-  // Lectures avec distracteurs ciblés sur les confusions fréquentes
-  // Pour chaque fraction, on précise les pièges : confondre le rang (dixième/dizaine, centième/centaine…)
-  const readings=[
-    {num:3,  den:10,   text:'trois dixièmes',
-      traps:['trois dizaines','trois centièmes','trois millièmes']},
-    {num:7,  den:10,   text:'sept dixièmes',
-      traps:['sept dizaines','sept centièmes','sept millièmes']},
-    {num:31, den:100,  text:'trente-et-un centièmes',
-      traps:['trente-et-un centaines','trente-et-un dixièmes','trente-et-un millièmes']},
-    {num:9,  den:100,  text:'neuf centièmes',
-      traps:['neuf centaines','neuf dixièmes','neuf millièmes']},
-    {num:5,  den:100,  text:'cinq centièmes',
-      traps:['cinq centaines','cinq dixièmes','cinq millièmes']},
-    {num:253,den:1000, text:'deux cent cinquante-trois millièmes',
-      traps:['deux cent cinquante-trois milliers','deux cent cinquante-trois centièmes','deux cent cinquante-trois dixièmes']},
-    {num:17, den:1000, text:'dix-sept millièmes',
-      traps:['dix-sept milliers','dix-sept centièmes','dix-sept dixièmes']},
-    {num:1,  den:10,   text:'un dixième',
-      traps:['une dizaine','un centième','un millième']},
-    {num:40, den:100,  text:'quarante centièmes',
-      traps:['quarante centaines','quarante dixièmes','quarante millièmes']},
-    {num:7,  den:1000, text:'sept millièmes',
-      traps:['sept milliers','sept centièmes','sept dixièmes']},
-  ];
-
-  const out=[];
-  for(let i=0;i<3;i++){
-    const isYes=Math.random()<.5;
-    const f=isYes?pick(fracDec):pick(fracNon);
-    out.push({type:1,sub:'yn',num:f.num,den:f.den,answer:isYes?'Oui':'Non'});
-  }
-  for(let i=0;i<2;i++){
-    const q=pick(readings);
-    // Utiliser les pièges ciblés plutôt que des options aléatoires
-    const traps=shuffle(q.traps).slice(0,3);
-    out.push({type:1,sub:'rd',num:q.num,den:q.den,answer:q.text,opts:shuffle([q.text,...traps])});
-  }
-  return shuffle(out);
+// forme canonique d'une saisie (ou null si ce n'est pas un nombre)
+function canon(str){
+  let s = String(str).replace(/[\s\u00a0\u202f]/g,'').replace('.',',');
+  if (!/^\d+(,\d+)?$/.test(s)) return null;
+  let [a,b=''] = s.split(',');
+  a = a.replace(/^0+(?=\d)/,''); b = b.replace(/0+$/,'');
+  return b ? a+','+b : a;
 }
-
-function genL2(){
-  // Pour chaque fraction, on définit des distracteurs pédagogiques :
-  // - décaler d'un rang (×10 ou ÷10) : erreur la plus fréquente
-  // - inverser numérateur/dénominateur
-  // - même numérateur, mauvais dénominateur
-  const pairs=[
-    {num:1, den:10,  dec:'0,1',
-      trapsDec:['0,01','0,001','1'],          trapsF:['10/1','1/100','1/1000']},
-    {num:1, den:100, dec:'0,01',
-      trapsDec:['0,1','0,001','0,010'],        trapsF:['100/1','1/10','1/1000']},
-    {num:1, den:1000,dec:'0,001',
-      trapsDec:['0,01','0,1','0,0010'],        trapsF:['1000/1','1/100','1/10']},
-    {num:3, den:10,  dec:'0,3',
-      trapsDec:['0,03','0,003','3'],            trapsF:['3/100','3/1000','30/10']},
-    {num:7, den:10,  dec:'0,7',
-      trapsDec:['0,07','0,007','7'],            trapsF:['7/100','7/1000','70/10']},
-    {num:5, den:100, dec:'0,05',
-      trapsDec:['0,5','0,005','0,50'],          trapsF:['5/10','5/1000','50/100']},
-    {num:9, den:100, dec:'0,09',
-      trapsDec:['0,9','0,009','0,90'],          trapsF:['9/10','9/1000','90/100']},
-    {num:25,den:100, dec:'0,25',
-      trapsDec:['2,5','0,025','0,250'],         trapsF:['25/10','25/1000','250/100']},
-    {num:4, den:1000,dec:'0,004',
-      trapsDec:['0,04','0,4','0,0040'],         trapsF:['4/100','4/10','40/1000']},
-    {num:15,den:1000,dec:'0,015',
-      trapsDec:['0,15','1,5','0,0150'],         trapsF:['15/100','15/10','150/1000']},
-    {num:3, den:100, dec:'0,03',
-      trapsDec:['0,3','0,003','0,030'],         trapsF:['3/10','3/1000','30/100']},
-    {num:6, den:10,  dec:'0,6',
-      trapsDec:['0,06','0,006','6'],            trapsF:['6/100','6/1000','60/10']},
-    {num:2, den:10,  dec:'0,2',
-      trapsDec:['0,02','0,002','2'],            trapsF:['2/100','2/1000','20/10']},
-    {num:8, den:100, dec:'0,08',
-      trapsDec:['0,8','0,008','0,080'],         trapsF:['8/10','8/1000','80/100']},
-    {num:50,den:100, dec:'0,5',
-      trapsDec:['0,05','5','0,50'],             trapsF:['50/10','50/1000','5/10']},
-  ];
-
-  return shuffle([...pairs]).slice(0,5).map(p=>{
-    const dir=Math.random()<.5?'f2d':'d2f';
-    if(dir==='f2d'){
-      // fraction → décimale : pièges = décalage de rang
-      const traps=shuffle(p.trapsDec).slice(0,3);
-      return {type:2,sub:'f2d',num:p.num,den:p.den,dec:p.dec,
-        answer:p.dec, opts:shuffle([p.dec,...traps])};
-    } else {
-      // décimale → fraction : pièges = même numérateur, mauvais rang
-      const correct=p.num+'/'+p.den;
-      const traps=shuffle(p.trapsF).slice(0,3);
-      return {type:2,sub:'d2f',dec:p.dec,
-        answer:correct, opts:shuffle([correct,...traps])};
-    }
-  });
+function toRanks(str){ // chaîne canonique -> rangs (null si hors tableau)
+  const c = canon(str); if (c===null) return null;
+  const [a,b=''] = c.split(',');
+  if (a.length>4 || b.length>3) return null;
+  const r = [0,0,0,0,0,0,0];
+  for (let i=0;i<a.length;i++) r[3-(a.length-1-i)] = +a[i];
+  for (let i=0;i<b.length;i++) r[4+i] = +b[i];
+  return r;
+}
+const plain = s => s.replace(/\u00a0/g,' ');
+function genNum(o={}){
+  const nInt = o.nInt ?? pick([1,1,2,2,3,3,4]);
+  const nDec = o.nDec ?? pick([1,2,2,3,3]);
+  const r = [0,0,0,0,0,0,0];
+  for (let i=4-nInt;i<=3;i++) r[i] = Math.random()<.28 ? 0 : rnd(1,9);
+  if (nInt>1 && !r[4-nInt]) r[4-nInt] = rnd(1,9);
+  for (let i=4;i<4+nDec;i++) r[i] = Math.random()<.3 ? 0 : rnd(1,9);
+  if (!r[3+nDec]) r[3+nDec] = rnd(1,9);
+  return r;
+}
+function frac(n,d){ return `<span class="fr"><span>${n}</span><span>${d}</span></span>`; }
+const sp3 = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+function decOf(num,den){ // écriture décimale exacte de num/den (den = 10^k)
+  const k = String(den).length-1; let s = String(num).padStart(k+1,'0');
+  const a = s.slice(0,s.length-k), b = s.slice(s.length-k).replace(/0+$/,'');
+  return b ? sp3(a)+','+b : sp3(a);
 }
 
-function genL3(){
-  // Colonnes entières : [Milliers, Centaines, Dizaines, Unités] = indices 0-3
-  // Virgule = indice 4 (fixe)
-  // Colonnes décimales : [Dixièmes, Centièmes, Millièmes] = indices 5-7
-  const numbers=[
-    {val:'72,5',     int:[null,null,7,2],   dec:[5,null,null]},
-    {val:'4,08',     int:[null,null,null,4], dec:[0,8,null]},
-    {val:'130,045',  int:[null,1,3,0],       dec:[0,4,5]},
-    {val:'0,7',      int:[null,null,null,0], dec:[7,null,null]},
-    {val:'25,3',     int:[null,null,2,5],    dec:[3,null,null]},
-    {val:'9,05',     int:[null,null,null,9], dec:[0,5,null]},
-    {val:'3,004',    int:[null,null,null,3], dec:[0,0,4]},
-    {val:'100,1',    int:[null,1,0,0],       dec:[1,null,null]},
-    {val:'0,09',     int:[null,null,null,0], dec:[0,9,null]},
-    {val:'50,07',    int:[null,null,5,0],    dec:[0,7,null]},
-    {val:'12,34',    int:[null,null,1,2],    dec:[3,4,null]},
-    {val:'7,500',    int:[null,null,null,7], dec:[5,0,0]},
-    {val:'7 500,3',  int:[7,5,0,0],          dec:[3,null,null]},
-    {val:'2 048,07', int:[2,0,4,8],          dec:[0,7,null]},
-    {val:'1 000,5',  int:[1,0,0,0],          dec:[5,null,null]},
-    {val:'3 200,04', int:[3,2,0,0],          dec:[0,4,null]},
-  ];
-  return shuffle([...numbers]).slice(0,5).map(n=>({type:3,...n}));
+/* ───────── nombres en lettres (orthographe de la leçon) ───────── */
+const U = ['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+const T = ['','','vingt','trente','quarante','cinquante','soixante'];
+function w99(n){
+  if (n<20) return U[n];
+  const t = Math.floor(n/10), u = n%10;
+  if (t===7) return n===71 ? 'soixante-et-onze' : 'soixante-'+U[n-60];
+  if (t===8) return u===0 ? 'quatre-vingts' : 'quatre-vingt-'+U[u];
+  if (t===9) return 'quatre-vingt-'+U[n-80];
+  if (u===0) return T[t]; if (u===1) return T[t]+'-et-un';
+  return T[t]+'-'+U[u];
+}
+function w999(n){
+  if (n<100) return w99(n);
+  const c = Math.floor(n/100), r = n%100;
+  let s = c===1 ? 'cent' : U[c]+' cent'+(r===0?'s':'');
+  return r ? s+' '+w99(r) : s;
 }
 
-function genL4(){
-  // Pour chaque question, les distracteurs sont les autres chiffres du MÊME nombre
-  // + éventuellement un chiffre adjacent (confusion rang voisin)
-  const pool=[
-    {val:'47,38',  digits:{dizaines:'4',unités:'7',dixièmes:'3',centièmes:'8'},
-      questions:[
-        {pos:'dixièmes',   ans:'3', traps:['8','7','4']},  // centièmes, unités, dizaines du même nombre
-        {pos:'centièmes',  ans:'8', traps:['3','7','4']},
-        {pos:'dizaines',   ans:'4', traps:['7','3','8']},
-      ]},
-    {val:'205,07', digits:{centaines:'2',dizaines:'0',unités:'5',dixièmes:'0',centièmes:'7'},
-      questions:[
-        {pos:'centièmes',  ans:'7', traps:['0','5','2']},
-        {pos:'dixièmes',   ans:'0', traps:['7','5','2']},  // piège : 0 peu intuitif
-        {pos:'centaines',  ans:'2', traps:['5','7','0']},
-      ]},
-    {val:'3,005',  digits:{unités:'3',dixièmes:'0',centièmes:'0',millièmes:'5'},
-      questions:[
-        {pos:'millièmes',  ans:'5', traps:['0','3','1']},
-        {pos:'dixièmes',   ans:'0', traps:['5','3','1']},
-        {pos:'centièmes',  ans:'0', traps:['5','3','1']},
-      ]},
-    {val:'139,6',  digits:{centaines:'1',dizaines:'3',unités:'9',dixièmes:'6'},
-      questions:[
-        {pos:'dixièmes',   ans:'6', traps:['9','3','1']},
-        {pos:'dizaines',   ans:'3', traps:['1','9','6']},
-        {pos:'centaines',  ans:'1', traps:['3','9','6']},
-      ]},
-    {val:'0,048',  digits:{unités:'0',dixièmes:'0',centièmes:'4',millièmes:'8'},
-      questions:[
-        {pos:'centièmes',  ans:'4', traps:['8','0','1']},
-        {pos:'millièmes',  ans:'8', traps:['4','0','1']},
-        {pos:'dixièmes',   ans:'0', traps:['4','8','1']},
-      ]},
-    {val:'75,09',  digits:{dizaines:'7',unités:'5',dixièmes:'0',centièmes:'9'},
-      questions:[
-        {pos:'centièmes',  ans:'9', traps:['0','5','7']},
-        {pos:'dixièmes',   ans:'0', traps:['9','5','7']},
-        {pos:'dizaines',   ans:'7', traps:['5','9','0']},
-      ]},
-    {val:'8,307',  digits:{unités:'8',dixièmes:'3',centièmes:'0',millièmes:'7'},
-      questions:[
-        {pos:'dixièmes',   ans:'3', traps:['0','7','8']},
-        {pos:'centièmes',  ans:'0', traps:['3','7','8']},
-        {pos:'millièmes',  ans:'7', traps:['3','0','8']},
-      ]},
-    {val:'624,5',  digits:{centaines:'6',dizaines:'2',unités:'4',dixièmes:'5'},
-      questions:[
-        {pos:'dixièmes',   ans:'5', traps:['4','2','6']},
-        {pos:'centaines',  ans:'6', traps:['2','4','5']},
-        {pos:'dizaines',   ans:'2', traps:['6','4','5']},
-      ]},
-  ];
-  const out=[];
-  for(const entry of shuffle([...pool])){
-    const q=pick(entry.questions);
-    out.push({type:4,val:entry.val,pos:q.pos,answer:q.ans,opts:shuffle([q.ans,...q.traps])});
-    if(out.length===5)break;
-  }
-  return out;
-}
-
-function genL5(){
-  const simpPool=[
-    {orig:'03,50',  answer:'3,5',  expl:'0 devant et 0 final sont inutiles.'},
-    {orig:'120,0',  answer:'120',  expl:'Le 0 après la virgule est inutile.'},
-    {orig:'007,080',answer:'7,08', expl:'Les 0 devant et le 0 final sont inutiles.'},
-    {orig:'40,300', answer:'40,3', expl:'Les deux 0 finaux sont inutiles.'},
-    {orig:'04,00',  answer:'4',    expl:'Le 0 devant et les 0 après la virgule sont inutiles.'},
-    {orig:'9,070',  answer:'9,07', expl:'Le 0 final est inutile.'},
-    {orig:'010,10', answer:'10,1', expl:'Le 0 devant et le 0 final sont inutiles.'},
-    {orig:'06,500', answer:'6,5',  expl:'Le 0 devant et les deux 0 finaux sont inutiles.'},
-  ];
-  const utilPool=[
-    {number:'3,05',  zero:'le 0 entre la virgule et le 5',   useful:true, expl:'Utile : sans lui 3,05 deviendrait 3,5.'},
-    {number:'3,500', zero:'les 00 à la fin',                 useful:false,expl:'Inutiles : 3,500 = 3,5.'},
-    {number:'040,2', zero:'le 0 devant le 4',                useful:false,expl:'Inutile : 040,2 = 40,2.'},
-    {number:'309,09',zero:'le 0 entre 3 et 9',               useful:true, expl:'Utile : 309 ≠ 39.'},
-    {number:'7,004', zero:'le premier 0 après la virgule',   useful:true, expl:'Utile : 7,04 ≠ 7,004.'},
-    {number:'7,040', zero:'le 0 final',                      useful:false,expl:'Inutile : 7,040 = 7,04.'},
-    {number:'103,4', zero:'le 0 dans 103',                   useful:true, expl:'Utile : 103 ≠ 13.'},
-    {number:'0,70',  zero:'le 0 final',                      useful:false,expl:'Inutile : 0,70 = 0,7.'},
-  ];
-  const out=[];
-  shuffle([...simpPool]).slice(0,3).forEach(p=>{
-    out.push({type:5,sub:'simp',orig:p.orig,answer:p.answer,expl:p.expl});
-  });
-  shuffle([...utilPool]).slice(0,2).forEach(p=>{
-    out.push({type:5,sub:'util',number:p.number,zero:p.zero,
-      answer:p.useful?'utile':'inutile',expl:p.expl});
-  });
-  return shuffle(out);
-}
-
-/* ─────────────────────────────────────────
-   NIVEAU 6 — Décomposer un nombre décimal
-──────────────────────────────────────── */
-function genL6(){
-  const pool=[
-    {val:'502,4',   decomp:[{c:5,m:'100'},{c:2,m:'1'},{c:4,m:'1/10'}],
-      // Pièges : même chiffres mais mauvais rangs, ou nombre reconstitué avec un rang décalé
-      trapsA:['502,04','52,4','5 024']},
-    {val:'73,05',   decomp:[{c:7,m:'10'},{c:3,m:'1'},{c:5,m:'1/100'}],
-      trapsA:['73,5','7,305','730,5']},
-    {val:'8,307',   decomp:[{c:8,m:'1'},{c:3,m:'1/10'},{c:7,m:'1/1 000'}],
-      trapsA:['8,37','83,07','8,370']},
-    {val:'245,6',   decomp:[{c:2,m:'100'},{c:4,m:'10'},{c:5,m:'1'},{c:6,m:'1/10'}],
-      trapsA:['245,06','24,56','2 456']},
-    {val:'1 004,09',decomp:[{c:1,m:'1 000'},{c:4,m:'1'},{c:9,m:'1/100'}],
-      trapsA:['1 004,9','104,09','10 040,9']},
-    {val:'60,07',   decomp:[{c:6,m:'10'},{c:7,m:'1/100'}],
-      trapsA:['60,7','6,007','607']},
-    {val:'120,05',  decomp:[{c:1,m:'100'},{c:2,m:'10'},{c:5,m:'1/100'}],
-      trapsA:['120,5','12,05','1 205']},
-    {val:'3,041',   decomp:[{c:3,m:'1'},{c:4,m:'1/100'},{c:1,m:'1/1 000'}],
-      trapsA:['3,41','30,41','3,401']},
-    {val:'700,3',   decomp:[{c:7,m:'100'},{c:3,m:'1/10'}],
-      trapsA:['70,3','700,03','7 003']},
-    {val:'53,08',   decomp:[{c:5,m:'10'},{c:3,m:'1'},{c:8,m:'1/100'}],
-      trapsA:['53,8','5,308','530,8']},
-    {val:'400,07',  decomp:[{c:4,m:'100'},{c:7,m:'1/100'}],
-      trapsA:['400,7','40,07','4 007']},
-    {val:'9,300',   decomp:[{c:9,m:'1'},{c:3,m:'1/10'}],
-      trapsA:['9,03','0,93','93']},
-  ];
-
-  const out=[];
-  const picked=shuffle([...pool]).slice(0,5);
-
-  picked.forEach(function(entry,idx){
-    const sub=idx%2===0?'A':'B';
-    if(sub==='A'){
-      // Pièges ciblés : chiffres identiques mais rangs décalés
-      const traps=shuffle(entry.trapsA).slice(0,3);
-      out.push({type:6,sub:'A',decomp:entry.decomp,answer:entry.val,opts:shuffle([entry.val,...traps])});
-    } else {
-      const termIdx=Math.floor(Math.random()*entry.decomp.length);
-      const hidden=entry.decomp[termIdx];
-      out.push({type:6,sub:'B',val:entry.val,decomp:entry.decomp,hiddenIdx:termIdx,
-        answer:String(hidden.c), mult:hidden.m});
-    }
-  });
-  return out;
-}
-
-function genL7(){
-  return shuffle([genL1()[0],genL2()[0],genL3()[0],genL4()[0],genL5()[0],genL6()[0]]);
-}
-
-/* ═══════════════════════════════
-   RENDERERS
-═══════════════════════════════ */
-function renderQ(){
-  cq=qs[qi];
-  cq._done=false;
-  cq._tries=0;
-  $('scLbl').textContent=sc+' / '+qi;
-  $('pfill').style.width=(qi/qs.length*100)+'%';
-  $('fb').className='fb';
-  $('nxt').style.display='none';
-  $('zone').innerHTML='';
-  const t=cq.type;
-  if(t===1)renderL1(cq);
-  else if(t===2)renderL2(cq);
-  else if(t===3)renderNumTable(cq);
-  else if(t===4)renderValeur(cq);
-  else if(t===5)renderL5(cq);
-  else if(t===6)renderDecomp(cq);
-}
-
-/* ─ L1 ─ */
-function renderL1(q){
-  if(q.sub==='yn'){
-    $('zone').innerHTML=
-      '<p class="q-text">Cette fraction est-elle une <strong>fraction décimale</strong> ?</p>'+
-      '<div style="text-align:center;margin:1.4rem 0;">'+
-        '<span class="frac frac-xl"><span class="fn">'+q.num+'</span><span class="fd">'+q.den+'</span></span>'+
-      '</div>'+
-      '<div class="opts" id="opts">'+
-        '<div class="opt" data-val="Oui" onclick="pickOpt(this)">✅ Oui</div>'+
-        '<div class="opt" data-val="Non" onclick="pickOpt(this)">❌ Non</div>'+
-      '</div>';
-  } else {
-    const optHtml=q.opts.map(o=>'<div class="opt" data-val="'+escAttr(o)+'" onclick="pickOpt(this)">'+o+'</div>').join('');
-    $('zone').innerHTML=
-      '<p class="q-text">Comment lit-on cette fraction décimale ?</p>'+
-      '<div style="text-align:center;margin:1.4rem 0;">'+
-        '<span class="frac frac-xl"><span class="fn">'+q.num+'</span><span class="fd">'+q.den+'</span></span>'+
-      '</div>'+
-      '<div class="opts" id="opts">'+optHtml+'</div>';
-  }
-}
-
-/* ─ L2 ─ */
-function renderL2(q){
-  if(q.sub==='f2d'){
-    const optHtml=q.opts.map(o=>
-      '<div class="opt" data-val="'+escAttr(o)+'" onclick="pickOpt(this)" style="font-size:1.4em;font-weight:800;letter-spacing:.04em;">'+o+'</div>'
-    ).join('');
-    $('zone').innerHTML=
-      '<p class="q-text">Quelle est l\'écriture décimale de cette fraction ?</p>'+
-      '<div style="text-align:center;margin:1.4rem 0;">'+
-        '<span class="frac frac-xl"><span class="fn">'+q.num+'</span><span class="fd">'+q.den+'</span></span>'+
-      '</div>'+
-      '<div class="opts" id="opts">'+optHtml+'</div>';
-  } else {
-    const optHtml=q.opts.map(o=>{
-      const p=o.split('/');
-      const html=p.length===2
-        ?'<span class="frac frac-lg"><span class="fn">'+p[0]+'</span><span class="fd">'+p[1]+'</span></span>'
-        :o;
-      return '<div class="opt" data-val="'+escAttr(o)+'" onclick="pickOpt(this)">'+html+'</div>';
-    }).join('');
-    $('zone').innerHTML=
-      '<p class="q-text">À quelle fraction correspond '+
-        '<strong style="font-size:1.4em;color:var(--blue);letter-spacing:.06em;">'+q.dec+'</strong> ?</p>'+
-      '<div class="opts" id="opts">'+optHtml+'</div>';
-  }
-}
-
-/* ─ L3 : Tableau de numération ─ */
-// Indices : 0=Milliers 1=Centaines 2=Dizaines 3=Unités | 4=virgule | 5=Dixièmes 6=Centièmes 7=Millièmes
-function renderNumTable(q){
-  const grpRow=
-    '<tr>'+
-      '<td style="border:0;background:transparent;padding:.3rem;"></td>'+
-      '<th colspan="4" class="grp-th grp-entiere">🔵 Partie entière</th>'+
-      '<th class="grp-th grp-vir" style="width:48px;">,</th>'+
-      '<th colspan="3" class="grp-th grp-dec">🟢 Partie décimale</th>'+
-    '</tr>';
-
-  const colNames=['Milliers','Centaines','Dizaines','Unités',',','Dixièmes','Centièmes','Millièmes'];
-  let colRow='<tr><td style="border:0;background:transparent;padding:.3rem;"></td>';
-  [0,1,2,3,4,5,6,7].forEach(ci=>{
-    if(ci===4){
-      colRow+='<th class="col-th col-vir">,</th>';
-    } else {
-      const cls=ci<4?'col-ent':'col-dec';
-      colRow+='<th class="col-th '+cls+'">'+colNames[ci]+'</th>';
-    }
-  });
-  colRow+='</tr>';
-
-  let dataRow='<tr><td class="num-lbl">'+q.val+'</td>';
-  [0,1,2,3,4,5,6,7].forEach(ci=>{
-    if(ci===4){
-      dataRow+='<td class="vir-td">,</td>';
-    } else {
-      const cls=ci<4?'inp-td-ent':'inp-td-dec';
-      dataRow+=
-        '<td class="'+cls+'">'+
-          '<input class="cell-inp" id="nc'+ci+'" type="text" inputmode="numeric"'+
-          ' maxlength="1" placeholder="?"'+
-          ' oninput="ntAdv('+ci+')" onkeydown="ntKey(event,'+ci+')">'+
-        '</td>';
-    }
-  });
-  dataRow+='</tr>';
-
-  $('zone').innerHTML=
-    '<p class="q-text">Place le nombre <strong style="color:var(--blue);font-size:1.15em;">'+q.val+'</strong> dans le tableau.</p>'+
-    '<div class="num-wrap">'+
-      '<table class="num-tbl">'+
-        '<thead>'+grpRow+colRow+'</thead>'+
-        '<tbody>'+dataRow+'</tbody>'+
-      '</table>'+
-    '</div>'+
-    '<div class="controls" style="margin-top:.8rem;">'+
-      '<button class="btn btn-success" onclick="checkNumTable()">✓ Valider</button>'+
-    '</div>';
-
-  setTimeout(function(){var f=$('nc0');if(f)f.focus();},120);
-}
-
-function ntAdv(ci){
-  // sauter la virgule (ci=4)
-  const next=ci===3?5:ci+1;
-  if(next<=7){const el=$('nc'+next);if(el)el.focus();}
-}
-function ntKey(e,ci){
-  if(e.key==='Backspace'&&!e.target.value){
-    e.preventDefault();
-    const prev=ci===5?3:ci-1;
-    if(prev>=0){const el=$('nc'+prev);if(el)el.focus();}
-  }
-  if(e.key==='Enter')checkNumTable();
-}
-function checkNumTable(){
-  if(cq._done)return;
-  const q=cq;
-  // int[0..3] → ci 0..3 ; dec[0..2] → ci 5..7
-  const exp={
-    0:q.int[0],1:q.int[1],2:q.int[2],3:q.int[3],
-    5:q.dec[0],6:q.dec[1],7:q.dec[2]
+/* ───────── dessins des pièces ───────── */
+function tokSVG(k){
+  const T2 = {
+    0:`<svg viewBox="0 0 46 34"><path d="M8 26 L14 10 H32 L38 26 Z" fill="#e6b53a" stroke="#946812" stroke-width="2"/><path d="M14 10 H32 L30 14 H16Z" fill="#fff0b3"/><text x="23" y="24" font-size="8" text-anchor="middle" font-weight="800" fill="#5c3e05" font-family="Arial">1000</text></svg>`,
+    1:`<svg viewBox="0 0 46 34"><rect x="3" y="7" width="40" height="21" rx="3" fill="#7d5fc4" stroke="#4b3485" stroke-width="1.5"/><circle cx="33" cy="17.5" r="6" fill="#ffffff33"/><text x="17" y="22" font-size="11" text-anchor="middle" font-weight="800" fill="#fff" font-family="Arial">100</text></svg>`,
+    2:`<svg viewBox="0 0 46 34"><rect x="3" y="7" width="40" height="21" rx="3" fill="#3b7fc0" stroke="#1f4f80" stroke-width="1.5"/><circle cx="33" cy="17.5" r="6" fill="#ffffff33"/><text x="17" y="22" font-size="12" text-anchor="middle" font-weight="800" fill="#fff" font-family="Arial">10</text></svg>`,
+    3:`<svg viewBox="0 0 46 34"><circle cx="23" cy="17" r="15" fill="#e3b23b" stroke="#946812" stroke-width="2"/><circle cx="23" cy="17" r="10.5" fill="none" stroke="#fff0b3" stroke-width="1.5"/><text x="23" y="22" font-size="14" text-anchor="middle" font-weight="800" fill="#5c3e05" font-family="Arial">1</text></svg>`,
+    4:`<svg viewBox="0 0 46 34"><circle cx="23" cy="17" r="14" fill="#c4cbd4" stroke="#6f7884" stroke-width="2"/><text x="23" y="21" font-size="10.5" text-anchor="middle" font-weight="800" fill="#2f3741" font-family="Arial">0,1</text></svg>`,
+    5:`<svg viewBox="0 0 46 34"><circle cx="23" cy="17" r="12" fill="#cd7a45" stroke="#7f3e18" stroke-width="2"/><text x="23" y="20.5" font-size="8.5" text-anchor="middle" font-weight="800" fill="#3e1b08" font-family="Arial">0,01</text></svg>`,
+    6:`<svg viewBox="0 0 46 34"><circle cx="23" cy="17" r="10" fill="#c7a35d" stroke="#6f5320" stroke-width="2"/><text x="23" y="19.5" font-size="6.5" text-anchor="middle" font-weight="800" fill="#33260a" font-family="Arial">0,001</text></svg>`
   };
-  let allOk=true;
-  [0,1,2,3,5,6,7].forEach(function(ci){
-    const inp=$('nc'+ci);if(!inp)return;
-    const v=inp.value.trim();
-    const e=exp[ci];
-    const ok=e===null?(v===''||v==='-'):v===String(e);
-    inp.classList.remove('ok','bad');
-    inp.classList.add(ok?'ok':'bad');
-    if(!ok)allOk=false;
+  return T2[k];
+}
+const MEDALS = {
+  frac:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff" fill-opacity=".92"/><text x="32" y="28" font-size="15" text-anchor="middle" font-weight="800" fill="#1c3a5e" font-family="Arial">7</text><rect x="18" y="32" width="28" height="2.5" fill="#1c3a5e"/><text x="32" y="49" font-size="13" text-anchor="middle" font-weight="800" fill="#1c3a5e" font-family="Arial">100</text></svg>`,
+  till:`<svg viewBox="0 0 64 64"><rect x="6" y="18" width="52" height="30" rx="5" fill="#fff" fill-opacity=".92"/><g fill="#7a2338"><rect x="10" y="22" width="9" height="22" rx="2" opacity=".35"/><rect x="21" y="22" width="9" height="22" rx="2" opacity=".35"/><rect x="34" y="22" width="9" height="22" rx="2" opacity=".35"/><rect x="45" y="22" width="9" height="22" rx="2" opacity=".35"/></g><circle cx="14.5" cy="38" r="3.2" fill="#e3b23b"/><circle cx="25.5" cy="38" r="3.2" fill="#e3b23b"/><circle cx="25.5" cy="30" r="3.2" fill="#e3b23b"/><circle cx="38.5" cy="38" r="3" fill="#aab3be"/><circle cx="49.5" cy="38" r="2.6" fill="#cd7a45"/><text x="32" y="45" font-size="14" text-anchor="middle" font-weight="800" fill="#7a2338">,</text></svg>`,
+  zero:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff" fill-opacity=".92"/><text x="32" y="43" font-size="30" text-anchor="middle" font-weight="800" fill="#4a3a8a" font-family="Arial">0</text><path d="M18 46 L46 20" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/></svg>`,
+  dec:`<svg viewBox="0 0 64 64"><path d="M14 8 H50 V54 L46 50 L42 54 L38 50 L34 54 L30 50 L26 54 L22 50 L18 54 L14 50Z" fill="#fff" fill-opacity=".94"/><g fill="#8a4a1a" font-family="Arial" font-size="7.5" font-weight="700"><text x="18" y="20">5 × 100</text><text x="18" y="30">2 × 1</text><text x="18" y="40">4 × 0,1</text></g><rect x="18" y="43" width="28" height="1.5" fill="#8a4a1a"/></svg>`
+};
+
+/* ───────── types de questions ───────── */
+const K = {};
+// helpers d'affichage
+const say = html => { $('#bubble').innerHTML = `<span class="who">${esc(cur.who)}</span>${html}`; };
+function optsHTML(list, cls=''){ return `<div class="opts ${cls}">${list.map((o,i)=>`<button class="opt" data-i="${i}">${o.html}</button>`).join('')}</div>`; }
+function bindOpts(){ document.querySelectorAll('#work .opt').forEach(b => b.onclick = () => { if (locked || b.disabled) return; cur.choice = +b.dataset.i; validate(); }); }
+function markOpts(q, final){
+  document.querySelectorAll('#work .opt').forEach(b => {
+    const i = +b.dataset.i;
+    if (i === q.choice && !q.opts[i].ok){ b.classList.add('bad'); b.disabled = true; setTimeout(()=>{ b.classList.remove('bad'); b.classList.add('dead'); }, 500); }
+    if (final){ b.disabled = true; if (q.opts[i].ok) b.classList.add('good'); }
   });
-  if(allOk){
-    finish(true,'Parfait ! <strong>'+q.val+'</strong> est bien placé dans le tableau ✓');
-  } else {
-    cq._tries++;
-    if(cq._tries<2){
-      $('fb').className='fb bad';
-      $('fb').innerHTML='❌ Certaines cases sont incorrectes. Essaie encore !';
-      setTimeout(function(){
-        [0,1,2,3,5,6,7].forEach(function(ci){
-          var inp=$('nc'+ci);if(inp)inp.classList.remove('bad');
-        });
-      },900);
-    } else {
-      [0,1,2,3,5,6,7].forEach(function(ci){
-        const inp=$('nc'+ci);if(!inp)return;
-        const e=exp[ci];
-        inp.value=e===null?'—':String(e);
-        inp.classList.remove('bad');inp.classList.add('ok');
-      });
-      finish(false,'Regarde la correction dans le tableau ci-dessus.');
+}
+function readInput(id){ const el = $(id); return el ? el.value.trim() : ''; }
+
+// 1. fraction décimale ou pas ?
+K.isdec = {
+  single:true, auto:true,
+  make(){
+    const yes = Math.random()<.5;
+    if (yes){ const den = pick([10,100,1000]); return {kind:'isdec', num:rnd(1,den===10?99:den===100?999:999), den, ans:true}; }
+    const trap = Math.random()<.35;
+    const den = pick([3,4,6,7,8,9,11,12,15]);
+    return {kind:'isdec', num: trap ? pick([10,100,1000]) : rnd(1,30), den, ans:false};
+  },
+  render(q){
+    say(`Bonjour ! J'ai ce bon d'échange. Est-ce que c'est une <strong>fraction décimale</strong> ?`);
+    q.opts = [{html:'✅ Oui, fraction décimale', ok:q.ans},{html:'❌ Non', ok:!q.ans}];
+    return `<div class="stage"><div class="coinbig"><span class="big">${frac(sp3(q.num),sp3(q.den))}</span></div></div>${optsHTML(q.opts,'yn')}`;
+  },
+  bind:bindOpts,
+  check(q){ return {ok:q.opts[q.choice].ok}; },
+  solution(q){
+    if (q.ans) return `Le dénominateur est <b>${sp3(q.den)}</b> : c'est bien une fraction décimale (dénominateur 10, 100 ou 1 000).`;
+    if ([10,100,1000].includes(q.num)) return `Attention, c'est le <b>numérateur</b> (en haut) qui vaut ${sp3(q.num)}. Le dénominateur est <b>${q.den}</b> : ce n'est ni 10, ni 100, ni 1 000. Ce n'est pas une fraction décimale.`;
+    return `Le dénominateur est <b>${q.den}</b> : ce n'est ni 10, ni 100, ni 1 000. Ce n'est pas une fraction décimale.`;
+  },
+  mark:markOpts,
+  label(q){ return `${q.num}/${q.den} est-elle décimale ?`; }
+};
+
+// 2. lire une fraction décimale
+const FW = {10:['dixième','dizaine','une dizaine'],100:['centième','centaine','une centaine'],1000:['millième','millier','un millier']};
+function readAs(n, word, fem){ return n===1 ? (fem ? (word==='millier' ? 'un millier' : 'une '+word) : 'un '+word) : w999(n)+' '+word+(word==='millier'?'s':'s'); }
+K.read = {
+  auto:true,
+  make(){ const den = pick([10,100,1000]); const num = den===10 ? rnd(1,9) : pick([rnd(1,9),rnd(11,99),rnd(11,99)]); return {kind:'read', num, den}; },
+  render(q){
+    say(`Je ne sais pas lire mon bon… Comment se lit cette fraction ?`);
+    const others = [10,100,1000].filter(d=>d!==q.den);
+    let list = [
+      {html: readAs(q.num, FW[q.den][0]), ok:true},
+      {html: readAs(q.num, FW[q.den][1], true), ok:false, why:'rang'},
+      {html: readAs(q.num, FW[others[0]][0]), ok:false, why:'den'},
+      {html: readAs(q.num, FW[others[1]][0]), ok:false, why:'den'}
+    ];
+    q.opts = shuffle(list);
+    return `<div class="stage"><div class="coinbig"><span class="big">${frac(q.num,sp3(q.den))}</span></div></div>${optsHTML(q.opts)}`;
+  },
+  bind:bindOpts,
+  check(q){
+    const o = q.opts[q.choice]; if (o.ok) return {ok:true};
+    const w = FW[q.den];
+    if (o.why==='rang') return {ok:false, hint:`Attention : une <b>${w[1]}</b> c'est ${q.den} unités. Ici on partage l'unité : le dénominateur ${sp3(q.den)} se lit « <b>${w[0]}s</b> ».`};
+    return {ok:false, hint:`Regarde le dénominateur : <b>${sp3(q.den)}</b>. 10 → dixièmes, 100 → centièmes, 1 000 → millièmes.`};
+  },
+  solution(q){ return `${frac(q.num,sp3(q.den))} se lit « <b>${readAs(q.num, FW[q.den][0])}</b> » (dénominateur ${sp3(q.den)}).`; },
+  mark:markOpts,
+  label(q){ return `Lire ${q.num}/${q.den}`; }
+};
+
+// 3. fraction -> écriture décimale (saisie)
+function decFrac(){ // fraction décimale non simplifiable en "rang" (numérateur non multiple de 10)
+  const den = pick([10,100,100,1000,1000]);
+  let num;
+  do { num = den===10 ? pick([rnd(1,9),rnd(11,99)]) : den===100 ? pick([rnd(1,9),rnd(11,99),rnd(101,999)]) : pick([rnd(1,9),rnd(11,99),rnd(101,999),rnd(1001,9999)]); } while (num%10===0);
+  return {num, den};
+}
+K.f2d = {
+  make(){ return {kind:'f2d', ...decFrac()}; },
+  render(q){
+    say(`Je dépose ${frac(sp3(q.num),sp3(q.den))} d'écu. Tu peux l'écrire sur le reçu en <strong>écriture décimale</strong> ?`);
+    return `<div class="stage"><div class="coinbig"><span class="big">${frac(sp3(q.num),sp3(q.den))}</span></div></div>
+      <div class="answer"><span class="big" style="font-size:2rem">${frac(sp3(q.num),sp3(q.den))} =</span><input class="inp" id="ans" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Écriture décimale"></div>`;
+  },
+  bind(){ const i=$('#ans'); i.focus({preventScroll:true}); i.onkeydown = e => { if (e.key==='Enter') validate(); }; },
+  check(q){
+    const v = canon(readInput('#ans')); if (v===null) return null;
+    const good = canon(decOf(q.num,q.den)); if (v===good) return {ok:true};
+    const k = String(q.den).length-1;
+    const after = (v.split(',')[1]||'').length;
+    if (canon(decOf(q.num,q.den*10))===v || (q.den>10 && canon(decOf(q.num,q.den/10))===v))
+      return {ok:false, hint:`Décalage d'un rang ! Le dénominateur ${sp3(q.den)} indique des <b>${RK[3+k].pl}</b> : le dernier chiffre de ${sp3(q.num)} doit tomber au rang des ${RK[3+k].pl}, soit le ${k===1?'1er':k+'e'} chiffre après la virgule.`};
+    return {ok:false, hint:`Avec ${sp3(q.den)} au dénominateur, il faut <b>${k}</b> chiffre${k>1?'s':''} après la virgule (tu en as ${after}). Complète avec des 0 si besoin.`};
+  },
+  solution(q){ const k = String(q.den).length-1; return `${frac(sp3(q.num),sp3(q.den))} = <b>${decOf(q.num,q.den)}</b> : ${sp3(q.num)} ${RK[3+k].pl}, donc ${k} chiffre${k>1?'s':''} après la virgule.`; },
+  mark(q,final){ const i=$('#ans'); if(!i) return; i.classList.remove('good','bad'); if (final && !q.won){ i.value = plain(decOf(q.num,q.den)); i.classList.add('good'); i.disabled=true; } else if (q.won){ i.classList.add('good'); i.disabled=true; } else { i.classList.add('bad'); } },
+  label(q){ return `${q.num}/${q.den} en écriture décimale`; }
+};
+
+// 4. écriture décimale -> fraction (QCM)
+function fval(n,d){ return n/d; }
+K.d2f = {
+  auto:true,
+  make(){ return {kind:'d2f', ...decFrac()}; },
+  render(q){
+    say(`Mon reçu indique <strong>${decOf(q.num,q.den)}</strong>. Quelle fraction décimale lui correspond ?`);
+    const cands = [];
+    const add = (n,d,why) => { if (n>0 && Number.isInteger(n) && Number.isInteger(d) && n*q.den!==q.num*d && !cands.some(c=>c.n===n&&c.d===d)) cands.push({n,d,why}); };
+    add(q.num, q.den*10, 'rang'); if (q.den>10) add(q.num, q.den/10, 'rang'); else add(q.num, 1000, 'rang');
+    add(q.num*10, q.den, 'zero'); add(q.den, q.num, 'inv');
+    const traps = shuffle(cands).slice(0,3);
+    q.opts = shuffle([{html:frac(sp3(q.num),sp3(q.den)),ok:true}, ...traps.map(t=>({html:frac(sp3(t.n),sp3(t.d)),ok:false,why:t.why}))]);
+    return `<div class="stage"><div class="slip"><span class="big num">${decOf(q.num,q.den)}</span></div></div>${optsHTML(q.opts)}`;
+  },
+  bind:bindOpts,
+  check(q){
+    const o=q.opts[q.choice]; if (o.ok) return {ok:true};
+    const k = (decOf(q.num,q.den).split(',')[1]||'').length;
+    if (o.why==='inv') return {ok:false, hint:`Numérateur et dénominateur sont inversés : le dénominateur doit être 10, 100 ou 1 000.`};
+    return {ok:false, hint:`Compte les chiffres après la virgule : il y en a <b>${k}</b>, le dernier est au rang des <b>${RK[3+k].pl}</b>. Le numérateur, c'est tous les chiffres du nombre lus sans la virgule.`};
+  },
+  solution(q){ const k=(decOf(q.num,q.den).split(',')[1]||'').length; return `${decOf(q.num,q.den)} = ${frac(sp3(q.num),sp3(q.den))} : ${k} chiffre${k>1?'s':''} après la virgule → des ${RK[3+k].pl} ; le numérateur s'écrit avec tous les chiffres, sans la virgule.`; },
+  mark:markOpts,
+  label(q){ return `${plain(decOf(q.num,q.den))} en fraction`; }
+};
+
+// 5. composer un montant au comptoir (tableau de numération manipulable)
+K.compose = {
+  make(){ return {kind:'compose', r:genNum(), cnt:[0,0,0,0,0,0,0]}; },
+  render(q){
+    say(`Je voudrais exactement <strong class="num" style="font-size:1.25em">${fmt(q.r)}</strong> écus, s'il te plaît. Prépare la monnaie : <em>touche une pièce pour l'ajouter</em>.`);
+    let h = `<div class="till" id="till"><div class="grp" style="grid-column:1/5">Partie entière</div><div class="grp" style="grid-column:6/9">Partie décimale</div>`;
+    for (let k=0;k<7;k++){
+      if (k===4) h += `<div class="comma" style="grid-column:5">,</div>`;
+      h += `<div class="col ${k>3?'dec':''}" data-k="${k}" style="grid-row:2;grid-column:${k<4?k+1:k+2}">
+        <div class="lab"><span class="lg">${RK[k].pl[0].toUpperCase()+RK[k].pl.slice(1)}</span><span class="sm">${RK[k].sm}</span></div>
+        <button class="tok" data-k="${k}" aria-label="Ajouter un ${TOKNAME[k]}">${tokSVG(k)}</button>
+        <button class="pile" data-k="${k}" aria-label="Ajouter un ${TOKNAME[k]}"></button>
+        <div class="digit zero">0</div>
+        <div class="pm"><button data-k="${k}" data-d="-1" aria-label="Retirer">−</button><button data-k="${k}" data-d="1" aria-label="Ajouter">+</button></div>
+      </div>`;
     }
+    h += `</div><p class="tillnote">Chaque colonne du tiroir est une colonne du tableau de numération. 10 pièces d'une colonne s'échangent contre 1 pièce de la colonne de gauche.</p>`;
+    return h;
+  },
+  bind(q){
+    document.querySelectorAll('#till [data-k]').forEach(b => { if (b.tagName!=='BUTTON') return; b.onclick = () => { if (locked) return; addTok(q, +b.dataset.k, b.dataset.d ? +b.dataset.d : 1); }; });
+    paintTill(q);
+  },
+  check(q){
+    if (q.cnt.every(c=>c===0)) return null;
+    const wrong = []; for (let k=0;k<7;k++) if (q.cnt[k]!==q.r[k]) wrong.push(k);
+    if (!wrong.length) return {ok:true};
+    // décalage global ?
+    const shl = q.r.slice(1).concat(0), shr = [0].concat(q.r.slice(0,6));
+    if (q.cnt.every((c,i)=>c===shl[i]) || q.cnt.every((c,i)=>c===shr[i]))
+      return {ok:false, hint:`Tous tes chiffres sont décalés d'un rang ! Repère les <b>unités</b> : c'est le chiffre juste avant la virgule.`};
+    const k = wrong.find(k=>q.r[k]===0 && q.cnt[k]>0) ?? wrong[0];
+    if (q.r[k]===0) return {ok:false, hint:`Dans ${fmt(q.r)}, le chiffre des <b>${RK[k].pl}</b> est 0 : il ne faut aucun ${TOKNAME[k]}. Le ${RK[k].pos}…`};
+    return {ok:false, hint:`Regarde la colonne des <b>${RK[k].pl}</b> (${RK[k].pos}) : tu as mis ${q.cnt[k]} ${TOKNAME[k].replace(/ de .*/,'')}${q.cnt[k]>1?'s':''}, est-ce le bon chiffre ?`};
+  },
+  solution(q){
+    const parts = []; for (let k=0;k<7;k++) if (q.r[k]) parts.push(`${q.r[k]} ${RK[k][q.r[k]>1?'pl':'sg']}`);
+    return `Il fallait : ${parts.join(', ')}. Les colonnes à 0 restent vides — c'est le rôle des zéros dans <b>${fmt(q.r)}</b>.`;
+  },
+  mark(q, final){
+    if (final){ q.cnt = q.r.slice(); paintTill(q); }
+    document.querySelectorAll('#till .col').forEach(c => { const k=+c.dataset.k; c.classList.toggle('wrong', !final && q.cnt[k]!==q.r[k]); c.classList.toggle('right', !!final || q.won); });
+  },
+  label(q){ return `Composer ${plain(fmt(q.r))}`; }
+};
+function addTok(q,k,d){
+  if (d<0){ if (q.cnt[k]>0) q.cnt[k]--; }
+  else if (q.cnt[k] < 9) q.cnt[k]++;
+  else if (k===0) { toast('Le coffre est plein : 9 lingots au maximum ici.'); }
+  else { // échange : 10 pièces -> 1 pièce du rang supérieur
+    if (q.cnt[k-1] >= 9){ toast('Impossible d\'échanger : la colonne de gauche est déjà pleine.'); }
+    else { q.cnt[k]=0; q.cnt[k-1]++; toast(`10 × ${TOKNAME[k].replace(/^.*? de /,'')} = 1 ${TOKNAME[k-1]} : échange au guichet !`); }
   }
+  document.querySelectorAll('#till .col').forEach(c => c.classList.remove('wrong'));
+  paintTill(q);
+}
+function paintTill(q){
+  document.querySelectorAll('#till .col').forEach(c => {
+    const k = +c.dataset.k, n = q.cnt[k];
+    c.querySelector('.pile').innerHTML = Array.from({length:n},()=>`<i class="r${k}"></i>`).join('');
+    const d = c.querySelector('.digit'); d.textContent = n; d.classList.toggle('zero', n===0);
+  });
 }
 
-/* ─ L4 : Valeur d'un chiffre ─ */
-function renderValeur(q){
-  const optHtml=q.opts.map(o=>
-    '<div class="opt" data-val="'+o+'" onclick="pickOpt(this)" style="font-size:1.7em;font-weight:800;letter-spacing:.04em;">'+o+'</div>'
-  ).join('');
-  $('zone').innerHTML=
-    '<p class="q-text">Dans le nombre <strong style="font-size:1.35em;color:var(--blue);">'+q.val+'</strong>,<br>'+
-    'quel est le chiffre des <strong style="color:var(--purple);">'+q.pos+'</strong> ?</p>'+
-    '<div class="opts" id="opts">'+optHtml+'</div>';
-}
-
-/* ─ L5 ─ */
-function renderL5(q){
-  if(q.sub==='simp'){
-    $('zone').innerHTML=
-      '<p class="q-text">Réécris ce nombre en supprimant les <strong>zéros inutiles</strong> :</p>'+
-      '<div class="num-display" style="color:var(--blue);">'+q.orig+'</div>'+
-      '<div class="simp-row">'+
-        '<span style="font-weight:700;font-size:1.05em;">Réponse :</span>'+
-        '<input class="inp" id="i_s" type="text" inputmode="decimal" placeholder="?"'+
-        ' style="width:130px;font-size:1.2rem;"'+
-        ' onkeydown="if(event.key===\'Enter\')checkSimp()">'+
-        '<button class="btn btn-success" onclick="checkSimp()">Valider</button>'+
-      '</div>';
-    setTimeout(function(){var f=$('i_s');if(f)f.focus();},100);
-  } else {
-    $('zone').innerHTML=
-      '<p class="q-text">Dans le nombre <strong style="font-size:1.25em;color:var(--blue);">'+q.number+'</strong>,<br>'+
-      '<strong>'+q.zero+'</strong> est-il <strong>utile</strong> ou <strong>inutile</strong> ?</p>'+
-      '<div class="opts" id="opts">'+
-        '<div class="opt" data-val="utile" onclick="pickOpt(this)">'+
-          '🔴 <strong>Utile</strong><br>'+
-          '<span style="font-size:.8em;font-weight:400;color:var(--text-light);">change la valeur du nombre</span>'+
-        '</div>'+
-        '<div class="opt" data-val="inutile" onclick="pickOpt(this)">'+
-          '✅ <strong>Inutile</strong><br>'+
-          '<span style="font-size:.8em;font-weight:400;color:var(--text-light);">ne change pas la valeur</span>'+
-        '</div>'+
-      '</div>';
-  }
-}
-
-/* ─ L6 : Décomposition ─ */
-function decompToHTML(decomp, hiddenIdx){
-  // Rend la décomposition sous forme visuelle : 5×100 + 3×1 + 4×(1/10)
-  return decomp.map(function(term, i){
-    const isHidden=(hiddenIdx!==undefined && i===hiddenIdx);
-    const multHtml=term.m.includes('/')?
-      '<span class="frac frac-sm"><span class="fn">'+term.m.split('/')[0]+'</span><span class="fd">'+term.m.split('/')[1]+'</span></span>':
-      '<span>'+term.m+'</span>';
-    const coefHtml=isHidden?
-      '<input class="inp" id="i_dc" type="text" inputmode="numeric" maxlength="4"'+
-      ' placeholder="?" style="width:64px;font-size:1.15rem;" onkeydown="if(event.key===\'Enter\')checkDecomp()">':
-      '<strong>'+term.c+'</strong>';
-    return '<span class="dc-term">'+coefHtml+'<span class="dc-times">×</span>'+multHtml+'</span>';
-  }).join('<span class="dc-plus"> + </span>');
-}
-
-function renderDecomp(q){
-  if(q.sub==='A'){
-    // Décomposition complète → quel est le nombre ?
-    const decompHtml=decompToHTML(q.decomp);
-    const optHtml=q.opts.map(function(o){
-      return '<div class="opt" data-val="'+escAttr(o)+'" onclick="pickOpt(this)">'+
-        '<span style="font-size:1.3em;font-weight:800;letter-spacing:.04em;">'+o+'</span>'+
-      '</div>';
-    }).join('');
-    $('zone').innerHTML=
-      '<p class="q-text">Quel nombre correspond à cette décomposition ?</p>'+
-      '<div class="dc-box">'+decompHtml+'</div>'+
-      '<div class="opts" id="opts">'+optHtml+'</div>';
-  } else {
-    // Nombre complet → un coefficient est masqué
-    const decompHtml=decompToHTML(q.decomp, q.hiddenIdx);
-    $('zone').innerHTML=
-      '<p class="q-text">Complète la décomposition du nombre '+
-        '<strong style="color:var(--blue);font-size:1.2em;">'+q.val+'</strong> :'+
-      '</p>'+
-      '<div class="dc-box">'+
-        '<span style="font-size:1.15em;font-weight:800;color:var(--blue);">'+q.val+'</span>'+
-        '<span class="dc-plus"> = </span>'+
-        decompHtml+
-      '</div>'+
-      '<div style="text-align:center;margin-top:1rem;font-size:.88em;color:var(--text-light);">'+
-        'Le coefficient manquant est celui de <strong>× '+q.mult+'</strong>'+
-      '</div>'+
-      '<div class="controls" style="margin-top:1rem;">'+
-        '<button class="btn btn-success" onclick="checkDecomp()">✓ Valider</button>'+
-      '</div>';
-    setTimeout(function(){var f=$('i_dc');if(f)f.focus();},100);
-  }
-}
-
-function checkDecomp(){
-  if(cq._done)return;
-  const inp=$('i_dc');
-  if(!inp)return;
-  const v=inp.value.trim();
-  const ok=v===cq.answer;
-  inp.classList.remove('ok','bad');
-  if(ok){
-    inp.classList.add('ok');
-    finish(true,'✓ Bonne réponse ! Le coefficient est bien <strong>'+cq.answer+'</strong>.');
-  } else {
-    inp.classList.add('bad');
-    setTimeout(function(){inp.classList.remove('bad');},700);
-    finish(false,'Le coefficient manquant était <strong>'+cq.answer+'</strong> ('+cq.answer+' × '+cq.mult+').');
-  }
-}
-
-function checkSimp(){
-  if(cq._done)return;
-  const inp=$('i_s');
-  const v=inp.value.trim().replace('.',',');
-  const ok=v===cq.answer;
-  inp.classList.remove('ok','bad');
-  if(ok){
-    inp.classList.add('ok');
-    finish(true,'✓ Bonne réponse : <strong>'+cq.answer+'</strong>');
-  } else {
-    inp.classList.add('bad');
-    setTimeout(function(){inp.classList.remove('bad');},700);
-    finish(false,'La réponse était <strong>'+cq.answer+'</strong>. <span style="font-weight:400;font-size:.9em;">'+cq.expl+'</span>');
-  }
-}
-
-/* ═══════════════════════════════
-   QCM GÉNÉRIQUE — pickOpt
-   Lit cq.answer pour comparer
-═══════════════════════════════ */
-function pickOpt(el){
-  if(cq._done)return;
-  const val=el.dataset.val;
-  const correct=String(cq.answer);
-  const ok=(val===correct);
-
-  if(ok){
-    el.classList.add('ok');
-    document.getElementById('opts').classList.add('locked');
-    const hint=cq.expl?' <span style="font-weight:400;font-size:.9em;">'+cq.expl+'</span>':'';
-    finish(true,'Bonne réponse !'+hint);
-  } else {
-    cq._tries++;
-    el.classList.add('bad-flash','dead');
-    setTimeout(function(){el.classList.remove('bad-flash');},600);
-    if(cq._tries<2){
-      $('fb').className='fb bad';
-      $('fb').innerHTML='❌ Ce n\'est pas ça… Essaie encore !';
-    } else {
-      // Reveal correct option
-      document.querySelectorAll('#opts .opt').forEach(function(o){
-        if(o.dataset.val===correct) o.classList.add('ok');
-        else o.classList.add('dead');
-      });
-      document.getElementById('opts').classList.add('locked');
-      const hint=cq.expl?' <span style="font-weight:400;font-size:.9em;">'+cq.expl+'</span>':'';
-      finish(false,'La bonne réponse était : <strong>'+cq.answer+'</strong>.'+hint);
+// 6. toucher le chiffre d'un rang
+K.digit = {
+  auto:true,
+  make(){
+    const r = genNum({nInt:pick([2,3,3,4]), nDec:pick([2,3,3])});
+    const ks = []; for (let k=first(r);k<=last(r);k++) ks.push(k);
+    const dec = ks.filter(k=>k>3), ent = ks.filter(k=>k<=3);
+    const k = Math.random()<.65 ? pick(dec) : pick(ent);
+    return {kind:'digit', r, k};
+  },
+  render(q){
+    say(`Dans le montant <strong class="num">${fmt(q.r)}</strong>, montre-moi le <strong>chiffre des ${RK[q.k].pl}</strong>.`);
+    let h = '<div class="digits" id="digits">';
+    for (let k=first(q.r);k<=last(q.r);k++){
+      if (k===4) h += '<span class="sep">,</span>';
+      h += `<button class="dg" data-k="${k}">${q.r[k]}</button>`;
+      if (k===0) h += '<span class="sep sp"></span>';
     }
+    return h + '</div><p class="tillnote">Touche le bon chiffre.</p>';
+  },
+  bind(q){ document.querySelectorAll('#digits .dg').forEach(b => b.onclick = () => { if (locked||b.disabled) return; q.sel = +b.dataset.k; validate(); }); },
+  check(q){
+    if (q.sel===q.k) return {ok:true};
+    const s = q.sel;
+    let extra = '';
+    if ((s===2&&q.k===4)||(s===4&&q.k===2)) extra = ' Ne confonds pas <b>dizaines</b> et <b>dixièmes</b> !';
+    if ((s===1&&q.k===5)||(s===5&&q.k===1)) extra = ' Ne confonds pas <b>centaines</b> et <b>centièmes</b> !';
+    return {ok:false, hint:`Tu as touché le chiffre des ${RK[s].pl}. Les ${RK[q.k].pl}, c'est le <b>${RK[q.k].pos}</b>.${extra}`};
+  },
+  solution(q){ return `Le chiffre des ${RK[q.k].pl} est <b>${q.r[q.k]}</b> : c'est le ${RK[q.k].pos}.`; },
+  mark(q, final){
+    document.querySelectorAll('#digits .dg').forEach(b => {
+      const k=+b.dataset.k;
+      if (k===q.sel && k!==q.k && !final){ b.classList.add('bad'); setTimeout(()=>b.classList.remove('bad'),600); }
+      if (final){ b.disabled=true; if (k===q.k) b.classList.add('good'); }
+    });
+  },
+  label(q){ return `Chiffre des ${RK[q.k].pl} de ${plain(fmt(q.r))}`; }
+};
+
+// 7. barrer les zéros inutiles
+function zeroNumber(noZeroInt){
+  let ic;
+  const nInt = pick([1,1,2,3]);
+  if (nInt===1) ic = noZeroInt ? String(rnd(1,9)) : pick(['0',String(rnd(1,9)),String(rnd(1,9))]);
+  else { ic = String(rnd(1,9)); for (let i=1;i<nInt;i++) ic += Math.random()<.4 ? '0' : rnd(1,9); }
+  const nDec = pick([0,1,2,2,3]);
+  let dc = ''; for (let i=0;i<nDec;i++) dc += (i<nDec-1 && Math.random()<.45) ? '0' : rnd(1,9);
+  let lead = pick([0,0,1,1,2]), trail = pick([0,1,1,2]);
+  if (ic==='0' && noZeroInt) lead = 0;
+  if (!dc && !trail) trail = pick([1,2]);
+  if (lead+trail===0) Math.random()<.5 ? lead=1 : trail=1;
+  if (ic==='0' && nDec===0 && !lead) dc = String(rnd(1,9));
+  const s = '0'.repeat(lead) + ic + ((dc||trail) ? ',' + dc + '0'.repeat(trail) : '');
+  return {s, good: dc ? ic+','+dc : ic};
+}
+function stripChars(s, set){ let o=''; for (let i=0;i<s.length;i++) if (!set.has(i)) o+=s[i]; if (o.endsWith(',')) o=o.slice(0,-1); return o; }
+function pretty(s){ const [a,b] = s.split(','); return sp3(a) + (b!==undefined ? ','+b : ''); }
+K.zeros = {
+  make(){ return {kind:'zeros', ...zeroNumber(false), x:new Set()}; },
+  render(q){
+    say(`Ce montant est mal écrit : <strong class="num">${q.s}</strong>. Barre les <strong>zéros inutiles</strong> (touche-les), puis encaisse.`);
+    let h = '<div class="digits cross" id="digits">';
+    for (let i=0;i<q.s.length;i++){
+      const c = q.s[i];
+      if (c===',') h += '<span class="sep">,</span>';
+      else h += `<button class="dg ${c==='0'?'zero':'nz'}" data-i="${i}" ${c==='0'?'':'tabindex="-1"'}>${c}</button>`;
+    }
+    return h + `</div><p class="preview">Montant après nettoyage : <b class="num" id="prev">${q.s}</b></p>`;
+  },
+  bind(q){
+    document.querySelectorAll('#digits .dg.zero').forEach(b => b.onclick = () => {
+      if (locked) return; const i=+b.dataset.i;
+      q.x.has(i) ? q.x.delete(i) : q.x.add(i); b.classList.toggle('x', q.x.has(i));
+      const p = stripChars(q.s,q.x); $('#prev').textContent = p || '—';
+    });
+  },
+  check(q){
+    const res = stripChars(q.s, q.x);
+    if (res===q.good) return {ok:true};
+    if (!res || res.startsWith(',')) return {ok:false, hint:`On n'écrit pas un nombre qui commence par la virgule : garde le <b>0 des unités</b> (0,5 et non ,5).`};
+    for (const i of q.x){ const one = stripChars(q.s, new Set([i])); if (one.startsWith(',') || canon(one)!==canon(q.s)) return {ok:false, hint:`Un des zéros barrés est <b>utile</b> : sans lui, ${q.s} deviendrait ${one.startsWith(',')?one:canon(one)}, ce n'est plus le même montant !`}; }
+    if (canon(res)!==canon(q.s)) return {ok:false, hint:`En barrant ces zéros, le montant change ! Ne barre que les zéros tout à gauche de la partie entière ou tout à droite de la partie décimale.`};
+    return {ok:false, hint:`Il reste des zéros inutiles : regarde tout à gauche de la partie entière et tout à droite de la partie décimale.`};
+  },
+  solution(q){ return `${q.s} = <b>${pretty(q.good)}</b>. Pour chaque zéro, on se demande : <b>si je le supprime, le nombre change-t-il ?</b> S'il change → zéro utile ; sinon → zéro inutile.`; },
+  mark(q, final){
+    if (!final){ const d=$('#digits'); d.classList.add('shake'); setTimeout(()=>d.classList.remove('shake'),400); return; }
+    // montrer la bonne réponse : on reconstruit l'ensemble des zéros inutiles
+    const lead = q.s.split(',')[0].length - q.good.split(',')[0].length;
+    const useless = new Set(); for (let i=0;i<lead;i++) useless.add(i);
+    const s = q.s, g = q.good; const sDec = s.includes(',') ? s.split(',')[1] : '', gDec = g.includes(',') ? g.split(',')[1] : '';
+    const ci = s.indexOf(','); for (let j=gDec.length;j<sDec.length;j++) useless.add(ci+1+j);
+    document.querySelectorAll('#digits .dg').forEach(b => { b.disabled=true; const i=+b.dataset.i; b.classList.toggle('x', useless.has(i)); if (q.s[i]==='0' && !useless.has(i)) b.classList.add('must'); });
+    $('#prev').textContent = pretty(q.good);
+  },
+  label(q){ return `Nettoyer ${q.s}`; }
+};
+// 8. ce zéro est-il utile ?
+K.zerou = {
+  single:true, auto:true,
+  make(){
+    let z, zs;
+    do { z = zeroNumber(true); zs = [...z.s].map((c,i)=>c==='0'?i:-1).filter(i=>i>=0); } while(!zs.length);
+    const info = zs.map(i => { const one = stripChars(z.s,new Set([i])); return {i, one, useful: one.startsWith(',') || canon(one)!==canon(z.s)}; });
+    const want = Math.random()<.5; const pool = info.filter(o=>o.useful===want);
+    const o = pick(pool.length ? pool : info);
+    return {kind:'zerou', s:z.s, i:o.i, one:o.one, ans:o.useful};
+  },
+  render(q){
+    say(`Dans <strong class="num">${q.s}</strong>, le zéro entouré est-il <strong>utile</strong> ou <strong>inutile</strong> ?`);
+    let h = '<div class="digits" id="digits">';
+    for (let i=0;i<q.s.length;i++){ const c=q.s[i]; h += c===',' ? '<span class="sep">,</span>' : `<span class="dg ${i===q.i?'hl':''}" style="display:inline-grid;place-items:center">${c}</span>`; }
+    q.opts = [{html:'🔴 Utile<br><small style="font-weight:500">il change la valeur</small>', ok:q.ans},{html:'✅ Inutile<br><small style="font-weight:500">la valeur ne change pas</small>', ok:!q.ans}];
+    return h + '</div>' + optsHTML(q.opts,'yn');
+  },
+  bind:bindOpts,
+  check(q){ return {ok:q.opts[q.choice].ok}; },
+  solution(q){
+    if (q.one.startsWith(',')) return `Ce 0 est <b>utile</b> : c'est le chiffre des unités, on n'écrit pas « ${q.one} ».`;
+    return q.ans ? `Ce 0 est <b>utile</b> : sans lui, ${q.s} deviendrait ${pretty(canon(q.one))}, ce n'est plus le même nombre.`
+                 : `Ce 0 est <b>inutile</b> : sans lui, on obtient ${pretty(q.one)} = ${pretty(canon(q.s))}, la valeur ne change pas.`;
+  },
+  mark:markOpts,
+  label(q){ return `Zéro utile ? (${q.s})`; }
+};
+
+// 9. décomposition -> nombre (ticket)
+function decompNum(){ let r; do { r = genNum({nInt:pick([1,2,3,3,4]), nDec:pick([1,2,3])}); } while (r.filter(x=>x).length<2 || r.filter(x=>x).length>4 || r.filter(x=>x===0).length < 1 && Math.random()<.6); return r; }
+function terms(r){ const t=[]; for (let k=0;k<7;k++) if (r[k]) t.push(k); return t; }
+K.dec2num = {
+  make(){ return {kind:'dec2num', r:decompNum()}; },
+  render(q){
+    say(`Voici le détail de mon ticket. Quel est le <strong>montant total</strong> ?`);
+    const lines = terms(q.r).map(k=>`<div class="ln"><span class="q">${q.r[k]} × ${RK[k].v}</span><span>${RK[k].pl}</span></div>`).join('');
+    return `<div class="ticket"><div class="th">TICKET N° ${rnd(100,999)}</div>${lines}
+      <div class="tot"><span>TOTAL =</span><input class="inp" id="ans" inputmode="decimal" autocomplete="off" placeholder="?" aria-label="Montant total"></div></div>`;
+  },
+  bind(){ const i=$('#ans'); i.focus({preventScroll:true}); i.onkeydown = e => { if (e.key==='Enter') validate(); }; },
+  check(q){
+    const raw = readInput('#ans'); if (canon(raw)===null) return null;
+    const r = toRanks(raw);
+    if (r && r.every((d,k)=>d===q.r[k])) return {ok:true};
+    if (!r) return {ok:false, hint:`Ce montant a trop de chiffres. Place chaque chiffre à son rang : les rangs absents du ticket valent 0.`};
+    const k = [0,1,2,3,4,5,6].find(k=>r[k]!==q.r[k]);
+    if (q.r[k]) return {ok:false, hint:`Le ticket indique <b>${q.r[k]} × ${RK[k].v}</b> : le chiffre ${q.r[k]} doit être au rang des <b>${RK[k].pl}</b> (${RK[k].pos}). Les rangs absents valent 0.`};
+    return {ok:false, hint:`Il n'y a aucun « × ${RK[k].v} » sur le ticket : le chiffre des <b>${RK[k].pl}</b> est 0. N'oublie pas ce zéro utile !`};
+  },
+  solution(q){ return `${terms(q.r).map(k=>`(${q.r[k]} × ${RK[k].v})`).join(' + ')} = <b>${fmt(q.r)}</b>.`; },
+  mark(q,final){ const i=$('#ans'); i.classList.remove('good','bad'); if (q.won){ i.classList.add('good'); i.disabled=true; } else if (final){ i.value=plain(fmt(q.r)); i.classList.add('good'); i.disabled=true; } else i.classList.add('bad'); },
+  label(q){ return `Ticket → ${plain(fmt(q.r))}`; }
+};
+// 10. coefficient manquant
+function decompLine(q, blankHTML, blankWhat){
+  const ts = terms(q.r);
+  return `<div class="dcp"><span class="num">${fmt(q.r)}</span><span class="eq">=</span>${ts.map((k,j)=>{
+    const c = k===q.k && blankWhat==='c' ? blankHTML : q.r[k];
+    const v = k===q.k && blankWhat==='v' ? blankHTML : RK[k].v;
+    return (j?'<span class="eq">+</span>':'')+`<span class="t">(${c} × ${v})</span>`; }).join('')}</div>`;
+}
+K.coef = {
+  make(){ const r = decompNum(); const ts = terms(r); return {kind:'coef', r, k:pick(ts.filter(k=>k>3).length ? ts.filter(k=>k>3).concat(ts) : ts)}; },
+  render(q){
+    say(`Il manque un chiffre sur ma décomposition de <strong class="num">${fmt(q.r)}</strong>. Lequel ?`);
+    return decompLine(q, `<input class="inp small" id="ans" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Chiffre manquant">`, 'c');
+  },
+  bind(){ const i=$('#ans'); i.focus({preventScroll:true}); i.onkeydown = e => { if (e.key==='Enter') validate(); }; },
+  check(q){
+    const v = readInput('#ans'); if (!/^\d$/.test(v)) return null;
+    if (+v===q.r[q.k]) return {ok:true};
+    const other = q.r.findIndex(d=>d===+v);
+    return {ok:false, hint:`On cherche le nombre de <b>${RK[q.k].pl}</b> (× ${RK[q.k].v}) : c'est le ${RK[q.k].pos}${other>=0 && other!==q.k ? `, pas celui des ${RK[other].pl}` : ''}.`};
+  },
+  solution(q){ return `Dans ${fmt(q.r)}, le chiffre des ${RK[q.k].pl} est <b>${q.r[q.k]}</b> : (${q.r[q.k]} × ${RK[q.k].v}).`; },
+  mark(q,final){ const i=$('#ans'); i.classList.remove('good','bad'); if (q.won){ i.classList.add('good'); i.disabled=true; } else if (final){ i.value=q.r[q.k]; i.classList.add('good'); i.disabled=true; } else i.classList.add('bad'); },
+  label(q){ return `Décomposer ${plain(fmt(q.r))} (chiffre)`; }
+};
+// 11. rang manquant
+K.unit = {
+  auto:true,
+  make(){
+    let r, ts, uniq;
+    do { r = decompNum(); ts = terms(r); uniq = ts.filter(k => ts.filter(j=>r[j]===r[k]).length===1); } while(!uniq.length);
+    return {kind:'unit', r, k:pick(uniq)};
+  },
+  render(q){
+    say(`Par quoi faut-il multiplier le <strong>${q.r[q.k]}</strong> dans la décomposition de <strong class="num">${fmt(q.r)}</strong> ?`);
+    q.opts = [0,1,2,3,4,5,6].map(k=>({html:RK[k].v, ok:k===q.k, k}));
+    return decompLine(q, '<span class="gap">?</span>', 'v') + `<div class="units">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">× ${o.html}</button>`).join('')}</div>`;
+  },
+  bind:bindOpts,
+  check(q){ const o=q.opts[q.choice]; if (o.ok) return {ok:true};
+    return {ok:false, hint:`× ${o.html}, ce serait le rang des ${RK[o.k].pl}. Où est le chiffre ${q.r[q.k]} dans ${fmt(q.r)} : avant ou après la virgule, et à quelle place ?`}; },
+  solution(q){ return `Le ${q.r[q.k]} est le ${RK[q.k].pos} : rang des ${RK[q.k].pl}, donc <b>× ${RK[q.k].v}</b>.`; },
+  mark:markOpts,
+  label(q){ return `Rang du ${q.r[q.k]} dans ${plain(fmt(q.r))}`; }
+};
+
+/* ───────── guichets (modes) ───────── */
+const MODES = {
+  frac: {name:'Guichet des fractions', den:'I', c:'var(--n1)', medal:'frac', desc:'Reconnaître, lire et écrire une fraction décimale (dixièmes, centièmes, millièmes).',
+    gen:()=>shuffle(['isdec','isdec','read','read','f2d','f2d','d2f','d2f']).map(k=>K[k].make())},
+  till: {name:'Le tiroir-caisse', den:'II', c:'var(--n2)', medal:'till', desc:'Composer un montant pièce par pièce : le tableau de numération et la valeur de chaque chiffre.',
+    gen:()=>['compose','digit','compose','digit','compose','compose','digit','compose'].map(k=>K[k].make())},
+  zero: {name:'Les zéros du caissier', den:'III', c:'var(--n3)', medal:'zero', desc:'Barrer les zéros inutiles, garder les zéros utiles.',
+    gen:()=>shuffle(['zeros','zeros','zeros','zeros','zeros','zerou','zerou','zerou']).map(k=>K[k].make())},
+  dec:  {name:'Le ticket détaillé', den:'IV', c:'var(--n4)', medal:'dec', desc:'Décomposer un nombre : 502,4 = (5 × 100) + (2 × 1) + (4 × 0,1).',
+    gen:()=>shuffle(['dec2num','dec2num','dec2num','coef','coef','coef','unit','unit']).map(k=>K[k].make())},
+  mix:  {name:'Le coffre-fort', den:'★', desc:'10 clients, tous les guichets mélangés.',
+    gen:()=>shuffle(['isdec','read','f2d','d2f','compose','digit','zeros','zerou','dec2num','coef']).map(k=>K[k].make())}
+};
+const WHO = [['🧑‍🦱','Client'],['👩‍🦰','Cliente'],['👴','Client'],['👵','Cliente'],['🧔','Client'],['👩‍🎓','Cliente'],['🧑‍🍳','Client'],['🕵️','Client mystère'],['🤠','Client'],['👩‍🚀','Cliente']];
+
+/* ───────── records ───────── */
+const REC_KEY = 'mel-ex-' + FILE;
+let REC = {}; try { REC = JSON.parse(load(REC_KEY) || '{}') || {}; } catch(e) { REC = {}; }
+const starsOf = ratio => ratio>=0.9 ? 3 : ratio>=0.7 ? 2 : ratio>=0.5 ? 1 : 0;
+const starStr = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3-n)}</span>`;
+
+function buildHome(){
+  const box = $('#notes'); box.innerHTML = '';
+  let tot = 0;
+  for (const [key,M] of Object.entries(MODES)){
+    const st = REC[key] || 0; tot += st;
+    const b = document.createElement('button');
+    if (key==='mix'){
+      b.className = 'safe';
+      b.innerHTML = `<span class="dial"></span><span><h3>${M.name}</h3><p>${M.desc}</p></span><span class="stars">${starStr(st)}</span>`;
+    } else {
+      b.className = 'note'; b.style.setProperty('--c', M.c);
+      b.innerHTML = `<span class="medal">${MEDALS[M.medal]}</span><span><h3>${M.name}</h3><p>${M.desc}</p><div class="stars">${starStr(st)}</div></span><span class="den">${M.den}</span>`;
+    }
+    b.onclick = () => start(key);
+    box.appendChild(b);
   }
+  $('#walletTxt').textContent = `Caisse du jour : ${tot} étoile${tot>1?'s':''} sur 15`;
+  $('#walletBar').style.width = (tot/15*100)+'%';
 }
 
-/* ═══════════════════════════════
-   ENGINE
-═══════════════════════════════ */
-function escAttr(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
-
-function go(l){
-  lv=l; sc=0; qi=0;
-  qs=l===1?genL1():l===2?genL2():l===3?genL3():l===4?genL4():l===5?genL5():l===6?genL6():genL7();
-  $('badge').textContent=NAMES[l];
-  show('S_ex');
-  renderQ();
+/* ───────── moteur ───────── */
+let S = null, cur = null, locked = false;
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); window.scrollTo({top:0}); }
+function start(key){
+  S = {key, qs:MODES[key].gen(), i:0, score:0, res:[], log:[]};
+  $('#modeName').textContent = MODES[key].name;
+  $('#qtot').textContent = S.qs.length;
+  show('play'); renderQ();
+}
+function paintTrack(){
+  $('#track').innerHTML = S.qs.map((q,i)=>`<i class="${S.res[i]===1?'ok':S.res[i]===.5?'half':S.res[i]===0?'ko':''} ${i===S.i?'cur':''}"></i>`).join('');
+}
+function renderQ(){
+  cur = S.qs[S.i]; cur.tries = 0; cur.won = false; locked = false;
+  const w = pick(WHO); cur.who = w[1]; $('#avatar').textContent = w[0];
+  $('#qnum').textContent = S.i+1; $('#score').textContent = fmtScore(S.score);
+  const Kd = K[cur.kind];
+  $('#work').innerHTML = Kd.render(cur);
+  Kd.bind && Kd.bind(cur);
+  $('#goBtn').hidden = !!Kd.auto; $('#nextBtn').hidden = true;
+  const fb = $('#fb'); fb.className = 'fb'; fb.innerHTML = '';
+  paintTrack();
+}
+const fmtScore = x => String(x).replace('.',',');
+function feedback(cls, head, body){ const fb=$('#fb'); fb.className = 'fb on '+cls; fb.innerHTML = `<span class="h">${head}</span>${body||''}`; }
+function validate(){
+  if (locked) return;
+  const Kd = K[cur.kind];
+  const r = Kd.check(cur);
+  if (r===null){ feedback('hint','Il manque quelque chose…', cur.kind==='compose' ? 'Ajoute des pièces dans le tiroir avant d\'encaisser.' : 'Complète ta réponse avant d\'encaisser.'); return; }
+  if (r.ok){
+    cur.won = true; const g = 1; /* comme l'ancien fichier : point acquis si la réponse finale est juste */ S.score += g; S.res[S.i] = g;
+    if (g<1) S.log.push({label:Kd.label(cur), txt:'juste au 2e essai (point accordé, erreur signalée)'});
+    Kd.mark(cur, true); lock();
+    feedback('ok', pick(['Compte juste ! 🪙','Parfait, le client est ravi !','Exact, rien ne manque !','Bravo, caisse juste !']), cur.tries ? 'Bien corrigé.' : '');
+    return;
+  }
+  cur.tries++;
+  if (!Kd.single && cur.tries<2){
+    Kd.mark(cur, false);
+    feedback('hint','Pas tout à fait… vérifie !', r.hint || '');
+    return;
+  }
+  S.res[S.i] = 0; S.log.push({label:Kd.label(cur), txt:Kd.solution(cur)});
+  Kd.mark(cur, true); lock();
+  feedback('ko','Erreur de caisse — voici la correction', Kd.solution(cur));
+}
+function lock(){
+  locked = true; $('#goBtn').hidden = true; $('#nextBtn').hidden = false;
+  $('#nextBtn').textContent = S.i < S.qs.length-1 ? 'Client suivant →' : 'Fermer la caisse →';
+  $('#score').textContent = fmtScore(S.score); paintTrack();
+  setTimeout(()=>$('#nextBtn').focus({preventScroll:true}), 50);
+}
+function next(){ if (S.i < S.qs.length-1){ S.i++; renderQ(); } else finish(); }
+function finish(){
+  const n = S.qs.length, ratio = S.score/n, st = starsOf(ratio);
+  if (st > (REC[S.key]||0)){ REC[S.key] = st; store(REC_KEY, JSON.stringify(REC)); }
+  $('#endSub').textContent = MODES[S.key].name + ' · ' + new Date().toLocaleDateString('fr-FR');
+  $('#endStars').innerHTML = starStr(st);
+  $('#endScore').textContent = fmtScore(S.score) + ' / ' + n;
+  $('#endMsg').textContent = st===3 ? 'Caisse impeccable : tu peux tenir le comptoir seul !' : st===2 ? 'Très bonne journée, encore quelques petites erreurs de rang.' : st===1 ? 'La caisse est presque juste. Relis le carnet et recommence !' : 'Journée difficile… Ouvre le carnet du caissier et retente ta chance.';
+  $('#endList').innerHTML = S.log.length ? S.log.map(l=>`<li><b>${esc(l.label)}</b> — ${l.txt}</li>`).join('') : '<li>Aucune erreur : bravo !</li>';
+  show('end'); buildHome();
 }
 
-function finish(ok,msg){
-  if(cq._done)return;
-  cq._done=true;
-  if(ok)sc++;
-  $('scLbl').textContent=sc+' / '+(qi+1);
-  $('fb').className=ok?'fb ok':'fb bad';
-  $('fb').innerHTML=(ok?'✅ ':'❌ ')+msg;
-  $('nxt').style.display='';
-  setTimeout(function(){$('nxt').focus();},200);
-}
+$('#goBtn').onclick = validate;
+$('#nextBtn').onclick = next;
+$('#quitBtn').onclick = () => { show('home'); buildHome(); };
+$('#againBtn').onclick = () => start(S.key);
+$('#homeBtn').onclick = () => { show('home'); buildHome(); };
+const modal = $('#modal');
+const openModal = () => { modal.classList.add('on'); $('#closeModal').focus(); };
+$('#helpBtn').onclick = openModal; $('#helpTop').onclick = openModal;
+$('#closeModal').onclick = () => modal.classList.remove('on');
+modal.onclick = e => { if (e.target===modal) modal.classList.remove('on'); };
+document.addEventListener('keydown', e => { if (e.key==='Escape') modal.classList.remove('on'); });
+let tt; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('on'),2200); }
 
-function nxtQ(){
-  qi++;
-  if(qi>=qs.length)showRes();
-  else renderQ();
-}
-
-function showRes(){
-  const tot=qs.length, pct=tot>0?Math.round(sc/tot*100):0;
-  const tier=pct>=80?'good':pct>=50?'mid':'bad';
-  $('rCirc').className='rc '+tier;
-  $('rPct').textContent=pct+'%';
-  $('rPct').style.color=tier==='good'?'var(--green)':tier==='mid'?'var(--orange)':'var(--red)';
-  $('rMsg').textContent=
-    pct===100?'🎉 Parfait ! Tu maîtrises les nombres décimaux !':
-    pct>=80?'👏 Très bien ! Continue comme ça !':
-    pct>=60?'👍 Bon travail, tu progresses !':'💪 Entraîne-toi encore un peu !';
-  $('rDetail').innerHTML='<strong>'+sc+'</strong> bonne'+(sc>1?'s':'')+' réponse'+(sc>1?'s':'')+' sur <strong>'+tot+'</strong> &nbsp;—&nbsp; '+NAMES[lv];
-  show('S_res');
-}
+buildHome();
+window.__ex = { state: () => ({S, cur, locked}), K, start, canon, fmt, decOf };
+})();
 </script>
-
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-<style>
-.btn-retour-flottant{position:fixed;top:20px;left:20px;z-index:9999;display:flex;align-items:center;gap:8px;background:white;color:#5c67f2;text-decoration:none;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:50px;border:2px solid #5c67f2;box-shadow:0 4px 15px rgba(0,0,0,.1);transition:all .3s;}
-.btn-retour-flottant:hover{transform:scale(1.05);background:#5c67f2;color:white;}
-@media(max-width:600px){.btn-retour-flottant{top:auto;bottom:20px;left:20px;padding:12px 22px;font-size:1rem;}}
-</style>
 </body>
 </html>

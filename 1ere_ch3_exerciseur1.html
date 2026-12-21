@@ -4,7 +4,16 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <title>Statistiques — nuage de points et ajustement affine — Exerciseur…</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Statistiques — nuage de points et ajustement affine — Exerciseur interactif : exercice interactif de maths (Statistiques, 1erestc) à faire en ligne sur Mathenlarge.">
@@ -17,1690 +26,788 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="katex/katex.min.css">
-<script src="katex/katex.min.js"></script>
-<script src="katex/contrib/auto-render.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-    --bg: #eef2f7;
-    --grid: #d5dce6;
-    --card: #fff;
-    --blue: #1a6fa0;
-    --blue-light: #2d8dc7;
-    --blue-pale: rgba(26, 111, 160, 0.08);
-    --blue-border: rgba(26, 111, 160, 0.2);
-    --purple: #6b3fa0;
-    --purple-light: #8b5fc8;
-    --purple-pale: rgba(107, 63, 160, 0.1);
-    --orange: #b85c0b;
-    --orange-pale: rgba(184, 92, 11, 0.1);
-    --orange-border: rgba(184, 92, 11, 0.25);
-    --green: #1b7a40;
-    --green-pale: rgba(27, 122, 64, 0.1);
-    --red: #c0392b;
-    --red-pale: rgba(192, 57, 43, 0.08);
-    --teal: #0d9488;
-    --teal-pale: rgba(13, 148, 136, 0.1);
-    --gold: #b8860b;
-    --gold-pale: rgba(184, 134, 11, 0.12);
-    --text: #1e293b;
-    --text-light: #64748b;
-    --border: #e2e8f0;
-    --shadow: rgba(30, 41, 59, 0.08);
+:root{
+  --fontD:'Kalam',cursive; --fontB:'Work Sans',system-ui,sans-serif;
+  --bg:#eef3e6; --bg2:#f6f8ef; --ink:#1f3324; --ink2:#5a6e5c; --card:#fffef8; --inbg:#ffffff; --line:#d3dfc6;
+  --bar:color-mix(in srgb,#eef3e6 88%,transparent);
+  --acc:#2f8a4e; --acc2:#1f6638; --accInk:#fff; --pot:#c8643b; --pot2:#9c4524; --kraft:#efe2c4; --sun:#f2b31b;
+  --ok:#2f8a4e; --okbg:#e0f2e4; --ko:#c2452f; --kobg:#fbe6e1; --warn:#d9a40b;
+  --gl:#dfe8d4; --ax:#2b3d2e; --tk:#4c5f4f;
+  --shadow:0 10px 26px rgba(40,70,40,.13),0 2px 5px rgba(40,70,40,.08); --r:20px;
 }
-
-body {
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    background: var(--bg);
-    background-image:
-        linear-gradient(var(--grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 20px 20px;
-    display: flex;
-    justify-content: center;
-    padding: 16px 10px 60px;
-    color: var(--text);
-    -webkit-text-size-adjust: 100%;
+:root[data-theme="dark"]{
+  --bg:#101a13; --bg2:#16231a; --ink:#e6f1e3; --ink2:#a9bea9; --card:#17241b; --inbg:#1d2c21; --line:#2c3f31;
+  --bar:color-mix(in srgb,#101a13 88%,transparent);
+  --acc:#4fbf72; --acc2:#8de0a5; --accInk:#0a2012; --pot:#d9784e; --pot2:#a8532f; --kraft:#3b3324; --sun:#f5c542;
+  --ok:#4fbf72; --okbg:#143222; --ko:#ef7462; --kobg:#3d1f19; --warn:#e8bd3a;
+  --gl:#24342a; --ax:#dbe9d6; --tk:#a9bea9;
+  --shadow:0 10px 26px rgba(0,0,0,.5),0 2px 5px rgba(0,0,0,.3);
 }
-
-.app { max-width: 900px; width: 100%; }
-
-.app-header {
-    background: linear-gradient(135deg, #001f3f 0%, #003366 45%, #0369a1 100%);
-    color: #fff;
-    padding: 18px 24px;
-    border-radius: 16px 16px 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 4px 20px rgba(12, 22, 36, 0.4);
-    position: relative;
-    overflow: hidden;
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--fontB);color:var(--ink);background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent;line-height:1.45;transition:background-color .3s,color .3s;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+.hidden{display:none!important}
+sub,sup{font-size:.68em;line-height:0}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:9px max(12px,env(safe-area-inset-left)) 9px max(12px,env(safe-area-inset-right));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;transition:transform .15s;white-space:nowrap}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;min-width:0;text-align:center;font-family:var(--fontD);font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{display:block;font-family:var(--fontB);font-weight:600;font-size:.7rem;opacity:.7;letter-spacing:.05em;text-transform:uppercase}
+main{max-width:820px;margin:0 auto;padding:18px 14px 70px}
+/* ---------- jeu ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.segs{flex:1;display:flex;gap:4px}
+.seg{flex:1;height:9px;border-radius:5px;background:var(--line);transition:background .3s}
+.seg.cur{background:var(--acc);opacity:.55}
+.seg.ok{background:var(--ok)}.seg.okAfter{background:var(--warn)}.seg.fail,.seg.seen{background:var(--ko)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 16px 18px;position:relative}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px;font-weight:800;font-family:var(--fontD)}
+.qhead #qmode{font-family:var(--fontB);font-weight:600;font-size:.82rem;opacity:.75}
+.prompt{font-size:1.06rem;margin:6px 0 12px}
+.big{font-size:1.35rem;font-weight:700;text-align:center;margin:10px 0;line-height:1.7}
+.note{font-size:.86rem;color:var(--ink2);margin:6px 0}
+.ctx{background:var(--bg2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:.98rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin:10px 0}
+.lab{font-weight:700}
+.in{width:90px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--inbg);color:var(--ink);font-size:1.08rem;font-weight:700;text-align:center;padding:0 6px;transition:border-color .2s,background .2s}
+.in.w{width:130px}.in.s{width:66px}
+.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.ko{border-color:var(--ko);background:var(--kobg)}
+.in:disabled{opacity:1;color:var(--ink)}
+.chs{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0}
+.ch{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--inbg);font-weight:700;font-size:1rem;transition:transform .12s,border-color .2s,background .2s;color:var(--ink)}
+.ch:hover{transform:translateY(-1px)}
+.ch.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--inbg))}
+.ch.ok{border-color:var(--ok);background:var(--okbg)}
+.ch.ko{border-color:var(--ko);background:var(--kobg)}
+.chs.locked .ch{cursor:default;transform:none}
+.step{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.step.done{border-style:solid;opacity:.8}
+.step .tag{font-size:.84rem;font-weight:800;letter-spacing:.02em;color:var(--acc2);margin-bottom:6px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:16px}
+.btn{min-height:46px;padding:0 20px;border-radius:14px;font-weight:800;font-size:1rem;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.go{background:var(--acc);color:var(--accInk);box-shadow:0 4px 0 var(--acc2)}
+.btn.next{background:var(--ok);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 70%,#000)}
+.btn.ghost{border:2px solid var(--line);background:var(--card)}
+#fb{margin-top:12px}
+#fb:empty{display:none}
+.fbx{border-radius:14px;padding:11px 14px;font-size:.98rem;border:1.5px solid transparent;animation:pop .25s ease}
+.fbx.ok{background:var(--okbg);border-color:var(--ok)}
+.fbx.ko{background:var(--kobg);border-color:var(--ko)}
+.fbx.step,.fbx.info{background:var(--bg2);border-color:var(--line)}
+.fbx.corr{background:var(--bg2);border-color:var(--acc)}
+.fbx b.t{display:block;margin-bottom:3px}
+.corrbox{margin-top:6px;line-height:1.7}
+.corrbox .cl{display:block}
+@keyframes pop{from{transform:scale(.97);opacity:.3}to{transform:none;opacity:1}}
+.card.win{animation:win .5s ease}
+@keyframes win{0%{transform:none}35%{transform:scale(1.015)}100%{transform:none}}
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.fr>span:last-child{padding:0 .2em}
+.fr .in{margin:2px 0}
+/* tableaux */
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;margin:0 auto;font-weight:600}
+table.t th,table.t td{border:1.5px solid var(--line);padding:7px 10px;text-align:center;min-width:44px}
+table.t th{background:var(--bg2)}
+table.t td.tot{font-weight:800;color:var(--acc2)}
+/* graphiques */
+.plotw{display:flex;justify-content:center;margin:8px 0}
+svg.plot{max-width:100%;height:auto;display:block;touch-action:manipulation}
+svg.plot .gl{stroke:var(--gl);stroke-width:1}
+svg.plot .ax{stroke:var(--ax);stroke-width:2}
+svg.plot .tk{fill:var(--tk);font-size:12px;font-family:var(--fontB)}
+svg.plot .axl{fill:var(--tk);font-size:13px;font-style:italic;font-weight:700;font-family:Georgia,serif}
+/* modal */
+#modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#modal .sheet{background:var(--card);color:var(--ink);border-radius:var(--r);max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:18px 18px 20px;box-shadow:var(--shadow);border:1.5px solid var(--line)}
+#modal h2{font-family:var(--fontD);margin-bottom:8px}
+#modal h3{font-family:var(--fontD);font-size:1.02rem;margin:14px 0 4px;color:var(--acc2)}
+#modal p,#modal li{font-size:.95rem;margin:4px 0}
+#modal ul{padding-left:20px}
+#modal .close{float:right}
+@media (min-width:700px){#modal{align-items:center}}
+/* bilan */
+.endcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 18px;text-align:center}
+.stars{font-size:2.4rem;letter-spacing:.15em;margin:4px 0 6px}
+.stars span{display:inline-block;filter:grayscale(1);opacity:.35}
+.stars span.on{filter:none;opacity:1;animation:star .5s ease both}
+.stars span.on:nth-child(2){animation-delay:.15s}.stars span.on:nth-child(3){animation-delay:.3s}
+@keyframes star{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.endcard h2{font-family:var(--fontD);font-size:1.5rem;margin:4px 0}
+.endcard .score{font-size:2.1rem;font-weight:900;font-family:var(--fontD);color:var(--acc2)}
+.recap{list-style:none;text-align:left;max-width:520px;margin:14px auto 0;display:grid;gap:6px}
+.recap li{background:var(--bg2);border-radius:10px;padding:7px 10px;font-size:.9rem;display:flex;gap:8px}
+.recap li .k{font-weight:800;white-space:nowrap}
+.endbtns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media (max-width:480px){
+ main{padding:12px 10px 60px}
+ .card{padding:13px 11px 15px}
+ .pill .t{display:none}
+ .pill{padding:0 11px}
+ .big{font-size:1.18rem}
+ .in{width:78px}.in.w{width:112px}
+ .btn{padding:0 15px}
 }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:480px){table.t th,table.t td{padding:7px 5px}table.t .in{width:62px;min-width:0;padding-left:4px;padding-right:4px}}
+/* calculatrice */
+#calcZone{margin:12px 0 4px}
+.calc-tg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:700 .9rem var(--fontB);cursor:pointer}
+.calc-tg:hover{border-color:var(--acc)}
+.calc{margin-top:10px;max-width:340px;background:var(--bg2);border:1.5px solid var(--line);border-radius:calc(var(--r) * .8 + 4px);padding:10px;box-shadow:var(--shadow)}
+.calc-scr{background:var(--inbg);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;text-align:right;min-height:64px;display:flex;flex-direction:column;justify-content:flex-end;overflow-x:auto}
+.calc-ex{font-size:.82rem;color:var(--ink2);min-height:1.1em}
+.calc-v{font-size:1.45rem;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-v .cfr,.calc-ex .cfr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.78em;line-height:1.1;margin:0 2px;text-align:center}
+.calc-v .cfr>span:first-child,.calc-ex .cfr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px;min-width:.9em}
+.calc-v .cfr>span{min-height:1em}
+.calc-v sup.cpw{font-size:.62em}
+.cc{display:inline-block;width:2px;height:1em;background:var(--acc);vertical-align:text-bottom;margin-left:1px;animation:ccb 1s steps(1) infinite}
+@keyframes ccb{50%{opacity:0}}
+.calc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.ck{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 1.08rem var(--fontB);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ck:active{transform:scale(.96)}
+.ck.op{background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc2)}
+.ck.fn{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--acc2)}
+.ck.cl{color:var(--ko)}
+.ck.ar{font-size:1rem;color:var(--ink2)}
+.ck.eq{grid-column:span 5;background:var(--acc);border-color:var(--acc);color:var(--accInk);font-size:1.2rem}
+.calc-help{font-size:.76rem;color:var(--ink2);margin:8px 2px 0;line-height:1.35}
+@media (prefers-reduced-motion:reduce){.cc{animation:none}}
+.cbadge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc2);white-space:nowrap;vertical-align:middle}
 
-.app-header::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.07), transparent 50%);
-    pointer-events: none;
-}
-
-.app-header-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, #0369a1, #be185d, #059669, #7c3aed);
-}
-
-.app-title {
-    font-size: 1.25em;
-    font-weight: 700;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.app-title::before { content: '📊'; font-size: 1.15em; }
-
-.main {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 16px 16px;
-    padding: 32px 28px;
-    box-shadow: 0 8px 28px var(--shadow);
-    min-height: 60vh;
-}
-
-.screen { display: none; animation: fadeIn 0.3s ease; }
-.screen.active { display: block; }
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
-}
-
-h1 {
-    font-size: 1.5em;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 8px;
-    color: var(--blue);
-}
-
-.sub {
-    text-align: center;
-    font-size: 0.92em;
-    color: var(--text-light);
-    margin-bottom: 24px;
-    line-height: 1.6;
-}
-
-/* ── BUTTONS ── */
-.btn {
-    font-family: 'DM Sans', sans-serif;
-    padding: 11px 26px;
-    border-radius: 12px;
-    font-size: 0.93em;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: 2px solid;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: none;
-}
-
-.btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 2px 12px rgba(26,111,160,0.2); }
-.btn-blue:hover:not(:disabled) { background: var(--blue-light); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,111,160,0.3); }
-
-.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
-.btn-green:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
-
-.btn-ghost { background: transparent; color: var(--text-light); border-color: var(--border); }
-.btn-ghost:hover { background: var(--bg); border-color: var(--text-light); }
-
-.controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-
-/* ── MENU ── */
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 14px;
-    margin: 20px 0;
-}
-
-.mc {
-    background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 16px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s;
-    position: relative;
-    min-height: 130px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.mc:hover { border-color: var(--blue); transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); }
-.mc-icon { font-size: 2em; margin-bottom: 8px; }
-.mc-t { font-size: 0.9em; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
-.mc-d { font-size: 0.78em; color: var(--text-light); line-height: 1.4; }
-.mc-badge {
-    position: absolute; top: 10px; right: 10px;
-    background: var(--orange-pale); color: var(--orange);
-    font-size: 0.68em; font-weight: 700; padding: 3px 10px; border-radius: 12px;
-}
-
-/* ── EX HEADER ── */
-.ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.ex-badge { background: var(--blue-pale); color: var(--blue); padding: 6px 16px; border-radius: 20px; font-size: 0.84em; font-weight: 700; }
-.ex-score { font-size: 0.88em; color: var(--text-light); font-weight: 600; }
-
-.pbar { width: 100%; background: var(--border); border-radius: 6px; height: 6px; overflow: hidden; margin-bottom: 20px; }
-.pfill { height: 100%; background: linear-gradient(90deg, #0369a1, #be185d, #059669); border-radius: 6px; transition: width 0.4s; }
-
-/* ── CONTEXT CARD ── */
-.ctx-card {
-    background: linear-gradient(135deg, #f5f9ff, #eff4ff);
-    border: 1.5px solid #c5d8f0;
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 20px;
-    font-size: 0.93em;
-    line-height: 1.7;
-}
-
-.ctx-card .ctx-label {
-    font-size: 0.68em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
-    color: var(--blue); margin-bottom: 6px; display: block;
-}
-
-/* ── FORMULA REMINDER (masqué, révélé au survol / toucher) ── */
-.formula-remind {
-    background: var(--gold-pale);
-    border: 1.5px dashed var(--gold);
-    border-radius: 10px;
-    padding: 8px 16px;
-    margin: 0 0 18px;
-    text-align: center;
-    cursor: help;
-    transition: background 0.2s;
-    user-select: none;
-}
-.formula-remind:hover, .formula-remind.touched { background: rgba(184, 134, 11, 0.18); }
-
-.remind-label {
-    font-size: 0.84em; font-weight: 700; color: #7a5800; display: block;
-}
-.remind-hint { font-weight: 500; font-size: 0.85em; opacity: 0.7; }
-
-.remind-content {
-    max-height: 0; opacity: 0; overflow: hidden;
-    font-size: 0.84em; color: #7a5800; line-height: 1.8;
-    transition: max-height 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease;
-}
-.formula-remind:hover .remind-content,
-.formula-remind.touched .remind-content {
-    max-height: 240px; opacity: 1; margin-top: 8px;
-}
-
-/* ── QUESTION BLOCK ── */
-.q-prompt {
-    font-size: 1.05em;
-    font-weight: 600;
-    margin-bottom: 18px;
-    line-height: 1.6;
-    text-align: center;
-}
-
-/* ── INPUT FIELD ── */
-.answer-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-.answer-unit {
-    font-weight: 700;
-    font-size: 1.05em;
-    color: var(--text-light);
-}
-
-.answer-input {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1.3em;
-    font-weight: 700;
-    width: 160px;
-    padding: 10px 12px;
-    text-align: center;
-    border: 3px dashed var(--purple);
-    border-radius: 12px;
-    background: white;
-    outline: none;
-    transition: all 0.2s;
-    color: var(--text);
-}
-
-.answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-pale); }
-.answer-input.ok { border-color: var(--green); background: var(--green-pale); color: var(--green); }
-.answer-input.err { border-color: var(--red); background: var(--red-pale); animation: shake 0.3s; }
-.answer-input.wide { width: 220px; }
-.answer-input.narrow { width: 110px; }
-
-/* ── MULTI-INPUT ROW ── */
-.row-inputs {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-.row-label { font-size: 0.85em; font-weight: 600; color: var(--text-light); }
-
-/* ── CHOICE BUTTONS ── */
-.choice-grid {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: 20px 0;
-}
-
-.choice-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95em;
-    font-weight: 700;
-    padding: 14px 22px;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    min-width: 120px;
-    text-align: center;
-}
-
-.choice-btn:hover { border-color: var(--blue); transform: translateY(-2px); }
-.choice-btn.chosen { background: var(--purple); border-color: var(--purple); color: white; }
-.choice-btn.ok { background: var(--green-pale); border-color: var(--green); color: var(--green); }
-.choice-btn.err { background: var(--red-pale); border-color: var(--red); color: var(--red); animation: shake 0.3s; }
-
-/* ── CALCULATOR ── */
-.calc-wrap {
-    background: #1e293b;
-    border-radius: 16px;
-    padding: 16px;
-    max-width: 320px;
-    margin: 0 auto 20px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-}
-
-.calc-display {
-    background: #0f172a;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    font-family: 'DM Sans', monospace;
-    font-size: 1.5em;
-    font-weight: 600;
-    color: #7dd3fc;
-    text-align: right;
-    min-height: 52px;
-    overflow: hidden;
-    word-break: break-all;
-}
-
-.calc-expr {
-    font-size: 0.55em;
-    color: #475569;
-    text-align: right;
-    min-height: 18px;
-    margin-bottom: 4px;
-    font-family: 'DM Sans', monospace;
-}
-
-.calc-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-}
-
-.calc-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1em;
-    font-weight: 700;
-    padding: 12px 6px;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.15s;
-    min-height: 46px;
-}
-
-.calc-btn:active { transform: scale(0.93); }
-.calc-num { background: #334155; color: #f1f5f9; }
-.calc-num:hover { background: #475569; }
-.calc-op { background: #1a6fa0; color: #fff; }
-.calc-op:hover { background: #2d8dc7; }
-.calc-eq { background: #1b7a40; color: #fff; }
-.calc-eq:hover { filter: brightness(1.1); }
-.calc-clear { background: #7f1d1d; color: #fecaca; }
-.calc-clear:hover { background: #991b1b; }
-.calc-back { background: #4c1d95; color: #ddd6fe; }
-.calc-back:hover { background: #5b21b6; }
-.calc-zero { grid-column: span 2; }
-
-.calc-toggle {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78em;
-    font-weight: 600;
-    color: var(--text-light);
-    background: none;
-    border: 1.5px dashed var(--border);
-    border-radius: 20px;
-    padding: 5px 14px;
-    cursor: pointer;
-    margin: 0 auto 12px;
-    display: block;
-    transition: all 0.2s;
-}
-
-.calc-toggle:hover { background: var(--bg); border-color: var(--text-light); }
-.calc-container { display: none; }
-.calc-container.visible { display: block; }
-
-/* ── STEP BLOCKS ── */
-.step-block { margin-bottom: 18px; padding-bottom: 14px; }
-.step-block.locked { opacity: 0.88; }
-.step-block.locked .answer-input { pointer-events: none; }
-
-.step-divider { border: none; border-top: 1.5px dashed var(--border); margin: 4px auto 18px; max-width: 500px; }
-
-.step-tag {
-    display: inline-block;
-    font-size: 0.72em; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.4px; color: var(--text-light);
-    text-align: center; width: 100%; margin-bottom: 8px;
-}
-
-.step-tag.locked-tag { color: var(--green); }
-.step-tag.locked-tag::before { content: '✓  '; }
-
-/* ── STAT TABLE ── */
-.suite-table-wrap { overflow-x: auto; margin: 14px 0; }
-.suite-table {
-    border-collapse: collapse;
-    margin: 0 auto;
-    font-size: 1em;
-}
-.suite-table th {
-    background: #dbeafe;
-    color: var(--blue);
-    font-weight: 700;
-    padding: 8px 14px;
-    border: 2px solid #93c5fd;
-    text-align: center;
-    white-space: nowrap;
-}
-.suite-table td {
-    background: #fff;
-    border: 1px solid #93c5fd;
-    padding: 7px 14px;
-    text-align: center;
-    min-width: 52px;
-}
-.suite-table td.given { background: #eff6ff; font-weight: 700; color: var(--blue); }
-.suite-table td.blank {
-    background: #fafafa;
-    font-weight: 700;
-    color: var(--text-light);
-    font-size: 1.3em;
-    letter-spacing: 2px;
-}
-
-.tbl-wrap { overflow-x: auto; margin: 14px 0; }
-.tbl { border-collapse: collapse; margin: 0 auto; font-size: 0.97em; }
-.tbl th { background: #dbeafe; color: var(--blue); font-weight: 700; padding: 8px 14px; border: 2px solid #93c5fd; text-align: center; white-space: nowrap; }
-.tbl td { background: #fff; border: 1px solid #93c5fd; padding: 7px 14px; text-align: center; min-width: 60px; }
-.tbl td.given { background: #eff6ff; font-weight: 700; color: var(--blue); }
-.tbl td.total { background: #f1f5f9; font-weight: 700; color: var(--text-light); }
-.tbl td.unknown { background: var(--red-pale); font-weight: 800; color: var(--red); }
-
-/* ── GRAPH ── */
-.graph-center { text-align: center; margin: 14px 0; }
-
-/* ── FRACTION ÉDITABLE ── */
-.frac-wrap { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 4px 8px; }
-.frac-wrap .answer-input { width: 130px; margin: 0; font-size: 1.05em; }
-.frac-bar { width: 100%; height: 2px; background: var(--text); margin: 5px 0; border-radius: 1px; }
-
-/* ── FEEDBACK ── */
-.fb {
-    margin-top: 20px; padding: 14px 18px; border-radius: 12px;
-    font-size: 0.93em; text-align: center; display: none;
-    animation: fadeIn 0.3s; font-weight: 600; line-height: 1.7;
-}
-.fb.ok { display: block; background: var(--green-pale); color: var(--green); border: 2px solid rgba(27,122,64,0.2); }
-.fb.bad { display: block; background: var(--red-pale); color: var(--red); border: 2px solid rgba(192,57,43,0.15); }
-
-/* ── RESULTS ── */
-.rc {
-    width: 140px; height: 140px; border-radius: 50%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    margin: 20px auto; border: 6px solid;
-}
-.rc.good { border-color: var(--green); background: var(--green-pale); }
-.rc.mid  { border-color: var(--orange); background: var(--orange-pale); }
-.rc.bad  { border-color: var(--red); background: var(--red-pale); }
-.rp { font-size: 2.2em; font-weight: 700; line-height: 1; }
-.rm { font-size: 1.05em; text-align: center; margin: 16px 0; line-height: 1.5; }
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px); }
-    75% { transform: translateX(8px); }
-}
-
-@media (max-width: 640px) {
-    .app-header { padding: 14px 18px; }
-    .app-title { font-size: 1.05em; }
-    .main { padding: 22px 16px; }
-    h1 { font-size: 1.25em; }
-    .menu-grid { grid-template-columns: 1fr; }
-    .answer-input { width: 130px; font-size: 1.1em; }
-}
-@media(max-width:380px){
-  body { font-size:13px; }
-  .app { padding:0 6px; }
-  .app-header { padding:8px 10px; }
-  .app-title { font-size:1rem; }
-  .mc { padding:10px; }
-  .mc-t { font-size:0.9rem; }
-  .mc-d { font-size:0.82rem; }
-  .main { padding:8px; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size:0.82rem; padding:7px 12px; }
-  .controls { flex-wrap:wrap; gap:6px; }
-  .choice-btn { font-size:0.85rem; padding:8px; }
-  .choice-grid { gap:6px; }
-  .q-prompt { font-size:0.9rem; }
-  .step-block { padding:8px; }
-  .step-tag { font-size:0.75rem; }
-  .fb { font-size:0.85rem; padding:8px; }
-  .formula-remind { font-size:0.85rem; padding:8px; overflow-x:auto; }
-  .ctx-card { padding:8px; font-size:0.85rem; }
-  .answer-input { font-size:0.9rem; }
-}
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-svg[viewBox] { max-width:100%; height:auto; }
-.mc, .screen, .step-block { overflow-wrap:break-word; word-break:break-word; }
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,#0369a1,#1a6fa0);color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(3,105,161,0.5);}
-
-/* ===== RESPONSIVE RENFORCÉ ===== */
-@media(max-width:768px){
-  body { padding: 12px 8px 50px; }
-  .app { padding: 0 6px; }
-  .app-header { padding: 12px 16px; border-radius: 12px 12px 0 0; }
-  .app-title { font-size: 1rem; }
-  .main { padding: 16px 14px; }
-  h1 { font-size: 1.2em; }
-  .menu-grid { grid-template-columns: 1fr; }
-  .mc { padding: 12px; }
-  .controls { flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size: 0.84rem; padding: 8px 14px; }
-  .expr-line { font-size: 1.25em; }
-  .term-input { width: 78px; font-size: 1em; }
-  .id-btn { min-width: 120px; font-size: 0.76em; }
-  .var-btn { min-width: 110px; padding: 10px 12px; }
-  .memo-wrap { grid-template-columns: 1fr; }
-  .build-input { width: 50px; }
-  .step-block { padding: 10px; }
-  .fb { font-size: 0.88rem; }
-}
-@media(max-width:480px){
-  body { padding: 8px 4px 40px; }
-  .app { padding: 0 2px; }
-  .app-header { padding: 10px 12px; }
-  .app-title { font-size: 0.92rem; }
-  .main { padding: 12px 10px; }
-  h1 { font-size: 1.1em; }
-  .expr-line { font-size: 1.1em; }
-  .term-input { width: 66px; font-size: 0.92em; }
-  .id-btn { min-width: 100px; }
-  .var-btn { min-width: 90px; padding: 8px 10px; font-size: 0.78em; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size: 0.8rem; padding: 7px 11px; }
-  .mc-t { font-size: 0.9rem; }
-}
-@media(max-width:360px){
-  .app-title { font-size: 0.85rem; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size: 0.76rem; padding: 6px 9px; }
-  .expr-line { font-size: 1rem; }
-  .term-input { width: 56px; }
-}
-svg[viewBox] { max-width:100%; height:auto; }
-table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
-.katex-display,.katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-.mc,.screen,.step-block,.mc-t { overflow-wrap:break-word; word-break:break-word; }
-
+body{background-image:linear-gradient(90deg,color-mix(in srgb,var(--acc) 6%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--acc) 6%,transparent) 1px,transparent 1px);background-size:120px 120px}
+.topbar .ttl{font-size:1.15rem}
+.serre{position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card));border:1.5px solid var(--line);border-radius:28px 28px 18px 18px;padding:22px 20px 18px;box-shadow:var(--shadow);overflow:hidden}
+.serre::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 78px,color-mix(in srgb,var(--acc) 12%,transparent) 78px 80px);pointer-events:none}
+.serre .kick{font-weight:700;color:var(--acc2);letter-spacing:.1em;text-transform:uppercase;font-size:.76rem;position:relative}
+.serre h1{font-family:var(--fontD);font-size:clamp(1.9rem,6vw,2.8rem);line-height:1;margin:6px 0 6px;position:relative}
+.serre h1 em{font-style:normal;color:var(--acc)}
+.serre p{color:var(--ink2);max-width:540px;position:relative}
+.serre svg{position:relative;display:block;width:100%;max-width:520px;height:auto;margin:10px auto 0}
+.shelf-t{font-family:var(--fontD);font-size:1.35rem;margin:20px 4px 4px}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 14px;padding:8px 4px 16px;border-bottom:12px solid var(--pot2);border-radius:0 0 6px 6px;background:linear-gradient(180deg,transparent 92%,color-mix(in srgb,var(--pot2) 30%,transparent))}
+.pot{width:min(240px,46%);display:flex;flex-direction:column;align-items:center;color:var(--ink);transition:transform .2s}
+.pot:hover{transform:translateY(-4px) rotate(-1deg)}
+.pot .plant{font-size:2.3rem;line-height:1;margin-bottom:-4px;z-index:1}
+.pot .label{position:relative;background:var(--kraft);color:#3b2f17;border-radius:6px;padding:8px 10px 9px;font-size:.86rem;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12);transform:rotate(-1.5deg);z-index:2;min-height:62px;width:92%}
+.pot:nth-child(2n) .label{transform:rotate(1.3deg)}
+.pot .label b{display:block;font-family:var(--fontD);font-size:1.1rem;line-height:1.1}
+.pot .terre{width:80%;height:46px;margin-top:-8px;background:linear-gradient(180deg,var(--pot),var(--pot2));clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);display:grid;place-items:center;color:#fff;font-weight:800;font-size:.8rem;padding-top:8px}
+@media (max-width:480px){.pot{width:46%}.pot .label{font-size:.8rem}}
+.qhead #qnum{font-family:var(--fontD);font-size:1.2rem;color:var(--acc2)}
+svg.plot .sp{fill:var(--acc)}
+svg.plot .sp2{fill:var(--acc2)}
+svg.plot .hl{fill:var(--ko)}
+svg.plot .G{fill:var(--sun);stroke:var(--pot2);stroke-width:2}
+svg.plot .Gt{fill:var(--ink);font-weight:800;font-size:13px}
+svg.plot .adj{stroke:var(--pot);stroke-width:3;stroke-linecap:round}
+svg.plot .band{fill:color-mix(in srgb,var(--acc) 18%,transparent)}
+svg.plot .tg{stroke:var(--ko);stroke-width:3}
+table.t td.hid{background:var(--kobg);font-weight:800}
+table.t td.use{background:var(--okbg);outline:2.5px solid var(--ok);outline-offset:-3px}
+table.t td.tuse{background:color-mix(in srgb,var(--sun) 30%,transparent);outline:2.5px solid var(--sun);outline-offset:-3px}
 </style>
 </head>
 <body>
-<div class="app">
-    <div class="app-header">
-        <div class="app-title">Statistiques à deux variables — Première</div>
-        <div class="app-header-bar"></div>
-    </div>
-    <div class="main">
 
-        <!-- MENU -->
-        <div id="screen-menu" class="screen active">
-            <h1>Choisis un thème</h1>
-            <p class="sub">Six exerciseurs pour maîtriser le nuage de points, le point moyen et la droite d'ajustement affine : lecture graphique, calculs et interprétation.</p>
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-
-        <!-- EXERCISE -->
-        <div id="screen-ex" class="screen">
-            <div class="ex-top">
-                <span class="ex-badge" id="exBadge">Thème</span>
-                <span class="ex-score" id="exScore">Question 1/8</span>
-            </div>
-            <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-            <div id="exBody"></div>
-            <div class="fb" id="fb"></div>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu">← Menu</button>
-                <button class="btn btn-blue" id="btnCheck">Vérifier</button>
-                <button class="btn btn-green" id="btnNext" style="display:none">Suivant →</button>
-                <button class="btn btn-ghost" id="btnSkip" style="display:none">Passer →</button>
-            </div>
-        </div>
-
-        <!-- RESULTS -->
-        <div id="screen-res" class="screen">
-            <h1>Résultats</h1>
-            <div class="rc" id="rc"><div class="rp" id="rp">0%</div></div>
-            <p class="rm" id="rm"></p>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu2">← Menu</button>
-                <button class="btn btn-blue" id="btnRetry">Recommencer</button>
-            </div>
-        </div>
-
-    </div>
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour à l'accueil de l'exerciseur">↩</button>
+  <div class="ttl">La serre statistique<small>1re · Nuage de points</small></div>
+  <button class="pill icon" id="coursBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+<section id="home">
+<div class="serre">
+  <div class="kick">Chapitre 3 · Première</div>
+  <h1>La serre <em>statistique</em></h1>
+  <p>Dans la serre, on mesure deux grandeurs sur chaque plant (engrais et hauteur, jours et taille…). Chaque plant devient un point du <b>nuage</b>. Le <b>point moyen G</b> et la <b>droite d'ajustement</b> résument la tendance.</p>
+  <svg viewBox="0 0 520 150" aria-hidden="true">
+    <line x1="20" y1="135" x2="505" y2="135" stroke="#7a5a3a" stroke-width="3"/>
+    <line x1="40" y1="120" x2="480" y2="25" stroke="#c8643b" stroke-width="3" stroke-dasharray="7 5"/>
+    <g font-size="22" text-anchor="middle"><text x="70" y="118">🌱</text><text x="130" y="112">🌱</text><text x="185" y="88">🌿</text><text x="250" y="86">🌿</text><text x="315" y="66">🪴</text><text x="370" y="62">🌷</text><text x="430" y="40">🌻</text></g>
+    <circle cx="262" cy="76" r="9" fill="#f2b31b" stroke="#9c4524" stroke-width="2"/><text x="276" y="72" font-family="Kalam" font-weight="700" font-size="18" fill="#9c4524">G</text>
+  </svg>
 </div>
-
+<div class="shelf-t">🪴 Choisis ton pot</div>
+<div class="shelf" id="modeList"></div>
+</section>
+<section id="play" class="hidden">
+  <div class="hud"><div class="segs" id="segs" aria-hidden="true"></div></div>
+  <article class="card" id="card">
+    <div class="qhead"><span id="qnum"></span><span id="qmode"></span></div>
+    <div id="work"></div>
+    <div id="fb" aria-live="polite"></div>
+    <div id="calcZone" class="hidden"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost hidden" id="corrBtn">Voir la correction</button>
+      <button type="button" class="btn go" id="goBtn">Relever ✓</button>
+      <button type="button" class="btn next hidden" id="nextBtn">Suivant →</button>
+    </div>
+  </article>
+</section>
+<section id="end" class="hidden">
+  <div class="endcard">
+    <div class="stars" id="stars"></div>
+    <h2 id="endTitle"></h2>
+    <div class="score" id="endScore"></div>
+    <p id="endMsg"></p>
+    <ul class="recap" id="recap"></ul>
+    <div class="endbtns">
+      <button type="button" class="btn ghost" id="homeBtn2">↩ Accueil</button>
+      <button type="button" class="btn go" id="againBtn">Rejouer</button>
+    </div>
+  </div>
+</section>
+</main>
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Rappel de cours">
+  <div class="sheet">
+    <button type="button" class="pill icon close" aria-label="Fermer">✕</button>
+<h2>📖 Le carnet du jardinier</h2>
+<h3>Nuage de points et point moyen</h3>
+<p>Chaque individu donne un point (<i>x<sub>i</sub></i> ; <i>y<sub>i</sub></i>). Le <b>point moyen</b> est G(x̄ ; ȳ) avec x̄ = <span class="fr"><span>x<sub>1</sub> + x<sub>2</sub> + … + x<sub>n</sub></span><span>n</span></span> et ȳ = <span class="fr"><span>y<sub>1</sub> + y<sub>2</sub> + … + y<sub>n</sub></span><span>n</span></span>.</p>
+<h3>Droite d'ajustement affine</h3>
+<p>On trace une droite qui passe par G et résume le nuage, on lit deux points de cette droite, puis on calcule comme au chapitre 1 : <i>a</i> = <span class="fr"><span>y<sub>2</sub> − y<sub>1</sub></span><span>x<sub>2</sub> − x<sub>1</sub></span></span>, puis on pose <i>y</i> = <i>ax</i> + <i>b</i>, on injecte un point et on isole <i>b</i>.</p>
+<h3>Interpoler, extrapoler</h3>
+<p><b>Interpolation</b> : estimer à l'intérieur de l'intervalle mesuré (plutôt fiable). <b>Extrapolation</b> : en dehors (beaucoup plus risqué).</p>
+<h3>Corrélation n'est pas causalité</h3>
+<p>Deux grandeurs qui évoluent ensemble ne prouvent pas que l'une cause l'autre : un facteur commun peut tout expliquer (glaces et noyades : la chaleur).</p>
+<h3>Tableau croisé</h3>
+<p>fréquence = <span class="fr"><span>effectif de la cellule</span><span>effectif total choisi</span></span> : total général, total d'une ligne ou d'une colonne selon la population étudiée.</p>
+  </div>
+</div>
 <script>
-/* ==========================================================
-   CONFIG NIVEAUX
-   ========================================================== */
-const LEVELS = [
-    { id: 'pointMoyen',    icon: '🎯', title: 'Calculer le point moyen',            desc: 'Calculer les coordonnées du point moyen G d\'un nuage de points', n: 10 },
-    { id: 'lireNuage',     icon: '📊', title: 'Lire un nuage de points',            desc: 'Lire des coordonnées sur un graphique et repérer la tendance', n: 10 },
-    { id: 'droiteAjust',   icon: '📐', title: 'Équation de la droite d\'ajustement', desc: 'Calculer a et b à partir de deux points de la droite', n: 8 },
-    { id: 'interExtra',    icon: '🔍', title: 'Interpoler ou extrapoler',           desc: 'Estimer une valeur avec la droite d\'ajustement et juger sa fiabilité', n: 8 },
-    { id: 'tendance',      icon: '📈', title: 'Repérer la tendance d\'un nuage',     desc: 'Décider si un nuage de points semble croissant, décroissant, ou sans tendance', n: 8 },
-    { id: 'correlCausal',  icon: '🔗', title: 'Corrélation et causalité',           desc: 'Distinguer un lien de cause à effet d\'une simple corrélation', n: 6 },
-    { id: 'qualitatif',    icon: '🏷️', title: 'Tableaux croisés qualitatifs',       desc: 'Compléter un tableau croisé et calculer une fréquence (globale, en ligne ou en colonne)', n: 10 },
-];
-
-let state = { levelId: null, qIndex: 0, total: 0, score: 0, questions: [], checked: false, attempts: 0 };
-
-/* ==========================================================
-   UTILS
-   ========================================================== */
-function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-function rndArr(arr) { return arr[rnd(0, arr.length - 1)]; }
-
-function normNum(str) {
-    if (str === null || str === undefined) return null;
-    let s = String(str).trim().replace(',', '.').replace(/\s+/g, '');
-    if (s === '') return null;
-    s = s.replace(/\u2212/g, '-');
-    const fracMatch = s.match(/^(-?\d+(?:\.\d+)?)[\/÷](-?\d+(?:\.\d+)?)$/);
-    if (fracMatch) {
-        const num = parseFloat(fracMatch[1]);
-        const den = parseFloat(fracMatch[2]);
-        if (den === 0) return null;
-        return num / den;
-    }
-    const v = parseFloat(s);
-    return isNaN(v) ? null : v;
-}
-
-// Évalue un calcul écrit par l'élève (ex : "-28-(-22)", "6-4", "5×3") :
-// accepte n'importe quelle expression mathématiquement correcte, pas seulement
-// un nombre déjà calculé.
-function evalExpr(str) {
-    if (str === null || str === undefined) return null;
-    let s = String(str).trim();
-    if (s === '') return null;
-    s = s.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/').replace(/\u2212/g, '-').replace(/\s+/g, '');
-    if (!/^[0-9+\-*/().]+$/.test(s)) return null;
-    try {
-        const v = Function('"use strict"; return (' + s + ')')();
-        return isFinite(v) ? v : null;
-    } catch (e) { return null; }
-}
-
-// Génère un encart "rappel" masqué par défaut, révélé au survol (souris) ou au toucher (mobile).
-function remindHTML(html) {
-    return `<div class="formula-remind"><span class="remind-label">💡 Rappel <span class="remind-hint">(survole ou appuie ici)</span></span><div class="remind-content">${html}</div></div>`;
-}
-
-function close(a, b, eps = 1e-6) { return Math.abs(a - b) < eps; }
-
-function fmt(x) {
-    const r = Math.round(x * 100) / 100;
-    return r % 1 === 0 ? String(r) : String(r).replace('.', ',');
-}
-
-function fmtLatex(x) {
-    return fmt(x).replace('-', '-');
-}
-
-/* ==========================================================
-   NAVIGATION
-   ========================================================== */
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function buildMenu() {
-    const grid = document.getElementById('menuGrid');
-    grid.innerHTML = '';
-    LEVELS.forEach(lv => {
-        const el = document.createElement('div');
-        el.className = 'mc';
-        el.innerHTML = `
-            ${lv.badge ? `<div class="mc-badge">${lv.badge}</div>` : ''}
-            <div class="mc-icon">${lv.icon}</div>
-            <div class="mc-t">${lv.title}</div>
-            <div class="mc-d">${lv.desc}</div>
-        `;
-        el.addEventListener('click', () => startLevel(lv.id));
-        grid.appendChild(el);
-    });
-}
-
-document.getElementById('btnMenu').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnMenu2').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnRetry').addEventListener('click', () => startLevel(state.levelId));
-
-buildMenu();
-
-function renderKatex(el) {
-    if (window.renderMathInElement) {
-        renderMathInElement(el || document.body, {
-            delimiters: [
-                { left: '\\(', right: '\\)', display: false },
-                { left: '\\[', right: '\\]', display: true },
-            ],
-            throwOnError: false
-        });
-    }
-}
-
-/* ==========================================================
-   MOTEUR GÉNÉRIQUE
-   ========================================================== */
-const GENERATORS = {};
-const RENDERERS  = {};
-const CHECKERS   = {};
-
-function startLevel(levelId) {
-    const lv = LEVELS.find(l => l.id === levelId);
-    state.levelId = levelId;
-    state.qIndex  = 0;
-    state.score   = 0;
-    state.total   = lv.n;
-    state.questions = [];
-    for (let i = 0; i < lv.n; i++) state.questions.push(GENERATORS[levelId]());
-    document.getElementById('exBadge').textContent = lv.title;
-    showScreen('screen-ex');
-    renderQuestion();
-}
-
-function renderQuestion() {
-    state.checked  = false;
-    state.attempts = 0;
-    document.getElementById('exScore').textContent = `Question ${state.qIndex + 1}/${state.total}`;
-    document.getElementById('pfill').style.width = (state.qIndex / state.total * 100) + '%';
-    const body = document.getElementById('exBody');
-    body.innerHTML = '';
-    const fb = document.getElementById('fb');
-    fb.className = 'fb'; fb.textContent = '';
-    document.getElementById('btnCheck').style.display = '';
-    document.getElementById('btnCheck').disabled = false;
-    document.getElementById('btnNext').style.display = 'none';
-    document.getElementById('btnSkip').style.display  = 'none';
-    RENDERERS[state.levelId](state.questions[state.qIndex], body);
-    renderKatex(body);
-}
-
-document.getElementById('btnCheck').addEventListener('click', () => {
-    if (state.checked) return;
-    const q = state.questions[state.qIndex];
-    const result = CHECKERS[state.levelId](q);
-    const fb      = document.getElementById('fb');
-    const btnCheck = document.getElementById('btnCheck');
-    const btnNext  = document.getElementById('btnNext');
-    const btnSkip  = document.getElementById('btnSkip');
-
-    if (result.ok) {
-        fb.className = 'fb ok';
-        fb.innerHTML = '✓ ' + (result.msg || 'Exact, bien joué !');
-        renderKatex(fb);
-        if (result.advanceOnly) {
-            // Étape intermédiaire validée : effacer le feedback, garder "Vérifier"
-            setTimeout(() => { fb.className = 'fb'; fb.textContent = ''; }, 1600);
-            btnNext.style.display = 'none';
-            btnSkip.style.display = 'none';
-            return;
-        }
-        // Bonne réponse finale
-        state.checked = true;
-        state.score++;
-        btnCheck.style.display = 'none';
-        btnSkip.style.display  = 'none';
-        btnNext.style.display  = '';
-    } else {
-        // Mauvaise réponse : on laisse "Vérifier" actif pour corriger
-        // et on propose "Passer" pour continuer sans point
-        fb.className = 'fb bad';
-        fb.innerHTML = '✗ ' + (result.msg || "Ce n\'est pas encore ça, réessaie.");
-        renderKatex(fb);
-        btnNext.style.display = 'none';   // pas de Suivant direct
-        btnSkip.style.display = '';        // "Passer" disponible
-    }
+const CONFIG = {
+  file: '1ere_ch3_exerciseur1', qWord: 'Relevé',
+  okWords: ['Ça pousse !', 'Belle récolte !', 'En pleine croissance !', 'Bien observé !'],
+  koWords: ['Ça a fané…', 'Coup de gel…'], retryWord: 'Arrose encore un peu :',
+  corrTitle: 'Le carnet de culture', endTitles: ['Serre à replanter', 'Premières pousses', 'Belle floraison !', 'Main verte !'],
+  star: '🌱', nextLabel: 'Relevé suivant →', endLabel: 'Bilan de la serre →',
+  home(modes, best) {
+    const pl = ['🌱', '🌿', '🪴', '🌷', '🌵', '🌻'];
+    $('#modeList').innerHTML = modes.map((m, k) => `<button type="button" class="pot" data-mode="${m.id}"><span class="plant">${pl[k % 6]}</span><span class="label"><b>${m.title}</b>${m.sub}</span><span class="terre">${best[m.id] != null ? 'record ' + best[m.id] + '/' + m.n : k + 1}</span></button>`).join('');
+  }
+};
+/* ================= Moteur commun (Mathenlarge) ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function paintTheme() { const d = document.documentElement.getAttribute('data-theme') === 'dark'; $('#themeBtn').textContent = d ? '☀️' : '🌙'; }
+$('#themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t); store('mathenlarge-theme', t); paintTheme();
+  if (typeof onThemeChange === 'function') onThemeChange();
 });
+paintTheme();
 
-document.getElementById('btnNext').addEventListener('click', () => {
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
+/* ---------- outils numériques ---------- */
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndNZ = (a, b) => { let v = 0; while (v === 0) v = rnd(a, b); return v; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const R = (x, d = 9) => { const p = Math.pow(10, d); return Math.round(x * p) / p; };
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function fmt(x) { return fmtd(x, 6); }
+function fmtd(x, d) {
+  d = (typeof d === 'number' && d >= 1) ? d : 6;
+  x = R(x, d); if (Object.is(x, -0)) x = 0;
+  let s = Math.abs(x).toFixed(d).replace(/0+$/, '').replace(/\.$/, '');
+  let [ip, dp] = s.split('.');
+  if (ip.length > 4) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  return (x < 0 ? '−' : '') + ip + (dp ? ',' + dp : '');
+}
+const P = x => (x < 0 ? '(' + fmt(x) + ')' : fmt(x));            // nombre négatif entre parenthèses
+function parseNum(str, pct) {
+  if (str == null) return null;
+  let s = String(str).trim().replace(/[\s\u202f\u00a0]/g, '').replace(/[−–]/g, '-').replace(/,/g, '.').replace(/÷/g, '/');
+  if (!s) return null;
+  let isPct = false;
+  if (pct && s.endsWith('%')) { isPct = true; s = s.slice(0, -1); }
+  s = s.replace(/^\((.*)\)$/, '$1');
+  let v;
+  const m = s.match(/^([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)$/);
+  if (m) { const dd = parseFloat(m[2]); if (dd === 0) return null; v = parseFloat(m[1]) / dd; }
+  else if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) v = parseFloat(s);
+  else return null;
+  return isPct ? v / 100 : v;
+}
+const near = (a, b, eps) => a !== null && a !== undefined && Math.abs(a - b) <= (eps || 1e-9) + 1e-12;
+const F = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const I = (id, ph, cls) => `<input class="in ${cls || ''}" id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph == null ? '?' : ph}" aria-label="${ph || 'réponse'}">`;
+const val = (id, pct) => { const e = document.getElementById(id); return e ? parseNum(e.value, pct) : null; };
+const raw = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+function mk(id, ok) { const e = document.getElementById(id); if (e) { e.classList.remove('ok', 'ko'); e.classList.add(ok ? 'ok' : 'ko'); } return ok; }
+function lockIn(root) { (root || $('#work')).querySelectorAll('input').forEach(i => i.disabled = true); }
+/* Groupes de choix : CH('g', [{v, h}]) */
+const CH = (g, opts, cls) => `<div class="chs ${cls || ''}" data-g="${g}">` + opts.map(o => `<button type="button" class="ch" data-v="${o.v}">${o.h}</button>`).join('') + `</div>`;
+function chosen(g) { const b = document.querySelector(`.chs[data-g="${g}"] .ch.sel`); return b ? b.dataset.v : null; }
+function markCh(g, good, picked) {
+  const box = document.querySelector(`.chs[data-g="${g}"]`); if (!box) return;
+  box.classList.add('locked');
+  box.querySelectorAll('.ch').forEach(b => { b.classList.remove('ok', 'ko'); if (b.dataset.v === String(good)) b.classList.add('ok'); else if (b.dataset.v === String(picked)) b.classList.add('ko'); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ch'); if (!b) return;
+  const box = b.closest('.chs'); if (!box || box.classList.contains('locked') || S.closed) return;
+  box.querySelectorAll('.ch').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  if (typeof box.onpick === 'function') box.onpick(b.dataset.v);
 });
-
-document.getElementById('btnSkip').addEventListener('click', () => {
-    // L'élève passe sans avoir eu la bonne réponse (pas de point)
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
-});
-
-document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const exScreen = document.getElementById('screen-ex');
-    if (!exScreen.classList.contains('active')) return;
-    e.preventDefault();
-    const btnNext  = document.getElementById('btnNext');
-    const btnCheck = document.getElementById('btnCheck');
-    if (btnNext.style.display !== 'none' && btnNext.offsetParent) btnNext.click();
-    else if (btnCheck.style.display !== 'none' && !btnCheck.disabled) btnCheck.click();
-});
-
-function showResults() {
-    document.getElementById('pfill').style.width = '100%';
-    const pct = Math.round(state.score / state.total * 100);
-    const rc = document.getElementById('rc');
-    rc.className = 'rc ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
-    document.getElementById('rp').textContent = pct + '%';
-    let msg;
-    if (pct >= 80) msg = `Excellent ! ${state.score}/${state.total} bonnes réponses. Tu maîtrises ce thème.`;
-    else if (pct >= 50) msg = `${state.score}/${state.total} bonnes réponses. C'est en bonne voie, encore un peu d'entraînement !`;
-    else msg = `${state.score}/${state.total} bonnes réponses. Reprends la leçon et réessaie, tu vas progresser.`;
-    document.getElementById('rm').textContent = msg;
-    showScreen('screen-res');
+function onPick(g, fn) { const box = document.querySelector(`.chs[data-g="${g}"]`); if (box) box.onpick = fn; }
+/* Étapes : addStep(tag, html) ajoute un bloc ; doneStep() fige le précédent */
+function addStep(tag, html) {
+  const w = $('#work'); const prev = w.querySelector('.step:not(.done)');
+  if (prev) { prev.classList.add('done'); lockIn(prev); prev.querySelectorAll('.chs').forEach(c => c.classList.add('locked')); }
+  const d = document.createElement('div'); d.className = 'step'; d.innerHTML = `<div class="tag">${tag}</div>${html}`;
+  w.appendChild(d); return d;
 }
-
-/* ==========================================================
-   CALCULATRICE INTÉGRÉE
-   ========================================================== */
-function calcHTML(id) {
-    return `
-    <button class="calc-toggle" id="calc-toggle-${id}" onclick="toggleCalc('${id}')">🔢 Afficher la calculatrice</button>
-    <div class="calc-container" id="calc-${id}">
-        <div class="calc-wrap">
-            <div class="calc-display" id="calc-disp-${id}">
-                <div class="calc-expr" id="calc-expr-${id}"></div>
-                <div id="calc-val-${id}">0</div>
-            </div>
-            <div class="calc-grid">
-                <button class="calc-btn calc-clear" onclick="cCalc('${id}','C')">C</button>
-                <button class="calc-btn calc-back"  onclick="cCalc('${id}','⌫')">⌫</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','(')">( )</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','/')">÷</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','7')">7</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','8')">8</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','9')">9</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','×')">×</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','4')">4</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','5')">5</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','6')">6</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','-')">−</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','1')">1</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','2')">2</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','3')">3</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','+')">+</button>
-                <button class="calc-btn calc-num calc-zero" onclick="cCalc('${id}','0')">0</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}',',')">.</button>
-                <button class="calc-btn calc-eq"    onclick="cCalc('${id}','=')">＝</button>
-            </div>
-        </div>
-    </div>`;
-}
-
-const calcState = {};
-
-function toggleCalc(id) {
-    const c = document.getElementById('calc-' + id);
-    const btn = document.getElementById('calc-toggle-' + id);
-    const visible = c.classList.toggle('visible');
-    btn.textContent = visible ? '🔢 Masquer la calculatrice' : '🔢 Afficher la calculatrice';
-    if (!calcState[id]) calcState[id] = { expr: '', result: '0', fresh: true };
-}
-
-function cCalc(id, key) {
-    if (!calcState[id]) calcState[id] = { expr: '', result: '0', fresh: true };
-    const s = calcState[id];
-    const disp = document.getElementById('calc-val-' + id);
-    const exprEl = document.getElementById('calc-expr-' + id);
-
-    if (key === 'C') { s.expr = ''; s.result = '0'; s.fresh = true; }
-    else if (key === '⌫') {
-        if (s.fresh) { s.expr = ''; s.result = '0'; s.fresh = false; return; }
-        s.expr = s.expr.slice(0, -1);
-        if (!s.expr) { s.result = '0'; }
-    }
-    else if (key === '=') {
-        try {
-            let e = s.expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
-            const v = Function('"use strict"; return (' + e + ')')();
-            s.result = isFinite(v) ? String(Math.round(v * 10000) / 10000).replace('.', ',') : 'Erreur';
-            exprEl.textContent = s.expr + ' =';
-            s.expr = s.result.replace(',', '.');
-            s.fresh = true;
-        } catch { s.result = 'Erreur'; }
-    }
-    else if (['+', '-', '×', '÷'].includes(key)) {
-        if (s.fresh) { s.fresh = false; }
-        s.expr += key;
-        s.result = s.expr;
-    }
-    else if (key === '( )') {
-        const opens = (s.expr.match(/\(/g) || []).length;
-        const closes = (s.expr.match(/\)/g) || []).length;
-        s.expr += (opens > closes) ? ')' : '(';
-        s.result = s.expr;
-    }
-    else {
-        if (s.fresh) { s.expr = key; s.fresh = false; }
-        else s.expr += key;
-        s.result = s.expr;
-    }
-    disp.textContent = s.result;
-    if (!s.fresh) exprEl.textContent = s.expr;
-}
-
-function lockStep(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('locked');
-    const tag = el.querySelector('.step-tag');
-    if (tag) tag.classList.add('locked-tag');
-    el.querySelectorAll('input').forEach(i => i.disabled = true);
-}
-
-/* ==========================================================
-   OUTIL SVG — nuage de points sur quadrillage
-   ========================================================== */
-const X_GRID = [10, 15, 20, 25, 30, 35, 40];
-const Y_GRID = [0, 10, 20, 30, 40, 50, 60];
-
-function buildScatterSVG(xVals, yVals, highlightIdx) {
-    const W = 420, H = 320;
-    const padL = 55, padR = 25, padT = 20, padB = 45;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-
-    const cx = v => padL + (v - X_GRID[0]) / (X_GRID[X_GRID.length - 1] - X_GRID[0]) * plotW;
-    const cy = v => padT + plotH - (v - Y_GRID[0]) / (Y_GRID[Y_GRID.length - 1] - Y_GRID[0]) * plotH;
-
-    let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"
-        style="max-width:100%;height:auto;background:#fafafa;border-radius:12px;border:1.5px solid #cbd5e1;display:block;margin:0 auto;">`;
-
-    // Quadrillage
-    X_GRID.forEach(v => { const x = cx(v); s += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#e5e7eb" stroke-width="0.8"/>`; });
-    Y_GRID.forEach(v => { const y = cy(v); s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="0.8"/>`; });
-
-    // Axes
-    s += `<line x1="${padL - 6}" y1="${H - padB}" x2="${W - padR + 4}" y2="${H - padB}" stroke="#374151" stroke-width="1.8"/>`;
-    s += `<polygon points="${W-padR+4},${H-padB} ${W-padR-4},${H-padB-4} ${W-padR-4},${H-padB+4}" fill="#374151"/>`;
-    s += `<line x1="${padL}" y1="${H - padB + 6}" x2="${padL}" y2="${padT - 4}" stroke="#374151" stroke-width="1.8"/>`;
-    s += `<polygon points="${padL},${padT-4} ${padL-4},${padT+6} ${padL+4},${padT+6}" fill="#374151"/>`;
-
-    // Graduations
-    X_GRID.forEach(v => { const x = cx(v); s += `<text x="${x}" y="${H - padB + 18}" text-anchor="middle" font-size="11" fill="#374151" font-family="Georgia,serif" font-style="italic">${v}</text>`; });
-    Y_GRID.forEach(v => { const y = cy(v); s += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#374151" font-family="Georgia,serif" font-style="italic">${v}</text>`; });
-
-    // Points
-    xVals.forEach((xv, i) => {
-        const yv = yVals[i];
-        const px = cx(xv), py = cy(yv);
-        if (i === highlightIdx) {
-            s += `<line x1="${padL}" y1="${py}" x2="${px}" y2="${py}" stroke="#94a3b8" stroke-width="0.8" stroke-dasharray="3,3"/>`;
-            s += `<line x1="${px}" y1="${H-padB}" x2="${px}" y2="${py}" stroke="#94a3b8" stroke-width="0.8" stroke-dasharray="3,3"/>`;
-            s += `<circle cx="${px}" cy="${py}" r="7.5" fill="#c0392b" stroke="white" stroke-width="2.5"/>`;
-        } else {
-            s += `<circle cx="${px}" cy="${py}" r="6" fill="#0369a1" stroke="white" stroke-width="2" opacity="0.85"/>`;
-        }
-    });
-
-    s += `</svg>`;
+const stepCount = () => $('#work').querySelectorAll('.step').length;
+/* ---------- repère SVG ---------- */
+function Plot(o) {
+  const L = o.padL ?? 40, Rr = o.padR ?? 14, T = o.padT ?? 14, B = o.padB ?? 30;
+  const p = Object.assign({}, o);
+  p.px = x => L + (x - o.xmin) / (o.xmax - o.xmin) * (o.W - L - Rr);
+  p.py = y => T + (o.ymax - y) / (o.ymax - o.ymin) * (o.H - T - B);
+  p.L = L; p.R = o.W - Rr; p.T = T; p.B = o.H - B;
+  p.grid = () => {
+    let s = '';
+    const gx = o.gx || 1, gy = o.gy || 1;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + gx)) s += `<line class="gl" x1="${p.px(x)}" y1="${p.T}" x2="${p.px(x)}" y2="${p.B}"/>`;
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + gy)) s += `<line class="gl" x1="${p.L}" y1="${p.py(y)}" x2="${p.R}" y2="${p.py(y)}"/>`;
+    const ay = (o.zero && o.ymin <= 0 && o.ymax >= 0) ? p.py(0) : p.B;
+    const ax = (o.zero && o.xmin <= 0 && o.xmax >= 0) ? p.px(0) : p.L;
+    s += `<line class="ax" x1="${p.L}" y1="${ay}" x2="${p.R + 6}" y2="${ay}"/><path class="ax" d="M${p.R + 6} ${ay} l-7 -4 m7 4 l-7 4" fill="none"/>`;
+    s += `<line class="ax" x1="${ax}" y1="${p.B}" x2="${ax}" y2="${p.T - 6}"/><path class="ax" d="M${ax} ${p.T - 6} l-4 7 m4 -7 l4 7" fill="none"/>`;
+    const tx = o.tx || gx, ty = o.ty || gy;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + tx)) { if (o.zero && x === 0 && o.ymin < 0) continue; s += `<text class="tk" x="${p.px(x)}" y="${ay + 16}" text-anchor="middle">${fmt(x)}</text>`; }
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + ty)) { if (o.zero && y === 0 && o.xmin < 0) continue; s += `<text class="tk" x="${ax - 6}" y="${p.py(y) + 4}" text-anchor="end">${fmt(y)}</text>`; }
+    if (o.zero && o.xmin < 0 && o.ymin < 0) s += `<text class="tk" x="${ax - 6}" y="${ay + 15}" text-anchor="end">0</text>`;
+    if (o.xl) s += `<text class="axl" x="${p.R + 2}" y="${ay - 7}" text-anchor="end">${o.xl}</text>`;
+    if (o.yl) s += `<text class="axl" x="${ax + 7}" y="${p.T + 4}">${o.yl}</text>`;
     return s;
+  };
+  p.open = (cls, id) => `<svg class="plot ${cls || ''}" ${id ? `id="${id}"` : ''} viewBox="0 0 ${o.W} ${o.H}" width="${o.W}" height="${o.H}" role="img" aria-label="graphique">`;
+  return p;
 }
-
-/* ==========================================================
-   NIVEAU 1 : CALCULER LE POINT MOYEN
-   ========================================================== */
-
-const CONTEXTES_PM = [
-    { intro: "Un vendeur de glaces relève, sur plusieurs jours, la température (°C) et le nombre de glaces vendues (dizaines) :", xLab: 'x_i', yLab: 'y_i' },
-    { intro: "Pour plusieurs élèves, on relève le nombre d'heures de révision et la note obtenue sur 20 :", xLab: 'x_i', yLab: 'y_i' },
-    { intro: "On mesure, pour plusieurs plants, la dose d'engrais (g) reçue et la hauteur atteinte (cm) :", xLab: 'x_i', yLab: 'y_i' },
-    { intro: "Une entreprise relève le budget publicité (en k€) et le chiffre d'affaires (en k€) sur plusieurs mois :", xLab: 'x_i', yLab: 'y_i' },
-    { intro: "On relève, pour plusieurs trajets, la distance parcourue (km) et le temps de trajet (min) :", xLab: 'x_i', yLab: 'y_i' },
-    { intro: null, xLab: 'x_i', yLab: 'y_i' },
-];
-
-// Jeux d'écarts qui se compensent exactement (somme nulle) pour garantir
-// une moyenne entière, calculable de tête, quelle que soit la valeur centrale choisie.
-const DEV_SETS_4 = [[-6, -2, 2, 6], [-4, -2, 2, 4], [-3, -1, 1, 3], [-5, -1, 1, 5], [-2, -1, 1, 2]];
-const DEV_SETS_5 = [[-4, -2, 0, 2, 4], [-6, -3, 0, 3, 6], [-2, -1, 0, 1, 2], [-8, -4, 0, 4, 8]];
-
-GENERATORS.pointMoyen = function () {
-    const n = rndArr([4, 5]);
-    const devSet = n === 4 ? rndArr(DEV_SETS_4) : rndArr(DEV_SETS_5);
-    const devSet2 = n === 4 ? rndArr(DEV_SETS_4) : rndArr(DEV_SETS_5);
-
-    const xbar = rnd(3, 6) * 5;      // multiple de 5, facile à manier : 15, 20, 25, 30
-    const ybar = rnd(2, 9) * 5;      // multiple de 5 également
-
-    const xVals = devSet.map(d => xbar + d);
-    const yVals = devSet2.map(d => ybar + d);
-
-    const ctx = rndArr(CONTEXTES_PM);
-    return { n, xVals, yVals, xbar, ybar, ctx };
-};
-
-RENDERERS.pointMoyen = function (q, box) {
-    const xCells = q.xVals.map(v => `<td class="given">${fmt(v)}</td>`).join('');
-    const yCells = q.yVals.map(v => `<td class="given">${fmt(v)}</td>`).join('');
-    box.innerHTML = `
-        ${remindHTML("Rappel : \\(\\bar x = \\dfrac{x_1+x_2+\\dots+x_n}{n}\\) &nbsp;&nbsp; \\(\\bar y = \\dfrac{y_1+y_2+\\dots+y_n}{n}\\)")}
-        ${q.ctx.intro ? `<div class="ctx-card"><span class="ctx-label">📝 Situation</span>${q.ctx.intro}</div>` : `<div class="q-prompt" style="margin-bottom:10px;">On considère la série de points suivante :</div>`}
-        <div class="suite-table-wrap">
-          <table class="suite-table">
-            <tbody>
-              <tr><th>\\(x_i\\)</th>${xCells}</tr>
-              <tr><th>\\(y_i\\)</th>${yCells}</tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="q-prompt" style="margin-top:16px;">Calcule les coordonnées du point moyen \\(G(\\bar x\\,;\\,\\bar y)\\).</div>
-        <div class="row-inputs">
-            <span class="row-label">\\(\\bar x\\) =</span>
-            <input type="text" class="answer-input narrow" id="ansX" placeholder="…" inputmode="decimal">
-            <span class="row-label">\\(\\bar y\\) =</span>
-            <input type="text" class="answer-input narrow" id="ansY" placeholder="…" inputmode="decimal">
-        </div>
-        ${calcHTML('pm')}`;
-    setTimeout(() => document.getElementById('ansX')?.focus(), 50);
-};
-
-CHECKERS.pointMoyen = function (q) {
-    const inpX = document.getElementById('ansX');
-    const inpY = document.getElementById('ansY');
-    const vX = normNum(inpX.value);
-    const vY = normNum(inpY.value);
-    inpX.classList.remove('ok', 'err');
-    inpY.classList.remove('ok', 'err');
-    const okX = vX !== null && close(vX, q.xbar, 0.05);
-    const okY = vY !== null && close(vY, q.ybar, 0.05);
-    inpX.classList.add(okX ? 'ok' : 'err');
-    inpY.classList.add(okY ? 'ok' : 'err');
-    const sumX = q.xVals.map(fmt).join('+');
-    const sumY = q.yVals.map(fmt).join('+');
-    if (okX && okY) {
-        return { ok: true, msg: `Parfait ! \\(G(${fmt(q.xbar)}\\,;\\,${fmt(q.ybar)})\\).` };
-    }
-    return { ok: false, msg: `\\(\\bar x = \\dfrac{${sumX}}{${q.n}} = ${fmt(q.xbar)}\\) et \\(\\bar y = \\dfrac{${sumY}}{${q.n}} = ${fmt(q.ybar)}\\), donc \\(G(${fmt(q.xbar)}\\,;\\,${fmt(q.ybar)})\\).` };
-};
-
-/* ==========================================================
-   NIVEAU 2 : LIRE UN NUAGE DE POINTS
-   ========================================================== */
-
-GENERATORS.lireNuage = function () {
-    const base = rndArr([10, 15, 20]);
-    const xVals = [0, 1, 2, 3, 4].map(i => base + i * 5);
-    const trendType = rndArr(['croissante', 'croissante', 'décroissante', 'décroissante', 'aucune']);
-    const yVals = [];
-    let yBase = rnd(1, 4) * 10;
-    for (let i = 0; i < 5; i++) {
-        let v;
-        if (trendType === 'croissante') v = yBase + i * rnd(6, 12) + rndArr([-5, 0, 5]);
-        else if (trendType === 'décroissante') v = yBase - i * rnd(6, 12) + rndArr([-5, 0, 5]);
-        else v = rnd(0, 60);
-        v = Math.round(v / 5) * 5;
-        v = Math.max(0, Math.min(60, v));
-        yVals.push(v);
-    }
-    const mode = Math.random() < 0.55 ? 'coord' : 'trend';
-    const highlightIdx = mode === 'coord' ? rnd(0, 4) : null;
-    return { xVals, yVals, trendType, mode, highlightIdx };
-};
-
-RENDERERS.lireNuage = function (q, box) {
-    const svg = buildScatterSVG(q.xVals, q.yVals, q.highlightIdx);
-    let questionHtml = '';
-    if (q.mode === 'coord') {
-        questionHtml = `
-            <div class="q-prompt">D'après le graphique, quelles sont les coordonnées du point <span style="color:#c0392b;font-weight:700;">rouge</span> ?</div>
-            <div class="row-inputs">
-                <span class="row-label">\\(x\\) =</span>
-                <input type="text" class="answer-input narrow" id="ansX" placeholder="…" inputmode="decimal">
-                <span class="row-label">\\(y\\) =</span>
-                <input type="text" class="answer-input narrow" id="ansY" placeholder="…" inputmode="decimal">
-            </div>`;
-    } else {
-        questionHtml = `
-            <div class="q-prompt">En observant ce nuage de points, quelle semble être la tendance générale ?</div>
-            <div class="choice-grid">
-                <button class="choice-btn" data-val="croissante">↗ Croissante</button>
-                <button class="choice-btn" data-val="décroissante">↘ Décroissante</button>
-                <button class="choice-btn" data-val="aucune">✕ Pas de tendance claire</button>
-            </div>`;
-    }
-    box.innerHTML = `
-        ${remindHTML("Chaque point a pour coordonnées \\((x_i\\,;\\,y_i)\\). Utilise le quadrillage pour lire les valeurs.")}
-        <div class="graph-center">${svg}</div>
-        ${questionHtml}`;
-    box._choice = null;
-    if (q.mode === 'coord') {
-        setTimeout(() => document.getElementById('ansX')?.focus(), 50);
-    } else {
-        box.querySelectorAll('.choice-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-                btn.classList.add('chosen');
-                box._choice = btn.dataset.val;
-            });
-        });
-    }
-};
-
-CHECKERS.lireNuage = function (q) {
-    const box = document.getElementById('exBody');
-    if (q.mode === 'coord') {
-        const inpX = document.getElementById('ansX');
-        const inpY = document.getElementById('ansY');
-        const vX = normNum(inpX.value);
-        const vY = normNum(inpY.value);
-        inpX.classList.remove('ok', 'err');
-        inpY.classList.remove('ok', 'err');
-        const expX = q.xVals[q.highlightIdx];
-        const expY = q.yVals[q.highlightIdx];
-        const okX = vX !== null && close(vX, expX, 0.5);
-        const okY = vY !== null && close(vY, expY, 0.5);
-        inpX.classList.add(okX ? 'ok' : 'err');
-        inpY.classList.add(okY ? 'ok' : 'err');
-        if (okX && okY) return { ok: true, msg: `Exact ! Le point rouge a pour coordonnées \\((${fmt(expX)}\\,;\\,${fmt(expY)})\\).` };
-        return { ok: false, msg: `Le point rouge est à l'intersection \\(x = ${fmt(expX)}\\) et \\(y = ${fmt(expY)}\\), donc \\((${fmt(expX)}\\,;\\,${fmt(expY)})\\).` };
-    }
-    if (!box._choice) return { ok: false, msg: 'Choisis une réponse !' };
-    box.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err');
-        if (b.dataset.val === q.trendType) b.classList.add('ok');
-        else if (b.dataset.val === box._choice) b.classList.add('err');
-    });
-    const ok = box._choice === q.trendType;
-    const phrase = q.trendType === 'croissante' ? 'les points montent globalement de gauche à droite : la tendance est croissante.'
-        : q.trendType === 'décroissante' ? 'les points descendent globalement de gauche à droite : la tendance est décroissante.'
-        : 'les points sont dispersés sans direction claire : il n\'y a pas de tendance nette.';
-    if (ok) return { ok: true, msg: `Exact ! En observant le nuage, ${phrase}` };
-    return { ok: false, msg: `En observant le nuage, ${phrase}` };
-};
-
-/* ==========================================================
-   NIVEAU 3 : ÉQUATION DE LA DROITE D'AJUSTEMENT
-   ========================================================== */
-
-GENERATORS.droiteAjust = function () {
-    const aPool = [-4, -3, -2, -1, 1, 2, 3, 4];
-    const bPool = [-10, -8, -5, -4, -2, 0, 2, 4, 5, 8, 10];
-    const a = rndArr(aPool);
-    const b = rndArr(bPool);
-    const x1 = rnd(0, 8);
-    const dx = rndArr([2, 3, 4, 5, 6]);
-    const x2 = x1 + dx;
-    const y1 = a * x1 + b;
-    const y2 = a * x2 + b;
-    return { a, b, x1, y1, x2, y2, num: y2 - y1, den: x2 - x1 };
-};
-
-RENDERERS.droiteAjust = function (q, box) {
-    box.innerHTML = `
-        ${remindHTML("\\(a = \\dfrac{y_2-y_1}{x_2-x_1}\\) puis on injecte un point dans \\(y = ax+b\\) pour trouver \\(b\\).")}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 Données</span>
-            Une droite d'ajustement affine passe par les points \\(A(${fmtLatex(q.x1)}\\,;\\,${fmtLatex(q.y1)})\\) et \\(B(${fmtLatex(q.x2)}\\,;\\,${fmtLatex(q.y2)})\\).
-        </div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Écris le calcul de \\(a\\)</div>
-            <div class="q-prompt" style="font-size:0.95em;margin-bottom:8px;">Remplace \\(x_1,y_1,x_2,y_2\\) par leurs valeurs dans \\(a = \\dfrac{y_2-y_1}{x_2-x_1}\\) :</div>
-            <div class="row-inputs">
-                <span class="row-label">\\(a =\\)</span>
-                <span class="frac-wrap">
-                    <input type="text" class="answer-input narrow" id="ansNumExpr" placeholder="ex : 5-2" inputmode="text">
-                    <div class="frac-bar"></div>
-                    <input type="text" class="answer-input narrow" id="ansDenExpr" placeholder="ex : 3-1" inputmode="text">
-                </span>
-            </div>
-        </div>`;
-    setTimeout(() => document.getElementById('ansNumExpr')?.focus(), 50);
-};
-
-CHECKERS.droiteAjust = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    // Étape 1 : écrire le calcul (expression substituée, forme libre)
-    if (stepsDone === 0) {
-        const inpN = document.getElementById('ansNumExpr');
-        const inpD = document.getElementById('ansDenExpr');
-        const vN = evalExpr(inpN.value);
-        const vD = evalExpr(inpD.value);
-        inpN.classList.remove('ok', 'err');
-        inpD.classList.remove('ok', 'err');
-        const okN = vN !== null && close(vN, q.num, 0.005);
-        const okD = vD !== null && close(vD, q.den, 0.005);
-        inpN.classList.add(okN ? 'ok' : 'err');
-        inpD.classList.add(okD ? 'ok' : 'err');
-        if (okN && okD) {
-            lockStep('step0');
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Calcule le numérateur et le dénominateur</div>
-                <div class="row-inputs">
-                    <span class="row-label">Numérateur =</span>
-                    <input type="text" class="answer-input narrow" id="ansNumVal" placeholder="…" inputmode="decimal">
-                    <span class="row-label">Dénominateur =</span>
-                    <input type="text" class="answer-input narrow" id="ansDenVal" placeholder="…" inputmode="decimal">
-                </div>`;
-            box.appendChild(div);
-            renderKatex(div);
-            setTimeout(() => document.getElementById('ansNumVal')?.focus(), 50);
-            return { ok: true, msg: `Calcul correctement posé ! Termine maintenant chaque calcul.`, advanceOnly: true };
-        }
-        return { ok: false, msg: `Numérateur attendu : \\(y_2 - y_1 = ${fmtLatex(q.y2)} - (${fmtLatex(q.y1)})\\). Dénominateur attendu : \\(x_2 - x_1 = ${fmtLatex(q.x2)} - ${fmtLatex(q.x1)}\\).` };
-    }
-
-    // Étape 2 : résultat du numérateur et du dénominateur
-    if (stepsDone === 1) {
-        const inpN = document.getElementById('ansNumVal');
-        const inpD = document.getElementById('ansDenVal');
-        const vN = evalExpr(inpN.value);
-        const vD = evalExpr(inpD.value);
-        inpN.classList.remove('ok', 'err');
-        inpD.classList.remove('ok', 'err');
-        const okN = vN !== null && close(vN, q.num, 0.005);
-        const okD = vD !== null && close(vD, q.den, 0.005);
-        inpN.classList.add(okN ? 'ok' : 'err');
-        inpD.classList.add(okD ? 'ok' : 'err');
-        if (okN && okD) {
-            lockStep('step1');
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step2';
-            div.innerHTML = `
-                <div class="step-tag">Étape 3 · Calcule \\(a\\)</div>
-                <div class="row-inputs">
-                    <span class="row-label">\\(a = \\dfrac{${fmtLatex(q.num)}}{${fmtLatex(q.den)}} =\\)</span>
-                    <input type="text" class="answer-input narrow" id="ansA" placeholder="…" inputmode="decimal">
-                </div>`;
-            box.appendChild(div);
-            renderKatex(div);
-            setTimeout(() => document.getElementById('ansA')?.focus(), 50);
-            return { ok: true, msg: `\\(y_2-y_1 = ${fmt(q.num)}\\) et \\(x_2-x_1 = ${fmt(q.den)}\\). Termine en calculant \\(a\\) !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `\\(y_2 - y_1 = ${fmtLatex(q.y2)} - (${fmtLatex(q.y1)}) = \\mathbf{${fmt(q.num)}}\\) et \\(x_2 - x_1 = ${fmtLatex(q.x2)} - ${fmtLatex(q.x1)} = \\mathbf{${fmt(q.den)}}\\).` };
-    }
-
-    // Étape 3 : calcul de a
-    if (stepsDone === 2) {
-        const inp = document.getElementById('ansA');
-        const v = evalExpr(inp.value);
-        inp.classList.remove('ok', 'err');
-        const ok = v !== null && close(v, q.a, 0.005);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) {
-            lockStep('step2');
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.appendChild(hr);
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step3';
-            div.innerHTML = `
-                <div class="step-tag">Étape 4 · Ordonnée à l'origine \\(b\\)</div>
-                <div class="row-inputs">
-                    <span class="row-label">\\(b\\) =</span>
-                    <input type="text" class="answer-input narrow" id="ansB" placeholder="…" inputmode="decimal">
-                </div>`;
-            box.appendChild(div);
-            renderKatex(div);
-            setTimeout(() => document.getElementById('ansB')?.focus(), 50);
-            return { ok: true, msg: `\\(a = \\dfrac{${fmtLatex(q.num)}}{${fmtLatex(q.den)}} = ${fmt(q.a)}\\). Maintenant trouve \\(b\\) !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `\\(a = \\dfrac{${fmtLatex(q.num)}}{${fmtLatex(q.den)}} = \\mathbf{${fmt(q.a)}}\\).` };
-    }
-
-    // Étape 4 : calcul de b (finale)
-    const inp = document.getElementById('ansB');
-    const v = evalExpr(inp.value);
-    inp.classList.remove('ok', 'err');
-    const ok = v !== null && close(v, q.b, 0.005);
-    inp.classList.add(ok ? 'ok' : 'err');
-    const bSign = q.b >= 0 ? `+ ${fmtLatex(q.b)}` : `- ${fmtLatex(Math.abs(q.b))}`;
-    if (ok) return { ok: true, msg: `Parfait ! La droite d'ajustement a pour équation \\(y = ${fmt(q.a)}x ${bSign}\\).` };
-    return { ok: false, msg: `On injecte \\(A(${fmtLatex(q.x1)}\\,;\\,${fmtLatex(q.y1)})\\) dans \\(y = ${fmt(q.a)}x + b\\) : \\(${fmtLatex(q.y1)} = ${fmt(q.a)}\\times${fmtLatex(q.x1)} + b\\), donc \\(b = \\mathbf{${fmt(q.b)}}\\).` };
-};
-
-/* ==========================================================
-   NIVEAU 4 : INTERPOLER OU EXTRAPOLER
-   ========================================================== */
-
-GENERATORS.interExtra = function () {
-    const aPool = [-3, -2.5, -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 2.5, 3];
-    const bPool = [-20, -15, -10, -5, 0, 5, 10, 15, 20];
-    const a = rndArr(aPool);
-    const b = rndArr(bPool);
-    const xmin = rndArr([5, 10, 15]);
-    const xmax = xmin + rndArr([20, 25, 30]);
-    const isInterp = Math.random() < 0.5;
-    let xTarget;
-    if (isInterp) {
-        xTarget = rnd(xmin + 2, xmax - 2);
-    } else {
-        xTarget = Math.random() < 0.5 ? rnd(xmin - 15, xmin - 3) : rnd(xmax + 3, xmax + 15);
-    }
-    const yEst = Math.round((a * xTarget + b) * 100) / 100;
-    return { a, b, xmin, xmax, xTarget, yEst, isInterp };
-};
-
-RENDERERS.interExtra = function (q, box) {
-    const bSign = q.b >= 0 ? `+ ${fmtLatex(q.b)}` : `- ${fmtLatex(Math.abs(q.b))}`;
-    box.innerHTML = `
-        ${remindHTML("Interpoler : estimer une valeur <strong>à l'intérieur</strong> de l'intervalle mesuré (plutôt fiable).<br>Extrapoler : estimer une valeur <strong>en dehors</strong> de cet intervalle (moins fiable).")}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 Données</span>
-            On a mesuré des données pour \\(x\\) compris entre \\(${fmtLatex(q.xmin)}\\) et \\(${fmtLatex(q.xmax)}\\). La droite d'ajustement obtenue est \\(y = ${fmtLatex(q.a)}x ${bSign}\\).
-        </div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Estimation</div>
-            <div class="q-prompt" style="font-size:0.98em;">Estime la valeur de \\(y\\) pour \\(x = ${fmtLatex(q.xTarget)}\\).</div>
-            <div class="answer-wrap">
-                <span class="answer-unit">\\(y\\) ≈</span>
-                <input type="text" class="answer-input" id="ansY" placeholder="…" inputmode="decimal">
-            </div>
-        </div>
-        ${calcHTML('ie')}`;
-    setTimeout(() => document.getElementById('ansY')?.focus(), 50);
-};
-
-CHECKERS.interExtra = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    // Étape 1 : estimation numérique
-    if (stepsDone === 0) {
-        const inp = document.getElementById('ansY');
-        const v = normNum(inp.value);
-        inp.classList.remove('ok', 'err');
-        const ok = v !== null && close(v, q.yEst, Math.max(0.5, Math.abs(q.yEst) * 0.02));
-        inp.classList.add(ok ? 'ok' : 'err');
-        const bSign = q.b >= 0 ? `+ ${fmtLatex(q.b)}` : `- ${fmtLatex(Math.abs(q.b))}`;
-        if (ok) {
-            lockStep('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.insertBefore(hr, box.querySelector('.calc-toggle'));
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Interpolation ou extrapolation ?</div>
-                <div class="q-prompt" style="font-size:0.98em;">Cette estimation est-elle une interpolation ou une extrapolation ?</div>
-                <div class="choice-grid" id="choiceIE">
-                    <button class="choice-btn" data-val="interp">Interpolation</button>
-                    <button class="choice-btn" data-val="extrap">Extrapolation</button>
-                </div>`;
-            box.insertBefore(div, box.querySelector('.calc-toggle'));
-            renderKatex(div);
-            div.querySelectorAll('.choice-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    div.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-                    btn.classList.add('chosen');
-                    box._choice = btn.dataset.val;
-                });
-            });
-            box._choice = null;
-            return { ok: true, msg: `\\(y = ${fmtLatex(q.a)}\\times${fmtLatex(q.xTarget)} ${bSign} = ${fmt(q.yEst)}\\). Maintenant précise le type d'estimation !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `\\(y = ${fmtLatex(q.a)}\\times${fmtLatex(q.xTarget)} ${bSign} = \\mathbf{${fmt(q.yEst)}}\\).` };
-    }
-
-    // Étape 2 : interpolation / extrapolation
-    if (!box._choice) return { ok: false, msg: 'Choisis « Interpolation » ou « Extrapolation ».' };
-    const div = document.getElementById('step1');
-    div.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err');
-        const correctVal = q.isInterp ? 'interp' : 'extrap';
-        if (b.dataset.val === correctVal) b.classList.add('ok');
-        else if (b.dataset.val === box._choice) b.classList.add('err');
-    });
-    const correctVal = q.isInterp ? 'interp' : 'extrap';
-    const ok = box._choice === correctVal;
-    const expl = q.isInterp
-        ? `\\(x = ${fmtLatex(q.xTarget)}\\) est compris entre \\(${fmtLatex(q.xmin)}\\) et \\(${fmtLatex(q.xmax)}\\) : c'est une <strong>interpolation</strong>, plutôt fiable.`
-        : `\\(x = ${fmtLatex(q.xTarget)}\\) est en dehors de l'intervalle \\([${fmtLatex(q.xmin)}\\,;\\,${fmtLatex(q.xmax)}]\\) : c'est une <strong>extrapolation</strong>, à prendre avec prudence.`;
-    if (ok) return { ok: true, msg: `Exact ! ${expl}` };
-    return { ok: false, msg: expl };
-};
-
-/* ==========================================================
-   NIVEAU 5 : REPÉRER LA TENDANCE D'UN NUAGE (tableau)
-   ========================================================== */
-
-const CONTEXTES_TEND = [
-    { intro: "Nombre d'heures d'ensoleillement et litres d'eau consommés par un jardin :" },
-    { intro: "Âge d'un véhicule (années) et sa valeur de revente (k€) :" },
-    { intro: "Nombre de clients en caisse et temps d'attente moyen (min) :" },
-    { intro: "Vitesse d'un coureur (km/h) et son rythme cardiaque (bpm) :" },
-    { intro: "Numéro de la semaine et nombre d'articles vendus dans un magasin :" },
-    { intro: null },
-];
-
-GENERATORS.tendance = function () {
-    const n = 5;
-    const xVals = [];
-    let x = rnd(0, 5);
-    for (let i = 0; i < n; i++) { xVals.push(x); x += rnd(1, 4); }
-    const trendType = rndArr(['croissante', 'croissante', 'décroissante', 'décroissante', 'aucune']);
-    const yVals = [];
-    let yBase = rnd(5, 30);
-    for (let i = 0; i < n; i++) {
-        let v;
-        if (trendType === 'croissante') v = yBase + i * rnd(3, 8) + rnd(-3, 3);
-        else if (trendType === 'décroissante') v = yBase - i * rnd(3, 8) + rnd(-3, 3);
-        else v = rnd(0, 50);
-        yVals.push(Math.max(0, Math.round(v)));
-    }
-    const ctx = rndArr(CONTEXTES_TEND);
-    return { xVals, yVals, trendType, ctx };
-};
-
-RENDERERS.tendance = function (q, box) {
-    const xCells = q.xVals.map(v => `<td class="given">${fmt(v)}</td>`).join('');
-    const yCells = q.yVals.map(v => `<td class="given">${fmt(v)}</td>`).join('');
-    box.innerHTML = `
-        ${remindHTML("Observe comment les valeurs de \\(y\\) évoluent quand \\(x\\) augmente.")}
-        ${q.ctx.intro ? `<div class="ctx-card"><span class="ctx-label">📝 Situation</span>${q.ctx.intro}</div>` : `<div class="q-prompt" style="margin-bottom:10px;">On considère la série de points suivante :</div>`}
-        <div class="suite-table-wrap">
-          <table class="suite-table">
-            <tbody>
-              <tr><th>\\(x_i\\)</th>${xCells}</tr>
-              <tr><th>\\(y_i\\)</th>${yCells}</tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="q-prompt" style="margin-top:16px;">Quelle semble être la tendance de ce nuage de points ?</div>
-        <div class="choice-grid">
-            <button class="choice-btn" data-val="croissante">↗ Croissante</button>
-            <button class="choice-btn" data-val="décroissante">↘ Décroissante</button>
-            <button class="choice-btn" data-val="aucune">✕ Pas de tendance claire</button>
-        </div>`;
-    box._choice = null;
-    box.querySelectorAll('.choice-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-            btn.classList.add('chosen');
-            box._choice = btn.dataset.val;
-        });
-    });
-};
-
-CHECKERS.tendance = function (q) {
-    const box = document.getElementById('exBody');
-    if (!box._choice) return { ok: false, msg: 'Choisis une réponse !' };
-    box.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err');
-        if (b.dataset.val === q.trendType) b.classList.add('ok');
-        else if (b.dataset.val === box._choice) b.classList.add('err');
-    });
-    const ok = box._choice === q.trendType;
-    const phrase = q.trendType === 'croissante' ? 'quand \\(x\\) augmente, \\(y\\) augmente globalement aussi : la tendance est croissante.'
-        : q.trendType === 'décroissante' ? 'quand \\(x\\) augmente, \\(y\\) diminue globalement : la tendance est décroissante.'
-        : 'les valeurs de \\(y\\) ne suivent pas de direction claire quand \\(x\\) augmente : il n\'y a pas de tendance nette.';
-    if (ok) return { ok: true, msg: `Exact ! En effet, ${phrase}` };
-    return { ok: false, msg: `En effet, ${phrase}` };
-};
-
-/* ==========================================================
-   NIVEAU 6 : CORRÉLATION ET CAUSALITÉ
-   ========================================================== */
-
-const SCENARIOS_CC = [
-    { text: "Les ventes de glaces et le nombre de noyades augmentent tous les deux en été.", correct: 'non', expl: "Un facteur commun — la chaleur estivale — explique les deux évolutions. Manger une glace ne provoque pas de noyade." },
-    { text: "Plus on ajoute d'engrais à une plante, plus elle grandit vite.", correct: 'oui', expl: "L'engrais apporte des nutriments qui agissent directement sur la croissance : il s'agit bien d'un lien de cause à effet." },
-    { text: "Dans les villes, le nombre de pompiers présents sur un incendie et le montant des dégâts sont souvent corrélés.", correct: 'non', expl: "Ce n'est pas le nombre de pompiers qui cause les dégâts : un facteur commun (la taille de l'incendie) explique les deux." },
-    { text: "Le nombre d'heures de révision d'un élève et sa note à un contrôle sont corrélés positivement.", correct: 'oui', expl: "Réviser davantage permet de mieux mémoriser et comprendre le cours, ce qui améliore directement la note." },
-    { text: "Les ventes de parapluies et les ventes de bottes de pluie augmentent en même temps.", correct: 'non', expl: "Un facteur commun — la pluie — explique les deux évolutions, sans que l'un ne cause l'autre." },
-    { text: "Plus la vitesse d'un véhicule est élevée, plus sa distance de freinage est grande.", correct: 'oui', expl: "C'est un principe physique direct : l'énergie cinétique à dissiper augmente avec la vitesse, ce qui allonge la distance de freinage." },
-    { text: "Dans une population d'enfants, la taille des chaussures et le niveau de lecture sont corrélés.", correct: 'non', expl: "Un facteur commun — l'âge de l'enfant — explique les deux évolutions : ce n'est pas la pointure qui influence la lecture." },
-    { text: "Le budget publicité d'une entreprise et son chiffre d'affaires évoluent souvent ensemble.", correct: 'oui', expl: "Une publicité plus intense touche davantage de clients potentiels, ce qui peut directement augmenter les ventes (même si d'autres facteurs jouent aussi)." },
-];
-
-GENERATORS.correlCausal = function () {
-    return rndArr(SCENARIOS_CC);
-};
-
-RENDERERS.correlCausal = function (q, box) {
-    box.innerHTML = `
-        ${remindHTML("Une corrélation entre deux grandeurs ne signifie pas toujours que l'une cause l'autre : un facteur commun ou une coïncidence peuvent l'expliquer.")}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 Observation</span>
-            ${q.text}
-        </div>
-        <div class="q-prompt">S'agit-il d'un véritable lien de cause à effet direct ?</div>
-        <div class="choice-grid">
-            <button class="choice-btn" data-val="oui">✅ Oui, causalité directe</button>
-            <button class="choice-btn" data-val="non">❌ Non, corrélation sans causalité directe</button>
-        </div>`;
-    box._choice = null;
-    box.querySelectorAll('.choice-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-            btn.classList.add('chosen');
-            box._choice = btn.dataset.val;
-        });
-    });
-};
-
-CHECKERS.correlCausal = function (q) {
-    const box = document.getElementById('exBody');
-    if (!box._choice) return { ok: false, msg: 'Choisis une réponse !' };
-    box.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err');
-        if (b.dataset.val === q.correct) b.classList.add('ok');
-        else if (b.dataset.val === box._choice) b.classList.add('err');
-    });
-    const ok = box._choice === q.correct;
-    if (ok) return { ok: true, msg: `Exact ! ${q.expl}` };
-    return { ok: false, msg: q.expl };
-};
-
-/* ==========================================================
-   NIVEAU 7 : TABLEAUX CROISÉS QUALITATIFS
-   ========================================================== */
-
-const CONTEXTES_QUALI = [
-    { theme: 'Un club de sport',       row1: 'Moins de 30 ans',        row2: '30 ans et plus',         col1: 'Natation',   col2: 'Fitness'    },
-    { theme: 'Une salle de cinéma',    row1: 'Moins de 18 ans',        row2: '18 ans et plus',         col1: 'Action',     col2: 'Comédie'    },
-    { theme: 'Un lycée',               row1: 'Filière Générale',       row2: 'Filière Technologique',  col1: 'Football',   col2: 'Basket'     },
-    { theme: 'Une enquête transport',  row1: 'Élèves de Seconde',      row2: 'Élèves de Première',     col1: 'Bus',        col2: 'Vélo'       },
-    { theme: 'Un glacier',             row1: 'Interrogés en été',      row2: 'Interrogés en hiver',    col1: 'Chocolat',   col2: 'Fruits'     },
-    { theme: 'Un festival de musique', row1: 'Moins de 25 ans',        row2: '25 ans et plus',         col1: 'Pop',        col2: 'Rock'       },
-];
-
-function genTableauQuali() {
-    const ctx = rndArr(CONTEXTES_QUALI);
-    const n1 = rnd(3, 9) * 10;
-    const n2 = rnd(3, 9) * 10;
-    const N  = n1 + n2;
-    const a  = rnd(Math.floor(n1 * 0.2), Math.floor(n1 * 0.8));
-    const b  = n1 - a;
-    const c  = rnd(Math.floor(n2 * 0.2), Math.floor(n2 * 0.8));
-    const d  = n2 - c;
-    return { ctx, a, b, c, d, n1, n2, N, col1T: a + c, col2T: b + d };
+/* ---------- déroulement ---------- */
+const S = { mode: null, qs: [], i: 0, res: [], errs: 0, closed: false };
+const BEST_KEY = 'mel-ex-' + CONFIG.file;
+function bests() { try { return JSON.parse(load(BEST_KEY) || '{}'); } catch (e) { return {}; } }
+function show(id) { ['home', 'play', 'end'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); $('#backBtn').classList.toggle('hidden', id === 'home'); }
+function buildHome() { MODES.forEach(m => { if (m.calc && !m._cb) { m.sub += ' <span class="cbadge">🔢 calculatrice</span>'; m._cb = 1; } }); CONFIG.home(MODES, bests()); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) start(t.dataset.mode); });
+function start(id) {
+  const m = MODES.find(x => x.id === id); if (!m) return;
+  S.mode = m; S.i = 0; S.res = [];
+  S.qs = m.genAll ? m.genAll(m.n) : Array.from({ length: m.n }, (_, k) => m.gen(k));
+  show('play'); renderQ();
 }
-
-GENERATORS.qualitatif = function () {
-    const t = genTableauQuali();
-    const hidden = rndArr(['a', 'b', 'c', 'd']);
-    const modes = [
-        { num: t.a, denom: t.N,     phrase: `« ${t.ctx.row1} » et « ${t.ctx.col1} », parmi tous les individus interrogés` },
-        { num: t.b, denom: t.N,     phrase: `« ${t.ctx.row1} » et « ${t.ctx.col2} », parmi tous les individus interrogés` },
-        { num: t.c, denom: t.N,     phrase: `« ${t.ctx.row2} » et « ${t.ctx.col1} », parmi tous les individus interrogés` },
-        { num: t.d, denom: t.N,     phrase: `« ${t.ctx.row2} » et « ${t.ctx.col2} », parmi tous les individus interrogés` },
-        { num: t.a, denom: t.n1,    phrase: `« ${t.ctx.col1} », parmi les « ${t.ctx.row1} » seulement` },
-        { num: t.b, denom: t.n1,    phrase: `« ${t.ctx.col2} », parmi les « ${t.ctx.row1} » seulement` },
-        { num: t.c, denom: t.n2,    phrase: `« ${t.ctx.col1} », parmi les « ${t.ctx.row2} » seulement` },
-        { num: t.d, denom: t.n2,    phrase: `« ${t.ctx.col2} », parmi les « ${t.ctx.row2} » seulement` },
-        { num: t.a, denom: t.col1T, phrase: `« ${t.ctx.row1} », parmi les « ${t.ctx.col1} » seulement` },
-        { num: t.c, denom: t.col1T, phrase: `« ${t.ctx.row2} », parmi les « ${t.ctx.col1} » seulement` },
-        { num: t.b, denom: t.col2T, phrase: `« ${t.ctx.row1} », parmi les « ${t.ctx.col2} » seulement` },
-        { num: t.d, denom: t.col2T, phrase: `« ${t.ctx.row2} », parmi les « ${t.ctx.col2} » seulement` },
-    ];
-    const mode = rndArr(modes);
-    const freq = mode.num / mode.denom;
-    const hiddenVal = t[hidden];
-    return { t, hidden, hiddenVal, mode, freq };
-};
-
-RENDERERS.qualitatif = function (q, box) {
-    const t = q.t;
-    const cell = (key, val) => key === q.hidden
-        ? `<td class="unknown" id="tblHidden">?</td>`
-        : `<td class="given">${fmt(val)}</td>`;
-    box.innerHTML = `
-        ${remindHTML(`Une <strong>fréquence</strong> se calcule en divisant un effectif par le <strong>bon total</strong> : celui de tout le tableau, d'une ligne, ou d'une colonne.`)}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 ${t.ctx.theme}</span>
-            Tableau des effectifs (une case a été effacée) :
-        </div>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th></th><th>${t.ctx.col1}</th><th>${t.ctx.col2}</th><th>Total</th></tr></thead>
-            <tbody>
-              <tr><th>${t.ctx.row1}</th>${cell('a', t.a)}${cell('b', t.b)}<td class="total">${t.n1}</td></tr>
-              <tr><th>${t.ctx.row2}</th>${cell('c', t.c)}${cell('d', t.d)}<td class="total">${t.n2}</td></tr>
-              <tr><th>Total</th><td class="total">${t.col1T}</td><td class="total">${t.col2T}</td><td class="total">${t.N}</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Retrouve la case manquante</div>
-            <div class="row-inputs">
-                <span class="row-label">Case manquante =</span>
-                <input type="text" class="answer-input narrow" id="ansHidden" placeholder="…" inputmode="decimal">
-            </div>
-        </div>`;
-    setTimeout(() => document.getElementById('ansHidden')?.focus(), 50);
-};
-
-CHECKERS.qualitatif = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    // Étape 1 : retrouver la case manquante
-    if (stepsDone === 0) {
-        const inp = document.getElementById('ansHidden');
-        const v = evalExpr(inp.value);
-        inp.classList.remove('ok', 'err');
-        const ok = v !== null && close(v, q.hiddenVal, 0.005);
-        inp.classList.add(ok ? 'ok' : 'err');
-        if (ok) {
-            lockStep('step0');
-            const cellEl = document.getElementById('tblHidden');
-            if (cellEl) { cellEl.textContent = fmt(q.hiddenVal); cellEl.classList.remove('unknown'); cellEl.classList.add('given'); }
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.appendChild(hr);
-            const div = document.createElement('div'); div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Calcule une fréquence</div>
-                <div class="q-prompt" style="font-size:0.95em;margin-bottom:8px;">Quelle est la fréquence de ${q.mode.phrase} ?</div>
-                <div class="row-inputs">
-                    <span class="row-label">Fréquence =</span>
-                    <input type="text" class="answer-input narrow" id="ansFreq" placeholder="ex : 0,4 ou 2/5" inputmode="text">
-                </div>`;
-            box.appendChild(div);
-            renderKatex(div);
-            setTimeout(() => document.getElementById('ansFreq')?.focus(), 50);
-            return { ok: true, msg: `La case manquante valait bien \\(${fmt(q.hiddenVal)}\\). Maintenant, calcule une fréquence !`, advanceOnly: true };
-        }
-        return { ok: false, msg: `Utilise le total de la ligne ou de la colonne concernée : la case manquante valait \\(\\mathbf{${fmt(q.hiddenVal)}}\\).` };
-    }
-
-    // Étape 2 : calcul de la fréquence
-    const inp = document.getElementById('ansFreq');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    const ok = v !== null && close(v, q.freq, 0.01);
-    inp.classList.add(ok ? 'ok' : 'err');
-    if (ok) return { ok: true, msg: `Exact ! \\(\\dfrac{${fmt(q.mode.num)}}{${fmt(q.mode.denom)}} \\approx ${fmt(q.freq)}\\).` };
-    return { ok: false, msg: `\\(\\dfrac{${fmt(q.mode.num)}}{${fmt(q.mode.denom)}} \\approx \\mathbf{${fmt(q.freq)}}\\).` };
-};
-
-/* ==========================================================
-   LANCEMENT
-   ========================================================== */
-document.addEventListener('DOMContentLoaded', () => {
-    renderKatex(document.body);
-    document.body.addEventListener('touchstart', (e) => {
-        const el = e.target.closest('.formula-remind');
-        if (el) el.classList.add('touched');
-    }, { passive: true });
-    document.body.addEventListener('touchend', () => {
-        document.querySelectorAll('.formula-remind.touched').forEach(el => el.classList.remove('touched'));
-    }, { passive: true });
+function segs() {
+  $('#segs').innerHTML = S.qs.map((_, k) => `<span class="seg ${S.res[k] ? S.res[k].kind : (k === S.i ? 'cur' : '')}"></span>`).join('');
+}
+function renderQ() {
+  S.errs = 0; S.closed = false;
+  const q = S.qs[S.i];
+  $('#qnum').textContent = `${CONFIG.qWord} ${S.i + 1} / ${S.qs.length}`;
+  $('#qmode').textContent = S.mode.title;
+  segs();
+  $('#work').innerHTML = ''; $('#fb').innerHTML = '';
+  $('#goBtn').classList.remove('hidden'); $('#nextBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden');
+  S.mode.render(q, $('#work'));
+  focusFirst();
+}
+function focusFirst() {
+  if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;
+  const i = $('#work').querySelector('input:not(:disabled)'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 30);
+}
+function fb(kind, html) {
+  const title = { ok: '', ko: '', step: '', info: '', corr: CONFIG.corrTitle || 'Correction' }[kind];
+  $('#fb').innerHTML = `<div class="fbx ${kind}">${title ? `<b class="t">${title}</b>` : ''}${html}</div>`;
+}
+function closeQ(kind) {
+  S.closed = true;
+  const q = S.qs[S.i];
+  S.res[S.i] = { kind, label: q._label || '', mode: S.mode.title };
+  lockIn(); $$('#work .chs').forEach(c => c.classList.add('locked'));
+  $('#goBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden'); $('#nextBtn').classList.remove('hidden');
+  $('#nextBtn').textContent = S.i + 1 < S.qs.length ? (CONFIG.nextLabel || 'Suivant →') : (CONFIG.endLabel || 'Voir le bilan →');
+  segs();
+  if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) setTimeout(() => $('#nextBtn').focus({ preventScroll: true }), 30);
+}
+function validate() {
+  if (S.closed) return;
+  const q = S.qs[S.i];
+  const r = S.mode.check(q, $('#work'));
+  if (!r) return;
+  if (r.s === 'wait') { fb('info', r.msg); return; }
+  if (r.s === 'step') { fb('step', '✓ ' + r.msg); if (typeof r.after === 'function') r.after(); focusFirst(); return; }
+  if (r.s === 'ok') {
+    closeQ(S.errs ? 'okAfter' : 'ok');
+    fb('ok', `<b class="t">${pick(CONFIG.okWords)}</b>${r.msg || ''}`);
+    if (typeof r.after === 'function') r.after();
+    if (!REDUCE) { const c = $('#card'); c.classList.remove('win'); void c.offsetWidth; c.classList.add('win'); }
+    return;
+  }
+  if (r.s === 'fail') { closeQ('fail'); fb('ko', `<b class="t">${pick(CONFIG.koWords)}</b>${r.msg || ''}`); if (typeof r.after === 'function') r.after(); return; }
+  S.errs++;
+  fb('ko', `<b class="t">${CONFIG.retryWord || 'Pas encore…'}</b>${r.msg || ''}`);
+  if (S.mode.corr) $('#corrBtn').classList.remove('hidden');
+  focusFirst();
+}
+$('#goBtn').addEventListener('click', validate);
+$('#corrBtn').addEventListener('click', () => {
+  if (S.closed) return; const q = S.qs[S.i];
+  closeQ('seen'); fb('corr', `<div class="corrbox">${S.mode.corr(q)}</div><div class="note">Pas de point pour cette question.</div>`);
 });
+$('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
+$('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
+  e.preventDefault();
+  if (!$('#nextBtn').classList.contains('hidden')) $('#nextBtn').click(); else validate();
+});
+function endScreen() {
+  const n = S.qs.length;
+  const pts = S.res.filter(r => r.kind === 'ok' || r.kind === 'okAfter').length;
+  const first = S.res.filter(r => r.kind === 'ok').length;
+  const pct = pts / n;
+  const st = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0;
+  $('#stars').innerHTML = [0, 1, 2].map(k => `<span class="${k < st ? 'on' : ''}">${CONFIG.star || '⭐'}</span>`).join('');
+  $('#endTitle').textContent = CONFIG.endTitles[st];
+  $('#endScore').textContent = `${pts} / ${n}`;
+  $('#endMsg').innerHTML = `${S.mode.title} · ${first} réussie${first > 1 ? 's' : ''} du premier coup.`;
+  const bad = S.res.map((r, k) => ({ r, k })).filter(o => o.r.kind !== 'ok');
+  const word = { okAfter: 'réussie après erreur', fail: 'ratée', seen: 'correction vue' };
+  $('#recap').innerHTML = bad.length ? bad.map(o => `<li><span class="k">${CONFIG.qWord} ${o.k + 1}</span><span>${word[o.r.kind]}${o.r.label ? ' — ' + o.r.label : ''}</span></li>`).join('') : `<li><span class="k">✓</span><span>${CONFIG.perfect || 'Tout juste du premier coup !'}</span></li>`;
+  const b = bests(); if (!(b[S.mode.id] >= pts)) { b[S.mode.id] = pts; store(BEST_KEY, JSON.stringify(b)); }
+  show('end');
+}
+$('#againBtn').addEventListener('click', () => start(S.mode.id));
+$('#homeBtn2').addEventListener('click', () => { buildHome(); show('home'); });
+/* rappel de cours */
+function openModal() { $('#modal').classList.remove('hidden'); $('#modal .close').focus(); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+$('#coursBtn').addEventListener('click', openModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('.close')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+/* ---------- calculatrice intégrée (repliable, affichage naturel) ---------- */
+const CALC = { open: false, s: null };
+function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false, last: null }; }
+const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
+function calcInit() {
+  const z = $('#calcZone');
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
+  CALC.s = calcNew(); calcDraw();
+}
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; }
+function calcHtml(s, cur) {
+  const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
+  const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');
+  const fr = (i, n, d) => `<span class="cfr"><span>${f(i, 'num', n) || (cur && s.act && s.act.i === i ? '' : '')}&#8203;</span><span>${f(i, 'den', d)}&#8203;</span></span>`;
+  let h = s.b.map((b, i) => b.t === 'txt' ? e(b.v) : b.t === 'frac' ? fr(i, b.num, b.den) : `${e(b.base)}<sup class="cpw">${b.fr ? fr(i, b.num, b.den) : f(i, 'exp', b.exp) + '&#8203;'}</sup>`).join('');
+  if (cur && !s.act) h += C;
+  return h;
+}
+function calcDraw() { const s = CALC.s; const empty = s.b.length === 1 && s.b[0].t === 'txt' && !s.b[0].v && !s.act; $('#calcV').innerHTML = empty ? '0' + '<span class="cc"></span>' : calcHtml(s, true); $('#calcEx').innerHTML = s.fresh && s.last ? calcHtml(s.last, false) + ' =' : ''; }
+function calcLastTxt(s) { let l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') { l = { t: 'txt', v: '' }; s.b.push(l); } return l; }
+function calcExit(s) { if (s.act) { s.act = null; s.b.push({ t: 'txt', v: '' }); } }
+function calcTrail(s) { const l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') return ''; const m = l.v.match(/(−?\d+(?:,\d*)?|\([^()]*\))$/); if (!m) return ''; l.v = l.v.slice(0, -m[1].length); return m[1]; }
+function calcJs(b) {
+  const t = v => (v || '').replace(/\s/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+  return b.map(x => x.t === 'txt' ? t(x.v) : x.t === 'frac' ? `((${t(x.num) || 0})/(${t(x.den) || 1}))` : `(${t(x.base) || 0})**(${x.fr ? `(${t(x.num) || 0})/(${t(x.den) || 1})` : (t(x.exp) || 1)})`).join('');
+}
+function calcKey(k) {
+  let s = CALC.s;
+  if (k === 'C') { CALC.s = calcNew(); return calcDraw(); }
+  if (s.fresh) { if (/^[0-9,]$/.test(k)) { CALC.s = s = calcNew(); } s.fresh = false; }
+  const A = s.act, blk = A ? s.b[A.i] : null;
+  if (k === '⌫') {
+    if (A) {
+      if (blk[A.f]) blk[A.f] = blk[A.f].slice(0, -1);
+      else if (A.f === 'den') A.f = 'num';
+      else if (A.f === 'num' && blk.t === 'pow') { blk.fr = false; A.f = 'exp'; }
+      else { s.b.splice(A.i, 1); s.act = null; const l = calcLastTxt(s); if (blk.t === 'pow') l.v += blk.base; }
+    } else { const l = s.b[s.b.length - 1]; if (l.t !== 'txt') s.b.pop(); else if (l.v) l.v = l.v.slice(0, -1); else if (s.b.length > 1) { s.b.pop(); const p = s.b[s.b.length - 1]; if (p.t !== 'txt') { s.act = { i: s.b.length - 1, f: p.t === 'frac' || p.fr ? 'den' : 'exp' }; } } }
+    return calcDraw();
+  }
+  if (k === '=') {
+    calcExit(s); let r;
+    try { const js = calcJs(s.b); if (!js) return calcDraw(); const v = Function('"use strict";return (' + js + ')')(); r = isFinite(v) ? String(R(v, 6)).replace('-', '−').replace('.', ',') : 'Erreur'; } catch (e) { r = 'Erreur'; }
+    CALC.s = { b: [{ t: 'txt', v: r === 'Erreur' ? '' : r }], act: null, fresh: true, last: { b: s.b, act: null } };
+    if (r === 'Erreur') CALC.s.b[0].v = '', CALC.s.err = true;
+    calcDraw(); if (r === 'Erreur') $('#calcV').textContent = 'Erreur'; return;
+  }
+  if (k === '^') { if (A) return; const base = calcTrail(s); if (!base) return calcDraw(); s.b.push({ t: 'pow', base, exp: '', num: '', den: '', fr: false }); s.act = { i: s.b.length - 1, f: 'exp' }; return calcDraw(); }
+  if (k === 'frac') {
+    if (A && blk.t === 'pow' && A.f === 'exp') { blk.fr = true; blk.num = blk.exp; blk.exp = ''; A.f = blk.num ? 'den' : 'num'; }
+    else if (A && A.f === 'num') A.f = 'den';
+    else if (!A) { const n = calcTrail(s); s.b.push({ t: 'frac', num: n, den: '' }); s.act = { i: s.b.length - 1, f: n ? 'den' : 'num' }; }
+    return calcDraw();
+  }
+  if (k === 'down') { if (A && A.f === 'num') A.f = 'den'; return calcDraw(); }
+  if (k === 'up') { if (A && A.f === 'den') A.f = 'num'; return calcDraw(); }
+  if (k === 'right') { calcExit(s); return calcDraw(); }
+  if (k === 'left') {
+    if (A) { if (A.f === 'den') A.f = 'num'; return calcDraw(); }
+    let i = s.b.length - 1; if (s.b[i].t === 'txt' && !s.b[i].v && i > 0) i--;
+    const t = s.b[i]; if (t && t.t !== 'txt') { s.b.length = i + 1; s.act = { i, f: t.t === 'frac' || t.fr ? 'den' : 'exp' }; }
+    return calcDraw();
+  }
+  if (k === '±') {
+    if (A) blk[A.f] = blk[A.f].startsWith('−') ? blk[A.f].slice(1) : '−' + blk[A.f];
+    else { const l = calcLastTxt(s); const m = l.v.match(/(−?)(\d+(?:,\d*)?)$/); if (m) l.v = l.v.slice(0, -m[0].length) + (m[1] ? '' : '−') + m[2]; else l.v += '−'; }
+    return calcDraw();
+  }
+  if (k === 'paren' && A && A.f !== 'exp') { const v = blk[A.f], o = (v.match(/\(/g) || []).length, c = (v.match(/\)/g) || []).length; blk[A.f] += o > c && /[\d)]$/.test(v) ? ')' : '('; return calcDraw(); }
+  if (k === 'paren') { calcExit(s); const l = calcLastTxt(s); const all = s.b.filter(x => x.t === 'txt').map(x => x.v).join(''); const o = (all.match(/\(/g) || []).length, c = (all.match(/\)/g) || []).length; l.v += o > c && /[\d)]$/.test(l.v) ? ')' : '('; return calcDraw(); }
+  if (['+', '−', '×', '÷'].includes(k)) { if (A && (A.f !== 'exp' || (k === '−' && !blk[A.f]))) { blk[A.f] += k; return calcDraw(); } calcExit(s); calcLastTxt(s).v += k; return calcDraw(); }
+  if (A) blk[A.f] += k; else calcLastTxt(s).v += k;
+  calcDraw();
+}
+(function () {
+  const z = document.getElementById('calcZone'); if (!z) return; calcInit();
+  const _rq = renderQ;
+  renderQ = function () { _rq(); z.classList.toggle('hidden', !S.mode.calc); };
+  const _st = start;
+  start = function (id) { CALC.s = calcNew(); calcDraw(); _st(id); };
+})();
+
+const XB = 'x̄', YB = 'ȳ';
+function evalExpr(str) {
+  let s = String(str || '').trim(); if (!s) return null;
+  s = s.replace(/,/g, '.').replace(/[×x*]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/\s+/g, '');
+  if (!/^[0-9+\-*/().]+$/.test(s)) return null;
+  try { const v = Function('"use strict";return (' + s + ')')(); return isFinite(v) ? v : null; } catch (e) { return null; }
+}
+const tbl2 = (xs, ys, xl, yl) => `<div class="tw"><table class="t"><tr><th>${xl || '<i>x<sub>i</sub></i>'}</th>${xs.map(v => `<td>${fmt(v)}</td>`).join('')}</tr><tr><th>${yl || '<i>y<sub>i</sub></i>'}</th>${ys.map(v => `<td>${fmt(v)}</td>`).join('')}</tr></table></div>`;
+function corr(xs, ys) { const n = xs.length, mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n; let sxy = 0, sx = 0, sy = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sx += (x - mx) ** 2; sy += (ys[i] - my) ** 2; }); return sx && sy ? sxy / Math.sqrt(sx * sy) : 0; }
+function sprout(p, x, y, cls) { const X = p.px(x), Y = p.py(y); return `<g class="${cls || 'sp'}"><circle cx="${X}" cy="${Y}" r="5.5"/><path d="M${X} ${Y - 4} q-9 -9 -12 -2 q6 4 12 2 M${X} ${Y - 4} q9 -9 12 -2 q-6 4 -12 2"/></g>`; }
+/* ---------- contextes (serre) ---------- */
+const CTXPM = [
+  { t: 'Pour plusieurs plants, on relève la dose d\'engrais reçue (en g) et la hauteur atteinte (en cm).', xl: 'Engrais (g)', yl: 'Hauteur (cm)' },
+  { t: 'On mesure la hauteur d\'un plant de tomate (en cm) à différents jours après le semis.', xl: 'Jour', yl: 'Hauteur (cm)' },
+  { t: 'Pour plusieurs rosiers, on relève les heures d\'ensoleillement par semaine et le nombre de fleurs.', xl: 'Soleil (h)', yl: 'Fleurs' },
+  { t: 'On relève, pour plusieurs bacs, l\'arrosage quotidien (en cL) et la masse de salades récoltées (en hg).', xl: 'Arrosage (cL)', yl: 'Récolte (hg)' },
+  { t: null }
+];
+const DEV4 = [[-6, -2, 2, 6], [-4, -2, 2, 4], [-3, -1, 1, 3], [-5, -1, 1, 5], [-2, -1, 1, 2]];
+const DEV5 = [[-4, -2, 0, 2, 4], [-6, -3, 0, 3, 6], [-2, -1, 0, 1, 2], [-8, -4, 0, 4, 8]];
+/* ---------- nuage (lecture) ---------- */
+function genCloud(type) {
+  const base = pick([10, 15, 20]); const xs = [0, 1, 2, 3, 4].map(i => base + i * 5);
+  for (let t = 0; t < 400; t++) {
+    let ys;
+    if (type === 'aucune') ys = xs.map(() => rnd(0, 12) * 5);
+    else { const y0 = type === 'croissante' ? rnd(0, 2) * 5 : rnd(9, 12) * 5, sl = rnd(2, 3) * 5; ys = xs.map((_, i) => y0 + (type === 'croissante' ? 1 : -1) * i * sl + pick([-5, 0, 5])); }
+    if (ys.some(v => v < 0 || v > 60)) continue;
+    const c = corr(xs, ys);
+    if (type === 'croissante' && c > 0.85) return { xs, ys };
+    if (type === 'décroissante' && c < -0.85) return { xs, ys };
+    if (type === 'aucune' && Math.abs(c) < 0.25 && new Set(ys).size >= 4) return { xs, ys };
+  }
+  return genCloud(type);
+}
+function cloudPlot() { return Plot({ xmin: 10, xmax: 40, ymin: 0, ymax: 60, W: 400, H: 320, gx: 5, gy: 10, padL: 40, padB: 30, xl: 'x', yl: 'y' }); }
+const TREND = [{ v: 'croissante', h: '↗ Croissante' }, { v: 'décroissante', h: '↘ Décroissante' }, { v: 'aucune', h: '✕ Pas de tendance claire' }];
+const TRENDX = { croissante: 'quand <i>x</i> augmente, <i>y</i> augmente globalement : la tendance est croissante.', 'décroissante': 'quand <i>x</i> augmente, <i>y</i> diminue globalement : la tendance est décroissante.', aucune: 'les points sont dispersés, sans direction claire : il n\'y a pas de tendance nette.' };
+/* ---------- tableaux qualitatifs ---------- */
+const CTXQ = [
+  { th: 'Expérience d\'engrais', r1: 'Avec engrais', r2: 'Sans engrais', c1: 'A fleuri', c2: 'N\'a pas fleuri' },
+  { th: 'Un club de jardinage', r1: 'Moins de 30 ans', r2: '30 ans et plus', c1: 'Potager', c2: 'Fleurs' },
+  { th: 'Une jardinerie', r1: 'Clients en semaine', r2: 'Clients le week-end', c1: 'Plantes vertes', c2: 'Plantes à fleurs' },
+  { th: 'Un glacier', r1: 'Interrogés en été', r2: 'Interrogés en hiver', c1: 'Chocolat', c2: 'Fruits' },
+  { th: 'Une enquête transport', r1: 'Élèves de Seconde', r2: 'Élèves de Première', c1: 'Bus', c2: 'Vélo' },
+  { th: 'Un festival', r1: 'Moins de 25 ans', r2: '25 ans et plus', c1: 'Pop', c2: 'Rock' }
+];
+function genQuali() {
+  const c = pick(CTXQ), n1 = rnd(3, 9) * 10, n2 = rnd(3, 9) * 10;
+  const a = rnd(Math.floor(n1 * .2), Math.floor(n1 * .8)), cc = rnd(Math.floor(n2 * .2), Math.floor(n2 * .8));
+  return { c, a, b: n1 - a, cc, d: n2 - cc, n1, n2, N: n1 + n2, k1: a + cc, k2: n1 - a + n2 - cc };
+}
+function qualiTable(t, hidden, useCell, useTot) {
+  const cell = (k, v) => `<td id="c_${k}" class="${k === hidden ? 'hid' : ''} ${k === useCell ? 'use' : ''}">${k === hidden ? '?' : v}</td>`;
+  const tot = (k, v) => `<td class="tot ${k === useTot ? 'tuse' : ''}">${v}</td>`;
+  return `<div class="tw" id="qtab"><table class="t"><tr><th></th><th>${t.c.c1}</th><th>${t.c.c2}</th><th>Total</th></tr><tr><th>${t.c.r1}</th>${cell('a', t.a)}${cell('b', t.b)}${tot('n1', t.n1)}</tr><tr><th>${t.c.r2}</th>${cell('cc', t.cc)}${cell('d', t.d)}${tot('n2', t.n2)}</tr><tr><th>Total</th>${tot('k1', t.k1)}${tot('k2', t.k2)}${tot('N', t.N)}</tr></table></div>`;
+}
+const SCEN = [
+  { text: 'Les ventes de glaces et le nombre de noyades augmentent tous les deux en été.', correct: 'non', expl: 'Un facteur commun — la chaleur estivale — explique les deux évolutions. Manger une glace ne provoque pas de noyade.' },
+  { text: 'Plus on ajoute d\'engrais à une plante (dans une dose raisonnable), plus elle grandit vite.', correct: 'oui', expl: 'L\'engrais apporte des nutriments qui agissent directement sur la croissance : il s\'agit bien d\'un lien de cause à effet.' },
+  { text: 'Le nombre de pompiers présents sur un incendie et le montant des dégâts sont souvent corrélés.', correct: 'non', expl: 'Ce n\'est pas le nombre de pompiers qui cause les dégâts : un facteur commun (la taille de l\'incendie) explique les deux.' },
+  { text: 'Le nombre d\'heures de révision d\'un élève et sa note à un contrôle sont corrélés positivement.', correct: 'oui', expl: 'Réviser davantage permet de mieux comprendre le cours, ce qui améliore directement la note.' },
+  { text: 'Les ventes de parapluies et les ventes de bottes de pluie augmentent en même temps.', correct: 'non', expl: 'Un facteur commun — la pluie — explique les deux évolutions, sans que l\'un ne cause l\'autre.' },
+  { text: 'Plus la vitesse d\'un véhicule est élevée, plus sa distance de freinage est grande.', correct: 'oui', expl: 'C\'est un principe physique direct : à vitesse plus élevée, il faut plus de distance pour s\'arrêter.' },
+  { text: 'Dans une population d\'enfants, la taille des chaussures et le niveau de lecture sont corrélés.', correct: 'non', expl: 'Un facteur commun — l\'âge de l\'enfant — explique les deux : ce n\'est pas la pointure qui influence la lecture.' },
+  { text: 'Le budget publicité d\'une entreprise et son chiffre d\'affaires évoluent souvent ensemble.', correct: 'oui', expl: 'Une publicité plus intense touche davantage de clients, ce qui peut directement augmenter les ventes (même si d\'autres facteurs jouent aussi).' }
+];
+const cx = a => a === 1 ? '' : a === -1 ? '−' : fmt(a);
+function lineEq(a, b) { return `<i>y</i> = ${cx(a)}<i>x</i> ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}`; }
+
+const MODES = [
+  {
+    id: 'pm', calc: true, title: 'Le point moyen G', sub: 'Calculer x̄ et ȳ, les coordonnées du point moyen.', n: 10,
+    gen() {
+      const n = pick([4, 5]), dx = n === 4 ? pick(DEV4) : pick(DEV5), dy = n === 4 ? pick(DEV4) : pick(DEV5);
+      const xb = rnd(3, 6) * 5, yb = rnd(2, 9) * 5;
+      return { n, xs: dx.map(d => xb + d), ys: dy.map(d => yb + d), xb, yb, ctx: pick(CTXPM), _label: 'G(' + xb + ' ; ' + yb + ')' };
+    },
+    render(q, w) { w.innerHTML = `${q.ctx.t ? `<div class="ctx">${q.ctx.t}</div>` : '<p class="prompt">On considère la série de points suivante :</p>'}${tbl2(q.xs, q.ys)}<p class="prompt">Calcule les coordonnées du point moyen G(${XB} ; ${YB}).</p><div class="row"><span class="lab">${XB} =</span>${I('px', 'x̄')}<span class="lab" style="margin-left:12px">${YB} =</span>${I('py', 'ȳ')}</div><div id="pmviz"></div>`; },
+    check(q) {
+      const a = mk('px', near(val('px'), q.xb)), b = mk('py', near(val('py'), q.yb));
+      if (a && b) return { s: 'ok', msg: `${XB} = ${F(q.xs.join(' + '), q.n)} = ${q.xb} et ${YB} = ${F(q.ys.join(' + '), q.n)} = ${q.yb} : G(${q.xb} ; ${q.yb}).`, after: () => this.viz(q) };
+      return { s: 'no', msg: `On additionne toutes les valeurs ${!a ? 'des <i>x</i>' : 'des <i>y</i>'}, puis on divise par le nombre de points (${q.n}).` };
+    },
+    viz(q) {
+      const p = Plot({ xmin: Math.floor((Math.min(...q.xs) - 2) / 2) * 2, xmax: Math.ceil((Math.max(...q.xs) + 2) / 2) * 2, ymin: Math.floor((Math.min(...q.ys) - 2) / 2) * 2, ymax: Math.ceil((Math.max(...q.ys) + 2) / 2) * 2, W: 380, H: 250, gx: 2, gy: 2, tx: 4, ty: 4, xl: 'x', yl: 'y' });
+      $('#pmviz').innerHTML = `<div class="plotw">${p.open()}${p.grid()}${q.xs.map((x, i) => sprout(p, x, q.ys[i])).join('')}<circle class="G" cx="${p.px(q.xb)}" cy="${p.py(q.yb)}" r="8"/><text class="Gt" x="${p.px(q.xb) + 11}" y="${p.py(q.yb) - 8}">G</text></svg></div>`;
+    },
+    corr(q) { this.viz(q); return `${XB} = ${F(q.xs.join(' + '), q.n)} = ${F(q.xs.reduce((a, b) => a + b), q.n)} = ${q.xb} et ${YB} = ${F(q.ys.join(' + '), q.n)} = ${F(q.ys.reduce((a, b) => a + b), q.n)} = ${q.yb}, donc G(${q.xb} ; ${q.yb}).`; }
+  },
+  {
+    id: 'nuage', title: 'Lire le nuage', sub: 'Lire les coordonnées d\'un point et repérer la tendance.', n: 10,
+    genAll(n) {
+      const kinds = shuffle(['coord', 'coord', 'coord', 'coord', 'tg', 'tg', 'tg', 'tt', 'tt', 'tt']).slice(0, n);
+      const trends = shuffle(['croissante', 'décroissante', 'aucune', 'croissante', 'décroissante', 'aucune']);
+      let ti = 0;
+      return kinds.map(k => {
+        if (k === 'coord') { const tr = pick(['croissante', 'décroissante']); const c = genCloud(tr); const h = rnd(0, 4); return { k, ...c, h, _label: `coordonnées (${c.xs[h]} ; ${c.ys[h]})` }; }
+        const tr = trends[ti++ % 6];
+        if (k === 'tg') return { k, tr, ...genCloud(tr), _label: 'tendance (graphique)' };
+        // tableau : valeurs non quadrillées, comme l'ancien mode « tendance »
+        let xs, ys; for (;;) { xs = []; let x = rnd(0, 5); for (let i = 0; i < 5; i++) { xs.push(x); x += rnd(1, 4); } const y0 = rnd(5, 30); ys = xs.map((_, i) => tr === 'aucune' ? rnd(0, 50) : Math.max(0, y0 + (tr === 'croissante' ? 1 : -1) * i * rnd(3, 8) + rnd(-3, 3))); const c = corr(xs, ys); if ((tr === 'croissante' && c > .85) || (tr === 'décroissante' && c < -.85) || (tr === 'aucune' && Math.abs(c) < .25)) break; }
+        return { k, tr, xs, ys, ctx: pick(CTXPM), _label: 'tendance (tableau)' };
+      });
+    },
+    render(q, w) {
+      if (q.k === 'tt') { w.innerHTML = `${q.ctx.t ? `<div class="ctx">${q.ctx.t}</div>` : ''}${tbl2(q.xs, q.ys)}<p class="prompt">Quelle semble être la tendance de ce nuage de points ?</p>${CH('t', TREND)}`; return; }
+      const p = cloudPlot();
+      w.innerHTML = `<div class="plotw">${p.open()}${p.grid()}${q.xs.map((x, i) => sprout(p, x, q.ys[i], q.k === 'coord' && i === q.h ? 'hl' : 'sp')).join('')}</svg></div>` +
+        (q.k === 'coord' ? `<p class="prompt">Quelles sont les coordonnées du plant <b style="color:var(--ko)">rouge</b> ?</p><div class="row"><span class="lab"><i>x</i> =</span>${I('cx')}<span class="lab" style="margin-left:12px"><i>y</i> =</span>${I('cy')}</div>` : `<p class="prompt">En observant ce nuage, quelle semble être la tendance générale ?</p>${CH('t', TREND)}`);
+    },
+    check(q) {
+      if (q.k === 'coord') {
+        const a = mk('cx', near(val('cx'), q.xs[q.h])), b = mk('cy', near(val('cy'), q.ys[q.h]));
+        if (a && b) return { s: 'ok', msg: `Le plant rouge est en (${q.xs[q.h]} ; ${q.ys[q.h]}).` };
+        if (near(val('cx'), q.ys[q.h]) && near(val('cy'), q.xs[q.h])) return { s: 'no', msg: 'Tu as inversé : <i>x</i> se lit sur l\'axe horizontal, <i>y</i> sur l\'axe vertical.' };
+        return { s: 'no', msg: `Descends verticalement jusqu'à l'axe des abscisses pour <i>x</i>, puis va horizontalement jusqu'à l'axe des ordonnées pour <i>y</i> (attention : un carreau vaut ${!a ? 5 : 10} en ${!a ? 'abscisse' : 'ordonnée'}).` };
+      }
+      const c = chosen('t'); if (!c) return { s: 'wait', msg: 'Choisis une tendance.' };
+      markCh('t', q.tr, c);
+      return c === q.tr ? { s: 'ok', msg: 'En effet, ' + TRENDX[q.tr] } : { s: 'fail', msg: 'En effet, ' + TRENDX[q.tr] };
+    },
+    corr(q) { return `Le plant rouge a pour abscisse ${q.xs[q.h]} (axe horizontal) et pour ordonnée ${q.ys[q.h]} (axe vertical) : (${q.xs[q.h]} ; ${q.ys[q.h]}).`; }
+  },
+  {
+    id: 'droite', calc: true, title: 'La droite d\'ajustement', sub: 'Équation y = ax + b à partir de deux points de la droite.', n: 8,
+    gen() { const a = pick([-4, -3, -2, -1, 1, 2, 3, 4]), b = pick([-10, -8, -5, -4, -2, 0, 2, 4, 5, 8, 10]), x1 = rnd(0, 8), x2 = x1 + pick([2, 3, 4, 5, 6]); return { a, b, x1, x2, y1: a * x1 + b, y2: a * x2 + b, _label: `A(${x1} ; ${fmt(a * x1 + b)}) et B(${x2} ; ${fmt(a * x2 + b)})` }; },
+    render(q, w) { w.innerHTML = `<div class="ctx">Une droite d'ajustement affine passe par les points A(${q.x1} ; ${fmt(q.y1)}) et B(${q.x2} ; ${fmt(q.y2)}).</div>`; addStep('Étape 1 · Écris le calcul de a', `<p class="note">Remplace dans <i>a</i> = ${F('y<sub>2</sub> − y<sub>1</sub>', 'x<sub>2</sub> − x<sub>1</sub>')} (A est le point 1, B le point 2).</p><div class="row"><span class="lab"><i>a</i> =</span>${F(I('en', 'ex : 5−2', 'w'), I('ed', 'ex : 3−1', 'w'))}</div>`); },
+    check(q) {
+      const st = stepCount(), num = q.y2 - q.y1, den = q.x2 - q.x1;
+      if (st === 1) {
+        const a = mk('en', near(evalExpr(raw('en')), num)), b = mk('ed', near(evalExpr(raw('ed')), den));
+        if (!(a && b)) return { s: 'no', msg: 'En haut : y<sub>2</sub> − y<sub>1</sub> (les ordonnées, B puis A). En bas : x<sub>2</sub> − x<sub>1</sub> (les abscisses, B puis A).' };
+        addStep('Étape 2 · Calcule le haut et le bas', `<div class="row"><span class="lab">y<sub>2</sub> − y<sub>1</sub> = ${fmt(q.y2)} − ${P(q.y1)} =</span>${I('vn')}</div><div class="row"><span class="lab">x<sub>2</sub> − x<sub>1</sub> = ${q.x2} − ${q.x1} =</span>${I('vd')}</div>`);
+        return { s: 'step', msg: 'Calcul correctement posé.' };
+      }
+      if (st === 2) {
+        const a = mk('vn', near(val('vn'), num)), b = mk('vd', near(val('vd'), den));
+        if (!(a && b)) return { s: 'no', msg: 'Attention aux signes : soustraire un nombre négatif revient à ajouter son opposé.' };
+        addStep('Étape 3 · Calcule a', `<div class="row"><span class="lab"><i>a</i> = ${F(fmt(num), fmt(den))} =</span>${I('va')}</div>`);
+        return { s: 'step', msg: `Haut : ${fmt(num)}, bas : ${fmt(den)}.` };
+      }
+      if (st === 3) {
+        if (!mk('va', near(evalExpr(raw('va')), q.a))) return { s: 'no', msg: `Divise ${fmt(num)} par ${fmt(den)}.` };
+        addStep('Étape 4 · On injecte A pour trouver b', `<p class="prompt">On pose <i>y</i> = ${cx(q.a)}<i>x</i> + <i>b</i>. On injecte A(${q.x1} ; ${fmt(q.y1)}) : ${fmt(q.y1)} = ${fmt(q.a)} × ${q.x1} + <i>b</i>, soit ${fmt(q.y1)} = ${fmt(q.a * q.x1)} + <i>b</i>.</p><div class="row"><span class="lab"><i>b</i> =</span>${I('vb')}</div>`);
+        return { s: 'step', msg: `<i>a</i> = ${fmt(q.a)}.` };
+      }
+      if (!mk('vb', near(evalExpr(raw('vb')), q.b))) return { s: 'no', msg: `Isole <i>b</i> : fais la même opération des deux côtés de ${fmt(q.y1)} = ${fmt(q.a * q.x1)} + <i>b</i>.` };
+      return { s: 'ok', msg: `La droite d'ajustement a pour équation ${lineEq(q.a, q.b)}.`, after: () => this.viz(q) };
+    },
+    viz(q) {
+      const xs = [q.x1, q.x2], ys = [q.y1, q.y2]; const x0 = 0, x1 = q.x2 + 2; const yv = [q.a * x0 + q.b, q.a * x1 + q.b, 0];
+      const lo = Math.floor(Math.min(...yv) / 5) * 5, hi = Math.ceil(Math.max(...yv) / 5) * 5;
+      const p = Plot({ xmin: x0, xmax: x1, ymin: lo, ymax: hi === lo ? lo + 5 : hi, W: 380, H: 240, gx: 1, gy: 5, tx: 2, ty: 10, zero: true, xl: 'x', yl: 'y' });
+      $('#work').insertAdjacentHTML('beforeend', `<div class="plotw">${p.open()}${p.grid()}<line class="adj" x1="${p.px(x0)}" y1="${p.py(q.a * x0 + q.b)}" x2="${p.px(x1)}" y2="${p.py(q.a * x1 + q.b)}"/>${xs.map((x, i) => sprout(p, x, ys[i], 'sp2')).join('')}<text class="Gt" x="${p.px(q.x1) + 8}" y="${p.py(q.y1) + 18}">A</text><text class="Gt" x="${p.px(q.x2) + 8}" y="${p.py(q.y2) + 18}">B</text></svg></div>`);
+    },
+    corr(q) { return `<span class="cl"><i>a</i> = ${F(`${fmt(q.y2)} − ${P(q.y1)}`, `${q.x2} − ${q.x1}`)} = ${F(fmt(q.y2 - q.y1), q.x2 - q.x1)} = ${fmt(q.a)}</span><span class="cl">On pose <i>y</i> = ${cx(q.a)}<i>x</i> + <i>b</i> et on injecte A : ${fmt(q.y1)} = ${fmt(q.a)} × ${q.x1} + <i>b</i>, soit ${fmt(q.y1)} = ${fmt(q.a * q.x1)} + <i>b</i>, donc <i>b</i> = ${fmt(q.b)}.</span><span class="cl">Droite d'ajustement : ${lineEq(q.a, q.b)}.</span>`; }
+  },
+  {
+    id: 'ie', calc: true, title: 'Interpoler ou extrapoler', sub: 'Estimer avec la droite, puis juger si l\'estimation est fiable.', n: 8,
+    genAll(n) { return shuffle(Array.from({ length: n }, (_, i) => i % 2 === 0)).map(inter => { const a = pick([-3, -2.5, -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 2.5, 3]), b = pick([-20, -15, -10, -5, 0, 5, 10, 15, 20]), xmin = pick([5, 10, 15]), xmax = xmin + pick([20, 25, 30]); const xt = inter ? rnd(xmin + 2, xmax - 2) : (Math.random() < .5 ? rnd(Math.max(1, xmin - 15), xmin - 3) : rnd(xmax + 3, xmax + 15)); return { a, b, xmin, xmax, xt, y: R(a * xt + b), inter, _label: `x = ${xt} (données de ${xmin} à ${xmax})` }; }); },
+    render(q, w) { w.innerHTML = `<div class="ctx">On a mesuré des données pour <i>x</i> compris entre ${q.xmin} et ${q.xmax}. La droite d'ajustement obtenue est ${lineEq(q.a, q.b)}.</div>`; addStep('Étape 1 · Estimation', `<p class="prompt">Estime la valeur de <i>y</i> pour <i>x</i> = ${q.xt}.</p><div class="row"><span class="lab"><i>y</i> ≈</span>${I('iy', 'y', 'w')}</div>`); },
+    check(q) {
+      if (stepCount() === 1) {
+        if (!mk('iy', near(val('iy'), q.y, Math.max(0.5, Math.abs(q.y) * 0.02)))) return { s: 'no', msg: `Remplace <i>x</i> par ${q.xt} dans l'équation : <i>y</i> = ${fmt(q.a)} × ${q.xt} ${q.b < 0 ? '−' : '+'} ${Math.abs(q.b)}.` };
+        addStep('Étape 2 · Interpolation ou extrapolation ?', `${this.viz(q)}<p class="prompt">Cette estimation est-elle une interpolation ou une extrapolation ?</p>${CH('ie', [{ v: 'i', h: 'Interpolation' }, { v: 'e', h: 'Extrapolation' }])}`);
+        return { s: 'step', msg: `<i>y</i> = ${fmt(q.a)} × ${q.xt} ${q.b < 0 ? '−' : '+'} ${Math.abs(q.b)} = ${fmt(q.y)}.` };
+      }
+      const c = chosen('ie'); if (!c) return { s: 'wait', msg: 'Choisis « Interpolation » ou « Extrapolation ».' };
+      const good = q.inter ? 'i' : 'e'; markCh('ie', good, c);
+      const ex = q.inter ? `<i>x</i> = ${q.xt} est compris entre ${q.xmin} et ${q.xmax} : c'est une <b>interpolation</b>, plutôt fiable.` : `<i>x</i> = ${q.xt} est en dehors de l'intervalle [${q.xmin} ; ${q.xmax}] : c'est une <b>extrapolation</b>, à prendre avec prudence.`;
+      return c === good ? { s: 'ok', msg: ex } : { s: 'fail', msg: ex };
+    },
+    viz(q) {
+      const lo = Math.min(q.xmin, q.xt) - 3, hi = Math.max(q.xmax, q.xt) + 3;
+      const p = Plot({ xmin: lo, xmax: hi, ymin: 0, ymax: 1, W: 380, H: 70, padT: 10, padB: 26, padL: 14, gx: 100, gy: 10 });
+      return `<div class="plotw">${p.open()}<rect class="band" x="${p.px(q.xmin)}" y="${p.T}" width="${p.px(q.xmax) - p.px(q.xmin)}" height="${p.B - p.T}" rx="6"/><line class="ax" x1="${p.L}" y1="${p.B}" x2="${p.R}" y2="${p.B}"/><text class="tk" x="${p.px(q.xmin)}" y="${p.B + 16}" text-anchor="middle">${q.xmin}</text><text class="tk" x="${p.px(q.xmax)}" y="${p.B + 16}" text-anchor="middle">${q.xmax}</text><line class="tg" x1="${p.px(q.xt)}" y1="${p.T - 4}" x2="${p.px(q.xt)}" y2="${p.B}"/><text class="tk" x="${p.px(q.xt)}" y="${p.T + 8}" text-anchor="middle" dx="14">${q.xt}</text><text class="tk" x="${(p.px(q.xmin) + p.px(q.xmax)) / 2}" y="${p.T + 22}" text-anchor="middle">données mesurées</text></svg></div>`;
+    },
+    corr(q) { return `<i>y</i> = ${fmt(q.a)} × ${q.xt} ${q.b < 0 ? '−' : '+'} ${Math.abs(q.b)} = ${fmt(q.y)}. ${q.inter ? 'C\'est une interpolation (x dans l\'intervalle mesuré).' : 'C\'est une extrapolation (x hors de l\'intervalle mesuré).'}`; }
+  },
+  {
+    id: 'cc', title: 'Corrélation ou causalité ?', sub: 'Un lien de cause à effet, ou un simple facteur commun ?', n: 6,
+    genAll(n) { return shuffle(SCEN).slice(0, n).map(s => Object.assign({ _label: s.text.slice(0, 48) + '…' }, s)); },
+    render(q, w) { w.innerHTML = `<div class="ctx">${q.text}</div><p class="prompt" style="text-align:center">S'agit-il d'un véritable lien de cause à effet direct ?</p>${CH('c', [{ v: 'oui', h: '✅ Oui, causalité directe' }, { v: 'non', h: '❌ Non, corrélation sans causalité directe' }])}`; },
+    check(q) { const c = chosen('c'); if (!c) return { s: 'wait', msg: 'Choisis une réponse.' }; markCh('c', q.correct, c); return c === q.correct ? { s: 'ok', msg: q.expl } : { s: 'fail', msg: q.expl }; }
+  },
+  {
+    id: 'quali', title: 'Tableau croisé', sub: 'Retrouver une case manquante, puis calculer une fréquence.', n: 10,
+    gen() {
+      const t = genQuali(), hid = pick(['a', 'b', 'cc', 'd']); const c = t.c;
+      const M = [
+        { num: 'a', den: 'N', ph: `« ${c.r1} » et « ${c.c1} », parmi tous les individus` }, { num: 'b', den: 'N', ph: `« ${c.r1} » et « ${c.c2} », parmi tous les individus` },
+        { num: 'cc', den: 'N', ph: `« ${c.r2} » et « ${c.c1} », parmi tous les individus` }, { num: 'd', den: 'N', ph: `« ${c.r2} » et « ${c.c2} », parmi tous les individus` },
+        { num: 'a', den: 'n1', ph: `« ${c.c1} », parmi les « ${c.r1} » seulement` }, { num: 'b', den: 'n1', ph: `« ${c.c2} », parmi les « ${c.r1} » seulement` },
+        { num: 'cc', den: 'n2', ph: `« ${c.c1} », parmi les « ${c.r2} » seulement` }, { num: 'd', den: 'n2', ph: `« ${c.c2} », parmi les « ${c.r2} » seulement` },
+        { num: 'a', den: 'k1', ph: `« ${c.r1} », parmi les « ${c.c1} » seulement` }, { num: 'cc', den: 'k1', ph: `« ${c.r2} », parmi les « ${c.c1} » seulement` },
+        { num: 'b', den: 'k2', ph: `« ${c.r1} », parmi les « ${c.c2} » seulement` }, { num: 'd', den: 'k2', ph: `« ${c.r2} », parmi les « ${c.c2} » seulement` }
+      ];
+      const m = pick(M); return { t, hid, m, f: t[m.num] / t[m.den], _label: c.th };
+    },
+    render(q, w) { w.innerHTML = `<div class="ctx"><b>${q.t.c.th}</b> — tableau des effectifs (une case a été effacée) :</div>${qualiTable(q.t, q.hid)}`; addStep('Étape 1 · Retrouve la case manquante', `<div class="row"><span class="lab">Case manquante =</span>${I('qh')}</div>`); },
+    check(q) {
+      if (stepCount() === 1) {
+        if (!mk('qh', near(evalExpr(raw('qh')), q.t[q.hid]))) return { s: 'no', msg: 'Utilise le total de la ligne (ou de la colonne) de cette case : total − l\'autre effectif.' };
+        $('#qtab').outerHTML = qualiTable(q.t, null);
+        addStep('Étape 2 · Calcule une fréquence', `<p class="prompt">Quelle est la fréquence de ${q.m.ph} ?</p><div class="row"><span class="lab">Fréquence =</span>${I('qf', 'ex : 0,4 ou 2/5', 'w')}</div><p class="note" style="text-align:center">Fraction, écriture décimale (arrondie au centième) ou pourcentage.</p>`);
+        return { s: 'step', msg: `La case manquante valait bien ${q.t[q.hid]}.` };
+      }
+      const v = val('qf', true);
+      const show = () => { $('#qtab').outerHTML = qualiTable(q.t, null, q.m.num, q.m.den); };
+      if (mk('qf', near(v, q.f, 0.01))) return { s: 'ok', msg: `${F(q.t[q.m.num], q.t[q.m.den])} ≈ ${fmtd(q.f, 3)}${Number.isInteger(R(q.f * 1000)) ? '' : '…'}, soit environ ${fmtd(q.f * 100, 1)} %.`, after: show };
+      const wrongDen = ['N', 'n1', 'n2', 'k1', 'k2'].some(k => k !== q.m.den && near(v, q.t[q.m.num] / q.t[k], 0.01));
+      return { s: 'no', msg: wrongDen ? 'Le bon effectif est en haut, mais le total choisi n\'est pas le bon : sur quelle population raisonne-t-on ?' : 'fréquence = effectif de la cellule ÷ effectif total de la population étudiée (tout le tableau, une ligne ou une colonne).' };
+    },
+    corr(q) { $('#qtab').outerHTML = qualiTable(q.t, null, q.m.num, q.m.den); return `La case manquante vaut ${q.t[q.hid]}. On raisonne ${q.m.den === 'N' ? 'sur tout le tableau' : 'sur une seule ' + (q.m.den[0] === 'n' ? 'ligne' : 'colonne')} : fréquence = ${F(q.t[q.m.num], q.t[q.m.den])} ≈ ${fmtd(q.f, 2)} (cases surlignées).`; }
+  }
+];
+buildHome();
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

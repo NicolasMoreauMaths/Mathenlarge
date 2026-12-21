@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Durées — Pourcentages, durées et échelles 5ème</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Durées : exercice interactif de maths (Pourcentages, durées et échelles, 5ème) à faire en ligne sur Mathenlarge.">
@@ -17,320 +17,1155 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@800&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f5f5f0;--card:#fff;--txt:#1a1a1a;--txt2:#777;--bdr:#d0d0d0;
-  --acc:#1a7d5c;--acc-lt:#e4f5ef;--ok:#1d9e75;--ko:#e24b4a;--pxbdr:#ccc9c2;
-  --c0:#f5f5f0;--c1:#2d2d2d;
-  --c0d:#ccc9c2;--c1d:#000;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a1a;--card:#262626;--txt:#e8e8e8;--txt2:#999;--bdr:#444;
-  --acc:#4dbf97;--acc-lt:#0d2e21;--ok:#5dcaa5;--ko:#f09595;--pxbdr:#4a4840;
-  /* c0 et c1 identiques en dark/light : blanc=fond, noir=panda */
-}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--txt);max-width:960px;margin:0 auto;padding:14px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-h1{font-size:20px;font-weight:900;text-align:center;margin-bottom:2px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:14px}
-.main{display:flex;gap:18px;align-items:flex-start}
-@media(max-width:680px){.main{flex-direction:column;align-items:center}}
-.col-g{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
-.col-p{flex:1;min-width:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(82vw,380px);padding:6px;background:var(--card);border:2px solid var(--bdr);border-radius:12px}
-.tile{position:relative;border:2px solid var(--bdr);border-radius:5px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s;background:var(--bg)}
-.tile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}
-.tile.ok{border-color:var(--ok)}.tile.ko{border-color:var(--ko);animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.tnum{position:absolute;top:0;left:2px;font-size:7px;color:var(--txt2);pointer-events:none;z-index:2;opacity:.5;line-height:1}
-.tg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
-.tg .px{aspect-ratio:1;border:.5px solid var(--pxbdr);cursor:pointer;transition:background .08s}
-.tg .px[data-c="0"]{background:var(--c0)}.tg .px[data-c="1"]{background:var(--c1)}
-.tile:not(.sel) .tg .px{cursor:default;pointer-events:none}
-.palette{display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
-.pal-btn{width:28px;height:28px;border-radius:6px;border:2.5px solid var(--bdr);cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0}
-.pal-btn.sel-pal{border-color:var(--acc);transform:scale(1.15);box-shadow:0 0 0 2px var(--acc-lt)}
-.pal-btn[data-c="0"]{background:var(--c0);border-color:var(--c0d)}.pal-btn[data-c="1"]{background:var(--c1);border-color:var(--c1d)}
-.pal-label{font-size:11px;color:var(--txt2);font-weight:600}
-.panel{background:var(--card);border:2px solid var(--bdr);border-radius:12px;padding:16px}
-.panel-empty{display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:13px;min-height:100px;text-align:center;line-height:1.6}
-.pcontent{display:none}
-.panel-calc{text-align:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1.5px solid var(--bdr)}
-.badge{display:inline-block;background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:3px 11px;border-radius:12px;margin-bottom:6px}
-.pcat{font-size:10px;color:var(--txt2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
-.pexo{font-size:14px;line-height:1.8;color:var(--txt);text-align:left}
-.ed-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
-.ed-label{font-size:12px;color:var(--txt2);font-weight:700}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:72px;height:72px;border:2.5px solid var(--acc);border-radius:7px;overflow:hidden}
-.mini .mx{border:.5px solid var(--pxbdr);cursor:pointer;transition:background .08s}
-.mini .mx[data-c="0"]{background:var(--c0)}.mini .mx[data-c="1"]{background:var(--c1)}
-.leg-t{font-size:10px;font-weight:700;margin-bottom:6px;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em}
-.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:4px}
-.li{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1.5px solid var(--bdr);border-radius:7px;background:var(--bg);cursor:pointer;transition:border-color .15s}
-.li:hover{border-color:var(--acc)}.li.hl-ok{border-color:var(--ok);background:#e4f5ef}.li.hl-ko{border-color:var(--ko);background:#fef2f2}
-.lp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:27px;height:27px;border:1px solid var(--bdr);border-radius:3px;flex-shrink:0;overflow:hidden}
-.lp div[data-c="0"]{background:var(--c0);border:.3px solid var(--pxbdr)}.lp div[data-c="1"]{background:var(--c1)}
-.lf{font-size:12px;font-weight:700;color:var(--acc);line-height:1.4;flex:1;text-align:center}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.btn{padding:8px 15px;font-size:12px;font-weight:700;border:2px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:9px;cursor:pointer;font-family:'Nunito',sans-serif;transition:transform .1s}
-.btn:active{transform:scale(.97)}.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:18px;padding:4px 0;font-weight:600}.score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}.corr.show{display:block}
-.corr-g{display:inline-grid;grid-template-columns:repeat(15,min(4.2vw,17px));grid-template-rows:repeat(15,min(4.2vw,17px));gap:0;border:2px solid var(--txt);border-radius:5px;overflow:hidden}
-.corr-g div{border:.2px solid rgba(0,0,0,.06)}
-.corr-g .cc0{background:var(--c0)}.corr-g .cc1{background:var(--c1)}
-.btn-retour-flottant{position:fixed;top:16px;left:16px;z-index:9999;display:flex;align-items:center;gap:7px;background:var(--card);color:var(--acc);text-decoration:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:8px 16px;border-radius:50px;border:2px solid var(--acc);box-shadow:0 3px 12px rgba(0,0,0,.1);transition:all .25s}
-.btn-retour-flottant:hover{transform:scale(1.05);background:var(--acc);color:#fff}
-@media(max-width:680px){
-  .board{width:min(92vw,380px)}.panel{width:min(92vw,420px)}
-  .leg{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}
-  .corr-g{grid-template-columns:repeat(15,min(5.2vw,17px));grid-template-rows:repeat(15,min(5.2vw,17px))}
-  .btn-retour-flottant{top:auto;bottom:16px;left:16px;padding:10px 18px;font-size:.9rem}
-}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'lp ct';gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{grid-area:lp;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.pctl{grid-area:ct}.model{grid-area:md;display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:auto 1fr;grid-template-areas:'lp md' 'ct ct';gap:10px}.loupe{width:min(176px,52vw)}.model{flex-direction:column;align-items:center;text-align:center;font-size:.8rem}.model .mot{width:64px;height:64px}.pal{justify-content:center}.tools{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage propre à ce fichier ---- */
+:root{--bg:#f3e6cc;--card:#fffaf0;--card2:#f7ecd6;--ink:#3b2f1e;--ink2:#76654b;--line:#e4d3b0;--acc:#b5651d;--acc-ink:#fff;--ok:#2f8a4a;--ok-bg:#e6f4ea;--ko:#c2362f;--ko-bg:#fbe9e7;--frame:#e0c896;--frame-line:#b8995e;--font:'Lexend',sans-serif;--font-t:'Fraunces',serif}
+[data-theme="dark"]{--bg:#1d1810;--card:#28211a;--card2:#332a20;--ink:#f5ead6;--ink2:#cbb894;--line:#4b3f2e;--acc:#f0b066;--acc-ink:#2a1806;--ok:#6fd98b;--ok-bg:#1c3324;--ko:#ff8a80;--ko-bg:#3b1f1c;--frame:#cdb47e;--frame-line:#8f7748}
+.px-sable .pxc{box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}.px-sable .pxc::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(rgba(255,255,255,.35) .7px,transparent 1px) 0 0/3px 3px,radial-gradient(rgba(0,0,0,.18) .7px,transparent 1px) 1.5px 1px/4px 4px}.pxb-wrap{border-radius:40px 40px 40px 40px/18px 18px 18px 18px;border-top:12px solid #8a5a2b;border-bottom:12px solid #8a5a2b;padding:16px 12px}body{background-image:radial-gradient(rgba(181,101,29,.10) 1px,transparent 1.3px);background-size:7px 7px}.px-head h1{color:var(--acc);font-weight:800}
+
 </style>
 </head>
-<body>
-<h1>🐼 Pixel Art — Durées</h1>
-<p class="sub">Calcule · choisis le bon motif · révèle le panda !</p>
-<div class="main">
-<div class="col-g">
-  <div class="board" id="board"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="raz()">Tout effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox">
-    <div class="corr-g" id="corrG"></div>
-    <p style="font-size:10px;color:var(--txt2);margin-top:5px">✦ Image révélée</p>
-  </div>
-</div>
-<div class="col-p">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty">← Clique sur une tuile<br>pour voir son calcul</div>
-    <div class="pcontent" id="pcontent">
-      <div class="panel-calc">
-        <div class="badge" id="pbadge">Tuile 1</div>
-        <div class="pcat" id="pcat"></div>
-        <div class="pexo" id="pexo"></div>
-      </div>
-      <div class="palette" id="palette"></div>
-      <div class="ed-row"><span class="ed-label">Motif :</span><div class="mini" id="mini"></div></div>
-      <div class="leg-t">Résultat → motif</div>
-      <div class="leg" id="leg"></div>
-    </div>
-  </div>
-</div>
-</div>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-
+<body class="px-sable">
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Atelier du sablier · 5e · Durées</div>
+  <h1>Le tableau de sable des durées</h1>
+  <p>Calcule chaque durée, repère le motif de ta réponse, puis verse le sable dans la case toi-même. Quel animal va apparaître ?</p>
+</header>
+<main id="pxApp"></main>
 <script>
-// PANDA 15×15 — Pillow : division proportionnelle 14×13 zones sur 87×75 petites cellules
-// 0=blanc(fond)  1=noir
-const GRID = [
-  [0,0,1,1,0,0,0,0,0,0,1,1,0,0,0],
-  [0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
-  [0,1,1,1,0,0,0,0,0,0,1,1,1,0,0],
-  [0,0,1,0,0,0,0,0,0,0,0,1,0,0,0],
-  [0,0,1,0,1,0,0,0,0,1,1,0,1,0,0],
-  [0,0,1,0,1,0,0,0,0,1,1,0,1,0,0],
-  [0,0,1,0,0,0,1,1,0,0,0,0,1,0,0],
-  [0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
-  [0,0,0,0,1,1,1,1,1,1,1,1,0,0,0],
-  [0,0,0,1,1,0,0,0,1,1,1,0,1,0,0],
-  [0,0,1,1,1,0,1,1,1,1,0,0,1,0,0],
-  [0,1,1,1,1,0,1,1,1,0,0,0,1,1,0],
-  [0,1,1,1,1,0,1,1,1,1,0,0,1,1,0],
-  [0,1,1,1,1,1,1,1,1,1,1,1,1,0,0],
-  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
-];
+/* Données de ce pixel art (structure décrite en tête du moteur ci-dessous) */
+const PIXEL = {
+ "nom": "un panda",
+ "palette": [
+  {
+   "nom": "blanc",
+   "hex": "#f5f5f0"
+  },
+  {
+   "nom": "noir",
+   "hex": "#2d2d2d"
+  },
+  {
+   "nom": "gris",
+   "hex": "#9c9a92"
+  }
+ ],
+ "GRID": [
+  [
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0
+  ],
+  [
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "remap": [
+  [
+   1,
+   0,
+   2
+  ],
+  [
+   2,
+   0,
+   1
+  ]
+ ],
+ "tuiles": [
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un cours commence à <b>10 h 05<\/b> et se termine à <b>10 h 20<\/b>.<br>Quelle est sa durée ?",
+   "ok": "15 min",
+   "faux": [
+    {
+     "v": "25 min",
+     "pourquoi": "Tu as additionné 5 et 20. Pour une durée, on fait arrivée − départ : 20 − 5 = 15 min."
+    },
+    {
+     "v": "20 min",
+     "pourquoi": "On part de 10 h 05, pas de 10 h 00 : 20 − 5 = 15 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 10 h 20 min − 10 h 05 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>10 h 20 min − 10 h 05 min = 0 h 15 min = <b>15 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Tom a couru pendant <b>1 200 secondes<\/b>.<br>Exprime cette durée en minutes.",
+   "ok": "20 min",
+   "faux": [
+    {
+     "v": "12 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux."
+    },
+    {
+     "v": "72 000 min",
+     "pourquoi": "Tu as multiplié par 60. Pour passer des secondes aux minutes (unité plus grande), on <b>divise<\/b> par 60."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>min<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>1 200<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 1 200 × 1 ÷ 60<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 20 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un stage commence à <b>9 h 00<\/b> et se termine à <b>12 h 00<\/b>.<br>Quelle est sa durée ?",
+   "ok": "3 h",
+   "faux": [
+    {
+     "v": "2 h",
+     "pourquoi": "On soustrait les heures : 12 h − 9 h = 3 h (et 0 min − 0 min = 0 min)."
+    },
+    {
+     "v": "4 h",
+     "pourquoi": "On soustrait les heures : 12 h − 9 h = 3 h (et 0 min − 0 min = 0 min)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 12 h 00 min − 9 h 00 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>12 h 00 min − 9 h 00 min = 3 h 00 min = <b>3 h<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Une émission dure <b>1 800 secondes<\/b>.<br>Exprime cette durée en minutes.",
+   "ok": "30 min",
+   "faux": [
+    {
+     "v": "18 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux."
+    },
+    {
+     "v": "108 000 min",
+     "pourquoi": "Tu as multiplié par 60. Pour passer des secondes aux minutes, on <b>divise<\/b> par 60."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>min<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>1 800<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 1 800 × 1 ÷ 60<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 30 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Léa entre à la médiathèque à <b>14 h 10<\/b> et en repart à <b>14 h 55<\/b>.<br>Combien de temps est-elle restée ?",
+   "ok": "45 min",
+   "faux": [
+    {
+     "v": "65 min",
+     "pourquoi": "Tu as additionné 10 et 55. Pour une durée, on fait arrivée − départ : 55 − 10 = 45 min."
+    },
+    {
+     "v": "55 min",
+     "pourquoi": "On part de 14 h 10, pas de 14 h 00 : 55 − 10 = 45 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 14 h 55 min − 14 h 10 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>14 h 55 min − 14 h 10 min = 0 h 45 min = <b>45 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un fichier prend <b>3 600 secondes<\/b> à télécharger.<br>Exprime cette durée en heures.",
+   "ok": "1 h",
+   "faux": [
+    {
+     "v": "36 h",
+     "pourquoi": "1 h = 3 600 s (60 × 60), pas 100 s. 3 600 s ÷ 3 600 = 1 h."
+    },
+    {
+     "v": "60 h",
+     "pourquoi": "3 600 s = 60 <b>min<\/b>, et 60 min = 1 h. Attention à l'unité demandée (heures)."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>h<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>3 600<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>3 600<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 3 600 × 1 ÷ 3 600<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 1 h<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un car part à <b>8 h 30<\/b> et arrive à <b>9 h 45<\/b>.<br>Combien de temps a duré le trajet ?",
+   "ok": "1 h 15 min",
+   "faux": [
+    {
+     "v": "15 min",
+     "pourquoi": "Tu as oublié les heures : 9 h 45 min − 8 h 30 min → 9 − 8 = 1 h et 45 − 30 = 15 min, soit 1 h 15 min."
+    },
+    {
+     "v": "1 h 45 min",
+     "pourquoi": "Tu as gardé les 45 min de l'arrivée : il faut aussi soustraire les minutes, 45 − 30 = 15 min. Durée : 1 h 15 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 9 h 45 min − 8 h 30 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>9 h 45 min − 8 h 30 min = 1 h 15 min<\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Véronique part à <b>14 h 32<\/b> et arrive à <b>15 h 21<\/b>.<br>Quelle est la durée de son trajet ?",
+   "ok": "49 min",
+   "faux": [
+    {
+     "v": "89 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. (1521 − 1432 = 89 n'a pas de sens ici)"
+    },
+    {
+     "v": "1 h 11 min",
+     "pourquoi": "Tu as fait 32 − 21 au lieu de 21 − 32. Comme 21 &lt; 32, on emprunte 1 h = 60 min : 15 h 21 min = 14 h 81 min, puis 14 h 81 min − 14 h 32 min = 49 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 15 h 21 min − 14 h 32 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Emprunt<\/span><span>21 &lt; 32 : on emprunte 1 h = 60 min → 15 h 21 min = 14 h 81 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>14 h 81 min − 14 h 32 min = 0 h 49 min = <b>49 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un concert commence à <b>20 h 15<\/b> et se termine à <b>22 h 45<\/b>.<br>Quelle est sa durée ?",
+   "ok": "2 h 30 min",
+   "faux": [
+    {
+     "v": "2 h",
+     "pourquoi": "Tu as oublié les minutes : 22 h 45 min − 20 h 15 min → 22 − 20 = 2 h et 45 − 15 = 30 min."
+    },
+    {
+     "v": "30 min",
+     "pourquoi": "Tu as oublié les heures : 22 − 20 = 2 h, en plus de 45 − 15 = 30 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 22 h 45 min − 20 h 15 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>22 h 45 min − 20 h 15 min = 2 h 30 min<\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un entraînement dure <b>5 400 secondes<\/b>.<br>Exprime cette durée en heures et minutes.",
+   "ok": "1 h 30 min",
+   "faux": [
+    {
+     "v": "1 h 50 min",
+     "pourquoi": "5 400 s = 90 min = 1,5 h, mais 1,5 h = 1 h <b>30<\/b> min (0,5 h = 30 min), pas 1 h 50 min."
+    },
+    {
+     "v": "54 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>min<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>5 400<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 5 400 × 1 ÷ 60<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 90 min = 60 min + 30 min = 1 h 30 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un voyage débute à <b>8 h 00<\/b> et se termine à <b>11 h 45<\/b>.<br>Combien de temps a-t-il duré ?",
+   "ok": "3 h 45 min",
+   "faux": [
+    {
+     "v": "3 h",
+     "pourquoi": "Tu as oublié les minutes : 11 h 45 min − 8 h 00 min → 11 − 8 = 3 h et 45 − 0 = 45 min."
+    },
+    {
+     "v": "4 h 15 min",
+     "pourquoi": "Heures avec heures, minutes avec minutes : 11 − 8 = 3 h et 45 − 0 = 45 min, soit 3 h 45 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 11 h 45 min − 8 h 00 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>11 h 45 min − 8 h 00 min = 3 h 45 min<\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un film dure <b>150 minutes<\/b>.<br>Exprime cette durée en heures et minutes.",
+   "ok": "2 h 30 min",
+   "faux": [
+    {
+     "v": "1 h 50 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. 150 min = 2 × 60 min + 30 min."
+    },
+    {
+     "v": "2 h 50 min",
+     "pourquoi": "150 min = 2,5 h, mais 0,5 h = <b>30<\/b> min (pas 50 min)."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>h<\/td><td>min<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>150<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 150 × 1 ÷ 60<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>150 = 2 × 60 + 30<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 2,5 h = 2 h 30 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un match commence à <b>15 h 08<\/b> et se termine à <b>15 h 57<\/b>.<br>Quelle est sa durée ?",
+   "ok": "49 min",
+   "faux": [
+    {
+     "v": "65 min",
+     "pourquoi": "Tu as additionné 8 et 57. Pour une durée, on fait arrivée − départ : 57 − 8 = 49 min."
+    },
+    {
+     "v": "1 h 49 min",
+     "pourquoi": "Les heures sont les mêmes : 15 − 15 = 0 h. Il reste 57 − 8 = 49 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 15 h 57 min − 15 h 08 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>15 h 57 min − 15 h 08 min = 0 h 49 min = <b>49 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Une randonnée dure <b>75 minutes<\/b>.<br>Exprime cette durée en heures et minutes.",
+   "ok": "1 h 15 min",
+   "faux": [
+    {
+     "v": "1 h 25 min",
+     "pourquoi": "75 min = 1,25 h, mais 0,25 h = <b>15<\/b> min (pas 25 min)."
+    },
+    {
+     "v": "7 h 30 min",
+     "pourquoi": "75 min, ce n'est pas 7 h 30 : 75 = 60 + 15, donc 1 h et 15 min."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>h<\/td><td>min<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>75<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 75 × 1 ÷ 60<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>75 = 60 + 15<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 1 h 15 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Inès commence à lire à <b>16 h 45<\/b> et s'arrête à <b>18 h 45<\/b>.<br>Combien de temps a-t-elle lu ?",
+   "ok": "2 h",
+   "faux": [
+    {
+     "v": "2 h 45 min",
+     "pourquoi": "Minutes avec minutes : 45 − 45 = 0 min. Heures avec heures : 18 − 16 = 2 h."
+    },
+    {
+     "v": "1 h",
+     "pourquoi": "On soustrait les heures : 18 − 16 = 2 h (et 45 − 45 = 0 min)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 18 h 45 min − 16 h 45 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>18 h 45 min − 16 h 45 min = 2 h 00 min = <b>2 h<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un minuteur est réglé sur <b>2 minutes<\/b>.<br>Exprime cette durée en secondes.",
+   "ok": "120 s",
+   "faux": [
+    {
+     "v": "200 s",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux."
+    },
+    {
+     "v": "30 s",
+     "pourquoi": "Tu as divisé : 60 ÷ 2 = 30. Pour passer des minutes aux secondes (unité plus petite), on <b>multiplie<\/b> par 60."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>min<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>2<\/td><td>?<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 2 × 60 ÷ 1<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 120 s<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un spectacle commence à <b>19 h 46<\/b> et se termine à <b>21 h 10<\/b>.<br>Quelle est sa durée en minutes ?",
+   "ok": "84 min",
+   "faux": [
+    {
+     "v": "164 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. (2110 − 1946 = 164 n'a pas de sens ici)"
+    },
+    {
+     "v": "96 min",
+     "pourquoi": "Tu as fait 46 − 10 au lieu de 10 − 46. Comme 10 &lt; 46, on emprunte 1 h = 60 min : 21 h 10 min = 20 h 70 min, puis 20 h 70 min − 19 h 46 min = 1 h 24 min = 84 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 21 h 10 min − 19 h 46 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Emprunt<\/span><span>10 &lt; 46 : on emprunte 1 h = 60 min → 21 h 10 min = 20 h 70 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>20 h 70 min − 19 h 46 min = 1 h 24 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">En minutes<\/span><span>1 h 24 min = 60 min + 24 min = <b>84 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Une compétition dure <b>1 h 30 min<\/b>.<br>Exprime cette durée en secondes.",
+   "ok": "5 400 s",
+   "faux": [
+    {
+     "v": "1 800 s",
+     "pourquoi": "Tu n'as converti que les 30 min : il faut d'abord écrire 1 h 30 min = 90 min, puis 90 × 60 = 5 400 s."
+    },
+    {
+     "v": "9 000 s",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. 1 h 30 min = 90 min."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>min<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>90<\/td><td>?<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 90 × 60 ÷ 1<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>1 h 30 min = 60 min + 30 min = 90 min<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 5 400 s<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un film dure <b>1 heure et 24 minutes<\/b>.<br>Exprime cette durée en minutes.",
+   "ok": "84 min",
+   "faux": [
+    {
+     "v": "124 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. 1 h = 60 min, donc 60 + 24 = 84."
+    },
+    {
+     "v": "25 min",
+     "pourquoi": "Tu as oublié de convertir l'heure : 1 h = 60 min, à ajouter aux 24 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>1 h = 60 min<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>1 h 24 min = 60 min + 24 min = <b>84 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un championnat se dispute sur <b>3 heures<\/b>.<br>Exprime cette durée en minutes.",
+   "ok": "180 min",
+   "faux": [
+    {
+     "v": "300 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux."
+    },
+    {
+     "v": "20 min",
+     "pourquoi": "Tu as divisé : 60 ÷ 3 = 20. Pour passer des heures aux minutes, on <b>multiplie<\/b> par 60."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>h<\/td><td>min<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>3<\/td><td>?<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 3 × 60 ÷ 1<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 180 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Un atelier débute à <b>14 h 15<\/b> et se termine à <b>17 h 15<\/b>.<br>Combien de temps dure-t-il ?",
+   "ok": "3 h",
+   "faux": [
+    {
+     "v": "3 h 30 min",
+     "pourquoi": "Minutes avec minutes : 15 − 15 = 0 min. Heures avec heures : 17 − 14 = 3 h."
+    },
+    {
+     "v": "4 h",
+     "pourquoi": "On soustrait les heures : 17 − 14 = 3 h (et 15 − 15 = 0 min)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 17 h 15 min − 14 h 15 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>17 h 15 min − 14 h 15 min = 3 h 00 min = <b>3 h<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Une chanson dure <b>240 secondes<\/b>.<br>Exprime cette durée en minutes.",
+   "ok": "4 min",
+   "faux": [
+    {
+     "v": "2,4 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. (240 ÷ 100 = 2,4 n'a pas de sens ici)"
+    },
+    {
+     "v": "14 400 min",
+     "pourquoi": "Tu as multiplié par 60. Pour passer des secondes aux minutes, on <b>divise<\/b> par 60."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>min<\/td><td>s<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>240<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 240 × 1 ÷ 60<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 4 min<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · La durée réglementaire d'un match de football est <b>1 h 30 min<\/b>.<br>Exprime en minutes.",
+   "ok": "90 min",
+   "faux": [
+    {
+     "v": "130 min",
+     "pourquoi": "Attention : 1 h = <b>60<\/b> min (et 1 min = 60 s), pas 100. On ne calcule pas les durées comme des nombres décimaux. 1 h = 60 min, donc 60 + 30 = 90."
+    },
+    {
+     "v": "31 min",
+     "pourquoi": "Tu as oublié de convertir l'heure : 1 h = 60 min, à ajouter aux 30 min."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\"><\/span><span>1 h = 60 min<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>1 h 30 min = 60 min + 30 min = <b>90 min<\/b><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Conversion<\/b> · Un séjour dure <b>48 heures<\/b>.<br>Exprime cette durée en jours.",
+   "ok": "2 j",
+   "faux": [
+    {
+     "v": "4 j",
+     "pourquoi": "1 jour = <b>24<\/b> h (pas 12 h) : 48 ÷ 24 = 2."
+    },
+    {
+     "v": "1 j",
+     "pourquoi": "48 h, c'est 24 h + 24 h, donc 2 jours (1 jour = 24 h)."
+    }
+   ],
+   "corr": "<table class=\"ptab\"><tr><td><\/td><td>j<\/td><td>h<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>24<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>48<\/td><\/tr><\/table><div class=\"ln\"><span class=\"lb\">Produit en croix<\/span><span>? = 48 × 1 ÷ 24<\/span><\/div><div style=\"margin-top:4px\"><b>Résultat : 2 j<\/b><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Calcul de durée<\/b> · Samir arrive à la bibliothèque à <b>9 h 20<\/b> et repart à <b>12 h 20<\/b>.<br>Combien de temps est-il resté ?",
+   "ok": "3 h",
+   "faux": [
+    {
+     "v": "3 h 20 min",
+     "pourquoi": "Minutes avec minutes : 20 − 20 = 0 min. Heures avec heures : 12 − 9 = 3 h."
+    },
+    {
+     "v": "2 h",
+     "pourquoi": "On soustrait les heures : 12 − 9 = 3 h (et 20 − 20 = 0 min)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Durée<\/span><span>arrivée − départ = 12 h 20 min − 9 h 20 min<\/span><\/div><div class=\"ln\"><span class=\"lb\">Calcul<\/span><span>12 h 20 min − 9 h 20 min = 3 h 00 min = <b>3 h<\/b><\/span><\/div>"
+  }
+ ],
+ "rappel": "<p><b>Égalités à connaître<\/b> : 1 min = 60 s &nbsp;·&nbsp; 1 h = 60 min &nbsp;·&nbsp; 1 j = 24 h. (Pas 100 !)<\/p>\n<p><b>Convertir<\/b> (leçon « Pourcentages, durées, échelles ») : tableau à deux colonnes, l'égalité de référence en première ligne, puis produit en croix.<\/p>\n<table class=\"ptab\"><tr><td><\/td><td>h<\/td><td>min<\/td><\/tr><tr><td>Égalité<\/td><td>1<\/td><td>60<\/td><\/tr><tr><td>Durée<\/td><td>?<\/td><td>90<\/td><\/tr><\/table>\n<p style=\"text-align:center\">? = 90 × 1 ÷ 60 = 1,5 h = 1 h 30 min<\/p>\n<p><b>Durée entre deux horaires<\/b> : arrivée − départ, heures avec heures et minutes avec minutes. Si les minutes ne suffisent pas, on emprunte 1 h = 60 min. Ex. de 14 h 32 à 15 h 21 : 21 &lt; 32, donc 15 h 21 min = 14 h 81 min ; 14 h 81 min − 14 h 32 min = 0 h 49 min = <b>49 min<\/b>.<\/p>",
+ "mots": {
+  "case": "case",
+  "verbe": "Verse"
+ }
+};
+</script>
+<script>
+/* =====================================================================
+   MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (début)
+   Bloc identique dans tous les pixel arts « couleur » : à recopier tel quel
+   (avec le bloc CSS « MOTEUR PIXEL ART … CSS commun »). Seul l'objet PIXEL change.
 
-const T=Array.from({length:25},(_,t)=>{
-  const r0=Math.floor(t/5)*3,c0=(t%5)*3;
-  return Array.from({length:9},(_,i)=>GRID[r0+(i/3|0)][c0+(i%3)]);
+   Principe (règle du professeur conservée) : image 15×15 découpée en 25 cases 3×3.
+   Pour chaque case : un calcul, 3 résultats possibles (le bon + 2 erreurs typiques),
+   chacun associé à un motif coloré. L'élève calcule, repère le motif de son résultat
+   et COLORIE LUI-MÊME la case (pinceau, glisser du doigt, seau, gomme).
+   Une case est juste si ses 9 pixels sont exactement ceux de l'image.
+   « Vérifier » compte les cases justes sur 25 (comme l'ancien fichier).
+   Ajouts : correction au fil de l'eau (choix d'un résultat faux ou motif d'un résultat
+   faux colorié → explication + correction rédigée), bilan, révélation finale animée.
+
+   Données attendues, déclarées AVANT ce bloc :
+   const PIXEL = {
+     nom:     'un sapin de Noël',        // révélé à la fin seulement
+     palette: [{nom:'fond',hex:'#f0ede4'}, {nom:'vert',hex:'#3aa655'}, …], // index = code couleur
+     GRID:    [[0,0,…15 valeurs],…15 lignes],   // image finale (codes couleur)
+     remap:   [[…],[…]],   // facultatif : 2 permutations des couleurs pour les motifs des
+                           // mauvaises réponses (défaut : décalage de +1 et +2 dans la palette)
+     tuiles:  [            // 25 cases, lues de gauche à droite puis de haut en bas
+       { q:'html de la question',
+         ok:'html du bon résultat',
+         faux:[{v:'html', pourquoi:'html : erreur typique'}, {v:'html', pourquoi:'html'}],
+         corr:'html de la correction rédigée (méthode du prof)' }, …],
+     rappel:  'html du rappel de cours',
+     mots:    {case:'case', verbe:'Colorie'}   // facultatif : vocabulaire de l'habillage
+   };
+   Le HTML doit contenir : <div id="pxApp"></div>, un bouton #themeBtn (facultatif).
+   Classes de styles de pixels sur <body> : voir le CSS commun.
+   ===================================================================== */
+(function(){
+'use strict';
+const D = PIXEL, N = D.palette.length, GRID = D.GRID;
+const W = Object.assign({case:'case', verbe:'Colorie'}, D.mots || {});
+const T = Array.from({length:25}, (_, t) => Array.from({length:9}, (_, i) => GRID[3*(t/5|0) + (i/3|0)][3*(t%5) + i%3]));
+const REMAP = D.remap || [Array.from({length:N}, (_, c) => (c+1)%N), Array.from({length:N}, (_, c) => (c+2)%N)];
+const HEX = c => D.palette[c].hex;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const same = (a, b) => a.every((v, i) => v === b[i]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* choix de chaque case : 0 = bon résultat, 1 et 2 = erreurs ; ordre mélangé une fois */
+const CH = D.tuiles.map((tu, t) => {
+  const arr = [{k:0, v:tu.ok, pat:T[t].slice()},
+               {k:1, v:tu.faux[0].v, pat:T[t].map(c => REMAP[0][c]), why:tu.faux[0].pourquoi},
+               {k:2, v:tu.faux[1].v, pat:T[t].map(c => REMAP[1][c]), why:tu.faux[1].pourquoi}];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
 });
 
-// Image N&B : REMAP1 = inversion noir↔blanc (distracteur visuellement opposé)
-const REMAP1=[1,0];
-const REMAPS=[null,REMAP1];
-function applyRemap(pat,remap){return pat.map(c=>remap[c]);}
-function getPattern(t,rm){return rm===0?[...T[t]]:applyRemap(T[t],REMAPS[rm]);}
+/* ---------- état ---------- */
+let G, picked, first, touched, sel = -1, color = 1, tool = 'pinceau', painting = false, revealed = false;
+function fresh(){
+  G = Array.from({length:25}, () => Array(9).fill(0));
+  picked = Array(25).fill(-1); first = Array(25).fill(null); touched = Array(25).fill(false);
+}
+fresh();
 
-const P=[
-  {cat:"Calcul de durée",  q:"Un cours commence à <b>10 h 05</b> et se termine à <b>10 h 20</b>.<br>Quelle est sa durée ?",                                    ans:"15 min"},
-  {cat:"Conversion",       q:"Tom a couru pendant <b>1 200 secondes</b>.<br>Exprime cette durée en minutes.",                                                  ans:"20 min"},
-  {cat:"Calcul de durée",  q:"Un stage commence à <b>9 h 00</b> et se termine à <b>12 h 00</b>.<br>Quelle est sa durée ?",                                    ans:"3 h"},
-  {cat:"Conversion",       q:"Une émission dure <b>1 800 secondes</b>.<br>Exprime cette durée en minutes.",                                                    ans:"30 min"},
-  {cat:"Calcul de durée",  q:"Léa entre à la médiathèque à <b>14 h 10</b> et en repart à <b>14 h 55</b>.<br>Combien de temps est-elle restée ?",              ans:"45 min"},
-  {cat:"Conversion",       q:"Un fichier prend <b>3 600 secondes</b> à télécharger.<br>Exprime cette durée en heures.",                                        ans:"1 h"},
-  {cat:"Calcul de durée",  q:"Un car part à <b>8 h 30</b> et arrive à <b>9 h 45</b>.<br>Combien de temps a duré le trajet ?",                                 ans:"1 h 15 min"},
-  {cat:"Calcul de durée",  q:"Véronique part à <b>14 h 32</b> et arrive à <b>15 h 21</b>.<br>Quelle est la durée de son trajet ?",                            ans:"49 min"},
-  {cat:"Calcul de durée",  q:"Un concert commence à <b>20 h 15</b> et se termine à <b>22 h 45</b>.<br>Quelle est sa durée ?",                                 ans:"2 h 30 min"},
-  {cat:"Conversion",       q:"Un entraînement dure <b>5 400 secondes</b>.<br>Exprime cette durée en heures et minutes.",                                       ans:"1 h 30 min"},
-  {cat:"Calcul de durée",  q:"Un voyage débute à <b>8 h 00</b> et se termine à <b>11 h 45</b>.<br>Combien de temps a-t-il duré ?",                            ans:"3 h 45 min"},
-  {cat:"Conversion",       q:"Un film dure <b>150 minutes</b>.<br>Exprime cette durée en heures et minutes.",                                                  ans:"2 h 30 min"},
-  {cat:"Calcul de durée",  q:"Un match commence à <b>15 h 08</b> et se termine à <b>15 h 57</b>.<br>Quelle est sa durée ?",                                   ans:"49 min"},
-  {cat:"Conversion",       q:"Une randonnée dure <b>75 minutes</b>.<br>Exprime cette durée en heures et minutes.",                                             ans:"1 h 15 min"},
-  {cat:"Calcul de durée",  q:"Inès commence à lire à <b>16 h 45</b> et s'arrête à <b>18 h 45</b>.<br>Combien de temps a-t-elle lu ?",                        ans:"2 h"},
-  {cat:"Conversion",       q:"Un minuteur est réglé sur <b>2 minutes</b>.<br>Exprime cette durée en secondes.",                                                ans:"120 s"},
-  {cat:"Calcul de durée",  q:"Un spectacle commence à <b>19 h 46</b> et se termine à <b>21 h 10</b>.<br>Quelle est sa durée en minutes ?",                    ans:"84 min"},
-  {cat:"Conversion",       q:"Une compétition dure <b>1 h 30 min</b>.<br>Exprime cette durée en secondes.",                                                    ans:"5 400 s"},
-  {cat:"Conversion",       q:"Un film dure <b>1 heure et 24 minutes</b>.<br>Exprime cette durée en minutes.",                                                  ans:"84 min"},
-  {cat:"Conversion",       q:"Un championnat se dispute sur <b>3 heures</b>.<br>Exprime cette durée en minutes.",                                              ans:"180 min"},
-  {cat:"Calcul de durée",  q:"Un atelier débute à <b>14 h 15</b> et se termine à <b>17 h 15</b>.<br>Combien de temps dure-t-il ?",                            ans:"3 h"},
-  {cat:"Conversion",       q:"Une chanson dure <b>240 secondes</b>.<br>Exprime cette durée en minutes.",                                                       ans:"4 min"},
-  {cat:"Conversion",       q:"La durée réglementaire d'un match de football est <b>1 h 30 min</b>.<br>Exprime en minutes.",                                    ans:"90 min"},
-  {cat:"Conversion",       q:"Un séjour dure <b>48 heures</b>.<br>Exprime cette durée en jours.",                                                              ans:"2 j"},
-  {cat:"Calcul de durée",  q:"Samir arrive à la bibliothèque à <b>9 h 20</b> et repart à <b>12 h 20</b>.<br>Combien de temps est-il resté ?",                 ans:"3 h"},
-];
+/* ---------- construction ---------- */
+const app = $('#pxApp');
+app.innerHTML =
+  '<section><div class="pxb-wrap"><div class="pxb" id="pxb" aria-label="Grille à colorier"></div></div>' +
+  '<div class="pxprog" id="pxprog"></div><div class="pxbar"><i id="pxbar"></i></div>' +
+  '<div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>' +
+  '<button class="pxbtn" id="bRappel">📘 Rappel de cours</button>' +
+  '<button class="pxbtn" id="bCorr">Correction</button>' +
+  '<button class="pxbtn warn" id="bRaz">Tout effacer</button></div></section>' +
+  '<aside class="pxa" id="pxa"><div class="pxa-empty"><span class="big">👆</span>Touche une ' + W.case +
+  ' de la grille pour voir son calcul.<br>Trouve le résultat, repère son motif dans le code, puis ' +
+  W.verbe.toLowerCase() + ' la ' + W.case + ' toi-même.</div></aside>' +
+  '<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>';
 
-// ENTRIES : bonne réponse (rm=0) + 2 distracteurs (rm=1 = inversé, rm=null = texte différent)
-// Pour N&B : rm=0 = motif correct, rm=1 = motif inversé, pas de rm=2
-const ENTRIES=[
-  // rm:0 = motif correct (noir), rm:1 = motif inversé (blanc) pour les mauvais choix
-  {ti:0, v:"15 min",    ans:true, rm:0},{ti:0, v:"10 min",    ans:false,rm:1},{ti:0, v:"20 min",    ans:false,rm:1},
-  {ti:1, v:"20 min",    ans:true, rm:0},{ti:1, v:"15 min",    ans:false,rm:1},{ti:1, v:"30 min",    ans:false,rm:1},
-  {ti:2, v:"3 h",       ans:true, rm:0},{ti:2, v:"2 h",       ans:false,rm:1},{ti:2, v:"4 h",       ans:false,rm:1},
-  {ti:3, v:"30 min",    ans:true, rm:0},{ti:3, v:"20 min",    ans:false,rm:1},{ti:3, v:"45 min",    ans:false,rm:1},
-  {ti:4, v:"45 min",    ans:true, rm:0},{ti:4, v:"30 min",    ans:false,rm:1},{ti:4, v:"1 h",       ans:false,rm:1},
-  {ti:5, v:"1 h",       ans:true, rm:0},{ti:5, v:"30 min",    ans:false,rm:1},{ti:5, v:"2 h",       ans:false,rm:1},
-  {ti:6, v:"1 h 15 min",ans:true, rm:0},{ti:6, v:"1 h 30 min",ans:false,rm:1},{ti:6, v:"45 min",   ans:false,rm:1},
-  {ti:7, v:"49 min",    ans:true, rm:0},{ti:7, v:"1 h",       ans:false,rm:1},{ti:7, v:"45 min",    ans:false,rm:1},
-  {ti:8, v:"2 h 30 min",ans:true, rm:0},{ti:8, v:"2 h",       ans:false,rm:1},{ti:8, v:"3 h",       ans:false,rm:1},
-  {ti:9, v:"1 h 30 min",ans:true, rm:0},{ti:9, v:"1 h 15 min",ans:false,rm:1},{ti:9, v:"2 h",       ans:false,rm:1},
-  {ti:10,v:"3 h 45 min",ans:true, rm:0},{ti:10,v:"4 h",       ans:false,rm:1},{ti:10,v:"3 h",       ans:false,rm:1},
-  {ti:11,v:"2 h 30 min",ans:true, rm:0},{ti:11,v:"2 h",       ans:false,rm:1},{ti:11,v:"3 h",       ans:false,rm:1},
-  {ti:12,v:"49 min",    ans:true, rm:0},{ti:12,v:"1 h",       ans:false,rm:1},{ti:12,v:"45 min",    ans:false,rm:1},
-  {ti:13,v:"1 h 15 min",ans:true, rm:0},{ti:13,v:"1 h",       ans:false,rm:1},{ti:13,v:"1 h 30 min",ans:false,rm:1},
-  {ti:14,v:"2 h",       ans:true, rm:0},{ti:14,v:"1 h 30 min",ans:false,rm:1},{ti:14,v:"2 h 30 min",ans:false,rm:1},
-  {ti:15,v:"120 s",     ans:true, rm:0},{ti:15,v:"60 s",      ans:false,rm:1},{ti:15,v:"180 s",     ans:false,rm:1},
-  {ti:16,v:"84 min",    ans:true, rm:0},{ti:16,v:"90 min",    ans:false,rm:1},{ti:16,v:"80 min",    ans:false,rm:1},
-  {ti:17,v:"5 400 s",   ans:true, rm:0},{ti:17,v:"3 600 s",   ans:false,rm:1},{ti:17,v:"7 200 s",   ans:false,rm:1},
-  {ti:18,v:"84 min",    ans:true, rm:0},{ti:18,v:"80 min",    ans:false,rm:1},{ti:18,v:"90 min",    ans:false,rm:1},
-  {ti:19,v:"180 min",   ans:true, rm:0},{ti:19,v:"120 min",   ans:false,rm:1},{ti:19,v:"240 min",   ans:false,rm:1},
-  {ti:20,v:"3 h",       ans:true, rm:0},{ti:20,v:"2 h",       ans:false,rm:1},{ti:20,v:"4 h",       ans:false,rm:1},
-  {ti:21,v:"4 min",     ans:true, rm:0},{ti:21,v:"3 min",     ans:false,rm:1},{ti:21,v:"5 min",     ans:false,rm:1},
-  {ti:22,v:"90 min",    ans:true, rm:0},{ti:22,v:"60 min",    ans:false,rm:1},{ti:22,v:"120 min",   ans:false,rm:1},
-  {ti:23,v:"2 j",       ans:true, rm:0},{ti:23,v:"1 j",       ans:false,rm:1},{ti:23,v:"3 j",       ans:false,rm:1},
-  {ti:24,v:"3 h",       ans:true, rm:0},{ti:24,v:"2 h",       ans:false,rm:1},{ti:24,v:"4 h",       ans:false,rm:1},
-];
+const board = $('#pxb');
+for (let t = 0; t < 25; t++) {
+  const tile = el('div', 'pxt'); tile.dataset.t = t; tile.id = 'pxt' + t;
+  tile.appendChild(el('span', 'num', String(t+1)));
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; tile.appendChild(c); }
+  board.appendChild(tile);
+}
+function drawTile(t){
+  const cells = document.querySelectorAll('#pxt' + t + ' .pxc');
+  cells.forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+  if (t === sel) document.querySelectorAll('#loupe .pxc').forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+}
+for (let t = 0; t < 25; t++) drawTile(t);
+const motif = pat => '<span class="mot" aria-hidden="true">' + pat.map(c => '<i style="--c:' + HEX(c) + '"></i>').join('') + '</span>';
 
-const NP=9;
-let G=Array.from({length:25},()=>Array(NP).fill(0));
-let sel=-1,selColor=1;
-
-function buildPalette(){
-  const pal=document.getElementById('palette');
-  pal.innerHTML='<span class="pal-label">Couleur :</span>';
-  ['Blanc','Noir'].forEach((lbl,c)=>{
-    const btn=document.createElement('button');
-    btn.className='pal-btn'+(c===selColor?' sel-pal':'');
-    btn.dataset.c=c; btn.title=lbl;
-    btn.addEventListener('click',()=>{selColor=c;document.querySelectorAll('.pal-btn').forEach(b=>b.classList.toggle('sel-pal',+b.dataset.c===c));});
-    pal.appendChild(btn);
+/* ---------- atelier (panneau de la case) ---------- */
+function selectTile(t, scroll){
+  sel = t;
+  document.querySelectorAll('.pxt').forEach(e => e.classList.toggle('sel', +e.dataset.t === t));
+  const tu = D.tuiles[t], a = $('#pxa');
+  a.innerHTML =
+    '<div class="pxa-top"><button class="pxnav" id="pPrev" aria-label="Case précédente">‹</button>' +
+    '<span class="tag">' + W.case.charAt(0).toUpperCase() + W.case.slice(1) + ' n° ' + (t+1) + '</span>' +
+    '<button class="pxnav" id="pNext" aria-label="Case suivante">›</button></div>' +
+    '<div class="pxq">' + tu.q + '</div>' +
+    '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
+    '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
+    '<div class="paint" id="ppaint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div class="model" id="pmodel"></div>' +
+    '<div class="pctl"><div class="pal" id="ppal"></div>' +
+    '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
+    '<button class="tool" data-tool="seau">🪣 Seau</button>' +
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div></div></div>';
+  const cards = $('#pcards');
+  CH[t].forEach((ch, i) => {
+    const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
+    b.dataset.i = i;
+    if (picked[t] === i) b.classList.add(ch.k === 0 ? 'good' : 'bad');
+    b.addEventListener('click', () => pick(t, i));
+    cards.appendChild(b);
   });
+  const lp = $('#loupe');
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; c.dataset.loupe = '1'; lp.appendChild(c); }
+  const pal = $('#ppal');
+  D.palette.forEach((pc, c) => {
+    const b = el('button', 'sw' + (c === color ? ' on' : ''), '<i style="--c:' + pc.hex + '"></i>' + pc.nom);
+    b.dataset.c = c; b.setAttribute('aria-label', 'Couleur ' + pc.nom);
+    b.addEventListener('click', () => { color = c; if (tool === 'gomme') setTool('pinceau'); pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.c === c)); });
+    pal.appendChild(b);
+  });
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  setTool(tool);
+  $('#pPrev').addEventListener('click', () => selectTile((t + 24) % 25, false));
+  $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
+  drawTile(t); showModel(t);
+  if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
+  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  if (scroll && innerWidth <= 860) {
+    const r = a.getBoundingClientRect();
+    if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+  }
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setTool(x){ tool = x; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === x)); }
+function showModel(t){
+  const m = $('#pmodel'); if (!m) return;
+  const i = picked[t];
+  if (i >= 0 && CH[t][i].k === 0) {
+    const n = G[t].filter((v, p) => v === T[t][p]).length;
+    m.innerHTML = motif(T[t]) + '<span>Motif de <b>' + CH[t][i].v + '</b> à reproduire<br><b>' + n + '/9</b> pixels comme le modèle</span>';
+  } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
+}
+function say(cls, title, body){
+  const f = $('#pfb'); if (!f) return;
+  f.className = 'pxfb show ' + cls;
+  f.innerHTML = '<div class="t">' + title + '</div>' + (body || '');
+}
+function feedback(t, ch, fresh){
+  const tu = D.tuiles[t];
+  if (ch.k === 0) {
+    say('ok', '✓ Bon calcul : ' + ch.v,
+      (same(G[t], T[t]) ? '<div>' + cap(W.case) + ' coloriée correctement. Bravo !</div>' : '<div>' + W.verbe + ' maintenant la ' + W.case + ' avec ce motif.</div>') +
+      '<details><summary>Voir la correction rédigée</summary><div class="corr">' + tu.corr + '</div></details>');
+  } else {
+    say('ko', '✗ ' + ch.v + ' n\'est pas le bon résultat.',
+      '<div>' + ch.why + '</div><div class="corr">' + tu.corr + '</div>');
+    if (fresh) { const f = $('#pfb'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  }
+}
+function pick(t, i){
+  picked[t] = i; touched[t] = true;
+  const ch = CH[t][i];
+  if (first[t] === null) first[t] = ch.k === 0;
+  document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
+  document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
+  feedback(t, ch, true); showModel(t); evalTile(t, false);
+  if (ch.k === 0 && innerWidth <= 860) {
+    const pz = $('#ppaint'), r = pz && pz.getBoundingClientRect();
+    if (r && (r.bottom > innerHeight || r.top < 0)) scrollTo({top: scrollY + r.top - 8, behavior: reduce ? 'auto' : 'smooth'});
+  }
 }
 
-function buildBoard(){
-  const b=document.getElementById('board');
-  for(let t=0;t<25;t++){
-    const d=document.createElement('div'); d.className='tile'; d.id='t'+t;
-    d.innerHTML='<span class="tnum">'+(t+1)+'</span>';
-    const g=document.createElement('div'); g.className='tg';
-    for(let p=0;p<NP;p++){
-      const c=document.createElement('div');
-      c.className='px'; c.dataset.c='0'; c.dataset.t=t; c.dataset.p=p;
-      c.addEventListener('click',onPxClick); g.appendChild(c);
+/* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
+function paintCell(c){
+  if (!c || !c.classList || !c.classList.contains('pxc') || c.dataset.t == null) return;
+  const t = +c.dataset.t, p = +c.dataset.p;
+  if (t !== sel) return;
+  touched[t] = true;
+  if (tool === 'seau') G[t] = Array(9).fill(color);
+  else G[t][p] = tool === 'gomme' ? 0 : color;
+  drawTile(t);
+}
+function onDown(e){
+  const c = e.target.closest('.pxc'), tile = e.target.closest('.pxt');
+  if (tile && +tile.dataset.t !== sel) { selectTile(+tile.dataset.t, true); return; }
+  if (!c) return;
+  e.preventDefault();
+  painting = true; paintCell(c);
+  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+function onMove(e){
+  if (!painting || tool === 'seau') return;
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (c && c.closest && c.closest('.pxc')) paintCell(c.closest('.pxc'));
+}
+function onUp(){ if (!painting) return; painting = false; if (sel >= 0) { evalTile(sel, true); showModel(sel); } }
+board.addEventListener('pointerdown', onDown);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#loupe')) onDown(e); });
+document.addEventListener('pointermove', onMove);
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+/* ---------- correction au fil de l'eau ---------- */
+function evalTile(t, fromPaint){
+  const tile = $('#pxt' + t);
+  tile.classList.remove('ko');
+  const ok = same(G[t], T[t]);
+  tile.classList.toggle('ok', ok && touched[t]);
+  if (fromPaint && t === sel) {
+    if (ok) {
+      if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
+      else say('ok', '✓ ' + cap(W.case) + ' réussie !', '<details><summary>Voir la correction rédigée</summary><div class="corr">' + D.tuiles[t].corr + '</div></details>');
+    } else {
+      const w = CH[t].find(ch => ch.k > 0 && same(G[t], ch.pat));
+      if (w) {
+        if (first[t] === null) first[t] = false;
+        say('ko', '✗ Tu as colorié le motif du résultat ' + w.v + '.', '<div>' + w.why + '</div><div class="corr">' + D.tuiles[t].corr + '</div>');
+      }
     }
-    d.appendChild(g);
-    d.addEventListener('click',e=>{if(e.target.classList.contains('px'))return;selectTile(t);});
-    b.appendChild(d);
   }
+  progress();
+  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
 }
-
-function onPxClick(e){const el=e.target,t=+el.dataset.t,p=+el.dataset.p;G[t][p]=selColor;el.dataset.c=selColor;syncMini(t);}
-
-function selectTile(t){
-  sel=t;
-  document.querySelectorAll('.tile').forEach(el=>el.classList.remove('sel'));
-  document.getElementById('t'+t).classList.add('sel');
-  document.getElementById('pempty').style.display='none';
-  document.getElementById('pcontent').style.display='block';
-  document.getElementById('pbadge').textContent='Tuile '+(t+1);
-  document.getElementById('pcat').textContent=P[t].cat;
-  document.getElementById('pexo').innerHTML=P[t].q;
-  buildMini(t); updateLeg(t);
-  if(window.innerWidth<=680) document.getElementById('panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+function progress(){
+  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
+  $('#pxbar').style.width = (n * 4) + '%';
 }
+progress();
 
-function buildMini(t){
-  const mg=document.getElementById('mini'); mg.innerHTML='';
-  for(let p=0;p<NP;p++){
-    const c=document.createElement('div'); c.className='mx'; c.dataset.c=G[t][p];
-    c.addEventListener('click',()=>{G[t][p]=selColor;c.dataset.c=selColor;syncBoard(t);});
-    mg.appendChild(c);
+/* ---------- fenêtres ---------- */
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(html){ dlg.innerHTML = html; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(anim){
+  let h = '<div class="big-img' + (anim && !reduce ? ' anim' : '') + '">';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++)
+    h += '<div class="pxc" data-c="' + GRID[r][c] + '" style="--c:' + HEX(GRID[r][c]) + ';animation-delay:' + ((r + c) * 45) + 'ms"></div>';
+  return h + '</div>';
+}
+function bilan(score){
+  const tried = first.filter(v => v !== null).length, good = first.filter(v => v === true).length;
+  const errs = [];
+  for (let t = 0; t < 25; t++) {
+    const okT = same(G[t], T[t]);
+    if (!okT) errs.push([t, 'à corriger']);
+    else if (first[t] === false) errs.push([t, 'calcul faux au premier essai, puis corrigé']);
   }
+  let h = '<p style="text-align:center"><b>' + score + '/25</b> ' + W.case + 's correctes';
+  if (tried) h += ' · calculs justes du premier coup : <b>' + good + '/' + tried + '</b>';
+  h += '</p>';
+  if (errs.length) h += '<details' + (score < 25 ? ' open' : '') + '><summary class="pxlab" style="cursor:pointer">À revoir (' + errs.length + ') — touche une ligne pour y aller</summary><ul class="errl">' +
+    errs.map(([t, why]) => '<li data-go="' + t + '"><b>' + cap(W.case) + ' ' + (t+1) + '</b> — ' + why + '</li>').join('') + '</ul></details>';
+  return h;
 }
-function syncBoard(t){document.querySelectorAll('#t'+t+' .tg .px').forEach((el,p)=>{el.dataset.c=G[t][p];});}
-function syncMini(t){if(sel!==t)return;document.querySelectorAll('#mini .mx').forEach((el,p)=>{el.dataset.c=G[t][p];});}
-
-function updateLeg(t){
-  const lg=document.getElementById('leg'); lg.innerHTML='';
-  const entries=ENTRIES.filter(e=>e.ti===t);
-  [...entries].sort(()=>Math.random()-.5).forEach(e=>{
-    const pat=getPattern(t,e.rm);
-    const d=document.createElement('div'); d.className='li';
-    let ph='<div class="lp">';
-    pat.forEach(v=>{ph+='<div data-c="'+v+'"></div>';});
-    ph+='</div>';
-    const span=document.createElement('span'); span.className='lf'; span.textContent=e.v;
-    d.innerHTML=ph; d.appendChild(span);
-    d.addEventListener('click',()=>{
-      G[t]=[...pat];syncBoard(t);buildMini(t);
-      document.querySelectorAll('.li').forEach(el=>el.classList.remove('hl-ok','hl-ko'));
-      d.classList.add(e.ans?'hl-ok':'hl-ko');
-    });
-    lg.appendChild(d);
-  });
+function stars(score){ const s = score === 25 ? 3 : score >= 20 ? 2 : score >= 12 ? 1 : 0; return '<div class="stars" aria-label="' + s + ' étoiles sur 3">' + '★'.repeat(s) + '<span style="opacity:.25">' + '★'.repeat(3 - s) + '</span></div>'; }
+function bindGo(){ dlg.querySelectorAll('[data-go]').forEach(li => li.addEventListener('click', () => { close(); selectTile(+li.dataset.go, true); })); }
+function reveal(win){
+  revealed = true;
+  open('<h2>' + (win ? 'Image révélée !' : 'Le dessin final') + '</h2>' + (win ? stars(25) : '') + bigImage(true) +
+       '<p class="reveal-name">C\'était ' + D.nom + ' !</p>' + (win ? bilan(25) : '') +
+       '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' + (win ? '<button class="pxbtn" id="bAgain">Recommencer</button>' : '') + '</div>');
+  const a = $('#bAgain'); if (a) a.addEventListener('click', () => { close(); raz(); });
+  bindGo();
 }
-
-function buildCorr(){
-  const cg=document.getElementById('corrG');
-  for(let r=0;r<15;r++) for(let c=0;c<15;c++){
-    const d=document.createElement('div'); d.className='cc'+GRID[r][c]; cg.appendChild(d);
-  }
-}
-
 function check(){
-  let ok=0;
-  for(let t=0;t<25;t++){
-    const el=document.getElementById('t'+t); el.classList.remove('ok','ko');
-    if(T[t].every((v,i)=>v===G[t][i])){el.classList.add('ok');ok++;}
-    else if(G[t].some(v=>v>0)){el.classList.add('ko');}
+  let score = 0;
+  for (let t = 0; t < 25; t++) {
+    const ok = same(G[t], T[t]), tile = $('#pxt' + t);
+    if (ok) score++;
+    tile.classList.toggle('ok', ok);
+    tile.classList.toggle('ko', !ok && (touched[t] || G[t].some(v => v)));
   }
-  const s=document.getElementById('score');
-  if(ok===25)s.innerHTML='🎉 <b>Bravo !</b> 25/25 tuiles correctes !';
-  else s.innerHTML='<b>'+ok+'/25</b> tuiles correctes';
+  if (score === 25) { touched = touched.map(() => true); progress(); reveal(true); return; }
+  open('<h2>Vérification</h2>' + stars(score) + bilan(score) +
+       '<p style="font-size:.88rem;color:var(--ink2);text-align:center;margin-top:8px">Les ' + W.case + 's entourées en rouge sont à reprendre.</p>' +
+       '<div class="row"><button class="pxbtn main" data-close>Continuer</button></div>');
+  bindGo();
 }
-
 function raz(){
-  G=Array.from({length:25},()=>Array(NP).fill(0));
-  document.querySelectorAll('.tg .px').forEach(el=>{el.dataset.c='0';});
-  document.querySelectorAll('.tile').forEach(el=>el.classList.remove('ok','ko','sel'));
-  document.getElementById('score').innerHTML='';
-  document.getElementById('pempty').style.display='flex';
-  document.getElementById('pcontent').style.display='none';
-  sel=-1;
+  fresh(); revealed = false;
+  for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.remove('ok', 'ko'); }
+  progress();
+  if (sel >= 0) selectTile(sel, false);
 }
-function corrTog(){
-  const b=document.getElementById('corrBox'),n=document.getElementById('bcorr');
-  if(b.classList.contains('show')){b.classList.remove('show');n.textContent='Correction';}
-  else{b.classList.add('show');n.textContent='Masquer';}
-}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + D.rappel + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher l\'image finale ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let razArmed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (razArmed) { clearTimeout(razArmed); razArmed = null; b.textContent = 'Tout effacer'; raz(); return; }
+  b.textContent = 'Sûr ? Touche encore'; razArmed = setTimeout(() => { razArmed = null; b.textContent = 'Tout effacer'; }, 3000);
+});
 
-buildBoard(); buildPalette(); buildCorr();
+/* ---------- thème clair / sombre (clé partagée mathenlarge-theme) ---------- */
+const tb = $('#themeBtn');
+if (tb) {
+  const paint = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+  tb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {}
+    paint();
+  });
+  paint();
+}
+/* accès pour les tests automatiques */
+window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
+})();
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (fin) ===== */
+
 </script>
 </body>
 </html>

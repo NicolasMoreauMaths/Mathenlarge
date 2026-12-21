@@ -17,785 +17,952 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-:root {
-  --bg:#f4f1eb; --card:#ffffff; --text:#2b2724; --mid:#5c5652; --light:#8a8380;
-  --blue:#1a6fa0; --blue-l:#e8f2fa;
-  --green:#1b7a40; --green-l:#e6f5ec;
-  --purple:#6b3fa0; --purple-l:#f1ecf8;
-  --orange:#b85c0b; --orange-l:#fef2e8;
-  --red:#c0392b; --red-l:#fceae8;
-  --gold:#b8860b; --gold-l:#fef8e8;
-  --border:#e0dbd4;
-  --ide:#1e1e2e; --ide-hdr:#181825; --ide-border:#313244;
-  --str-c:#a6e3a1; --num-c:#fab387; --cm-c:#6c7086; --bi:#f9e2af; --op-c:#89b4fa; --ide-text:#cdd6f4;
-  --shadow:0 3px 16px rgba(0,0,0,.07);
-  --radius:12px; --radius-sm:8px;
+:root{
+  --acc:#b8236f; --acc2:#8a1852;
+  --bg:#edf0f3; --panel:#ffffff; --panel2:#f6f8fa; --ink:#1c2631; --mid:#526070; --line:#d5dce3;
+  --bench:#2d3843; --bench2:#3b4855; --glass:#c9d6e2;
+  --code:#fbfcfd; --code-ink:#24303c; --gut:#9aa6b2;
+  --k:#7a3fb0; --b:#0b6aa3; --s:#a3520c; --n:#b0186a; --c:#6f7c88; --o:#3c4a58;
+  --ok:#1d7f46; --ok-l:#e3f4ea; --ko:#bd3328; --ko-l:#fbe9e7; --late:#9a6510; --late-l:#fbf1dc;
+  --shadow:0 2px 0 rgba(30,40,50,.06),0 8px 22px rgba(30,40,50,.07);
 }
-*{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;font-size:16.5px;}
-
-.header{background:linear-gradient(160deg,#001f3f 0%,#003366 40%,#0369a1 100%);color:#fff;padding:3rem 1.5rem 2.5rem;text-align:center;position:relative;overflow:hidden;}
-.header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(3,105,161,.25) 0%,transparent 55%),radial-gradient(ellipse at 80% 20%,rgba(190,24,93,.15) 0%,transparent 55%);pointer-events:none;}
-.header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#0369a1,#be185d,#059669,#7c3aed);}
-.header .chapter-badge{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.2em;opacity:.55;display:block;margin-bottom:.6rem;}
-.header h1{font-family:'Playfair Display',serif;font-size:clamp(1.6rem,4.5vw,2.6rem);font-weight:800;letter-spacing:-.01em;line-height:1.2;}
-.header .subtitle{font-size:.93rem;opacity:.55;margin-top:.5rem;}
-.header .line{width:50px;height:2px;background:rgba(255,255,255,.25);margin:.8rem auto 0;border-radius:2px;}
-.header-pills{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;}
-.header-pill{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:.25rem .8rem;border-radius:50px;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.75);}
-
-.progress-bar-wrap{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:.7rem 1.5rem;position:sticky;top:0;z-index:100;}
-.progress-label{font-size:.75rem;font-weight:600;color:var(--mid);margin-bottom:.4rem;display:flex;justify-content:space-between;align-items:center;}
-.progress-label span{font-weight:700;color:var(--blue);}
-.progress-track{background:#e0dbd4;border-radius:50px;height:8px;overflow:hidden;}
-.progress-fill{height:100%;background:linear-gradient(90deg,#0369a1,#be185d);border-radius:50px;transition:width .6s cubic-bezier(.4,0,.2,1);width:0%;}
-.progress-dots{display:flex;justify-content:center;gap:.5rem;margin-top:.5rem;}
-.pdot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s;}
-.pdot.done{background:var(--green);}
-
-.container{max-width:820px;margin:0 auto;padding:2rem 1.2rem 5rem;}
-.palier{margin-bottom:3.5rem;animation:fadeUp .5s ease both;}
-@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
-.palier-header{display:flex;align-items:center;gap:.8rem;margin-bottom:.4rem;}
-.palier-num{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:800;font-size:1rem;flex-shrink:0;}
-.palier-titre{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;flex:1;}
-.palier-titre::after{content:'';display:block;height:2px;background:linear-gradient(90deg,currentColor,transparent);border-radius:2px;margin-top:.2rem;opacity:.25;}
-.palier-niveau{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;padding:.2rem .7rem;border-radius:50px;margin-bottom:1.1rem;display:inline-block;}
-.palier-niveau.guide{background:var(--blue-l);color:var(--blue);}
-.palier-niveau.semi{background:var(--orange-l);color:var(--orange);}
-.palier-niveau.auto{background:var(--purple-l);color:var(--purple);}
-
-.ctx-band{border-radius:var(--radius);padding:1rem 1.3rem;margin-bottom:1.2rem;display:flex;align-items:flex-start;gap:.9rem;border:1px solid;}
-.ctx-band.blue{background:var(--blue-l);border-color:#aacfe8;}
-.ctx-band.orange{background:var(--orange-l);border-color:#e8c49a;}
-.ctx-band.purple{background:var(--purple-l);border-color:#c9b0e8;}
-.ctx-icon{font-size:1.6rem;flex-shrink:0;line-height:1;}
-.ctx-text{font-size:.93rem;line-height:1.65;}
-.ctx-text strong{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.2rem;opacity:.7;}
-
-.block{background:var(--card);border-radius:var(--radius);padding:1.2rem 1.4rem;margin:.9rem 0;box-shadow:var(--shadow);border-left:5px solid;}
-.block.info{border-left-color:var(--blue);}
-.block.warn{border-left-color:var(--orange);}
-.block-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.5rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;}
-.block.info .block-tag{color:var(--blue);background:var(--blue-l);}
-.block.warn .block-tag{color:var(--orange);background:var(--orange-l);}
-
-.code-window{background:var(--ide);border-radius:var(--radius);overflow:hidden;margin:.8rem 0;box-shadow:0 6px 24px rgba(0,0,0,.22);border:1px solid var(--ide-border);}
-.code-header{background:var(--ide-hdr);padding:.5rem 1rem;display:flex;align-items:center;gap:.6rem;border-bottom:1px solid var(--ide-border);}
-.dots{display:flex;gap:.4rem;}
-.dot{width:11px;height:11px;border-radius:50%;}
-.dot.r{background:#f38ba8;}.dot.y{background:#f9e2af;}.dot.g{background:#a6e3a1;}
-.file-name{font-size:.76rem;font-weight:600;color:#6c7086;flex:1;text-align:center;}
-.code-window pre{margin:0;padding:.9rem 1.2rem;overflow-x:auto;}
-.code-window pre code{font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;line-height:1.9;color:var(--ide-text);background:none;white-space:pre;}
-.bi{color:var(--bi);} .str{color:var(--str-c);} .nc{color:var(--num-c);} .cm{color:var(--cm-c);font-style:italic;} .op{color:var(--op-c);} .kw{color:#cba6f7;font-weight:600;}
-.bug{background:rgba(243,139,168,.18);border-bottom:2px solid #f38ba8;border-radius:3px;color:#f38ba8;padding:0 .15rem;}
-
-.exo-inter{background:linear-gradient(135deg,#f0f7ff,#e8f2fa);border:1.5px solid #b8d9f0;border-radius:var(--radius);padding:1.4rem 1.5rem;margin:1.2rem 0;position:relative;}
-.exo-inter.semi{background:linear-gradient(135deg,#fff8f0,#fef2e8);border-color:#e8c49a;}
-.exo-inter.auto{background:linear-gradient(135deg,#f5f0ff,#f1ecf8);border-color:#c9b0e8;}
-.exo-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:.7rem;display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:4px;color:var(--blue);background:rgba(26,111,160,.1);}
-.exo-tag.semi{color:var(--orange);background:rgba(184,92,11,.1);}
-.exo-tag.auto{color:var(--purple);background:rgba(107,63,160,.1);}
-.exo-prompt{margin-bottom:.9rem;line-height:1.8;}
-.exo-score{position:absolute;top:1rem;right:1rem;font-size:.95rem;color:var(--gold);}
-
-.code-fill{background:var(--ide);border-radius:var(--radius);overflow:hidden;margin:.6rem 0;box-shadow:0 4px 16px rgba(0,0,0,.2);border:1px solid var(--ide-border);}
-.code-fill pre{margin:0;padding:.9rem 1.2rem;font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;line-height:2.1;color:var(--ide-text);white-space:pre-wrap;}
-.fill-input{display:inline-block;font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;border:none;border-bottom:2px solid var(--op-c);background:rgba(137,180,250,.12);color:#89b4fa;outline:none;padding:.1rem .4rem;border-radius:4px 4px 0 0;min-width:44px;transition:border-color .25s,background .25s;vertical-align:baseline;}
-.fill-input:focus{border-bottom-color:#cba6f7;background:rgba(203,166,247,.15);}
-.fill-input.correct{border-bottom-color:var(--str-c);background:rgba(166,227,161,.15);color:var(--str-c);}
-.fill-input.wrong{border-bottom-color:#f38ba8;background:rgba(243,139,168,.12);color:#f38ba8;animation:shake .35s ease;}
-@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
-
-.free-zone{background:var(--ide);border-radius:var(--radius);border:1px solid var(--ide-border);margin:.6rem 0;}
-.free-zone textarea{width:100%;background:transparent;border:none;color:var(--ide-text);font-family:'DM Mono','Fira Code',monospace;font-size:.9rem;line-height:1.9;padding:.9rem 1.2rem;resize:vertical;min-height:150px;outline:none;box-sizing:border-box;}
-.free-zone textarea::placeholder{color:#45475a;}
-
-.btn-check{font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:700;padding:.5rem 1.3rem;border:none;border-radius:50px;background:var(--blue);color:#fff;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem;margin-top:.7rem;}
-.btn-check:hover{background:#155c87;transform:translateY(-1px);box-shadow:0 4px 14px rgba(26,111,160,.3);}
-.btn-check:disabled{background:#b0c8da;cursor:default;transform:none;box-shadow:none;}
-.btn-check.orange{background:var(--orange);}
-.btn-check.orange:hover{background:#96480a;}
-.btn-check.purple{background:var(--purple);}
-.btn-check.purple:hover{background:#562f85;}
-
-.feedback{margin-top:.65rem;padding:.7rem 1.1rem;border-radius:var(--radius-sm);font-size:.93rem;font-weight:600;display:none;align-items:flex-start;gap:.5rem;line-height:1.6;}
-.feedback.show{display:flex;}
-.feedback.ok{background:var(--green-l);color:var(--green);border-left:4px solid var(--green);}
-.feedback.ko{background:var(--red-l);color:var(--red);border-left:4px solid var(--red);}
-
-.hint-btn{font-size:.8rem;font-weight:600;color:var(--mid);background:none;border:1px solid var(--border);border-radius:50px;padding:.3rem .8rem;cursor:pointer;transition:all .2s;margin-left:.5rem;}
-.hint-btn:hover{border-color:var(--orange);color:var(--orange);}
-.hint-box{display:none;margin-top:.6rem;padding:.65rem .95rem;background:var(--orange-l);border-left:4px solid var(--orange);border-radius:var(--radius-sm);font-size:.9rem;color:var(--orange);line-height:1.6;}
-.hint-box.show{display:block;}
-
-.exercise-console{margin-top:.8rem;background:var(--ide);border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--ide-border);max-height:0;transition:max-height .5s cubic-bezier(.4,0,.2,1);}
-.exercise-console.open{max-height:400px;}
-.con-header{background:var(--ide-hdr);padding:.4rem .9rem;display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--ide-border);}
-.con-dots{display:flex;gap:.35rem;}
-.con-dot{width:9px;height:9px;border-radius:50%;}
-.con-dot.r{background:#f38ba8;}.con-dot.y{background:#f9e2af;}.con-dot.g{background:#a6e3a1;}
-.con-title{font-size:.72rem;font-weight:600;color:#6c7086;flex:1;text-align:center;}
-.con-body{padding:.7rem 1.1rem;font-family:'DM Mono','Fira Code',monospace;font-size:.84rem;line-height:1.9;max-height:300px;overflow-y:auto;}
-.con-line{display:flex;gap:.6rem;}
-.con-sym{color:#6c7086;flex-shrink:0;width:2.4em;font-weight:600;}
-.con-txt.out{color:var(--str-c);}
-.con-txt.err{color:#f38ba8;}
-.con-txt.info{color:var(--bi);}
-
-.qcm-options{display:flex;flex-direction:column;gap:.5rem;margin-top:.8rem;}
-.qcm-opt{background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:.75rem 1.1rem;cursor:pointer;transition:all .2s;font-size:.95rem;display:flex;align-items:flex-start;gap:.7rem;line-height:1.5;}
-.qcm-opt:hover{border-color:var(--blue);background:var(--blue-l);}
-.qcm-opt.correct{border-color:var(--green);background:var(--green-l);pointer-events:none;}
-.qcm-opt.wrong{border-color:var(--red);background:var(--red-l);pointer-events:none;}
-.qcm-opt.grise{pointer-events:none;opacity:.55;}
-.opt-letter{font-weight:800;font-size:.85rem;flex-shrink:0;min-width:1.4em;color:var(--blue);}
-.qcm-opt.correct .opt-letter{color:var(--green);}
-.qcm-opt.wrong .opt-letter{color:var(--red);}
-.qcm-expl{display:none;margin-top:.7rem;padding:.85rem 1.1rem;background:var(--purple-l);border-left:4px solid var(--purple);border-radius:var(--radius-sm);font-size:.92rem;line-height:1.65;}
-.qcm-expl.show{display:block;}
-
-.corr-btn{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;padding:.4rem .95rem;border:1.5px solid #e8c84a;border-radius:50px;background:var(--gold-l);color:var(--gold);cursor:pointer;transition:all .22s;display:inline-flex;align-items:center;gap:.35rem;margin-top:.9rem;}
-.corr-btn:hover{background:#fdf2c5;}
-.corr-btn .chev{font-size:.6rem;transition:transform .3s;}
-.corr-btn.open .chev{transform:rotate(90deg);}
-.corr-body{max-height:0;overflow:hidden;transition:max-height .6s cubic-bezier(.4,0,.2,1),opacity .35s;opacity:0;margin-top:.7rem;}
-.corr-body.show{max-height:700px;opacity:1;}
-
-.score-final{background:linear-gradient(135deg,var(--ide-hdr),var(--ide));border-radius:var(--radius);padding:1.5rem 2rem;text-align:center;color:#fff;margin:2rem 0;}
-.score-num{font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:800;color:#a6e3a1;}
-.score-label{font-size:.9rem;opacity:.65;margin-top:.2rem;}
-.score-msg{margin-top:.8rem;font-size:1rem;font-weight:600;color:#f9e2af;}
-hr.sep{border:none;border-top:1.5px dashed var(--border);margin:1.5rem 0;}
-
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:#0369a1;color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform .2s;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);}
-
-@media(max-width:600px){body{font-size:14px;}.container{padding:0 10px;}.palier-titre{font-size:1.15rem;}.code-window pre code,.code-fill pre,.free-zone textarea{font-size:.82rem;}}
-.code-window,.exercise-console,.code-fill{overflow-x:auto;}
-.block,.ctx-band{overflow-wrap:break-word;word-break:break-word;}
-
-/* ===== RESPONSIVE RENFORCÉ ===== */
-@media(max-width:900px){
-  .container { max-width:100%; padding-left:1rem; padding-right:1rem; }
+[data-theme="dark"]{
+  --acc:#ff7ab6; --acc2:#ffa3cc;
+  --bg:#0f151b; --panel:#17202a; --panel2:#1d2833; --ink:#e4ebf2; --mid:#9fb0c0; --line:#2b3947;
+  --bench:#0a0f14; --bench2:#1f2a35; --glass:#3a4b5c;
+  --code:#121a22; --code-ink:#dbe4ec; --gut:#5d6d7c;
+  --k:#c79bff; --b:#6cc4ff; --s:#ffb974; --n:#ff8fc8; --c:#7f8e9c; --o:#b9c6d2;
+  --ok:#5fd08f; --ok-l:#16301f; --ko:#ff8b80; --ko-l:#3a1a17; --late:#f0c062; --late-l:#33280f;
+  --shadow:0 2px 0 rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.3);
 }
-@media(max-width:768px){
-  body { font-size: 15px; }
-  .container { padding: 0 .75rem; }
-  .header { padding: 1.8rem 1rem 1.5rem; }
-  h1 { font-size: clamp(1.3rem, 4vw, 1.8rem); }
-  .palier-titre { font-size: 1.1rem; }
-  .code-window pre code, .code-fill pre, .free-zone textarea { font-size: .82rem; }
-  .block { padding: 1rem 1.1rem; }
-  .score-num { font-size: 2.2rem; }
-  .btn-row { flex-wrap: wrap; }
-  .progress-bar-wrap { padding: 0 .75rem; }
-}
-@media(max-width:480px){
-  body { font-size: 14.5px; }
-  .container { padding: 0 .5rem; }
-  .header { padding: 1.4rem .8rem 1.2rem; }
-  h1 { font-size: 1.2rem; }
-  .palier-titre { font-size: 1rem; }
-  .code-window pre code, .code-fill pre, .free-zone textarea { font-size: .78rem; }
-  .score-num { font-size: 1.9rem; }
-  .header-pills { flex-wrap: wrap; gap: .35rem; }
-}
-@media(max-width:360px){
-  body { font-size: 13.5px; }
-  .container { padding: 0 .35rem; }
-}
-svg[viewBox] { max-width:100%; height:auto; }
-table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
-.katex-display,.katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-.code-window, .exercise-console { overflow-x:auto; }
-.block, .ctx-band, .score-final { overflow-wrap:break-word; word-break:break-word; }
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px;
+  background-image:radial-gradient(ellipse at 50% -10%,color-mix(in srgb,var(--acc) 12%,transparent),transparent 60%);
+  background-attachment:fixed;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+code,.mono,.lines,.slot,textarea.ed,.out,.opt pre,.keys button{font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em}
+p code,li code,.fb code,.note code,.hint code{background:color-mix(in srgb,var(--acc) 10%,var(--panel2));padding:.05em .35em;border-radius:5px;white-space:nowrap}
 
+/* ---------- Barre du haut ---------- */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:10px;
+  padding:10px max(14px,env(safe-area-inset-left)) 10px max(14px,env(safe-area-inset-right));
+  background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:3px solid var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;flex:none;
+  background:var(--panel);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:.92rem;transition:transform .15s,background .2s}
+.pill:hover{transform:translateY(-1px);background:var(--panel2)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.ttl{flex:1;min-width:0;text-align:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl small{display:block;font-family:'IBM Plex Sans';font-weight:500;font-size:.7rem;color:var(--mid);letter-spacing:.08em;text-transform:uppercase}
+main{max-width:820px;margin:0 auto;padding:20px 14px 70px}
+
+/* ---------- Fioles ---------- */
+.fiole{display:inline-flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.fiole svg{display:block;overflow:visible}
+.fiole .glass{fill:color-mix(in srgb,var(--panel) 70%,transparent);stroke:var(--glass);stroke-width:2.2}
+.fiole .liq{fill:var(--acc);transition:y .8s cubic-bezier(.3,.8,.3,1),height .8s cubic-bezier(.3,.8,.3,1)}
+.fiole.late .liq{fill:var(--late)}
+.fiole.ko .liq{fill:var(--ko)}
+.fiole .shine{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:2;stroke-linecap:round}
+.fiole .num{font-family:'Space Grotesk';font-weight:700;font-size:.78rem;color:var(--mid)}
+.fiole.cur .num{color:var(--acc)}
+.fiole .bub{fill:#fff;opacity:0}
+.fiole.fill .bub{animation:bub 1.4s ease-out 1}
+.fiole.fill .bub:nth-of-type(2){animation-delay:.35s}
+@keyframes bub{0%{opacity:.8;transform:translateY(0)}100%{opacity:0;transform:translateY(-22px)}}
+
+/* ---------- Accueil ---------- */
+.hero{background:var(--panel);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--line)}
+.hero-top{padding:22px 20px 8px;position:relative;background:radial-gradient(circle at 96% 10%,color-mix(in srgb,var(--acc) 16%,transparent) 0 70px,transparent 71px),radial-gradient(circle at 88% 38%,color-mix(in srgb,var(--acc) 10%,transparent) 0 22px,transparent 23px)}
+.kicker{display:inline-block;font-family:'Space Grotesk';font-weight:700;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);
+  border:1.5px solid var(--acc);border-radius:6px;padding:2px 8px;margin-bottom:10px}
+.hero h1{font-family:'Space Grotesk';font-size:clamp(1.45rem,4.6vw,2.15rem);line-height:1.15;letter-spacing:-.01em}
+.hero .sub{color:var(--mid);margin-top:6px;font-size:.98rem}
+.bench{margin-top:14px;padding:16px 10px 0;background:linear-gradient(var(--panel2),var(--panel2));position:relative}
+.rack{display:flex;justify-content:center;align-items:flex-end;gap:4px;flex-wrap:nowrap;position:relative;z-index:1}
+.rack-grp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 6px;flex:0 1 auto;min-width:0}
+.rack-grp .fl{display:flex;gap:4px}
+.rack-grp .lab{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mid);white-space:nowrap}
+.rack .fiole{cursor:pointer;padding:2px;border-radius:8px}
+.rack .fiole:focus-visible{outline:2px solid var(--acc)}
+.slab{height:16px;background:linear-gradient(var(--bench2),var(--bench));border-radius:3px 3px 0 0;margin:0 -10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.12)}
+.protocol{padding:16px 20px 20px}
+.protocol h2{font-family:'Space Grotesk';font-size:1.05rem;margin-bottom:8px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line)}
+.step .dot{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:'Space Grotesk';font-weight:700;
+  background:color-mix(in srgb,var(--acc) var(--pct),var(--panel));color:var(--ink);border:2px solid var(--acc)}
+.step b{font-family:'Space Grotesk'}
+.step small{display:block;color:var(--mid);font-size:.86rem}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;font-size:.95rem;
+  background:var(--acc);color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--acc) 60%,#000);transition:transform .12s,box-shadow .12s,opacity .2s}
+[data-theme="dark"] .btn{color:#0f151b}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 60%,#000)}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.btn.soft{background:color-mix(in srgb,var(--acc) 14%,var(--panel));color:var(--ink);box-shadow:none;border:1.5px solid color-mix(in srgb,var(--acc) 40%,var(--line))}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+
+/* ---------- Vue manip ---------- */
+.railbar{display:flex;align-items:flex-end;gap:2px;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 6px 0;margin-bottom:14px;overflow:hidden}
+.railbar .grp{display:flex;gap:1px;padding:0 5px;border-right:1px dashed var(--line)}
+.railbar .grp:last-of-type{border-right:none}
+.railbar .fiole{cursor:pointer;padding:0 2px 4px}
+.railbar .fiole.cur{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:8px 8px 0 0}
+.ctx{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--acc) 7%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));
+  border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:.95rem}
+.ctx .em{font-size:1.6rem;line-height:1}
+.ctx .lvl{font-family:'Space Grotesk';font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);display:block}
+.ctx table{border-collapse:collapse;margin:8px 0 2px;font-size:.9rem;max-width:100%}
+.ctx td,.ctx th{border:1px solid var(--line);padding:3px 8px;text-align:center;background:var(--panel)}
+.ctx th{background:var(--panel2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px 16px 18px;position:relative;animation:up .35s ease both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tag{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tag .no{font-family:'Space Grotesk';font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;background:var(--acc);color:#fff;padding:3px 9px;border-radius:6px}
+[data-theme="dark"] .tag .no{color:#0f151b}
+.tag .kind{font-family:'Space Grotesk';font-weight:700;font-size:1.05rem}
+.tag .st{margin-left:auto;font-size:.82rem;font-weight:700;padding:2px 9px;border-radius:999px}
+.st.ok{background:var(--ok-l);color:var(--ok)} .st.late{background:var(--late-l);color:var(--late)} .st.ko{background:var(--ko-l);color:var(--ko)}
+.prompt{margin:4px 0 10px}
+.note{background:var(--panel2);border-left:4px solid var(--acc);border-radius:8px;padding:9px 12px;margin:8px 0 10px;font-size:.93rem}
+.note b{font-family:'Space Grotesk'}
+
+/* ---------- Code ---------- */
+.prog{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0;background:var(--code)}
+.prog .lbl{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--panel2);border-bottom:1.5px solid var(--line);font-size:.78rem;font-weight:600;color:var(--mid)}
+.prog .lbl::before{content:'';width:10px;height:10px;border-radius:3px;background:var(--acc);flex:none}
+.prog .lbl .bugs{margin-left:auto;color:var(--ko);font-weight:700}
+.lines{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.86rem;line-height:1.85;color:var(--code-ink);padding:8px 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ln{display:flex;white-space:pre;min-width:max-content;padding-right:12px}
+.ln .g{flex:none;width:2.6em;text-align:right;padding-right:.9em;color:var(--gut);user-select:none;-webkit-user-select:none}
+.ln.err{background:var(--ko-l)}
+.ln.err .g{color:var(--ko);font-weight:700}
+.t-k{color:var(--k);font-weight:600}.t-b{color:var(--b)}.t-s{color:var(--s)}.t-n{color:var(--n)}.t-c{color:var(--c);font-style:italic}.t-o{color:var(--o)}
+.bug{background:var(--ko-l);border-bottom:2px solid var(--ko);border-radius:3px;padding:0 2px}
+.slot{font:inherit;font-family:'JetBrains Mono',monospace;font-size:.86rem;line-height:1.3;color:var(--acc);font-weight:600;background:color-mix(in srgb,var(--acc) 9%,var(--panel));
+  border:1.5px dashed var(--acc);border-radius:6px;padding:1px 5px;min-width:3.2ch;width:4ch;text-align:center;outline:none;vertical-align:baseline}
+.slot:focus{border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.slot.right{border:1.5px solid var(--ok);color:var(--ok);background:var(--ok-l)}
+.slot.wrong{border:1.5px solid var(--ko);color:var(--ko);background:var(--ko-l);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.fixes{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.fix{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.fix .bl{font-family:'Space Grotesk';font-weight:700;font-size:.85rem;color:var(--ko);flex:none}
+.fix .prog{margin:0;flex:1 1 230px;min-width:0}
+.fix .prog .lines{padding:4px 0}
+.fix small{color:var(--mid);font-size:.82rem}
+textarea.ed{display:block;width:100%;min-height:190px;border:none;outline:none;resize:vertical;background:var(--code);color:var(--code-ink);
+  font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.88rem;line-height:1.7;padding:10px 12px;tab-size:4;white-space:pre;overflow-x:auto}
+textarea.ed::placeholder{color:var(--gut)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.keys button{min-width:40px;height:36px;padding:0 9px;border-radius:9px;background:var(--panel2);border:1.5px solid var(--line);font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.9rem}
+.keys button:active{background:color-mix(in srgb,var(--acc) 20%,var(--panel2))}
+.keys .lbk{font-size:.75rem;color:var(--mid);align-self:center;margin-right:2px}
+
+/* ---------- QCM ---------- */
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);font-size:.95rem;line-height:1.45;transition:border-color .2s,background .2s}
+.opt:hover:not(:disabled){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 6%,var(--panel))}
+.opt .L{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-family:'Space Grotesk';font-weight:700;background:var(--panel2);border:1.5px solid var(--line)}
+.opt .body{flex:1;min-width:0}
+.opt pre{font-family:'JetBrains Mono',monospace;font-size:.8rem;line-height:1.6;white-space:pre;overflow-x:auto;margin-top:2px;color:var(--code-ink)}
+.opt.right{border-color:var(--ok);background:var(--ok-l)} .opt.right .L{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.wrong{border-color:var(--ko);background:var(--ko-l)} .opt.wrong .L{background:var(--ko);color:#fff;border-color:var(--ko)}
+.opt:disabled{cursor:default}
+.opt.dim{opacity:.55}
+.opt .runo{margin-top:6px}
+
+/* ---------- Feedback, relevé ---------- */
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.fb{margin-top:12px;padding:10px 13px;border-radius:10px;font-size:.94rem;border-left:4px solid}
+.fb.ok{background:var(--ok-l);border-color:var(--ok)} .fb.ko{background:var(--ko-l);border-color:var(--ko)} .fb.late{background:var(--late-l);border-color:var(--late)}
+.fb.info{background:var(--panel2);border-color:var(--acc)}
+.fb ul{margin:4px 0 0 18px}
+.hint,.corr{margin-top:10px;padding:10px 13px;border-radius:10px;background:var(--late-l);border:1px dashed var(--late);font-size:.92rem}
+.corr{background:var(--panel2);border-color:var(--acc)}
+.corr .prog{margin:6px 0}
+.readout svg.plot{border-top:none}
+.readout .pw{border-top:1.5px dashed var(--line);background:var(--panel)}
+.readout{margin-top:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);overflow:hidden}
+.readout .hd{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:.78rem;font-weight:700;color:var(--mid);border-bottom:1.5px solid var(--line);letter-spacing:.04em;text-transform:uppercase}
+.readout .hd .led{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.readout .hd .led.e{background:var(--ko);box-shadow:0 0 6px var(--ko)}
+.readout .hd span:last-child{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
+.out{font-family:'JetBrains Mono',monospace;font-size:.84rem;line-height:1.65;padding:8px 12px;max-height:230px;overflow:auto;white-space:pre;color:var(--code-ink)}
+.out .e{color:var(--ko);white-space:pre-wrap}
+.out .fr{color:var(--ink);font-family:'IBM Plex Sans';white-space:pre-wrap;display:block;margin-top:4px}
+.out .dim{color:var(--mid)}
+.plot{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;border-top:1.5px dashed var(--line);background:var(--panel)}
+.plot .ax{stroke:var(--line);stroke-width:1}
+.plot .pt{fill:var(--acc)}
+.plot text{fill:var(--mid);font-size:10px;font-family:'JetBrains Mono',monospace}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+/* ---------- Mémo ---------- */
+.memo{position:fixed;inset:0;z-index:80;background:rgba(10,15,20,.45);display:flex;align-items:flex-end;justify-content:center}
+.memo .sheet{background:var(--panel);width:min(640px,100%);max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 26px;border-top:4px solid var(--acc);animation:up .25s ease}
+.memo h3{font-family:'Space Grotesk';margin-bottom:6px}
+.memo ul{margin:6px 0 0 18px}
+.memo li{margin:4px 0}
+.memo h4{font-family:'Space Grotesk';font-size:.9rem;margin-top:12px;color:var(--acc);text-transform:uppercase;letter-spacing:.08em}
+
+/* ---------- Bilan ---------- */
+.stars{font-size:2rem;letter-spacing:6px;margin:6px 0}
+.score{font-family:'Space Grotesk';font-size:2.6rem;font-weight:700;color:var(--acc);line-height:1}
+.blist{list-style:none;margin-top:12px}
+.blist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line);font-size:.95rem}
+.blist .ic{flex:none;width:26px;text-align:center}
+
+@media (max-width:560px){
+  body{font-size:15.5px}
+  .topbar .pill.home span.t{display:none}
+  .topbar .pill.home{width:40px;padding:0;justify-content:center}
+  main{padding:14px 10px 60px}
+  .card{padding:14px 12px 16px}
+  .lines{font-size:.8rem}
+  .slot{font-size:.8rem}
+  .rack-grp{padding:0 2px}
+  .rack-grp .lab{font-size:.6rem}
+  .hero-top{padding:18px 14px 6px}
+  .protocol{padding:14px 14px 18px}
+  .railbar .grp{padding:0 2px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
-
-<header class="header">
-  <span class="chapter-badge">Chapitre 4 · Première · TP Python n°2</span>
-  <h1>📐 Second degré &amp; Python</h1>
-  <p class="subtitle">Trois paliers · guidé → semi-guidé → autonome</p>
-  <div class="line"></div>
-  <div class="header-pills">
-    <span class="header-pill">🏀 Physique</span>
-    <span class="header-pill">📈 Économie</span>
-    <span class="header-pill">🌉 Architecture</span>
-  </div>
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <div class="ttl" id="topTitle"></div>
+  <button class="pill icon" id="memoBtn" aria-label="Mémo de cours et de Python" title="Mémo">📎</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
 </header>
-
-<div class="progress-bar-wrap">
-  <div class="progress-label">
-    <span>Ma progression</span>
-    <span id="prog-label">0 / 7 exercices</span>
-  </div>
-  <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
-  <div class="progress-dots" id="prog-dots"></div>
-</div>
-
-<div class="container">
-
-<!-- ══════════════════════════════════════
-     PALIER 1 — GUIDÉ · Physique
-══════════════════════════════════════ -->
-<div class="palier">
-  <div class="palier-header">
-    <div class="palier-num" style="background:var(--blue-l);color:var(--blue);">1</div>
-    <div class="palier-titre" style="color:var(--blue);">Palier guidé</div>
-  </div>
-  <span class="palier-niveau guide">🔵 Guidé — lire et compléter</span>
-
-  <div class="ctx-band blue">
-    <div class="ctx-icon">🏀</div>
-    <div class="ctx-text">
-      <strong>Contexte — trajectoire d'un ballon</strong>
-      Un ballon est lancé depuis le sol. Sa hauteur en mètres au cours du temps est modélisée par la fonction <strong>f(x) = −x² + 6x</strong>, où x est le temps en secondes. Le ballon retombe au sol à x = 6 secondes.
-    </div>
-  </div>
-
-  <div class="block info">
-    <div class="block-tag">💡 Comment écrire f(x) = −x² + 6x en Python ?</div>
-    <p>En Python, <strong>x²</strong> s'écrit <code>x**2</code>. Le coefficient −1 devant x² doit être écrit explicitement : <code>-1 * x**2</code> ou plus simplement <code>-x**2</code> n'est pas valide — il faut écrire <code>-1 * x**2 + 6*x</code>.</p>
-  </div>
-
-  <!-- EXO 1 — QCM : lire et prédire la sortie -->
-  <div class="exo-inter" data-exo="1">
-    <div class="exo-tag">❓ Exercice 1 — Lire et prédire</div>
-    <div class="exo-score" id="star-1"></div>
-    <p class="exo-prompt">Voici un programme qui calcule la hauteur du ballon pour différentes valeurs de x. Parmi les quatre sorties proposées, laquelle est correcte ?</p>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">ballon.py</span></div>
-<pre><code><span class="kw">for</span> x <span class="kw">in</span> <span class="bi">range</span>(<span class="nc">0</span>, <span class="nc">7</span>) :
-    hauteur <span class="op">=</span> <span class="op">-</span><span class="nc">1</span> <span class="op">*</span> x<span class="op">**</span><span class="nc">2</span> <span class="op">+</span> <span class="nc">6</span> <span class="op">*</span> x
-    <span class="bi">print</span>(hauteur)</code></pre>
-    </div>
-    <div class="qcm-options" id="qcm1">
-      <div class="qcm-opt" onclick="checkQCM(1,'A','B')">
-        <span class="opt-letter">A</span>
-        <span>0, 6, 12, 18, 24, 30, 36</span>
-      </div>
-      <div class="qcm-opt" onclick="checkQCM(1,'B','B')">
-        <span class="opt-letter">B</span>
-        <span>0, 5, 8, 9, 8, 5, 0</span>
-      </div>
-      <div class="qcm-opt" onclick="checkQCM(1,'C','B')">
-        <span class="opt-letter">C</span>
-        <span>0, 5, 8, 9, 8, 5</span>
-      </div>
-      <div class="qcm-opt" onclick="checkQCM(1,'D','B')">
-        <span class="opt-letter">D</span>
-        <span>0, 7, 12, 15, 16, 15, 12</span>
-      </div>
-    </div>
-    <div class="qcm-expl" id="qcm1-expl">
-      ✅ <strong>Bonne réponse : B.</strong><br><br>
-      <code>range(0, 7)</code> génère x = 0, 1, 2, 3, 4, 5, 6 — soit 7 valeurs. Pour chacune : f(0)=0, f(1)=5, f(2)=8, f(3)=9, f(4)=8, f(5)=5, f(6)=0. La réponse C est presque correcte mais n'a que 6 valeurs (oubli de x=0 ou x=6). La réponse A correspond à 6x sans le terme −x² (oubli de la puissance). La réponse D résulte d'une erreur de signe.
-    </div>
-  </div>
-
-  <hr class="sep">
-
-  <!-- EXO 2 — compléter : trouver la hauteur max par exploration Python -->
-  <div class="exo-inter" data-exo="2">
-    <div class="exo-tag">✏️ Exercice 2 — Compléter</div>
-    <div class="exo-score" id="star-2"></div>
-    <p class="exo-prompt">
-      On veut trouver la <strong>hauteur maximale</strong> atteinte par le ballon. L'idée : on parcourt toutes les valeurs de x, et à chaque fois qu'on trouve une hauteur plus grande que la meilleure connue, on la retient.
-    </p>
-    <div class="block info" style="margin:.5rem 0 .9rem;">
-      <div class="block-tag">💡 Logique du programme</div>
-      <p style="margin-bottom:.4rem;">On utilise une variable <strong><code>h_max</code></strong> pour mémoriser le plus grand <code>h</code> rencontré jusqu'ici. Au départ elle vaut 0 (le ballon est au sol). À chaque tour :</p>
-      <ol style="margin:.3rem 0 0 1.2rem;font-size:.93rem;line-height:1.9;">
-        <li>On calcule la hauteur <code>h</code> à l'instant <code>x</code>.</li>
-        <li>Si <code>h</code> est <strong>plus grande</strong> que <code>h_max</code>, alors c'est un nouveau record : on met <code>h_max</code> à jour avec cette nouvelle valeur, et on note l'instant <code>x</code> dans <code>x_max</code>.</li>
-        <li>Sinon, on ne fait rien : <code>h_max</code> reste inchangé.</li>
-      </ol>
-      <p style="margin-top:.5rem;">À la fin de la boucle, <code>h_max</code> contient la hauteur maximale et <code>x_max</code> l'instant auquel elle est atteinte.</p>
-    </div>
-    <p style="font-size:.93rem;margin-bottom:.6rem;">Complète les trois trous du programme :</p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice2.py</span></div>
-<pre><code>h_max <span class="op">=</span> <span class="nc">0</span>          <span class="cm"># on commence avec le record à 0 (ballon au sol)</span>
-x_max <span class="op">=</span> <span class="nc">0</span>          <span class="cm"># instant du record</span>
-<span class="kw">for</span> x <span class="kw">in</span> <span class="bi">range</span>(<span class="nc">0</span>, <span class="nc">7</span>) :
-    h <span class="op">=</span> <span class="op">-</span><span class="nc">1</span> <span class="op">*</span> x<span class="op">**</span><span class="nc">2</span> <span class="op">+</span> <span class="nc">6</span> <span class="op">*</span> x   <span class="cm"># hauteur à l'instant x</span>
-    <span class="kw">if</span> h <span class="op">&gt;</span> h_max :             <span class="cm"># nouveau record ?</span>
-        h_max <span class="op">=</span> <input class="fill-input" id="e2a" data-ans="h" placeholder="?" style="width:34px;">      <span class="cm"># ① on retient la nouvelle hauteur maximale</span>
-        x_max <span class="op">=</span> <input class="fill-input" id="e2b" data-ans="x" placeholder="?" style="width:34px;">      <span class="cm"># ② on retient l'instant correspondant</span>
-<span class="bi">print</span>(<span class="str">"Hauteur max :"</span>, h_max, <span class="str">"m à t ="</span>, <input class="fill-input" id="e2c" data-ans="x_max" placeholder="   ?" style="width:58px;">, <span class="str">"s"</span>)
-<span class="cm"># doit afficher : Hauteur max : 9 m à t = 3 s</span></code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check" onclick="check(2)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(2)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-2">
-      <strong>① :</strong> on vient de trouver que <code>h</code> est plus grande que l'ancien record — c'est elle le nouveau maximum. Quelle variable contient cette hauteur ?<br>
-      <strong>② :</strong> on veut retenir à quel instant ce record a eu lieu. Quelle variable contient l'instant courant dans la boucle ?<br>
-      <strong>③ :</strong> à la fin, on affiche l'instant du record — c'est la variable qu'on a mise à jour en ②.
-    </div>
-    <div class="feedback" id="fb-2"></div>
-    <div class="exercise-console" id="con-2">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-2"></div>
-    </div>
-  </div>
-</div><!-- /palier 1 -->
-
-
-<!-- ══════════════════════════════════════
-     PALIER 2 — SEMI-GUIDÉ · Économie
-══════════════════════════════════════ -->
-<div class="palier">
-  <div class="palier-header">
-    <div class="palier-num" style="background:var(--orange-l);color:var(--orange);">2</div>
-    <div class="palier-titre" style="color:var(--orange);">Palier semi-guidé</div>
-  </div>
-  <span class="palier-niveau semi">🟠 Semi-guidé — déboguer et adapter</span>
-
-  <div class="ctx-band orange">
-    <div class="ctx-icon">📈</div>
-    <div class="ctx-text">
-      <strong>Contexte — bénéfice d'une startup</strong>
-      Une entreprise modélise son bénéfice mensuel (en milliers d'euros) en fonction du nombre x de produits vendus (en centaines) par la fonction <strong>g(x) = −2x² + 20x − 32</strong>. Elle sait par ailleurs que ce bénéfice s'annule exactement pour x = 2 et x = 8, ce qui correspond à la forme factorisée g(x) = −2(x − 2)(x − 8).
-    </div>
-  </div>
-
-  <!-- EXO 3 — code bugué à corriger (2 bugs) -->
-  <div class="exo-inter semi" data-exo="3">
-    <div class="exo-tag semi">🐛 Exercice 3 — Corriger le code</div>
-    <div class="exo-score" id="star-3"></div>
-    <p class="exo-prompt">
-      Un élève veut afficher le bénéfice de l'entreprise pour chaque x où il est positif, puis afficher le bénéfice maximal à la fin. Son code contient <strong>deux erreurs</strong> signalées par des soulignements rouges. Repère-les et corrige-les.
-    </p>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">benefice_bugue.py</span></div>
-<pre><code>g_max <span class="op">=</span> <span class="nc">0</span>
-<span class="kw">for</span> x <span class="kw">in</span> <span class="bi">range</span>(<span class="nc">0</span>, <span class="nc">11</span>) :
-    g <span class="op">=</span> <span class="op">-</span><span class="nc">2</span> <span class="op">*</span> x<span class="op">**</span><span class="nc">2</span> <span class="op">+</span> <span class="nc">20</span> <span class="op">*</span> x <span class="op">-</span> <span class="nc">32</span>
-    <span class="kw">if</span> g <span class="op">&gt;</span> <span class="nc">0</span> :
-        <span class="bi">print</span>(<span class="bug">x</span>)          <span class="cm"># ← bug 1</span>
-        <span class="kw">if</span> g <span class="op">&gt;</span> g_max :
-            g_max <span class="op">=</span> g
-<span class="bi">print</span>(<span class="str">"Maximum :"</span>, <span class="bug">x</span>)   <span class="cm"># ← bug 2</span></code></pre>
-    </div>
-    <p style="margin-top:.8rem;font-size:.93rem;">Pour chaque bug, indique ce qu'il faut écrire à la place :</p>
-    <div style="display:flex;flex-direction:column;gap:.8rem;margin-top:.7rem;">
-      <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;">
-        <span style="font-family:'DM Mono',monospace;font-size:.88rem;color:var(--ide-text);background:var(--ide);padding:.25rem .7rem;border-radius:4px;white-space:nowrap;">Bug 1 — print(<input class="fill-input" id="e3a" data-ans="g" placeholder="?" style="width:32px;">)</span>
-        <span style="font-size:.85rem;color:var(--mid);">on veut afficher le bénéfice, pas le numéro de produits</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;">
-        <span style="font-family:'DM Mono',monospace;font-size:.88rem;color:var(--ide-text);background:var(--ide);padding:.25rem .7rem;border-radius:4px;white-space:nowrap;">Bug 2 — print("Maximum :", <input class="fill-input" id="e3b" data-ans="g_max" placeholder="    ?" style="width:58px;">)</span>
-        <span style="font-size:.85rem;color:var(--mid);">on veut afficher le bénéfice maximal, pas x</span>
-      </div>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check orange" onclick="check(3)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(3)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-3">
-      <strong>Bug 1 :</strong> dans la boucle, <code>x</code> est le nombre de produits et <code>g</code> est le bénéfice. On veut afficher le bénéfice.<br>
-      <strong>Bug 2 :</strong> après la boucle, <code>x</code> vaut 10 (la dernière valeur du <code>range</code>) — ce n'est pas le maximum. La variable qui mémorise le bénéfice le plus élevé s'appelle <code>g_max</code>.
-    </div>
-    <div class="feedback" id="fb-3"></div>
-    <div class="exercise-console" id="con-3">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-3"></div>
-    </div>
-  </div>
-
-  <hr class="sep">
-
-  <!-- EXO 4 — adapter : utiliser la forme factorisée, retrouver l'axe de symétrie -->
-  <div class="exo-inter semi" data-exo="4">
-    <div class="exo-tag semi">✏️ Exercice 4 — Adapter</div>
-    <div class="exo-score" id="star-4"></div>
-    <p class="exo-prompt">
-      On sait que g(x) = −2(x − 2)(x − 8) — les racines sont donc x = 2 et x = 8. L'axe de symétrie de la parabole passe par le milieu de ces deux racines.<br><br>
-      Complète le programme qui calcule cet axe de symétrie et la valeur du sommet, sans boucle.
-    </p>
-    <div class="code-fill">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice4.py</span></div>
-<pre><code>x1 <span class="op">=</span> <span class="nc">2</span>        <span class="cm"># première racine</span>
-x2 <span class="op">=</span> <span class="nc">8</span>        <span class="cm"># deuxième racine</span>
-axe <span class="op">=</span> (<input class="fill-input" id="e4a" data-ans="x1" placeholder="?" style="width:34px;"> <span class="op">+</span> <input class="fill-input" id="e4b" data-ans="x2" placeholder="?" style="width:34px;">) <span class="op">/</span> <span class="nc">2</span>
-<span class="cm"># calcul du sommet : on évalue g en x = axe</span>
-sommet <span class="op">=</span> <span class="op">-</span><span class="nc">2</span> <span class="op">*</span> axe<span class="op">**</span><span class="nc">2</span> <span class="op">+</span> <span class="nc">20</span> <span class="op">*</span> axe <span class="op">-</span> <span class="nc">32</span>
-<span class="bi">print</span>(<span class="str">"Axe de symétrie : x ="</span>, <input class="fill-input" id="e4c" data-ans="axe" placeholder="  ?" style="width:44px;">)
-<span class="bi">print</span>(<span class="str">"Sommet : g ="</span>, <input class="fill-input" id="e4d" data-ans="sommet" placeholder="    ?" style="width:58px;">)
-<span class="cm"># doit afficher : Axe de symétrie : x = 5.0</span>
-<span class="cm">#                 Sommet : g = 18.0</span></code></pre>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check orange" onclick="check(4)">✔ Vérifier</button>
-      <button class="hint-btn" onclick="toggleHint(4)">💡 Indice</button>
-    </div>
-    <div class="hint-box" id="hint-4">
-      L'axe de symétrie est le milieu de x1 et x2 : <code>(x1 + x2) / 2</code>. Ensuite, le sommet est l'image de ce point par g — on évalue la formule en remplaçant x par <code>axe</code>.
-    </div>
-    <div class="feedback" id="fb-4"></div>
-    <div class="exercise-console" id="con-4">
-      <div class="con-header"><div class="con-dots"><span class="con-dot r"></span><span class="con-dot y"></span><span class="con-dot g"></span></div><span class="con-title">Terminal Python</span></div>
-      <div class="con-body" id="con-body-4"></div>
-    </div>
-  </div>
-
-  <hr class="sep">
-
-  <!-- EXO 5 — QCM : interpréter le signe -->
-  <div class="exo-inter semi" data-exo="5">
-    <div class="exo-tag semi">❓ Exercice 5 — Interpréter</div>
-    <div class="exo-score" id="star-5"></div>
-    <p class="exo-prompt">
-      Un élève exécute le programme suivant pour savoir quand l'entreprise est <strong>bénéficiaire</strong> (g(x) > 0). Que va-t-il afficher ?
-    </p>
-    <div class="code-window">
-      <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">question5.py</span></div>
-<pre><code><span class="kw">for</span> x <span class="kw">in</span> <span class="bi">range</span>(<span class="nc">0</span>, <span class="nc">11</span>) :
-    g <span class="op">=</span> <span class="op">-</span><span class="nc">2</span> <span class="op">*</span> (x <span class="op">-</span> <span class="nc">2</span>) <span class="op">*</span> (x <span class="op">-</span> <span class="nc">8</span>)
-    <span class="kw">if</span> g <span class="op">&gt;</span> <span class="nc">0</span> :
-        <span class="bi">print</span>(x)</code></pre>
-    </div>
-    <div class="qcm-options" id="qcm5">
-      <div class="qcm-opt" onclick="checkQCM(5,'A','C')"><span class="opt-letter">A</span>Les valeurs 2, 3, 4, 5, 6, 7, 8 (entre les racines et aux racines)</div>
-      <div class="qcm-opt" onclick="checkQCM(5,'B','C')"><span class="opt-letter">B</span>Les valeurs 0, 1, 9, 10 (à l'extérieur des racines)</div>
-      <div class="qcm-opt" onclick="checkQCM(5,'C','C')"><span class="opt-letter">C</span>Les valeurs 3, 4, 5, 6, 7 (strictement entre les racines)</div>
-      <div class="qcm-opt" onclick="checkQCM(5,'D','C')"><span class="opt-letter">D</span>Aucune valeur — g est toujours négatif</div>
-    </div>
-    <div class="qcm-expl" id="qcm5-expl">
-      ✅ <strong>Bonne réponse : C.</strong><br><br>
-      Ici a = −2 &lt; 0, donc g(x) est <strong>positif entre les racines</strong> et négatif à l'extérieur — exactement l'inverse du cas a &gt; 0. Les racines sont 2 et 8, mais g(2) = g(8) = 0 : la condition <code>g &gt; 0</code> (strictement) les exclut. Seules les valeurs entières 3, 4, 5, 6, 7 vérifient g(x) &gt; 0. La réponse B correspondrait à un coefficient a positif.
-    </div>
-  </div>
-</div><!-- /palier 2 -->
-
-
-<!-- ══════════════════════════════════════
-     PALIER 3 — AUTONOME · Architecture
-══════════════════════════════════════ -->
-<div class="palier">
-  <div class="palier-header">
-    <div class="palier-num" style="background:var(--purple-l);color:var(--purple);">3</div>
-    <div class="palier-titre" style="color:var(--purple);">Palier autonome</div>
-  </div>
-  <span class="palier-niveau auto">🟣 Autonome — écrire son propre code</span>
-
-  <div class="ctx-band purple">
-    <div class="ctx-icon">🌉</div>
-    <div class="ctx-text">
-      <strong>Contexte — arche d'un pont</strong>
-      L'arche d'un pont piétonnier est modélisée par la fonction <strong>h(x) = −0,5 · x · (x − 20)</strong>, où x est la position horizontale en mètres (de x = 0 à x = 20) et h(x) la hauteur en mètres. Les deux pieds du pont sont au sol (h = 0) en x = 0 et x = 20.
-    </div>
-  </div>
-
-  <!-- EXO 6 — écrire : afficher les hauteurs tous les 2 mètres -->
-  <div class="exo-inter auto" data-exo="6">
-    <div class="exo-tag auto">⌨️ Exercice 6 — Écrire</div>
-    <div class="exo-score" id="star-6"></div>
-    <p class="exo-prompt">
-      Écris un programme qui affiche la hauteur h(x) pour <strong>x = 0, 2, 4, 6, …, 20</strong> (tous les 2 mètres).<br><br>
-      Rappel : <strong>h(x) = −0.5 * x * (x − 20)</strong>.<br>
-      <em>Astuce : <code>range(0, 21, 2)</code> génère 0, 2, 4, …, 20.</em>
-    </p>
-    <div class="free-zone">
-      <div class="code-header" style="background:var(--ide-hdr);"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice6.py</span></div>
-      <textarea id="free6" spellcheck="false" placeholder="# Écris ton programme ici…"></textarea>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check purple" onclick="checkFree6()">▶ Vérifier</button>
-      <button class="corr-btn" id="corrBtn6" onclick="toggleCorr('corr6','corrBtn6')">📋 Voir un corrigé <span class="chev">▶</span></button>
-    </div>
-    <div class="feedback" id="fb-6"></div>
-    <div class="corr-body" id="corr6">
-      <div class="code-window" style="margin:0;">
-        <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">corrigé6.py</span></div>
-<pre><code><span class="kw">for</span> x <span class="kw">in</span> <span class="bi">range</span>(<span class="nc">0</span>, <span class="nc">21</span>, <span class="nc">2</span>) :
-    h <span class="op">=</span> <span class="op">-</span><span class="nc">0.5</span> <span class="op">*</span> x <span class="op">*</span> (x <span class="op">-</span> <span class="nc">20</span>)
-    <span class="bi">print</span>(h)</code></pre>
-      </div>
-      <p style="margin-top:.7rem;font-size:.9rem;color:var(--mid);">
-        On obtient : 0, 18, 32, 42, 48, 50, 48, 42, 32, 18, 0 — la symétrie est parfaitement visible. Le maximum est bien 50 m en x = 10 m (milieu du pont).
-      </p>
-    </div>
-  </div>
-
-  <hr class="sep">
-
-  <!-- EXO 7 — écrire : trouver où h(x) > 40 (contrainte de gabarit) -->
-  <div class="exo-inter auto" data-exo="7">
-    <div class="exo-tag auto">⌨️ Exercice 7 — Aller plus loin</div>
-    <div class="exo-score" id="star-7"></div>
-    <p class="exo-prompt">
-      Un bateau doit passer sous le pont. Il a besoin d'un passage d'au moins <strong>40 mètres de hauteur</strong>.<br><br>
-      Écris un programme qui parcourt x de 0 à 20 et affiche, pour chaque valeur entière de x, si le passage est possible (<code>"OK"</code>) ou non (<code>"trop bas"</code>) selon que h(x) est supérieure ou non à 40.<br><br>
-      Tu auras besoin de : une boucle <code>for</code>, une condition <code>if / else</code>, et un <code>print()</code>.
-    </p>
-    <div class="free-zone">
-      <div class="code-header" style="background:var(--ide-hdr);"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">exercice7.py</span></div>
-      <textarea id="free7" spellcheck="false" placeholder="# Écris ton programme ici…"></textarea>
-    </div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-      <button class="btn-check purple" onclick="checkFree7()">▶ Vérifier</button>
-      <button class="corr-btn" id="corrBtn7" onclick="toggleCorr('corr7','corrBtn7')">📋 Voir un corrigé <span class="chev">▶</span></button>
-    </div>
-    <div class="feedback" id="fb-7"></div>
-    <div class="corr-body" id="corr7">
-      <div class="code-window" style="margin:0;">
-        <div class="code-header"><div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div><span class="file-name">corrigé7.py</span></div>
-<pre><code><span class="kw">for</span> x <span class="kw">in</span> <span class="bi">range</span>(<span class="nc">0</span>, <span class="nc">21</span>) :
-    h <span class="op">=</span> <span class="op">-</span><span class="nc">0.5</span> <span class="op">*</span> x <span class="op">*</span> (x <span class="op">-</span> <span class="nc">20</span>)
-    <span class="kw">if</span> h <span class="op">&gt;</span> <span class="nc">40</span> :
-        <span class="bi">print</span>(x, <span class="str">"OK"</span>)
-    <span class="kw">else</span> :
-        <span class="bi">print</span>(x, <span class="str">"trop bas"</span>)</code></pre>
-      </div>
-      <p style="margin-top:.7rem;font-size:.9rem;color:var(--mid);">
-        Le passage est possible (h &gt; 40) pour x = 6, 7, 8, 9, 10, 11, 12, 13, 14 — soit sur <strong>9 mètres de large</strong> au milieu du pont. On peut vérifier : h(6) = −0,5 × 6 × (−14) = 42 m. Algébriquement, h(x) &gt; 40 ⟺ −0,5x(x−20) &gt; 40 ⟺ x² − 20x + 80 &lt; 0, dont les racines sont ≈ 5,53 et 14,47.
-      </p>
-    </div>
-  </div>
-</div><!-- /palier 3 -->
-
-<!-- SCORE FINAL -->
-<div class="score-final">
-  <div class="score-num" id="score-num">0 / 7</div>
-  <div class="score-label">exercices validés</div>
-  <div class="score-msg" id="score-msg"></div>
-</div>
-
-</div><!-- /container -->
+<main id="app"></main>
+<div class="memo hidden" id="memo" role="dialog" aria-modal="true" aria-label="Mémo"><div class="sheet" id="memoSheet"></div></div>
 
 <script>
-const TOTAL = 7;
-const done  = {};
-const tried = {};
+/* =====================================================================
+   Données du TP
+   ===================================================================== */
+const TP={
+num:2, short:'Second degré & Python', level:'Première',
+title:'Second degré & Python',
+intro:'Trois paillasses, de la plus guidée à la plus autonome : on fait calculer à Python les valeurs d\'une fonction du second degré pour retrouver son maximum, son axe de symétrie et son signe.',
+paliers:[
+ {name:'guidée',short:'Guidée',em:'🏀',theme:'Trajectoire d\'un ballon',what:'lire et compléter',
+  ctx:'Un ballon est lancé depuis le sol. Sa hauteur en mètres est modélisée par <b>f(x) = −x² + 6x</b>, où x est le temps en secondes. Le ballon retombe au sol à x = 6 secondes.'},
+ {name:'semi-guidée',short:'Semi-guidée',em:'📈',theme:'Bénéfice d\'une startup',what:'déboguer et adapter',
+  ctx:'Une entreprise modélise son bénéfice mensuel (en milliers d\'euros) en fonction du nombre x de produits vendus (en centaines) par <b>g(x) = −2x² + 20x − 32</b>. Ce bénéfice s\'annule pour x = 2 et x = 8 : c\'est la forme factorisée <b>g(x) = −2(x − 2)(x − 8)</b>.'},
+ {name:'autonome',short:'Autonome',em:'🌉',theme:'Arche d\'un pont',what:'écrire son propre code',
+  ctx:'L\'arche d\'un pont piétonnier est modélisée par <b>h(x) = −0,5 · x · (x − 20)</b>, où x est la position horizontale en mètres (de 0 à 20) et h(x) la hauteur en mètres. Les deux pieds du pont sont au sol en x = 0 et x = 20.'}
+],
+memo:`<h4>Second degré (cours)</h4><ul>
+<li>Une <b>racine</b> de f est une valeur de x telle que f(x) = 0.</li>
+<li>Forme factorisée f(x) = a(x − x<sub>1</sub>)(x − x<sub>2</sub>) : les racines sont x<sub>1</sub> et x<sub>2</sub>.</li>
+<li>Si f(x<sub>1</sub>) = f(x<sub>2</sub>), l'axe de symétrie passe par le milieu : <b>x = (x<sub>1</sub> + x<sub>2</sub>) / 2</b> ; le sommet est l'image de cette valeur.</li>
+<li>a &lt; 0 : parabole tournée vers le bas, le sommet est un maximum. Le signe de f est celui de a à l'extérieur des racines, l'opposé entre les racines.</li></ul>
+<h4>Python</h4><ul>
+<li>x² s'écrit <code>x**2</code> ; −x² peut s'écrire <code>-x**2</code> ou <code>-1 * x**2</code> (la puissance est calculée avant le signe −).</li>
+<li><code>range(0, 21, 2)</code> donne 0, 2, 4, …, 20 (le 3<sup>e</sup> nombre est le pas).</li>
+<li>Chercher un maximum : une variable « record » mise à jour avec <code>if h &gt; h_max :</code>.</li>
+<li><code>if … :</code> / <code>else :</code> pour traiter deux cas ; comparer : <code>&gt;</code>, <code>&lt;</code>, <code>==</code>.</li></ul>`,
+manips:[
+{p:0,type:'qcm',kind:'Lire et prédire',file:'ballon.py',
+ prompt:'Voici un programme qui calcule la hauteur du ballon pour différentes valeurs de x. Parmi les quatre sorties proposées, laquelle est correcte ?',
+ note:'<b>Comment écrire f(x) = −x² + 6x en Python ?</b> x² s\'écrit <code>x**2</code>. Pour −x², on peut écrire <code>-1 * x**2</code> (comme ici) ou simplement <code>-x**2</code> : Python calcule d\'abord la puissance, puis applique le signe −.',
+ code:`for x in range(0, 7) :
+    hauteur = -1 * x**2 + 6 * x
+    print(hauteur)`,
+ opts:[{html:'0, 6, 12, 18, 24, 30, 36'},{html:'0, 5, 8, 9, 8, 5, 0'},{html:'0, 5, 8, 9, 8, 5'},{html:'0, 7, 12, 15, 16, 15, 12'}],ans:1,
+ why:{0:'A correspond à 6x sans le terme −x² (la puissance a été oubliée).',2:'C n\'a que 6 valeurs : <code>range(0, 7)</code> en donne 7, de 0 à 6.',3:'D ne correspond pas à f : par exemple f(1) = −1 + 6 = 5, pas 7.'},
+ expl:'<code>range(0, 7)</code> génère x = 0, 1, 2, 3, 4, 5, 6 — soit 7 valeurs. Pour chacune : f(0) = 0, f(1) = 5, f(2) = 8, f(3) = 9, f(4) = 8, f(5) = 5, f(6) = 0. Le relevé graphique montre la parabole et sa symétrie autour de x = 3.'},
+{p:0,type:'fill',kind:'Compléter',file:'exercice2.py',
+ prompt:'On veut trouver la <b>hauteur maximale</b> atteinte par le ballon : on parcourt toutes les valeurs de x et, à chaque fois qu\'on trouve une hauteur plus grande que la meilleure connue, on la retient. Complète les trois cases.',
+ note:'<b>Logique du programme.</b> La variable <code>h_max</code> mémorise le plus grand h rencontré jusqu\'ici ; au départ elle vaut 0 (ballon au sol). À chaque tour : on calcule h ; si h est plus grande que <code>h_max</code>, c\'est un nouveau record : on met <code>h_max</code> à jour et on note l\'instant x dans <code>x_max</code>. Sinon, rien ne change.',
+ code:`h_max = 0          # record de départ (ballon au sol)
+x_max = 0          # instant du record
+for x in range(0, 7) :
+    h = -1 * x**2 + 6 * x    # hauteur à l'instant x
+    if h > h_max :           # nouveau record ?
+        h_max = ⟦a⟧      # ① nouvelle hauteur maximale
+        x_max = ⟦b⟧      # ② instant correspondant
+print("Hauteur max :", h_max, "m à t =", ⟦c⟧, "s")
+# doit afficher : Hauteur max : 9 m à t = 3 s`,
+ run:`h_max = 0
+x_max = 0
+for x in range(0, 7) :
+    h = -1 * x**2 + 6 * x
+    if h > h_max :
+        h_max = ⟦a⟧
+        x_max = ⟦b⟧
+print("Hauteur max :", h_max, "m à t =", ⟦c⟧, "s")`,
+ slots:{a:{ans:['h'],wrong:{'x':'① : <code>x</code> est l\'instant, pas la hauteur.','h_max':'① : écrire <code>h_max = h_max</code> ne change rien : il faut y ranger la nouvelle hauteur.'}},
+        b:{ans:['x'],wrong:{'h':'② : <code>h</code> est la hauteur ; l\'instant courant est dans <code>x</code>.','x_max':'② : <code>x_max = x_max</code> ne change rien : il faut y ranger l\'instant courant.'}},
+        c:{ans:['x_max'],wrong:{'x':'③ : après la boucle, <code>x</code> vaut 6 (sa dernière valeur), pas l\'instant du record.'}}},
+ hint:'① : on vient de trouver que h est plus grande que l\'ancien record — quelle variable contient cette hauteur ?<br>② : on veut retenir à quel instant ce record a eu lieu — quelle variable contient l\'instant courant dans la boucle ?<br>③ : à la fin, on affiche l\'instant du record — c\'est la variable mise à jour en ②.',
+ ok:'Python a trouvé le sommet de la parabole : hauteur maximale 9 m à t = 3 s.'},
+{p:1,type:'bug',kind:'Corriger le code',file:'benefice_bugue.py',bugs:'2 erreurs',
+ prompt:'Un élève veut afficher le bénéfice de l\'entreprise pour chaque x où il est positif, puis le bénéfice maximal à la fin. Son code contient <b>deux erreurs</b> (soulignées) : corrige-les.',
+ code:`g_max = 0
+for x in range(0, 11) :
+    g = -2 * x**2 + 20 * x - 32
+    if g > 0 :
+        print(⟪x⟫)          # ← bug 1
+        if g > g_max :
+            g_max = g
+print("Maximum :", ⟪x⟫)   # ← bug 2`,
+ ask:'Pour chaque erreur, indique ce qu\'il faut écrire à la place :',
+ fixes:[{label:'Bug 1',code:'print(⟦a⟧)',small:'on veut afficher le bénéfice, pas le nombre de produits'},{label:'Bug 2',code:'print("Maximum :", ⟦b⟧)',small:'on veut afficher le bénéfice maximal, pas x'}],
+ run:`g_max = 0
+for x in range(0, 11) :
+    g = -2 * x**2 + 20 * x - 32
+    if g > 0 :
+        print(⟦a⟧)
+        if g > g_max :
+            g_max = g
+print("Maximum :", ⟦b⟧)`,
+ slots:{a:{ans:['g'],wrong:{'g_max':'Bug 1 : on veut le bénéfice de chaque x, c\'est-à-dire <code>g</code>.'}},
+        b:{ans:['g_max'],wrong:{'g':'Bug 2 : après la boucle, <code>g</code> contient le dernier bénéfice calculé (pour x = 10), pas le maximum.'}}},
+ hint:'<b>Bug 1 :</b> dans la boucle, x est le nombre de produits et g est le bénéfice. On veut afficher le bénéfice.<br><b>Bug 2 :</b> après la boucle, x vaut 10 (la dernière valeur du range) — ce n\'est pas le maximum. La variable qui mémorise le bénéfice le plus élevé s\'appelle <code>g_max</code>.',
+ ok:'Les bénéfices positifs 10, 16, 18, 16, 10 sont symétriques autour de x = 5, et le maximum vaut 18.'},
+{p:1,type:'fill',kind:'Adapter',file:'exercice4.py',
+ prompt:'On sait que g(x) = −2(x − 2)(x − 8) : les racines sont x = 2 et x = 8. L\'axe de symétrie de la parabole passe par le <b>milieu</b> de ces deux racines. Complète le programme qui calcule cet axe et la valeur au sommet, sans boucle.',
+ code:`x1 = 2        # première racine
+x2 = 8        # deuxième racine
+axe = (⟦a⟧ + ⟦b⟧) / 2
+# calcul du sommet : on évalue g en x = axe
+sommet = -2 * axe**2 + 20 * axe - 32
+print("Axe de symétrie : x =", ⟦c⟧)
+print("Sommet : g =", ⟦d⟧)
+# doit afficher : Axe de symétrie : x = 5.0
+#                 Sommet : g = 18.0`,
+ run:`x1 = 2
+x2 = 8
+axe = (⟦a⟧ + ⟦b⟧) / 2
+sommet = -2 * axe**2 + 20 * axe - 32
+print("Axe de symétrie : x =", ⟦c⟧)
+print("Sommet : g =", ⟦d⟧)`,
+ slots:{a:{ans:['x1'],check:(v,o)=>v==='x2'&&o.b==='x1',wrong:{'2':'On utilise les <b>variables</b> <code>x1</code> et <code>x2</code>, pas les nombres.'}},
+        b:{ans:['x2'],check:(v,o)=>v==='x1'&&o.a==='x2',wrong:{'8':'On utilise les <b>variables</b> <code>x1</code> et <code>x2</code>, pas les nombres.'}},
+        c:{ans:['axe'],wrong:{'5':'On affiche la variable <code>axe</code> calculée par Python, pas un nombre recopié.'}},
+        d:{ans:['sommet'],wrong:{'18':'On affiche la variable <code>sommet</code> calculée par Python, pas un nombre recopié.'}}},
+ hint:'L\'axe de symétrie est le milieu de x1 et x2 : (x1 + x2) / 2. Ensuite, le sommet est l\'image de ce point par g : on évalue la formule en remplaçant x par <code>axe</code>.',
+ ok:'Axe x = 5 et sommet g(5) = 18 : le bénéfice maximal est de 18 000 € pour 500 produits. (La division <code>/</code> donne toujours un nombre décimal en Python, d\'où 5.0.)'},
+{p:1,type:'qcm',kind:'Interpréter',file:'question5.py',
+ prompt:'Un élève exécute le programme suivant pour savoir quand l\'entreprise est bénéficiaire (g(x) &gt; 0). Que va-t-il afficher ?',
+ code:`for x in range(0, 11) :
+    g = -2 * (x - 2) * (x - 8)
+    if g > 0 :
+        print(x)`,
+ opts:[{html:'Les valeurs 2, 3, 4, 5, 6, 7, 8 (entre les racines et aux racines)'},{html:'Les valeurs 0, 1, 9, 10 (à l\'extérieur des racines)'},{html:'Les valeurs 3, 4, 5, 6, 7 (strictement entre les racines)'},{html:'Aucune valeur — g est toujours négatif'}],ans:2,
+ why:{0:'g(2) = g(8) = 0 : la condition g &gt; 0 (stricte) exclut les racines.',1:'B correspondrait à un coefficient a positif.',3:'g(5) = 18 &gt; 0 : g n\'est pas toujours négatif.'},
+ run:`for x in range(0, 11) :
+    g = -2 * (x - 2) * (x - 8)
+    if g > 0 :
+        print(x)`,
+ expl:'Ici a = −2 &lt; 0 : g(x) est positif entre les racines et négatif à l\'extérieur (le signe de a à l\'extérieur, l\'opposé entre les racines). Les racines 2 et 8 donnent g = 0, exclues par la condition stricte g &gt; 0 : seules les valeurs entières 3, 4, 5, 6, 7 conviennent.'},
+{p:2,type:'free',kind:'Écrire le code',file:'exercice6.py',
+ prompt:'Écris un programme qui affiche la hauteur h(x) pour x = 0, 2, 4, 6, …, 20 (tous les 2 mètres).<br>Rappel : h(x) = −0,5 × x × (x − 20) s\'écrit <code>-0.5 * x * (x - 20)</code>. Astuce : <code>range(0, 21, 2)</code> génère 0, 2, 4, …, 20.',
+ check(code){
+  const hasFor=/\bfor\b/.test(code),hasRange=/range\s*\(/.test(code),hasPrint=/\bprint\b/.test(code),has05=/0\.5/.test(code),has20=/20/.test(code);
+  const score=[hasFor,hasRange,hasPrint,has05,has20].filter(Boolean).length;
+  if(score>=4)return{ok:true,msg:'Résultats attendus : 0, 18, 32, 42, 48, 50, 48, 42, 32, 18, 0 — tu remarques la symétrie autour de x = 10.'};
+  let m='';if(!hasFor||!hasRange)m+='Il faut une boucle <code>for</code> avec <code>range()</code>. ';if(!has05)m+='La valeur 0.5 (coefficient de h) ne semble pas présente. ';if(!has20)m+='La valeur 20 (longueur du pont) ne semble pas utilisée. ';if(!hasPrint)m+='N\'oublie pas le <code>print()</code>. ';
+  return{ok:false,msg:m||'Il manque encore un élément : relis la consigne.'}},
+ corr:{file:'corrigé6.py',code:`for x in range(0, 21, 2) :
+    h = -0.5 * x * (x - 20)
+    print(h)`,txt:'On obtient 0.0, 18.0, 32.0, 42.0, 48.0, 50.0, 48.0, 42.0, 32.0, 18.0 puis 0 (Python l\'affiche -0.0 : c\'est bien 0, le signe vient du calcul −0,5 × 20 × 0). La symétrie est visible : le maximum est 50 m en x = 10 m, au milieu du pont.'}},
+{p:2,type:'free',kind:'Aller plus loin',file:'exercice7.py',
+ prompt:'Un bateau doit passer sous le pont : il a besoin d\'un passage de plus de <b>40 mètres</b> de hauteur.<br>Écris un programme qui parcourt x de 0 à 20 et affiche, pour chaque valeur entière de x, si le passage est possible (<code>"OK"</code>) ou non (<code>"trop bas"</code>) selon que h(x) est supérieure ou non à 40.<br>Tu auras besoin de : une boucle <code>for</code>, une condition <code>if</code> / <code>else</code>, et un <code>print()</code>.',
+ check(code){
+  const hasFor=/\bfor\b/.test(code),hasIf=/\bif\b/.test(code),hasElse=/\belse\b/.test(code),hasPrint=/\bprint\b/.test(code),has40=/40/.test(code),has05=/0\.5/.test(code),hasOK=/OK|ok/.test(code);
+  const score=[hasFor,hasIf,hasElse,hasPrint,has40,has05].filter(Boolean).length;
+  if(score>=5&&hasOK)return{ok:true,msg:'Le bateau peut passer pour x = 6 à 14 (h &gt; 40 m au centre du pont).'};
+  let m='';if(!hasFor)m+='Il faut une boucle <code>for</code>. ';if(!hasIf)m+='Il faut une condition <code>if</code>. ';if(!hasElse)m+='N\'oublie pas le <code>else</code> pour le cas "trop bas". ';if(!has40)m+='Le seuil 40 ne semble pas utilisé. ';if(!hasOK)m+='Affiche "OK" ou "trop bas" selon le cas. ';
+  return{ok:false,msg:m||'Il manque encore un élément : relis la consigne.'}},
+ corr:{file:'corrigé7.py',code:`for x in range(0, 21) :
+    h = -0.5 * x * (x - 20)
+    if h > 40 :
+        print(x, "OK")
+    else :
+        print(x, "trop bas")`,txt:'Le passage est possible (h &gt; 40) pour les valeurs entières x = 6, 7, 8, …, 14. Vérification : h(6) = −0,5 × 6 × (−14) = 42 m, alors que h(5) = −0,5 × 5 × (−15) = 37,5 m. Algébriquement, h(x) &gt; 40 ⟺ x² − 20x + 80 &lt; 0, dont les racines sont environ 5,53 et 14,47 : le passage fait donc environ 8,9 m de large.'}}
+]};
 
-(function buildDots(){
-  const w = document.getElementById('prog-dots');
-  for(let i=1;i<=TOTAL;i++){
-    const d=document.createElement('span');
-    d.className='pdot'; d.id='pdot-'+i;
-    w.appendChild(d);
+
+/* =====================================================================
+   Mini-interpréteur Python (sous-ensemble utile au lycée)
+   Entiers / flottants / chaînes / listes, for…range, while, if/elif/else,
+   break, continue, def/return, print, abs, round, int, float, len, sum,
+   min, max, modules random et math.
+   ===================================================================== */
+const PY = (()=>{
+class PyErr extends Error{constructor(type,msg,line,fr){super(msg);this.type=type;this.line=line;this.fr=fr||'';}}
+class F{constructor(v){this.v=v}}
+const KW=new Set(['for','in','if','elif','else','while','def','return','break','continue','pass','import','from','and','or','not','True','False','None','is','lambda','global','as']);
+const UNI={'×':'pour multiplier, utilise * (étoile)','÷':'pour diviser, utilise /','−':'utilise le signe - du clavier (moins simple)','²':'pour « au carré », écris ** 2','³':'pour « au cube », écris ** 3','≤':'écris <=','≥':'écris >=','≠':'écris !=','…':'remplace … par du vrai code','^':'en Python, ^ ne calcule pas une puissance : écris ** (par exemple q ** n)'};
+function tokLine(s,ln){
+  const T=[];let i=0;
+  while(i<s.length){
+    const c=s[i];
+    if(c===' '||c==='\t'){i++;continue}
+    if(c==='#')break;
+    const r=s.slice(i);let m;
+    if((m=/^(?:\d[\d_]*(?:\.[\d_]*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(r))){
+      const raw=m[0].replace(/_/g,'');const fl=/[.eE]/.test(raw);
+      T.push({t:'num',v:fl?new F(parseFloat(raw)):parseInt(raw,10),ln});i+=m[0].length;
+      if(/^[A-Za-z_]/.test(s.slice(i)))throw new PyErr('SyntaxError','invalid decimal literal',ln,'Un nombre est collé à un nom : ajoute un opérateur (par exemple *) entre les deux.');
+      continue}
+    if((m=/^([fF]?)("|')/.exec(r))){
+      const q=m[2];let j=i+m[0].length,v='';
+      while(j<s.length&&s[j]!==q){if(s[j]==='\\'&&j+1<s.length){const e=s[j+1];v+=e==='n'?'\n':e==='t'?'\t':e;j+=2}else v+=s[j++]}
+      if(j>=s.length)throw new PyErr('SyntaxError','unterminated string literal',ln,'Un texte entre guillemets n\'est pas refermé.');
+      T.push({t:m[1]?'fstr':'str',v,ln});i=j+1;continue}
+    if(UNI[c])throw new PyErr('SyntaxError',"invalid character '"+c+"'",ln,'Caractère « '+c+' » : '+UNI[c]+'.');
+    if((m=/^[A-Za-z_\u00C0-\u024F][\w\u00C0-\u024F]*/.exec(r))){T.push({t:KW.has(m[0])?'kw':'name',v:m[0],ln});i+=m[0].length;continue}
+    if((m=/^(\*\*=|\/\/=|\*\*|\/\/|==|!=|<=|>=|\+=|-=|\*=|\/=|%=|->|[+\-*\/%<>=(),:.\[\]])/.exec(r))){T.push({t:'op',v:m[0],ln});i+=m[0].length;continue}
+    if(c==='{'||c==='}')throw new PyErr('SyntaxError','invalid syntax',ln,'Les accolades { } ne servent pas ici en Python.');
+    throw new PyErr('SyntaxError',"invalid character '"+c+"'",ln,UNI[c]?('Caractère « '+c+' » : '+UNI[c]+'.'):'Caractère « '+c+' » inconnu de Python.');
   }
+  return T;
+}
+function lines(src){
+  src=src.replace(/\r/g,'').replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'").replace(/\u00A0|\u202F/g,' ');
+  const phys=src.split('\n');const L=[];let acc=null,depth=0;
+  for(let k=0;k<phys.length;k++){
+    const raw=phys[k].replace(/\t/g,'    ');const ln=k+1;
+    const toks=tokLine(raw,ln);
+    if(acc){acc.toks.push(...toks)}
+    else{ if(!toks.length)continue; acc={ind:raw.match(/^ */)[0].length,toks:toks.slice(),ln} }
+    for(const t of toks){if(t.t==='op'&&'([' .includes(t.v))depth++;if(t.t==='op'&&')]'.includes(t.v))depth--}
+    if(depth<0)throw new PyErr('SyntaxError',"unmatched ')'",ln,'Il y a une parenthèse fermante en trop.');
+    if(depth===0){L.push(acc);acc=null}
+  }
+  if(acc)throw new PyErr('SyntaxError',"'(' was never closed",acc.ln,'Une parenthèse ouverte n\'est jamais refermée.');
+  return L;
+}
+class Prs{
+  constructor(t,ln){this.t=t;this.i=0;this.ln=ln}
+  peek(o=0){return this.t[this.i+o]}
+  next(){return this.t[this.i++]}
+  end(){return this.i>=this.t.length}
+  is(v,o=0){const x=this.peek(o);return x&&(x.t==='op'||x.t==='kw')&&x.v===v}
+  eat(v){if(this.is(v)){this.i++;return true}return false}
+  need(v,fr){if(!this.eat(v)){const p=this.peek();throw new PyErr('SyntaxError',p?"invalid syntax":"expected '"+v+"'",this.ln,fr||('Il manque « '+v+' ».'))}}
+  name(){const x=this.next();if(!x||x.t!=='name')throw new PyErr('SyntaxError','invalid syntax',this.ln,'Un nom de variable est attendu ici.');return x.v}
+  expr(){const e=this.or();
+    if(this.is(',')&&e.k==='num'&&this.peek(1)&&this.peek(1).t==='num')throw new PyErr('SyntaxError','invalid syntax',this.ln,'En Python, la virgule ne sert pas de séparateur décimal : écris par exemple 1.03 et non 1,03.');
+    return e}
+  or(){let a=this.and();while(this.eat('or'))a={k:'or',a,b:this.and()};return a}
+  and(){let a=this.not();while(this.eat('and'))a={k:'and',a,b:this.not()};return a}
+  not(){if(this.eat('not'))return{k:'not',a:this.not()};return this.cmp()}
+  cmp(){const a=this.arith();const ops=[],items=[a];
+    while(true){const p=this.peek();if(!p)break;
+      if(p.t==='op'&&['<','>','<=','>=','==','!='].includes(p.v)){this.i++;ops.push(p.v);items.push(this.arith())}
+      else if(p.t==='op'&&p.v==='='&&ops.length===0&&this.inCond){throw new PyErr('SyntaxError','invalid syntax',this.ln,'Pour comparer deux valeurs, on écrit == (deux signes égal). Un seul = sert à affecter une variable.')}
+      else break}
+    return ops.length?{k:'cmp',ops,items}:a}
+  arith(){let a=this.term();while(this.is('+')||this.is('-')){const op=this.next().v;a={k:'bin',op,a,b:this.term(),ln:this.ln}}return a}
+  term(){let a=this.unary();while(this.is('*')||this.is('/')||this.is('//')||this.is('%')){const op=this.next().v;a={k:'bin',op,a,b:this.unary(),ln:this.ln}}return a}
+  unary(){if(this.eat('-'))return{k:'neg',a:this.unary(),ln:this.ln};if(this.eat('+'))return this.unary();return this.power()}
+  power(){const a=this.post();if(this.eat('**'))return{k:'bin',op:'**',a,b:this.unary(),ln:this.ln};return a}
+  post(){let a=this.atom();
+    while(true){
+      if(this.eat('(')){const args=[],kw={};
+        if(!this.eat(')')){do{ if(this.is(')'))break;
+            const p=this.peek(),q=this.peek(1);
+            if(p&&p.t==='name'&&q&&q.t==='op'&&q.v==='='){this.i+=2;kw[p.v]=this.or()}else args.push(this.or());
+          }while(this.eat(','));this.need(')','Il manque une parenthèse fermante « ) ».')}
+        a={k:'call',f:a,args,kw,ln:this.ln}}
+      else if(this.eat('.')){a={k:'attr',o:a,n:this.name(),ln:this.ln}}
+      else if(this.eat('[')){const ix=this.or();this.need(']');a={k:'idx',o:a,i:ix,ln:this.ln}}
+      else break}
+    return a}
+  atom(){const x=this.next();
+    if(!x)throw new PyErr('SyntaxError','invalid syntax',this.ln,'La ligne s\'arrête trop tôt : il manque quelque chose à la fin.');
+    if(x.t==='num')return{k:'num',v:x.v};
+    if(x.t==='str')return{k:'str',v:x.v};
+    if(x.t==='fstr')return{k:'fstr',parts:fparts(x.v,this.ln)};
+    if(x.t==='name')return{k:'name',n:x.v,ln:this.ln};
+    if(x.t==='kw'){if(x.v==='True')return{k:'num',v:true};if(x.v==='False')return{k:'num',v:false};if(x.v==='None')return{k:'num',v:null}}
+    if(x.t==='op'&&x.v==='('){const e=this.or();this.need(')','Il manque une parenthèse fermante « ) ».');return e}
+    if(x.t==='op'&&x.v==='['){const it=[];if(!this.eat(']')){do{if(this.is(']'))break;it.push(this.or())}while(this.eat(','));this.need(']')}return{k:'list',it}}
+    throw new PyErr('SyntaxError','invalid syntax',this.ln,x.v==='='?'Un signe = est mal placé.':'« '+x.v+' » est mal placé ici.');
+  }
+}
+function fparts(s,ln){const P=[];let i=0,lit='';
+  while(i<s.length){const c=s[i];
+    if(c==='{'&&s[i+1]==='{'){lit+='{';i+=2;continue}
+    if(c==='}'&&s[i+1]==='}'){lit+='}';i+=2;continue}
+    if(c==='{'){let j=i+1,d=0;while(j<s.length&&!(s[j]==='}'&&d===0)){if(s[j]==='(')d++;if(s[j]===')')d--;j++}
+      let inner=s.slice(i+1,j),spec='';const ci=inner.lastIndexOf(':');if(ci>0&&!/[()]/.test(inner.slice(ci))){spec=inner.slice(ci+1);inner=inner.slice(0,ci)}
+      if(lit)P.push(lit);lit='';const p=new Prs(tokLine(inner,ln),ln);P.push({e:p.or(),spec});i=j+1;continue}
+    lit+=c;i++}
+  if(lit)P.push(lit);return P}
+function parse(src){
+  const L=lines(src);let k=0;
+  function block(ind){const body=[];
+    while(k<L.length){const l=L[k];if(l.ind<ind)break;
+      if(l.ind>ind)throw new PyErr('IndentationError','unexpected indent',l.ln,'Cette ligne est décalée (indentée) alors qu\'elle ne devrait pas l\'être.');
+      k++;body.push(stmt(l))}
+    return body}
+  function sub(l,P){
+    if(!P.end()){const rest=new Prs(P.t.slice(P.i),l.ln);return[simple(rest,l)]}
+    if(k>=L.length||L[k].ind<=l.ind)throw new PyErr('IndentationError','expected an indented block',l.ln,'Après une ligne qui finit par « : », les lignes du bloc doivent être décalées vers la droite (indentées).');
+    return block(L[k].ind)}
+  function colon(P){if(P.is(','))throw new PyErr('SyntaxError','invalid syntax',P.ln,'Virgule inattendue. En Python, un nombre décimal s\'écrit avec un point : 0.3 et non 0,3.');if(!P.eat(':'))throw new PyErr('SyntaxError',"expected ':'",P.ln,'Il manque les deux-points « : » à la fin de la ligne.')}
+  function cond(P){P.inCond=true;const e=P.expr();P.inCond=false;return e}
+  function stmt(l){const P=new Prs(l.toks,l.ln);const t=P.peek();
+    if(t.t==='kw'){
+      if(t.v==='for'){P.next();const n=P.name();if(!P.eat('in'))throw new PyErr('SyntaxError','invalid syntax',l.ln,'La boucle s\'écrit : for variable in range(…) :');const it=P.expr();colon(P);return{k:'for',n,it,body:sub(l,P),ln:l.ln}}
+      if(t.v==='while'){P.next();const c=cond(P);colon(P);return{k:'while',c,body:sub(l,P),ln:l.ln}}
+      if(t.v==='if'){P.next();const br=[];const c=cond(P);colon(P);br.push({c,body:sub(l,P)});let els=null;
+        while(k<L.length&&L[k].ind===l.ind&&L[k].toks[0].t==='kw'&&(L[k].toks[0].v==='elif'||L[k].toks[0].v==='else')){
+          const l2=L[k++];const P2=new Prs(l2.toks,l2.ln);const w=P2.next().v;
+          if(w==='elif'){const c2=cond(P2);colon(P2);br.push({c:c2,body:sub(l2,P2)})}else{colon(P2);els=sub(l2,P2);break}}
+        return{k:'if',br,els,ln:l.ln}}
+      if(t.v==='elif'||t.v==='else')throw new PyErr('SyntaxError','invalid syntax',l.ln,'« '+t.v+' » doit être aligné exactement sous son « if ».');
+      if(t.v==='def'){P.next();const n=P.name();P.need('(');const ps=[];if(!P.eat(')')){do{ps.push(P.name())}while(P.eat(','));P.need(')')}colon(P);return{k:'def',n,ps,body:sub(l,P),ln:l.ln}}
+    }
+    return simple(P,l)}
+  function simple(P,l){const t=P.peek();
+    if(t.t==='name'&&KW.has(t.v.toLowerCase())&&P.peek(1)&&P.peek(1).t!=='op')throw new PyErr('SyntaxError','invalid syntax',l.ln,'Python distingue majuscules et minuscules : on écrit « '+t.v.toLowerCase()+' » en minuscules.');
+    if(t.t==='kw'){
+      if(t.v==='break'||t.v==='continue'||t.v==='pass'){P.next();endc(P);return{k:t.v,ln:l.ln}}
+      if(t.v==='return'){P.next();const e=P.end()?null:P.expr();endc(P);return{k:'ret',e,ln:l.ln}}
+      if(t.v==='import'){P.next();const ms=[];do{ms.push(P.name())}while(P.eat(','));endc(P);return{k:'imp',ms,ln:l.ln}}
+      if(t.v==='from'){P.next();const m=P.name();P.need('import');const ns=[];if(P.eat('*'))ns.push('*');else{do{ns.push(P.name())}while(P.eat(','))}endc(P);return{k:'from',m,ns,ln:l.ln}}
+    }
+    // affectation ?
+    let j=P.i,d=0,at=-1,op=null;
+    for(;j<P.t.length;j++){const x=P.t[j];if(x.t==='op'){if('(['.includes(x.v))d++;else if(')]'.includes(x.v))d--;else if(d===0&&['=','+=','-=','*=','/=','//=','%=','**='].includes(x.v)){at=j;op=x.v;break}}}
+    if(at>=0){
+      const L2=new Prs(P.t.slice(P.i,at),l.ln);const target=L2.post();
+      if(!L2.end()||!['name','idx'].includes(target.k))throw new PyErr('SyntaxError',"cannot assign to expression",l.ln,'À gauche du signe = il faut un nom de variable seul (par exemple total = …).');
+      P.i=at+1;const e=P.expr();
+      if(P.is(','))throw new PyErr('SyntaxError','invalid syntax',l.ln,'En Python, la virgule ne sert pas de séparateur décimal : écris par exemple 1.03 et non 1,03.');
+      endc(P);return{k:'as',target,op,e,ln:l.ln}}
+    const e=P.expr();endc(P);return{k:'ex',e,ln:l.ln}}
+  function endc(P){if(!P.end()){const x=P.peek();
+    if(x.t==='op'&&x.v===':')throw new PyErr('SyntaxError','invalid syntax',P.ln,'Ces deux-points « : » sont inattendus ici.');
+    if(x.t==='op'&&x.v===',')throw new PyErr('SyntaxError','invalid syntax',P.ln,'Virgule inattendue. En Python, un nombre décimal s\'écrit avec un point : 0.5 et non 0,5.');
+    throw new PyErr('SyntaxError','invalid syntax',P.ln,'« '+x.v+' » est en trop ou mal placé sur cette ligne (opérateur oublié ?).')}}
+  return block(0);
+}
+/* ---- exécution ---- */
+function tname(x){if(x===null)return'NoneType';if(typeof x==='boolean')return'bool';if(typeof x==='number')return'int';if(x instanceof F)return'float';if(typeof x==='string')return'str';if(Array.isArray(x))return'list';if(x&&x.rng)return'range';return'function'}
+function nv(x){return x instanceof F?x.v:x===true?1:x===false?0:x}
+function isN(x){return typeof x==='number'||typeof x==='boolean'||x instanceof F}
+function frepr(v){
+  if(isNaN(v))return'nan';if(!isFinite(v))return v>0?'inf':'-inf';
+  if(v===0)return(Object.is(v,-0)?'-0.0':'0.0');
+  const a=Math.abs(v);
+  if(a>=1e16||a<1e-4){let s=v.toExponential();let[m,e]=s.split('e');const sg=e[0]==='-'?'-':'+';e=e.replace(/^[+-]/,'');if(e.length<2)e='0'+e;return m+'e'+sg+e}
+  let s=String(v);if(!/[.e]/.test(s))s+='.0';return s}
+function str(x){if(x===null)return'None';if(x===true)return'True';if(x===false)return'False';if(typeof x==='number')return Math.abs(x)>=1e21?BigInt(x).toString():String(x);
+  if(x instanceof F)return frepr(x.v);if(typeof x==='string')return x;if(Array.isArray(x))return'['+x.map(repr).join(', ')+']';if(x&&x.rng)return'range('+x.rng.join(', ')+')';return'<function>'}
+function repr(x){return typeof x==='string'?"'"+x+"'":str(x)}
+function truthy(x){if(x===null||x===false)return false;if(isN(x))return nv(x)!==0;if(typeof x==='string'||Array.isArray(x))return x.length>0;return true}
+function E(type,msg,ln,fr){return new PyErr(type,msg,ln,fr)}
+function binop(op,a,b,ln){
+  if(op==='+'&&typeof a==='string'&&typeof b==='string')return a+b;
+  if(op==='+'&&Array.isArray(a)&&Array.isArray(b))return a.concat(b);
+  if(op==='*'&&typeof a==='string'&&typeof b==='number')return a.repeat(Math.max(0,b));
+  if(!isN(a)||!isN(b)){
+    const ta=tname(a),tb=tname(b);
+    throw E('TypeError',"unsupported operand type(s) for "+op+": '"+ta+"' and '"+tb+"'",ln,(ta==='str'||tb==='str')?'On ne peut pas faire ce calcul entre un texte (entre guillemets) et un nombre.':ta==='NoneType'||tb==='NoneType'?'Une des valeurs vaut None : une fonction a-t-elle oublié son return ?':'Calcul impossible entre ces deux types de valeurs.')}
+  const fl=a instanceof F||b instanceof F;const x=nv(a),y=nv(b);let r;
+  switch(op){
+    case'+':r=x+y;break;case'-':r=x-y;break;case'*':r=x*y;break;
+    case'/':if(y===0)throw E('ZeroDivisionError','division by zero',ln,'Division par zéro impossible.');return new F(x/y);
+    case'//':if(y===0)throw E('ZeroDivisionError','integer division or modulo by zero',ln,'Division par zéro impossible.');r=Math.floor(x/y);break;
+    case'%':if(y===0)throw E('ZeroDivisionError','integer modulo by zero',ln,'Division par zéro impossible.');r=x-Math.floor(x/y)*y;break;
+    case'**':if(!fl&&y<0)return new F(Math.pow(x,y));if(x<0&&!Number.isInteger(y))throw E('ValueError','math domain error',ln,'Puissance non définie pour une base négative.');r=Math.pow(x,y);break;
+  }
+  return fl?new F(r):r}
+function cmp1(op,a,b,ln){
+  if(op==='=='||op==='!='){let eq;if(isN(a)&&isN(b))eq=nv(a)===nv(b);else if(Array.isArray(a)&&Array.isArray(b))eq=str(a)===str(b);else eq=a===b;return op==='=='?eq:!eq}
+  let x,y;if(isN(a)&&isN(b)){x=nv(a);y=nv(b)}else if(typeof a==='string'&&typeof b==='string'){x=a;y=b}
+  else throw E('TypeError',"'"+op+"' not supported between instances of '"+tname(a)+"' and '"+tname(b)+"'",ln,'On ne peut pas comparer un texte et un nombre.');
+  switch(op){case'<':return x<y;case'>':return x>y;case'<=':return x<=y;case'>=':return x>=y}}
+function toInt(x,ln,what){if(typeof x==='number')return x;if(typeof x==='boolean')return+x;
+  throw E('TypeError',"'"+tname(x)+"' object cannot be interpreted as an integer",ln,(what||'range')+'() n\'accepte que des nombres entiers (pas de nombre à virgule).')}
+function run(src,opt){
+  opt=opt||{};const out=[];let steps=0;const LIM=opt.limit||6e6;const MAXL=400;let nl=0;
+  function emit(s){if(nl<MAXL)out.push(s);nl++}
+  const mods={
+    random:{random:()=>new F(Math.random()),randint:(a,b)=>{a=toInt(a,0,'randint');b=toInt(b,0,'randint');return a+Math.floor(Math.random()*(b-a+1))},uniform:(a,b)=>new F(nv(a)+Math.random()*(nv(b)-nv(a))),choice:(l)=>l[Math.floor(Math.random()*l.length)]},
+    math:{sqrt:(x)=>{if(nv(x)<0)throw E('ValueError','math domain error',0,'Racine carrée d\'un nombre négatif impossible.');return new F(Math.sqrt(nv(x)))},exp:(x)=>new F(Math.exp(nv(x))),log:(x)=>new F(Math.log(nv(x))),floor:(x)=>Math.floor(nv(x)),ceil:(x)=>Math.ceil(nv(x)),pi:new F(Math.PI),e:new F(Math.E),fabs:(x)=>new F(Math.abs(nv(x)))}
+  };
+  const B={
+    print:{py:(args,kw)=>{const sep=kw.sep!==undefined?str(kw.sep):' ',end=kw.end!==undefined?str(kw.end):'\n';const s=args.map(str).join(sep)+end;
+      const parts=(pend+s).split('\n');pend=parts.pop();parts.forEach(emit);return null}},
+    range:(...a)=>{if(a.length<1||a.length>3)throw E('TypeError','range expected 1 to 3 arguments',0,'range() prend 1, 2 ou 3 nombres entiers.');a=a.map(x=>toInt(x,0));if(a.length===1)a=[0,a[0],1];else if(a.length===2)a.push(1);if(a[2]===0)throw E('ValueError','range() arg 3 must not be zero',0,'Le pas de range() ne peut pas être 0.');return{rng:a}},
+    abs:(x)=>x instanceof F?new F(Math.abs(x.v)):Math.abs(nv(x)),
+    round:(x,n)=>{const v=nv(x);if(n===undefined||n===null){let r=Math.round(v);if(Math.abs(v%1)===.5)r=2*Math.round(v/2);return r}return new F(parseFloat(v.toFixed(Math.max(0,nv(n)))))},
+    int:(x)=>{if(typeof x==='string'){const v=parseInt(x,10);if(isNaN(v)||!/^\s*[+-]?\d+\s*$/.test(x))throw E('ValueError',"invalid literal for int(): '"+x+"'",0,'Ce texte ne représente pas un nombre entier.');return v}return Math.trunc(nv(x))},
+    float:(x)=>{if(typeof x==='string'){const v=parseFloat(x);if(isNaN(v))throw E('ValueError',"could not convert string to float: '"+x+"'",0,'Ce texte ne représente pas un nombre.');return new F(v)}return new F(nv(x))},
+    str:(x)=>str(x),len:(x)=>{if(typeof x==='string'||Array.isArray(x))return x.length;if(x&&x.rng){const[a,b,s]=x.rng;return Math.max(0,Math.ceil((b-a)/s))}throw E('TypeError',"object of type '"+tname(x)+"' has no len()",0,'len() s\'utilise sur une liste ou un texte.')},
+    list:(x)=>{if(x===undefined)return[];if(x&&x.rng)return[...iter(x)];if(Array.isArray(x))return x.slice();if(typeof x==='string')return x.split('');throw E('TypeError','not iterable',0,'')},
+    sum:(l)=>{let s=0;for(const v of iter(l))s=binop('+',s,v,0);return s},
+    min:(...a)=>{const l=a.length===1?[...iter(a[0])]:a;return l.reduce((m,v)=>cmp1('<',v,m)?v:m)},
+    max:(...a)=>{const l=a.length===1?[...iter(a[0])]:a;return l.reduce((m,v)=>cmp1('>',v,m)?v:m)},
+    input:()=>{throw E('Info','input() non disponible',0,'Ici, input() n\'est pas disponible : donne directement une valeur à ta variable (par exemple n = 10).')}
+  };
+  let pend='';
+  function* iter(x){if(x&&x.rng){const[a,b,s]=x.rng;if(s>0)for(let i=a;i<b;i+=s)yield i;else for(let i=a;i>b;i+=s)yield i;return}
+    if(Array.isArray(x)){for(const v of x.slice())yield v;return}if(typeof x==='string'){for(const c of x)yield c;return}
+    throw E('TypeError',"'"+tname(x)+"' object is not iterable",0,'La boucle for doit parcourir un range(…), une liste ou un texte.')}
+  const G={};
+  function look(n,env,ln){if(env.l&&n in env.l)return env.l[n];if(n in G)return G[n];if(n in B)return B[n];
+    let fr='La variable « '+n+' » n\'existe pas : vérifie son orthographe (majuscules comprises) et qu\'elle reçoit une valeur avant d\'être utilisée.';
+    if(n==='random'||n==='randint'||n==='math'||n==='sqrt'||n==='exp')fr='« '+n+' » est inconnu : as-tu écrit '+(n==='math'||n==='sqrt'||n==='exp'?'import math':'import random')+' au début du programme ?';
+    if(n==='Print'||n==='PRINT')fr='Python distingue majuscules et minuscules : on écrit print en minuscules.';
+    if(n==='For'||n==='If'||n==='Range')fr='Python distingue majuscules et minuscules : on écrit '+n.toLowerCase()+' en minuscules.';
+    throw E('NameError',"name '"+n+"' is not defined",ln,fr)}
+  function set(n,v,env){if(env.l)env.l[n]=v;else G[n]=v}
+  function ev(n,env){
+    switch(n.k){
+      case'num':return n.v;case'str':return n.v;
+      case'fstr':return n.parts.map(p=>{if(typeof p==='string')return p;const v=ev(p.e,env);const m=/^\.(\d+)f$/.exec(p.spec);if(m)return nv(v).toFixed(+m[1]);return str(v)}).join('');
+      case'name':return look(n.n,env,n.ln);
+      case'list':return n.it.map(e=>ev(e,env));
+      case'bin':return binop(n.op,ev(n.a,env),ev(n.b,env),n.ln);
+      case'neg':{const v=ev(n.a,env);if(!isN(v))throw E('TypeError',"bad operand type for unary -: '"+tname(v)+"'",n.ln,'Le signe - ne s\'applique qu\'à un nombre.');return v instanceof F?new F(-v.v):-nv(v)}
+      case'not':return!truthy(ev(n.a,env));
+      case'and':{const a=ev(n.a,env);return truthy(a)?ev(n.b,env):a}
+      case'or':{const a=ev(n.a,env);return truthy(a)?a:ev(n.b,env)}
+      case'cmp':{let a=ev(n.items[0],env);for(let i=0;i<n.ops.length;i++){const b=ev(n.items[i+1],env);if(!cmp1(n.ops[i],a,b,n.ln))return false;a=b}return true}
+      case'attr':{
+        if(n.o.k==='name'&&(n.o.n==='random'||n.o.n==='math')){const m=look(n.o.n,env,n.ln);if(!(n.n in m))throw E('AttributeError',"module '"+n.o.n+"' has no attribute '"+n.n+"'",n.ln,'« '+n.o.n+'.'+n.n+' » n\'existe pas : vérifie l\'orthographe.');return m[n.n]}
+        const o=ev(n.o,env);if(Array.isArray(o)&&n.n==='append')return{py:(a)=>{o.push(a[0]);return null}};
+        throw E('AttributeError',"'"+tname(o)+"' object has no attribute '"+n.n+"'",n.ln,'')}
+      case'idx':{const o=ev(n.o,env);let i=toInt(ev(n.i,env),n.ln,'l\'indice');if(!Array.isArray(o)&&typeof o!=='string')throw E('TypeError',"'"+tname(o)+"' object is not subscriptable",n.ln,'Les crochets [ ] s\'utilisent avec une liste.');if(i<0)i+=o.length;if(i<0||i>=o.length)throw E('IndexError','list index out of range',n.ln,'Cet indice dépasse la taille de la liste.');return o[i]}
+      case'call':{
+        const f=ev(n.f,env);const args=n.args.map(a=>ev(a,env));const kw={};for(const k in n.kw)kw[k]=ev(n.kw[k],env);
+        try{
+          if(f&&f.py)return f.py(args,kw);
+          if(f&&f.def){if(args.length!==f.def.ps.length)throw E('TypeError',f.def.n+'() takes '+f.def.ps.length+' argument(s) but '+args.length+' were given',n.ln,'Nombre d\'arguments incorrect pour la fonction '+f.def.n+'.');
+            if((env.depth||0)>150)throw E('RecursionError','maximum recursion depth exceeded',n.ln,'Trop d\'appels imbriqués.');
+            const loc={l:{},depth:(env.depth||0)+1};f.def.ps.forEach((p,i)=>loc.l[p]=args[i]);const r=execB(f.def.body,loc);return r&&r.ret?r.v:null}
+          if(typeof f==='function')return f(...args);
+        }catch(e){if(e instanceof PyErr&&!e.line)e.line=n.ln;throw e}
+        throw E('TypeError',"'"+tname(f)+"' object is not callable",n.ln,(isN(f)?'Un nombre est suivi d\'une parenthèse : il manque sans doute un * pour multiplier (par exemple 2 * (x + 1)).':'On ne peut pas « appeler » cette valeur avec des parenthèses.'))}
+    }}
+  function execB(body,env){for(const s of body){const r=exec(s,env);if(r)return r}return null}
+  const BR={br:1},CO={co:1};
+  function exec(s,env){
+    if(++steps>LIM)throw E('Timeout','programme trop long',s.ln,'Le programme tourne trop longtemps (boucle infinie ?). Il a été arrêté.');
+    switch(s.k){
+      case'ex':ev(s.e,env);return null;
+      case'as':{let v=ev(s.e,env);
+        if(s.op!=='='){const cur=ev(s.target,env);v=binop(s.op.slice(0,-1),cur,v,s.ln)}
+        if(s.target.k==='name')set(s.target.n,v,env);else{const o=ev(s.target.o,env);let i=toInt(ev(s.target.i,env),s.ln);if(i<0)i+=o.length;o[i]=v}return null}
+      case'for':{const it=ev(s.it,env);for(const v of iter(it)){set(s.n,v,env);const r=execB(s.body,env);if(r===BR)break;if(r===CO)continue;if(r)return r;if(++steps>LIM)throw E('Timeout','',s.ln,'Le programme tourne trop longtemps. Il a été arrêté.')}return null}
+      case'while':{while(truthy(ev(s.c,env))){const r=execB(s.body,env);if(r===BR)break;if(r===CO)continue;if(r)return r;if(++steps>LIM)throw E('Timeout','programme trop long',s.ln,'La boucle while ne s\'arrête jamais (boucle infinie ?). Le programme a été arrêté.')}return null}
+      case'if':{for(const b of s.br){if(truthy(ev(b.c,env)))return execB(b.body,env)}if(s.els)return execB(s.els,env);return null}
+      case'break':return BR;case'continue':return CO;case'pass':return null;
+      case'ret':if(!env.l)throw E('SyntaxError',"'return' outside function",s.ln,'return ne s\'utilise que dans une fonction (def).');return{ret:1,v:s.e?ev(s.e,env):null};
+      case'def':set(s.n,{def:s},env);return null;
+      case'imp':for(const m of s.ms){if(!mods[m])throw E('ModuleNotFoundError',"No module named '"+m+"'",s.ln,'Ce simulateur connaît seulement les modules random et math.');G[m]=mods[m]}return null;
+      case'from':{const m=mods[s.m];if(!m)throw E('ModuleNotFoundError',"No module named '"+s.m+"'",s.ln,'Ce simulateur connaît seulement les modules random et math.');
+        if(s.ns[0]==='*')Object.assign(G,m);else s.ns.forEach(x=>{if(!(x in m))throw E('ImportError',"cannot import name '"+x+"'",s.ln,'');G[x]=m[x]});return null}
+    }}
+  let err=null;
+  try{const prog=parse(src);const r=execB(prog,{});if(r===BR||r===CO)throw E('SyntaxError',"'break' outside loop",0,'break / continue ne s\'utilisent que dans une boucle.')}
+  catch(e){if(e instanceof PyErr)err=e;else err=new PyErr('Erreur','erreur interne du simulateur',0,'Le simulateur n\'a pas pu exécuter ce programme (instruction non prise en charge ?).')}
+  if(pend)emit(pend);
+  return{out,more:Math.max(0,nl-MAXL),err};
+}
+return{run};
 })();
 
-function updateProgress(){
-  const n = Object.values(done).filter(Boolean).length;
-  const pct = (n/TOTAL)*100;
-  document.getElementById('prog-fill').style.width = pct+'%';
-  document.getElementById('prog-label').textContent = n+' / '+TOTAL+' exercices';
-  document.getElementById('score-num').textContent  = n+' / '+TOTAL;
-  const msgs = ['','Bien ! 💪','','À mi-chemin 🎯','','Presque !','','Parfait ! 🏆'];
-  document.getElementById('score-msg').textContent = msgs[n]||'';
-}
+/* =====================================================================
+   Interface
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const app=$('#app');
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+const N=TP.manips.length;
+const ST=TP.manips.map(()=>({st:'todo',tried:false,tries:0}));   // todo | ok | late | ko | wip
+$('#topTitle').innerHTML=esc(TP.short)+'<small>Laboratoire Python · TP n°'+TP.num+'</small>';
 
-function setDot(n, state){
-  const d=document.getElementById('pdot-'+n);
-  if(d) d.className='pdot '+(state==='done'?'done':'');
-}
-
-function conWrite(bodyId, lines){
-  const body=document.getElementById(bodyId);
-  if(!body) return;
-  body.innerHTML='';
-  lines.forEach(l=>{
-    const row=document.createElement('div'); row.className='con-line';
-    const sym=document.createElement('span'); sym.className='con-sym'; sym.textContent=l.sym||'';
-    const txt=document.createElement('span'); txt.className='con-txt '+(l.type||''); txt.textContent=l.txt||'';
-    row.appendChild(sym); row.appendChild(txt); body.appendChild(row);
-  });
-}
-function conOpen(id){ const el=document.getElementById(id); if(el) el.classList.add('open'); }
-
-/* ═══ DONNÉES EXERCICES ═══ */
-const EXOS = {
-  2:{
-    inputs:['e2a','e2b','e2c'],
-    ok:[
-      {type:'info',sym:'',txt:'→ x=1 : h=5  > 0  → nouveau record !'},
-      {type:'info',sym:'',txt:'→ x=2 : h=8  > 5  → nouveau record !'},
-      {type:'info',sym:'',txt:'→ x=3 : h=9  > 8  → nouveau record !'},
-      {type:'info',sym:'',txt:'→ x=4 : h=8  ≤ 9  → on ne change rien'},
-      {type:'out', sym:'',txt:'Hauteur max : 9 m à t = 3 s'}
-    ],
-    ko:[{type:'err',sym:'❌',txt:'① h_max = h (la hauteur courante) ② x_max = x (l\'instant courant) ③ on affiche x_max à la fin.'}]
-  },
-  3:{
-    inputs:['e3a','e3b'],
-    ok:[
-      {type:'out',sym:'',txt:'10  (x=3)'},
-      {type:'out',sym:'',txt:'16  (x=4)'},
-      {type:'out',sym:'',txt:'18  (x=5)  ← maximum'},
-      {type:'out',sym:'',txt:'16  (x=6)'},
-      {type:'out',sym:'',txt:'10  (x=7)'},
-      {type:'out',sym:'',txt:'Maximum : 18'}
-    ],
-    ko:[{type:'err',sym:'❌',txt:'Bug 1 : affiche g (le bénéfice), pas x. Bug 2 : crée g_max avant la boucle pour mémoriser le maximum.'}]
-  },
-  4:{
-    inputs:['e4a','e4b','e4c','e4d'],
-    ok:[
-      {type:'out',sym:'',txt:'Axe de symétrie : x = 5.0'},
-      {type:'out',sym:'',txt:'Sommet : g = 18.0'}
-    ],
-    ko:[{type:'err',sym:'❌',txt:'La formule est (x1 + x2) / 2. Ensuite print(axe) et print(sommet).'}]
+/* ---- coloration syntaxique ---- */
+const HKW=/^(for|in|if|elif|else|while|def|return|break|continue|pass|import|from|and|or|not|True|False|None)$/;
+const HBI=/^(print|range|abs|round|int|float|str|len|sum|min|max|list|random|randint|math)$/;
+function hl(s){
+  let o='';const re=/(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d[\d_]*\.?\d*(?:e[+-]?\d+)?\b)|([A-Za-z_]\w*)|(\*\*|\/\/|==|!=|<=|>=|[+\-*\/%<>=])|([\s\S])/gm;let m;
+  while((m=re.exec(s))){
+    if(m[1])o+='<span class="t-c">'+esc(m[1])+'</span>';
+    else if(m[2])o+='<span class="t-s">'+esc(m[2])+'</span>';
+    else if(m[3])o+='<span class="t-n">'+m[3]+'</span>';
+    else if(m[4])o+=HKW.test(m[4])?'<span class="t-k">'+m[4]+'</span>':HBI.test(m[4])?'<span class="t-b">'+m[4]+'</span>':esc(m[4]);
+    else if(m[5])o+='<span class="t-o">'+esc(m[5])+'</span>';
+    else o+=esc(m[6]);
   }
-};
+  return o}
+// code avec trous ⟦id⟧ et bogues ⟪…⟫
+function codeHTML(src,nog){
+  return src.split('\n').map((line,i)=>{
+    const parts=line.split(/(⟦\w+⟧|⟪[^⟫]*⟫)/);
+    const inner=parts.map(p=>{
+      let m=/^⟦(\w+)⟧$/.exec(p);
+      if(m)return '<input class="slot" data-slot="'+m[1]+'" aria-label="trou '+m[1]+'" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="?">';
+      m=/^⟪([^⟫]*)⟫$/.exec(p);if(m)return '<span class="bug">'+hl(m[1])+'</span>';
+      return hl(p)}).join('');
+    return '<div class="ln" data-l="'+(i+1)+'">'+(nog?'<span style="width:.8em;flex:none"></span>':'<span class="g">'+(i+1)+'</span>')+'<span>'+(inner||' ')+'</span></div>'}).join('')}
+function progHTML(file,src,extra){return '<div class="prog"><div class="lbl">'+esc(file)+(extra||'')+'</div><div class="lines">'+codeHTML(src)+'</div></div>'}
 
-function check(n){
-  const exo=EXOS[n]; if(!exo) return;
-  const inputs=exo.inputs.map(id=>document.getElementById(id));
-  let allOk=true;
-  inputs.forEach(inp=>{
-    const ok=inp.value.trim()===inp.dataset.ans;
-    inp.classList.remove('correct','wrong');
-    inp.classList.add(ok?'correct':'wrong');
-    if(!ok) allOk=false;
-  });
-  const fb=document.getElementById('fb-'+n);
-  if(allOk){
-    fb.className='feedback show ok'; fb.innerHTML='✅ Parfait !';
-    if(!tried[n]) done[n]=true;
-    setDot(n,'done');
-    inputs.forEach(i=>i.disabled=true);
-    const btn=document.querySelector('[data-exo="'+n+'"] .btn-check');
-    if(btn) btn.disabled=true;
-    const star=document.getElementById('star-'+n);
-    if(star) star.textContent='⭐';
-    conWrite('con-body-'+n, exo.ok);
-    setTimeout(()=>conOpen('con-'+n),80);
-  } else {
-    fb.className='feedback show ko'; fb.innerHTML='❌ Pas tout à fait — relis l\'indice.';
-    tried[n]=true;
-    conWrite('con-body-'+n, exo.ko);
-    setTimeout(()=>conOpen('con-'+n),80);
+/* ---- relevé (console + graphique) ---- */
+function readoutHTML(res,title){
+  let h='<div class="readout"><div class="hd"><span class="led'+(res.err?' e':'')+'"></span>'+(title||'Relevé de la manip')+'<span>'+(res.err?'erreur':'sortie de print()')+'</span></div><div class="out">';
+  if(!res.out.length&&!res.err)h+='<span class="dim">(le programme n\'affiche rien : aucun print exécuté)</span>';
+  h+=res.out.map(esc).join('\n');
+  if(res.more)h+='\n<span class="dim">… '+res.more+' ligne(s) de plus non affichée(s)</span>';
+  if(res.err){const e=res.err;h+=(res.out.length?'\n':'')+'<span class="e">'+(e.line?'Ligne '+e.line+' — ':'')+esc(e.type)+(e.message?' : '+esc(e.message):'')+'</span>'+(e.fr?'<span class="fr">💬 '+esc(e.fr)+'</span>':'')}
+  h+='</div>';
+  // graphique des valeurs numériques affichées
+  const vals=[];for(const l of res.out){const m=l.match(/(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*$/i);if(m)vals.push(parseFloat(m[1]))}
+  if(vals.length>=3&&vals.length>=res.out.length-2&&new Set(vals).size>1){
+    const W=320,H=120,pl=46,pr=8,pt=10,pb=18;let lo=Math.min(...vals),hi=Math.max(...vals);if(lo>0&&lo<hi*0.6)lo=0;if(hi<0)hi=0;
+    const X=i=>pl+(vals.length===1?0:i*(W-pl-pr)/(vals.length-1)),Y=v=>pt+(hi-v)*(H-pt-pb)/((hi-lo)||1);
+    const f=v=>Math.abs(v)>=1e5?v.toExponential(1):String(+v.toPrecision(4)).replace('.',',');
+    h+='<div class="pw"><svg class="plot" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Graphique des valeurs affichées"><line class="ax" x1="'+pl+'" y1="'+Y(lo)+'" x2="'+(W-pr)+'" y2="'+Y(lo)+'"/><line class="ax" x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(H-pb)+'"/>'+
+      '<text x="'+(pl-4)+'" y="'+(Y(hi)+4)+'" text-anchor="end">'+f(hi)+'</text><text x="'+(pl-4)+'" y="'+(Y(lo)+4)+'" text-anchor="end">'+f(lo)+'</text>'+
+      '<text x="'+(W-pr)+'" y="'+(H-4)+'" text-anchor="end">ligne affichée n°1 → '+vals.length+'</text>'+
+      vals.map((v,i)=>'<circle class="pt" cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(vals.length>40?1.6:3)+'"/>').join('')+'</svg></div>'}
+  return h+'</div>'}
+
+/* ---- fioles ---- */
+let fid=0;
+function fioleSVG(level,w){const id='cf'+(fid++);const h=w*1.4;
+  const path='M15 3h10v15l11.5 26.5a4.5 4.5 0 0 1-4.1 6.5H7.6a4.5 4.5 0 0 1-4.1-6.5L15 18Z';
+  const top=51-level*33;
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 40 56" aria-hidden="true"><defs><clipPath id="'+id+'"><path d="'+path+'"/></clipPath></defs>'+
+  '<path class="glass" d="'+path+'"/><g clip-path="url(#'+id+')"><rect x="0" y="47" width="40" height="9" fill="var(--acc)" opacity=".18"/><rect class="liq" x="0" y="'+top+'" width="40" height="'+(56-top)+'"/>'+
+  '<circle class="bub" cx="17" cy="44" r="1.8"/><circle class="bub" cx="23" cy="47" r="1.3"/></g>'+
+  '<path class="glass" d="'+path+'" style="fill:none"/><path class="shine" d="M12.5 30l-4 9"/><rect x="13" y="1" width="14" height="3.4" rx="1.6" fill="var(--glass)"/></svg>'}
+function lvl(st){return st==='ok'?1:st==='late'?.55:st==='ko'?.25:st==='wip'?.12:0}
+/* fiole vide : un fond de liquide très pâle */
+function fiole(i,w,cur){const s=ST[i].st;return '<span class="fiole '+(s==='late'?'late':s==='ko'?'ko':'')+(cur?' cur':'')+'" data-go="'+i+'" role="button" tabindex="0" aria-label="Manip '+(i+1)+' : '+stName(s)+'">'+fioleSVG(lvl(s),w)+'<span class="num">'+(i+1)+'</span></span>'}
+function stName(s){return{todo:'à faire',ok:'réussie du premier coup',late:'réussie après erreur (0 point)',ko:'ratée',wip:'pas encore réussie'}[s]}
+function groups(){const g=[];TP.manips.forEach((m,i)=>{const p=m.p;(g[p]=g[p]||[]).push(i)});return g}
+
+/* ---- Accueil ---- */
+function home(){
+  cur=-1;window.scrollTo(0,0);
+  const g=groups();
+  let h='<section class="hero"><div class="hero-top"><span class="kicker">TP Python n°'+TP.num+' · '+esc(TP.level)+'</span><h1>'+esc(TP.title)+'</h1><p class="sub">'+TP.intro+'</p></div>';
+  h+='<div class="bench"><div class="rack">'+g.map((ids,p)=>'<div class="rack-grp"><div class="fl">'+ids.map(i=>fiole(i,38,false)).join('')+'</div><span class="lab">'+TP.paliers[p].em+' '+esc(TP.paliers[p].short)+'</span></div>').join('')+'</div><div class="slab"></div></div>';
+  h+='<div class="protocol"><h2>Protocole de la séance</h2>';
+  TP.paliers.forEach((P,p)=>{const ids=g[p];const done=ids.filter(i=>ST[i].st==='ok'||ST[i].st==='late').length;
+    h+='<div class="step"><span class="dot" style="--pct:'+Math.round(100*done/ids.length*0.6)+'%">'+(p+1)+'</span><div><b>Paillasse '+(p+1)+' · '+esc(P.name)+'</b> — '+P.em+' '+esc(P.theme)+'<small>Manips '+(ids[0]+1)+' à '+(ids[ids.length-1]+1)+' · '+esc(P.what)+'</small></div></div>'});
+  const first=ST.findIndex(s=>s.st==='todo'||s.st==='wip');
+  h+='<div class="actions"><button class="btn" id="go">'+(first>0?'▶ Reprendre à la manip '+(first+1):'▶ Commencer la manip 1')+'</button><button class="btn ghost" id="memo2">📎 Mémo</button>'+(ST.some(s=>s.st!=='todo')?'<button class="btn ghost" id="bil">📊 Bilan</button>':'')+'</div>';
+  h+='<p style="margin-top:12px;font-size:.86rem;color:var(--mid)">Chaque manip réussie <b>du premier coup</b> remplit sa fiole et rapporte 1 point. Les programmes sont exécutés ici même par un petit simulateur Python : le relevé affiche ce que Python afficherait.</p></div></section>';
+  app.innerHTML=h;
+  $('#go').onclick=()=>show(first<0?0:first);
+  $('#memo2').onclick=openMemo;
+  if($('#bil'))$('#bil').onclick=bilan;
+  bindGo(app);
+}
+function bindGo(root){root.querySelectorAll('[data-go]').forEach(el=>{const f=()=>show(+el.dataset.go);el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}})}
+
+/* ---- Manips : DOM construit une fois, conservé ---- */
+const views=[];let cur=-1;
+function railHTML(i){const g=groups();return '<div class="railbar">'+g.map(ids=>'<div class="grp">'+ids.map(j=>fiole(j,22,j===i)).join('')+'</div>').join('')+'</div>'}
+function show(i){
+  cur=i;window.scrollTo(0,0);
+  if(!views[i])views[i]=build(i);
+  app.innerHTML='';
+  const rail=document.createElement('div');rail.innerHTML=railHTML(i);app.appendChild(rail.firstChild);bindGo(app);
+  const P=TP.paliers[TP.manips[i].p];
+  const ctx=document.createElement('div');ctx.className='ctx';ctx.innerHTML='<span class="em">'+P.em+'</span><div><span class="lvl">Paillasse '+(TP.manips[i].p+1)+' · '+esc(P.name)+'</span>'+P.ctx+'</div>';
+  app.appendChild(ctx);
+  app.appendChild(views[i]);
+  const nav=document.createElement('div');nav.className='nav';
+  nav.innerHTML=(i>0?'<button class="btn ghost" data-nv="'+(i-1)+'">← Manip '+i+'</button>':'<button class="btn ghost" data-nv="home">← Accueil</button>')+
+    (i<N-1?'<button class="btn soft" data-nv="'+(i+1)+'">Manip '+(i+2)+' →</button>':'<button class="btn" data-nv="bilan">📊 Voir le bilan</button>');
+  app.appendChild(nav);
+  nav.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const v=b.dataset.nv;v==='home'?home():v==='bilan'?bilan():show(+v)});
+}
+function refreshRail(i,anim){const r=app.querySelector('.railbar');if(!r)return;r.outerHTML=railHTML(i);bindGo(app);
+  if(anim){const f=app.querySelector('.railbar [data-go="'+i+'"]');if(f){f.classList.add('fill');const rect=f.querySelector('.liq');const y=rect.getAttribute('y'),hh=rect.getAttribute('height');rect.setAttribute('y',51);rect.setAttribute('height',5);requestAnimationFrame(()=>requestAnimationFrame(()=>{rect.setAttribute('y',y);rect.setAttribute('height',hh)}))}}}
+function setStatus(i,st,el){ST[i].st=st;const b=el.querySelector('.tag .st');
+  const t={ok:['ok','✓ +1 point'],late:['late','✓ réussie, 0 point'],ko:['ko','✗ 0 point'],wip:['ko','à reprendre']}[st];
+  if(b&&t){b.className='st '+t[0];b.textContent=t[1]}refreshRail(i,st==='ok'||st==='late')}
+
+const KINDS={qcm:'Lire et prédire',fill:'Compléter',bug:'Corriger le code',free:'Écrire le code'};
+function build(i){
+  const M=TP.manips[i];const el=document.createElement('section');el.className='card';
+  let h='<div class="tag"><span class="no">Manip '+(i+1)+'</span><span class="kind">'+esc(M.kind||KINDS[M.type])+'</span><span class="st"></span></div>';
+  h+='<div class="prompt">'+M.prompt+'</div>';
+  if(M.note)h+='<div class="note">'+M.note+'</div>';
+  if(M.type==='qcm'){
+    if(M.code)h+=progHTML(M.file,M.code);
+    if(M.after)h+='<div class="prompt">'+M.after+'</div>';
+    h+='<div class="opts">'+M.opts.map((o,k)=>'<button class="opt" data-k="'+k+'"><span class="L">'+'ABCD'[k]+'</span><span class="body">'+(o.code?'<pre>'+hl(o.code)+'</pre>':o.html)+'</span></button>').join('')+'</div>';
+    h+='<div class="fbz"></div>';
+  } else if(M.type==='fill'){
+    h+=progHTML(M.file,M.code);
+    h+=keysHTML(M.keys);
+    h+='<div class="row"><button class="btn chk">✔ Vérifier et lancer</button>'+(M.hint?'<button class="btn ghost hb">💡 Indice</button>':'')+'</div>';
+    if(M.hint)h+='<div class="hint hidden">'+M.hint+'</div>';
+    h+='<div class="fbz"></div><div class="ro"></div>';
+  } else if(M.type==='bug'){
+    h+=progHTML(M.file,M.code,'<span class="bugs">'+esc(M.bugs)+'</span>');
+    h+='<p style="margin:10px 0 4px">'+M.ask+'</p><div class="fixes">'+M.fixes.map(f=>'<div class="fix"><span class="bl">'+esc(f.label)+'</span>'+'<div class="prog"><div class="lines">'+codeHTML(f.code,true)+'</div></div>'+(f.small?'<small>'+f.small+'</small>':'')+'</div>').join('')+'</div>';
+    h+=keysHTML(M.keys);
+    h+='<div class="row"><button class="btn chk">✔ Vérifier et lancer</button>'+(M.hint?'<button class="btn ghost hb">💡 Indice</button>':'')+'</div>';
+    if(M.hint)h+='<div class="hint hidden">'+M.hint+'</div>';
+    h+='<div class="fbz"></div><div class="ro"></div>';
+  } else if(M.type==='free'){
+    h+='<div class="prog"><div class="lbl">'+esc(M.file)+'</div><textarea class="ed" spellcheck="false" autocapitalize="none" autocorrect="off" autocomplete="off" aria-label="Ton programme Python" placeholder="'+esc(M.placeholder||'# Écris ton programme ici')+'"></textarea></div>';
+    h+=keysHTML('free');
+    h+='<div class="row"><button class="btn soft run">▶ Lancer</button><button class="btn chk">✔ Rendre ma manip</button><button class="btn ghost cb">📋 Voir un corrigé</button></div>';
+    h+='<div class="fbz"></div><div class="ro"></div>';
+    h+='<div class="corr hidden">'+progHTML(M.corr.file,M.corr.code)+'<p>'+M.corr.txt+'</p><div class="row"><button class="btn soft runc">▶ Lancer le corrigé</button></div><div class="roc"></div></div>';
   }
-  updateProgress();
-}
+  el.innerHTML=h;
+  wire(i,M,el);
+  return el}
+function keysHTML(k){if(!k)return'';const set=k==='free'?['⇥',':','( )','**','<','>','==','"','=']:k;
+  return '<div class="keys" aria-label="Touches Python"><span class="lbk">Touches :</span>'+set.map(x=>'<button type="button" data-ins="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'}
+let lastField=null;
+document.addEventListener('focusin',e=>{if(e.target.matches('.slot,textarea.ed'))lastField=e.target});
+function insert(el,txt){if(!el)return;const s=el.selectionStart??el.value.length,e=el.selectionEnd??el.value.length;let t=txt,back=0;
+  if(txt==='⇥')t='    ';if(txt==='( )'){t='()';back=1}
+  el.value=el.value.slice(0,s)+t+el.value.slice(e);const p=s+t.length-back;el.focus();try{el.setSelectionRange(p,p)}catch(_){}
+  el.dispatchEvent(new Event('input'))}
+function fitSlot(inp){inp.style.width=Math.max(4,inp.value.length+2)+'ch'}
 
-function checkQCM(n, choice, correct){
-  const wrap=document.getElementById('qcm'+n);
-  if(!wrap||wrap.dataset.done) return;
-  const opts=wrap.querySelectorAll('.qcm-opt');
-  opts.forEach((opt,i)=>{
-    const letter=String.fromCharCode(65+i);
-    if(letter===correct) opt.classList.add('correct');
-    else if(letter===choice) opt.classList.add('wrong');
-    else opt.classList.add('grise');
-  });
-  wrap.dataset.done='1';
-  const expl=document.getElementById('qcm'+n+'-expl');
-  if(expl) expl.classList.add('show');
-  if(choice===correct){
-    const star=document.getElementById('star-'+n);
-    if(star) star.textContent='⭐';
-    if(!tried[n]) done[n]=true;
-    setDot(n,'done');
-  } else { tried[n]=true; }
-  updateProgress();
-}
-
-/* ═══ VÉRIFICATION EXERCICES LIBRES ═══ */
-function checkFree6(){
-  const code = document.getElementById('free6').value.trim();
-  const fb   = document.getElementById('fb-6');
-  if(!code){ fb.className='feedback show ko'; fb.innerHTML='❌ Écris ton programme avant de vérifier !'; return; }
-
-  const hasFor    = /\bfor\b/.test(code);
-  const hasRange  = /range\s*\(/.test(code);
-  const hasPrint  = /\bprint\b/.test(code);
-  const has05     = /0\.5/.test(code);
-  const has20     = /20/.test(code);
-  const hasStep   = /range\s*\([^)]*,\s*2\s*\)/.test(code) || /range\s*\([^)]*21[^)]*\)/.test(code) || /step/.test(code);
-
-  const score = [hasFor, hasRange, hasPrint, has05, has20].filter(Boolean).length;
-
-  if(score >= 4){
-    fb.className='feedback show ok';
-    fb.innerHTML='✅ Très bien ! Résultats attendus : 0, 18, 32, 42, 48, 50, 48, 42, 32, 18, 0 — tu remarques la symétrie autour de x = 10.';
-    if(!tried[6]) done[6]=true;
-    setDot(6,'done');
-    document.getElementById('star-6').textContent='⭐';
-  } else {
-    fb.className='feedback show ko';
-    let msg = '❌ ';
-    if(!hasFor || !hasRange) msg += 'Il faut une boucle <code>for</code> avec <code>range()</code>. ';
-    if(!has05)  msg += 'La valeur 0.5 (coefficient de h) ne semble pas présente. ';
-    if(!has20)  msg += 'La valeur 20 (longueur du pont) ne semble pas utilisée. ';
-    if(!hasPrint) msg += 'N\'oublie pas le <code>print()</code>. ';
-    fb.innerHTML = msg;
-    tried[6]=true;
+function fb(el,cls,html){const z=el.querySelector('.fbz');z.innerHTML='<div class="fb '+cls+'">'+html+'</div>'}
+function wire(i,M,el){
+  el.querySelectorAll('.keys button').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{let f=lastField&&el.contains(lastField)?lastField:el.querySelector('.slot:not(:disabled),textarea.ed');insert(f,b.dataset.ins)}});
+  const hb=el.querySelector('.hb');if(hb)hb.onclick=()=>el.querySelector('.hint').classList.toggle('hidden');
+  el.querySelectorAll('.slot').forEach(s=>{s.addEventListener('input',()=>{fitSlot(s);s.classList.remove('right','wrong')});s.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el.querySelector('.chk').click()}})});
+  if(M.type==='qcm'){
+    el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(ST[i].st!=='todo')return;const k=+b.dataset.k;const good=k===M.ans;
+      el.querySelectorAll('.opt').forEach((o,j)=>{o.disabled=true;if(j===M.ans)o.classList.add('right');else if(j===k)o.classList.add('wrong');else o.classList.add('dim')});
+      ST[i].tried=true;
+      setStatus(i,good?'ok':'ko',el);
+      fb(el,good?'ok':'ko',(good?'✅ <b>Bonne réponse '+'ABCD'[M.ans]+'.</b> ':'❌ <b>Ce n\'est pas '+'ABCD'[k]+'.</b> '+(M.why&&M.why[k]?M.why[k]+' ':'')+'La bonne réponse est <b>'+'ABCD'[M.ans]+'</b>. ')+'<br>'+M.expl+
+        (M.run||M.opts.some(o=>o.code)?'<div class="row"><button class="btn soft runq">▶ Lancer le programme '+(M.run?'':'de la réponse '+'ABCD'[M.ans])+'</button></div><div class="ro"></div>':''));
+      const rq=el.querySelector('.runq');if(rq)rq.onclick=()=>{el.querySelector('.fbz .ro').innerHTML=readoutHTML(PY.run(M.run||M.opts[M.ans].code),'Relevé — programme exécuté')};
+    });
   }
-  updateProgress();
-}
-
-function checkFree7(){
-  const code = document.getElementById('free7').value.trim();
-  const fb   = document.getElementById('fb-7');
-  if(!code){ fb.className='feedback show ko'; fb.innerHTML='❌ Écris ton programme avant de vérifier !'; return; }
-
-  const hasFor   = /\bfor\b/.test(code);
-  const hasIf    = /\bif\b/.test(code);
-  const hasElse  = /\belse\b/.test(code);
-  const hasPrint = /\bprint\b/.test(code);
-  const has40    = /40/.test(code);
-  const has05    = /0\.5/.test(code);
-  const hasOK    = /OK|ok/.test(code);
-
-  const score = [hasFor, hasIf, hasElse, hasPrint, has40, has05].filter(Boolean).length;
-
-  if(score >= 5 && hasOK){
-    fb.className='feedback show ok';
-    fb.innerHTML='✅ Excellent ! Le bateau peut passer en x = 6 à 14 (h &gt; 40 m sur 9 mètres de large au centre du pont).';
-    if(!tried[7]) done[7]=true;
-    setDot(7,'done');
-    document.getElementById('star-7').textContent='⭐';
-  } else {
-    fb.className='feedback show ko';
-    let msg = '❌ ';
-    if(!hasFor)   msg += 'Il faut une boucle <code>for</code>. ';
-    if(!hasIf)    msg += 'Il faut une condition <code>if</code>. ';
-    if(!hasElse)  msg += 'N\'oublie pas le <code>else</code> pour le cas "trop bas". ';
-    if(!has40)    msg += 'Le seuil 40 ne semble pas utilisé. ';
-    if(!hasOK)    msg += 'Affiche "OK" ou "trop bas" selon le cas. ';
-    fb.innerHTML = msg;
-    tried[7]=true;
+  if(M.type==='fill'||M.type==='bug'){
+    let fails=0;
+    el.querySelector('.chk').onclick=()=>{
+      if(ST[i].st==='ok'||ST[i].st==='late')return;
+      const slots=[...el.querySelectorAll('.slot')];
+      if(slots.some(s=>!s.value.trim())){fb(el,'info','✏️ Complète d\'abord tous les trous (cases en pointillés).');return}
+      const vals={};slots.forEach(s=>vals[s.dataset.slot]=s.value.trim());
+      const msgs=[];let all=true;
+      slots.forEach(s=>{const d=M.slots[s.dataset.slot];const v=s.value.trim();
+        const ok=d.ans.includes(v)||(d.check&&d.check(v,vals));
+        s.classList.remove('right','wrong');void s.offsetWidth;s.classList.add(ok?'right':'wrong');
+        if(!ok){all=false;const w=(d.wrong&&d.wrong[v.replace(/\s+/g,' ')])||(d.wrongF&&d.wrongF(v));if(w)msgs.push(w)}});
+      ST[i].tries++;
+      let code=M.run;for(const k in vals)code=code.split('⟦'+k+'⟧').join(vals[k]);
+      const res=PY.run(code);
+      el.querySelector('.ro').innerHTML=readoutHTML(res,all?'Relevé — ton programme complété':'Relevé — ce que ferait ton programme');
+      if(all){
+        slots.forEach(s=>s.disabled=true);
+        if(!ST[i].tried){setStatus(i,'ok',el);fb(el,'ok','✅ <b>Manip réussie du premier coup : +1 point.</b> '+(M.ok||''))}
+        else{setStatus(i,'late',el);fb(el,'late','✅ <b>C\'est juste</b>, mais après une erreur : la manip est validée sans point. '+(M.ok||''))}
+        el.querySelector('.chk').disabled=true;
+        el.querySelector('.fbz .fb').insertAdjacentHTML('beforeend','<div class="row"><button class="btn soft rerun">▶ Relancer le programme</button></div>');
+        el.querySelector('.rerun').onclick=()=>{el.querySelector('.ro').innerHTML=readoutHTML(PY.run(code),'Relevé — nouvelle exécution')};
+      } else {
+        fails++;ST[i].tried=true;if(ST[i].st==='todo')setStatus(i,'wip',el);
+        let h='❌ <b>Pas encore.</b> Les cases en rouge sont à revoir.'+(msgs.length?'<ul>'+[...new Set(msgs)].map(m=>'<li>'+m+'</li>').join('')+'</ul>':' '+(M.ko||''));
+        if(fails>=2)h+='<div class="row"><button class="btn ghost sol">👀 Voir la correction (0 point)</button></div>';
+        fb(el,'ko',h);
+        const sb=el.querySelector('.sol');if(sb)sb.onclick=()=>{slots.forEach(s=>{s.value=M.slots[s.dataset.slot].ans[0];fitSlot(s);s.classList.remove('wrong');s.classList.add('right');s.disabled=true});
+          el.querySelector('.chk').disabled=true;setStatus(i,'ko',el);
+          let c=M.run;for(const k in M.slots)c=c.split('⟦'+k+'⟧').join(M.slots[k].ans[0]);
+          el.querySelector('.ro').innerHTML=readoutHTML(PY.run(c),'Relevé — programme corrigé');
+          fb(el,'info','📋 Correction affichée : la manip ne rapporte pas de point. '+(M.ok||''))};
+      }
+    };
   }
-  updateProgress();
-}
-
-function toggleHint(n){ const b=document.getElementById('hint-'+n); if(b) b.classList.toggle('show'); }
-
-function toggleCorr(bodyId, btnId){
-  const body=document.getElementById(bodyId);
-  const btn=document.getElementById(btnId);
-  if(!body) return;
-  body.classList.toggle('show');
-  btn.classList.toggle('open');
-}
-
-document.addEventListener('keydown',e=>{
-  if(e.key==='Enter' && e.target.classList.contains('fill-input')){
-    const exoDiv=e.target.closest('[data-exo]');
-    if(exoDiv) check(parseInt(exoDiv.dataset.exo));
+  if(M.type==='free'){
+    const ta=el.querySelector('textarea');
+    const grow=()=>{ta.style.height='auto';ta.style.height=Math.max(190,ta.scrollHeight+4)+'px'};ta.addEventListener('input',grow);
+    ta.addEventListener('keydown',e=>{
+      if(e.key==='Tab'){e.preventDefault();insert(ta,'⇥')}
+      else if(e.key==='Enter'&&!e.shiftKey){const s=ta.selectionStart;const before=ta.value.slice(0,s);const line=before.split('\n').pop();let ind=line.match(/^ */)[0];if(/:\s*(#.*)?$/.test(line))ind+='    ';e.preventDefault();insert(ta,'\n'+ind)}});
+    el.querySelector('.run').onclick=()=>{const code=ta.value;if(!code.trim()){fb(el,'info','✏️ Écris d\'abord ton programme.');return}
+      el.querySelector('.ro').innerHTML=readoutHTML(PY.run(code),'Relevé — ton programme')};
+    el.querySelector('.cb').onclick=()=>el.querySelector('.corr').classList.toggle('hidden');
+    el.querySelector('.runc').onclick=()=>{el.querySelector('.roc').innerHTML=readoutHTML(PY.run(M.corr.code),'Relevé — corrigé')};
+    el.querySelector('.chk').onclick=()=>{
+      if(ST[i].st==='ok'||ST[i].st==='late')return;
+      const code=ta.value.trim();
+      if(!code){fb(el,'ko','❌ Écris ton programme avant de rendre ta manip !');return}
+      const r=M.check(code);
+      const res=PY.run(ta.value);el.querySelector('.ro').innerHTML=readoutHTML(res,'Relevé — ton programme');
+      const warn=res.err?'<br>⚠️ Attention : le simulateur signale une erreur dans ton programme (voir le relevé ci-dessous) — corrige-la pour qu\'il fonctionne vraiment.':'';
+      if(r.ok){
+        if(!ST[i].tried){setStatus(i,'ok',el);fb(el,'ok','✅ <b>Manip réussie du premier coup : +1 point.</b> '+r.msg+warn)}
+        else{setStatus(i,'late',el);fb(el,'late','✅ <b>Ton programme a les bons ingrédients</b>, mais après un premier essai incomplet : validé sans point. '+r.msg+warn)}
+        el.querySelector('.chk').disabled=true;
+      } else {ST[i].tried=true;if(ST[i].st==='todo')setStatus(i,'wip',el);fb(el,'ko','❌ '+r.msg)}
+    };
   }
-});
+}
 
-document.querySelectorAll('.fill-input').forEach(inp=>{
-  inp.addEventListener('input',function(){
-    this.style.width=Math.max(34,this.value.length*11+20)+'px';
-  });
-});
+/* ---- Bilan ---- */
+function bilan(){
+  cur=-2;window.scrollTo(0,0);
+  const pts=ST.filter(s=>s.st==='ok').length;
+  const stars=pts>=N?3:pts>=Math.ceil(N*0.7)?2:pts>=Math.ceil(N*0.4)?1:0;
+  const msg=pts===N?'Protocole parfait ! Toutes les fioles sont pleines 🏆':pts>=5?'Excellent travail de laboratoire !':pts>=3?'Bonne séance : reprends les manips à revoir.':'Relis le mémo et refais les manips à revoir.';
+  let h='<section class="hero"><div class="hero-top"><span class="kicker">Bilan du TP n°'+TP.num+'</span><h1>'+esc(TP.title)+'</h1></div>';
+  h+='<div class="bench"><div class="rack">'+groups().map((ids,p)=>'<div class="rack-grp"><div class="fl">'+ids.map(i=>fiole(i,38,false)).join('')+'</div><span class="lab">'+TP.paliers[p].em+' '+esc(TP.paliers[p].short)+'</span></div>').join('')+'</div><div class="slab"></div></div>';
+  h+='<div class="protocol" style="text-align:center"><div class="score">'+pts+' / '+N+'</div><div style="color:var(--mid)">manips réussies du premier coup</div><div class="stars" aria-label="'+stars+' étoile(s) sur 3">'+'★'.repeat(stars)+'<span style="opacity:.25">'+'★'.repeat(3-stars)+'</span></div><p><b>'+msg+'</b></p></div>';
+  h+='<div class="protocol" style="padding-top:0"><ul class="blist">'+TP.manips.map((m,i)=>{const s=ST[i].st;const ic={ok:'✅',late:'🟡',ko:'❌',wip:'❌',todo:'⚪'}[s];
+    return '<li><span class="ic">'+ic+'</span><span style="flex:1">Manip '+(i+1)+' — '+esc(m.kind||KINDS[m.type])+' <small style="color:var(--mid)">('+stName(s)+')</small></span>'+(s!=='ok'?'<button class="btn ghost" style="min-height:36px;padding:0 10px" data-go="'+i+'">Revoir</button>':'')+'</li>'}).join('')+'</ul>';
+  h+='<div class="actions"><button class="btn ghost" id="hm">← Accueil du TP</button><button class="btn soft" id="again">↻ Recommencer le TP</button></div></div></section>';
+  app.innerHTML=h;bindGo(app);
+  $('#hm').onclick=home;
+  $('#again').onclick=()=>{ST.forEach(s=>{s.st='todo';s.tried=false;s.tries=0});views.length=0;home()};
+}
 
-updateProgress();
+/* ---- Mémo ---- */
+function openMemo(){$('#memoSheet').innerHTML='<h3>📎 Mémo du TP</h3>'+TP.memo+'<div class="actions"><button class="btn" id="cm">Fermer</button></div>';$('#memo').classList.remove('hidden');$('#cm').onclick=closeMemo;$('#cm').focus()}
+function closeMemo(){$('#memo').classList.add('hidden')}
+$('#memoBtn').onclick=openMemo;
+$('#memo').addEventListener('click',e=>{if(e.target.id==='memo')closeMemo()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMemo()});
+
+/* ---- Thème ---- */
+const themeBtn=$('#themeBtn');
+function paintTheme(){themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}
+themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme()};
+paintTheme();
+home();
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

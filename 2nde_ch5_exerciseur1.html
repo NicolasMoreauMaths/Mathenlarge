@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Distance entre deux points — Exerciseur interactif — Repérage et…</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Distance entre deux points — Exerciseur interactif : exercice interactif de maths (Repérage et distance, 2nde) à faire en ligne sur Mathenlarge.">
@@ -17,1947 +17,531 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="katex/katex.min.css">
-<script src="katex/katex.min.js"></script>
-<script src="katex/contrib/auto-render.min.js"></script>
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-    --bg: #eef2f7;
-    --grid: #d5dce6;
-    --card: #fff;
-    --blue: #1a6fa0;
-    --blue-light: #2d8dc7;
-    --blue-pale: rgba(26, 111, 160, 0.08);
-    --blue-border: rgba(26, 111, 160, 0.2);
-    --purple: #6b3fa0;
-    --purple-light: #8b5fc8;
-    --purple-pale: rgba(107, 63, 160, 0.1);
-    --orange: #b85c0b;
-    --orange-pale: rgba(184, 92, 11, 0.1);
-    --orange-border: rgba(184, 92, 11, 0.25);
-    --green: #1b7a40;
-    --green-pale: rgba(27, 122, 64, 0.1);
-    --red: #c0392b;
-    --red-pale: rgba(192, 57, 43, 0.08);
-    --teal: #0d9488;
-    --teal-pale: rgba(13, 148, 136, 0.1);
-    --gold: #b8860b;
-    --gold-pale: rgba(184, 134, 11, 0.12);
-    --text: #1e293b;
-    --text-light: #64748b;
-    --border: #e2e8f0;
-    --shadow: rgba(30, 41, 59, 0.08);
+:root{
+  --bg:#e8eee6;--paper:#f6f4ec;--park:#cfe3c2;--water:#bcd7ea;--road:#ffffff;--road2:#e3ddcc;--avenue:#f4c95d;
+  --ink:#16222e;--ink2:#4a5b6b;--ink3:#7d8b98;--panel:#ffffff;--line:#d7dfe3;
+  --bezel:#18222e;--bezel2:#27384a;--route:#1f6fe5;--route2:#8db8ff;--dest:#ef5b2a;--pinA:#1f6fe5;--pinB:#ef5b2a;--pinC:#7a5af8;
+  --ok:#14915a;--okbg:#e2f5ea;--ko:#cf3b2c;--kobg:#fde7e3;--warn:#b7791f;
+  --shadow:0 12px 34px rgba(20,40,60,.16),0 2px 6px rgba(20,40,60,.08);
 }
-
-body {
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    background: var(--bg);
-    background-image:
-        linear-gradient(var(--grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 20px 20px;
-    display: flex;
-    justify-content: center;
-    padding: 16px 10px 60px;
-    color: var(--text);
-    -webkit-text-size-adjust: 100%;
+:root[data-theme="dark"]{
+  --bg:#0c131b;--paper:#141e29;--park:#1a3326;--water:#143047;--road:#22303f;--road2:#1b2633;--avenue:#8a6d22;
+  --ink:#e6eef6;--ink2:#a7b6c4;--ink3:#73869a;--panel:#18232f;--line:#2a3a4b;
+  --bezel:#05090d;--bezel2:#1a2836;--route:#4ea2ff;--route2:#2a5d99;--dest:#ff7a45;--pinA:#4ea2ff;--pinB:#ff7a45;--pinC:#a78bfa;
+  --ok:#3ccf86;--okbg:#123326;--ko:#ff6b5a;--kobg:#3b1915;--warn:#e0a84a;
+  --shadow:0 12px 34px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.4);
 }
-
-.app { max-width: 900px; width: 100%; }
-
-.app-header {
-    background: linear-gradient(135deg, #0c1624 0%, #162236 45%, #1c3358 100%);
-    color: #fff;
-    padding: 18px 24px;
-    border-radius: 16px 16px 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 4px 20px rgba(12, 22, 36, 0.4);
-    position: relative;
-    overflow: hidden;
-}
-
-.app-header::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.07), transparent 50%);
-    pointer-events: none;
-}
-
-.app-header-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, var(--blue), var(--purple), var(--green));
-}
-
-.app-title {
-    font-size: 1.25em;
-    font-weight: 700;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.app-title::before { content: '📐'; font-size: 1.15em; }
-
-.main {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 16px 16px;
-    padding: 32px 28px;
-    box-shadow: 0 8px 28px var(--shadow);
-    min-height: 60vh;
-}
-
-.screen { display: none; animation: fadeIn 0.3s ease; }
-.screen.active { display: block; }
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
-}
-
-h1 {
-    font-size: 1.5em;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 8px;
-    color: var(--blue);
-}
-
-.sub {
-    text-align: center;
-    font-size: 0.92em;
-    color: var(--text-light);
-    margin-bottom: 24px;
-    line-height: 1.6;
-}
-
-/* ── BUTTONS ── */
-.btn {
-    font-family: 'DM Sans', sans-serif;
-    padding: 11px 26px;
-    border-radius: 12px;
-    font-size: 0.93em;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: 2px solid;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: none;
-}
-
-.btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 2px 12px rgba(26,111,160,0.2); }
-.btn-blue:hover:not(:disabled) { background: var(--blue-light); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,111,160,0.3); }
-
-.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
-.btn-green:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
-
-.btn-ghost { background: transparent; color: var(--text-light); border-color: var(--border); }
-.btn-ghost:hover { background: var(--bg); border-color: var(--text-light); }
-
-.controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-
-/* ── MENU ── */
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 14px;
-    margin: 20px 0;
-}
-
-.mc {
-    background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 24px 16px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s;
-    position: relative;
-    min-height: 150px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.mc:hover { border-color: var(--blue); transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); }
-.mc-icon { font-size: 2.4em; margin-bottom: 10px; }
-.mc-t { font-size: 0.92em; color: var(--blue); font-weight: 700; margin-bottom: 6px; }
-.mc-d { font-size: 0.78em; color: var(--text-light); line-height: 1.5; }
-.mc-badge {
-    position: absolute; top: 10px; right: 10px;
-    background: var(--orange-pale); color: var(--orange);
-    font-size: 0.68em; font-weight: 700; padding: 3px 10px; border-radius: 12px;
-}
-
-/* ── EX HEADER ── */
-.ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.ex-badge { background: var(--blue-pale); color: var(--blue); padding: 6px 16px; border-radius: 20px; font-size: 0.84em; font-weight: 700; }
-.ex-score { font-size: 0.88em; color: var(--text-light); font-weight: 600; }
-
-/* ── MODE TOGGLE ── */
-.mode-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    background: var(--bg);
-    border: 2px solid var(--border);
-    border-radius: 20px;
-    overflow: hidden;
-    font-size: 0.78em;
-    font-weight: 700;
-}
-.mode-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1em;
-    font-weight: 700;
-    padding: 6px 14px;
-    border: none;
-    background: transparent;
-    color: var(--text-light);
-    cursor: pointer;
-    transition: all 0.2s;
-    white-space: nowrap;
-    min-height: 36px;
-}
-.mode-btn.active {
-    background: var(--blue);
-    color: #fff;
-    border-radius: 16px;
-}
-.mode-btn:hover:not(.active) { background: var(--blue-pale); color: var(--blue); }
-
-.pbar { width: 100%; background: var(--border); border-radius: 6px; height: 6px; overflow: hidden; margin-bottom: 20px; }
-.pfill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--purple)); border-radius: 6px; transition: width 0.4s; }
-
-/* ── CONTEXT CARD ── */
-.ctx-card {
-    background: linear-gradient(135deg, #f5f9ff, #eff4ff);
-    border: 1.5px solid #c5d8f0;
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 20px;
-    font-size: 0.93em;
-    line-height: 1.7;
-}
-
-.ctx-card .ctx-label {
-    font-size: 0.68em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
-    color: var(--blue); margin-bottom: 6px; display: block;
-}
-
-/* ── FORMULA REMINDER ── */
-.formula-remind {
-    background: var(--gold-pale);
-    border: 1.5px dashed var(--gold);
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-size: 0.84em;
-    color: #7a5800;
-    margin: 0 0 18px;
-    text-align: center;
-    line-height: 1.8;
-}
-
-/* ── QUESTION BLOCK ── */
-.q-prompt {
-    font-size: 1.0em;
-    font-weight: 600;
-    margin-bottom: 14px;
-    line-height: 1.6;
-    text-align: center;
-}
-
-/* ── INPUT FIELD ── */
-.answer-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 14px 0;
-}
-
-.answer-unit {
-    font-weight: 700;
-    font-size: 1.05em;
-    color: var(--text-light);
-}
-
-.answer-input {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1.3em;
-    font-weight: 700;
-    width: 160px;
-    padding: 10px 12px;
-    text-align: center;
-    border: 3px dashed var(--purple);
-    border-radius: 12px;
-    background: white;
-    outline: none;
-    transition: all 0.2s;
-    color: var(--text);
-}
-
-.answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-pale); }
-.answer-input.ok { border-color: var(--green); background: var(--green-pale); color: var(--green); }
-.answer-input.err { border-color: var(--red); background: var(--red-pale); animation: shake 0.3s; }
-
-.answer-input.wide { width: 220px; }
-.answer-input.narrow { width: 110px; }
-.answer-input.xnarrow { width: 90px; }
-
-/* ── MULTI-INPUT ROW ── */
-.row-inputs {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 14px 0;
-}
-
-.row-label {
-    font-size: 0.88em; font-weight: 600; color: var(--text-light);
-}
-
-/* ── CHOICE BUTTONS (nature du triangle) ── */
-.choice-grid {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-
-.choice-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.92em;
-    font-weight: 700;
-    padding: 12px 20px;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    min-width: 130px;
-    text-align: center;
-}
-
-.choice-btn:hover { border-color: var(--blue); transform: translateY(-2px); }
-.choice-btn.chosen { background: var(--purple-pale); border-color: var(--purple); color: var(--purple); }
-.choice-btn.ok { background: var(--green-pale); border-color: var(--green); color: var(--green); }
-.choice-btn.err { background: var(--red-pale); border-color: var(--red); color: var(--red); animation: shake 0.3s; }
-.choice-btn:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
-
-/* ── CALCULATOR ── */
-.calc-toggle {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78em;
-    font-weight: 600;
-    color: var(--text-light);
-    background: none;
-    border: 1.5px dashed var(--border);
-    border-radius: 20px;
-    padding: 5px 14px;
-    cursor: pointer;
-    margin: 0 auto 12px;
-    display: block;
-    transition: all 0.2s;
-}
-.calc-toggle:hover { background: var(--bg); border-color: var(--text-light); }
-.calc-container { display: none; }
-.calc-container.visible { display: block; }
-
-/* Corps Casio */
-.calc-wrap {
-    background: #2b2f3a;
-    border-radius: 18px;
-    padding: 14px 14px 16px;
-    max-width: 360px;
-    margin: 0 auto 20px;
-    box-shadow: 0 10px 32px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.06);
-    border: 1.5px solid #1a1d26;
-}
-
-/* Écran LCD style Casio : une seule ligne qui scroll */
-.calc-screen {
-    background: #c8d9a0;
-    border-radius: 8px;
-    padding: 10px 14px;
-    margin-bottom: 12px;
-    box-shadow: inset 0 3px 8px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.08);
-    border: 2px solid #8a9e60;
-    position: relative;
-    overflow: hidden;
-}
-
-/* Ligne "résultat précédent / historique" — petite, en haut */
-.calc-history {
-    font-family: 'Courier New', monospace;
-    font-size: 0.72em;
-    color: #4a5a2a;
-    text-align: right;
-    min-height: 16px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin-bottom: 2px;
-    letter-spacing: 0.02em;
-    opacity: 0.75;
-}
-
-/* Ligne principale : expression en cours de saisie, scroll horizontal */
-.calc-expr-line {
-    font-family: 'Courier New', monospace;
-    font-size: 1.35em;
-    font-weight: 700;
-    color: #1a2a05;
-    text-align: right;
-    white-space: nowrap;
-    overflow-x: auto;
-    overflow-y: visible;
-    scrollbar-width: none;
-    min-height: 38px;
-    line-height: 1.6;
-    letter-spacing: 0.03em;
-    padding-top: 6px;
-}
-.calc-expr-line::-webkit-scrollbar { display: none; }
-
-/* Radical style Casio : barre horizontale au-dessus du contenu */
-.rad-wrap {
-    display: inline-flex;
-    align-items: flex-end;
-    vertical-align: middle;
-    position: relative;
-    margin: 0 1px;
-}
-/* Le crochet √ à gauche */
-.rad-hook {
-    font-size: 1.18em;
-    line-height: 1;
-    color: #1a2a05;
-    margin-right: 1px;
-    position: relative;
-    top: 1px;
-}
-/* Le contenu sous la barre */
-.rad-content {
-    display: inline-block;
-    border-top: 2px solid #1a2a05;
-    padding: 1px 3px 0 2px;
-    min-width: 4px;
-    line-height: 1.2;
-    vertical-align: middle;
-}
-
-/* Grille de touches 5 colonnes */
-.calc-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 7px;
-}
-
-.calc-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.88em;
-    font-weight: 700;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: filter 0.1s, transform 0.1s;
-    min-height: 44px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    position: relative;
-    box-shadow: 0 3px 0 rgba(0,0,0,0.45);
-    line-height: 1.1;
-}
-.calc-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.45); }
-.calc-btn:hover { filter: brightness(1.12); }
-
-/* Étiquette secondaire (shift) au-dessus — petite */
-.calc-btn-top {
-    font-size: 0.62em;
-    font-weight: 600;
-    opacity: 0.65;
-    color: #fde68a;
-    letter-spacing: 0.02em;
-    height: 11px;
-}
-.calc-btn-main { font-size: 1em; }
-
-/* Couleurs des touches */
-.calc-num  { background: #3d4355; color: #f1f5f9; }
-.calc-op   { background: #1a4a7a; color: #e0f0ff; }
-.calc-fn   { background: #2e3545; color: #94a3b8; } /* fonctions grises */
-.calc-eq   { background: #15623a; color: #d1fae5; }
-.calc-ac   { background: #7f1d1d; color: #fecaca; }
-.calc-del  { background: #4c1d95; color: #ddd6fe; }
-.calc-shift { background: #78350f; color: #fef3c7; font-size: 0.78em; }
-
-/* ── STEP BLOCKS ── */
-.step-block { margin-bottom: 18px; padding-bottom: 14px; }
-.step-block.locked { opacity: 0.88; }
-.step-block.locked .answer-input { pointer-events: none; }
-.step-block.locked .choice-btn { pointer-events: none; }
-
-.step-divider { border: none; border-top: 1.5px dashed var(--border); margin: 4px auto 18px; max-width: 500px; }
-
-.step-tag {
-    display: inline-block;
-    font-size: 0.72em; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.4px; color: var(--text-light);
-    text-align: center; width: 100%; margin-bottom: 8px;
-}
-
-.step-tag.locked-tag { color: var(--green); }
-.step-tag.locked-tag::before { content: '✓  '; }
-
-/* ── RÉSULTAT INTERMÉDIAIRE (valeur locked) ── */
-.locked-val {
-    display: inline-block;
-    background: var(--green-pale);
-    color: var(--green);
-    border: 1.5px solid rgba(27,122,64,0.3);
-    border-radius: 8px;
-    padding: 4px 12px;
-    font-weight: 700;
-    font-size: 0.95em;
-    margin: 2px 4px;
-}
-
-/* ── FEEDBACK ── */
-.fb {
-    margin-top: 20px; padding: 14px 18px; border-radius: 12px;
-    font-size: 0.93em; text-align: center; display: none;
-    animation: fadeIn 0.3s; font-weight: 600; line-height: 1.7;
-}
-.fb.ok  { display: block; background: var(--green-pale); color: var(--green); border: 2px solid rgba(27,122,64,0.2); }
-.fb.bad { display: block; background: var(--red-pale);   color: var(--red);   border: 2px solid rgba(192,57,43,0.15); }
-
-/* ── RESULTS ── */
-.rc {
-    width: 140px; height: 140px; border-radius: 50%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    margin: 20px auto; border: 6px solid;
-}
-.rc.good { border-color: var(--green); background: var(--green-pale); }
-.rc.mid  { border-color: var(--orange); background: var(--orange-pale); }
-.rc.bad  { border-color: var(--red); background: var(--red-pale); }
-.rp { font-size: 2.2em; font-weight: 700; line-height: 1; }
-.rm { font-size: 1.05em; text-align: center; margin: 16px 0; line-height: 1.5; }
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px); }
-    75% { transform: translateX(8px); }
-}
-
-@media (max-width: 640px) {
-    .app-header { padding: 14px 18px; }
-    .app-title { font-size: 1.05em; }
-    .main { padding: 22px 16px; }
-    h1 { font-size: 1.25em; }
-    .menu-grid { grid-template-columns: 1fr; }
-    .answer-input { width: 130px; font-size: 1.1em; }
-    .choice-btn { min-width: 110px; padding: 10px 12px; font-size: 0.85em; }
-}
-/* -- Floating menu button -- */
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--blue),var(--blue));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(26,111,160,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(26,111,160,0.5);}
-
-/* ══ RESPONSIVE ENHANCEMENTS ══ */
-/* ── 900px tablette ── */
-@media(max-width:900px){
-  .app { padding:0 12px; }
-  .main { padding:12px; }
-}
-/* ── 380px petit écran ── */
-@media(max-width:380px){
-  body { font-size:13px; }
-  .app { padding:0 6px; }
-  .app-header { padding:8px 10px; }
-  .app-header-bar { flex-wrap:wrap; gap:4px; }
-  .app-title { font-size:1rem; }
-  .mc { padding:10px; }
-  .mc-t { font-size:0.9rem; }
-  .mc-d { font-size:0.82rem; }
-  .mc-badge, .ex-badge { font-size:0.7rem; }
-  .main { padding:8px; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size:0.82rem; padding:7px 12px; }
-  .controls { flex-wrap:wrap; gap:6px; }
-  .choice-btn, .choice-grid .btn { font-size:0.85rem; padding:8px; }
-  .choice-grid { gap:6px; }
-  .q-prompt { font-size:0.9rem; }
-  .screen { font-size:0.85rem; padding:10px; }
-  .step-block { padding:8px; }
-  .step-tag { font-size:0.75rem; }
-  .fb { font-size:0.85rem; padding:8px; }
-  .formula-remind, .formula-box { font-size:0.85rem; padding:8px; overflow-x:auto; }
-  .ctx-card { padding:8px; font-size:0.85rem; }
-  .answer-input, .ans-input { font-size:0.9rem; }
-  .answer-wrap, .row-inputs { flex-wrap:wrap; gap:6px; }
-  .pbar { height:6px; }
-  .mode-toggle, .mode-btn { font-size:0.8rem; }
-  .menu-btn { font-size:0.8rem; }
-  .ex-top { flex-wrap:wrap; gap:4px; }
-  .ex-score { font-size:0.8rem; }
-}
-/* ── overflow helpers ── */
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-svg[viewBox] { max-width:100%; height:auto; }
-.mc, .screen, .step-block { overflow-wrap:break-word; word-break:break-word; }
-
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Rubik',system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;
+  background-image:radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--route) 10%,transparent) 0 160px,transparent 161px),radial-gradient(circle at 90% 85%,color-mix(in srgb,var(--dest) 9%,transparent) 0 180px,transparent 181px);
+  background-attachment:fixed;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,var(--bezel) 94%,transparent);color:#e9f1f8;backdrop-filter:blur(8px)}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;background:#ffffff14;border:1.5px solid #ffffff30;color:#fff;text-decoration:none;font-weight:600;font-size:.92rem}
+.pill:hover{background:#ffffff26}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.1rem}
+.brand{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Exo 2',sans-serif;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.95rem;min-width:0}
+.brand .sig{display:inline-flex;gap:2px;align-items:flex-end}
+.brand .sig i{width:4px;background:#5fd38d;border-radius:1px}
+.brand span.t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:1120px;margin:0 auto;padding:18px 14px 60px}
+/* ---------- Accueil ---------- */
+.device{background:var(--bezel);border-radius:30px;padding:14px;box-shadow:var(--shadow);max-width:760px;margin:6px auto 0}
+.screen-in{background:var(--paper);border-radius:20px;overflow:hidden;position:relative}
+.home-map{height:170px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.home-map svg{width:100%;height:100%;display:block}
+.home-head{position:absolute;left:14px;top:14px;right:14px;display:flex;gap:10px;align-items:center}
+.searchbox{flex:1;background:var(--panel);border-radius:14px;padding:11px 14px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-weight:600;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.searchbox b{color:var(--ink)}
+.home-body{padding:16px 16px 18px}
+.home-body h1{font-family:'Exo 2',sans-serif;font-size:1.5rem;line-height:1.15;margin-bottom:4px}
+.home-body p.sub{color:var(--ink2);font-size:.95rem;margin-bottom:14px}
+.dest-list{list-style:none;display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+.dest{display:flex;align-items:center;gap:14px;padding:14px 6px;border-bottom:1px solid var(--line);width:100%;text-align:left;transition:background .2s}
+.dest:hover{background:color-mix(in srgb,var(--route) 7%,transparent)}
+.dest .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;color:#fff;font-weight:800;font-family:'Exo 2';font-size:1.05rem}
+.dest .txt{flex:1;min-width:0}
+.dest .txt b{display:block;font-size:1.05rem}
+.dest .txt small{color:var(--ink2);font-size:.86rem}
+.dest .eta{text-align:right;font-family:'Exo 2';font-weight:700;color:var(--route);font-size:.9rem;white-space:nowrap}
+.dest .eta small{display:block;color:var(--ink3);font-weight:500;font-family:'Rubik';font-size:.76rem}
+.navmode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px}
+.navmode span{font-weight:600;color:var(--ink2);font-size:.9rem}
+.seg{display:inline-flex;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:12px;padding:4px;gap:4px}
+.seg button{padding:8px 13px;border-radius:9px;font-weight:600;font-size:.9rem;color:var(--ink2)}
+.seg button.on{background:var(--route);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--route) 40%,transparent)}
+.home-note{font-size:.84rem;color:var(--ink3);margin-top:10px}
+/* ---------- Jeu ---------- */
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.hud .ghost{font-weight:600;color:var(--ink2);padding:8px 10px;border-radius:10px}
+.hud .ghost:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.hud .mname{font-family:'Exo 2';font-weight:800;font-size:1.08rem;flex:1;min-width:150px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:.86rem;white-space:nowrap}
+.chip.sc{color:var(--ok)}
+.pbar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;margin-bottom:14px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--route),var(--dest));width:0;transition:width .4s}
+.layout{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.layout{grid-template-columns:1fr}}
+.mapcard{background:var(--bezel);border-radius:24px;padding:10px;box-shadow:var(--shadow);position:sticky;top:72px}
+@media (max-width:880px){.mapcard{position:static}}
+.mapwrap{background:var(--paper);border-radius:16px;overflow:hidden;position:relative}
+.mapwrap svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.maptop{position:absolute;left:8px;top:8px;right:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+.turn{background:#0f7a55;color:#fff;border-radius:12px;padding:7px 11px;font-weight:700;font-size:.84rem;box-shadow:0 4px 12px rgba(0,0,0,.25);max-width:80%}
+.maptop{pointer-events:none}.turn{opacity:.9}
+@media(max-width:600px){.turn{font-size:.74rem;padding:5px 9px;opacity:.82}.turn small{font-size:.66rem}}
+.turn small{display:block;font-weight:500;opacity:.85;font-size:.74rem}
+.mapfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cfe0ef;padding:9px 6px 3px;font-size:.84rem}
+.mapfoot b{font-family:'Exo 2';font-size:1.05rem;color:#fff}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.enonce{font-size:1.02rem;line-height:1.55;margin-bottom:10px}
+.formula{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--route) 8%,transparent);border:1px dashed color-mix(in srgb,var(--route) 45%,transparent);border-radius:12px;padding:8px 12px;font-size:.95rem;margin-bottom:12px;color:var(--ink2)}
+.step{border-left:4px solid var(--route);padding:10px 12px;border-radius:0 12px 12px 0;background:color-mix(in srgb,var(--route) 5%,transparent);margin:10px 0;animation:pop .35s ease}
+.step.lock{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,transparent)}
+.step h4{font-family:'Exo 2';font-size:.86rem;letter-spacing:.04em;text-transform:uppercase;color:var(--route);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.step.lock h4{color:var(--ok)}
+.step.lock h4::after{content:'✓';font-size:1rem}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:1.02rem;line-height:1.9}
+.in{width:84px;height:42px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 1.05rem 'Rubik',sans-serif;text-align:center;padding:0 6px;transition:border-color .2s,background .2s}
+.in.wide{width:130px}
+.in:focus{outline:none;border-color:var(--route);box-shadow:0 0 0 3px color-mix(in srgb,var(--route) 25%,transparent)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.ko{border-color:var(--ko);background:var(--kobg);animation:shake .35s}
+.in:disabled{opacity:1;color:var(--ink)}
+.rk{height:42px;min-width:42px;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent);font-weight:700;font-size:1.05rem}
+.hintline{font-size:.84rem;color:var(--ink3);margin-top:4px}
+.m{font-style:italic;font-family:'Times New Roman',Georgia,serif;font-size:1.08em}
+.m sub{font-size:.7em}
+.rad{display:inline-flex;align-items:flex-start;white-space:nowrap}
+.rad>.rs{font-style:normal;font-size:1.05em;margin-right:1px}
+.rad>.ri{border-top:1.6px solid currentColor;padding:0 2px;margin-top:.18em}
+.nat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.nat button{padding:11px 10px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:600}
+.nat button:hover:not(:disabled){border-color:var(--route)}
+.nat button.pick{border-color:var(--route);background:color-mix(in srgb,var(--route) 12%,transparent)}
+.nat button.good{border-color:var(--ok);background:var(--okbg)}
+.nat button.bad{border-color:var(--ko);background:var(--kobg)}
+.fb{margin-top:12px}
+.fb .box{border-radius:14px;padding:12px 14px;line-height:1.6;animation:pop .3s ease}
+.fb .box.ok{background:var(--okbg);border:1.5px solid var(--ok)}
+.fb .box.ko{background:var(--kobg);border:1.5px solid var(--ko)}
+.fb .box.info{background:color-mix(in srgb,var(--route) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--route) 50%,transparent)}
+.fb .box h3{font-family:'Exo 2';font-size:1rem;margin-bottom:4px}
+.redac{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{height:46px;padding:0 18px;border-radius:14px;font-weight:700;font-size:1rem;display:inline-flex;align-items:center;gap:8px}
+.btn.go{background:var(--route);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--route) 35%,transparent)}
+.btn.go:hover{filter:brightness(1.08)}
+.btn.next{background:var(--ok);color:#fff}
+.btn.ghost{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.tools button{padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-weight:600;font-size:.88rem}
+.recall{margin-top:10px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.6;font-size:.95rem}
+.recall ol{padding-left:20px}
+/* calculatrice */
+.calc{margin-top:10px;background:var(--bezel);border-radius:18px;padding:12px;max-width:330px}
+.cdisp{background:#cfe6d8;color:#11261a;border-radius:10px;padding:8px 10px;text-align:right;font-family:'Exo 2';min-height:62px;margin-bottom:10px}
+.cdisp #cExpr{font-size:.8rem;opacity:.7;min-height:1em;word-break:break-all}
+.cdisp #cRes{font-size:1.4rem;font-weight:700;word-break:break-all}
+.ckeys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ckeys button{height:40px;border-radius:9px;background:var(--bezel2);color:#fff;font-weight:700;font-size:1rem}
+.ckeys button.f{background:#3a5068}
+.ckeys button.eq{background:var(--route)}
+.ckeys button.ac{background:#b0412f}
+/* résultats */
+.rescard{max-width:640px;margin:10px auto;background:var(--panel);border-radius:26px;box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--line)}
+.reshead{background:var(--bezel);color:#fff;padding:22px 20px;text-align:center}
+.reshead h2{font-family:'Exo 2';font-size:1.5rem}
+.reshead .big{font-family:'Exo 2';font-size:2.6rem;font-weight:800;margin:6px 0}
+.stars{font-size:2rem;letter-spacing:6px;color:#f4c95d}
+.resbody{padding:18px 20px}
+.reslist{list-style:none;margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.reslist li{border-radius:12px;padding:9px 12px;font-size:.92rem;line-height:1.5;border:1px solid var(--line)}
+.reslist li.k{background:var(--kobg);border-color:color-mix(in srgb,var(--ko) 50%,transparent)}
+.reslist li.w{background:color-mix(in srgb,var(--warn) 12%,transparent)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.route-anim{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.1s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.route-anim{stroke-dashoffset:0}}
+@media (max-width:520px){.brand span.t{font-size:.8rem}.panel{padding:14px}.in{width:74px}.home-body h1{font-size:1.25rem}.pill .t{display:none}.pill.home{padding:0 12px}}
 </style>
 </head>
 <body>
-<div class="app">
-    <div class="app-header">
-        <div class="app-title">Distance entre deux points — Repère orthonormé</div>
-        <div class="app-header-bar"></div>
-    </div>
-    <div class="main">
-
-        <!-- MENU -->
-        <div id="screen-menu" class="screen active">
-            <h1>Choisis un exercice</h1>
-            <p class="sub">Deux niveaux pour maîtriser la formule de la distance dans un repère orthonormé.</p>
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-
-        <!-- EXERCISE -->
-        <div id="screen-ex" class="screen">
-            <div class="ex-top">
-                <span class="ex-badge" id="exBadge">Thème</span>
-                <div class="mode-toggle">
-                    <button class="mode-btn active" id="btnGuided" onclick="setMode(true)">🧭 Guidé</button>
-                    <button class="mode-btn" id="btnFast" onclick="setMode(false)">⚡ Rapide</button>
-                </div>
-                <span class="ex-score" id="exScore">Question 1/8</span>
-            </div>
-            <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-            <div id="exBody"></div>
-            <div class="fb" id="fb"></div>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu">← Menu</button>
-                <button class="btn btn-blue" id="btnCheck">Vérifier</button>
-                <button class="btn btn-green" id="btnNext" style="display:none">Suivant →</button>
-            </div>
-        </div>
-
-        <!-- RESULTS -->
-        <div id="screen-res" class="screen">
-            <h1>Résultats</h1>
-            <div class="rc" id="rc"><div class="rp" id="rp">0%</div></div>
-            <p class="rm" id="rm"></p>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu2">← Menu</button>
-                <button class="btn btn-blue" id="btnRetry">Recommencer</button>
-            </div>
-        </div>
-
-    </div>
-</div>
-
-<script>
-/* ==========================================================
-   CONFIG NIVEAUX
-   ========================================================== */
-const LEVELS = [
-    {
-        id: 'distance2',
-        icon: '📏',
-        title: 'Distance entre deux points',
-        desc: 'Applique pas à pas la formule \u00e0 partir des coordonn\u00e9es de A et B',
-        n: 10,
-        badge: 'Calculatrice'
-    },
-    {
-        id: 'triangle',
-        icon: '🔺',
-        title: 'Nature d\u2019un triangle',
-        desc: 'Calcule les trois distances puis identifie la nature du triangle',
-        n: 8,
-        badge: 'Calculatrice'
-    },
-];
-
-let state = { levelId: null, qIndex: 0, total: 0, score: 0, questions: [], checked: false, guided: true };
-
-/* ==========================================================
-   UTILS
-   ========================================================== */
-function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-
-function normNum(str) {
-    if (str === null || str === undefined) return null;
-    let s = String(str).trim().replace(',', '.').replace(/\s+/g, '');
-    if (s === '') return null;
-    s = s.replace(/\u2212/g, '-').replace(/÷/g, '/');
-    if (s.includes('/')) {
-        const [n, d] = s.split('/').map(Number);
-        if (isNaN(n) || isNaN(d) || d === 0) return null;
-        return n / d;
-    }
-    const v = parseFloat(s);
-    return isNaN(v) ? null : v;
-}
-
-function close(a, b, eps = 1e-6) { return Math.abs(a - b) < eps; }
-function closeRel(a, b, eps = 1e-4) {
-    if (Math.abs(b) < 1e-10) return Math.abs(a) < eps;
-    return Math.abs((a - b) / b) < eps;
-}
-// Tolérance : accepte arrondi au dixième OU à l'unité (±0,5)
-function closeTenth(a, b) { return Math.abs(a - b) < 0.505; }
-
-function round2(x) { return Math.round(x * 100) / 100; }
-function round4(x) { return Math.round(x * 10000) / 10000; }
-
-function fmt(x) {
-    const r = round2(x);
-    return r % 1 === 0 ? String(r) : String(r).replace('.', ',');
-}
-
-/* Formatage d'une coordonnée avec signe pour affichage */
-function fmtCoord(v) {
-    return v < 0 ? String(v) : String(v);
-}
-
-/* Formatage d'un résultat sous forme radicale simplifiée — retourne { decimal, texKatex, texHtml } */
-function simplifyRoot(n) {
-    // n doit être un entier positif (AB² avant racine)
-    if (n === 0) return { decimal: 0, katex: '0', html: '0' };
-    // cherche le plus grand carré parfait diviseur
-    let outside = 1;
-    let inside = n;
-    for (let k = Math.floor(Math.sqrt(n)); k >= 2; k--) {
-        if (n % (k * k) === 0) {
-            outside = k;
-            inside = n / (k * k);
-            break;
-        }
-    }
-    const decimal = round4(Math.sqrt(n));
-    if (inside === 1) {
-        return { decimal, katex: `${outside}`, html: `${outside}` };
-    }
-    if (outside === 1) {
-        return { decimal, katex: `\\sqrt{${inside}}`, html: `&radic;${inside}` };
-    }
-    return { decimal, katex: `${outside}\\sqrt{${inside}}`, html: `${outside}&radic;${inside}` };
-}
-
-/* Génère un point aléatoire avec coordonnées dans [-5, 5] */
-function randPt(exclude) {
-    let x, y;
-    let tries = 0;
-    do {
-        x = rnd(-5, 5);
-        y = rnd(-5, 5);
-        tries++;
-    } while (
-        tries < 50 &&
-        exclude && exclude.some(p => p.x === x && p.y === y)
-    );
-    return { x, y };
-}
-
-/* Calcule AB² (entier) */
-function dist2(A, B) {
-    return (B.x - A.x) ** 2 + (B.y - A.y) ** 2;
-}
-
-/* ==========================================================
-   NAVIGATION
-   ========================================================== */
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function buildMenu() {
-    const grid = document.getElementById('menuGrid');
-    grid.innerHTML = '';
-    LEVELS.forEach(lv => {
-        const el = document.createElement('div');
-        el.className = 'mc';
-        el.innerHTML = `
-            ${lv.badge ? `<div class="mc-badge">${lv.badge}</div>` : ''}
-            <div class="mc-icon">${lv.icon}</div>
-            <div class="mc-t">${lv.title}</div>
-            <div class="mc-d">${lv.desc}</div>
-        `;
-        el.addEventListener('click', () => startLevel(lv.id));
-        grid.appendChild(el);
-    });
-}
-
-document.getElementById('btnMenu').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnMenu2').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnRetry').addEventListener('click', () => startLevel(state.levelId));
-
-function setMode(guided) {
-    state.guided = guided;
-    document.getElementById('btnGuided').classList.toggle('active', guided);
-    document.getElementById('btnFast').classList.toggle('active', !guided);
-    // Relance la question courante dans le nouveau mode
-    if (document.getElementById('screen-ex').classList.contains('active')) {
-        renderQuestion();
-    }
-}
-
-buildMenu();
-
-function renderKatex(el) {
-    if (window.renderMathInElement) {
-        renderMathInElement(el || document.body, {
-            delimiters: [
-                { left: '\\(', right: '\\)', display: false },
-                { left: '\\[', right: '\\]', display: true },
-            ],
-            throwOnError: false
-        });
-    }
-}
-
-/* ==========================================================
-   MOTEUR GÉNÉRIQUE
-   ========================================================== */
-const GENERATORS = {};
-const RENDERERS  = {};
-const CHECKERS   = {};
-
-function startLevel(levelId) {
-    const lv = LEVELS.find(l => l.id === levelId);
-    state.levelId = levelId;
-    state.qIndex  = 0;
-    state.score   = 0;
-    state.total   = lv.n;
-    state.questions = [];
-    for (let i = 0; i < lv.n; i++) state.questions.push(GENERATORS[levelId]());
-    document.getElementById('exBadge').textContent = lv.title;
-    showScreen('screen-ex');
-    renderQuestion();
-}
-
-function renderQuestion() {
-    state.checked  = false;
-    state.attempts = 0;
-    const lv = LEVELS.find(l => l.id === state.levelId);
-    document.getElementById('exScore').textContent = `Question ${state.qIndex + 1}/${state.total}`;
-    document.getElementById('pfill').style.width = (state.qIndex / state.total * 100) + '%';
-    const body = document.getElementById('exBody');
-    body.innerHTML = '';
-    const fb = document.getElementById('fb');
-    fb.className = 'fb'; fb.textContent = '';
-    document.getElementById('btnCheck').style.display = '';
-    document.getElementById('btnCheck').disabled = false;
-    document.getElementById('btnNext').style.display = 'none';
-    RENDERERS[state.levelId](state.questions[state.qIndex], body);
-    renderKatex(body);
-}
-
-document.getElementById('btnCheck').addEventListener('click', () => {
-    if (state.checked) return;
-    const q = state.questions[state.qIndex];
-    const result = CHECKERS[state.levelId](q);
-    const fb = document.getElementById('fb');
-    if (result.ok) {
-        fb.className = 'fb ok';
-        fb.innerHTML = '✓ ' + (result.msg || 'Exact, bien joué\u00a0!');
-        renderKatex(fb);
-        if (result.advanceOnly) {
-            setTimeout(() => { fb.className = 'fb'; fb.textContent = ''; }, 1500);
-            document.getElementById('btnNext').style.display = 'none';
-            return;
-        }
-        state.checked = true;
-        state.score++;
-        document.getElementById('btnCheck').style.display = 'none';
-        document.getElementById('btnNext').style.display = '';
-    } else {
-        fb.className = 'fb bad';
-        fb.innerHTML = '✗ ' + (result.msg || 'Ce n\'est pas encore ça, réessaie.');
-        renderKatex(fb);
-        document.getElementById('btnNext').style.display = '';
-    }
-});
-
-document.getElementById('btnNext').addEventListener('click', () => {
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
-});
-
-document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const exScreen = document.getElementById('screen-ex');
-    if (!exScreen.classList.contains('active')) return;
-    e.preventDefault();
-    const btnNext  = document.getElementById('btnNext');
-    const btnCheck = document.getElementById('btnCheck');
-    if (btnNext.style.display !== 'none' && btnNext.offsetParent) btnNext.click();
-    else if (btnCheck.style.display !== 'none' && !btnCheck.disabled) btnCheck.click();
-});
-
-function showResults() {
-    document.getElementById('pfill').style.width = '100%';
-    const pct = Math.round(state.score / state.total * 100);
-    const rc = document.getElementById('rc');
-    rc.className = 'rc ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
-    document.getElementById('rp').textContent = pct + '%';
-    let msg;
-    if (pct >= 80) msg = `Excellent\u00a0! ${state.score}/${state.total} bonnes réponses. Tu maîtrises ce thème.`;
-    else if (pct >= 50) msg = `${state.score}/${state.total} bonnes réponses. C'est en bonne voie, encore un peu d'entraînement\u00a0!`;
-    else msg = `${state.score}/${state.total} bonnes réponses. Reprends la leçon et réessaie, tu vas progresser.`;
-    document.getElementById('rm').textContent = msg;
-    showScreen('screen-res');
-}
-
-/* ==========================================================
-   CALCULATRICE STYLE CASIO
-   ========================================================== */
-
-/* Helper : une touche avec étiquette shift optionnelle */
-function cBtn(id, key, label, cls, shiftLabel) {
-    const top = shiftLabel
-        ? `<span class="calc-btn-top">${shiftLabel}</span>`
-        : `<span class="calc-btn-top"></span>`;
-    return `<button class="calc-btn ${cls}" onclick="cCalc('${id}','${key}')">${top}<span class="calc-btn-main">${label}</span></button>`;
-}
-
-function calcHTML(id) {
-    const b = (key, label, cls, sh) => cBtn(id, key, label, cls, sh);
-    return `
-    <button class="calc-toggle" id="calc-toggle-${id}" onclick="toggleCalc('${id}')">🔢 Afficher la calculatrice</button>
-    <div class="calc-container" id="calc-${id}">
-      <div class="calc-wrap">
-
-        <!-- Écran LCD -->
-        <div class="calc-screen">
-          <div class="calc-history" id="calc-hist-${id}"></div>
-          <div class="calc-expr-line" id="calc-expr-${id}">0</div>
-        </div>
-
-        <!-- Clavier 5 colonnes -->
-        <div class="calc-grid">
-
-          <!-- Ligne 1 : fonctions -->
-          ${b('√','√','√','calc-fn','√')}
-          ${b('x²','x²','x²','calc-fn','²')}
-          ${b('(','(','(','calc-fn','')}
-          ${b(')',')',')','calc-fn','')}
-          ${b('AC','AC','AC','calc-ac','')}
-
-          <!-- Ligne 2 : 7 8 9 ÷ DEL -->
-          ${b('7','7','7','calc-num','')}
-          ${b('8','8','8','calc-num','')}
-          ${b('9','9','9','calc-num','')}
-          ${b('÷','÷','÷','calc-op','')}
-          ${b('⌫','⌫','⌫','calc-del','')}
-
-          <!-- Ligne 3 : 4 5 6 × -->
-          ${b('4','4','4','calc-num','')}
-          ${b('5','5','5','calc-num','')}
-          ${b('6','6','6','calc-num','')}
-          ${b('×','×','×','calc-op','')}
-          ${b('^','^','xⁿ','calc-fn','')}
-
-          <!-- Ligne 4 : 1 2 3 − -->
-          ${b('1','1','1','calc-num','')}
-          ${b('2','2','2','calc-num','')}
-          ${b('3','3','3','calc-num','')}
-          ${b('−','−','−','calc-op','')}
-          ${b('(-)','(-)','(−)','calc-fn','')}
-
-          <!-- Ligne 5 : 0 . + = -->
-          ${b('0','0','0','calc-num','')}
-          ${b('.','.',',','calc-num','')}
-          ${b('00','00','00','calc-num','')}
-          ${b('+','+','+','calc-op','')}
-          ${b('=','=','=','calc-eq','')}
-
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <div class="brand"><span class="sig" aria-hidden="true"><i style="height:6px"></i><i style="height:10px"></i><i style="height:14px"></i></span><span class="t">GPS Repère · Distances</span></div>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+  <section id="home">
+    <div class="device">
+      <div class="screen-in">
+        <div class="home-map" id="homeMap"></div>
+        <div class="home-body">
+          <h1>Où allez-vous ?</h1>
+          <p class="sub">Le GPS travaille dans un <b>repère orthonormé</b>. Pour connaître la distance « à vol d'oiseau » entre deux points, il applique la formule de la distance… et c'est toi qui fais le calcul.</p>
+          <div class="dest-list" id="destList"></div>
+          <div class="navmode"><span>Mode de navigation :</span>
+            <div class="seg" role="group" aria-label="Mode de navigation"><button type="button" data-g="1" class="on">🧭 Guidé (pas à pas)</button><button type="button" data-g="0">⚡ Rapide</button></div>
+          </div>
+          <p class="home-note">Guidé : le GPS te fait poser chaque étape. Rapide : tu donnes directement les longueurs. Calculatrice disponible.</p>
         </div>
       </div>
-    </div>`;
-}
+    </div>
+  </section>
 
-const calcState = {};
-
-function toggleCalc(id) {
-    const c = document.getElementById('calc-' + id);
-    const btn = document.getElementById('calc-toggle-' + id);
-    const visible = c.classList.toggle('visible');
-    btn.textContent = visible ? '🔢 Masquer la calculatrice' : '🔢 Afficher la calculatrice';
-    if (!calcState[id]) calcState[id] = { expr: '', history: '', afterEq: false };
-}
-
-/* Évalue une expression affichée (symboles visuels → JS)
-   √ prend TOUT ce qui suit jusqu'à la fin (comme Casio fx-92). */
-function evalExpr(expr) {
-    // Remplacements symboles → JS d'abord
-    let e = expr
-        .replace(/×/g, '*')
-        .replace(/÷/g, '/')
-        .replace(/−/g, '-')
-        .replace(/,/g, '.')
-        .replace(/²/g, '**2')
-        .replace(/\^/g, '**');
-    // Puis wrap √<reste> en Math.sqrt(<reste>)
-    if (e.includes('√')) {
-        const idx = e.indexOf('√');
-        const before = e.slice(0, idx);
-        const after  = e.slice(idx + 1);
-        e = before + 'Math.sqrt(' + after + ')';
-    }
-    return Function('"use strict"; return (' + e + ')')();
-}
-
-/* Convertit l'expression texte en HTML avec radical visuel.
-   √ englobe tout le reste de l'expression (barre extensible). */
-function exprToHTML(expr) {
-    const sqIdx = expr.indexOf('√');
-    if (sqIdx === -1) {
-        return escHTML(expr) || '0';
-    }
-    const before = expr.slice(0, sqIdx);
-    const inner  = expr.slice(sqIdx + 1);   // tout ce qui suit √
-    const beforeHTML = escHTML(before);
-    const innerHTML  = escHTML(inner);
-    return (beforeHTML
-        + `<span class="rad-wrap"><span class="rad-hook">√</span><span class="rad-content">${innerHTML}</span></span>`)
-        || '0';
-}
-
-function escHTML(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-/* Met à jour l'affichage écran */
-function calcRedraw(id) {
-    const s = calcState[id];
-    const exprEl = document.getElementById('calc-expr-' + id);
-    const histEl = document.getElementById('calc-hist-' + id);
-    exprEl.innerHTML = exprToHTML(s.expr);
-    histEl.textContent = s.history;
-    // Scroll à droite pour voir la fin de l'expression
-    exprEl.scrollLeft = exprEl.scrollWidth;
-}
-
-function cCalc(id, key) {
-    if (!calcState[id]) calcState[id] = { expr: '', history: '', afterEq: false };
-    const s = calcState[id];
-
-    /* ── AC : tout effacer ── */
-    if (key === 'AC') {
-        s.expr = '';
-        s.history = '';
-        s.afterEq = false;
-        calcRedraw(id);
-        return;
-    }
-
-    /* ── ⌫ : supprimer dernier caractère ── */
-    if (key === '⌫') {
-        if (s.afterEq) { s.expr = ''; s.afterEq = false; }
-        else {
-            // Supprime dernier token multi-char (√, ², 00) ou un char simple
-            s.expr = s.expr.replace(/√$|²$|\^\s*$|00$|,$/, '') || s.expr.slice(0, -1);
-        }
-        calcRedraw(id);
-        return;
-    }
-
-    /* ── = : évaluer ── */
-    if (key === '=') {
-        if (!s.expr) { calcRedraw(id); return; }
-        try {
-            const val = evalExpr(s.expr);
-            const res = isFinite(val)
-                ? (Number.isInteger(val) ? String(val) : String(round4(val)).replace('.', ','))
-                : 'Erreur';
-            s.history = s.expr + ' =';
-            s.expr = res;
-            s.afterEq = true;
-        } catch {
-            s.history = s.expr + ' =';
-            s.expr = 'Erreur';
-            s.afterEq = true;
-        }
-        calcRedraw(id);
-        return;
-    }
-
-    /* ── Après un = : comportement contextuel ── */
-    if (s.afterEq) {
-        // Si on tape un opérateur, on enchaîne sur le résultat
-        if (['+', '−', '×', '÷', '^'].includes(key)) {
-            s.afterEq = false;
-            // s.expr contient déjà le résultat, on ajoute l'opérateur
-        } else {
-            // Nouveau calcul : on repart de zéro
-            s.history = '';
-            s.expr = '';
-            s.afterEq = false;
-        }
-    }
-
-    /* ── Saisie normale ── */
-    switch (key) {
-        case '√':    s.expr += '√';   break;
-        case 'x²':   s.expr += '²';   break;
-        case '^':    s.expr += '^';   break;
-        case '(-)':
-            // Insère un moins unaire
-            if (!s.expr || /[+−×÷(^]$/.test(s.expr)) s.expr += '−';
-            else s.expr = '−(' + s.expr + ')';
-            break;
-        case '00':   s.expr += '00';  break;
-        case '.':
-            // N'ajoute une virgule que si le nombre courant n'en a pas déjà une
-            if (!/[,]\d*$/.test(s.expr)) s.expr += ',';
-            break;
-        default:
-            s.expr += key;
-    }
-
-    calcRedraw(id);
-}
-
-/* ==========================================================
-   UTILITAIRES STEPS
-   ========================================================== */
-function lockStep(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('locked');
-    const tag = el.querySelector('.step-tag');
-    if (tag) tag.classList.add('locked-tag');
-    el.querySelectorAll('input').forEach(i => i.disabled = true);
-    el.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
-}
-
-function insertStep(html, beforeSelector) {
-    const box = document.getElementById('exBody');
-    const anchor = box.querySelector(beforeSelector);
-    const hr = document.createElement('hr');
-    hr.className = 'step-divider';
-    box.insertBefore(hr, anchor);
-    const div = document.createElement('div');
-    div.innerHTML = html;
-    const node = div.firstElementChild;
-    box.insertBefore(node, anchor);
-    renderKatex(node);
-    // focus premier input du nouveau step
-    setTimeout(() => node.querySelector('input')?.focus(), 50);
-    return node;
-}
-
-/* Affiche un point sous la forme A(x ; y) en KaTeX */
-function ptKatex(name, pt) {
-    const xs = fmtCoord(pt.x);
-    const ys = fmtCoord(pt.y);
-    return `\\(${name}(${xs}\\,;\\,${ys})\\)`;
-}
-
-/* Affiche une soustraction proprement (parenthèses si négatif) */
-function diffStr(a, b) {
-    // retourne la chaîne (a) - (b) ou a - (b) etc.
-    const bs = b < 0 ? `(${b})` : `${b}`;
-    return `${a} - ${bs}`;
-}
-
-/* ==========================================================
-   NIVEAU 1 : DISTANCE ENTRE DEUX POINTS
-   ========================================================== */
-GENERATORS.distance2 = function () {
-    let A, B, d2;
-    do {
-        A = randPt();
-        B = randPt([A]);
-        d2 = dist2(A, B);
-    } while (d2 === 0 || d2 > 100); // garde des distances raisonnables
-    const root = simplifyRoot(d2);
-    return { A, B, d2, root };
-};
-
-RENDERERS.distance2 = function (q, box) {
-    const { A, B } = q;
-    if (!state.guided) {
-        // ── MODE RAPIDE ──
-        box.innerHTML = `
-            <div class="formula-remind">
-                Formule : \\(AB = \\sqrt{(x_B - x_A)^2 + (y_B - y_A)^2}\\)
-            </div>
-            <div class="ctx-card">
-                <span class="ctx-label">📝 Énoncé</span>
-                Dans un repère orthonormé, on donne ${ptKatex('A', A)} et ${ptKatex('B', B)}.<br>
-                Calcule la distance \\(AB\\).
-            </div>
-            <div class="step-block active" id="step0">
-                <div class="step-tag">Résultat</div>
-                <div class="answer-wrap">
-                    <span class="row-label">\\(AB =\\)</span>
-                    <input type="text" class="answer-input" id="abval" placeholder="…" inputmode="decimal">
-                </div>
-                <p style="font-size:0.78em;color:var(--text-light);text-align:center;margin-top:6px;">
-                    Valeur exacte ou approchée (ex. <em>5</em> ou <em>7,21</em>).
-                </p>
-            </div>
-            ${calcHTML('d2')}`;
-        setTimeout(() => document.getElementById('abval')?.focus(), 50);
-        return;
-    }
-    // ── MODE GUIDÉ ──
-    box.innerHTML = `
-        <div class="formula-remind">
-            Formule : \\(AB = \\sqrt{(x_B - x_A)^2 + (y_B - y_A)^2}\\)
+  <section id="play" class="hidden">
+    <div class="hud">
+      <button class="ghost" id="backBtn" type="button">← Destinations</button>
+      <span class="mname" id="mName"></span>
+      <div class="seg" role="group" aria-label="Mode de navigation" id="segPlay"><button type="button" data-g="1">🧭 Guidé</button><button type="button" data-g="0">⚡ Rapide</button></div>
+      <span class="chip" id="prog"></span><span class="chip sc" id="score"></span>
+    </div>
+    <div class="pbar"><i id="pbar"></i></div>
+    <div class="layout">
+      <div class="mapcard">
+        <div class="mapwrap"><div id="map"></div><div class="maptop"><div class="turn" id="turn"></div></div></div>
+        <div class="mapfoot"><span id="footL">Repère orthonormé · 1 carreau = 1 unité</span><b id="footR"></b></div>
+      </div>
+      <div class="panel">
+        <div id="zone"></div>
+        <div class="fb" id="fb"></div>
+        <div class="actions">
+          <button class="btn go" id="checkBtn" type="button">📡 Calculer l'itinéraire</button>
+          <button class="btn ghost hidden" id="giveBtn" type="button">Voir la correction</button>
+          <button class="btn next hidden" id="nextBtn" type="button">Trajet suivant →</button>
         </div>
-        <div class="ctx-card">
-            <span class="ctx-label">📝 Énoncé</span>
-            Dans un repère orthonormé, on donne ${ptKatex('A', A)} et ${ptKatex('B', B)}.<br>
-            Calcule la distance \\(AB\\).
+        <div class="tools">
+          <button type="button" id="recallBtn">📘 Rappel de cours</button>
+          <button type="button" id="calcBtn">🧮 Calculatrice</button>
         </div>
+        <div class="recall hidden" id="recall"></div>
+        <div class="calc hidden" id="calc"></div>
+      </div>
+    </div>
+  </section>
 
-        <!-- Étape 1 : écarts -->
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Calcule les écarts en x et en y</div>
-            <div class="row-inputs">
-                <span class="row-label">\\(x_B - x_A\\) =</span>
-                <input type="text" class="answer-input narrow" id="dx" placeholder="…" inputmode="decimal">
-            </div>
-            <div class="row-inputs">
-                <span class="row-label">\\(y_B - y_A\\) =</span>
-                <input type="text" class="answer-input narrow" id="dy" placeholder="…" inputmode="decimal">
-            </div>
-        </div>
-        ${calcHTML('d2')}
-    `;
-    setTimeout(() => document.getElementById('dx')?.focus(), 50);
-};
-
-CHECKERS.distance2 = function (q) {
-    const box = document.getElementById('exBody');
-    const { A, B, d2, root } = q;
-    const dx = B.x - A.x;
-    const dy = B.y - A.y;
-    const calcAnchor = '.calc-toggle';
-    const approxStr = String(round2(root.decimal)).replace('.', ',');
-    const katexResult = (root.katex.includes('\\sqrt'))
-        ? `\\(AB = ${root.katex} \\approx ${approxStr}\\)`
-        : `\\(AB = ${root.katex}\\)`;
-
-    // ── MODE RAPIDE ──
-    if (!state.guided) {
-        const iab = document.getElementById('abval');
-        const vab = normNum(iab.value);
-        iab.classList.remove('ok','err');
-        const ok = vab !== null && closeTenth(vab, root.decimal);
-        iab.classList.add(ok ? 'ok' : 'err');
-        if (ok) return { ok: true, msg: `Bravo\u00a0! ${katexResult}` };
-        return { ok: false, msg: `${katexResult}.` };
-    }
-
-    // ── MODE GUIDÉ ──
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    /* ── Étape 1 : écarts ── */
-    if (stepsDone === 0) {
-        const idx = document.getElementById('dx');
-        const idy = document.getElementById('dy');
-        const vx = normNum(idx.value);
-        const vy = normNum(idy.value);
-        const okX = vx !== null && close(vx, dx, 0.01);
-        const okY = vy !== null && close(vy, dy, 0.01);
-        [idx, idy].forEach((el, i) => { el.classList.remove('ok','err'); el.classList.add([okX,okY][i] ? 'ok' : 'err'); });
-        if (okX && okY) {
-            lockStep('step0');
-            insertStep(`
-                <div class="step-block active" id="step1">
-                    <div class="step-tag">Étape 2 · Élève au carré chacun des écarts</div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\((x_B - x_A)^2 = (${dx})^2 =\\)</span>
-                        <input type="text" class="answer-input narrow" id="dx2" placeholder="…" inputmode="decimal">
-                    </div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\((y_B - y_A)^2 = (${dy})^2 =\\)</span>
-                        <input type="text" class="answer-input narrow" id="dy2" placeholder="…" inputmode="decimal">
-                    </div>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\(x_B - x_A = ${dx}\\) et \\(y_B - y_A = ${dy}\\). Maintenant élève-les au carré\u00a0!`, advanceOnly: true };
-        }
-        let hint = '';
-        if (!okX) hint += `\\(x_B - x_A = ${B.x} - (${A.x}) = ${dx}\\). `;
-        if (!okY) hint += `\\(y_B - y_A = ${B.y} - (${A.y}) = ${dy}\\).`;
-        return { ok: false, msg: hint };
-    }
-
-    /* ── Étape 2 : carrés ── */
-    if (stepsDone === 1) {
-        const dx2 = dx * dx;
-        const dy2 = dy * dy;
-        const idx2 = document.getElementById('dx2');
-        const idy2 = document.getElementById('dy2');
-        const vx2 = normNum(idx2.value);
-        const vy2 = normNum(idy2.value);
-        const okX2 = vx2 !== null && close(vx2, dx2, 0.01);
-        const okY2 = vy2 !== null && close(vy2, dy2, 0.01);
-        [idx2, idy2].forEach((el, i) => { el.classList.remove('ok','err'); el.classList.add([okX2,okY2][i] ? 'ok' : 'err'); });
-        if (okX2 && okY2) {
-            lockStep('step1');
-            insertStep(`
-                <div class="step-block active" id="step2">
-                    <div class="step-tag">Étape 3 · Additionne les deux carrés</div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\((x_B-x_A)^2 + (y_B-y_A)^2 = ${dx2} + ${dy2} =\\)</span>
-                        <input type="text" class="answer-input narrow" id="sum2" placeholder="…" inputmode="decimal">
-                    </div>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\((${dx})^2 = ${dx2}\\) et \\((${dy})^2 = ${dy2}\\). Additionne\u00a0!`, advanceOnly: true };
-        }
-        let hint = '';
-        if (!okX2) hint += `\\((${dx})^2 = ${dx * dx}\\). `;
-        if (!okY2) hint += `\\((${dy})^2 = ${dy * dy}\\).`;
-        return { ok: false, msg: hint };
-    }
-
-    /* ── Étape 3 : somme ── */
-    if (stepsDone === 2) {
-        const isum = document.getElementById('sum2');
-        const vsum = normNum(isum.value);
-        const okS = vsum !== null && close(vsum, d2, 0.01);
-        isum.classList.remove('ok','err');
-        isum.classList.add(okS ? 'ok' : 'err');
-        if (okS) {
-            lockStep('step2');
-            const rootHint = root.katex === String(root.decimal) ? `\\(AB = ${root.katex}\\)` : `\\(AB = \\sqrt{${d2}} = ${root.katex} \\approx ${String(root.decimal).replace('.',',')}\\)`;
-            insertStep(`
-                <div class="step-block active" id="step3">
-                    <div class="step-tag">Étape 4 · Prends la racine carrée</div>
-                    <div class="q-prompt">\\(AB = \\sqrt{${d2}}\\) — Donne la valeur exacte de \\(AB\\) (sous forme simplifiée si possible) :</div>
-                    <div class="answer-wrap">
-                        <input type="text" class="answer-input wide" id="abval" placeholder="…" inputmode="decimal">
-                    </div>
-                    <p style="font-size:0.78em;color:var(--text-light);text-align:center;margin-top:6px;">
-                        Écris un entier (ex. <em>5</em>), une valeur approchée (ex. <em>7,21</em>) ou une forme radicale (ex. <em>2√13</em> → écris le nombre décimal approché).
-                    </p>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\(${dx * dx} + ${dy * dy} = ${d2}\\). Il reste à prendre la racine carrée\u00a0!`, advanceOnly: true };
-        }
-        return { ok: false, msg: `\\(${dx*dx} + ${dy*dy} = ${d2}\\).` };
-    }
-
-    /* ── Étape 4 : racine carrée ── */
-    if (stepsDone === 3) {
-        const iab = document.getElementById('abval');
-        const vab = normNum(iab.value);
-        iab.classList.remove('ok','err');
-        const okExact = vab !== null && close(vab, root.decimal, 0.001);
-        const okApprox = vab !== null && closeTenth(vab, root.decimal);
-        const ok = okExact || okApprox;
-        iab.classList.add(ok ? 'ok' : 'err');
-        if (ok) return { ok: true, msg: `Bravo\u00a0! ${katexResult}` };
-        return { ok: false, msg: `${katexResult}.` };
-    }
-
-    return { ok: false, msg: 'Une erreur inattendue s\'est produite.' };
-};
-
-/* ==========================================================
-   NIVEAU 2 : NATURE D'UN TRIANGLE
-   ========================================================== */
-
-/* Génère un triangle "intéressant" :
-   - isocèle (non équilatéral)
-   - équilatéral (cas rare, coordonnées entières)
-   - rectangle (non isocèle)
-   - rectangle isocèle
-   - quelconque
-   Le tirage au sort pondère vers des cas variés. */
-GENERATORS.triangle = function () {
-    const typePool = ['isocele', 'isocele', 'rectangle', 'rectangle', 'quelconque', 'quelconque', 'rect_isocele'];
-    const wantedType = typePool[rnd(0, typePool.length - 1)];
-    return generateTriangle(wantedType);
-};
-
-function generateTriangle(wantedType) {
-    let tries = 0;
-    while (tries++ < 200) {
-        const A = randPt();
-        const B = randPt([A]);
-        const C = randPt([A, B]);
-        const ab2 = dist2(A, B);
-        const bc2 = dist2(B, C);
-        const ca2 = dist2(C, A);
-        if (ab2 === 0 || bc2 === 0 || ca2 === 0) continue;
-        // Vérifier que c'est un vrai triangle (pas colinéaire)
-        const cross = (B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x);
-        if (cross === 0) continue;
-
-        const sAB = ab2, sBC = bc2, sCA = ca2;
-        const isocele   = (sAB === sBC) || (sBC === sCA) || (sCA === sAB);
-        const equilat   = (sAB === sBC && sBC === sCA);
-        const rectangle = (sAB + sBC === sCA) || (sBC + sCA === sAB) || (sCA + sAB === sBC);
-        const rectIso   = rectangle && isocele;
-        const quelconque = !isocele && !rectangle;
-
-        // Nature réelle
-        let nature;
-        if (equilat) nature = 'equilateral';
-        else if (rectIso) nature = 'rect_isocele';
-        else if (rectangle) nature = 'rectangle';
-        else if (isocele) nature = 'isocele';
-        else nature = 'quelconque';
-
-        // Filtrer selon le type voulu
-        if (wantedType === 'isocele'      && nature !== 'isocele') continue;
-        if (wantedType === 'rectangle'    && nature !== 'rectangle') continue;
-        if (wantedType === 'quelconque'   && nature !== 'quelconque') continue;
-        if (wantedType === 'rect_isocele' && nature !== 'rect_isocele') continue;
-
-        // Sommet de l'isocèle (côté double)
-        let isoceleVertex = null;
-        if (nature === 'isocele' || nature === 'rect_isocele') {
-            if (sCA === sAB) isoceleVertex = 'A';
-            else if (sAB === sBC) isoceleVertex = 'B';
-            else isoceleVertex = 'C';
-        }
-        // Sommet de l'angle droit
-        let rightVertex = null;
-        if (rectangle || rectIso) {
-            if (sCA + sAB === sBC) rightVertex = 'A';
-            else if (sAB + sBC === sCA) rightVertex = 'C';
-            else rightVertex = 'B';
-        }
-
-        const rAB = simplifyRoot(ab2);
-        const rBC = simplifyRoot(bc2);
-        const rCA = simplifyRoot(ca2);
-        return { A, B, C, ab2, bc2, ca2, rAB, rBC, rCA, nature, isoceleVertex, rightVertex };
-    }
-    // fallback : quelconque simple
-    return generateTriangle('quelconque');
+  <section id="res" class="hidden">
+    <div class="rescard" id="resCard"></div>
+  </section>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const FILE='mel-ex-2nde_ch5_exerciseur1';
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function rv(a){return a[Math.floor(Math.random()*a.length)]}
+function sh(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function R(x){return Math.round(x*1e9)/1e9}
+function fmt(n){n=R(n);if(Object.is(n,-0))n=0;return (n<0?'−':'')+String(Math.abs(n)).replace('.',',')}
+function par(n){return n<0?'('+fmt(n)+')':fmt(n)}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function clean(s){return String(s==null?'':s).trim().replace(/\s+/g,'').replace(/,/g,'.').replace(/[−–]/g,'-').replace(/×/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/racine|sqrt/gi,'√')}
+function pN(s){s=clean(s);if(!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return parseFloat(s)}
+function eq(a,b,t){return !isNaN(a)&&Math.abs(a-b)<=(t||1e-9)}
+/* Petit évaluateur d'expressions : + − × ÷ ^ √ ( ) */
+function evalExpr(src){
+  const s=clean(src);let i=0;if(!s)return NaN;
+  const pk=()=>s[i];
+  function num(){const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])}
+  function prim(){if(pk()==='('){i++;const v=add();if(pk()!==')')throw 0;i++;return v}
+    if(pk()==='√'){i++;const v=pow();if(v<0)throw 0;return Math.sqrt(v)}return num()}
+  function pow(){let b=prim();while(pk()==='^'){i++;b=Math.pow(b,un())}return b}
+  function un(){if(pk()==='-'){i++;return -un()}if(pk()==='+'){i++;return un()}return pow()}
+  function mul(){let v=un();for(;;){const c=pk();if(c==='*'){i++;v*=un()}else if(c==='/'){i++;const d=un();if(d===0)throw 0;v/=d}else if(c==='√'||c==='('){v*=un()}else return v}}
+  function add(){let v=mul();for(;;){const c=pk();if(c==='+'){i++;v+=mul()}else if(c==='-'){i++;v-=mul()}else return v}}
+  try{const v=add();if(i!==s.length)return NaN;return isFinite(v)?v:NaN}catch(e){return NaN}
 }
-
-/* Label affiché pour la nature */
-function natureLabel(nature) {
-    switch(nature) {
-        case 'equilateral':  return 'Équilatéral';
-        case 'isocele':      return 'Isocèle (non rectangle)';
-        case 'rectangle':    return 'Rectangle (non isocèle)';
-        case 'rect_isocele': return 'Rectangle et isocèle';
-        case 'quelconque':   return 'Quelconque';
-        default:             return 'Quelconque';
-    }
+const M=t=>`<span class="m">${t}</span>`;
+const X=(c,p)=>M(`${c}<sub>${p}</sub>`);
+const SQ=inner=>`<span class="rad"><span class="rs">√</span><span class="ri">${inner}</span></span>`;
+function simp(n){let k=1;for(let d=Math.floor(Math.sqrt(n));d>=2;d--){if(n%(d*d)===0){k=d;break}}return{k,r:n/(k*k)}}
+function exactHTML(n){const {k,r}=simp(n);if(r===1)return fmt(k);if(k===1)return SQ(r);return fmt(k)+SQ(r)}
+function approx(n){return fmt(Math.round(Math.sqrt(n)*100)/100)}
+function distHTML(n){const {k,r}=simp(n);if(r===1)return SQ(n)+' = '+fmt(k);let h=SQ(n);if(k>1)h+=` = ${SQ(`${k*k} × ${r}`)} = ${exactHTML(n)}`;return h+' ≈ '+approx(n)}
+/* Une longueur est acceptée si elle est exacte (entier, √n, k√n) ou correctement arrondie (unité, dixième, centième, millième). */
+function okLen(raw,n){
+  const s=clean(raw);if(!s)return false;const v=evalExpr(s);if(isNaN(v))return false;const ex=Math.sqrt(n);
+  if(Math.abs(v-ex)<1e-9)return true;
+  if(/^\d+(\.\d+)?$/.test(s)){const dec=(s.split('.')[1]||'').length;if(dec<=3){const p=10**dec;return Math.abs(v-Math.round(ex*p)/p)<1e-9}}
+  return false;
 }
+function pt(n,P){return `${M(n)}(${fmt(P.x)}&thinsp;;&thinsp;${fmt(P.y)})`}
 
-/* Pour les 4 boutons de choix, simplification : on regroupe isocèle/rect_isocèle/équilatéral */
-function choiceKey(nature) {
-    // Boutons : isocele | rectangle | equilateral | quelconque
-    if (nature === 'equilateral') return 'equilateral';
-    if (nature === 'isocele') return 'isocele';
-    if (nature === 'rectangle') return 'rectangle';
-    if (nature === 'rect_isocele') return 'rectangle'; // rectangle isocèle → rectangle (l'élève doit voir les deux)
-    return 'quelconque';
+/* ================= Thème ================= */
+const themeBtn=$('#themeBtn');
+function paintTheme(){themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}
+themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme()};
+paintTheme();
+
+/* ================= Carte (repère) ================= */
+const U=24,O=170,W=340;
+const px=x=>O+x*U, py=y=>O-y*U;
+const PARKS=`<path d="M8 8h70v46c-20 10-50 6-70 0z" fill="var(--park)"/><path d="M262 270c30-12 60-6 78 6v64h-92c-6-24-4-52 14-70z" fill="var(--park)"/><path d="M0 250c40-10 70 20 96 60l12 30H0z" fill="var(--water)"/><circle cx="300" cy="50" r="26" fill="var(--water)"/>`;
+function mapBase(){
+  let s=`<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Carte du repère"><rect width="${W}" height="${W}" fill="var(--paper)"/>${PARKS}`;
+  for(let k=-7;k<=7;k++){if(k===0)continue;s+=`<line x1="${px(k)}" y1="0" x2="${px(k)}" y2="${W}" stroke="var(--road2)" stroke-width="2"/><line x1="0" y1="${py(k)}" x2="${W}" y2="${py(k)}" stroke="var(--road2)" stroke-width="2"/>`}
+  s+=`<line x1="0" y1="${py(0)}" x2="${W}" y2="${py(0)}" stroke="var(--avenue)" stroke-width="6"/><line x1="${px(0)}" y1="0" x2="${px(0)}" y2="${W}" stroke="var(--avenue)" stroke-width="6"/>`;
+  s+=`<g font-family="Rubik" font-size="10" fill="var(--ink2)" font-weight="600">`;
+  for(let k=-6;k<=6;k++){if(!k)continue;s+=`<text x="${px(k)}" y="${py(0)+16}" text-anchor="middle">${fmt(k)}</text><text x="${px(0)-6}" y="${py(k)+3.5}" text-anchor="end">${fmt(k)}</text>`}
+  s+=`<text x="${px(0)-6}" y="${py(0)+16}" text-anchor="end">O</text><text x="${W-8}" y="${py(0)-8}" text-anchor="end" font-style="italic" font-size="13">x</text><text x="${px(0)+8}" y="14" font-style="italic" font-size="13">y</text></g>`;
+  return s;
 }
+function pin(P,lab,col){const x=px(P.x),y=py(P.y);return `<g><path d="M${x} ${y} c-3-9-11-13-11-21a11 11 0 0 1 22 0c0 8-8 12-11 21z" fill="${col}" stroke="#fff" stroke-width="2"/><circle cx="${x}" cy="${y-21}" r="4.2" fill="#fff"/><text x="${x+(P.x>4?-15:14)}" y="${y-24}" font-family="Exo 2" font-weight="800" font-size="15" fill="${col}" stroke="var(--paper)" stroke-width="3.5" paint-order="stroke" text-anchor="${P.x>4?'end':'start'}">${lab}</text></g>`}
+function drawMap(st){
+  // st : {pts:[{P,lab,col}], legs:bool(A,B), seg:[[P,Q,cls]], label}
+  let s=mapBase();
+  (st.segs||[]).forEach(([P,Q,kind])=>{
+    if(kind==='leg')s+=`<line x1="${px(P.x)}" y1="${py(P.y)}" x2="${px(Q.x)}" y2="${py(Q.y)}" stroke="var(--pinC)" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"/>`;
+    else if(kind==='edge')s+=`<line x1="${px(P.x)}" y1="${py(P.y)}" x2="${px(Q.x)}" y2="${py(Q.y)}" stroke="var(--route)" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
+    else s+=`<line class="route-anim" x1="${px(P.x)}" y1="${py(P.y)}" x2="${px(Q.x)}" y2="${py(Q.y)}" stroke="var(--route)" stroke-width="7" stroke-linecap="round"/><line x1="${px(P.x)}" y1="${py(P.y)}" x2="${px(Q.x)}" y2="${py(Q.y)}" stroke="#fff" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/>`;
+  });
+  (st.labels||[]).forEach(([x,y,t,c])=>{s+=`<text x="${x}" y="${y}" font-family="Exo 2" font-weight="800" font-size="13" fill="${c||'var(--pinC)'}" stroke="var(--paper)" stroke-width="4" paint-order="stroke" text-anchor="middle">${t}</text>`});
+  (st.right||[]).forEach(([C,P,Q])=>{const u=[(P.x-C.x),(P.y-C.y)],v=[(Q.x-C.x),(Q.y-C.y)];const nu=Math.hypot(...u),nv=Math.hypot(...v),k=.45;
+    const a=[C.x+u[0]/nu*k,C.y+u[1]/nu*k],b=[C.x+v[0]/nv*k,C.y+v[1]/nv*k],c=[a[0]+v[0]/nv*k,a[1]+v[1]/nv*k];
+    s+=`<path d="M${px(a[0])} ${py(a[1])} L${px(c[0])} ${py(c[1])} L${px(b[0])} ${py(b[1])}" fill="none" stroke="var(--ok)" stroke-width="2.5"/>`});
+  (st.pts||[]).forEach(o=>{s+=pin(o.P,o.lab,o.col)});
+  s+='</svg>';$('#map').innerHTML=s;
+}
+/* décor de l'accueil */
+(function(){let s=`<svg viewBox="0 0 760 170" preserveAspectRatio="xMidYMid slice"><rect width="760" height="170" fill="var(--paper)"/><path d="M0 120c120-30 200 40 330 10s180-70 300-40 130 40 130 40v40H0z" fill="var(--park)"/><path d="M520 0h240v60c-60 20-160 10-240-20z" fill="var(--water)"/>`;
+  for(let x=0;x<=760;x+=38)s+=`<line x1="${x}" y1="0" x2="${x}" y2="170" stroke="var(--road2)" stroke-width="3"/>`;
+  for(let y=10;y<=170;y+=38)s+=`<line x1="0" y1="${y}" x2="760" y2="${y}" stroke="var(--road2)" stroke-width="3"/>`;
+  s+=`<polyline points="114,124 114,48 418,48" fill="none" stroke="var(--pinC)" stroke-width="5" stroke-dasharray="9 7"/><line x1="114" y1="124" x2="418" y2="48" stroke="var(--route)" stroke-width="8" stroke-linecap="round"/><circle cx="114" cy="124" r="9" fill="var(--pinA)" stroke="#fff" stroke-width="3"/><circle cx="418" cy="48" r="9" fill="var(--pinB)" stroke="#fff" stroke-width="3"/></svg>`;
+  $('#homeMap').innerHTML=s+`<div class="home-head"><div class="searchbox">🔎 <span>De <b>A</b> vers <b>B</b>… combien de kilomètres ?</span></div></div>`})();
 
-RENDERERS.triangle = function (q, box) {
-    const { A, B, C } = q;
-    const formulaBar = `
-        <div class="formula-remind">
-            \\(AB = \\sqrt{(x_B-x_A)^2+(y_B-y_A)^2}\\) &nbsp;|&nbsp;
-            Pythagore : \\(c^2 = a^2+b^2 \\Rightarrow\\) rectangle
-        </div>`;
-    const enonce = `
-        <div class="ctx-card">
-            <span class="ctx-label">📝 Énoncé</span>
-            Dans un repère orthonormé, on donne ${ptKatex('A', A)}, ${ptKatex('B', B)} et ${ptKatex('C', C)}.<br>
-            Calcule les trois distances puis détermine la nature du triangle \\(ABC\\).
-        </div>`;
+/* ================= Calculatrice ================= */
+(function(){
+  const keys=[['√','f'],['x²','f'],['(','f'],[')','f'],['AC','ac'],['7'],['8'],['9'],['÷','f'],['⌫','f'],['4'],['5'],['6'],['×','f'],['−','f'],['1'],['2'],['3'],['+','f'],['=','eq'],['0'],[','],['(−)','f']];
+  $('#calc').innerHTML=`<div class="cdisp"><div id="cExpr"></div><div id="cRes">0</div></div><div class="ckeys">${keys.map(([k,c])=>`<button type="button" class="${c||''}" data-k="${k}">${k}</button>`).join('')}</div>`;
+  let ex='',after=false;
+  $$('#calc [data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+    if(k==='AC'){ex='';$('#cExpr').textContent=''}
+    else if(k==='⌫'){ex=ex.slice(0,-1)}
+    else if(k==='='){const v=evalExpr(ex.replace(/−/g,'-'));$('#cExpr').textContent=ex+' =';ex=isNaN(v)?'':fmt(Math.round(v*1e4)/1e4);$('#cRes').textContent=isNaN(v)?'Erreur':ex;after=true;return}
+    else{if(after&&/[0-9,√(]/.test(k[0])&&k!=='(−)')ex='';after=false;ex+=k==='x²'?'²':k==='(−)'?'−':k}
+    $('#cRes').textContent=ex||'0'});
+})();
+$('#calcBtn').onclick=()=>$('#calc').classList.toggle('hidden');
+$('#recallBtn').onclick=()=>$('#recall').classList.toggle('hidden');
 
-    if (!state.guided) {
-        // ── MODE RAPIDE ──
-        const isRect = (q.nature === 'rectangle' || q.nature === 'rect_isocele');
-        const choiceBlock = isRect ? '' : `
-            <div class="step-block active" id="step3">
-                <div class="step-tag">Nature du triangle</div>
-                <div class="choice-grid">
-                    <button class="choice-btn" data-choice="isocele" onclick="selectChoice(this)">Isocèle</button>
-                    <button class="choice-btn" data-choice="equilateral" onclick="selectChoice(this)">Équilatéral</button>
-                    <button class="choice-btn" data-choice="rectangle" onclick="selectChoice(this)">Rectangle</button>
-                    <button class="choice-btn" data-choice="quelconque" onclick="selectChoice(this)">Quelconque</button>
-                </div>
-            </div>`;
-        box.innerHTML = `
-            ${formulaBar}
-            ${enonce}
-            <div class="step-block active" id="step0">
-                <div class="step-tag">Distances</div>
-                <div class="row-inputs">
-                    <span class="row-label">\\(AB =\\)</span>
-                    <input type="text" class="answer-input narrow" id="ab" placeholder="…" inputmode="decimal">
-                    <span class="row-label" style="margin-left:14px;">\\(BC =\\)</span>
-                    <input type="text" class="answer-input narrow" id="bc" placeholder="…" inputmode="decimal">
-                    <span class="row-label" style="margin-left:14px;">\\(CA =\\)</span>
-                    <input type="text" class="answer-input narrow" id="ca" placeholder="…" inputmode="decimal">
-                </div>
-            </div>
-            ${choiceBlock}
-            ${calcHTML('tri')}`;
-        setTimeout(() => document.getElementById('ab')?.focus(), 50);
-        return;
-    }
+/* ================= Questions : distance ================= */
+function randPt(){return{x:rnd(-5,5),y:rnd(-5,5)}}
+function d2(P,Q){return (Q.x-P.x)**2+(Q.y-P.y)**2}
+function genDist(){
+  const out=[];let guard=0;
+  while(out.length<10&&guard++<500){const A=randPt(),B=randPt();const n=d2(A,B);
+    if(n===0||n>100)continue;if((A.x===B.x||A.y===B.y)&&out.filter(q=>q.A.x===q.B.x||q.A.y===q.B.y).length>=1)continue;
+    if(out.some(q=>q.A.x===A.x&&q.A.y===A.y&&q.B.x===B.x&&q.B.y===B.y))continue;
+    out.push({A,B,dx:B.x-A.x,dy:B.y-A.y,n});}
+  return out;
+}
+function redacDist(q){const {A,B,dx,dy,n}=q;
+  return `<div class="redac"><div>${M('AB')} = ${SQ(`(${X('x','B')} − ${X('x','A')})² + (${X('y','B')} − ${X('y','A')})²`)}</div>
+  <div>${M('AB')} = ${SQ(`(${fmt(B.x)} − ${par(A.x)})² + (${fmt(B.y)} − ${par(A.y)})²`)}</div>
+  <div>${M('AB')} = ${SQ(`${par(dx)}² + ${par(dy)}²`)} = ${SQ(`${dx*dx} + ${dy*dy}`)}</div>
+  <div>${M('AB')} = ${distHTML(n)}</div></div>`}
+function mapDist(q,stage){
+  const C={x:q.B.x,y:q.A.y};const st={pts:[{P:q.A,lab:'A',col:'var(--pinA)'},{P:q.B,lab:'B',col:'var(--pinB)'}],segs:[],labels:[],right:[]};
+  if(stage>=1){if(q.dx&&q.dy){st.segs.push([q.A,C,'leg'],[C,q.B,'leg']);st.right.push([C,q.A,q.B]);st.pts.push({P:C,lab:'C',col:'var(--pinC)'})}
+    else st.segs.push([q.A,q.B,'leg']);
+    if(q.dx)st.labels.push([px((q.A.x+q.B.x)/2),py(q.A.y)+(q.dy>0?18:-8),(q.dx>0?'+':'−')+Math.abs(q.dx)]);
+    if(q.dy)st.labels.push([px(q.B.x)+(q.dx>0?18:-18),py((q.A.y+q.B.y)/2)+4,(q.dy>0?'+':'−')+Math.abs(q.dy)]);}
+  if(stage>=2)st.segs.push([q.A,q.B,'route']);
+  drawMap(st);
+  $('#turn').innerHTML=stage>=2?`🏁 Destination B<small>AB = ${q.n===simp(q.n).k**2?fmt(Math.sqrt(q.n)):approx(q.n)} unités</small>`:stage>=1?`↱ ${fmt(Math.abs(q.dx))} horizontal, ${fmt(Math.abs(q.dy))} vertical<small>triangle rectangle en C</small>`:`📍 Départ A → arrivée B<small>itinéraire à calculer</small>`;
+  $('#footR').textContent=stage>=2?'AB ≈ '+approx(q.n):'AB = ?';
+}
+function hintDiff(q,v,which){const isX=which==='x';const a=isX?q.A.x:q.A.y,b=isX?q.B.x:q.B.y,d=b-a;const c=isX?'x':'y';
+  if(eq(v,-d)&&d!==0)return `Pour ${X(c,'B')} − ${X(c,'A')}, on fait toujours <b>arrivée moins départ</b> : ${fmt(b)} − ${par(a)} (et pas ${fmt(a)} − ${par(b)}).`;
+  if(a<0)return `${X(c,'B')} − ${X(c,'A')} = ${fmt(b)} − ${par(a)} : pose les parenthèses autour du négatif. Soustraire un nombre négatif revient à ajouter son opposé.`;
+  return `${X(c,'B')} − ${X(c,'A')} = ${fmt(b)} − ${par(a)}.`}
+function hintLen(raw,n,name,parts){const v=evalExpr(raw);
+  if(eq(v,n))return `Tu as donné ${M(name+'²')} : il faut encore prendre la <b>racine carrée</b> pour revenir à une longueur.`;
+  if(parts&&eq(v,Math.abs(parts[0])+Math.abs(parts[1])))return `Attention : ${SQ('a² + b²')} ≠ a + b. On ne « distribue » pas la racine carrée.`;
+  if(!isNaN(v)&&Math.abs(v-Math.sqrt(n))<0.6)return `Presque ! Donne la valeur exacte (avec √) ou une valeur <b>correctement arrondie</b> (au dixième par exemple). La calculatrice peut t'aider.`;
+  return `${M(name)} = ${SQ(M(name+'²'))} : prends la racine carrée de ${fmt(n)}, puis simplifie si possible (ou donne une valeur arrondie).`}
+function lenInput(id){return `<input class="in wide" id="${id}" inputmode="text" autocomplete="off" aria-label="longueur"><button type="button" class="rk" data-ins="${id}" aria-label="insérer racine carrée">√</button>`}
+function wireRk(){$$('#zone .rk').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.ins);if(i.disabled)return;const p=i.selectionStart??i.value.length;i.value=i.value.slice(0,p)+'√'+i.value.slice(p);i.focus();i.setSelectionRange(p+1,p+1)})}
 
-    // ── MODE GUIDÉ ──
-    box.innerHTML = `
-        ${formulaBar}
-        ${enonce}
-        <!-- Étape 1 : AB -->
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Calcule \\(AB\\)</div>
-            <div class="row-inputs">
-                <span class="row-label">\\(AB^2 = (x_B-x_A)^2+(y_B-y_A)^2 =\\)</span>
-                <input type="text" class="answer-input narrow" id="ab2" placeholder="…" inputmode="decimal">
-            </div>
-            <div class="row-inputs">
-                <span class="row-label">\\(AB = \\sqrt{\\phantom{00}} =\\)</span>
-                <input type="text" class="answer-input narrow" id="ab" placeholder="…" inputmode="decimal">
-            </div>
-        </div>
-        ${calcHTML('tri')}
-    `;
-    setTimeout(() => document.getElementById('ab2')?.focus(), 50);
+const QDist={
+  render(q){
+    mapDist(q,0);q.step=0;
+    let h=`<div class="enonce">Dans un repère orthonormé, on donne ${pt('A',q.A)} et ${pt('B',q.B)}.<br>Calcule la distance ${M('AB')}.</div>
+    <div class="formula">Formule : ${M('AB')} = ${SQ(`(${X('x','B')} − ${X('x','A')})² + (${X('y','B')} − ${X('y','A')})²`)}</div><div id="steps"></div>`;
+    $('#zone').innerHTML=h;
+    if(S.guided)addStep(`Étape 1 · Écarts en abscisse et en ordonnée`,`<div class="row">${X('x','B')} − ${X('x','A')} = <input class="in" id="dx" inputmode="decimal" autocomplete="off" aria-label="écart en x"></div><div class="row">${X('y','B')} − ${X('y','A')} = <input class="in" id="dy" inputmode="decimal" autocomplete="off" aria-label="écart en y"></div>`);
+    else{addStep('Résultat',`<div class="row">${M('AB')} = ${lenInput('ab')}</div><div class="hintline">Valeur exacte (ex. 5, √58 ou 2√13) ou valeur arrondie (ex. 7,2).</div>`);wireRk()}
+  },
+  check(q){
+    if(!S.guided||q.step===3){const r=$('#ab').value;const ok=okLen(r,q.n);mark('#ab',ok);
+      if(ok){lockStep();mapDist(q,2);done(true,redacDist(q))}else miss(hintLen(r,q.n,'AB',[q.dx,q.dy]));return}
+    if(q.step===0){const vx=pN($('#dx').value),vy=pN($('#dy').value),ox=eq(vx,q.dx),oy=eq(vy,q.dy);mark('#dx',ox);mark('#dy',oy);
+      if(ox&&oy){lockStep();q.step=1;mapDist(q,1);info(`Écarts trouvés : la carte trace le <b>triangle rectangle en C</b>(${fmt(q.B.x)} ; ${fmt(q.A.y)}). Élève maintenant chaque écart au carré.`);
+        addStep('Étape 2 · Élève chaque écart au carré',`<div class="row">(${X('x','B')} − ${X('x','A')})² = ${par(q.dx)}² = <input class="in" id="dx2" inputmode="decimal" autocomplete="off" aria-label="carré de l'écart en x"></div><div class="row">(${X('y','B')} − ${X('y','A')})² = ${par(q.dy)}² = <input class="in" id="dy2" inputmode="decimal" autocomplete="off" aria-label="carré de l'écart en y"></div>`);}
+      else miss((!ox?hintDiff(q,vx,'x'):'')+(!ox&&!oy?'<br>':'')+(!oy?hintDiff(q,vy,'y'):''));return}
+    if(q.step===1){const a=pN($('#dx2').value),b=pN($('#dy2').value),oa=eq(a,q.dx*q.dx),ob=eq(b,q.dy*q.dy);mark('#dx2',oa);mark('#dy2',ob);
+      if(oa&&ob){lockStep();q.step=2;info('Bien : un carré est toujours positif. Additionne maintenant les deux carrés (Pythagore !).');
+        addStep('Étape 3 · Additionne les deux carrés',`<div class="row">(${X('x','B')} − ${X('x','A')})² + (${X('y','B')} − ${X('y','A')})² = ${q.dx*q.dx} + ${q.dy*q.dy} = <input class="in" id="sum" inputmode="decimal" autocomplete="off" aria-label="somme"></div>`);}
+      else{const neg=[a,b].some((v,i)=>!isNaN(v)&&v<0);const dbl=[[a,q.dx],[b,q.dy]].some(([v,d])=>eq(v,2*d)&&d!==0);
+        miss(neg?'Un carré n\'est jamais négatif : (−4)² = (−4) × (−4) = 16.':dbl?'Élever au carré, c\'est multiplier le nombre <b>par lui-même</b> (et non par 2).':'Élever au carré : multiplie chaque écart par lui-même, par exemple (−3)² = (−3) × (−3).')}return}
+    if(q.step===2){const v=pN($('#sum').value),o=eq(v,q.n);mark('#sum',o);
+      if(o){lockStep();q.step=3;info('Il ne reste plus qu\'à prendre la racine carrée pour revenir à une longueur.');
+        addStep('Étape 4 · Prends la racine carrée',`<div class="row">${M('AB')} = ${SQ(fmt(q.n))} = ${lenInput('ab')}</div><div class="hintline">Valeur exacte simplifiée (ex. 2√13) ou valeur arrondie (ex. 7,21).</div>`);wireRk()}
+      else miss(`Additionne simplement les deux carrés : ${q.dx*q.dx} + ${q.dy*q.dy}.`);return}
+  },
+  give(q){mapDist(q,2);return redacDist(q)},
+  label(q){return `Distance entre ${pt('A',q.A)} et ${pt('B',q.B)}`}
 };
 
-CHECKERS.triangle = function (q) {
-    const box = document.getElementById('exBody');
-    const calcAnchor = '.calc-toggle';
-    const { A, B, C, ab2, bc2, ca2, rAB, rBC, rCA, nature, isoceleVertex, rightVertex } = q;
-
-    /* ── Explication finale commune ── */
-    function buildExpl() {
-        const correct = choiceKey(nature);
-        if (nature === 'equilateral') return `\\(AB = BC = CA = ${rAB.katex}\\) : les trois côtés sont égaux → triangle <strong>équilatéral</strong>.`;
-        if (nature === 'isocele') {
-            const eq = isoceleVertex === 'A' ? `\\(CA = AB = ${rCA.katex}\\)` : isoceleVertex === 'B' ? `\\(AB = BC = ${rAB.katex}\\)` : `\\(BC = CA = ${rBC.katex}\\)`;
-            return `${eq} : deux côtés égaux → triangle <strong>isocèle en ${isoceleVertex}</strong>.`;
-        }
-        if (nature === 'rectangle') {
-            const hyp = rightVertex === 'A' ? `BC` : rightVertex === 'B' ? `CA` : `AB`;
-            const h2  = rightVertex === 'A' ? bc2 : rightVertex === 'B' ? ca2 : ab2;
-            const s1  = rightVertex === 'A' ? ab2 : rightVertex === 'B' ? ab2 : bc2;
-            const s2  = rightVertex === 'A' ? ca2 : rightVertex === 'B' ? bc2 : ca2;
-            return `\\(${hyp}^2 = ${h2} = ${s1} + ${s2}\\) → réciproque de Pythagore → <strong>rectangle en ${rightVertex}</strong>.`;
-        }
-        if (nature === 'rect_isocele') return `Deux côtés égaux (isocèle) <em>et</em> réciproque de Pythagore (rectangle) → <strong>rectangle isocèle</strong>.`;
-        return `\\(AB \\neq BC \\neq CA\\) et pas de relation de Pythagore → triangle <strong>quelconque</strong>.`;
-    }
-
-    function buildHint(correct) {
-        let hint = `Ce n'est pas tout à fait ça. `;
-        if (correct === 'equilateral') hint += `Les trois longueurs sont identiques : triangle <strong>équilatéral</strong>.`;
-        else if (correct === 'isocele') hint += `Compare les longueurs : deux d'entre elles sont égales → <strong>isocèle</strong>.`;
-        else if (correct === 'rectangle') hint += `Applique la réciproque de Pythagore avec le plus grand \\(c^2\\).`;
-        else hint += `Ni côtés égaux, ni Pythagore → triangle <strong>quelconque</strong>.`;
-        return hint;
-    }
-
-    // ── MODE RAPIDE ──
-    if (!state.guided) {
-        const isRect = (nature === 'rectangle' || nature === 'rect_isocele');
-        const step0Locked = !!document.querySelector('#step0.locked');
-
-        // ── Sous-étape Pythagore (rectangle, après distances validées) ──
-        if (isRect && step0Locked) {
-            // Vérification Pythagore
-            const sides = [{name:'AB', sq: ab2}, {name:'BC', sq: bc2}, {name:'CA', sq: ca2}];
-            sides.sort((a,b) => b.sq - a.sq);
-            const hyp = sides[0], leg1 = sides[1], leg2 = sides[2];
-
-            const stepPythLocked = !!document.querySelector('#step-pyth.locked');
-            if (!stepPythLocked) {
-                const iHyp = document.getElementById('pyth-hyp');
-                const iSum = document.getElementById('pyth-sum');
-                const vHyp = normNum(iHyp?.value);
-                const vSum = normNum(iSum?.value);
-                const okHyp = vHyp !== null && close(vHyp, hyp.sq, 0.01);
-                const okSum = vSum !== null && close(vSum, leg1.sq + leg2.sq, 0.01);
-                [iHyp, iSum].forEach((el, i) => { if (!el) return; el.classList.remove('ok','err'); el.classList.add([okHyp,okSum][i] ? 'ok' : 'err'); });
-                if (okHyp && okSum) {
-                    lockStep('step-pyth');
-                    // Insérer les boutons de nature
-                    const box2 = document.getElementById('exBody');
-                    const calc = box2.querySelector('.calc-toggle');
-                    const hr = document.createElement('hr'); hr.className = 'step-divider';
-                    box2.insertBefore(hr, calc);
-                    const div = document.createElement('div');
-                    div.innerHTML = `
-                        <div class="step-block active" id="step3">
-                            <div class="step-tag">Nature du triangle</div>
-                            <p style="text-align:center;font-size:0.88em;color:var(--text-light);margin-bottom:10px;">
-                                \\(${hyp.name}^2 = ${hyp.sq} = ${leg1.sq} + ${leg2.sq} = ${leg1.name}^2 + ${leg2.name}^2\\) ✓
-                            </p>
-                            <p style="text-align:center;font-weight:600;margin-bottom:12px;">Quelle est la nature du triangle \\(ABC\\) ?</p>
-                            <div class="choice-grid">
-                                <button class="choice-btn" data-choice="isocele" onclick="selectChoice(this)">Isocèle</button>
-                                <button class="choice-btn" data-choice="equilateral" onclick="selectChoice(this)">Équilatéral</button>
-                                <button class="choice-btn" data-choice="rectangle" onclick="selectChoice(this)">Rectangle</button>
-                                <button class="choice-btn" data-choice="quelconque" onclick="selectChoice(this)">Quelconque</button>
-                            </div>
-                        </div>`;
-                    box2.insertBefore(div.firstElementChild, calc);
-                    renderKatex(box2.querySelector('#step3'));
-                    return { ok: true, msg: `Réciproque de Pythagore vérifiée ! Choisis la nature du triangle.`, advanceOnly: true };
-                }
-                let hint = '';
-                if (!okHyp) hint += `\\(${hyp.name}^2 = ${hyp.sq}\\). `;
-                if (!okSum) hint += `\\(${leg1.name}^2 + ${leg2.name}^2 = ${leg1.sq} + ${leg2.sq} = ${leg1.sq + leg2.sq}\\).`;
-                return { ok: false, msg: hint };
-            }
-            // Pythagore validé → boutons de nature
-            const chosen = document.querySelector('#step3 .choice-btn.chosen');
-            if (!chosen) return { ok: false, msg: 'Choisis la nature du triangle.' };
-            const userChoice = chosen.dataset.choice;
-            const correct = choiceKey(nature);
-            chosen.classList.remove('chosen');
-            if (userChoice === correct) { chosen.classList.add('ok'); return { ok: true, msg: buildExpl() }; }
-            chosen.classList.add('err');
-            return { ok: false, msg: buildHint(correct) };
-        }
-
-        // ── Distances (tous types) ──
-        const iAB = document.getElementById('ab');
-        const iBC = document.getElementById('bc');
-        const iCA = document.getElementById('ca');
-        const vAB = normNum(iAB?.value);
-        const vBC = normNum(iBC?.value);
-        const vCA = normNum(iCA?.value);
-        const okAB = vAB !== null && closeTenth(vAB, rAB.decimal);
-        const okBC = vBC !== null && closeTenth(vBC, rBC.decimal);
-        const okCA = vCA !== null && closeTenth(vCA, rCA.decimal);
-        [iAB, iBC, iCA].forEach((el, i) => {
-            if (!el) return;
-            el.classList.remove('ok','err');
-            el.classList.add([okAB,okBC,okCA][i] ? 'ok' : 'err');
-        });
-
-        if (!isRect) {
-            // Non-rectangle : boutons visibles d'entrée
-            const chosen = document.querySelector('#step3 .choice-btn.chosen');
-            if (!chosen) {
-                if (!okAB || !okBC || !okCA) {
-                    let hint = '';
-                    if (!okAB) hint += `\\(AB = ${rAB.katex}\\). `;
-                    if (!okBC) hint += `\\(BC = ${rBC.katex}\\). `;
-                    if (!okCA) hint += `\\(CA = ${rCA.katex}\\).`;
-                    return { ok: false, msg: hint || 'Choisis la nature du triangle.' };
-                }
-                return { ok: false, msg: 'Les distances sont correctes\u00a0! Choisis maintenant la nature du triangle.' };
-            }
-            const userChoice = chosen.dataset.choice;
-            const correct = choiceKey(nature);
-            chosen.classList.remove('chosen');
-            if (!okAB || !okBC || !okCA) {
-                chosen.classList.add('err');
-                let hint = '';
-                if (!okAB) hint += `\\(AB = ${rAB.katex}\\). `;
-                if (!okBC) hint += `\\(BC = ${rBC.katex}\\). `;
-                if (!okCA) hint += `\\(CA = ${rCA.katex}\\).`;
-                return { ok: false, msg: hint };
-            }
-            if (userChoice === correct) { chosen.classList.add('ok'); return { ok: true, msg: buildExpl() }; }
-            chosen.classList.add('err');
-            return { ok: false, msg: buildHint(correct) };
-        }
-
-        // Rectangle : valider distances puis insérer étape Pythagore
-        if (!okAB || !okBC || !okCA) {
-            let hint = '';
-            if (!okAB) hint += `\\(AB = ${rAB.katex}\\). `;
-            if (!okBC) hint += `\\(BC = ${rBC.katex}\\). `;
-            if (!okCA) hint += `\\(CA = ${rCA.katex}\\).`;
-            return { ok: false, msg: hint || 'Vérifie les trois distances.' };
-        }
-        // Distances OK → verrouiller step0 et insérer étape Pythagore
-        lockStep('step0');
-        // Masquer les boutons step3 s'ils étaient déjà dans le DOM (mode rapide non-rect les affiche)
-        const oldStep3 = document.getElementById('step3');
-        if (oldStep3) oldStep3.remove();
-        const sides = [{name:'AB', sq: ab2}, {name:'BC', sq: bc2}, {name:'CA', sq: ca2}];
-        sides.sort((a,b) => b.sq - a.sq);
-        const hyp = sides[0], leg1 = sides[1], leg2 = sides[2];
-        const box2 = document.getElementById('exBody');
-        const calc = box2.querySelector('.calc-toggle');
-        const hr = document.createElement('hr'); hr.className = 'step-divider';
-        box2.insertBefore(hr, calc);
-        const div = document.createElement('div');
-        div.innerHTML = `
-            <div class="step-block active" id="step-pyth">
-                <div class="step-tag">Vérification · Réciproque de Pythagore</div>
-                <p style="text-align:center;font-size:0.88em;color:var(--text-light);margin-bottom:12px;">
-                    \\(AB=${rAB.katex}\\) &nbsp;·&nbsp; \\(BC=${rBC.katex}\\) &nbsp;·&nbsp; \\(CA=${rCA.katex}\\)
-                </p>
-                <p style="text-align:center;font-size:0.9em;font-weight:600;margin-bottom:10px;">
-                    Le plus grand côté est \\(${hyp.name}\\). Calcule et compare :
-                </p>
-                <div class="row-inputs">
-                    <span class="row-label">\\(${hyp.name}^2 =\\)</span>
-                    <input type="text" class="answer-input narrow" id="pyth-hyp" placeholder="…" inputmode="decimal">
-                </div>
-                <div class="row-inputs">
-                    <span class="row-label">\\(${leg1.name}^2 + ${leg2.name}^2 =\\)</span>
-                    <input type="text" class="answer-input narrow" id="pyth-sum" placeholder="…" inputmode="decimal">
-                </div>
-                <p style="font-size:0.78em;color:var(--text-light);text-align:center;margin-top:6px;">
-                    Si les deux valeurs sont égales → triangle rectangle en \\(${rightVertex}\\).
-                </p>
-            </div>`;
-        box2.insertBefore(div.firstElementChild, calc);
-        renderKatex(box2.querySelector('#step-pyth'));
-        setTimeout(() => document.getElementById('pyth-hyp')?.focus(), 50);
-        return { ok: true, msg: `Distances correctes\u00a0! Maintenant vérifie la réciproque de Pythagore.`, advanceOnly: true };
-    }
-
-    // ── MODE GUIDÉ ──
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    /* helpers */
-    function ab2hint() { return `\\(AB^2 = (${B.x}-(${A.x}))^2+(${B.y}-(${A.y}))^2 = ${(B.x-A.x)**2}+${(B.y-A.y)**2} = ${ab2}\\)`; }
-    function bc2hint() { return `\\(BC^2 = (${C.x}-(${B.x}))^2+(${C.y}-(${B.y}))^2 = ${(C.x-B.x)**2}+${(C.y-B.y)**2} = ${bc2}\\)`; }
-    function ca2hint() { return `\\(CA^2 = (${A.x}-(${C.x}))^2+(${A.y}-(${C.y}))^2 = ${(A.x-C.x)**2}+${(A.y-C.y)**2} = ${ca2}\\)`; }
-
-    function lockedTag(sq, r) {
-        return `<span class="locked-val">\\(${sq}\\) → \\(${r.katex}\\)</span>`;
-    }
-
-    /* ── Étape 1 : AB² et AB ── */
-    if (stepsDone === 0) {
-        const iAB2 = document.getElementById('ab2');
-        const iAB  = document.getElementById('ab');
-        const vAB2 = normNum(iAB2.value);
-        const vAB  = normNum(iAB.value);
-        const okAB2 = vAB2 !== null && close(vAB2, ab2, 0.01);
-        const okAB  = vAB  !== null && closeTenth(vAB, rAB.decimal);
-        [iAB2, iAB].forEach((el, i) => { el.classList.remove('ok','err'); el.classList.add([okAB2, okAB][i] ? 'ok' : 'err'); });
-        if (okAB2 && okAB) {
-            lockStep('step0');
-            insertStep(`
-                <div class="step-block active" id="step1">
-                    <div class="step-tag">Étape 2 · Calcule \\(BC\\)</div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\(BC^2 = (x_C-x_B)^2+(y_C-y_B)^2 =\\)</span>
-                        <input type="text" class="answer-input narrow" id="bc2i" placeholder="…" inputmode="decimal">
-                    </div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\(BC = \\sqrt{\\phantom{00}} =\\)</span>
-                        <input type="text" class="answer-input narrow" id="bc" placeholder="…" inputmode="decimal">
-                    </div>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\(AB^2 = ${ab2}\\), donc \\(AB = ${rAB.katex}\\). Calcule maintenant \\(BC\\)\u00a0!`, advanceOnly: true };
-        }
-        let hint = '';
-        if (!okAB2) hint += ab2hint() + '. ';
-        if (okAB2 && !okAB) hint += `\\(AB = \\sqrt{${ab2}} = ${rAB.katex}\\).`;
-        if (!okAB2 && !okAB) hint += ` Commence par \\(AB^2\\).`;
-        return { ok: false, msg: hint };
-    }
-
-    /* ── Étape 2 : BC² et BC ── */
-    if (stepsDone === 1) {
-        const iBC2 = document.getElementById('bc2i');
-        const iBC  = document.getElementById('bc');
-        const vBC2 = normNum(iBC2.value);
-        const vBC  = normNum(iBC.value);
-        const okBC2 = vBC2 !== null && close(vBC2, bc2, 0.01);
-        const okBC  = vBC  !== null && closeTenth(vBC, rBC.decimal);
-        [iBC2, iBC].forEach((el, i) => { el.classList.remove('ok','err'); el.classList.add([okBC2, okBC][i] ? 'ok' : 'err'); });
-        if (okBC2 && okBC) {
-            lockStep('step1');
-            insertStep(`
-                <div class="step-block active" id="step2">
-                    <div class="step-tag">Étape 3 · Calcule \\(CA\\)</div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\(CA^2 = (x_A-x_C)^2+(y_A-y_C)^2 =\\)</span>
-                        <input type="text" class="answer-input narrow" id="ca2i" placeholder="…" inputmode="decimal">
-                    </div>
-                    <div class="row-inputs">
-                        <span class="row-label">\\(CA = \\sqrt{\\phantom{00}} =\\)</span>
-                        <input type="text" class="answer-input narrow" id="ca" placeholder="…" inputmode="decimal">
-                    </div>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\(BC^2 = ${bc2}\\), donc \\(BC = ${rBC.katex}\\). Calcule maintenant \\(CA\\)\u00a0!`, advanceOnly: true };
-        }
-        let hint = '';
-        if (!okBC2) hint += bc2hint() + '. ';
-        if (okBC2 && !okBC) hint += `\\(BC = \\sqrt{${bc2}} = ${rBC.katex}\\).`;
-        if (!okBC2 && !okBC) hint += ' Commence par \\(BC^2\\).';
-        return { ok: false, msg: hint };
-    }
-
-    /* ── Étape 3 : CA² et CA ── */
-    if (stepsDone === 2) {
-        const iCA2 = document.getElementById('ca2i');
-        const iCA  = document.getElementById('ca');
-        const vCA2 = normNum(iCA2.value);
-        const vCA  = normNum(iCA.value);
-        const okCA2 = vCA2 !== null && close(vCA2, ca2, 0.01);
-        const okCA  = vCA  !== null && closeTenth(vCA, rCA.decimal);
-        [iCA2, iCA].forEach((el, i) => { el.classList.remove('ok','err'); el.classList.add([okCA2, okCA][i] ? 'ok' : 'err'); });
-        if (okCA2 && okCA) {
-            lockStep('step2');
-
-            if (nature === 'rectangle' || nature === 'rect_isocele') {
-                // Étape intermédiaire : vérification réciproque Pythagore
-                // Identifier hypoténuse (plus grand carré) et les deux autres
-                const sides = [{name:'AB', sq: ab2}, {name:'BC', sq: bc2}, {name:'CA', sq: ca2}];
-                sides.sort((a,b) => b.sq - a.sq);
-                const hyp = sides[0], leg1 = sides[1], leg2 = sides[2];
-                insertStep(`
-                    <div class="step-block active" id="step3">
-                        <div class="step-tag">Étape 4 · Vérifie la réciproque du théorème de Pythagore</div>
-                        <p style="text-align:center;font-size:0.88em;color:var(--text-light);margin-bottom:12px;">
-                            \\(AB=${rAB.katex}\\) &nbsp;·&nbsp; \\(BC=${rBC.katex}\\) &nbsp;·&nbsp; \\(CA=${rCA.katex}\\)
-                        </p>
-                        <p style="text-align:center;font-size:0.9em;font-weight:600;margin-bottom:10px;">
-                            Le plus grand côté est \\(${hyp.name}\\). Calcule et compare :
-                        </p>
-                        <div class="row-inputs">
-                            <span class="row-label">\\(${hyp.name}^2 =\\)</span>
-                            <input type="text" class="answer-input narrow" id="pyth-hyp" placeholder="…" inputmode="decimal">
-                        </div>
-                        <div class="row-inputs">
-                            <span class="row-label">\\(${leg1.name}^2 + ${leg2.name}^2 =\\)</span>
-                            <input type="text" class="answer-input narrow" id="pyth-sum" placeholder="…" inputmode="decimal">
-                        </div>
-                        <p style="font-size:0.78em;color:var(--text-light);text-align:center;margin-top:6px;">
-                            Si les deux valeurs sont égales, le triangle est rectangle en \\(${rightVertex}\\).
-                        </p>
-                    </div>`, calcAnchor);
-                return { ok: true, msg: `\\(CA^2 = ${ca2}\\), donc \\(CA = ${rCA.katex}\\). Maintenant vérifie Pythagore\u00a0!`, advanceOnly: true };
-            }
-
-            // Pas rectangle : on va directement aux boutons de nature
-            let verif = '';
-            if (nature === 'isocele') {
-                verif = `<p style="font-size:0.82em;color:var(--text-light);text-align:center;margin:8px 0 4px;">
-                    💡 Compare les trois longueurs : deux sont-elles égales ?
-                </p>`;
-            }
-            insertStep(`
-                <div class="step-block active" id="step3">
-                    <div class="step-tag">Étape 4 · Nature du triangle ABC</div>
-                    <p style="text-align:center;font-size:0.9em;margin-bottom:10px;color:var(--text-light);">
-                        \\(AB=${rAB.katex}\\) &nbsp;·&nbsp; \\(BC=${rBC.katex}\\) &nbsp;·&nbsp; \\(CA=${rCA.katex}\\)
-                    </p>
-                    ${verif}
-                    <p style="text-align:center;font-weight:600;margin-bottom:12px;">Quelle est la nature du triangle \\(ABC\\) ?</p>
-                    <div class="choice-grid">
-                        <button class="choice-btn" data-choice="isocele" onclick="selectChoice(this)">Isocèle</button>
-                        <button class="choice-btn" data-choice="equilateral" onclick="selectChoice(this)">Équilatéral</button>
-                        <button class="choice-btn" data-choice="rectangle" onclick="selectChoice(this)">Rectangle</button>
-                        <button class="choice-btn" data-choice="quelconque" onclick="selectChoice(this)">Quelconque</button>
-                    </div>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\(CA^2 = ${ca2}\\), donc \\(CA = ${rCA.katex}\\). Maintenant détermine la nature du triangle\u00a0!`, advanceOnly: true };
-        }
-        let hint = '';
-        if (!okCA2) hint += ca2hint() + '. ';
-        if (okCA2 && !okCA) hint += `\\(CA = \\sqrt{${ca2}} = ${rCA.katex}\\).`;
-        if (!okCA2 && !okCA) hint += ' Commence par \\(CA^2\\).';
-        return { ok: false, msg: hint };
-    }
-
-    /* ── Étape 4 : vérification Pythagore (rectangle seulement) ── */
-    if (stepsDone === 3 && (nature === 'rectangle' || nature === 'rect_isocele')) {
-        const sides = [{name:'AB', sq: ab2}, {name:'BC', sq: bc2}, {name:'CA', sq: ca2}];
-        sides.sort((a,b) => b.sq - a.sq);
-        const hyp = sides[0], leg1 = sides[1], leg2 = sides[2];
-        const iHyp = document.getElementById('pyth-hyp');
-        const iSum = document.getElementById('pyth-sum');
-        const vHyp = normNum(iHyp.value);
-        const vSum = normNum(iSum.value);
-        const okHyp = vHyp !== null && close(vHyp, hyp.sq, 0.01);
-        const okSum = vSum !== null && close(vSum, leg1.sq + leg2.sq, 0.01);
-        [iHyp, iSum].forEach((el, i) => { el.classList.remove('ok','err'); el.classList.add([okHyp, okSum][i] ? 'ok' : 'err'); });
-        if (okHyp && okSum) {
-            lockStep('step3');
-            insertStep(`
-                <div class="step-block active" id="step4">
-                    <div class="step-tag">Étape 5 · Nature du triangle ABC</div>
-                    <p style="text-align:center;font-size:0.9em;margin-bottom:6px;color:var(--text-light);">
-                        \\(${hyp.name}^2 = ${hyp.sq} = ${leg1.sq} + ${leg2.sq} = ${leg1.name}^2 + ${leg2.name}^2\\) ✓
-                    </p>
-                    <p style="text-align:center;font-weight:600;margin-bottom:12px;">Quelle est la nature du triangle \\(ABC\\) ?</p>
-                    <div class="choice-grid">
-                        <button class="choice-btn" data-choice="isocele" onclick="selectChoice(this)">Isocèle</button>
-                        <button class="choice-btn" data-choice="equilateral" onclick="selectChoice(this)">Équilatéral</button>
-                        <button class="choice-btn" data-choice="rectangle" onclick="selectChoice(this)">Rectangle</button>
-                        <button class="choice-btn" data-choice="quelconque" onclick="selectChoice(this)">Quelconque</button>
-                    </div>
-                </div>`, calcAnchor);
-            return { ok: true, msg: `\\(${hyp.name}^2 = ${hyp.sq} = ${leg1.sq} + ${leg2.sq}\\) : la réciproque de Pythagore confirme un angle droit en \\(${rightVertex}\\). Choisis la nature\u00a0!`, advanceOnly: true };
-        }
-        let hint = '';
-        if (!okHyp) hint += `\\(${hyp.name}^2 = ${hyp.sq}\\). `;
-        if (!okSum) hint += `\\(${leg1.name}^2 + ${leg2.name}^2 = ${leg1.sq} + ${leg2.sq} = ${leg1.sq + leg2.sq}\\).`;
-        return { ok: false, msg: hint };
-    }
-
-    /* ── Étape finale : boutons de nature ── */
-    // stepsDone === 3 (non-rectangle) ou stepsDone === 4 (rectangle)
-    const natStepId = (nature === 'rectangle' || nature === 'rect_isocele') ? '#step4' : '#step3';
-    if (stepsDone === 3 || stepsDone === 4) {
-        const chosen = document.querySelector(natStepId + ' .choice-btn.chosen');
-        if (!chosen) return { ok: false, msg: 'Choisis une réponse parmi les boutons.' };
-        const userChoice = chosen.dataset.choice;
-        const correct = choiceKey(nature);
-        chosen.classList.remove('chosen');
-        if (userChoice === correct) {
-            chosen.classList.add('ok');
-            return { ok: true, msg: buildExpl() };
-        } else {
-            chosen.classList.add('err');
-            return { ok: false, msg: buildHint(correct) };
-        }
-    }
-
-    return { ok: false, msg: 'Erreur inattendue.' };
+/* ================= Questions : nature d'un triangle ================= */
+function natureOf(P){
+  const s=[d2(P[0],P[1]),d2(P[1],P[2]),d2(P[2],P[0])];
+  const iso=s[0]===s[1]||s[1]===s[2]||s[2]===s[0];const eqi=s[0]===s[1]&&s[1]===s[2];
+  const rect=s[0]+s[1]===s[2]||s[1]+s[2]===s[0]||s[2]+s[0]===s[1];
+  return eqi?'equi':rect&&iso?'rectiso':rect?'rect':iso?'iso':'quel';
+}
+function genTri(){
+  const pool=sh(['iso','iso','rect','rect','quel','quel','rectiso','rect']);
+  return pool.map(w=>{let P,g=0;
+    for(;;){g++;
+      const A=randPt();let B,C;
+      if(w==='rect'||w==='rectiso'){const p=rnd(-4,4),q2=rnd(-4,4);if(!p&&!q2)continue;const t=w==='rectiso'?rv([1,-1]):rv([2,-2,1,-1]);B={x:A.x+p,y:A.y+q2};C={x:A.x-t*q2,y:A.y+t*p}}
+      else if(w==='iso'){const p=rnd(-4,4),q2=rnd(-4,4);if(!p&&!q2)continue;const o=rv([[q2,p],[-p,q2],[p,-q2],[-q2,-p],[q2,-p]]);B={x:A.x+p,y:A.y+q2};C={x:A.x+o[0],y:A.y+o[1]}}
+      else{B=randPt();C=randPt()}
+      P=sh([A,B,C]);
+      if(P.some(Q=>Math.abs(Q.x)>5||Math.abs(Q.y)>5))continue;
+      const cr=(P[1].x-P[0].x)*(P[2].y-P[0].y)-(P[1].y-P[0].y)*(P[2].x-P[0].x);if(cr===0)continue;
+      if([d2(P[0],P[1]),d2(P[1],P[2]),d2(P[2],P[0])].some(v=>v===0||v>100))continue;
+      if(natureOf(P)===w||g>400)break;}
+    const nat=natureOf(P);const N=['A','B','C'];
+    const sides=[{n:'AB',i:0,j:1},{n:'BC',i:1,j:2},{n:'CA',i:2,j:0}].map(o=>({...o,s2:d2(P[o.i],P[o.j])}));
+    return{P,nat,sides,N};});
+}
+const NATS=[['quel','Quelconque'],['iso','Isocèle'],['rect','Rectangle'],['rectiso','Rectangle et isocèle'],['equi','Équilatéral']];
+function triInfo(q){
+  const s=q.sides,sorted=[...s].sort((a,b)=>b.s2-a.s2);const h=sorted[0],l1=sorted[1],l2=sorted[2];
+  const pyth=h.s2===l1.s2+l2.s2;const opp=['A','B','C'].find(L=>!h.n.includes(L));
+  let eqPair=null;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(s[a].s2===s[b].s2&&!eqPair)eqPair=[s[a],s[b]];
+  let apex=null;if(eqPair){apex=['A','B','C'].find(L=>eqPair[0].n.includes(L)&&eqPair[1].n.includes(L))}
+  return{h,l1,l2,pyth,opp,eqPair,apex};
+}
+function redacTri(q){const I=triInfo(q);const s=q.sides;
+  let t=`<div class="redac"><div>${s.map(o=>`${M(o.n)} = ${exactHTML(o.s2)}`).join(' ; ')}</div>`;
+  t+=I.eqPair?`<div>${M(I.eqPair[0].n)} = ${M(I.eqPair[1].n)} = ${exactHTML(I.eqPair[0].s2)} : deux côtés égaux, issus de ${M(I.apex)}.</div>`:`<div>Les trois longueurs sont différentes : pas de côtés égaux.</div>`;
+  t+=`<div>Plus grand côté : [${I.h.n}]. ${M(I.h.n+'²')} = ${I.h.s2} et ${M(I.l1.n+'²')} + ${M(I.l2.n+'²')} = ${I.l1.s2} + ${I.l2.s2} = ${I.l1.s2+I.l2.s2}.</div>`;
+  t+=I.pyth?`<div>On a ${M(I.h.n+'²')} = ${M(I.l1.n+'²')} + ${M(I.l2.n+'²')} : d'après la réciproque du théorème de Pythagore, le triangle est rectangle en ${M(I.opp)} (sommet opposé au plus grand côté).</div>`:`<div>${M(I.h.n+'²')} ≠ ${M(I.l1.n+'²')} + ${M(I.l2.n+'²')} : le triangle n'est pas rectangle.</div>`;
+  const concl={quel:'quelconque',iso:`isocèle en ${I.apex}`,rect:`rectangle en ${I.opp}`,rectiso:`rectangle et isocèle en ${I.opp}`,equi:'équilatéral'}[q.nat];
+  return t+`<div><b>Conclusion : le triangle ABC est ${concl}.</b></div></div>`}
+function mapTri(q,done2){
+  const st={pts:q.P.map((P,i)=>({P,lab:q.N[i],col:['var(--pinA)','var(--pinB)','var(--pinC)'][i]})),segs:[],right:[]};
+  q.sides.forEach((o,k)=>{if(k<(q.drawn||0))st.segs.push([q.P[o.i],q.P[o.j],'edge'])});
+  if(done2){const I=triInfo(q);if(I.pyth){const iv=q.N.indexOf(I.opp);st.right.push([q.P[iv],q.P[(iv+1)%3],q.P[(iv+2)%3]])}}
+  drawMap(st);
+  $('#turn').innerHTML=done2?`🏁 Itinéraire bouclé<small>triangle ${NATS.find(n=>n[0]===q.nat)[1].toLowerCase()}</small>`:`🔺 Circuit A → B → C → A<small>${q.drawn||0} tronçon(s) calculé(s) sur 3</small>`;
+  $('#footR').textContent=`${q.drawn||0}/3 tronçons`;
+}
+function sideRows(o,q){const P=q.P[o.i],Q=q.P[o.j],a=q.N[o.i],b=q.N[o.j];
+  return `<div class="row">${M(o.n+'²')} = (${X('x',b)} − ${X('x',a)})² + (${X('y',b)} − ${X('y',a)})² = <input class="in" id="s2_${o.n}" inputmode="decimal" autocomplete="off" aria-label="${o.n} au carré"></div><div class="row">${M(o.n)} = ${lenInput('s_'+o.n)}</div>`}
+function sideHint(o,q){const P=q.P[o.i],Q=q.P[o.j];return `${M(o.n+'²')} = (${fmt(Q.x)} − ${par(P.x)})² + (${fmt(Q.y)} − ${par(P.y)})² : calcule chaque écart, élève-le au carré, puis additionne.`}
+const QTri={
+  render(q){q.step=0;q.drawn=0;mapTri(q,false);
+    $('#zone').innerHTML=`<div class="enonce">Dans un repère orthonormé, on donne ${pt('A',q.P[0])}, ${pt('B',q.P[1])} et ${pt('C',q.P[2])}.<br>Calcule les trois longueurs, puis détermine la nature du triangle ${M('ABC')}.</div>
+    <div class="formula">${M('AB')} = ${SQ(`(${X('x','B')} − ${X('x','A')})² + (${X('y','B')} − ${X('y','A')})²`)} · Rectangle : réciproque de Pythagore · Isocèle : deux côtés égaux</div><div id="steps"></div>`;
+    if(S.guided)addStep('Étape 1 · Calcule AB',sideRows(q.sides[0],q));
+    else addStep('Les trois distances',q.sides.map(o=>`<div class="row">${M(o.n)} = ${lenInput('s_'+o.n)}</div>`).join('')+`<div class="hintline">Valeurs exactes (√…) ou arrondies.</div>`);
+    wireRk();},
+  check(q){
+    if(S.guided&&q.step<3){const o=q.sides[q.step];const v2=pN($('#s2_'+o.n).value),r=$('#s_'+o.n).value;const a=eq(v2,o.s2),b=okLen(r,o.s2);mark('#s2_'+o.n,a);mark('#s_'+o.n,b);
+      if(a&&b){lockStep();q.step++;q.drawn=q.step;mapTri(q,false);
+        if(q.step<3){addStep(`Étape ${q.step+1} · Calcule ${q.sides[q.step].n}`,sideRows(q.sides[q.step],q));wireRk();info(`${M(o.n)} = ${exactHTML(o.s2)}. Tronçon suivant !`)}
+        else this.pyth(q);}
+      else miss(!a?sideHint(o,q):hintLen(r,o.s2,o.n));return}
+    if(!S.guided&&q.step===0){let all=true,msg='';q.sides.forEach(o=>{const r=$('#s_'+o.n).value,ok=okLen(r,o.s2);mark('#s_'+o.n,ok);if(!ok){all=false;msg+=`<div>${M(o.n)} : ${sideHint(o,q)}</div>`}});
+      if(all){lockStep();q.step=3;q.drawn=3;mapTri(q,false);this.pyth(q)}else miss(msg);return}
+    if(q.step===3){const I=triInfo(q);const a=pN($('#ph').value),b=pN($('#ps').value),oa=eq(a,I.h.s2),ob=eq(b,I.l1.s2+I.l2.s2);mark('#ph',oa);mark('#ps',ob);
+      if(oa&&ob){lockStep();q.step=4;$('#checkBtn').classList.add('hidden');
+        info(`${M(I.h.n+'²')} = ${I.h.s2} et ${M(I.l1.n+'²')} + ${M(I.l2.n+'²')} = ${I.l1.s2+I.l2.s2} : ${I.pyth?'les deux nombres sont <b>égaux</b>.':'les deux nombres sont <b>différents</b>.'} Compare aussi les longueurs, puis choisis la nature du triangle.`);
+        addStep('Étape finale · Nature du triangle ABC',`<div class="row" style="font-size:.95rem">${q.sides.map(o=>`${M(o.n)} = ${exactHTML(o.s2)}`).join(' · ')}</div><div class="nat">${NATS.map(([k,l])=>`<button type="button" data-n="${k}">${l}</button>`).join('')}</div>`);
+        $$('#zone .nat button').forEach(b=>b.onclick=()=>{if(S.q.over)return;$$('#zone .nat button').forEach(x=>x.disabled=true);const ok=b.dataset.n===q.nat;b.classList.add(ok?'good':'bad');
+          if(!ok)$(`#zone .nat button[data-n="${q.nat}"]`).classList.add('good');lockStep();mapTri(q,true);done(ok,redacTri(q))});}
+      else miss(`${M(I.h.n+'²')} : c'est le carré du plus grand côté (tu l'as déjà calculé). Ensuite additionne les carrés des deux autres côtés.`);return}
+  },
+  pyth(q){const I=triInfo(q);
+    addStep('Réciproque de Pythagore · compare',`<div class="row" style="font-size:.95rem">Le plus grand côté est [${I.h.n}].</div><div class="row">${M(I.h.n+'²')} = <input class="in" id="ph" inputmode="decimal" autocomplete="off" aria-label="carré du plus grand côté"></div><div class="row">${M(I.l1.n+'²')} + ${M(I.l2.n+'²')} = <input class="in" id="ps" inputmode="decimal" autocomplete="off" aria-label="somme des carrés"></div>`);
+    info('Les trois tronçons sont calculés. On travaille avec les <b>carrés</b> des longueurs pour la réciproque de Pythagore.');},
+  give(q){q.drawn=3;mapTri(q,true);return redacTri(q)},
+  label(q){return `Triangle ${pt('A',q.P[0])}, ${pt('B',q.P[1])}, ${pt('C',q.P[2])}`}
 };
 
-function selectChoice(btn) {
-    document.querySelectorAll('#step3 .choice-btn').forEach(b => b.classList.remove('chosen'));
-    btn.classList.add('chosen');
-}
+/* ================= Modes ================= */
+const MODES=[
+  {id:'dist',name:'Distance entre deux points',sub:'Écarts, carrés, somme, racine',ico:'AB',col:'var(--route)',eta:'10 trajets',gen:genDist,Q:QDist,
+   recall:`<b>Formule de la distance</b> (repère orthonormé) : ${M('AB')} = ${SQ(`(${X('x','B')} − ${X('x','A')})² + (${X('y','B')} − ${X('y','A')})²`)}<ol><li>Écart horizontal ${X('x','B')} − ${X('x','A')} (arrivée moins départ, parenthèses autour des négatifs).</li><li>Écart vertical ${X('y','B')} − ${X('y','A')}.</li><li>On élève chaque écart au carré.</li><li>On additionne (Pythagore !) puis on prend la racine carrée, qu'on simplifie : ${SQ('52')} = ${SQ('4 × 13')} = 2${SQ('13')}.</li></ol>Attention : ${SQ('a² + b²')} ≠ a + b.`},
+  {id:'tri',name:"Nature d'un triangle",sub:'Trois distances et réciproque de Pythagore',ico:'▲',col:'var(--dest)',eta:'8 circuits',gen:genTri,Q:QTri,
+   recall:`<ol><li>On calcule les trois longueurs (ou leurs carrés).</li><li><b>Isocèle</b> : deux longueurs égales ; le sommet principal est celui où se rejoignent les deux côtés égaux.</li><li><b>Rectangle</b> : on repère le plus grand côté et on compare son carré à la somme des carrés des deux autres (réciproque de Pythagore). L'angle droit est au sommet opposé au plus grand côté.</li><li>Un triangle peut être rectangle seul, isocèle seul, les deux à la fois, ou ni l'un ni l'autre.</li></ol>`}
+];
 
-/* ==========================================================
-   DÉMARRAGE
-   ========================================================== */
-// buildMenu déjà appelé ligne 709
+/* ================= Moteur ================= */
+let S={m:0,guided:true,qs:[],i:0,sc:0,log:[],q:null};
+function show(id){['home','play','res'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));window.scrollTo({top:0,behavior:'smooth'})}
+function buildHome(){
+  $('#destList').innerHTML=MODES.map((m,k)=>{const b=store(FILE+'-'+m.id);return `<button type="button" class="dest" data-m="${k}"><span class="ico" style="background:${m.col}">${m.ico}</span><span class="txt"><b>${m.name}</b><small>${m.sub}</small></span><span class="eta">${m.eta}<small>${b?'record '+b:'nouveau'}</small></span></button>`}).join('');
+  $$('#destList .dest').forEach(b=>b.onclick=()=>start(+b.dataset.m));
+}
+function paintSeg(){$$('.seg button').forEach(b=>b.classList.toggle('on',(b.dataset.g==='1')===S.guided))}
+$$('.seg button').forEach(b=>b.onclick=()=>{S.guided=b.dataset.g==='1';paintSeg();if(!$('#play').classList.contains('hidden')&&S.q&&!S.q.over){S.q.mis=S.q.mis;load(true)}});
+function start(m){S={m,guided:S.guided,qs:MODES[m].gen(),i:0,sc:0,log:[],q:null};$('#mName').textContent=MODES[m].name;$('#recall').innerHTML=MODES[m].recall;$('#recall').classList.add('hidden');show('play');load()}
+function load(keep){const q=S.q=S.qs[S.i];if(!keep){q.mis=false;q.gave=false}q.over=false;
+  $('#fb').innerHTML='';$('#giveBtn').classList.add('hidden');$('#nextBtn').classList.add('hidden');$('#checkBtn').classList.remove('hidden');
+  $('#prog').textContent=`Trajet ${S.i+1}/${S.qs.length}`;$('#score').textContent=`✔ ${S.sc}`;$('#pbar').style.width=(S.i/S.qs.length*100)+'%';
+  MODES[S.m].Q.render(q);if(q.mis)showGive();setTimeout(()=>{const f=$('#zone input:not(:disabled)');if(f&&window.innerWidth>880)f.focus({preventScroll:true})},60)}
+function addStep(title,html){const d=document.createElement('div');d.className='step';d.innerHTML=`<h4>${title}</h4>${html}`;$('#steps').appendChild(d);
+  setTimeout(()=>{const f=d.querySelector('input');if(f)f.focus({preventScroll:true});if(window.innerWidth<=880)d.scrollIntoView({behavior:'smooth',block:'nearest'})},60)}
+function lockStep(){const st=$$('#steps .step');const d=st[st.length-1];if(!d)return;d.classList.add('lock');d.querySelectorAll('input,.rk').forEach(e=>e.disabled=true)}
+function mark(sel,ok){const e=$(sel);if(!e)return;e.classList.remove('ok','ko');void e.offsetWidth;e.classList.add(ok?'ok':'ko')}
+function info(h){$('#fb').innerHTML=`<div class="box info">${h}</div>`}
+function miss(h){S.q.mis=true;$('#fb').innerHTML=`<div class="box ko"><h3>🔄 Recalcul de l'itinéraire…</h3>${h}</div>`;showGive()}
+function showGive(){if(!S.q.over)$('#giveBtn').classList.remove('hidden')}
+function done(ok,html){const q=S.q;if(q.over)return;q.over=true;const pt=ok&&!q.gave;if(pt)S.sc++;
+  S.log.push({ok:pt,mis:q.mis,t:MODES[S.m].Q.label(q),c:html});
+  $$('#zone input,#zone .rk').forEach(e=>e.disabled=true);
+  $('#fb').innerHTML=`<div class="box ${ok?'ok':'ko'}"><h3>${ok?rv(['🏁 Vous êtes arrivé à destination !','🏁 Itinéraire validé !','🏁 Bien joué, trajet calculé !']):q.gave?'📋 Correction de l\'itinéraire':'❌ Ce n\'est pas la bonne nature…'}</h3>${html}</div>`;
+  $('#checkBtn').classList.add('hidden');$('#giveBtn').classList.add('hidden');$('#nextBtn').classList.remove('hidden');$('#score').textContent=`✔ ${S.sc}`;
+  $('#nextBtn').focus({preventScroll:true});}
+$('#checkBtn').onclick=()=>{if(S.q&&!S.q.over)MODES[S.m].Q.check(S.q)};
+$('#giveBtn').onclick=()=>{const q=S.q;if(q.over)return;q.gave=true;const h=MODES[S.m].Q.give(q);done(false,h)};
+$('#nextBtn').onclick=()=>{S.i++;if(S.i>=S.qs.length)results();else load()};
+$('#backBtn').onclick=()=>{buildHome();show('home')};
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||$('#play').classList.contains('hidden'))return;if(e.target&&e.target.tagName==='BUTTON')return;e.preventDefault();
+  if(!$('#nextBtn').classList.contains('hidden'))$('#nextBtn').click();else if(!$('#checkBtn').classList.contains('hidden'))$('#checkBtn').click()});
+function results(){
+  const n=S.qs.length,sc=S.sc,m=MODES[S.m];const st=sc/n>=.8?3:sc/n>=.5?2:sc>0?1:0;
+  const best=+(store(FILE+'-'+m.id)||'0').split('/')[0];if(sc>=best)store(FILE+'-'+m.id,`${sc}/${n}`);
+  const bad=S.log.filter(l=>!l.ok),late=S.log.filter(l=>l.ok&&l.mis);
+  const msg=st===3?'Excellent pilotage : tu maîtrises la formule de la distance.':st===2?'Bon trajet ! Encore un peu d\'entraînement et ce sera parfait.':'Reprends le rappel de cours (les écarts, puis les carrés) et relance la navigation.';
+  $('#resCard').innerHTML=`<div class="reshead"><h2>🏁 Fin du parcours · ${m.name}</h2><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><div class="big">${sc} / ${n}</div><div>${msg}</div></div>
+  <div class="resbody">${bad.length?`<b>À revoir (${bad.length}) :</b><ul class="reslist">${bad.map(l=>`<li class="k">${l.t}<br>${l.c}</li>`).join('')}</ul>`:'<b>Aucune erreur finale, bravo !</b>'}
+  ${late.length?`<p style="margin-top:12px"><b>Réussis après une erreur (${late.length}) :</b></p><ul class="reslist">${late.map(l=>`<li class="w">${l.t}</li>`).join('')}</ul>`:''}
+  <div class="actions"><button class="btn go" id="again" type="button">🔁 Relancer ce parcours</button><button class="btn ghost" id="toHome" type="button">← Destinations</button></div></div>`;
+  $('#again').onclick=()=>start(S.m);$('#toHome').onclick=()=>{buildHome();show('home')};show('res');
+}
+buildHome();paintSeg();
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

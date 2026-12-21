@@ -4,7 +4,7 @@
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Statistiques — Exerciseur — 5ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Statistiques — Exerciseur : exercice interactif de maths (Statistiques, 5ème) à faire en ligne sur Mathenlarge.">
@@ -17,1032 +17,640 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Kalam:wght@400;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#f0faf8;--grid:#c9e8e2;--card:#fff;
-  --teal:#0f766e;--teal-light:#2dd4bf;--teal-pale:rgba(15,118,110,.08);--teal-border:rgba(15,118,110,.22);
-  --amber:#c2410c;--amber-pale:rgba(194,65,12,.09);--amber-border:rgba(194,65,12,.28);
-  --green:#16a34a;--green-pale:rgba(22,163,74,.09);--green-border:rgba(22,163,74,.22);
-  --red:#dc2626;--red-pale:rgba(220,38,38,.08);
-  --indigo:#4338ca;--indigo-pale:rgba(67,56,202,.08);--indigo-border:rgba(67,56,202,.22);
-  --violet:#7c3aed;--violet-pale:rgba(124,58,237,.08);--violet-border:rgba(124,58,237,.22);
-  --text:#1a2e2b;--text-light:#5a7470;--border:#d4e8e4;--shadow:rgba(15,60,50,.09);
+  --bg:#f3ead9; --wood1:#e9c98f; --wood2:#dfb878; --card:#fffdf8; --card2:#f6efe2; --ink:#1b2236; --ink2:#4c5570; --ink3:#8a90a3;
+  --line:#e3d6bd; --line2:#cdb58a;
+  --orange:#e8641b; --orange2:#c24f10; --navy:#17213d; --court:#2f6db5; --led:#ffb627; --ledr:#ff4d3d; --ledg:#38e07b;
+  --board:#0d1222; --board2:#161d33;
+  --ok:#1d8a4a; --okbg:#e1f4e7; --ko:#c8323c; --kobg:#fbe2e2;
+  --shadow:0 14px 30px rgba(60,40,10,.16),0 2px 6px rgba(60,40,10,.08);
 }
-body{font-family:'DM Sans',sans-serif;min-height:100vh;background:var(--bg);
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:22px 22px;display:flex;justify-content:center;padding:16px 10px 70px;color:var(--text);
-  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-.app{max-width:780px;width:100%}
-.app-header{background:linear-gradient(135deg,#065f46 0%,#0f766e 45%,#0369a1 100%);color:#fff;
-  padding:14px 22px;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 4px 20px rgba(6,95,70,.3);position:relative;overflow:hidden}
-.app-header::before{content:'';position:absolute;top:-30px;right:-20px;width:140px;height:140px;
-  border-radius:50%;background:rgba(255,255,255,.06);pointer-events:none}
-.app-header::after{content:'';position:absolute;inset:0;
-  background:linear-gradient(135deg,rgba(255,255,255,.12),transparent 55%);pointer-events:none}
-.app-title{font-family:'Spectral',serif;font-size:1.15em;font-weight:600;letter-spacing:.3px;position:relative;display:flex;align-items:center;gap:8px}
-.hdr-menu{background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 16px;border-radius:8px;
-  font-family:'DM Sans',sans-serif;font-size:.82em;font-weight:600;cursor:pointer;transition:all .2s;position:relative;touch-action:manipulation;min-height:36px}
-.hdr-menu:hover{background:rgba(255,255,255,.35)}
-.main{background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 16px 16px;
-  padding:28px 26px;box-shadow:0 8px 32px var(--shadow);min-height:52vh}
-.screen{display:none;animation:fadeIn .3s ease}.screen.active{display:block}
-@keyframes fadeIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-
-h1{font-family:'Spectral',serif;font-size:1.5em;font-weight:700;text-align:center;margin-bottom:6px;color:var(--teal)}
-.sub{text-align:center;font-size:.92em;color:var(--text-light);margin-bottom:22px;line-height:1.6}
-
-/* Buttons */
-.btn{font-family:'DM Sans',sans-serif;padding:11px 24px;border-radius:10px;font-size:.92em;font-weight:600;
-  cursor:pointer;transition:all .2s;border:2px solid;-webkit-tap-highlight-color:transparent;
-  min-height:44px;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:disabled{opacity:.3;cursor:not-allowed}
-.btn-teal{background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 2px 8px rgba(15,118,110,.2)}
-.btn-teal:hover:not(:disabled){background:#0d9488;transform:translateY(-1px)}
-.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
-.btn-green:hover:not(:disabled){background:#15803d;transform:translateY(-1px)}
-.btn-ghost{background:transparent;color:var(--text-light);border-color:var(--border)}
-.btn-ghost:hover{background:var(--bg);border-color:var(--text-light)}
-.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
-
-/* Menu grid */
-.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
-.mc{background:var(--card);border:2px solid var(--border);border-radius:14px;
-  padding:20px 16px;text-align:center;cursor:pointer;transition:all .25s;position:relative;
-  min-height:110px;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.mc:hover{border-color:var(--teal);transform:translateY(-3px);box-shadow:0 8px 24px var(--shadow)}
-.mc-icon{font-size:1.7em;margin-bottom:5px}
-.mc-t{font-family:'Spectral',serif;font-size:1em;color:var(--teal);font-weight:700;margin-bottom:3px}
-.mc-d{font-size:.78em;color:var(--text-light)}
-.mc-badge{position:absolute;top:8px;right:8px;font-size:.62em;font-weight:700;padding:2px 9px;border-radius:10px}
-.mc-badge.b6{background:var(--teal-pale);color:var(--teal);border:1px solid var(--teal-border)}
-.mc-badge.b5{background:var(--violet-pale);color:var(--violet);border:1px solid var(--violet-border)}
-.mc-badge.b4{background:var(--amber-pale);color:var(--amber);border:1px solid var(--amber-border)}
-.mc-badge.b3{background:#bfdbfe;color:#1d4ed8;border:1px solid #93c5fd}
-.mc-badge.blec{background:var(--green-pale);color:var(--green);border:1px solid var(--green-border)}
-
-/* Exercise header */
-.ex-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px}
-.ex-badge{padding:5px 16px;border-radius:20px;font-size:.84em;font-weight:700;background:var(--teal-pale);color:var(--teal)}
-.ex-score{font-size:.88em;color:var(--text-light);font-weight:600}
-.pbar{width:100%;background:var(--border);border-radius:4px;height:4px;overflow:hidden;margin-bottom:18px}
-.pfill{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal-light));border-radius:4px;transition:width .4s}
-
-/* Tables */
-.tw{overflow-x:auto;margin:0 auto 16px;-webkit-overflow-scrolling:touch}
-.pt{border-collapse:collapse;margin:0 auto;font-family:'Kalam',cursive}
-.pt th{background:var(--teal);color:#fff;padding:10px 14px;font-size:.86em;font-weight:600;border:2px solid var(--teal);text-align:center;min-width:58px;font-family:'DM Sans',sans-serif}
-.pt td{padding:10px 12px;border:2px solid var(--teal-border);text-align:center;font-size:1.05em;font-weight:700;background:#fff;min-width:58px}
-.pt .rl{background:var(--teal-pale);color:var(--teal);font-size:.78em;font-weight:600;font-family:'DM Sans',sans-serif;text-align:left;padding:9px 12px;min-width:130px;white-space:nowrap}
-.pt .tot{background:#f0fdf4;border-top:3px solid var(--teal);font-weight:700}
-
-/* Inputs */
-.ci{font-family:'Kalam',cursive;font-size:1.05em;width:64px;text-align:center;
-  border:2px dashed var(--teal-border);border-radius:8px;background:#fff;padding:6px 2px;
-  outline:none;color:var(--text);font-weight:700;transition:all .2s;min-height:40px;touch-action:manipulation}
-.ci:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-pale)}
-.ci.ok{border-color:var(--green)!important;background:var(--green-pale)!important;color:var(--green)!important;border-style:solid!important}
-.ci.err{border-color:var(--red)!important;background:var(--red-pale)!important;animation:shake .35s}
-.ci.am{border-color:var(--amber);color:var(--amber)}
-.ci.am:focus{box-shadow:0 0 0 3px var(--amber-pale)}
-.ci-wide{width:80px}
-.ci-lg{width:100px}
-
-/* Formula line */
-.fl{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;flex-wrap:wrap}
-.fl .s{font-family:'Kalam',cursive;font-size:1.15em;font-weight:700;color:var(--text)}
-.fl .q{font-family:'Kalam',cursive;font-size:1.15em;font-weight:700;color:var(--amber)}
-.fl .u{font-family:'DM Sans',sans-serif;font-size:.9em;font-weight:600;color:var(--text-light)}
-
-/* Info boxes */
-.wp{background:var(--teal-pale);border:2px solid var(--teal-border);border-radius:12px;
-  padding:16px 18px;margin-bottom:14px;font-size:.98em;line-height:1.6}
-.wp .hl{color:var(--teal);font-weight:700}.wp .ho{color:var(--amber);font-weight:700}
-.sz{background:var(--bg);border:2px solid var(--border);border-radius:14px;padding:16px 18px;margin:14px 0;text-align:center}
-.sz-t{font-size:.74em;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--teal);margin-bottom:12px;font-family:'DM Sans',sans-serif}
-.prompt{font-size:1em;text-align:center;margin:12px 0;line-height:1.5;color:var(--text)}
-.prompt .hl{color:var(--teal);font-weight:700}.prompt .ho{color:var(--amber);font-weight:700}
-
-/* Feedback */
-.fb{margin-top:14px;padding:12px 18px;border-radius:10px;font-size:.92em;text-align:center;
-  display:none;animation:fadeIn .25s;font-weight:600;line-height:1.5}
-.fb.ok{display:block;background:var(--green-pale);color:var(--green);border:1px solid var(--green-border)}
-.fb.bad{display:block;background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,.15)}
-
-/* Results */
-.rc{width:120px;height:120px;border-radius:50%;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;margin:18px auto;border:5px solid}
-.rc.good{border-color:var(--green);background:var(--green-pale)}
-.rc.mid{border-color:#d97706;background:#fffbeb}
-.rc.bad{border-color:var(--red);background:var(--red-pale)}
-.rp{font-size:2em;font-weight:700;line-height:1}
-.rm{font-size:1.05em;text-align:center;margin:14px 0}
-
-/* Fiche méthode */
-.fiche{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
-.fterm{background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px 16px;transition:all .2s}
-.fterm:hover{border-color:var(--teal);transform:translateY(-2px)}
-.fterm-icon{font-size:1.5em;margin-bottom:6px}
-.fterm-name{font-family:'Spectral',serif;font-size:.98em;font-weight:700;color:var(--teal);margin-bottom:5px}
-.fterm-sym{font-size:.76em;font-weight:700;color:var(--text-light);margin-bottom:5px;font-family:'DM Sans',sans-serif;text-transform:uppercase;letter-spacing:.5px}
-.fterm-def{font-size:.84em;color:var(--text);line-height:1.55}
-.fterm-how{font-size:.82em;color:var(--teal);line-height:1.55;margin-top:6px;font-style:italic}
-.fiche-methods{border-radius:14px;margin:14px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.meth-card{background:linear-gradient(135deg,var(--teal-pale),rgba(67,56,202,.06));border:2px solid var(--teal-border);border-radius:12px;padding:14px 16px}
-.meth-card.am{background:linear-gradient(135deg,var(--amber-pale),rgba(194,65,12,.04));border-color:var(--amber-border)}
-.meth-card.vi{background:linear-gradient(135deg,var(--violet-pale),rgba(124,58,237,.04));border-color:var(--violet-border)}
-.meth-card.in{background:linear-gradient(135deg,var(--indigo-pale),rgba(67,56,202,.04));border-color:var(--indigo-border)}
-.meth-name{font-family:'Spectral',serif;font-size:.95em;font-weight:700;color:var(--teal);margin-bottom:7px}
-.meth-card.am .meth-name{color:var(--amber)}.meth-card.vi .meth-name{color:var(--violet)}.meth-card.in .meth-name{color:var(--indigo)}
-.meth-steps{font-size:.82em;line-height:1.65;color:var(--text)}
-.meth-step{display:flex;gap:6px;margin-bottom:4px}
-.meth-num{font-weight:700;color:var(--teal);flex-shrink:0;min-width:16px}
-.meth-card.am .meth-num{color:var(--amber)}.meth-card.vi .meth-num{color:var(--violet)}.meth-card.in .meth-num{color:var(--indigo)}
-
-/* Values display */
-.vals-box{background:var(--bg);border:2px solid var(--border);border-radius:12px;padding:14px 18px;margin:12px 0;text-align:center}
-.vals{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
-.val-chip{background:#fff;border:2px solid var(--teal-border);border-radius:8px;padding:6px 12px;
-  font-family:'Kalam',cursive;font-size:1.15em;font-weight:700;color:var(--text)}
-
-/* Step reveal */
-.step-box{background:var(--bg);border:2px solid var(--border);border-radius:14px;padding:18px;margin:14px 0}
-.step-title{font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--teal);margin-bottom:12px;font-family:'DM Sans',sans-serif}
-
-/* Diagram */
-.diag-wrap{display:flex;justify-content:center;align-items:flex-start;gap:18px;flex-wrap:wrap;margin:14px 0}
-.legend{display:flex;flex-direction:column;gap:6px;justify-content:center}
-.leg-item{display:flex;align-items:center;gap:7px;font-size:.85em;font-weight:600}
-.leg-dot{width:14px;height:14px;border-radius:3px;flex-shrink:0}
-
-/* Calculator */
-#cBt{position:fixed;bottom:20px;right:20px;width:50px;height:50px;border-radius:50%;
-  background:linear-gradient(135deg,var(--teal),#0369a1);color:#fff;font-size:1.35em;border:none;cursor:pointer;
-  box-shadow:0 4px 16px rgba(15,118,110,.35);z-index:200;display:flex;align-items:center;justify-content:center;transition:all .2s;touch-action:manipulation}
-#cBt:hover{transform:scale(1.1)}
-#cPn{position:fixed;bottom:80px;right:16px;background:var(--card);border:2px solid var(--border);
-  border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px var(--shadow);z-index:200;display:none;width:260px}
-.calc-title{text-align:center;font-size:.76em;font-weight:700;color:var(--teal);margin-bottom:10px;letter-spacing:.5px;text-transform:uppercase}
-.clr{display:flex;align-items:center;gap:6px;margin:7px 0;font-family:'Kalam',cursive;font-size:1.1em;font-weight:700}
-.clr input{font-family:'Kalam',cursive;font-size:1em;width:58px;text-align:center;border:2px solid var(--border);
-  border-radius:8px;padding:5px;outline:none;min-height:36px}
-.clr input:focus{border-color:var(--teal)}
-.clr .op{color:var(--text-light);font-size:1.1em}
-.cres{min-height:24px;font-size:1.05em;color:var(--teal);text-align:center;margin-top:4px;font-family:'Kalam',cursive;font-weight:700}
-
-/* Animations */
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-
-/* Responsive */
-@media(max-width:768px){
-  body{padding:14px 8px 70px}.main{padding:22px 18px}
-  h1{font-size:1.35em}.fiche{grid-template-columns:1fr;max-width:400px;margin:16px auto}
-  .fiche-methods{grid-template-columns:1fr;max-width:400px;margin:12px auto}
-  .menu-grid{grid-template-columns:1fr;gap:10px}.mc{min-height:90px;padding:16px 14px}
-  .btn{padding:10px 20px;font-size:.9em;min-height:42px}
-  .pt th,.pt td{padding:9px 10px;min-width:50px;font-size:.98em}
-  .ci{width:58px;min-height:38px}.ci-wide{width:72px}
-  #cPn{right:10px;left:10px;width:auto}
+:root[data-theme="dark"]{
+  --bg:#0c111d; --wood1:#3b2d1b; --wood2:#33271a; --card:#171e2e; --card2:#1f2839; --ink:#eef1f8; --ink2:#b5bdd2; --ink3:#7d869e;
+  --line:#2a3550; --line2:#3a4767;
+  --orange:#ff8a3d; --orange2:#ffa766; --navy:#9fb4e8; --court:#6ea2ea;
+  --board:#05080f; --board2:#0e1424;
+  --ok:#5fd68c; --okbg:#143223; --ko:#ff7b84; --kobg:#3c1c22;
+  --shadow:0 14px 30px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3);
 }
-@media(max-width:600px){
-  body{padding:12px 6px 68px}.app-header{padding:11px 16px}.app-title{font-size:1.05em}
-  .main{padding:18px 14px}.fiche{max-width:320px;gap:8px}
-  h1{font-size:1.22em}.sub{font-size:.88em;margin-bottom:18px}
-  .menu-grid{grid-template-columns:1fr;max-width:310px;margin:14px auto}
-  .mc{padding:14px 12px;min-height:85px}.mc-t{font-size:.9em}
-  .btn{padding:9px 18px;font-size:.86em;min-height:40px}
-  .pt th,.pt td{padding:8px 7px;min-width:44px;font-size:.92em}
-  .ci{width:52px;font-size:.95em;min-height:36px}.ci-wide{width:66px}
-  .diag-wrap{gap:10px}
-  #cBt{bottom:16px;right:16px;width:46px;height:46px;font-size:1.25em}
-  #cPn{right:8px;left:8px;width:auto;bottom:72px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Barlow',system-ui,sans-serif;color:var(--ink);min-height:100vh;background:var(--bg);
+  background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--wood1) 30%,transparent) 0 58px,color-mix(in srgb,var(--wood2) 30%,transparent) 58px 60px);
+  -webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:3px solid var(--orange)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--card);
+  border:2px solid var(--line2);color:var(--ink);text-decoration:none;font-weight:800;font-size:.95rem;transition:transform .15s}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.1rem}
+.ttl{flex:1;text-align:center;line-height:1.05}
+.ttl b{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:1.35rem;letter-spacing:.04em;color:var(--orange)}
+.ttl small{display:block;font-size:.7rem;color:var(--ink2);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+main{max-width:940px;margin:0 auto;padding:18px 14px 80px}
+
+/* ---------- Accueil : le tableau d'affichage ---------- */
+.hero{text-align:center;margin:4px 0 14px}
+.hero .kick{font-weight:800;letter-spacing:.18em;font-size:.76rem;color:var(--court);text-transform:uppercase}
+.hero h1{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:clamp(2.2rem,6vw,3.4rem);line-height:1;letter-spacing:.03em;margin:4px 0}
+.hero h1 span{color:var(--orange)}
+.hero p{color:var(--ink2);max-width:600px;margin:0 auto;font-weight:600}
+.board{max-width:720px;margin:0 auto;background:linear-gradient(var(--board2),var(--board));border-radius:18px;padding:16px 14px 14px;
+  box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 0 3px #2a3350;border:6px solid #2b2f3a;position:relative}
+.board::before,.board::after{content:"";position:absolute;top:-22px;width:10px;height:22px;background:#2b2f3a;border-radius:3px 3px 0 0}
+.board::before{left:22%}.board::after{right:22%}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 6px 10px;border-bottom:2px dashed #2a3350;margin-bottom:8px}
+.led{font-family:'Share Tech Mono',ui-monospace,monospace;color:var(--led);text-shadow:0 0 8px color-mix(in srgb,var(--led) 70%,transparent);letter-spacing:.06em}
+.bhead .led.big{font-size:2rem;line-height:1}
+.bhead .lab{font-family:'Bebas Neue',system-ui;color:#c7cde0;letter-spacing:.14em;font-size:.95rem}
+.clock{font-family:'Share Tech Mono',ui-monospace,monospace;color:var(--ledr);text-shadow:0 0 8px rgba(255,77,61,.7);font-size:1.7rem;animation:tick 2s steps(1) infinite}
+@keyframes tick{50%{opacity:.6}}
+.prow{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;width:100%;padding:10px 8px;border-radius:10px;text-align:left;color:#e8ecf7;transition:background .15s}
+.prow+.prow{border-top:1px solid #222a42}
+.prow:hover,.prow:focus-visible{background:#1d2540;outline:none}
+.prow .per{font-family:'Share Tech Mono',monospace;font-size:1.3rem;color:var(--led);text-shadow:0 0 6px rgba(255,182,39,.6);text-align:center;border:1.5px solid #3a4260;border-radius:8px;padding:4px 0}
+.prow h2{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:1.45rem;letter-spacing:.05em;line-height:1}
+.prow p{font-size:.86rem;color:#a9b1c9;font-weight:600}
+.prow .rec{font-family:'Share Tech Mono',monospace;color:var(--ledg);text-shadow:0 0 6px rgba(56,224,123,.5);font-size:1rem;white-space:nowrap}
+.prow .rec.none{color:#5d6683;text-shadow:none}
+.court{max-width:720px;margin:-4px auto 0;display:block;width:100%;height:auto}
+.homefoot{text-align:center;margin-top:18px}
+
+/* ---------- Jeu ---------- */
+.playhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 10px;
+  background:var(--board);border-radius:12px;padding:8px 12px}
+.playhead h2{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:1.35rem;letter-spacing:.05em;color:#eef1f8}
+.shots{display:flex;gap:5px;flex-wrap:wrap}
+.shot{width:22px;height:22px;border-radius:50%;border:2px solid #3a4260;display:grid;place-items:center;font-size:.7rem;font-weight:800;color:#7d86a3;font-family:'Share Tech Mono',monospace}
+.shot.cur{border-color:var(--led);color:var(--led)}
+.shot.ok{background:var(--ledg);border-color:var(--ledg);color:#0b1a10}
+.shot.retry{background:var(--led);border-color:var(--led);color:#241500}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);border:2px solid var(--line);padding:18px 18px 20px}
+.qtag{display:inline-block;font-family:'Bebas Neue',system-ui;font-size:1rem;letter-spacing:.08em;color:#fff;background:var(--court);border-radius:6px;padding:2px 9px;margin-bottom:8px}
+.stmt{font-size:1.08rem;font-weight:700;line-height:1.5;margin:4px 0 10px}
+.hl{color:var(--orange);font-weight:800}
+details.rap{margin:6px 0 10px;border-radius:12px;background:var(--card2);border:2px solid var(--line)}
+details.rap summary{cursor:pointer;padding:8px 12px;font-weight:800;color:var(--court);font-size:.92rem}
+details.rap div{padding:0 14px 10px;font-size:.95rem;line-height:1.55}
+.vals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 12px}
+.vchip{min-width:52px;height:48px;padding:0 10px;border-radius:12px;background:var(--card2);border:2px solid var(--line2);font:800 1.15rem 'Barlow',system-ui;color:var(--ink);
+  box-shadow:0 3px 0 var(--line2);transition:transform .12s,opacity .2s}
+.vchip:hover{transform:translateY(-2px)}
+.vchip.used{opacity:.25;transform:scale(.92);pointer-events:none}
+.vchip.pick{background:var(--orange);border-color:var(--orange2);color:#fff;box-shadow:0 3px 0 var(--orange2)}
+.vchip.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.expr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:1.15rem;margin:8px 0;line-height:1.3}
+.slot{min-width:40px;height:40px;border-radius:10px;border:2px dashed var(--line2);display:inline-grid;place-items:center;padding:0 6px;color:var(--ink3)}
+.slot.f{border:2px solid var(--court);color:var(--ink);background:color-mix(in srgb,var(--court) 10%,var(--card));cursor:pointer}
+.sorted{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:6px 0 10px;min-height:44px}
+.sorted .slot{font-size:1.05rem}
+.sorted .slot.mid{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 18%,var(--card));color:var(--ink)}
+.sep{color:var(--ink3);font-weight:800}
+input.num{width:86px;height:44px;border-radius:10px;border:2.5px solid var(--line2);background:var(--card);color:var(--ink);text-align:center;font:800 1.12rem 'Barlow',system-ui}
+input.num.s{width:64px}
+input.num:focus{outline:none;border-color:var(--court);box-shadow:0 0 0 3px color-mix(in srgb,var(--court) 25%,transparent)}
+input.num.ok{border-color:var(--ok);background:var(--okbg)}
+input.num.ko{border-color:var(--ko);background:var(--kobg)}
+input.num:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.step{margin-top:12px;padding:12px;border-radius:14px;background:var(--card2);border:2px solid var(--line)}
+.step h3{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:1.15rem;letter-spacing:.06em;color:var(--court);margin-bottom:4px}
+.tip{font-size:.88rem;color:var(--ink2);font-weight:700;text-align:center;margin-top:4px}
+.twrap{overflow-x:auto;margin:8px 0}
+table.st{border-collapse:separate;border-spacing:3px;margin:0 auto}
+table.st th,table.st td{padding:6px 8px;border-radius:8px;text-align:center;font-weight:800;min-width:46px}
+table.st th{background:var(--navy);color:#fff;font-size:.88rem;text-align:left;white-space:nowrap}
+:root[data-theme="dark"] table.st th{background:#26335a}
+table.st td{background:var(--card2);font-size:1.05rem}
+table.st td.tot{background:color-mix(in srgb,var(--orange) 14%,var(--card2))}
+table.st td.inp{padding:2px;background:none}
+table.st input.num{width:64px;height:40px;font-size:1rem}
+.btns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{height:46px;padding:0 20px;border-radius:999px;font-weight:800;font-size:1rem;background:var(--card);border:2px solid var(--line2);color:var(--ink);transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.main{background:var(--orange);border-color:var(--orange2);color:#fff;box-shadow:0 4px 0 var(--orange2)}
+:root[data-theme="dark"] .btn.main{color:#1d0e02}
+.fb{margin-top:14px;border-radius:14px;padding:12px 14px;font-weight:600;line-height:1.5;animation:pop .25s ease}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}.fb.ko{background:var(--kobg);border:2px solid var(--ko)}
+.fb.info{background:var(--card2);border:2px solid var(--line2)}
+.fb h4{font-size:1.02rem;margin-bottom:2px;font-weight:800}.fb.ok h4{color:var(--ok)}.fb.ko h4{color:var(--ko)}
+.fb .why{margin-top:6px;padding-top:6px;border-top:2px dotted var(--line2)}
+@keyframes pop{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+.chart{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;margin:6px 0 10px}
+.chart svg{display:block;max-width:100%;height:auto}
+.legend{display:grid;gap:6px;font-weight:700}
+.legend span.d{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.barsvg{width:min(460px,100%);touch-action:none;user-select:none;-webkit-user-select:none}
+.ruler{cursor:ns-resize}
+
+/* Calculatrice */
+#calcBtn{position:fixed;right:16px;bottom:18px;z-index:60;width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;font-size:1.5rem;box-shadow:var(--shadow)}
+:root[data-theme="dark"] #calcBtn{background:#26335a}
+#calc{position:fixed;right:16px;bottom:82px;z-index:60;width:min(300px,calc(100vw - 32px));background:var(--board);color:#e8ecf7;border-radius:16px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.4);border:3px solid #2b2f3a}
+#calc .row{display:flex;gap:6px;align-items:center;justify-content:center}
+#calc input{width:92px;height:40px;border-radius:8px;border:2px solid #3a4260;background:#0b1020;color:var(--led);font:1.05rem 'Share Tech Mono',monospace;text-align:center}
+#calc .ops{display:flex;gap:6px;justify-content:center;margin:8px 0}
+#calc .ops button{width:44px;height:38px;border-radius:8px;background:#1d2540;color:#fff;font-weight:800;font-size:1.1rem;border:2px solid #3a4260}
+#calc .ops button.on{background:var(--orange);border-color:var(--orange)}
+#calc .res{font-family:'Share Tech Mono',monospace;color:var(--led);font-size:1.4rem;text-align:center;min-height:1.8rem}
+#calc .t{font-family:'Bebas Neue',system-ui;letter-spacing:.1em;text-align:center;color:#c7cde0;margin-bottom:6px}
+
+.res{text-align:center}
+.res h2{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:1.7rem;letter-spacing:.05em;color:var(--orange)}
+.stars{font-size:2.3rem;letter-spacing:.14em;margin:6px 0}
+.stars .off{opacity:.2;filter:grayscale(1)}
+.big{font-family:'Share Tech Mono',monospace;font-size:2.2rem}
+.reslist{list-style:none;text-align:left;max-width:640px;margin:14px auto;display:grid;gap:6px}
+.reslist li{background:var(--card2);border-radius:10px;padding:8px 12px;font-weight:600;font-size:.94rem;border:2px solid var(--line)}
+.reslist li b{color:var(--ko)}
+
+dialog{border:none;border-radius:18px;max-width:min(640px,94vw);width:100%;padding:0;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(5,10,25,.5)}
+.dlg{padding:20px 20px 22px;position:relative;max-height:86vh;overflow:auto;line-height:1.55}
+.dlg h3{font-family:'Bebas Neue',system-ui;font-weight:400;font-size:1.6rem;letter-spacing:.05em;color:var(--orange);margin-bottom:6px;padding-right:40px}
+.dlg h4{margin:12px 0 4px;color:var(--court);font-weight:800}
+.dlg .x{position:absolute;right:12px;top:12px}
+.dlg p{margin:4px 0}
+
+@media (max-width:560px){
+  main{padding:12px 10px 80px}
+  .pill .lbl{display:none}
+  .pill.home{width:40px;padding:0;justify-content:center}
+  .card{padding:14px 12px 16px}
+  .prow{grid-template-columns:48px 1fr;gap:8px}
+  .prow .rec{grid-column:2}
+  .prow h2{font-size:1.25rem}
+  .bhead .led.big{font-size:1.5rem}.clock{font-size:1.3rem}
+  .vchip{min-width:46px;height:44px;font-size:1.05rem}
+  input.num{width:76px}
+  .ttl b{font-size:1rem;white-space:nowrap}
+  .ttl{min-width:0;overflow:hidden}
+  table.st{border-spacing:2px}
+  table.st th{white-space:normal;max-width:64px;font-size:.66rem;padding:3px 4px;line-height:1.1;word-break:break-word}
+  table.st td{min-width:0;padding:6px 2px;font-size:.92rem}
+  table.st td.inp{padding:0}
+  table.st input.num{width:40px;height:36px;font-size:.88rem;border-width:2px}
 }
-@media(max-width:480px){
-  .main{padding:16px 12px}.menu-grid{max-width:280px}
-  h1{font-size:1.12em}.btn{padding:8px 16px;font-size:.83em}
-  .pt th,.pt td{padding:7px 5px;min-width:38px;font-size:.88em}
-  .ci{width:48px;font-size:.9em}.ci-wide{width:60px}
-}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-<div class="app-header">
-  <span class="app-title">📊 Statistiques</span>
-  <button class="hdr-menu" id="menuBtn" onclick="goMenu()" style="display:none">☰ Menu</button>
-</div>
-<div class="main">
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu">🏠<span class="lbl"> Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour au tableau d'affichage">↩</button>
+  <div class="ttl"><b>Le parquet des stats</b><small>5ème · Statistiques</small></div>
+  <button class="pill icon" id="helpBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+  <section id="home">
+    <div class="hero">
+      <div class="kick">Exerciseur · Statistiques</div>
+      <h1>Le parquet <span>des stats</span></h1>
+      <p>Ce soir, c'est match ! Analyse les chiffres de l'équipe : moyennes, médiane, étendue et diagrammes. Choisis ta période sur le tableau d'affichage.</p>
+    </div>
+    <div class="board">
+      <div class="bhead"><div><div class="lab">Domicile</div><div class="led big" id="homePts">00</div></div>
+        <div class="clock" aria-hidden="true">10:00</div>
+        <div style="text-align:right"><div class="lab">Périodes</div><div class="led big">5</div></div></div>
+      <div id="periods"></div>
+    </div>
+    <svg class="court" viewBox="0 0 720 90" aria-hidden="true">
+      <rect x="10" y="0" width="700" height="80" rx="6" fill="var(--wood2)" opacity=".55"/>
+      <line x1="360" y1="0" x2="360" y2="80" stroke="var(--card)" stroke-width="3"/>
+      <circle cx="360" cy="40" r="22" fill="none" stroke="var(--card)" stroke-width="3"/>
+      <path d="M10 10 H90 A30 30 0 0 1 90 70 H10" fill="var(--court)" fill-opacity=".35" stroke="var(--card)" stroke-width="3"/>
+      <path d="M710 10 H630 A30 30 0 0 0 630 70 H710" fill="var(--court)" fill-opacity=".35" stroke="var(--card)" stroke-width="3"/>
+      <g class="ball"><circle cx="300" cy="40" r="11" fill="var(--orange)"/><path d="M289 40 H311 M300 29 V51 M292 32 Q300 40 292 48 M308 32 Q300 40 308 48" stroke="#4a2008" stroke-width="1.3" fill="none"/></g>
+    </svg>
+    <div class="homefoot"><button class="btn" id="helpBtn2">📖 Le carnet du coach (rappel de cours)</button></div>
+  </section>
 
-<!-- ══════════════ FICHE MÉTHODE ══════════════ -->
-<div class="screen active" id="S_fiche">
-  <h1>Fiche Méthode</h1>
-  <p class="sub">Le vocabulaire et les méthodes essentiels des statistiques</p>
+  <section id="play" class="hidden">
+    <div class="playhead"><h2 id="pTitle"></h2><div class="shots" id="shots"></div></div>
+    <div class="card">
+      <div id="zone"></div>
+      <div id="fb"></div>
+      <div class="btns"><button class="btn main" id="okBtn">✔ Valider</button><button class="btn main hidden" id="nextBtn">Question suivante →</button></div>
+    </div>
+  </section>
 
-  <div class="fiche">
-    <div class="fterm">
-      <div class="fterm-icon">👥</div>
-      <div class="fterm-name">Population</div>
-      <div class="fterm-def">Ensemble de tous les individus étudiés. Par exemple : tous les élèves d'une classe.</div>
+  <section id="results" class="hidden">
+    <div class="card res">
+      <h2 id="rTitle"></h2>
+      <div class="stars" id="rStars"></div>
+      <div class="big" id="rScore">0 / 6</div>
+      <p id="rMsg" style="color:var(--ink2);font-weight:700"></p>
+      <ul class="reslist" id="rList"></ul>
+      <div class="btns"><button class="btn" id="rHome">↩ Tableau d'affichage</button><button class="btn main" id="rAgain">🔄 Rejouer la période</button></div>
     </div>
-    <div class="fterm">
-      <div class="fterm-icon">📌</div>
-      <div class="fterm-name">Valeur</div>
-      <div class="fterm-sym">Notée xᵢ</div>
-      <div class="fterm-def">Une donnée possible dans la série. Exemple : une note (12), une taille (165 cm)…</div>
-    </div>
-    <div class="fterm">
-      <div class="fterm-icon">🔢</div>
-      <div class="fterm-name">Effectif</div>
-      <div class="fterm-sym">Noté nᵢ</div>
-      <div class="fterm-def">Nombre de fois qu'une valeur apparaît dans la série. Si 5 élèves ont eu 12, l'effectif de 12 est 5.</div>
-    </div>
-    <div class="fterm">
-      <div class="fterm-icon">∑</div>
-      <div class="fterm-name">Effectif total</div>
-      <div class="fterm-sym">Noté N</div>
-      <div class="fterm-def">Somme de tous les effectifs. C'est le nombre total d'individus dans la série.</div>
-    </div>
-    <div class="fterm" style="grid-column:1/-1">
-      <div class="fterm-icon">📏</div>
-      <div class="fterm-name">Fréquence</div>
-      <div class="fterm-sym">Notée fᵢ (souvent en %)</div>
-      <div class="fterm-def">Part que représente une valeur par rapport au total. On la calcule en divisant l'effectif de la valeur par l'effectif total, puis en multipliant par 100 pour obtenir un pourcentage.</div>
-    </div>
-  </div>
+  </section>
+</main>
 
-  <div class="fiche-methods">
-    <div class="meth-card">
-      <div class="meth-name">➕ Moyenne simple</div>
-      <div class="meth-steps">
-        <div class="meth-step"><span class="meth-num">1.</span><span>Additionner toutes les valeurs de la série.</span></div>
-        <div class="meth-step"><span class="meth-num">2.</span><span>Diviser cette somme par le nombre total de valeurs.</span></div>
-      </div>
-    </div>
-    <div class="meth-card am">
-      <div class="meth-name">⚖️ Moyenne pondérée</div>
-      <div class="meth-steps">
-        <div class="meth-step"><span class="meth-num">1.</span><span>Multiplier chaque valeur par son effectif.</span></div>
-        <div class="meth-step"><span class="meth-num">2.</span><span>Additionner ces produits.</span></div>
-        <div class="meth-step"><span class="meth-num">3.</span><span>Diviser par l'effectif total N.</span></div>
-      </div>
-    </div>
-    <div class="meth-card vi">
-      <div class="meth-name">🎯 Médiane</div>
-      <div class="meth-steps">
-        <div class="meth-step"><span class="meth-num">1.</span><span>Trier la série dans l'ordre croissant.</span></div>
-        <div class="meth-step"><span class="meth-num">2.</span><span>Si n est impair : la médiane est la valeur du milieu.</span></div>
-        <div class="meth-step"><span class="meth-num">3.</span><span>Si n est pair : la médiane est la moyenne des deux valeurs centrales.</span></div>
-      </div>
-    </div>
-    <div class="meth-card in">
-      <div class="meth-name">↔️ Étendue</div>
-      <div class="meth-steps">
-        <div class="meth-step"><span class="meth-num">1.</span><span>Repérer la plus grande valeur (maximum).</span></div>
-        <div class="meth-step"><span class="meth-num">2.</span><span>Repérer la plus petite valeur (minimum).</span></div>
-        <div class="meth-step"><span class="meth-num">3.</span><span>Calculer : étendue = maximum − minimum.</span></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="controls">
-    <button class="btn btn-teal" onclick="show('S_menu');$('menuBtn').style.display=''">C'est parti ! →</button>
-  </div>
+<button id="calcBtn" aria-label="Calculatrice" title="Calculatrice">🧮</button>
+<div id="calc" class="hidden" role="dialog" aria-label="Calculatrice">
+  <div class="t">Calculatrice</div>
+  <div class="row"><input id="cA" inputmode="decimal" aria-label="premier nombre"><span id="cOp" style="font-weight:800;font-size:1.2rem;width:20px;text-align:center">+</span><input id="cB" inputmode="decimal" aria-label="second nombre"></div>
+  <div class="ops"><button data-o="+" class="on">+</button><button data-o="−">−</button><button data-o="×">×</button><button data-o="÷">÷</button></div>
+  <div class="res" id="cR"></div>
 </div>
 
-<!-- ══════════════ MENU ══════════════ -->
-<div class="screen" id="S_menu">
-  <h1>Choisir un thème</h1>
-  <p class="sub">5 compétences statistiques à maîtriser</p>
-  <div class="menu-grid">
-    <div class="mc" onclick="go(1)">
-      <div class="mc-badge b6">6ème</div>
-      <div class="mc-icon">➕</div>
-      <div class="mc-t">Moyenne simple</div>
-      <div class="mc-d">Calculer la moyenne d'une série</div>
-    </div>
-    <div class="mc" onclick="go(2)">
-      <div class="mc-badge b5">5ème</div>
-      <div class="mc-icon">⚖️</div>
-      <div class="mc-t">Moyenne pondérée</div>
-      <div class="mc-d">Avec un tableau effectifs / valeurs</div>
-    </div>
-    <div class="mc" onclick="go(3)">
-      <div class="mc-badge b4">4ème</div>
-      <div class="mc-icon">🎯</div>
-      <div class="mc-t">Médiane</div>
-      <div class="mc-d">Cas pair et impair</div>
-    </div>
-    <div class="mc" onclick="go(4)">
-      <div class="mc-badge b3">3ème</div>
-      <div class="mc-icon">↔️</div>
-      <div class="mc-t">Étendue</div>
-      <div class="mc-d">Max − Min d'une série</div>
-    </div>
-    <div class="mc" style="grid-column:1/-1" onclick="go(5)">
-      <div class="mc-badge blec">Lecture</div>
-      <div class="mc-icon">📈</div>
-      <div class="mc-t">Diagrammes</div>
-      <div class="mc-d">Lire un diagramme circulaire ou un histogramme</div>
-    </div>
-  </div>
-  <div style="text-align:center;margin-top:10px">
-    <button class="btn btn-ghost" style="font-size:.82em" onclick="show('S_fiche')">📖 Revoir la fiche méthode</button>
-  </div>
-</div>
-
-<!-- ══════════════ EXERCISE ══════════════ -->
-<div class="screen" id="S_ex">
-  <div class="ex-top">
-    <div class="ex-badge" id="badge">—</div>
-    <div class="ex-score" id="scLbl">0 / 0</div>
-  </div>
-  <div class="pbar"><div class="pfill" id="pfill"></div></div>
-  <div id="zone"></div>
-  <div class="fb" id="fb"></div>
-  <div class="controls">
-    <button class="btn btn-teal" id="nxt" style="display:none" onclick="nxtQ()">Question suivante →</button>
-    <button class="btn btn-ghost" onclick="goMenu()">← Menu</button>
-  </div>
-</div>
-
-<!-- ══════════════ RESULTS ══════════════ -->
-<div class="screen" id="S_res">
-  <h1>Résultats</h1>
-  <div class="rc" id="rCirc">
-    <div class="rp" id="rPct">0%</div>
-    <div style="font-size:.72em;color:var(--text-light);margin-top:2px">réussite</div>
-  </div>
-  <div class="rm" id="rMsg"></div>
-  <div class="controls">
-    <button class="btn btn-teal" onclick="goMenu()">Retour au menu</button>
-  </div>
-</div>
-
-</div><!-- /main -->
-</div><!-- /app -->
-
-<!-- ══════════════ CALCULATRICE ══════════════ -->
-<button id="cBt" onclick="calcToggle()" title="Calculatrice">🧮</button>
-<div id="cPn">
-  <div class="calc-title">Calculatrice</div>
-  <div class="clr"><input id="cA" inputmode="decimal" placeholder="a"><span class="op">×</span><input id="cB" inputmode="decimal" placeholder="b"></div>
-  <div style="text-align:center;margin:4px 0"><button class="btn btn-teal" style="padding:5px 14px;font-size:.82em;min-height:34px" onclick="calcMul()">Calculer ×</button></div>
-  <div class="cres" id="cRM"></div>
-  <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
-  <div class="clr"><input id="cC" inputmode="decimal" placeholder="a"><span class="op">÷</span><input id="cD" inputmode="decimal" placeholder="b"></div>
-  <div style="text-align:center;margin:4px 0"><button class="btn btn-teal" style="padding:5px 14px;font-size:.82em;min-height:34px" onclick="calcDiv()">Calculer ÷</button></div>
-  <div class="cres" id="cRD"></div>
-  <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
-  <div class="clr"><input id="cE" inputmode="decimal" placeholder="a"><span class="op">+</span><input id="cF" inputmode="decimal" placeholder="b"></div>
-  <div style="text-align:center;margin:4px 0"><button class="btn btn-teal" style="padding:5px 14px;font-size:.82em;min-height:34px" onclick="calcAdd()">Calculer +</button></div>
-  <div class="cres" id="cRA"></div>
-</div>
+<dialog id="helpDlg"><div class="dlg">
+  <button class="pill icon x" id="helpClose" aria-label="Fermer">✕</button>
+  <h3>📖 Le carnet du coach</h3>
+  <h4>Moyenne</h4>
+  <p>On additionne toutes les valeurs et on divise par le nombre de valeurs.<br>Exemple : (12 + 15 + 7 + 10) ÷ 4 = 44 ÷ 4 = 11.</p>
+  <h4>Moyenne pondérée</h4>
+  <p>On multiplie chaque valeur par son effectif (ou son coefficient), on additionne, puis on divise par l'effectif total (ou la somme des coefficients).<br>Exemple : 12×2 + 15×1 + 7×1 + 10×2 = 66 ; 2 + 1 + 1 + 2 = 6 ; 66 ÷ 6 = 11.<br>👉 On divise par la somme des coefficients, surtout pas par le nombre de notes.</p>
+  <h4>Médiane</h4>
+  <p>On range d'abord les valeurs dans l'ordre croissant. Nombre de valeurs impair : la médiane est la valeur du milieu. Nombre pair : c'est la moyenne des deux valeurs centrales, par exemple (6 + 10) ÷ 2 = 8.</p>
+  <h4>Étendue</h4>
+  <p>Étendue = plus grande valeur − plus petite valeur. Exemple : 12 − 0,1 = 11,9.</p>
+  <h4>Diagrammes</h4>
+  <p>Diagramme en bâtons : la hauteur du bâton est l'effectif, on la lit sur l'axe vertical gradué.<br>Diagramme circulaire : le disque entier représente l'effectif total (100 %). Effectif d'une catégorie = effectif total × pourcentage ÷ 100.</p>
+</div></dialog>
 
 <script>
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   UTILITIES
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const $=s=>document.querySelector(s);
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEY='mel-ex-5eme_ch19_exerciseur1';
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null}}
+function getRec(){try{return JSON.parse(store(KEY)||'{}')||{}}catch(e){return{}}}
+function setRec(m,v){const r=getRec();if(!(m in r)||v>r[m]){r[m]=v;store(KEY,JSON.stringify(r));}}
+const themeBtn=$('#themeBtn');
+function paintTheme(){themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}
+themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme();};
+paintTheme();
+const dlg=$('#helpDlg');
+function openHelp(){if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');}
+$('#helpBtn').onclick=openHelp;$('#helpBtn2').onclick=openHelp;
+$('#helpClose').onclick=()=>dlg.close?dlg.close():dlg.removeAttribute('open');
+
+/* ---------- Outils numériques ---------- */
 const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const rv=a=>a[Math.floor(Math.random()*a.length)];
 const sh=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
-const $=id=>document.getElementById(id);
-const pN=s=>{if(!s||!s.trim())return NaN;return parseFloat(s.trim().replace(',','.').replace(/\s/g,''))};
-const eq=(a,b)=>{if(isNaN(a)||isNaN(b))return false;return Math.abs(a-b)<0.05};
-const fmt=n=>{if(n==null||isNaN(n))return'?';const s=Math.round(n*100)/100;return String(s).replace('.',',')};
-function setOk(id){const e=$(id);if(e){e.classList.remove('ok','err');e.classList.add('ok');e.disabled=true}}
-function foc(id){setTimeout(()=>{const e=$(id);if(e&&!e.disabled)e.focus()},90)}
-function addEnter(ids,fn){ids.forEach(id=>{const e=$(id);if(e)e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fn()}})})}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active')}
-function goMenu(){show('S_menu');$('menuBtn').style.display=''}
+/* nombres décimaux : virgule ou point acceptés */
+function pNum(s){s=String(s==null?'':s).trim().replace(/\s+/g,'').replace(/[−–]/g,'-').replace(',','.');if(!/^-?\d+(\.\d+)?$/.test(s))return null;return parseFloat(s);}
+const same=(a,b)=>a!==null&&Math.abs(a-b)<1e-9;
+const r2=x=>Math.round(x*100)/100;
+const fm=x=>String(r2(x)).replace('.',',');
+const sum=a=>a.reduce((s,x)=>s+x,0);
 
-/* finish() — la réponse finale est correcte → toujours compter juste */
-function finish(ok){
-  if(ok)sc++;
-  $('scLbl').textContent=`${sc} / ${qi+1}`;
-  const fb=$('fb');
-  fb.className=ok?'fb ok':'fb bad';
-  fb.textContent=ok?'✅ Correct ! Bravo !':'❌ Incorrect — vérifie ton calcul.';
-  $('nxt').style.display=''}
+/* ---------- Calculatrice (+ − × ÷) ---------- */
+let cop='+';
+$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');};
+document.querySelectorAll('#calc .ops button').forEach(b=>b.onclick=()=>{cop=b.dataset.o;document.querySelectorAll('#calc .ops button').forEach(x=>x.classList.toggle('on',x===b));$('#cOp').textContent=cop;calc();});
+['#cA','#cB'].forEach(s=>$(s).addEventListener('input',calc));
+function calc(){const a=pNum($('#cA').value),b=pNum($('#cB').value);if(a===null||b===null){$('#cR').textContent='';return;}
+  let r=cop==='+'?a+b:cop==='−'?a-b:cop==='×'?a*b:(b===0?NaN:a/b);
+  $('#cR').textContent=isNaN(r)?'Erreur':'= '+String(Math.round(r*10000)/10000).replace('.',',');}
 
-function nxtQ(){qi++;if(qi>=qs.length)showRes();else loadQ()}
-function showRes(){const tot=qs.length,pct=tot>0?Math.round(sc/tot*100):0;
-  const tier=pct>=80?'good':pct>=50?'mid':'bad';
-  $('rCirc').className=`rc ${tier}`;$('rPct').textContent=`${pct}%`;
-  $('rPct').style.color=tier==='good'?'var(--green)':tier==='mid'?'#d97706':'var(--red)';
-  $('rMsg').textContent=pct===100?'Parfait ! 🎉':pct>=80?'Très bien, continue !':pct>=50?'Bon travail, continue tes efforts !':'Reprends la fiche méthode et réessaie.';
-  show('S_res')}
-
-/* Calculatrice */
-let calcOn=false;
-function calcToggle(){
-  calcOn=!calcOn;
-  $('cPn').style.display=calcOn?'block':'none';
-  $('cBt').style.background=calcOn?'linear-gradient(135deg,#dc2626,#b91c1c)':'linear-gradient(135deg,var(--teal),#0369a1)';
-  if(calcOn){['cA','cB','cC','cD','cE','cF'].forEach(id=>$(id).value='');
-    ['cRM','cRD','cRA'].forEach(id=>$(id).textContent='');}
-}
-function calcMul(){const a=pN($('cA').value),b=pN($('cB').value);if(isNaN(a)||isNaN(b))return;$('cRM').textContent=fmt(a*b)}
-function calcDiv(){const a=pN($('cC').value),b=pN($('cD').value);if(isNaN(a)||isNaN(b)||b===0)return;$('cRD').textContent=fmt(a/b)}
-function calcAdd(){const a=pN($('cE').value),b=pN($('cF').value);if(isNaN(a)||isNaN(b))return;$('cRA').textContent=fmt(a+b)}
-document.addEventListener('DOMContentLoaded',()=>{
-  ['cA','cB'].forEach(id=>{const e=$(id);if(e)e.addEventListener('keydown',ev=>{if(ev.key==='Enter')calcMul()})});
-  ['cC','cD'].forEach(id=>{const e=$(id);if(e)e.addEventListener('keydown',ev=>{if(ev.key==='Enter')calcDiv()})});
-  ['cE','cF'].forEach(id=>{const e=$(id);if(e)e.addEventListener('keydown',ev=>{if(ev.key==='Enter')calcAdd()})});
-});
-
-let lv=1,sc=0,qi=0,qs=[],cq=null;
-const LVNAMES={1:'Moyenne simple — 6ème',2:'Moyenne pondérée — 5ème',3:'Médiane — 4ème',4:'Étendue — 3ème',5:'Lecture de diagrammes'};
-function go(l){lv=l;sc=0;qi=0;
-  if(l===1)qs=genM1();else if(l===2)qs=genM2();else if(l===3)qs=genM3();
-  else if(l===4)qs=genM4();else qs=genM5();
-  $('badge').textContent=LVNAMES[l];show('S_ex');$('menuBtn').style.display='';loadQ()}
-function loadQ(){cq=qs[qi];
-  $('scLbl').textContent=`${sc} / ${qi}`;
-  $('pfill').style.width=(qi/qs.length*100)+'%';
-  $('fb').className='fb';$('nxt').style.display='none';$('zone').innerHTML='';
-  if(lv===1)renderM1(cq);else if(lv===2)renderM2(cq);else if(lv===3)renderM3(cq);
-  else if(lv===4)renderM4(cq);else renderM5(cq)}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   M1 — MOYENNE SIMPLE (6ème)
-   L'élève tape chaque valeur de l'addition lui-même
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* ---------- Générateurs ---------- */
+const PLAYERS=['Inès','Malik','Zoé','Tom','Lina','Yanis','Sarah','Noah','Jade','Hugo'];
+/* M1 — moyenne simple (moyenne exacte) */
 const CTX1=[
-  {ctx:'notes de mathématiques',unit:'',pfx:'Les notes obtenues sont :'},
-  {ctx:'températures relevées (en °C)',unit:'°C',pfx:'Les températures relevées sont :'},
-  {ctx:'points obtenus lors du jeu',unit:'pts',pfx:'Les scores sont :'},
-  {ctx:'tailles des élèves (en cm)',unit:'cm',pfx:'Les tailles sont :'},
-  {ctx:'distances parcourues (en km)',unit:'km',pfx:'Les distances sont :'},
-  {ctx:'âges des participants (en ans)',unit:'ans',pfx:'Les âges sont :'},
+  {t:'Points marqués par l\'équipe lors des derniers matchs',u:'pts',min:48,max:92},
+  {t:'Rebonds pris par Malik lors des derniers matchs',u:'',min:2,max:14},
+  {t:'Passes décisives de Jade lors des derniers matchs',u:'',min:1,max:12},
+  {t:'Tailles des joueurs du cinq de départ (en cm)',u:'cm',min:172,max:205},
+  {t:'Lancers francs réussis à l\'entraînement par plusieurs joueurs',u:'',min:4,max:20},
+  {t:'Spectateurs (en centaines) aux derniers matchs à domicile',u:'',min:8,max:30},
 ];
 function genM1(){
-  const out=[];
-  for(let i=0;i<6;i++){
-    const ctx=CTX1[i%CTX1.length];
-    const n=ri(4,6);
-    let vals,sum,mean;let tries=0;
-    do{
-      vals=Array.from({length:n-1},()=>ri(4,16));
-      const partial=vals.reduce((a,b)=>a+b,0);
-      const rem=((partial%n)+n)%n;
-      const last=rem===0?ri(4,16):ri(4,16)+(n-rem);
-      if(last>=4&&last<=20){vals.push(last);sum=partial+last;mean=sum/n;}
-      else vals=null;
-      tries++;
-    }while(!vals&&tries<60);
-    if(!vals){vals=Array.from({length:n},()=>n*ri(2,5));sum=vals.reduce((a,b)=>a+b,0);mean=sum/n;}
-    out.push({vals,n,sum,mean,ctx});
-  }
-  return out}
-
-function renderM1(q){
-  const Z=$('zone');
-  let h=`<div class="wp"><span class="hl">${q.ctx.ctx}</span> — <span class="ho">${q.ctx.pfx}</span></div>`;
-  // Show values as chips (display only)
-  h+=`<div class="vals-box"><div style="font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--teal);margin-bottom:8px">Les valeurs</div><div class="vals">`;
-  q.vals.forEach(v=>h+=`<div class="val-chip">${v}</div>`);
-  h+=`</div></div>`;
-
-  // Step 1 : The student types each value in the sum
-  h+=`<div id="m1p1"><div class="step-box"><div class="step-title">Étape 1 — Détailler la somme</div>`;
-  h+=`<div class="prompt">Tape chaque valeur dans l'addition, puis calcule le résultat :</div>`;
-  h+=`<div class="fl" style="flex-wrap:wrap;gap:6px;row-gap:10px">`;
-  q.vals.forEach((v,i)=>{
-    if(i>0)h+=`<span class="s">+</span>`;
-    h+=`<input class="ci am" id="m1v${i}" inputmode="decimal" placeholder="?" style="width:52px">`;
-  });
-  h+=`<span class="s">=</span><input class="ci ci-wide am" id="m1s" inputmode="decimal" placeholder="?">`;
-  if(q.ctx.unit)h+=`<span class="u">${q.ctx.unit}</span>`;
-  h+=`</div>`;
-  h+=`<div class="controls"><button class="btn btn-teal" id="m1b1" onclick="chkM1a()">Valider la somme</button></div></div></div>`;
-
-  // Step 2 : Division
-  h+=`<div id="m1p2" style="display:none"><div class="step-box"><div class="step-title">Étape 2 — Calculer la moyenne</div>`;
-  h+=`<div class="prompt">La série a <span class="hl">${q.n} valeurs</span>. Divise la somme par ce nombre :</div>`;
-  h+=`<div class="fl"><span class="q">Moyenne</span><span class="s"> = </span><input class="ci ci-wide am" id="m1sum2" inputmode="decimal" placeholder="somme"><span class="s"> ÷ </span><span class="s" style="color:var(--teal)">${q.n}</span><span class="s"> = </span><input class="ci ci-wide am" id="m1m" inputmode="decimal" placeholder="?">`;
-  if(q.ctx.unit)h+=`<span class="u">${q.ctx.unit}</span>`;
-  h+=`</div>`;
-  h+=`<div class="controls"><button class="btn btn-green" id="m1b2" onclick="chkM1b()">Valider la moyenne</button></div></div></div>`;
-  Z.innerHTML=h;
-
-  const valIds=q.vals.map((_,i)=>`m1v${i}`);
-  foc('m1v0');
-  addEnter([...valIds,'m1s'],chkM1a);
+  return sh([...CTX1]).slice(0,6).map(c=>{
+    const n=c.t.includes('cinq')?5:ri(4,6);let vals;
+    for(let k=0;k<500;k++){vals=Array.from({length:n},()=>ri(c.min,c.max));if(sum(vals)%n===0)break;}
+    const S=sum(vals);return {t:'m1',ctx:c,vals,n,S,m:S/n};});
 }
-
-function chkM1a(){
-  const q=cq;
-  const valIds=q.vals.map((_,i)=>`m1v${i}`);
-  [...valIds,'m1s'].forEach(id=>$(id).classList.remove('err','ok'));
-  let ok=true;
-  // Check each typed value matches
-  q.vals.forEach((v,i)=>{
-    const el=$(`m1v${i}`);
-    if(eq(pN(el.value),v))setOk(`m1v${i}`);
-    else{el.classList.add('err');ok=false;}
-  });
-  // Check sum
-  const sinp=$('m1s');
-  if(eq(pN(sinp.value),q.sum))setOk('m1s');
-  else{sinp.classList.add('err');ok=false;}
-  if(ok){$('m1b1').disabled=true;$('m1p2').style.display='';foc('m1sum2');addEnter(['m1sum2','m1m'],chkM1b);}
-}
-
-function chkM1b(){
-  const q=cq;
-  ['m1sum2','m1m'].forEach(id=>$(id).classList.remove('err','ok'));
-  let ok=true;
-  if(eq(pN($('m1sum2').value),q.sum))setOk('m1sum2');else{$('m1sum2').classList.add('err');ok=false;}
-  if(eq(pN($('m1m').value),q.mean))setOk('m1m');else{$('m1m').classList.add('err');ok=false;}
-  // Final answer correct → always count as correct
-  if(ok){$('m1b2').disabled=true;finish(true);}
-}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   M2 — MOYENNE PONDÉRÉE (5ème)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* M2 — moyenne pondérée (tableau horizontal du cours) */
 const CTX2=[
-  {ctx:'Notes en contrôle',xi:'Note'},
-  {ctx:'Nombre de buts marqués par match',xi:'Buts'},
-  {ctx:'Points obtenus par partie',xi:'Points'},
-  {ctx:'Températures journalières (°C)',xi:'Temp. (°C)'},
-  {ctx:'Résultats d\'un sondage',xi:'Valeur'},
-  {ctx:'Pointures relevées dans la classe',xi:'Pointure'},
+  ()=>({t:'Paniers marqués par l\'équipe pendant un match : chaque panier rapporte 1, 2 ou 3 points.',v:'Points du panier',e:'Nombre de paniers',tot:'Effectif total',ask:'le nombre moyen de points par panier',vals:[1,2,3],eff:()=>ri(4,16)}),
+  ()=>({t:'Points marqués par Inès lors de ses matchs de la saison.',v:'Points marqués',e:'Nombre de matchs',tot:'Effectif total',ask:'le nombre moyen de points par match',vals:sh([4,6,8,10,12,14,16,18,20]).slice(0,4).sort((a,b)=>a-b),eff:()=>ri(1,6)}),
+  ()=>({t:'Notes d\'EPS de Tom au cycle basket, avec leurs coefficients.',v:'Note',e:'Coefficient',tot:'Somme des coefficients',ask:'la moyenne pondérée de Tom',vals:sh([8,9,10,11,12,13,14,15,16,17,18]).slice(0,4),eff:()=>ri(1,3)}),
+  ()=>({t:'Pointures des joueuses de l\'équipe.',v:'Pointure',e:'Effectif',tot:'Effectif total',ask:'la pointure moyenne',vals:[38,39,40,41,42],eff:()=>ri(1,5)}),
+  ()=>({t:'Nombre de fautes commises par match sur la saison.',v:'Fautes',e:'Nombre de matchs',tot:'Effectif total',ask:'le nombre moyen de fautes par match',vals:[12,14,15,16,18],eff:()=>ri(1,5)}),
+  ()=>({t:'Passes décisives par match de Lina.',v:'Passes décisives',e:'Nombre de matchs',tot:'Effectif total',ask:'le nombre moyen de passes décisives par match',vals:[2,3,4,5,6],eff:()=>ri(1,6)}),
 ];
 function genM2(){
-  const out=[];
-  for(let i=0;i<6;i++){
-    const ctx=CTX2[i%CTX2.length];
-    const nVals=ri(3,5);
-    const vals=[],used=new Set();
-    while(vals.length<nVals){const v=ri(5,18);if(!used.has(v)){used.add(v);vals.push(v);}}
-    vals.sort((a,b)=>a-b);
-    const effectifs=vals.map(()=>ri(2,8));
-    const N=effectifs.reduce((a,b)=>a+b,0);
-    const produits=vals.map((v,k)=>v*effectifs[k]);
-    const somme=produits.reduce((a,b)=>a+b,0);
-    const mean=Math.round(somme/N*100)/100;
-    out.push({vals,effectifs,N,produits,somme,mean,ctx});
-  }
-  return out}
-
-function renderM2(q){
-  const Z=$('zone');
-  let h='';
-  h+=`<div class="wp"><span class="hl">${q.ctx.ctx}</span> — Complète le tableau, puis calcule la moyenne pondérée.</div>`;
-  h+=`<div id="m2zone1">`;
-  h+=`<div class="tw"><table class="pt">`;
-  h+=`<tr><th>${q.ctx.xi} (xᵢ)</th><th>Effectif (nᵢ)</th><th>xᵢ × nᵢ</th></tr>`;
-  q.vals.forEach((v,i)=>{
-    h+=`<tr>`;
-    h+=`<td>${v}</td>`;
-    h+=`<td>${q.effectifs[i]}</td>`;
-    h+=`<td><input class="ci ci-wide am" id="m2p${i}" inputmode="decimal" placeholder="?"></td>`;
-    h+=`</tr>`;
-  });
-  h+=`<tr class="tot">`;
-  h+=`<td class="rl" style="font-weight:700;color:var(--teal)">Totaux</td>`;
-  h+=`<td><input class="ci am" id="m2N" inputmode="decimal" placeholder="N"></td>`;
-  h+=`<td><input class="ci ci-wide am" id="m2S" inputmode="decimal" placeholder="Σ"></td>`;
-  h+=`</tr></table></div>`;
-  h+=`<div id="m2errMsg" style="display:none;color:var(--red);font-size:.88em;font-weight:600;margin:8px 0 4px;text-align:center;padding:8px;background:var(--red-pale);border-radius:8px">`;
-  h+=`❌ Certaines cases sont incorrectes — corrige les cases en rouge.</div>`;
-  h+=`<div class="controls">`;
-  h+=`<button class="btn btn-teal" id="m2b1" onclick="chkM2a()">Valider le tableau</button>`;
-  h+=`</div>`;
-  h+=`</div>`;
-  // Zone où l'étape 2 sera INJECTÉE dynamiquement
-  h+=`<div id="m2zone2"></div>`;
-  Z.innerHTML=h;
-  const prodIds=q.vals.map((_,i)=>`m2p${i}`);
-  foc('m2p0');
-  addEnter([...prodIds,'m2N','m2S'],chkM2a);
+  return sh([...CTX2]).slice(0,6).map(g=>{const c=g();let eff,P,S,N,ok=false;
+    for(let k=0;k<600&&!ok;k++){eff=c.vals.map(()=>c.eff());N=sum(eff);P=c.vals.map((v,i)=>v*eff[i]);S=sum(P);
+      ok=(S*10)%N===0&&!same(S/c.vals.length,S/N);}
+    if(!ok){for(let k=0;k<600;k++){eff=c.vals.map(()=>c.eff());N=sum(eff);P=c.vals.map((v,i)=>v*eff[i]);S=sum(P);if((S*100)%N===0&&!same(S/c.vals.length,S/N))break;}}
+    return {t:'m2',ctx:c,vals:c.vals,eff,P,S,N,m:S/N};});
 }
-
-function chkM2a(){
-  const q=cq;
-  // 1. Vérifier les produits xi×ni
-  let allOk=true;
-  q.vals.forEach(function(v,i){
-    var el=document.getElementById('m2p'+i);
-    if(!el)return;
-    el.classList.remove('err','ok');
-    if(eq(pN(el.value),q.produits[i])){
-      el.classList.add('ok');
-    } else {
-      el.classList.add('err');
-      allOk=false;
-    }
-  });
-  // 2. Vérifier N et Σ
-  var elN=document.getElementById('m2N');
-  var elS=document.getElementById('m2S');
-  elN.classList.remove('err','ok');
-  elS.classList.remove('err','ok');
-  if(eq(pN(elN.value),q.N)){
-    elN.classList.add('ok');
-  } else {
-    elN.classList.add('err');
-    allOk=false;
-  }
-  if(eq(pN(elS.value),q.somme)){
-    elS.classList.add('ok');
-  } else {
-    elS.classList.add('err');
-    allOk=false;
-  }
-  // 3. Si erreurs → message et stop
-  var errMsg=document.getElementById('m2errMsg');
-  if(!allOk){
-    errMsg.style.display='block';
-    return;
-  }
-  errMsg.style.display='none';
-  // 4. Tout juste → verrouiller le tableau
-  document.getElementById('m2b1').disabled=true;
-  q.vals.forEach(function(v,i){
-    var el=document.getElementById('m2p'+i);
-    if(el){el.classList.remove('err');el.classList.add('ok');el.disabled=true;}
-  });
-  elN.classList.remove('err');elN.classList.add('ok');elN.disabled=true;
-  elS.classList.remove('err');elS.classList.add('ok');elS.disabled=true;
-  // 5. Injecter l'étape 2 directement dans le DOM
-  var zone2=document.getElementById('m2zone2');
-  var s='';
-  s+='<div class="step-box" style="margin-top:18px">';
-  s+='<div class="step-title">Étape finale — Calcul de la moyenne</div>';
-  s+='<div class="prompt">Divise la somme des produits par l\'effectif total :</div>';
-  s+='<div class="fl">';
-  s+='<span class="q">Moyenne</span>';
-  s+='<span class="s"> = </span>';
-  s+='<input class="ci ci-wide am" id="m2mS" inputmode="decimal" placeholder="Σ(x×n)">';
-  s+='<span class="s"> ÷ </span>';
-  s+='<input class="ci am" id="m2mN" inputmode="decimal" placeholder="N">';
-  s+='<span class="s"> = </span>';
-  s+='<input class="ci ci-wide am" id="m2m" inputmode="decimal" placeholder="?">';
-  s+='</div>';
-  s+='<div class="controls"><button class="btn btn-green" id="m2b2" onclick="chkM2b()">Valider la moyenne</button></div>';
-  s+='</div>';
-  zone2.innerHTML=s;
-  // 6. Focus et listeners
-  setTimeout(function(){
-    var mS=document.getElementById('m2mS');
-    if(mS)mS.focus();
-    zone2.scrollIntoView({behavior:'smooth',block:'nearest'});
-  },100);
-  addEnter(['m2mS','m2mN','m2m'],chkM2b);
-}
-
-function chkM2b(){
-  const q=cq;
-  var mS=document.getElementById('m2mS');
-  var mN=document.getElementById('m2mN');
-  var mM=document.getElementById('m2m');
-  if(!mS||!mN||!mM)return;
-  mS.classList.remove('err','ok');
-  mN.classList.remove('err','ok');
-  mM.classList.remove('err','ok');
-  var allOk=true;
-  if(eq(pN(mS.value),q.somme)){mS.classList.add('ok');}
-  else{mS.classList.add('err');allOk=false;}
-  if(eq(pN(mN.value),q.N)){mN.classList.add('ok');}
-  else{mN.classList.add('err');allOk=false;}
-  if(eq(pN(mM.value),q.mean)){mM.classList.add('ok');}
-  else{mM.classList.add('err');allOk=false;}
-  if(allOk){
-    mS.disabled=true;mN.disabled=true;mM.disabled=true;
-    document.getElementById('m2b2').disabled=true;
-    finish(true);
-  }
-}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   M3 — MÉDIANE (4ème)
-   Pas de mise en évidence des valeurs centrales
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* M3 — médiane (série non rangée : on range d'abord) */
+const CTX3=['Points marqués par chaque joueur de l\'équipe','Minutes jouées par chaque joueur','Rebonds pris par chaque joueuse','Nombre de tirs tentés par chaque joueur','Points marqués par l\'équipe à chaque match du tournoi','Âges des joueurs du club'];
 function genM3(){
-  const out=[];
-  const parities=sh(['odd','odd','odd','even','even','even']);
-  parities.forEach(par=>{
-    const nCount=par==='odd'?rv([5,7,9]):rv([4,6,8]);
-    const vals=Array.from({length:nCount},()=>ri(2,30)).sort((a,b)=>a-b);
-    let median,mid1,mid2,midRank1,midRank2;
-    if(par==='odd'){
-      median=vals[Math.floor(nCount/2)];
-      midRank1=Math.floor(nCount/2)+1;
-    } else {
-      midRank1=nCount/2;midRank2=nCount/2+1;
-      mid1=vals[nCount/2-1];mid2=vals[nCount/2];
-      median=(mid1+mid2)/2;
-    }
-    out.push({vals,nCount,par,median,mid1,mid2,midRank1,midRank2});
-  });
-  return out}
-
-function renderM3(q){
-  const Z=$('zone');
-  const isOdd=q.par==='odd';
-  // Show values WITHOUT any highlighting
-  let h=`<div class="vals-box">`;
-  h+=`<div style="font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--teal);margin-bottom:8px">Série triée par ordre croissant — <strong>${q.nCount} valeurs</strong></div>`;
-  h+=`<div class="vals">`;
-  q.vals.forEach((v,i)=>h+=`<div class="val-chip">${v}</div>`);
-  h+=`</div></div>`;
-
-  if(isOdd){
-    h+=`<div class="step-box"><div class="step-title">Médiane — n impair</div>`;
-    h+=`<div class="prompt">Il y a <span class="hl">${q.nCount} valeurs</span> (nombre impair).<br>La médiane est la valeur qui se trouve exactement au milieu.</div>`;
-    h+=`<div class="fl"><span class="s">Médiane =</span><input class="ci ci-wide am" id="m3m" inputmode="decimal" placeholder="?"></div>`;
-    h+=`<div class="controls"><button class="btn btn-green" id="m3b1" onclick="chkM3odd()">Valider</button></div></div>`;
-    Z.innerHTML=h;foc('m3m');addEnter(['m3m'],chkM3odd);
-  } else {
-    h+=`<div class="step-box"><div class="step-title">Médiane — n pair</div>`;
-    h+=`<div class="prompt">Il y a <span class="hl">${q.nCount} valeurs</span> (nombre pair).<br>La médiane est la <strong>moyenne des deux valeurs centrales</strong>.<br>Identifie d'abord ces deux valeurs :</div>`;
-    h+=`<div class="fl"><span class="s">1ʳᵉ valeur centrale :</span><input class="ci am" id="m3v1" inputmode="decimal" placeholder="?"></div>`;
-    h+=`<div class="fl"><span class="s">2ᵉ valeur centrale :</span><input class="ci am" id="m3v2" inputmode="decimal" placeholder="?"></div>`;
-    h+=`<div class="controls"><button class="btn btn-teal" id="m3b1" onclick="chkM3evenA()">Valider</button></div></div>`;
-    h+=`<div id="m3p2" style="display:none"><div class="step-box"><div class="step-title">Calcul de la médiane</div>`;
-    h+=`<div class="fl"><span class="q">Médiane</span><span class="s"> = (</span><input class="ci am" id="m3e1" inputmode="decimal" placeholder="v₁"><span class="s"> + </span><input class="ci am" id="m3e2" inputmode="decimal" placeholder="v₂"><span class="s">) ÷ 2 = </span><input class="ci ci-wide am" id="m3m" inputmode="decimal" placeholder="?"></div>`;
-    h+=`<div class="controls"><button class="btn btn-green" id="m3b2" onclick="chkM3evenB()">Valider</button></div></div></div>`;
-    Z.innerHTML=h;foc('m3v1');addEnter(['m3v1','m3v2'],chkM3evenA);
-  }
+  const par=sh(['odd','odd','odd','even','even','even']);const ctx=sh([...CTX3]);
+  return par.map((p,i)=>{const n=p==='odd'?rv([5,7,9]):rv([4,6,8]);let vals;
+    for(let k=0;k<200;k++){vals=Array.from({length:n},()=>ri(2,30));const s=[...vals].sort((a,b)=>a-b);
+      // la série donnée ne doit pas être déjà rangée, et son « milieu » brut doit différer de la médiane (sinon le piège ne se voit pas)
+      const med=p==='odd'?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;const raw=p==='odd'?vals[(n-1)/2]:(vals[n/2-1]+vals[n/2])/2;
+      if(vals.join()!==s.join()&&raw!==med)break;}
+    const s=[...vals].sort((a,b)=>a-b);
+    return p==='odd'?{t:'m3',ctx:ctx[i],vals,s,n,par:p,rank:(n+1)/2,med:s[(n-1)/2]}
+                    :{t:'m3',ctx:ctx[i],vals,s,n,par:p,r1:n/2,r2:n/2+1,a:s[n/2-1],b:s[n/2],med:(s[n/2-1]+s[n/2])/2};});
 }
-
-function chkM3odd(){
-  const q=cq;const inp=$('m3m');inp.classList.remove('err','ok');
-  if(eq(pN(inp.value),q.median)){setOk('m3m');$('m3b1').disabled=true;finish(true);}
-  else{inp.classList.add('err');setTimeout(()=>inp.classList.remove('err'),600);}
-}
-
-function chkM3evenA(){
-  const q=cq;['m3v1','m3v2'].forEach(id=>$(id).classList.remove('err','ok'));let ok=true;
-  if(eq(pN($('m3v1').value),q.mid1))setOk('m3v1');else{$('m3v1').classList.add('err');ok=false;}
-  if(eq(pN($('m3v2').value),q.mid2))setOk('m3v2');else{$('m3v2').classList.add('err');ok=false;}
-  if(ok){$('m3b1').disabled=true;$('m3p2').style.display='';foc('m3e1');addEnter(['m3e1','m3e2','m3m'],chkM3evenB);}
-}
-
-function chkM3evenB(){
-  const q=cq;['m3e1','m3e2','m3m'].forEach(id=>$(id).classList.remove('err','ok'));let ok=true;
-  if(eq(pN($('m3e1').value),q.mid1))setOk('m3e1');else{$('m3e1').classList.add('err');ok=false;}
-  if(eq(pN($('m3e2').value),q.mid2))setOk('m3e2');else{$('m3e2').classList.add('err');ok=false;}
-  if(eq(pN($('m3m').value),q.median))setOk('m3m');else{$('m3m').classList.add('err');ok=false;}
-  if(ok){$('m3b2').disabled=true;finish(true);}
-}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   M4 — ÉTENDUE (3ème)
-   Aucune mise en évidence des valeurs
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* M4 — étendue (dont séries décimales, comme dans le cours) ; calculs en centièmes exacts */
 const CTX4=[
-  {ctx:'températures relevées en °C',unit:'°C'},
-  {ctx:'notes obtenues par les élèves',unit:''},
-  {ctx:'durées en minutes',unit:'min'},
-  {ctx:'distances en km',unit:'km'},
-  {ctx:'points marqués par équipe',unit:'pts'},
-  {ctx:'revenus mensuels en euros',unit:'€'},
+  {t:'Points marqués par l\'équipe lors des derniers matchs',u:'pts',gen:()=>ri(45,98),dec:0},
+  {t:'Tailles des joueurs (en m)',u:'m',gen:()=>ri(176,212)/100,dec:2},
+  {t:'Temps de jeu des remplaçants (en min)',u:'min',gen:()=>ri(15,240)/10,dec:1},
+  {t:'Spectateurs aux matchs à domicile',u:'',gen:()=>ri(180,950),dec:0},
+  {t:'Vitesses de sprint mesurées à l\'entraînement (en km/h)',u:'km/h',gen:()=>ri(182,286)/10,dec:1},
+  {t:'Lancers francs réussis sur la saison par chaque joueur',u:'',gen:()=>ri(12,95),dec:0},
 ];
 function genM4(){
-  const out=[];
-  for(let i=0;i<6;i++){
-    const ctx=CTX4[i%CTX4.length];
-    const n=ri(5,9);
-    const vals=Array.from({length:n},()=>ri(3,80));
-    // Ensure unique max and min (no ties)
-    const max=Math.max(...vals),min=Math.min(...vals),etendue=max-min;
-    out.push({vals,max,min,etendue,ctx});
-  }
-  return out}
-
-function renderM4(q){
-  const Z=$('zone');
-  let h=`<div class="wp">Voici une série de <span class="hl">${q.ctx.ctx}</span> :</div>`;
-  // No highlighting at all — all chips identical
-  h+=`<div class="vals-box"><div class="vals">`;
-  q.vals.forEach(v=>h+=`<div class="val-chip">${v}</div>`);
-  h+=`</div></div>`;
-  h+=`<div class="step-box"><div class="step-title">Calcul de l'étendue</div>`;
-  h+=`<div class="prompt">Repère la valeur la plus grande et la plus petite dans la série :</div>`;
-  h+=`<div class="fl"><span class="s">Maximum =</span><input class="ci ci-wide am" id="m4max" inputmode="decimal" placeholder="?"><span class="u">${q.ctx.unit}</span></div>`;
-  h+=`<div class="fl"><span class="s">Minimum =</span><input class="ci ci-wide am" id="m4min" inputmode="decimal" placeholder="?"><span class="u">${q.ctx.unit}</span></div>`;
-  h+=`<div class="controls"><button class="btn btn-teal" id="m4b1" onclick="chkM4a()">Valider</button></div></div>`;
-  h+=`<div id="m4p2" style="display:none"><div class="step-box"><div class="step-title">Calcul du résultat</div>`;
-  h+=`<div class="prompt">Maintenant calcule l'étendue :</div>`;
-  h+=`<div class="fl"><span class="q">Étendue</span><span class="s"> = </span><input class="ci am" id="m4e1" inputmode="decimal" placeholder="max"><span class="s"> − </span><input class="ci am" id="m4e2" inputmode="decimal" placeholder="min"><span class="s"> = </span><input class="ci ci-wide am" id="m4r" inputmode="decimal" placeholder="?"><span class="u">${q.ctx.unit}</span></div>`;
-  h+=`<div class="controls"><button class="btn btn-green" id="m4b2" onclick="chkM4b()">Valider</button></div></div></div>`;
-  Z.innerHTML=h;foc('m4max');addEnter(['m4max','m4min'],chkM4a);
+  return sh([...CTX4]).map(c=>{const n=ri(6,8);let vals;
+    for(let k=0;k<100;k++){vals=Array.from({length:n},c.gen);const mx=Math.max(...vals),mn=Math.min(...vals);if(vals.filter(v=>v===mx).length===1&&vals.filter(v=>v===mn).length===1)break;}
+    const max=Math.max(...vals),min=Math.min(...vals);return {t:'m4',ctx:c,vals,max,min,e:Math.round((max-min)*100)/100};});
 }
-
-function chkM4a(){
-  const q=cq;['m4max','m4min'].forEach(id=>$(id).classList.remove('err','ok'));let ok=true;
-  if(eq(pN($('m4max').value),q.max))setOk('m4max');else{$('m4max').classList.add('err');ok=false;}
-  if(eq(pN($('m4min').value),q.min))setOk('m4min');else{$('m4min').classList.add('err');ok=false;}
-  if(ok){$('m4b1').disabled=true;$('m4p2').style.display='';foc('m4e1');addEnter(['m4e1','m4e2','m4r'],chkM4b);}
-}
-
-function chkM4b(){
-  const q=cq;['m4e1','m4e2','m4r'].forEach(id=>$(id).classList.remove('err','ok'));let ok=true;
-  if(eq(pN($('m4e1').value),q.max))setOk('m4e1');else{$('m4e1').classList.add('err');ok=false;}
-  if(eq(pN($('m4e2').value),q.min))setOk('m4e2');else{$('m4e2').classList.add('err');ok=false;}
-  if(eq(pN($('m4r').value),q.etendue))setOk('m4r');else{$('m4r').classList.add('err');ok=false;}
-  if(ok){$('m4b2').disabled=true;finish(true);}
-}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   M5 — DIAGRAMMES (sans formules)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-const COLORS5=['#0f766e','#7c3aed','#c2410c','#0369a1','#16a34a','#d97706'];
-const LABELS_PIE=[
-  {theme:'Sport préféré',cats:['Football','Basketball','Tennis','Natation','Cyclisme']},
-  {theme:'Moyen de transport',cats:['Voiture','Vélo','Bus','Marche','Train']},
-  {theme:'Matière préférée',cats:['Maths','Français','Histoire','SVT','Anglais']},
-  {theme:'Fruit préféré',cats:['Pomme','Banane','Fraise','Orange','Poire']},
+/* M5 — diagrammes circulaires et en bâtons */
+const PIE=[
+  {t:'Répartition des points marqués par l\'équipe sur la saison',cats:['Paniers à 2 pts','Paniers à 3 pts','Lancers francs','Contre-attaques']},
+  {t:'Sport préféré des élèves de 3e du collège',cats:['Basket','Football','Handball','Rugby']},
+  {t:'Origine des spectateurs du match',cats:['Ville','Agglomération','Département','Autres']},
 ];
-const LABELS_HIST=[
-  {theme:'Âges des participants (ans)',cats:['[10 ; 12[','[12 ; 14[','[14 ; 16[','[16 ; 18[','[18 ; 20[']},
-  {theme:'Notes obtenues',cats:['[0 ; 4[','[4 ; 8[','[8 ; 12[','[12 ; 16[','[16 ; 20]']},
-  {theme:'Durées (en minutes)',cats:['[0 ; 5[','[5 ; 10[','[10 ; 15[','[15 ; 20[','[20 ; 25[']},
-  {theme:'Distances (en km)',cats:['[0 ; 10[','[10 ; 20[','[20 ; 30[','[30 ; 40[','[40 ; 50[']},
+const BARS=[
+  {t:'Paniers marqués par joueur lors de la finale',x:'Joueurs',cats:()=>sh([...PLAYERS]).slice(0,5),unit:'paniers'},
+  {t:'Nombre de licenciés du club par catégorie',x:'Catégories',cats:()=>['U11','U13','U15','U17','Seniors'],unit:'licenciés'},
+  {t:'Rebonds pris par l\'équipe à chaque quart-temps (deux matchs cumulés)',x:'Quart-temps',cats:()=>['QT1','QT2','QT3','QT4','Prol.'],unit:'rebonds'},
 ];
-
+const PCOL=['#e8641b','#2f6db5','#1d9a6c','#a347c4'];
 function genM5(){
-  const out=[];
-  for(let i=0;i<6;i++){
-    if(i<3){
-      const tpl=rv(LABELS_PIE);
-      const nCats=ri(3,4);
-      const cats=sh([...tpl.cats]).slice(0,nCats);
-      let percs,tries=0;
-      do{
-        const raw=cats.map(()=>ri(10,40));
-        const tot=raw.reduce((a,b)=>a+b,0);
-        percs=raw.map(v=>Math.round(v/tot*100));
-        const diff=100-percs.reduce((a,b)=>a+b,0);
-        percs[0]+=diff;tries++;
-      }while((percs.some(p=>p<8||p>55))&&tries<30);
-      const N=ri(3,8)*50;
-      const effectifs=percs.map(p=>Math.round(p*N/100));
-      const qIdx=ri(0,nCats-1);
-      out.push({type:'pie',theme:tpl.theme,cats,percs,N,effectifs,qIdx,asked:rv(['pct','eff'])});
-    } else {
-      const tpl=rv(LABELS_HIST);
-      const effectifs=Array.from({length:5},()=>ri(2,20));
-      const N=effectifs.reduce((a,b)=>a+b,0);
-      const qIdx=ri(0,4);
-      const qType=rv(['eff','total','modal']);
-      out.push({type:'hist',theme:tpl.theme,cats:tpl.cats,effectifs,N,qIdx,qType});
-    }
-  }
-  return sh(out);}
-
-function drawPie(canvasId,percs,colors){
-  const canvas=$(canvasId);if(!canvas)return;
-  const ctx=canvas.getContext('2d');
-  const W=canvas.width,H=canvas.height,cx=W/2,cy=H/2,r=Math.min(W,H)/2-8;
-  ctx.clearRect(0,0,W,H);
-  let angle=-Math.PI/2;
-  percs.forEach((p,i)=>{
-    const slice=p/100*2*Math.PI;
-    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,angle,angle+slice);ctx.closePath();
-    ctx.fillStyle=colors[i];ctx.fill();
-    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
-    if(p>=10){const mid=angle+slice/2;
-      const lx=cx+Math.cos(mid)*r*0.62,ly=cy+Math.sin(mid)*r*0.62;
-      ctx.fillStyle='#fff';ctx.font='bold 13px DM Sans,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(p+'%',lx,ly);}
-    angle+=slice;
-  });}
-
-function drawHist(canvasId,effectifs,labels,colors){
-  const canvas=$(canvasId);if(!canvas)return;
-  const ctx=canvas.getContext('2d');
-  const W=canvas.width,H=canvas.height;
-  const pad={l:36,r:10,t:12,b:52};
-  const maxE=Math.max(...effectifs);
-  const bw=(W-pad.l-pad.r)/effectifs.length;
-  ctx.clearRect(0,0,W,H);
-  effectifs.forEach((e,i)=>{
-    const x=pad.l+i*bw,barH=e/maxE*(H-pad.t-pad.b);
-    const y=H-pad.b-barH;
-    ctx.fillStyle=colors[i%colors.length];
-    ctx.fillRect(x+2,y,bw-4,barH);
-    ctx.fillStyle='#1a2e2b';ctx.font='bold 12px DM Sans,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
-    ctx.fillText(e,x+bw/2,y-2);
-    ctx.fillStyle='#5a7470';ctx.font='10px DM Sans,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
-    ctx.fillText(labels[i],x+bw/2,H-pad.b+5);
-  });
-  ctx.strokeStyle='#d4e8e4';ctx.lineWidth=1;
-  for(let v=0;v<=maxE;v+=Math.ceil(maxE/5)){
-    const y=H-pad.b-v/maxE*(H-pad.t-pad.b);
-    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
-    ctx.fillStyle='#5a7470';ctx.font='11px DM Sans,sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
-    ctx.fillText(v,pad.l-4,y);
-  }
-  ctx.strokeStyle='#0f766e';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();}
-
-function renderM5(q){
-  const Z=$('zone');
-  if(q.type==='pie')renderPie(q,Z);
-  else renderHist(q,Z);
+  const out=[];const pk=sh(['pct','eff','eff']);
+  for(let i=0;i<3;i++){const tpl=PIE[i];const n=ri(3,4);const cats=tpl.cats.slice(0,n);let pc;
+    for(let k=0;k<200;k++){pc=cats.map(()=>ri(2,9)*5);const d=100-sum(pc);pc[n-1]+=d;if(pc[n-1]>=10&&pc[n-1]<=50)break;}
+    if(sum(pc)!==100||pc.some(p=>p<5))pc=n===3?[50,30,20]:[40,25,20,15];
+    const N=ri(2,8)*100,k=ri(0,n-1);out.push({t:'m5',kind:'pie',ask:pk[i],tpl,cats,pc,N,k,eff:N*pc[k]/100});}
+  const qt=sh(['eff','total','max']);
+  for(let i=0;i<3;i++){const tpl=BARS[i];const cats=tpl.cats();let e;
+    for(let k=0;k<100;k++){e=cats.map(()=>ri(1,18));const mx=Math.max(...e);if(e.filter(x=>x===mx).length===1)break;}
+    out.push({t:'m5',kind:'bar',ask:qt[i],tpl,cats,e,k:ri(0,4),N:sum(e)});}
+  return sh(out);
 }
 
-function renderPie(q,Z){
-  let h=`<div class="wp"><span class="hl">${q.theme}</span> — Lis le diagramme circulaire ci-dessous.</div>`;
-  h+=`<div class="diag-wrap">`;
-  h+=`<canvas id="m5cvs" width="200" height="200" style="flex-shrink:0"></canvas>`;
-  h+=`<div class="legend">`;
-  q.cats.forEach((c,i)=>h+=`<div class="leg-item"><div class="leg-dot" style="background:${COLORS5[i]}"></div><span>${c} — <strong>${q.percs[i]}%</strong></span></div>`);
-  h+=`</div></div>`;
-  const cat=q.cats[q.qIdx],pct=q.percs[q.qIdx],eff=q.effectifs[q.qIdx];
-  h+=`<div class="step-box"><div class="step-title">Question</div>`;
-  if(q.asked==='pct'){
-    h+=`<div class="prompt">Quel est le pourcentage de la catégorie <span class="hl">${cat}</span> ?</div>`;
-    h+=`<div class="fl"><span class="s">${cat} →</span><input class="ci ci-wide am" id="m5a" inputmode="decimal" placeholder="?"><span class="u">%</span></div>`;
-    h+=`<div class="controls"><button class="btn btn-teal" id="m5b1" onclick="chkM5(${pct})">Valider</button></div></div>`;
-    Z.innerHTML=h;
-    requestAnimationFrame(()=>drawPie('m5cvs',q.percs,COLORS5));
-    foc('m5a');addEnter(['m5a'],()=>chkM5(pct));
-  } else {
-    h+=`<div class="prompt">L'effectif total est <span class="hl">N = ${q.N}</span>.<br>Combien y a-t-il de personnes dans la catégorie <span class="hl">${cat}</span> ?<br><span style="font-size:.85em;color:var(--text-light)">Rappel : effectif = pourcentage × total ÷ 100</span></div>`;
-    h+=`<div class="fl"><span class="s">Effectif de ${cat} =</span><input class="ci ci-wide am" id="m5a" inputmode="decimal" placeholder="?"></div>`;
-    h+=`<div class="controls"><button class="btn btn-teal" id="m5b1" onclick="chkM5(${eff})">Valider</button></div></div>`;
-    Z.innerHTML=h;
-    requestAnimationFrame(()=>drawPie('m5cvs',q.percs,COLORS5));
-    foc('m5a');addEnter(['m5a'],()=>chkM5(eff));
-  }
+const MODES=[
+  {id:'m1',per:'1',name:'Moyenne',desc:'Additionner puis diviser par le nombre de valeurs',gen:genM1},
+  {id:'m2',per:'2',name:'Moyenne pondérée',desc:'Tableau valeur × effectif, puis Σ ÷ effectif total',gen:genM2},
+  {id:'m3',per:'3',name:'Médiane',desc:'Ranger la série, puis trouver le milieu',gen:genM3},
+  {id:'m4',per:'4',name:'Étendue',desc:'Plus grande valeur − plus petite valeur',gen:genM4},
+  {id:'m5',per:'P',name:'Diagrammes',desc:'Lire un diagramme circulaire ou en bâtons',gen:genM5},
+];
+function renderHome(){
+  const rec=getRec();let tot=0;
+  $('#periods').innerHTML=MODES.map((m,i)=>{const r=rec[m.id];if(r!=null)tot+=r*2;
+    return `<button class="prow" data-i="${i}"><span class="per">${m.per==='P'?'PR':'Q'+m.per}</span><span><h2>${m.name}</h2><p>${m.desc}</p></span><span class="rec ${r==null?'none':''}">${r==null?'-- / 6':`${r} / 6`}</span></button>`;}).join('');
+  $('#homePts').textContent=String(tot).padStart(2,'0');
+  document.querySelectorAll('.prow').forEach(b=>b.onclick=()=>start(+b.dataset.i));
 }
 
-function renderHist(q,Z){
-  let h=`<div class="wp"><span class="hl">${q.theme}</span> — Lis l'histogramme ci-dessous.</div>`;
-  h+=`<div style="text-align:center;margin:10px 0"><canvas id="m5cvs" width="360" height="220" style="max-width:100%;height:auto"></canvas></div>`;
-  let ansVal,questionHtml;
-  if(q.qType==='eff'){
-    const cat=q.cats[q.qIdx];ansVal=q.effectifs[q.qIdx];
-    questionHtml=`<div class="prompt">Quel est l'effectif de la classe <span class="hl">${cat}</span> ?</div>
-    <div class="fl"><span class="s">Effectif de ${cat} =</span><input class="ci ci-wide am" id="m5a" inputmode="decimal" placeholder="?"></div>`;
-  } else if(q.qType==='total'){
-    ansVal=q.N;
-    questionHtml=`<div class="prompt">Quel est l'<span class="hl">effectif total</span> de cette série ?<br><span style="font-size:.85em;color:var(--text-light)">Additionne les effectifs de toutes les classes.</span></div>
-    <div class="fl"><span class="s">N =</span><input class="ci ci-wide am" id="m5a" inputmode="decimal" placeholder="?"></div>`;
-  } else {
-    const maxEff=Math.max(...q.effectifs);const idxModal=q.effectifs.indexOf(maxEff);ansVal=maxEff;
-    questionHtml=`<div class="prompt">Quelle est la classe ayant l'<span class="hl">effectif le plus élevé</span> ?<br><span style="font-size:.85em;color:var(--text-light)">Tape son effectif.</span></div>
-    <div class="fl"><span class="s">Effectif max =</span><input class="ci ci-wide am" id="m5a" inputmode="decimal" placeholder="?"></div>`;
+/* ---------- Déroulé ---------- */
+let mi=0,qs=[],qi=0,score=0,log=[],cq=null,done=false,st={};
+function show(id){['home','play','results'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#backBtn').classList.toggle('hidden',id==='home');window.scrollTo({top:0,behavior:'auto'});}
+$('#backBtn').onclick=()=>{renderHome();show('home');};
+function start(i){mi=i;qs=MODES[i].gen();qi=0;score=0;log=[];$('#pTitle').textContent=(MODES[i].per==='P'?'Prolongation':'Période '+MODES[i].per)+' — '+MODES[i].name;show('play');load();}
+function shots(){$('#shots').innerHTML=qs.map((_,i)=>{const l=log[i];return `<span class="shot ${l?(l.ok?'ok':'retry'):i===qi?'cur':''}">${l?(l.ok?'✓':l.err):i+1}</span>`;}).join('');}
+const RAP={
+  m1:'Moyenne = (somme des valeurs) ÷ (nombre de valeurs). Exemple : (12 + 15 + 7 + 10) ÷ 4 = 44 ÷ 4 = 11.',
+  m2:'On multiplie chaque valeur par son effectif, on additionne, puis on divise par l\'effectif total (et surtout pas par le nombre de valeurs).',
+  m3:'On range d\'abord la série dans l\'ordre croissant. Impair : valeur du milieu. Pair : moyenne des deux valeurs centrales.',
+  m4:'Étendue = plus grande valeur − plus petite valeur.',
+  m5:'Bâtons : on lit la hauteur sur l\'axe vertical gradué. Circulaire : effectif = effectif total × pourcentage ÷ 100 ; les pourcentages font 100 % en tout.',
+};
+const inp=(id,cls='')=>`<input class="num ${cls}" id="${id}" inputmode="decimal" autocomplete="off">`;
+function load(){
+  cq=qs[qi];done=false;st={step:1};cq.err=0;cq.errs=[];
+  $('#fb').innerHTML='';$('#fb').className='';$('#okBtn').classList.remove('hidden');$('#nextBtn').classList.add('hidden');
+  $('#nextBtn').textContent=qi===qs.length-1?'Voir le bilan →':'Question suivante →';
+  shots();
+  const q=cq;let h=`<span class="qtag">Question ${qi+1} / ${qs.length}</span><details class="rap"><summary>💡 Rappel</summary><div>${RAP[q.t]}</div></details>`;
+  h+=({m1:htmlM1,m2:htmlM2,m3:htmlM3,m4:htmlM4,m5:htmlM5})[q.t](q);
+  $('#zone').innerHTML=h;
+  ({m1:bindM1,m2:bindM2,m3:bindM3,m4:bindM4,m5:bindM5})[q.t](q);
+  $('#okBtn').textContent='✔ Valider';
+}
+$('#zone').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#okBtn').click();}});
+function chips(vals,fmt){return `<div class="vals" id="vals">${vals.map((v,i)=>`<button class="vchip" data-i="${i}">${fmt?fmt(v):v}</button>`).join('')}</div>`;}
+function fbSet(cls,head,why){const f=$('#fb');f.className='fb '+cls;f.innerHTML=`<h4>${head}</h4>${why?`<div class="why">${why}</div>`:''}`;}
+function miss(msg,summary){cq.err++;cq.errs.push(summary||msg);fbSet('ko','✗ Pas encore — corrige et revalide.',msg);shots();}
+function mark(id,ok){const e=$('#'+id);if(!e)return;e.classList.remove('ok','ko');e.classList.add(ok?'ok':'ko');if(ok)e.disabled=true;}
+function val(id){return pNum($('#'+id).value);}
+function bad(el){if(!el)return;el.classList.remove('bad');void el.offsetWidth;el.classList.add('bad');}
+
+/* ----- M1 ----- */
+function htmlM1(q){
+  return `<div class="stmt">${q.ctx.t} :</div>${chips(q.vals)}<div class="tip">👆 Touche chaque valeur pour l'ajouter dans la somme (touche une case pour l'enlever).</div>
+  <div class="step"><h3>Étape 1 — La somme</h3><div class="expr" id="expr"></div></div>
+  <div class="step hidden" id="s2"><h3>Étape 2 — On divise par le nombre de valeurs</h3><div class="expr">Moyenne = <span id="sRe"></span> ÷ ${q.n} = ${inp('mM')} ${q.ctx.u}</div></div>`;
+}
+function bindM1(q){
+  st.order=[];
+  const draw=()=>{let h='(';q.vals.forEach((_,k)=>{if(k)h+=' + ';const i=st.order[k];h+=i==null?`<span class="slot">?</span>`:`<span class="slot f" data-k="${k}">${q.vals[i]}</span>`;});
+    h+=`) ÷ ${q.n} = ${inp('mS')} ÷ ${q.n}`;const old=$('#mS')?$('#mS').value:'';$('#expr').innerHTML=h;$('#mS').value=old;
+    document.querySelectorAll('#vals .vchip').forEach(c=>c.classList.toggle('used',st.order.includes(+c.dataset.i)));};
+  draw();
+  $('#vals').onclick=e=>{const c=e.target.closest('.vchip');if(!c||st.step>1)return;if(st.order.length<q.n)st.order.push(+c.dataset.i);draw();};
+  $('#expr').onclick=e=>{const s=e.target.closest('.slot.f');if(!s||st.step>1)return;st.order.splice(+s.dataset.k,1);draw();};
+  st.check=()=>{
+    if(st.step===1){
+      if(st.order.length<q.n){fbSet('info','Il manque des valeurs','Ajoute <strong>toutes</strong> les valeurs de la série dans la somme.');return;}
+      const S=val('mS');if(S===null){fbSet('info','Écris le résultat de la somme.','');return;}
+      if(!same(S,q.S)){mark('mS',false);miss(`La somme n'est pas ${fm(S)}. Refais l'addition (tu peux utiliser la calculatrice 🧮) : ${q.vals.join(' + ')}.`,`somme ${fm(S)} au lieu de ${q.S}`);return;}
+      mark('mS',true);st.step=2;$('#s2').classList.remove('hidden');$('#sRe').textContent=q.S;fbSet('ok','✓ Somme juste : '+q.S,'Il reste à diviser par le nombre de valeurs.');$('#mM').focus({preventScroll:true});return;}
+    const m=val('mM');if(m===null){fbSet('info','Écris la moyenne.','');return;}
+    if(!same(m,q.m)){mark('mM',false);let d=`${q.S} ÷ ${q.n} ne donne pas ${fm(m)}.`;
+      if(same(m,q.S/(q.n-1))||same(m,q.S/(q.n+1)))d='Compte bien le nombre de valeurs : il y en a '+q.n+'.';
+      miss(d,`moyenne ${fm(m)} au lieu de ${fm(q.m)}`);return;}
+    mark('mM',true);
+    win(`(${q.vals.join(' + ')}) ÷ ${q.n} = ${q.S} ÷ ${q.n} = ${fm(q.m)}. La moyenne est ${fm(q.m)}${q.ctx.u?' '+q.ctx.u:''}.`,`Moyenne de ${q.vals.join(' ; ')}`);
+  };
+}
+/* ----- M2 ----- */
+function htmlM2(q){
+  const c=q.ctx;
+  let t=`<table class="st"><tr><th>${c.v}</th>${q.vals.map(v=>`<td>${v}</td>`).join('')}<td class="tot">Total</td></tr>`;
+  t+=`<tr><th>${c.e}</th>${q.eff.map(v=>`<td>${v}</td>`).join('')}<td class="inp">${inp('tN')}</td></tr>`;
+  t+=`<tr><th>${c.v.split(' ')[0]} × ${c.e.toLowerCase().split(' ')[0]}</th>${q.vals.map((_,i)=>`<td class="inp">${inp('tP'+i)}</td>`).join('')}<td class="inp">${inp('tS')}</td></tr></table>`;
+  return `<div class="stmt">${c.t} Complète le tableau, puis calcule ${c.ask}.</div><div class="twrap">${t}</div>
+  <div class="tip">Dernière ligne : chaque valeur × son ${c.e.toLowerCase()}. Colonne Total : ${c.tot.toLowerCase()} et somme des produits.</div>
+  <div class="step hidden" id="s2"><h3>Étape 2 — La moyenne pondérée</h3><div class="expr">Moyenne = <span id="sRe"></span> ÷ <span id="nRe"></span> = ${inp('mM')}</div><div class="tip">Si la division ne tombe pas juste, arrondis au centième.</div></div>`;
+}
+function bindM2(q){
+  st.check=()=>{
+    if(st.step===1){
+      const ids=[...q.vals.map((_,i)=>'tP'+i),'tN','tS'];if(ids.some(id=>val(id)===null&&!$('#'+id).disabled)){fbSet('info','Remplis toutes les cases du tableau.','');return;}
+      let wrong=[];q.vals.forEach((v,i)=>{if($('#tP'+i).disabled)return;const ok=same(val('tP'+i),q.P[i]);mark('tP'+i,ok);if(!ok)wrong.push(`${v} × ${q.eff[i]} = ${'?'}`);});
+      const nOk=$('#tN').disabled||same(val('tN'),q.N);if(!$('#tN').disabled)mark('tN',nOk);
+      const sOk=$('#tS').disabled||same(val('tS'),q.S);if(!$('#tS').disabled)mark('tS',sOk);
+      if(wrong.length||!nOk||!sOk){let m=[];if(wrong.length)m.push(`${wrong.length} produit${wrong.length>1?'s':''} faux : multiplie la valeur par son ${q.ctx.e.toLowerCase()}.`);
+        if(!nOk){m.push(same(val('tN'),q.vals.length)?`${q.ctx.tot} : on additionne les ${q.ctx.e.toLowerCase()}s, on ne compte pas les colonnes.`:`${q.ctx.tot} : additionne la ligne « ${q.ctx.e} ».`);}
+        if(!sOk)m.push('Somme des produits : additionne toute la dernière ligne.');
+        miss(m.join('<br>'),'tableau de la moyenne pondérée');return;}
+      st.step=2;$('#s2').classList.remove('hidden');$('#sRe').textContent=q.S;$('#nRe').textContent=q.N;fbSet('ok','✓ Tableau juste !','Il reste à diviser la somme des produits par '+q.ctx.tot.toLowerCase()+'.');$('#mM').focus({preventScroll:true});return;}
+    const m=val('mM');if(m===null){fbSet('info','Écris la moyenne.','');return;}
+    if(!same(r2(m),r2(q.m))){mark('mM',false);let d=`${q.S} ÷ ${q.N} ne donne pas ${fm(m)}.`;
+      if(same(r2(m),r2(q.S/q.vals.length)))d=`Tu as divisé par le nombre de valeurs (${q.vals.length}). On divise par ${q.ctx.tot.toLowerCase()} : ${q.N}.`;
+      else if(same(r2(m),r2(sum(q.vals)/q.vals.length)))d='Tu as fait la moyenne simple des valeurs, sans tenir compte des effectifs.';
+      miss(d,`moyenne pondérée ${fm(m)} au lieu de ${fm(q.m)}`);return;}
+    mark('mM',true);
+    win(`${q.vals.map((v,i)=>v+'×'+q.eff[i]).join(' + ')} = ${q.P.join(' + ')} = ${q.S}.<br>${q.ctx.tot} : ${q.eff.join(' + ')} = ${q.N}.<br>Moyenne pondérée : ${q.S} ÷ ${q.N} = ${fm(q.m)}.`,q.ctx.t);
+  };
+}
+/* ----- M3 ----- */
+function htmlM3(q){
+  return `<div class="stmt">${q.ctx} : <span class="hl">${q.n} valeurs</span>.</div>${chips(q.vals)}
+  <div class="step"><h3>Étape 1 — On range dans l'ordre croissant</h3><div class="tip" style="margin:0 0 4px">👆 Touche les valeurs de la plus petite à la plus grande.</div><div class="sorted" id="sorted"></div></div>
+  <div class="step hidden" id="s2"><h3>Étape 2 — La médiane (${q.n} valeurs : nombre ${q.par==='odd'?'impair':'pair'})</h3>
+  ${q.par==='odd'?`<div class="tip" style="margin:0">La valeur du milieu est la ${q.rank}<sup>e</sup> de la série rangée.</div><div class="expr">Médiane = ${inp('mM')}</div>`
+  :`<div class="tip" style="margin:0">Les valeurs centrales sont la ${q.r1}<sup>e</sup> et la ${q.r2}<sup>e</sup> de la série rangée.</div><div class="expr"><span>Médiane = (</span>${inp('mA','s')}<span>+</span>${inp('mB','s')}<span>) ÷ 2 =</span>${inp('mM')}</div>`}</div>`;
+}
+function bindM3(q){
+  st.order=[];
+  const draw=()=>{$('#sorted').innerHTML=q.s.map((_,k)=>{const i=st.order[k];return (k?'<span class="sep">≤</span>':'')+(i==null?'<span class="slot">?</span>':`<span class="slot f ${st.step>1&&(q.par==='odd'?k===q.rank-1:(k===q.r1-1||k===q.r2-1))?'mid':''}">${q.vals[i]}</span>`);}).join('');
+    document.querySelectorAll('#vals .vchip').forEach(c=>c.classList.toggle('used',st.order.includes(+c.dataset.i)));};
+  draw();
+  $('#vals').onclick=e=>{const c=e.target.closest('.vchip');if(!c||st.step>1)return;const i=+c.dataset.i;const rest=q.vals.filter((_,j)=>!st.order.includes(j));
+    if(q.vals[i]!==Math.min(...rest)){bad(c);if(!st.sortErr){st.sortErr=1;cq.err++;cq.errs.push('rangement de la série');shots();}
+      fbSet('ko','✗ Ce n\'est pas la plus petite valeur restante.','Cherche la plus petite des valeurs pas encore rangées.');return;}
+    st.order.push(i);$('#fb').innerHTML='';$('#fb').className='';draw();
+    if(st.order.length===q.n){st.step=2;draw();$('#s2').classList.remove('hidden');fbSet('ok','✓ Série rangée !',`Il y a ${q.n} valeurs.`);const f=$('#s2 input');f.focus({preventScroll:true});}};
+  st.check=()=>{
+    if(st.step===1){fbSet('info','Range d\'abord toute la série','Touche les valeurs dans l\'ordre croissant.');return;}
+    const m=val('mM');
+    if(q.par==='even'){const a=val('mA'),b=val('mB');if(a===null||b===null||m===null){fbSet('info','Remplis les trois cases.','');return;}
+      const abOk=(same(a,q.a)&&same(b,q.b))||(same(a,q.b)&&same(b,q.a));mark('mA',abOk);mark('mB',abOk);const mOk=same(m,q.med);mark('mM',mOk);
+      if(!abOk||!mOk){let d=!abOk?`Les deux valeurs centrales sont la ${q.r1}<sup>e</sup> et la ${q.r2}<sup>e</sup> de la série rangée.`:`(${q.a} + ${q.b}) ÷ 2 ne donne pas ${fm(m)}.`;
+        if(!abOk&&same(m,r2(sum(q.vals)/q.n)))d='Tu as calculé la moyenne de toute la série : la médiane n\'utilise que les deux valeurs centrales.';
+        miss(d,`médiane ${fm(m)} au lieu de ${fm(q.med)}`);return;}
+      win(`Série rangée : ${q.s.join(' ; ')}.<br>${q.n} valeurs (pair) : les valeurs centrales sont ${q.a} et ${q.b}.<br>Médiane = (${q.a} + ${q.b}) ÷ 2 = ${fm(q.med)}.`,`médiane de ${q.vals.join(' ; ')}`);
+    }else{if(m===null){fbSet('info','Écris la médiane.','');return;}
+      if(!same(m,q.med)){mark('mM',false);let d=`La valeur du milieu est la ${q.rank}<sup>e</sup> de la série <strong>rangée</strong>.`;
+        if(same(m,q.vals[(q.n-1)/2]))d='Tu as pris le milieu de la série non rangée : il faut prendre celui de la série rangée.';
+        miss(d,`médiane ${fm(m)} au lieu de ${q.med}`);return;}
+      mark('mM',true);win(`Série rangée : ${q.s.join(' ; ')}.<br>${q.n} valeurs (impair) : la valeur du milieu est la ${q.rank}<sup>e</sup>.<br>Médiane = ${q.med}.`,`médiane de ${q.vals.join(' ; ')}`);}
+  };
+}
+/* ----- M4 ----- */
+function htmlM4(q){
+  return `<div class="stmt">${q.ctx.t} :</div>${chips(q.vals,fm)}
+  <div class="step"><h3>Étape 1 — Les valeurs extrêmes</h3><div class="tip" id="m4tip" style="margin:0">👆 Touche la <strong>plus grande</strong> valeur.</div>
+  <div class="expr">Plus grande : <span class="slot" id="sMax">?</span> &nbsp; Plus petite : <span class="slot" id="sMin">?</span></div></div>
+  <div class="step hidden" id="s2"><h3>Étape 2 — L'étendue</h3><div class="expr">Étendue = ${fm(q.max)} − ${fm(q.min)} = ${inp('mE')} ${q.ctx.u}</div></div>`;
+}
+function bindM4(q){
+  $('#vals').onclick=e=>{const c=e.target.closest('.vchip');if(!c||st.step>1)return;const v=q.vals[+c.dataset.i];
+    const want=st.got==null?'max':'min';const target=want==='max'?q.max:q.min;
+    if(v!==target){bad(c);cq.err++;cq.errs.push(`repérage du ${want==='max'?'maximum':'minimum'}`);shots();
+      fbSet('ko',`✗ ${fm(v)} n'est pas la plus ${want==='max'?'grande':'petite'} valeur.`,q.ctx.dec?'Compare d\'abord les parties entières, puis les chiffres après la virgule.':'Compare toutes les valeurs de la série.');return;}
+    c.classList.add('pick');$('#fb').innerHTML='';$('#fb').className='';
+    if(want==='max'){st.got=1;$('#sMax').textContent=fm(v);$('#sMax').classList.add('f');$('#m4tip').innerHTML='👆 Touche maintenant la <strong>plus petite</strong> valeur.';}
+    else{$('#sMin').textContent=fm(v);$('#sMin').classList.add('f');st.step=2;$('#s2').classList.remove('hidden');$('#m4tip').textContent='✓ Valeurs extrêmes repérées.';$('#mE').focus({preventScroll:true});}};
+  st.check=()=>{
+    if(st.step===1){fbSet('info','Repère d\'abord la plus grande et la plus petite valeur.','');return;}
+    const e=val('mE');if(e===null){fbSet('info','Écris l\'étendue.','');return;}
+    if(!same(e,q.e)){mark('mE',false);let d=`${fm(q.max)} − ${fm(q.min)} ne donne pas ${fm(e)}.`+(q.ctx.dec?' Attention aux chiffres après la virgule : pose la soustraction ou utilise la calculatrice 🧮.':'');
+      if(same(e,r2(q.max+q.min)))d='L\'étendue est une <strong>différence</strong> : plus grande − plus petite.';
+      miss(d,`étendue ${fm(e)} au lieu de ${fm(q.e)}`);return;}
+    mark('mE',true);win(`Plus grande valeur : ${fm(q.max)}. Plus petite : ${fm(q.min)}.<br>Étendue = ${fm(q.max)} − ${fm(q.min)} = ${fm(q.e)}${q.ctx.u?' '+q.ctx.u:''}.`,q.ctx.t);
+  };
+}
+/* ----- M5 ----- */
+function pieSVG(q){
+  const R=92,cx=100,cy=100;let a=-Math.PI/2,s=`<svg viewBox="0 0 200 200" width="200" role="img" aria-label="Diagramme circulaire">`;
+  q.pc.forEach((p,i)=>{const b=a+p/100*2*Math.PI;const x0=cx+R*Math.cos(a),y0=cy+R*Math.sin(a),x1=cx+R*Math.cos(b),y1=cy+R*Math.sin(b);
+    s+=`<path d="M${cx} ${cy} L${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 ${p>50?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${PCOL[i]}" stroke="var(--card)" stroke-width="2"/>`;
+    const m=(a+b)/2,hide=q.ask==='pct'&&i===q.k;s+=`<text x="${(cx+R*.62*Math.cos(m)).toFixed(1)}" y="${(cy+R*.62*Math.sin(m)+5).toFixed(1)}" text-anchor="middle" fill="#fff" font-weight="800" font-size="14">${hide?'?':p+' %'}</text>`;a=b;});
+  return s+'</svg>';
+}
+const BAR={W:460,H:310,L:52,R:16,T:30,B:46};
+function barSVG(q){
+  const top=Math.max(...q.e)+2,{W,H,L,R,T,B}=BAR,ih=H-T-B,iw=W-L-R,bw=iw/q.cats.length,y=v=>H-B-v/top*ih;
+  let s=`<svg class="barsvg" id="bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagramme en bâtons">`;
+  for(let v=0;v<=top;v++){s+=`<line x1="${L}" y1="${y(v)}" x2="${W-R}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v%2?1:1.6}"/>`;
+    s+=`<line x1="${L-(v%2?4:8)}" y1="${y(v)}" x2="${L}" y2="${y(v)}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    if(v%2===0)s+=`<text x="${L-12}" y="${y(v)+5}" text-anchor="end" font-size="14" font-weight="700" fill="var(--ink2)">${v}</text>`;}
+  q.cats.forEach((c,i)=>{const x=L+bw*i+bw/2;s+=`<rect x="${x-bw*.18}" y="${y(q.e[i])}" width="${bw*.36}" height="${y(0)-y(q.e[i])}" fill="${i===q.k&&q.ask==='eff'?'var(--orange)':'var(--court)'}" rx="2"/>`;
+    s+=`<text x="${x}" y="${H-B+22}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">${c}</text>`;});
+  s+=`<line x1="${L}" y1="${T-6}" x2="${L}" y2="${H-B}" stroke="var(--ink)" stroke-width="2"/><line x1="${L}" y1="${H-B}" x2="${W-R+4}" y2="${H-B}" stroke="var(--ink)" stroke-width="2"/>`;
+  s+=`<text x="${L-40}" y="${T-2}" font-size="12" font-weight="700" fill="var(--ink2)">Effectif</text>`;
+  s+=`<g class="ruler" id="ruler"><line x1="${L-10}" x2="${W-R}" y1="0" y2="0" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="7 5"/><rect x="${W-R-36}" y="-12" width="36" height="24" rx="6" fill="var(--orange)"/><text x="${W-R-18}" y="5" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">⇕</text><rect x="${L-10}" y="-14" width="${iw+10}" height="28" fill="transparent"/></g>`;
+  return s+'</svg>';
+}
+function htmlM5(q){
+  let h=`<div class="stmt">${q.tpl.t}.</div>`;
+  if(q.kind==='pie'){
+    h+=`<div class="chart">${pieSVG(q)}<div class="legend">${q.cats.map((c,i)=>`<div><span class="d" style="background:${PCOL[i]}"></span>${c}</div>`).join('')}</div></div>`;
+    const c=q.cats[q.k];
+    if(q.ask==='pct')h+=`<div class="step"><h3>Question</h3><div class="expr">Pourcentage de « ${c} » = ${inp('mA')} %</div><div class="tip">Le disque entier représente 100 %.</div></div>`;
+    else h+=`<div class="step"><h3>Question</h3><div style="font-weight:700;text-align:center">L'effectif total est <span class="hl">${q.N}</span>. Combien y en a-t-il dans la catégorie « ${c} » ?</div><div class="expr">Effectif = ${inp('mA')}</div></div>`;
+  }else{
+    h+=`<div class="chart">${barSVG(q)}</div><div class="tip">Glisse la règle orange ⇕ pour lire les hauteurs sur l'axe (aide facultative).</div>`;
+    const lab={eff:`Quel est l'effectif de « ${q.cats[q.k]} » (bâton orange) ?`,total:'Quel est l\'effectif total de cette série ?',max:'Quel est l\'effectif le plus grand ? Écris-le.'}[q.ask];
+    h+=`<div class="step"><h3>Question</h3><div style="font-weight:700;text-align:center">${lab}</div><div class="expr">${q.ask==='total'?'Effectif total':'Effectif'} = ${inp('mA')} ${q.tpl.unit}</div></div>`;
   }
-  h+=`<div class="step-box"><div class="step-title">Question</div>${questionHtml}`;
-  h+=`<div class="controls"><button class="btn btn-teal" id="m5b1" onclick="chkM5(${ansVal})">Valider</button></div></div>`;
-  Z.innerHTML=h;
-  requestAnimationFrame(()=>drawHist('m5cvs',q.effectifs,q.cats,COLORS5));
-  foc('m5a');addEnter(['m5a'],()=>chkM5(ansVal));
+  return h;
+}
+function bindM5(q){
+  if(q.kind==='bar'){const svg=$('#bars'),g=$('#ruler');const top=Math.max(...q.e)+2,{H,T,B}=BAR,ih=H-T-B;let v=Math.round(top/2);
+    const put=()=>g.setAttribute('transform',`translate(0,${H-B-v/top*ih})`);put();
+    let drag=false;const at=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const l=p.matrixTransform(svg.getScreenCTM().inverse());v=Math.max(0,Math.min(top,Math.round((H-B-l.y)/ih*top*2)/2));put();};
+    g.addEventListener('pointerdown',e=>{drag=true;g.setPointerCapture(e.pointerId);at(e);});
+    g.addEventListener('pointermove',e=>{if(drag)at(e);});g.addEventListener('pointerup',()=>drag=false);g.addEventListener('pointercancel',()=>drag=false);}
+  st.check=()=>{const a=val('mA');if(a===null){fbSet('info','Écris ta réponse (un nombre).','');return;}
+    let exp,why,d='';
+    if(q.kind==='pie'){const c=q.cats[q.k];
+      if(q.ask==='pct'){const o=q.pc.filter((_,i)=>i!==q.k);exp=q.pc[q.k];why=`Les pourcentages font 100 % en tout : 100 − (${o.join(' + ')}) = 100 − ${sum(o)} = ${exp} %.`;
+        if(!same(a,exp))d='Le disque entier vaut 100 % : retire à 100 les pourcentages des autres catégories.';}
+      else{exp=q.eff;why=`« ${c} » représente ${q.pc[q.k]} % de ${q.N} : ${q.N} × ${q.pc[q.k]} ÷ 100 = ${exp}.`;
+        if(same(a,q.pc[q.k]))d='Tu as donné le pourcentage. On cherche un effectif : effectif total × pourcentage ÷ 100.';
+        else if(!same(a,exp))d=`Calcule ${q.N} × ${q.pc[q.k]} ÷ 100.`;}}
+    else{if(q.ask==='eff'){exp=q.e[q.k];why=`Le bâton « ${q.cats[q.k]} » monte jusqu'à ${exp} sur l'axe vertical.`;if(!same(a,exp))d='Lis la hauteur du bâton sur l\'axe vertical : chaque petit trait vaut 1 (les nombres vont de 2 en 2).';}
+      else if(q.ask==='total'){exp=q.N;why=`On additionne les hauteurs de tous les bâtons : ${q.e.join(' + ')} = ${exp}.`;if(!same(a,exp))d='Lis la hauteur de chaque bâton puis additionne-les toutes.';}
+      else{exp=Math.max(...q.e);why=`Le plus haut bâton est « ${q.cats[q.e.indexOf(exp)]} » : il monte jusqu'à ${exp}.`;if(!same(a,exp))d='Repère le bâton le plus haut et lis sa hauteur sur l\'axe (chaque petit trait vaut 1).';}}
+    if(!same(a,exp)){mark('mA',false);miss(d,`${q.tpl.t} : ${fm(a)} au lieu de ${exp}`);return;}
+    mark('mA',true);win(why,q.tpl.t);};
 }
 
-function chkM5(expected){
-  const inp=$('m5a');inp.classList.remove('err','ok');
-  if(eq(pN(inp.value),expected)){setOk(inp.id);$('m5b1').disabled=true;finish(true);}
-  else{inp.classList.add('err');setTimeout(()=>inp.classList.remove('err'),600);}
+/* ---------- Validation / bilan ---------- */
+$('#okBtn').onclick=()=>{if(!done&&st.check)st.check();};
+function win(why,label){
+  done=true;const q=cq;const ok=q.err===0;score++;/* notation d’origine : le point est acquis à la réussite */
+  log[qi]={ok,err:q.err,label,errs:q.errs};
+  fbSet('ok',ok?'✓ Panier ! Réussi du premier coup.':`✓ Réussi après ${q.err} erreur${q.err>1?'s':''}.`,why);
+  $('#okBtn').classList.add('hidden');$('#nextBtn').classList.remove('hidden');shots();
+  document.querySelectorAll('#zone input').forEach(i=>i.disabled=true);
 }
+$('#nextBtn').onclick=()=>{qi++;if(qi>=qs.length)results();else{load();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});}};
+function results(){
+  const tot=qs.length,r=score/tot,s=r===1?3:r>=.66?2:r>=.33?1:0,m=MODES[mi];setRec(m.id,score);
+  $('#rTitle').textContent='Fin de période — '+m.name;
+  $('#rStars').innerHTML=[0,1,2].map(i=>`<span class="${i<s?'':'off'}">⭐</span>`).join('');
+  $('#rScore').textContent=`${score} / ${tot}`;
+  $('#rMsg').textContent=(r===1?'Sans faute ! Toutes les questions réussies du premier coup.':r>=.5?'Bon match ! Toutes les questions sont terminées ; le score compte celles réussies du premier coup.':'Match difficile : relis le carnet du coach (📖) et rejoue la période.');
+  const bad=log.filter(l=>!l.ok);
+  $('#rList').innerHTML=bad.length?bad.map(l=>`<li><b>✗ ${l.err} erreur${l.err>1?'s':''}</b> — ${l.label.replace(/<[^>]+>/g,'')} (${[...new Set(l.errs)].join(' ; ')})</li>`).join(''):'<li>✓ Aucune erreur pendant cette période.</li>';
+  show('results');
+}
+$('#rHome').onclick=()=>{renderHome();show('home');};
+$('#rAgain').onclick=()=>start(mi);
+renderHome();
+window.__mel={get q(){return cq},get st(){return st},get score(){return score},start};
 </script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5c67f2;
-        text-decoration: none;
-        font-family: 'Quicksand', sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
 </body>
 </html>

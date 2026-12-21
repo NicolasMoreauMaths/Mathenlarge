@@ -17,936 +17,430 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Libre+Baskerville:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;600;700;800&family=Special+Elite&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-    --ink: #1b3a5c;
-    --ink-light: #3a6b9f;
-    --red: #c0392b;
-    --red-light: #e74c3c;
-    --green: #1e8449;
-    --green-light: #27ae60;
-    --green-pale: #d5f5e3;
-    --orange: #d35400;
-    --orange-light: #e67e22;
-    --purple: #6c3483;
-    --paper: #fdf8f0;
-    --line-blue: #c8daea;
-    --margin-pink: #f0c0c0;
-    --pencil: #6b6b6b;
-    --shadow: rgba(27,58,92,0.1);
+:root{
+  --bg:#eaf0f5; --bg2:#dce5ee; --ink:#13253a; --ink2:#43566b; --ink3:#7889a0;
+  --card:#ffffff; --line:#cdd8e3; --line2:#a9b9ca;
+  --navy:#1d3557; --navy2:#13253a; --red:#d62839; --red2:#a51d2b;
+  --kraft:#c99a5e; --kraft2:#a87a40; --kraft3:#e2bf8d; --tape:#e8d6a6;
+  --label:#fffdf5; --labelInk:#1b1b1b;
+  --yes:#2a9d63; --yes2:#1e7a4b; --no:#5c6b7d; --no2:#3f4b59;
+  --ok:#2a9d63; --okbg:#e0f3e8; --ko:#d62839; --kobg:#fde3e5; --miss:#e08a00;
+  --shadow:0 12px 26px rgba(19,37,58,.16), 0 2px 6px rgba(19,37,58,.10);
 }
-
-body {
-    font-family: 'Patrick Hand', cursive;
-    min-height: 100vh;
-    background: #e8e0d0;
-    display: flex; align-items: flex-start; justify-content: center;
-    padding: 16px 10px;
-    -webkit-text-size-adjust: 100%;
-    -webkit-tap-highlight-color: transparent;
+:root[data-theme="dark"]{
+  --bg:#0f1823; --bg2:#16212e; --ink:#e8eef5; --ink2:#b3c1d1; --ink3:#7e8ea3;
+  --card:#18232f; --line:#2a3848; --line2:#3c4d61;
+  --navy:#2c4f7c; --navy2:#1d3557; --red:#ff5263; --red2:#c53040;
+  --kraft:#b48549; --kraft2:#8c6330; --kraft3:#cfa66c;
+  --label:#f6f1e2;
+  --yes:#3cc07f; --yes2:#239060; --no:#6d7f94; --no2:#4c5b6c;
+  --ok:#3cc07f; --okbg:#143025; --ko:#ff5263; --kobg:#3a1a1f; --miss:#ffb020;
+  --shadow:0 12px 26px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35);
 }
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Archivo',system-ui,sans-serif;font-weight:500;color:var(--ink);min-height:100vh;background:var(--bg);
+  background-image:linear-gradient(90deg,transparent 0 calc(100% - 4px),color-mix(in srgb,var(--ink) 4%,transparent) calc(100% - 4px)),linear-gradient(0deg,transparent 0 calc(100% - 4px),color-mix(in srgb,var(--ink) 4%,transparent) calc(100% - 4px));
+  background-size:120px 120px;-webkit-tap-highlight-color:transparent;transition:background-color .3s,color .3s}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+.hidden{display:none!important}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--navy2);color:#fff;border-bottom:4px solid var(--red)}
+.pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:999px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.3);color:#fff;text-decoration:none;font-weight:700;font-size:.92rem;transition:background .15s}
+.pill:hover{background:rgba(255,255,255,.2)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;text-align:center;font-family:'Archivo Black';font-size:1rem;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{display:block;font-family:'Archivo';font-weight:600;font-size:.7rem;color:#b9c7d8;letter-spacing:.1em;text-transform:uppercase}
+main{max-width:880px;margin:0 auto;padding:20px 14px 60px}
 
-.notebook {
-    background: var(--paper);
-    border-radius: 4px 16px 16px 4px;
-    padding: 32px 28px 32px 48px;
-    max-width: 840px; width: 100%; position: relative;
-    box-shadow: -4px 0 0 #c0392b, -6px 0 0 #a93226, 4px 4px 20px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
-    background-image:
-        repeating-linear-gradient(0deg, transparent, transparent 31px, var(--line-blue) 31px, var(--line-blue) 32px),
-        repeating-linear-gradient(0deg, transparent, transparent 7px, rgba(200,218,234,0.3) 7px, rgba(200,218,234,0.3) 8px);
-    background-size: 100% 32px, 100% 8px;
-    min-height: 90vh;
+/* ---------- Colis ---------- */
+.parcel{position:relative;background:linear-gradient(180deg,var(--kraft3),var(--kraft));border-radius:6px;box-shadow:inset 0 -6px 0 var(--kraft2),var(--shadow)}
+.parcel::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:24%;transform:translateX(-50%);background:var(--tape);opacity:.55}
+.lab{position:relative;background:var(--label);color:var(--labelInk);border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.18);padding:8px 12px;font-family:'Special Elite',monospace}
+.lab .to{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:#6b6b6b}
+.barcode{height:18px;margin-top:6px;background:repeating-linear-gradient(90deg,#1b1b1b 0 2px,transparent 2px 4px,#1b1b1b 4px 5px,transparent 5px 8px,#1b1b1b 8px 11px,transparent 11px 13px)}
+.stampMark{position:absolute;font-family:'Archivo Black';color:var(--red);border:3px solid var(--red);border-radius:8px;padding:2px 8px;transform:rotate(-12deg);opacity:.85;font-size:.85rem;letter-spacing:.05em;background:rgba(255,255,255,.08)}
+
+/* accueil */
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:center}
+.kicker{display:inline-block;font-weight:800;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:var(--red);padding:5px 10px;border-radius:3px}
+h1{font-family:'Archivo Black';font-weight:400;font-size:clamp(1.9rem,5.6vw,3rem);line-height:1.02;margin:12px 0 10px;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--red)}
+.hero p{font-size:1.04rem;line-height:1.5;color:var(--ink2)}
+.heroBox{height:200px;position:relative}
+.heroBox .parcel{position:absolute;width:210px;height:150px;left:50%;top:22px;transform:translateX(-50%) rotate(-3deg);padding:34px 22px}
+.heroBox .lab{font-size:2rem;text-align:center}
+.heroBox .lab .u{color:var(--red)}
+.heroBox .stampMark{right:-14px;top:-8px}
+.heroBox .s2{left:-18px;bottom:-6px;top:auto;right:auto;transform:rotate(8deg);color:var(--navy);border-color:var(--navy)}
+:root[data-theme="dark"] .heroBox .s2{color:#9cc0ff;border-color:#9cc0ff}
+
+.secT{display:flex;align-items:center;gap:10px;font-family:'Archivo Black';font-size:1rem;letter-spacing:.04em;text-transform:uppercase;margin:28px 0 12px}
+.secT::after{content:"";flex:1;height:4px;background:repeating-linear-gradient(90deg,var(--red) 0 16px,transparent 16px 22px,var(--navy) 22px 38px,transparent 38px 44px)}
+.pallet{display:flex;align-items:flex-end;justify-content:center;gap:14px;flex-wrap:wrap;padding-bottom:16px;position:relative}
+.pallet::after{content:"";position:absolute;left:3%;right:3%;bottom:0;height:14px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--kraft2) 0 40px,transparent 40px 52px);opacity:.75}
+.pk{position:relative;text-align:left;color:var(--labelInk);padding:22px 14px 16px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .2s}
+.pk:hover,.pk:focus-visible{transform:translateY(-6px) rotate(-1deg);outline:none}
+.pk:focus-visible{box-shadow:0 0 0 4px var(--red)}
+.pk.s1{width:180px;height:200px} .pk.s2{width:190px;height:230px} .pk.s3{width:180px;height:215px} .pk.s4{width:210px;height:250px}
+.pk .lab{z-index:1}
+.pk .lab b{display:block;font-family:'Archivo Black';font-weight:400;font-size:1.05rem;line-height:1.1;margin:2px 0}
+.pk .lab span.d{font-size:.86rem;line-height:1.25;display:block}
+.pk .crit{position:absolute;top:10px;left:12px;z-index:1;font-family:'Archivo Black';font-size:1.25rem;color:var(--navy2);background:rgba(255,255,255,.55);padding:2px 8px;border-radius:4px}
+.pmarks{display:flex;gap:4px;margin-top:6px}
+.pmarks i{width:22px;height:22px;border-radius:50%;border:2px dashed #b8b0a0}
+.pmarks i.on{border:2.5px solid var(--red);background:radial-gradient(circle,var(--red) 0 30%,transparent 32%)}
+.below{display:flex;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:8px;font-weight:800;font-size:1rem;letter-spacing:.02em;transition:transform .12s}
+.btn:active{transform:translateY(2px)}
+.btn.go{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}
+.btn.sec{background:var(--card);border:2px solid var(--line2);color:var(--ink)}
+.btn:disabled{opacity:.45}
+
+/* ---------- Poste de tri ---------- */
+.hud{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hud .tag{font-family:'Archivo Black';font-size:.92rem;background:var(--navy);color:#fff;padding:7px 12px;border-radius:5px}
+.hud .cnt{margin-left:auto;font-weight:800;color:var(--ink2)}
+.hud .track{flex:1 1 100%;display:flex;gap:5px}
+.hud .track i{flex:1;height:10px;border-radius:2px;background:var(--line)}
+.hud .track i.ok{background:var(--ok)} .hud .track i.ko{background:var(--ko)} .hud .track i.cur{background:var(--ink3)}
+.desk{background:var(--card);border-radius:14px;box-shadow:var(--shadow);border:2px solid var(--line);padding:18px 16px 20px;position:relative;overflow:hidden}
+.ticket{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:700;font-size:1.08rem;line-height:1.35}
+.ticket .no{flex:none;font-family:'Archivo Black';background:var(--red);color:#fff;border-radius:4px;padding:4px 8px;font-size:.85rem}
+.ticket small{display:block;font-weight:500;color:var(--ink3);font-size:.9rem}
+.stage{display:flex;justify-content:center;padding:6px 0 10px;min-height:170px}
+.big{width:min(340px,92%);padding:28px 24px 22px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.big.dragging{cursor:grabbing;opacity:.35}
+.big .lab{text-align:center}
+.num{display:flex;justify-content:center;gap:2px;font-size:clamp(2.2rem,9vw,3rem);line-height:1.1;margin:2px 0}
+.num span{min-width:.62em;border-radius:6px;transition:background .2s,color .2s,opacity .2s}
+.num.tap span{cursor:pointer}
+.num.tap span:hover{background:rgba(214,40,57,.12)}
+.num span.u{color:var(--red);background:rgba(214,40,57,.14)}
+.num span.fade{opacity:.35}
+.num span.gap{min-width:.3em}
+.num span.wrong{background:rgba(120,120,120,.2);animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+.ghost{position:fixed;z-index:200;pointer-events:none;width:200px;padding:18px 14px;transform:translate(-50%,-50%) rotate(-4deg)}
+.ghost .num{font-size:2rem}
+.chutes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.chute{position:relative;border-radius:12px 12px 6px 6px;padding:14px 10px 12px;color:#fff;font-weight:800;font-size:1.1rem;text-align:center;line-height:1.25;transition:transform .15s,filter .15s;min-height:84px}
+.chute::before{content:"";display:block;height:12px;border-radius:6px;background:rgba(0,0,0,.35);margin:0 10% 10px;box-shadow:inset 0 3px 4px rgba(0,0,0,.4)}
+.chute small{display:block;font-weight:600;font-size:.85rem;opacity:.9}
+.chute.y{background:var(--yes);box-shadow:0 5px 0 var(--yes2)} .chute.n{background:var(--no);box-shadow:0 5px 0 var(--no2)}
+.chute:hover:not(:disabled),.chute.hover{transform:translateY(-3px);filter:brightness(1.08)}
+.chute.chosen{outline:4px solid var(--ink);outline-offset:2px}
+.chute:disabled{cursor:default;opacity:.85}
+.dragHint{text-align:center;font-size:.85rem;color:var(--ink3);margin-top:8px}
+.fly{animation:flyout .5s forwards}
+@keyframes flyout{to{transform:translateY(60px) scale(.5);opacity:0}}
+.sumRow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-family:'Special Elite';font-size:1.6rem;margin:6px 0 10px}
+.sumRow input{width:84px;height:50px;border-radius:8px;border:2.5px solid var(--line2);background:var(--card);color:var(--ink);font-family:'Special Elite';font-size:1.6rem;text-align:center}
+.sumRow input:focus{outline:none;border-color:var(--red)}
+.sumDone{text-align:center;font-family:'Special Elite';font-size:1.35rem;margin-bottom:8px}
+.stamps{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:4px}
+.stamp{width:86px;height:86px;border-radius:50%;border:4px double var(--navy);color:var(--navy);font-family:'Archivo Black';font-size:1.05rem;line-height:1.05;display:grid;place-items:center;background:var(--card);transition:transform .15s}
+:root[data-theme="dark"] .stamp{color:#9cc0ff;border-color:#9cc0ff}
+.stamp small{display:block;font-family:'Archivo';font-weight:700;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase}
+.stamp:hover:not(:disabled){transform:rotate(-8deg) scale(1.04)}
+.stamp.on{background:var(--red);border-color:var(--red2);color:#fff;transform:rotate(-8deg)}
+.stamp.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.stamp.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+.stamp.miss{border:4px dashed var(--miss);color:var(--miss)}
+.fb{margin-top:14px;border-radius:10px;padding:12px 15px;line-height:1.5;display:none}
+.fb.show{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)} .fb.ko{background:var(--kobg);border:2px solid var(--ko)}
+.fb b.t{display:block;font-family:'Archivo Black';font-weight:400;font-size:1rem;letter-spacing:.03em;text-transform:uppercase;margin-bottom:2px}
+.fb.ok b.t{color:var(--ok)} .fb.ko b.t{color:var(--ko)}
+.fb ul{margin:4px 0 0 18px}
+.acts{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+
+.report{text-align:center}
+.report h2{font-family:'Archivo Black';font-weight:400;font-size:1.8rem;margin:4px 0}
+.report .pmarks{justify-content:center;gap:12px;margin:14px 0}
+.report .pmarks i{width:54px;height:54px;border-width:3px}
+.report .sc{font-family:'Archivo Black';font-size:2.3rem;color:var(--red)}
+.errs{max-width:580px;margin:12px auto 0;text-align:left;display:flex;flex-direction:column;gap:7px}
+.errs div{background:var(--bg2);border-left:4px solid var(--ko);border-radius:6px;padding:8px 12px;font-size:.95rem;line-height:1.4}
+
+.modal{position:fixed;inset:0;z-index:100;background:rgba(8,16,28,.6);display:flex;align-items:flex-start;justify-content:center;padding:26px 12px;overflow:auto}
+.modal .desk{max-width:660px;width:100%}
+.modal h2{font-family:'Archivo Black';font-weight:400;font-size:1.4rem;margin-bottom:8px}
+.rules{width:100%;border-collapse:collapse;margin:8px 0}
+.rules td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.rules td:first-child{font-family:'Archivo Black';white-space:nowrap;color:var(--red)}
+.rules td:last-child{font-family:'Special Elite';white-space:nowrap}
+.modal p{line-height:1.5;margin-top:6px}
+
+@media (max-width:720px){
+  .hero{grid-template-columns:1fr} .heroBox{height:190px}
+  .pk.s1,.pk.s2,.pk.s3,.pk.s4{width:calc(50% - 8px);height:auto;min-height:190px}
+  .pallet{gap:12px 10px}
+  .pk{padding:50px 10px 14px} .pk .crit{font-size:1.05rem}
+  .rules td:last-child{white-space:normal}
 }
-.notebook::before { content:''; position:absolute; left:38px; top:0; bottom:0; width:2px; background:var(--margin-pink); z-index:1; }
-.notebook::after { content:''; position:absolute; left:-2px; top:20px; bottom:20px; width:14px; background-image:radial-gradient(circle 5px,#d0c8b8 90%,transparent 90%); background-size:14px 40px; background-repeat:repeat-y; }
-
-h1 { font-family:'Libre Baskerville',serif; font-size:1.7em; color:var(--ink); text-align:center; margin-bottom:6px; line-height:1.3; }
-.subtitle { text-align:center; font-size:1.1em; color:var(--pencil); margin-bottom:24px; }
-
-.screen { display:none; animation:fadeIn 0.35s ease; }
-.screen.active { display:block; }
-@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
-
-/* BUTTONS */
-.btn { font-family:'Patrick Hand',cursive; padding:12px 28px; border-radius:12px; font-size:1.05em; cursor:pointer; transition:all 0.2s; border:2px solid; min-height:46px; touch-action:manipulation; display:inline-flex; align-items:center; justify-content:center; }
-.btn:disabled { opacity:0.3; cursor:not-allowed; }
-.btn-ink { background:var(--ink); color:white; border-color:var(--ink); box-shadow:0 3px 10px var(--shadow); }
-.btn-ink:hover:not(:disabled) { background:var(--ink-light); transform:translateY(-2px); }
-.btn-green { background:var(--green); color:white; border-color:var(--green); }
-.btn-green:hover:not(:disabled) { background:var(--green-light); transform:translateY(-2px); }
-.btn-outline { background:transparent; color:var(--ink); border-color:var(--line-blue); }
-.btn-outline:hover { background:rgba(200,218,234,0.2); }
-.controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
-
-/* INTRO */
-.intro-screen { text-align:center; padding:16px 0; }
-.intro-visual { font-size:2.2em; margin-bottom:16px; color:var(--ink); }
-.intro-desc { color:var(--pencil); font-size:1.05em; max-width:530px; margin:0 auto 24px; line-height:1.6; }
-
-/* TUTORIAL */
-.tuto-block { background:rgba(200,218,234,0.12); border:1px dashed var(--line-blue); border-radius:14px; padding:20px; margin-bottom:16px; }
-.tuto-title { font-family:'Libre Baskerville',serif; font-size:1.1em; color:var(--red); margin-bottom:10px; padding-bottom:4px; border-bottom:1px solid rgba(200,180,180,0.4); }
-.tuto-text { color:var(--pencil); line-height:1.6; margin-bottom:6px; }
-.tuto-text strong { color:var(--ink); }
-
-.rule-table { width:100%; border-collapse:collapse; margin:10px 0; }
-.rule-table th { font-family:'Libre Baskerville',serif; font-size:0.9em; color:var(--ink); text-align:left; padding:8px 10px; border-bottom:2px solid var(--line-blue); }
-.rule-table td { padding:8px 10px; border-bottom:1px solid rgba(200,218,234,0.3); color:var(--pencil); font-size:0.95em; line-height:1.4; }
-.rule-table td:first-child { color:var(--red); font-weight:700; font-size:1.1em; width:60px; text-align:center; }
-.rule-table .highlight-row { background:rgba(200,218,234,0.1); }
-
-.tuto-example {
-    background:rgba(255,255,255,0.6); border:1px solid var(--line-blue); border-radius:10px;
-    padding:12px 16px; margin:10px 0; font-size:0.95em; color:var(--pencil); line-height:1.6;
-}
-.tuto-example strong { color:var(--ink); }
-.tuto-example .hl { color:var(--red); font-weight:700; }
-
-/* MENU */
-.menu-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:16px; }
-.menu-card { background:white; border:2px solid var(--line-blue); border-radius:14px; padding:16px 12px; text-align:center; cursor:pointer; transition:all 0.25s; }
-.menu-card:hover { border-color:var(--ink-light); transform:translateY(-4px); box-shadow:0 8px 24px var(--shadow); }
-.menu-card .card-icon { font-size:1.8em; margin-bottom:4px; }
-.menu-card .card-title { font-size:1.05em; color:var(--ink); font-family:'Libre Baskerville',serif; font-weight:700; margin-bottom:2px; }
-.menu-card .card-desc { font-size:0.82em; color:var(--pencil); }
-
-/* EXERCISE HEADER */
-.ex-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; }
-.ex-badge { background:var(--ink); color:white; padding:6px 16px; border-radius:20px; font-size:0.9em; }
-.ex-score { font-size:1em; color:var(--ink); background:rgba(200,218,234,0.2); padding:6px 14px; border-radius:20px; }
-.progress-wrap { width:100%; background:#e8e0d0; border-radius:6px; height:6px; overflow:hidden; margin-bottom:16px; }
-.progress-fill { height:100%; background:var(--ink); border-radius:6px; transition:width 0.4s ease; }
-
-/* BIG NUMBER DISPLAY */
-.big-number {
-    text-align:center; margin:10px 0 18px;
-    font-family:'Libre Baskerville',serif;
-    font-size:4em; font-weight:700; color:var(--green);
-    letter-spacing:4px; line-height:1.2;
-}
-.big-number .digit { display:inline-block; transition:all 0.3s; }
-.big-number .digit.highlight-units {
-    color:var(--red); position:relative;
-}
-.big-number .digit.highlight-units::after {
-    content:''; position:absolute; bottom:-4px; left:0; right:0;
-    height:3px; background:var(--red); border-radius:2px;
-}
-.big-number .digit.faded { opacity:0.3; }
-
-/* PROMPT */
-.prompt-zone {
-    background:white; border:2px solid var(--line-blue); border-radius:14px;
-    padding:18px 20px; text-align:center; margin-bottom:14px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
-}
-.prompt-text { font-size:1.15em; color:var(--ink); line-height:1.5; }
-.prompt-text .hl { color:var(--red); font-weight:700; }
-.prompt-text .hl-green { color:var(--green); font-weight:700; }
-.prompt-text .hl-orange { color:var(--orange); font-weight:700; }
-
-.prompt-input {
-    font-family:'Patrick Hand',cursive; font-size:1.5em; width:100px; text-align:center;
-    border:2px dashed var(--line-blue); border-radius:10px; background:rgba(255,255,255,0.8);
-    padding:6px; outline:none; color:var(--ink); transition:all 0.2s;
-}
-.prompt-input:focus { border-color:var(--ink-light); background:white; box-shadow:0 0 0 3px rgba(58,107,159,0.1); }
-.prompt-input.error { border-color:var(--red); background:#fdedec; animation:shake 0.4s; }
-
-.prompt-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; }
-
-/* YES/NO BUTTONS */
-.yn-row { display:flex; gap:14px; justify-content:center; }
-.yn-btn {
-    font-family:'Patrick Hand',cursive; font-size:1.3em; padding:14px 32px;
-    border-radius:14px; cursor:pointer; border:3px solid; transition:all 0.2s; min-width:130px;
-}
-.yn-btn.yes { background:white; color:var(--green); border-color:var(--green); }
-.yn-btn.yes:hover { background:var(--green-pale); transform:scale(1.05); }
-.yn-btn.no { background:white; color:var(--red); border-color:var(--red); }
-.yn-btn.no:hover { background:#fdedec; transform:scale(1.05); }
-.yn-btn:disabled { transform:none!important; opacity:0.5; cursor:not-allowed; }
-
-/* GRAND TEST: TOGGLE CHIPS */
-.chips-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
-.chip {
-    font-family:'Patrick Hand',cursive; font-size:1.2em; padding:10px 22px;
-    border-radius:30px; cursor:pointer; border:3px solid var(--line-blue);
-    background:white; color:var(--ink); transition:all 0.2s; user-select:none;
-    -webkit-tap-highlight-color:transparent;
-}
-.chip:hover { border-color:var(--ink-light); }
-.chip.selected { background:var(--ink); color:white; border-color:var(--ink); }
-.chip.correct { background:var(--green); color:white; border-color:var(--green); }
-.chip.wrong { background:var(--red-light); color:white; border-color:var(--red); }
-.chip.missed { background:white; color:var(--green); border-color:var(--green); animation:pulse 0.5s; }
-
-@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
-
-/* SUM DISPLAY */
-.sum-display {
-    font-size:1.4em; color:var(--ink); text-align:center;
-    background:rgba(200,218,234,0.15); border-radius:10px; padding:10px 18px;
-    margin:6px 0;
-}
-.sum-display .plus { color:var(--pencil); margin:0 2px; }
-.sum-display .eq { color:var(--pencil); font-weight:700; margin:0 6px; }
-.sum-display .result { color:var(--orange); font-weight:700; }
-
-/* STEP CARD */
-.step-card {
-    background:rgba(200,218,234,0.08); border:1px dashed var(--line-blue);
-    border-radius:12px; padding:14px 18px; margin:8px 0;
-    text-align:center; animation:fadeIn 0.3s ease;
-}
-.step-card.done { border-color:var(--green-light); background:rgba(30,132,73,0.05); }
-
-/* FEEDBACK */
-.feedback-box {
-    margin-top:14px; padding:14px 18px; border-radius:12px;
-    font-size:1em; text-align:center; display:none; animation:fadeIn 0.3s ease;
-}
-.feedback-box.correct { background:var(--green-pale); color:var(--green); border:2px solid var(--green-light); display:block; }
-.feedback-box.incorrect { background:#fdedec; color:var(--red); border:2px solid var(--red-light); display:block; }
-
-.prompt-feedback { font-size:1em; min-height:24px; text-align:center; }
-
-/* RESULTS */
-.results-screen { text-align:center; padding:16px 0; }
-.results-emoji { font-size:3.5em; margin-bottom:10px; }
-.results-score { font-family:'Libre Baskerville',serif; font-size:2.6em; font-weight:700; color:var(--ink); margin-bottom:4px; }
-.results-label { font-size:1em; color:var(--pencil); margin-bottom:16px; }
-.results-bar { width:100%; max-width:260px; height:8px; background:var(--line-blue); border-radius:6px; margin:0 auto 16px; overflow:hidden; }
-.results-bar-fill { height:100%; border-radius:6px; transition:width 1s ease; width:0%; }
-.results-bar-fill.good { background:var(--green); }
-.results-bar-fill.bad { background:var(--red); }
-.results-msg { font-size:1.2em; color:var(--ink); margin-bottom:20px; }
-
-@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-
-/* ==================== RESPONSIVE ==================== */
-@media (max-width:768px) {
-    body { padding:14px 8px; }
-    .notebook { padding:28px 18px 28px 40px; border-radius:4px 14px 14px 4px; }
-    .notebook::before { left:32px; }
-    h1 { font-size:1.55em; }
-    .subtitle { font-size:1.05em; }
-    .intro-visual { font-size:2em; }
-    .intro-desc { font-size:1.02em; }
-    .btn { padding:11px 26px; font-size:1.02em; min-height:44px; }
-    .controls { gap:9px; }
-    .menu-grid { grid-template-columns:1fr 1fr; gap:11px; }
-    .menu-card { padding:15px 11px; min-height:100px; }
-    .tuto-block { padding:18px; }
-    .rule-table th { font-size:0.88em; padding:7px 9px; }
-    .rule-table td { font-size:0.93em; padding:7px 9px; }
-    .big-number { font-size:3em; }
-    .yn-btn { font-size:1.15em; padding:11px 24px; min-width:110px; min-height:48px; }
-    .chip { font-size:1.05em; padding:9px 18px; min-height:40px; }
-}
-
-@media (max-width:600px) {
-    body { padding:12px 6px; }
-    .notebook { padding:24px 14px 24px 36px; min-height:85vh; }
-    .notebook::before { left:28px; }
-    .notebook::after { left:-2px; width:12px; background-size:12px 36px; }
-    h1 { font-size:1.35em; }
-    .subtitle { font-size:1em; margin-bottom:20px; }
-    .intro-visual { font-size:1.85em; }
-    .intro-desc { font-size:1em; }
-    .btn { padding:10px 24px; font-size:1em; min-height:42px; }
-    .controls { gap:8px; }
-    .tuto-block { padding:16px; }
-    .tuto-title { font-size:1.05em; }
-    .tuto-text { font-size:0.95em; }
-    .rule-table { font-size:0.92em; }
-    .rule-table th { font-size:0.86em; padding:6px 8px; }
-    .rule-table td { font-size:0.91em; padding:6px 8px; }
-    .rule-table td:first-child { font-size:1.05em; width:50px; }
-    .tuto-example { padding:11px 14px; font-size:0.93em; }
-    .menu-grid { grid-template-columns:1fr 1fr; gap:10px; }
-    .menu-card { padding:14px 10px; min-height:90px; }
-    .menu-card .card-icon { font-size:1.6em; }
-    .menu-card .card-title { font-size:1em; }
-    .menu-card .card-desc { font-size:0.8em; }
-    .header { gap:8px; }
-    .badge { padding:6px 14px; font-size:0.9em; }
-    .score { font-size:1em; padding:6px 14px; }
-    .big-number { font-size:2.8em; }
-    .divisor-text { font-size:1.05em; }
-    .yn-btn { font-size:1.1em; padding:10px 22px; min-width:100px; min-height:46px; }
-    .chip { font-size:1em; padding:8px 16px; min-height:38px; }
-    .feedback { padding:10px 14px; font-size:0.95em; }
-    .results-emoji { font-size:3em; }
-    .results-score { font-size:2.5em; }
-}
-
-@media (max-width:480px) {
-    .notebook { padding:22px 12px 22px 32px; }
-    .notebook::before { left:24px; }
-    h1 { font-size:1.25em; }
-    .subtitle { font-size:0.98em; }
-    .intro-visual { font-size:1.75em; }
-    .intro-desc { font-size:0.98em; }
-    .btn { padding:10px 22px; font-size:0.98em; min-height:40px; }
-    .tuto-block { padding:14px; }
-    .rule-table th { font-size:0.84em; padding:5px 7px; }
-    .rule-table td { font-size:0.89em; padding:5px 7px; }
-    .tuto-example { padding:10px 12px; font-size:0.91em; }
-    .menu-grid { grid-template-columns:1fr; gap:9px; }
-    .menu-card { padding:13px 9px; min-height:85px; }
-    .menu-card .card-icon { font-size:1.5em; }
-    .menu-card .card-title { font-size:0.98em; }
-    .menu-card .card-desc { font-size:0.78em; }
-    .big-number { font-size:2.6em; }
-    .divisor-text { font-size:1.02em; }
-    .yn-btn { font-size:1.08em; padding:10px 20px; min-width:95px; min-height:44px; }
-    .chip { font-size:0.98em; padding:7px 15px; min-height:36px; }
-    .feedback { padding:9px 12px; font-size:0.92em; }
-    .results-emoji { font-size:2.8em; }
-    .results-score { font-size:2.3em; }
-}
-
-@media (max-width:380px) {
-    .notebook { padding:20px 10px 20px 28px; }
-    .notebook::before { left:20px; }
-    h1 { font-size:1.2em; }
-    .btn { padding:9px 20px; font-size:0.95em; }
-    .menu-card { padding:12px 8px; min-height:80px; }
-    .big-number { font-size:2.4em; }
-    .yn-btn { font-size:1.05em; padding:9px 18px; min-width:90px; }
-    .chip { font-size:0.95em; padding:6px 14px; }
-}
-
+@media (max-width:420px){ .topbar .ttl{font-size:.85rem} .pill .t{display:none} .pill{padding:0 12px} .stamp{width:64px;height:64px;font-size:.9rem} .chute{font-size:1rem} }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="notebook">
-
-<!-- ============ INTRO ============ -->
-<div class="screen active" id="introScreen">
-    <div class="intro-screen">
-        <div class="intro-visual">2 &nbsp; 3 &nbsp; 5 &nbsp; 9 &nbsp; 10</div>
-        <h1>Critères de Divisibilité</h1>
-        <p class="subtitle">Comment savoir si un nombre est divisible… sans calculer ?</p>
-        <p class="intro-desc">Il existe des astuces pour savoir rapidement si un nombre est divisible par 2, 3, 5, 9 ou 10, juste en regardant ses chiffres !</p>
-        <button class="btn btn-ink" onclick="show('tutorialScreen')">Ouvrir le cahier ✏️</button>
+<header class="topbar">
+  <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour au quai">↩</button>
+  <div class="ttl" id="topTitle">Centre de tri<small>5ème · Critères de divisibilité</small></div>
+  <button class="pill icon" id="helpBtn" aria-label="Règles de tri">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+<section id="home">
+  <div class="hero">
+    <div>
+      <span class="kicker">Exerciseur · 5ème</span>
+      <h1>Le centre de tri des <em>divisibles</em></h1>
+      <p>Chaque colis porte un nombre. Pour savoir dans quel tapis l'envoyer, pas besoin de poser la division : il suffit de lire <b>le dernier chiffre</b> ou de faire <b>la somme des chiffres</b>.</p>
     </div>
-</div>
-
-<!-- ============ TUTORIAL ============ -->
-<div class="screen" id="tutorialScreen">
-    <h1>📖 Les règles</h1>
-
-    <div class="tuto-block">
-        <div class="tuto-title">Le chiffre des unités</div>
-        <p class="tuto-text">Le <strong>chiffre des unités</strong>, c'est le dernier chiffre d'un nombre.<br>
-        Exemple : dans <strong>3 47<span style="color:var(--red)">6</span></strong>, le chiffre des unités est <strong style="color:var(--red)">6</strong>.</p>
+    <div class="heroBox" aria-hidden="true">
+      <div class="parcel"><div class="lab"><div class="to">Destinataire</div>4 7<span class="u">5</span><div class="barcode"></div></div><span class="stampMark">÷ 5 ✓</span><span class="stampMark s2">÷ 2 ✗</span></div>
     </div>
+  </div>
+  <div class="secT">Colis à trier</div>
+  <div class="pallet" id="pallet"></div>
+  <div class="below"><button class="btn sec" id="helpBtn2">📖 Les règles de tri</button></div>
+</section>
 
-    <div class="tuto-block">
-        <div class="tuto-title">Les critères</div>
-        <table class="rule-table">
-            <tr><th>Par…</th><th>Règle</th><th>Exemple</th></tr>
-            <tr>
-                <td>2</td>
-                <td>Le chiffre des unités est <strong>pair</strong> (0, 2, 4, 6, 8)</td>
-                <td>37<strong style="color:var(--red)">8</strong> → 8 est pair → ✓</td>
-            </tr>
-            <tr>
-                <td>5</td>
-                <td>Le chiffre des unités est <strong>0 ou 5</strong></td>
-                <td>46<strong style="color:var(--red)">5</strong> → ✓</td>
-            </tr>
-            <tr>
-                <td>10</td>
-                <td>Le chiffre des unités est <strong>0</strong></td>
-                <td>29<strong style="color:var(--red)">0</strong> → ✓</td>
-            </tr>
-            <tr class="highlight-row">
-                <td>3</td>
-                <td>La <strong>somme des chiffres</strong> est divisible par 3</td>
-                <td>426 → 4+2+6 = <strong style="color:var(--orange)">12</strong> → 12÷3 = 4 → ✓</td>
-            </tr>
-            <tr class="highlight-row">
-                <td>9</td>
-                <td>La <strong>somme des chiffres</strong> est divisible par 9</td>
-                <td>738 → 7+3+8 = <strong style="color:var(--orange)">18</strong> → 18÷9 = 2 → ✓</td>
-            </tr>
-        </table>
-    </div>
+<section id="play" class="hidden">
+  <div class="hud"><span class="tag" id="modeTag">Niveau</span><span class="cnt" id="cnt"></span><div class="track" id="track"></div></div>
+  <div class="desk">
+    <div class="ticket"><span class="no" id="bon">Bon n°1</span><div id="consigne"></div></div>
+    <div class="stage" id="stage"></div>
+    <div id="work"></div>
+    <div class="fb" id="fb" role="status" aria-live="polite"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+</section>
 
-    <div class="tuto-block">
-        <div class="tuto-title">⚠️ Attention pour 3 et 9</div>
-        <p class="tuto-text">Pour 3 et 9, il faut <strong>d'abord calculer la somme des chiffres</strong>, puis vérifier si cette somme est divisible.</p>
-        <div class="tuto-example">
-            <strong>Est-ce que 2 847 est divisible par 9 ?</strong><br>
-            ❶ Somme des chiffres : 2 + 8 + 4 + 7 = <strong class="hl">21</strong><br>
-            ❷ Est-ce que 21 est divisible par 9 ? → 9 × 2 = 18, 9 × 3 = 27 → <strong>Non !</strong><br>
-            → 2 847 n'est <strong>pas</strong> divisible par 9.
-        </div>
-        <div class="tuto-example">
-            <strong>Et par 3 ?</strong><br>
-            La somme est <strong class="hl">21</strong>. Est-ce que 21 est divisible par 3 ? → 3 × 7 = 21 → <strong>Oui !</strong><br>
-            → 2 847 <strong>est</strong> divisible par 3.
-        </div>
-    </div>
+<section id="end" class="hidden">
+  <div class="desk report">
+    <p style="color:var(--ink3);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.8rem">Bordereau de fin de tournée</p>
+    <h2 id="endTitle">Bravo</h2>
+    <div class="pmarks" id="endMarks"></div>
+    <div class="sc" id="endScore"></div>
+    <p id="endMsg" style="color:var(--ink2);margin-top:4px"></p>
+    <div class="errs" id="endErrs"></div>
+    <div class="acts"><button class="btn go" id="againBtn">↻ Nouvelle tournée</button><button class="btn sec" id="homeBtn">Retour au quai</button></div>
+  </div>
+</section>
+</main>
 
-    <div class="controls">
-        <button class="btn btn-ink" onclick="show('menuScreen')">J'ai compris !</button>
-    </div>
-</div>
-
-<!-- ============ MENU ============ -->
-<div class="screen" id="menuScreen">
-    <h1>Que veux-tu travailler ?</h1>
-    <p class="subtitle">Progresse étape par étape ✏️</p>
-
-    <div class="menu-grid">
-        <div class="menu-card" onclick="startLevel(1)">
-            <div class="card-icon">🔎</div>
-            <div class="card-title">Niveau 1</div>
-            <div class="card-desc">Chiffre des unités<br>Pair ou impair</div>
-        </div>
-        <div class="menu-card" onclick="startLevel(2)">
-            <div class="card-icon">👁️</div>
-            <div class="card-title">Niveau 2</div>
-            <div class="card-desc">Critères de 2, 5, 10<br>Regarde le dernier chiffre</div>
-        </div>
-        <div class="menu-card" onclick="startLevel(3)">
-            <div class="card-icon">🧮</div>
-            <div class="card-title">Niveau 3</div>
-            <div class="card-desc">Critères de 3 et 9<br>Somme des chiffres</div>
-        </div>
-        <div class="menu-card" onclick="startLevel(4)">
-            <div class="card-icon">🏆</div>
-            <div class="card-title">Le Grand Test</div>
-            <div class="card-desc">Tous les critères<br>2, 3, 5, 9, 10</div>
-        </div>
-    </div>
-
-    <div class="controls">
-        <button class="btn btn-outline" onclick="show('tutorialScreen')">📖 Revoir les règles</button>
-    </div>
-</div>
-
-<!-- ============ EXERCISE ============ -->
-<div class="screen" id="exerciseScreen">
-    <div class="ex-header">
-        <div class="ex-badge" id="exBadge">Niveau 1</div>
-        <div class="ex-score">Score : <span id="exScore">0</span> / <span id="exTotal">8</span></div>
-    </div>
-    <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
-
-    <div class="big-number" id="bigNumber"></div>
-
-    <div class="prompt-zone" id="promptZone"></div>
-
-    <div id="stepsZone"></div>
-
-    <div class="feedback-box" id="mainFeedback"></div>
-
-    <div class="controls" id="mainControls">
-        <button class="btn btn-ink" id="btnNext" style="display:none" onclick="nextQ()">Suivant →</button>
-        <button class="btn btn-outline" onclick="show('menuScreen')">← Menu</button>
-    </div>
-</div>
-
-<!-- ============ RESULTS ============ -->
-<div class="screen" id="resultsScreen">
-    <div class="results-screen">
-        <div class="results-emoji" id="resEmoji">✏️</div>
-        <div class="results-score" id="resScoreText">8 / 8</div>
-        <div class="results-label">Bonnes réponses</div>
-        <div class="results-bar"><div class="results-bar-fill" id="resBarFill"></div></div>
-        <div class="results-msg" id="resMsg"></div>
-        <button class="btn btn-ink" onclick="show('menuScreen')">Retour au menu</button>
-    </div>
-</div>
-
+<div class="modal hidden" id="help" role="dialog" aria-modal="true" aria-labelledby="helpT">
+  <div class="desk">
+    <h2 id="helpT">📖 Les règles de tri</h2>
+    <p>Le <b>chiffre des unités</b> est le dernier chiffre : dans 3 47<b style="color:var(--red)">6</b>, c'est 6. Un nombre est <b>pair</b> si son chiffre des unités est 0, 2, 4, 6 ou 8.</p>
+    <table class="rules">
+      <tr><td>par 2</td><td>le chiffre des unités est pair (0, 2, 4, 6, 8)</td><td>378 ✓</td></tr>
+      <tr><td>par 5</td><td>le chiffre des unités est 0 ou 5</td><td>465 ✓</td></tr>
+      <tr><td>par 10</td><td>le chiffre des unités est 0</td><td>290 ✓</td></tr>
+      <tr><td>par 3</td><td>la somme des chiffres est divisible par 3</td><td>426 : 4+2+6 = 12 ✓</td></tr>
+      <tr><td>par 9</td><td>la somme des chiffres est divisible par 9</td><td>738 : 7+3+8 = 18 ✓</td></tr>
+    </table>
+    <p>Exemple : 2 847 → 2 + 8 + 4 + 7 = 21. 21 est divisible par 3 (3 × 7) mais pas par 9 : 2 847 est divisible par 3, pas par 9.</p>
+    <div class="acts"><button class="btn go" id="helpClose">Compris !</button></div>
+  </div>
 </div>
 
 <script>
-// ============================== UTILS ==============================
-function ri(a,b){return Math.floor(Math.random()*(b-a+1))+a}
-function rv(a){return a[Math.floor(Math.random()*a.length)]}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
-function digitSum(n){return String(n).split('').reduce((s,d)=>s+Number(d),0)}
-function isDivBy(n,d){return n%d===0}
-function lastDigit(n){return n%10}
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]} return a; }
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v);}catch(e){return null}}
+const KEY = 'mel-ex-5eme_ch5_exerciseur3';
+const themeBtn = $('#themeBtn');
+function paintTheme(){ themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; }
+themeBtn.onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store('mathenlarge-theme', t); paintTheme(); };
+paintTheme();
+function openHelp(){ $('#help').classList.remove('hidden'); $('#helpClose').focus(); }
+function closeHelp(){ $('#help').classList.add('hidden'); }
+$('#helpBtn').onclick = openHelp; $('#helpBtn2').onclick = openHelp; $('#helpClose').onclick = closeHelp;
+$('#help').addEventListener('click', e => { if (e.target.id==='help') closeHelp(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeHelp(); });
 
-// ============================== STATE ==============================
-let level=1, score=0, qIdx=0, questions=[];
-const COUNTS = {1:10, 2:8, 3:8, 4:8};
+const dsum = n => String(n).split('').reduce((s,d)=>s+ +d,0);
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const plus = n => String(n).split('').join(' + ');
 
-// ============================== GENERATE QUESTIONS ==============================
-function genNumber(min,max){return ri(min,max)}
-
-function genLevel1(){
-    // Mix of "chiffre des unités" and "pair ou impair"
-    const qs = [];
-    for(let i=0;i<5;i++) qs.push({type:'units', number:genNumber(100,9999)});
-    for(let i=0;i<5;i++) qs.push({type:'parity', number:genNumber(10,9999)});
-    return shuffle(qs);
+const MODES = [
+  { id:1, crit:'u', name:'Niveau 1', title:'Le dernier chiffre', d:'Chiffre des unités, pair ou impair', n:10, cls:'s1' },
+  { id:2, crit:'÷2 ÷5 ÷10', name:'Niveau 2', title:'Tri express', d:'Divisible par 2, 5 ou 10 : on lit le dernier chiffre', n:8, cls:'s2' },
+  { id:3, crit:'÷3 ÷9', name:'Niveau 3', title:'Le tri lourd', d:'Divisible par 3 ou 9 : somme des chiffres', n:8, cls:'s3' },
+  { id:4, crit:'TOUT', name:'Grand test', title:'Les tampons', d:'Tamponne tous les critères qui marchent : 2, 3, 5, 9, 10', n:8, cls:'s4' },
+];
+let BEST = {}; try { BEST = JSON.parse(store(KEY)||'{}')||{}; } catch(e){ BEST={}; }
+const marks = k => { let h=''; for(let i=0;i<3;i++) h+=`<i class="${i<k?'on':''}"></i>`; return h; };
+function renderHome(){
+  $('#pallet').innerHTML = MODES.map(m => `<button class="pk parcel ${m.cls}" data-l="${m.id}"><span class="crit">${m.crit==='u'?'…<span style="color:var(--red)">7</span>':m.crit}</span><div class="lab"><div class="to">${m.name}</div><b>${m.title}</b><span class="d">${m.d}</span><div class="pmarks" aria-label="Record : ${BEST[m.id]||0} tampon(s) sur 3">${marks(BEST[m.id]||0)}</div></div></button>`).join('');
+  $$('.pk').forEach(b => b.onclick = () => start(+b.dataset.l));
 }
 
-function genLevel2(){
-    const qs = [];
-    const criteria = [2,5,10];
-    for(let i=0;i<8;i++){
-        const c = rv(criteria);
-        let n;
-        // Half divisible, half not
-        if(i<4){
-            // Make divisible
-            n = ri(10,500)*c;
-            if(n>9999) n = ri(2,200)*c;
-        } else {
-            do { n = genNumber(12,9999); } while(n%c===0);
-        }
-        qs.push({type:'simple', number:n, criterion:c});
-    }
-    return shuffle(qs);
+/* ================= Questions ================= */
+function series(id){
+  const out = [];
+  if (id===1){ for (let i=0;i<10;i++) out.push(i%2 ? {kind:'par', n:rnd(10,9999)} : {kind:'unit', n:rnd(100,9999)}); }
+  else if (id===2){ const c = shuffle([2,2,2,5,5,5,10,10]), yes = shuffle([1,1,1,1,0,0,0,0]);
+    c.forEach((k,i) => { let n; if (yes[i]) n = k*rnd(3,999); else { do { n = rnd(12,9999); } while (n%k===0 || (k===10 && n%10===5 && Math.random()<.5)); } out.push({kind:'yn', c:k, n}); }); }
+  else if (id===3){ const c = shuffle([3,3,3,3,9,9,9,9]), yes = shuffle([1,1,1,1,0,0,0,0]);
+    c.forEach((k,i) => { let n; if (yes[i]) n = k*rnd(12,1100); else { do { n = rnd(100,9999); } while (n%k===0 || (k===9 && n%3!==0 && Math.random()<.6)); } out.push({kind:'sum', c:k, n}); }); }
+  else { [rnd(4,330)*30, rnd(12,1100)*9, rnd(21,1990)*5, rnd(51,4990)*2, rnd(11,999)*10, rnd(101,9999), rnd(101,9999), rnd(34,3300)*3].forEach(n => out.push({kind:'all', n})); shuffle(out); }
+  return out;
 }
 
-function genLevel3(){
-    const qs = [];
-    const criteria = [3,9];
-    for(let i=0;i<8;i++){
-        const c = rv(criteria);
-        let n;
-        if(i<4){
-            n = ri(10,400)*c;
-            if(n>9999) n = ri(5,200)*c;
-        } else {
-            do { n = genNumber(100,9999); } while(n%c===0);
-        }
-        qs.push({type:'sum', number:n, criterion:c});
-    }
-    return shuffle(qs);
+/* ================= Déroulement ================= */
+let S=null, cur=null, locked=false;
+function show(id){ ['home','play','end'].forEach(x => $('#'+x).classList.toggle('hidden', x!==id)); $('#backBtn').classList.toggle('hidden', id==='home'); window.scrollTo(0,0); }
+$('#backBtn').onclick = () => { renderHome(); show('home'); };
+$('#homeBtn').onclick = () => $('#backBtn').onclick();
+$('#againBtn').onclick = () => start(S.mode.id);
+function start(id){ const mode = MODES.find(m=>m.id===id); S = { mode, qs:series(id), i:0, score:0, res:[], errs:[] }; $('#modeTag').textContent = mode.name+' · '+mode.title; show('play'); ask(); }
+function hud(){ $('#cnt').textContent = `${S.score} / ${S.qs.length}`; $('#track').innerHTML = S.qs.map((q,i)=>`<i class="${S.res[i]===true?'ok':S.res[i]===false?'ko':i===S.i?'cur':''}"></i>`).join(''); $('#bon').textContent = 'Colis '+(S.i+1); }
+function fb(k,t,h){ const f=$('#fb'); f.className='fb show '+k; f.innerHTML=(t?`<b class="t">${t}</b>`:'')+h; }
+function clearFb(){ $('#fb').className='fb'; $('#fb').innerHTML=''; }
+function ask(){ cur = S.qs[S.i]; cur.err = 0; locked=false; clearFb(); $('#acts').innerHTML=''; $('#work').innerHTML=''; hud(); ({unit:askUnit, par:askYN, yn:askYN, sum:askSum, all:askAll})[cur.kind](); }
+function finish(ok, recap){
+  locked = true; S.res[S.i]=ok; if (ok) S.score++; else S.errs.push(recap); hud();
+  $('#acts').innerHTML = `<button class="btn go" id="nextBtn">${S.i+1<S.qs.length?'Colis suivant →':'Bordereau de fin →'}</button>`;
+  $('#nextBtn').onclick = () => { S.i++; if (S.i<S.qs.length) ask(); else end(); };
+  $('#nextBtn').focus({preventScroll:true});
+}
+function parcelHTML(n, opts={}){
+  const s = fmt(n); let k = -1, L = String(n).length;
+  const spans = s.split('').map(ch => { if (ch===' ') return `<span class="gap"> </span>`; k++; return `<span data-k="${k}" class="${opts.unit && k===L-1 ? 'u' : ''} ${opts.fade && k<L-1 ? 'fade' : ''}">${ch}</span>`; }).join('');
+  return `<div class="parcel big" id="pc"><div class="lab"><div class="to">Destinataire</div><div class="num ${opts.tap?'tap':''}">${spans}</div><div class="barcode"></div></div></div>`;
 }
 
-function genLevel4(){
-    const qs = [];
-    // Generate 8 varied numbers
-    const pool = [];
-    // Some divisible by many, some by none
-    pool.push(ri(10,50)*30);   // div by 2,3,5,10
-    pool.push(ri(10,100)*9);   // div by 3,9
-    pool.push(ri(10,200)*5);   // div by 5
-    pool.push(ri(10,200)*2);   // div by 2
-    pool.push(ri(10,100)*10);  // div by 2,5,10
-    // Some random
-    for(let i=0;i<3;i++) pool.push(genNumber(101,5000));
-
-    shuffle(pool);
-    for(const n of pool.slice(0,8)){
-        qs.push({type:'grand', number:n});
-    }
-    return qs;
+/* ---------- Niveau 1 : chiffre des unités ---------- */
+function askUnit(){
+  const q = cur;
+  $('#consigne').innerHTML = `Sur l'étiquette, touche le <b>chiffre des unités</b>.<small>C'est lui qui décide de presque tous les tris.</small>`;
+  $('#stage').innerHTML = parcelHTML(q.n, {tap:true});
+  $$('#pc .num span[data-k]').forEach(sp => sp.onclick = () => {
+    if (locked) return; const k = +sp.dataset.k, L = String(q.n).length, d = String(q.n)[L-1];
+    if (k===L-1){ $('#stage').innerHTML = parcelHTML(q.n,{unit:true,fade:true}); fb('ok','Bien vu !', `Le chiffre des unités de ${fmt(q.n)} est <b>${d}</b> : c'est le dernier chiffre, tout à droite.`); finish(!q.err, `${fmt(q.n)} : chiffre des unités ${d}`); return; }
+    q.err++; sp.classList.remove('wrong'); void sp.offsetWidth; sp.classList.add('wrong');
+    const names = ['unités','dizaines','centaines','unités de mille']; const nm = names[L-1-k] || 'chiffres';
+    fb('ko','Non', `${sp.textContent} est le chiffre des <b>${nm}</b>. Le chiffre des unités est le <b>dernier</b> chiffre, tout à droite.`);
+    if (q.err>=2){ $('#stage').innerHTML = parcelHTML(q.n,{unit:true,fade:true}); finish(false, `${fmt(q.n)} : chiffre des unités ${d}`); }
+  });
 }
 
-// ============================== START ==============================
-function startLevel(lvl){
-    level = lvl;
-    score = 0;
-    qIdx = 0;
-    const total = COUNTS[lvl];
-
-    if(lvl===1) questions = genLevel1();
-    else if(lvl===2) questions = genLevel2();
-    else if(lvl===3) questions = genLevel3();
-    else questions = genLevel4();
-
-    questions = questions.slice(0, total);
-
-    document.getElementById('exBadge').textContent =
-        lvl===4 ? 'Le Grand Test' : 'Niveau '+lvl;
-    document.getElementById('exScore').textContent = '0';
-    document.getElementById('exTotal').textContent = total;
-    show('exerciseScreen');
-    showQuestion();
+/* ---------- Tri oui/non (pair, 2-5-10, puis 3-9 en 2e temps) ---------- */
+function chutesHTML(yes, no){ return `<div class="chutes"><button class="chute y" data-v="1">${yes}</button><button class="chute n" data-v="0">${no}</button></div><div class="dragHint">Glisse le colis dans le bon tapis… ou touche le tapis.</div>`; }
+function bindChutes(fn){
+  $$('.chute').forEach(c => c.onclick = () => { if (!locked) fn(c.dataset.v==='1', c); });
+  const pc = $('#pc'); if (!pc) return;
+  pc.onpointerdown = e => {
+    if (locked) return; e.preventDefault();
+    const g = document.createElement('div'); g.className = 'parcel ghost'; g.innerHTML = pc.innerHTML; document.body.appendChild(g);
+    pc.classList.add('dragging');
+    const move = ev => { g.style.left = ev.clientX+'px'; g.style.top = ev.clientY+'px'; const el = document.elementFromPoint(ev.clientX, ev.clientY); $$('.chute').forEach(c => c.classList.toggle('hover', !!el && c.contains(el))); };
+    const up = ev => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); g.remove(); pc.classList.remove('dragging');
+      const el = document.elementFromPoint(ev.clientX, ev.clientY); const c = el && el.closest('.chute'); $$('.chute').forEach(x => x.classList.remove('hover')); if (c && !locked) fn(c.dataset.v==='1', c); };
+    move(e); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
+}
+function lockChutes(c){ $$('.chute').forEach(x => x.disabled = true); c.classList.add('chosen'); const pc = $('#pc'); if (pc && !reduce){ pc.classList.add('fly'); } }
+function askYN(){
+  const q = cur, par = q.kind==='par';
+  $('#consigne').innerHTML = par ? `Ce nombre est-il <b>pair</b> ou <b>impair</b> ?` : `Ce colis va-t-il dans le tapis « <b>divisible par ${q.c}</b> » ?<small>Regarde seulement le chiffre des unités.</small>`;
+  $('#stage').innerHTML = parcelHTML(q.n);
+  $('#work').innerHTML = par ? chutesHTML('Pair<small>2, 4, 6…</small>','Impair<small>1, 3, 5…</small>') : chutesHTML(`Divisible par ${q.c}<small>tapis ✓</small>`, `Pas divisible par ${q.c}<small>tapis ✗</small>`);
+  bindChutes((yes, c) => {
+    const u = q.n%10, truth = par ? u%2===0 : q.n%q.c===0, ok = yes===truth; lockChutes(c);
+    setTimeout(() => { $('#stage').innerHTML = parcelHTML(q.n,{unit:true,fade:true}); }, reduce?0:450);
+    let why;
+    if (par) why = `Le chiffre des unités est ${u}, qui est ${u%2===0?'pair':'impair'} : ${fmt(q.n)} est <b>${truth?'pair':'impair'}</b>.`;
+    else if (q.c===2) why = `Chiffre des unités : ${u}, ${u%2===0?'pair':'impair'}. Donc ${fmt(q.n)} ${truth?'est':'n\'est pas'} divisible par 2.`;
+    else if (q.c===5) why = `Chiffre des unités : ${u}. ${truth?'C\'est 0 ou 5':'Ce n\'est ni 0 ni 5'} : ${fmt(q.n)} ${truth?'est':'n\'est pas'} divisible par 5.`;
+    else why = `Chiffre des unités : ${u}. ${truth?'C\'est 0':'Ce n\'est pas 0'} : ${fmt(q.n)} ${truth?'est':'n\'est pas'} divisible par 10.${!truth&&u===5?' (Il finit par 5 : divisible par 5, mais pas par 10 !)':''}`;
+    fb(ok?'ok':'ko', ok?'Bien trié !':'Mauvais tapis', why);
+    finish(ok, `${fmt(q.n)} ${par ? `: ${truth?'pair':'impair'}` : `${truth?'est':'n\'est pas'} divisible par ${q.c}`} (unités : ${u})`);
+  });
 }
 
-function showQuestion(){
-    document.getElementById('progressFill').style.width = (qIdx/questions.length*100)+'%';
-    document.getElementById('mainFeedback').className = 'feedback-box';
-    document.getElementById('btnNext').style.display = 'none';
-    document.getElementById('stepsZone').innerHTML = '';
-
-    const q = questions[qIdx];
-    renderBigNumber(q.number);
-
-    if(q.type==='units') showUnitsQ(q);
-    else if(q.type==='parity') showParityQ(q);
-    else if(q.type==='simple') showSimpleQ(q);
-    else if(q.type==='sum') showSumQ(q);
-    else if(q.type==='grand') showGrandQ(q);
-}
-
-// ============================== BIG NUMBER ==============================
-function renderBigNumber(n, highlightUnits, fadeOthers){
-    const el = document.getElementById('bigNumber');
-    const digits = String(n).split('');
-    el.innerHTML = digits.map((d,i) => {
-        let cls = 'digit';
-        if(highlightUnits && i === digits.length-1) cls += ' highlight-units';
-        if(fadeOthers && i < digits.length-1) cls += ' faded';
-        return `<span class="${cls}">${d}</span>`;
-    }).join(' ');
-}
-
-// ============================== LEVEL 1: UNITS / PARITY ==============================
-function showUnitsQ(q){
-    const zone = document.getElementById('promptZone');
-    zone.innerHTML = `
-        <div class="prompt-text">Quel est le <strong style="color:var(--red)">chiffre des unités</strong> ?</div>
-        <div class="prompt-row">
-            <input type="number" class="prompt-input" id="pInput" placeholder="?" min="0" max="9" style="width:70px;">
-            <button class="btn btn-green" onclick="checkUnits()">✓</button>
-        </div>
-        <div class="prompt-feedback" id="pFb"></div>
-    `;
-    focusInput();
-}
-
-function checkUnits(){
-    const q = questions[qIdx];
-    const el = document.getElementById('pInput');
-    const fb = document.getElementById('pFb');
-    const val = parseInt(el.value);
-    const correct = lastDigit(q.number);
-    el.classList.remove('error');
-
-    if(isNaN(val)){
-        el.classList.add('error'); fb.innerHTML=`<span style="color:var(--red)">Entre un chiffre.</span>`; el.focus(); return;
-    }
-
-    if(val !== correct){
-        el.classList.add('error');
-        fb.innerHTML = `<span style="color:var(--red)">❌ Le chiffre des unités de ${q.number}, c'est le dernier chiffre : <strong>${correct}</strong></span>`;
-        showNext(false); return;
-    }
-
-    renderBigNumber(q.number, true, true);
-    fb.innerHTML = `<span style="color:var(--green)">✅ Le chiffre des unités est bien <strong>${correct}</strong> !</span>`;
-    showNext(true);
-}
-
-function showParityQ(q){
-    const zone = document.getElementById('promptZone');
-    zone.innerHTML = `
-        <div class="prompt-text">Est-ce que <strong style="color:var(--green)">${q.number}</strong> est <strong>pair</strong> ou <strong>impair</strong> ?</div>
-        <div class="yn-row">
-            <button class="yn-btn yes" id="btnPair" onclick="checkParity(true)">Pair</button>
-            <button class="yn-btn no" id="btnImpair" onclick="checkParity(false)">Impair</button>
-        </div>
-        <div class="prompt-feedback" id="pFb"></div>
-    `;
-}
-
-function checkParity(saidPair){
-    const q = questions[qIdx];
-    const isEven = q.number%2===0;
-    const correct = saidPair===isEven;
-    const u = lastDigit(q.number);
-
-    document.getElementById('btnPair').disabled = true;
-    document.getElementById('btnImpair').disabled = true;
-
-    renderBigNumber(q.number, true, true);
-
-    const fb = document.getElementById('pFb');
-    if(correct){
-        fb.innerHTML = `<span style="color:var(--green)">✅ ${q.number} est ${isEven?'pair':'impair'} (chiffre des unités = ${u}).</span>`;
-    } else {
-        fb.innerHTML = `<span style="color:var(--red)">❌ ${q.number} est ${isEven?'pair':'impair'}. Le chiffre des unités est ${u}, qui est ${u%2===0?'pair':'impair'}.</span>`;
-    }
-    showNext(correct);
-}
-
-// ============================== LEVEL 2: SIMPLE CRITERIA ==============================
-function showSimpleQ(q){
-    const zone = document.getElementById('promptZone');
-    zone.innerHTML = `
-        <div class="prompt-text">Est-ce que <strong style="color:var(--green)">${q.number}</strong> est divisible par <strong class="hl">${q.criterion}</strong> ?</div>
-        <div class="yn-row">
-            <button class="yn-btn yes" id="btnYes" onclick="checkSimple(true)">✓ Oui</button>
-            <button class="yn-btn no" id="btnNo" onclick="checkSimple(false)">✗ Non</button>
-        </div>
-        <div class="prompt-feedback" id="pFb"></div>
-    `;
-}
-
-function checkSimple(saidYes){
-    const q = questions[qIdx];
-    const divides = isDivBy(q.number, q.criterion);
-    const correct = saidYes === divides;
-    const u = lastDigit(q.number);
-
-    document.getElementById('btnYes').disabled = true;
-    document.getElementById('btnNo').disabled = true;
-    renderBigNumber(q.number, true, true);
-
-    const fb = document.getElementById('pFb');
-    let expl = '';
-    if(q.criterion===2) expl = `Le chiffre des unités est ${u}, qui est ${u%2===0?'pair':'impair'}.`;
-    else if(q.criterion===5) expl = `Le chiffre des unités est ${u}${u===0||u===5?' (0 ou 5)':''}.`;
-    else if(q.criterion===10) expl = `Le chiffre des unités est ${u}${u===0?' (c\'est 0)':''}.`;
-
-    if(correct){
-        fb.innerHTML = `<span style="color:var(--green)">✅ ${divides?'Oui':'Non'} ! ${expl}</span>`;
-    } else {
-        fb.innerHTML = `<span style="color:var(--red)">❌ ${divides?'Si, c\'est divisible':'Non, pas divisible'} ! ${expl}</span>`;
-    }
-    showNext(correct);
-}
-
-// ============================== LEVEL 3: SUM CRITERIA (3,9) ==============================
-function showSumQ(q){
-    // Step 1: ask for sum of digits
-    const zone = document.getElementById('promptZone');
-    zone.innerHTML = `
-        <div class="prompt-text">Est-ce que <strong style="color:var(--green)">${q.number}</strong> est divisible par <strong class="hl">${q.criterion}</strong> ?</div>
-        <div class="prompt-text" style="font-size:0.95em;color:var(--pencil)">Première étape : calcule la somme des chiffres</div>
-        <div class="prompt-row">
-            <input type="number" class="prompt-input" id="pInput" placeholder="?" style="color:var(--orange);">
-            <button class="btn btn-green" onclick="checkSum1()">✓</button>
-        </div>
-        <div class="prompt-feedback" id="pFb"></div>
-    `;
-    focusInput();
-}
-
-function checkSum1(){
-    const q = questions[qIdx];
-    const el = document.getElementById('pInput');
-    const fb = document.getElementById('pFb');
-    const val = parseInt(el.value);
-    const sum = digitSum(q.number);
-    el.classList.remove('error');
-
-    if(isNaN(val)){el.classList.add('error');fb.innerHTML=`<span style="color:var(--red)">Entre la somme.</span>`;el.focus();return;}
-
-    const digits = String(q.number).split('');
-    const sumStr = digits.join(' + ') + ' = ';
-
-    if(val !== sum){
-        el.classList.add('error');
-        fb.innerHTML = `<span style="color:var(--red)">❌ ${sumStr}<strong>${sum}</strong>, pas ${val}.</span>`;
-        el.focus();
-        return;
-    }
-
-    // Show sum display
-    const stepsZone = document.getElementById('stepsZone');
-    stepsZone.innerHTML = `
-        <div class="step-card done">
-            <div class="sum-display">${digits.map(d=>`<span>${d}</span>`).join('<span class="plus">+</span>')}<span class="eq">=</span><span class="result">${sum}</span></div>
-        </div>
-    `;
-
-    // Step 2: is this sum divisible?
-    const zone = document.getElementById('promptZone');
-    zone.innerHTML = `
-        <div class="prompt-text">La somme est <strong style="color:var(--orange)">${sum}</strong>. Est-ce que ${sum} est divisible par <strong class="hl">${q.criterion}</strong> ?</div>
-        <div class="yn-row">
-            <button class="yn-btn yes" id="btnYes" onclick="checkSum2(true)">✓ Oui</button>
-            <button class="yn-btn no" id="btnNo" onclick="checkSum2(false)">✗ Non</button>
-        </div>
-        <div class="prompt-feedback" id="pFb"></div>
-    `;
-}
-
-function checkSum2(saidYes){
-    const q = questions[qIdx];
-    const sum = digitSum(q.number);
-    const divides = isDivBy(sum, q.criterion);
-    const finalDivides = isDivBy(q.number, q.criterion);
-    const correct = saidYes === divides;
-
-    document.getElementById('btnYes').disabled = true;
-    document.getElementById('btnNo').disabled = true;
-
-    const fb = document.getElementById('pFb');
-
-    // Show conclusion
-    const stepsZone = document.getElementById('stepsZone');
-    if(correct){
-        fb.innerHTML = `<span style="color:var(--green)">✅ ${divides?'Oui':'Non'}, ${sum} ${divides?'est':'n\'est pas'} divisible par ${q.criterion}${divides?' ('+q.criterion+' × '+sum/q.criterion+' = '+sum+')':''}.</span>`;
-        stepsZone.innerHTML += `
-            <div class="step-card done" style="margin-top:8px;">
-                <span style="color:var(--green);font-weight:700;">Donc ${q.number} ${finalDivides?'est':'n\'est pas'} divisible par ${q.criterion}. ${finalDivides?'✅':'❌'}</span>
-            </div>
-        `;
-    } else {
-        fb.innerHTML = `<span style="color:var(--red)">❌ ${divides?'Si':'Non'}, ${sum} ${divides?'est':'n\'est pas'} divisible par ${q.criterion}.</span>`;
-    }
-    showNext(correct);
-}
-
-// ============================== LEVEL 4: GRAND TEST ==============================
-function showGrandQ(q){
-    const zone = document.getElementById('promptZone');
-    zone.innerHTML = `
-        <div class="prompt-text">Par quoi est divisible <strong style="color:var(--green)">${q.number}</strong> ?</div>
-        <div class="prompt-text" style="font-size:0.9em;color:var(--pencil)">Sélectionne tous les critères qui marchent (ou aucun)</div>
-        <div class="chips-row" id="chipsRow">
-            <div class="chip" data-c="2" onclick="toggleChip(this)">par 2</div>
-            <div class="chip" data-c="3" onclick="toggleChip(this)">par 3</div>
-            <div class="chip" data-c="5" onclick="toggleChip(this)">par 5</div>
-            <div class="chip" data-c="9" onclick="toggleChip(this)">par 9</div>
-            <div class="chip" data-c="10" onclick="toggleChip(this)">par 10</div>
-        </div>
-        <button class="btn btn-green" id="btnGrandValidate" onclick="checkGrand()" style="margin-top:4px;">✓ Valider</button>
-        <div class="prompt-feedback" id="pFb"></div>
-    `;
-}
-
-function toggleChip(el){
-    el.classList.toggle('selected');
-}
-
-function checkGrand(){
-    const q = questions[qIdx];
-    const chips = document.querySelectorAll('#chipsRow .chip');
-    const criteria = [2,3,5,9,10];
-    const userSelected = new Set();
-    chips.forEach(c => { if(c.classList.contains('selected')) userSelected.add(Number(c.dataset.c)); });
-
-    const correctSet = new Set();
-    criteria.forEach(c => { if(isDivBy(q.number, c)) correctSet.add(c); });
-
-    let perfect = true;
-    chips.forEach(c => {
-        const val = Number(c.dataset.c);
-        c.classList.remove('selected');
-        if(correctSet.has(val) && userSelected.has(val)){
-            c.classList.add('correct');
-        } else if(!correctSet.has(val) && userSelected.has(val)){
-            c.classList.add('wrong');
-            perfect = false;
-        } else if(correctSet.has(val) && !userSelected.has(val)){
-            c.classList.add('missed');
-            perfect = false;
-        }
-        c.style.pointerEvents = 'none';
+/* ---------- Niveau 3 : somme des chiffres ---------- */
+function askSum(){
+  const q = cur, s = dsum(q.n);
+  $('#consigne').innerHTML = `Colis lourd : est-il divisible par <b>${q.c}</b> ?<small>Étape 1 : calcule la somme de ses chiffres.</small>`;
+  $('#stage').innerHTML = parcelHTML(q.n);
+  $('#work').innerHTML = `<div class="sumRow"><span>${plus(q.n)} =</span><input id="sIn" inputmode="numeric" autocomplete="off" aria-label="Somme des chiffres"><button class="btn go" id="sOk">OK</button></div>`;
+  const inp = $('#sIn'); inp.focus({preventScroll:true});
+  const check = () => {
+    if (locked) return; const v = inp.value.trim(); if (!/^\d+$/.test(v)) return;
+    if (+v!==s){ q.err++; if (q.err<2){ fb('ko','Recompte', `${plus(q.n)} ne fait pas ${v}. Ajoute les chiffres un par un.`); inp.value=''; inp.focus({preventScroll:true}); return; } fb('ko','Correction', `${plus(q.n)} = <b>${s}</b>.`); }
+    else clearFb();
+    step2();
+  };
+  inp.onkeydown = e => { if (e.key==='Enter'){ e.preventDefault(); check(); } };
+  $('#sOk').onclick = check;
+  function step2(){
+    $('#consigne').innerHTML = `Étape 2 : la somme <b>${s}</b> est-elle divisible par <b>${q.c}</b> ?<small>Si oui, le colis l'est aussi.</small>`;
+    $('#work').innerHTML = `<div class="sumDone">${plus(q.n)} = <b>${s}</b></div>` + chutesHTML(`Divisible par ${q.c}<small>tapis ✓</small>`, `Pas divisible par ${q.c}<small>tapis ✗</small>`);
+    bindChutes((yes, c) => {
+      const truth = q.n%q.c===0, ok = yes===truth && !q.err; lockChutes(c);
+      const why = truth ? `${s} = ${q.c} × ${s/q.c} : la somme est divisible par ${q.c}, donc ${fmt(q.n)} est divisible par ${q.c}.` : `${s} n'est pas dans la table de ${q.c}${q.c===9 && s%3===0 ? ` (il est divisible par 3, mais pas par 9)` : ''} : ${fmt(q.n)} n'est pas divisible par ${q.c}.`;
+      fb(yes===truth?'ok':'ko', yes===truth ? (q.err ? 'Bon tapis (mais la somme était fausse)' : 'Bien trié !') : 'Mauvais tapis', why);
+      finish(ok, `${fmt(q.n)} : ${plus(q.n)} = ${s} → ${truth?'':'pas '}divisible par ${q.c}`);
     });
-
-    document.getElementById('btnGrandValidate').style.display = 'none';
-
-    // Show explanation
-    const stepsZone = document.getElementById('stepsZone');
-    const u = lastDigit(q.number);
-    const sum = digitSum(q.number);
-    const digits = String(q.number).split('');
-    const sumStr = digits.join('+') + '=' + sum;
-
-    let expl = `<div style="text-align:left;font-size:0.9em;color:var(--pencil);line-height:1.7;padding:6px 0;">`;
-    expl += `Chiffre des unités : <strong style="color:var(--red)">${u}</strong> → `;
-    expl += `${u%2===0?'pair':'impair'}`;
-    expl += `, ${u===0||u===5?'finit par 0 ou 5':'ne finit pas par 0 ou 5'}`;
-    expl += `, ${u===0?'finit par 0':'ne finit pas par 0'}`;
-    expl += `<br>`;
-    expl += `Somme des chiffres : ${digits.join(' + ')} = <strong style="color:var(--orange)">${sum}</strong> → `;
-    expl += `${isDivBy(sum,3)?'':'pas '}divisible par 3`;
-    expl += `, ${isDivBy(sum,9)?'':'pas '}divisible par 9`;
-    expl += `</div>`;
-
-    stepsZone.innerHTML = `<div class="step-card">${expl}</div>`;
-
-    renderBigNumber(q.number, true, false);
-
-    const fb = document.getElementById('pFb');
-    if(perfect){
-        fb.innerHTML = `<span style="color:var(--green)">✅ Parfait !</span>`;
-    } else {
-        const missed = [...correctSet].filter(x => !userSelected.has(x));
-        const extra = [...userSelected].filter(x => !correctSet.has(x));
-        let msg = '';
-        if(missed.length) msg += `Il manquait : ${missed.map(x=>'par '+x).join(', ')}. `;
-        if(extra.length) msg += `En trop : ${extra.map(x=>'par '+x).join(', ')}.`;
-        fb.innerHTML = `<span style="color:var(--red)">❌ ${msg}</span>`;
-    }
-    showNext(perfect);
+  }
 }
 
-// ============================== FLOW ==============================
-function focusInput(){
-    setTimeout(()=>{
-        const el=document.getElementById('pInput');
-        if(el){el.focus();el.addEventListener('keydown',e=>{if(e.key==='Enter')el.nextElementSibling?el.parentElement.querySelector('.btn').click():null});}
-    },60);
+/* ---------- Grand test : tampons ---------- */
+function askAll(){
+  const q = cur;
+  $('#consigne').innerHTML = `Tamponne le colis avec <b>tous</b> les critères qui marchent.<small>Il peut y en avoir plusieurs… ou aucun.</small>`;
+  $('#stage').innerHTML = parcelHTML(q.n);
+  $('#work').innerHTML = `<div class="stamps">${[2,3,5,9,10].map(c=>`<button class="stamp" data-c="${c}" aria-pressed="false"><span><small>div. par</small>${c}</span></button>`).join('')}</div>`;
+  $$('.stamp').forEach(b => b.onclick = () => { if (locked) return; const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('#acts').innerHTML = `<button class="btn go" id="okBtn">📦 Expédier</button>`;
+  $('#okBtn').onclick = () => {
+    if (locked) return;
+    const sel = $$('.stamp.on').map(b=>+b.dataset.c), good = [2,3,5,9,10].filter(c=>q.n%c===0);
+    $$('.stamp').forEach(b => { const c=+b.dataset.c; b.disabled = true; b.classList.remove('on'); if (good.includes(c) && sel.includes(c)) b.classList.add('good'); else if (sel.includes(c)) b.classList.add('bad'); else if (good.includes(c)) b.classList.add('miss'); });
+    const ok = sel.length===good.length && sel.every(c=>good.includes(c));
+    $('#stage').innerHTML = parcelHTML(q.n,{unit:true});
+    const u = q.n%10, s = dsum(q.n);
+    const ex = `<ul><li>Unités : <b>${u}</b> → ${u%2===0?'pair (÷2 ✓)':'impair (÷2 ✗)'}, ${u===0||u===5?'0 ou 5 (÷5 ✓)':'ni 0 ni 5 (÷5 ✗)'}, ${u===0?'0 (÷10 ✓)':'pas 0 (÷10 ✗)'}</li><li>Somme : ${plus(q.n)} = <b>${s}</b> → ${s%3===0?'÷3 ✓':'÷3 ✗'}, ${s%9===0?'÷9 ✓':'÷9 ✗'}</li></ul>`;
+    fb(ok?'ok':'ko', ok?'Tamponnage parfait !':'Tampons à revoir', `${fmt(q.n)} est divisible par : <b>${good.length?good.join(', '):'aucun des cinq'}</b>.${ex}`);
+    finish(ok, `${fmt(q.n)} : divisible par ${good.length?good.join(', '):'aucun'}`);
+  };
 }
-
-function showNext(correct){
-    if(correct) { score++; document.getElementById('exScore').textContent = score; }
-    document.getElementById('btnNext').style.display = '';
+function end(){
+  const n = S.qs.length, p = S.score/n, k = p>=.9?3:p>=.7?2:p>=.5?1:0, id = S.mode.id;
+  if (k>(BEST[id]||0)){ BEST[id]=k; store(KEY, JSON.stringify(BEST)); }
+  $('#endTitle').textContent = ['Tournée à refaire','Quelques colis égarés','Bon tri !','Tri parfait !'][k];
+  $('#endMarks').innerHTML = marks(k); $('#endScore').textContent = `${S.score} / ${n}`;
+  $('#endMsg').textContent = S.errs.length ? 'Colis mal triés :' : 'Aucun colis égaré. Bravo, chef de quai !';
+  $('#endErrs').innerHTML = S.errs.map(e=>`<div>${e}</div>`).join('');
+  show('end');
 }
-
-function nextQ(){
-    qIdx++;
-    if(qIdx >= questions.length) showResults();
-    else showQuestion();
-}
-
-function showResults(){
-    const total = questions.length;
-    const pct = Math.round(score/total*100);
-    document.getElementById('resEmoji').textContent = pct===100?'🏆':pct>=80?'📝':pct>=60?'✏️':'💪';
-    document.getElementById('resScoreText').textContent = `${score} / ${total}`;
-    document.getElementById('resMsg').textContent = pct===100?'Critères de divisibilité maîtrisés !':pct>=80?'Très bien !':pct>=60?'Pas mal, continue !':'Révise les règles et réessaie !';
-    const bf=document.getElementById('resBarFill');
-    bf.className='results-bar-fill '+(pct>=60?'good':'bad');
-    bf.style.width='0%';
-    show('resultsScreen');
-    setTimeout(()=>bf.style.width=pct+'%',100);
-}
+renderHome();
+window.__tri = { state: () => ({ S, cur, locked }) };
 </script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5c67f2;
-        text-decoration: none;
-        font-family: 'Quicksand', sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
 </body>
 </html>
