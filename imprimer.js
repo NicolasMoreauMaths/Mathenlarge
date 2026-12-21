@@ -34,7 +34,7 @@
     /* Sur téléphone, le bouton ne flotte plus par-dessus la page (il s\'ajoutait
        au menu, à la calculatrice et aux onglets) : il se range en bas de page,
        juste avant le pied de page, discret mais toujours disponible. */
-    '@media(max-width:600px){.mel-print-wrap,body:has(#calc-fab) .mel-print-wrap{position:relative;bottom:auto;right:auto;display:flex;justify-content:flex-end;margin:28px 0 24px;clear:both;}.mel-print-wrap.mel-print-body{padding-right:20px;}.mel-print-wrap.mel-print-last{margin-bottom:110px;}.mel-print-btn{width:44px;height:44px;font-size:1.15rem;border:1px solid #c9ced6;box-shadow:none;background:rgba(255,255,255,.85);}.mel-print-wrap.mel-print-body .mel-print-menu{right:20px;}}',
+    '@media(max-width:600px){.mel-print-wrap,body:has(#calc-fab) .mel-print-wrap{position:relative;bottom:auto;right:auto;display:flex;justify-content:flex-end;margin:10px 0 0;clear:both;}.mel-print-wrap.mel-print-body{padding-right:20px;}body .mel-print-wrap.mel-print-beside{padding-right:88px;}body .mel-print-wrap.mel-print-beside .mel-print-menu{right:88px;}.mel-print-btn{width:44px;height:44px;font-size:1.15rem;border:1px solid #c9ced6;box-shadow:none;background:rgba(255,255,255,.85);}.mel-print-wrap.mel-print-body .mel-print-menu{right:20px;}}',
     /* Correctif : la règle « svg{max-width:100%} » de certaines pages
        faisait disparaître le symbole racine carrée (√) des formules KaTeX */
     '.katex svg{max-width:none!important;}',
@@ -297,6 +297,9 @@
       if (mq.addEventListener) mq.addEventListener('change', placeButton);
       else if (mq.addListener) mq.addListener(placeButton);
     }
+    /* La calculatrice peut s'ajouter après le bouton : on revérifie */
+    window.addEventListener('load', function () { placeButton(); setTimeout(placeButton, 1500); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeButton);
   }
 
   /* Ordinateur : bouton flottant en bas à droite (ajouté à la fin du body).
@@ -323,6 +326,43 @@
     }
     /* posé directement dans le body (sans marge autour) : on le décolle du bord droit */
     wrap.classList.toggle('mel-print-body', !!small && wrap.parentNode === document.body);
+    fitSpacing(small, foot);
+  }
+
+  /* Téléphone : le bouton se loge dans l'espace qui existait déjà entre le
+     dernier bloc et le pied de page, au lieu d'en ajouter un nouveau. */
+  function fitSpacing(small, foot) {
+    wrap.style.marginTop = wrap.style.marginBottom = '';
+    if (!small) { wrap.classList.remove('mel-print-beside'); return; }
+    var prev = wrap.previousElementSibling;
+    while (prev) {
+      var ps = getComputedStyle(prev);
+      if (prev.offsetHeight > 0 && ps.position !== 'fixed' && ps.position !== 'absolute') break;
+      prev = prev.previousElementSibling;
+    }
+    if (prev) {
+      var mb = parseFloat(getComputedStyle(prev).marginBottom) || 0;
+      if (mb > 12) wrap.style.marginTop = (12 - mb) + 'px';
+    }
+    /* Tout en bas de page, sans pied de page : si rien ne réserve de place
+       sous le contenu, le bouton se met à gauche de la calculatrice pour ne
+       pas être caché par elle. */
+    var beside = false;
+    if (!foot && document.getElementById('calc-fab')) {
+      beside = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) < 70;
+    }
+    wrap.classList.toggle('mel-print-beside', beside);
+    if (!foot) wrap.style.marginBottom = '18px';
+    if (foot) {
+      var mt = parseFloat(getComputedStyle(foot).marginTop) || 0;
+      if (mt > 12) wrap.style.marginBottom = (12 - mt) + 'px';
+      /* pied de page trop court : la calculatrice cacherait le bouton
+         une fois arrivé tout en bas */
+      if (document.getElementById('calc-fab')) {
+        var reste = document.documentElement.scrollHeight - (wrap.getBoundingClientRect().bottom + window.pageYOffset);
+        if (reste < 84) wrap.classList.add('mel-print-beside');
+      }
+    }
   }
 
   if (document.readyState === 'loading') {
