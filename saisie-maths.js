@@ -125,11 +125,16 @@
       for (j++; j < n && cs[j] === ' '; j++);
       return j < n && /[0-9(]/.test(cs[j]);
     };
+    var apresTerme = function (j) { // caractère significatif avant j : nombre, lettre ou ) ?
+      for (j--; j >= 0 && cs[j] === ' '; j--);
+      return j >= 0 && /[0-9A-Za-zÀ-ÿ)²³]/.test(cs[j]);
+    };
     for (var j = 0; j < n; j++) {
       var c = cs[j];
       if (c === '*') out[j] = '×';
       else if (c === '-') out[j] = '−';
-      else if (c === '/') out[j] = frac ? '/' : '÷';
+      // barre de fraction seulement entre deux termes (5/3) ; une opération « /2 » reste ÷2
+      else if (c === '/') out[j] = (frac && apresTerme(j)) ? '/' : '÷';
       else if (estLettre(c)) {
         // suite de lettres qui commence ici
         var f = j; while (f < n && estLettre(cs[f])) f++;
