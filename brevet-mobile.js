@@ -83,6 +83,8 @@
     '.katex{position:relative;}',
     '.mel-defil-x{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;position:relative;}',
     '.mel-defil-x>table{margin-left:0;margin-right:0;}',
+    /* lien direct vers un exercice (#card-…) : ne pas le cacher sous le chrono collé en haut */
+    '.exercise{scroll-margin-top:110px;}',
     '@media(max-width:600px){.section-label{flex-wrap:wrap;row-gap:.3rem;}.section-label-text,.section-label-pts,.chrono-badge{white-space:normal!important;}.chrono-badge{flex-shrink:1;}}',
 
     /* Chrono compact sur téléphone */

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v228';
+const CACHE_NAME = 'mathenlarge-v229';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -70,6 +70,7 @@ const URLS_TO_CACHE = [
   "3eme_ch20_exercice8.html",
   "3eme_ch20_exercice9.html",
   "3eme_ch20_lecon1.html",
+  "3eme_ch20_lecon2.html",
   "brevet-mobile.js",
   "katex/katex.min.css",
   "katex/katex.min.js",

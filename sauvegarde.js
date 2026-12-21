@@ -331,6 +331,8 @@
 
   function replacer() {
     if (/^#cq-/.test(location.hash)) return;          // corrections.js vise lui-même la question demandée
+    // lien direct vers un exercice (ex. depuis l'index des sujets de brevet) : on y va, pas à l'ancienne position
+    try { if (location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)))) return; } catch (e) {}
     var sy = data.sy || 0, cible = sy;
     try {
       var ex = exerciceVise(sy);
