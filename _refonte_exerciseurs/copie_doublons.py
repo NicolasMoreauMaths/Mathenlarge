@@ -12,6 +12,7 @@ for x in g:
     if len(fs)>1 and len(done)==1:
         pairs += [(done[0],d) for d in fs if d!=done[0]]
 pairs.append(('5eme_ch9_exerciseur1.html','4eme_ch4_exerciseur1.html'))
+if len(sys.argv)>1: pairs=[tuple(a.split(':')) for a in sys.argv[1:]]  # paires explicites src:dst
 SEO=re.compile(r'<!-- seo-auto:start -->.*?<!-- seo-auto:end -->\n?',re.S)
 TIT=re.compile(r'<title>.*?</title>',re.S)
 for src,dst in pairs:

@@ -3,1759 +3,967 @@
 <head>
 <script src="curseur.js" defer></script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Automatismes — Fractions & Relatifs</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-
 :root{
-  --bg:#0f1923;
-  --bg2:#16222e;
-  --card:#1c2d3e;
-  --card2:#243347;
-  --teal:#00c9b1;
-  --teal-dim:rgba(0,201,177,0.12);
-  --teal-border:rgba(0,201,177,0.25);
-  --coral:#ff6b6b;
-  --coral-dim:rgba(255,107,107,0.12);
-  --coral-border:rgba(255,107,107,0.25);
-  --gold:#ffd166;
-  --gold-dim:rgba(255,209,102,0.12);
-  --gold-border:rgba(255,209,102,0.25);
-  --violet:#a78bfa;
-  --violet-dim:rgba(167,139,250,0.12);
-  --violet-border:rgba(167,139,250,0.25);
-  --green:#4ade80;
-  --green-dim:rgba(74,222,128,0.12);
-  --red:#f87171;
-  --red-dim:rgba(248,113,113,0.1);
-  --text:#e8f4f8;
-  --text-dim:#7fa0b8;
-  --border:#2a3f54;
-  --shadow:rgba(0,0,0,0.4);
+  --bg:#e8e6e0; --bg2:#dcd9d1; --panel:#ffffff; --panel2:#f4f2ec;
+  --ink:#15171c; --muted:#5a606c; --line:#cfcbc1;
+  --red:#d70a12; --red-ink:#b0080f; --yel:#f4c000; --yel-ink:#7a5c00;
+  --blue:#0a66d6; --pos:#08805f; --neg:#c42363;
+  --ok:#0d8a4f; --ok-bg:#e3f6ea; --bad:#c42020; --bad-bg:#fde8e8;
+  --shadow:0 6px 22px rgba(20,22,28,.12);
+  --asph:#2a2d33;
 }
-
+:root[data-theme="dark"]{
+  --bg:#111317; --bg2:#181b20; --panel:#1c1f26; --panel2:#23272f;
+  --ink:#f1f2f4; --muted:#a5abb8; --line:#323743;
+  --red:#ff3b3b; --red-ink:#ff6b6b; --yel:#ffd23f; --yel-ink:#ffd23f;
+  --blue:#5aa2ff; --pos:#3ddc97; --neg:#ff77a8;
+  --ok:#3ddc97; --ok-bg:#12301f; --bad:#ff6b6b; --bad-bg:#3a1717;
+  --shadow:0 8px 26px rgba(0,0,0,.45);
+  --asph:#0b0c0f;
+}
+html{-webkit-text-size-adjust:100%}
 body{
-  font-family:'Outfit',sans-serif;
-  min-height:100vh;
-  background:var(--bg);
-  background-image:
-    radial-gradient(ellipse at 15% 85%, rgba(0,201,177,0.06) 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 15%, rgba(255,107,107,0.06) 0%, transparent 55%),
-    linear-gradient(180deg, var(--bg) 0%, #0a1520 100%);
-  display:flex;justify-content:center;align-items:flex-start;
-  padding:16px 10px 70px;
-  color:var(--text);
-  -webkit-text-size-adjust:100%;
+  font-family:'Titillium Web',system-ui,sans-serif; color:var(--ink); min-height:100vh;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,.35), transparent 40%),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,.025) 46px 47px),
+    var(--bg);
   -webkit-tap-highlight-color:transparent;
 }
+:root[data-theme="dark"] body{background:
+    radial-gradient(circle at 80% 0%, rgba(255,59,59,.08), transparent 45%),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.02) 46px 47px),
+    var(--bg);}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.wrap{max-width:760px;margin:0 auto;padding:10px 12px 20px}
 
-.app{max-width:720px;width:100%;}
+/* barre du haut */
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:999px;
+  background:var(--panel);border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem;box-shadow:var(--shadow)}
+.pill:hover{border-color:var(--red)}
+.pill.icon{width:42px;padding:0;justify-content:center;font-size:1.1rem}
+.topbar .sp{flex:1}
+.brand{font-family:'Russo One',sans-serif;font-size:1rem;letter-spacing:.5px;white-space:nowrap}
+.brand b{color:var(--red)}
 
-/* === HEADER === */
-.app-header{
-  background:linear-gradient(135deg, #0d3d56 0%, #1a2f42 50%, #0d2d3f 100%);
-  border:1px solid var(--teal-border);
-  padding:16px 24px;
-  border-radius:20px 20px 0 0;
-  display:flex;align-items:center;justify-content:space-between;
-  box-shadow:0 4px 30px rgba(0,201,177,0.15), 0 1px 0 var(--teal-border);
-  position:relative;overflow:hidden;
+/* bandes damier */
+.check{height:12px;background:repeating-conic-gradient(#15171c 0 25%, #fff 0 50%) 0 0/12px 12px;border-radius:3px}
+:root[data-theme="dark"] .check{background:repeating-conic-gradient(#000 0 25%, #e9e9e9 0 50%) 0 0/12px 12px}
+
+.screen{display:none}
+.screen.on{display:block;animation:in .3s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== accueil ===== */
+.hero{position:relative;background:var(--asph);color:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);padding:18px 18px 0}
+.hero .kick{font-weight:700;letter-spacing:2px;font-size:.78rem;color:var(--yel);text-transform:uppercase}
+.hero h1{font-family:'Russo One',sans-serif;font-size:2.1rem;line-height:1.05;margin:4px 0 6px}
+.hero h1 span{color:#ff3b3b}
+.hero p{color:#cfd3da;font-size:.98rem;max-width:520px}
+.road{position:relative;height:70px;margin:12px -18px 0;background:#3a3e46;border-top:4px solid #fff}
+.road::before{content:"";position:absolute;left:0;right:0;top:31px;height:4px;background:repeating-linear-gradient(90deg,#f4c000 0 26px,transparent 26px 46px)}
+.road .check{position:absolute;right:26px;top:0;bottom:0;width:24px;height:auto;border-radius:0}
+.road svg{position:absolute;left:16px;bottom:6px;width:128px;height:44px}
+@media (prefers-reduced-motion:no-preference){ .road svg{animation:drive 3.5s ease-in-out infinite alternate} }
+@keyframes drive{from{transform:translateX(0)}to{transform:translateX(min(46vw,380px))}}
+
+.tower{margin-top:14px;background:var(--panel);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;border:2px solid var(--line)}
+.tower-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--asph);color:#fff;font-family:'Russo One',sans-serif;font-size:.85rem;letter-spacing:1px}
+.tower-h small{font-family:'Titillium Web';font-weight:700;color:var(--yel);letter-spacing:1px}
+.row{display:grid;grid-template-columns:44px 8px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:12px 14px;background:none;border:0;border-top:1px solid var(--line);min-height:72px}
+.row:first-of-type{border-top:0}
+.row:hover,.row:focus-visible{background:var(--panel2)}
+.row .p{font-family:'Russo One',sans-serif;font-size:1.25rem;text-align:center;color:var(--muted)}
+.row .team{width:8px;height:44px;border-radius:3px;background:var(--c)}
+.row .nm{font-weight:900;font-size:1.12rem;line-height:1.15}
+.row .nm em{font-style:normal;font-family:'Russo One',sans-serif;font-weight:400;font-size:.85rem;color:var(--c);margin-right:6px;letter-spacing:1px}
+.row .ds{color:var(--muted);font-size:.86rem;line-height:1.25;margin-top:2px}
+.row .best{text-align:right;font-weight:700;font-size:.82rem;color:var(--muted);line-height:1.2;min-width:62px}
+.row .best b{display:block;font-family:'Russo One',sans-serif;font-weight:400;font-size:1rem;color:var(--ink)}
+.row .go{display:inline-block;margin-top:4px;background:var(--c);color:#fff;border-radius:6px;padding:1px 8px;font-size:.78rem;font-weight:900;letter-spacing:.5px}
+:root[data-theme="dark"] .row .go{color:#111}
+.rules{margin-top:12px;display:flex;gap:10px;align-items:flex-start;background:var(--panel);border-left:6px solid var(--yel);border-radius:10px;padding:10px 12px;font-size:.92rem;box-shadow:var(--shadow)}
+.rules b{color:var(--red-ink)}
+.linkbtn{background:none;border:0;color:var(--blue);font-weight:700;text-decoration:underline;font-size:.92rem;padding:6px 0;min-height:36px}
+
+/* ===== course ===== */
+.status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.badge{font-family:'Russo One',sans-serif;font-size:.8rem;letter-spacing:1px;color:#fff;background:var(--c,var(--red));padding:5px 10px;border-radius:6px}
+:root[data-theme="dark"] .badge{color:#111}
+.chip{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:3px 10px;font-weight:700;font-size:.9rem;white-space:nowrap}
+.chip b{font-family:'Russo One',sans-serif;font-weight:400}
+.status .sp{flex:1}
+.quit{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:0 10px;height:34px;font-weight:700;font-size:.86rem}
+.track{position:relative;height:40px;background:#3a3e46;border-radius:10px;margin-bottom:10px;overflow:hidden;border:2px solid var(--line)}
+.track .gates{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr)}
+.track .g{border-right:2px dashed rgba(255,255,255,.25)}
+.track .g.ok{background:rgba(61,220,151,.35)}
+.track .g.bad{background:rgba(255,80,80,.42)}
+.track .finish{position:absolute;right:0;top:0;bottom:0;width:10px;height:auto;border-radius:0}
+.track svg{position:absolute;top:6px;width:64px;height:26px;transform:translateX(-50%);transition:left .6s ease}
+@media (prefers-reduced-motion:reduce){ .track svg{transition:none} .screen.on{animation:none} }
+
+.card{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);border:2px solid var(--line);padding:14px 14px 12px;position:relative}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;background:var(--c,var(--red))}
+.qlabel{font-weight:700;font-size:.8rem;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding-left:4px}
+.expr{font-size:1.55rem;font-weight:700;text-align:center;margin:8px 0 6px;line-height:1.5;word-spacing:2px}
+.ps{color:var(--pos)} .ng{color:var(--neg)}
+.op{margin:0 .18em}
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .15em;line-height:1.15}
+.fr>span:first-child{padding:0 .15em .05em;border-bottom:.09em solid currentColor}
+.fr>span:last-child{padding:.05em .15em 0}
+.expr .fr{font-size:.95em}
+.circ{display:inline-block;border:2px solid var(--red);border-radius:50%;padding:0 .28em;line-height:1.25;color:inherit;margin:1px 0}
+/* étapes */
+.step{border-top:1px dashed var(--line);padding:10px 2px 6px}
+.st-h{font-weight:700;font-size:.9rem;color:var(--muted);margin-bottom:6px}
+.st-h .n{display:inline-block;font-family:'Russo One',sans-serif;font-size:.75rem;color:#fff;background:var(--asph);border-radius:5px;padding:1px 7px;margin-right:6px}
+.step.done .st-h .n{background:var(--ok)}
+.st-b{font-size:1.32rem;font-weight:700;text-align:center;line-height:1.7;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px}
+.st-b .line{width:100%;font-size:1.12rem;color:var(--muted)}
+.hint{display:none;margin-top:6px;background:var(--panel2);border-left:4px solid var(--yel);border-radius:8px;padding:6px 10px;font-size:.95rem;font-weight:600}
+.hint.on{display:block}
+/* cases de saisie */
+.slot{min-width:52px;height:46px;padding:0 8px;border-radius:9px;border:2px dashed var(--muted);background:var(--panel2);
+  font-family:'Titillium Web';font-weight:900;font-size:1.3rem;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.slot.act{border:3px solid var(--red);background:var(--panel);box-shadow:0 0 0 4px rgba(215,10,18,.15)}
+.slot:empty::after{content:"?";color:var(--muted);opacity:.55}
+.slot.act:empty::after{content:"";width:2px;height:24px;background:var(--red);opacity:1}
+@media (prefers-reduced-motion:no-preference){ .slot.act:empty::after{animation:blink 1s steps(2) infinite} }
+@keyframes blink{50%{opacity:0}}
+.slot.ok{border:2px solid var(--ok);background:var(--ok-bg);color:var(--ok)}
+.slot.err{border:2px solid var(--bad);background:var(--bad-bg);color:var(--bad)}
+.slot[disabled]{cursor:default}
+.fin{gap:0}
+.fin>.slot{height:40px;min-width:50px;font-size:1.15rem}
+.fin>.bar{width:100%;min-width:56px;height:3px;background:currentColor;border-radius:2px;margin:3px 0}
+.pn{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0 8px}
+.pn small{font-size:.75rem;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+/* boutons de signe (somme algébrique) */
+.term{white-space:nowrap}
+.sgn{width:42px;height:42px;border-radius:50%;border:3px solid currentColor;background:var(--panel);font-family:system-ui,Arial,sans-serif;font-weight:900;font-size:1.55rem;line-height:1;margin:0 2px;vertical-align:middle;padding:0 0 3px}
+.sgn.ps{color:var(--pos)} .sgn.ng{color:var(--neg)}
+.sgn.err{box-shadow:0 0 0 4px rgba(196,32,32,.35)}
+.sgn[disabled]{cursor:default}
+/* comparer */
+.cmp{display:flex;gap:10px;justify-content:center;width:100%}
+.cmpb{flex:1;max-width:190px;min-height:56px;border-radius:12px;border:3px solid var(--line);background:var(--panel2);font-weight:900;font-size:1.15rem}
+.cmpb:hover{border-color:var(--red)}
+.cmpb.ok{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.cmpb.err{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+/* verdict */
+.verdict{display:none;margin-top:10px;border-radius:12px;padding:10px 12px}
+.verdict.on{display:block}
+.verdict.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.verdict.bad{background:var(--bad-bg);border:2px solid var(--bad)}
+.verdict .vt{font-family:'Russo One',sans-serif;font-size:1.05rem}
+.verdict.ok .vt{color:var(--ok)} .verdict.bad .vt{color:var(--bad)}
+.verdict .vm{font-weight:600;margin-top:2px}
+.corr{margin-top:8px;background:var(--panel);border-radius:10px;padding:8px 10px;font-size:1.12rem;font-weight:600;line-height:1.9;overflow-x:auto}
+.corr .cl{white-space:nowrap}
+.corr .cm{font-size:.9rem;color:var(--muted);font-weight:600;white-space:normal;line-height:1.35;margin:2px 0}
+details.dem summary{cursor:pointer;font-weight:700;color:var(--muted);margin-top:4px;min-height:32px;display:flex;align-items:center}
+/* tableau des divisions successives */
+.dec{display:inline-grid;grid-template-columns:auto auto;margin:4px 14px 4px 0;font-size:1rem;vertical-align:top}
+.dec span{padding:0 8px;text-align:right}
+.dec span:nth-child(odd){border-right:2px solid currentColor}
+.dec span:nth-child(even){text-align:left}
+
+/* pavé */
+.pad{position:sticky;bottom:0;background:var(--asph);border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;box-shadow:0 -6px 20px rgba(0,0,0,.18);z-index:5}
+.k{height:50px;border-radius:10px;border:0;background:#3a3e46;color:#fff;font-size:1.35rem;font-weight:900;border-bottom:3px solid #23262c}
+.k:active{transform:translateY(2px);border-bottom-width:1px}
+.k.fn{background:#50555f;font-size:1rem}
+.k.sg{background:#50555f;font-size:1.7rem;font-family:system-ui,Arial,sans-serif}
+.k.val{grid-column:span 2;background:var(--red);border-bottom-color:#8a0509;font-family:'Russo One',sans-serif;font-weight:400;font-size:1.05rem;letter-spacing:.5px}
+:root[data-theme="dark"] .k.val{background:#e10600}
+.k.val.next,:root[data-theme="dark"] .k.val.next{background:#0d8a4f;border-bottom-color:#075a33}
+.pad.fin .k:not(.val){display:none}
+.pad.fin .k.val{grid-column:1/-1;height:54px}
+#S_ex.on{display:flex;flex-direction:column;min-height:calc(100vh - 66px);min-height:calc(100dvh - 66px)}
+#S_ex .pad{margin-top:auto}
+#S_ex .card{margin-bottom:10px}
+.k.zero{grid-column:span 2}
+.k[disabled]{opacity:.35;cursor:default}
+
+/* ===== arrivée ===== */
+.podium{background:var(--asph);color:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);text-align:center;padding:0 0 16px}
+.podium .check{border-radius:0;height:16px}
+.podium h2{font-family:'Russo One',sans-serif;font-size:1.8rem;margin:12px 0 0}
+.podium .sub{color:#cfd3da;font-weight:600}
+.big{font-family:'Russo One',sans-serif;font-size:3.2rem;line-height:1;margin:10px 0 2px;color:var(--yel)}
+.stars{font-size:1.8rem;letter-spacing:4px}
+.stars .off{opacity:.22;filter:grayscale(1)}
+.kpis{display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.kpi{background:#3a3e46;border-radius:10px;padding:6px 12px;font-weight:700}
+.kpi b{display:block;font-family:'Russo One',sans-serif;font-weight:400;font-size:1.2rem;color:#fff}
+.rec{display:inline-block;margin-top:10px;background:var(--yel);color:#111;font-weight:900;border-radius:8px;padding:3px 10px}
+.errs{margin-top:12px;background:var(--panel);border-radius:14px;border:2px solid var(--line);padding:10px 12px;box-shadow:var(--shadow)}
+.errs h3{font-family:'Russo One',sans-serif;font-weight:400;font-size:1rem;margin-bottom:6px}
+.err-i{border-top:1px solid var(--line);padding:6px 0}
+.err-i:first-of-type{border-top:0}
+.err-i .e1{font-weight:700;font-size:1.1rem}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;min-height:52px;border-radius:12px;border:0;font-family:'Russo One',sans-serif;font-size:1rem;color:#fff;background:var(--red)}
+.btn.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line)}
+
+/* fiche technique */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50;padding:10px}
+.modal.on{display:flex}
+.sheet{background:var(--panel);border-radius:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:0 16px 16px;box-shadow:var(--shadow)}
+.sheet-h{position:sticky;top:0;background:var(--panel);display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;border-bottom:2px solid var(--line);margin-bottom:6px}
+.sheet-h h2{font-family:'Russo One',sans-serif;font-weight:400;font-size:1.15rem}
+.sheet h3{font-family:'Russo One',sans-serif;font-weight:400;font-size:.98rem;color:var(--red-ink);margin:12px 0 4px}
+.sheet p,.sheet li{font-size:.98rem;line-height:1.5}
+.sheet ol,.sheet ul{padding-left:20px}
+.sheet .ex{background:var(--panel2);border-radius:8px;padding:4px 10px;margin:4px 0;font-weight:700;line-height:1.9}
+@media (min-width:560px){ .modal{align-items:center} }
+
+@media (min-width:700px){
+  #S_ex.on{min-height:0}
+  #S_ex .pad{margin:0 auto;width:440px;border-radius:16px;position:static}
 }
-.app-header::after{
-  content:'';position:absolute;top:0;left:0;right:0;height:1px;
-  background:linear-gradient(90deg,transparent,var(--teal),transparent);
-  pointer-events:none;
-}
-.header-left{display:flex;align-items:center;gap:12px;}
-.header-icon{font-size:1.6em;line-height:1;}
-.header-info{}
-.header-title{font-size:1.05em;font-weight:700;color:var(--text);line-height:1.2;}
-.header-sub{font-size:0.72em;color:var(--teal);font-weight:600;letter-spacing:0.5px;}
-.header-score{
-  font-size:0.9em;font-weight:700;color:var(--teal);
-  background:var(--teal-dim);border:1px solid var(--teal-border);
-  padding:6px 14px;border-radius:20px;display:none;
-}
-
-/* === MAIN CARD === */
-.main-card{
-  background:var(--card);
-  border:1px solid var(--border);border-top:none;
-  border-radius:0 0 20px 20px;
-  padding:28px 24px;
-  box-shadow:0 12px 40px var(--shadow);
-  min-height:60vh;
-}
-
-.screen{display:none;animation:fadeIn 0.3s ease;}
-.screen.active{display:block;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-/* === HOME === */
-.home-hero{text-align:center;padding:10px 0 24px;}
-.home-title{
-  font-family:'Caveat',cursive;
-  font-size:2.2em;font-weight:700;
-  background:linear-gradient(135deg, var(--teal), var(--gold));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-  margin-bottom:6px;line-height:1.2;
-}
-.home-sub{font-size:0.92em;color:var(--text-dim);line-height:1.5;}
-
-.theme-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;}
-.theme-card{
-  background:var(--card2);
-  border:2px solid var(--border);
-  border-radius:14px;
-  padding:18px;text-align:center;
-  cursor:pointer;transition:all 0.25s;
-  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
-}
-.theme-card:hover{transform:translateY(-3px);box-shadow:0 10px 30px var(--shadow);}
-.theme-card.frac{border-color:var(--teal-border);}
-.theme-card.frac:hover{border-color:var(--teal);}
-.theme-card.relat{border-color:var(--coral-border);}
-.theme-card.relat:hover{border-color:var(--coral);}
-.theme-card.mix{grid-column:1/-1;border-color:var(--gold-border);}
-.theme-card.mix:hover{border-color:var(--gold);}
-.theme-icon{font-size:2em;margin-bottom:8px;}
-.theme-name{font-size:1em;font-weight:700;}
-.theme-card.frac .theme-name{color:var(--teal);}
-.theme-card.relat .theme-name{color:var(--coral);}
-.theme-card.mix .theme-name{color:var(--gold);}
-.theme-desc{font-size:0.78em;color:var(--text-dim);margin-top:4px;line-height:1.4;}
-
-/* === EXERCISE HEADER === */
-.ex-top{
-  display:flex;justify-content:space-between;align-items:center;
-  margin-bottom:10px;flex-wrap:wrap;gap:8px;
-}
-.ex-badge{
-  font-size:0.8em;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;
-  padding:5px 14px;border-radius:20px;
-}
-.ex-badge.frac{background:var(--teal-dim);color:var(--teal);border:1px solid var(--teal-border);}
-.ex-badge.relat{background:var(--coral-dim);color:var(--coral);border:1px solid var(--coral-border);}
-.ex-badge.mix{background:var(--gold-dim);color:var(--gold);border:1px solid var(--gold-border);}
-.ex-count{font-size:0.85em;color:var(--text-dim);font-weight:600;}
-
-.pbar{width:100%;background:var(--border);border-radius:4px;height:5px;overflow:hidden;margin-bottom:20px;}
-.pfill{height:100%;border-radius:4px;transition:width 0.4s;}
-.pfill.frac{background:var(--teal);}
-.pfill.relat{background:var(--coral);}
-.pfill.mix{background:var(--gold);}
-
-/* === QUESTION ZONE === */
-.q-type-label{
-  font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;
-  color:var(--text-dim);margin-bottom:14px;
-}
-
-/* === FRACTION DISPLAY === */
-.frac-display{
-  display:inline-flex;flex-direction:column;align-items:center;
-  font-family:'Caveat',cursive;font-size:1.5em;font-weight:700;
-  line-height:1.1;vertical-align:middle;margin:0 5px;
-  padding:0 2px;
-}
-.frac-display .fnum{color:var(--text);display:block;text-align:center;}
-.frac-display .fbar{
-  width:100%;min-width:28px;height:2px;
-  background:currentColor;margin:4px 0;
-  border-radius:2px;display:block;
-}
-.frac-display .fden{color:var(--text);display:block;text-align:center;}
-
-/* === STEP ZONE === */
-.step-zone{
-  background:var(--card2);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:20px;
-  margin:14px 0;
-}
-.step-label{
-  font-size:0.68em;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;
-  margin-bottom:14px;padding-bottom:8px;
-  border-bottom:1px solid var(--border);
-}
-.step-label.teal{color:var(--teal);}
-.step-label.coral{color:var(--coral);}
-.step-label.gold{color:var(--gold);}
-.step-label.violet{color:var(--violet);}
-
-.step-row{
-  display:flex;align-items:center;justify-content:center;
-  gap:8px;margin:10px 0;flex-wrap:wrap;
-}
-.step-row .eq-text{
-  font-family:'Caveat',cursive;
-  font-size:1.4em;font-weight:600;
-  color:var(--text);
-}
-.step-row .eq-teal{color:var(--teal);}
-.step-row .eq-coral{color:var(--coral);}
-.step-row .eq-gold{color:var(--gold);}
-.step-row .eq-violet{color:var(--violet);}
-
-/* === INLINE FRACTION INPUT === */
-.frac-input-wrap{
-  display:inline-flex;flex-direction:column;align-items:center;
-  vertical-align:middle;margin:0 3px;
-}
-.frac-input-wrap .finput{
-  font-family:'Caveat',cursive;
-  font-size:1.3em;font-weight:700;
-  width:54px;text-align:center;
-  background:var(--bg2);
-  border:2px dashed var(--border);
-  border-radius:8px;
-  color:var(--text);
-  padding:4px 2px;outline:none;
-  transition:all 0.2s;min-height:38px;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-}
-.frac-input-wrap .finput:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim);border-style:solid;}
-.frac-input-wrap .finput.ok{border-style:solid!important;border-color:var(--green)!important;background:var(--green-dim)!important;color:var(--green)!important;}
-.frac-input-wrap .finput.err{border-style:solid!important;border-color:var(--red)!important;background:var(--red-dim)!important;animation:shake 0.35s;}
-.frac-input-wrap .finput.coral:focus{border-color:var(--coral);box-shadow:0 0 0 3px var(--coral-dim);}
-.frac-input-wrap .fbar-inp{width:54px;height:2.5px;background:var(--text);border-radius:2px;margin:3px 0;}
-
-/* Simple input */
-.simple-input{
-  font-family:'Caveat',cursive;font-size:1.5em;font-weight:700;
-  width:90px;text-align:center;
-  background:var(--bg2);border:2px dashed var(--border);border-radius:10px;
-  color:var(--text);padding:8px 4px;outline:none;
-  transition:all 0.2s;min-height:46px;touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-}
-.simple-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-dim);border-style:solid;}
-.simple-input.ok{border-style:solid!important;border-color:var(--green)!important;background:var(--green-dim)!important;color:var(--green)!important;}
-.simple-input.err{border-style:solid!important;border-color:var(--red)!important;background:var(--red-dim)!important;animation:shake 0.35s;}
-
-/* Big question display */
-.q-display{
-  text-align:center;margin:16px 0;
-  font-family:'Caveat',cursive;
-  font-size:1.6em;font-weight:600;
-  display:flex;align-items:center;justify-content:center;
-  gap:10px;flex-wrap:wrap;line-height:1.8;
-}
-.q-display .op{color:var(--teal);}
-.q-display .eq{color:var(--gold);}
-
-/* === COMPARISON BUTTONS === */
-.cmp-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0;}
-.cmp-btn{
-  font-family:'Outfit',sans-serif;font-size:1em;font-weight:700;
-  padding:13px 28px;border-radius:12px;cursor:pointer;
-  border:2px solid;transition:all 0.2s;
-  -webkit-tap-highlight-color:transparent;min-height:48px;touch-action:manipulation;
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.cmp-btn.eq-btn{background:transparent;color:var(--teal);border-color:var(--teal);}
-.cmp-btn.eq-btn:hover{background:var(--teal-dim);}
-.cmp-btn.neq-btn{background:transparent;color:var(--coral);border-color:var(--coral);}
-.cmp-btn.neq-btn:hover{background:var(--coral-dim);}
-.cmp-btn.cok{color:#0f1923!important;}
-.cmp-btn.eq-btn.cok{background:var(--teal)!important;}
-.cmp-btn.neq-btn.cok{background:var(--coral)!important;}
-.cmp-btn.cbad{opacity:0.35;}
-.cmp-btn:disabled{cursor:not-allowed;}
-
-/* === BUTTONS === */
-.btn{
-  font-family:'Outfit',sans-serif;padding:11px 24px;border-radius:10px;
-  font-size:0.92em;font-weight:700;cursor:pointer;transition:all 0.2s;
-  border:2px solid;-webkit-tap-highlight-color:transparent;
-  min-height:44px;touch-action:manipulation;
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-}
-.btn:disabled{opacity:0.3;cursor:not-allowed;}
-.btn-teal{background:var(--teal);color:#0f1923;border-color:var(--teal);font-weight:800;}
-.btn-teal:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px);}
-.btn-coral{background:var(--coral);color:#0f1923;border-color:var(--coral);font-weight:800;}
-.btn-ghost{background:transparent;color:var(--text-dim);border-color:var(--border);}
-.btn-ghost:hover{background:var(--card2);border-color:var(--text-dim);}
-.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;}
-
-/* === FEEDBACK === */
-.fb{
-  margin-top:14px;padding:13px 18px;border-radius:12px;
-  font-size:0.92em;text-align:center;display:none;
-  animation:fadeIn 0.25s;font-weight:600;line-height:1.5;
-}
-.fb.ok{display:block;background:var(--green-dim);color:var(--green);border:1px solid rgba(74,222,128,0.2);}
-.fb.bad{display:block;background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,0.2);}
-
-/* === RESULTS === */
-.res-circle{
-  width:130px;height:130px;border-radius:50%;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  margin:20px auto;border:4px solid;
-}
-.res-circle.good{border-color:var(--green);background:var(--green-dim);}
-.res-circle.mid{border-color:var(--gold);background:var(--gold-dim);}
-.res-circle.bad{border-color:var(--red);background:var(--red-dim);}
-.res-pct{font-size:2.2em;font-weight:800;line-height:1;}
-.res-pct.good{color:var(--green);}
-.res-pct.mid{color:var(--gold);}
-.res-pct.bad{color:var(--red);}
-.res-label{font-size:0.8em;color:var(--text-dim);font-weight:600;}
-.res-stats{display:flex;gap:20px;justify-content:center;margin:16px 0;flex-wrap:wrap;}
-.res-stat{text-align:center;}
-.res-stat .rs-val{font-size:1.5em;font-weight:800;color:var(--teal);}
-.res-stat .rs-lbl{font-size:0.75em;color:var(--text-dim);}
-.res-msg{text-align:center;font-size:1em;color:var(--text);margin:14px 0;line-height:1.5;}
-
-textarea:focus{border-color:var(--coral)!important;box-shadow:0 0 0 3px var(--coral-dim)!important;border-style:solid!important;}
-textarea.ok{border-style:solid!important;border-color:var(--green)!important;background:var(--green-dim)!important;}
-textarea.err{border-style:solid!important;border-color:var(--red)!important;background:var(--red-dim)!important;}
-
-/* decorative floating math */
-.math-floats{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
-.mf{position:absolute;font-family:'Caveat',cursive;font-size:1.8em;color:rgba(0,201,177,0.04);
-font-weight:700;animation:floatUp 18s linear infinite;}
-@keyframes floatUp{0%{transform:translateY(100vh) rotate(0deg);opacity:0}
-10%{opacity:1}90%{opacity:0.5}100%{transform:translateY(-10vh) rotate(360deg);opacity:0}}
-
-/* Step zone numbered */
-.step-zone+.step-zone{margin-top:12px;}
-
-/* Improved q-display alignment */
-.q-display .frac-display{vertical-align:middle;}
-
-/* Focus helpers on mobile */
-@media(max-width:480px){
-  .step-row{gap:5px;}
-  .btn{padding:10px 16px;font-size:0.88em;}
-}
-
-/* Smooth scroll for step reveals */
-.step-zone{transition:opacity 0.3s ease;}
-
-/* === DECORATIVE MATH SYMBOLS === */
-.bg-symbols{
-  position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;
-  overflow:hidden;z-index:0;opacity:0.03;font-family:'Caveat',cursive;
-  font-size:2em;color:var(--teal);
-}
-.app{position:relative;z-index:1;}
-
-/* === RESPONSIVE === */
-@media(max-width:480px){
-  .main-card{padding:18px 14px;}
-  .theme-cards{gap:8px;}
-  .frac-display{font-size:1.3em;}
-  .q-display{font-size:1.3em;}
-  .step-row .eq-text{font-size:1.2em;}
-  .frac-input-wrap .finput{width:46px;font-size:1.1em;}
-  .frac-input-wrap .fbar-inp{width:46px;}
-  .simple-input{width:76px;font-size:1.3em;}
-  .home-title{font-size:1.8em;}
-  .app-header{padding:12px 16px;}
-}
-
-@media(min-width:600px){
-  .q-display{font-size:1.9em;}
-  .frac-display{font-size:1.7em;}
-  .step-row .eq-text{font-size:1.6em;}
+@media (max-width:420px){
+  .wrap{padding:8px 8px 14px}
+  .brand{display:none}
+  .hero h1{font-size:1.8rem}
+  .expr{font-size:1.38rem}
+  .st-b{font-size:1.2rem}
+  .row{grid-template-columns:34px 6px 1fr auto;gap:8px;padding:10px}
+  .row .team{width:6px}
+  .card{padding:12px 10px 10px}
+  .sgn{width:36px;height:36px;font-size:1.35rem;border-width:2.5px;margin:0 1px}
+  .st-b{gap:4px 3px}
 }
 </style>
 </head>
 <body>
-
-<div class="math-floats" id="mathFloats"></div>
-
-<script>
-// Floating math decorations
-(function(){
-  const syms=['½','⅓','⅔','¾','×','÷','±','∑','≠','=','+','−','²','³'];
-  const wrap=document.getElementById('mathFloats');
-  for(let i=0;i<14;i++){
-    const s=document.createElement('span');
-    s.className='mf';
-    s.textContent=syms[i%syms.length];
-    s.style.left=Math.random()*100+'%';
-    s.style.animationDelay=Math.random()*18+'s';
-    s.style.fontSize=(1.2+Math.random()*2)+'em';
-    s.style.animationDuration=(14+Math.random()*12)+'s';
-    wrap.appendChild(s);
-  }
-})();
-</script>
-
-<div class="app">
-  <div class="app-header">
-    <div class="header-left">
-      <div class="header-icon">🧮</div>
-      <div class="header-info">
-        <div class="header-title">Automatismes</div>
-        <div class="header-sub">Fractions & Nombres Relatifs</div>
-      </div>
-    </div>
-    <div class="header-score" id="hScore">0 / 0</div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="pill" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+    <span class="brand">LE <b>STAND</b> · automatismes</span>
+    <span class="sp"></span>
+    <button class="pill" id="ficheBtn" aria-label="Ouvrir la fiche technique (rappel de cours)">📋 Fiche</button>
+    <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
   </div>
 
-  <div class="main-card">
-
-    <!-- HOME SCREEN -->
-    <div class="screen active" id="S_home">
-      <div class="home-hero">
-        <div class="home-title">Entraîne-toi !</div>
-        <div class="home-sub">Choisis un thème pour commencer</div>
-      </div>
-      <div class="theme-cards">
-        <div class="theme-card frac" onclick="startSession('frac')">
-          <div class="theme-icon">½</div>
-          <div class="theme-name">Fractions</div>
-          <div class="theme-desc">Addition, soustraction, multiplication, division, simplification, comparaison</div>
-        </div>
-        <div class="theme-card relat" onclick="startSession('relat')">
-          <div class="theme-icon">±</div>
-          <div class="theme-name">Relatifs</div>
-          <div class="theme-desc">Sommes algébriques, additions, soustractions, multiplication, division</div>
-        </div>
-        <div class="theme-card mix" onclick="startSession('mix')">
-          <div class="theme-icon">🎲</div>
-          <div class="theme-name">Mélangé</div>
-          <div class="theme-desc">Questions mélangées + mélanges opératoires (priorités × avant +/−)</div>
-        </div>
+  <!-- ===== ACCUEIL ===== -->
+  <section class="screen on" id="S_home">
+    <div class="hero">
+      <div class="kick">Automatismes · 3e</div>
+      <h1>Le Stand <span>des calculs</span></h1>
+      <p>Au stand, chaque geste est rapide et sûr. Ici aussi : fractions et nombres relatifs, 10 tours, une intervention par tour.</p>
+      <div class="road" aria-hidden="true">
+        <svg viewBox="0 0 128 44"><use href="#car"/></svg>
+        <div class="check"></div>
       </div>
     </div>
 
-    <!-- EXERCISE SCREEN -->
-    <div class="screen" id="S_ex">
-      <div class="ex-top">
-        <div class="ex-badge" id="ex-badge">Fractions</div>
-        <div class="ex-count" id="ex-count">1 / 10</div>
-      </div>
-      <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-      <div id="zone"></div>
-      <div class="fb" id="fb"></div>
-      <div class="controls">
-        <button class="btn btn-ghost" onclick="goHome()">⟵ Menu</button>
-        <button class="btn btn-teal" id="nxt" style="display:none" onclick="nextQ()">Question suivante →</button>
-      </div>
+    <div class="tower" role="list" aria-label="Choisis ta course">
+      <div class="tower-h"><span>CHOISIS TA COURSE</span><small>10 TOURS</small></div>
+      <button class="row" role="listitem" data-mode="frac" style="--c:var(--red)">
+        <span class="p">P1</span><span class="team"></span>
+        <span><span class="nm"><em>FRA</em>Fractions</span><span class="ds" style="display:block">Additionner, soustraire, multiplier, diviser, simplifier, comparer</span></span>
+        <span class="best" data-best="frac"></span>
+      </button>
+      <button class="row" role="listitem" data-mode="relat" style="--c:var(--blue)">
+        <span class="p">P2</span><span class="team"></span>
+        <span><span class="nm"><em>REL</em>Relatifs</span><span class="ds" style="display:block">Sommes algébriques, additions, soustractions, multiplications, divisions</span></span>
+        <span class="best" data-best="relat"></span>
+      </button>
+      <button class="row" role="listitem" data-mode="mix" style="--c:#e0a800">
+        <span class="p">P3</span><span class="team"></span>
+        <span><span class="nm"><em>GP</em>Grand Prix mélangé</span><span class="ds" style="display:block">Tout mélangé + enchaînements (× avant + et −)</span></span>
+        <span class="best" data-best="mix"></span>
+      </button>
     </div>
 
-    <!-- RESULTS SCREEN -->
-    <div class="screen" id="S_res">
-      <h2 style="text-align:center;font-size:1.3em;margin-bottom:4px;">Résultats</h2>
-      <p style="text-align:center;font-size:0.85em;color:var(--text-dim);margin-bottom:6px;" id="res-theme-label"></p>
-      <div class="res-circle" id="resCircle">
-        <div class="res-pct" id="resPct">0%</div>
-        <div class="res-label">réussite</div>
-      </div>
-      <div class="res-stats">
-        <div class="res-stat"><div class="rs-val" id="resCorrect">0</div><div class="rs-lbl">Correct</div></div>
-        <div class="res-stat"><div class="rs-val" id="resTotal">0</div><div class="rs-lbl">Questions</div></div>
-      </div>
-      <div class="res-msg" id="resMsg"></div>
-      <div class="controls">
-        <button class="btn btn-ghost" onclick="goHome()">← Menu</button>
-        <button class="btn btn-teal" id="resReplay" onclick="replaySession()">🔄 Rejouer</button>
-      </div>
-    </div>
+    <div class="rules"><span>🏁</span><div>Un tour réussi = <b>1 point</b> si le <b>résultat final</b> est juste. Les étapes intermédiaires se corrigent autant de fois qu'il faut ; le résultat final, une seule fois. <button class="linkbtn" id="ficheBtn2">Ouvrir la fiche technique</button></div></div>
+  </section>
 
+  <!-- ===== COURSE ===== -->
+  <section class="screen" id="S_ex">
+    <div class="status">
+      <span class="badge" id="badge">FRA</span>
+      <span class="chip">Tour <b id="lap">1</b>/10</span>
+      <span class="chip">Points <b id="pts">0</b></span>
+      <span class="sp"></span>
+      <button class="quit" id="quitBtn">↩ Stand</button>
+    </div>
+    <div class="track" aria-hidden="true">
+      <div class="gates" id="gates"></div>
+      <div class="check finish"></div>
+      <svg id="carT" viewBox="0 0 128 44"><use href="#car"/></svg>
+    </div>
+    <div class="card" id="card">
+      <div class="qlabel" id="qlabel"></div>
+      <div class="expr" id="qexpr"></div>
+      <div id="steps"></div>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+    </div>
+    <div class="pad" id="pad">
+      <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button><button class="k fn" data-k="back" aria-label="Effacer">⌫</button>
+      <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button><button class="k sg" data-k="minus" aria-label="Signe moins">−</button>
+      <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button><button class="k fn" data-k="tab" aria-label="Case suivante">case ▸</button>
+      <button class="k zero" data-k="0">0</button><button class="k val" data-k="ok" id="valBtn">VALIDER ✓</button>
+    </div>
+  </section>
+
+  <!-- ===== ARRIVÉE ===== -->
+  <section class="screen" id="S_res">
+    <div class="podium">
+      <div class="check"></div>
+      <h2 id="rTitle">Arrivée !</h2>
+      <div class="sub" id="rMode"></div>
+      <div class="big" id="rScore">0/10</div>
+      <div class="stars" id="rStars"></div>
+      <div class="sub" id="rMsg"></div>
+      <div class="kpis">
+        <div class="kpi">Réussite<b id="rPct">0 %</b></div>
+        <div class="kpi">Temps<b id="rTime">0:00</b></div>
+      </div>
+      <div id="rRec"></div>
+    </div>
+    <div class="errs" id="rErrs"></div>
+    <div class="btns">
+      <button class="btn alt" id="homeBtn">↩ Retour au stand</button>
+      <button class="btn" id="replayBtn">🔄 Rejouer</button>
+    </div>
+  </section>
+</div>
+
+<!-- ===== FICHE TECHNIQUE ===== -->
+<div class="modal" id="fiche" role="dialog" aria-modal="true" aria-label="Fiche technique">
+  <div class="sheet">
+    <div class="sheet-h"><h2>📋 Fiche technique</h2><button class="pill icon" id="ficheClose" aria-label="Fermer">✕</button></div>
+    <h3>Fractions : additionner, soustraire</h3>
+    <p>On met les deux fractions au <b>même dénominateur</b>, on additionne (ou soustrait) les numérateurs, on <b>garde</b> le dénominateur commun.</p>
+    <div class="ex"><span class="fr"><span>1</span><span>2</span></span> + <span class="fr"><span>2</span><span>3</span></span> = <span class="fr"><span>1 × 3</span><span>2 × 3</span></span> + <span class="fr"><span>2 × 2</span><span>3 × 2</span></span> = <span class="fr"><span>3</span><span>6</span></span> + <span class="fr"><span>4</span><span>6</span></span> = <span class="fr"><span>7</span><span>6</span></span></div>
+    <h3>Fractions : multiplier, diviser</h3>
+    <p>Multiplier : numérateurs entre eux, dénominateurs entre eux. Diviser par une fraction, c'est <b>multiplier par son inverse</b>.</p>
+    <div class="ex"><span class="fr"><span>2</span><span>3</span></span> ÷ <span class="fr"><span>5</span><span>7</span></span> = <span class="fr"><span>2</span><span>3</span></span> × <span class="fr"><span>7</span><span>5</span></span> = <span class="fr"><span>2 × 7</span><span>3 × 5</span></span> = <span class="fr"><span>14</span><span>15</span></span></div>
+    <h3>Simplifier</h3>
+    <p>On décompose (tableau des divisions successives) ou on divise par étapes ; les facteurs communs sont <b>entourés en rouge</b>.</p>
+    <div class="ex"><span class="fr"><span>84</span><span>60</span></span> = <span class="fr"><span><span class="circ">2</span> × <span class="circ">2</span> × <span class="circ">3</span> × 7</span><span><span class="circ">2</span> × <span class="circ">2</span> × <span class="circ">3</span> × 5</span></span> = <span class="fr"><span>7</span><span>5</span></span></div>
+    <h3>Comparer : produits en croix</h3>
+    <p><span class="fr"><span>a</span><span>b</span></span> = <span class="fr"><span>c</span><span>d</span></span> exactement quand a × d = b × c.</p>
+    <h3>Relatifs : sommes algébriques (4 étapes)</h3>
+    <ol>
+      <li>On transforme les soustractions en additions (soustraire = ajouter l'opposé).</li>
+      <li>On enlève les additions et les parenthèses.</li>
+      <li>On regroupe les positifs ensemble et les négatifs ensemble.</li>
+      <li>On conclut avec le positif et le négatif.</li>
+    </ol>
+    <div class="ex">(+1) − (−5) + (−6) − (+9) + (+7)<br>= (+1) + (+5) + (−6) + (−9) + (+7)<br>= +1 +5 −6 −9 +7<br>= +1 +5 +7 −6 −9<br>= +13 −15 = −2</div>
+    <h3>Relatifs : multiplier, diviser</h3>
+    <p>On compte les signes − : nombre <b>pair</b> → résultat positif ; <b>impair</b> → résultat négatif. Puis on calcule sans les signes.</p>
+    <h3>Priorités</h3>
+    <p>D'abord les <b>parenthèses</b>, puis les <b>× et ÷</b>, enfin les <b>+ et −</b>.</p>
   </div>
 </div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="car">
+      <path d="M6 30 L10 22 L30 20 L44 12 L60 12 L66 20 L104 21 L118 25 L122 31 L6 33 Z" fill="#e10600"/>
+      <path d="M46 13 L58 13 L62 20 L42 20 Z" fill="#1b1d22"/>
+      <rect x="2" y="16" width="12" height="4" rx="1" fill="#1b1d22"/>
+      <rect x="112" y="27" width="14" height="4" rx="1" fill="#1b1d22"/>
+      <rect x="66" y="23" width="30" height="3" fill="#fff"/>
+      <circle cx="26" cy="33" r="9" fill="#1b1d22"/><circle cx="26" cy="33" r="3.5" fill="#f4c000"/>
+      <circle cx="100" cy="33" r="9" fill="#1b1d22"/><circle cx="100" cy="33" r="3.5" fill="#f4c000"/>
+    </g>
+  </defs>
+</svg>
 <script>
-// =================== UTILITIES ===================
-const $=id=>document.getElementById(id);
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
-function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){let t=b;b=a%b;a=t;}return a;}
-function lcm(a,b){return Math.abs(a*b)/gcd(a,b);}
-function rv(arr){return arr[Math.floor(Math.random()*arr.length)];}
-function rn(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
-function sh(arr){let a=[...arr];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function pN(s){return parseFloat(s.toString().replace(',','.'));}
-function eq(a,b){return Math.abs(a-b)<0.001;}
-
-// Render a fraction as HTML
-function frac(n,d,col=''){
-  const style=col?` style="color:var(--${col})"`:''
-  return `<span class="frac-display"${style}><span class="fnum">${n}</span><span class="fbar"></span><span class="fden">${d}</span></span>`;
+(function(){
+'use strict';
+/* ================= outils ================= */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=b;b=a%b;a=t;}return a;};
+const lcm=(a,b)=>Math.abs(a*b)/gcd(a,b);
+const rv=a=>a[Math.floor(Math.random()*a.length)];
+const rn=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const nz=(a,b)=>{let v=0;while(v===0)v=rn(a,b);return v;};
+const M='−';
+const nb=v=>v<0?M+Math.abs(v):String(v);              // -3 -> −3
+const sg=v=>v===0?'0':(v<0?M+Math.abs(v):'+'+v);      // 3 -> +3
+const col=(v,t)=>`<span class="${v<0?'ng':'ps'}">${t}</span>`;
+const par=v=>col(v,'('+sg(v)+')');
+const sgc=v=>v===0?'0':col(v,sg(v));
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const frR=(n,d)=>d===1?String(n):fr(n,d);
+const circ=x=>`<span class="circ">${x}</span>`;
+const amp=(a,d,k)=>k===1?fr(a,d):fr(`${a} × ${k}`,`${d} × ${k}`);
+const plain=(n,d)=>d===1?nb(n):`${nb(n)}/${d}`;
+/* simplification : facteur commun entouré en rouge (jamais barré) */
+function simp(n,d){
+  const g=gcd(n,d); if(g===1) return '';
+  const p=n/g,q=d/g;
+  return ` = ${fr(circ(g)+' × '+p, circ(g)+' × '+q)} = ${frR(p,q)}`;
 }
-// Render a fraction input pair
-function fracInput(idN,idD,col=''){
-  const cls=col?` ${col}`:'';
-  return `<span class="frac-input-wrap">
-    <input type="text" inputmode="numeric" class="finput${cls}" id="${idN}" autocomplete="off" maxlength="4" onclick="this.select()">
-    <span class="fbar-inp"></span>
-    <input type="text" inputmode="numeric" class="finput${cls}" id="${idD}" autocomplete="off" maxlength="4" onclick="this.select()">
-  </span>`;
+function primes(n){const f=[];let p=2;while(n>1){while(n%p===0){f.push(p);n/=p;}p++;}return f;}
+function decTable(n){
+  let h='<span class="dec">',x=n;
+  primes(n).forEach(p=>{h+=`<span>${x}</span><span>${p}</span>`;x/=p;});
+  return h+`<span>1</span><span></span></span>`;
 }
-function simpleInput(id,w=90){
-  return `<input type="text" inputmode="numeric" class="simple-input" id="${id}" autocomplete="off" maxlength="6" style="width:${w}px" onclick="this.select()">`;
-}
-
-// =================== STATE ===================
-let sessionType='mix', questions=[], qi=0, score=0;
-
-function goHome(){show('S_home');$('hScore').style.display='none';}
-function startSession(type){
-  sessionType=type;
-  score=0;qi=0;
-  questions=generateQuestions(type,10);
-  setupExerciseHeader(type);
-  show('S_ex');
-  $('hScore').style.display='';
-  loadQ();
-}
-function replaySession(){startSession(sessionType);}
-
-function setupExerciseHeader(type){
-  const badge=$('ex-badge');
-  const pfill=$('pfill');
-  badge.className='ex-badge';
-  pfill.className='pfill';
-  if(type==='frac'){badge.textContent='Fractions';badge.classList.add('frac');pfill.classList.add('frac');}
-  else if(type==='relat'){badge.textContent='Relatifs';badge.classList.add('relat');pfill.classList.add('relat');}
-  else{badge.textContent='Mélangé';badge.classList.add('mix');pfill.classList.add('mix');}
+/* écrit les deux décompositions avec les facteurs communs entourés */
+function decFrac(n,d){
+  const a=primes(n),b=primes(d),ua=a.map(()=>false),ub=b.map(()=>false);
+  a.forEach((p,i)=>{const j=b.findIndex((q,k)=>q===p&&!ub[k]);if(j>=0){ua[i]=true;ub[j]=true;}});
+  const w=(f,u)=>f.map((p,i)=>u[i]?circ(p):p).join(' × ');
+  return fr(w(a,ua),w(b,ub));
 }
 
-function loadQ(){
-  const q=questions[qi];
-  $('ex-count').textContent=`${qi+1} / ${questions.length}`;
-  $('pfill').style.width=(qi/questions.length*100)+'%';
-  $('fb').className='fb';
-  $('nxt').style.display='none';
-  $('zone').innerHTML='';
-  $('hScore').textContent=`${score} / ${qi}`;
-  q.render();
-  // auto focus first input
-  setTimeout(()=>{const inp=$('zone').querySelector('input');if(inp)inp.focus();},120);
-}
+/* ================= thème, fiche ================= */
+function paintTheme(){$('#themeBtn').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}
+$('#themeBtn').addEventListener('click',()=>{
+  const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=t; try{localStorage.setItem('mathenlarge-theme',t);}catch(e){} paintTheme();
+});
+paintTheme();
+const fiche=$('#fiche');
+const openFiche=()=>{fiche.classList.add('on');$('#ficheClose').focus();};
+$('#ficheBtn').addEventListener('click',openFiche);
+$('#ficheBtn2').addEventListener('click',openFiche);
+$('#ficheClose').addEventListener('click',()=>fiche.classList.remove('on'));
+fiche.addEventListener('pointerdown',e=>{if(e.target===fiche)fiche.classList.remove('on');});
 
-function nextQ(){
-  qi++;
-  if(qi>=questions.length){showResults();}
-  else{loadQ();}
+/* ================= records ================= */
+const KEY='mel-ex-3eme_ch1_exerciseur3';
+function loadRec(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function saveRec(r){try{localStorage.setItem(KEY,JSON.stringify(r));}catch(e){}}
+const fmtT=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function paintBest(){
+  const r=loadRec();
+  $$('[data-best]').forEach(el=>{
+    const b=r[el.dataset.best];
+    el.innerHTML=(b?`Record<b>${b.score}/10</b>${fmtT(b.time)}`:'Record<b>—</b>')+'<br><span class="go">GO ▸</span>';
+  });
 }
+paintBest();
 
-function finish(ok,msg){
-  if(ok)score++;
-  $('hScore').textContent=`${score} / ${qi+1}`;
-  const fb=$('fb');
-  fb.className=ok?'fb ok':'fb bad';
-  fb.innerHTML=ok?'✅ Correct !':`❌ ${msg||'Incorrect.'}`;
-  $('nxt').style.display='';
-  // disable all inputs
-  $('zone').querySelectorAll('input,button.cmp-btn').forEach(el=>el.disabled=true);
+/* ================= cases de saisie + pavé ================= */
+let vals={}, act=null;
+function slot(id,opt){vals[id]='';return `<button type="button" class="slot" data-slot="${id}"${opt?' data-opt="1"':''} aria-label="case réponse"></button>`;}
+function fslot(n,d,opt){return `<span class="fr fin">${slot(n)}<span class="bar"></span>${slot(d,opt)}</span>`;}
+function slotsOf(root){return [...root.querySelectorAll('.slot:not([disabled])')];}
+function setAct(el){
+  $$('.slot.act').forEach(s=>s.classList.remove('act'));
+  act=el||null; if(act){act.classList.add('act');}
+  paintPad();
 }
-
-function showResults(){
-  const tot=questions.length, pct=tot>0?Math.round(score/tot*100):0;
-  const tier=pct>=80?'good':pct>=50?'mid':'bad';
-  $('resCircle').className=`res-circle ${tier}`;
-  const rp=$('resPct');rp.className=`res-pct ${tier}`;rp.textContent=`${pct}%`;
-  $('resCorrect').textContent=score;
-  $('resTotal').textContent=tot;
-  $('res-theme-label').textContent=sessionType==='frac'?'Fractions':sessionType==='relat'?'Relatifs':'Mélangé';
-  $('resMsg').textContent=pct===100?'Parfait ! 🌟':pct>=80?'Très bien ! 👏':pct>=60?'Continue tes efforts ! 💪':'Reprends les méthodes et réessaie 📚';
-  show('S_res');
+function paint(el){el.textContent=vals[el.dataset.slot];}
+function typeKey(k){
+  if(!act) return;
+  const id=act.dataset.slot; let v=vals[id];
+  act.classList.remove('err');
+  if(k==='back'){v=v.slice(0,-1);}
+  else if(k==='minus'){v=v.startsWith(M)?v.slice(1):M+v;}
+  else if(/^\d$/.test(k)){ if(v.replace(M,'').length<4) v+=k; }
+  vals[id]=v; paint(act);
 }
-
-// Enter key support — ONLY fires when focus is on a button or on the document body
-// Per-input handlers use e.preventDefault() + e.stopPropagation() to block this
+function nextSlot(dir){
+  const box=curStepEl(); if(!box) return;
+  const l=slotsOf(box); if(!l.length) return;
+  const i=l.indexOf(act);
+  setAct(l[(i+(dir||1)+l.length)%l.length]);
+}
+function gi(id){const s=vals[id];if(s===undefined||s===''||s===M)return null;return parseInt(s.replace(M,'-'),10);}
+function gf(n,d){const a=gi(n);let b=gi(d);if(a===null)return null;if(b===null)b=1;return {n:a,d:b};}
+const same=(f,n,d)=>!!f&&f.n===n&&f.d===d;
+const equiv=(f,n,d)=>!!f&&f.d!==0&&f.n*d===n*f.d;
+function paintPad(){
+  const busy=!done&&!!act;
+  $$('#pad .k').forEach(k=>{ if(k.dataset.k!=='ok') k.disabled=!busy; });
+  const v=$('#valBtn');
+  $('#pad').classList.toggle('fin',done);
+  if(done){v.textContent=S.qi>=S.qs.length-1?'ARRIVÉE 🏁':'TOUR SUIVANT ➜';v.classList.add('next');}
+  else{v.textContent='VALIDER ✓';v.classList.remove('next');}
+}
+$('#pad').addEventListener('click',e=>{
+  const b=e.target.closest('.k'); if(!b||b.disabled) return;
+  const k=b.dataset.k;
+  if(k==='ok') validate(); else if(k==='tab') nextSlot(1); else typeKey(k);
+});
+document.addEventListener('click',e=>{
+  const s=e.target.closest('.slot'); if(s&&!s.disabled&&!done) setAct(s);
+});
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Enter') return;
-  const tag=document.activeElement ? document.activeElement.tagName : '';
-  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT') return;
-  e.preventDefault();
-  const nxt=$('nxt');
-  if(nxt&&nxt.style.display!=='none'){nextQ();return;}
-  const btn=$('zone')&&$('zone').querySelector('button.check-btn:not([disabled])');
-  if(btn)btn.click();
+  if(fiche.classList.contains('on')){ if(e.key==='Escape') fiche.classList.remove('on'); return; }
+  if(!$('#S_ex').classList.contains('on')) return;
+  const k=e.key;
+  if(k==='Enter'){ if(!done&&document.activeElement&&document.activeElement.matches('.cmpb,.sgn,.quit,.pill,.linkbtn'))return; e.preventDefault(); validate(); return; }
+  if(done) return;
+  if(/^\d$/.test(k)){typeKey(k);e.preventDefault();}
+  else if(k==='-'||k==='−'){typeKey('minus');e.preventDefault();}
+  else if(k==='Backspace'){typeKey('back');e.preventDefault();}
+  else if(k==='Tab'||k==='/'||k==='ArrowRight'||k==='ArrowDown'){ if(act){nextSlot(e.shiftKey?-1:1);e.preventDefault();} }
+  else if(k==='ArrowLeft'||k==='ArrowUp'){ if(act){nextSlot(-1);e.preventDefault();} }
 });
 
-// Helper: bind Enter on an input to click a button, stopping propagation
-function onEnter(inputId, action){
-  const el=$(inputId);
-  if(!el) return;
-  el.addEventListener('keydown',e=>{
-    if(e.key==='Enter'){
-      e.preventDefault();
-      e.stopPropagation();
-      if(typeof action==='string'){
-        const btn=$(action);
-        if(btn&&!btn.disabled) btn.click();
-      } else if(typeof action==='function'){
-        action();
-      }
-    }
-  });
-}
-function onEnterMany(ids, action){ids.forEach(id=>onEnter(id,action));}
-
-// =================== QUESTION GENERATORS ===================
-
-function generateQuestions(type,n){
-  let pool=[];
-  if(type==='frac') pool=FRAC_GENERATORS;
-  else if(type==='relat') pool=RELAT_GENERATORS;
-  else pool=[...FRAC_GENERATORS,...RELAT_GENERATORS,...MIX_EXTRA_GENERATORS,...MIX_EXTRA_GENERATORS];
-  
-  let qs=[];
-  for(let i=0;i<n;i++){
-    let q=null;
-    for(let t=0;t<30;t++){try{q=rv(pool)();if(q)break;}catch(e){}}
-    if(q)qs.push(q);
-  }
-  return qs;
-}
-
-// =================== FRACTION GENERATORS ===================
-
-// Helper: small denominators for mental math
+/* ================= générateurs (mêmes calculs que l'ancien exerciseur) ================= */
 const DENS=[2,3,4,5,6,8,9,10];
-const SMALL=[2,3,4,5,6,7,8,9,10];
+const D6=[2,3,4,5,6];
+function hintEmpty(){return {res:'retry',msg:'Complète toutes les cases avant de valider.'};}
 
-function genFracAdd(){
-  // Addition with same or different denominators
-  const sameDen=Math.random()<0.4;
-  if(sameDen){
-    const d=rv(DENS);
-    const a=rn(1,d-1), b=rn(1,d-1);
-    const rn_=a+b, rd=d;
-    const g=gcd(Math.abs(rn_),rd);
-    const rs=rn_/g, ds=rd/g;
-    return {
-      render(){
-        const z=$('zone');
-        z.innerHTML=`
-          <div class="q-type-label">Addition de fractions — même dénominateur</div>
-          <div class="q-display">
-            ${frac(a,d)} <span class="op">+</span> ${frac(b,d)} <span class="eq">=</span>
-            ${fracInput('rn','rd')}
-          </div>
-          <button class="btn btn-teal check-btn" onclick="chkFracAddSame(${rn_},${rd},${rs},${ds})">Vérifier ✓</button>`;
-        ['rn','rd'].forEach(id=>{$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=document.querySelector('.check-btn:not([disabled])');if(b)b.click();}});});
-      }
-    };
-  } else {
-    // Different denominators
-    const d1=rv([2,3,4,5,6]);
-    let d2=rv([2,3,4,5,6]);
-    while(d2===d1)d2=rv([2,3,4,5,6]);
-    const a=rn(1,d1-1), b=rn(1,d2-1);
-    const L=lcm(d1,d2);
-    const an=a*(L/d1), bn=b*(L/d2);
-    const rn_=an+bn, rd=L;
-    const g=gcd(Math.abs(rn_),rd);
-    const rs=rn_/g, ds=rd/g;
-    return {
-      render(){
-        const z=$('zone');
-        z.innerHTML=`
-          <div class="q-type-label">Addition de fractions — dénominateurs différents</div>
-          <div class="q-display">
-            ${frac(a,d1)} <span class="op">+</span> ${frac(b,d2)} <span class="eq">=</span>
-          </div>
-          <div class="step-zone">
-            <div class="step-label teal">Étape 1 — Mettre au même dénominateur</div>
-            <div class="step-row">
-              <span class="eq-text">${frac(a,d1)}</span>
-              <span class="eq-text eq-teal">+</span>
-              <span class="eq-text">${frac(b,d2)}</span>
-              <span class="eq-text eq-teal">=</span>
-              ${fracInput('n1s','d1s')}
-              <span class="eq-text eq-teal">+</span>
-              ${fracInput('n2s','d2s')}
-            </div>
-            <button class="btn btn-teal check-btn" id="step1Btn" onclick="chkFracAddStep1(${an},${L},${bn},${L},${rn_},${rd},${rs},${ds})">Vérifier étape 1 ✓</button>
-          </div>
-          <div class="step-zone" id="step2zone" style="display:none">
-            <div class="step-label teal">Étape 2 — Conclure</div>
-            <div class="step-row">
-              ${frac(an,L)} <span class="eq-text eq-teal">+</span> ${frac(bn,L)} <span class="eq-text eq-teal">=</span>
-              ${fracInput('rfn','rfd')}
-            </div>
-            <button class="btn btn-teal check-btn" id="step2Btn" onclick="chkFracResult(${rn_},${rd},${rs},${ds},'rfn','rfd')">Vérifier ✓</button>
-          </div>`;
-        ['n1s','d1s','n2s','d2s'].forEach(id=>{if($(id))$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('step1Btn').click();}});});
-      }
-    };
+/* --- addition / soustraction de fractions --- */
+function genFracAS(op){
+  const O=op==='+'?'+':M, f=op==='+'?(x,y)=>x+y:(x,y)=>x-y;
+  const word=op==='+'?'Addition':'Soustraction';
+  if(Math.random()<0.4){
+    const d=rv(DENS); let a,b;
+    if(op==='+'){a=rn(1,d-1);b=rn(1,d-1);} else {b=rn(1,d-2);a=rn(b+1,d);}
+    const R=f(a,b), g=gcd(R,d), rs=R/g, ds=d/g;
+    const q={kind:'frac',label:`${word} de fractions — même dénominateur`,
+      expr:`${fr(a,d)}<span class="op">${O}</span>${fr(b,d)}`, ans:frR(rs,ds), plainAns:plain(rs,ds)};
+    q.corr=()=>`<div class="cl">${fr(a,d)} ${O} ${fr(b,d)} = ${fr(`${a} ${O} ${b}`,d)} = ${frR(R,d)}${simp(R,d)}</div>`;
+    q.steps=[{sol:()=>({n:rs,d:ds}),html:()=>`= ${fslot('n','d',1)}`,check(){
+      const r=gf('n','d'); if(!r) return hintEmpty();
+      if(same(r,rs,ds)||same(r,R,d)) return {res:'ok'};
+      let m=`Le résultat est ${frR(rs,ds)}${ds!==d?` (ou ${fr(R,d)})`:''}.`;
+      if(r.d===2*d) m='On garde le dénominateur commun : on ne l\'additionne pas. '+m;
+      else if(equiv(r,rs,ds)) m='Ta fraction est égale au résultat, mais on attend '+frR(R,d)+' ou sa forme simplifiée '+frR(rs,ds)+'.';
+      return {res:'fail',bad:['n','d'],msg:m};
+    }}];
+    return q;
   }
-}
-
-function chkFracAddSame(rn_,rd,rs,ds){
-  const n=pN($('rn').value), d=pN($('rd').value);
-  const v1=eq(n,rs)&&eq(d,ds);
-  const v2=eq(n,rn_)&&eq(d,rd);
-  const ok=v1||v2;
-  setFracState('rn','rd',ok);
-  if(ok)finish(true);
-  else finish(false,`La bonne réponse est ${fracStr(rs,ds)} (ou ${fracStr(rn_,rd)}).`);
-}
-
-function chkFracAddStep1(an,L,bn,L2,rn_,rd,rs,ds){
-  // Pass original numerators and denominators via closure values embedded in call
-  // We receive: an/L and bn/L as the LCM-based equivalents
-  // Accept any valid common denominator: user's d1s must equal d2s, and fractions must be equivalent
-  const n1=pN($('n1s').value),d1v=pN($('d1s').value),n2=pN($('n2s').value),d2v=pN($('d2s').value);
-  
-  // Check: denominators must be equal and be a positive integer
-  const denOk = eq(d1v,d2v) && d1v>0 && Number.isInteger(d1v);
-  // Check: each fraction must be equivalent to the original (cross-multiply: n1*L == an*d1v and n2*L == bn*d2v)
-  const frac1ok = denOk && eq(n1*L, an*d1v);
-  const frac2ok = denOk && eq(n2*L, bn*d2v);
-  const ok = frac1ok && frac2ok;
-  
-  if(!ok){
-    if(!frac1ok){$('n1s').classList.add('err');$('d1s').classList.add('err');}
-    if(!frac2ok){$('n2s').classList.add('err');$('d2s').classList.add('err');}
-    setTimeout(()=>['n1s','d1s','n2s','d2s'].forEach(id=>{if($(id))$(id).classList.remove('err');}),1200);
-    return;
+  const d1=rv(D6); let d2=rv(D6); while(d2===d1) d2=rv(D6);
+  let a,b,L,an,bn;
+  for(let t=0;t<50;t++){
+    a=op==='+'?rn(1,d1-1):rn(2,d1); b=rn(1,d2-1);
+    L=lcm(d1,d2); an=a*(L/d1); bn=b*(L/d2);
+    if(op==='+'||an>bn) break;
   }
-  
-  // Step 2: show the fractions as the user wrote them, then ask for result
-  const userD = d1v; // user's chosen common denominator
-  const userN1 = n1, userN2 = n2;
-  const userRn = userN1+userN2, userRd = userD;
-  const userG = gcd(Math.abs(userRn),userRd);
-  const userRs = userRn/userG, userDs = userRd/userG;
-  
-  ['n1s','d1s','n2s','d2s'].forEach(id=>{if($(id)){$(id).classList.add('ok');$(id).disabled=true;}});
-  $('step1Btn').disabled=true;
-  
-  // Update step 2 with user's fractions
-  $('step2zone').innerHTML=`
-    <div class="step-label teal">Étape 2 — Conclure</div>
-    <div class="step-row">
-      ${frac(userN1,userD)} <span class="eq-text eq-teal">+</span> ${frac(userN2,userD)} <span class="eq-text eq-teal">=</span>
-      ${fracInput('rfn','rfd')}
-    </div>
-    <button class="btn btn-teal check-btn" id="step2Btn" onclick="chkFracResultAny(${userRn},${userRd},${rs},${ds},'rfn','rfd')">Vérifier ✓</button>`;
-  $('step2zone').style.display='';
-  ['rfn','rfd'].forEach(id=>{if($(id))$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('step2Btn').click();}});});
-  setTimeout(()=>{const inp=$('rfn');if(inp)inp.focus();},80);
+  const R=f(an,bn), g=gcd(R,L), rs=R/g, ds=L/g;
+  const q={kind:'frac',label:`${word} de fractions — dénominateurs différents`,
+    expr:`${fr(a,d1)}<span class="op">${O}</span>${fr(b,d2)}`, ans:frR(rs,ds), plainAns:plain(rs,ds), u:null};
+  q.corr=()=>`<div class="cl">${fr(a,d1)} ${O} ${fr(b,d2)} = ${amp(a,d1,L/d1)} ${O} ${amp(b,d2,L/d2)}</div><div class="cl">= ${fr(an,L)} ${O} ${fr(bn,L)} = ${fr(`${an} ${O} ${bn}`,L)} = ${frR(R,L)}${simp(R,L)}</div>`;
+  q.steps=[
+    {sol:()=>({n1:an,d1:L,n2:bn,d2:L}),title:'Mettre au même dénominateur',html:()=>`= ${fslot('n1','d1')}<span class="op">${O}</span>${fslot('n2','d2')}`,check(){
+      if(['n1','d1','n2','d2'].some(k=>gi(k)===null)) return hintEmpty();
+      const x={n:gi('n1'),d:gi('d1')}, y={n:gi('n2'),d:gi('d2')};
+      const den=x.d===y.d&&x.d>0;
+      const ok1=den&&x.n*d1===a*x.d, ok2=den&&y.n*d2===b*y.d;
+      if(ok1&&ok2){q.u={n1:x.n,n2:y.n,D:x.d};return {res:'ok'};}
+      const bad=[]; if(!ok1)bad.push('n1','d1'); if(!ok2)bad.push('n2','d2');
+      return {res:'retry',bad,msg:!den?`Les deux fractions doivent avoir le <b>même dénominateur</b> : un multiple commun de ${d1} et de ${d2}.`
+        :'On multiplie le numérateur <b>et</b> le dénominateur par le même nombre.'};
+    }},
+    {sol:()=>({rn:rs,rd:ds}),title:'Conclure',html:()=>`${fr(q.u.n1,q.u.D)}<span class="op">${O}</span>${fr(q.u.n2,q.u.D)} = ${fslot('rn','rd',1)}`,check(){
+      const r=gf('rn','rd'); if(!r) return hintEmpty();
+      if(equiv(r,rs,ds)) return {res:'ok'};
+      let m=`Le résultat est ${frR(rs,ds)}.`;
+      if(r.d===2*q.u.D) m='On garde le dénominateur commun : on ne l\'additionne pas. '+m;
+      return {res:'fail',bad:['rn','rd'],msg:m};
+    }}
+  ];
+  return q;
 }
+const genFracAdd=()=>genFracAS('+'), genFracSub=()=>genFracAS('-');
 
-// Accepts any equivalent fraction form (cross-multiplication check)
-function chkFracResultAny(rn_,rd,rs,ds,idN,idD){
-  const n=pN($(idN).value), d=pN($(idD).value);
-  // Check equivalence: n/d == rs/ds via cross-multiply
-  const ok = d>0 && eq(n*ds, rs*d);
-  setFracState(idN,idD,ok);
-  if(ok)finish(true);
-  else finish(false,`La bonne réponse est ${fracStr(rs,ds)}.`);
-}
-
-function chkFracResult(rn_,rd,rs,ds,idN,idD){
-  const n=pN($(idN).value), d=pN($(idD).value);
-  // Accept any equivalent fraction
-  const ok = d>0 && eq(n*ds, rs*d);
-  setFracState(idN,idD,ok);
-  if(ok)finish(true);
-  else finish(false,`La bonne réponse est ${fracStr(rs,ds)}.`);
-}
-
-function genFracSub(){
-  const sameDen=Math.random()<0.4;
-  if(sameDen){
-    const d=rv(DENS);
-    const b=rn(1,d-2), a=rn(b+1,d);
-    const rn_=a-b, rd=d;
-    const g=gcd(Math.abs(rn_),rd);
-    const rs=rn_/g, ds=rd/g;
-    return {
-      render(){
-        const z=$('zone');
-        z.innerHTML=`
-          <div class="q-type-label">Soustraction de fractions — même dénominateur</div>
-          <div class="q-display">
-            ${frac(a,d)} <span class="op">−</span> ${frac(b,d)} <span class="eq">=</span>
-            ${fracInput('rn','rd')}
-          </div>
-          <button class="btn btn-teal check-btn" onclick="chkFracAddSame(${rn_},${rd},${rs},${ds})">Vérifier ✓</button>`;
-        ['rn','rd'].forEach(id=>{$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=document.querySelector('.check-btn:not([disabled])');if(b)b.click();}});});
-      }
-    };
-  } else {
-    const d1=rv([2,3,4,5,6]);
-    let d2=rv([2,3,4,5,6]);
-    while(d2===d1)d2=rv([2,3,4,5,6]);
-    const a=rn(2,d1), b=rn(1,d2-1);
-    const L=lcm(d1,d2);
-    const an=a*(L/d1), bn=b*(L/d2);
-    if(an<=bn)return genFracSub(); // ensure positive
-    const rn_=an-bn, rd=L;
-    const g=gcd(Math.abs(rn_),rd);
-    const rs=rn_/g, ds=rd/g;
-    return {
-      render(){
-        const z=$('zone');
-        z.innerHTML=`
-          <div class="q-type-label">Soustraction de fractions — dénominateurs différents</div>
-          <div class="q-display">
-            ${frac(a,d1)} <span class="op">−</span> ${frac(b,d2)} <span class="eq">=</span>
-          </div>
-          <div class="step-zone">
-            <div class="step-label teal">Étape 1 — Mettre au même dénominateur</div>
-            <div class="step-row">
-              ${frac(a,d1)} <span class="eq-text eq-coral">−</span> ${frac(b,d2)}
-              <span class="eq-text eq-coral">=</span>
-              ${fracInput('n1s','d1s','coral')} <span class="eq-text eq-coral">−</span> ${fracInput('n2s','d2s','coral')}
-            </div>
-            <button class="btn btn-coral check-btn" id="step1Btn" onclick="chkFracSubStep1(${an},${L},${bn},${L},${rn_},${rd},${rs},${ds})">Vérifier étape 1 ✓</button>
-          </div>
-          <div class="step-zone" id="step2zone" style="display:none">
-            <div class="step-label coral">Étape 2 — Conclure</div>
-            <div class="step-row">
-              ${frac(an,L)} <span class="eq-text eq-coral">−</span> ${frac(bn,L)} <span class="eq-text eq-coral">=</span>
-              ${fracInput('rfn','rfd','coral')}
-            </div>
-            <button class="btn btn-coral check-btn" id="step2Btn" onclick="chkFracResult(${rn_},${rd},${rs},${ds},'rfn','rfd')">Vérifier ✓</button>
-          </div>`;
-        ['n1s','d1s','n2s','d2s'].forEach(id=>{if($(id))$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('step1Btn').click();}});});
-      }
-    };
-  }
-}
-
-function chkFracSubStep1(an,L,bn,L2,rn_,rd,rs,ds){
-  const n1=pN($('n1s').value),d1v=pN($('d1s').value),n2=pN($('n2s').value),d2v=pN($('d2s').value);
-  const denOk = eq(d1v,d2v) && d1v>0 && Number.isInteger(d1v);
-  const frac1ok = denOk && eq(n1*L, an*d1v);
-  const frac2ok = denOk && eq(n2*L, bn*d2v);
-  const ok = frac1ok && frac2ok;
-  if(!ok){
-    if(!frac1ok){$('n1s').classList.add('err');$('d1s').classList.add('err');}
-    if(!frac2ok){$('n2s').classList.add('err');$('d2s').classList.add('err');}
-    setTimeout(()=>['n1s','d1s','n2s','d2s'].forEach(id=>{if($(id))$(id).classList.remove('err');}),1200);
-    return;
-  }
-  const userD=d1v, userN1=n1, userN2=n2;
-  const userRn=userN1-userN2, userRd=userD;
-  const userG=gcd(Math.abs(userRn),userRd);
-  const userRs=userRn/userG, userDs=userRd/userG;
-  
-  ['n1s','d1s','n2s','d2s'].forEach(id=>{if($(id)){$(id).classList.add('ok');$(id).disabled=true;}});
-  $('step1Btn').disabled=true;
-  $('step2zone').innerHTML=`
-    <div class="step-label coral">Étape 2 — Conclure</div>
-    <div class="step-row">
-      ${frac(userN1,userD)} <span class="eq-text eq-coral">−</span> ${frac(userN2,userD)} <span class="eq-text eq-coral">=</span>
-      ${fracInput('rfn','rfd','coral')}
-    </div>
-    <button class="btn btn-coral check-btn" id="step2Btn" onclick="chkFracResultAny(${userRn},${userRd},${rs},${ds},'rfn','rfd')">Vérifier ✓</button>`;
-  $('step2zone').style.display='';
-  ['rfn','rfd'].forEach(id=>{if($(id))$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('step2Btn').click();}});});
-  setTimeout(()=>{const inp=$('rfn');if(inp)inp.focus();},80);
-}
-
+/* --- multiplication de fractions --- */
 function genFracMul(){
   const d1=rv([2,3,4,5,6,7]), d2=rv([2,3,4,5,6,7]);
-  const a=rn(1,d1-1>0?d1-1:1), b=rn(1,d2-1>0?d2-1:1);
-  const rn_=a*b, rd=d1*d2;
-  const g=gcd(rn_,rd);
-  const rs=rn_/g, ds=rd/g;
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Multiplication de fractions</div>
-        <div class="q-display">
-          ${frac(a,d1)} <span class="op">×</span> ${frac(b,d2)} <span class="eq">=</span>
-          ${fracInput('rn','rd')}
-        </div>
-        <button class="btn btn-teal check-btn" onclick="chkFracAddSame(${rn_},${rd},${rs},${ds})">Vérifier ✓</button>`;
-      ['rn','rd'].forEach(id=>{$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=document.querySelector('.check-btn:not([disabled])');if(b)b.click();}});});
-    }
-  };
+  const a=rn(1,d1-1), b=rn(1,d2-1), P=a*b, Q=d1*d2, g=gcd(P,Q), rs=P/g, ds=Q/g;
+  const q={kind:'frac',label:'Multiplication de fractions',expr:`${fr(a,d1)}<span class="op">×</span>${fr(b,d2)}`,ans:frR(rs,ds),plainAns:plain(rs,ds)};
+  q.corr=()=>`<div class="cl">${fr(a,d1)} × ${fr(b,d2)} = ${fr(`${a} × ${b}`,`${d1} × ${d2}`)} = ${fr(P,Q)}${simp(P,Q)}</div>`;
+  q.steps=[{sol:()=>({n:rs,d:ds}),html:()=>`= ${fslot('n','d',1)}`,check(){
+    const r=gf('n','d'); if(!r) return hintEmpty();
+    if(same(r,rs,ds)||same(r,P,Q)) return {res:'ok'};
+    let m=`Le résultat est ${frR(rs,ds)}${g>1?` (ou ${fr(P,Q)})`:''}.`;
+    if(r.n===a*d2&&r.d===d1*b&&!(a*d2===P&&d1*b===Q)) m='Ça, c\'est la division ! Pour multiplier : numérateurs entre eux, dénominateurs entre eux. '+m;
+    else if(equiv(r,rs,ds)) m='Ta fraction est égale au résultat, mais on attend '+fr(P,Q)+' ou sa forme simplifiée '+frR(rs,ds)+'.';
+    return {res:'fail',bad:['n','d'],msg:m};
+  }}];
+  return q;
 }
 
+/* --- division de fractions --- */
 function genFracDiv(){
-  const d1=rv([2,3,4,5,6]), d2=rv([2,3,4,5,6]);
-  const a=rn(1,d1-1>0?d1-1:1), b=rn(1,d2-1>0?d2-1:1);
-  // a/d1 ÷ b/d2 = a*d2 / (d1*b)
-  const rn_=a*d2, rd=d1*b;
-  const g=gcd(Math.abs(rn_),rd);
-  const rs=rn_/g, ds=rd/g;
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Division par une fraction</div>
-        <div class="q-display">
-          ${frac(a,d1)} <span class="op">÷</span> ${frac(b,d2)} <span class="eq">=</span>
-        </div>
-        <div class="step-zone">
-          <div class="step-label gold">Étape 1 — Transformer en multiplication</div>
-          <div class="step-row">
-            ${frac(a,d1)} <span class="eq-text eq-gold">×</span>
-            ${fracInput('in1','id1')}
-            <span class="eq-text eq-gold">=</span>
-            ${fracInput('rn','rd')}
-          </div>
-          <button class="btn btn-teal check-btn" id="divBtn" onclick="chkFracDiv(${a},${d1},${b},${d2},${rn_},${rd},${rs},${ds})">Vérifier ✓</button>
-        </div>`;
-      ['in1','id1','rn','rd'].forEach(id=>{$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('divBtn').click();}});});
-    }
-  };
+  const d1=rv(D6), d2=rv(D6), a=rn(1,d1-1), b=rn(1,d2-1);
+  const P=a*d2, Q=d1*b, g=gcd(P,Q), rs=P/g, ds=Q/g;
+  const q={kind:'frac',label:'Division par une fraction',expr:`${fr(a,d1)}<span class="op">÷</span>${fr(b,d2)}`,ans:frR(rs,ds),plainAns:plain(rs,ds)};
+  q.corr=()=>`<div class="cl">${fr(a,d1)} ÷ ${fr(b,d2)} = ${fr(a,d1)} × ${frR(d2,b)} = ${fr(`${a} × ${d2}`,`${d1} × ${b}`)} = ${frR(P,Q)}${simp(P,Q)}</div>`;
+  q.steps=[{sol:()=>({i1:d2,i2:b,n:rs,d:ds}),title:'Multiplier par l\'inverse, puis calculer',html:()=>`= ${fr(a,d1)}<span class="op">×</span>${fslot('i1','i2',1)} = ${fslot('n','d',1)}`,check(){
+    const inv=gf('i1','i2'), r=gf('n','d'); if(!inv||!r) return hintEmpty();
+    if(!same(inv,d2,b)) return {res:'fail',bad:['i1','i2','n','d'],msg:`Diviser par une fraction, c'est multiplier par son <b>inverse</b> : l'inverse de ${fr(b,d2)} est ${frR(d2,b)}. Résultat : ${frR(rs,ds)}.`};
+    if(same(r,rs,ds)||same(r,P,Q)) return {res:'ok'};
+    return {res:'fail',bad:['n','d'],msg:`L'inverse est juste. Le résultat est ${frR(rs,ds)}${g>1?` (ou ${fr(P,Q)})`:''}.`};
+  }}];
+  return q;
 }
 
-function chkFracDiv(a,d1,b,d2,rn_,rd,rs,ds){
-  const in1=pN($('in1').value),id1=pN($('id1').value);
-  const rfn=pN($('rn').value),rfd=pN($('rd').value);
-  // Step 1: invert b/d2 → d2/b
-  const step1ok=(eq(in1,d2)&&eq(id1,b));
-  if(!step1ok){
-    ['in1','id1'].forEach(id=>{$(id).classList.add('err');});
-    setTimeout(()=>['in1','id1'].forEach(id=>{$(id).classList.remove('err');}),1200);
-    finish(false,`On inverse la fraction : ${frac(b,d2)} devient ${frac(d2,b)}. Résultat : ${fracStr(rs,ds)}.`);
-    return;
-  }
-  const v1=eq(rfn,rs)&&eq(rfd,ds);
-  const v2=eq(rfn,rn_)&&eq(rfd,rd);
-  const ok=v1||v2;
-  ['in1','id1'].forEach(id=>{$(id).classList.add('ok');$(id).disabled=true;});
-  setFracState('rn','rd',ok);
-  if(ok)finish(true);
-  else finish(false,`Le résultat est ${fracStr(rs,ds)}.`);
-}
-
+/* --- simplification --- */
 function genFracSimplify(){
-  // Create a fraction that can be simplified
-  const g0=rv([2,3,4,5,6]);
-  const num=rn(2,8)*g0, den=rn(2,10)*g0;
-  if(num===den||num>den*3)return genFracSimplify();
-  const g=gcd(num,den);
-  if(g===1)return genFracSimplify();
-  const sn=num/g, sd=den/g;
-  // Partial simplification possible?
-  const partials=[];
-  for(let d2=2;d2<g;d2++){if(num%d2===0&&den%d2===0)partials.push(d2);}
-  return {
-    render(){
-      let phase=1;
-      const z=$('zone');
-      renderPhase1();
-      function renderPhase1(){
-        z.innerHTML=`
-          <div class="q-type-label">Simplification de fraction</div>
-          <p style="font-size:0.9em;color:var(--text-dim);text-align:center;margin-bottom:12px;">Simplifie cette fraction au maximum.</p>
-          <div class="q-display">
-            ${frac(num,den)} <span class="eq">=</span> ${fracInput('srn','srd')}
-          </div>
-          <button class="btn btn-teal check-btn" id="simpBtn" onclick="chkSimplify(${num},${den},${sn},${sd},${g})">Vérifier ✓</button>`;
-        ['srn','srd'].forEach(id=>{$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('simpBtn').click();}});});
-      }
-    }
-  };
+  let num,den;
+  do{const g0=rv([2,3,4,5,6]);num=rn(2,8)*g0;den=rn(2,10)*g0;}while(num===den||num>den*3);
+  const g=gcd(num,den), sn=num/g, sd=den/g;
+  const q={kind:'frac',label:'Simplification de fraction',expr:`${fr(num,den)}`,ans:frR(sn,sd),plainAns:plain(sn,sd),u:null};
+  q.corr=()=>`<div class="cm">Décomposition (divisions successives) :</div><div>${decTable(num)}${decTable(den)}</div><div class="cl">${fr(num,den)} = ${decFrac(num,den)} = ${frR(sn,sd)}</div><div class="cm">Facteurs communs entourés : ${g} au total (${fr(num,den)} = ${fr(`${num} ÷ ${g}`,`${den} ÷ ${g}`)}).</div>`;
+  const final2={sol:()=>({n2:sn,d2:sd}),title:'Pas tout à fait : on peut encore simplifier !',html:()=>`${fr(q.u.n,q.u.d)} = ${fslot('n2','d2')}`,check(){
+    const r=gf('n2','d2'); if(!r) return hintEmpty();
+    if(same(r,sn,sd)) return {res:'ok'};
+    return {res:'fail',bad:['n2','d2'],msg:`La fraction irréductible est ${frR(sn,sd)}.`};
+  }};
+  q.steps=[{sol:()=>({n:sn,d:sd}),title:'Simplifie au maximum',html:()=>`= ${fslot('n','d')}`,check(){
+    const r=gf('n','d'); if(!r) return hintEmpty();
+    if(same(r,sn,sd)) return {res:'ok'};
+    if(r.n>0&&r.d>0&&equiv(r,sn,sd)&&gcd(r.n,r.d)>1){q.u=r;return {res:'more',step:final2};}
+    return {res:'fail',bad:['n','d'],msg:`${equiv(r,sn,sd)?'':'Ta fraction n\'est pas égale à '+fr(num,den)+' : on divise le numérateur <b>et</b> le dénominateur par le même nombre. '}La fraction simplifiée est ${frR(sn,sd)}.`};
+  }}];
+  return q;
 }
 
-function chkSimplify(num,den,sn,sd,g){
-  const rn_=pN($('srn').value), rd=pN($('srd').value);
-  if(eq(rn_,sn)&&eq(rd,sd)){
-    setFracState('srn','srd',true);
-    finish(true);
-    return;
-  }
-  // Check partial simplification
-  if(num%rn_===0&&den%rn_===0&&rn_>0&&(num/rn_===rd)){
-    // Wrong, same ratio but not simplified
-    setFracState('srn','srd',true);
-    finish(true);
-    return;
-  }
-  if(rn_>0&&rd>0&&eq(rn_/rd,sn/sd)&&(rn_!==sn||rd!==sd)){
-    // Partially simplified
-    const gr=gcd(Math.abs(rn_),rd);
-    if(gr>1){
-      $('srn').classList.add('ok');$('srn').disabled=true;
-      $('srd').classList.add('ok');$('srd').disabled=true;
-      const z=$('zone');
-      z.innerHTML+=`
-        <div class="step-zone" style="margin-top:14px">
-          <div class="step-label gold">📝 Pas tout à fait — continue à simplifier !</div>
-          <div class="step-row">
-            ${frac(rn_,rd)} <span class="eq-text eq-gold">=</span> ${fracInput('srn2','srd2')}
-          </div>
-          <button class="btn btn-teal check-btn" id="simp2Btn" onclick="chkSimplifyFinal(${sn},${sd},'srn2','srd2')">Vérifier ✓</button>
-        </div>`;
-      ['srn2','srd2'].forEach(id=>{if($(id))$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('simp2Btn').click();}});});
-      setTimeout(()=>{const inp=$('srn2');if(inp)inp.focus();},80);
-      return;
-    }
-  }
-  setFracState('srn','srd',false);
-  finish(false,`La fraction simplifiée est ${fracStr(sn,sd)}.`);
-}
-
-function chkSimplifyFinal(sn,sd,idN,idD){
-  const rn_=pN($(idN).value), rd=pN($(idD).value);
-  const ok=eq(rn_,sn)&&eq(rd,sd);
-  setFracState(idN,idD,ok);
-  if(ok)finish(true);
-  else finish(false,`La fraction irréductible est ${fracStr(sn,sd)}.`);
-}
-
+/* --- comparaison (égalité) --- */
 function genFracCompare(){
-  // Generate two fractions, sometimes equal, sometimes not
-  const isEqual=Math.random()<0.3;
   let a,b,d1,d2;
-  if(isEqual){
-    const g0=rv([2,3,4,5]);
-    a=rn(1,5); d1=rn(2,8);
-    b=a*g0; d2=d1*g0;
-  } else {
-    d1=rv([2,3,4,5,6,8]);
-    d2=rv([2,3,4,5,6,8]);
-    a=rn(1,d1); b=rn(1,d2);
-    // Make sure they're not equal
-    const L=lcm(d1,d2);
-    if(a*(L/d1)===b*(L/d2))return genFracCompare();
-    isEq2=false;
-  }
-  const L=lcm(d1,d2);
-  const actually=(a*(L/d1)===b*(L/d2));
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Comparaison de fractions</div>
-        <p style="font-size:0.9em;color:var(--text-dim);text-align:center;margin-bottom:14px;">Ces deux fractions sont-elles égales ?</p>
-        <div class="q-display">
-          ${frac(a,d1)} <span style="color:var(--text-dim)">   et   </span> ${frac(b,d2)}
-        </div>
-        <div class="cmp-row">
-          <button class="cmp-btn eq-btn" onclick="chkCmp(true,${actually?'true':'false'})">= Égales</button>
-          <button class="cmp-btn neq-btn" onclick="chkCmp(false,${actually?'true':'false'})">≠ Différentes</button>
-        </div>`;
-    }
-  };
+  if(Math.random()<0.3){const g0=rv([2,3,4,5]);a=rn(1,5);d1=rn(2,8);b=a*g0;d2=d1*g0;}
+  else{do{d1=rv([2,3,4,5,6,8]);d2=rv([2,3,4,5,6,8]);a=rn(1,d1);b=rn(1,d2);}while(a*d2===b*d1);}
+  const eqv=a*d2===b*d1;
+  const q={kind:'frac',label:'Comparaison de fractions',expr:`${fr(a,d1)} <span class="op" style="color:var(--muted)">et</span> ${fr(b,d2)}`,
+    ans:eqv?'égales':'différentes',plainAns:eqv?'égales':'différentes',noPad:true};
+  q.corr=()=>`<div class="cm">Produits en croix :</div><div class="cl">${a} × ${d2} = ${a*d2} &nbsp;et&nbsp; ${d1} × ${b} = ${d1*b}</div><div class="cl">${eqv?'Les produits en croix sont égaux':'Les produits en croix sont différents'} : ${fr(a,d1)} ${eqv?'=':'≠'} ${fr(b,d2)}</div>`;
+  q.steps=[{sol:()=>({cmp:eqv?1:0}),title:'Ces deux fractions sont-elles égales ?',html:()=>`<div class="cmp"><button class="cmpb" data-c="1">= Égales</button><button class="cmpb" data-c="0">≠ Différentes</button></div>`,
+    choose(c){ const ok=(c===1)===eqv;
+      $$('.cmpb').forEach(x=>{x.disabled=true;});
+      $(`.cmpb[data-c="${c}"]`).classList.add(ok?'ok':'err'); if(!ok)$(`.cmpb[data-c="${eqv?1:0}"]`).classList.add('ok');
+      finishQ(ok,ok?'':`Les fractions sont ${eqv?'égales':'différentes'}.`); },
+    check(){return {res:'retry',msg:'Touche « = Égales » ou « ≠ Différentes ».'};}}];
+  return q;
 }
 
-function chkCmp(chose,actual){
-  const ok=chose===actual;
-  document.querySelectorAll('.cmp-btn').forEach(b=>b.disabled=true);
-  if(ok){
-    document.querySelector(chose?'.eq-btn':'.neq-btn').classList.add('cok');
-    finish(true);
-  } else {
-    document.querySelector(chose?'.eq-btn':'.neq-btn').classList.add('cbad');
-    document.querySelector(actual?'.eq-btn':'.neq-btn').classList.add('cok');
-    finish(false,`Les fractions sont ${actual?'égales':'différentes'}.`);
-  }
+/* --- relatifs --- */
+function relMsg(v,R){
+  if(v===-R) return 'Le signe n\'est pas le bon. ';
+  return '';
 }
-
-// =================== RELATIVE NUMBER GENERATORS ===================
-
-function sgn(n){return n>=0?'+':'-';}
-function absN(n){return Math.abs(n);}
-function signedStr(n){return n>=0?`(+${n})`:`(${n})`;}
-function displaySigned(n){return n>=0?`<span class="eq-teal">(+${n})</span>`:`<span class="eq-coral">(−${Math.abs(n)})</span>`;}
-function fracStr(n,d){if(d===1)return `${n}`;return `${n}/${d}`;}
-
 function genRelatAddPar(){
-  const a=rn(-10,10), b=rn(-10,10);
-  const res=a+b;
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Addition de relatifs avec parenthèses</div>
-        <div class="q-display">
-          ${displaySigned(a)} <span class="op">+</span> ${displaySigned(b)} <span class="eq">=</span>
-          ${simpleInput('rval')}
-        </div>
-        <button class="btn btn-teal check-btn" onclick="chkSimpleById('rval',${res})">Vérifier ✓</button>`;
-      $('rval').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=document.querySelector('.check-btn:not([disabled])');if(b)b.click();}});
-    }
-  };
+  const a=nz(-10,10), b=nz(-10,10), R=a+b;
+  const q={kind:'relat',label:'Addition de relatifs avec parenthèses',expr:`${par(a)}<span class="op">+</span>${par(b)}`,ans:nb(R),plainAns:nb(R)};
+  q.corr=()=>`<div class="cm">On enlève l'addition et les parenthèses, puis on conclut :</div><div class="cl">${par(a)} + ${par(b)} = ${sgc(a)} ${sgc(b)} = ${sgc(R)}</div>`;
+  q.steps=[{sol:()=>({r:R}),html:()=>`= ${slot('r')}`,check(){
+    const v=gi('r'); if(v===null) return hintEmpty();
+    if(v===R) return {res:'ok'};
+    let m=relMsg(v,R);
+    if((a>0)!==(b>0)&&Math.abs(v)===Math.abs(a)+Math.abs(b)) m='Les deux nombres sont de signes contraires : on soustrait les distances à zéro. ';
+    return {res:'fail',bad:['r'],msg:m+`Le résultat est ${nb(R)}.`};
+  }}];
+  return q;
 }
-
 function genRelatSubPar(){
-  const a=rn(-9,9), b=rn(-9,9);
-  // a − (b) = a + (−b)
-  const neg_b=-b;
-  const res=a+neg_b; // = a - b
-  const bDisplay=b>=0?`(+${b})`:`(${b})`;
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Soustraction de relatifs avec parenthèses</div>
-        <div class="q-display">
-          ${displaySigned(a)} <span class="op">−</span> <span class="eq-coral">${bDisplay}</span> <span class="eq">=</span>
-        </div>
-        <div class="step-zone">
-          <div class="step-label coral">Étape 1 — Transformer en addition</div>
-          <div class="step-row">
-            <span class="eq-text">${displaySigned(a)}</span>
-            <span class="eq-text eq-teal">+</span>
-            <span class="eq-text">(</span>
-            ${simpleInput('negB',64)}
-            <span class="eq-text">)</span>
-          </div>
-          <div style="font-size:0.75em;color:var(--text-dim);text-align:center;margin-top:4px;">Écris le nombre qu'il faut ajouter (avec son signe).</div>
-          <button class="btn btn-coral check-btn" id="step1Btn" style="margin-top:10px" onclick="chkSubStep1(${a},${neg_b},${res})">Vérifier étape 1 ✓</button>
-        </div>
-        <div class="step-zone" id="step2zone" style="display:none">
-          <div class="step-label teal">Étape 2 — Calculer</div>
-          <div class="step-row">
-            ${displaySigned(a)} <span class="eq-text eq-teal">+</span> ${displaySigned(neg_b)} <span class="eq-text eq-teal">=</span>
-            ${simpleInput('rval')}
-          </div>
-          <button class="btn btn-teal check-btn" id="step2Btn" onclick="chkSimple(${res})">Vérifier ✓</button>
-        </div>`;
-      $('negB').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('step1Btn').click();}});
-    }
-  };
+  const a=nz(-9,9), b=nz(-9,9), R=a-b;
+  const q={kind:'relat',label:'Soustraction de relatifs avec parenthèses',expr:`${par(a)}<span class="op">${M}</span>${par(b)}`,ans:nb(R),plainAns:nb(R)};
+  q.corr=()=>`<div class="cm">Soustraire, c'est ajouter l'opposé :</div><div class="cl">${par(a)} ${M} ${par(b)} = ${par(a)} + ${par(-b)} = ${sgc(a)} ${sgc(-b)} = ${sgc(R)}</div>`;
+  q.steps=[
+    {sol:()=>({o:-b}),title:'Transformer en addition',html:()=>`= ${par(a)}<span class="op">+</span>( ${slot('o')} )`,check(){
+      const v=gi('o'); if(v===null) return hintEmpty();
+      if(v===-b) return {res:'ok'};
+      return {res:'retry',bad:['o'],msg:'Soustraire, c\'est <b>ajouter l\'opposé</b> : même distance à zéro, signe contraire.'};
+    }},
+    {sol:()=>({r:R}),title:'Calculer',html:()=>`= ${par(a)}<span class="op">+</span>${par(-b)} = ${slot('r')}`,check(){
+      const v=gi('r'); if(v===null) return hintEmpty();
+      if(v===R) return {res:'ok'};
+      return {res:'fail',bad:['r'],msg:relMsg(v,R)+`Le résultat est ${nb(R)}.`};
+    }}
+  ];
+  return q;
 }
-
-function chkSubStep1(a,neg_b,res){
-  const val=pN($('negB').value);
-  const ok=eq(val,neg_b);
-  if(!ok){
-    $('negB').classList.add('err');
-    setTimeout(()=>$('negB').classList.remove('err'),1200);
-    return;
-  }
-  $('negB').classList.add('ok');$('negB').disabled=true;
-  $('step1Btn').disabled=true;
-  $('step2zone').style.display='';
-  setTimeout(()=>{const inp=$('rval');if(inp)inp.focus();},80);
-}
-
 function genRelatAlgSum(){
-  // Somme algébrique: TOUJOURS avec parenthèses partout
-  // Forme : (+a)−(+b)+(−c)−(−d)...
-  // Opérateurs entre les termes peuvent être + ou −
-  const n=rn(3,4);
-  const terms=[]; // {val: signed integer, op: '+' or '−' before this term (null for first)}
-  
-  // First term
-  const firstSign=rv([1,-1]);
-  terms.push({val:firstSign*rn(1,9), op:null});
-  
-  // Other terms with random + or − operators
-  for(let i=1;i<n;i++){
-    const sign=rv([1,-1]); // sign inside parenthesis
-    const op=rv(['+','−']);  // operator between terms
-    terms.push({val:sign*rn(1,9), op});
-  }
-  
-  // Build display string: (+3)−(+4)+(−5)
-  const termDisplay=terms.map((t,i)=>{
-    const paren=t.val>=0?`(+${t.val})`:`(${t.val})`;
-    return i===0?paren:`${t.op}${paren}`;
-  }).join('');
-  
-  // Compute actual result: op '−' before a term means we negate it
-  const signedValues=terms.map(t=>{
-    if(t.op===null) return t.val;
-    if(t.op==='+') return t.val;
-    if(t.op==='−') return -t.val;
-    return t.val;
-  });
-  const res=signedValues.reduce((a,b)=>a+b,0);
-  
-  // Step 1 target: all ops become +, negatives applied inside parens
-  // e.g. (+3)−(+4)+(−5) → (+3)+(−4)+(−5)
-  const step1Values=signedValues; // these are the "signed" values after applying op
-  const step1Display=step1Values.map(v=>v>=0?`(+${v})`:`(${v})`).join(' + ');
-  
-  // Step 2: group pos / neg
-  const pos=step1Values.filter(v=>v>0);
-  const neg=step1Values.filter(v=>v<0);
-  const posSum=pos.length>0?pos.reduce((a,b)=>a+b,0):0;
-  const negSum=neg.length>0?neg.reduce((a,b)=>a+b,0):0;
-  
-  // Build step1 expected string for validation (flexible)
-  const step1Expected=step1Display;
-  
-  return {
-    render(){
-      const z=$('zone');
-      const step1Hint=step1Values.map(v=>v>=0?`(+${v})`:`(${v})`).join(' + ');
-      // Build a cloze version of step1: show operators and parentheses, hide inner values
-      // Actually just show the skeleton to guide without giving answer:
-      const skeleton=step1Values.map((_,i)=>`(□)`).join(' + ');
-      
-      z.innerHTML=`
-        <div class="q-type-label">Somme algébrique</div>
-        <div class="q-display" style="font-size:1.3em;letter-spacing:1px;">${termDisplay}</div>
-        
-        <div class="step-zone">
-          <div class="step-label coral">Étape 1 — Transformer en additions seulement</div>
-          <div style="font-size:0.82em;color:var(--text-dim);text-align:center;margin-bottom:10px;">
-            Réécris en remplaçant chaque <span style="color:var(--coral)">−(…)</span> par <span style="color:var(--teal)">+(opposé)</span>.
-            Forme attendue : <span style="color:var(--text-dim)">(□) + (□) + …</span>
-          </div>
-          <textarea id="s1a" rows="2" style="width:100%;background:var(--bg2);border:2px dashed var(--border);border-radius:10px;color:var(--text);font-family:'Caveat',cursive;font-size:1.2em;padding:10px;outline:none;resize:none;text-align:center;touch-action:manipulation;" placeholder="Ex : (+3) + (−4) + (−5)"></textarea>
-          <button class="btn btn-coral check-btn" id="s1Btn" style="margin-top:10px;width:100%" onclick="chkAlgStep1('${btoa(JSON.stringify(step1Values))}',${posSum},${negSum},${res})">Vérifier étape 1 ✓</button>
-        </div>
-        
-        <div class="step-zone" id="alg2" style="display:none">
-          <div class="step-label teal">Étape 2 — Regrouper les positifs et les négatifs</div>
-          <div style="font-size:0.8em;color:var(--text-dim);text-align:center;margin-bottom:10px;">
-            Écris la somme des positifs, puis la somme des négatifs (avec son signe −)
-          </div>
-          <div class="step-row" style="gap:16px;">
-            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
-              <span style="font-size:0.75em;color:var(--teal);font-weight:700;">POSITIFS</span>
-              ${simpleInput('posSum',80)}
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
-              <span style="font-size:0.75em;color:var(--coral);font-weight:700;">NÉGATIFS</span>
-              ${simpleInput('negSum',80)}
-            </div>
-          </div>
-          <button class="btn btn-teal check-btn" id="s2Btn" style="margin-top:12px;width:100%" onclick="chkAlgStep2(${posSum},${negSum},${res})">Vérifier étape 2 ✓</button>
-        </div>
-        
-        <div class="step-zone" id="alg3" style="display:none">
-          <div class="step-label gold">Étape 3 — Résultat final</div>
-          <div class="step-row">
-            <span class="eq-text">${termDisplay} =</span> ${simpleInput('algRes')}
-          </div>
-          <button class="btn btn-teal check-btn" id="s3Btn" onclick="chkSimpleById('algRes',${res})">Vérifier ✓</button>
-        </div>`;
-      // Enter bindings
-      const ta=$('s1a');
-      if(ta) ta.addEventListener('keydown',e=>{
-        if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();e.stopPropagation();$('s1Btn').click();}
-      });
-      onEnter('posSum',()=>{if($('negSum'))$('negSum').focus();});
-      onEnter('negSum','s2Btn');
-    }
-  };
-}
-
-function chkAlgStep1(b64vals,posSum,negSum,res){
-  const step1Values=JSON.parse(atob(b64vals));
-  const ta=$('s1a');
-  const raw=ta.value.trim();
-  if(raw.length<3){ta.classList.add('err');setTimeout(()=>ta.classList.remove('err'),1200);return;}
-  
-  // Parse the textarea: extract all signed integers from parentheses like (+3) (−4) (-5)
-  // Accept unicode minus − or ASCII -
-  const matches=[...raw.matchAll(/\(\s*([+\-−])\s*(\d+)\s*\)/g)];
-  if(matches.length!==step1Values.length){
-    ta.classList.add('err');setTimeout(()=>ta.classList.remove('err'),1200);return;
-  }
-  
-  const parsed=matches.map(m=>{
-    const sign=(m[1]==='+') ? 1 : -1;
-    return sign*parseInt(m[2]);
-  });
-  
-  // Check each parsed value matches step1Values (order-insensitive would be wrong pedagogically; keep order)
-  const correct=parsed.every((v,i)=>eq(v,step1Values[i]));
-  if(!correct){ta.classList.add('err');setTimeout(()=>ta.classList.remove('err'),1200);return;}
-  
-  ta.classList.add('ok');ta.disabled=true;$('s1Btn').disabled=true;
-  $('alg2').style.display='';
-  setTimeout(()=>{const inp=$('posSum');if(inp)inp.focus();},80);
-}
-
-function chkAlgStep2(posSum,negSum,res){
-  const pv=pN($('posSum').value), nv=pN($('negSum').value);
-  const ok=eq(pv,posSum)&&eq(nv,negSum);
-  if(!ok){
-    if(!eq(pv,posSum))$('posSum').classList.add('err');
-    if(!eq(nv,negSum))$('negSum').classList.add('err');
-    setTimeout(()=>[$('posSum'),$('negSum')].forEach(e=>{if(e)e.classList.remove('err');}),1200);
-    return;
-  }
-  $('posSum').classList.add('ok');$('posSum').disabled=true;
-  $('negSum').classList.add('ok');$('negSum').disabled=true;
-  $('s2Btn').disabled=true;
-  $('alg3').style.display='';
-  setTimeout(()=>{const inp=$('algRes');if(inp)inp.focus();},80);
-}
-
-function genRelatNoParentheses(){
-  // Generate terms ensuring at least one positive and one negative
-  let values, posTerms, negTerms, res, posSum, negSum, expr;
-  let attempts=0;
-  do {
-    attempts++;
-    const n=rn(3,4);
-    values=[];
-    for(let i=0;i<n;i++){
-      const sign=Math.random()<0.5?1:-1;
-      values.push(sign*rn(1,9));
-    }
-    posTerms=values.filter(v=>v>0);
-    negTerms=values.filter(v=>v<0);
-    res=values.reduce((a,b)=>a+b,0);
-    posSum=posTerms.length>0?posTerms.reduce((a,b)=>a+b,0):0;
-    negSum=negTerms.length>0?negTerms.reduce((a,b)=>a+b,0):0;
-    // Build expression — first term shown without sign if positive, with − if negative
-    expr=values.map((v,i)=>{
-      if(i===0) return v<0?`− ${Math.abs(v)}`:`${v}`;
-      return v>0?` + ${v}` : ` − ${Math.abs(v)}`;
-    }).join('');
-  } while((posTerms.length===0||negTerms.length===0) && attempts<20);
-  
-  // For display: positives list and negatives list as strings
-  const posListStr = posTerms.join(' + ');
-  const negListStr = negTerms.map(v=>Math.abs(v)).join(' + ');
-  const negSumDisplay = negSum; // e.g. -15
-  
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Relatifs sans parenthèses</div>
-        <div class="q-display" style="font-size:1.4em;">${expr}</div>
-        <div class="step-zone">
-          <div class="step-label teal">Étape 1 — Regroupe les positifs et les négatifs</div>
-          <div style="font-size:0.8em;color:var(--text-dim);text-align:center;margin-bottom:12px;">
-            Écris la <strong style="color:var(--teal)">somme des positifs</strong>, puis la <strong style="color:var(--coral)">somme des négatifs</strong> (avec son signe)
-          </div>
-          <div class="step-row" style="gap:16px;flex-wrap:wrap;justify-content:center;">
-            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-              <span style="font-size:0.78em;color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Positifs</span>
-              ${simpleInput('posSum',80)}
-              <span style="font-size:0.72em;color:var(--text-dim);">somme des termes + de l'expression</span>
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
-              <span style="font-size:0.78em;color:var(--coral);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Négatifs</span>
-              ${simpleInput('negSum',80)}
-              <span style="font-size:0.72em;color:var(--text-dim);">somme des termes − (avec le signe)</span>
-            </div>
-          </div>
-          <button class="btn btn-teal check-btn" id="npStep1" style="margin-top:14px;width:100%" onclick="chkNPStep1(${posSum},${negSum},${res})">Vérifier ✓</button>
-        </div>
-        <div class="step-zone" id="np2" style="display:none">
-          <div class="step-label gold">Étape 2 — Résultat</div>
-          <div class="step-row">
-            <span class="eq-text">${expr} =</span> ${simpleInput('npRes')}
-          </div>
-          <button class="btn btn-teal check-btn" id="np2Btn" onclick="chkSimpleById('npRes',${res})">Vérifier ✓</button>
-        </div>`;
-      $('posSum').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('negSum').focus();}});
-      $('negSum').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();$('npStep1').click();}});
-    }
-  };
-}
-
-function chkNPStep1(posSum,negSum,res){
-  const pv=pN($('posSum').value), nv=pN($('negSum').value);
-  // posSum is always positive (sum of positives)
-  // negSum is always negative (sum of negatives), user should write it with − sign
-  const posOk=eq(pv,posSum);
-  const negOk=eq(nv,negSum);
-  const ok=posOk&&negOk;
-  if(!ok){
-    if(!posOk){$('posSum').classList.remove('ok');$('posSum').classList.add('err');}
-    if(!negOk){$('negSum').classList.remove('ok');$('negSum').classList.add('err');}
-    setTimeout(()=>{[$('posSum'),$('negSum')].forEach(e=>{if(e){e.classList.remove('err');}});},1200);
-    // Hint for negSum if they wrote the absolute value
-    if(!negOk&&posOk&&eq(nv,-negSum)){
-      // They wrote the absolute value — hint
-    }
-    return;
-  }
-  $('posSum').classList.add('ok');$('posSum').disabled=true;
-  $('negSum').classList.add('ok');$('negSum').disabled=true;
-  $('npStep1').disabled=true;
-  $('np2').style.display='';
-  setTimeout(()=>{const inp=$('npRes');if(inp)inp.focus();},80);
-}
-
-function genRelatMul(){
-  const pairs=[
-    [3,7],[4,8],[5,9],[6,7],[3,12],[4,11],[5,8],[7,9],[3,15],[4,12],[6,8],[5,11],[7,8],[9,6],[2,15],[3,13],[4,9],[8,7]
+  let terms,vals2,P,N;
+  do{
+    const n=rn(3,4); terms=[{v:rv([1,-1])*rn(1,9),op:null}];
+    for(let i=1;i<n;i++) terms.push({v:rv([1,-1])*rn(1,9),op:rv(['+',M])});
+    vals2=terms.map(t=>t.op===M?-t.v:t.v);
+    P=vals2.filter(v=>v>0).reduce((x,y)=>x+y,0); N=vals2.filter(v=>v<0).reduce((x,y)=>x+y,0);
+  }while(P===0||N===0);
+  const R=P+N;
+  const expr=terms.map((t,i)=>(i?`<span class="op">${t.op}</span>`:'')+par(t.v)).join('');
+  const noPar=vals2.map(sgc).join(' ');
+  const grp=[...vals2.filter(v=>v>0),...vals2.filter(v=>v<0)].map(sgc).join(' ');
+  const q={kind:'relat',label:'Somme algébrique',expr,ans:nb(R),plainAns:nb(R),signs:terms.map(t=>t.v>0?1:-1)};
+  q.corr=()=>`<div class="cl">${expr}</div><div class="cl">= ${vals2.map(par).join(' + ')}</div><div class="cm">on enlève les additions et les parenthèses</div><div class="cl">= ${noPar}</div><div class="cm">positifs ensemble, négatifs ensemble</div><div class="cl">= ${grp}</div><div class="cl">= ${sgc(P)} ${sgc(N)} = ${sgc(R)}</div>`;
+  function signBtns(){return terms.map((t,i)=>{const s=q.signs[i];return (i?'<span class="op">+</span>':'')+`<span class="term">(<button type="button" class="sgn ${s>0?'ps':'ng'}" data-i="${i}" aria-label="changer le signe">${s>0?'+':M}</button>${Math.abs(t.v)})</span>`;}).join('');}
+  q.steps=[
+    {sol:()=>({signs:vals2.map(Math.sign)}),title:'Soustractions → additions : touche les signes à changer',html:()=>signBtns(),signs:true,check(){
+      const bad=[]; q.signs.forEach((s,i)=>{if(s!==Math.sign(vals2[i]))bad.push(i);});
+      if(!bad.length) return {res:'ok',extra:`<div class="line">= ${noPar}</div>`};
+      bad.forEach(i=>{const b=$(`.sgn[data-i="${i}"]`);if(b){b.classList.add('err');setTimeout(()=>b.classList.remove('err'),1400);}});
+      return {res:'retry',msg:`Seuls les nombres précédés d'un <b>${M}</b> changent : ${M}(+4) devient +(${M}4) et ${M}(${M}2) devient +(+2).`};
+    }},
+    {sol:()=>({p:P,q:N}),title:'Regrouper : positifs ensemble, négatifs ensemble',html:()=>`<span class="pn"><small class="ps">positifs</small>${slot('p')}</span><span class="pn"><small class="ng">négatifs</small>${slot('q')}</span>`,check(){
+      return chkPN(P,N,`<div class="line">= ${sgc(P)} ${sgc(N)}</div>`);
+    }},
+    {sol:()=>({r:R}),title:'Conclure',html:()=>`= ${sgc(P)} ${sgc(N)} = ${slot('r')}`,check(){
+      const v=gi('r'); if(v===null) return hintEmpty();
+      if(v===R) return {res:'ok'};
+      return {res:'fail',bad:['r'],msg:relMsg(v,R)+`On soustrait les distances à zéro et on garde le signe de la plus grande : le résultat est ${nb(R)}.`};
+    }}
   ];
-  const [absA,absB]=rv(pairs);
-  const signA=Math.random()<0.5?1:-1, signB=Math.random()<0.5?1:-1;
-  const a=absA*signA, b=absB*signB;
-  const res=a*b;
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Multiplication de relatifs</div>
-        <div class="q-display">
-          ${displaySigned(a)} <span class="op">×</span> ${displaySigned(b)} <span class="eq">=</span>
-          ${simpleInput('rval')}
-        </div>
-        <button class="btn btn-teal check-btn" onclick="chkSimpleById('rval',${res})">Vérifier ✓</button>`;
-      $('rval').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const cb=document.querySelector('.check-btn:not([disabled])');if(cb)cb.click();}});
-    }
-  };
+  return q;
 }
-
-function genRelatMul(){
-  const use3=Math.random()<0.4;
-  const pairs=[[3,7],[4,8],[5,9],[6,7],[3,12],[4,11],[5,8],[7,9],[3,15],[4,12],[6,8],[5,11],[7,8],[9,6],[2,15],[3,13],[4,9],[8,7]];
-  const triples=[[2,3,4],[2,4,5],[3,2,5],[2,3,6],[4,2,3],[2,5,3],[3,3,4],[2,4,4]];
-  if(use3){
-    const [absA,absB,absC]=rv(triples);
-    const a=absA*rv([1,-1]), b=absB*rv([1,-1]), c=absC*rv([1,-1]);
-    const res=a*b*c;
-    return {render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Multiplication de relatifs</div>
-        <div class="q-display">
-          ${displaySigned(a)} <span class="op">×</span> ${displaySigned(b)} <span class="op">×</span> ${displaySigned(c)} <span class="eq">=</span>
-          ${simpleInput('rval')}
-        </div>
-        <button class="btn btn-teal check-btn" onclick="chkSimpleById('rval',${res})">Vérifier ✓</button>`;
-      onEnter('rval',()=>{const b2=document.querySelector('.check-btn:not([disabled])');if(b2)b2.click();});
-    }};
-  } else {
-    const [absA,absB]=rv(pairs);
-    const a=absA*rv([1,-1]), b=absB*rv([1,-1]);
-    const res=a*b;
-    return {render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Multiplication de relatifs</div>
-        <div class="q-display">
-          ${displaySigned(a)} <span class="op">×</span> ${displaySigned(b)} <span class="eq">=</span>
-          ${simpleInput('rval')}
-        </div>
-        <button class="btn btn-teal check-btn" onclick="chkSimpleById('rval',${res})">Vérifier ✓</button>`;
-      onEnter('rval',()=>{const b2=document.querySelector('.check-btn:not([disabled])');if(b2)b2.click();});
-    }};
-  }
+function chkPN(P,N,extra){
+  const p=gi('p'), n=gi('q'); if(p===null||n===null) return hintEmpty();
+  if(p===P&&n===N) return {res:'ok',extra};
+  const bad=[]; if(p!==P)bad.push('p'); if(n!==N)bad.push('q');
+  let m='Additionne les positifs entre eux, puis les négatifs entre eux.';
+  if(p===P&&n===-N) m=`La somme des négatifs est un nombre <b>négatif</b> : n'oublie pas le signe ${M}.`;
+  return {res:'retry',bad,msg:m};
 }
-
-// =================== MIXED OPERATIONS ===================
-
-// Mélange opératoire pour fractions : a/b × c/d + e/f ou a/b + c/d × e/f
-function genFracMixedOps(){
-  // Type 1: (a/b × c/d) + e/f  — priorité : d'abord ×
-  // Type 2: a/b + (c/d × e/f)
-  const type=rv([1,2]);
-  // Keep numbers small for mental math
-  const d1=rv([2,3,4,5,6]), d2=rv([2,3,4,5,6]), d3=rv([2,3,4,5]);
-  const a=rn(1,d1-1>0?d1-1:1), b=d1;
-  const c=rn(1,d2-1>0?d2-1:1), d=d2;
-  const e=rn(1,d3-1>0?d3-1:1), f=d3;
-  
-  if(type===1){
-    // (a/b × c/d) + e/f
-    const mulN=a*c, mulD=b*d;
-    const mulG=gcd(mulN,mulD); const mulRn=mulN/mulG, mulRd=mulD/mulG;
-    // Add mulRn/mulRd + e/f
-    const L=lcm(mulRd,f);
-    const rn_=mulRn*(L/mulRd)+e*(L/f), rd=L;
-    const g=gcd(Math.abs(rn_),rd); const rs=rn_/g, ds=rd/g;
-    return {
-      render(){
-        const z=$('zone');
-        z.innerHTML=`
-          <div class="q-type-label">Mélange opératoire — Fractions</div>
-          <p style="font-size:0.85em;color:var(--text-dim);text-align:center;margin-bottom:10px;">Respecte les priorités opératoires (× avant +)</p>
-          <div class="q-display">${frac(a,b)} <span class="op">×</span> ${frac(c,d)} <span class="op">+</span> ${frac(e,f)}</div>
-          <div class="step-zone">
-            <div class="step-label gold">Étape 1 — Calculer la multiplication en premier</div>
-            <div class="step-row">
-              ${frac(a,b)} <span class="eq-text eq-gold">×</span> ${frac(c,d)} <span class="eq-text eq-gold">=</span>
-              ${fracInput('sn1','sd1')}
-            </div>
-            <button class="btn btn-teal check-btn" id="mx1Btn" onclick="chkMixFrac1a(${mulN},${mulD},${mulRn},${mulRd},${e},${f},${rs},${ds})">Vérifier étape 1 ✓</button>
-          </div>
-          <div class="step-zone" id="mx2" style="display:none">
-            <div class="step-label teal">Étape 2 — Additionner</div>
-            <div class="step-row">
-              ${fracInput('sn2','sd2')} <span class="eq-text eq-teal">+</span> ${frac(e,f)} <span class="eq-text eq-teal">=</span>
-              ${fracInput('rfn','rfd')}
-            </div>
-            <button class="btn btn-teal check-btn" id="mx2Btn" onclick="chkMixFrac2(${rs},${ds})">Vérifier ✓</button>
-          </div>`;
-        onEnterMany(['sn1','sd1'],'mx1Btn');
-      }
-    };
-  } else {
-    // a/b + (c/d × e/f)
-    const mulN=c*e, mulD=d*f;
-    const mulG=gcd(mulN,mulD); const mulRn=mulN/mulG, mulRd=mulD/mulG;
-    const L=lcm(b,mulRd);
-    const rn_=a*(L/b)+mulRn*(L/mulRd), rd=L;
-    const g=gcd(Math.abs(rn_),rd); const rs=rn_/g, ds=rd/g;
-    return {
-      render(){
-        const z=$('zone');
-        z.innerHTML=`
-          <div class="q-type-label">Mélange opératoire — Fractions</div>
-          <p style="font-size:0.85em;color:var(--text-dim);text-align:center;margin-bottom:10px;">Respecte les priorités opératoires (× avant +)</p>
-          <div class="q-display">${frac(a,b)} <span class="op">+</span> ${frac(c,d)} <span class="op">×</span> ${frac(e,f)}</div>
-          <div class="step-zone">
-            <div class="step-label gold">Étape 1 — Calculer la multiplication en premier</div>
-            <div class="step-row">
-              ${frac(c,d)} <span class="eq-text eq-gold">×</span> ${frac(e,f)} <span class="eq-text eq-gold">=</span>
-              ${fracInput('sn1','sd1')}
-            </div>
-            <button class="btn btn-teal check-btn" id="mx1Btn" onclick="chkMixFrac1b(${mulN},${mulD},${mulRn},${mulRd},${a},${b},${rs},${ds})">Vérifier étape 1 ✓</button>
-          </div>
-          <div class="step-zone" id="mx2" style="display:none">
-            <div class="step-label teal">Étape 2 — Additionner</div>
-            <div class="step-row">
-              ${frac(a,b)} <span class="eq-text eq-teal">+</span> ${fracInput('sn2','sd2')} <span class="eq-text eq-teal">=</span>
-              ${fracInput('rfn','rfd')}
-            </div>
-            <button class="btn btn-teal check-btn" id="mx2Btn" onclick="chkMixFrac2(${rs},${ds})">Vérifier ✓</button>
-          </div>`;
-        onEnterMany(['sn1','sd1'],'mx1Btn');
-      }
-    };
-  }
-}
-
-function chkMixFrac1a(mulN,mulD,mulRn,mulRd,e,f,rs,ds){
-  const n=pN($('sn1').value), d=pN($('sd1').value);
-  const ok=d>0 && eq(n*mulD, mulN*d); // equiv check
-  setFracState('sn1','sd1',ok);
-  if(!ok){finish(false,`La multiplication donne ${fracStr(mulRn,mulRd)}.`);return;}
-  // Populate step 2 with user's fraction
-  $('mx2').innerHTML=`
-    <div class="step-label teal">Étape 2 — Additionner</div>
-    <div class="step-row">
-      ${frac(n,d)} <span class="eq-text eq-teal">+</span> ${frac(e,f)} <span class="eq-text eq-teal">=</span>
-      ${fracInput('rfn','rfd')}
-    </div>
-    <button class="btn btn-teal check-btn" id="mx2Btn" onclick="chkMixFrac2(${rs},${ds})">Vérifier ✓</button>`;
-  $('mx2').style.display='';
-  onEnterMany(['rfn','rfd'],'mx2Btn');
-  setTimeout(()=>{if($('rfn'))$('rfn').focus();},80);
-}
-
-function chkMixFrac1b(mulN,mulD,mulRn,mulRd,a,b,rs,ds){
-  const n=pN($('sn1').value), d=pN($('sd1').value);
-  const ok=d>0 && eq(n*mulD, mulN*d);
-  setFracState('sn1','sd1',ok);
-  if(!ok){finish(false,`La multiplication donne ${fracStr(mulRn,mulRd)}.`);return;}
-  $('mx2').innerHTML=`
-    <div class="step-label teal">Étape 2 — Additionner</div>
-    <div class="step-row">
-      ${frac(a,b)} <span class="eq-text eq-teal">+</span> ${frac(n,d)} <span class="eq-text eq-teal">=</span>
-      ${fracInput('rfn','rfd')}
-    </div>
-    <button class="btn btn-teal check-btn" id="mx2Btn" onclick="chkMixFrac2(${rs},${ds})">Vérifier ✓</button>`;
-  $('mx2').style.display='';
-  onEnterMany(['rfn','rfd'],'mx2Btn');
-  setTimeout(()=>{if($('rfn'))$('rfn').focus();},80);
-}
-
-function chkMixFrac2(rs,ds){
-  const n=pN($('rfn').value), d=pN($('rfd').value);
-  const ok=d>0 && eq(n*ds, rs*d);
-  setFracState('rfn','rfd',ok);
-  if(ok)finish(true);
-  else finish(false,`La bonne réponse est ${fracStr(rs,ds)}.`);
-}
-
-// Mélange opératoire pour relatifs : a × b + c ou a + b × c ou a × b − c, etc.
-function genRelatMixedOps(){
-  // All with parentheses : (+a)×(+b)+(+c) etc.
-  const types=[
-    'mul_add','add_mul','mul_sub','sub_mul'
+function genRelatNoPar(){
+  let v2,P,N;
+  do{const n=rn(3,4);v2=[];for(let i=0;i<n;i++)v2.push(rv([1,-1])*rn(1,9));
+    P=v2.filter(v=>v>0).reduce((x,y)=>x+y,0);N=v2.filter(v=>v<0).reduce((x,y)=>x+y,0);}while(P===0||N===0);
+  const R=P+N;
+  const expr=v2.map((v,i)=>i===0&&v>0?col(v,String(v)):col(v,(v<0?M+' ':(i?'+ ':''))+Math.abs(v))).join(' ');
+  const grp=[...v2.filter(v=>v>0),...v2.filter(v=>v<0)].map(sgc).join(' ');
+  const q={kind:'relat',label:'Relatifs sans parenthèses',expr,ans:nb(R),plainAns:nb(R)};
+  q.corr=()=>`<div class="cm">On regroupe les positifs ensemble et les négatifs ensemble :</div><div class="cl">${expr}</div><div class="cl">= ${grp}</div><div class="cl">= ${sgc(P)} ${sgc(N)} = ${sgc(R)}</div>`;
+  q.steps=[
+    {sol:()=>({p:P,q:N}),title:'Regrouper : positifs ensemble, négatifs ensemble',html:()=>`<span class="pn"><small class="ps">positifs</small>${slot('p')}</span><span class="pn"><small class="ng">négatifs</small>${slot('q')}</span>`,check(){return chkPN(P,N);}},
+    {sol:()=>({r:R}),title:'Conclure',html:()=>`= ${sgc(P)} ${sgc(N)} = ${slot('r')}`,check(){
+      const v=gi('r'); if(v===null) return hintEmpty();
+      if(v===R) return {res:'ok'};
+      return {res:'fail',bad:['r'],msg:relMsg(v,R)+`Le résultat est ${nb(R)}.`};
+    }}
   ];
-  const type=rv(types);
-  const a=rv([-9,-8,-7,-6,-5,-4,-3,3,4,5,6,7,8,9]);
-  const b=rv([-8,-6,-5,-4,-3,3,4,5,6,8]);
-  const c=rv([-9,-8,-7,-6,-5,-4,-3,3,4,5,6,7,8,9]);
-  
-  let expr, mulResult, finalRes, mulA, mulB, addC, isAddAfter, opStr;
-  
-  if(type==='mul_add'||type==='mul_sub'){
-    // (a)×(b) ± (c)
-    mulA=a; mulB=b; addC=c;
-    mulResult=a*b;
-    isAddAfter=type==='mul_add';
-    finalRes=isAddAfter ? mulResult+c : mulResult-c;
-    opStr=isAddAfter?'+':'−';
-    const cDisplay=c>=0?`(+${c})`:`(${c})`;
-    expr=`${displaySigned(a)} × ${displaySigned(b)} ${opStr} ${cDisplay}`;
-  } else {
-    // (a) ± (b)×(c)
-    mulA=b; mulB=c; addC=a;
-    mulResult=b*c;
-    isAddAfter=false; // mul is second
-    const isPlus=type==='add_mul';
-    finalRes=isPlus ? a+mulResult : a-mulResult;
-    opStr=isPlus?'+':'−';
-    const aDisplay=a>=0?`(+${a})`:`(${a})`;
-    expr=`${aDisplay} ${opStr} ${displaySigned(b)} × ${displaySigned(c)}`;
-  }
-  
-  const mulDisplay=mulResult>=0?`(+${mulResult})`:`(${mulResult})`;
-  
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Mélange opératoire — Relatifs</div>
-        <p style="font-size:0.85em;color:var(--text-dim);text-align:center;margin-bottom:10px;">Respecte les priorités opératoires (× avant + et −)</p>
-        <div class="q-display" style="font-size:1.2em;">${expr}</div>
-        <div class="step-zone">
-          <div class="step-label gold">Étape 1 — Calculer la multiplication en premier</div>
-          <div class="step-row">
-            ${displaySigned(mulA)} <span class="eq-text eq-gold">×</span> ${displaySigned(mulB)} <span class="eq-text eq-gold">=</span>
-            ${simpleInput('mxR1')}
-          </div>
-          <button class="btn btn-teal check-btn" id="mxR1Btn" onclick="chkRelatMixStep1(${mulResult},${finalRes})">Vérifier étape 1 ✓</button>
-        </div>
-        <div class="step-zone" id="mxR2" style="display:none">
-          <div class="step-label teal">Étape 2 — Calculer le résultat final</div>
-          <div class="step-row">
-            <span class="eq-text">${expr} =</span> ${simpleInput('mxR2v')}
-          </div>
-          <button class="btn btn-teal check-btn" id="mxR2Btn" onclick="chkSimpleById('mxR2v',${finalRes})">Vérifier ✓</button>
-        </div>`;
-      onEnter('mxR1','mxR1Btn');
-    }
-  };
+  return q;
 }
-
-function chkRelatMixStep1(mulResult,finalRes){
-  const val=pN($('mxR1').value);
-  const ok=eq(val,mulResult);
-  $('mxR1').classList.add(ok?'ok':'err');
-  $('mxR1').disabled=true;
-  if(!ok){finish(false,`La multiplication donne ${mulResult}.`);return;}
-  $('mxR1Btn').disabled=true;
-  $('mxR2').style.display='';
-  onEnter('mxR2v','mxR2Btn');
-  setTimeout(()=>{if($('mxR2v'))$('mxR2v').focus();},80);
+function signRule(fs,sym,R){
+  const k=fs.filter(v=>v<0).length;
+  const abs=fs.map(Math.abs).join(` ${sym} `);
+  return `<div class="cm">${k} signe${k>1?'s':''} ${M} → ${k%2?'impair → résultat négatif':'pair → résultat positif'} ; puis ${abs} = ${Math.abs(R)}.</div><div class="cl">${fs.map(par).join(` ${sym} `)} = ${sgc(R)}</div>`;
+}
+function genRelatMul(){
+  let fs;
+  if(Math.random()<0.4){fs=rv([[2,3,4],[2,4,5],[3,2,5],[2,3,6],[4,2,3],[2,5,3],[3,3,4],[2,4,4]]);}
+  else fs=rv([[3,7],[4,8],[5,9],[6,7],[3,12],[4,11],[5,8],[7,9],[3,15],[4,12],[6,8],[5,11],[7,8],[9,6],[2,15],[3,13],[4,9],[8,7]]);
+  fs=fs.map(v=>v*rv([1,-1]));
+  const R=fs.reduce((x,y)=>x*y,1);
+  const q={kind:'relat',label:'Multiplication de relatifs',expr:fs.map(par).join('<span class="op">×</span>'),ans:nb(R),plainAns:nb(R)};
+  q.corr=()=>signRule(fs,'×',R);
+  q.steps=[{sol:()=>({r:R}),html:()=>`= ${slot('r')}`,check(){
+    const v=gi('r'); if(v===null) return hintEmpty();
+    if(v===R) return {res:'ok'};
+    return {res:'fail',bad:['r'],msg:(v===-R?'Le signe n\'est pas le bon : compte les signes '+M+'. ':'')+`Le résultat est ${nb(R)}.`};
+  }}];
+  return q;
 }
 function genRelatDiv(){
-  // b*q = a, result = q (integer)
-  const qAbs=rv([2,3,4,5,6,7,8,9]);
-  const bAbs=rv([2,3,4,5,6,7,8,9,10]);
-  const signQ=Math.random()<0.5?1:-1;
-  const signB=Math.random()<0.5?1:-1;
-  const q=qAbs*signQ;
-  const b=bAbs*signB;
-  const a=q*b;
-  const res=q; // a/b = q
-  return {
-    render(){
-      const z=$('zone');
-      z.innerHTML=`
-        <div class="q-type-label">Division de relatifs</div>
-        <div class="q-display">
-          ${displaySigned(a)} <span class="op">÷</span> ${displaySigned(b)} <span class="eq">=</span>
-          ${simpleInput('rval')}
-        </div>
-        <button class="btn btn-teal check-btn" onclick="chkSimpleById('rval',${res})">Vérifier ✓</button>`;
-      $('rval').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=document.querySelector('.check-btn:not([disabled])');if(b)b.click();}});
-    }
+  const qv=rv([2,3,4,5,6,7,8,9])*rv([1,-1]), b=rv([2,3,4,5,6,7,8,9,10])*rv([1,-1]), a=qv*b;
+  const q={kind:'relat',label:'Division de relatifs',expr:`${par(a)}<span class="op">÷</span>${par(b)}`,ans:nb(qv),plainAns:nb(qv)};
+  q.corr=()=>signRule([a,b],'÷',qv);
+  q.steps=[{sol:()=>({r:qv}),html:()=>`= ${slot('r')}`,check(){
+    const v=gi('r'); if(v===null) return hintEmpty();
+    if(v===qv) return {res:'ok'};
+    return {res:'fail',bad:['r'],msg:(v===-qv?'Le signe n\'est pas le bon : compte les signes '+M+'. ':'')+`Le résultat est ${nb(qv)}.`};
+  }}];
+  return q;
+}
+
+/* --- enchaînements (mode mélangé) --- */
+function genFracMixed(){
+  const t=rv([1,2]);
+  const d1=rv(D6), d2=rv(D6), d3=rv([2,3,4,5]);
+  const a=rn(1,d1-1), b=d1, c=rn(1,d2-1), d=d2, e=rn(1,d3-1), f=d3;
+  let mN,mD,other,expr,lbl;
+  if(t===1){mN=a*c;mD=b*d;other=[e,f];expr=`${fr(a,b)}<span class="op">×</span>${fr(c,d)}<span class="op">+</span>${fr(e,f)}`;}
+  else{mN=c*e;mD=d*f;other=[a,b];expr=`${fr(a,b)}<span class="op">+</span>${fr(c,d)}<span class="op">×</span>${fr(e,f)}`;}
+  const mg=gcd(mN,mD), mRn=mN/mg, mRd=mD/mg;
+  const L=lcm(mRd,other[1]);
+  const R=mRn*(L/mRd)+other[0]*(L/other[1]), g=gcd(R,L), rs=R/g, ds=L/g;
+  const [x1,y1,x2,y2]=t===1?[a,b,c,d]:[c,d,e,f];
+  const q={kind:'mix',label:'Enchaînement — fractions',expr,ans:frR(rs,ds),plainAns:plain(rs,ds),u:null};
+  const sumLine=(n1,d1_,n2,d2_)=>{const LL=lcm(d1_,d2_);const A=n1*(LL/d1_),B=n2*(LL/d2_);
+    return `${amp(n1,d1_,LL/d1_)} + ${amp(n2,d2_,LL/d2_)}</div><div class="cl">= ${fr(A,LL)} + ${fr(B,LL)} = ${fr(A+B,LL)}${simp(A+B,LL)}`;};
+  q.corr=()=>{
+    const prod=`${fr(`${x1} × ${x2}`,`${y1} × ${y2}`)}`;
+    const mid=`${fr(mN,mD)}${simp(mN,mD)}`;
+    const first=t===1?`${fr(a,b)} × ${fr(c,d)} + ${fr(e,f)} = ${prod} + ${fr(e,f)}`:`${fr(a,b)} + ${fr(c,d)} × ${fr(e,f)} = ${fr(a,b)} + ${prod}`;
+    const two=t===1?sumLine(mRn,mRd,e,f):sumLine(a,b,mRn,mRd);
+    const lineM=t===1?`= ${frR(mRn,mRd)} + ${fr(e,f)}`:`= ${fr(a,b)} + ${frR(mRn,mRd)}`;
+    return `<div class="cm">D'abord la multiplication (${prod} = ${mid}), puis l'addition :</div><div class="cl">${first}</div><div class="cl">${lineM}</div><div class="cl">= ${two}</div>`;
   };
+  q.steps=[
+    {sol:()=>({m1:mRn,m2:mRd}),title:'D\'abord la multiplication',html:()=>`${fr(x1,y1)}<span class="op">×</span>${fr(x2,y2)} = ${fslot('m1','m2',1)}`,check(){
+      const r=gf('m1','m2'); if(!r) return hintEmpty();
+      if(equiv(r,mRn,mRd)){q.u=r;return {res:'ok'};}
+      return {res:'fail',bad:['m1','m2'],msg:`Numérateurs entre eux, dénominateurs entre eux : la multiplication donne ${frR(mRn,mRd)}. Résultat final : ${frR(rs,ds)}.`};
+    }},
+    {sol:()=>({rn:rs,rd:ds}),title:'Puis l\'addition',html:()=>{const U=frR(q.u.n,q.u.d);return (t===1?`${U}<span class="op">+</span>${fr(e,f)}`:`${fr(a,b)}<span class="op">+</span>${U}`)+` = ${fslot('rn','rd',1)}`;},check(){
+      const r=gf('rn','rd'); if(!r) return hintEmpty();
+      if(equiv(r,rs,ds)) return {res:'ok'};
+      return {res:'fail',bad:['rn','rd'],msg:`Il faut mettre au même dénominateur avant d'additionner. Le résultat est ${frR(rs,ds)}.`};
+    }}
+  ];
+  return q;
+}
+function genRelatMixed(){
+  const type=rv(['mul_add','add_mul','mul_sub','sub_mul']);
+  const a=rv([-9,-8,-7,-6,-5,-4,-3,3,4,5,6,7,8,9]), b=rv([-8,-6,-5,-4,-3,3,4,5,6,8]), c=rv([-9,-8,-7,-6,-5,-4,-3,3,4,5,6,7,8,9]);
+  let mA,mB,other,prodFirst,plus;
+  if(type==='mul_add'||type==='mul_sub'){mA=a;mB=b;other=c;prodFirst=true;plus=type==='mul_add';}
+  else{mA=b;mB=c;other=a;prodFirst=false;plus=type==='add_mul';}
+  const m=mA*mB, O=plus?'+':M;
+  const R=prodFirst?(plus?m+other:m-other):(plus?other+m:other-m);
+  const expr=prodFirst?`${par(mA)}<span class="op">×</span>${par(mB)}<span class="op">${O}</span>${par(other)}`:`${par(other)}<span class="op">${O}</span>${par(mA)}<span class="op">×</span>${par(mB)}`;
+  const [l,r2]=prodFirst?[m,other]:[other,m];
+  const q={kind:'mix',label:'Enchaînement — relatifs',expr,ans:nb(R),plainAns:nb(R)};
+  q.corr=()=>{
+    const r2b=plus?r2:-r2;
+    return `<div class="cm">D'abord la multiplication : ${par(mA)} × ${par(mB)} = ${sgc(m)}</div><div class="cl">${expr}</div><div class="cl">= ${par(l)} ${O} ${par(r2)}</div>`+
+      (plus?'':`<div class="cl">= ${par(l)} + ${par(r2b)}</div>`)+`<div class="cl">= ${sgc(l)} ${sgc(r2b)} = ${sgc(R)}</div>`;
+  };
+  q.steps=[
+    {sol:()=>({m:m}),title:'D\'abord la multiplication',html:()=>`${par(mA)}<span class="op">×</span>${par(mB)} = ${slot('m')}`,check(){
+      const v=gi('m'); if(v===null) return hintEmpty();
+      if(v===m) return {res:'ok'};
+      return {res:'fail',bad:['m'],msg:`La multiplication donne ${nb(m)}. Résultat final : ${nb(R)}.`};
+    }},
+    {sol:()=>({r:R}),title:plus?'Puis l\'addition':'Puis la soustraction',html:()=>`${par(l)}<span class="op">${O}</span>${par(r2)} = ${slot('r')}`,check(){
+      const v=gi('r'); if(v===null) return hintEmpty();
+      if(v===R) return {res:'ok'};
+      return {res:'fail',bad:['r'],msg:(plus?'':'Soustraire, c\'est ajouter l\'opposé. ')+`Le résultat est ${nb(R)}.`};
+    }}
+  ];
+  return q;
 }
 
-// =================== COMMON CHECKER ===================
-function chkSimple(expected){
-  // Try different possible input IDs
-  const el=$('rval')||$('algRes')||$('npRes');
-  if(!el){
-    // Try checking the most recently visible simple input
-    const inputs=$('zone').querySelectorAll('.simple-input:not([disabled]):not(.ok):not(.err)');
-    if(inputs.length>0){
-      const inp=inputs[inputs.length-1];
-      const val=pN(inp.value);
-      const ok=eq(val,expected);
-      inp.classList.add(ok?'ok':'err');
-      inp.disabled=true;
-      if(ok)finish(true);
-      else finish(false,`La bonne réponse est ${expected}.`);
-    }
-    return;
+/* mêmes réservoirs et mêmes poids que l'ancien exerciseur */
+const FRAC=[genFracAdd,genFracAdd,genFracAdd,genFracSub,genFracSub,genFracMul,genFracMul,genFracDiv,genFracDiv,genFracSimplify,genFracSimplify,genFracCompare];
+const RELAT=[genRelatAddPar,genRelatAddPar,genRelatAddPar,genRelatSubPar,genRelatSubPar,genRelatAlgSum,genRelatAlgSum,genRelatNoPar,genRelatNoPar,genRelatMul,genRelatMul,genRelatDiv,genRelatDiv];
+const MIXX=[genFracMixed,genFracMixed,genRelatMixed,genRelatMixed];
+const POOL={frac:FRAC,relat:RELAT,mix:[...FRAC,...RELAT,...MIXX,...MIXX]};
+const MODES={frac:{code:'FRA',name:'Fractions',c:'var(--red)'},relat:{code:'REL',name:'Relatifs',c:'var(--blue)'},mix:{code:'GP',name:'Grand Prix mélangé',c:'#e0a800'}};
+
+/* ================= moteur de course ================= */
+const S={mode:'frac',qs:[],qi:0,score:0,log:[],t0:0};
+let Q=null, done=false;
+window.__mel={S,get Q(){return Q;},vals:()=>vals};   // pour les tests automatiques
+function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);}
+function start(mode){
+  S.mode=mode;S.qi=0;S.score=0;S.log=[];S.t0=Date.now();
+  S.qs=[];for(let i=0;i<10;i++){S.qs.push(rv(POOL[mode])());}
+  const md=MODES[mode];
+  $('#badge').textContent=md.code; $('#badge').style.setProperty('--c',md.c); $('#card').style.setProperty('--c',md.c);
+  $('#gates').innerHTML='<div class="g"></div>'.repeat(10);
+  show('S_ex'); loadQ();
+}
+function curStepEl(){return Q?document.getElementById('st'+Q.si):null;}
+function loadQ(){
+  Q=S.qs[S.qi]; Q.si=0; Q.multi=Q.steps.length>1; done=false; vals={}; act=null;
+  $('#lap').textContent=S.qi+1; $('#pts').textContent=S.score;
+  $('#carT').style.left=((S.qi+0.5)*10)+'%';
+  $('#qlabel').textContent=Q.label;
+  $('#qexpr').innerHTML=Q.expr;
+  $('#steps').innerHTML='';
+  const v=$('#verdict'); v.className='verdict'; v.innerHTML='';
+  addStep();
+}
+function addStep(){
+  const st=Q.steps[Q.si], multi=Q.multi;
+  const d=document.createElement('div'); d.className='step'; d.id='st'+Q.si;
+  d.innerHTML=(st.title||multi?`<div class="st-h">${multi?`<span class="n">ÉTAPE ${Q.si+1}</span>`:''}${st.title||''}</div>`:'')+`<div class="st-b">${st.html()}</div><div class="hint"></div>`;
+  $('#steps').appendChild(d);
+  d.querySelectorAll('.sgn').forEach(b=>b.addEventListener('click',()=>{
+    if(done) return; const i=+b.dataset.i; Q.signs[i]*=-1; const s=Q.signs[i];
+    b.textContent=s>0?'+':M; b.className='sgn '+(s>0?'ps':'ng');
+  }));
+  d.querySelectorAll('.cmpb').forEach(b=>b.addEventListener('click',()=>{if(!done)st.choose(+b.dataset.c);}));
+  const l=slotsOf(d); setAct(l[0]||null);
+  if(Q.si>0 && d.scrollIntoView){ const r=d.getBoundingClientRect(); if(r.bottom>innerHeight-240) d.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
+}
+function freeze(el,mark){
+  el.querySelectorAll('.slot').forEach(s=>{s.disabled=true;s.classList.remove('act');if(mark&&!s.classList.contains('err'))s.classList.add('ok');});
+  el.querySelectorAll('.sgn').forEach(b=>b.disabled=true);
+  const h=el.querySelector('.hint'); h.className='hint'; h.innerHTML='';
+}
+function validate(){
+  if(!$('#S_ex').classList.contains('on')) return;
+  if(done){ next(); return; }
+  const st=Q.steps[Q.si], el=curStepEl();
+  // une case vide n'est pas comptée comme un essai (sauf dénominateur facultatif)
+  if(slotsOf(el).some(s=>vals[s.dataset.slot]===''&&!s.dataset.opt)){ return hint(el,'Complète toutes les cases avant de valider.'); }
+  const r=st.check();
+  if(r.res==='retry'){
+    (r.bad||[]).forEach(id=>{const s=el.querySelector(`[data-slot="${id}"]`);if(s)s.classList.add('err');});
+    if(r.bad&&r.bad.length){const s=el.querySelector(`[data-slot="${r.bad[0]}"]`);if(s)setAct(s);}
+    return hint(el,r.msg);
   }
-  const val=pN(el.value);
-  const ok=eq(val,expected);
-  el.classList.add(ok?'ok':'err');
-  el.disabled=true;
-  if(ok)finish(true);
-  else finish(false,`La bonne réponse est ${expected}.`);
+  if(r.res==='ok'||r.res==='more'){
+    if(r.res==='more') Q.steps.splice(Q.si+1,0,r.step);
+    if(Q.si<Q.steps.length-1){
+      freeze(el,true); el.classList.add('done');
+      if(r.extra) el.querySelector('.st-b').insertAdjacentHTML('beforeend',r.extra);
+      Q.si++; addStep(); return;
+    }
+    freeze(el,true); el.classList.add('done'); finishQ(true,''); return;
+  }
+  (r.bad||[]).forEach(id=>{const s=el.querySelector(`[data-slot="${id}"]`);if(s)s.classList.add('err');});
+  freeze(el,false);
+  finishQ(false,r.msg);
 }
-
-function chkSimpleById(id,expected){
-  const el=$(id);
-  if(!el)return;
-  const val=pN(el.value);
-  const ok=eq(val,expected);
-  el.classList.add(ok?'ok':'err');
-  el.disabled=true;
-  if(ok)finish(true);
-  else finish(false,`La bonne réponse est ${expected}.`);
+function hint(el,msg){const h=el.querySelector('.hint');h.innerHTML='💡 '+msg;h.className='hint on';}
+function finishQ(ok,msg){
+  done=true; setAct(null);
+  if(ok) S.score++;
+  S.log.push({ok,expr:Q.expr,ans:Q.ans,corr:Q.corr(),label:Q.label});
+  $('#pts').textContent=S.score;
+  const g=$$('#gates .g')[S.qi]; if(g) g.classList.add(ok?'ok':'bad');
+  const v=$('#verdict');
+  v.className='verdict on '+(ok?'ok':'bad');
+  v.innerHTML=ok
+    ? `<div class="vt">✅ Arrêt parfait ! +1</div><details class="dem"><summary>▸ Voir la démarche</summary><div class="corr">${Q.corr()}</div></details>`
+    : `<div class="vt">❌ Pénalité</div><div class="vm">${msg||''}</div><div class="corr"><div class="cm">Correction :</div>${Q.corr()}</div>`;
+  paintPad();
+  const r=v.getBoundingClientRect(); if(r.top>innerHeight-260&&v.scrollIntoView) v.scrollIntoView({block:'center'});
 }
-
-function setFracState(idN,idD,ok){
-  [idN,idD].forEach(id=>{
-    if($(id)){$(id).classList.add(ok?'ok':'err');$(id).disabled=true;}
-  });
+function next(){ S.qi++; if(S.qi>=S.qs.length) results(); else { loadQ(); window.scrollTo(0,0);} }
+function results(){
+  const tot=S.qs.length, sc=S.score, pct=Math.round(sc/tot*100), time=Math.round((Date.now()-S.t0)/1000);
+  $('#rMode').textContent=MODES[S.mode].name;
+  $('#rScore').textContent=`${sc}/${tot}`;
+  $('#rPct').textContent=pct+' %'; $('#rTime').textContent=fmtT(time);
+  const st=sc>=9?3:sc>=7?2:sc>=5?1:0;
+  $('#rStars').innerHTML=[0,1,2].map(i=>`<span class="${i<st?'':'off'}">⭐</span>`).join('');
+  $('#rTitle').textContent=pct===100?'Victoire ! 🏆':pct>=80?'Sur le podium !':'Arrivée !';
+  $('#rMsg').textContent=pct===100?'Parfait ! 🌟':pct>=80?'Très bien ! 👏':pct>=60?'Continue tes efforts ! 💪':'Reprends les méthodes et réessaie 📚';
+  const rec=loadRec(), b=rec[S.mode];
+  let isRec=false;
+  if(!b||sc>b.score||(sc===b.score&&time<b.time)){rec[S.mode]={score:sc,time};saveRec(rec);isRec=true;}
+  $('#rRec').innerHTML=isRec?'<span class="rec">🏁 Nouveau record du stand !</span>':`<div class="sub" style="margin-top:8px">Record : ${b.score}/10 en ${fmtT(b.time)}</div>`;
+  const errs=S.log.filter(x=>!x.ok);
+  $('#rErrs').innerHTML=errs.length?`<h3>🔧 Tours à revoir (${errs.length})</h3>`+errs.map(x=>`<div class="err-i"><div class="qlabel">${x.label}</div><div class="e1">${x.expr} → ${x.ans}</div><details class="dem"><summary>▸ Voir la correction</summary><div class="corr">${x.corr}</div></details></div>`).join('')
+    :'<h3>🏆 Aucun tour à revoir : course sans faute !</h3>';
+  show('S_res'); paintBest();
 }
-
-// =================== POOLS ===================
-const FRAC_GENERATORS=[
-  genFracAdd, genFracAdd, genFracAdd,
-  genFracSub, genFracSub,
-  genFracMul, genFracMul,
-  genFracDiv, genFracDiv,
-  genFracSimplify, genFracSimplify,
-  genFracCompare,
-];
-
-const RELAT_GENERATORS=[
-  genRelatAddPar, genRelatAddPar, genRelatAddPar,
-  genRelatSubPar, genRelatSubPar,
-  genRelatAlgSum, genRelatAlgSum,
-  genRelatNoParentheses, genRelatNoParentheses,
-  genRelatMul, genRelatMul,
-  genRelatDiv, genRelatDiv,
-];
-
-const MIX_EXTRA_GENERATORS=[
-  genFracMixedOps, genFracMixedOps,
-  genRelatMixedOps, genRelatMixedOps,
-];
+$$('.row[data-mode]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.mode)));
+$('#quitBtn').addEventListener('click',()=>{show('S_home');paintBest();});
+$('#homeBtn').addEventListener('click',()=>{show('S_home');paintBest();});
+$('#replayBtn').addEventListener('click',()=>start(S.mode));
+})();
 </script>
-<a href="index.html" class="btn-retour-flottant">
-    <span>🏠</span> Menu
-</a>
-
-<style>
-    .btn-retour-flottant {
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: white;
-        color: #5c67f2;
-        text-decoration: none;
-        font-family: 'Quicksand', sans-serif;
-        font-weight: 700;
-        font-size: 0.9rem;
-        padding: 10px 18px;
-        border-radius: 50px;
-        border: 2px solid #5c67f2;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    .btn-retour-flottant:hover {
-        transform: scale(1.05);
-        background: #5c67f2;
-        color: white;
-    }
-    @media (max-width: 600px) {
-        .btn-retour-flottant {
-            top: auto;
-            bottom: 20px;
-            left: 20px;
-            padding: 12px 22px;
-            font-size: 1rem;
-        }
-    }
-</style>
 </body>
 </html>
