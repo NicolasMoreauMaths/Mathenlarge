@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Pixel Art : Calcul Littéral — 5ème | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Pixel Art : Calcul Littéral : exercice interactif de maths (Calcul littéral, 5ème) à faire en ligne sur Mathenlarge.">
@@ -15,593 +15,1147 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f0ede8;--card:#faf8f5;--txt:#1c1917;--txt2:#78716c;--bdr:#d6d3ce;
-  --acc:#c2410c;--acc-lt:#fff1ec;--ok:#15803d;--ko:#dc2626;
-  --pxoff:#e7e4df;--pxon:#1c1917;--pxbdr:#c8c4be;
-  --tag-s:#2563eb;--tag-r:#7c3aed;--tag-d:#c2410c;
-}
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1c1917;--card:#292524;--txt:#e7e5e4;--txt2:#a8a29e;--bdr:#44403c;
-  --acc:#fb923c;--acc-lt:#2c1a0e;--ok:#4ade80;--ko:#f87171;
-  --pxoff:#3c3836;--pxon:#e7e5e4;--pxbdr:#57534e;
-  --tag-s:#60a5fa;--tag-r:#c084fc;--tag-d:#fb923c;
-}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (début) =====
+   Variables attendues (habillage) : --bg --card --card2 --ink --ink2 --line --acc --acc-ink
+   --ok --ok-bg --ko --ko-bg --frame --frame-line --font --font-t
+   Classe de style des pixels sur <body> : px-carre (défaut) | px-croix | px-perle | px-tesselle
+   | px-brique | px-led | px-peinture | px-papier */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--txt);max-width:940px;margin:0 auto;padding:14px;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-h1{font-size:20px;font-weight:900;text-align:center;margin-bottom:2px;letter-spacing:-.3px}
-.sub{text-align:center;font-size:11px;color:var(--txt2);margin-bottom:14px}
-.main{display:flex;gap:18px;align-items:flex-start}
-@media(max-width:660px){.main{flex-direction:column;align-items:center}}
-.col-g{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
-.col-p{flex:1;min-width:0}
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(82vw,370px);padding:6px;background:var(--card);border:2px solid var(--bdr);border-radius:12px}
-.tile{position:relative;border:2px solid var(--bdr);border-radius:5px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s;background:var(--bg)}
-.tile.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-lt)}
-.tile.ok{border-color:var(--ok)}
-.tile.ko{border-color:var(--ko);animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.tnum{position:absolute;top:0;left:2px;font-size:7px;color:var(--txt2);pointer-events:none;z-index:2;opacity:.5;line-height:1}
-.ttag{position:absolute;bottom:1px;right:2px;font-size:5.5px;font-weight:700;pointer-events:none;z-index:2;line-height:1;opacity:.85}
-.ttag.s{color:var(--tag-s)}.ttag.r{color:var(--tag-r)}.ttag.d{color:var(--tag-d)}
-.tg{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
-.tg .px{aspect-ratio:1;border:.5px solid var(--pxbdr)}
-.tg .px.off{background:var(--pxoff)}.tg .px.on{background:var(--pxon)}
-.tile:not(.sel) .tg{pointer-events:none}
-.panel{background:var(--card);border:2px solid var(--bdr);border-radius:12px;padding:16px}
-.panel-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--txt2);font-size:13px;min-height:110px;text-align:center;line-height:1.7}
-.pcontent{display:none}
-.panel-calc{text-align:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1.5px solid var(--bdr)}
-.badges{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
-.badge{display:inline-block;background:var(--acc);color:#fff;font-size:11px;font-weight:700;padding:3px 11px;border-radius:12px}
-.badge-type{font-size:10px;padding:2px 9px;border-radius:8px;font-weight:700;color:#fff}
-.badge-type.s{background:var(--tag-s)}.badge-type.r{background:var(--tag-r)}.badge-type.d{background:var(--tag-d)}
-.pask{font-size:12px;color:var(--txt2);margin-bottom:6px;line-height:1.5;font-style:italic}
-.pexpr{font-size:19px;line-height:1.8;min-height:28px}
-.hint{font-size:11px;color:var(--tag-d);margin-top:4px;font-style:italic}
-.ed-row{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px}
-.ed-label{font-size:12px;color:var(--txt2);font-weight:700}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:72px;height:72px;border:2.5px solid var(--acc);border-radius:7px;overflow:hidden}
-.mini .mx{cursor:pointer;border:.5px solid var(--pxbdr);transition:background .1s}
-.mini .mx.off{background:var(--pxoff)}.mini .mx.on{background:var(--pxon)}
-.leg-t{font-size:10px;font-weight:700;margin-bottom:6px;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em}
-.leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:4px}
-.li{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1.5px solid var(--bdr);border-radius:7px;background:var(--bg);cursor:pointer;transition:border-color .15s}
-.li:hover{border-color:var(--acc)}.li.hl{border-color:var(--acc);background:var(--acc-lt)}
-.lp{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:27px;height:27px;border:1px solid var(--bdr);border-radius:3px;flex-shrink:0;overflow:hidden}
-.lp .lon{background:var(--pxon)}.lp .loff{background:var(--pxoff);border:.5px solid var(--pxbdr)}
-.lf{font-size:12px;font-weight:700;color:var(--acc);line-height:1.4;flex:1}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.btn{padding:8px 15px;font-size:12px;font-weight:700;border:2px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:9px;cursor:pointer;font-family:'Nunito',sans-serif;transition:transform .1s}
-.btn:active{transform:scale(.97)}
-.btn-a{background:var(--acc);color:#fff;border-color:var(--acc)}
-.btn-g{background:var(--ok);color:#fff;border-color:var(--ok)}
-.score{text-align:center;font-size:13px;color:var(--txt2);min-height:18px;padding:4px 0;font-weight:600}
-.score b{color:var(--acc)}
-.corr{display:none;margin-top:10px;text-align:center}
-.corr.show{display:block}
-.corr-g{display:inline-grid;grid-template-columns:repeat(15,min(4.5vw,18px));grid-template-rows:repeat(15,min(4.5vw,18px));gap:0;border:2px solid var(--txt);border-radius:5px}
-.corr-g div{border:.25px solid var(--pxbdr)}
-.corr-g .con{background:var(--pxon)}.corr-g .coff{background:var(--pxoff)}
-.btn-retour-flottant{position:fixed;top:16px;left:16px;z-index:9999;display:flex;align-items:center;gap:7px;background:var(--card);color:var(--acc);text-decoration:none;font-family:'Nunito',sans-serif;font-weight:700;font-size:.85rem;padding:8px 16px;border-radius:50px;border:2px solid var(--acc);box-shadow:0 3px 12px rgba(0,0,0,.1);transition:all .25s}
-.btn-retour-flottant:hover{transform:scale(1.05);background:var(--acc);color:#fff}
-@media(max-width:660px){
-  .board{width:min(92vw,370px)}.panel{width:min(92vw,420px)}
-  .leg{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
-  .corr-g{grid-template-columns:repeat(15,min(5.5vw,18px));grid-template-rows:repeat(15,min(5.5vw,18px))}
-  .btn-retour-flottant{top:auto;bottom:16px;left:16px;padding:10px 18px;font-size:.9rem}
-}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;line-height:1.45;overflow-x:hidden}
+button{font:inherit;color:inherit}
+.pill{position:absolute;top:12px;z-index:50;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 15px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+.pill.home{left:12px}.pill.theme{right:12px;width:42px;justify-content:center;padding:0}
+.pill:hover{border-color:var(--acc)}
+.px-head{text-align:center;padding:66px 14px 6px;max-width:1100px;margin:0 auto}
+.px-head .kick{font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.px-head h1{font-family:var(--font-t);font-size:clamp(1.55rem,4.6vw,2.4rem);line-height:1.1;margin:4px 0 6px}
+.px-head p{color:var(--ink2);font-size:.95rem;max-width:640px;margin:0 auto}
+#pxApp{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);gap:20px;align-items:start}
+@media(max-width:860px){#pxApp{grid-template-columns:minmax(0,1fr);gap:14px;padding:8px 10px 90px}}
+/* ---- plateau ---- */
+.pxb-wrap{max-width:588px;width:100%;margin:0 auto;background:var(--frame);border-radius:18px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.13),inset 0 0 0 2px var(--frame-line)}
+.pxb{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:100%;max-width:560px;margin:0 auto;touch-action:manipulation}
+.pxt{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap-px,0px);border-radius:5px;outline:2px solid transparent;outline-offset:1px;cursor:pointer;transition:outline-color .15s,transform .15s}
+.pxt:hover{outline-color:color-mix(in srgb,var(--acc) 45%,transparent)}
+.pxt.sel{outline:3px solid var(--acc);outline-offset:2px;z-index:2;touch-action:none}
+.pxt.ok::before{content:"✓";position:absolute;right:-5px;top:-7px;z-index:3;width:17px;height:17px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+.pxt.ko{outline:3px solid var(--ko);outline-offset:2px}
+.pxt .num{position:absolute;left:2px;top:0;font-size:9px;font-weight:800;color:rgba(0,0,0,.4);pointer-events:none;z-index:3;line-height:1.1}
+.pxt.ok .num{display:none}
+.pxc{aspect-ratio:1;position:relative;background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.14);transition:background-color .12s}
+.pxt.sel .pxc{cursor:crosshair}
+.pxb-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pxbtn{min-height:42px;padding:9px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.92rem;cursor:pointer;transition:transform .1s,border-color .15s}
+.pxbtn:hover{border-color:var(--acc)}.pxbtn:active{transform:scale(.97)}
+.pxbtn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.pxbtn.warn{border-color:var(--ko);color:var(--ko)}
+.pxprog{text-align:center;margin-top:10px;font-weight:700;color:var(--ink2);font-size:.92rem}
+.pxprog b{color:var(--acc)}
+.pxbar{height:8px;border-radius:9px;background:var(--line);max-width:420px;margin:6px auto 0;overflow:hidden}
+.pxbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .4s}
+/* ---- atelier ---- */
+.pxa{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,.08);scroll-margin-top:60px}
+.pxa-empty{text-align:center;color:var(--ink2);padding:22px 8px;font-size:.98rem}
+.pxa-empty .big{font-size:2.2rem;display:block;margin-bottom:6px}
+.pxa-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pxa-top .tag{font-family:var(--font-t);font-size:1.15rem;font-weight:700}
+.pxnav{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--card2);cursor:pointer;font-size:1.2rem;font-weight:900;display:grid;place-items:center}
+.pxnav:hover{border-color:var(--acc)}
+.pxq{background:var(--card2);border-radius:12px;padding:11px 12px;font-size:1.02rem;margin-bottom:10px}
+.pxq .expr{display:block;text-align:center;font-size:1.3rem;font-weight:700;margin-top:4px}
+.pxq .hint{display:block;font-size:.86rem;color:var(--ink2);margin-top:6px;font-style:italic}
+.pxlab{font-size:.74rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin:8px 0 6px}
+.pxcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pxcard{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 5px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s}
+.pxcard:hover{border-color:var(--acc)}.pxcard:active{transform:scale(.97)}
+.pxcard .val{font-weight:800;font-size:1.08rem;min-height:1.6em;display:flex;align-items:center;text-align:center}
+.pxcard.good{border-color:var(--ok);background:var(--ok-bg)}
+.pxcard.bad{border-color:var(--ko);background:var(--ko-bg);opacity:.8}
+.mot{display:grid;grid-template-columns:repeat(3,1fr);width:48px;height:48px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1.5px rgba(0,0,0,.28)}
+.mot i{background:var(--c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.1)}
+.pxfb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:.94rem;display:none}
+.pxfb.show{display:block;animation:pxin .25s ease}
+.pxfb.ok{background:var(--ok-bg);border:2px solid var(--ok)}
+.pxfb.ko{background:var(--ko-bg);border:2px solid var(--ko)}
+.pxfb.info{background:var(--card2);border:2px solid var(--line)}
+.pxfb .t{font-weight:800;margin-bottom:3px}
+.pxfb details{margin-top:6px}.pxfb summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.corr{margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:1.5px dashed var(--line);overflow-x:auto}
+.corr .ln{display:flex;gap:8px;align-items:center;padding:2px 0;flex-wrap:wrap}
+.corr .lb{font-size:.72rem;font-weight:800;color:var(--acc);min-width:72px;text-align:right}
+.corr .hl{color:var(--acc);font-weight:800}
+.paint{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.loupe{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:min(168px,42vw);aspect-ratio:1;padding:4px;border-radius:12px;background:var(--frame);touch-action:none;box-shadow:inset 0 0 0 2px var(--frame-line)}
+.loupe .pxc{border-radius:3px;cursor:crosshair}
+.pal{display:flex;flex-wrap:wrap;gap:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:none;cursor:pointer;font-size:.66rem;font-weight:700;color:var(--ink2);line-height:1.1;text-align:center}
+.sw i{width:32px;height:32px;border-radius:8px;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.3),inset 0 -3px 0 rgba(0,0,0,.12)}
+.sw.on{border-color:var(--acc);background:var(--card2);color:var(--ink)}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tool{min-height:38px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:.82rem}
+.tool.on{border-color:var(--acc);background:var(--card2)}
+.model{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.84rem;color:var(--ink2);min-height:52px}
+.model .mot{width:44px;height:44px}
+@media(max-width:400px){.paint{grid-template-columns:1fr;justify-items:center}.loupe{width:min(190px,60vw)}.pal{justify-content:center}.tools{justify-content:center}.model{justify-content:center}}
+/* ---- fenêtres ---- */
+.pxov{position:fixed;inset:0;z-index:100;background:rgba(10,10,15,.6);display:none;align-items:flex-start;justify-content:center;padding:18px 12px;overflow-y:auto}
+.pxov.show{display:flex}
+.pxdlg{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;padding:20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:2px solid var(--line);margin:auto 0;animation:pxin .3s ease}
+.pxdlg h2{font-family:var(--font-t);font-size:1.5rem;text-align:center;margin-bottom:6px}
+.pxdlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.big-img{display:grid;grid-template-columns:repeat(15,1fr);width:min(100%,380px);margin:12px auto;border-radius:12px;overflow:hidden;background:var(--frame);padding:6px;gap:var(--gap-px,0px);box-shadow:inset 0 0 0 2px var(--frame-line)}
+.big-img .pxc{opacity:1}
+.big-img.anim .pxc{animation:pxpop .45s both}
+.stars{text-align:center;font-size:2rem;letter-spacing:6px}
+.reveal-name{text-align:center;font-size:1.15rem;font-weight:800;color:var(--acc)}
+.errl{margin-top:10px;max-height:260px;overflow-y:auto}
+.errl li{list-style:none;padding:7px 9px;border-radius:9px;background:var(--card2);margin-bottom:5px;font-size:.9rem;cursor:pointer}
+.errl li:hover{outline:2px solid var(--acc)}
+.rappel{font-size:.95rem}.rappel p,.rappel ul{margin:6px 0}.rappel ul{padding-left:20px}
+/* ---- maths en HTML ---- */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 2px;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr>span:last-child{padding:1px 3px 0}
+.m i,.pxq i.v,.val i{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-weight:600}
+.entoure{display:inline-block;border:2px solid #e03131;border-radius:50%;padding:0 4px;line-height:1.2}
+.dtab{display:inline-grid;grid-template-columns:auto auto;margin:4px 10px 4px 0;font-variant-numeric:tabular-nums;vertical-align:top}
+.dtab span{padding:1px 8px;text-align:right}.dtab span:nth-child(odd){border-right:2px solid currentColor}
+.ptab{border-collapse:collapse;margin:6px auto;font-size:.95rem}.ptab td{border:1.5px solid var(--ink2);padding:4px 9px;text-align:center}
+.ptab td:first-child{text-align:left;font-weight:700}
+@keyframes pxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pxpop{0%{opacity:0;transform:scale(.3)}70%{transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pxshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.shake{animation:pxshake .3s}
+/* ---- styles de pixels ---- */
+.px-croix .pxc::after{content:"";position:absolute;inset:14%;background:linear-gradient(45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%),linear-gradient(-45deg,transparent 42%,rgba(0,0,0,.16) 45%,rgba(255,255,255,.18) 50%,rgba(0,0,0,.16) 55%,transparent 58%);pointer-events:none}
+.px-croix .pxc[data-c="0"]::after{opacity:.3}
+.px-perle .pxc{border-radius:50%;box-shadow:inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35)}
+.px-perle .pxc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.18);pointer-events:none}
+.px-tesselle .pxc{border-radius:2px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.35),inset -1px -1px 0 rgba(0,0,0,.2)}
+.px-brique .pxc{border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.px-brique .pxc::after{content:"";position:absolute;inset:26%;border-radius:50%;box-shadow:0 1px 1px rgba(0,0,0,.3),inset 0 1px 1px rgba(255,255,255,.4);pointer-events:none}
+.px-led .pxc{border-radius:50%;box-shadow:0 0 6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 0 0 1px rgba(0,0,0,.25)}
+.px-led .pxc[data-c="0"]{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transform:scale(.82);opacity:.75}
+.px-peinture .pxc::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(100deg,rgba(255,255,255,.12) 0 2px,transparent 2px 5px,rgba(0,0,0,.06) 5px 6px);pointer-events:none}
+.px-papier .pxc{box-shadow:inset -2px -2px 0 rgba(0,0,0,.08)}
+.px-papier .pxc::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%);pointer-events:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0s!important}}
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — CSS commun (fin) ===== */
+
+/* ---- habillage propre à ce fichier ---- */
+:root{--bg:#fdf2f6;--card:#ffffff;--card2:#fdeef4;--ink:#2d1b26;--ink2:#76596a;--line:#f0d3e0;--acc:#c2255c;--acc-ink:#fff;--ok:#2b8a3e;--ok-bg:#e8f6ec;--ko:#c92a2a;--ko-bg:#fdecec;--frame:#e9e3ec;--frame-line:#d8cddf;--font:'Baloo 2',sans-serif;--font-t:'Baloo 2',sans-serif}
+[data-theme="dark"]{--bg:#1d1520;--card:#2a1f2d;--card2:#342738;--ink:#f6e8f0;--ink2:#c9afc0;--line:#4c3a50;--acc:#f783ac;--acc-ink:#2b0b17;--ok:#69db7c;--ok-bg:#1d3324;--ko:#ff8787;--ko-bg:#3b1f1f;--frame:#cfc6d6;--frame-line:#9d8fa8}
+body{background-image:radial-gradient(circle at 20% 10%,rgba(247,131,172,.18),transparent 40%),radial-gradient(circle at 85% 80%,rgba(116,192,252,.16),transparent 45%)}.pxb-wrap{border-radius:26px}.pxt{gap:1px}.px-head h1{font-weight:800;letter-spacing:-.5px}.pxb-wrap{background-image:radial-gradient(rgba(0,0,0,.07) 1.5px,transparent 2px);background-size:12px 12px}
+
 </style>
 </head>
-<body>
-<h1>🎨 Pixel Art — Calcul Littéral</h1>
-<p class="sub">Résous chaque calcul · applique le motif correspondant · révèle l'image !</p>
-
-<div class="main">
-<div class="col-g">
-  <div class="board" id="board"></div>
-  <div class="score" id="score"></div>
-  <div class="actions">
-    <button class="btn" onclick="raz()">Tout effacer</button>
-    <button class="btn btn-a" onclick="check()">Vérifier</button>
-    <button class="btn btn-g" id="bcorr" onclick="corrTog()">Correction</button>
-  </div>
-  <div class="corr" id="corrBox">
-    <div class="corr-g" id="corrG"></div>
-    <p style="font-size:10px;color:var(--txt2);margin-top:5px">✦ Image révélée</p>
-  </div>
-</div>
-<div class="col-p">
-  <div class="panel" id="panel">
-    <div class="panel-empty" id="pempty">
-      <span>← Clique sur une tuile<br>pour voir son calcul</span>
-      <span style="font-size:10px;opacity:.7">
-        <span style="color:var(--tag-s)">■ simplifier</span> &nbsp;
-        <span style="color:var(--tag-r)">■ réduire</span> &nbsp;
-        <span style="color:var(--tag-d)">■ développer</span>
-      </span>
-    </div>
-    <div class="pcontent" id="pcontent">
-      <div class="panel-calc">
-        <div class="badges">
-          <div class="badge" id="pbadge">Tuile 1</div>
-          <div class="badge-type s" id="ptype">Simplifier</div>
-        </div>
-        <div class="pask" id="pask"></div>
-        <div class="pexpr" id="pexpr"></div>
-        <div class="hint" id="phint"></div>
-      </div>
-      <div class="ed-row">
-        <span class="ed-label">Motif :</span>
-        <div class="mini" id="mini"></div>
-      </div>
-      <div class="leg-t">Code : résultat → motif</div>
-      <div class="leg" id="leg"></div>
-    </div>
-  </div>
-</div>
-</div>
-<a href="index.html" class="btn-retour-flottant"><span>🏠</span> Menu</a>
-
+<body class="px-perle">
+<a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 Menu</a>
+<button class="pill theme" id="themeBtn" aria-label="Changer de thème">🌙</button>
+<header class="px-head">
+  <div class="kick">Plaque de perles · 5e · Calcul littéral</div>
+  <h1>Perles littérales</h1>
+  <p>Simplifie, réduis ou développe l'expression de chaque case, repère le motif de ton résultat et pose tes perles une à une. Quel dessin se cache sur la plaque ?</p>
+</header>
+<main id="pxApp"></main>
 <script>
-// ══════════════════════════════════════════════════════════════
-//  25 TUILES — motifs tous distincts, image = cœur stylisé
-//  Chaque tuile a un MOTIF UNIQUE associé à sa RÉPONSE UNIQUE.
-//  La légende montre le bon motif + 2–3 distracteurs avec des
-//  labels proches → l'élève DOIT calculer pour choisir.
-// ══════════════════════════════════════════════════════════════
-
-// T[i] = motif attendu pour la tuile i (9 pixels, 0=sombre 1=clair)
-const T = [
-  [0,0,0,0,1,1,1,1,1],  // t00 → 4a
-  [0,0,0,1,0,0,1,1,0],  // t01 → x²
-  [0,0,0,0,0,0,0,0,1],  // t02 → 2ab
-  [0,0,0,1,1,1,1,1,1],  // t03 → 6y²
-  [0,0,0,1,0,0,1,1,0],  // t04 → 0
-  [1,1,1,1,1,1,1,1,1],  // t05 → 8(x+2)
-  [1,1,1,1,1,1,1,1,1],  // t06 → 3x+1
-  [0,1,1,1,1,1,1,1,1],  // t07 → 2x−5
-  [1,1,1,1,1,1,1,1,1],  // t08 → 5x
-  [1,1,0,1,1,0,1,1,0],  // t09 → x
-  [1,1,1,0,1,1,0,1,1],  // t10 → 10x+2y
-  [1,1,1,1,1,1,1,1,1],  // t11 → 17x+8y+z
-  [1,1,1,1,1,1,1,1,1],  // t12 → 3x+8
-  [1,1,1,1,1,1,1,1,1],  // t13 → 3a+4b
-  [1,1,0,1,0,0,1,0,0],  // t14 → 5m+4n
-  [0,0,1,0,0,1,0,0,0],  // t15 → 4y+8
-  [1,1,1,1,1,1,1,1,1],  // t16 → 8x+3
-  [1,1,1,1,1,1,1,1,1],  // t17 → 12x+24
-  [1,1,1,1,1,1,1,1,0],  // t18 → 5x−15
-  [0,0,0,0,0,0,0,0,0],  // t19 → ab+ac
-  [0,0,0,0,0,0,0,0,0],  // t20 → 3x+12
-  [0,1,1,0,0,1,0,0,0],  // t21 → 8x−4
-  [1,1,1,1,1,1,1,1,0],  // t22 → 6a+6b
-  [1,0,0,0,0,0,0,0,0],  // t23 → 6x+10
-  [0,0,0,0,0,0,0,0,0],  // t24 → 7x−14
-];
-
-// ══════════════════════════════════════════════════════════════
-//  LÉGENDE COMPLÈTE
-//  Pour chaque tuile : sa réponse + 2–3 distracteurs proches
-//  ayant le MÊME MOTIF → l'élève ne peut pas deviner par la forme
-// ══════════════════════════════════════════════════════════════
-// Structure : { k: katex_label, p: pattern_index, ans: true/false }
-// On réutilise les patterns de T (même index).
-
-// Paires [réponse, [distracteurs]] par tuile :
-const ENTRIES = [
-  // t00 motif [0,1,1,1,1,1,1,1,1]
-  { k:"4a",      ti:0, ans:true  },
-  { k:"2a",      ti:0, ans:false },
-  { k:"8a",      ti:0, ans:false },
-  // t01 motif [0,1,1,1,1,0,1,1,1]
-  { k:"x^2",     ti:1, ans:true  },
-  { k:"2x",      ti:1, ans:false },
-  { k:"x+2",     ti:1, ans:false },
-  // t02 motif [0,1,1,1,0,1,1,1,1]
-  { k:"2ab",     ti:2, ans:true  },
-  { k:"2a+b",    ti:2, ans:false },
-  { k:"ab",      ti:2, ans:false },
-  // t03 motif [0,1,0,1,1,1,1,1,1]
-  { k:"6y^2",    ti:3, ans:true  },
-  { k:"5y^2",    ti:3, ans:false },
-  { k:"6y",      ti:3, ans:false },
-  // t04 motif [0,0,0,1,0,0,1,1,0]
-  { k:"0",       ti:4, ans:true  },
-  { k:"5n",      ti:4, ans:false },
-  // t05 motif [1,1,1,1,1,1,1,1,1]
-  { k:"8(x+2)",  ti:5, ans:true  },
-  { k:"8x+2",    ti:5, ans:false },
-  { k:"8x+16",   ti:5, ans:false },
-  // t06 motif [1,1,1,1,0,1,1,1,1]
-  { k:"3x+1",    ti:6, ans:true  },
-  { k:"3x+3",    ti:6, ans:false },
-  { k:"2x+1",    ti:6, ans:false },
-  // t07 motif [1,0,1,1,1,1,1,1,1]
-  { k:"2x-5",    ti:7, ans:true  },
-  { k:"2x+5",    ti:7, ans:false },
-  { k:"2x-3",    ti:7, ans:false },
-  // t08 motif [1,1,1,0,1,1,1,1,1]
-  { k:"5x",      ti:8, ans:true  },
-  { k:"4x",      ti:8, ans:false },
-  { k:"6x",      ti:8, ans:false },
-  // t09 motif [1,1,0,1,1,1,1,1,1]
-  { k:"x",       ti:9, ans:true  },
-  { k:"2x",      ti:9, ans:false },
-  { k:"0",       ti:9, ans:false },
-  // t10 motif [0,1,1,0,1,1,0,0,1]
-  { k:"10x+2y",  ti:10, ans:true  },
-  { k:"10x+10y", ti:10, ans:false },
-  { k:"2x+10y",  ti:10, ans:false },
-  // t11 motif [1,1,1,0,1,0,1,1,1]
-  { k:"17x+8y+z",ti:11, ans:true  },
-  { k:"17x+8y-z",ti:11, ans:false },
-  { k:"17x+5y+z",ti:11, ans:false },
-  // t12 motif → 7x+8
-  { k:"7x+8",    ti:12, ans:true  },
-  { k:"7x+5",    ti:12, ans:false },
-  { k:"6x+8",    ti:12, ans:false },
-  // t13 motif [1,0,1,1,1,1,1,0,1]
-  { k:"3a+4b",   ti:13, ans:true  },
-  { k:"4a+3b",   ti:13, ans:false },
-  { k:"3a+3b",   ti:13, ans:false },
-  // t14 motif [1,1,0,1,1,0,1,0,0]
-  { k:"5m+4n",   ti:14, ans:true  },
-  { k:"4m+5n",   ti:14, ans:false },
-  { k:"5m+5n",   ti:14, ans:false },
-  // t15 motif [0,0,1,0,0,0,0,0,0]
-  { k:"4y+8",    ti:15, ans:true  },
-  { k:"2y+4",    ti:15, ans:false },
-  { k:"4y+4",    ti:15, ans:false },
-  // t16 motif [1,1,1,1,1,0,1,1,1]
-  { k:"8x+3",    ti:16, ans:true  },
-  { k:"8x+7",    ti:16, ans:false },
-  { k:"3x+8",    ti:16, ans:false },
-  // t17 motif [1,1,1,0,0,1,1,1,1]
-  { k:"12x+24",  ti:17, ans:true  },
-  { k:"12x+2",   ti:17, ans:false },
-  { k:"12x-24",  ti:17, ans:false },
-  // t18 motif [1,0,1,0,1,1,1,1,1]
-  { k:"5x-15",   ti:18, ans:true  },
-  { k:"5x+15",   ti:18, ans:false },
-  { k:"5x-3",    ti:18, ans:false },
-  // t19 motif [1,0,0,0,0,0,0,0,0]
-  { k:"ab+ac",   ti:19, ans:true  },
-  { k:"ab-ac",   ti:19, ans:false },
-  { k:"a+bc",    ti:19, ans:false },
-  // t20 motif [0,0,0,0,0,0,0,0,0]
-  { k:"3x+12",   ti:20, ans:true  },
-  { k:"3x+4",    ti:20, ans:false },
-  { k:"3x-12",   ti:20, ans:false },
-  // t21 motif [0,1,1,0,0,1,0,0,0]
-  { k:"8x-4",    ti:21, ans:true  },
-  { k:"8x+4",    ti:21, ans:false },
-  { k:"4x-8",    ti:21, ans:false },
-  // t22 motif [1,0,1,1,1,0,1,1,1]
-  { k:"6a+6b",   ti:22, ans:true  },
-  { k:"6a-6b",   ti:22, ans:false },
-  { k:"6ab",     ti:22, ans:false },
-  // t23 motif [1,1,0,1,0,0,0,0,0]
-  { k:"6x+10",   ti:23, ans:true  },
-  { k:"6x-10",   ti:23, ans:false },
-  { k:"6x+5",    ti:23, ans:false },
-  // t24 motif [0,1,0,0,0,0,0,0,0]
-  { k:"7x-14",   ti:24, ans:true  },
-  { k:"7x+14",   ti:24, ans:false },
-  { k:"7x-2",    ti:24, ans:false },
-];
-
-// ══════════════════════════════════════════════════════════════
-//  EXERCICES — 25 tuiles, tous différents (contextes variés)
-// ══════════════════════════════════════════════════════════════
-const typeLabel={s:'Simplifier',r:'Réduire',d:'Développer'};
-
-const P = [
-  // ── SIMPLIFIER (S) ─────────────────────────────────────────
-  // t00 → 4a  : périmètre d'un carré
-  { type:'s',
-    ask:"Un carré a un côté de longueur a. Écris son périmètre de façon simplifiée.",
-    k:"a + a + a + a",
-    hint:"Périmètre = somme des 4 côtés" },
-  // t01 → x²  : simplification produit
-  { type:'s',
-    ask:"Simplifie l'expression.",
-    k:"x \\times x",
-    hint:"" },
-  // t02 → 2ab : simplification produit
-  { type:'s',
-    ask:"Simplifie l'expression.",
-    k:"2 \\times a \\times b",
-    hint:"" },
-  // t03 → 6y²
-  { type:'s',
-    ask:"Simplifie l'expression.",
-    k:"2 \\times y \\times 3 \\times y",
-    hint:"" },
-  // t04 → 0
-  { type:'s',
-    ask:"Simplifie l'expression.",
-    k:"5 \\times n \\times 0",
-    hint:"" },
-  // t05 → 8(x+2) : 8×(x+2) reste tel quel — c'est déjà simplifié
-  { type:'s',
-    ask:"Simplifie l'expression (ne pas développer).",
-    k:"8 \\times (x + 2)",
-    hint:"On écrit le produit sans le signe ×" },
-  // t06 → 3x+1 : programme de calcul
-  { type:'s',
-    ask:"Traduis ce programme de calcul par une expression littérale.",
-    k:"\\text{Choisir } x \\;\\longrightarrow\\; \\times 3 \\;\\longrightarrow\\; +1",
-    hint:"Applique les opérations dans l'ordre" },
-  // t07 → 2x−5 : programme de calcul
-  { type:'s',
-    ask:"Traduis ce programme de calcul par une expression littérale.",
-    k:"\\text{Choisir } x \\;\\longrightarrow\\; \\times 2 \\;\\longrightarrow\\; -5",
-    hint:"Applique les opérations dans l'ordre" },
-
-  // ── RÉDUIRE (R) ──────────────────────────────────────────
-  // t08 → 5x
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"2x + 3x",
-    hint:"" },
-  // t09 → x
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"8x - 7x",
-    hint:"" },
-  // t10 → 10x+2y
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"2x + 2y + 8x",
-    hint:"Regroupe les termes en x d'un côté" },
-  // t11 → 17x+8y+z
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"9x + 3y + 2z + 8x + 5y - z",
-    hint:"Regroupe les termes semblables" },
-  // t12 → 7x+8 : situation géométrique
-  { type:'r',
-    ask:"Un triangle a des côtés de longueurs 4x+3, x−1 et 2x+6. Quel est son périmètre réduit ?",
-    k:"(4x+3) + (x-1) + (2x+6)",
-    hint:"Périmètre = somme des 3 côtés, puis réduis" },
-  // t13 → 3a+4b
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"5a + 3b - 2a + b",
-    hint:"" },
-  // t14 → 5m+4n
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"7m + 3n - 2m + n",
-    hint:"" },
-  // t15 → 4y+8 : périmètre d'un rectangle
-  { type:'r',
-    ask:"Un rectangle a pour longueur y+4 et pour largeur y. Écris son périmètre réduit.",
-    k:"2 \\times (y+4) + 2 \\times y",
-    hint:"Périmètre = 2 × longueur + 2 × largeur" },
-  // t16 → 8x+3
-  { type:'r',
-    ask:"Réduis l'expression.",
-    k:"6x + 4 + 2x - 1",
-    hint:"" },
-
-  // ── DÉVELOPPER (D) ───────────────────────────────────────
-  // t17 → 12x+24
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"12(x + 2)",
-    hint:"" },
-  // t18 → 5x−15
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"5(x - 3)",
-    hint:"" },
-  // t19 → ab+ac
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"a(b + c)",
-    hint:"" },
-  // t20 → 3x+12
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"3(x + 4)",
-    hint:"" },
-  // t21 → 8x−4
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"4(2x - 1)",
-    hint:"" },
-  // t22 → 6a+6b : aire d'un rectangle
-  { type:'d',
-    ask:"Un rectangle a une longueur a+b et une largeur 6. Calcule et développe son aire.",
-    k:"6 \\times (a + b)",
-    hint:"Aire = longueur × largeur, puis développe" },
-  // t23 → 6x+10
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"2(3x + 5)",
-    hint:"" },
-  // t24 → 7x−14
-  { type:'d',
-    ask:"Développe l'expression.",
-    k:"7(x - 2)",
-    hint:"" },
-];
-
-const NP=9;
-let G=Array.from({length:25},()=>Array(NP).fill(0));
-let sel=-1;
-
-function K(tex,el){
-  try{katex.render(tex,el,{throwOnError:false,displayMode:false});}
-  catch(e){el.textContent=tex;}
-}
-
-/* ── Board ── */
-function buildBoard(){
-  const b=document.getElementById('board');
-  for(let t=0;t<25;t++){
-    const d=document.createElement('div');
-    d.className='tile';d.id='t'+t;
-    d.innerHTML='<span class="tnum">'+(t+1)+'</span><span class="ttag '+P[t].type+'">'+P[t].type.toUpperCase()+'</span>';
-    const g=document.createElement('div');g.className='tg';
-    for(let p=0;p<NP;p++){
-      const c=document.createElement('div');
-      c.className='px off';c.dataset.t=t;c.dataset.p=p;
-      c.addEventListener('click',onPxClick);
-      g.appendChild(c);
+/* Données de ce pixel art (structure décrite en tête du moteur ci-dessous) */
+const PIXEL = {
+ "nom": "un cœur rouge brillant",
+ "palette": [
+  {
+   "nom": "fond",
+   "hex": "#f0ede4"
+  },
+  {
+   "nom": "rouge",
+   "hex": "#e03131"
+  },
+  {
+   "nom": "rouge foncé",
+   "hex": "#9c1c1c"
+  },
+  {
+   "nom": "rose",
+   "hex": "#ff8fa3"
+  },
+  {
+   "nom": "blanc",
+   "hex": "#ffffff"
+  }
+ ],
+ "GRID": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   2,
+   2,
+   0,
+   0,
+   0,
+   2,
+   2,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   1,
+   1,
+   1,
+   2,
+   0,
+   2,
+   1,
+   1,
+   1,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   1,
+   4,
+   4,
+   1,
+   1,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   0
+  ],
+  [
+   0,
+   2,
+   1,
+   4,
+   3,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   0
+  ],
+  [
+   0,
+   2,
+   1,
+   3,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   0
+  ],
+  [
+   0,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   0
+  ],
+  [
+   0,
+   0,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   2,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   1,
+   1,
+   1,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   1,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   2,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "tuiles": [
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Un carré a un côté de longueur <i>a<\/i>. Écris son périmètre de façon simplifiée.<span class=\"expr\"><span class=\"m\"><i>a<\/i> + <i>a<\/i> + <i>a<\/i> + <i>a<\/i><\/span> = ?<\/span><span class=\"hint\">💡 Périmètre = somme des 4 côtés<\/span>",
+   "ok": "<span class=\"m\">4<i>a<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">2<i>a<\/i><\/span>",
+     "pourquoi": "Le carré a <b>4<\/b> côtés : on ajoute 4 fois <i>a<\/i>, donc 4<i>a<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">8<i>a<\/i><\/span>",
+     "pourquoi": "On ajoute <i>a<\/i> quatre fois : <i>a<\/i> + <i>a<\/i> + <i>a<\/i> + <i>a<\/i> = 4 × <i>a<\/i> = 4<i>a<\/i>, pas 8<i>a<\/i>."
     }
-    d.appendChild(g);
-    d.addEventListener('click',function(e){if(e.target.classList.contains('px'))return;selectTile(t);});
-    b.appendChild(d);
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Addition répétée<\/span><span><span class=\"m\"><i>a<\/i> + <i>a<\/i> + <i>a<\/i> + <i>a<\/i><\/span> = 4 × <span class=\"m\"><i>a<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">4<i>a<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Simplifie l'expression.<span class=\"expr\"><span class=\"m\"><i>x<\/i>×<i>x<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\"><i>x<\/i><sup>2<\/sup><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">2<i>x<\/i><\/span>",
+     "pourquoi": "<i>x<\/i> × <i>x<\/i> est une <b>multiplication<\/b> répétée : c'est <i>x<\/i><sup>2<\/sup>. Attention : 2<i>x<\/i> = <i>x<\/i> + <i>x<\/i>."
+    },
+    {
+     "v": "<span class=\"m\"><i>x<\/i> + 2<\/span>",
+     "pourquoi": "Il n'y a pas d'addition : <i>x<\/i> × <i>x<\/i> = <i>x<\/i><sup>2<\/sup>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Multiplication répétée<\/span><span><span class=\"m\"><i>x<\/i>×<i>x<\/i><\/span> = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>x<\/i><sup>2<\/sup><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Simplifie l'expression.<span class=\"expr\"><span class=\"m\">2×<i>a<\/i>×<i>b<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">2<i>a<\/i><i>b<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">2<i>a<\/i> + <i>b<\/i><\/span>",
+     "pourquoi": "Il n'y a que des multiplications : on supprime les signes ×, on n'ajoute pas de +."
+    },
+    {
+     "v": "<span class=\"m\"><i>a<\/i><i>b<\/i><\/span>",
+     "pourquoi": "Le facteur 2 ne disparaît pas : 2 × <i>a<\/i> × <i>b<\/i> = 2<i>ab<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">On supprime les ×<\/span><span><span class=\"m\">2×<i>a<\/i>×<i>b<\/i><\/span> = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">2<i>a<\/i><i>b<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Simplifie l'expression.<span class=\"expr\"><span class=\"m\">2×<i>y<\/i>×3×<i>y<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">6<i>y<\/i><sup>2<\/sup><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">5<i>y<\/i><sup>2<\/sup><\/span>",
+     "pourquoi": "On <b>multiplie<\/b> les nombres : 2 × 3 = 6 (et non 2 + 3 = 5)."
+    },
+    {
+     "v": "<span class=\"m\">6<i>y<\/i><\/span>",
+     "pourquoi": "<i>y<\/i> × <i>y<\/i> = <i>y<\/i><sup>2<\/sup>, pas <i>y<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">On regroupe<\/span><span>2 × 3 × <span class=\"m\"><i>y<\/i>×<i>y<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Nombres, puis lettres<\/span><span>= 6 × <span class=\"m\"><i>y<\/i><sup>2<\/sup><\/span> = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">6<i>y<\/i><sup>2<\/sup><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Simplifie l'expression.<span class=\"expr\"><span class=\"m\">5×<i>n<\/i>×0<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">0<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">5<i>n<\/i><\/span>",
+     "pourquoi": "Tu as oublié le facteur 0 : un produit qui contient 0 vaut 0."
+    },
+    {
+     "v": "<span class=\"m\">50<i>n<\/i><\/span>",
+     "pourquoi": "On ne « colle » pas les nombres 5 et 0 : on les multiplie, 5 × 0 = 0, et 0 × <i>n<\/i> = 0."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">On regroupe<\/span><span>5 × 0 × <span class=\"m\"><i>n<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= 0 × <span class=\"m\"><i>n<\/i><\/span> = <span style=\"color:#c0392b;font-weight:800\">0<\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Simplifie l'expression (ne pas développer).<span class=\"expr\"><span class=\"m\">8×(<i>x<\/i> + 2)<\/span> = ?<\/span><span class=\"hint\">💡 On écrit le produit sans le signe ×<\/span>",
+   "ok": "<span class=\"m\">8(<i>x<\/i> + 2)<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">8<i>x<\/i> + 2<\/span>",
+     "pourquoi": "On demande seulement de supprimer le signe × : la parenthèse reste telle quelle. (Et pour développer, 8 multiplierait aussi le 2.)"
+    },
+    {
+     "v": "<span class=\"m\">8 + <i>x<\/i> + 2<\/span>",
+     "pourquoi": "Supprimer le signe × ne veut pas dire le remplacer par + : 8 × (<i>x<\/i> + 2) = 8(<i>x<\/i> + 2)."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">On supprime le ×<\/span><span><span class=\"m\">8×(<i>x<\/i> + 2)<\/span> = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">8(<i>x<\/i> + 2)<\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>La parenthèse reste : on ne développe pas.<\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Traduis ce programme de calcul par une expression littérale.<br><b>Choisir <i>x<\/i> → × 3 → + 1<\/b><span class=\"hint\">💡 Applique les opérations dans l'ordre<\/span>",
+   "ok": "<span class=\"m\">3<i>x<\/i> + 1<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">3<i>x<\/i> + 3<\/span>",
+     "pourquoi": "Après « × 3 », le programme ajoute <b>1<\/b>, pas 3."
+    },
+    {
+     "v": "<span class=\"m\">2<i>x<\/i> + 1<\/span>",
+     "pourquoi": "Le programme multiplie par <b>3<\/b> : on obtient 3<i>x<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">× 3<\/span><span><span class=\"m\"><i>x<\/i><\/span> × 3 = <span class=\"m\">3<i>x<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">+ 1<\/span><span><span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">3<i>x<\/i> + 1<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Simplifier<\/b> · Traduis ce programme de calcul par une expression littérale.<br><b>Choisir <i>x<\/i> → × 2 → − 5<\/b><span class=\"hint\">💡 Applique les opérations dans l'ordre<\/span>",
+   "ok": "<span class=\"m\">2<i>x<\/i> − 5<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">2<i>x<\/i> + 5<\/span>",
+     "pourquoi": "Le programme <b>soustrait<\/b> 5 : on écrit − 5."
+    },
+    {
+     "v": "<span class=\"m\">2<i>x<\/i> − 3<\/span>",
+     "pourquoi": "Le programme soustrait <b>5<\/b>, pas 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">× 2<\/span><span><span class=\"m\"><i>x<\/i><\/span> × 2 = <span class=\"m\">2<i>x<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">− 5<\/span><span><span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">2<i>x<\/i> − 5<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">2<i>x<\/i> + 3<i>x<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">5<i>x<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">4<i>x<\/i><\/span>",
+     "pourquoi": "On additionne les coefficients : 2 + 3 = 5."
+    },
+    {
+     "v": "<span class=\"m\">6<i>x<\/i><\/span>",
+     "pourquoi": "Pour réduire, on <b>additionne<\/b> les coefficients (2 + 3 = 5), on ne les multiplie pas."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Termes en x<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>x<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">3<i>x<\/i><\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= (2 + 3)<span class=\"m\"><i>x<\/i><\/span> = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">5<i>x<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">8<i>x<\/i> − 7<i>x<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\"><i>x<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">2<i>x<\/i><\/span>",
+     "pourquoi": "8 − 7 = 1, donc 8<i>x<\/i> − 7<i>x<\/i> = 1<i>x<\/i> = <i>x<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">0<\/span>",
+     "pourquoi": "Il reste un <i>x<\/i> : 8<i>x<\/i> − 7<i>x<\/i> = (8 − 7)<i>x<\/i> = 1<i>x<\/i> = <i>x<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Termes en x<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">8<i>x<\/i><\/span><\/span> − <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">7<i>x<\/i><\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= (8 − 7)<span class=\"m\"><i>x<\/i><\/span> = 1<span class=\"m\"><i>x<\/i><\/span> = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>x<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">2<i>x<\/i> + 2<i>y<\/i> + 8<i>x<\/i><\/span> = ?<\/span><span class=\"hint\">💡 Regroupe les termes en x d'un côté<\/span>",
+   "ok": "<span class=\"m\">10<i>x<\/i> + 2<i>y<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">10<i>x<\/i> + 10<i>y<\/i><\/span>",
+     "pourquoi": "2<i>y<\/i> n'a pas de terme semblable : il reste 2<i>y<\/i>. On ne mélange pas les <i>x<\/i> et les <i>y<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">2<i>x<\/i> + 10<i>y<\/i><\/span>",
+     "pourquoi": "8<i>x<\/i> va avec 2<i>x<\/i> (même lettre <i>x<\/i>), pas avec 2<i>y<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>x<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">8<i>x<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">2<i>y<\/i><\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">10<i>x<\/i> + 2<i>y<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">9<i>x<\/i> + 3<i>y<\/i> + 2<i>z<\/i> + 8<i>x<\/i> + 5<i>y<\/i> − <i>z<\/i><\/span> = ?<\/span><span class=\"hint\">💡 Regroupe les termes semblables<\/span>",
+   "ok": "<span class=\"m\">17<i>x<\/i> + 8<i>y<\/i> + <i>z<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">17<i>x<\/i> + 8<i>y<\/i> − <i>z<\/i><\/span>",
+     "pourquoi": "2<i>z<\/i> − <i>z<\/i> = 2<i>z<\/i> − 1<i>z<\/i> = 1<i>z<\/i> = + <i>z<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">17<i>x<\/i> + 5<i>y<\/i> + <i>z<\/i><\/span>",
+     "pourquoi": "Il y a deux termes en <i>y<\/i> : 3<i>y<\/i> + 5<i>y<\/i> = 8<i>y<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">9<i>x<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">8<i>x<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">3<i>y<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">5<i>y<\/i><\/span><\/span> + <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">2<i>z<\/i><\/span><\/span> − <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>z<\/i><\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">17<i>x<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">8<i>y<\/i><\/span><\/span> + <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>z<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Un triangle a des côtés de longueurs 4<i>x<\/i> + 3, <i>x<\/i> − 1 et 2<i>x<\/i> + 6. Quel est son périmètre réduit ?<span class=\"expr\"><span class=\"m\">(4<i>x<\/i> + 3) + (<i>x<\/i> − 1) + (2<i>x<\/i> + 6)<\/span> = ?<\/span><span class=\"hint\">💡 Périmètre = somme des 3 côtés, puis réduis<\/span>",
+   "ok": "<span class=\"m\">7<i>x<\/i> + 8<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">7<i>x<\/i> + 5<\/span>",
+     "pourquoi": "Pour les nombres, on regroupe les positifs puis les négatifs : 3 + 6 = 9, puis 9 − 1 = 8."
+    },
+    {
+     "v": "<span class=\"m\">6<i>x<\/i> + 8<\/span>",
+     "pourquoi": "<i>x<\/i> = 1<i>x<\/i> : 4<i>x<\/i> + 1<i>x<\/i> + 2<i>x<\/i> = 7<i>x<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Périmètre<\/span><span><span class=\"m\">4<i>x<\/i> + 3 + <i>x<\/i> − 1 + 2<i>x<\/i> + 6<\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">4<i>x<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">1<i>x<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>x<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\">3<\/span> + <span style=\"color:#1b7a40;font-weight:800\">6<\/span> − <span style=\"color:#1b7a40;font-weight:800\">1<\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">7<i>x<\/i><\/span><\/span> + 9 − 1 = <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">7<i>x<\/i> + 8<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">5<i>a<\/i> + 3<i>b<\/i> − 2<i>a<\/i> + <i>b<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">3<i>a<\/i> + 4<i>b<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">4<i>a<\/i> + 3<i>b<\/i><\/span>",
+     "pourquoi": "Tu as inversé : 5<i>a<\/i> − 2<i>a<\/i> = 3<i>a<\/i> et 3<i>b<\/i> + <i>b<\/i> = 4<i>b<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">3<i>a<\/i> + 3<i>b<\/i><\/span>",
+     "pourquoi": "<i>b<\/i> = 1<i>b<\/i> : 3<i>b<\/i> + 1<i>b<\/i> = 4<i>b<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">5<i>a<\/i><\/span><\/span> − <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>a<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">3<i>b<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">1<i>b<\/i><\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">3<i>a<\/i> + 4<i>b<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">7<i>m<\/i> + 3<i>n<\/i> − 2<i>m<\/i> + <i>n<\/i><\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">5<i>m<\/i> + 4<i>n<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">4<i>m<\/i> + 5<i>n<\/i><\/span>",
+     "pourquoi": "Tu as inversé : 7<i>m<\/i> − 2<i>m<\/i> = 5<i>m<\/i> et 3<i>n<\/i> + <i>n<\/i> = 4<i>n<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">5<i>m<\/i> + 5<i>n<\/i><\/span>",
+     "pourquoi": "<i>n<\/i> = 1<i>n<\/i> : 3<i>n<\/i> + 1<i>n<\/i> = 4<i>n<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">7<i>m<\/i><\/span><\/span> − <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>m<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">3<i>n<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\"><span class=\"m\">1<i>n<\/i><\/span><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">5<i>m<\/i> + 4<i>n<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Un rectangle a pour longueur <i>y<\/i> + 4 et pour largeur <i>y<\/i>. Écris son périmètre réduit.<span class=\"expr\"><span class=\"m\">2×(<i>y<\/i> + 4) + 2×<i>y<\/i><\/span> = ?<\/span><span class=\"hint\">💡 Périmètre = 2 × longueur + 2 × largeur<\/span>",
+   "ok": "<span class=\"m\">4<i>y<\/i> + 8<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">2<i>y<\/i> + 4<\/span>",
+     "pourquoi": "Le périmètre compte <b>deux<\/b> longueurs et <b>deux<\/b> largeurs : 2 × (<i>y<\/i> + 4) + 2 × <i>y<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">4<i>y<\/i> + 4<\/span>",
+     "pourquoi": "Le 2 multiplie aussi le 4 : 2 × (<i>y<\/i> + 4) = 2<i>y<\/i> + 8."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span class=\"m\">2<i>y<\/i> + 8 + 2<i>y<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>y<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>y<\/i><\/span><\/span> + 8<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">4<i>y<\/i> + 8<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Réduire<\/b> · Réduis l'expression.<span class=\"expr\"><span class=\"m\">6<i>x<\/i> + 4 + 2<i>x<\/i> − 1<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">8<i>x<\/i> + 3<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">8<i>x<\/i> + 7<\/span>",
+     "pourquoi": "Les nombres sans lettre sont + 4 et − 1 : 4 − 1 = 3."
+    },
+    {
+     "v": "<span class=\"m\">3<i>x<\/i> + 8<\/span>",
+     "pourquoi": "Les termes en <i>x<\/i> : 6<i>x<\/i> + 2<i>x<\/i> = 8<i>x<\/i> ; les nombres : 4 − 1 = 3. On obtient 8<i>x<\/i> + 3."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Regroupe<\/span><span><span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">6<i>x<\/i><\/span><\/span> + <span style=\"color:#1a6fa0;font-weight:800\"><span class=\"m\">2<i>x<\/i><\/span><\/span> + <span style=\"color:#1b7a40;font-weight:800\">4<\/span> − <span style=\"color:#1b7a40;font-weight:800\">1<\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">8<i>x<\/i> + 3<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\">12×(<i>x<\/i> + 2)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">12<i>x<\/i> + 24<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">12<i>x<\/i> + 2<\/span>",
+     "pourquoi": "Le facteur 12 se distribue sur <b>chaque<\/b> terme : 12 × 2 = 24."
+    },
+    {
+     "v": "<span class=\"m\">12<i>x<\/i> − 24<\/span>",
+     "pourquoi": "Dans la parenthèse il y a + 2 : 12 × 2 = + 24."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">12<\/span> × <span class=\"m\"><i>x<\/i><\/span> + <span style=\"color:#c0392b;font-weight:800\">12<\/span> × 2<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">12<i>x<\/i> + 24<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\">5×(<i>x<\/i> − 3)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">5<i>x<\/i> − 15<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">5<i>x<\/i> + 15<\/span>",
+     "pourquoi": "Dans la parenthèse il y a − 3 : 5 × 3 = 15 et on garde le signe −."
+    },
+    {
+     "v": "<span class=\"m\">5<i>x<\/i> − 3<\/span>",
+     "pourquoi": "Le facteur 5 se distribue sur <b>chaque<\/b> terme : 5 × 3 = 15."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">5<\/span> × <span class=\"m\"><i>x<\/i><\/span> − <span style=\"color:#c0392b;font-weight:800\">5<\/span> × 3<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">5<i>x<\/i> − 15<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\"><i>a<\/i>×(<i>b<\/i> + <i>c<\/i>)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\"><i>a<\/i><i>b<\/i> + <i>a<\/i><i>c<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\"><i>a<\/i><i>b<\/i> − <i>a<\/i><i>c<\/i><\/span>",
+     "pourquoi": "Dans la parenthèse il y a +<i>c<\/i> : on obtient + <i>ac<\/i>."
+    },
+    {
+     "v": "<span class=\"m\"><i>a<\/i> + <i>b<\/i><i>c<\/i><\/span>",
+     "pourquoi": "<i>a<\/i> multiplie <b>chaque<\/b> terme : <i>a<\/i> × <i>b<\/i> + <i>a<\/i> × <i>c<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>a<\/i><\/span><\/span> × <span class=\"m\"><i>b<\/i><\/span> + <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>a<\/i><\/span><\/span> × <span class=\"m\"><i>c<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\"><i>a<\/i><i>b<\/i> + <i>a<\/i><i>c<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\">3×(<i>x<\/i> + 4)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">3<i>x<\/i> + 12<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">3<i>x<\/i> + 4<\/span>",
+     "pourquoi": "Le facteur 3 se distribue sur <b>chaque<\/b> terme : 3 × 4 = 12."
+    },
+    {
+     "v": "<span class=\"m\">3<i>x<\/i> − 12<\/span>",
+     "pourquoi": "Dans la parenthèse il y a + 4 : 3 × 4 = + 12."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">3<\/span> × <span class=\"m\"><i>x<\/i><\/span> + <span style=\"color:#c0392b;font-weight:800\">3<\/span> × 4<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">3<i>x<\/i> + 12<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\">4×(2<i>x<\/i> − 1)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">8<i>x<\/i> − 4<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">8<i>x<\/i> + 4<\/span>",
+     "pourquoi": "Dans la parenthèse il y a − 1 : 4 × 1 = 4 et on garde le signe −."
+    },
+    {
+     "v": "<span class=\"m\">4<i>x<\/i> − 8<\/span>",
+     "pourquoi": "4 × 2<i>x<\/i> = 8<i>x<\/i> et 4 × 1 = 4 : on ne mélange pas les termes."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">4<\/span> × <span class=\"m\">2<i>x<\/i><\/span> − <span style=\"color:#c0392b;font-weight:800\">4<\/span> × 1<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">8<i>x<\/i> − 4<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Un rectangle a une longueur <i>a<\/i> + <i>b<\/i> et une largeur 6. Calcule et développe son aire.<span class=\"expr\"><span class=\"m\">6×(<i>a<\/i> + <i>b<\/i>)<\/span> = ?<\/span><span class=\"hint\">💡 Aire = longueur × largeur, puis développe<\/span>",
+   "ok": "<span class=\"m\">6<i>a<\/i> + 6<i>b<\/i><\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">6<i>a<\/i> − 6<i>b<\/i><\/span>",
+     "pourquoi": "Dans la parenthèse il y a + <i>b<\/i> : 6 × <i>b<\/i> = + 6<i>b<\/i>."
+    },
+    {
+     "v": "<span class=\"m\">6<i>a<\/i><i>b<\/i><\/span>",
+     "pourquoi": "6 × (<i>a<\/i> + <i>b<\/i>) n'est pas 6 × <i>a<\/i> × <i>b<\/i> : 6 se distribue sur <i>a<\/i> ET sur <i>b<\/i>."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Aire<\/span><span>6 × (<span class=\"m\"><i>a<\/i> + <i>b<\/i><\/span>)<\/span><\/div><div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">6<\/span> × <span class=\"m\"><i>a<\/i><\/span> + <span style=\"color:#c0392b;font-weight:800\">6<\/span> × <span class=\"m\"><i>b<\/i><\/span><\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">6<i>a<\/i> + 6<i>b<\/i><\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\">2×(3<i>x<\/i> + 5)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">6<i>x<\/i> + 10<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">6<i>x<\/i> − 10<\/span>",
+     "pourquoi": "Dans la parenthèse il y a + 5 : 2 × 5 = + 10."
+    },
+    {
+     "v": "<span class=\"m\">6<i>x<\/i> + 5<\/span>",
+     "pourquoi": "Le facteur 2 se distribue sur <b>chaque<\/b> terme : 2 × 5 = 10."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">2<\/span> × <span class=\"m\">3<i>x<\/i><\/span> + <span style=\"color:#c0392b;font-weight:800\">2<\/span> × 5<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">6<i>x<\/i> + 10<\/span><\/span><\/span><\/div>"
+  },
+  {
+   "q": "<b style=\"color:var(--acc)\">Développer<\/b> · Développe l'expression.<span class=\"expr\"><span class=\"m\">7×(<i>x<\/i> − 2)<\/span> = ?<\/span>",
+   "ok": "<span class=\"m\">7<i>x<\/i> − 14<\/span>",
+   "faux": [
+    {
+     "v": "<span class=\"m\">7<i>x<\/i> + 14<\/span>",
+     "pourquoi": "Dans la parenthèse il y a − 2 : 7 × 2 = 14 et on garde le signe −."
+    },
+    {
+     "v": "<span class=\"m\">7<i>x<\/i> − 2<\/span>",
+     "pourquoi": "Le facteur 7 se distribue sur <b>chaque<\/b> terme : 7 × 2 = 14."
+    }
+   ],
+   "corr": "<div class=\"ln\"><span class=\"lb\">Distribue<\/span><span><span style=\"color:#c0392b;font-weight:800\">7<\/span> × <span class=\"m\"><i>x<\/i><\/span> − <span style=\"color:#c0392b;font-weight:800\">7<\/span> × 2<\/span><\/div><div class=\"ln\"><span class=\"lb\"><\/span><span>= <span style=\"color:#c0392b;font-weight:800\"><span class=\"m\">7<i>x<\/i> − 14<\/span><\/span><\/span><\/div>"
   }
-}
+ ],
+ "rappel": "<p><b>Simplifier<\/b> : on peut supprimer le signe × devant une lettre ou une parenthèse : 2 × <i>b<\/i> = 2<i>b<\/i> ; 4 × (<i>a<\/i> + 3) = 4(<i>a<\/i> + 3). On regroupe les nombres puis les lettres : 2<i>x<\/i> × 3<i>x<\/i> = 6<i>x<\/i><sup>2<\/sup>.<\/p>\n<p>⚠️ <i>x<\/i><sup>2<\/sup> = <i>x<\/i> × <i>x<\/i> mais 2<i>x<\/i> = <i>x<\/i> + <i>x<\/i>.<\/p>\n<p><b>Réduire<\/b> : on regroupe les termes semblables (même lettre) : 2<i>x<\/i> + 3<i>x<\/i> = 5<i>x<\/i>. Un <i>x<\/i> seul vaut 1<i>x<\/i>.<\/p>\n<p><b>Développer<\/b> : <span style=\"color:#c0392b\">k<\/span>(<i>a<\/i> + <i>b<\/i>) = <span style=\"color:#c0392b\">k<\/span><i>a<\/i> + <span style=\"color:#c0392b\">k<\/span><i>b<\/i> et <span style=\"color:#c0392b\">k<\/span>(<i>a<\/i> − <i>b<\/i>) = <span style=\"color:#c0392b\">k<\/span><i>a<\/i> − <span style=\"color:#c0392b\">k<\/span><i>b<\/i> : le facteur se distribue sur chaque terme.<\/p>",
+ "mots": {
+  "case": "case",
+  "verbe": "Remplis"
+ }
+};
+</script>
+<script>
+/* =====================================================================
+   MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (début)
+   Bloc identique dans tous les pixel arts « couleur » : à recopier tel quel
+   (avec le bloc CSS « MOTEUR PIXEL ART … CSS commun »). Seul l'objet PIXEL change.
 
-function onPxClick(e){
-  const el=e.target,t=+el.dataset.t,p=+el.dataset.p;
-  G[t][p]=G[t][p]?0:1;
-  el.className='px '+(G[t][p]?'on':'off');
-  syncMini(t);
-}
+   Principe (règle du professeur conservée) : image 15×15 découpée en 25 cases 3×3.
+   Pour chaque case : un calcul, 3 résultats possibles (le bon + 2 erreurs typiques),
+   chacun associé à un motif coloré. L'élève calcule, repère le motif de son résultat
+   et COLORIE LUI-MÊME la case (pinceau, glisser du doigt, seau, gomme).
+   Une case est juste si ses 9 pixels sont exactement ceux de l'image.
+   « Vérifier » compte les cases justes sur 25 (comme l'ancien fichier).
+   Ajouts : correction au fil de l'eau (choix d'un résultat faux ou motif d'un résultat
+   faux colorié → explication + correction rédigée), bilan, révélation finale animée.
 
-function selectTile(t){
-  sel=t;
-  document.querySelectorAll('.tile').forEach(el=>el.classList.remove('sel'));
-  document.getElementById('t'+t).classList.add('sel');
-  document.getElementById('pempty').style.display='none';
-  document.getElementById('pcontent').style.display='block';
-  const pr=P[t];
-  document.getElementById('pbadge').textContent='Tuile '+(t+1);
-  const pt=document.getElementById('ptype');
-  pt.textContent=typeLabel[pr.type];pt.className='badge-type '+pr.type;
-  document.getElementById('pask').textContent=pr.ask;
-  const pex=document.getElementById('pexpr');pex.innerHTML='';
-  K(pr.k+' \\;=\\; ?',pex);
-  document.getElementById('phint').textContent=pr.hint||'';
-  buildMini(t);
-  updateLeg(t);
-  if(window.innerWidth<=660)document.getElementById('panel').scrollIntoView({behavior:'smooth',block:'nearest'});
-}
+   Données attendues, déclarées AVANT ce bloc :
+   const PIXEL = {
+     nom:     'un sapin de Noël',        // révélé à la fin seulement
+     palette: [{nom:'fond',hex:'#f0ede4'}, {nom:'vert',hex:'#3aa655'}, …], // index = code couleur
+     GRID:    [[0,0,…15 valeurs],…15 lignes],   // image finale (codes couleur)
+     remap:   [[…],[…]],   // facultatif : 2 permutations des couleurs pour les motifs des
+                           // mauvaises réponses (défaut : décalage de +1 et +2 dans la palette)
+     tuiles:  [            // 25 cases, lues de gauche à droite puis de haut en bas
+       { q:'html de la question',
+         ok:'html du bon résultat',
+         faux:[{v:'html', pourquoi:'html : erreur typique'}, {v:'html', pourquoi:'html'}],
+         corr:'html de la correction rédigée (méthode du prof)' }, …],
+     rappel:  'html du rappel de cours',
+     mots:    {case:'case', verbe:'Colorie'}   // facultatif : vocabulaire de l'habillage
+   };
+   Le HTML doit contenir : <div id="pxApp"></div>, un bouton #themeBtn (facultatif).
+   Classes de styles de pixels sur <body> : voir le CSS commun.
+   ===================================================================== */
+(function(){
+'use strict';
+const D = PIXEL, N = D.palette.length, GRID = D.GRID;
+const W = Object.assign({case:'case', verbe:'Colorie'}, D.mots || {});
+const T = Array.from({length:25}, (_, t) => Array.from({length:9}, (_, i) => GRID[3*(t/5|0) + (i/3|0)][3*(t%5) + i%3]));
+const REMAP = D.remap || [Array.from({length:N}, (_, c) => (c+1)%N), Array.from({length:N}, (_, c) => (c+2)%N)];
+const HEX = c => D.palette[c].hex;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const same = (a, b) => a.every((v, i) => v === b[i]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function buildMini(t){
-  const mg=document.getElementById('mini');mg.innerHTML='';
-  for(let p=0;p<NP;p++){
-    const c=document.createElement('div');
-    c.className='mx '+(G[t][p]?'on':'off');
-    c.addEventListener('click',function(){G[t][p]=G[t][p]?0:1;this.className='mx '+(G[t][p]?'on':'off');syncBoard(t);});
-    mg.appendChild(c);
-  }
-}
-function syncBoard(t){
-  const pxs=document.querySelectorAll('#t'+t+' .tg .px');
-  for(let p=0;p<NP;p++)pxs[p].className='px '+(G[t][p]?'on':'off');
-}
-function syncMini(t){
-  const mxs=document.querySelectorAll('#mini .mx');
-  if(mxs.length===NP)for(let p=0;p<NP;p++)mxs[p].className='mx '+(G[t][p]?'on':'off');
-}
+/* choix de chaque case : 0 = bon résultat, 1 et 2 = erreurs ; ordre mélangé une fois */
+const CH = D.tuiles.map((tu, t) => {
+  const arr = [{k:0, v:tu.ok, pat:T[t].slice()},
+               {k:1, v:tu.faux[0].v, pat:T[t].map(c => REMAP[0][c]), why:tu.faux[0].pourquoi},
+               {k:2, v:tu.faux[1].v, pat:T[t].map(c => REMAP[1][c]), why:tu.faux[1].pourquoi}];
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+});
 
-/* ── Légende : entrées pour la tuile sélectionnée ── */
-function buildLeg(){
-  // On construit la légende au moment de la sélection d'une tuile (voir updateLeg)
+/* ---------- état ---------- */
+let G, picked, first, touched, sel = -1, color = 1, tool = 'pinceau', painting = false, revealed = false;
+function fresh(){
+  G = Array.from({length:25}, () => Array(9).fill(0));
+  picked = Array(25).fill(-1); first = Array(25).fill(null); touched = Array(25).fill(false);
 }
+fresh();
 
-function updateLeg(t){
-  const lg=document.getElementById('leg');lg.innerHTML='';
-  const entries=ENTRIES.filter(e=>e.ti===t);
-  const shuffled=[...entries].sort(()=>Math.random()-.5);
+/* ---------- construction ---------- */
+const app = $('#pxApp');
+app.innerHTML =
+  '<section><div class="pxb-wrap"><div class="pxb" id="pxb" aria-label="Grille à colorier"></div></div>' +
+  '<div class="pxprog" id="pxprog"></div><div class="pxbar"><i id="pxbar"></i></div>' +
+  '<div class="pxb-actions"><button class="pxbtn main" id="bCheck">Vérifier</button>' +
+  '<button class="pxbtn" id="bRappel">📘 Rappel de cours</button>' +
+  '<button class="pxbtn" id="bCorr">Correction</button>' +
+  '<button class="pxbtn warn" id="bRaz">Tout effacer</button></div></section>' +
+  '<aside class="pxa" id="pxa"><div class="pxa-empty"><span class="big">👆</span>Touche une ' + W.case +
+  ' de la grille pour voir son calcul.<br>Trouve le résultat, repère son motif dans le code, puis ' +
+  W.verbe.toLowerCase() + ' la ' + W.case + ' toi-même.</div></aside>' +
+  '<div class="pxov" id="pxov" role="dialog" aria-modal="true"><div class="pxdlg" id="pxdlg"></div></div>';
 
-  const pool=[
-    [0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1,1,1],[1,0,1,0,1,0,1,0,1],
-    [0,1,0,1,0,1,0,1,0],[1,1,0,0,1,1,0,0,1],[0,0,1,1,0,0,1,1,0],
-    [1,0,0,0,1,0,0,0,1],[0,1,1,1,0,1,1,1,0],[1,1,1,0,0,0,1,1,1],
-    [0,0,0,1,1,1,0,0,0],[1,0,1,1,0,1,1,0,1],[0,1,0,0,1,0,0,1,0],
-    [1,1,0,1,0,0,0,1,1],[0,0,1,0,1,1,1,0,0],[1,0,0,1,1,0,0,1,1]
-  ];
-  const used=[JSON.stringify(T[t])];
-  const distractorPats=[];
-  for(const p of pool){
-    const key=JSON.stringify(p);
-    if(!used.includes(key)){used.push(key);distractorPats.push(p);}
-  }
+const board = $('#pxb');
+for (let t = 0; t < 25; t++) {
+  const tile = el('div', 'pxt'); tile.dataset.t = t; tile.id = 'pxt' + t;
+  tile.appendChild(el('span', 'num', String(t+1)));
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; tile.appendChild(c); }
+  board.appendChild(tile);
+}
+function drawTile(t){
+  const cells = document.querySelectorAll('#pxt' + t + ' .pxc');
+  cells.forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+  if (t === sel) document.querySelectorAll('#loupe .pxc').forEach((c, p) => { c.style.setProperty('--c', HEX(G[t][p])); c.dataset.c = G[t][p]; });
+}
+for (let t = 0; t < 25; t++) drawTile(t);
+const motif = pat => '<span class="mot" aria-hidden="true">' + pat.map(c => '<i style="--c:' + HEX(c) + '"></i>').join('') + '</span>';
 
-  let di=0;
-  shuffled.forEach(e=>{
-    const pat = e.ans ? T[t] : (distractorPats[di++]||distractorPats[0]);
-    const d=document.createElement('div');
-    d.className='li';d.dataset.ti=t;
-    let ph='<div class="lp">';
-    pat.forEach(v=>{ph+='<div class="'+(v?'lon':'loff')+'"></div>';});
-    ph+='</div>';
-    const span=document.createElement('span');span.className='lf';
-    d.innerHTML=ph;d.appendChild(span);
-    K(e.k,span);
-    d.addEventListener('click',()=>{
-      G[t]=[...pat];
-      syncBoard(t);buildMini(t);
-      document.querySelectorAll('.li').forEach(el=>el.classList.remove('hl'));
-      d.classList.add('hl');
-    });
-    lg.appendChild(d);
+/* ---------- atelier (panneau de la case) ---------- */
+function selectTile(t, scroll){
+  sel = t;
+  document.querySelectorAll('.pxt').forEach(e => e.classList.toggle('sel', +e.dataset.t === t));
+  const tu = D.tuiles[t], a = $('#pxa');
+  a.innerHTML =
+    '<div class="pxa-top"><button class="pxnav" id="pPrev" aria-label="Case précédente">‹</button>' +
+    '<span class="tag">' + W.case.charAt(0).toUpperCase() + W.case.slice(1) + ' n° ' + (t+1) + '</span>' +
+    '<button class="pxnav" id="pNext" aria-label="Case suivante">›</button></div>' +
+    '<div class="pxq">' + tu.q + '</div>' +
+    '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
+    '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
+    '<div class="paint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div><div class="pal" id="ppal"></div>' +
+    '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
+    '<button class="tool" data-tool="seau">🪣 Seau</button>' +
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div>' +
+    '<div class="model" id="pmodel"></div></div></div>';
+  const cards = $('#pcards');
+  CH[t].forEach((ch, i) => {
+    const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
+    b.dataset.i = i;
+    if (picked[t] === i) b.classList.add(ch.k === 0 ? 'good' : 'bad');
+    b.addEventListener('click', () => pick(t, i));
+    cards.appendChild(b);
   });
-}
-
-function highlightLeg(idx){
-  document.querySelectorAll('.li').forEach(el=>el.classList.remove('hl'));
-}
-
-/* ── Correction ── */
-function buildCorr(){
-  const cg=document.getElementById('corrG');
-  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
-    const tIdx=Math.floor(r/3)*5+Math.floor(c/3);
-    const pIdx=(r%3)*3+(c%3);
-    const d=document.createElement('div');
-    d.className=T[tIdx][pIdx]?'con':'coff';
-    cg.appendChild(d);
+  const lp = $('#loupe');
+  for (let p = 0; p < 9; p++) { const c = el('div', 'pxc'); c.dataset.t = t; c.dataset.p = p; c.dataset.loupe = '1'; lp.appendChild(c); }
+  const pal = $('#ppal');
+  D.palette.forEach((pc, c) => {
+    const b = el('button', 'sw' + (c === color ? ' on' : ''), '<i style="--c:' + pc.hex + '"></i>' + pc.nom);
+    b.dataset.c = c; b.setAttribute('aria-label', 'Couleur ' + pc.nom);
+    b.addEventListener('click', () => { color = c; if (tool === 'gomme') setTool('pinceau'); pal.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', +s.dataset.c === c)); });
+    pal.appendChild(b);
+  });
+  document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  setTool(tool);
+  $('#pPrev').addEventListener('click', () => selectTile((t + 24) % 25, false));
+  $('#pNext').addEventListener('click', () => selectTile((t + 1) % 25, false));
+  drawTile(t); showModel(t);
+  if (picked[t] >= 0) feedback(t, CH[t][picked[t]], false);
+  else if (same(G[t], T[t]) && touched[t]) say('ok', '✓ ' + cap(W.case) + ' réussie !', '');
+  if (scroll && innerWidth <= 860) {
+    const r = a.getBoundingClientRect();
+    if (r.top > innerHeight * .55 || r.top < 0) a.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
   }
 }
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function setTool(x){ tool = x; document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === x)); }
+function showModel(t){
+  const m = $('#pmodel'); if (!m) return;
+  const i = picked[t];
+  if (i >= 0 && CH[t][i].k === 0) {
+    const n = G[t].filter((v, p) => v === T[t][p]).length;
+    m.innerHTML = motif(T[t]) + '<span>Modèle à reproduire<br><b>' + n + '/9</b> pixels comme le modèle</span>';
+  } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
+}
+function say(cls, title, body){
+  const f = $('#pfb'); if (!f) return;
+  f.className = 'pxfb show ' + cls;
+  f.innerHTML = '<div class="t">' + title + '</div>' + (body || '');
+}
+function feedback(t, ch, fresh){
+  const tu = D.tuiles[t];
+  if (ch.k === 0) {
+    say('ok', '✓ Bon calcul : ' + ch.v,
+      (same(G[t], T[t]) ? '<div>' + cap(W.case) + ' coloriée correctement. Bravo !</div>' : '<div>' + W.verbe + ' maintenant la ' + W.case + ' avec ce motif.</div>') +
+      '<details><summary>Voir la correction rédigée</summary><div class="corr">' + tu.corr + '</div></details>');
+  } else {
+    say('ko', '✗ ' + ch.v + ' n\'est pas le bon résultat.',
+      '<div>' + ch.why + '</div><div class="corr">' + tu.corr + '</div>');
+    if (fresh) { const f = $('#pfb'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+  }
+}
+function pick(t, i){
+  picked[t] = i; touched[t] = true;
+  const ch = CH[t][i];
+  if (first[t] === null) first[t] = ch.k === 0;
+  document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
+  document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
+  feedback(t, ch, true); showModel(t); evalTile(t, false);
+}
 
-/* ── Actions ── */
+/* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
+function paintCell(c){
+  if (!c || !c.classList || !c.classList.contains('pxc') || c.dataset.t == null) return;
+  const t = +c.dataset.t, p = +c.dataset.p;
+  if (t !== sel) return;
+  touched[t] = true;
+  if (tool === 'seau') G[t] = Array(9).fill(color);
+  else G[t][p] = tool === 'gomme' ? 0 : color;
+  drawTile(t);
+}
+function onDown(e){
+  const c = e.target.closest('.pxc'), tile = e.target.closest('.pxt');
+  if (tile && +tile.dataset.t !== sel) { selectTile(+tile.dataset.t, true); return; }
+  if (!c) return;
+  e.preventDefault();
+  painting = true; paintCell(c);
+  try { e.target.releasePointerCapture && e.target.releasePointerCapture(e.pointerId); } catch(_) {}
+}
+function onMove(e){
+  if (!painting || tool === 'seau') return;
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (c && c.closest && c.closest('.pxc')) paintCell(c.closest('.pxc'));
+}
+function onUp(){ if (!painting) return; painting = false; if (sel >= 0) { evalTile(sel, true); showModel(sel); } }
+board.addEventListener('pointerdown', onDown);
+document.addEventListener('pointerdown', e => { if (e.target.closest('#loupe')) onDown(e); });
+document.addEventListener('pointermove', onMove);
+document.addEventListener('pointerup', onUp);
+document.addEventListener('pointercancel', onUp);
+
+/* ---------- correction au fil de l'eau ---------- */
+function evalTile(t, fromPaint){
+  const tile = $('#pxt' + t);
+  tile.classList.remove('ko');
+  const ok = same(G[t], T[t]);
+  tile.classList.toggle('ok', ok && touched[t]);
+  if (fromPaint && t === sel) {
+    if (ok) {
+      if (picked[t] >= 0 && CH[t][picked[t]].k === 0) feedback(t, CH[t][picked[t]], false);
+      else say('ok', '✓ ' + cap(W.case) + ' réussie !', '<details><summary>Voir la correction rédigée</summary><div class="corr">' + D.tuiles[t].corr + '</div></details>');
+    } else {
+      const w = CH[t].find(ch => ch.k > 0 && same(G[t], ch.pat));
+      if (w) {
+        if (first[t] === null) first[t] = false;
+        say('ko', '✗ Tu as colorié le motif du résultat ' + w.v + '.', '<div>' + w.why + '</div><div class="corr">' + D.tuiles[t].corr + '</div>');
+      }
+    }
+  }
+  progress();
+  if (!revealed && G.every((g, i) => same(g, T[i])) && touched.every(Boolean)) setTimeout(() => reveal(true), 450);
+}
+function progress(){
+  const n = G.filter((g, i) => same(g, T[i]) && touched[i]).length;
+  $('#pxprog').innerHTML = '<b>' + n + '</b> / 25 ' + W.case + 's réussies';
+  $('#pxbar').style.width = (n * 4) + '%';
+}
+progress();
+
+/* ---------- fenêtres ---------- */
+const ov = $('#pxov'), dlg = $('#pxdlg');
+function open(html){ dlg.innerHTML = html; ov.classList.add('show'); const b = dlg.querySelector('button'); if (b) b.focus({preventScroll:true}); }
+function close(){ ov.classList.remove('show'); }
+ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function bigImage(anim){
+  let h = '<div class="big-img' + (anim && !reduce ? ' anim' : '') + '">';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++)
+    h += '<div class="pxc" data-c="' + GRID[r][c] + '" style="--c:' + HEX(GRID[r][c]) + ';animation-delay:' + ((r + c) * 45) + 'ms"></div>';
+  return h + '</div>';
+}
+function bilan(score){
+  const tried = first.filter(v => v !== null).length, good = first.filter(v => v === true).length;
+  const errs = [];
+  for (let t = 0; t < 25; t++) {
+    const okT = same(G[t], T[t]);
+    if (!okT) errs.push([t, 'à corriger']);
+    else if (first[t] === false) errs.push([t, 'calcul faux au premier essai, puis corrigé']);
+  }
+  let h = '<p style="text-align:center"><b>' + score + '/25</b> ' + W.case + 's correctes';
+  if (tried) h += ' · calculs justes du premier coup : <b>' + good + '/' + tried + '</b>';
+  h += '</p>';
+  if (errs.length) h += '<details' + (score < 25 ? ' open' : '') + '><summary class="pxlab" style="cursor:pointer">À revoir (' + errs.length + ') — touche une ligne pour y aller</summary><ul class="errl">' +
+    errs.map(([t, why]) => '<li data-go="' + t + '"><b>' + cap(W.case) + ' ' + (t+1) + '</b> — ' + why + '</li>').join('') + '</ul></details>';
+  return h;
+}
+function stars(score){ const s = score === 25 ? 3 : score >= 20 ? 2 : score >= 12 ? 1 : 0; return '<div class="stars" aria-label="' + s + ' étoiles sur 3">' + '★'.repeat(s) + '<span style="opacity:.25">' + '★'.repeat(3 - s) + '</span></div>'; }
+function bindGo(){ dlg.querySelectorAll('[data-go]').forEach(li => li.addEventListener('click', () => { close(); selectTile(+li.dataset.go, true); })); }
+function reveal(win){
+  revealed = true;
+  open('<h2>' + (win ? 'Image révélée !' : 'Le dessin final') + '</h2>' + (win ? stars(25) : '') + bigImage(true) +
+       '<p class="reveal-name">C\'était ' + D.nom + ' !</p>' + (win ? bilan(25) : '') +
+       '<div class="row"><button class="pxbtn main" data-close>Fermer</button>' + (win ? '<button class="pxbtn" id="bAgain">Recommencer</button>' : '') + '</div>');
+  const a = $('#bAgain'); if (a) a.addEventListener('click', () => { close(); raz(); });
+  bindGo();
+}
 function check(){
-  let ok=0;
-  for(let t=0;t<25;t++){
-    const el=document.getElementById('t'+t);
-    el.classList.remove('ok','ko');
-    const match=T[t].every((v,i)=>v===G[t][i]);
-    if(match){el.classList.add('ok');ok++;}
-    else if(G[t].some(v=>v)){el.classList.add('ko');}
+  let score = 0;
+  for (let t = 0; t < 25; t++) {
+    const ok = same(G[t], T[t]), tile = $('#pxt' + t);
+    if (ok) score++;
+    tile.classList.toggle('ok', ok);
+    tile.classList.toggle('ko', !ok && (touched[t] || G[t].some(v => v)));
   }
-  const s=document.getElementById('score');
-  if(ok===25)s.innerHTML='🎉 <b>Bravo !</b> 25/25 tuiles correctes !';
-  else s.innerHTML='<b>'+ok+'/25</b> tuiles correctes';
+  if (score === 25) { touched = touched.map(() => true); progress(); reveal(true); return; }
+  open('<h2>Vérification</h2>' + stars(score) + bilan(score) +
+       '<p style="font-size:.88rem;color:var(--ink2);text-align:center;margin-top:8px">Les ' + W.case + 's entourées en rouge sont à reprendre.</p>' +
+       '<div class="row"><button class="pxbtn main" data-close>Continuer</button></div>');
+  bindGo();
 }
-
 function raz(){
-  G=Array.from({length:25},()=>Array(NP).fill(0));
-  document.querySelectorAll('.tg .px').forEach(el=>{el.className='px off';});
-  document.querySelectorAll('.tile').forEach(el=>{el.classList.remove('ok','ko','sel');});
-  document.getElementById('score').innerHTML='';
-  document.getElementById('pempty').style.display='flex';
-  document.getElementById('pcontent').style.display='none';
-  sel=-1;
+  fresh(); revealed = false;
+  for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.remove('ok', 'ko'); }
+  progress();
+  if (sel >= 0) selectTile(sel, false);
 }
-function corrTog(){
-  const b=document.getElementById('corrBox'),n=document.getElementById('bcorr');
-  if(b.classList.contains('show')){b.classList.remove('show');n.textContent='Correction';}
-  else{b.classList.add('show');n.textContent='Masquer';}
-}
+$('#bCheck').addEventListener('click', check);
+$('#bRappel').addEventListener('click', () => open('<h2>Rappel de cours</h2><div class="rappel">' + D.rappel + '</div><div class="row"><button class="pxbtn main" data-close>Fermer</button></div>'));
+$('#bCorr').addEventListener('click', () => open('<h2>Correction</h2><p style="text-align:center">Afficher l\'image finale ? La surprise sera dévoilée.</p><div class="row"><button class="pxbtn" data-close>Annuler</button><button class="pxbtn main" id="bShow">Afficher</button></div>'));
+dlg.addEventListener('click', e => { if (e.target.id === 'bShow') reveal(false); });
+let razArmed = null;
+$('#bRaz').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (razArmed) { clearTimeout(razArmed); razArmed = null; b.textContent = 'Tout effacer'; raz(); return; }
+  b.textContent = 'Sûr ? Touche encore'; razArmed = setTimeout(() => { razArmed = null; b.textContent = 'Tout effacer'; }, 3000);
+});
 
-function init(){
-  if(typeof katex==='undefined'){setTimeout(init,60);return;}
-  buildBoard();buildCorr();
+/* ---------- thème clair / sombre (clé partagée mathenlarge-theme) ---------- */
+const tb = $('#themeBtn');
+if (tb) {
+  const paint = () => { tb.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙'; };
+  tb.addEventListener('click', () => {
+    const v = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('mathenlarge-theme', v); } catch(_) {}
+    paint();
+  });
+  paint();
 }
-init();
+/* accès pour les tests automatiques */
+window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
+})();
+/* ===== MOTEUR PIXEL ART MATHENLARGE v1 — JS commun (fin) ===== */
+
 </script>
 </body>
 </html>

@@ -160,6 +160,31 @@ svg.plot .axl{fill:var(--tk);font-size:13px;font-style:italic;font-weight:700;fo
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:480px){table.t th,table.t td{padding:7px 5px}table.t .in{width:62px;min-width:0;padding-left:4px;padding-right:4px}}
+/* calculatrice */
+#calcZone{margin:12px 0 4px}
+.calc-tg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink);font:700 .9rem var(--fontB);cursor:pointer}
+.calc-tg:hover{border-color:var(--acc)}
+.calc{margin-top:10px;max-width:340px;background:var(--bg2);border:1.5px solid var(--line);border-radius:calc(var(--r) * .8 + 4px);padding:10px;box-shadow:var(--shadow)}
+.calc-scr{background:var(--inbg);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;text-align:right;min-height:64px;display:flex;flex-direction:column;justify-content:flex-end;overflow-x:auto}
+.calc-ex{font-size:.82rem;color:var(--ink2);min-height:1.1em}
+.calc-v{font-size:1.45rem;font-weight:800;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-v .cfr,.calc-ex .cfr{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.78em;line-height:1.1;margin:0 2px;text-align:center}
+.calc-v .cfr>span:first-child,.calc-ex .cfr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px;min-width:.9em}
+.calc-v .cfr>span{min-height:1em}
+.calc-v sup.cpw{font-size:.62em}
+.cc{display:inline-block;width:2px;height:1em;background:var(--acc);vertical-align:text-bottom;margin-left:1px;animation:ccb 1s steps(1) infinite}
+@keyframes ccb{50%{opacity:0}}
+.calc-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.ck{min-height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 1.08rem var(--fontB);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ck:active{transform:scale(.96)}
+.ck.op{background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc2)}
+.ck.fn{background:color-mix(in srgb,var(--acc) 22%,var(--card));color:var(--acc2)}
+.ck.cl{color:var(--ko)}
+.ck.ar{font-size:1rem;color:var(--ink2)}
+.ck.eq{grid-column:span 5;background:var(--acc);border-color:var(--acc);color:var(--accInk);font-size:1.2rem}
+.calc-help{font-size:.76rem;color:var(--ink2);margin:8px 2px 0;line-height:1.35}
+@media (prefers-reduced-motion:reduce){.cc{animation:none}}
+.cbadge{display:inline-block;font-size:.72rem;font-weight:700;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc2);white-space:nowrap;vertical-align:middle}
 
 body{background-image:repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--acc) 7%,transparent) 31px 32px)}
 .topbar .ttl{font-family:var(--fontD);font-size:1.1rem}
@@ -233,6 +258,7 @@ table.t.pick.locked td.c{pointer-events:none}
     <div class="qhead"><span id="qnum"></span><span id="qmode"></span></div>
     <div id="work"></div>
     <div id="fb" aria-live="polite"></div>
+    <div id="calcZone" class="hidden"></div>
     <div class="actions">
       <button type="button" class="btn ghost hidden" id="corrBtn">Voir la correction</button>
       <button type="button" class="btn go" id="goBtn">Dater ✓</button>
@@ -389,7 +415,7 @@ const S = { mode: null, qs: [], i: 0, res: [], errs: 0, closed: false };
 const BEST_KEY = 'mel-ex-' + CONFIG.file;
 function bests() { try { return JSON.parse(load(BEST_KEY) || '{}'); } catch (e) { return {}; } }
 function show(id) { ['home', 'play', 'end'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); $('#backBtn').classList.toggle('hidden', id === 'home'); }
-function buildHome() { CONFIG.home(MODES, bests()); }
+function buildHome() { MODES.forEach(m => { if (m.calc && !m._cb) { m.sub += ' <span class="cbadge">🔢 calculatrice</span>'; m._cb = 1; } }); CONFIG.home(MODES, bests()); }
 document.addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) start(t.dataset.mode); });
 function start(id) {
   const m = MODES.find(x => x.id === id); if (!m) return;
@@ -486,6 +512,89 @@ function closeModal() { $('#modal').classList.add('hidden'); }
 $('#coursBtn').addEventListener('click', openModal);
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('.close')) closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+/* ---------- calculatrice intégrée (repliable, affichage naturel) ---------- */
+const CALC = { open: false, s: null };
+function calcNew() { return { b: [{ t: 'txt', v: '' }], act: null, fresh: false, last: null }; }
+const CK = [['C', 'C', 'cl'], ['⌫', '⌫', 'cl'], ['paren', '( )', 'op'], ['÷', '÷', 'op'], ['^', 'x<sup>y</sup>', 'fn'], ['7'], ['8'], ['9'], ['×', '×', 'op'], ['frac', '<sup>a</sup>⁄<sub>b</sub>', 'fn'], ['4'], ['5'], ['6'], ['−', '−', 'op'], ['up', '↑', 'ar'], ['1'], ['2'], ['3'], ['+', '+', 'op'], ['down', '↓', 'ar'], ['±', '±', 'fn'], ['0'], [',', ','], ['left', '←', 'ar'], ['right', '→', 'ar'], ['=', '=', 'eq']];
+function calcInit() {
+  const z = $('#calcZone');
+  z.innerHTML = `<button type="button" class="calc-tg" id="calcTg" aria-expanded="false">🔢 <span>Afficher la calculatrice</span></button><div class="calc" id="calcBox" hidden><div class="calc-scr"><div class="calc-ex" id="calcEx"></div><div class="calc-v" id="calcV">0</div></div><div class="calc-keys">${CK.map(k => `<button type="button" class="ck ${k[2] || 'nb'}" data-ck="${k[0]}" aria-label="${k[0]}">${k[1] || k[0]}</button>`).join('')}</div><p class="calc-help">x<sup>y</sup> : tape la base, puis l'exposant · <sup>a</sup>⁄<sub>b</sub> : fraction (↓ ↑ pour passer du numérateur au dénominateur, → pour sortir).</p></div>`;
+  $('#calcTg').addEventListener('click', () => { CALC.open = !CALC.open; calcShow(); });
+  z.addEventListener('click', e => { const k = e.target.closest('[data-ck]'); if (k) { e.preventDefault(); calcKey(k.dataset.ck); } });
+  CALC.s = calcNew(); calcDraw();
+}
+function calcShow() { const o = CALC.open; $('#calcBox').hidden = !o; $('#calcTg').setAttribute('aria-expanded', o); $('#calcTg span').textContent = o ? 'Masquer la calculatrice' : 'Afficher la calculatrice'; }
+function calcHtml(s, cur) {
+  const e = t => (t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'), C = '<span class="cc"></span>';
+  const f = (i, k, v) => e(v) + (cur && s.act && s.act.i === i && s.act.f === k ? C : '');
+  const fr = (i, n, d) => `<span class="cfr"><span>${f(i, 'num', n) || (cur && s.act && s.act.i === i ? '' : '')}&#8203;</span><span>${f(i, 'den', d)}&#8203;</span></span>`;
+  let h = s.b.map((b, i) => b.t === 'txt' ? e(b.v) : b.t === 'frac' ? fr(i, b.num, b.den) : `${e(b.base)}<sup class="cpw">${b.fr ? fr(i, b.num, b.den) : f(i, 'exp', b.exp) + '&#8203;'}</sup>`).join('');
+  if (cur && !s.act) h += C;
+  return h;
+}
+function calcDraw() { const s = CALC.s; const empty = s.b.length === 1 && s.b[0].t === 'txt' && !s.b[0].v && !s.act; $('#calcV').innerHTML = empty ? '0' + '<span class="cc"></span>' : calcHtml(s, true); $('#calcEx').innerHTML = s.fresh && s.last ? calcHtml(s.last, false) + ' =' : ''; }
+function calcLastTxt(s) { let l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') { l = { t: 'txt', v: '' }; s.b.push(l); } return l; }
+function calcExit(s) { if (s.act) { s.act = null; s.b.push({ t: 'txt', v: '' }); } }
+function calcTrail(s) { const l = s.b[s.b.length - 1]; if (!l || l.t !== 'txt') return ''; const m = l.v.match(/(−?\d+(?:,\d*)?|\([^()]*\))$/); if (!m) return ''; l.v = l.v.slice(0, -m[1].length); return m[1]; }
+function calcJs(b) {
+  const t = v => (v || '').replace(/\s/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+  return b.map(x => x.t === 'txt' ? t(x.v) : x.t === 'frac' ? `((${t(x.num) || 0})/(${t(x.den) || 1}))` : `(${t(x.base) || 0})**(${x.fr ? `(${t(x.num) || 0})/(${t(x.den) || 1})` : (t(x.exp) || 1)})`).join('');
+}
+function calcKey(k) {
+  let s = CALC.s;
+  if (k === 'C') { CALC.s = calcNew(); return calcDraw(); }
+  if (s.fresh) { if (/^[0-9,]$/.test(k)) { CALC.s = s = calcNew(); } s.fresh = false; }
+  const A = s.act, blk = A ? s.b[A.i] : null;
+  if (k === '⌫') {
+    if (A) {
+      if (blk[A.f]) blk[A.f] = blk[A.f].slice(0, -1);
+      else if (A.f === 'den') A.f = 'num';
+      else if (A.f === 'num' && blk.t === 'pow') { blk.fr = false; A.f = 'exp'; }
+      else { s.b.splice(A.i, 1); s.act = null; const l = calcLastTxt(s); if (blk.t === 'pow') l.v += blk.base; }
+    } else { const l = s.b[s.b.length - 1]; if (l.t !== 'txt') s.b.pop(); else if (l.v) l.v = l.v.slice(0, -1); else if (s.b.length > 1) { s.b.pop(); const p = s.b[s.b.length - 1]; if (p.t !== 'txt') { s.act = { i: s.b.length - 1, f: p.t === 'frac' || p.fr ? 'den' : 'exp' }; } } }
+    return calcDraw();
+  }
+  if (k === '=') {
+    calcExit(s); let r;
+    try { const js = calcJs(s.b); if (!js) return calcDraw(); const v = Function('"use strict";return (' + js + ')')(); r = isFinite(v) ? String(R(v, 6)).replace('-', '−').replace('.', ',') : 'Erreur'; } catch (e) { r = 'Erreur'; }
+    CALC.s = { b: [{ t: 'txt', v: r === 'Erreur' ? '' : r }], act: null, fresh: true, last: { b: s.b, act: null } };
+    if (r === 'Erreur') CALC.s.b[0].v = '', CALC.s.err = true;
+    calcDraw(); if (r === 'Erreur') $('#calcV').textContent = 'Erreur'; return;
+  }
+  if (k === '^') { if (A) return; const base = calcTrail(s); if (!base) return calcDraw(); s.b.push({ t: 'pow', base, exp: '', num: '', den: '', fr: false }); s.act = { i: s.b.length - 1, f: 'exp' }; return calcDraw(); }
+  if (k === 'frac') {
+    if (A && blk.t === 'pow' && A.f === 'exp') { blk.fr = true; blk.num = blk.exp; blk.exp = ''; A.f = blk.num ? 'den' : 'num'; }
+    else if (A && A.f === 'num') A.f = 'den';
+    else if (!A) { const n = calcTrail(s); s.b.push({ t: 'frac', num: n, den: '' }); s.act = { i: s.b.length - 1, f: n ? 'den' : 'num' }; }
+    return calcDraw();
+  }
+  if (k === 'down') { if (A && A.f === 'num') A.f = 'den'; return calcDraw(); }
+  if (k === 'up') { if (A && A.f === 'den') A.f = 'num'; return calcDraw(); }
+  if (k === 'right') { calcExit(s); return calcDraw(); }
+  if (k === 'left') {
+    if (A) { if (A.f === 'den') A.f = 'num'; return calcDraw(); }
+    let i = s.b.length - 1; if (s.b[i].t === 'txt' && !s.b[i].v && i > 0) i--;
+    const t = s.b[i]; if (t && t.t !== 'txt') { s.b.length = i + 1; s.act = { i, f: t.t === 'frac' || t.fr ? 'den' : 'exp' }; }
+    return calcDraw();
+  }
+  if (k === '±') {
+    if (A) blk[A.f] = blk[A.f].startsWith('−') ? blk[A.f].slice(1) : '−' + blk[A.f];
+    else { const l = calcLastTxt(s); const m = l.v.match(/(−?)(\d+(?:,\d*)?)$/); if (m) l.v = l.v.slice(0, -m[0].length) + (m[1] ? '' : '−') + m[2]; else l.v += '−'; }
+    return calcDraw();
+  }
+  if (k === 'paren' && A && A.f !== 'exp') { const v = blk[A.f], o = (v.match(/\(/g) || []).length, c = (v.match(/\)/g) || []).length; blk[A.f] += o > c && /[\d)]$/.test(v) ? ')' : '('; return calcDraw(); }
+  if (k === 'paren') { calcExit(s); const l = calcLastTxt(s); const all = s.b.filter(x => x.t === 'txt').map(x => x.v).join(''); const o = (all.match(/\(/g) || []).length, c = (all.match(/\)/g) || []).length; l.v += o > c && /[\d)]$/.test(l.v) ? ')' : '('; return calcDraw(); }
+  if (['+', '−', '×', '÷'].includes(k)) { if (A && (A.f !== 'exp' || (k === '−' && !blk[A.f]))) { blk[A.f] += k; return calcDraw(); } calcExit(s); calcLastTxt(s).v += k; return calcDraw(); }
+  if (A) blk[A.f] += k; else calcLastTxt(s).v += k;
+  calcDraw();
+}
+(function () {
+  const z = document.getElementById('calcZone'); if (!z) return; calcInit();
+  const _rq = renderQ;
+  renderQ = function () { _rq(); z.classList.toggle('hidden', !S.mode.calc); };
+  const _st = start;
+  start = function (id) { CALC.s = calcNew(); calcDraw(); _st(id); };
+})();
 
 const pw = (b, e) => `${typeof b === 'number' ? P(b) : b}<sup>${typeof e === 'number' ? fmt(e) : e}</sup>`;
 function curve(A, a, xmin, xmax, mark, seuil) {
@@ -541,9 +650,9 @@ const MODES = [
     corr(q) { return this.expl(q); }
   },
   {
-    id: 'image', title: 'Calculer une image', sub: 'Évaluer f(x) = aˣ (ou A × aˣ) en un point.', n: 10,
+    id: 'image', calc: true, title: 'Calculer une image', sub: 'Évaluer f(x) = aˣ (ou A × aˣ) en un point.', n: 10,
     gen() { const ctx = Math.random() < 0.35; const a = ctx ? pick([2, 3, 1.5, 1.2, 0.8, 0.5, 2.5]) : pick([2, 3, 4, 5, 0.5, 1.5, 1.2, 0.8, 0.25, 2.5]); const x = ctx ? pick([-2, -1, 0, 1, 2]) : pick([-3, -2, -1, 0, 1, 2, 3]); const A = ctx ? pick([10, 20]) : 1; return { a, x, A, ctx: ctx ? pick(CTX_IMG[a < 1 ? 'dec' : 'inc'])(A) : null, v: A * Math.pow(a, x), _label: `f(${fmt(x)}) avec a = ${fmt(a)}${A > 1 ? ', A = ' + A : ''}` }; },
-    render(q, w) { w.innerHTML = (q.ctx ? `<div class="ctx">${q.ctx.replace('<i>a</i><sup>x</sup>', pw(q.a, '<i>x</i>'))}</div><p class="prompt">Calcule <i>f</i>(${fmt(q.x)}).</p>` : `<p class="prompt">Soit <i>f</i>(<i>x</i>) = ${pw(q.a, '<i>x</i>')}. Calcule <i>f</i>(${fmt(q.x)}).</p>`) + `<p class="note" style="text-align:center">Arrondis si besoin au centième. Calculatrice : la base, puis la touche <i>x<sup>y</sup></i> (ou ^).</p><div class="row"><span class="lab"><i>f</i>(${fmt(q.x)}) =</span>${I('im', '', 'w')}</div><div id="iv"></div>`; },
+    render(q, w) { w.innerHTML = (q.ctx ? `<div class="ctx">${q.ctx.replace('<i>a</i><sup>x</sup>', pw(q.a, '<i>x</i>'))}</div><p class="prompt">Calcule <i>f</i>(${fmt(q.x)}).</p>` : `<p class="prompt">Soit <i>f</i>(<i>x</i>) = ${pw(q.a, '<i>x</i>')}. Calcule <i>f</i>(${fmt(q.x)}).</p>`) + `<p class="note" style="text-align:center">Arrondis si besoin au centième. Calculatrice (🔢 ci-dessous) : la base, la touche x<sup>y</sup>, puis l'exposant (± pour un exposant négatif).</p><div class="row"><span class="lab"><i>f</i>(${fmt(q.x)}) =</span>${I('im', '', 'w')}</div><div id="iv"></div>`; },
     check(q) {
       const v = val('im');
       if (mk('im', near(v, q.v, Math.max(0.02, Math.abs(q.v) * 0.015)))) return { s: 'ok', msg: this.expl(q), after: () => { $('#iv').innerHTML = curve(q.A, q.a, -3, 3, q.x); } };
@@ -568,9 +677,9 @@ const MODES = [
     corr(q) { return this.expl(q); }
   },
   {
-    id: 'tauxMoyen', title: 'Taux d\'évolution moyen', sub: 'Répartir un coefficient sur plusieurs périodes.', n: 8,
+    id: 'tauxMoyen', calc: true, title: 'Taux d\'évolution moyen', sub: 'Répartir un coefficient sur plusieurs périodes.', n: 8,
     gen() { const k = pick([1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.5, 1.8, 2, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9]), n = rnd(2, 6); const c = Math.pow(k, 1 / n); return { k, n, c, t: c - 1, ctx: pick(CTX_TAUX[k < 1 ? 'dec' : 'inc'])(k, n), _label: `k = ${fmt(k)} en ${n} périodes` }; },
-    render(q, w) { w.innerHTML = `<div class="ctx">${q.ctx}</div><div class="chain">${Array.from({ length: q.n }, () => '<span class="b">× (1 + <i>t</i>)</span>').join(' ')} <span>= × ${fmt(q.k)}</span></div>`; addStep('Étape 1 · Coefficient multiplicateur par période', `<p class="note">On pose (1 + <i>t</i>)<sup>${q.n}</sup> = ${fmt(q.k)}, on isole 1 + <i>t</i> = ${pw(q.k, '1/' + q.n)}. Calculatrice : ${fmt(q.k)}, touche <i>x<sup>y</sup></i>, puis (1 ÷ ${q.n}).</p><div class="row"><span class="lab">1 + <i>t</i> ≈</span>${I('tc', '', 'w')}</div>`); },
+    render(q, w) { w.innerHTML = `<div class="ctx">${q.ctx}</div><div class="chain">${Array.from({ length: q.n }, () => '<span class="b">× (1 + <i>t</i>)</span>').join(' ')} <span>= × ${fmt(q.k)}</span></div>`; addStep('Étape 1 · Coefficient multiplicateur par période', `<p class="note">On pose (1 + <i>t</i>)<sup>${q.n}</sup> = ${fmt(q.k)}, on isole 1 + <i>t</i> = ${pw(q.k, '1/' + q.n)}. Calculatrice (🔢 ci-dessous) : ${fmt(q.k)}, touche x<sup>y</sup>, puis 1, touche <sup>a</sup>⁄<sub>b</sub>, ${q.n}, et =.</p><div class="row"><span class="lab">1 + <i>t</i> ≈</span>${I('tc', '', 'w')}</div>`); },
     check(q) {
       if (stepCount() === 1) {
         const v = val('tc');

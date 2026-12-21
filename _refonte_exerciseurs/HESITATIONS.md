@@ -121,3 +121,10 @@
 - ex8 Bases : séries de 10, binaire 5+5 et hex 5+5 au lieu de 7+7 ; « 3×3=100 en base 3 » impossible remplacé.
 - ex6 Puzzles : banque de sudokus refaite (grilles sans solution ou à 2 solutions dans l'ancien) ; « Révéler » ne compte plus comme victoire.
 - ex9 Logique : nombreuses énigmes fausses/ambiguës corrigées ; indice des suites toujours visible comme l'ancien (certains donnent presque la réponse).
+
+## Vague 3 — C3 7 pixel arts redessinés (commité)
+- Moteur commun v1 (sources : _refonte_exerciseurs/moteur_pixelart/) : 25 cases, choix parmi 3 résultats (1 juste + 2 faux, chacun expliqué), coloriage à la main avec pinceau/seau/gomme. ~175 explications d'erreurs écrites : à relire par le prof au fil de l'usage.
+- 5eme_ch11 case 5 : une mauvaise réponse « 8x+16 » était en fait égale au résultat → remplacée.
+- 3eme_ch9 : les indices donnent encore presque la réponse, comme l'ancien.
+- Simplification : leçons 4eme_ch7_lecon1 et 3eme_ch3_exercice1 passées de « barrer » à « entourer en rouge » (texte + rendu), décision du prof.
+- 1re : badge « 🔢 calculatrice » ; ajoutée aussi au mode « droite d'ajustement » (ch3) ; ch5 modélisation : consigne « Arrondis au centième » ajoutée (tolérance 1 % inchangée).

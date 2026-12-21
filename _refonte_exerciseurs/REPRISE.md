@@ -28,7 +28,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - B10 : 1ere_ch8_ex1/2/3/4 (TP Python) → FAIT et commité
 - C1 (vague 3, jeux) : 3eme_ch22_ex1/11/2/3/4 (originaux ; copies 4eme_ch23 / 5eme_ch21 à recopier à la fin) → FAIT et commité
 - C2 (vague 3, jeux) : 3eme_ch22_ex5/6/7/8/9 → FAIT et commité
-- C3 (pixel arts redessinés, moteur couleur réutilisable) : 5eme_ch3_ex2, 5eme_ch11_ex5, 4eme_ch7_ex2, 4eme_ch16_ex2, 3eme_ch3_ex2, 3eme_ch7_ex6, 3eme_ch9_ex2
+- C3 FAIT, commité (pixel arts redessinés, moteur couleur réutilisable) : 5eme_ch3_ex2, 5eme_ch11_ex5, 4eme_ch7_ex2, 4eme_ch16_ex2, 3eme_ch3_ex2, 3eme_ch7_ex6, 3eme_ch9_ex2
 - C6 (coloriages magiques ×8, parcours ×3, puzzle 3eme_ch10_ex2) : en cours
 - À venir : C4 = 6eme_ch4_ex2, 5eme_ch4_ex3, 5eme_ch5_ex5, 5eme_ch9_ex5, 5eme_ch10_ex5, 5eme_ch14_ex3, 5eme_ch18_ex2, 5eme_ch19_ex2, 4eme_ch4_ex6, 4eme_ch9_ex2 ; C5 = 4eme_ch10_ex1, 4eme_ch10_ex2, 4eme_ch15_ex2, 4eme_ch17_ex3, 4eme_ch18_ex2, 3eme_ch2_ex2, 3eme_ch2_ex3, 3eme_ch4_ex2, 3eme_ch7_ex7, 3eme_ch16_ex2 (pixel arts, moteur de C3, images du prof gardées). Puis tâches de fin.
 
