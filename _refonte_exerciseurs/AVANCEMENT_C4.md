@@ -15,5 +15,5 @@ Calculs d'origine gardés (pas de variation aléatoire, comme C3) ; coloriage à
 | 5eme_ch14_exerciseur3 | à faire | | |
 | 5eme_ch18_exerciseur2 | à faire | | |
 | 5eme_ch19_exerciseur2 | à faire | | |
-| 4eme_ch4_exerciseur6 | à faire | | |
+| 4eme_ch4_exerciseur6 | FINI et testé | feutrine (pièces cousues) | mauvaises réponses : erreur de signe, facteur oublié, addition au lieu de multiplication, multiplication au lieu de division (les distracteurs « valeur proche » de l'ancien n'étaient pas des erreurs explicables) |
 | 4eme_ch9_exerciseur2 | à faire | | |
