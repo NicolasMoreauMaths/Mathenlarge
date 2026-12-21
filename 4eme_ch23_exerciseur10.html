@@ -562,42 +562,54 @@ function setEngine(state, txt){
 }
 
 function initSF(){
+  /* Même chargement que jeu_echecs.html : 1) Stockfish hébergé sur le site (dossier stockfish/),
+     marche hors ligne et malgré les filtres de l'établissement ; 2) en secours le CDN ;
+     3) sinon le mode local de l'ancien fichier (coups au hasard). */
   const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
-  const blobSrc = `importScripts('${CDN}');`;
+  let wasm = false;
+  try { wasm = typeof WebAssembly === 'object' && WebAssembly.validate(Uint8Array.of(0,97,115,109,1,0,0,0)); } catch(e) {}
+  const sources = (wasm ? ['stockfish/stockfish.wasm.js'] : []).concat(['stockfish/stockfish.js', 'cdn']);
+  let k = 0;
   sfReady = false; sf = null;
   $('#sfmsg').classList.remove('show');
   setEngine('loading', 'Stockfish arrive à la table…');
-  let worker;
-  try {
-    const blob = new Blob([blobSrc], {type:'application/javascript'});
-    worker = new Worker(URL.createObjectURL(blob));
-  } catch(e) { fallbackNoSF(); return; }
-  sf = worker;
-  // si le moteur ne répond pas en 10 s : mode local
-  clearTimeout(watchdog);
-  watchdog = setTimeout(() => { if (!sfReady && sf === worker) fallbackNoSF(); }, 10000);
-  worker.onmessage = e => {
-    if (sf !== worker) return;
-    const l = e.data;
-    if (l === 'uciok' || l === 'readyok') {
-      clearTimeout(watchdog);
-      if (!sfReady) {
-        sfReady = true;
-        setEngine('ready', 'Stockfish est prêt');
-        $('#sfmsg').classList.remove('show');
-        sfQueue.forEach(m => worker.postMessage(m)); sfQueue = [];
-        updateInfo();
+  const essai = () => {
+    if (k >= sources.length) { sf = null; fallbackNoSF(); return; }
+    const src = sources[k++];
+    let worker;
+    try {
+      worker = src === 'cdn'
+        ? new Worker(URL.createObjectURL(new Blob([`importScripts('${CDN}');`], {type:'application/javascript'})))
+        : new Worker(src);
+    } catch(e) { essai(); return; }
+    sf = worker;
+    const echec = () => { if (sf !== worker || sfReady) return; clearTimeout(watchdog); try { worker.terminate(); } catch(_) {} sf = null; essai(); };
+    clearTimeout(watchdog);
+    watchdog = setTimeout(echec, src === 'stockfish/stockfish.wasm.js' ? 8000 : 10000);
+    worker.onmessage = e => {
+      if (sf !== worker) return;
+      const l = e.data;
+      if (l === 'uciok' || l === 'readyok') {
+        clearTimeout(watchdog);
+        if (!sfReady) {
+          sfReady = true;
+          setEngine('ready', 'Stockfish est prêt');
+          $('#sfmsg').classList.remove('show');
+          sfQueue.forEach(m => worker.postMessage(m)); sfQueue = [];
+          updateInfo();
+        }
       }
-    }
-    if (typeof l === 'string' && l.startsWith('bestmove') && sfCB) {
-      const mv = l.split(' ')[1];
-      const cb = sfCB; sfCB = null;
-      cb(mv);
-    }
+      if (typeof l === 'string' && l.startsWith('bestmove') && sfCB) {
+        const mv = l.split(' ')[1];
+        const cb = sfCB; sfCB = null;
+        cb(mv);
+      }
+    };
+    worker.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); if (sf !== worker) return; if (!sfReady) echec(); else { clearTimeout(watchdog); fallbackNoSF(); } };
+    worker.postMessage('uci');
+    worker.postMessage('isready');
   };
-  worker.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); if (sf === worker) { clearTimeout(watchdog); fallbackNoSF(); } };
-  worker.postMessage('uci');
-  worker.postMessage('isready');
+  essai();
 }
 
 function sfSend(msg){
