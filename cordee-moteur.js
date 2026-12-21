@@ -7,6 +7,8 @@
      mathématique (multiples d'un même nombre, diviseurs, nombres premiers…).
    - Score d'une cordée = Points × Coef.
    - Les « compagnons » (des mathématiciens) modifient ce calcul.
+   - Aux sommets, des « rivaux » (physiciens, chimistes, biologistes,
+     astronomes) imposent un défi.
 
    Tout est exposé dans window.CordeeMoteur (et module.exports pour les
    essais avec Node).
@@ -78,6 +80,11 @@
   var GERMAIN = [2, 3, 5, 11, 23, 29];          // p premier et 2p + 1 premier
   var MERSENNE = [3, 7, 31];                    // premiers de la forme 2ⁿ − 1
   var PUISSANCES_DE_2 = [1, 2, 4, 8, 16, 32];
+  var TRIANGULAIRES = [1, 3, 6, 10, 15, 21, 28, 36];   // 1, 1+2, 1+2+3…
+  var CUBES = [1, 8, 27];
+  var PARFAITS = [6, 28];                       // égaux à la somme de leurs diviseurs propres
+  var HANOI = [1, 3, 7, 15, 31];                // 2ⁿ − 1 : coups des tours de Hanoï
+  var CARTES_PI = [3, 14, 15];                  // π ≈ 3,1415
 
   /* « 2, 7 et 14 » */
   function liste(ns) {
@@ -99,7 +106,10 @@
     else if (estPremier(n)) props.push('premier');
     else props.push('composé');
     if (estCarre(n)) props.push('carré parfait (' + Math.round(Math.sqrt(n)) + '²)');
+    if (CUBES.indexOf(n) >= 0 && n > 1) props.push('cube parfait (' + Math.round(Math.cbrt(n)) + '³)');
     if (PUISSANCES_DE_2.indexOf(n) >= 0 && n > 1) props.push('puissance de 2');
+    if (TRIANGULAIRES.indexOf(n) >= 0 && n > 1) props.push('nombre triangulaire');
+    if (PARFAITS.indexOf(n) >= 0) props.push('nombre parfait');
     if (FIBONACCI.indexOf(n) >= 0) props.push('nombre de Fibonacci');
     return {
       n: n,
@@ -218,7 +228,7 @@
   }
 
   /* Toutes les cordées possibles dans un groupe de cartes (5 au plus).
-     interdits : types de cordée à ignorer (aléa « Orage »). */
+     interdits : types de cordée à ignorer (défi « Chacun sa case »). */
   function detecter(cartes, interdits) {
     var tri = cartes.slice().sort(function (a, b) { return a.n - b.n || a.uid - b.uid; });
     var m = tri.length, res = [];
@@ -262,8 +272,8 @@
      carte(c, ctx, etat)  → effet déclenché par chaque carte qui marque
      cordee(ctx, etat)    → effet déclenché une fois par cordée
      rejoue(c, i, ctx)    → nombre de fois où la carte marque EN PLUS
-     passif               → { echanges, cordees } ajoutés à chaque étape
-     finEtape(etat)       → { pieces } quand l'étape est réussie
+     passif               → { echanges, cordees, main, prixFiche } ajoutés à chaque étape
+     finEtape(etat, run)  → { pieces } quand l'étape est réussie
      Un effet est un objet { dp, dc, xc, pieces } (points, coef, ×coef, pièces). */
 
   var RARETES = {
@@ -439,6 +449,193 @@
       effet: 'Chaque <b>carré parfait</b> qui marque : <b>×2 coef</b>.',
       histoire: 'Au XVIIIᵉ siècle, elle traduit Newton en français et défend une idée neuve : l\'énergie d\'un objet dépend du carré de sa vitesse.',
       carte: function (c) { return estCarre(c.n) ? { xc: 2 } : null; }
+    },
+
+    /* ── Deuxième promotion ── */
+    sierpinski: {
+      nom: 'Sierpiński', rarete: 'commun',
+      effet: 'Cordée d\'exactement <b>3 cartes</b> : <b>+4 coef</b> par carte qui marque.',
+      histoire: 'En 1915, ce Polonais dessine un triangle troué de triangles, eux-mêmes troués de triangles… et ainsi de suite, à l\'infini. C\'est une fractale.',
+      carte: function (c, ctx) { return ctx.k === 3 ? { dc: 4 } : null; }
+    },
+    viete: {
+      nom: 'Viète', rarete: 'commun',
+      effet: 'Cordée <b>Produit</b> : <b>+40 points</b> et <b>+8 coef</b>.',
+      histoire: 'En 1591, ce juriste français a une idée toute simple et géniale : désigner les nombres inconnus par des lettres. Le calcul littéral est né.',
+      cordee: function (ctx) { return ctx.combo === 'produit' ? { dp: 40, dc: 8 } : null; }
+    },
+    stevin: {
+      nom: 'Stevin', rarete: 'commun',
+      effet: 'Chaque <b>multiple de 10</b> qui marque : <b>+40 points</b>.',
+      histoire: 'En 1585, ce Flamand publie « La Disme », un petit livre qui explique à tous comment calculer avec les nombres décimaux.',
+      carte: function (c) { return c.n % 10 === 0 ? { dp: 40 } : null; }
+    },
+    chuquet: {
+      nom: 'Chuquet', rarete: 'commun',
+      effet: 'Cordée <b>Puissances</b> : <b>+5 coef</b> par carte qui marque.',
+      histoire: 'En 1484, à Lyon, il note déjà les exposants des puissances… et invente les mots « billion » et « trillion ».',
+      carte: function (c, ctx) { return ctx.combo === 'puissances' ? { dc: 5 } : null; }
+    },
+    liuhui: {
+      nom: 'Liu Hui', rarete: 'commun',
+      effet: 'Chaque <b>multiple de 9</b> (9, 18, 27, 36) qui marque : <b>+8 coef</b>.',
+      histoire: 'Chine, IIIᵉ siècle. Il commente « Les Neuf Chapitres », le grand livre des mathématiques chinoises, et encadre π à l\'aide d\'un polygone à 192 côtés.',
+      carte: function (c) { return c.n % 9 === 0 ? { dc: 8 } : null; }
+    },
+    aryabhata: {
+      nom: 'Âryabhata', rarete: 'commun',
+      effet: 'Chaque carte de <b>1 à 9</b> qui marque : <b>+3 coef</b>.',
+      histoire: 'Inde, an 499. À 23 ans, il écrit en vers un traité où l\'on trouve une excellente valeur de π : 3,1416.',
+      carte: function (c) { return c.n <= 9 ? { dc: 3 } : null; }
+    },
+    tartaglia: {
+      nom: 'Tartaglia', rarete: 'commun',
+      effet: 'Chaque <b>nombre triangulaire</b> (1, 3, 6, 10, 15, 21, 28, 36) qui marque : <b>+4 coef</b>.',
+      histoire: 'Italie, XVIᵉ siècle. Blessé au visage quand il était enfant, il en garde un bégaiement et un surnom : « Tartaglia », le bègue. En Italie, le triangle de Pascal porte son nom.',
+      carte: function (c) { return TRIANGULAIRES.indexOf(c.n) >= 0 ? { dc: 4 } : null; }
+    },
+    cardan: {
+      nom: 'Cardan', rarete: 'commun',
+      effet: 'Joueur : <b>+1 coef</b> par pièce que tu possèdes (<b>10 au plus</b>).',
+      histoire: 'Médecin italien et joueur passionné, il écrit vers 1564 le premier livre sur les jeux de hasard : ce sont les débuts des probabilités.',
+      cordee: function (ctx) { var n = Math.min(10, ctx.pieces); return n > 0 ? { dc: n } : null; }
+    },
+    bernoulli: {
+      nom: 'Jacques Bernoulli', rarete: 'commun',
+      effet: 'Les pièces que tu gardes rapportent <b>deux fois plus d\'intérêts</b>.',
+      histoire: 'Bâle, 1683. En étudiant les intérêts d\'un placement, il tombe sur un nombre étonnant, qu\'on appellera e : environ 2,718.',
+      finEtape: function (etat, run) { var i = Math.min(5, Math.floor(run.pieces / 5)); return i > 0 ? { pieces: i } : null; }
+    },
+    kovalevskaia: {
+      nom: 'Sofia Kovalevskaïa', rarete: 'commun',
+      effet: 'Persévérance : <b>+4 coef</b> à la 1ʳᵉ cordée de l\'étape, <b>+8</b> à la 2ᵉ, <b>+12</b> à la 3ᵉ…',
+      histoire: 'Enfant, sa chambre était tapissée de pages d\'un cours de maths : elle les déchiffrait pendant des heures. En 1874, elle devient l\'une des premières femmes docteures en mathématiques.',
+      cordee: function (ctx) { return { dc: 4 * ctx.numero }; }
+    },
+    agnesi: {
+      nom: 'Maria Agnesi', rarete: 'commun',
+      effet: 'Les <b>fiches de révision</b> coûtent <b>1 pièce de moins</b>.',
+      histoire: 'Milan, 1748. Elle publie un grand manuel pour apprendre les mathématiques pas à pas : l\'un des tout premiers livres de maths écrits par une femme.',
+      passif: { prixFiche: -1 }
+    },
+    hopper: {
+      nom: 'Grace Hopper', rarete: 'commun',
+      effet: '<b>+1 pièce</b> par échange non utilisé à la fin de l\'étape.',
+      histoire: 'Informaticienne dans la marine américaine, elle met au point en 1952 le premier compilateur, qui traduit des instructions en langage machine. Elle a aussi rendu célèbre le mot « bug ».',
+      finEtape: function (etat, run) { var e = run.manche ? run.manche.echanges : 0; return e > 0 ? { pieces: e } : null; }
+    },
+    peano: {
+      nom: 'Peano', rarete: 'commun',
+      effet: 'Cordée <b>Suite</b> : <b>+6 coef</b> par carte qui marque.',
+      histoire: 'En 1889, cet Italien résume tous les nombres entiers en quelques règles. La plus simple : chaque nombre a un suivant.',
+      carte: function (c, ctx) { return ctx.combo === 'suite' ? { dc: 6 } : null; }
+    },
+    lucas: {
+      nom: 'Édouard Lucas', rarete: 'commun',
+      effet: 'Les cartes <b>1, 3, 7, 15 et 31</b> (les coups des tours de Hanoï) : <b>+7 coef</b> chacune.',
+      histoire: 'En 1883, il invente le casse-tête des tours de Hanoï. Avec n disques, il faut 2ⁿ − 1 coups : 1, 3, 7, 15, 31…',
+      carte: function (c) { return HANOI.indexOf(c.n) >= 0 ? { dc: 7 } : null; }
+    },
+    sunzi: {
+      nom: 'Sun Zi', rarete: 'commun',
+      effet: 'Si la <b>somme</b> des cartes de la cordée est un <b>multiple de 5</b> : <b>+12 coef</b>.',
+      histoire: 'Chine, vers le IVᵉ siècle. Son énigme est restée célèbre : quel nombre laisse 2 quand on le divise par 3, 3 par 5 et 2 par 7 ? (Réponse : 23.)',
+      cordee: function (ctx) { return ctx.somme % 5 === 0 ? { dc: 12 } : null; }
+    },
+    legendre: {
+      nom: 'Legendre', rarete: 'commun',
+      effet: 'Cordée <b>Diviseurs</b> : <b>+3 coef</b> par carte qui marque.',
+      histoire: 'Pendant près de deux siècles, les livres ont montré le portrait d\'un autre Legendre, un homme politique ! Du mathématicien, on ne connaît qu\'une caricature.',
+      carte: function (c, ctx) { return ctx.combo === 'diviseurs' ? { dc: 3 } : null; }
+    },
+
+    cantor: {
+      nom: 'Cantor', rarete: 'rare',
+      effet: 'Ta main contient <b>une carte de plus</b>.',
+      histoire: 'Vers 1874, il démontre une idée vertigineuse : il existe des infinis plus grands que d\'autres.',
+      passif: { main: 1 }
+    },
+    napier: {
+      nom: 'Napier', rarete: 'rare',
+      effet: 'Cordée <b>Puissances</b> : <b>×3 coef</b>.',
+      histoire: 'En 1614, l\'Écossais John Napier invente les logarithmes, qui transforment les multiplications en additions. Les astronomes y gagnent des années de calcul !',
+      cordee: function (ctx) { return ctx.combo === 'puissances' ? { xc: 3 } : null; }
+    },
+    diophante: {
+      nom: 'Diophante', rarete: 'rare',
+      effet: '<b>Triplet de Pythagore</b> : <b>×4 coef</b>.',
+      histoire: 'Alexandrie, vers le IIIᵉ siècle. Il cherche les solutions entières des équations : on parle encore d\'« équations diophantiennes ».',
+      cordee: function (ctx) { return ctx.combo === 'pythagore' ? { xc: 4 } : null; }
+    },
+    alkashi: {
+      nom: 'Al-Kâshî', rarete: 'rare',
+      effet: 'Les cartes <b>3, 14 et 15</b> (comme π ≈ 3,1415) : <b>×2 coef</b> chacune.',
+      histoire: 'Samarcande, 1424. Il calcule 16 décimales de π : un record qui tiendra plus de 150 ans.',
+      carte: function (c) { return CARTES_PI.indexOf(c.n) >= 0 ? { xc: 2 } : null; }
+    },
+    nicomaque: {
+      nom: 'Nicomaque', rarete: 'rare',
+      effet: 'Les <b>nombres parfaits 6 et 28</b> : <b>×3 coef</b> chacun.',
+      histoire: 'Vers l\'an 100, il étudie les nombres parfaits, égaux à la somme de leurs diviseurs (sauf eux-mêmes) : 6 = 1 + 2 + 3 et 28 = 1 + 2 + 4 + 7 + 14.',
+      carte: function (c) { return PARFAITS.indexOf(c.n) >= 0 ? { xc: 3 } : null; }
+    },
+    khayyam: {
+      nom: 'Omar Khayyâm', rarete: 'rare',
+      effet: 'Chaque <b>cube parfait</b> (1, 8, 27) qui marque : <b>×2 coef</b>.',
+      histoire: 'Perse, vers 1070. Poète et mathématicien, il résout les équations du troisième degré (celles avec des x³) en croisant des courbes.',
+      carte: function (c) { return CUBES.indexOf(c.n) >= 0 ? { xc: 2 } : null; }
+    },
+    tchebychev: {
+      nom: 'Tchebychev', rarete: 'rare',
+      effet: 'Cordée <b>Premiers</b> : <b>×2 coef</b>.',
+      histoire: 'En 1852, ce Russe démontre qu\'entre un nombre et son double, il y a toujours au moins un nombre premier. Essaie : entre 10 et 20, entre 20 et 40…',
+      cordee: function (ctx) { return ctx.combo === 'premiers' ? { xc: 2 } : null; }
+    },
+    mandelbrot: {
+      nom: 'Mandelbrot', rarete: 'rare',
+      effet: 'Cordée de <b>5 cartes</b> : <b>×2 coef</b>.',
+      histoire: 'En 1975, il invente le mot « fractale » pour les formes qui se répètent quand on zoome : un chou romanesco, une côte rocheuse, un flocon de neige…',
+      cordee: function (ctx) { return ctx.k === 5 ? { xc: 2 } : null; }
+    },
+    conway: {
+      nom: 'Conway', rarete: 'rare',
+      effet: '<b>+3 coef</b>, et gagne <b>+3</b> à chaque étape réussie.',
+      histoire: 'En 1970, il invente le « jeu de la vie » : des cases qui naissent et meurent selon trois règles toutes simples, et qui dessinent des formes imprévisibles.',
+      etatInitial: function () { return { x: 3 }; },
+      cordee: function (ctx, etat) { return { dc: etat.x }; },
+      croissance: function (etat) { etat.x += 3; },
+      effetDynamique: function (etat) { return 'Actuellement : <b>+' + etat.x + ' coef</b>.'; }
+    },
+    erdos: {
+      nom: 'Erdős', rarete: 'rare',
+      effet: 'Équipe complète (<b>5 compagnons</b>) : <b>×2 coef</b>.',
+      histoire: 'Il a écrit environ 1 500 articles avec plus de 500 collègues, en voyageant de maison en maison avec une simple valise.',
+      cordee: function (ctx) { return ctx.nbCompagnons >= MAX_COMPAGNONS ? { xc: 2 } : null; }
+    },
+    bezout: {
+      nom: 'Bézout', rarete: 'rare',
+      effet: 'Cordée <b>Diviseurs</b> : <b>×2 coef</b>.',
+      histoire: 'Au XVIIIᵉ siècle, ses manuels forment des générations de marins et d\'artilleurs. Son nom est resté attaché à une propriété du PGCD : l\'identité de Bézout.',
+      cordee: function (ctx) { return ctx.combo === 'diviseurs' ? { xc: 2 } : null; }
+    },
+
+    riemann: {
+      nom: 'Riemann', rarete: 'legendaire',
+      effet: 'Chaque <b>nombre premier</b> qui marque : <b>×1,5 coef</b>.',
+      histoire: 'En 1859, il propose une formule sur la répartition des nombres premiers. Son « hypothèse » n\'est toujours pas démontrée : il y a un million de dollars à gagner !',
+      carte: function (c) { return estPremier(c.n) ? { xc: 1.5 } : null; }
+    },
+    hilbert: {
+      nom: 'Hilbert', rarete: 'legendaire',
+      effet: '<b>+1 cordée</b> et <b>+1 échange</b> à chaque étape.',
+      histoire: 'En 1900, il dresse une liste de 23 problèmes pour le siècle à venir : certains résistent encore. Il imagine aussi un hôtel aux chambres infinies, toujours complet… où il reste toujours de la place.',
+      passif: { cordees: 1, echanges: 1 }
+    },
+    poincare: {
+      nom: 'Poincaré', rarete: 'legendaire',
+      effet: 'Touche-à-tout : <b>×1,5 coef</b> pour chaque <b>type de cordée</b> déjà joué dans l\'étape.',
+      histoire: 'On l\'appelle « le dernier universaliste » : vers 1900, il maîtrisait toutes les mathématiques de son temps, et une bonne part de la physique.',
+      cordee: function (ctx) { var n = ctx.typesJoues.length; return n > 0 ? { xc: Math.pow(1.5, n) } : null; }
     }
   };
   Object.keys(COMPAGNONS).forEach(function (id) {
@@ -459,34 +656,235 @@
     return { def: COMPAGNONS[v.id], etat: v, copie: true };
   }
 
-  function sommePassifs(compagnons, cle) {
-    var s = 0;
+  function sommePassifs(run, cle) {
+    var s = 0, compagnons = run.compagnons;
     for (var i = 0; i < compagnons.length; i++) {
       var e = effectif(compagnons, i);
       if (e && e.def.passif && e.def.passif[cle]) s += e.def.passif[cle];
     }
+    var pq = PAQUETS[run.depart];
+    if (pq && pq.passif && pq.passif[cle]) s += pq.passif[cle];
     return s;
   }
 
-  /* ════════════ 5. LES ALÉAS (conditions des sommets) ════════════ */
+  /* ════════════ 5. LES RIVAUX (duels des sommets) ════════════
 
-  var ALEAS = {
-    vent: { nom: 'Vent violent', desc: 'Ta main ne contient que 7 cartes.', main: -1 },
-    corniche: { nom: 'Corniche étroite', desc: 'Une cordée de moins pour cette étape.', cordees: -1 },
-    eboulis: { nom: 'Éboulis', desc: 'Tu ne peux jouer que 4 cartes à la fois.', maxCartes: 4 },
-    nuit: { nom: 'Nuit noire', desc: 'Les cartes de 1 à 10 ne marquent pas.', neutralise: function (c) { return c.n <= 10; } },
-    brouillard: { nom: 'Brouillard', desc: 'Les cartes paires ne marquent pas.', neutralise: function (c) { return c.n % 2 === 0; } },
-    givre: { nom: 'Givre', desc: 'Les cartes impaires ne marquent pas.', neutralise: function (c) { return c.n % 2 === 1; } },
-    crevasse: { nom: 'Crevasse', desc: 'Les nombres premiers ne marquent pas.', neutralise: function (c) { return estPremier(c.n); } },
-    blizzard: { nom: 'Blizzard', desc: 'Un seul échange pour toute l\'étape.', echangesFixes: 1 },
-    orage: { nom: 'Orage', desc: 'Chaque type de cordée ne peut être joué qu\'une seule fois.', typesUniques: true },
-    mur: { nom: 'Le Mur', desc: 'L\'objectif est une fois et demie plus haut.', objectifX: 1.5 },
-    geant: { nom: 'Le Géant', desc: 'Le dernier sommet. Aucun piège : juste un objectif immense.' }
+     À chaque sommet, un scientifique d'une autre discipline lance un défi.
+     main, cordees        → cartes en main / cordées en plus ou en moins
+     maxCartes            → nombre maximal de cartes jouées à la fois
+     echangesFixes        → nombre d'échanges imposé
+     typesUniques         → chaque type de cordée ne sert qu'une fois
+     objectifX            → multiplie l'objectif
+     neutralise(c, m)     → vrai si la carte ne marque pas
+     plusPetite           → la plus petite carte de chaque cordée ne marque pas
+     parite               → il faut jouer un nombre pair de cartes
+     demiVie              → la main perd une carte après chaque cordée
+     note(m)              → rappel affiché pendant l'étape (quand le défi évolue) */
+
+  var DISCIPLINES = {
+    physique: 'Physique', astronomie: 'Astronomie', chimie: 'Chimie', biologie: 'Biologie'
   };
-  var ALEAS_DOUX = ['vent', 'corniche', 'eboulis', 'nuit'];
-  var ALEAS_DURS = ['brouillard', 'givre', 'crevasse', 'blizzard', 'orage', 'mur', 'vent', 'corniche', 'eboulis', 'nuit'];
 
-  /* ════════════ 6. LE PARCOURS ════════════ */
+  var RIVAUX = {
+    galilee: {
+      nom: 'Galilée', discipline: 'astronomie', defi: 'Les quatre lunes',
+      desc: 'Tu ne peux jouer que <b>4 cartes</b> à la fois.',
+      replique: 'Ma lunette m\'a montré quatre lunes autour de Jupiter. Quatre, pas une de plus : tu joueras quatre cartes !',
+      histoire: 'En 1610, Galilée pointe sa lunette vers le ciel et découvre quatre lunes qui tournent autour de Jupiter. Pour lui, le grand livre de la nature est « écrit en langage mathématique ».',
+      maxCartes: 4
+    },
+    torricelli: {
+      nom: 'Torricelli', discipline: 'physique', defi: 'Le vide',
+      desc: 'Ta main contient <b>une carte de moins</b>.',
+      replique: 'J\'ai fait le vide en haut de mon tube… et maintenant dans ta main !',
+      histoire: 'En 1643, Torricelli retourne un tube plein de mercure dans une cuve : le mercure descend un peu et laisse un espace vide en haut. Il vient d\'inventer le baromètre, qui mesure la pression de l\'air.',
+      main: -1
+    },
+    huygens: {
+      nom: 'Huygens', discipline: 'physique', defi: 'L\'horloge',
+      desc: '<b>Une cordée de moins</b> pour cette étape.',
+      replique: 'Tic, tac… Mon horloge ne s\'arrête jamais. Le temps t\'est compté !',
+      histoire: 'En 1656, Christiaan Huygens invente l\'horloge à pendule, bien plus précise que toutes les autres. Il a aussi découvert Titan, la plus grosse lune de Saturne.',
+      cordees: -1
+    },
+    pasteur: {
+      nom: 'Pasteur', discipline: 'biologie', defi: 'Les microbes',
+      desc: 'Les cartes de <b>1 à 10</b> ne marquent pas.',
+      replique: 'Méfie-toi des tout-petits ! Ici, les nombres de 1 à 10 ne comptent plus.',
+      histoire: 'Louis Pasteur montre que des êtres vivants minuscules, les microbes, peuvent causer des maladies. En 1885, son vaccin contre la rage sauve le jeune Joseph Meister.',
+      neutralise: function (c) { return c.n <= 10; }
+    },
+
+    tesla: {
+      nom: 'Tesla', discipline: 'physique', defi: 'Courant alternatif',
+      desc: 'Ça alterne : à ta 1ʳᵉ cordée, les cartes <b>paires</b> ne marquent pas ; à la 2ᵉ, ce sont les <b>impaires</b> ; et ainsi de suite.',
+      replique: 'Mon courant change de sens cent fois par seconde. Pair, impair, pair, impair… Sauras-tu suivre ?',
+      histoire: 'Vers 1888, Nikola Tesla met au point des moteurs à courant alternatif. C\'est ce courant, qui change de sens cent fois par seconde, qui arrive aujourd\'hui dans nos prises.',
+      neutralise: function (c, m) { return (m.numero % 2 === 0) === (c.n % 2 === 0); },
+      note: function (m) { return 'Cordée n° ' + (m.numero + 1) + ' : les cartes <b>' + (m.numero % 2 === 0 ? 'paires' : 'impaires') + '</b> ne marquent pas.'; }
+    },
+    darwin: {
+      nom: 'Darwin', discipline: 'biologie', defi: 'Sélection naturelle',
+      desc: 'Dans chaque cordée de 2 cartes ou plus, <b>la plus petite carte ne marque pas</b>.',
+      replique: 'Dans la nature, tout le monde ne passe pas. Dans tes cordées non plus : la plus petite carte restera en bas !',
+      histoire: 'En 1859, Charles Darwin publie « L\'Origine des espèces » : les êtres vivants les mieux adaptés à leur milieu ont plus de descendants, et les espèces se transforment peu à peu.',
+      plusPetite: true
+    },
+    lavoisier: {
+      nom: 'Lavoisier', discipline: 'chimie', defi: 'Rien ne se perd',
+      desc: '<b>Un seul échange</b> pour toute l\'étape.',
+      replique: 'Rien ne se perd, rien ne se crée… alors n\'espère pas te débarrasser de tes cartes !',
+      histoire: 'Au XVIIIᵉ siècle, Antoine Lavoisier pèse tout avant et après ses expériences : la masse ne change pas. On résume son idée ainsi : « Rien ne se perd, rien ne se crée, tout se transforme. »',
+      echangesFixes: 1
+    },
+    mendeleiev: {
+      nom: 'Mendeleïev', discipline: 'chimie', defi: 'Chacun sa case',
+      desc: 'Chaque <b>type de cordée</b> ne peut être joué qu\'<b>une seule fois</b>.',
+      replique: 'Dans mon tableau, chaque élément a sa case, et une seule. Chaque type de cordée ne servira qu\'une fois !',
+      histoire: 'En 1869, Dmitri Mendeleïev range tous les éléments chimiques connus dans un tableau. Il laisse même des cases vides pour des éléments pas encore découverts… et il avait raison !',
+      typesUniques: true
+    },
+    rutherford: {
+      nom: 'Rutherford', discipline: 'physique', defi: 'Le noyau',
+      desc: 'Les <b>nombres premiers</b> ne marquent pas.',
+      replique: 'Les nombres premiers sont les atomes des nombres : impossible de les casser. Moi, les atomes, je les bombarde !',
+      histoire: 'En 1911, Ernest Rutherford explique une expérience étonnante : des particules lancées sur une feuille d\'or la traversent presque toutes, mais quelques-unes rebondissent. L\'atome est presque vide, avec un minuscule noyau au centre.',
+      neutralise: function (c) { return estPremier(c.n); }
+    },
+    hubble: {
+      nom: 'Hubble', discipline: 'astronomie', defi: 'L\'Univers grandit',
+      desc: 'L\'objectif est <b>une fois et demie plus haut</b>.',
+      replique: 'Plus une galaxie est loin, plus elle s\'éloigne vite. Ton objectif aussi vient de s\'éloigner !',
+      histoire: 'En 1929, Edwin Hubble observe que les galaxies s\'éloignent de nous, d\'autant plus vite qu\'elles sont loin : l\'Univers est en expansion.',
+      objectifX: 1.5
+    },
+    franklin: {
+      nom: 'Rosalind Franklin', discipline: 'chimie', defi: 'Double hélice',
+      desc: 'Tout va par paires : tu dois jouer <b>2 ou 4 cartes</b> à la fois.',
+      replique: 'L\'ADN s\'enroule en deux brins, et tout y va par paires. Tes cartes aussi : deux ou quatre, jamais trois !',
+      histoire: 'En 1952, dans le laboratoire de Rosalind Franklin, une photo de l\'ADN aux rayons X, le « cliché 51 », révèle une forme en hélice. Elle a été décisive pour comprendre comment l\'ADN est construit.',
+      parite: true, maxCartes: 4, femme: true
+    },
+
+    einstein: {
+      nom: 'Einstein', discipline: 'physique', defi: 'E = mc²',
+      desc: 'Aucun piège : juste un objectif <b>immense</b>.',
+      replique: 'Pas de piège avec moi. Juste une question d\'énergie : en as-tu assez pour le dernier sommet ?',
+      histoire: 'En 1905, à 26 ans, Albert Einstein publie quatre articles qui bouleversent la physique. Le plus célèbre mène à E = mc² : la masse est une forme d\'énergie.',
+      objectifX: 1.15
+    },
+    newton: {
+      nom: 'Newton', discipline: 'physique', defi: 'La gravité',
+      desc: 'Les cartes de <b>31 à 40</b> ne marquent pas.',
+      replique: 'Tout ce qui monte finit par redescendre. Tes plus grandes cartes, de 31 à 40, resteront au sol !',
+      histoire: 'En 1687, Isaac Newton explique avec une seule loi pourquoi les pommes tombent et pourquoi la Lune tourne autour de la Terre : la gravitation universelle.',
+      neutralise: function (c) { return c.n >= 31; }
+    },
+    curie: {
+      nom: 'Marie Curie', discipline: 'physique', defi: 'Demi-vie',
+      desc: 'Après chaque cordée, ta main <b>perd une carte</b> (elle ne descend pas sous 5).',
+      replique: 'La radioactivité s\'épuise peu à peu. Ta main aussi : une carte de moins après chaque cordée !',
+      histoire: 'Marie Curie découvre le polonium et le radium, et invente le mot « radioactivité ». Elle est la seule personne à avoir reçu deux prix Nobel dans deux sciences différentes : physique en 1903, chimie en 1911.',
+      demiVie: true, femme: true,
+      note: function (m) { return 'Ta main contient maintenant <b>' + m.tailleMain + ' cartes</b>.'; }
+    }
+  };
+  Object.keys(RIVAUX).forEach(function (id) { RIVAUX[id].id = id; });
+  var RIVAUX_DOUX = ['galilee', 'torricelli', 'huygens', 'pasteur'];
+  var RIVAUX_DURS = ['tesla', 'darwin', 'lavoisier', 'mendeleiev', 'rutherford', 'hubble', 'franklin'];
+  var RIVAUX_FINAUX = ['einstein', 'newton', 'curie'];
+  var MAIN_MIN_DEMI_VIE = 5;
+
+  /* ════════════ 6. DIFFICULTÉS ET PAQUETS DE DÉPART ════════════ */
+
+  var DIFFICULTES = {
+    rando: {
+      nom: 'Randonnée', sous: 'Pour découvrir',
+      desc: 'Objectifs plus bas, un échange en plus, indices à volonté et cartes annotées (premier, carré…).',
+      objectifX: 0.6, pieces: 6, echanges: 1, indices: 99, annote: true, guide: true
+    },
+    ascension: {
+      nom: 'Ascension', sous: 'Le jeu normal',
+      desc: 'Les objectifs normaux, avec 2 indices par étape.',
+      objectifX: 1, pieces: 4, echanges: 0, indices: 2, annote: false, guide: true
+    },
+    expedition: {
+      nom: 'Expédition', sous: 'Pour les experts',
+      desc: 'Objectifs nettement plus hauts, et aucun indice.',
+      objectifX: 1.4, pieces: 4, echanges: 0, indices: 0, annote: false, guide: false
+    }
+  };
+  var ORDRE_DIFFICULTES = ['rando', 'ascension', 'expedition'];
+
+  /* preparer(run, rng) modifie la partie au départ ; passif s'ajoute à chaque étape ;
+     deblocage : { texte, test(p) } où p résume le profil du joueur
+     (etapes, victoires, rivaux, compagnons, combos{…}). */
+  var PAQUETS = {
+    classique: {
+      nom: 'Le Classique', desc: 'Les 40 cartes, de 1 à 40. Parfait pour une première ascension.'
+    },
+    troc: {
+      nom: 'Le Troqueur', desc: '<b>+2 échanges</b> à chaque étape.',
+      passif: { echanges: 2 }
+    },
+    grandemain: {
+      nom: 'La Grande Main', desc: 'Ta main contient <b>9 cartes</b> au lieu de 8.',
+      passif: { main: 1 }
+    },
+    leger: {
+      nom: 'Le Sac Léger', desc: 'Seulement les cartes de <b>1 à 30</b> : tu retrouves plus vite tes nombres préférés.',
+      deblocage: { texte: 'Franchis 3 étapes dans une même partie.', test: function (p) { return p.etapes >= 3; } },
+      preparer: function (run) { run.paquet = run.paquet.filter(function (c) { return c.n <= 30; }); }
+    },
+    carres: {
+      nom: 'Le Damier', desc: 'Les carrés parfaits (1, 4, 9, 16, 25, 36) sont <b>en triple</b> : 52 cartes.',
+      deblocage: { texte: 'Joue 5 cordées « Carrés ».', test: function (p) { return (p.combos.carres || 0) >= 5; } },
+      preparer: function (run) {
+        [1, 4, 9, 16, 25, 36].forEach(function (n) { ajouterCarte(run, n); ajouterCarte(run, n); });
+      }
+    },
+    premiers: {
+      nom: 'Les Insécables', desc: 'Les 12 nombres premiers sont <b>en double</b> : 52 cartes.',
+      deblocage: { texte: 'Joue 10 cordées « Premiers ».', test: function (p) { return (p.combos.premiers || 0) >= 10; } },
+      preparer: function (run) {
+        for (var n = 2; n <= 40; n++) if (estPremier(n)) ajouterCarte(run, n);
+      }
+    },
+    tresor: {
+      nom: 'Le Trésor', desc: 'Tu pars avec <b>8 pièces de plus</b>.',
+      deblocage: { texte: 'Franchis 6 étapes dans une même partie.', test: function (p) { return p.etapes >= 6; } },
+      preparer: function (run) { run.pieces += 8; }
+    },
+    guide: {
+      nom: 'L\'Encordé', desc: 'Un <b>compagnon</b> tiré au sort t\'accompagne dès le départ.',
+      deblocage: { texte: 'Recrute 12 mathématiciens différents.', test: function (p) { return p.compagnons >= 12; } },
+      preparer: function (run, rng) {
+        var communs = Object.keys(COMPAGNONS).filter(function (id) { return COMPAGNONS[id].rarete === 'commun'; });
+        run.compagnons.push(creerCompagnon(tirer(communs, rng)));
+      }
+    },
+    cristal: {
+      nom: 'Le Précieux', desc: '<b>6 cartes</b> tirées au sort sont déjà améliorées.',
+      deblocage: { texte: 'Bats 4 rivaux différents.', test: function (p) { return p.rivaux >= 4; } },
+      preparer: function (run, rng) {
+        var bonus = ['renforcee', 'renforcee', 'brillante', 'brillante', 'cristal', 'doree'];
+        melanger(run.paquet, rng).slice(0, bonus.length).forEach(function (c, i) { c.bonus = bonus[i]; });
+      }
+    }
+  };
+  var ORDRE_PAQUETS = ['classique', 'troc', 'grandemain', 'leger', 'carres', 'premiers', 'tresor', 'guide', 'cristal'];
+  Object.keys(PAQUETS).forEach(function (id) { PAQUETS[id].id = id; });
+
+  function paquetDebloque(id, p) {
+    var d = PAQUETS[id] && PAQUETS[id].deblocage;
+    if (!d) return true;
+    return !!(p && (p.tout || d.test({
+      etapes: p.etapes || 0, victoires: p.victoires || 0, rivaux: p.rivaux || 0,
+      compagnons: p.compagnons || 0, combos: p.combos || {}
+    })));
+  }
+
+  /* ════════════ 7. LE PARCOURS ════════════ */
 
   var MASSIFS = [
     { nom: 'Les Collines des Tables', court: 'Collines' },
@@ -495,7 +893,7 @@
     { nom: 'Le Toit des Nombres', court: 'Toit' }
   ];
   var TYPES_ETAPE = ['Sentier', 'Paroi', 'Sommet'];
-  var OBJECTIFS = [300, 450, 700, 1100, 1700, 2600, 4000, 6000, 9000, 12500, 17500, 26000];
+  var OBJECTIFS = [300, 450, 700, 1100, 1650, 2500, 3600, 5200, 7500, 10000, 13500, 18000];
   var NB_ETAPES = OBJECTIFS.length;
   var GAINS_ETAPE = [3, 4, 6];
   var TAILLE_MAIN = 8, MAX_JOUEES = 5, CORDEES = 4, ECHANGES = 3;
@@ -511,19 +909,52 @@
     };
   }
 
-  function objectifDe(index, aleaId) {
-    var base = index < NB_ETAPES
-      ? OBJECTIFS[index]
-      : Math.round(OBJECTIFS[NB_ETAPES - 1] * Math.pow(1.6, index - NB_ETAPES + 1) / 1000) * 1000;
-    var a = aleaId && ALEAS[aleaId];
-    if (a && a.objectifX) base = Math.round(base * a.objectifX / 50) * 50;
-    return base;
+  function arrondir(x) {
+    var pas = x < 1000 ? 10 : (x < 10000 ? 50 : (x < 100000 ? 500 : 1000));
+    return Math.round(x / pas) * pas;
   }
 
-  /* ════════════ 7. LA PARTIE ════════════ */
+  /* ════════════ 8. LE HASARD (rejouable grâce au code de partie) ════════════
+
+     Tout le hasard d'une partie découle de son code : deux joueurs qui entrent
+     le même code reçoivent les mêmes cartes, les mêmes rivaux et le même refuge. */
+
+  function hacher(texte) {
+    var h = 2166136261;
+    for (var i = 0; i < texte.length; i++) { h ^= texte.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function generateur(graine) {
+    var a = graine >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function rngPour(run, cle) { return generateur(hacher(run.graine + ':' + cle)); }
+
+  var LETTRES_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sans 0/O ni 1/I
+  function codeAleatoire(rng) {
+    var s = '';
+    for (var i = 0; i < 5; i++) s += LETTRES_CODE[Math.floor(hasard(rng) * LETTRES_CODE.length)];
+    return s;
+  }
+  function normaliserCode(code) {
+    return String(code == null ? '' : code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  }
+  /* Code du défi du jour : le même pour tout le monde, il change à minuit */
+  function codeDuJour(date) {
+    var d = date || new Date();
+    function deux(x) { return (x < 10 ? '0' : '') + x; }
+    return 'JOUR' + d.getFullYear() + deux(d.getMonth() + 1) + deux(d.getDate());
+  }
 
   function hasard(rng) { return (rng || Math.random)(); }
   function tirer(tab, rng) { return tab[Math.floor(hasard(rng) * tab.length)]; }
+  function entier(rng, a, b) { return a + Math.floor(hasard(rng) * (b - a + 1)); }
   function melanger(tab, rng) {
     var t = tab.slice();
     for (var i = t.length - 1; i > 0; i--) {
@@ -533,29 +964,63 @@
     return t;
   }
 
-  function nouvellePartie(rng) {
-    var paquet = [];
-    for (var n = 1; n <= 40; n++) paquet.push({ uid: n, n: n, bonus: null });
+  /* ════════════ 9. LA PARTIE ════════════ */
+
+  function ajouterCarte(run, n, bonus) {
+    var c = { uid: run.prochainUid++, n: n, bonus: bonus || null };
+    run.paquet.push(c);
+    return c;
+  }
+
+  function creerCompagnon(id) {
+    var def = COMPAGNONS[id], c = { id: id };
+    if (def.etatInitial) { var e = def.etatInitial(); for (var k in e) c[k] = e[k]; }
+    return c;
+  }
+
+  /* options : { difficulte, depart, code, defi } */
+  function nouvellePartie(options) {
+    var o = options || {};
+    var code = normaliserCode(o.code) || codeAleatoire(o.rng);
+    var difficulte = DIFFICULTES[o.difficulte] ? o.difficulte : 'ascension';
+    var depart = PAQUETS[o.depart] ? o.depart : 'classique';
     var niveaux = {}, joues = {};
     ORDRE_COMBOS.forEach(function (c) { niveaux[c] = 1; joues[c] = 0; });
-    var durs = melanger(ALEAS_DURS.filter(function (a) { return ALEAS_DOUX.indexOf(a) < 0; }), rng);
     var run = {
-      v: 1, etape: 0, pieces: 4, prochainUid: 41,
-      paquet: paquet, niveaux: niveaux, compagnons: [],
-      aleas: [tirer(ALEAS_DOUX, rng), durs[0], durs[1], 'geant'],
-      stats: { joues: joues, meilleure: null, cordees: 0, total: 0 },
+      v: 2, code: code, graine: hacher(code), defi: o.defi || null,
+      difficulte: difficulte, depart: depart,
+      etape: 0, pieces: DIFFICULTES[difficulte].pieces, prochainUid: 1,
+      paquet: [], niveaux: niveaux, compagnons: [], rivaux: [],
+      stats: { joues: joues, meilleure: null, cordees: 0, total: 0, questions: 0, bonnes: 0, indices: 0, rivaux: [] },
       phase: 'intro', manche: null, refuge: null, victoire: false
     };
+    for (var n = 1; n <= 40; n++) ajouterCarte(run, n);
+    var rng = rngPour(run, 'rivaux');
+    var durs = melanger(RIVAUX_DURS, rng);
+    run.rivaux = [tirer(RIVAUX_DOUX, rng), durs[0], durs[1], tirer(RIVAUX_FINAUX, rng)];
+    if (PAQUETS[depart].preparer) PAQUETS[depart].preparer(run, rngPour(run, 'depart'));
     return run;
   }
 
-  function aleaDe(run, index) {
+  /* Identifiant du rival de l'étape (null hors sommet) */
+  function rivalDe(run, index) {
     var info = infoEtape(index);
     if (!info.sommet) return null;
-    if (index < NB_ETAPES) return run.aleas[info.massif];
-    if (!run.aleasInfini) run.aleasInfini = {};
-    if (!run.aleasInfini[index]) run.aleasInfini[index] = tirer(ALEAS_DURS);
-    return run.aleasInfini[index];
+    if (index < NB_ETAPES) return run.rivaux[info.massif];
+    return tirer(RIVAUX_DURS.concat(RIVAUX_FINAUX), rngPour(run, 'rival' + index));
+  }
+
+  function rivalActif(run) {
+    var m = run.manche;
+    return (m && m.rival && RIVAUX[m.rival]) || {};
+  }
+
+  function objectifDe(run, index) {
+    var base = index < NB_ETAPES
+      ? OBJECTIFS[index]
+      : OBJECTIFS[NB_ETAPES - 1] * Math.pow(1.6, index - NB_ETAPES + 1);
+    var r = RIVAUX[rivalDe(run, index)];
+    return arrondir(base * DIFFICULTES[run.difficulte].objectifX * (r && r.objectifX || 1));
   }
 
   function carte(run, uid) {
@@ -570,20 +1035,22 @@
   }
 
   function demarrerEtape(run, rng) {
-    var aleaId = aleaDe(run, run.etape), a = aleaId ? ALEAS[aleaId] : {};
-    var echanges = ECHANGES + sommePassifs(run.compagnons, 'echanges');
+    var rivalId = rivalDe(run, run.etape), a = rivalId ? RIVAUX[rivalId] : {};
+    var diff = DIFFICULTES[run.difficulte];
+    var echanges = ECHANGES + diff.echanges + sommePassifs(run, 'echanges');
     if (a.echangesFixes != null) echanges = a.echangesFixes;
     run.manche = {
-      alea: aleaId,
-      objectif: objectifDe(run.etape, aleaId),
+      rival: rivalId,
+      objectif: objectifDe(run, run.etape),
       score: 0,
-      cordees: Math.max(1, CORDEES + sommePassifs(run.compagnons, 'cordees') + (a.cordees || 0)),
+      cordees: Math.max(1, CORDEES + sommePassifs(run, 'cordees') + (a.cordees || 0)),
       echanges: Math.max(0, echanges),
-      tailleMain: TAILLE_MAIN + (a.main || 0),
+      tailleMain: Math.max(3, TAILLE_MAIN + sommePassifs(run, 'main') + (a.main || 0)),
       maxCartes: a.maxCartes || MAX_JOUEES,
+      indices: diff.indices,
       numero: 0,
       typesJoues: [],
-      pioche: melanger(run.paquet.map(function (c) { return c.uid; }), rng),
+      pioche: melanger(run.paquet.map(function (c) { return c.uid; }), rng || rngPour(run, 'pioche' + run.etape)),
       main: []
     };
     piocher(run);
@@ -591,21 +1058,23 @@
     return run.manche;
   }
 
+  /* Vrai si la carte ne marquera pas, quelle que soit la cordée (défi du rival) */
   function estNeutralisee(run, c) {
-    var m = run.manche, a = m && m.alea && ALEAS[m.alea];
-    return !!(a && a.neutralise && a.neutralise(c));
+    var m = run.manche, a = rivalActif(run);
+    return !!(a.neutralise && a.neutralise(c, m));
   }
 
   /* ── Calcul d'une cordée, étape par étape ── */
   function evaluer(run, cand, nbJouees, rng) {
-    var m = run.manche, comps = run.compagnons;
+    var m = run.manche, comps = run.compagnons, rival = rivalActif(run);
     var k = cand.cartes.length;
     var base = baseCombo(cand.combo, k, run.niveaux[cand.combo], cand.info);
     var points = base.points, coef = base.coef, pieces = 0, etapes = [];
     var ctx = {
       combo: cand.combo, k: k, info: cand.info, cartes: cand.cartes,
       nbJouees: nbJouees, numero: m.numero + 1, restantes: m.cordees - 1,
-      nbCompagnons: comps.length, rng: rng || null,
+      nbCompagnons: comps.length, rng: rng || null, pieces: run.pieces,
+      typesJoues: m.typesJoues,
       somme: cand.cartes.reduce(function (s, c) { return s + c.n; }, 0)
     };
     function appliquer(e, rec) {
@@ -620,7 +1089,11 @@
     etapes.push({ t: 'base', points: points, coef: coef });
 
     cand.cartes.forEach(function (c, idx) {
-      if (estNeutralisee(run, c)) { etapes.push({ t: 'neutre', uid: c.uid, points: points, coef: coef }); return; }
+      // cand.cartes est trié : la plus petite carte est la première
+      if (estNeutralisee(run, c) || (rival.plusPetite && k >= 2 && idx === 0)) {
+        etapes.push({ t: 'neutre', uid: c.uid, points: points, coef: coef });
+        return;
+      }
       var fois = 1;
       for (var i = 0; i < comps.length; i++) {
         var e = effectif(comps, i);
@@ -658,10 +1131,10 @@
     var cartes = uids.map(function (u) { return carte(run, u); });
     if (!cartes.length) return null;
     var m = run.manche;
-    var interdits = m.alea && ALEAS[m.alea].typesUniques ? m.typesJoues : null;
+    var interdits = rivalActif(run).typesUniques ? m.typesJoues : null;
     var cands = detecter(cartes, interdits);
     if (!cands.length) {
-      // Orage : même le Solo a déjà été joué → la carte la plus haute ne rapporte que ses points
+      // « Chacun sa case » : même le Solo a déjà servi → la carte la plus haute ne rapporte que ses points
       var haute = cartes.slice().sort(function (a, b) { return b.n - a.n; })[0];
       cands = [{ combo: 'solo', cartes: [haute], info: {}, sansType: true }];
     }
@@ -680,6 +1153,44 @@
     return best;
   }
 
+  /* null si la sélection peut être jouée, sinon la raison : 'vide' | 'trop' | 'parite' | 'fini' */
+  function refusDeJouer(run, uids) {
+    var m = run.manche;
+    if (run.phase !== 'jeu' || !m || m.cordees <= 0) return 'fini';
+    if (!uids.length) return 'vide';
+    if (uids.length > m.maxCartes) return 'trop';
+    if (rivalActif(run).parite && uids.length % 2 === 1) return 'parite';
+    if (uids.some(function (u) { return m.main.indexOf(u) < 0; })) return 'vide';
+    return null;
+  }
+
+  /* La cordée qui rapporte le plus dans la main actuelle : { uids, best } */
+  function meilleureMain(run) {
+    var m = run.manche;
+    if (!m || !m.main.length) return null;
+    var main = m.main, n = main.length, parite = rivalActif(run).parite, top = null;
+    for (var masque = 1; masque < (1 << n); masque++) {
+      var uids = [];
+      for (var j = 0; j < n; j++) if (masque & (1 << j)) uids.push(main[j]);
+      if (uids.length > m.maxCartes || (parite && uids.length % 2 === 1)) continue;
+      var b = meilleure(run, uids, null);
+      if (!top || b.res.total > top.best.res.total ||
+        (b.res.total === top.best.res.total && uids.length < top.uids.length)) top = { uids: uids, best: b };
+    }
+    return top;
+  }
+
+  /* Dépense un indice (s'il en reste) et renvoie la meilleure cordée de la main */
+  function utiliserIndice(run) {
+    var m = run.manche;
+    if (run.phase !== 'jeu' || !m || m.indices <= 0) return null;
+    var top = meilleureMain(run);
+    if (!top) return null;
+    if (m.indices < 99) m.indices--;
+    run.stats.indices++;
+    return top;
+  }
+
   function retirerDeLaMain(run, uids) {
     var m = run.manche;
     m.main = m.main.filter(function (u) { return uids.indexOf(u) < 0; });
@@ -687,9 +1198,8 @@
 
   function jouer(run, uids, rng) {
     var m = run.manche;
-    if (run.phase !== 'jeu' || !uids.length || uids.length > m.maxCartes || m.cordees <= 0) return null;
-    if (uids.some(function (u) { return m.main.indexOf(u) < 0; })) return null;
-    var best = meilleure(run, uids, rng || Math.random);
+    if (refusDeJouer(run, uids)) return null;
+    var best = meilleure(run, uids, rng || rngPour(run, 'jeu' + run.etape + '.' + m.numero));
     m.score += best.res.total;
     run.pieces += best.res.pieces;
     m.numero++;
@@ -702,6 +1212,7 @@
       run.stats.meilleure = { total: best.res.total, nom: best.nom, cartes: best.cand.cartes.map(function (c) { return c.n; }) };
     }
     retirerDeLaMain(run, uids);
+    if (rivalActif(run).demiVie) m.tailleMain = Math.max(Math.min(MAIN_MIN_DEMI_VIE, m.tailleMain), m.tailleMain - 1);
     piocher(run);
     return best;
   }
@@ -721,20 +1232,23 @@
     var m = run.manche;
     if (m.score >= m.objectif) return 'gagne';
     if (m.cordees <= 0 || !m.main.length) return 'perdu';
+    if (rivalActif(run).parite && m.main.length < 2) return 'perdu';
     return 'encours';
   }
 
   /* Pièces gagnées à la fin d'une étape réussie */
   function recompenses(run) {
     var info = infoEtape(run.etape), m = run.manche, lignes = [];
-    lignes.push({ label: info.nomEtape + ' franchi' + (info.type === 1 ? 'e' : ''), pieces: GAINS_ETAPE[info.type] });
+    var libelle = m.rival ? RIVAUX[m.rival].nom + ' battu' + (RIVAUX[m.rival].femme ? 'e' : '')
+      : info.nomEtape + ' franchi' + (info.type === 1 ? 'e' : '');
+    lignes.push({ label: libelle, pieces: GAINS_ETAPE[info.type] });
     if (m.cordees > 0) lignes.push({ label: m.cordees + ' cordée' + (m.cordees > 1 ? 's' : '') + ' en réserve', pieces: m.cordees });
     var interets = Math.min(5, Math.floor(run.pieces / 5));
     if (interets > 0) lignes.push({ label: 'Intérêts (1 pièce pour 5 gardées, 5 au plus)', pieces: interets });
     for (var i = 0; i < run.compagnons.length; i++) {
       var e = effectif(run.compagnons, i);
       if (e && e.def.finEtape) {
-        var r = e.def.finEtape(e.etat);
+        var r = e.def.finEtape(e.etat, run);
         if (r && r.pieces) lignes.push({ label: COMPAGNONS[run.compagnons[i].id].nom, pieces: r.pieces });
       }
     }
@@ -750,13 +1264,14 @@
       var d = COMPAGNONS[c.id];
       if (d.croissance) d.croissance(c);
     });
+    if (run.manche.rival && run.stats.rivaux.indexOf(run.manche.rival) < 0) run.stats.rivaux.push(run.manche.rival);
     if (run.etape === NB_ETAPES - 1) run.victoire = true;
     run.phase = 'bilan';
     run.refuge = genererRefuge(run, rng);
     return rec;
   }
 
-  /* ════════════ 8. LE REFUGE (boutique) ════════════ */
+  /* ════════════ 10. LE REFUGE (boutique) ════════════ */
 
   var OUTILS = {
     gomme: { nom: 'Gomme', prix: 2, effet: 'Retire une carte de ton paquet, pour toujours.', cible: true },
@@ -766,7 +1281,9 @@
     cristal: { nom: 'Cristal', prix: 6, effet: 'Une carte devient <b>Cristal</b> : ×1,5 coef quand elle marque.', cible: true, bonus: 'cristal' },
     dorure: { nom: 'Dorure', prix: 4, effet: 'Une carte devient <b>Dorée</b> : +2 pièces quand elle marque.', cible: true, bonus: 'doree' }
   };
-  var PRIX_FICHE = 3, PRIX_RELANCE = 3;
+  var PRIX_FICHE = 3, PRIX_RELANCE = 3, GAIN_QUESTION = 2;
+
+  function prixFiche(run) { return Math.max(1, PRIX_FICHE + sommePassifs(run, 'prixFiche')); }
 
   function tirerCompagnons(run, nb, rng, exclus) {
     var possedes = run.compagnons.map(function (c) { return c.id; }).concat(exclus || []);
@@ -798,22 +1315,25 @@
   }
 
   function genererRefuge(run, rng) {
+    var r = rng || rngPour(run, 'refuge' + run.etape);
     return {
-      compagnons: tirerCompagnons(run, 3, rng),
-      fiches: tirerFiches(run, rng),
-      outils: tirerOutils(rng),
-      relance: PRIX_RELANCE
+      compagnons: tirerCompagnons(run, 3, r),
+      fiches: tirerFiches(run, r),
+      outils: tirerOutils(r),
+      relance: PRIX_RELANCE,
+      question: genererQuestion(run, rng)
     };
   }
 
   function relancer(run, rng) {
     var r = run.refuge;
     if (!r || run.pieces < r.relance) return false;
+    var g = rng || rngPour(run, 'refuge' + run.etape + '.' + r.relance);
     run.pieces -= r.relance;
     r.relance++;
-    r.compagnons = tirerCompagnons(run, 3, rng);
-    r.fiches = tirerFiches(run, rng);
-    r.outils = tirerOutils(rng);
+    r.compagnons = tirerCompagnons(run, 3, g);
+    r.fiches = tirerFiches(run, g);
+    r.outils = tirerOutils(g);
     return true;
   }
 
@@ -824,9 +1344,7 @@
     if (run.compagnons.length >= MAX_COMPAGNONS) return 'plein';
     if (run.pieces < def.prix) return 'pauvre';
     run.pieces -= def.prix;
-    var c = { id: id };
-    if (def.etatInitial) { var e = def.etatInitial(); for (var k in e) c[k] = e[k]; }
-    run.compagnons.push(c);
+    run.compagnons.push(creerCompagnon(id));
     r.compagnons[idx] = null;
     return 'ok';
   }
@@ -851,8 +1369,9 @@
   function acheterFiche(run, idx) {
     var r = run.refuge, combo = r && r.fiches[idx];
     if (!combo) return 'absent';
-    if (run.pieces < PRIX_FICHE) return 'pauvre';
-    run.pieces -= PRIX_FICHE;
+    var prix = prixFiche(run);
+    if (run.pieces < prix) return 'pauvre';
+    run.pieces -= prix;
     run.niveaux[combo]++;
     r.fiches[idx] = null;
     return 'ok';
@@ -868,7 +1387,7 @@
       if (run.paquet.length <= 12) return 'minimum';
       run.paquet = run.paquet.filter(function (x) { return x.uid !== uid; });
     } else if (id === 'photocopie') {
-      run.paquet.push({ uid: run.prochainUid++, n: c.n, bonus: c.bonus });
+      ajouterCarte(run, c.n, c.bonus);
     } else {
       c.bonus = o.bonus;
     }
@@ -884,24 +1403,237 @@
     run.phase = 'intro';
   }
 
+  /* ════════════ 11. LA QUESTION DU GARDIEN ════════════
+
+     Au refuge, le gardien pose une question à choix multiples ; une bonne
+     réponse rapporte quelques pièces. Les thèmes suivent la progression :
+     massif 0 → multiples, diviseurs, critères ; 1 → premiers, PGCD ;
+     2 → décompositions, carrés, puissances ; 3 → Pythagore, fractions. */
+
+  /* 3 mauvaises réponses distinctes, différentes de la bonne */
+  function leurres(bonne, candidats, rng) {
+    var res = [];
+    melanger(candidats, rng).forEach(function (x) {
+      if (res.length < 3 && String(x) !== String(bonne) && res.indexOf(x) < 0) res.push(x);
+    });
+    for (var d = 1; res.length < 3; d++) {
+      var y = typeof bonne === 'number' ? bonne + d : bonne + ' ';
+      if (res.indexOf(y) < 0) res.push(y);
+    }
+    return res;
+  }
+
+  var THEMES_QUESTION = [
+    {
+      id: 'multiple', massif: 0, notion: 'Multiples',
+      creer: function (rng) {
+        var t = entier(rng, 3, 9), k = entier(rng, 4, 11), bonne = t * k, faux = [];
+        for (var x = bonne - 12; x <= bonne + 12; x++) if (x > t && x % t !== 0) faux.push(x);
+        return {
+          enonce: 'Lequel de ces nombres est un multiple de ' + t + ' ?', bonne: bonne, faux: leurres(bonne, faux, rng),
+          explication: bonne + ' = ' + t + ' × ' + k + ' : il est dans la table de ' + t + '.'
+        };
+      }
+    },
+    {
+      id: 'diviseur', massif: 0, notion: 'Diviseurs',
+      creer: function (rng) {
+        var N = tirer([12, 18, 20, 24, 28, 30, 36, 40, 42, 48], rng);
+        var div = diviseurs(N).filter(function (d) { return d >= 3 && d < N; });
+        var bonne = tirer(div, rng), faux = [];
+        for (var x = 3; x < N; x++) if (N % x !== 0) faux.push(x);
+        return {
+          enonce: 'Lequel de ces nombres est un diviseur de ' + N + ' ?', bonne: bonne, faux: leurres(bonne, faux, rng),
+          explication: N + ' = ' + bonne + ' × ' + (N / bonne) + ' : la division de ' + N + ' par ' + bonne + ' tombe juste.'
+        };
+      }
+    },
+    {
+      id: 'critere', massif: 0, notion: 'Critères de divisibilité',
+      creer: function (rng) {
+        var t = tirer([3, 9], rng), bonne = t * entier(rng, Math.ceil(120 / t), Math.floor(980 / t)), faux = [];
+        for (var i = 0; i < 40; i++) { var x = entier(rng, 120, 980); if (x % t !== 0) faux.push(x); }
+        var ch = String(bonne).split(''), somme = ch.reduce(function (s, c) { return s + (+c); }, 0);
+        return {
+          enonce: 'Lequel de ces nombres est divisible par ' + t + ' ?', bonne: bonne, faux: leurres(bonne, faux, rng),
+          explication: 'La somme de ses chiffres, ' + ch.join(' + ') + ' = ' + somme + ', est un multiple de ' + t + ' : donc ' + bonne + ' aussi.'
+        };
+      }
+    },
+    {
+      id: 'premier', massif: 1, notion: 'Nombres premiers',
+      creer: function (rng) {
+        var bonne = tirer([11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61], rng);
+        var faux = leurres(bonne, [9, 15, 21, 25, 27, 33, 35, 39, 45, 49, 51, 55, 57, 63], rng);
+        return {
+          enonce: 'Lequel de ces nombres est premier ?', bonne: bonne, faux: faux,
+          explication: bonne + ' n\'a que deux diviseurs : 1 et ' + bonne + '. Les autres se décomposent : ' +
+            faux.map(function (x) { var p = facteurs(x)[0][0]; return x + ' = ' + p + ' × ' + (x / p); }).join(', ') + '.'
+        };
+      }
+    },
+    {
+      id: 'pgcd', massif: 1, notion: 'Plus grand diviseur commun',
+      creer: function (rng) {
+        var g = entier(rng, 2, 8), paires = [[2, 3], [2, 5], [3, 4], [3, 5], [2, 7], [4, 5], [3, 7], [5, 6]];
+        var pq = tirer(paires, rng), a = g * pq[0], b = g * pq[1];
+        var faux = [1, 2 * g, pq[0], pq[1], a].concat(diviseurs(g).filter(function (d) { return d > 1 && d < g; }));
+        return {
+          enonce: 'Quel est le plus grand diviseur commun (PGCD) de ' + a + ' et ' + b + ' ?', bonne: g, faux: leurres(g, faux, rng),
+          explication: a + ' = ' + g + ' × ' + pq[0] + ' et ' + b + ' = ' + g + ' × ' + pq[1] + ' : leur plus grand diviseur commun est ' + g + '.'
+        };
+      }
+    },
+    {
+      id: 'nbdiviseurs', massif: 1, notion: 'Liste des diviseurs',
+      creer: function (rng) {
+        var N = tirer([6, 8, 10, 12, 15, 16, 18, 20, 24, 28, 30, 36], rng), d = diviseurs(N), bonne = d.length;
+        return {
+          enonce: 'Combien de diviseurs le nombre ' + N + ' a-t-il ?', bonne: bonne,
+          faux: leurres(bonne, [bonne - 2, bonne - 1, bonne + 1, bonne + 2].filter(function (x) { return x >= 2; }), rng),
+          explication: 'Les diviseurs de ' + N + ' sont ' + liste(d) + ' : il y en a ' + bonne + '.'
+        };
+      }
+    },
+    {
+      id: 'decomposition', massif: 2, notion: 'Décomposition en facteurs premiers',
+      creer: function (rng) {
+        var N = tirer([12, 18, 20, 24, 28, 30, 36, 40, 45, 48, 50, 60, 72, 84, 90], rng);
+        var p = facteurs(N)[0][0], bonne = ecritureFacteurs(N);
+        var piege = p + ' × ' + (N / p);                         // produit juste, mais N/p n'est pas premier
+        var autres = [N * 2, N * 3, N % 2 === 0 ? N / 2 * 3 : N * 5, N % 2 === 0 ? N / 2 * 5 : N * 7]
+          .map(ecritureFacteurs).filter(function (s) { return s !== bonne; });
+        var faux = [piege].concat(melanger(autres, rng).slice(0, 2));
+        return {
+          enonce: 'Quelle est la décomposition de ' + N + ' en produit de facteurs premiers ?', bonne: bonne, faux: faux,
+          explication: N + ' = ' + bonne + ', et tous les facteurs sont premiers. (' + piege + ' vaut bien ' + N + ', mais ' + (N / p) + ' n\'est pas premier.)'
+        };
+      }
+    },
+    {
+      id: 'carre', massif: 2, notion: 'Carrés parfaits',
+      creer: function (rng) {
+        var r = entier(rng, 7, 15), bonne = r * r, faux = [];
+        for (var x = bonne - 30; x <= bonne + 30; x++) if (x > 30 && !estCarre(x)) faux.push(x);
+        return {
+          enonce: 'Lequel de ces nombres est un carré parfait ?', bonne: bonne, faux: leurres(bonne, faux, rng),
+          explication: bonne + ' = ' + r + ' × ' + r + ' = ' + r + '².'
+        };
+      }
+    },
+    {
+      id: 'puissance', massif: 2, notion: 'Puissances',
+      creer: function (rng) {
+        var cas = tirer([[2, 3], [2, 4], [2, 5], [2, 6], [3, 2], [3, 3], [3, 4], [5, 2], [5, 3], [10, 3], [10, 4]], rng);
+        var b = cas[0], e = cas[1], bonne = Math.pow(b, e);
+        var faux = [b * e, Math.pow(b, e + 1), Math.pow(b, e - 1), Math.pow(e, b), bonne + b];
+        var facteursEcrits = []; for (var i = 0; i < e; i++) facteursEcrits.push(b);
+        // l'erreur classique b × e doit toujours figurer parmi les choix quand elle est fausse
+        var l = leurres(bonne, faux, rng);
+        if (b * e !== bonne && l.indexOf(b * e) < 0) l[0] = b * e;
+        return {
+          enonce: 'Combien vaut ' + b + exposant(e) + ' ?', bonne: bonne, faux: l,
+          explication: b + exposant(e) + ' = ' + facteursEcrits.join(' × ') + ' = ' + bonne +
+            (b * e !== bonne ? ' (et non ' + b + ' × ' + e + ' = ' + (b * e) + ').' : '.')
+        };
+      }
+    },
+    {
+      id: 'pythagore', massif: 3, notion: 'Théorème de Pythagore',
+      creer: function (rng) {
+        var t = tirer([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]], rng);
+        var a = t[0], b = t[1], c = t[2];
+        return {
+          enonce: 'Dans un triangle rectangle, les côtés de l\'angle droit mesurent ' + a + ' cm et ' + b + ' cm. Combien mesure l\'hypoténuse ?',
+          bonne: c + ' cm', faux: leurres(c, [a + b, c + 1, c - 1, c + 2, b + 2], rng).map(function (x) { return x + ' cm'; }),
+          explication: a + '² + ' + b + '² = ' + (a * a) + ' + ' + (b * b) + ' = ' + (c * c) + ' = ' + c + '² : l\'hypoténuse mesure ' + c + ' cm.'
+        };
+      }
+    },
+    {
+      id: 'fraction', massif: 3, notion: 'Fractions irréductibles',
+      creer: function (rng) {
+        var g = tirer([4, 6, 8, 9, 12], rng), pq = tirer([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 7]], rng);
+        var a = g * pq[0], b = g * pq[1], d = facteurs(g)[0][0];
+        var bonne = pq[0] + '/' + pq[1];
+        var faux = [(a / d) + '/' + (b / d), pq[0] + '/' + (pq[1] + 1), (pq[0] + 1) + '/' + (pq[1] + 2)];
+        return {
+          enonce: 'Quelle est la forme irréductible de la fraction ' + a + '/' + b + ' ?', bonne: bonne, faux: faux,
+          explication: 'On divise en haut et en bas par ' + g + ', le PGCD de ' + a + ' et ' + b + ' : ' + a + '/' + b + ' = ' + bonne +
+            '. (' + faux[0] + ' est égale à ' + a + '/' + b + ', mais on peut encore la simplifier.)'
+        };
+      }
+    },
+    {
+      id: 'commun', massif: 3, notion: 'Multiples communs',
+      creer: function (rng) {
+        var t = tirer([[4, 6, 12], [6, 8, 24], [6, 9, 18], [4, 10, 20], [8, 12, 24], [9, 12, 36], [6, 10, 30], [10, 15, 30], [3, 5, 15], [4, 7, 28]], rng);
+        var a = t[0], b = t[1], m = t[2];
+        function mult(x) { var r = []; for (var i = 1; x * i <= m; i++) r.push(x * i); return r.join(', '); }
+        return {
+          enonce: 'Quel est le plus petit nombre (autre que 0) qui est à la fois multiple de ' + a + ' et de ' + b + ' ?',
+          bonne: m, faux: leurres(m, [a * b, a + b, 2 * m, b, a, a * b * 2], rng),
+          explication: 'Multiples de ' + a + ' : ' + mult(a) + '… Multiples de ' + b + ' : ' + mult(b) + '… Le premier en commun est ' + m + '.'
+        };
+      }
+    }
+  ];
+
+  function genererQuestion(run, rng, themeImpose) {
+    var g = rng || rngPour(run, 'question' + run.etape);
+    var massif = Math.min(3, Math.floor(run.etape / 3));
+    var urne = [];
+    THEMES_QUESTION.forEach(function (t) {
+      if (t.massif > massif) return;
+      urne.push(t);
+      if (t.massif === massif) { urne.push(t); urne.push(t); }   // priorité aux notions du massif en cours
+    });
+    var theme = themeImpose ? THEMES_QUESTION.filter(function (t) { return t.id === themeImpose; })[0] : tirer(urne, g);
+    var q = theme.creer(g);
+    var choix = melanger([q.bonne].concat(q.faux), g).map(String);
+    return {
+      theme: theme.id, notion: theme.notion, enonce: q.enonce, choix: choix,
+      bonne: choix.indexOf(String(q.bonne)), explication: q.explication, reponse: null
+    };
+  }
+
+  /* Réponse du joueur : { juste, bonne, explication, pieces } (une seule tentative) */
+  function repondreQuestion(run, i) {
+    var q = run.refuge && run.refuge.question;
+    if (!q || q.reponse != null || i < 0 || i >= q.choix.length) return null;
+    q.reponse = i;
+    var juste = i === q.bonne;
+    run.stats.questions++;
+    if (juste) { run.stats.bonnes++; run.pieces += GAIN_QUESTION; }
+    return { juste: juste, bonne: q.bonne, explication: q.explication, pieces: juste ? GAIN_QUESTION : 0 };
+  }
+
   /* ════════════ EXPORT ════════════ */
   var M = {
     pgcd: pgcd, estPremier: estPremier, estCarre: estCarre, diviseurs: diviseurs, facteurs: facteurs,
     ecritureFacteurs: ecritureFacteurs, identite: identite, fr: fr,
-    FIBONACCI: FIBONACCI, GERMAIN: GERMAIN, MERSENNE: MERSENNE,
+    FIBONACCI: FIBONACCI, GERMAIN: GERMAIN, MERSENNE: MERSENNE, TRIANGULAIRES: TRIANGULAIRES,
+    CUBES: CUBES, PARFAITS: PARFAITS, HANOI: HANOI, CARTES_PI: CARTES_PI,
     COMBOS: COMBOS, ORDRE_COMBOS: ORDRE_COMBOS, baseCombo: baseCombo, nomCordee: nomCordee,
     explication: explication, detecter: detecter,
     BONUS_CARTE: BONUS_CARTE, COMPAGNONS: COMPAGNONS, RARETES: RARETES, MAX_COMPAGNONS: MAX_COMPAGNONS,
-    effectif: effectif, ALEAS: ALEAS, MASSIFS: MASSIFS, OBJECTIFS: OBJECTIFS, NB_ETAPES: NB_ETAPES,
-    MAX_JOUEES: MAX_JOUEES, OUTILS: OUTILS, PRIX_FICHE: PRIX_FICHE,
-    infoEtape: infoEtape, objectifDe: objectifDe, aleaDe: aleaDe,
+    effectif: effectif, sommePassifs: sommePassifs,
+    RIVAUX: RIVAUX, RIVAUX_DOUX: RIVAUX_DOUX, RIVAUX_DURS: RIVAUX_DURS, RIVAUX_FINAUX: RIVAUX_FINAUX,
+    DISCIPLINES: DISCIPLINES, DIFFICULTES: DIFFICULTES, ORDRE_DIFFICULTES: ORDRE_DIFFICULTES,
+    PAQUETS: PAQUETS, ORDRE_PAQUETS: ORDRE_PAQUETS, paquetDebloque: paquetDebloque,
+    MASSIFS: MASSIFS, OBJECTIFS: OBJECTIFS, NB_ETAPES: NB_ETAPES,
+    MAX_JOUEES: MAX_JOUEES, OUTILS: OUTILS, PRIX_FICHE: PRIX_FICHE, GAIN_QUESTION: GAIN_QUESTION, prixFiche: prixFiche,
+    infoEtape: infoEtape, objectifDe: objectifDe, rivalDe: rivalDe, rivalActif: rivalActif,
+    hacher: hacher, generateur: generateur, rngPour: rngPour, normaliserCode: normaliserCode, codeDuJour: codeDuJour,
     nouvellePartie: nouvellePartie, carte: carte, demarrerEtape: demarrerEtape,
     estNeutralisee: estNeutralisee, evaluer: evaluer, meilleure: meilleure,
+    refusDeJouer: refusDeJouer, meilleureMain: meilleureMain, utiliserIndice: utiliserIndice,
     jouer: jouer, echanger: echanger, etatManche: etatManche,
     recompenses: recompenses, terminerEtape: terminerEtape,
     genererRefuge: genererRefuge, relancer: relancer, acheterCompagnon: acheterCompagnon,
     prixRevente: prixRevente, vendreCompagnon: vendreCompagnon, deplacerCompagnon: deplacerCompagnon,
-    acheterFiche: acheterFiche, acheterOutil: acheterOutil, etapeSuivante: etapeSuivante
+    acheterFiche: acheterFiche, acheterOutil: acheterOutil, etapeSuivante: etapeSuivante,
+    THEMES_QUESTION: THEMES_QUESTION, genererQuestion: genererQuestion, repondreQuestion: repondreQuestion
   };
   racine.CordeeMoteur = M;
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
