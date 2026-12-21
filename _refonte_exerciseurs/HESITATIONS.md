@@ -137,7 +137,7 @@
 - Puzzle 3eme_ch10_ex2 : la bonne réponse n'est plus montrée dès la 1re erreur (diagnostic puis correction à la 2e), essais toujours illimités ; ajout « Pièce suivante » et compteur 1er coup.
 - 3eme_ch10_lecon1 : pied de page « 4ème » → « 3ème » (corrigé).
 
-## Vague 3 — C5 pixel arts (à commiter)
+## Vague 3 — C5 pixel arts (commité)
 - Les 10 fichiers : images, couleurs et grilles d'origine gardées ; moteur v1 recopié à l'identique (aucune extension) ; habillage et style des pixels propres à chaque fichier, ajoutés hors des blocs communs. Calculs d'origine gardés (pas de nombres tirés au hasard à chaque partie) : même image, mêmes 25 calculs.
 - Notation inchangée (cases justes sur 25, comme l'ancien). Ajouts du moteur v1 : 3 choix par case avec explications, correction rédigée, bilan, révélation finale. 4eme_ch17_ex3, 4eme_ch18_ex2, 3eme_ch2_ex2/ex3 avaient un « code » commun de 15 à 20 résultats : remplacé par 3 choix par case.
 - 4eme_ch18_ex2 et 3eme_ch2_ex3 : même alien et mêmes calculs dans les deux anciens fichiers (seul le SEO différait) ; gardés à l'identique avec deux habillages différents (cristaux / pâte à modeler). Donner au 3e d'autres calculs (écriture scientifique) ?
@@ -150,7 +150,7 @@
 - Univers : « tricot » et « BD trame » prévus, mais déjà pris par C4 : remplacés par galets peints et tampons encreurs. L'habillage « salle d'arcade » de 4eme_ch10_ex2 (déjà commité) remplacé par « mur végétal » (pas encore commité).
 - ~250 explications d'erreurs écrites : à relire au fil de l'usage.
 
-## Vague 3 — C4 pixel arts (à commiter)
+## Vague 3 — C4 pixel arts (commité)
 
 - Général : calculs d'origine gardés tels quels (pas de tirage aléatoire, comme C3) ; l'ancien remplissage automatique par clic sur le code est remplacé par le coloriage à la main. Noms sous licence (Mario, Batman, Among Us, Pinkie Pie) repris de l'ancien. ~150 explications d'erreurs écrites : à relire.
 - 6eme_ch4_ex2 (tricot) : couleur beige de la légende inutilisée dans l'image, gardée.
@@ -163,3 +163,9 @@
 - 5eme_ch18_ex2 (station spatiale) : texte « panda » remplacé par « un personnage d'Among Us » ; case 2 corrigée (7/8 → 3/4).
 - 5eme_ch19_ex2 (néon) : cases 16/21/25 corrigées (réponse = mot au lieu d'un nombre), totaux retirés des énoncés, case 4 reformulée (« série ci-dessous » absente), « Eff. total » → « Effectif total ».
 - 5eme_ch4_ex3 (taches d'encre) : pas le moteur pixel art (exercice de symétrie) mais un JS propre « MOTEUR SYMÉTRIE C4 » avec le CSS commun ; carreaux de l'axe désormais affichés (l'ancien les cachait) ; niveaux nommés « Feuille n », nom du dessin révélé à la réussite ; chaque erreur expliquée ; « Correction » demande confirmation ; indices refaits (l'ancien numérotait les colonnes à partir de 0).
+
+## Fin de refonte (21/12)
+- Moteur pixel art v1.2 (demande du prof) : motif à reproduire à côté de la case à peindre + défilement automatique vers la zone de peinture ; tout tient sur un écran d'iPhone SE.
+- Doublons : 87 copies faites (titre, SEO et niveau affiché propres à chaque copie) + 4eme_ch4_ex1 = 5eme_ch9_ex1.
+- Fusion de main (45 commits) : ligne curseur.js et KaTeX hébergé reportés dans les exerciseurs refaits ; « Programmation » gardé. GUIDE LE ROBOT (3eme_ch22_ex3 + copies 4eme_ch23_ex3, 5eme_ch21_ex3) : nouvelle version du prof sur main GARDÉE, la refonte C1 du robot est abandonnée.
+- seo_titles.py voulait aussi modifier ~90 pages hors exerciseurs (leçons, starters…) avec des titres douteux (« Le Starter final — 1erestc », « Equations et Inequations » sans accents) : NON appliqué, à voir avec le prof.
