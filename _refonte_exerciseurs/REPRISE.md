@@ -17,6 +17,10 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - B3 : 3eme_ch13_ex1, 3eme_ch15_ex1, 3eme_ch16_ex1, 3eme_ch8_ex1, 3eme_ch8_ex4
 → À la reprise : `git status`. Si ces fichiers ne sont pas modifiés/commités sur la branche, relancer ces lots.
 
+## Lancés ensuite (non commités tant que non marqués FAIT)
+- B4 : 3eme_ch19_ex1/2, 3eme_ch25_ex4, 2nde_ch1_ex1, 3eme_ch23_ex1
+- B5 : 3eme_ch21_ex1/2/3, 2nde_ch4_ex1/2/4
+
 ## Reste à faire
 1. Vague 2 : B4 à B10 (par lots de 3 agents max, quota), puis récap des hésitations au prof.
 2. Vague 3 : C1 à C6 (jeux, pixel art, coloriage, parcours, puzzle), puis récap.
