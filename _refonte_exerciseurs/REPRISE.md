@@ -2,7 +2,7 @@
 
 ## ⚡ ÉTAT AU 21/12/2026 (à lire en premier)
 REFONTE TERMINÉE : vagues 1, 2, 3 commitées et poussées ; doublons recopiés ; main fusionnée dans la branche (cache v230) ; titres SEO des exerciseurs à jour.
-VAGUE 4 EN COURS (lancée 21/12, prof : « Les reprendre ») : D1 = 4eme_ch10_ex3 (pixel art, moteur v1.2) + 3eme_ch22_ex10 (échecs, habillage seul, Stockfish CDN gardé) ; D2 = 3eme_ch1_ex1 + ex2 ; D3 = 3eme_ch1_ex3. Suivi : AVANCEMENT_D1/D2/D3.md. Ensuite : relire, tester, commiter, puis python3 _refonte_exerciseurs/copie_doublons.py + niveaux_doublons.py pour les copies (4eme_ch1_*, 5eme_ch2_*, 4eme_ch23_ex10, 5eme_ch21_ex10).
+VAGUE 4 FAITE et commitée (lancée 21/12, prof : « Les reprendre ») : D1 = 4eme_ch10_ex3 (pixel art, moteur v1.2) + 3eme_ch22_ex10 (échecs, habillage seul, Stockfish CDN gardé) ; D2 = 3eme_ch1_ex1 + ex2 ; D3 = 3eme_ch1_ex3. Suivi : AVANCEMENT_D1/D2/D3.md. Ensuite : relire, tester, commiter, puis python3 _refonte_exerciseurs/copie_doublons.py + niveaux_doublons.py pour les copies (4eme_ch1_*, 5eme_ch2_*, 4eme_ch23_ex10, 5eme_ch21_ex10).
 Reste aussi : (1) récap de la vague 3 envoyé au prof → attendre ses réponses ; (2) liste des orphelins hors périmètre à proposer : 4eme_ch10_ex3, 3eme_ch1_ex1/2/3 (+ copies 4eme_ch1, 5eme_ch2), 3eme_ch22_ex10 (+ copies) ; (3) avant la fusion sur main : supprimer _refonte_exerciseurs/ et refusionner main si elle a encore bougé (script _refonte_exerciseurs/fusion_main.py pour les conflits : garde l'exerciseur refait + reporte curseur.js / KaTeX local / titre et seo-auto de main).
 Outils : smoke.js, mobile.js, copie_doublons.py, niveaux_doublons.py, moteur_pixelart/ (engine v1.2, patch_v12_modele.py).
 
