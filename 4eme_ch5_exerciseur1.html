@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Calcul littéral – Simplification — Exerciseur — Rappels calcul l…</title>
+<title>Exerciseur : Calcul littéral – Simplification — 4ème</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Calcul littéral – Simplification — Exerciseur : exercice interactif de maths (Rappels calcul littéral, 4ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Calcul littéral – Simplification : exercice interactif de maths (Rappels calcul littéral, 4ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/4eme_ch5_exerciseur1.html">
-<meta property="og:title" content="Calcul littéral – Simplification — Exerciseur — Rappels calcul l…">
-<meta property="og:description" content="Calcul littéral – Simplification — Exerciseur : exercice interactif de maths (Rappels calcul littéral, 4ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Calcul littéral – Simplification — 4ème">
+<meta property="og:description" content="Calcul littéral – Simplification : exercice interactif de maths (Rappels calcul littéral, 4ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/4eme_ch5_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -246,6 +246,10 @@ sup{font-size:.62em;line-height:0}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
+}
+/* téléphone : titres sur plusieurs lignes plutôt que tronqués par « … » */
+@media (max-width:700px){
+  .ttl b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.15;font-size:0.86rem;}
 }
 </style>
 </head>
@@ -702,6 +706,28 @@ function end(){
 
 window.__quinc = { state:()=>({S, cur, locked}), start };
 buildMenu();
+})();
+</script>
+<script>
+/* téléphone : après une réponse, défilement doux pour montrer le retour (bravo / correction) et le bouton suivant */
+(function(){
+  const MQ=matchMedia('(max-width:700px)'), RM=matchMedia('(prefers-reduced-motion: reduce)');
+  const shown=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+  let was=false, lastFb='';
+  const FBSEL='#fb';
+  new MutationObserver(()=>{
+    const n=document.querySelector('#nextBtn'), v=shown(n);
+    if(v&&!was&&MQ.matches) requestAnimationFrame(()=>{
+      const f=document.querySelector('#fb'), nb=n.getBoundingClientRect(), fb=shown(f)?f.getBoundingClientRect():nb;
+      const top=Math.min(fb.top,nb.top), bot=Math.max(fb.bottom,nb.bottom);
+      const d=Math.min(bot+12-innerHeight, top-80);
+      if(d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'});
+    });
+    else if(!v&&MQ.matches){ const f=document.querySelector(FBSEL), t=shown(f)?f.textContent:'';
+      if(t&&t!==lastFb) requestAnimationFrame(()=>{ const r=f.getBoundingClientRect(); const d=Math.min(r.bottom+12-innerHeight, r.top-80); if(r.top>innerHeight-120&&d>0) scrollBy({top:d,behavior:RM.matches?'auto':'smooth'}); });
+      lastFb=t; }
+    was=v;
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style']});
 })();
 </script>
 </body>

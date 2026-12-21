@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Durées · Vitesses · Pourcentages — Exerciseur — 4ème</title>
+<title>Exerciseur : Durées · Vitesses · Pourcentages — 4ème</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Durées · Vitesses · Pourcentages — Exerciseur : exercice interactif de maths (Pourcentages et vitesse, 4ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Durées · Vitesses · Pourcentages : exercice interactif de maths (Pourcentages et vitesse, 4ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/4eme_ch17_exerciseur1.html">
-<meta property="og:title" content="Durées · Vitesses · Pourcentages — Exerciseur — 4ème">
-<meta property="og:description" content="Durées · Vitesses · Pourcentages — Exerciseur : exercice interactif de maths (Pourcentages et vitesse, 4ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Durées · Vitesses · Pourcentages — 4ème">
+<meta property="og:description" content="Durées · Vitesses · Pourcentages : exercice interactif de maths (Pourcentages et vitesse, 4ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/4eme_ch17_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -142,6 +142,17 @@ table.pt{border-collapse:collapse;margin:0 auto;background:var(--card)}
 #calc .in{width:72px;height:36px;font-size:.95rem}
 #calc .res{text-align:center;font-weight:800;min-height:22px;color:var(--acc)}
 #calc .btn{min-height:34px;font-size:.9rem;padding:0 10px}
+.calc-x{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+@media (max-width:700px){
+ #calc{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:60vh;overflow:auto;padding:8px 10px;z-index:60;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;grid-auto-flow:column;column-gap:8px;align-items:center}
+ #calc.hidden{display:none}
+ #calc .calc-x{display:inline-flex;grid-column:1/-1;grid-row:1;justify-self:end;align-items:center;min-height:38px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:var(--card);color:var(--ink);font-weight:800;font-size:.9rem;cursor:pointer}
+ #calc .row{margin:3px 0}
+ #calc .in{width:56px;height:40px;padding:0 4px}
+ #calc .btn{min-height:40px}
+ body.calc-on #calcBtn{display:none}
+}
 .res-card{text-align:center}
 .jersey{font-size:4rem;line-height:1;margin:6px 0}
 .res-card h2{font-family:'Barlow Condensed';font-weight:800;font-style:italic;text-transform:uppercase;margin:0;font-size:1.8rem}
@@ -160,6 +171,11 @@ table.pt{border-collapse:collapse;margin:0 auto;background:var(--card)}
   .bib{width:50px;height:44px;font-size:1.4rem}
   .bib::before,.bib::after{box-shadow:0 28px 0 #999}
   .tag{display:none}
+}
+@media (max-width:400px){
+  .pt td,.pt th{padding:5px 4px;min-width:0}
+  .pt .in{width:54px}
+  .pt .rl{font-size:.78rem}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -219,6 +235,7 @@ table.pt{border-collapse:collapse;margin:0 auto;background:var(--card)}
 
 <button id="calcBtn" class="hidden" aria-label="Calculatrice">🧮</button>
 <div id="calc" class="hidden">
+  <button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button>
   <div class="row"><input class="in" id="cA" inputmode="decimal" aria-label="a"> × <input class="in" id="cB" inputmode="decimal" aria-label="b"></div>
   <div class="row"><button class="btn" id="cMul"><span>Calculer ×</span></button></div>
   <div class="res" id="cRM"></div>
@@ -252,7 +269,11 @@ const themeBtn=$('#themeBtn');
 function paintTheme(){themeBtn.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'}
 themeBtn.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store('mathenlarge-theme',t);paintTheme()};
 paintTheme();
-$('#calcBtn').onclick=()=>$('#calc').classList.toggle('hidden');
+$('#calcBtn').onclick=()=>{$('#calc').classList.toggle('hidden');calcPad()};
+$('#calcX').onclick=()=>{$('#calc').classList.add('hidden');calcPad()};
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad(){const c=$('#calc');const on=!c.classList.contains('hidden')&&matchMedia('(max-width:700px)').matches;document.body.classList.toggle('calc-on',on);document.body.style.paddingBottom=on?(c.offsetHeight+16)+'px':''}
+if(window.ResizeObserver)new ResizeObserver(calcPad).observe($('#calc'));
 $('#cMul').onclick=()=>{const a=pN($('#cA').value),b=pN($('#cB').value);$('#cRM').textContent=isNaN(a)||isNaN(b)?'':fmt(a*b)};
 $('#cDiv').onclick=()=>{const a=pN($('#cC').value),b=pN($('#cD').value);$('#cRD').textContent=isNaN(a)||isNaN(b)||b===0?'':fmt(Math.round(a/b*10000)/10000)};
 function calcVisible(v){$('#calcBtn').classList.toggle('hidden',!v);if(!v)$('#calc').classList.add('hidden')}
@@ -474,6 +495,22 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.targ
   if(t.classList&&t.classList.contains('in')&&t.closest('#zone')){e.preventDefault();const st=t.closest('.step')||$('#zone');const b=st.querySelector('.go:not(:disabled)')||$('#zone .go:not(:disabled)');if(b)b.click();return}
   if(t.closest&&t.closest('#calc')){e.preventDefault();(t.id==='cA'||t.id==='cB'?$('#cMul'):$('#cDiv')).click()}});
 buildHome();
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#card > .btns'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
+})();
 </script>
 </body>
 </html>

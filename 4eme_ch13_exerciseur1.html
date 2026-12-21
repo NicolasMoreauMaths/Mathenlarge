@@ -5,12 +5,12 @@
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Équations — Exerciseur interactif — 4ème | Mathenlarge</title>
+<title>Exerciseur : Équations — 4ème | Mathenlarge</title>
 <!-- seo-auto:start -->
-<meta name="description" content="Équations — Exerciseur interactif : exercice interactif de maths (Équations, 4ème) à faire en ligne sur Mathenlarge.">
+<meta name="description" content="Équations : exercice interactif de maths (Équations, 4ème) à faire en ligne sur Mathenlarge.">
 <link rel="canonical" href="https://mathenlarge.fr/4eme_ch13_exerciseur1.html">
-<meta property="og:title" content="Équations — Exerciseur interactif — 4ème | Mathenlarge">
-<meta property="og:description" content="Équations — Exerciseur interactif : exercice interactif de maths (Équations, 4ème) à faire en ligne sur Mathenlarge.">
+<meta property="og:title" content="Exerciseur : Équations — 4ème | Mathenlarge">
+<meta property="og:description" content="Équations : exercice interactif de maths (Équations, 4ème) à faire en ligne sur Mathenlarge.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mathenlarge.fr/4eme_ch13_exerciseur1.html">
 <meta property="og:site_name" content="Mathenlarge">
@@ -162,6 +162,7 @@ main{max-width:900px;margin:0 auto;padding:18px 14px 60px}
 @media (max-width:720px){.hero{grid-template-columns:1fr}.hero svg{max-width:380px;margin:0 auto}.modes{grid-template-columns:1fr}}
 @media (max-width:460px){
   .topbar{padding:8px 10px;gap:6px}.pill{padding:0 11px;font-size:.86rem}.ttl{font-size:1.02rem}
+  .ttl{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.1}.ttl small{font-size:.62rem;line-height:1.2}
   .card{padding:12px 8px 14px}.eqg{font-size:1.2rem;column-gap:6px}.arw{column-gap:6px}.arw svg{width:24px;flex-basis:24px}
   .inp{width:64px;height:40px;font-size:1rem}.pans{gap:10%}.it{width:31px;height:31px;font-size:1.05rem}.it.u{width:25px;height:25px;font-size:.78rem}.load{gap:4px;min-height:80px}
   .builder{font-size:1.1rem}.builder .inp{width:50px}
@@ -440,7 +441,7 @@ function builder(){
   $('#zone').innerHTML=`
   <div style="text-align:center"><div class="seg" role="tablist"><button data-k="bal" class="${libKind==='bal'?'on':''}">⚖️ Balance</button><button data-k="arr" class="${libKind==='arr'?'on':''}">↪️ Flèches</button></div></div>
   <p class="consigne" style="text-align:center">Invente ton équation : choisis les nombres, puis crée-la. ${libKind==='bal'?'<br><small style="color:var(--ink3)">À la balance : des entiers positifs ou nuls, au plus 15 objets par plateau, et une solution entière positive.</small>':'<br><small style="color:var(--ink3)">Avec les flèches : des entiers (négatifs permis), avec un coefficient de x à gauche plus grand qu\'à droite.</small>'}</p>
-  <div class="builder"><input class="inp" id="la" inputmode="numeric" value="${libKind==='bal'?3:5}" aria-label="coefficient de x à gauche">${X} + <input class="inp" id="lc" inputmode="numeric" value="${libKind==='bal'?2:-15}" aria-label="nombre à gauche"> = <input class="inp" id="lb" inputmode="numeric" value="${libKind==='bal'?1:3}" aria-label="coefficient de x à droite">${X} + <input class="inp" id="ld" inputmode="numeric" value="${libKind==='bal'?8:1}" aria-label="nombre à droite"></div>
+  <div class="builder"><input class="inp" id="la" inputmode="text" value="${libKind==='bal'?3:5}" aria-label="coefficient de x à gauche">${X} + <input class="inp" id="lc" inputmode="text" value="${libKind==='bal'?2:-15}" aria-label="nombre à gauche"> = <input class="inp" id="lb" inputmode="text" value="${libKind==='bal'?1:3}" aria-label="coefficient de x à droite">${X} + <input class="inp" id="ld" inputmode="text" value="${libKind==='bal'?8:1}" aria-label="nombre à droite"></div>
   <div class="warn" id="lerr"></div>
   <div class="actions"><button class="btn" id="build">Créer l'équation</button></div>`;
   $$('.seg button').forEach(b=>b.onclick=()=>{libKind=b.dataset.k;builder()});
@@ -466,6 +467,22 @@ function build(){
     cq=q;renderArr(q,$('#zone'));
   }
 }
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#nextBtn'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
+})();
 </script>
 </body>
 </html>

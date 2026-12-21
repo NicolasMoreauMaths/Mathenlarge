@@ -29,3 +29,10 @@ Des commits « WIP téléphone » automatiques sauvegardent leur travail partiel
 6. `python3 scripts/seo_titles.py` (applique aussi aux exerciseurs), vérifier le diff.
 7. sw.js : CACHE_NAME v233 → v234. Commit, push. Supprimer `_refonte_exerciseurs/` avant
    toute PR. Ne PAS créer de PR sans accord du prof.
+
+## État au 21/12, fin d'après-midi : TERMINÉ
+Passe téléphone faite sur les 154 originaux (journaux tel_lot1..3.md), reportée sur les 92 copies,
+titres appliqués aux exerciseurs, cache v234. Corrections en plus : Thalès (cases vertes), calculatrice
+trigo réorganisée, touches romaines / mots croisés / pots agrandis, pixel arts (case à motif vide
+comptée juste après un mauvais choix), « = ≈ » en trop (5eme_ch10_ex5).
+Reste : supprimer _refonte_exerciseurs/ avant la PR ; PR seulement avec l'accord du prof.
