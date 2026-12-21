@@ -2,7 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+  // Thème partagé avec le reste du site (clé mathenlarge-theme)
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem('mathenlarge-theme'); } catch(e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
 <title>Probabilités — Exerciseur interactif — 1erestc | Mathenlarge</title>
 <!-- seo-auto:start -->
 <meta name="description" content="Probabilités — Exerciseur interactif : exercice interactif de maths (Probabilités, 1erestc) à faire en ligne sur Mathenlarge.">
@@ -15,1446 +24,653 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
+:root{
+  --fontD:'Sora',system-ui,sans-serif; --fontB:'Inter',system-ui,sans-serif;
+  --bg:#eef6f5; --bg2:#f6fbfa; --ink:#14302e; --ink2:#55706d; --card:#ffffff; --inbg:#ffffff; --line:#cfe2df;
+  --bar:color-mix(in srgb,#eef6f5 88%,transparent);
+  --acc:#0e8f84; --acc2:#0a6b63; --accInk:#fff; --pos:#d23f5f; --neg:#2f6fd6; --cas:#f7faf9; --cas2:#dfe9e7;
+  --ok:#1f8a4c; --okbg:#e0f3e8; --ko:#c43b4b; --kobg:#fbe4e7; --warn:#c98a07;
+  --gl:#e2eeec; --ax:#1d3a37; --tk:#55706d;
+  --shadow:0 10px 26px rgba(20,60,55,.10),0 2px 4px rgba(20,60,55,.07); --r:18px;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1716; --bg2:#13201e; --ink:#e3f1ef; --ink2:#9db8b4; --card:#152321; --inbg:#1b2c2a; --line:#284240;
+  --bar:color-mix(in srgb,#0e1716 88%,transparent);
+  --acc:#35c2b5; --acc2:#86e3da; --accInk:#062421; --pos:#f0708b; --neg:#6fa2f5; --cas:#1d2e2c; --cas2:#284240;
+  --ok:#52c585; --okbg:#143022; --ko:#f07583; --kobg:#3a1d22; --warn:#e7b43d;
+  --gl:#203432; --ax:#d6e7e4; --tk:#9db8b4;
+  --shadow:0 10px 26px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--fontB);color:var(--ink);background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent;line-height:1.45;transition:background-color .3s,color .3s;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+.hidden{display:none!important}
+sub,sup{font-size:.68em;line-height:0}
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:9px max(12px,env(safe-area-inset-left)) 9px max(12px,env(safe-area-inset-right));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:.92rem;transition:transform .15s;white-space:nowrap}
+.pill:hover{transform:translateY(-1px)}
+.pill.icon{width:40px;padding:0;justify-content:center;font-size:1.05rem}
+.topbar .ttl{flex:1;min-width:0;text-align:center;font-family:var(--fontD);font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ttl small{display:block;font-family:var(--fontB);font-weight:600;font-size:.7rem;opacity:.7;letter-spacing:.05em;text-transform:uppercase}
+main{max-width:820px;margin:0 auto;padding:18px 14px 70px}
+/* ---------- jeu ---------- */
+.hud{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.segs{flex:1;display:flex;gap:4px}
+.seg{flex:1;height:9px;border-radius:5px;background:var(--line);transition:background .3s}
+.seg.cur{background:var(--acc);opacity:.55}
+.seg.ok{background:var(--ok)}.seg.okAfter{background:var(--warn)}.seg.fail,.seg.seen{background:var(--ko)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 16px 18px;position:relative}
+.qhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px;font-weight:800;font-family:var(--fontD)}
+.qhead #qmode{font-family:var(--fontB);font-weight:600;font-size:.82rem;opacity:.75}
+.prompt{font-size:1.06rem;margin:6px 0 12px}
+.big{font-size:1.35rem;font-weight:700;text-align:center;margin:10px 0;line-height:1.7}
+.note{font-size:.86rem;color:var(--ink2);margin:6px 0}
+.ctx{background:var(--bg2);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 12px;font-size:.98rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin:10px 0}
+.lab{font-weight:700}
+.in{width:90px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--inbg);color:var(--ink);font-size:1.08rem;font-weight:700;text-align:center;padding:0 6px;transition:border-color .2s,background .2s}
+.in.w{width:130px}.in.s{width:66px}
+.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.in.ok{border-color:var(--ok);background:var(--okbg)}
+.in.ko{border-color:var(--ko);background:var(--kobg)}
+.in:disabled{opacity:1;color:var(--ink)}
+.chs{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0}
+.ch{min-height:48px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--inbg);font-weight:700;font-size:1rem;transition:transform .12s,border-color .2s,background .2s;color:var(--ink)}
+.ch:hover{transform:translateY(-1px)}
+.ch.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--inbg))}
+.ch.ok{border-color:var(--ok);background:var(--okbg)}
+.ch.ko{border-color:var(--ko);background:var(--kobg)}
+.chs.locked .ch{cursor:default;transform:none}
+.step{border:1.5px dashed var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.step.done{border-style:solid;opacity:.8}
+.step .tag{font-size:.84rem;font-weight:800;letter-spacing:.02em;color:var(--acc2);margin-bottom:6px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:16px}
+.btn{min-height:46px;padding:0 20px;border-radius:14px;font-weight:800;font-size:1rem;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}
+.btn.go{background:var(--acc);color:var(--accInk);box-shadow:0 4px 0 var(--acc2)}
+.btn.next{background:var(--ok);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--ok) 70%,#000)}
+.btn.ghost{border:2px solid var(--line);background:var(--card)}
+#fb{margin-top:12px}
+#fb:empty{display:none}
+.fbx{border-radius:14px;padding:11px 14px;font-size:.98rem;border:1.5px solid transparent;animation:pop .25s ease}
+.fbx.ok{background:var(--okbg);border-color:var(--ok)}
+.fbx.ko{background:var(--kobg);border-color:var(--ko)}
+.fbx.step,.fbx.info{background:var(--bg2);border-color:var(--line)}
+.fbx.corr{background:var(--bg2);border-color:var(--acc)}
+.fbx b.t{display:block;margin-bottom:3px}
+.corrbox{margin-top:6px;line-height:1.7}
+.corrbox .cl{display:block}
+@keyframes pop{from{transform:scale(.97);opacity:.3}to{transform:none;opacity:1}}
+.card.win{animation:win .5s ease}
+@keyframes win{0%{transform:none}35%{transform:scale(1.015)}100%{transform:none}}
+/* fractions */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}
+.fr>span:last-child{padding:0 .2em}
+.fr .in{margin:2px 0}
+/* tableaux */
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;margin:0 auto;font-weight:600}
+table.t th,table.t td{border:1.5px solid var(--line);padding:7px 10px;text-align:center;min-width:44px}
+table.t th{background:var(--bg2)}
+table.t td.tot{font-weight:800;color:var(--acc2)}
+/* graphiques */
+.plotw{display:flex;justify-content:center;margin:8px 0}
+svg.plot{max-width:100%;height:auto;display:block;touch-action:manipulation}
+svg.plot .gl{stroke:var(--gl);stroke-width:1}
+svg.plot .ax{stroke:var(--ax);stroke-width:2}
+svg.plot .tk{fill:var(--tk);font-size:12px;font-family:var(--fontB)}
+svg.plot .axl{fill:var(--tk);font-size:13px;font-style:italic;font-weight:700;font-family:Georgia,serif}
+/* modal */
+#modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#modal .sheet{background:var(--card);color:var(--ink);border-radius:var(--r);max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:18px 18px 20px;box-shadow:var(--shadow);border:1.5px solid var(--line)}
+#modal h2{font-family:var(--fontD);margin-bottom:8px}
+#modal h3{font-family:var(--fontD);font-size:1.02rem;margin:14px 0 4px;color:var(--acc2)}
+#modal p,#modal li{font-size:.95rem;margin:4px 0}
+#modal ul{padding-left:20px}
+#modal .close{float:right}
+@media (min-width:700px){#modal{align-items:center}}
+/* bilan */
+.endcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 18px;text-align:center}
+.stars{font-size:2.4rem;letter-spacing:.15em;margin:4px 0 6px}
+.stars span{display:inline-block;filter:grayscale(1);opacity:.35}
+.stars span.on{filter:none;opacity:1;animation:star .5s ease both}
+.stars span.on:nth-child(2){animation-delay:.15s}.stars span.on:nth-child(3){animation-delay:.3s}
+@keyframes star{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+.endcard h2{font-family:var(--fontD);font-size:1.5rem;margin:4px 0}
+.endcard .score{font-size:2.1rem;font-weight:900;font-family:var(--fontD);color:var(--acc2)}
+.recap{list-style:none;text-align:left;max-width:520px;margin:14px auto 0;display:grid;gap:6px}
+.recap li{background:var(--bg2);border-radius:10px;padding:7px 10px;font-size:.9rem;display:flex;gap:8px}
+.recap li .k{font-weight:800;white-space:nowrap}
+.endbtns{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+@media (max-width:480px){
+ main{padding:12px 10px 60px}
+ .card{padding:13px 11px 15px}
+ .pill .t{display:none}
+ .pill{padding:0 11px}
+ .big{font-size:1.18rem}
+ .in{width:78px}.in.w{width:112px}
+ .btn{padding:0 15px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:480px){table.t th,table.t td{padding:7px 5px}table.t .in{width:62px;min-width:0;padding-left:4px;padding-right:4px}}
 
-:root {
-    --bg: #eef2f7;
-    --grid: #d5dce6;
-    --card: #fff;
-    --blue: #1a6fa0;
-    --blue-light: #2d8dc7;
-    --blue-pale: rgba(26, 111, 160, 0.08);
-    --blue-border: rgba(26, 111, 160, 0.2);
-    --purple: #6b3fa0;
-    --purple-light: #8b5fc8;
-    --purple-pale: rgba(107, 63, 160, 0.1);
-    --orange: #b85c0b;
-    --orange-pale: rgba(184, 92, 11, 0.1);
-    --orange-border: rgba(184, 92, 11, 0.25);
-    --green: #1b7a40;
-    --green-pale: rgba(27, 122, 64, 0.1);
-    --red: #c0392b;
-    --red-pale: rgba(192, 57, 43, 0.08);
-    --teal: #0d9488;
-    --teal-pale: rgba(13, 148, 136, 0.1);
-    --gold: #b8860b;
-    --gold-pale: rgba(184, 134, 11, 0.12);
-    --text: #1e293b;
-    --text-light: #64748b;
-    --border: #e2e8f0;
-    --shadow: rgba(30, 41, 59, 0.08);
-}
-
-body {
-    font-family: 'DM Sans', sans-serif;
-    min-height: 100vh;
-    background: var(--bg);
-    background-image:
-        linear-gradient(var(--grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-    background-size: 20px 20px;
-    display: flex;
-    justify-content: center;
-    padding: 16px 10px 60px;
-    color: var(--text);
-    -webkit-text-size-adjust: 100%;
-}
-
-.app { max-width: 900px; width: 100%; }
-
-.app-header {
-    background: linear-gradient(135deg, #001f3f 0%, #003366 45%, #0369a1 100%);
-    color: #fff;
-    padding: 18px 24px;
-    border-radius: 16px 16px 0 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 4px 20px rgba(12, 22, 36, 0.4);
-    position: relative;
-    overflow: hidden;
-}
-.app-header::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.07), transparent 50%);
-    pointer-events: none;
-}
-.app-header-bar {
-    position: absolute;
-    bottom: 0; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, #0369a1, #be185d, #059669, #7c3aed);
-}
-.app-title {
-    font-size: 1.25em;
-    font-weight: 700;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.app-title::before { content: '🎲'; font-size: 1.15em; }
-
-.main {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-top: none;
-    border-radius: 0 0 16px 16px;
-    padding: 32px 28px;
-    box-shadow: 0 8px 28px var(--shadow);
-    min-height: 60vh;
-}
-
-.screen { display: none; animation: fadeIn 0.3s ease; }
-.screen.active { display: block; }
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
-}
-
-h1 {
-    font-size: 1.5em;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 8px;
-    color: var(--blue);
-}
-.sub {
-    text-align: center;
-    font-size: 0.92em;
-    color: var(--text-light);
-    margin-bottom: 24px;
-    line-height: 1.6;
-}
-
-/* ── BUTTONS ── */
-.btn {
-    font-family: 'DM Sans', sans-serif;
-    padding: 11px 26px;
-    border-radius: 12px;
-    font-size: 0.93em;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: 2px solid;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: none;
-}
-.btn:disabled { opacity: 0.3; cursor: not-allowed; }
-.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 2px 12px rgba(26,111,160,0.2); }
-.btn-blue:hover:not(:disabled) { background: var(--blue-light); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,111,160,0.3); }
-.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
-.btn-green:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
-.btn-ghost { background: transparent; color: var(--text-light); border-color: var(--border); }
-.btn-ghost:hover { background: var(--bg); border-color: var(--text-light); }
-.controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-
-/* ── MENU ── */
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 14px;
-    margin: 20px 0;
-}
-.mc {
-    background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 14px;
-    padding: 20px 16px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s;
-    position: relative;
-    min-height: 130px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-.mc:hover { border-color: var(--blue); transform: translateY(-4px); box-shadow: 0 8px 24px var(--shadow); }
-.mc-icon { font-size: 2em; margin-bottom: 8px; }
-.mc-t { font-size: 0.9em; color: var(--blue); font-weight: 700; margin-bottom: 4px; }
-.mc-d { font-size: 0.78em; color: var(--text-light); line-height: 1.4; }
-.mc-badge {
-    position: absolute; top: 10px; right: 10px;
-    background: var(--orange-pale); color: var(--orange);
-    font-size: 0.68em; font-weight: 700; padding: 3px 10px; border-radius: 12px;
-}
-
-/* ── EX HEADER ── */
-.ex-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-.ex-badge { background: var(--blue-pale); color: var(--blue); padding: 6px 16px; border-radius: 20px; font-size: 0.84em; font-weight: 700; }
-.ex-score { font-size: 0.88em; color: var(--text-light); font-weight: 600; }
-.pbar { width: 100%; background: var(--border); border-radius: 6px; height: 6px; overflow: hidden; margin-bottom: 20px; }
-.pfill { height: 100%; background: linear-gradient(90deg, #0369a1, #be185d, #059669); border-radius: 6px; transition: width 0.4s; }
-
-/* ── CONTEXT CARD ── */
-.ctx-card {
-    background: linear-gradient(135deg, #f5f9ff, #eff4ff);
-    border: 1.5px solid #c5d8f0;
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 20px;
-    font-size: 0.93em;
-    line-height: 1.7;
-}
-.ctx-card .ctx-label {
-    font-size: 0.68em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
-    color: var(--blue); margin-bottom: 6px; display: block;
-}
-
-/* ── TABLEAU CROISÉ ── */
-.tbl-wrap { overflow-x: auto; margin: 14px 0; }
-.tbl { border-collapse: collapse; margin: 0 auto; font-size: 0.97em; }
-.tbl th { background: #dbeafe; color: var(--blue); font-weight: 700; padding: 8px 14px; border: 2px solid #93c5fd; text-align: center; white-space: nowrap; }
-.tbl td { background: #fff; border: 1px solid #93c5fd; padding: 7px 14px; text-align: center; min-width: 60px; }
-.tbl td.given { background: #eff6ff; font-weight: 700; color: var(--blue); }
-.tbl td.total { background: #f1f5f9; font-weight: 700; color: var(--text-light); }
-
-/* ── RAPPEL MASQUÉ (hover/touch reveal) ── */
-.formula-remind {
-    background: var(--gold-pale);
-    border: 1.5px dashed var(--gold);
-    border-radius: 10px;
-    padding: 0;
-    margin: 0 0 18px;
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    overflow: hidden;
-    transition: all 0.3s ease;
-}
-.formula-remind .remind-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 9px 16px;
-    font-size: 0.84em;
-    font-weight: 700;
-    color: #7a5800;
-}
-.formula-remind .remind-icon {
-    font-size: 1em;
-    transition: transform 0.3s;
-}
-.formula-remind .remind-body {
-    max-height: 0;
-    overflow: hidden;
-    transition: max-height 0.35s ease, padding 0.3s ease;
-    padding: 0 16px;
-    font-size: 0.84em;
-    color: #7a5800;
-    line-height: 1.8;
-    text-align: center;
-}
-.formula-remind.open .remind-body {
-    max-height: 200px;
-    padding: 0 16px 10px;
-}
-.formula-remind.open .remind-icon {
-    transform: rotate(90deg);
-}
-/* Survol desktop */
-@media (hover: hover) {
-    .formula-remind:hover .remind-body {
-        max-height: 200px;
-        padding: 0 16px 10px;
-    }
-    .formula-remind:hover .remind-icon {
-        transform: rotate(90deg);
-    }
-}
-
-/* ── QUESTION BLOCK ── */
-.q-prompt {
-    font-size: 1.05em;
-    font-weight: 600;
-    margin-bottom: 18px;
-    line-height: 1.6;
-    text-align: center;
-}
-
-/* ── INPUT FIELD ── */
-.answer-wrap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 18px 0;
-}
-.answer-unit { font-weight: 700; font-size: 1.05em; color: var(--text-light); }
-.answer-input {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1.3em;
-    font-weight: 700;
-    width: 160px;
-    padding: 10px 12px;
-    text-align: center;
-    border: 3px dashed var(--purple);
-    border-radius: 12px;
-    background: white;
-    outline: none;
-    transition: all 0.2s;
-    color: var(--text);
-}
-.answer-input:focus { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-pale); }
-.answer-input.ok { border-color: var(--green); background: var(--green-pale); color: var(--green); }
-.answer-input.err { border-color: var(--red); background: var(--red-pale); animation: shake 0.3s; }
-.answer-input.narrow { width: 110px; }
-
-/* ── CHOICE BUTTONS ── */
-.choice-grid { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
-.choice-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95em;
-    font-weight: 700;
-    padding: 14px 22px;
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    min-width: 120px;
-    text-align: center;
-}
-.choice-btn:hover { border-color: var(--blue); transform: translateY(-2px); }
-.choice-btn.chosen { background: var(--purple); border-color: var(--purple); color: white; }
-.choice-btn.ok { background: var(--green-pale); border-color: var(--green); color: var(--green); }
-.choice-btn.err { background: var(--red-pale); border-color: var(--red); color: var(--red); animation: shake 0.3s; }
-
-/* ── CALCULATRICE ── */
-.calc-wrap {
-    background: #1e293b;
-    border-radius: 16px;
-    padding: 16px;
-    max-width: 320px;
-    margin: 0 auto 20px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
-}
-.calc-display {
-    background: #0f172a;
-    border-radius: 10px;
-    padding: 12px 16px;
-    margin-bottom: 12px;
-    font-family: 'DM Sans', monospace;
-    font-size: 1.5em;
-    font-weight: 600;
-    color: #7dd3fc;
-    text-align: right;
-    min-height: 52px;
-    overflow: hidden;
-    word-break: break-all;
-}
-.calc-expr { font-size: 0.55em; color: #475569; text-align: right; min-height: 18px; margin-bottom: 4px; font-family: 'DM Sans', monospace; }
-.calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.calc-btn {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1em;
-    font-weight: 700;
-    padding: 12px 6px;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.15s;
-    min-height: 46px;
-}
-.calc-btn:active { transform: scale(0.93); }
-.calc-num { background: #334155; color: #f1f5f9; }
-.calc-num:hover { background: #475569; }
-.calc-op { background: #1a6fa0; color: #fff; }
-.calc-op:hover { background: #2d8dc7; }
-.calc-eq { background: #1b7a40; color: #fff; }
-.calc-eq:hover { filter: brightness(1.1); }
-.calc-clear { background: #7f1d1d; color: #fecaca; }
-.calc-clear:hover { background: #991b1b; }
-.calc-back { background: #4c1d95; color: #ddd6fe; }
-.calc-back:hover { background: #5b21b6; }
-.calc-zero { grid-column: span 2; }
-.calc-toggle {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.78em;
-    font-weight: 600;
-    color: var(--text-light);
-    background: none;
-    border: 1.5px dashed var(--border);
-    border-radius: 20px;
-    padding: 5px 14px;
-    cursor: pointer;
-    margin: 0 auto 12px;
-    display: block;
-    transition: all 0.2s;
-}
-.calc-toggle:hover { background: var(--bg); border-color: var(--text-light); }
-.calc-container { display: none; }
-.calc-container.visible { display: block; }
-
-/* ── STEP BLOCKS ── */
-.step-block { margin-bottom: 18px; padding-bottom: 14px; }
-.step-block.locked { opacity: 0.88; }
-.step-block.locked .answer-input { pointer-events: none; }
-.step-divider { border: none; border-top: 1.5px dashed var(--border); margin: 4px auto 18px; max-width: 500px; }
-.step-tag { display: inline-block; font-size: 0.72em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-light); text-align: center; width: 100%; margin-bottom: 8px; }
-.step-tag.locked-tag { color: var(--green); }
-.step-tag.locked-tag::before { content: '✓  '; }
-
-/* ── ARBRE SVG ── */
-.tree-wrap { text-align: center; margin: 14px 0; overflow-x: auto; }
-
-/* ── FEEDBACK ── */
-.fb { margin-top: 20px; padding: 14px 18px; border-radius: 12px; font-size: 0.93em; text-align: center; display: none; animation: fadeIn 0.3s; font-weight: 600; line-height: 1.7; }
-.fb.ok { display: block; background: var(--green-pale); color: var(--green); border: 2px solid rgba(27,122,64,0.2); }
-.fb.bad { display: block; background: var(--red-pale); color: var(--red); border: 2px solid rgba(192,57,43,0.15); }
-
-/* ── RESULTS ── */
-.rc { width: 140px; height: 140px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 20px auto; border: 6px solid; }
-.rc.good { border-color: var(--green); background: var(--green-pale); }
-.rc.mid  { border-color: var(--orange); background: var(--orange-pale); }
-.rc.bad  { border-color: var(--red); background: var(--red-pale); }
-.rp { font-size: 2.2em; font-weight: 700; line-height: 1; }
-.rm { font-size: 1.05em; text-align: center; margin: 16px 0; line-height: 1.5; }
-
-@keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px); }
-    75% { transform: translateX(8px); }
-}
-
-@media (max-width: 640px) {
-    .app-header { padding: 14px 18px; }
-    .app-title { font-size: 1.05em; }
-    .main { padding: 22px 16px; }
-    h1 { font-size: 1.25em; }
-    .menu-grid { grid-template-columns: 1fr; }
-    .answer-input { width: 130px; font-size: 1.1em; }
-}
-@media(max-width:380px){
-  body { font-size:13px; }
-  .app { padding:0 6px; }
-  .app-header { padding:8px 10px; }
-  .app-title { font-size:1rem; }
-  .mc { padding:10px; }
-  .mc-t { font-size:0.9rem; }
-  .mc-d { font-size:0.82rem; }
-  .main { padding:8px; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size:0.82rem; padding:7px 12px; }
-  .controls { flex-wrap:wrap; gap:6px; }
-  .choice-btn { font-size:0.85rem; padding:8px; }
-  .choice-grid { gap:6px; }
-  .q-prompt { font-size:0.9rem; }
-  .step-block { padding:8px; }
-  .step-tag { font-size:0.75rem; }
-  .fb { font-size:0.85rem; padding:8px; }
-  .formula-remind { font-size:0.85rem; overflow-x:auto; }
-  .ctx-card { padding:8px; font-size:0.85rem; }
-  .answer-input { font-size:0.9rem; }
-}
-.katex-display, .katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-svg[viewBox] { max-width:100%; height:auto; }
-.mc, .screen, .step-block { overflow-wrap:break-word; word-break:break-word; }
-.menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,#0369a1,#1a6fa0);color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
-.menu-btn:hover{transform:scale(1.1);box-shadow:0 6px 20px rgba(3,105,161,0.5);}
-
-/* ===== RESPONSIVE RENFORCÉ ===== */
-@media(max-width:768px){
-  body { padding: 12px 8px 50px; }
-  .app { padding: 0 6px; }
-  .app-header { padding: 12px 16px; border-radius: 12px 12px 0 0; }
-  .app-title { font-size: 1rem; }
-  .main { padding: 16px 14px; }
-  h1 { font-size: 1.2em; }
-  .menu-grid { grid-template-columns: 1fr; }
-  .mc { padding: 12px; }
-  .controls { flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size: 0.84rem; padding: 8px 14px; }
-  .expr-line { font-size: 1.25em; }
-  .term-input { width: 78px; font-size: 1em; }
-  .id-btn { min-width: 120px; font-size: 0.76em; }
-  .var-btn { min-width: 110px; padding: 10px 12px; }
-  .memo-wrap { grid-template-columns: 1fr; }
-  .build-input { width: 50px; }
-  .step-block { padding: 10px; }
-  .fb { font-size: 0.88rem; }
-}
-@media(max-width:480px){
-  body { padding: 8px 4px 40px; }
-  .app { padding: 0 2px; }
-  .app-header { padding: 10px 12px; }
-  .app-title { font-size: 0.92rem; }
-  .main { padding: 12px 10px; }
-  h1 { font-size: 1.1em; }
-  .expr-line { font-size: 1.1em; }
-  .term-input { width: 66px; font-size: 0.92em; }
-  .id-btn { min-width: 100px; }
-  .var-btn { min-width: 90px; padding: 8px 10px; font-size: 0.78em; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size: 0.8rem; padding: 7px 11px; }
-  .mc-t { font-size: 0.9rem; }
-}
-@media(max-width:360px){
-  .app-title { font-size: 0.85rem; }
-  .btn, .btn-blue, .btn-ghost, .btn-green { font-size: 0.76rem; padding: 6px 9px; }
-  .expr-line { font-size: 1rem; }
-  .term-input { width: 56px; }
-}
-svg[viewBox] { max-width:100%; height:auto; }
-table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
-.katex-display,.katex { overflow-x:auto; overflow-y:hidden; max-width:100%; }
-.mc,.screen,.step-block,.mc-t { overflow-wrap:break-word; word-break:break-word; }
-
+body{background-image:linear-gradient(180deg,color-mix(in srgb,var(--acc) 8%,transparent),transparent 320px)}
+.topbar .ttl{font-weight:800;letter-spacing:-.01em}
+.clinic{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 2px}
+.clinic .kick{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--acc2);font-size:.82rem;background:color-mix(in srgb,var(--acc) 12%,transparent);padding:4px 12px;border-radius:99px}
+.clinic h1{font-size:clamp(1.9rem,5.6vw,2.7rem);line-height:1.05;margin:10px 0 8px;letter-spacing:-.03em}
+.clinic h1 em{font-style:normal;color:var(--acc)}
+.clinic p{color:var(--ink2);max-width:520px}
+.clinic svg{width:min(320px,100%);height:auto}
+.clinic .t1{fill:none;stroke:var(--acc);stroke-width:3}
+.clinic .t2{fill:var(--card);stroke:var(--line);stroke-width:2}
+.clinic .nd{fill:var(--ax)}
+.clinic .tx{fill:var(--ink);font:700 13px Inter,sans-serif}
+.clinic .tp{fill:var(--acc2);font:700 12px Inter,sans-serif}
+.cassettes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:18px}
+.cassette{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:14px;text-align:left;color:var(--ink);background:var(--cas);border:2px solid var(--cas2);border-radius:26px;padding:12px 14px;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}
+.cassette:hover{transform:translateY(-3px);border-color:var(--acc)}
+.cassette .win{position:relative;height:62px;border-radius:10px;background:var(--card);border:2px solid var(--cas2);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0 10px}
+.cassette .win i{display:block;height:4px;border-radius:2px;background:var(--pos)}
+.cassette .win i.f{opacity:.25}
+.cassette .win b{position:absolute;left:-1px;font-size:.58rem;color:var(--ink2);font-weight:700}
+.cassette .nm{display:block;font-family:var(--fontD);font-weight:700;font-size:1.02rem;line-height:1.2}
+.cassette .ds{display:block;color:var(--ink2);font-size:.85rem;margin-top:2px}
+.cassette .rk{display:block;font-size:.76rem;font-weight:700;color:var(--acc2);margin-top:4px}
+.cassette .well{width:30px;height:30px;border-radius:50%;background:var(--card);border:2px solid var(--cas2);box-shadow:inset 0 3px 6px rgba(0,0,0,.08)}
+.qhead #qnum{font-family:var(--fontD);font-weight:800;color:var(--acc2)}
+table.t td.use{background:var(--okbg);outline:2.5px solid var(--ok);outline-offset:-3px}
+table.t td.den{background:color-mix(in srgb,var(--warn) 25%,transparent);outline:2.5px solid var(--warn);outline-offset:-3px}
+.tree{display:block;width:100%;max-width:560px;height:auto;margin:6px auto}
+.tree .br{stroke:var(--acc);stroke-width:2.5}
+.tree .br.on{stroke:var(--pos);stroke-width:4.5}
+.tree .nd{fill:var(--ax)}
+.tree .pr{fill:var(--card);stroke:var(--line)}
+.tree .prt{fill:var(--acc2);font:700 13px Inter,sans-serif}
+.tree .lbl{fill:var(--ink);font:700 13px Inter,sans-serif}
+.tree .leaf{cursor:pointer}
+.tree .leaf rect{fill:var(--cas);stroke:var(--cas2);stroke-width:2}
+.tree .leaf:hover rect{stroke:var(--acc)}
+.tree .leaf.sel rect{fill:color-mix(in srgb,var(--pos) 18%,var(--card));stroke:var(--pos)}
+.tree .leaf.ok rect{fill:var(--okbg);stroke:var(--ok)}
+.tree.locked .leaf{pointer-events:none}
+.tree .pp{fill:var(--ink2);font:600 11.5px Inter,sans-serif}
+.cmp{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+.cmp div{background:var(--cas);border:1.5px solid var(--cas2);border-radius:12px;padding:8px 14px;text-align:center}
+.cmp b{display:block;font-family:var(--fontD);font-size:1.15rem}
 </style>
 </head>
 <body>
-<div class="app">
-    <div class="app-header">
-        <div class="app-title">Probabilités — Première</div>
-        <div class="app-header-bar"></div>
-    </div>
-    <div class="main">
 
-        <!-- MENU -->
-        <div id="screen-menu" class="screen active">
-            <h1>Choisis un thème</h1>
-            <p class="sub">Cinq exerciseurs pour maîtriser les probabilités de Première : probabilité conditionnelle, tableaux croisés, arbres pondérés, indépendance et répétition d'épreuves.</p>
-            <div class="menu-grid" id="menuGrid"></div>
-        </div>
-
-        <!-- EXERCISE -->
-        <div id="screen-ex" class="screen">
-            <div class="ex-top">
-                <span class="ex-badge" id="exBadge">Thème</span>
-                <span class="ex-score" id="exScore">Question 1/8</span>
-            </div>
-            <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
-            <div id="exBody"></div>
-            <div class="fb" id="fb"></div>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu">← Menu</button>
-                <button class="btn btn-blue" id="btnCheck">Vérifier</button>
-                <button class="btn btn-green" id="btnNext" style="display:none">Suivant →</button>
-                <button class="btn btn-ghost" id="btnSkip" style="display:none">Passer →</button>
-            </div>
-        </div>
-
-        <!-- RESULTS -->
-        <div id="screen-res" class="screen">
-            <h1>Résultats</h1>
-            <div class="rc" id="rc"><div class="rp" id="rp">0%</div></div>
-            <p class="rm" id="rm"></p>
-            <div class="controls">
-                <button class="btn btn-ghost" id="btnMenu2">← Menu</button>
-                <button class="btn btn-blue" id="btnRetry">Recommencer</button>
-            </div>
-        </div>
-
-    </div>
+<header class="topbar">
+  <a class="pill home" href="index.html" aria-label="Retour au menu du site">🏠 <span class="t">Menu</span></a>
+  <button class="pill icon hidden" id="backBtn" aria-label="Retour à l'accueil de l'exerciseur">↩</button>
+  <div class="ttl">Centre de dépistage<small>1re · Probabilités</small></div>
+  <button class="pill icon" id="coursBtn" aria-label="Rappel de cours">📖</button>
+  <button class="pill icon" id="themeBtn" aria-label="Changer de thème">🌙</button>
+</header>
+<main>
+<section id="home">
+<div class="clinic">
+  <div>
+    <span class="kick">🩺 Chapitre 7 · Première</span>
+    <h1>Centre de <em>dépistage</em></h1>
+    <p>4 % de la population est malade, 90 % des malades ont un test positif… Quelle est la vraie probabilité d'être positif ? Tableaux croisés, arbres pondérés, indépendance : choisis une cassette de test.</p>
+  </div>
+  <svg viewBox="0 0 320 170" aria-hidden="true">
+    <path class="t1" d="M20 85 L120 40 M20 85 L120 130 M120 40 L220 18 M120 40 L220 62 M120 130 L220 108 M120 130 L220 152"/>
+    <g class="nd"><circle cx="20" cy="85" r="5"/><circle cx="120" cy="40" r="5"/><circle cx="120" cy="130" r="5"/></g>
+    <text class="tp" x="52" y="54">0,04</text><text class="tp" x="52" y="128">0,96</text>
+    <text class="tx" x="228" y="22">Positif</text><text class="tx" x="228" y="66">Négatif</text><text class="tx" x="228" y="112">Positif</text><text class="tx" x="228" y="156">Négatif</text>
+    <text class="tp" x="160" y="22">0,9</text><text class="tp" x="160" y="162">0,95</text>
+  </svg>
 </div>
-
+<div class="cassettes" id="modeList"></div>
+</section>
+<section id="play" class="hidden">
+  <div class="hud"><div class="segs" id="segs" aria-hidden="true"></div></div>
+  <article class="card" id="card">
+    <div class="qhead"><span id="qnum"></span><span id="qmode"></span></div>
+    <div id="work"></div>
+    <div id="fb" aria-live="polite"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost hidden" id="corrBtn">Voir la correction</button>
+      <button type="button" class="btn go" id="goBtn">Analyser ✓</button>
+      <button type="button" class="btn next hidden" id="nextBtn">Suivant →</button>
+    </div>
+  </article>
+</section>
+<section id="end" class="hidden">
+  <div class="endcard">
+    <div class="stars" id="stars"></div>
+    <h2 id="endTitle"></h2>
+    <div class="score" id="endScore"></div>
+    <p id="endMsg"></p>
+    <ul class="recap" id="recap"></ul>
+    <div class="endbtns">
+      <button type="button" class="btn ghost" id="homeBtn2">↩ Accueil</button>
+      <button type="button" class="btn go" id="againBtn">Rejouer</button>
+    </div>
+  </div>
+</section>
+</main>
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="Rappel de cours">
+  <div class="sheet">
+    <button type="button" class="pill icon close" aria-label="Fermer">✕</button>
+<h2>📖 Le protocole du centre</h2>
+<h3>Probabilité conditionnelle</h3>
+<p><i>P</i><sub>A</sub>(<i>B</i>) se lit « probabilité de <i>B</i> sachant <i>A</i> ». Dans un tableau croisé : <i>P</i><sub>A</sub>(<i>B</i>) = <span class="fr"><span>effectif de A et B</span><span>effectif de A</span></span> : on reste dans la ligne (ou la colonne) de <i>A</i>.</p>
+<h3>Arbre pondéré</h3>
+<p>Le long d'un chemin, on <b>multiplie</b> les probabilités rencontrées. Pour plusieurs chemins qui mènent au même résultat, on <b>additionne</b>.</p>
+<h3>Indépendance</h3>
+<p><i>A</i> et <i>B</i> sont indépendants lorsque <i>P</i><sub>A</sub>(<i>B</i>) = <i>P</i>(<i>B</i>), ce qui revient à <i>P</i>(<i>A</i> ∩ <i>B</i>) = <i>P</i>(<i>A</i>) × <i>P</i>(<i>B</i>).</p>
+<h3>Répétition d'épreuves indépendantes</h3>
+<p>On multiplie les probabilités. « Au moins un succès » : on passe par l'événement contraire, 1 − <i>P</i>(aucun succès).</p>
+  </div>
+</div>
 <script>
-/* ==========================================================
-   CONFIG NIVEAUX
-   ========================================================== */
-const LEVELS = [
-    { id: 'condTableau',  icon: '📊', title: 'Probabilité conditionnelle — tableau', desc: 'Lire et calculer P_A(B) à partir d\'un tableau croisé d\'effectifs', n: 10 },
-    { id: 'condArbre',    icon: '🌳', title: 'Arbre pondéré — calcul de chemins',    desc: 'Multiplier les probabilités le long d\'un chemin puis additionner', n: 10, badge: 'Calculatrice' },
-    { id: 'identifier',   icon: '🔍', title: 'Identifier la bonne probabilité',       desc: 'Distinguer P(A), P_A(B), P_B(A) à partir d\'un énoncé', n: 10 },
-    { id: 'independance', icon: '⚖️', title: 'Indépendance de deux événements',       desc: 'Vérifier l\'indépendance via P_A(B) = P(B) ou via P(A∩B) = P(A)×P(B)', n: 10 },
-    { id: 'repetition',   icon: '🔁', title: 'Répétition d\'épreuves indépendantes',  desc: 'Calculer des probabilités sur plusieurs répétitions de Bernoulli', n: 10, badge: 'Calculatrice' },
-];
-
-let state = { levelId: null, qIndex: 0, total: 0, score: 0, questions: [], checked: false, attempts: 0 };
-
-/* ==========================================================
-   UTILS
-   ========================================================== */
-function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
-function rndArr(arr) { return arr[rnd(0, arr.length - 1)]; }
-
-/* --- Parser de réponse : accepte décimales ET fractions a/b --- */
-function normNum(str) {
-    if (str === null || str === undefined) return null;
-    let s = String(str).trim().replace(/\s+/g, '');
-    if (s === '') return null;
-    s = s.replace(/,/g, '.').replace(/\u2212/g, '-');
-    // Fraction : a/b ou a÷b
-    const fracMatch = s.match(/^(-?\d+(?:\.\d+)?)[\/÷](-?\d+(?:\.\d+)?)$/);
-    if (fracMatch) {
-        const num = parseFloat(fracMatch[1]);
-        const den = parseFloat(fracMatch[2]);
-        if (den === 0) return null;
-        return num / den;
-    }
-    const v = parseFloat(s);
-    return isNaN(v) ? null : v;
-}
-
-function close(a, b, eps = 1e-4) { return Math.abs(a - b) < eps; }
-
-function fmt(x, decimals = 2) {
-    const r = Math.round(x * Math.pow(10, decimals)) / Math.pow(10, decimals);
-    return r % 1 === 0 ? String(r) : String(r).replace('.', ',');
-}
-
-/* ── Rappel masqué : construit le HTML du bloc ── */
-function reminderHTML(texte) {
-    return `<div class="formula-remind" onclick="this.classList.toggle('open')">
-        <div class="remind-header">
-            <span class="remind-icon">▶</span>
-            <span>Rappel de cours — cliquer ou survoler pour afficher</span>
-        </div>
-        <div class="remind-body">${texte}</div>
-    </div>`;
-}
-
-/* ==========================================================
-   NAVIGATION
-   ========================================================== */
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function buildMenu() {
-    const grid = document.getElementById('menuGrid');
-    grid.innerHTML = '';
-    LEVELS.forEach(lv => {
-        const el = document.createElement('div');
-        el.className = 'mc';
-        el.innerHTML = `
-            ${lv.badge ? `<div class="mc-badge">${lv.badge}</div>` : ''}
-            <div class="mc-icon">${lv.icon}</div>
-            <div class="mc-t">${lv.title}</div>
-            <div class="mc-d">${lv.desc}</div>
-        `;
-        el.addEventListener('click', () => startLevel(lv.id));
-        grid.appendChild(el);
-    });
-}
-
-document.getElementById('btnMenu').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnMenu2').addEventListener('click', () => showScreen('screen-menu'));
-document.getElementById('btnRetry').addEventListener('click', () => startLevel(state.levelId));
-
-buildMenu();
-
-function renderKatex(el) {
-    if (window.renderMathInElement) {
-        renderMathInElement(el || document.body, {
-            delimiters: [
-                { left: '\\(', right: '\\)', display: false },
-                { left: '\\[', right: '\\]', display: true },
-            ],
-            throwOnError: false
-        });
-    }
-}
-
-/* ==========================================================
-   MOTEUR GÉNÉRIQUE
-   ========================================================== */
-const GENERATORS = {};
-const RENDERERS  = {};
-const CHECKERS   = {};
-
-function startLevel(levelId) {
-    const lv = LEVELS.find(l => l.id === levelId);
-    state.levelId = levelId;
-    state.qIndex  = 0;
-    state.score   = 0;
-    state.total   = lv.n;
-    state.questions = [];
-    for (let i = 0; i < lv.n; i++) state.questions.push(GENERATORS[levelId]());
-    document.getElementById('exBadge').textContent = lv.title;
-    showScreen('screen-ex');
-    renderQuestion();
-}
-
-function renderQuestion() {
-    state.checked  = false;
-    state.attempts = 0;
-    document.getElementById('exScore').textContent = `Question ${state.qIndex + 1}/${state.total}`;
-    document.getElementById('pfill').style.width = (state.qIndex / state.total * 100) + '%';
-    const body = document.getElementById('exBody');
-    body.innerHTML = '';
-    const fb = document.getElementById('fb');
-    fb.className = 'fb'; fb.textContent = '';
-    document.getElementById('btnCheck').style.display = '';
-    document.getElementById('btnCheck').disabled = false;
-    document.getElementById('btnNext').style.display = 'none';
-    document.getElementById('btnSkip').style.display  = 'none';
-    RENDERERS[state.levelId](state.questions[state.qIndex], body);
-    renderKatex(body);
-}
-
-document.getElementById('btnCheck').addEventListener('click', () => {
-    if (state.checked) return;
-    const q = state.questions[state.qIndex];
-    const result = CHECKERS[state.levelId](q);
-    const fb      = document.getElementById('fb');
-    const btnCheck = document.getElementById('btnCheck');
-    const btnNext  = document.getElementById('btnNext');
-    const btnSkip  = document.getElementById('btnSkip');
-
-    if (result.ok) {
-        fb.className = 'fb ok';
-        fb.innerHTML = '✓ ' + (result.msg || 'Exact, bien joué !');
-        renderKatex(fb);
-        if (result.advanceOnly) {
-            setTimeout(() => { fb.className = 'fb'; fb.textContent = ''; }, 1800);
-            btnNext.style.display = 'none';
-            btnSkip.style.display = 'none';
-            return;
-        }
-        state.checked = true;
-        state.score++;
-        btnCheck.style.display = 'none';
-        btnSkip.style.display  = 'none';
-        btnNext.style.display  = '';
-    } else {
-        fb.className = 'fb bad';
-        fb.innerHTML = '✗ ' + (result.msg || "Ce n'est pas encore ça, réessaie.");
-        renderKatex(fb);
-        btnNext.style.display = 'none';
-        btnSkip.style.display = '';
-    }
-});
-
-document.getElementById('btnNext').addEventListener('click', () => {
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
-});
-
-document.getElementById('btnSkip').addEventListener('click', () => {
-    state.qIndex++;
-    if (state.qIndex >= state.total) showResults();
-    else renderQuestion();
-});
-
-document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    const exScreen = document.getElementById('screen-ex');
-    if (!exScreen.classList.contains('active')) return;
-    e.preventDefault();
-    const btnNext  = document.getElementById('btnNext');
-    const btnCheck = document.getElementById('btnCheck');
-    if (btnNext.style.display !== 'none' && btnNext.offsetParent) btnNext.click();
-    else if (btnCheck.style.display !== 'none' && !btnCheck.disabled) btnCheck.click();
-});
-
-function showResults() {
-    document.getElementById('pfill').style.width = '100%';
-    const pct = Math.round(state.score / state.total * 100);
-    const rc = document.getElementById('rc');
-    rc.className = 'rc ' + (pct >= 80 ? 'good' : pct >= 50 ? 'mid' : 'bad');
-    document.getElementById('rp').textContent = pct + '%';
-    let msg;
-    if (pct >= 80) msg = `Excellent ! ${state.score}/${state.total} bonnes réponses. Tu maîtrises ce thème.`;
-    else if (pct >= 50) msg = `${state.score}/${state.total} bonnes réponses. C'est en bonne voie, encore un peu d'entraînement !`;
-    else msg = `${state.score}/${state.total} bonnes réponses. Reprends la leçon et réessaie, tu vas progresser.`;
-    document.getElementById('rm').textContent = msg;
-    showScreen('screen-res');
-}
-
-/* ==========================================================
-   CALCULATRICE INTÉGRÉE
-   ========================================================== */
-function calcHTML(id) {
-    return `
-    <button class="calc-toggle" id="calc-toggle-${id}" onclick="toggleCalc('${id}')">🔢 Afficher la calculatrice</button>
-    <div class="calc-container" id="calc-${id}">
-        <div class="calc-wrap">
-            <div class="calc-display" id="calc-disp-${id}">
-                <div class="calc-expr" id="calc-expr-${id}"></div>
-                <div id="calc-val-${id}">0</div>
-            </div>
-            <div class="calc-grid">
-                <button class="calc-btn calc-clear" onclick="cCalc('${id}','C')">C</button>
-                <button class="calc-btn calc-back"  onclick="cCalc('${id}','⌫')">⌫</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','(')">( )</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','/')">÷</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','7')">7</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','8')">8</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','9')">9</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','×')">×</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','4')">4</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','5')">5</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','6')">6</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','-')">−</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','1')">1</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','2')">2</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}','3')">3</button>
-                <button class="calc-btn calc-op"    onclick="cCalc('${id}','+')">+</button>
-                <button class="calc-btn calc-num calc-zero" onclick="cCalc('${id}','0')">0</button>
-                <button class="calc-btn calc-num"   onclick="cCalc('${id}',',')">.</button>
-                <button class="calc-btn calc-eq"    onclick="cCalc('${id}','=')">＝</button>
-            </div>
-        </div>
-    </div>`;
-}
-
-const calcState = {};
-
-function toggleCalc(id) {
-    const c = document.getElementById('calc-' + id);
-    const btn = document.getElementById('calc-toggle-' + id);
-    const visible = c.classList.toggle('visible');
-    btn.textContent = visible ? '🔢 Masquer la calculatrice' : '🔢 Afficher la calculatrice';
-    if (!calcState[id]) calcState[id] = { expr: '', result: '0', fresh: true };
-}
-
-function cCalc(id, key) {
-    if (!calcState[id]) calcState[id] = { expr: '', result: '0', fresh: true };
-    const s = calcState[id];
-    const disp = document.getElementById('calc-val-' + id);
-    const exprEl = document.getElementById('calc-expr-' + id);
-
-    if (key === 'C') { s.expr = ''; s.result = '0'; s.fresh = true; }
-    else if (key === '⌫') {
-        if (s.fresh) { s.expr = ''; s.result = '0'; s.fresh = false; return; }
-        s.expr = s.expr.slice(0, -1);
-        if (!s.expr) { s.result = '0'; }
-    }
-    else if (key === '=') {
-        try {
-            let e = s.expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
-            const v = Function('"use strict"; return (' + e + ')')();
-            s.result = isFinite(v) ? String(Math.round(v * 100000) / 100000).replace('.', ',') : 'Erreur';
-            exprEl.textContent = s.expr + ' =';
-            s.expr = s.result.replace(',', '.');
-            s.fresh = true;
-        } catch { s.result = 'Erreur'; }
-    }
-    else if (['+', '-', '×', '÷'].includes(key)) {
-        if (s.fresh) { s.fresh = false; }
-        s.expr += key;
-        s.result = s.expr;
-    }
-    else if (key === '( )') {
-        const opens = (s.expr.match(/\(/g) || []).length;
-        const closes = (s.expr.match(/\)/g) || []).length;
-        s.expr += (opens > closes) ? ')' : '(';
-        s.result = s.expr;
-    }
-    else {
-        if (s.fresh) { s.expr = key; s.fresh = false; }
-        else s.expr += key;
-        s.result = s.expr;
-    }
-    disp.textContent = s.result;
-    if (!s.fresh) exprEl.textContent = s.expr;
-}
-
-function lockStep(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.classList.add('locked');
-    const tag = el.querySelector('.step-tag');
-    if (tag) tag.classList.add('locked-tag');
-    el.querySelectorAll('input').forEach(i => i.disabled = true);
-}
-
-/* ==========================================================
-   DONNÉES COMMUNES
-   ========================================================== */
-const CONTEXTES_TABLEAU = [
-    { theme: 'Test médical',        rowLabel: 'État de santé',  colLabel: 'Résultat du test',         row1: 'Malade',      row2: 'Non malade',       col1: 'Positif',   col2: 'Négatif'     },
-    { theme: 'Transport scolaire',  rowLabel: 'Filière',        colLabel: 'Moyen de transport',        row1: 'Générale',    row2: 'Technologique',    col1: 'Bus',       col2: 'Vélo'        },
-    { theme: 'Pratique sportive',   rowLabel: 'Genre',          colLabel: 'Pratique sportive',         row1: 'Filles',      row2: 'Garçons',          col1: 'Club',      col2: 'Loisir seul' },
-    { theme: 'Préférence musicale', rowLabel: 'Classe',         colLabel: 'Genre musical préféré',     row1: 'Seconde',     row2: 'Première',         col1: 'Pop',       col2: 'Rap'         },
-    { theme: 'Alimentation',        rowLabel: 'Régime',         colLabel: 'Activité physique',         row1: 'Végétarien',  row2: 'Omnivore',         col1: 'Régulière', col2: 'Rare'        },
-];
-
-function genTableau() {
-    const ctx = rndArr(CONTEXTES_TABLEAU);
-    const n1 = rnd(3, 8) * 10;
-    const n2 = rnd(3, 8) * 10;
-    const N  = n1 + n2;
-    const a  = rnd(Math.floor(n1 * 0.2), Math.floor(n1 * 0.8));
-    const b  = n1 - a;
-    const c  = rnd(Math.floor(n2 * 0.2), Math.floor(n2 * 0.8));
-    const d  = n2 - c;
-    return { ctx, a, b, c, d, n1, n2, N, col1T: a + c, col2T: b + d };
-}
-
-/* ==========================================================
-   NIVEAU 1 : PROBABILITÉ CONDITIONNELLE — TABLEAU
-   ========================================================== */
-GENERATORS.condTableau = function () {
-    const t = genTableau();
-    const modes = [
-        { num: t.a, denom: t.n1,    sachant: t.ctx.row1, event: t.ctx.col1 },
-        { num: t.b, denom: t.n1,    sachant: t.ctx.row1, event: t.ctx.col2 },
-        { num: t.c, denom: t.n2,    sachant: t.ctx.row2, event: t.ctx.col1 },
-        { num: t.d, denom: t.n2,    sachant: t.ctx.row2, event: t.ctx.col2 },
-        { num: t.a, denom: t.col1T, sachant: t.ctx.col1, event: t.ctx.row1 },
-        { num: t.c, denom: t.col1T, sachant: t.ctx.col1, event: t.ctx.row2 },
-    ];
-    const mode = rndArr(modes);
-    const answer = mode.num / mode.denom;
-    return { ...t, mode, answer };
+const CONFIG = {
+  file: '1ere_ch7_exerciseur1', qWord: 'Test',
+  okWords: ['Diagnostic exact !', 'Résultat fiable !', 'Analyse validée !', 'Bien raisonné !'],
+  koWords: ['Faux positif…', 'Résultat erroné…'], retryWord: 'Refais l\'analyse :',
+  corrTitle: 'Compte rendu médical', endTitles: ['À re-tester', 'Interne en formation', 'Bon praticien !', 'Chef de service !'],
+  star: '🧪', nextLabel: 'Test suivant →', endLabel: 'Compte rendu →',
+  home(modes, best) {
+    $('#modeList').innerHTML = modes.map((m, k) => `<button type="button" class="cassette" data-mode="${m.id}"><span class="win"><b>C</b><i></i><i class="${best[m.id] != null ? '' : 'f'}"></i></span><span><span class="nm">${m.title}</span><span class="ds">${m.sub}</span><span class="rk">${best[m.id] != null ? 'record ' + best[m.id] + '/' + m.n : m.n + ' tests'}</span></span><span class="well"></span></button>`).join('');
+  }
 };
+/* ================= Moteur commun (Mathenlarge) ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function paintTheme() { const d = document.documentElement.getAttribute('data-theme') === 'dark'; $('#themeBtn').textContent = d ? '☀️' : '🌙'; }
+$('#themeBtn').addEventListener('click', () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t); store('mathenlarge-theme', t); paintTheme();
+  if (typeof onThemeChange === 'function') onThemeChange();
+});
+paintTheme();
 
-RENDERERS.condTableau = function (q, box) {
-    box.innerHTML = `
-        ${reminderHTML(`\\(P_A(B) = \\dfrac{\\text{effectif de }A\\text{ et }B}{\\text{effectif de }A}\\) — on reste dans une seule ligne ou colonne.`)}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 ${q.ctx.theme}</span>
-            Tableau des effectifs dans un groupe de <strong>${q.N} personnes</strong> :
-        </div>
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th></th><th>${q.ctx.col1}</th><th>${q.ctx.col2}</th><th>Total</th></tr></thead>
-            <tbody>
-              <tr><th>${q.ctx.row1}</th><td class="given">${q.a}</td><td class="given">${q.b}</td><td class="total">${q.n1}</td></tr>
-              <tr><th>${q.ctx.row2}</th><td class="given">${q.c}</td><td class="given">${q.d}</td><td class="total">${q.n2}</td></tr>
-              <tr><th>Total</th><td class="total">${q.col1T}</td><td class="total">${q.col2T}</td><td class="total">${q.N}</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="q-prompt">
-            Calcule \\(P_{\\textbf{${q.mode.sachant}}}(\\textbf{${q.mode.event}})\\).<br>
-            <small style="color:var(--text-light);font-weight:400">Fraction, décimale ou pourcentage acceptés.</small>
-        </div>
-        <div class="answer-wrap">
-            <span class="answer-unit">\\(P_{${q.mode.sachant}}(${q.mode.event})\\) =</span>
-            <input type="text" class="answer-input narrow" id="ans" placeholder="ex : 3/8" inputmode="decimal">
-        </div>`;
-    setTimeout(() => document.getElementById('ans')?.focus(), 50);
-};
-
-CHECKERS.condTableau = function (q) {
-    const inp = document.getElementById('ans');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    const ok = v !== null && close(v, q.answer, 0.015);
-    inp.classList.add(ok ? 'ok' : 'err');
-    const frac = `\\dfrac{${q.mode.num}}{${q.mode.denom}}`;
-    if (ok) return { ok: true,  msg: `Exact ! \\(P_{${q.mode.sachant}}(${q.mode.event}) = ${frac} \\approx ${fmt(q.answer)}\\).` };
-    return  { ok: false, msg: `On reste dans la ligne/colonne « ${q.mode.sachant} » (effectif : ${q.mode.denom}). \\(P = ${frac} \\approx ${fmt(q.answer)}\\).` };
-};
-
-/* ==========================================================
-   NIVEAU 2 : ARBRE PONDÉRÉ — CALCUL DE CHEMINS
-   ========================================================== */
-const CONTEXTES_ARBRE = [
-    { theme: 'Contrôle qualité',    A: 'Chaîne A',       B: 'Chaîne B',           E1: 'Conforme',   E2: 'Défectueux' },
-    { theme: 'Dépistage médical',   A: 'Malade',         B: 'Non malade',         E1: 'Positif',    E2: 'Négatif'    },
-    { theme: 'Météo et transport',  A: 'Pluie',          B: 'Soleil',             E1: 'En retard',  E2: 'À l\'heure' },
-    { theme: 'Résultats scolaires', A: 'A travaillé',    B: 'N\'a pas travaillé', E1: 'Réussit',    E2: 'Échoue'     },
-    { theme: 'Tirage de cartes',    A: 'Rouge',          B: 'Noire',              E1: 'Figure',     E2: 'Non-figure' },
-];
-
-GENERATORS.condArbre = function () {
-    const ctx = rndArr(CONTEXTES_ARBRE);
-    const p1Choices = [0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75];
-    const p1 = rndArr(p1Choices);
-    const p2 = Math.round((1 - p1) * 100) / 100;
-    const condChoices = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
-    const pE1A = rndArr(condChoices);
-    const pE2A = Math.round((1 - pE1A) * 100) / 100;
-    const pE1B = rndArr(condChoices.filter(x => x !== pE1A));
-    const pE2B = Math.round((1 - pE1B) * 100) / 100;
-    const pathAE1 = Math.round(p1 * pE1A * 10000) / 10000;
-    const pathAE2 = Math.round(p1 * pE2A * 10000) / 10000;
-    const pathBE1 = Math.round(p2 * pE1B * 10000) / 10000;
-    const pathBE2 = Math.round(p2 * pE2B * 10000) / 10000;
-    const pTotalE1 = Math.round((pathAE1 + pathBE1) * 10000) / 10000;
-    const modes = [
-        { question: `P(${ctx.E1})`,   answer: pTotalE1,  explanation: `\\(${fmt(p1)} \\times ${fmt(pE1A)} + ${fmt(p2)} \\times ${fmt(pE1B)} = ${fmt(pTotalE1)}\\)` },
-        { question: `P(${ctx.A} \\text{ et } ${ctx.E1})`, answer: pathAE1,  explanation: `\\(${fmt(p1)} \\times ${fmt(pE1A)} = ${fmt(pathAE1)}\\)` },
-        { question: `P(${ctx.B} \\text{ et } ${ctx.E2})`, answer: pathBE2,  explanation: `\\(${fmt(p2)} \\times ${fmt(pE2B)} = ${fmt(pathBE2)}\\)` },
-        { question: `P(${ctx.E2})`,   answer: Math.round((pathAE2 + pathBE2) * 10000) / 10000, explanation: `\\(${fmt(p1)} \\times ${fmt(pE2A)} + ${fmt(p2)} \\times ${fmt(pE2B)} = ${fmt(Math.round((pathAE2+pathBE2)*10000)/10000)}\\)` },
-    ];
-    const mode = rndArr(modes);
-    return { ctx, p1, p2, pE1A, pE2A, pE1B, pE2B, pathAE1, pathAE2, pathBE1, pathBE2, pTotalE1, mode };
-};
-
-/* SVG de l'arbre — labels des nœuds intermédiaires décalés avec fond blanc */
-function buildArbreSVG(q) {
-    const W = 560, H = 320;
-    let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;height:auto;background:#f8fafc;border-radius:12px;border:1.5px solid #cbd5e1;display:block;margin:0 auto;">`;
-
-    const rx = 20, ry = H / 2;          // racine
-    const mx = 200, m1y = 90, m2y = 230; // nœuds intermédiaires
-    const ex = 430;                       // x des feuilles
-    const e11y = 48, e12y = 132, e21y = 190, e22y = 272;
-
-    /* ── Branches niveau 1 ── */
-    s += `<line x1="${rx}" y1="${ry}" x2="${mx}" y2="${m1y}" stroke="#0369a1" stroke-width="2.4"/>`;
-    s += `<line x1="${rx}" y1="${ry}" x2="${mx}" y2="${m2y}" stroke="#0369a1" stroke-width="2.4"/>`;
-
-    /* Proba sur branche 1 (avec fond) */
-    function probLabel(x, y, txt, color) {
-        s += `<rect x="${x-18}" y="${y-13}" width="36" height="16" rx="4" fill="white" fill-opacity="0.85"/>`;
-        s += `<text x="${x}" y="${y}" text-anchor="middle" font-size="12" fill="${color}" font-family="DM Sans,sans-serif" font-weight="700">${txt}</text>`;
-    }
-
-    probLabel((rx + mx)/2 - 4, (ry + m1y)/2 - 4, fmt(q.p1), '#0369a1');
-    probLabel((rx + mx)/2 - 4, (ry + m2y)/2 + 12, fmt(q.p2), '#0369a1');
-
-    /* Nœuds intermédiaires : cercle + étiquette DÉCALÉE à gauche du nœud */
-    function midNode(cx, cy, label) {
-        s += `<circle cx="${cx}" cy="${cy}" r="5" fill="#374151" stroke="#f8fafc" stroke-width="1.5"/>`;
-        // fond blanc puis texte, à gauche du nœud
-        const lx = cx - 8, ly = cy - 8;
-        s += `<rect x="${lx - 2}" y="${ly - 12}" width="${label.length * 7 + 8}" height="16" rx="4" fill="#dbeafe" fill-opacity="0.95"/>`;
-        s += `<text x="${lx + 2}" y="${ly}" font-size="12" fill="#1e40af" font-family="DM Sans,sans-serif" font-weight="700">${label}</text>`;
-    }
-    midNode(mx, m1y, q.ctx.A);
-    midNode(mx, m2y, q.ctx.B);
-
-    /* ── Branches niveau 2 ── */
-    const b2 = [
-        { x1: mx, y1: m1y, x2: ex, y2: e11y, prob: fmt(q.pE1A) },
-        { x1: mx, y1: m1y, x2: ex, y2: e12y, prob: fmt(q.pE2A) },
-        { x1: mx, y1: m2y, x2: ex, y2: e21y, prob: fmt(q.pE1B) },
-        { x1: mx, y1: m2y, x2: ex, y2: e22y, prob: fmt(q.pE2B) },
-    ];
-    b2.forEach(b => {
-        s += `<line x1="${b.x1}" y1="${b.y1}" x2="${b.x2}" y2="${b.y2}" stroke="#7c3aed" stroke-width="2.2"/>`;
-        probLabel((b.x1 + b.x2)/2, (b.y1 + b.y2)/2 - 5, b.prob, '#7c3aed');
-    });
-
-    /* ── Feuilles ── */
-    const leaves = [
-        { y: e11y, label: q.ctx.E1, prob: fmt(q.pathAE1), color: '#059669' },
-        { y: e12y, label: q.ctx.E2, prob: fmt(q.pathAE2), color: '#94a3b8' },
-        { y: e21y, label: q.ctx.E1, prob: fmt(q.pathBE1), color: '#059669' },
-        { y: e22y, label: q.ctx.E2, prob: fmt(q.pathBE2), color: '#94a3b8' },
-    ];
-    leaves.forEach(n => {
-        s += `<circle cx="${ex}" cy="${n.y}" r="4" fill="#374151" stroke="#f8fafc" stroke-width="1.5"/>`;
-        s += `<text x="${ex + 10}" y="${n.y + 4}" font-size="12" fill="#1e293b" font-family="DM Sans,sans-serif" font-weight="700">${n.label}</text>`;
-        s += `<text x="${ex + 10}" y="${n.y + 18}" font-size="11" fill="${n.color}" font-family="DM Sans,sans-serif" font-weight="600">P = ${n.prob}</text>`;
-    });
-
-    /* Nœud racine */
-    s += `<circle cx="${rx}" cy="${ry}" r="5" fill="#374151" stroke="#f8fafc" stroke-width="1.5"/>`;
-
-    s += `</svg>`;
+/* ---------- outils numériques ---------- */
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndNZ = (a, b) => { let v = 0; while (v === 0) v = rnd(a, b); return v; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const R = (x, d = 9) => { const p = Math.pow(10, d); return Math.round(x * p) / p; };
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function fmt(x) { return fmtd(x, 6); }
+function fmtd(x, d) {
+  d = (typeof d === 'number' && d >= 1) ? d : 6;
+  x = R(x, d); if (Object.is(x, -0)) x = 0;
+  let s = Math.abs(x).toFixed(d).replace(/0+$/, '').replace(/\.$/, '');
+  let [ip, dp] = s.split('.');
+  if (ip.length > 4) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  return (x < 0 ? '−' : '') + ip + (dp ? ',' + dp : '');
+}
+const P = x => (x < 0 ? '(' + fmt(x) + ')' : fmt(x));            // nombre négatif entre parenthèses
+function parseNum(str, pct) {
+  if (str == null) return null;
+  let s = String(str).trim().replace(/[\s\u202f\u00a0]/g, '').replace(/[−–]/g, '-').replace(/,/g, '.').replace(/÷/g, '/');
+  if (!s) return null;
+  let isPct = false;
+  if (pct && s.endsWith('%')) { isPct = true; s = s.slice(0, -1); }
+  s = s.replace(/^\((.*)\)$/, '$1');
+  let v;
+  const m = s.match(/^([-+]?\d+(?:\.\d+)?)\/([-+]?\d+(?:\.\d+)?)$/);
+  if (m) { const dd = parseFloat(m[2]); if (dd === 0) return null; v = parseFloat(m[1]) / dd; }
+  else if (/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) v = parseFloat(s);
+  else return null;
+  return isPct ? v / 100 : v;
+}
+const near = (a, b, eps) => a !== null && a !== undefined && Math.abs(a - b) <= (eps || 1e-9) + 1e-12;
+const F = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const I = (id, ph, cls) => `<input class="in ${cls || ''}" id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ph == null ? '?' : ph}" aria-label="${ph || 'réponse'}">`;
+const val = (id, pct) => { const e = document.getElementById(id); return e ? parseNum(e.value, pct) : null; };
+const raw = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+function mk(id, ok) { const e = document.getElementById(id); if (e) { e.classList.remove('ok', 'ko'); e.classList.add(ok ? 'ok' : 'ko'); } return ok; }
+function lockIn(root) { (root || $('#work')).querySelectorAll('input').forEach(i => i.disabled = true); }
+/* Groupes de choix : CH('g', [{v, h}]) */
+const CH = (g, opts, cls) => `<div class="chs ${cls || ''}" data-g="${g}">` + opts.map(o => `<button type="button" class="ch" data-v="${o.v}">${o.h}</button>`).join('') + `</div>`;
+function chosen(g) { const b = document.querySelector(`.chs[data-g="${g}"] .ch.sel`); return b ? b.dataset.v : null; }
+function markCh(g, good, picked) {
+  const box = document.querySelector(`.chs[data-g="${g}"]`); if (!box) return;
+  box.classList.add('locked');
+  box.querySelectorAll('.ch').forEach(b => { b.classList.remove('ok', 'ko'); if (b.dataset.v === String(good)) b.classList.add('ok'); else if (b.dataset.v === String(picked)) b.classList.add('ko'); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ch'); if (!b) return;
+  const box = b.closest('.chs'); if (!box || box.classList.contains('locked') || S.closed) return;
+  box.querySelectorAll('.ch').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  if (typeof box.onpick === 'function') box.onpick(b.dataset.v);
+});
+function onPick(g, fn) { const box = document.querySelector(`.chs[data-g="${g}"]`); if (box) box.onpick = fn; }
+/* Étapes : addStep(tag, html) ajoute un bloc ; doneStep() fige le précédent */
+function addStep(tag, html) {
+  const w = $('#work'); const prev = w.querySelector('.step:not(.done)');
+  if (prev) { prev.classList.add('done'); lockIn(prev); prev.querySelectorAll('.chs').forEach(c => c.classList.add('locked')); }
+  const d = document.createElement('div'); d.className = 'step'; d.innerHTML = `<div class="tag">${tag}</div>${html}`;
+  w.appendChild(d); return d;
+}
+const stepCount = () => $('#work').querySelectorAll('.step').length;
+/* ---------- repère SVG ---------- */
+function Plot(o) {
+  const L = o.padL ?? 40, Rr = o.padR ?? 14, T = o.padT ?? 14, B = o.padB ?? 30;
+  const p = Object.assign({}, o);
+  p.px = x => L + (x - o.xmin) / (o.xmax - o.xmin) * (o.W - L - Rr);
+  p.py = y => T + (o.ymax - y) / (o.ymax - o.ymin) * (o.H - T - B);
+  p.L = L; p.R = o.W - Rr; p.T = T; p.B = o.H - B;
+  p.grid = () => {
+    let s = '';
+    const gx = o.gx || 1, gy = o.gy || 1;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + gx)) s += `<line class="gl" x1="${p.px(x)}" y1="${p.T}" x2="${p.px(x)}" y2="${p.B}"/>`;
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + gy)) s += `<line class="gl" x1="${p.L}" y1="${p.py(y)}" x2="${p.R}" y2="${p.py(y)}"/>`;
+    const ay = (o.zero && o.ymin <= 0 && o.ymax >= 0) ? p.py(0) : p.B;
+    const ax = (o.zero && o.xmin <= 0 && o.xmax >= 0) ? p.px(0) : p.L;
+    s += `<line class="ax" x1="${p.L}" y1="${ay}" x2="${p.R + 6}" y2="${ay}"/><path class="ax" d="M${p.R + 6} ${ay} l-7 -4 m7 4 l-7 4" fill="none"/>`;
+    s += `<line class="ax" x1="${ax}" y1="${p.B}" x2="${ax}" y2="${p.T - 6}"/><path class="ax" d="M${ax} ${p.T - 6} l-4 7 m4 -7 l4 7" fill="none"/>`;
+    const tx = o.tx || gx, ty = o.ty || gy;
+    for (let x = o.xmin; x <= o.xmax + 1e-9; x = R(x + tx)) { if (o.zero && x === 0 && o.ymin < 0) continue; s += `<text class="tk" x="${p.px(x)}" y="${ay + 16}" text-anchor="middle">${fmt(x)}</text>`; }
+    for (let y = o.ymin; y <= o.ymax + 1e-9; y = R(y + ty)) { if (o.zero && y === 0 && o.xmin < 0) continue; s += `<text class="tk" x="${ax - 6}" y="${p.py(y) + 4}" text-anchor="end">${fmt(y)}</text>`; }
+    if (o.zero && o.xmin < 0 && o.ymin < 0) s += `<text class="tk" x="${ax - 6}" y="${ay + 15}" text-anchor="end">0</text>`;
+    if (o.xl) s += `<text class="axl" x="${p.R + 2}" y="${ay - 7}" text-anchor="end">${o.xl}</text>`;
+    if (o.yl) s += `<text class="axl" x="${ax + 7}" y="${p.T + 4}">${o.yl}</text>`;
     return s;
+  };
+  p.open = (cls, id) => `<svg class="plot ${cls || ''}" ${id ? `id="${id}"` : ''} viewBox="0 0 ${o.W} ${o.H}" width="${o.W}" height="${o.H}" role="img" aria-label="graphique">`;
+  return p;
 }
-
-RENDERERS.condArbre = function (q, box) {
-    box.innerHTML = `
-        ${reminderHTML(`Le long d'un chemin on <strong>multiplie</strong> les probabilités.
-        Pour plusieurs chemins menant au même résultat, on <strong>additionne</strong>.`)}
-        <div class="ctx-card"><span class="ctx-label">📝 ${q.ctx.theme}</span>Utilise l'arbre pondéré ci-dessous.</div>
-        <div class="tree-wrap">${buildArbreSVG(q)}</div>
-        <div class="q-prompt">Calcule \\(${q.mode.question}\\).<br>
-        <small style="color:var(--text-light);font-weight:400">Fraction, décimale ou pourcentage acceptés.</small></div>
-        <div class="answer-wrap">
-            <input type="text" class="answer-input" id="ans" placeholder="ex : 3/20" inputmode="decimal">
-        </div>
-        ${calcHTML('arbre')}`;
-    setTimeout(() => document.getElementById('ans')?.focus(), 50);
-};
-
-CHECKERS.condArbre = function (q) {
-    const inp = document.getElementById('ans');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    const ok = v !== null && close(v, q.mode.answer, 0.002);
-    inp.classList.add(ok ? 'ok' : 'err');
-    if (ok) return { ok: true,  msg: `Exact ! ${q.mode.explanation}` };
-    return  { ok: false, msg: `Utilise l'arbre : ${q.mode.explanation} = \\(${fmt(q.mode.answer, 4)}\\).` };
-};
-
-/* ==========================================================
-   NIVEAU 3 : IDENTIFIER LA BONNE PROBABILITÉ
-   ========================================================== */
-GENERATORS.identifier = function () {
-    const t = genTableau();
-    const pA  = t.n1 / t.N;
-    const pAB = t.a  / t.n1;
-    const pBA = t.a  / t.col1T;
-    const A = t.ctx.row1, B = t.ctx.col1;
-    const scenarios = [
-        {
-            enonce: `Dans ce groupe, on choisit une personne au hasard. Quelle probabilité cherche-t-on si on veut savoir si c'est un(e) <strong>${A}</strong> ?`,
-            correct: `P(${A})`,
-            distracteurs: [`P_{${A}}(${B})`, `P_{${B}}(${A})`],
-            explication: `On ne sait rien sur la personne : c'est la probabilité simple \\(P(${A}) = \\dfrac{${t.n1}}{${t.N}} \\approx ${fmt(pA)}\\).`
-        },
-        {
-            enonce: `On sait que la personne choisie est <strong>${A}</strong>. Quelle est la probabilité qu'elle utilise <strong>${B}</strong> ?`,
-            correct: `P_{${A}}(${B})`,
-            distracteurs: [`P(${B})`, `P_{${B}}(${A})`],
-            explication: `On est « sachant ${A} » : c'est \\(P_{${A}}(${B}) = \\dfrac{${t.a}}{${t.n1}} \\approx ${fmt(pAB)}\\).`
-        },
-        {
-            enonce: `On sait que la personne choisie utilise <strong>${B}</strong>. Quelle est la probabilité qu'elle soit <strong>${A}</strong> ?`,
-            correct: `P_{${B}}(${A})`,
-            distracteurs: [`P(${A})`, `P_{${A}}(${B})`],
-            explication: `On est « sachant ${B} » : c'est \\(P_{${B}}(${A}) = \\dfrac{${t.a}}{${t.col1T}} \\approx ${fmt(pBA)}\\).`
-        },
-    ];
-    const sc = rndArr(scenarios);
-    const allOptions = [sc.correct, ...sc.distracteurs].sort(() => Math.random() - 0.5);
-    return { t, A, B, sc, allOptions };
-};
-
-RENDERERS.identifier = function (q, box) {
-    const { t, sc, allOptions } = q;
-    const optButtons = allOptions.map(o =>
-        `<button class="choice-btn" data-val="${o}">\\(${o}\\)</button>`
-    ).join('');
-    box.innerHTML = `
-        ${reminderHTML(`\\(P(A)\\) = probabilité simple &nbsp;|&nbsp; \\(P_A(B)\\) = prob. de \\(B\\) <em>sachant</em> \\(A\\) (on connaît déjà \\(A\\))`)}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 ${t.ctx.theme}</span>
-            <div class="tbl-wrap" style="margin-top:8px;">
-              <table class="tbl">
-                <thead><tr><th></th><th>${t.ctx.col1}</th><th>${t.ctx.col2}</th><th>Total</th></tr></thead>
-                <tbody>
-                  <tr><th>${t.ctx.row1}</th><td class="given">${t.a}</td><td class="given">${t.b}</td><td class="total">${t.n1}</td></tr>
-                  <tr><th>${t.ctx.row2}</th><td class="given">${t.c}</td><td class="given">${t.d}</td><td class="total">${t.n2}</td></tr>
-                  <tr><th>Total</th><td class="total">${t.col1T}</td><td class="total">${t.col2T}</td><td class="total">${t.N}</td></tr>
-                </tbody>
-              </table>
-            </div>
-        </div>
-        <div class="q-prompt">${sc.enonce}<br>Quelle est la <strong>bonne notation</strong> ?</div>
-        <div class="choice-grid" id="choiceId">${optButtons}</div>`;
-    box._choice = null;
-    box.querySelectorAll('.choice-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            box.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-            btn.classList.add('chosen');
-            box._choice = btn.dataset.val;
-        });
-    });
-    renderKatex(box);
-};
-
-CHECKERS.identifier = function (q) {
-    const box = document.getElementById('exBody');
-    if (!box._choice) return { ok: false, msg: 'Choisis une notation !' };
-    const ok = box._choice === q.sc.correct;
-    box.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err', 'chosen');
-        if (b.dataset.val === q.sc.correct) b.classList.add('ok');
-        else if (b.dataset.val === box._choice && !ok) b.classList.add('err');
-    });
-    if (ok) return { ok: true,  msg: `Exact ! ${q.sc.explication}` };
-    return  { ok: false, msg: `Ce n'est pas ça. ${q.sc.explication}` };
-};
-
-/* ==========================================================
-   NIVEAU 4 : INDÉPENDANCE DE DEUX ÉVÉNEMENTS
-   ========================================================== */
-GENERATORS.independance = function () {
-    const t = genTableau();
-    const A = t.ctx.row1, B = t.ctx.col1;
-    const pB  = t.col1T / t.N;
-    const pAB = t.a / t.n1;          // P_A(B)
-    const independent = close(pB, pAB, 0.02);
-    const pA     = t.n1 / t.N;       // P(A)
-    const pInter = t.a / t.N;        // P(A ∩ B)
-    const pProd  = Math.round(pA * pB * 10000) / 10000; // P(A) × P(B)
-    const mode = rndArr(['conditionnel', 'intersection']);
-    return { t, A, B, pB, pAB, independent, pA, pInter, pProd, mode };
-};
-
-RENDERERS.independance = function (q, box) {
-    const tableHTML = `
-        <div class="ctx-card">
-            <span class="ctx-label">📝 ${q.t.ctx.theme}</span>
-            <div class="tbl-wrap" style="margin-top:8px;">
-              <table class="tbl">
-                <thead><tr><th></th><th>${q.t.ctx.col1}</th><th>${q.t.ctx.col2}</th><th>Total</th></tr></thead>
-                <tbody>
-                  <tr><th>${q.t.ctx.row1}</th><td class="given">${q.t.a}</td><td class="given">${q.t.b}</td><td class="total">${q.t.n1}</td></tr>
-                  <tr><th>${q.t.ctx.row2}</th><td class="given">${q.t.c}</td><td class="given">${q.t.d}</td><td class="total">${q.t.n2}</td></tr>
-                  <tr><th>Total</th><td class="total">${q.t.col1T}</td><td class="total">${q.t.col2T}</td><td class="total">${q.t.N}</td></tr>
-                </tbody>
-              </table>
-            </div>
-        </div>`;
-
-    if (q.mode === 'intersection') {
-        box.innerHTML = `
-            ${reminderHTML(`\\(A\\) et \\(B\\) sont <strong>indépendants</strong> si et seulement si \\(P(A \\cap B) = P(A) \\times P(B)\\).`)}
-            ${tableHTML}
-            <div class="step-block active" id="step0">
-                <div class="step-tag">Étape 1 · Calcule \\(P(${q.A})\\), \\(P(${q.B})\\) et \\(P(${q.A} \\cap ${q.B})\\)</div>
-                <p style="text-align:center;font-size:0.84em;color:var(--text-light);margin-bottom:10px;">Fraction, décimale ou pourcentage acceptés.</p>
-                <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:12px 0;">
-                    <div class="answer-wrap" style="margin:0;">
-                        <span class="answer-unit">\\(P(${q.A})\\) =</span>
-                        <input type="text" class="answer-input narrow" id="ansPA" placeholder="ex : 3/8" inputmode="decimal">
-                    </div>
-                    <div class="answer-wrap" style="margin:0;">
-                        <span class="answer-unit">\\(P(${q.B})\\) =</span>
-                        <input type="text" class="answer-input narrow" id="ansPB" placeholder="ex : 2/5" inputmode="decimal">
-                    </div>
-                    <div class="answer-wrap" style="margin:0;">
-                        <span class="answer-unit">\\(P(${q.A} \\cap ${q.B})\\) =</span>
-                        <input type="text" class="answer-input narrow" id="ansPInter" placeholder="ex : 1/4" inputmode="decimal">
-                    </div>
-                </div>
-            </div>`;
-        setTimeout(() => document.getElementById('ansPA')?.focus(), 50);
-        return;
-    }
-
-    box.innerHTML = `
-        ${reminderHTML(`\\(A\\) et \\(B\\) sont <strong>indépendants</strong> si et seulement si \\(P_A(B) = P(B)\\).`)}
-        ${tableHTML}
-        <div class="step-block active" id="step0">
-            <div class="step-tag">Étape 1 · Calcule \\(P(${q.B})\\) et \\(P_{${q.A}}(${q.B})\\)</div>
-            <p style="text-align:center;font-size:0.84em;color:var(--text-light);margin-bottom:10px;">Fraction, décimale ou pourcentage acceptés.</p>
-            <div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:12px 0;">
-                <div class="answer-wrap" style="margin:0;">
-                    <span class="answer-unit">\\(P(${q.B})\\) =</span>
-                    <input type="text" class="answer-input narrow" id="ansP" placeholder="ex : 3/8" inputmode="decimal">
-                </div>
-                <div class="answer-wrap" style="margin:0;">
-                    <span class="answer-unit">\\(P_{${q.A}}(${q.B})\\) =</span>
-                    <input type="text" class="answer-input narrow" id="ansPAB" placeholder="ex : 1/4" inputmode="decimal">
-                </div>
-            </div>
-        </div>`;
-    setTimeout(() => document.getElementById('ansP')?.focus(), 50);
-};
-
-CHECKERS.independance = function (q) {
-    const box = document.getElementById('exBody');
-    const stepsDone = box.querySelectorAll('.step-block.locked').length;
-
-    if (q.mode === 'intersection') return CHECK_INDEP_INTERSECTION(q, box, stepsDone);
-    return CHECK_INDEP_CONDITIONNEL(q, box, stepsDone);
-};
-
-function CHECK_INDEP_CONDITIONNEL(q, box, stepsDone) {
-    if (stepsDone === 0) {
-        const inpP   = document.getElementById('ansP');
-        const inpPAB = document.getElementById('ansPAB');
-        const vP   = normNum(inpP.value);
-        const vPAB = normNum(inpPAB.value);
-        inpP.classList.remove('ok', 'err');
-        inpPAB.classList.remove('ok', 'err');
-        const okP   = vP   !== null && close(vP,   q.pB,  0.015);
-        const okPAB = vPAB !== null && close(vPAB, q.pAB, 0.015);
-        inpP.classList.add(okP   ? 'ok' : 'err');
-        inpPAB.classList.add(okPAB ? 'ok' : 'err');
-
-        if (okP && okPAB) {
-            lockStep('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.appendChild(hr);
-            const div = document.createElement('div');
-            div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Conclure sur l'indépendance</div>
-                <div class="q-prompt" style="font-size:0.97em;">\\(P(${q.B}) \\approx ${fmt(q.pB)}\\) et \\(P_{${q.A}}(${q.B}) \\approx ${fmt(q.pAB)}\\).<br>Les événements « ${q.A} » et « ${q.B} » sont-ils indépendants ?</div>
-                <div class="choice-grid">
-                    <button class="choice-btn" data-val="oui">✅ Oui, indépendants</button>
-                    <button class="choice-btn" data-val="non">❌ Non, liés</button>
-                </div>`;
-            box.appendChild(div);
-            div._choice = null;
-            div.querySelectorAll('.choice-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    div.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-                    btn.classList.add('chosen');
-                    div._choice = btn.dataset.val;
-                });
-            });
-            renderKatex(div);
-            return { ok: true, advanceOnly: true, msg: `\\(P(${q.B}) = \\dfrac{${q.t.col1T}}{${q.t.N}} \\approx ${fmt(q.pB)}\\) et \\(P_{${q.A}}(${q.B}) = \\dfrac{${q.t.a}}{${q.t.n1}} \\approx ${fmt(q.pAB)}\\). Maintenant conclus !` };
-        }
-        let msg = '';
-        if (!okP)   msg += `\\(P(${q.B}) = \\dfrac{${q.t.col1T}}{${q.t.N}} \\approx ${fmt(q.pB)}\\). `;
-        if (!okPAB) msg += `\\(P_{${q.A}}(${q.B}) = \\dfrac{${q.t.a}}{${q.t.n1}} \\approx ${fmt(q.pAB)}\\).`;
-        return { ok: false, msg };
-    }
-
-    const step1 = document.getElementById('step1');
-    if (!step1 || !step1._choice) return { ok: false, msg: 'Choisis « Oui » ou « Non ».' };
-    const userSaysIndep = step1._choice === 'oui';
-    const ok = userSaysIndep === q.independent;
-    step1.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err', 'chosen');
-        const isCorrect = (b.dataset.val === 'oui') === q.independent;
-        if (isCorrect) b.classList.add('ok');
-        else if (b.dataset.val === step1._choice && !ok) b.classList.add('err');
-    });
-    if (q.independent) {
-        return { ok, msg: ok
-            ? `Exact ! \\(P_{${q.A}}(${q.B}) \\approx P(${q.B})\\) : connaître « ${q.A} » ne change pas la probabilité de « ${q.B} » → indépendants.`
-            : `Si ! Les deux valeurs sont très proches (\\(${fmt(q.pB)} \\approx ${fmt(q.pAB)}\\)) → indépendants.` };
-    } else {
-        return { ok, msg: ok
-            ? `Exact ! \\(${fmt(q.pAB)} \\neq ${fmt(q.pB)}\\) : connaître « ${q.A} » modifie la probabilité → pas indépendants.`
-            : `Non ! \\(${fmt(q.pAB)} \\neq ${fmt(q.pB)}\\) : les deux valeurs diffèrent → les événements ne sont <strong>pas</strong> indépendants.` };
-    }
+/* ---------- déroulement ---------- */
+const S = { mode: null, qs: [], i: 0, res: [], errs: 0, closed: false };
+const BEST_KEY = 'mel-ex-' + CONFIG.file;
+function bests() { try { return JSON.parse(load(BEST_KEY) || '{}'); } catch (e) { return {}; } }
+function show(id) { ['home', 'play', 'end'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); $('#backBtn').classList.toggle('hidden', id === 'home'); }
+function buildHome() { CONFIG.home(MODES, bests()); }
+document.addEventListener('click', e => { const t = e.target.closest('[data-mode]'); if (t) start(t.dataset.mode); });
+function start(id) {
+  const m = MODES.find(x => x.id === id); if (!m) return;
+  S.mode = m; S.i = 0; S.res = [];
+  S.qs = m.genAll ? m.genAll(m.n) : Array.from({ length: m.n }, (_, k) => m.gen(k));
+  show('play'); renderQ();
 }
-
-function CHECK_INDEP_INTERSECTION(q, box, stepsDone) {
-    if (stepsDone === 0) {
-        const inpPA     = document.getElementById('ansPA');
-        const inpPB     = document.getElementById('ansPB');
-        const inpPInter = document.getElementById('ansPInter');
-        const vPA     = normNum(inpPA.value);
-        const vPB     = normNum(inpPB.value);
-        const vPInter = normNum(inpPInter.value);
-        inpPA.classList.remove('ok', 'err');
-        inpPB.classList.remove('ok', 'err');
-        inpPInter.classList.remove('ok', 'err');
-        const okPA     = vPA     !== null && close(vPA,     q.pA,     0.015);
-        const okPB     = vPB     !== null && close(vPB,     q.pB,     0.015);
-        const okPInter = vPInter !== null && close(vPInter, q.pInter, 0.015);
-        inpPA.classList.add(okPA ? 'ok' : 'err');
-        inpPB.classList.add(okPB ? 'ok' : 'err');
-        inpPInter.classList.add(okPInter ? 'ok' : 'err');
-
-        if (okPA && okPB && okPInter) {
-            lockStep('step0');
-            const hr = document.createElement('hr'); hr.className = 'step-divider';
-            box.appendChild(hr);
-            const div = document.createElement('div');
-            div.className = 'step-block active'; div.id = 'step1';
-            div.innerHTML = `
-                <div class="step-tag">Étape 2 · Conclure sur l'indépendance</div>
-                <div class="q-prompt" style="font-size:0.97em;">\\(P(${q.A}) \\times P(${q.B}) \\approx ${fmt(q.pA)} \\times ${fmt(q.pB)} \\approx ${fmt(q.pProd)}\\) et \\(P(${q.A} \\cap ${q.B}) \\approx ${fmt(q.pInter)}\\).<br>Les événements « ${q.A} » et « ${q.B} » sont-ils indépendants ?</div>
-                <div class="choice-grid">
-                    <button class="choice-btn" data-val="oui">✅ Oui, indépendants</button>
-                    <button class="choice-btn" data-val="non">❌ Non, liés</button>
-                </div>`;
-            box.appendChild(div);
-            div._choice = null;
-            div.querySelectorAll('.choice-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    div.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('chosen'));
-                    btn.classList.add('chosen');
-                    div._choice = btn.dataset.val;
-                });
-            });
-            renderKatex(div);
-            return { ok: true, advanceOnly: true, msg: `\\(P(${q.A}) = \\dfrac{${q.t.n1}}{${q.t.N}} \\approx ${fmt(q.pA)}\\), \\(P(${q.B}) = \\dfrac{${q.t.col1T}}{${q.t.N}} \\approx ${fmt(q.pB)}\\) et \\(P(${q.A} \\cap ${q.B}) = \\dfrac{${q.t.a}}{${q.t.N}} \\approx ${fmt(q.pInter)}\\). Maintenant compare et conclus !` };
-        }
-        let msg = '';
-        if (!okPA)     msg += `\\(P(${q.A}) = \\dfrac{${q.t.n1}}{${q.t.N}} \\approx ${fmt(q.pA)}\\). `;
-        if (!okPB)     msg += `\\(P(${q.B}) = \\dfrac{${q.t.col1T}}{${q.t.N}} \\approx ${fmt(q.pB)}\\). `;
-        if (!okPInter) msg += `\\(P(${q.A} \\cap ${q.B}) = \\dfrac{${q.t.a}}{${q.t.N}} \\approx ${fmt(q.pInter)}\\).`;
-        return { ok: false, msg };
-    }
-
-    const step1 = document.getElementById('step1');
-    if (!step1 || !step1._choice) return { ok: false, msg: 'Choisis « Oui » ou « Non ».' };
-    const userSaysIndep = step1._choice === 'oui';
-    const ok = userSaysIndep === q.independent;
-    step1.querySelectorAll('.choice-btn').forEach(b => {
-        b.classList.remove('ok', 'err', 'chosen');
-        const isCorrect = (b.dataset.val === 'oui') === q.independent;
-        if (isCorrect) b.classList.add('ok');
-        else if (b.dataset.val === step1._choice && !ok) b.classList.add('err');
-    });
-    if (q.independent) {
-        return { ok, msg: ok
-            ? `Exact ! \\(P(${q.A}) \\times P(${q.B}) \\approx P(${q.A} \\cap ${q.B})\\) (\\(${fmt(q.pProd)} \\approx ${fmt(q.pInter)}\\)) → indépendants.`
-            : `Si ! \\(P(${q.A}) \\times P(${q.B}) \\approx ${fmt(q.pProd)}\\), très proche de \\(P(${q.A} \\cap ${q.B}) \\approx ${fmt(q.pInter)}\\) → indépendants.` };
-    } else {
-        return { ok, msg: ok
-            ? `Exact ! \\(P(${q.A}) \\times P(${q.B}) \\approx ${fmt(q.pProd)} \\neq P(${q.A} \\cap ${q.B}) \\approx ${fmt(q.pInter)}\\) → pas indépendants.`
-            : `Non ! \\(P(${q.A}) \\times P(${q.B}) \\approx ${fmt(q.pProd)}\\) alors que \\(P(${q.A} \\cap ${q.B}) \\approx ${fmt(q.pInter)}\\) : les deux valeurs diffèrent → les événements ne sont <strong>pas</strong> indépendants.` };
-    }
+function segs() {
+  $('#segs').innerHTML = S.qs.map((_, k) => `<span class="seg ${S.res[k] ? S.res[k].kind : (k === S.i ? 'cur' : '')}"></span>`).join('');
 }
+function renderQ() {
+  S.errs = 0; S.closed = false;
+  const q = S.qs[S.i];
+  $('#qnum').textContent = `${CONFIG.qWord} ${S.i + 1} / ${S.qs.length}`;
+  $('#qmode').textContent = S.mode.title;
+  segs();
+  $('#work').innerHTML = ''; $('#fb').innerHTML = '';
+  $('#goBtn').classList.remove('hidden'); $('#nextBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden');
+  S.mode.render(q, $('#work'));
+  focusFirst();
+}
+function focusFirst() {
+  if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return;
+  const i = $('#work').querySelector('input:not(:disabled)'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 30);
+}
+function fb(kind, html) {
+  const title = { ok: '', ko: '', step: '', info: '', corr: CONFIG.corrTitle || 'Correction' }[kind];
+  $('#fb').innerHTML = `<div class="fbx ${kind}">${title ? `<b class="t">${title}</b>` : ''}${html}</div>`;
+}
+function closeQ(kind) {
+  S.closed = true;
+  const q = S.qs[S.i];
+  S.res[S.i] = { kind, label: q._label || '', mode: S.mode.title };
+  lockIn(); $$('#work .chs').forEach(c => c.classList.add('locked'));
+  $('#goBtn').classList.add('hidden'); $('#corrBtn').classList.add('hidden'); $('#nextBtn').classList.remove('hidden');
+  $('#nextBtn').textContent = S.i + 1 < S.qs.length ? (CONFIG.nextLabel || 'Suivant →') : (CONFIG.endLabel || 'Voir le bilan →');
+  segs();
+  if (!(window.matchMedia && matchMedia('(pointer:coarse)').matches)) setTimeout(() => $('#nextBtn').focus({ preventScroll: true }), 30);
+}
+function validate() {
+  if (S.closed) return;
+  const q = S.qs[S.i];
+  const r = S.mode.check(q, $('#work'));
+  if (!r) return;
+  if (r.s === 'wait') { fb('info', r.msg); return; }
+  if (r.s === 'step') { fb('step', '✓ ' + r.msg); if (typeof r.after === 'function') r.after(); focusFirst(); return; }
+  if (r.s === 'ok') {
+    closeQ(S.errs ? 'okAfter' : 'ok');
+    fb('ok', `<b class="t">${pick(CONFIG.okWords)}</b>${r.msg || ''}`);
+    if (typeof r.after === 'function') r.after();
+    if (!REDUCE) { const c = $('#card'); c.classList.remove('win'); void c.offsetWidth; c.classList.add('win'); }
+    return;
+  }
+  if (r.s === 'fail') { closeQ('fail'); fb('ko', `<b class="t">${pick(CONFIG.koWords)}</b>${r.msg || ''}`); if (typeof r.after === 'function') r.after(); return; }
+  S.errs++;
+  fb('ko', `<b class="t">${CONFIG.retryWord || 'Pas encore…'}</b>${r.msg || ''}`);
+  if (S.mode.corr) $('#corrBtn').classList.remove('hidden');
+  focusFirst();
+}
+$('#goBtn').addEventListener('click', validate);
+$('#corrBtn').addEventListener('click', () => {
+  if (S.closed) return; const q = S.qs[S.i];
+  closeQ('seen'); fb('corr', `<div class="corrbox">${S.mode.corr(q)}</div><div class="note">Pas de point pour cette question.</div>`);
+});
+$('#nextBtn').addEventListener('click', () => { S.i++; if (S.i >= S.qs.length) endScreen(); else renderQ(); });
+$('#backBtn').addEventListener('click', () => { buildHome(); show('home'); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || $('#play').classList.contains('hidden') || !$('#modal').classList.contains('hidden')) return;
+  if (e.target && e.target.tagName === 'BUTTON' && !e.target.closest('#play .actions')) return;
+  e.preventDefault();
+  if (!$('#nextBtn').classList.contains('hidden')) $('#nextBtn').click(); else validate();
+});
+function endScreen() {
+  const n = S.qs.length;
+  const pts = S.res.filter(r => r.kind === 'ok' || r.kind === 'okAfter').length;
+  const first = S.res.filter(r => r.kind === 'ok').length;
+  const pct = pts / n;
+  const st = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0;
+  $('#stars').innerHTML = [0, 1, 2].map(k => `<span class="${k < st ? 'on' : ''}">${CONFIG.star || '⭐'}</span>`).join('');
+  $('#endTitle').textContent = CONFIG.endTitles[st];
+  $('#endScore').textContent = `${pts} / ${n}`;
+  $('#endMsg').innerHTML = `${S.mode.title} · ${first} réussie${first > 1 ? 's' : ''} du premier coup.`;
+  const bad = S.res.map((r, k) => ({ r, k })).filter(o => o.r.kind !== 'ok');
+  const word = { okAfter: 'réussie après erreur', fail: 'ratée', seen: 'correction vue' };
+  $('#recap').innerHTML = bad.length ? bad.map(o => `<li><span class="k">${CONFIG.qWord} ${o.k + 1}</span><span>${word[o.r.kind]}${o.r.label ? ' — ' + o.r.label : ''}</span></li>`).join('') : `<li><span class="k">✓</span><span>${CONFIG.perfect || 'Tout juste du premier coup !'}</span></li>`;
+  const b = bests(); if (!(b[S.mode.id] >= pts)) { b[S.mode.id] = pts; store(BEST_KEY, JSON.stringify(b)); }
+  show('end');
+}
+$('#againBtn').addEventListener('click', () => start(S.mode.id));
+$('#homeBtn2').addEventListener('click', () => { buildHome(); show('home'); });
+/* rappel de cours */
+function openModal() { $('#modal').classList.remove('hidden'); $('#modal .close').focus(); }
+function closeModal() { $('#modal').classList.add('hidden'); }
+$('#coursBtn').addEventListener('click', openModal);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('.close')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
-/* ==========================================================
-   NIVEAU 5 : RÉPÉTITION D'ÉPREUVES INDÉPENDANTES
-   ========================================================== */
-const CONTEXTES_REP = [
-    { theme: 'Tirs au but',           succes: 'réussit',      echec: 'rate',    unite: 'tir'       },
-    { theme: 'Lancers de pièce',       succes: 'Pile',         echec: 'Face',    unite: 'lancer'    },
-    { theme: 'Parties de jeu vidéo',   succes: 'gagne',        echec: 'perd',    unite: 'partie'    },
-    { theme: 'Tentatives de connexion',succes: 'réussit',      echec: 'échoue',  unite: 'tentative' },
-    { theme: 'Lancers de dé (≥ 5)',    succes: 'obtient ≥ 5',  echec: 'obtient < 5', unite: 'lancer' },
+const Pn = (ev, given) => given ? `<i>P</i><sub>${given}</sub>(${ev})` : `<i>P</i>(${ev})`;
+const pct = '<p class="note" style="text-align:center">Fraction, décimale ou pourcentage acceptés.</p>';
+const d3 = x => fmtd(x, 3);
+const approx = x => Number.isInteger(R(x * 1000)) ? '= ' + d3(x) : '≈ ' + d3(x);
+const CTX_T = [
+  { th: 'Test de dépistage', r1: 'Malade', r2: 'Non malade', c1: 'Positif', c2: 'Négatif' },
+  { th: 'Vaccination et grippe', r1: 'Vacciné', r2: 'Non vacciné', c1: 'Grippe', c2: 'Pas de grippe' },
+  { th: 'Sport et blessure', r1: 'Sportif', r2: 'Non sportif', c1: 'Blessé', c2: 'Non blessé' },
+  { th: 'Sommeil et fatigue', r1: 'Dort 8 h', r2: 'Dort moins', c1: 'Fatigué', c2: 'En forme' },
+  { th: 'Masque et rhume', r1: 'Masque', r2: 'Sans masque', c1: 'Rhume', c2: 'Pas de rhume' }
+];
+function genT(indep) {
+  const c = pick(CTX_T);
+  for (;;) {
+    const n1 = rnd(3, 8) * 10, n2 = rnd(3, 8) * 10; let a, cc;
+    if (indep === true) { const r = rnd(2, 8) / 10; a = R(r * n1); cc = R(r * n2); }
+    else { a = rnd(Math.floor(n1 * .2), Math.floor(n1 * .8)); cc = rnd(Math.floor(n2 * .2), Math.floor(n2 * .8)); if (indep === false && Math.abs(a / n1 - cc / n2) < 0.1) continue; }
+    return { c, a, b: n1 - a, cc, d: n2 - cc, n1, n2, N: n1 + n2, k1: a + cc, k2: n1 - a + n2 - cc };
+  }
+}
+function tableHTML(t, use, den) {
+  const cl = k => `${k === use ? 'use' : ''} ${(den || []).includes(k) ? 'den' : ''}`;
+  return `<div class="tw"><table class="t"><tr><th></th><th>${t.c.c1}</th><th>${t.c.c2}</th><th>Total</th></tr><tr><th>${t.c.r1}</th><td class="${cl('a')}">${t.a}</td><td class="${cl('b')}">${t.b}</td><td class="tot ${cl('n1')}">${t.n1}</td></tr><tr><th>${t.c.r2}</th><td class="${cl('cc')}">${t.cc}</td><td class="${cl('d')}">${t.d}</td><td class="tot ${cl('n2')}">${t.n2}</td></tr><tr><th>Total</th><td class="tot ${cl('k1')}">${t.k1}</td><td class="tot ${cl('k2')}">${t.k2}</td><td class="tot ${cl('N')}">${t.N}</td></tr></table></div>`;
+}
+const CTX_A = [
+  { th: 'Dépistage', A: 'Malade', B: 'Non malade', E1: 'Positif', E2: 'Négatif' },
+  { th: 'Deux laboratoires', A: 'Labo A', B: 'Labo B', E1: 'Conforme', E2: 'Défectueux' },
+  { th: 'Vaccination', A: 'Vacciné', B: 'Non vacciné', E1: 'Protégé', E2: 'Malade' },
+  { th: 'Allergie', A: 'Allergique', B: 'Non allergique', E1: 'Réaction', E2: 'Pas de réaction' },
+  { th: 'Saison', A: 'Hiver', B: 'Été', E1: 'Consulte', E2: 'Ne consulte pas' }
+];
+function treeSVG(q, sel, on, showP) {
+  const W = 560, H = 300, rx = 24, ry = 150, mx = 210, my = [78, 222], ex = 400, ey = [36, 120, 180, 264];
+  const lab = (x, y, t) => `<rect class="pr" x="${x - 22}" y="${y - 14}" width="44" height="20" rx="6"/><text class="prt" x="${x}" y="${y + 1}" text-anchor="middle">${t}</text>`;
+  const on1 = k => on && on.some(i => Math.floor(i / 2) === k), on2 = i => on && on.includes(i);
+  let s = `<svg class="tree ${sel === 'lock' ? 'locked' : ''}" id="tree" viewBox="0 0 ${W} ${H}" role="img" aria-label="Arbre pondéré">`;
+  [0, 1].forEach(k => { s += `<line class="br ${on1(k) ? 'on' : ''}" x1="${rx}" y1="${ry}" x2="${mx}" y2="${my[k]}"/>`; });
+  [0, 1, 2, 3].forEach(i => { s += `<line class="br ${on2(i) ? 'on' : ''}" x1="${mx}" y1="${my[i >> 1]}" x2="${ex}" y2="${ey[i]}"/>`; });
+  s += lab((rx + mx) / 2, (ry + my[0]) / 2 - 8, fmt(q.p1)) + lab((rx + mx) / 2, (ry + my[1]) / 2 + 16, fmt(q.p2));
+  const pc = [q.e1a, q.e2a, q.e1b, q.e2b];
+  [0, 1, 2, 3].forEach(i => { s += lab((mx + ex) / 2 + 8, (my[i >> 1] + ey[i]) / 2 + (i % 2 ? 12 : -4), fmt(pc[i])); });
+  s += `<circle class="nd" cx="${rx}" cy="${ry}" r="6"/>`;
+  [0, 1].forEach(k => { s += `<circle class="nd" cx="${mx}" cy="${my[k]}" r="6"/><text class="lbl" x="${mx - 10}" y="${my[k] + (k ? 26 : -14)}" text-anchor="middle">${[q.c.A, q.c.B][k]}</text>`; });
+  const lv = [q.c.E1, q.c.E2, q.c.E1, q.c.E2];
+  [0, 1, 2, 3].forEach(i => { s += `<g class="leaf ${(Array.isArray(sel) && sel.includes(i)) || (on && on.includes(i) && sel === 'lock') ? 'sel' : ''}" data-i="${i}"><rect x="${ex + 6}" y="${ey[i] - 17}" width="148" height="34" rx="10"/><text class="lbl" x="${ex + 16}" y="${ey[i] + 5}">${lv[i]}</text>${showP ? `<text class="pp" x="${ex + 146}" y="${ey[i] + 5}" text-anchor="end">${fmtd([q.pa1, q.pa2, q.pb1, q.pb2][i], 4)}</text>` : ''}</g>`; });
+  return s + '</svg>';
+}
+const CTX_R = [
+  { th: 'Prise de sang', s: 'l\'infirmier réussit la prise de sang du premier coup', u: 'patients' },
+  { th: 'Test rapide', s: 'le test rapide donne un résultat lisible', u: 'tests' },
+  { th: 'Rendez-vous', s: 'le patient se présente à son rendez-vous', u: 'rendez-vous' },
+  { th: 'Traitement', s: 'le traitement soulage le patient', u: 'patients' },
+  { th: 'Lancers de pièce', s: 'on obtient Pile', u: 'lancers' }
 ];
 
-GENERATORS.repetition = function () {
-    const ctx = rndArr(CONTEXTES_REP);
-    const pChoices = [0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8];
-    const p = rndArr(pChoices);
-    const q = Math.round((1 - p) * 100) / 100;
-    const n = rnd(2, 3);
-    const modes = [
-        {
-            enonce: `${n} épreuves indépendantes. Quelle est la probabilité d'obtenir <strong>${n} succès</strong> ?`,
-            answer: Math.round(Math.pow(p, n) * 10000) / 10000,
-            explication: `\\(${[...Array(n)].map(() => fmt(p)).join(' \\times ')} = ${fmt(Math.pow(p, n))}\\).`,
-        },
-        {
-            enonce: `${n} épreuves indépendantes. Quelle est la probabilité d'obtenir <strong>aucun succès</strong> ?`,
-            answer: Math.round(Math.pow(q, n) * 10000) / 10000,
-            explication: `On multiplie les probabilités d'échec : \\(${[...Array(n)].map(() => fmt(q)).join(' \\times ')} = ${fmt(Math.pow(q, n))}\\).`,
-        },
-        {
-            enonce: `${n} épreuves indépendantes. Quelle est la probabilité d'obtenir <strong>au moins un succès</strong> ?`,
-            answer: Math.round((1 - Math.pow(q, n)) * 10000) / 10000,
-            explication: `Événement contraire (aucun succès) : \\(${fmt(Math.pow(q, n))}\\). Donc : \\(1 - ${fmt(Math.pow(q, n))} = ${fmt(1 - Math.pow(q, n))}\\).`,
-        },
-    ];
-    if (n === 2) {
-        const pExact1 = Math.round(2 * p * q * 10000) / 10000;
-        modes.push({
-            enonce: `2 épreuves indépendantes. Quelle est la probabilité de réussir <strong>exactement 1 fois sur 2</strong> ?`,
-            answer: pExact1,
-            explication: `Deux chemins : Succès-Échec ou Échec-Succès. \\(${fmt(p)} \\times ${fmt(q)} + ${fmt(q)} \\times ${fmt(p)} = ${fmt(pExact1)}\\).`,
-        });
-    }
-    const mode = rndArr(modes);
-    return { ctx, p, q, n, mode };
-};
-
-RENDERERS.repetition = function (q, box) {
-    box.innerHTML = `
-        ${reminderHTML(`Épreuves indépendantes → on <strong>multiplie</strong> les probabilités.<br>
-        « Au moins un » → utiliser l'événement contraire : \\(1 - P(\\text{aucun})\\).`)}
-        <div class="ctx-card">
-            <span class="ctx-label">📝 ${q.ctx.theme}</span>
-            Probabilité de succès à chaque épreuve : \\(p = ${fmt(q.p)}\\). Probabilité d'échec : \\(1-p = ${fmt(q.q)}\\). Les épreuves sont <strong>indépendantes</strong>.
-        </div>
-        <div class="q-prompt">${q.mode.enonce}</div>
-        <div class="answer-wrap">
-            <input type="text" class="answer-input" id="ans" placeholder="ex : 0,09" inputmode="decimal">
-        </div>
-        <p style="text-align:center;font-size:0.84em;color:var(--text-light);margin-top:-8px;">Fraction, décimale ou pourcentage acceptés.</p>
-        ${calcHTML('rep')}`;
-    setTimeout(() => document.getElementById('ans')?.focus(), 50);
-};
-
-CHECKERS.repetition = function (q) {
-    const inp = document.getElementById('ans');
-    const v = normNum(inp.value);
-    inp.classList.remove('ok', 'err');
-    const ok = v !== null && close(v, q.mode.answer, 0.015);
-    inp.classList.add(ok ? 'ok' : 'err');
-    if (ok) return { ok: true,  msg: `Exact ! ${q.mode.explication}` };
-    return  { ok: false, msg: `${q.mode.explication} Résultat attendu : \\(${fmt(q.mode.answer)}\\).` };
-};
-
-/* ==========================================================
-   LANCEMENT
-   ========================================================== */
-document.addEventListener('DOMContentLoaded', () => {
-    renderKatex(document.body);
-});
+const MODES = [
+  {
+    id: 'condTableau', title: 'Probabilité sachant… (tableau)', sub: 'Calculer P<sub>A</sub>(B) dans un tableau croisé d\'effectifs.', n: 10,
+    gen() {
+      const t = genT(null), c = t.c;
+      const M = [{ n: 'a', d: 'n1', g: c.r1, e: c.c1 }, { n: 'b', d: 'n1', g: c.r1, e: c.c2 }, { n: 'cc', d: 'n2', g: c.r2, e: c.c1 }, { n: 'd', d: 'n2', g: c.r2, e: c.c2 }, { n: 'a', d: 'k1', g: c.c1, e: c.r1 }, { n: 'cc', d: 'k1', g: c.c1, e: c.r2 }];
+      const m = pick(M); return { t, m, ans: t[m.n] / t[m.d], _label: `P sachant ${m.g} (${m.e})` };
+    },
+    render(q, w) { w.innerHTML = `<div class="ctx"><b>${q.t.c.th}</b> — effectifs dans un groupe de ${q.t.N} personnes :</div><div id="ttab">${tableHTML(q.t)}</div><p class="prompt">Calcule ${Pn(q.m.e, q.m.g)}.</p>${pct}<div class="row"><span class="lab">${Pn(q.m.e, q.m.g)} =</span>${I('ct', 'ex : 3/8', 'w')}</div>`; },
+    check(q) {
+      const v = val('ct', true);
+      if (mk('ct', near(v, q.ans, 0.015))) return { s: 'ok', msg: `${Pn(q.m.e, q.m.g)} = ${F(q.t[q.m.n], q.t[q.m.d])} ${approx(q.ans)}.`, after: () => { $('#ttab').innerHTML = tableHTML(q.t, q.m.n, [q.m.d]); } };
+      const den = ['N', 'n1', 'n2', 'k1', 'k2'].find(k => k !== q.m.d && v != null && near(v, q.t[q.m.n] / q.t[k], 0.015));
+      return { s: 'no', msg: den === 'N' ? `Tu as divisé par l'effectif total : mais on sait déjà que la personne est « ${q.m.g} ». On reste dans sa ligne (ou sa colonne).` : den ? `Le dénominateur est l'effectif de « ${q.m.g} » (la condition, après « sachant »).` : `Numérateur : effectif de « ${q.m.g} » et « ${q.m.e} ». Dénominateur : effectif de « ${q.m.g} ».` };
+    },
+    corr(q) { $('#ttab').innerHTML = tableHTML(q.t, q.m.n, [q.m.d]); return `On reste dans « ${q.m.g} » (effectif ${q.t[q.m.d]}) : ${Pn(q.m.e, q.m.g)} = ${F(q.t[q.m.n], q.t[q.m.d])} ${approx(q.ans)}.`; }
+  },
+  {
+    id: 'condArbre', title: 'Arbre pondéré', sub: 'Choisir les chemins, multiplier puis additionner.', n: 10,
+    gen() {
+      const c = pick(CTX_A), p1 = pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75]), p2 = R(1 - p1);
+      const cs = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]; const e1a = pick(cs), e1b = pick(cs.filter(x => x !== e1a));
+      const q = { c, p1, p2, e1a, e2a: R(1 - e1a), e1b, e2b: R(1 - e1b) };
+      q.pa1 = R(p1 * q.e1a); q.pa2 = R(p1 * q.e2a); q.pb1 = R(p2 * q.e1b); q.pb2 = R(p2 * q.e2b);
+      const M = [{ txt: Pn(c.E1), leaves: [0, 2], ans: R(q.pa1 + q.pb1) }, { txt: `${Pn(c.A + ' et ' + c.E1)}`, leaves: [0], ans: q.pa1 }, { txt: `${Pn(c.B + ' et ' + c.E2)}`, leaves: [3], ans: q.pb2 }, { txt: Pn(c.E2), leaves: [1, 3], ans: R(q.pa2 + q.pb2) }];
+      q.m = pick(M); q._label = q.m.txt.replace(/<[^>]+>/g, ''); return q;
+    },
+    render(q, w) { w.innerHTML = `<div class="ctx"><b>${q.c.th}</b> — on cherche ${q.m.txt}.</div><div id="tw">${treeSVG(q, [])}</div>`; q._sel = []; this.bind(q); addStep('Étape 1 · Quels chemins mènent à cet événement ?', '<p class="note">Clique sur la ou les feuilles de l\'arbre concernées.</p>'); },
+    bind(q) { $$('#tree .leaf').forEach(g => g.addEventListener('click', () => { if (stepCount() !== 1 || S.closed) return; const i = +g.dataset.i; q._sel = q._sel.includes(i) ? q._sel.filter(x => x !== i) : q._sel.concat(i); g.classList.toggle('sel'); })); },
+    pathTxt(q, i) { const a = [q.p1, q.p1, q.p2, q.p2][i], b = [q.e1a, q.e2a, q.e1b, q.e2b][i]; return `${fmt(a)} × ${fmt(b)}`; },
+    check(q) {
+      if (stepCount() === 1) {
+        if (!q._sel.length) return { s: 'wait', msg: 'Clique sur au moins une feuille de l\'arbre.' };
+        const good = q._sel.length === q.m.leaves.length && q.m.leaves.every(i => q._sel.includes(i));
+        if (!good) { q._sel = []; $$('#tree .leaf').forEach(g => g.classList.remove('sel')); }
+        if (!good) return { s: 'no', msg: q.m.leaves.length === 2 && q._sel.length === 1 ? `« ${q.m.txt.replace(/<[^>]+>/g, '').slice(2, -1)} » peut arriver par <b>deux</b> chemins : par « ${q.c.A} » ou par « ${q.c.B} ».` : 'Le chemin doit passer par les bonnes branches : relis l\'événement demandé, puis clique à nouveau.' };
+        $('#tw').innerHTML = treeSVG(q, 'lock', q.m.leaves);
+        addStep('Étape 2 · Calcul', `<p class="note">${q.m.leaves.map(i => this.pathTxt(q, i)).join(' + ')} : multiplie le long de ${q.m.leaves.length > 1 ? 'chaque chemin, puis additionne' : 'ce chemin'}.</p>${pct}<div class="row"><span class="lab">${q.m.txt} =</span>${I('ca', 'ex : 0,036', 'w')}</div>`);
+        return { s: 'step', msg: `${q.m.leaves.length > 1 ? 'Deux chemins' : 'Un seul chemin'} : c'est bien ça.` };
+      }
+      const v = val('ca', true);
+      if (mk('ca', near(v, q.m.ans, 0.002))) return { s: 'ok', msg: `${q.m.txt} = ${q.m.leaves.map(i => this.pathTxt(q, i)).join(' + ')} = ${fmtd(q.m.ans, 4)}.`, after: () => { $('#tw').innerHTML = treeSVG(q, 'lock', q.m.leaves, true); } };
+      const one = q.m.leaves.length > 1 && v != null && q.m.leaves.some(i => near(v, [q.pa1, q.pa2, q.pb1, q.pb2][i], 0.002));
+      return { s: 'no', msg: one ? 'Tu n\'as compté qu\'un chemin : additionne les deux.' : v != null && q.m.leaves.length === 1 && near(v, [q.p1, q.p1, q.p2, q.p2][q.m.leaves[0]] + [q.e1a, q.e2a, q.e1b, q.e2b][q.m.leaves[0]], 0.002) ? 'Le long d\'un chemin, on <b>multiplie</b> (on n\'additionne pas).' : 'Multiplie les probabilités le long de chaque chemin, puis additionne les chemins.' };
+    },
+    corr(q) { $('#tw').innerHTML = treeSVG(q, 'lock', q.m.leaves, true); return `Chemin${q.m.leaves.length > 1 ? 's' : ''} surligné${q.m.leaves.length > 1 ? 's' : ''} : ${q.m.txt} = ${q.m.leaves.map(i => this.pathTxt(q, i)).join(' + ')} = ${fmtd(q.m.ans, 4)}.`; }
+  },
+  {
+    id: 'identifier', title: 'Quelle probabilité ?', sub: 'Distinguer P(A), P<sub>A</sub>(B) et P<sub>B</sub>(A) dans un énoncé.', n: 10,
+    gen() {
+      const t = genT(null), A = t.c.r1, B = t.c.c1;
+      const sc = pick([
+        { en: `On choisit une personne au hasard. On veut la probabilité qu'elle soit « ${A} ».`, good: 'pA', ex: `On ne sait rien sur la personne : c'est ${Pn(A)} = ${F(t.n1, t.N)} ${approx(t.n1 / t.N)}.` },
+        { en: `On sait que la personne choisie est « ${A} ». Quelle est la probabilité qu'elle soit « ${B} » ?`, good: 'pAB', ex: `On sait déjà « ${A} » : c'est ${Pn(B, A)} = ${F(t.a, t.n1)} ${approx(t.a / t.n1)}.` },
+        { en: `On sait que la personne choisie est « ${B} ». Quelle est la probabilité qu'elle soit « ${A} » ?`, good: 'pBA', ex: `On sait déjà « ${B} » : c'est ${Pn(A, B)} = ${F(t.a, t.k1)} ${approx(t.a / t.k1)}.` }
+      ]);
+      const opts = { pA: Pn(A), pAB: Pn(B, A), pBA: Pn(A, B), pB: Pn(B) };
+      const keys = sc.good === 'pA' ? ['pA', 'pAB', 'pBA'] : sc.good === 'pAB' ? ['pAB', 'pB', 'pBA'] : ['pBA', 'pA', 'pAB'];
+      return { t, sc, opts: shuffle(keys).map(k => ({ v: k, h: opts[k] })), _label: sc.en.slice(0, 50) + '…' };
+    },
+    render(q, w) { w.innerHTML = `<div class="ctx"><b>${q.t.c.th}</b></div>${tableHTML(q.t)}<p class="prompt">${q.sc.en}<br>Quelle est la bonne notation ?</p>${CH('id', q.opts)}`; },
+    check(q) { const c = chosen('id'); if (!c) return { s: 'wait', msg: 'Choisis une notation.' }; markCh('id', q.sc.good, c); return c === q.sc.good ? { s: 'ok', msg: q.sc.ex } : { s: 'fail', msg: q.sc.ex }; }
+  },
+  {
+    id: 'independance', title: 'Indépendance', sub: 'P<sub>A</sub>(B) = P(B) ? ou P(A ∩ B) = P(A) × P(B) ?', n: 10,
+    genAll(n) {
+      return shuffle(Array.from({ length: n }, (_, i) => i % 2 === 0)).map((ind, i) => {
+        const t = genT(ind), A = t.c.r1, B = t.c.c1;
+        return { t, A, B, ind, how: i % 2 ? 'cond' : 'inter', pA: t.n1 / t.N, pB: t.k1 / t.N, pAB: t.a / t.n1, pI: t.a / t.N, _label: t.c.th };
+      });
+    },
+    render(q, w) {
+      w.innerHTML = `<div class="ctx"><b>${q.t.c.th}</b> — les événements « ${q.A} » et « ${q.B} » sont-ils indépendants ?</div>${tableHTML(q.t)}`;
+      if (q.how === 'cond') addStep(`Étape 1 · Calcule ${Pn(q.B)} et ${Pn(q.B, q.A)}`, `${pct}<div class="row"><span class="lab">${Pn(q.B)} =</span>${I('ip1', '', 'w')}</div><div class="row"><span class="lab">${Pn(q.B, q.A)} =</span>${I('ip2', '', 'w')}</div>`);
+      else addStep(`Étape 1 · Calcule ${Pn(q.A)}, ${Pn(q.B)} et ${Pn(q.A + ' ∩ ' + q.B)}`, `${pct}<div class="row"><span class="lab">${Pn(q.A)} =</span>${I('ip1', '', 'w')}</div><div class="row"><span class="lab">${Pn(q.B)} =</span>${I('ip2', '', 'w')}</div><div class="row"><span class="lab">${Pn(q.A + ' ∩ ' + q.B)} =</span>${I('ip3', '', 'w')}</div>`);
+    },
+    check(q) {
+      const t = q.t;
+      if (stepCount() === 1) {
+        const want = q.how === 'cond' ? [q.pB, q.pAB] : [q.pA, q.pB, q.pI];
+        const ok = want.map((x, i) => mk('ip' + (i + 1), near(val('ip' + (i + 1), true), x, 0.015)));
+        if (!ok.every(Boolean)) {
+          const k = ok.indexOf(false);
+          const h = q.how === 'cond' ? [`${Pn(q.B)} : effectif de « ${q.B} » sur l'effectif total.`, `${Pn(q.B, q.A)} : on reste dans la ligne « ${q.A} ».`][k] : [`${Pn(q.A)} : effectif de « ${q.A} » sur l'effectif total.`, `${Pn(q.B)} : effectif de « ${q.B} » sur l'effectif total.`, `${Pn(q.A + ' ∩ ' + q.B)} : personnes à la fois « ${q.A} » et « ${q.B} », sur l'effectif total.`][k];
+          return { s: 'no', msg: h };
+        }
+        const box = q.how === 'cond' ? `<div class="cmp"><div>${Pn(q.B)}<b>${F(t.k1, t.N)} ${approx(q.pB)}</b></div><div>${Pn(q.B, q.A)}<b>${F(t.a, t.n1)} ${approx(q.pAB)}</b></div></div>` : `<div class="cmp"><div>${Pn(q.A)} × ${Pn(q.B)}<b>${d3(q.pA)} × ${d3(q.pB)} ${approx(q.pA * q.pB)}</b></div><div>${Pn(q.A + ' ∩ ' + q.B)}<b>${F(t.a, t.N)} ${approx(q.pI)}</b></div></div>`;
+        addStep('Étape 2 · Conclure', `${box}<p class="prompt">Les événements « ${q.A} » et « ${q.B} » sont-ils indépendants ?</p>${CH('ind', [{ v: 'oui', h: '✅ Oui, indépendants' }, { v: 'non', h: '❌ Non, pas indépendants' }])}`);
+        return { s: 'step', msg: 'Valeurs justes. Compare-les.' };
+      }
+      const c = chosen('ind'); if (!c) return { s: 'wait', msg: 'Choisis « Oui » ou « Non ».' };
+      const good = q.ind ? 'oui' : 'non'; markCh('ind', good, c);
+      const msg = q.how === 'cond' ? (q.ind ? `${Pn(q.B, q.A)} = ${Pn(q.B)} : savoir « ${q.A} » ne change rien à la probabilité de « ${q.B} », les événements sont indépendants.` : `${Pn(q.B, q.A)} ≠ ${Pn(q.B)} : savoir « ${q.A} » change la probabilité de « ${q.B} », les événements ne sont pas indépendants.`) : (q.ind ? `${Pn(q.A + ' ∩ ' + q.B)} = ${Pn(q.A)} × ${Pn(q.B)} : les événements sont indépendants.` : `${Pn(q.A + ' ∩ ' + q.B)} ≠ ${Pn(q.A)} × ${Pn(q.B)} : les événements ne sont pas indépendants.`);
+      return c === good ? { s: 'ok', msg } : { s: 'fail', msg };
+    },
+    corr(q) { const t = q.t; return q.how === 'cond' ? `${Pn(q.B)} = ${F(t.k1, t.N)} ${approx(q.pB)} et ${Pn(q.B, q.A)} = ${F(t.a, t.n1)} ${approx(q.pAB)} : ${q.ind ? 'égales, donc indépendants' : 'différentes, donc pas indépendants'}.` : `${Pn(q.A)} = ${F(t.n1, t.N)}, ${Pn(q.B)} = ${F(t.k1, t.N)}, ${Pn(q.A + ' ∩ ' + q.B)} = ${F(t.a, t.N)} ${approx(q.pI)} et ${Pn(q.A)} × ${Pn(q.B)} ${approx(q.pA * q.pB)} : ${q.ind ? 'égaux, donc indépendants' : 'différents, donc pas indépendants'}.`; }
+  },
+  {
+    id: 'repetition', title: 'Épreuves répétées', sub: 'Multiplier, et passer par le contraire pour « au moins un ».', n: 10,
+    gen() {
+      const c = pick(CTX_R), p = pick([0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8]), qq = R(1 - p), n = rnd(2, 3);
+      const rep = x => Array(n).fill(fmt(x)).join(' × ');
+      const M = [
+        { en: `Quelle est la probabilité d'obtenir <b>${n} succès</b> ?`, ans: Math.pow(p, n), ex: `${rep(p)} = ${fmtd(Math.pow(p, n), 4)}.`, k: 'tous' },
+        { en: 'Quelle est la probabilité d\'obtenir <b>aucun succès</b> ?', ans: Math.pow(qq, n), ex: `On multiplie les probabilités d'échec : ${rep(qq)} = ${fmtd(Math.pow(qq, n), 4)}.`, k: 'aucun' },
+        { en: 'Quelle est la probabilité d\'obtenir <b>au moins un succès</b> ?', ans: 1 - Math.pow(qq, n), ex: `Contraire (aucun succès) : ${rep(qq)} = ${fmtd(Math.pow(qq, n), 4)}, donc 1 − ${fmtd(Math.pow(qq, n), 4)} = ${fmtd(1 - Math.pow(qq, n), 4)}.`, k: 'auMoins' }
+      ];
+      if (n === 2) M.push({ en: 'Quelle est la probabilité d\'obtenir <b>exactement 1 succès sur 2</b> ?', ans: 2 * p * qq, ex: `Deux chemins (succès puis échec, ou échec puis succès) : ${fmt(p)} × ${fmt(qq)} + ${fmt(qq)} × ${fmt(p)} = ${fmtd(2 * p * qq, 4)}.`, k: 'un' });
+      const m = pick(M); return { c, p, qq, n, m, _label: `${m.k}, p = ${fmt(p)}, n = ${n}` };
+    },
+    render(q, w) { w.innerHTML = `<div class="ctx"><b>${q.c.th}</b> — à chaque fois, ${q.c.s} avec une probabilité <i>p</i> = ${fmt(q.p)} (échec : 1 − <i>p</i> = ${fmt(q.qq)}). On répète ${q.n} fois, de façon <b>indépendante</b>.</div><p class="prompt">${q.m.en}</p>${pct}<div class="row"><span class="lab"><i>P</i> =</span>${I('rp', 'ex : 0,09', 'w')}</div>`; },
+    check(q) {
+      const v = val('rp', true);
+      if (mk('rp', near(v, q.m.ans, 0.015))) return { s: 'ok', msg: q.m.ex };
+      let h = 'Les épreuves sont indépendantes : on multiplie les probabilités.';
+      if (q.m.k === 'auMoins' && v != null && near(v, Math.pow(q.qq, q.n), 0.015)) h = 'Ça, c\'est la probabilité de « aucun succès ». « Au moins un » est l\'événement contraire.';
+      else if (q.m.k === 'auMoins') h = '« Au moins un succès » : passe par l\'événement contraire « aucun succès », puis 1 − …';
+      else if (v != null && near(v, q.p * q.n, 0.015)) h = 'On ne multiplie pas <i>p</i> par le nombre d\'épreuves : on multiplie <i>p</i> par lui-même.';
+      else if (q.m.k === 'un' && v != null && near(v, q.p * q.qq, 0.015)) h = 'Il y a deux façons d\'obtenir exactement un succès : succès puis échec, ou échec puis succès.';
+      return { s: 'no', msg: h };
+    },
+    corr(q) { return q.m.ex; }
+  }
+];
+buildHome();
 </script>
-<a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 </body>
 </html>

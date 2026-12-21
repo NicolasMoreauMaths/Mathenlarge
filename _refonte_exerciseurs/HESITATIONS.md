@@ -107,3 +107,10 @@
 - Dames : les Noirs (joueur) commencent comme l'ancien (règle officielle : les Blancs) ; pièces prises retirées en fin de rafle (règle officielle) ; IA dans un Worker (écran fluide).
 - Robot : noms de grilles incohérents gardés (« U ouvert » = couloir droit).
 - Mémoire : après une erreur, NOUVELLE séquence de même longueur (comportement réel de l'ancien, texte corrigé) — le prof veut-il rejouer la même ?
+
+## Vague 2 — B9 1re ch1 à ch7 (commité)
+- QCM / oui-non passés à un seul essai (l'ancien révélait puis laissait réessayer) ; « Voir la correction » (0 point) ; CALCULATRICE INTÉGRÉE RETIRÉE (à valider, les autres lots l'ont gardée).
+- 1ere_ch3 : mode « Tendance » fusionné dans « Lire le nuage » (6 modes au lieu de 7) ; nuages « aucune tendance » contrôlés.
+- 1ere_ch6 : seuil donné en cliquant la colonne du tableau au lieu de taper t.
+- 1ere_ch7 : la moitié des tableaux exactement indépendants (l'ancien : presque jamais).
+- Pages du prof corrigées : 1ere_ch3_lecon1 « tailles de 15 à 35°C » → « températures » ; 1ere_ch1_exercice2/3/4 sous-titre « 2nde » → « 1re » et pied « Chapitre 9 » → « Chapitre 1 » ; badges 1ere_ch5_lecon1 « Chapitre 2 » → 5, 1ere_ch6_lecon1 « Chapitre 5 » → 6 (numérotation des fichiers ; dans le menu data.js l'exponentielle est avant les suites géométriques).
