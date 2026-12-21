@@ -49,3 +49,4 @@ C3-C6 pixel art / coloriage / parcours / puzzle (39 fichiers)
 - Aperçus des 7 redessins : _refonte_exerciseurs/redessin/planche_redessin.png + JSON (palette, GRID 15×15, T 25 tuiles). Envoyés au prof, EN ATTENTE de validation.
   Les 7 fichiers ont un moteur binaire (allumé/éteint) : pour la couleur, option A recommandée = moteur couleur de 4eme_ch10_ex1 (poussin) / 3eme_ch7_ex7 (Sonic), calculs P inchangés, 2 mauvaises réponses à écrire par tuile (n°9 les a déjà). Option B = légende résultat → motif, réécrire 7 à 16 calculs.
   Mon avis : pioche (n°27) et queue du perroquet (n°33) à retravailler.
+- 21/12 : le prof VALIDE les 7 redessins + moteur couleur (option A : moteur du poussin 4eme_ch10_ex1 / Sonic 3eme_ch7_ex7, calculs inchangés, 2 mauvaises réponses par tuile). Retouches demandées : pioche (n°27) et perroquet (n°33). Intégration à faire dans les lots pixel art de la vague 3 (utiliser les JSON de _refonte_exerciseurs/redessin/).
