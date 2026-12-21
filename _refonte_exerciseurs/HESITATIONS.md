@@ -195,3 +195,10 @@
 - Ex2, erreurs d'origine corrigées : équation à deux membres avec a = b (égalité vraie pour tout x, mais une seule réponse attendue) ; fraction à simplifier : la fraction non simplifiée (ou un décimal) était acceptée → refusée sans pénalité avec « simplifie encore » ; tolérance 0,002 (0,333 accepté pour 1/3, 5,001 pour 5) → réponses exactes ; clavier « decimal » sans touche moins sur iPhone (réponses négatives impossibles) ; nombres 0 et « + 0 » / « (3x + 0) » dans les énoncés évités ; « valeur absolue » annoncée mais jamais demandée (retirée de la description).
 - Ex2, contenu gardé mais hors leçons du site : PGCD et PPCM (écrits en toutes lettres, correction par liste des diviseurs / multiples), coefficient directeur à partir de deux images, f(g(x)) (programme de 2nde, étiquette « 3e · 2nde » de l'ancien). Les retirer ?
 - Ex2 : en « Calcule et simplifie », une fraction égale non simplifiée n'est plus validée tout de suite (message, nouvel essai, chrono qui continue) : léger durcissement assumé, conforme à la consigne « simplifie ».
+
+## Décisions du prof sur la vague 4 (21/12)
+- 1 : 4eme_ch10_exerciseur3 RETIRÉ (fichier + sitemap).
+- 2 : Stockfish désormais hébergé sur le site (main, dossier stockfish/) : l'exerciseur d'échecs le charge d'abord (comme jeu_echecs.html), puis CDN, puis mode local. Pas de petit moteur nécessaire.
+- 3, 4, 6, 8, 9 : ok.
+- 5 : automatismes : fractions égales non irréductibles acceptées (assoupli) — en cours.
+- 7 : grille des multiples : fausses notes comptées (note = trouvés − fausses, min 0) — en cours.
