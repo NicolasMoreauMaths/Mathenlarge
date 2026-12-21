@@ -5104,6 +5104,8 @@
     // On relit toujours le localStorage pour mettre à jour les coches,
     // que la page vienne du cache ou d'une navigation normale.
     window.addEventListener('pageshow', () => {
+        traiterOuverturesEnAttente();
+        ouvrirChapitreDemande();
         renderXPWidget();
         initBubbleStates();
         checkAllBonusesOnLoad();
@@ -5732,6 +5734,57 @@
         '</div>';
     }
 
+    // Une activité vient d'être ouverte : on note la progression et on donne l'XP (une seule fois).
+    function enregistrerOuverture(chapKey, id, url) {
+        const normUrl = normalizeUrl(url);
+        const rewardedKey = chapKey + ':item:' + normUrl;
+        const r = loadRewarded();
+        const isNew = !r[rewardedKey];
+
+        // 1. Sauvegarder la progression (synchrone, garanti)
+        markItemVisited(chapKey, id, url);
+
+        // 2. Sauvegarder l'XP silencieusement + mettre en pending pour animation au retour
+        // Protection anti-doublon via rewarded store (résistant au bfcache + bouton retour)
+        if (isNew) {
+            r[rewardedKey] = 1;
+            saveRewarded(r);
+            gainXP(XP_ITEM, null, true);
+            addPendingXP(XP_ITEM);
+        }
+        checkAndRewardBonuses(chapKey, null, true);
+    }
+
+    // Activités ouvertes avec « fiche suivante » (navigation-fiches.js), sans repasser par l'accueil :
+    // elles attendent ici d'être comptées dans la progression.
+    function traiterOuverturesEnAttente() {
+        let liste;
+        try { liste = JSON.parse(localStorage.getItem('mathenlarge_ouvertures_attente') || '[]'); } catch { liste = []; }
+        if (!Array.isArray(liste) || !liste.length) return;
+        try { localStorage.removeItem('mathenlarge_ouvertures_attente'); } catch {}
+        liste.forEach(o => {
+            if (!o || typeof o.chap !== 'string' || typeof o.url !== 'string') return;
+            const contenu = dataChapitres[o.chap];
+            // On ne compte que ce qui existe vraiment dans ce chapitre
+            if (!contenu || !Array.isArray(contenu[o.type]) || !contenu[o.type].some(it => it.url === o.url)) return;
+            enregistrerOuverture(o.chap, o.type, o.url);
+        });
+    }
+
+    // Lien « Retour au chapitre » d'une fiche : index.html?chapitre=3eme:Puissances
+    function ouvrirChapitreDemande() {
+        let cle;
+        try { cle = new URLSearchParams(location.search).get('chapitre'); } catch { return; }
+        if (!cle) return;
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+        const i = cle.indexOf(':');
+        const niv = cle.slice(0, i), chap = cle.slice(i + 1);
+        const entree = searchIndex.find(x => x.niv === niv && x.chap === chap);
+        if (!entree || !entree.el.classList.contains('has-content')) return;
+        entree.el.scrollIntoView({ block: 'center' });
+        openChapter(chap, niv);
+    }
+
     function fillList(id, items, chapKey) {
         const c = document.getElementById('list-' + id);
         if (!c) return;
@@ -5761,23 +5814,10 @@
             a.addEventListener('click', (e) => {
                 if (!chapKey) return;
                 e.preventDefault();
-                const normUrl = normalizeUrl(item.url);
-                const rewardedKey = chapKey + ':item:' + normUrl;
-                const r = loadRewarded();
-                const isNew = !r[rewardedKey];
-
-                // 1. Sauvegarder la progression (synchrone, garanti)
-                markItemVisited(chapKey, id, item.url);
-
-                // 2. Sauvegarder l'XP silencieusement + mettre en pending pour animation au retour
-                // Protection anti-doublon via rewarded store (résistant au bfcache + bouton retour)
-                if (isNew) {
-                    r[rewardedKey] = 1;
-                    saveRewarded(r);
-                    gainXP(XP_ITEM, null, true);
-                    addPendingXP(XP_ITEM);
-                }
-                checkAndRewardBonuses(chapKey, null, true);
+                // 1 et 2. Progression + XP (voir enregistrerOuverture)
+                enregistrerOuverture(chapKey, id, item.url);
+                // Le bloc « Et maintenant ? » en bas des fiches a besoin de savoir d'où vient l'élève
+                try { sessionStorage.setItem('mathenlarge_chap_courant', chapKey); } catch {}
 
                 // 3. Navigation — Mode Bureau ou navigation directe
                 const bureauToggle = document.getElementById('modeBureauToggle');

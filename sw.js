@@ -27,6 +27,8 @@ const URLS_TO_CACHE = [
   "imprimer.js",
   "indices.js",
   "sauvegarde.js",
+  "navigation-fiches.js",
+  "confort.js",
   "curseur.js",
   "corrections.js"
 ];

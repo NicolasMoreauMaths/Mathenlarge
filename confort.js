@@ -1,0 +1,1 @@
+/* confort.js — provisoire */
