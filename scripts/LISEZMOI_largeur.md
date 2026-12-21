@@ -35,3 +35,13 @@ Deux outils :
 
 - `calculatrice.js` : son style ne s'applique plus qu'à la calculatrice elle-même. Avant, il s'appliquait aussi à la classe `.calc-expr` des énoncés, ce qui les mettait sur une seule ligne, coupés par « … », dans `4eme_ch4_exercice1` à `4`.
 - QCM de `1ere_ch8_exerciseur1`, `1ere_ch8_exerciseur3`, `2nde_ch15_exerciseur2` et `2nde_ch15_lecon1` : le texte de chaque réponse est enveloppé dans un `<span>`. Sinon, la mise en page flex découpait la phrase en colonnes dès qu'elle contenait du `<code>` ou du gras.
+
+## Formules et polices hors connexion (21/12/2026)
+
+- **KaTeX** (566 pages) est hébergé dans `katex/`. Ses 20 polices sont mises en cache dès l'installation du site.
+- **MathJax** 3.2.2 (19 pages) est maintenant hébergé dans `mathjax/` (licence Apache 2.0) au lieu de cdnjs ou jsdelivr. On n'y garde que les 4 variantes du script utilisées, les polices et les extensions TeX.
+  - Les 23 polices des formules sont mises en cache dès l'installation.
+  - Les scripts sont mis en cache à la première visite de la page.
+  - Avant : une page MathJax ouverte hors connexion affichait du LaTeX brut.
+- **Google Fonts** (polices du texte) : `sw.js` les garde dans un cache à part, `mathenlarge-polices`, qui n'est pas vidé quand la version du site change. Hors connexion, le texte garde sa police.
+- Reste vrai comme avant : une page n'est disponible hors connexion que si elle a été ouverte une fois en ligne, ou si elle figure dans `URLS_TO_CACHE`.
