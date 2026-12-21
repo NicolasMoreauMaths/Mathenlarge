@@ -2886,24 +2886,30 @@ function analyse(){
   const bs=[{b:[...INIT],ep:null,cas:{wK:true,wQ:true,bK:true,bQ:true}}];
   H.forEach(m=>{ const p=bs[bs.length-1], x=applyMove(p.b,m.from,m.to,p.ep,p.cas,m.promo||null); bs.push({b:x.board,ep:x.ep,cas:x.cas}); });
   sfSend('setoption name UCI_LimitStrength value false'); sfSend('setoption name Skill Level value 20');
-  const ask=k=>new Promise(res=>{ let sc=0;
+  const sync=()=>new Promise(res=>{ let t=null; const done=()=>{ clearTimeout(t); sf.removeEventListener('message',h); res(); };
+    const h=ev=>{ if(ev.data==='readyok')done(); }; t=setTimeout(done,2500); sf.addEventListener('message',h); sfCB=null; sf.postMessage('stop'); sf.postMessage('isready'); });
+  const ask=k=>new Promise(res=>{ let sc=0,fini=false,t1=null;
+    const fin=v=>{ if(fini)return; fini=true; clearTimeout(t1); sf.removeEventListener('message',h); res(v); };
     const h=ev=>{ const l=ev.data; if(typeof l!=='string')return;
       const m=l.match(/score (cp|mate) (-?\d+)/); if(m&&l.includes(' pv ')){ const v=+m[2]; sc=m[1]==='cp'?v:(v>0?1:-1)*(10000-Math.abs(v)*10); }
-      if(l.startsWith('bestmove')){ sf.removeEventListener('message',h); res({sc,best:l.split(' ')[1]}); } };
+      if(l.startsWith('bestmove'))fin({sc,best:l.split(' ')[1]}); };
     sf.addEventListener('message',h);
+    t1=setTimeout(()=>{ sf.postMessage('stop'); setTimeout(()=>fin({sc,best:'(none)'}),700); },3500);
     sf.postMessage('position startpos'+(k?' moves '+uci.slice(0,k).join(' '):'')); sf.postMessage('go movetime 200'); });
-  (async()=>{
+  (async()=>{ try{
+    await sync();
     const W=[],best=[];
     for(let k=0;k<=n;k++){
       if(A.stop)return;
       const pg=document.getElementById('ana-prog'); if(pg)pg.textContent='Analyse en cours… '+k+' / '+n;
-      const x=await ask(k), tour=k%2?'b':'w'; let sc=x.sc;
-      if(x.best==='(none)')sc=inCheck(bs[k].b,tour)?-10000:0;
-      W.push(Math.max(-1000,Math.min(1000,k%2?-sc:sc))); best.push(x.best);
+      const tour=k%2?'b':'w'; let x;
+      if(!allLegal(bs[k].b,tour,bs[k].ep,bs[k].cas).length)x={sc:inCheck(bs[k].b,tour)?-10000:0,best:'(none)'}; else x=await ask(k);
+      W.push(Math.max(-1000,Math.min(1000,k%2?-x.sc:x.sc))); best.push(x.best);
     }
     configureSFForLevel(sfLevel);
     if(A.stop)return;
     revueOuvre(H,n,W,best,bs);
+  }catch(err){ try{ configureSFForLevel(sfLevel); }catch(e){} const bd=document.getElementById('ana-body'); if(bd)bd.innerHTML='<p>Oups, l\'analyse a rencontré un problème ('+((err&&err.message)||err)+'). Ferme cette fenêtre et réessaie.</p>'; }
   })();
 }
 
@@ -3083,23 +3089,28 @@ const _pzd=pzDessine; pzDessine=function(){ _pzd();
 let pzD=null; const pzb=ec$('pzboard'); pzb.style.touchAction='none';
 function pzSqPoint(x,y){ const r=pzb.getBoundingClientRect(), bx=x-r.left, by=y-r.top; if(bx<0||by<0||bx>=r.width||by>=r.height)return -1;
   const f=Math.floor(bx/r.width*8), q=Math.floor(by/r.height*8), fl=PZ&&PZ.col==='b'; return idx(fl?7-q:q,fl?7-f:f); }
-pzb.addEventListener('pointerdown',e=>{
-  if(!PZ||PZ.fini||PZ.attente||(e.pointerType==='mouse'&&e.button!==0))return; const i=pzSqPoint(e.clientX,e.clientY), b=PZ.P.b;
-  if(i<0||!b[i]||col(b[i])!==PZ.col)return; e.preventDefault();
-  PZ.sel=i; PZ.dests=allLegal(b,PZ.col,PZ.P.ep,PZ.P.cas).filter(m=>m.from===i).map(m=>m.to); PZ.hint=null; pzDessine();
-  const sz=pzb.getBoundingClientRect().width/8, g=ec$('ghost');
-  g.style.cssText='display:block;width:'+sz+'px;height:'+sz+'px;background-image:url(\''+IMG[b[i]]+'\');background-size:contain;background-repeat:no-repeat;background-position:center;left:'+e.clientX+'px;top:'+e.clientY+'px;';
-  const src=pzb.querySelector('.sq[data-i="'+i+'"] .piece'); if(src)src.style.opacity='.2';
-  pzD={from:i,x:e.clientX,y:e.clientY,moved:false,id:e.pointerId}; try{ pzb.setPointerCapture(e.pointerId); }catch(_){} });
-pzb.addEventListener('pointermove',e=>{ if(!pzD)return; e.preventDefault(); if(Math.hypot(e.clientX-pzD.x,e.clientY-pzD.y)>6)pzD.moved=true;
-  const g=ec$('ghost'); g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; });
-pzb.addEventListener('pointerup',e=>{ if(!pzD)return; const d=pzD; pzD=null; ec$('ghost').style.display='none'; try{ pzb.releasePointerCapture(d.id); }catch(_){}
-  if(!PZ)return; if(!d.moved){ pzDessine(); return; }
+function pzMarque(){ pzb.querySelectorAll('.sq').forEach(sq=>{ const i=+sq.dataset.i, p=PZ.P.b[i]; sq.classList.toggle('hl-selected',i===PZ.sel); sq.classList.remove('hl-move','hl-capture','hl-indice'); if(PZ.dests.includes(i))sq.classList.add(p?'hl-capture':'hl-move'); }); }
+function pzFantome(){ let g=document.getElementById('pz-ghost'); if(!g){ g=document.createElement('div'); g.id='pz-ghost'; g.className='drag-ghost'; g.style.display='none'; document.body.appendChild(g); } return g; }
+function pzDragFin(){ pzD=null; window.removeEventListener('pointermove',pzDragMove); window.removeEventListener('pointerup',pzDragUp); window.removeEventListener('pointercancel',pzDragCancel); pzFantome().style.display='none'; }
+function pzDragMove(e){ if(!pzD)return; if(e.cancelable)e.preventDefault(); if(Math.hypot(e.clientX-pzD.x,e.clientY-pzD.y)>6)pzD.moved=true;
+  const g=pzFantome(); g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; }
+function pzDragUp(e){ if(!pzD)return; const d=pzD; pzDragFin(); if(!PZ)return;
+  if(!d.moved){ pzDessine(); return; }
   PZ.noClick=true; setTimeout(()=>{ if(PZ)PZ.noClick=false; },0);
   const to=pzSqPoint(e.clientX,e.clientY);
   if(to>=0&&to!==d.from&&PZ.dests.includes(to)){ PZ.dropping=true; pzJoue({from:d.from,to}); if(PZ)PZ.dropping=false; }
-  else{ if(to!==d.from){ PZ.sel=null; PZ.dests=[]; } pzDessine(); } });
-pzb.addEventListener('pointercancel',()=>{ if(!pzD)return; pzD=null; ec$('ghost').style.display='none'; if(PZ){ PZ.sel=null; PZ.dests=[]; pzDessine(); } });
+  else{ if(to!==d.from){ PZ.sel=null; PZ.dests=[]; } pzDessine(); } }
+function pzDragCancel(){ if(!pzD)return; pzDragFin(); if(PZ){ PZ.sel=null; PZ.dests=[]; pzDessine(); } }
+pzb.addEventListener('pointerdown',e=>{
+  if(!PZ||PZ.fini||PZ.attente||(e.pointerType==='mouse'&&e.button!==0))return; const i=pzSqPoint(e.clientX,e.clientY), b=PZ.P.b;
+  if(i<0||!b[i]||col(b[i])!==PZ.col)return; e.preventDefault();
+  PZ.sel=i; PZ.dests=allLegal(b,PZ.col,PZ.P.ep,PZ.P.cas).filter(m=>m.from===i).map(m=>m.to); PZ.hint=null; pzMarque();
+  const sz=pzb.getBoundingClientRect().width/8, g=pzFantome();
+  g.style.width=sz+'px'; g.style.height=sz+'px'; g.style.backgroundImage="url('"+IMG[b[i]]+"')"; g.style.backgroundSize='contain'; g.style.backgroundRepeat='no-repeat'; g.style.backgroundPosition='center';
+  g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; g.style.display='block';
+  const src=pzb.querySelector('.sq[data-i="'+i+'"] .piece'); if(src)src.style.opacity='.25';
+  pzD={from:i,x:e.clientX,y:e.clientY,moved:false};
+  window.addEventListener('pointermove',pzDragMove,{passive:false}); window.addEventListener('pointerup',pzDragUp); window.addEventListener('pointercancel',pzDragCancel); });
 
 /* ════ AJOUTS 12 : revue de partie (échiquier + jauge + commentaires) ════ */
 function revueOuvre(H,n,W,best,bs){
