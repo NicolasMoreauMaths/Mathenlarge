@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v248';
+const CACHE_NAME = 'mathenlarge-v249';
 // Polices Google Fonts : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 const URLS_TO_CACHE = [
@@ -65,6 +65,8 @@ const URLS_TO_CACHE = [
   "3eme_ch20_exercice10.html",
   "3eme_ch20_exercice11.html",
   "3eme_ch20_exercice12.html",
+  "3eme_ch20_exercice13.html",
+  "3eme_ch20_exercice14.html",
   "3eme_ch20_exercice2.html",
   "3eme_ch20_exercice3.html",
   "3eme_ch20_exercice4.html",
@@ -214,6 +216,26 @@ const URLS_TO_CACHE = [
   "brevet/img/dnb2027-ref2-05.png",
   "brevet/img/dnb2027-ref2-06.png",
   "brevet/img/dnb2027-ref2-07.png",
+  "brevet/img/dnb2026-asie-01.png",
+  "brevet/img/dnb2026-asie-02.png",
+  "brevet/img/dnb2026-asie-03.png",
+  "brevet/img/dnb2026-asie-04.png",
+  "brevet/img/dnb2026-asie-05.png",
+  "brevet/img/dnb2026-asie-06.png",
+  "brevet/img/dnb2026-asie-07.png",
+  "brevet/img/dnb2026-asie-08.png",
+  "brevet/img/dnb2026-asie-09.png",
+  "brevet/img/dnb2026-asie-10.png",
+  "brevet/img/dnb2026-asie-11.png",
+  "brevet/img/dnb2026-centres-etrangers-01.png",
+  "brevet/img/dnb2026-centres-etrangers-02.png",
+  "brevet/img/dnb2026-centres-etrangers-03.png",
+  "brevet/img/dnb2026-centres-etrangers-04.png",
+  "brevet/img/dnb2026-centres-etrangers-05.png",
+  "brevet/img/dnb2026-centres-etrangers-06.png",
+  "brevet/img/dnb2026-centres-etrangers-07.png",
+  "brevet/img/dnb2026-centres-etrangers-08.png",
+  "brevet/img/dnb2026-centres-etrangers-09.png",
   "3eme_ch21_exerciseur1.html",
   "3eme_ch21_exerciseur2.html",
   "3eme_ch21_exerciseur3.html",

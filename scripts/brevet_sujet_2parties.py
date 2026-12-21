@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 Assemble un sujet de brevet au format 2027 (Partie 1 Automatismes + Partie 2
 Problèmes, deux chronos) : même coquille que les Sujets Zéro 2026
 (3eme_ch20_exercice1.html : style, chronos, progression, bilan) + le style des

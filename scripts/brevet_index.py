@@ -33,6 +33,8 @@ SUJETS = {
     10: "Brevet Métropole 2024",
     11: "DNB 2027 – Sujet de référence 1",
     12: "DNB 2027 – Sujet de référence 2",
+    13: "DNB 2026 – Asie",
+    14: "DNB 2026 – Centres étrangers",
 }
 
 # clé → (emoji, nom affiché)
@@ -178,6 +180,33 @@ EXOS = [
     (12, "card-ex10", "Ex. 1 · Boules dans un sac, événement contraire", ["probas"]),
     (12, "card-ex11", "Ex. 2 · Cercle, médiatrice, cosinus et Pythagore", ["angles", "trigo", "pythagore", "grandeurs"]),
     (12, "card-ex12", "Ex. 3 · Programme de calcul, équation produit, antécédents", ["programme", "litteral", "fonctions"]),
+
+    (13, "card-ex1", "Q1 · Écriture scientifique de 45 310", ["nombres"]),
+    (13, "card-ex2", "Q2 · Développer (4x − 3)(4x + 3)", ["litteral"]),
+    (13, "card-ex3", "Q3 · Volume d'un pavé droit", ["grandeurs"]),
+    (13, "card-ex4", "Q4 · Divisibilité de 2025 et 2026 par 9", ["arith"]),
+    (13, "card-ex5", "Q5 · Vitesse : 9 km en 45 min", ["prop", "grandeurs"]),
+    (13, "card-ex6", "Q6 · Roue de la fortune", ["probas"]),
+    (13, "card-ex7", "Q7 · Baisse de 10 %", ["prop"]),
+    (13, "card-ex8", "Q8 · Angle d'un triangle rectangle", ["angles"]),
+    (13, "card-ex9", "Q9 · Diagramme en barres : effectif et médiane", ["stats"]),
+    (13, "card-ex10", "Ex. 1 · Deux offres de smartphone (fonctions affines)", ["fonctions", "litteral"]),
+    (13, "card-ex11", "Ex. 2 · Pythagore, Thalès et volume d'un gobelet", ["pythagore", "thales", "grandeurs"]),
+    (13, "card-ex12", "Ex. 3 · Programmes de calcul, tableur, équation produit", ["programme", "tableur", "litteral"]),
+    (13, "card-ex13", "Ex. 4 · Angles et Scratch : triangles et carrés", ["angles", "scratch"]),
+
+    (14, "card-ex1", "Q1 · Médiane de températures", ["stats"]),
+    (14, "card-ex2", "Q2 · Image d'un motif par une translation", ["transfo"]),
+    (14, "card-ex3", "Q3 · Probabilité de piocher une boule rouge", ["probas"]),
+    (14, "card-ex4", "Q4 · Cosinus dans un triangle rectangle", ["trigo"]),
+    (14, "card-ex5", "Q5 · Notation scientifique de 311 200 000", ["nombres"]),
+    (14, "card-ex6", "Q6 · Distance à 40 km/h en 2 h 30", ["prop", "grandeurs"]),
+    (14, "card-ex7", "Q7 · Factoriser 5x + 5", ["litteral"]),
+    (14, "card-ex8", "Q8 · Calcul d'une baisse de 10 %", ["prop"]),
+    (14, "card-ex9", "Q9 · Hauteur d'eau : lecture graphique", ["fonctions"]),
+    (14, "card-ex10", "Ex. 1 · Construction, Pythagore, Thalès et périmètres", ["pythagore", "thales", "grandeurs"]),
+    (14, "card-ex11", "Ex. 2 · Volume d'un bonbon, conversions, prix", ["grandeurs", "prop"]),
+    (14, "card-ex12", "Ex. 3 · Programmes de calcul, Scratch, équation", ["programme", "scratch", "litteral"]),
 ]
 
 
