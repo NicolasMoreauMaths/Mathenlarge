@@ -141,14 +141,18 @@
     '.mel-cf fieldset{all:unset;display:block;margin:0 0 16px}' +
     '.mel-cf legend{all:unset;display:block;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:#6b6b7b;margin-bottom:7px}' +
     '.mel-cf-choix{display:flex;flex-wrap:wrap;gap:8px}' +
-    '.mel-cf-choix button{all:unset;cursor:pointer;flex:1 1 0;min-width:96px;min-height:48px;padding:8px 10px;border-radius:13px;border:2px solid #e6def7;background:#faf8fe;' +
+    '.mel-cf-choix button{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 0;min-width:96px;min-height:48px;padding:8px 10px;border-radius:13px;border:2px solid #e6def7;background:#faf8fe;' +
       'text-align:center;font-weight:700;color:#2d2d3a;display:flex;flex-direction:column;justify-content:center;gap:1px}' +
     '.mel-cf-choix button small{font-weight:600;font-size:.72rem;color:#6b6b7b}' +
     '.mel-cf-choix button[aria-pressed="true"]{border-color:#7c5cbf;background:#7c5cbf;color:#fff}' +
     '.mel-cf-choix button[aria-pressed="true"] small{color:rgba(255,255,255,.85)}' +
-    '.mel-cf-ligne{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:13px;border:2px solid #e6def7;background:#faf8fe;margin-bottom:8px}' +
+    '.mel-cf-ligne{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;border-radius:13px;border:2px solid #e6def7;background:#faf8fe;margin-bottom:8px}' +
     '.mel-cf-ligne span.mel-cf-t{flex:1;font-weight:700}' +
     '.mel-cf-ligne span.mel-cf-t small{display:block;font-weight:600;font-size:.78rem;color:#6b6b7b}' +
+    '.mel-cf-rubrique{display:block;font-weight:800;font-size:1.05rem;color:#5a3d9a;margin:4px 0 10px;padding-top:12px;border-top:2px solid #efe9fa}' +
+    '.mel-cf-ico{flex:none;width:28px;text-align:center;font-size:1.25rem}' +
+    '.mel-cf-chevron{flex:none;font-size:1.5rem;color:#7c5cbf;line-height:1}' +
+    '.mel-cf-pastille{flex:none;min-width:24px;padding:2px 7px;border-radius:99px;background:#f5b301;color:#3a2a00;font-weight:800;font-size:.8rem;text-align:center}' +
     '.mel-cf-bascule{flex:none;width:46px;height:26px;border-radius:99px;background:#cfc9dc;position:relative;transition:background .15s}' +
     '.mel-cf-bascule::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}' +
     '.mel-cf-ligne[aria-checked="true"] .mel-cf-bascule{background:#7c5cbf}' +
@@ -203,6 +207,41 @@
     b.addEventListener('click', action);
     return b;
   }
+  /* Lignes ajoutées par une page (l'accueil y range « Ma déco », le mode sombre,
+     « Changer d'appareil » et « Nouveautés ») :
+       MelConfort.ajouter({ ou: 'haut' | 'bas', icone, titre, aide, action,
+                            coche (pour un interrupteur), pastille (petit nombre), garder (ne pas fermer) })
+     aide, coche et pastille peuvent être des fonctions : elles sont relues à chaque affichage. */
+  var extras = [];
+  function val(v) { return typeof v === 'function' ? v() : v; }
+  function ligneExtra(x) {
+    var estBascule = x.coche !== undefined;
+    var b = el('button', 'mel-cf-ligne'); b.type = 'button';
+    if (estBascule) { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(!!val(x.coche))); }
+    var ico = el('span', 'mel-cf-ico', x.icone || ''); ico.setAttribute('aria-hidden', 'true');
+    b.appendChild(ico);
+    var t = el('span', 'mel-cf-t', x.titre);
+    var aide = val(x.aide);
+    if (aide) t.appendChild(el('small', null, aide));
+    b.appendChild(t);
+    var n = val(x.pastille);
+    if (n) b.appendChild(el('span', 'mel-cf-pastille', String(n)));
+    b.appendChild(estBascule ? el('span', 'mel-cf-bascule') : el('span', 'mel-cf-chevron', '›'));
+    b.addEventListener('click', function () {
+      if (x.garder) { x.action(); setTimeout(function () { if (fond) dessiner(); }, 30); }
+      else { fermer(true); x.action(); }
+    });
+    return b;
+  }
+  function blocExtras(ou, titre) {
+    var liste = extras.filter(function (x) { return x.ou === ou; });
+    if (!liste.length) return null;
+    var f = el('fieldset');
+    f.appendChild(el('legend', null, titre));
+    liste.forEach(function (x) { f.appendChild(ligneExtra(x)); });
+    return f;
+  }
+
   function dessiner() {
     var r = lire(), boite = fond.firstChild, focus = document.activeElement, rang = -1;
     if (boite.contains(focus)) rang = Array.prototype.indexOf.call(boite.querySelectorAll('button'), focus);
@@ -210,11 +249,14 @@
     var haut = el('div', 'mel-cf-haut');
     var h = el('h2', null, '⚙️ Paramètres'); h.id = 'mel-cf-titre';
     var x = el('button', 'mel-cf-fermer', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer les paramètres');
-    x.addEventListener('click', fermer);
+    x.addEventListener('click', function () { fermer(); });
     haut.appendChild(h); haut.appendChild(x);
     boite.appendChild(haut);
-    boite.appendChild(el('span', 'mel-cf-sous', 'Règle le site pour lire plus confortablement. Tes choix sont gardés sur cet appareil et s\'appliquent à toutes les pages.'));
+    boite.appendChild(el('span', 'mel-cf-sous', 'Tes réglages sont gardés sur cet appareil. Ceux de lecture s\'appliquent à toutes les pages.'));
 
+    var haut2 = blocExtras('haut', 'Apparence');
+    if (haut2) boite.appendChild(haut2);
+    boite.appendChild(el('span', 'mel-cf-rubrique', 'Confort de lecture'));
     boite.appendChild(groupe('Police d\'écriture', 'police', POLICE_CHOIX, r));
     boite.appendChild(groupe('Taille du texte', 'taille', TAILLE_CHOIX, r));
     boite.appendChild(el('span', 'mel-cf-apercu', 'Aperçu : dans un triangle rectangle, le carré de l\'hypoténuse est égal à la somme des carrés des deux autres côtés.'));
@@ -227,9 +269,11 @@
       f.appendChild(bascule('Lecture à voix haute', 'Sélectionne un texte, puis touche « 🔊 Lire »', r.voix, function () { regler('voix', !lire().voix); }));
     }
     boite.appendChild(f);
+    var bas2 = blocExtras('bas', 'Le site');
+    if (bas2) boite.appendChild(bas2);
 
     var bas = el('div', 'mel-cf-bas');
-    var raz = el('button', 'mel-cf-raz', 'Tout remettre comme avant'); raz.type = 'button';
+    var raz = el('button', 'mel-cf-raz', 'Remettre la lecture comme avant'); raz.type = 'button';
     raz.addEventListener('click', function () { ecrire(DEFAUT); appliquer(); dessiner(); });
     bas.appendChild(raz);
     bas.appendChild(el('span', 'mel-cf-note', 'Les formules de maths gardent leur écriture.'));
@@ -238,11 +282,11 @@
     var boutons = boite.querySelectorAll('button');
     (boutons[rang] || x).focus();
   }
-  function fermer() {
+  function fermer(sansFocus) {
     if (!fond) return;
     fond.remove(); fond = null;
     document.removeEventListener('keydown', clavier, true);
-    if (avant && avant.focus) avant.focus();
+    if (sansFocus !== true && avant && avant.focus) avant.focus();
   }
   function clavier(e) {
     if (e.key === 'Escape') { e.stopPropagation(); fermer(); return; }
@@ -268,7 +312,7 @@
     dessiner();
   }
 
-  window.MelConfort = { lire: lire, regler: regler, ouvrir: ouvrir, fermer: fermer };
+  window.MelConfort = { lire: lire, regler: regler, ouvrir: ouvrir, fermer: fermer, ajouter: function (x) { extras.push(x); if (fond) dessiner(); } };
 
   appliquer();
   if (!document.body) document.addEventListener('DOMContentLoaded', appliquer);

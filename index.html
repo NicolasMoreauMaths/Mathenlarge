@@ -357,6 +357,21 @@
             margin-bottom: 16px;
             flex-shrink: 0;
         }
+        .range-parametres { display: none !important; }   /* rangés dans « Paramètres » */
+        .filter-wrap[hidden] { display: none; }
+        .filtre-ouvrir {
+            display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+            padding: 9px 12px; margin-bottom: 10px; flex-shrink: 0;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+            color: rgba(255,255,255,0.75); font-family: inherit; font-size: 0.82rem; text-align: left; cursor: pointer;
+        }
+        .filtre-ouvrir:hover { background: rgba(255,255,255,0.09); }
+        .filtre-ouvrir:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+        .filtre-ouvrir-txt { flex: 1; }
+        .filtre-ouvrir strong { color: #fff; }
+        .filtre-ouvrir-fleche { transition: transform 0.2s; }
+        .filtre-ouvrir[aria-expanded="true"] .filtre-ouvrir-fleche { transform: rotate(180deg); }
+        .filtre-ouvrir.filtre-en-place { background: rgba(124,92,191,0.35); border-color: var(--primary-light); }
         .filter-btn {
             flex: 1 1 calc(50% - 3px);
             min-width: 0;
@@ -2930,7 +2945,7 @@
             <span class="nav-logo-sub">Ton atelier de maths</span>
         </div>
 
-        <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème" title="Mode sombre / clair">🌙</button>
+        <button class="theme-toggle range-parametres" id="themeToggle" aria-label="Changer de thème" title="Mode sombre / clair">🌙</button>
 
 
         <!-- XP WIDGET -->
@@ -2969,8 +2984,13 @@
         </div>
 
         <div class="nav-divider"></div>
-        <div class="nav-label">Filtrer les chapitres</div>
-        <div class="filter-wrap" id="filterWrap" role="group" aria-label="Filtrer par progression">
+        <!-- Filtres repliés : le bouton dit toujours quel filtre est en place -->
+        <button class="filtre-ouvrir" id="filtreOuvrir" type="button" aria-expanded="false" aria-controls="filterWrap">
+            <span aria-hidden="true">📚</span>
+            <span class="filtre-ouvrir-txt">Afficher : <strong id="filtreActuel">tous les chapitres</strong></span>
+            <span class="filtre-ouvrir-fleche" aria-hidden="true">▾</span>
+        </button>
+        <div class="filter-wrap" id="filterWrap" role="group" aria-label="Choisir les chapitres à afficher selon ma progression" hidden>
             <button class="filter-btn active" data-filter="all">📚 Tous</button>
             <button class="filter-btn" data-filter="completed">✅ Complétés</button>
             <button class="filter-btn" data-filter="partial">📖 En cours</button>
@@ -3037,7 +3057,7 @@
             </span>
             <span class="badges-btn-count" id="badgesBtnCount">0</span>
         </button>
-        <button class="badges-btn" id="decoBtn" aria-label="Choisir ma déco">
+        <button class="badges-btn range-parametres" id="decoBtn" aria-label="Choisir ma déco">
             <span class="deco-btn-preview" id="decoBtnPreview" aria-hidden="true">&#x2728;</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Ma d&eacute;co</strong>
@@ -3045,12 +3065,13 @@
             </span>
         </button>
 
-        <button class="badges-btn" id="confortBtn" type="button" aria-label="Paramètres : confort de lecture" onclick="window.MelConfort && MelConfort.ouvrir()">
+        <button class="badges-btn" id="confortBtn" type="button" aria-label="Paramètres : déco, mode sombre, confort de lecture, changer d'appareil, nouveautés" onclick="window.MelConfort && MelConfort.ouvrir()">
             <span style="font-size:1.3rem" aria-hidden="true">⚙️</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Paramètres</strong>
-                <span style="font-size:0.72rem;opacity:0.7">Police, taille du texte, confort</span>
+                <span style="font-size:0.72rem;opacity:0.7">Déco, mode sombre, confort de lecture…</span>
             </span>
+            <span class="annonces-btn-badge" id="confortBadge" style="display:none" title="Nouveautés à lire"></span>
         </button>
         <a class="badges-btn" id="retravBtn" href="retravailler.html" style="text-decoration:none" aria-label="Retravailler les questions marquées à revoir">
             <span style="font-size:1.3rem">↻</span>
@@ -3072,7 +3093,7 @@
         })();
         </script>
 
-        <button class="badges-btn" id="btn-transfert" type="button" aria-label="Transférer ma progression sur un autre appareil">
+        <button class="badges-btn range-parametres" id="btn-transfert" type="button" aria-label="Transférer ma progression sur un autre appareil">
             <span style="font-size:1.3rem">📲</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Changer d'appareil</strong>
@@ -3080,7 +3101,7 @@
             </span>
         </button>
 
-        <button class="annonces-btn" id="annoncesBtn" aria-label="Voir les annonces" style="display:none">
+        <button class="annonces-btn range-parametres" id="annoncesBtn" aria-label="Voir les annonces" style="display:none">
             <span style="font-size:1.3rem">📣</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Nouveautés</strong>
@@ -5102,9 +5123,23 @@
     }
 
     // Wirer les boutons de filtre
-    document.getElementById('filterWrap').addEventListener('click', (e) => {
+    const filtreOuvrir = document.getElementById('filtreOuvrir');
+    const filtreWrap = document.getElementById('filterWrap');
+    const NOMS_FILTRES = { all: 'tous les chapitres', completed: 'les chapitres complétés', partial: 'les chapitres en cours', none: 'les chapitres non commencés' };
+    function deplierFiltres(ouvert) {
+        filtreWrap.hidden = !ouvert;
+        filtreOuvrir.setAttribute('aria-expanded', String(ouvert));
+    }
+    filtreOuvrir.addEventListener('click', () => deplierFiltres(filtreWrap.hidden));
+    filtreWrap.addEventListener('click', (e) => {
         const btn = e.target.closest('.filter-btn');
-        if (btn) applyFilter(btn.dataset.filter);
+        if (!btn) return;
+        applyFilter(btn.dataset.filter);
+        // Le bouton replié dit toujours ce qui est affiché
+        document.getElementById('filtreActuel').textContent = NOMS_FILTRES[btn.dataset.filter];
+        filtreOuvrir.classList.toggle('filtre-en-place', btn.dataset.filter !== 'all');
+        deplierFiltres(false);
+        filtreOuvrir.focus();
     });
 
     // Gestion du bfcache : quand l'utilisateur revient avec le bouton "retour",
@@ -7944,8 +7979,8 @@ ${clone.outerHTML}
             {
                 id: 'annonce-007',
                 date: '21/12/2026',
-                titre: '⚙️ Paramètres de confort',
-                desc: 'Dans le menu, « Paramètres » : police pour la dyslexie, texte plus grand ou plus espacé, moins d\'animations, lecture à voix haute. Tes choix s\'appliquent à toutes les pages.'
+                titre: '⚙️ Paramètres',
+                desc: 'Dans le menu, « Paramètres » regroupe Ma déco, le mode sombre, Changer d\'appareil et les Nouveautés. Tu y trouves aussi le confort de lecture : police pour la dyslexie, texte plus grand ou plus espacé, moins d\'animations, lecture à voix haute.'
             },
             {
                 id: 'annonce-006',
@@ -8031,6 +8066,9 @@ ${clone.outerHTML}
             } else {
                 btn.style.display = 'none';
             }
+            // Le bouton « Nouveautés » est rangé dans « Paramètres » : la pastille s'affiche sur ce bouton-là
+            var cb = document.getElementById('confortBadge');
+            if(cb){ cb.textContent = unread > 0 ? unread : ''; cb.style.display = unread > 0 ? '' : 'none'; }
         }
 
         function openAnnonces(){
@@ -8157,6 +8195,18 @@ ${clone.outerHTML}
         document.addEventListener('DOMContentLoaded', function(){
             initResumeBtn();
             updateAnnoncesBtn();
+            // « Paramètres » regroupe Ma déco, le mode sombre, Changer d'appareil et Nouveautés
+            // (leurs boutons d'origine restent dans la page, masqués : on clique dessus).
+            if(window.MelConfort && MelConfort.ajouter){
+                var clic = function(id){ return function(){ var b = document.getElementById(id); if(b) b.click(); }; };
+                MelConfort.ajouter({ ou:'haut', icone:'🎨', titre:'Ma déco',
+                    aide:function(){ var n = document.getElementById('decoBtnName'); return 'Décor du site : ' + (n ? n.textContent : ''); }, action:clic('decoBtn') });
+                MelConfort.ajouter({ ou:'haut', icone:'🌙', titre:'Mode sombre', aide:'Fond foncé, plus reposant le soir', garder:true,
+                    coche:function(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }, action:clic('themeToggle') });
+                MelConfort.ajouter({ ou:'bas', icone:'📲', titre:'Changer d\'appareil', aide:'Récupérer ma progression sur un autre appareil', action:clic('btn-transfert') });
+                MelConfort.ajouter({ ou:'bas', icone:'📣', titre:'Nouveautés', aide:'Ce qui a changé sur le site',
+                    pastille:function(){ return countUnreadAnnonces(); }, action:function(){ openAnnonces(); } });
+            }
             var annBtn = document.getElementById('annoncesBtn');
             if(annBtn) annBtn.addEventListener('click', openAnnonces);
             var annClose = document.getElementById('annoncesClose');
