@@ -16,6 +16,17 @@
  * La vérification est refaite après un clic, un changement d'orientation ou
  * une modification de la page (correction ouverte, exercice généré…).
  */
+/* Exerciseurs : écriture mathématique dans les champs de saisie (voir saisie-maths.js) */
+(function () {
+  try {
+    if (window.__melSaisieMaths || !/exerciseur/i.test(location.pathname)) return;
+    var moi = document.currentScript && document.currentScript.src;
+    var s = document.createElement('script');
+    s.src = moi ? moi.replace(/largeur-mobile\.js(\?.*)?$/, 'saisie-maths.js') : 'saisie-maths.js';
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+
 (function () {
   'use strict';
   if (window.__melLargeur) return;

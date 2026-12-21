@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v242';
+const CACHE_NAME = 'mathenlarge-v244';
 // Polices Google Fonts : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 const URLS_TO_CACHE = [
@@ -75,6 +75,9 @@ const URLS_TO_CACHE = [
   "3eme_ch20_lecon2.html",
   "brevet-mobile.js",
   "largeur-mobile.js",
+  "saisie-maths.js",
+  "polices/saisie-maths-italique.woff2",
+  "polices/saisie-maths-gras.woff2",
   "katex/katex.min.css",
   "katex/katex.min.js",
   "katex/contrib/auto-render.min.js",
