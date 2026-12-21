@@ -942,9 +942,9 @@ function ouvrirAtelier(id) {
   const v = document.createElement('div'); v.className = 'mep';
   v.innerHTML = `<div class="mep-barre"><h2></h2><button data-m="prec" title="Diapo précédente">◀</button><button data-m="suiv" title="Diapo suivante">▶</button><button class="or" data-m="fermer">✓ Terminé</button></div>
     <div class="mep-zone"><div class="mep-scene"><div class="cadre"></div></div>
-    <div class="mep-outils"><h3>Déplacer</h3><p>Attrape un bloc ou un autocollant et fais-le glisser. Les flèches du clavier le déplacent petit à petit.</p>
-      <h3>Ajouter un autocollant</h3><div class="mep-emojis">${AUTOCOLLANTS.map(e => `<button data-emoji="${e}" title="Ajouter ${e}">${e}</button>`).join('')}</div>
+    <div class="mep-outils"><h3>Déplacer</h3><p>Attrape un bloc ou un autocollant et fais-le glisser.<span class="mep-aide-clavier"> Les flèches du clavier le déplacent petit à petit.</span></p>
       <h3>Élément choisi</h3><div class="mep-sel"></div>
+      <h3>Ajouter un autocollant</h3><div class="mep-emojis">${AUTOCOLLANTS.map(e => `<button data-emoji="${e}" title="Ajouter ${e}">${e}</button>`).join('')}</div>
       <h3>Tout annuler</h3><button data-m="raz">↩ Remettre cette diapo comme au début</button></div></div>`;
   document.body.appendChild(v);
   const cadre = v.querySelector('.cadre'), scene = v.querySelector('.mep-scene');
@@ -1121,7 +1121,7 @@ function lecteur(R, o) {
     suivant();
   });
   sc.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-  sc.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (dx > 60) { e.preventDefault(); precedent(); } else if (dx < -60) { e.preventDefault(); suivant(); } });
+  sc.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (dx > 60) { if (e.cancelable) e.preventDefault(); precedent(); } else if (dx < -60) { if (e.cancelable) e.preventDefault(); suivant(); } });
   R.addEventListener('mousemove', function () { R.classList.add('actif'); clearTimeout(tActif); tActif = setTimeout(function () { R.classList.remove('actif'); }, 2600); });
   R.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-l]') : null; if (!b) return;
@@ -1167,7 +1167,7 @@ function bilanEntrainement(duree) {
 async function telecharger() {
   const P = await preparer();
   const css = $('#css-diapos').textContent + ($('#mcv-css') ? $('#mcv-css').textContent : '');
-  const polices = [...document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis.com"]')].map(l => `<link rel="stylesheet" href="${esc(l.href)}">`).join('\n');
+  const polices = liensPolices().map(u => `<link rel="stylesheet" href="${esc(u)}">`).join('\n');
   const titre = 'Mon parcours d’orientation' + (nomComplet() ? ' — ' + nomComplet() : '');
   const json = JSON.stringify({ notes: P.notes, autonome: true }).replace(/</g, '\\u003c');
   const page = `<!DOCTYPE html>
@@ -1197,15 +1197,17 @@ function chargerScript(src) {
 }
 const coul = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c || ''); return !m || (m[4] !== undefined && +m[4] === 0) ? null : [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, '0')).join('').toUpperCase(); };
 const opacite = c => { const m = /rgba\([^)]*,\s*([\d.]+)\s*\)/.exec(c || ''); return m ? +m[1] : 1; };
+// feuilles de polices de la page (hébergées sur le site, ou chez Google pour une ancienne version)
+const liensPolices = () => [...document.querySelectorAll('link[rel=stylesheet][href*="polices/google/"],link[rel=stylesheet][href*="fonts.googleapis.com"]')].map(l => l.href);
 /* Polices du CV, intégrées à l'image (sinon le dessin du CV utiliserait une police de secours). */
 async function policesIntegrees(familles) {
   try {
-    const liens = [...document.querySelectorAll('link[rel=stylesheet][href*="fonts.googleapis.com"]')].map(l => l.href);
-    const css = (await Promise.all(liens.map(u => fetch(u).then(r => r.text())))).join('\n');
-    const blocs = (css.match(/\/\*\s*latin\s*\*\/\s*@font-face\s*\{[^}]*\}/g) || []).filter(b => familles.some(f => b.includes("'" + f + "'")));
+    // chaque bloc « latin » des polices utiles, avec l'adresse complète de son fichier
+    const blocs = (await Promise.all(liensPolices().map(u => fetch(u).then(r => r.text()).then(css => (css.match(/\/\*\s*latin\s*\*\/\s*@font-face\s*\{[^}]*\}/g) || [])
+      .map(b => b.replace(/url\(([^)]+)\)/, (m, a) => 'url(' + new URL(a.replace(/["']/g, ''), u).href + ')')))))).flat().filter(b => familles.some(f => b.includes("'" + f + "'")));
     const cache = {};
     const enData = u => cache[u] || (cache[u] = fetch(u).then(r => r.blob()).then(b => new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); })));
-    return (await Promise.all(blocs.map(async b => { const u = /url\((https:[^)]+)\)/.exec(b); return u ? b.replace(u[1], await enData(u[1])) : ''; }))).join('\n');
+    return (await Promise.all(blocs.map(async b => { const u = /url\(([^)]+)\)/.exec(b); return u ? b.replace(u[1], await enData(u[1])) : ''; }))).join('\n');
   } catch (e) { return ''; }
 }
 /* Une page A4 (CV ou lettre) déjà affichée → image PNG. Renvoie '' si le navigateur ne le permet pas. */
