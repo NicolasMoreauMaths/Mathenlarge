@@ -327,7 +327,7 @@
       liens.appendChild(a);
     };
     if (no > 1) lien(no - 1, '← n°' + (no - 1));
-    lien(no + 1, no < DERNIER ? 'n°' + (no + 1) + ' →' : 'Exerciseur final →');
+    lien(no + 1, no < DERNIER ? 'n°' + (no + 1) + ' →' : 'Réviser plusieurs Starters →');
     document.querySelector('.headrow').appendChild(liens);
   }
 
