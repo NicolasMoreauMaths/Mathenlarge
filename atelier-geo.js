@@ -658,7 +658,7 @@ function undo(){if(!S.hist.length)return;S.redo.push(JSON.stringify(S.objs));S.o
 function redo(){if(!S.redo.length)return;S.hist.push(JSON.stringify(S.objs));S.objs=JSON.parse(S.redo.pop());changed();}
 function clearAll(){const o=S.objs;if(!o.pts.length&&!o.segs.length&&!o.lines.length&&!o.arcs.length)return;pushHist();S.objs={pts:[],segs:[],lines:[],arcs:[]};S.hint=null;changed();setFb(null);}
 
-/* ═══════════════ ÉVÉNEMENTS CANEVAS ═══════════════ */
+/* ═══════════════ ÉVÈNEMENTS CANEVAS ═══════════════ */
 let act=null,hover=null,pinch=null;const pointers=new Map();
 const drawingLocked=()=>S.solved||S.corr;
 function bindCanvas(){

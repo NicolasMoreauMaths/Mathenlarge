@@ -30,6 +30,18 @@
    Les anciennes présentations (« Indice (1/2) », « Indice (2/2) »…) sont
    reconnues : leurs indices successifs deviennent des paliers.
 
+   Lien « Indice » dans l'énoncé (facultatif) :
+     <a href="#" class="mi-goto" data-goto-hint="h3-1">Indice</a>
+   À placer à la fin d'une question : un clic (ou Entrée / Espace) fait
+   défiler la page jusqu'à la rangée de pastilles de l'exercice et ouvre
+   l'indice h3-1, comme un toucher sur sa pastille. L'attribut
+   data-goto-hint porte l'id du .hint-text visé ; si cet indice n'existe
+   pas, le lien est masqué. Style discret (.mi-goto), surchargeable.
+   Le lien ne s'affiche que s'il est utile : quand la question est à plus
+   de 0,8 hauteur d'écran de la rangée de pastilles (exercice long).
+   Sinon il reçoit la classe .mi-goto--off (masqué). Recalculé au
+   chargement, au redimensionnement et quand la hauteur de la page change.
+
    À placer avant </body> :
    <script src="indices.js" defer></script>
    ═══════════════════════════════════════════════════════════════ */
@@ -75,7 +87,13 @@
     '.mi-fr>span:first-child{border-bottom:1.5px solid currentColor;}',
     '@media(max-width:600px){.mi-bar{padding:.55rem .6rem;}.mi-t{width:100%;}.mi-chip{min-height:2.55rem;min-width:3.1rem;font-size:.92rem;}.mi-panel{padding:.7rem .75rem;}.mi-more{width:100%;justify-content:center;min-height:2.6rem;}}',
     '@media print{.mi{display:none!important;}}',
-    'html.mel-print .mi{display:none!important;}'
+    'html.mel-print .mi{display:none!important;}',
+    '.mi-goto{display:inline;margin-left:.4em;font-size:.8em;font-weight:600;color:var(--mi-goto-c,inherit);opacity:.75;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.18em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
+    '.mi-goto:hover{opacity:1;}',
+    '.mi-goto:focus-visible{opacity:1;outline:2px solid currentColor;outline-offset:2px;border-radius:3px;}',
+    '.mi-goto[hidden],.mi-goto--off{display:none!important;}',
+    '@media print{.mi-goto{display:none!important;}}',
+    'html.mel-print .mi-goto{display:none!important;}'
   ].join('\n');
 
   function injecterStyle() {
@@ -163,6 +181,7 @@
 
   /* ---------- Construction ---------- */
   var nSection = 0;
+  var cibles = {};   // id d'un .hint-text → moyen d'ouvrir son indice
   function construire(section) {
     var entrees = lire(section);
     if (!entrees.length) return;
@@ -323,17 +342,120 @@
         }
       });
     }
+
+    // Pour les liens « Indice » des énoncés (data-goto-hint).
+    entrees.forEach(function (e, i) {
+      var cible = {
+        mi: mi,
+        chip: e.chip,
+        lib: e.lib,
+        ouvrir: function () { if (actif !== i) basculer(i); }
+      };
+      e.sources.forEach(function (ht) { if (ht.id) cibles[ht.id] = cible; });
+    });
+  }
+
+  /* ---------- Liens « Indice » des énoncés ---------- */
+  // Hauteur occupée en haut de l'écran par une barre fixe ou collante.
+  function hautMasque() {
+    var h = 0;
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+    if (pad > 0) h = pad;
+    if (document.elementsFromPoint) {
+      Array.prototype.forEach.call(document.elementsFromPoint(window.innerWidth / 2, 2), function (el) {
+        var pos = getComputedStyle(el).position;
+        if (pos !== 'fixed' && pos !== 'sticky') return;
+        var r = el.getBoundingClientRect();
+        if (r.top <= 2 && r.bottom < window.innerHeight / 2) h = Math.max(h, r.bottom + 10);
+      });
+    }
+    return h;
+  }
+  function allerA(cible) {
+    if (window.__melSaveRejeu) return;   // rejeu de sauvegarde.js : il replace lui-même la page
+    var bar = cible.mi.querySelector('.mi-bar') || cible.mi;
+    var doux = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var y = window.pageYOffset + bar.getBoundingClientRect().top - hautMasque() - 12;
+    try { window.scrollTo({ top: Math.max(0, y), behavior: doux ? 'smooth' : 'auto' }); }
+    catch (err) { window.scrollTo(0, Math.max(0, y)); }
+    try { cible.chip.focus({ preventScroll: true }); } catch (err) {}
+  }
+  // Le lien n'est utile que si la question et la rangée de pastilles ne
+  // tiennent pas sur un même écran. On mesure depuis le haut de l'élément
+  // qui contient le lien (sa position ne dépend pas du lien lui-même).
+  var actifs = [];
+  var SEUIL = 0.8;
+  function majVisibilite() {
+    var lim = SEUIL * window.innerHeight;
+    actifs.forEach(function (x) {
+      var bar = x.cible.mi.querySelector('.mi-bar') || x.cible.mi;
+      var rb = bar.getBoundingClientRect();
+      var rq = (x.a.parentElement || x.a).getBoundingClientRect();
+      var utile = rb.height > 0 && rq.height > 0 && Math.abs(rb.top - rq.top) > lim;
+      x.a.classList.toggle('mi-goto--off', !utile);
+    });
+  }
+  var minuterie = null;
+  function majBientot() {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(majVisibilite, 150);
+  }
+  function surveiller() {
+    window.addEventListener('resize', majBientot);
+    window.addEventListener('orientationchange', majBientot);
+    window.addEventListener('load', majBientot);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(majBientot);
+    // Correction affichée, panneau ouvert, formules composées… : la hauteur
+    // de la page change.
+    if (window.ResizeObserver) new ResizeObserver(majBientot).observe(document.body);
+    else document.addEventListener('click', majBientot, true);
+  }
+
+  function brancherLiens(liens) {
+    liens.forEach(function (a) {
+      if (a.__melGoto) return;
+      a.__melGoto = true;
+      var cible = cibles[a.getAttribute('data-goto-hint')];
+      if (!cible) { a.hidden = true; return; }
+      actifs.push({ a: a, cible: cible });
+      var tag = a.tagName;
+      if (tag === 'A' && !a.hasAttribute('href')) a.setAttribute('href', '#');
+      if (tag !== 'BUTTON') a.setAttribute('role', 'button');
+      if (tag !== 'A' && tag !== 'BUTTON' && !a.hasAttribute('tabindex')) a.tabIndex = 0;
+      if (!a.hasAttribute('aria-label')) {
+        var q = cible.lib ? cible.lib.long.replace(/ ★$/, '') : '';
+        a.setAttribute('aria-label', !q ? 'Voir l\'indice'
+          : /^Questions /.test(q) ? 'Voir l\'indice des q' + q.slice(1)
+          : /^Question /.test(q) ? 'Voir l\'indice de la q' + q.slice(1)
+          : 'Voir l\'indice : ' + q);
+      }
+      function activer(ev) {
+        if (ev) ev.preventDefault();
+        cible.ouvrir();
+        allerA(cible);
+      }
+      a.addEventListener('click', activer);
+      a.addEventListener('keydown', function (ev) {
+        if (tag === 'BUTTON') return;   // un vrai bouton gère déjà le clavier
+        if (ev.key === ' ' || ev.key === 'Spacebar' || (ev.key === 'Enter' && tag !== 'A')) activer(ev);
+      });
+    });
   }
 
   function demarrer() {
     var sections = Array.prototype.filter.call(document.querySelectorAll('.hints-section'), function (s) {
       return !s.closest('.question') && s.querySelector('.hint-text');
     });
-    if (!sections.length) return;
+    var liens = Array.prototype.slice.call(document.querySelectorAll('[data-goto-hint]'));
+    if (!sections.length && !liens.length) return;
     injecterStyle();
     sections.forEach(function (s) {
       try { construire(s); } catch (e) { if (window.console) console.warn('indices.js', e); }
     });
+    if (liens.length) {
+      brancherLiens(liens);
+      if (actifs.length) { majVisibilite(); surveiller(); }
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
