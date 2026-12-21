@@ -21,17 +21,21 @@
     '.mel-print-wrap{position:fixed;bottom:28px;right:28px;z-index:10001;font-family:"DM Sans",system-ui,sans-serif;}',
     /* Si la calculatrice est présente, le bouton se place au-dessus d\'elle */
     'body:has(#calc-fab) .mel-print-wrap{bottom:96px;right:30px;}',
-    '.mel-print-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;background:#fff;color:#1e3a5f;border:2px solid #1e3a5f;border-radius:50px;padding:0 16px;font:700 .88rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.15);}',
+    '.mel-print-btn{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#fff;color:#1e3a5f;border:2px solid #1e3a5f;border-radius:50%;padding:0;font:1.25rem/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.15);}',
     '.mel-print-btn:hover,.mel-print-btn:focus-visible{background:#1e3a5f;color:#fff;outline:none;}',
     '.mel-print-menu{display:none;position:absolute;bottom:calc(100% + 8px);right:0;background:#fff;border:1px solid #d6d0c8;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;width:max-content;max-width:calc(100vw - 40px);}',
     '.mel-print-wrap.open .mel-print-menu{display:block;}',
     '.mel-print-menu button{display:block;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 12px;font:600 .9rem/1.3 "DM Sans",system-ui,sans-serif;color:#2b2724;cursor:pointer;}',
+    '.mel-print-menu .mel-print-title{padding:6px 12px 4px;font:700 .72rem/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#8a8380;}',
     '.mel-print-menu button small{display:block;font-weight:400;font-size:.75rem;color:#8a8380;}',
     '.mel-print-menu button:hover,.mel-print-menu button:focus-visible{background:#eef4fa;outline:none;}',
     '.mel-print-foot{display:none;}',
     /* Pendant la préparation, les corrections se déplient sans animation */
     'html.mel-corr .corr-body,html.mel-corr .corr-body *{transition:none!important;animation:none!important;}',
-    '@media(max-width:600px){.mel-print-wrap{bottom:20px;right:20px;}body:has(#calc-fab) .mel-print-wrap{bottom:92px;right:24px;}.mel-print-btn span{display:none;}.mel-print-btn{width:48px;padding:0;font-size:1.2rem;}}',
+    /* Sur téléphone, le bouton ne flotte plus par-dessus la page (il s\'ajoutait
+       au menu, à la calculatrice et aux onglets) : il se range en bas de page,
+       juste avant le pied de page, discret mais toujours disponible. */
+    '@media(max-width:600px){.mel-print-wrap,body:has(#calc-fab) .mel-print-wrap{position:relative;bottom:auto;right:auto;display:flex;justify-content:flex-end;margin:10px 0 0;clear:both;}.mel-print-wrap.mel-print-body{padding-right:20px;}body .mel-print-wrap.mel-print-beside{padding-right:88px;}body .mel-print-wrap.mel-print-beside .mel-print-menu{right:88px;}.mel-print-btn{width:44px;height:44px;font-size:1.15rem;border:1px solid #c9ced6;box-shadow:none;background:rgba(255,255,255,.85);}.mel-print-wrap.mel-print-body .mel-print-menu{right:20px;}}',
     /* Correctif : la règle « svg{max-width:100%} » de certaines pages
        faisait disparaître le symbole racine carrée (√) des formules KaTeX */
     '.katex svg{max-width:none!important;}',
@@ -258,7 +262,7 @@
     btn.className = 'mel-print-btn';
     btn.setAttribute('aria-label', 'Imprimer cette page');
     btn.title = 'Imprimer cette page (version papier, sans le décor du site)';
-    btn.innerHTML = '🖨️ <span>Imprimer</span>';
+    btn.innerHTML = '<span aria-hidden="true">🖨️</span>';
     wrap.appendChild(btn);
 
     var avecCours = isLecon && exerciseBlocks().length > 0;
@@ -271,7 +275,9 @@
       menu = document.createElement('div');
       menu.className = 'mel-print-menu';
       menu.setAttribute('role', 'menu');
+      menu.setAttribute('aria-label', 'Imprimer');
       menu.innerHTML =
+        '<div class="mel-print-title" aria-hidden="true">🖨️ Imprimer</div>' +
         (avecCours ? '<button type="button" role="menuitem" data-m="cours">📘 Fiche de cours<small>L\'essentiel à retenir, sans les exercices</small></button>' : '') +
         '<button type="button" role="menuitem" data-m="nocorr">📄 ' + (avecCours ? 'Leçon complète' : 'Sans les corrections') + '<small>' + (avecCours ? 'Avec les exercices, sans leurs corrections' : 'Pour réviser ou s\'entraîner sur papier') + '</small></button>' +
         (avecCorr ? '<button type="button" role="menuitem" data-m="corr">✅ Avec les corrections<small>Tout, corrections dépliées</small></button>' : '');
@@ -288,7 +294,78 @@
       document.addEventListener('click', closeMenu);
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
     }
-    document.body.appendChild(wrap);
+    placeButton();
+    if (window.matchMedia) {
+      var mq = window.matchMedia(SMALL);
+      if (mq.addEventListener) mq.addEventListener('change', placeButton);
+      else if (mq.addListener) mq.addListener(placeButton);
+    }
+    /* La calculatrice peut s'ajouter après le bouton : on revérifie */
+    window.addEventListener('load', function () { placeButton(); setTimeout(placeButton, 1500); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeButton);
+  }
+
+  /* Ordinateur : bouton flottant en bas à droite (ajouté à la fin du body).
+     Téléphone : bouton dans le cours de la page, juste avant le dernier
+     pied de page s'il y en a un, sinon tout en bas. */
+  var SMALL = '(max-width:600px)';
+  function placeButton() {
+    if (!wrap) return;
+    closeMenu();
+    var small = window.matchMedia && window.matchMedia(SMALL).matches;
+    var foot = null;
+    if (small) {
+      var feet = document.querySelectorAll('footer');
+      for (var i = feet.length - 1; i >= 0; i--) {
+        if (feet[i].offsetParent !== null && !feet[i].closest('.mel-print-wrap')) { foot = feet[i]; break; }
+      }
+    }
+    if (foot) {
+      wrap.classList.remove('mel-print-last');
+      if (wrap.nextSibling !== foot) foot.parentNode.insertBefore(wrap, foot);
+    } else {
+      wrap.classList.toggle('mel-print-last', !!small);
+      if (wrap.parentNode !== document.body || wrap.nextSibling) document.body.appendChild(wrap);
+    }
+    /* posé directement dans le body (sans marge autour) : on le décolle du bord droit */
+    wrap.classList.toggle('mel-print-body', !!small && wrap.parentNode === document.body);
+    fitSpacing(small, foot);
+  }
+
+  /* Téléphone : le bouton se loge dans l'espace qui existait déjà entre le
+     dernier bloc et le pied de page, au lieu d'en ajouter un nouveau. */
+  function fitSpacing(small, foot) {
+    wrap.style.marginTop = wrap.style.marginBottom = '';
+    if (!small) { wrap.classList.remove('mel-print-beside'); return; }
+    var prev = wrap.previousElementSibling;
+    while (prev) {
+      var ps = getComputedStyle(prev);
+      if (prev.offsetHeight > 0 && ps.position !== 'fixed' && ps.position !== 'absolute') break;
+      prev = prev.previousElementSibling;
+    }
+    if (prev) {
+      var mb = parseFloat(getComputedStyle(prev).marginBottom) || 0;
+      if (mb > 12) wrap.style.marginTop = (12 - mb) + 'px';
+    }
+    /* Tout en bas de page, sans pied de page : si rien ne réserve de place
+       sous le contenu, le bouton se met à gauche de la calculatrice pour ne
+       pas être caché par elle. */
+    var beside = false;
+    if (!foot && document.getElementById('calc-fab')) {
+      beside = (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) < 70;
+    }
+    wrap.classList.toggle('mel-print-beside', beside);
+    if (!foot) wrap.style.marginBottom = '18px';
+    if (foot) {
+      var mt = parseFloat(getComputedStyle(foot).marginTop) || 0;
+      if (mt > 12) wrap.style.marginBottom = (12 - mt) + 'px';
+      /* pied de page trop court : la calculatrice cacherait le bouton
+         une fois arrivé tout en bas */
+      if (document.getElementById('calc-fab')) {
+        var reste = document.documentElement.scrollHeight - (wrap.getBoundingClientRect().bottom + window.pageYOffset);
+        if (reste < 84) wrap.classList.add('mel-print-beside');
+      }
+    }
   }
 
   if (document.readyState === 'loading') {
