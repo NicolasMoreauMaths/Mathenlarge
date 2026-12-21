@@ -60,10 +60,12 @@
     '.mel-fig-aide{color:#9aa1ab;font:500 .78rem/1.3 "Source Sans 3",system-ui,sans-serif;text-align:center;margin:0 0 .75rem;}',
 
     /* Bandeau épinglé */
-    '#mel-fig-bandeau{position:fixed;top:0;left:0;right:0;z-index:10003;display:none;background:#fff;',
+    '#mel-fig-bandeau{position:fixed;top:0;left:0;right:0;z-index:9998;display:none;background:#fff;',
     'border-bottom:2px solid #1a7a6e;box-shadow:0 4px 14px rgba(0,0,0,.18);padding-top:env(safe-area-inset-top);}',
     '#mel-fig-bandeau.ouvert{display:block;}',
     '.mel-fig-band-img{display:flex;justify-content:center;align-items:center;height:30vh;max-height:260px;padding:.35rem 2.6rem;cursor:zoom-in;}',
+    /* sur ordinateur, « Menu » (.btn-retour-flottant, z-index 9999) reste en haut à gauche, au-dessus du bandeau */
+    '@media(min-width:601px){body:has(.btn-retour-flottant) .mel-fig-band-img{padding-left:170px;padding-right:170px;}body:has(.btn-retour-flottant) .mel-fig-band-nav{top:auto;bottom:.4rem;transform:none;}}',
     '.mel-fig-band-img img{max-width:100%;max-height:100%;width:auto;height:auto;margin:0!important;border:none!important;box-shadow:none!important;}',
     '.mel-fig-band-outils{position:absolute;bottom:.3rem;right:.3rem;display:flex;flex-direction:column;gap:.3rem;}',
     '.mel-fig-band-outils .mel-fig-btn,.mel-fig-band-nav .mel-fig-btn{background:rgba(26,122,110,.12);color:#1a7a6e;height:34px;min-width:34px;padding:0 .4rem;}',
