@@ -66,3 +66,11 @@
 - 2nde_ch4_ex2 : 6 questions par mode comme l'ancien ; incohérence d'origine gardée (carrés parfaits : réessai possible, autres cas : un essai).
 - 2nde_ch4_ex4 (inéquations) : 7 modes → 5.
 - « Voir la correction » (0 point) ajouté dans ex1 ch21, ex2 et ex4 ch4.
+
+## Vague 2 — B4 blocs, tableur, programmes, calcul, automatismes (commité)
+- 3eme_ch19_ex1 : quiz Constructions (géométrie) gardé car dans l'ancien, hors chapitre algo ; Stylo compare la figure (l'ancien ne vérifiait que les longueurs).
+- 3eme_ch19_ex2 : toute formule équivalente acceptée (comme la fiche) ; l'ancien n'acceptait que la forme exacte.
+- 3eme_ch25_ex4 : 7 niveaux → 3 panneaux ; « Voir la correction » après 2 essais (0 point).
+- 2nde_ch1_ex1 : notation d'origine (point toujours acquis, 6/6) + compteur « du premier coup » informatif ; « choisir la règle » trahit la bonne réponse (déjà le cas dans l'ancien, gardé).
+- 3eme_ch23_ex1 : chrono et compte à rebours ajoutés (hors note) ; factorisation pas toujours maximale dans la réponse attendue de l'ancien (non corrigé, à trancher).
+- Leçon 2nde_ch1_lecon1 (simplifier avant de multiplier) : \cancel remplacé par des facteurs entourés en rouge (encadrés KaTeX) ; rendu non vérifié (KaTeX CDN bloqué ici).
