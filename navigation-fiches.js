@@ -98,28 +98,32 @@
     return false;
   }
 
+  // Bloc volontairement compact : sur téléphone, il ne doit pas rallonger le défilement.
   var STYLE =
-    '.mel-suite-zone{all:initial;display:block;clear:both;padding:2.5rem 0 6rem;font-family:inherit;flex:0 0 100%;grid-column:1/-1}' +
-    '.mel-suite{all:initial;display:block;box-sizing:border-box;width:min(820px,calc(100% - 2rem));margin:0 auto;padding:1.1rem 1.2rem 1.2rem;' +
-      'border-radius:18px;background:#fff;border:2px solid #e6def7;box-shadow:0 8px 28px rgba(90,61,154,.10);' +
-      'font-family:inherit;font-size:16px;line-height:1.4;color:#2d2d3a;position:relative;z-index:1;flex:0 0 auto;grid-column:1/-1;align-self:center}' +
+    '.mel-suite-zone{all:initial;display:block;clear:both;padding:.9rem 0 0;font-family:inherit;flex:0 0 100%;grid-column:1/-1}' +
+    '.mel-suite-zone.mel-suite-place{padding-bottom:4.6rem}' +
+    '.mel-suite{all:initial;display:block;box-sizing:border-box;width:min(820px,calc(100% - 1.5rem));margin:0 auto;padding:.7rem .8rem .8rem;' +
+      'border-radius:16px;background:#fff;border:2px solid #e6def7;box-shadow:0 6px 20px rgba(90,61,154,.10);' +
+      'font-family:inherit;font-size:16px;line-height:1.3;color:#2d2d3a;position:relative;z-index:1}' +
     '.mel-suite *{box-sizing:border-box;font-family:inherit}' +
-    '.mel-suite-titre{display:block;font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#7c5cbf;margin:0 0 .7rem}' +
-    '.mel-suite-liens{display:flex;flex-wrap:wrap;gap:.7rem}' +
-    '.mel-suite a{display:flex;align-items:center;gap:.6rem;min-height:52px;padding:.7rem 1rem;border-radius:14px;text-decoration:none;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s}' +
+    '.mel-suite-titre{display:flex;justify-content:space-between;gap:.6rem;font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#7c5cbf;margin:0 .2rem .5rem}' +
+    '.mel-suite-avance{font-weight:700;letter-spacing:0;text-transform:none;color:#6b6b7b}' +
+    '.mel-suite-liens{display:flex;flex-wrap:wrap;gap:.5rem}' +
+    '.mel-suite a{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.5rem .8rem;border-radius:12px;text-decoration:none;font-weight:700;cursor:pointer;transition:transform .15s}' +
     '.mel-suite a:hover{transform:translateY(-2px)}' +
     '.mel-suite a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
-    '.mel-suite-suivant{flex:1 1 260px;background:#7c5cbf;color:#fff;box-shadow:0 6px 18px rgba(124,92,191,.35)}' +
-    '.mel-suite-suivant small{display:block;font-size:.72rem;font-weight:700;opacity:.85;letter-spacing:.04em;text-transform:uppercase}' +
-    '.mel-suite-suivant span.mel-suite-nom{display:block;font-size:1rem}' +
-    '.mel-suite-fleche{margin-left:auto;font-size:1.3rem}' +
-    '.mel-suite-retour{flex:0 1 auto;background:#f3effb;color:#5a3d9a;border:2px solid #e6def7}' +
-    '.mel-suite-fin{display:block;margin:0 0 .7rem;font-weight:700}' +
-    '.mel-suite-avance{display:block;margin-top:.7rem;font-size:.82rem;color:#6b6b7b}' +
-    '.mel-suite.mel-sombre{background:#22222e;border-color:rgba(255,255,255,.12);color:#e8e6f0;box-shadow:0 8px 28px rgba(0,0,0,.35)}' +
+    '.mel-suite-suivant{flex:1 1 100%;background:#7c5cbf;color:#fff;box-shadow:0 4px 14px rgba(124,92,191,.3)}' +
+    '.mel-suite-suivant small{display:block;font-size:.68rem;font-weight:700;opacity:.85;letter-spacing:.04em;text-transform:uppercase}' +
+    '.mel-suite-nom{display:block;font-size:.95rem}' +
+    '.mel-suite-fleche{margin-left:auto;font-size:1.2rem}' +
+    '.mel-suite-autre{flex:1 1 0;min-width:0;justify-content:center;background:#f3effb;color:#5a3d9a;border:2px solid #e6def7;font-size:.88rem}' +
+    '.mel-suite-autre span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.mel-suite-fin{display:block;margin:0 .2rem .5rem;font-weight:700;font-size:.92rem}' +
+    '.mel-suite.mel-sombre{background:#22222e;border-color:rgba(255,255,255,.12);color:#e8e6f0;box-shadow:0 6px 20px rgba(0,0,0,.35)}' +
     '.mel-sombre .mel-suite-titre{color:#b79cf0}' +
-    '.mel-sombre .mel-suite-retour{background:rgba(255,255,255,.07);color:#d9ccf7;border-color:rgba(255,255,255,.14)}' +
+    '.mel-sombre .mel-suite-autre{background:rgba(255,255,255,.07);color:#d9ccf7;border-color:rgba(255,255,255,.14)}' +
     '.mel-sombre .mel-suite-avance{color:#a9a6b8}' +
+    '@media (min-width:700px){.mel-suite-suivant{flex:2 1 0}.mel-suite-autre{flex:1 1 0}}' +
     '@media (prefers-reduced-motion:reduce){.mel-suite a{transition:none}.mel-suite a:hover{transform:none}}' +
     '@media print{.mel-suite-zone{display:none!important}}';
 
@@ -130,8 +134,28 @@
     return e;
   }
 
+  // Note l'activité ouverte : l'accueil la comptera dans la progression
+  function noter(p, act) {
+    try {
+      sessionStorage.setItem(CLE_CHAP, p.cle);
+      var attente = JSON.parse(localStorage.getItem(CLE_ATTENTE) || '[]');
+      if (!Array.isArray(attente)) attente = [];
+      attente.push({ chap: p.cle, type: act.type, url: act.url });
+      localStorage.setItem(CLE_ATTENTE, JSON.stringify(attente.slice(-60)));
+    } catch (e) {}
+  }
+
+  function lien(classe, href, icone, textes) {
+    var a = el('a', classe);
+    a.href = href;
+    var ico = el('span', null, icone); ico.setAttribute('aria-hidden', 'true');
+    a.appendChild(ico);
+    a.appendChild(textes);
+    return a;
+  }
+
   function construire(p) {
-    var suivant = p.liste[p.i + 1] || null;
+    var suivant = p.liste[p.i + 1] || null, precedent = p.liste[p.i - 1] || null;
     var nomChap = p.cle.slice(p.cle.indexOf(':') + 1);
 
     var style = document.createElement('style');
@@ -139,44 +163,59 @@
     document.head.appendChild(style);
 
     var nav = el('nav', 'mel-suite');
-    nav.setAttribute('aria-label', 'Suite du chapitre');
-    nav.appendChild(el('span', 'mel-suite-titre', 'Et maintenant ?'));
-    if (!suivant) nav.appendChild(el('span', 'mel-suite-fin', '🎉 C\'était la dernière activité de ce chapitre.'));
+    nav.setAttribute('aria-label', 'Suite du chapitre « ' + nomChap + ' »');
+    var titre = el('span', 'mel-suite-titre');
+    titre.appendChild(el('span', null, 'Et maintenant ?'));
+    titre.appendChild(el('span', 'mel-suite-avance', 'Activité ' + (p.i + 1) + ' sur ' + p.liste.length));
+    nav.appendChild(titre);
+    if (!suivant) nav.appendChild(el('span', 'mel-suite-fin', '🎉 C\'était la dernière activité du chapitre.'));
 
     var liens = el('div', 'mel-suite-liens');
     if (suivant) {
-      var a = el('a', 'mel-suite-suivant');
-      a.href = base + suivant.url;
-      var ico = el('span', null, ICONES[suivant.type]); ico.setAttribute('aria-hidden', 'true');
       var txt = el('span');
       txt.appendChild(el('small', null, 'Activité suivante'));
       txt.appendChild(el('span', 'mel-suite-nom', suivant.n));
+      var a = lien('mel-suite-suivant', base + suivant.url, ICONES[suivant.type], txt);
       var fl = el('span', 'mel-suite-fleche', '→'); fl.setAttribute('aria-hidden', 'true');
-      a.appendChild(ico); a.appendChild(txt); a.appendChild(fl);
-      a.addEventListener('click', function () {
-        try {
-          sessionStorage.setItem(CLE_CHAP, p.cle);
-          var attente = JSON.parse(localStorage.getItem(CLE_ATTENTE) || '[]');
-          if (!Array.isArray(attente)) attente = [];
-          attente.push({ chap: p.cle, type: suivant.type, url: suivant.url });
-          localStorage.setItem(CLE_ATTENTE, JSON.stringify(attente.slice(-60)));
-        } catch (e) {}
-      });
+      a.appendChild(fl);
+      a.addEventListener('click', function () { noter(p, suivant); });
       liens.appendChild(a);
     }
-    var r = el('a', 'mel-suite-retour');
-    r.href = base + 'index.html?chapitre=' + encodeURIComponent(p.cle);
-    var icr = el('span', null, '↩'); icr.setAttribute('aria-hidden', 'true');
-    r.appendChild(icr);
-    r.appendChild(el('span', null, 'Retour au chapitre « ' + nomChap + ' »'));
+    if (precedent) {
+      var pr = lien('mel-suite-autre', base + precedent.url, '←', el('span', null, 'Précédente'));
+      pr.setAttribute('aria-label', 'Activité précédente : ' + precedent.n);
+      pr.title = precedent.n;
+      pr.addEventListener('click', function () { noter(p, precedent); });
+      liens.appendChild(pr);
+    }
+    var r = lien('mel-suite-autre', base + 'index.html?chapitre=' + encodeURIComponent(p.cle), '↩', el('span', null, 'Chapitre'));
+    r.setAttribute('aria-label', 'Retour au chapitre « ' + nomChap + ' »');
+    r.title = 'Retour au chapitre « ' + nomChap + ' »';
     liens.appendChild(r);
     nav.appendChild(liens);
-    nav.appendChild(el('span', 'mel-suite-avance', 'Activité ' + (p.i + 1) + ' sur ' + p.liste.length + ' du chapitre'));
 
     function teinte() { nav.classList.toggle('mel-sombre', estSombre()); }
     teinte();
     // La zone laisse de la place sous le bloc pour les boutons flottants (Menu, calculatrice…)
     var zone = el('div', 'mel-suite-zone');
+    // …seulement s'il y en a en bas de l'écran et si la page ne leur laisse pas déjà de place
+    // (sinon on ne ferait que rallonger le défilement sur téléphone).
+    function place() {
+      var besoin = false;
+      if (parseFloat(getComputedStyle(document.body).paddingBottom) < 60) {
+        var tous = document.body.querySelectorAll('a,button,div');
+        for (var k = 0; k < tous.length && !besoin; k++) {
+          var e = tous[k];
+          if (zone.contains(e)) continue;
+          var cs = getComputedStyle(e);
+          if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue;
+          var r = e.getBoundingClientRect();
+          besoin = r.width > 0 && r.width < 260 && r.height > 0 && r.height < 110 && r.bottom > innerHeight - 110 && r.bottom <= innerHeight + 2;
+        }
+      }
+      zone.classList.toggle('mel-suite-place', besoin);
+    }
+    setTimeout(place, 0); setTimeout(place, 1500);   // les boutons (calculatrice, impression) arrivent après coup
     zone.appendChild(nav);
     document.body.appendChild(zone);
     // Le thème sombre des pages se change par un attribut ou une classe sur <html> ou <body>
