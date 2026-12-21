@@ -115,3 +115,9 @@
 - 1ere_ch7 : la moitié des tableaux exactement indépendants (l'ancien : presque jamais).
 - Pages du prof corrigées : 1ere_ch3_lecon1 « tailles de 15 à 35°C » → « températures » ; 1ere_ch1_exercice2/3/4 sous-titre « 2nde » → « 1re » et pied « Chapitre 9 » → « Chapitre 1 » ; badges 1ere_ch5_lecon1 « Chapitre 2 » → 5, 1ere_ch6_lecon1 « Chapitre 5 » → 6 (numérotation des fichiers ; dans le menu data.js l'exponentielle est avant les suites géométriques).
 - 21/12 prof : points 1,2,3,5,6,7,8,9 de la vague 2 validés. Point 11 : en-têtes de niveau des pages de 3e corrigés (« 3ème · rappels de 5ème »…). Point 10 : 2nde_ch12_lecon1 alignée sur ch11 (0 sur la ligne du facteur x, ‖ seulement sur le quotient), ch11 étant vu avant ch12 ; indice de 2nde_ch12_ex1 précisé. Point 4 : calculatrice remise dans les 7 exerciseurs de 1re (les 7 anciens l'avaient).
+
+## Vague 3 — C2 jeux (commité)
+- ex7 Histoire : 10 questions par visite (au lieu de toute la banque) ; ~30 faits historiques corrigés (négatifs chinois, triangle de Yang Hui, Schickard 1623, record de π…), légendes signalées comme telles.
+- ex8 Bases : séries de 10, binaire 5+5 et hex 5+5 au lieu de 7+7 ; « 3×3=100 en base 3 » impossible remplacé.
+- ex6 Puzzles : banque de sudokus refaite (grilles sans solution ou à 2 solutions dans l'ancien) ; « Révéler » ne compte plus comme victoire.
+- ex9 Logique : nombreuses énigmes fausses/ambiguës corrigées ; indice des suites toujours visible comme l'ancien (certains donnent presque la réponse).
