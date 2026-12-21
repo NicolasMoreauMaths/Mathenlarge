@@ -7,6 +7,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - HESITATIONS.md : hésitations et décisions du prof (vague 1 entièrement validée par le prof le 20/12).
 - groups2.json / inventaire_exerciseurs.md : inventaire et groupes de doublons.
 - smoke.js : test rapide (chargement, erreurs JS, débordement 390 px) : `node smoke.js fichier.html ...` depuis la racine du repo (adapter le chemin file://).
+- mobile.js : test téléphone (iPhone SE 375 px et Pixel 7, tactile) sur une liste de fichiers : `git diff --name-only origin/main...HEAD | grep exerciseur > liste.txt ; node _refonte_exerciseurs/mobile.js liste.txt`
 
 ## Fait et poussé
 - Pilotes + vague 1 entière (≈ 50 exerciseurs), corrections d'audit, leçons conversions corrigées, renommage « Le voyage des chiffres ».
