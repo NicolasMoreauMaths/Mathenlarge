@@ -10,6 +10,10 @@ rules_version = '2';
 //    s'il connaît le code, mais jamais lister les autres ;
 //  - l'élève ne peut modifier que son travail, plus rien après l'envoi,
 //    et ne peut ni se noter ni débloquer lui-même la partie 2.
+//  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
+//    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
+//    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
+//    une copie relue par le professeur, sans le code, lisible par tous.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -47,6 +51,29 @@ service cloud.firestore {
         && (!cles().hasAny(['travail2', 'p2'])
             || (resource.data.get('p2Debloquee', false) == true && statut('p2') != 'envoye'))
       );
+    }
+
+    match /temoignages/{id} {
+      function d() { return request.resource.data; }
+      function texte(v, max) { return v is string && v.size() <= max; }
+      function reponse(q) { return texte(d().reponses.get(q, ''), 1200); }
+      allow create: if request.auth != null
+        && d().keys().hasAll(['code', 'classe', 'lycee', 'formation', 'niveau', 'reponses', 'consentement', 'statut', 'cree'])
+        && d().keys().hasOnly(['code', 'classe', 'lycee', 'formation', 'niveau', 'prenom', 'reponses', 'consentement', 'statut', 'cree'])
+        && d().statut == 'attente' && d().consentement == true && d().cree == request.time
+        && texte(d().code, 40)
+        && exists(/databases/$(database)/documents/eleves/$(d().code))
+        && get(/databases/$(database)/documents/eleves/$(d().code)).data.classe == d().classe
+        && texte(d().lycee, 60) && d().lycee.size() > 0
+        && texte(d().formation, 120) && texte(d().niveau, 40) && texte(d().get('prenom', ''), 30)
+        && d().reponses is map && d().reponses.keys().hasOnly(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'])
+        && reponse('q1') && reponse('q2') && reponse('q3') && reponse('q4') && reponse('q5') && reponse('q6');
+      allow read, update, delete: if estProf();
+    }
+
+    match /temoignagesPublies/{id} {
+      allow read: if true;
+      allow write: if estProf();
     }
   }
 }

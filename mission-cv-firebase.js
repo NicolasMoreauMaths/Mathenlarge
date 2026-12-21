@@ -9,6 +9,12 @@
      /eleves/{code}       { classe, prenom, nom, tirage[3], cree,
                             travail1, p1:{statut,le,bilan}, eval1:{note,commentaire,grille,le},
                             p2Debloquee, travail2, p2, eval2, maj }
+     /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
+                          { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
+                            consentement, statut: attente|publie|refuse, cree } — lu par le professeur seul
+     /temoignagesPublies/{id}  version relue et publiée par le professeur, sans le code :
+                          { lycee, formation, niveau, prenom, reponses, mois, publie } — lecture publique
+                          (page « Les lycées autour de nous »)
    Les règles de sécurité sont dans mission-cv-firestore.rules.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
@@ -163,11 +169,55 @@
   }
   const effacerChamp = () => firebase.firestore.FieldValue.delete();
 
+  /* ─────────── Témoignages de lycéens (page « Les lycées autour de nous ») ─────────── */
+  async function temoignagesPublies() { // lecture publique, sans connexion
+    await init();
+    const s = await db.collection('temoignagesPublies').get();
+    return s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  }
+  async function envoyerTemoignage(code, t) { // côté élève : vérifie le code puis envoie
+    await init();
+    if (!auth.currentUser) await auth.signInAnonymously();
+    const c = normaliserCode(code);
+    const e = await db.collection('eleves').doc(c).get();
+    if (!e.exists) { const er = new Error('Code inconnu'); er.code = 'code-inconnu'; throw er; }
+    const doc = Object.assign({}, t, { code: c, classe: e.data().classe, consentement: true, statut: 'attente', cree: horodatage() });
+    const r = await db.collection('temoignages').add(doc);
+    return { id: r.id, prenomEleve: e.data().prenom || '' };
+  }
+  function ecouterTemoignages(rappel, erreur) { // côté professeur : tous les envois
+    return db.collection('temoignages').onSnapshot(s => rappel(s.docs.map(d => Object.assign({ id: d.id }, d.data()))), erreur);
+  }
+  function ecouterTemoignagesPublies(rappel, erreur) {
+    return db.collection('temoignagesPublies').onSnapshot(s => rappel(s.docs.map(d => Object.assign({ id: d.id }, d.data()))), erreur);
+  }
+  async function publierTemoignage(id, pub, depuisEnvoi) { // pub : version relue, sans code
+    const lot = db.batch();
+    lot.set(db.collection('temoignagesPublies').doc(id), Object.assign({}, pub, { publie: horodatage() }));
+    if (depuisEnvoi) lot.update(db.collection('temoignages').doc(id), { statut: 'publie' });
+    return lot.commit();
+  }
+  async function retirerTemoignage(id, depuisEnvoi) {
+    const lot = db.batch();
+    lot.delete(db.collection('temoignagesPublies').doc(id));
+    if (depuisEnvoi) lot.update(db.collection('temoignages').doc(id), { statut: 'attente' });
+    return lot.commit();
+  }
+  async function statutTemoignage(id, statut) { return db.collection('temoignages').doc(id).update({ statut }); }
+  async function supprimerTemoignage(id) {
+    const lot = db.batch();
+    lot.delete(db.collection('temoignages').doc(id)); lot.delete(db.collection('temoignagesPublies').doc(id));
+    return lot.commit();
+  }
+  const nouvelId = () => db.collection('temoignagesPublies').doc().id;
+
   window.MCVFB = {
     init, normaliserCode, nouveauCode, tirerCartes, horodatage, effacerChamp, EMULATEUR,
     eleveOuvrir, eleveMaj, eleveEcouter,
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
-    ecouterEleves, ajouterEleves, majEleve, supprimerEleve, changerCode
+    ecouterEleves, ajouterEleves, majEleve, supprimerEleve, changerCode,
+    temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
+    publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId
   };
 })();
