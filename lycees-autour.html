@@ -99,6 +99,20 @@ details.acces summary{cursor:pointer;font-family:var(--fD);font-size:1.2rem;font
 .detail .liens{margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;font-weight:700}
 mark{background:#FFF1B8;border-radius:3px}
 
+/* Résultats au bac */
+.fiche .bac{padding:8px 16px 0;font-size:.85rem;font-weight:700;color:#3C4459}
+.fiche .bac b{font-family:var(--fD);font-size:1rem;color:var(--nuit)}
+.res{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;background:#fff}
+.res .t{font-weight:800}
+.res .t small{font-weight:700;color:var(--muted)}
+.jauge{position:relative;height:14px;border-radius:7px;background:#EEF0F6;margin:8px 0 4px}
+.jauge i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--c,var(--gt))}
+.jauge u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--nuit);border-radius:2px}
+.va{display:inline-block;font-size:.78rem;font-weight:800;padding:2px 8px;border-radius:999px;margin-top:2px}
+.va.plus{background:#E5F6EE;color:#14714B}.va.egal{background:#EEF0F6;color:#3C4459}.va.moins{background:#FFF1E0;color:#9A4A00}
+.res ul{margin:6px 0 0 18px}
+.lire{margin-top:12px}
+
 /* Enquête */
 .q{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
 .q .enonce{font-weight:700;margin-bottom:8px}
@@ -126,6 +140,27 @@ mark{background:#FFF1B8;border-radius:3px}
   .page{padding:16px 12px 60px}
   .grille{grid-template-columns:1fr}
 }
+/* Témoignages */
+.tem{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff}
+.tem .qui{font-family:var(--fD);font-weight:600;font-size:1.02rem}
+.tem .qui small{font-family:var(--fB);font-weight:700;color:var(--muted);font-size:.8rem}
+.tem dl{margin-top:6px}
+.tem dt{font-weight:800;font-size:.86rem;margin-top:8px;color:#3C4459}
+.tem dd{margin:2px 0 0;white-space:pre-wrap}
+.detail .tem{padding:10px 12px}
+.sous{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.form-itw label.ch{display:block;font-weight:800;font-size:.9rem;margin-top:12px}
+.form-itw label.ch small{font-weight:600;color:var(--muted)}
+.form-itw input[type=text],.form-itw select,.form-itw textarea{display:block;width:100%;margin-top:4px;padding:9px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.form-itw textarea{min-height:70px;resize:vertical}
+.form-itw input:focus,.form-itw select:focus,.form-itw textarea:focus{border-color:var(--violet);outline:none}
+.form-itw .case{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:.9rem}
+.form-itw .case input{margin-top:4px;width:18px;height:18px;flex:none}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:640px){ .deux{grid-template-columns:1fr} }
+.msg{margin-top:10px;font-weight:700}.msg.ok{color:var(--ok)}.msg.ko{color:var(--ko)}
+.conseils{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+
 @media print{
   body{background:#fff}
   .barre,#app{display:none!important}
@@ -134,6 +169,7 @@ mark{background:#FFF1B8;border-radius:3px}
   #impression .li{border:1px solid #999;border-radius:8px;padding:8px 10px;margin-top:10px;break-inside:avoid}
   #impression .li h2{font-size:15px}
   #impression .rep{border-bottom:1px dotted #999;min-height:20px;white-space:pre-wrap}
+  #impression .ligne{border-bottom:1px dotted #999;height:22px}
 }
 </style>
 </head>
@@ -146,6 +182,8 @@ mark{background:#FFF1B8;border-radius:3px}
 <div id="app"></div>
 <div id="impression"></div>
 
+<script src="mission-cv-firebase.js"></script>
+<script src="lycees-autour-donnees.js"></script>
 <script>
 (function(){
 'use strict';
@@ -153,173 +191,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ONI = 'https://www.onisep.fr/ressources/structures-enseignement/ile-de-france/';
 
-/* ══════════════ Données ══════════════
-   Source : fiches établissement de l’Onisep (consultées le 21/12/2026) et site du lycée de Cachan.
-   Les dates de portes ouvertes marquées « 2026 » sont celles de l’an dernier : indicatives. */
-const LYCEES = [
-{ id:'cachan', nom:'Lycée polyvalent de Cachan', ville:'Cachan', adresse:'63 avenue du Président Wilson, 94230 Cachan', acad:'Créteil', statut:'public', secteur:true,
-  site:'https://www.lyceedecachan.fr', onisep:'val-de-marne/lycee-de-cachan', labels:[], internat:'',
-  pq:'Un très grand lycée : presque toutes les voies au même endroit (générale, 4 séries technologiques, bacs pro du numérique et de l’électricité), et énormément de formations après le bac (BTS, classes prépas).',
-  spe:['HGGSP','HLP','LLCER anglais','Mathématiques','NSI','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STI2D (innovation technologique et éco-conception ; systèmes d’information et numérique ; énergie et environnement)','STL (biochimie, biologie, biotechnologie)','ST2S (santé et social)','STMG (gestion et finance ; mercatique ; ressources humaines et communication ; systèmes d’information de gestion)'],
-  options:['Latin','Italien','Cinéma-audiovisuel','EPS'], sections:['Section européenne anglais','Section européenne espagnol'],
-  pro2:['2nde pro « métiers des transitions numérique et énergétique »'],
-  bacpro:['Bac pro CIEL : cybersécurité, informatique et réseaux, électronique','Bac pro MELEC : métiers de l’électricité et de ses environnements connectés'], cap:[],
-  sup:['11 BTS (informatique SIO, cybersécurité CIEL, biologie médicale, banque, commerce international, comptabilité, automatismes…)','Classes prépas PTSI/PT*, TSI, ENS D1 (droit-économie)','DCG (comptabilité)','Classe passerelle vers un BTS après un bac pro'],
-  jpo:'Samedi 20 mars 2027, 9 h – 12 h (portes ouvertes « pré-bac », pour les élèves de 3e)' },
-
-{ id:'roland', nom:'Lycée Pauline Roland', ville:'Chevilly-Larue', adresse:'17 avenue du Général de Gaulle, 94550 Chevilly-Larue', acad:'Créteil', statut:'public', secteur:true,
-  site:'https://www.lyceepaulineroland.fr', onisep:'val-de-marne/lycee-pauline-roland', labels:['Lycée des métiers du transport et de la logistique'], internat:'Internat réservé aux étudiants de BTS',
-  pq:'Le lycée du transport et de la logistique : bac pro et CAP pour organiser et faire circuler les marchandises, et une voie générale et technologique (STMG).',
-  spe:['HGGSP','HLP','LLCER anglais','Mathématiques','Physique-chimie','SVT','SES'],
-  series:['STMG (gestion et finance ; mercatique)'], options:['Management et gestion'], sections:[],
-  pro2:['2nde pro « gestion administrative, transport et logistique »','2nde pro « métiers de la relation client »'],
-  bacpro:['Bac pro métiers de la logistique','Bac pro organisation de transport de marchandises','Bac pro métiers du commerce et de la vente (options A et B)'],
-  cap:['CAP opérateur logistique','CAP équipier polyvalent du commerce'],
-  sup:['BTS gestion des transports et logistique associée'], jpo:'En 2026 : samedi 21 mars (date 2027 à vérifier)' },
-
-{ id:'mistral', nom:'Lycée polyvalent Frédéric Mistral', ville:'Fresnes', adresse:'7-9 rue Frédéric Mistral, 94260 Fresnes', acad:'Créteil', statut:'public', secteur:true,
-  site:'https://www.lycee-mistral.net', onisep:'val-de-marne/lycee-polyvalent-frederic-mistral', labels:[], internat:'',
-  pq:'Un lycée qui propose des spécialités rares comme l’histoire des arts et les langues anciennes (LLCA), beaucoup de langues (russe, italien, grec), et des bacs pro de la gestion et du commerce.',
-  spe:['Histoire des arts','HGGSP','HLP','LLCER anglais','LLCA (langues et cultures de l’Antiquité)','Mathématiques','Physique-chimie','SVT','SES'],
-  series:['STMG (gestion et finance ; mercatique ; ressources humaines et communication)'],
-  options:['Italien','Russe','Histoire des arts','EPS','Grec','Latin'], sections:[],
-  pro2:['2nde pro « gestion administrative, transport et logistique »','2nde pro « métiers de la relation client »'],
-  bacpro:['Bac pro AGORA : assistance à la gestion des organisations (aussi en apprentissage)','Bac pro métiers du commerce et de la vente (options A et B)'], cap:[],
-  sup:['BTS gestion de la PME'], jpo:'' },
-
-{ id:'apollinaire', nom:'Lycée Guillaume Apollinaire', ville:'Thiais', adresse:'42 rue du Pavé de Grignon, 94320 Thiais', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://lyceeguillaumeapollinaire.fr', onisep:'val-de-marne/lycee-guillaume-apollinaire', labels:[], internat:'',
-  pq:'Un lycée général et technologique tout proche, avec une spécialité rare : la musique. Beaucoup d’options (musique, arts plastiques, portugais, grec…).',
-  spe:['Musique','HGGSP','HLP','LLCER','Mathématiques','NSI','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STMG (gestion et finance ; mercatique ; ressources humaines et communication ; systèmes d’information de gestion)'],
-  options:['Italien','Portugais','Arts plastiques','Musique','Culture et pratique de la musique','EPS','Grec','Latin'], sections:[],
-  pro2:[], bacpro:[], cap:[], sup:['4 BTS (comptabilité, gestion de PME, commerce, relation client)'], jpo:'' },
-
-{ id:'milhaud', nom:'Lycée polyvalent Darius Milhaud', ville:'Le Kremlin-Bicêtre', adresse:'80 rue du Professeur Bergonié, 94270 Le Kremlin-Bicêtre', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://www.ldm94.fr', onisep:'val-de-marne/lycee-polyvalent-darius-milhaud', labels:['Campus des métiers « santé, autonomie, bien vieillir » (excellence)','Euroscol'], internat:'',
-  pq:'Le lycée de la santé et du social : ST2S, bac pro accompagnement et soins (ASSP), CAP petite enfance, et des options originales en 2nde (théâtre, biotechnologies, santé et social).',
-  spe:['HGGSP','HLP','LLCER','Anglais monde contemporain','Mathématiques','Physique-chimie','SVT','SES'],
-  series:['ST2S (santé et social)','STMG (gestion et finance ; mercatique ; ressources humaines et communication)'],
-  options:['Théâtre','Arts plastiques','Biotechnologies','Santé et social','Sciences et laboratoire','Management et gestion','EPS','Latin','Arabe (langue vivante)'], sections:['Section européenne'],
-  pro2:['2nde pro « métiers de la relation client »'],
-  bacpro:['Bac pro ASSP : accompagnement, soins et services à la personne','Bac pro métiers de l’accueil','Bac pro métiers du commerce et de la vente (options A et B)'],
-  cap:['CAP accompagnant éducatif petite enfance'],
-  sup:['BTS commerce (MCO), relation client (NDRC), secteur sanitaire et social (SP3S)'], jpo:'En 2026 : samedi 28 mars (date 2027 à vérifier)' },
-
-{ id:'cherioux', nom:'Lycée polyvalent Adolphe Chérioux', ville:'Vitry-sur-Seine', adresse:'195 rue Julian Grimau, 94400 Vitry-sur-Seine', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://www.lycee-cherioux.com', onisep:'val-de-marne/lycee-polyvalent-adolphe-cherioux', labels:['Campus des métiers « mode, métiers d’art et design » (excellence)'], internat:'Internat filles et garçons',
-  pq:'Un immense campus avec internat : design et arts appliqués (STD2A), bâtiment et travaux publics, énergie, et même jardins et paysages. Idéal pour les élèves créatifs ou manuels.',
-  spe:['HGGSP','Mathématiques','NSI','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STD2A (design et arts appliqués)','STI2D (architecture et construction ; systèmes d’information et numérique)'],
-  options:['Création et culture-design','Création et innovation technologiques','Sciences de l’ingénieur','Sciences et laboratoire','EPS'], sections:[],
-  pro2:['2nde pro « construction durable, bâtiment et travaux publics »','2nde pro « métiers des transitions numérique et énergétique »','2nde pro « nature, jardin, paysage, forêt »'],
-  bacpro:['Bac pro aménagements paysagers','Bac pro installateur en chauffage, climatisation et énergies renouvelables','Bac pro MELEC : métiers de l’électricité','Bac pro organisation et réalisation du gros œuvre'],
-  cap:['CAP monteur en installations sanitaires','CAP monteur en installations thermiques','CAP peintre applicateur de revêtements','CAP signalétique et décors graphiques','CAP agricole jardinier-paysagiste'],
-  sup:['BTS bâtiment, travaux publics, électrotechnique','DN MADE (design) espace et événement','DSAA (arts appliqués, bac + 5)'], jpo:'' },
-
-{ id:'mace', nom:'Lycée polyvalent Jean Macé', ville:'Vitry-sur-Seine', adresse:'34 rue Jules Ferry, 94400 Vitry-sur-Seine', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://lyceejeanmace-vitry.fr', onisep:'val-de-marne/lycee-polyvalent-jean-mace', labels:['Lycée des métiers de la métallurgie, de l’électrotechnique et de la maintenance industrielle','Euroscol'], internat:'',
-  pq:'Le lycée de l’industrie : chaudronnerie, maintenance des machines automatisées, électricité. Des métiers où les entreprises recrutent, avec des BTS pour continuer.',
-  spe:['HGGSP','HLP','LLCER anglais','Mathématiques','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STI2D (innovation technologique et éco-conception ; énergie et environnement)','STMG (4 enseignements spécifiques)'],
-  options:['Sciences de l’ingénieur','Management et gestion','Italien','Portugais','Latin','EPS'], sections:['Section européenne anglais'],
-  pro2:['2nde pro « réalisation d’ensembles mécaniques et industriels »','2nde pro « pilotage et maintenance d’installations automatisées »','2nde pro « métiers des transitions numérique et énergétique »','2nde pro « gestion administrative, transport et logistique »'],
-  bacpro:['Bac pro technicien en chaudronnerie industrielle','Bac pro maintenance des systèmes de production connectés','Bac pro MELEC : métiers de l’électricité','Bac pro AGORA : gestion des organisations'], cap:[],
-  sup:['BTS chaudronnerie, maintenance des systèmes, électrotechnique, comptabilité, commerce…'], jpo:'' },
-
-{ id:'perret', nom:'Lycée polyvalent Maximilien Perret', ville:'Alfortville', adresse:'Place San Benedetto del Tronto, 94140 Alfortville', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://www.maxp.fr', onisep:'val-de-marne/lycee-polyvalent-maximilien-perret', labels:['Lycée des métiers de l’énergie et du génie climatique','Campus des métiers « construction numérique et écologique » (excellence)'], internat:'',
-  pq:'Le lycée de la transition énergétique : chauffage, climatisation, froid, énergies renouvelables et même hydrogène. Un domaine en plein développement, du CAP à la licence pro.',
-  spe:['Arts plastiques','HGGSP','HLP','LLCER anglais','Mathématiques','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STI2D (architecture et construction ; systèmes d’information et numérique ; énergie et environnement)'],
-  options:['Sciences de l’ingénieur','Arts plastiques','Chinois','Italien','Latin'], sections:['Section européenne'],
-  pro2:['2nde pro « métiers des transitions numérique et énergétique »'],
-  bacpro:['Bac pro installateur en chauffage, climatisation et énergies renouvelables (aussi en apprentissage)','Bac pro maintenance et efficacité énergétique (coloration hydrogène)','Bac pro métiers du froid et des énergies renouvelables'],
-  cap:['CAP monteur en installations thermiques'],
-  sup:['4 BTS (génie climatique, froid et climatisation, bâtiments connectés, maintenance)','2 licences professionnelles'], jpo:'' },
-
-{ id:'bievre', nom:'Lycée professionnel Val de Bièvre', ville:'Gentilly', adresse:'17 rue d’Arcueil, 94250 Gentilly', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://lycee-val-de-bievre.fr', onisep:'val-de-marne/lycee-professionnel-val-de-bievre', labels:[], internat:'',
-  pq:'Le lycée des métiers de bouche : boulangerie, pâtisserie, cuisine et service en restaurant, en CAP ou en bac pro.',
-  spe:[], series:[], options:[], sections:['Section européenne anglais (voie pro)'],
-  pro2:[],
-  bacpro:['Bac pro boulangerie-pâtisserie (option boulangerie ou pâtisserie)','Bac pro métiers de la restauration (option service ou cuisine)'],
-  cap:['CAP boulanger','CAP pâtissier','CAP cuisine','CAP commercialisation et services en hôtel-café-restaurant','CAP production et service en restaurations','CAP agent accompagnant au grand âge'],
-  sup:[], jpo:'En 2026 : samedi 14 mars (date 2027 à vérifier)' },
-
-{ id:'guillaumin', nom:'Lycée des métiers Armand Guillaumin', ville:'Orly', adresse:'Rue Pierre Corneille, 94310 Orly', acad:'Créteil', statut:'public', secteur:false,
-  site:'https://lyceearmandguillaumin.fr', onisep:'val-de-marne/lycee-des-metiers-armand-guillaumin', labels:['Lycée des métiers de la coiffure, de l’esthétique, de l’animation et des soins à la personne'], internat:'',
-  pq:'Pour les métiers de la beauté et du soin aux autres : coiffure, esthétique, animation auprès des enfants et des personnes âgées, accompagnement et soins.',
-  spe:[], series:[], options:[], sections:[],
-  pro2:['2nde pro « métiers de la beauté et du bien-être »'],
-  bacpro:['Bac pro métiers de la coiffure','Bac pro esthétique cosmétique parfumerie','Bac pro ASSP : accompagnement, soins et services à la personne','Bac pro animation-enfance et personnes âgées'],
-  cap:['CAP métiers de la coiffure','CAP esthétique cosmétique parfumerie'],
-  sup:['BTS métiers de l’esthétique, de la cosmétique et de la parfumerie','Classe passerelle vers un BTS après un bac pro'], jpo:'En 2026 : vendredi 27 mars (date 2027 à vérifier)' },
-
-{ id:'keller', nom:'Lycée professionnel Robert Keller – Le Foyer de Cachan', ville:'Cachan', adresse:'36 avenue du Président Wilson, 94230 Cachan', acad:'Créteil', statut:'privé', secteur:false,
-  site:'https://www.lycee-robert-keller.fr', onisep:'val-de-marne/lycee-professionnel-robert-keller-le-foyer-de-cachan', labels:['Lycée des métiers de l’aide à la personne, de la sécurité, du commerce et de l’électricité'], internat:'Internat filles et garçons',
-  pq:'Un lycée professionnel privé avec internat, connu pour les métiers de la sécurité (bac pro, CAP, et préparation aux concours de gendarme, policier, pompier, douanier).',
-  spe:[], series:[], options:[], sections:[],
-  pro2:['2nde pro « métiers de la relation client »','2nde pro « métiers des transitions numérique et énergétique »'],
-  bacpro:['Bac pro métiers de la sécurité','Bac pro ASSP : accompagnement, soins et services à la personne','Bac pro MELEC : métiers de l’électricité','Bac pro métiers du commerce et de la vente (option A)'],
-  cap:['CAP agent de sécurité','CAP électricien'],
-  sup:['BTS management opérationnel de la sécurité (apprentissage)','Préparation aux concours des métiers de la sécurité','Classe passerelle vers un BTS'], jpo:'' },
-
-{ id:'monod', nom:'Lycée professionnel Théodore Monod', ville:'Antony', adresse:'26 avenue Léon Jouhaux, 92160 Antony', acad:'Versailles', statut:'public', secteur:false,
-  site:'https://monod.pro', onisep:'hauts-de-seine/lycee-professionnel-theodore-monod', labels:['Lycée des métiers de l’hôtellerie et des services à vocation internationale','Campus des métiers « patrimoine et artisanat d’excellence »'], internat:'',
-  pq:'Le lycée de l’hôtellerie-restauration et de l’accueil : cuisine, service, accueil, commerce, avec beaucoup de formations en apprentissage et des BTS (hôtellerie, tourisme).',
-  spe:[], series:[], options:[], sections:['Section européenne (voie pro)'],
-  pro2:['2nde pro « métiers de la relation client »'],
-  bacpro:['Bac pro métiers de la restauration (option service ou cuisine)','Bac pro métiers de l’accueil','Bac pro ASSP : accompagnement, soins et services à la personne','Bac pro métiers du commerce et de la vente (option A ; option B en apprentissage)'],
-  cap:['CAP cuisine (aussi en apprentissage)','CAP commercialisation et services en hôtel-café-restaurant','CAP agent accompagnant au grand âge','CAP équipier polyvalent du commerce'],
-  sup:['BTS hôtellerie-restauration, tourisme, commerce (en apprentissage)'], jpo:'' },
-
-{ id:'lakanal', nom:'Lycée Lakanal', ville:'Sceaux', adresse:'3 avenue du Président Roosevelt, 92330 Sceaux', acad:'Versailles', statut:'public', secteur:false,
-  site:'https://www.citescolairelakanal.fr', onisep:'hauts-de-seine/lycee-lakanal', labels:[], internat:'Internat réservé aux élèves de classes prépas et aux sportifs du pôle espoir rugby',
-  pq:'Un grand lycée historique, célèbre pour ses classes préparatoires aux grandes écoles (sciences, lettres, économie). Attention : il est dans une autre académie.',
-  spe:['HGGSP','HLP','LLCER','Mathématiques','NSI','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STMG (mercatique)'],
-  options:['Arts plastiques','Musique','Grec','Latin','Sciences de l’ingénieur','Sciences et laboratoire','Management et gestion','Russe (langue vivante)'], sections:[],
-  pro2:[], bacpro:[], cap:[],
-  sup:['Nombreuses classes prépas : MPSI, PCSI, BCPST, lettres (hypokhâgne-khâgne), B/L, économique et commerciale'], jpo:'' },
-
-{ id:'curie', nom:'Lycée Marie Curie', ville:'Sceaux', adresse:'1 rue Constant Pilate, 92330 Sceaux', acad:'Versailles', statut:'public', secteur:false,
-  site:'https://lyc-mariecurie-sceaux.ac-versailles.fr', onisep:'hauts-de-seine/lycee-marie-curie', labels:[], internat:'',
-  pq:'Un lycée général réputé, avec une section Bachibac (bac français et bac espagnol en même temps) et des langues rares (russe, hébreu moderne). Attention : autre académie.',
-  spe:['Arts plastiques','HGGSP','HLP','LLCER','Mathématiques','NSI','Physique-chimie','SVT','SES'],
-  series:[], options:['Arts plastiques','Russe','Hébreu moderne','Grec','Latin','Sciences et laboratoire','Management et gestion'],
-  sections:['Section Bachibac (double bac français-espagnol)','Section européenne'],
-  pro2:[], bacpro:[], cap:[], sup:['Classes prépas ENS D1 et D2 (économie, droit, gestion)'], jpo:'' },
-
-{ id:'descartes', nom:'Lycée Descartes', ville:'Antony', adresse:'1 avenue Lavoisier, 92160 Antony', acad:'Versailles', statut:'public', secteur:false,
-  site:'https://lyceedescartesantony.fr', onisep:'hauts-de-seine/lycee-descartes', labels:[], internat:'',
-  pq:'Un lycée général et technologique avec de nombreuses options (chinois, grec, histoire des arts…) et une classe prépa économique et commerciale. Attention : autre académie.',
-  spe:['HGGSP','HLP','LLCER anglais','Mathématiques','NSI','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:['STMG (gestion et finance ; ressources humaines et communication)'],
-  options:['Chinois','Arts plastiques','Histoire des arts','EPS','Grec','Latin','Management et gestion','Sciences et laboratoire'], sections:['Section européenne'],
-  pro2:[], bacpro:[], cap:[], sup:['Classe prépa économique et commerciale (ECG)','BTS comptabilité et gestion'], jpo:'En 2026 : lundi 30 mars (date 2027 à vérifier)' },
-
-{ id:'stjoseph', nom:'Lycée Saint-Joseph', ville:'Villejuif', adresse:'55 rue de Verdun, 94800 Villejuif', acad:'Créteil', statut:'privé', secteur:false,
-  site:'https://st-joseph-cachan-villejuif.fr', onisep:'val-de-marne/lycee-gt-saint-joseph', labels:[], internat:'',
-  pq:'Un petit lycée général privé, lié au collège Saint-Joseph de Cachan. Six spécialités classiques et l’option latin.',
-  spe:['HGGSP','HLP','Mathématiques','Physique-chimie','SVT','SES'],
-  series:[], options:['Latin'], sections:[], pro2:[], bacpro:[], cap:[], sup:[], jpo:'' },
-
-{ id:'notredame', nom:'Lycée Notre-Dame (Institut Notre-Dame)', ville:'Bourg-la-Reine', adresse:'65 avenue du Général Leclerc, 92340 Bourg-la-Reine', acad:'Versailles', statut:'privé', secteur:false,
-  site:'https://indblr.asso.fr', onisep:'hauts-de-seine/lycee-notre-dame', labels:['Euroscol'], internat:'',
-  pq:'Un lycée général privé avec beaucoup de spécialités de langues (anglais, anglais monde contemporain, espagnol), les arts plastiques et une section européenne.',
-  spe:['Arts plastiques','HGGSP','HLP','LLCER anglais','LLCER espagnol','Anglais monde contemporain','Mathématiques','NSI','Physique-chimie','SVT','SES'],
-  series:[], options:['Italien','Arts plastiques','Musique','Grec','Latin'], sections:['Section européenne anglais'],
-  pro2:[], bacpro:[], cap:[], sup:[], jpo:'' },
-
-{ id:'saintemarie', nom:'Lycée Sainte-Marie', ville:'Antony', adresse:'2 rue de l’Abbaye, 92160 Antony', acad:'Versailles', statut:'privé', secteur:false,
-  site:'https://www.saintemarieantony.fr', onisep:'hauts-de-seine/lycee-sainte-marie', labels:[], internat:'Internat réservé aux élèves de classes prépas',
-  pq:'Un lycée général privé connu pour ses classes préparatoires scientifiques (écoles d’ingénieurs), avec des options rares comme le chinois et le japonais.',
-  spe:['HGGSP','HLP','LLCER','Mathématiques','NSI','Physique-chimie','Sciences de l’ingénieur','SVT','SES'],
-  series:[], options:['Chinois','Japonais','Arts plastiques','Grec','Latin','Sciences de l’ingénieur','Sciences et laboratoire','Management et gestion'], sections:['Section européenne anglais'],
-  pro2:[], bacpro:[], cap:[], sup:['Classes prépas scientifiques MPSI, PCSI, puis MP, PC, PSI'], jpo:'' }
-];
+const LYCEES = window.LYCEES, IVAL = window.IVAL;
 const NOMS = Object.fromEntries(LYCEES.map(l => [l.id, l]));
 const aGT = l => l.spe.length > 0;
 const aTechno = l => l.series.length > 0;
@@ -339,25 +211,57 @@ const ENQUETE = [
   { q:'Quel lycée de secteur propose la spécialité « histoire des arts » ?', r:'mistral' },
   { q:'Je rêve d’être gendarme ou pompier : quel lycée propose un bac pro « métiers de la sécurité » ?', r:'keller' },
   { q:'Quel lycée propose une section Bachibac, pour obtenir à la fois le bac français et le bac espagnol ?', r:'curie' },
-  { q:'Je veux un bac pro esthétique cosmétique parfumerie dans le Val-de-Marne. Où ?', r:'guillaumin' }
+  { q:'Je veux un bac pro esthétique cosmétique parfumerie dans le Val-de-Marne. Où ?', r:'guillaumin' },
+  { q:'Je suis passionné·e de motos et je veux apprendre à les réparer. Quel lycée propose un CAP et un bac pro pour ça ?', r:'brel' },
+  { q:'Parmi mes trois lycées de secteur, lequel a eu le meilleur taux de réussite au bac général et technologique en 2025 ?', r:'mistral' },
+  { q:'Quel lycée a eu en 2025, dans sa voie pro, un taux de réussite au bac 20 points au-dessus de ce qui était attendu ?', r:'ader' }
 ];
+
+/* ══════════════ Témoignages ══════════════
+   Interviews de lycéens réalisées par les élèves, relues et publiées par le professeur
+   (espace professeur : temoignages-prof.html ; stockage Firebase partagé avec Mission CV). */
+const QUESTIONS = [
+  { k:'q1', t:'Pourquoi as-tu choisi ce lycée et cette formation ?' },
+  { k:'q2', t:'À quoi ressemble une semaine type (horaires, matières, ateliers, stages) ?' },
+  { k:'q3', t:'Qu’est-ce qui a le plus changé par rapport au collège ?' },
+  { k:'q4', t:'Qu’est-ce que tu préfères dans ce lycée ?' },
+  { k:'q5', t:'Qu’est-ce qui est le plus difficile ?' },
+  { k:'q6', t:'Quel conseil donnerais-tu à un élève de 3e qui voudrait venir ici ?' }
+];
+const NIVEAUX = ['2nde générale et technologique','1re générale','1re technologique','Terminale générale','Terminale technologique','2nde professionnelle','1re professionnelle','Terminale professionnelle','CAP, 1re année','CAP, 2e année','Après le bac (BTS, prépa…)','Ancien élève du lycée'];
+let TEMO = null, temoErreur = false; // null = en cours de chargement
+const temoDe = id => (TEMO || []).filter(t => t.lycee === id);
+function chargerTemoignages(){
+  if (!window.MCVFB){ TEMO = []; temoErreur = true; return; }
+  MCVFB.temoignagesPublies().then(l => {
+    TEMO = l.sort((a, b) => ((b.publie && b.publie.seconds) || 0) - ((a.publie && a.publie.seconds) || 0)); temoErreur = false;
+  }).catch(() => { TEMO = []; temoErreur = true; }).then(() => { if (onglet !== 'carnet') { const y = window.scrollY; afficher(); window.scrollTo(0, y); } });
+}
+function temHTML(t, avecLycee){
+  const l = NOMS[t.lycee];
+  const qui = (t.prenom ? esc(t.prenom) : 'Un·e élève') + (t.niveau ? `, ${esc(t.niveau.charAt(0).toLowerCase() + t.niveau.slice(1))}` : '');
+  return `<div class="tem"><div class="qui">💬 ${qui}${avecLycee && l ? ` <small>· ${esc(l.nom)} (${esc(l.ville)})</small>` : ''}</div>
+    ${t.formation ? `<div style="font-size:.85rem;color:var(--muted);font-weight:700">${esc(t.formation)}${t.mois ? ' · interview de ' + esc(t.mois) : ''}</div>` : ''}
+    <dl>${QUESTIONS.filter(q => t.reponses && (t.reponses[q.k] || '').trim()).map(q => `<dt>${esc(q.t)}</dt><dd>${esc(t.reponses[q.k])}</dd>`).join('')}</dl></div>`;
+}
 
 /* ══════════════ État ══════════════ */
 const CLE = 'mathenlarge-lycees-v1';
 let S;
 try{ S = Object.assign({ fav:{}, enq:{}, notes:{} }, JSON.parse(localStorage.getItem(CLE) || 'null') || {}); }catch(e){ S = { fav:{}, enq:{}, notes:{} }; }
+S.itw = S.itw || {}; S.envois = S.envois || [];
 const sauver = () => { try{ localStorage.setItem(CLE, JSON.stringify(S)); }catch(e){} };
 let onglet = 'explorer', filtre = 'tous', texte = '', ouverts = new Set();
 
 function dessinerOnglets(){
   const nbFav = Object.keys(S.fav).length;
-  $('#onglets').innerHTML = [['explorer','🔎 Explorer'],['enquete','🕵️ Enquête'],['carnet',`📒 Mon carnet${nbFav ? `<span class="badge">${nbFav}</span>` : ''}`]]
+  $('#onglets').innerHTML = [['explorer','🔎 Explorer'],['enquete','🕵️ Enquête'],['temoignages','🎤 Témoignages'],['carnet',`📒 Mon carnet${nbFav ? `<span class="badge">${nbFav}</span>` : ''}`]]
     .map(([k, t]) => `<button class="ong ${onglet === k ? 'actif' : ''}" data-o="${k}">${t}</button>`).join('');
   document.querySelectorAll('.ong').forEach(b => b.onclick = () => { onglet = b.dataset.o; afficher(); window.scrollTo(0, 0); });
 }
 function afficher(){
   dessinerOnglets();
-  ({ explorer:vueExplorer, enquete:vueEnquete, carnet:vueCarnet })[onglet]();
+  ({ explorer:vueExplorer, enquete:vueEnquete, temoignages:vueTemoignages, carnet:vueCarnet })[onglet]();
 }
 
 /* ══════════════ Explorer ══════════════ */
@@ -381,7 +285,7 @@ const debutMot = m => new RegExp('(^|[^a-z0-9])' + m.replace(/[.*+?^${}()|[\]\\]
 /* Vrai si chaque mot cherché apparaît au début d'un mot du texte (« NSI » ne trouve pas « transitions »). */
 const correspond = t => { const b = sansAccent(t); return motsCherches().every(m => debutMot(m).test(b)); };
 function texteLycee(l){
-  return [l.nom, l.ville, l.pq, ...l.spe, ...l.series, ...l.options, ...l.sections, ...l.pro2, ...l.bacpro, ...l.cap, ...l.sup, ...l.labels, l.internat].join(' ');
+  return [l.nom, l.ville, l.pq, ...temoDe(l.id).map(t => t.formation || ''), ...l.spe, ...l.series, ...l.options, ...l.sections, ...l.pro2, ...l.bacpro, ...l.cap, ...l.sup, ...l.labels, l.internat].join(' ');
 }
 function surligne(s){
   const t = esc(s);
@@ -399,6 +303,27 @@ function surligne(s){
   return out + t.slice(pos);
 }
 const liste = (titre, arr) => arr.length ? `<h3>${titre}</h3><ul>${arr.map(x => `<li>${surligne(x)}</li>`).join('')}</ul>` : '';
+const VOIE_NOM = { gt:'Voie générale et technologique', pro:'Voie professionnelle' };
+function badgeVA(va){
+  if (va >= 3) return `<span class="va plus">▲ ${va} points au-dessus de l’attendu</span>`;
+  if (va <= -3) return `<span class="va moins">▼ ${-va} points en dessous de l’attendu</span>`;
+  return '<span class="va egal">≈ proche de l’attendu</span>';
+}
+function resumeBac(l){
+  const r = IVAL[l.id]; if (!r) return '';
+  const p = Object.keys(r).map(v => `<b>${r[v][1]} %</b>${Object.keys(r).length > 1 ? (v === 'gt' ? ' en général-techno' : ' en pro') : ''}`);
+  return `<p class="bac">🎓 Réussite au bac 2025 : ${p.join(' · ')}</p>`;
+}
+function resultatsBac(l){
+  const r = IVAL[l.id]; if (!r) return '';
+  return '<h3>🎓 Résultats au bac 2025</h3>' + Object.keys(r).map(v => {
+    const [n, taux, va, men, acc, vaAcc] = r[v], att = taux - va;
+    return `<div class="res"><div class="t">${VOIE_NOM[v]} <small>· ${n} candidats</small></div>
+      <div class="jauge" style="--c:${v === 'pro' ? 'var(--pro)' : 'var(--gt)'}" role="img" aria-label="Réussite ${taux} %, attendu ${att} %"><i style="width:${taux}%"></i><u style="left:${Math.min(att, 100)}%"></u></div>
+      <div>Réussite : <b>${taux} %</b> (attendu : ${att} %) ${badgeVA(va)}</div>
+      <ul><li>Mentions : ${men} %</li><li>Élèves entrés en 2nde qui ont eu leur bac dans ce lycée : ${acc} % (attendu : ${acc - vaAcc} %)</li></ul></div>`;
+  }).join('');
+}
 function ficheHTML(l){
   const ouvert = ouverts.has(l.id) || (texte.trim() && correspond(texteLycee(l)));
   const couleur = l.secteur ? 'var(--or)' : aGT(l) && aPro(l) ? 'var(--violet)' : aPro(l) ? 'var(--pro)' : 'var(--gt)';
@@ -413,9 +338,13 @@ function ficheHTML(l){
         ${l.labels.some(x => /^Lycée des métiers/.test(x)) ? '<span class="lab">🛠️ Lycée des métiers</span>' : ''}</div></div>
     <p class="pq">${surligne(l.pq)}</p>
     <div class="voies">${aGT(l) ? '<b class="vg">Générale</b>' : ''}${aTechno(l) ? '<b class="vt">Technologique</b>' : ''}${l.bacpro.length ? '<b class="vp">Bac pro</b>' : ''}${l.cap.length ? '<b class="vc">CAP</b>' : ''}</div>
+    ${resumeBac(l)}
+    ${temoDe(l.id).length ? `<p class="bac">💬 ${temoDe(l.id).length} témoignage${temoDe(l.id).length > 1 ? 's' : ''} de lycéen${temoDe(l.id).length > 1 ? 's' : ''}</p>` : ''}
     <div class="bas"><button class="btn petit ${ouvert ? 'fantome' : ''}" data-voir="${l.id}" style="padding:7px 12px;font-size:.85rem">${ouvert ? 'Masquer le détail' : 'Voir le détail'}</button>
       <button class="coeur ${S.fav[l.id] ? 'oui' : ''}" data-fav="${l.id}" aria-pressed="${!!S.fav[l.id]}">${S.fav[l.id] ? '❤️ Dans mon carnet' : '🤍 Ajouter à mon carnet'}</button></div>
     ${ouvert ? `<div class="detail">
+      ${resultatsBac(l)}
+      ${temoDe(l.id).length ? `<h3>💬 Ce qu’en disent des lycéens</h3>${temoDe(l.id).map(t => temHTML(t, false)).join('')}` : ''}
       ${spe.length ? `<h3>Spécialités de la voie générale</h3><ul>${spe.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}
       ${liste('Séries technologiques', l.series)}
       ${liste('Options en 2nde et langues rares', l.options)}
@@ -448,11 +377,20 @@ function vueExplorer(){
         </div>
         <p class="note" style="margin-top:12px">En cas de doute, la bonne personne à qui parler est ton professeur principal ou le ou la psychologue de l’Éducation nationale (Psy-EN).</p>
       </details>
+      <details class="acces lire"><summary>📊 Comment lire les résultats au bac ? (à lire aussi !)</summary>
+        <div class="regles">
+          <div class="regle" style="border-color:var(--gt)"><h3>🎓 Le taux de réussite</h3><p>Sur 100 élèves du lycée qui ont passé le bac en 2025, combien l’ont obtenu. Le taux de mentions dit combien ont eu au moins « assez bien ».</p></div>
+          <div class="regle" style="border-color:var(--or)"><h3>🎯 Le taux « attendu »</h3><p>Le ministère calcule le taux qu’on attendrait vu les élèves que le lycée accueille (âge, origine sociale, notes au brevet…). Sur la jauge, c’est le petit trait noir.</p></div>
+          <div class="regle" style="border-color:var(--pro)"><h3>➕ La valeur ajoutée</h3><p>C’est l’écart entre le taux réel et le taux attendu. Un lycée à 80 % qui devait faire 70 % aide beaucoup ses élèves (+10). Un lycée à 100 % qui choisit de très bons élèves ne fait pas forcément « mieux » : il était attendu à 100 %.</p></div>
+          <div class="regle" style="border-color:var(--te)"><h3>🚪 Le taux d’accès 2nde → bac</h3><p>Sur 100 élèves qui entrent en 2nde dans ce lycée, combien y obtiennent leur bac. S’il est bas, beaucoup d’élèves partent en route (changement d’orientation, déménagement, redoublement).</p></div>
+        </div>
+        <p class="note" style="margin-top:12px">⚠️ Ce sont les chiffres d’une seule année : ils bougent d’une année à l’autre, surtout dans les petits lycées. Et un chiffre ne dit pas si <b>toi</b> tu t’y plairas : la formation qui te motive compte bien plus. Source officielle : data.education.gouv.fr, indicateurs de résultats des lycées, session 2025.</p>
+      </details>
       <div class="filtres">${FILTRES.map(([k, t]) => `<button class="puce ${filtre === k ? 'actif' : ''}" data-f="${k}">${t}</button>`).join('')}</div>
       <div class="filtres"><input class="cherche" id="cherche" type="search" placeholder="Cherche une formation : NSI, cuisine, électricité, latin, coiffure…" value="${esc(texte)}" aria-label="Chercher une formation"></div>
       <p class="nb" aria-live="polite">${res.length} lycée${res.length > 1 ? 's' : ''} ${texte.trim() ? `pour « ${esc(texte.trim())} »` : ''}</p>
       <div class="grille">${res.map(ficheHTML).join('') || '<p class="vide">Aucun lycée ne correspond. Essaie un autre mot (par exemple « électricité » plutôt que « électricien »).</p>'}</div>
-      <p class="note">Sources : fiches établissement de l’Onisep (consultées en décembre 2026) et site du lycée de Cachan. L’offre de formation peut changer d’une année à l’autre : vérifie toujours sur le site du lycée ou sur onisep.fr. Les dates de portes ouvertes indiquées « en 2026 » sont celles de l’année dernière.</p>
+      <p class="note">Sources : fiches établissement de l’Onisep (consultées en décembre 2026), site du lycée de Cachan, et résultats officiels au bac 2025 publiés par le ministère (data.education.gouv.fr). L’offre de formation peut changer d’une année à l’autre : vérifie toujours sur le site du lycée ou sur onisep.fr. Les dates de portes ouvertes indiquées « en 2026 » sont celles de l’année dernière.</p>
     </div>`;
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filtre = b.dataset.f; vueExplorer(); });
   const c = $('#cherche');
@@ -486,6 +424,108 @@ function vueEnquete(){
   $('#raz-enq').onclick = () => { S.enq = {}; sauver(); vueEnquete(); };
 }
 
+/* ══════════════ Témoignages ══════════════ */
+let sousTem = 'lire', filtreTem = '';
+function vueTemoignages(){
+  const options = [...LYCEES].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(l => `<option value="${l.id}">${esc(l.nom)} (${esc(l.ville)})</option>`).join('');
+  $('#app').innerHTML = `<section class="tete"><h1>🎤 <span>Témoignages</span> de lycéens</h1>
+      <p>Qui de mieux qu’un lycéen pour parler de son lycée ? Lis les interviews réalisées par les élèves du collège, puis interviewe à ton tour un frère, une cousine, un voisin ou un ancien élève.</p></section>
+    <div class="page">
+      <div class="sous"><button class="puce ${sousTem === 'lire' ? 'actif' : ''}" data-s="lire">📖 Lire les témoignages</button><button class="puce ${sousTem === 'ecrire' ? 'actif' : ''}" data-s="ecrire">🎤 Interviewer un lycéen</button></div>
+      <div id="tem-corps"></div>
+    </div>`;
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sousTem = b.dataset.s; vueTemoignages(); });
+  if (sousTem === 'lire') temLire(options); else temEcrire(options);
+}
+function temLire(options){
+  const corps = $('#tem-corps');
+  if (TEMO === null){ corps.innerHTML = '<p class="nb">Chargement des témoignages…</p>'; return; }
+  const liste = TEMO.filter(t => !filtreTem || t.lycee === filtreTem);
+  const vides = temoErreur ? '<p class="vide">Les témoignages n’ont pas pu être chargés (pas de connexion Internet ?). Recharge la page plus tard.</p>'
+    : `<p class="vide">${filtreTem ? 'Pas encore de témoignage pour ce lycée.' : 'Pas encore de témoignage publié.'} Et si tu étais le premier ou la première à en recueillir un ?<br><br><button class="btn" id="vers-itw">🎤 Interviewer un lycéen</button></p>`;
+  corps.innerHTML = `<div class="filtres"><select class="cherche" id="f-tem" aria-label="Choisir un lycée" style="flex:0 1 420px"><option value="">Tous les lycées (${TEMO.length} témoignage${TEMO.length > 1 ? 's' : ''})</option>${options}</select></div>
+    ${liste.length ? liste.map(t => temHTML(t, true)).join('') : vides}
+    <p class="note">Ces témoignages sont des avis personnels de lycéens, relus par un professeur avant publication. Chaque lycéen vit son lycée à sa façon : pour te faire ton idée, va aussi aux portes ouvertes !</p>`;
+  const f = $('#f-tem'); f.value = filtreTem; f.onchange = () => { filtreTem = f.value; temLire(options); };
+  const v = $('#vers-itw'); if (v) v.onclick = () => { sousTem = 'ecrire'; vueTemoignages(); };
+}
+function temEcrire(options){
+  const b = S.itw, r = b.reponses || {};
+  $('#tem-corps').innerHTML = `<div class="carte-blanche">
+      <h2>Avant l’interview</h2>
+      <div class="conseils">
+        <div class="regle" style="border-color:var(--gt)"><h3>👤 Qui interviewer ?</h3><p>Un ou une élève d’un des lycées de la page : grand frère, cousine, voisin, ancien élève du collège, ou un lycéen rencontré aux portes ouvertes.</p></div>
+        <div class="regle" style="border-color:var(--or)"><h3>🤝 Demander son accord</h3><p>Explique que ses réponses seront publiées sur le site, avec son prénom seulement s’il ou elle le veut, et jamais son nom de famille.</p></div>
+        <div class="regle" style="border-color:var(--pro)"><h3>✍️ Noter fidèlement</h3><p>Écris ce que la personne dit, avec tes mots si besoin, mais sans rien inventer. Pas de nom de professeur ni d’adulte du lycée, rien de blessant.</p></div>
+      </div>
+      <p style="margin-top:12px"><button class="btn fantome" id="impr-itw">🖨️ Imprimer la fiche d’interview (à remplir sur papier)</button></p>
+    </div>
+    <div class="carte-blanche form-itw">
+      <h2>Mon interview</h2>
+      <p class="nb" style="margin-top:4px">Ton brouillon est gardé sur cet appareil : tu peux t’arrêter et revenir plus tard.</p>
+      <div class="deux">
+        <label class="ch">Lycée de la personne interviewée<select id="t-lycee"><option value="">— Choisis le lycée —</option>${options}</select></label>
+        <label class="ch">Sa classe<select id="t-niveau"><option value="">— Choisis —</option>${NIVEAUX.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
+        <label class="ch">Sa formation <small>(spécialités, série ou bac pro)</small><input type="text" id="t-formation" maxlength="120" placeholder="Ex. : maths, SES et HGGSP ; bac pro MELEC ; STMG" value="${esc(b.formation)}"></label>
+        <label class="ch">Son prénom <small>(facultatif, seulement s’il ou elle est d’accord)</small><input type="text" id="t-prenom" maxlength="30" placeholder="Laisse vide pour un témoignage anonyme" value="${esc(b.prenom)}"></label>
+      </div>
+      ${QUESTIONS.map((q, i) => `<label class="ch">${i + 1}. ${esc(q.t)}<textarea data-r="${q.k}" maxlength="1200">${esc(r[q.k])}</textarea></label>`).join('')}
+      <label class="case"><input type="checkbox" id="t-accord" ${b.accord ? 'checked' : ''}> <span>La personne interviewée est d’accord pour que ses réponses soient publiées sur le site du collège, sans son nom de famille.</span></label>
+      <label class="case"><input type="checkbox" id="t-regles" ${b.regles ? 'checked' : ''}> <span>Je n’ai écrit aucun nom de professeur ou d’adulte du lycée, ni rien de blessant.</span></label>
+      <div class="deux" style="margin-top:6px">
+        <label class="ch">Mon code personnel <small>(le même que pour Mission CV)</small><input type="text" id="t-code" autocomplete="off" placeholder="Ex. RENARD-1234-AB" value="${esc(S.code)}"></label>
+      </div>
+      <p style="margin-top:14px"><button class="btn or" id="t-envoyer">📨 Envoyer à mon professeur</button></p>
+      <div class="msg" id="t-msg" aria-live="polite"></div>
+      <p class="note" style="margin-top:10px">Ton professeur relit chaque interview avant de la publier sur le site. Tu n’as pas de code ? Demande-le à ton professeur.</p>
+      <p style="text-align:right;margin-top:6px"><a href="temoignages-prof.html" style="color:var(--muted);font-size:.8rem;text-decoration:none">👩‍🏫 Espace professeur</a></p>
+    </div>
+    ${S.envois.length ? `<div class="carte-blanche"><h2>Mes interviews envoyées</h2><ul style="margin:8px 0 0 18px">${S.envois.map(e => `<li>${esc((NOMS[e.lycee] || {}).nom || e.lycee)} — envoyée le ${esc(e.le)}</li>`).join('')}</ul>
+      <p class="note" style="margin-top:8px">Elles apparaîtront dans « Lire les témoignages » une fois relues par ton professeur.</p></div>` : ''}`;
+  $('#t-lycee').value = b.lycee || ''; $('#t-niveau').value = b.niveau || '';
+  const garder = () => {
+    S.itw = { lycee: $('#t-lycee').value, niveau: $('#t-niveau').value, formation: $('#t-formation').value, prenom: $('#t-prenom').value,
+      accord: $('#t-accord').checked, regles: $('#t-regles').checked, reponses: Object.fromEntries([...document.querySelectorAll('[data-r]')].map(t => [t.dataset.r, t.value])) };
+    S.code = $('#t-code').value; sauver();
+  };
+  document.querySelectorAll('.form-itw input, .form-itw select, .form-itw textarea').forEach(x => { x.oninput = garder; x.onchange = garder; });
+  $('#impr-itw').onclick = imprimerInterview;
+  $('#t-envoyer').onclick = async () => {
+    garder();
+    const m = $('#t-msg'), i = S.itw, nb = QUESTIONS.filter(q => (i.reponses[q.k] || '').trim().length >= 3).length;
+    const ko = t => { m.className = 'msg ko'; m.textContent = t; };
+    if (!i.lycee) return ko('Choisis le lycée de la personne interviewée.');
+    if (!i.niveau) return ko('Indique sa classe.');
+    if (!i.formation.trim()) return ko('Indique sa formation (spécialités, série ou bac pro).');
+    if (nb < 4) return ko('Réponds au moins à 4 questions sur 6.');
+    if (!i.accord) return ko('Il faut l’accord de la personne interviewée : coche la case.');
+    if (!i.regles) return ko('Vérifie qu’il n’y a aucun nom d’adulte ni rien de blessant, puis coche la case.');
+    if (!MCVFB.normaliserCode(S.code)) return ko('Tape ton code personnel.');
+    const bouton = $('#t-envoyer'); bouton.disabled = true; m.className = 'msg'; m.textContent = 'Envoi en cours…';
+    try{
+      await MCVFB.envoyerTemoignage(S.code, { lycee: i.lycee, niveau: i.niveau, formation: i.formation.trim(), prenom: i.prenom.trim(),
+        reponses: Object.fromEntries(QUESTIONS.map(q => [q.k, (i.reponses[q.k] || '').trim()])) });
+      S.envois.push({ lycee: i.lycee, le: new Date().toLocaleDateString('fr-FR') }); S.itw = {}; S.code = MCVFB.normaliserCode(S.code); sauver();
+      temEcrire(options); const m2 = $('#t-msg'); m2.className = 'msg ok'; m2.textContent = '✅ Merci ! Ton interview est envoyée. Ton professeur va la relire avant de la publier.';
+      m2.scrollIntoView({ block:'center' });
+    }catch(e){
+      bouton.disabled = false;
+      ko(e && e.code === 'code-inconnu' ? 'Ce code n’existe pas. Vérifie-le (par exemple RENARD-1234-AB) ou demande-le à ton professeur.'
+        : 'L’envoi n’a pas marché (connexion Internet ?). Ton brouillon est gardé : réessaie plus tard.');
+    }
+  };
+}
+function imprimerInterview(){
+  $('#impression').innerHTML = `<h1>🎤 Fiche d’interview d’un lycéen</h1>
+    <p>Mon prénom et ma classe : ………………………………………… &nbsp; Date : ………………</p>
+    <div class="li"><p><b>Lycée :</b> ……………………………………………………… &nbsp; <b>Classe :</b> ………………………</p>
+      <p><b>Formation (spécialités, série ou bac pro) :</b> ………………………………………………………………</p>
+      <p><b>Prénom (facultatif) :</b> ……………………… &nbsp; ☐ La personne est d’accord pour que ses réponses soient publiées sur le site du collège, sans son nom de famille.</p></div>
+    ${QUESTIONS.map((q, i) => `<div class="li"><p><b>${i + 1}. ${esc(q.t)}</b></p><div class="ligne"></div><div class="ligne"></div><div class="ligne"></div></div>`).join('')}
+    <p style="margin-top:8px">Ensuite, recopie l’interview dans l’onglet « 🎤 Témoignages » de la page « Les lycées autour de nous ».</p>`;
+  window.print();
+}
+
 /* ══════════════ Carnet ══════════════ */
 function vueCarnet(){
   const favs = LYCEES.filter(l => S.fav[l.id]);
@@ -514,6 +554,7 @@ function imprimer(){
       return `<div class="li"><h2>${esc(l.nom)} — ${esc(l.ville)}</h2>
         <p>${esc(l.adresse)} · ${esc(l.site.replace(/^https?:\/\//, ''))}</p>
         <p><b>Portes ouvertes :</b> ${l.jpo ? esc(l.jpo) : 'à chercher sur le site du lycée'}</p>
+        ${IVAL[l.id] ? `<p><b>Réussite au bac 2025 :</b> ${Object.keys(IVAL[l.id]).map(v => `${VOIE_NOM[v].toLowerCase()} ${IVAL[l.id][v][1]} % (attendu ${IVAL[l.id][v][1] - IVAL[l.id][v][2]} %)`).join(' ; ')}</p>` : ''}
         <p><b>Ce qui m’intéresse :</b></p><div class="rep">${esc(n.interet) || '&nbsp;'}</div>
         <p><b>Ma question pour la visite :</b></p><div class="rep">${esc(n.question) || '&nbsp;'}</div>
         <p><b>Ce que j’ai appris pendant la visite :</b></p><div class="rep">&nbsp;</div><div class="rep">&nbsp;</div></div>`; }).join('')}`;
@@ -521,6 +562,7 @@ function imprimer(){
 }
 
 afficher();
+chargerTemoignages();
 })();
 </script>
 </body>
