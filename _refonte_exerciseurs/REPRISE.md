@@ -1,4 +1,21 @@
-# Reprise de la refonte des exerciseurs (état au 20/12/2026, fin de session)
+# Reprise de la refonte des exerciseurs
+
+## ⚡ ÉTAT AU 21/12/2026 (à lire en premier)
+Tout est commité et poussé SAUF les 3 lots de la vague 3 encore en cours au moment de la coupure (limite des 5 h) :
+- C4 (pixel arts) : 6eme_ch4_ex2, 5eme_ch4_ex3 (6 niveaux), 5eme_ch5_ex5, 5eme_ch9_ex5, 5eme_ch10_ex5, 5eme_ch14_ex3, 5eme_ch18_ex2 (texte « panda » faux → Among Us), 5eme_ch19_ex2, 4eme_ch4_ex6, 4eme_ch9_ex2
+- C5 (pixel arts) : 4eme_ch10_ex1, 4eme_ch10_ex2, 4eme_ch15_ex2, 4eme_ch17_ex3, 4eme_ch18_ex2, 3eme_ch2_ex2, 3eme_ch2_ex3 (même alien que 4eme_ch18_ex2 : habillages différents), 3eme_ch4_ex2, 3eme_ch7_ex7, 3eme_ch16_ex2
+- C6 (coloriages magiques ×8, parcours fléchés ×3, puzzle) : 2nde_ch4_ex3, 3eme_ch11_ex3, 3eme_ch15_ex2, 3eme_ch17_ex3, 3eme_ch6_ex6, 3eme_ch6_ex7, 4eme_ch13_ex2, 4eme_ch13_ex3, 4eme_ch4_ex7, 6eme_ch2_ex2, 6eme_ch6_ex2, 3eme_ch10_ex2 (puzzle)
+Chaque agent commite/pousse un fichier dès qu'il est FINI et testé, et tient _refonte_exerciseurs/AVANCEMENT_C4.md / AVANCEMENT_C5.md / AVANCEMENT_C6.md.
+
+### Procédure de reprise
+1. `git status` + lire AVANCEMENT_C4/C5/C6.md + `git log --oneline -30`.
+2. Si la même session reprend et que les agents existent encore : les relancer par SendMessage (« continue où tu en étais »). Sinon : fichiers modifiés NON commités = travail inachevé → `git diff --stat`, les regarder ; s'ils ne sont pas finis, `git checkout -- <fichier>` et relancer un agent (max 3 en parallèle) sur les fichiers non FINIS de chaque lot, avec BRIEF.md + BRIEF_PIXELART.md + le moteur _refonte_exerciseurs/moteur_pixelart/ (engine.css/js, common.py, prio.py, gen_*.py ; réutiliser à l'identique les blocs « MOTEUR PIXEL ART MATHENLARGE v1 »). Les sources partielles des agents sont dans moteur_pixelart/C4, C5 et _refonte_exerciseurs/C6.
+3. Relire chaque fichier commité par les agents (notation d'origine, méthodes du prof, images du prof gardées), smoke.js + mobile.js.
+4. Récap des hésitations de la vague 3 au prof (sections C1, C2, C3, C4, C5, C6 de HESITATIONS.md ; C3 et la calculatrice de 1re déjà annoncés au prof le 21/12).
+5. Tâches de fin (section « Reste à faire » point 3 ci-dessous), puis proposer au prof la liste des orphelins hors périmètre : 4eme_ch10_ex3, 3eme_ch1_ex1/2/3 (+ copies), 3eme_ch22_ex10 (+ copies).
+
+---
+## Historique
 
 Branche de travail : `claude/trusting-babbage-cjl4ia` (ne jamais pousser sur main, pas de PR sans demande).
 Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratchpad de la session) :
