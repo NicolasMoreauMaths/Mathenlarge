@@ -27,6 +27,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - B9 : 1ere_ch1 à ch7 exerciseur1
 - B10 : 1ere_ch8_ex1/2/3/4 (TP Python) → FAIT et commité
 - C1 (vague 3, jeux) : 3eme_ch22_ex1/11/2/3/4 (originaux ; copies 4eme_ch23 / 5eme_ch21 à recopier à la fin)
+- C2 (vague 3, jeux) : 3eme_ch22_ex5/6/7/8/9
 
 ## Reste à faire
 1. Vague 2 : B4 à B10 (par lots de 3 agents max, quota), puis récap des hésitations au prof.
