@@ -37,7 +37,7 @@
     '#grid .enonce{margin-top:auto;margin-bottom:auto}',
     '#grid .card:has(.fig) .enonce{margin-top:2px}',
     '#grid .foot{margin-top:0}',
-    '#grid .answer{line-height:1.9}',                       // les fractions ne se touchent plus d\'une ligne à l\'autre
+    '#grid .answer{line-height:1.9}#grid .answer .katex .base{margin-top:.16em;margin-bottom:.16em}', // les fractions ne se touchent plus d\'une ligne à l\'autre
     '#grid .katex-display{margin:.6em 0}',
     '@media (min-width:821px){#grid .fig svg{height:190px}#grid .fig.fig-lg svg{height:250px}#grid .fig.fig-lg img{max-height:280px}}',
     '.st-liens{margin-left:auto;display:flex;gap:8px}.st-liens a{text-decoration:none}',
@@ -51,7 +51,7 @@
     'html.st-seule #grid .card.st-vue{display:flex;min-height:var(--st-haut,0)}',
     'html.st-seule #grid .enonce{text-align:center}',
     /* écran large : réponse à droite de l\'énoncé, pour garder un texte très grand */
-    '@media (min-width:821px){html.st-seule #grid .card.st-vue.done{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:22px;align-content:center}' +
+    '@media (min-width:821px){html.st-seule #grid .card.st-vue:not(.done) .foot{display:none}html.st-seule #grid .card.st-vue.done{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:22px;align-content:center}' +
       'html.st-seule #grid .done .top{grid-column:1/-1}html.st-seule #grid .done .enonce,html.st-seule #grid .done .fig{grid-column:1;margin-top:0;margin-bottom:0}' +
       'html.st-seule #grid .done .foot{grid-column:2;grid-row:2/4;align-self:center;padding:0}html.st-seule #grid .done .reveal{border-top:0;border-left:1px dashed var(--line);margin:0;padding:0 0 0 20px}}',
     '.st-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;justify-content:center;align-items:center;gap:10px;padding:12px 80px;background:var(--paper);border-top:1px solid var(--line)}',
@@ -139,13 +139,16 @@
     if (vue < 0) return;
     var c = cards[vue], fait = c.classList.contains('done');
     racine.style.setProperty('--st-haut', '0');
-    c.classList.add('done');
     var bas = 1, haut = 4.5;
     for (var k = 0; k < 8; k++) {
       var m = (bas + haut) / 2;
       racine.style.setProperty('--st-zoom', m);
-      if (depasse(c)) haut = m; else bas = m;
+      c.classList.remove('done');
+      var trop = depasse(c);
+      c.classList.add('done');
+      if (trop || depasse(c)) haut = m; else bas = m;
     }
+    bas = Math.max(1, bas * 0.97);                  // marge : une ligne ne bascule pas au pixel près
     racine.style.setProperty('--st-zoom', bas);
     c.classList.toggle('done', fait);
     var dispo = window.innerHeight - 78 - document.querySelector('.console').offsetHeight - 18;
