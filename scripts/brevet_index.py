@@ -35,6 +35,8 @@ SUJETS = {
     12: "DNB 2027 – Sujet de référence 2",
     13: "DNB 2026 – Asie",
     14: "DNB 2026 – Centres étrangers",
+    15: "DNB 2026 – Métropole",
+    16: "DNB 2026 – Amérique du Nord",
 }
 
 # clé → (emoji, nom affiché)
@@ -207,6 +209,33 @@ EXOS = [
     (14, "card-ex10", "Ex. 1 · Construction, Pythagore, Thalès et périmètres", ["pythagore", "thales", "grandeurs"]),
     (14, "card-ex11", "Ex. 2 · Volume d'un bonbon, conversions, prix", ["grandeurs", "prop"]),
     (14, "card-ex12", "Ex. 3 · Programmes de calcul, Scratch, équation", ["programme", "scratch", "litteral"]),
+
+    (15, "card-ex1", "Q1 · Écrire 0,75 en fraction", ["nombres"]),
+    (15, "card-ex2", "Q2 · Calculer −4,7 + 3,5", ["nombres"]),
+    (15, "card-ex3", "Q3 · Tableau de proportionnalité", ["prop"]),
+    (15, "card-ex4", "Q4 · Probabilité d'une boule bleue", ["probas"]),
+    (15, "card-ex5", "Q5 · Résoudre 10x + 16 = −64", ["litteral"]),
+    (15, "card-ex6", "Q6 · Notation scientifique de 0,004 58", ["nombres"]),
+    (15, "card-ex7", "Q7 · Diagramme circulaire", ["stats"]),
+    (15, "card-ex8", "Q8 · Périmètre d'un rectangle", ["grandeurs"]),
+    (15, "card-ex9", "Q9 · Cosinus dans un triangle rectangle", ["trigo"]),
+    (15, "card-ex10", "Ex. 1 · Médailles paralympiques : pourcentages, médiane", ["stats", "prop"]),
+    (15, "card-ex11", "Ex. 2 · Réciproque de Pythagore, Thalès, angles, triangles semblables", ["pythagore", "thales", "angles", "grandeurs"]),
+    (15, "card-ex12", "Ex. 3 · Volume d'une boule : lecture graphique, masse volumique", ["fonctions", "grandeurs", "prop"]),
+    (15, "card-ex13", "Ex. 4 · Sachets de bonbons : décomposition en facteurs premiers", ["arith"]),
+
+    (16, "card-ex1", "Q1 · Additionner deux fractions", ["nombres"]),
+    (16, "card-ex2", "Q2 · Réduction de 10 %", ["prop"]),
+    (16, "card-ex3", "Q3 · Nature d'un quadrilatère (diagonales)", ["angles"]),
+    (16, "card-ex4", "Q4 · Résoudre 5x − 15 = 20", ["litteral"]),
+    (16, "card-ex5", "Q5 · Coordonnées dans un repère", ["fonctions"]),
+    (16, "card-ex6", "Q6 · Médiane d'une série", ["stats"]),
+    (16, "card-ex7", "Q7 · Cosinus : calculer AB", ["trigo"]),
+    (16, "card-ex8", "Q8 · Un diviseur de 387", ["arith"]),
+    (16, "card-ex9", "Ex. 1 · Réciproque de Pythagore, aire, Thalès, angles", ["pythagore", "thales", "angles", "grandeurs"]),
+    (16, "card-ex10", "Ex. 2 · Fonctions, tableur, lecture graphique, équation", ["fonctions", "tableur", "litteral"]),
+    (16, "card-ex11", "Ex. 3 · Intelligence artificielle : pourcentages, probabilité, puissances de 10", ["prop", "probas", "nombres"]),
+    (16, "card-ex12", "Ex. 4 · Scratch : carrés et triangles équilatéraux", ["scratch"]),
 ]
 
 
