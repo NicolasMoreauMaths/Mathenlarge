@@ -167,6 +167,15 @@ main{max-width:960px;margin:0 auto;padding:18px 14px 100px;position:relative;z-i
 #calc .keys button{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:800;font-size:1rem}
 #calc .keys .op{background:color-mix(in srgb,var(--teal) 18%,var(--card2))}
 #calc .keys .eqk{background:var(--coral);color:#fff}
+.calc-x{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+@media (max-width:700px){
+ #calc.on{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:60vh;overflow:auto;padding:8px;display:grid;grid-template-columns:auto 1fr;gap:6px}
+ #calc.on #calcD{margin:0;min-width:0}
+ #calc.on .keys{grid-column:1/-1}
+ .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:800;font-size:.88rem;white-space:nowrap}
+ body.calc-on #calcBtn{display:none}
+}
 @media (max-width:780px){
   .hero{grid-template-columns:1fr;padding:18px}
   .hero h1{font-size:1.7rem}
@@ -278,13 +287,14 @@ main{max-width:960px;margin:0 auto;padding:18px 14px 100px;position:relative;z-i
 
 <button id="calcBtn" aria-label="Calculatrice">🧮</button>
 <div id="calc">
+  <button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button>
   <div id="calcD">0</div>
   <div class="keys">
     <button data-c="C">C</button><button data-c="B">⌫</button><button data-c="SQ" class="op">x²</button><button data-c="/" class="op">÷</button>
     <button data-c="7">7</button><button data-c="8">8</button><button data-c="9">9</button><button data-c="*" class="op">×</button>
     <button data-c="4">4</button><button data-c="5">5</button><button data-c="6">6</button><button data-c="-" class="op">−</button>
     <button data-c="1">1</button><button data-c="2">2</button><button data-c="3">3</button><button data-c="+" class="op">+</button>
-    <button data-c="0">0</button><button data-c=",">,</button><button data-c="(">(</button><button data-c="=" class="eqk">=</button>
+    <button data-c="0">0</button><button data-c=",">,</button><button data-c="(">( )</button><button data-c="=" class="eqk">=</button>
   </div>
 </div>
 
@@ -314,7 +324,11 @@ $('#helpClose').onclick=()=>$('#help').classList.remove('on');
 $('#help').addEventListener('click',e=>{ if(e.target.id==='help') $('#help').classList.remove('on'); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('#help').classList.remove('on'); $('#calc').classList.remove('on'); } });
 let cexp=''; const cd=$('#calcD');
-$('#calcBtn').onclick=()=>$('#calc').classList.toggle('on');
+$('#calcBtn').onclick=()=>{ $('#calc').classList.toggle('on'); calcPad(); };
+$('#calcX').onclick=()=>{ $('#calc').classList.remove('on'); calcPad(); };
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad(){ const c=$('#calc'); const on=c.classList.contains('on')&&matchMedia('(max-width:700px)').matches; document.body.classList.toggle('calc-on',on); document.body.style.paddingBottom = on ? (c.offsetHeight+16)+'px' : ''; }
+if(window.ResizeObserver) new ResizeObserver(calcPad).observe($('#calc'));
 function cEval(){ const e=cexp.replace(/,/g,'.'); if(!e) return 0; if(!/^[\d.+\-*/() ]+$/.test(e)) throw 0; const v=Function('"use strict";return ('+e+')')(); if(!isFinite(v)) throw 0; return Math.round(v*1e8)/1e8; }
 $$('#calc [data-c]').forEach(b=>b.onclick=()=>{
   const c=b.dataset.c;
@@ -322,6 +336,7 @@ $$('#calc [data-c]').forEach(b=>b.onclick=()=>{
     if(c==='C') cexp=''; else if(c==='B') cexp=cexp.slice(0,-1);
     else if(c==='='){ cexp=String(cEval()).replace('.',','); }
     else if(c==='SQ'){ const v=cEval(); cexp=String(Math.round(v*v*1e8)/1e8).replace('.',','); }
+    else if(c==='('){ const o=(cexp.match(/\(/g)||[]).length, f=(cexp.match(/\)/g)||[]).length; cexp += (o>f && /[\d)]$/.test(cexp)) ? ')' : '('; }
     else cexp+=c;
     cd.textContent = cexp.replace(/\*/g,'×').replace(/\//g,'÷') || '0';
   }catch(err){ cexp=''; cd.textContent='Erreur'; }
@@ -539,6 +554,22 @@ function end(){
   show('result');
 }
 paintBest();
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.firstElementChild || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#fb > .btn'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
+})();
 </script>
 </body>
 </html>

@@ -118,6 +118,16 @@ input.ko,.ch.ko{border-color:var(--ko)!important;background:var(--kobg)!importan
 .modal h5{margin:12px 0 4px;font-size:16px;color:var(--teal)}
 .modal ul{margin:0;padding-left:20px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+.calc-x{display:none}
+@media (max-width:700px){
+  .calc:not(.hidden){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;margin:0;max-height:46vh;overflow:auto;background:var(--card);border:1.5px solid var(--teal);box-shadow:0 -6px 26px rgba(0,0,0,.25)}
+  .calc .row{margin-top:0}
+  .calc input{flex:1;min-width:0;width:auto;min-height:44px}
+  #cGo{min-width:48px;min-height:44px}
+  #cOut{flex-basis:100%;font-size:1.15rem;text-align:right;min-height:1.3em}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -135,7 +145,7 @@ input.ko,.ch.ko{border-color:var(--ko)!important;background:var(--kobg)!importan
     <div class="meter" id="meter"></div>
     <div class="card">
       <div id="qzone"></div>
-      <div class="calc hidden" id="calc"><div class="row"><span>🖩</span><input class="in" id="cIn" placeholder="ex : 12×3 + 15×4" autocomplete="off"><button class="btn alt" id="cGo" type="button">=</button><b id="cOut"></b></div></div>
+      <div class="calc hidden" id="calc"><div class="row"><span>🖩</span><input class="in" id="cIn" placeholder="ex : 12×3 + 15×4" autocomplete="off"><button class="btn alt" id="cGo" type="button">=</button><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><b id="cOut"></b></div></div>
       <div class="fb" id="fb"></div>
       <div class="acts">
         <button class="btn alt" id="calcBtn" type="button">🖩 Calculatrice</button>
@@ -234,7 +244,15 @@ $('#checkBtn').onclick=()=>{ const q=S.qs[S.i]; if(q.state!=='open') return; con
 $('#revealBtn').onclick=()=>{ const q=S.qs[S.i]; q.revealed=true; feedback('info','<b>Correction</b><br>'+CORR[S.M.id](q)+'<div style="font-size:14px;margin-top:6px">Pas de point pour cet échantillon.</div>'); finish(false); };
 $('#skipBtn').onclick=()=>{ const q=S.qs[S.i]; S.log[S.i]={ok:false,label:q.label,tries:q.tries}; next(); };
 $('#nextBtn').onclick=next;
-$('#calcBtn').onclick=()=>{ $('#calc').classList.toggle('hidden'); if(!$('#calc').classList.contains('hidden')) $('#cIn').focus(); };
+$('#calcBtn').onclick=()=>{ $('#calc').classList.toggle('hidden'); calcPad(true); if(!$('#calc').classList.contains('hidden')) $('#cIn').focus({preventScroll:true}); };
+$('#calcX').onclick=()=>{ $('#calc').classList.add('hidden'); calcPad(); $('#calcBtn').focus(); };
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question et les cases atteignables */
+const CALC_MQ=matchMedia('(max-width:700px)');
+function calcPad(scroll){ const b=$('#calc'); const h=(CALC_MQ.matches&&!b.classList.contains('hidden')&&b.getClientRects().length)?Math.ceil(b.getBoundingClientRect().height)+16:0;
+  document.body.style.paddingBottom=h?h+'px':'';
+  if(scroll&&h){ const t=([...document.querySelectorAll('#qzone input:not([disabled])')].pop()||$('#qzone')).getBoundingClientRect(),lim=innerHeight-h; if(t.bottom+10>lim) scrollBy({top:t.bottom+10-lim,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); } }
+if(window.ResizeObserver) new ResizeObserver(()=>calcPad()).observe($('#calc'));
+CALC_MQ.addEventListener&&CALC_MQ.addEventListener('change',()=>calcPad());
 function calc(){ let s=$('#cIn').value.replace(/×|x|\*/g,'*').replace(/÷|:/g,'/').replace(/,/g,'.').replace(/[−–]/g,'-').replace(/\s+/g,'');
   if(!/^[\d.+\-*/()]+$/.test(s)){ $('#cOut').textContent='?'; return; } try{ const r=Function('"use strict";return ('+s+')')(); $('#cOut').textContent=Number.isFinite(r)?'= '+fr(Math.round(r*10000)/10000):'?'; }catch(e){ $('#cOut').textContent='?'; } }
 $('#cGo').onclick=calc; $('#cIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.stopPropagation(); e.preventDefault(); calc(); } });

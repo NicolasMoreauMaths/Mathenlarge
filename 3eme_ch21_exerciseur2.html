@@ -169,6 +169,20 @@ main{max-width:880px;margin:0 auto;padding:18px 14px 60px}
   .frac>span:first-child{gap:2px;padding:0 1px 3px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* téléphone : titres sur plusieurs lignes plutôt que tronqués par « … » */
+@media (max-width:700px){
+  .ttl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.1;font-size:.95rem;}
+  .ttl small{font-size:.6rem;line-height:1.2}
+}
+/* téléphone : calculatrice de tir ancrée en bas de l'écran (au-dessus du bouton rond) */
+.calc-x{display:none}
+@media (max-width:700px){
+  #calcPanel:not(.hidden){left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;z-index:31;max-height:50vh;overflow:auto;padding:8px 12px;box-shadow:0 -6px 26px rgba(0,0,0,.3)}
+  #calcPanel h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:999px;border:2px solid var(--wood);background:var(--parch);color:inherit;font:800 .88rem var(--fb,system-ui);cursor:pointer;white-space:nowrap}
+  .cg input{height:40px}
+  .cres{margin-top:4px;padding-top:4px}
+}
 </style>
 </head>
 <body>
@@ -250,8 +264,8 @@ main{max-width:880px;margin:0 auto;padding:18px 14px 60px}
 
 <button id="calcBtn" class="hidden" aria-label="Ouvrir la calculatrice">🧮</button>
 <div id="calcPanel" class="hidden">
-  <h3>Calculatrice de tir</h3>
-  <div class="cg"><label>b<input id="cB" inputmode="decimal"></label><label>Δ<input id="cD" inputmode="decimal"></label><label>a<input id="cA" inputmode="decimal"></label></div>
+  <h3>Calculatrice de tir <button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button></h3>
+  <div class="cg"><label>b<input id="cB" inputmode="text"></label><label>Δ<input id="cD" inputmode="text"></label><label>a<input id="cA" inputmode="text"></label></div>
   <div class="cres"><span>√Δ</span><span id="cSq">—</span></div>
   <div class="cres"><span><span class="frac" style="font-size:.85em"><span>−b − √Δ</span><span>2a</span></span></span><span id="cX1">—</span></div>
   <div class="cres"><span><span class="frac" style="font-size:.85em"><span>−b + √Δ</span><span>2a</span></span></span><span id="cX2">—</span></div>
@@ -391,7 +405,7 @@ function renderM1(q){
   <div class="memo">Forme standard : <span class="m">ax² + bx + c = 0</span> · <b>a</b> = coefficient de x² · <b>b</b> = coefficient de x · <b>c</b> = constante</div>
   <div class="lbl">Identifie les coefficients :</div>
   <div class="eq">${eqText(q)}</div>
-  <div class="row">a = <input class="inp" id="ia" inputmode="decimal" autocomplete="off"> b = <input class="inp" id="ib" inputmode="decimal" autocomplete="off"> c = <input class="inp" id="ic" inputmode="decimal" autocomplete="off"></div>
+  <div class="row">a = <input class="inp" id="ia" inputmode="text" autocomplete="off"> b = <input class="inp" id="ib" inputmode="text" autocomplete="off"> c = <input class="inp" id="ic" inputmode="text" autocomplete="off"></div>
   <div class="actions"><button class="btn" id="go">Valider le réglage</button></div>`;
   const chk=()=>{
     const ok=[mark('ia',eqS(val($('#ia').value),q.a)),mark('ib',eqS(val($('#ib').value),q.b)),mark('ic',eqS(val($('#ic').value),q.c))].every(Boolean);
@@ -411,9 +425,9 @@ function renderM2(q){
   <div class="eq">${eqText(q)}</div>
   <div class="stepbox">
    <div class="lbl">Calcule Δ = b² − 4ac étape par étape</div>
-   <div class="row">a = <input class="inp s" id="ia" inputmode="decimal" autocomplete="off"> b = <input class="inp s" id="ib" inputmode="decimal" autocomplete="off"> c = <input class="inp s" id="ic" inputmode="decimal" autocomplete="off"></div>
-   <div class="row">Δ = <input class="inp" id="ib2" inputmode="decimal" placeholder="b²" autocomplete="off"> − 4 × <input class="inp s" id="ia2" inputmode="decimal" placeholder="a" autocomplete="off"> × <input class="inp s" id="ic2" inputmode="decimal" placeholder="c" autocomplete="off"></div>
-   <div class="row">Δ = <input class="inp w" id="idelta" inputmode="decimal" placeholder="Δ" autocomplete="off"></div>
+   <div class="row">a = <input class="inp s" id="ia" inputmode="text" autocomplete="off"> b = <input class="inp s" id="ib" inputmode="text" autocomplete="off"> c = <input class="inp s" id="ic" inputmode="text" autocomplete="off"></div>
+   <div class="row">Δ = <input class="inp" id="ib2" inputmode="text" placeholder="b²" autocomplete="off"> − 4 × <input class="inp s" id="ia2" inputmode="text" placeholder="a" autocomplete="off"> × <input class="inp s" id="ic2" inputmode="text" placeholder="c" autocomplete="off"></div>
+   <div class="row">Δ = <input class="inp w" id="idelta" inputmode="text" placeholder="Δ" autocomplete="off"></div>
   </div>
   <div class="actions"><button class="btn" id="go">Valider</button></div>`;
   const chk=()=>{
@@ -431,9 +445,9 @@ function renderM2(q){
 function solHTML(q){
   if(q.delta<0)return `<div class="lbl">Δ est <span class="cn">négatif</span>. Combien de solutions réelles ?</div><div class="choices" id="choices"></div>`;
   if(q.delta===0)return `<div class="lbl">Δ = 0 → <span class="cz">une seule solution</span>. Complète :</div>
-    <div class="row">x₀ = <span class="frac"><span><input class="inp s" id="nb" inputmode="decimal" placeholder="−b" autocomplete="off"></span><span><input class="inp s" id="den" inputmode="decimal" placeholder="2a" autocomplete="off"></span></span> = <input class="inp w" id="x0" inputmode="decimal" placeholder="x₀" autocomplete="off"></div>
+    <div class="row">x₀ = <span class="frac"><span><input class="inp s" id="nb" inputmode="text" placeholder="−b" autocomplete="off"></span><span><input class="inp s" id="den" inputmode="text" placeholder="2a" autocomplete="off"></span></span> = <input class="inp w" id="x0" inputmode="text" placeholder="x₀" autocomplete="off"></div>
     <div class="actions"><button class="btn" id="go3">Valider</button></div>`;
-  const one=(k,s)=>`<div class="row">x${k===1?'₁':'₂'} = <span class="frac"><span><input class="inp s" id="nb${k}" inputmode="decimal" placeholder="−b" autocomplete="off"> ${s} <span class="rad"><input class="inp s" id="d${k}" inputmode="decimal" placeholder="Δ" autocomplete="off"></span></span><span><input class="inp s" id="den${k}" inputmode="decimal" placeholder="2a" autocomplete="off"></span></span> = <input class="inp w" id="x${k}" inputmode="decimal" placeholder="x${k===1?'₁':'₂'}" autocomplete="off"></div>`;
+  const one=(k,s)=>`<div class="row">x${k===1?'₁':'₂'} = <span class="frac"><span><input class="inp s" id="nb${k}" inputmode="text" placeholder="−b" autocomplete="off"> ${s} <span class="rad"><input class="inp s" id="d${k}" inputmode="text" placeholder="Δ" autocomplete="off"></span></span><span><input class="inp s" id="den${k}" inputmode="text" placeholder="2a" autocomplete="off"></span></span> = <input class="inp w" id="x${k}" inputmode="text" placeholder="x${k===1?'₁':'₂'}" autocomplete="off"></div>`;
   return `<div class="lbl">Δ &gt; 0 → <span class="cp">deux solutions</span>. Complète (valeurs arrondies au centième) :</div>${one(1,M)}<div style="text-align:center;font-weight:800;color:var(--ink3)">et</div>${one(2,'+')}
     <div class="actions"><button class="btn" id="go3">Valider</button></div>`;
 }
@@ -475,11 +489,11 @@ function renderM4(q){
   <div class="memo">Méthode : ① a, b, c &nbsp;→&nbsp; ② Δ = b² − 4ac &nbsp;→&nbsp; ③ solutions</div>
   <div class="eq">${eqText(q)}</div>
   <div class="stepbox" id="p1"><div class="lbl">① Identifier a, b, c</div>
-    <div class="row">a = <input class="inp s" id="ia" inputmode="decimal" autocomplete="off"> b = <input class="inp s" id="ib" inputmode="decimal" autocomplete="off"> c = <input class="inp s" id="ic" inputmode="decimal" autocomplete="off"></div>
+    <div class="row">a = <input class="inp s" id="ia" inputmode="text" autocomplete="off"> b = <input class="inp s" id="ib" inputmode="text" autocomplete="off"> c = <input class="inp s" id="ic" inputmode="text" autocomplete="off"></div>
     <div class="actions"><button class="btn" id="go1">Valider ①</button></div></div>
   <div class="stepbox hidden" id="p2"><div class="lbl">② Calculer Δ = b² − 4ac</div>
-    <div class="row">Δ = <input class="inp" id="ib2" inputmode="decimal" placeholder="b²" autocomplete="off"> − 4 × <input class="inp s" id="ia2" inputmode="decimal" placeholder="a" autocomplete="off"> × <input class="inp s" id="ic2" inputmode="decimal" placeholder="c" autocomplete="off"></div>
-    <div class="row">Δ = <input class="inp w" id="idelta" inputmode="decimal" placeholder="Δ" autocomplete="off"></div>
+    <div class="row">Δ = <input class="inp" id="ib2" inputmode="text" placeholder="b²" autocomplete="off"> − 4 × <input class="inp s" id="ia2" inputmode="text" placeholder="a" autocomplete="off"> × <input class="inp s" id="ic2" inputmode="text" placeholder="c" autocomplete="off"></div>
+    <div class="row">Δ = <input class="inp w" id="idelta" inputmode="text" placeholder="Δ" autocomplete="off"></div>
     <div class="actions"><button class="btn" id="go2">Valider ②</button></div></div>
   <div class="stepbox hidden" id="p3"><div class="lbl">③ Conclure</div><div id="p3in"></div></div>`;
   const v=id=>val($('#'+id).value);
@@ -499,7 +513,15 @@ function renderM4(q){
 }
 
 /* ---------- calculatrice (comme l'ancien exerciseur) ---------- */
-$('#calcBtn').onclick=()=>$('#calcPanel').classList.toggle('hidden');
+$('#calcBtn').onclick=()=>{$('#calcPanel').classList.toggle('hidden');calcPad(true)};
+$('#calcX').onclick=()=>{$('#calcPanel').classList.add('hidden');calcPad();$('#calcBtn').focus()};
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question et les cases atteignables */
+const CALC_MQ=matchMedia('(max-width:700px)');
+function calcPad(scroll){const b=$('#calcPanel');const h=(CALC_MQ.matches&&!b.classList.contains('hidden')&&b.getClientRects().length)?Math.ceil(b.getBoundingClientRect().height)+16:0;
+  document.body.style.paddingBottom=h?h+'px':'';
+  if(scroll&&h){const L=[...document.querySelectorAll('main input:not([disabled])')].filter(i=>i.getClientRects().length&&!b.contains(i)).map(i=>i.getBoundingClientRect());if(L.length){const top=Math.min(...L.map(r=>r.top)),bot=Math.max(...L.map(r=>r.bottom)),lim=innerHeight-h,d=Math.min(bot+10-lim,top-70);if(d>0)scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}}
+if(window.ResizeObserver)new ResizeObserver(()=>calcPad()).observe($('#calcPanel'));
+CALC_MQ.addEventListener&&CALC_MQ.addEventListener('change',()=>calcPad());
 function calc(){
   const b=val($('#cB').value),d=val($('#cD').value),a=val($('#cA').value);
   const fm=n=>(Math.abs(n-Math.round(n))<1e-9?f(Math.round(n)):(n<0?M:'')+Math.abs(n).toFixed(4).replace(/0+$/,'').replace('.',','));

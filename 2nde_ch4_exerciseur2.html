@@ -163,6 +163,24 @@ main{max-width:920px;margin:0 auto;padding:18px 14px 60px}
   .cabinet{padding:16px 9px}.lcd{font-size:1.4rem}.qcm{grid-template-columns:1fr}.inp{width:66px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* téléphone : titres sur plusieurs lignes plutôt que tronqués par « … » */
+@media (max-width:700px){
+  .ttl{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.15;font-size:0.93rem;}
+}
+/* téléphone : calculatrice ancrée en bas de l'écran */
+.calc-x{display:none}
+@media (max-width:700px){
+  .calc{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;max-width:none;margin:0;max-height:56vh;overflow:auto;display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px;box-shadow:0 -6px 26px rgba(0,0,0,.35)}
+  .calc .scr{min-height:40px;display:flex;align-items:center;justify-content:flex-end}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:6px;border:none;background:#68737f;color:#fff;font-weight:700;font-size:.88rem;cursor:pointer;white-space:nowrap}
+  .calc .g{grid-column:1/-1;margin-top:0}
+  .calc .g button{height:40px}
+  .calc .actions{grid-column:1/-1;margin-top:0!important}
+  .calc .actions:has(.hidden){display:none}
+  .calcT label{display:inline-flex;align-items:center;gap:8px;min-height:40px}
+  .calcT input{width:20px;height:20px}
+  .ttl small{font-size:.6rem;line-height:1.2}
+}
 </style>
 </head>
 <body>
@@ -413,7 +431,7 @@ function renderXC2(q){
   let last=$('#x0');
   $$('.sq').forEach(i=>i.addEventListener('focus',()=>last=i));
   $$('.key').forEach(k=>k.onclick=()=>{const t=last&&!last.disabled?last:$$('.sq').find(i=>!i.disabled&&i.offsetParent);if(!t)return;const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+k.dataset.k+t.value.slice(p);t.focus();t.selectionStart=t.selectionEnd=p+1});
-  $('#calcTog').onchange=e=>{$('#calcBox').innerHTML=e.target.checked?calcHTML():'';if(e.target.checked)calcInit(()=>last)};
+  $('#calcTog').onchange=e=>{$('#calcBox').innerHTML=e.target.checked?calcHTML():'';if(e.target.checked){calcInit(()=>last);$('#calcX').onclick=()=>{$('#calcTog').checked=false;$('#calcTog').onchange({target:$('#calcTog')});$('#calcTog').focus()}}calcPad(e.target.checked)};
   const pair=(a,b,r,tol)=>{const u=sqrtVal(a.value),v=sqrtVal(b.value);return (Math.abs(u-r)<tol&&Math.abs(v+r)<tol)||(Math.abs(u+r)<tol&&Math.abs(v-r)<tol)};
   let stage=1;
   const go=()=>{
@@ -433,9 +451,17 @@ function renderXC2(q){
   if(!matchMedia('(pointer:coarse)').matches)$('#x0').focus();
 }
 // calculatrice (reprise de l'ancien exerciseur)
+/* téléphone : la calculatrice est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question et les cases atteignables */
+const CALC_MQ=matchMedia('(max-width:700px)');let calcRO=null;
+function calcPad(scroll){const b=document.querySelector('.calc');const h=(CALC_MQ.matches&&b&&b.getClientRects().length)?Math.ceil(b.getBoundingClientRect().height)+16:0;
+  document.body.style.paddingBottom=h?h+'px':'';
+  if(b&&window.ResizeObserver){if(calcRO)calcRO.disconnect();calcRO=new ResizeObserver(()=>calcPad());calcRO.observe(b)}
+  if(scroll&&h){const L=[...document.querySelectorAll('#zone .sq:not([disabled]),#zone .key')].filter(i=>i.getClientRects().length).map(i=>i.getBoundingClientRect());if(L.length){const top=Math.min(...L.map(r=>r.top)),bot=Math.max(...L.map(r=>r.bottom)),lim=innerHeight-h,d=Math.min(bot+10-lim,top-70);if(d>0)scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}}
+CALC_MQ.addEventListener&&CALC_MQ.addEventListener('change',()=>calcPad());
+new MutationObserver(()=>{if(!document.querySelector('.calc')&&document.body.style.paddingBottom)calcPad()}).observe(document.body,{childList:true,subtree:true});
 let cExpr='',cRes=null;
 function calcHTML(){const k=['AC','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','√','0','.','='];
-  return `<div class="calc"><div class="scr" id="cScr">0</div><div class="g">${k.map(c=>`<button class="${/[0-9.]/.test(c)?'':c==='='?'e':'o'}" data-c="${c}">${c}</button>`).join('')}</div>
+  return `<div class="calc"><div class="scr" id="cScr">0</div><button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculatrice">✕ Fermer</button><div class="g">${k.map(c=>`<button class="${/[0-9.]/.test(c)?'':c==='='?'e':'o'}" data-c="${c}">${c}</button>`).join('')}</div>
   <div class="actions" style="margin-top:8px"><button class="btn sec hidden" id="cUse" style="padding:6px 10px;font-size:.85rem">→ Utiliser ce résultat</button></div></div>`}
 function calcEval(e){const s=e.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');if(!/^[0-9.+\-*/% ]+$/.test(s))throw 0;return Function('"use strict";return ('+s+')')()}
 const fmtN=v=>{const r=Math.round(v*1e9)/1e9;return String(r)};

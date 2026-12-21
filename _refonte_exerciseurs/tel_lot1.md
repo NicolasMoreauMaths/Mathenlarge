@@ -1,0 +1,16 @@
+# Lot tel 1 — suivi
+Scripts : /tmp/claude-0/s/097664853170/scratchpad/tel1/ (sh.js, walk1.js, mont.py, p1ere.py, pfb.py) ; captures tel1/shots ; sauvegardes avant tel1/bak
+
+- 1ere_ch1_exerciseur1.html — CORRIGÉ, terminé : calculatrice ancrée en bas (✕ Fermer, padding-bottom), titre d'en-tête plus tronqué (retour à la ligne, pastilles 38px), défilement doux vers le retour s'il apparaît sous l'écran. Captures c1_before.png / c1_after_open.png
+- 1ere_ch4_exerciseur1.html — CORRIGÉ, terminé : idem (même moteur)
+- 1ere_ch7_exerciseur1.html — CORRIGÉ, terminé : idem + arbre pondéré compact sur téléphone (textes 15px, feuilles 36px de haut). c7tree2.png
+- 2nde_ch9_exerciseur1.html — CORRIGÉ, terminé : calculatrice (qui poussait les cases sous l'écran) ancrée en bas + ✕ Fermer + padding ; défilement doux vers le retour après réponse. n9_before.png / n9_after.png
+- 6eme_ch9_exerciseur1.html — CORRIGÉ, terminé : calculette (sous la question) ancrée en bas + ✕ Fermer + padding ; titre d'en-tête plus tronqué ; poignée de la règle rouge (lecture graphique) plus facile à attraper au doigt. e9_before.png / e9_after_b.png. Tableaux à 6 colonnes défilent horizontalement sur 320px (déjà dans un conteneur défilable, laissé).
+- 3eme_ch18_exerciseur1.html — CORRIGÉ, terminé : calculatrice flottante qui couvrait Valider sans possibilité de défiler → ancrée en bas pleine largeur, ✕ Fermer, touches 40px, padding-bottom ; titre d'en-tête (« C… ») passe à la ligne, pastilles 36px sous 400px. r18_before.png / r18_after.png
+- 3eme_ch5_exerciseur3.html — CORRIGÉ, terminé : calculatrice flottante qui cachait les cases → ancrée en bas pleine largeur, ✕ Fermer, padding-bottom, bouton 🧮 masqué tant qu'elle est ouverte ; BUG : pas de touche « ) » (une parenthèse ouverte menait à « Erreur ») → la touche devient « ( ) » intelligente (à signaler). p3_before.png / p3_after_a.png
+- 3eme_ch7_exerciseur3.html — CORRIGÉ, terminé : mini-calculatrice flottante qui couvrait le tableau → ancrée en bas (× et ÷ côte à côte), ✕ Fermer, padding ; tableaux de pourcentage qui débordaient à 320px compactés ; défilement doux vers le retour (« Crevaison ! » apparaissait sous l'écran). v3_before.png / v3_after_a.png
+
+## Consigne ajoutée (coordinateur) : après une BONNE réponse, retour positif visible à l'écran (bouton Suivant ou ≥1,2 s) — vérifié pour chaque fichier ci-dessous (mention « retour OK : … »).
+- retour OK (bonne réponse → message + bouton Suivant, revu dans le code) : 1ere_ch1/ch4/ch7 (closeQ + fb ok + Suivant), 2nde_ch9 (done() « Course validée » + Course suivante), 6eme_ch9 (fbZone + Relevé suivant, scroll déjà présent), 3eme_ch18 (fbZone + Suivant, scroll présent), 3eme_ch7_ex3 (done() « Échappée réussie » + Suivant, reveal ajouté), 3eme_ch5_ex3 (« Bon théorème » + Pièce suivante ; reveal ajouté)
+- 1ere_ch8_exerciseur3.html — CORRIGÉ, terminé : titre d'en-tête tronqué (« Probabilités & St… ») → à la ligne ; défilement doux vers le retour de chaque manip. Code Python défile horizontalement (normal). Retour OK (QCM/trous : message ✔/❌ + navigation manuelle).
+- 2nde_ch10_exerciseur2.html — PROPRE (6 modes vus sur SE : rien de coupé, retour visible, clavier texte pour les négatifs/fractions). Retour OK (bouton « Tir suivant »).

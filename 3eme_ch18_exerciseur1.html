@@ -174,6 +174,21 @@ table.pt td.x{color:var(--safe);font-weight:800;font-size:19px}
 .calc{position:fixed;right:14px;bottom:14px;z-index:120;width:260px;max-width:calc(100vw - 20px);background:var(--card);border:2px solid var(--film2);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.3);padding:10px}
 .calc .h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:6px}
 .calc .x{border:0;background:none;font-size:18px;cursor:pointer}
+.calc .x .xt{display:none}
+/* téléphone : calculatrice ancrée en bas de l'écran, bouton ✕ Fermer visible */
+@media (max-width:700px){
+ .calc{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:60vh;overflow:auto;padding:8px}
+ .calc .x{display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--ink);font-size:14px;font-weight:700}
+ .calc .x .xt{display:inline}
+ .calc .keys button{min-height:40px;padding:0}
+ .calc .keys{gap:4px}
+ .calc:not(.hidden){display:grid;grid-template-columns:auto 1fr;gap:6px}
+ .calc .h{margin:0} .calc .h>span{display:none}
+ .calc .x{height:100%}
+ .calc .scr{padding:3px 8px;margin:0;min-width:0}
+ .calc .keys{grid-column:1/-1}
+ .calc .res{min-height:20px;font-size:17px}
+}
 .calc .scr{background:#1b1412;color:#ffb3a6;border-radius:8px;padding:6px 8px;margin-bottom:8px;font-family:ui-monospace,Consolas,monospace}
 .calc input{width:100%;background:transparent;border:0;color:inherit;font:inherit;font-size:17px;outline:none}
 .calc .res{text-align:right;font-size:19px;font-weight:700;min-height:24px}
@@ -224,6 +239,12 @@ table.pt td.x{color:var(--safe);font-weight:800;font-size:19px}
   input.in{width:72px;font-size:17px} input.in.s{width:58px}
   .eq{font-size:17px}
   .calc{left:10px;right:10px;width:auto;max-width:none}
+  .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:18px;line-height:1.05}
+  .ttl small{font-size:9.5px;letter-spacing:.04em;line-height:1.15}
+}
+@media (max-width:400px){
+  .topbar{gap:4px;padding:8px 6px} .topbar .pill.icon{width:36px;height:36px} .topbar .pill{height:36px;padding:0 9px}
+  .ttl{font-size:14.5px} .ttl .redlamp{display:none}
   .sortrow .nm{min-width:0;width:100%}
   table.pt{font-size:15px} table.pt th,table.pt td{padding:4px 4px} table.pt th{font-size:12px} table.pt input.in.s{width:50px;font-size:16px;padding:5px 2px}
 }
@@ -294,7 +315,7 @@ table.pt td.x{color:var(--safe);font-weight:800;font-size:19px}
 </main>
 
 <div class="calc hidden" id="calc" role="dialog" aria-label="Calculatrice">
-  <div class="h"><span>🧮 Calculatrice</span><button class="x" id="calcX" aria-label="Fermer la calculatrice">✕</button></div>
+  <div class="h"><span>🧮 Calculatrice</span><button class="x" id="calcX" aria-label="Fermer la calculatrice">✕<span class="xt"> Fermer</span></button></div>
   <div class="scr"><input id="calcIn" aria-label="Calcul" autocomplete="off" placeholder="ex : 3,5 × 1,6 ÷ 1,4"><div class="res" id="calcRes">&nbsp;</div></div>
   <div class="keys" id="calcKeys"></div>
 </div>
@@ -336,7 +357,10 @@ $('#calcKeys').innerHTML=['7','8','9','÷','4','5','6','×','1','2','3','−','0
 $$('#calcKeys button').forEach(b=>b.onclick=()=>{ const k=b.dataset.k, inp=$('#calcIn'); if(k==='C'){ inp.value=''; $('#calcRes').innerHTML='&nbsp;'; } else if(k==='⌫') inp.value=inp.value.slice(0,-1); else if(k==='=') calcRun(); else inp.value+=k; });
 function calcRun(){ const inp=$('#calcIn'); if(!inp.value.trim()) return; try{ const v=calcEval(inp.value); if(!isFinite(v)) throw 0; $('#calcRes').textContent='= '+String(Math.round(v*1e6)/1e6).replace('.',','); }catch(e){ $('#calcRes').textContent='Erreur de saisie'; } }
 $('#calcIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); calcRun(); } });
-function toggleCalc(f){ const c=$('#calc'); const open=f!==undefined?f:c.classList.contains('hidden'); c.classList.toggle('hidden',!open); }
+function toggleCalc(f){ const c=$('#calc'); const open=f!==undefined?f:c.classList.contains('hidden'); c.classList.toggle('hidden',!open); calcPad(); }
+/* téléphone : réserve sous la page la hauteur de la calculatrice ancrée en bas */
+function calcPad(){ const c=$('#calc'); const on=c&&!c.classList.contains('hidden')&&matchMedia('(max-width:700px)').matches; document.body.style.paddingBottom = on ? (c.offsetHeight+16)+'px' : ''; }
+if(window.ResizeObserver) new ResizeObserver(calcPad).observe(document.getElementById('calc'));
 $('#calcX').onclick=()=>toggleCalc(false); $('#calcBtn').onclick=()=>toggleCalc(); $('#calcTop').onclick=()=>toggleCalc();
 
 /* ---------- dessin d'un triangle (photo / tirage) ---------- */

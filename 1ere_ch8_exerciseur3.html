@@ -231,6 +231,8 @@ textarea.ed::placeholder{color:var(--gut)}
 .blist .ic{flex:none;width:26px;text-align:center}
 
 @media (max-width:560px){
+  .ttl{white-space:normal;overflow:visible;text-overflow:clip;font-size:.9rem;line-height:1.1}
+  .ttl small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.6rem;letter-spacing:.04em}
   body{font-size:15.5px}
   .topbar .pill.home span.t{display:none}
   .topbar .pill.home{width:40px;padding:0;justify-content:center}
@@ -880,7 +882,9 @@ function insert(el,txt){if(!el)return;const s=el.selectionStart??el.value.length
   el.dispatchEvent(new Event('input'))}
 function fitSlot(inp){inp.style.width=Math.max(4,inp.value.length+2)+'ch'}
 
-function fb(el,cls,html){const z=el.querySelector('.fbz');z.innerHTML='<div class="fb '+cls+'">'+html+'</div>'}
+function fb(el,cls,html){const z=el.querySelector('.fbz');z.innerHTML='<div class="fb '+cls+'">'+html+'</div>';requestAnimationFrame(()=>fbReveal(z))}
+/* téléphone : si le retour apparaît sous l'écran, on le fait remonter en douceur */
+function fbReveal(z){if(!matchMedia('(max-width:700px)').matches||!z.getClientRects().length)return;const r=z.getBoundingClientRect(),top=$('.topbar').getBoundingClientRect().bottom+8,bottom=r.bottom+12;if(bottom<=innerHeight)return;const d=Math.min(bottom-innerHeight,r.top-top);if(d>0)scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function wire(i,M,el){
   el.querySelectorAll('.keys button').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{let f=lastField&&el.contains(lastField)?lastField:el.querySelector('.slot:not(:disabled),textarea.ed');insert(f,b.dataset.ins)}});
   const hb=el.querySelector('.hb');if(hb)hb.onclick=()=>el.querySelector('.hint').classList.toggle('hidden');

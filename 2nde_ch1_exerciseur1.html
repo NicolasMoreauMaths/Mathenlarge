@@ -223,6 +223,16 @@ h1{font:700 clamp(2.1rem,6vw,3.2rem)/1.05 var(--serif);letter-spacing:.01em;marg
   .cpan{left:10px;right:10px;width:auto}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* téléphone : calculette ancrée en bas de l'écran, au-dessus du bouton rond */
+.calc-x{display:none}
+@media (max-width:700px){
+  .cpan:not(.hidden){left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;z-index:61;max-height:46vh;overflow:auto;padding:10px 12px;box-shadow:0 -6px 26px rgba(0,0,0,.28)}
+  .cpan h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .calc-x{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--edge);background:var(--inbg);color:var(--ink);font:700 .9rem var(--sans,inherit);cursor:pointer;white-space:nowrap}
+  .cop{height:40px}
+  .crow .in{min-height:40px}
+  #cGo{min-height:40px!important}
+}
 </style>
 </head>
 <body>
@@ -308,7 +318,7 @@ h1{font:700 clamp(2.1rem,6vw,3.2rem)/1.05 var(--serif);letter-spacing:.01em;marg
 <!-- calculette -->
 <button class="cbtn" id="calcBtn" aria-label="Calculette">🧮</button>
 <div class="cpan hidden" id="calcPan">
-  <h3>Calculette</h3>
+  <h3>Calculette <button type="button" class="calc-x" id="calcX" aria-label="Fermer la calculette">✕ Fermer</button></h3>
   <div class="cops"><button class="cop on" data-op="+">+</button><button class="cop" data-op="-">−</button><button class="cop" data-op="x">×</button><button class="cop" data-op="/">÷</button></div>
   <div class="crow"><input class="in" id="cA" inputmode="decimal" autocomplete="off"><span id="cOD" style="font:700 1.1rem var(--math)">+</span><input class="in" id="cB" inputmode="decimal" autocomplete="off"></div>
   <div class="row" style="margin-top:8px"><button class="btn go" id="cGo" style="min-height:36px;padding:6px 22px">=</button></div>
@@ -811,11 +821,19 @@ const HELP={
 g('helpBtn').onclick=()=>{const h=HELP[MOD];g('helpT').textContent=h[0];g('helpC').innerHTML=h[1];g('helpM').classList.remove('hidden');g('helpX').focus();};
 g('helpX').onclick=()=>g('helpM').classList.add('hidden');
 g('helpM').onclick=e=>{if(e.target.id==='helpM')g('helpM').classList.add('hidden');};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){g('helpM').classList.add('hidden');g('calcPan').classList.add('hidden');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){g('helpM').classList.add('hidden');g('calcPan').classList.add('hidden');g('calcBtn').textContent='🧮';calcPad();}});
 
 /* ---------- calculette (reprise de l'ancien exerciseur) ---------- */
 let cOp='+';
-g('calcBtn').onclick=()=>{const p=g('calcPan');p.classList.toggle('hidden');g('calcBtn').textContent=p.classList.contains('hidden')?'🧮':'✕';if(!p.classList.contains('hidden'))g('cA').focus();};
+g('calcBtn').onclick=()=>{const p=g('calcPan');p.classList.toggle('hidden');g('calcBtn').textContent=p.classList.contains('hidden')?'🧮':'✕';calcPad(true);if(!p.classList.contains('hidden'))g('cA').focus({preventScroll:true});};
+g('calcX').onclick=()=>{g('calcPan').classList.add('hidden');g('calcBtn').textContent='🧮';calcPad();g('calcBtn').focus();};
+/* téléphone : la calculette est ancrée en bas ; on réserve sa hauteur sous la page pour garder la question et les cases atteignables */
+const CALC_MQ=matchMedia('(max-width:700px)');
+function calcPad(scroll){const b=g('calcPan');const h=(CALC_MQ.matches&&!b.classList.contains('hidden')&&b.getClientRects().length)?Math.ceil(b.getBoundingClientRect().height)+16:0;
+  document.body.style.paddingBottom=h?h+'px':'';
+  if(scroll&&h){const L=[...document.querySelectorAll('#S_ex input:not([disabled])')].filter(i=>i.getClientRects().length).map(i=>i.getBoundingClientRect());if(L.length){const top=Math.min(...L.map(r=>r.top)),bot=Math.max(...L.map(r=>r.bottom)),lim=innerHeight-h,d=Math.min(bot+10-lim,top-70);if(d>0)scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}}}
+if(window.ResizeObserver)new ResizeObserver(()=>calcPad()).observe(g('calcPan'));
+CALC_MQ.addEventListener&&CALC_MQ.addEventListener('change',()=>calcPad());
 document.querySelectorAll('.cop').forEach(b=>b.onclick=()=>{cOp=b.dataset.op;document.querySelectorAll('.cop').forEach(x=>x.classList.toggle('on',x===b));g('cOD').textContent=b.textContent;});
 function fmt(x){return (Math.round(x*1e9)/1e9).toString().replace('.',',').replace('-','−');}
 function doCalc(){
