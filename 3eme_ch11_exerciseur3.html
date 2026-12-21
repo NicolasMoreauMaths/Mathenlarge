@@ -437,7 +437,7 @@ function renderTools(){
     let h='<button class="pot hand'+(brush?'':' on')+'" data-k="" aria-label="Main : lire les calculs" title="Main : lire les calculs">✋</button>';
     for(const k of Object.keys(CFG.colors))h+='<button class="pot'+(brush===k?' on':'')+'" data-k="'+k+'" style="background:'+colCss(k)+'" aria-label="Couleur '+k+' : '+colName(k)+'" title="'+k+' → '+colName(k)+'">'+k+'</button>';
     tb.innerHTML=h;
-    tb.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{brush=b.dataset.k||null;svg.classList.toggle('brush',!!brush);renderTools();});
+    tb.querySelectorAll('.pot').forEach(b=>b.onclick=()=>{brush=b.dataset.k||null;svg.classList.toggle('brush',!!brush);renderTools();if(sel!=null)renderCard();});
     $('#hintline').innerHTML=brush?'Pinceau <b>'+brush+' → '+colName(brush)+'</b> : touche ou balaie les zones à colorier.':CFG.handHint;
   }else{
     tb.innerHTML='';$('#hintline').innerHTML=CFG.handHint;
@@ -465,6 +465,8 @@ function renderCard(){
     else if(!s.ok)h+='<div class="palhint" style="margin-top:8px">'+CFG.qcmHint+'</div>';
   }else if(!s.ok){
     h+='<div class="palhint">'+CFG.palHint+'</div>';
+    /* téléphone : les zones du dessin sont petites, on peut aussi colorier la zone choisie avec ce bouton */
+    if(brush&&s.col!==brush)h+='<div class="brushmsg">🖌️ <span>Émail '+brush+' ('+colName(brush)+')</span><button id="paintBtn">Colorier la zone '+sel+'</button></div>';
   }
   if(s.fb){
     if(s.fb.ok)h+='<div class="fb ok"><b class="t">✓ '+pick(CFG.okMsgs)+'</b>'+(Q.corr?'<div class="corr">'+Q.corr+'</div>':'')+'</div>';
@@ -477,7 +479,7 @@ function renderCard(){
   }
   c.innerHTML=h;
   c.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;S[sel].pend=i;S[sel].fb=null;zEl(sel).classList.add('pend');renderCard();});
-  const pb=$('#paintBtn');if(pb)pb.onclick=()=>{const b=zEl(sel).getBBox();paint(sel,null,{x:b.x+b.width/2,y:b.y+b.height/2});};
+  const pb=$('#paintBtn');if(pb)pb.onclick=()=>{const b=zEl(sel).getBBox();paint(sel,CFG.mode==='palette'?brush:null,{x:b.x+b.width/2,y:b.y+b.height/2});};
 }
 function renderList(){
   const l=$('#list');let h='';

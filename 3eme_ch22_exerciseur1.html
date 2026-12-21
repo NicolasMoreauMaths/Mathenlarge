@@ -202,9 +202,10 @@ section{animation:rise .3s ease}
   .topbar .pill.home .t{display:none}
   .topbar .pill.home{width:40px;padding:0;justify-content:center}
   h1{font-size:1.45rem}
-  .ttl{font-size:.92rem}
+  .ttl{font-size:.92rem;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;min-width:0}
   .sheet{padding:16px 13px}
   .stamp{font-size:.7rem;top:10px;right:8px}
+  #home .kicker{padding-right:96px}
   .machine{padding:12px 8px 14px}
   .rc{height:25px;font-size:.85rem}
   .tape{font-size:1.08rem;letter-spacing:.14em}
@@ -570,6 +571,22 @@ function end(){
     return `<li>Message ${i+1} : clé ${q.shift} (<span class="mono">${q.plain.length>20?q.plain.slice(0,20)+'…':q.plain}</span>)</li>`;}).join(''):'<li>Aucune erreur 🎉</li>';
   showSec('end');
 }
+
+/* téléphone : si le retour (correction) apparaît sous l'écran, on le fait remonter en douceur avec les boutons */
+(function () {
+  const fb = document.querySelector('#fb'); if (!fb || !window.MutationObserver) return;
+  const reveal = () => {
+    if (!matchMedia('(max-width:700px)').matches || !fb.textContent.trim() || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), a = document.querySelector('#nextBtn'), ar = a && a.getClientRects().length ? a.getBoundingClientRect() : null;
+    const h = document.querySelector('.topbar'), top = (h ? Math.max(0, h.getBoundingClientRect().bottom) : 0) + 8;
+    const vb = innerHeight - (parseFloat(document.body.style.paddingBottom) || 0);
+    const bottom = Math.max(r.bottom, ar && ar.height ? ar.bottom : 0) + 12;
+    if (bottom <= vb) return;
+    const d = Math.min(bottom - vb, r.top - top);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  new MutationObserver(() => requestAnimationFrame(reveal)).observe(fb, { childList: true });
+})();
 </script>
 </body>
 </html>

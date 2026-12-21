@@ -23,3 +23,19 @@ Correctif titres (title.py) : en-tête tronqué « … » → passe sur 2 lignes
 - 3eme_ch1_ex3 : PROPRE (pavé numérique sticky en bas, contenu atteignable).
 - 3eme_ch25_ex4 : retour positif OK (« La bille arrive au bout… » + bouton Machine suivante) ; retour sous le bouton parfois en bas d'écran → voir audit 2 (défilement auto).
 - 4eme_ch10_ex1 / pixel arts : vérification globale en fin de grille (design d'origine), OK.
+- 2nde_ch3_ex2 : FAIT — scène facteur+maisons trop large à 320 px : l'enveloppe « ×k » du facteur était coupée au bord (overflow hidden) → tailles réduites ≤400px (vérifié 20 questions, 5 modes). Titre aussi (étape A).
+- Coloriages magiques 2nde_ch4_ex3, 3eme_ch17_ex3, 3eme_ch6_ex6, 4eme_ch13_ex2, 4eme_ch4_ex7 : FAIT — titre d'en-tête sur 4 à 6 lignes à 320 px → police réduite ≤400px. (Palette de pots 32 px ≤380px : laissée, 9 pots sur une ligne.)
+- Défilement doux vers la correction (fbreveal, seulement ≤700px, juste après un toucher sur un bouton hors calculatrice, respecte prefers-reduced-motion) : FAIT sur 1ere_ch3_ex1, 1ere_ch6_ex1, 2nde_ch10_ex1, 2nde_ch11_ex2, 2nde_ch2_ex1, 2nde_ch5_ex2, 2nde_ch8_ex1, 3eme_ch15_ex1, 3eme_ch19_ex2, 3eme_ch8_ex1, 4eme_ch4_ex4, 5eme_ch5_ex2, 6eme_ch8_ex1 (audit : retour apparaissant en bas d'écran, à peine visible).
+- 3eme_ch7_ex5 : FAIT — tableau des ratios : 3e colonne coupée à 320 px (défilement horizontal caché) → cases plus étroites ≤400px ; plus de défilement.
+- 3eme_ch22_ex7 : touches chiffres romains 27×46 px (8 touches sur une ligne) — laissé, signalé.
+- 3eme_ch22_ex4 : erreur JS vue seulement en forçant « Lever de rideau » désactivé via script (pas un vrai bug).
+- 3eme_ch21_ex3 : FAIT — champs en inputmode="decimal" alors que les réponses peuvent être négatives (taux de variation, ordonnée à l'origine p) ou des fractions « a/b » : le pavé décimal iPhone n'a ni « − » ni « / » → saisie impossible sur iPhone. Passés en inputmode="text" (clavier normal). À signaler au prof.
+- inputmode : laissé tel quel ailleurs (champs sans inputmode = clavier texte, permet « − », lettres, fractions) ; 2nde_ch5_ex2 numeric seulement sur le dénominateur (toujours 2), OK.
+
+## Retour positif après bonne réponse (consigne coordinateur)
+Vérifié à la lecture du code pour chaque fichier : message de réussite + bouton « Suivant/Question suivante/Lettre suivante/Machine suivante/Tour suivant » dans tous les exerciseurs à questions ; aucun n'enchaîne sans rien montrer. Coloriages / pixel arts : vérification globale en fin (design d'origine). Jeux (dames, mémoire) : sans objet. Aucun ajout nécessaire.
+
+## Fichiers PROPRES (non modifiés dans cette passe)
+2nde_ch15_ex3, 3eme_ch16_ex2, 3eme_ch1_ex3, 3eme_ch22_ex7, 3eme_ch23_ex1, 3eme_ch25_ex4, 3eme_ch2_ex3, 4eme_ch10_ex1, 4eme_ch16_ex2, 4eme_ch9_ex2, 5eme_ch14_ex3, 5eme_ch1_ex1, 5eme_ch3_ex2, 5eme_ch5_ex5, 6eme_ch6_ex1, 2nde_ch14_ex1 (calculatrice en ligne, tient à l'écran)
+
+## FIN : smoke OK + mobile.js OK sur les 51 fichiers. TERMINÉ.

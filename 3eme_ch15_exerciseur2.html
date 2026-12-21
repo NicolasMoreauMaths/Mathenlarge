@@ -1283,6 +1283,19 @@ function firstTry(path){return path.filter(p=>p.status==='success'&&!p.wasFail).
   const paint=()=>{b.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';};
   b.onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('mathenlarge-theme',t);}catch(e){}paint();};paint();})();
 
+
+/* téléphone : le retour (✅ Bravo ! / correction + Suite) apparaît sous l'écran : on le fait remonter en douceur */
+(function () {
+  const reveal = () => {
+    const fb = document.getElementById('fb'); if (!fb || !matchMedia('(max-width:700px)').matches || !fb.getClientRects().length) return;
+    const r = fb.getBoundingClientRect(), bottom = r.bottom + 12;
+    if (bottom <= innerHeight) return;
+    const d = Math.min(bottom - innerHeight, r.top - 8);
+    if (d > 0) window.scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const _hr = handleResult;
+  handleResult = function (ok) { const v = _hr.apply(this, arguments); requestAnimationFrame(reveal); return v; };
+})();
 </script>
 </body>
 </html>

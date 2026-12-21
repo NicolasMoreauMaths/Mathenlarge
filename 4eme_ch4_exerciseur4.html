@@ -419,5 +419,20 @@ function confetti(){ if(reduce) return; const c=$('#confetti'),x=c.getContext('2
 window.__ex={ get cur(){return cur;}, get results(){return results;} };
 })();
 </script>
+<script>
+/* téléphone : après une validation, si la correction apparaît sous l'écran, on la fait remonter en douceur (fbreveal, passe mobile) */
+(function(){
+  var mq=window.matchMedia('(max-width:700px)'),rm=window.matchMedia('(prefers-reduced-motion: reduce)'),last=0,tm=0;
+  document.addEventListener('click',function(e){if(!e.target.closest)return;if(e.target.closest('[id*=calc],[class*=calc]'))return;if(e.target.closest('button,[role=button],.btn'))last=Date.now();},true);
+  function reveal(){
+    if(!mq.matches||Date.now()-last>1500)return;
+    var els=[].slice.call(document.querySelectorAll('#fb,#fb1')).filter(function(x){return x.getClientRects().length&&x.textContent.trim().length>2;});
+    if(!els.length)return;var el=els[els.length-1],r=el.getBoundingClientRect(),H=window.innerHeight,top=80;
+    var d=Math.min(r.bottom+56-H,r.top-top);
+    if(d>0)window.scrollBy({top:d,behavior:rm.matches?'auto':'smooth'});
+  }
+  new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(reveal,80);}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden']});
+})();
+</script>
 </body>
 </html>
