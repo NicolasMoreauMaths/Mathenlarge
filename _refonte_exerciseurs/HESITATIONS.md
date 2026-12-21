@@ -128,3 +128,11 @@
 - 3eme_ch9 : les indices donnent encore presque la réponse, comme l'ancien.
 - Simplification : leçons 4eme_ch7_lecon1 et 3eme_ch3_exercice1 passées de « barrer » à « entourer en rouge » (texte + rendu), décision du prof.
 - 1re : badge « 🔢 calculatrice » ; ajoutée aussi au mode « droite d'ajustement » (ch3) ; ch5 modélisation : consigne « Arrondis au centième » ajoutée (tolérance 1 % inchangée).
+
+## Vague 3 — C6 coloriages magiques, parcours, puzzle (commité)
+- Coloriages (8) : dessins, zones, couleurs et notation (Vérifier, x/N) inchangés ; correction zone par zone (1re erreur : diagnostic, 2e : correction complète) ; AJOUTS : bouton « Nouvelles valeurs », bouton « Colorier », rappel de cours.
+- 6eme_ch6_ex2 : décomposition écrite « (6 × 0,1) » comme la leçon (l'ancien : « × 1/10 ») ; zone 5 donne le résultat dans l'énoncé (déjà dans l'ancien, gardé).
+- Papillon (3eme_ch6_ex6) : ellipses du corps dessinées en dernier (elles étaient cachées).
+- Parcours (3) : bugs de l'ancien corrigés (1re remédiation sautée, « du 1er coup » faux, -50 accepté pour -5, QCM qui montrait la réponse au 1er échec, valider à vide = essai). 3eme_ch6_ex7 : KaTeX remplacé par rendu HTML + mini-clavier x², x. 3eme_ch15_ex2 : « RV » accepté en plus de « (R;V) ».
+- Puzzle 3eme_ch10_ex2 : la bonne réponse n'est plus montrée dès la 1re erreur (diagnostic puis correction à la 2e), essais toujours illimités ; ajout « Pièce suivante » et compteur 1er coup.
+- 3eme_ch10_lecon1 : pied de page « 4ème » → « 3ème » (corrigé).
