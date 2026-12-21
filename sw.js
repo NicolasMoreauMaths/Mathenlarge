@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v246';
+const CACHE_NAME = 'mathenlarge-v247';
 // Polices Google Fonts : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 const URLS_TO_CACHE = [
