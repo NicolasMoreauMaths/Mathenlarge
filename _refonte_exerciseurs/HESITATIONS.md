@@ -159,7 +159,7 @@
 - 4eme_ch4_ex6 (feutrine) : mauvaises réponses refaites (les anciennes n'étaient pas des erreurs explicables).
 - 4eme_ch9_ex2 (planche BD) : moteur v1.1 (option PIXEL.k, cases 2×2 pour la grille 10×10) ; indices « effectif pair/impair » ajoutés.
 - 5eme_ch10_ex5 : univers changé en « fresque au pochoir » (arcade déjà prise par C5) ; questions Oui/Non reformulées (« Les nombres 8 et 12 sont-ils dans le ratio 2:3 ? ») avec un 3e choix « Impossible à savoir ».
-- 5eme_ch14_ex3 (art du sable) : couleur « gris » ajoutée à la palette (blanc/noir seuls ne permettaient pas 3 motifs) ; méthode « passer par l'heure pleine » absente de la leçon.
+- 5eme_ch14_ex3 (art du sable) : couleur « gris » ajoutée à la palette (blanc/noir seuls ne permettaient pas 3 motifs) ; durées entre deux horaires corrigées par soustraction avec emprunt 1 h = 60 min (méthode de 5eme_ch14_exercice2).
 - 5eme_ch18_ex2 (station spatiale) : texte « panda » remplacé par « un personnage d'Among Us » ; case 2 corrigée (7/8 → 3/4).
 - 5eme_ch19_ex2 (néon) : cases 16/21/25 corrigées (réponse = mot au lieu d'un nombre), totaux retirés des énoncés, case 4 reformulée (« série ci-dessous » absente), « Eff. total » → « Effectif total ».
 - 5eme_ch4_ex3 (taches d'encre) : pas le moteur pixel art (exercice de symétrie) mais un JS propre « MOTEUR SYMÉTRIE C4 » avec le CSS commun ; carreaux de l'axe désormais affichés (l'ancien les cachait) ; niveaux nommés « Feuille n », nom du dessin révélé à la réussite ; chaque erreur expliquée ; « Correction » demande confirmation ; indices refaits (l'ancien numérotait les colonnes à partir de 0).
