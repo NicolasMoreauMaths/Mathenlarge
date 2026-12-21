@@ -939,7 +939,7 @@ const INSTR_DEF={ruler:{label:'Règle',icon:'ruler',col:'var(--ruler)',key:'R'},
 const TOOLS=[{id:'move',label:'Déplacer',icon:'hand',key:'D'},{id:'point',label:'Point',icon:'point',key:'P'},{id:'trait',label:'Trait',icon:'line',key:'T'},{id:'gomme',label:'Gomme',icon:'eraser',key:'G'}];
 function buildDOM(){
   document.documentElement.style.setProperty('--accent',CFG.accent||'#e4572e');
-  if(CFG.accentSoft)document.documentElement.style.setProperty('--accent-soft',CFG.accentSoft);
+  if(CFG.accentSoft)document.documentElement.style.setProperty('--accent-soft-l',CFG.accentSoft);
   const others=CATALOG.filter(a=>a.id!==CFG.id).map(a=>`<a href="${a.url}" style="--c:${a.col}"><i></i>${a.name}</a>`).join('');
   const chips=(CFG.classes||[]).map(c=>`<span class="chip">🎓 ${c}</span>`).join('')+CFG.instruments.map(k=>`<span class="chip"><i style="background:${INSTR_DEF[k].col}"></i>${INSTR_DEF[k].label}</span>`).join('');
   const brand=`<a class="brand" href="${HUB}" title="Tous les ateliers de géométrie"><span class="brand-logo">${LOGO}</span><span class="brand-t"><small>Mathenlarge</small><b>L’Atelier <em>de géométrie</em></b></span></a>`;
