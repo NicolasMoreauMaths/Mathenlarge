@@ -262,7 +262,7 @@
             z-index: 300;
             box-shadow: 0 20px 40px rgba(0,0,0,0.4);
         }
-        .search-results.open { max-height: 320px; opacity: 1; overflow-y: auto; }
+        .search-results.open { max-height: min(420px, 60vh); opacity: 1; overflow-y: auto; }
 
         .search-result-item {
             padding: 11px 16px;
@@ -284,6 +284,14 @@
         .result-level.l3 { background: rgba(92,186,125,0.2); color: #8fdaac; }
         .result-level.l2nde { background: rgba(194,68,122,0.2); color: #e58cb1; }
         .result-level.l1erestc { background: rgba(31,156,140,0.2); color: #6fd6c4; }
+
+        .search-group-title {
+            padding: 8px 16px 4px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em;
+            text-transform: uppercase; color: rgba(255,255,255,0.45);
+        }
+        .search-result-activite .result-chap { font-weight: 600; font-size: 0.84rem; }
+        .result-ou { font-size: 0.72rem; color: rgba(255,255,255,0.55); }
+        .sub-item.sub-item-trouve { background: rgba(124,92,191,0.14); border-radius: 10px; box-shadow: 0 0 0 2px var(--primary); }
 
         .search-no-result {
             padding: 16px; text-align: center;
@@ -3073,7 +3081,7 @@
         </button>
 
         <div class="nav-footer">
-            <p>Mathenlarge est un espace gratuit<br>de ressources pour le collège.<br><br>© 2026 <strong style="color:rgba(255,255,255,0.4)">Moreau Nicolas</strong><br><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color:rgba(255,255,255,0.3);text-decoration:underline;">CC BY-NC 4.0</a> — Utilisation libre<br>avec citation, sans usage commercial.</p>
+            <p>Mathenlarge est un espace gratuit<br>de ressources pour le collège.<br><br>© 2026 <strong style="color:rgba(255,255,255,0.4)">Moreau Nicolas</strong><br><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color:rgba(255,255,255,0.3);text-decoration:underline;">CC BY-NC 4.0</a> — Utilisation libre<br>avec citation, sans usage commercial.<br><br><a href="mentions-legales.html" style="color:rgba(255,255,255,0.55);text-decoration:underline;">Mentions légales et confidentialité</a></p>
         </div>
     </nav>
 
@@ -5147,6 +5155,38 @@
         return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
+    // --- Recherche dans les titres des activités ---
+    const ICONES_ACTIVITE = { lecon: '📖', exercices: '📝', exerciseurs: '⚙️' };
+    const MAX_ACTIVITES = 12;
+    let indexActivites = null;   // construit à la première recherche
+
+    function construireIndexActivites() {
+        indexActivites = [];
+        // On part des chapitres réellement affichés (searchIndex) : rien de caché ni de verrouillé.
+        searchIndex.forEach(({ chap, niv, el }) => {
+            if (!el.classList.contains('has-content')) return;
+            const contenu = dataChapitres[niv + ':' + chap];
+            if (!contenu) return;
+            const types = contenu.onlyExerciseurs ? ['exerciseurs'] : ['lecon', 'exercices', 'exerciseurs'];
+            types.forEach(type => (contenu[type] || []).forEach(it => {
+                if (!it || !it.n || !it.url) return;
+                indexActivites.push({
+                    chap, niv, type, n: it.n, url: it.url,
+                    titre: normalize(it.n),
+                    // le nom du chapitre et la session (« Session 2026 ») comptent aussi
+                    tout: normalize(it.n + ' ' + chap + ' ' + (it.g || ''))
+                });
+            }));
+        });
+    }
+
+    function rechercherActivites(contient) {
+        if (!indexActivites) construireIndexActivites();
+        const trouves = indexActivites.filter(a => contient(a.tout));
+        // D'abord celles dont le titre lui-même contient tous les mots
+        return trouves.filter(a => contient(a.titre)).concat(trouves.filter(a => !contient(a.titre)));
+    }
+
     input.addEventListener('input', () => {
         const q = normalize(input.value.trim());
         clearBtn.classList.toggle('visible', q.length > 0);
@@ -5158,15 +5198,28 @@
             return;
         }
 
-        const matches = searchIndex.filter(({ chap }) => normalize(chap).includes(q));
+        // Tous les mots tapés doivent se retrouver (dans n'importe quel ordre, sans tenir compte des accents).
+        const mots = q.split(/\s+/).filter(Boolean);
+        const contient = texte => mots.every(m => texte.includes(m));
+
+        const matches = searchIndex.filter(({ chap }) => contient(normalize(chap)));
+        // Les activités (leçons, fiches, exerciseurs) dont le titre correspond
+        const activites = rechercherActivites(contient);
 
         resultsBox.innerHTML = '';
-        if (matches.length === 0) {
+        if (matches.length === 0 && activites.length === 0) {
             const noRes = document.createElement('div');
             noRes.className = 'search-no-result';
             noRes.textContent = 'Aucun résultat trouvé 🤔';
             resultsBox.appendChild(noRes);
         } else {
+            const ajouterTitre = texte => {
+                const t = document.createElement('div');
+                t.className = 'search-group-title';
+                t.textContent = texte;
+                resultsBox.appendChild(t);
+            };
+            if (matches.length && activites.length) ajouterTitre('Chapitres');
             matches.slice(0, 8).forEach(({ chap, niv }) => {
                 const item = document.createElement('div');
                 item.className = 'search-result-item';
@@ -5187,21 +5240,87 @@
                 item.appendChild(lvlSpan);
                 resultsBox.appendChild(item);
             });
+            if (activites.length) ajouterTitre(activites.length > 1 ? 'Activités' : 'Activité');
+            activites.slice(0, MAX_ACTIVITES).forEach(a => {
+                const item = document.createElement('div');
+                item.className = 'search-result-item search-result-activite';
+                item.setAttribute('role', 'option');
+                item.setAttribute('tabindex', '0');
+                item.dataset.chap = a.chap;
+                item.dataset.niv = a.niv;
+                item.dataset.type = a.type;
+                item.dataset.url = a.url;
+
+                const titre = document.createElement('span');
+                titre.className = 'result-chap';
+                titre.textContent = ICONES_ACTIVITE[a.type] + ' ' + a.n;
+
+                const ou = document.createElement('span');
+                ou.className = 'result-ou';
+                const lvlSpan = document.createElement('span');
+                lvlSpan.className = 'result-level ' + levelClasses[a.niv];
+                lvlSpan.textContent = levelLabels[a.niv];
+                ou.appendChild(lvlSpan);
+                ou.appendChild(document.createTextNode(' ' + a.chap));
+
+                item.appendChild(titre);
+                item.appendChild(ou);
+                resultsBox.appendChild(item);
+            });
+            if (activites.length > MAX_ACTIVITES) {
+                const plus = document.createElement('div');
+                plus.className = 'search-no-result';
+                plus.textContent = '… et ' + (activites.length - MAX_ACTIVITES) + ' autres : précise ta recherche.';
+                resultsBox.appendChild(plus);
+            }
         }
         resultsBox.classList.add('open');
         input.setAttribute('aria-expanded', 'true');
     });
 
+    function choisirResultat(item) {
+        if (item.dataset.url) goToActivite(item.dataset.chap, item.dataset.niv, item.dataset.type, item.dataset.url);
+        else goToChapter(item.dataset.chap, item.dataset.niv);
+    }
     resultsBox.addEventListener('click', (e) => {
         const item = e.target.closest('.search-result-item');
-        if (item) goToChapter(item.dataset.chap, item.dataset.niv);
+        if (item) choisirResultat(item);
     });
     resultsBox.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const item = e.target.closest('.search-result-item');
-            if (item) goToChapter(item.dataset.chap, item.dataset.niv);
-        }
+        const item = e.target.closest('.search-result-item');
+        if (!item) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisirResultat(item); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            // Flèches : passer d'un résultat à l'autre (ou revenir au champ)
+            e.preventDefault();
+            const items = [...resultsBox.querySelectorAll('.search-result-item')];
+            const i = items.indexOf(item) + (e.key === 'ArrowDown' ? 1 : -1);
+            if (i < 0) input.focus(); else if (items[i]) items[i].focus();
+        } else if (e.key === 'Escape') { clearSearch(); }
     });
+    input.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowDown') return;
+        const premier = resultsBox.querySelector('.search-result-item');
+        if (premier) { e.preventDefault(); premier.focus(); }
+    });
+
+    // Ouvre le chapitre sur la bonne rubrique et montre l'activité cherchée
+    function goToActivite(chapName, niv, type, url) {
+        resultsBox.classList.remove('open');
+        input.value = '';
+        input.setAttribute('aria-expanded', 'false');
+        clearBtn.classList.remove('visible');
+        closeSidebar();
+        openChapter(chapName, niv);
+        const liste = document.getElementById('list-' + type);
+        if (!liste) return;
+        if (!liste.classList.contains('open')) toggleSubList(type);
+        const lien = [...liste.querySelectorAll('a.sub-item')].find(a => a.getAttribute('href') === url);
+        if (!lien) return;
+        lien.classList.add('sub-item-trouve');
+        // après le focus automatique du bouton « Fermer » (100 ms)
+        setTimeout(() => { lien.focus({ preventScroll: true }); lien.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 180);
+    }
 
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.search-wrap')) {
