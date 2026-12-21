@@ -1,0 +1,264 @@
+/*
+ * largeur-mobile.js — garde-fou contre les pages plus larges que l'écran.
+ *
+ * Sur téléphone ou tablette, si la page dépasse à droite (on peut la faire
+ * glisser de gauche à droite), le script cherche les éléments responsables
+ * et corrige seulement ceux-là, du plus doux au plus fort :
+ *   - texte qui refuse d'aller à la ligne (titres en « nowrap ») ;
+ *   - formule KaTeX ou MathJax trop longue : elle défile dans son cadre ;
+ *   - tableau trop large : il défile dans un cadre ;
+ *   - image, dessin SVG, vidéo : réduits à la largeur disponible ;
+ *   - grille de cartes : une seule colonne ;
+ *   - rangée d'éléments (flex) : passage à la ligne ;
+ *   - en dernier recours : largeur limitée, contenu qui défile.
+ * Rien n'est touché si la page tient dans l'écran, ni sur ordinateur.
+ * Une page peut le refuser avec <html data-largeur="libre">.
+ * La vérification est refaite après un clic, un changement d'orientation ou
+ * une modification de la page (correction ouverte, exercice généré…).
+ */
+(function () {
+  'use strict';
+  if (window.__melLargeur) return;
+
+  var LARGEUR_MAX = 820; // au-delà : ordinateur, on ne touche à rien
+  var TOL = 1;
+  var NIVEAU = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var enCours = false;
+
+  function racine() { return document.documentElement; }
+  function actif() {
+    var h = racine();
+    return h.getAttribute('data-largeur') !== 'libre' && h.clientWidth <= LARGEUR_MAX && !h.classList.contains('mel-print');
+  }
+  function deborde() {
+    var h = racine(), b = document.body;
+    return Math.max(h.scrollWidth, b ? b.scrollWidth : 0) > h.clientWidth + TOL;
+  }
+
+  function cs(e) { return getComputedStyle(e); }
+
+  // Un élément est « contenu » si un ancêtre le rogne ou le fait défiler
+  // (en tenant compte des éléments en position absolue), ou s'il est fixe.
+  function contenu(e) {
+    var pos = cs(e).position;
+    if (pos === 'fixed') return true;
+    for (var a = e.parentElement; a && a !== document.body && a !== racine(); a = a.parentElement) {
+      var s = cs(a);
+      var conteneur = s.position !== 'static' || s.transform !== 'none';
+      if (pos === 'absolute' && !conteneur) continue;
+      if (s.overflowX !== 'visible') return true;
+      if (s.position === 'fixed') return true;
+      pos = s.position;
+    }
+    return false;
+  }
+
+  function hors(e, W) {
+    var r = e.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return false;
+    // Seul ce qui dépasse à droite fait défiler la page (à gauche, c'est perdu).
+    return r.right + (window.pageXOffset || 0) > W + TOL;
+  }
+
+  // Éléments qui dépassent alors que leur parent tient dans l'écran.
+  function coupables() {
+    var W = racine().clientWidth, liste = [];
+    var tous = document.body.getElementsByTagName('*');
+    for (var i = 0; i < tous.length; i++) {
+      var e = tous[i];
+      if (/^(SCRIPT|STYLE|NOSCRIPT|BR|OPTION|TEMPLATE)$/.test(e.tagName)) continue;
+      if (!hors(e, W)) continue;
+      var s = cs(e);
+      if (s.display === 'none' || s.visibility === 'hidden') continue;
+      if (contenu(e)) continue;
+      var p = e.parentElement;
+      if (p && p !== document.body && hors(p, W) && !contenu(p)) continue;
+      liste.push(e);
+      if (liste.length > 40) break;
+    }
+    // Texte qui sort de sa boîte (mot très long, ligne de code…).
+    if (liste.length < 40) {
+      var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+      var rg = document.createRange(), t, vus = [];
+      while ((t = tw.nextNode())) {
+        if (!/\S/.test(t.nodeValue)) continue;
+        var pe = t.parentElement;
+        if (!pe || vus.indexOf(pe) >= 0 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(pe.tagName)) continue;
+        rg.selectNodeContents(t);
+        var rr = rg.getBoundingClientRect();
+        if (rr.right + (window.pageXOffset || 0) <= W + TOL) continue;
+        vus.push(pe);
+        if (contenu(pe) || liste.some(function (x) { return x === pe || x.contains(pe) || pe.contains(x); })) continue;
+        var ps = cs(pe);
+        if (ps.display === 'none' || ps.visibility === 'hidden') continue;
+        pe.__melTexte = true;
+        liste.push(pe);
+        if (liste.length > 40) break;
+      }
+    }
+    return liste;
+  }
+
+  function niveau(e) { return NIVEAU ? (NIVEAU.get(e) || 0) : +(e.getAttribute('data-mel-l') || 0); }
+  function monter(e) { var n = niveau(e) + 1; if (NIVEAU) NIVEAU.set(e, n); else e.setAttribute('data-mel-l', n); return n; }
+
+  function defiler(e) {
+    e.style.maxWidth = '100%';
+    e.style.overflowX = 'auto';
+    e.style.webkitOverflowScrolling = 'touch';
+  }
+
+  function texteNowrap(e) {
+    var s = cs(e);
+    if (s.whiteSpace !== 'nowrap' && s.whiteSpace !== 'pre') return false;
+    if (!/\S/.test(e.textContent || '')) return false;
+    if (e.closest('.katex,mjx-container,svg,pre,code,table')) return false;
+    return true;
+  }
+
+  // Formule KaTeX ou MathJax trop longue : elle défile dans son cadre.
+  // Renvoie l'élément rendu défilant, ou null si e n'est pas une formule.
+  function formule(e) {
+    // Emballage sans classe créé par auto-render autour d'une formule
+    // (on descend tant que l'élément n'a qu'un enfant et pas d'autre texte).
+    var f = e;
+    while (f.children.length === 1 && !/\S/.test((f.textContent || '').replace(f.firstElementChild.textContent, ''))) {
+      f = f.firstElementChild;
+      if (f.matches('.katex,.katex-display,mjx-container')) { e = f; break; }
+    }
+    var d = e.matches('.katex-display') ? e : null;
+    var k = e.closest('.katex');
+    if (k && (e.classList.contains('katex-mathml') || e.closest('.katex-mathml'))) { k.style.position = 'relative'; return k; }
+    if (!d && k) d = k.closest('.katex-display');
+    if (d) { defiler(d); d.style.overflowY = 'hidden'; d.style.position = 'relative'; return d; }
+    if (k) {
+      k.style.display = 'inline-block'; k.style.verticalAlign = 'middle';
+      defiler(k); k.style.overflowY = 'hidden'; k.style.position = 'relative'; k.style.paddingBottom = '2px';
+      return k;
+    }
+    var m = e.closest('mjx-container');
+    if (m) {
+      if (m.getAttribute('display') !== 'true') m.style.display = 'inline-block';
+      defiler(m); m.style.overflowY = 'hidden';
+      return m;
+    }
+    return null;
+  }
+
+  function corriger(e) {
+    var tag = e.tagName.toUpperCase();
+    var fx = formule(e);
+    if (fx) {
+      // Les boîtes entre la formule et l'élément signalé (souvent des
+      // éléments flex) réclament toute la largeur de la formule : on les libère.
+      if (e !== fx && e.contains(fx)) {
+        for (var a = fx.parentElement; a && a !== e.parentElement; a = a.parentElement) {
+          a.style.minWidth = '0';
+          if (cs(a).display !== 'inline') a.style.maxWidth = '100%';
+        }
+      }
+      return monter(fx) <= 3;
+    }
+    // Dessins SVG : on agit sur le dessin entier.
+    if (e.ownerSVGElement) e = e.ownerSVGElement, tag = 'SVG';
+    if (tag === 'CANVAS') return false; // dessin interactif : ne pas déformer
+    var n = monter(e);
+    if (n > 4) return false;
+
+    if (tag === 'TABLE') {
+      var p = e.parentElement;
+      if (p && p.getAttribute('data-mel-defil') === '1') { defiler(p); return true; }
+      var boite = document.createElement('div');
+      boite.setAttribute('data-mel-defil', '1');
+      boite.style.cssText = 'max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;';
+      e.parentNode.insertBefore(boite, e);
+      boite.appendChild(e);
+      return true;
+    }
+    if (tag === 'IMG' || tag === 'VIDEO' || tag === 'SVG' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'EMBED') {
+      e.style.maxWidth = '100%';
+      e.style.minWidth = '0';
+      if (tag === 'IMG' || tag === 'VIDEO' || (tag === 'SVG' && e.getAttribute('viewBox'))) e.style.height = 'auto';
+      if (n > 1) { e.style.width = '100%'; }
+      return true;
+    }
+    if (tag === 'PRE' || (e.closest && e.closest('pre'))) { var pre = e.closest('pre'); defiler(pre); return true; }
+    var p2 = e.parentElement, ps = p2 ? cs(p2) : null;
+    if (n === 1) {
+      if (texteNowrap(e)) {
+        var ws = cs(e).whiteSpace, haut = e;
+        while (haut.parentElement && haut.parentElement !== document.body && cs(haut.parentElement).whiteSpace === ws) haut = haut.parentElement;
+        haut.style.whiteSpace = ws === 'pre' ? 'pre-wrap' : 'normal';
+        return true;
+      }
+      if (e.__melTexte) { e.style.overflowWrap = 'anywhere'; e.style.wordBreak = 'break-word'; return true; }
+      if (ps && /grid/.test(ps.display) && p2 !== document.body) {
+        p2.style.gridTemplateColumns = 'minmax(0,1fr)';
+        [].forEach.call(p2.children, function (c) { if (/span/.test(cs(c).gridColumnEnd) || cs(c).gridColumnStart !== 'auto') c.style.gridColumn = 'auto'; });
+        return true;
+      }
+      if (ps && /flex/.test(ps.display) && /row/.test(ps.flexDirection) && ps.flexWrap === 'nowrap' && p2 !== document.body) {
+        p2.style.flexWrap = 'wrap';
+        return true;
+      }
+    }
+    if (n <= 2) {
+      e.style.maxWidth = '100%';
+      e.style.minWidth = '0';
+      e.style.boxSizing = 'border-box';
+      e.style.overflowWrap = 'anywhere';
+      return true;
+    }
+    defiler(e);
+    return true;
+  }
+
+  function verifier() {
+    if (enCours || !document.body || !actif() || !deborde()) return;
+    enCours = true;
+    try {
+      for (var passe = 0; passe < 8 && deborde(); passe++) {
+        var liste = coupables();
+        if (!liste.length) break;
+        // D'abord les textes qui refusent d'aller à la ligne : c'est souvent
+        // eux qui poussent leurs voisins (trait de titre, etc.).
+        var textes = liste.filter(texteNowrap);
+        if (textes.length) liste = textes;
+        // Les éléments de largeur nulle sont poussés par un voisin : on attend.
+        var pleins = liste.filter(function (e) { return e.getBoundingClientRect().width > 0; });
+        if (pleins.length) liste = pleins;
+        var change = false;
+        liste.forEach(function (e) { if (corriger(e)) change = true; });
+        if (!change) break;
+      }
+    } catch (err) { /* jamais bloquant */ }
+    enCours = false;
+  }
+
+  var minuterie = null;
+  // Une seule vérification en attente à la fois : une page qui change sans
+  // arrêt (chrono…) ne repousse pas la vérification indéfiniment.
+  function plusTard(ms) {
+    if (minuterie) return;
+    minuterie = setTimeout(function () { minuterie = null; verifier(); }, ms || 250);
+  }
+
+  function demarrer() {
+    verifier();
+    setTimeout(verifier, 600);   // polices, formules et images arrivées
+    setTimeout(verifier, 2000);
+    window.addEventListener('load', function () { plusTard(100); });
+    window.addEventListener('resize', function () { plusTard(300); });
+    window.addEventListener('orientationchange', function () { plusTard(400); });
+    document.addEventListener('click', function () { plusTard(450); }, true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { plusTard(50); });
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(function () { if (!enCours) plusTard(400); })
+        .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
+    }
+  }
+  // Pour les vérifications depuis la console : __melLargeur.coupables()
+  window.__melLargeur = { coupables: coupables, verifier: verifier, contenu: contenu };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+  else demarrer();
+})();
