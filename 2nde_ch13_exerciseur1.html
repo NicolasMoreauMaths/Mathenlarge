@@ -719,19 +719,15 @@ function shuffle(arr) {
     return a;
 }
 
-/* quartile selon la méthode de la leçon :
-   rang = n/4 → si entier : moyenne rang et rang+1 ; sinon : ceil(rang) */
+/* quartile selon la règle du programme (méthode de la leçon) :
+   rang = premier entier ≥ n/4 (resp. 3n/4), jamais de moyenne */
 function quartileQ1(sorted) {
     const n = sorted.length;
-    const r = n / 4;
-    if (Number.isInteger(r)) return (sorted[r - 1] + sorted[r]) / 2;
-    return sorted[Math.ceil(r) - 1];
+    return sorted[Math.ceil(n / 4) - 1];
 }
 function quartileQ3(sorted) {
     const n = sorted.length;
-    const r = 3 * n / 4;
-    if (Number.isInteger(r)) return (sorted[r - 1] + sorted[r]) / 2;
-    return sorted[Math.ceil(r) - 1];
+    return sorted[Math.ceil(3 * n / 4) - 1];
 }
 function mediane(sorted) {
     const n = sorted.length;
@@ -1673,8 +1669,8 @@ GENERATORS.quartiles = function () {
     var q1IsInt = Number.isInteger(rq1);
     var q3IsInt = Number.isInteger(rq3);
     // indices (0-based) of values used for Q1 / Q3
-    var q1Idx = q1IsInt ? [rq1-1, rq1] : [Math.ceil(rq1)-1];
-    var q3Idx = q3IsInt ? [rq3-1, rq3] : [Math.ceil(rq3)-1];
+    var q1Idx = [Math.ceil(rq1)-1];
+    var q3Idx = [Math.ceil(rq3)-1];
     // median indices
     var isEvenMe = n % 2 === 0;
     var meLow  = isEvenMe ? n/2-1 : Math.floor(n/2);
@@ -1721,8 +1717,8 @@ RENDERERS.quartiles = function (q, box) {
     box.innerHTML =
         '<div class="formula-remind">' +
             '📌 Rappel méthode :<br>' +
-            'Q1 → rang = n÷4 : valeur au rang k (méthode française) ; si non entier → rang arrondi au-dessus.<br>' +
-            'Q3 → même principe avec rang = 3n÷4.' +
+            'Q1 → calcule n÷4 : si le résultat est entier, Q1 est la valeur à ce rang ; sinon, on arrondit au rang au-dessus.<br>' +
+            'Q3 → même principe avec 3n÷4. Jamais de moyenne pour les quartiles.' +
         '</div>' +
         '<div class="ctx-card"><span class="ctx-label">📝 Situation</span>' + q.ctx + '</div>' +
         '<div class="step-block" id="step0">' +
@@ -1752,8 +1748,7 @@ function addQSelStep(q, box, calc, stepId, mode) {
     var pct   = isQ1 ? 25 : 75;
     var label = isQ1 ? 'Q1 (1er quartile)' : 'Q3 (3ème quartile)';
     var rk    = isQ1 ? q.rq1 : q.rq3;
-    var isInt = isQ1 ? q.q1IsInt : q.q3IsInt;
-    var maxP  = isInt ? 2 : 1;
+    var maxP  = 1;
 
     d.innerHTML =
         '<div class="step-tag">Sélectionne ' + (isQ1 ? 'le premier quartile Q1' : 'le troisième quartile Q3') + '</div>' +
@@ -1768,25 +1763,6 @@ function addQSelStep(q, box, calc, stepId, mode) {
             info.innerHTML = 'Sélection : <strong>' + vals.join('</strong> et <strong>') + '</strong>';
         } else { info.textContent = ''; }
     });
-}
-
-/* helper: add avg-input step for Q1 or Q3 when 2 values needed */
-function addQAvgStep(q, box, calc, stepId, mode) {
-    var hr = document.createElement('hr'); hr.className = 'step-divider';
-    box.insertBefore(hr, calc);
-    var d = document.createElement('div'); d.className = 'step-block'; d.id = stepId;
-    var isQ1 = (mode === 'q1');
-    var idxArr = isQ1 ? q.q1Idx : q.q3Idx;
-    var v0 = q.vals[idxArr[0]], v1 = q.vals[idxArr[1]];
-    var label = isQ1 ? 'Q1' : 'Q3';
-    d.innerHTML =
-        '<div class="step-tag">Calcule la moyenne des 2 valeurs sélectionnées → ' + label + '</div>' +
-        '<div class="row-inputs">' +
-            '<span class="row-label">(' + v0 + ' + ' + v1 + ') ÷ 2 =</span>' +
-            '<input type="text" class="answer-input narrow" id="avg-' + mode + '" placeholder="…" inputmode="decimal">' +
-        '</div>';
-    box.insertBefore(d, calc);
-    setTimeout(function(){ var el=document.getElementById('avg-'+mode); if(el) el.focus(); }, 60);
 }
 
 CHECKERS.quartiles = function (q) {
@@ -1855,7 +1831,7 @@ CHECKERS.quartiles = function (q) {
             var d2 = document.createElement('div'); d2.className = 'step-block'; d2.id = 'step2';
             d2.innerHTML =
                 '<div class="step-tag">Étape 2 · Premier quartile Q1 — Combien font 25 % de ' + q.n + ' valeurs ?</div>' +
-                '<p class="sel-info">Rappel : Q1 correspond au rang n ÷ 4 dans la série triée.</p>' +
+                '<p class="sel-info">Rappel : Q1 est la valeur au rang n ÷ 4 de la série triée (rang arrondi à l\'entier au-dessus s\'il n\'est pas entier).</p>' +
                 '<div class="row-inputs">' +
                     '<span class="row-label">25 % de ' + q.n + ' =</span>' +
                     '<input type="text" class="answer-input narrow" id="rk-q1" placeholder="…" inputmode="decimal">' +
@@ -1900,7 +1876,7 @@ CHECKERS.quartiles = function (q) {
         var d3 = document.createElement('div'); d3.className = 'step-block'; d3.id = 'step3';
         d3.innerHTML =
             '<div class="step-tag">Étape 2 · Premier quartile Q1 — Combien font 25 % de ' + q.n + ' valeurs ?</div>' +
-                '<p class="sel-info">Rappel : Q1 correspond au rang n ÷ 4 dans la série triée.</p>' +
+                '<p class="sel-info">Rappel : Q1 est la valeur au rang n ÷ 4 de la série triée (rang arrondi à l\'entier au-dessus s\'il n\'est pas entier).</p>' +
             '<div class="row-inputs">' +
                 '<span class="row-label">25 % de ' + q.n + ' =</span>' +
                 '<input type="text" class="answer-input narrow" id="rk-q1" placeholder="…" inputmode="decimal">' +
@@ -1934,7 +1910,7 @@ CHECKERS.quartiles = function (q) {
         var ballsQ1 = Array.from(document.querySelectorAll('#sel-zone-q1 .sel-ball.picked-q1'));
         var pickQ1  = ballsQ1.map(function(b){ return parseFloat(b.textContent); });
         if (pickQ1.length < 1) {
-            return { ok: false, msg: 'Clique sur la valeur correspondant au rang n÷4.' };
+            return { ok: false, msg: 'Clique sur la valeur au rang n÷4 (arrondi au-dessus si besoin).' };
         }
         var correctQ1 = (pickQ1.length === 1 && pickQ1[0] === q.vals[q.q1Idx[0]]);
         if (!correctQ1) {
@@ -1971,7 +1947,7 @@ CHECKERS.quartiles = function (q) {
         var ballsQ3 = Array.from(document.querySelectorAll('#sel-zone-q3 .sel-ball.picked-q3'));
         var pickQ3  = ballsQ3.map(function(b){ return parseFloat(b.textContent); });
         if (pickQ3.length < 1) {
-            return { ok: false, msg: 'Clique sur la valeur correspondant au rang 3n÷4.' };
+            return { ok: false, msg: 'Clique sur la valeur au rang 3n÷4 (arrondi au-dessus si besoin).' };
         }
         var correctQ3 = (pickQ3.length === 1 && pickQ3[0] === q.vals[q.q3Idx[0]]);
         if (!correctQ3) {
@@ -2019,7 +1995,7 @@ function addRkQ3Step(q, box, calc) {
     var d = document.createElement('div'); d.className = 'step-block'; d.id = 'step-rk-q3';
     d.innerHTML =
         '<div class="step-tag">Étape 3 · Troisième quartile Q3 — Combien font 75 % de ' + q.n + ' valeurs ?</div>' +
-                '<p class="sel-info">Rappel : Q3 correspond au rang 3n ÷ 4 dans la série triée.</p>' +
+                '<p class="sel-info">Rappel : Q3 est la valeur au rang 3n ÷ 4 de la série triée (rang arrondi à l\'entier au-dessus s\'il n\'est pas entier).</p>' +
         '<div class="row-inputs">' +
             '<span class="row-label">75 % de ' + q.n + ' =</span>' +
             '<input type="text" class="answer-input narrow" id="rk-q3" placeholder="…" inputmode="decimal">' +
