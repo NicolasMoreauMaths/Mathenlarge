@@ -50,3 +50,11 @@
 - 3eme_ch17_ex2 : ancien en React/three.js CDN réécrit (3D maison) ; sections gardées (ancien, hors leçon) ; formules hors leçon retirées (aire latérale du cône, apothème) ; mission de catalogage S/A/F ajoutée.
 - 3eme_ch5_ex2 : 8 figures aléatoires au lieu de 14 fixes.
 - Leçon 3eme_ch5_lecon1 corrigée (méthode 3 Thalès papillon) : « A, B, C alignés · A, D, E alignés · (BD) ∥ (CE) » → « A, B, E alignés · D, B, C alignés · (AD) ∥ (CE) ».
+
+## Vague 2 — B3 repérage, probas, stats, transformations (commité)
+- 3eme_ch16 : l'agent voulait ne compter le point qu'au premier essai ; remis à la notation d'origine (point acquis à la réussite, essais illimités ; le bilan liste les questions réussies après erreur).
+- 3eme_ch16 : série à ranger par l'élève (l'ancien la donnait rangée) ; « histogramme » (hors cours) remplacé par diagramme en bâtons ; question pourcentage du diagramme circulaire = trouver 100 − les autres.
+- 3eme_ch13 : 15 anciens modes regroupés en 5 étapes de 8 questions ; 1/3 exact (l'ancien acceptait 0,33).
+- 3eme_ch15 : séries raccourcies (8/8/6 au lieu de 10/10/12) ; tableaux OUI/NON comme le cours ; tableau « produit > somme » retiré.
+- 3eme_ch8_ex4 : glissement écrit « X carreaux vers la droite et Y vers le haut » (l'ancien : →(+4 ; −3), sens vertical inversé).
+- En-têtes de leçons/fiches signalés (non modifiés, peut-être des copies partagées entre niveaux) : 3eme_ch13_lecon1 « Nombres relatifs — 5ème », 3eme_ch13_lecon2 « Repérage — 4ème », 3eme_ch13_exercice1 « 5ème », 3eme_ch8_exercice4 « 4ème », 3eme_ch8_exercice1 « 6ème ».
