@@ -1051,31 +1051,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // ════════════════════════════════════════════════════
     const zones = { gauche: { url: null }, droite: { url: null } };
 
-    // Sélecteurs des boutons « retour / menu » des pages du site
-    const SELECTEURS_RETOUR = [
-        '.btn-retour-flottant', 'a[href="index.html"]', 'a[href*="index.html"]',
-        '.btn-retour', '.back-btn', '.btn-back', '.btn-home', '.nav-home', '.retour',
-        '#btn-retour', '#back-btn', '#btnRetour', '#backBtn'
-    ].join(', ');
+    // Une adresse de l'accueil du site (index.html ou la racine)
+    function estAccueil(url) {
+        try {
+            const u = new URL(url, location.href);
+            return u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname);
+        } catch (e) { return false; }
+    }
 
-    function preparerPage(iframe, side) {
+    // L'accueil ne s'ouvre jamais dans une zone : il remplace tout le Bureau.
+    // (La fenêtre de choix du Bureau ne s'ouvre qu'avec ses propres boutons.)
+    function quitterVers(url) { window.location.href = url; }
+
+    function preparerPage(iframe) {
         try {
             const doc = iframe.contentDocument;
             if (!doc || !doc.body) return;
+
+            // Une page a renvoyé vers l'accueil par script : on quitte le Bureau
+            if (estAccueil(iframe.contentWindow.location.href)) {
+                quitterVers(iframe.contentWindow.location.href);
+                return;
+            }
 
             // Corps focusable : la molette fait défiler la page survolée
             doc.body.setAttribute('tabindex', '-1');
             doc.body.style.outline = 'none';
 
-            // Bouton retour : discret, et il ouvre le choix du Bureau
+            // Bouton « Menu » : plus discret en mode Bureau
             const style = doc.createElement('style');
             style.textContent =
-                SELECTEURS_RETOUR + '{transform:scale(0.78)!important;transform-origin:top left!important;opacity:0.6!important;transition:opacity .2s,transform .2s!important}' +
-                SELECTEURS_RETOUR.split(', ').map(s => s + ':hover').join(', ') + '{opacity:1!important;transform:scale(0.85)!important}';
+                '.btn-retour-flottant{transform:scale(0.78)!important;transform-origin:top left!important;opacity:0.6!important;transition:opacity .2s,transform .2s!important}' +
+                '.btn-retour-flottant:hover{opacity:1!important;transform:scale(0.85)!important}';
             (doc.head || doc.documentElement).appendChild(style);
 
-            doc.querySelectorAll(SELECTEURS_RETOUR).forEach(el => {
-                el.addEventListener('click', e => { e.preventDefault(); ouvrirPicker(side); });
+            // Un lien vers l'accueil (« 🏠 Menu », petite maison…) ramène
+            // à l'accueil au lieu de l'ouvrir dans la zone
+            doc.addEventListener('click', e => {
+                const lien = e.target.closest && e.target.closest('a[href]');
+                if (e.defaultPrevented || !lien || !estAccueil(lien.href)) return; // la page gère déjà ce clic
+                if (e.ctrlKey || e.metaKey || e.shiftKey || lien.target === '_blank') return; // nouvel onglet : inchangé
+                e.preventDefault();
+                quitterVers(lien.href);
             });
         } catch (e) {
             // Page d'une autre origine : rien à adapter
@@ -1087,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const iframe = $('iframe-' + side);
         $('empty-' + side).hidden = true;
         iframe.hidden = false;
-        iframe.onload = () => preparerPage(iframe, side);
+        iframe.onload = () => preparerPage(iframe);
         iframe.src = url;
 
         zones[side].url = url;
@@ -1198,9 +1215,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && pickerOverlay.classList.contains('open')) fermerPicker();
     });
-
-    // Les pages chargées peuvent ouvrir ce choix via window.parent
-    window.ouvrirPickerBureau = ouvrirPicker;
 
     // ════════════════════════════════════════════════════
     //   SÉPARATEUR (souris, doigt, clavier) — position mémorisée
