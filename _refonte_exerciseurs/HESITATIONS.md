@@ -136,3 +136,30 @@
 - Parcours (3) : bugs de l'ancien corrigés (1re remédiation sautée, « du 1er coup » faux, -50 accepté pour -5, QCM qui montrait la réponse au 1er échec, valider à vide = essai). 3eme_ch6_ex7 : KaTeX remplacé par rendu HTML + mini-clavier x², x. 3eme_ch15_ex2 : « RV » accepté en plus de « (R;V) ».
 - Puzzle 3eme_ch10_ex2 : la bonne réponse n'est plus montrée dès la 1re erreur (diagnostic puis correction à la 2e), essais toujours illimités ; ajout « Pièce suivante » et compteur 1er coup.
 - 3eme_ch10_lecon1 : pied de page « 4ème » → « 3ème » (corrigé).
+
+## Vague 3 — C5 pixel arts (à commiter)
+- Les 10 fichiers : images, couleurs et grilles d'origine gardées ; moteur v1 recopié à l'identique (aucune extension) ; habillage et style des pixels propres à chaque fichier, ajoutés hors des blocs communs. Calculs d'origine gardés (pas de nombres tirés au hasard à chaque partie) : même image, mêmes 25 calculs.
+- Notation inchangée (cases justes sur 25, comme l'ancien). Ajouts du moteur v1 : 3 choix par case avec explications, correction rédigée, bilan, révélation finale. 4eme_ch17_ex3, 4eme_ch18_ex2, 3eme_ch2_ex2/ex3 avaient un « code » commun de 15 à 20 résultats : remplacé par 3 choix par case.
+- 4eme_ch18_ex2 et 3eme_ch2_ex3 : même alien et mêmes calculs dans les deux anciens fichiers (seul le SEO différait) ; gardés à l'identique avec deux habillages différents (cristaux / pâte à modeler). Donner au 3e d'autres calculs (écriture scientifique) ?
+- Noms de personnages de marque, révélés seulement à la fin, gardés tels que le prof les avait mis : Creeper, Pokéball, « le masque de Spider-Man », Sonic. Les anciens sous-titres les annonçaient dès le départ.
+- 4eme_ch10_ex1 : erreur d'origine corrigée, case 9 −(4 + x) : les deux mauvaises réponses (−4 + x et x − 4) étaient égales.
+- 4eme_ch10_ex2 : l'ancien n'avait pas de bloc seo-auto (rien à garder). Mauvaises réponses plus plausibles que l'ancien (facteur commun non divisé, x oublié), toutes vérifiées différentes en redéveloppant.
+- 4eme_ch15_ex2 : palette réordonnée (noir = couleur 0) pour garder le départ « grille toute noire » de l'ancien ; correction avec facteurs communs ENTOURÉS.
+- 4eme_ch17_ex3 : case 9 (60 km/h pendant 10 min) : 10/60 h n'est pas décimal, la correction garde le tableau en minutes (60 min ↔ 60 km). Pour les cases « 1 heure », une mauvaise réponse est un peu artificielle (v × 100, « 1 h = 100 min »).
+- 3eme_ch7_ex7 : calculatrice de l'ancien conservée. La leçon 3e ch7 ne traite pas les pourcentages : méthode du tableau + produit en croix reprise de 4eme_ch17_lecon1.
+- Univers : « tricot » et « BD trame » prévus, mais déjà pris par C4 : remplacés par galets peints et tampons encreurs. L'habillage « salle d'arcade » de 4eme_ch10_ex2 (déjà commité) remplacé par « mur végétal » (pas encore commité).
+- ~250 explications d'erreurs écrites : à relire au fil de l'usage.
+
+## Vague 3 — C4 pixel arts (à commiter)
+
+- Général : calculs d'origine gardés tels quels (pas de tirage aléatoire, comme C3) ; l'ancien remplissage automatique par clic sur le code est remplacé par le coloriage à la main. Noms sous licence (Mario, Batman, Among Us, Pinkie Pie) repris de l'ancien. ~150 explications d'erreurs écrites : à relire.
+- 6eme_ch4_ex2 (tricot) : couleur beige de la légende inutilisée dans l'image, gardée.
+- 5eme_ch9_ex5 (vitrail) : le calcul (+3)+(−13) revient cinq fois dans l'ancien, gardé.
+- 5eme_ch5_ex5 (carreaux de ciment) : « plus grand diviseur commun » hors leçon et divisions très simples, gardés.
+- 4eme_ch4_ex6 (feutrine) : mauvaises réponses refaites (les anciennes n'étaient pas des erreurs explicables).
+- 4eme_ch9_ex2 (planche BD) : moteur v1.1 (option PIXEL.k, cases 2×2 pour la grille 10×10) ; indices « effectif pair/impair » ajoutés.
+- 5eme_ch10_ex5 : univers changé en « fresque au pochoir » (arcade déjà prise par C5) ; questions Oui/Non reformulées (« Les nombres 8 et 12 sont-ils dans le ratio 2:3 ? ») avec un 3e choix « Impossible à savoir ».
+- 5eme_ch14_ex3 (art du sable) : couleur « gris » ajoutée à la palette (blanc/noir seuls ne permettaient pas 3 motifs) ; méthode « passer par l'heure pleine » absente de la leçon.
+- 5eme_ch18_ex2 (station spatiale) : texte « panda » remplacé par « un personnage d'Among Us » ; case 2 corrigée (7/8 → 3/4).
+- 5eme_ch19_ex2 (néon) : cases 16/21/25 corrigées (réponse = mot au lieu d'un nombre), totaux retirés des énoncés, case 4 reformulée (« série ci-dessous » absente), « Eff. total » → « Effectif total ».
+- 5eme_ch4_ex3 (taches d'encre) : pas le moteur pixel art (exercice de symétrie) mais un JS propre « MOTEUR SYMÉTRIE C4 » avec le CSS commun ; carreaux de l'axe désormais affichés (l'ancien les cachait) ; niveaux nommés « Feuille n », nom du dessin révélé à la réussite ; chaque erreur expliquée ; « Correction » demande confirmation ; indices refaits (l'ancien numérotait les colonnes à partir de 0).

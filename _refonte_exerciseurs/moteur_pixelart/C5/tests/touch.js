@@ -15,7 +15,7 @@ for(const f of require('fs').readFileSync(process.argv[2],'utf8').trim().split('
  // swipe-paint with touch via CDP
  const cdp=await ctx.newCDPSession(p);
  const tp=(type,[x,y])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
- await p.tap('#ppal .sw[data-c="3"]');
+ await p.tap('#ppal .sw[data-c="'+(await p.evaluate(()=>PIXEL.palette.length-1))+'"]');
  const bx=await p.$$eval('#loupe .pxc',els=>els.map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}));
  const sy0=await p.evaluate(()=>scrollY);
  await tp('touchStart',bx[6]);for(const k of [7,8])for(let s=1;s<=4;s++){await tp('touchMove',[bx[k-1][0]+(bx[k][0]-bx[k-1][0])*s/4,bx[k][1]]);}

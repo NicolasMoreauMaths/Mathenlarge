@@ -81,28 +81,27 @@ Vérif : 7<i>x</i>(<i>x</i> + 2) = 7<i>x</i>² + 14<i>x</i> ✓ — on vérifie 
 
 palette = pal([('fond', '#f0f0ec'), ('noir', '#1a1a18'), ('vert foncé', '#3a7a42'), ('vert clair', '#8dc84a')])
 data = {'nom': 'un Creeper', 'palette': palette, 'GRID': GRID, 'tuiles': tuiles, 'rappel': rappel,
-        'mots': {'case': 'case', 'verbe': 'Colorie'}}
+        'mots': {'case': 'jardinière', 'verbe': 'Plante'}}
 skin = skin_css(
-    {'bg': '#e9ecf2', 'card': '#ffffff', 'card2': '#eef1f7', 'ink': '#1b1f2a', 'ink2': '#5a6275', 'line': '#cfd5e2',
-     'acc': '#3b5bdb', 'acc-ink': '#fff', 'ok': '#2b8a3e', 'ok-bg': '#e7f5ea', 'ko': '#d6336c', 'ko-bg': '#fdeaf1',
-     'frame': '#2a2f3d', 'frame-line': '#11141c', 'font': "'Chakra Petch',sans-serif", 'font-t': "'Press Start 2P','Chakra Petch',monospace", 'gap-px': '0px',
+    {'bg': '#f1f4ea', 'card': '#ffffff', 'card2': '#eef3e4', 'ink': '#1f2a1c', 'ink2': '#5b6b55', 'line': '#d5e0c8',
+     'acc': '#2f7d32', 'acc-ink': '#fff', 'ok': '#1f7a3a', 'ok-bg': '#e5f4e8', 'ko': '#c92a2a', 'ko-bg': '#fdecec',
+     'frame': '#8a6a4a', 'frame-line': '#5e452d', 'font': "'Mulish',sans-serif", 'font-t': "'Amatic SC','Mulish',sans-serif", 'gap-px': '1px',
      'fc': '#c92a2a'},
-    {'bg': '#0e1018', 'card': '#171a26', 'card2': '#1f2333', 'ink': '#e8ebf5', 'ink2': '#9aa3bb', 'line': '#2d3347',
-     'acc': '#7c9cff', 'acc-ink': '#0b1030', 'ok': '#69db7c', 'ok-bg': '#173022', 'ko': '#ff7aa8', 'ko-bg': '#3a1828',
-     'frame': '#05060a', 'frame-line': '#000', 'fc': '#ff8787'},
-    # habillage « jeu vidéo rétro » : console à écran cathodique, pixels biseautés, lignes de balayage
-    "body{background-image:linear-gradient(rgba(59,91,219,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(59,91,219,.06) 1px,transparent 1px);background-size:24px 24px}"
-    ".px-head h1{font-size:clamp(1.05rem,3.6vw,1.6rem);line-height:1.5;text-shadow:3px 3px 0 color-mix(in srgb,var(--acc) 35%,transparent)}"
-    ".pxb-wrap{position:relative;border-radius:22px;padding:18px;background:linear-gradient(160deg,#3a4052,#1d2130);box-shadow:0 14px 30px rgba(0,0,0,.3),inset 0 0 0 3px #4c5468}"
-    ".pxb-wrap::after{content:'';position:absolute;inset:18px;border-radius:6px;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 30px rgba(0,0,0,.35)}"
-    ".px-retro .pxc{box-shadow:inset 2px 2px 0 rgba(255,255,255,.28),inset -2px -2px 0 rgba(0,0,0,.28)}"
-    ".px-retro .pxt .num{color:rgba(255,255,255,.75);text-shadow:0 0 2px #000}"
-    ".pxbtn,.pxcard,.pxa,.tool,.pxnav{border-radius:4px}.pxbtn.main{box-shadow:0 4px 0 color-mix(in srgb,var(--acc) 60%,#000)}"
-    ".pxa{box-shadow:6px 6px 0 var(--line)}.fc{color:var(--fc)}")
-build(FN, fonts='family=Press+Start+2P&family=Chakra+Petch:wght@400;600;700', skin=skin, body_cls='px-retro',
-      kick='Salle d\u2019arcade · 4e · Factorisation',
-      h1='Niveau 2 : Factorisation',
-      sub='Factorise chaque expression, repère le motif de ta réponse et colorie la case pixel par pixel. Quel personnage se cache dans la console ?',
+    {'bg': '#121811', 'card': '#1a2218', 'card2': '#222c20', 'ink': '#e7f0e1', 'ink2': '#a7b8a0', 'line': '#33422f',
+     'acc': '#8ce99a', 'acc-ink': '#0d2410', 'ok': '#69db7c', 'ok-bg': '#173022', 'ko': '#ff8787', 'ko-bg': '#3b1f1f',
+     'frame': '#4a3826', 'frame-line': '#2e2216', 'fc': '#ff8787'},
+    # habillage « mur végétal » : jardinière en bois, pixels = touffes de mousse et de feuillage
+    "body{background-image:radial-gradient(ellipse at 0% 0%,rgba(47,125,50,.12),transparent 40%),radial-gradient(ellipse at 100% 100%,rgba(138,106,74,.14),transparent 45%)}"
+    ".pxb-wrap{border-radius:8px;padding:16px;background:repeating-linear-gradient(90deg,var(--frame) 0 22px,var(--frame-line) 22px 24px);box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 0 0 3px var(--frame-line)}"
+    ".px-mousse .pxc{border-radius:30%;box-shadow:inset 0 -3px 4px rgba(0,0,0,.22),inset 0 2px 2px rgba(255,255,255,.25)}"
+    ".px-mousse .pxc::after{content:'';position:absolute;inset:0;border-radius:30%;pointer-events:none;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.22) 0 12%,transparent 13%),radial-gradient(circle at 68% 42%,rgba(0,0,0,.14) 0 10%,transparent 11%),radial-gradient(circle at 45% 72%,rgba(255,255,255,.16) 0 9%,transparent 10%)}"
+    ".px-mousse .pxc[data-c='0']::after{opacity:.4}"
+    ".px-mousse .pxt .num{color:rgba(255,255,255,.85);text-shadow:0 0 2px #000}"
+    ".px-head h1{font-size:clamp(2rem,6vw,3rem);color:var(--acc)}.fc{color:var(--fc)}")
+build(FN, fonts='family=Amatic+SC:wght@700&family=Mulish:wght@400;600;700;800', skin=skin, body_cls='px-mousse',
+      kick='Jardinerie · 4e · Factorisation',
+      h1='Le mur végétal',
+      sub='Factorise chaque expression, repère le motif de ta réponse et plante chaque touffe de mousse une par une. Quelle silhouette pousse sur le mur ?',
       data=data)
 finish(FN)
 print('ok', FN)
