@@ -8,7 +8,8 @@
      /classes/{id}        { nom, cree }
      /eleves/{code}       { classe, prenom, nom, tirage[3], cree,
                             travail1, p1:{statut,le,bilan}, eval1:{note,commentaire,grille,le},
-                            p2Debloquee, travail2, p2, eval2, maj }
+                            p2Debloquee, travail2, p2, eval2, maj,
+                            oral }   ← présentation de Mission Oral (mission-oral.html)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
                             consentement, statut: attente|publie|refuse, cree } — lu par le professeur seul
@@ -52,6 +53,9 @@
       app = firebase.apps.find(a => a.name === 'mission-cv') || firebase.initializeApp(EMULATEUR ? Object.assign({}, CONFIG, { projectId: 'demo-mission-cv' }) : CONFIG, 'mission-cv');
       auth = app.auth(); db = app.firestore();
       if (EMULATEUR) { auth.useEmulator('http://127.0.0.1:9099'); db.useEmulator('127.0.0.1', 8080); }
+      // On attend de savoir si quelqu'un est déjà connecté : sans cela, un professeur qui ouvre
+      // une page élève dans un autre onglet serait remplacé par une connexion anonyme.
+      await new Promise(ok => { const stop = auth.onAuthStateChanged(() => { stop(); ok(); }, () => { stop(); ok(); }); });
       return { auth, db };
     })();
     pret.catch(() => { pret = null; });

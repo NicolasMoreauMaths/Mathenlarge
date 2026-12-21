@@ -213,6 +213,13 @@ function statut2(e){
   return { k: 1, t: ETAPES2[e.travail2.etape] || 'En cours', c: 'p-bleu' };
 }
 const note2 = e => pastilles(e.eval2);
+/* Mission Oral (mission-oral.html) : l'exposé d'orientation, enregistré dans le champ « oral » */
+function statutOral(e){
+  const o = e.oral; if (!o) return { t: '—', c: 'p-gris' };
+  const n = (o.essais || []).length;
+  return n ? { t: `🎤 ${n} entraînement${n > 1 ? 's' : ''}`, c: 'p-vert' } : { t: 'En cours', c: 'p-bleu' };
+}
+const lienOral = e => 'mission-oral.html?voir=' + encodeURIComponent(e.code);
 
 /* ═════════ Connexion ═════════ */
 function vueConnexion(msg){
@@ -292,12 +299,13 @@ function vueClasse(){
       <div class="stat"><b>${n(1) + n(2)}</b><span>en cours</span></div><div class="stat"><b>${n(3) + eleves.filter(e => statut2(e).k === 3).length}</b><span>dossiers à évaluer</span></div>
       <div class="stat"><b>${n(4)}</b><span>évalués</span></div><div class="stat"><b>${eleves.filter(e => statut2(e).k === 4).length}</b><span>parties 2 évaluées</span></div></div>
     ${eleves.length ? `<table><thead><tr><th data-t="nom">Élève ${tri.col === 'nom' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th>Code</th><th>Personnage</th>
-      <th data-t="statut">Partie 1 ${tri.col === 'statut' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th data-t="note">Compétences ${tri.col === 'note' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th>Partie 2</th></tr></thead>
+      <th data-t="statut">Partie 1 ${tri.col === 'statut' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th data-t="note">Compétences ${tri.col === 'note' ? (tri.sens > 0 ? '▲' : '▼') : ''}</th><th>Partie 2</th><th>Oral</th></tr></thead>
       <tbody>${L.map(e => { const s = statut(e), p = e.travail1 && personnage(e.travail1.perso);
         return `<tr class="ligne" data-e="${esc(e.code)}" tabindex="0"><td><b>${esc(e.nom)}</b> ${esc(e.prenom)}</td><td><span class="code">${esc(e.code)}</span></td>
           <td>${p ? `<span class="mini"><img src="${portrait(p)}" alt="">${esc(p.prenom)} ${esc(p.nom)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
           <td><span class="pastille ${s.c}">${esc(s.t)}</span></td><td>${note(e)}</td>
-          <td>${(s2 => `<span class="pastille ${s2.c}">${esc(s2.t)}</span>${note2(e) ? ' ' + note2(e) : ''}`)(statut2(e))}</td></tr>`; }).join('')}</tbody></table>`
+          <td>${(s2 => `<span class="pastille ${s2.c}">${esc(s2.t)}</span>${note2(e) ? ' ' + note2(e) : ''}`)(statut2(e))}</td>
+          <td>${(so => `<span class="pastille ${so.c}">${esc(so.t)}</span>`)(statutOral(e))}</td></tr>`; }).join('')}</tbody></table>`
       : `<div class="vide"><p style="margin-bottom:14px">Aucun élève dans cette classe pour l’instant.</p><button class="btn" id="aj2">＋ Ajouter des élèves</button></div>`}`;
   $('#aj').onclick = ajouterEleves; const a2 = $('#aj2'); if (a2) a2.onclick = ajouterEleves;
   $('#imp').onclick = imprimerCodes;
@@ -390,7 +398,7 @@ function enteteEleve(e){
   const s = statut(e), s2 = statut2(e);
   return `<div class="dossier-tete"><button class="btn sec petit" id="retour">← ${esc((classes.find(c => c.id === classeActive) || {}).nom || 'Classe')}</button>
       <h1>${esc(e.prenom)} ${esc(e.nom)}</h1><span class="code">${esc(e.code)}</span>
-      <span style="margin-left:auto"></span><button class="btn sec petit" id="nv-code">🔑 Nouveau code</button><button class="btn sec petit" id="sup-e">🗑️ Supprimer</button></div>
+      <span style="margin-left:auto"></span>${e.oral ? `<a class="btn sec petit" style="text-decoration:none" href="${lienOral(e)}" target="_blank" rel="noopener" title="Voir la présentation préparée dans Mission Oral">🎤 Son oral</a>` : ''}<button class="btn sec petit" id="nv-code">🔑 Nouveau code</button><button class="btn sec petit" id="sup-e">🗑️ Supprimer</button></div>
     <div class="parties"><button data-partie="1" class="${partieVue === 1 ? 'sel' : ''}">Partie 1 · personnage — ${esc(s.t)}${note(e) ? ' · ' + note(e) : ''}</button>
       <button data-partie="2" class="${partieVue === 2 ? 'sel' : ''}">Partie 2 · son propre CV — ${esc(s2.t)}${note2(e) ? ' · ' + note2(e) : ''}</button></div>`;
 }
