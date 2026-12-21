@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="sauvegarde.js"></script>
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
@@ -1147,6 +1148,25 @@ if (tb) {
   });
   paint();
 }
+/* ---------- sauvegarde de la progression (sauvegarde.js, mode « état ») ----------
+   On garde le coloriage, les calculs choisis et la case ouverte : l'élève peut
+   faire son pixel art en plusieurs fois. */
+if (window.MelSauvegarde) MelSauvegarde.etat({
+  lire: () => ({G, picked, first, touched, revealed, sel: touched.some(Boolean) ? sel : -1}),
+  ecrire: s => {
+    const NP0 = T[0].length, okC = c => Number.isInteger(c) && c >= 0 && c < N;
+    if (!s || !Array.isArray(s.G) || s.G.length !== 25 || !s.G.every(g => Array.isArray(g) && g.length === NP0 && g.every(okC))) return;
+    const arr = (a, f) => Array.isArray(a) && a.length === 25 && a.every(f);
+    if (arr(s.picked, i => Number.isInteger(i) && i >= -1 && i <= 2)) picked = s.picked.slice();
+    if (arr(s.first, v => v === null || typeof v === 'boolean')) first = s.first.slice();
+    if (arr(s.touched, v => typeof v === 'boolean')) touched = s.touched.slice();
+    G = s.G.map(g => g.slice());
+    revealed = !!s.revealed;
+    for (let t = 0; t < 25; t++) { drawTile(t); $('#pxt' + t).classList.toggle('ok', tileOk(t)); }
+    progress();
+    if (Number.isInteger(s.sel) && s.sel >= 0 && s.sel < 25) selectTile(s.sel, false);
+  }
+});
 /* accès pour les tests automatiques */
 window.__pixel = {T, CH, get G(){ return G; }, selectTile, pick, check};
 })();

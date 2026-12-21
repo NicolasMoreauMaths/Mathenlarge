@@ -11,6 +11,14 @@
 
    À placer en PREMIER dans <head> (sans defer) :
    <script src="sauvegarde.js"></script>
+
+   Mode « état » (activités longues où l'on colorie au doigt : pixel art,
+   coloriage magique…). Les gestes de coloriage ne sont pas des clics : on ne
+   peut pas les rejouer. La page déclare alors elle-même son état :
+     MelSauvegarde.etat({ lire: () => objet, ecrire: objet => {…} });
+   « lire » rend un objet simple (JSON) qui décrit tout le travail de l'élève ;
+   « ecrire » remet la page dans cet état. Le script en garde une photo après
+   chaque geste et la restitue au rechargement (gardée 30 jours).
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -18,6 +26,7 @@
   window.__melSave = true;
 
   var JOURS_CONSERVATION = 7;          // la progression est oubliée après 7 jours sans visite
+  var JOURS_CONSERVATION_ETAT = 30;    // activités longues (pixel art…) : 30 jours
   var MAX_ACTIONS = 3000;
   var CLE = 'mel-save:' + location.pathname.replace(/\/index\.html$/, '/');
 
@@ -27,7 +36,8 @@
   /* ---------- Lecture de la sauvegarde ---------- */
   var data = null;
   try { data = JSON.parse(store.getItem(CLE)); } catch (e) {}
-  if (!data || data.v !== 1 || (Date.now() - (data.t || 0)) > JOURS_CONSERVATION * 864e5) {
+  if (!data || data.v !== 1 ||
+      (Date.now() - (data.t || 0)) > (data.etat ? JOURS_CONSERVATION_ETAT : JOURS_CONSERVATION) * 864e5) {
     data = { v: 1, seed: (Math.random() * 4294967296) >>> 0, ev: [], sy: 0, t: Date.now() };
   }
   var aRejouer = data.ev.slice();
@@ -49,18 +59,29 @@
 
   /* ---------- Enregistrement ---------- */
   var rejeuEnCours = aRejouer.length > 0;
+  var modeEtat = null;                    // { lire, ecrire, vide } quand la page a déclaré son état
   window.__melSaveRejeu = rejeuEnCours;   // lu par corrections.js (attendre la fin du rejeu)
   var timer = null;
   function sauver() {
     clearTimeout(timer);
     timer = null;
+    if (modeEtat) {
+      var photo = null;
+      try { photo = JSON.stringify(modeEtat.lire()); } catch (e) { return; }
+      if (photo === modeEtat.vide) {          // rien de fait (ou tout effacé) : rien à garder
+        if (data.etat) { data.etat = null; try { store.removeItem(CLE); } catch (e) {} majBoutonEffacer(); }
+        return;
+      }
+      data.etat = JSON.parse(photo);
+      majBoutonEffacer();
+    }
     data.t = Date.now();
     try { store.setItem(CLE, JSON.stringify(data)); } catch (e) {}
   }
   function sauverBientot() { if (!timer) timer = setTimeout(sauver, 300); }
 
   function ajouter(ev) {
-    if (rejeuEnCours) return;
+    if (rejeuEnCours || modeEtat) return;
     var last = data.ev[data.ev.length - 1];
     if (ev.k === 'v' && last && last.k === 'v' && last.p === ev.p) {
       last.x = ev.x;                    // on ne garde que la dernière valeur tapée
@@ -98,7 +119,7 @@
   }
 
   function horsSauvegarde(el) {
-    return !!(el.closest && el.closest('.mel-print-wrap,.mel-save-ui,#calc-fab,#calc-panel'));
+    return !!(el.closest && el.closest('.mel-print-wrap,.mel-save-ui,#calc-fab,#calc-panel,#themeBtn'));
   }
   function estChamp(el) {
     var t = el.tagName;
@@ -163,6 +184,13 @@
     if (p) ajouter({ k: 'e', p: p });
   }, true);
 
+  /* Mode « état » : une photo un peu après chaque geste de l'élève */
+  ['pointerup', 'click', 'input', 'change', 'keyup'].forEach(function (type) {
+    document.addEventListener(type, function (e) {
+      if (modeEtat && e.isTrusted && !rejeuEnCours) sauverBientot();
+    }, true);
+  });
+
   window.addEventListener('scroll', function () {
     if (rejeuEnCours) return;
     data.sy = Math.round(window.scrollY);
@@ -213,7 +241,10 @@
         try {
           if (ev.k === 'v') poserValeur(el, ev.x);
           else if (ev.k === 'f') el.focus({ preventScroll: true });
-          else if (ev.k === 'c') el.click();
+          else if (ev.k === 'c') {
+            if (typeof el.click === 'function') el.click();     // HTML
+            else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); // dessin SVG
+          }
           else if (ev.k === 'e') {
             ['keydown', 'keypress', 'keyup'].forEach(function (type) {
               el.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
@@ -384,7 +415,7 @@
   var basEl = null;
   function majBoutonEffacer() {
     if (!document.body) return;
-    var visible = data.ev.length > 0 && !rejeuEnCours;
+    var visible = (data.ev.length > 0 || !!data.etat) && !rejeuEnCours;
     if (visible && !basEl) {
       basEl = document.createElement('div');
       basEl.className = 'mel-save-bas mel-save-ui';
@@ -408,12 +439,38 @@
     location.reload();
   }
 
+  /* ---------- Mode « état » : déclaration par la page ---------- */
+  var etatRetrouve = false;
+  window.MelSauvegarde = {
+    etat: function (o) {
+      if (modeEtat || !o || typeof o.lire !== 'function' || typeof o.ecrire !== 'function') return;
+      var vide;
+      try { vide = JSON.stringify(o.lire()); } catch (e) { return; }
+      modeEtat = { lire: o.lire, ecrire: o.ecrire, vide: vide };
+      aRejouer = []; data.ev = [];             // pas de rejeu d'actions dans ce mode
+      rejeuEnCours = false; window.__melSaveRejeu = false;
+      if (data.etat) {
+        try { o.ecrire(data.etat); etatRetrouve = true; }
+        catch (e) { data.etat = null; try { console.warn('[sauvegarde] état illisible, ignoré', e); } catch (_) {} }
+      }
+    },
+    noter: function () { if (modeEtat) sauverBientot(); },
+    /* Repart d'une graine de hasard donnée : une page qui tire de nouvelles
+       questions (« Nouvelle partie ») note la graine pour les retrouver. */
+    graine: function (g) { s = g >>> 0; }
+  };
+
   /* ---------- Démarrage ---------- */
   function demarrer() {
     injecterStyle();
     if (aRejouer.length) {
       /* On laisse la page finir de s'initialiser avant de rejouer */
       setTimeout(rejouer, 350);
+    } else if (etatRetrouve) {
+      var v = afficherVoile();
+      cacherVoile(v, 0);
+      majBoutonEffacer();
+      if (data.sy) setTimeout(function () { defilerVers(data.sy); }, 60);
     } else {
       rejeuEnCours = false;
       majBoutonEffacer();
