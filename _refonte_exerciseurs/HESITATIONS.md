@@ -43,3 +43,10 @@
 - 3eme_ch7_ex3 : conversion min → h, colonnes remises dans l'ordre de l'égalité (h | min) comme 4eme_ch17_lecon1 (l'ancien inversait).
 - ex2 et ex3 gardent 6 modes comme les anciens.
 - Bouton « Voir la correction » (0 point) ajouté dans les 4.
+
+## Vague 2 — B1 géométrie 3e (commité)
+- 3eme_ch5_ex4 (réciproque Thalès) : 2 quotients comme la leçon (l'ancien en utilisait parfois 3, dont le côté parallèle) ; mode Défi devenu « longueurs en morceaux » (EH = EF + FH) comme l'exemple de la leçon.
+- 3eme_ch17_ex1 : salle des angles gardée (dans l'ancien, pas dans la leçon ch17) ; V = a³ (l'ancien a × a²).
+- 3eme_ch17_ex2 : ancien en React/three.js CDN réécrit (3D maison) ; sections gardées (ancien, hors leçon) ; formules hors leçon retirées (aire latérale du cône, apothème) ; mission de catalogage S/A/F ajoutée.
+- 3eme_ch5_ex2 : 8 figures aléatoires au lieu de 14 fixes.
+- Leçon 3eme_ch5_lecon1 corrigée (méthode 3 Thalès papillon) : « A, B, C alignés · A, D, E alignés · (BD) ∥ (CE) » → « A, B, E alignés · D, B, C alignés · (AD) ∥ (CE) ».
