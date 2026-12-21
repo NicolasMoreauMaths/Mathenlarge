@@ -1603,7 +1603,7 @@ function undoMove(){
 /* ════════════════════════════════════════════════════════════════
    6. DRAG & DROP (souris + tactile)
    ════════════════════════════════════════════════════════════════ */
-let drag={active:false,from:-1};
+let drag={active:false,from:-1,pid:null};
 function sqFromPoint(x,y){
   const r=document.getElementById('board').getBoundingClientRect();
   const bx=x-r.left,by=y-r.top; if(bx<0||by<0||bx>r.width||by>r.height)return-1;
@@ -1614,18 +1614,20 @@ function sqFromPoint(x,y){
 function startDrag(i,x,y){
   if(!inputAllowed()||!board[i]||col(board[i])!==playerColor)return;
   drag.active=true; drag.from=i; selSq=i; legalDests=legalMoves(board,i,playerColor,ep,castling); render();
-  const sz=document.querySelector('.sq').getBoundingClientRect().width;
+  // « #board » est indispensable : les plateaux (cachés) de l'école et des puzzles viennent avant dans la page
+  const sz=document.querySelector('#board .sq').getBoundingClientRect().width;
   const g=document.getElementById('ghost');
   g.style.cssText=`display:block;width:${sz}px;height:${sz}px;background-image:url('${IMG[board[i]]}');background-size:contain;background-repeat:no-repeat;background-position:center;left:${x}px;top:${y}px;`;
-  const src=document.querySelector(`.piece[data-i="${i}"]`); if(src)src.style.opacity='.2';
+  const src=document.querySelector(`#board .piece[data-i="${i}"]`); if(src)src.style.opacity='.2';
 }
 function moveDrag(x,y){ if(!drag.active)return; const g=document.getElementById('ghost'); g.style.left=x+'px'; g.style.top=y+'px'; }
 function endDrag(x,y){
   if(!drag.active)return; drag.active=false;
   document.getElementById('ghost').style.display='none';
-  const src=document.querySelector(`.piece[data-i="${drag.from}"]`); if(src)src.style.opacity='';
+  const src=document.querySelector(`#board .piece[data-i="${drag.from}"]`); if(src)src.style.opacity='';
   const to=sqFromPoint(x,y);
-  if(to!==-1&&to!==drag.from&&legalDests.includes(to)){
+  if(!inputAllowed()){ selSq=null; legalDests=[]; render(); }   // partie finie pendant le geste
+  else if(to!==-1&&to!==drag.from&&legalDests.includes(to)){
     const isPromo=typ(board[drag.from])==='P'&&(rank(to)===0||rank(to)===7);
     if(isPromo)showPromo(drag.from,to); else { render._sansAnim=true; execMove(drag.from,to,null); }
   } else if(to===drag.from){
@@ -1635,12 +1637,22 @@ function endDrag(x,y){
   drag.from=-1;
 }
 const boardEl=document.getElementById('board');
-boardEl.addEventListener('mousedown',e=>{ const p=e.target.closest('.piece'); if(!p)return; e.preventDefault(); startDrag(parseInt(p.dataset.i),e.clientX,e.clientY); },{passive:false});
-document.addEventListener('mousemove',e=>{ if(drag.active){e.preventDefault();moveDrag(e.clientX,e.clientY);} },{passive:false});
-document.addEventListener('mouseup',e=>{ if(drag.active)endDrag(e.clientX,e.clientY); });
-boardEl.addEventListener('touchstart',e=>{ const p=e.target.closest('.piece'); if(!p)return; e.preventDefault(); const t=e.touches[0]; startDrag(parseInt(p.dataset.i),t.clientX,t.clientY); },{passive:false});
-document.addEventListener('touchmove',e=>{ if(drag.active){e.preventDefault();const t=e.touches[0];moveDrag(t.clientX,t.clientY);} },{passive:false});
-document.addEventListener('touchend',e=>{ if(drag.active){const t=e.changedTouches[0];endDrag(t.clientX,t.clientY);} });
+// La pièce fantôme est placée directement dans <body> : l'animation de l'écran de jeu (transform)
+// décalerait sinon sa position « fixed » loin du curseur.
+document.body.appendChild(document.getElementById('ghost'));
+// Souris, doigt et stylet passent par les mêmes événements « pointer ». Le plateau capture le pointeur :
+// startDrag redessine les cases, et sans capture les mouvements du doigt seraient perdus avec la pièce effacée.
+boardEl.addEventListener('pointerdown',e=>{
+  if(drag.active||e.button>0)return;
+  const p=e.target.closest('.piece'); if(!p)return;
+  startDrag(parseInt(p.dataset.i),e.clientX,e.clientY);
+  if(!drag.active)return;
+  e.preventDefault(); drag.pid=e.pointerId;
+  try{ boardEl.setPointerCapture(e.pointerId); }catch(_){}
+});
+document.addEventListener('pointermove',e=>{ if(drag.active&&e.pointerId===drag.pid)moveDrag(e.clientX,e.clientY); });
+document.addEventListener('pointerup',e=>{ if(drag.active&&e.pointerId===drag.pid)endDrag(e.clientX,e.clientY); });
+document.addEventListener('pointercancel',e=>{ if(drag.active&&e.pointerId===drag.pid)endDrag(-1,-1); });   // geste interrompu : la pièce revient
 
 /* ════════════════════════════════════════════════════════════════
    7. MODE SOLO
