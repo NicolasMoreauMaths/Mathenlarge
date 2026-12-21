@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Mathenlarge — Ressources gratuites de maths pour le collège : leçons, exercices et exerciseurs interactifs de la 6ème à la 3ème.">
@@ -1572,9 +1573,6 @@
         @media (max-width: 768px) {
             :root { --sidebar-w: 270px; }
 
-            /* Mode Bureau non disponible sur mobile */
-            .bureau-toggle-wrap { display: none !important; }
-
             nav {
                 transform: translateX(-100%);
                 box-shadow: none;
@@ -2961,7 +2959,7 @@
         </div>
 
         <!-- MODE BUREAU TOGGLE -->
-        <label class="bureau-toggle-wrap" id="bureauToggleWrap" title="Ouvrir les ressources en mode split-screen">
+        <label class="bureau-toggle-wrap" id="bureauToggleWrap" title="Ouvrir la leçon et l'exercice ensemble">
             <span class="bureau-toggle-icon" aria-hidden="true">🖥️</span>
             <span class="bureau-toggle-label">
                 <strong>Mode Bureau</strong>
@@ -4230,11 +4228,16 @@
         const status = document.getElementById('bureauToggleStatus');
         if (!toggle) return;
 
+        // Ordinateur : côte à côte. Téléphone : deux onglets.
+        const ecranEtroit = window.matchMedia('(max-width: 768px)');
         function applyBureauState(active) {
             toggle.checked = active;
             if (wrap)   wrap.classList.toggle('active', active);
-            if (status) status.textContent = active ? 'Activé — Split-Screen' : 'Désactivé';
+            if (status) status.textContent = !active ? 'Désactivé'
+                : ecranEtroit.matches ? 'Activé — Onglets leçon / exercice'
+                : 'Activé — Leçon et exercice côte à côte';
         }
+        ecranEtroit.addEventListener('change', () => applyBureauState(toggle.checked));
 
         // Restaurer l'état sauvegardé
         try {

@@ -1,4 +1,6 @@
-const CACHE_NAME = 'mathenlarge-v230';
+const CACHE_NAME = 'mathenlarge-v233';
+// Polices Google Fonts : cache à part, gardé d'une version à l'autre.
+const CACHE_POLICES = 'mathenlarge-polices';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -72,6 +74,7 @@ const URLS_TO_CACHE = [
   "3eme_ch20_lecon1.html",
   "3eme_ch20_lecon2.html",
   "brevet-mobile.js",
+  "largeur-mobile.js",
   "katex/katex.min.css",
   "katex/katex.min.js",
   "katex/contrib/auto-render.min.js",
@@ -95,6 +98,29 @@ const URLS_TO_CACHE = [
   "katex/fonts/KaTeX_Size3-Regular.woff2",
   "katex/fonts/KaTeX_Size4-Regular.woff2",
   "katex/fonts/KaTeX_Typewriter-Regular.woff2",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_AMS-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Calligraphic-Bold.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Calligraphic-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Fraktur-Bold.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Fraktur-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Main-Bold.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Main-Italic.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Main-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Math-BoldItalic.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Math-Italic.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Math-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_SansSerif-Bold.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_SansSerif-Italic.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_SansSerif-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Script-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Size1-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Size2-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Size3-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Size4-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Typewriter-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Vector-Bold.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Vector-Regular.woff",
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Zero.woff",
   "brevet/img/dnb2026-zero-a-01.png",
   "brevet/img/dnb2026-zero-a-02.png",
   "brevet/img/dnb2026-zero-a-03.png",
@@ -484,6 +510,29 @@ const URLS_TO_CACHE = [
   "retravailler.html"
 ];
 
+// Google Fonts.
+// - fonts.gstatic.com : fichiers de police (adresses qui ne changent jamais) :
+//   cache d'abord.
+// - fonts.googleapis.com : feuille de style : réseau d'abord, cache hors ligne.
+//   Elle est demandée en mode « cors » pour obtenir une réponse lisible (une
+//   réponse opaque occuperait beaucoup de place dans le quota du navigateur).
+function policeGoogle(request, url) {
+  return caches.open(CACHE_POLICES).then(cache => {
+    if (url.hostname === 'fonts.gstatic.com') {
+      return cache.match(request).then(cached => cached || fetch(request).then(response => {
+        if (response && response.ok) cache.put(request, response.clone());
+        return response;
+      }));
+    }
+    return fetch(url.href, { mode: 'cors', credentials: 'omit' })
+      .then(response => {
+        if (response && response.ok) cache.put(url.href, response.clone());
+        return response;
+      })
+      .catch(() => cache.match(url.href).then(cached => cached || fetch(request)));
+  });
+}
+
 // Fichiers nécessitant une stratégie Network First
 function isNetworkFirst(url) {
   return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css');
@@ -508,7 +557,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => {
+        keys.filter(k => k !== CACHE_NAME && k !== CACHE_POLICES).map(k => {
           console.log('Suppression ancien cache :', k);
           return caches.delete(k);
         })
@@ -521,6 +570,12 @@ self.addEventListener('activate', event => {
 // Fetch : Network First pour .html, .js et .css, Cache First pour le reste
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
+
+  // Polices Google Fonts : gardées pour que le texte garde sa police hors ligne.
+  if (event.request.method === 'GET' && (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com')) {
+    event.respondWith(policeGoogle(event.request, url));
+    return;
+  }
 
   if (isNetworkFirst(url.pathname)) {
     // Network First : réseau en priorité, cache en fallback
