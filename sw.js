@@ -1,88 +1,40 @@
-const CACHE_NAME = 'mathenlarge-v248';
-// Polices Google Fonts : cache à part, gardé d'une version à l'autre.
+const CACHE_NAME = 'mathenlarge-v249';
+// Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
+// Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
+// Il se remplit au fil des visites ; hors connexion, on retrouve ce qu'on a déjà ouvert.
+const CACHE_PAGES = 'mathenlarge-pages';
+
+// Mis en cache dès l'installation, à chaque nouvelle version : seulement
+// l'essentiel (accueil + scripts communs), pour ne pas faire retélécharger
+// tout le site sur téléphone à chaque mise à jour. Inutile d'ajouter ici
+// les nouvelles pages : elles sont gardées dès leur première ouverture.
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
-  "dm3-eleve.html",
-  "dm3-prof.html",
-  "3eme_ch10_exercice1.html",
-  "3eme_ch10_exercice2.html",
-  "3eme_ch10_exercice3.html",
-  "3eme_ch10_exercice4.html",
-  "3eme_ch10_exerciseur1.html",
-  "3eme_ch10_lecon1.html",
-  "3eme_ch11_exercice1.html",
-  "3eme_ch11_exercice2.html",
-  "3eme_ch11_exercice3.html",
-  "3eme_ch11_exercice4.html",
-  "3eme_ch11_exerciseur1.html",
-  "3eme_ch11_exerciseur2.html",
-  "3eme_ch11_lecon1.html",
-  "3eme_ch12_exercice1.html",
-  "3eme_ch12_exercice2.html",
-  "3eme_ch12_lecon1.html",
-  "3eme_ch12_lecon2.html",
-  "3eme_ch13_exercice1.html",
-  "3eme_ch13_exercice2.html",
-  "3eme_ch13_exercice3.html",
-  "3eme_ch13_exerciseur1.html",
-  "3eme_ch13_lecon1.html",
-  "3eme_ch13_lecon2.html",
-  "3eme_ch13_lecon3.html",
-  "3eme_ch14_exercice1.html",
-  "3eme_ch14_exerciseur1.html",
-  "3eme_ch14_lecon1.html",
-  "3eme_ch15_exercice1.html",
-  "3eme_ch15_exerciseur1.html",
-  "3eme_ch15_lecon1.html",
-  "3eme_ch16_exercice1.html",
-  "3eme_ch16_exercice2.html",
-  "3eme_ch16_exercice3.html",
-  "3eme_ch16_exercice4.html",
-  "3eme_ch16_exerciseur1.html",
-  "3eme_ch16_lecon1.html",
-  "3eme_ch17_exercice1.html",
-  "3eme_ch17_exercice2.html",
-  "3eme_ch17_exercice3.html",
-  "3eme_ch17_exerciseur1.html",
-  "3eme_ch17_exerciseur2.html",
-  "3eme_ch17_lecon1.html",
-  "3eme_ch18_exercice1.html",
-  "3eme_ch18_exerciseur1.html",
-  "3eme_ch18_lecon1.html",
-  "3eme_ch19_exercice1.html",
-  "3eme_ch19_exercice2.html",
-  "3eme_ch19_exercice3.html",
-  "3eme_ch19_exercice4.html",
-  "3eme_ch19_exercice5.html",
-  "3eme_ch19_exerciseur1.html",
-  "3eme_ch19_exerciseur2.html",
-  "3eme_ch1_exerciseur1.html",
-  "3eme_ch1_exerciseur2.html",
-  "3eme_ch1_exerciseur3.html",
-  "3eme_ch20_exercice1.html",
-  "3eme_ch20_exercice10.html",
-  "3eme_ch20_exercice11.html",
-  "3eme_ch20_exercice12.html",
-  "3eme_ch20_exercice2.html",
-  "3eme_ch20_exercice3.html",
-  "3eme_ch20_exercice4.html",
-  "3eme_ch20_exercice5.html",
-  "3eme_ch20_exercice6.html",
-  "3eme_ch20_exercice7.html",
-  "3eme_ch20_exercice8.html",
-  "3eme_ch20_exercice9.html",
-  "3eme_ch20_lecon1.html",
-  "3eme_ch20_lecon2.html",
+  "retravailler.html",
+  "margot.webp",
   "brevet-mobile.js",
   "largeur-mobile.js",
   "saisie-maths.js",
-  "polices/saisie-maths-italique.woff2",
-  "polices/saisie-maths-gras.woff2",
   "katex/katex.min.css",
   "katex/katex.min.js",
   "katex/contrib/auto-render.min.js",
+  "atelier-geo.css",
+  "atelier-geo.js",
+  "data.js",
+  "imprimer.js",
+  "indices.js",
+  "sauvegarde.js",
+  "curseur.js",
+  "corrections.js"
+];
+
+// Polices des formules : téléchargées une seule fois (seulement celles qui
+// manquent), puis gardées dans CACHE_POLICES.
+const POLICES_FORMULES = [
+  "polices/saisie-maths-italique.woff2",
+  "polices/saisie-maths-gras.woff2",
   "katex/fonts/KaTeX_AMS-Regular.woff2",
   "katex/fonts/KaTeX_Caligraphic-Bold.woff2",
   "katex/fonts/KaTeX_Caligraphic-Regular.woff2",
@@ -125,409 +77,7 @@ const URLS_TO_CACHE = [
   "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Typewriter-Regular.woff",
   "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Vector-Bold.woff",
   "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Vector-Regular.woff",
-  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Zero.woff",
-  "brevet/img/dnb2026-zero-a-01.png",
-  "brevet/img/dnb2026-zero-a-02.png",
-  "brevet/img/dnb2026-zero-a-03.png",
-  "brevet/img/dnb2026-zero-a-04.png",
-  "brevet/img/dnb2026-zero-a-05.png",
-  "brevet/img/dnb2026-zero-a-06.png",
-  "brevet/img/dnb2026-zero-a-07.png",
-  "brevet/img/dnb2026-zero-a-08.png",
-  "brevet/img/dnb2026-zero-a-09.png",
-  "brevet/img/dnb2026-zero-a-10.png",
-  "brevet/img/dnb2026-zero-b-01.png",
-  "brevet/img/dnb2026-zero-b-02.webp",
-  "brevet/img/dnb2026-zero-b-03.png",
-  "brevet/img/dnb2026-zero-b-04.png",
-  "brevet/img/dnb2026-zero-b-05.png",
-  "brevet/img/dnb2025-amerique-nord-01.png",
-  "brevet/img/dnb2025-amerique-nord-02.png",
-  "brevet/img/dnb2025-amerique-nord-03.png",
-  "brevet/img/dnb2025-amerique-nord-04.png",
-  "brevet/img/dnb2025-amerique-nord-05.png",
-  "brevet/img/dnb2025-metropole-01.png",
-  "brevet/img/dnb2025-metropole-02.png",
-  "brevet/img/dnb2025-metropole-03.png",
-  "brevet/img/dnb2025-metropole-04.png",
-  "brevet/img/dnb2025-metropole-05.png",
-  "brevet/img/dnb2025-metropole-06.png",
-  "brevet/img/dnb2025-metropole-07.png",
-  "brevet/img/dnb2025-metropole-08.png",
-  "brevet/img/dnb2025-metropole-09.png",
-  "brevet/img/dnb2025-polynesie-01.jpg",
-  "brevet/img/dnb2025-polynesie-02.jpg",
-  "brevet/img/dnb2025-polynesie-03.jpg",
-  "brevet/img/dnb2025-polynesie-04.jpg",
-  "brevet/img/dnb2025-polynesie-05.jpg",
-  "brevet/img/dnb2025-polynesie-06.jpg",
-  "brevet/img/dnb2025-asie-01.png",
-  "brevet/img/dnb2025-asie-02.png",
-  "brevet/img/dnb2025-asie-03.png",
-  "brevet/img/dnb2025-asie-04.png",
-  "brevet/img/dnb2025-asie-05.png",
-  "brevet/img/dnb2025-asie-06.png",
-  "brevet/img/dnb2025-asie-07.png",
-  "brevet/img/dnb2025-asie-08.png",
-  "brevet/img/dnb2025-asie-09.png",
-  "brevet/img/dnb2025-asie-10.png",
-  "brevet/img/dnb2025-asie-11.png",
-  "brevet/img/dnb2025-asie-12.png",
-  "brevet/img/dnb2025-centres-etrangers-01.png",
-  "brevet/img/dnb2025-centres-etrangers-02.png",
-  "brevet/img/dnb2025-centres-etrangers-03.jpg",
-  "brevet/img/dnb2025-centres-etrangers-04.webp",
-  "brevet/img/dnb2025-centres-etrangers-05.png",
-  "brevet/img/dnb2025-centres-etrangers-06.png",
-  "brevet/img/dnb2025-centres-etrangers-07.png",
-  "brevet/img/brevet-pro2025-polynesie-01.png",
-  "brevet/img/brevet-pro2025-polynesie-02.webp",
-  "brevet/img/brevet-pro2025-polynesie-03.png",
-  "brevet/img/brevet-pro2025-polynesie-04.png",
-  "brevet/img/brevet-pro2025-polynesie-05.png",
-  "brevet/img/brevet-pro2025-metropole-01.png",
-  "brevet/img/brevet-pro2025-metropole-02.png",
-  "brevet/img/brevet-pro2025-metropole-03.png",
-  "brevet/img/brevet-pro2025-metropole-04.png",
-  "brevet/img/brevet-pro2025-metropole-05.webp",
-  "brevet/img/brevet-pro2025-metropole-06.png",
-  "brevet/img/brevet-pro2025-metropole-07.png",
-  "brevet/img/brevet-pro2025-metropole-08.png",
-  "brevet/img/dnb2024-metropole-01.png",
-  "brevet/img/dnb2024-metropole-02.png",
-  "brevet/img/dnb2024-metropole-03.png",
-  "brevet/img/dnb2024-metropole-04.png",
-  "brevet/img/dnb2024-metropole-05.png",
-  "brevet/img/dnb2024-metropole-06.png",
-  "brevet/img/dnb2024-metropole-07.png",
-  "brevet/img/dnb2027-ref1-01.png",
-  "brevet/img/dnb2027-ref1-02.png",
-  "brevet/img/dnb2027-ref1-03.png",
-  "brevet/img/dnb2027-ref1-04.png",
-  "brevet/img/dnb2027-ref1-05.png",
-  "brevet/img/dnb2027-ref1-06.png",
-  "brevet/img/dnb2027-ref1-07.png",
-  "brevet/img/dnb2027-ref2-01.png",
-  "brevet/img/dnb2027-ref2-02.png",
-  "brevet/img/dnb2027-ref2-03.png",
-  "brevet/img/dnb2027-ref2-04.png",
-  "brevet/img/dnb2027-ref2-05.png",
-  "brevet/img/dnb2027-ref2-06.png",
-  "brevet/img/dnb2027-ref2-07.png",
-  "3eme_ch21_exerciseur1.html",
-  "3eme_ch21_exerciseur2.html",
-  "3eme_ch21_exerciseur3.html",
-  "3eme_ch22_exerciseur1.html",
-  "3eme_ch22_exerciseur10.html",
-  "3eme_ch22_exerciseur11.html",
-  "3eme_ch22_exerciseur2.html",
-  "3eme_ch22_exerciseur3.html",
-  "3eme_ch22_exerciseur4.html",
-  "3eme_ch22_exerciseur5.html",
-  "3eme_ch22_exerciseur6.html",
-  "3eme_ch22_exerciseur7.html",
-  "3eme_ch22_exerciseur8.html",
-  "3eme_ch22_exerciseur9.html",
-  "3eme_ch2_exercice1.html",
-  "3eme_ch2_exercice2.html",
-  "3eme_ch2_exercice3.html",
-  "3eme_ch2_exerciseur1.html",
-  "3eme_ch2_lecon1.html",
-  "3eme_ch3_exercice1.html",
-  "3eme_ch3_exercice2.html",
-  "3eme_ch3_exerciseur1.html",
-  "3eme_ch3_lecon1.html",
-  "3eme_ch4_exercice1.html",
-  "3eme_ch4_exercice2.html",
-  "3eme_ch4_exercice3.html",
-  "3eme_ch4_exercice4.html",
-  "3eme_ch4_exercice5.html",
-  "3eme_ch4_exerciseur1.html",
-  "3eme_ch4_lecon1.html",
-  "3eme_ch5_exercice1.html",
-  "3eme_ch5_exercice2.html",
-  "3eme_ch5_exercice3.html",
-  "3eme_ch5_exerciseur1.html",
-  "3eme_ch5_exerciseur2.html",
-  "3eme_ch5_exerciseur3.html",
-  "3eme_ch5_exerciseur4.html",
-  "3eme_ch5_lecon1.html",
-  "3eme_ch6_exercice1.html",
-  "3eme_ch6_exercice2.html",
-  "3eme_ch6_exercice3.html",
-  "3eme_ch6_exerciseur1.html",
-  "3eme_ch6_exerciseur2.html",
-  "3eme_ch6_exerciseur3.html",
-  "3eme_ch6_exerciseur4.html",
-  "3eme_ch6_exerciseur5.html",
-  "3eme_ch6_lecon1.html",
-  "3eme_ch7_exercice1.html",
-  "3eme_ch7_exercice2.html",
-  "3eme_ch7_exercice3.html",
-  "3eme_ch7_exercice4.html",
-  "3eme_ch7_exerciseur1.html",
-  "3eme_ch7_exerciseur2.html",
-  "3eme_ch7_exerciseur3.html",
-  "3eme_ch7_exerciseur4.html",
-  "3eme_ch7_exerciseur5.html",
-  "3eme_ch7_lecon1.html",
-  "3eme_ch8_exercice1.html",
-  "3eme_ch8_exercice2.html",
-  "3eme_ch8_exercice3.html",
-  "3eme_ch8_exercice4.html",
-  "3eme_ch8_exerciseur1.html",
-  "3eme_ch8_exerciseur4.html",
-  "3eme_ch8_lecon1.html",
-  "3eme_ch8_lecon2.html",
-  "3eme_ch8_lecon3.html",
-  "3eme_ch9_exercice1.html",
-  "3eme_ch9_exercice2.html",
-  "3eme_ch9_exercice3.html",
-  "3eme_ch9_exercice4.html",
-  "3eme_ch9_exerciseur1.html",
-  "3eme_ch9_lecon1.html",
-  "4eme_ch10_exercice1.html",
-  "4eme_ch10_exercice2.html",
-  "4eme_ch10_exerciseur1.html",
-  "4eme_ch10_lecon1.html",
-  "4eme_ch11_exercice1.html",
-  "4eme_ch11_exerciseur1.html",
-  "4eme_ch11_exerciseur2.html",
-  "4eme_ch11_lecon1.html",
-  "4eme_ch12_exercice1.html",
-  "4eme_ch12_exerciseur1.html",
-  "4eme_ch12_lecon1.html",
-  "4eme_ch13_exercice1.html",
-  "4eme_ch13_exercice2.html",
-  "4eme_ch13_exercice3.html",
-  "4eme_ch13_exercice4.html",
-  "4eme_ch13_exerciseur1.html",
-  "4eme_ch13_lecon1.html",
-  "4eme_ch14_exercice1.html",
-  "4eme_ch14_exercice2.html",
-  "4eme_ch14_exercice3.html",
-  "4eme_ch14_exerciseur1.html",
-  "4eme_ch14_lecon1.html",
-  "4eme_ch15_exercice1.html",
-  "4eme_ch15_exercice2.html",
-  "4eme_ch15_exerciseur1.html",
-  "4eme_ch15_lecon1.html",
-  "4eme_ch16_exercice1.html",
-  "4eme_ch16_exerciseur1.html",
-  "4eme_ch16_lecon1.html",
-  "4eme_ch17_exercice1.html",
-  "4eme_ch17_exercice2.html",
-  "4eme_ch17_exercice3.html",
-  "4eme_ch17_exerciseur1.html",
-  "4eme_ch17_lecon1.html",
-  "4eme_ch18_exercice1.html",
-  "4eme_ch18_exercice2.html",
-  "4eme_ch18_exercice3.html",
-  "4eme_ch18_exercice4.html",
-  "4eme_ch18_exerciseur1.html",
-  "4eme_ch18_lecon1.html",
-  "4eme_ch19_exercice1.html",
-  "4eme_ch19_exercice2.html",
-  "4eme_ch19_exerciseur1.html",
-  "4eme_ch19_lecon1.html",
-  "4eme_ch19_lecon2.html",
-  "4eme_ch1_exerciseur1.html",
-  "4eme_ch1_exerciseur2.html",
-  "4eme_ch20_exercice1.html",
-  "4eme_ch20_exerciseur1.html",
-  "4eme_ch20_lecon1.html",
-  "4eme_ch21_exercice1.html",
-  "4eme_ch21_exercice2.html",
-  "4eme_ch21_exercice3.html",
-  "4eme_ch21_exerciseur1.html",
-  "4eme_ch21_exerciseur2.html",
-  "4eme_ch21_lecon1.html",
-  "4eme_ch22_exercice1.html",
-  "4eme_ch22_exercice2.html",
-  "4eme_ch22_exercice3.html",
-  "4eme_ch22_exercice4.html",
-  "4eme_ch22_exerciseur1.html",
-  "4eme_ch22_exerciseur2.html",
-  "4eme_ch23_exerciseur1.html",
-  "4eme_ch23_exerciseur10.html",
-  "4eme_ch23_exerciseur11.html",
-  "4eme_ch23_exerciseur2.html",
-  "4eme_ch23_exerciseur3.html",
-  "4eme_ch23_exerciseur4.html",
-  "4eme_ch23_exerciseur5.html",
-  "4eme_ch23_exerciseur6.html",
-  "4eme_ch23_exerciseur7.html",
-  "4eme_ch23_exerciseur8.html",
-  "4eme_ch23_exerciseur9.html",
-  "4eme_ch2_exercice1.html",
-  "4eme_ch2_exercice2.html",
-  "4eme_ch2_exercice3.html",
-  "4eme_ch2_exercice4.html",
-  "4eme_ch2_exerciseur1.html",
-  "4eme_ch2_lecon1.html",
-  "4eme_ch3_exercice1.html",
-  "4eme_ch3_exercice2.html",
-  "4eme_ch3_exercice3.html",
-  "4eme_ch3_exerciseur1.html",
-  "4eme_ch3_lecon1.html",
-  "4eme_ch4_exercice1.html",
-  "4eme_ch4_exercice2.html",
-  "4eme_ch4_exerciseur1.html",
-  "4eme_ch4_exerciseur2.html",
-  "4eme_ch4_exerciseur3.html",
-  "4eme_ch4_exerciseur4.html",
-  "4eme_ch4_exerciseur5.html",
-  "4eme_ch4_lecon1.html",
-  "4eme_ch5_exercice1.html",
-  "4eme_ch5_exercice2.html",
-  "4eme_ch5_exercice3.html",
-  "4eme_ch5_exerciseur1.html",
-  "4eme_ch5_exerciseur2.html",
-  "4eme_ch5_exerciseur3.html",
-  "4eme_ch5_exerciseur4.html",
-  "4eme_ch5_lecon1.html",
-  "4eme_ch6_exercice1.html",
-  "4eme_ch6_exercice2.html",
-  "4eme_ch6_exercice3.html",
-  "4eme_ch6_exerciseur1.html",
-  "4eme_ch6_lecon1.html",
-  "4eme_ch6_lecon2.html",
-  "4eme_ch7_exercice1.html",
-  "4eme_ch7_exercice2.html",
-  "4eme_ch7_exercice3.html",
-  "4eme_ch7_exercice4.html",
-  "4eme_ch7_exerciseur1.html",
-  "4eme_ch7_lecon1.html",
-  "4eme_ch8_exercice1.html",
-  "4eme_ch8_exercice2.html",
-  "4eme_ch8_exercice3.html",
-  "4eme_ch8_exerciseur1.html",
-  "4eme_ch8_lecon1.html",
-  "4eme_ch9_exercice1.html",
-  "4eme_ch9_exercice2.html",
-  "4eme_ch9_exercice3.html",
-  "4eme_ch9_exerciseur1.html",
-  "4eme_ch9_lecon1.html",
-  "5eme_ch10_exercice1.html",
-  "5eme_ch10_exercice2.html",
-  "5eme_ch10_exercice3.html",
-  "5eme_ch10_exercice4.html",
-  "5eme_ch10_exercice5.html",
-  "5eme_ch10_exerciseur1.html",
-  "5eme_ch10_exerciseur2.html",
-  "5eme_ch10_exerciseur3.html",
-  "5eme_ch10_lecon1.html",
-  "5eme_ch10_lecon2.html",
-  "5eme_ch11_exercice1.html",
-  "5eme_ch11_exercice2.html",
-  "5eme_ch11_exerciseur1.html",
-  "5eme_ch11_exerciseur2.html",
-  "5eme_ch11_exerciseur3.html",
-  "5eme_ch11_exerciseur4.html",
-  "5eme_ch11_lecon1.html",
-  "5eme_ch12_exercice1.html",
-  "5eme_ch12_lecon1.html",
-  "5eme_ch13_exercice1.html",
-  "5eme_ch13_exercice2.html",
-  "5eme_ch13_exercice3.html",
-  "5eme_ch13_exercice4.html",
-  "5eme_ch13_exerciseur1.html",
-  "5eme_ch13_lecon1.html",
-  "5eme_ch14_exercice1.html",
-  "5eme_ch14_exercice2.html",
-  "5eme_ch14_exercice3.html",
-  "5eme_ch14_exerciseur1.html",
-  "5eme_ch14_lecon1.html",
-  "5eme_ch15_exercice1.html",
-  "5eme_ch15_exerciseur1.html",
-  "5eme_ch15_lecon1.html",
-  "5eme_ch16_exercice1.html",
-  "5eme_ch16_exerciseur1.html",
-  "5eme_ch16_lecon1.html",
-  "5eme_ch17_exercice1.html",
-  "5eme_ch17_exerciseur1.html",
-  "5eme_ch17_lecon1.html",
-  "5eme_ch18_exercice1.html",
-  "5eme_ch18_exerciseur1.html",
-  "5eme_ch18_lecon1.html",
-  "5eme_ch19_exercice1.html",
-  "5eme_ch19_exercice2.html",
-  "5eme_ch19_exerciseur1.html",
-  "5eme_ch19_lecon1.html",
-  "5eme_ch1_exerciseur1.html",
-  "5eme_ch1_exerciseur2.html",
-  "5eme_ch20_exercice1.html",
-  "5eme_ch20_exercice2.html",
-  "5eme_ch20_exercice3.html",
-  "5eme_ch20_exerciseur1.html",
-  "5eme_ch20_exerciseur2.html",
-  "5eme_ch21_exerciseur1.html",
-  "5eme_ch21_exerciseur10.html",
-  "5eme_ch21_exerciseur11.html",
-  "5eme_ch21_exerciseur2.html",
-  "5eme_ch21_exerciseur3.html",
-  "5eme_ch21_exerciseur4.html",
-  "5eme_ch21_exerciseur5.html",
-  "5eme_ch21_exerciseur6.html",
-  "5eme_ch21_exerciseur7.html",
-  "5eme_ch21_exerciseur8.html",
-  "5eme_ch21_exerciseur9.html",
-  "5eme_ch2_exerciseur1.html",
-  "5eme_ch2_exerciseur2.html",
-  "5eme_ch3_exercice1.html",
-  "5eme_ch3_exercice2.html",
-  "5eme_ch3_exercice3.html",
-  "5eme_ch3_exerciseur1.html",
-  "5eme_ch3_lecon1.html",
-  "5eme_ch4_exercice1.html",
-  "5eme_ch4_exerciseur1.html",
-  "5eme_ch4_lecon1.html",
-  "5eme_ch5_exercice1.html",
-  "5eme_ch5_exercice2.html",
-  "5eme_ch5_exercice3.html",
-  "5eme_ch5_exerciseur1.html",
-  "5eme_ch5_exerciseur2.html",
-  "5eme_ch5_exerciseur3.html",
-  "5eme_ch5_exerciseur4.html",
-  "5eme_ch5_lecon1.html",
-  "5eme_ch6_exercice1.html",
-  "5eme_ch6_exercice2.html",
-  "5eme_ch6_exerciseur1.html",
-  "5eme_ch6_lecon1.html",
-  "5eme_ch7_exercice1.html",
-  "5eme_ch7_exercice2.html",
-  "5eme_ch7_lecon1.html",
-  "5eme_ch8_exercice1.html",
-  "5eme_ch8_exercice2.html",
-  "5eme_ch8_exercice3.html",
-  "5eme_ch8_exerciseur1.html",
-  "5eme_ch8_exerciseur2.html",
-  "5eme_ch8_lecon1.html",
-  "5eme_ch9_exercice1.html",
-  "5eme_ch9_exercice2.html",
-  "5eme_ch9_exerciseur1.html",
-  "5eme_ch9_exerciseur2.html",
-  "5eme_ch9_exerciseur3.html",
-  "5eme_ch9_exerciseur4.html",
-  "5eme_ch9_lecon1.html",
-  "ateliers_geometrie.html",
-  "quete_geometrie.html",
-  "atelier_symetrie_axiale.html",
-  "atelier_symetrie_centrale.html",
-  "atelier_translation.html",
-  "atelier_rotation.html",
-  "atelier_homothetie.html",
-  "atelier_triangles.html",
-  "atelier-geo.css",
-  "atelier-geo.js",
-  "margot.webp",
-  "data.js",
-  "imprimer.js",
-  "indices.js",
-  "sauvegarde.js",
-  "curseur.js",
-  "corrections.js",
-  "retravailler.html"
+  "mathjax/es5/output/chtml/fonts/woff-v2/MathJax_Zero.woff"
 ];
 
 // Google Fonts.
@@ -558,26 +108,33 @@ function isNetworkFirst(url) {
   return url.endsWith('.html') || url.endsWith('.js') || url.endsWith('.css');
 }
 
-// Installation : mise en cache initiale
+// Installation : l'essentiel est remis à jour ; les polices des formules ne
+// sont téléchargées que si elles manquent.
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return Promise.allSettled(
-        URLS_TO_CACHE.map(url =>
-          cache.add(url).catch(err => console.warn('Cache miss:', url, err))
-        )
-      );
-    })
-  );
+  event.waitUntil(Promise.all([
+    caches.open(CACHE_NAME).then(cache => Promise.allSettled(
+      URLS_TO_CACHE.map(url =>
+        cache.add(url).catch(err => console.warn('Cache miss:', url, err))
+      )
+    )),
+    caches.open(CACHE_POLICES).then(cache => Promise.allSettled(
+      POLICES_FORMULES.map(url =>
+        cache.match(url).then(dejaLa => dejaLa || cache.add(url))
+          .catch(err => console.warn('Cache miss:', url, err))
+      )
+    ))
+  ]));
   self.skipWaiting();
 });
 
-// Activation : suppression automatique des anciens caches
+// Activation : on supprime les anciennes versions de l'essentiel,
+// mais on garde les polices et les pages déjà ouvertes.
 self.addEventListener('activate', event => {
+  const aGarder = [CACHE_NAME, CACHE_POLICES, CACHE_PAGES];
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(k => k !== CACHE_NAME && k !== CACHE_POLICES).map(k => {
+        keys.filter(k => !aGarder.includes(k)).map(k => {
           console.log('Suppression ancien cache :', k);
           return caches.delete(k);
         })
@@ -587,12 +144,24 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Fetch : Network First pour .html, .js et .css, Cache First pour le reste
+function garder(request, response) {
+  if (response && response.status === 200 && response.type === 'basic') {
+    const clone = response.clone();
+    caches.open(CACHE_PAGES).then(cache => cache.put(request, clone));
+  }
+  return response;
+}
+
+// Fetch : Network First pour .html, .js et .css ; Cache First pour les
+// polices ; pour les images et le reste, réponse immédiate depuis le cache
+// puis mise à jour discrète en arrière-plan (une image remplacée sur le site
+// finit donc toujours par être mise à jour).
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
   // Polices Google Fonts : gardées pour que le texte garde sa police hors ligne.
-  if (event.request.method === 'GET' && (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com')) {
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(policeGoogle(event.request, url));
     return;
   }
@@ -601,30 +170,32 @@ self.addEventListener('fetch', event => {
     // Network First : réseau en priorité, cache en fallback
     event.respondWith(
       fetch(event.request)
-        .then(response => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        })
+        .then(response => garder(event.request, response))
         .catch(() =>
           caches.match(event.request, { ignoreSearch: true })
             .then(cached => cached || caches.match('./index.html'))
         )
     );
+  } else if (/\.woff2?$/.test(url.pathname)) {
+    // Polices locales : leur contenu ne change jamais.
+    event.respondWith(
+      caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
+        if (response && response.ok && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_POLICES).then(cache => cache.put(event.request, clone));
+        }
+        return response;
+      }))
+    );
   } else {
-    // Cache First : cache en priorité, réseau en fallback
     event.respondWith(
       caches.match(event.request).then(cached => {
-        if (cached) return cached;
-        return fetch(event.request).then(response => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        });
+        const reseau = fetch(event.request).then(response => garder(event.request, response));
+        if (cached) {
+          event.waitUntil(reseau.catch(() => {}));
+          return cached;
+        }
+        return reseau;
       }).catch(() => caches.match('./index.html'))
     );
   }

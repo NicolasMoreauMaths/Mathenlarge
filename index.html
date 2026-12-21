@@ -2875,6 +2875,11 @@
             .jeu-card-desc { font-size: 0.78rem; }
             .barre-mobile-margot { padding: 6px 10px; }
         }
+        /* Écrans tactiles : champs à 16 px minimum, sinon Safari (iPhone, iPad)
+           zoome sur la page dès qu'on touche le champ. */
+        @media (pointer: coarse) {
+            #searchInput, #margotInput, #bugChapitre, #bugTypeOther, #bugDesc { font-size: 16px; }
+        }
     </style>
 </head>
 <body>
@@ -6782,30 +6787,11 @@ ${clone.outerHTML}
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('./sw.js')
-                .then(reg => {
-                    // Détection d'une nouvelle version du SW
-                    reg.addEventListener('updatefound', () => {
-                        const newWorker = reg.installing;
-                        if (!newWorker) return;
-                        newWorker.addEventListener('statechange', () => {
-                            if (newWorker.state === 'activated' &&
-                                navigator.serviceWorker.controller) {
-                                // Nouveau SW activé : on recharge la page
-                                window.location.reload();
-                            }
-                        });
-                    });
-                })
                 .catch(err => console.warn('SW non enregistré :', err));
-
-            // Rechargement si le SW contrôleur change (ex. après skipWaiting)
-            let refreshing = false;
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (!refreshing) {
-                    refreshing = true;
-                    window.location.reload();
-                }
-            });
+            // Pas de rechargement automatique quand une nouvelle version
+            // s'installe : les pages viennent du réseau en priorité, elles sont
+            // donc déjà à jour, et un rechargement ferait perdre ce que l'élève
+            // est en train d'écrire (question à Margot, recherche…).
         });
     }
     </script>
