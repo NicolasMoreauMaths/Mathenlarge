@@ -114,7 +114,8 @@ def finish(fn, extra_html=''):
     # contrôles de conformité
     src = orig_src(fn)
     for pat in [r'<title>.*?</title>', r'<!-- seo-auto:start -->.*?<!-- seo-auto:end -->']:
-        assert re.search(pat, src, re.S).group(0) in h
+        m = re.search(pat, src, re.S)
+        assert m is None or m.group(0) in h
     assert h.count('🏠 Menu') == 1
     assert 'cdn' not in h.lower().replace('fonts.googleapis', '').replace('fonts.gstatic', '')
     return h

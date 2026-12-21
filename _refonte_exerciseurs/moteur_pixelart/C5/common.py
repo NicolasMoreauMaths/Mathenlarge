@@ -49,7 +49,8 @@ def corr_lines(lines):
 def head_parts(fname):
     src = open(os.path.join(C3, 'orig', fname), encoding='utf8').read()
     title = re.search(r'<title>.*?</title>', src, re.S).group(0)
-    seo = re.search(r'<!-- seo-auto:start -->.*?<!-- seo-auto:end -->', src, re.S).group(0)
+    m = re.search(r'<!-- seo-auto:start -->.*?<!-- seo-auto:end -->', src, re.S)
+    seo = m.group(0) if m else ''   # C5 : 4eme_ch10_exerciseur2 n'avait pas de bloc seo-auto
     return title, seo
 
 THEME_JS = """<script>
