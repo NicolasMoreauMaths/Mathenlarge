@@ -9,9 +9,7 @@
 <meta name="description" content="Retrouve les questions que tu as marquées « À revoir » sur les fiches d'exercices de Mathenlarge.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="polices/google/crimson-pro_dm-sans-3ac803a6.css" rel="stylesheet">
 <link rel="stylesheet" href="katex/katex.min.css">
 <script defer src="katex/katex.min.js"></script>
 <script defer src="katex/contrib/auto-render.min.js"></script>
@@ -26,12 +24,21 @@
   h1{font-family:'Crimson Pro',serif;font-size:2.3rem;line-height:1.1;color:var(--violet-f)}
   header p{color:var(--doux);margin-top:.45rem}
   .resume{margin:1.2rem 0 .4rem;font-weight:700;color:var(--orange-f)}
-  .niveau{font-family:'Crimson Pro',serif;font-size:1.5rem;color:var(--violet-f);margin:1.6rem 0 .6rem .3rem}
+  .partie{font-family:'Crimson Pro',serif;font-size:1.7rem;color:var(--orange-f);margin:1.4rem 0 0 .3rem}
+  .plus-tard{margin-top:1.8rem}
+  .plus-tard summary{cursor:pointer;font-family:'Crimson Pro',serif;font-size:1.4rem;color:var(--doux);padding:.5rem .3rem;border-radius:10px}
+  .plus-tard summary:focus-visible{outline:3px solid var(--violet)}
+  .expl{color:var(--doux);font-size:.9rem;margin:.2rem .3rem .4rem}
+  .fiche.tard{border-left-color:#c4b5fd;box-shadow:none}
+  .fiche.tard .refaire{background:#ede9fe;color:var(--violet-f)}
+  .quand{display:block;font-size:.78rem;color:var(--orange-f);font-weight:600}
+  .etapes{letter-spacing:.15em}
+  .niveau{font-family:'Crimson Pro',serif;font-size:1.25rem;color:var(--violet-f);margin:1.6rem 0 .6rem .3rem}
   .fiche{background:#fff;border-radius:18px;padding:1.2rem 1.4rem;margin:.8rem 0;box-shadow:0 6px 24px rgba(124,58,237,.08);border:2px solid #ede9fe;border-left:6px solid var(--orange)}
-  .fiche h3{font-size:1.05rem;font-weight:700;display:flex;justify-content:space-between;gap:1rem;align-items:baseline;flex-wrap:wrap}
-  .fiche h3 a{color:var(--texte);text-decoration:none}
-  .fiche h3 a:hover{color:var(--violet)}
-  .fiche h3 small{font-weight:600;color:var(--orange-f);font-size:.85rem;white-space:nowrap}
+  .fiche h4{font-size:1.05rem;font-weight:700;display:flex;justify-content:space-between;gap:1rem;align-items:baseline;flex-wrap:wrap}
+  .fiche h4 a{color:var(--texte);text-decoration:none}
+  .fiche h4 a:hover{color:var(--violet)}
+  .fiche h4 small{font-weight:600;color:var(--orange-f);font-size:.85rem;white-space:nowrap}
   .fiche ul{list-style:none;margin-top:.7rem}
   .fiche li{display:grid;grid-template-columns:auto 1fr auto auto;gap:.4rem .8rem;align-items:center;padding:.6rem 0;border-top:1px dashed #fde68a}
   .fiche li:first-child{border-top:none}
@@ -68,7 +75,7 @@
     <img src="margot.webp" alt="Margot">
     <div>
       <h1>↻ Retravailler</h1>
-      <p>Ici, tu retrouves les questions que tu as marquées « À revoir » dans les fiches d'exercices.</p>
+      <p>Ici, tu retrouves les questions que tu as marquées « À revoir » dans les fiches d'exercices. Je te les repropose au bon moment pour que tu les retiennes.</p>
     </div>
   </header>
 
@@ -78,9 +85,10 @@
   <div class="comment">
     <strong>Comment ça marche ?</strong>
     <ol>
-      <li>Clique sur « Refaire » : la fiche s'ouvre directement sur la question.</li>
-      <li>Refais-la dans ton cahier <strong>sans regarder la correction</strong>.</li>
-      <li>Ouvre la correction et compare. Si c'est bon, clique « J'ai réussi » : la question disparaît d'ici.</li>
+      <li>Une question marquée « À revoir » revient ici <strong>2 jours plus tard</strong> : c'est en laissant passer un peu de temps qu'on retient vraiment.</li>
+      <li>Clique sur « Refaire » : la fiche s'ouvre directement sur la question. Refais-la dans ton cahier <strong>sans regarder la correction</strong>.</li>
+      <li>Ouvre la correction et compare. Si c'est bon, clique « J'ai réussi » : elle reviendra <strong>7 jours</strong> plus tard, puis <strong>21 jours</strong> plus tard.</li>
+      <li>Réussie trois fois (●●●) : elle est acquise et disparaît d'ici. Ratée ? Clique « À revoir », on repart de 2 jours.</li>
       <li>Toujours pas clair ? Demande à ton prof, c'est fait pour ça.</li>
     </ol>
     <button type="button" class="effacer" id="effacer" hidden>Tout effacer de cette page</button>
@@ -97,39 +105,67 @@
   function ecrire(d) { try { localStorage.setItem(CLE, JSON.stringify(d)); } catch (e) {} }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  /* Révision espacée (voir corrections.js) : chaque question a une date « du ».
+     Sans date (questions marquées avant cette nouveauté) : à refaire tout de suite. */
+  var JOUR = 86400000;
+  function estDue(q) { return !q.du || Date.now() >= q.du; }
+  function dansCombien(q) {
+    var m = new Date(); m.setHours(0, 0, 0, 0);
+    var j = Math.max(1, Math.round((q.du - m.getTime()) / JOUR));
+    return j === 1 ? 'demain' : 'dans ' + j + ' jours';
+  }
+  /* ●○○ : nombre de révisions déjà réussies sur les trois demandées */
+  function etapes(q) {
+    var e = q.e || 0;
+    return '<span class="etapes" title="' + e + ' révision' + (e > 1 ? 's' : '') + ' réussie' + (e > 1 ? 's' : '') + ' sur 3" aria-label="' + e + ' révision' + (e > 1 ? 's' : '') + ' réussie' + (e > 1 ? 's' : '') + ' sur 3">' +
+      '●●●'.slice(0, e) + '○○○'.slice(0, 3 - e) + '</span>';
+  }
+
+  function listeHtml(d, garder, plusTard) {
+    var parNiv = {}, h = '';
+    Object.keys(d).forEach(function (p) {
+      var f = d[p];
+      if (Object.keys(f.q || {}).some(function (k) { return garder(f.q[k]); })) (parNiv[f.niveau || ''] = parNiv[f.niveau || ''] || []).push(p);
+    });
+    ORDRE.forEach(function (niv) {
+      var ps = parNiv[niv]; if (!ps) return;
+      ps.sort(function (a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
+      h += '<h3 class="niveau">' + NOMS[niv] + '</h3>';
+      ps.forEach(function (p) {
+        var f = d[p], cles = Object.keys(f.q).filter(function (k) { return garder(f.q[k]); }).sort(function (a, b) {
+          var x = f.q[a], y = f.q[b]; return x.ex - y.ex || String(x.n).localeCompare(String(y.n), 'fr', { numeric: true }); });
+        h += '<section class="fiche' + (plusTard ? ' tard' : '') + '"><h4><a href="' + esc(p) + '">' + esc(f.titre || p) + '</a><small>' + cles.length + (plusTard ? ' programmée' + (cles.length > 1 ? 's' : '') : ' à refaire') + '</small></h4><ul>' +
+          cles.map(function (k) {
+            var q = f.q[k];
+            return '<li><span class="tag">' + nomQ(q) + '</span><span class="txt">' + esc(q.texte) + '<span class="quand">' + etapes(q) + (plusTard ? ' · à refaire ' + dansCombien(q) : '') + '</span></span>' +
+              '<a class="refaire" href="' + esc(p) + '#cq-' + esc(k) + '">' + (plusTard ? 'Revoir' : 'Refaire →') + '</a>' +
+              '<button type="button" class="retirer" data-p="' + esc(p) + '" data-k="' + esc(k) + '" title="Retirer de la liste" aria-label="Retirer ' + esc(nomQ(q)) + ' de la liste">✕</button></li>';
+          }).join('') + '</ul></section>';
+      });
+    });
+    return h;
+  }
+
   function affiche() {
-    var d = lire(), pages = Object.keys(d), total = 0;
-    var parNiv = {};
-    pages.forEach(function (p) {
-      var f = d[p], n = Object.keys(f.q || {}).length; if (!n) return;
-      total += n; (parNiv[f.niveau || ''] = parNiv[f.niveau || ''] || []).push(p);
+    var d = lire(), dues = 0, tard = 0;
+    Object.keys(d).forEach(function (p) {
+      var q = (d[p] && d[p].q) || {};
+      Object.keys(q).forEach(function (k) { if (estDue(q[k])) dues++; else tard++; });
     });
     var L = document.getElementById('liste'), R = document.getElementById('resume');
-    document.getElementById('effacer').hidden = !total;
-    if (!total) {
+    document.getElementById('effacer').hidden = !(dues + tard);
+    if (!(dues + tard)) {
       R.hidden = true;
       L.innerHTML = '<div class="vide"><b>Rien à retravailler pour l\'instant 🎉</b><p>Quand tu marques une question « À revoir » dans une fiche, elle apparaît ici.</p></div>';
       return;
     }
     R.hidden = false;
-    R.textContent = total + ' question' + (total > 1 ? 's' : '') + ' à retravailler';
+    R.textContent = dues ? dues + ' question' + (dues > 1 ? 's' : '') + ' à refaire aujourd\'hui' : 'Rien à refaire aujourd\'hui 🎉';
     var h = '';
-    ORDRE.forEach(function (niv) {
-      var ps = parNiv[niv]; if (!ps) return;
-      ps.sort(function (a, b) { return a.localeCompare(b, 'fr', { numeric: true }); });
-      h += '<h2 class="niveau">' + NOMS[niv] + '</h2>';
-      ps.forEach(function (p) {
-        var f = d[p], cles = Object.keys(f.q).sort(function (a, b) {
-          var x = f.q[a], y = f.q[b]; return x.ex - y.ex || String(x.n).localeCompare(String(y.n), 'fr', { numeric: true }); });
-        h += '<section class="fiche"><h3><a href="' + esc(p) + '">' + esc(f.titre || p) + '</a><small>' + cles.length + ' à revoir</small></h3><ul>' +
-          cles.map(function (k) {
-            var q = f.q[k];
-            return '<li><span class="tag">' + nomQ(q) + '</span><span class="txt">' + esc(q.texte) + '</span>' +
-              '<a class="refaire" href="' + esc(p) + '#cq-' + esc(k) + '">Refaire →</a>' +
-              '<button type="button" class="retirer" data-p="' + esc(p) + '" data-k="' + esc(k) + '" title="Retirer de la liste" aria-label="Retirer ' + esc(nomQ(q)) + ' de la liste">✕</button></li>';
-          }).join('') + '</ul></section>';
-      });
-    });
+    if (dues) h += '<h2 class="partie">À refaire aujourd\'hui</h2>' + listeHtml(d, estDue, false);
+    if (tard) h += '<details class="plus-tard"' + (dues ? '' : ' open') + '><summary>Programmées pour plus tard (' + tard + ')</summary>' +
+      '<p class="expl">Elles reviendront toutes seules dans « À refaire aujourd\'hui » le moment venu. Tu peux quand même les revoir avant.</p>' +
+      listeHtml(d, function (q) { return !estDue(q); }, true) + '</details>';
     L.innerHTML = h;
     maths();
   }

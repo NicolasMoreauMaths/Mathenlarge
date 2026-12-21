@@ -9,7 +9,8 @@
    • En bas de la correction : « Compare avec ton cahier :
      J'ai réussi / À revoir ». Les deux referment la correction.
      « À revoir » affiche « Pas clair ? Demande à ton prof » et ajoute
-     la question à la page « Retravailler » (retravailler.html).
+     la question à la page « Retravailler » (retravailler.html), qui la
+     repropose à 2, 7 puis 21 jours (révision espacée, voir memoriser).
    • En fin de fiche : un bilan (réussies / à revoir / restantes) avec
      des liens vers les questions à revoir.
 
@@ -45,17 +46,56 @@
     var niv = m ? { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2nde', '1ere': '1re', 'term': 'Tle' }[m[1].toLowerCase()] : '';
     return { titre: t, niveau: niv };
   }
+  /* Révision espacée : une question « À revoir » est reproposée après 2 jours ;
+     réussie ce jour-là (ou après), elle revient 7 jours plus tard, puis 21 jours
+     plus tard ; à la troisième réussite elle est acquise et quitte la liste.
+     « À revoir » à n'importe quel moment : on repart de 2 jours.
+     Chaque question garde : e = nombre de révisions réussies, du = date de la prochaine. */
+  var DELAIS = [2, 7, 21], JOUR = 86400000;
+  function dans(jours) { var m = new Date(); m.setHours(0, 0, 0, 0); return m.getTime() + jours * JOUR; }
+  function estDue(x) { return !x.du || Date.now() >= x.du; }
   function memoriser(q, etat) {
     var d = lire(), p = d[PAGE];
     if (etat === 'revoir') {
       if (!p) p = d[PAGE] = { q: {} };
       var ip = infosPage(); p.titre = ip.titre; p.niveau = ip.niveau; p.maj = Date.now();
-      p.q[q.cle] = { ex: q.info.ex, n: q.info.n, texte: q.info.texte, t: Date.now() };
+      p.q[q.cle] = { ex: q.info.ex, n: q.info.n, texte: q.info.texte, t: Date.now(), e: 0, du: dans(DELAIS[0]) };
+      ecrire(d);
+      annonce('↻ Je te la reproposerai dans ' + DELAIS[0] + ' jours, sur la page « Retravailler ».');
     } else if (p && p.q[q.cle]) {
-      delete p.q[q.cle];
+      var x = p.q[q.cle];
+      if (etat !== 'ok') {                      /* état effacé : la question sort de la liste */
+        delete p.q[q.cle];
+      } else if (!estDue(x)) {                  /* réussie trop tôt : la date prévue ne change pas */
+        var reste = Math.max(1, Math.round((x.du - dans(0)) / JOUR));
+        annonce('👍 Bien ! Pour être sûr, je te la repropose dans ' + reste + ' jour' + (reste > 1 ? 's' : '') + '.');
+        return;
+      } else {
+        var e = (x.e || 0) + 1;
+        if (e >= DELAIS.length) {
+          delete p.q[q.cle];
+          annonce('🎉 Réussie trois fois à plusieurs jours d\'écart : cette question est acquise !');
+        } else {
+          x.e = e; x.du = dans(DELAIS[e]); x.ok = Date.now();
+          annonce('✓ Bravo ! Je te la repropose dans ' + DELAIS[e] + ' jours pour vérifier que c\'est solide.');
+        }
+      }
       if (!Object.keys(p.q).length) delete d[PAGE];
+      ecrire(d);
     }
-    ecrire(d);
+  }
+  /* Petit message en bas de l'écran (révision espacée) */
+  function annonce(texte) {
+    var a = document.getElementById('cq-annonce');
+    if (!a) {
+      a = document.createElement('div'); a.id = 'cq-annonce'; a.setAttribute('role', 'status');
+      a.style.cssText = 'position:fixed;left:50%;bottom:5.2rem;transform:translateX(-50%);z-index:2147483000;max-width:min(92vw,30rem);' +
+        'background:#1e1b4b;color:#fff;font:600 .92rem/1.4 "DM Sans",system-ui,sans-serif;padding:.75rem 1.1rem;border-radius:14px;' +
+        'box-shadow:0 10px 30px rgba(30,27,75,.35);text-align:center;transition:opacity .3s;opacity:0;pointer-events:none';
+      document.body.appendChild(a);
+    }
+    a.textContent = texte; a.style.opacity = '1';
+    clearTimeout(annonce.t); annonce.t = setTimeout(function () { a.style.opacity = '0'; }, 5000);
   }
 
   /* ---------- Styles ---------- */
@@ -419,7 +459,16 @@
     inner.appendChild(box); panel.appendChild(inner);
     q.panel = panel; q.box = box;
     Array.prototype.forEach.call(box.querySelectorAll('.cq-bilan button'), function (x) {
-      x.addEventListener('click', function (e) { poseEtat(q, x.dataset.e, e.isTrusted ? 'clic' : 'rejeu'); });
+      x.addEventListener('click', function (e) {
+        var etat = x.dataset.e;
+        /* Rejeu de sauvegarde.js : un ancien « J'ai réussi » ne doit pas masquer une question
+           qui est de nouveau à refaire (révision espacée). */
+        if (!e.isTrusted && etat === 'ok') {
+          var m = (lire()[PAGE] || { q: {} }).q[q.cle];
+          if (m && (!m.e || estDue(m))) etat = 'revoir';
+        }
+        poseEtat(q, etat, e.isTrusted ? 'clic' : 'rejeu');
+      });
     });
     return panel;
   }
@@ -485,7 +534,8 @@
     if (!toutes.length) return;
     construitFin();
     var d = lire()[PAGE];                       // états gardés pour la page « Retravailler »
-    if (d) toutes.forEach(function (q) { if (d.q[q.cle]) poseEtat(q, 'revoir', false, true); });
+    /* une question déjà réussie et pas encore à réviser n'est plus affichée « À revoir » */
+    if (d) toutes.forEach(function (q) { var x = d.q[q.cle]; if (x && (!x.e || estDue(x))) poseEtat(q, 'revoir', false, true); });
     majFin();
     cible();
     window.addEventListener('hashchange', cible);

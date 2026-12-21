@@ -17,6 +17,22 @@
  * une modification de la page (correction ouverte, exercice généré…).
  */
 /* Exerciseurs : écriture mathématique dans les champs de saisie (voir saisie-maths.js) */
+/* Scripts communs à toutes les pages, chargés d'ici pour ne pas avoir à modifier chaque page :
+   - confort.js : réglages de confort de lecture choisis sur l'accueil (police, taille, espacement…) ;
+   - navigation-fiches.js : bloc « Et maintenant ? » en bas des fiches (activité suivante, retour au chapitre) ;
+   - traduction.js : pour les élèves allophones, bouton « 🌍 → ma langue » sur les leçons et les fiches. */
+(function () {
+  try {
+    var moi = document.currentScript && document.currentScript.src;
+    if (!moi) return;
+    ['confort.js', 'navigation-fiches.js', 'traduction.js'].forEach(function (nom) {
+      var s = document.createElement('script');
+      s.src = moi.replace(/largeur-mobile\.js(\?.*)?$/, nom);
+      (document.head || document.documentElement).appendChild(s);
+    });
+  } catch (e) {}
+})();
+
 (function () {
   try {
     if (window.__melSaisieMaths || !/exerciseur/i.test(location.pathname)) return;

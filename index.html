@@ -3,6 +3,7 @@
 <head>
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
+<script src="confort.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Mathenlarge — Ressources gratuites de maths pour le collège : leçons, exercices et exerciseurs interactifs de la 6ème à la 3ème.">
@@ -16,9 +17,7 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <title>Mathenlarge | Ton Atelier de Maths</title>
     <script>try{var d=localStorage.getItem('mathenlarge_deco');if(d)document.documentElement.setAttribute('data-deco',d);}catch(e){}</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+    <link href="polices/google/nunito_fredoka-one-f0cdeaf2.css" rel="stylesheet">
     <!-- Données externalisées — premier script, sans defer ni async -->
     <script src="data.js"></script>
     <!-- KaTeX — rendu des formules mathématiques -->
@@ -264,7 +263,7 @@
             z-index: 300;
             box-shadow: 0 20px 40px rgba(0,0,0,0.4);
         }
-        .search-results.open { max-height: 320px; opacity: 1; overflow-y: auto; }
+        .search-results.open { max-height: min(420px, 60vh); opacity: 1; overflow-y: auto; }
 
         .search-result-item {
             padding: 11px 16px;
@@ -286,6 +285,14 @@
         .result-level.l3 { background: rgba(92,186,125,0.2); color: #8fdaac; }
         .result-level.l2nde { background: rgba(194,68,122,0.2); color: #e58cb1; }
         .result-level.l1erestc { background: rgba(31,156,140,0.2); color: #6fd6c4; }
+
+        .search-group-title {
+            padding: 8px 16px 4px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em;
+            text-transform: uppercase; color: rgba(255,255,255,0.45);
+        }
+        .search-result-activite .result-chap { font-weight: 600; font-size: 0.84rem; }
+        .result-ou { font-size: 0.72rem; color: rgba(255,255,255,0.55); }
+        .sub-item.sub-item-trouve { background: rgba(124,92,191,0.14); border-radius: 10px; box-shadow: 0 0 0 2px var(--primary); }
 
         .search-no-result {
             padding: 16px; text-align: center;
@@ -350,6 +357,21 @@
             margin-bottom: 16px;
             flex-shrink: 0;
         }
+        .range-parametres { display: none !important; }   /* rangés dans « Paramètres » */
+        .filter-wrap[hidden] { display: none; }
+        .filtre-ouvrir {
+            display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px;
+            padding: 9px 12px; margin-bottom: 10px; flex-shrink: 0;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+            color: rgba(255,255,255,0.75); font-family: inherit; font-size: 0.82rem; text-align: left; cursor: pointer;
+        }
+        .filtre-ouvrir:hover { background: rgba(255,255,255,0.09); }
+        .filtre-ouvrir:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+        .filtre-ouvrir-txt { flex: 1; }
+        .filtre-ouvrir strong { color: #fff; }
+        .filtre-ouvrir-fleche { transition: transform 0.2s; }
+        .filtre-ouvrir[aria-expanded="true"] .filtre-ouvrir-fleche { transform: rotate(180deg); }
+        .filtre-ouvrir.filtre-en-place { background: rgba(124,92,191,0.35); border-color: var(--primary-light); }
         .filter-btn {
             flex: 1 1 calc(50% - 3px);
             min-width: 0;
@@ -2923,7 +2945,7 @@
             <span class="nav-logo-sub">Ton atelier de maths</span>
         </div>
 
-        <button class="theme-toggle" id="themeToggle" aria-label="Changer de thème" title="Mode sombre / clair">🌙</button>
+        <button class="theme-toggle range-parametres" id="themeToggle" aria-label="Changer de thème" title="Mode sombre / clair">🌙</button>
 
 
         <!-- XP WIDGET -->
@@ -2962,8 +2984,13 @@
         </div>
 
         <div class="nav-divider"></div>
-        <div class="nav-label">Filtrer les chapitres</div>
-        <div class="filter-wrap" id="filterWrap" role="group" aria-label="Filtrer par progression">
+        <!-- Filtres repliés : le bouton dit toujours quel filtre est en place -->
+        <button class="filtre-ouvrir" id="filtreOuvrir" type="button" aria-expanded="false" aria-controls="filterWrap">
+            <span aria-hidden="true">📚</span>
+            <span class="filtre-ouvrir-txt">Afficher : <strong id="filtreActuel">tous les chapitres</strong></span>
+            <span class="filtre-ouvrir-fleche" aria-hidden="true">▾</span>
+        </button>
+        <div class="filter-wrap" id="filterWrap" role="group" aria-label="Choisir les chapitres à afficher selon ma progression" hidden>
             <button class="filter-btn active" data-filter="all">📚 Tous</button>
             <button class="filter-btn" data-filter="completed">✅ Complétés</button>
             <button class="filter-btn" data-filter="partial">📖 En cours</button>
@@ -3030,7 +3057,7 @@
             </span>
             <span class="badges-btn-count" id="badgesBtnCount">0</span>
         </button>
-        <button class="badges-btn" id="decoBtn" aria-label="Choisir ma déco">
+        <button class="badges-btn range-parametres" id="decoBtn" aria-label="Choisir ma déco">
             <span class="deco-btn-preview" id="decoBtnPreview" aria-hidden="true">&#x2728;</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Ma d&eacute;co</strong>
@@ -3038,11 +3065,19 @@
             </span>
         </button>
 
+        <button class="badges-btn" id="confortBtn" type="button" aria-label="Paramètres : déco, mode sombre, confort de lecture, changer d'appareil, nouveautés" onclick="window.MelConfort && MelConfort.ouvrir()">
+            <span style="font-size:1.3rem" aria-hidden="true">⚙️</span>
+            <span>
+                <strong style="display:block;font-size:0.88rem">Paramètres</strong>
+                <span style="font-size:0.72rem;opacity:0.7">Déco, mode sombre, confort de lecture…</span>
+            </span>
+            <span class="annonces-btn-badge" id="confortBadge" style="display:none" title="Nouveautés à lire"></span>
+        </button>
         <a class="badges-btn" id="retravBtn" href="retravailler.html" style="text-decoration:none" aria-label="Retravailler les questions marquées à revoir">
             <span style="font-size:1.3rem">↻</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Retravailler</strong>
-                <span style="font-size:0.72rem;opacity:0.7">Tes questions « À revoir »</span>
+                <span style="font-size:0.72rem;opacity:0.7">Tes questions à refaire</span>
             </span>
             <span class="badges-btn-count" id="retravCount" style="display:none">0</span>
         </a>
@@ -3050,14 +3085,15 @@
         (function () {   /* nombre de questions marquées « À revoir » dans les fiches */
             try {
                 var d = JSON.parse(localStorage.getItem('mel-retravailler')) || {}, n = 0;
-                Object.keys(d).forEach(function (p) { n += Object.keys((d[p] && d[p].q) || {}).length; });
+                /* on compte celles qui sont à refaire aujourd'hui (révision espacée : champ « du ») */
+                Object.keys(d).forEach(function (p) { var q = (d[p] && d[p].q) || {}; Object.keys(q).forEach(function (k) { if (!q[k].du || Date.now() >= q[k].du) n++; }); });
                 var c = document.getElementById('retravCount');
-                if (n) { c.textContent = n; c.style.display = ''; }
+                if (n) { c.textContent = n; c.style.display = ''; c.title = n + ' question' + (n > 1 ? 's' : '') + ' à refaire aujourd\'hui'; }
             } catch (e) {}
         })();
         </script>
 
-        <button class="badges-btn" id="btn-transfert" type="button" aria-label="Transférer ma progression sur un autre appareil">
+        <button class="badges-btn range-parametres" id="btn-transfert" type="button" aria-label="Transférer ma progression sur un autre appareil">
             <span style="font-size:1.3rem">📲</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Changer d'appareil</strong>
@@ -3065,7 +3101,7 @@
             </span>
         </button>
 
-        <button class="annonces-btn" id="annoncesBtn" aria-label="Voir les annonces" style="display:none">
+        <button class="annonces-btn range-parametres" id="annoncesBtn" aria-label="Voir les annonces" style="display:none">
             <span style="font-size:1.3rem">📣</span>
             <span>
                 <strong style="display:block;font-size:0.88rem">Nouveautés</strong>
@@ -3075,7 +3111,7 @@
         </button>
 
         <div class="nav-footer">
-            <p>Mathenlarge est un espace gratuit<br>de ressources pour le collège.<br><br>© 2026 <strong style="color:rgba(255,255,255,0.4)">Moreau Nicolas</strong><br><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color:rgba(255,255,255,0.3);text-decoration:underline;">CC BY-NC 4.0</a> — Utilisation libre<br>avec citation, sans usage commercial.</p>
+            <p>Mathenlarge est un espace gratuit<br>de ressources pour le collège.<br><br>© 2026 <strong style="color:rgba(255,255,255,0.4)">Moreau Nicolas</strong><br><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color:rgba(255,255,255,0.3);text-decoration:underline;">CC BY-NC 4.0</a> — Utilisation libre<br>avec citation, sans usage commercial.<br><br><a href="mentions-legales.html" style="color:rgba(255,255,255,0.55);text-decoration:underline;">Mentions légales et confidentialité</a></p>
         </div>
     </nav>
 
@@ -5087,9 +5123,23 @@
     }
 
     // Wirer les boutons de filtre
-    document.getElementById('filterWrap').addEventListener('click', (e) => {
+    const filtreOuvrir = document.getElementById('filtreOuvrir');
+    const filtreWrap = document.getElementById('filterWrap');
+    const NOMS_FILTRES = { all: 'tous les chapitres', completed: 'les chapitres complétés', partial: 'les chapitres en cours', none: 'les chapitres non commencés' };
+    function deplierFiltres(ouvert) {
+        filtreWrap.hidden = !ouvert;
+        filtreOuvrir.setAttribute('aria-expanded', String(ouvert));
+    }
+    filtreOuvrir.addEventListener('click', () => deplierFiltres(filtreWrap.hidden));
+    filtreWrap.addEventListener('click', (e) => {
         const btn = e.target.closest('.filter-btn');
-        if (btn) applyFilter(btn.dataset.filter);
+        if (!btn) return;
+        applyFilter(btn.dataset.filter);
+        // Le bouton replié dit toujours ce qui est affiché
+        document.getElementById('filtreActuel').textContent = NOMS_FILTRES[btn.dataset.filter];
+        filtreOuvrir.classList.toggle('filtre-en-place', btn.dataset.filter !== 'all');
+        deplierFiltres(false);
+        filtreOuvrir.focus();
     });
 
     // Gestion du bfcache : quand l'utilisateur revient avec le bouton "retour",
@@ -5098,6 +5148,8 @@
     // On relit toujours le localStorage pour mettre à jour les coches,
     // que la page vienne du cache ou d'une navigation normale.
     window.addEventListener('pageshow', () => {
+        traiterOuverturesEnAttente();
+        ouvrirChapitreDemande();
         renderXPWidget();
         initBubbleStates();
         checkAllBonusesOnLoad();
@@ -5149,6 +5201,38 @@
         return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
+    // --- Recherche dans les titres des activités ---
+    const ICONES_ACTIVITE = { lecon: '📖', exercices: '📝', exerciseurs: '⚙️' };
+    const MAX_ACTIVITES = 12;
+    let indexActivites = null;   // construit à la première recherche
+
+    function construireIndexActivites() {
+        indexActivites = [];
+        // On part des chapitres réellement affichés (searchIndex) : rien de caché ni de verrouillé.
+        searchIndex.forEach(({ chap, niv, el }) => {
+            if (!el.classList.contains('has-content')) return;
+            const contenu = dataChapitres[niv + ':' + chap];
+            if (!contenu) return;
+            const types = contenu.onlyExerciseurs ? ['exerciseurs'] : ['lecon', 'exercices', 'exerciseurs'];
+            types.forEach(type => (contenu[type] || []).forEach(it => {
+                if (!it || !it.n || !it.url) return;
+                indexActivites.push({
+                    chap, niv, type, n: it.n, url: it.url,
+                    titre: normalize(it.n),
+                    // le nom du chapitre et la session (« Session 2026 ») comptent aussi
+                    tout: normalize(it.n + ' ' + chap + ' ' + (it.g || ''))
+                });
+            }));
+        });
+    }
+
+    function rechercherActivites(contient) {
+        if (!indexActivites) construireIndexActivites();
+        const trouves = indexActivites.filter(a => contient(a.tout));
+        // D'abord celles dont le titre lui-même contient tous les mots
+        return trouves.filter(a => contient(a.titre)).concat(trouves.filter(a => !contient(a.titre)));
+    }
+
     input.addEventListener('input', () => {
         const q = normalize(input.value.trim());
         clearBtn.classList.toggle('visible', q.length > 0);
@@ -5160,15 +5244,28 @@
             return;
         }
 
-        const matches = searchIndex.filter(({ chap }) => normalize(chap).includes(q));
+        // Tous les mots tapés doivent se retrouver (dans n'importe quel ordre, sans tenir compte des accents).
+        const mots = q.split(/\s+/).filter(Boolean);
+        const contient = texte => mots.every(m => texte.includes(m));
+
+        const matches = searchIndex.filter(({ chap }) => contient(normalize(chap)));
+        // Les activités (leçons, fiches, exerciseurs) dont le titre correspond
+        const activites = rechercherActivites(contient);
 
         resultsBox.innerHTML = '';
-        if (matches.length === 0) {
+        if (matches.length === 0 && activites.length === 0) {
             const noRes = document.createElement('div');
             noRes.className = 'search-no-result';
             noRes.textContent = 'Aucun résultat trouvé 🤔';
             resultsBox.appendChild(noRes);
         } else {
+            const ajouterTitre = texte => {
+                const t = document.createElement('div');
+                t.className = 'search-group-title';
+                t.textContent = texte;
+                resultsBox.appendChild(t);
+            };
+            if (matches.length && activites.length) ajouterTitre('Chapitres');
             matches.slice(0, 8).forEach(({ chap, niv }) => {
                 const item = document.createElement('div');
                 item.className = 'search-result-item';
@@ -5189,21 +5286,87 @@
                 item.appendChild(lvlSpan);
                 resultsBox.appendChild(item);
             });
+            if (activites.length) ajouterTitre(activites.length > 1 ? 'Activités' : 'Activité');
+            activites.slice(0, MAX_ACTIVITES).forEach(a => {
+                const item = document.createElement('div');
+                item.className = 'search-result-item search-result-activite';
+                item.setAttribute('role', 'option');
+                item.setAttribute('tabindex', '0');
+                item.dataset.chap = a.chap;
+                item.dataset.niv = a.niv;
+                item.dataset.type = a.type;
+                item.dataset.url = a.url;
+
+                const titre = document.createElement('span');
+                titre.className = 'result-chap';
+                titre.textContent = ICONES_ACTIVITE[a.type] + ' ' + a.n;
+
+                const ou = document.createElement('span');
+                ou.className = 'result-ou';
+                const lvlSpan = document.createElement('span');
+                lvlSpan.className = 'result-level ' + levelClasses[a.niv];
+                lvlSpan.textContent = levelLabels[a.niv];
+                ou.appendChild(lvlSpan);
+                ou.appendChild(document.createTextNode(' ' + a.chap));
+
+                item.appendChild(titre);
+                item.appendChild(ou);
+                resultsBox.appendChild(item);
+            });
+            if (activites.length > MAX_ACTIVITES) {
+                const plus = document.createElement('div');
+                plus.className = 'search-no-result';
+                plus.textContent = '… et ' + (activites.length - MAX_ACTIVITES) + ' autres : précise ta recherche.';
+                resultsBox.appendChild(plus);
+            }
         }
         resultsBox.classList.add('open');
         input.setAttribute('aria-expanded', 'true');
     });
 
+    function choisirResultat(item) {
+        if (item.dataset.url) goToActivite(item.dataset.chap, item.dataset.niv, item.dataset.type, item.dataset.url);
+        else goToChapter(item.dataset.chap, item.dataset.niv);
+    }
     resultsBox.addEventListener('click', (e) => {
         const item = e.target.closest('.search-result-item');
-        if (item) goToChapter(item.dataset.chap, item.dataset.niv);
+        if (item) choisirResultat(item);
     });
     resultsBox.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const item = e.target.closest('.search-result-item');
-            if (item) goToChapter(item.dataset.chap, item.dataset.niv);
-        }
+        const item = e.target.closest('.search-result-item');
+        if (!item) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisirResultat(item); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            // Flèches : passer d'un résultat à l'autre (ou revenir au champ)
+            e.preventDefault();
+            const items = [...resultsBox.querySelectorAll('.search-result-item')];
+            const i = items.indexOf(item) + (e.key === 'ArrowDown' ? 1 : -1);
+            if (i < 0) input.focus(); else if (items[i]) items[i].focus();
+        } else if (e.key === 'Escape') { clearSearch(); }
     });
+    input.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowDown') return;
+        const premier = resultsBox.querySelector('.search-result-item');
+        if (premier) { e.preventDefault(); premier.focus(); }
+    });
+
+    // Ouvre le chapitre sur la bonne rubrique et montre l'activité cherchée
+    function goToActivite(chapName, niv, type, url) {
+        resultsBox.classList.remove('open');
+        input.value = '';
+        input.setAttribute('aria-expanded', 'false');
+        clearBtn.classList.remove('visible');
+        closeSidebar();
+        openChapter(chapName, niv);
+        const liste = document.getElementById('list-' + type);
+        if (!liste) return;
+        if (!liste.classList.contains('open')) toggleSubList(type);
+        const lien = [...liste.querySelectorAll('a.sub-item')].find(a => a.getAttribute('href') === url);
+        if (!lien) return;
+        lien.classList.add('sub-item-trouve');
+        // après le focus automatique du bouton « Fermer » (100 ms)
+        setTimeout(() => { lien.focus({ preventScroll: true }); lien.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 180);
+    }
 
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.search-wrap')) {
@@ -5615,6 +5778,57 @@
         '</div>';
     }
 
+    // Une activité vient d'être ouverte : on note la progression et on donne l'XP (une seule fois).
+    function enregistrerOuverture(chapKey, id, url) {
+        const normUrl = normalizeUrl(url);
+        const rewardedKey = chapKey + ':item:' + normUrl;
+        const r = loadRewarded();
+        const isNew = !r[rewardedKey];
+
+        // 1. Sauvegarder la progression (synchrone, garanti)
+        markItemVisited(chapKey, id, url);
+
+        // 2. Sauvegarder l'XP silencieusement + mettre en pending pour animation au retour
+        // Protection anti-doublon via rewarded store (résistant au bfcache + bouton retour)
+        if (isNew) {
+            r[rewardedKey] = 1;
+            saveRewarded(r);
+            gainXP(XP_ITEM, null, true);
+            addPendingXP(XP_ITEM);
+        }
+        checkAndRewardBonuses(chapKey, null, true);
+    }
+
+    // Activités ouvertes avec « fiche suivante » (navigation-fiches.js), sans repasser par l'accueil :
+    // elles attendent ici d'être comptées dans la progression.
+    function traiterOuverturesEnAttente() {
+        let liste;
+        try { liste = JSON.parse(localStorage.getItem('mathenlarge_ouvertures_attente') || '[]'); } catch { liste = []; }
+        if (!Array.isArray(liste) || !liste.length) return;
+        try { localStorage.removeItem('mathenlarge_ouvertures_attente'); } catch {}
+        liste.forEach(o => {
+            if (!o || typeof o.chap !== 'string' || typeof o.url !== 'string') return;
+            const contenu = dataChapitres[o.chap];
+            // On ne compte que ce qui existe vraiment dans ce chapitre
+            if (!contenu || !Array.isArray(contenu[o.type]) || !contenu[o.type].some(it => it.url === o.url)) return;
+            enregistrerOuverture(o.chap, o.type, o.url);
+        });
+    }
+
+    // Lien « Retour au chapitre » d'une fiche : index.html?chapitre=3eme:Puissances
+    function ouvrirChapitreDemande() {
+        let cle;
+        try { cle = new URLSearchParams(location.search).get('chapitre'); } catch { return; }
+        if (!cle) return;
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+        const i = cle.indexOf(':');
+        const niv = cle.slice(0, i), chap = cle.slice(i + 1);
+        const entree = searchIndex.find(x => x.niv === niv && x.chap === chap);
+        if (!entree || !entree.el.classList.contains('has-content')) return;
+        entree.el.scrollIntoView({ block: 'center' });
+        openChapter(chap, niv);
+    }
+
     function fillList(id, items, chapKey) {
         const c = document.getElementById('list-' + id);
         if (!c) return;
@@ -5644,23 +5858,10 @@
             a.addEventListener('click', (e) => {
                 if (!chapKey) return;
                 e.preventDefault();
-                const normUrl = normalizeUrl(item.url);
-                const rewardedKey = chapKey + ':item:' + normUrl;
-                const r = loadRewarded();
-                const isNew = !r[rewardedKey];
-
-                // 1. Sauvegarder la progression (synchrone, garanti)
-                markItemVisited(chapKey, id, item.url);
-
-                // 2. Sauvegarder l'XP silencieusement + mettre en pending pour animation au retour
-                // Protection anti-doublon via rewarded store (résistant au bfcache + bouton retour)
-                if (isNew) {
-                    r[rewardedKey] = 1;
-                    saveRewarded(r);
-                    gainXP(XP_ITEM, null, true);
-                    addPendingXP(XP_ITEM);
-                }
-                checkAndRewardBonuses(chapKey, null, true);
+                // 1 et 2. Progression + XP (voir enregistrerOuverture)
+                enregistrerOuverture(chapKey, id, item.url);
+                // Le bloc « Et maintenant ? » en bas des fiches a besoin de savoir d'où vient l'élève
+                try { sessionStorage.setItem('mathenlarge_chap_courant', chapKey); } catch {}
 
                 // 3. Navigation — Mode Bureau ou navigation directe
                 const bureauToggle = document.getElementById('modeBureauToggle');
@@ -7776,6 +7977,36 @@ ${clone.outerHTML}
         // ╚══════════════════════════════════════════════╝
         var ANNONCES = [
             {
+                id: 'annonce-008',
+                date: '21/12/2026',
+                titre: '🌍 Ma langue · My language',
+                desc: 'Tu apprends encore le français ? Dans « Paramètres », choisis ta langue. Un bouton 🌍 apparaît alors en haut des leçons et des fiches pour les traduire (traduction automatique). Un autre appui et le texte revient en français.'
+            },
+            {
+                id: 'annonce-007',
+                date: '21/12/2026',
+                titre: '⚙️ Paramètres',
+                desc: 'Dans le menu, « Paramètres » regroupe Ma déco, le mode sombre, Changer d\'appareil et les Nouveautés. Tu y trouves aussi le confort de lecture : police pour la dyslexie, texte plus grand ou plus espacé, moins d\'animations, lecture à voix haute.'
+            },
+            {
+                id: 'annonce-006',
+                date: '21/12/2026',
+                titre: '↻ Retravailler au bon moment',
+                desc: 'Une question « À revoir » te revient 2 jours après, puis 7 jours, puis 21 jours. Réussie trois fois : elle est acquise !'
+            },
+            {
+                id: 'annonce-005',
+                date: '21/12/2026',
+                titre: '→ Activité suivante',
+                desc: 'En bas de chaque fiche, un bouton t\'emmène à l\'activité suivante du chapitre, sans repasser par l\'accueil.'
+            },
+            {
+                id: 'annonce-004',
+                date: '21/12/2026',
+                titre: '🔍 La recherche trouve les activités',
+                desc: 'Tape « coloriage », « brevet 2026 » ou « réglettes » : la recherche propose aussi les leçons, fiches et exerciseurs.'
+            },
+            {
                 id: 'annonce-001',
                 date: '03/03/2026',
                 titre: '🎉 Système de badges',
@@ -7841,6 +8072,9 @@ ${clone.outerHTML}
             } else {
                 btn.style.display = 'none';
             }
+            // Le bouton « Nouveautés » est rangé dans « Paramètres » : la pastille s'affiche sur ce bouton-là
+            var cb = document.getElementById('confortBadge');
+            if(cb){ cb.textContent = unread > 0 ? unread : ''; cb.style.display = unread > 0 ? '' : 'none'; }
         }
 
         function openAnnonces(){
@@ -7967,6 +8201,18 @@ ${clone.outerHTML}
         document.addEventListener('DOMContentLoaded', function(){
             initResumeBtn();
             updateAnnoncesBtn();
+            // « Paramètres » regroupe Ma déco, le mode sombre, Changer d'appareil et Nouveautés
+            // (leurs boutons d'origine restent dans la page, masqués : on clique dessus).
+            if(window.MelConfort && MelConfort.ajouter){
+                var clic = function(id){ return function(){ var b = document.getElementById(id); if(b) b.click(); }; };
+                MelConfort.ajouter({ ou:'haut', icone:'🎨', titre:'Ma déco',
+                    aide:function(){ var n = document.getElementById('decoBtnName'); return 'Décor du site : ' + (n ? n.textContent : ''); }, action:clic('decoBtn') });
+                MelConfort.ajouter({ ou:'haut', icone:'🌙', titre:'Mode sombre', aide:'Fond foncé, plus reposant le soir', garder:true,
+                    coche:function(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }, action:clic('themeToggle') });
+                MelConfort.ajouter({ ou:'bas', icone:'📲', titre:'Changer d\'appareil', aide:'Récupérer ma progression sur un autre appareil', action:clic('btn-transfert') });
+                MelConfort.ajouter({ ou:'bas', icone:'📣', titre:'Nouveautés', aide:'Ce qui a changé sur le site',
+                    pastille:function(){ return countUnreadAnnonces(); }, action:function(){ openAnnonces(); } });
+            }
             var annBtn = document.getElementById('annoncesBtn');
             if(annBtn) annBtn.addEventListener('click', openAnnonces);
             var annClose = document.getElementById('annoncesClose');
