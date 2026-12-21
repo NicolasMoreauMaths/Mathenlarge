@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v226';
+const CACHE_NAME = 'mathenlarge-v227';
 const URLS_TO_CACHE = [
   "./",
   "./index.html",
@@ -70,7 +70,7 @@ const URLS_TO_CACHE = [
   "3eme_ch20_exercice8.html",
   "3eme_ch20_exercice9.html",
   "3eme_ch20_lecon1.html",
-  "brevet-figures.js",
+  "brevet-mobile.js",
   "brevet/img/dnb2026-zero-a-01.png",
   "brevet/img/dnb2026-zero-a-02.png",
   "brevet/img/dnb2026-zero-a-03.png",

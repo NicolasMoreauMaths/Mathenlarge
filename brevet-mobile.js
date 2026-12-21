@@ -1,7 +1,10 @@
 /* ============================================================
-   brevet-figures.js — Figures toujours à portée de main
+   brevet-mobile.js — Sujets de brevet confortables sur téléphone
    ------------------------------------------------------------
-   Pour chaque carte .exercise, le script repère les figures de
+   À inclure AVANT corrections.js et indices.js (ils déplacent
+   des blocs ; les figures doivent être repérées avant).
+
+   1. FIGURES — Pour chaque carte .exercise, le script repère les figures de
    l'énoncé (les <img> hors correction et hors indices).
    Quand on lit un exercice et que sa figure est sortie de
    l'écran, un bouton « 📐 Figure » apparaît en bas à gauche :
@@ -12,6 +15,13 @@
    Partager les figures d'une autre carte (ex. Partie B qui
    réutilise la figure de la Partie A) :
      <div class="exercise" id="card-ex4b" data-figures="card-ex4a">
+
+   2. CHRONO COMPACT (écrans ≤ 600 px) — une seule ligne au lieu
+      d'un grand bloc ; il ne reste collé en haut de l'écran que
+      pendant qu'il tourne (ou est en pause).
+
+   3. LARGEUR — formules, tableaux, images et titres trop larges
+      ne font plus déborder la page sur téléphone.
    ============================================================ */
 (function () {
   'use strict';
@@ -72,6 +82,21 @@
     '.mel-defil-x{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;position:relative;}',
     '.mel-defil-x>table{margin-left:0;margin-right:0;}',
     '@media(max-width:600px){.section-label{flex-wrap:wrap;row-gap:.3rem;}.section-label-text,.section-label-pts,.chrono-badge{white-space:normal!important;}.chrono-badge{flex-shrink:1;}}',
+
+    /* Chrono compact sur téléphone */
+    '@media(max-width:600px){',
+    '.chrono-bar,.chrono-wrapper{padding:.4rem .65rem!important;gap:.35rem .6rem!important;border-radius:12px!important;margin-bottom:1rem!important;top:6px!important;}',
+    '.chrono-wrapper.chrono-hidden{padding:0!important;margin:0!important;}',
+    '.chrono-inner{gap:.3rem .6rem!important;}',
+    '.chrono-label{display:none!important;}',
+    '.chrono-icon,.chrono-bar>span:first-child{font-size:1.05rem!important;}',
+    '.chrono-display{font-size:1.15rem!important;letter-spacing:.04em!important;}',
+    '.chrono-progress-track,.chrono-track{width:70px!important;height:4px!important;margin-top:3px!important;}',
+    '.chrono-btns,.chrono-buttons{margin-left:auto!important;gap:.3rem!important;}',
+    '.chrono-btn,.chrono-bar .cb{padding:.32rem .6rem!important;font-size:.76rem!important;}',
+    '.chrono-badge{flex-basis:100%;text-align:center;font-size:.6rem!important;padding:.1rem .5rem!important;letter-spacing:.04em!important;}',
+    '.mel-chrono-repos{position:relative!important;top:auto!important;}',
+    '}',
     '@media print{.katex-display,.mel-defil-x{overflow:visible!important;}}',
     '@media print{#mel-fig-fab,#mel-fig-vue,#mel-fig-bandeau{display:none!important;}}',
     'html.mel-print #mel-fig-fab,html.mel-print #mel-fig-vue,html.mel-print #mel-fig-bandeau{display:none!important;}'
@@ -102,10 +127,22 @@
     });
   }
 
+  /* Chrono : collé en haut seulement s'il tourne ou est en pause
+     (repéré par ses boutons « Pause », « Reprendre », « Abandonner », « Arrêter »). */
+  function suivreChronos() {
+    [].forEach.call(document.querySelectorAll('.chrono-bar, .chrono-wrapper'), function (c) {
+      var boutons = c.querySelector('.chrono-btns, .chrono-buttons') || c;
+      function maj() { c.classList.toggle('mel-chrono-repos', !/Pause|Reprendre|Abandonner|Arrêter/.test(boutons.textContent)); }
+      maj();
+      new MutationObserver(maj).observe(boutons, { childList: true, subtree: true, characterData: true });
+    });
+  }
+
   function init() {
     var cartes = [].slice.call(document.querySelectorAll('.exercise'));
     if (!cartes.length) return;
     var stylePage = el('style'); stylePage.textContent = css; document.head.appendChild(stylePage);
+    suivreChronos();
     // Une image avec « max-width:500px » en style inline dépasse d'un écran de téléphone.
     // (téléphone uniquement : sur ordinateur, la mise en page reste strictement identique)
     if (window.matchMedia('(max-width:600px)').matches) [].forEach.call(document.querySelectorAll('.exercise img'), function (i) {
@@ -194,11 +231,15 @@
     function hauteurBandeau() { return hautFixe() + (epingle ? Math.min(window.innerHeight * 0.3, 260) + 10 : 0); }
 
     // Le chrono des sujets reste collé en haut de l'écran : le bandeau se place dessous.
-    var chrono = document.querySelector('.chrono-bar, .chrono-wrapper');
+    var chronos = [].slice.call(document.querySelectorAll('.chrono-bar, .chrono-wrapper'));
     function hautFixe() {
-      if (!chrono) return 0;
-      var r = chrono.getBoundingClientRect();
-      return (r.height && r.top < 30 && r.bottom > 0) ? Math.round(r.bottom) + 4 : 0;
+      var h = 0;
+      chronos.forEach(function (c) {
+        if (getComputedStyle(c).position !== 'sticky') return;
+        var r = c.getBoundingClientRect();
+        if (r.height && r.top < 30 && r.bottom > 0) h = Math.max(h, Math.round(r.bottom) + 4);
+      });
+      return h;
     }
 
     function carteCourante() {
