@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="curseur.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Mathenlarge — Ressources gratuites de maths pour le collège : leçons, exercices et exerciseurs interactifs de la 6ème à la 3ème.">
@@ -20,9 +21,9 @@
     <!-- Données externalisées — premier script, sans defer ni async -->
     <script src="data.js"></script>
     <!-- KaTeX — rendu des formules mathématiques -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="katex/katex.min.css">
+    <script defer src="katex/katex.min.js"></script>
+    <script defer src="katex/contrib/auto-render.min.js"></script>
     <!-- jsPDF + html2canvas — export PDF des fiches -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -2401,6 +2402,10 @@
         .deco-locked { cursor: not-allowed; }
         .deco-locked .deco-prev { filter: grayscale(1) opacity(0.45); }
         .deco-locked .deco-name { color: var(--text-muted); }
+        /* Sélecteur de curseur (même cartes que les décos) */
+        .cur-sub { font-size: 0.74rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px; }
+        .cur-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+        .cur-prev { height: 52px; background: var(--option-hover-bg); }
 
         /* ======= ANIMATION DE MONTÉE DE GRADE ======= */
         .lvl-overlay {
@@ -4042,7 +4047,7 @@
     // Outils transversaux : affichés à part, dans le bandeau du niveau (pas numérotés)
     const OUTILS_NIVEAU = {
         'Le Starter': '⚡', 'La Rédaction': '✍️', 'Devoir maison': '📬', 'Orientation': '🧭',
-        'Brevet': '📝', 'Bac': '📝', 'Autre que les maths': '🌍'
+        'Brevet': '📝', 'Bac': '📝', 'Programmation': '🤖', 'Autre que les maths': '🌍'
     };
     const FILIGRANES = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re' };
     const NB_CHAPS_MOBILE = 6; // sur téléphone, chapitres visibles avant « Voir tout »
@@ -4516,7 +4521,7 @@
         }
 
         // ── Lettre ──
-        const ty = R.letterY || 33;
+        const ty = R.letterY || 32;   // centre de la face (mesuré : la lettre s'y centre à ±0,1)
         parts.push(`<text x="32" y="${ty}" text-anchor="middle" dominant-baseline="central"
             font-family="'Fredoka One', 'Nunito', sans-serif" font-size="${R.letterSize || 24}"
             fill="${R.letterFill}" stroke="${R.letterStroke}" stroke-width="3" paint-order="stroke"
@@ -4546,9 +4551,9 @@
           letterFill:'#fff4e0', letterStroke:'#4a2c14',
           dots:[[32,11],[53,32],[32,53],[11,32]], dotColor:'#6b4423' },
         { letter:'F', shape:SHAPE_CIRCLE, hi:'#ffd2a0', mid:'#cd7f32', lo:'#7a4512', edge:'#4f2a08',
-          letterFill:'#fff3e3', letterStroke:'#6b3a0c', ribbon:['#d94a3d','#8e2219'], letterY:31 },
+          letterFill:'#fff3e3', letterStroke:'#6b3a0c', ribbon:['#d94a3d','#8e2219'] },
         { letter:'E', shape:SHAPE_SHIELD, hi:'#ffffff', mid:'#b9c1cf', lo:'#6a7385', edge:'#454c5a',
-          letterFill:'#ffffff', letterStroke:'#4b5363', ribbon:['#3b7dd8','#1f4f96'], letterY:31 },
+          letterFill:'#ffffff', letterStroke:'#4b5363', ribbon:['#3b7dd8','#1f4f96'], letterY:30.6 },
         { letter:'D', shape:SHAPE_HEX, hi:'#a8ffd8', mid:'#22b573', lo:'#0b5e3a', edge:'#063d25',
           letterFill:'#f0fff7', letterStroke:'#0a4d2f',
           dots:[[32,11],[50.5,21.5],[50.5,42.5],[32,53],[13.5,42.5],[13.5,21.5]], dotColor:'#e8fff4' },
@@ -4560,10 +4565,10 @@
           sparkles:[[51,11,3.2],[12,50,2.4]] },
         { letter:'A', shape:SHAPE_SHIELD, hi:'#f3e3ff', mid:'#9b59d6', lo:'#4b1f80', edge:'#2e1050',
           letterFill:'#ffffff', letterStroke:'#3e1670', laurel:6, laurelColor:['#ffd54a','#a87400'],
-          crown:['#ffd54a','#a87400'], letterY:34, sparkles:[[53,20,3],[11,20,2.4]] },
+          crown:['#ffd54a','#a87400'], letterY:32.6, sparkles:[[53,20,3],[11,20,2.4]] },
         { letter:'S', shape:SHAPE_STAR, hi:'#fffbe0', mid:'#ffb300', lo:'#e2402c', edge:'#8c1d10',
           letterFill:'#ffffff', letterStroke:'#9c2412', rays:true, wings:true,
-          crown:['#fff1a8','#c98a00'], letterSize:22, letterY:33.5, sparkles:[[52,10,3.4],[12,52,2.8],[54,50,2.2]] },
+          crown:['#fff1a8','#c98a00'], letterSize:22, letterY:32.1, sparkles:[[52,10,3.4],[12,52,2.8],[54,50,2.2]] },
     ];
 
     // 8 paliers calibrés pour ~300 fichiers
@@ -6179,7 +6184,7 @@ ${buildCatalogueSummary()}`;
 <head>
 <meta charset="UTF-8">
 <title>${title.replace(/</g,'&lt;')}</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="katex/katex.min.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -7466,18 +7471,62 @@ ${clone.outerHTML}
             });
             return html + '</div>';
         }
+
+        // Curseurs de souris et effets (curseur.js), débloqués par grade comme les décos
+        function curseurHTML(){
+            var C = window.mlCurseurs, ranks = window.XP_RANKS_PUBLIC;
+            if(!C || !ranks) return '';
+            var cur = C.get(), tous = [], nb = 0;
+            Object.keys(C.listes).forEach(function(t){ C.listes[t].forEach(function(o){ tous.push(o); if(C.debloque(o)) nb++; }); });
+            var html = '<div class="badges-section-title" id="curseurSection">&#x1F5B1;&#xFE0F; Mon curseur <span style="font-weight:600;opacity:0.6">(' + nb + '/' + tous.length + ')</span></div>' +
+                       '<div class="deco-intro">Choisis ton pointeur de souris et ses effets&nbsp;: ils te suivent sur toutes les pages. Sur t&eacute;l&eacute;phone, la tra&icirc;n&eacute;e suit ton doigt et l&rsquo;effet part quand tu touches l&rsquo;&eacute;cran.</div>';
+            Object.keys(C.listes).forEach(function(t){
+                html += '<div class="cur-sub">' + C.noms[t] + '</div><div class="deco-grid cur-grid">';
+                C.listes[t].forEach(function(o){
+                    var ok = C.debloque(o), active = ok && cur[t] === o.id;
+                    html += '<button type="button" class="deco-card cur-card' + (ok ? '' : ' deco-locked') + (active ? ' deco-active' : '') + '" data-cur-type="' + t + '" data-cur-id="' + o.id + '"' +
+                            (ok ? '' : ' aria-disabled="true"') + ' aria-pressed="' + active + '">' +
+                            '<span class="deco-prev cur-prev">' + (o.saison ? '<span class="deco-season">Saison</span>' : '') +
+                            '<svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">' + o.svg + '</svg></span>' +
+                            '<span class="deco-name">' + o.nom + '</span>' +
+                            '<span class="deco-req">' + (ok ? (active ? 'Actif' : (o.saison ? 'Dispo en d&eacute;cembre' : 'Disponible')) :
+                                (o.saison ? 'Revient le 1er d&eacute;cembre' : window.mlRankEmblem(o.rang) + 'Grade ' + ranks[o.rang].name)) + '</span>' +
+                            '</button>';
+                });
+                html += '</div>';
+            });
+            return html;
+        }
+        document.addEventListener('click', function(e){
+            var card = e.target.closest('.cur-card');
+            if(!card || !window.mlCurseurs) return;
+            if(card.classList.contains('deco-locked')){
+                card.animate && card.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}], {duration:250});
+                return;
+            }
+            var t = card.getAttribute('data-cur-type');
+            if(window.mlCurseurs.set(t, card.getAttribute('data-cur-id'))){
+                document.querySelectorAll('.cur-card[data-cur-type="' + t + '"]').forEach(function(c){
+                    if(c.classList.contains('deco-locked')) return;
+                    var on = c === card;
+                    c.classList.toggle('deco-active', on);
+                    c.setAttribute('aria-pressed', on);
+                    c.querySelector('.deco-req').textContent = on ? 'Actif' : (c.querySelector('.deco-season') ? 'Dispo en décembre' : 'Disponible');
+                });
+            }
+        });
         function animLabel(){ return window.mlSceneAnim && window.mlSceneAnim() ? '&#x23F8;&#xFE0F; Couper les animations' : '&#x25B6;&#xFE0F; Remettre les animations'; }
         document.addEventListener('click', function(e){
             var ab = e.target.closest('#decoAnimBtn');
             if(ab && window.mlSceneAnim){ window.mlSceneAnim(!window.mlSceneAnim()); ab.innerHTML = animLabel(); return; }
-            var card = e.target.closest('.deco-card');
+            var card = e.target.closest('.deco-card:not(.cur-card)');
             if(!card || !window.mlDecos) return;
             if(card.classList.contains('deco-locked')){
                 card.animate && card.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}], {duration:250});
                 return;
             }
             if(window.mlDecos.set(card.getAttribute('data-deco-id'))){
-                document.querySelectorAll('.deco-card').forEach(function(c){
+                document.querySelectorAll('.deco-card:not(.cur-card)').forEach(function(c){
                     var on = c === card;
                     c.classList.toggle('deco-active', on);
                     if(!c.classList.contains('deco-locked')){
@@ -7551,6 +7600,7 @@ ${clone.outerHTML}
 
             html += gradesHTML();
             html += decoHTML();
+            html += curseurHTML();
             html += objectivesHTML(earned);
 
             var cats = [];
