@@ -21,6 +21,7 @@ Les fichiers de ce dossier sont les notes de travail (copiées depuis le scratch
 - B4 : 3eme_ch19_ex1/2, 3eme_ch25_ex4, 2nde_ch1_ex1, 3eme_ch23_ex1
 - B5 : 3eme_ch21_ex1/2/3, 2nde_ch4_ex1/2/4 → FAIT et commité
 - B6 : 2nde_ch5_ex1/2, 2nde_ch6_ex1, 2nde_ch7_ex1, 2nde_ch8_ex1 (billard), 2nde_ch9_ex1
+- B7 : 2nde_ch10_ex1/2, 2nde_ch11_ex1/2, 2nde_ch12_ex1, 2nde_ch13_ex1, 2nde_ch14_ex1
 
 ## Reste à faire
 1. Vague 2 : B4 à B10 (par lots de 3 agents max, quota), puis récap des hésitations au prof.
