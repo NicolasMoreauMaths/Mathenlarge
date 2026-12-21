@@ -11,7 +11,7 @@ Calculs d'origine gardés (pas de variation aléatoire, comme C3) ; coloriage à
 | 5eme_ch9_exerciseur5 | FINI et testé | vitrail (rosace, plomb) | calculs d'origine gardés, dont (+3) + (−13) cinq fois |
 | 5eme_ch5_exerciseur5 | FINI et testé | carreaux de ciment | « plus grand diviseur commun » (3 cases) gardé de l'ancien mais absent de la leçon 5eme_ch5 ; divisions très simples (15 ÷ 5…) gardées |
 | 5eme_ch4_exerciseur3 | à faire | | |
-| 5eme_ch10_exerciseur5 | FINI et testé | salle d'arcade (écran cathodique) | « Les ratios 2:3 et 8:12 sont-ils proportionnels ? » reformulé comme la leçon : « Les nombres 8 et 12 sont-ils dans le ratio 2:3 ? » (correction par tableau + quotients) ; pour ces 4 cases Oui/Non, 3e choix « Impossible à savoir » (l'ancien proposait un ratio sans rapport) ; simplification par divisions successives (méthode 1 de la leçon) |
+| 5eme_ch10_exerciseur5 | FINI et testé | fresque au pochoir (street art ; l'arcade était déjà prise par C5) | « Les ratios 2:3 et 8:12 sont-ils proportionnels ? » reformulé comme la leçon : « Les nombres 8 et 12 sont-ils dans le ratio 2:3 ? » (correction par tableau + quotients) ; pour ces 4 cases Oui/Non, 3e choix « Impossible à savoir » (l'ancien proposait un ratio sans rapport) ; simplification par divisions successives (méthode 1 de la leçon) |
 | 5eme_ch14_exerciseur3 | FINI et testé | art du sable (sablier) | image en 2 couleurs : une 3e couleur « gris » ajoutée à la palette, seulement pour que les 3 motifs proposés soient différents (motif juste / inversé comme l'ancien / gris) ; durée entre deux horaires corrigée en « passant par l'heure pleine » (pas de méthode dans la leçon, à valider) |
 | 5eme_ch18_exerciseur2 | à faire | | |
 | 5eme_ch19_exerciseur2 | à faire | | |

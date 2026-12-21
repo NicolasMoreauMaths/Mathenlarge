@@ -98,25 +98,26 @@ rappel = """<p><b>Ratios</b> (leçon « Proportionnalité », partie Ratios) :</
 <p style="text-align:center">6 ÷ 2 = 3 et 9 ÷ 3 = 3 → oui.</p>
 <p>⚠️ L'ordre des termes compte : « rouges:bleues » n'est pas « bleues:rouges ».</p>"""
 data = {'nom': 'Mario', 'palette': pal, 'GRID': G, 'remap': REMAP, 'tuiles': tuiles, 'rappel': rappel,
-        'mots': {'case': 'case', 'verbe': 'Programme'}}
+        'mots': {'case': 'case', 'verbe': 'Bombe'}}
 skin = skin_css(
-    {'bg': '#e8e4f0', 'card': '#ffffff', 'card2': '#efebf6', 'ink': '#1e1b2e', 'ink2': '#5b5672', 'line': '#d5cfe3',
-     'acc': '#e52521', 'acc-ink': '#fff', 'ok': '#2b8a3e', 'ok-bg': '#e6f5ea', 'ko': '#c92a2a', 'ko-bg': '#fdecec',
-     'frame': '#2a2838', 'frame-line': '#0f0e16', 'font': "'Chakra Petch',sans-serif", 'font-t': "'Press Start 2P',monospace"},
-    {'bg': '#0e0c16', 'card': '#191624', 'card2': '#231f33', 'ink': '#ece8f6', 'ink2': '#b0a9c6', 'line': '#3a3450',
-     'acc': '#ff6b5e', 'acc-ink': '#1a0606', 'ok': '#69db7c', 'ok-bg': '#183022', 'ko': '#ff8787', 'ko-bg': '#3a1f22',
-     'frame': '#2a2838', 'frame-line': '#000'},
-    # écran cathodique rétro : lignes de balayage, léger arrondi de l'écran
-    ".px-crt .pxc{box-shadow:none}"
-    ".px-crt .pxc::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,.16) 0 1px,transparent 1px 3px);pointer-events:none}"
-    ".pxb-wrap{border-radius:34px;padding:22px;background:linear-gradient(145deg,#3b3850,#1d1b28);box-shadow:0 14px 34px rgba(0,0,0,.35),inset 0 0 0 3px #4b4763}"
-    ".pxb{border-radius:18px;overflow:hidden;padding:6px;background:#0d0d12;box-shadow:inset 0 0 22px rgba(120,160,255,.25)}"
-    ".px-head h1{font-size:clamp(1.05rem,3.6vw,1.6rem);line-height:1.4;color:var(--acc);text-shadow:3px 3px 0 rgba(0,0,0,.18)}"
-    ".pxa-top .tag,.pxdlg h2{font-size:.95rem;line-height:1.5}"
-    "body{background-image:linear-gradient(rgba(229,37,33,.05) 50%,transparent 50%);background-size:100% 6px}")
-build(FN, fonts='family=Press+Start+2P&family=Chakra+Petch:wght@400;600;700', skin=skin, body_cls='px-crt',
-      kick='Salle d\'arcade · 5e · Ratios',
-      h1='Le niveau des ratios',
-      sub='Résous la question de chaque case, repère le motif de ta réponse, puis programme les pixels toi-même. Quel personnage va apparaître à l\'écran ?',
+    {'bg': '#e7e5e1', 'card': '#ffffff', 'card2': '#f0eeea', 'ink': '#1f1f22', 'ink2': '#5d5d63', 'line': '#d6d3cd',
+     'acc': '#e0368a', 'acc-ink': '#fff', 'ok': '#2b8a3e', 'ok-bg': '#e6f5ea', 'ko': '#c92a2a', 'ko-bg': '#fdecec',
+     'frame': '#b9b6b0', 'frame-line': '#8e8b85', 'font': "'Rubik',sans-serif", 'font-t': "'Permanent Marker',cursive"},
+    {'bg': '#141416', 'card': '#1e1e22', 'card2': '#28282d', 'ink': '#efefef', 'ink2': '#b3b3ba', 'line': '#3a3a42',
+     'acc': '#ff7ab8', 'acc-ink': '#2a0616', 'ok': '#69db7c', 'ok-bg': '#183022', 'ko': '#ff8787', 'ko-bg': '#3a1f22',
+     'frame': '#9d9a94', 'frame-line': '#6c6a65'},
+    # fresque au pochoir sur béton : bord adouci de la bombe de peinture
+    ".px-bombe .pxc{box-shadow:none;border-radius:2px}"
+    ".px-bombe .pxc::after{content:'';position:absolute;inset:-1px;border-radius:3px;box-shadow:inset 0 0 3px 1px rgba(255,255,255,.18),inset 0 0 0 .5px rgba(0,0,0,.12);"
+    "background:radial-gradient(rgba(0,0,0,.10) .6px,transparent .9px) 0 0/3px 3px;pointer-events:none}"
+    ".pxb-wrap{border-radius:4px;padding:16px;background:linear-gradient(160deg,#c9c6c0,#a9a6a0);"
+    "box-shadow:0 10px 26px rgba(0,0,0,.2),inset 0 0 0 2px rgba(0,0,0,.08)}"
+    ".pxb{background:#d8d5cf;padding:4px;border-radius:2px;box-shadow:inset 0 0 18px rgba(0,0,0,.12)}"
+    "body{background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1.5px),radial-gradient(rgba(224,54,138,.06) 2px,transparent 2.5px);background-size:6px 6px,23px 23px}"
+    ".px-head h1{color:var(--acc);font-weight:400;transform:rotate(-1.5deg);text-shadow:2px 2px 0 rgba(0,0,0,.15)}")
+build(FN, fonts='family=Permanent+Marker&family=Rubik:wght@400;600;700;800', skin=skin, body_cls='px-bombe',
+      kick='Fresque au pochoir · 5e · Ratios',
+      h1='La fresque des ratios',
+      sub='Résous la question de chaque case, repère le motif de ta réponse, puis bombe la case toi-même. Quel personnage va apparaître sur le mur ?',
       data=data)
 print('ok', FN)
