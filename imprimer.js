@@ -21,7 +21,7 @@
     '.mel-print-wrap{position:fixed;bottom:28px;right:28px;z-index:10001;font-family:"DM Sans",system-ui,sans-serif;}',
     /* Si la calculatrice est présente, le bouton se place au-dessus d\'elle */
     'body:has(#calc-fab) .mel-print-wrap{bottom:96px;right:30px;}',
-    '.mel-print-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;background:#fff;color:#1e3a5f;border:2px solid #1e3a5f;border-radius:50px;padding:0 16px;font:700 .88rem/1 "DM Sans",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.15);}',
+    '.mel-print-btn{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#fff;color:#1e3a5f;border:2px solid #1e3a5f;border-radius:50%;padding:0;font:1.25rem/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,.15);}',
     '.mel-print-btn:hover,.mel-print-btn:focus-visible{background:#1e3a5f;color:#fff;outline:none;}',
     '.mel-print-menu{display:none;position:absolute;bottom:calc(100% + 8px);right:0;background:#fff;border:1px solid #d6d0c8;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;width:max-content;max-width:calc(100vw - 40px);}',
     '.mel-print-wrap.open .mel-print-menu{display:block;}',
@@ -34,7 +34,7 @@
     /* Sur téléphone, le bouton ne flotte plus par-dessus la page (il s\'ajoutait
        au menu, à la calculatrice et aux onglets) : il se range en bas de page,
        juste avant le pied de page, discret mais toujours disponible. */
-    '@media(max-width:600px){.mel-print-wrap,body:has(#calc-fab) .mel-print-wrap{position:relative;bottom:auto;right:auto;display:flex;justify-content:center;margin:28px auto 24px;clear:both;}.mel-print-wrap.mel-print-last{margin-bottom:110px;}.mel-print-btn{min-height:40px;padding:0 16px;font-size:.85rem;font-weight:600;color:#5a6577;border:1px solid #c9ced6;box-shadow:none;background:rgba(255,255,255,.85);}.mel-print-menu{right:auto;left:50%;transform:translateX(-50%);}}',
+    '@media(max-width:600px){.mel-print-wrap,body:has(#calc-fab) .mel-print-wrap{position:relative;bottom:auto;right:auto;display:flex;justify-content:flex-end;margin:28px 0 24px;clear:both;}.mel-print-wrap.mel-print-body{padding-right:20px;}.mel-print-wrap.mel-print-last{margin-bottom:110px;}.mel-print-btn{width:44px;height:44px;font-size:1.15rem;border:1px solid #c9ced6;box-shadow:none;background:rgba(255,255,255,.85);}.mel-print-wrap.mel-print-body .mel-print-menu{right:20px;}}',
     /* Correctif : la règle « svg{max-width:100%} » de certaines pages
        faisait disparaître le symbole racine carrée (√) des formules KaTeX */
     '.katex svg{max-width:none!important;}',
@@ -261,7 +261,7 @@
     btn.className = 'mel-print-btn';
     btn.setAttribute('aria-label', 'Imprimer cette page');
     btn.title = 'Imprimer cette page (version papier, sans le décor du site)';
-    btn.innerHTML = '🖨️ <span>Imprimer</span>';
+    btn.innerHTML = '<span aria-hidden="true">🖨️</span>';
     wrap.appendChild(btn);
 
     var avecCours = isLecon && exerciseBlocks().length > 0;
@@ -321,6 +321,8 @@
       wrap.classList.toggle('mel-print-last', !!small);
       if (wrap.parentNode !== document.body || wrap.nextSibling) document.body.appendChild(wrap);
     }
+    /* posé directement dans le body (sans marge autour) : on le décolle du bord droit */
+    wrap.classList.toggle('mel-print-body', !!small && wrap.parentNode === document.body);
   }
 
   if (document.readyState === 'loading') {
