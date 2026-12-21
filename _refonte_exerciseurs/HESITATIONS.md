@@ -169,3 +169,4 @@
 - Doublons : 87 copies faites (titre, SEO et niveau affiché propres à chaque copie) + 4eme_ch4_ex1 = 5eme_ch9_ex1.
 - Fusion de main (45 commits) : ligne curseur.js et KaTeX hébergé reportés dans les exerciseurs refaits ; « Programmation » gardé. GUIDE LE ROBOT (3eme_ch22_ex3 + copies 4eme_ch23_ex3, 5eme_ch21_ex3) : nouvelle version du prof sur main GARDÉE, la refonte C1 du robot est abandonnée.
 - seo_titles.py voulait aussi modifier ~90 pages hors exerciseurs (leçons, starters…) avec des titres douteux (« Le Starter final — 1erestc », « Equations et Inequations » sans accents) : NON appliqué, à voir avec le prof.
+- 21/12 prof : récap vague 3 validé. Dames : règle officielle, l'élève joue les Blancs (en bas) et commence, l'ordinateur les Noirs (3 copies). Mémoire : nouvelle suite après une erreur gardée (choix laissé à Claude : évite l'apprentissage par cœur, comme l'ancien).

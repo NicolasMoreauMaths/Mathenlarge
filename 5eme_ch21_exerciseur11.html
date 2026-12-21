@@ -173,8 +173,8 @@ main{max-width:760px;margin:0 auto;padding:14px 10px 30px;display:flex;flex-dire
   </div>
 
   <div class="players">
-    <div class="pcard" id="pc-b"><span class="gem b"></span><div class="pinfo"><div class="prole" id="role-b">Joueur</div><div class="pname">Noirs</div><div class="pscore" id="sc-b">20 pièces · 0 prise</div></div></div>
-    <div class="pcard" id="pc-w"><span class="gem w"></span><div class="pinfo"><div class="prole" id="role-w">Ordinateur</div><div class="pname">Blancs</div><div class="pscore" id="sc-w">20 pièces · 0 prise</div></div></div>
+    <div class="pcard" id="pc-b"><span class="gem w"></span><div class="pinfo"><div class="prole" id="role-b">Joueur</div><div class="pname">Blancs</div><div class="pscore" id="sc-b">20 pièces · 0 prise</div></div></div>
+    <div class="pcard" id="pc-w"><span class="gem b"></span><div class="pinfo"><div class="prole" id="role-w">Ordinateur</div><div class="pname">Noirs</div><div class="pscore" id="sc-w">20 pièces · 0 prise</div></div></div>
   </div>
   <div class="status"><div id="msg" role="status">À vous de jouer</div><div class="think" id="think"><i></i><i></i><i></i> réflexion</div></div>
 
@@ -188,7 +188,7 @@ main{max-width:760px;margin:0 auto;padding:14px 10px 30px;display:flex;flex-dire
   <details class="rules">
     <summary>📜 Rappel des règles</summary>
     <ul>
-      <li>Les pions avancent d'une case en diagonale, vers l'adversaire. Tu joues les <b>Noirs</b> et tu commences.</li>
+      <li>Les pions avancent d'une case en diagonale, vers l'adversaire. Tu joues les <b>Blancs</b> et tu commences.</li>
       <li>On prend une pièce adverse en sautant par-dessus (aussi en arrière), si la case d'après est libre. Plusieurs prises à la suite forment une <b>rafle</b>.</li>
       <li>La prise est <b>obligatoire</b>, et il faut choisir la rafle qui prend <b>le plus de pièces</b>.</li>
       <li>Les pièces prises ne sont retirées qu'à la fin de la rafle : on ne peut pas sauter deux fois la même.</li>
@@ -198,7 +198,7 @@ main{max-width:760px;margin:0 auto;padding:14px 10px 30px;display:flex;flex-dire
   </details>
 </main>
 
-<div id="over"><div class="ocard"><h2 id="ovT">Victoire !</h2><p id="ovS">Les Noirs ont gagné</p><button class="btn main" id="replayBtn">Rejouer</button></div></div>
+<div id="over"><div class="ocard"><h2 id="ovT">Victoire !</h2><p id="ovS">Les Blancs ont gagné</p><button class="btn main" id="replayBtn">Rejouer</button></div></div>
 
 <!-- Moteur du jeu (règles + IA de l'ancien exerciseur). Utilisé ici ET dans un Worker pour que l'écran ne fige pas pendant la réflexion. -->
 <script id="engine">
@@ -330,7 +330,7 @@ function render(opt={}){
     const p=board[r][c];let pc='';
     if(p&&p!==EMPTY){
       const taken=opt.taken&&opt.taken.some(([a,b])=>a===r&&b===c);
-      pc=`<div class="pc ${isB(p)?'b':'w'}${isK(p)?' k':''}${taken?' taken':''}${opt.newK&&opt.newK[0]===r&&opt.newK[1]===c?' newk':''}" id="p${r}_${c}"></div>`;
+      pc=`<div class="pc ${isB(p)?'w':'b'}${isK(p)?' k':''}${taken?' taken':''}${opt.newK&&opt.newK[0]===r&&opt.newK[1]===c?' newk':''}" id="p${r}_${c}"></div>`;
     }
     h+=`<div class="${cls}" data-r="${r}" data-c="${c}">${pc}</div>`;
   }
@@ -352,7 +352,7 @@ function setActive(){
   $('role-b').textContent=two?'Joueur 1':'Vous';$('role-w').textContent=two?'Joueur 2':'Ordinateur';
 }
 function yourTurnMsg(){
-  const name=turn===BLACK?'Noirs':'Blancs';
+  const name=turn===BLACK?'Blancs':'Noirs';
   const mc=render();
   if(two)say(mc?`Aux ${name} : prise obligatoire !`:`Aux ${name} de jouer`);
   else say(mc?'À vous : prise obligatoire !':'À vous de jouer');
@@ -418,8 +418,8 @@ function after(mv,mover){
   const next=genMoves(board,turn);
   if(!next.length){over=true;render();setActive();setTimeout(()=>win(mover),400);return;}
   const n=mv.caps.length;
-  if(two){const who=mover===BLACK?'Noirs':'Blancs';const mc=next[0].caps.length>0;
-    say((n?`Les ${who} prennent ${n} pièce${n>1?'s':''} · `:'')+`Aux ${turn===BLACK?'Noirs':'Blancs'}${mc?' : prise obligatoire !':' de jouer'}`);return;}
+  if(two){const who=mover===BLACK?'Blancs':'Noirs';const mc=next[0].caps.length>0;
+    say((n?`Les ${who} prennent ${n} pièce${n>1?'s':''} · `:'')+`Aux ${turn===BLACK?'Blancs':'Noirs'}${mc?' : prise obligatoire !':' de jouer'}`);return;}
   if(turn===WHITE){say(n?`Vous avez pris ${n} pièce${n>1?'s':''}. À l'ordinateur…`:'À l\'ordinateur…');aiTurn();}
   else{const mc=render();say((n?`L'ordinateur prend ${n} pièce${n>1?'s':''}. `:'')+(mc?'À vous : prise obligatoire !':'À vous de jouer'));}
 }
@@ -436,7 +436,7 @@ function aiTurn(){
   },350);
 }
 function win(w){
-  const name=w===BLACK?'Noirs':'Blancs';
+  const name=w===BLACK?'Blancs':'Noirs';
   if(two){$('ovT').textContent='🏆 Victoire !';$('ovS').textContent=`Les ${name} remportent la partie`;}
   else{$('ovT').textContent=w===BLACK?'🏆 Victoire !':'Défaite';$('ovS').textContent=`Les ${name} ont gagné la partie`;}
   $('over').classList.add('on');
@@ -447,14 +447,14 @@ function newGame(){
   for(let r=0;r<4;r++)for(let c=0;c<COLS;c++)if((r+c)%2===1)board[r][c]=WHITE;
   for(let r=6;r<ROWS;r++)for(let c=0;c<COLS;c++)if((r+c)%2===1)board[r][c]=BLACK;
   history=[];selected=null;legal=null;turn=BLACK;over=false;busy=false;capsB=0;capsW=0;lastMv=null;
-  render();setActive();say(two?'Aux Noirs de jouer':'À vous de jouer');
+  render();setActive();say(two?'Aux Blancs de jouer':'À vous de jouer');
 }
 $('undoBtn').onclick=()=>{
   if(!history.length)return;
   gen++;busy=false;$('think').classList.remove('on');
   const h=history.pop();board=cloneB(h.board);turn=h.turn;capsB=h.capsB;capsW=h.capsW;lastMv=h.lastMv;
   selected=null;legal=null;over=false;render();setActive();
-  say(two?`Coup annulé · Aux ${turn===BLACK?'Noirs':'Blancs'} de jouer`:'Coup annulé · À vous de jouer');
+  say(two?`Coup annulé · Aux ${turn===BLACK?'Blancs':'Noirs'} de jouer`:'Coup annulé · À vous de jouer');
 };
 $('newBtn').onclick=newGame;$('replayBtn').onclick=newGame;
 document.querySelectorAll('.opp').forEach(b=>b.onclick=()=>{
