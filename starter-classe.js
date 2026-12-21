@@ -37,6 +37,7 @@
     '#grid .enonce{margin-top:auto;margin-bottom:auto}',
     '#grid .card:has(.fig) .enonce{margin-top:2px}',
     '#grid .foot{margin-top:0}',
+    '#grid .answer{line-height:1.9}',                       // les fractions ne se touchent plus d\'une ligne à l\'autre
     '#grid .katex-display{margin:.6em 0}',
     '@media (min-width:821px){#grid .fig svg{height:190px}#grid .fig.fig-lg svg{height:250px}#grid .fig.fig-lg img{max-height:280px}}',
     '.st-liens{margin-left:auto;display:flex;gap:8px}.st-liens a{text-decoration:none}',
@@ -308,7 +309,7 @@
 
   /* ---------- Starter précédent / suivant ---------- */
   var ici = location.pathname.split('/').pop().match(/^(\w+?)lestar(?:t?)er(\d+)(?:\.html)?$/);
-  if (ici) {
+  if (ici) {      // (pas encore d'exerciseur final en 6e)
     var DERNIER = 32, no = +ici[2];
     var adresse = function (n) {
       if (n > DERNIER) return ici[1] + 'lestarterfinal.html';
@@ -323,7 +324,7 @@
       liens.appendChild(a);
     };
     if (no > 1) lien(no - 1, '← n°' + (no - 1));
-    lien(no + 1, no < DERNIER ? 'n°' + (no + 1) + ' →' : 'Exerciseur final →');
+    if (no < DERNIER || ici[1] !== '6eme') lien(no + 1, no < DERNIER ? 'n°' + (no + 1) + ' →' : 'Exerciseur final →');
     document.querySelector('.headrow').appendChild(liens);
   }
 
