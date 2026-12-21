@@ -104,12 +104,12 @@ function selectTile(t, scroll){
     '<div class="pxq">' + tu.q + '</div>' +
     '<div class="pxlab">Code : résultat → motif</div><div class="pxcards" id="pcards"></div>' +
     '<div class="pxfb" id="pfb" aria-live="polite"></div>' +
-    '<div class="paint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
-    '<div><div class="pal" id="ppal"></div>' +
+    '<div class="paint" id="ppaint"><div class="loupe" id="loupe" aria-label="Case agrandie à colorier"></div>' +
+    '<div class="model" id="pmodel"></div>' +
+    '<div class="pctl"><div class="pal" id="ppal"></div>' +
     '<div class="tools"><button class="tool" data-tool="pinceau">🖌️ Pinceau</button>' +
     '<button class="tool" data-tool="seau">🪣 Seau</button>' +
-    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div>' +
-    '<div class="model" id="pmodel"></div></div></div>';
+    '<button class="tool" data-tool="gomme">🧽 Gomme</button></div></div></div>';
   const cards = $('#pcards');
   CH[t].forEach((ch, i) => {
     const b = el('button', 'pxcard', '<span class="val">' + ch.v + '</span>' + motif(ch.pat));
@@ -146,7 +146,7 @@ function showModel(t){
   const i = picked[t];
   if (i >= 0 && CH[t][i].k === 0) {
     const n = G[t].filter((v, p) => v === T[t][p]).length;
-    m.innerHTML = motif(T[t]) + '<span>Modèle à reproduire<br><b>' + n + '/' + NP + '</b> pixels comme le modèle</span>';
+    m.innerHTML = motif(T[t]) + '<span>Motif de <b>' + CH[t][i].v + '</b> à reproduire<br><b>' + n + '/' + NP + '</b> pixels comme le modèle</span>';
   } else m.innerHTML = '<span>Choisis d\'abord le bon résultat, puis ' + W.verbe.toLowerCase() + ' avec son motif.</span>';
 }
 function say(cls, title, body){
@@ -173,6 +173,10 @@ function pick(t, i){
   document.querySelectorAll('#pcards .pxcard').forEach(b => { b.classList.remove('good', 'bad'); });
   document.querySelector('#pcards .pxcard[data-i="' + i + '"]').classList.add(ch.k === 0 ? 'good' : 'bad');
   feedback(t, ch, true); showModel(t); evalTile(t, false);
+  if (ch.k === 0 && innerWidth <= 860) {
+    const pz = $('#ppaint'), r = pz && pz.getBoundingClientRect();
+    if (r && (r.bottom > innerHeight || r.top < 0)) scrollTo({top: scrollY + r.top - 8, behavior: reduce ? 'auto' : 'smooth'});
+  }
 }
 
 /* ---------- coloriage (Pointer Events : souris, doigt, stylet) ---------- */
