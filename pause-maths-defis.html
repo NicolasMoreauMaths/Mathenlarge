@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>La Pause Maths — La carte du ciel</title>
-<meta name="description" content="La Pause Maths : 23 défis de 4e et 23 défis de 3e en constellations, avec sauvegarde par code et personnage à faire évoluer.">
+<meta name="description" content="La Pause Maths : 30 défis de 4e et 27 défis de 3e en constellations, avec sauvegarde par code et personnage à faire évoluer.">
 <meta name="theme-color" content="#0E0B26">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
 <link href="polices/google/dm-sans_fraunces-e7161909.css" rel="stylesheet">
@@ -28,7 +28,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:var(--texte);line-height:1
   background:radial-gradient(ellipse at 20% 0%,#2B1B5E 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,#0E3A5C 0%,transparent 50%),linear-gradient(180deg,var(--nuit1),var(--nuit2) 60%,var(--nuit3));
   background-attachment:fixed;overflow-x:hidden}
 #ciel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none}
-.app{position:relative;z-index:1}
+.app{position:relative;z-index:2}
 button{font-family:inherit;cursor:pointer}
 .k{font-family:'Fraunces',serif}
 canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -43,6 +43,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .pill .lab{color:var(--doux);font-weight:500;margin-right:6px;font-size:.8rem}
 .pill.code{letter-spacing:1.2px;border-color:rgba(255,214,107,.45);text-wrap:balance}
 .pill.etoiles{color:var(--or)}
+.pill.pill-dem{color:#CDEEFF;border-color:rgba(127,211,255,.55);background:rgba(127,211,255,.12);min-height:38px;transition:background .2s,transform .2s}
+.pill.pill-dem:hover{background:rgba(127,211,255,.22);transform:translateY(-1px)}
+.pill.pill-dem[hidden]{display:none}
 .pill.joueur{display:flex;align-items:center;gap:8px;padding:3px 14px 3px 4px;color:var(--texte);transition:border-color .2s,transform .2s}
 .pill.joueur:hover{border-color:var(--or);transform:translateY(-1px)}
 .pill.joueur canvas{width:34px;height:34px;border-radius:50%;background:#151335}
@@ -130,7 +133,6 @@ input[type=range]{accent-color:var(--c);width:100%}
 .saisons button.on b{color:var(--or)}
 .saisons button.futur{opacity:.6}
 .saisons button:hover{transform:translateY(-2px)}
-.saisons button.vers-obs{border-style:dashed;border-color:rgba(255,214,107,.45)}
 #svgCiel{width:100%;display:block}
 .cst-g{cursor:pointer}
 .cst-g .neb{opacity:.55;transition:opacity .35s}
@@ -213,6 +215,16 @@ input[type=range]{accent-color:var(--c);width:100%}
 .q.juste{border-color:rgba(91,227,161,.55);background:rgba(91,227,161,.08)}
 .q.faux{border-color:rgba(255,122,138,.55);background:rgba(255,122,138,.07);animation:secoue .35s}
 .q .retour{flex-basis:100%;font-size:.85rem;color:var(--ko);margin-top:-2px}
+.q.qcm{flex-direction:column;align-items:stretch;gap:9px}
+.q.qcm .enonce{flex:0 0 auto}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix .ch{flex:1 1 auto;min-height:46px;padding:9px 16px;border-radius:13px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);color:var(--texte);font:inherit;font-weight:700;font-size:1rem;cursor:pointer;text-align:center;line-height:1.3;transition:background .15s,border-color .15s,transform .1s}
+.choix .ch:hover{background:rgba(255,255,255,.1)}
+.choix .ch:active{transform:scale(.97)}
+.choix .ch.on{background:rgba(255,214,107,.16);border-color:var(--or);color:#FFE9A8;box-shadow:0 0 0 1px var(--or) inset}
+.choix .ch:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.q.qcm.juste .ch.on{background:rgba(91,227,161,.18);border-color:var(--ok);color:#CFF8E3;box-shadow:0 0 0 1px var(--ok) inset}
+.q.qcm.faux .ch.on{background:rgba(255,122,138,.14);border-color:var(--ko);color:#FFD3D8;box-shadow:0 0 0 1px var(--ko) inset}
 @keyframes secoue{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
 .chrono{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:800;color:var(--c);min-width:70px}
@@ -377,8 +389,11 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
   .barre-nav .droite{margin-left:0}
   .q input,.q input.large{width:100%}
   .q > span:last-child{flex:1 1 100%;display:flex;align-items:center;gap:8px}
-  .intro-menu h2{font-size:1.6rem}
-  .salut{flex-direction:column;gap:8px}
+  .intro-menu{margin-bottom:12px}
+  .intro-menu h2{font-size:1.5rem}
+  .salut{gap:12px;justify-content:flex-start;text-align:left;margin-top:8px}
+  .salut canvas{width:48px;height:48px;flex:none}
+  .salut p{margin:0;font-size:.92rem;line-height:1.4}
   .bravo{padding:24px 16px}
   .ticket{font-size:1.05rem;letter-spacing:1px;padding:10px 12px}
   .barre-lis .btn{padding:7px 10px;font-size:.8rem}
@@ -452,6 +467,11 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
 .th-l input{width:220px;max-width:100%;accent-color:var(--or)}
 .th-val{display:grid;gap:4px;font-size:1rem}
 .th-val b{color:var(--or)}
+.th-fin{display:flex;align-items:center;gap:8px}
+.th-fin input{flex:1;min-width:0}
+.th-pas{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--texte);font:inherit;font-size:1.3rem;font-weight:700;cursor:pointer}
+.th-pas:active{transform:scale(.94)}
+.th-verdict{font-weight:700;margin-top:4px}
 .th-donnees{color:var(--doux);font-size:.9rem;margin-bottom:4px}
 /* cartes de données, programmes */
 .cartes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0}
@@ -475,8 +495,6 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
 }
 
 /* ===== Demandes ===== */
-.saisons button.vers-dem{border-style:dashed;border-color:rgba(127,211,255,.5);position:relative}
-.vers-dem .pastille,.dem-ress .pastille{position:absolute;top:-8px;right:-6px;background:var(--ok);color:#04291A;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.35);white-space:nowrap}
 .dem-info{padding:18px 20px;margin-bottom:14px}
 .dem-info p{margin:.3em 0;line-height:1.55}
 .dem-charge{display:flex;align-items:center;gap:12px;color:var(--doux)}
@@ -582,6 +600,115 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
   .dem-retrouver .saisie{flex-direction:column}
 }
 
+/* ===== Navigation principale ===== */
+.dock{display:none;gap:4px;padding:4px;margin:0 auto 12px;width:max-content;max-width:100%;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--bord);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.dock.on{display:flex}
+.dock button{position:relative;display:flex;align-items:center;gap:8px;background:none;border:none;color:var(--doux);font-weight:700;font-size:.92rem;padding:9px 18px;border-radius:999px;transition:background .2s,color .2s}
+.dock button .ic{font-size:1.05rem;line-height:1}
+.dock button:hover{color:var(--texte);background:rgba(255,255,255,.06)}
+.dock button.on{background:rgba(255,214,107,.16);color:var(--or)}
+.dock button[data-nav="dem"].on{background:rgba(127,211,255,.18);color:#BFE9FF}
+.dock button[hidden]{display:none}
+.dock .pastille{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;border-radius:999px;background:var(--ok);color:#04291A;font-size:.7rem;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 0 0 2px #1A1440}
+.dock .pastille[hidden]{display:none}
+@media (max-width:760px){
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:15;width:auto;margin:0;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(16,12,44,.94);justify-content:space-around;gap:0;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
+  .dock button{flex:1;flex-direction:column;gap:2px;padding:6px 4px;font-size:.76rem;border-radius:14px;min-height:54px;justify-content:center}
+  .dock button .ic{font-size:1.35rem}
+  .dock .pastille{top:1px;right:calc(50% - 30px)}
+  body.avec-dock footer{padding-bottom:96px}
+}
+@media (max-width:520px){ body[data-ecran="eDefi"] .pill.code{display:none} }
+
+/* ===== Accroches du menu : continuer, demander une fiche ===== */
+.btn.bleu{background:linear-gradient(135deg,#A6E4FF,#5FB9F3);color:#04233A;box-shadow:0 8px 24px rgba(95,185,243,.28)}
+.btn.bleu:hover{box-shadow:0 12px 30px rgba(95,185,243,.42)}
+.lien-dem{background:none;border:none;color:#BFE9FF;font:inherit;font-weight:700;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;padding:8px 4px;min-height:40px;text-align:left}
+.lien-dem:hover{color:#fff}
+.accroches{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 18px;align-items:stretch}
+.accroches.seule{grid-template-columns:1fr;max-width:680px;margin-left:auto;margin-right:auto}
+.accroche{position:relative;display:flex;gap:14px;align-items:flex-start;text-align:left;color:var(--texte);padding:16px 18px;border-radius:22px;border:1px solid var(--bord);background:var(--verre);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 14px 40px rgba(0,0,0,.28);min-width:0}
+.ac-ico{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;background:rgba(255,255,255,.08);border:1px solid var(--bord)}
+.ac-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ac-sur{font-size:.72rem;letter-spacing:2.5px;text-transform:uppercase;font-weight:800;color:var(--c)}
+.ac-txt b.k{font-size:1.3rem;line-height:1.2}
+.ac-sous{color:var(--doux);font-size:.92rem;line-height:1.45}
+.accroche.suite{--c:#FFD66B;flex-direction:column;gap:10px;border-color:color-mix(in srgb,var(--c) 40%,transparent)}
+.ac-go{display:flex;gap:14px;align-items:center;width:100%;background:none;border:none;color:inherit;font:inherit;text-align:left;padding:0;min-width:0}
+.ac-go .ac-ico{background:color-mix(in srgb,var(--c) 20%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent)}
+.ac-go .fleche{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--or),var(--or2));color:#2A1A00;font-size:1rem;box-shadow:0 8px 20px rgba(255,181,71,.3);transition:transform .15s}
+.ac-go:hover .fleche{transform:translateX(3px)}
+.ac-neuf{display:flex;align-items:center;gap:8px;width:100%;background:rgba(91,227,161,.1);border:1px solid rgba(91,227,161,.4);color:#CFF8E3;border-radius:12px;padding:9px 12px;font:inherit;font-size:.9rem;font-weight:600;text-align:left;min-height:44px}
+.ac-neuf:hover{background:rgba(91,227,161,.18)}
+.ac-prog{margin-top:auto;width:100%;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:.86rem;color:var(--doux);padding-top:6px}
+.ac-prog b{color:var(--or)}
+.ac-prog .jauge{grid-column:1/-1;margin:0}
+.ac-neuf b{color:#fff}
+.nv-pil{flex:none;background:var(--ok);color:#04291A;font-size:.64rem;font-weight:800;letter-spacing:.5px;padding:2px 8px;border-radius:999px;text-transform:uppercase;white-space:nowrap}
+.accroche.dem-hero{--c:#7FD3FF;border-color:rgba(127,211,255,.5);background:linear-gradient(135deg,rgba(127,211,255,.17),rgba(183,148,244,.09));box-shadow:0 14px 40px rgba(0,0,0,.3),0 0 44px rgba(127,211,255,.13)}
+.dem-hero .ac-ico{background:rgba(127,211,255,.2);border-color:rgba(127,211,255,.55);filter:drop-shadow(0 0 12px rgba(127,211,255,.45))}
+.dem-hero.reponse{--c:#5BE3A1;border-color:rgba(91,227,161,.6);background:linear-gradient(135deg,rgba(91,227,161,.18),rgba(127,211,255,.08));box-shadow:0 14px 40px rgba(0,0,0,.3),0 0 44px rgba(91,227,161,.18)}
+.dem-hero.reponse .ac-ico{background:rgba(91,227,161,.2);border-color:rgba(91,227,161,.6);filter:drop-shadow(0 0 12px rgba(91,227,161,.45))}
+.ac-actions{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px}
+.ac-preuve{font-size:.84rem;color:var(--doux);margin-top:6px}
+.ac-preuve b{color:var(--texte)}
+.ac-preuve:empty{display:none}
+@media (max-width:860px){ .accroches{grid-template-columns:1fr} }
+@media (max-width:520px){
+  .accroche{padding:14px;gap:12px;border-radius:20px}
+  .ac-ico{width:46px;height:46px;font-size:1.45rem;border-radius:14px}
+  .ac-txt b.k{font-size:1.18rem}
+  .ac-actions .btn{flex:1 1 100%}
+  .ac-actions .lien-dem{flex:1 1 100%;text-align:center}
+  .saisons{gap:6px;flex-wrap:nowrap}
+  .saisons button{min-width:0;flex:1;padding:7px 6px;border-radius:14px}
+  .saisons button b{font-size:.9rem}
+  .saisons button span{font-size:.72rem}
+}
+/* accueil : demander une fiche sans créer de personnage */
+.hero-dem{max-width:460px;margin:16px auto 0;padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center;text-align:left;border-color:rgba(127,211,255,.45);background:linear-gradient(135deg,rgba(127,211,255,.13),rgba(183,148,244,.07))}
+.hero-dem[hidden]{display:none}
+.hero-dem .ic{font-size:2rem;filter:drop-shadow(0 0 12px rgba(127,211,255,.5))}
+.hero-dem b.k{font-size:1.2rem;display:block}
+.hero-dem p{margin:2px 0 0;font-size:.92rem;max-width:none;color:var(--doux)}
+.hero-dem .btn{grid-column:1/-1}
+/* cartes des constellations : vignette à gauche sur téléphone */
+.cst .nom-cst{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media (max-width:760px){
+  .cst{display:grid;grid-template-columns:86px minmax(0,1fr);column-gap:12px;align-items:center;padding:12px 14px 12px 8px}
+  .cst svg{grid-column:1;grid-row:1 / span 5;width:86px;display:block}
+  .cst > *:not(svg){grid-column:2}
+  .cst h3{font-size:1.2rem}
+  .cst p{font-size:.86rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cst .bas{margin-top:8px;font-size:.88rem}
+  .constellations .cst.en-tete{order:-1}
+}
+#eObs .observatoire{margin-top:4px}
+/* écran des demandes : accueil chaleureux */
+.dem-accueil{padding:20px;margin-bottom:16px;border-top:3px solid #7FD3FF;background:linear-gradient(160deg,rgba(127,211,255,.12),rgba(255,255,255,.04))}
+.da-tete{display:flex;gap:14px;align-items:flex-start}
+.da-ico{flex:none;font-size:2.3rem;filter:drop-shadow(0 0 14px rgba(127,211,255,.45))}
+.da-tete h3{margin:0 0 4px;font-size:1.45rem;line-height:1.2}
+.da-tete p{margin:0;color:var(--doux);line-height:1.5}
+.da-etapes{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;margin:16px 0 0}
+.da-etapes li{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.2);border:1px solid var(--bord);border-radius:14px;padding:10px 12px;font-weight:600;font-size:.92rem;line-height:1.3}
+.da-etapes li b{flex:none;width:28px;height:28px;border-radius:50%;background:#7FD3FF;color:#04233A;display:flex;align-items:center;justify-content:center;font-weight:800}
+.da-etapes small{display:block;color:var(--doux);font-weight:500}
+.da-bas{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+.da-bas .btn[disabled]{opacity:.45;cursor:not-allowed}
+.da-bas small{color:var(--doux);flex:1 1 100%}
+.da-preuve{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.16);color:var(--doux);font-size:.92rem}
+.da-preuve b{color:var(--ok)}
+.dem-titre-liste{font-family:'Fraunces',serif;font-size:1.3rem;margin:22px 0 2px}
+.dem-sous-liste{margin:0 0 12px;color:var(--doux);font-size:.92rem}
+.df-intro{margin:0 0 4px;color:var(--doux)}
+.df-amorces{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.df-amorces button{background:rgba(127,211,255,.1);border:1px dashed rgba(127,211,255,.5);color:#CDEEFF;border-radius:999px;padding:7px 12px;font:inherit;font-size:.86rem;font-weight:600;min-height:38px}
+.df-amorces button:hover{background:rgba(127,211,255,.2)}
+.df-vide{color:var(--doux);font-size:.9rem;font-style:italic}
+@media (max-width:640px){ .da-etapes{grid-template-columns:1fr;gap:6px} .dem-accueil{padding:16px 14px} .da-bas .btn{flex:1 1 100%} .da-ico{font-size:1.9rem} }
+.msg-dem{display:block;margin-top:8px}
+
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
 </head>
@@ -593,7 +720,7 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
    DONNÉES — c'est ici qu'on ajoute des défis
    ------------------------------------------------------------------
    n          : numéro UNIQUE et DÉFINITIF dans son niveau (code de sauvegarde)
-   id, branche (4e : "auto" | "calc" | "geo" ; 3e : "eclair3" | "sablier3" | "compas3" | "couronne"),
+   id, branche (4e : "auto" | "calc" | "geo" | "balance" ; 3e : "eclair3" | "sablier3" | "compas3" | "couronne"),
    titre, court, pos [x, y] (zone 400 × 560), traits : liens dessinés sans bloquer (facultatif)
    requires   : défis précédents ; un seul suffit, sauf si tous:true.
                 Un prérequis d'une autre branche crée un « pont » entre constellations.
@@ -609,6 +736,8 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
      { label, info:true }                              consigne sans réponse (cahier)
      { label, ensemble:["-3","3"] }                    plusieurs solutions (ensemble:[] = aucune)
      { label, ineg:{ op:">", v:"30" } }                inéquation (réponse x > 30 ; var:"t" pour une autre lettre)
+     { label, choix:["Oui","Non"], bonne:1 }           boutons à choisir (bonne = rang de la bonne réponse, à partir de 0)
+   nouveau:true : petite étiquette « Nouveau » sur l'étoile tant qu'elle n'est pas allumée (à retirer quand le défi n'est plus récent)
    Étape de rédaction : { titre, prof:"consigne" }      validée par le code du professeur
    ================================================================== */
 
@@ -671,6 +800,7 @@ const BRANCHES = [
   { id:"auto", niveau:"4e", saison:1, nom:"Automatismes", cst:"L'Éclair",  couleur:"#FFB547", description:"Calculer juste et vite. Questions tirées au hasard : rejoue pour battre ton record." },
   { id:"calc", niveau:"4e", saison:1, nom:"Calculs",      cst:"Le Sablier", couleur:"#4FD1C5", description:"Des problèmes qui se compliquent étape après étape." },
   { id:"geo",  niveau:"4e", saison:1, nom:"Géométrie",    cst:"Le Compas",  couleur:"#B794F4", description:"Pythagore, aires, Scratch et figures qui résistent." },
+  { id:"balance", niveau:"4e", saison:1, nom:"En ce moment", cst:"La Balance", couleur:"#FF8FB1", enTete:true, description:"Les chapitres du moment : proportionnalité, signe devant une parenthèse, réciproque de Pythagore." },
   /* 3e : la Couronne (brevet) est placée entre le Sablier et le Compas, d'où partent ses ponts */
   { id:"eclair3",  niveau:"3e", saison:1, nom:"Automatismes", cst:"L'Éclair",   couleur:"#FFB547", description:"Calculer juste et vite. Questions tirées au hasard : rejoue pour battre ton record." },
   { id:"sablier3", niveau:"3e", saison:1, nom:"Algèbre",      cst:"Le Sablier", couleur:"#4FD1C5", description:"Fonctions, équations, inéquations et statistiques, étape par étape." },
@@ -922,6 +1052,64 @@ function tracePoly(n, a, cotes, etoile, nom){
   if(bon && n>cotes) return "Le dessin est bon, mais le lutin repasse sur ses traces : combien de répétitions suffisent ?";
   return `Le dessin n'est pas encore ${nom}.`;
 }
+
+
+/* ---------- 4e : la Balance (proportionnalité, signe devant une parenthèse, réciproque de Pythagore) ---------- */
+const TABLEAU=(lignes)=>`<table class="mini-tab">${lignes.map(l=>`<tr><th>${l[0]}</th>${l.slice(1).map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</table>`;
+function genProportion4(){
+  const q=[], r2=v=>Math.round(v*100)/100;
+  { const u=choix([1.5,2.5,2.4,3.2,1.8,0.8]), p=alea(2,5); let m; do{ m=alea(3,9); }while(m===p); q.push({label:`${p} kg de pommes coûtent ${prix(r2(u*p))} €. Prix de ${m} kg :`, reponses:[dec(r2(u*m))], unite:"€"}); }
+  { const c=choix([1.5,2.5,3,4,0.5,1.2]), a=2*alea(1,5); q.push({label:`Dans un tableau de proportionnalité, ${a} correspond à ${dec(r2(c*a))}. Coefficient de proportionnalité :`, reponses:[dec(c)]}); }
+  { const a=choix([4,6,8]), r=choix([1.5,2.5,3.5,0.5]); let c; do{ c=choix([10,12,14,18]); }while(c===a);
+    q.push({label:`${TABLEAU([["Grandeur A",a,c],["Grandeur B",dec(a*r),"?"]])}Nombre manquant dans ce tableau de proportionnalité :`, reponses:[dec(c*r)]}); }
+  { const xs=choix([[2,3,5],[2,4,6],[3,4,7],[1,3,4]]), k=choix([3,4,1.5,2.5]), oui=Math.random()<.5, b=choix([1,2,3]);
+    const ys=xs.map((x,i)=> oui ? k*x : (Math.random()<.5 ? k*x+b : k*x+(i===2?1:0)));
+    q.push({label:`${TABLEAU([["Grandeur A",...xs],["Grandeur B",...ys.map(dec)]])}Est-ce un tableau de proportionnalité ?`, choix:["Oui","Non"], bonne:oui?0:1}); }
+  { const n=choix([4,6]), par=choix([50,75,60,125]), m=choix([9,10,14,15]); q.push({label:`Pour ${n} personnes, il faut ${n*par} g de farine. Masse de farine pour ${m} personnes :`, reponses:[String(par*m)], unite:"g"}); }
+  { const [a,b]=choix([[2,5],[4,10],[2,7],[5,20],[4,6]]); let d; do{ d=alea(3,12); }while(d===a); q.push({label:`Sur une carte, ${a} cm représentent ${b} km. Distance réelle pour ${d} cm sur la carte :`, reponses:[dec(r2(b*d/a))], unite:"km"}); }
+  return q;
+}
+function genParentheses(){
+  const q=[], R=(l,e)=>q.push({ label:`Réduis \\(${l}\\)`, expr:e, reduite:true });
+  { const a=alea(9,20), b=alea(2,7); R(`${a}-(x+${b})`, poly(0,-1,a-b)); }
+  { const a=alea(5,9), b=alea(2,a-2), c=alea(2,9); R(`${a}x-(${b}x-${c})`, poly(0,a-b,c)); }
+  { const a=alea(2,5), c=a+alea(1,4), b=alea(2,9); R(`${a}x+(${b}-${c}x)`, poly(0,a-c,b)); }
+  { const a=alea(5,9), c=alea(2,a-2), b=alea(1,9); let d; do{ d=alea(1,9); }while(d===b); R(`(${a}x+${b})-(${c}x+${d})`, poly(0,a-c,b-d)); }
+  { const k=alea(3,6), a=alea(2,5), b=alea(1,5); R(`${k}(x+${a})-(x+${b})`, poly(0,k-1,k*a-b)); }
+  { const b=alea(2,6), d=alea(1,5), a=b+d+alea(2,9), c=alea(3,6); R(`${a}-(${b}-x)-(${c}x+${d})`, poly(0,1-c,a-b-d)); }
+  return q;
+}
+/* petits outils de dessin pour les figures */
+const PT=(p,nom,dx=8,dy=-8)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff"/><text x="${p[0]+dx}" y="${p[1]+dy}" font-size="15" font-weight="700" fill="#FFD66B">${nom}</text>`;
+const SEG=(a,b,coul="#E6E8FF",ep=2,tirets="")=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${coul}" stroke-width="${ep}" stroke-linecap="round"${tirets?` stroke-dasharray="${tirets}"`:""}/>`;
+const ENTRE=(a,b,k)=>[+(a[0]+k*(b[0]-a[0])).toFixed(1), +(a[1]+k*(b[1]-a[1])).toFixed(1)];
+const DROITE=(a,b,e,coul,ep,tirets)=>{ const l=Math.hypot(b[0]-a[0],b[1]-a[1]), u=[(b[0]-a[0])/l,(b[1]-a[1])/l]; return SEG([+(a[0]-u[0]*e).toFixed(1),+(a[1]-u[1]*e).toFixed(1)],[+(b[0]+u[0]*e).toFixed(1),+(b[1]+u[1]*e).toFixed(1)],coul,ep,tirets); };
+const CADRE=(w,h,contenu)=>`<div class="figure"><svg viewBox="0 0 ${w} ${h}" width="${w}" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">${contenu}</svg></div>`;
+
+/* corde à 13 nœuds : triangle 3-4-5, 46 px par intervalle. Le 13e nœud revient sur le premier. */
+const FIGURE_CORDE = (()=>{ const u=46, A=[70,226], B=[70+4*u,226], C=[70,226-3*u], n=[];
+  for(let k=0;k<4;k++) n.push(ENTRE(A,B,k/4)); for(let k=0;k<5;k++) n.push(ENTRE(B,C,k/5)); for(let k=0;k<3;k++) n.push(ENTRE(C,A,k/3));
+  return CADRE(330,262, `<polygon points="${[A,B,C].map(p=>p.join(",")).join(" ")}" fill="rgba(255,143,177,.10)" stroke="#C8925A" stroke-width="4" stroke-linejoin="round"/>`
+    + n.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#FFD66B" stroke="#7A4E1F" stroke-width="1.5"/>`).join("")
+    + `<text x="${70+2*u}" y="250" text-anchor="middle" font-size="14" font-weight="700" fill="#EEF0FF">4 intervalles</text><text x="50" y="${226-1.5*u}" text-anchor="middle" font-size="14" font-weight="700" fill="#EEF0FF" transform="rotate(-90 50 ${226-1.5*u})">3 intervalles</text><text x="${70+2*u+16}" y="${226-1.5*u-14}" font-size="14" font-weight="700" fill="#EEF0FF">5 intervalles</text>`); })();
+
+/* triangle tracé sur un quadrillage (1 carreau = 1 cm) : pts en colonnes / lignes, la ligne 0 est en haut */
+function QUADRI_TRI(pts, noms){
+  const C=7, L=5, P=40, M=26, W=M*2+P*(C-1), H=M*2+P*(L-1), X=i=>M+i*P, Y=j=>M+j*P;
+  const gx=pts.reduce((a,p)=>a+p[0],0)/3, gy=pts.reduce((a,p)=>a+p[1],0)/3;
+  let g="";
+  for(let i=0;i<C;i++) g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(L-1)}" stroke="rgba(255,255,255,.14)"/>`;
+  for(let j=0;j<L;j++) g+=`<line x1="${X(0)}" y1="${Y(j)}" x2="${X(C-1)}" y2="${Y(j)}" stroke="rgba(255,255,255,.14)"/>`;
+  g+=`<polygon points="${pts.map(p=>`${X(p[0])},${Y(p[1])}`).join(" ")}" fill="rgba(255,143,177,.28)" stroke="#FF8FB1" stroke-width="3" stroke-linejoin="round"/>`;
+  for(let i=0;i<C;i++) for(let j=0;j<L;j++) g+=`<circle cx="${X(i)}" cy="${Y(j)}" r="3" fill="rgba(255,255,255,.55)"/>`;
+  pts.forEach((p,k)=>{ const dx=p[0]-gx, dy=p[1]-gy, l=Math.hypot(dx,dy)||1;
+    g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="#FFD66B"/><text x="${(X(p[0])+dx/l*17).toFixed(1)}" y="${(Y(p[1])+dy/l*17+5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#FFD66B">${noms[k]}</text>`; });
+  return `<div class="figure"><svg viewBox="0 0 ${W} ${H}" width="${Math.round(W*1.3)}" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">${g}</svg></div>`;
+}
+/* fonctions des défis de proportionnalité : « lignes » remplace x et f(x) par le nom des deux grandeurs */
+const FCT_RECETTE = { nom:"f", lignes:["Personnes","Farine (g)"], f:x=>62.5*x, xs:[2,4,6,10,12], pre:[1] };
+const FCT_CREPES = { nom:"c", lignes:["Personnes","Crêpes"], f:x=>3*x, xs:[0,1,2,3], rep:{ xmin:-1, xmax:4, ymin:-1, ymax:10 }, couleur:"#FF8FB1" };
+const FCT_LIVRAISON = { nom:"p", lignes:["Parts","Prix (€)"], f:x=>2*x+3, xs:[1,2,3,4], rep:{ xmin:-1, xmax:5, ymin:-1, ymax:12, uy:19 }, couleur:"#FFB547" };
 
 const DEFIS = [
   /* ================= AUTOMATISMES — L'Éclair ================= */
@@ -1183,7 +1371,126 @@ const DEFIS = [
       { titre:"Aire 29", texte:"1) Trace un carré d'aire 29 cm².", interactif:{ type:"geo", forme:"carre", aire:29, aide:true } },
       { titre:"Le rectangle penché", texte:"Cette fois, ce n'est plus un carré.<br>1) Trace un rectangle penché (aucun côté horizontal), qui n'est pas un carré, et dont l'aire vaut 10 cm².", interactif:{ type:"geo", forme:"rectangle", aire:10, penche:true, nonCarre:true, aide:true } },
       { titre:"Le triangle penché", texte:"Il ne faut plus que 3 sommets.<br>1) Trace un triangle rectangle dont aucun côté n'est horizontal ni vertical, et dont l'aire vaut 5 cm².", interactif:{ type:"geo", forme:"triangle", aire:5, nonAxe:true, aide:true } } ],
-    noteProf:"Carré 20 : côté sur un triangle 2×4. Carré 29 : 2×5. Rectangle : côtés √5 (1×2) et √20 (2×4) perpendiculaires. Triangle : côtés de l'angle droit (2 ; 1) et (−2 ; 4), hypoténuse (−4 ; 3)." }
+    noteProf:"Carré 20 : côté sur un triangle 2×4. Carré 29 : 2×5. Rectangle : côtés √5 (1×2) et √20 (2×4) perpendiculaires. Triangle : côtés de l'angle droit (2 ; 1) et (−2 ; 4), hypoténuse (−4 ; 3)." },
+
+  /* ================= EN CE MOMENT — La Balance (proportionnalité, signe devant une parenthèse, réciproque de Pythagore) ================= */
+  { n:24, id:"bal-1", branche:"balance", titre:"La recette du chef", court:"La recette", nouveau:true,
+    pos:[200,50], requires:[], support:"cahier",
+    enonce:"La recette des crêpes du chef, pour <b>4 personnes</b> : 250 g de farine et 50 cL de lait. On obtient 12 crêpes. Les quantités sont proportionnelles au nombre de personnes.",
+    etapes:[
+      { titre:"Le tableau", texte:"1) Complète ce tableau de proportionnalité : la masse de farine en fonction du nombre de personnes.", interactif:{ type:"fonction", mode:"tableau", fonction:FCT_RECETTE },
+        indice:"Pour 2 personnes, il faut la moitié de la farine prévue pour 4 personnes. Et 6 personnes, c'est 4 personnes plus 2 personnes." },
+      { titre:"Le coefficient", texte:"Le chef note ses calculs dans son carnet.",
+        questions:[ { label:"1) Coefficient de proportionnalité qui permet de passer du nombre de personnes à la masse de farine (en g) :", reponses:["62,5"] },
+          { label:"2) Volume de lait pour 10 personnes :", reponses:["125"], unite:"cL" },
+          { label:"3) Il ne reste que 1 kg de farine. Pour combien de personnes le chef peut-il cuisiner au maximum ?", reponses:["16"], unite:"personnes" } ],
+        indice:"Pour le lait, tu peux utiliser un produit en croix : 4 personnes → 50 cL, 10 personnes → ? Pour la question 3, pense que 1 kg = 1 000 g." },
+      { titre:"Le graphique", texte:"Le chef prévoit 3 crêpes par personne. Chaque colonne du tableau donne un point du graphique : on lit le nombre de personnes sur l'axe horizontal et le nombre de crêpes sur l'axe vertical.<br>1) Place les 4 points dans le repère.",
+        interactif:{ type:"fonction", mode:"points", fonction:FCT_CREPES },
+        indice:"La colonne « 2 personnes » donne le point (2 ; 6) : 2 vers la droite, puis 6 vers le haut." },
+      { titre:"La livraison", texte:"Les points que tu as placés sont <b>alignés avec l'origine du repère</b> : c'est toujours le cas dans une situation de proportionnalité.<br>Le chef livre aussi ses crêpes : 3 € de livraison, plus 2 € par part.",
+        interactif:{ type:"fonction", mode:"voir", fonction:FCT_LIVRAISON },
+        questions:[ { label:"1) Les points sont-ils alignés ?", choix:["Oui","Non"], bonne:0 },
+          { label:"2) Sont-ils alignés avec l'origine du repère ?", choix:["Oui","Non"], bonne:1 },
+          { label:"3) Le prix est-il proportionnel au nombre de parts ?", choix:["Oui","Non"], bonne:1 },
+          { label:"4) Prix à payer pour 10 parts livrées :", reponses:["23"], unite:"€" } ],
+        indice:"Calcule le quotient prix ÷ nombre de parts pour chaque colonne du tableau : obtiens-tu toujours le même nombre ?" },
+      { titre:"La fête du collège", texte:"Pour la fête du collège, le chef veut préparer 150 crêpes. Rappel : avec 250 g de farine, il fait 12 crêpes. La farine est vendue par paquets de 1 kg.",
+        questions:[ { label:"1) Masse de farine nécessaire :", reponses:["3125"], unite:"g" }, { label:"2) Nombre de paquets de farine à acheter :", reponses:["4"], unite:"paquets" } ],
+        indice:"Les deux grandeurs proportionnelles sont le nombre de crêpes et la masse de farine (en g). Produit en croix : 12 crêpes → 250 g, 150 crêpes → ?" } ],
+    noteProf:"Tableau : 125 ; (250) ; 375 ; 625 ; 750. Coefficient 250 ÷ 4 = 62,5. Lait : 50 × 10 ÷ 4 = 125 cL. 1 000 ÷ 62,5 = 16 personnes. Graphique : (0 ; 0), (1 ; 3), (2 ; 6), (3 ; 9), alignés avec l'origine. Livraison : 5 ; 7 ; 9 ; 11 € → points alignés mais pas avec l'origine, donc pas de proportionnalité ; 10 parts : 3 + 20 = 23 €. Fête : 250 × 150 ÷ 12 = 3 125 g → 4 paquets." },
+
+  { n:25, id:"bal-2", branche:"balance", titre:"Contre-la-montre : proportionnalité", court:"Proportions", nouveau:true,
+    pos:[100,165], requires:["bal-1"], support:"ecran", chrono:true, seuils:[240,420], generer:genProportion4,
+    etapes:[{ texte:"Sans calculatrice. Passage à l'unité, coefficient, linéarité ou produit en croix : choisis la méthode la plus rapide." }] },
+
+  { n:26, id:"bal-3", branche:"balance", titre:"Le piège du signe moins", court:"Signe moins", nouveau:true,
+    pos:[300,165], requires:["bal-1"], support:"ecran",
+    etapes:[
+      { titre:"Avec des nombres", texte:"Léa et Tom calculent \\(20-(8+5)\\). Tom enlève les parenthèses sans réfléchir et écrit \\(20-8+5\\).",
+        questions:[ { label:"1) Résultat de Léa, qui calcule \\(20-(8+5)\\) en respectant les parenthèses :", reponses:["7"] }, { label:"2) Résultat de Tom, qui calcule \\(20-8+5\\) :", reponses:["17"] },
+          { label:"3) Quelle écriture sans parenthèses donne le même résultat que \\(20-(8+5)\\) ?", choix:["\\(20-8+5\\)","\\(20-8-5\\)","\\(20+8-5\\)"], bonne:1 } ] },
+      { titre:"Avec des lettres", texte:"Rappel de la leçon : quand le signe devant une parenthèse est <b>+</b>, on garde tous les signes ; quand c'est <b>−</b>, on change tous les signes.<br>Supprime les parenthèses, puis réduis.", saisieExpr:true, grille:true,
+        questions:[ { label:"1) \\(A=12-(x+5)\\)", expr:"7-x", reduite:true }, { label:"2) \\(B=3x-(2x-7)\\)", expr:"x+7", reduite:true },
+          { label:"3) \\(C=8x+(3-5x)\\)", expr:"3x+3", reduite:true }, { label:"4) \\(D=(4x+1)-(x-6)\\)", expr:"3x+7", reduite:true } ],
+        indice:"Pour B : \\(3x-(2x-7)=3x-2x+7\\). Le signe − devant la parenthèse change le signe de \\(2x\\) et celui de \\(7\\)." },
+      { titre:"Chasse à l'erreur", texte:"Un élève a réduit \\(E=9x-(4x-3)+(2-x)\\). Voici sa copie :<br>Ligne 1 : \\(E=9x-4x-3+2-x\\)<br>Ligne 2 : \\(E=4x-1\\)", saisieExpr:true,
+        questions:[ { label:"1) Où est l'erreur ?", choix:["Ligne 1 : le signe devant 3","Ligne 1 : le signe devant \\(x\\)","Ligne 2 : le calcul"], bonne:0 },
+          { label:"2) Écris la bonne expression réduite de \\(E\\) :", expr:"4x+5", reduite:true } ] },
+      { titre:"Le tour de magie", texte:"Ce programme a quelque chose de magique. Tape un nombre de départ, puis clique sur le drapeau vert. Essaie plusieurs nombres : entiers, négatifs, décimaux…", saisieExpr:true,
+        interactif:{ type:"prog", blocs:[ progBloc(`${S.op(`${S.var("départ")} × ${S.v("3")}`)} + ${S.v("10")}`,(n,d)=>3*d+10), progBloc(`${S.var("n")} − ${S.op(`${S.var("départ")} + ${S.v("4")}`)}`,(n,d)=>n-(d+4)), progBloc(`${S.var("n")} − ${S.op(`${S.op(`${S.var("départ")} × ${S.v("2")}`)} − ${S.v("1")}`)}`,(n,d)=>n-(2*d-1)) ] },
+        questions:[ { label:"1) Quel nombre le lutin dit-il toujours ?", reponses:["7"] },
+          { label:"2) Pour le prouver, on note \\(x\\) le nombre de départ. Réduis \\(3x+10-(x+4)-(2x-1)\\) :", expr:"7", reduite:true } ],
+        indice:"Supprime les deux parenthèses en changeant tous les signes, puis regroupe les termes en \\(x\\) : que deviennent-ils ?" },
+      { titre:"Les parenthèses à trous", texte:"Trouve l'expression cachée dans chaque parenthèse pour que l'égalité soit vraie quelle que soit la valeur de \\(x\\).", saisieExpr:true,
+        questions:[ { label:"1) \\(7x-(\\;\\ldots\\;)=4x+5\\). Expression cachée :", expr:"3x-5", reduite:true }, { label:"2) \\((5x+2)-(\\;\\ldots\\;)=2x+9\\). Expression cachée :", expr:"3x-7", reduite:true } ],
+        indice:"Dans la première égalité, on part de \\(7x\\) et on arrive à \\(4x+5\\) : qu'a-t-on enlevé en tout ? Vérifie ensuite en supprimant les parenthèses." } ],
+    noteProf:"20 − (8 + 5) = 7 ; 20 − 8 + 5 = 17 ; bonne écriture : 20 − 8 − 5. A = 7 − x ; B = x + 7 ; C = 3x + 3 ; D = 3x + 7. Erreur ligne 1 : −(4x − 3) = −4x + 3 ; E = 4x + 5. Tour de magie : 3x + 10 − x − 4 − 2x + 1 = 7. Trous : 7x − (3x − 5) = 4x + 5 ; (5x + 2) − (3x − 7) = 2x + 9." },
+
+  { n:27, id:"bal-4", branche:"balance", titre:"Contre-la-montre : parenthèses", court:"Parenthèses", nouveau:true,
+    pos:[300,400], requires:["bal-3"], support:"ecran", chrono:true, seuils:[240,420], generer:genParentheses,
+    etapes:[{ texte:"Sans calculatrice. Supprime les parenthèses, puis réduis chaque expression. Signe + devant la parenthèse : on garde tout. Signe − : on change tout.", saisieExpr:true }] },
+
+  { n:28, id:"bal-5", branche:"balance", titre:"La corde à 13 nœuds", court:"13 nœuds", nouveau:true,
+    pos:[200,275], requires:["bal-2","bal-3"], support:"cahier",
+    etapes:[
+      { titre:"La corde des bâtisseurs", texte:"Bien avant l'équerre, les bâtisseurs utilisaient une corde fermée par 13 nœuds régulièrement espacés : elle compte 12 intervalles égaux. En la tendant, ils formaient un triangle dont les côtés mesurent 3, 4 et 5 intervalles.", visuel:FIGURE_CORDE,
+        questions:[ { label:"1) Carré du plus grand côté :", reponses:["25"] }, { label:"2) Somme des carrés des deux autres côtés :", reponses:["25"] },
+          { label:"3) Quelle propriété permet de conclure que ce triangle est rectangle ?", choix:["Le théorème de Pythagore","La réciproque du théorème de Pythagore","La contraposée du théorème de Pythagore"], bonne:1 } ],
+        indice:"Le théorème de Pythagore part d'un triangle rectangle pour calculer une longueur. Ici, c'est le contraire : on connaît les trois longueurs et on veut savoir si le triangle est rectangle." },
+      { titre:"D'autres cordes", texte:"Avec une corde plus longue, on forme deux autres triangles.<br><b>Triangle 1</b> : côtés de 5, 12 et 13 intervalles.<br><b>Triangle 2</b> : côtés de 7, 8 et 9 intervalles.", grille:true,
+        questions:[ { label:"1) Triangle 1 : carré du plus grand côté :", reponses:["169"] }, { label:"2) Triangle 1 : somme des carrés des deux autres côtés :", reponses:["169"] },
+          { label:"3) Triangle 2 : carré du plus grand côté :", reponses:["81"] }, { label:"4) Triangle 2 : somme des carrés des deux autres côtés :", reponses:["113"] },
+          { label:"5) Le triangle 1 est-il rectangle ?", choix:["Oui","Non"], bonne:0 }, { label:"6) Le triangle 2 est-il rectangle ?", choix:["Oui","Non"], bonne:1 } ] },
+      { titre:"Le mur du maçon", texte:"Calculatrice autorisée. Un maçon vérifie qu'un mur est bien perpendiculaire au sol. Il fait une marque sur le sol à 60 cm du pied du mur, une autre sur le mur à 80 cm du sol, puis il mesure la distance entre les deux marques : 101 cm.",
+        questions:[ { label:"1) \\(101^2\\) :", reponses:["10201"] }, { label:"2) \\(60^2+80^2\\) :", reponses:["10000"] },
+          { label:"3) Le mur est-il perpendiculaire au sol ?", choix:["Oui, d'après la réciproque du théorème de Pythagore","Non, d'après la contraposée du théorème de Pythagore","On ne peut pas savoir"], bonne:1 },
+          { label:"4) Quelle distance le maçon aurait-il dû mesurer entre les deux marques si le mur était perpendiculaire au sol ?", reponses:["100"], unite:"cm" } ] },
+      { titre:"Le côté manquant", texte:"Un triangle a deux côtés de 8 cm et 15 cm. Son troisième côté est le plus grand des trois.",
+        questions:[ { label:"1) Quelle longueur doit avoir ce troisième côté pour que le triangle soit rectangle ?", reponses:["17"], unite:"cm" },
+          { label:"2) Si ce troisième côté mesure 18 cm, le triangle est-il rectangle ?", choix:["Oui","Non"], bonne:1 } ],
+        indice:"Le carré du plus grand côté doit être égal à \\(8^2+15^2\\)." },
+      { titre:"Rédaction", texte:"Triangle 1 : côtés de 5, 12 et 13 intervalles. Triangle 2 : côtés de 7, 8 et 9 intervalles.", prof:"Sur ton cahier, rédige les deux démonstrations avec « On a / Or / Donc » : le triangle 1 est rectangle (réciproque du théorème de Pythagore) et le triangle 2 ne l'est pas (contraposée). Commence par nommer le plus grand côté. Montre-les à ton professeur." } ],
+    noteProf:"3-4-5 : 5² = 25 = 3² + 4² → rectangle (réciproque). 5-12-13 : 169 = 25 + 144 → rectangle. 7-8-9 : 81 ≠ 49 + 64 = 113 → pas rectangle (contraposée). Maçon : 101² = 10 201 ≠ 10 000 → le mur n'est pas perpendiculaire ; il aurait fallu mesurer 100 cm. Côté manquant : 64 + 225 = 289 = 17² ; avec 18 cm, 324 ≠ 289. Rédaction validée par l'enseignant." },
+
+  { n:29, id:"bal-6", branche:"balance", titre:"Les triangles du quadrillage", court:"Quadrillage", nouveau:true,
+    pos:[105,400], requires:["bal-5","geo-1"], tous:true, support:"cahier",
+    etapes:[
+      { titre:"Les longueurs penchées", texte:"Chaque carreau mesure 1 cm sur 1 cm. Comme pour les carrés penchés, chaque côté du triangle ABC est l'hypoténuse d'un triangle rectangle dessiné sur le quadrillage : le théorème de Pythagore donne le <b>carré</b> de sa longueur.", visuel:QUADRI_TRI([[1,4],[5,2],[4,0]],["A","B","C"]),
+        questions:[ { label:"1) \\(AB^2\\) :", reponses:["20"] }, { label:"2) \\(BC^2\\) :", reponses:["5"] }, { label:"3) \\(AC^2\\) :", reponses:["25"] } ],
+        indice:"Pour aller de A à B, on avance de 4 carreaux et on monte de 2 : \\(AB^2=4^2+2^2\\)." },
+      { titre:"Rectangle ?", texte:"Dans le triangle ABC : \\(AB^2=20\\), \\(BC^2=5\\) et \\(AC^2=25\\).", visuel:QUADRI_TRI([[1,4],[5,2],[4,0]],["A","B","C"]),
+        questions:[ { label:"1) Quel est le plus grand côté ?", choix:["[AB]","[BC]","[AC]"], bonne:2 }, { label:"2) Somme des carrés des deux autres côtés :", reponses:["25"] },
+          { label:"3) Conclusion :", choix:["ABC est rectangle en A","ABC est rectangle en B","ABC est rectangle en C","ABC n'est pas rectangle"], bonne:1 } ],
+        indice:"Quand un triangle est rectangle, l'angle droit est l'angle opposé au plus grand côté." },
+      { titre:"Presque…", texte:"Voici un autre triangle. À l'œil, on dirait bien qu'il est rectangle en E. Vérifie par le calcul.", visuel:QUADRI_TRI([[1,4],[5,3],[4,0]],["D","E","F"]),
+        questions:[ { label:"1) \\(DE^2\\) :", reponses:["17"] }, { label:"2) \\(EF^2\\) :", reponses:["10"] }, { label:"3) \\(DF^2\\) :", reponses:["25"] },
+          { label:"4) Le triangle DEF est-il rectangle ?", choix:["Oui, d'après la réciproque du théorème de Pythagore","Non, d'après la contraposée du théorème de Pythagore"], bonne:1 } ] },
+      { titre:"À toi de tracer", texte:"Clique sur 3 points du quadrillage pour placer les sommets d'un triangle. Le bouton « 📐 Voir les triangles » t'aide à calculer les carrés des longueurs.<br>1) Trace un triangle rectangle dont aucun côté n'est horizontal ni vertical, et dont l'aire vaut 10 cm².",
+        interactif:{ type:"geo", forme:"triangle", aire:10, nonAxe:true, aide:true },
+        indice:"L'aire d'un triangle rectangle est la moitié du produit des côtés de l'angle droit. Deux côtés de même longueur conviennent : leur carré vaut alors 20. Comment obtenir 20 avec la somme de deux carrés ?" } ],
+    noteProf:"AB² = 4² + 2² = 20 ; BC² = 1² + 2² = 5 ; AC² = 3² + 4² = 25. Plus grand côté [AC] ; 20 + 5 = 25 → rectangle en B (réciproque). DEF : DE² = 17, EF² = 10, DF² = 25 ; 17 + 10 = 27 ≠ 25 → pas rectangle (contraposée) : l'angle en E mesure environ 86°. Tracé : par exemple deux côtés perpendiculaires « 4 ; 2 » et « 2 ; 4 » (carrés 20 et 20, aire 10). Vérifié automatiquement." },
+
+  { n:30, id:"bal-boss", branche:"balance", titre:"La pesée de l'astronome", court:"La pesée", nouveau:true,
+    pos:[200,548], requires:["bal-4","bal-6"], boss:true, etoilesRequises:11, support:"cahier",
+    etapes:[
+      { titre:"La carte", texte:"Le défi final mélange les trois chapitres. Sur la carte du ciel de l'astronome, 4 cm représentent 10 années-lumière.",
+        questions:[ { label:"1) Sur la carte, deux étoiles sont à 14 cm l'une de l'autre. Distance réelle, en années-lumière :", reponses:["35"] },
+          { label:"2) Deux étoiles sont à 45 années-lumière l'une de l'autre. Distance sur la carte :", reponses:["18"], unite:"cm" },
+          { label:"3) Coefficient de proportionnalité qui permet de passer des centimètres aux années-lumière :", reponses:["2,5"] } ] },
+      { titre:"Le calcul", texte:"L'astronome a griffonné deux expressions dans son carnet.", saisieExpr:true,
+        questions:[ { label:"1) Réduis \\(F=5(x+3)-(2x-4)-(3x+1)\\) :", expr:"18", reduite:true }, { label:"2) Réduis \\(G=2x-(5-3x)+(x-4)\\) :", expr:"6x-9", reduite:true },
+          { label:"3) Pour quelle valeur de \\(x\\) l'expression \\(G\\) vaut-elle 15 ?", reponses:["4"] } ],
+        indice:"Pour F, commence par développer \\(5(x+3)\\), puis supprime les deux parenthèses précédées d'un signe −." },
+      { titre:"Les triangles d'étoiles", texte:"Calculatrice autorisée. Trois étoiles forment un triangle. Les longueurs de ses côtés, mesurées sur la carte, sont données en millimètres.<br><b>Triangle 1</b> : 33 mm, 56 mm et 65 mm.<br><b>Triangle 2</b> : 20 mm, 48 mm et 53 mm.", grille:true,
+        questions:[ { label:"1) Triangle 1 : carré du plus grand côté :", reponses:["4225"] }, { label:"2) Triangle 1 : somme des carrés des deux autres côtés :", reponses:["4225"] },
+          { label:"3) Triangle 2 : carré du plus grand côté :", reponses:["2809"] }, { label:"4) Triangle 2 : somme des carrés des deux autres côtés :", reponses:["2704"] },
+          { label:"5) Le triangle 1 est-il rectangle ?", choix:["Oui","Non"], bonne:0 }, { label:"6) Le triangle 2 est-il rectangle ?", choix:["Oui","Non"], bonne:1 } ] },
+      { titre:"L'agrandissement", texte:"L'astronome agrandit sa carte : toutes les longueurs sont multipliées par un même nombre. Le triangle 1 (33 mm, 56 mm et 65 mm) est agrandi : son plus petit côté mesure maintenant 49,5 mm.",
+        questions:[ { label:"1) Coefficient d'agrandissement :", reponses:["1,5"] }, { label:"2) Longueur du plus grand côté du triangle agrandi :", reponses:["97,5"], unite:"mm" },
+          { label:"3) Le triangle agrandi est-il encore rectangle ?", choix:["Oui","Non"], bonne:0 } ],
+        indice:"Les longueurs du triangle agrandi sont proportionnelles à celles du triangle 1." } ],
+    noteProf:"Carte : 14 × 2,5 = 35 années-lumière ; 45 ÷ 2,5 = 18 cm ; coefficient 2,5. F = 5x + 15 − 2x + 4 − 3x − 1 = 18 ; G = 2x − 5 + 3x + x − 4 = 6x − 9 ; G = 15 pour x = 4. Triangle 1 : 65² = 4 225 = 1 089 + 3 136 → rectangle. Triangle 2 : 53² = 2 809 ≠ 400 + 2 304 = 2 704 → pas rectangle (il le serait avec 52). Agrandissement : 49,5 ÷ 33 = 1,5 ; 65 × 1,5 = 97,5 mm ; le triangle agrandi reste rectangle (49,5² + 84² = 97,5²)." }
 ];
 
 
@@ -1372,6 +1679,29 @@ const FCT_MACHINE = { nom:"f", f:x=>2*x-3, xs:[-2,-1,0,1,2,3,4], pre:[2], rep:{ 
 const FCT_COURBE = { nom:"g", f:x=>x*x-4, xs:[-3,-2,-1,0,1,2,3], pre:[3], rep:{ xmin:-4, xmax:4, ymin:-6, ymax:6 }, couleur:"#B794F4",
   racines:a=> a>-4 ? [-Math.sqrt(a+4), Math.sqrt(a+4)] : a===-4 ? [0] : [] };
 
+const FCT_ENCLOS = { nom:"A", f:x=>x*(6-x), xs:[0,1,2,3,4,5,6], rep:{ xmin:-1, xmax:7, ymin:-1, ymax:10 }, couleur:"#5BE3A1",
+  racines:a=> a<9 ? [3-Math.sqrt(9-a), 3+Math.sqrt(9-a)] : a===9 ? [3] : [] };
+
+/* ---------- 3e : figures de la réciproque du théorème de Thalès (toutes à l'échelle) ---------- */
+const JAUNE="#FFD66B";
+/* triangle RST : RS = 8, RT = 12 ; U sur [RS], V sur [RT] */
+const FIGURE_RST = (()=>{ const R=[40,232], S=[232,232], T=[260.6,46.9], U=ENTRE(R,S,.625), V=ENTRE(R,T,.625);
+  return CADRE(300,262, `<polygon points="${[R,S,T].map(p=>p.join(",")).join(" ")}" fill="rgba(183,148,244,.12)" stroke="#E6E8FF" stroke-width="2" stroke-linejoin="round"/>`
+    + DROITE(U,V,20,JAUNE,2.4) + DROITE(S,T,20,JAUNE,2.4) + PT(R,"R",-18,6) + PT(S,"S",12,6) + PT(T,"T",10,2) + PT(U,"U",8,20) + PT(V,"V",-22,-2)); })();
+/* configuration « papillon » : OE = 3, OH = 7,5, OF = 2,5, OG = 6,4 (20 px par cm) */
+const FIGURE_PAPILLON = (()=>{ const O=[110,125], d1=[-.94,-.342], d2=[-.819,.574], E=[O[0]+60*d1[0],O[1]+60*d1[1]], H=[O[0]-150*d1[0],O[1]-150*d1[1]], F=[O[0]+50*d2[0],O[1]+50*d2[1]], G=[O[0]-128*d2[0],O[1]-128*d2[1]];
+  const a=q=>[+q[0].toFixed(1),+q[1].toFixed(1)], [e,h,f,g]=[E,H,F,G].map(a);
+  return CADRE(300,225, DROITE(e,h,16,"#E6E8FF",2) + DROITE(f,g,16,"#E6E8FF",2) + DROITE(e,f,18,JAUNE,2.4) + DROITE(g,h,18,JAUNE,2.4)
+    + PT(O,"O",-4,-12) + PT(e,"E",-24,10) + PT(h,"H",12,4) + PT(f,"F",-22,12) + PT(g,"G",13,6)); })();
+/* le piège de l'ordre : M sur [AB], mais N de l'autre côté de A sur la droite (AC). AB = 6, AM = 2, AC = 7,5, AN = 2,5 (22 px par cm) */
+const FIGURE_ORDRE = (()=>{ const A=[120,100], B=[54,214.3], C=[255.1,194.7], M=ENTRE(A,B,1/3), N=ENTRE(A,C,-1/3);
+  return CADRE(300,240, `<polygon points="${[A,B,C].map(p=>p.join(",")).join(" ")}" fill="rgba(183,148,244,.12)" stroke="#E6E8FF" stroke-width="2" stroke-linejoin="round"/>`
+    + SEG(A,N,"#E6E8FF",2) + DROITE(M,N,18,JAUNE,2.4) + DROITE(B,C,16,JAUNE,2.4) + PT(A,"A",10,-4) + PT(B,"B",-8,22) + PT(C,"C",0,22) + PT(M,"M",-22,6) + PT(N,"N",-22,2)); })();
+/* la charpente : SA = 6 m, SB = 4,5 m, AB = 7,5 m (40 px par mètre) ; traverse [MN], et petite traverse [PQ] si demandé */
+const FIGURE_CHARPENTE = (avecPQ)=>{ const A=[34,196], B=[274,196], S=[187.6,80.8], M=[85.2,157.6], N=[245.2,157.6], P=[149.2,109.6], Q=[210.6,111.5], BOIS="#C8925A";   // 32 px par mètre
+  return CADRE(308,228, SEG(A,B,BOIS,8) + SEG(S,A,BOIS,8) + SEG(S,B,BOIS,8) + SEG(M,N,"#E0B07A",5) + (avecPQ ? SEG(P,Q,"#FF8FB1",4.5) : "")
+    + PT(S,"S",-5,-12) + PT(A,"A",-16,22) + PT(B,"B",6,22) + PT(M,"M",-26,2) + PT(N,"N",13,3) + (avecPQ ? PT(P,"P",-24,0)+PT(Q,"Q",13,1) : "")); };
+
 const DEFIS3 = [
   /* ================= 3e — L'ÉCLAIR (automatismes) ================= */
   { n:1, id:"e3a-1", branche:"eclair3", titre:"Contre-la-montre : fractions", court:"Fractions",
@@ -1473,8 +1803,61 @@ const DEFIS3 = [
         questions:[ { label:"1) Effectif total :", reponses:["20"], unite:"élèves" }, { label:"2) Moyenne des notes :", reponses:["12,4"] }, { label:"3) Médiane :", reponses:["12"] }, { label:"4) Pourcentage des élèves qui ont au moins 14 :", reponses:["40"], unite:"%" } ] } ],
     noteProf:"Série rangée : 276 ; 287 ; 298 ; 305 ; 312 ; 318 ; 319 ; 330 ; 345. Moyenne 2 790 ÷ 9 = 310 ; médiane 312 ; étendue 69. Avec 352 : médiane (312 + 318) ÷ 2 = 315 ; moyenne 3 142 ÷ 10 = 314,2. Objectif : 3 160 − 2 790 = 370 cm. Diagramme : 20 élèves, moyenne 248 ÷ 20 = 12,4, médiane 12, au moins 14 : 8 élèves sur 20 = 40 %." },
 
+
+  { n:24, id:"e3s-6", branche:"sablier3", titre:"Le nombre caché", court:"Nombre caché", nouveau:true,
+    pos:[295,450], requires:["e3s-3"], support:"cahier",
+    enonce:"On considère trois fonctions :<br>\\(f : x\\mapsto 3x-7\\) &nbsp;·&nbsp; \\(g : x\\mapsto -2x+5\\) &nbsp;·&nbsp; \\(h : x\\mapsto x^2-3x\\)",
+    etapes:[
+      { titre:"Des images", texte:"Calculer une image, c'est remplacer \\(x\\) par le nombre de départ. Quand ce nombre est négatif, écris-le entre parenthèses.", grille:true,
+        questions:[ { label:"1) \\(f(4)\\) :", reponses:["5"] }, { label:"2) \\(g(-3)\\) :", reponses:["11"] }, { label:"3) \\(h(-2)\\) :", reponses:["10"] },
+          { label:"4) \\(f\\!\\left(\\dfrac{2}{3}\\right)\\) :", reponses:["-5"] } ],
+        indice:"\\(h(-2)=(-2)^2-3\\times(-2)\\). Le carré d'un nombre négatif est positif." },
+      { titre:"Des antécédents", texte:"Chercher un antécédent de 11 par \\(f\\), c'est chercher le nombre \\(x\\) tel que \\(f(x)=11\\) : on résout l'équation \\(3x-7=11\\). Donne chaque résultat sous forme d'un nombre décimal ou d'une fraction irréductible.",
+        questions:[ { label:"1) Antécédent de 11 par \\(f\\) :", reponses:["6"] }, { label:"2) Antécédent de −1 par \\(g\\) :", reponses:["3"] },
+          { label:"3) Antécédent de 0 par \\(g\\) :", reponses:["2,5","5/2"] }, { label:"4) Antécédent de 0 par \\(f\\) :", reponses:["7/3"], irreductible:true } ],
+        indice:"Pour la question 2, résous \\(-2x+5=-1\\) : soustrais 5 aux deux membres, puis divise par −2. Pense à vérifier en calculant l'image du nombre trouvé." },
+      { titre:"Image ou antécédent ?", texte:"On a calculé \\(f(5)=8\\). Rappel : \\(g(x)=-2x+5\\). Un point de coordonnées \\((x\\;;\\,y)\\) est sur la représentation graphique de \\(g\\) quand \\(y=g(x)\\).",
+        questions:[ { label:"1) Pour la fonction \\(f\\), le nombre 8 est…", choix:["l'image de 5","un antécédent de 5"], bonne:0 },
+          { label:"2) Pour la fonction \\(f\\), le nombre 5 est…", choix:["l'image de 8","un antécédent de 8"], bonne:1 },
+          { label:"3) Le point A(−2 ; 9) est-il sur la représentation graphique de \\(g\\) ?", choix:["Oui","Non"], bonne:0 },
+          { label:"4) Le point B(4 ; −2) est-il sur la représentation graphique de \\(g\\) ?", choix:["Oui","Non"], bonne:1 } ],
+        indice:"Pour le point A, calcule \\(g(-2)\\) : trouves-tu 9 ?" },
+      { titre:"À la chaîne", texte:"On enchaîne deux fonctions : on applique d'abord \\(f\\) au nombre de départ, puis \\(g\\) au résultat obtenu.<br>Rappel : \\(f(x)=3x-7\\) et \\(g(x)=-2x+5\\).",
+        questions:[ { label:"1) Nombre de départ : 4. Résultat final :", reponses:["-5"] },
+          { label:"2) Le résultat final est 9. Quel était le nombre de départ ? (fraction irréductible)", reponses:["5/3"], irreductible:true } ],
+        indice:"Remonte la chaîne : cherche d'abord l'antécédent de 9 par \\(g\\), puis l'antécédent de ce nombre par \\(f\\)." },
+      { titre:"Les nombres fixes", texte:"Un <b>nombre fixe</b> d'une fonction est un nombre qui est égal à sa propre image. Par exemple, pour trouver le nombre fixe de \\(f\\), on résout l'équation \\(3x-7=x\\).",
+        questions:[ { label:"1) Nombre fixe de \\(f\\) :", reponses:["3,5","7/2"] }, { label:"2) Nombre fixe de \\(g\\) (fraction irréductible) :", reponses:["5/3"], irreductible:true },
+          { label:"3) La fonction \\(h\\) a deux nombres fixes, qui sont des entiers. Trouve-les en faisant des essais, et sépare-les par un point-virgule :", ensemble:["0","4"] } ],
+        indice:"Pour \\(h\\), calcule \\(h(0)\\), \\(h(1)\\), \\(h(2)\\)… jusqu'à trouver un nombre égal à son image." },
+      { titre:"Rédaction", texte:"Rappel : \\(f(x)=3x-7\\).", prof:"Sur ton cahier, rédige la recherche de l'antécédent de 0 par \\(f\\) : l'équation, sa résolution étape par étape, la vérification, puis une phrase de conclusion. Montre-la à ton professeur." } ],
+    noteProf:"f(4) = 5 ; g(−3) = 11 ; h(−2) = 4 + 6 = 10 ; f(2/3) = 2 − 7 = −5. Antécédents : 3x − 7 = 11 ⇔ x = 6 ; −2x + 5 = −1 ⇔ x = 3 ; −2x + 5 = 0 ⇔ x = 2,5 ; 3x − 7 = 0 ⇔ x = 7/3. f(5) = 8 : 8 est l'image de 5, 5 est un antécédent de 8. g(−2) = 9 → A est sur la droite ; g(4) = −3 ≠ −2 → B n'y est pas. Chaîne : f(4) = 5 puis g(5) = −5 ; g(y) = 9 ⇔ y = −2, puis f(x) = −2 ⇔ x = 5/3. Nombres fixes : 3x − 7 = x ⇔ x = 3,5 ; −2x + 5 = x ⇔ x = 5/3 ; h(0) = 0 et h(4) = 4. Rédaction validée par l'enseignant." },
+
+  { n:25, id:"e3s-7", branche:"sablier3", titre:"L'enclos", court:"L'enclos", nouveau:true,
+    pos:[105,450], requires:["e3s-2"], support:"cahier", fonction:FCT_ENCLOS,
+    enonce:"Zoé a 12 m de grillage pour construire un enclos rectangulaire pour ses poules. Elle utilise tout le grillage. On note \\(x\\) la largeur de l'enclos, en mètres.",
+    etapes:[
+      { titre:"Les dimensions", texte:"Le périmètre de l'enclos mesure 12 m : la somme de la largeur et de la longueur vaut donc 6 m.", saisieExpr:true,
+        questions:[ { label:"1) Si la largeur mesure 2 m, longueur de l'enclos :", reponses:["4"], unite:"m" }, { label:"2) Aire de l'enclos dans ce cas :", reponses:["8"], unite:"m²" },
+          { label:"3) Longueur de l'enclos en fonction de \\(x\\) :", expr:"6-x", reduite:true },
+          { label:"4) L'aire de l'enclos est donc \\(A(x)=x(6-x)\\). Développe cette expression :", expr:"6x-x^2", reduite:true } ] },
+      { titre:"Le tableau", texte:"On étudie la fonction \\(A : x\\mapsto x(6-x)\\), qui donne l'aire de l'enclos (en m²) en fonction de sa largeur.<br>1) Complète le tableau de valeurs de \\(A\\).", interactif:{ type:"fonction", mode:"tableau" } },
+      { titre:"La courbe", texte:"1) Place les 7 points qui correspondent au tableau.", interactif:{ type:"fonction", mode:"points" } },
+      { titre:"Les antécédents", texte:"S'il y a plusieurs antécédents, sépare-les par un point-virgule.", interactif:{ type:"fonction", mode:"voir" },
+        questions:[ { label:"1) Antécédents de 8 par \\(A\\) :", ensemble:["2","4"] }, { label:"2) Antécédents de 5 par \\(A\\) :", ensemble:["1","5"] }, { label:"3) Antécédents de 9 par \\(A\\) :", ensemble:["3"] },
+          { label:"4) Que signifie la réponse à la question 2 ?", choix:["Si la largeur mesure 5 m, l'aire vaut 1 m² ou 5 m²","L'aire vaut 5 m² quand la largeur mesure 1 m ou 5 m","L'enclos mesure 1 m sur 5 m, donc son aire vaut 6 m²"], bonne:1 } ] },
+      { titre:"Le plus grand enclos", texte:"Zoé rêve d'un enclos de 10 m². Fais glisser la droite horizontale pour chercher les antécédents de 10 par \\(A\\). S'il n'y en a pas, écris « aucun ».",
+        interactif:{ type:"fonction", mode:"ligne", a0:6 },
+        questions:[ { label:"1) Antécédents de 10 par \\(A\\) :", ensemble:[] }, { label:"2) Aire maximale de l'enclos :", reponses:["9"], unite:"m²" }, { label:"3) Largeur de l'enclos qui donne cette aire maximale :", reponses:["3"], unite:"m" },
+          { label:"4) Quelle est alors la forme de l'enclos ?", choix:["Un rectangle deux fois plus long que large","Un carré","On ne peut pas savoir"], bonne:1 } ] },
+      { titre:"Contre le mur", texte:"Zoé a une meilleure idée : adosser l'enclos au mur du jardin. Les 12 m de grillage ne servent plus que pour trois côtés : deux largeurs \\(x\\) et une longueur. On note \\(B(x)\\) l'aire de ce nouvel enclos.", saisieExpr:true,
+        questions:[ { label:"1) Longueur du nouvel enclos en fonction de \\(x\\) :", expr:"12-2x", reduite:true }, { label:"2) \\(B(3)\\) :", reponses:["18"] },
+          { label:"3) Antécédents de 16 par \\(B\\) (ce sont deux nombres entiers) :", ensemble:["2","4"] } ],
+        indice:"\\(B(x)=x(12-2x)\\). Pour la question 3, calcule \\(B(1)\\), \\(B(2)\\), \\(B(3)\\)…" } ],
+    noteProf:"Largeur 2 m → longueur 4 m, aire 8 m². Longueur : 6 − x ; A(x) = x(6 − x) = 6x − x². Tableau : 0 ; 5 ; 8 ; 9 ; 8 ; 5 ; 0. Antécédents de 8 : 2 et 4 ; de 5 : 1 et 5 ; de 9 : 3 ; de 10 : aucun. Aire maximale 9 m² pour x = 3 : l'enclos est alors un carré de 3 m de côté. Contre le mur : longueur 12 − 2x ; B(x) = x(12 − 2x) ; B(3) = 18 ; B(2) = B(4) = 16." },
+
   { n:13, id:"e3s-boss", branche:"sablier3", titre:"Le sablier d'or", court:"Sablier d'or",
-    pos:[200,548], requires:["e3s-4","e3s-5"], boss:true, etoilesRequises:10, support:"cahier", scene:"sablier",
+    pos:[200,548], requires:["e3s-4","e3s-5","e3s-6","e3s-7"], boss:true, etoilesRequises:10, support:"cahier", scene:"sablier",
     etapes:[
       { titre:"Le premier écoulement", texte:"Un sablier contient 240 g de sable. Pendant la première minute, \\(\\dfrac{1}{4}\\) du sable s'écoule. Pendant la deuxième minute, il s'écoule les \\(\\dfrac{2}{3}\\) de ce qui restait.",
         questions:[ { label:"1) Fraction du sable total écoulée en deux minutes (fraction irréductible) :", reponses:["3/4"], irreductible:true }, { label:"2) Masse de sable restant en haut après deux minutes :", reponses:["60"], unite:"g" } ],
@@ -1610,8 +1993,51 @@ const DEFIS3 = [
         questions:[ { label:"1) Sa pente, en pourcentage :", reponses:["6"], unite:"%" }, { label:"2) Longueur horizontale minimale pour qu'une rampe qui monte de 45 cm respecte la norme :", reponses:["900"], unite:"cm" } ] } ],
     noteProf:"30 ÷ 5 × 100 = 600 cm. √(600² + 30²) = √360 900 ≈ 600,75 → 601 cm. 45 ÷ 750 = 0,06 → 6 % (au-dessus de la norme) ; il faudrait 45 ÷ 5 × 100 = 900 cm." },
 
+
+  { n:26, id:"e3c-5", branche:"compas3", titre:"Parallèles ou pas ?", court:"Parallèles ?", nouveau:true,
+    pos:[105,300], requires:["e3c-2"], support:"cahier",
+    etapes:[
+      { titre:"Observer", texte:"Dans le triangle ABC, AB = 10 cm et AC = 8 cm. Le point M est fixé sur [AB] : AM = 4 cm. Cette fois, c'est le point N que tu déplaces sur [AC]. Observe les deux quotients.", interactif:{ type:"thales", mode:"libre" },
+        questions:[ { label:"1) Pour quelle longueur AN les droites (MN) et (BC) sont-elles parallèles ?", reponses:["3,2"], unite:"cm" }, { label:"2) Que vaut alors le quotient AC ÷ AN ?", reponses:["2,5"] } ] },
+      { titre:"La réciproque", texte:"Quand les deux quotients sont égaux et que les points sont alignés dans le même ordre, les droites sont parallèles : c'est la <b>réciproque du théorème de Thalès</b>.<br>Les points R, U, S sont alignés dans le même ordre que les points R, V, T. RU = 5 cm, RS = 8 cm, RV = 7,5 cm et RT = 12 cm.", visuel:FIGURE_RST,
+        questions:[ { label:"1) RS ÷ RU :", reponses:["1,6"] }, { label:"2) RT ÷ RV :", reponses:["1,6"] },
+          { label:"3) Les droites (UV) et (ST) sont-elles parallèles ?", choix:["Oui, d'après la réciproque du théorème de Thalès","Non, d'après la contraposée du théorème de Thalès","On ne peut pas savoir"], bonne:0 } ] },
+      { titre:"Le papillon", texte:"Calculatrice autorisée. Les droites (EH) et (FG) se coupent en O. Les points E, O, H sont alignés dans le même ordre que les points F, O, G. OE = 3 cm, OH = 7,5 cm, OF = 2,5 cm et OG = 6,4 cm.", visuel:FIGURE_PAPILLON,
+        questions:[ { label:"1) OH ÷ OE :", reponses:["2,5"] }, { label:"2) OG ÷ OF :", reponses:["2,56"] },
+          { label:"3) Les droites (EF) et (GH) sont-elles parallèles ?", choix:["Oui, d'après la réciproque du théorème de Thalès","Non, d'après la contraposée du théorème de Thalès","On ne peut pas savoir"], bonne:1 } ],
+        indice:"Si les droites étaient parallèles, les deux quotients seraient égaux d'après le théorème de Thalès." },
+      { titre:"Attention à l'ordre", texte:"Les points A, M, B sont alignés, et les points N, A, C aussi. AM = 2 cm, AB = 6 cm, AN = 2,5 cm et AC = 7,5 cm.", visuel:FIGURE_ORDRE,
+        questions:[ { label:"1) AB ÷ AM :", reponses:["3"] }, { label:"2) AC ÷ AN :", reponses:["3"] },
+          { label:"3) Peut-on affirmer que les droites (MN) et (BC) sont parallèles ?", choix:["Oui, d'après la réciproque du théorème de Thalès","Non : les quotients ne sont pas égaux","Non : les points ne sont pas alignés dans le même ordre"], bonne:2 } ] },
+      { titre:"Le bon point", texte:"Dans un triangle ABC, AB = 15 cm et AC = 12,5 cm. Le point M est sur [AB], avec AM = 6 cm. On veut placer un point N sur [AC] pour que (MN) soit parallèle à (BC).",
+        questions:[ { label:"1) AB ÷ AM :", reponses:["2,5"] }, { label:"2) Longueur AN :", reponses:["5"], unite:"cm" } ],
+        indice:"Il faut que le quotient AC ÷ AN soit égal à AB ÷ AM." },
+      { titre:"Rédaction", texte:"Étape 2 : RU = 5 cm, RS = 8 cm, RV = 7,5 cm, RT = 12 cm.<br>Étape 3 : OE = 3 cm, OH = 7,5 cm, OF = 2,5 cm, OG = 6,4 cm.", prof:"Sur ton cahier, rédige les deux démonstrations : (UV) et (ST) sont parallèles (réciproque du théorème de Thalès), puis (EF) et (GH) ne le sont pas (contraposée). N'oublie pas de préciser que les points sont alignés dans le même ordre. Montre-les à ton professeur." } ],
+    noteProf:"Curseur : AB ÷ AM = 2,5, donc AN = 8 ÷ 2,5 = 3,2 cm. RST : RS ÷ RU = 1,6 et RT ÷ RV = 1,6 → (UV) // (ST) (réciproque). Papillon : OH ÷ OE = 2,5 et OG ÷ OF = 2,56 → pas parallèles (contraposée). Ordre : les deux quotients valent 3, mais N n'est pas sur [AC] : A est entre N et C, alors que M est entre A et B → on ne peut pas appliquer la réciproque (les droites ne sont d'ailleurs pas parallèles). Bon point : 15 ÷ 6 = 2,5 → AN = 12,5 ÷ 2,5 = 5 cm. Rédaction validée par l'enseignant." },
+
+  { n:27, id:"e3c-6", branche:"compas3", titre:"La charpente", court:"Charpente", nouveau:true,
+    pos:[105,415], requires:["e3c-5"], support:"cahier",
+    enonce:"Calculatrice autorisée. Une charpente a la forme d'un triangle SAB. Les poutres [SA] et [SB] mesurent 6 m et 4,5 m. Une traverse [MN] relie le point M de [SA] au point N de [SB] : SM = 4 m et SN = 3 m.",
+    etapes:[
+      { titre:"La traverse", texte:"Le charpentier veut vérifier que la traverse [MN] est bien parallèle à la poutre du bas [AB].", visuel:FIGURE_CHARPENTE(false),
+        questions:[ { label:"1) SA ÷ SM :", reponses:["1,5"] }, { label:"2) SB ÷ SN :", reponses:["1,5"] },
+          { label:"3) Les droites (MN) et (AB) sont-elles parallèles ?", choix:["Oui, d'après la réciproque du théorème de Thalès","Non, d'après la contraposée du théorème de Thalès","On ne peut pas savoir"], bonne:0 } ] },
+      { titre:"La longueur de la traverse", texte:"La poutre du bas [AB] mesure 7,5 m. Maintenant que l'on sait que (MN) et (AB) sont parallèles, on peut utiliser le théorème de Thalès.", visuel:FIGURE_CHARPENTE(false),
+        questions:[ { label:"1) Longueur MN de la traverse :", reponses:["5"], unite:"m" } ],
+        indice:"Le quotient AB ÷ MN est égal aux deux autres : SA ÷ SM et SB ÷ SN." },
+      { titre:"L'angle au sommet", texte:"Rappel : SA = 6 m, SB = 4,5 m et AB = 7,5 m. Le charpentier se demande si les deux poutres forment un angle droit au sommet S.",
+        questions:[ { label:"1) \\(AB^2\\) :", reponses:["56,25"] }, { label:"2) \\(SA^2+SB^2\\) :", reponses:["56,25"] },
+          { label:"3) Le triangle SAB est-il rectangle en S ?", choix:["Oui, d'après la réciproque du théorème de Pythagore","Non, d'après la contraposée du théorème de Pythagore","On ne peut pas savoir"], bonne:0 } ] },
+      { titre:"La petite traverse", texte:"Pour renforcer la charpente, on ajoute une petite traverse [PQ] plus haut : P est sur [SA] avec SP = 1,5 m, et Q est sur [SB] avec SQ = 1,2 m. Rappel : SA = 6 m et SB = 4,5 m.", visuel:FIGURE_CHARPENTE(true),
+        questions:[ { label:"1) SA ÷ SP :", reponses:["4"] }, { label:"2) SB ÷ SQ :", reponses:["3,75"] },
+          { label:"3) Les droites (PQ) et (AB) sont-elles parallèles ?", choix:["Oui, d'après la réciproque du théorème de Thalès","Non, d'après la contraposée du théorème de Thalès","On ne peut pas savoir"], bonne:1 },
+          { label:"4) À quelle distance de S faudrait-il fixer le point Q pour que (PQ) soit parallèle à (AB) ?", reponses:["1,125"], unite:"m" } ],
+        indice:"Pour la question 4, il faut que le quotient SB ÷ SQ soit égal à SA ÷ SP." },
+      { titre:"Rédaction", texte:"Rappel : SA = 6 m, SB = 4,5 m, SM = 4 m, SN = 3 m, SP = 1,5 m et SQ = 1,2 m.", visuel:FIGURE_CHARPENTE(true), prof:"Sur ton cahier, rédige les deux démonstrations : (MN) et (AB) sont parallèles (réciproque du théorème de Thalès), puis (PQ) et (AB) ne le sont pas (contraposée). Montre-les à ton professeur." } ],
+    noteProf:"SA ÷ SM = 6 ÷ 4 = 1,5 et SB ÷ SN = 4,5 ÷ 3 = 1,5 ; S, M, A et S, N, B alignés dans le même ordre → (MN) // (AB) (réciproque). Thalès : AB ÷ MN = 1,5 → MN = 5 m. AB² = 56,25 = 36 + 20,25 → SAB rectangle en S (réciproque de Pythagore). Petite traverse : SA ÷ SP = 4 et SB ÷ SQ = 3,75 → pas parallèles (contraposée) ; il faudrait SQ = 4,5 ÷ 4 = 1,125 m. Rédaction validée par l'enseignant." },
+
   { n:18, id:"e3c-boss", branche:"compas3", titre:"Le phare", court:"Le phare",
-    pos:[200,548], requires:["e3c-2","e3c-4"], boss:true, etoilesRequises:8, support:"cahier", visuel:FIGURE_PHARE,
+    pos:[200,548], requires:["e3c-4","e3c-6"], boss:true, etoilesRequises:8, support:"cahier", visuel:FIGURE_PHARE,
     etapes:[
       { titre:"Le câble", texte:"Calculatrice autorisée. Un câble est tendu entre le sommet H d'un phare et un bateau B. Le phare [PH] est vertical et mesure 24 m ; le bateau est à 70 m du pied P du phare.",
         questions:[ { label:"1) Longueur du câble HB :", reponses:["74"], unite:"m" } ] },
@@ -1640,12 +2066,18 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
 <div class="app">
 <header>
   <button class="logo" id="logo"><svg width="26" height="26" viewBox="-12 -12 24 24"><path d="M0,-11 L2.6,-3.6 L10.5,-3.4 L4.2,1.4 L6.5,9 L0,4.6 L-6.5,9 L-4.2,1.4 L-10.5,-3.4 L-2.6,-3.6 Z" fill="#FFD66B"/></svg>La Pause Maths</button>
+  <button class="pill pill-dem" id="pillDem" hidden>📬 Demander une fiche</button>
   <div class="pills" id="pills">
     <button class="pill joueur" id="pillJoueur" title="Mon personnage"><canvas class="pix" id="miniAvatar"></canvas><span id="pseudoAff"></span><span class="niv-pill" id="nivAff"></span></button>
     <div class="pill etoiles" id="pillEtoiles">★ 0</div>
     <div class="pill code"><span class="lab">Ton code</span><span id="codeAff"></span></div>
   </div>
 </header>
+<nav class="dock" id="dock" aria-label="Navigation principale">
+  <button data-nav="ciel"><span class="ic" aria-hidden="true">✦</span><b>Défis</b></button>
+  <button data-nav="dem"><span class="ic" aria-hidden="true">📬</span><b>Demandes</b><span class="pastille" id="dockBadge" hidden></span></button>
+  <button data-nav="obs"><span class="ic" aria-hidden="true">🔭</span><b>Ressources</b></button>
+</nav>
 <main>
   <section class="ecran actif" id="eAccueil">
     <div class="hero">
@@ -1659,6 +2091,11 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
         <div class="ligne-ou">ou</div>
         <div class="saisie"><input type="text" id="inCode" aria-label="Mon code de sauvegarde" placeholder="Mon code : PSEUDO-…" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn fantome" id="btnCode">Reprendre</button></div>
         <div class="msg" id="msgCode" aria-live="polite"></div>
+      </div>
+      <div class="verre hero-dem" id="heroDemAccueil" hidden>
+        <span class="ic" aria-hidden="true">📬</span>
+        <div><b class="k">Besoin d'une fiche ?</b><p>Demande-la à ton professeur : pas besoin de personnage, et c'est anonyme.</p></div>
+        <button class="btn bleu" id="btnDemAccueil">Demander une fiche</button>
       </div>
     </div>
   </section>
@@ -1693,11 +2130,15 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
 
   <section class="ecran" id="eMenu">
     <div class="intro-menu"><h2 id="titreCiel">La carte du ciel</h2><div class="salut"><canvas class="pix vivant" id="salutAvatar" title="Mon personnage" role="button" tabindex="0" aria-label="Mon personnage : ouvrir le vestiaire"></canvas><p id="phraseMenu"></p></div></div>
+    <div class="accroches" id="accroches"></div>
     <div class="saisons" id="saisons"></div>
     <div id="cielSaison"><div class="verre grand-ciel"><svg id="svgCiel" viewBox="0 0 1200 620"></svg></div>
     <div class="constellations" id="listeCst"></div></div>
     <div class="verre" id="saisonFuture" style="display:none;text-align:center;padding:40px 24px"></div>
-    <section class="observatoire" id="observatoire"></section>
+  </section>
+
+  <section class="ecran" id="eObs">
+    <div class="etroit"><section class="observatoire" id="observatoire"></section></div>
   </section>
 
   <section class="ecran" id="eArbre">
@@ -1745,7 +2186,7 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
 <script>
 /* ================= ÉTAT ================= */
 const AV0 = { peau:0, coiffure:0, cheveux:0, tenue:0, chapeau:0, compagnon:0, aura:0 };
-const etat = { niveau:"4e", saison:1, pseudo:"", avatar:{...AV0}, etoiles:{}, branche:null, d:null, ctx:null, E:null, chronoTimer:null, avantProf:"eAccueil", avantVestiaire:"eMenu", connecte:false, vus:new Set() };
+const etat = { niveau:"4e", saison:1, pseudo:"", avatar:{...AV0}, etoiles:{}, branche:null, d:null, ctx:null, E:null, chronoTimer:null, avantProf:"eAccueil", avantVestiaire:"eMenu", connecte:false, vus:new Set(), modeDem:"eleve", retourDem:null, demNouv:0 };
 const $ = id => document.getElementById(id);
 // iPhone / iPad : évite le zoom automatique quand on touche une petite case à remplir (le zoom à deux doigts reste possible)
 if(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)){
@@ -1868,6 +2309,17 @@ function montrer(id){
   document.querySelectorAll(".ecran").forEach(e=>e.classList.remove("actif"));
   $(id).classList.add("actif"); window.scrollTo({top:0});
   if(id!=="eDefi") stopChrono();
+  document.body.dataset.ecran=id; majDock(id);
+  $("pillDem").hidden = !(demandesActives() && !etat.connecte && (id==="eAccueil" || id==="ePseudo"));
+}
+/* barre de navigation : visible sur les écrans principaux d'un élève connecté (jamais pendant un défi) */
+function majDock(id){
+  const voir = etat.connecte && (id==="eMenu" || id==="eArbre" || id==="eObs" || (id==="eDemandes" && etat.modeDem!=="prof" && !etat.retourDem));
+  $("dock").classList.toggle("on",voir); document.body.classList.toggle("avec-dock",voir);
+  const actif = id==="eDemandes" ? "dem" : id==="eObs" ? "obs" : "ciel";
+  $("dock").querySelectorAll("button").forEach(b=>{ const on=b.dataset.nav===actif; b.classList.toggle("on",on); if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current"); });
+  $("dock").querySelector('[data-nav="obs"]').hidden = !voir || !ressourcesVisibles().length;
+  $("dock").querySelector('[data-nav="dem"]').hidden = !demandesActives();
 }
 function stopChrono(){ clearInterval(etat.chronoTimer); etat.chronoTimer=null; }
 /* Élément cliquable aussi au clavier (Entrée, Espace) et annoncé comme un bouton. Sans action : annoncé, mais inactif. */
@@ -1950,6 +2402,7 @@ function estProduit(src){
   return n>=2;
 }
 function controler(q, valeur){
+  if(q.choix) return { ok: String(valeur).trim()!=="" && +valeur===q.bonne };
   if(q.expr){
     valeur=sansPrefixe(valeur);
     if(/x\d/.test(preparer(valeur))) return { ok:false, info:"Pour x², tape x^2 ou x². Pour « x fois 2 », écris 2x." };   // x2 : ni x², ni 2x
@@ -2169,7 +2622,7 @@ function debloque(cat, i){ return totalEtoiles() >= AVATAR.find(a=>a.cle===cat).
 function validerPseudo(){
   const p=$("inPseudo").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(p.length<2){ $("msgPseudo").className="msg ko"; $("msgPseudo").textContent="Ton pseudo doit contenir au moins 2 lettres ou chiffres."; return; }
-  etat.pseudo=p; etat.avatar={...AV0, peau:Math.floor(Math.random()*4), cheveux:Math.floor(Math.random()*4), tenue:Math.floor(Math.random()*3)}; etat.etoiles={}; etat.connecte=true;
+  etat.pseudo=p; etat.avatar={...AV0, peau:Math.floor(Math.random()*4), cheveux:Math.floor(Math.random()*4), tenue:Math.floor(Math.random()*3)}; etat.etoiles={}; etat.connecte=true; adopterDemandesInvite();
   majEntete(); ouvrirVestiaire("eMenu", true);
 }
 let ongletVestiaire="peau";
@@ -2250,33 +2703,70 @@ function dessinerCiel(){
       else if(st==="dispo"){ el("circle",{cx:x,cy:y,r:9,fill:"#fff",filter:"url(#gc)"},g); el("circle",{cx:x,cy:y,r:9,fill:"none",stroke:b.couleur,"stroke-width":2.5},g); }
       else { el("circle",{cx:x,cy:y,r:d.boss?8:5,fill:d.boss?"none":"#3B3F63",stroke:d.boss?"rgba(255,214,107,.45)":"rgba(255,255,255,.2)","stroke-width":1.5,"stroke-dasharray":d.boss?"3 3":"none"},g); }
       if(d.boss){ const c=el("text",{x,y:y+(st==="fait"?-18:-12),"text-anchor":"middle","font-size":14,fill:"#FFD66B"},g); c.textContent="♛"; }
+      if(d.nouveau && st!=="fait") el("circle",{cx:x+11,cy:y-11,r:4.5,fill:"#5BE3A1",stroke:"#141038","stroke-width":1.5},g);
     }
     const s=el("text",{x:ox+200*ECH,y:LAY.h-8,"text-anchor":"middle","font-size":14*FT,"font-weight":700,fill:"#FFD66B","font-family":"DM Sans,sans-serif"},g);
     s.textContent=`★ ${totalEtoiles(b.id)} / ${vrais(b.id).length*3}`;
     g.addEventListener("click",()=>{ etat.branche=b.id; afficherArbre(); });
   });
 }
+/* ---------- accroches du menu : reprendre un défi, demander une fiche ---------- */
+function prochainsDefis(){
+  const L=defisNiveau().filter(d=>{ const b=branche(d.branche); return b.saison===etat.saison && dispo(d) && !fait(d.id); });
+  if(!L.length) return {};
+  let der=null; try{ der=localStorage.getItem(`pm-br|${etat.pseudo}|${etat.niveau}`); }catch(e){}
+  const suite = (der && L.find(d=>d.branche===der)) || L.find(d=>d.nouveau) || L[0];
+  return { suite, neuf: L.find(d=>d.nouveau && d!==suite) };
+}
+function dessinerAccroches(){
+  const z=$("accroches"), { suite, neuf } = prochainsDefis(), t=totalEtoiles(), max=3*defisNiveau().length; let h="";
+  if(suite){ const b=branche(suite.branche);
+    h+=`<div class="accroche suite" style="--c:${b.couleur}">
+      <button class="ac-go" data-defi="${suite.id}"><span class="ac-ico" aria-hidden="true"><svg width="26" height="26" viewBox="-12 -12 24 24"><path d="${ETOILE}" fill="${b.couleur}"/></svg></span>
+        <span class="ac-txt"><span class="ac-sur">${t===0?"Pour commencer":suite.nouveau?"Nouveau défi":"Continuer"} · ${b.cst}</span><b class="k">${suite.titre}</b><span class="ac-sous">${suite.chrono?"⏱ Contre-la-montre":`🪜 ${suite.etapes.length} étapes`} · ${SUPPORT[suite.support]}</span></span>
+        <span class="fleche" aria-hidden="true">▶</span></button>
+      ${neuf?`<button class="ac-neuf" data-defi="${neuf.id}"><span class="nv-pil">Nouveau</span><span><b>${neuf.titre}</b> · ${branche(neuf.branche).cst}</span></button>`:""}
+      <div class="ac-prog"><span>Ta progression</span><b>★ ${t} / ${max}</b><div class="jauge"><div style="width:${max?Math.round(100*t/max):0}%"></div></div></div></div>`; }
+  if(demandesActives()) h+=`<div class="accroche dem-hero" id="heroDem"></div>`;
+  z.innerHTML=h; z.className="accroches"+(suite && demandesActives() ? "" : " seule"); z.style.display=h?"":"none";
+  z.querySelectorAll("[data-defi]").forEach(b=>b.onclick=()=>ouvrirDefi(b.dataset.defi));
+  majSignalDem();
+}
+/* carte « Besoin d'une fiche ? » et pastille de la navigation : elles changent quand une réponse du professeur est arrivée */
+function majSignalDem(){
+  const n=etat.demNouv||0, bd=$("dockBadge"); bd.hidden=!n; bd.textContent=n; if(n) bd.setAttribute("aria-label",`${n} réponse${n>1?"s":""} de ton professeur`);
+  const z=$("heroDem"); if(!z) return;
+  let ap=null; try{ ap=JSON.parse(localStorage.getItem("pm-dem-apercu")||"null"); }catch(e){}
+  const enCours=mesDemandes().length;
+  const preuve = ap && ap.n ? `✅ <b>${ap.n} fiche${ap.n>1?"s":""}</b> déjà préparée${ap.n>1?"s":""} à la demande d'élèves${ap.titre?` · la dernière : « ${echapper(ap.titre)} »`:""}` : "";
+  z.classList.toggle("reponse",!!n);
+  z.innerHTML = n
+    ? `<span class="ac-ico" aria-hidden="true">✉️</span><div class="ac-txt"><span class="ac-sur">Demandes de fiches</span><b class="k">Ton professeur t'a répondu !</b><span class="ac-sous">${n>1?`${n} réponses t'attendent`:"Ta fiche t'attend"} : ouvre-la et dis-lui ce que tu en penses.</span>
+        <div class="ac-actions"><button class="btn vert" data-dem="mes">📖 Voir ${n>1?"mes réponses":"ma réponse"}</button></div></div>`
+    : `<span class="ac-ico" aria-hidden="true">📬</span><div class="ac-txt"><span class="ac-sur">Demandes de fiches</span><b class="k">Besoin d'une fiche ?</b><span class="ac-sous">Une notion te bloque ? Dis-le à ton professeur : il te prépare une fiche ou un exerciseur. 🔒 C'est anonyme.</span>
+        <div class="ac-actions"><button class="btn bleu" data-dem="form">✚ Demander une fiche</button><button class="lien-dem" data-dem="${enCours?"mes":"voir"}">${enCours?"⭐ Suivre mes demandes":"Voir les demandes des autres élèves"}</button></div>
+        <div class="ac-preuve">${preuve}</div></div>`;
+  z.querySelectorAll("[data-dem]").forEach(b=>b.onclick=()=>ouvrirDemandes("eleve",{ form:b.dataset.dem==="form", mes:b.dataset.dem==="mes" }));
+}
+function ouvrirObs(){ couleur(null); dessinerObservatoire(); montrer("eObs"); }
 function afficherMenu(){
   couleur(null);
   const sa=SAISONS.find(x=>x.id===etat.saison);
   $("saisons").innerHTML=SAISONS.map(x=>`<button data-s="${x.id}" class="${x.id===etat.saison?"on":""}${x.bientot?" futur":""}"><b>${x.nom}</b><span>${x.bientot?"🔒 Bientôt":x.sous}</span></button>`).join("");
   $("titreCiel").innerHTML=`La carte du ciel <span class="niv-tag">${etat.niveau}</span>`;
-  if(ressourcesVisibles().length) $("saisons").insertAdjacentHTML("beforeend",`<button class="vers-obs"><b>🔭 Ressources</b><span>L'Observatoire</span></button>`);
   $("saisons").querySelectorAll("button[data-s]").forEach(bt=>bt.onclick=()=>{ etat.saison=+bt.dataset.s; afficherMenu(); });
-  const vo=$("saisons").querySelector(".vers-obs"); if(vo) vo.onclick=()=>$("observatoire").scrollIntoView({behavior:"smooth"});
-  if(demandesActives()){ $("saisons").insertAdjacentHTML("beforeend",`<button class="vers-dem"><b>📬 Demandes</b><span>Une fiche pour toi</span></button>`);
-    $("saisons").querySelector(".vers-dem").onclick=()=>ouvrirDemandes("eleve");
-    verifierReponsesDem().then(n=>{ if(!n) return; document.querySelectorAll(".vers-dem,.dem-ress").forEach(b=>{ if(!b.querySelector(".pastille")) b.insertAdjacentHTML("beforeend",`<span class="pastille">${n} réponse${n>1?"s":""}</span>`); }); }); }
+  dessinerAccroches();
+  if(demandesActives()) verifierReponsesDem().then(n=>{ etat.demNouv=n; majSignalDem(); });
   $("cielSaison").style.display = sa.bientot ? "none" : "";
   $("saisonFuture").style.display = sa.bientot ? "" : "none";
-  dessinerObservatoire();
   if(sa.bientot){ $("saisonFuture").innerHTML=`<div style="font-size:2.6rem">🔭</div><h3 class="k" style="margin:6px 0">${sa.nom} · ${sa.sous}</h3><p style="color:var(--doux);max-width:520px;margin:0 auto">De nouvelles constellations apparaîtront ici plus tard dans l'année, avec de nouveaux défis. Tes étoiles et ton personnage te suivront d'une saison à l'autre.</p>`; montrer("eMenu"); return; }
   dessinerCiel();
   const z=$("listeCst"); z.innerHTML=""; z.className="constellations"+(branchesSaison(etat.saison).length>=4?" quatre":"");
   for(const b of branchesSaison(etat.saison)){
     const n=vrais(b.id).length, e=totalEtoiles(b.id), ok=vrais(b.id).filter(d=>fait(d.id)).length;
-    const bt=document.createElement("button"); bt.className="verre cst"; bt.style.setProperty("--c",b.couleur);
-    bt.innerHTML=`<div class="nom-cst">${b.cst}</div><h3>${b.nom}</h3><p>${b.description}</p><svg viewBox="0 0 400 640"></svg>
+    const neufs=vrais(b.id).filter(d=>d.nouveau && !fait(d.id)).length;
+    const bt=document.createElement("button"); bt.className="verre cst"+(b.enTete?" en-tete":""); bt.style.setProperty("--c",b.couleur);
+    bt.innerHTML=`<div class="nom-cst"><span>${b.cst}</span>${neufs?`<span class="nv-pil">✨ ${neufs} nouveau${neufs>1?"x":""}</span>`:""}</div><h3>${b.nom}</h3><p>${b.description}</p><svg viewBox="0 0 400 640"></svg>
       <div class="bas"><span>${ok} / ${n} défis</span><span class="e">★ ${e} / ${n*3}</span></div><div class="jauge"><div style="width:0"></div></div>`;
     dessinerConstellation(bt.querySelector("svg"), b.id, false);
     bt.onclick=()=>{ etat.branche=b.id; afficherArbre(); };
@@ -2311,14 +2801,14 @@ function dessinerConstellation(svg, b, grand){
     const p=defi(r); if(!p || p.branche!==b) continue;
     const allume=fait(p.id) && fait(d.id), ouvert=fait(p.id);
     if(allume && grand) el("line",{x1:p.pos[0],y1:p.pos[1],x2:d.pos[0],y2:d.pos[1],stroke:"#FFD66B","stroke-width":7,opacity:.18,"stroke-linecap":"round"},svg);
-    el("line",{x1:p.pos[0],y1:p.pos[1],x2:d.pos[0],y2:d.pos[1], stroke: allume?"#FFD66B": ouvert? coul : "rgba(255,255,255,.16)",
-      "stroke-width": allume?3:2, "stroke-linecap":"round", "stroke-dasharray": ouvert||allume?"none":"3 7", class: grand&&allume?"lien-allume":""},svg);
+    el("line",{x1:p.pos[0],y1:p.pos[1],x2:d.pos[0],y2:d.pos[1], stroke: allume?"#FFD66B": ouvert? coul : grand?"rgba(255,255,255,.16)":"rgba(255,255,255,.3)",
+      "stroke-width": grand?(allume?3:2):(allume?8:5), "stroke-linecap":"round", "stroke-dasharray": ouvert||allume?"none":grand?"3 7":"6 16", class: grand&&allume?"lien-allume":""},svg);
   }
   noeuds.forEach((d,k)=>{
     const st=etatNoeud(d);
     const g=el("g",{class:"nd "+st, transform:`translate(${d.pos[0]} ${d.pos[1]})`},svg);
     const gi=el("g",{class:grand?"apparait":"",style:grand?`animation-delay:${k*60}ms`:""},g);
-    const R=d.boss?1.25:1;
+    const R=(d.boss?1.25:1)*(grand?1:1.9);
     if(st==="fait"){
       el("circle",{r:(grand?30:24)*R,fill:"rgba(255,214,107,.12)"},gi);
       if(grand) el("circle",{r:24*R,fill:"none",stroke:"rgba(255,214,107,.35)","stroke-width":1,"stroke-dasharray":"2 5",class:"orbite"},gi);
@@ -2328,9 +2818,14 @@ function dessinerConstellation(svg, b, grand){
       el("circle",{r:(grand?16:12)*R,fill:"#fff",filter:`url(#${fid})`},gi);
       el("circle",{r:(grand?16:12)*R,fill:"none",stroke:coul,"stroke-width":3},gi);
     } else {
-      el("circle",{r:d.boss?(grand?20:14):(grand?9:8),fill:d.boss?"rgba(255,214,107,.05)":"#3B3F63",stroke:d.boss?"rgba(255,214,107,.5)":"rgba(255,255,255,.2)","stroke-width":d.boss?1.5:1,"stroke-dasharray":d.boss?"3 4":"none"},gi);
+      el("circle",{r:d.boss?(grand?20:30):(grand?9:17),fill:d.boss?"rgba(255,214,107,.05)":grand?"#3B3F63":"#565B8C",stroke:d.boss?"rgba(255,214,107,.5)":"rgba(255,255,255,.2)","stroke-width":d.boss?(grand?1.5:4):1,"stroke-dasharray":d.boss?(grand?"3 4":"8 8"):"none"},gi);
     }
-    if(d.boss){ const c=el("text",{"text-anchor":"middle",y:st==="fait"?(grand?-34:-28):(grand?-24:-18),"font-size":grand?20:16,fill:"#FFD66B",filter:`url(#${fid})`},gi); c.textContent="♛"; }
+    if(d.boss){ const c=el("text",{"text-anchor":"middle",y:st==="fait"?(grand?-34:-50):(grand?-24:-38),"font-size":grand?20:36,fill:"#FFD66B",filter:`url(#${fid})`},gi); c.textContent="♛"; }
+    if(d.nouveau && st!=="fait"){
+      if(grand && !d.boss){ const w=58*K, hh=15*K, gn=el("g",{transform:`translate(${d.pos[0]>250?-w-12:14} ${-30-hh/2})`},gi);
+        el("rect",{width:w,height:hh,rx:hh/2,fill:"#5BE3A1"},gn); const tn=el("text",{x:w/2,y:hh*.72,"text-anchor":"middle","font-size":9*K,"font-weight":800,"letter-spacing":.6,fill:"#04291A","font-family":"DM Sans,sans-serif"},gn); tn.textContent="NOUVEAU"; }
+      else if(!grand) el("circle",{cx:30,cy:-30,r:15,fill:"#5BE3A1",stroke:"#141038","stroke-width":4},gi);
+    }
     if(grand){
       const y0=(st==="fait"?(46*R):st==="dispo"?(48*R):d.boss?40:30);
       etiquette(gi,0,y0+(K-1)*8, st==="verrou" && !d.boss ? "???" : d.court, { coul: st==="verrou"?"rgba(255,255,255,.45)":"#EEF0FF", taille:13*K });
@@ -2392,6 +2887,7 @@ function afficherArbre(){
 /* ================= DÉFI ET ÉTAPES ================= */
 function ouvrirDefi(id){
   const d=defi(id), b=branche(d.branche); couleur(b.id); etat.branche=d.branche;
+  try{ localStorage.setItem(`pm-br|${etat.pseudo}|${etat.niveau}`, d.branche); }catch(e){}
   etat.d=d; etat.ctx={ etape:0, erreurs:0, indices:0, debut:Date.now(), errEtape:0, reponses:[], entrainement: !d.chrono && fait(id) };
   etat.E = d.generer ? [{ ...d.etapes[0], questions:d.generer() }] : d.etapes;
   $("sousDefi").textContent=`${b.cst} · ${b.nom}${d.boss?" · Défi final":""}`; $("titreDefi").textContent=d.titre;
@@ -2432,6 +2928,7 @@ function afficherEtapes(nouvelle){
   if(qs.length){
     h+=`<div class="questions ${e.grille?"grille":""}">`+qs.map((q,i)=> q.info
       ? `<div class="q" style="background:none;padding:2px 14px"><span class="enonce">${q.label}</span></div>`
+      : q.choix ? `<div class="q qcm" id="q${i}"><span class="enonce">${q.label}</span><div class="choix" role="radiogroup" aria-label="${texteNu(q.label).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}">${q.choix.map((c,k)=>`<button type="button" class="ch" role="radio" aria-checked="false" data-q="${i}" data-k="${k}">${c}</button>`).join("")}</div><input type="hidden" id="r${i}"></div>`
       : `<div class="q" id="q${i}"><span class="enonce">${q.label}</span><span style="white-space:nowrap"><input type="text" id="r${i}" aria-label="${texteNu(q.label).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}${q.unite?" (en "+q.unite+")":""}" class="${q.expr||q.ineg||q.ensemble?"large":""}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"> ${q.unite?`<span class="unite">${q.unite}</span>`:""}</span></div>`).join("")+`</div>`;
     if(e.saisieExpr) h+=`<div class="aide-saisie">Pour écrire \\(x^2\\), tape <b>x^2</b> (ou x²). Pour multiplier, tape <b>*</b> ou rien du tout : 3*x et 3x, c'est pareil. Exemple : 3x^2+5x-1</div>`;
   }
@@ -2453,6 +2950,9 @@ function afficherEtapes(nouvelle){
       fonction:monterFonction, droite:monterDroite, thales:monterThales, equerre:monterEquerre }[ty];
     ctx.inter = f ? f(zi, e.interactif) : null; maths(zi);
   } else ctx.inter=null;
+  div.querySelectorAll(".choix .ch").forEach(bt=>bt.onclick=()=>{ $("r"+bt.dataset.q).value=bt.dataset.k;
+    bt.parentNode.querySelectorAll(".ch").forEach(x=>{ x.classList.toggle("on",x===bt); x.setAttribute("aria-checked",x===bt?"true":"false"); });
+    const box=$("q"+bt.dataset.q); box.classList.remove("juste","faux"); const old=box.querySelector(".retour"); if(old) old.remove(); });
   if($("btnValider")){ $("btnValider").onclick=valider; div.querySelectorAll(".questions input").forEach(inp=>inp.addEventListener("keydown",ev=>{ if(ev.key==="Enter") valider(); })); }
   if($("btnIndice")) $("btnIndice").onclick=()=>{ ctx.indices++; const zz=$("zoneIndice"); zz.innerHTML="💡 "+e.indice; zz.style.display="block"; maths(zz); $("btnIndice").style.display="none"; };
   if(e.finParScene && ctx.puzzle) ctx.puzzle.attendre(()=>etapeReussie());
@@ -2465,7 +2965,7 @@ function afficherEtapes(nouvelle){
 function valider(){
   const e=etat.E[etat.ctx.etape]; let ok=true, nbFaux=0;
   const m=$("msgEtape");
-  if((e.questions||[]).some((q,i)=>!q.info && !$("r"+i).value.trim())){ m.className="msg ko"; m.textContent="Remplis toutes les cases avant de valider."; return; }
+  if((e.questions||[]).some((q,i)=>!q.info && !$("r"+i).value.trim())){ m.className="msg ko"; m.textContent=(e.questions||[]).some(q=>q.choix) ? "Réponds à toutes les questions avant de valider." : "Remplis toutes les cases avant de valider."; return; }
   let v=null;
   if(etat.ctx.inter && etat.ctx.inter.verifier){ v=etat.ctx.inter.verifier(); if(v.vide){ m.className="msg ko"; m.textContent=v.msg; return; } }
   (e.questions||[]).forEach((q,i)=>{
@@ -2486,13 +2986,18 @@ function echec(texte){
   ctx.erreurs++; ctx.errEtape++;
   const m=$("msgEtape"); m.className="msg ko"; m.textContent=texte + (ctx.errEtape>=5 ? " Tu bloques ? Appelle le professeur : c'est le bon moment pour en discuter." : "");
   if(ctx.errEtape>=2 && e.indice && $("btnIndice") && $("zoneIndice").style.display!=="block") $("btnIndice").style.display="inline-block";
+  // l'élève bute : on lui rappelle qu'il peut demander une fiche (rien n'est envoyé au professeur sans lui)
+  if(ctx.errEtape>=3 && !etat.d.chrono && demandesActives() && !$("btnDemDefi")){
+    m.insertAdjacentHTML("afterend",`<button class="lien-dem msg-dem" id="btnDemDefi">📬 Ce chapitre te résiste ? Demande une fiche d'entraînement à ton professeur</button>`);
+    $("btnDemDefi").onclick=()=>ouvrirDemandes("eleve",{ form:true, retour:"eDefi" });
+  }
 }
 const joliIneg = v => String(v).trim().replace(/\s+/g," ").replace(/>=|=>/g,"≥").replace(/<=|=</g,"≤");
 function enTex(v){ return "\\("+preparer(v).replace(/\*/g,"\\times ").replace(/\^(\d+)/g,"^{$1}").replace(/\./g,"{,}")+"\\)"; }
 function etapeReussie(){
   const d=etat.d, ctx=etat.ctx, e=etat.E[ctx.etape];
   ctx.reponses[ctx.etape]=(e.questions||[]).map((q,i)=>{ const inp=$("r"+i); if(q.info||!inp) return null;
-    return { label:q.label, html: q.expr ? enTex(inp.value) : q.ineg ? joliIneg(inp.value) : inp.value.trim()+(q.unite?" "+q.unite:"") }; }).filter(Boolean);
+    return { label:q.label, html: q.choix ? q.choix[q.bonne] : q.expr ? enTex(inp.value) : q.ineg ? joliIneg(inp.value) : inp.value.trim()+(q.unite?" "+q.unite:"") }; }).filter(Boolean);
   if(e.prof) ctx.reponses[ctx.etape]=[{ label:"Rédaction", html:"validée par le professeur ✓" }];
   if(e.interactif && e.interactif.type==="fonction" && e.interactif.mode==="tableau") ctx.reponses[ctx.etape]=[{ label:"Tableau", html:"complété ✓" }];
   if(e.interactif && e.interactif.type==="fonction" && e.interactif.mode==="points") ctx.reponses[ctx.etape]=[{ label:"Points", html:"placés ✓" }];
@@ -2538,10 +3043,12 @@ function reussir(d){
   const boss=DEFIS.find(x=>x.branche===d.branche && x.etoilesRequises);
   if(boss && !d.boss) h+=`<p style="margin:8px 0 0;font-size:.9rem">♛ Défi final (${branche(d.branche).cst}) : <b style="color:var(--or)">★ ${totalEtoiles(d.branche)} / ${boss.etoilesRequises}</b></p>`;
   if(neufs.length) h+=`<p style="margin:12px 0 0">Nouveau${neufs.length>1?"x":""} défi${neufs.length>1?"s":""} : <b>${neufs.map(x=>x.titre+(x.branche!==d.branche?` (${branche(x.branche).cst})`:"")).join("</b>, <b>")}</b></p>`;
+  if(gagne===1 && !d.chrono && demandesActives()) h+=`<p style="margin:6px 0 0"><button class="lien-dem" id="btnDemBravo" style="text-align:center">📬 Envie de retravailler ce chapitre ? Demande une fiche à ton professeur</button></p>`;
   if(cadeaux.length) h+=`<p style="margin:14px 0 0;color:var(--ok);font-weight:700">🎁 Nouveaux objets pour ton personnage !</p><div class="cadeaux" id="cadeaux"></div>`;
   h+=`<div class="ticket">${codeCoupable(code)}</div><p style="margin:4px 0 16px;color:var(--doux);font-size:.9rem">✍️ Recopie ce code dans ton cahier.</p>
     <div class="actions" style="justify-content:center;margin-top:0">${cadeaux.length?`<button class="btn fantome" id="btnEssayer">🎁 Essayer</button>`:""}<button class="btn" id="btnFermer">Voir ma constellation</button></div>`;
   $("bravo").innerHTML=h; $("voile").classList.add("on");
+  if($("btnDemBravo")) $("btnDemBravo").onclick=()=>{ $("voile").classList.remove("on"); ouvrirDemandes("eleve",{ form:true }); };
   dessinerAvatar($("heros"), etat.avatar, { echelle:4, sansFond:true });
   if(cadeaux.length) cadeaux.forEach(c=>{ const div=document.createElement("div"); const cv=document.createElement("canvas"); cv.className="pix";
     dessinerAvatar(cv,{...etat.avatar,[c.cat.cle]:c.i},{echelle:3,sansFond:c.cat.cle!=="aura"}); div.appendChild(cv); div.insertAdjacentHTML("beforeend",`<span>${c.it.nom}</span>`); $("cadeaux").appendChild(div); });
@@ -2885,15 +3392,15 @@ let _idRep=0;
 /* Tableau de valeurs + repère. Modes : "tableau" (compléter), "points" (placer), "voir" (courbe tracée), "ligne" (droite horizontale mobile).
    L'étape peut donner sa propre fenêtre : rep:{ xmin, xmax, ymin, ymax, uy } (uy = pixels par unité en ordonnée, 22 par défaut). */
 function monterFonction(zone, def){
-  const C=etat.d.fonction, f=C.f, xs=C.xs, R=def.rep||C.rep, pre=new Set(C.pre||[]), mode=def.mode, avecRep=mode!=="tableau";   // def.rep : fenêtre propre à l'étape
+  const C=def.fonction||etat.d.fonction, f=C.f, xs=C.xs, R=def.rep||C.rep||{ xmin:0, xmax:1, ymin:0, ymax:1 }, L=C.lignes, pre=new Set(C.pre||[]), mode=def.mode, avecRep=mode!=="tableau";   // def.rep : fenêtre propre à l'étape
   const W=340, ml=30, mr=12, mt=12, mb=24, uy=R.uy||22, H=mt+mb+uy*(R.ymax-R.ymin), ux=(W-ml-mr)/(R.xmax-R.xmin);
   const X=x=>ml+(x-R.xmin)*ux, Y=y=>mt+(R.ymax-y)*uy, idc="clipRep"+(++_idRep);
   // écran étroit : le tableau est coupé en deux morceaux l'un sous l'autre
   const parLigne = zone.getBoundingClientRect().width < 460 ? Math.ceil(xs.length/2) : xs.length, morceaux=[];
   for(let k=0;k<xs.length;k+=parLigne) morceaux.push(xs.map((x,i)=>i).slice(k,k+parLigne));
   zone.innerHTML=`<div class="fct">
-    <div class="tabval-wrap">${morceaux.map(ids=>`<table class="tabval"><tr><th>\\(x\\)</th>${ids.map(i=>`<td>${nbTexte(xs[i])}</td>`).join("")}</tr>
-      <tr><th>\\(${C.nom}(x)\\)</th>${ids.map(i=> mode==="tableau" && !pre.has(i) ? `<td><input type="text" inputmode="text" data-i="${i}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></td>` : `<td>${nbTexte(f(xs[i]))}</td>`).join("")}</tr></table>`).join("")}</div>
+    <div class="tabval-wrap">${morceaux.map(ids=>`<table class="tabval"><tr><th>${L?L[0]:"\\(x\\)"}</th>${ids.map(i=>`<td>${nbTexte(xs[i])}</td>`).join("")}</tr>
+      <tr><th>${L?L[1]:`\\(${C.nom}(x)\\)`}</th>${ids.map(i=> mode==="tableau" && !pre.has(i) ? `<td><input type="text" inputmode="text" data-i="${i}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></td>` : `<td>${nbTexte(f(xs[i]))}</td>`).join("")}</tr></table>`).join("")}</div>
     ${avecRep?`<div class="rep-wrap"><svg class="repere" viewBox="0 0 ${W} ${H}" style="max-width:${Math.round(400*W/Math.max(W,H*1.0))}px" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif"></svg>
       ${mode==="points"?`<div class="rep-info"><span class="nbp">0 point placé</span> · Clique sur le repère pour placer un point, reclique dessus pour l'enlever.</div><button class="btn fantome petit effacer">↺ Tout effacer</button>`:""}
       ${mode==="ligne"?`<div class="rep-ligne"><span>Hauteur de la droite horizontale</span><input type="range" min="${R.ymin}" max="${R.ymax}" step="0.5" value="${def.a0!=null?def.a0:R.ymax-1}"><b class="la k"></b></div><div class="rep-info coupe"></div>`:""}</div>`:""}
@@ -2993,26 +3500,32 @@ function monterDroite(zone, def){
 
 /* Thalès : M glisse sur [AB], (MN) reste parallèle à (BC). AB = 10, AC = 8, BC = 7 */
 function monterThales(zone, def){
-  const u=25, B=[40,262], Cc=[40+7*u,262], A=[40+85/14*u, 262-Math.sqrt(100-(85/14)**2)*u];
+  const u=25, B=[40,262], Cc=[40+7*u,262], A=[40+85/14*u, 262-Math.sqrt(100-(85/14)**2)*u], libre=def.mode==="libre";
   zone.innerHTML=`<div class="thales"><svg viewBox="0 0 290 290" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif"></svg>
     <div class="th-panneau">${def.mode==="curseur"?`<label class="th-l">Position de M<input type="range" min="1" max="9" step="0.5" value="3"></label>`:""}
+      ${libre?`<label class="th-l">Position de N<span class="th-fin"><button type="button" class="th-pas" data-p="-0.1" aria-label="Rapprocher N de A">−</button><input type="range" min="1" max="7" step="0.1" value="5"><button type="button" class="th-pas" data-p="0.1" aria-label="Éloigner N de A">+</button></span></label>`:""}
       <div class="th-val"></div></div></div>`;
   const svg=zone.querySelector("svg"), r=zone.querySelector("input");
   function maj(){
-    const am = def.mode==="curseur" ? +r.value : def.am, k=am/10;
-    const M=[A[0]+k*(B[0]-A[0]), A[1]+k*(B[1]-A[1])], N=[A[0]+k*(Cc[0]-A[0]), A[1]+k*(Cc[1]-A[1])];
+    const am = libre ? 4 : def.mode==="curseur" ? +r.value : def.am, k=am/10, an = libre ? +r.value : 8*k, kn=an/8, par=Math.abs(an-8*k)<1e-9, cm=par?"#5BE3A1":"#FF8FB1";
+    const M=[A[0]+k*(B[0]-A[0]), A[1]+k*(B[1]-A[1])], N=[A[0]+kn*(Cc[0]-A[0]), A[1]+kn*(Cc[1]-A[1])];
     svg.innerHTML="";
     el("polygon",{points:[A,B,Cc].map(p=>p.join(",")).join(" "),fill:"rgba(183,148,244,.12)",stroke:"#E6E8FF","stroke-width":2,"stroke-linejoin":"round"},svg);
     const ext=(P,Q,e)=>{ const dx=Q[0]-P[0], dy=Q[1]-P[1], l=Math.hypot(dx,dy); return [[P[0]-dx/l*e,P[1]-dy/l*e],[Q[0]+dx/l*e,Q[1]+dy/l*e]]; };
     const [m1,n1]=ext(M,N,22), [b1,c1]=ext(B,Cc,22);
-    el("line",{x1:m1[0],y1:m1[1],x2:n1[0],y2:n1[1],stroke:"#FFD66B","stroke-width":1.2,"stroke-dasharray":"4 4"},svg);
+    el("line",{x1:m1[0],y1:m1[1],x2:n1[0],y2:n1[1],stroke:libre?cm:"#FFD66B","stroke-width":1.2,"stroke-dasharray":"4 4"},svg);
     el("line",{x1:b1[0],y1:b1[1],x2:c1[0],y2:c1[1],stroke:"#FFD66B","stroke-width":1.2,"stroke-dasharray":"4 4"},svg);
-    el("line",{x1:M[0],y1:M[1],x2:N[0],y2:N[1],stroke:"#FFD66B","stroke-width":3},svg);
+    el("line",{x1:M[0],y1:M[1],x2:N[0],y2:N[1],stroke:libre?cm:"#FFD66B","stroke-width":3},svg);
     for(const [P,nom,dx,dy] of [[A,"A",6,-6],[B,"B",-16,6],[Cc,"C",8,6],[M,"M",-18,4],[N,"N",8,4]]){
       el("circle",{cx:P[0],cy:P[1],r:3.5,fill:"#fff"},svg); const t=el("text",{x:P[0]+dx,y:P[1]+dy,"font-size":15,"font-weight":700,fill:"#FFD66B"},svg); t.textContent=nom; }
+    if(libre){ const q=8/an, exact=Math.abs(q*100-Math.round(q*100))<1e-9;
+      zone.querySelector(".th-val").innerHTML=`<div class="th-donnees">AB = 10 cm · AC = 8 cm · AM = 4 cm</div><div>AN = <b>${nbTexte(an)} cm</b></div><div>AB ÷ AM = <b>2,5</b></div><div>AC ÷ AN ${exact?"=":"≈"} <b>${nbTexte(Math.round(q*100)/100)}</b></div><div class="th-verdict" style="color:${cm}">${par?"✓ (MN) et (BC) sont parallèles":"(MN) et (BC) ne sont pas parallèles"}</div>`;
+      return; }
     zone.querySelector(".th-val").innerHTML=`<div class="th-donnees">AB = 10 cm · AC = 8 cm · BC = 7 cm</div><div>AM = <b>${nbTexte(am)} cm</b></div><div>AN = <b>${nbTexte(8*k)} cm</b></div><div>MN = <b>${nbTexte(7*k)} cm</b></div>`;
   }
-  if(r) r.oninput=maj; maj(); return null;
+  if(r) r.oninput=maj;
+  zone.querySelectorAll(".th-pas").forEach(b=>b.onclick=()=>{ r.value=Math.round((+r.value + +b.dataset.p)*10)/10; maj(); });
+  maj(); return null;
 }
 
 /* Équerre du menuisier : planches de 6 et 8 dm, troisième côté réglable */
@@ -3059,7 +3572,7 @@ function dessinerObservatoire(){
   dessinerObservatoire0();
   if(!demandesActives()) return;
   const z=$("observatoire"); if(!z.innerHTML) z.innerHTML=`<div class="obs-tete"><span class="lunette">🔭</span><div><h2>L'Observatoire</h2><p>Des ressources pour aller plus loin, en plus des défis.</p></div></div>`;
-  z.insertAdjacentHTML("beforeend",`<div class="rubrique">Demander à ton professeur</div><div class="ressources"><button class="verre ress dem-ress" style="--rc:#7FD3FF"><span class="ic">📬</span><span><h3>Les demandes</h3><p>Une notion te pose problème ? Demande une fiche ou un exerciseur à ton professeur.</p></span></button></div>`);
+  z.insertAdjacentHTML("beforeend",`<div class="rubrique">Il te manque quelque chose ?</div><div class="ressources"><button class="verre ress dem-ress" style="--rc:#7FD3FF"><span class="ic">📬</span><span><h3>Demander une fiche</h3><p>Tu ne trouves pas ce qu'il te faut ? Demande une fiche ou un exerciseur à ton professeur.</p></span></button></div>`);
   z.querySelector(".dem-ress").onclick=()=>ouvrirDemandes("eleve");
 }
 function dessinerObservatoire0(){
@@ -3120,9 +3633,15 @@ function ressourcesSite(niv){   // pour le prof : les fichiers qui existent déj
 
 /* --- mes demandes : leurs codes sont gardés sur cet appareil, par pseudo --- */
 const _memDem={};
-const cleLocale = t => `pm-dem-${t}|${etat.pseudo}|${etat.niveau}`;
-function lireLocal(t){ try{ return JSON.parse(localStorage.getItem(cleLocale(t))||"[]"); }catch(e){ return _memDem[cleLocale(t)]||[]; } }
-function ecrireLocal(t,v){ _memDem[cleLocale(t)]=v; try{ localStorage.setItem(cleLocale(t),JSON.stringify(v)); }catch(e){} }
+/* Sans personnage (visiteur) : les codes ne sont gardés que le temps de l'onglet, pour ne pas les laisser sur un appareil partagé. */
+const cleLocale = t => etat.connecte ? `pm-dem-${t}|${etat.pseudo}|${etat.niveau}` : `pm-dem-${t}|invite`;
+const magasinDem = () => etat.connecte ? localStorage : sessionStorage;
+function lireLocal(t){ try{ return JSON.parse(magasinDem().getItem(cleLocale(t))||"[]"); }catch(e){ return _memDem[cleLocale(t)]||[]; } }
+function ecrireLocal(t,v){ _memDem[cleLocale(t)]=v; try{ magasinDem().setItem(cleLocale(t),JSON.stringify(v)); }catch(e){} }
+function adopterDemandesInvite(){   // un visiteur qui crée ou reprend son personnage garde les demandes faites juste avant
+  try{ const inv=JSON.parse(sessionStorage.getItem("pm-dem-ids|invite")||"[]"); if(!inv.length) return;
+    ecrireLocal("ids",[...new Set([...lireLocal("ids"),...inv])]); sessionStorage.removeItem("pm-dem-ids|invite"); sessionStorage.removeItem("pm-dem-vues|invite"); }catch(e){}
+}
 const mesDemandes = () => lireLocal("ids");
 const estMienne = d => mesDemandes().includes(d.id);
 function nouvelIdDem(){ const a=new Uint8Array(10); crypto.getRandomValues(a); return [...a].map(x=>ALPH[x%32]).join(""); }
@@ -3166,9 +3685,10 @@ function depuis(d){
 const urlSure = u => { u=String(u||"").trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(u) || /^[\w][\w./%-]*$/.test(u) ? u : ""; };
 
 /* --- l'écran des demandes --- */
-function ouvrirDemandes(mode){
+function ouvrirDemandes(mode, opts={}){
   dem.mode=mode||"eleve"; dem.form=null; couleur(null); memoEcran(dem.mode==="prof"?"dem-prof":null);
-  if(dem.mode==="eleve" && !dem.filtres.niveau) dem.filtres.niveau=etat.niveau;
+  etat.modeDem=dem.mode; etat.retourDem=opts.retour||null; dem.filtres.mes=!!opts.mes;
+  if(dem.mode==="eleve" && !dem.filtres.niveau) dem.filtres.niveau=etat.connecte?etat.niveau:null;
   $("sousDem").textContent = dem.mode==="prof" ? "Coin du prof" : "Pause Maths";
   $("titreDem").textContent = dem.mode==="prof" ? "Les demandes des élèves" : "Les demandes";
   $("corpsDem").innerHTML=`<div class="verre dem-info"><div class="dem-charge"><span></span>Connexion aux demandes…</div></div>`;
@@ -3176,13 +3696,17 @@ function ouvrirDemandes(mode){
   Promise.all([chargerFirebase(), chargerDataSite()]).then(async()=>{
     if(dem.mode==="prof" && !dem.prof) return afficherConnexionProf();
     await chargerDemandes(); afficherDemandes();
+    if(opts.form && $("btnNouvDem")) formulaireDemande();
   }).catch(e=>{ console.warn(e);
     $("corpsDem").innerHTML=`<div class="verre dem-info"><div style="font-size:2rem">📡</div><p><b>Les demandes ne sont pas disponibles pour le moment.</b><br>Vérifie ta connexion à Internet, puis réessaie.</p><button class="btn petit" id="btnReDem">↻ Réessayer</button></div>`;
-    $("btnReDem").onclick=()=>ouvrirDemandes(dem.mode); });
+    $("btnReDem").onclick=()=>ouvrirDemandes(dem.mode, opts); });
 }
 function afficherDemandes(){
   const z=$("corpsDem"), prof=dem.mode==="prof";
-  if(!prof){ ecrireLocal("vues", dem.liste.filter(d=>estMienne(d) && d.statut==="repondue").map(d=>d.id)); }
+  const repondues=dem.liste.filter(d=>d.statut==="repondue" && d.publique!==false);
+  if(!prof){ ecrireLocal("vues", dem.liste.filter(d=>estMienne(d) && d.statut==="repondue").map(d=>d.id)); etat.demNouv=0; majSignalDem();
+    // aperçu gardé sur l'appareil pour la carte du menu : un nombre et le titre de la dernière fiche (écrit par le professeur), rien de personnel
+    try{ localStorage.setItem("pm-dem-apercu", JSON.stringify({ n:repondues.length, titre:repondues.length ? String((repondues[0].reponse||{}).titre||"").slice(0,90) : "" })); }catch(e){} }
   const ouvertes=dem.liste.filter(d=>estMienne(d) && d.statut!=="repondue").length;
   let h="";
   if(prof){
@@ -3192,14 +3716,18 @@ function afficherDemandes(){
       <div class="dem-actions-tete">${NOTIF_SUJET?`<button class="btn fantome petit" id="btnNotifDem">🔔 Tester la notification</button>`:""}<button class="btn fantome petit" id="btnMajDem">↻ Actualiser</button><button class="btn fantome petit" id="btnDecoDem">Se déconnecter</button></div></div>
       <div class="onglets dem-onglets">${[["attente","🕓 À lire"],["visible","⏳ Sans réponse"],["repondue","✅ Répondues"],["toutes","Toutes"]].map(([v,t])=>`<button data-st="${v}" class="${dem.filtres.statut===v?"on":""}">${t}</button>`).join("")}</div>`;
   } else {
-    h+=`<div class="verre dem-info dem-intro"><div class="dem-intro-ico">📬</div><div class="dem-intro-txt"><p><b>Une notion te pose problème ?</b> Demande une fiche d'exercices ou un exerciseur à ton professeur. Il lit chaque demande avant de la publier, et ses réponses sont partagées avec tout le monde.</p><p class="dem-anonyme">🔒 Ton pseudo n'apparaît jamais.</p></div>
-      <div class="dem-intro-bt">${ouvertes>=MAX_OUVERTES ? `<button class="btn" disabled>✚ Faire une demande</button><small>Tu as déjà ${MAX_OUVERTES} demandes en attente de réponse.</small>` : `<button class="btn" id="btnNouvDem">✚ Faire une demande</button>`}</div></div>
+    h+=`<div class="verre dem-accueil">
+      <div class="da-tete"><span class="da-ico" aria-hidden="true">📬</span><div><h3 class="k">Une notion te pose problème ?</h3><p>Demande une fiche d'exercices ou un exerciseur à ton professeur. Aucune question n'est bête : si tu bloques, d'autres élèves bloquent sûrement aussi.</p></div></div>
+      ${mesDemandes().length ? "" : `<ol class="da-etapes"><li><b>1</b><span>Tu écris ta demande<small>en 30 secondes</small></span></li><li><b>2</b><span>Ton professeur la lit<small>et prépare ta fiche</small></span></li><li><b>3</b><span>Tu la retrouves ici<small>et toute la classe en profite</small></span></li></ol>`}
+      <div class="da-bas">${ouvertes>=MAX_OUVERTES ? `<button class="btn bleu" disabled>✚ Demander une fiche</button><span class="dem-anonyme">🔒 Anonyme</span><small>Tu as déjà ${MAX_OUVERTES} demandes en attente de réponse : ton professeur s'en occupe.</small>` : `<button class="btn bleu" id="btnNouvDem">✚ Demander une fiche</button><span class="dem-anonyme">🔒 Anonyme : ni ton nom ni ton pseudo n'apparaissent.</span>`}</div>
+      ${repondues.length ? `<div class="da-preuve">✅ <b>${repondues.length} fiche${repondues.length>1?"s":""}</b> déjà préparée${repondues.length>1?"s":""} par ton professeur à la demande d'élèves. Elles sont juste en dessous.</div>` : ""}</div>
       ${dem.retirees ? `<div class="dem-note">Une de tes demandes a été retirée par ton professeur.</div>` : ""}
       <div id="zoneFormDem"></div>`;
     dem.retirees=0;
     const chaps=[...new Set(dem.liste.filter(d=>!dem.filtres.niveau||d.niveau===dem.filtres.niveau).flatMap(d=>d.chapitres||[]))].sort((a,b)=>a.localeCompare(b,"fr"));
     if(dem.filtres.chap && !chaps.includes(dem.filtres.chap)) dem.filtres.chap="";
-    h+=`<div class="dem-filtres"><div class="onglets">${[["","Tous"],["4e","4e"],["3e","3e"]].map(([v,t])=>`<button data-niv="${v}" class="${(dem.filtres.niveau||"")===v?"on":""}">${t}</button>`).join("")}</div>
+    h+=`<h3 class="dem-titre-liste">Les demandes des élèves</h3><p class="dem-sous-liste">Une demande t'intéresse aussi ? Appuie sur 🙋 <b>Moi aussi</b> : ton professeur saura qu'elle est attendue.</p>
+      <div class="dem-filtres"><div class="onglets">${[["","Tous"],["4e","4e"],["3e","3e"]].map(([v,t])=>`<button data-niv="${v}" class="${(dem.filtres.niveau||"")===v?"on":""}">${t}</button>`).join("")}</div>
       <select id="selChapDem" aria-label="Chapitre"><option value="">Tous les chapitres</option>${chaps.map(c=>`<option ${c===dem.filtres.chap?"selected":""}>${echapper(c)}</option>`).join("")}</select>
       <button class="dem-mes ${dem.filtres.mes?"on":""}" id="btnMesDem">⭐ Mes demandes</button></div>`;
   }
@@ -3207,7 +3735,7 @@ function afficherDemandes(){
     : dem.filtres.mes ? estMienne(d) : (!dem.filtres.niveau || d.niveau===dem.filtres.niveau) && (!dem.filtres.chap || (d.chapitres||[]).includes(dem.filtres.chap)));
   if(prof && dem.filtres.statut==="attente") liste.reverse();   // les plus anciennes d'abord
   h+= liste.length ? `<div class="dem-liste">${liste.map(carteDemande).join("")}</div>`
-    : `<div class="dem-vide">${prof ? "Rien ici pour l'instant." : dem.filtres.mes ? "Tu n'as pas encore fait de demande." : dem.liste.length ? "Aucune demande ne correspond à ces filtres." : "Aucune demande pour l'instant. Tu peux être le premier !"}</div>`;
+    : `<div class="dem-vide">${prof ? "Rien ici pour l'instant." : dem.filtres.mes ? "Tu n'as pas encore fait de demande." : dem.liste.length ? "Aucune demande ne correspond à ces filtres." : "Aucune demande pour l'instant. Lance-toi : tu seras le premier !"}</div>`;
   if(!prof) h+=`<div class="dem-retrouver"><button id="btnRetrDem">Tu as changé d'appareil ? Retrouve ta demande avec son code</button><div id="zoneRetrDem"></div></div>`;
   z.innerHTML=h;
   brancherDemandes();
@@ -3282,19 +3810,22 @@ function confirmer(b, texte, f){
 
 /* --- formulaire élève --- */
 function formulaireDemande(){
-  const F=dem.form={ niveau:etat.niveau, chapitres:[], type:null };
+  const F=dem.form={ niveau:etat.connecte?etat.niveau:null, chapitres:[], type:null };
   const z=$("zoneFormDem");
   z.innerHTML=`<div class="verre dem-form">
-    <h3>Ta demande</h3>
+    <h3>Dis à ton professeur ce qui te bloque</h3>
+    <p class="df-intro">Quatre petites questions, et c'est envoyé. Ta demande reste anonyme.</p>
     <div class="df-l">1) Ton niveau</div><div class="df-choix" id="dfNiv">${["4e","3e"].map(n=>`<button data-v="${n}" class="${n===F.niveau?"on":""}">${n}</button>`).join("")}</div>
     <div class="df-l">2) Le ou les chapitres qui te posent problème <small>(${MAX_CHAP} au maximum)</small></div><div class="df-chaps" id="dfChaps"></div>
     <div class="df-l">3) Ce que tu voudrais</div><div class="df-choix" id="dfType">${Object.entries(TYPES_DEM).map(([k,v])=>`<button data-v="${k}">${v.ico} ${v.nom}</button>`).join("")}</div>
-    <div class="df-l">4) Dis précisément ce que tu veux travailler</div>
-    <textarea id="dfTxt" maxlength="400" rows="4" placeholder="Par exemple : « Je ne sais pas quand il faut utiliser Thalès » ou « Je veux m'entraîner sur les équations avec des parenthèses »."></textarea>
+    <div class="df-l">4) Dis précisément ce que tu veux travailler <small>(appuie sur un début de phrase pour t'aider)</small></div>
+    <div class="df-amorces" id="dfAmorces">${["Je n'ai pas compris ","Je bloque quand il faut ","Je me trompe souvent sur ","Je voudrais m'entraîner sur "].map(a=>`<button type="button">${a}…</button>`).join("")}</div>
+    <textarea id="dfTxt" maxlength="400" rows="4" aria-label="Ce que tu veux travailler" placeholder="Par exemple : « Je ne sais pas quand il faut utiliser Thalès » ou « Je veux m'entraîner sur les équations avec des parenthèses »."></textarea>
     <div class="df-aide"><span>N'écris pas ton nom : ta demande reste anonyme.</span><span id="dfCompte">0 / 400</span></div>
     <div class="msg" id="msgDem"></div>
     <div class="actions"><button class="btn" id="btnEnvDem">Envoyer ma demande</button><button class="btn fantome" id="btnAnnDem">Annuler</button></div></div>`;
-  const majChaps=()=>{ $("dfChaps").innerHTML=chapitresDe(F.niveau).map(c=>`<button class="${F.chapitres.includes(c)?"on":""}">${echapper(c)}</button>`).join("");
+  const majChaps=()=>{ if(!F.niveau){ $("dfChaps").innerHTML=`<span class="df-vide">Choisis d'abord ton niveau : les chapitres s'afficheront ici.</span>`; return; }
+    $("dfChaps").innerHTML=chapitresDe(F.niveau).map(c=>`<button class="${F.chapitres.includes(c)?"on":""}">${echapper(c)}</button>`).join("");
     $("dfChaps").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const c=b.textContent;
       if(F.chapitres.includes(c)) F.chapitres=F.chapitres.filter(x=>x!==c);
       else if(F.chapitres.length<MAX_CHAP) F.chapitres.push(c);
@@ -3304,6 +3835,9 @@ function formulaireDemande(){
   $("dfNiv").querySelectorAll("button").forEach(b=>b.onclick=()=>{ F.niveau=b.dataset.v; F.chapitres=[]; $("dfNiv").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); majChaps(); });
   $("dfType").querySelectorAll("button").forEach(b=>b.onclick=()=>{ F.type=b.dataset.v; $("dfType").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
   $("dfTxt").oninput=()=>{ $("dfCompte").textContent=`${$("dfTxt").value.length} / 400`; };
+  $("dfAmorces").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const t=$("dfTxt"), a=b.textContent.replace("…","");
+    if(!t.value.trim()) t.value=a; else if(!t.value.includes(a.trim())) t.value=t.value.replace(/\s*$/,"")+"\n"+a;
+    t.oninput(); t.focus(); t.setSelectionRange(t.value.length,t.value.length); });
   $("btnAnnDem").onclick=()=>{ dem.form=null; z.innerHTML=""; };
   $("btnEnvDem").onclick=envoyerDemande;
   z.scrollIntoView({ behavior:"smooth", block:"start" });
@@ -3311,6 +3845,7 @@ function formulaireDemande(){
 async function envoyerDemande(){
   const F=dem.form, m=$("msgDem"), texte=$("dfTxt").value.replace(/\r/g,"").replace(/\n{3,}/g,"\n\n").trim();
   const ko=t=>{ m.className="msg ko"; m.textContent=t; };
+  if(!F.niveau) return ko("Choisis ton niveau : 4e ou 3e.");
   if(!F.chapitres.length) return ko("Choisis au moins un chapitre.");
   if(!F.type) return ko("Choisis ce que tu voudrais : une fiche, un exerciseur ou les deux.");
   if(texte.length<5) return ko("Écris en quelques mots ce que tu veux travailler.");
@@ -3322,8 +3857,9 @@ async function envoyerDemande(){
     ecrireLocal("ids",[...mesDemandes(),id]); dem.form=null;
     notifierProf(`${F.niveau} · ${F.chapitres.join(", ")} · ${(TYPES_DEM[F.type]||{}).nom||""}`);
     await chargerDemandes(); afficherDemandes();
-    $("zoneFormDem").innerHTML=`<div class="verre dem-envoyee"><div style="font-size:2rem">📨</div><p><b>Ta demande est envoyée !</b> Ton professeur va la lire. Tu la retrouveras ici avec ⭐ Mes demandes.</p>
-      <p class="dem-code">Si tu changes d'appareil, note ce code pour la retrouver : <b>${codeLisible(id)}</b></p></div>`;
+    $("zoneFormDem").innerHTML=`<div class="verre dem-envoyee"><div style="font-size:2rem">📨</div><p><b>Bravo, ta demande est envoyée !</b> Ton professeur va la lire. ${etat.connecte ? "Tu la retrouveras ici avec ⭐ Mes demandes, et un signal apparaîtra sur le menu quand la réponse sera prête." : "Reviens sur cette page dans quelques jours : sa réponse sera affichée ici, pour tout le monde."}</p>
+      <p class="dem-code">${etat.connecte ? "Si tu changes d'appareil, note ce code pour la retrouver :" : "Note ce code dans ton cahier pour retrouver ta demande plus tard :"} <b>${codeLisible(id)}</b></p></div>`;
+    $("zoneFormDem").scrollIntoView({ behavior:"smooth", block:"center" });
   }catch(e){ console.warn(e); b.disabled=false; ko("L'envoi n'a pas marché. Vérifie ta connexion et réessaie."); }
 }
 function notifierProf(message, titre="📬 Nouvelle demande · Pause Maths"){   // n'attend pas la réponse : une notification ratée ne bloque jamais l'élève
@@ -3398,10 +3934,11 @@ function listeProf(){
     h+=`<h3 class="k" style="color:${b.couleur};margin:18px 0 8px">${b.cst} · ${b.nom}</h3>`;
     for(const d of vrais(b.id)){
       const rep = d.generer ? "<i>Questions tirées au hasard à chaque essai (réponses vérifiées automatiquement).</i>" : d.etapes.map((e,i)=>{
-        const qs=(e.questions||[]).filter(q=>!q.info).map(q=>`${q.label} → <b>${q.expr || (q.ensemble ? (q.ensemble.length ? q.ensemble.join(" ; ") : "aucune") : q.ineg ? `${q.ineg.var||"x"} ${q.ineg.op.replace(">=","≥").replace("<=","≤")} ${q.ineg.v}` : q.reponses.join(" ou "))}</b>${q.unite?" "+q.unite:""}`);
+        const qs=(e.questions||[]).filter(q=>!q.info).map(q=>`${q.label} → <b>${q.choix ? q.choix[q.bonne] : q.expr || (q.ensemble ? (q.ensemble.length ? q.ensemble.join(" ; ") : "aucune") : q.ineg ? `${q.ineg.var||"x"} ${q.ineg.op.replace(">=","≥").replace("<=","≤")} ${q.ineg.v}` : q.reponses.join(" ou "))}</b>${q.unite?" "+q.unite:""}`);
         if(e.prof) qs.push(`<i>✍️ Validation de l'enseignant (ton code) : ${e.prof}</i>`);
         if(e.interactif && e.interactif.type==="fonction") qs.push(`<i>${{tableau:"Tableau de valeurs vérifié automatiquement",points:"Points placés vérifiés automatiquement",voir:"Courbe affichée",ligne:"Droite horizontale mobile"}[e.interactif.mode]}</i>`);
         if(e.interactif && e.interactif.type==="droite") qs.push("<i>Droite graduée vérifiée automatiquement</i>");
+        if(e.interactif && e.interactif.type==="thales") qs.push(`<i>${e.interactif.mode==="libre"?"Curseur : N se déplace sur [AC], les deux quotients s'affichent":"Figure de Thalès à observer"}</i>`);
         if(e.interactif && e.interactif.cible) qs.push("<i>Programme vérifié automatiquement</i>");
         if(e.interactif && e.interactif.type==="sim") qs.push("<i>Cases : 3, 7, 9</i>");
         if(e.interactif && e.interactif.type==="geo") qs.push(`<i>Figure d'aire ${e.interactif.aire} cm² vérifiée automatiquement</i>`);
@@ -3420,7 +3957,7 @@ function listeProf(){
 }
 
 /* ================= DÉMARRAGE ================= */
-function connecter(sv){ etat.niveau=sv.niveau||"4e"; etat.saison=1; etat.pseudo=sv.pseudo; etat.avatar=sv.avatar; etat.etoiles=sv.etoiles; etat.connecte=true;
+function connecter(sv){ etat.niveau=sv.niveau||"4e"; etat.saison=1; etat.pseudo=sv.pseudo; etat.avatar=sv.avatar; etat.etoiles=sv.etoiles; etat.connecte=true; adopterDemandesInvite();
   AVATAR.forEach(c=>c.items.forEach((it,i)=>{ if(totalEtoiles()>=it.s) etat.vus.add(c.cle+i); })); majEntete(); afficherMenu(); }
 document.querySelectorAll(".choix-niveau [data-niveau]").forEach(b=>b.onclick=()=>{ etat.niveau=b.dataset.niveau; etat.saison=1;
   $("nivChoisi").textContent=`Ciel de ${etat.niveau}`; $("inPseudo").value=""; $("msgPseudo").textContent=""; montrer("ePseudo"); setTimeout(()=>$("inPseudo").focus(),100); });
@@ -3435,7 +3972,12 @@ $("pillJoueur").onclick=()=>ouvrirVestiaire();
 const sortirVestiaire=()=>{ const e=etat.avantVestiaire; if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
 $("btnPret").onclick=sortirVestiaire; $("btnSortieVestiaire").onclick=sortirVestiaire;
 $("btnProf").onclick=ouvrirProf;
-$("btnSortieDem").onclick=()=>{ fermerLiseuse(); if(dem.mode==="prof"){ listeProf(); montrer("eProf"); } else afficherMenu(); };
+$("btnSortieDem").onclick=()=>{ fermerLiseuse(); const r=etat.retourDem; etat.retourDem=null;
+  if(dem.mode==="prof"){ listeProf(); montrer("eProf"); }
+  else if(r==="eDefi" && etat.d && etat.ctx){ couleur(etat.d.branche); montrer("eDefi"); setTimeout(()=>{ const e=document.querySelector("#etapes .etape:last-child"); if(e) e.scrollIntoView({ block:"center" }); },80); }   // le défi est resté tel quel
+  else if(!etat.connecte) montrer("eAccueil"); else afficherMenu(); };
+$("dock").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const n=b.dataset.nav; if(n==="dem") ouvrirDemandes("eleve"); else if(n==="obs") ouvrirObs(); else afficherMenu(); });
+if(demandesActives()){ $("heroDemAccueil").hidden=false; $("pillDem").hidden=!!etat.connecte; $("btnDemAccueil").onclick=$("pillDem").onclick=()=>ouvrirDemandes("eleve"); }
 $("btnSortieProf").addEventListener("click",()=>memoEcran(null));
 $("btnSortieProf").onclick=()=>{ const e=etat.avantProf; if(!etat.connecte) montrer("eAccueil"); else if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
 try{ const c=sessionStorage.getItem("pm-ciel3"); if(c){ const sv=lireCode(c); if(sv) connecter(sv); } }catch(e){}

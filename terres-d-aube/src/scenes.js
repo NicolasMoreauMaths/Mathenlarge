@@ -1,6 +1,7 @@
 /* Scènes : caméra, monde, titre, fin */
 /* ---------- scènes ---------- */
-function camera(M){const mw=M.w*16,mh=M.h*16;const cx=mw<=W?(mw-W)/2:Math.min(Math.max(P.px+8-W/2,0),mw-W);const cy=mh<=H?(mh-H)/2:Math.min(Math.max(P.py+8-H/2,0),mh-H);return [Math.round(cx),Math.round(cy)]}
+// Partie du monde visible : tout l'écran (320 × 240), ou moins quand le monde est vu de plus près (zoomMonde, src/util.js).
+function camera(M){const z=zoomMonde(),vw=W/z,vh=H/z,mw=M.w*16,mh=M.h*16;const cx=mw<=vw?(mw-vw)/2:Math.min(Math.max(P.px+8-vw/2,0),mw-vw);const cy=mh<=vh?(mh-vh)/2:Math.min(Math.max(P.py+8-vh/2,0),mh-vh);return [Math.round(cx),Math.round(cy)]}
 // La planche du héros, vue de dessus, dans le sens de la marche (sous le personnage, légèrement soulevé).
 function drawSkate(x,y,dir){const h=dir==='left'||dir==='right';ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x+8,y+15,7,2.5,0,0,7);ctx.fill();
   ctx.fillStyle='#2a1a10';if(h){ctx.fillRect(x+1,y+10,14,4);ctx.fillStyle='#c84a2a';ctx.fillRect(x+2,y+11,12,2);ctx.fillStyle='#e8e0c0';for(const wx of [x+3,x+11])ctx.fillRect(wx,y+14,2,2)}
@@ -24,7 +25,8 @@ function drawEnt(e,id,cx,cy){const M=MAPS[e.map||P.map];const x=Math.round(e.px-
   const tx=Math.round(e.px/16),ty=Math.round(e.py/16);if(M.tall.has(tx+','+ty)&&IM.nature){const hh=PETITS.test(CHARS[id]||'')?4:9;   // petits animaux : l'herbe ne cache que leurs pattes
     if(M.ble&&M.ble.has(tx+','+ty)&&IM.ble)ctx.drawImage(IM.ble,0,16-hh,16,hh,x,y+16-hh,16,hh);else ctx.drawImage(IM.nature,5*16,10*16+16-hh,16,hh,x,y+16-hh,16,hh)}}
 const PETITS=/^(Lapin|Ecureuil|Renard|Scorpion|Crabe|Animal|Gelee|Vache|Mouton|Cochon|Poule)/;
-function drawWorld(){const M=MAPS[P.map];if(!M.buf)renderMap(P.map);const [cx,cy]=camera(M);
+function drawWorld(){const M=MAPS[P.map];if(!M.buf)renderMap(P.map);const [cx,cy]=camera(M),z=zoomMonde();
+  if(z!==1){ctx.save();ctx.scale(z,z)}   // vue rapprochée : tout le monde (décor, personnages, météo, nuit) est agrandi d'un bloc
   ctx.drawImage(M.buf,-cx,-cy);
   for(const g of GATES)if(g.map===P.map&&!F['gate_'+g.id]){const X=g.x*16-cx,Y=g.y*16-cy;if(IM.house){ctx.drawImage(IM.house,12*16,10*16,16,16,X,Y,16,16);ctx.fillStyle=OUT;ctx.fillRect(X+5,Y+7,7,7);ctx.fillStyle='#e8b830';ctx.fillRect(X+6,Y+8,5,5);ctx.fillStyle=OUT;ctx.fillRect(X+8,Y+10,1,2);ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.strokeRect(X+6.5,Y+4.5,4,4);continue}ctx.fillStyle=OUT;ctx.fillRect(X,Y+1,16,15);ctx.fillStyle='#8a6a2a';ctx.fillRect(X+1,Y+2,14,13);
     ctx.fillStyle='#d8b050';for(let i=0;i<4;i++)ctx.fillRect(X+2+i*4,Y+2,2,13);ctx.fillStyle='#5a4018';ctx.fillRect(X+1,Y+7,14,2);ctx.fillStyle='#e8e8f0';ctx.fillRect(X+6,Y+9,4,4);ctx.fillStyle=OUT;ctx.fillRect(X+7,Y+10,2,2)}
@@ -33,6 +35,7 @@ function drawWorld(){const M=MAPS[P.map];if(!M.buf)renderMap(P.map);const [cx,cy
   const ents=visibleNPCs(P.map).map(n=>[n,n.id]);ents.push([P,'joueur']);ents.sort((a,b)=>a[0].py-b[0].py);
   for(const [e,s] of ents)drawEnt(e,s,cx,cy);
   drawWeather(M,cx,cy);
+  if(z!==1)ctx.restore();
   if(HUD[P.map])HUD[P.map](cx,cy)}   // affichage par-dessus la scène (chrono du parcours de skate...)
 /* Météo et ambiance par carte (champ weather des fichiers de cartes) : pluie, neige, brume, sombre (grotte). */
 function drawWeather(M,cx,cy){const w=M.weather;
