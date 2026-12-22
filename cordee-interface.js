@@ -33,6 +33,7 @@
   if (!profil.recrutes) profil.recrutes = [];      // compagnons déjà recrutés
   if (!profil.rivaux) profil.rivaux = {};          // rival → nombre de victoires
   if (!profil.rivauxVus) profil.rivauxVus = [];
+  if (!profil.meteos) profil.meteos = [];          // météos déjà affrontées sur une paroi
   if (!profil.debloques) profil.debloques = [];    // paquets dont le déblocage a été annoncé
   if (!profil.succes) profil.succes = {};          // « paquet|niveau » → sommet final atteint
   if (!profil.jour) profil.jour = {};              // code du défi du jour → meilleur résultat
@@ -169,7 +170,7 @@
       expedition: Object.keys(profil.succes).some(function (k) { return /\|expedition$/.test(k); }),
       etapeMax: profil.record.etape || 0, paquetsGagnes: Object.keys(gagnes).length, pieces: run ? run.pieces : 0,
       bonnes: bonnes, etoilesMax: Math.max.apply(null, notes), notionsEtoilees: notes.filter(function (n) { return n > 0; }).length,
-      recrues: profil.recrutes.length,
+      recrues: profil.recrutes.length, meteos: profil.meteos.length,
       legendaire: profil.recrutes.some(function (id) { return M.COMPAGNONS[id] && M.COMPAGNONS[id].rarete === 'legendaire'; }),
       paquets: M.ORDRE_PAQUETS.filter(function (id) { return M.paquetDebloque(id, p0); }).length,
       quetes: profil.nbQuetes || 0, trios: profil.trios || 0, serie: serieEnCours(),
@@ -491,8 +492,33 @@
   var NOMS_COURTS = {
     germain: 'Germain', noether: 'Noether', lovelace: 'Lovelace', johnson: 'Johnson', chatelet: 'Du Châtelet', khwarizmi: 'Khwârizmî',
     bernoulli: 'J. Bernoulli', kovalevskaia: 'Kovalevskaïa', agnesi: 'Agnesi', hopper: 'Hopper', lucas: 'É. Lucas', khayyam: 'Khayyâm',
-    franklin: 'R. Franklin', curie: 'Marie Curie'
+    franklin: 'R. Franklin', curie: 'Marie Curie',
+    zuchongzhi: 'Zu Chongzhi', nightingale: 'Nightingale', vaughan: 'D. Vaughan', rice: 'M. Rice', wangzhenyi: 'Wang Zhenyi',
+    robinson: 'J. Robinson', somerville: 'Somerville', devi: 'S. Devi', vonneumann: 'Von Neumann', lobatchevski: 'Lobatchevski',
+    chen: 'Chen Jingrun', wu: 'C.-S. Wu', carver: 'G. W. Carver', chandrasekhar: 'Chandrasekhar', alhazen: 'Alhazen',
+    hodgkin: 'D. Hodgkin', mcclintock: 'McClintock', payne: 'C. Payne', meitner: 'L. Meitner', maathai: 'W. Maathai'
   };
+  function trait(d) {
+    return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  }
+  /* Finitions des compagnons : la petite gemme posée sur leur carte */
+  var GEMMES_FIN = {
+    renforcee: GEMMES.renforcee, brillante: GEMMES.brillante, cristal: GEMMES.cristal, doree: GEMMES.doree,
+    plume: trait('<path d="M20 4C12 4 7 8 6 15l-2 5"/><path d="M20 4c0 8-4 12-11 12"/><path d="M6 15l7-7"/>')
+  };
+  var NUAGE = '<path d="M7 17h10a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8 9.2 3.9 3.9 0 0 0 7 17z"/>';
+  var ICONES_METEO = {
+    soleil: trait('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'),
+    eclaircie: trait('<circle cx="8" cy="8" r="3"/><path d="M8 2.5v1.3M2.5 8h1.3M4.1 4.1l.9.9M11.9 4.1l-.9.9"/><path d="M9 19h8.5a3 3 0 0 0 .3-6 4.3 4.3 0 0 0-8.1-.6A3.4 3.4 0 0 0 9 19z"/>'),
+    brouillard: trait('<path d="M3 8c3-2 5 2 8 0s5-2 8 0M3 13c3-2 5 2 8 0s5-2 8 0M5 18c2.500-1.700 4.500 1.700 7 0s4.500-1.700 7 0"/>'),
+    vent: trait('<path d="M3 9h10a2.500 2.500 0 1 0-2.500-2.500M3 13h15a2.500 2.500 0 1 1-2.500 2.500M3 17h7"/>'),
+    verglas: trait('<path d="M12 3l7 9-7 9-7-9z"/><path d="M5 12h14M12 3l-2.500 9 2.500 9M12 3l2.500 9-2.500 9"/>'),
+    neige: trait('<path d="M12 2.500v19M3.800 7.250l16.400 9.500M20.200 7.250l-16.400 9.500M9.500 4.500L12 7l2.500-2.500M9.500 19.500L12 17l2.500 2.500"/>'),
+    orage: trait('<path d="M7 15.500a3.800 3.800 0 0 1 1-7.400 5 5 0 0 1 9.400.900 3.400 3.400 0 0 1 .600 6.500"/><path d="M12.500 11.500l-3 5h4l-2.500 5"/>'),
+    rafales: trait('<path d="M3 8h9a3 3 0 1 0-3-3M3 12h14a3 3 0 1 1-3 3M3 16h6a2 2 0 1 1-2 2"/>')
+  };
+  function iconeMeteo(id) { return ICONES_METEO[id] || trait(NUAGE); }
+  function guideActif() { return !!(run && profil.guide && M.DIFFICULTES[run.difficulte].guide); }
 
   /* Repère affiché sur les cartes en mode Randonnée */
   function etiquette(n) {
@@ -501,7 +527,7 @@
     if (M.CUBES.indexOf(n) >= 0) return { t: Math.round(Math.cbrt(n)) + '³', c: 'cube', nom: 'cube parfait' };
     return null;
   }
-  function cartesAnnotees() { return !!(run && M.DIFFICULTES[run.difficulte].annote); }
+  function cartesAnnotees() { return !!(run && M.DIFFICULTES[run.difficulte].annote && !(run.manche && run.phase === 'jeu' && M.rivalActif(run).aveugle)); }
 
   function htmlCarte(c, classes, balise, annote) {
     var b = c.bonus ? M.BONUS_CARTE[c.bonus] : null, e = annote ? etiquette(c.n) : null;
@@ -518,11 +544,16 @@
 
   function htmlCompagnon(id, o) {
     o = o || {};
-    var d = M.COMPAGNONS[id];
-    return '<button type="button" class="compagnon r-' + d.rarete + (o.classe ? ' ' + o.classe : '') + '" data-comp="' + id + '"' +
+    var d = M.COMPAGNONS[id], fin = o.fin && M.FINITIONS[o.fin] ? o.fin : null;
+    return '<button type="button" class="compagnon r-' + d.rarete + (fin ? ' f-' + fin : '') + (o.classe ? ' ' + o.classe : '') + '" data-comp="' + id + '"' +
       (o.slot != null ? ' data-slot="' + o.slot + '"' : '') + (o.offre != null ? ' data-offre="' + o.offre + '"' : '') +
-      ' aria-label="' + d.nom + '">' +
-      D.portrait(id) + '<span class="cnom">' + (NOMS_COURTS[id] || d.nom) + '</span></button>';
+      ' aria-label="' + d.nom + (fin ? ', ' + M.nomFinition(id, fin).toLowerCase() : '') + '">' +
+      D.portrait(id) + '<span class="cnom">' + (NOMS_COURTS[id] || d.nom) + '</span>' +
+      (fin ? '<span class="finition">' + GEMMES_FIN[fin] + '</span>' : '') + '</button>';
+  }
+  function htmlFinition(id, fin) {
+    var d = M.FINITIONS[fin];
+    return d ? '<span class="puce-fin f-' + fin + '">' + GEMMES_FIN[fin] + ' ' + M.nomFinition(id, fin) + '</span> ' + typo(d.effet) + '.' : '';
   }
 
   function htmlRival(id, o) {
@@ -672,8 +703,11 @@
   function ouvrirCompagnon(id, o) {
     o = o || {};
     var d = M.COMPAGNONS[id], h = '';
+    var fin = o.slot != null ? run.compagnons[o.slot].fin : (o.offre != null && run.refuge && run.refuge.fins ? run.refuge.fins[o.offre] : null);
     h += '<div class="sur-titre" style="color:var(--' + d.rarete + ')">Compagnon · ' + M.RARETES[d.rarete].nom + '</div><h2>' + d.nom + '</h2>';
-    h += '<div class="identite grand-portrait">' + htmlCompagnon(id, { classe: 'vitrine' }) + '<dl><dt>Effet</dt><dd>' + typo(d.effet) + '</dd>';
+    h += '<div class="identite grand-portrait">' + htmlCompagnon(id, { classe: 'vitrine', fin: fin }) + '<dl><dt>Effet</dt><dd>' + typo(d.effet) + '</dd>';
+    if (fin) h += '<dt>Finition</dt><dd>' + htmlFinition(id, fin) + '</dd>';
+    if (o.slot === 0 && run.phase === 'jeu' && run.manche && M.rivalActif(run).endort) h += '<dd class="alerte-ligne" style="margin-top:4px">Endormi pendant ce duel : il ne marque pas.</dd>';
     if (o.slot != null && d.effetDynamique) h += '<dd style="margin-top:4px">' + typo(d.effetDynamique(run.compagnons[o.slot])) + '</dd>';
     if (o.slot != null && d.copie) {
       var e = M.effectif(run.compagnons, o.slot);
@@ -685,13 +719,14 @@
     if (o.slot != null && !occupe) {
       h += '<button class="btn fin fantome" type="button" data-action="gauche" data-slot="' + o.slot + '"' + (o.slot === 0 ? ' disabled' : '') + '>◀ Déplacer</button>';
       h += '<button class="btn fin fantome" type="button" data-action="droite" data-slot="' + o.slot + '"' + (o.slot >= run.compagnons.length - 1 ? ' disabled' : '') + '>Déplacer ▶</button>';
-      h += '<button class="btn fin second" type="button" data-action="vendre" data-slot="' + o.slot + '">Se séparer · +' + M.prixRevente(id) + ' ' + P + '</button>';
+      h += '<button class="btn fin second" type="button" data-action="vendre" data-slot="' + o.slot + '">Se séparer · +' + M.prixRevente(id, fin) + ' ' + P + '</button>';
     }
     if (o.offre != null) {
-      var plein = run.compagnons.length >= M.MAX_COMPAGNONS, pauvre = run.pieces < d.prix;
+      var prix = M.prixCompagnon(run, o.offre), plein = fin !== 'plume' && M.placesPrises(run) >= M.MAX_COMPAGNONS, pauvre = run.pieces < prix;
       h += '<button class="btn fin" type="button" data-action="recruter" data-idx="' + o.offre + '"' + (plein || pauvre ? ' disabled' : '') + '>' +
-        (plein ? 'Équipe complète' : 'Recruter · ' + d.prix + ' ' + P) + '</button>';
+        (plein ? 'Équipe complète' : 'Recruter · ' + prix + ' ' + P) + '</button>';
     }
+    if (o.slot != null && !occupe && run.compagnons.length > 1) h += '<p class="astuce-ligne" style="flex-basis:100%;text-align:center;margin:0">Tu peux aussi faire glisser tes compagnons pour les ranger.</p>';
     h += '</div>';
     ouvrirFiche(h);
     son('clic');
@@ -727,7 +762,7 @@
 
   function partieGardee() {
     var s = lire(CLE_PARTIE);
-    return s && s.v === 2 && s.paquet && s.phase && M.DIFFICULTES[s.difficulte] && M.PAQUETS[s.depart] ? s : null;
+    return s && s.v === 2 && s.paquet && s.phase && M.DIFFICULTES[s.difficulte] && M.PAQUETS[s.depart] ? M.migrer(s) : null;
   }
   function dateDuJour() {
     try { return new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
@@ -773,17 +808,28 @@
   function majRival() {
     var m = run.manche, info = M.infoEtape(run.etape), el = $('etapeRival');
     var id = m ? m.rival : M.rivalDe(run, run.etape), avenir = false;
+    var meteo = id ? null : (m ? m.meteo : M.meteoDe(run, run.etape));
+    if (meteo) {
+      var w = M.METEOS[meteo];
+      el.hidden = false;
+      el.className = 'etape-rival meteo';
+      el.dataset.rival = '';
+      el.setAttribute('aria-label', 'Météo de la paroi : ' + w.nom);
+      el.innerHTML = '<span class="medaillon meteo">' + iconeMeteo(meteo) + '</span><span class="rival-texte"><small>Météo de la paroi</small><b>' + w.nom + '</b>' +
+        '<span class="rival-desc">' + typo(w.desc) + '</span></span>';
+      return;
+    }
     if (!id && !info.infini) { id = run.rivaux[info.massif]; avenir = true; }
     el.hidden = !id;
     if (!id) return;
-    var r = M.RIVAUX[id];
-    el.className = 'etape-rival' + (avenir ? ' apercu' : '') + (!avenir && m && r.note ? ' avec-note' : '');
+    var r = M.RIVAUX[id], note = !avenir && m && r.note ? r.note(m) : '';
+    el.className = 'etape-rival' + (avenir ? ' apercu' : '') + (note ? ' avec-note' : '');
     el.dataset.rival = id;
     el.setAttribute('aria-label', 'Voir la fiche de ' + r.nom);
     el.innerHTML = '<span class="medaillon rival">' + D.portrait(id) + '</span><span class="rival-texte">' +
       (avenir ? '<small>Au sommet</small><b>' + r.nom + '</b><span class="rival-desc">' + typo(r.desc) + '</span>'
         : '<small>Duel · ' + r.defi + '</small><b>' + r.nom + '</b><span class="rival-desc">' + typo(r.desc) + '</span>' +
-          (m && r.note ? '<span class="rival-note">' + typo(r.note(m)) + '</span>' : '')) + '</span>';
+          (note ? '<span class="rival-note">' + typo(note) + '</span>' : '')) + '</span>';
   }
 
   function majPanneau() {
@@ -811,12 +857,14 @@
   }
 
   function majEquipe() {
-    var h = '';
-    for (var i = 0; i < M.MAX_COMPAGNONS; i++) {
+    var h = '', n = Math.max(M.MAX_COMPAGNONS, run.compagnons.length);
+    var dort = run.phase === 'jeu' && run.manche && M.rivalActif(run).endort;
+    for (var i = 0; i < n; i++) {
       var c = run.compagnons[i];
-      h += c ? htmlCompagnon(c.id, { slot: i }) : '<div class="compagnon vide">' + D.icone('sommet') + '</div>';
+      h += c ? htmlCompagnon(c.id, { slot: i, fin: c.fin, classe: dort && i === 0 ? 'endormi' : '' }) : '<div class="compagnon vide">' + D.icone('sommet') + '</div>';
     }
     $('equipe').innerHTML = h;
+    $('equipe').classList.toggle('six', n > M.MAX_COMPAGNONS);
   }
 
   function poserCalcul(points, coef, bougePts, bougeCoef) {
@@ -849,7 +897,18 @@
       return h;
     }).join('');
     $('legende').hidden = !annote;
+    var m = run.manche, o = $('ordre');
+    o.hidden = !m || run.phase !== 'jeu' || mainAffichee.length < 2;
+    if (!o.hidden) {
+      o.innerHTML = '<span>' + D.icone('echange') + ' Tes cartes marquent <b>de gauche à droite</b><span class="ordre-long"> : fais-les glisser pour changer l\'ordre</span>.</span>' +
+        (m.tri === false ? '<button class="btn-trier" type="button" data-action="trier">Trier</button>' : '');
+    }
     ajusterMain();
+  }
+
+  /* Les cartes choisies, dans l'ordre de la main : c'est l'ordre dans lequel elles marqueront */
+  function selOrdonnee() {
+    return mainAffichee.filter(function (u) { return sel.indexOf(u) >= 0; });
   }
 
   var ASTUCES = [
@@ -859,8 +918,10 @@
     'Astuce : un échange remplace les cartes qui ne te servent pas, sans dépenser de cordée.',
     'Astuce : active la Loupe ' + D.icone('loupe') + ' puis touche une carte pour voir tous ses diviseurs.',
     'Astuce : le Carnet ' + D.icone('carnet') + ' montre toutes les cordées possibles, et ce qu\'elles rapportent.',
-    'Astuce : les cordées rares (Carrés, Puissances, Pythagore) rapportent beaucoup. Garde l\'œil ouvert !',
-    'Astuce : bloqué ? Le bouton Indice ' + D.icone('indice') + ' te montre la meilleure cordée de ta main.'
+    'Astuce : plus une cordée est difficile à trouver, plus elle rapporte. Une Chaîne ou des Carrés valent trois petites Tables : sers-toi de tes échanges pour les chercher !',
+    'Astuce : bloqué ? Le bouton Indice ' + D.icone('indice') + ' te montre la meilleure cordée de ta main.',
+    'Astuce : tes cartes marquent de gauche à droite. Fais-les glisser pour choisir l\'ordre : d\'abord celles qui ajoutent, ensuite celles qui multiplient !',
+    'Astuce : il y a 16 sortes de cordées. Une Somme (8 + 15 = 23) ou une Progression (4, 11, 18) se cachent dans presque toutes les mains.'
   ];
 
   function majIndice() {
@@ -871,13 +932,25 @@
     b.innerHTML = D.icone('indice') + ' <span>Indice</span>' + (m.indices >= 99 ? '' : ' <small>' + m.indices + '</small>');
   }
 
-  var RAISONS_REFUS = { parite: 'Double hélice : il faut jouer <b>2 ou 4 cartes</b>.', trop: 'Trop de cartes pour ce duel.' };
+  function raisonRefus(refus) {
+    var a = M.rivalActif(run);
+    if (refus === 'parite') return a.parite === 'impair' ? 'Il faut jouer <b>1, 3 ou 5 cartes</b>.' : 'Il faut jouer <b>2 ou 4 cartes</b>.';
+    if (refus === 'peu') return 'Il faut jouer <b>exactement ' + a.minCartes + ' cartes</b>.';
+    if (refus === 'trop') return 'Trop de cartes pour cette étape.';
+    return '';
+  }
+  function consigne() {
+    var m = run.manche, a = M.rivalActif(run);
+    if (a.minCartes) return 'Choisis exactement ' + a.minCartes + ' cartes.';
+    if (a.parite) return a.parite === 'impair' ? 'Choisis 1, 3 ou 5 cartes.' : 'Choisis 2 ou 4 cartes.';
+    return 'Choisis de 1 à ' + m.maxCartes + ' cartes.';
+  }
 
   function majApercu(message) {
-    var m = run.manche;
-    var best = sel.length ? M.meilleure(run, sel) : null;
-    var refus = M.refusDeJouer(run, sel);
-    var dans = best ? best.cand.cartes.map(function (c) { return c.uid; }) : [];
+    var m = run.manche, noir = !!M.rivalActif(run).aveugle, ordre = selOrdonnee();
+    var best = ordre.length ? M.meilleure(run, ordre) : null;
+    var refus = M.refusDeJouer(run, ordre);
+    var dans = best && !noir ? best.cand.cartes.map(function (c) { return c.uid; }) : ordre;
     document.querySelectorAll('#main .carte').forEach(function (el) {
       var u = +el.dataset.uid, choisie = sel.indexOf(u) >= 0;
       el.classList.toggle('sel', choisie);
@@ -886,7 +959,12 @@
       el.setAttribute('aria-pressed', choisie ? 'true' : 'false');
     });
     var texte;
-    if (best) {
+    if (best && noir) {
+      $('calcNom').textContent = '?';
+      poserCalcul(0, 0);
+      texte = '<span class="astuce">' + D.icone('loupe') + ' Chambre noire : pas d\'aperçu. Fie-toi à ce que tu sais des nombres !</span>';
+      if (raisonRefus(refus)) texte += ' <span class="alerte-ligne">' + raisonRefus(refus) + '</span>';
+    } else if (best) {
       $('calcNom').innerHTML = best.nom + ' <small>niv. ' + best.niveau + '</small>';
       poserCalcul(best.res.base.points, best.res.base.coef);
       var hors = sel.filter(function (u) { return dans.indexOf(u) < 0; }).map(function (u) { return M.carte(run, u).n; }).sort(function (a, b) { return a - b; });
@@ -900,12 +978,14 @@
         var somme = best.cand.cartes.reduce(function (s, c) { return s + c.n; }, 0);
         texte += ' <span class="astuce">Somme : ' + somme + '.</span>';
       }
-      if (RAISONS_REFUS[refus]) texte += ' <span class="alerte-ligne">' + RAISONS_REFUS[refus] + '</span>';
+      if (best.cand.cartes.length > 1 && guideActif() && M.meilleure(run, ordre, null, {}).res.total > best.res.total) {
+        texte += ' <span class="astuce ordre-astuce">' + D.icone('echange') + ' Dans un autre ordre, ces cartes rapporteraient plus : fais-les glisser !</span>';
+      }
+      if (raisonRefus(refus)) texte += ' <span class="alerte-ligne">' + raisonRefus(refus) + '</span>';
     } else {
       $('calcNom').textContent = '—';
       poserCalcul(0, 0);
-      var consigne = M.rivalActif(run).parite ? 'Choisis 2 ou 4 cartes.' : 'Choisis de 1 à ' + m.maxCartes + ' cartes.';
-      texte = '<span class="astuce">' + (run.etape < 3 && !m.rival ? ASTUCES[(run.etape * 2 + m.numero) % ASTUCES.length] : consigne) + '</span>';
+      texte = '<span class="astuce">' + (run.etape < 3 && !m.rival ? ASTUCES[(run.etape * 2 + m.numero) % ASTUCES.length] : consigne()) + '</span>';
     }
     $('explication').innerHTML = typo(message || texte);
     $('btnJouer').disabled = occupe || !!refus;
@@ -919,12 +999,15 @@
     if (occupe || !run || run.phase !== 'jeu' || !run.manche) return;
     var top = M.utiliserIndice(run);
     if (!top) { refuser($('btnIndice')); return; }
+    var avant = rects('#main .carte'), range = M.rangerMain(run, top.uids);
     sauver();
+    if (range) { mainAffichee = run.manche.main.slice(); dessinerMain(); glisser(avant, '#main .carte'); }
     sel = top.uids.slice();
     indiceMain = true;
     son('indice');
-    var ns = top.best.cand.cartes.map(function (c) { return c.n; });
+    var ns = top.best.cand.ordre.map(function (c) { return c.n; });
     majApercu('<span class="guide">' + D.icone('indice') + ' Indice :</span> le mieux, ici, c\'est <b>' + top.best.nom + '</b> (' + ns.join(', ') + '). ' + top.best.explication +
+      (range ? ' J\'ai rangé tes cartes dans le meilleur ordre.' : '') +
       (top.best.res.total ? ' <span class="astuce">Environ ' + nb(top.best.res.total) + ' points.</span>' : ''));
     document.querySelectorAll('#main .carte.sel').forEach(function (el) { rejouerAnim(el, 'indique'); });
     $('btnJouer').focus({ preventScroll: true });   // Entrée joue la cordée proposée
@@ -949,7 +1032,7 @@
     var et = best.res.etapes, d = et.length > 16 ? 200 : (et.length > 9 ? 270 : 350), ton = 0;
     for (var i = 0; i < et.length; i++) {
       var e = et[i], avant = et[i - 1] || { points: 0, coef: 0 };
-      var elCarte = e.uid != null ? document.querySelector('#jouees .carte[data-uid="' + e.uid + '"]') : null;
+      var elCarte = e.uid != null ? document.querySelector((e.t === 'main' ? '#main' : '#jouees') + ' .carte[data-uid="' + e.uid + '"]') : null;
       if (e.t === 'base') {
         poserCalcul(e.points, e.coef, true, true); son('base');
       } else if (e.t === 'neutre') {
@@ -962,8 +1045,9 @@
         if (e.xc) flotter(elCarte, '×' + fr(e.xc), 'fois', rang++);
         if (e.pieces) { flotter(elCarte, '+' + e.pieces + ' ' + P, 'pieces', rang++); gagnerPieces(e.pieces); }
         son('carte', ton++);
-      } else if (e.t === 'comp') {
+      } else if (e.t === 'comp' || e.t === 'main') {
         var elC = $('equipe').children[e.i], r2 = 0;
+        if (e.fin) rejouerAnim(elC.querySelector('.finition'), 'pulse');
         rejouerAnim(elC, 'agit');
         if (elCarte) rejouerAnim(elCarte, 'pulse');
         if (e.dp) flotter(elC, '+' + e.dp, 'pts', r2++);
@@ -995,7 +1079,7 @@
   async function jouerSelection() {
     if (occupe || !sel.length || M.refusDeJouer(run, sel)) return;
     occupe = true; accelere = false;
-    var uids = sel.slice(), m = run.manche, scoreAvant = m.score;
+    var uids = selOrdonnee(), m = run.manche, scoreAvant = m.score;
     var top = M.meilleureMain(run);          // ce que la main permettait de mieux (pour le guide)
     sel = [];
     var avant = rects('#main .carte');
@@ -1008,13 +1092,13 @@
     var sansAide = parfaite && !indiceMain && best.cand.combo !== 'solo';
     if (sansAide) profil.parfaites = (profil.parfaites || 0) + 1;
     evenement({ t: 'cordee', combo: best.cand.combo, total: best.res.total, parfaite: sansAide,
-      cartes: best.cand.cartes.map(function (c) { return c.n; }), diviseur: best.cand.info && best.cand.info.n });
+      cartes: best.cand.cartes.map(function (c) { return c.n; }), diviseur: best.cand.info && best.cand.info.n, gainOrdre: best.gainOrdre });
     indiceMain = false;
     sauver();
     var dans = best.cand.cartes.map(function (c) { return c.uid; });
     var neutres = best.res.etapes.filter(function (e) { return e.t === 'neutre'; }).map(function (e) { return e.uid; });
     // Les cartes de la cordée d'abord (reliées par la corde), les autres à l'écart
-    var jouees = best.cand.cartes.concat(uids.filter(function (u) { return dans.indexOf(u) < 0; })
+    var jouees = best.cand.ordre.concat(uids.filter(function (u) { return dans.indexOf(u) < 0; })
       .map(function (u) { return M.carte(run, u); }).sort(function (a, b) { return a.n - b.n || a.uid - b.uid; }));
     $('jouees').innerHTML = '<div class="corde" id="corde"></div>' + jouees.map(function (c, i) {
       var cl = dans.indexOf(c.uid) >= 0 ? 'encordee' : 'hors' + (i === dans.length ? ' premiere-hors' : '');
@@ -1064,11 +1148,17 @@
     dessinerMain(nouvelles);
     // Le guide signale une occasion manquée (sans donner tort : on apprend en regardant)
     var conseil = null;
-    if (profil.guide && M.DIFFICULTES[run.difficulte].guide && top && top.best.res.total >= best.res.total * 1.4 && top.best.res.total - best.res.total >= 15) {
+    var memesCartes = top && top.best.cand.combo === best.cand.combo && top.best.cand.cartes.length === best.cand.cartes.length &&
+      top.best.cand.cartes.every(function (c, i) { return c.uid === best.cand.cartes[i].uid; });
+    if (guideActif() && memesCartes && top.best.res.total > best.res.total) {
+      conseil = '<span class="guide">' + D.icone('boussole') + ' Le guide :</span> les bonnes cartes ! Mais jouées dans l\'ordre <b>' +
+        top.best.cand.ordre.map(function (c) { return c.n; }).join(', ') + '</b>, elles auraient rapporté <b>' + nb(top.best.res.total) + ' points</b>. Les cartes marquent de gauche à droite : l\'ordre compte.';
+    } else if (profil.guide && M.DIFFICULTES[run.difficulte].guide && top && top.best.res.total >= best.res.total * 1.4 && top.best.res.total - best.res.total >= 15) {
       conseil = '<span class="guide">' + D.icone('boussole') + ' Le guide :</span> tu avais aussi <b>' + top.best.nom + '</b> (' +
         top.best.cand.cartes.map(function (c) { return c.n; }).join(', ') + '), pour environ <b>' + nb(top.best.res.total) + ' points</b>. ' + top.best.explication;
     } else if (parfaite && best.cand.combo !== 'solo' && profil.guide && M.DIFFICULTES[run.difficulte].guide) {
-      conseil = '<span class="guide">' + D.icone('boussole') + ' Le guide :</span> bien vu, c\'était la meilleure cordée de ta main !';
+      conseil = '<span class="guide">' + D.icone('boussole') + ' Le guide :</span> bien vu, c\'était la meilleure cordée de ta main !' +
+        (best.gainOrdre > 0 ? ' Et ton ordre t\'a rapporté <b>' + nb(best.gainOrdre) + ' points</b> de plus.' : '');
     }
     majApercu(conseil);
   }
@@ -1130,6 +1220,12 @@
     } else {
       h += '<h2>' + info.nomEtape + '</h2>' + (info.infini ? '' : D.carteParcours(run.etape, run.rivaux)) + objectif;
       if (info.type === 0 && !info.infini) h += '<div class="encart">' + typo(TEXTES_MASSIF[info.massif]) + '</div>';
+      var met = M.meteoDe(run, run.etape);
+      if (met) {
+        var w = M.METEOS[met];
+        h += '<div class="encart meteo-encart">' + iconeMeteo(met) + ' <b>Météo : ' + w.nom + '</b> — ' + typo(w.desc) +
+          (w.prime ? ' <span class="prime">Prime de mauvais temps : +' + w.prime + ' ' + P + '</span>' : '') + '</div>';
+      }
       if (run.etape === 0) {
         var d = M.DIFFICULTES[run.difficulte], q = M.PAQUETS[run.depart];
         h += '<div class="encart sac">' + D.icone(run.difficulte) + ' <b>' + d.nom + '</b> · ' + q.nom + (run.defi === 'jour' ? ' · défi du jour' : '') + '</div>';
@@ -1185,6 +1281,7 @@
     sauver();
     profil.record.etape = Math.max(profil.record.etape, run.etape + 1);
     if (rivalId) profil.rivaux[rivalId] = (profil.rivaux[rivalId] || 0) + 1;
+    if (m.meteo && profil.meteos.indexOf(m.meteo) < 0) profil.meteos.push(m.meteo);
     if (dernier) {
       profil.record.victoires = (profil.record.victoires || 0) + 1;
       profil.succes[run.depart + '|' + run.difficulte] = true;
@@ -1201,6 +1298,7 @@
     occupe = false;
     var lignes = rec.lignes.map(function (l) { return '<div><span>' + typo(l.label) + '</span><b>+' + l.pieces + ' ' + P + '</b></div>'; }).join('') +
       '<div class="total"><span>Pièces gagnées</span><b>+' + rec.total + ' ' + P + '</b></div>';
+    var notes = (rec.notes || []).map(function (n) { return '<div class="encart">' + typo(n) + '</div>'; }).join('');
     var histoire = r ? '<div class="histoire-rival"><span class="medaillon rival">' + D.portrait(rivalId) + '</span><div class="encart histoire">' + typo(r.histoire) + '</div></div>' : '';
     var h;
     if (dernier) {
@@ -1217,7 +1315,7 @@
     } else {
       h = '<div class="sur-titre">' + info.nomMassif + '</div><h2>' + (r ? r.nom + ' est battu' + (r.femme ? 'e' : '') + ' !' : info.nomEtape + (info.type === 1 ? ' franchie !' : ' franchi !')) + '</h2>' +
         '<p>' + nb(scoreFinal) + ' points pour un objectif de ' + nb(objectif) + '.</p>' + histoire +
-        '<div class="lignes">' + lignes + '</div>' + htmlAltitude() +
+        '<div class="lignes">' + lignes + '</div>' + notes + htmlAltitude() +
         '<div class="fenetre-pied"><button class="btn" type="button" data-action="refuge">Entrer au refuge</button></div>';
     }
     ouvrir(h, { fixe: true });
@@ -1280,6 +1378,7 @@
     $('calcNom').textContent = '—'; poserCalcul(0, 0);
     var r = run.refuge, h = '';
     var suivante = M.infoEtape(run.etape + 1), rivalId = M.rivalDe(run, run.etape + 1), a = rivalId && M.RIVAUX[rivalId];
+    var meteoSuite = rivalId ? null : M.meteoDe(run, run.etape + 1), relance = M.prixRelance(run), fins = r.fins || [];
     r.compagnons.forEach(function (id) { if (id && profil.vus.indexOf(id) < 0) profil.vus.push(id); });
     sauverProfil();
 
@@ -1288,16 +1387,18 @@
 
     h += htmlQuestion(r.question);
 
-    h += '<div class="rayon-titre">Compagnons à recruter · ton équipe : ' + run.compagnons.length + '/' + M.MAX_COMPAGNONS + '</div><div class="rayon">';
+    h += '<div class="rayon-titre">Compagnons à recruter · ton équipe : ' + M.placesPrises(run) + '/' + M.MAX_COMPAGNONS + '</div><div class="rayon">';
     r.compagnons.forEach(function (id, i) {
       if (!id) { h += '<div class="offre vendu"><div class="offre-effet">Recruté !</div></div>'; return; }
-      var d = M.COMPAGNONS[id], plein = run.compagnons.length >= M.MAX_COMPAGNONS, pauvre = run.pieces < d.prix;
-      h += '<div class="offre"><div class="offre-tete">' + htmlCompagnon(id, { offre: i }) +
+      var d = M.COMPAGNONS[id], fin = fins[i] || null, prix = M.prixCompagnon(run, i);
+      var plein = fin !== 'plume' && M.placesPrises(run) >= M.MAX_COMPAGNONS, pauvre = run.pieces < prix;
+      h += '<div class="offre' + (fin ? ' offre-fin' : '') + '"><div class="offre-tete">' + htmlCompagnon(id, { offre: i, fin: fin }) +
         '<div><div class="offre-nom">' + d.nom + '</div><div class="offre-genre r-' + d.rarete + '">' + M.RARETES[d.rarete].nom + '</div>' +
         (M.conseille(id, run.classe) ? '<div class="conseil">' + D.icone('etoile') + ' Conseillé en ' + M.NOMS_CLASSES[run.classe] + '</div>' : '') + '</div></div>' +
-        '<div class="offre-effet">' + typo(d.effet) + (d.notion ? '<small class="offre-notion">Fait travailler ' + d.notion + '.</small>' : '') + '</div>' +
+        '<div class="offre-effet">' + typo(d.effet) + (fin ? '<small class="offre-finition">' + htmlFinition(id, fin) + '</small>' : '') +
+        (d.notion ? '<small class="offre-notion">Fait travailler ' + d.notion + '.</small>' : '') + '</div>' +
         '<button class="btn fin" type="button" data-action="recruter" data-idx="' + i + '"' + (plein || pauvre ? ' disabled' : '') + '>' +
-        (plein ? 'Équipe complète' : 'Recruter · ' + d.prix + ' ' + P) + '</button></div>';
+        (plein ? 'Équipe complète' : 'Recruter · ' + prix + ' ' + P) + '</button></div>';
     });
     h += '</div>';
 
@@ -1308,7 +1409,7 @@
       var c = M.COMBOS[combo], niv = run.niveaux[combo];
       h += '<div class="offre"><div class="offre-tete"><div class="offre-icone fiche">' + D.icone('fiche') + '</div>' +
         '<div><div class="offre-nom">' + typo('Fiche « ' + c.nom + ' »') + '</div><div class="offre-genre">Niveau ' + niv + ' → ' + (niv + 1) + '</div></div></div>' +
-        '<div class="offre-effet">' + typo('Tes cordées <b>' + c.nom + '</b> gagnent pour toujours <b>+' + c.niv[0] + ' points</b> et <b>+' + c.niv[1] + ' coef</b>.') + '</div>' +
+        '<div class="offre-effet">' + typo('Tes cordées <b>' + c.nom + '</b> gagnent pour toujours <b>+' + c.niv[0] + ' points</b>' + (c.niv[1] ? ' et <b>+' + c.niv[1] + ' coef</b>.' : ' (le coef reste le PGCD).')) + '</div>' +
         '<button class="btn fin" type="button" data-action="fiche" data-idx="' + i + '"' + (run.pieces < prixFiche ? ' disabled' : '') + '>Réviser · ' + prixFiche + ' ' + P + '</button></div>';
     });
     r.outils.forEach(function (id, i) {
@@ -1316,28 +1417,34 @@
       var o = M.OUTILS[id];
       h += '<div class="offre"><div class="offre-tete"><div class="offre-icone outil">' + D.icone(id) + '</div>' +
         '<div><div class="offre-nom">' + o.nom + '</div><div class="offre-genre">Outil</div></div></div>' +
-        '<div class="offre-effet">' + typo(o.effet) + '</div>' +
+        '<div class="offre-effet">' + typo(o.effet) + (o.effetCompagnon ? '<small class="offre-notion">' + typo(o.effetCompagnon) + '</small>' : '') + '</div>' +
         '<button class="btn fin" type="button" data-action="outil" data-idx="' + i + '"' + (run.pieces < o.prix ? ' disabled' : '') + '>Utiliser · ' + o.prix + ' ' + P + '</button></div>';
     });
     h += '</div>';
 
     h += '<div class="refuge-pied"><div class="suite-info">' + (a ? '<span class="medaillon rival">' + D.portrait(rivalId) + '</span>' : '') + '<span>Ensuite : <b>' +
       (a ? 'duel contre ' + a.nom : suivante.nomEtape) + '</b> (' + suivante.nomMassif + '), objectif <b>' +
-      nb(M.objectifDe(run, run.etape + 1)) + '</b>' + (a ? '<br><b>' + a.defi + '</b> — ' + typo(a.desc) : '') + '</span></div>' +
+      nb(M.objectifDe(run, run.etape + 1)) + '</b>' + (a ? '<br><b>' + a.defi + '</b> — ' + typo(a.desc) : '') +
+      (meteoSuite ? '<br>' + iconeMeteo(meteoSuite) + ' <b>Météo : ' + M.METEOS[meteoSuite].nom + '</b> — ' + typo(M.METEOS[meteoSuite].desc) : '') + '</span></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-      '<button class="btn second fin" type="button" data-action="relancer"' + (run.pieces < r.relance ? ' disabled' : '') + '>' + D.icone('de') + ' Nouvelles offres · ' + r.relance + ' ' + P + '</button>' +
+      '<button class="btn second fin" type="button" data-action="relancer"' + (run.pieces < relance ? ' disabled' : '') + '>' + D.icone('de') + ' Nouvelles offres · ' + (relance ? relance + ' ' + P : 'offert') + '</button>' +
       '<button class="btn" type="button" data-action="suivant">Reprendre l\'ascension ' + D.icone('fleche') + '</button></div></div>';
     $('vueRefuge').innerHTML = h;
   }
 
   function ouvrirChoixCarte(idx) {
     var id = run.refuge.outils[idx], o = M.OUTILS[id];
-    choix = { idx: idx, uid: null };
+    choix = { idx: idx, uid: null, slot: null };
     var cartes = run.paquet.slice().sort(function (a, b) { return a.n - b.n || a.uid - b.uid; });
-    ouvrir('<div class="sur-titre">Outil · ' + o.prix + ' ' + P + '</div><h2>' + D.icone(id) + ' ' + o.nom + '</h2><p>' + typo(o.effet) + ' Choisis la carte.</p>' +
+    var cibles = o.compagnon ? run.compagnons.map(function (c, i) {
+      var ok = c.fin !== 'plume' && c.fin !== o.bonus && run.pieces >= M.prixOutil(id, true);
+      return htmlCompagnon(c.id, { fin: c.fin, classe: 'cible-comp' + (ok ? '' : ' exclue') }).replace('data-comp="' + c.id + '"', 'data-cible="' + i + '"' + (ok ? '' : ' disabled'));
+    }).join('') : '';
+    ouvrir('<div class="sur-titre">Outil · ' + o.prix + ' ' + P + '</div><h2>' + D.icone(id) + ' ' + o.nom + '</h2><p>' + typo(o.effet) + (cibles ? ' ' + typo(o.effetCompagnon) : '') + '</p>' +
+      (cibles ? '<div class="rayon-titre">Sur un compagnon · ' + M.prixOutil(id, true) + ' ' + P + '</div><div class="cibles-comp">' + cibles + '</div><div class="rayon-titre">Ou sur une carte · ' + o.prix + ' ' + P + '</div>' : '<p class="astuce-ligne">Choisis la carte.</p>') +
       '<div class="grille-paquet">' + cartes.map(function (c) { return htmlCarte(c); }).join('') + '</div>' +
       '<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="fermer">Annuler</button>' +
-      '<button class="btn" type="button" id="btnAppliquer" data-action="appliquer" disabled>Choisis une carte</button></div>', { large: true });
+      '<button class="btn" type="button" id="btnAppliquer" data-action="appliquer" disabled>' + (cibles ? 'Choisis une carte ou un compagnon' : 'Choisis une carte') + '</button></div>', { large: true });
   }
 
   /* ════════════ CARNET, RÈGLES, PAQUET, MENU ════════════ */
@@ -1345,7 +1452,7 @@
     var c = M.COMBOS[combo];
     return '<div class="bareme">' + Object.keys(c.tailles).map(function (k) {
       var b = M.baseCombo(combo, +k, niveau, { n: 0 });
-      var coef = c.coefPgcd ? 'PGCD' + (niveau > 1 ? ' + ' + (niveau - 1) * c.niv[1] : '') : fr(b.coef);
+      var coef = c.coefPgcd ? 'PGCD' + (niveau > 1 && c.niv[1] ? ' + ' + (niveau - 1) * c.niv[1] : '') : fr(b.coef);
       return '<span>' + pluriel(+k, 'carte') + ' : <i>' + b.points + ' pts</i> × <u>' + coef + '</u></span>';
     }).join('') + '</div>';
   }
@@ -1397,11 +1504,15 @@
     return '<h3>Le but</h3><p>' + typo('À chaque étape, atteins l\'objectif de points avant d\'avoir épuisé tes cordées. Il y a 12 étapes, réparties sur 4 massifs. La dernière étape de chaque massif est un <b>duel au sommet</b> : un scientifique rival t\'impose son défi, annoncé à l\'avance.') + '</p>' +
       '<h3>Ton tour</h3><p>' + typo('Tu as 8 cartes en main. Choisis-en de 1 à 5, puis : <b>joue la cordée</b> (4 par étape) pour marquer des points, ou <b>échange</b> (3 par étape) pour remplacer des cartes sans marquer.') + '</p>' +
       '<h3>Le score</h3><p>' + typo('Score d\'une cordée = <b style="color:var(--pts)">Points</b> × <b style="color:var(--coef)">Coef</b>. Chaque carte de la cordée ajoute son nombre aux points. Tes compagnons ajoutent des points, du coef, ou multiplient le coef : ils agissent de gauche à droite, donc leur ordre compte.') + '</p>' +
+      '<h3>Facile ou rare ?</h3><p>' + typo('Plus une cordée est <b>difficile à trouver</b>, plus elle rapporte. Une Table, une Somme ou des Diviseurs dépannent presque toujours, mais une Suite, une Chaîne, des Carrés ou un Triplet de Pythagore valent deux à trois fois plus. Garde les cartes prometteuses et <b>échange</b> les autres pour compléter une belle cordée.') + '</p>' +
+      '<h3>L\'ordre compte</h3><p>' + typo('Tes cartes marquent <b>de gauche à droite</b>, dans l\'ordre de ta main : fais-les glisser pour les ranger (le bouton <b>Trier</b> les remet dans l\'ordre croissant). Même chose pour tes compagnons. En général, mieux vaut ajouter d\'abord et multiplier ensuite : (10 + 4) × 2 = 28, alors que 10 × 2 + 4 = 24.') + '</p>' +
+      '<h3>Les finitions</h3><p>' + typo('Une carte ou un compagnon peut recevoir une finition : <b>Renforcé</b>, <b>Brillant</b>, <b>Cristal</b> ou <b>Doré</b>. On les pose au refuge avec un outil (deux fois plus cher sur un compagnon, car sa finition sert à chaque cordée), et certains compagnons arrivent déjà équipés. Un compagnon <b>Poids plume</b> ne prend pas de place dans l\'équipe.') + '</p>' +
+      '<h3>La météo</h3><p>' + typo('À partir du deuxième massif, chaque <b>paroi</b> a sa météo : brouillard, vent, neige, grand soleil… Elle change un peu les règles de l\'étape, et le mauvais temps rapporte une prime.') + '</p>' +
       '<h3>Le refuge</h3><p>' + typo('Entre deux étapes, dépense tes pièces : recrute des <b>compagnons</b> (5 au plus), révise une <b>fiche</b> pour monter le niveau d\'une cordée, ou utilise un <b>outil</b> pour transformer ton paquet de cartes. Garder des pièces rapporte des intérêts. Le gardien pose aussi une <b>question</b> : une bonne réponse rapporte ' + M.GAIN_QUESTION + ' pièces.') + '</p>' +
       '<h3>Les aides</h3><p>' + typo('L\'<b>Indice</b> ' + D.icone('indice') + ' montre la meilleure cordée de ta main. La <b>Loupe</b> ' + D.icone('loupe') + ' (ou un appui long sur une carte) affiche les diviseurs d\'un nombre et sa décomposition en facteurs premiers. Après chaque cordée, le <b>guide</b> ' + D.icone('boussole') + ' te signale si tu pouvais faire mieux.') + '</p>' +
       '<h3>Niveaux et paquets</h3><p>' + typo('Trois niveaux : <b>Randonnée</b> (pour découvrir), <b>Ascension</b> (le jeu normal) et <b>Expédition</b> (pour les experts). Tu choisis aussi ton paquet de départ ; de nouveaux paquets se débloquent en jouant.') + '</p>' +
       '<h3>Jouer la même partie à plusieurs</h3><p>' + typo('Chaque partie a un <b>code</b> (visible dans le menu). Avec le même code, le même niveau et le même paquet, tout le monde reçoit les mêmes cartes et les mêmes rivaux. Le <b>défi du jour</b> fonctionne ainsi : une seule partie par jour, la même pour tous.') + '</p>' +
-      '<h3>Au clavier</h3><p>' + typo('Touches <b>1</b> à <b>9</b> : choisir une carte · <b>Entrée</b> : jouer · <b>E</b> : échanger · <b>I</b> : indice · <b>L</b> : loupe.') + '</p>';
+      '<h3>Au clavier</h3><p>' + typo('Touches <b>1</b> à <b>9</b> : choisir une carte · <b>Entrée</b> : jouer · <b>E</b> : échanger · <b>I</b> : indice · <b>L</b> : loupe · <b>Maj + flèche</b> : déplacer la carte ou le compagnon sélectionné.') + '</p>';
   }
 
   var pasTuto = 0;
@@ -1413,13 +1524,15 @@
       '<p>' + typo('Ces trois cartes ont un point commun : elles sont toutes dans la <b>table de 6</b>. Ensemble, elles forment une <b>cordée</b>.') + '</p>',
       '<h2>Chercher le point commun</h2><p>' + typo('Il existe plusieurs sortes de cordées. Par exemple :') + '</p>' + demo([7, 11, 13]) +
       '<p>' + typo('<b>Premiers</b> : des nombres qui ont exactement deux diviseurs : 1 et eux-mêmes.') + '</p>' + demo([2, 7, 14, 28]) +
-      '<p>' + typo('<b>Diviseurs</b> : 2, 7 et 14 sont tous des diviseurs de 28. Il y en a d\'autres à découvrir dans le Carnet ' + D.icone('carnet') + '.') + '</p>',
+      '<p>' + typo('<b>Diviseurs</b> : 2, 7 et 14 sont tous des diviseurs de 28. Il existe ' + (M.ORDRE_COMBOS.length - 1) + ' sortes de cordées, à découvrir dans le Carnet ' + D.icone('carnet') + '.') + '</p>',
       '<h2>Points × Coef</h2><p>' + typo('Une cordée rapporte ses <b>points</b> multipliés par son <b>coef</b>. Les nombres des cartes s\'ajoutent aux points.') + '</p>' +
-      '<div class="tuto-calc"><div class="calc-case pts"><span>46</span><small>points</small></div><span class="fois">×</span><div class="calc-case coef"><span>6</span><small>coef</small></div><span class="egal">= 276</span></div>' +
+      '<div class="tuto-calc"><div class="calc-case pts"><span>41</span><small>points</small></div><span class="fois">×</span><div class="calc-case coef"><span>6</span><small>coef</small></div><span class="egal">= 246</span></div>' +
       '<p>' + typo('Pour une <b>Table</b>, le coef est le <b>PGCD</b> des cartes. 6, 12 et 18 : PGCD 6, donc coef 6. Plus les nombres ont un grand diviseur commun, mieux c\'est !') + '</p>',
       '<h2>Le refuge et les compagnons</h2><p>' + typo('Après chaque étape, tu gagnes des pièces à dépenser au refuge. Tu peux y recruter des <b>compagnons</b> : de grands mathématiciens qui boostent certaines cartes.') + '</p>' +
       '<div class="tuto-demo" style="--kw:78px;--kh:104px">' + htmlCompagnon('eratosthene', { classe: 'vitrine' }) + htmlCompagnon('germain', { classe: 'vitrine' }) + htmlCompagnon('euler', { classe: 'vitrine' }) + '</div>' +
       '<p>' + typo('Ératosthène, par exemple, ajoute du coef pour chaque nombre premier. À toi de construire la meilleure équipe.') + '</p>',
+      '<h2>L\'ordre compte</h2><p>' + typo('Tes cartes marquent <b>de gauche à droite</b>, puis tes compagnons agissent dans l\'ordre de ton équipe.') + '</p>' + demo([16, 12, 8, 4]) +
+      '<p>' + typo('<b>Fais glisser</b> une carte ou un compagnon, à la souris ou au doigt, pour changer sa place. Un bonus qui multiplie rapporte plus s\'il passe <b>en dernier</b> !') + '</p>',
       '<h2>Les rivaux des sommets</h2><p>' + typo('En haut de chaque massif, un scientifique d\'une autre discipline t\'attend pour un <b>duel</b>, avec un défi bien à lui.') + '</p>' +
       '<div class="tuto-demo" style="--kw:78px;--kh:104px">' + htmlRival('galilee', { classe: 'vitrine' }) + htmlRival('tesla', { classe: 'vitrine' }) + htmlRival('curie', { classe: 'vitrine' }) + '</div>' +
       '<p>' + typo('Bloqué ? Le bouton <b>Indice</b> ' + D.icone('indice') + ' te montre la meilleure cordée de ta main, et la <b>Loupe</b> ' + D.icone('loupe') + ' les diviseurs d\'un nombre. Bonne ascension !') + '</p>'
@@ -1627,11 +1740,13 @@
     },
     'outil': function (b) { ouvrirChoixCarte(+b.dataset.idx); },
     'appliquer': function (b) {
-      if (!choix || choix.uid == null) return;
-      var res = M.acheterOutil(run, choix.idx, choix.uid);
+      if (!choix || (choix.uid == null && choix.slot == null)) return;
+      var slot = choix.slot, res = M.acheterOutil(run, choix.idx, choix.uid, slot);
       if (res === 'minimum') { b.textContent = 'Il te faut au moins 12 cartes'; refuser(b); return; }
       if (res !== 'ok') { refuser(b); return; }
+      if (slot != null) evenement({ t: 'finition' });
       son('achat'); fermer(); sauver(); afficherRefuge();
+      if (slot != null) rejouerAnim($('equipe').children[slot], 'agit');
     },
     'relancer': function (b) {
       if (!M.relancer(run)) { refuser(b); return; }
@@ -1645,6 +1760,13 @@
       M.vendreCompagnon(run, +b.dataset.slot);
       son('piece'); fermerFiche(); sauver();
       if (run.phase === 'refuge') afficherRefuge(); else { majEquipe(); piecesVues = run.pieces; majCompteurs(); if (run.manche) majApercu(); }
+    },
+    'trier': function () {
+      if (occupe || !run || !run.manche) return;
+      var avant = rects('#main .carte');
+      M.trierMain(run); sauver(); son('echange');
+      mainAffichee = run.manche.main.slice();
+      dessinerMain(); glisser(avant, '#main .carte'); majApercu();
     },
     'gauche': function (b) { deplacer(+b.dataset.slot, -1); },
     'droite': function (b) { deplacer(+b.dataset.slot, 1); }
@@ -1663,6 +1785,19 @@
   }
 
   document.addEventListener('click', function (e) {
+    if (vientDeGlisser) { e.preventDefault(); e.stopPropagation(); return; }
+    var cible = e.target.closest('#fenetre .compagnon[data-cible]');
+    if (cible && choix) {
+      if (cible.disabled) return;
+      choix.slot = +cible.dataset.cible; choix.uid = null;
+      $('fenetre').querySelectorAll('.choisie').forEach(function (x) { x.classList.remove('choisie'); });
+      cible.classList.add('choisie');
+      var outil = M.OUTILS[run.refuge.outils[choix.idx]], bt = $('btnAppliquer');
+      bt.disabled = false;
+      bt.innerHTML = outil.nom + ' sur ' + M.COMPAGNONS[run.compagnons[choix.slot].id].nom + ' · ' + M.prixOutil(run.refuge.outils[choix.idx], true) + ' ' + P;
+      son('select');
+      return;
+    }
     var b = e.target.closest('[data-action]');
     if (b) {
       if (b.disabled) return;
@@ -1686,8 +1821,8 @@
     if (carte) {
       if (avalerClic) { avalerClic = false; return; }
       if (choix) {
-        choix.uid = +carte.dataset.uid;
-        $('fenetre').querySelectorAll('.carte.choisie').forEach(function (x) { x.classList.remove('choisie'); });
+        choix.uid = +carte.dataset.uid; choix.slot = null;
+        $('fenetre').querySelectorAll('.choisie').forEach(function (x) { x.classList.remove('choisie'); });
         carte.classList.add('choisie');
         var o = M.OUTILS[run.refuge.outils[choix.idx]], bouton = $('btnAppliquer');
         bouton.disabled = false;
@@ -1705,7 +1840,7 @@
 
   $('main').addEventListener('click', function (e) {
     var el = e.target.closest('.carte');
-    if (!el || occupe || !run || !run.manche) return;
+    if (!el || occupe || !run || !run.manche || vientDeGlisser) return;
     if (avalerClic) { avalerClic = false; return; }
     var uid = +el.dataset.uid;
     if (loupeActive) { ouvrirLoupe(+el.dataset.n, uid); return; }
@@ -1719,6 +1854,106 @@
     sel.push(uid); son('select');
     majApercu();
   });
+
+  /* ════════════ GLISSER-DÉPOSER (souris, doigt, stylet) ════════════
+     Les compagnons agissent et les cartes marquent de gauche à droite :
+     on les range en les faisant glisser. Un simple clic garde son rôle habituel. */
+  var glisse = null, vientDeGlisser = false;
+  function cibleGlisse(e) {
+    if (!run || occupe || e.button || !$('modale').hidden || !$('loupe').hidden) return null;
+    var comp = e.target.closest('#equipe .compagnon[data-slot]');
+    if (comp && run.compagnons.length > 1 && (run.phase === 'jeu' || run.phase === 'refuge')) return { el: comp, zone: $('equipe'), type: 'comp' };
+    var carte = e.target.closest('#main .carte');
+    if (carte && run.phase === 'jeu' && run.manche && !loupeActive && run.manche.main.length > 1) return { el: carte, zone: $('main'), type: 'carte' };
+    return null;
+  }
+  function freresDe(g) {
+    return Array.prototype.filter.call(g.zone.children, function (c) { return c !== g.el && (g.type === 'carte' || c.dataset.slot != null); });
+  }
+  function commencerGlisse(e) {
+    var g = glisse, el = g.el, r = el.getBoundingClientRect(), st = getComputedStyle(el);
+    clearTimeout(minuterie);
+    g.actif = true;
+    g.depart = Array.prototype.indexOf.call(g.zone.children, el);
+    var f = el.cloneNode(true);
+    f.classList.remove('sel', 'arrive', 'hors-cordee'); f.classList.add('fantome-glisse');
+    f.removeAttribute('data-slot'); f.removeAttribute('data-uid');
+    ['--cw', '--ch', '--kw', '--kh'].forEach(function (v) { f.style.setProperty(v, st.getPropertyValue(v)); });
+    f.style.left = r.left + 'px'; f.style.top = r.top + 'px'; f.style.width = r.width + 'px'; f.style.height = r.height + 'px';
+    document.body.appendChild(f);
+    g.fantome = f; g.dx0 = r.left - g.x0; g.dy0 = r.top - g.y0;
+    el.classList.add('en-glisse');
+    document.body.classList.add('glisse-en-cours');
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    son('select');
+  }
+  /* Déplace la place vide là où pointe le doigt ; les voisines s'écartent en douceur */
+  function replacer(x) {
+    var g = glisse, el = g.el, freres = freresDe(g);
+    var origine = el.getBoundingClientRect().left - el.offsetLeft;
+    var gauches = freres.map(function (c) { return origine + c.offsetLeft; });
+    var avantQui = null;
+    for (var i = 0; i < freres.length; i++) {
+      var fin = i + 1 < freres.length ? Math.min(gauches[i + 1], gauches[i] + freres[i].offsetWidth) : gauches[i] + freres[i].offsetWidth;
+      if (x < (gauches[i] + fin) / 2) { avantQui = freres[i]; break; }
+    }
+    if (!avantQui && g.type === 'comp') avantQui = g.zone.querySelector('.compagnon.vide');
+    if (el.nextElementSibling === avantQui) return;
+    g.zone.insertBefore(el, avantQui);
+    var origine2 = el.getBoundingClientRect().left - el.offsetLeft;
+    freres.forEach(function (c, k) {
+      var d = gauches[k] - (origine2 + c.offsetLeft);
+      if (Math.abs(d) < 1) return;
+      var haut = c.classList.contains('sel') ? ',-24px' : ',0';
+      c.style.transition = 'none';
+      c.style.transform = 'translate(' + d + 'px' + haut + ')';
+      void c.offsetWidth;
+      c.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)';
+      c.style.transform = '';
+      setTimeout(function () { c.style.transition = ''; }, 220);
+    });
+  }
+  function finirGlisse(annule) {
+    var g = glisse;
+    glisse = null;
+    if (!g || !g.actif) return;
+    g.fantome.remove();
+    g.el.classList.remove('en-glisse');
+    document.body.classList.remove('glisse-en-cours');
+    vientDeGlisser = true;
+    setTimeout(function () { vientDeGlisser = false; }, 320);
+    if (!run) return;
+    var arrivee = annule ? g.depart : Array.prototype.indexOf.call(g.zone.children, g.el);
+    if (g.type === 'comp') {
+      if (arrivee !== g.depart && M.placerCompagnon(run, g.depart, arrivee)) { son('pose'); sauver(); }
+      majEquipe();
+      if (run.phase === 'jeu' && run.manche && !occupe) majApercu();
+    } else if (run.manche) {
+      if (arrivee !== g.depart && !occupe && M.placerCarte(run, g.depart, arrivee)) { son('pose'); sauver(); }
+      if (!occupe) { mainAffichee = run.manche.main.slice(); dessinerMain(); majApercu(); }
+    }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (glisse) return;
+    var c = cibleGlisse(e);
+    if (c) glisse = { el: c.el, zone: c.zone, type: c.type, id: e.pointerId, x0: e.clientX, y0: e.clientY, actif: false, tactile: e.pointerType === 'touch' };
+  });
+  document.addEventListener('pointermove', function (e) {
+    var g = glisse;
+    if (!g || e.pointerId !== g.id) return;
+    var dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (!g.actif) {
+      if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+      if (occupe || (g.tactile && Math.abs(dy) > Math.abs(dx) * 1.5)) { glisse = null; return; }   // geste vertical : la page défile
+      commencerGlisse(e);
+    }
+    e.preventDefault();
+    g.fantome.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.07) rotate(' + Math.max(-7, Math.min(7, dx / 16)) + 'deg)';
+    replacer(e.clientX);
+  }, { passive: false });
+  document.addEventListener('pointerup', function (e) { if (glisse && e.pointerId === glisse.id) finirGlisse(false); });
+  document.addEventListener('pointercancel', function (e) { if (glisse && e.pointerId === glisse.id) finirGlisse(true); });
+  window.addEventListener('blur', function () { if (glisse) finirGlisse(true); });
 
   /* Loupe : clic droit ou appui long sur n'importe quelle carte-nombre */
   document.addEventListener('contextmenu', function (e) {
@@ -1778,6 +2013,19 @@
     // Raccourcis pendant une étape : 1-9 (cartes), Entrée (jouer), E, I, L
     var c = e.target, champ = c && (c.tagName === 'INPUT' || c.tagName === 'TEXTAREA');
     if (champ || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && run && !occupe && $('modale').hidden && $('loupe').hidden && c && c.closest) {
+      var sens = e.key === 'ArrowLeft' ? -1 : 1, elC = c.closest('#main .carte'), elK = c.closest('#equipe .compagnon[data-slot]');
+      if (elC && run.manche && run.phase === 'jeu') {
+        var pos = Array.prototype.indexOf.call($('main').children, elC);
+        if (M.placerCarte(run, pos, pos + sens)) { sauver(); mainAffichee = run.manche.main.slice(); dessinerMain(); majApercu(); $('main').children[pos + sens].focus(); }
+        e.preventDefault(); return;
+      }
+      if (elK) {
+        var sl = +elK.dataset.slot;
+        if (M.placerCompagnon(run, sl, sl + sens)) { sauver(); majEquipe(); if (run.phase === 'jeu' && run.manche) majApercu(); $('equipe').children[sl + sens].focus(); }
+        e.preventDefault(); return;
+      }
+    }
     if (entr && entr.q && !$('modale').hidden && $('loupe').hidden) {
       if (/^[1-4]$/.test(e.key) && entr.q.reponse == null) { repondreEntr(+e.key - 1); e.preventDefault(); }
       return;
@@ -1822,5 +2070,7 @@
   ecran('titre');
 
   // Pour les essais automatiques
-  window.__cordee = { run: function () { return run; }, profil: profil, mesurerSon: mesurerSon, quetes: quetes, evenement: evenement, occupe: function () { return occupe; } };
+  window.__cordee = { run: function () { return run; }, profil: profil, mesurerSon: mesurerSon, quetes: quetes, evenement: evenement, occupe: function () { return occupe; }, sel: function () { return sel.slice(); },
+    rafraichir: function () { if (run.phase === 'refuge') afficherRefuge(); else if (run.manche) afficherManche(); },
+    intro: function () { fermer(); fermerFiche(); occupe = false; run.manche = null; run.refuge = null; run.phase = 'intro'; ouvrirIntro(); } };
 })();

@@ -2,8 +2,8 @@
 """
 Génère sitemap.xml pour mathenlarge.fr.
 
-Liste tous les fichiers .html du dépôt (sauf ceux exclus ci-dessous),
-avec leur date de dernière modification lue depuis git.
+Liste tous les fichiers .html du dépôt (sauf ceux exclus ci-dessous et ceux
+que scripts/publication.py ne publie pas), avec leur date de dernière modification lue depuis git.
 
 Usage manuel :  python3 scripts/generate_sitemap.py
 (Sinon, lancé automatiquement par .github/workflows/sitemap.yml à chaque push.)
@@ -12,6 +12,10 @@ import subprocess
 import datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
+
+# Les fichiers qui ne sont pas publiés sur le site (voir scripts/publication.py)
+# ne doivent pas non plus figurer dans le sitemap.
+from publication import est_publie
 
 BASE_URL = "https://mathenlarge.fr"
 
@@ -46,6 +50,7 @@ EXCLUDE_DIRS = [
     ".github",
     "node_modules",
     "scripts",
+    "_site",          # dossier de publication construit par scripts/publication.py
 ]
 # ──────────────────────────────────────────────────────────────────────────
 
@@ -65,6 +70,8 @@ def git_lastmod(path: Path) -> str:
 
 
 def is_excluded(rel: str) -> bool:
+    if not est_publie(rel):
+        return True
     if rel in EXCLUDE_EXACT:
         return True
     low = rel.lower()

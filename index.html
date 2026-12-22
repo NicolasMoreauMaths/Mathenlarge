@@ -2177,6 +2177,37 @@
         }
         .badges-btn:hover { background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.15); }
         .badges-btn:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+        /* ======= « INSTALLER MATHENLARGE » : AIDE iPhone / iPad ======= */
+        .install-etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+        .install-etape {
+            display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px;
+            background: var(--option-bg); border: 1.5px solid var(--bubble-border);
+        }
+        .install-num {
+            flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+            background: var(--primary); color: #fff; font-weight: 900; font-size: 0.82rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .install-texte { flex: 1; min-width: 0; font-size: 0.88rem; font-weight: 700; color: var(--text); line-height: 1.35; }
+        .install-texte small { display: block; margin-top: 2px; font-size: 0.74rem; font-weight: 600; color: var(--text-muted); }
+        /* Petits dessins qui imitent ce que l'élève voit sur son iPhone */
+        .install-dessin {
+            flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+            min-width: 46px; height: 46px; padding: 0 10px; border-radius: 12px;
+            background: #fff; color: #0a7aff; border: 1px solid rgba(20,20,40,0.12);
+            font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+        }
+        .install-dessin svg { width: 24px; height: 24px; display: block; }
+        .install-dessin.ligne { color: #1c1c1e; font-weight: 500; }
+        .install-dessin.ligne svg { width: 20px; height: 20px; }
+        [data-theme="dark"] .install-dessin { background: #2c2c2e; color: #4da3ff; border-color: rgba(255,255,255,0.14); }
+        [data-theme="dark"] .install-dessin.ligne { color: #f2f2f7; }
+        .install-fin { margin: 16px 0 0; text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+        @media (max-width: 520px) {
+            .install-etape { flex-wrap: wrap; }
+            .install-texte { flex-basis: calc(100% - 38px); }
+            .install-dessin { margin-left: 38px; }
+        }
         .badges-btn-count {
             margin-left: auto; font-size: 0.7rem; font-weight: 800;
             background: var(--primary); color: white;
@@ -3221,7 +3252,7 @@
                 </span>
             </a>
             <div class="jeux-grid">
-                <a href="jeu_cordee.html" class="jeu-card jeu-scene jeu-card-cor" style="--jeu-color:#e9cf9b" aria-label="Cordée — le jeu de cartes des nombres : multiples, diviseurs, nombres premiers, 57 mathématiciens à recruter et 14 savants à défier aux sommets">
+                <a href="jeu_cordee.html" class="jeu-card jeu-scene jeu-card-cor" style="--jeu-color:#e9cf9b" aria-label="Cordée — le jeu de cartes des nombres : multiples, diviseurs, nombres premiers, 90 mathématiciennes et mathématiciens à recruter, 25 savants à défier aux sommets">
                     <span class="jeu-deco cor-scene" aria-hidden="true">
                         <span class="cor-lune"></span>
                         <svg class="cor-monts" viewBox="0 0 640 120" xmlns="http://www.w3.org/2000/svg">
@@ -3256,7 +3287,7 @@
                     <span class="jeu-card-body">
                         <span class="jeu-card-name">Cordée</span>
                         <span class="jeu-card-desc">Encorde multiples, diviseurs et nombres premiers.</span>
-                        <span class="jeu-meta cor-meta"><span>▲ 57</span> mathématiciens</span>
+                        <span class="jeu-meta cor-meta"><span>▲ 90</span> mathématiciens</span>
                     </span>
                     <span class="jeu-card-cta">Jouer <span aria-hidden="true">→</span></span>
                 </a>
@@ -6697,7 +6728,7 @@ ${clone.outerHTML}
     const MARGOT_MODELS = [
         { id: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'low' } },
         { id: 'openai/gpt-oss-20b',  extra: { reasoning_effort: 'low' } },
-        { id: 'qwen/qwen3.6-27b',    extra: { reasoning_effort: 'none' } }
+        { id: 'qwen/qwen3.8-27b',    extra: { reasoning_effort: 'none' } }
     ];
     const MARGOT_MIN_GAP = 3000;      // pause minimale (ms) entre deux appels à l'IA
     const MARGOT_SECOURS_MS = 90000;  // durée du mode secours après un échec général
@@ -7014,6 +7045,47 @@ ${clone.outerHTML}
         </div>
     </div>
 
+    <!-- AIDE « INSTALLER MATHENLARGE » (iPhone / iPad : l'installation se fait à la main) -->
+    <div class="annonces-overlay" id="installAide" role="dialog" aria-modal="true" aria-labelledby="installAideTitre">
+        <div class="annonces-modal">
+            <div class="annonces-modal-deco" style="background:linear-gradient(90deg, var(--primary), var(--primary-light, #a78bfa))"></div>
+            <button class="bug-modal-close" id="installAideFermer" aria-label="Fermer">&times;</button>
+            <div class="annonces-header">
+                <img src="icon-192.png" alt="" width="48" height="48" loading="lazy" style="border-radius:12px;flex-shrink:0">
+                <div>
+                    <h2 class="bug-modal-title" id="installAideTitre">Installer Mathenlarge</h2>
+                    <p class="bug-modal-sub">Sur iPhone ou iPad, en 3 étapes</p>
+                </div>
+            </div>
+            <ol class="install-etapes">
+                <li class="install-etape">
+                    <span class="install-num" aria-hidden="true">1</span>
+                    <span class="install-texte">Appuie sur <strong>Partager</strong>
+                        <small>Tu ne le vois pas ? Appuie d'abord sur •••</small></span>
+                    <span class="install-dessin" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5"/><path d="M8 7.2l4-3.9 4 3.9"/><path d="M8.5 10H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1.5"/></svg>
+                    </span>
+                </li>
+                <li class="install-etape">
+                    <span class="install-num" aria-hidden="true">2</span>
+                    <span class="install-texte">Choisis <strong>Sur l'écran d'accueil</strong>
+                        <small>Fais défiler la liste vers le bas pour le trouver.</small></span>
+                    <span class="install-dessin ligne" aria-hidden="true">
+                        Sur l'écran d'accueil
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>
+                    </span>
+                </li>
+                <li class="install-etape">
+                    <span class="install-num" aria-hidden="true">3</span>
+                    <span class="install-texte">Appuie sur <strong>Ajouter</strong>
+                        <small>C'est en haut de l'écran.</small></span>
+                    <span class="install-dessin" aria-hidden="true">Ajouter</span>
+                </li>
+            </ol>
+            <p class="install-fin">Et voilà : Mathenlarge est avec tes autres applis&nbsp;!</p>
+        </div>
+    </div>
+
     <!-- MODALE SIGNALER UN BUG -->
     <div class="bug-modal-overlay" id="bugModalOverlay" role="dialog" aria-modal="true" aria-label="Signaler un bug">
         <div class="bug-modal">
@@ -7078,6 +7150,104 @@ ${clone.outerHTML}
             // est en train d'écrire (question à Margot, recherche…).
         });
     }
+    </script>
+
+    <script>
+    // ═══════════════════════════════════════════════════════════
+    //  INSTALLER L'APPLI : la ligne « Installer Mathenlarge » de « Paramètres »
+    // ═══════════════════════════════════════════════════════════
+    // La ligne n'apparaît que si elle sert à quelque chose :
+    //  • site déjà ouvert comme une appli ............ pas de ligne ;
+    //  • iPhone / iPad ............................... ligne → petite aide (l'installation se fait à la main) ;
+    //  • Chrome et Edge récents (158 et +) ........... ligne → navigator.install() ;
+    //  • autres Chrome / Edge / Android .............. ligne dès que le navigateur le propose (beforeinstallprompt) ;
+    //  • Firefox, Safari sur Mac, autres ............. pas de ligne.
+    // Rien ne s'ouvre tout seul : seul un appui sur la ligne lance l'installation.
+    window.MelInstaller = (function () {
+        var AIDE = 'Comme une appli, sur ton écran';
+        var CLE = 'mathenlarge_appli_installee';
+        var etat = { possible: false, aide: AIDE, lancer: function () {} };
+        var aide = document.getElementById('installAide');
+        var invite = null;   // la proposition d'installation du navigateur, gardée pour l'appui sur la ligne
+
+        function lire() { try { return localStorage.getItem(CLE) === '1'; } catch (e) { return false; } }
+        function noter(oui) { try { oui ? localStorage.setItem(CLE, '1') : localStorage.removeItem(CLE); } catch (e) {} }
+        function redessiner() { if (window.MelConfort && MelConfort.rafraichir) MelConfort.rafraichir(); }
+        function montrer() { etat.possible = true; etat.aide = AIDE; redessiner(); }
+        function cacher() { etat.possible = false; etat.aide = AIDE; redessiner(); }
+
+        // Déjà ouvert comme une appli (installée, ou appli Android) : rien à proposer.
+        var modeAppli = navigator.standalone === true || !!(window.matchMedia && ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay']
+            .some(function (m) { return window.matchMedia('(display-mode: ' + m + ')').matches; }));
+        if (modeAppli || !aide) return etat;
+
+        var ua = navigator.userAgent || '';
+        var iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var installDirecte = !iOS && typeof navigator.install === 'function';
+
+        // ── Aide iPhone / iPad ──
+        var retour = null;
+        function ouvrirAide() {
+            retour = document.getElementById('confortBtn');
+            if (window.MelConfort) MelConfort.fermer(true);
+            aide.classList.add('active');
+            setTimeout(function () { document.getElementById('installAideFermer').focus(); }, 80);   // la fenêtre doit d'abord être visible
+        }
+        function fermerAide() {
+            if (!aide.classList.contains('active')) return;
+            aide.classList.remove('active');
+            if (retour && retour.focus) retour.focus();
+        }
+        aide.addEventListener('click', function (e) { if (e.target === aide) fermerAide(); });
+        document.getElementById('installAideFermer').addEventListener('click', fermerAide);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerAide(); });
+
+        function fini() { noter(true); invite = null; cacher(); }
+        function impossible() {
+            // Navigation privée, appareil géré par le collège… : on le dit, puis la ligne s'efface.
+            etat.aide = 'Pas possible sur ce navigateur';
+            redessiner();
+            setTimeout(cacher, 4000);
+        }
+        function proposer() {   // ancien mécanisme (beforeinstallprompt)
+            if (!invite) return impossible();
+            var p = invite; invite = null;
+            p.prompt();
+            if (p.userChoice) p.userChoice.then(function (c) { if (c && c.outcome === 'accepted') fini(); else if (!installDirecte) cacher(); }, function () {});
+        }
+
+        etat.lancer = function () {
+            if (!etat.possible) return;
+            if (iOS) return ouvrirAide();
+            if (installDirecte) {
+                var essai;
+                try { essai = navigator.install(); } catch (e) { return proposer(); }
+                Promise.resolve(essai).then(fini, function (err) {
+                    if (err && err.name === 'AbortError') return;   // l'élève a dit non : la ligne reste là
+                    proposer();
+                });
+                return;
+            }
+            proposer();
+        };
+
+        // Le navigateur signale que l'installation est possible (donc que l'appli n'est pas installée).
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();          // pas de bandeau du navigateur : seulement notre ligne
+            invite = e;
+            noter(false);
+            montrer();
+        });
+        window.addEventListener('appinstalled', fini);
+
+        if (iOS) montrer();
+        else if (installDirecte && !lire()) {
+            // Si le navigateur sait dire que l'appli est déjà installée, on ne montre pas la ligne.
+            var deja = navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps() : Promise.resolve([]);
+            deja.then(function (applis) { if (applis && applis.length) noter(true); else montrer(); }, montrer);
+        }
+        return etat;
+    })();
     </script>
 
     <!-- MODALE BADGES -->
@@ -8044,6 +8214,12 @@ ${clone.outerHTML}
         // ╚══════════════════════════════════════════════╝
         var ANNONCES = [
             {
+                id: 'annonce-009',
+                date: '22/12/2026',
+                titre: '📥 Mathenlarge comme une appli',
+                desc: 'Dans « Paramètres », la ligne « Installer Mathenlarge » ajoute le site sur ton écran d\'accueil, à côté de tes autres applis. Tu l\'ouvres d\'un seul geste, et ce que tu as déjà ouvert marche même sans connexion. La ligne n\'apparaît que si ton appareil sait le faire.'
+            },
+            {
                 id: 'annonce-008',
                 date: '21/12/2026',
                 titre: '🌍 Ma langue · My language',
@@ -8277,6 +8453,11 @@ ${clone.outerHTML}
                 MelConfort.ajouter({ ou:'haut', icone:'🌙', titre:'Mode sombre', aide:'Fond foncé, plus reposant le soir', garder:true,
                     coche:function(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }, action:clic('themeToggle') });
                 MelConfort.ajouter({ ou:'bas', icone:'📲', titre:'Changer d\'appareil', aide:'Récupérer ma progression sur un autre appareil', action:clic('btn-transfert') });
+                // « Installer Mathenlarge » : seulement si l'appareil sait le faire (voir « INSTALLER L'APPLI »)
+                if(MelConfort.rafraichir) MelConfort.ajouter({ ou:'bas', icone:'📥', titre:'Installer Mathenlarge', garder:true,
+                    si:function(){ return !!(window.MelInstaller && MelInstaller.possible); },
+                    aide:function(){ return window.MelInstaller ? MelInstaller.aide : ''; },
+                    action:function(){ if(window.MelInstaller) MelInstaller.lancer(); } });
                 MelConfort.ajouter({ ou:'bas', icone:'📣', titre:'Nouveautés', aide:'Ce qui a changé sur le site',
                     pastille:function(){ return countUnreadAnnonces(); }, action:function(){ openAnnonces(); } });
             }
