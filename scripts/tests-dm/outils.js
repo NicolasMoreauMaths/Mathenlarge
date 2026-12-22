@@ -1,0 +1,90 @@
+/* Outils communs aux tests des devoirs maison (voir LISEZMOI.md). */
+const fs = require('fs'), path = require('path'), http = require('http');
+
+const RACINE = path.resolve(__dirname, '..', '..');
+const TMP = path.join(__dirname, '.tmp');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
+
+/* Sert le dépôt tel quel sur un port libre. Rend { base, fermer }.
+   Si DM_BASE est défini (c'est le cas quand on passe par lancer.js), on réutilise ce serveur. */
+function demarrer() {
+  if (process.env.DM_BASE) return Promise.resolve({ base: process.env.DM_BASE, fermer: function () {} });
+  return new Promise(function (oui) {
+    const srv = http.createServer(function (req, res) {
+      let chemin = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
+      if (chemin.endsWith('/')) chemin += 'index.html';
+      const f = path.join(RACINE, chemin);
+      if (f.indexOf(RACINE) !== 0) { res.writeHead(403); return res.end(); }
+      fs.readFile(f, function (err, data) {
+        if (err) { res.writeHead(404); return res.end('introuvable'); }
+        res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        res.end(req.method === 'HEAD' ? undefined : data);
+      });
+    });
+    srv.listen(0, '127.0.0.1', function () {
+      oui({ base: 'http://127.0.0.1:' + srv.address().port, fermer: function () { srv.close(); } });
+    });
+  });
+}
+
+/* Fichier de travail partagé entre deux tests (dossier .tmp, jamais versionné). */
+function tmp(nom) { fs.mkdirSync(TMP, { recursive: true }); return path.join(TMP, nom); }
+function lireTmp(nom) {
+  const f = tmp(nom);
+  if (!fs.existsSync(f)) {
+    console.log('ECHEC : le fichier ' + nom + ' manque. Ce test réutilise le résultat d\'un test précédent :\n        lance toute la série avec « node scripts/tests-dm/lancer.js ».');
+    process.exit(1);
+  }
+  return fs.readFileSync(f, 'utf8');
+}
+
+/* Charge, côté Node, le moteur + le contenu d'un devoir (+ son corrigé si demandé). Rend l'objet DM. */
+function charger(devoir, avecCorrige) {
+  ['dm-moteur.js', devoir.contenu, devoir.corrige].forEach(function (f) { delete require.cache[path.join(RACINE, f)]; });
+  delete globalThis.MelDM;
+  require(path.join(RACINE, 'dm-moteur.js'));
+  require(path.join(RACINE, devoir.contenu));
+  if (avecCorrige) require(path.join(RACINE, devoir.corrige));
+  return globalThis.MelDM;
+}
+
+/* La liste des devoirs du site (dm-liste.js), lue côté Node. */
+function devoirs() {
+  const bac = {};
+  new Function('window', fs.readFileSync(path.join(RACINE, 'dm-liste.js'), 'utf8'))(bac);
+  return bac.MEL_DEVOIRS;
+}
+function devoir(id) { return devoirs().filter(function (d) { return d.id === id; })[0]; }
+
+/* Le « devoir d'essai » : un tout petit devoir rangé avec les tests (dossier devoir-essai/), jamais publié.
+   Il prouve que le moteur fait tourner autre chose que le DM n°2 et sert de second devoir dans les tests. */
+const ESSAI = { id: 'dm_essai', nom: 'DM d\'essai', niveau: '4e', theme: 'Priorités et carrés',
+  page: 'scripts/tests-dm/devoir-essai/essai-eleve.html', contenu: 'scripts/tests-dm/devoir-essai/essai-contenu.js', corrige: 'scripts/tests-dm/devoir-essai/essai-corrige.js' };
+/* À servir à la place de dm-liste.js pour que l'espace de correction connaisse aussi le devoir d'essai :
+     await contexte.route(/\/dm-liste\.js/, r => r.fulfill({ contentType: 'application/javascript', body: LISTE_AVEC_ESSAI })); */
+const LISTE_AVEC_ESSAI = 'window.MEL_DEVOIRS = ' + JSON.stringify([ESSAI].concat(devoirs())) + ';';
+
+/* La vraie bibliothèque EmailJS (copie jointe aux tests) : seul le serveur api.emailjs.com est simulé. */
+const EMAILJS = fs.readFileSync(path.join(__dirname, 'vendor', 'emailjs-browser-4.4.1.min.js'), 'utf8');
+/* Fausse bibliothèque : capte les paramètres de l'envoi sans rien envoyer. */
+const FAUX_EMAILJS = 'window.emailjs={init(){},send(s,t,params){window.__capte(params);return Promise.resolve({status:200,text:"OK"});}};';
+
+/* Compteur d'échecs + conclusion normalisée (« TOUT EST BON » ou « ECHECS : n »). */
+function suivi() {
+  const s = { ko: 0, errs: [] };
+  s.ok = function (cond, message) { if (!cond) { s.ko++; console.log('ECHEC ' + message); } return !!cond; };
+  s.dit = function (cond, message) { console.log((cond ? 'ok    ' : 'ECHEC ') + message); if (!cond) s.ko++; return !!cond; };
+  s.ecoute = function (page) {
+    page.on('pageerror', function (e) { s.errs.push('PAGEERROR ' + e.message); });
+    page.on('console', function (m) { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) s.errs.push('CONSOLE ' + m.text()); });
+  };
+  s.fin = function () {
+    if (s.errs.length) { console.log(s.errs.join('\n')); s.ko += s.errs.length; } else console.log('aucune erreur JavaScript');
+    console.log(s.ko ? 'ECHECS : ' + s.ko : 'TOUT EST BON');
+    process.exitCode = s.ko ? 1 : 0;
+  };
+  return s;
+}
+
+module.exports = { RACINE, demarrer, tmp, lireTmp, charger, devoirs, devoir, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };

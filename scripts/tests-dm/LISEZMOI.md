@@ -1,0 +1,110 @@
+# Devoirs maison : comment ils sont rangés, comment les tester
+
+Ce dossier contient les tests automatiques des devoirs maison (DM) et, plus bas,
+la marche à suivre pour **créer un nouveau devoir**. Rien de ce dossier n'est publié
+sur le site (le dossier `scripts/` ne l'est jamais).
+
+## 1. Les fichiers d'un devoir
+
+Le **moteur** est commun à tous les devoirs. Un devoir, lui, tient en trois fichiers.
+
+| Fichier | Rôle | Commun ? |
+|---|---|---|
+| `dm-moteur.js` | calcul exact, écriture des maths, figures, vérification des réponses | oui |
+| `dm-eleve.js`, `dm-eleve.css` | la page de l'élève : clavier, enregistrement, envoi, copie corrigée | oui |
+| `dm-prof.html`, `dm-prof.js`, `dm-prof.css` | l'espace de correction, le même pour tous les devoirs | oui |
+| `dm-liste.js` | la liste des devoirs connus de l'espace de correction | oui (une ligne par devoir) |
+| `3emedm2-eleve.html` | **l'énoncé** : le texte des exercices, rien d'autre | propre au devoir |
+| `3emedm2-contenu.js` | **les questions** : titre, date limite, exercices, compétences, type de chaque question | propre au devoir |
+| `3emedm2-corrige.js` | **les réponses** et les explications | propre au devoir |
+
+Le fichier de contenu ne contient **aucune réponse** : c'est le seul que la page de l'élève
+charge avant la date limite. Le corrigé n'est téléchargé par la page de l'élève qu'une fois
+la date limite passée (heure du site, pas celle du téléphone).
+
+L'ancienne adresse `3emedm2-prof.html` renvoie vers `dm-prof.html` : les liens déjà reçus
+par mail restent valables.
+
+## 2. Créer un nouveau devoir
+
+Le modèle le plus court est le **devoir d'essai** de ce dossier (`devoir-essai/`, 4 questions) ;
+le modèle complet est le DM n°2.
+
+1. Copier les trois fichiers du DM n°2 sous un nouveau nom, par exemple
+   `3emedm3-eleve.html`, `3emedm3-contenu.js`, `3emedm3-corrige.js`.
+2. Dans `…-contenu.js` : changer `ID` (un identifiant **nouveau**, jamais réutilisé, par exemple
+   `dm3_3eme_2027`), le titre, `DEADLINE`, `PAGE_ELEVE`, `CORRIGE`, puis les exercices et les questions.
+   Ne déclarer dans `COMPETENCES` que les compétences réellement travaillées.
+3. Dans `…-eleve.html` : écrire l'énoncé. Chaque question se place avec `<div data-q="identifiant"></div>` ;
+   la zone de réponse est construite toute seule d'après le type de la question.
+4. Dans `…-corrige.js` : une entrée par question (réponse, corrigé rédigé, explication).
+5. Ajouter **une ligne** dans `dm-liste.js` (le devoir le plus récent en dernier).
+6. Ajouter la page de l'élève dans `data.js` pour qu'elle apparaisse sur le site.
+7. Lancer `node scripts/tests-dm/lancer.js 02` : ce test vérifie tout seul le nouveau devoir (voir § 4).
+
+### Les types de questions
+
+| `type` | Ce que voit l'élève | Correction |
+|---|---|---|
+| `trous` | une phrase ou des calculs à trous (`⟨0⟩`, `⟨1⟩`…), nombres ou listes déroulantes | automatique |
+| `calcul` | un calcul à détailler ligne par ligne | automatique (chaque ligne doit rester égale à la précédente) |
+| `choix` | Vrai / Faux (ou Oui / Non) avec une justification à rédiger | le choix est vérifié, la justification est lue par le professeur |
+| `texte` | une réponse rédigée, avec un début de phrase imposé si besoin (`amorce`) | lue par le professeur |
+| `planche` | des points à placer sur un quadrillage (symétries, translations) | automatique |
+| `mosaique` | une grille à colorier en deux couleurs (fractions) | automatique |
+| `essais` | un tableau d'essais à trois colonnes (`cols`) ; la règle est dans le corrigé (`essai`) | automatique |
+
+Dans l'énoncé, on dispose aussi de : `data-m="…"` (une expression mathématique), `data-fixe="nom"`
+(une figure), `data-anime="nom"` (une figure animée), `data-apres="q1 q2"` (un encadré qui
+n'apparaît qu'une fois ces questions traitées) et `data-avant="q1 q2"` (le message d'attente).
+
+## 3. Lancer les tests
+
+Il faut Node.js et Playwright (avec son navigateur Chromium). Depuis la racine du dépôt :
+
+```bash
+node scripts/tests-dm/lancer.js
+```
+
+Toutes les suites sont lancées dans l'ordre (environ 6 minutes) ; le lanceur sert lui-même le site
+sur un port libre et affiche une ligne par suite, puis `TOUT EST BON` ou la liste des échecs.
+
+```bash
+node scripts/tests-dm/lancer.js 02
+```
+
+```bash
+node scripts/tests-dm/lancer.js 23 26 --detail
+```
+
+On peut ne lancer que certaines suites (début du nom de fichier) et afficher chaque contrôle avec `--detail`.
+Certaines suites réutilisent un fichier produit par une suite précédente (un devoir envoyé, par
+exemple) : en cas de message « le fichier … manque », lancer toute la série.
+
+Aucun test n'envoie de vrai mail ni ne contacte un service extérieur : le serveur d'envoi est simulé.
+Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
+
+## 4. Ce que vérifie chaque suite
+
+| Suite | Ce qu'elle vérifie |
+|---|---|
+| `01-moteur` | le calcul exact et la vérification de chaque réponse du corrigé du DM n°2, sans navigateur |
+| `02-coherence-des-devoirs` | **pour chaque devoir de `dm-liste.js`** : pas de réponse dans le contenu, énoncé ↔ questions ↔ corrigé, page élève sur téléphone, ouverture dans l'espace de correction |
+| `10-eleve-devoir-complet` | un élève remplit tout le DM n°2, recharge la page, envoie |
+| `11-eleve-cas-limites` | photo jointe, date limite, envoi en retard, fichier de secours, stockage plein |
+| `12-eleve-conseils` | les conseils affichés pendant la saisie |
+| `13-eleve-telephone` | la page de l'élève sur deux téléphones (clavier, tailles, débordements) |
+| `14-envoi-vraie-bibliotheque` | l'envoi avec la vraie bibliothèque EmailJS (serveur simulé) |
+| `15-envoi-refuse` | ce que voit l'élève quand l'envoi échoue |
+| `16-eleve-deux-onglets` | le même devoir ouvert dans deux onglets |
+| `20-prof-correction` | import des copies, correction, appréciations, sauvegarde et restauration |
+| `21-prof-photo` | la photo jointe par l'élève |
+| `22-prof-ressemblances` | la détection des copies qui se ressemblent |
+| `23-copie-corrigee` | **rendre les copies** : le lien personnel, puis la copie corrigée côté élève (téléphone, avant et après la date limite) |
+| `24-prof-telephone` | l'espace de correction sur téléphone |
+| `25-prof-telephone-vers-ordinateur` | commencer sur téléphone, finir sur ordinateur (sauvegarde) |
+| `26-prof-qui-n-a-pas-rendu` | les listes de classes (collées ou importées d'un fichier CSV) et les élèves qui n'ont pas rendu |
+| `30-deux-devoirs` | deux devoirs dans le même espace : sélecteur, rangement des copies, suivi d'un devoir à l'autre |
+
+`outils.js` regroupe ce qui est commun (serveur local, lecture de la liste des devoirs, compteur d'échecs) ;
+`vendor/` contient la copie de la bibliothèque EmailJS utilisée par les tests (licence jointe).
