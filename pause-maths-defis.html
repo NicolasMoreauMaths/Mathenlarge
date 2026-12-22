@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>La Pause Maths — La carte du ciel</title>
-<meta name="description" content="La Pause Maths : 23 défis de 4e en trois constellations, avec sauvegarde par code et personnage à faire évoluer.">
+<meta name="description" content="La Pause Maths : 23 défis de 4e et 23 défis de 3e en constellations, avec sauvegarde par code et personnage à faire évoluer.">
 <meta name="theme-color" content="#0E0B26">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
 <link href="polices/google/dm-sans_fraunces-e7161909.css" rel="stylesheet">
@@ -63,6 +63,7 @@ input[type=text],input[type=password]{font-family:inherit;font-size:1.05rem;padd
 input[type=text]::placeholder,input[type=password]::placeholder{color:var(--tresdoux)}
 input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
 input[type=range]{accent-color:var(--c);width:100%}
+@media (pointer:coarse){ input[type=range]{min-height:34px} }   /* au doigt : une zone de prise assez haute */
 .msg{min-height:1.5em;margin-top:10px;font-weight:500}
 .msg.ok{color:var(--ok)} .msg.ko{color:var(--ko)}
 
@@ -76,6 +77,12 @@ input[type=range]{accent-color:var(--c);width:100%}
 .ligne-ou{display:flex;align-items:center;gap:12px;color:var(--tresdoux);font-size:.85rem;margin:18px 0}
 .ligne-ou::before,.ligne-ou::after{content:'';flex:1;height:1px;background:var(--bord)}
 .saisie{display:flex;gap:8px}
+/* reprise sur cet appareil (accueil) */
+.reprise{display:none}
+.reprise.on{display:block}
+.reprise .btn{width:100%;overflow-wrap:anywhere}
+.lien{display:block;margin:6px auto 0;min-height:34px;padding:6px 12px;background:none;border:none;color:var(--doux);font:inherit;font-size:.86rem;text-decoration:underline;cursor:pointer}
+.lien:hover{color:var(--texte)}
 .saisie input{flex:1}
 #logoAnim{display:block;margin:0 auto}
 .trois-persos{display:flex;justify-content:center;gap:18px;margin:6px 0 4px}
@@ -154,6 +161,11 @@ input[type=range]{accent-color:var(--c);width:100%}
 @media (max-height:500px){#svgArbre{max-height:none;max-width:440px}}
 .nd{cursor:pointer}
 .nd.verrou{cursor:default}
+/* clavier : anneau visible autour de l'étoile ou du pont qui a le focus */
+.nd:focus,.pont:focus{outline:none}
+.nd .anneau{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:6 4;opacity:0;pointer-events:none}
+.nd:focus-visible .anneau{opacity:1}
+.pont:focus-visible .pont-c{stroke:#fff;stroke-width:3.5}
 .nd .halo{animation:respire 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
 @keyframes respire{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.8;transform:scale(1.25)}}
 .nd.fait .astre{animation:scintille 3.5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
@@ -231,6 +243,7 @@ input[type=range]{accent-color:var(--c);width:100%}
 .ov.cond{background:#59C059;color:#fff;border:1.5px solid #389438;border-radius:6px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);padding:3px 14px;display:inline-flex;gap:5px;align-items:center}
 input.slot{width:50px;border:2px solid #FFE14D;border-radius:999px;text-align:center;font:700 14px 'DM Sans',sans-serif;color:#575E75;padding:3px 4px;background:#fff;outline:none}
 input.slot:focus{box-shadow:0 0 0 3px rgba(255,225,77,.6)}
+@media (pointer:coarse){ input.slot{min-height:calc(33px*var(--iz,1))} }   /* au doigt : au moins 32 px de haut, même quand le programme est rétréci (--iz = 1/zoom) */
 .labo{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-start;width:100%}
 .panneau{flex:1 1 230px;max-width:360px;display:flex;flex-direction:column;gap:12px}
 .moniteurs{display:flex;gap:8px;flex-wrap:wrap}
@@ -283,6 +296,7 @@ input.slot:focus{box-shadow:0 0 0 3px rgba(255,225,77,.6)}
 @keyframes saute{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px) scale(1.06)}}
 .salut{display:flex;align-items:center;justify-content:center;gap:14px}
 .salut canvas{width:58px;height:58px;border-radius:14px;background:#151335;box-shadow:0 8px 24px rgba(0,0,0,.4);cursor:pointer}
+.salut canvas:focus-visible{outline:3px solid var(--or);outline-offset:3px}
 .trio{display:flex;justify-content:center;gap:10px;margin:14px 0 6px}
 .trio svg{width:54px;height:54px;opacity:0;transform:scale(.3) rotate(-40deg);overflow:visible}
 .trio svg.allumee{filter:drop-shadow(0 0 8px rgba(255,214,107,.8))}
@@ -358,7 +372,7 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
   .ov.cond{padding:2px 10px}
   .sbc .dedans{border-left-width:12px}
   .sbc .fin{width:100px;height:12px}
-  input.slot{width:42px;font-size:12px}
+  input.slot{width:42px;font-size:12px;min-height:calc(33px*var(--iz,1))}
   .barre-nav{gap:10px}
   .barre-nav .droite{margin-left:0}
   .q input,.q input.large{width:100%}
@@ -673,7 +687,7 @@ const S = {
   var: t => `<span class="ov var">${t}</span>`,
   op: t => `<span class="ov op">${t}</span>`,
   cond: t => `<span class="ov cond">${t}</span>`,
-  slot: (nom, val="") => `<input class="slot" data-slot="${nom}" value="${val}" inputmode="decimal" autocomplete="off" autocorrect="off">`
+  slot: (nom, val="") => `<input class="slot" data-slot="${nom}" value="${val}" aria-label="Case à compléter" inputmode="decimal" autocomplete="off" autocorrect="off">`
 };
 
 /* ---------- figures ---------- */
@@ -751,10 +765,10 @@ const FIGURE_RIVIERE2 = `
   <rect x="0" y="190" width="400" height="60" fill="rgba(77,157,255,.3)"/><line x1="0" y1="190" x2="400" y2="190" stroke="#8EC5FF" stroke-width="2"/>
   <text x="390" y="230" text-anchor="end" font-size="13" fill="#DDEBFF">rivière</text>
   ${COTE("fl6",42,148,42,190)}<text x="34" y="174" text-anchor="end" font-size="13" font-weight="700" fill="#EEF0FF">3 m</text>
-  ${COTE("fl6",306,64,306,190)}<text x="314" y="132" font-size="13" font-weight="700" fill="#EEF0FF">9 m</text>
-  ${COTE("fl6",64,30,284,30)}<text x="174" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#EEF0FF">16 m</text>
+  ${COTE("fl6",310,64,310,190)}<text x="318" y="132" font-size="13" font-weight="700" fill="#EEF0FF">9 m</text>
+  ${COTE("fl6",64,30,288,30)}<text x="176" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#EEF0FF">16 m</text>
   <circle cx="64" cy="148" r="5" fill="#fff"/><text x="58" y="138" font-size="15" font-weight="700" fill="#FFD66B">A</text>
-  <circle cx="284" cy="64" r="5" fill="#fff"/><text x="278" y="54" font-size="15" font-weight="700" fill="#FFD66B">B</text>
+  <circle cx="288" cy="64" r="5" fill="#fff"/><text x="282" y="54" font-size="15" font-weight="700" fill="#FFD66B">B</text>
 </svg></div>`;
 
 const FIGURE_CERF = `
@@ -777,6 +791,8 @@ function frac(n,d){ if(d<0){ n=-n; d=-d; } const g=pgcd(n,d); n/=g; d/=g; return
 const T=(n,d)=>`\\dfrac{${n}}{${d}}`;
 const num=d=>{ let n; do{ n=alea(1,d-1); }while(pgcd(n,d)!==1); return n; };
 const dec=v=>String(v).replace(".",",");
+const prix=v=>Number.isInteger(v)?String(v):v.toFixed(2).replace(".",",");   // 4,50 € et non 4,5 €
+const mille=n=>String(n).replace(/\B(?=(\d{3})+$)/g,"\\,");   // 1 000 dans une formule (espace fine)
 function somme(termes){ let N=0, D=1; for(const [s,n,d] of termes){ N=N*d+s*n*D; D=D*d; } return frac(N,D); }
 function poly(a2,a1,a0){ let s=""; const t=(c,v)=>{ if(!c) return; const sg=c<0?"-":(s?"+":""), a=Math.abs(c); s+=sg+(v&&a===1?"":a)+v; }; t(a2,"x^2"); t(a1,"x"); t(a0,""); return s||"0"; }
 
@@ -801,17 +817,20 @@ function genLitteral(){
   return q;
 }
 function genRelatifs(){
-  const a=alea(4,15), b=alea(2,15), c=alea(2,9), d=alea(2,9), e=alea(2,9), f=alea(2,9), g=alea(1,20), h=alea(2,6), i=alea(1,5), j=i+alea(2,6), k=alea(2,9), l=alea(2,9);
+  const a=alea(4,15), b=alea(2,15), c=alea(2,9), d=alea(2,9), e=alea(2,9), f=alea(2,9), g=alea(1,20), g2=alea(1,20), h=alea(2,6), i=alea(1,5), j=i+alea(2,6), k=alea(2,9), l=alea(2,9);
+  let a2, b2; do{ a2=alea(4,15); b2=alea(2,15); }while(a2===a && b2===b);   // chaque question a ses propres nombres
   return [
     { label:`\\((-${a})+${b}\\)`, reponses:[String(b-a)] },
-    { label:`\\(-${b}-(-${a})\\)`, reponses:[String(a-b)] },
+    { label:`\\(-${b2}-(-${a2})\\)`, reponses:[String(a2-b2)] },
     { label:`\\((-${c})\\times(-${d})\\)`, reponses:[String(c*d)] },
     { label:`\\(${g}+${e}\\times(-${f})\\)`, reponses:[String(g-e*f)] },
-    { label:`\\(${g}-${h}\\times(${i}-${j})\\)`, reponses:[String(g-h*(i-j))] },
+    { label:`\\(${g2}-${h}\\times(${i}-${j})\\)`, reponses:[String(g2-h*(i-j))] },
     { label:`\\(\\dfrac{-${k*l}}{-${l}}\\)`, reponses:[String(k)] }
   ];
 }
-const TRIPLETS=[[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20],[7,24,25],[15,20,25],[1.5,2,2.5],[20,21,29],[10,24,26]];
+/* Triplets dont les carrés se retrouvent de tête : tous les défis qui les utilisent sont « sans calculatrice ».
+   genPythagore a besoin d'au moins 6 hypoténuses différentes. */
+const TRIPLETS=[[3,4,5],[6,8,10],[5,12,13],[9,12,15],[12,16,20],[15,20,25],[1.5,2,2.5],[30,40,50],[60,80,100]];
 function genPythagore(){
   const q=[], vus=new Set();
   for(let k=0;k<6;k++){
@@ -822,45 +841,47 @@ function genPythagore(){
   return q;
 }
 function genAires(){
-  const L=alea(5,15), l=alea(2,9), b=2*alea(2,8), h=alea(3,11), a=alea(3,12), c=alea(3,11), L2=alea(4,12), l2=alea(2,9);
+  const rect=(m,M)=>{ const L=alea(m,M); return [L, alea(2,Math.min(9,L-1))]; };   // longueur > largeur
+  const [L,l]=rect(5,15), b=2*alea(2,8), h=alea(3,11), a=alea(3,12), c=alea(3,11);
+  let L2, l2, L3, l3; do{ [L2,l2]=rect(4,12); }while(L2===L && l2===l); do{ [L3,l3]=rect(4,12); }while((L3===L && l3===l) || (L3===L2 && l3===l2));
   return [
     { label:`Aire d'un rectangle de ${L} cm sur ${l} cm :`, reponses:[String(L*l)], unite:"cm²" },
     { label:`Périmètre d'un rectangle de ${L2} cm sur ${l2} cm :`, reponses:[String(2*(L2+l2))], unite:"cm" },
     { label:`Aire d'un triangle de base ${b} cm et de hauteur ${h} cm :`, reponses:[String(b*h/2)], unite:"cm²" },
     { label:`Côté d'un carré d'aire ${a*a} cm² :`, reponses:[String(a)], unite:"cm" },
     { label:`Aire d'un carré de périmètre ${4*c} cm :`, reponses:[String(c*c)], unite:"cm²" },
-    { label:`Largeur d'un rectangle d'aire ${L2*l2} cm² et de longueur ${L2} cm :`, reponses:[String(l2)], unite:"cm" }
+    { label:`Largeur d'un rectangle d'aire ${L3*l3} cm² et de longueur ${L3} cm :`, reponses:[String(l3)], unite:"cm" }
   ];
 }
 function genProbas(){
-  const de=choix([["un multiple de 3",2],["un nombre pair",3],["un nombre supérieur ou égal à 5",2],["un nombre premier",3],["un nombre inférieur à 5",4],["un 6",1]]);
+  const de=choix([["un multiple de 3",2],["un nombre pair",3],["un nombre supérieur ou égal à 5",2],["un nombre premier",3],["un nombre strictement inférieur à 5",4],["un 6",1]]);
   const r=alea(2,6), bl=alea(2,6), v=alea(1,5), tot=r+bl+v;
   const [n1,d1]=choix([[3,8],[2,7],[5,9],[4,11],[7,12],[2,5]]);
   const ca=choix([["un as",4],["un cœur",8],["une figure (valet, dame ou roi)",12],["un roi de pique",1],["une carte rouge",16]]);
   const ro=choix([["un nombre pair",4],["un multiple de 3",2],["un nombre premier",4],["un nombre supérieur ou égal à 6",3]]);
   const [x1,y1,x2,y2]=choix([[1,4,1,3],[1,6,1,2],[2,5,1,10],[1,3,1,4],[3,8,1,4]]);
   return [
-    { label:`Dé à 6 faces : probabilité d'obtenir ${de[0]} ?`, reponses:[frac(de[1],6), `${de[1]}/6`] },
-    { label:`Une urne contient ${r} boules rouges, ${bl} bleues et ${v} vertes. Probabilité de tirer une bleue ?`, reponses:[frac(bl,tot), `${bl}/${tot}`] },
+    { label:`Dé équilibré à 6 faces : probabilité d'obtenir ${de[0]} ?`, reponses:[frac(de[1],6)] },
+    { label:`Une urne contient ${r} boules rouges, ${bl} bleues et ${v} verte${v>1?"s":""}. On tire une boule au hasard : probabilité qu'elle soit bleue ?`, reponses:[frac(bl,tot)] },
     { label:`\\(P(A)=${T(n1,d1)}\\). Probabilité de l'évènement contraire de A ?`, reponses:[frac(d1-n1,d1)] },
-    { label:`Jeu de 32 cartes : probabilité de tirer ${ca[0]} ?`, reponses:[frac(ca[1],32), `${ca[1]}/32`] },
-    { label:`Roue à 8 secteurs égaux numérotés de 1 à 8 : probabilité d'obtenir ${ro[0]} ?`, reponses:[frac(ro[1],8), `${ro[1]}/8`] },
+    { label:`On tire une carte au hasard dans un jeu de 32 cartes : probabilité d'obtenir ${ca[0]} ?`, reponses:[frac(ca[1],32)] },
+    { label:`Roue à 8 secteurs égaux numérotés de 1 à 8 : probabilité d'obtenir ${ro[0]} ?`, reponses:[frac(ro[1],8)] },
     { label:`A et B ne peuvent pas se produire en même temps. \\(P(A)=${T(x1,y1)}\\) et \\(P(B)=${T(x2,y2)}\\). Probabilité de « A ou B » ?`, reponses:[somme([[1,x1,y1],[1,x2,y2]])] }
   ];
 }
 function genMelange(){
-  const tr=choix(TRIPLETS.filter(t=>t[0]%1===0)), tr3=choix([[6,8],[5,12],[9,12],[8,6],[10,24]]);
-  const de=choix([["un multiple de 3",2],["un nombre pair",3],["un nombre premier",3],["un nombre inférieur à 5",4]]);
+  const ent=TRIPLETS.filter(t=>t[0]%1===0), tr=choix(ent), tr2=choix(ent.filter(t=>t!==tr)), tr3=choix([[6,8],[5,12],[9,12],[8,6],[10,24]]);   // deux triangles différents
+  const de=choix([["un multiple de 3",2],["un nombre pair",3],["un nombre premier",3],["un nombre strictement inférieur à 5",4]]);
   const a=alea(2,9), p=alea(2,5), r=alea(1,7), [n1,d1]=choix([[3,8],[2,7],[5,9],[4,11],[7,12]]);
   const [b,d]=choix([[2,6],[3,9],[4,12],[2,8],[5,10]]), u=num(b), v=num(d);
   return [
     { label:`Triangle rectangle, côtés de l'angle droit ${tr[0]} et ${tr[1]} : hypoténuse ?`, reponses:[String(tr[2])] },
     { label:`Aire d'un rectangle de côtés \\(x\\) et \\(x+${a}\\), développée :`, expr:poly(1,a,0), reduite:true },
-    { label:`Dé à 6 faces : probabilité d'obtenir ${de[0]} ?`, reponses:[frac(de[1],6), `${de[1]}/6`] },
+    { label:`Dé équilibré à 6 faces : probabilité d'obtenir ${de[0]} ?`, reponses:[frac(de[1],6)] },
     { label:`Périmètre d'un carré de côté \\(${p}x+${r}\\), réduit :`, expr:poly(0,4*p,4*r), reduite:true },
     { label:`\\(${T(u,b)}+${T(v,d)}\\)`, reponses:[somme([[1,u,b],[1,v,d]])] },
     { label:`\\(P(A)=${T(n1,d1)}\\). Probabilité de l'évènement contraire ?`, reponses:[frac(d1-n1,d1)] },
-    { label:`Triangle rectangle d'hypoténuse ${tr[2]} et d'un côté ${tr[1]} : autre côté ?`, reponses:[String(tr[0])] },
+    { label:`Triangle rectangle d'hypoténuse ${tr2[2]} et d'un côté ${tr2[1]} : autre côté ?`, reponses:[String(tr2[0])] },
     { label:`Aire d'un triangle rectangle dont les côtés de l'angle droit mesurent ${tr3[0]} et ${tr3[1]} ?`, reponses:[String(tr3[0]*tr3[1]/2)] }
   ];
 }
@@ -891,8 +912,16 @@ const SCRIPT_SPIRALE = `<div class="scratch">${S.drapeau()}${S.b("pn","stylo en 
 const SCRIPT_COFFRE = `<div class="scratch">${S.drapeau()}${S.b("vr",`mettre ${S.var("n")} à ${S.v("2")}`)}${S.repeter(S.v("3"), S.b("vr",`mettre ${S.var("n")} à ${S.op(`${S.op(`${S.var("n")} × ${S.var("n")}`)} − ${S.v("1")}`)}`))}${S.b("lk",`dire ${S.var("n")}`)}</div>`;
 const progBloc = (expr, f, slot) => ({ h:`mettre ${S.var("n")} à ${S.op(expr)}`, f });
 
-/* ---------- étoiles : est-ce un polygone étoilé ? ---------- */
-function etoileReguliere(n, a){ if(!Number.isInteger(n) || n<5) return false; const k=a*n/360; return Number.isInteger(k) && k>=2 && k<=n-2 && pgcd(k,n)===1; }
+/* ---------- dessins du lutin : l'angle compte modulo 360 (60 ou 300, −60…) ---------- */
+const mod360=a=>((a%360)+360)%360;
+/* n répétitions, angle a : est-ce le polygone régulier (ou l'étoile) à `cotes` côtés ? Renvoie "" si oui, sinon le message à afficher. */
+function tracePoly(n, a, cotes, etoile, nom){
+  const k=mod360(a)*cotes/360, kr=Math.round(k);   // nombre de tours complets faits en `cotes` virages
+  const bon=Math.abs(k-kr)<1e-9 && (etoile ? kr>=2 && kr<=cotes-2 && pgcd(kr,cotes)===1 : kr===1 || kr===cotes-1);
+  if(bon && n===cotes) return "";
+  if(bon && n>cotes) return "Le dessin est bon, mais le lutin repasse sur ses traces : combien de répétitions suffisent ?";
+  return `Le dessin n'est pas encore ${nom}.`;
+}
 
 const DEFIS = [
   /* ================= AUTOMATISMES — L'Éclair ================= */
@@ -907,7 +936,7 @@ const DEFIS = [
     etapes:[{ texte:"Sans calculatrice. Attention aux priorités de calcul !", grille:true }] },
   { n:3, id:"auto-3", branche:"auto", titre:"Contre-la-montre : tout mélangé", court:"Mélange",
     pos:[200,265], requires:["auto-2","auto-4"], support:"ecran", chrono:true, seuils:[420,660], generer:genMelange,
-    etapes:[{ texte:"Huit questions, huit notions différentes. Sans calculatrice. Fractions irréductibles.", saisieExpr:true }] },
+    etapes:[{ texte:"Huit questions, toutes les notions mélangées. Sans calculatrice. Fractions irréductibles.", saisieExpr:true }] },
   { n:12, id:"auto-5", branche:"auto", titre:"Contre-la-montre : Pythagore", court:"Pythagore",
     pos:[90,375], requires:["auto-3"], support:"ecran", chrono:true, seuils:[300,480], generer:genPythagore,
     etapes:[{ texte:"Chaque ligne décrit un triangle rectangle. Trouve la longueur manquante, sans calculatrice.", grille:true }] },
@@ -1077,7 +1106,7 @@ const DEFIS = [
         questions:[ { label:"1) Longueur du dernier trait tracé (en pas Scratch) :", reponses:["200"], unite:"pas" }, { label:"2) De combien de degrés le lutin a-t-il tourné en tout, à la fin du programme ?", reponses:["1800"], unite:"degrés" } ],
         indice:"Combien de fois le bloc « avancer » est-il exécuté ? Et le bloc « tourner » ?" },
       { titre:"Spirale triangulaire", texte:"Le lutin trace une spirale « carrée » car il tourne de 90° à chaque fois.<br>1) Remplis la case jaune pour que le lutin trace une spirale <b>triangulaire</b> (à 3 côtés). Lance le programme pour vérifier, puis valide.",
-        interactif:{ type:"spirale", verif:a=> a===120 || a===240 ? "" : "Le dessin n'est pas encore une spirale triangulaire." },
+        interactif:{ type:"spirale", verif:a=> [120,240].includes(mod360(a)) ? "" : "Le dessin n'est pas encore une spirale triangulaire." },
         indice:"En 3 virages, le lutin doit faire exactement un tour complet." } ],
     noteProf:"20 traits de 10 à 200 : le dernier mesure 200 pas. 20 virages de 90° : 1 800°. Spirale triangulaire : tourner de 120° (ou 240°)." },
 
@@ -1095,17 +1124,17 @@ const DEFIS = [
     pos:[85,330], requires:["geo-3","calc-6"], tous:true, support:"ecran",
     etapes:[
       { titre:"Hexagone", texte:"Remplis les deux cases jaunes, puis clique sur « Lancer » pour voir le dessin. Tu peux tester autant de fois que tu veux avant de valider.<br>1) Le lutin doit tracer un hexagone régulier (6 côtés de même longueur, 6 angles égaux).",
-        interactif:{ type:"poly", verif:(n,a)=> n===6 && a===60 ? "" : "Le dessin n'est pas encore un hexagone régulier." },
+        interactif:{ type:"poly", verif:(n,a)=>tracePoly(n,a,6,false,"un hexagone régulier") },
         indice:"Quand le lutin a fait le tour complet de l'hexagone, de combien de degrés a-t-il tourné en tout ?" },
       { titre:"Étoile à 5 branches", texte:"1) Le lutin doit tracer une étoile à 5 branches et revenir à son point de départ.",
-        interactif:{ type:"poly", verif:(n,a)=> n===5 && etoileReguliere(n,a) ? "" : "Le dessin n'est pas encore une étoile à 5 branches." },
+        interactif:{ type:"poly", verif:(n,a)=>tracePoly(n,a,5,true,"une étoile à 5 branches") },
         indice:"Pour une étoile, le lutin fait plus d'un tour complet avant de revenir à son départ." },
       { titre:"Étoile à 9 branches", texte:"1) Le lutin doit tracer une étoile à 9 branches (pas un polygone à 9 côtés).",
-        interactif:{ type:"poly", verif:(n,a)=> n===9 && etoileReguliere(n,a) ? "" : "Le dessin n'est pas encore une étoile à 9 branches." },
+        interactif:{ type:"poly", verif:(n,a)=>tracePoly(n,a,9,true,"une étoile à 9 branches") },
         indice:"Pour l'étoile à 5 branches, le lutin a fait 2 tours complets en tout. Combien de tours pourrait-il faire ici ?" },
       { titre:"Sans tester", texte:"Plus de programme cette fois.",
         questions:[ { label:"1) Pour tracer un polygone régulier à 12 côtés, de combien de degrés le lutin doit-il tourner à chaque fois ?", reponses:["30"], unite:"degrés" } ] } ],
-    noteProf:"Hexagone : 6 répétitions, 60°. Étoile à 5 branches : 144° (ou 216°). Étoile à 9 branches : 80°, 160°, 200° ou 280°. Dodécagone : 30°." },
+    noteProf:"Hexagone : 6 répétitions, 60° (ou 300°). Étoile à 5 branches : 144° (ou 216°). Étoile à 9 branches : 80°, 160°, 200° ou 280°. Dodécagone : 30°." },
 
   { n:20, id:"geo-5", branche:"geo", titre:"Le raccourci", court:"Raccourci",
     pos:[200,275], requires:["geo-2"], support:"cahier",
@@ -1213,13 +1242,13 @@ function genFonctions3(){
 }
 function genProportion3(){
   const q=[];
-  { const u=choix([1.5,2.5,2.4,3.2,1.8,4.5]), p=alea(2,5); let m; do{ m=alea(3,9); }while(m===p); q.push({label:`${p} kg de pommes coûtent ${dec(arr2(u*p))} €. Prix de ${m} kg :`, reponses:[dec(arr2(u*m))], unite:"€"}); }
+  { const u=choix([1.5,2.5,2.4,3.2,1.8,4.5]), p=alea(2,5); let m; do{ m=alea(3,9); }while(m===p); q.push({label:`${p} kg de pommes coûtent ${prix(arr2(u*p))} €. Prix de ${m} kg :`, reponses:[dec(arr2(u*m))], unite:"€"}); }
   { const t=choix([10,20,25,30,40,75,15]), n=20*alea(2,12); q.push({label:`${t} % de ${n} :`, reponses:[dec(arr2(n*t/100))]}); }
   { const p=choix([40,60,80,120,200]), t=choix([5,10,15,20,25]); q.push({label:`Un prix de ${p} € augmente de ${t} %. Nouveau prix :`, reponses:[dec(arr2(p*(1+t/100)))], unite:"€"}); }
   { const p=choix([50,60,80,120,150]), t=choix([10,20,30,40]); q.push({label:`Un article à ${p} € est soldé à −${t} %. Prix soldé :`, reponses:[dec(arr2(p*(1-t/100)))], unite:"€"}); }
   if(Math.random()<.5){ const c=choix([1.5,2.5,3,4,0.5,1.2]), a=alea(2,9); q.push({label:`Dans un tableau de proportionnalité, ${a} correspond à ${dec(arr2(c*a))}. Par quel nombre multiplie-t-on ?`, reponses:[dec(c)]}); }
   else { const [v,m]=choix([[90,20],[60,15],[120,30],[72,10],[45,40]]); q.push({label:`Une voiture roule à ${v} km/h. Distance parcourue en ${m} min :`, reponses:[dec(arr2(v*m/60))], unite:"km"}); }
-  { const e=choix([100,200,500,1000,2500]), l=alea(2,9); q.push({label:`Sur un plan à l'échelle \\(${T(1,e)}\\), ${l} cm représentent combien de mètres en réalité ?`, reponses:[dec(arr2(l*e/100))], unite:"m"}); }
+  { const e=choix([100,200,500,1000,2500]), l=alea(2,9); q.push({label:`Sur un plan à l'échelle \\(${T(1,mille(e))}\\), ${l} cm représentent combien de mètres en réalité ?`, reponses:[dec(arr2(l*e/100))], unite:"m"}); }
   return q;
 }
 function genStats3(){
@@ -1393,11 +1422,11 @@ const DEFIS3 = [
       { titre:"Les antécédents", texte:"Les points ne sont pas alignés : la représentation graphique de \\(g\\) est une courbe. Un même nombre peut avoir plusieurs antécédents : sépare-les par un point-virgule (exemple : −1 ; 1).",
         interactif:{ type:"fonction", mode:"voir" },
         questions:[ { label:"1) Antécédents de 5 par \\(g\\) :", ensemble:["-3","3"] }, { label:"2) Antécédents de 0 :", ensemble:["-2","2"] }, { label:"3) Antécédents de −4 :", ensemble:["0"] } ] },
-      { titre:"Deux, une ou aucune", texte:"Chercher les antécédents d'un nombre par \\(g\\), c'est chercher où la droite horizontale coupe la courbe. Fais-la glisser : elle coupe la courbe deux fois, une fois, ou jamais.",
-        interactif:{ type:"fonction", mode:"ligne" },
-        questions:[ { label:"1) Solutions de \\(x^2=16\\) :", ensemble:["-4","4"] }, { label:"2) Antécédents de −5 par \\(g\\) (écris « aucun » s'il n'y en a pas) :", ensemble:[] }, { label:"3) Solutions de \\(x^2=5\\), arrondies au dixième (calculatrice autorisée) :", ensemble:["-2,2","2,2"] } ],
-        indice:"Si \\(a\\) est positif, l'équation \\(x^2=a\\) a deux solutions : \\(\\sqrt{a}\\) et \\(-\\sqrt{a}\\). Si \\(a\\) est négatif, elle n'en a aucune." } ],
-    noteProf:"g(3) = g(−3) = 5 ; g(0) = −4. Tableau : 5 ; 0 ; −3 ; −4 ; −3 ; 0 ; 5. Antécédents de 5 : −3 et 3 ; de 0 : −2 et 2 ; de −4 : 0. x² = 16 : −4 et 4. Antécédents de −5 : aucun (x² = −1). x² = 5 : environ −2,2 et 2,2." },
+      { titre:"Deux, une ou aucune", texte:"Chercher les antécédents d'un nombre par \\(g\\), c'est chercher où la droite horizontale coupe la courbe. Fais-la glisser : elle coupe la courbe deux fois, une fois, ou jamais.<br>Comme \\(g(x)=x^2-4\\), chercher les antécédents de 12, c'est résoudre \\(x^2-4=12\\), c'est-à-dire \\(x^2=16\\).",
+        interactif:{ type:"fonction", mode:"ligne", a0:5, rep:{ xmin:-5, xmax:5, ymin:-6, ymax:13, uy:15 } },
+        questions:[ { label:"1) Antécédents de 12 par \\(g\\), c'est-à-dire solutions de \\(x^2=16\\) :", ensemble:["-4","4"] }, { label:"2) Antécédents de −5 par \\(g\\) (écris « aucun » s'il n'y en a pas) :", ensemble:[] }, { label:"3) Antécédents de 1 par \\(g\\), c'est-à-dire solutions de \\(x^2=5\\), arrondis au dixième (calculatrice autorisée) :", ensemble:["-2,2","2,2"] } ],
+        indice:"L'équation \\(x^2=a\\) a deux solutions si \\(a\\) est strictement positif : \\(\\sqrt{a}\\) et \\(-\\sqrt{a}\\). Elle en a une seule si \\(a=0\\) : c'est 0. Elle n'en a aucune si \\(a\\) est strictement négatif." } ],
+    noteProf:"g(3) = g(−3) = 5 ; g(0) = −4. Tableau : 5 ; 0 ; −3 ; −4 ; −3 ; 0 ; 5. Antécédents de 5 : −3 et 3 ; de 0 : −2 et 2 ; de −4 : 0. Antécédents de 12 (x² = 16) : −4 et 4. Antécédents de −5 : aucun (x² = −1). Antécédents de 1 (x² = 5) : environ −2,2 et 2,2." },
 
   { n:10, id:"e3s-3", branche:"sablier3", titre:"Le même résultat", court:"Même résultat",
     pos:[295,185], requires:["e3s-1"], support:"cahier", visuel:DEUX_PROGRAMMES,
@@ -1422,7 +1451,7 @@ const DEFIS3 = [
       { titre:"La citerne", saisieExpr:true,
         questions:[ { label:"1) Volume restant après 10 jours :", reponses:["380"], unite:"L" }, { label:"2) Volume restant après \\(x\\) jours, en fonction de \\(x\\) :", expr:"500-12x", reduite:true } ] },
       { titre:"L'alarme", texte:"Une alarme sonne dès qu'il reste moins de 140 L, c'est-à-dire quand \\(500-12x<140\\). Écris ta réponse sous la forme x < … ou x > ….",
-        questions:[ { label:"1) Résous l'inéquation \\(500-12x<140\\) :", ineg:{ op:">", v:"30" } }, { label:"2) Au bout de combien de jours entiers l'alarme sonne-t-elle pour la première fois ?", reponses:["31"], unite:"jours" } ],
+        questions:[ { label:"1) Résous l'inéquation \\(500-12x<140\\) :", ineg:{ op:">", v:"30" } }, { label:"2) Quel est le plus petit nombre entier de jours \\(x\\) pour lequel il reste moins de 140 L ?", reponses:["31"], unite:"jours" } ],
         indice:"Commence par soustraire 500 aux deux membres. Attention : diviser par un nombre négatif change le sens de l'inégalité." },
       { titre:"Sur la droite graduée", texte:"1) Représente les solutions de l'inéquation \\(x>30\\) sur la droite graduée : choisis la borne, le côté des solutions, et dis si la borne en fait partie.",
         interactif:{ type:"droite", min:0, max:60, pas:5, op:">", v:30 } },
@@ -1518,7 +1547,7 @@ const DEFIS3 = [
     pos:[200,535], requires:["e3b-3","e3b-4"], boss:true, etoilesRequises:8, support:"cahier",
     etapes:[
       { titre:"Exercice 1 — Géométrie", texte:"Calculatrice autorisée. Le triangle ABC a pour côtés AB = 5 cm, AC = 12 cm et BC = 13 cm. E est le point de [AB] tel que AE = 2 cm, et F est le point de [AC] tel que les droites (EF) et (BC) sont parallèles.", visuel:FIGURE_ABC,
-        questions:[ { label:"1) Le triangle ABC est rectangle. En quel point ?", reponses:["A"] }, { label:"2) AF :", reponses:["4,8"], unite:"cm" }, { label:"3) EF :", reponses:["5,2"], unite:"cm" }, { label:"4) Aire du triangle AEF :", reponses:["4,8"], unite:"cm²" } ] },
+        questions:[ { label:"1) Le triangle ABC est rectangle. En quel sommet ?", reponses:["A"] }, { label:"2) AF :", reponses:["4,8"], unite:"cm" }, { label:"3) EF :", reponses:["5,2"], unite:"cm" }, { label:"4) Aire du triangle AEF :", reponses:["4,8"], unite:"cm²" } ] },
       { titre:"Exercice 2 — Fonctions", texte:"On considère la fonction \\(h : x\\mapsto -3x+15\\). Pour l'inéquation, écris la réponse sous la forme x > …, x < …, x >= … ou x <= ….",
         questions:[ { label:"1) Image de −2 par \\(h\\) :", reponses:["21"] }, { label:"2) Antécédent de 0 par \\(h\\) :", reponses:["5"] }, { label:"3) Résous l'inéquation \\(h(x)\\leqslant 6\\) :", ineg:{ op:">=", v:"3" } } ] },
       { titre:"Exercice 3 — Statistiques", texte:"Voici le prix (en €) d'un même jeu vidéo dans sept magasins :", visuel:CARTES([54,49,60,45,58,48,50]," €"),
@@ -1535,7 +1564,7 @@ const DEFIS3 = [
       { titre:"À l'œil", texte:"Un menuisier assemble deux planches de 6 dm et de 8 dm. Avec le curseur, il règle la longueur de la troisième planche, qui relie leurs extrémités.", interactif:{ type:"equerre" },
         questions:[ { label:"1) Pour quelle longueur de la troisième planche l'angle entre les deux premières est-il droit ?", reponses:["10"], unite:"dm" } ] },
       { titre:"Le triangle ABC", texte:"Le triangle ABC a pour côtés AB = 9 cm, AC = 12 cm et BC = 15 cm.",
-        questions:[ { label:"1) \\(BC^2\\) :", reponses:["225"] }, { label:"2) \\(AB^2+AC^2\\) :", reponses:["225"] }, { label:"3) Le triangle ABC est rectangle. En quel point ?", reponses:["A"] } ],
+        questions:[ { label:"1) \\(BC^2\\) :", reponses:["225"] }, { label:"2) \\(AB^2+AC^2\\) :", reponses:["225"] }, { label:"3) Le triangle ABC est rectangle. En quel sommet ?", reponses:["A"] } ],
         indice:"Dans un triangle rectangle, l'angle droit est en face du plus grand côté." },
       { titre:"Le triangle DEF", texte:"Le triangle DEF a pour côtés DE = 7 cm, DF = 9 cm et EF = 11 cm.",
         questions:[ { label:"1) \\(EF^2\\) :", reponses:["121"] }, { label:"2) \\(DE^2+DF^2\\) :", reponses:["130"] } ] },
@@ -1625,10 +1654,11 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
       <h1>La carte du ciel</h1>
       <p>Des constellations reliées entre elles et des défis qui se compliquent étape après étape. Chaque étoile gagnée fait évoluer ton personnage et ouvre les défis finals.</p>
       <div class="verre hero-carte">
+        <div class="reprise" id="reprise"><button class="btn vert" id="btnReprise"></button><button class="lien" id="btnOublier">Ce n'est pas moi</button><div class="ligne-ou">ou</div></div>
         <div class="choix-niveau"><button class="btn" id="btnNouveau" data-niveau="4e">✦ Je commence<b>en 4e</b></button><button class="btn" id="btnNouveau3" data-niveau="3e">✦ Je commence<b>en 3e</b></button></div>
         <div class="ligne-ou">ou</div>
-        <div class="saisie"><input type="text" id="inCode" placeholder="Mon code : PSEUDO-…" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn fantome" id="btnCode">Reprendre</button></div>
-        <div class="msg" id="msgCode"></div>
+        <div class="saisie"><input type="text" id="inCode" aria-label="Mon code de sauvegarde" placeholder="Mon code : PSEUDO-…" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn fantome" id="btnCode">Reprendre</button></div>
+        <div class="msg" id="msgCode" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -1639,8 +1669,8 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
       <div class="niv-choisi" id="nivChoisi"></div>
       <h2>Ton nom d'explorateur</h2>
       <p>Choisis un pseudo de 2 à 10 lettres ou chiffres. Il fera partie de ton code de sauvegarde.</p>
-      <div class="saisie"><input type="text" id="inPseudo" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PSEUDO"><button class="btn" id="btnPseudo">Valider</button></div>
-      <div class="msg" id="msgPseudo"></div>
+      <div class="saisie"><input type="text" id="inPseudo" aria-label="Ton pseudo, de 2 à 10 lettres ou chiffres" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PSEUDO"><button class="btn" id="btnPseudo">Valider</button></div>
+      <div class="msg" id="msgPseudo" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1662,7 +1692,7 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
   </section>
 
   <section class="ecran" id="eMenu">
-    <div class="intro-menu"><h2 id="titreCiel">La carte du ciel</h2><div class="salut"><canvas class="pix vivant" id="salutAvatar" title="Mon personnage"></canvas><p id="phraseMenu"></p></div></div>
+    <div class="intro-menu"><h2 id="titreCiel">La carte du ciel</h2><div class="salut"><canvas class="pix vivant" id="salutAvatar" title="Mon personnage" role="button" tabindex="0" aria-label="Mon personnage : ouvrir le vestiaire"></canvas><p id="phraseMenu"></p></div></div>
     <div class="saisons" id="saisons"></div>
     <div id="cielSaison"><div class="verre grand-ciel"><svg id="svgCiel" viewBox="0 0 1200 620"></svg></div>
     <div class="constellations" id="listeCst"></div></div>
@@ -1786,6 +1816,7 @@ function lireCode(saisie){
   AVATAR.forEach(c=>{ if(c.items.length>(1<<f.bits)) console.error("⚠️ Trop d'objets dans la catégorie", c.cle); });
 })();
 const codeCoupable = c => c.replace(/-(?=[^-]{3,})/g,"-<wbr>");   // passage à la ligne possible entre deux groupes (jamais avant un petit groupe final)
+const CLE_DERNIER="pm-ciel-dernier";   // dernier code utilisé sur cet appareil (le code recopié dans le cahier reste la référence)
 function majEntete(){
   const c=fabriquerCode();
   $("codeAff").innerHTML=codeCoupable(c); $("pillEtoiles").textContent=`★ ${totalEtoiles()} / ${vrais().length*3}`;
@@ -1793,6 +1824,7 @@ function majEntete(){
   dessinerAvatar($("miniAvatar"), etat.avatar, { echelle:1 });
   $("pills").classList.toggle("on", etat.connecte);
   try{ sessionStorage.setItem("pm-ciel3", c); }catch(e){}
+  try{ localStorage.setItem(CLE_DERNIER, c); }catch(e){}   // pour le bouton « Reprendre » de l'accueil, sur cet appareil
   return c;
 }
 
@@ -1802,14 +1834,29 @@ function maths(el){ if(window.renderMathInElement) renderMathInElement(el,{delim
 function texteSecours(racine){
   const EXP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻"};
   const conv=t=>t.replace(/\\dfrac\{([^{}]*)\}\{([^{}]*)\}/g,"$1/$2").replace(/\\sqrt\{([^{}]*)\}/g,"√($1)").replace(/\\times\s*/g," × ").replace(/\\left|\\right/g,"").replace(/\\div\s*/g," ÷ ").replace(/\\geqslant\s*/g," ≥ ").replace(/\\leqslant\s*/g," ≤ ").replace(/\\mapsto\s*/g," ↦ ")
-    .replace(/\{,\}/g,",").replace(/\^\{?(-?\d+)\}?/g,(m,e)=>[...e].map(c=>EXP[c]).join("")).replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+    .replace(/\{,\}/g,",").replace(/\\,/g,"\u202F").replace(/\^\{?(-?\d+)\}?/g,(m,e)=>[...e].map(c=>EXP[c]).join("")).replace(/[{}]/g,"").replace(/\s+/g," ").trim();
   const w=document.createTreeWalker(racine, NodeFilter.SHOW_TEXT), liste=[];
   for(let n=w.nextNode(); n; n=w.nextNode()) if(n.data.includes("\\(")) liste.push(n);
   liste.forEach(n=>{ n.data=n.data.replace(/\\\((.*?)\\\)/g,(m,t)=>conv(t)); });
 }
+/* Écritures courantes de l'unité affichée après la case (en minuscules, sans espace). On ne retire en fin de saisie
+   que celles de CETTE unité : « 24 cm2 » vaut « 24 » si l'unité est cm², mais « 24 m » ou « 24 cm » restent refusés. */
+const ALIAS_UNITES={
+  "cm":["centimètres","centimetres","centimètre","centimetre"], "dm":["décimètres","decimetres","décimètre","decimetre"],
+  "m":["mètres","metres","mètre","metre"], "km":["kilomètres","kilometres","kilomètre","kilometre"],
+  "cm²":["cm2","cm^2","cmcarrés","cmcarres","cmcarré","cmcarre","centimètrescarrés","centimetrescarres","centimètrecarré","centimetrecarre"],
+  "m²":["m2","m^2","mcarrés","mcarres","mcarré","mcarre","mètrescarrés","metrescarres","mètrecarré","metrecarre"],
+  "degrés":["degres","degré","degre","deg","°"], "°c":["degréscelsius","degrescelsius","degrécelsius","degrecelsius","degrés","degres","degré","degre","°"],
+  "€":["euros","euro","eur"], "%":["pourcents","pourcent"], "min":["minutes","minute","mn"], "l":["litres","litre"], "g":["grammes","gramme","gr"],
+  "km/h":["kmh","km/heure","kmparheure","kilomètresparheure","kilometresparheure","kilomètres/heure","kilometres/heure"],
+  "go":["gigaoctets","gigaoctet","gigas","giga"], "jours":["jour","j"], "sacs":["sac"], "tours":["tour"], "élèves":["eleves","élève","eleve"]
+};
 function norm(s, unite){
   let r=String(s).trim().toLowerCase().replace(/\s+/g,"").replace(/[−–—]/g,"-").replace(/\./g,",").replace(/^\+/,"");
-  if(unite){ const u=unite.toLowerCase().replace(/\s+/g,""); if(u && r.endsWith(u)) r=r.slice(0,-u.length); }
+  if(unite){ const u=unite.toLowerCase().replace(/\s+/g,"");
+    if(u==="€") r=r.replace(/^(\d+)€(\d\d)$/,"$1,$2");   // 7€50
+    const fin=[u, ...(ALIAS_UNITES[u]||[])].filter(a=>a && r.replace(/,$/,"").endsWith(a)).sort((a,b)=>b.length-a.length)[0];
+    if(fin) r=r.replace(/,$/,"").slice(0,-fin.length); }
   r=r.replace(/^(-?),/,"$10,");
   if(/^-?\d+,\d*$/.test(r)) r=r.replace(/0+$/,"").replace(/,$/,"");
   if(r==="-0") r="0";
@@ -1823,9 +1870,17 @@ function montrer(id){
   if(id!=="eDefi") stopChrono();
 }
 function stopChrono(){ clearInterval(etat.chronoTimer); etat.chronoTimer=null; }
+/* Élément cliquable aussi au clavier (Entrée, Espace) et annoncé comme un bouton. Sans action : annoncé, mais inactif. */
+function bouton(e, nom, action){
+  e.setAttribute("role","button"); e.setAttribute("tabindex","0"); e.setAttribute("aria-label",nom);
+  if(!action){ e.setAttribute("aria-disabled","true"); return; }
+  e.addEventListener("click",action);
+  e.addEventListener("keydown",ev=>{ if(ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); action(); } });
+}
+function texteNu(html){ const d=document.createElement("div"); d.innerHTML=html; texteSecours(d); return d.textContent.replace(/\s+/g," ").trim(); }   // énoncé sans balises ni LaTeX
 function el(tag, attrs={}, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
 function couleur(b){ document.documentElement.style.setProperty("--c", b ? branche(b).couleur : "#FFD66B"); }
-function bandeau(txt){ const b=document.createElement("div"); b.className="bandeau"; b.textContent=txt; document.body.appendChild(b); setTimeout(()=>b.remove(),2700); }
+function bandeau(txt){ const b=document.createElement("div"); b.className="bandeau"; b.setAttribute("role","status"); b.textContent=txt; document.body.appendChild(b); setTimeout(()=>b.remove(),2700); }
 function etincelles(x, y, coul){
   for(let i=0;i<30;i++){ const s=document.createElement("span"); s.className="etincelle"; const a=Math.random()*6.28, r=70+Math.random()*160;
     s.style.left=x+"px"; s.style.top=y+"px"; s.style.setProperty("--dx",Math.cos(a)*r+"px"); s.style.setProperty("--dy",Math.sin(a)*r+"px");
@@ -1833,7 +1888,8 @@ function etincelles(x, y, coul){
 }
 
 /* ================= EXPRESSIONS LITTÉRALES ================= */
-function preparer(s){ return String(s).replace(/\)\s*[x×X]\s*\(/g,")*(").replace(/\s+/g,"").replace(/[−–—]/g,"-").replace(/[×·*]/g,"*").replace(/²/g,"^2").replace(/³/g,"^3").replace(/,/g,".").replace(/X/g,"x").replace(/÷/g,"/").replace(/x(\d)/g,"x^$1"); }
+function preparer(s){ return String(s).replace(/\)\s*[x×X]\s*\(/g,")*(").replace(/\s+/g,"").replace(/[−–—]/g,"-").replace(/[×·*]/g,"*").replace(/²/g,"^2").replace(/³/g,"^3").replace(/,/g,".").replace(/X/g,"x").replace(/÷/g,"/"); }
+const sansPrefixe=s=>String(s).replace(/^\s*[a-wyzA-WYZ]\s*(\(\s*[a-zA-Z]\s*\))?\s*(²|\^\s*2)?\s*=\s*/,"");   // « f(x)= », « A= », « d²= » devant une expression
 function compiler(src){
   const s=preparer(src); if(!s) return null;
   const t=[]; let i=0;
@@ -1861,40 +1917,67 @@ function equivalentes(a, b){
   return true;
 }
 function estReduite(src){
-  let s=preparer(src);
-  if(/[()\/]/.test(s)) return false;
+  let s=preparer(src).replace(/\((\d+\/\d+)\)x/g,"$1x");   // (1/2)x
+  if(/[()]/.test(s)) return false;
   s=s.replace(/(\d)\*x/g,"$1x");
   if(s.includes("*")) return false;
   const termes=s.replace(/^\+/,"").replace(/-/g,"+-").split("+").filter(t=>t!=="");
   const degres=new Set();
   for(const t of termes){
-    const m=t.match(/^-?(\d+(\.\d+)?)?(x(\^(\d+))?)?$/);
-    if(!m || t==="-" || (!m[1] && !m[3])) return false;
+    // coefficient entier, décimal ou fraction irréductible : 3x, 0.5x, x/2, 3x/2, 1/2x
+    const m=t.match(/^-?(\d+(?:\.\d+)?|\.\d+)?(?:\/(\d+))?(x(?:\^(\d+))?)?(?:\/(\d+))?$/);
+    if(!m || (!m[1] && !m[3]) || (m[2] && (!m[1] || m[5]))) return false;
     if(m[1] && Number(m[1])===0) return false;
-    const d = m[3] ? (m[5] ? Number(m[5]) : 1) : 0;
+    const den=m[2]||m[5], num=m[1]?Number(m[1]):1;
+    if(den && !(Number.isInteger(num) && +den>1 && pgcd(num,+den)===1)) return false;
+    const d = m[3] ? (m[4] ? Number(m[4]) : 1) : 0;
     if(degres.has(d)) return false; degres.add(d);
   }
   return true;
 }
+/* Vrai produit : (…)(…), k(…), x(…), (…)². Ni x(x+5)+6, ni (x²+5x+6), ni 1(x²+5x+6). */
+function estProduit(src){
+  let s=preparer(src).replace(/^[-+]/,""), groupes=[];
+  const niveau0=t=>{ let p=0, r=""; groupes=[]; for(const c of t){ if(c==="(" && p++===0){ groupes.push(""); r+="G"; continue; } if(c===")" && --p===0) continue; if(p>0) groupes[groupes.length-1]+=c; else r+=c; } return r; };
+  let h=niveau0(s);
+  while(h==="G"){ s=groupes[0].replace(/^[-+]/,""); h=niveau0(s); }   // des parenthèses autour de tout ne font pas un produit
+  if(/[-+\/]/.test(h)) return false;   // somme, différence ou quotient au niveau des facteurs
+  let n=0, g=0;
+  for(const f of h.match(/G(\^\d+)?|x(\^\d+)?|[\d.]+/g)||[]){
+    const e=f.includes("^") ? +f.split("^")[1] : 1;
+    if(f[0]==="G") n += groupes[g++].includes("x") ? e : 0; else if(f[0]==="x") n+=e; else if(Number(f)!==1) n++;
+  }
+  return n>=2;
+}
 function controler(q, valeur){
   if(q.expr){
+    valeur=sansPrefixe(valeur);
+    if(/x\d/.test(preparer(valeur))) return { ok:false, info:"Pour x², tape x^2 ou x². Pour « x fois 2 », écris 2x." };   // x2 : ni x², ni 2x
     if(!compiler(valeur)) return { ok:false, info:"Écriture non reconnue : écris par exemple 3x^2+5x-1." };
     if(!equivalentes(valeur, q.expr)){ const p=(q.pieges||[]).find(p=>equivalentes(valeur,p.expr)); return { ok:false, info:p?p.msg:undefined }; }
     if(q.reduite && !estReduite(valeur)) return { ok:false, info:"C'est égal, mais pas encore réduit (ou pas encore développé)." };
-    if(q.produit && !/\(/.test(valeur)) return { ok:false, info:"C'est égal, mais on attend un produit de la forme (…)(…)." };
+    if(q.produit && !estProduit(valeur)) return { ok:false, info:"C'est égal, mais on attend un produit de la forme (…)(…)." };
     return { ok:true };
   }
   if(q.ensemble) return controlerEnsemble(q, valeur);
   if(q.ineg) return controlerIneg(q, valeur);
-  const v=norm(valeur,q.unite).replace(/^(la)?formule/,"").replace(/^[a-z]=/,"");
-  if(v!=="" && q.reponses.some(a=>norm(a,q.unite)===v)) return { ok:true };
-  // Problèmes : une écriture égale est acceptée (3/12 pour 1/4, 0,25…). Les contre-la-montre gardent l'écriture exigée.
-  if(v!=="" && !(etat.d && etat.d.generer)){
-    const x=rationnel(v);
-    if(x!==null && q.reponses.some(a=>{ const y=rationnel(norm(a,q.unite)); return y!==null && Math.abs(x-y)<1e-9; })){
-      if(q.irreductible && !irreductible(v)) return { ok:false, info:"C'est la bonne valeur, mais la fraction n'est pas encore irréductible." };
-      return { ok:true };
+  let v=norm(valeur,q.unite).replace(/^(la)?formule/,"").replace(/^[a-z]=/,"").replace(/^(-?)(\d+)\/-(\d+)$/,(m,s,a,b)=>(s?"":"-")+a+"/"+b);   // 3/-4 → -3/4
+  if(q.reponses.every(a=>/^[A-Za-z]$/.test(a))) v=v.replace(/,$/,"").replace(/^(c'est)?(en|au|le)?(point|sommet)?(?=[a-z]$)/,"");   // « en A », « au point A », « le sommet A »
+  const att=q.reponses.map(a=>norm(a,q.unite));
+  if(v!=="" && att.includes(v)) return { ok:true };
+  // Une écriture égale est acceptée (3/12 pour 1/4, 0,25, 1,50 pour 1,5…), sauf quand une fraction irréductible est exigée :
+  // question marquée « irreductible », ou contre-la-montre (consigne : « un entier ou une fraction irréductible »).
+  const x=rationnel(v), egales=x===null ? [] : att.filter(a=>{ const y=rationnel(a); return y!==null && Math.abs(x-y)<1e-9; });
+  if(egales.length){
+    const chrono=!!(etat.d && etat.d.generer), PASIRR="C'est la bonne valeur, mais la fraction n'est pas encore irréductible.";
+    if((q.irreductible || chrono) && egales.every(a=>a.includes("/")))
+      return { ok:false, info: v.includes("/") ? PASIRR : "C'est la bonne valeur : écris-la sous forme de fraction irréductible." };
+    if(chrono){   // réponse entière ou décimale : 1,50 ou 3/2 pour 1,5, mais ni 6/4, ni 6/3 pour 2, ni 150 %
+      if(v.endsWith("%")) return { ok:false };
+      if(v.includes("/")) return Number.isInteger(x) ? { ok:false, info:"C'est la bonne valeur : écris-la sous forme d'un nombre entier." } : irreductible(v) ? { ok:true } : { ok:false, info:PASIRR };
     }
+    if(q.irreductible && !irreductible(v)) return { ok:false, info:PASIRR };
+    return { ok:true };
   }
   return { ok:false };
 }
@@ -2201,7 +2284,7 @@ function afficherMenu(){
     requestAnimationFrame(()=>requestAnimationFrame(()=>{ bt.querySelector(".jauge div").style.width=(e/(n*3)*100)+"%"; }));
   }
   const t=totalEtoiles();
-  dessinerAvatar($("salutAvatar"), etat.avatar, { echelle:3 }); $("salutAvatar").onclick=()=>ouvrirVestiaire();
+  dessinerAvatar($("salutAvatar"), etat.avatar, { echelle:3 }); $("salutAvatar").onclick=()=>ouvrirVestiaire(); $("salutAvatar").onkeydown=ev=>{ if(ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); ouvrirVestiaire(); } };
   $("phraseMenu").innerHTML = t===0 ? (etat.niveau==="3e" ? "L'Éclair, le Sablier et le Compas commencent par une seule étoile à allumer. La Couronne, celle du brevet, s'allume grâce aux ponts venus des autres constellations." : "Chaque constellation commence par une seule étoile à allumer. Les traits colorés relient les constellations entre elles.") : `<b style="color:var(--or)">${etat.pseudo}</b>, ${rang(t).toLowerCase()} : ${t} étoile${t>1?"s":""} allumée${t>1?"s":""}. Continue !`;
   montrer("eMenu");
 }
@@ -2257,7 +2340,10 @@ function dessinerConstellation(svg, b, grand){
       else if(st==="dispo"){ sous=d.chrono?"⏱ contre-la-montre":`${d.etapes.length} étapes`; sc=coul; }
       else if(d.tous){ const reste=d.requires.filter(r=>!fait(r)).length; sous = reste<d.requires.length ? `Encore ${reste} étoile${reste>1?"s":""} à allumer` : `${d.requires.length} étoiles à allumer avant`; sc="rgba(255,255,255,.4)"; }
       if(sous){ const e=el("text",{"text-anchor":"middle",y:y0+(K-1)*8+17*K,"font-size":12*K,"font-weight":700,stroke:"#140F33","stroke-width":3,"stroke-linejoin":"round","paint-order":"stroke",fill:sc,"letter-spacing":st==="fait"?2:0},gi); e.textContent=sous; }
-      if(st!=="verrou") g.addEventListener("click",()=>ouvrirDefi(d.id));
+      el("circle",{class:"anneau",r:(st==="verrou"&&!d.boss?17:36)*R},g);
+      const n=etat.etoiles[d.id], nom=st==="verrou" && !d.boss ? "Étoile cachée" : d.titre;
+      bouton(g, st==="fait" ? `${nom} : allumée, ${n} étoile${n>1?"s":""} sur 3` : st==="dispo" ? `${nom} : à relever, ${d.chrono?"chronométré":sous}` : `${nom} : verrouillée${sous?", "+sous.replace("★ ",""):""}`,
+        st==="verrou" ? null : ()=>ouvrirDefi(d.id));
     }
   });
   if(grand){
@@ -2291,7 +2377,7 @@ function dessinerConstellation(svg, b, grand){
       const t1=el("text",{x:lx,y:ly1,"text-anchor":anc,"font-size":9.5*K,"letter-spacing":1.2,"font-weight":700,stroke:"#140F33","stroke-width":3.5,"stroke-linejoin":"round","paint-order":"stroke",fill:ba.couleur},g); t1.textContent=txt1;
       const t2=el("text",{x:lx,y:ly2,"text-anchor":anc,"font-size":11*K,"font-weight":700,stroke:"#140F33","stroke-width":3.5,"stroke-linejoin":"round","paint-order":"stroke",fill:"#EEF0FF"},g);
       noms.forEach((n,i)=>{ const ts=el("tspan",{fill:n.ok?"#EEF0FF":"rgba(238,240,255,.5)"},t2); ts.textContent=(i?" · ":"")+n.t; });
-      g.addEventListener("click",()=>{ etat.branche=autre.branche; afficherArbre(); });
+      bouton(g, `Pont ${entrant?"depuis":"vers"} la constellation ${ba.cst} : ${txt2}`, ()=>{ etat.branche=autre.branche; afficherArbre(); });
     }
   }
 }
@@ -2346,7 +2432,7 @@ function afficherEtapes(nouvelle){
   if(qs.length){
     h+=`<div class="questions ${e.grille?"grille":""}">`+qs.map((q,i)=> q.info
       ? `<div class="q" style="background:none;padding:2px 14px"><span class="enonce">${q.label}</span></div>`
-      : `<div class="q" id="q${i}"><span class="enonce">${q.label}</span><span style="white-space:nowrap"><input type="text" id="r${i}" class="${q.expr||q.ineg||q.ensemble?"large":""}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"> ${q.unite?`<span class="unite">${q.unite}</span>`:""}</span></div>`).join("")+`</div>`;
+      : `<div class="q" id="q${i}"><span class="enonce">${q.label}</span><span style="white-space:nowrap"><input type="text" id="r${i}" aria-label="${texteNu(q.label).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}${q.unite?" (en "+q.unite+")":""}" class="${q.expr||q.ineg||q.ensemble?"large":""}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"> ${q.unite?`<span class="unite">${q.unite}</span>`:""}</span></div>`).join("")+`</div>`;
     if(e.saisieExpr) h+=`<div class="aide-saisie">Pour écrire \\(x^2\\), tape <b>x^2</b> (ou x²). Pour multiplier, tape <b>*</b> ou rien du tout : 3*x et 3x, c'est pareil. Exemple : 3x^2+5x-1</div>`;
   }
   if(e.prof){
@@ -2359,7 +2445,7 @@ function afficherEtapes(nouvelle){
   } else if(e.indice){
     h+=`<div class="actions"><button class="btn fantome petit" id="btnIndice" style="display:none">💡 Indice (−1 ★)</button></div>`;
   }
-  h+=`<div class="indice" id="zoneIndice"></div><div class="msg" id="msgEtape"></div>`;
+  h+=`<div class="indice" id="zoneIndice"></div><div class="msg" id="msgEtape" aria-live="polite"></div>`;
   div.innerHTML=h; z.appendChild(div); maths(div);
   if(e.interactif){
     const zi=$("interactif"), ty=e.interactif.type;
@@ -2387,7 +2473,8 @@ function valider(){
     const r=controler(q, $("r"+i).value), box=$("q"+i);
     box.classList.remove("juste","faux"); void box.offsetWidth; box.classList.add(r.ok?"juste":"faux");
     const old=box.querySelector(".retour"); if(old) old.remove();
-    if(r.info){ const s=document.createElement("div"); s.className="retour"; s.textContent=r.info; box.appendChild(s); }
+    $("r"+i).removeAttribute("aria-describedby");
+    if(r.info){ const s=document.createElement("div"); s.className="retour"; s.id="retour"+i; s.textContent=r.info; box.appendChild(s); $("r"+i).setAttribute("aria-describedby",s.id); }
     if(!r.ok){ ok=false; nbFaux++; }
   });
   if(v && !v.ok) ok=false;
@@ -2795,10 +2882,11 @@ function monterCoffre(zone){
 /* ================= COMPOSANTS DE 3e ================= */
 const nbTexte=v=>dec(Math.round(v*100)/100).replace("-","−");
 let _idRep=0;
-/* Tableau de valeurs + repère. Modes : "tableau" (compléter), "points" (placer), "voir" (courbe tracée), "ligne" (droite horizontale mobile) */
+/* Tableau de valeurs + repère. Modes : "tableau" (compléter), "points" (placer), "voir" (courbe tracée), "ligne" (droite horizontale mobile).
+   L'étape peut donner sa propre fenêtre : rep:{ xmin, xmax, ymin, ymax, uy } (uy = pixels par unité en ordonnée, 22 par défaut). */
 function monterFonction(zone, def){
-  const C=etat.d.fonction, f=C.f, xs=C.xs, R=C.rep, pre=new Set(C.pre||[]), mode=def.mode, avecRep=mode!=="tableau";
-  const W=340, ml=30, mr=12, mt=12, mb=24, uy=22, H=mt+mb+uy*(R.ymax-R.ymin), ux=(W-ml-mr)/(R.xmax-R.xmin);
+  const C=etat.d.fonction, f=C.f, xs=C.xs, R=def.rep||C.rep, pre=new Set(C.pre||[]), mode=def.mode, avecRep=mode!=="tableau";   // def.rep : fenêtre propre à l'étape
+  const W=340, ml=30, mr=12, mt=12, mb=24, uy=R.uy||22, H=mt+mb+uy*(R.ymax-R.ymin), ux=(W-ml-mr)/(R.xmax-R.xmin);
   const X=x=>ml+(x-R.xmin)*ux, Y=y=>mt+(R.ymax-y)*uy, idc="clipRep"+(++_idRep);
   // écran étroit : le tableau est coupé en deux morceaux l'un sous l'autre
   const parLigne = zone.getBoundingClientRect().width < 460 ? Math.ceil(xs.length/2) : xs.length, morceaux=[];
@@ -3351,6 +3439,17 @@ $("btnSortieDem").onclick=()=>{ fermerLiseuse(); if(dem.mode==="prof"){ listePro
 $("btnSortieProf").addEventListener("click",()=>memoEcran(null));
 $("btnSortieProf").onclick=()=>{ const e=etat.avantProf; if(!etat.connecte) montrer("eAccueil"); else if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
 try{ const c=sessionStorage.getItem("pm-ciel3"); if(c){ const sv=lireCode(c); if(sv) connecter(sv); } }catch(e){}
+/* Onglet fermé puis rouvert : l'accueil propose de reprendre avec le dernier code utilisé sur cet appareil */
+(function proposerReprise(){
+  if(etat.connecte) return;
+  let c=null, sv=null; try{ c=localStorage.getItem(CLE_DERNIER); sv=c && lireCode(c); }catch(e){}
+  if(!sv) return;
+  const n=Object.values(sv.etoiles).reduce((a,b)=>a+b,0);
+  $("btnReprise").textContent=`▶\u00A0Reprendre\u00A0: ${sv.pseudo}\u00A0(${sv.niveau}) —\u00A0★\u00A0${n}`;   // insécables : la ligne ne se coupe qu'après « : » ou avant « — »
+  $("btnReprise").onclick=()=>connecter(lireCode(c));
+  $("btnOublier").onclick=()=>{ try{ localStorage.removeItem(CLE_DERNIER); }catch(e){} $("reprise").classList.remove("on"); };
+  $("reprise").classList.add("on");
+})();
 // après une actualisation, le prof retrouve l'écran où il était (tant que l'onglet reste ouvert)
 try{ const ec=sessionStorage.getItem("pm-ecran"); if(profDeverrouille() && ec){ etat.avantProf=etat.connecte?"eMenu":"eAccueil"; if(ec==="dem-prof" && demandesActives()) ouvrirDemandes("prof"); else { ouvrirProf(); } } }catch(e){}
 
@@ -3361,7 +3460,8 @@ function ajusterScratchs(){
     sc.style.zoom=""; sc.style.maxWidth="none";
     const p=sc.parentElement, cs=getComputedStyle(p);
     const dispo=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight), w=Math.max(sc.offsetWidth, sc.scrollWidth+parseFloat(getComputedStyle(sc).paddingRight));
-    if(dispo>0 && w>dispo+1) sc.style.zoom=Math.max(.55,(dispo-2)/w).toFixed(3); else sc.style.maxWidth="";
+    sc.style.removeProperty("--iz");
+    if(dispo>0 && w>dispo+1){ const z=Math.max(.55,(dispo-2)/w); sc.style.zoom=z.toFixed(3); sc.style.setProperty("--iz",Math.min(1.3,1/z).toFixed(3)); } else sc.style.maxWidth="";
   });
 }
 /* les textes des figures restent lisibles quand la figure est réduite (téléphone) */
