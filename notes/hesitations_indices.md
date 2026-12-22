@@ -22,8 +22,6 @@
 - 4eme_ch8_exercice3 (ex. 1) — quotients écrits petit triangle en haut, la leçon met le grand en haut (calcul juste). Options : inverser / laisser.
 - 4eme_ch13_exercice2 à 4 — ordre des étapes inverse de la leçon (nombres puis x) ; développement absent de la leçon ch13. Options : réordonner / laisser.
 - 4eme_ch9_exercice2 (ex. 6 q4) — « la moitié gagne moins de 1 650 € » (un salarié gagne exactement 1 650 €). Option : « au plus 1 650 € ».
-- 4eme_ch10_exercice2 — doublon exact de l'exercice 1, absent du menu (data.js). Options : supprimer / garder.
-- 4eme_ch7_exercice4 — fiche complète mais absente du menu ; titre et meta disent « 5ème ». Options : l'ajouter au menu et passer en 4ème / laisser hors menu.
 - 4eme_ch6_exercice1 à 3 (et ch19, ch21) — étiquette « 5ème » dans des chapitres de 4e. Options : « 4ème » / « Rappel 5ème » / laisser.
 - 4eme_ch6_lecon2 — carte « Croix en T / Croix + » renommée « Hexagone allongé » pour coller au dessin (2 axes). Si tu voulais une croix, il faut la redessiner (une croix + à bras égaux a 4 axes).
 - 4eme_ch4_exercice2 (ex. 5a) — consigne « trouve seulement le SIGNE » mais la question demande la valeur. Options : « Quel est ce produit ? » / laisser.
@@ -37,9 +35,7 @@
 - 4eme_ch16 — « événement » (fiches) / « évènement » (leçon). Option : harmoniser (même question en 3e).
 
 ## 3e
-- 3eme_ch4_exercice1 (ex. 1 q2) — « compléter le tableau » sans tableau affiché ; reformulé en « construire un tableau ». Options : garder la reformulation / ajouter un tableau vide (Direct, Membre, Premium × 1, 2, 5, 10, 15 clips) / tableau partiellement rempli.
 - 3eme_ch5_lecon1 (méthode 4, réciproque de Thalès) — « alignés dans le même ordre » n'est pas écrit alors que fiches et indices l'exigent. Options : l'ajouter / laisser.
-- 3eme_ch4_exercice3 (ex. 3) et exercice4 (ex. 2) — « coefficient directeur », « pente » absents de la leçon ch4. Options : « le nombre devant x » / garder.
 - 3eme_ch2_exercice3 (ex. 4) — aucun préfixe ne correspond à 7 × 10⁴ g ; « pèse »/« Poids » pour une masse. Options : préciser la consigne et écrire « masse » / laisser.
 - 3eme_ch3, ch4, ch6 (leçons) — « Chapitre » sans numéro. Options : numéroter / laisser.
 - 3eme_ch3_exercice1 (ex. 2 q2a) — réponse 0 macaron restant. Options : garder (question piège) / changer le nombre de boîtes.
@@ -50,7 +46,6 @@
 - 3eme_ch17_exercice1 à 3 — copies exactes des fiches 5eme_ch8 (étiquette « 5ème / 6ème », aucun angle, pas de niveau 3e). Options : laisser / changer l'étiquette / écrire des fiches 3e (cône, pyramide, boule…).
 - 3eme_ch16_exercice2 (ex. 4) — boîte à moustaches hors programme de 3e, absente de la leçon (quartiles seulement « pour aller plus loin »). Options : garder en « pour aller plus loin » / ajouter à la leçon / retirer q3 et q4.
 - 3eme_ch15_exercice1 (ex. 2) — sous-titre « Probabilités conditionnelles » et notation P(Voiture | garçon), hors programme. Options : renommer (« Lecture d'un tableau ») et écrire en mots / garder.
-- 3eme_ch16_exercice4 (ex. 3) — « série donnée dans l'ordre croissant » rend la question 2 évidente. Options : retirer cette précision / garder.
 - « évènement » (leçon 3eme_ch15) / « événement » (fiche). Option : harmoniser.
 - 3eme_ch24 (leçon et fiches) — titrées « Chapitre 1 — Rappels de fractions ». Options : retitrer / garder.
 - 3eme_ch24_exercice1 (ex. 3) — bloc d'indices sans id et bouton doublé (invisible pour l'élève). Option : aligner sur les autres cartes.
@@ -61,7 +56,6 @@
 - 3eme_ch8_exercice4 — figure de correction collée au bord ; « glissement g » au lieu de « vecteur / flèche ». Options : décaler, harmoniser / laisser.
 - 3eme_ch12_exercice1 (ex. 2) — « lire 60° sur l'échelle intérieure (de droite à gauche) » dépend de la position du rapporteur. Options : reformuler / laisser.
 - 3eme_ch9_exercice3 — la lettre a désigne la fonction du peintre A et le coefficient directeur. Options : renommer la fonction (pA) / laisser.
-- 3eme_ch11_exercice4 — fiche absente du menu ; x = 2/3 donne un rectangle aplati ; produit nul et a² − b² non vus dans la leçon. Options : l'ajouter au menu en corrigeant / laisser hors menu.
 - 3eme_ch13_exercice1 — « milieu » pas dans la leçon ; dans le problème 8, le repère « ? » sur la figure donne la réponse ; problème 7 Q2 a deux réponses possibles. Options : corriger chacun / laisser.
 - 3eme_ch13_exercice3 — carte avec noms de villes (lecture de coordonnées géographiques). Latitude de Paris harmonisée à 49° N comme dans la leçon. Options : garder / simplifier la carte.
 - 3eme_ch13_exercice2 / lecon2 — la description du repère n'est pas la même dans la fiche et la leçon. Option : harmoniser sur la leçon.

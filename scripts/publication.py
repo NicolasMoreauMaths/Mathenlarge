@@ -34,10 +34,6 @@ NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
 # Fichiers précis (chemin depuis la racine du dépôt).
 FICHIERS_EXCLUS = {
     '.gitignore',
-    'archive_exercices.zip',            # archive de travail (12 Mo)
-    'margot.webp.jpg',                  # ancienne image, plus utilisée par aucune page
-    'Enquete_Mathematique (7).html',    # page d'essai : aucune page ne pointe dessus
-    'notex',                            # fichier de travail
     'polices/google/index.json',        # mémoire de scripts/polices_locales.py
 }
 
