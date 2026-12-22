@@ -28,8 +28,16 @@ DM.TITRE_COURT = 'DM n°2';
 DM.NIVEAU = '3ème';
 /* Vacances d'hiver 2027, zone C : du samedi 6 février au lundi 22 février.
    Date limite = fin de la première semaine de la rentrée. */
-DM.DEADLINE = '2027-02-26T20:00:00+01:00';
-DM.DEADLINE_TEXTE = 'vendredi 26 février 2027 à 20 h';
+DM.DEADLINE = '2027-02-26T20:00:00+01:00';   /* ← la SEULE ligne à changer pour déplacer la date limite */
+/* Le texte affiché (« vendredi 26 février 2027 à 20 h ») est fabriqué à partir de la ligne du dessus, à l'heure de Paris. */
+DM.DEADLINE_TEXTE = (function () {
+  var d = new Date(DM.DEADLINE);
+  try {
+    var jour = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).replace(/ 1 /, ' 1er ');
+    var hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Paris' }).split(':');
+    return jour + ' à ' + (+hm[0]) + ' h' + (+hm[1] ? ' ' + hm[1] : '');
+  } catch (e) { return d.toLocaleString(); }
+})();
 DM.PAGE_ELEVE = '3emedm2-eleve.html';
 DM.PAGE_PROF = 'https://mathenlarge.fr/3emedm2-prof.html';
 

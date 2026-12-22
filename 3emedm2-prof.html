@@ -91,6 +91,7 @@
   .indice{display:inline-flex;align-items:center;gap:.25rem;font-weight:800;font-size:.8rem}
   .indice i{width:10px;height:10px;border-radius:50%}
   .i3 i{background:var(--lvl-red)}.i2 i{background:var(--lvl-yellow)}.i3{color:var(--lvl-red)}.i2{color:var(--gold-fonce)}
+  .jumeaux{font-weight:900;margin-left:.1rem}
   .legende{display:flex;gap:.3rem 1rem;flex-wrap:wrap;font-size:.76rem;color:var(--muted);margin-top:.7rem;font-weight:600}
   .legende i{display:inline-block;width:.8rem;height:.8rem;border-radius:3px;margin-right:.3rem;vertical-align:-.1em}
 
@@ -177,6 +178,23 @@
   .repart{display:flex;gap:4px;align-items:flex-end;height:60px}
   .repart div{flex:1;border-radius:5px 5px 0 0;min-height:3px;position:relative}
   .repart div span{position:absolute;top:-1.25rem;left:0;right:0;text-align:center;font-size:.72rem;font-weight:800}
+
+  .paire{display:flex;gap:.8rem;align-items:center;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--border)}
+  .paire:last-of-type{border-bottom:0}
+  #compare{position:fixed;inset:0;z-index:250;background:rgba(15,23,42,.6);display:flex;align-items:flex-start;justify-content:center;padding:2.5vh 1rem;overflow-y:auto}
+  .cmp-boite{background:var(--bg);border-radius:16px;width:min(1180px,100%);box-shadow:0 20px 60px rgba(15,23,42,.4)}
+  .cmp-tete{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap;padding:1rem 1.2rem .6rem}
+  .cmp-tete .sep{flex:1}
+  .cmp-noms,.cmp-2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+  .cmp-noms{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;padding:.55rem 1.2rem;font-size:.95rem}
+  .cmp-noms .muet{color:rgba(255,255,255,.7)}
+  .cmp-noms .btn{padding:.1rem .6rem;font-size:.74rem;margin-left:.4rem;color:#1b2a4a}
+  .cmp-corps{padding:.4rem 1.2rem 0}
+  .cmp-q{padding:.8rem 0;border-bottom:1px solid var(--border)}
+  .cmp-q:last-child{border-bottom:0}
+  .cmp-lab{font-weight:700;margin-bottom:.5rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .cmp-2 .bloc{background:var(--card);border:1.5px solid var(--border)}
+  @media(max-width:700px){.cmp-noms,.cmp-2{grid-template-columns:1fr}.cmp-noms{position:static}}
 
   /* ── Données ── */
   .don-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:1rem}
@@ -377,6 +395,7 @@ function importer(objets) {
     }
     E.copies.push(c); bdMettre(c); ajout++; derniere = c;
   });
+  if (ajout) oublierRessemblances();
   if (ajout && navigator.storage && navigator.storage.persist && E.persiste !== true) navigator.storage.persist().then(function (p) { E.persiste = p; });
   return { ajout: ajout, deja: deja, rate: rate, derniere: derniere };
 }
@@ -416,6 +435,68 @@ function analyse(c) {
   return a;
 }
 function nomAff(c) { return c.n.toUpperCase() + (c.p ? ' ' + c.p : ''); }
+
+/* ══════════ 3 bis. COPIES QUI SE RESSEMBLENT ══════════
+   On compare les copies deux à deux (dernier envoi de chaque élève, toutes classes) :
+   - les rédactions d'au moins 8 mots, presque mot pour mot identiques ;
+   - les réponses fausses strictement identiques, quand cette erreur est rare dans les copies.
+   Une paire n'est signalée que si plusieurs éléments concordent. C'est un indice, pas une preuve. */
+var RESS = null;
+var Q_TEXTE = DM.QUESTIONS.filter(function (q) { return q.type === 'choix' || q.type === 'texte'; });
+var Q_AUTO = DM.QUESTIONS.filter(function (q) { return q.type !== 'choix' && q.type !== 'texte'; });
+function motsUtiles(q, val) { var t = DM.norm(DM.texteUtile(q, val)); return t ? t.split(' ') : []; }
+function trigrammes(m) { var s = {}; for (var i = 0; i + 2 < m.length; i++) s[m[i] + ' ' + m[i + 1] + ' ' + m[i + 2]] = 1; return s; }
+function proximite(a, b) {
+  var ka = Object.keys(a), nb = Object.keys(b).length, commun = 0;
+  ka.forEach(function (k) { if (b[k]) commun++; });
+  var union = ka.length + nb - commun;
+  return union ? commun / union : 0;
+}
+function ressemblances() {
+  if (RESS) return RESS;
+  var L = dernieres(), paires = [], par = {};
+  var prep = L.map(function (c) {
+    var a = analyse(c), t = {}, e = {};
+    Q_TEXTE.forEach(function (q) { var m = motsUtiles(q, c.r[q.id]); if (m.length >= 8) t[q.id] = { n: m.length, tri: trigrammes(m), txt: m.join(' ') }; });
+    Q_AUTO.forEach(function (q) { var x = a.q[q.id]; if (c.r[q.id] && (x.auto === 'ko' || x.auto === 'part')) e[q.id] = c.r[q.id]; });
+    par[c.id] = [];
+    return { c: c, t: t, e: e };
+  });
+  var freq = {}, rareMax = Math.max(2, Math.floor(L.length * 0.15));
+  prep.forEach(function (p) { Object.keys(p.e).forEach(function (k) { var cle = k + '§' + p.e[k]; freq[cle] = (freq[cle] || 0) + 1; }); });
+  for (var i = 0; i < prep.length; i++) for (var j = i + 1; j < prep.length; j++) {
+    var A = prep[i], B = prep[j], textes = [], erreurs = [], score = 0;
+    Q_TEXTE.forEach(function (q) {
+      var x = A.t[q.id], y = B.t[q.id]; if (!x || !y) return;
+      var s = x.txt === y.txt ? 1 : proximite(x.tri, y.tri);
+      if (s >= 0.7) { textes.push(q.id); score += Math.min(x.n, y.n) >= 15 ? 3 : 2; }
+    });
+    Q_AUTO.forEach(function (q) {
+      var k = q.id;
+      if (A.e[k] && A.e[k] === B.e[k] && freq[k + '§' + A.e[k]] <= rareMax) { erreurs.push(k); score++; }
+    });
+    if (score >= 4) { var p = { a: A.c, b: B.c, textes: textes, erreurs: erreurs, score: score }; paires.push(p); par[A.c.id].push(p); par[B.c.id].push(p); }
+  }
+  paires.sort(function (x, y) { return y.score - x.score; });
+  RESS = { paires: paires, par: par };
+  return RESS;
+}
+function resumePaire(p) {
+  var t = [];
+  if (p.textes.length) t.push(p.textes.length + ' rédaction' + (p.textes.length > 1 ? 's' : '') + ' presque identique' + (p.textes.length > 1 ? 's' : ''));
+  if (p.erreurs.length) t.push(p.erreurs.length + ' erreur' + (p.erreurs.length > 1 ? 's' : '') + ' identique' + (p.erreurs.length > 1 ? 's' : '') + ' peu courante' + (p.erreurs.length > 1 ? 's' : ''));
+  return t.join(' et ');
+}
+/* Tous les indices d'une copie : déroulement du travail + ressemblances avec d'autres copies. */
+function indices(c) {
+  var L = analyse(c).ind.slice();
+  (ressemblances().par[c.id] || []).forEach(function (p) {
+    var o = p.a === c ? p.b : p.a;
+    L.push({ n: 2, t: 'Ressemble à la copie de ' + nomAff(o) + ' (' + o.c + ') : ' + resumePaire(p) + '.', paire: p });
+  });
+  return L.sort(function (x, y) { return y.n - x.n; });
+}
+function oublierRessemblances() { RESS = null; }
 function dateCourte(iso) { var d = new Date(iso); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + ('0' + d.getHours()).slice(-2) + ' h ' + ('0' + d.getMinutes()).slice(-2); }
 function pct(t) { return t == null ? '—' : Math.round(t * 100) + ' %'; }
 /* Une ligne par élève : son dernier envoi. */
@@ -435,16 +516,19 @@ function visibles() {
     date: function (a, b) { return Date.parse(b.t) - Date.parse(a.t); },
     taux: function (a, b) { return (analyse(b).taux || 0) - (analyse(a).taux || 0); },
     statut: function (a, b) { return 'act'.indexOf(a.cor.statut) - 'act'.indexOf(b.cor.statut) || cmpNom(a, b); },
-    indices: function (a, b) { return analyse(b).indMax - analyse(a).indMax || cmpNom(a, b); },
+    indices: function (a, b) { return indMax(b) - indMax(a) || indices(b).length - indices(a).length || cmpNom(a, b); },
     temps: function (a, b) { return (b.tr.a || 0) - (a.tr.a || 0); }
   };
   return L.sort(tris[E.tri] || cmpNom);
 }
+function indMax(c) { return indices(c).reduce(function (m, i) { return Math.max(m, i.n); }, 0); }
 function barreNotes(nb) {
   var tot = nb.ok + nb.part + nb.ko + nb.nf + nb.lire || 1;
   return '<div class="barre-r" title="' + nb.ok + ' réussies · ' + nb.part + ' partielles · ' + nb.ko + ' fausses · ' + nb.nf + ' non faites · ' + nb.lire + ' à lire">' +
     ['ok', 'part', 'ko', 'lire', 'nf'].map(function (k) { return nb[k] ? '<i class="r-' + k + '" style="width:' + (100 * nb[k] / tot) + '%"></i>' : ''; }).join('') + '</div>';
 }
+
+function pairesVisibles(L) { return ressemblances().paires.filter(function (p) { return L.indexOf(p.a) >= 0 || L.indexOf(p.b) >= 0; }); }
 
 /* ══════════ 4. VUE « CLASSE » ══════════ */
 function vueClasse() {
@@ -460,16 +544,17 @@ function vueClasse() {
     '<div class="chiffre"><b>' + fini + ' / ' + tous.length + '</b><span>correction' + (fini > 1 ? 's terminées' : ' terminée') + '</span></div>' +
     '<div class="chiffre"><b>' + pct(moy) + '</b><span>réussite moyenne (questions déjà évaluées)</span></div>' +
     '<div class="chiffre"><b>' + retard + '</b><span>rendue' + (retard > 1 ? 's' : '') + ' en retard</span></div>' +
-    '<div class="chiffre"><b>' + forts + '</b><span>avec un indice fort d\'aide extérieure</span></div></div>';
+    '<div class="chiffre"><b>' + forts + '</b><span>avec un indice fort d\'aide extérieure</span></div>' +
+    '<div class="chiffre" data-vue="bilan" style="cursor:pointer" title="Voir le détail dans le bilan"><b>' + pairesVisibles(tous).length + '</b><span>paire' + (pairesVisibles(tous).length > 1 ? 's' : '') + ' de copies qui se ressemblent</span></div></div>';
   if (E.copies.length && (!E.sauvegarde || Date.now() - E.sauvegarde > 7 * 864e5))
     h += '<div class="carte petit" style="margin-bottom:.8rem;border-color:var(--gold)">💾 Les copies et vos corrections sont enregistrées dans ce navigateur, sur cet ordinateur. ' + (E.sauvegarde ? 'Dernière sauvegarde téléchargée le ' + dateCourte(new Date(E.sauvegarde).toISOString()) + '.' : 'Aucune sauvegarde n\'a encore été téléchargée.') + ' <button class="btn" data-a="sauvegarde">Télécharger une sauvegarde</button></div>';
   h += '<div class="outils"><input type="search" id="cherche" placeholder="Chercher un élève…" value="' + esc(E.cherche) + '" aria-label="Chercher un élève">' +
-    '<span class="sep"></span><button class="btn" data-a="fiches">🖨 Imprimer les fiches de retour</button><button class="btn" data-a="csv">⬇ Tableau (CSV)</button></div>';
+    '<span class="sep"></span><button class="btn" data-a="liens" title="Un tableau « élève + lien de retour » pour toutes les corrections terminées">🔗 Liens de retour</button><button class="btn" data-a="fiches">🖨 Imprimer les fiches de retour</button><button class="btn" data-a="csv">⬇ Tableau (CSV)</button></div>';
   var th = function (k, t) { return '<th data-tri="' + k + '"' + (E.tri === k ? ' class="tri"' : '') + '>' + t + '</th>'; };
   h += '<div class="liste-zone"><table class="liste"><thead><tr>' + th('nom', 'Élève') + th('date', 'Reçue') + th('taux', 'Réussite') + '<th>Détail des 43 réponses</th>' + th('temps', 'Temps') + th('indices', 'Indices') + '<th>Compétences</th>' + th('statut', 'Correction') + '</tr></thead><tbody>';
   L.forEach(function (c) {
-    var a = analyse(c), nv = versions(c).length;
-    var ind = a.indMax >= 2 ? '<span class="indice i' + a.indMax + '" title="' + esc(a.ind.filter(function (i) { return i.n >= 2; }).map(function (i) { return i.t; }).join('\n')) + '"><i></i>' + a.ind.filter(function (i) { return i.n >= 2; }).length + '</span>' : '<span class="muet">—</span>';
+    var a = analyse(c), nv = versions(c).length, marques = indices(c).filter(function (i) { return i.n >= 2; }), niv = indMax(c);
+    var ind = marques.length ? '<span class="indice i' + niv + '" title="' + esc(marques.map(function (i) { return i.t; }).join('\n')) + '"><i></i>' + marques.length + (marques.some(function (i) { return i.paire; }) ? ' <span class="jumeaux" aria-label="ressemble à une autre copie">⇄</span>' : '') + '</span>' : '<span class="muet">—</span>';
     h += '<tr data-h="' + c._h + '"><td class="nom">' + esc(nomAff(c)) + ' <small>' + esc(c.c) + '</small>' + (c.demo ? ' <span class="pastille demo">exemple</span>' : '') + '</td>' +
       '<td class="petit">' + dateCourte(c.t) + (a.retard ? ' <span class="pastille retard">retard</span>' : '') + (nv > 1 ? ' <span class="pastille renvoi">' + nv + ' envois</span>' : '') + '</td>' +
       '<td><b>' + pct(a.taux) + '</b></td><td>' + barreNotes(a.nb) + '</td>' +
@@ -487,7 +572,7 @@ function accueilVide() {
   return '<div class="vide carte"><h2>Aucune copie pour l\'instant</h2>' +
     '<p>Quand un élève envoie son devoir, vous recevez un mail avec un lien. Cliquez sur ce lien : la copie s\'ajoute ici toute seule.</p>' +
     '<p>Vous pouvez aussi coller plusieurs liens d\'un coup, ou déposer des fichiers, dans l\'onglet « Import · sauvegarde ».</p>' +
-    '<div class="btns"><button class="btn fort" data-a="demo">Essayer avec 4 copies d\'exemple</button><button class="btn" data-vue="donnees">Importer des copies</button></div></div>';
+    '<div class="btns"><button class="btn fort" data-a="demo">Essayer avec 5 copies d\'exemple</button><button class="btn" data-vue="donnees">Importer des copies</button></div></div>';
 }
 
 /* ══════════ 5. BLOC D'UNE QUESTION (copie et vue par question) ══════════ */
@@ -580,13 +665,17 @@ function coteHTML(c) {
     '<div class="ligne-b"><button class="btn" data-a="generer">✨ Proposer un texte</button><button class="btn" data-a="copierAppr">Copier</button></div></div>';
   /* Indices */
   h += '<div class="carte"><h3>Déroulement du travail</h3>';
-  if (!a.ind.length) h += '<p class="petit muet">Pas d\'information de déroulement dans cette copie.</p>';
-  a.ind.forEach(function (i) { h += '<div class="ind n' + i.n + '">' + (i.n === 3 ? '🔴 ' : i.n === 2 ? '🟠 ' : '') + esc(i.t) + '</div>'; });
+  var ind = indices(c), niv = indMax(c);
+  if (!ind.length) h += '<p class="petit muet">Pas d\'information de déroulement dans cette copie.</p>';
+  ind.forEach(function (i) {
+    h += '<div class="ind n' + i.n + '">' + (i.n === 3 ? '🔴 ' : i.n === 2 ? '🟠 ' : '') + esc(i.t) +
+      (i.paire ? '<br><button class="btn" data-compare="' + i.paire.a._h + ',' + i.paire.b._h + '" style="margin-top:.4rem">⇄ Comparer les deux copies</button>' : '') + '</div>';
+  });
   if (c.tr.e && Object.keys(c.tr.e).length) {
     var max = Math.max.apply(null, DM.EXERCICES.map(function (e) { return c.tr.e[e.n] || 0; })) || 1;
     h += '<div class="temps">' + DM.EXERCICES.map(function (e) { var s = c.tr.e[e.n] || 0; return '<div title="Exercice ' + e.n + ' : ' + DM.duree(s) + '"><div class="col"><i style="height:' + Math.round(44 * s / max) + 'px"></i></div>Ex. ' + e.n + '<br>' + Math.round(s / 60) + ' min</div>'; }).join('') + '</div>';
   }
-  if (a.indMax >= 2) h += '<p class="petit muet" style="margin-top:.5rem">Ce sont des indices, pas des preuves : ils indiquent avec qui reparler du devoir.</p>';
+  if (niv >= 2) h += '<p class="petit muet" style="margin-top:.5rem">Ce sont des indices, pas des preuves : ils indiquent avec qui reparler du devoir.</p>';
   h += '</div>';
   if (c.ph.length) h += '<div class="carte photo"><h3>Photo jointe</h3>' + c.ph.map(function (p) { return '<img src="' + p + '" alt="Photo jointe par l\'élève">'; }).join('') + '</div>';
   /* Élève, versions, actions */
@@ -697,12 +786,42 @@ function vueBilan() {
   });
   if (!pires.length) h += '<p class="petit muet">Le classement apparaîtra quand les réponses auront été évaluées.</p>';
   else h += '<p class="petit muet" style="margin-top:.5rem">Les questions dont des réponses restent à lire ne sont pas classées. Un clic sur une ligne ouvre toutes les réponses à la question.</p>';
+  var PV = pairesVisibles(L);
+  h += '</div><div class="carte"><h3>Copies qui se ressemblent</h3>';
+  if (!PV.length) h += '<p class="petit muet">Aucune ressemblance marquée entre les copies' + (L.length < 2 ? ' (il en faut au moins deux)' : '') + '.</p>';
+  PV.forEach(function (p) {
+    h += '<div class="paire"><div><b>' + esc(nomAff(p.a)) + '</b> <span class="muet">' + esc(p.a.c) + '</span> ⇄ <b>' + esc(nomAff(p.b)) + '</b> <span class="muet">' + esc(p.b.c) + '</span><div class="petit muet">' + resumePaire(p) + '</div></div>' +
+      '<button class="btn" data-compare="' + p.a._h + ',' + p.b._h + '">Comparer</button></div>';
+  });
+  if (PV.length) h += '<p class="petit muet" style="margin-top:.5rem">Sont comparées : les rédactions d\'au moins 8 mots et les réponses fausses identiques quand l\'erreur est rare. Deux élèves peuvent aussi avoir travaillé ensemble ou utilisé la même source : c\'est un indice, pas une preuve.</p>';
   var temps = L.map(function (c) { return c.tr.a; }).filter(function (t) { return t !== undefined; }).sort(function (a, b) { return a - b; });
   h += '</div><div class="carte"><h3>En bref</h3><p class="petit">' +
     (temps.length ? 'Temps de travail médian : <b>' + DM.duree(temps[Math.floor(temps.length / 2)]) + '</b> (de ' + DM.duree(temps[0]) + ' à ' + DM.duree(temps[temps.length - 1]) + ').<br>' : '') +
     'Rendus en retard : <b>' + L.filter(function (c) { return analyse(c).retard; }).length + '</b>. Corrections terminées : <b>' + L.filter(function (c) { return c.cor.statut === 't'; }).length + ' / ' + L.length + '</b>.</p></div></div></div>';
   return h;
 }
+
+/* ══════════ 8 bis. COMPARAISON DE DEUX COPIES ══════════ */
+function ouvrirComparaison(a, b) {
+  var p = (ressemblances().par[a.id] || []).filter(function (x) { return x.a === b || x.b === b; })[0];
+  if (!p) return;
+  var ids = p.textes.concat(p.erreurs), Q = DM.QUESTIONS.filter(function (q) { return ids.indexOf(q.id) >= 0; });
+  var h = '<div class="cmp-boite" role="dialog" aria-modal="true" aria-label="Comparaison de deux copies"><div class="cmp-tete"><h2>Comparaison</h2><span class="muet">' + resumePaire(p) + '</span><span class="sep"></span><button class="btn" data-a="fermerCompare">Fermer ✕</button></div>' +
+    '<div class="cmp-noms"><div><b>' + esc(nomAff(a)) + '</b> <span class="muet">' + esc(a.c) + ' · ' + dateCourte(a.t) + '</span> <button class="btn" data-ouvrir="' + a._h + '">ouvrir</button></div>' +
+    '<div><b>' + esc(nomAff(b)) + '</b> <span class="muet">' + esc(b.c) + ' · ' + dateCourte(b.t) + '</span> <button class="btn" data-ouvrir="' + b._h + '">ouvrir</button></div></div><div class="cmp-corps">';
+  Q.forEach(function (q) {
+    var texte = p.textes.indexOf(q.id) >= 0;
+    h += '<div class="cmp-q"><div class="cmp-lab"><span class="qb-num">Ex. ' + q.ex + ' — ' + q.num + (q.type === 'calcul' && q.donne ? '' : ' ·') + '</span>' + DM.libelle(q) +
+      '<span class="pastille ' + (texte ? 'renvoi' : 'retard') + '">' + (texte ? 'rédaction presque identique' : 'même erreur') + '</span></div><div class="cmp-2">' +
+      [a, b].map(function (c) { return '<div class="bloc">' + DM.rendu(q, c.r[q.id], analyse(c).q[q.id].v, { attendu: false, traits: true }) + '</div>'; }).join('') + '</div></div>';
+  });
+  h += '</div><p class="petit muet" style="padding:.8rem 1.2rem">Seules les réponses qui concordent sont affichées. Deux élèves peuvent avoir travaillé ensemble ou utilisé la même source : c\'est un indice, pas une preuve.</p></div>';
+  fermerComparaison();
+  var z = document.createElement('div'); z.id = 'compare'; z.innerHTML = h; document.body.appendChild(z);
+  document.body.style.overflow = 'hidden';
+  $('.btn', z).focus();
+}
+function fermerComparaison() { var z = $('#compare'); if (z) { z.remove(); document.body.style.overflow = ''; } }
 
 /* ══════════ 9. VUE « IMPORT · SAUVEGARDE » ══════════ */
 function vueDonnees() {
@@ -717,7 +836,7 @@ function vueDonnees() {
     '<div class="carte"><h3>Commentaires rapides</h3><p class="petit muet" style="margin-bottom:.5rem">Un commentaire par ligne. Ils apparaissent sous la question sélectionnée : un clic les ajoute au commentaire.</p>' +
     '<textarea class="banque-edit" id="banqueEdit">' + esc(E.banque.join('\n')) + '</textarea><div class="ligne-b"><button class="btn fort" data-a="banque">Enregistrer</button><button class="btn" data-a="banqueDefaut">Revenir à la liste d\'origine</button></div></div>' +
     '<div class="carte"><h3>Exemples et ménage</h3><p class="petit muet" style="margin-bottom:.6rem">Les copies d\'exemple permettent d\'essayer la page avant de recevoir de vraies copies.</p>' +
-    '<div class="ligne-b"><button class="btn" data-a="demo">Ajouter 4 copies d\'exemple</button><button class="btn"' + (nbDemo ? '' : ' disabled') + ' data-a="demoOter">Retirer les copies d\'exemple</button><button class="btn danger" data-a="toutEffacer">Tout effacer…</button></div></div></div>';
+    '<div class="ligne-b"><button class="btn" data-a="demo">Ajouter 5 copies d\'exemple</button><button class="btn"' + (nbDemo ? '' : ' disabled') + ' data-a="demoOter">Retirer les copies d\'exemple</button><button class="btn danger" data-a="toutEffacer">Tout effacer…</button></div></div></div>';
 }
 function majInfoStock() {
   var z = $('#infoStock'); if (!z || !navigator.storage || !navigator.storage.estimate) return;
@@ -743,12 +862,12 @@ function sauvegarde() {
 }
 function exporterCSV() {
   var L = visibles(), sep = ';', cell = function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  var lignes = [['Classe', 'Nom', 'Prénom', 'Envoyé le', 'En retard', 'Réponses complètes', 'Réussite (%)'].concat(DM.COMPETENCES.map(function (k) { return k.nom; })).concat(DM.COMPETENCES.map(function (k) { return 'Auto-éval. ' + k.nom; })).concat(['Appréciation', 'Temps de travail (min)', 'Indices forts', 'Correction'])];
+  var lignes = [['Classe', 'Nom', 'Prénom', 'Envoyé le', 'En retard', 'Réponses complètes', 'Réussite (%)'].concat(DM.COMPETENCES.map(function (k) { return k.nom; })).concat(DM.COMPETENCES.map(function (k) { return 'Auto-éval. ' + k.nom; })).concat(['Appréciation', 'Temps de travail (min)', 'Indices forts', 'Ressemble à', 'Correction'])];
   L.forEach(function (c) {
     var a = analyse(c);
     lignes.push([c.c, c.n.toUpperCase(), c.p, new Date(c.t).toLocaleString('fr-FR'), a.retard ? 'oui' : 'non', a.complets + '/' + DM.QUESTIONS.length, a.taux == null ? '' : Math.round(a.taux * 100)]
       .concat(DM.COMPETENCES.map(function (k) { return c.cor.comp[k.k] || ''; })).concat(DM.COMPETENCES.map(function (k) { return c.ae[k.k] || ''; }))
-      .concat([c.cor.appr, c.tr.a !== undefined ? Math.round(c.tr.a / 60) : '', a.ind.filter(function (i) { return i.n === 3; }).length, STATUTS[c.cor.statut]]));
+      .concat([c.cor.appr, c.tr.a !== undefined ? Math.round(c.tr.a / 60) : '', a.ind.filter(function (i) { return i.n === 3; }).length, (ressemblances().par[c.id] || []).map(function (p) { return nomAff(p.a === c ? p.b : p.a); }).join(', '), STATUTS[c.cor.statut]]));
   });
   telecharger('DM2_resultats' + (E.classe ? '_' + E.classe.replace(/\s+/g, '') : '') + '_' + jour() + '.csv', '\ufeff' + lignes.map(function (l) { return l.map(cell).join(sep); }).join('\r\n'), 'text/csv;charset=utf-8');
 }
@@ -779,6 +898,17 @@ function lienRetour(c) {
   var base = new URL(DM.PAGE_ELEVE, DM.PAGE_PROF).href;
   return degonfler(JSON.stringify(o)).then(function (b) { return base + '#retour=' + b; });
 }
+/* Un tableau « élève + lien de retour » pour toutes les corrections terminées de la classe affichée. */
+function exporterLiens() {
+  var tous = visibles(), L = tous.filter(function (c) { return c.cor.statut === 't'; }), reste = tous.length - L.length;
+  if (!L.length) { toast('Aucune correction n\'est marquée « Terminée » : les liens de retour ne sont créés que pour celles-là.'); return; }
+  Promise.all(L.map(lienRetour)).then(function (liens) {
+    var cell = function (v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lignes = [['Classe', 'Nom', 'Prénom', 'Lien de retour']].concat(L.map(function (c, i) { return [c.c, c.n.toUpperCase(), c.p, liens[i]]; }));
+    telecharger('DM2_liens_retour' + (E.classe ? '_' + E.classe.replace(/\s+/g, '') : '') + '_' + jour() + '.csv', '\ufeff' + lignes.map(function (l) { return l.map(cell).join(';'); }).join('\r\n'), 'text/csv;charset=utf-8');
+    toast(L.length + ' lien' + (L.length > 1 ? 's' : '') + ' de retour dans le tableau téléchargé' + (reste ? ' (' + reste + ' correction' + (reste > 1 ? 's' : '') + ' non terminée' + (reste > 1 ? 's' : '') + ' laissée' + (reste > 1 ? 's' : '') + ' de côté)' : '') + '.');
+  });
+}
 function copierTexte(t, msg) {
   var fin = function () { toast(msg); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fin, function () { window.prompt('Copiez ce texte :', t); });
@@ -797,6 +927,16 @@ function copiesExemple() {
     else if (q.type === 'mosaique') juste[q.id] = DM.MOSA.att.ex;
     else if (q.type === 'essais') juste[q.id] = '10,10,20;14,6,52;12,8,36';
   });
+  var am74 = DM.Q_PAR_ID.q74.amorce || '', am79 = DM.Q_PAR_ID.q79.amorce || '';
+  var bilal = { q11: '−12|−7|−13|−48|−5|25|25|−8', q12c: '12−(−4)×(−3)\n12+12\n24', q12d: '6−2×(−3)\n4×(−3)\n−12',
+    q22a: 'Vrai|C\'est vrai car quand on ajoute deux nombres négatifs on descend encore plus bas sur la droite graduée.',
+    q22b: 'Vrai|C\'est vrai car quand on enlève quelque chose à un nombre, on a forcément moins qu\'au départ.',
+    q22c: 'Faux|C\'est faux. Contre-exemple : l\'opposé de −4 c\'est 4 et 4 est un nombre positif.',
+    q22d: 'Vrai|C\'est vrai car moins par moins ça fait plus, donc un carré est toujours positif ou nul.',
+    q4b: '−{18/12}', q4d: '{1/2}−{3/2}×{5/9}\n−{2/2}×{5/9}\n−{5/9}', q4e: '{5/12}÷{5/6}\n{5/12}×{5/6}\n{25/72}', q53: '1−{2/5}−{1/3}\n{4/15}',
+    q55: 'Jade se trompe car elle a oublié une étape.', q61: 'A′:9,9;B′:10,5;C′:7,4;D′:6,8', q63: 'rectangle|F′|20|seulement les longueurs|parallèles',
+    q64: 'milieu|O|paralélograme|paralélograme', q67: 'I:4,2;J:8,5',
+    q74: am74 + 'elle est à l\'envers, comme si on l\'avait retournée dans un miroir.', q78: '1|−1|4|−5|5|−7' };
   var avec = function (modifs, sans) { var r = Object.assign({}, juste, modifs || {}); (sans || []).forEach(function (k) { delete r[k]; }); return r; };
   var t0 = Math.min(Date.now(), LIMITE - 3 * 864e5);
   var iso = function (ms) { return new Date(ms).toISOString(); };
@@ -804,19 +944,26 @@ function copiesExemple() {
   return [
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 5 * 3600e3), n: 'Exemple', p: 'Alice', c: '3e A', r: avec(), ae: { chercher: 3, modeliser: 4, representer: 4, raisonner: 3, calculer: 4, communiquer: 3 }, k: {}, tr: traces(5400, 3, { 1: 600, 2: 620, 3: 900, 4: 840, 5: 780, 6: 800, 7: 860 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 2 * 3600e3), n: 'Exemple', p: 'Bilal', c: '3e A',
-      r: avec({ q11: '−12|−7|−13|−48|−5|25|25|−8', q12c: '12−(−4)×(−3)\n12+12\n24', q12d: '6−2×(−3)\n4×(−3)\n−12', q22b: 'Vrai|C\'est vrai car quand on enlève quelque chose, on a moins.',
-                q4b: '−{18/12}', q4d: '{1/2}−{3/2}×{5/9}\n−{2/2}×{5/9}\n−{5/9}', q4e: '{5/12}÷{5/6}\n{5/12}×{5/6}\n{25/72}', q53: '1−{2/5}−{1/3}\n{4/15}',
-                q55: 'Jade se trompe car elle a oublié une étape.', q61: 'A′:9,9;B′:10,5;C′:7,4;D′:6,8', q63: 'rectangle|F′|20|seulement les longueurs|parallèles',
-                q64: 'milieu|O|paralélograme|paralélograme', q67: 'I:4,2;J:8,5', q78: '1|−1|4|−5|5|−7' }, ['q35', 'q79', 'q77']),
+      r: avec(bilal, ['q35', 'q79', 'q77']),
       ae: { chercher: 2, modeliser: 3, representer: 3, raisonner: 2, calculer: 3, communiquer: 2 }, k: {}, tr: traces(2700, 2, { 1: 420, 2: 300, 3: 380, 4: 520, 5: 400, 6: 360, 7: 320 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(LIMITE + 26 * 3600e3), n: 'Exemple', p: 'Chloé', c: '3e B',
-      r: avec({ q11: '−12|−7|7|48|5|25|25|', q12b: '16−6\n10', q4b: '−{2×9/3×4}\n−{18/12}' }, ['q12c', 'q12d', 'q22c', 'q22d', 'q32', 'q33', 'q34', 'q35', 'q4c', 'q4d', 'q4e', 'q52', 'q53', 'q54', 'q55', 'q62', 'q63', 'q64', 'q65', 'q66', 'q67', 'q68', 'q73', 'q74', 'q75', 'q76', 'q77', 'q78', 'q79']),
+      r: avec({ q11: '−12|−7|7|48|5|25|25|', q12b: '16−6\n10', q4b: '−{2×9/3×4}\n−{18/12}', q22a: 'Vrai|C\'est vrai car −2 + (−3) = −5.', q22b: 'Faux|C\'est faux. Contre-exemple : 5 − (−1) = 6.' }, ['q12c', 'q12d', 'q22c', 'q22d', 'q32', 'q33', 'q34', 'q35', 'q4c', 'q4d', 'q4e', 'q52', 'q53', 'q54', 'q55', 'q62', 'q63', 'q64', 'q65', 'q66', 'q67', 'q68', 'q73', 'q74', 'q75', 'q76', 'q77', 'q78', 'q79']),
       ae: { chercher: 2, calculer: 3 }, k: {}, tr: traces(960, 1, { 1: 380, 2: 200, 3: 120, 4: 160, 5: 60, 6: 40 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 3600e3), n: 'Exemple', p: 'Dorian', c: '3e B',
-      r: avec({ q55: 'Jade se trompe car, indubitablement, le tiers ne porte pas sur la mosaïque entière mais uniquement sur la fraction restante après le retrait des carreaux bleus, soit 3/5 ; la part jaune vaut donc 1/3 × 3/5 = 1/5.',
+      r: avec({ q22a: 'Vrai|C\'est vrai car la somme de deux nombres négatifs s\'obtient en additionnant leurs distances à zéro et en conservant le signe négatif ; le résultat est donc nécessairement négatif.',
+                q22b: 'Faux|C\'est faux. Contre-exemple : en soustrayant le nombre −3 à 5, on obtient 5 − (−3) = 8, qui est strictement supérieur à 5.',
+                q22c: 'Faux|C\'est faux. Contre-exemple : l\'opposé du nombre −7 est 7, qui est un nombre positif ; l\'opposé d\'un nombre négatif est toujours positif.',
+                q22d: 'Vrai|C\'est vrai car le carré d\'un nombre est le produit de ce nombre par lui-même : les deux facteurs ayant le même signe, le produit est positif ou nul.',
+                q74: am74 + 'une translation conserve l\'orientation de la figure, alors que la figure ② est inversée, ce qui caractérise une symétrie axiale.',
+                q79: am79 + 'on applique la translation réciproque, c\'est-à-dire un déplacement de 5 unités vers la gauche puis de 3 unités vers le haut.',
+                q55: 'Jade se trompe car, indubitablement, le tiers ne porte pas sur la mosaïque entière mais uniquement sur la fraction restante après le retrait des carreaux bleus, soit 3/5 ; la part jaune vaut donc 1/3 × 3/5 = 1/5.',
                 q35: 'Non|Non, c\'est impossible car le score vaut 8b − 60 avec b le nombre de bonnes réponses, et 60 n\'est pas un multiple de 8, ce qui clôt la recherche.' }),
       ae: { chercher: 4, modeliser: 4, representer: 4, raisonner: 4, calculer: 4, communiquer: 4 }, k: { bonus_a: 'Théorème de Thalès' },
-      tr: { o: Math.round(t0 / 1000) - 4000, s: 1, a: 540, h: [22, 1500], e: { 1: 60, 2: 70, 3: 80, 4: 90, 5: 80, 6: 80, 7: 80 }, f: { q22a: [2, 1, 140, 0, 4], q55: [1, 1, 215, 0, 3], q35: [0, 1, 150, 0, 2], q79: [3, 1, 160, 0, 5] } }, e: 1 }
+      tr: { o: Math.round(t0 / 1000) - 4000, s: 1, a: 540, h: [22, 1500], e: { 1: 60, 2: 70, 3: 80, 4: 90, 5: 80, 6: 80, 7: 80 }, f: { q22a: [2, 1, 140, 0, 4], q55: [1, 1, 215, 0, 3], q35: [0, 1, 150, 0, 2], q79: [3, 1, 160, 0, 5] } }, e: 1 },
+    /* Enzo a recopié une bonne partie de la copie de Bilal : mêmes rédactions, mêmes erreurs. */
+    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 1.5 * 3600e3), n: 'Exemple', p: 'Enzo', c: '3e A',
+      r: avec(Object.assign({}, bilal, { q22a: 'Vrai|C\'est vrai car quand on ajoute deux nombres négatifs on descend encore plus bas sur la droite.', q4b: '−{2×9/3×4}\n−{18/12}\n−{3/2}', q61: juste.q61, q63: juste.q63, q55: 'Jade se trompe car il ne faut pas enlever un tiers.' }), ['q35', 'q79', 'q73']),
+      ae: { chercher: 3, modeliser: 3, representer: 3, raisonner: 3, calculer: 3, communiquer: 3 }, k: {}, tr: traces(1500, 1, { 1: 240, 2: 180, 3: 260, 4: 300, 5: 200, 6: 180, 7: 140 }), e: 1 }
   ];
 }
 
@@ -842,6 +989,9 @@ document.addEventListener('click', function (e) {
   var t = e.target, x;
   if ((x = t.closest('.onglet,[data-vue]')) && x.dataset.vue) { aller(x.dataset.vue); return; }
   if (t.closest('#loupe')) { $('#loupe').remove(); return; }
+  if ((x = t.closest('[data-compare]'))) { var hs = x.dataset.compare.split(','); ouvrirComparaison(copie(hs[0]), copie(hs[1])); return; }
+  if (t.id === 'compare' || t.closest('[data-a="fermerCompare"]')) { fermerComparaison(); return; }
+  if ((x = t.closest('[data-ouvrir]'))) { fermerComparaison(); E.id = copie(x.dataset.ouvrir).id; E.qFocus = 0; aller('copie'); return; }
   if ((x = t.closest('.photo img'))) { var l = document.createElement('div'); l.id = 'loupe'; l.innerHTML = '<img alt="" src="' + x.src + '">'; document.body.appendChild(l); return; }
   var b = blocDe(t);
   if (b && b.c) {
@@ -884,10 +1034,11 @@ document.addEventListener('click', function (e) {
   else if (a === 'copierAppr' && c) copierTexte(c.cor.appr, 'Appréciation copiée.');
   else if (a === 'fiche' && c) imprimer([c]);
   else if (a === 'fiches') imprimer(visibles());
+  else if (a === 'liens') exporterLiens();
   else if (a === 'retour' && c) lienRetour(c).then(function (l) { copierTexte(l, 'Lien de retour copié : collez-le dans un message à l\'élève.'); });
   else if (a === 'supprimer' && c) {
     if (!window.confirm('Supprimer définitivement la copie de ' + nomAff(c) + ' et sa correction ?')) return;
-    E.copies.splice(E.copies.indexOf(c), 1); delete aSauver[c.id]; bdOter(c.id); E.id = null; aller('classe');
+    E.copies.splice(E.copies.indexOf(c), 1); delete aSauver[c.id]; bdOter(c.id); E.id = null; oublierRessemblances(); aller('classe');
   }
   else if (a === 'qprec') allerQuestion(-1);
   else if (a === 'qsuiv') allerQuestion(1);
@@ -902,10 +1053,10 @@ document.addEventListener('click', function (e) {
   else if (a === 'importerTexte') extraire($('#zoneColler').value).then(function (o) { var r = importer(o); bilanImport(r); if (r.ajout) aller('classe'); });
   else if (a === 'choisirFichiers') $('#fichiers').click();
   else if (a === 'demo') { var r = importer(copiesExemple()); bilanImport(r); aller('classe'); }
-  else if (a === 'demoOter') { E.copies.filter(function (cc) { return cc.demo; }).forEach(function (cc) { bdOter(cc.id); delete aSauver[cc.id]; }); E.copies = E.copies.filter(function (cc) { return !cc.demo; }); E.id = null; toast('Copies d\'exemple retirées.'); rendre(); }
+  else if (a === 'demoOter') { E.copies.filter(function (cc) { return cc.demo; }).forEach(function (cc) { bdOter(cc.id); delete aSauver[cc.id]; }); E.copies = E.copies.filter(function (cc) { return !cc.demo; }); E.id = null; oublierRessemblances(); toast('Copies d\'exemple retirées.'); rendre(); }
   else if (a === 'toutEffacer') {
     if (window.prompt('Cette action supprime TOUTES les copies et toutes vos corrections de ce devoir.\nPour confirmer, tapez EFFACER') !== 'EFFACER') return;
-    E.copies.forEach(function (cc) { bdOter(cc.id); }); E.copies = []; aSauver = {}; E.id = null; toast('Tout a été effacé.'); aller('classe');
+    E.copies.forEach(function (cc) { bdOter(cc.id); }); E.copies = []; aSauver = {}; E.id = null; oublierRessemblances(); toast('Tout a été effacé.'); aller('classe');
   }
   else if (a === 'banque') { E.banque = $('#banqueEdit').value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).slice(0, 40); reglageEcrire('banque', E.banque); toast('Commentaires rapides enregistrés.'); }
   else if (a === 'banqueDefaut') { E.banque = BANQUE_DEFAUT.slice(); reglageEcrire('banque', E.banque); rendre(); }
@@ -932,7 +1083,7 @@ document.addEventListener('change', function (e) {
   else if (t.id === 'seulALire') { E.aLire = t.checked; E.copies.forEach(function (cc) { delete cc._gardeVisible; }); rendre(); }
   else if ((t.id === 'edNom' || t.id === 'edPrenom' || t.id === 'edClasse') && c) {
     c.n = propre($('#edNom').value) || c.n; c.p = propre($('#edPrenom').value); c.c = classeNorm($('#edClasse').value);
-    c.eleve = cleEleve(c.n, c.p, c.c); sauver(c); rendre(); toast('Identité mise à jour.');
+    c.eleve = cleEleve(c.n, c.p, c.c); oublierRessemblances(); sauver(c); rendre(); toast('Identité mise à jour.');
   }
   else if (t.id === 'fichiers') { lireFichiers(t.files); t.value = ''; }
 });
@@ -956,6 +1107,7 @@ document.addEventListener('drop', function (e) {
 /* Raccourcis clavier */
 document.addEventListener('keydown', function (e) {
   var t = e.target, saisie = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+  if ($('#compare')) { if (e.key === 'Escape') fermerComparaison(); return; }
   if (saisie) {
     if (t.classList.contains('com') && (e.key === 'Enter' || e.key === 'Escape')) { t.blur(); if (e.key === 'Enter') focusQuestion(E.qFocus + 1, true); e.preventDefault(); }
     return;
@@ -1005,7 +1157,7 @@ ouvrirBD().then(function (ok) {
   rendre();
 });
 window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
-window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider };
+window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances };
 })();
 </script>
 </body>
