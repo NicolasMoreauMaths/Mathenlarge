@@ -79,6 +79,51 @@ const LISTE = ['Nom;Prénom', '1. EXEMPLE Alice', '2. EXEMPLE Bilale', '3. MARTI
   const [dl2] = await Promise.all([p.waitForEvent('download'), p.click('[data-a="sauvegarde"]')]); await dl2.saveAs(tmp('sauvegarde_listes.json'));
   const sauv = JSON.parse(fs.readFileSync(tmp('sauvegarde_listes.json'), 'utf8'));
   s.dit(sauv.listes && sauv.listes['3e A'] && sauv.listes['3e A'].length === 6, 'la sauvegarde contient la liste (' + dl2.suggestedFilename() + ')');
+
+  // ── import d'un fichier CSV ──
+  console.log('════ import d\'un fichier CSV');
+  // 1. un export « à la Pronote » : colonne Élève, colonne Classe, codage Windows, plusieurs classes
+  const pronote = ['"Élève";"Né(e) le";"Classe"', '"EXEMPLE Alice";"02/03/2012";"3A"', '"EXEMPLE Bilal";"11/07/2012";"3A"', '"DURAND Élise";"30/01/2012";"3A"',
+    '"EXEMPLE Chloé";"05/05/2012";"3B"', '"EXEMPLE Dorian";"19/09/2012";"3B"', '"MARTIN Léo";"23/12/2012";"3B"', '"PETIT Zoé";"14/02/2013";"4C"', '"SANSCLASSE Jo";"01/01/2012";""'].join('\r\n');
+  fs.writeFileSync(tmp('pronote.csv'), Buffer.from(pronote, 'latin1'));
+  s.dit(await p.locator('.carte [data-a="listeFichier"]').first().isVisible(), 'un bouton « Importer un fichier CSV » est proposé dans Import · sauvegarde');
+  await p.setInputFiles('#fichierListe', tmp('pronote.csv')); await p.waitForSelector('#dlg .listes-lues');
+  const lues = await p.locator('.listes-lues label').allInnerTexts();
+  s.dit(lues.length === 3 && /3e A\s*3 élèves/.test(lues[0]) && /3e B\s*3 élèves/.test(lues[1]) && /4e C\s*1 élève/.test(lues[2]), 'fichier à plusieurs classes : 3 classes trouvées (' + lues.map(x => x.replace(/\s+/g, ' ').trim()).join(' | ') + ')');
+  s.dit(/remplace la liste actuelle \(6\)/.test(lues[0]) && !/remplace/.test(lues[1]), 'la classe qui a déjà une liste est signalée : elle sera remplacée');
+  const coches = await p.locator('.listes-lues input').evaluateAll(l => l.map(x => x.checked));
+  s.dit(JSON.stringify(coches) === '[true,true,false]', 'vos classes (celles qui ont des copies) sont cochées d\'avance, pas les autres');
+  s.dit(/1 élève sans classe/.test(await p.locator('#dlg').innerText()), 'un élève sans classe dans le fichier : signalé, non repris');
+  await p.screenshot({ path: tmp('csv_classes_pc.png') });
+  await p.click('[data-a="listesEnregistrer"]'); await p.waitForTimeout(300);
+  s.dit(/2 listes enregistrées : 3e A \(3\), 3e B \(3\)/.test(await p.locator('#toast').textContent()), 'enregistrement : « ' + (await p.locator('#toast').textContent()).trim() + ' »');
+  const noms3A = await p.evaluate(() => __prof.listes()['3e A'].map(e => e.n + ' ' + e.p));
+  s.dit(noms3A.join('|') === 'DURAND Élise|EXEMPLE Alice|EXEMPLE Bilal', 'accents du fichier Windows bien lus, nom et prénom séparés (' + noms3A.join(', ') + ')');
+  await p.click('[data-vue="classe"]'); await p.waitForSelector('.rendus[data-classe="3e B"]');
+  s.dit(/2 devoirs rendus sur 3 élèves/.test(await carte.locator('.rendus-t').innerText()) && /1 devoir rendu sur 3 élèves/.test(await p.locator('.rendus[data-classe="3e B"] .rendus-t').innerText()), 'le pointage suit les listes importées (3e A : 2 sur 3 ; 3e B : 1 sur 3)');
+  // 2. un fichier de tableur (virgules, UTF-8 avec marque d'ordre, sans colonne Classe), depuis la boîte de la liste
+  fs.writeFileSync(tmp('tableur.csv'), '\ufeffNom,Prénom\r\n"De La Fontaine",Jean\r\nMartin,Léa\r\n');
+  await p.click('[data-vue="donnees"]'); await p.click('[data-liste=""]'); await p.waitForSelector('#listeTexte');
+  s.dit(await p.locator('#dlg [data-a="listeFichier"]').isVisible(), 'le bouton d\'import est aussi dans la boîte de la liste');
+  await p.setInputFiles('#fichierListe', tmp('tableur.csv')); await p.waitForTimeout(400);
+  s.dit(await p.locator('#listeTexte').inputValue() === 'DE LA FONTAINE Jean\nMARTIN Léa', 'fichier sans colonne Classe : les élèves sont versés dans la boîte, à vérifier');
+  s.dit(/2 élèves lus dans « tableur\.csv »/.test(await p.locator('#listeAvis').innerText()) && /indiquez la classe/.test(await p.locator('#listeAvis').innerText()), 'message : « ' + (await p.locator('#listeAvis').innerText()).trim() + ' »');
+  await p.fill('#listeClasse', '5B'); await p.click('[data-a="listeEnregistrer"]'); await p.waitForTimeout(300);
+  const l5 = await p.evaluate(() => __prof.listes()['5e B']);
+  s.dit(!!l5 && l5.length === 2 && l5[0].n === 'DE LA FONTAINE' && l5[0].p === 'Jean', 'liste de la 5e B enregistrée, nom à particule conservé');
+  // 3. un classeur Excel : refusé avec une explication
+  fs.writeFileSync(tmp('classe.xlsx'), Buffer.from([0x50, 0x4B, 3, 4, 0, 0]));
+  await p.setInputFiles('#fichierListe', tmp('classe.xlsx')); await p.waitForSelector('#dlg .avis-liste');
+  s.dit(/n'est pas un fichier CSV/.test(await p.locator('#dlg .avis-liste').innerText()) && await p.locator('#dlg [data-a="listeFichier"]').isVisible(), 'un classeur .xlsx est refusé avec une explication et la marche à suivre');
+  // 4. un fichier où rien n'est reconnu
+  fs.writeFileSync(tmp('vide.csv'), ';;\r\n;;\r\n');
+  await p.setInputFiles('#fichierListe', tmp('vide.csv')); await p.waitForTimeout(400);
+  s.dit(/Aucun élève reconnu/.test(await p.locator('#dlg .avis-liste').innerText()), 'fichier sans élève : message clair');
+  await p.keyboard.press('Escape');
+  const avantCSV = await p.evaluate(() => Object.keys(__prof.listes()).sort().join(','));
+  s.dit(avantCSV === '3e A,3e B,5e B', 'les fichiers refusés n\'ont rien modifié (' + avantCSV + ')');
+  // remettre la liste de la 3e A telle que la suite du test l'attend
+  await p.evaluate(() => { const L = __prof.listes(); delete L['3e B']; delete L['5e B']; });
   await ctx.close();
 
   // ── sur un autre appareil : la sauvegarde restaure les copies ET la liste ; affichage sur téléphone ──

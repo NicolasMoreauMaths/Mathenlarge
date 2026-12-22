@@ -178,6 +178,106 @@ function fusionnerListes(L) {
   if (ajout) ecrireListes();
   return ajout;
 }
+/* ── Liste de classe lue dans un fichier CSV (export de Pronote, d'un tableur, de l'ENT…) ── */
+/* Les exports sont en UTF-8 ou, souvent, dans l'ancien codage de Windows : on essaie l'un puis l'autre. */
+function decoder(tampon) {
+  var u = new Uint8Array(tampon);
+  if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(u);
+  if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder('utf-16be').decode(u);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(u); }
+  catch (e) { return new TextDecoder('windows-1252').decode(u); }
+}
+/* Un fichier CSV → un tableau de lignes ; séparateur « ; », tabulation ou « , » reconnu seul, guillemets compris. */
+function lireCSV(texte) {
+  texte = String(texte || '').replace(/^\uFEFF/, '');
+  var debut = texte.split(/\r\n|\n|\r/).slice(0, 6).join('\n').replace(/"[^"]*"/g, ''), sep = null, max = 0;
+  [';', '\t', ','].forEach(function (s) { var n = debut.split(s).length - 1; if (n > max) { max = n; sep = s; } });
+  var rangs = [], rang = [], cell = '', q = false, ferme = function () { rang.push(cell.trim()); cell = ''; };
+  var finLigne = function () { ferme(); if (rang.some(function (x) { return x !== ''; })) rangs.push(rang); rang = []; };
+  for (var i = 0; i < texte.length; i++) {
+    var ch = texte[i];
+    if (q) { if (ch !== '"') cell += ch; else if (texte[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+    else if (ch === '"' && cell.trim() === '') { q = true; cell = ''; }
+    else if (sep && ch === sep) ferme();
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texte[i + 1] === '\n') i++; finLigne(); }
+    else cell += ch;
+  }
+  finLigne();
+  return rangs;
+}
+/* Repère les colonnes « Nom », « Prénom » (ou une seule colonne « Élève ») et « Classe » d'après la ligne de titres.
+   Rend { classes: { '3e A': [{ n, p }], '': [élèves sans classe] }, total }. */
+function listesDepuisCSV(texte) {
+  var rangs = lireCSV(texte), par = {}, vus = {}, total = 0;
+  if (!rangs.length) return { classes: {}, total: 0 };
+  var iNom = -1, iPrenom = -1, iEleve = -1, iClasse = -1;
+  rangs[0].map(function (x) { return DM.norm(x); }).forEach(function (x, i) {
+    if (/^prenom/.test(x)) { if (iPrenom < 0) iPrenom = i; }
+    else if (/^(eleves?( |$)|nom et prenom|nom prenom|nom de l'eleve|identite)/.test(x)) { if (iEleve < 0) iEleve = i; }
+    else if (/^nom( |$)/.test(x)) { if (iNom < 0) iNom = i; }
+    else if (/^(classe|division)/.test(x)) { if (iClasse < 0) iClasse = i; }
+  });
+  var titres = iNom >= 0 || iEleve >= 0;
+  if (!titres) { if (rangs[0].length >= 2) { iNom = 0; iPrenom = 1; } else iEleve = 0; }
+  rangs.slice(titres ? 1 : 0).forEach(function (r) {
+    var el = iNom >= 0 && iPrenom >= 0 ? { n: propre(r[iNom]), p: propre(r[iPrenom]) } : lireListe(r[iNom >= 0 ? iNom : iEleve] || '')[0];
+    if (!el || !el.n || !cleNom(el.n, el.p)) return;
+    var cl = iClasse >= 0 && r[iClasse] ? classeNorm(r[iClasse]) : '';
+    if (cl === '?') cl = '';
+    var k = cl + '|' + cleNom(el.n, el.p); if (vus[k]) return; vus[k] = 1;
+    (par[cl] = par[cl] || []).push(el); total++;
+  });
+  Object.keys(par).forEach(function (cl) { par[cl] = trierListe(par[cl]).slice(0, 60); });
+  return { classes: par, total: total };
+}
+var LISTES_LUES = null;
+/* Un message à propos du fichier : dans la boîte de la liste si elle est ouverte, sinon dans une boîte à part. */
+function avisListe(texte, bon) {
+  var z = $('#listeAvis');
+  if (!z) { ouvrirDlg('👥 Liste de classe', '<p class="avis-liste' + (bon ? ' bon' : '') + '">' + esc(texte) + '</p><div class="ligne-b"><button class="btn fort" data-a="listeFichier">Choisir un autre fichier</button><button class="btn" data-liste="">Coller une liste</button></div>', 'Liste de classe'); return; }
+  z.textContent = texte; z.hidden = false; z.classList.toggle('bon', !!bon);
+}
+function importerListeFichier(fichier) {
+  if (!fichier) return;
+  var pasCSV = '« ' + fichier.name + ' » n\'est pas un fichier CSV. Dans Pronote ou dans votre tableur, exportez la liste au format CSV — ou copiez les cellules et collez-les dans la liste.';
+  if (/\.(xlsx?|xlsm|ods|numbers|pdf|docx?|odt)$/i.test(fichier.name)) { avisListe(pasCSV); return; }
+  fichier.arrayBuffer().then(function (tampon) {
+    var u = new Uint8Array(tampon);
+    if ((u[0] === 0x50 && u[1] === 0x4B) || (u[0] === 0x25 && u[1] === 0x50)) { avisListe(pasCSV); return; }
+    var r = listesDepuisCSV(decoder(tampon)), nommees = Object.keys(r.classes).filter(Boolean).sort();
+    if (!r.total) { avisListe('Aucun élève reconnu dans « ' + fichier.name + ' ». Le fichier doit contenir une colonne « Nom » et une colonne « Prénom » (ou une seule colonne « Élève »), avec un élève par ligne.'); return; }
+    if (nommees.length >= 2) { choisirListesLues(r, nommees, fichier.name); return; }
+    /* une seule classe (ou pas de colonne « Classe ») : la liste est versée dans la boîte, à vérifier puis enregistrer */
+    var L = trierListe((r.classes[nommees[0]] || []).concat(nommees.length ? [] : r.classes[''] || []));
+    if (!$('#listeTexte')) ouvrirListe(nommees[0] || '');
+    $('#listeTexte').value = L.map(nomListe).join('\n');
+    if (nommees[0]) $('#listeClasse').value = nommees[0];
+    majInfoListe();
+    avisListe('📄 ' + L.length + ' élève' + (L.length > 1 ? 's lus' : ' lu') + ' dans « ' + fichier.name + ' »' + (nommees[0] ? ' (classe ' + nommees[0] + ')' : '') + '. Vérifiez' + ($('#listeClasse').value.trim() ? '' : ', indiquez la classe') + ', puis enregistrez.', true);
+    if (!$('#listeClasse').value.trim()) $('#listeClasse').focus();
+  }, function () { avisListe('Impossible de lire « ' + fichier.name + ' ».'); });
+}
+/* Le fichier contient plusieurs classes : on choisit lesquelles enregistrer. */
+function choisirListesLues(r, nommees, nomFichier) {
+  var connues = classes().filter(function (c) { return nommees.indexOf(c) >= 0; }), sans = (r.classes[''] || []).length;
+  LISTES_LUES = r.classes;
+  ouvrirDlg('👥 Classes trouvées dans le fichier',
+    '<p><b>' + nommees.length + ' classes</b> dans « ' + esc(nomFichier) + ' ». Cochez celles dont vous voulez enregistrer la liste' + (connues.length ? ' (vos classes sont déjà cochées)' : '') + '.</p>' +
+    '<div class="listes-lues">' + nommees.map(function (cl) {
+      var n = r.classes[cl].length, coche = connues.length ? connues.indexOf(cl) >= 0 : true;
+      return '<label><input type="checkbox" data-classe="' + esc(cl) + '"' + (coche ? ' checked' : '') + '><b>' + esc(cl) + '</b><span class="muet">' + n + ' élève' + (n > 1 ? 's' : '') + '</span>' +
+        (LISTES[cl] ? '<span class="petit remplace">remplace la liste actuelle (' + LISTES[cl].length + ')</span>' : '') + '</label>';
+    }).join('') + '</div>' +
+    (sans ? '<p class="petit muet">' + sans + ' élève' + (sans > 1 ? 's' : '') + ' sans classe dans le fichier : non repris.</p>' : '') +
+    '<div class="ligne-b"><button class="btn fort" data-a="listesEnregistrer">Enregistrer les listes cochées</button><button class="btn" data-a="fermerDlg">Annuler</button></div>', 'Classes trouvées dans le fichier');
+}
+function enregistrerListesLues() {
+  var choix = $$('#dlg .listes-lues input:checked').map(function (x) { return x.dataset.classe; });
+  if (!choix.length) { toast('Cochez au moins une classe.'); return; }
+  choix.forEach(function (cl) { LISTES[cl] = LISTES_LUES[cl]; });
+  LISTES_LUES = null; ecrireListes(); fermerDlg(); rendre();
+  toast(choix.length + ' liste' + (choix.length > 1 ? 's enregistrées' : ' enregistrée') + ' : ' + choix.map(function (cl) { return cl + ' (' + LISTES[cl].length + ')'; }).join(', ') + '.');
+}
 function distance(a, b) {
   var m = a.length, n = b.length, d = [], i, j;
   for (i = 0; i <= m; i++) d[i] = [i];
@@ -243,8 +343,8 @@ function carteRendus() {
       pt.hors.map(function (c) { return '<button class="btn mini" data-ouvrir="' + c._h + '">' + esc(nomAff(c)) + '</button>'; }).join(' ') + ' Ouvrez la copie pour corriger le nom ou la classe (carte « Élève et copie »).</p>';
     h += '</div>';
   });
-  if (sans.length) h += '<div class="rendus invite"><p>👥 <b>Qui n\'a pas rendu ?</b> Collez une fois la liste de vos élèves : ceux qui n\'ont pas rendu s\'afficheront ici, pour ce devoir et pour les suivants.</p><div class="ligne-b">' +
-    sans.map(function (cl) { return '<button class="btn" data-liste="' + esc(cl) + '">Ajouter la liste de ' + esc(cl) + '</button>'; }).join('') + '</div></div>';
+  if (sans.length) h += '<div class="rendus invite"><p>👥 <b>Qui n\'a pas rendu ?</b> Donnez une fois la liste de vos élèves (fichier CSV ou copier-coller) : ceux qui n\'ont pas rendu s\'afficheront ici, pour ce devoir et pour les suivants.</p><div class="ligne-b">' +
+    sans.map(function (cl) { return '<button class="btn" data-liste="' + esc(cl) + '">Ajouter la liste de ' + esc(cl) + '</button>'; }).join('') + '<button class="btn" data-a="listeFichier">📄 Importer un fichier CSV</button></div></div>';
   return h ? '<div class="carte carte-rendus">' + h + '</div>' : '';
 }
 /* Boîte de dialogue commune (liste de classe, remise des copies). */
@@ -262,9 +362,11 @@ function ouvrirListe(cl) {
   var L = LISTES[cl] || [];
   var z = ouvrirDlg('👥 Liste de la classe',
     '<label class="champ">Classe<input id="listeClasse" value="' + esc(cl && cl !== '?' ? cl : '') + '" placeholder="exemple : 3e B" maxlength="12" autocomplete="off"></label>' +
+    '<div class="ligne-b liste-import"><button class="btn" data-a="listeFichier">📄 Importer un fichier CSV</button><span class="petit muet">export de Pronote ou d\'un tableur</span></div>' +
+    '<p class="avis-liste" id="listeAvis" role="status" hidden></p>' +
     '<label class="champ">Élèves — un par ligne<textarea id="listeTexte" rows="11" placeholder="DURAND Élise&#10;MARTIN Léo&#10;…">' + esc(L.map(nomListe).join('\n')) + '</textarea></label>' +
     '<p class="petit" id="listeInfo" role="status"></p>' +
-    '<p class="petit muet">Un copier-coller depuis Pronote ou un tableur convient : « NOM Prénom », « Nom, Prénom » ou deux colonnes. La liste reste sur cet appareil ; elle sert pour tous les devoirs et fait partie de la sauvegarde.</p>' +
+    '<p class="petit muet">Deux façons de faire : importer un fichier CSV (s\'il contient une colonne « Classe », toutes vos classes sont créées d\'un coup), ou coller les noms ici — « NOM Prénom », « Nom, Prénom » ou deux colonnes d\'un tableur. La liste reste sur cet appareil ; elle sert pour tous les devoirs et fait partie de la sauvegarde.</p>' +
     '<div class="ligne-b"><button class="btn fort" data-a="listeEnregistrer">Enregistrer la liste</button>' + (L.length ? '<button class="btn danger" data-a="listeSupprimer">Supprimer cette liste</button>' : '') + '</div>', 'Liste de la classe');
   z.dataset.classe = LISTES[cl] ? cl : '';
   majInfoListe();
@@ -921,7 +1023,7 @@ function vueDonnees() {
     '<div class="ligne-b"><button class="btn fort" data-a="sauvegarde">⬇ Télécharger la sauvegarde</button><button class="btn" data-a="choisirFichiers">Restaurer une sauvegarde…</button><button class="btn" data-a="csv">⬇ Tableau des résultats (CSV)</button></div></div>' +
     '<div class="carte"><h3>Listes de classes</h3><p class="petit muet" style="margin-bottom:.6rem">Avec la liste d\'une classe, la vue « Classe » montre qui n\'a pas rendu le devoir. Une liste sert pour tous les devoirs.</p>' +
     (Object.keys(LISTES).length ? '<div class="listes-l">' + Object.keys(LISTES).sort().map(function (cl) { return '<div><b>' + esc(cl) + '</b> <span class="muet">' + LISTES[cl].length + ' élève' + (LISTES[cl].length > 1 ? 's' : '') + '</span><button class="btn" data-liste="' + esc(cl) + '">Modifier</button></div>'; }).join('') + '</div>' : '') +
-    '<div class="ligne-b"><button class="btn fort" data-liste="">Ajouter une classe</button></div></div>' +
+    '<div class="ligne-b"><button class="btn fort" data-liste="">Ajouter une classe</button><button class="btn" data-a="listeFichier">📄 Importer un fichier CSV</button></div></div>' +
     '<div class="carte"><h3>Commentaires rapides</h3><p class="petit muet" style="margin-bottom:.5rem">Un commentaire par ligne. Ils apparaissent sous la question sélectionnée : un clic les ajoute au commentaire.</p>' +
     '<textarea class="banque-edit" id="banqueEdit">' + esc(E.banque.join('\n')) + '</textarea><div class="ligne-b"><button class="btn fort" data-a="banque">Enregistrer</button><button class="btn" data-a="banqueDefaut">Revenir à la liste d\'origine</button></div></div>' +
     '<div class="carte"><h3>Exemples et ménage</h3><p class="petit muet" style="margin-bottom:.6rem">Les copies d\'exemple permettent d\'essayer la page avant de recevoir de vraies copies.</p>' +
@@ -1162,6 +1264,8 @@ document.addEventListener('click', function (e) {
   else if (a === 'remise') ouvrirRemise();
   else if (a === 'fermerDlg') fermerDlg();
   else if (a === 'listeEnregistrer') enregistrerListe();
+  else if (a === 'listeFichier') $('#fichierListe').click();
+  else if (a === 'listesEnregistrer') enregistrerListesLues();
   else if (a === 'listeSupprimer') {
     var clS = $('#dlg').dataset.classe;
     if (!clS || !window.confirm('Supprimer la liste de la ' + clS + ' ? Les copies ne sont pas touchées.')) return;
@@ -1220,6 +1324,7 @@ document.addEventListener('change', function (e) {
     c.eleve = cleEleve(c.n, c.p, c.c); oublierRessemblances(); sauver(c); rendre(); toast('Identité mise à jour.');
   }
   else if (t.id === 'fichiers') { lireFichiers(t.files); t.value = ''; }
+  else if (t.id === 'fichierListe') { importerListeFichier(t.files[0]); t.value = ''; }
 });
 function lireFichiers(liste) {
   var fichiers = Array.prototype.slice.call(liste || []);
@@ -1314,6 +1419,6 @@ ouvrirBD().then(function (ok) {
   rendre();
 });
 window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
-window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, autres: function () { return AUTRES; } };
+window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
 }   /* fin de lancer() */
 })();
