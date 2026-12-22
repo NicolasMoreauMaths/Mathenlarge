@@ -24,7 +24,7 @@ const { chromium, devices } = require('playwright');
   await p.locator('[data-q="q4c"] .mf').first().click(); await tape('7/9'); await p.locator('h1').click(); await p.waitForTimeout(200);
   ok(await aide('q4c').isHidden(), 'résultat faux mais bien écrit → aucun message (le site ne dit pas si c\'est juste)');
   // ligne incomplète : parenthèse non fermée
-  await p.locator('[data-q="q12a"] .mf').first().click(); await tape('-7+(-15>-22'); await p.locator('h1').click(); await p.waitForTimeout(200);
+  await p.locator('[data-q="q12a"] .mf').first().click(); await tape('-3+(8-5-9>-9'); await p.locator('h1').click(); await p.waitForTimeout(200);
   ok(await aide('q12a').isVisible() && /Ligne 1/.test(await aide('q12a').textContent()), 'parenthèse non fermée → « ' + await aide('q12a').textContent() + ' »');
   // relatifs : pas de conseil « simplifier » hors fractions
   await p.locator('[data-q="q12b"] .mf').first().click(); await tape('22'); await p.locator('h1').click(); await p.waitForTimeout(200);

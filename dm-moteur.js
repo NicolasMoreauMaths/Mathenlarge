@@ -1157,7 +1157,7 @@ DM.CSS = [
   '.m{display:inline-flex;align-items:center;flex-wrap:nowrap;font-family:"Mel Maths","Cambria Math","Times New Roman",Georgia,serif;font-size:1.16em;line-height:1.25;white-space:nowrap;vertical-align:middle}',
   '.m .mc{padding:0 .02em}.m .mop{padding:0 .28em}.m .mun{padding:0 .03em 0 .08em}',
   '.m .mv,.mel-x{font-family:"Mel Maths Lettres","Cambria Math","Times New Roman",serif;font-style:normal;padding:0 .04em}',
-  '.m .mexp{font-size:.7em;align-self:flex-start;padding:0 .02em 0 .04em;line-height:1.1}',
+  '.m .mexp{font-size:.7em;position:relative;top:-.52em;padding:0 .02em 0 .04em;line-height:1}',
   '.m .mfr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .14em;text-align:center}',
   '.m .mnum{display:inline-flex;align-items:center;justify-content:center;padding:0 .22em .08em;min-width:.9em}',
   '.m .mden{display:inline-flex;align-items:center;justify-content:center;padding:.08em .22em 0;min-width:.9em;border-top:.09em solid currentColor;align-self:stretch}',

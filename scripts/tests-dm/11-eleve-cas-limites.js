@@ -1,4 +1,5 @@
 const { demarrer, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
+const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 const DEVOIR = devoir('dm2_3eme_2027');
 let BASE, FERMER;
 const { chromium, devices } = require('playwright'); const fs = require('fs');
@@ -20,7 +21,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
   const remplir = async (p) => {
     await p.fill('#id-nom', 'Petit'); await p.fill('#id-prenom', 'Noé'); await p.fill('#id-classe', '3A');
     await p.locator('[data-q="q11"] .mf').first().click(); await p.keyboard.type('-12'); await p.keyboard.press('Enter'); await p.keyboard.type('-7');
-    await p.locator('[data-q="q12a"] .mf').first().click(); await p.keyboard.type('-7+(-15)'); await p.keyboard.press('Enter'); await p.keyboard.type('-22');
+    await p.locator('[data-q="q12a"] .mf').first().click(); await p.keyboard.type('-3+8-5-9'); await p.keyboard.press('Enter'); await p.keyboard.type('-9');
     await p.locator('[data-q="q22a"] .choix-b[data-v="Vrai"]').click(); await p.keyboard.type('on ajoute deux nombres négatifs.');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   };
@@ -117,7 +118,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
   await remplir(p); await p.waitForTimeout(2500);
   ok(await p.locator('#corrige').isVisible(), 'après la date limite : corrigé affiché');
   const nbCor = await p.locator('#corrigeCorps .cor-q').count();
-  ok(nbCor === 43, 'corrigé complet : ' + nbCor + ' questions');
+  ok(nbCor === NB_DM2, 'corrigé complet : ' + nbCor + ' questions');
   await p.locator('#corrige').scrollIntoViewIfNeeded(); await p.screenshot({ path: tmp('c1.png') });
   await envoyer(p);
   ok(p._envois[0] && /APRÈS LA DATE LIMITE/.test(p._envois[0].reponses_texte), 'envoi tardif signalé au professeur');

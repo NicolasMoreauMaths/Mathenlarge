@@ -1,4 +1,5 @@
 const { demarrer, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
+const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 const DEVOIR = devoir('dm2_3eme_2027');
 let BASE, FERMER;
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -49,7 +50,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   // le lien du tableau s'ouvre bien côté élève
   const p2 = await ctx.newPage(); await p2.route(/cdn\.jsdelivr\.net/, r => r.fulfill({ contentType: 'application/javascript', body: 'window.emailjs={init(){},send(){return Promise.resolve()}};' }));
   await p2.goto(csv[2].split(';')[3]); await p2.waitForSelector('body.mode-cc .cc-q');
-  ok(/Bilal/.test(await p2.locator('.cc-bilan .rt-pour').textContent()) && await p2.locator('.cc-q').count() === 43, 'un lien du tableau ouvre la copie corrigée de l\'élève');
+  ok(/Bilal/.test(await p2.locator('.cc-bilan .rt-pour').textContent()) && await p2.locator('.cc-q').count() === NB_DM2, 'un lien du tableau ouvre la copie corrigée de l\'élève');
   ok(/vendredi 26 février 2027, 20 h/.test(await p2.locator('#badgeLimite').textContent()), 'badge de la date limite fabriqué à partir du réglage : « ' + await p2.locator('#badgeLimite').textContent() + ' »');
   await p2.close();
   await p.click('tr:has-text("Enzo")'); await p.waitForTimeout(200); await p.click('[data-a="supprimer"]'); await p.waitForTimeout(300);

@@ -3,6 +3,7 @@
    complète : ses réponses, les évaluations, les commentaires, l'appréciation, puis le corrigé après la date limite. */
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 const { demarrer, tmp, suivi } = require('./outils');
+const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 
 (async () => {
   const { base, fermer } = await demarrer();
@@ -55,7 +56,7 @@ const { demarrer, tmp, suivi } = require('./outils');
     const ctx = await b.newContext({ ...appareil }); const p = await ctx.newPage(); s.ecoute(p);
     const demandes = []; p.on('request', r => demandes.push(r.url()));
     await p.goto(lien); await p.waitForSelector('body.mode-cc .cc-q');
-    s.dit(await p.locator('.cc-q').count() === 43, 'la copie corrigée affiche les 43 réponses, dans l\'énoncé du devoir');
+    s.dit(await p.locator('.cc-q').count() === NB_DM2, 'la copie corrigée affiche toutes les réponses, dans l\'énoncé du devoir');
     s.dit(await p.locator('#enonce').isHidden() && await p.locator('#envoi').isHidden(), 'le formulaire du devoir est masqué pendant la lecture de la copie corrigée');
     s.dit((await p.locator('.cc-bilan .rt-appr').innerText()).trim() === appr.trim(), 'l\'appréciation du professeur est affichée');
     s.dit(/Bilal EXEMPLE · 3e A · devoir rendu le/.test(await p.locator('.cc-bilan .rt-pour').innerText()), 'nom, classe et date de rendu rappelés');
@@ -63,7 +64,7 @@ const { demarrer, tmp, suivi } = require('./outils');
     const bloc = p.locator('#cc-q-q22b');
     s.dit(/À revoir/.test(await bloc.locator('.cc-tete').innerText()) && /contre-exemple/.test(await bloc.locator('.cc-com').innerText()), 'question évaluée à la main : « À revoir » + le commentaire du professeur');
     s.dit(/on a forcément moins/.test(await bloc.locator('.cc-rep').innerText()), 'la réponse de l\'élève est celle de la copie rendue (elle vient du lien, pas de l\'appareil)');
-    s.dit(/Réussi/.test(await p.locator('#cc-q-q12a .cc-tete').innerText()), 'question vérifiée automatiquement : « Réussi »');
+    s.dit(/Réussi/.test(await p.locator('#cc-q-q12c .cc-tete').innerText()), 'question vérifiée automatiquement : « Réussi »');
     s.dit(/Non fait/.test(await p.locator('#cc-q-q35 .cc-tete').innerText()) && /rien répondu/.test(await p.locator('#cc-q-q35 .cc-rep').innerText()), 'question laissée vide : « Non fait »');
     const nbRevoir = await p.locator('.cc-bilan .rt-puce').count();
     s.dit(nbRevoir >= 8, 'liste « À revoir en priorité » : ' + nbRevoir + ' questions');
@@ -87,7 +88,7 @@ const { demarrer, tmp, suivi } = require('./outils');
     await p.goto(base + '/3emedm2-eleve.html'); await p.waitForTimeout(500);
     s.dit(await p.locator('#btnCopieCorrigee').isVisible(), 'en revenant plus tard sur la page du devoir (sans le lien) : la copie corrigée est toujours proposée');
     await p.locator('#btnCopieCorrigee').tap(); await p.waitForSelector('body.mode-cc .cc-q');
-    s.dit(await p.locator('.cc-q').count() === 43, 'elle se rouvre complète');
+    s.dit(await p.locator('.cc-q').count() === NB_DM2, 'elle se rouvre complète');
     await p.locator('.cc-haut [data-cc="fermer"]').tap(); await p.waitForTimeout(400);
     s.dit(await p.locator('#enonce').isVisible(), '« Revenir au devoir » referme la copie corrigée');
     await ctx.close();
@@ -99,7 +100,7 @@ const { demarrer, tmp, suivi } = require('./outils');
     const ctx = await b.newContext({ ...devices['Pixel 7'] }); const p = await ctx.newPage(); s.ecoute(p);
     await p.route(/dm-moteur\.js\?h=/, r => r.fulfill({ status: 200, headers: { date: 'Sat, 27 Feb 2027 09:00:00 GMT', 'access-control-expose-headers': 'date' }, body: '' }));
     await p.goto(lien); await p.waitForSelector('body.mode-cc .cc-q .cor-bloc.att', { timeout: 15000 });
-    s.dit(await p.locator('.cc-q .cor-bloc.att').count() === 43, 'après la date limite : le corrigé apparaît sous chacune des 43 réponses');
+    s.dit(await p.locator('.cc-q .cor-bloc.att').count() === NB_DM2, 'après la date limite : le corrigé apparaît sous chacune des réponses');
     s.dit(await p.locator('.cc-info').count() === 0, 'le bandeau « corrigé après la date limite » a disparu');
     s.dit(await p.locator('#cc-q-q22b .cor-expl').count() === 1 || await p.locator('#cc-q-q22b .cor-bloc.att').count() === 1, 'la question ratée montre la réponse attendue');
     s.dit(await p.locator('#cc-q-q11 .rt-ko, #cc-q-q11 .rt-ok').count() > 0, 'les réponses fausses sont repérées dans la réponse de l\'élève (calcul mental)');

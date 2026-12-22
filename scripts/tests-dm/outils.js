@@ -56,6 +56,8 @@ function devoirs() {
   return bac.MEL_DEVOIRS;
 }
 function devoir(id) { return devoirs().filter(function (d) { return d.id === id; })[0]; }
+/* Nombre de questions d'un devoir : les tests ne le recopient pas, ils le lisent dans le devoir. */
+function nbQuestions(id) { return charger(devoir(id)).QUESTIONS.length; }
 
 /* Le « devoir d'essai » : un tout petit devoir rangé avec les tests (dossier devoir-essai/), jamais publié.
    Il prouve que le moteur fait tourner autre chose que le DM n°2 et sert de second devoir dans les tests. */
@@ -87,4 +89,4 @@ function suivi() {
   return s;
 }
 
-module.exports = { RACINE, demarrer, tmp, lireTmp, charger, devoirs, devoir, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };
+module.exports = { RACINE, demarrer, tmp, lireTmp, charger, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };

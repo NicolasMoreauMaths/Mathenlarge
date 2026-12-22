@@ -5,6 +5,7 @@
    devoir à l'autre ; la sauvegarde commune ; l'ancienne adresse 3emedm2-prof.html. */
 const { chromium, devices } = require('playwright'); const fs = require('fs');
 const { demarrer, tmp, suivi, ESSAI, LISTE_AVEC_ESSAI, FAUX_EMAILJS } = require('./outils');
+const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 
 const LISTE = LISTE_AVEC_ESSAI;
 const PAGE_ESSAI = '/' + ESSAI.page;
@@ -111,7 +112,7 @@ const bilal0 = p => p.locator('tr.sv-l td[data-dm]').first().isVisible();
   await p.screenshot({ path: tmp('suivi_pc.png'), fullPage: true });
   // ouvrir, depuis le suivi, la copie d'un autre devoir
   await Promise.all([p.waitForNavigation(), p.locator('.sv-detail [data-autre-dm="dm2_3eme_2027"]').click()]); await p.waitForSelector('.qb');
-  s.dit(/dm=dm2_3eme_2027/.test(p.url()) && await p.locator('#edPrenom').inputValue() === 'Bilal' && await p.locator('.qb').count() === 43, 'depuis le suivi : la copie de Bilal au DM n°2 s\'ouvre directement');
+  s.dit(/dm=dm2_3eme_2027/.test(p.url()) && await p.locator('#edPrenom').inputValue() === 'Bilal' && await p.locator('.qb').count() === NB_DM2, 'depuis le suivi : la copie de Bilal au DM n°2 s\'ouvre directement');
 
   // un lien de copie ouvert alors qu'un autre devoir est affiché : l'espace bascule sur le bon devoir
   await p.goto(base + '/dm-prof.html?dm=dm2_3eme_2027' + envoi.lien_correction.replace(/^[^#]*/, '')); await p.waitForSelector('.qb');
