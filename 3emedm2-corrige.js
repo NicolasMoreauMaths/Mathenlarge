@@ -1,13 +1,13 @@
 /* ══════════════════════════════════════════════════════════════════════
    DM n°2 de 3e — CORRIGÉ
    Réponses attendues, explications et vérification automatique.
-   Ce fichier complète 3emedm2-commun.js. Il est chargé :
-     • par la page de correction (3emedm2-prof.html), toujours ;
+   Ce fichier complète 3emedm2-contenu.js. Il est chargé :
+     • par l'espace de correction (dm-prof.html), toujours ;
      • par la page élève, seulement une fois la date limite passée.
    ══════════════════════════════════════════════════════════════════════ */
 (function (root) {
 'use strict';
-var DM = root.DM2;
+var DM = root.MelDM;
 if (!DM) return;
 var Q = DM.Q, qEq = DM.qEq, qDiv = DM.qDiv;
 
@@ -48,7 +48,8 @@ var QUESTIONS = {
   q32: { rep: '−4',
     corr: ['7×5+13×(−3)', '35+(−39)', '−4'],
     expl: 'Le score de Maya est négatif : −4 points.' },
-  q33: { expl: 'Exemples d\'essais : 10 bonnes et 10 mauvaises donnent 50 − 30 = 20 points (pas assez) ; 14 bonnes et 6 mauvaises donnent 70 − 18 = 52 points (trop) ; 12 bonnes et 8 mauvaises donnent 60 − 24 = 36 points.' },
+  q33: { essai: { somme: 20, coefs: [5, -3], cible: 36, unite: 'points', ex: '12,8,36' },
+    expl: 'Exemples d\'essais : 10 bonnes et 10 mauvaises donnent 50 − 30 = 20 points (pas assez) ; 14 bonnes et 6 mauvaises donnent 70 − 18 = 52 points (trop) ; 12 bonnes et 8 mauvaises donnent 60 − 24 = 36 points.' },
   q34: { r: ['12', '8'],
     expl: 'Vérification : ⟦12×5+8×(−3)=60−24=36⟧.' },
   q35: { rep: 'Non',
@@ -145,52 +146,60 @@ var VERIFS = {
   }
 };
 
+
+/* ═══════════════ COPIES D'EXEMPLE ═══════════════
+   Cinq copies fictives pour essayer l'espace de correction avant de recevoir de vraies copies.
+   « juste » contient, pour chaque question, une réponse entièrement correcte. */
+function exemples(juste, LIMITE) {
+  DM.QUESTIONS.forEach(function (q) { if (q.type === 'essais') juste[q.id] = '10,10,20;14,6,52;12,8,36'; });
+  var am74 = DM.Q_PAR_ID.q74.amorce || '', am79 = DM.Q_PAR_ID.q79.amorce || '';
+  var bilal = { q11: '−12|−7|−13|−48|−5|25|25|−8', q12c: '12−(−4)×(−3)\n12+12\n24', q12d: '6−2×(−3)\n4×(−3)\n−12',
+    q22a: 'Vrai|C\'est vrai car quand on ajoute deux nombres négatifs on descend encore plus bas sur la droite graduée.',
+    q22b: 'Vrai|C\'est vrai car quand on enlève quelque chose à un nombre, on a forcément moins qu\'au départ.',
+    q22c: 'Faux|C\'est faux. Contre-exemple : l\'opposé de −4 c\'est 4 et 4 est un nombre positif.',
+    q22d: 'Vrai|C\'est vrai car moins par moins ça fait plus, donc un carré est toujours positif ou nul.',
+    q4b: '−{18/12}', q4d: '{1/2}−{3/2}×{5/9}\n−{2/2}×{5/9}\n−{5/9}', q4e: '{5/12}÷{5/6}\n{5/12}×{5/6}\n{25/72}', q53: '1−{2/5}−{1/3}\n{4/15}',
+    q55: 'Jade se trompe car elle a oublié une étape.', q61: 'A′:9,9;B′:10,5;C′:7,4;D′:6,8', q63: 'rectangle|F′|20|seulement les longueurs|parallèles',
+    q64: 'milieu|O|paralélograme|paralélograme', q67: 'I:4,2;J:8,5',
+    q74: am74 + 'elle est à l\'envers, comme si on l\'avait retournée dans un miroir.', q78: '1|−1|4|−5|5|−7' };
+  var avec = function (modifs, sans) { var r = Object.assign({}, juste, modifs || {}); (sans || []).forEach(function (k) { delete r[k]; }); return r; };
+  var t0 = Math.min(Date.now(), LIMITE - 3 * 864e5);
+  var iso = function (ms) { return new Date(ms).toISOString(); };
+  var traces = function (a, s, e) { return { o: Math.round(t0 / 1000) - 86400, s: s, a: a, h: [4, 300], e: e, f: { q22a: [70, 0, 0, 0, 60], q55: [110, 0, 0, 0, 95], q79: [90, 0, 0, 0, 80] } }; };
+  return [
+    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 5 * 3600e3), n: 'Exemple', p: 'Alice', c: '3e A', r: avec(), ae: { chercher: 3, modeliser: 4, representer: 4, raisonner: 3, calculer: 4, communiquer: 3 }, k: {}, tr: traces(5400, 3, { 1: 600, 2: 620, 3: 900, 4: 840, 5: 780, 6: 800, 7: 860 }), e: 1 },
+    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 2 * 3600e3), n: 'Exemple', p: 'Bilal', c: '3e A',
+      r: avec(bilal, ['q35', 'q79', 'q77']),
+      ae: { chercher: 2, modeliser: 3, representer: 3, raisonner: 2, calculer: 3, communiquer: 2 }, k: {}, tr: traces(2700, 2, { 1: 420, 2: 300, 3: 380, 4: 520, 5: 400, 6: 360, 7: 320 }), e: 1 },
+    { d: DM.ID, v: 2, demo: true, t: iso(LIMITE + 26 * 3600e3), n: 'Exemple', p: 'Chloé', c: '3e B',
+      r: avec({ q11: '−12|−7|7|48|5|25|25|', q12b: '16−6\n10', q4b: '−{2×9/3×4}\n−{18/12}', q22a: 'Vrai|C\'est vrai car −2 + (−3) = −5.', q22b: 'Faux|C\'est faux. Contre-exemple : 5 − (−1) = 6.' }, ['q12c', 'q12d', 'q22c', 'q22d', 'q32', 'q33', 'q34', 'q35', 'q4c', 'q4d', 'q4e', 'q52', 'q53', 'q54', 'q55', 'q62', 'q63', 'q64', 'q65', 'q66', 'q67', 'q68', 'q73', 'q74', 'q75', 'q76', 'q77', 'q78', 'q79']),
+      ae: { chercher: 2, calculer: 3 }, k: {}, tr: traces(960, 1, { 1: 380, 2: 200, 3: 120, 4: 160, 5: 60, 6: 40 }), e: 1 },
+    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 3600e3), n: 'Exemple', p: 'Dorian', c: '3e B',
+      r: avec({ q22a: 'Vrai|C\'est vrai car la somme de deux nombres négatifs s\'obtient en additionnant leurs distances à zéro et en conservant le signe négatif ; le résultat est donc nécessairement négatif.',
+                q22b: 'Faux|C\'est faux. Contre-exemple : en soustrayant le nombre −3 à 5, on obtient 5 − (−3) = 8, qui est strictement supérieur à 5.',
+                q22c: 'Faux|C\'est faux. Contre-exemple : l\'opposé du nombre −7 est 7, qui est un nombre positif ; l\'opposé d\'un nombre négatif est toujours positif.',
+                q22d: 'Vrai|C\'est vrai car le carré d\'un nombre est le produit de ce nombre par lui-même : les deux facteurs ayant le même signe, le produit est positif ou nul.',
+                q74: am74 + 'une translation conserve l\'orientation de la figure, alors que la figure ② est inversée, ce qui caractérise une symétrie axiale.',
+                q79: am79 + 'on applique la translation réciproque, c\'est-à-dire un déplacement de 5 unités vers la gauche puis de 3 unités vers le haut.',
+                q55: 'Jade se trompe car, indubitablement, le tiers ne porte pas sur la mosaïque entière mais uniquement sur la fraction restante après le retrait des carreaux bleus, soit 3/5 ; la part jaune vaut donc 1/3 × 3/5 = 1/5.',
+                q35: 'Non|Non, c\'est impossible car le score vaut 8b − 60 avec b le nombre de bonnes réponses, et 60 n\'est pas un multiple de 8, ce qui clôt la recherche.' }),
+      ae: { chercher: 4, modeliser: 4, representer: 4, raisonner: 4, calculer: 4, communiquer: 4 }, k: { bonus_a: 'Théorème de Thalès' },
+      tr: { o: Math.round(t0 / 1000) - 4000, s: 1, a: 540, h: [22, 1500], e: { 1: 60, 2: 70, 3: 80, 4: 90, 5: 80, 6: 80, 7: 80 }, f: { q22a: [2, 1, 140, 0, 4], q55: [1, 1, 215, 0, 3], q35: [0, 1, 150, 0, 2], q79: [3, 1, 160, 0, 5] } }, e: 1 },
+    /* Enzo a recopié une bonne partie de la copie de Bilal : mêmes rédactions, mêmes erreurs. */
+    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 1.5 * 3600e3), n: 'Exemple', p: 'Enzo', c: '3e A',
+      r: avec(Object.assign({}, bilal, { q22a: 'Vrai|C\'est vrai car quand on ajoute deux nombres négatifs on descend encore plus bas sur la droite.', q4b: '−{2×9/3×4}\n−{18/12}\n−{3/2}', q61: juste.q61, q63: juste.q63, q55: 'Jade se trompe car il ne faut pas enlever un tiers.' }), ['q35', 'q79', 'q73']),
+      ae: { chercher: 3, modeliser: 3, representer: 3, raisonner: 3, calculer: 3, communiquer: 3 }, k: {}, tr: traces(1500, 1, { 1: 240, 2: 180, 3: 260, 4: 300, 5: 200, 6: 180, 7: 140 }), e: 1 }
+  ];
+}
+
 DM.chargerCorrige({
   questions: QUESTIONS,
   planches: PLANCHES,
   verifs: VERIFS,
   mosaique: { b: 6, j: 3, ex: 'bbjwwbbjwwbbjww' },
-  /* Ce que laissent dans une réponse les consignes cachées dans l'énoncé (voir DM2.PIEGES). */
-  marques: { 1: ['indubitabl'], 2: ['clot la recherche'] }
+  /* Ce que laissent dans une réponse les consignes cachées dans l'énoncé (voir PIEGES dans le fichier de contenu). */
+  marques: { 1: ['indubitabl'], 2: ['clot la recherche'] },
+  exemples: exemples
 });
 
-/* ═══════════════ INDICES D'AUTHENTICITÉ ═══════════════
-   Ce sont des indices, jamais des preuves. Ils servent à savoir avec quel
-   élève rediscuter du devoir. Niveaux : 3 = fort, 2 = à regarder, 1 = information. */
-DM.duree = function (sec) {
-  var min = Math.round((sec || 0) / 60);
-  return min >= 60 ? Math.floor(min / 60) + ' h ' + ('0' + (min % 60)).slice(-2) : min + ' min';
-};
-DM.indices = function (copie) {
-  var out = [], r = copie.r || {}, tr = copie.tr || {};
-  var leurres = copie.k || {};
-  Object.keys(leurres).forEach(function (id) {
-    if (String(leurres[id]).trim()) out.push({ n: 3, t: 'Un champ invisible à l\'écran a été rempli (« ' + String(leurres[id]).slice(0, 60) + ' ») : seul un outil automatique peut le voir.' });
-  });
-  DM.QUESTIONS.forEach(function (q) {
-    if (!q.piege) return;
-    var txt = DM.norm(r[q.id]);
-    (DM.MARQUES[q.piege] || []).forEach(function (m) {
-      if (txt.indexOf(m) >= 0) out.push({ n: 3, q: q.id, t: 'Exercice ' + q.ex + ', question ' + q.num + ' : la réponse suit une consigne cachée dans l\'énoncé, invisible à l\'écran. L\'énoncé a donc été copié-collé hors de la page, le plus souvent vers une IA.' });
-    });
-  });
-  var f = tr.f || {};
-  Object.keys(f).forEach(function (id) {
-    var q = DM.Q_PAR_ID[id]; if (!q) return;
-    var d = f[id], frappes = d[0] || 0, colles = d[1] || 0, carColles = d[2] || 0, saut = d[3] || 0;
-    var lg = DM.texteUtile(q, r[id]).length;
-    var ou = 'Exercice ' + q.ex + ', question ' + q.num;
-    if (carColles >= 40 && carColles >= 0.6 * lg) out.push({ n: 2, q: id, t: ou + ' : texte collé (' + carColles + ' caractères collés en ' + colles + ' fois, pour une réponse de ' + lg + ' caractères).' });
-    else if (lg >= 80 && frappes < 0.3 * lg && saut >= 40) out.push({ n: 2, q: id, t: ou + ' : texte apparu d\'un bloc (' + saut + ' caractères d\'un coup, ' + frappes + ' frappes au clavier pour ' + lg + ' caractères). Dictée vocale ou saisie automatique possibles.' });
-  });
-  if (tr.a !== undefined) {
-    var remplies = 0;
-    DM.QUESTIONS.forEach(function (q) { if (DM.etat(q, r[q.id]) !== 'vide') remplies++; });
-    if (remplies >= 30 && tr.a < 15 * 60) out.push({ n: 2, t: 'Devoir presque complet (' + remplies + ' questions sur ' + DM.QUESTIONS.length + ') en ' + DM.duree(tr.a) + ' de travail actif seulement.' });
-    out.push({ n: 1, t: 'Temps de travail actif : ' + DM.duree(tr.a) + ', en ' + (tr.s || 1) + ' séance' + ((tr.s || 1) > 1 ? 's' : '') + '.' });
-  }
-  if (tr.h && tr.h[0] >= 15) out.push({ n: 1, t: 'A quitté la page ' + tr.h[0] + ' fois pendant le travail (' + DM.duree(tr.h[1]) + ' au total).' });
-  out.sort(function (a, b) { return b.n - a.n; });
-  return out;
-};
 })(typeof window !== 'undefined' ? window : globalThis);
