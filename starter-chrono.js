@@ -115,29 +115,54 @@
   paint = function () { peindre(); majMini(); };
   setPlayIcons = function (r) { icones(r); majMini(); };
 
+  /* L'heure et le bouton sont agrandis jusqu'à remplir la fenêtre, quelles que soient
+     sa taille et ses proportions : rien n'est coupé, aucune barre de défilement. */
+  function ajusterMini() {
+    if (!mini || mini.closed) return;
+    var d = mini.document, b = d.getElementById('b'), t = d.getElementById('t'), e = d.documentElement;
+    if (!b || !t || !e.clientWidth || !e.clientHeight) return;
+    d.body.className = e.clientWidth < 1.7 * e.clientHeight ? 'col' : '';   // fenêtre haute : bouton sous l'heure
+    var texte = t.textContent;
+    t.textContent = '00:00';                         // mesure sur la plus large des heures
+    b.style.fontSize = '100px';
+    var k = Math.min(0.92 * e.clientWidth / b.offsetWidth, 0.9 * e.clientHeight / b.offsetHeight);
+    b.style.fontSize = Math.max(8, Math.floor(100 * k)) + 'px';
+    t.textContent = texte;
+  }
   function remplirMini(w) {
     mini = w;
     var v = getComputedStyle(racine), d = w.document;
     function c(n) { return v.getPropertyValue(n).trim(); }
     d.title = 'Chrono';
-    d.head.innerHTML = '<style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;gap:4vw;' +
-      'background:' + c('--paper') + ';color:' + c('--ink') + ';font-family:Georgia,serif}' +
-      '#t{font-size:min(30vw,70vh);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}#t.fin{color:' + c('--brique') + '}' +
-      '#p{font-size:min(10vw,30vh);line-height:1;padding:.4em .5em;border-radius:.4em;cursor:pointer;border:1px solid ' + c('--line') +
-      ';background:' + c('--card') + ';color:' + c('--ink') + '}</style>';
-    d.body.innerHTML = '<div id="t"></div><button id="p" title="Démarrer / mettre en pause" aria-label="Démarrer ou mettre en pause"></button>';
+    d.head.innerHTML = '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>html,body{height:100%;margin:0;overflow:hidden}body{display:flex;align-items:center;justify-content:center;' +
+      'background:' + c('--paper') + ';color:' + c('--ink') + ';font-family:"Fraunces",Georgia,serif}' +
+      '#b{display:inline-flex;align-items:center;gap:.16em;white-space:nowrap;font-size:40px}.col #b{flex-direction:column;gap:.1em}' +
+      '#t{font-weight:600;line-height:.9;letter-spacing:.02em;font-variant-numeric:tabular-nums lining-nums}#t.fin{color:' + c('--brique') + '}' +
+      '#p{font:inherit;font-size:.3em;line-height:1;width:2em;height:2em;padding:0;border-radius:.45em;cursor:pointer;border:1px solid ' + c('--line') +
+      ';background:' + c('--card') + ';color:' + c('--ink') + '}.col #p{font-size:.24em;width:4em;height:1.7em}</style>';
+    /* même police que le chrono de la fiche */
+    [].forEach.call(document.querySelectorAll('link[rel="stylesheet"][href*="polices/"]'), function (l) {
+      var copie = d.createElement('link');
+      copie.rel = 'stylesheet'; copie.href = l.href;
+      copie.onload = function () { if (d.fonts && d.fonts.load) d.fonts.load('600 40px Fraunces').then(ajusterMini, ajusterMini); };
+      d.head.appendChild(copie);
+    });
+    d.body.innerHTML = '<div id="b"><div id="t"></div><button id="p" title="Démarrer / mettre en pause" aria-label="Démarrer ou mettre en pause"></button></div>';
     d.getElementById('p').addEventListener('click', function () { reveillerAudio(); togglePlay(); });
-    majMini();
+    w.addEventListener('resize', ajusterMini);
+    majMini(); ajusterMini();
+    setTimeout(ajusterMini, 300);                    // la fenêtre n'a pas toujours sa taille définitive tout de suite
   }
   function ouvrirMini() {
     if (mini && !mini.closed) { mini.close(); mini = null; return; }
     reveillerAudio();
     function secours() {
-      var w = window.open('', 'starterChrono', 'popup,width=300,height=130');
+      var w = window.open('', 'starterChrono', 'popup,width=320,height=150');
       if (w) remplirMini(w);
     }
     if (window.documentPictureInPicture) {
-      documentPictureInPicture.requestWindow({ width: 300, height: 130 }).then(remplirMini, secours);
+      documentPictureInPicture.requestWindow({ width: 320, height: 150 }).then(remplirMini, secours);
     } else secours();
   }
   window.addEventListener('pagehide', function () { if (mini && !mini.closed) mini.close(); });
