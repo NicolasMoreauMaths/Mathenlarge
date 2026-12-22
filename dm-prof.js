@@ -622,7 +622,7 @@ function vueClasse() {
     h += '<div class="carte petit" style="margin-bottom:.8rem;border-color:var(--gold)">💾 Les copies et vos corrections sont enregistrées dans ce navigateur, sur cet appareil. ' + (E.sauvegarde ? 'Dernière sauvegarde téléchargée le ' + dateCourte(new Date(E.sauvegarde).toISOString()) + '.' : 'Aucune sauvegarde n\'a encore été téléchargée.') + ' <button class="btn" data-a="sauvegarde">Télécharger une sauvegarde</button></div>';
   h += carteRendus();
   h += '<div class="outils"><input type="search" id="cherche" placeholder="Chercher un élève…" value="' + esc(E.cherche) + '" aria-label="Chercher un élève">' +
-    '<span class="sep"></span><button class="btn fort" data-a="remise" title="Donner à chaque élève le lien de sa copie corrigée">📤 Rendre les copies</button><button class="btn" data-a="fiches">🖨 Imprimer les fiches de retour</button><button class="btn" data-a="csv">⬇ Tableau (CSV)</button></div>';
+    '<span class="sep"></span><button class="btn fort" data-a="remise" title="Donner à chaque élève le lien de sa copie corrigée">📤 Rendre les copies</button><button class="btn" data-a="pronote" title="Copier les niveaux de compétences pour les coller dans Pronote">📋 Copier vers Pronote</button><button class="btn" data-a="fiches">🖨 Imprimer les fiches de retour</button><button class="btn" data-a="csv">⬇ Tableau (CSV)</button></div>';
   var th = function (k, t) { return '<th data-tri="' + k + '"' + (E.tri === k ? ' class="tri"' : '') + '>' + t + '</th>'; };
   h += '<div class="liste-zone"><table class="liste"><thead><tr>' + th('nom', 'Élève') + th('date', 'Reçue') + th('taux', 'Réussite') + '<th>Détail des ' + DM.QUESTIONS.length + ' réponses</th>' + th('temps', 'Temps') + th('indices', 'Indices') + '<th>Compétences</th>' + th('statut', 'Correction') + '</tr></thead><tbody>';
   L.forEach(function (c) {
@@ -1101,6 +1101,73 @@ function lienRetour(c) {
   return degonfler(JSON.stringify(o)).then(function (b) { return pageEleve() + '#retour=' + b; });
 }
 /* Le panneau « Rendre les copies » : un lien par élève, à copier ou à partager, avec le pointage de ce qui est remis. */
+/* ══════════ Copier vers Pronote ══════════
+   Pronote accepte qu'on colle dans sa grille de saisie des cellules copiées d'un tableur : on prépare donc
+   une ligne par élève (dans l'ordre de la liste de la classe) et une colonne par compétence. */
+var PRONOTE = { codes: ['1', '2', '3', '4'], ne: 'N', nr: 'N' }, PN = null;
+function pronoteLignes(cl) {
+  var pt = pointage(cl);
+  if (pt) return { liste: true, hors: pt.hors, lignes: pt.lignes.map(function (x) { return { nom: nomListe(x.el), c: x.c }; }) };
+  var L = dernieres().filter(function (c) { return c.c === cl; }).sort(function (a, b) { return nomAff(a).localeCompare(nomAff(b), 'fr'); });
+  return { liste: false, hors: [], lignes: L.map(function (c) { return { nom: nomAff(c), c: c }; }) };
+}
+/* Ce qui va dans une case : le niveau validé, « pas évaluée » ou « devoir non rendu ». */
+function pronoteCode(c, k) { if (!c) return PRONOTE.nr; var n = c.cor.comp[k]; return n ? PRONOTE.codes[n - 1] : PRONOTE.ne; }
+function pronoteTexte(cl, comps) {
+  return pronoteLignes(cl).lignes.map(function (x) { return comps.map(function (k) { return pronoteCode(x.c, k); }).join('\t'); }).join('\n');
+}
+function ouvrirPronote() {
+  var cls = classes();
+  if (!cls.length) { toast('Aucune copie pour l\'instant.'); return; }
+  var garde = PN && PN.dm === DM.ID;
+  PN = { dm: DM.ID, cl: E.classe || (garde && cls.indexOf(PN.cl) >= 0 ? PN.cl : cls[0]), comps: garde ? PN.comps : DM.COMPETENCES.map(function (k) { return k.k; }) };
+  peindrePronote();
+}
+function peindrePronote() {
+  var cls = classes(), cl = PN.cl, P = pronoteLignes(cl), n = P.lignes.length;
+  var comps = DM.COMPETENCES.filter(function (k) { return PN.comps.indexOf(k.k) >= 0; });
+  var incomplets = P.lignes.filter(function (x) { return x.c && comps.some(function (k) { return !x.c.cor.comp[k.k]; }); }).length;
+  var pl = function (x, un, des) { return x + ' ' + (x > 1 ? des : un); };
+  var h = '<p>Les niveaux que vous avez validés, prêts à être collés dans la grille de saisie de Pronote : <b>une ligne par élève, une colonne par compétence</b>.</p>';
+  h += '<div class="pn-haut">' + (cls.length > 1
+    ? '<label class="champ pn-classe">Classe<select id="pnClasse">' + cls.map(function (c) { return '<option' + (c === cl ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>'
+    : '<p class="pn-classe-seule">Classe : <b>' + esc(cl) + '</b></p>') + '</div>';
+  h += '<fieldset class="pn-codes"><legend>Ce qui sera collé dans chaque case</legend>' +
+    DM.NIVEAUX.map(function (v, i) { return '<label><span class="pt n' + v.n + '"></span>' + v.nom + '<input data-pn="' + i + '" value="' + esc(PRONOTE.codes[i]) + '" maxlength="4" autocomplete="off" aria-label="Maîtrise ' + v.nom.toLowerCase() + '"></label>'; }).join('') +
+    '<label><span class="pt"></span>Pas évaluée<input data-pn="ne" value="' + esc(PRONOTE.ne) + '" maxlength="4" autocomplete="off"></label>' +
+    '<label><span class="pt"></span>Devoir non rendu<input data-pn="nr" value="' + esc(PRONOTE.nr) + '" maxlength="4" autocomplete="off"></label>' +
+    '<p class="petit muet">Du rouge au bleu. Si votre Pronote attend d\'autres touches, modifiez-les ici : elles sont retenues. Une case laissée vide ne colle rien.</p></fieldset>';
+  if (!P.liste) h += '<p class="avis-liste">⚠ Pas de liste pour la ' + esc(cl) + ' : seuls les élèves qui ont rendu apparaissent, donc les lignes ne tomberont pas en face de celles de Pronote. <button class="btn mini" data-liste="' + esc(cl) + '">Ajouter la liste</button></p>';
+  if (P.hors.length) h += '<p class="avis-liste">⚠ ' + pl(P.hors.length, 'copie n\'est pas reprise, son nom n\'est', 'copies ne sont pas reprises, leur nom n\'est') + ' pas dans la liste : ' + P.hors.map(function (c) { return esc(nomAff(c)); }).join(', ') + '.</p>';
+  if (incomplets) h += '<p class="petit pn-note">' + pl(incomplets, 'élève a rendu son devoir mais n\'a pas tous ses', 'élèves ont rendu leur devoir mais n\'ont pas tous leurs') + ' niveaux validés : ces cases sont « pas évaluée ».</p>';
+  if (!n) h += '<p class="remise-vide">Aucun élève dans cette classe pour ce devoir.</p>';
+  else {
+    h += '<div class="pn-zone"><table class="pn-tab"><thead><tr><th>Élève' + (P.liste ? '<small>ordre de la liste</small>' : '') + '</th>' + DM.COMPETENCES.map(function (k) {
+      var on = PN.comps.indexOf(k.k) >= 0;
+      return '<th class="' + (on ? '' : 'off') + '"><label><input type="checkbox" data-pn-comp="' + k.k + '"' + (on ? ' checked' : '') + '>' + esc(k.nom) + '</label><button class="btn mini" data-pn-col="' + k.k + '" title="Copier seulement la colonne « ' + esc(k.nom) + ' »">Copier</button></th>';
+    }).join('') + '</tr></thead><tbody>' + P.lignes.map(function (x) {
+      return '<tr' + (x.c ? '' : ' class="nr"') + '><td>' + esc(x.nom) + (x.c ? '' : '<small>non rendu</small>') + '</td>' + DM.COMPETENCES.map(function (k) {
+        var niv = x.c && x.c.cor.comp[k.k], v = pronoteCode(x.c, k.k);
+        return '<td class="' + (PN.comps.indexOf(k.k) >= 0 ? '' : 'off') + '"><span class="pn-v' + (niv ? ' n' + niv : '') + '">' + (v === '' ? '&nbsp;' : esc(v)) + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>';
+    h += '<div class="ligne-b pn-bas"><button class="btn fort" data-a="pnTout"' + (comps.length ? '' : ' disabled') + '>📋 Copier tout le tableau</button><span class="petit muet">' + pl(n, 'ligne', 'lignes') + ' × ' + pl(comps.length, 'colonne', 'colonnes') + ' — sans les noms ni les titres</span></div>';
+    h += '<ol class="pn-mode petit"><li>Dans Pronote, ouvrez la saisie de l\'évaluation de la ' + esc(cl) + '.</li><li>Vérifiez que les élèves et les compétences y sont <b>dans le même ordre</b> qu\'ici ; décochez une compétence absente de votre évaluation.</li>' +
+      '<li>Cliquez sur la case du premier élève, première compétence, puis collez (Ctrl + V).</li><li>Si Pronote n\'accepte qu\'une colonne à la fois, utilisez le bouton « Copier » de chaque compétence.</li></ol>';
+  }
+  ouvrirDlg('📋 Copier vers Pronote', h, 'Copier vers Pronote').classList.add('pronote');
+}
+function copierPronote(k) {
+  var comps = k ? [k] : DM.COMPETENCES.filter(function (x) { return PN.comps.indexOf(x.k) >= 0; }).map(function (x) { return x.k; });
+  var n = pronoteLignes(PN.cl).lignes.length, nom = k ? DM.COMPETENCES.filter(function (x) { return x.k === k; })[0].nom : '';
+  copierTexte(pronoteTexte(PN.cl, comps), (k ? 'Colonne « ' + nom + ' » copiée' : 'Tableau copié') + ' : ' + n + ' ligne' + (n > 1 ? 's' : '') + (k ? '' : ' × ' + comps.length + ' colonne' + (comps.length > 1 ? 's' : '')) + '. Collez dans Pronote.');
+}
+function reglerPronote(champ, valeur) {
+  var v = String(valeur).replace(/[\t\r\n]/g, '').trim().slice(0, 4);
+  if (champ === 'ne' || champ === 'nr') PRONOTE[champ] = v; else PRONOTE.codes[+champ] = v;
+  reglageEcrire('pronote', PRONOTE); peindrePronote();
+}
+
 var REMISE = null;
 function ouvrirRemise() {
   var L = visibles().slice().sort(function (a, b) { return (a.c + ' ' + nomAff(a)).localeCompare(b.c + ' ' + nomAff(b), 'fr'); });
@@ -1205,6 +1272,7 @@ document.addEventListener('click', function (e) {
   if (t.id === 'compare' || t.closest('[data-a="fermerCompare"]')) { fermerComparaison(); return; }
   if ((x = t.closest('[data-ouvrir]'))) { fermerComparaison(); oterDlg(); E.id = copie(x.dataset.ouvrir).id; E.qFocus = 0; aller('copie'); return; }
   if ((x = t.closest('[data-liste]'))) { ouvrirListe(x.dataset.liste); return; }
+  if ((x = t.closest('[data-pn-col]'))) { copierPronote(x.dataset.pnCol); return; }
   if ((x = t.closest('[data-absents]'))) {
     var ptA = pointage(x.dataset.absents);
     if (ptA) copierTexte(ptA.manquants.map(function (m) { return nomListe(m.el); }).join('\n'), ptA.manquants.length + ' nom' + (ptA.manquants.length > 1 ? 's copiés' : ' copié') + '.');
@@ -1267,6 +1335,8 @@ document.addEventListener('click', function (e) {
   else if (a === 'retour' && c) lienRetour(c).then(function (l) { copierTexte(l, 'Lien de la copie corrigée copié : collez-le dans un message à ' + (c.p || 'l\'élève') + '.'); c.cor.rendu = Date.now(); sauver(c); });
   else if (a === 'voirEleve' && c) { var fen = window.open('', '_blank'); lienRetour(c).then(function (l) { if (fen) fen.location = l; else location.href = l; }); }
   else if (a === 'remise') ouvrirRemise();
+  else if (a === 'pronote') ouvrirPronote();
+  else if (a === 'pnTout') copierPronote();
   else if (a === 'fermerDlg') fermerDlg();
   else if (a === 'listeEnregistrer') enregistrerListe();
   else if (a === 'listeFichier') $('#fichierListe').click();
@@ -1320,6 +1390,9 @@ document.addEventListener('change', function (e) {
   var t = e.target, c = E.vue === 'copie' ? courante() : null;
   if (t.id === 'choixDM') { changerDevoir(t.value); return; }
   if (t.id === 'remiseMsg') { REMISE.message = t.checked; return; }
+  if (t.id === 'pnClasse') { PN.cl = t.value; peindrePronote(); return; }
+  if (t.dataset.pn != null) { reglerPronote(t.dataset.pn, t.value); return; }
+  if (t.dataset.pnComp) { PN.comps = PN.comps.filter(function (k) { return k !== t.dataset.pnComp; }).concat(t.checked ? [t.dataset.pnComp] : []); peindrePronote(); return; }
   if (t.id === 'filtreClasse') { E.classe = t.value; E.id = null; rendre(); }
   else if (t.id === 'voirCorrige') { E.corrige = t.checked; rendre(); }
   else if (t.id === 'choixQ') { E.qid = t.value; E.qFocus = 0; rendre(); }
@@ -1404,12 +1477,13 @@ function peindreTitre() {
   }).join('');
 }
 ouvrirBD().then(function (ok) {
-  return Promise.all([bdDemande('copies', 'readonly', function (s) { return s.getAll(); }), reglageLire('banque'), reglageLire('sauvegarde'), ok, reglageLire('listes')]);
+  return Promise.all([bdDemande('copies', 'readonly', function (s) { return s.getAll(); }), reglageLire('banque'), reglageLire('sauvegarde'), ok, reglageLire('listes'), reglageLire('pronote')]);
 }).then(function (res) {
   (res[0] || []).forEach(function (c) { (c.dm === DM.ID ? E.copies : AUTRES).push(adopter(c)); });
   if (Array.isArray(res[1]) && res[1].length) E.banque = res[1];
   E.sauvegarde = res[2] || 0;
   if (res[4] && typeof res[4] === 'object') LISTES = res[4];
+  if (res[5] && Array.isArray(res[5].codes) && res[5].codes.length === 4) PRONOTE = { codes: res[5].codes.map(String), ne: String(res[5].ne == null ? 'N' : res[5].ne), nr: String(res[5].nr == null ? 'N' : res[5].nr) };
   peindreTitre();
   if (!res[3]) toast('⚠ Ce navigateur refuse d\'enregistrer les copies (navigation privée ?). Elles seront perdues à la fermeture.');
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (p) { E.persiste = p; });
@@ -1424,6 +1498,6 @@ ouvrirBD().then(function (ok) {
   rendre();
 });
 window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
-window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
+window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, pronoteTexte: pronoteTexte, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
 }   /* fin de lancer() */
 })();
