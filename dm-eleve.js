@@ -134,6 +134,7 @@ var COQUILLE = {
   '<div id="clavier" aria-hidden="true">',
   '  <div class="cl-in">',
   '    <div class="cl-tete"><span id="clInfo">Clavier de maths</span><button type="button" id="clFermer" tabindex="-1">Fermer ✕</button></div>',
+  '    <div class="cl-lettres" id="clLettres" hidden></div>',
   '    <div class="cl-grille" id="clGrille"></div>',
   '  </div>',
   '</div>'
@@ -316,6 +317,7 @@ var actif = null, fermeture = null;
 function Champ(el, o) {
   o = o || {};
   this.el = el; this.simple = !!o.simple; this.entier = !!o.entier; this.egal = !!o.egal;
+  this.lettres = o.lettres || '';   /* lettres acceptées dans un calcul littéral : 'x' */
   this.max = o.max || (this.simple ? 7 : 60);
   this.indice = o.indice || ''; this.onChange = o.onChange; this.onEntree = o.onEntree; this.onRetourVide = o.onRetourVide;
   this.racine = []; this.cur = { row: this.racine, i: 0 };
@@ -365,7 +367,8 @@ Champ.prototype.rendre = function () {
         if ('+−×÷='.indexOf(c) >= 0) {
           var un = (c === MOINS || c === '+') && (prev === null || prev === 'op' || prev === '(');
           e = cree('span', un ? 'mun' : 'mop', c); prev = un ? 'un' : 'op';
-        } else { e = cree('span', 'mc', c); prev = c === '(' ? '(' : 'v'; }
+        } else if (c === '²' || c === '³') { e = cree('span', 'mc mexp', c === '²' ? '2' : '3'); prev = 'v'; }
+        else { e = cree('span', /^[a-z]$/.test(c) ? 'mc mv' : 'mc', c); prev = c === '(' ? '(' : 'v'; }
       }
       e._i = i; cont.appendChild(e);
     });
@@ -403,6 +406,7 @@ Champ.prototype.viser = function (x, y) {
 Champ.prototype.change = function () { this.rendre(); if (this.onChange) this.onChange(this.val()); };
 Champ.prototype.permis = function (c) {
   if (/[0-9]/.test(c)) return true;
+  if (this.lettres && c.length === 1 && this.lettres.indexOf(c) >= 0) return true;
   if (c === MOINS) return true;
   if (c === ',') return !this.entier;
   if (this.simple) return false;
@@ -516,12 +520,14 @@ function construireClavier() {
   g.innerHTML = TOUCHES.map(function (t) {
     return '<button type="button" tabindex="-1" class="cl-k ' + (t[1] || '') + '" data-k="' + t[0] + '"' + (t[3] ? ' aria-label="' + t[3] + '"' : '') + '>' + (t[2] || t[0]) + '</button>';
   }).join('');
-  g.addEventListener('pointerdown', function (e) {
+  function appui(e) {
     e.preventDefault();
     var b = e.target.closest('.cl-k');
     if (!b || b.disabled || !actif) return;
     actif.touche(b.dataset.k);
-  });
+  }
+  g.addEventListener('pointerdown', appui);
+  $('#clLettres').addEventListener('pointerdown', appui);
   g.addEventListener('mousedown', function (e) { e.preventDefault(); });
   $('#clavier').addEventListener('mousedown', function (e) { e.preventDefault(); });
   $('#clFermer').addEventListener('click', desactiver);
@@ -532,7 +538,13 @@ function ouvrirClavier(ch) {
     var k = b.dataset.k;
     b.disabled = k.length === 1 ? !ch.permis(k) : (k === 'frac' && ch.simple);
   });
-  $('#clInfo').textContent = ch.simple ? 'Écris un nombre' : 'Clavier de maths — fraction : ▯/▯ puis Suivant';
+  /* Au-dessus des chiffres : les lettres de l'exercice (calcul littéral) et le signe « = » là où l'on peut écrire une égalité. */
+  var L = $('#clLettres');
+  L.hidden = !ch.lettres && !ch.egal;
+  L.innerHTML = ch.lettres.split('').map(function (l) {
+    return '<button type="button" tabindex="-1" class="cl-k var" data-k="' + l + '" aria-label="Lettre ' + l + '">' + l + '</button>';
+  }).join('') + (ch.egal ? '<button type="button" tabindex="-1" class="cl-k egal" data-k="=" aria-label="Égal">=</button>' : '');
+  $('#clInfo').textContent = ch.simple ? 'Écris un nombre' : ch.lettres ? 'Clavier de maths — la lettre est au-dessus des chiffres' : ch.egal ? 'Clavier de maths — le signe = est au-dessus des chiffres' : 'Clavier de maths — fraction : ▯/▯ puis Suivant';
   c.classList.add('ouvert');
   document.body.style.setProperty('--clavier-h', c.offsetHeight + 'px');
   montrer(ch.el);
@@ -566,6 +578,7 @@ document.addEventListener('keydown', function (e) {
   if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   var k = e.key, fait = true;
   if (/^[0-9]$/.test(k)) actif.inserer(k);
+  else if (k.length === 1 && actif.lettres && actif.lettres.indexOf(k.toLowerCase()) >= 0) actif.inserer(k.toLowerCase());
   else if (CLES[k]) actif.inserer(CLES[k]);
   else if (k === '/') actif.fraction();
   else if (k === 'Backspace') actif.effacer();
@@ -590,22 +603,24 @@ function champHTML(cls, label, i) {
 
 /* — Phrase ou calcul à trous — */
 function wTrous(q, h) {
-  h.innerHTML = '<div class="trous' + (q.grille ? ' grille' : '') + (q.guide ? ' guide' : '') + '">' + DM.gabarit(q.tpl, function (i) {
+  function math(t) { return t.t === 'n' || t.t === 'c'; }
+  h.innerHTML = '<div class="trous' + (q.grille ? ' grille' : '') + (q.guide ? ' guide' : '') + (q.etapes ? ' etapes' : '') + '">' + DM.gabarit(q.tpl, function (i) {
     var t = q.trous[i];
-    if (t.t === 'n') return champHTML('mf-trou', 'Réponse ' + (i + 1), i);
+    if (math(t)) return champHTML('mf-trou' + (t.t === 'c' ? ' mf-expr' : ''), 'Réponse ' + (i + 1), i);
     if (t.t === 's') return '<select class="tr-sel videsel" data-i="' + i + '" aria-label="Réponse ' + (i + 1) + '"><option value="">choisir…</option>' +
       t.o.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
     return '<input class="tr-mot" type="text" data-i="' + i + '" size="' + (t.l + 1) + '" maxlength="28" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Mot à écrire ' + (i + 1) + '">';
   }) + '</div>';
   var els = q.trous.map(function (t, i) { return $('[data-i="' + i + '"]', h); });
   function valeur() {
-    var v = els.map(function (e, i) { return q.trous[i].t === 'n' ? e._champ.val() : e.value.replace(/\|/g, '/').trim(); });
+    var v = els.map(function (e, i) { return math(q.trous[i]) ? e._champ.val() : e.value.replace(/\|/g, '/').trim(); });
     return v.join('') === '' ? '' : v.join('|');
   }
   function maj() { repondre(q.id, valeur()); }
   els.forEach(function (e, i) {
     var t = q.trous[i];
     if (t.t === 'n') new Champ(e, { simple: true, onChange: maj });
+    else if (t.t === 'c') new Champ(e, { egal: true, lettres: t.l || '', max: 40, onChange: maj });
     else if (t.t === 's') e.addEventListener('change', function () { e.classList.toggle('videsel', !e.value); e.classList.toggle('plein', !!e.value); maj(); });
     else e.addEventListener('input', function () { e.classList.toggle('plein', !!e.value.trim()); maj(); });
   });
@@ -613,7 +628,7 @@ function wTrous(q, h) {
     var hh = DM.trous(q, val);
     els.forEach(function (e, i) {
       var t = q.trous[i];
-      if (t.t === 'n') e._champ.set(hh[i]);
+      if (math(t)) e._champ.set(hh[i]);
       else { e.value = hh[i]; if (t.t === 's') e.classList.toggle('videsel', !e.value); e.classList.toggle('plein', !!e.value); }
     });
   } };
@@ -656,7 +671,7 @@ function wCalcul(q, h) {
       x.addEventListener('click', function () { retirer(i); });
       l.appendChild(pre); l.appendChild(f); l.appendChild(x); zone.appendChild(l);
       var ch = new Champ(f, {
-        egal: true,
+        egal: true, lettres: q.lettres || '',
         indice: i === 0 ? (q.libre ? 'Écris ton calcul ici' : 'Première étape') : 'Étape suivante',
         onChange: function (v) { lignes[i] = v; maj(); },
         onEntree: function () {
@@ -743,8 +758,13 @@ function wChoix(q, h) {
     b.addEventListener('click', function () {
       choix = choix === b.dataset.v ? '' : b.dataset.v; peindre();
       var t = ta.value.trim();
-      var amorceSeule = !t || Object.keys(DM.AMORCES).some(function (k) { return DM.AMORCES[k].trim() === t; });
-      if (amorceSeule) ta._poser(choix ? DM.AMORCES[choix] : '');
+      var amorceSeule = !t || q.opts.some(function (k) { return DM.amorce(q, k).trim() === t; });
+      if (amorceSeule) ta._poser(choix ? DM.amorce(q, choix) : '');
+      else if (choix) {
+        /* l'élève change d'avis après avoir rédigé : le début de sa phrase suit son nouveau choix, son texte reste */
+        var brut = ta.value, ancien = q.opts.map(function (k) { return DM.amorce(q, k); }).filter(function (a) { return a && a !== DM.amorce(q, choix) && brut.indexOf(a) === 0; })[0];
+        if (ancien) ta._poser(DM.amorce(q, choix) + brut.slice(ancien.length));
+      }
       maj();
       if (choix) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
     });
@@ -957,7 +977,230 @@ function wEssais(q, h) {
   return { set: poser };
 }
 
-var FABRIQUE = { trous: wTrous, calcul: wCalcul, choix: wChoix, texte: wTexte, planche: wPlanche, mosaique: wMosa, essais: wEssais };
+/* — Script Scratch : assembler les blocs, compléter les valeurs, tester le programme —
+   Trois façons de poser un bloc : le faire glisser (à la souris, ou au doigt après un appui prolongé),
+   le toucher (il va à la fin du programme, puis les repères « ici » permettent de le déplacer), ou au clavier.
+   La structure de la page n'est reconstruite que lorsque le programme change : pendant un geste,
+   on ne touche qu'aux classes, pour ne jamais retirer l'élément que le doigt est en train de tenir. */
+function wBlocs(q, h) {
+  var E = { script: [], vals: {} }, sel = null, tire = null, avaleClic = false, image = null;
+  var avecScene = q.scene !== false;
+  h.innerHTML = '<div class="scratch' + (avecScene ? '' : ' sans-scene') + '">' +
+    '<div class="sc-reserve"><p class="sc-titre">Blocs à placer</p><div class="sc-pool"></div></div>' +
+    '<div class="sc-zone"><p class="sc-titre">🧩 Ton programme</p><div class="sc-script"></div></div>' +
+    (avecScene ? '<div class="sc-essai"><p class="sc-titre">Ce que trace ton programme</p><div class="sc-scene"></div>' +
+      '<button type="button" class="sc-go"><span aria-hidden="true">⚑</span> Tester mon programme</button><p class="sc-dit" aria-live="polite"></p></div>' : '') +
+    '</div><p class="sc-aide" aria-live="polite"></p>';
+  var racine = $('.scratch', h), script = $('.sc-script', h), pool = $('.sc-pool', h), aide = $('.sc-aide', h), scene = $('.sc-scene', h), dit = $('.sc-dit', h);
+  var AIDE = 'Touche un bloc pour l\'ajouter à ton programme, ou fais-le glisser (au doigt : garde-le appuyé un instant).';
+  function valeur() { return DM.ecrireBlocs(q, E); }
+  function nomBloc(k) { return DM.blocDe(q, k).t.replace('⟨⟩', '…'); }
+  function estBoucle(k) { return DM.blocDe(q, k).fait === 'repeter'; }
+  function neuf(k) { var it = { k: k }; if (estBoucle(k)) it.dans = []; return it; }
+  /* où se trouve un bloc dans le programme : { liste, i, it }, ou null s'il est encore dans la réserve */
+  function trouver(k, liste) {
+    liste = liste || E.script;
+    for (var n = 0; n < liste.length; n++) {
+      if (liste[n].k === k) return { liste: liste, i: n, it: liste[n] };
+      if (liste[n].dans) { var r = trouver(k, liste[n].dans); if (r) return r; }
+    }
+    return null;
+  }
+  function prise(k, pose) {
+    return '<div class="sc-rang"><span class="sc-prise" data-k="' + k + '" role="button" tabindex="0" aria-pressed="false" aria-label="Bloc « ' + esc(nomBloc(k)) + ' »">' +
+      DM.blocHTML(DM.blocDe(q, k), { val: champHTML('mf-trou sc-champ', 'Valeur du bloc « ' + nomBloc(k) + ' »') }) + '</span>' +
+      (pose ? '<button type="button" class="sc-x" data-k="' + k + '" aria-label="Retirer le bloc « ' + esc(nomBloc(k)) + ' » du programme" title="Retirer du programme">✕</button>' : '') + '</div>';
+  }
+  function repere(l, n, seul) {
+    return '<div class="sc-gap' + (seul ? ' seul' : '') + '" data-l="' + l + '" data-i="' + n + '">' + (seul ? '<span class="sc-ici-txt">' + (l ? 'Les blocs à répéter vont ici' : 'Pose ici ton premier bloc') + '</span>' : '') +
+      '<button type="button" class="sc-ici" tabindex="-1" aria-label="Placer le bloc choisi ici">ici</button></div>';
+  }
+  function liste(items, l) {
+    var out = '';
+    for (var n = 0; n <= items.length; n++) {
+      out += repere(l, n, !items.length);
+      if (n < items.length) {
+        var it = items[n];
+        out += it.dans ? '<div class="sc-boucle" data-b="' + it.k + '">' + prise(it.k, true) + '<div class="sc-dans">' + liste(it.dans, it.k) + '</div><span class="sc-pied"></span></div>' : prise(it.k, true);
+      }
+    }
+    return out;
+  }
+  function peindre(focus) {
+    var poses = DM.blocsPoses(E.script);
+    script.innerHTML = liste(E.script, '');
+    pool.innerHTML = q.blocs.filter(function (b) { return poses.indexOf(b.k) < 0; }).map(function (b) { return prise(b.k, false); }).join('') ||
+      '<p class="sc-fini">Tous les blocs sont dans ton programme.</p>';
+    $$('.sc-prise', h).forEach(function (p) {
+      var k = p.dataset.k, f = $('.mf', p);
+      if (f) new Champ(f, { simple: true, entier: true, max: 4, onChange: function (v) { E.vals[k] = v; change(); } }).set(E.vals[k] || '');
+    });
+    marquer();
+    if (focus) { var c = $(focus, h); if (c) c.focus({ preventScroll: true }); }
+  }
+  /* le bloc choisi, et les repères « ici » où il peut aller (jamais dans sa propre boucle, ni là où il est déjà) */
+  function marquer() {
+    racine.classList.toggle('sc-choix', !!sel);
+    $$('.sc-prise', h).forEach(function (p) {
+      var oui = p.dataset.k === sel;
+      p.classList.toggle('choisi', oui); p.setAttribute('aria-pressed', oui); p.parentNode.classList.toggle('choisi', oui);
+    });
+    var pos = sel ? trouver(sel) : null;
+    $$('.sc-gap', h).forEach(function (g) {
+      var n = +g.dataset.i, inutile = !sel || g.dataset.l === sel || (pos && pos.liste === listeDe(g.dataset.l) && (n === pos.i || n === pos.i + 1));
+      g.classList.toggle('non', !!inutile);
+      $('.sc-ici', g).tabIndex = inutile ? -1 : 0;
+    });
+  }
+  function listeDe(l) { if (!l) return E.script; var p = trouver(l); return p ? p.it.dans : null; }
+  function scenePropre() {
+    if (!avecScene) return;
+    scene.innerHTML = DM.sceneHTML({ segs: [], x: 0, y: 0, cap: 0 });
+    dit.textContent = '';
+  }
+  function change() { scenePropre(); repondre(q.id, valeur()); }
+  function poser(k, l, n) {
+    var cible = listeDe(l), pos = trouver(k), it;
+    if (!cible || l === k) return;
+    if (pos) { if (pos.liste === cible && pos.i < n) n--; it = pos.liste.splice(pos.i, 1)[0]; }
+    else it = neuf(k);
+    cible.splice(n, 0, it); sel = null; aide.textContent = AIDE;
+    peindre('.sc-prise[data-k="' + k + '"]'); change();
+  }
+  function ranger(k) {
+    var pos = trouver(k); if (!pos) return;
+    pos.liste.splice(pos.i, 1); sel = null; aide.textContent = AIDE;
+    peindre('.sc-prise[data-k="' + k + '"]'); change();
+  }
+  function toucher(k) {
+    if (sel === k) { sel = null; aide.textContent = AIDE; marquer(); return; }
+    if (!trouver(k)) {
+      E.script.push(neuf(k)); sel = k;
+      peindre('.sc-prise[data-k="' + k + '"]'); change();
+      aide.textContent = E.script.length > 1 ? 'Bloc ajouté à la fin du programme. Pour le mettre ailleurs, touche un repère « ici ».' : AIDE;
+      if (E.script.length === 1) { sel = null; marquer(); }
+      return;
+    }
+    sel = k; marquer();
+    aide.textContent = 'Touche un repère « ici » pour déplacer ce bloc, ou ✕ pour le retirer du programme.';
+  }
+  function tester() {
+    var R = DM.executer(q, E);
+    scene.innerHTML = DM.sceneHTML(R, { anime: true });
+    /* on dit ce qui se passe, jamais si c'est juste */
+    dit.textContent = !R.demarre ? 'Il ne se passe rien quand on clique sur le drapeau vert.'
+      : R.trop ? 'Le programme tourne trop longtemps : il a été arrêté.'
+      : !R.segs.length ? 'Le programme se lance, mais rien n\'est tracé.' : 'Voilà ce que trace ton programme.';
+  }
+  h.addEventListener('click', function (e) {
+    if (avaleClic) { avaleClic = false; return; }
+    if (e.target.closest('.mf')) return;                 /* on écrit une valeur : le bloc ne bouge pas */
+    var t;
+    if (e.target.closest('.sc-go')) tester();
+    else if ((t = e.target.closest('.sc-x'))) ranger(t.dataset.k);
+    else if ((t = e.target.closest('.sc-gap'))) { if (sel && !t.classList.contains('non')) poser(sel, t.dataset.l, +t.dataset.i); else if (!sel) aide.textContent = 'Touche d\'abord un bloc, puis l\'endroit où tu veux le mettre.'; }
+    else if ((t = e.target.closest('.sc-prise'))) toucher(t.dataset.k);
+    else if (sel) { sel = null; aide.textContent = AIDE; marquer(); }
+  });
+  h.addEventListener('keydown', function (e) {
+    var p = e.target.classList && e.target.classList.contains('sc-prise') ? e.target : null;
+    if (e.key === 'Escape' && sel) { sel = null; aide.textContent = AIDE; marquer(); return; }
+    if (!p) return;
+    if (e.key === 'Enter' || e.key === ' ') { toucher(p.dataset.k); e.preventDefault(); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && trouver(p.dataset.k)) { ranger(p.dataset.k); e.preventDefault(); }
+  });
+
+  /* ── Glisser un bloc ── */
+  function viser(x, y) {
+    var zs = $('.sc-zone', h).getBoundingClientRect(), zr = $('.sc-reserve', h).getBoundingClientRect();
+    var dans = function (r, m) { return x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m; };
+    if (dans(zr, 0) && !dans(zs, 0)) return $('.sc-reserve', h);
+    if (!dans(zs, 28)) return null;
+    var mieux = null, dMin = 1e9, pos = trouver(tire.k);
+    $$('.sc-gap', h).forEach(function (g) {
+      if (g.dataset.l === tire.k || (tire.boucle && tire.boucle.contains(g))) return;
+      var r = g.getBoundingClientRect(), d = Math.abs(y - (r.top + r.height / 2)) + (x < r.left - 6 ? 30 : 0);
+      if (d < dMin) { dMin = d; mieux = g; }
+    });
+    return mieux;
+  }
+  function suivre() {
+    image.style.transform = 'translate(' + (tire.x - tire.dx) + 'px,' + (tire.y - tire.dy) + 'px) rotate(-1.5deg)';
+    var c = viser(tire.x, tire.y);
+    if (c === tire.cible) return;
+    if (tire.cible) tire.cible.classList.remove('vise');
+    tire.cible = c; if (c) c.classList.add('vise');
+  }
+  function defile() {
+    if (!tire || !tire.actif) return;
+    var bas = window.innerHeight, v = tire.y < 70 ? -12 : tire.y > bas - 70 ? 12 : 0;
+    if (v) { window.scrollBy(0, v); suivre(); }
+    tire.anim = requestAnimationFrame(defile);
+  }
+  function lever() {
+    clearTimeout(tire.minuterie);
+    tire.actif = true; sel = null; marquer();
+    tire.boucle = estBoucle(tire.k) ? tire.src.closest('.sc-boucle') : null;
+    var modele = tire.boucle || tire.src, r = modele.getBoundingClientRect();
+    tire.dx = tire.x0 - r.left; tire.dy = tire.y0 - r.top;
+    image = modele.cloneNode(true); image.classList.add('sc-fantome'); image.style.width = r.width + 'px';
+    $$('[tabindex]', image).forEach(function (e) { e.removeAttribute('tabindex'); });
+    document.body.appendChild(image);
+    modele.classList.add('sc-leve'); racine.classList.add('sc-tire');
+    if (tire.tactile && navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+    aide.textContent = 'Lâche le bloc à l\'endroit voulu dans ton programme. Pour le retirer, lâche-le dans « Blocs à placer ».';
+    suivre(); tire.anim = requestAnimationFrame(defile);
+  }
+  function finir() {
+    if (!tire) return;
+    clearTimeout(tire.minuterie); cancelAnimationFrame(tire.anim);
+    window.removeEventListener('pointermove', bouge); window.removeEventListener('pointerup', lache); window.removeEventListener('pointercancel', finir);
+    if (tire.cible) tire.cible.classList.remove('vise');
+    if (image) { image.remove(); image = null; }
+    $$('.sc-leve', h).forEach(function (e) { e.classList.remove('sc-leve'); });
+    racine.classList.remove('sc-tire'); aide.textContent = AIDE;
+    tire = null;
+  }
+  function bouge(e) {
+    if (!tire || e.pointerId !== tire.id) return;
+    tire.x = e.clientX; tire.y = e.clientY;
+    if (!tire.actif) {
+      var d = Math.abs(e.clientX - tire.x0) + Math.abs(e.clientY - tire.y0);
+      if (tire.tactile) { if (d > 9) finir(); return; }     /* le doigt bouge avant la fin de l'appui : on fait défiler la page */
+      if (d < 6) return;
+      lever();
+    }
+    suivre();
+  }
+  function lache(e) {
+    if (!tire || e.pointerId !== tire.id) return;
+    var t = tire, c = t.actif ? t.cible : null, actif = t.actif;
+    finir();
+    if (!actif) return;                                    /* simple appui : c'est le clic qui agit */
+    avaleClic = true; setTimeout(function () { avaleClic = false; }, 400);
+    if (c && c.classList.contains('sc-reserve')) ranger(t.k);
+    else if (c) poser(t.k, c.dataset.l, +c.dataset.i);
+  }
+  h.addEventListener('pointerdown', function (e) {
+    if (e.button || tire || e.target.closest('.mf, .sc-x, .sc-ici, .sc-go')) return;
+    var p = e.target.closest('.sc-prise'); if (!p) return;
+    tire = { k: p.dataset.k, src: p, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, actif: false, tactile: e.pointerType === 'touch', cible: null };
+    if (tire.tactile) tire.minuterie = setTimeout(function () { if (tire && !tire.actif) lever(); }, 280);
+    window.addEventListener('pointermove', bouge); window.addEventListener('pointerup', lache); window.addEventListener('pointercancel', finir);
+  });
+  /* au doigt : une fois le bloc levé, la page ne doit plus défiler sous lui */
+  h.addEventListener('touchmove', function (e) { if (tire && tire.actif && e.cancelable) e.preventDefault(); }, { passive: false });
+  h.addEventListener('contextmenu', function (e) { if (e.target.closest('.sc-prise') && !e.target.closest('.mf')) e.preventDefault(); });
+
+  function ecrire(val) {
+    finir(); E = DM.lireBlocs(q, val); sel = null; aide.textContent = AIDE;
+    peindre(); scenePropre();
+  }
+  ecrire('');
+  return { set: ecrire };
+}
+
+var FABRIQUE = { trous: wTrous, calcul: wCalcul, choix: wChoix, texte: wTexte, planche: wPlanche, mosaique: wMosa, essais: wEssais, blocs: wBlocs };
 
 /* ══════════ 4. MISE EN PLACE DE LA PAGE ══════════ */
 function nomComp(k) { for (var i = 0; i < DM.COMPETENCES.length; i++) if (DM.COMPETENCES[i].k === k) return DM.COMPETENCES[i].nom; return k; }

@@ -30,7 +30,7 @@ const { RACINE, demarrer, charger, devoirs, ESSAI, LISTE_AVEC_ESSAI, suivi } = r
     const malComp = DM.QUESTIONS.filter(q => !q.comp || !q.comp.length || q.comp.some(k => comps.indexOf(k) < 0)).map(q => q.id);
     s.dit(!malComp.length && comps.every(k => DM.QUESTIONS.some(q => q.comp.indexOf(k) >= 0)), 'chaque question évalue des compétences déclarées, chaque compétence déclarée est évaluée (' + comps.join(', ') + ')' + (malComp.length ? ' — à revoir : ' + malComp : ''));
     s.dit(DM.COMPETENCES.every(c => c.eleve && c.ou), 'chaque compétence a sa phrase d\'auto-évaluation pour l\'élève');
-    const fuites = DM.QUESTIONS.filter(q => q.rep !== undefined || q.corr !== undefined || q.expl !== undefined || (q.trous || []).some(t => t.r !== undefined)).map(q => q.id)
+    const fuites = DM.QUESTIONS.filter(q => q.rep !== undefined || q.corr !== undefined || q.expl !== undefined || q.script !== undefined || q.vals !== undefined || q.essai !== undefined || (q.trous || []).some(t => t.r !== undefined)).map(q => q.id)
       .concat(Object.keys(DM.PLANCHES || {}).filter(k => DM.PLANCHES[k].att !== undefined).map(k => 'planche ' + k)).concat(DM.MOSA && DM.MOSA.att !== undefined ? ['mosaïque'] : []);
     s.dit(!fuites.length && !DM.corrigeCharge, 'aucune réponse dans le fichier de contenu (celui que la page de l\'élève charge)' + (fuites.length ? ' — FUITE : ' + fuites.join(', ') : ''));
     s.dit(DM.QUESTIONS.every(q => DM.verifier(q, 'x').note === null), 'sans le corrigé, le moteur ne peut juger aucune réponse');

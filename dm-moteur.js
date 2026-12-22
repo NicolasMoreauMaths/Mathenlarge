@@ -85,13 +85,58 @@ var qEq = function (a, b) { return !!a && !!b && a.n === b.n && a.d === b.d; };
 function qPow(a, e) { var r = Q(1); for (var i = 0; i < e; i++) r = qMul(r, a); return r; }
 DM.Q = Q; DM.qEq = qEq; DM.qDiv = qDiv;
 
+/* Calcul littéral : un polynôme est un objet { clé: coefficient }, la clé donnant les
+   lettres et leurs exposants. Exemple : 3x² + 4x + 5 s'écrit { x2: 3, x1: 4, '': 5 }.
+   Un nombre est simplement un polynôme sans lettre. */
+function pCst(q) { var p = {}; if (q.n !== 0) p[''] = q; return p; }
+function pVar(l) { var p = {}; p[l + '1'] = Q(1); return p; }
+function pAdd(a, b, signe) {
+  var r = {}, k;
+  for (k in a) r[k] = a[k];
+  for (k in b) {
+    var v = signe < 0 ? qNeg(b[k]) : b[k];
+    r[k] = r[k] ? qAdd(r[k], v) : v;
+    if (r[k].n === 0) delete r[k];
+  }
+  return r;
+}
+function cleExp(k) {
+  var e = {}, re = /([a-z])(\d+)/g, m;
+  while ((m = re.exec(k))) e[m[1]] = (e[m[1]] || 0) + (+m[2]);
+  return e;
+}
+function cleMul(k1, k2) {
+  var e = cleExp(k1 + k2);
+  return Object.keys(e).sort().map(function (l) { return l + e[l]; }).join('');
+}
+function pMul(a, b) {
+  var r = {}, i, j;
+  for (i in a) for (j in b) {
+    var k = cleMul(i, j), v = qMul(a[i], b[j]);
+    r[k] = r[k] ? qAdd(r[k], v) : v;
+    if (r[k].n === 0) delete r[k];
+  }
+  return r;
+}
+/* Le nombre que vaut un polynôme sans lettre (null s'il reste une lettre). */
+function pNombre(p) {
+  var ks = Object.keys(p);
+  return !ks.length ? Q(0) : (ks.length === 1 && ks[0] === '') ? p[''] : null;
+}
+function pEq(a, b) {
+  if (!a || !b) return false;
+  var ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every(function (k) { return !!b[k] && qEq(a[k], b[k]); });
+}
+DM.pEq = pEq;
+
 /* Une expression est enregistrée sous forme de texte : les caractères tels
    quels, et une fraction entre accolades : {numérateur/dénominateur}.
    Exemple : {3/4}−{5/6}. Dans un énoncé, ⟨2⟩ désigne le trou n°2. */
 var MOINS = '−';
 function normCar(c) {
   if (c === '-' || c === '–') return MOINS;
-  if (c === '*' || c === 'x' || c === 'X') return '×';
+  if (c === '*') return '×';
   if (c === ':') return '÷';
   if (c === '.') return ',';
   return c;
@@ -136,13 +181,15 @@ function ser(row) {
 }
 DM.parse = parse; DM.ser = ser;
 
-function evalRow(row) {
+/* Valeur d'une ligne, sous forme de polynôme (null si elle n'est pas calculable).
+   Les lettres minuscules sont des variables : 3x² est le produit de 3 par x². */
+function evalPoly(row) {
   var t = [], num = '', k, nd, c;
   function flush() {
     if (num === '') return true;
     if (!/^\d+(,\d+)?$/.test(num)) return false;
     var p = num.split(',');
-    t.push({ k: 'n', v: p[1] ? Q(parseInt(p[0] + p[1], 10), Math.pow(10, p[1].length)) : Q(parseInt(p[0], 10)) });
+    t.push({ k: 'n', v: pCst(p[1] ? Q(parseInt(p[0] + p[1], 10), Math.pow(10, p[1].length)) : Q(parseInt(p[0], 10))) });
     num = '';
     return true;
   }
@@ -150,9 +197,9 @@ function evalRow(row) {
     nd = row[k];
     if (nd.f) {
       if (!flush()) return null;
-      var a = evalRow(nd.n), b = evalRow(nd.d);
-      if (!a || !b || b.n === 0) return null;
-      t.push({ k: 'n', v: qDiv(a, b) });
+      var a = evalPoly(nd.n), b = evalPoly(nd.d), den = b && pNombre(b);
+      if (!a || !den || den.n === 0) return null;
+      t.push({ k: 'n', v: pMul(a, pCst(qDiv(Q(1), den))) });
     } else if (nd.h !== undefined) { return null; }
     else {
       c = normCar(nd.c);
@@ -160,6 +207,7 @@ function evalRow(row) {
       else if (c === ' ' || c === ' ' || c === ' ') { if (!flush()) return null; }
       else {
         if (!flush()) return null;
+        if (/^[a-z]$/.test(c)) { t.push({ k: 'n', v: pVar(c), lettre: 1 }); continue; }
         if ('+−×÷()²³'.indexOf(c) < 0) return null;
         t.push({ k: c });
       }
@@ -173,7 +221,7 @@ function evalRow(row) {
     var a = term(); if (!a) return null;
     while (peek() === '+' || peek() === MOINS) {
       var op = t[p++].k, b = term(); if (!b) return null;
-      a = op === '+' ? qAdd(a, b) : qSub(a, b);
+      a = pAdd(a, b, op === '+' ? 1 : -1);
     }
     return a;
   }
@@ -183,22 +231,27 @@ function evalRow(row) {
       var kk = peek(), b;
       if (kk === '×' || kk === '÷') {
         p++; b = fact(); if (!b) return null;
-        a = kk === '×' ? qMul(a, b) : qDiv(a, b);
-        if (!a) return null;
-      } else if (kk === '(') { b = fact(); if (!b) return null; a = qMul(a, b); }
+        if (kk === '×') a = pMul(a, b);
+        else { var dv = pNombre(b); if (!dv || dv.n === 0) return null; a = pMul(a, pCst(qDiv(Q(1), dv))); }
+      } else if (kk === '(' || (kk === 'n' && t[p].lettre)) {   /* produit sans signe × : 3(x+1), 3x, x(x+1) */
+        b = puis(); if (!b) return null; a = pMul(a, b);
+      }
       else break;
     }
     return a;
   }
   function fact() {
     var kk = peek(), a;
-    if (kk === MOINS) { p++; a = fact(); return a && qNeg(a); }
+    if (kk === MOINS) { p++; a = fact(); return a && pAdd({}, a, -1); }
     if (kk === '+') { p++; return fact(); }
     return puis();
   }
   function puis() {
     var a = prim(); if (!a) return null;
-    while (peek() === '²' || peek() === '³') a = qPow(a, t[p++].k === '²' ? 2 : 3);
+    while (peek() === '²' || peek() === '³') {
+      var e = t[p++].k === '²' ? 2 : 3, base = a;
+      while (--e) a = pMul(a, base);
+    }
     return a;
   }
   function prim() {
@@ -211,13 +264,70 @@ function evalRow(row) {
   if (!r || p !== t.length) return null;
   return r;
 }
-/* Valeur d'une expression (null si elle n'est pas calculable). */
+/* Valeur numérique d'une ligne (null si elle n'est pas calculable ou s'il y reste une lettre). */
+function evalRow(row) { var p = evalPoly(row); return p ? pNombre(p) : null; }
+/* Valeur d'une expression numérique (null si elle n'est pas calculable). */
 DM.valeur = function (src) { return evalRow(parse(src)); };
-/* Une ligne peut contenir plusieurs « = » : on rend la valeur de chaque morceau. */
+/* Valeur d'une expression avec des lettres : un polynôme, à comparer avec DM.pEq. */
+DM.poly = function (src) { return evalPoly(parse(src)); };
+/* Une ligne peut contenir plusieurs « = » : on rend la valeur de chaque morceau (un polynôme, ou null). */
 DM.valeursLigne = function (src) {
   var row = parse(src), parts = [[]];
   row.forEach(function (nd) { if (nd.c === '=') parts.push([]); else parts[parts.length - 1].push(nd); });
-  return parts.filter(function (p) { return ser(p).replace(/\s/g, '') !== ''; }).map(evalRow);
+  return parts.filter(function (p) { return ser(p).replace(/\s/g, '') !== ''; }).map(evalPoly);
+};
+/* Forme d'une expression littérale (le dernier membre de la ligne) :
+     'red'      — réduite : une somme de termes tous différents, sans parenthèse (3x² + 4x + 5) ;
+     'fact'     — produit dont un facteur est une somme entre parenthèses, sans facteur commun oublié : 4(2x + 5) ;
+     'factpart' — produit, mais il reste un facteur commun dans une parenthèse : 2(4x + 10) ;
+     'autre'    — ni l'un ni l'autre, ou écriture illisible. */
+DM.formeLit = function (src) {
+  var parts = [[]];
+  parse(src).forEach(function (nd) {
+    if (nd.c === '=') parts.push([]);
+    else if (!(nd.c !== undefined && /\s/.test(nd.c))) parts[parts.length - 1].push(nd);
+  });
+  var row = parts[parts.length - 1], i, c;
+  if (!evalPoly(row)) return 'autre';
+  function car(nd) { return nd.f ? 'F' : normCar(nd.c); }
+  if (!row.some(function (nd) { return car(nd) === '('; })) {
+    var termes = [[]], vus = {};
+    for (i = 0; i < row.length; i++) {
+      c = car(row[i]);
+      if (c === '+' || c === MOINS) { if (i) termes.push([]); } else termes[termes.length - 1].push(row[i]);
+    }
+    for (i = 0; i < termes.length; i++) {
+      var t = termes[i], txt = t.map(car).join(''), lettres = txt.replace(/[^a-z]/g, '');
+      if (!/^(\d+(,\d+)?|F)?([a-z][²³]?)*$/.test(txt) || !txt) return 'autre';
+      if (/(.).*\1/.test(lettres)) return 'autre';                       /* x·x doit s'écrire x² */
+      if (t.some(function (nd) { return nd.f && !evalRow([nd]); })) return 'autre';
+      var cle = Object.keys(evalPoly(t))[0] || '';
+      if (vus[cle]) return 'autre';
+      vus[cle] = 1;
+    }
+    return 'red';
+  }
+  var prof = 0, debut = 0, sommes = [];
+  for (i = 0; i < row.length; i++) {
+    c = car(row[i]);
+    if (c === '(') { if (!prof) debut = i; prof++; }
+    else if (c === ')') {
+      prof--;
+      if (!prof) { var g = evalPoly(row.slice(debut + 1, i)); if (g && Object.keys(g).length > 1) sommes.push(g); }
+    } else if (!prof && i && (c === '+' || c === MOINS)) return 'autre';   /* une somme, pas un produit */
+  }
+  if (!sommes.length) return 'autre';
+  var complet = sommes.every(function (g) {
+    var ks = Object.keys(g), d = 0, communes = null;
+    for (var j = 0; j < ks.length; j++) {
+      if (g[ks[j]].d !== 1) return true;
+      d = pgcd(d, g[ks[j]].n);
+      var e = cleExp(ks[j]);
+      communes = communes === null ? Object.keys(e) : communes.filter(function (l) { return e[l]; });
+    }
+    return d === 1 && !communes.length;
+  });
+  return complet ? 'fact' : 'factpart';
 };
 /* Forme du résultat final : 'entier', 'decimal', 'irr' (fraction irréductible),
    'red' (fraction encore simplifiable) ou 'autre' (calcul non terminé). */
@@ -248,7 +358,8 @@ DM.esc = esc;
 /* Rend le HTML d'une ligne ; o.trou(i) fournit le HTML d'un trou. */
 function rowHTML(row, o) {
   var h = '', prev = null;
-  row.forEach(function (nd) {
+  function lettre(k) { var x = row[k]; return !!x && x.c !== undefined && /[A-Za-zÀ-ÿ]/.test(x.c); }
+  row.forEach(function (nd, k) {
     if (nd.f) {
       h += '<span class="mfr"><span class="mnum">' + (rowHTML(nd.n, o) || '<span class="mvide"></span>') +
            '</span><span class="mden">' + (rowHTML(nd.d, o) || '<span class="mvide"></span>') + '</span></span>';
@@ -264,7 +375,11 @@ function rowHTML(row, o) {
         h += '<span class="' + (un ? 'mun' : 'mop') + '">' + (c === '-' ? MOINS : c) + '</span>';
         prev = un ? 'un' : 'op';
       } else {
-        h += '<span class="mc">' + esc(c) + '</span>';
+        /* une lettre minuscule isolée est une variable (x) ; dans un mot (Léo), elle reste droite */
+        var variable = /^[a-z]$/.test(c) && !lettre(k - 1) && !lettre(k + 1);
+        /* un exposant est écrit avec le chiffre de la police de maths, remonté : même dessin que les autres chiffres */
+        if (c === '²' || c === '³') h += '<span class="mc mexp">' + (c === '²' ? 2 : 3) + '</span>';
+        else h += '<span class="mc' + (variable ? ' mv' : '') + '">' + esc(c) + '</span>';
         prev = c === '(' ? '(' : 'v';
       }
     }
@@ -543,11 +658,15 @@ DM.verifMosaique = function (val) {
 /* ═══════════════ 7. TYPES DE QUESTIONS ═══════════════
    Les questions d'un devoir sont déclarées dans son fichier de contenu. Types :
      trous   — phrase ou calcul à trous. Réponse : valeurs séparées par |
-               trou n (nombre), s (liste de choix), t (mot à taper)
+               trou n (nombre), s (liste de choix), t (mot à taper),
+               c (petit calcul : « 1×5=5 », ou expression avec des lettres si l: 'x')
      calcul  — calcul rédigé ligne par ligne. Réponse : lignes séparées par ↵
-     choix   — un choix (Vrai/Faux, Oui/Non) puis une justification. Réponse : choix|texte
+               avec lettres: 'x' et forme: 'reduite' ou 'factorisee', c'est du calcul littéral
+     choix   — un choix (Vrai/Faux, Oui/Non…) puis une justification. Réponse : choix|texte
      texte   — rédaction avec amorce
      planche — construction sur quadrillage. Réponse : A′:9,9;B′:10,5
+     blocs   — script Scratch : blocs à assembler et valeurs à compléter.
+               Réponse : script | valeurs, par exemple  drapeau,stylo,repeter[avancer,tourner]|repeter:3
      mosaique (schéma à colorier), essais (tableau d'essais : 12,8,36;…)
    Les réponses attendues ne sont jamais dans le fichier de contenu : elles sont
    dans le fichier corrigé, que la page élève ne charge qu'après la date limite. */
@@ -564,6 +683,8 @@ DM.AMORCES = {
   Vrai: 'C\'est vrai car ', Faux: 'C\'est faux. Contre-exemple : ',
   Oui: 'Oui, c\'est possible : par exemple avec ', Non: 'Non, c\'est impossible car '
 };
+/* Un devoir peut proposer d'autres choix que Vrai/Faux : q.amorces = { 'choix': 'début de phrase' }. */
+DM.amorce = function (q, c) { return (q.amorces && q.amorces[c]) || DM.AMORCES[c] || ''; };
 /* Découpe une réponse « choix|texte ». */
 DM.choix = function (val) {
   val = String(val == null ? '' : val);
@@ -573,7 +694,7 @@ DM.choix = function (val) {
 /* Ce que l'élève a réellement écrit, une fois l'amorce retirée. */
 DM.texteUtile = function (q, val) {
   var t = String(val == null ? '' : val), am = [];
-  if (q.type === 'choix') { t = DM.choix(val).t; am = Object.keys(DM.AMORCES).map(function (k) { return DM.AMORCES[k]; }); }
+  if (q.type === 'choix') { t = DM.choix(val).t; am = q.opts.map(function (k) { return DM.amorce(q, k); }).concat(Object.keys(DM.AMORCES).map(function (k) { return DM.AMORCES[k]; })); }
   else if (q.amorce) am = [q.amorce];
   t = t.trim();
   am.forEach(function (a) { a = a.trim(); if (t.indexOf(a) === 0) t = t.slice(a.length); });
@@ -583,6 +704,153 @@ DM.texteUtile = function (q, val) {
 DM.colonnesEssais = function (q) { return q.cols || ['Valeur 1', 'Valeur 2', 'Résultat']; };
 DM.essais = function (val) {
   return String(val || '').split(';').map(function (x) { var c = x.split(','); while (c.length < 3) c.push(''); return c; });
+};
+/* ══ Script Scratch (type « blocs ») ══
+   Le devoir déclare q.blocs = [{ k, cat, t, fait }] : « ⟨⟩ » dans t marque une valeur à compléter, et « fait »
+   dit ce que le bloc fait quand on lance le programme : depart, stylo, effacer, avancer, tourner (vers la droite),
+   repeter (une boucle : elle contient d'autres blocs) ou triangle (un bloc personnalisé, de côté « cote »).
+   Un script est une liste d'éléments { k, dans } — « dans » n'existe que pour une boucle.
+   Réponse : « script | valeurs », par exemple  drapeau,stylo,repeter[avancer,tourner]|avancer:50,repeter:3 */
+DM.blocsAvecValeur = function (q) { return q.blocs.filter(function (b) { return b.t.indexOf('⟨⟩') >= 0; }); };
+DM.blocDe = function (q, k) { for (var i = 0; i < q.blocs.length; i++) if (q.blocs[i].k === k) return q.blocs[i]; return null; };
+DM.lireBlocs = function (q, val) {
+  var p = String(val == null ? '' : val).split('|'), src = p[0] || '', i = 0, vus = {}, o = { script: [], vals: {} };
+  function liste() {
+    var out = [], mot = '';
+    function fin() {
+      var k = mot.trim(), b = DM.blocDe(q, k); mot = '';
+      if (!b || vus[k]) return null;
+      vus[k] = 1; var it = { k: k }; if (b.fait === 'repeter') it.dans = [];
+      out.push(it); return it;
+    }
+    while (i < src.length) {
+      var ch = src.charAt(i++);
+      if (ch === ',') fin();
+      else if (ch === '[') { var b = fin(), d = liste(); if (b && b.dans) b.dans = d; else out = out.concat(d); }
+      else if (ch === ']') { fin(); return out; }
+      else mot += ch;
+    }
+    fin(); return out;
+  }
+  o.script = liste();
+  (p[1] || '').split(',').forEach(function (x) { var j = x.indexOf(':'); if (j > 0 && DM.blocDe(q, x.slice(0, j))) o.vals[x.slice(0, j)] = x.slice(j + 1); });
+  return o;
+};
+function ecrireScript(l) { return l.map(function (it) { return it.k + (it.dans ? '[' + ecrireScript(it.dans) + ']' : ''); }).join(','); }
+DM.ecrireBlocs = function (q, b) {
+  var vals = DM.blocsAvecValeur(q).filter(function (x) { return (b.vals[x.k] || '') !== ''; }).map(function (x) { return x.k + ':' + b.vals[x.k]; });
+  var sc = ecrireScript(b.script || []);
+  return (!vals.length && !sc) ? '' : sc + '|' + vals.join(',');
+};
+/* Les blocs posés dans le script, boucles comprises, de haut en bas. */
+DM.blocsPoses = function (script) {
+  var out = [];
+  (script || []).forEach(function (it) { out.push(it.k); if (it.dans) out = out.concat(DM.blocsPoses(it.dans)); });
+  return out;
+};
+/* Lance le programme, comme un clic sur le drapeau vert. Repère de la scène : x vers la droite, y vers le haut,
+   le lutin part de (0 ; 0) tourné vers la droite, stylo levé. Rend { demarre, segs, traits, x, y, cap, trop } :
+   segs = les traits restés à l'écran, traits = le nombre de traits tracés (même effacés ou repassés). */
+DM.executer = function (q, b) {
+  var R = { demarre: false, segs: [], traits: 0, x: 0, y: 0, cap: 0, trop: false }, stylo = false, pas = 0;
+  function nombre(k) { var n = parseInt(String(b.vals[k] == null ? '' : b.vals[k]).replace(MOINS, '-'), 10); return isNaN(n) ? 0 : n; }
+  function avancer(n) {
+    var x = R.x + n * Math.cos(R.cap * Math.PI / 180), y = R.y + n * Math.sin(R.cap * Math.PI / 180);
+    if (stylo && n) { R.segs.push([R.x, R.y, x, y]); R.traits++; }
+    R.x = x; R.y = y;
+  }
+  function lancer(liste) {
+    for (var i = 0; i < liste.length && !R.trop; i++) {
+      if (++pas > 5000) { R.trop = true; return; }
+      var it = liste[i], bl = DM.blocDe(q, it.k), n = nombre(it.k), j;
+      if (bl.fait === 'stylo') stylo = true;
+      else if (bl.fait === 'effacer') R.segs = [];
+      else if (bl.fait === 'avancer') avancer(n);
+      else if (bl.fait === 'tourner') R.cap -= n;
+      else if (bl.fait === 'repeter') { for (j = 0; j < n && !R.trop; j++) lancer(it.dans || []); }
+      else if (bl.fait === 'triangle') { for (j = 0; j < 3; j++) { avancer(bl.cote); R.cap -= 120; } }
+    }
+  }
+  var sc = b.script || [];
+  if (sc.length && DM.blocDe(q, sc[0].k).fait === 'depart') { R.demarre = true; lancer(sc.slice(1)); }
+  return R;
+};
+/* Deux dessins sont « les mêmes » s'ils se superposent en tournant autour du point de départ : un triangle
+   tracé vers le haut ou vers le bas reste le bon triangle. Les traits repassés ne comptent qu'une fois. */
+function dessinNet(segs) {
+  var out = [];
+  segs.forEach(function (g) {
+    if (Math.abs(g[0] - g[2]) + Math.abs(g[1] - g[3]) < 0.01) return;
+    var a = (g[0] < g[2] - 0.01 || (Math.abs(g[0] - g[2]) <= 0.01 && g[1] < g[3])) ? g : [g[2], g[3], g[0], g[1]];
+    if (!out.some(function (h) { return procheSeg(h, a); })) out.push(a);
+  });
+  return out;
+}
+function procheSeg(a, b) {
+  var e = 0.3;
+  return (Math.abs(a[0] - b[0]) < e && Math.abs(a[1] - b[1]) < e && Math.abs(a[2] - b[2]) < e && Math.abs(a[3] - b[3]) < e) ||
+         (Math.abs(a[0] - b[2]) < e && Math.abs(a[1] - b[3]) < e && Math.abs(a[2] - b[0]) < e && Math.abs(a[3] - b[1]) < e);
+}
+function tournerSeg(g, t) {
+  var c = Math.cos(t), n = Math.sin(t);
+  return [g[0] * c - g[1] * n, g[0] * n + g[1] * c, g[2] * c - g[3] * n, g[2] * n + g[3] * c];
+}
+DM.memeDessin = function (segsA, segsB) {
+  var A = dessinNet(segsA), B = dessinNet(segsB);
+  if (A.length !== B.length) return false;
+  if (!A.length) return true;
+  var a0 = Math.atan2(A[0][3] - A[0][1], A[0][2] - A[0][0]);
+  for (var j = 0; j < B.length; j++) {
+    var b0 = Math.atan2(B[j][3] - B[j][1], B[j][2] - B[j][0]);
+    for (var sens = 0; sens < 2; sens++) {
+      var t = b0 - a0 + sens * Math.PI;
+      if (A.every(function (g) { var r = tournerSeg(g, t); return B.some(function (h) { return procheSeg(h, r); }); })) return true;
+    }
+  }
+  return false;
+};
+/* Un bloc, avec sa valeur. o.val = HTML de la valeur ; o.cls = classe en plus. */
+DM.blocHTML = function (bloc, o) {
+  o = o || {};
+  var t = esc(bloc.t).replace('⚑', '<span class="sc-drapeau">⚑</span>').replace('⟨⟩', o.val !== undefined ? o.val : '<span class="sc-val"></span>');
+  return '<span class="sc-b sc-' + bloc.cat + (o.cls ? ' ' + o.cls : '') + '">' + t + '</span>';
+};
+/* Le script entier, tel que l'élève l'a assemblé. v = résultat de DM.verifier (pour colorer les valeurs). */
+DM.scriptHTML = function (q, b, v) {
+  function liste(l) {
+    return l.map(function (it) {
+      var bloc = DM.blocDe(q, it.k), x = b.vals[it.k], okV = v && v.det && v.det.vals ? v.det.vals[it.k] : undefined;
+      var h = DM.blocHTML(bloc, { val: '<span class="sc-val' + (okV === true ? ' ok' : okV === false ? ' ko' : '') + '">' + (x ? DM.math(x) : '?') + '</span>' });
+      if (!it.dans) return h;
+      return '<div class="sc-boucle">' + h + '<div class="sc-dans">' + (liste(it.dans) || '<span class="sc-vide">boucle vide</span>') + '</div><span class="sc-pied"></span></div>';
+    }).join('');
+  }
+  var poses = DM.blocsPoses(b.script), reste = q.blocs.filter(function (x) { return poses.indexOf(x.k) < 0; });
+  return '<div class="sc">' + (liste(b.script || []) || '<span class="sc-vide">aucun bloc posé</span>') + '</div>' +
+    (reste.length ? '<p class="sc-reste">Bloc' + (reste.length > 1 ? 's' : '') + ' non utilisé' + (reste.length > 1 ? 's' : '') + ' : ' +
+      reste.map(function (x) { return DM.blocHTML(x, { val: '<span class="sc-val">' + (b.vals[x.k] ? DM.math(b.vals[x.k]) : '?') + '</span>', cls: 'sc-mini' }); }).join(' ') + '</p>' : '');
+};
+/* La scène : ce que le programme a tracé (R = résultat de DM.executer). o.anime = tracé progressif. */
+DM.sceneHTML = function (R, o) {
+  o = o || {};
+  var xs = [0, R.x], ys = [0, R.y];
+  R.segs.forEach(function (g) { xs.push(g[0], g[2]); ys.push(g[1], g[3]); });
+  var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+  var L = Math.max(160, (x1 - x0) * 1.3, (y1 - y0) * 1.3 * 4 / 3), Hh = L * 3 / 4, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  var u = L / 160, f = function (n) { return Math.round(n * 100) / 100; };
+  var pas = R.segs.length ? Math.min(0.16, 2.4 / R.segs.length) : 0;
+  var s = '<svg class="sc-scene-svg' + (o.anime ? ' sc-anime' : '') + '" viewBox="' + f(cx - L / 2) + ' ' + f(-cy - Hh / 2) + ' ' + f(L) + ' ' + f(Hh) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' +
+    (R.segs.length ? 'Dessin tracé par le programme : ' + dessinNet(R.segs).length + ' trait' + (dessinNet(R.segs).length > 1 ? 's' : '') : 'Scène vide : rien n\'est tracé') + '">';
+  s += '<rect class="sc-fond" x="' + f(cx - L / 2) + '" y="' + f(-cy - Hh / 2) + '" width="' + f(L) + '" height="' + f(Hh) + '"/>';
+  R.segs.forEach(function (g, i) {
+    var lg = Math.sqrt((g[2] - g[0]) * (g[2] - g[0]) + (g[3] - g[1]) * (g[3] - g[1]));
+    s += '<line class="sc-trait" x1="' + f(g[0]) + '" y1="' + f(-g[1]) + '" x2="' + f(g[2]) + '" y2="' + f(-g[3]) + '" stroke-width="' + f(2.2 * u) + '"' +
+      (o.anime ? ' style="stroke-dasharray:' + f(lg) + ';stroke-dashoffset:' + f(lg) + ';animation-duration:' + f(pas) + 's;animation-delay:' + f(i * pas) + 's"' : '') + '/>';
+  });
+  /* le lutin : une flèche, là où il s'arrête, tournée comme lui */
+  s += '<g class="sc-lutin" transform="translate(' + f(R.x) + ' ' + f(-R.y) + ') rotate(' + f(-R.cap) + ') scale(' + f(u) + ')"' +
+    (o.anime ? ' style="animation-delay:' + f(R.segs.length * pas) + 's"' : '') + '><path d="M9,0 L-6,6.5 L-2.5,0 L-6,-6.5 Z"/></g>';
+  return s + '</svg>';
 };
 /* État d'une réponse, sans rien savoir du corrigé : 'vide', 'partiel' ou 'complet'. */
 DM.etat = function (q, val) {
@@ -598,6 +866,11 @@ DM.etat = function (q, val) {
     var cfg = DM.PLANCHES[q.planche], pl = DM.lirePlaces(val); tot = cfg.cibles.length;
     nb = cfg.cibles.filter(function (c) { return pl[c.nom]; }).length;
   } else if (q.type === 'mosaique') { tot = 1; nb = /[bj]/.test(val) ? 1 : 0; }
+  else if (q.type === 'blocs') {
+    var sb = DM.lireBlocs(q, val), bv = DM.blocsAvecValeur(q);
+    tot = q.blocs.length + bv.length;
+    nb = DM.blocsPoses(sb.script).length + bv.filter(function (x) { return (sb.vals[x.k] || '').trim() !== ''; }).length;
+  }
   else if (q.type === 'essais') {
     tot = 1;
     nb = DM.essais(val).some(function (c) { return c[0].trim() !== '' && c[1].trim() !== '' && c[2].trim() !== ''; }) ? 1 :
@@ -606,6 +879,18 @@ DM.etat = function (q, val) {
   return nb === 0 ? 'vide' : nb >= tot ? 'complet' : 'partiel';
 };
 
+/* Le script attendu d'une question « blocs » (le corrigé le donne sous la forme d'une réponse d'élève). */
+DM.blocsAttendus = function (q) { return { script: DM.lireBlocs(q, q.script).script, vals: q.vals || {} }; };
+/* En une phrase, ce que vaut le programme de l'élève (v = résultat de DM.verifier). */
+DM.bilanBlocs = function (v) {
+  var d = v && v.det; if (!d) return '';
+  if (d.dessin) return d.repasse ? 'Le programme trace la bonne figure, mais il repasse plusieurs fois sur les mêmes traits.'
+    : d.tous ? 'Le programme trace bien la figure demandée.' : 'Le programme trace la bonne figure, mais tous les blocs ne sont pas utilisés.';
+  if (!d.demarre) return 'Le programme ne démarre pas : il ne commence pas par le bloc « quand le drapeau vert est cliqué ».';
+  if (d.structure) return 'Les blocs sont bien assemblés : ce sont les valeurs qui ne conviennent pas.';
+  if (d.valeurs) return 'Les valeurs sont justes : c\'est l\'assemblage des blocs qui ne convient pas.';
+  return 'Le programme ne trace pas la figure demandée.';
+};
 /* Le corrigé du devoir (son fichier « …-corrige.js ») vient se brancher ici. */
 DM.corrigeCharge = false;
 /* Une copie entièrement juste, construite à partir du corrigé (une fois celui-ci chargé).
@@ -615,11 +900,12 @@ DM.reponsesJustes = function () {
   DM.QUESTIONS.forEach(function (q) {
     if (q.type === 'trous') juste[q.id] = q.trous.map(function (t) { return Array.isArray(t.r) ? t.r[0] : t.r; }).join('|');
     else if (q.type === 'calcul') juste[q.id] = q.corr.join('\n');
-    else if (q.type === 'choix') juste[q.id] = q.rep + '|' + DM.AMORCES[q.rep] + q.corr.replace(/^(Vrai|Faux|Oui|Non)[.,:]? (Contre-exemple : )?/, '').replace(/^./, function (x) { return x.toLowerCase(); });
+    else if (q.type === 'choix') juste[q.id] = q.rep + '|' + (q.corr.indexOf(DM.amorce(q, q.rep)) === 0 ? q.corr : DM.amorce(q, q.rep) + q.corr.replace(/^(Vrai|Faux|Oui|Non)[.,:]? (Contre-exemple : )?/, '').replace(/^./, function (x) { return x.toLowerCase(); }));
     else if (q.type === 'texte') juste[q.id] = q.corr;
     else if (q.type === 'essais') juste[q.id] = q.essai ? q.essai.ex : '';
     else if (q.type === 'planche') { var cfg = DM.PLANCHES[q.planche], pl = {}; if (cfg.mode === 'droite') { pl[cfg.cibles[0].nom] = cfg.att.pts[0]; pl[cfg.cibles[1].nom] = cfg.att.pts[1]; } else cfg.cibles.forEach(function (c) { pl[c.nom] = cfg.att[c.nom]; }); juste[q.id] = DM.ecrirePlaces(cfg, pl); }
     else if (q.type === 'mosaique') juste[q.id] = DM.MOSA.att.ex;
+    else if (q.type === 'blocs') juste[q.id] = DM.ecrireBlocs(q, DM.blocsAttendus(q));
   });
   return juste;
 };
@@ -628,7 +914,7 @@ DM.chargerCorrige = function (C) {
   DM.QUESTIONS.forEach(function (q) {
     var c = C.questions[q.id]; if (!c) return;
     if (c.r && q.trous) q.trous.forEach(function (tr, i) { tr.r = c.r[i]; });
-    ['rep', 'corr', 'expl', 'essai'].forEach(function (k) { if (c[k] !== undefined) q[k] = c[k]; });
+    ['rep', 'corr', 'expl', 'essai', 'script', 'vals'].forEach(function (k) { if (c[k] !== undefined) q[k] = c[k]; });
     if (C.verifs && C.verifs[q.id]) q.verif = C.verifs[q.id];
   });
   Object.keys(C.planches || {}).forEach(function (k) { DM.PLANCHES[k].att = C.planches[k]; });
@@ -641,6 +927,12 @@ DM.chargerCorrige = function (C) {
 function verifTrou(tr, v) {
   if (v === '' || v == null) return null;
   if (tr.t === 'n') return qEq(DM.valeur(v), DM.valeur(tr.r));
+  if (tr.t === 'c') {
+    /* petit calcul : chaque membre de « 1×5=5 » doit valoir la réponse ; tr.forme impose en plus une écriture réduite */
+    var att = DM.poly(tr.r), ms = DM.valeursLigne(v);
+    if (!ms.length || !ms.every(function (m) { return pEq(m, att); })) return false;
+    return tr.forme === 'reduite' ? DM.formeLit(v) === 'red' : true;
+  }
   if (tr.t === 's') return v === tr.r;
   return DM.motOk(v, tr.r);
 }
@@ -659,21 +951,32 @@ DM.verifier = function (q, val) {
     r.bons = bons; r.total = q.trous.length;
     r.note = bons === r.total ? 'ok' : bons * 2 >= r.total ? 'part' : 'ko';
   } else if (q.type === 'calcul') {
-    var att = DM.valeur(q.rep), L = DM.lignes(val);
+    var att = DM.poly(q.rep), L = DM.lignes(val);
     r.auto = true;
     r.lignes = L.map(function (l) {
       var vs = DM.valeursLigne(l);
-      return { src: l, ok: vs.length ? vs.every(function (v) { return v ? qEq(v, att) : false; }) : null, lisible: vs.every(function (v) { return !!v; }) };
+      return { src: l, ok: vs.length ? vs.every(function (v) { return v ? pEq(v, att) : false; }) : null, lisible: vs.every(function (v) { return !!v; }) };
     });
     if (!L.length) return r;
-    var dern = r.lignes[r.lignes.length - 1], f = DM.forme(dern.src), attF = DM.forme(q.rep);
-    r.forme = f;
+    var dern = r.lignes[r.lignes.length - 1];
     r.finalOk = !!dern.ok;
-    r.simplifie = dern.ok && (f === attF || (attF === 'entier' && f === 'entier'));
     var fausses = r.lignes.filter(function (l) { return l.ok === false; }).length;
-    if (dern.ok && r.simplifie && !fausses) r.note = 'ok';
-    else if (dern.ok || r.lignes.some(function (l) { return l.ok; })) r.note = 'part';
-    else r.note = 'ko';
+    if (q.forme) {
+      /* Calcul littéral : la forme demandée (réduite, factorisée) fait partie de la consigne,
+         et recopier l'expression de départ n'est pas un début de réponse. */
+      var sansEsp = function (s) { return String(s || '').replace(/\s/g, ''); };
+      r.forme = DM.formeLit(dern.src);
+      r.simplifie = !!dern.ok && r.forme === (q.forme === 'factorisee' ? 'fact' : 'red');
+      var avance = r.lignes.some(function (l) { return l.ok && sansEsp(l.src) !== sansEsp(q.donne); });
+      r.note = (r.simplifie && !fausses) ? 'ok' : avance ? 'part' : 'ko';
+    } else {
+      var f = DM.forme(dern.src), attF = DM.forme(q.rep);
+      r.forme = f;
+      r.simplifie = dern.ok && (f === attF || (attF === 'entier' && f === 'entier'));
+      if (dern.ok && r.simplifie && !fausses) r.note = 'ok';
+      else if (dern.ok || r.lignes.some(function (l) { return l.ok; })) r.note = 'part';
+      else r.note = 'ko';
+    }
     r.uneLigne = L.length === 1 && !/=/.test(L[0]);
   } else if (q.type === 'choix') {
     var cx = DM.choix(val), ch = cx.c;
@@ -685,6 +988,26 @@ DM.verifier = function (q, val) {
   } else if (q.type === 'mosaique') {
     var m = DM.verifMosaique(val);
     r.auto = true; r.note = m.note; r.det = m;
+  } else if (q.type === 'blocs') {
+    /* On ne compare pas les blocs un à un : on lance le programme de l'élève et on regarde ce qu'il trace.
+       Plusieurs programmes tracent la même figure (stylo posé avant ou après « effacer tout », tourner de 120°
+       ou de 240°…) : tous sont justes. */
+    var sb = DM.lireBlocs(q, val), ref = DM.blocsAttendus(q), eS = DM.executer(q, sb), eR = DM.executer(q, ref);
+    var bv = DM.blocsAvecValeur(q), det = { vals: {} };
+    r.auto = true;
+    det.demarre = eS.demarre;
+    det.dessin = eS.demarre && !eS.trop && DM.memeDessin(eS.segs, eR.segs);
+    det.tous = DM.blocsPoses(sb.script).length === q.blocs.length;
+    det.repasse = det.dessin && eS.traits > eR.traits;
+    /* quand le dessin n'est pas le bon : est-ce l'assemblage, ou seulement les valeurs ? */
+    det.structure = !det.dessin && DM.memeDessin(DM.executer(q, { script: sb.script, vals: ref.vals }).segs, eR.segs) && DM.executer(q, { script: sb.script, vals: ref.vals }).demarre;
+    det.valeurs = !det.dessin && bv.every(function (x) { return qEq(DM.valeur(sb.vals[x.k] || ''), DM.valeur(ref.vals[x.k])); });
+    bv.forEach(function (x) {
+      var sv = sb.vals[x.k];
+      det.vals[x.k] = (sv == null || sv === '') ? null : det.dessin ? true : qEq(DM.valeur(sv), DM.valeur(ref.vals[x.k]));
+    });
+    r.det = det;
+    if (!vide) r.note = (det.dessin && det.tous && !det.repasse) ? 'ok' : (det.dessin || det.structure || det.valeurs) ? 'part' : 'ko';
   } else if (q.type === 'essais') {
     var rows = DM.essais(val).filter(function (c) { return c.join('').trim() !== ''; });
     /* La règle vient du corrigé : essai = { somme, coefs: [a, b], cible, unite, ex }.
@@ -719,9 +1042,9 @@ DM.rendu = function (q, val, v, o) {
   val = val == null ? '' : String(val); o = o || {};
   if (q.type === 'trous') {
     var h = DM.trous(q, val);
-    return '<div class="rd-trous' + (q.grille ? ' rd-grille' : '') + (q.guide ? ' rd-guide' : '') + '">' + DM.gabarit(q.tpl, function (i) {
+    return '<div class="rd-trous' + (q.grille ? ' rd-grille' : '') + (q.guide ? ' rd-guide' : '') + (q.etapes ? ' rd-etapes' : '') + '">' + DM.gabarit(q.tpl, function (i) {
       var tr = q.trous[i], x = h[i], c = (v && v.det) ? cl(v.det[i]) : (x === '' ? 'vide' : '');
-      var dedans = x === '' ? '&nbsp;' : tr.t === 'n' ? DM.math(x) : esc(x);
+      var dedans = x === '' ? '&nbsp;' : (tr.t === 'n' || tr.t === 'c') ? DM.math(x) : esc(x);
       return '<span class="rt rt-' + c + '">' + dedans + '</span>';
     }) + '</div>';
   }
@@ -733,7 +1056,9 @@ DM.rendu = function (q, val, v, o) {
         var e = v && v.lignes && v.lignes[i];
         return '<div class="rc-l">' + DM.math(DM.prefixe(q, i) + l) + (e ? '<span class="rc-v rc-' + (e.ok === true ? 'ok' : e.ok === false ? (e.lisible ? 'ko' : 'ill') : 'ill') + '">' +
           (e.ok === true ? '✓' : e.ok === false && e.lisible ? '✗' : '?') + '</span>' : '') + '</div>';
-      }).join('') + '</div>';
+      }).join('') +
+      ((v && q.forme && v.finalOk && !v.simplifie) ? '<div class="rc-forme">Égal à l\'expression attendue, mais ' +
+        (q.forme !== 'factorisee' ? 'pas encore réduit' : v.forme === 'factpart' ? 'la factorisation peut aller plus loin' : 'ce n\'est pas un produit') + '.</div>' : '') + '</div>';
   }
   if (q.type === 'choix') {
     var cx = DM.choix(val), ch = cx.c, txt = cx.t;
@@ -749,6 +1074,13 @@ DM.rendu = function (q, val, v, o) {
     return '<div class="rd-planche">' + DM.planche(cfg, DM.lirePlaces(val), { attendu: !!o.attendu, verdict: (v && v.det) || null, traits: !!o.traits, annot: o.annot }) + '</div>';
   }
   if (q.type === 'mosaique') return '<div class="rd-mosa">' + DM.mosaique(val) + '</div>';
+  if (q.type === 'blocs') {
+    if (DM.etat(q, val) === 'vide') return '<div class="rd-vide">Pas de réponse</div>';
+    var sbl = DM.lireBlocs(q, val), ex = DM.executer(q, sbl);
+    return '<div class="rd-blocs"><div class="rd-script">' + DM.scriptHTML(q, sbl, v) + '</div>' +
+      '<figure class="rd-scene">' + DM.sceneHTML(ex) + '<figcaption>' + (!ex.demarre ? 'Rien ne se passe quand on clique sur le drapeau vert' : ex.segs.length ? 'Ce que trace ce programme' : 'Ce programme ne trace rien') + '</figcaption></figure></div>' +
+      (v && v.det ? '<p class="rc-forme">' + esc(DM.bilanBlocs(v)) + '</p>' : '');
+  }
   if (q.type === 'essais') {
     var rows = DM.essais(val).filter(function (c) { return c.join('').trim() !== ''; });
     if (!rows.length) return '<div class="rd-vide">Pas d\'essai</div>';
@@ -765,9 +1097,9 @@ DM.attendu = function (q) {
   var s = '';
   if (!DM.corrigeCharge) return s;
   if (q.type === 'trous') {
-    s = '<div class="rd-trous' + (q.grille ? ' rd-grille' : '') + (q.guide ? ' rd-guide' : '') + '">' + DM.gabarit(q.tpl, function (i) {
+    s = '<div class="rd-trous' + (q.grille ? ' rd-grille' : '') + (q.guide ? ' rd-guide' : '') + (q.etapes ? ' rd-etapes' : '') + '">' + DM.gabarit(q.tpl, function (i) {
       var tr = q.trous[i], r = Array.isArray(tr.r) ? tr.r[0] : tr.r;
-      return '<span class="rt rt-att">' + (tr.t === 'n' ? DM.math(r) : esc(r)) + '</span>';
+      return '<span class="rt rt-att">' + ((tr.t === 'n' || tr.t === 'c') ? DM.math(r) : esc(r)) + '</span>';
     }) + '</div>';
   } else if (q.type === 'calcul') {
     s = '<div class="rd-calc">' + (q.donne ? '<div class="rc-l rc-donne">' + DM.math(q.nom + '=' + q.donne) + '</div>' : '') +
@@ -781,6 +1113,10 @@ DM.attendu = function (q) {
     s = '<div class="rd-planche">' + DM.planche(cfg, pl, { traits: true }) + '</div>';
   } else if (q.type === 'mosaique') {
     s = '<div class="rd-mosa">' + DM.mosaique(DM.MOSA.att.ex) + '</div>';
+  } else if (q.type === 'blocs') {
+    var ba = DM.blocsAttendus(q);
+    s = '<div class="rd-blocs"><div class="rd-script">' + DM.scriptHTML(q, ba, null) + '</div>' +
+      '<figure class="rd-scene">' + DM.sceneHTML(DM.executer(q, ba)) + '<figcaption>Ce que trace ce programme</figcaption></figure></div>';
   } else if (q.type === 'essais' && q.essai && q.essai.ex) {
     s = DM.rendu(q, q.essai.ex, DM.verifier(q, q.essai.ex));
   }
@@ -797,14 +1133,31 @@ DM.resumeTexte = function (q, val) {
   if (q.type === 'trous') return DM.trous(q, val).map(function (x) { return x === '' ? '_' : DM.mathTexte(x); }).join(' | ');
   if (q.type === 'choix') return val.replace('|', ' — ');
   if (q.type === 'mosaique') { var m = DM.verifMosaique(val); return m.b + ' bleus, ' + m.j + ' jaunes'; }
+  if (q.type === 'blocs') {
+    var sb = DM.lireBlocs(q, val);
+    var ligne = function (l) {
+      return l.map(function (it) {
+        return DM.blocDe(q, it.k).t.replace('⟨⟩', '[' + DM.mathTexte(sb.vals[it.k] || '?') + ']') + (it.dans ? ' { ' + (ligne(it.dans) || 'vide') + ' }' : '');
+      }).join(' / ');
+    };
+    return ligne(sb.script) || '(aucun bloc posé)';
+  }
   return val.replace(/\n/g, ' / ');
 };
 
 /* ═══════════════ 10. STYLES PARTAGÉS ═══════════════ */
 DM.CSS = [
   /* Écriture mathématique */
-  '.m{display:inline-flex;align-items:center;flex-wrap:nowrap;font-family:"Times New Roman",Cambria,Georgia,serif;font-size:1.16em;line-height:1.25;white-space:nowrap;vertical-align:middle}',
+  /* L'écriture mathématique : les polices de LaTeX, déjà sur le site (dossier katex/). « Mel Maths » pour les chiffres
+     et les signes, « Mel Maths Lettres » pour les lettres x, a, y… — le x des maths, pas un x de texte penché. */
+  '@font-face{font-family:"Mel Maths";src:url(katex/fonts/KaTeX_Main-Regular.woff2) format("woff2");font-weight:400;font-display:swap}',
+  '@font-face{font-family:"Mel Maths";src:url(katex/fonts/KaTeX_Main-Bold.woff2) format("woff2");font-weight:700;font-display:swap}',
+  '@font-face{font-family:"Mel Maths Lettres";src:url(katex/fonts/KaTeX_Math-Italic.woff2) format("woff2");font-weight:400;font-display:swap}',
+  '@font-face{font-family:"Mel Maths Lettres";src:url(katex/fonts/KaTeX_Math-BoldItalic.woff2) format("woff2");font-weight:700;font-display:swap}',
+  '.m{display:inline-flex;align-items:center;flex-wrap:nowrap;font-family:"Mel Maths","Cambria Math","Times New Roman",Georgia,serif;font-size:1.16em;line-height:1.25;white-space:nowrap;vertical-align:middle}',
   '.m .mc{padding:0 .02em}.m .mop{padding:0 .28em}.m .mun{padding:0 .03em 0 .08em}',
+  '.m .mv,.mel-x{font-family:"Mel Maths Lettres","Cambria Math","Times New Roman",serif;font-style:normal;padding:0 .04em}',
+  '.m .mexp{font-size:.7em;position:relative;top:-.52em;padding:0 .02em 0 .04em;line-height:1}',
   '.m .mfr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .14em;text-align:center}',
   '.m .mnum{display:inline-flex;align-items:center;justify-content:center;padding:0 .22em .08em;min-width:.9em}',
   '.m .mden{display:inline-flex;align-items:center;justify-content:center;padding:.08em .22em 0;min-width:.9em;border-top:.09em solid currentColor;align-self:stretch}',
@@ -836,6 +1189,30 @@ DM.CSS = [
   '.bd-pe{fill:var(--teal,#0d9488);stroke:var(--bd-papier,#fff);stroke-width:2.5}.bd-pe-centre{fill:var(--coral,#f4623a)}',
   '.bd-pe.ok{fill:var(--green,#059669)}.bd-pe.ko{fill:var(--lvl-red,#b91c1c)}',
   '.bd-prise{fill:transparent}',
+  /* Blocs Scratch */
+  '.sc{display:flex;flex-direction:column;gap:.3rem;align-items:flex-start}',
+  '.sc-boucle{display:flex;flex-direction:column;align-items:flex-start}',
+  '.sc-boucle>.sc-b,.sc-boucle>.sc-prise>.sc-b{border-radius:9px 9px 9px 0}',
+  '.sc-dans{display:flex;flex-direction:column;gap:.3rem;align-items:flex-start;min-width:8em;min-height:1.9rem;padding:.3rem 0 .3rem .55rem;border-left:14px solid #ffbe4c}',
+  '.sc-pied{display:block;width:7.5em;height:.9em;background:#ffbe4c;border:1.5px solid rgba(0,0,0,.2);border-bottom-width:3px;border-top-width:0;border-radius:0 0 9px 9px}',
+  '.sc-b{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.35em;padding:.42em .8em;border-radius:9px;border:1.5px solid rgba(0,0,0,.2);border-bottom-width:3px;font:700 .92rem "Plus Jakarta Sans",sans-serif;color:#1b2333;line-height:1.3;text-align:left}',
+  '.sc-evt{background:#ffd966;border-radius:16px 16px 9px 9px}.sc-ctrl{background:#ffbe4c}.sc-mouv{background:#8fbcff}.sc-stylo{background:#5fd6b0}.sc-perso{background:#ff9fb0}',
+  '.sc-val{display:inline-flex;align-items:center;justify-content:center;min-width:2.3em;min-height:1.6em;padding:0 .4em;border-radius:99px;background:#fff;border:1.5px solid rgba(0,0,0,.28);color:#1b2333;font-weight:700}',
+  '.sc-val.ok{border-color:var(--green,#059669);background:var(--green-light,#d1fae5)}.sc-val.ko{border-color:var(--lvl-red,#b91c1c);background:var(--rouge-clair,#fee2e2)}',
+  '.sc-vide{color:var(--muted,#888);font-style:italic;font-size:.84rem;padding:.2em .4em}',
+  '.sc-drapeau{color:#15803d;font-size:1.15em;line-height:1}',
+  '.sc-mini{padding:.12em .65em;font-size:.84rem;vertical-align:middle;border-bottom-width:2px}',
+  '.sc-reste{font-size:.82rem;font-weight:600;color:var(--muted,#6b7280);margin:.6rem 0 0;line-height:2.1}',
+  /* La scène : ce que trace le programme */
+  '.sc-scene-svg{display:block;width:100%;height:auto;border-radius:10px}',
+  '.sc-fond{fill:#fff}.sc-trait{stroke:#2563eb;stroke-linecap:round;fill:none}.sc-lutin path{fill:#f4623a;stroke:#fff;stroke-width:1.4;stroke-linejoin:round}',
+  '.sc-anime .sc-trait{animation-name:scTrace;animation-timing-function:linear;animation-fill-mode:forwards}',
+  '.sc-anime .sc-lutin{opacity:0;animation:scLutin .2s linear forwards}',
+  '@keyframes scTrace{to{stroke-dashoffset:0}}@keyframes scLutin{to{opacity:1}}',
+  '@media (prefers-reduced-motion:reduce){.sc-anime .sc-trait{animation:none;stroke-dasharray:none!important}.sc-anime .sc-lutin{animation:none;opacity:1}}',
+  '.rd-blocs{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:flex-start}',
+  '.rd-scene{flex:0 1 210px;min-width:150px;margin:0;border:1.5px solid var(--border,#e2dcd2);border-radius:12px;padding:4px;background:#fff}',
+  '.rd-scene figcaption{font-size:.72rem;font-weight:700;color:#6b7280;text-align:center;padding:.25rem .2rem .15rem}',
   /* Mosaïque */
   '.mosa{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:330px;padding:8px;background:var(--navy,#1b2a4a);border-radius:12px}',
   '.mosa-c{aspect-ratio:1;border:0;border-radius:6px;padding:0;background:#f8f5ef;cursor:default}',
@@ -855,6 +1232,11 @@ DM.CSS = [
   '.rc-l{display:flex;align-items:center;gap:.7rem}.rc-donne{color:var(--muted,#6b7280)}',
   '.rc-v{font:800 .8rem "Plus Jakarta Sans",sans-serif;padding:.12rem .5rem;border-radius:99px;white-space:nowrap}',
   '.rc-ok{background:var(--green-light,#d1fae5);color:var(--green-fonce,#04603f)}.rc-ko{background:var(--rouge-clair,#fee2e2);color:var(--lvl-red,#b91c1c)}.rc-ill{background:var(--gold-light,#fff8e1);color:#7a5200}',
+  '.rc-forme{font:700 .82rem "Plus Jakarta Sans",sans-serif;color:#7a5200;background:var(--gold-light,#fff8e1);border-radius:8px;padding:.25rem .6rem}',
+  '.rd-etapes .gab-l{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .6rem;margin:.5rem 0;line-height:1.6}',
+  /* étapes d'un programme de calcul : numéro, consigne, flèche */
+  '.et-n{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--purple,#6b3fa0);color:#fff;font-weight:800;font-size:.8rem;display:inline-flex;align-items:center;justify-content:center}',
+  '.et-t{flex:1 1 11em;font-weight:600}.et-f{flex:none;color:var(--muted,#6b7280);font-weight:800}.et-d{flex:none;font-weight:700}',
   '.rd-texte{white-space:normal;line-height:1.7}.rd-vide{color:var(--muted,#888);font-style:italic}',
   '.rd-choix{display:flex;flex-direction:column;gap:.45rem;align-items:flex-start}',
   '.rd-planche{max-width:520px}.rd-mosa{max-width:260px}',

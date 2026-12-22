@@ -90,6 +90,7 @@ Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 |---|---|
 | `01-moteur` | le calcul exact et la vérification de chaque réponse du corrigé du DM n°2, sans navigateur |
 | `02-coherence-des-devoirs` | **pour chaque devoir de `dm-liste.js`** : pas de réponse dans le contenu, énoncé ↔ questions ↔ corrigé, page élève sur téléphone, ouverture dans l'espace de correction |
+| `03-moteur-litteral-scratch` | le moteur sur ce qu'apporte le DM n°1, sans navigateur : calcul littéral (réduire, développer, factoriser), cases « petit calcul », programmes Scratch jugés sur le dessin qu'ils tracent, rotations de l'exercice 8 |
 | `10-eleve-devoir-complet` | un élève remplit tout le DM n°2, recharge la page, envoie |
 | `11-eleve-cas-limites` | photo jointe, date limite, envoi en retard, fichier de secours, stockage plein |
 | `12-eleve-conseils` | les conseils affichés pendant la saisie |
@@ -97,6 +98,8 @@ Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 | `14-envoi-vraie-bibliotheque` | l'envoi avec la vraie bibliothèque EmailJS (serveur simulé) |
 | `15-envoi-refuse` | ce que voit l'élève quand l'envoi échoue |
 | `16-eleve-deux-onglets` | le même devoir ouvert dans deux onglets |
+| `17-eleve-scratch` | les exercices Scratch : glisser les blocs à la souris, les toucher ou les glisser au doigt (appui prolongé), clavier seul, bouton « Tester », rechargement |
+| `18-eleve-dm1-complet` | le DM n°1 d'un bout à l'autre sur téléphone : clavier avec lettres et signe =, symétrique construit au doigt, envoi, arrivée dans l'espace de correction, anciennes adresses, corrigé après la date limite |
 | `20-prof-correction` | import des copies, correction, appréciations, sauvegarde et restauration |
 | `21-prof-photo` | la photo jointe par l'élève |
 | `22-prof-ressemblances` | la détection des copies qui se ressemblent |
