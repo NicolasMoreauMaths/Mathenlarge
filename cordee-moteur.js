@@ -134,11 +134,11 @@
     diviseurs: {
       nom: 'Diviseurs', tailles: { 2: [10, 2], 3: [20, 3], 4: [40, 5], 5: [60, 8] }, niv: [15, 1],
       regle: 'Toutes les cartes sont des diviseurs de la plus grande.',
-      exemple: [2, 7, 14, 28], classe: '5e'
+      exemple: [2, 7, 14, 28], classe: '6e'
     },
     table: {
       nom: 'Table', tailles: { 3: [10, 0], 4: [20, 0], 5: [30, 0] }, niv: [15, 1], coefPgcd: true,
-      regle: 'Au moins 3 multiples d\'un même nombre. Le coef est leur PGCD : plus la table est grande, plus ça rapporte !',
+      regle: 'Au moins 3 multiples d\'un même nombre. Le coef est leur plus grand diviseur commun (PGCD) : plus la table est grande, plus ça rapporte !',
       exemple: [12, 18, 30], classe: '6e'
     },
     premiers: {
@@ -207,7 +207,7 @@
       }
       case 'table':
         return ns.map(function (x) { return x + ' = ' + i.n + ' × ' + (x / i.n); }).join(', ') +
-          '. Leur PGCD est ' + i.n + '.';
+          '. Leur plus grand diviseur commun est ' + i.n + '.';
       case 'premiers':
         return liste(ns) + ' sont premiers : chacun a exactement deux diviseurs, 1 et lui-même.';
       case 'produit':
@@ -358,7 +358,7 @@
 
     euclide: {
       nom: 'Euclide', rarete: 'rare',
-      effet: 'Cordée <b>Table</b> : le <b>PGCD compte double</b> (il s\'ajoute encore au coef).',
+      effet: 'Cordée <b>Table</b> : le <b>plus grand diviseur commun compte double</b> (il s\'ajoute encore au coef).',
       histoire: 'Vers 300 av. J.-C., ses « Éléments » décrivent une méthode pour trouver le PGCD de deux nombres : l\'algorithme d\'Euclide, qu\'on utilise encore aujourd\'hui.',
       cordee: function (ctx) { return ctx.combo === 'table' ? { dc: ctx.info.n } : null; }
     },
@@ -461,7 +461,7 @@
     viete: {
       nom: 'Viète', rarete: 'commun',
       effet: 'Cordée <b>Produit</b> : <b>+40 points</b> et <b>+8 coef</b>.',
-      histoire: 'En 1591, ce juriste français a une idée toute simple et géniale : désigner les nombres inconnus par des lettres. Le calcul littéral est né.',
+      histoire: 'En 1591, ce juriste français a une idée toute simple et géniale : remplacer les nombres par des lettres, qu\'ils soient connus ou inconnus. Le calcul littéral est né.',
       cordee: function (ctx) { return ctx.combo === 'produit' ? { dp: 40, dc: 8 } : null; }
     },
     stevin: {
@@ -473,7 +473,7 @@
     chuquet: {
       nom: 'Chuquet', rarete: 'commun',
       effet: 'Cordée <b>Puissances</b> : <b>+5 coef</b> par carte qui marque.',
-      histoire: 'En 1484, à Lyon, il note déjà les exposants des puissances… et invente les mots « billion » et « trillion ».',
+      histoire: 'En 1484, à Lyon, il note déjà les exposants des puissances… et on trouve dans son livre les mots « billion » et « trillion ».',
       carte: function (c, ctx) { return ctx.combo === 'puissances' ? { dc: 5 } : null; }
     },
     liuhui: {
@@ -564,7 +564,7 @@
     diophante: {
       nom: 'Diophante', rarete: 'rare',
       effet: '<b>Triplet de Pythagore</b> : <b>×4 coef</b>.',
-      histoire: 'Alexandrie, vers le IIIᵉ siècle. Il cherche les solutions entières des équations : on parle encore d\'« équations diophantiennes ».',
+      histoire: 'Alexandrie, vers le IIIᵉ siècle. Il cherche des solutions « simples » aux équations. Celles dont on cherche les solutions entières portent encore son nom : les « équations diophantiennes ».',
       cordee: function (ctx) { return ctx.combo === 'pythagore' ? { xc: 4 } : null; }
     },
     alkashi: {
@@ -600,7 +600,7 @@
     conway: {
       nom: 'Conway', rarete: 'rare',
       effet: '<b>+3 coef</b>, et gagne <b>+3</b> à chaque étape réussie.',
-      histoire: 'En 1970, il invente le « jeu de la vie » : des cases qui naissent et meurent selon trois règles toutes simples, et qui dessinent des formes imprévisibles.',
+      histoire: 'En 1970, il invente le « jeu de la vie » : des cases qui naissent et meurent selon quelques règles toutes simples, et qui dessinent des formes imprévisibles.',
       etatInitial: function () { return { x: 3 }; },
       cordee: function (ctx, etat) { return { dc: etat.x }; },
       croissance: function (etat) { etat.x += 3; },
@@ -979,6 +979,11 @@
   }
 
   /* options : { difficulte, depart, code, defi } */
+  var CLASSES = ['6e', '5e', '4e', '3e'];
+  var NOMS_CLASSES = { '6e': '6ᵉ', '5e': '5ᵉ', '4e': '4ᵉ', '3e': '3ᵉ' };
+  /* Sans classe choisie, on considère tout le programme du collège */
+  function rangClasse(c) { var i = CLASSES.indexOf(c); return i < 0 ? CLASSES.length - 1 : i; }
+
   function nouvellePartie(options) {
     var o = options || {};
     var code = normaliserCode(o.code) || codeAleatoire(o.rng);
@@ -988,7 +993,7 @@
     ORDRE_COMBOS.forEach(function (c) { niveaux[c] = 1; joues[c] = 0; });
     var run = {
       v: 2, code: code, graine: hacher(code), defi: o.defi || null,
-      difficulte: difficulte, depart: depart,
+      difficulte: difficulte, depart: depart, classe: CLASSES.indexOf(o.classe) >= 0 ? o.classe : null,
       etape: 0, pieces: DIFFICULTES[difficulte].pieces, prochainUid: 1,
       paquet: [], niveaux: niveaux, compagnons: [], rivaux: [],
       stats: { joues: joues, meilleure: null, cordees: 0, total: 0, questions: 0, bonnes: 0, indices: 0, rivaux: [] },
@@ -1187,6 +1192,7 @@
     var top = meilleureMain(run);
     if (!top) return null;
     if (m.indices < 99) m.indices--;
+    m.indicesPris = (m.indicesPris || 0) + 1;
     run.stats.indices++;
     return top;
   }
@@ -1297,6 +1303,11 @@
       if (!bons.length) bons = choix;
       if (!bons.length) break;
       res.push(tirer(bons, rng));
+    }
+    // Avec une classe choisie, la boutique propose (presque toujours) un compagnon qui fait travailler son programme
+    if (run.classe && res.length === nb && !res.some(function (id) { return conseille(id, run.classe); })) {
+      var utiles = CONSEILS[run.classe].filter(function (id) { return possedes.indexOf(id) < 0; });
+      if (utiles.length && hasard(rng) < 0.75) res[nb - 1] = tirer(utiles, rng);
     }
     return res;
   }
@@ -1461,6 +1472,27 @@
       }
     },
     {
+      id: 'euclidienne', massif: 0, notion: 'Division euclidienne',
+      creer: function (rng) {
+        var d = entier(rng, 3, 9), q = entier(rng, 4, 11), r = entier(rng, 1, d - 1), N = d * q + r;
+        return {
+          enonce: 'Quel est le reste de la division euclidienne de ' + N + ' par ' + d + ' ?', bonne: r,
+          faux: leurres(r, [0, q, d, r + 1, r - 1, d - r].filter(function (x) { return x >= 0; }), rng),
+          explication: N + ' = ' + d + ' × ' + q + ' + ' + r + ', et ' + r + ' est plus petit que ' + d + ' : le reste est ' + r + '.'
+        };
+      }
+    },
+    {
+      id: 'racine', massif: 2, notion: 'Racines carrées',
+      creer: function (rng) {
+        var a = entier(rng, 4, 12), N = a * a;
+        return {
+          enonce: 'Quelle est la racine carrée de ' + N + ' ?', bonne: a, faux: leurres(a, [a - 1, a + 1, a + 2, Math.floor(N / 2), a - 2], rng),
+          explication: a + ' × ' + a + ' = ' + N + ' : la racine carrée de ' + N + ' est ' + a + '.'
+        };
+      }
+    },
+    {
       id: 'premier', massif: 1, notion: 'Nombres premiers',
       creer: function (rng) {
         var bonne = tirer([11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61], rng);
@@ -1559,7 +1591,7 @@
         var faux = [(a / d) + '/' + (b / d), pq[0] + '/' + (pq[1] + 1), (pq[0] + 1) + '/' + (pq[1] + 2)];
         return {
           enonce: 'Quelle est la forme irréductible de la fraction ' + a + '/' + b + ' ?', bonne: bonne, faux: faux,
-          explication: 'On divise en haut et en bas par ' + g + ', le PGCD de ' + a + ' et ' + b + ' : ' + a + '/' + b + ' = ' + bonne +
+          explication: 'On divise en haut et en bas par ' + g + ', le plus grand diviseur commun de ' + a + ' et ' + b + ' : ' + a + '/' + b + ' = ' + bonne +
             '. (' + faux[0] + ' est égale à ' + a + '/' + b + ', mais on peut encore la simplifier.)'
         };
       }
@@ -1579,16 +1611,232 @@
     }
   ];
 
+  /* ════════════ CLASSES : QUI A VU QUOI ? ════════════
+     Année où chaque notion est installée (d'après les chapitres du site :
+     6e division euclidienne et critères, 5e nombres premiers et décompositions,
+     4e carrés, puissances et Pythagore, 3e fractions irréductibles et révisions). */
+  var CLASSE_THEME = {
+    multiple: '6e', diviseur: '6e', critere: '6e', euclidienne: '6e',
+    premier: '5e', nbdiviseurs: '5e', decomposition: '5e', pgcd: '5e', commun: '5e', fraction: '5e',
+    carre: '4e', racine: '4e', puissance: '4e', pythagore: '4e'
+  };
+  /* Ce qu'on retravaille surtout en 3e, en vue du brevet */
+  var REVISIONS_3E = ['fraction', 'pgcd', 'decomposition', 'puissance', 'pythagore'];
+  THEMES_QUESTION.forEach(function (t) { t.classe = CLASSE_THEME[t.id]; });
+
+  function themesDe(classe) {
+    if (!classe) return THEMES_QUESTION.slice();
+    return THEMES_QUESTION.filter(function (t) { return rangClasse(t.classe) <= rangClasse(classe); });
+  }
+  function accentue(theme, classe) {
+    return theme.classe === classe || (classe === '3e' && REVISIONS_3E.indexOf(theme.id) >= 0);
+  }
+  function combosDe(classe) {
+    return ORDRE_COMBOS.filter(function (c) {
+      return c !== 'solo' && (!classe || rangClasse(COMBOS[c].classe) <= rangClasse(classe));
+    });
+  }
+
+  /* Compagnons conseillés : ceux dont l'effet fait travailler une notion de l'année */
+  var NOTION_COMPAGNON = {
+    thales: 'les multiples', brahmagupta: 'les multiples de 10', stevin: 'les multiples de 10', liuhui: 'les multiples de 9',
+    goldbach: 'les nombres pairs', lovelace: 'les nombres impairs',
+    ramanujan: 'le critère de divisibilité par 9', sunzi: 'le critère de divisibilité par 5',
+    legendre: 'les diviseurs', bezout: 'les diviseurs', nicomaque: 'les diviseurs',
+    gauss: 'les entiers consécutifs', peano: 'les entiers consécutifs', viete: 'les produits',
+    eratosthene: 'les nombres premiers', germain: 'les nombres premiers', mersenne: 'les nombres premiers',
+    tchebychev: 'les nombres premiers', riemann: 'les nombres premiers',
+    euclide: 'le plus grand diviseur commun',
+    pythagore: 'les carrés parfaits', chatelet: 'les carrés parfaits',
+    leibniz: 'les puissances', chuquet: 'les puissances', napier: 'les puissances',
+    khayyam: 'les cubes', diophante: 'le théorème de Pythagore'
+  };
+  var CONSEILS = {
+    '6e': ['thales', 'brahmagupta', 'stevin', 'liuhui', 'goldbach', 'lovelace', 'ramanujan', 'sunzi', 'legendre', 'gauss', 'peano', 'viete'],
+    '5e': ['eratosthene', 'germain', 'mersenne', 'tchebychev', 'riemann', 'euclide', 'bezout', 'legendre', 'nicomaque'],
+    '4e': ['pythagore', 'chatelet', 'leibniz', 'chuquet', 'napier', 'khayyam', 'diophante'],
+    '3e': ['euclide', 'bezout', 'riemann', 'tchebychev', 'napier', 'chuquet', 'diophante', 'chatelet', 'nicomaque']
+  };
+  Object.keys(NOTION_COMPAGNON).forEach(function (id) {
+    COMPAGNONS[id].notion = NOTION_COMPAGNON[id];
+    COMPAGNONS[id].classes = CLASSES.filter(function (c) { return CONSEILS[c].indexOf(id) >= 0; });
+  });
+  function conseille(id, classe) { return !!classe && !!CONSEILS[classe] && CONSEILS[classe].indexOf(id) >= 0; }
+
+  /* Une question hors partie (entraînement). theme = null → au hasard dans le programme de la classe */
+  function questionLibre(theme, rng, classe) {
+    var permis = themesDe(classe);
+    var t = theme ? THEMES_QUESTION.filter(function (x) { return x.id === theme; })[0] : tirer(permis, rng);
+    return habiller(t || permis[0], rng);
+  }
+
+  /* Étoiles de maîtrise d'une notion : il faut de la réussite ET un peu de pratique */
+  function etoilesNotion(vues, justes) {
+    if (!vues) return 0;
+    var taux = justes / vues;
+    if (vues >= 20 && taux >= 0.9) return 3;
+    if (vues >= 10 && taux >= 0.75) return 2;
+    if (vues >= 5 && taux >= 0.6) return 1;
+    return 0;
+  }
+
+  /* ════════════ QUÊTES DU JOUR ════════════
+     Trois par jour, les mêmes pour tous les élèves d'une même classe :
+     une cordée à jouer, une quête de connaissances, une quête d'aventure. */
+  var CIBLE_CORDEE = { table: 4, diviseurs: 4, premiers: 3, suite: 3, produit: 2, carres: 2, puissances: 2 };
+  function quetesDuJour(jour, classe) {
+    var g = generateur(hacher('quetes:' + jour + ':' + (classe || '')));
+    var types = combosDe(classe).filter(function (c) { return CIBLE_CORDEE[c]; });
+    var combo = tirer(types, g);
+    var savoir = tirer([{ type: 'questions', cible: 3 }, { type: 'questions', cible: 4 }, { type: 'entrainement', cible: 8 }], g);
+    var aventure = tirer([
+      { type: 'etapes', cible: 4 }, { type: 'rival', cible: 1 }, { type: 'score', cible: tirer([500, 800, 1200], g) },
+      { type: 'parfaites', cible: 3 }, { type: 'sansindice', cible: 2 }, { type: 'recrues', cible: 2 }
+    ], g);
+    return [{ type: 'cordee', param: combo, cible: CIBLE_CORDEE[combo] }, savoir, aventure].map(function (q, i) {
+      return { id: jour + '-' + i, type: q.type, param: q.param || null, cible: q.cible, n: 0, fait: false };
+    });
+  }
+
+  /* Fait avancer les quêtes après un évènement de jeu ; renvoie celles qui viennent d'être réussies.
+     ev : { t: 'cordee', combo, total, parfaite } | { t: 'question', juste } | { t: 'etape', indices }
+        | { t: 'rival' } | { t: 'recrue' } | { t: 'entrainement', note } */
+  function avancerQuetes(liste, ev) {
+    var finies = [];
+    (liste || []).forEach(function (q) {
+      if (q.fait) return;
+      var avant = q.n;
+      switch (q.type) {
+        case 'cordee': if (ev.t === 'cordee' && ev.combo === q.param) q.n++; break;
+        case 'score': if (ev.t === 'cordee') q.n = Math.max(q.n, Math.min(q.cible, Math.floor(ev.total))); break;
+        case 'parfaites': if (ev.t === 'cordee' && ev.parfaite) q.n++; break;
+        case 'questions': if (ev.t === 'question' && ev.juste) q.n++; break;
+        case 'entrainement': if (ev.t === 'entrainement') q.n = Math.max(q.n, Math.min(q.cible, ev.note)); break;
+        case 'etapes': if (ev.t === 'etape') q.n++; break;
+        case 'sansindice': if (ev.t === 'etape' && !ev.indices) q.n++; break;
+        case 'rival': if (ev.t === 'rival') q.n++; break;
+        case 'recrues': if (ev.t === 'recrue') q.n++; break;
+      }
+      if (q.n !== avant && q.n >= q.cible) { q.n = q.cible; q.fait = true; finies.push(q); }
+    });
+    return finies;
+  }
+
+  function texteQuete(q) {
+    switch (q.type) {
+      case 'cordee': return 'Joue ' + q.cible + ' cordées <b>' + COMBOS[q.param].nom + '</b>';
+      case 'score': return 'Marque au moins <b>' + fr(q.cible) + ' points</b> en une seule cordée';
+      case 'parfaites': return 'Trouve ' + q.cible + ' fois la <b>meilleure cordée</b> de ta main, sans indice';
+      case 'questions': return 'Réponds juste à ' + q.cible + ' <b>questions du gardien</b>';
+      case 'entrainement': return 'Réussis un <b>entraînement</b> avec au moins ' + q.cible + ' sur 10';
+      case 'etapes': return 'Franchis <b>' + q.cible + (q.cible > 1 ? ' étapes' : ' étape') + '</b>';
+      case 'sansindice': return 'Franchis ' + q.cible + ' étapes <b>sans utiliser d\'indice</b>';
+      case 'rival': return 'Bats <b>un rival</b> en duel';
+      case 'recrues': return 'Recrute <b>' + q.cible + ' mathématiciens</b>';
+    }
+    return '';
+  }
+
+  /* ════════════ RANGS ════════════
+     L'expérience (« mètres gravis ») ne se perd jamais : elle récompense la pratique régulière. */
+  var RANGS = [
+    { nom: 'Promeneur', xp: 0 }, { nom: 'Randonneur', xp: 80 }, { nom: 'Grimpeur', xp: 200 },
+    { nom: 'Alpiniste', xp: 400 }, { nom: 'Guide de montagne', xp: 750 },
+    { nom: 'Premier de cordée', xp: 1300 }, { nom: 'Légende des cimes', xp: 2200 }
+  ];
+  var XP = {
+    etape: { rando: 8, ascension: 12, expedition: 18 }, rival: 15, victoire: 80,
+    question: 4, entrainement: 2, quete: 30, trio: 60
+  };
+  function rangDe(xp) {
+    var x = Math.max(0, Math.floor(xp || 0)), i = 0;
+    while (i + 1 < RANGS.length && x >= RANGS[i + 1].xp) i++;
+    var suivant = RANGS[i + 1] || null;
+    return {
+      index: i, nom: RANGS[i].nom, xp: x, suivant: suivant,
+      part: suivant ? (x - RANGS[i].xp) / (suivant.xp - RANGS[i].xp) : 1,
+      reste: suivant ? suivant.xp - x : 0
+    };
+  }
+
+  /* ════════════ SUCCÈS ════════════
+     test(p, ev) : p = résumé du profil (voir etatSucces dans l'interface), ev = ce qui vient de se passer. */
+  var XP_SUCCES = 20;
+  var CATEGORIES_SUCCES = { cordees: 'Cordées', ascension: 'Ascension', savoir: 'Savoir', collection: 'Collection', regularite: 'Régularité' };
+  function cordee(ev, combo, taille) { return ev.t === 'cordee' && ev.combo === combo && ev.cartes.length >= (taille || 0); }
+  var SUCCES = [
+    { id: 'encordes', cat: 'cordees', nom: 'Encordés !', desc: 'Joue ta première vraie cordée.', test: function (p, ev) { return ev.t === 'cordee' && ev.combo !== 'solo'; } },
+    { id: 'pythagore', cat: 'cordees', nom: '3, 4, 5 !', desc: 'Joue un Triplet de Pythagore.', test: function (p, ev) { return cordee(ev, 'pythagore'); } },
+    { id: 'premiers5', cat: 'cordees', nom: 'Main première', desc: 'Joue une cordée Premiers de 5 cartes.', test: function (p, ev) { return cordee(ev, 'premiers', 5); } },
+    { id: 'grandetable', cat: 'cordees', nom: 'Grande table', desc: 'Joue une Table de 8 ou plus (plus grand diviseur commun d\'au moins 8).', test: function (p, ev) { return cordee(ev, 'table') && ev.diviseur >= 8; } },
+    { id: 'escalier', cat: 'cordees', nom: 'Escalier', desc: 'Joue une Suite de 5 entiers consécutifs.', test: function (p, ev) { return cordee(ev, 'suite', 5); } },
+    { id: 'binaire', cat: 'cordees', nom: 'Puissance cinq', desc: 'Joue une cordée Puissances de 5 cartes.', test: function (p, ev) { return cordee(ev, 'puissances', 5); } },
+    { id: 'carres4', cat: 'cordees', nom: 'Bien carré', desc: 'Joue une cordée Carrés de 4 cartes ou plus.', test: function (p, ev) { return cordee(ev, 'carres', 4); } },
+    { id: 'diviseurs5', cat: 'cordees', nom: 'Famille nombreuse', desc: 'Joue une cordée Diviseurs de 5 cartes.', test: function (p, ev) { return cordee(ev, 'diviseurs', 5); } },
+    { id: 'touchatout', cat: 'cordees', nom: 'Touche-à-tout', desc: 'Joue au moins une fois chacun des 8 types de cordée.', test: function (p) { return p.types >= 8; } },
+    { id: 'mille', cat: 'cordees', nom: 'Quatre chiffres', desc: 'Marque 1 000 points en une seule cordée.', test: function (p, ev) { return ev.t === 'cordee' && ev.total >= 1000; } },
+    { id: 'avalanche', cat: 'cordees', nom: 'Avalanche', desc: 'Marque 10 000 points en une seule cordée.', test: function (p, ev) { return ev.t === 'cordee' && ev.total >= 10000; } },
+    { id: 'lynx', cat: 'cordees', nom: 'Œil de lynx', desc: 'Trouve 10 fois la meilleure cordée de ta main, sans indice.', test: function (p) { return p.parfaites >= 10; } },
+    { id: 'cent', cat: 'cordees', nom: 'Cent cordées', desc: 'Joue 100 cordées en tout.', test: function (p) { return p.cordees >= 100; } },
+
+    { id: 'sommet1', cat: 'ascension', nom: 'Premier sommet', desc: 'Bats un rival en duel.', test: function (p) { return p.rivaux.length >= 1; } },
+    { id: 'toit', cat: 'ascension', nom: 'Le Toit des Nombres', desc: 'Termine une ascension complète.', test: function (p) { return p.victoires >= 1; } },
+    { id: 'expedition', cat: 'ascension', nom: 'Chef d\'expédition', desc: 'Termine une ascension au niveau Expédition.', test: function (p) { return p.expedition; } },
+    { id: 'sansfilet', cat: 'ascension', nom: 'Sans filet', desc: 'Termine une ascension (hors Randonnée) sans demander d\'indice.', test: function (p, ev) { return ev.t === 'victoire' && ev.difficulte !== 'rando' && !ev.indices; } },
+    { id: 'geants', cat: 'ascension', nom: 'Trois géants', desc: 'Bats Einstein, Newton et Marie Curie.', test: function (p) { return RIVAUX_FINAUX.every(function (id) { return p.rivaux.indexOf(id) >= 0; }); } },
+    { id: 'toursciences', cat: 'ascension', nom: 'Le tour des sciences', desc: 'Bats les 14 rivaux.', test: function (p) { return p.rivaux.length >= Object.keys(RIVAUX).length; } },
+    { id: 'nuages', cat: 'ascension', nom: 'Au-delà des nuages', desc: 'Franchis 15 étapes dans la même ascension (mode sans fin).', test: function (p) { return p.etapeMax >= 15; } },
+    { id: 'terrains', cat: 'ascension', nom: 'Tous terrains', desc: 'Atteins le Toit des Nombres avec 3 paquets différents.', test: function (p) { return p.paquetsGagnes >= 3; } },
+    { id: 'tresorier', cat: 'ascension', nom: 'Trésorier', desc: 'Aie 30 pièces en poche.', test: function (p) { return p.pieces >= 30; } },
+
+    { id: 'gardien10', cat: 'savoir', nom: 'Bon élève du gardien', desc: 'Donne 10 bonnes réponses au gardien.', test: function (p) { return p.bonnes >= 10; } },
+    { id: 'gardien100', cat: 'savoir', nom: 'Mémoire du refuge', desc: 'Donne 100 bonnes réponses au gardien.', test: function (p) { return p.bonnes >= 100; } },
+    { id: 'sansfaute', cat: 'savoir', nom: 'Sans faute', desc: 'Réussis un entraînement avec 10 sur 10.', test: function (p, ev) { return ev.t === 'entrainement' && ev.note >= 10; } },
+    { id: 'maitrise', cat: 'savoir', nom: 'Notion maîtrisée', desc: 'Obtiens 3 étoiles sur une notion.', test: function (p) { return p.etoilesMax >= 3; } },
+    { id: 'programme', cat: 'savoir', nom: 'Tour du programme', desc: 'Obtiens au moins 1 étoile sur 8 notions différentes.', test: function (p) { return p.notionsEtoilees >= 8; } },
+
+    { id: 'compagnie', cat: 'collection', nom: 'Bonne compagnie', desc: 'Recrute 10 mathématiciens différents.', test: function (p) { return p.recrues >= 10; } },
+    { id: 'academie', cat: 'collection', nom: 'L\'Académie', desc: 'Recrute 30 mathématiciens différents.', test: function (p) { return p.recrues >= 30; } },
+    { id: 'pantheon', cat: 'collection', nom: 'Le Panthéon', desc: 'Recrute tous les mathématiciens.', test: function (p) { return p.recrues >= Object.keys(COMPAGNONS).length; } },
+    { id: 'legende', cat: 'collection', nom: 'Rencontre au sommet', desc: 'Recrute un compagnon légendaire.', test: function (p) { return p.legendaire; } },
+    { id: 'sacs', cat: 'collection', nom: 'Sac complet', desc: 'Débloque tous les paquets de départ.', test: function (p) { return p.paquets >= ORDRE_PAQUETS.length; } },
+
+    { id: 'quete1', cat: 'regularite', nom: 'Première quête', desc: 'Réussis une quête du jour.', test: function (p) { return p.quetes >= 1; } },
+    { id: 'trio', cat: 'regularite', nom: 'Journée parfaite', desc: 'Réussis les trois quêtes du même jour.', test: function (p) { return p.trios >= 1; } },
+    { id: 'serie3', cat: 'regularite', nom: 'Trois jours d\'affilée', desc: 'Réussis au moins une quête trois jours de suite.', test: function (p) { return p.serie >= 3; } },
+    { id: 'serie7', cat: 'regularite', nom: 'Une semaine en cordée', desc: 'Réussis au moins une quête sept jours de suite.', test: function (p) { return p.serie >= 7; } },
+    { id: 'rendezvous', cat: 'regularite', nom: 'Rendez-vous', desc: 'Franchis une étape du défi du jour.', test: function (p) { return p.defis >= 1; } },
+    { id: 'alpiniste', cat: 'regularite', nom: 'Alpiniste', desc: 'Atteins le rang Alpiniste.', test: function (p) { return p.rang >= 3; } },
+    { id: 'cimes', cat: 'regularite', nom: 'Légende des cimes', desc: 'Atteins le rang le plus haut.', test: function (p) { return p.rang >= RANGS.length - 1; } }
+  ];
+  /* Identifiants des succès qui viennent d'être obtenus */
+  function nouveauxSucces(p, ev, obtenus) {
+    return SUCCES.filter(function (s) {
+      if (obtenus && obtenus[s.id]) return false;
+      try { return !!s.test(p, ev || {}); } catch (e) { return false; }
+    }).map(function (s) { return s.id; });
+  }
+
   function genererQuestion(run, rng, themeImpose) {
     var g = rng || rngPour(run, 'question' + run.etape);
     var massif = Math.min(3, Math.floor(run.etape / 3));
-    var urne = [];
-    THEMES_QUESTION.forEach(function (t) {
+    var urne = [], permis = themesDe(run.classe);
+    permis.forEach(function (t) {
+      if (run.classe) {
+        // Classe choisie : tout son programme dès le départ, avec trois fois plus de notions de l'année
+        urne.push(t);
+        if (accentue(t, run.classe)) { urne.push(t); urne.push(t); }
+        return;
+      }
       if (t.massif > massif) return;
       urne.push(t);
       if (t.massif === massif) { urne.push(t); urne.push(t); }   // priorité aux notions du massif en cours
     });
     var theme = themeImpose ? THEMES_QUESTION.filter(function (t) { return t.id === themeImpose; })[0] : tirer(urne, g);
+    return habiller(theme, g);
+  }
+
+  function habiller(theme, g) {
     var q = theme.creer(g);
     var choix = melanger([q.bonne].concat(q.faux), g).map(String);
     return {
@@ -1633,7 +1881,12 @@
     genererRefuge: genererRefuge, relancer: relancer, acheterCompagnon: acheterCompagnon,
     prixRevente: prixRevente, vendreCompagnon: vendreCompagnon, deplacerCompagnon: deplacerCompagnon,
     acheterFiche: acheterFiche, acheterOutil: acheterOutil, etapeSuivante: etapeSuivante,
-    THEMES_QUESTION: THEMES_QUESTION, genererQuestion: genererQuestion, repondreQuestion: repondreQuestion
+    THEMES_QUESTION: THEMES_QUESTION, genererQuestion: genererQuestion, repondreQuestion: repondreQuestion,
+    CLASSES: CLASSES, NOMS_CLASSES: NOMS_CLASSES, rangClasse: rangClasse, themesDe: themesDe, combosDe: combosDe,
+    CONSEILS: CONSEILS, conseille: conseille, questionLibre: questionLibre, etoilesNotion: etoilesNotion,
+    quetesDuJour: quetesDuJour, avancerQuetes: avancerQuetes, texteQuete: texteQuete,
+    RANGS: RANGS, rangDe: rangDe, XP: XP,
+    SUCCES: SUCCES, CATEGORIES_SUCCES: CATEGORIES_SUCCES, XP_SUCCES: XP_SUCCES, nouveauxSucces: nouveauxSucces
   };
   racine.CordeeMoteur = M;
   if (typeof module !== 'undefined' && module.exports) module.exports = M;

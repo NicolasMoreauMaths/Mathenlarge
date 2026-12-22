@@ -58,6 +58,292 @@
   var avalerClic = false;
 
   function sauver() { if (run) ecrire(CLE_PARTIE, run); }
+
+  /* ════════════ CLASSE, ALTITUDE, QUÊTES ════════════ */
+  if (typeof profil.xp !== 'number') profil.xp = 0;          // « altitude » : mètres gravis, tous jeux confondus
+  if (!profil.notions) profil.notions = {};                  // thème de question → { vues, justes }
+  if (!profil.serie) profil.serie = { jour: '', n: 0 };      // jours d'affilée avec au moins une quête réussie
+  if (M.CLASSES.indexOf(profil.classe) < 0) profil.classe = null;
+  if (!profil.trophees) profil.trophees = {};                // succès obtenus : identifiant → jour
+  var indiceMain = false;   // un indice a été demandé pour la main en cours
+  var dernierGain = 0;      // altitude gagnée à la dernière étape (pour l'écran de bilan)
+
+  var DESC_CLASSE = {
+    '6e': 'Questions du gardien : multiples, diviseurs, critères de divisibilité, division euclidienne.',
+    '5e': 'En plus de la 6ᵉ : nombres premiers, décompositions, plus grand diviseur commun, fractions à simplifier.',
+    '4e': 'En plus de la 5ᵉ : carrés parfaits, racines carrées, puissances et théorème de Pythagore.',
+    '3e': 'Tout le programme du collège, avec un accent sur ce qu\'on révise pour le brevet.'
+  };
+  function htmlChoixClasse(actuelle, action) {
+    return '<div class="rayon-titre">Ta classe</div><div class="choix-classes">' + M.CLASSES.concat([null]).map(function (c) {
+      var actif = (c || null) === (actuelle || null);
+      return '<button type="button" class="choix-classe' + (actif ? ' actif' : '') + '" data-action="' + action + '" data-id="' + (c || '') + '" aria-pressed="' + actif + '">' +
+        (c ? M.NOMS_CLASSES[c] : 'Toutes') + '</button>';
+    }).join('') + '</div><p class="choix-desc court">' + typo(actuelle ? DESC_CLASSE[actuelle] :
+      'Toutes les notions du collège, qui arrivent peu à peu au fil de l\'ascension.') + '</p>';
+  }
+  function texteConseil(id) {
+    var d = M.COMPAGNONS[id];
+    if (!d.notion) return '';
+    return 'Fait travailler ' + d.notion + (d.classes.length ? ' · conseillé en ' + d.classes.map(function (c) { return M.NOMS_CLASSES[c]; }).join(' et ') : '');
+  }
+
+  function jourCle() { return M.codeDuJour().slice(4); }
+  function veille(cle) {
+    var d = new Date(+cle.slice(0, 4), +cle.slice(4, 6) - 1, +cle.slice(6, 8) - 1);
+    return '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+  }
+  /* Les quêtes du jour (créées à la première visite de la journée) */
+  function quetes() {
+    var jour = jourCle(), cl = profil.classe || '', q = profil.quetes;
+    var entamees = q && q.jour === jour && q.liste.some(function (x) { return x.n > 0; });
+    if (!q || q.jour !== jour || (q.classe !== cl && !entamees)) {
+      profil.quetes = { jour: jour, classe: cl, liste: M.quetesDuJour(jour, profil.classe), trio: false };
+      sauverProfil();
+    }
+    return profil.quetes;
+  }
+  function serieEnCours() {
+    var s = profil.serie, jour = jourCle();
+    return s.n && (s.jour === jour || s.jour === veille(jour)) ? s.n : 0;
+  }
+  function gagnerXp(n) {
+    if (!n) return;
+    var avant = M.rangDe(profil.xp);
+    profil.xp += n;
+    var apres = M.rangDe(profil.xp);
+    sauverProfil();
+    if (apres.index > avant.index) {
+      setTimeout(function () { annoncer(D.icone('trophee') + ' Nouveau rang : <b>' + apres.nom + '</b>'); son('debloque'); }, 1500);
+    }
+  }
+  function noterNotion(theme, juste) {
+    var s = profil.notions[theme] || (profil.notions[theme] = { vues: 0, justes: 0 });
+    var avant = M.etoilesNotion(s.vues, s.justes);
+    s.vues++; if (juste) s.justes++;
+    sauverProfil();
+    return M.etoilesNotion(s.vues, s.justes) - avant;
+  }
+  /* Tout ce qui se passe d'intéressant passe par ici : les quêtes avancent */
+  function evenement(ev) {
+    var q = quetes(), finies = M.avancerQuetes(q.liste, ev);
+    finies.forEach(function (x, k) {
+      gagnerXp(M.XP.quete);
+      setTimeout(function () {
+        annoncer(D.icone('etoile') + ' Quête réussie : ' + M.texteQuete(x).replace(/<\/?b>/g, '') + ' <b>+' + M.XP.quete + ' m</b>'); son('debloque');
+      }, 500 + k * 900);
+    });
+    if (finies.length) {
+      profil.nbQuetes = (profil.nbQuetes || 0) + finies.length;
+      var jour = jourCle(), s = profil.serie;
+      if (s.jour !== jour) { s.n = s.jour === veille(jour) ? s.n + 1 : 1; s.jour = jour; }
+      if (!q.trio && q.liste.every(function (x) { return x.fait; })) {
+        q.trio = true;
+        profil.trios = (profil.trios || 0) + 1;
+        gagnerXp(M.XP.trio);
+        setTimeout(function () { annoncer(D.icone('trophee') + ' Les trois quêtes du jour ! <b>+' + M.XP.trio + ' m</b>'); }, 500 + finies.length * 900);
+      }
+    }
+    sauverProfil();
+    verifierSucces(ev, 500 + (finies.length + 1) * 900);
+    return finies;
+  }
+
+  /* ── Succès ── */
+  var ICONE_SUCCES = { cordees: 'corde', ascension: 'sommet', savoir: 'question', collection: 'carnet', regularite: 'calendrier' };
+  function etatSucces() {
+    var cordees = 0, bonnes = 0, p0 = resumeProfil();
+    p0.tout = false;
+    Object.keys(profil.combos).forEach(function (c) { cordees += profil.combos[c]; });
+    var notes = M.THEMES_QUESTION.map(function (t) {
+      var s = profil.notions[t.id];
+      if (s) bonnes += s.justes;
+      return s ? M.etoilesNotion(s.vues, s.justes) : 0;
+    });
+    var gagnes = {};
+    Object.keys(profil.succes).forEach(function (k) { gagnes[k.split('|')[0]] = 1; });
+    return {
+      types: M.ORDRE_COMBOS.filter(function (c) { return c !== 'solo' && profil.combos[c]; }).length,
+      cordees: cordees, parfaites: profil.parfaites || 0,
+      rivaux: Object.keys(profil.rivaux), victoires: profil.record.victoires || 0,
+      expedition: Object.keys(profil.succes).some(function (k) { return /\|expedition$/.test(k); }),
+      etapeMax: profil.record.etape || 0, paquetsGagnes: Object.keys(gagnes).length, pieces: run ? run.pieces : 0,
+      bonnes: bonnes, etoilesMax: Math.max.apply(null, notes), notionsEtoilees: notes.filter(function (n) { return n > 0; }).length,
+      recrues: profil.recrutes.length,
+      legendaire: profil.recrutes.some(function (id) { return M.COMPAGNONS[id] && M.COMPAGNONS[id].rarete === 'legendaire'; }),
+      paquets: M.ORDRE_PAQUETS.filter(function (id) { return M.paquetDebloque(id, p0); }).length,
+      quetes: profil.nbQuetes || 0, trios: profil.trios || 0, serie: serieEnCours(),
+      defis: Object.keys(profil.jour).filter(function (k) { return profil.jour[k].etapes >= 1; }).length,
+      rang: M.rangDe(profil.xp).index
+    };
+  }
+  function verifierSucces(ev, delai) {
+    var neufs = M.nouveauxSucces(etatSucces(), ev, profil.trophees);
+    if (!neufs.length) return;
+    neufs.forEach(function (id, k) {
+      profil.trophees[id] = jourCle();
+      gagnerXp(M.XP_SUCCES);
+      var s = M.SUCCES.filter(function (x) { return x.id === id; })[0];
+      setTimeout(function () { annoncer(D.icone('trophee') + ' Succès : <b>' + s.nom + '</b> +' + M.XP_SUCCES + ' m'); son('debloque'); }, (delai || 900) + k * 900);
+    });
+    sauverProfil();
+  }
+  function htmlSucces() {
+    var n = M.SUCCES.filter(function (s) { return profil.trophees[s.id]; }).length;
+    var h = '<p>' + typo('Tu as obtenu <b>' + n + ' succès sur ' + M.SUCCES.length + '</b>. Chacun vaut +' + M.XP_SUCCES + ' m d\'altitude.') + '</p>';
+    Object.keys(M.CATEGORIES_SUCCES).forEach(function (cat) {
+      h += '<div class="progres-classe">' + M.CATEGORIES_SUCCES[cat] + '</div><div class="succes-grille">' +
+        M.SUCCES.filter(function (s) { return s.cat === cat; }).map(function (s) {
+          var ok = !!profil.trophees[s.id];
+          return '<div class="succes' + (ok ? ' obtenu' : '') + '"><i class="medaille">' + D.icone(ok ? ICONE_SUCCES[cat] : 'cadenas') + '</i><div><b>' + s.nom + '</b><small>' + typo(s.desc) + '</small></div></div>';
+        }).join('') + '</div>';
+    });
+    return h;
+  }
+
+  function htmlEtoiles(n) {
+    return '<span class="etoiles" role="img" aria-label="' + n + ' étoile' + (n > 1 ? 's' : '') + ' sur 3">' + [0, 1, 2].map(function (i) {
+      return '<i' + (i < n ? ' class="pleine"' : '') + '>' + D.icone('etoile') + '</i>';
+    }).join('') + '</span>';
+  }
+  function htmlRang() {
+    var r = M.rangDe(profil.xp);
+    return '<span class="rang-nom">' + D.icone('sommet') + ' ' + r.nom + '</span>' +
+      '<span class="rang-barre"><i style="width:' + Math.max(3, Math.round(r.part * 100)) + '%"></i></span>' +
+      '<span class="rang-alt">' + nb(r.xp) + ' m' + (r.suivant ? ' · ' + r.suivant.nom + ' à ' + nb(r.suivant.xp) + ' m' : ' · rang le plus haut') + '</span>';
+  }
+  function htmlAltitude() {
+    return '<div class="altitude">' + (dernierGain ? '<b class="gain-alt">+' + dernierGain + ' m d\'altitude</b>' : '') + '<div class="rang">' + htmlRang() + '</div></div>';
+  }
+  function htmlQuetes() {
+    var q = quetes(), faites = q.liste.filter(function (x) { return x.fait; }).length, serie = serieEnCours();
+    return '<div class="quetes-tete"><span>' + D.icone('etoile') + ' Quêtes du jour</span><small>' + faites + ' / 3' +
+      (serie > 1 ? ' · ' + serie + ' jours d\'affilée' : '') + '</small></div>' +
+      q.liste.map(function (x) {
+        return '<div class="quete' + (x.fait ? ' faite' : '') + '"><i class="coche" aria-hidden="true">' + (x.fait ? '✓' : '') + '</i><span>' + typo(M.texteQuete(x)) + '</span><b>' +
+          (x.fait ? 'réussie' : nb(x.n) + ' / ' + nb(x.cible)) + '</b></div>';
+      }).join('') +
+      '<div class="quetes-pied">' + (q.trio ? typo('Les trois sont réussies, bravo ! De nouvelles quêtes t\'attendent demain.') :
+        'Chaque quête : +' + M.XP.quete + ' m d\'altitude. Les trois : +' + M.XP.trio + ' m de plus.') + '</div>';
+  }
+
+  /* ════════════ L'ENTRAÎNEMENT DU GARDIEN ════════════ */
+  var entr = null;
+  function themeDe(id) { return M.THEMES_QUESTION.filter(function (t) { return t.id === id; })[0]; }
+  function ouvrirEntrainement() {
+    entr = null;
+    var cl = profil.classe || null;
+    var h = '<div class="sur-titre">Révisions</div><h2>L\'entraînement du gardien</h2>' +
+      '<div class="entr-intro"><div class="question-gardien">' + D.gardien() + '</div><p>' +
+      typo('Dix questions sur la notion de ton choix, avec la correction à chaque fois. Chaque bonne réponse vaut <b>+' + M.XP.entrainement + ' m</b> d\'altitude, et les notions bien maîtrisées gagnent des étoiles.') + '</p></div>' +
+      htmlChoixClasse(cl, 'entr-classe') +
+      '<div class="rayon-titre">Choisis une notion</div><div class="entr-notions">' +
+      '<button type="button" class="entr-notion melange" data-action="entr-lancer" data-theme=""><b>Mélange</b><small>Un peu de tout</small></button>' +
+      M.themesDe(cl).map(function (t) {
+        var s = profil.notions[t.id] || { vues: 0, justes: 0 };
+        return '<button type="button" class="entr-notion" data-action="entr-lancer" data-theme="' + t.id + '"><b>' + t.notion + '</b><small>' +
+          M.NOMS_CLASSES[t.classe] + (s.vues ? ' · ' + s.justes + '/' + s.vues + ' justes' : '') + '</small>' + htmlEtoiles(M.etoilesNotion(s.vues, s.justes)) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="fermer">Fermer</button></div>';
+    ouvrir(h, { large: true, garde: true });
+  }
+  function lancerEntrainement(theme) {
+    entr = { theme: theme || null, i: 0, total: 10, justes: 0, gain: 0, etoiles: 0, vus: {}, q: null,
+      rng: M.generateur((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0) };
+    questionEntr();
+  }
+  function questionEntr() {
+    var q, essais = 0;
+    do { q = M.questionLibre(entr.theme, entr.rng, profil.classe || null); essais++; } while (entr.vus[q.enonce] && essais < 15);
+    entr.vus[q.enonce] = 1; entr.q = q;
+    afficherEntr();
+  }
+  function afficherEntr() {
+    var q = entr.q, repondu = q.reponse != null, juste = repondu && q.reponse === q.bonne, fin = entr.i + 1 >= entr.total;
+    var h = '<div class="sur-titre">Entraînement · ' + q.notion + '</div><h2>Question ' + (entr.i + 1) + ' sur ' + entr.total + '</h2>' +
+      '<div class="entr-barre"><i style="width:' + Math.round(100 * (entr.i + (repondu ? 1 : 0)) / entr.total) + '%"></i></div>' +
+      '<div class="question entr' + (repondu ? (juste ? ' juste' : ' faux') : '') + '"><div class="question-corps">' +
+      '<div class="question-enonce">' + typo(q.enonce) + '</div><div class="reponses">';
+    q.choix.forEach(function (c, i) {
+      var cl = repondu ? (i === q.bonne ? ' bonne' : (i === q.reponse ? ' erreur' : ' eteinte')) : '';
+      h += '<button class="reponse' + cl + '" type="button" data-action="entr-repondre" data-i="' + i + '"' + (repondu ? ' disabled' : '') + '>' + c + '</button>';
+    });
+    h += '</div>' + (repondu ? '<div class="question-suite">' + (juste ? '<b class="ok">Bravo !</b> ' : '<b class="ko">Pas tout à fait.</b> ') + typo(q.explication) + '</div>' : '') + '</div></div>' +
+      '<div class="fenetre-pied"><span class="entr-score">' + pluriel(entr.justes, 'bonne') + ' ' + (entr.justes > 1 ? 'réponses' : 'réponse') + '</span>' +
+      '<button class="btn fantome" type="button" data-action="entrainement">Arrêter</button>' +
+      (repondu ? '<button class="btn" type="button" data-action="entr-suite">' + (fin ? 'Voir le résultat' : 'Question suivante') + '</button>' : '') + '</div>';
+    ouvrir(h, { fixe: true });
+  }
+  function repondreEntr(i) {
+    var q = entr && entr.q;
+    if (!q || q.reponse != null || !(i >= 0 && i < q.choix.length)) return;
+    q.reponse = i;
+    var juste = i === q.bonne;
+    entr.etoiles += Math.max(0, noterNotion(q.theme, juste));
+    if (juste) { entr.justes++; entr.gain += M.XP.entrainement; gagnerXp(M.XP.entrainement); }
+    son(juste ? 'bonne' : 'mauvaise');
+    evenement({ t: 'question', juste: juste });
+    afficherEntr();
+  }
+  function suiteEntr() {
+    if (!entr || !entr.q || entr.q.reponse == null) return;
+    entr.i++;
+    if (entr.i >= entr.total) finEntr(); else questionEntr();
+  }
+  function finEntr() {
+    var n = entr.justes, t = entr.theme && themeDe(entr.theme), s = t && profil.notions[t.id];
+    evenement({ t: 'entrainement', note: n });
+    var mot = n === entr.total ? 'Sans faute !' : n >= 8 ? 'Très solide.' : n >= 5 ? 'C\'est en bonne voie.' : 'Encore un peu d\'entraînement…';
+    var phrase = n >= 8 ? 'Cette notion est bien installée. Tu peux en essayer une autre, ou viser le sans-faute.' :
+      n >= 5 ? 'Relis les corrections des questions ratées : la prochaine série sera meilleure.' :
+        'Pas d\'inquiétude : c\'est en se trompant qu\'on apprend. Lis bien chaque correction, puis recommence.';
+    if (n >= 8) { confettis(n === entr.total ? 70 : 35); son('victoire'); }
+    var h = '<div class="sur-titre">Entraînement · ' + (t ? t.notion : 'Mélange') + '</div><h2>' + mot + '</h2>' +
+      '<div class="entr-note"><b>' + n + '</b><span>/ ' + entr.total + '</span></div>' +
+      '<p>' + typo(phrase) + '</p>' +
+      (s ? '<div class="lignes"><div><span>Ta maîtrise de la notion (' + s.justes + ' justes sur ' + s.vues + ')</span>' + htmlEtoiles(M.etoilesNotion(s.vues, s.justes)) + '</div></div>' : '') +
+      (entr.etoiles ? '<div class="encart sac">' + D.icone('etoile') + ' ' + typo(entr.etoiles > 1 ? 'Tu as gagné ' + entr.etoiles + ' étoiles de maîtrise !' : 'Tu as gagné une étoile de maîtrise !') + '</div>' : '') +
+      '<div class="altitude">' + (entr.gain ? '<b class="gain-alt">+' + entr.gain + ' m d\'altitude</b>' : '') + '<div class="rang">' + htmlRang() + '</div></div>' +
+      '<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="fermer">Fermer</button>' +
+      '<button class="btn second" type="button" data-action="entrainement">Autre notion</button>' +
+      '<button class="btn" type="button" data-action="entr-lancer" data-theme="' + (entr.theme || '') + '">Recommencer</button></div>';
+    entr.q = null;
+    ouvrir(h, { fixe: true });
+    majTitre();
+  }
+
+  /* Onglet « Mes progrès » du carnet */
+  function htmlProgres() {
+    var h = '<div class="progres-rang"><div class="rang grand">' + htmlRang() + '</div><p>' +
+      typo('Ton <b>altitude</b> monte à chaque étape franchie, à chaque bonne réponse au gardien et à chaque quête réussie. Elle ne redescend jamais.') + '</p></div>';
+    h += '<div class="quetes dans-carnet">' + htmlQuetes() + '</div>';
+    h += '<h3>Les notions</h3><p>' + typo('Une étoile : 5 réponses et 60 % de réussite. Deux : 10 réponses et 75 %. Trois : 20 réponses et 90 %.') + '</p><div class="progres-notions">';
+    M.CLASSES.forEach(function (cl) {
+      var themes = M.THEMES_QUESTION.filter(function (t) { return t.classe === cl; });
+      if (!themes.length) return;
+      h += '<div class="progres-classe">' + M.NOMS_CLASSES[cl] + '</div>';
+      themes.forEach(function (t) {
+        var s = profil.notions[t.id] || { vues: 0, justes: 0 };
+        h += '<div class="progres-notion"><span class="pn-nom">' + t.notion + '</span>' + htmlEtoiles(M.etoilesNotion(s.vues, s.justes)) +
+          '<span class="pn-score">' + (s.vues ? s.justes + ' / ' + s.vues : 'pas encore vue') + '</span>' +
+          '<button class="btn fin second" type="button" data-action="entr-lancer" data-theme="' + t.id + '">S\'entraîner</button></div>';
+      });
+    });
+    h += '</div>';
+    var puces = M.ORDRE_COMBOS.filter(function (c) { return c !== 'solo' && profil.combos[c]; }).map(function (c) {
+      return '<span class="puce">' + M.COMBOS[c].nom + ' × ' + profil.combos[c] + '</span>';
+    });
+    if (puces.length) h += '<h3>Tes cordées, toutes parties confondues</h3><div class="bilan-puces">' + puces.join('') + '</div>';
+    var r = profil.record;
+    h += '<h3>Tes records</h3><div class="lignes">' +
+      '<div><span>Meilleure ascension</span><b>' + (r.parties ? 'étape ' + Math.min(r.etape, M.NB_ETAPES) + ' / ' + M.NB_ETAPES : '—') + '</b></div>' +
+      '<div><span>Toit des Nombres atteint</span><b>' + (r.victoires || 0) + ' fois</b></div>' +
+      '<div><span>Meilleure cordée</span><b>' + (r.meilleure ? nb(r.meilleure) + ' points' : '—') + '</b></div>' +
+      '<div><span>Rivaux battus</span><b>' + Object.keys(profil.rivaux).length + ' / ' + Object.keys(M.RIVAUX).length + '</b></div>' +
+      '<div><span>Mathématiciens recrutés</span><b>' + profil.recrutes.length + ' / ' + Object.keys(M.COMPAGNONS).length + '</b></div>' +
+      '<div><span>Succès</span><b>' + Object.keys(profil.trophees).length + ' / ' + M.SUCCES.length + '</b></div></div>';
+    return h;
+  }
   var calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pause(ms) {
     var k = (profil.vite ? 0.55 : 1) * (accelere ? 0.3 : 1) * (calme ? 0.4 : 1);
@@ -249,13 +535,17 @@
   function htmlDiscipline(r) { return '<span class="discipline">' + D.icone(r.discipline) + ' ' + M.DISCIPLINES[r.discipline] + '</span>'; }
 
   /* Petit bandeau d'annonce en haut de l'écran */
+  /* Bandeaux d'annonce : trois à l'écran au plus, les suivants attendent leur tour */
+  var fileAnnonces = [];
   function annoncer(html) {
-    var zone = $('annonces'), t = document.createElement('div');
+    var zone = $('annonces');
+    if (zone.children.length >= 3) { fileAnnonces.push(html); return; }
+    var t = document.createElement('div');
     t.className = 'annonce';
     t.innerHTML = html;
     zone.appendChild(t);
-    setTimeout(function () { t.classList.add('part'); }, 4200);
-    setTimeout(function () { t.remove(); }, 4800);
+    setTimeout(function () { t.classList.add('part'); }, 3600);
+    setTimeout(function () { t.remove(); if (fileAnnonces.length) annoncer(fileAnnonces.shift()); }, 4100);
   }
   function verifierDeblocages() {
     var p = resumeProfil(), neufs = [];
@@ -351,7 +641,7 @@
     var b = f.querySelector('.btn:not(.fantome):not(.second)');
     if (b && !o.garde) b.focus({ preventScroll: true });
   }
-  function fermer() { $('modale').hidden = true; $('fenetre').innerHTML = ''; choix = null; }
+  function fermer() { $('modale').hidden = true; $('fenetre').innerHTML = ''; choix = null; entr = null; }
   function ouvrirFiche(html) {
     $('fenetreLoupe').innerHTML = '<button class="fermer" type="button" data-action="fermer-fiche" aria-label="Fermer">✕</button>' + html;
     $('loupe').hidden = false;
@@ -390,6 +680,7 @@
       var e = M.effectif(run.compagnons, o.slot);
       h += '<dd style="margin-top:4px">' + (e ? 'Il copie en ce moment <b>' + e.def.nom + '</b>.' : 'Personne à sa droite : il ne copie rien pour l\'instant.') + '</dd>';
     }
+    if (d.notion) h += '<dt>Côté maths</dt><dd>' + typo(texteConseil(id)) + '.</dd>';
     h += '</dl></div><div class="encart histoire">' + typo(d.histoire) + '</div>';
     h += '<div class="fenetre-pied">';
     if (o.slot != null && !occupe) {
@@ -449,7 +740,10 @@
     $('btnNouvelle').className = s ? 'btn second' : 'btn';
     var jour = profil.jour[M.codeDuJour()];
     $('btnDefi').innerHTML = '<span>' + D.icone('calendrier') + ' Défi du jour</span><small>' +
-      (jour ? 'Ton résultat : ' + pluriel(jour.etapes, 'étape') + ' · ' : 'La même partie pour tout le monde · ') + dateDuJour() + '</small>';
+      (jour ? 'Ton résultat : ' + pluriel(jour.etapes, 'étape') : 'La même partie pour tous') + '</small>';
+    $('btnEntr').innerHTML = '<span>' + D.icone('question') + ' Entraînement</span><small>10 questions' + (profil.classe ? ' de ' + M.NOMS_CLASSES[profil.classe] : ' de révision') + '</small>';
+    $('titreRang').innerHTML = htmlRang();
+    $('quetes').innerHTML = htmlQuetes();
     var r = profil.record, t = [];
     if (r.parties) {
       t.push('Meilleure ascension : étape ' + Math.min(r.etape, M.NB_ETAPES) + '/' + M.NB_ETAPES + (r.etape > M.NB_ETAPES ? ' (+' + (r.etape - M.NB_ETAPES) + ' au-delà)' : ''));
@@ -628,6 +922,7 @@
     if (!top) { refuser($('btnIndice')); return; }
     sauver();
     sel = top.uids.slice();
+    indiceMain = true;
     son('indice');
     var ns = top.best.cand.cartes.map(function (c) { return c.n; });
     majApercu('<span class="guide">' + D.icone('indice') + ' Indice :</span> le mieux, ici, c\'est <b>' + top.best.nom + '</b> (' + ns.join(', ') + '). ' + top.best.explication +
@@ -711,6 +1006,11 @@
     profil.combos[best.cand.combo] = (profil.combos[best.cand.combo] || 0) + 1;
     var parfaite = !top || best.res.total >= top.best.res.total;
     if (parfaite) run.stats.parfaites = (run.stats.parfaites || 0) + 1;
+    var sansAide = parfaite && !indiceMain && best.cand.combo !== 'solo';
+    if (sansAide) profil.parfaites = (profil.parfaites || 0) + 1;
+    evenement({ t: 'cordee', combo: best.cand.combo, total: best.res.total, parfaite: sansAide,
+      cartes: best.cand.cartes.map(function (c) { return c.n; }), diviseur: best.cand.info && best.cand.info.n });
+    indiceMain = false;
     sauver();
     var dans = best.cand.cartes.map(function (c) { return c.uid; });
     var neutres = best.res.etapes.filter(function (e) { return e.t === 'neutre'; }).map(function (e) { return e.uid; });
@@ -892,6 +1192,11 @@
     }
     sauverProfil();
     verifierDeblocages();
+    dernierGain = M.XP.etape[run.difficulte] + (rivalId ? M.XP.rival : 0) + (dernier ? M.XP.victoire : 0);
+    gagnerXp(dernierGain);
+    evenement({ t: 'etape', indices: m.indicesPris || 0 });
+    if (rivalId) evenement({ t: 'rival' });
+    if (dernier) evenement({ t: 'victoire', difficulte: run.difficulte, indices: run.stats.indices });
     var defi = noterDefiDuJour();
     await pause(650);
     occupe = false;
@@ -907,13 +1212,13 @@
         '<div class="lignes">' +
         '<div><span>Dernier score</span><b>' + nb(scoreFinal) + ' / ' + nb(objectif) + '</b></div>' +
         (st.meilleure ? '<div><span>Meilleure cordée : ' + st.meilleure.nom + ' (' + st.meilleure.cartes.join(', ') + ')</span><b>' + nb(st.meilleure.total) + '</b></div>' : '') +
-        '</div>' + htmlBilanMaths() + defi +
+        '</div>' + htmlBilanMaths() + defi + htmlAltitude() +
         '<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="titre">Retour au titre</button>' +
         '<button class="btn" type="button" data-action="refuge">Continuer en mode sans fin</button></div>';
     } else {
       h = '<div class="sur-titre">' + info.nomMassif + '</div><h2>' + (r ? r.nom + ' est battu' + (r.femme ? 'e' : '') + ' !' : info.nomEtape + (info.type === 1 ? ' franchie !' : ' franchi !')) + '</h2>' +
         '<p>' + nb(scoreFinal) + ' points pour un objectif de ' + nb(objectif) + '.</p>' + histoire +
-        '<div class="lignes">' + lignes + '</div>' +
+        '<div class="lignes">' + lignes + '</div>' + htmlAltitude() +
         '<div class="fenetre-pied"><button class="btn" type="button" data-action="refuge">Entrer au refuge</button></div>';
     }
     ouvrir(h, { fixe: true });
@@ -922,6 +1227,7 @@
   function finDePartie() {
     var info = M.infoEtape(run.etape), m = run.manche, st = run.stats, r = m.rival && M.RIVAUX[m.rival];
     son('defaite');
+    dernierGain = 0;
     profil.record.etape = Math.max(profil.record.etape, run.etape);
     sauverProfil();
     var defi = noterDefiDuJour();
@@ -932,7 +1238,7 @@
       '<div class="lignes">' +
       '<div><span>Étapes franchies</span><b>' + run.etape + (info.infini ? '' : ' / ' + M.NB_ETAPES) + '</b></div>' +
       (st.meilleure ? '<div><span>Meilleure cordée : ' + st.meilleure.nom + ' (' + st.meilleure.cartes.join(', ') + ')</span><b>' + nb(st.meilleure.total) + '</b></div>' : '') +
-      '</div>' + htmlBilanMaths() + defi +
+      '</div>' + htmlBilanMaths() + defi + htmlAltitude() +
       '<div class="encart">' + typo(conseilDeFin()) + '</div>' +
       '<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="titre">Retour au titre</button>' +
       '<button class="btn" type="button" data-action="nouvelle">Nouvelle ascension</button></div>';
@@ -988,8 +1294,9 @@
       if (!id) { h += '<div class="offre vendu"><div class="offre-effet">Recruté !</div></div>'; return; }
       var d = M.COMPAGNONS[id], plein = run.compagnons.length >= M.MAX_COMPAGNONS, pauvre = run.pieces < d.prix;
       h += '<div class="offre"><div class="offre-tete">' + htmlCompagnon(id, { offre: i }) +
-        '<div><div class="offre-nom">' + d.nom + '</div><div class="offre-genre r-' + d.rarete + '">' + M.RARETES[d.rarete].nom + '</div></div></div>' +
-        '<div class="offre-effet">' + typo(d.effet) + '</div>' +
+        '<div><div class="offre-nom">' + d.nom + '</div><div class="offre-genre r-' + d.rarete + '">' + M.RARETES[d.rarete].nom + '</div>' +
+        (M.conseille(id, run.classe) ? '<div class="conseil">' + D.icone('etoile') + ' Conseillé en ' + M.NOMS_CLASSES[run.classe] + '</div>' : '') + '</div></div>' +
+        '<div class="offre-effet">' + typo(d.effet) + (d.notion ? '<small class="offre-notion">Fait travailler ' + d.notion + '.</small>' : '') + '</div>' +
         '<button class="btn fin" type="button" data-action="recruter" data-idx="' + i + '"' + (plein || pauvre ? ' disabled' : '') + '>' +
         (plein ? 'Équipe complète' : 'Recruter · ' + d.prix + ' ' + P) + '</button></div>';
     });
@@ -1048,7 +1355,7 @@
     onglet = onglet || 'cordees';
     var niveaux = run ? run.niveaux : {}, joues = run ? run.stats.joues : {};
     var h = '<div class="sur-titre">Carnet d\'ascension</div><h2>Le carnet</h2><div class="onglets">' +
-      [['cordees', 'Les cordées'], ['compagnons', 'Les compagnons'], ['rivaux', 'Les rivaux'], ['regles', 'Les règles']].map(function (o) {
+      [['cordees', 'Cordées'], ['compagnons', 'Compagnons'], ['rivaux', 'Rivaux'], ['progres', 'Mes progrès'], ['succes', 'Succès'], ['regles', 'Règles']].map(function (o) {
         return '<button class="onglet' + (o[0] === onglet ? ' actif' : '') + '" type="button" data-action="onglet" data-onglet="' + o[0] + '">' + o[1] + '</button>';
       }).join('') + '</div>';
     if (onglet === 'cordees') {
@@ -1056,16 +1363,16 @@
       M.ORDRE_COMBOS.slice().reverse().forEach(function (combo) {
         var c = M.COMBOS[combo], niv = niveaux[combo] || 1;
         h += '<div class="fiche-combo"><div class="fiche-combo-tete"><h3>' + c.nom + '</h3><span class="puce niv">niveau ' + niv + '</span>' +
-          (c.classe ? '<span class="puce">vu en ' + c.classe + '</span>' : '') +
+          (c.classe ? '<span class="puce">vu en ' + M.NOMS_CLASSES[c.classe] + '</span>' : '') +
           (joues[combo] ? '<span class="puce">jouée ' + joues[combo] + ' fois</span>' : '') + '</div>' +
           '<div class="fiche-combo-corps"><div class="mini-cartes">' + c.exemple.map(function (n) { return htmlCarte({ n: n }, '', 'div'); }).join('') + '</div>' +
           '<p style="flex:1;min-width:180px">' + typo(c.regle) + '</p></div>' + htmlBareme(combo, niv) + '</div>';
       });
     } else if (onglet === 'compagnons') {
       var ids = Object.keys(M.COMPAGNONS), vus = ids.filter(function (id) { return profil.vus.indexOf(id) >= 0; }).length;
-      h += '<p>' + typo('De vrais mathématiciens et mathématiciennes. Tu en as rencontré <b>' + vus + ' sur ' + ids.length + '</b> : touche une carte pour lire son histoire.') + '</p><div class="collection">';
+      h += '<p>' + typo('De vrais mathématiciens et mathématiciennes. Tu en as rencontré <b>' + vus + ' sur ' + ids.length + '</b> : touche une carte pour lire son histoire.' + (profil.classe ? ' L\'étoile signale ceux qui sont conseillés en ' + M.NOMS_CLASSES[profil.classe] + '.' : '')) + '</p><div class="collection">';
       ids.forEach(function (id) {
-        h += profil.vus.indexOf(id) >= 0 ? htmlCompagnon(id) :
+        h += profil.vus.indexOf(id) >= 0 ? htmlCompagnon(id, { classe: M.conseille(id, profil.classe) ? 'conseille' : '' }) :
           '<div class="compagnon inconnu r-' + M.COMPAGNONS[id].rarete + '">' + D.portrait(id) + '<span class="cnom">?</span></div>';
       });
       h += '</div>';
@@ -1077,6 +1384,10 @@
           '<div class="compagnon rival inconnu">' + D.portrait(id) + '<span class="cnom">?</span></div>';
       });
       h += '</div>';
+    } else if (onglet === 'progres') {
+      h += htmlProgres();
+    } else if (onglet === 'succes') {
+      h += htmlSucces();
     } else {
       h += htmlRegles();
     }
@@ -1158,9 +1469,9 @@
       optionLigne('Conseils du guide après chaque cordée', 'guide', profil.guide) +
       optionLigne('Tous les paquets débloqués (pour la classe)', 'tout', profil.tout);
     if (enJeu) {
-      h += '<div class="encart sac">' + D.icone(run.difficulte) + ' <b>' + M.DIFFICULTES[run.difficulte].nom + '</b> · ' + M.PAQUETS[run.depart].nom +
+      h += '<div class="encart sac">' + D.icone(run.difficulte) + ' <b>' + M.DIFFICULTES[run.difficulte].nom + '</b> · ' + M.PAQUETS[run.depart].nom + (run.classe ? ' · ' + M.NOMS_CLASSES[run.classe] : '') +
         '<br>' + (run.defi === 'jour' ? 'Défi du jour : la même partie pour tout le monde.' :
-          'Code de cette partie : <b class="code">' + run.code + '</b><br><small>' + typo('Donne ce code à un camarade : avec le même niveau et le même paquet, il recevra les mêmes cartes que toi.') + '</small>') + '</div>';
+          'Code de cette partie : <b class="code">' + run.code + '</b><br><small>' + typo('Donne ce code à un camarade : avec la même classe, le même niveau et le même paquet, il recevra les mêmes cartes que toi.') + '</small>') + '</div>';
     }
     h += '<div class="fenetre-pied" style="justify-content:stretch;flex-direction:column">' +
       '<button class="btn second" type="button" data-action="regles">Comment jouer ?</button>';
@@ -1176,12 +1487,13 @@
   var prepa = null;   // choix en cours dans la fenêtre « Nouvelle ascension »
 
   function ouvrirNouvelle(garde) {
-    if (!prepa) prepa = { difficulte: profil.choix.difficulte, depart: profil.choix.depart, code: '' };
+    if (!prepa) prepa = { difficulte: profil.choix.difficulte, depart: profil.choix.depart, code: '', classe: profil.classe };
+    if (prepa.classe === undefined) prepa.classe = profil.classe;
     if (!M.DIFFICULTES[prepa.difficulte]) prepa.difficulte = 'ascension';
     if (!M.PAQUETS[prepa.depart]) prepa.depart = 'classique';
     var p = resumeProfil(), s = partieGardee();
     var q = M.PAQUETS[prepa.depart], ouvert = M.paquetDebloque(prepa.depart, p);
-    var h = '<div class="sur-titre">Nouvelle ascension</div><h2>Prépare ton sac</h2>' +
+    var h = '<div class="sur-titre">Nouvelle ascension</div><h2>Prépare ton sac</h2>' + htmlChoixClasse(prepa.classe, 'choisir-classe') +
       '<div class="rayon-titre">Niveau</div><div class="choix-niveaux">' + M.ORDRE_DIFFICULTES.map(function (id) {
         var d = M.DIFFICULTES[id], actif = id === prepa.difficulte;
         return '<button type="button" class="choix-niveau n-' + id + (actif ? ' actif' : '') + '" data-action="choisir-niveau" data-id="' + id + '" aria-pressed="' + actif + '">' +
@@ -1195,7 +1507,7 @@
       }).join('') + '</div><p class="choix-desc"><b>' + q.nom + '</b> — ' + typo(q.desc) +
       (ouvert ? '' : '<br><span class="alerte-ligne">' + D.icone('cadenas') + ' Pour le débloquer : ' + typo(q.deblocage.texte) + '</span>') + '</p>' +
       '<details class="code-zone"' + (prepa.code ? ' open' : '') + '><summary>Jouer avec un code de partie</summary><p>' +
-      typo('Avec le même code, le même niveau et le même paquet, tout le monde reçoit les mêmes cartes et les mêmes rivaux : pratique pour se mesurer à toute la classe. Laisse vide pour une partie au hasard.') +
+      typo('Avec le même code, la même classe, le même niveau et le même paquet, tout le monde reçoit les mêmes cartes et les mêmes rivaux : pratique pour se mesurer à toute la classe. Laisse vide pour une partie au hasard.') +
       '</p><input id="champCode" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Exemple : SOMMET" value="' + prepa.code + '" aria-label="Code de partie"></details>' +
       (s ? '<p class="astuce-ligne">' + typo('Ton ascension en cours (' + texteEtape(s.etape) + ') sera remplacée.') + '</p>' : '') +
       '<div class="fenetre-pied"><button class="btn fantome" type="button" data-action="fermer">Annuler</button>' +
@@ -1255,22 +1567,33 @@
     'refuge': function () { entrerRefuge(); },
     'titre': function () { fermer(); ecran('titre'); },
     'nouvelle': function () { fermer(); ecran('titre'); ouvrirNouvelle(); },
+    'choisir-classe': function (b) { lireCode(); prepa.classe = b.dataset.id || null; son('clic'); ouvrirNouvelle(true); },
     'choisir-niveau': function (b) { lireCode(); prepa.difficulte = b.dataset.id; son('clic'); ouvrirNouvelle(true); },
     'choisir-paquet': function (b) { lireCode(); prepa.depart = b.dataset.id; son(b.classList.contains('verrou') ? 'erreur' : 'clic'); ouvrirNouvelle(true); },
     'lancer': function () {
       lireCode();
       if (!M.paquetDebloque(prepa.depart, resumeProfil())) return;
       profil.choix = { difficulte: prepa.difficulte, depart: prepa.depart };
-      var o = { difficulte: prepa.difficulte, depart: prepa.depart, code: prepa.code };
+      profil.classe = prepa.classe || null;
+      var o = { difficulte: prepa.difficulte, depart: prepa.depart, code: prepa.code, classe: profil.classe };
       prepa.code = '';
       fermer(); demarrerNouvelle(o);
     },
-    'lancer-defi': function () { fermer(); demarrerNouvelle({ difficulte: 'ascension', depart: 'classique', code: M.codeDuJour(), defi: 'jour' }); },
+    'lancer-defi': function () { fermer(); demarrerNouvelle({ difficulte: 'ascension', depart: 'classique', code: M.codeDuJour(), defi: 'jour', classe: profil.classe }); },
+    'entrainement': function () { if (!profil.tuto) { profil.tuto = true; sauverProfil(); } son('clic'); ouvrirEntrainement(); },
+    'entr-classe': function (b) { profil.classe = b.dataset.id || null; if (prepa) prepa.classe = profil.classe; sauverProfil(); son('clic'); ouvrirEntrainement(); majTitre(); },
+    'entr-lancer': function (b) { son('clic'); lancerEntrainement(b.dataset.theme || null); },
+    'entr-repondre': function (b) { repondreEntr(+b.dataset.i); },
+    'entr-suite': function () { suiteEntr(); },
+    'progres': function () { son('clic'); ouvrirCarnet('progres'); },
     'guide': function () { profil.guide = !profil.guide; sauverProfil(); ouvrirMenu(); },
     'tout': function () { profil.tout = !profil.tout; sauverProfil(); ouvrirMenu(); },
     'repondre': function (b) {
       var res = M.repondreQuestion(run, +b.dataset.i);
       if (!res) return;
+      noterNotion(run.refuge.question.theme, res.juste);
+      if (res.juste) gagnerXp(M.XP.question);
+      evenement({ t: 'question', juste: res.juste });
       son(res.juste ? 'bonne' : 'mauvaise'); sauver(); afficherRefuge();
       if (res.juste) { confettis(18); rejouerAnim(document.querySelector('.bourse'), 'pulse'); }
     },
@@ -1294,6 +1617,7 @@
       if (res !== 'ok') { refuser(b); return; }
       var recrue = run.compagnons[run.compagnons.length - 1].id;
       if (profil.recrutes.indexOf(recrue) < 0) { profil.recrutes.push(recrue); sauverProfil(); verifierDeblocages(); }
+      evenement({ t: 'recrue' });
       son('achat'); fermerFiche(); sauver(); afficherRefuge();
       rejouerAnim($('equipe').children[run.compagnons.length - 1], 'agit');
     },
@@ -1425,6 +1749,8 @@
   $('btnEchanger').addEventListener('click', echangerSelection);
   $('btnIndice').addEventListener('click', donnerIndice);
   $('btnDefi').addEventListener('click', ouvrirDefi);
+  $('btnEntr').addEventListener('click', function () { ACTIONS.entrainement(); });
+  $('titreRang').addEventListener('click', function () { ACTIONS.progres(); });
   $('zoneJeu').addEventListener('click', function () { if (occupe) accelere = true; });
   $('btnPioche').addEventListener('click', ouvrirPaquet);
   $('btnPaquet').addEventListener('click', ouvrirPaquet);
@@ -1452,6 +1778,10 @@
     // Raccourcis pendant une étape : 1-9 (cartes), Entrée (jouer), E, I, L
     var c = e.target, champ = c && (c.tagName === 'INPUT' || c.tagName === 'TEXTAREA');
     if (champ || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (entr && entr.q && !$('modale').hidden && $('loupe').hidden) {
+      if (/^[1-4]$/.test(e.key) && entr.q.reponse == null) { repondreEntr(+e.key - 1); e.preventDefault(); }
+      return;
+    }
     if (!$('modale').hidden || !$('loupe').hidden || $('ecranJeu').hidden || !run || run.phase !== 'jeu' || !run.manche || occupe) return;
     var k = e.key.toLowerCase();
     if (/^[0-9]$/.test(k)) {
@@ -1492,5 +1822,5 @@
   ecran('titre');
 
   // Pour les essais automatiques
-  window.__cordee = { run: function () { return run; }, profil: profil, mesurerSon: mesurerSon, occupe: function () { return occupe; } };
+  window.__cordee = { run: function () { return run; }, profil: profil, mesurerSon: mesurerSon, quetes: quetes, evenement: evenement, occupe: function () { return occupe; } };
 })();
