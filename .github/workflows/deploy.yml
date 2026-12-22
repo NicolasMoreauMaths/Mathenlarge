@@ -37,11 +37,25 @@ jobs:
       - name: Héberger les polices sur le site
         run: python3 scripts/polices_locales.py || echo "::warning::Polices non converties"
 
+      # Le site publié = le dépôt, moins les fichiers de travail (scripts, notes,
+      # archives, modes d'emploi…). La liste est dans scripts/publication.py.
+      - name: Préparer le dossier publié
+        run: python3 scripts/publication.py _site
+
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v4
+      # Même archive que celle d'actions/upload-pages-artifact, mais faite ici :
+      # cette action écarte les fichiers cachés, donc .nojekyll et
+      # .well-known/assetlinks.json (appli Android) n'étaient plus publiés.
+      - name: Archiver le dossier publié
+        run: tar --dereference --hard-dereference --directory _site -cf "$RUNNER_TEMP/artifact.tar" .
+
+      - uses: actions/upload-artifact@v4
         with:
-          path: .
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
   deploy:
     needs: build
