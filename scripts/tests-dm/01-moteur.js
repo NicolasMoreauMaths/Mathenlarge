@@ -9,7 +9,7 @@ const v=s=>{const q=DM.valeur(s);return q?q.n+'/'+q.d:null};
 eq(v('−7+3×(−5)'),'-22/1','A'); eq(v('(−4)²−3×(−2)'),'22/1','B'); eq(v('12−(5−9)×(−3)'),'0/1','C'); eq(v('(−18)÷(−3)−2×(4−7)'),'12/1','D');
 eq(v('−5²'),'-25/1','-5²'); eq(v('(−5)²'),'25/1','(-5)²'); eq(v('(−2)³'),'-8/1','(-2)³');
 eq(v('{3/4}−{5/6}'),'-1/12','fA'); eq(v('−{2/3}×{9/4}'),'-3/2','fB'); eq(v('{5/6}÷(−{10/3})'),'-1/4','fC'); eq(v('{1/2}−{3/2}×{5/9}'),'-1/3','fD'); eq(v('({2/3}−{1/4})÷{5/6}'),'1/2','fE');
-eq(v('{1/3}×{3/5}'),'1/5','jaune'); eq(v('1−{2/5}−{1/5}'),'2/5','blanc'); eq(v('12×5+6×(−3)'),'42/1','leo'); eq(v('−5+2+8−5−9'),'-9/1','enchaînement'); eq(v('6−4×5+3−10'),'-21/1','priorité sans parenthèses'); eq(v('12×5+8×(−3)'),'36/1','ines');
+eq(v('{1/3}×{3/5}'),'1/5','jaune'); eq(v('1−{2/5}−{1/5}'),'2/5','blanc'); eq(v('12×5+6×(−3)'),'42/1','leo'); eq(v('−5+2+8−5−9'),'-9/1','enchaînement'); eq(v('4−5×1,5+8'),'9/2','priorité avec un nombre à virgule'); eq(DM.verifier(DM.Q_PAR_ID.q12b,'−1×1,5+8\n6,5').note,'ko','priorité oubliée'); eq(DM.verifier(DM.Q_PAR_ID.q12b,'4−7,5+8\n4,5').note,'ok','B juste'); eq(v('12×5+8×(−3)'),'36/1','ines');
 eq(v('0,5+{1/2}'),'1/1','dec'); eq(v('2(3+4)'),'14/1','impl'); eq(v('3+'),null,'incomplet'); eq(v('{1/0}'),null,'div0'); eq(v(''),null,'vide'); eq(v('-3*2'),'-6/1','ascii');
 // toutes les lignes de corrigé valent la réponse
 DM.QUESTIONS.forEach(q=>{

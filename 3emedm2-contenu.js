@@ -91,10 +91,10 @@ var TRANSFOS = ['une translation', 'une symétrie axiale', 'une symétrie centra
 var QUESTIONS = [
   /* ───────── Exercice 1 — Calculer avec des nombres relatifs ───────── */
   { id: 'q11', ex: 1, num: '1', type: 'trous', comp: ['calculer'], lab: 'Calcul mental (6 calculs)', grille: true,
-    tpl: '<b>a)</b> ⟦−7−5=⟨0⟩⟧;;<b>b)</b> ⟦4−11=⟨1⟩⟧;;<b>c)</b> ⟦−3−(−10)=⟨2⟩⟧;;<b>d)</b> ⟦(−6)×8=⟨3⟩⟧;;<b>e)</b> ⟦(−45)÷(−9)=⟨4⟩⟧;;<b>f)</b> ⟦(−5)²=⟨5⟩⟧',
+    tpl: '<b>a)</b> ⟦−7−5=⟨0⟩⟧;;<b>b)</b> ⟦2,5−6=⟨1⟩⟧;;<b>c)</b> ⟦−3−(−10)=⟨2⟩⟧;;<b>d)</b> ⟦(−6)×8=⟨3⟩⟧;;<b>e)</b> ⟦(−45)÷(−9)=⟨4⟩⟧;;<b>f)</b> ⟦(−5)²=⟨5⟩⟧',
     trous: [{ t: 'n' }, { t: 'n' }, { t: 'n' }, { t: 'n' }, { t: 'n' }, { t: 'n' }] },
   { id: 'q12a', ex: 1, num: '2', type: 'calcul', comp: ['calculer'], nom: 'A', donne: '−5+2+8−5−9' },
-  { id: 'q12b', ex: 1, num: '2', type: 'calcul', comp: ['calculer'], nom: 'B', donne: '6−4×5+3−10' },
+  { id: 'q12b', ex: 1, num: '2', type: 'calcul', comp: ['calculer'], nom: 'B', donne: '4−5×1,5+8' },
   { id: 'q12c', ex: 1, num: '2', type: 'calcul', comp: ['calculer'], nom: 'C', donne: '(−4)²−3×(−2)' },
   /* ───────── Exercice 2 — Signes : vrai ou faux ? ───────── */
   { id: 'q21', ex: 2, num: '1', type: 'trous', comp: ['raisonner'], lab: 'Signe du produit P',

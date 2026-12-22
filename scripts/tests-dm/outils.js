@@ -6,7 +6,20 @@ const TMP = path.join(__dirname, '.tmp');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
 
-/* Sert le dépôt tel quel sur un port libre. Rend { base, fermer }.
+/* L'espace de correction est protégé par un mot de passe (dm-prof-acces.js), que les tests ne connaissent pas :
+   seule son empreinte est dans le dépôt. Le serveur des tests sert donc ce fichier avec l'empreinte d'un mot de
+   passe d'essai, et « entre » d'avance pour que les autres suites arrivent directement dans l'espace de correction.
+   Pour voir l'écran du mot de passe (suite 28), on ajoute ?verrou=1 à l'adresse. */
+const MOT_ESSAI = 'essai-des-tests';
+function accesEssai(texte) {
+  const sel = '00112233445566778899aabbccddeeff', tours = Number(/var TOURS = (\d+);/.exec(texte)[1]);
+  const e = require('../mot_de_passe_prof').empreinte(MOT_ESSAI, sel, tours);
+  const sorti = texte.replace(/var SEL = '[^']*';/, "var SEL = '" + sel + "';").replace(/var EMPREINTE = '[^']*';/, "var EMPREINTE = '" + e.empreinte + "';");
+  if (sorti === texte) throw new Error('dm-prof-acces.js : lignes SEL / EMPREINTE introuvables');
+  return "if (!/[?&]verrou=1/.test(location.search)) { try { localStorage.setItem('mel_prof_acces', '" + e.cle + "'); } catch (e) {} }\n" + sorti;
+}
+
+/* Sert le dépôt sur un port libre (seul dm-prof-acces.js est adapté, voir ci-dessus). Rend { base, fermer }.
    Si DM_BASE est défini (c'est le cas quand on passe par lancer.js), on réutilise ce serveur. */
 function demarrer() {
   if (process.env.DM_BASE) return Promise.resolve({ base: process.env.DM_BASE, fermer: function () {} });
@@ -18,6 +31,7 @@ function demarrer() {
       if (f.indexOf(RACINE) !== 0) { res.writeHead(403); return res.end(); }
       fs.readFile(f, function (err, data) {
         if (err) { res.writeHead(404); return res.end('introuvable'); }
+        if (path.basename(f) === 'dm-prof-acces.js') data = Buffer.from(accesEssai(data.toString('utf8')));
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
         res.end(req.method === 'HEAD' ? undefined : data);
       });
@@ -89,4 +103,4 @@ function suivi() {
   return s;
 }
 
-module.exports = { RACINE, demarrer, tmp, lireTmp, charger, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };
+module.exports = { RACINE, MOT_ESSAI, demarrer, tmp, lireTmp, charger, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };

@@ -23,11 +23,11 @@ const { chromium } = require('playwright');
   await p.fill('#id-nom', 'Durand'); await p.fill('#id-prenom', 'Élise'); await p.fill('#id-classe', '3e B');
   // trous numériques : on clique le premier champ puis Entrée passe au suivant
   async function trousN(qid, vals) { const f = p.locator(`[data-q="${qid}"] .mf`); for (let i = 0; i < vals.length; i++) { await f.nth(i).click(); await tape(vals[i]); } }
-  await trousN('q11', ['-12', '-7', '7', '-48', '5', '25']);
+  await trousN('q11', ['-12', '-3,5', '7', '-48', '5', '25']);
   // calculs : lignes séparées par >
   async function calcul(qid, lignes) { await p.locator(`[data-q="${qid}"] .mf`).first().click(); await tape(lignes.join('>')); }
   await calcul('q12a', ['-3+8-5-9', '5-5-9', '-9']);            // enchaînement sans parenthèses
-  await calcul('q12b', ['6-20+3-10', '-14+3-10', '-21']);
+  await calcul('q12b', ['4-7,5+8', '-3,5+8', '4,5']);          // priorité, avec un nombre à virgule
   await calcul('q12c', ['16-(-6)', '16+6', '22']);
   // q21 : nombre + selects
   await trousN('q21', ['5']);

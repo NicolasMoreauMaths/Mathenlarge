@@ -82,6 +82,7 @@ Certaines suites réutilisent un fichier produit par une suite précédente (un 
 exemple) : en cas de message « le fichier … manque », lancer toute la série.
 
 Aucun test n'envoie de vrai mail ni ne contacte un service extérieur : le serveur d'envoi est simulé.
+L'espace de correction est protégé par un mot de passe que les tests ne connaissent pas (seule son empreinte est dans `dm-prof-acces.js`) : le serveur des tests sert ce fichier avec un mot de passe d'essai et « entre » d'avance. Pour changer le vrai mot de passe : `node scripts/mot_de_passe_prof.js`.
 Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 
 ## 4. Ce que vérifie chaque suite
@@ -108,6 +109,7 @@ Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 | `25-prof-telephone-vers-ordinateur` | commencer sur téléphone, finir sur ordinateur (sauvegarde) |
 | `26-prof-qui-n-a-pas-rendu` | les listes de classes (collées ou importées d'un fichier CSV) et les élèves qui n'ont pas rendu |
 | `27-prof-pronote` | « Copier vers Pronote » : le tableau des niveaux (une ligne par élève, une colonne par compétence), les touches modifiables |
+| `28-prof-mot-de-passe` | le mot de passe de l'espace de correction : page masquée et corrigé non téléchargé tant qu'il n'est pas donné, erreur, « Rester connecté », « Verrouiller cet appareil », page d'archive 2026 |
 | `30-deux-devoirs` | deux devoirs dans le même espace : sélecteur, rangement des copies, suivi d'un devoir à l'autre |
 
 `outils.js` regroupe ce qui est commun (serveur local, lecture de la liste des devoirs, compteur d'échecs) ;
