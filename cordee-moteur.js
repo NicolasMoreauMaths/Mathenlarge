@@ -878,10 +878,10 @@
   function paquetDebloque(id, p) {
     var d = PAQUETS[id] && PAQUETS[id].deblocage;
     if (!d) return true;
-    return !!(p && (p.tout || d.test({
+    return !!(p && d.test({
       etapes: p.etapes || 0, victoires: p.victoires || 0, rivaux: p.rivaux || 0,
       compagnons: p.compagnons || 0, combos: p.combos || {}
-    })));
+    }));
   }
 
   /* ════════════ 7. LE PARCOURS ════════════ */
