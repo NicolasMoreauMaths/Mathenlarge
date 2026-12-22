@@ -9,7 +9,8 @@
  *   - « chrono en grand » qui reste affiché quand on quitte le plein écran :
  *     la fenêtre peut alors être réduite ou rangée sur un côté de l'écran,
  *     le chrono s'adapte à sa taille ;
- *   - petit chrono dans une fenêtre qui reste au-dessus des autres ;
+ *   - petit chrono dans une fenêtre qui reste au-dessus des autres (fenêtre
+ *     de document sous Chrome et Edge, incrustation vidéo sous Opera et Safari) ;
  *   - carillon doux, une seule fois, à la fin (désactivable).
  * Les boutons ajoutés portent la classe mel-save-ui : sauvegarde.js les ignore.
  */
@@ -105,6 +106,7 @@
   var peindre = paint, icones = setPlayIcons;
   function majMini() {
     document.title = timer ? $('chrono').textContent + ' · ' + titre : titre;
+    dessinerIncr();
     if (!mini || mini.closed) return;
     var d = mini.document, t = d.getElementById('t');
     if (!t) return;
@@ -154,16 +156,102 @@
     majMini(); ajusterMini();
     setTimeout(ajusterMini, 300);                    // la fenêtre n'a pas toujours sa taille définitive tout de suite
   }
+  /* ---------- Petit chrono en incrustation vidéo ----------
+     Là où la fenêtre de document n'existe pas ou ne reste pas au premier plan
+     (Opera, Safari), le chrono est dessiné sur une toile, diffusée comme une
+     vidéo que le navigateur sait détacher dans un coin de l'écran, au-dessus
+     de tout, comme une vidéo en ligne. La toile n'est pas dans la page : ses
+     images partent donc même quand l'onglet est caché. */
+  var incr = null;                                   // { toile, ctx, video }
+  function dessinerIncr() {
+    if (!incr) return;
+    var v = getComputedStyle(racine), x = incr.ctx, L = incr.toile.width, H = incr.toile.height;
+    function c(n, defaut) { return v.getPropertyValue(n).trim() || defaut; }
+    var texte = $('chrono').textContent, police = 'px Fraunces, Georgia, serif', i;
+    x.fillStyle = c('--paper', '#f6f2e8'); x.fillRect(0, 0, L, H);
+    /* chiffres de largeur fixe, pour que l'heure ne tremble pas d'une seconde à l'autre */
+    x.font = '600 100' + police;
+    var chiffre = 0;
+    for (i = 0; i < 10; i++) chiffre = Math.max(chiffre, x.measureText(String(i)).width);
+    var points = x.measureText(':').width * 1.25;
+    var largeurs = texte.split('').map(function (k) { return k === ':' ? points : chiffre; });
+    var total = largeurs.reduce(function (a, k) { return a + k; }, 0);
+    var haut = x.measureText('0').actualBoundingBoxAscent || 70;
+    var t = 100 * Math.min(0.9 * L / total, 0.58 * H / haut);
+    x.font = '600 ' + t + police;
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.fillStyle = left === 0 ? c('--brique', '#b3402e') : c('--ink', '#2b2a28');
+    var gauche = (L - total * t / 100) / 2, bas = 0.44 * H + haut * t / 200;
+    texte.split('').forEach(function (k, n) {
+      var l = largeurs[n] * t / 100;
+      x.fillText(k, gauche + l / 2, bas);
+      gauche += l;
+    });
+    if (!timer && left > 0) {                        // à l'arrêt : on le dit, l'image seule ne le montre pas
+      x.font = '500 ' + Math.round(0.1 * H) + 'px "DM Sans", Arial, sans-serif';
+      x.fillStyle = c('--muted', '#7a756b');
+      x.fillText('⏸  en pause', L / 2, 0.92 * H);
+    }
+    try { navigator.mediaSession.playbackState = timer ? 'playing' : 'paused'; } catch (e) {}
+  }
+  function fermerIncr() {
+    if (!incr) return;
+    var i = incr; incr = null;
+    try { i.video.srcObject.getTracks().forEach(function (p) { p.stop(); }); } catch (e) {}
+    i.video.remove();
+    ['play', 'pause'].forEach(function (a) { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) {} });
+    try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+  }
+  function ouvrirIncr() {
+    var toile = document.createElement('canvas'), video = document.createElement('video');
+    toile.width = 960; toile.height = 420;
+    video.muted = true; video.playsInline = true;
+    video.className = 'mel-save-ui';
+    video.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    incr = { toile: toile, ctx: toile.getContext('2d'), video: video };
+    dessinerIncr();
+    if (document.fonts && document.fonts.load) document.fonts.load('600 100px Fraunces').then(dessinerIncr, function () {});
+    video.srcObject = toile.captureStream();
+    document.body.appendChild(video);
+    video.addEventListener('leavepictureinpicture', fermerIncr);
+    /* Le bouton pause de la fenêtre flottante agit sur le chrono, pas sur l'image :
+       si le navigateur met la vidéo en pause, on la relance et c'est le chrono qui bascule. */
+    video.addEventListener('pause', function () {
+      setTimeout(function () {
+        if (!incr || incr.video !== video || document.pictureInPictureElement !== video) return;   // fenêtre refermée
+        togglePlay();
+        video.play().catch(function () {});
+      }, 150);
+    });
+    ['play', 'pause'].forEach(function (a) {
+      try { navigator.mediaSession.setActionHandler(a, function () { if ((a === 'play') !== !!timer) togglePlay(); }); } catch (e) {}
+    });
+    return video.play().then(function () { return video.requestPictureInPicture(); })
+      .then(dessinerIncr, function (e) { fermerIncr(); throw e; });
+  }
+  var incrPossible = !!(document.pictureInPictureEnabled && HTMLVideoElement.prototype.requestPictureInPicture &&
+    HTMLCanvasElement.prototype.captureStream);
+  /* Sous Opera, la fenêtre de document s'ouvre comme une fenêtre ordinaire, qui
+     passe derrière les autres : on y préfère l'incrustation vidéo. */
+  var docPossible = !!window.documentPictureInPicture && !/\bOPR\//.test(navigator.userAgent);
+
   function ouvrirMini() {
+    if (incr) {
+      if (document.pictureInPictureElement === incr.video) document.exitPictureInPicture().catch(function () {});
+      fermerIncr();
+      return;
+    }
     if (mini && !mini.closed) { mini.close(); mini = null; return; }
     reveillerAudio();
-    function secours() {
+    function fenetre() {
       var w = window.open('', 'starterChrono', 'popup,width=320,height=150');
       if (w) remplirMini(w);
     }
-    if (window.documentPictureInPicture) {
-      documentPictureInPicture.requestWindow({ width: 320, height: 150 }).then(remplirMini, secours);
-    } else secours();
+    function incrustation() {
+      if (incrPossible) ouvrirIncr().catch(fenetre); else fenetre();
+    }
+    if (docPossible) documentPictureInPicture.requestWindow({ width: 320, height: 150 }).then(remplirMini, incrustation);
+    else incrustation();
   }
   window.addEventListener('pagehide', function () { if (mini && !mini.closed) mini.close(); });
 
@@ -215,7 +303,7 @@
   majGrand();
 
   /* ---------- Boutons de la console ---------- */
-  var bMini = bouton('stMini', 'Petit chrono', window.documentPictureInPicture
+  var bMini = bouton('stMini', 'Petit chrono', docPossible || incrPossible
     ? 'Chrono dans une petite fenêtre qui reste au-dessus des autres'
     : 'Chrono dans une petite fenêtre à part', 'ghost');
   bMini.addEventListener('click', ouvrirMini);
