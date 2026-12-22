@@ -774,6 +774,7 @@ DM.injecterCSS();
 /* ══════════ RÉGLAGES DE L'ENVOI ══════════
    Le titre, la date limite et les questions sont dans 3emedm2-commun.js. */
 var CONFIG = {
+  EMAILJS_SCRIPT: 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js',
   EMAILJS_PUBLIC_KEY: '1YKIi4or8eaRiVBZb',
   EMAILJS_SERVICE_ID: 'service_ze2yuu9',
   EMAILJS_TEMPLATE_ID: 'template_3talbpa',
@@ -1866,12 +1867,13 @@ function envoyer() {
   confirmeOk = false; $('#confirme').hidden = true;
   envoiEnCours = true; peindreEnvoi(); message('info', 'Envoi en cours…');
   enregistrer();
-  preparerEnvoi().then(function (p) {
-    if (!window.emailjs) throw new Error('EmailJS indisponible');
-    return window.emailjs.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
+  Promise.all([preparerEnvoi(), serviceEnvoi()]).then(function (x) {
+    var p = x[0];
+    /* La clé est donnée à chaque envoi : rien ne dépend d'une initialisation faite au chargement de la page. */
+    return x[1].send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
       dm_titre: DM.TITRE, nom: p.copie.n, prenom: p.copie.p, classe: p.copie.c, date_envoi: dateFr(new Date(p.copie.t)),
       reponses_texte: p.resume, lien_correction: p.lien, donnees_json: p.json
-    }).then(function () { return p; });
+    }, { publicKey: CONFIG.EMAILJS_PUBLIC_KEY }).then(function () { return p; });
   }).then(function (p) {
     envoiEnCours = false;
     S.env.push(p.copie.t); marquer(); enregistrer();
@@ -1880,8 +1882,28 @@ function envoyer() {
   }).catch(function (err) {
     envoiEnCours = false; peindreEnvoi();
     if (window.console) console.warn('Envoi impossible', err);
-    message('err', 'L\'envoi n\'a pas fonctionné (connexion coupée ou service indisponible). Ton travail reste enregistré sur cet appareil : réessaie dans quelques minutes. Si cela ne marche toujours pas, télécharge ta copie et transmets le fichier à ton professeur.');
+    var detail = '';
+    try { detail = String(err && (err.text || err.message) || '').replace(/\s+/g, ' ').slice(0, 90); if (err && err.status) detail = err.status + ' · ' + detail; } catch (e) {}
+    message('err', 'L\'envoi n\'a pas fonctionné (connexion coupée ou service indisponible). Ton travail reste enregistré sur cet appareil : réessaie dans quelques minutes. Si cela ne marche toujours pas, télécharge ta copie et transmets le fichier à ton professeur.' + (detail ? ' [Détail technique à donner au professeur : ' + detail + ']' : ''));
     $('#envoiSecours').hidden = false;
+  });
+}
+/* Le service d'envoi : on attend qu'il soit chargé ; s'il manque (réseau lent, script bloqué), on le recharge. */
+function serviceEnvoi() {
+  return new Promise(function (ok, non) {
+    if (window.emailjs && window.emailjs.send) { ok(window.emailjs); return; }
+    var fini = false, t0 = Date.now(), relance = false;
+    function charger() {
+      var sc = document.createElement('script'); sc.src = CONFIG.EMAILJS_SCRIPT; sc.async = true;
+      document.head.appendChild(sc); relance = true;
+    }
+    var veille = setInterval(function () {
+      if (fini) return;
+      if (window.emailjs && window.emailjs.send) { fini = true; clearInterval(veille); ok(window.emailjs); return; }
+      var ecoule = Date.now() - t0;
+      if (ecoule > 1500 && !relance) charger();
+      if (ecoule > 15000) { fini = true; clearInterval(veille); non(new Error('service d\'envoi non chargé')); }
+    }, 150);
   });
 }
 $('#btnEnvoi').addEventListener('click', envoyer);
@@ -1985,7 +2007,6 @@ $('#modeEmploi').open = !dejaCommence;
 $('#alerteStockage').hidden = stockageOk;
 if (dejaCommence) { var el = $('#sauve'); el.className = 'sauve ok'; el.innerHTML = '✓ Travail retrouvé<span class="sv-h"> sur cet appareil</span>'; }
 nouvelleVerif();
-try { if (window.emailjs) window.emailjs.init({ publicKey: CONFIG.EMAILJS_PUBLIC_KEY }); } catch (e) {}
 tic(); setInterval(tic, 1000);
 window.addEventListener('resize', function () { $$('.redac textarea').forEach(grandir); if (actif) document.body.style.setProperty('--clavier-h', $('#clavier').offsetHeight + 'px'); });
 /* Pour les tests automatiques uniquement. */
