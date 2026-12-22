@@ -368,7 +368,8 @@ Champ.prototype.rendre = function () {
           var un = (c === MOINS || c === '+') && (prev === null || prev === 'op' || prev === '(');
           e = cree('span', un ? 'mun' : 'mop', c); prev = un ? 'un' : 'op';
         } else if (c === '²' || c === '³') { e = cree('span', 'mc mexp', c === '²' ? '2' : '3'); prev = 'v'; }
-        else { e = cree('span', /^[a-z]$/.test(c) ? 'mc mv' : 'mc', c); prev = c === '(' ? '(' : 'v'; }
+        else if (/^[a-z]$/.test(c)) { e = cree('span', 'mc mv'); e.appendChild(cree('i', '', c)); prev = 'v'; }   /* lettre : voir .mv dans DM.CSS */
+        else { e = cree('span', 'mc', c); prev = c === '(' ? '(' : 'v'; }
       }
       e._i = i; cont.appendChild(e);
     });

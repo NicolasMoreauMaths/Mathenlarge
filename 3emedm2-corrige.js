@@ -16,14 +16,14 @@ var Q = DM.Q, qEq = DM.qEq, qDiv = DM.qDiv;
    Dans un texte, ⟦…⟧ encadre une écriture mathématique et {a/b} est une fraction. */
 var QUESTIONS = {
   /* Exercice 1 */
-  q11: { r: ['−12', '−7', '7', '−48', '5', '25'],
-    expl: 'a) On retire 5 à −7 : on s\'éloigne encore de zéro du côté négatif, ⟦−7−5=−12⟧. b) On retire plus que ce qu\'on a : le résultat est négatif. c) Soustraire (−10), c\'est ajouter 10. d) Signes contraires : produit négatif. e) Même signe : quotient positif. f) ⟦(−5)²=(−5)×(−5)=25⟧.' },
+  q11: { r: ['−12', '−3,5', '7', '−48', '5', '25'],
+    expl: 'a) On retire 5 à −7 : on s\'éloigne encore de zéro du côté négatif, ⟦−7−5=−12⟧. b) On retire plus que ce qu\'on a : le résultat est négatif, ⟦2,5−6=−3,5⟧. c) Soustraire (−10), c\'est ajouter 10. d) Signes contraires : produit négatif. e) Même signe : quotient positif. f) ⟦(−5)²=(−5)×(−5)=25⟧.' },
   q12a: { rep: '−9',
     corr: ['−3+8−5−9', '5−5−9', '0−9', '−9'],
     expl: 'Il n\'y a que des additions et des soustractions : on calcule de gauche à droite. (Autre méthode : on regroupe les nombres à ajouter, ⟦2+8=10⟧, et les nombres à retirer, ⟦5+5+9=19⟧, puis ⟦10−19=−9⟧.)' },
-  q12b: { rep: '−21',
-    corr: ['6−20+3−10', '−14+3−10', '−11−10', '−21'],
-    expl: 'La multiplication est prioritaire : ⟦4×5=20⟧. Ensuite on calcule de gauche à droite.' },
+  q12b: { rep: '4,5',
+    corr: ['4−7,5+8', '−3,5+8', '4,5'],
+    expl: 'La multiplication est prioritaire : ⟦5×1,5=7,5⟧. Ensuite on calcule de gauche à droite : ⟦4−7,5=−3,5⟧, puis ⟦−3,5+8=4,5⟧.' },
   q12c: { rep: '22',
     corr: ['16−(−6)', '16+6', '22'],
     expl: 'On commence par le carré, ⟦(−4)²=16⟧, puis la multiplication, ⟦3×(−2)=−6⟧. Soustraire −6, c\'est ajouter 6.' },
@@ -123,7 +123,7 @@ var VERIFS = {
 function exemples(juste, LIMITE) {
   DM.QUESTIONS.forEach(function (q) { if (q.type === 'essais') juste[q.id] = '10,10,20;14,6,52;12,8,36'; });
   var am74 = DM.Q_PAR_ID.q74.amorce || '';
-  var bilal = { q11: '−12|−7|−13|−48|−5|25', q12a: '−3+8−5−9\n5−5−9\n0−9\n9', q12b: '2×5+3−10\n10+3−10\n3',
+  var bilal = { q11: '−12|3,5|−13|−48|−5|25', q12a: '−3+8−5−9\n5−5−9\n0−9\n9', q12b: '−1×1,5+8\n−1,5+8\n6,5',
     q22a: 'Vrai|C\'est vrai car quand on ajoute deux nombres négatifs on descend encore plus bas sur la droite graduée.',
     q22b: 'Vrai|C\'est vrai car quand on enlève quelque chose à un nombre, on a forcément moins qu\'au départ.',
     q4b: '−{18/12}', q4c: '{5/12}÷{5/6}\n{5/12}×{5/6}\n{25/72}', q53: '1−{2/5}−{1/3}\n{4/15}',
@@ -140,7 +140,7 @@ function exemples(juste, LIMITE) {
       r: avec(bilal, ['q35', 'q68', 'q75']),
       ae: { chercher: 2, modeliser: 3, representer: 3, raisonner: 2, calculer: 3, communiquer: 2 }, k: {}, tr: traces(1900, 2, { 1: 300, 2: 200, 3: 280, 4: 360, 5: 300, 6: 260, 7: 200 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(LIMITE + 26 * 3600e3), n: 'Exemple', p: 'Chloé', c: '3e B',
-      r: avec({ q11: '−12|−7|7|48|5|', q12b: '6−20+3−10\n−14+3−10', q4b: '−{2×9/3×4}\n−{18/12}', q22a: 'Vrai|C\'est vrai car −2 + (−3) = −5.', q22b: 'Faux|C\'est faux. Contre-exemple : 5 − (−1) = 6.' }, ['q12c', 'q33', 'q34', 'q35', 'q4c', 'q52', 'q53', 'q55', 'q62', 'q63', 'q67', 'q68', 'q73', 'q74', 'q75', 'q76']),
+      r: avec({ q11: '−12|−3,5|7|48|5|', q12b: '4−7,5+8\n−3,5+8', q4b: '−{2×9/3×4}\n−{18/12}', q22a: 'Vrai|C\'est vrai car −2 + (−3) = −5.', q22b: 'Faux|C\'est faux. Contre-exemple : 5 − (−1) = 6.' }, ['q12c', 'q33', 'q34', 'q35', 'q4c', 'q52', 'q53', 'q55', 'q62', 'q63', 'q67', 'q68', 'q73', 'q74', 'q75', 'q76']),
       ae: { chercher: 2, calculer: 3 }, k: {}, tr: traces(760, 1, { 1: 300, 2: 160, 3: 100, 4: 120, 5: 50, 6: 30 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 3600e3), n: 'Exemple', p: 'Dorian', c: '3e B',
       r: avec({ q22a: 'Vrai|C\'est vrai car la somme de deux nombres négatifs s\'obtient en additionnant leurs distances à zéro et en conservant le signe négatif ; le résultat est donc nécessairement négatif.',

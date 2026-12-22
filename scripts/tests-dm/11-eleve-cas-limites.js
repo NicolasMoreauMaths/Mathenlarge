@@ -20,7 +20,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
   const etat = (p) => p.evaluate(() => JSON.parse(JSON.stringify(__dm.etat())));
   const remplir = async (p) => {
     await p.fill('#id-nom', 'Petit'); await p.fill('#id-prenom', 'Noé'); await p.fill('#id-classe', '3A');
-    await p.locator('[data-q="q11"] .mf').first().click(); await p.keyboard.type('-12'); await p.keyboard.press('Enter'); await p.keyboard.type('-7');
+    await p.locator('[data-q="q11"] .mf').first().click(); await p.keyboard.type('-12'); await p.keyboard.press('Enter'); await p.keyboard.type('-3,5');
     await p.locator('[data-q="q12a"] .mf').first().click(); await p.keyboard.type('-3+8-5-9'); await p.keyboard.press('Enter'); await p.keyboard.type('-9');
     await p.locator('[data-q="q22a"] .choix-b[data-v="Vrai"]').click(); await p.keyboard.type('on ajoute deux nombres négatifs.');
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
