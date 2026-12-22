@@ -20,7 +20,7 @@
   function fonce(hex, k) { return melange(hex, '#1a1230', k == null ? 0.25 : k); }
   function clair(hex, k) { return melange(hex, '#ffffff', k == null ? 0.3 : k); }
 
-  var PEAU = { clair: '#f7d6b8', rose: '#f4c9a8', olive: '#e5b88c', hale: '#d39f70', brun: '#b07a4a', fonce: '#8f5f3a' };
+  var PEAU = { clair: '#f7d6b8', rose: '#f4c9a8', olive: '#e5b88c', hale: '#d39f70', cannelle: '#c48d5c', brun: '#b07a4a', fonce: '#8f5f3a', ebene: '#774b2e' };
   var POIL = { blanc: '#f1ede6', gris: '#bdb7b0', noir: '#2b2333', brun: '#5b3a27', chatain: '#8b5c36', roux: '#b85d2c', poudre: '#e9e5ef', poudrechaud: '#e6d9cf', sel: '#8d8790', cendre: '#a08a74' };
   var ENCRE = '#2b2233';
 
@@ -88,6 +88,41 @@
     hilbert: { peau: 'rose', poil: 'blanc', coiffure: 'tempes', chapeau: 'panama', barbe: 'bouc', accessoire: 'lunettes', tenue: 'costume', teinte: '#a89c80', cravate: '#3a3550' },
     poincare: { peau: 'clair', poil: 'chatain', coiffure: 'arriere', barbe: 'fournie', accessoire: 'pincenez', tenue: 'redingote', teinte: '#2b2733', cravate: '#26222e' },
 
+    /* ── Troisième promotion ── */
+    bhaskara: { peau: 'brun', poil: 'noir', coiffure: 'aucune', chapeau: 'turban', couleurChapeau: '#c2453a', joyau: '#ffd77a', barbe: 'moustache', tenue: 'tunique', teinte: '#f0e2c4', accessoire: 'tilak', objet: 'lotus' },
+    alkaraji: { peau: 'hale', poil: 'noir', coiffure: 'aucune', chapeau: 'turban', couleurChapeau: '#e6c36a', joyau: '#58d6bd', barbe: 'pointe', tenue: 'tunique', teinte: '#7a3550', objet: 'goutte' },
+    dirichlet: { peau: 'clair', poil: 'brun', coiffure: 'milong', barbe: 'collier', accessoire: 'lunettesor', tenue: 'redingote', teinte: '#3d3a52', cravate: '#26222e', objet: 'tiroirs' },
+    ahmes: { peau: 'brun', poil: 'noir', coiffure: 'egyptien', tenue: 'ousekh', teinte: '#f3ede2', khol: true, objet: 'papyrus' },
+    stifel: { peau: 'rose', poil: 'sel', coiffure: 'cesar', chapeau: 'beret', couleurChapeau: '#4a342a', barbe: 'fournie', tenue: 'bure', teinte: '#2f2b36', objet: 'plusmoins' },
+    oresme: { peau: 'clair', poil: 'gris', coiffure: 'tempes', chapeau: 'mitre', tenue: 'chape', teinte: '#6a2f7a', objet: 'graphique' },
+    eudoxe: { peau: 'olive', poil: 'noir', coiffure: 'cesar', barbe: 'courte', tenue: 'toge', teinte: '#3f8a8a', objet: 'spheres' },
+    zuchongzhi: { peau: 'clair', poil: 'noir', coiffure: 'tempes', chapeau: 'bonnetlettre', barbe: 'bouc', tenue: 'hanfu', teinte: '#3f7a5a', col: '#efe2c2', objet: 'lunesoleil' },
+    hardy: { peau: 'clair', poil: 'sel', coiffure: 'raiedroite', tenue: 'pullv', teinte: '#f1ead6', lisere: true, objet: 'cricket' },
+    abel: { peau: 'clair', poil: 'chatain', coiffure: 'meche', tenue: 'redingote', teinte: '#2f4f6a', cravate: '#f7f3ea', jeune: true, objet: 'courbe' },
+    lame: { peau: 'clair', poil: 'noir', coiffure: 'degarni', barbe: 'favoris', tenue: 'redingote', teinte: '#4a3a3a', cravate: '#26222e', objet: 'superellipse' },
+    yanghui: { peau: 'olive', poil: 'noir', coiffure: 'tempes', chapeau: 'futou', barbe: 'moustachefine', tenue: 'hanfu', teinte: '#7a3f6a', col: '#f0e0c0', objet: 'carremagique' },
+    recorde: { peau: 'rose', poil: 'brun', coiffure: 'tempes', chapeau: 'bonnettudor', barbe: 'fournie', tenue: 'fourrure', teinte: '#2f3a34', objet: 'egal' },
+    kaprekar: { peau: 'brun', poil: 'blanc', coiffure: 'raie', accessoire: 'lunettes', tenue: 'colmao', teinte: '#efe6d2', objet: 'cycle' },
+    boole: { peau: 'clair', poil: 'brun', coiffure: 'ebouriffe', barbe: 'collier', tenue: 'redingote', teinte: '#4f3f5a', cravate: '#26222e', objet: 'venn' },
+    polya: { peau: 'rose', poil: 'blanc', coiffure: 'tempes', accessoire: 'lunettes', tenue: 'costume', teinte: '#6f5f4a', cravate: '#2f6a5a', objet: 'ampoule' },
+    banneker: { peau: 'ebene', poil: 'gris', coiffure: 'cesar', tenue: 'habit', teinte: '#6a5038', objet: 'horloge' },
+    rice: { peau: 'clair', poil: 'cendre', coiffure: 'boucleshautes', tenue: 'pull', teinte: '#2f8f8a', femme: true, objet: 'pavage' },
+    vaughan: { peau: 'fonce', poil: 'noir', coiffure: 'rouleaux', accessoire: 'lunettes', tenue: 'colclaudine', teinte: '#2f6a5a', femme: true, objet: 'carteperforee' },
+    wangzhenyi: { peau: 'clair', poil: 'noir', coiffure: 'chignon', accessoire: 'epingles', tenue: 'hanfu', teinte: '#5f86c9', col: '#f6e9f0', femme: true, jeune: true, objet: 'eclipse' },
+    nightingale: { peau: 'clair', poil: 'brun', coiffure: 'chignonbas', chapeau: 'fichu', tenue: 'colhaut', teinte: '#3a4658', femme: true, objet: 'coxcomb' },
+    robinson: { peau: 'clair', poil: 'brun', coiffure: 'carre', accessoire: 'grandeslunettes', tenue: 'chemisier', teinte: '#c26a3a', femme: true, objet: 'interrogation' },
+    somerville: { peau: 'clair', poil: 'chatain', coiffure: 'anglaises', tenue: 'robe', teinte: '#8a3a4a', femme: true, objet: 'planete' },
+    blackwell: { peau: 'fonce', poil: 'sel', coiffure: 'court', tenue: 'costume', teinte: '#2f4468', cravate: '#b8493a', sourire: 'grand', objet: 'histogramme' },
+    pacioli: { peau: 'olive', poil: 'brun', coiffure: 'aucune', chapeau: 'capuchon', couleurChapeau: '#8f8678', tenue: 'bure', teinte: '#8f8678', objet: 'polyedre' },
+    hamilton: { peau: 'rose', poil: 'chatain', coiffure: 'couronne', tenue: 'redingote', teinte: '#2f5a44', cravate: '#26222e', objet: 'pont' },
+    vonneumann: { peau: 'rose', poil: 'brun', coiffure: 'degarni', tenue: 'costume', teinte: '#2f3550', cravate: '#8a3a3a', objet: 'puce' },
+    godel: { peau: 'clair', poil: 'noir', coiffure: 'arriere', accessoire: 'lunettes', tenue: 'costume', teinte: '#e4dccb', cravate: '#3a3550', objet: 'incomplet' },
+    shannon: { peau: 'clair', poil: 'chatain', coiffure: 'raiedroite', tenue: 'pullv', teinte: '#5f7f9a', cravate: '#a8482f', objet: 'signal' },
+    devi: { peau: 'cannelle', poil: 'noir', coiffure: 'chignonbas', accessoire: 'bindi', tenue: 'sari', teinte: '#c2337a', col: '#2f7a6a', sourire: 'grand', femme: true, objet: 'fois' },
+    lobatchevski: { peau: 'clair', poil: 'sel', coiffure: 'boucles', tenue: 'officier', teinte: '#2f4a3f', etoile: true, sourcils: 'epais', objet: 'hyperbolique' },
+    bourbaki: { peau: 'clair', poil: 'noir', coiffure: 'tempes', chapeau: 'melon', barbe: 'moustache', accessoire: 'loup', tenue: 'costume', teinte: '#3a3550', noeud: '#c9486a', objet: 'vide' },
+    chen: { peau: 'olive', poil: 'noir', coiffure: 'raie', accessoire: 'lunettesepaisses', tenue: 'colmao', teinte: '#4a6282', poches: true, objet: 'lampe' },
+
     /* ── Les rivaux : des savants d'autres disciplines ── */
     galilee: { peau: 'olive', poil: 'sel', coiffure: 'degarni', barbe: 'longue', tenue: 'rabat', teinte: '#26222e', objet: 'lunette', regard: 'defi' },
     torricelli: { peau: 'olive', poil: 'chatain', coiffure: 'milong', barbe: 'bouc', tenue: 'rabat', teinte: '#5a2f3a', objet: 'barometre', regard: 'defi' },
@@ -102,7 +137,20 @@
     franklin: { peau: 'clair', poil: 'noir', coiffure: 'carre', tenue: 'blouse', teinte: '#3f6fb5', accessoire: 'perles', femme: true, objet: 'helice', regard: 'defi' },
     einstein: { peau: 'rose', poil: 'blanc', coiffure: 'fou', barbe: 'grossemoustache', poilBarbe: 'gris', tenue: 'pull', teinte: '#6b6f7a', regard: 'defi' },
     newton: { peau: 'clair', poil: 'blanc', coiffure: 'longondule', tenue: 'habit', teinte: '#6a2d3a', objet: 'pomme', regard: 'defi' },
-    curie: { peau: 'clair', poil: 'cendre', coiffure: 'chignonflou', tenue: 'colhaut', teinte: '#26222e', femme: true, objet: 'radium', regard: 'defi' }
+    curie: { peau: 'clair', poil: 'cendre', coiffure: 'chignonflou', tenue: 'colhaut', teinte: '#26222e', femme: true, objet: 'radium', regard: 'defi' },
+
+    /* ── Nouveaux rivaux ── */
+    kepler: { peau: 'clair', poil: 'noir', coiffure: 'boucles', barbe: 'bouc', tenue: 'fraise', teinte: '#26222e', objet: 'orbite', regard: 'defi' },
+    meitner: { peau: 'clair', poil: 'sel', coiffure: 'chignonbas', tenue: 'chemisier', teinte: '#33303f', broche: true, femme: true, objet: 'fission', regard: 'defi' },
+    wu: { peau: 'clair', poil: 'noir', coiffure: 'pompadour', tenue: 'blouse', teinte: '#7a2f4a', qipao: true, femme: true, objet: 'parite', regard: 'defi' },
+    carver: { peau: 'ebene', poil: 'blanc', coiffure: 'degarni', barbe: 'grossemoustache', poilBarbe: 'gris', tenue: 'costume', teinte: '#4a4f44', cravate: '#7a3040', fleur: true, objet: 'arachide', regard: 'defi' },
+    chandrasekhar: { peau: 'brun', poil: 'noir', coiffure: 'arriere', tenue: 'costume', teinte: '#3d3d4c', cravate: '#7a3040', objet: 'naineblanche', regard: 'defi' },
+    alhazen: { peau: 'hale', poil: 'sel', coiffure: 'aucune', chapeau: 'turbancroise', barbe: 'fournie', tenue: 'caftan', teinte: '#a8552f', objet: 'rayon', regard: 'defi' },
+    hodgkin: { peau: 'clair', poil: 'blanc', coiffure: 'boucles', tenue: 'pullv', teinte: '#4f7f9a', femme: true, objet: 'cristal', regard: 'defi' },
+    mcclintock: { peau: 'clair', poil: 'brun', coiffure: 'garconne', accessoire: 'lunettes', tenue: 'chemisier', teinte: '#8a7a4a', femme: true, objet: 'mais', regard: 'defi' },
+    payne: { peau: 'clair', poil: 'chatain', coiffure: 'crans', tenue: 'pull', teinte: '#2f3f6a', accessoire: 'perles', femme: true, objet: 'spectre', regard: 'defi' },
+    boyle: { peau: 'clair', poil: 'cendre', coiffure: 'grandeperruque', tenue: 'rabat', teinte: '#6a4a2a', objet: 'clocheverre', regard: 'defi' },
+    maathai: { peau: 'ebene', poil: 'noir', coiffure: 'aucune', chapeau: 'gele', accessoire: 'creoles', tenue: 'kitenge', teinte: '#2f7a4a', sourire: 'grand', femme: true, objet: 'pousse', regard: 'defi' }
   };
 
   /* Le gardien du refuge (personnage imaginaire) */
@@ -133,6 +181,9 @@
     if (p.femme) {
       s += '<path d="M38.300 47.600l-1.500-1.300M61.700 47.600l1.500-1.300" stroke="' + ENCRE + '" stroke-width="1.100" stroke-linecap="round"/>';
     }
+    if (p.khol) {   // le trait de khôl des Égyptiens
+      s += '<path d="M39.200 51.300l-3.400 1.100M60.800 51.300l3.400 1.100" stroke="' + ENCRE + '" stroke-width="1.200" stroke-linecap="round"/>';
+    }
     // sourcils (regard : 'defi' pour les rivaux, 'ronchon' pour Legendre)
     var arc = 'M37.300 44.300q4.200-2.500 8.200-.5M54.500 43.800q4-2 8.200.5';
     if (p.regard === 'defi') arc = 'M37.200 43.200q4.500-1.400 8.400 1.700M62.800 43.200q-4.500-1.400-8.400 1.700';
@@ -144,11 +195,13 @@
   }
   function bouche(p) {
     var trait = p.femme ? '#b5475a' : '#7d3b33';
+    if (!p.femme && (p.peau === 'fonce' || p.peau === 'ebene')) trait = '#552320';
+    if (p.sourire === 'grand') return '<path d="M43.800 60.200q6.200 2.200 12.400 0c-.500 4.200-3 6.800-6.200 6.800s-5.700-2.600-6.200-6.800Z" fill="#fff" stroke="' + trait + '" stroke-width="1.500" stroke-linejoin="round"/>';
     if (p.regard === 'ronchon') return '<path d="M45.300 63.400q4.700-3.600 9.400 0" fill="none" stroke="' + trait + '" stroke-width="1.700" stroke-linecap="round"/>';
     if (p.regard === 'defi') return '<path d="M45.300 61.500q5.300 3.300 9.400-1.100" fill="none" stroke="' + trait + '" stroke-width="' + (p.femme ? 1.9 : 1.7) + '" stroke-linecap="round"/>';
     if (p.barbe === 'grossemoustache') return '<path d="M46 63.600q4 2.600 8 0" fill="none" stroke="' + trait + '" stroke-width="1.700" stroke-linecap="round"/>';
     if (p.femme) return '<path d="M45.600 61.200q4.400 3.800 8.800 0" fill="none" stroke="#b5475a" stroke-width="1.900" stroke-linecap="round"/>';
-    return '<path d="M45.300 61.200q4.700 3.900 9.400 0" fill="none" stroke="#7d3b33" stroke-width="1.700" stroke-linecap="round"/>';
+    return '<path d="M45.300 61.200q4.700 3.900 9.400 0" fill="none" stroke="' + trait + '" stroke-width="1.700" stroke-linecap="round"/>';
   }
 
   /* ── Barbes ── */
@@ -332,6 +385,49 @@
           (p.epingle ? '<path d="M39.500 12.500h21" stroke="#e8c15a" stroke-width="1.700" stroke-linecap="round"/><circle cx="39.500" cy="12.500" r="1.500" fill="#e8c15a"/>' : '') +
           '<path d="M46.500 10q3.500-2.500 7 0M38 26q6-3.500 12-3.500" fill="none" stroke="' + l + '" stroke-width="1.200" stroke-linecap="round" opacity=".5"/>';
         break;
+
+      /* ── troisième promotion ── */
+      case 'meche':        // la mèche romantique d'Abel
+        dev = '<path d="M27.200 49C24 28 36.500 17.500 50.500 17.500 64.500 17.500 75.500 28 72.800 49c-1-7-3.300-11.800-7-15.200-1.500 2.400-4.200 3.900-7.800 4.300 1.300-1.900 1.700-3.700 1.300-5.500-6 4.300-15.500 5.200-24.500 1.800-3.800 3.300-6.300 8.300-7.600 14.600Z" fill="' + c + '"/>' +
+          '<path d="M36 26.500q10 4.500 23-.500M62 24q4 3 5.500 7" fill="none" stroke="' + l + '" stroke-width="1.300" stroke-linecap="round" opacity=".5"/>';
+        break;
+      case 'rouleaux':     // deux rouleaux au-dessus du front, à la mode des années 1940
+        dos = '<ellipse cx="50" cy="62.500" rx="25" ry="9" fill="' + o + '"/>';
+        dev = '<path d="M27.800 48.500C25.500 29 37 19.500 50 19.500s24.500 9.500 22.200 29C70 40 64.500 34 58 31.500c-5 .800-11 .800-16 0C35.500 34 30 40 27.800 48.500Z" fill="' + c + '"/>' +
+          '<circle cx="40.300" cy="25" r="8.300" fill="' + c + '"/><circle cx="59.700" cy="25" r="8.300" fill="' + c + '"/>' +
+          '<path d="M35.300 21.500q4.500-4.500 10-2M64.700 21.500q-4.500-4.500-10-2M37.500 27q3-3.500 6.500-2M62.500 27q-3-3.500-6.500-2" fill="none" stroke="' + l + '" stroke-width="1.300" stroke-linecap="round" opacity=".45"/>';
+        break;
+      case 'anglaises':    // chignon haut et grappes de boucles, vers 1830
+        dos = '<circle cx="50" cy="14.500" r="8.800" fill="' + o + '"/><path d="M26.500 50C23.500 28 37 17.500 50 17.500S76.500 28 73.500 50l-2 6h-43Z" fill="' + o + '"/>';
+        dev = raieMilieu + '<ellipse cx="50" cy="14" rx="7.600" ry="6.800" fill="' + c + '"/>' +
+          '<path d="M44.500 13q5.500-4 11 0M45.500 16.500q4.500-2.500 9 0" fill="none" stroke="' + l + '" stroke-width="1.200" stroke-linecap="round" opacity=".6"/>' +
+          boules([[25.300, 45.500], [24.300, 52.500], [24.800, 59.500], [26.300, 66], [74.700, 45.500], [75.700, 52.500], [75.200, 59.500], [73.700, 66]], 4.700, c) +
+          '<path d="M21.500 47.500q3.800 1.800 7.600 0M20.500 54.500q3.800 1.800 7.600 0M21 61.500q3.800 1.800 7.600 0M70.900 47.500q3.800 1.800 7.600 0M71.900 54.500q3.800 1.800 7.600 0M71.400 61.500q3.800 1.800 7.600 0" fill="none" stroke="' + o + '" stroke-width="1.100" stroke-linecap="round" opacity=".75"/>';
+        break;
+      case 'crans':        // le carré ondulé des années 1920-1930
+        dos = '<path d="M25 48C22 27 36.500 17 50 17s28 10 25 31c1.200 5.500.800 10-1 13.500-2.500 2.300-5.500 2.300-8 .500H34c-2.500 1.800-5.500 1.800-8-.500-1.800-3.500-2.200-8-1-13.500Z" fill="' + o + '"/>';
+        dev = '<path d="M27.300 49C24.500 28.500 37 18 51 18c13.500 0 24.300 10.500 21.700 31-1-7.500-3.700-12.500-7.700-16-9 5.500-19.500 5.500-28.500 1-4.500 3.500-7.500 8.500-9.200 15Z" fill="' + c + '"/>' +
+          '<path d="M26.800 48q-3.300 3.700-.500 7.300t-.200 7.200M73.200 48q3.300 3.700.500 7.300t.200 7.200" fill="none" stroke="' + c + '" stroke-width="5.200" stroke-linecap="round"/>' +
+          '<path d="M34.500 25.500q4.500 3.500 9 .500t9 1 8.500-1.500M33 30.500q4 2.500 8 0" fill="none" stroke="' + l + '" stroke-width="1.300" stroke-linecap="round" opacity=".55"/>';
+        break;
+      case 'egyptien':     // la perruque courte des scribes
+        dos = '<path d="M24.500 47C22 26 36 16.500 50 16.500S78 26 75.500 47c.800 7 .800 13.500 0 19.500l-8 1.500h-35l-8-1.500c-.800-6-.800-12.500 0-19.500Z" fill="' + o + '"/>';
+        dev = '<path d="M26.500 47C24 27 36.500 17 50 17s26 10 23.500 30l-2.500-10.500c-6.500-2-13.500-3-21-3s-14.500 1-21 3Z" fill="' + c + '"/>' +
+          '<path d="M26.600 44c-2.300 7.500-2.700 15.500-1.100 23l6.300 1.200c-1.500-8.500-1.800-18-.800-28ZM73.400 44c2.300 7.500 2.700 15.500 1.100 23l-6.300 1.200c1.500-8.500 1.800-18 .800-28Z" fill="' + c + '"/>' +
+          '<path d="M25.300 50.500h5.300M24.900 55.500h5.800M25 60.500h6M25.400 65.500h6M74.700 50.500h-5.300M75.100 55.500h-5.800M75 60.500h-6M74.600 65.500h-6" stroke="' + l + '" stroke-width="1" stroke-linecap="round" opacity=".45"/>' +
+          '<path d="M33.500 24.500v8M39 21.300v10.500M44.500 19.500v11.500M50 19v11.500M55.500 19.500v11.500M61 21.300v10.500M66.500 24.500v8" stroke="' + l + '" stroke-width="1" stroke-linecap="round" opacity=".35"/>';
+        break;
+      case 'court':        // cheveux très courts
+        dev = '<path d="M28.300 47C26 28.500 37.500 19.500 50 19.500S74 28.500 71.700 47c-1-5.500-2.500-9.500-4.700-12.300-1.500-1.900-3.500-2.900-6-3.300-7-1.200-15-1.200-22 0-2.500.400-4.500 1.400-6 3.300-2.200 2.800-3.700 6.800-4.700 12.300Z" fill="' + c + '"/>' +
+          boules([[37.500, 26], [43.500, 23.300], [50, 22.400], [56.500, 23.300], [62.500, 26], [33, 31], [67, 31], [46.800, 27.300], [53.200, 27.300], [40.500, 29.500], [59.500, 29.500]], .9, clair(c, 0.13));
+        break;
+      case 'pompadour':    // cheveux relevés au-dessus du front, chignon sur la nuque
+        dos = '<ellipse cx="50" cy="63" rx="24" ry="9" fill="' + o + '"/>';
+        dev = '<path d="M27.800 48.500C25.500 28 37 17.500 50 17.500S74.500 28 72.200 48.500C70 40.500 65 35 58.500 32.500c-5.500 1.500-11.500 1.500-17 0C35 35 30 40.500 27.800 48.500Z" fill="' + c + '"/>' +
+          '<ellipse cx="50" cy="23.800" rx="15.500" ry="9" fill="' + c + '"/>' +
+          '<path d="M38.500 21q11.500-6.500 23 0" fill="none" stroke="' + l + '" stroke-width="1.300" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M37 29.500q13 4.500 26 0" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".6"/>';
+        break;
     }
     return { dos: dos, devant: dev };
   }
@@ -392,6 +488,80 @@
           '<path d="M30 25l5 5 5-5 5 5 5-5 5 5 5-5 5 5 5-5" fill="none" stroke="#f6efe2" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>' +
           '<path d="M25 44c-1.200-4.500-.300-8 1.500-10 7.200-3.300 15.200-5 23.500-5s16.300 1.700 23.500 5c1.800 2 2.700 5.500 1.500 10-7.800-3.500-16.200-5-25-5s-17.200 1.500-25 5Z" fill="' + l + '"/>' +
           '<path d="M31.500 33v8M38 31v8M44 30v8.500M50 29.500v8.500M56 30v8.500M62 31v8M68.500 33v8" stroke="' + c + '" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>';
+
+      /* ── troisième promotion ── */
+      case 'mitre':          // la mitre d'un évêque
+        return '<path d="M30.500 38C29 25.500 39.500 14 50 6c10.500 8 21 19.500 19.500 32-6-2.300-12.500-3.500-19.500-3.500S36.500 35.700 30.500 38Z" fill="' + c + '"/>' +
+          '<path d="M37 24q5-7 10-11.500" fill="none" stroke="#fff" stroke-width="1.400" stroke-linecap="round" opacity=".7"/>' +
+          '<path d="M50 8v26.500" stroke="#d9a441" stroke-width="3.800"/>' +
+          '<path d="M30.600 36.300c6-2.300 12.500-3.500 19.400-3.500s13.400 1.200 19.400 3.500" fill="none" stroke="#d9a441" stroke-width="3.800" stroke-linecap="round"/>' +
+          '<circle cx="50" cy="21.500" r="2.300" fill="#b8402f"/><circle cx="49.300" cy="20.800" r=".8" fill="#fff" opacity=".7"/>' +
+          boules([[39, 34], [61, 34]], 1.200, '#b8402f');
+      case 'bonnetlettre':   // haut bonnet de gaze noire des lettrés
+        return '<path d="M38 19.500C37 10.500 42.500 6 50 6s13 4.500 12 13.500c-3.800-1.700-7.800-2.500-12-2.500s-8.200.800-12 2.500Z" fill="' + clair(c, 0.13) + '"/>' +
+          '<path d="M44 9.500q6-2.500 12 0" fill="none" stroke="' + clair(c, 0.45) + '" stroke-width="1.100" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M29 37C27.500 23.500 37.500 15.500 50 15.500S72.500 23.500 71 37c-6.500-3-13.500-4.500-21-4.500S35.500 34 29 37Z" fill="' + c + '"/>' +
+          '<path d="M36 23.500q7-4.500 15-4.500" fill="none" stroke="' + clair(c, 0.3) + '" stroke-width="1.300" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M29.200 35.500c6.500-3 13.300-4.500 20.800-4.500s14.300 1.500 20.800 4.500" fill="none" stroke="' + clair(c, 0.2) + '" stroke-width="2" stroke-linecap="round"/>' +
+          '<rect x="47.300" y="24.300" width="5.400" height="4.600" rx="1.400" fill="#6fc7a0"/><rect x="48.400" y="25.200" width="1.600" height="1.300" rx=".5" fill="#fff" opacity=".6"/>';
+      case 'futou':          // la coiffe à longues ailes des fonctionnaires Song
+        return '<path d="M30 27.500H10.500M70 27.500h19.500" stroke="' + c + '" stroke-width="3.600" stroke-linecap="round"/>' +
+          '<path d="M12 26.800h15M73 26.800h15" stroke="' + clair(c, 0.3) + '" stroke-width=".9" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M37.500 21C37 12.500 42 8.500 50 8.500s13 4 12.500 12.500c-4-1.700-8-2.500-12.500-2.500s-8.500.800-12.500 2.500Z" fill="' + clair(c, 0.13) + '"/>' +
+          '<path d="M29 37C27.500 24.500 37.500 17.500 50 17.500S72.500 24.500 71 37c-6.500-3-13.500-4.500-21-4.500S35.500 34 29 37Z" fill="' + c + '"/>' +
+          '<path d="M36 24.500q7-4 15-4" fill="none" stroke="' + clair(c, 0.3) + '" stroke-width="1.300" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M29.200 35.500c6.500-3 13.300-4.500 20.800-4.500s14.300 1.500 20.800 4.500" fill="none" stroke="#b8402f" stroke-width="2" stroke-linecap="round"/>';
+      case 'bonnettudor':    // le bonnet à oreillettes des savants Tudor
+        return '<path d="M27.300 38.500c-3.800 4.500-5 10-3.600 15.500 1.200 3.300 5.200 4.200 7.300 1.500 1.300-5 1.500-10.500.800-16ZM72.700 38.500c3.800 4.500 5 10 3.600 15.500-1.200 3.300-5.200 4.200-7.300 1.500-1.300-5-1.500-10.500-.800-16Z" fill="' + clair(c, 0.1) + '"/>' +
+          '<path d="M26.500 41C23 23 34 12.500 50 12.500S77 23 73.500 41c-7-4-15-6-23.500-6s-16.500 2-23.500 6Z" fill="' + c + '"/>' +
+          '<path d="M34 22q8-5.500 19-5" fill="none" stroke="' + clair(c, 0.35) + '" stroke-width="1.500" stroke-linecap="round" opacity=".55"/>' +
+          '<path d="M23.800 33c7-5 16.500-7.500 26.200-7.500s19.200 2.500 26.200 7.500c1 2.300-.5 4.200-2.800 3.800C66.200 33.500 58.400 32 50 32s-16.200 1.500-23.400 4.800c-2.300.400-3.800-1.500-2.800-3.800Z" fill="' + clair(c, 0.14) + '"/>';
+      case 'melon':          // un chapeau melon
+        return '<path d="M30 34C28.500 18 38.500 9.500 50 9.500S71.500 18 70 34c-6-2-12.700-3-20-3s-14 1-20 3Z" fill="' + c + '"/>' +
+          '<path d="M35.500 20q6-6.500 15-7" fill="none" stroke="' + clair(c, 0.4) + '" stroke-width="1.600" stroke-linecap="round" opacity=".55"/>' +
+          '<path d="M30 33.500c6-2 12.800-3 20-3s14 1 20 3l.300-4.700c-6.300-1.800-13-2.700-20.300-2.700s-14 .9-20.300 2.700Z" fill="#c9486a"/>' +
+          '<path d="M19.800 38.300c1.400-3 3.800-4.500 6.400-4.200 7-2.300 15-3.500 23.800-3.500s16.800 1.200 23.800 3.500c2.600-.300 5 1.200 6.400 4.200.8 2.300-.8 4-3 3.500C68.800 38.500 59.800 37 50 37s-18.800 1.500-27.200 4.800c-2.200.500-3.800-1.200-3-3.500Z" fill="' + clair(c, 0.13) + '"/>';
+      case 'fichu':          // bonnet de dentelle noué sous le menton
+        return '<path d="M31 33.500C34 23 41.500 17.500 50 17.500s16 5.500 19 16c-5.500-4.300-12-6.300-19-6.300s-13.500 2-19 6.300Z" fill="' + c + '"/>' +
+          boules([[33.200, 30.500], [36.800, 25], [42.300, 20.800], [50, 19], [57.700, 20.800], [63.200, 25], [66.800, 30.500]], 2.700, c) +
+          '<path d="M34 31.500c5-4.500 10.500-6.500 16-6.500s11 2 16 6.500" fill="none" stroke="#d9cfe6" stroke-width="1.200" stroke-linecap="round" stroke-dasharray=".1 2.700"/>' +
+          '<path d="M29.700 40C28.300 52.500 31.500 64.500 40.500 71.500c3 2.300 6.300 3.500 9.500 3.700M70.300 40c1.400 12.500-1.800 24.500-10.800 31.500-3 2.300-6.300 3.500-9.500 3.700" fill="none" stroke="' + c + '" stroke-width="2.300" stroke-linecap="round"/>' +
+          '<path d="M50 75.500c-2.600-3.500-7.500-4.300-8.800-2s1.800 5.800 8.800 2c7 3.800 10.100.300 8.800-2s-6.200-1.500-8.800 2Z" fill="' + c + '"/>' +
+          '<path d="M49 76.500 46.200 84M51 76.500l2.800 7.500" stroke="' + c + '" stroke-width="2.400" stroke-linecap="round"/>' +
+          '<circle cx="50" cy="75.500" r="1.700" fill="#d9cfe6"/>';
+      case 'capuchon':       // le capuchon relevé d'un moine
+        return '<path fill-rule="evenodd" d="M21.500 62C17 31 32.500 10.500 50 10.500S83 31 78.500 62c-.700 7-3 13-6.500 17.500l-12-5h-20l-12 5c-3.500-4.500-5.800-10.500-6.500-17.500ZM50 31.500c-11 0-19.500 7.500-19.500 19 0 9.500 3.500 18 9.500 24h20c6-6 9.500-14.500 9.500-24 0-11.500-8.500-19-19.500-19Z" fill="' + c + '"/>' +
+          '<path d="M50 31.500c-11 0-19.500 7.500-19.500 19 0 9.500 3.500 18 9.500 24M50 31.500c11 0 19.500 7.500 19.500 19 0 9.500-3.500 18-9.500 24" fill="none" stroke="' + o + '" stroke-width="1.500" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M30 24q8-9 20-9.500M25.500 40q-1.500 12 2 24M74.500 40q1.500 12-2 24" fill="none" stroke="' + l + '" stroke-width="1.400" stroke-linecap="round" opacity=".55"/>';
+      case 'turbancroise':   // un turban aux plis croisés sur le front
+        return '<path d="M25 42C21.500 21 36.500 9.500 50 9.500S78.500 21 75 42C67.500 36.500 59 34.500 50 34.500S32.500 36.500 25 42Z" fill="' + c + '"/>' +
+          '<path d="M50 20.500 40.500 35.300c3-.500 6.200-.800 9.500-.800s6.500.300 9.500.800Z" fill="' + l + '"/>' +
+          '<path d="M26.300 39C37 35 46 28 50 20.500 54 28 63 35 73.700 39M30.500 23.500C38 24 45 23 50 20.500 55 23 62 24 69.500 23.500M38 14q12-5 24 0M26.500 31.500c7 0 13.500-2.500 18.500-6M73.500 31.500c-7 0-13.500-2.500-18.500-6" fill="none" stroke="' + o + '" stroke-width="1.400" stroke-linecap="round" opacity=".7"/>';
+      case 'gele':           // un grand foulard de tête noué
+        return '<path d="M25.500 43C21 23 33.500 8.500 50 8.500S79 23 74.500 43C67.500 37.500 59 35 50 35s-17.500 2.500-24.500 8Z" fill="' + c + '"/>' +
+          '<path d="M57 13.500c4-6.500 13-8.500 19.500-5 .5 6.500-4 12.500-12 15.500Z" fill="' + l + '"/>' +
+          '<path d="M59.500 14.500q7-5 14.500-4M61.500 18q6-3.500 12.500-3.500" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".7"/>' +
+          '<path d="M27 37c8-7 19-10 33-9M30 26.500c9-6.500 20-9 32-7M39.500 13.500c5-2 10.500-2.500 16-1.500" fill="none" stroke="' + o + '" stroke-width="1.400" stroke-linecap="round" opacity=".7"/>' +
+          boules([[36, 32], [46.500, 23.500], [66.500, 29.500], [34.500, 21]], 2.300, '#ffd77a') + boules([[36, 32], [46.500, 23.500], [66.500, 29.500], [34.500, 21]], .9, '#3f8a5a') +
+          boules([[41.500, 28.500], [56, 30], [69.500, 36.500], [43, 17], [29.500, 31.500]], 1.100, '#3f8a5a');
+    }
+    return '';
+  }
+
+  /* Ce qui passe derrière la tête (voiles, pans, volumes) : seulement pour quelques couvre-chefs */
+  function chapeauDos(type, c) {
+    var o = fonce(c, 0.18);
+    switch (type) {
+      case 'bonnetlettre':
+        return '<path d="M30.500 36c-4.500 8.500-6.800 18.500-6.500 29M69.500 36c4.500 8.500 6.800 18.500 6.500 29" fill="none" stroke="#a8452f" stroke-width="2.600" stroke-linecap="round"/>' + boules([[24, 66.500], [76, 66.500]], 2.100, '#e8c15a');
+      case 'fichu':
+        return '<path d="M23.500 50C20.500 27 35.500 15 50 15s29.500 12 26.500 35c.800 9 .300 17-2 23.500-2 3-5.500 4.500-9.500 4.500H35c-4 0-7.500-1.500-9.500-4.500-2.300-6.500-2.800-14.500-2-23.500Z" fill="' + fonce(c, 0.1) + '"/>';
+      case 'capuchon':
+        return '<path d="M21.500 62C17 31 32.500 10.500 50 10.500S83 31 78.500 62c-.700 7-3 13-6.500 17.500H28c-3.500-4.500-5.800-10.500-6.500-17.500Z" fill="' + fonce(c, 0.42) + '"/>';
+      case 'turbancroise':
+        return '<path d="M31 35c-8 7-11.500 21-9.500 39 .900 3.500 5.700 3.500 6.400 0-1.200-14 .300-26 5.100-35Z" fill="' + fonce(c, 0.1) + '"/><path d="M25.500 50q-1.500 11-.500 22" fill="none" stroke="' + o + '" stroke-width="1.100" stroke-linecap="round" opacity=".6"/>';
+      case 'gele':
+        return '<path d="M22.500 41C17 20.500 30.500 5.500 50 5.500S83 20.500 77.500 41c-2 5.500-6 8.500-10 9.500h-35c-4-1-8-4-10-9.500Z" fill="' + o + '"/>';
     }
     return '';
   }
@@ -455,6 +625,10 @@
             ? '<path d="M50 82 43.500 78.800q-1 3.200 0 6.600ZM50 82l6.500-3.200q1 3.200 0 6.600Z" fill="' + p.noeud + '"/><circle cx="50" cy="82" r="1.900" fill="' + fonce(p.noeud, 0.25) + '"/>' + boules([[50, 89.500], [50, 95]], 1.100, '#cfc8b8')
             : '<path d="M48.300 80.500h3.400l1.300 3-1.300 2.500 1.800 9-3.500 3.500-3.500-3.500 1.800-9-1.300-2.500Z" fill="' + (p.cravate || '#3b5f8f') + '"/>') +
           '<path d="M42.500 76.200 37 79l6 6-3 2.500 10 13.500M57.500 76.200 63 79l-6 6 3 2.500-10 13.500" fill="none" stroke="' + o + '" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>';
+        if (p.fleur) {   // une fleur à la boutonnière
+          s += '<path d="M33.500 91.500q-2.500 2.500-2.500 6" fill="none" stroke="#6fa858" stroke-width="1.300" stroke-linecap="round"/>' +
+            boules([[33.500, 86.200], [36.200, 88.200], [35.200, 91.400], [31.800, 91.400], [30.800, 88.200]], 2, '#fbf6ea') + '<circle cx="33.500" cy="89.200" r="1.700" fill="#ffd77a"/>';
+        }
         break;
       case 'pull':
         s = base + '<path d="M40 77c3 6.500 17 6.500 20 0l-2.500-.8c-4.500 3.200-10.500 3.200-15 0Z" fill="' + peau + '"/>' +
@@ -522,12 +696,96 @@
           '<path d="M42.500 76.200 36.500 79l6 7.500-3 2L50 101M57.500 76.200 63.500 79l-6 7.500 3 2L50 101" fill="none" stroke="#c9c2b2" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path d="M24 86q-3.500 7-4 15" fill="none" stroke="#c9c2b2" stroke-width="1.200" stroke-linecap="round"/>' +
           '<path d="M25.500 92.500h9v8.500h-9Z" fill="none" stroke="#c9c2b2" stroke-width="1.200" stroke-linejoin="round"/><path d="M28.500 89.500v5.500" stroke="#c9486a" stroke-width="1.700" stroke-linecap="round"/><path d="M31.500 90v5" stroke="#3d6fb0" stroke-width="1.700" stroke-linecap="round"/>';
+        if (p.qipao) {   // le col montant d'une qipao sous la blouse
+          s += '<path d="M41 71.300c5.500 3.300 12.500 3.300 18 0l1 6.800c-2 2.700-6 4.200-10 4.200s-8-1.500-10-4.200Z" fill="' + c + '"/>' +
+            '<path d="M41 71.300c5.500 3.300 12.500 3.300 18 0" fill="none" stroke="' + clair(c, 0.45) + '" stroke-width="1.300" stroke-linecap="round"/>' +
+            '<path d="M50 74v8.300" stroke="' + fonce(c, 0.35) + '" stroke-width="1.100"/>' +
+            '<path d="M47.300 78.800h5.400" stroke="#e8c15a" stroke-width="1.500" stroke-linecap="round"/><circle cx="50" cy="78.800" r="1.300" fill="#e8c15a"/>';
+        }
         break;
       case 'pullmontagne':
         s = base + '<path d="M17 93.500l5-4 5 4 5-4 5 4 5-4 4 3.200 4 -3.200 4 3.200 4-3.200 5 4 5-4 5 4 5-4 5 4" fill="none" stroke="#f6efe2" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>' +
           boules([[22, 97.500], [32, 97.500], [42, 97.500], [58, 97.500], [68, 97.500], [78, 97.500]], 1.100, '#f6efe2') +
           '<path d="M39.500 73c4 4 17 4 21 0l1 7c-5 4.500-18 4.500-23 0Z" fill="' + l + '"/>' +
           '<path d="M42.500 75.500v6.500M46.200 76.500v6.800M50 76.800v7M53.800 76.500v6.800M57.500 75.500v6.500" stroke="' + c + '" stroke-width="1" stroke-linecap="round" opacity=".7"/>';
+        break;
+
+      /* ── troisième promotion ── */
+      case 'pullv':        // pull à col en V sur une chemise (liseré : le pull de cricket)
+        s = base + '<path d="M38.500 77.500 50 92.500 61.500 77.500 57.500 76.200c-4.500 3.200-10.500 3.200-15 0Z" fill="' + blanc + '"/>' +
+          (p.cravate
+            ? '<path d="M48.300 80.500h3.400l1.300 3-1.300 2.500 1 3.500L50 92l-2.700-2.500 1-3.500-1.300-2.500Z" fill="' + p.cravate + '"/>'
+            : '<path d="M44.300 77.200 50 84.500l5.700-7.300c-3.700 1.800-7.700 1.800-11.400 0Z" fill="' + peau + '"/>') +
+          '<path d="M42.500 76.200 39.300 78.500 45.300 85 50 80.300ZM57.500 76.200 60.700 78.500 54.700 85 50 80.300Z" fill="' + blanc + '" stroke="#cfc8b8" stroke-width=".9" stroke-linejoin="round"/>' +
+          '<path d="M38 77.800 50 93.500 62 77.800" fill="none" stroke="' + (p.lisere ? '#2f4f8a' : l) + '" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>' +
+          (p.lisere ? '<path d="M35.200 79.300 50 98.500 64.800 79.300" fill="none" stroke="#b8402f" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/>' : '') +
+          '<path d="M24 88q-2.500 6-3 13M76 88q2.500 6 3 13" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".4"/>';
+        break;
+      case 'officier':     // habit à col montant galonné
+        s = base + '<path d="M40.300 71c5.700 3.500 13.700 3.500 19.400 0l1.300 8c-6.500 3.800-15.500 3.800-22 0Z" fill="' + o + '"/>' +
+          '<path d="M46.800 73.600 50 83l3.200-9.400c-2.100.5-4.300.5-6.400 0Z" fill="' + blanc + '"/>' +
+          '<path d="M40.300 71c5.700 3.500 13.700 3.500 19.400 0M39 79c6.500 3.800 15.500 3.800 22 0" fill="none" stroke="#e8c15a" stroke-width="1.500" stroke-linecap="round"/>' +
+          '<path d="M42.300 75.700l2.300 1M57.700 75.700l-2.300 1" stroke="#e8c15a" stroke-width="1.300" stroke-linecap="round"/>' +
+          '<path d="M50 83v18" stroke="' + o + '" stroke-width="1.300" opacity=".8"/>' + boules([[50, 87.500], [50, 93], [50, 98.500]], 1.500, '#e8c15a') +
+          '<path d="M25 86q-3 7-3.500 15M75 86q3 7 3.500 15" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".6"/>' +
+          (p.etoile ? '<path d="M33.500 86.500l1.400 3.100 3.100 1.400-3.100 1.400-1.400 3.100-1.400-3.100-3.100-1.400 3.100-1.400Z" fill="#e9edf5"/><path d="M30.300 87.800l6.400 6.400M36.700 87.800l-6.400 6.400" stroke="#e9edf5" stroke-width="1.300" stroke-linecap="round"/><circle cx="33.500" cy="91" r="1.700" fill="#b8322e"/>' : '');
+        break;
+      case 'chemisier':    // veste et col de chemisier
+        s = base + '<path d="M42.500 76.200 50 88l7.500-11.800c-4.500 3.200-10.500 3.200-15 0Z" fill="' + peau + '"/>' +
+          '<path d="M42.500 76.200 35.800 78.600 40.800 88.500 50 88ZM57.500 76.200 64.200 78.600 59.200 88.500 50 88Z" fill="' + blanc + '" stroke="#cfc8b8" stroke-width=".9" stroke-linejoin="round"/>' +
+          '<path d="M50 88v13" stroke="' + o + '" stroke-width="1.300" opacity=".7"/>' +
+          (p.broche
+            ? '<circle cx="50" cy="89" r="2.700" fill="#e8c15a"/><circle cx="50" cy="89" r="1.200" fill="#9cc3e6"/>' + boules([[50, 96]], 1.200, l)
+            : boules([[50, 92], [50, 97]], 1.200, l)) +
+          '<path d="M25 86q-3 7-3.500 15M75 86q3 7 3.500 15" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".5"/>';
+        break;
+      case 'colmao':       // veste boutonnée à col droit
+        s = base + '<path d="M40.500 71.500c5.500 3.400 13.500 3.400 19 0l1 7c-6 3.600-15 3.600-21 0Z" fill="' + clair(c, 0.16) + '" stroke="' + o + '" stroke-width=".8" stroke-linejoin="round"/>' +
+          '<path d="M48.200 73.700 50 79.500l1.800-5.800c-1.200.2-2.400.2-3.600 0Z" fill="' + peau + '"/>' +
+          '<path d="M50 80v21" stroke="' + o + '" stroke-width="1.300" opacity=".8"/>' + boules([[50, 85], [50, 91], [50, 97]], 1.400, fonce(c, 0.4)) +
+          (p.poches ? '<path d="M26.500 88.500h11v3l-5.500 2.300-5.500-2.300Z" fill="' + o + '"/><circle cx="32" cy="91" r="1" fill="' + fonce(c, 0.5) + '"/>' : '') +
+          '<path d="M23 87q-2.500 6.500-3 14M77 87q2.500 6.500 3 14" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".5"/>';
+        break;
+      case 'chape':        // la chape d'un évêque, fermée par un fermail
+        s = base + '<path d="M42.500 76.200 46 101h8l3.500-24.800c-4.500 3.200-10.500 3.200-15 0Z" fill="' + blanc + '"/>' +
+          '<path d="M42.500 76.200 36.500 78 40.500 101h6ZM57.500 76.200 63.500 78 59.500 101h-6Z" fill="#d9a441"/>' +
+          boules([[40.500, 84], [42, 91.500], [43.300, 98.500], [59.500, 84], [58, 91.500], [56.700, 98.500]], 1.100, '#b8402f') +
+          '<path d="M43 85.500h14" stroke="#a8781e" stroke-width="2.600" stroke-linecap="round"/><circle cx="50" cy="85.500" r="3.200" fill="#e8c15a"/><circle cx="50" cy="85.500" r="1.400" fill="#58d6bd"/>' +
+          '<path d="M27 84q-4 8-4.500 17M73 84q4 8 4.500 17" fill="none" stroke="' + o + '" stroke-width="1.300" stroke-linecap="round" opacity=".5"/>';
+        break;
+      case 'ousekh':       // lin blanc et large collier égyptien
+        s = base + '<path d="M38.500 77.200C42 86 58 86 61.500 77.200l-4-1c-4.500 3.200-10.500 3.200-15 0Z" fill="' + peau + '"/>' +
+          '<path d="M30.300 79.500C36 96.500 64 96.500 69.700 79.500" fill="none" stroke="#c2553a" stroke-width="3.400"/>' +
+          '<path d="M33.600 78.600C38.500 92.300 61.500 92.300 66.400 78.600" fill="none" stroke="#2f9fb5" stroke-width="3.400"/>' +
+          '<path d="M36.800 77.800C41 88.200 59 88.200 63.200 77.800" fill="none" stroke="#e8c15a" stroke-width="3.200"/>' +
+          '<path d="M28.400 80.300C34.500 99.300 65.500 99.300 71.600 80.300" fill="none" stroke="#e8c15a" stroke-width="1.500" stroke-linecap="round"/>' +
+          '<path d="M33.600 78.600C38.500 92.300 61.500 92.300 66.400 78.600" fill="none" stroke="#d6f6ff" stroke-width="1" stroke-linecap="round" stroke-dasharray=".1 3.200" opacity=".8"/>' +
+          '<path d="M22 88q-2.500 6-3 13M78 88q2.500 6 3 13" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".5"/>';
+        break;
+      case 'sari': {       // corsage et pan de sari drapé sur l'épaule
+        var corsage = p.col || o;
+        s = '<path d="' + BUSTE + '" fill="' + corsage + '"/>' +
+          '<path d="M37.500 77.800C41 88 59 88 62.500 77.800l-5-1.600c-4.500 3.200-10.500 3.200-15 0Z" fill="' + peau + '"/>' +
+          '<path d="M37.500 77.800C41 88 59 88 62.500 77.800" fill="none" stroke="' + clair(corsage, 0.3) + '" stroke-width="1.400" stroke-linecap="round"/>' +
+          '<path d="M41.500 80.800q8.500 6 17 0" fill="none" stroke="#e8c15a" stroke-width="1.200" stroke-linecap="round"/><circle cx="50" cy="84" r="1.300" fill="#e8c15a"/>' +
+          '<path d="M61.500 77.200C75 79.500 86.500 86 89 101H20c9-10.500 23.500-19 41.500-23.800Z" fill="' + c + '"/>' +
+          '<path d="M20 101c9-10.500 23.500-19 41.500-23.800" fill="none" stroke="#e8c15a" stroke-width="2.600" stroke-linecap="round"/>' +
+          '<path d="M33 101c8-8 19-14.500 32-19M47 101c6.500-6 14.500-11 24-14.500" fill="none" stroke="' + o + '" stroke-width="1.200" stroke-linecap="round" opacity=".5"/>';
+        break;
+      }
+      case 'caftan':       // manteau ouvert sur une chemise claire
+        s = base + '<path d="M42.500 76.200 46 101h8l3.500-24.800c-4.500 3.200-10.500 3.200-15 0Z" fill="' + (p.col || '#efe4cc') + '"/>' +
+          '<path d="M44 78.300c4 2 8 2 12 0" fill="none" stroke="#c9b98f" stroke-width="1.100" stroke-linecap="round"/>' +
+          '<path d="M42.500 76.200 37 77.800 41 101h5ZM57.500 76.200 63 77.800 59 101h-5Z" fill="' + o + '"/>' +
+          boules([[40.700, 82.500], [41.900, 89], [43, 95.500], [59.300, 82.500], [58.100, 89], [57, 95.500]], 1, '#e8c15a') +
+          '<path d="M27 84q-4 8-4.500 17M73 84q4 8 4.500 17" fill="none" stroke="' + o + '" stroke-width="1.300" stroke-linecap="round" opacity=".5"/>';
+        break;
+      case 'kitenge':      // robe de tissu imprimé à large encolure
+        s = base + '<path d="M38 77.600C41.500 87.300 58.500 87.300 62 77.600l-4.500-1.400c-4.500 3.200-10.500 3.200-15 0Z" fill="' + peau + '"/>' +
+          '<path d="M37.300 77.900C41 88.700 59 88.700 62.700 77.900" fill="none" stroke="#ffd77a" stroke-width="3.200" stroke-linecap="round"/>' +
+          '<path d="M37.300 77.900C41 88.700 59 88.700 62.700 77.900" fill="none" stroke="#e2742f" stroke-width="1.300" stroke-linecap="round" stroke-dasharray=".1 3"/>' +
+          boules([[25, 91.500], [39.500, 96], [61, 96.500]], 3.700, '#ffd77a') + boules([[25, 91.500], [39.500, 96], [61, 96.500]], 1.700, '#e2742f') +
+          '<path d="M30.500 83.500l2 2.500-2 2.500-2-2.500ZM50 91.500l2 2.500-2 2.500-2-2.500ZM16.500 96l2 2.500-2 2.500-2-2.500ZM69.500 84l2 2.500-2 2.500-2-2.500Z" fill="' + l + '"/>';
         break;
     }
     return { dos: dos, devant: s };
@@ -581,6 +839,27 @@
         return boules([[42.500, 77.500], [45, 80], [48.300, 81.300], [51.700, 81.300], [55, 80], [57.500, 77.500]], 1.350, '#fbf6ea');
       case 'medaille':
         return '<path d="M62 84l3 7M68 84l-3 7" stroke="#b8322e" stroke-width="2" stroke-linecap="round"/><circle cx="65" cy="93" r="3" fill="#e8c15a"/><circle cx="65" cy="93" r="1.200" fill="#a8781e"/>';
+
+      /* ── troisième promotion ── */
+      case 'lunettesor':       // fines lunettes ovales à monture dorée
+        return '<ellipse cx="41.500" cy="50.300" rx="5.900" ry="5.100" fill="#fff" fill-opacity=".16" stroke="#c9a23a" stroke-width="1.300"/><ellipse cx="58.500" cy="50.300" rx="5.900" ry="5.100" fill="#fff" fill-opacity=".16" stroke="#c9a23a" stroke-width="1.300"/>' +
+          '<path d="M47.400 49.500q2.600-1.700 5.200 0M35.600 49.500 30 48M64.400 49.500 70 48" fill="none" stroke="#c9a23a" stroke-width="1.300" stroke-linecap="round"/>';
+      case 'grandeslunettes':  // les grandes montures des années 1970
+        return '<circle cx="40.900" cy="51" r="7.500" fill="#fff" fill-opacity=".16" stroke="#8a5a3c" stroke-width="1.600"/><circle cx="59.100" cy="51" r="7.500" fill="#fff" fill-opacity=".16" stroke="#8a5a3c" stroke-width="1.600"/>' +
+          '<path d="M48.300 49.300q1.700-1.100 3.400 0M33.500 49.800 30 48.300M66.500 49.800 70 48.300" fill="none" stroke="#8a5a3c" stroke-width="1.600" stroke-linecap="round"/>';
+      case 'loup':             // un loup de papier, pour rester incognito
+        return '<path d="M31.200 47.300 28.300 45.800M68.800 47.300 71.700 45.800" stroke="' + ENCRE + '" stroke-width=".9" stroke-linecap="round" opacity=".7"/>' +
+          '<path fill-rule="evenodd" d="M31 45.300c0-2.200 2.200-3.600 4.800-3.600h28.400c2.600 0 4.800 1.400 4.800 3.600 0 6.500-3.700 11.400-9.900 11.400-3.700 0-6.800-2-9.100-5.200-2.300 3.200-5.400 5.200-9.100 5.200-6.200 0-9.900-4.900-9.900-11.400ZM37.100 50.300a4.400 4 0 1 0 8.800 0a4.400 4 0 1 0-8.800 0ZM54.100 50.300a4.400 4 0 1 0 8.800 0a4.400 4 0 1 0-8.800 0Z" fill="#fbf6ea" stroke="#cfc8b8" stroke-width=".8" stroke-linejoin="round"/>' +
+          '<path d="M46.500 43.800q3.500 1.300 7 0" fill="none" stroke="#cfc8b8" stroke-width="1" stroke-linecap="round"/>';
+      case 'epingles':         // épingles et fleurs dans le chignon
+        return '<path d="M37.500 12.500h25" stroke="#e8c15a" stroke-width="1.600" stroke-linecap="round"/><path d="M62 12.500v5.500" stroke="#e8c15a" stroke-width="1.100" stroke-linecap="round"/><circle cx="62" cy="19.500" r="1.700" fill="#58d6bd"/>' +
+          boules([[37.500, 10], [39.900, 11.700], [39, 14.500], [36, 14.500], [35.100, 11.700]], 1.800, '#ff9fb0') + '<circle cx="37.500" cy="12.500" r="1.400" fill="#ffd77a"/>' +
+          boules([[32.500, 26.500], [34.400, 27.900], [33.700, 30.100], [31.300, 30.100], [30.600, 27.900]], 1.400, '#fbf6ea') + '<circle cx="32.500" cy="28.500" r="1.100" fill="#ff9fb0"/>';
+      case 'bindi':            // bindi et boucles d'oreilles
+        return '<circle cx="50" cy="39.800" r="1.800" fill="#d8402f"/>' +
+          '<circle cx="27.700" cy="56.300" r="1.500" fill="#e8c15a"/><path d="M26 58.300h3.400l.9 3.200h-5.200Z" fill="#e8c15a"/><circle cx="72.300" cy="56.300" r="1.500" fill="#e8c15a"/><path d="M70.600 58.300h3.400l.9 3.200h-5.200Z" fill="#e8c15a"/>';
+      case 'creoles':          // grandes boucles d'oreilles
+        return '<circle cx="27.500" cy="58.300" r="3.100" fill="none" stroke="#e8c15a" stroke-width="1.500"/><circle cx="72.500" cy="58.300" r="3.100" fill="none" stroke="#e8c15a" stroke-width="1.500"/>';
     }
     return '';
   }
@@ -744,22 +1023,264 @@
           '<path d="M-3.300 -1h6.600v4.500a3.300 3.300 0 0 1-6.600 0Z" fill="#8cf07a"/>' +
           '<path d="M-8 -5.500l1.500 1.500M8 -5.500 6.500 -4M-8.500 4l2-.800M8.500 4l-2-.800" stroke="#c9ffbf" stroke-width="1" stroke-linecap="round"/>';
         break;
+
+      /* ── troisième promotion : les compagnons ── */
+      case 'lotus':        // le lotus des problèmes de Bhaskara
+        s = '<path d="M-9.500 5.500q9.500 5.500 19 0" fill="none" stroke="#6fa858" stroke-width="2.400" stroke-linecap="round"/>' +
+          '<path d="M0 6.500C-9 5.500-11.500 -.500-10.500 -5c4.500.500 8.500 4.500 10.500 11.500ZM0 6.500C9 5.500 11.500 -.500 10.500 -5c-4.500.500-8.500 4.500-10.500 11.500Z" fill="#e2789c"/>' +
+          '<path d="M0 6.500C-6.500 3.500-7.500 -4-5.500 -8.500c4 2.500 6.300 8 5.500 15ZM0 6.500C6.500 3.500 7.500 -4 5.500 -8.500c-4 2.500-6.300 8-5.500 15Z" fill="#f29bb8"/>' +
+          '<path d="M0 6.500C-3.800 2.500-3.800 -5 0 -10.500 3.800 -5 3.800 2.500 0 6.500Z" fill="#fbd0dc"/>';
+        break;
+      case 'goutte':       // l'eau cachée que cherchait Al-Karaji
+        s = '<path d="M0 -10.500C3.800 -5 7 -1.500 7 2.500a7 7 0 0 1-14 0C-7 -1.500-3.800 -5 0 -10.500Z" fill="#58b6e6"/>' +
+          '<path d="M0 -10.500C3.800 -5 7 -1.500 7 2.500a7 7 0 0 1-7 7Z" fill="#3f96c9" opacity=".5"/>' +
+          '<path d="M-4 2.500q.300 3.300 3.300 4.300" fill="none" stroke="#fff" stroke-width="1.300" stroke-linecap="round" opacity=".85"/>';
+        break;
+      case 'tiroirs':      // le principe des tiroirs de Dirichlet
+        s = '<path d="M-7 8v2.200M7 8v2.200" stroke="#6a4420" stroke-width="2" stroke-linecap="round"/><rect x="-9" y="-9" width="18" height="17.500" rx="1.800" fill="#8a5a2c"/>' +
+          [[-7.500, -7.500], [.500, -7.500], [-7.500, .200], [.500, .200]].map(function (q) {
+            return '<rect x="' + q[0] + '" y="' + q[1] + '" width="7" height="6.500" rx="1" fill="#c9965a"/><circle cx="' + (q[0] + 3.5) + '" cy="' + (q[1] + 3.3) + '" r="1.100" fill="' + or + '"/>';
+          }).join('');
+        break;
+      case 'papyrus':      // le papyrus du scribe Ahmès et son calame
+        s = '<g transform="rotate(-10)"><rect x="-7.500" y="-6.500" width="15" height="13" fill="#ecd9a4"/>' +
+          '<path d="M-5 -3.500h4M1 -3.500h4M-5 -.500h2.500M-.500 -.500h5.500M-5 2.500h5.500M2.500 2.500h2.500" stroke="#8a6a3c" stroke-width="1" stroke-linecap="round"/>' +
+          '<rect x="-10" y="-7.500" width="3.800" height="15" rx="1.900" fill="#d2b877"/><rect x="6.200" y="-7.500" width="3.800" height="15" rx="1.900" fill="#d2b877"/>' +
+          '<path d="M-8.100 -5.500v11M8.100 -5.500v11" stroke="#b39552" stroke-width=".9" stroke-linecap="round"/></g>' +
+          '<path d="M9.500 -10.500 1.800 6" stroke="#6a4128" stroke-width="1.700" stroke-linecap="round"/><path d="M2.500 4.500 1.800 6" stroke="#2b2233" stroke-width="1.700" stroke-linecap="round"/>';
+        break;
+      case 'plusmoins':    // les signes + et − que Stifel a répandus
+        s = disque + '<path d="M-7 -2.500h6.500M-3.750 -5.750v6.500M1.500 4.500h6" fill="none" stroke="' + or + '" stroke-width="2.100" stroke-linecap="round"/>';
+        break;
+      case 'graphique':    // le premier graphique, dessiné par Oresme
+        s = disque + '<path d="M-6.500 5.500V1.500L6.500 -5.500V5.500Z" fill="' + or + '" opacity=".9"/>' +
+          '<path d="M-3.250 5.500V-.250M0 5.500V-2M3.250 5.500V-3.750" stroke="#1d1838" stroke-width=".8" opacity=".7"/>' +
+          '<path d="M-6.500 -7v12.500h13.500" fill="none" stroke="#fff" stroke-width="1.100" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>';
+        break;
+      case 'spheres':      // les sphères emboîtées d'Eudoxe
+        s = disque + '<g fill="none" stroke="#9cc3e6" stroke-width=".9" opacity=".85"><circle r="3.400"/><circle r="5.800"/><circle r="8.200"/></g>' +
+          '<circle r="1.900" fill="#58d6bd"/><circle cx="2.400" cy="-2.400" r="1.100" fill="#fff6d6"/><circle cx="-5" cy="2.900" r="1.300" fill="' + or + '"/><circle cx="1.400" cy="8.100" r="1.100" fill="#ff9fb0"/>';
+        break;
+      case 'lunesoleil':   // le calendrier de Zu Chongzhi
+        s = disque + '<path d="M-3.500 -8.800v1.600M-3.500 1.200v1.600M-9.300 -3h1.600M.700 -3h1.600M-7.600 -7.100l1.100 1.100M.600 1.100-.500 0M-7.600 1.100l1.100-1.100M.600 -7.100-.500 -6" stroke="' + or + '" stroke-width="1" stroke-linecap="round"/>' +
+          '<circle cx="-3.500" cy="-3" r="3.300" fill="' + or + '"/>' +
+          '<path d="M5.400 -.200A4.400 4.400 0 1 0 8.900 6.300A3.600 3.600 0 0 1 5.400 -.200Z" fill="#e9edf5"/>';
+        break;
+      case 'cricket':      // la batte de cricket de Hardy
+        s = '<g transform="rotate(32)"><rect x="-1.100" y="-11.500" width="2.200" height="7" rx="1" fill="#3a3550"/>' +
+          '<path d="M-2.700 -5h5.400v12.500a2.700 2.700 0 0 1-5.400 0Z" fill="#e6cb94" stroke="#a8824a" stroke-width=".8"/><path d="M0 -4v12" stroke="#c9a868" stroke-width=".9"/></g>' +
+          '<circle cx="5.500" cy="5.500" r="3.400" fill="#c2382f"/><path d="M3.300 3.600q2.900 1.300 4.100 4.200" fill="none" stroke="#fbf6ea" stroke-width=".9" stroke-linecap="round" stroke-dasharray=".9 1"/>';
+        break;
+      case 'courbe':       // une équation du cinquième degré et ses cinq solutions
+        s = disque + '<path d="M-8.200 0h16.400" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".5"/>' +
+          '<path d="M-7.600 6.500Q-7 2.500-6.400 0Q-4.800 -8-3.200 0T0 0T3.200 0T6.400 0Q7 -2.500 7.600 -6.500" fill="none" stroke="' + or + '" stroke-width="1.400" stroke-linecap="round" stroke-linejoin="round"/>' +
+          boules([[-6.400, 0], [-3.200, 0], [0, 0], [3.200, 0], [6.400, 0]], 1, '#fff');
+        break;
+      case 'superellipse': // les courbes de Lamé
+        s = disque + '<circle r="6.800" fill="none" stroke="#fff" stroke-width=".8" opacity=".4"/>' +
+          '<rect x="-6.800" y="-6.800" width="13.600" height="13.600" rx="4.700" fill="none" stroke="' + or + '" stroke-width="1.600"/>' +
+          '<path d="M0 -5Q0 0 5 0Q0 0 0 5Q0 0-5 0Q0 0 0 -5Z" fill="' + or + '"/>';
+        break;
+      case 'carremagique': { // le carré magique de Yang Hui : chaque pastille grossit avec son nombre
+        var pastilles = '';
+        [4, 9, 2, 3, 5, 7, 8, 1, 6].forEach(function (n, k) {
+          pastilles += '<circle cx="' + (k % 3 - 1) * 5.6 + '" cy="' + (Math.floor(k / 3) - 1) * 5.6 + '" r="' + Math.round((0.75 + n * 0.17) * 100) / 100 + '" fill="' + (n % 2 ? '#b8402f' : '#2b2233') + '"/>';
+        });
+        s = '<g transform="rotate(6)"><rect x="-8.700" y="-8.700" width="17.400" height="17.400" rx="1.800" fill="#fbf6ea" stroke="#b9ae98" stroke-width=".8"/>' +
+          '<path d="M-2.800 -8.700v17.400M2.800 -8.700v17.400M-8.700 -2.800h17.400M-8.700 2.800h17.400" stroke="#d9cdb4" stroke-width=".8"/>' + pastilles + '</g>';
+        break;
+      }
+      case 'egal':         // le signe = inventé par Recorde
+        s = disque + '<path d="M-6.500 -2.700h13M-6.500 2.700h13" stroke="' + or + '" stroke-width="2.300" stroke-linecap="round"/>';
+        break;
+      case 'cycle':        // la routine de Kaprekar tourne en rond
+        s = disque + '<path d="M-5.830 -2.120A6.200 6.200 0 0 1 5.300 -3.200M5.830 2.120A6.200 6.200 0 0 1-5.300 3.200" fill="none" stroke="' + or + '" stroke-width="1.800" stroke-linecap="round"/>' +
+          '<path d="M6.700 .300 7.700 -3.450 3.500 -1.950ZM-6.700 -.300-7.700 3.450-3.500 1.950Z" fill="' + or + '" stroke="' + or + '" stroke-width=".8" stroke-linejoin="round"/>';
+        break;
+      case 'venn':         // les ensembles de la logique de Boole
+        s = disque + '<circle cx="-3" r="5.200" fill="#58d6bd" opacity=".85"/><circle cx="3" r="5.200" fill="#ff9fb0" opacity=".85"/>' +
+          '<path d="M0 -4.250A5.200 5.200 0 0 1 0 4.250A5.200 5.200 0 0 1 0 -4.250Z" fill="' + or + '"/>';
+        break;
+      case 'ampoule':      // l'idée qui résout le problème
+        s = '<circle cy="-2" r="10.300" fill="' + or + '" opacity=".16"/>' +
+          '<path d="M0 -10a6.500 6.500 0 0 0-4 11.600c.800.700 1.200 1.500 1.200 2.400h5.600c0-.900.400-1.700 1.200-2.400A6.500 6.500 0 0 0 0 -10Z" fill="#ffe07a"/>' +
+          '<path d="M-2 -2.500l2 2 2-2M0 -.500V4" fill="none" stroke="#c9891e" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<rect x="-2.800" y="4" width="5.600" height="4.300" rx="1.200" fill="#9aa3b0"/><path d="M-2.800 6.100h5.600" stroke="#6a7380" stroke-width=".8"/>' +
+          '<path d="M-3.800 -5q.800-2.200 2.800-3" fill="none" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".85"/>';
+        break;
+      case 'horloge':      // l'horloge en bois de Banneker
+        s = '<circle r="9.800" fill="#8a5a2c"/><circle r="9.800" fill="none" stroke="#6a4420" stroke-width=".8"/><circle r="7.600" fill="#fbf6ea"/>' +
+          boules([[0, -5.900], [5.900, 0], [0, 5.900], [-5.900, 0]], .8, '#8a5a2c') +
+          '<path d="M0 0V-4.800M0 0l3.500 2" stroke="#2b2233" stroke-width="1.400" stroke-linecap="round"/><circle r="1.100" fill="#b8402f"/>';
+        break;
+      case 'pavage':       // un pavage de pentagones, comme ceux de Marjorie Rice
+        s = '<g transform="translate(0 -1.200) scale(1.220)" stroke="#3a3458" stroke-width=".7" stroke-linejoin="round">' +
+          '<path d="M-8 8.500h8v-3l-4-3-4 3Z" fill="#58d6bd"/><path d="M0 8.500h8v-3l-4-3-4 3Z" fill="#ffd77a"/>' +
+          '<path d="M-4 -.500h8v3l-4 3-4-3Z" fill="#ff9fb0"/>' +
+          '<path d="M-8 -.500h4v3l-4 3ZM8 -.500h-4v3l4 3Z" fill="#9cc3e6"/>' +
+          '<path d="M-8 -.500h8v-3l-4-3-4 3Z" fill="#ffd77a"/><path d="M0 -.500h8v-3l-4-3-4 3Z" fill="#58d6bd"/></g>';
+        break;
+      case 'carteperforee':  // les cartes perforées des calculateurs de la NASA
+        s = '<g transform="rotate(-9)"><path d="M-9.500 -6.500h15.500l3.500 3.500v9.500h-19Z" fill="#f3e6c8" stroke="#b9ae98" stroke-width=".8" stroke-linejoin="round"/>' +
+          [[-7, -4.800], [-4, -4.800], [1, -4.800], [-5.500, -2], [-1, -2], [3.500, -2], [6.500, -2], [-7, .800], [-2.500, .800], [2, .800], [5, .800], [-4, 3.600], [.500, 3.600], [6.500, 3.600]].map(function (q) {
+            return '<rect x="' + q[0] + '" y="' + q[1] + '" width="1.300" height="2" rx=".3" fill="#2b2233"/>';
+          }).join('') + '</g>';
+        break;
+      case 'eclipse':      // l'éclipse de Lune expliquée par Wang Zhenyi
+        s = disque + '<circle r="6.400" fill="#7a4a3a" opacity=".55"/>' +
+          '<path d="M-1.500 -6.220A6.400 6.400 0 1 0 6.220 1.500A7.040 7.040 0 0 1-1.500 -6.220Z" fill="#e2894f"/>' +
+          '<circle cx="-2.800" cy="-.500" r="1.300" fill="#c96f3a"/><circle cx="-.500" cy="3.800" r="1" fill="#c96f3a"/><circle cx="-4.300" cy="3" r=".7" fill="#c96f3a"/>' + boules([[-7.300, -5], [-6.500, 6.500], [6.500, 6.500]], .7, '#fff');
+        break;
+      case 'coxcomb': {    // le diagramme en rose de Florence Nightingale
+        var rayons = [9.5, 6.5, 4.5, 5.5, 8, 6, 4, 7], secteurs = '', ks;
+        var arrondi = function (x) { return Math.round(x * 100) / 100; };
+        var secteur = function (k, r, teinte) {
+          var a0 = (k * 45 - 90) * Math.PI / 180, a1 = ((k + 1) * 45 - 90) * Math.PI / 180;
+          return '<path d="M0 0L' + arrondi(r * Math.cos(a0)) + ' ' + arrondi(r * Math.sin(a0)) + 'A' + r + ' ' + r + ' 0 0 1 ' + arrondi(r * Math.cos(a1)) + ' ' + arrondi(r * Math.sin(a1)) + 'Z" fill="' + teinte + '" stroke="#fbf6ea" stroke-width=".5" stroke-linejoin="round"/>';
+        };
+        for (ks = 0; ks < 8; ks++) secteurs += secteur(ks, rayons[ks], '#7fb2e0') + secteur(ks, arrondi(rayons[ks] * 0.5), '#ff8fa3');
+        s = '<circle r="10.300" fill="#fbf6ea"/><circle r="10.300" fill="none" stroke="#b9ae98" stroke-width=".8"/>' + secteurs;
+        break;
+      }
+      case 'interrogation':  // « existe-t-il une méthode ? » : le dixième problème de Hilbert
+        s = disque + '<path d="M-3.600 -4.300c0-2.600 1.600-4.200 3.800-4.200s3.800 1.600 3.800 3.700c0 3.400-3.800 3.300-3.800 6.800" fill="none" stroke="' + or + '" stroke-width="2.100" stroke-linecap="round"/><circle cx=".200" cy="6.300" r="1.400" fill="' + or + '"/>';
+        break;
+      case 'planete':      // la mécanique céleste de Mary Somerville
+        s = '<g transform="rotate(-18)"><ellipse rx="10.300" ry="3.300" fill="none" stroke="#f3d9a0" stroke-width="1.600"/><circle r="5.900" fill="#e2a94a"/>' +
+          '<path d="M-5.500 -2q5.500 1.500 11 0M-5.800 1.200q5.800 1.500 11.600 0" fill="none" stroke="#c98a2f" stroke-width="1.100" stroke-linecap="round"/>' +
+          '<path d="M-10.300 0A10.300 3.300 0 0 0 10.300 0" fill="none" stroke="#f3d9a0" stroke-width="1.600"/>' +
+          '<path d="M-3.500 -3.300q1.300-1.300 3.200-1.500" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".7"/></g>';
+        break;
+      case 'histogramme':  // les statistiques de Blackwell
+        s = disque + [1.6, 3.6, 7, 9.5, 7, 3.6, 1.6].map(function (h, k) {
+          return '<rect x="' + Math.round((-7.45 + k * 2.2) * 100) / 100 + '" y="' + Math.round((5.5 - h) * 100) / 100 + '" width="1.700" height="' + h + '" rx=".4" fill="#58d6bd"/>';
+        }).join('') +
+          '<path d="M-8.200 5.500h16.400" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".6"/>' +
+          '<path d="M-8.200 4.300C-3.800 4.300-3.300 -5.300 0 -5.300S3.800 4.300 8.200 4.300" fill="none" stroke="' + or + '" stroke-width="1.300" stroke-linecap="round"/>';
+        break;
+      case 'polyedre':     // les polyèdres du livre de Pacioli
+        s = '<path d="M0 -9.500 8.200 -4.750V4.750L0 9.500-8.200 4.750V-4.750Z" fill="#9cc3e6" opacity=".3"/><path d="M0 -5 4.300 2.500H-4.300Z" fill="' + or + '" opacity=".5"/>' +
+          '<path d="M0 -9.500 8.200 -4.750V4.750L0 9.500-8.200 4.750V-4.750ZM0 -5 4.300 2.500H-4.300ZM0 -9.500V-5M8.200 -4.750 0 -5M-8.200 -4.750 0 -5M4.300 2.500 8.200 -4.750M4.300 2.500 8.200 4.750M4.300 2.500 0 9.500M-4.300 2.500-8.200 -4.750M-4.300 2.500-8.200 4.750M-4.300 2.500 0 9.500" fill="none" stroke="' + or + '" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>';
+        break;
+      case 'pont':         // le pont de Dublin où Hamilton grava sa formule
+        s = '<path d="M-10 9.300q2.500-1.500 5 0t5 0 5 0 5 0" fill="none" stroke="#58b6e6" stroke-width="1.400" stroke-linecap="round"/>' +
+          '<path d="M-10.500 -1.500q10.500-5.500 21 0v8.500h-4a6.500 6.500 0 0 0-13 0h-4Z" fill="#b9b2a4"/>' +
+          '<path d="M-10.500 -1.500q10.500-5.500 21 0" fill="none" stroke="#8a8478" stroke-width="1.700" stroke-linecap="round"/>' +
+          '<path d="M-8.500 1.800h3M5.500 1.800h3M-9 4.700h2M7 4.700h2M-1.500 -1.300h3" stroke="#8a8478" stroke-width=".8" stroke-linecap="round"/>';
+        break;
+      case 'puce':         // le cœur d'un ordinateur
+        s = '<path d="M-3.500 -9.300v3M0 -9.300v3M3.500 -9.300v3M-3.500 6.300v3M0 6.300v3M3.500 6.300v3M-9.300 -3.500h3M-9.300 0h3M-9.300 3.500h3M6.300 -3.500h3M6.300 0h3M6.300 3.500h3" stroke="#e8c15a" stroke-width="1.300" stroke-linecap="round"/>' +
+          '<rect x="-6.500" y="-6.500" width="13" height="13" rx="2" fill="#3a3458" stroke="#9cc3e6" stroke-width=".9"/><rect x="-3" y="-3" width="6" height="6" rx="1" fill="' + or + '"/><circle cx="-4.500" cy="-4.500" r=".7" fill="#9cc3e6"/>';
+        break;
+      case 'incomplet':    // le cercle qui ne se referme pas : l'incomplétude de Gödel
+        s = disque + '<path d="M4.600 -4.600A6.500 6.500 0 1 0 6.500 0" fill="none" stroke="' + or + '" stroke-width="2.100" stroke-linecap="round"/><circle cx="7.300" cy="-3.400" r="1.300" fill="#ff9fb0"/>';
+        break;
+      case 'signal':       // les bits de Shannon
+        s = disque + '<path d="M-7.500 3.500h3v-7h3v7h2.500v-7h3.500v7h3" fill="none" stroke="' + or + '" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/>';
+        break;
+      case 'fois':         // les multiplications éclair de Shakuntala Devi
+        s = disque + '<path d="M0 -8.700v1.500M8.700 0h-1.500M0 8.700v-1.500M-8.700 0h1.500" stroke="#fff6d6" stroke-width="1" stroke-linecap="round" opacity=".8"/>' +
+          '<path d="M-4.700 -4.700 4.700 4.700M4.700 -4.700-4.700 4.700" stroke="' + or + '" stroke-width="2.400" stroke-linecap="round"/>';
+        break;
+      case 'hyperbolique': // un triangle de la géométrie de Lobatchevski
+        s = disque + '<circle r="8.200" fill="none" stroke="#fff" stroke-width=".9" opacity=".45"/>' +
+          '<path d="M0 -7Q1.300 .500 6.060 3.500Q0 1.500-6.060 3.500Q-1.300 .500 0 -7Z" fill="' + or + '" fill-opacity=".3" stroke="' + or + '" stroke-width="1.500" stroke-linejoin="round"/>';
+        break;
+      case 'vide':         // l'ensemble vide, un symbole inventé par Bourbaki
+        s = disque + '<circle r="5.200" fill="none" stroke="' + or + '" stroke-width="1.900"/><path d="M-4.300 7 4.300 -7" stroke="' + or + '" stroke-width="1.900" stroke-linecap="round"/>';
+        break;
+      case 'lampe':        // la lampe à pétrole de Chen Jingrun
+        s = '<circle cy="-1.500" r="8" fill="#ffe9a8" opacity=".3"/>' +
+          '<path d="M-2.600 4.500C-5.500 .500-3.300 -3-2 -8.500h4C3.300 -3 5.500 .500 2.600 4.500Z" fill="#e6f3f6" fill-opacity=".85" stroke="#9fc3cc" stroke-width=".8"/>' +
+          '<path d="M0 3c-2.200-1.800-1.700-4.300 0-6.800 1.700 2.500 2.200 5 0 6.800Z" fill="#ffb347"/><path d="M0 2.600c-1-.900-.800-2 0-3.200.800 1.200 1 2.300 0 3.200Z" fill="#fff6d6"/>' +
+          '<rect x="-3.800" y="3.800" width="7.600" height="2" rx="1" fill="#a8781e"/><path d="M-5 5.500h10l1.500 4.500h-13Z" fill="#c9963a"/><circle cx="5.800" cy="4.800" r="1.100" fill="#a8781e"/>';
+        break;
+
+      /* ── troisième promotion : les rivaux ── */
+      case 'orbite':       // l'orbite elliptique de Kepler
+        s = disque + '<g transform="rotate(-20)"><ellipse rx="8.200" ry="5.300" fill="none" stroke="#9cc3e6" stroke-width="1.100"/>' +
+          '<circle cx="-5" r="3.700" fill="' + or + '" opacity=".25"/><circle cx="-5" r="2.200" fill="' + or + '"/><circle cx="6.300" cy="-3.400" r="1.500" fill="#58d6bd"/></g>';
+        break;
+      case 'fission':      // le noyau qui se casse en deux
+        s = '<circle r="10.300" fill="' + or + '" opacity=".14"/>' +
+          '<path d="M-7.800 6.300l-1.300 1.300M7.800 -6.300l1.300-1.300M-9 1.600l-1.700.400M9 -1.600l1.700-.400" stroke="' + or + '" stroke-width="1.100" stroke-linecap="round"/>' +
+          '<circle cx="-3.700" cy="2.300" r="4.900" fill="#ff7d6e"/><circle cx="3.700" cy="-2.300" r="4.900" fill="#ffb347"/>' +
+          boules([[-5, 1], [-2.500, 3.800], [-4.800, 4.300]], 1.300, '#ffb0a4') + boules([[5, -1], [2.500, -3.800], [4.800, -4.300]], 1.300, '#ffd79a') +
+          boules([[-6.500, -6.500], [6.800, 6.300], [1, 8.500]], 1.100, '#fff');
+        break;
+      case 'parite':       // l'expérience de Wu : le monde et son reflet ne se ressemblent pas
+        s = disque + '<path d="M0 -8.500v17" stroke="#fff" stroke-width=".9" stroke-dasharray="1.600 1.600" opacity=".6"/>' +
+          '<path d="M-3.100 2.600A3 3 0 1 1-2 -1.500" fill="none" stroke="' + or + '" stroke-width="1.700" stroke-linecap="round"/><path d="M-1.100 .100-.900 -3.050-3.900 -1.350Z" fill="' + or + '"/>' +
+          '<path d="M3.100 2.600A3 3 0 1 0 2 -1.500" fill="none" stroke="#9cc3e6" stroke-width="1.700" stroke-linecap="round" stroke-dasharray="1.500 1.700"/><path d="M1.100 .100 .900 -3.050 3.900 -1.350Z" fill="#9cc3e6"/>';
+        break;
+      case 'arachide':     // le plant d'arachide de Carver
+        s = '<path d="M0 1.800V-4.500M0 -4q-3-1.700-5.300-.800M0 -4q3-1.700 5.300-.800M0 -1q-2.300-.300-3.800 1" fill="none" stroke="#4f8f3f" stroke-width="1.100" stroke-linecap="round"/>' +
+          '<ellipse cx="-6" cy="-5.800" rx="2.800" ry="1.800" fill="#6fa858" transform="rotate(-25 -6 -5.800)"/><ellipse cx="6" cy="-5.800" rx="2.800" ry="1.800" fill="#8fd06a" transform="rotate(25 6 -5.800)"/>' +
+          '<ellipse cx="0" cy="-7.500" rx="1.900" ry="2.800" fill="#8fd06a"/><ellipse cx="-4.800" cy="-.300" rx="2.200" ry="1.400" fill="#6fa858" transform="rotate(-15 -4.800 -.300)"/>' +
+          '<path d="M0 1.800v3M0 3.200q-3.200.300-4.800 2M0 3.200q3.200.300 4.800 2" fill="none" stroke="#a8824a" stroke-width=".9" stroke-linecap="round"/>' +
+          '<path d="M-9.500 1.800h19" stroke="#8a5a2c" stroke-width="1.400" stroke-linecap="round"/>' +
+          boules([[-5, 6], [-5, 8.700], [5, 6], [5, 8.700], [0, 6.300], [0, 9]], 2, '#dcb877') +
+          '<path d="M-6.300 7.350h2.600M3.700 7.350h2.600M-1.300 7.650h2.600" stroke="#b8935a" stroke-width=".8" stroke-linecap="round"/>';
+        break;
+      case 'naineblanche': // la naine blanche de Chandrasekhar
+        s = disque + '<circle r="6.600" fill="#9cc3e6" opacity=".22"/><circle r="4.300" fill="#d6ecff" opacity=".4"/>' +
+          '<path d="M0 -9.300 1.500 -1.500 9.300 0 1.500 1.500 0 9.300-1.500 1.500-9.300 0-1.500 -1.500Z" fill="#eaf4ff"/><circle r="2.900" fill="#fff"/>' +
+          boules([[6, -6.500], [-6.500, 5.500], [-5.500, -6]], .7, '#fff');
+        break;
+      case 'rayon':        // la lumière à travers une lentille : l'optique d'Ibn al-Haytham
+        s = disque + '<path d="M-8.700 -4.500H0L8 0 0 4.500H-8.700M-9.300 0H8" fill="none" stroke="' + or + '" stroke-width="1.200" stroke-linejoin="round" stroke-linecap="round"/>' +
+          '<path d="M0 -8Q3.800 0 0 8Q-3.800 0 0 -8Z" fill="#9fe3f5" fill-opacity=".85" stroke="#d6f6ff" stroke-width=".8"/><circle cx="8" r="1.500" fill="#fff6d6"/>';
+        break;
+      case 'cristal':      // les cristaux de Dorothy Hodgkin
+        s = '<path d="M0 -10.500 6.500 -5v10L0 10.500-6.500 5V-5Z" fill="#9fe3f5"/><path d="M0 -10.500-6.500 -5v10L0 10.500-2.500 4.500v-9Z" fill="#58c6e0"/><path d="M0 -10.500 2.500 -4.500v9L0 10.500-2.500 4.500v-9Z" fill="#d6f6ff"/>' +
+          '<path d="M0 -10.500 6.500 -5v10L0 10.500-6.500 5V-5ZM-6.500 -5-2.500 -4.500 0 -10.500 2.500 -4.500 6.500 -5M-6.500 5-2.500 4.500 0 10.500 2.500 4.500 6.500 5M-2.500 -4.500v9M2.500 -4.500v9" fill="none" stroke="#2f7f95" stroke-width=".8" stroke-linejoin="round"/>' +
+          '<path d="M8.500 -10l.8 1.900 1.900.8-1.900.8-.8 1.900-.8-1.900-1.900-.8 1.900-.8Z" fill="#fff"/>';
+        break;
+      case 'mais': {       // l'épi de maïs aux grains de toutes les couleurs
+        var grains = '', gi, gj, tons = ['#f2c94c', '#f2c94c', '#7a4a9a', '#f2c94c', '#e8a33a', '#b8402f', '#f2c94c', '#7a4a9a'];
+        for (gj = 0; gj < 6; gj++) for (gi = 0; gi < 3; gi++) {
+          grains += '<circle cx="' + (gi - 1) * 2.4 + '" cy="' + (gj * 2.5 - 7.5) + '" r="1.150" fill="' + tons[(gi * 3 + gj * 5) % 8] + '"/>';
+        }
+        s = '<g transform="rotate(18)"><path d="M0 10.500C-8 7-8.500 -1-5.500 -5.500-3.500 0-2 6 0 10.500ZM0 10.500C8 7 8.500 -1 5.500 -5.500 3.500 0 2 6 0 10.500Z" fill="#6fa858"/>' +
+          '<ellipse cy="-1.300" rx="4.500" ry="8.800" fill="#e8b23a"/>' + grains + '</g>';
+        break;
+      }
+      case 'spectre':      // la lumière des étoiles, décomposée par Cecilia Payne
+        s = '<path d="M0 -10.500 1.300 -6.300 5.500 -5 1.300 -3.700 0 .500-1.300 -3.700-5.500 -5-1.300 -6.300Z" fill="#fff6d6"/><circle cx="6.800" cy="-8.300" r=".7" fill="#fff"/><circle cx="-7.200" cy="-1.500" r=".6" fill="#fff"/>' +
+          ['#8a6ad9', '#4f8fe0', '#58d6bd', '#ffd77a', '#ff9f4a', '#e0483e'].map(function (t, k) { return '<rect x="' + (k * 3 - 9) + '" y="2.500" width="3.100" height="6.500" fill="' + t + '"/>'; }).join('') +
+          '<path d="M-5.500 2.500v6.500M-.800 2.500v6.500M1.200 2.500v6.500M5.600 2.500v6.500" stroke="#1d1838" stroke-width=".8"/>' +
+          '<rect x="-9.200" y="2.300" width="18.400" height="6.900" rx="1" fill="none" stroke="#fbf6ea" stroke-width=".9"/>';
+        break;
+      case 'clocheverre':  // la cloche à vide de Boyle : sans air, la flamme s'éteint
+        s = '<rect x="-9" y="7" width="18" height="3" rx="1.500" fill="#8a5a2c"/>' +
+          '<rect x="-1.200" y="1" width="2.400" height="6" fill="#fbf6ea"/><path d="M0 .800c-1.700-1.500-1.300-3.500 0-5.300 1.300 1.800 1.700 3.800 0 5.300Z" fill="#ffb347"/>' +
+          '<path d="M-7 7V-2.500a7 7 0 0 1 14 0V7Z" fill="#e6f3f6" fill-opacity=".4" stroke="#9fc3cc" stroke-width=".9"/>' +
+          '<circle cy="-10.300" r="1.400" fill="#cfe6ec"/><path d="M-4.500 -3q.500-3 3-4.300" fill="none" stroke="#fff" stroke-width="1.100" stroke-linecap="round" opacity=".8"/>';
+        break;
+      case 'pousse':       // les jeunes arbres plantés par Wangari Maathai
+        s = '<path d="M-8.500 9c0-3.500 3.800-5.500 8.500-5.500s8.500 2 8.500 5.500Z" fill="#7a5a3c"/><path d="M-4.500 6.800h2M2 7.600h2.500" stroke="#5e452e" stroke-width=".9" stroke-linecap="round"/>' +
+          '<path d="M0 4.500V-5.500" stroke="#4f8f3f" stroke-width="1.700" stroke-linecap="round"/>' +
+          '<path d="M0 -1.500C-5.500 -1-8 -4.500-8 -8.500-3.500 -8.500 0 -6 0 -1.500Z" fill="#6fa858"/><path d="M0 -4C5 -3.500 8 -6.500 8 -10.500 3.500 -10.500 0 -8.500 0 -4Z" fill="#8fd06a"/>' +
+          '<path d="M0 -1.500q-3-4-6.500-5.800M0 -4q3-3.500 6.500-5.300" fill="none" stroke="#4f8f3f" stroke-width=".8" stroke-linecap="round"/>';
+        break;
     }
     return s ? '<g transform="translate(77 84)">' + s + '</g>' : '';
   }
 
-  var CHAPEAUX = { calotte: '#26222e', chaperon: '#b8402f', guan: '#26222e', panama: '#f4efe2', casquette: '#1f2a44', beret: '#26222e' };
+  var CHAPEAUX = { calotte: '#26222e', chaperon: '#b8402f', guan: '#26222e', panama: '#f4efe2', casquette: '#1f2a44', beret: '#26222e',
+    mitre: '#f6efe0', bonnetlettre: '#26222e', futou: '#26222e', bonnettudor: '#26222e', melon: '#26222e', fichu: '#f8f4ea', turbancroise: '#f4eee0', gele: '#e2742f' };
 
   /* Le dessin d'un personnage, sans la balise <svg> (repère 0 3 100 98) */
   function dessinPerso(p) {
     var peau = PEAU[p.peau], poil = POIL[p.poil], poilBarbe = p.poilBarbe ? POIL[p.poilBarbe] : poil;
     var h = coiffure(p.coiffure, poil, p), t = tenue(p, peau), s = '';
-    s += h.dos + t.dos + cou(peau) + t.devant;
+    var teinteChapeau = p.couleurChapeau || CHAPEAUX[p.chapeau] || '#f4efe6';
+    s += h.dos + (p.chapeau ? chapeauDos(p.chapeau, teinteChapeau) : '') + t.dos + cou(peau) + t.devant;
     s += tete(peau) + visage(p, peau, poil);
     if (p.barbe === 'grossemoustache') s += bouche(p) + barbe(p.barbe, poilBarbe);
     else s += (p.barbe ? barbe(p.barbe, poilBarbe) : '') + bouche(p);
     s += h.devant;
-    if (p.chapeau) s += chapeau(p.chapeau, p.couleurChapeau || CHAPEAUX[p.chapeau] || '#f4efe6', p.joyau);
+    if (p.chapeau) s += chapeau(p.chapeau, teinteChapeau, p.joyau);
     if (p.accessoire) s += accessoire(p.accessoire, p);
     if (p.objet) s += objet(p.objet);
     return s;
