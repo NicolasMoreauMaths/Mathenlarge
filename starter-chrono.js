@@ -193,14 +193,37 @@
       x.fillText('⏸  en pause', L / 2, 0.92 * H);
     }
     try { navigator.mediaSession.playbackState = timer ? 'playing' : 'paused'; } catch (e) {}
+    caler();
+  }
+  /* La vidéo suit le chrono : en lecture quand il tourne, figée quand il est à
+     l'arrêt. Le bouton lecture / pause de la fenêtre flottante montre ainsi le
+     bon état, et il commande le chrono, que le navigateur passe par les
+     actions « play » / « pause » ou qu'il agisse directement sur la vidéo. */
+  function caler() {
+    var i = incr;
+    if (!i || !i.pret) return;
+    clearTimeout(i.gel);
+    i.voulu = true;                                  // ce que nous demandons à la vidéo
+    if (i.video.paused) i.video.play().catch(function () {});
+    if (timer) return;
+    i.gel = setTimeout(function () {                 // à l'arrêt : l'image dessinée passe, puis on fige
+      if (incr !== i || timer) return;
+      i.voulu = false;
+      i.video.pause();
+    }, 350);
+  }
+  function depuisLaFenetre(lecture) {                // l'utilisateur a cliqué lecture ou pause dans la fenêtre
+    if (lecture ? !timer && left > 0 : !!timer) togglePlay();
+    else caler();
   }
   function fermerIncr() {
     if (!incr) return;
     var i = incr; incr = null;
+    clearTimeout(i.gel);
     try { i.video.srcObject.getTracks().forEach(function (p) { p.stop(); }); } catch (e) {}
     i.video.remove();
     ['play', 'pause'].forEach(function (a) { try { navigator.mediaSession.setActionHandler(a, null); } catch (e) {} });
-    try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+    try { navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.metadata = null; } catch (e) {}
   }
   function ouvrirIncr() {
     var toile = document.createElement('canvas'), video = document.createElement('video');
@@ -208,26 +231,30 @@
     video.muted = true; video.playsInline = true;
     video.className = 'mel-save-ui';
     video.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none';
-    incr = { toile: toile, ctx: toile.getContext('2d'), video: video };
+    var i = incr = { toile: toile, ctx: toile.getContext('2d'), video: video, voulu: true, pret: false, gel: 0 };
     dessinerIncr();
     if (document.fonts && document.fonts.load) document.fonts.load('600 100px Fraunces').then(dessinerIncr, function () {});
     video.srcObject = toile.captureStream();
     document.body.appendChild(video);
     video.addEventListener('leavepictureinpicture', fermerIncr);
-    /* Le bouton pause de la fenêtre flottante agit sur le chrono, pas sur l'image :
-       si le navigateur met la vidéo en pause, on la relance et c'est le chrono qui bascule. */
+    /* Lecture ou pause que nous n'avons pas demandée : elle vient de la fenêtre flottante. */
     video.addEventListener('pause', function () {
+      if (incr !== i || !i.voulu) return;
       setTimeout(function () {
-        if (!incr || incr.video !== video || document.pictureInPictureElement !== video) return;   // fenêtre refermée
-        togglePlay();
-        video.play().catch(function () {});
+        if (incr !== i || !i.voulu || !video.paused || document.pictureInPictureElement !== video) return;   // fenêtre refermée, ou déjà recalé
+        depuisLaFenetre(false);
       }, 150);
     });
-    ['play', 'pause'].forEach(function (a) {
-      try { navigator.mediaSession.setActionHandler(a, function () { if ((a === 'play') !== !!timer) togglePlay(); }); } catch (e) {}
+    video.addEventListener('play', function () {
+      if (incr === i && !i.voulu) depuisLaFenetre(true);
     });
+    try {
+      navigator.mediaSession.setActionHandler('play', function () { depuisLaFenetre(true); });
+      navigator.mediaSession.setActionHandler('pause', function () { depuisLaFenetre(false); });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'Chrono', artist: titre });
+    } catch (e) {}
     return video.play().then(function () { return video.requestPictureInPicture(); })
-      .then(dessinerIncr, function (e) { fermerIncr(); throw e; });
+      .then(function () { i.pret = true; dessinerIncr(); }, function (e) { fermerIncr(); throw e; });
   }
   var incrPossible = !!(document.pictureInPictureEnabled && HTMLVideoElement.prototype.requestPictureInPicture &&
     HTMLCanvasElement.prototype.captureStream);
