@@ -288,6 +288,8 @@
        MelConfort.ajouter({ ou: 'haut' | 'bas', icone, titre, aide, action,
                             coche (pour un interrupteur), pastille (petit nombre), garder (ne pas fermer) })
      aide, coche et pastille peuvent être des fonctions : elles sont relues à chaque affichage.
+     « si » (facultatif) : fonction relue à chaque affichage ; la ligne n'apparaît que si elle répond vrai.
+     MelConfort.rafraichir() redessine le panneau s'il est ouvert (quand une de ces réponses a changé).
      Avec « choix » (liste de [valeur, texte]) et « valeur », la ligne devient une liste déroulante
      (ou: 'langue' la place tout en haut : c'est ce que fait traduction.js). */
   var extras = [];
@@ -333,7 +335,7 @@
     return l;
   }
   function blocExtras(ou, titre) {
-    var liste = extras.filter(function (x) { return x.ou === ou; });
+    var liste = extras.filter(function (x) { return x.ou === ou && (x.si === undefined || val(x.si)); });
     if (!liste.length) return null;
     var f = el('fieldset');
     f.appendChild(el('legend', null, titre));
@@ -413,7 +415,8 @@
     dessiner();
   }
 
-  window.MelConfort = { lire: lire, regler: regler, ouvrir: ouvrir, fermer: fermer, ajouter: function (x) { extras.push(x); if (fond) dessiner(); } };
+  window.MelConfort = { lire: lire, regler: regler, ouvrir: ouvrir, fermer: fermer, ajouter: function (x) { extras.push(x); if (fond) dessiner(); },
+    rafraichir: function () { if (fond) dessiner(); } };
 
   appliquer();
   if (!document.body) document.addEventListener('DOMContentLoaded', appliquer);

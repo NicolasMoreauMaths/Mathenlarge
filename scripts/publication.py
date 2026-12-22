@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Prépare le dossier réellement publié sur mathenlarge.fr.
+
+Le dépôt contient des fichiers de travail (scripts, notes, archives, modes
+d'emploi…) qui n'ont rien à faire sur le site. Ce script copie le dépôt dans un
+dossier de publication en laissant ces fichiers de côté. Rien n'est supprimé du
+dépôt.
+
+    python3 scripts/publication.py _site     # construit _site/ (fait par deploy.yml)
+    python3 scripts/publication.py --liste   # affiche seulement ce qui n'est pas publié
+
+Les listes ci-dessous servent aussi à scripts/generate_sitemap.py : une page
+qui n'est pas publiée n'apparaît donc jamais dans sitemap.xml.
+"""
+import os
+import shutil
+import sys
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# ─── Ce qui N'EST PAS publié ──────────────────────────────────────────────
+# Dossiers entiers (chemin depuis la racine du dépôt).
+DOSSIERS_EXCLUS = {
+    '.git',
+    '.github',
+    'scripts',        # outils de fabrication du site
+    'notes',          # notes de travail
+    'node_modules',
+    '_site',          # le dossier de publication lui-même
+}
+# Dossiers exclus où qu'ils soient.
+NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
+
+# Fichiers précis (chemin depuis la racine du dépôt).
+FICHIERS_EXCLUS = {
+    '.gitignore',
+    'archive_exercices.zip',            # archive de travail (12 Mo)
+    'margot.webp.jpg',                  # ancienne image, plus utilisée par aucune page
+    'Enquete_Mathematique (7).html',    # page d'essai : aucune page ne pointe dessus
+    'notex',                            # fichier de travail
+    'polices/google/index.json',        # mémoire de scripts/polices_locales.py
+}
+
+# Types de fichiers jamais publiés, où qu'ils soient.
+EXTENSIONS_EXCLUES = {
+    '.md',       # README, LISEZMOI, notes…
+    '.py', '.pyc',
+    '.rules',    # règles Firestore (à coller dans la console Firebase)
+    '.bak', '.orig', '.log',
+}
+
+# Exceptions : ces fichiers restent publiés. Ce sont les mentions de licence
+# qui doivent accompagner des fichiers venus d'ailleurs (polices, Stockfish).
+TOUJOURS_PUBLIES = {
+    'polices/google/LISEZMOI.md',
+    'polices/confort/LISEZMOI.md',
+    'stockfish/LISEZMOI.md',
+}
+
+# Sans ces fichiers, le site ne fonctionne pas : la publication s'arrête.
+INDISPENSABLES = [
+    'index.html', 'data.js', 'sw.js', 'manifest.json', 'sitemap.xml',
+    'robots.txt', 'CNAME', '.nojekyll', '.well-known/assetlinks.json',
+    'icon-192.png', 'icon-512.png',
+]
+# ──────────────────────────────────────────────────────────────────────────
+
+
+def est_publie(rel):
+    """Vrai si le fichier (chemin depuis la racine, avec des /) est publié."""
+    rel = rel.replace(os.sep, '/')
+    if rel in TOUJOURS_PUBLIES:
+        return True
+    morceaux = rel.split('/')
+    for i in range(1, len(morceaux)):
+        if '/'.join(morceaux[:i]) in DOSSIERS_EXCLUS or morceaux[i - 1] in NOMS_DE_DOSSIERS_EXCLUS:
+            return False
+    if rel in FICHIERS_EXCLUS:
+        return False
+    return os.path.splitext(rel)[1].lower() not in EXTENSIONS_EXCLUES
+
+
+def fichiers(destination=None):
+    """Tous les fichiers du dépôt, en deux listes : (publiés, laissés de côté)."""
+    publies, exclus = [], []
+    for dossier, sous_dossiers, noms in os.walk(RACINE):
+        rel_dossier = os.path.relpath(dossier, RACINE).replace(os.sep, '/')
+        rel_dossier = '' if rel_dossier == '.' else rel_dossier + '/'
+        # On n'entre ni dans .git, ni dans le dossier de publication.
+        sous_dossiers[:] = sorted(
+            d for d in sous_dossiers
+            if rel_dossier + d != '.git'
+            and os.path.abspath(os.path.join(dossier, d)) != destination)
+        for nom in sorted(noms):
+            rel = rel_dossier + nom
+            (publies if est_publie(rel) else exclus).append(rel)
+    return publies, exclus
+
+
+def construire(destination):
+    destination = os.path.abspath(destination)
+    if destination == RACINE or RACINE.startswith(destination + os.sep):
+        sys.exit('Dossier de publication refusé : ' + destination)
+    if os.path.exists(destination):
+        shutil.rmtree(destination)
+    publies, exclus = fichiers(destination)
+    for rel in publies:
+        cible = os.path.join(destination, rel)
+        os.makedirs(os.path.dirname(cible), exist_ok=True)
+        shutil.copy2(os.path.join(RACINE, rel), cible)
+    manquants = [f for f in INDISPENSABLES if not os.path.isfile(os.path.join(destination, f))]
+    if manquants:
+        sys.exit('Publication arrêtée, fichiers indispensables absents : ' + ', '.join(manquants))
+    return publies, exclus
+
+
+def resume(exclus):
+    """Les fichiers laissés de côté, regroupés par dossier pour rester lisible."""
+    groupes = {}
+    for rel in exclus:
+        tete = rel.split('/')[0]
+        if '/' in rel and tete in DOSSIERS_EXCLUS:
+            groupes[tete + '/'] = groupes.get(tete + '/', 0) + 1
+        else:
+            groupes[rel] = 0
+    for nom in sorted(groupes):
+        print('  -', nom + (' (%d fichiers)' % groupes[nom] if groupes[nom] else ''))
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    if sys.argv[1] == '--liste':
+        publies, exclus = fichiers()
+    else:
+        publies, exclus = construire(sys.argv[1])
+    print(len(publies), 'fichiers publiés ;', len(exclus), 'laissés de côté :')
+    resume(exclus)
+
+
+if __name__ == '__main__':
+    main()
