@@ -132,7 +132,8 @@
 
   /* tailles : nombre de cartes → [points de base, coef de base]
      niv     : gain par niveau   → [points, coef]
-     Pour « table », le coef de base est le PGCD des cartes. */
+     Pour « table », le coef est toujours le PGCD des cartes : ses fiches n'ajoutent que des points.
+     Plus une cordée est rare dans une main, plus elle rapporte (valeurs calées sur des fréquences mesurées). */
   var COMBOS = {
     solo: {
       nom: 'Solo', tailles: { 1: [5, 1] }, niv: [10, 1],
@@ -145,8 +146,8 @@
       exemple: [2, 7, 14, 28], classe: '6e'
     },
     table: {
-      nom: 'Table', tailles: { 3: [10, 0], 4: [20, 0], 5: [30, 0] }, niv: [15, 1], coefPgcd: true,
-      regle: 'Au moins 3 multiples d\'un même nombre. Le coef est leur plus grand diviseur commun (PGCD) : plus la table est grande, plus ça rapporte !',
+      nom: 'Table', tailles: { 3: [5, 0], 4: [10, 0], 5: [20, 0] }, niv: [30, 0], coefPgcd: true,
+      regle: 'Au moins 3 multiples d\'un même nombre. Le coef est leur plus grand diviseur commun (PGCD) : la table de 2 rapporte peu, les grandes tables beaucoup !',
       exemple: [12, 18, 30], classe: '6e'
     },
     premiers: {
@@ -155,12 +156,12 @@
       exemple: [7, 11, 13], classe: '5e'
     },
     produit: {
-      nom: 'Produit', tailles: { 3: [30, 4] }, niv: [20, 2],
+      nom: 'Produit', tailles: { 3: [40, 7] }, niv: [25, 3],
       regle: 'Trois cartes : la plus grande est le produit des deux autres.',
       exemple: [4, 7, 28], classe: '6e'
     },
     suite: {
-      nom: 'Suite', tailles: { 3: [25, 4], 4: [45, 7], 5: [70, 12] }, niv: [20, 2],
+      nom: 'Suite', tailles: { 3: [30, 6], 4: [55, 10], 5: [90, 16] }, niv: [25, 3],
       regle: 'Au moins 3 entiers consécutifs (qui se suivent).',
       exemple: [7, 8, 9], classe: '6e'
     },
@@ -175,12 +176,12 @@
       exemple: [4, 11, 18, 25], classe: '6e'
     },
     jumeaux: {
-      nom: 'Jumeaux', tailles: { 2: [20, 4] }, niv: [20, 2],
+      nom: 'Jumeaux', tailles: { 2: [30, 6] }, niv: [20, 2],
       regle: 'Deux nombres premiers qui n\'ont que 2 d\'écart : des « premiers jumeaux ».',
       exemple: [17, 19], classe: '5e'
     },
     triangulaires: {
-      nom: 'Triangulaires', tailles: { 3: [25, 4], 4: [45, 7], 5: [70, 12] }, niv: [20, 2],
+      nom: 'Triangulaires', tailles: { 3: [30, 6], 4: [55, 10], 5: [90, 16] }, niv: [25, 3],
       regle: 'Au moins 3 nombres triangulaires : 1, 1 + 2 = 3, 1 + 2 + 3 = 6, puis 10, 15, 21, 28, 36.',
       exemple: [6, 10, 21], classe: '5e'
     },
@@ -190,7 +191,7 @@
       exemple: [3, 4, 9, 12], classe: '4e'
     },
     chaine: {
-      nom: 'Chaîne', tailles: { 3: [35, 6], 4: [60, 10], 5: [100, 18] }, niv: [25, 2],
+      nom: 'Chaîne', tailles: { 3: [50, 10], 4: [90, 16], 5: [150, 28] }, niv: [30, 3],
       regle: 'Au moins 3 cartes : on passe de chacune à la suivante en multipliant toujours par le même nombre.',
       exemple: [4, 12, 36], classe: '5e'
     },
@@ -200,17 +201,17 @@
       exemple: [3, 7, 10, 17], classe: '6e'
     },
     cubes: {
-      nom: 'Cubes', tailles: { 2: [30, 5], 3: [100, 14] }, niv: [30, 3],
+      nom: 'Cubes', tailles: { 2: [50, 10], 3: [150, 30] }, niv: [30, 3],
       regle: 'Deux ou trois cubes parfaits différents : 1 = 1³, 8 = 2³, 27 = 3³.',
       exemple: [8, 27], classe: '4e'
     },
     puissances: {
-      nom: 'Puissances', tailles: { 3: [40, 6], 4: [60, 10], 5: [90, 16] }, niv: [25, 2],
+      nom: 'Puissances', tailles: { 3: [50, 10], 4: [80, 16], 5: [120, 24] }, niv: [30, 3],
       regle: 'Au moins 3 puissances d\'un même nombre (1 en fait partie : n⁰ = 1).',
       exemple: [2, 8, 32], classe: '4e'
     },
     carres: {
-      nom: 'Carrés', tailles: { 3: [30, 6], 4: [50, 10], 5: [80, 16] }, niv: [25, 2],
+      nom: 'Carrés', tailles: { 3: [50, 10], 4: [80, 16], 5: [120, 24] }, niv: [30, 3],
       regle: 'Au moins 3 carrés parfaits (1, 4, 9, 16, 25, 36).',
       exemple: [9, 16, 25], classe: '4e'
     },

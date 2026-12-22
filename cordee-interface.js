@@ -918,7 +918,7 @@
     'Astuce : un échange remplace les cartes qui ne te servent pas, sans dépenser de cordée.',
     'Astuce : active la Loupe ' + D.icone('loupe') + ' puis touche une carte pour voir tous ses diviseurs.',
     'Astuce : le Carnet ' + D.icone('carnet') + ' montre toutes les cordées possibles, et ce qu\'elles rapportent.',
-    'Astuce : les cordées rares (Carrés, Puissances, Pythagore) rapportent beaucoup. Garde l\'œil ouvert !',
+    'Astuce : plus une cordée est difficile à trouver, plus elle rapporte. Une Chaîne ou des Carrés valent trois petites Tables : sers-toi de tes échanges pour les chercher !',
     'Astuce : bloqué ? Le bouton Indice ' + D.icone('indice') + ' te montre la meilleure cordée de ta main.',
     'Astuce : tes cartes marquent de gauche à droite. Fais-les glisser pour choisir l\'ordre : d\'abord celles qui ajoutent, ensuite celles qui multiplient !',
     'Astuce : il y a 16 sortes de cordées. Une Somme (8 + 15 = 23) ou une Progression (4, 11, 18) se cachent dans presque toutes les mains.'
@@ -1409,7 +1409,7 @@
       var c = M.COMBOS[combo], niv = run.niveaux[combo];
       h += '<div class="offre"><div class="offre-tete"><div class="offre-icone fiche">' + D.icone('fiche') + '</div>' +
         '<div><div class="offre-nom">' + typo('Fiche « ' + c.nom + ' »') + '</div><div class="offre-genre">Niveau ' + niv + ' → ' + (niv + 1) + '</div></div></div>' +
-        '<div class="offre-effet">' + typo('Tes cordées <b>' + c.nom + '</b> gagnent pour toujours <b>+' + c.niv[0] + ' points</b> et <b>+' + c.niv[1] + ' coef</b>.') + '</div>' +
+        '<div class="offre-effet">' + typo('Tes cordées <b>' + c.nom + '</b> gagnent pour toujours <b>+' + c.niv[0] + ' points</b>' + (c.niv[1] ? ' et <b>+' + c.niv[1] + ' coef</b>.' : ' (le coef reste le PGCD).')) + '</div>' +
         '<button class="btn fin" type="button" data-action="fiche" data-idx="' + i + '"' + (run.pieces < prixFiche ? ' disabled' : '') + '>Réviser · ' + prixFiche + ' ' + P + '</button></div>';
     });
     r.outils.forEach(function (id, i) {
@@ -1452,7 +1452,7 @@
     var c = M.COMBOS[combo];
     return '<div class="bareme">' + Object.keys(c.tailles).map(function (k) {
       var b = M.baseCombo(combo, +k, niveau, { n: 0 });
-      var coef = c.coefPgcd ? 'PGCD' + (niveau > 1 ? ' + ' + (niveau - 1) * c.niv[1] : '') : fr(b.coef);
+      var coef = c.coefPgcd ? 'PGCD' + (niveau > 1 && c.niv[1] ? ' + ' + (niveau - 1) * c.niv[1] : '') : fr(b.coef);
       return '<span>' + pluriel(+k, 'carte') + ' : <i>' + b.points + ' pts</i> × <u>' + coef + '</u></span>';
     }).join('') + '</div>';
   }
@@ -1504,6 +1504,7 @@
     return '<h3>Le but</h3><p>' + typo('À chaque étape, atteins l\'objectif de points avant d\'avoir épuisé tes cordées. Il y a 12 étapes, réparties sur 4 massifs. La dernière étape de chaque massif est un <b>duel au sommet</b> : un scientifique rival t\'impose son défi, annoncé à l\'avance.') + '</p>' +
       '<h3>Ton tour</h3><p>' + typo('Tu as 8 cartes en main. Choisis-en de 1 à 5, puis : <b>joue la cordée</b> (4 par étape) pour marquer des points, ou <b>échange</b> (3 par étape) pour remplacer des cartes sans marquer.') + '</p>' +
       '<h3>Le score</h3><p>' + typo('Score d\'une cordée = <b style="color:var(--pts)">Points</b> × <b style="color:var(--coef)">Coef</b>. Chaque carte de la cordée ajoute son nombre aux points. Tes compagnons ajoutent des points, du coef, ou multiplient le coef : ils agissent de gauche à droite, donc leur ordre compte.') + '</p>' +
+      '<h3>Facile ou rare ?</h3><p>' + typo('Plus une cordée est <b>difficile à trouver</b>, plus elle rapporte. Une Table, une Somme ou des Diviseurs dépannent presque toujours, mais une Suite, une Chaîne, des Carrés ou un Triplet de Pythagore valent deux à trois fois plus. Garde les cartes prometteuses et <b>échange</b> les autres pour compléter une belle cordée.') + '</p>' +
       '<h3>L\'ordre compte</h3><p>' + typo('Tes cartes marquent <b>de gauche à droite</b>, dans l\'ordre de ta main : fais-les glisser pour les ranger (le bouton <b>Trier</b> les remet dans l\'ordre croissant). Même chose pour tes compagnons. En général, mieux vaut ajouter d\'abord et multiplier ensuite : (10 + 4) × 2 = 28, alors que 10 × 2 + 4 = 24.') + '</p>' +
       '<h3>Les finitions</h3><p>' + typo('Une carte ou un compagnon peut recevoir une finition : <b>Renforcé</b>, <b>Brillant</b>, <b>Cristal</b> ou <b>Doré</b>. On les pose au refuge avec un outil (deux fois plus cher sur un compagnon, car sa finition sert à chaque cordée), et certains compagnons arrivent déjà équipés. Un compagnon <b>Poids plume</b> ne prend pas de place dans l\'équipe.') + '</p>' +
       '<h3>La météo</h3><p>' + typo('À partir du deuxième massif, chaque <b>paroi</b> a sa météo : brouillard, vent, neige, grand soleil… Elle change un peu les règles de l\'étape, et le mauvais temps rapporte une prime.') + '</p>' +
@@ -1525,7 +1526,7 @@
       '<p>' + typo('<b>Premiers</b> : des nombres qui ont exactement deux diviseurs : 1 et eux-mêmes.') + '</p>' + demo([2, 7, 14, 28]) +
       '<p>' + typo('<b>Diviseurs</b> : 2, 7 et 14 sont tous des diviseurs de 28. Il existe ' + (M.ORDRE_COMBOS.length - 1) + ' sortes de cordées, à découvrir dans le Carnet ' + D.icone('carnet') + '.') + '</p>',
       '<h2>Points × Coef</h2><p>' + typo('Une cordée rapporte ses <b>points</b> multipliés par son <b>coef</b>. Les nombres des cartes s\'ajoutent aux points.') + '</p>' +
-      '<div class="tuto-calc"><div class="calc-case pts"><span>46</span><small>points</small></div><span class="fois">×</span><div class="calc-case coef"><span>6</span><small>coef</small></div><span class="egal">= 276</span></div>' +
+      '<div class="tuto-calc"><div class="calc-case pts"><span>41</span><small>points</small></div><span class="fois">×</span><div class="calc-case coef"><span>6</span><small>coef</small></div><span class="egal">= 246</span></div>' +
       '<p>' + typo('Pour une <b>Table</b>, le coef est le <b>PGCD</b> des cartes. 6, 12 et 18 : PGCD 6, donc coef 6. Plus les nombres ont un grand diviseur commun, mieux c\'est !') + '</p>',
       '<h2>Le refuge et les compagnons</h2><p>' + typo('Après chaque étape, tu gagnes des pièces à dépenser au refuge. Tu peux y recruter des <b>compagnons</b> : de grands mathématiciens qui boostent certaines cartes.') + '</p>' +
       '<div class="tuto-demo" style="--kw:78px;--kh:104px">' + htmlCompagnon('eratosthene', { classe: 'vitrine' }) + htmlCompagnon('germain', { classe: 'vitrine' }) + htmlCompagnon('euler', { classe: 'vitrine' }) + '</div>' +
