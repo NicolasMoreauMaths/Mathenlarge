@@ -80,6 +80,28 @@ const LISTE = ['Nom;Prénom', '1. EXEMPLE Alice', '2. EXEMPLE Bilale', '3. MARTI
   const sauv = JSON.parse(fs.readFileSync(tmp('sauvegarde_listes.json'), 'utf8'));
   s.dit(sauv.listes && sauv.listes['3e A'] && sauv.listes['3e A'].length === 6, 'la sauvegarde contient la liste (' + dl2.suggestedFilename() + ')');
 
+  // ── nom de classe : la lettre E ne doit pas être confondue avec le « e » de « 4e » ──
+  console.log('════ nom de classe');
+  const attendus = { '4E': '4e E', '4 E': '4e E', '4eE': '4e E', '4e E': '4e E', '4ème E': '4e E', '4EME E': '4e E', '4ee': '4e E', '4-E': '4e E', '3E': '3e E',
+    '4e': '4e', '4ème': '4e', '4eme': '4e', '4EME': '4e', '4': '4e', '4 e': '4e',
+    '3b': '3e B', '3B': '3e B', '3e b': '3e B', '3ème B': '3e B', '3e-B': '3e B', '3°B': '3e B', '3eB': '3e B', '3EB': '3e B', '3A': '3e A', '6e2': '6e 2', '5 d': '5e D',
+    'ULIS': 'ULIS', '3e SEGPA': '3E SEGPA', '': '?' };
+  const obtenus = await p.evaluate(l => l.map(x => __prof.classeNorm(x)), Object.keys(attendus));
+  const faux = Object.keys(attendus).filter((k, i) => obtenus[i] !== attendus[k]).map((k, i) => '« ' + k + ' » → ' + obtenus[Object.keys(attendus).indexOf(k)] + ' (attendu ' + attendus[k] + ')');
+  s.dit(!faux.length, Object.keys(attendus).length + ' écritures de classe reconnues, dont « 4E » → 4e E et « 4e » → 4e' + (faux.length ? ' — ERREURS : ' + faux.join(' ; ') : ''));
+  await p.click('[data-vue="donnees"]'); await p.click('[data-liste=""]'); await p.waitForSelector('#listeTexte');
+  await p.fill('#listeClasse', '4E'); await p.fill('#listeTexte', 'MARTIN Léa\nPETIT Tom'); await p.click('[data-a="listeEnregistrer"]'); await p.waitForTimeout(300);
+  s.dit(/Liste de la 4e E enregistrée : 2 élèves/.test(await p.locator('#toast').textContent()), 'liste saisie sous « 4E » : « ' + (await p.locator('#toast').textContent()).trim() + ' »');
+  // une liste enregistrée par erreur sous « 4e » se renomme en retapant « 4E »
+  await p.evaluate(() => { const L = __prof.listes(); L['4e'] = L['4e E']; delete L['4e E']; });
+  await p.click('[data-vue="classe"]'); await p.click('[data-vue="donnees"]');
+  await p.click('[data-liste="4e"]'); await p.waitForSelector('#listeTexte');
+  await p.fill('#listeClasse', '4E'); await p.click('[data-a="listeEnregistrer"]'); await p.waitForTimeout(300);
+  const apres4 = await p.evaluate(() => Object.keys(__prof.listes()).filter(k => k[0] === '4').join(','));
+  s.dit(apres4 === '4e E', 'une liste rangée par erreur sous « 4e » se renomme en « 4e E » (' + apres4 + ')');
+  await p.evaluate(() => { delete __prof.listes()['4e E']; });
+  await p.click('[data-vue="classe"]');
+
   // ── import d'un fichier CSV ──
   console.log('════ import d\'un fichier CSV');
   // 1. un export « à la Pronote » : colonne Élève, colonne Classe, codage Windows, plusieurs classes

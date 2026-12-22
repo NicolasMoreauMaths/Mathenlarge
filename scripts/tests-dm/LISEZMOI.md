@@ -104,6 +104,7 @@ Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 | `24-prof-telephone` | l'espace de correction sur téléphone |
 | `25-prof-telephone-vers-ordinateur` | commencer sur téléphone, finir sur ordinateur (sauvegarde) |
 | `26-prof-qui-n-a-pas-rendu` | les listes de classes (collées ou importées d'un fichier CSV) et les élèves qui n'ont pas rendu |
+| `27-prof-pronote` | « Copier vers Pronote » : le tableau des niveaux (une ligne par élève, une colonne par compétence), les touches modifiables |
 | `30-deux-devoirs` | deux devoirs dans le même espace : sélecteur, rangement des copies, suivi d'un devoir à l'autre |
 
 `outils.js` regroupe ce qui est commun (serveur local, lecture de la liste des devoirs, compteur d'échecs) ;
