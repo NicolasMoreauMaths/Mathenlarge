@@ -40,7 +40,9 @@ function chargerScript(src) {
     document.head.appendChild(s);
   });
 }
-choisirDevoir().then(function (dv) {
+/* Rien ne démarre avant le mot de passe du professeur (dm-prof-acces.js) : ni les copies, ni le corrigé. */
+if (!window.MelAcces) throw new Error('dm-prof-acces.js doit être chargé avant dm-prof.js');
+window.MelAcces.ouvert.then(choisirDevoir).then(function (dv) {
   if (!dv) throw new Error('aucun devoir dans dm-liste.js');
   DEVOIR = dv;
   return chargerScript(dv.contenu).then(function () { return chargerScript(dv.corrige); });
@@ -1033,7 +1035,9 @@ function vueDonnees() {
     '<div class="carte"><h3>Commentaires rapides</h3><p class="petit muet" style="margin-bottom:.5rem">Un commentaire par ligne. Ils apparaissent sous la question sélectionnée : un clic les ajoute au commentaire.</p>' +
     '<textarea class="banque-edit" id="banqueEdit">' + esc(E.banque.join('\n')) + '</textarea><div class="ligne-b"><button class="btn fort" data-a="banque">Enregistrer</button><button class="btn" data-a="banqueDefaut">Revenir à la liste d\'origine</button></div></div>' +
     '<div class="carte"><h3>Retrouver cette page</h3><p class="petit" style="margin-bottom:.4rem">Son adresse directe : <b>mathenlarge.fr/prof</b></p>' +
-    '<p class="petit muet">Mettez-la en favori, ou installez-la comme une application : sur ordinateur, l\'icône « Installer » à droite de la barre d\'adresse ; sur téléphone, le menu du navigateur puis « Ajouter à l\'écran d\'accueil ». Aucune page du site ne mène ici : les élèves ne tombent pas dessus par hasard.</p></div>' +
+    '<p class="petit muet">Mettez-la en favori, ou installez-la comme une application : sur ordinateur, l\'icône « Installer » à droite de la barre d\'adresse ; sur téléphone, le menu du navigateur puis « Ajouter à l\'écran d\'accueil ». Aucune page du site ne mène ici, et elle est protégée par votre mot de passe.</p>' +
+    '<div class="remise-b"><button class="btn" data-a="verrouiller">🔒 Verrouiller cet appareil</button></div>' +
+    '<p class="petit muet" style="margin-top:.4rem">À utiliser sur un appareil partagé : le mot de passe sera redemandé à la prochaine ouverture. Vos copies restent enregistrées.</p></div>' +
     (DEVOIR.archive ? '<div class="carte"><h3>Copies d\'une année passée</h3><p class="petit muet" style="margin-bottom:.6rem">Ce devoir a été refait. Les copies reçues avec son ancienne version, et leurs corrections, restent dans l\'ancienne page de correction, sur ce navigateur.</p>' +
       '<div class="ligne-b"><a class="btn" href="' + esc(DEVOIR.archive.page) + '">' + esc(DEVOIR.archive.nom) + ' →</a></div></div>' : '') +
     '<div class="carte"><h3>Exemples et ménage</h3><p class="petit muet" style="margin-bottom:.6rem">Les copies d\'exemple permettent d\'essayer la page avant de recevoir de vraies copies.</p>' +
@@ -1368,6 +1372,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'importerTexte') extraire($('#zoneColler').value).then(function (o) { var r = importer(o); bilanImport(r); if (r.ajout) aller('classe'); });
   else if (a === 'choisirFichiers') $('#fichiers').click();
   else if (a === 'demo') { var r = importer(copiesExemple()); bilanImport(r); aller('classe'); }
+  else if (a === 'verrouiller') { window.MelAcces.verrouiller(); }
   else if (a === 'demoOter') { E.copies.filter(function (cc) { return cc.demo; }).forEach(function (cc) { bdOter(cc.id); delete aSauver[cc.id]; }); E.copies = E.copies.filter(function (cc) { return !cc.demo; }); E.id = null; oublierRessemblances(); toast('Copies d\'exemple retirées.'); rendre(); }
   else if (a === 'toutEffacer') {
     if (window.prompt('Cette action supprime TOUTES les copies et toutes vos corrections de ce devoir.\nPour confirmer, tapez EFFACER') !== 'EFFACER') return;
