@@ -473,6 +473,25 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
 .modale #toast.on{transform:translate(-50%,0)}
 /* un message se ferme d'un toucher, sans attendre */
 #toast.on{pointer-events:auto;cursor:pointer}
+/* ===========================================================
+   v13 : la méthode après une erreur, la question de rattrapage
+   (même type, sans perdre ses bonnes réponses), « Je ne sais pas ».
+   =========================================================== */
+.me{display:block;margin:10px 0 0;padding:9px 12px 8px;text-align:left;font-size:18px;line-height:1.4;color:var(--ink);
+ border-left:4px solid var(--accent);border-radius:3px 10px 10px 3px;background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.me>b{display:block;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:3px;font-weight:400}
+.me p{margin:0 0 6px}.me p:last-child{margin:0}
+.me sup{font-size:.7em;line-height:0}
+#fb .su{display:block;margin-top:9px;font-size:17px;line-height:1.35;color:var(--mut)}
+.corr #keys,.corr #hint{display:none}
+#idk{display:block;font:inherit;font-size:16px;color:var(--mut);background:none;border:0;padding:9px 0 3px;margin:2px 0 0;cursor:pointer;
+ text-decoration:underline dotted;text-underline-offset:4px}
+#idk:hover,#idk:focus-visible{color:var(--ink)}
+#idk[hidden]{display:none}
+.tools #rev details{margin:0 0 8px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
+.tools #rev summary{display:block;min-height:0;padding:3px 0;font-size:15px;color:var(--mut)}
+.tools #rev summary::before{display:inline-block;margin-right:6px;color:var(--accent)}
+#rev .me{font-size:16px;margin-top:4px;padding:7px 10px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -508,7 +527,7 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
     </div>
   </div>
 </section>
-<p id="ver">Click'Maths · version 12 · 4 classes, de la 6e à la 3e · décembre 2026</p>
+<p id="ver">Click'Maths · version 13 · 4 classes, de la 6e à la 3e · décembre 2026</p>
 </main>
 <div id="toast" role="status"></div>
 <div id="lvl"><div class="card"><h2>Ta classe ?</h2><p class="topic">Choisis ton niveau de départ. Tu monteras de classe en réussissant un brevet blanc.</p><div id="lvb" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"></div><button class="btn" id="lvx">Annuler</button></div></div>
@@ -521,6 +540,7 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
     <p id="hint"></p>
     <input id="ans" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" aria-label="Ta réponse">
     <div class="keys" id="keys"></div>
+    <button type="button" id="idk">Je ne sais pas : montre-moi la méthode</button>
     <div id="fb" aria-live="polite"></div>
     <div class="row"><button class="btn" id="no">Plus tard</button><button class="btn p" id="go">Valider</button></div>
   </div>
@@ -598,10 +618,16 @@ function render(){
 $('big').onclick=e=>{S.clk=(S.clk||0)+1;clickSound();const v=clickVal();S.pts+=v;S.tot=(S.tot||0)+v;const s=document.createElement('span');s.className='fl';s.textContent='+'+f(v);s.style.rotate=(Math.random()*16-8).toFixed(1)+'deg';
   const r=$('big').getBoundingClientRect();s.style.left=(e.clientX-r.left||100)+'px';s.style.top=(e.clientY-r.top||100)+'px';$('big').appendChild(s);setTimeout(()=>s.remove(),800);render()};
 let C=null;
-function nextQ(){if(C.daily){let ok=B.map((_,i)=>i).filter(C.brevet?act:actR);if(!ok.length)ok=B.map((_,i)=>i);C.i=ok[R(0,ok.length-1)];$('tp').textContent=C.chest?'🎁 Coffre de retour : une bonne réponse double les points':C.brevet?'🎓 Brevet blanc : question '+(C.n+1)+' sur 10 (8 bonnes réponses pour réussir)':'📅 Défi du jour : question '+(C.n+1)+' sur 5 (4 bonnes réponses pour réussir)'}const b=B[C.i],t=C.mas?2:C.daily?1:Math.min(2,Math.floor(S.own[C.i]/4));C.seen=C.seen||[];let q,a,h,tries=0;do{[q,a,h]=b.g(t);tries++}while(C.seen.includes(q)&&tries<30);C.seen.push(q);C.a=""+a;C.q=q;C.ph='ask';if(!C.gold)$('tm').hidden=true;touches(genre(C.a));
+function nextQ(){if(C.daily){let ok=B.map((_,i)=>i).filter(C.brevet?act:actR);if(!ok.length)ok=B.map((_,i)=>i);C.i=ok[R(0,ok.length-1)];$('tp').textContent=C.chest?'🎁 Coffre de retour : une bonne réponse double les points':C.brevet?'🎓 Brevet blanc : question '+(C.n+1)+' sur 10 (8 bonnes réponses pour réussir)':'📅 Défi du jour : question '+(C.n+1)+' sur 5 (4 bonnes réponses pour réussir)'}const b=B[C.i],t=C.mas?2:C.daily?1:Math.min(2,Math.floor(S.own[C.i]/4));C.seen=C.seen||[];
+  // en rattrapage, on repose une question du même type que celle qui vient d'être ratée (autres nombres)
+  const tire=ok=>{for(let k=0;k<60;k++){const r=b.g(t);if(ok(r[0]))return r}},av=C.q,ty=C.rat&&C.ty;
+  const[q,a,h]=(ty&&(tire(x=>forme(x)===ty&&!C.seen.includes(x))||tire(x=>forme(x)===ty&&x!==av)))||tire(x=>!C.seen.includes(x))||b.g(t);
+  C.seen.push(q);C.a=""+a;C.q=q;C.ph='ask';if(!C.gold)$('tm').hidden=true;touches(genre(C.a));
+  if(C.t0)$('tp').textContent=C.t0+(C.rat?" — rattrapage : une question du même type":" — 3 bonnes réponses pour l'obtenir");
+  $('modal').classList.remove('corr');$('modal').scrollTop=0;$('idk').hidden=!!C.gold;
   $('q').innerHTML=fmt(q);$('hint').textContent=h||"";$('ans').value="";$('ans').disabled=false;$('fb').textContent="";$('go').textContent="Valider";$('ans').focus();dots()}
 function dots(){$('dots').innerHTML=C.gold||C.daily?"":[0,1,2].map(k=>`<i class="${k<C.s?'f':''}"></i>`).join('')}
-function openQ(i,m){C={i,s:0,mas:m};$('tp').textContent=(m?"★ Maîtrise ×2 (difficile) · ":"")+B[i].e+" "+B[i].n+" : "+B[i].topic+" — 3 bonnes réponses d'affilée";$('modal').classList.add('on');nextQ()}
+function openQ(i,m){C={i,s:0,mas:m,t0:(m?"★ Maîtrise ×2 (difficile) · ":"")+B[i].e+" "+B[i].n+" : "+B[i].topic};$('modal').classList.add('on');nextQ()}
 // ---------- Contrôle des réponses ----------
 // juge(saisie, attendu, énoncé) rend 1 (juste), 0 (faux) ou un texte : la valeur est bonne mais l'écriture
 // est à reprendre, ou la saisie est illisible. Dans ce cas l'élève corrige sa réponse sans rien perdre.
@@ -670,18 +696,147 @@ function aff(a){a=""+a;const g=genre(a);let m;
   if(g==='sci'){m=a.match(/^(.+)e(.+)$/);return fmt(D(m[1]))+' × 10<sup>'+m[2].replace('-','−')+'</sup>'}
   if(g==='fac'||g==='lit')return a.replace(/([+-])/g,' $1 ').replace(/-/g,'−');
   return fmt(D(a))}
-function go(){
+// ---------- Méthodes : la correction expliquée, calculée sur les nombres de l'énoncé ----------
+// lire(énoncé) rend la forme de la question (les nombres remplacés par #) et ses nombres, dans l'ordre.
+// methode(énoncé) rend [lignes de la méthode, résultat] ou null si ce type de question n'est pas connu.
+// Deux questions de même forme sont « du même type » : c'est ce qui sert à la question de rattrapage.
+function lire(q){const n=[],s=(""+q).replace(/<sup>/g,'^').replace(/<[^>]+>/g,'').replace(/[−-]?\d+(?:,\d+)?/g,m=>{n.push(+m.replace('−','-').replace(',','.'));return'#'});return{s,n}}
+const forme=q=>lire(q).s;
+const NB=x=>D(Math.round(x*1e6)/1e6),PR=x=>x<0?'(−'+NB(-x)+')':NB(x),SG=x=>x<0?'−'+NB(-x):NB(x);
+const morceaux=b=>{const ps=[];[1000,100,10,1].forEach(u=>{const k=Math.floor(b/u)*u;if(k){ps.push(k);b-=k}});return ps};
+function mAdd(a,b){const ps=morceaux(b);if(ps.length<2)return[`${a} + ${b} = ${a+b}.`];
+  let l=`${a} + ${b} = ${a} + ${ps.join(' + ')}`,c=a;ps.forEach((k,j)=>{c+=k;l+=' = '+[c,...ps.slice(j+1)].join(' + ')});
+  return[`On ajoute morceau par morceau : d'abord les ${ps[0]>=100?'centaines':'dizaines'}, puis le reste.`,l+'.']}
+function mSub(a,b){const ps=morceaux(b);if(ps.length<2)return[`${a} − ${b} = ${a-b}.`];
+  let l=`${a} − ${b} = ${a} − ${ps.join(' − ')}`,c=a;ps.forEach((k,j)=>{c-=k;l+=' = '+[c,...ps.slice(j+1)].join(' − ')});
+  return[`On enlève morceau par morceau : d'abord les ${ps[0]>=100?'centaines':'dizaines'}, puis le reste.`,l+'.']}
+function mMul(a,b){if(a===25&&b>4&&b%4===0)return[`25 × 4 = 100, et ${b} = 4 × ${b/4}.`,`Donc 25 × ${b} = 25 × 4 × ${b/4} = 100 × ${b/4} = ${25*b}.`];
+  if(a<=10&&b<=10)return[`C'est un résultat des tables de multiplication : ${a} × ${b} = ${a*b}.`];
+  const g=a>10?a:b,o=a>10?b:a,d=g-g%10,u=g%10;
+  if(g===10||g===100)return[`${o} fois ${g}, c'est ${o} ${g===10?'dizaines':'centaines'} : ${a} × ${b} = ${a*b}.`];
+  if(!u)return[`${g}, c'est ${d/10} dizaines : ${d/10} × ${o} = ${d/10*o}, donc ${g} × ${o} = ${g*o}.`];
+  return[`On décompose ${g} en ${d} + ${u}.`,`${a} × ${b} = ${d} × ${o} + ${u} × ${o} = ${d*o} + ${u*o} = ${a*b}.`]}
+function mAddRel(x,y){const A=Math.abs(x),B=Math.abs(y),r=x+y,e=`${PR(x)} + ${PR(y)}`;
+  if(x<0&&y<0)return["Même signe (deux nombres négatifs) : on ajoute les distances à zéro et on garde le signe −.",`${A} + ${B} = ${A+B}, donc ${e} = ${SG(r)}.`];
+  if(x>=0&&y>=0)return[`${e} = ${r}.`];
+  if(A===B)return[`${PR(x)} et ${PR(y)} sont deux nombres opposés : leur somme vaut 0.`];
+  const g=A>B?x:y;return[`Signes contraires : c'est ${PR(g)} qui est le plus loin de zéro, donc le résultat est ${g<0?'négatif':'positif'}.`,`On soustrait les distances à zéro : ${Math.max(A,B)} − ${Math.min(A,B)} = ${Math.abs(r)}. Donc ${e} = ${SG(r)}.`]}
+const mSubRel=(x,y)=>[`Soustraire un nombre, c'est ajouter son opposé : ${PR(x)} − ${PR(y)} = ${PR(x)} + ${PR(-y)}.`,...mAddRel(x,-y)];
+function mSigne(x,y,op){const A=Math.abs(x),B=Math.abs(y),v=op==='×'?A*B:A/B,ng=(x<0)!==(y<0);
+  return[`Règle des signes : deux nombres de ${ng?'signes contraires':'même signe'} donnent un résultat ${ng?'négatif':'positif'}.`,`${A} ${op} ${B} = ${v}, donc ${PR(x)} ${op} ${PR(y)} = ${SG(ng?-v:v)}.`]}
+function mSimp(n,d){const g=gcd(n,d);return g<2?[]:d===g?[`${n} ÷ ${d} = ${n/d}, donc ${n}/${d} = ${n/d}.`]:[`On simplifie par ${g} : ${n}/${d} = ${n/g}/${d/g}.`]}
+function mFrac(n1,d1,n2,d2,op){const L=d1*d2/gcd(d1,d2),a=n1*L/d1,b=n2*L/d2,r=op==='+'?a+b:a-b,o=[];
+  [[n1,d1,a],[n2,d2,b]].forEach(([n,d,k])=>{if(d!==L)o.push(`On met au même dénominateur (${L}) : ${n}/${d} = ${k}/${L}, en multipliant le numérateur et le dénominateur par ${L/d}.`)});
+  o.push(`${d1===d2?'Même dénominateur : on':'On'} ${op==='+'?'ajoute':'soustrait'} les numérateurs et on garde le dénominateur.`,`${a}/${L} ${op} ${b}/${L} = ${r}/${L}.`);
+  return[o.concat(mSimp(r,L)),fr(r,L)]}
+function mPct(p,N){const v=N*p/100,f={50:['la moitié',2],10:['un dixième',10],25:['un quart',4],20:['un cinquième',5]}[p];
+  if(f)return[`${p} %, c'est ${f[0]} : ${N} ÷ ${f[1]} = ${NB(v)}.`];
+  if(p===75)return[`75 %, c'est trois quarts. Un quart : ${N} ÷ 4 = ${NB(N/4)}. Trois quarts : ${NB(N/4)} × 3 = ${NB(v)}.`];
+  if(p%10===0)return[`10 %, c'est un dixième : ${N} ÷ 10 = ${NB(N/10)}. ${p} %, c'est ${p/10} fois 10 % : ${NB(N/10)} × ${p/10} = ${NB(v)}.`];
+  return[`Prendre ${p} % d'un nombre, c'est le multiplier par ${p} puis diviser par 100 : ${N} × ${p} ÷ 100 = ${NB(v)}.`]}
+const SUP=e=>'<sup>'+e+'</sup>';
+const MET=[
+ ['# + #',n=>n.every(Number.isInteger)?[mAdd(n[0],n[1]),n[0]+n[1]]:(()=>{const[a,b]=n,ua=Math.floor(a),ub=Math.floor(b),da=Math.round((a-ua)*10),db=Math.round((b-ub)*10);
+   return[!da||!db?[`On ajoute les unités ; les dixièmes ne changent pas : ${NB(a)} + ${NB(b)} = ${NB(a+b)}.`]:["On ajoute les unités entre elles, puis les dixièmes entre eux.",`${ua} + ${ub} = ${ua+ub} et 0,${da} + 0,${db} = ${NB((da+db)/10)}.`,`${ua+ub} + ${NB((da+db)/10)} = ${NB(a+b)}.`],Math.round((a+b)*10)/10]})()],
+ ['# − #',n=>[n[0]>=n[1]?mSub(n[0],n[1]):mSubRel(n[0],n[1]),n[0]-n[1]]],
+ ['# × #',n=>{const[a,b]=n,v=Math.round(a*b*10)/10;if(Number.isInteger(a))return[mMul(a,b),a*b];
+   if(b===10||b===100)return[[`Multiplier par ${b}, c'est rendre chaque chiffre ${b} fois plus grand : la virgule se retrouve ${b===10?'un rang':'deux rangs'} plus à droite${b===100?' (on complète avec un zéro)':''}.`,`${NB(a)} × ${b} = ${NB(v)}.`],v];
+   const T=Math.round(a*10);return[[`${NB(a)}, c'est ${T} dixièmes.`,`${T} × ${b} = ${T*b}. Donc ${NB(a)} × ${b} vaut ${T*b} dixièmes, soit ${NB(v)}.`],v]}],
+ ['# ÷ #',n=>{const[N,b]=n,q=N/b;return[q<=10?[`On cherche dans la table de ${b} : ${b} × ${q} = ${N}, donc ${N} ÷ ${b} = ${q}.`]:[`${b} × 10 = ${10*b}. Il reste ${N} − ${10*b} = ${N-10*b}, et ${N-10*b} = ${b} × ${q-10}.`,`Donc ${N} = ${b} × ${q}, et ${N} ÷ ${b} = ${q}.`],q]}],
+ [/^\(?#\)? \+ \(?#\)?$/,n=>[mAddRel(n[0],n[1]),n[0]+n[1]]],
+ [/^\(?#\)? − \(?#\)?$/,n=>[mSubRel(n[0],n[1]),n[0]-n[1]]],
+ [/^\(#\) × \(?#\)?$/,n=>[mSigne(n[0],n[1],'×'),n[0]*n[1]]],
+ [/^\(#\) ÷ \(?#\)?$/,n=>[mSigne(n[0],n[1],'÷'),n[0]/n[1]]],
+ ['# + # × #',([a,b,c])=>[[`La multiplication est prioritaire : ${b} × ${c} = ${b*c}.`,`Puis ${a} + ${b*c} = ${a+b*c}.`],a+b*c]],
+ ['(# + #) × #',([a,b,c])=>[[`On commence par la parenthèse : ${a} + ${b} = ${a+b}.`,`Puis ${a+b} × ${c} = ${(a+b)*c}.`],(a+b)*c]],
+ ['# × # − # × #',([a,b,c,d])=>[[`Les multiplications sont prioritaires : ${a} × ${b} = ${a*b} et ${c} × ${d} = ${c*d}.`,a*b<c*d?`Puis ${a*b} − ${c*d} : on enlève plus que ce qu'on a, donc le résultat est négatif. ${c*d} − ${a*b} = ${c*d-a*b}, donc ${a*b} − ${c*d} = ${SG(a*b-c*d)}.`:`Puis ${a*b} − ${c*d} = ${a*b-c*d}.`],a*b-c*d]],
+ ['# × (# + #)',([a,b,c])=>[[`On commence par la parenthèse : ${b} + ${c} = ${b+c}.`,`Puis ${a} × ${b+c} = ${a*(b+c)}.`],a*(b+c)]],
+ ['# × (# + #) − #',([a,b,c,d])=>[[`On commence par la parenthèse : ${b} + ${c} = ${b+c}.`,`Puis la multiplication : ${a} × ${b+c} = ${a*(b+c)}.`,`Enfin ${a*(b+c)} − ${d} = ${a*(b+c)-d}.`],a*(b+c)-d]],
+ ['#/# + #/#',n=>mFrac(n[0],n[1],n[2],n[3],'+')],
+ ['#/# − #/#',n=>mFrac(n[0],n[1],n[2],n[3],'−')],
+ ['Simplifie #/#',([n,d])=>{const g=gcd(n,d);return[g<2?["Cette fraction est déjà irréductible."]:[`${n} et ${d} sont tous les deux divisibles par ${g} : ${n} ÷ ${g} = ${n/g} et ${d} ÷ ${g} = ${d/g}.`,`Donc ${n}/${d} = ${n/g}/${d/g}.`],fr(n,d)]}],
+ ['#/# de #',([a,b,N])=>[[`Prendre ${a}/${b} de ${N}, c'est partager ${N} en ${b} parts égales, puis prendre ${a} part${a>1?'s':''}.`,`${N} ÷ ${b} = ${N/b} et ${N/b} × ${a} = ${N/b*a}.`],N/b*a]],
+ ['# − #/#',([w,a,b])=>[[`On écrit ${w} sous forme de fraction : ${w} = ${w*b}/${b}.`,`Donc ${w} − ${a}/${b} = ${w*b}/${b} − ${a}/${b} = ${w*b-a}/${b}.`,...mSimp(w*b-a,b)],fr(w*b-a,b)]],
+ ['#/# × #/#',([a,b,c,d])=>[[`On multiplie les numérateurs entre eux et les dénominateurs entre eux : ${a} × ${c} = ${a*c} et ${b} × ${d} = ${b*d}.`,`Donc ${a}/${b} × ${c}/${d} = ${a*c}/${b*d}.`,...mSimp(a*c,b*d)],fr(a*c,b*d)]],
+ ['#/# ÷ #/#',([a,b,c,d])=>[[`Diviser par une fraction, c'est multiplier par son inverse : ${a}/${b} ÷ ${c}/${d} = ${a}/${b} × ${d}/${c}.`,`${a} × ${d} = ${a*d} et ${b} × ${c} = ${b*c} : le résultat est ${a*d}/${b*c}.`,...mSimp(a*d,b*c)],fr(a*d,b*c)]],
+ ['#^#',([b,e])=>[[b===10?`10${SUP(e)}, c'est 1 suivi de ${e} zéro${e>1?'s':''} : ${10**e}.`:`${b}${SUP(e)} = ${Array(e).fill(b).join(' × ')} = ${b**e}.`],b**e]],
+ ['(#)^#',([x,e])=>[[`${PR(x)}${SUP(e)} = ${Array(e).fill(PR(x)).join(' × ')}.`,`Il y a ${e} facteurs négatifs : comme ${e} est ${e%2?'impair':'pair'}, le résultat est ${e%2?'négatif':'positif'}.`,`${Array(e).fill(-x).join(' × ')} = ${(-x)**e}, donc ${PR(x)}${SUP(e)} = ${SG(x**e)}.`],x**e]],
+ ['#^# × #^#',([b,e,c,f])=>[[`Même nombre (${b}) : on ajoute les exposants.`,`${b}${SUP(e)} × ${c}${SUP(f)} = ${b}${SUP(e+' + '+f)} = ${b}${SUP(e+f)} = ${b**(e+f)}.`],`pow:${b}:${e+f}`]],
+ [/^# × #\^#/,([x,b,e])=>{const v=Math.round(x*b**e*10)/10;return[[`${b}${SUP(e)} = ${b**e}.`,Number.isInteger(x)?`${x} × ${b**e} = ${v}.`:`Multiplier par ${b**e}, c'est décaler la virgule de ${e} rangs vers la droite : ${NB(x)} × ${b**e} = ${NB(v)}.`],v]}],
+ [/notation scientifique/,([v])=>{const e=(""+v).length-1,m=v/10**e;return[[`Une notation scientifique s'écrit a × 10${SUP('n')}, avec un seul chiffre (autre que 0) avant la virgule.`,Number.isInteger(m)?`On garde le premier chiffre : ${m}. Pour retrouver ${v}, il faut le multiplier par ${10**e}, c'est-à-dire par 10${SUP(e)}.`:`On place la virgule après le premier chiffre : ${NB(m)}. Pour retrouver ${v}, il faut la décaler de ${e} rangs vers la droite.`,`Donc ${v} = ${NB(m)} × 10${SUP(e)}.`],`${m}e${e}`]}],
+ ['Calcule #x + # pour x = #',([a,b,x])=>[[`${a}x veut dire ${a} × x. On remplace x par ${PR(x)}.`,`${a} × ${PR(x)} = ${SG(a*x)}, puis ${SG(a*x)} + ${b} = ${SG(a*x+b)}.`],a*x+b]],
+ ['Calcule #x − # pour x = #',([a,b,x])=>[[`${a}x veut dire ${a} × x. On remplace x par ${PR(x)}.`,`${a} × ${PR(x)} = ${SG(a*x)}, puis ${SG(a*x)} − ${b} = ${SG(a*x-b)}.`],a*x-b]],
+ ['Calcule #x pour x = #',([a,x])=>[[`${a}x veut dire ${a} × x. On remplace x par ${PR(x)} : ${a} × ${PR(x)} = ${SG(a*x)}.`],a*x]],
+ ['Calcule #(x + #) pour x = #',([a,b,x])=>[[`${a}(x + ${b}) veut dire ${a} × (x + ${b}). On remplace x par ${PR(x)}.`,`La parenthèse d'abord : ${PR(x)} + ${b} = ${SG(x+b)}. Puis ${a} × ${PR(x+b)} = ${SG(a*(x+b))}.`],a*(x+b)]],
+ [/^Programme/,([x,a,m])=>[[`On suit les étapes dans l'ordre : ${x} + ${a} = ${x+a}, puis ${x+a} × ${m} = ${(x+a)*m}.`],(x+a)*m]],
+ ['# % de #',([p,N])=>[mPct(p,N),N*p/100]],
+ [/Nouveau prix/,([P,p])=>[["On calcule d'abord la réduction.",...mPct(p,P),`Nouveau prix : ${P} − ${NB(P*p/100)} = ${NB(P-P*p/100)} €.`],P-P*p/100]],
+ [/Réduction/,([P,p])=>[mPct(p,P),P*p/100]],
+ ['Résous x + # = #',([b,c])=>[[`On enlève ${b} des deux côtés : x = ${SG(c)} − ${b}, donc x = ${SG(c-b)}.`,`Vérification : ${PR(c-b)} + ${b} = ${SG(c)}.`],c-b]],
+ ['Résous #x = #',([a,c])=>[[`On divise les deux côtés par ${a} : x = ${SG(c)} ÷ ${a}, donc x = ${SG(c/a)}.`,`Vérification : ${a} × ${PR(c/a)} = ${SG(c)}.`],c/a]],
+ ['Résous #x + # = #',([a,b,c])=>{const x=(c-b)/a;return[[`On enlève ${b} des deux côtés : ${a}x = ${SG(c)} − ${b}, donc ${a}x = ${SG(c-b)}.`,`On divise les deux côtés par ${a} : x = ${SG(c-b)} ÷ ${a}, donc x = ${SG(x)}.`,`Vérification : ${a} × ${PR(x)} + ${b} = ${SG(c)}.`],x]}],
+ [/^Réduis/,([a,b])=>[[`Ce sont deux termes en x : on ajoute leurs coefficients, ${a} + ${b} = ${a+b}.`,`Donc ${a}x + ${b}x = ${a+b}x.`],`${a+b}x`]],
+ [/^Développe/,([a,b])=>[[`On distribue ${a} à chaque terme de la parenthèse : ${a} × x et ${a} × ${b}.`,`${a} × ${b} = ${a*b}, donc ${a}(x + ${b}) = ${a}x + ${a*b}.`],`${a}x+${a*b}`]],
+ [/^Factorise/,([A,C])=>{const k=gcd(A,C);return[[`On cherche le plus grand facteur commun à ${A} et ${C} : c'est ${k}.`,`${A} = ${k} × ${A/k} et ${C} = ${k} × ${C/k}.`,`Donc ${A}x + ${C} = ${k}(${A/k}x + ${C/k}).`],`${k}(${A/k}x+${C/k})`]}],
+ ['√#',([N])=>{const a=Math.round(Math.sqrt(N));return[[`On cherche le nombre positif dont le carré vaut ${N} : ${a} × ${a} = ${N}.`,`Donc √${N} = ${a}.`],a]}],
+ [/plus petit diviseur premier/,([x])=>{const ch=[...(""+x)],s=ch.reduce((t,c)=>t+ +c,0),non=[];let p=0;
+   for(const d of[2,3,5,7,11,13]){if(x%d===0){p=d;break}non.push(d===2?`${x} est impair, donc pas divisible par 2`:d===3?`${ch.join(' + ')} = ${s} n'est pas dans la table de 3`:d===5?`il ne se termine ni par 0 ni par 5`:`il n'est pas dans la table de ${d}`)}
+   const oui=p===2?`${x} est pair : il est divisible par 2.`:p===3?`${ch.join(' + ')} = ${s} est dans la table de 3 : ${x} est divisible par 3.`:p===5?`${x} se termine par ${x%10} : il est divisible par 5.`:`${x} = ${p} × ${x/p} : il est divisible par ${p}.`;
+   return[["On essaie les nombres premiers dans l'ordre : 2, 3, 5, 7…",...(non.length?[non.join(' ; ').replace(/^./,c=>c.toUpperCase())+'.']:[]),oui+` C'est donc ${p}.`],p]}],
+ [/^Décompose/,([N])=>{let n=N,fs=[],l=""+N;for(let d=2;n>1;)if(n%d)d++;else{fs.push(d);n/=d;if(n>1)l+=' = '+fs.concat(n).join(' × ')}
+   return[["On divise par les nombres premiers dans l'ordre (2, 3, 5, 7…), tant que c'est possible.",l+'.'],'facto:'+N]}],
+ [/coûtent/,([k,T,m],s)=>{const w=(s.match(/# (\S+?)s? coûtent/)||[0,'objet'])[1];return[[`Passage à l'unité : 1 ${w} coûte ${T} ÷ ${k} = ${T/k} €.`,`Donc ${m} ${w}s coûtent ${m} × ${T/k} = ${m*T/k} €.`],m*T/k]}],
+ [/km\/h pendant/,([v,h])=>[[`Distance = vitesse × durée : ${v} × ${h} = ${v*h} km.`],v*h]],
+ [/km parcourus/,([d,h])=>[[`Vitesse moyenne = distance ÷ durée : ${d} ÷ ${h} = ${d/h} km/h.`],d/h]],
+ [/^Moyenne/,n=>{const S=n.reduce((a,b)=>a+b,0);return[[`On additionne les valeurs : ${n.join(' + ')} = ${S}.`,`On divise par le nombre de valeurs, ici ${n.length} : ${S} ÷ ${n.length} = ${NB(S/n.length)}.`],S/n.length]}],
+ [/^Médiane/,n=>{const t=n.slice().sort((a,b)=>a-b),k=(t.length-1)/2;return[[`On range les valeurs dans l'ordre croissant : ${t.join(' ; ')}.`,`Il y a ${t.length} valeurs : la médiane est celle du milieu, la ${k+1}${SUP('e')}. C'est ${t[k]}.`],t[k]]}],
+ [/^Un sac/,([a,b])=>[[`Il y a ${a} + ${b} = ${a+b} boules en tout, dont ${a} rouge${a>1?'s':''}.`,`Probabilité de tirer une rouge : ${a} chance${a>1?'s':''} sur ${a+b}, soit ${a}/${a+b}.`,...mSimp(a,a+b)],fr(a,a+b)]],
+ [/^Dé à/,([F,k])=>{const is=[];for(let j=k;j<=F;j++)is.push(j);return[[`Les issues favorables sont ${is.join(' ; ')} : il y en a ${is.length} sur ${F}.`,`La probabilité vaut ${is.length}/${F}.`,...mSimp(is.length,F)],fr(is.length,F)]}],
+ [/^P\(A\)/,([x,d])=>[["« non A » est l'évènement contraire de A : P(non A) = 1 − P(A).",`1 − ${x}/${d} = ${d}/${d} − ${x}/${d} = ${d-x}/${d}.`,...mSimp(d-x,d)],fr(d-x,d)]],
+ [/^Volume d'un cube/,([a])=>[[`Volume d'un cube = arête × arête × arête : ${a} × ${a} × ${a} = ${a**3} cm³.`],a**3]],
+ [/^Volume d'un pavé/,([a,b,c])=>[[`Volume d'un pavé droit = longueur × largeur × hauteur : ${a} × ${b} × ${c} = ${a*b} × ${c} = ${a*b*c} cm³.`],a*b*c]],
+ [/^Périmètre d'un rectangle/,([a,b])=>[[`Périmètre d'un rectangle = 2 × (longueur + largeur) : 2 × (${a} + ${b}) = 2 × ${a+b} = ${2*(a+b)} cm.`],2*(a+b)]],
+ [/^Aire d'un rectangle/,([a,b])=>[[`Aire d'un rectangle = longueur × largeur : ${a} × ${b} = ${a*b} cm².`],a*b]],
+ [/^Aire d'un triangle/,([a,b])=>[[`Aire d'un triangle = base × hauteur ÷ 2 : ${a} × ${b} ÷ 2 = ${a*b} ÷ 2 = ${NB(a*b/2)} cm².`],a*b/2]],
+ [/^Aire d'un parallélogramme/,([a,b])=>[[`Aire d'un parallélogramme = base × hauteur : ${a} × ${b} = ${a*b} cm².`],a*b]],
+ [/h # min = \? min/,([h,m])=>[[`1 h = 60 min, donc ${h} h = ${h} × 60 = ${60*h} min.`,`${60*h} + ${m} = ${60*h+m} min.`],60*h+m]],
+ [/km = \? m$/,([x])=>[["1 km = 1000 m : pour passer des kilomètres aux mètres, on multiplie par 1000.",`${NB(x)} × 1000 = ${NB(Math.round(x*1000))} m.`],Math.round(x*1000)]],
+ [/min en heures/,([n])=>{const Q={15:"un quart d'heure",30:"une demi-heure",45:"trois quarts d'heure"},r=n%60;
+   return[n<60?[`60 min = 1 h. ${n} min, c'est ${Q[n]||'une partie de l\'heure'} : ${n} ÷ 60 = ${NB(n/60)} h.`]:[`${n} min, c'est 1 h (60 min) et encore ${r} min.`,`${r} min, c'est ${Q[r]||'une partie de l\'heure'} : ${r} ÷ 60 = ${NB(r/60)} h. Donc ${n} min = ${NB(n/60)} h.`],n/60]}],
+ [/^Dans un triangle/,([a,b])=>[["La somme des angles d'un triangle vaut 180°.",`${a} + ${b} = ${a+b}, puis 180 − ${a+b} = ${180-a-b}°.`],180-a-b]],
+ [/complémentaire/,([a])=>[[`Deux angles complémentaires ont une somme de 90° : 90 − ${a} = ${90-a}°.`],90-a]],
+ [/supplémentaire/,([a])=>[[`Deux angles supplémentaires ont une somme de 180° : 180 − ${a} = ${180-a}°.`],180-a]],
+ [/isocèle/,([a])=>[[`La somme des angles d'un triangle vaut 180° : il reste 180 − ${a} = ${180-a}° pour les deux angles à la base.`,`Dans un triangle isocèle, les deux angles à la base sont égaux : ${180-a} ÷ 2 = ${(180-a)/2}°.`],(180-a)/2]],
+ [/parallélogramme, un angle/,([a])=>[[`Dans un parallélogramme, deux angles consécutifs sont supplémentaires (leur somme vaut 180°) : 180 − ${a} = ${180-a}°.`],180-a]],
+ [/^Triangle rectangle/,([a])=>[["L'angle droit mesure 90° : il reste 180 − 90 = 90° pour les deux angles aigus.",`90 − ${a} = ${90-a}°.`],90-a]]
+];
+function methode(q){const{s,n}=lire(q);for(const[t,f]of MET)if(typeof t==='string'?t===s:t.test(s)){try{const r=f(n,s);return r&&r[0]&&r[0].length?r:null}catch(e){return null}}return null}
+// corrige : la méthode mise en page. Elle n'est montrée que si elle aboutit bien à la réponse attendue.
+function corrige(q,a){const m=methode(q);if(!m)return'';const r=""+m[1];a=""+a;if(r!==a&&(r===''||a===''||isNaN(r)||isNaN(a)||Math.abs(r-a)>1e-9))return'';
+  return'<div class="me"><b>La méthode</b>'+m[0].map(l=>'<p>'+fmt(l).split(/(<[^>]*>)/).map((t,i)=>i%2?t:t.replace(/ ([×÷+−]) (?=[\d(<]|$)/g,'\u00a0$1\u00a0')).join('')+'</p>').join('')+'</div>'}
+// Règle d'un achat : 3 bonnes réponses. Une erreur ne remet plus à zéro : on lit la méthode, puis on doit réussir
+// une question du même type (le rattrapage, qui ne compte pas dans les 3) avant de continuer.
+function go(sais){
   if(C.ph=='fb'){if(C.daily){C.n>=C.N?fin():nextQ();return}if(C.gold){$('modal').classList.remove('on');C=null;return}nextQ();return}
-  if(!$('ans').value.trim())return;
-  const k=juge($('ans').value,C.a,C.q);
-  if(typeof k==='string'){$('fb').innerHTML='<span class="nu">'+k+'</span>';$('ans').focus();return}
-  if(C.daily){rec(k);C.n++;if(k)C.good++;$('fb').innerHTML=k?'<span class="ok">Juste !</span>':'<span class="ko">Raté. La réponse était '+aff(C.a)+'.</span>';C.ph='fb';$('ans').disabled=true;$('go').textContent=C.n>=C.N?'Terminer':'Suivante';$('go').focus();render();return}
-  if(k){beep(880);(S.good=S.good||B.map(()=>0))[C.i]++;S.ok++;S.cur=(S.cur||0)+1;S.best=Math.max(S.best||0,S.cur);C.s++;dots();
-    if(C.s==3){if(C.gold){multEnd=Date.now()+30000;S.gld=(S.gld||0)+1;toast("⭐ Production ×7 pendant 30 s !")}else if(C.mas){S.pts-=mcost(C.i);(S.mas=S.mas||B.map(()=>0))[C.i]++;beep(1320)}else{S.pts-=cost(C.i);S.own[C.i]++;beep(1320)}$('modal').classList.remove('on');C=null;save();render();return}
-    $('fb').innerHTML='<span class="ok">Juste ! Encore '+(3-C.s)+'.</span>';C.ph='fb';$('go').textContent="Suivante";$('ans').disabled=true;
-  }else{beep(180);S.ko++;S.err[C.i]++;S.cur=0;(S.mist=S.mist||[]).unshift({t:B[C.i].topic,q:C.q,a:C.a});S.mist.length=Math.min(S.mist.length,8);rev();C.s=0;dots();
-    $('fb').innerHTML='<span class="ko">Raté. La réponse était '+aff(C.a)+'. '+(C.gold?'Pas de bonus cette fois.':'Tu repars à zéro, sans perdre de points.')+'</span>';C.ph='fb';$('go').textContent=C.gold?"Fermer":"Réessayer";$('ans').disabled=true}
-  $('go').focus();render()}
+  let k=0;
+  if(sais!==false){if(!$('ans').value.trim())return;k=juge($('ans').value,C.a,C.q);
+    if(typeof k==='string'){$('fb').innerHTML='<span class="nu">'+k+'</span>';$('ans').focus();return}}
+  rec(k);
+  const ko=(d,su)=>'<span class="ko">'+d+' La réponse était '+aff(C.a)+'.</span>'+corrige(C.q,C.a)+(su?'<span class="su">'+su+'</span>':''),rate=sais===false?'Pas de souci.':'Raté.';
+  if(C.daily){C.n++;if(k)C.good++;$('fb').innerHTML=k?'<span class="ok">Juste !</span>':ko(rate);$('go').textContent=C.n>=C.N?'Terminer':'Suivante'}
+  else if(k){
+    if(C.rat){C.rat=0;$('fb').innerHTML='<span class="ok">Juste, c\'est rattrapé ! Encore '+(3-C.s)+'.</span>'}
+    else{C.s++;
+      if(C.s==3){if(C.gold){multEnd=Date.now()+30000;S.gld=(S.gld||0)+1;toast("⭐ Production ×7 pendant 30 s !")}else if(C.mas){S.pts-=mcost(C.i);(S.mas=S.mas||B.map(()=>0))[C.i]++;beep(1320)}else{S.pts-=cost(C.i);S.own[C.i]++;beep(1320)}$('modal').classList.remove('on');C=null;save();render();return}
+      $('fb').innerHTML='<span class="ok">Juste ! Encore '+(3-C.s)+'.</span>'}
+    $('go').textContent="Suivante"}
+  else if(C.gold){$('fb').innerHTML=ko(rate,'Pas de bonus cette fois.');$('go').textContent="Fermer"}
+  else{const re=C.rat;C.rat=1;C.ty=forme(C.q);
+    $('fb').innerHTML=ko(re&&sais!==false?'Pas encore.':rate,re?'Relis bien la méthode, puis réessaie.':'Tu ne perds rien : réussis maintenant une question du même type.');$('go').textContent="Nouvel essai"}
+  C.ph='fb';$('ans').disabled=true;$('idk').hidden=true;$('modal').classList.toggle('corr',!k);dots();$('go').focus({preventScroll:true});render();
+  // petit écran : si la correction dépasse, on l'amène en haut de l'écran pour qu'elle se lise dans l'ordre, jusqu'au bouton
+  const m=$('modal');if($('go').getBoundingClientRect().bottom>innerHeight-8)m.scrollTo({top:m.scrollTop+$('fb').getBoundingClientRect().top-12,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+$('idk').onclick=()=>{if(C&&C.ph=='ask'&&!C.gold)go(false)};
 $('go').onclick=go;
 $('ans').onkeydown=e=>{if(e.key=='Enter')go()};
 document.onkeydown=e=>{if(e.key=='Escape'&&C){$('modal').classList.remove('on');C=null;return}
@@ -724,7 +879,7 @@ function chk(){S.ach=S.ach||[];const nv=[];let et=0,enc=1;
   while(enc){enc=0;A.forEach((a,i)=>{if(!S.ach.includes(i)&&a[2](S)){S.ach.push(i);nv.push(a[0]);enc=1}});
     const du=Math.floor(S.ach.length/3)-(S.stA||0);if(du>0){S.stars=(S.stars||0)+du;S.stA=(S.stA||0)+du;et+=du;enc=1}}
   if(nv.length||et){toast([nv.length?"🏆 Succès : "+nv.join(', '):"",et?`⭐ +${et} étoile${et>1?'s':''} (1 tous les 3 succès)`:""].filter(Boolean).join(' · '));showAch();showSk();save()}}
-function rev(){$('rev').innerHTML=(S.mist||[]).length?S.mist.map(m=>`<div>${m.t} : ${fmt(m.q)} ${/[a-zà-ÿ]{3}/i.test((""+m.q).replace(/<[^>]+>/g,''))?'→':'='} <b>${aff(m.a)}</b></div>`).join(''):"Rien pour l'instant, bravo !"}
+function rev(){$('rev').innerHTML=(S.mist||[]).length?S.mist.map(m=>`<div>${m.t} : ${fmt(m.q)} ${/[a-zà-ÿ]{3}/i.test((""+m.q).replace(/<[^>]+>/g,''))?'→':'='} <b>${aff(m.a)}</b>${(c=>c?'<details><summary>Voir la méthode</summary>'+c+'</details>':'')(corrige(m.q,m.a))}</div>`).join(''):"Rien pour l'instant, bravo !"}
 $('ex').onclick=()=>{save();$('sv').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('sv').select();try{navigator.clipboard.writeText($('sv').value).then(()=>toast('Code copié !'),()=>{})}catch(e){}};
 $('im').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('sv').value.trim()))));if(!o.own||o.own.length>B.length)throw 0;pad(o);S=o;S.off=S.off||[];save();buildShop();showAch();rev();showSk();render();toast("Sauvegarde importée.");if(S.lvl==null)askLvl()}catch(e){toast("Code invalide.")}};
 const SK=[["Mémoire d'éléphant","+4 h de production hors-ligne"],["Stylo en or","stylos dorés plus fréquents"],["Rattrapage","+5 % sur le coffre de retour"],["Réviseur","maîtrises 2 exemplaires plus tôt"],["Clic maître","+25 % de puissance de clic"]];
