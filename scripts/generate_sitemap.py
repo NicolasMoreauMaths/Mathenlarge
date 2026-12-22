@@ -88,7 +88,13 @@ def main():
     for p in files:
         rel = p.relative_to(ROOT).as_posix()
         # La page d'accueil est servie sur l'URL racine, pas /index.html
-        loc = BASE_URL + "/" if rel == "index.html" else f"{BASE_URL}/{rel}"
+        if rel == "index.html":
+            loc = BASE_URL + "/"
+        elif rel.endswith("/index.html"):
+            # Page d'accueil d'un dossier (ex. terres-d-aube/) : on donne l'adresse du dossier
+            loc = f"{BASE_URL}/{rel[:-len('index.html')]}"
+        else:
+            loc = f"{BASE_URL}/{rel}"
         lines += [
             "  <url>",
             f"    <loc>{escape(loc)}</loc>",

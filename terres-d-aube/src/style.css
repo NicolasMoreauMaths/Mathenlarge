@@ -1,0 +1,112 @@
+/* VOICE: un vrai jeu Game Boy, chaleureux, jamais scolaire.
+   IDEA: une console de poche posée sur un bureau à l'aube.
+   PICTURE: l'écran de jeu lui-même, grand, au centre.
+   COLOUR and TYPE: indigo du petit matin, orange d'aube en accent ; Aube Pixel (jeu, champ de réponse), Press Start 2P (titre de la page, textes des fenêtres de saisie : tous les caractères).
+   LAYOUT: titre discret, écran, commandes tactiles dessous sur mobile ; autour, le paysage de l'écran titre (src/fond.js) ;
+   aucun texte sous la console que le bouton « Crédits ». */
+/* Polices embarquées (le jeu marche hors connexion), toutes sous SIL OFL 1.1 : Press Start 2P (assets/fonts/OFL-press-start-2p.txt)
+   pour les textes de la page ; Aube Pixel (Ark Pixel Font, assets/fonts/OFL-aube-pixel.txt) pour le jeu et le champ de réponse. */
+@font-face{font-family:"Aube Pixel";font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/AubePixel.ttf) format("truetype")}
+@font-face{font-family:"Aube Pixel Titre";font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/AubePixelTitre.ttf) format("truetype")}
+@font-face{font-family:"Press Start 2P";font-style:normal;font-weight:400;font-display:block;src:url(../assets/fonts/press-start-2p.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#14162e;--ink:#eef0ff;--bezel:#2b3062;--accent:#ff9a52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a2f5e 0%,#1b1d3d 45%,var(--bg) 100%);color:var(--ink);font:15px/1.55 system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:18px max(3vw,10px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 6px 14px}
+h1{font:400 clamp(14px,2.4vw,20px)/1.2 "Press Start 2P",monospace;margin:0;color:var(--accent);text-shadow:0 3px 0 #7a3a1a}
+.snd,.retour{font:14px system-ui,sans-serif;color:var(--ink);background:rgba(43,48,98,.82);border:1px solid #4c53a0;border-radius:20px;padding:8px 14px;min-height:40px;cursor:pointer}
+.retour{display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+.snd:hover,.retour:hover{background:#3a418a;border-color:#6a72c8}
+.snd:focus-visible,.retour:focus-visible,.lien:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+/* Le paysage de l'écran titre derrière la console (src/fond.js) : une image de fond et trois calques d'étoiles. */
+#fond,#fond i{position:fixed;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat;background-position:0 0;image-rendering:pixelated}
+#fond i{position:absolute;z-index:auto;animation:scintille 5.2s steps(1) infinite}
+#fond i:nth-child(2){animation-duration:7.4s;animation-delay:-2.1s}#fond i:nth-child(3){animation-duration:9.8s;animation-delay:-5.3s}
+@keyframes scintille{0%,100%{opacity:1}38%{opacity:.25}52%{opacity:1}80%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){#fond i{animation:none}}
+header .boutons{display:flex;gap:8px;margin-left:auto}
+/* fenêtre peu haute (portable, cadre d'une page) ou jeu dans le cadre d'une autre page : l'en-tête se réduit aux boutons */
+@media (pointer:fine) and (max-height:760px){.wrap{padding-top:10px;padding-bottom:8px}header{margin-bottom:8px}.pied{margin-top:8px}}
+body.cadre header h1,body.cadre .retour{display:none}body.cadre .wrap{padding-top:8px}body.cadre header{margin-bottom:8px}
+/* Plein écran : rien autour de la console que les deux boutons. */
+body.plein{min-height:0}body.plein .wrap{padding-top:8px;padding-bottom:8px}body.plein header{margin-bottom:8px}
+body.plein header h1,body.plein .retour,body.plein .pied{display:none}
+body.plein .console{padding:8px}
+.console{background:linear-gradient(180deg,#343a74,var(--bezel));border-radius:22px 22px 44px 22px;padding:clamp(10px,2.4vw,22px);box-shadow:inset 0 2px 0 #4c53a0,inset 0 -4px 0 #1d2150,0 18px 40px rgba(0,0,0,.45)}
+.screen{position:relative;background:#000;border-radius:8px;padding:6px;box-shadow:inset 0 0 0 3px #12142a}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;border-radius:3px;outline:none;cursor:pointer;touch-action:none}
+/* Pas de « tirer pour actualiser » ni de zoom au double appui sur téléphone : la partie en cours serait perdue. */
+html,body{overscroll-behavior:none}body{touch-action:manipulation}
+.naming{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,30,.55)}
+.naming[hidden]{display:none}
+.naming.low{place-items:end center;background:rgba(10,12,30,.12)}.naming.low>div{margin-bottom:6px;padding:10px 14px;gap:8px}
+/* Avec une figure (défis, énigmes) sur un écran assez large : fenêtre basse et large, champ et boutons sur une ligne,
+   pour laisser la figure visible au-dessus même quand le jeu n'est agrandi que deux fois (écran de portable). */
+@media (min-width:600px){.naming.low>div{width:min(600px,94%);grid-template-columns:1fr auto;grid-template-areas:"ctx ctx" "q q" "in row" "sym sym";align-items:center;gap:6px 12px;padding:8px 12px}
+  .naming.low .ctx{grid-area:ctx;max-height:none}.naming.low label{grid-area:q}.naming.low input{grid-area:in;padding:3px 10px}
+  .naming.low .row{grid-area:row}.naming.low .sym{grid-area:sym}.naming.low .row button{min-height:38px;padding:8px 12px}}
+/* Sur téléphone, toute fenêtre de saisie passe sous l'écran de jeu (centrée, elle recouvrait la figure et débordait
+   de l'écran) ; le champ et Valider sont sur la même ligne, donc visibles au-dessus du clavier. */
+@media (max-width:599px){.naming,.naming.low{position:static;background:none;padding-top:6px}.naming>div,.naming.low>div{width:100%;margin:0;padding:10px 12px;gap:8px}
+  #ansForm>div{grid-template-columns:1fr auto;grid-template-areas:"ctx ctx" "q q" "in ok" "sym no";align-items:center}
+  #ansForm .ctx{grid-area:ctx}#ansForm label{grid-area:q}#ansForm input{grid-area:in}#ansForm .sym{grid-area:sym}
+  #ansForm .row{display:contents}#ansForm .row button{grid-area:ok;padding:10px}#ansForm .row button.ghost{grid-area:no}}
+.naming>div{background:#fbfbf6;color:#283048;border:4px solid #283048;border-radius:6px;padding:18px 20px;display:grid;gap:12px;width:min(340px,88%)}
+.naming label{font:400 11px/1.6 "Press Start 2P",monospace}
+.naming label.incompris{color:#b0402a}
+.naming .ctx{margin:0;font:400 9px/1.7 "Press Start 2P",monospace;color:#4a5068;max-height:32vh;overflow:auto;border-left:3px solid #ff9a52;padding-left:8px}
+.naming input{font:20px "Aube Pixel","Press Start 2P",monospace;padding:8px 10px;border:3px solid #283048;border-radius:4px;width:100%;color:#283048;background:#fff}
+  .naming .row{display:flex;gap:10px}.naming .row button{flex:1}.naming button.ghost{background:#dfe3f0;color:#283048}
+.naming button{font:12px "Press Start 2P",monospace;padding:12px;border:0;border-radius:4px;background:#ff9a52;color:#2a1608;cursor:pointer;min-height:44px}
+/* Touches « / h min s » : seulement sur écran tactile (le pavé numérique du téléphone n'a ni / ni lettres). */
+.naming .sym{display:none;gap:6px}.naming .sym button{flex:1 1 auto;min-height:40px;padding:6px 2px;font-size:10px;background:#dfe3f0;color:#283048}
+@media (pointer:coarse){.naming .sym{display:flex}}
+/* Sauvegarde dans un fichier : lien de téléchargement et choix du fichier, touchés par le joueur lui-même. */
+.naming .info{margin:0;font:400 10px/1.8 "Press Start 2P",monospace}
+.naming .bouton{display:block;text-align:center;font:12px/1.6 "Press Start 2P",monospace;padding:12px;border-radius:4px;background:#ff9a52;color:#2a1608;text-decoration:none;cursor:pointer;min-height:44px;position:relative}
+.naming .bouton[hidden]{display:none}
+.naming .bouton input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.naming .bouton:focus-within,.naming .bouton:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.naming input:focus-visible,.naming button:focus-visible,.pad button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.pad{display:none;align-items:center;justify-content:space-between;gap:8px;-webkit-touch-callout:none;margin-top:16px;padding:0 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad{display:grid;grid-template-columns:repeat(3,var(--croix));grid-template-rows:repeat(3,var(--croix))}
+.pad button{font:400 12px "Press Start 2P",monospace;color:#d8dcff;background:#1c2048;border:0;box-shadow:0 4px 0 #0e1030;touch-action:none;-webkit-tap-highlight-color:transparent}
+.pad button:active,.pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #0e1030}
+.dpad .u{grid-area:1/2;border-radius:8px 8px 0 0}.dpad .l{grid-area:2/1;border-radius:8px 0 0 8px}.dpad .c{grid-area:2/2;background:#1c2048;box-shadow:none}.dpad .r{grid-area:2/3;border-radius:0 8px 8px 0}.dpad .d{grid-area:3/2;border-radius:0 0 8px 8px}
+.mid{display:grid;gap:10px;justify-items:center}
+.mid button{border-radius:20px;padding:10px 8px;min-height:44px;font-size:10px}
+/* Tailles qui suivent la largeur de l'écran : sur un petit téléphone, MENU mordait sur la flèche de droite. */
+:root{--croix:clamp(40px,12vw,52px);--rond:clamp(48px,14vw,62px)}
+.dpad,.mid,.ab{flex-shrink:0}
+.ab{display:flex;gap:10px;transform:rotate(-14deg);pointer-events:none}
+.ab button{width:var(--rond);height:var(--rond);border-radius:50%;font-size:16px;background:#c8324a;color:#fff;box-shadow:0 4px 0 #6a1424;pointer-events:auto}
+.ab button.b{margin-top:26px}
+/* Sous la console : seulement le bouton des crédits (la liste des packs est dans la fenêtre #credits). */
+.pied{display:flex;justify-content:center;margin-top:14px}
+.lien{font:13px system-ui,sans-serif;color:var(--ink);background:rgba(20,22,46,.55);border:1px solid rgba(110,118,200,.5);border-radius:20px;padding:6px 16px;min-height:34px;cursor:pointer;opacity:.85}
+.lien:hover{opacity:1;background:rgba(43,48,98,.9)}
+.credits{width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px 22px 18px;color:#f4e8ff;background:#14102e;border:3px solid #e8b860;border-radius:6px;box-shadow:0 0 0 3px #14102e,0 0 0 4px #7a5a3a,0 24px 60px rgba(0,0,0,.6)}
+.credits::backdrop{background:rgba(10,12,30,.72)}
+.credits h2{margin:0 0 14px;font:400 14px/1.3 "Press Start 2P",monospace;color:#ffd060}
+.credits dl{margin:0 0 16px;font:14px/1.5 system-ui,sans-serif}
+.credits dt{color:#ffe6a0;font-weight:600;margin-top:10px}.credits dt:first-child{margin-top:0}
+.credits dd{margin:1px 0 0;color:#d8cce8}
+.credits button{display:block;margin-left:auto;font:12px "Press Start 2P",monospace;padding:11px 16px;border:0;border-radius:4px;background:#ff9a52;color:#2a1608;cursor:pointer;min-height:40px}
+.credits button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+@media (pointer:coarse){.pad{display:flex}}
+@media (max-width:350px){.pad{flex-wrap:wrap;row-gap:10px}.mid{order:-1;flex-basis:100%}}
+/* Téléphone en hauteur : l'en-tête se réduit à ses deux boutons (le titre est déjà sur l'écran de jeu). */
+@media (max-width:599px){header h1{display:none}header{margin-bottom:10px}.wrap{padding-top:10px}.snd,.retour{min-height:36px;padding:6px 12px;font-size:13px}}
+/* Pendant une saisie, le pavé s'efface (il cachait Valider). */
+body.saisie .pad{display:none}
+/* Téléphone ou tablette à l'horizontale : la croix à gauche de l'écran de jeu, A et B à droite, tout tient sans défiler. */
+@media (pointer:coarse) and (orientation:landscape){
+  body{min-height:0}.wrap{max-width:none;padding:6px 8px}header,.pied{display:none}
+  .console{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr;grid-template-areas:"croix ecran menu" "croix ecran ab";align-items:center;column-gap:14px;padding:8px 12px;border-radius:18px}
+  .screen{grid-area:ecran;justify-self:center;padding:4px}
+  canvas{width:auto;height:min(calc(100vh - 36px),calc((100vw - 380px)*.75));height:min(calc(100svh - 36px),calc((100vw - 380px)*.75))}
+  .pad{display:contents}.dpad{grid-area:croix}.mid{grid-area:menu;align-self:start;margin-top:6px}.ab{grid-area:ab;align-self:start;margin-top:10px}
+  body.saisie .pad{display:none}
+  .naming,.naming.low{position:fixed;inset:0;z-index:20;overflow:auto;place-items:start center;padding:8px;background:rgba(10,12,30,.6)}
+  .naming>div{margin:0}}
