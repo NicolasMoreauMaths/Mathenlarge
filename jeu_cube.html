@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="fr" data-largeur="libre" data-traduction="non" data-suite="non">
+<head>
+<script src="largeur-mobile.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Le Cube — casse-tête 3D : libre, guidé, en rythme | mathenlarge</title>
+<meta name="description" content="Un cube 3×3×3 en 3D, façon Rubik's Cube, avec trois modes : libre (touche une case, choisis une flèche), guidé (la méthode pas à pas pour le résoudre) et rythme (tape les flèches en musique pour le résoudre).">
+<meta name="theme-color" content="#15122e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link href="polices/google/fraunces_dm-sans_dm-mono-d3de548b.css" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   LE CUBE — habillage
+   Polices et couleur d'accent de mathenlarge (Fraunces, DM Sans,
+   terre cuite), sur une scène sombre. Tout est dans ce fichier :
+   le cube est dessiné sur un <canvas>, sans bibliothèque.
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --nuit1:#100e24; --nuit2:#1b1740; --nuit3:#2c2060;
+  --verre:rgba(22,19,48,.74); --verre2:rgba(255,255,255,.06); --trait:rgba(255,255,255,.13);
+  --texte:#f6efe4; --doux:#b9b0d2; --accent:#e2894f; --accent2:#c2683f; --ok:#6fd08c;
+  --g:#ff5fa2; --b:#3ec5ff; --h:#62e08a; --d:#ffb648;   /* gauche, bas, haut, droite */
+  --rayon:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--texte);background:var(--nuit1);
+  overflow:hidden;-webkit-font-smoothing:antialiased;line-height:1.45}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:0;background:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.01em}
+.fond{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block;
+  background:linear-gradient(180deg,#090818,#1a1147 42%,#43185f 64%,#150a30 64.2%,#06051a)}
+
+/* ── Accueil ── */
+.accueil{position:relative;z-index:1;height:100vh;height:100dvh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;
+  padding:max(14px,env(safe-area-inset-top)) 18px 22px}
+.retour-site{align-self:flex-start;color:var(--doux);text-decoration:none;font-size:.9rem;padding:8px 12px;border-radius:999px;border:1px solid var(--trait);background:var(--verre2)}
+.retour-site:hover{color:var(--texte)}
+.hero{width:min(64vw,300px);aspect-ratio:1;margin-top:auto;flex:0 0 auto}
+.hero canvas{width:100%;height:100%;display:block}
+.accueil h1{font-size:clamp(2.6rem,9vw,4.2rem);line-height:1;margin-top:-6px;filter:drop-shadow(0 6px 26px rgba(255,95,162,.35));
+  background:linear-gradient(100deg,#fff 10%,#ffd9b8 55%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.accroche{color:#ece5f8;text-shadow:0 1px 10px rgba(10,8,26,.75);text-align:center;max-width:34em;margin:10px 0 22px;font-size:1.02rem}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;max-width:920px}
+.carte{position:relative;text-align:left;padding:18px 18px 16px;border-radius:var(--rayon);background:var(--verre);border:1px solid var(--trait);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:6px;overflow:hidden;
+  transition:transform .18s,border-color .18s,box-shadow .18s}
+.carte::before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--c)}
+.carte:hover,.carte:focus-visible{transform:translateY(-3px);border-color:var(--c);box-shadow:0 14px 36px rgba(0,0,0,.35);outline:none}
+.carte .pic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);margin-bottom:4px}
+.carte .pic svg{width:26px;height:26px}
+.carte .num{position:absolute;right:14px;top:12px;font-family:'DM Mono',monospace;font-size:.74rem;color:var(--doux)}
+.carte h2{font-size:1.32rem}
+.carte p{color:var(--doux);font-size:.93rem}
+.carte .go{margin-top:auto;padding-top:8px;color:var(--c);font-weight:700;font-size:.92rem}
+.pied{color:#d9d1ee;font-size:.78rem;margin:18px 0 auto;text-align:center;text-shadow:0 1px 8px rgba(10,8,26,.8)}
+@media (max-width:720px){ .modes{grid-template-columns:1fr;gap:10px;max-width:460px}
+  .carte{flex-direction:row;align-items:center;gap:13px;padding:13px 14px}
+  .carte .pic{margin:0;flex:0 0 auto} .carte .txt{flex:1;min-width:0} .carte h2{font-size:1.14rem} .carte p{font-size:.86rem}
+  .carte .go{display:none} .carte .num{display:none}
+  .hero{width:min(50vw,210px)} .accroche{margin:8px 0 14px;font-size:.95rem} }
+
+/* ── Le jeu ── */
+.jeu{position:relative;z-index:1;height:100vh;height:100dvh;display:flex;flex-direction:column}
+.barre{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--trait);background:rgba(14,12,34,.6);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.barre::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--g),var(--d),var(--h),var(--b),var(--g));opacity:.75}
+.rond{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--trait);background:var(--verre2);flex:0 0 auto}
+.rond svg{width:20px;height:20px}
+.rond:hover{background:rgba(255,255,255,.12)}
+.rond[aria-pressed="false"]{opacity:.45}
+.onglets{flex:1;display:flex;justify-content:center;gap:4px;min-width:0}
+.onglets button{padding:9px 16px;border-radius:999px;font-weight:600;color:var(--doux);font-size:.95rem;border:1px solid transparent;white-space:nowrap}
+.onglets button[aria-selected="true"]{color:#1a1430;background:linear-gradient(120deg,#ffd9b8,var(--accent));box-shadow:0 4px 14px rgba(226,137,79,.35)}
+.onglets button:not([aria-selected="true"]):hover{color:var(--texte);border-color:var(--trait)}
+.corps{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,430px)}
+.scene{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+.toile{position:relative;flex:1;min-height:0;will-change:transform}
+.toile canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.toile canvas:active{cursor:grabbing}
+.hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.pastille{pointer-events:auto;font-family:'DM Mono',monospace;font-size:.82rem;padding:6px 11px;border-radius:999px;background:var(--verre);border:1px solid var(--trait);white-space:nowrap}
+.pastille b{font-size:1rem;font-family:'DM Sans',sans-serif}
+.bulle{position:absolute;left:50%;top:10px;transform:translate(-50%,-10px);padding:10px 18px;border-radius:999px;font-weight:700;background:linear-gradient(120deg,#ffd9b8,var(--accent));color:#1a1430;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.bulle.vu{opacity:1;transform:translate(-50%,0)}
+.jeu[data-mode="rythme"] .bulle{top:54px}
+/* la croix de flèches (modes libre et guidé) */
+.pad{flex:0 0 auto;padding:4px 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px}
+.pad .legende{font-size:.84rem;color:var(--doux);text-align:center;min-height:1.3em}
+.pad .legende b{color:var(--texte)}
+.pad .touches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;width:100%;max-width:400px}
+.touche{height:56px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 20%,rgba(20,17,42,.8));border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);color:var(--c);
+  box-shadow:0 5px 0 color-mix(in srgb,var(--c) 30%,#000);transition:transform .06s,box-shadow .06s,filter .15s}
+.touche svg{width:28px;height:28px}
+.touche:active,.touche.appui{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 30%,#000);filter:brightness(1.3)}
+.touche[data-d="g"]{--c:var(--g)} .touche[data-d="b"]{--c:var(--b)} .touche[data-d="h"]{--c:var(--h)} .touche[data-d="d"]{--c:var(--d)}
+.jeu[data-mode="rythme"] .pad{display:none}
+
+.panneau{min-height:0;overflow-y:auto;border-left:1px solid var(--trait);background:rgba(14,12,34,.45);padding:14px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.panneau>section{display:none;flex-direction:column;gap:12px;flex:0 0 auto}
+.panneau>section>*{flex-shrink:0}
+.jeu[data-mode="libre"] .p-libre,.jeu[data-mode="guide"] .p-guide,.jeu[data-mode="rythme"] .p-rythme{display:flex}
+.jeu[data-mode="rythme"] .p-rythme{flex:1 0 auto}
+.bloc{background:var(--verre);border:1px solid var(--trait);border-radius:var(--rayon);padding:14px 15px}
+.bloc h3{font-size:1.12rem;margin-bottom:6px}
+.bloc p,.bloc li{color:var(--doux);font-size:.93rem}
+.bloc p+p{margin-top:6px}
+.bloc b{color:var(--texte)}
+.pas-a-pas{list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:n}
+.pas-a-pas li{display:flex;gap:10px;align-items:flex-start}
+.pas-a-pas li::before{counter-increment:n;content:counter(n);flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.82rem;color:#1a1430;background:var(--accent)}
+.rangee{display:flex;flex-wrap:wrap;gap:8px}
+.bt{padding:11px 15px;border-radius:13px;font-weight:600;font-size:.93rem;border:1px solid var(--trait);background:var(--verre2);display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.bt svg{width:18px;height:18px;flex:0 0 auto}
+.bt:hover{background:rgba(255,255,255,.12)}
+.bt:active{transform:translateY(1px)}
+.bt.plein{background:linear-gradient(120deg,#ffd9b8,var(--accent));color:#1a1430;border-color:transparent;box-shadow:0 6px 18px rgba(226,137,79,.3)}
+.bt.plein:hover{filter:brightness(1.07)}
+.bt[disabled]{opacity:.4;pointer-events:none}
+.bt.large{flex:1;justify-content:center}
+.lien{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;font-size:.93rem;text-align:left}
+.chiffres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chiffre{background:var(--verre2);border-radius:13px;padding:10px 12px}
+.chiffre span{display:block;font-size:.76rem;color:var(--doux);text-transform:uppercase;letter-spacing:.06em}
+.chiffre b{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:600}
+
+/* ── Les « puces » : un geste = une face + une flèche ── */
+.puces{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.puce{display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 5px;border-radius:10px;font-weight:700;font-size:.9rem;white-space:nowrap;
+  background:color-mix(in srgb,var(--c) 16%,rgba(20,17,42,.6));border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--c)}
+.puce i{font-style:normal;color:var(--texte)}
+.puce small{font-size:.72rem;color:var(--texte);opacity:.85}
+.puce[data-d="g"]{--c:var(--g)} .puce[data-d="b"]{--c:var(--b)} .puce[data-d="h"]{--c:var(--h)} .puce[data-d="d"]{--c:var(--d)}
+.puce.suivant{background:var(--c);color:#14122b;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}
+.puce.suivant i,.puce.suivant small{color:#14122b}
+.mini{display:grid;grid-template-columns:repeat(3,5px);grid-template-rows:repeat(3,5px);gap:1px;flex:0 0 auto}
+.mini u{background:currentColor;opacity:.25;border-radius:1px}
+.mini u.on{opacity:1}
+
+/* ── Mode guidé ── */
+.coach{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:linear-gradient(180deg,rgba(226,137,79,.13),rgba(22,19,48,.8))}
+.coach .etiquette{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.coach h3{margin:2px 0 6px}
+.coach .geste{margin:10px 0 4px;font-weight:700;color:var(--texte);font-size:.98rem}
+.coach .puces{margin:8px 0 12px}
+.option{display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--doux);margin-top:10px;cursor:pointer;user-select:none}
+.option input{width:18px;height:18px;accent-color:var(--accent)}
+.barre-etapes{display:flex;gap:4px;margin-top:10px}
+.barre-etapes i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}
+.barre-etapes i.fait{background:var(--ok)} .barre-etapes i.encours{background:var(--accent)}
+details.etape{background:var(--verre);border:1px solid var(--trait);border-radius:15px;overflow:hidden}
+details.etape summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;font-weight:600}
+details.etape summary::-webkit-details-marker{display:none}
+details.etape .n{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.86rem;font-weight:700;background:rgba(255,255,255,.1);color:var(--doux)}
+details.etape.encours{border-color:var(--accent)} details.etape.encours .n{background:var(--accent);color:#1a1430}
+details.etape.fait .n{background:var(--ok);color:#10301c}
+details.etape summary .chev{margin-left:auto;transition:transform .2s;color:var(--doux)}
+details.etape[open] summary .chev{transform:rotate(90deg)}
+details.etape .contenu{padding:0 13px 13px;display:flex;flex-direction:column;gap:9px}
+details.etape .contenu p{color:var(--doux);font-size:.92rem}
+details.etape .contenu b{color:var(--texte)}
+.formule{background:var(--verre2);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:7px}
+.formule .nom{font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:var(--doux);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.formule .jouer{font-size:.8rem;font-weight:700;color:var(--accent);padding:4px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);text-transform:none;letter-spacing:0}
+.dessins{display:flex;gap:14px;flex-wrap:wrap}
+.dessin{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.74rem;color:var(--doux)}
+.grille{display:grid;grid-template-columns:repeat(3,15px);grid-template-rows:repeat(3,15px);gap:2px;padding:3px;background:#0c0b18;border-radius:6px}
+.grille u{border-radius:3px;background:#3b3856}
+.grille u.W{background:#f3f1ea}.grille u.Y{background:#ffd21f}.grille u.V{background:#1fa85a}.grille u.R{background:#d8262c}.grille u.B{background:#1b63d6}.grille u.O{background:#ff8419}
+.lexique{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:.88rem;color:var(--doux);align-items:center}
+.lexique b{color:var(--texte)}
+
+/* ── Mode rythme ── */
+.niveaux{display:flex;flex-direction:column;gap:8px}
+.niveau{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--trait);background:var(--verre2);text-align:left;width:100%}
+.niveau:hover{background:rgba(255,255,255,.11)}
+.niveau[aria-pressed="true"]{border-color:var(--accent);background:rgba(226,137,79,.16)}
+.niveau .nv{flex:1;min-width:0}
+.niveau .nv b{display:block;color:var(--texte)}
+.niveau .nv span{font-size:.82rem;color:var(--doux)}
+.niveau .rec{font-family:'DM Mono',monospace;font-size:.76rem;color:var(--doux);text-align:right;white-space:nowrap}
+.niveau .barres{display:flex;gap:3px;align-items:flex-end;height:20px}
+.niveau .barres i{width:5px;border-radius:2px;background:rgba(255,255,255,.18)}
+.niveau .barres i.on{background:var(--accent)}
+.piste-cadre{position:relative;flex:1 0 230px;border-radius:var(--rayon);overflow:hidden;border:1px solid var(--trait);background:linear-gradient(180deg,rgba(10,9,26,.62),rgba(10,9,26,.86));will-change:transform}
+.piste-cadre canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.voile{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,9,26,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:16px;text-align:center}
+.voile h3{font-size:1.5rem}
+.bilan{align-items:stretch;text-align:left;overflow-y:auto;justify-content:flex-start}
+.bilan .titre{text-align:center}
+.bilan .titre .rang{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:600;background:linear-gradient(100deg,#fff,#ffd9b8 50%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bilan .titre p{color:var(--doux);font-size:.92rem}
+.bilan .detail{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.bilan .detail div{background:var(--verre2);border-radius:10px;padding:7px 2px;font-size:.72rem;color:var(--doux)}
+.bilan .detail b{display:block;font-size:1.1rem;color:var(--texte)}
+.jeu[data-mode="rythme"][data-joue="oui"] .panneau{padding:8px}
+.jeu[data-mode="rythme"][data-joue="oui"] .p-rythme>.bloc{display:none}
+
+/* ── Téléphone : le cube en haut, le panneau en dessous ── */
+@media (max-width:860px){
+  .corps{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .scene{height:min(52vh,112vw)}
+  .jeu[data-mode="guide"] .scene{height:min(46vh,104vw)}
+  .jeu[data-mode="rythme"] .scene{height:min(36vh,86vw)}
+  .panneau{border-left:0;border-top:1px solid var(--trait);padding:10px}
+  .touche{height:50px}
+  .onglets button{padding:9px 10px;font-size:.88rem}
+  .rond{width:38px;height:38px}
+  .barre{gap:5px;padding-left:7px;padding-right:7px}
+}
+@media (max-width:860px) and (max-height:640px){ .scene{height:44vh} .jeu[data-mode="guide"] .scene{height:42vh} .touche{height:44px} }
+@media (prefers-reduced-motion:reduce){ .carte,.bulle,.touche{transition:none} }
+</style>
+</head>
+<body>
+<canvas class="fond" id="fx" aria-hidden="true"></canvas>
+
+<!-- ═════ ACCUEIL : les trois modes ═════ -->
+<section class="accueil" id="accueil">
+  <a class="retour-site" href="index.html">← mathenlarge</a>
+  <div class="hero"><canvas id="cvAccueil" aria-hidden="true"></canvas></div>
+  <h1>Le Cube</h1>
+  <p class="accroche">Six faces, neuf cases par face, et trois façons de dompter le casse-tête le plus célèbre du monde.</p>
+  <div class="modes">
+    <button class="carte" data-mode="libre" style="--c:var(--h)">
+      <span class="num">01</span>
+      <span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 11v-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.9-2.5L4 14.6a1.5 1.5 0 0 1 2.4-1.8L9 15.5V11"/></svg></span>
+      <span class="txt"><h2>Mode libre</h2><p>Touche une case, choisis une flèche : sa rangée tourne. À toi de jouer.</p></span>
+      <span class="go">Jouer →</span>
+    </button>
+    <button class="carte" data-mode="guide" style="--c:var(--d)">
+      <span class="num">02</span>
+      <span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+      <span class="txt"><h2>Mode guidé</h2><p>La méthode pas à pas, de la marguerite au dernier coin, avec un coach.</p></span>
+      <span class="go">Apprendre →</span>
+    </button>
+    <button class="carte" data-mode="rythme" style="--c:var(--g)">
+      <span class="num">03</span>
+      <span class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>
+      <span class="txt"><h2>Mode rythme</h2><p>Tape les flèches au bon moment : le cube se résout en musique.</p></span>
+      <span class="go">En piste →</span>
+    </button>
+  </div>
+  <p class="pied">Un cube 3×3×3, façon Rubik's Cube. Rien n'est envoyé : tes records restent sur ton appareil.</p>
+</section>
+
+<!-- ═════ LE JEU ═════ -->
+<div class="jeu" id="jeu" hidden data-mode="libre">
+  <header class="barre">
+    <button class="rond" id="btMenu" aria-label="Retour au choix du mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <nav class="onglets" role="tablist" aria-label="Modes de jeu">
+      <button role="tab" data-mode="libre">Libre</button>
+      <button role="tab" data-mode="guide">Guidé</button>
+      <button role="tab" data-mode="rythme">Rythme</button>
+    </nav>
+    <button class="rond" id="btFx" aria-pressed="true" aria-label="Effets visuels" title="Effets visuels : à fond ou calmes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
+    <button class="rond" id="btSon" aria-label="Couper le son"></button>
+  </header>
+  <div class="corps">
+    <div class="scene">
+      <div class="toile" id="toile">
+        <canvas id="cv" aria-label="Le cube en 3D"></canvas>
+        <div class="hud" id="hud"></div>
+        <div class="bulle" id="bulle" role="status"></div>
+      </div>
+      <div class="pad" id="pad">
+        <div class="legende" id="legende"></div>
+        <div class="touches">
+          <button class="touche" data-d="g" aria-label="Vers la gauche"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4L3 12l8 8v-5h10V9H11z"/></svg></button>
+          <button class="touche" data-d="b" aria-label="Vers le bas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 13l8 8 8-8h-5V3H9v10z"/></svg></button>
+          <button class="touche" data-d="h" aria-label="Vers le haut"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 11l8-8 8 8h-5v10H9V11z"/></svg></button>
+          <button class="touche" data-d="d" aria-label="Vers la droite"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4l8 8-8 8v-5H3V9h10z"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panneau">
+      <!-- Mode libre -->
+      <section class="p-libre">
+        <div class="bloc">
+          <h3>Mode libre</h3>
+          <ol class="pas-a-pas">
+            <li><span><b>Touche une case</b> du cube : elle s'allume.</span></li>
+            <li><span><b>Choisis une flèche</b> : toute sa rangée part dans ce sens.</span></li>
+          </ol>
+          <p style="margin-top:9px">Sans case choisie, les flèches tournent le cube entier. Fais glisser ton doigt sur le cube pour le regarder sous un autre angle.</p>
+        </div>
+        <div class="chiffres">
+          <div class="chiffre"><span>Coups</span><b id="nbCoups">0</b></div>
+          <div class="chiffre"><span>Temps</span><b id="temps">0:00</b></div>
+        </div>
+        <div class="rangee">
+          <button class="bt plein large" id="btMelange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Mélanger</button>
+          <button class="bt" id="btAnnule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annuler</button>
+          <button class="bt" id="btNeuf">Remettre à neuf</button>
+        </div>
+        <div class="bloc" id="recordLibre" hidden></div>
+        <button class="lien" id="btAide">Coincé ? Continue ce cube en mode guidé →</button>
+      </section>
+
+      <!-- Mode guidé -->
+      <section class="p-guide">
+        <div class="bloc coach" id="coach">
+          <div id="coachTexte"></div>
+          <div class="rangee" id="coachBoutons">
+            <button class="bt plein large" data-a="geste">▶ Fais ce geste</button>
+            <button class="bt large" data-a="etape">Finis l'étape</button>
+          </div>
+          <div class="rangee" id="coachSuite" style="margin-top:8px;justify-content:space-between;align-items:center">
+            <button class="lien" data-a="tout">Regarder toute la résolution</button>
+            <span class="pastille" id="coachReste" style="font-size:.74rem"></span>
+          </div>
+          <div class="rangee" id="coachMelange" style="margin-top:12px" hidden><button class="bt plein large" data-a="melange">Mélanger le cube</button></div>
+          <div class="barre-etapes" id="coachBarre"></div>
+          <label class="option"><input type="checkbox" id="optFleches" checked>Montrer le geste sur le cube</label>
+        </div>
+        <div class="rangee">
+          <button class="bt large" id="btMelangeG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Mélanger</button>
+          <button class="bt large" id="btAnnuleG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annuler</button>
+        </div>
+        <details class="etape" id="lexique">
+          <summary><span class="n">?</span>Lire les gestes<span class="chev">›</span></summary>
+          <div class="contenu">
+            <p>Un geste, c'est <b>une lettre</b> (la face qui tourne) et <b>une flèche</b> (le sens dans lequel partent les cases qui sont face à toi).</p>
+            <div class="lexique" id="lexiqueListe"></div>
+            <p>Pendant toute la méthode, le <b>centre jaune reste en haut</b>. Les centres ne changent jamais de place entre eux : chacun donne la couleur de sa face.</p>
+          </div>
+        </details>
+        <div id="etapes"></div>
+      </section>
+
+      <!-- Mode rythme -->
+      <section class="p-rythme">
+        <div class="bloc" id="menuRythme">
+          <h3>Mode rythme</h3>
+          <p>Les flèches descendent vers la ligne. Quand une flèche arrive sur sa case, <b>tape la même flèche</b> : le cube tourne. À la fin du morceau, il est résolu !</p>
+          <div class="niveaux" id="niveaux" style="margin-top:11px"></div>
+          <div class="rangee" style="margin-top:12px"><button class="bt plein large" id="btJouer">Lancer le morceau</button></div>
+          <p style="margin-top:9px;font-size:.84rem">Au clavier : les flèches, ou les touches D F J K.</p>
+        </div>
+        <div class="piste-cadre" id="pisteCadre" hidden>
+          <canvas id="piste" aria-label="La piste des flèches"></canvas>
+          <div class="voile" id="voile" hidden></div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+'use strict';
+/*<coeur>*/
+/* ── Le cube : 54 étiquettes, chacune avec la position de son petit cube (p),
+      la direction vers laquelle elle regarde (n) et sa couleur (c).
+      Axes : x vers la droite, y vers le haut, z vers le joueur. ── */
+var BLANC=0, JAUNE=1, VERT=2, BLEU=3, ROUGE=4, ORANGE=5;
+function quart(v,a,d){ var x=v[0],y=v[1],z=v[2];
+  if(a===0) return d>0?[x,-z,y]:[x,z,-y];
+  if(a===1) return d>0?[z,y,-x]:[-z,y,x];
+  return d>0?[-y,x,z]:[y,-x,z]; }
+function cubeNeuf(){
+  var s=[], faces=[[[0,1,0],BLANC],[[0,-1,0],JAUNE],[[0,0,1],VERT],[[0,0,-1],BLEU],[[1,0,0],ROUGE],[[-1,0,0],ORANGE]];
+  faces.forEach(function(f){ var n=f[0],x,y,z;
+    for(x=-1;x<=1;x++)for(y=-1;y<=1;y++)for(z=-1;z<=1;z++)
+      if(x*n[0]+y*n[1]+z*n[2]===1) s.push({p:[x,y,z],n:n.slice(),c:f[1]}); });
+  return s; }
+function copie(st){ return st.map(function(e){ return {p:e.p.slice(),n:e.n.slice(),c:e.c}; }); }
+function tourner(st,a,l,d){ for(var i=0;i<st.length;i++){ var e=st[i];
+    if(l.indexOf(e.p[a])>=0){ e.p=quart(e.p,a,d); e.n=quart(e.n,a,d); } } }
+/* Les mouvements, en notation habituelle (R droite, L gauche, U haut, D bas, F avant, B arrière,
+   M E S tranches du milieu, x y z cube entier). d = sens du quart de tour autour de l'axe a. */
+var MVT={ R:{a:0,l:[1],d:-1}, L:{a:0,l:[-1],d:1}, M:{a:0,l:[0],d:1}, x:{a:0,l:[-1,0,1],d:-1},
+          U:{a:1,l:[1],d:-1}, D:{a:1,l:[-1],d:1}, E:{a:1,l:[0],d:1}, y:{a:1,l:[-1,0,1],d:-1},
+          F:{a:2,l:[1],d:-1}, B:{a:2,l:[-1],d:1}, S:{a:2,l:[0],d:-1}, z:{a:2,l:[-1,0,1],d:-1} };
+function mvt(nom){ var m=MVT[nom.charAt(0)]; return {a:m.a,l:m.l,d:nom.charAt(1)==="'"?-m.d:m.d,nom:nom}; }
+var NOMS={}; Object.keys(MVT).forEach(function(k){ var m=MVT[k];
+  NOMS[m.a+'|'+m.l.join()+'|'+m.d]=k; NOMS[m.a+'|'+m.l.join()+'|'+(-m.d)]=k+"'"; });
+function nomDe(a,l,d){ return NOMS[a+'|'+l.slice().sort(function(u,v){return u-v;}).join()+'|'+d]; }
+function inverse(nom){ return nom.charAt(1)==="'"?nom.charAt(0):nom.charAt(0)+"'"; }
+/* "R U2 R'" → ["R","U","U","R'"] */
+function aplatir(seq){ var out=[]; seq.split(' ').forEach(function(t){ if(!t) return;
+    if(t.charAt(1)==='2'){ out.push(t.charAt(0)); out.push(t.charAt(0)); } else out.push(t); }); return out; }
+function jouer(st,seq){ aplatir(seq).forEach(function(n){ var m=mvt(n); tourner(st,m.a,m.l,m.d); }); return st; }
+function estResolu(st){ var vu={}; for(var i=0;i<st.length;i++){ var k=st[i].n.join(); if(vu[k]===undefined) vu[k]=st[i].c; else if(vu[k]!==st[i].c) return false; } return true; }
+function melange(n,rnd){ rnd=rnd||Math.random; var f=['R','L','U','D','F','B'], out=[], der='', avant='';
+  var opp={R:'L',L:'R',U:'D',D:'U',F:'B',B:'F'};
+  while(out.length<n){ var b=f[Math.floor(rnd()*6)]; if(b===der||(b===avant&&opp[b]===der)) continue;
+    var r=rnd(); out.push(b+(r<.34?'':r<.67?"'":'2')); avant=der; der=b; }
+  return out.join(' '); }
+
+/* ── Le solveur : la méthode « couche par couche » des débutants, avec le jaune en haut
+      du début à la fin. Il renvoie la liste des quarts de tour, chacun avec son étape (e),
+      l'explication du geste (note) et son groupe (g). ── */
+var HAUT=[0,1,0], BAS=[0,-1,0], AVANT=[0,0,1], DROITE=[1,0,0], GAUCHE=[-1,0,0], ARRIERE=[0,0,-1];
+var ARETES=[[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[0,-1,1],[1,-1,0],[0,-1,-1],[-1,-1,0]];
+var COINS=[[1,1,1],[1,1,-1],[-1,1,-1],[-1,1,1],[1,-1,1],[1,-1,-1],[-1,-1,-1],[-1,-1,1]];
+function normales(p){ var r=[]; for(var i=0;i<3;i++) if(p[i]){ var n=[0,0,0]; n[i]=p[i]; r.push(n); } return r; }
+function Solveur(st){ this.s=copie(st); this.plan=[]; this.e=0; this.note=''; this.g=0; this.garde=0; }
+Solveur.prototype={
+  at:function(p,n){ var s=this.s; for(var i=0;i<s.length;i++){ var e=s[i];
+      if(e.p[0]===p[0]&&e.p[1]===p[1]&&e.p[2]===p[2]&&e.n[0]===n[0]&&e.n[1]===n[1]&&e.n[2]===n[2]) return e.c; } },
+  centre:function(n){ return this.at(n,n); },
+  groupe:function(e,note){ this.e=e; this.note=note; this.g++; if(++this.garde>400) throw new Error('solveur : boucle'); },
+  joue:function(seq){ var me=this; seq.split(' ').forEach(function(t){ if(!t) return;
+      var k=t.charAt(1)==='2'?2:1, nom=k===2?t.charAt(0):t, m=mvt(nom);
+      for(var i=0;i<k;i++){ tourner(me.s,m.a,m.l,m.d); me.plan.push({m:nom,e:me.e,note:me.note,g:me.g,paire:k===2?i+1:0}); } }); },
+  test:function(seq,pred){ var sv=this.s; this.s=copie(sv); jouer(this.s,seq); var r=pred.call(this); this.s=sv; return r; },
+  /* tourne « base » (le haut U ou le cube entier y) le moins possible pour que pred soit vrai */
+  aligne:function(base,pred){ var o=['',base,base+"'",base+'2'];
+    for(var i=0;i<4;i++) if(this.test(o[i],pred)){ if(o[i]) this.joue(o[i]); return true; }
+    throw new Error('solveur : alignement impossible'); },
+  arete:function(c1,c2){ for(var i=0;i<12;i++){ var p=ARETES[i], n=normales(p), a=this.at(p,n[0]), b=this.at(p,n[1]);
+      if(a===c1&&b===c2) return {p:p,n1:n[0],n2:n[1]}; if(a===c2&&b===c1) return {p:p,n1:n[1],n2:n[0]}; } },
+  coin:function(c1,c2,c3){ for(var i=0;i<8;i++){ var p=COINS[i], n=normales(p), me=this;
+      var cs=n.map(function(q){ return me.at(p,q); });
+      if(cs.indexOf(c1)>=0&&cs.indexOf(c2)>=0&&cs.indexOf(c3)>=0) return p; } },
+
+  orienter:function(){ var me=this, t=['',"x","x'","x2","z","z'"];
+    for(var i=0;i<t.length;i++) if(this.test(t[i],function(){ return me.centre(HAUT)===JAUNE; })){
+      if(t[i]){ this.groupe(0,'Tourne le cube entier pour mettre le centre jaune en haut. Il y restera jusqu\'à la fin.'); this.joue(t[i]); } return; } },
+
+  /* 1 — la marguerite : les 4 arêtes blanches autour du centre jaune */
+  blancheARanger:function(){ /* d'abord l'étage du milieu : c'est de là qu'une arête monte */
+    for(var j=0;j<12;j++){ var i=(j+4)%12, p=ARETES[i], n=normales(p);
+      for(var k=0;k<2;k++) if(this.at(p,n[k])===BLANC){ var o=n[1-k];
+        if(p[1]===1&&n[k][1]===1) continue;
+        if(p[1]===-1&&n[k][1]===-1&&this.at(p,o)===this.centre(o)) continue;
+        return {p:p,n:n[k],o:o}; } } return null; },
+  etape1:function(){ var a, me=this;
+    while((a=this.blancheARanger())){ var c2=this.at(a.p,a.o), e;
+      var libre=function(slot){ return function(){ return me.at(slot,HAUT)!==BLANC; }; };
+      if(a.p[1]===0){
+        this.groupe(1,'Une arête blanche est dans l\'étage du milieu. Tourne le haut pour qu\'une place soit libre au-dessus d\'elle, puis un quart de tour de la face voisine la fait monter à côté du jaune.');
+        this.aligne('y',function(){ return me.arete(BLANC,c2).p[2]===1; });
+        e=this.arete(BLANC,c2);
+        if(e.n1[2]===1){ this.aligne('U',libre([e.p[0],1,0])); this.joue(e.p[0]===1?'R':"L'"); }
+        else { this.aligne('U',libre([0,1,1])); this.joue(e.p[0]===1?"F'":'F'); }
+      } else if(a.p[1]===-1&&a.n[1]===-1){
+        this.groupe(1,'Une arête blanche est en bas, le blanc vers le bas. Libère la place juste au-dessus d\'elle en tournant le haut, puis fais un demi-tour de sa face : elle monte à côté du jaune.');
+        this.aligne('y',function(){ var q=me.arete(BLANC,c2).p; return q[2]===1&&q[0]===0; });
+        this.aligne('U',libre([0,1,1])); this.joue('F2');
+      } else if(a.p[1]===-1){
+        this.groupe(1,'Une arête blanche est en bas, le blanc sur le côté. Un quart de tour de sa face l\'amène d\'abord dans l\'étage du milieu.');
+        this.aligne('y',function(){ var q=me.arete(BLANC,c2).p; return q[2]===1&&q[0]===0; });
+        this.aligne('U',libre([0,1,1])); this.joue('F');
+      } else {
+        this.groupe(1,'Une arête blanche est en haut, mais le blanc regarde sur le côté. Un quart de tour de sa face l\'amène d\'abord dans l\'étage du milieu.');
+        this.aligne('y',function(){ var q=me.arete(BLANC,c2).p; return q[2]===1&&q[0]===0; });
+        this.joue('F');
+      } } },
+
+  /* 2 — la croix blanche : chaque pétale descend sous son centre */
+  petales:function(){ var r=[], S=[[0,1,1],[1,1,0],[-1,1,0],[0,1,-1]];
+    for(var i=0;i<4;i++) if(this.at(S[i],HAUT)===BLANC){ var o=[S[i][0],0,S[i][2]]; r.push({p:S[i],o:o,ok:this.at(S[i],o)===this.centre(o)}); }
+    return r; },
+  etape2:function(){ var me=this, bon=function(){ return me.petales().some(function(q){ return q.ok; }); };
+    while(this.petales().length){
+      this.groupe(2,'Tourne le haut jusqu\'à ce que la couleur de côté d\'un pétale soit juste au-dessus du centre de la même couleur. Puis un demi-tour de cette face : le pétale descend sur la face blanche.');
+      this.aligne('U',bon);
+      var q=this.petales().filter(function(t){ return t.ok; })[0];
+      if(q.p[2]===-1){ this.joue('y2'); this.joue('F2'); }
+      else this.joue(q.p[2]===1?'F2':q.p[0]===1?'R2':'L2'); } },
+
+  /* 3 — les coins blancs */
+  coinOK:function(p){ return this.at(p,BAS)===BLANC&&this.at(p,[p[0],0,0])===this.centre([p[0],0,0])&&this.at(p,[0,0,p[2]])===this.centre([0,0,p[2]]); },
+  etape3:function(){ var me=this, BASC=[[1,-1,1],[1,-1,-1],[-1,-1,-1],[-1,-1,1]];
+    var fini=function(){ return BASC.every(function(p){ return me.coinOK(p); }); };
+    while(!fini()){ var trouve=null;
+      for(var i=0;i<4&&!trouve;i++){ var p=COINS[i], cs=normales(p).map(function(n){ return me.at(p,n); });
+        if(cs.indexOf(BLANC)>=0) trouve=cs.filter(function(c){ return c!==BLANC; }); }
+      if(trouve){ var a=trouve[0], b=trouve[1];
+        this.groupe(3,'Un coin blanc est dans l\'étage du haut. Sa maison est en bas, entre les centres de ses deux autres couleurs. Amène la maison devant à droite, puis tourne le haut pour poser le coin juste au-dessus.');
+        this.aligne('y',function(){ var f=me.centre(AVANT), d=me.centre(DROITE); return (f===a&&d===b)||(f===b&&d===a); });
+        this.aligne('U',function(){ var q=me.coin(BLANC,a,b); return q[0]===1&&q[1]===1&&q[2]===1; });
+        this.groupe(3,'Répète la formule jusqu\'à ce que le coin soit rangé en bas, le blanc dessous (1, 3 ou 5 fois).');
+        var n=0; while(!this.coinOK([1,-1,1])){ this.joue("R U R' U'"); if(++n>6) throw new Error('solveur : coin'); }
+      } else {
+        this.groupe(3,'Un coin blanc est en bas, mais mal rangé. Amène-le devant à droite : une fois la formule, et il remonte dans l\'étage du haut.');
+        this.aligne('y',function(){ return !me.coinOK([1,-1,1]); });
+        this.joue("R U R' U'");
+      } } },
+
+  /* 4 — la deuxième couronne */
+  milieuOK:function(p){ return this.at(p,[p[0],0,0])===this.centre([p[0],0,0])&&this.at(p,[0,0,p[2]])===this.centre([0,0,p[2]]); },
+  etape4:function(){ var me=this, MIL=[[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1]], HAU=[[0,1,1],[1,1,0],[0,1,-1],[-1,1,0]];
+    var fini=function(){ return MIL.every(function(p){ return me.milieuOK(p); }); };
+    while(!fini()){ var t=null;
+      for(var i=0;i<4&&!t;i++){ var p=HAU[i], o=[p[0],0,p[2]], cu=this.at(p,HAUT), cc=this.at(p,o);
+        if(cu!==JAUNE&&cc!==JAUNE) t={a:cc,b:cu}; }
+      if(t){
+        this.groupe(4,'Une arête sans jaune est en haut. Tourne le cube et le haut pour que sa couleur de côté touche le centre de la même couleur, face à toi : cela dessine une barre verticale.');
+        this.aligne('y',function(){ return me.centre(AVANT)===t.a; });
+        this.aligne('U',function(){ return me.at([0,1,1],AVANT)===t.a&&me.at([0,1,1],HAUT)===t.b; });
+        if(t.b===this.centre(DROITE)){
+          this.groupe(4,'La couleur du dessus est celle du centre de droite : l\'arête doit descendre à droite. C\'est la formule « vers la droite ».');
+          this.joue("U R U' R' U' F' U F");
+        } else {
+          this.groupe(4,'La couleur du dessus est celle du centre de gauche : l\'arête doit descendre à gauche. C\'est la formule « vers la gauche ».');
+          this.joue("U' L' U L U F U' F'"); }
+      } else {
+        this.groupe(4,'Une arête de la deuxième couronne est mal rangée. Amène-la devant à droite : la formule « vers la droite » la fait ressortir en haut.');
+        this.aligne('y',function(){ return !me.milieuOK([1,0,1]); });
+        this.joue("U R U' R' U' F' U F");
+      } } },
+  /* 5 — la croix jaune */
+  jaunesHaut:function(){ var me=this; return [[0,1,1],[1,1,0],[0,1,-1],[-1,1,0]].map(function(p){ return me.at(p,HAUT)===JAUNE?1:0; }).join(''); },
+  etape5:function(){ var me=this, F="F R U R' U' F'", n=0;
+    while(this.jaunesHaut()!=='1111'){ var m=this.jaunesHaut(); if(++n>5) throw new Error('solveur : croix jaune');
+      if(m==='0000'){ this.groupe(5,'Aucune arête jaune ne regarde vers le haut : tu vois seulement un point. Fais la formule une première fois.'); }
+      else if(m==='1010'||m==='0101'){ this.groupe(5,'Tu vois une ligne jaune. Tourne le haut pour qu\'elle soit couchée (de gauche à droite), puis fais la formule.');
+        this.aligne('U',function(){ return me.jaunesHaut()==='0101'; }); }
+      else { this.groupe(5,'Tu vois un « L » jaune. Tourne le haut pour le placer au fond à gauche (une branche vers le fond, une vers la gauche), puis fais la formule.');
+        this.aligne('U',function(){ return me.jaunesHaut()==='0011'; }); }
+      this.joue(F); } },
+
+  /* 6 — les arêtes jaunes à leur place */
+  aretesBonnes:function(){ var me=this; return [[0,1,1],[1,1,0],[0,1,-1],[-1,1,0]].map(function(p){ var o=[p[0],0,p[2]]; return me.at(p,o)===me.centre(o)?1:0; }).join(''); },
+  etape6:function(){ var me=this, S="R U R' U R U2 R'", n=0;
+    var quatre=function(){ return me.aretesBonnes()==='1111'; };
+    var voisines=function(){ var m=me.aretesBonnes(); return m==='1100'||m==='0110'||m==='0011'||m==='1001'; };
+    var opposees=function(){ var m=me.aretesBonnes(); return m==='1010'||m==='0101'; };
+    var peut=function(pred){ return ['','U',"U'",'U2'].some(function(t){ return me.test(t,pred); }); };
+    while(!quatre()){ if(++n>6) throw new Error('solveur : arêtes jaunes');
+      if(peut(quatre)){ this.groupe(6,'Tourne le haut : les quatre arêtes jaunes retrouvent la couleur de leur centre.'); this.aligne('U',quatre); }
+      else if(peut(voisines)){
+        this.groupe(6,'Tourne le haut jusqu\'à ce que deux arêtes voisines aient la couleur de leur centre. Tourne ensuite le cube entier pour les mettre au fond et à droite.');
+        this.aligne('U',voisines);
+        this.aligne('y',function(){ return me.aretesBonnes()==='0110'; });
+        this.groupe(6,'Fais la formule, puis un quart de tour du haut : les deux dernières arêtes échangent leur place.');
+        this.joue(S+' U');
+      } else {
+        this.groupe(6,'Ici, les deux arêtes bien placées sont face à face. Fais la formule une fois : tu retrouveras ensuite deux voisines.');
+        if(peut(opposees)) this.aligne('U',opposees);
+        this.joue(S); } } },
+
+  /* 7 — les coins jaunes à leur place (même s'ils sont mal tournés) */
+  coinPlace:function(p){ var me=this, a=normales(p).map(function(n){ return me.at(p,n); }).sort().join(''),
+      b=normales(p).map(function(n){ return me.centre(n); }).sort().join(''); return a===b; },
+  etape7:function(){ var me=this, T=[[1,1,1],[1,1,-1],[-1,1,-1],[-1,1,1]], K="U R U' L' U R' U' L", n=0;
+    var tous=function(){ return T.every(function(p){ return me.coinPlace(p); }); };
+    while(!tous()){ if(++n>6) throw new Error('solveur : coins jaunes');
+      if(T.some(function(p){ return me.coinPlace(p); })){
+        this.groupe(7,'Un coin jaune est déjà à sa place (ses trois couleurs sont celles des trois centres autour de lui). Tourne le cube entier pour le mettre devant à droite, en haut, puis fais la formule : les trois autres tournent entre eux.');
+        this.aligne('y',function(){ return me.coinPlace([1,1,1]); });
+      } else this.groupe(7,'Aucun coin jaune n\'est à sa place. Fais la formule une fois : après, il y en aura un.');
+      this.joue(K); } },
+
+  /* 8 — tourner les coins jaunes */
+  etape8:function(){ var me=this, T=[[1,1,1],[1,1,-1],[-1,1,-1],[-1,1,1]], n=0;
+    var tous=function(){ return T.every(function(p){ return me.at(p,HAUT)===JAUNE; }); };
+    while(!tous()){ if(++n>12) throw new Error('solveur : orientation');
+      if(this.at([1,1,1],HAUT)!==JAUNE){
+        this.groupe(8,'Le coin devant à droite, en haut, n\'a pas son jaune vers le haut. Répète la formule jusqu\'à ce que son jaune regarde le plafond (2 ou 4 fois). Le bas du cube se mélange : c\'est normal, il se réparera tout seul.');
+        var k=0; while(this.at([1,1,1],HAUT)!==JAUNE){ this.joue("R' D' R D R' D' R D"); if(++k>3) throw new Error('solveur : coin tordu'); }
+      } else {
+        this.groupe(8,'Ce coin est bon. Tourne seulement le haut (jamais le cube entier) pour amener le prochain coin à corriger devant à droite.');
+        this.aligne('U',function(){ return me.at([1,1,1],HAUT)!==JAUNE; }); } }
+    if(this.at([0,1,1],AVANT)!==this.centre(AVANT)){
+      this.groupe(8,'Dernier geste : tourne le haut pour aligner les couleurs. Le cube est fini !');
+      this.aligne('U',function(){ return me.at([0,1,1],AVANT)===me.centre(AVANT); }); } }
+};
+/* Plan complet depuis n'importe quel état : [{m:'R', e:étape, note, g:groupe, paire}] */
+function resoudre(st){ if(estResolu(st)) return [];
+  var S=new Solveur(st); S.orienter(); S.etape1(); S.etape2(); S.etape3(); S.etape4(); S.etape5(); S.etape6(); S.etape7(); S.etape8();
+  var e=9; for(var i=S.plan.length-1;i>=0;i--){ if(S.plan[i].e===0) S.plan[i].e=e; else e=S.plan[i].e; }
+  return S.plan; }
+/*</coeur>*/
+
+/* ══════════════════════════════════════════════════════════════
+   LES GESTES, TELS QU'ON LES MONTRE À L'ÉLÈVE
+   Une lettre française (D droite, G gauche, H haut, B bas, A avant)
+   et une flèche : le sens dans lequel partent les cases vues de face.
+   sens : g, b, h, d — les quatre couleurs de flèches du jeu.
+   ══════════════════════════════════════════════════════════════ */
+var GESTES={
+  "R":["D","↑","h","Monte la face de droite"],                "R'":["D","↓","b","Descends la face de droite"],
+  "L":["G","↓","b","Descends la face de gauche"],             "L'":["G","↑","h","Monte la face de gauche"],
+  "U":["H","←","g","Tourne l'étage du haut vers la gauche"],  "U'":["H","→","d","Tourne l'étage du haut vers la droite"],
+  "D":["B","→","d","Tourne l'étage du bas vers la droite"],   "D'":["B","←","g","Tourne l'étage du bas vers la gauche"],
+  "F":["A","↻","d","Tourne la face avant comme les aiguilles d'une montre"], "F'":["A","↺","g","Tourne la face avant dans le sens inverse des aiguilles d'une montre"],
+  "B":["Fond","↺","g","Tourne la face du fond dans le sens inverse des aiguilles d'une montre (vue de devant)"], "B'":["Fond","↻","d","Tourne la face du fond comme les aiguilles d'une montre (vue de devant)"],
+  "M":["Milieu","↓","b","Descends la tranche du milieu"],     "M'":["Milieu","↑","h","Monte la tranche du milieu"],
+  "E":["Milieu","→","d","Tourne l'étage du milieu vers la droite"], "E'":["Milieu","←","g","Tourne l'étage du milieu vers la gauche"],
+  "S":["Milieu","↻","d","Tourne la tranche du milieu, entre l'avant et le fond, comme les aiguilles d'une montre"], "S'":["Milieu","↺","g","Tourne la tranche du milieu, entre l'avant et le fond, dans le sens inverse des aiguilles d'une montre"],
+  "x":["Cube","↑","h","Bascule le cube entier vers le fond : la face avant monte"], "x'":["Cube","↓","b","Bascule le cube entier vers toi : la face du haut descend devant"],
+  "y":["Cube","←","g","Tourne le cube entier vers la gauche"], "y'":["Cube","→","d","Tourne le cube entier vers la droite"],
+  "z":["Cube","↻","d","Penche le cube entier vers la droite"], "z'":["Cube","↺","g","Penche le cube entier vers la gauche"]
+};
+var MINI={R:'001001001',L:'100100100',M:'010010010',U:'111000000',E:'000111000',D:'000000111'};
+var SENS={g:0,b:1,h:2,d:3}, TEINTE={g:'#ff5fa2',b:'#3ec5ff',h:'#62e08a',d:'#ffb648'};
+function typo(s){ return s.replace(/ ([:;!?»])/g,'\u00a0$1').replace(/« /g,'«\u00a0'); }
+function puce(nom,fois,cls){ var g=GESTES[nom], m=MINI[nom.charAt(0)]||'111111111', h='<span class="puce'+(cls?' '+cls:'')+'" data-d="'+g[2]+'" title="'+g[3]+'"><span class="mini">';
+  for(var i=0;i<9;i++) h+='<u'+(m.charAt(i)==='1'?' class="on"':'')+'></u>';
+  return h+'</span><i>'+g[0]+'</i>'+g[1]+(fois>1?'<small>×'+fois+'</small>':'')+'</span>'; }
+/* "R U2 R'" → puces */
+function pucesDe(seq){ return seq.split(' ').map(function(t){ return t.charAt(1)==='2'?puce(t.charAt(0),2):puce(t); }).join(''); }
+
+/* ══════════════════════════════════════════════════════════════
+   LE SON (fabriqué par le navigateur, aucun fichier)
+   ══════════════════════════════════════════════════════════════ */
+var Son={ ctx:null, sortie:null, muet:false, bruit:null,
+  init:function(){ if(this.ctx){ if(this.ctx.state==='suspended') this.ctx.resume(); return; }
+    try{ var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; var c=this.ctx=new AC();
+      this.sortie=c.createGain(); this.sortie.gain.value=this.muet?0:.9;
+      var comp=c.createDynamicsCompressor(); this.sortie.connect(comp); comp.connect(c.destination);
+      var b=c.createBuffer(1,Math.floor(c.sampleRate*.4),c.sampleRate), d=b.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; this.bruit=b;
+    }catch(e){ this.ctx=null; } },
+  couper:function(m){ this.muet=m; if(this.sortie) this.sortie.gain.value=m?0:.9; },
+  ton:function(f,t,dur,type,vol,dest,glisse){ var c=this.ctx; if(!c) return; var o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
+    if(glisse) o.frequency.exponentialRampToValueAtTime(glisse,t+dur);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.008); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    o.connect(g); g.connect(dest||this.sortie); o.start(t); o.stop(t+dur+.03); },
+  souffle:function(t,dur,freq,vol,type,dest){ var c=this.ctx; if(!c) return; var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); s.buffer=this.bruit;
+    f.type=type||'bandpass'; f.frequency.value=freq; f.Q.value=1.1; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    s.connect(f); f.connect(g); g.connect(dest||this.sortie); s.start(t); s.stop(t+dur+.03); },
+  clic:function(){ var c=this.ctx; if(!c) return; var t=c.currentTime; this.souffle(t,.06,1500+Math.random()*500,.2); this.ton(170,t,.07,'triangle',.12,null,90); },
+  tic:function(){ var c=this.ctx; if(!c) return; this.ton(880,c.currentTime,.05,'sine',.08); },
+  impact:function(q,dest){ var c=this.ctx; if(!c) return; var t=c.currentTime; this.souffle(t,.07,3200,q==='p'?.3:.2,'highpass',dest); this.ton(q==='p'?240:200,t,.09,'square',.09,dest,70);
+    if(q==='p'){ this.ton(2093,t+.02,.16,'sine',.07,dest); this.ton(3136,t+.06,.2,'sine',.05,dest); } },
+  buzz:function(dest){ var c=this.ctx; if(!c) return; var t=c.currentTime; this.ton(110,t,.22,'sawtooth',.2,dest,55); this.souffle(t,.14,400,.2,'lowpass',dest); },
+  montee:function(dest){ var c=this.ctx; if(!c) return; var t=c.currentTime; this.ton(330,t,.38,'sawtooth',.11,dest,1900); this.ton(660,t+.05,.38,'triangle',.1,dest,2600); this.souffle(t,.4,5000,.12,'highpass',dest); },
+  fanfare:function(){ var c=this.ctx; if(!c) return; var t=c.currentTime, me=this; [523.25,659.25,783.99,1046.5,1318.5].forEach(function(f,i){ me.ton(f,t+i*.09,.5,'triangle',.2); me.ton(f*2,t+i*.09,.3,'sine',.06); }); }
+};
+
+/* ══════════════════════════════════════════════════════════════
+   LE RENDU 3D
+   Le cube est découpé en trois tranches le long de l'axe du geste
+   en cours. Chaque tranche est une boîte convexe : on ne dessine que
+   ses faces tournées vers l'œil, et on dessine d'abord la tranche la
+   plus éloignée. C'est exact, même pendant une rotation.
+   ══════════════════════════════════════════════════════════════ */
+var COUL=['#f3f1ea','#ffd21f','#1fa85a','#1b63d6','#d8262c','#ff8419'];
+var RVB=COUL.map(function(h){ return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]; });
+var LACET0=-.62, TANG0=.5, DIST=12;
+function autourAxe(v,a,t){ var c=Math.cos(t), s=Math.sin(t), x=v[0], y=v[1], z=v[2];
+  if(a===0) return [x,y*c-z*s,y*s+z*c]; if(a===1) return [x*c+z*s,y,-x*s+z*c]; return [x*c-y*s,x*s+y*c,z]; }
+function unite(a,s){ var v=[0,0,0]; v[a]=s; return v; }
+function vectoriel(a,b){ return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
+
+function Vue(cv){ this.cv=cv; this.c=cv.getContext('2d'); this.etat=cubeNeuf(); this.lacet=LACET0; this.tangage=TANG0;
+  this.file=[]; this.anim=null; this.axe=1; this.sel=null; this.indice=null; this.zones=[]; this.confettis=[];
+  this.ressort=false; this.rappel=false; this.manege=0; this.w=0; this.h=0; this.zoom=1; this.surTouche=null; this.glisse=null;
+  this.punch=0; this.pouls=0; this.flash=null; this.etincelles=[]; this.pops=[]; this.aura=null; this.rougeur=0;
+  var me=this;
+  cv.addEventListener('pointerdown',function(e){ me.glisse={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,bouge:false,id:e.pointerId}; me.rappel=false; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove',function(e){ var g=me.glisse; if(!g||g.id!==e.pointerId) return;
+    if(!g.bouge&&Math.abs(e.clientX-g.x0)+Math.abs(e.clientY-g.y0)>9) g.bouge=true;
+    if(g.bouge){ me.lacet+=(e.clientX-g.x)*.009; me.tangage=Math.max(-1.25,Math.min(1.25,me.tangage+(e.clientY-g.y)*.009)); }
+    g.x=e.clientX; g.y=e.clientY; });
+  var fin=function(e){ var g=me.glisse; if(!g||g.id!==e.pointerId) return; me.glisse=null;
+    if(g.bouge){ if(me.ressort) me.rappel=true; }
+    else if(e.type==='pointerup'&&me.surTouche){ var r=cv.getBoundingClientRect(); me.surTouche(me.caseSous(e.clientX-r.left,e.clientY-r.top)); } };
+  cv.addEventListener('pointerup',fin); cv.addEventListener('pointercancel',fin);
+}
+Vue.prototype={
+  ajuste:function(){ var r=this.cv.getBoundingClientRect(), d=Math.min(window.devicePixelRatio||1,2.5); if(!r.width||!r.height) return false;
+    if(this.w!==r.width||this.h!==r.height||this.d!==d){ this.w=r.width; this.h=r.height; this.d=d; this.cv.width=Math.round(r.width*d); this.cv.height=Math.round(r.height*d); }
+    return true; },
+  /* met un geste dans la file : m = {a,l,d}, o = {duree, fin, doux} */
+  jouer:function(m,o){ o=o||{}; this.file.push({a:m.a,l:m.l,d:m.d,duree:o.duree||210,fin:o.fin,doux:o.doux,muet:o.muet,eclat:o.eclat}); },
+  vider:function(){ this.file=[]; this.anim=null; },
+  occupe:function(){ return !!this.anim||this.file.length>0; },
+  camera:function(){ var cl=Math.cos(this.lacet), sl=Math.sin(this.lacet), ct=Math.cos(this.tangage), st=Math.sin(this.tangage);
+    var m=Math.min(this.w,this.h), f=.47*m*(DIST-2.6)/2.6*this.zoom*(1+this.punch*.085+this.pouls*.028), cx=this.w/2, cy=this.h/2-m*.012;
+    this.vers=function(v){ var x=v[0]*cl+v[2]*sl, z1=-v[0]*sl+v[2]*cl; return [x,v[1]*ct-z1*st,v[1]*st+z1*ct]; };
+    this.proj=function(v){ var x=v[0]*cl+v[2]*sl, z1=-v[0]*sl+v[2]*cl, y=v[1]*ct-z1*st, z=v[1]*st+z1*ct, k=f/(DIST-z); return [cx+x*k,cy-y*k,k]; };
+    this.oeil=[-DIST*ct*sl,DIST*st,DIST*ct*cl]; },
+  /* un carré aux coins arrondis posé dans l'espace : centre c0, demi-côtés h1 et h2 */
+  carre:function(c0,h1,h2,r,T){ var c=this.c, P=this.proj, S=[[-1,-1],[1,-1],[1,1],[-1,1]], coins=[];
+    function pt(u,v){ var q=[c0[0]+u*h1[0]+v*h2[0],c0[1]+u*h1[1]+v*h2[1],c0[2]+u*h1[2]+v*h2[2]]; return P(T?T(q):q); }
+    c.beginPath();
+    for(var k=0;k<4;k++){ var a=S[k], b=S[(k+1)%4], p=S[(k+3)%4], C=pt(a[0],a[1]);
+      var E=pt(a[0]+(p[0]-a[0])*r/2,a[1]+(p[1]-a[1])*r/2), L=pt(a[0]+(b[0]-a[0])*r/2,a[1]+(b[1]-a[1])*r/2);
+      if(k===0) c.moveTo(E[0],E[1]); else c.lineTo(E[0],E[1]);
+      c.quadraticCurveTo(C[0],C[1],L[0],L[1]); coins.push(C); }
+    c.closePath(); return coins; },
+  tranche:function(a,i,ang){ var c=this.c, me=this, u=(a+1)%3, v=(a+2)%3, T=ang?function(q){ return autourAxe(q,a,ang); }:null;
+    var faces=[[a,1],[a,-1],[u,1],[u,-1],[v,1],[v,-1]], sombre=this.indice&&this.indice.sombre&&!this.anim?this.indice:null, fl=this.flash&&this.flashK>0?this.flash:null;
+    for(var f=0;f<6;f++){ var ax=faces[f][0], s=faces[f][1], n0=unite(ax,s), c0, h1, h2;
+      if(ax===a){ c0=unite(a,i+.5*s); h1=unite(u,1.5); h2=unite(v,1.5); }
+      else { var w=ax===u?v:u; c0=unite(ax,1.5*s); c0[a]=i; h1=unite(a,.5); h2=unite(w,1.5); }
+      var n=T?T(n0):n0, cc=T?T(c0):c0, o=this.oeil;
+      if((o[0]-cc[0])*n[0]+(o[1]-cc[1])*n[1]+(o[2]-cc[2])*n[2]<=0) continue;
+      var nv=this.vers(n), lum=.6+.4*Math.max(0,-.32*nv[0]+.72*nv[1]+.61*nv[2]);
+      this.carre(c0,h1,h2,.06,T); c.fillStyle='#12121a'; c.fill(); c.strokeStyle='#12121a'; c.lineWidth=1.6; c.lineJoin='round'; c.stroke();
+      var interieur=ax===a&&Math.abs(i+.5*s)<1.4, k, j;
+      if(interieur){ c.fillStyle='rgba(255,255,255,'+(.035+.035*lum)+')';
+        for(k=-1;k<=1;k++)for(j=-1;j<=1;j++){ var ci=c0.slice(); ci[u]=k; ci[v]=j; this.carre(ci,unite(u,.42),unite(v,.42),.5,T); c.fill(); }
+        continue; }
+      var st=this.etat;
+      for(k=0;k<st.length;k++){ var e=st[k]; if(e.p[a]!==i||e.n[ax]!==s) continue;
+        var ce=[e.p[0]+n0[0]*.5,e.p[1]+n0[1]*.5,e.p[2]+n0[2]*.5], a1=(ax+1)%3, a2=(ax+2)%3, g1=unite(a1,.435), g2=unite(a2,.435);
+        var coins=this.carre(ce,g1,g2,.42,T), col=RVB[e.c], L=lum;
+        if(sombre&&!(sombre.l.indexOf(e.p[sombre.a])>=0)) L*=.6;
+        var cr=col[0]*L, cg=col[1]*L, cb=col[2]*L;
+        if(fl&&fl.l.indexOf(e.p[fl.a])>=0){ var fk=this.flashK; cr+=(fl.c[0]-cr)*fk; cg+=(fl.c[1]-cg)*fk; cb+=(fl.c[2]-cb)*fk; }
+        c.fillStyle='rgb('+Math.round(cr)+','+Math.round(cg)+','+Math.round(cb)+')'; c.fill();
+        var gr=c.createLinearGradient(coins[3][0],coins[3][1],coins[1][0],coins[1][1]);
+        gr.addColorStop(0,'rgba(255,255,255,'+(.26*L)+')'); gr.addColorStop(.55,'rgba(255,255,255,0)'); gr.addColorStop(1,'rgba(0,0,0,.14)');
+        c.fillStyle=gr; c.fill();
+        if(!ang){ var P=this.proj, zq=[[-1,-1],[1,-1],[1,1],[-1,1]].map(function(z){ var q=ce.slice(); q[a1]+=z[0]*.5; q[a2]+=z[1]*.5; return P(q); }); this.zones.push({q:zq,e:e}); }
+      } } },
+  /* la case du cube sous le point (x, y) du canvas, ou null */
+  caseSous:function(x,y){ for(var i=this.zones.length-1;i>=0;i--){ var q=this.zones[i].q, dedans=true, sens=0;
+      for(var k=0;k<4;k++){ var A=q[k], B=q[(k+1)%4], z=(B[0]-A[0])*(y-A[1])-(B[1]-A[1])*(x-A[0]); if(z!==0){ if(sens===0) sens=z>0?1:-1; else if((z>0?1:-1)!==sens){ dedans=false; break; } } }
+      if(dedans) return this.zones[i].e; } return null; },
+  /* une flèche droite posée sur une face, de A vers B (points de l'espace) */
+  fleche:function(A,B,coul,ep,alpha){ var c=this.c, a=this.proj(A), b=this.proj(B), dx=b[0]-a[0], dy=b[1]-a[1], L=Math.sqrt(dx*dx+dy*dy); if(L<4) return;
+    var ux=dx/L, uy=dy/L, t=Math.min(ep*2.1,L*.55), px=-uy, py=ux, bx=b[0]-ux*t, by=b[1]-uy*t;
+    c.save(); c.globalAlpha=alpha==null?1:alpha; c.beginPath();
+    c.moveTo(a[0]+px*ep/2,a[1]+py*ep/2); c.lineTo(bx+px*ep/2,by+py*ep/2); c.lineTo(bx+px*t*.62,by+py*t*.62); c.lineTo(b[0],b[1]);
+    c.lineTo(bx-px*t*.62,by-py*t*.62); c.lineTo(bx-px*ep/2,by-py*ep/2); c.lineTo(a[0]-px*ep/2,a[1]-py*ep/2); c.closePath();
+    c.lineJoin='round'; c.strokeStyle='rgba(12,10,28,.9)'; c.lineWidth=Math.max(3,ep*.55); c.stroke(); c.fillStyle=coul; c.fill(); c.restore(); },
+  /* les flèches d'un geste {a,l,d} : sur chaque face visible que la tranche traverse */
+  flechesGeste:function(g,coul,t){ var a=g.a, w=unite(a,g.d), u=(a+1)%3, v=(a+2)%3, o=this.oeil, me=this, k=this.proj([0,0,0])[2];
+    var entier=g.l.length===3, couches=g.l, glis=.12*Math.sin(t*.006), alpha=g.alpha||1, ep=k*(entier?.15:.2);
+    couches.forEach(function(i){
+      [[u,1],[u,-1],[v,1],[v,-1]].forEach(function(f){ var n=unite(f[0],f[1]), c0=unite(f[0],1.5*f[1]); c0[a]=i;
+        if((o[0]-c0[0])*n[0]+(o[1]-c0[1])*n[1]+(o[2]-c0[2])*n[2]<=0) return;
+        var dir=vectoriel(w,n), lon=1.05;
+        me.fleche([c0[0]-dir[0]*(lon-glis),c0[1]-dir[1]*(lon-glis),c0[2]-dir[2]*(lon-glis)],[c0[0]+dir[0]*(lon+glis),c0[1]+dir[1]*(lon+glis),c0[2]+dir[2]*(lon+glis)],coul,ep,alpha); });
+      /* et un arc sur le « couvercle » quand on le voit de face */
+      [1,-1].forEach(function(s){ if(i!==s||entier) return; var n=unite(a,s), c0=unite(a,1.5*s);
+        if((o[0]-c0[0])*n[0]+(o[1]-c0[1])*n[1]+(o[2]-c0[2])*n[2]<=0) return;
+        var c=me.c, pts=[], t0=.9+glis, N=18, j;
+        for(j=0;j<=N;j++){ var th=t0+g.d*(j/N)*4.3, q=[0,0,0]; q[a]=1.5*s; q[u]=Math.cos(th)*.86; q[v]=Math.sin(th)*.86; pts.push(q); }
+        c.save(); c.globalAlpha=alpha; c.lineCap='round'; c.lineJoin='round';
+        for(var passe=0;passe<2;passe++){ c.beginPath(); for(j=0;j<N-1;j++){ var p=me.proj(pts[j]); if(j) c.lineTo(p[0],p[1]); else c.moveTo(p[0],p[1]); }
+          c.strokeStyle=passe?coul:'rgba(12,10,28,.9)'; c.lineWidth=passe?ep*.62:ep*.62+Math.max(3,ep*.55); c.stroke(); }
+        c.restore(); me.fleche(pts[N-3],pts[N],coul,ep*.62,alpha); }); }); },
+  /* les quatre sens possibles pour la case choisie, d'après ce qu'on voit à l'écran */
+  directions:function(){ var s=this.sel; if(!s||!this.proj) return null; var n=s.n, c0=[s.p[0]+n[0]*.5,s.p[1]+n[1]*.5,s.p[2]+n[2]*.5], P=this.proj, o=P(c0);
+    var e=[0,1,2].filter(function(i){ return !n[i]; }).map(function(i){ var v=unite(i,1), q=P([c0[0]+v[0]*.5,c0[1]+v[1]*.5,c0[2]+v[2]*.5]), sx=q[0]-o[0], sy=q[1]-o[1]; return {v:v,sx:sx,sy:sy,r:Math.abs(sx)/(Math.sqrt(sx*sx+sy*sy)||1)}; });
+    var H=e[0].r>=e[1].r?e[0]:e[1], V=H===e[0]?e[1]:e[0];
+    function inv(v){ return [-v[0],-v[1],-v[2]]; }
+    function geste(dv){ var w=vectoriel(n,dv), a=w[0]?0:w[1]?1:2; return {a:a,l:[s.p[a]],d:w[a],v:dv}; }
+    var dr=H.sx>0?H.v:inv(H.v), ha=V.sy<0?V.v:inv(V.v);
+    return {d:geste(dr),g:geste(inv(dr)),h:geste(ha),b:geste(inv(ha)),c0:c0}; },
+  /* une gerbe d'étincelles qui part des cases de la tranche qui tourne */
+  gerbe:function(a,l,coul,n,force){ if(!this.proj) return; var o=this.proj([0,0,0]), st=this.etat, src=[];
+    for(var i=0;i<st.length;i++){ var e=st[i]; if(l.indexOf(e.p[a])>=0) src.push(this.proj([e.p[0]+e.n[0]*.5,e.p[1]+e.n[1]*.5,e.p[2]+e.n[2]*.5])); }
+    for(i=0;i<n&&src.length;i++){ var q=src[Math.floor(Math.random()*src.length)], dx=q[0]-o[0], dy=q[1]-o[1], d=Math.sqrt(dx*dx+dy*dy)||1, v=(2.5+Math.random()*7)*force;
+      this.etincelles.push({x:q[0],y:q[1],vx:dx/d*v+(Math.random()-.5)*3,vy:dy/d*v+(Math.random()-.5)*3-1.5,vie:1,c:coul,u:.018+Math.random()*.03}); }
+    if(this.etincelles.length>260) this.etincelles.splice(0,this.etincelles.length-260); },
+  pop:function(txt,coul,g){ this.pops.push({txt:txt,c:coul,t0:performance.now(),g:g||1,r:(Math.random()-.5)*.16}); if(this.pops.length>3) this.pops.shift(); },
+  confetti:function(n){ for(var i=0;i<n;i++) this.confettis.push({x:this.w/2+(Math.random()-.5)*this.w*.3,y:this.h*.45,vx:(Math.random()-.5)*9,vy:-4-Math.random()*8,r:Math.random()*6.3,vr:(Math.random()-.5)*.4,c:COUL[Math.floor(Math.random()*6)],t:5+Math.random()*6,vie:1}); },
+  /* un pas d'animation puis le dessin ; t en millisecondes */
+  pas:function(t){ if(!this.ajuste()) return; var c=this.c, me=this;
+    if(!this.anim&&this.file.length){ var m=this.file.shift(); this.anim={a:m.a,l:m.l,d:m.d,t0:t,duree:m.duree,fin:m.fin,doux:m.doux}; this.axe=m.a; if(!m.muet) Son.clic();
+      if(m.eclat){ this.flash={a:m.a,l:m.l,c:m.eclat.c,f:m.eclat.f,t0:t,d:m.duree+190}; if(m.eclat.g) this.gerbe(m.a,m.l,m.eclat.c.join(),m.eclat.g,m.eclat.f); } }
+    var ang=0;
+    if(this.anim){ var k=(t-this.anim.t0)/this.anim.duree;
+      if(k>=1){ var A=this.anim; tourner(this.etat,A.a,A.l,A.d); this.anim=null; if(A.fin) A.fin(); if(this.file.length){ this.pas(t); return; } }
+      else { var q=this.anim.doux?1-Math.pow(1-k,3):(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2); ang=q*this.anim.d*Math.PI/2; } }
+    if(this.manege) this.lacet+=this.manege;
+    if(this.rappel){ this.lacet+=(LACET0-this.lacet)*.16; this.tangage+=(TANG0-this.tangage)*.16; if(Math.abs(this.lacet-LACET0)+Math.abs(this.tangage-TANG0)<.004){ this.lacet=LACET0; this.tangage=TANG0; this.rappel=false; } }
+    this.punch*=.86; if(this.punch<.004) this.punch=0; this.rougeur*=.88; if(this.rougeur<.01) this.rougeur=0;
+    this.flashK=0; if(this.flash){ var fa=(t-this.flash.t0)/this.flash.d; if(fa>=1) this.flash=null; else this.flashK=this.flash.f*(1-fa)*(1-fa)*.66; }
+    c.setTransform(this.d,0,0,this.d,0,0); c.clearRect(0,0,this.w,this.h); this.camera(); this.zones=[];
+    if(this.aura){ var am=Math.min(this.w,this.h), ag=c.createRadialGradient(this.w/2,this.h/2,am*.12,this.w/2,this.h/2,am*(.56+.05*this.pouls));
+      ag.addColorStop(0,'rgba('+this.aura+','+(.34+.3*this.pouls)+')'); ag.addColorStop(1,'rgba('+this.aura+',0)'); c.fillStyle=ag; c.fillRect(0,0,this.w,this.h); }
+    /* la lueur et l'ombre sous le cube */
+    var m2=Math.min(this.w,this.h), sx=this.w/2, sy=this.h/2+m2*.40, g=c.createRadialGradient(sx,sy,0,sx,sy,m2*.36);
+    g.addColorStop(0,'rgba(0,0,0,.5)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    c.save(); c.translate(sx,sy); c.scale(1,.2+.16*Math.abs(Math.sin(this.tangage))); c.translate(-sx,-sy); c.fillStyle=g; c.fillRect(sx-m2*.4,sy-m2*.4,m2*.8,m2*.8); c.restore();
+    var a=this.anim?this.anim.a:this.axe, oa=this.oeil[a], ordre=[-1,0,1].sort(function(p,q){ return Math.abs(q-oa)-Math.abs(p-oa); });
+    for(var i=0;i<3;i++){ var tr=ordre[i]; this.tranche(a,tr,this.anim&&this.anim.l.indexOf(tr)>=0?ang:0); }
+    if(!this.anim){
+      if(this.indice) this.flechesGeste(this.indice,this.indice.coul,t);
+      if(this.sel){ var dd=this.directions(), s=this.sel, n=s.n, ax=n[0]?0:n[1]?1:2, puls=.5+.5*Math.sin(t*.007);
+        this.carre(dd.c0,unite((ax+1)%3,.47),unite((ax+2)%3,.47),.42); c.lineWidth=2.5+puls*2; c.strokeStyle='rgba(255,255,255,'+(.75+.25*puls)+')'; c.stroke();
+        var kk=this.proj(dd.c0)[2];
+        ['g','d','h','b'].forEach(function(nom){ var v=dd[nom].v, c0=dd.c0; me.fleche([c0[0]+v[0]*.56,c0[1]+v[1]*.56,c0[2]+v[2]*.56],[c0[0]+v[0]*1.3,c0[1]+v[1]*1.3,c0[2]+v[2]*1.3],TEINTE[nom],kk*.17,.95); }); } }
+    if(this.rougeur){ c.globalCompositeOperation='source-atop'; c.fillStyle='rgba(255,40,70,'+(this.rougeur*.5)+')'; c.fillRect(0,0,this.w,this.h); c.globalCompositeOperation='source-over'; }
+    if(this.etincelles.length){ c.save(); c.globalCompositeOperation='lighter'; c.lineCap='round';
+      this.etincelles=this.etincelles.filter(function(p){ p.x+=p.vx; p.y+=p.vy; p.vy+=.16; p.vx*=.97; p.vy*=.97; p.vie-=p.u;
+        if(p.vie<=0) return false; c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(p.x-p.vx*2.4,p.y-p.vy*2.4); c.strokeStyle='rgba('+p.c+','+Math.min(1,p.vie*1.4)+')'; c.lineWidth=1+p.vie*2.6; c.stroke(); return true; });
+      c.restore(); }
+    if(this.pops.length){ var mm=Math.min(this.w,this.h); this.pops=this.pops.filter(function(p,i){ var ag2=(t-p.t0)/950; if(ag2>=1) return false;
+        var sc=1+1.5*Math.exp(-ag2*15); c.save(); c.translate(me.w/2,Math.max(me.h*.17,74)-ag2*16+i*4); c.rotate(p.r); c.scale(sc,sc); c.globalAlpha=ag2<.7?1:(1-ag2)/.3;
+        c.font='800 '+Math.round(Math.max(22,Math.min(64,mm*.13))*p.g)+'px "DM Sans",system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+        c.lineWidth=7; c.strokeStyle='rgba(10,8,26,.92)'; c.strokeText(p.txt,0,0); c.fillStyle=p.c; c.fillText(p.txt,0,0); c.restore(); return true; }); }
+    if(this.confettis.length){ this.confettis=this.confettis.filter(function(p){ p.x+=p.vx; p.y+=p.vy; p.vy+=.28; p.vx*=.99; p.r+=p.vr; p.vie-=.007;
+        c.save(); c.globalAlpha=Math.max(0,Math.min(1,p.vie*2)); c.translate(p.x,p.y); c.rotate(p.r); c.fillStyle=p.c; c.fillRect(-p.t/2,-p.t/3,p.t,p.t*.66); c.restore();
+        return p.vie>0&&p.y<me.h+20; }); }
+  }
+};
+
+/* ══════════════════════════════════════════════════════════════
+   LE DÉCOR ET LES EFFETS
+   Un ciel d'aurores, un sol quadrillé de néons qui défile, des petits
+   cubes qui flottent. En mode rythme, tout réagit : le décor bat avec
+   la musique, chaque flèche réussie lance une onde de choc et une
+   secousse, et la série fait monter l'intensité (niveau 1 à 4).
+   « calme » coupe les secousses, les flashs et les rayons.
+   ══════════════════════════════════════════════════════════════ */
+var NIV_COUL=['150,120,255','150,120,255','62,197,255','255,182,72','255,95,162'];
+var Fx={ cv:null, c:null, calme:false, bat:0, energie:0, niveau:1, rouge:0, secousse:0, ondes:[], phase:0, der:0, image:0, flotte:[], etoiles:[], bouge:false, tempo:0,
+  init:function(){ this.cv=document.getElementById('fx'); this.c=this.cv.getContext('2d'); var i;
+    for(i=0;i<28;i++) this.flotte.push({x:Math.random(),y:Math.random(),z:.2+Math.random()*.8,r:Math.random()*6.3,vr:(Math.random()-.5)*.7,c:RVB[i%6],k:Math.random()*6.3});
+    for(i=0;i<54;i++) this.etoiles.push([Math.random(),Math.random(),Math.random()*6.3,.5+Math.random()]); },
+  coul:function(t){ if(this.niveau<4) return NIV_COUL[this.niveau]; var x=t*.004; return Math.round(175+80*Math.sin(x))+','+Math.round(175+80*Math.sin(x+2.09))+','+Math.round(175+80*Math.sin(x+4.19)); },
+  /* une onde de choc partie du cube (coul = "r,g,b", force de 0 à 1) */
+  coup:function(coul,force){ if(this.calme) force*=.4; this.energie=Math.min(1,this.energie+.3*force); this.ondes.push({t:performance.now(),c:coul,f:force}); if(this.ondes.length>9) this.ondes.shift();
+    if(!this.calme) this.secousse=Math.max(this.secousse,8*force); },
+  rate:function(){ if(this.calme) return; this.rouge=1; this.secousse=Math.max(this.secousse,11); },
+  pas:function(t){ var joue=enJeu&&mode==='rythme'&&Rythme.etat==='joue', me=this, c=this.c, i;
+    this.image++; if(!joue&&this.image%2&&this.secousse<.4&&!this.ondes.length) return;
+    var dt=Math.min(.06,(t-this.der)/1000)||.016; this.der=t;
+    this.bat*=Math.exp(-dt*6.5); this.energie*=Math.exp(-dt*.9); this.rouge*=Math.exp(-dt*5); this.secousse*=Math.exp(-dt*10);
+    var T=document.getElementById('toile'), PC=document.getElementById('pisteCadre');
+    if(this.secousse>.4){ var sx=(Math.random()-.5)*2*this.secousse, sy=(Math.random()-.5)*2*this.secousse; T.style.transform='translate('+sx.toFixed(1)+'px,'+sy.toFixed(1)+'px)'; PC.style.transform='translate('+(-sx*.6).toFixed(1)+'px,'+(sy*.6).toFixed(1)+'px)'; this.bouge=true; }
+    else if(this.bouge){ T.style.transform=''; PC.style.transform=''; this.bouge=false; }
+    var W=window.innerWidth, H=window.innerHeight, e=W<700?.7:W<1500?.6:.5; if(this.cv.width!==Math.round(W*e)||this.cv.height!==Math.round(H*e)){ this.cv.width=Math.round(W*e); this.cv.height=Math.round(H*e); }
+    c.setTransform(e,0,0,e,0,0);
+    var hz=H*.64, col=this.coul(t), bat=this.calme?0:this.bat, en=this.energie, g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#090818'); g.addColorStop(.42,'#1a1147'); g.addColorStop(.64,'#43185f'); g.addColorStop(.642,'#150a30'); g.addColorStop(1,'#06051a'); c.fillStyle=g; c.fillRect(0,0,W,H);
+    /* les aurores */
+    c.globalCompositeOperation='lighter';
+    var B=[['226,137,79',.9,.6,0],['255,95,162',.7,.85,2],['62,197,255',.55,1,4],['130,90,240',.8,.5,1]], R=Math.max(W,H)*.55, s=t*.00012;
+    for(i=0;i<4;i++){ var b=B[i], bx=W*(.5+.44*Math.sin(s*b[1]+b[3])), by=hz*(.45+.42*Math.cos(s*b[2]+b[3]*1.7)), ba=.2+.26*en, bg=c.createRadialGradient(bx,by,0,bx,by,R);
+      bg.addColorStop(0,'rgba('+b[0]+','+ba+')'); bg.addColorStop(1,'rgba('+b[0]+',0)'); c.fillStyle=bg; c.fillRect(0,0,W,H); }
+    /* les étoiles */
+    c.fillStyle='#fff'; for(i=0;i<this.etoiles.length;i++){ var E=this.etoiles[i]; c.globalAlpha=.25+.35*Math.sin(t*.0015*E[3]+E[2]); c.fillRect(E[0]*W,E[1]*hz*.95,E[3]*1.3,E[3]*1.3); }
+    c.globalAlpha=1;
+    /* le halo de l'horizon */
+    var hg=c.createRadialGradient(W/2,hz,0,W/2,hz,Math.max(W*.55,300)); hg.addColorStop(0,'rgba('+col+','+(.34+.3*bat+.2*en)+')'); hg.addColorStop(1,'rgba('+col+',0)');
+    c.save(); c.translate(W/2,hz); c.scale(1,.42); c.translate(-W/2,-hz); c.fillStyle=hg; c.fillRect(0,hz-H,W,H*2); c.restore();
+    /* les rayons et les ondes de choc, centrés sur le cube */
+    var cv2=enJeu?vue.cv:vitrine.cv, rc=cv2.getBoundingClientRect(), ox=rc.left+rc.width/2, oy=rc.top+rc.height/2, gm=Math.min(rc.width,rc.height);
+    if(joue&&this.niveau>=2&&!this.calme){ var n=14, ra=t*.00028*this.niveau, RR=Math.max(W,H); c.fillStyle='rgba('+col+','+(.03*(this.niveau-1)+.06*bat)+')';
+      c.beginPath(); for(i=0;i<n;i++){ var th=ra+i*6.2832/n; c.moveTo(ox,oy); c.lineTo(ox+Math.cos(th)*RR,oy+Math.sin(th)*RR); c.lineTo(ox+Math.cos(th+.12)*RR,oy+Math.sin(th+.12)*RR); c.closePath(); } c.fill(); }
+    this.ondes=this.ondes.filter(function(o){ var a=(t-o.t)/(520+200*o.f); if(a>=1) return false; var k=1-Math.pow(1-a,3);
+      c.beginPath(); c.arc(ox,oy,gm*.3+k*Math.max(W,H)*.42*o.f,0,6.2832); c.strokeStyle='rgba('+o.c+','+((1-a)*.55*o.f)+')'; c.lineWidth=2+10*(1-a)*o.f; c.stroke(); return true; });
+    /* le sol : un quadrillage de néons qui vient vers soi */
+    this.phase+=dt*(joue?this.tempo*.5:.16)*(this.calme?.5:1); var fr=this.phase%1, nl=11;
+    for(i=0;i<nl;i++){ var pp=Math.pow((i+fr)/nl,2.5), y=hz+(H-hz)*pp; c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.strokeStyle='rgba('+col+','+(.05+.5*pp+.25*bat*pp)+')'; c.lineWidth=1+1.6*pp; c.stroke(); }
+    var ec=Math.max(W,700)*.17; c.beginPath(); for(i=-10;i<=10;i++){ c.moveTo(W/2+i*ec*.04,hz); c.lineTo(W/2+i*ec,H); } c.strokeStyle='rgba('+col+','+(.16+.14*bat)+')'; c.lineWidth=1; c.stroke();
+    c.beginPath(); c.moveTo(0,hz); c.lineTo(W,hz); c.strokeStyle='rgba('+col+','+(.6+.4*bat)+')'; c.lineWidth=2; c.stroke();
+    /* les petits cubes qui flottent */
+    c.globalCompositeOperation='source-over';
+    for(i=0;i<this.flotte.length;i++){ var f=this.flotte[i]; f.y-=dt*(.012+.03*en)*f.z; if(f.y<-.06){ f.y=1.06; f.x=Math.random(); } f.r+=dt*f.vr*(1+3*en);
+      var fx=(f.x+.03*Math.sin(t*.0004+f.k))*W, fy=f.y*H, fs=(5+17*f.z)*(1+.35*bat);
+      c.save(); c.translate(fx,fy); c.rotate(f.r); c.globalAlpha=.1+.3*f.z; c.fillStyle='rgb('+f.c[0]+','+f.c[1]+','+f.c[2]+')'; var q=fs*.28;
+      c.beginPath(); c.moveTo(-fs/2+q,-fs/2); c.lineTo(fs/2-q,-fs/2); c.quadraticCurveTo(fs/2,-fs/2,fs/2,-fs/2+q); c.lineTo(fs/2,fs/2-q); c.quadraticCurveTo(fs/2,fs/2,fs/2-q,fs/2); c.lineTo(-fs/2+q,fs/2); c.quadraticCurveTo(-fs/2,fs/2,-fs/2,fs/2-q); c.lineTo(-fs/2,-fs/2+q); c.quadraticCurveTo(-fs/2,-fs/2,-fs/2+q,-fs/2); c.fill(); c.restore(); }
+    /* le flash du temps fort, le rouge d'une flèche manquée */
+    if(bat>.03){ c.globalCompositeOperation='lighter'; c.fillStyle='rgba('+col+','+(bat*.075)+')'; c.fillRect(0,0,W,H); c.globalCompositeOperation='source-over'; }
+    if(this.rouge>.02){ var rg=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.75); rg.addColorStop(0,'rgba(255,30,60,0)'); rg.addColorStop(1,'rgba(255,30,60,'+(this.rouge*.5)+')'); c.fillStyle=rg; c.fillRect(0,0,W,H); }
+  }
+};
+
+/* ══════════════════════════════════════════════════════════════
+   L'APPLICATION
+   ══════════════════════════════════════════════════════════════ */
+function $(id){ return document.getElementById(id); }
+var CLE='mel_cube_v1', memo={}; try{ memo=JSON.parse(localStorage.getItem(CLE)||'{}')||{}; }catch(e){}
+function sauver(){ try{ localStorage.setItem(CLE,JSON.stringify(memo)); }catch(e){} }
+var vue=new Vue($('cv')), vitrine=new Vue($('cvAccueil'));
+var jeu=$('jeu'), accueil=$('accueil'), mode='libre', enJeu=false;
+var hist=[], coups=0, melangeFait=false, depuisResolu=0, bloque=false, chrono={t0:0,cumul:0,marche:false};
+var ICONE_SON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+var ICONE_MUET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
+
+/* ── la vitrine de l'accueil : un cube qui joue tout seul ── */
+vitrine.manege=.004; vitrine.zoom=.94;
+(function demo(){ var seq=[]; function relance(){ if(accueil.hidden){ setTimeout(relance,1200); return; }
+    var suite=aplatir(melange(7)), retour=suite.slice().reverse().map(inverse);
+    suite.concat(retour).forEach(function(n,i,tab){ vitrine.jouer(mvt(n),{duree:430,muet:true,fin:i===tab.length-1?function(){ setTimeout(relance,1400); }:null}); }); }
+  setTimeout(relance,700); })();
+
+function bulle(txt,ms){ var b=$('bulle'); b.textContent=typo(txt); b.classList.add('vu'); clearTimeout(bulle.t); bulle.t=setTimeout(function(){ b.classList.remove('vu'); },ms||2200); }
+function tempsTxt(s){ s=Math.floor(s); return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
+function tempsEcoule(){ return chrono.cumul+(chrono.marche?(performance.now()-chrono.t0)/1000:0); }
+function majChiffres(){ $('nbCoups').textContent=coups; $('temps').textContent=tempsTxt(tempsEcoule()); }
+function memoriseCube(){ memo.cube=vue.etat.map(function(e){ return e.p.concat(e.n,[e.c]); }); memo.coups=coups; memo.temps=tempsEcoule(); memo.melange=melangeFait; sauver(); }
+function estRotation(nom){ return 'xyz'.indexOf(nom.charAt(0))>=0; }
+
+/* ── un coup joué par l'élève (ou par le coach) ── */
+function coup(nom,o){ o=o||{}; if(bloque||vue.file.length>5) return; var m=mvt(nom);
+  Fx.energie=Math.min(1,Fx.energie+.07);
+  vue.jouer(m,{duree:o.duree||200,eclat:{c:[255,255,255],f:.42,g:Fx.calme?0:5},fin:function(){ apresCoup(nom,o); }}); }
+function apresCoup(nom,o){
+  if(o.annule){ if(!estRotation(nom)) coups=Math.max(0,coups-1); }
+  else { hist.push(nom); if(hist.length>400) hist.shift();
+    if(!estRotation(nom)){ coups++; depuisResolu++; if(melangeFait&&!chrono.marche){ chrono.marche=true; chrono.t0=performance.now(); } } }
+  Guide.suit(nom);
+  if(estResolu(vue.etat)){ var fete=melangeFait||depuisResolu>=12; chrono.cumul=tempsEcoule(); chrono.marche=false;
+    if(fete){ vue.confetti(140); Son.fanfare(); bulle('Bravo, le cube est résolu !',3600); feu();
+      if(melangeFait&&mode==='libre'){ var r=memo.recordLibre; if(!r||chrono.cumul<r.temps){ memo.recordLibre={temps:chrono.cumul,coups:coups}; } majRecord(); } }
+    melangeFait=false; depuisResolu=0; Guide.auto=null; }
+  majChiffres(); memoriseCube();
+  if(Guide.auto) Guide.avance();
+}
+/* le bouquet final : plusieurs ondes et un zoom */
+function feu(){ vue.punch=1.4; [0,160,340,560].forEach(function(d,i){ setTimeout(function(){ Fx.coup(['255,214,120','255,95,162','62,197,255','98,224,138'][i],1); if(i) vue.confetti(40); },d); }); }
+function annuler(){ if(bloque||vue.occupe()||!hist.length) return; Guide.auto=null; coup(inverse(hist.pop()),{annule:true}); }
+function melanger(){ if(bloque) return; Son.init(); Guide.auto=null; bloque=true; vue.sel=null; vue.indice=null; majPad();
+  var seq=aplatir(melange(22));
+  seq.forEach(function(n,i){ vue.jouer(mvt(n),{duree:58,muet:i%3!==0,fin:i===seq.length-1?function(){ bloque=false; hist=[]; coups=0; depuisResolu=0; melangeFait=true;
+      chrono={t0:0,cumul:0,marche:false}; majChiffres(); Guide.replanifie(); memoriseCube(); bulle(mode==='guide'?'Mélangé ! Suis le coach.':'Mélangé ! À toi de jouer.'); }:null}); }); }
+function remettreANeuf(){ if(bloque) return; Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; hist=[]; coups=0; depuisResolu=0; melangeFait=false; chrono={t0:0,cumul:0,marche:false};
+  majChiffres(); majPad(); Guide.replanifie(); memoriseCube(); }
+function majRecord(){ var r=memo.recordLibre, b=$('recordLibre'); if(!r){ b.hidden=true; return; } b.hidden=false;
+  b.innerHTML='<p>'+typo('Ton meilleur temps : <b>'+tempsTxt(r.temps)+'</b> en <b>'+r.coups+'</b> coups. Il reste sur cet appareil, rien que pour toi.')+'</p>'; }
+
+/* ── la croix de flèches ── */
+function majPad(){ $('legende').innerHTML=typo(vue.sel?'<b>Case choisie</b> : les flèches déplacent sa rangée.':'Sans case choisie : les flèches tournent <b>tout le cube</b>.'); }
+var ENTIER={g:'y',d:"y'",h:'x',b:"x'"};
+function fleche(sens){ if(mode==='rythme'){ Rythme.frappe(SENS[sens]); return; } if(bloque) return; Son.init(); Guide.auto=null;
+  var bt=document.querySelector('.touche[data-d="'+sens+'"]'); bt.classList.add('appui'); setTimeout(function(){ bt.classList.remove('appui'); },110);
+  if(vue.sel){ if(vue.occupe()&&vue.file.length>2) return; var dd=vue.directions(), g=dd[sens];
+    /* si un geste est en cours, la case choisie reste au même endroit : on rejoue le même sens */
+    coup(nomDe(g.a,g.l,g.d)); }
+  else coup(ENTIER[sens]); }
+vue.surTouche=function(e){ if(mode==='rythme'||bloque) return; Son.init(); Guide.auto=null;
+  if(!e||(vue.sel&&vue.sel.p.join()===e.p.join()&&vue.sel.n.join()===e.n.join())){ vue.sel=null; } else { vue.sel={p:e.p.slice(),n:e.n.slice()}; Son.tic(); }
+  majPad(); };
+Array.prototype.forEach.call(document.querySelectorAll('.touche'),function(b){ b.addEventListener('click',function(){ fleche(b.dataset.d); }); });
+document.addEventListener('keydown',function(e){ if(!enJeu||e.repeat||e.altKey||e.ctrlKey||e.metaKey) return;
+  var k={ArrowLeft:'g',ArrowDown:'b',ArrowUp:'h',ArrowRight:'d',d:'g',f:'b',j:'h',k:'d'}[e.key.length===1?e.key.toLowerCase():e.key];
+  if(k&&(mode==='rythme'||e.key.indexOf('Arrow')===0)){ e.preventDefault(); fleche(k); }
+  else if(e.key==='Escape'){ if(mode==='rythme') Rythme.pause(); else { vue.sel=null; majPad(); } } });
+
+/* ══════════════════════════════════════════════════════════════
+   MODE GUIDÉ
+   ══════════════════════════════════════════════════════════════ */
+var ETAPES=[
+ {t:'La marguerite', d:[['?W?WYW?W?','vue de dessus']],
+  p:['Garde le <b>centre jaune en haut</b>. Cherche les 4 <b>arêtes blanches</b> (les pièces à deux couleurs) et amène-les une par une autour du centre jaune, le blanc vers le haut : cela dessine une marguerite.',
+     'Pas de formule ici, seulement une astuce : une arête qui est dans l\'étage du milieu monte avec un seul quart de tour. Avant de la monter, tourne le haut pour que sa place soit libre, sinon tu chasses un pétale déjà posé.']},
+ {t:'La croix blanche', d:[['?W?WWW?W?','face blanche, à la fin']],
+  p:['Prends un pétale et regarde sa deuxième couleur, sur le côté. Tourne le haut jusqu\'à ce qu\'elle soit <b>juste au-dessus du centre de la même couleur</b>, puis fais un <b>demi-tour</b> de cette face : le pétale descend sur la face blanche.',
+     'Recommence pour les trois autres. À la fin, la croix blanche est en bas et chaque branche touche le bon centre.']},
+ {t:'Les coins blancs', d:[['WWWWWWWWW','face blanche, à la fin']],
+  p:['Repère en haut un coin qui a du blanc. Ses deux autres couleurs te disent où est sa maison : en bas, <b>entre les deux centres de ces couleurs</b>.',
+     'Tourne le cube entier pour avoir la maison <b>devant à droite</b>, puis tourne le haut pour poser le coin juste au-dessus d\'elle. Répète alors la formule jusqu\'à ce qu\'il soit rangé, le blanc dessous (1, 3 ou 5 fois).'],
+  f:[['La formule des coins',"R U R' U'"]],
+  q:'Un coin blanc est coincé en bas, mal rangé ? Mets-le devant à droite et fais la formule une fois : il remonte.'},
+ {t:'La deuxième couronne', d:[['?V?VVVVVV','face de côté : la barre verticale']],
+  p:['Repère en haut une arête <b>sans jaune</b>. Tourne le cube et le haut pour coller sa couleur de côté au centre de la même couleur, face à toi : tu vois une barre verticale.',
+     'Regarde maintenant sa couleur du dessus : c\'est celle du centre de droite ou celle du centre de gauche. C\'est là qu\'elle doit descendre.'],
+  f:[['Vers la droite',"U R U' R' U' F' U F"],['Vers la gauche',"U' L' U L U F U' F'"]],
+  q:'Une arête est mal rangée dans la couronne ? Mets-la devant à droite et fais la formule « vers la droite » : elle ressort en haut.'},
+ {t:'La croix jaune', d:[['????Y????','un point'],['?Y?YY????','un L : au fond à gauche'],['???YYY???','une ligne : couchée']],
+  p:['Regarde seulement les <b>arêtes</b> de la face du haut. Tu vois un point, un « L » ou une ligne. Place la forme comme sur le dessin (le bas du dessin, c\'est le côté qui est face à toi), puis fais la formule.',
+     'Le point devient un L, le L devient une ligne, la ligne devient la croix : il faut au plus trois fois.'],
+  f:[['La formule de la croix',"F R U R' U' F'"]]},
+ {t:'Les arêtes jaunes', d:[['?V?VVVVVV','chaque arête devant son centre']],
+  p:['La croix est faite, mais ses branches ne sont pas toutes devant leur centre. Tourne le haut pour que <b>deux arêtes</b> aient la couleur de leur centre.',
+     '<b>Deux voisines</b> : tourne le cube entier pour les mettre au fond et à droite, fais la formule, puis un quart de tour du haut vers la gauche. <b>Deux face à face</b> : fais la formule une fois, puis recommence.'],
+  f:[['La formule des arêtes',"R U R' U R U2 R'"]]},
+ {t:'Les coins jaunes à leur place', d:[['OYBYYYVYR','des coins à leur place, mais mal tournés']],
+  p:['Un coin est <b>à sa place</b> quand ses trois couleurs sont celles des trois centres qui l\'entourent, même s\'il est mal tourné.',
+     'Trouve un coin à sa place et tourne le cube entier pour le mettre devant à droite, en haut. Fais la formule : les trois autres coins tournent entre eux. Refais-la si besoin.'],
+  f:[['La formule qui fait tourner trois coins',"U R U' L' U R' U' L"]],
+  q:'Aucun coin n\'est à sa place ? Fais la formule une fois, puis cherche de nouveau.'},
+ {t:'Tourner les coins jaunes', d:[['YYYYYYYYY','face jaune, à la fin']],
+  p:['Regarde le coin <b>devant à droite, en haut</b>. Si son jaune ne regarde pas vers le haut, répète la formule jusqu\'à ce que ce soit le cas (2 ou 4 fois).',
+     'Tourne ensuite <b>seulement le haut</b> pour amener le coin suivant au même endroit, et recommence. Pendant cette étape le bas du cube se mélange : c\'est normal. Ne tourne jamais le cube entier, et tout se remet en place au dernier coin.'],
+  f:[['La formule des derniers coins',"R' D' R D"]]}
+];
+function dessin(m){ var h='<div class="grille">'; for(var i=0;i<9;i++) h+='<u class="'+(m.charAt(i)==='?'?'':m.charAt(i))+'"></u>'; return h+'</div>'; }
+var Guide={ plan:[], auto:null, fleches:true, etapeVue:0, detour:0,
+  construit:function(){ var h='';
+    ETAPES.forEach(function(E,i){ h+='<details class="etape" data-e="'+(i+1)+'"><summary><span class="n">'+(i+1)+'</span>'+E.t+'<span class="chev">›</span></summary><div class="contenu">';
+      h+='<div class="dessins">'+E.d.map(function(d){ return '<div class="dessin">'+dessin(d[0])+'<span>'+d[1]+'</span></div>'; }).join('')+'</div>';
+      E.p.forEach(function(p){ h+='<p>'+typo(p)+'</p>'; });
+      (E.f||[]).forEach(function(f){ h+='<div class="formule"><div class="nom"><span>'+f[0]+'</span><button class="jouer" data-seq="'+f[1]+'">▶ Essayer</button></div><div class="puces">'+pucesDe(f[1])+'</div></div>'; });
+      if(E.q) h+='<p>'+typo(E.q)+'</p>';
+      h+='</div></details>'; });
+    $('etapes').innerHTML=h; $('etapes').style.cssText='display:flex;flex-direction:column;gap:8px';
+    $('lexiqueListe').innerHTML=[["R","la face de <b>D</b>roite monte"],["L'","la face de <b>G</b>auche monte"],["U","l'étage du <b>H</b>aut part à gauche"],["D","l'étage du <b>B</b>as part à droite"],["F","la face <b>A</b>vant tourne comme une montre"],["y","le cube entier tourne"]]
+      .map(function(l){ return puce(l[0])+'<span>'+l[1]+'</span>'; }).join('');
+    $('etapes').addEventListener('click',function(e){ var b=e.target.closest('.jouer'); if(!b||bloque||vue.occupe()) return; Son.init(); Guide.auto=null;
+      aplatir(b.dataset.seq).forEach(function(n){ vue.jouer(mvt(n),{duree:300,fin:function(){ apresCoup(n,{}); }}); }); }); },
+  replanifie:function(){ try{ this.plan=resoudre(vue.etat); }catch(e){ this.plan=[]; } this.affiche(); },
+  /* l'élève vient de jouer « nom » : on avance dans le plan, ou on en refait un */
+  suit:function(nom){ var P=this.plan;
+    if(estResolu(vue.etat)){ this.plan=[]; }
+    else if(P.length&&P[0].m===nom){ P.shift(); }
+    else if(P.length>1&&P[0].paire===1&&P[1].paire===2&&nom===inverse(P[0].m)){ P.shift(); P[0]={m:nom,e:P[0].e,note:P[0].note,g:P[0].g,paire:0}; }
+    else { var frais=[]; try{ frais=resoudre(vue.etat); }catch(e){}
+      if(P.length&&frais.length>P.length+13){ P.unshift({m:inverse(nom),e:P[0].e,note:'Ce geste t\'éloigne du chemin. Annule-le pour reprendre là où tu en étais.',g:'detour'+(this.detour++),paire:0}); }
+      else this.plan=frais; }
+    this.affiche(); },
+  aVenir:function(){ var n=(vue.anim?1:0)+vue.file.length; return this.plan[Math.min(n,this.plan.length-1)]; },
+  avance:function(){ var a=this.auto, P=this.plan; if(!a||!P.length||(a.e&&P[0].e!==a.e)||mode!=='guide'){ this.auto=null; this.affiche(); return; }
+    this.affiche(); coup(P[0].m,{duree:a.e?300:240}); },
+  affiche:function(){ var P=this.plan, fini=!P.length, e=fini?9:P[0].e, h='', k;
+    if(fini){ h='<div class="etiquette">Mode guidé</div><h3>Le cube est résolu</h3><p>'+typo('Mélange-le, puis suis le coach : il te montre le prochain geste et t\'explique pourquoi. Les huit étapes de la méthode sont détaillées en dessous.')+'</p>'; vue.indice=null; }
+    else { var g=P[0].g, groupe=[], i=0; while(i<P.length&&P[i].g===g&&groupe.length<14){ if(P[i].paire===1&&P[i+1]&&P[i+1].paire===2){ groupe.push([P[i].m,2]); i+=2; } else { groupe.push([P[i].m,1]); i++; } }
+      var G=GESTES[P[0].m], m=mvt(P[0].m);
+      h='<div class="etiquette">Étape '+e+' sur 8</div><h3>'+ETAPES[e-1].t+'</h3><p>'+typo(P[0].note)+'</p>';
+      h+='<div class="geste">'+typo(G[3]+(groupe[0][1]>1?', deux fois':'')+'.')+'</div>';
+      h+='<div class="puces">'+groupe.map(function(q,j){ return puce(q[0],q[1],j===0?'suivant':''); }).join('')+'</div>';
+      vue.indice=this.fleches&&mode==='guide'?{a:m.a,l:m.l,d:m.d,coul:TEINTE[G[2]],sombre:true}:null; }
+    $('coachTexte').innerHTML=h; $('coachBoutons').hidden=fini; $('coachSuite').hidden=fini; $('coachMelange').hidden=!fini; $('btMelangeG').hidden=fini;
+    $('coachReste').textContent=fini?'':'encore '+P.length+' geste'+(P.length>1?'s':'');
+    var bg=$('coachBoutons').children; bg[0].textContent=this.auto?'⏸ Arrêter':'▶ Fais ce geste'; bg[1].hidden=!!this.auto;
+    h=''; for(k=1;k<=8;k++) h+='<i class="'+(k<e?'fait':k===e?'encours':'')+'"></i>'; $('coachBarre').innerHTML=h;
+    Array.prototype.forEach.call(document.querySelectorAll('#etapes details'),function(d){ var n=+d.dataset.e; d.classList.toggle('fait',n<e); d.classList.toggle('encours',n===e); });
+    if(e!==this.etapeVue){ this.etapeVue=e; Array.prototype.forEach.call(document.querySelectorAll('#etapes details'),function(d){ d.open=(+d.dataset.e===e); }); } }
+};
+$('coach').addEventListener('click',function(ev){ var b=ev.target.closest('[data-a]'); if(!b) return; Son.init(); var a=b.dataset.a, P=Guide.plan;
+  if(a==='melange'){ melanger(); return; }
+  if(bloque||!P.length) return;
+  if(Guide.auto){ Guide.auto=null; Guide.affiche(); return; }
+  if(a==='geste'){ if(vue.file.length<2) coup(Guide.aVenir().m,{duree:280}); return; }
+  if(vue.occupe()) return;
+  Guide.auto={e:a==='etape'?P[0].e:0}; Guide.avance(); });
+$('coach').addEventListener('change',function(ev){ if(ev.target.id==='optFleches'){ Guide.fleches=ev.target.checked; Guide.affiche(); } });
+
+/* ══════════════════════════════════════════════════════════════
+   MODE RYTHME
+   Le morceau, c'est la solution du cube : une flèche par quart de tour.
+   Flèche réussie → le cube tourne en beauté. Flèche manquée → il
+   tourne quand même (le morceau continue), mais la série retombe à zéro.
+   ══════════════════════════════════════════════════════════════ */
+var NIVEAUX=[
+ {id:'facile',   nom:'Tranquille',  txt:'24 flèches, tempo lent',          n:24, bpm:84,  vue:2.1, pas:[[2,.5],[1,.5]], force:1},
+ {id:'moyen',    nom:'Dans le tempo', txt:'40 flèches, quelques doubles',  n:40, bpm:100, vue:1.8, pas:[[1,.68],[2,.14],[.5,.18]], force:2},
+ {id:'difficile',nom:'Virtuose',    txt:'64 flèches, ça va vite',          n:64, bpm:120, vue:1.5, pas:[[1,.52],[.5,.38],[2,.10]], force:3},
+ {id:'marathon', nom:'La méthode complète', txt:'Toute la résolution du mode guidé, en musique', n:0, bpm:108, vue:1.7, pas:[[1,.72],[.5,.22],[2,.06]], force:4}
+];
+var COULV=['#ff5fa2','#3ec5ff','#62e08a','#ffb648'], RVBV=[[255,95,162],[62,197,255],[98,224,138],[255,182,72]], ANGLE=[Math.PI,Math.PI/2,-Math.PI/2,0];
+var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'), sauve:null, flashs:[0,0,0,0], rayons:[0,0,0,0], parts:[], geo:null, tSerie:0, temps0:-1, juge:null, mus:null,
+  menu:function(){ var me=this, h='';
+    NIVEAUX.forEach(function(N){ var r=(memo.records||{})[N.id];
+      h+='<button class="niveau" data-n="'+N.id+'" aria-pressed="'+(N.id===me.niveau)+'"><span class="barres">'+[1,2,3,4].map(function(k){ return '<i class="'+(k<=N.force?'on':'')+'" style="height:'+(5+k*4)+'px"></i>'; }).join('')+'</span>'+
+         '<span class="nv"><b>'+N.nom+'</b><span>'+N.txt+'</span></span><span class="rec">'+(r?'record<br>'+r.score+' pts':'')+'</span></button>'; });
+    $('niveaux').innerHTML=h; },
+  /* fabrique le morceau puis lance le mélange */
+  lancer:function(){ Son.init(); var N=NIVEAUX.filter(function(x){ return x.id===Rythme.niveau; })[0], me=this, sol, mel;
+    this.N=N; this.arret(); vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; vue.indice=null;
+    if(N.n){ var f=['R',"R'",'L',"L'",'U',"U'",'D',"D'",'F',"F'"]; sol=[];
+      while(sol.length<N.n){ var x=f[Math.floor(Math.random()*f.length)], k=sol.length;
+        if(k&&sol[k-1]===inverse(x)) continue; if(k>1&&sol[k-1]===x&&sol[k-2]===x) continue; sol.push(x); }
+      mel=sol.slice().reverse().map(inverse);
+    } else { mel=aplatir(melange(25)); sol=resoudre(jouer(cubeNeuf(),mel.join(' '))).map(function(q){ return q.m; }); }
+    var bat=60/N.bpm, t=8, ech=[440,523.25,587.33,659.25,783.99,880], deg=2;
+    this.bat=bat; this.notes=sol.map(function(nom,i){ var pas=1;
+      if(i){ if(sol[i-1]===nom&&Math.random()<.5&&N.force>1) pas=.5; else { var r=Math.random(), s=0; for(var j=0;j<N.pas.length;j++){ s+=N.pas[j][1]; if(r<s){ pas=N.pas[j][0]; break; } } }
+        t+=pas; }
+      deg=Math.max(0,Math.min(5,deg+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));
+      return {t:t*bat,voie:SENS[GESTES[nom][2]],nom:nom,etat:0,ton:ech[deg]}; });
+    this.fin=(t+3)*bat; this.score=0; this.serie=0; this.serieMax=0; this.compte={p:0,s:0,o:0,r:0}; this.prochain=0; this.juge=null; this.parts=[]; this.temps0=-1; Fx.niveau=1; Fx.tempo=N.bpm/60; vue.aura=null;
+    jeu.dataset.joue='oui'; $('pisteCadre').hidden=false; $('voile').hidden=true; this.etat='melange'; majHud();
+    bulle('Le cube se mélange…',1500);
+    mel.forEach(function(n,i){ vue.jouer(mvt(n),{duree:Math.max(28,Math.min(60,1700/mel.length)),muet:i%3!==0,fin:i===mel.length-1?function(){ me.depart(); }:null}); }); },
+  depart:function(){ var c=Son.ctx; this.etat='joue'; this.t0=performance.now()+120; this.retard=0;
+    if(c){ this.a0=c.currentTime+.12; this.retard=Math.min(.3,c.outputLatency||c.baseLatency||0); this.mus=c.createGain(); this.mus.gain.value=.85; this.mus.connect(Son.sortie); this.croche=0; }
+    this.t0+=this.retard*1000; this.horloge=setInterval(function(){ Rythme.musique(); },25); this.musique(); this.avance(); },
+  temps:function(){ return (performance.now()-this.t0)/1000; },
+  /* l'accompagnement : batterie, basse et petit arpège, programmés un peu à l'avance */
+  musique:function(){ var c=Son.ctx; if(!c||!this.mus||this.etat!=='joue') return; var d=this.bat/2, M=this.mus;
+    var basses=[110,87.31,130.81,98], accords=[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]];
+    while(this.a0+this.croche*d<c.currentTime+.18){ var k=this.croche, t=this.a0+k*d, dans=k%8, mes=Math.floor(k/8), ac=mes%4;
+      if(k*d>this.fin+this.bat*2){ this.croche++; continue; }
+      if(mes<2){ if(dans%2===0){ Son.ton(mes===1?880:660,t,.09,'square',.07,M); } if(mes===1&&dans%2===0) Son.souffle(t,.03,7000,.08,'highpass',M); this.croche++; continue; }
+      if(dans===0||dans===4||(dans===7&&mes%2===1)) Son.ton(150,t,.16,'sine',.55,M,45);
+      if(dans===2||dans===6){ Son.souffle(t,.11,1900,.3,'bandpass',M); Son.ton(190,t,.06,'triangle',.12,M); }
+      Son.souffle(t,dans%2?.05:.025,8000,dans%2?.09:.05,'highpass',M);
+      if(dans===0||dans===3||dans===4||dans===6) Son.ton(basses[ac],t,d*1.6,'sawtooth',.13,M);
+      Son.ton(accords[ac][k%3]*2,t,d*.9,'triangle',Fx.niveau>=3?.07:.035,M);
+      if(Fx.niveau>=2) Son.souffle(t+d/2,.02,9500,.05,'highpass',M);
+      if(Fx.niveau>=4) Son.ton(accords[ac][(k+1)%3]*4,t+d/2,d*.5,'square',.022,M);
+      this.croche++; } },
+  /* une flèche tapée dans la voie v */
+  frappe:function(v){ if(this.etat!=='joue') return; var t=this.temps(), meilleur=null, dm=1;
+    this.flashs[v]=performance.now();
+    for(var i=this.prochain;i<this.notes.length;i++){ var n=this.notes[i]; if(n.t-t>.22) break; if(n.etat||n.voie!==v) continue; var d=Math.abs(n.t-t); if(d<dm){ dm=d; meilleur=n; } if(n.t>t) break; }
+    if(!meilleur||dm>.2){ Son.tic(); return; }
+    var q=dm<=.075?'p':dm<=.14?'s':'o', force={p:1,s:.72,o:.45}[q], avant=1+Math.min(3,Math.floor(this.serie/8)), maint=performance.now();
+    meilleur.etat=1; meilleur.quand=maint; meilleur.force=force; this.compte[q]++; this.serie++; this.serieMax=Math.max(this.serieMax,this.serie); this.tSerie=maint;
+    var mult=1+Math.min(3,Math.floor(this.serie/8)); this.score+={p:100,s:70,o:40}[q]*mult;
+    this.juge={txt:{p:'PARFAIT !',s:'SUPER',o:'OK'}[q],c:{p:'#ffe27a',s:'#7ae0ff',o:'#d7d0ee'}[q],t:maint,v:v,r:(Math.random()-.5)*.14,q:q};
+    /* les effets : faisceau et gerbe sur la piste, onde et coup de zoom sur le cube */
+    this.rayons[v]=maint; Fx.coup(RVBV[v].join(),force); vue.punch=Math.max(vue.punch,force);
+    if(this.geo&&!Fx.calme){ var nb=q==='p'?16:q==='s'?10:6; for(var k=0;k<nb;k++){ var an=Math.random()*6.2832, vi=(2+Math.random()*7)*force; this.parts.push({x:this.geo.x[v],y:this.geo.y,vx:Math.cos(an)*vi,vy:Math.sin(an)*vi-3*force,vie:1,c:RVBV[v].join(),u:.025+Math.random()*.03}); } }
+    if(Son.ctx&&this.mus){ var c=Son.ctx.currentTime; Son.ton(meilleur.ton,c,.3,'triangle',.3,this.mus); Son.ton(meilleur.ton*2,c,.18,'square',.05,this.mus); Son.impact(q,this.mus); }
+    if(mult>avant){ Fx.niveau=mult; vue.aura=NIV_COUL[mult]; vue.pop(['','','×2 !','×3 !!','×4 · EN FEU !'][mult],COULV[[0,0,1,3,0][mult]],mult===4?1.15:1); Son.montee(this.mus); Fx.coup(NIV_COUL[mult],1); if(!Fx.calme) vue.confetti(18*mult); }
+    else if(this.serie%25===0){ vue.pop(this.serie+' D\'AFFILÉE !','#ffe27a',.9); Son.montee(this.mus); }
+    this.avance(); majHud(); },
+  /* le cube joue, dans l'ordre, tous les gestes dont la flèche est passée (réussie ou non) */
+  avance:function(){ var me=this; while(this.prochain<this.notes.length&&this.notes[this.prochain].etat){ var n=this.notes[this.prochain++], suiv=this.notes[this.prochain];
+      var ecart=suiv?(suiv.t-n.t)*1000:400, ok=n.etat===1;
+      vue.jouer(mvt(n.nom),{duree:Math.max(90,Math.min(210,ecart*.72)),doux:true,muet:true,eclat:ok?{c:RVBV[n.voie],f:n.force,g:Fx.calme?0:Math.round(22*n.force)}:{c:[90,20,40],f:.6,g:0}}); }
+    var s=this.notes[this.prochain]; vue.indice=s?{a:mvt(s.nom).a,l:mvt(s.nom).l,d:mvt(s.nom).d,coul:COULV[s.voie],alpha:.85}:null; },
+  pause:function(){ if(this.etat==='joue'){ this.etat='pause'; this.tp=performance.now(); clearInterval(this.horloge); if(Son.ctx) Son.ctx.suspend();
+      this.voile('<h3>Pause</h3><div class="rangee"><button class="bt plein" data-a="reprendre">Reprendre</button><button class="bt" data-a="quitter">Changer de niveau</button></div>'); }
+    else if(this.etat==='pause'){ this.etat='joue'; this.t0+=performance.now()-this.tp; if(Son.ctx) Son.ctx.resume(); $('voile').hidden=true; this.horloge=setInterval(function(){ Rythme.musique(); },25); } },
+  voile:function(h,cls){ var v=$('voile'); v.className='voile'+(cls?' '+cls:''); v.innerHTML=h; v.hidden=false; },
+  arret:function(){ Fx.niveau=1; vue.aura=null; clearInterval(this.horloge); if(this.mus){ try{ this.mus.disconnect(); }catch(e){} this.mus=null; } if(Son.ctx&&Son.ctx.state==='suspended') Son.ctx.resume(); },
+  quitter:function(){ this.arret(); this.etat='menu'; vue.vider(); vue.etat=cubeNeuf(); vue.indice=null; jeu.dataset.joue=''; $('pisteCadre').hidden=true; $('voile').hidden=true; this.menu(); majHud(); },
+  bilan:function(){ this.etat='bilan'; this.arret(); vue.indice=null; var c=this.compte, n=this.notes.length, prec=Math.round(100*(c.p+c.s*.7+c.o*.4)/n);
+    var rang=prec>=95?['Maestro du cube','Pas une flèche de travers. Le cube n\'a rien vu venir.']:prec>=85?['Doigts de fée','Presque tout au millimètre : le cube en redemande.']:prec>=70?['Dans le tempo','Le rythme est là. Encore un tour et tu fais danser le cube.']:prec>=45?['Apprenti DJ','Ça groove par moments ! Le cube a un peu improvisé à ta place.']:['En rodage','Le cube a presque tout fait tout seul… mais il ne dira rien à personne.'];
+    memo.records=memo.records||{}; var anc=memo.records[this.N.id], nouveau=!anc||this.score>anc.score; if(nouveau) memo.records[this.N.id]={score:this.score,prec:prec}; sauver();
+    vue.confetti(prec>=45?160:50); Son.fanfare(); if(prec>=45) feu();
+    this.voile('<div class="titre"><div class="rang">'+rang[0]+'</div><p>'+typo(rang[1])+'</p></div>'+
+      '<div class="chiffres"><div class="chiffre"><span>Score</span><b>'+this.score+'</b></div><div class="chiffre"><span>Précision</span><b>'+prec+' %</b></div></div>'+
+      '<div class="detail"><div><b>'+c.p+'</b>parfait</div><div><b>'+c.s+'</b>super</div><div><b>'+c.o+'</b>ok</div><div><b>'+c.r+'</b>raté</div></div>'+
+      '<p style="color:var(--doux);font-size:.88rem;text-align:center">'+typo('Plus longue série : <b style="color:var(--texte)">'+this.serieMax+'</b>'+(nouveau?' · Nouveau record !':anc?' · Record : '+anc.score+' pts':''))+'</p>'+
+      '<div class="rangee"><button class="bt plein large" data-a="rejouer">Rejouer</button><button class="bt large" data-a="quitter">Changer de niveau</button></div>','bilan'); majHud(); },
+  /* à chaque image : les flèches manquées, la fin du morceau, le dessin de la piste */
+  pas:function(maint){ if(mode!=='rythme'||this.etat==='menu') return; var cv=this.cv, r=cv.getBoundingClientRect(); if(!r.width) return;
+    var d=Math.min(window.devicePixelRatio||1,2.5); if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){ cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); }
+    var c=cv.getContext('2d'), w=r.width, h=r.height, t=this.etat==='joue'?this.temps():this.etat==='pause'?(this.tp-this.t0)/1000:this.etat==='melange'?-1:1e9, i, n, k;
+    if(this.etat==='joue'){ var rate=false;
+      for(i=this.prochain;i<this.notes.length;i++){ n=this.notes[i]; if(n.t>t-.2) break; if(!n.etat){ n.etat=2; this.compte.r++; rate=true; this.juge={txt:'RATÉ',c:'#ff6b7d',t:maint,v:n.voie,r:(Math.random()-.5)*.2,q:'r'}; } }
+      if(rate){ if(this.serie>=8) vue.pop('SÉRIE BRISÉE','#ff6b7d',.8); this.serie=0; Fx.niveau=1; vue.aura=null; Fx.rate(); if(!Fx.calme) vue.rougeur=1; Son.buzz(this.mus); this.avance(); majHud(); }
+      var tb=Math.floor(t/this.bat); if(t>=0&&tb!==this.temps0){ this.temps0=tb; Fx.bat=tb%4===0?1:.7; }
+      if(this.prochain>=this.notes.length&&!vue.occupe()&&t>this.notes[this.notes.length-1].t+.7){ this.bilan(); } }
+    c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,w,h);
+    var larg=Math.min(w-8,470), cx=w/2, yL=h-Math.max(52,Math.min(88,h*.17)), y0=6, T=larg/4, vueT=this.N?this.N.vue:2;
+    function X(v,p){ return cx+(v-1.5)*T*(.46+.54*p); } function Y(p){ return y0+(yL-y0)*p; }
+    /* la piste */
+    var gr=c.createLinearGradient(0,y0,0,h); gr.addColorStop(0,'rgba(120,90,230,.05)'); gr.addColorStop(1,'rgba(120,90,230,.22)');
+    c.beginPath(); c.moveTo(X(-.5,0),y0); c.lineTo(X(3.5,0),y0); c.lineTo(X(3.5,1.25),Y(1.25)); c.lineTo(X(-.5,1.25),Y(1.25)); c.closePath(); c.fillStyle=gr; c.fill();
+    var bat=Fx.calme?0:Fx.bat, coulN=Fx.coul(maint);
+    for(k=0;k<=4;k++){ c.beginPath(); c.moveTo(X(k-.5,0),y0); c.lineTo(X(k-.5,1.25),Y(1.25)); c.strokeStyle=k%4?'rgba(255,255,255,.07)':'rgba('+coulN+','+(.55+.45*bat)+')'; c.lineWidth=k%4?1:2+2.5*bat; c.stroke(); }
+    /* le grand compteur de série, derrière les flèches */
+    if(this.serie>=3&&this.etat==='joue'){ var ps=Math.exp(-(maint-this.tSerie)/160); c.save(); c.translate(cx,Y(.36)); c.scale(1+.22*ps,1+.22*ps); c.globalAlpha=.13+.3*ps; c.font='800 '+Math.round(Math.min(120,w*.3))+'px "DM Sans",system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='rgb('+coulN+')'; c.fillText(this.serie,0,0); c.restore(); }
+    /* un faisceau dans la voie de chaque flèche réussie */
+    for(k=0;k<4;k++){ var fa=1-(maint-this.rayons[k])/300; if(fa>0){ var fg=c.createLinearGradient(0,yL,0,y0); fg.addColorStop(0,'rgba('+RVBV[k].join()+','+(.6*fa)+')'); fg.addColorStop(1,'rgba('+RVBV[k].join()+',0)');
+        c.beginPath(); c.moveTo(X(k-.5,1),yL); c.lineTo(X(k+.5,1),yL); c.lineTo(X(k+.5,0),y0); c.lineTo(X(k-.5,0),y0); c.closePath(); c.fillStyle=fg; c.fill(); } }
+    if(this.bat&&t<1e8){ var b0=Math.ceil(Math.max(t,0)/this.bat); for(k=b0;k*this.bat<t+vueT;k++){ var u=1-(k*this.bat-t)/vueT, p=Math.pow(Math.max(u,0),1.55);
+        c.beginPath(); c.moveTo(X(-.5,p),Y(p)); c.lineTo(X(3.5,p),Y(p)); c.strokeStyle='rgba(255,255,255,'+(k%4===0?.16:.06)*p+')'; c.lineWidth=k%4===0?2:1; c.stroke(); } }
+    /* les quatre cases d'arrivée */
+    var cote=T*.8; this.geo={x:[X(0,1),X(1,1),X(2,1),X(3,1)],y:yL};
+    for(k=0;k<4;k++){ var fl=Math.max(0,1-(maint-this.flashs[k])/170); this.case(c,X(k,1),yL,cote*(1+fl*.1+bat*.07),k,COULV[k],.2+fl*.55+bat*.12,true); }
+    /* les flèches qui descendent */
+    if(t<1e8){ for(i=this.notes.length-1;i>=this.prochain-6&&i>=0;i--){ n=this.notes[i]; var dt=n.t-t; if(dt>vueT) continue;
+        if(n.etat===1){ var a=(maint-n.quand)/260; if(a<1){ c.save(); c.globalAlpha=1-a; c.beginPath(); c.arc(X(n.voie,1),yL,cote*(.5+a*.7),0,6.3); c.strokeStyle=COULV[n.voie]; c.lineWidth=5*(1-a)+1; c.stroke(); c.restore(); } continue; }
+        var uu=1-dt/vueT, pp=uu<=1?Math.pow(Math.max(uu,0),1.55):1+(uu-1)*1.55; if(pp>1.22) continue;
+        var nx=X(n.voie,pp), ny=Y(pp), ns=cote*(.46+.54*Math.min(pp,1.06));
+        if(!n.etat){ var pq=Math.max(0,pp-.16), tg=c.createLinearGradient(0,ny,0,Y(pq)); tg.addColorStop(0,'rgba('+RVBV[n.voie].join()+',.5)'); tg.addColorStop(1,'rgba('+RVBV[n.voie].join()+',0)');
+          c.beginPath(); c.moveTo(nx-ns*.36,ny); c.lineTo(nx+ns*.36,ny); c.lineTo(X(n.voie,pq)+ns*.12,Y(pq)); c.lineTo(X(n.voie,pq)-ns*.12,Y(pq)); c.closePath(); c.fillStyle=tg; c.fill();
+          this.case(c,nx,ny,ns*1.32,n.voie,COULV[n.voie],.2,false,true); }
+        this.case(c,nx,ny,ns,n.voie,COULV[n.voie],n.etat===2?Math.max(0,.3*(1.22-pp)/.22):1,false); } }
+    /* les étincelles des flèches réussies */
+    if(this.parts.length){ c.save(); c.globalCompositeOperation='lighter'; c.lineCap='round';
+      this.parts=this.parts.filter(function(q){ q.x+=q.vx; q.y+=q.vy; q.vy+=.22; q.vx*=.97; q.vie-=q.u; if(q.vie<=0) return false;
+        c.beginPath(); c.moveTo(q.x,q.y); c.lineTo(q.x-q.vx*2.2,q.y-q.vy*2.2); c.strokeStyle='rgba('+q.c+','+Math.min(1,q.vie*1.5)+')'; c.lineWidth=1+q.vie*3; c.stroke(); return true; }); c.restore(); }
+    /* le jugement et la série */
+    if(this.juge){ var aj=(maint-this.juge.t)/700; if(aj<1){ var J=this.juge, ech=1+(J.q==='p'?1.5:1)*Math.exp(-aj*16), tr=J.q==='r'?Math.sin(maint*.09)*6*(1-aj):0;
+        c.save(); c.translate(cx+tr,yL-cote*1.05-aj*18); c.rotate(J.r||0); c.scale(ech,ech); c.globalAlpha=1-aj*aj*aj; c.font='800 '+Math.round(Math.min(J.q==='p'?40:34,w*(J.q==='p'?.105:.09)))+'px "DM Sans",system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+        c.lineWidth=6; c.strokeStyle='rgba(10,8,26,.92)'; c.strokeText(J.txt,0,0); c.fillStyle=J.c; c.fillText(J.txt,0,0); c.restore(); } }
+    if(this.etat==='joue'&&t<this.bat*8){ var temps=Math.floor(t/this.bat), txt=t<0?'':temps<4?'Prêt ?':['3','2','1','C\'est parti !'][temps-4]; if(txt){ c.save(); c.font='600 '+Math.round(Math.min(44,w*.11))+'px Fraunces,Georgia,serif'; c.textAlign='center'; c.fillStyle='#fff'; c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=10; c.fillText(txt,cx,Y(.45)); c.restore(); } }
+    if(t<1e8&&this.notes.length){ var av=Math.max(0,Math.min(1,t/this.fin)); c.fillStyle='rgba(255,255,255,.12)'; c.fillRect(0,0,w,4); c.fillStyle='#e2894f'; c.fillRect(0,0,w*av,4); } },
+  case:function(c,x,y,cote,v,coul,alpha,creuse,halo){ c.save(); c.translate(x,y); c.globalAlpha=alpha; var r=cote*.24, m=cote/2;
+    c.beginPath(); c.moveTo(-m+r,-m); c.lineTo(m-r,-m); c.quadraticCurveTo(m,-m,m,-m+r); c.lineTo(m,m-r); c.quadraticCurveTo(m,m,m-r,m); c.lineTo(-m+r,m); c.quadraticCurveTo(-m,m,-m,m-r); c.lineTo(-m,-m+r); c.quadraticCurveTo(-m,-m,-m+r,-m); c.closePath();
+    if(halo){ c.fillStyle=coul; c.fill(); c.restore(); return; }
+    if(creuse){ c.fillStyle=coul; c.fill(); c.globalAlpha=1; c.lineWidth=2.5; c.strokeStyle=coul; c.stroke(); c.fillStyle='rgba(255,255,255,.7)'; }
+    else { c.fillStyle=coul; c.fill(); c.lineWidth=2; c.strokeStyle='rgba(255,255,255,.55)'; c.stroke(); c.fillStyle='#14122b'; }
+    c.rotate(ANGLE[v]); var s=cote*.62; c.beginPath(); c.moveTo(-.5*s,-.15*s); c.lineTo(.03*s,-.15*s); c.lineTo(.03*s,-.42*s); c.lineTo(.5*s,0); c.lineTo(.03*s,.42*s); c.lineTo(.03*s,.15*s); c.lineTo(-.5*s,.15*s); c.closePath(); c.fill(); c.restore(); }
+};
+$('niveaux').addEventListener('click',function(e){ var b=e.target.closest('.niveau'); if(!b) return; Rythme.niveau=memo.niveau=b.dataset.n; sauver(); Rythme.menu(); });
+$('btJouer').addEventListener('click',function(){ Rythme.lancer(); });
+$('voile').addEventListener('click',function(e){ var b=e.target.closest('[data-a]'); if(!b) return; var a=b.dataset.a; if(a==='reprendre') Rythme.pause(); else if(a==='rejouer') Rythme.lancer(); else Rythme.quitter(); });
+$('piste').addEventListener('pointerdown',function(e){ e.preventDefault(); var r=this.getBoundingClientRect(), larg=Math.min(r.width-8,470), v=Math.floor((e.clientX-r.left-(r.width-larg)/2)/(larg/4)); Rythme.frappe(Math.max(0,Math.min(3,v))); });
+document.addEventListener('visibilitychange',function(){ if(document.hidden&&Rythme.etat==='joue') Rythme.pause(); });
+
+/* ── le bandeau au-dessus du cube ── */
+function majHud(){ var h='';
+  if(mode==='rythme'&&Rythme.etat!=='menu'){ var mult=1+Math.min(3,Math.floor(Rythme.serie/8));
+    h='<span class="pastille">Score <b>'+Rythme.score+'</b></span><span class="pastille">Série <b>'+Rythme.serie+'</b>'+(mult>1?' · ×'+mult:'')+'</span>'+
+      (Rythme.etat==='joue'||Rythme.etat==='pause'?'<button class="pastille" id="btPause">Pause</button>':''); }
+  $('hud').innerHTML=h; var p=$('btPause'); if(p) p.onclick=function(){ Rythme.pause(); }; }
+
+/* ── navigation entre l'accueil et les trois modes ── */
+function entrerRythme(){ Rythme.sauve=copie(vue.etat); Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; vue.indice=null; Rythme.etat='menu'; Rythme.menu(); $('pisteCadre').hidden=true; jeu.dataset.joue=''; }
+function sortirRythme(){ Rythme.quitter(); if(Rythme.sauve){ vue.etat=Rythme.sauve; Rythme.sauve=null; } }
+function ouvrir(m){ Son.init(); if(bloque&&m!==mode) return;
+  if(enJeu&&mode==='rythme'&&m!=='rythme') sortirRythme();
+  if(m==='rythme'&&!(enJeu&&mode==='rythme')) entrerRythme();
+  if(m!==mode) vue.sel=null;
+  mode=m; enJeu=true; jeu.dataset.mode=m; accueil.hidden=true; jeu.hidden=false; vue.ressort=m!=='libre'; if(vue.ressort) vue.rappel=true;
+  Array.prototype.forEach.call(document.querySelectorAll('.onglets button'),function(b){ b.setAttribute('aria-selected',b.dataset.mode===m); });
+  Guide.auto=null;
+  if(m!=='rythme'){ Guide.etapeVue=0; Guide.replanifie(); }
+  majPad(); majHud(); majChiffres(); majRecord(); }
+function versAccueil(){ if(bloque) return; if(mode==='rythme'){ sortirRythme(); mode='libre'; } Guide.auto=null; enJeu=false; jeu.hidden=true; accueil.hidden=false; }
+Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'),function(b){ if(b.tagName==='BUTTON') b.addEventListener('click',function(){ ouvrir(b.dataset.mode); }); });
+$('btMenu').addEventListener('click',versAccueil);
+$('btMelange').addEventListener('click',melanger); $('btMelangeG').addEventListener('click',melanger);
+$('btAnnule').addEventListener('click',annuler); $('btAnnuleG').addEventListener('click',annuler);
+$('btNeuf').addEventListener('click',remettreANeuf);
+$('btAide').addEventListener('click',function(){ ouvrir('guide'); });
+function majFx(){ $('btFx').setAttribute('aria-pressed',!Fx.calme); $('btFx').setAttribute('aria-label',Fx.calme?'Effets visuels calmes : les remettre à fond':'Effets visuels à fond : les calmer'); }
+$('btFx').addEventListener('click',function(){ Fx.calme=!Fx.calme; memo.calme=Fx.calme; sauver(); majFx(); bulle(Fx.calme?'Effets calmes':'Effets à fond !',1300); });
+function majSon(){ $('btSon').innerHTML=Son.muet?ICONE_MUET:ICONE_SON; $('btSon').setAttribute('aria-label',Son.muet?'Remettre le son':'Couper le son'); }
+$('btSon').addEventListener('click',function(){ Son.init(); Son.couper(!Son.muet); memo.muet=Son.muet; sauver(); majSon(); });
+
+/* ── au chargement : on retrouve le cube laissé la dernière fois ── */
+Son.muet=!!memo.muet; majSon();
+Fx.init(); Fx.calme=memo.calme!=null?!!memo.calme:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); majFx();
+if(memo.cube&&memo.cube.length===54){ try{ vue.etat=memo.cube.map(function(q){ return {p:q.slice(0,3),n:q.slice(3,6),c:q[6]}; }); coups=memo.coups||0; chrono.cumul=memo.temps||0; melangeFait=!!memo.melange&&!estResolu(vue.etat); }catch(e){ vue.etat=cubeNeuf(); } }
+Guide.construit(); Rythme.menu(); majPad(); majChiffres(); majRecord();
+setInterval(function(){ if(enJeu&&mode!=='rythme'&&chrono.marche) $('temps').textContent=tempsTxt(tempsEcoule()); },500);
+(function boucle(t){ requestAnimationFrame(boucle); Fx.pas(t); if(!accueil.hidden) vitrine.pas(t);
+  if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); } })(performance.now());
+window.__cube={vue:vue,Guide:Guide,Rythme:Rythme,Fx:Fx,resolu:function(){ return estResolu(vue.etat); }};
+</script>
+</body>
+</html>
