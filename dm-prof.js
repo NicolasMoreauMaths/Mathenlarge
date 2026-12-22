@@ -576,7 +576,12 @@ function dernieres() {
   return Object.keys(par).map(function (k) { return par[k]; });
 }
 function versions(c) { return E.copies.filter(function (x) { return x.eleve === c.eleve; }).sort(function (a, b) { return Date.parse(a.t) - Date.parse(b.t); }); }
-function classes() { var s = {}; dernieres().forEach(function (c) { s[c.c] = 1; }); Object.keys(LISTES).forEach(function (cl) { if (LISTES[cl].length) s[cl] = 1; }); return Object.keys(s).sort(); }
+/* Les listes de classes sont communes à tous les devoirs, mais une classe n'est concernée que par les devoirs de son niveau :
+   la « 3e B » n'a pas à rendre un devoir de 4e. Une classe dont le nom ne commence pas par un chiffre est gardée partout,
+   et une classe qui a rendu une copie de ce devoir est toujours concernée. */
+function duNiveau(cl) { var n = /\d/.exec((DEVOIR && DEVOIR.niveau) || ''), c = /^\s*(\d)/.exec(cl || ''); return !n || !c || n[0] === c[1]; }
+function classeConcernee(cl) { return duNiveau(cl) || E.copies.some(function (c) { return c.c === cl; }); }
+function classes() { var s = {}; dernieres().forEach(function (c) { s[c.c] = 1; }); Object.keys(LISTES).forEach(function (cl) { if (LISTES[cl].length && classeConcernee(cl)) s[cl] = 1; }); return Object.keys(s).sort(); }
 function visibles() {
   var L = dernieres().filter(function (c) { return !E.classe || c.c === E.classe; });
   if (E.cherche) { var x = DM.norm(E.cherche); L = L.filter(function (c) { return DM.norm(c.n + ' ' + c.p).indexOf(x) >= 0; }); }
@@ -920,7 +925,7 @@ function suivi() {
   Object.keys(LISTES).forEach(function (cl) {
     LISTES[cl].forEach(function (el) { var k = cl + '|' + cleNom(el.n, el.p); if (!par[k]) par[k] = { k: k, n: el.n, p: el.p, c: cl, dm: {} }; else { par[k].n = el.n; par[k].p = el.p; } });
   });
-  return Object.keys(par).map(function (k) { return par[k]; });
+  return Object.keys(par).map(function (k) { return par[k]; }).filter(function (e) { return classeConcernee(e.c); });
 }
 function tauxDe(c) { return c.dm === DM.ID ? analyse(c).taux : (typeof c.cor.taux === 'number' ? c.cor.taux : null); }
 function niveauMoyen(c) {
