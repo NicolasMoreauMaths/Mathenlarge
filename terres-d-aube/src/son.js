@@ -56,14 +56,17 @@ function optionsMenu(){return new Promise(res=>{const lv=n=>n?n+' / 5':'Coupé';
     ['Sauvegarde',()=>'Fichier',null,'fichier'],
     ['Commandes',()=>'Voir',null,'cmd'],
     ['Retour',()=>'',null]];
+  // Petit écran (téléphone tenu en hauteur) : le monde est vu de près ; on peut revenir à la vue large (src/util.js, zoomMonde).
+  if(PETIT_ECRAN)rows.splice(6,0,['Vue du monde',()=>OPT.vue===0?'Large':'Rapprochée',()=>{OPT.vue=OPT.vue===0?1:0}]);
+  const bas=36+rows.length*14;
   ui={i:0,update(){if(take('up')){this.i=(this.i+rows.length-1)%rows.length;sfx('move')}if(take('down')){this.i=(this.i+1)%rows.length;sfx('move')}
       const r=rows[this.i];
       if(r[2]){if(take('left')){r[2](-1);saveOpt();sfx('move')}else if(take('right')||take('a')){r[2](1);saveOpt();sfx('move')}}
       else if(take('a')){sfx('accept');ui=null;res(r[3]);return}
       if(take('b')||take('menu')){ui=null;res()}},
-    draw(){drawBox(8,8,304,172);txt('OPTIONS',22,20,'#c84a2a');
+    draw(){drawBox(8,8,304,bas+10);txt('OPTIONS',22,20,'#c84a2a');
       rows.forEach((r,k)=>{const y=36+k*14;txt(r[0],32,y);const v=r[1]();if(v){const w=tw(v);txt(v,248-w/2,y);if(k===this.i&&r[2]){txt('<',248-w/2-16,y,'#c84a2a');txt('>',248+w/2+8,y,'#c84a2a')}}if(k===this.i)cursor(20,y)});
-      txt('Gauche / Droite : modifier',22,163,'#7880a0')}}})}
+      txt('Gauche / Droite : modifier',22,bas+1,'#7880a0')}}})}
 function music(name){if(curMus&&musName===name&&!curMus.paused)return;if(curMus)curMus.pause();musName=name;curMus=null;
   if(!name||!unlocked||!soundOn||!OPT.music)return;const a=getA(name);a.loop=true;volMusique(a,.08*OPT.music);try{a.currentTime=0}catch(e){}curMus=a;a.play().catch(()=>{})}
 /* Bruitages Ninja Adventure (assets/audio/ninja/bruitages/, tools/convertir_sons_ninja.py) : déjà ramenés au volume des
