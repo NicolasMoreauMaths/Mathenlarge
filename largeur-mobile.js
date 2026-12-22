@@ -17,6 +17,22 @@
  * une modification de la page (correction ouverte, exercice généré…).
  */
 /* Exerciseurs : écriture mathématique dans les champs de saisie (voir saisie-maths.js) */
+/* Scripts communs à toutes les pages, chargés d'ici pour ne pas avoir à modifier chaque page :
+   - confort.js : réglages de confort de lecture choisis sur l'accueil (police, taille, espacement…) ;
+   - navigation-fiches.js : bloc « Et maintenant ? » en bas des fiches (activité suivante, retour au chapitre) ;
+   - traduction.js : pour les élèves allophones, bouton « 🌍 → ma langue » sur les leçons et les fiches. */
+(function () {
+  try {
+    var moi = document.currentScript && document.currentScript.src;
+    if (!moi) return;
+    ['confort.js', 'navigation-fiches.js', 'traduction.js'].forEach(function (nom) {
+      var s = document.createElement('script');
+      s.src = moi.replace(/largeur-mobile\.js(\?.*)?$/, nom);
+      (document.head || document.documentElement).appendChild(s);
+    });
+  } catch (e) {}
+})();
+
 (function () {
   try {
     if (window.__melSaisieMaths || !/exerciseur/i.test(location.pathname)) return;
@@ -115,7 +131,7 @@
 
   function defiler(e) {
     e.style.maxWidth = '100%';
-    e.style.overflowX = 'auto';
+    e.style.setProperty('overflow-x', 'auto', 'important');   // certaines pages imposent « visible »
     e.style.webkitOverflowScrolling = 'touch';
   }
 
@@ -156,10 +172,31 @@
     return null;
   }
 
+  // Rangée (flex) sans retour à la ligne dont le parent direct est e.parentElement
+  function rangee(p) {
+    if (!p || p === document.body) return false;
+    var s = cs(p);
+    return /flex/.test(s.display) && /row/.test(s.flexDirection) && s.flexWrap === 'nowrap';
+  }
+
   function corriger(e) {
     var tag = e.tagName.toUpperCase();
+    // Élément écrasé à une largeur nulle au bout d'une rangée trop remplie (souvent une formule
+    // dans un titre) : la rangée passe à la ligne, sinon il resterait invisible hors de l'écran.
+    if (e.getBoundingClientRect().width === 0 && rangee(e.parentElement)) {
+      e.parentElement.style.flexWrap = 'wrap';
+      return true;
+    }
     var fx = formule(e);
     if (fx) {
+      // Formule dans un bloc qui interdit le retour à la ligne : elle ne peut pas
+      // se réduire tant que ce bloc l'interdit.
+      var haut = null;
+      for (var b = fx.parentElement; b && b !== document.body; b = b.parentElement) {
+        if (cs(b).whiteSpace !== 'nowrap') break;
+        haut = b;
+      }
+      if (haut) haut.style.whiteSpace = 'normal';
       // Les boîtes entre la formule et l'élément signalé (souvent des
       // éléments flex) réclament toute la largeur de la formule : on les libère.
       if (e !== fx && e.contains(fx)) {
@@ -228,7 +265,8 @@
     if (enCours || !document.body || !actif() || !deborde()) return;
     enCours = true;
     try {
-      for (var passe = 0; passe < 8 && deborde(); passe++) {
+      var passe = 0;
+      for (; passe < 8 && deborde(); passe++) {
         var liste = coupables();
         if (!liste.length) break;
         // D'abord les textes qui refusent d'aller à la ligne : c'est souvent
@@ -244,7 +282,10 @@
       }
     } catch (err) { /* jamais bloquant */ }
     enCours = false;
+    // Page très chargée : les 8 passes n'ont pas suffi, on repasse (5 fois au plus).
+    if (passe >= 8 && relances < 5 && deborde()) { relances++; plusTard(300); }
   }
+  var relances = 0;
 
   var minuterie = null;
   // Une seule vérification en attente à la fois : une page qui change sans
