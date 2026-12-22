@@ -1,9 +1,14 @@
 /* ═══════════════════════════════════════════════════════════
    navigation-fiches.js — Mathenlarge
    Ajoute, tout en bas d'une leçon, d'une fiche d'exercices ou d'un
-   exerciseur, un bloc « Et maintenant ? » :
+   exerciseur, une barre discrète :
      - un lien vers l'activité suivante du chapitre ;
-     - un lien « Retour au chapitre » (l'accueil se rouvre sur le chapitre).
+     - un lien « Chapitre » (l'accueil se rouvre sur le chapitre).
+
+   La barre ne s'affiche que si elle peut se ranger sous le contenu, en
+   bas d'une page qui défile. Sur une page qui occupe tout l'écran
+   (ateliers de géométrie, jeux, exerciseurs en plein écran…), elle
+   recouvrirait le travail de l'élève : elle n'est pas affichée.
 
    Rien à installer page par page : le script est chargé par
    largeur-mobile.js, présent sur toutes les pages.
@@ -13,7 +18,7 @@
    notée dans « mathenlarge_ouvertures_attente » ; l'accueil la compte
    dans la progression (et donne l'XP) à la prochaine visite.
 
-   Une page peut refuser le bloc avec <html data-suite="non">.
+   Une page peut refuser la barre avec <html data-suite="non">.
    ═══════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -98,33 +103,39 @@
     return false;
   }
 
-  // Bloc volontairement compact : sur téléphone, il ne doit pas rallonger le défilement.
+  // Barre volontairement basse : une ligne sur ordinateur, deux petites sur téléphone.
   var STYLE =
-    '.mel-suite-zone{all:initial;display:block;clear:both;padding:.9rem 0 0;font-family:inherit;flex:0 0 100%;grid-column:1/-1}' +
+    '.mel-suite-zone{all:initial;display:block;clear:both;padding:.6rem 0 .75rem;font-family:inherit;flex:0 0 100%;grid-column:1/-1}' +
     '.mel-suite-zone.mel-suite-place{padding-bottom:4.6rem}' +
-    '.mel-suite{all:initial;display:block;box-sizing:border-box;width:min(820px,calc(100% - 1.5rem));margin:0 auto;padding:.7rem .8rem .8rem;' +
-      'border-radius:16px;background:#fff;border:2px solid #e6def7;box-shadow:0 6px 20px rgba(90,61,154,.10);' +
-      'font-family:inherit;font-size:16px;line-height:1.3;color:#2d2d3a;position:relative;z-index:1}' +
+    '.mel-suite{all:initial;display:flex;align-items:center;gap:.35rem;box-sizing:border-box;width:min(760px,calc(100% - 1.5rem));margin:0 auto;padding:.35rem;' +
+      'border-radius:12px;background:#fff;border:1px solid #e6def7;' +
+      'font-family:inherit;font-size:14px;line-height:1.2;color:#2d2d3a;position:relative;z-index:1}' +
     '.mel-suite *{box-sizing:border-box;font-family:inherit}' +
-    '.mel-suite-titre{display:flex;justify-content:space-between;gap:.6rem;font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#7c5cbf;margin:0 .2rem .5rem}' +
-    '.mel-suite-avance{font-weight:700;letter-spacing:0;text-transform:none;color:#6b6b7b}' +
-    '.mel-suite-liens{display:flex;flex-wrap:wrap;gap:.5rem}' +
-    '.mel-suite a{display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.5rem .8rem;border-radius:12px;text-decoration:none;font-weight:700;cursor:pointer;transition:transform .15s}' +
-    '.mel-suite a:hover{transform:translateY(-2px)}' +
+    '.mel-suite a{display:flex;align-items:center;gap:.4rem;min-height:36px;padding:.3rem .7rem;border-radius:9px;text-decoration:none;font-weight:700;font-size:.9rem;cursor:pointer;min-width:0}' +
     '.mel-suite a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}' +
-    '.mel-suite-suivant{flex:1 1 100%;background:#7c5cbf;color:#fff;box-shadow:0 4px 14px rgba(124,92,191,.3)}' +
-    '.mel-suite-suivant small{display:block;font-size:.68rem;font-weight:700;opacity:.85;letter-spacing:.04em;text-transform:uppercase}' +
-    '.mel-suite-nom{display:block;font-size:.95rem}' +
-    '.mel-suite-fleche{margin-left:auto;font-size:1.2rem}' +
-    '.mel-suite-autre{flex:1 1 0;min-width:0;justify-content:center;background:#f3effb;color:#5a3d9a;border:2px solid #e6def7;font-size:.88rem}' +
-    '.mel-suite-autre span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
-    '.mel-suite-fin{display:block;margin:0 .2rem .5rem;font-weight:700;font-size:.92rem}' +
-    '.mel-suite.mel-sombre{background:#22222e;border-color:rgba(255,255,255,.12);color:#e8e6f0;box-shadow:0 6px 20px rgba(0,0,0,.35)}' +
-    '.mel-sombre .mel-suite-titre{color:#b79cf0}' +
-    '.mel-sombre .mel-suite-autre{background:rgba(255,255,255,.07);color:#d9ccf7;border-color:rgba(255,255,255,.14)}' +
-    '.mel-sombre .mel-suite-avance{color:#a9a6b8}' +
-    '@media (min-width:700px){.mel-suite-suivant{flex:2 1 0}.mel-suite-autre{flex:1 1 0}}' +
-    '@media (prefers-reduced-motion:reduce){.mel-suite a{transition:none}.mel-suite a:hover{transform:none}}' +
+    '.mel-suite-autre{flex:0 0 auto;justify-content:center;background:transparent;color:#5a3d9a}' +
+    '.mel-suite-autre:hover{background:#f3effb}' +
+    '.mel-suite-avance{flex:0 0 auto;margin:0 .3rem;font-size:.78rem;font-weight:600;color:#6b6b7b;white-space:nowrap}' +
+    '.mel-suite-suivant{flex:0 1 auto;margin-left:auto;max-width:100%;background:#7c5cbf;color:#fff}' +
+    '.mel-suite-suivant:hover{background:#6a4bab}' +
+    '.mel-suite-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}' +
+    '.mel-suite-nom small{font-size:inherit;font-weight:600;opacity:.85}' +
+    '.mel-suite-fin{flex:0 1 auto;margin-left:auto;padding:0 .5rem;font-size:.85rem;font-weight:600;color:#6b6b7b}' +
+    '.mel-suite.mel-sombre{background:#22222e;border-color:rgba(255,255,255,.14);color:#e8e6f0}' +
+    '.mel-sombre .mel-suite-autre{color:#d9ccf7}' +
+    '.mel-sombre .mel-suite-autre:hover{background:rgba(255,255,255,.08)}' +
+    '.mel-sombre .mel-suite-avance,.mel-sombre .mel-suite-fin{color:#a9a6b8}' +
+    // Téléphone : « suivante » sur toute la largeur, puis « Précédente » et « Chapitre » côte à côte
+    '@media (max-width:640px){' +
+      '.mel-suite{flex-wrap:wrap}' +
+      '.mel-suite-suivant,.mel-suite-fin{order:-1;flex:1 1 100%;margin-left:0}' +
+      '.mel-suite a{min-height:40px}' +
+      '.mel-suite-fin{padding:.35rem .5rem .1rem;text-align:center}' +
+      '.mel-suite-autre{flex:1 1 0}' +
+      '.mel-suite-avance{display:none}' +
+      '.mel-suite-suivant .mel-suite-fleche{margin-left:auto}' +
+    '}' +
+    '.mel-suite-zone.mel-suite-cache,.mel-suite-cache .mel-suite{visibility:hidden}' +
     '@media print{.mel-suite-zone{display:none!important}}';
 
   function el(nom, classe, texte) {
@@ -158,45 +169,41 @@
     var suivant = p.liste[p.i + 1] || null, precedent = p.liste[p.i - 1] || null;
     var nomChap = p.cle.slice(p.cle.indexOf(':') + 1);
 
-    var style = document.createElement('style');
-    style.textContent = STYLE;
-    document.head.appendChild(style);
-
     var nav = el('nav', 'mel-suite');
     nav.setAttribute('aria-label', 'Suite du chapitre « ' + nomChap + ' »');
-    var titre = el('span', 'mel-suite-titre');
-    titre.appendChild(el('span', null, 'Et maintenant ?'));
-    titre.appendChild(el('span', 'mel-suite-avance', 'Activité ' + (p.i + 1) + ' sur ' + p.liste.length));
-    nav.appendChild(titre);
-    if (!suivant) nav.appendChild(el('span', 'mel-suite-fin', '🎉 C\'était la dernière activité du chapitre.'));
+    var position = 'Activité ' + (p.i + 1) + ' sur ' + p.liste.length;
+    nav.title = position;
 
-    var liens = el('div', 'mel-suite-liens');
-    if (suivant) {
-      var txt = el('span');
-      txt.appendChild(el('small', null, 'Activité suivante'));
-      txt.appendChild(el('span', 'mel-suite-nom', suivant.n));
-      var a = lien('mel-suite-suivant', base + suivant.url, ICONES[suivant.type], txt);
-      var fl = el('span', 'mel-suite-fleche', '→'); fl.setAttribute('aria-hidden', 'true');
-      a.appendChild(fl);
-      a.addEventListener('click', function () { noter(p, suivant); });
-      liens.appendChild(a);
-    }
     if (precedent) {
       var pr = lien('mel-suite-autre', base + precedent.url, '←', el('span', null, 'Précédente'));
       pr.setAttribute('aria-label', 'Activité précédente : ' + precedent.n);
       pr.title = precedent.n;
       pr.addEventListener('click', function () { noter(p, precedent); });
-      liens.appendChild(pr);
+      nav.appendChild(pr);
     }
     var r = lien('mel-suite-autre', base + 'index.html?chapitre=' + encodeURIComponent(p.cle), '↩', el('span', null, 'Chapitre'));
     r.setAttribute('aria-label', 'Retour au chapitre « ' + nomChap + ' »');
     r.title = 'Retour au chapitre « ' + nomChap + ' »';
-    liens.appendChild(r);
-    nav.appendChild(liens);
+    nav.appendChild(r);
+    nav.appendChild(el('span', 'mel-suite-avance', position));
+
+    if (suivant) {
+      var txt = el('span', 'mel-suite-nom');
+      txt.appendChild(el('small', null, 'Suite : '));
+      txt.appendChild(document.createTextNode(suivant.n));
+      var a = lien('mel-suite-suivant', base + suivant.url, ICONES[suivant.type], txt);
+      a.setAttribute('aria-label', 'Activité suivante : ' + suivant.n);
+      a.title = suivant.n;
+      var fl = el('span', 'mel-suite-fleche', '→'); fl.setAttribute('aria-hidden', 'true');
+      a.appendChild(fl);
+      a.addEventListener('click', function () { noter(p, suivant); });
+      nav.appendChild(a);
+    } else {
+      nav.appendChild(el('span', 'mel-suite-fin', '🎉 Dernière activité du chapitre'));
+    }
 
     function teinte() { nav.classList.toggle('mel-sombre', estSombre()); }
-    teinte();
-    // La zone laisse de la place sous le bloc pour les boutons flottants (Menu, calculatrice…)
+    // La zone laisse de la place sous la barre pour les boutons flottants (Menu, calculatrice…)
     var zone = el('div', 'mel-suite-zone');
     // …seulement s'il y en a en bas de l'écran et si la page ne leur laisse pas déjà de place
     // (sinon on ne ferait que rallonger le défilement sur téléphone).
@@ -215,12 +222,93 @@
       }
       zone.classList.toggle('mel-suite-place', besoin);
     }
-    setTimeout(place, 0); setTimeout(place, 1500);   // les boutons (calculatrice, impression) arrivent après coup
     zone.appendChild(nav);
-    document.body.appendChild(zone);
-    // Le thème sombre des pages se change par un attribut ou une classe sur <html> ou <body>
+
+    // Beaucoup de pages gardent une grande marge vide sous leur dernière carte : la barre est
+    // remontée juste sous la fin de la feuille, sinon elle est trop loin pour servir.
+    var ATOMES = /^(IMG|SVG|CANVAS|VIDEO|IFRAME|INPUT|BUTTON|SELECT|TEXTAREA|TABLE|HR|MATH)$/i;
+    var IGNORES = /^(SCRIPT|STYLE|LINK|TEMPLATE|NOSCRIPT|BR)$/i;
+    function alpha(c) { var m = c.match(/[\d.]+/g); return !m ? 0 : m.length < 4 ? 1 : parseFloat(m[3]); }
+    // Un élément « plein » se voit jusqu'en bas (fond, bordure, ombre, image, texte) : la feuille s'arrête là.
+    function plein(e, cs, fondPage) {
+      if (ATOMES.test(e.tagName) || !e.children.length) return true;
+      if (cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
+      if (parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none') return true;
+      if (alpha(cs.backgroundColor) > 0.05 && cs.backgroundColor !== fondPage) return true;
+      for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /\S/.test(n.nodeValue)) return true;
+      return false;
+    }
+    // Dernier élément visible avant la barre : son bas, et le vide « fixe » qui le sépare de la barre
+    // (marges et marges intérieures basses des cadres qui l'entourent). On ne récupère que ce vide-là :
+    // il ne dépend pas du contenu, donc un exercice qui s'allonge ne passera jamais sous la barre.
+    function finFeuille(limite) {
+      var fondPage = getComputedStyle(document.body).backgroundColor;
+      var parent = document.body, bas = null, vide = 0;
+      for (var tour = 0; parent && tour < 14; tour++) {
+        var meilleur = null, mcs = null, mb = -Infinity;
+        for (var e = parent.firstElementChild; e; e = e.nextElementSibling) {
+          if (e === zone) { if (parent === document.body) break; continue; }
+          if (IGNORES.test(e.tagName)) continue;
+          var cs = getComputedStyle(e);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed') continue;
+          var r = e.getBoundingClientRect();
+          if (!r.height || !r.width) continue;
+          if (parent === document.body && r.bottom > limite + 2) continue;   // calque de fond plus grand que la page
+          if (r.bottom > mb) { mb = r.bottom; meilleur = e; mcs = cs; }
+        }
+        if (!meilleur) break;
+        bas = mb;
+        if (mcs.position !== 'absolute') vide += Math.max(0, parseFloat(mcs.marginBottom) || 0);
+        if (plein(meilleur, mcs, fondPage)) break;
+        vide += parseFloat(mcs.paddingBottom) || 0;
+        parent = meilleur;
+      }
+      return bas == null ? null : { bas: bas, vide: vide };
+    }
+    function rapprocher() {
+      if (!posee) return;
+      var tire = parseFloat(zone.style.marginTop) || 0;                // ce dont la barre est déjà remontée
+      var haut = zone.getBoundingClientRect().top - tire;                // sa place sans remontée
+      var fin = finFeuille(haut);
+      var ecart = fin ? Math.min(haut - fin.bas, fin.vide) : 0;
+      var voulu = ecart > 14 ? -Math.min(ecart - 6, 400) : 0;
+      if (Math.abs(voulu - tire) > 1) zone.style.marginTop = voulu ? Math.round(voulu) + 'px' : '';
+    }
+
+    // Page en plein écran (atelier de géométrie, jeu…) : rien ne défile, la barre se poserait
+    // par-dessus le travail de l'élève. Elle n'est pas posée ; et si une page passe en plein
+    // écran après coup, la barre est masquée le temps que ça dure (sans faire bouger la page).
+    function pleinEcran() {
+      var bloque = /hidden|clip/;
+      return bloque.test(getComputedStyle(document.documentElement).overflowY) || bloque.test(getComputedStyle(document.body).overflowY);
+    }
+    var posee = false;
+    function ajuster() {
+      var plein = pleinEcran();
+      if (!posee) {
+        if (plein) return;
+        posee = true;
+        var style = document.createElement('style');
+        style.textContent = STYLE;
+        document.head.appendChild(style);
+        document.body.appendChild(zone);
+        teinte();
+        var suivre = function () { place(); rapprocher(); };
+        setTimeout(suivre, 0); setTimeout(suivre, 1500);   // les boutons (calculatrice, impression) arrivent après coup
+        window.addEventListener('load', function () { setTimeout(suivre, 100); });
+        var bientot = function () { clearTimeout(suivre.t); suivre.t = setTimeout(suivre, 250); };
+        window.addEventListener('resize', bientot);
+        // Une correction qui s'ouvre, un exercice généré : la fin de la feuille a pu changer
+        document.addEventListener('click', bientot, true);
+        document.addEventListener('change', bientot, true);
+      }
+      zone.classList.toggle('mel-suite-cache', plein);
+    }
+    ajuster();
+    setTimeout(ajuster, 1500);
+    // Le thème sombre et le blocage du défilement se changent par un attribut ou une classe sur <html> ou <body>
     try {
-      var obs = new MutationObserver(function () { setTimeout(teinte, 50); });
+      var obs = new MutationObserver(function () { setTimeout(function () { teinte(); ajuster(); }, 50); });
       obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
       obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
     } catch (e) {}
