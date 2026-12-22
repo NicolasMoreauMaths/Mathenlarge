@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v259';
+const CACHE_NAME = 'mathenlarge-v260';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -156,6 +156,13 @@ function garder(request, response) {
   return response;
 }
 
+// Hors connexion, pour une ressource jamais ouverte : l'accueil remplace une
+// PAGE introuvable, mais jamais un script, une feuille de style ou une image
+// (du HTML servi à leur place provoquerait des erreurs incompréhensibles).
+function secours(request) {
+  return request.mode === 'navigate' ? caches.match('./index.html') : Response.error();
+}
+
 // Fetch : Network First pour .html, .js et .css ; Cache First pour les
 // polices ; pour les images et le reste, réponse immédiate depuis le cache
 // puis mise à jour discrète en arrière-plan (une image remplacée sur le site
@@ -177,7 +184,7 @@ self.addEventListener('fetch', event => {
         .then(response => garder(event.request, response))
         .catch(() =>
           caches.match(event.request, { ignoreSearch: true })
-            .then(cached => cached || caches.match('./index.html'))
+            .then(cached => cached || secours(event.request))
         )
     );
   } else if (/\.woff2?$/.test(url.pathname)) {
@@ -200,7 +207,7 @@ self.addEventListener('fetch', event => {
           return cached;
         }
         return reseau;
-      }).catch(() => caches.match('./index.html'))
+      }).catch(() => secours(event.request))
     );
   }
 });
