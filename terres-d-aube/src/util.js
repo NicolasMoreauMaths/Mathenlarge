@@ -34,10 +34,18 @@ function TACTILE(){return !!(window.matchMedia&&matchMedia('(pointer:coarse)').m
 const BTN={get a(){return TACTILE()?'A':'Espace'},get b(){return TACTILE()?'B':'X'},get menu(){return TACTILE()?'MENU':'Échap'}};
 const DANS_CADRE=(()=>{try{return window.self!==window.top}catch(e){return true}})();   // jeu dans le cadre (iframe) d'une autre page
 if(DANS_CADRE)document.body.classList.add('cadre');
+/* Téléphone tenu en hauteur : l'écran de jeu, même sur toute la largeur, n'est agrandi qu'environ 1,2 fois (2 à 4 fois sur
+   ordinateur). Le monde y est donc vu de plus près (× 1,5 : 13 cases sur 10 au lieu de 20 sur 15, chaque pixel du décor
+   fait encore un nombre entier de pixels du canvas) ; les fenêtres (dialogues, menus, combats) occupent déjà toute la
+   largeur et gardent leur taille. Réglage : OPTIONS, Vue du monde (OPT.vue = 0 : vue large). */
+let PETIT_ECRAN=false;
+function majPetitEcran(){const w=cv.getBoundingClientRect().width;PETIT_ECRAN=TACTILE()&&w>0&&w<W*1.4}
+function zoomMonde(){return PETIT_ECRAN&&!(typeof OPT!=='undefined'&&OPT.vue===0)?1.5:1}
 function ajusteEcran(){const con=document.querySelector('.console'),wrap=document.querySelector('.wrap');if(!con)return;
   const taille=(w,h)=>{cv.style.width=w;cv.style.height=h;const t=!!w;con.style.width=t?'fit-content':'';con.style.marginInline=t?'auto':''};
   // écran tactile : la feuille de style place l'écran et le pavé (en hauteur : toute la largeur ; à l'horizontale : côte à côte)
-  if(TACTILE()){taille('','');if(wrap)wrap.style.maxWidth='';return}
+  if(TACTILE()){taille('','');if(wrap)wrap.style.maxWidth='';majPetitEcran();return}
+  PETIT_ECRAN=false;
   const fs=document.body.classList.contains('plein');
   // deux passes : la largeur de l'écran peut faire changer l'en-tête de hauteur (boutons sur une seconde ligne)
   for(let n=0;n<2;n++){const r=cv.getBoundingClientRect(),c=con.getBoundingClientRect(),haut=r.top+window.scrollY,dessous=Math.max(0,c.bottom-r.bottom);
@@ -47,12 +55,16 @@ function ajusteEcran(){const con=document.querySelector('.console'),wrap=documen
     else{const w=Math.max(160,Math.floor(Math.min(lw,lh*W/H)));taille(w+'px',Math.round(w*H/W)+'px');if(wrap)wrap.style.maxWidth=''}}}
 addEventListener('resize',ajusteEcran);ajusteEcran();
 /* Plein écran (bouton de l'en-tête), caché quand le navigateur ne le permet pas (iPhone ; page dans une iframe
-   sans allowfullscreen). Échap le quitte aussi. */
+   sans allowfullscreen). Échap le quitte aussi. Sur téléphone, le plein écran passe à l'horizontale (comme une vidéo) :
+   c'est là que l'écran de jeu est le plus grand, la croix à gauche, A et B à droite. Sans effet si le navigateur
+   refuse de verrouiller l'orientation : le jeu reste alors en plein écran, dans le sens du téléphone. */
+function orienter(plein){const o=screen.orientation;if(!o||!TACTILE()||Math.min(screen.width,screen.height)>=600)return;
+  try{if(plein){const r=o.lock&&o.lock('landscape');if(r&&r.catch)r.catch(()=>{})}else if(o.unlock)o.unlock()}catch(e){}}
 const pleinBtn=document.getElementById('plein');
 function enPlein(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 if(pleinBtn&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)){pleinBtn.hidden=false;const el=document.documentElement;
   pleinBtn.addEventListener('click',()=>{try{const r=enPlein()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}cv.focus()});
-  const maj=()=>{pleinBtn.textContent=enPlein()?'Quitter le plein écran':'Plein écran';document.body.classList.toggle('plein',enPlein());ajusteEcran()};
+  const maj=()=>{pleinBtn.textContent=enPlein()?'Quitter le plein écran':'Plein écran';document.body.classList.toggle('plein',enPlein());orienter(enPlein());ajusteEcran()};
   document.addEventListener('fullscreenchange',maj);document.addEventListener('webkitfullscreenchange',maj)}
 /* Crédits : une fenêtre ouverte par le bouton sous la console (la liste des packs ne s'étale plus sous l'écran de jeu). */
 const credits=document.getElementById('credits'),credBtn=document.getElementById('credBtn');
