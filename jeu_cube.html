@@ -137,8 +137,8 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.0
 .annonce small{display:block;font-size:.66rem;color:var(--d);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
 .annonce b{font-size:.95rem;white-space:nowrap}
 .bloc-defi,.bloc-etape{display:none}
-.jeu:is([data-hors="defi"],[data-hors="reflexe"],[data-hors="tuto"]) .p-libre>*{display:none}
-.jeu:is([data-hors="defi"],[data-hors="reflexe"],[data-hors="tuto"]) .p-libre .bloc-defi{display:block}
+.jeu:is([data-hors="defi"],[data-hors="reflexe"],[data-hors="tuto"],[data-hors="formule"]) .p-libre>*{display:none}
+.jeu:is([data-hors="defi"],[data-hors="reflexe"],[data-hors="tuto"],[data-hors="formule"]) .p-libre .bloc-defi{display:block}
 .jeu[data-hors="etape"] .bloc-etape{display:block}
 .jeu[data-hors="etape"] #btMelangeG,.jeu[data-hors="etape"] #coachMelange{display:none}
 .bloc-defi.pop{animation:surgit .34s cubic-bezier(.2,1.4,.4,1)}
@@ -319,11 +319,60 @@ details.etape .contenu b{color:var(--texte)}
 .jeu[data-mode="rythme"][data-joue="oui"] .panneau{padding:8px}
 .jeu[data-mode="rythme"][data-joue="oui"] .p-rythme>.bloc{display:none}
 
+/* ── Le score et le combo, en gros au-dessus du cube ── */
+.gros{position:absolute;left:12px;right:12px;top:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:2;font-family:'DM Sans',sans-serif}
+.gros[hidden]{display:none}
+.gros-score small{display:block;font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--doux)}
+.gros-score b{display:block;font-size:clamp(1.9rem,8vw,3.2rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 0 rgba(10,8,26,.9),0 0 24px rgba(255,214,120,.6);transform-origin:0 50%}
+.gros-score b.tape{animation:tape .22s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tape{from{transform:scale(1.3)}to{transform:none}}
+.gros-combo{--k:150,120,255;text-align:right;opacity:0;transform:scale(.5);transform-origin:100% 0;transition:opacity .15s,transform .22s cubic-bezier(.2,1.6,.4,1)}
+.gros-combo.vu{opacity:1;transform:none}
+.gros-combo b{display:block;font-size:clamp(2.3rem,11vw,4.2rem);font-weight:800;line-height:.92;font-variant-numeric:tabular-nums;color:rgb(var(--k));text-shadow:0 2px 0 rgba(10,8,26,.9),0 0 28px rgba(var(--k),.75);transform-origin:100% 50%}
+.gros-combo span{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--doux)}
+.gros-combo i{font-style:normal;font-weight:800;font-size:1.05rem;color:#14122b;background:rgb(var(--k));border-radius:8px;padding:1px 7px;margin-left:6px;box-shadow:0 0 16px rgba(var(--k),.6)}
+.gros-combo i:empty{display:none}
+.gros-combo u{display:block;text-decoration:none;height:5px;width:88px;margin:5px 0 0 auto;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.gros-combo s{display:block;height:100%;width:0;background:rgb(var(--k));border-radius:3px;transition:width .15s}
+.gros-combo[data-n="2"]{--k:62,197,255} .gros-combo[data-n="3"]{--k:255,182,72} .gros-combo[data-n="4"]{--k:255,95,162}
+.gros-combo[data-n="3"] b{animation:tremble .16s linear infinite} .gros-combo[data-n="4"] b{animation:tremble .09s linear infinite}
+.gros-combo b.tape{animation:tape2 .26s cubic-bezier(.2,1.8,.4,1)}
+@keyframes tape2{from{transform:scale(1.55) rotate(-7deg)}to{transform:none}}
+@keyframes tremble{0%{transform:translate(1px,0) rotate(-1.5deg)}50%{transform:translate(-1px,1px) rotate(1.5deg)}100%{transform:translate(1px,-1px) rotate(-1deg)}}
+.jeu:not([data-mode="rythme"]) .gros-score b{font-size:clamp(1.5rem,6vw,2.4rem)}
+.jeu:not([data-mode="rythme"]) .gros-combo b{font-size:clamp(1.9rem,8.5vw,3.2rem)}
+.jeu[data-mode="rythme"] .hud{top:auto;bottom:8px;justify-content:flex-end}
+.gros:not([hidden])~.bulle{top:auto;bottom:10px}
+.jeu[data-mode="rythme"] .gros:not([hidden])~.bulle{bottom:50px}
+/* les points qui jaillissent du cube, dans tous les sens */
+.volants{position:absolute;inset:0;pointer-events:none;z-index:2}
+.volant{position:absolute;left:50%;top:50%;font:800 var(--fs,1.5rem)/1 'DM Sans',sans-serif;color:var(--c,#ffe27a);white-space:nowrap;text-shadow:0 2px 0 rgba(10,8,26,.95),0 0 14px currentColor;animation:vole .9s cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes vole{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}16%{opacity:1;transform:translate(calc(-50% + var(--dx)*.3),calc(-50% + var(--dy)*.3)) scale(1.4) rotate(var(--r))}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.85) rotate(var(--r));opacity:0}}
+/* le cadre qui s'embrase quand le combo monte */
+.toile::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;will-change:opacity;--k:62,197,255;box-shadow:inset 0 0 54px rgba(var(--k),.4),inset 0 0 0 2px rgba(var(--k),.45)}
+.jeu[data-feu="2"] .toile::after{opacity:.8}
+.jeu[data-feu="3"] .toile::after{opacity:1;--k:255,182,72;box-shadow:inset 0 0 70px rgba(var(--k),.5),inset 0 0 0 3px rgba(var(--k),.7);animation:braise .7s ease-in-out infinite alternate}
+.jeu[data-feu="4"] .toile::after{opacity:1;--k:255,95,162;box-shadow:inset 0 0 90px rgba(var(--k),.6),inset 0 0 0 3px rgba(var(--k),.85);animation:braise .35s ease-in-out infinite alternate}
+@keyframes braise{from{opacity:.5}to{opacity:1}}
+.jeu[data-calme="oui"] .gros-combo b{animation:none} .jeu[data-calme="oui"] .toile::after{animation:none}
+/* le game over du mode rythme */
+.voile.perdu{background:rgba(26,6,16,.86)}
+.voile .rang.fin{font-family:'DM Sans',sans-serif;font-weight:800;font-size:clamp(2.2rem,11vw,3.4rem);letter-spacing:.04em;line-height:1;color:#ff6b7d;text-shadow:0 0 26px rgba(255,60,90,.7);animation:chute .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes chute{from{transform:translateY(-40px) scale(1.5) rotate(-5deg);opacity:0}to{transform:none;opacity:1}}
+/* l'entraînement aux formules */
+.formule-suite{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.formule-suite .puce{font-size:1.1rem;padding:7px 12px 7px 8px}
+.formule-suite .puce.fait{opacity:.38}
+.formule-suite .secret{display:inline-grid;place-items:center;min-width:54px;height:38px;border-radius:11px;border:1.5px dashed var(--trait);color:var(--doux);font-weight:800}
+.formule-suite .secret.suivant{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px rgba(226,137,79,.2)}
+.deux{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.voir.creux{background:none;color:var(--texte);border:1.5px solid var(--trait)}
+
 /* ── Téléphone : le cube en haut, le panneau en dessous ── */
 @media (max-width:860px){
   .corps{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   .scene{height:min(52vh,112vw)}
-  .jeu[data-mode="guide"] .scene{height:min(46vh,104vw)}
+  .jeu[data-mode="guide"] .scene,.jeu[data-hors="formule"] .scene{height:min(46vh,104vw)}
   .jeu[data-mode="rythme"] .scene{height:min(36vh,86vw)}
   .panneau{border-left:0;border-top:1px solid var(--trait);padding:10px}
   .touche{height:50px}
@@ -408,6 +457,11 @@ details.etape .contenu b{color:var(--texte)}
       <div class="toile" id="toile">
         <canvas id="cv" aria-label="Le cube en 3D"></canvas>
         <div class="hud" id="hud"></div>
+        <div class="gros" id="gros" hidden aria-hidden="true">
+          <div class="gros-score"><small>Score</small><b id="grosScore">0</b></div>
+          <div class="gros-combo" id="grosCombo"><b id="grosN">0</b><span>combo</span><i id="grosMult"></i><u><s id="grosJauge"></s></u></div>
+        </div>
+        <div class="volants" id="volants" aria-hidden="true"></div>
         <div class="bulle" id="bulle" role="status"></div>
       </div>
       <div class="pad" id="pad">
@@ -483,6 +537,7 @@ details.etape .contenu b{color:var(--texte)}
         <div class="bloc" id="menuRythme">
           <h3>Mode rythme</h3>
           <p>Les flèches descendent vers la ligne. Quand une flèche arrive sur sa case, <b>balaie l'écran avec ton doigt dans le même sens</b>, n'importe où : le cube tourne. À la fin du morceau, il est résolu !</p>
+          <p style="margin-top:6px">Enchaîne les flèches pour faire grimper le <b>combo</b> : il multiplie tes points. Mais surveille ta <b>barre de vie</b> : chaque flèche manquée la vide, et à zéro c'est le game over.</p>
           <p style="margin-top:6px;font-size:.86rem">Tu peux aussi taper dans la colonne de la flèche.</p>
           <div class="niveaux" id="niveaux" style="margin-top:11px"></div>
           <div class="rangee" style="margin-top:12px"><button class="bt plein large" id="btJouer">Lancer le morceau</button></div>
@@ -829,7 +884,7 @@ Vue.prototype={
   vider:function(){ this.file=[]; this.anim=null; },
   occupe:function(){ return !!this.anim||this.file.length>0; },
   camera:function(){ var cl=Math.cos(this.lacet), sl=Math.sin(this.lacet), ct=Math.cos(this.tangage), st=Math.sin(this.tangage);
-    var m=Math.min(this.w,this.h), f=.47*m*(DIST-2.6)/2.6*this.zoom*(1+this.punch*.085+this.pouls*.028), cx=this.w/2, cy=this.h/2-m*.012;
+    var m=Math.min(this.w,this.h), f=.47*m*(DIST-2.6)/2.6*this.zoom*(this.serre&&this.w<560?this.serre:1)*(1+this.punch*.085+this.pouls*.028), cx=this.w/2, cy=this.h/2-m*.012;
     this.vers=function(v){ var x=v[0]*cl+v[2]*sl, z1=-v[0]*sl+v[2]*cl; return [x,v[1]*ct-z1*st,v[1]*st+z1*ct]; };
     this.proj=function(v){ var x=v[0]*cl+v[2]*sl, z1=-v[0]*sl+v[2]*cl, y=v[1]*ct-z1*st, z=v[1]*st+z1*ct, k=f/(DIST-z); return [cx+x*k,cy-y*k,k]; };
     this.oeil=[-DIST*ct*sl,DIST*st,DIST*ct*cl]; },
@@ -1056,7 +1111,7 @@ var ICONE_SON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 var ICONE_MUET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>';
 
 /* ── la vitrine de l'accueil : un cube qui joue tout seul ── */
-vitrine.manege=.004; vitrine.zoom=.94;
+vitrine.manege=.004; vitrine.zoom=.94; vue.serre=1.22; /* sur téléphone, le cube occupe mieux sa scène */
 (function demo(){ var seq=[]; function relance(){ if(accueil.hidden){ setTimeout(relance,1200); return; }
     var suite=aplatir(melange(7)), retour=suite.slice().reverse().map(inverse);
     suite.concat(retour).forEach(function(n,i,tab){ vitrine.jouer(mvt(n),{duree:430,muet:true,fin:i===tab.length-1?function(){ setTimeout(relance,1400); }:null}); }); }
@@ -1066,7 +1121,7 @@ function bulle(txt,ms){ var b=$('bulle'); b.textContent=typo(txt); b.classList.a
 function tempsTxt(s){ s=Math.floor(s); return Math.floor(s/60)+':'+('0'+s%60).slice(-2); }
 function tempsEcoule(){ return chrono.cumul+(chrono.marche?(performance.now()-chrono.t0)/1000:0); }
 function majChiffres(){ $('nbCoups').textContent=coups; $('temps').textContent=tempsTxt(tempsEcoule()); }
-function memoriseCube(){ if(Hors.type) return; memo.aide=aide; memo.mains=mains; memo.partie=partie; memo.cube=vue.etat.map(function(e){ return e.p.concat(e.n,[e.c]); }); memo.coups=coups; memo.temps=tempsEcoule(); memo.melange=melangeFait; sauver(); }
+function memoriseCube(){ if(Hors.type) return; memo.pts=Panache.pts; memo.aide=aide; memo.mains=mains; memo.partie=partie; memo.cube=vue.etat.map(function(e){ return e.p.concat(e.n,[e.c]); }); memo.coups=coups; memo.temps=tempsEcoule(); memo.melange=melangeFait; sauver(); }
 function estRotation(nom){ return 'xyz'.indexOf(nom.charAt(0))>=0; }
 
 /* ── un coup joué par l'élève (ou par le coach) ── */
@@ -1081,16 +1136,26 @@ function apresCoup(nom,o){ var rot=estRotation(nom), maint=performance.now(), dt
   if(melangeFait&&!Hors.type&&partie){ var P0=Guide.plan[0], et=P0?P0.e:0, E=partie.e[et]||(partie.e[et]=[0,0,0,0]); E[0]+=dt;
     if(!rot){ if(o.annule) E[3]++; else { E[1]++; if(o.main) E[2]++; if(P0&&P0.m!==nom&&!(P0.paire===1&&nom===inverse(P0.m))) E[3]++; } }
     if(o.main&&!rot&&dt>0){ var F=partie.f[nom.charAt(0)]||(partie.f[nom.charAt(0)]=[0,0]); F[0]+=Math.min(dt,15); F[1]++; } }
+  /* le panache : en guidé, un bon geste est celui que le coach attendait ; en libre, on enchaîne vite */
+  var Pp=Guide.plan[0], et0=Pp?Pp.e:9;
+  if(o.annule) Panache.casse(false);
+  else if(o.main&&mode==='guide'&&(Hors.type==='etape'?!Entr.fini:(melangeFait&&!Hors.type))){
+    if(Pp&&(Pp.m===nom||(Pp.paire===1&&nom===inverse(Pp.m)))) Panache.bon(rot?0:10,nom); else if(!rot) Panache.casse(true); }
+  else if(o.main&&mode==='libre'&&!Hors.type&&!rot){ var hl=hist.length;
+    if(hist[hl-2]===inverse(nom)||(hist[hl-2]===nom&&hist[hl-3]===nom&&hist[hl-4]===nom)) Panache.casse(false); else Panache.bon(5,nom,{fenetre:2400}); }
   Guide.suit(nom);
-  if(Hors.type){ Hors.suit(nom,o); majChiffres(); Succes.verifie(); return; }
+  if(Hors.type){ Hors.suit(nom,o); majChiffres(); Panache.maj(); Succes.verifie(); return; }
+  /* une étape de la méthode terminée à la main : des points en plus, une seule fois par partie */
+  if(melangeFait&&partie&&o.main&&!o.annule&&!estResolu(vue.etat)){ var et1=Guide.plan.length?Guide.plan[0].e:9;
+    if(et1>et0&&et1-1>(partie.pb||0)){ partie.pb=et1-1; Panache.bonus(100*(et1-1),'ÉTAPE '+(et1-1)+' TERMINÉE !'); if(!Fx.calme) vue.confetti(30); } }
   if(estResolu(vue.etat)){ var fete=melangeFait||depuisResolu>=12; chrono.cumul=tempsEcoule(); chrono.marche=false;
     if(fete){ vue.confetti(140); Son.fanfare(); vibre([30,40,30,40,90]); bulle('Bravo, le cube est résolu !',3600); feu(); }
-    if(melangeFait){ var compte=aLaMain(); analyser();
+    if(melangeFait){ var compte=aLaMain(); if(compte) Panache.bonus(1000); analyser();
       if(compte){ ST.resolus++; if(aide) ST.coach++; else { ST.solo++; ST.temps.push({t:Math.round(chrono.cumul*10)/10,c:coups,j:jourLocal()}); ST.temps.sort(function(a,b){ return a.t-b.t||a.c-b.c; }); if(ST.temps.length>10) ST.temps.length=10;
           var r=memo.recordLibre; if(!r||chrono.cumul<r.temps) memo.recordLibre={temps:chrono.cumul,coups:coups}; majRecord(); } }
       setTimeout(function(){ if(enJeu&&!Feuille.id&&!Hors.type&&mode!=='rythme'&&estResolu(vue.etat)) Feuille.ouvre('bilan'); },2300); }
     melangeFait=false; depuisResolu=0; aide=false; mains=0; partie=null; Guide.auto=null; }
-  majChiffres(); memoriseCube(); Succes.verifie();
+  majChiffres(); Panache.maj(); memoriseCube(); Succes.verifie();
   if(Guide.auto) Guide.avance();
 }
 /* le bouquet final : plusieurs ondes et un zoom */
@@ -1098,9 +1163,9 @@ function feu(){ vue.punch=1.4; [0,160,340,560].forEach(function(d,i){ setTimeout
 function annuler(){ if(bloque||vue.occupe()||!hist.length) return; Guide.auto=null; coup(inverse(hist.pop()),{annule:true}); }
 function melanger(){ if(bloque||Hors.type) return; Son.init(); Guide.auto=null; bloque=true; vue.sel=null; vue.indice=null; majPad();
   var seq=aplatir(melange(22));
-  seq.forEach(function(n,i){ vue.jouer(mvt(n),{duree:58,muet:i%3!==0,fin:i===seq.length-1?function(){ bloque=false; hist=[]; coups=0; depuisResolu=0; melangeFait=true; aide=false; mains=0; partie={e:{},f:{}}; dernierT=0;
+  seq.forEach(function(n,i){ vue.jouer(mvt(n),{duree:58,muet:i%3!==0,fin:i===seq.length-1?function(){ bloque=false; hist=[]; coups=0; depuisResolu=0; melangeFait=true; aide=false; mains=0; partie={e:{},f:{}}; dernierT=0; Panache.raz();
       chrono={t0:0,cumul:0,marche:false}; majChiffres(); Guide.replanifie(); memoriseCube(); bulle(mode==='guide'?'Mélangé ! Suis le coach.':'Mélangé ! À toi de jouer.'); }:null}); }); }
-function remettreANeuf(){ if(bloque||Hors.type) return; Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; hist=[]; coups=0; depuisResolu=0; melangeFait=false; aide=false; mains=0; partie=null; chrono={t0:0,cumul:0,marche:false};
+function remettreANeuf(){ if(bloque||Hors.type) return; Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; hist=[]; coups=0; depuisResolu=0; melangeFait=false; aide=false; mains=0; partie=null; chrono={t0:0,cumul:0,marche:false}; Panache.raz();
   majChiffres(); majPad(); Guide.replanifie(); memoriseCube(); }
 function majRecord(){ var r=memo.recordLibre, b=$('recordLibre'); if(!r){ b.hidden=true; return; } b.hidden=false;
   b.innerHTML='<p>'+typo('Ton meilleur temps : <b>'+tempsTxt(r.temps)+'</b> en <b>'+r.coups+'</b> coups. Il reste sur cet appareil, rien que pour toi.')+'</p>'; }
@@ -1222,10 +1287,10 @@ $('coach').addEventListener('change',function(ev){ if(ev.target.id==='optFleches
    tourne quand même (le morceau continue), mais la série retombe à zéro.
    ══════════════════════════════════════════════════════════════ */
 var NIVEAUX=[
- {id:'facile',   nom:'Tranquille',  txt:'24 flèches, tempo lent',          n:24, bpm:84,  vue:2.1, pas:[[2,.5],[1,.5]], force:1},
- {id:'moyen',    nom:'Dans le tempo', txt:'40 flèches, quelques doubles',  n:40, bpm:100, vue:1.8, pas:[[1,.68],[2,.14],[.5,.18]], force:2},
- {id:'difficile',nom:'Virtuose',    txt:'64 flèches, ça va vite',          n:64, bpm:120, vue:1.5, pas:[[1,.52],[.5,.38],[2,.10]], force:3},
- {id:'marathon', nom:'La méthode complète', txt:'Toute la résolution du mode guidé, en musique', n:0, bpm:108, vue:1.7, pas:[[1,.72],[.5,.22],[2,.06]], force:4}
+ {id:'facile',   nom:'Tranquille',  txt:'24 flèches, tempo lent',          n:24, bpm:84,  vue:2.1, pas:[[2,.5],[1,.5]], force:1, perte:.08},
+ {id:'moyen',    nom:'Dans le tempo', txt:'40 flèches, quelques doubles',  n:40, bpm:100, vue:1.8, pas:[[1,.68],[2,.14],[.5,.18]], force:2, perte:.11},
+ {id:'difficile',nom:'Virtuose',    txt:'64 flèches, ça va vite',          n:64, bpm:120, vue:1.5, pas:[[1,.52],[.5,.38],[2,.10]], force:3, perte:.12},
+ {id:'marathon', nom:'La méthode complète', txt:'Toute la résolution du mode guidé, en musique', n:0, bpm:108, vue:1.7, pas:[[1,.72],[.5,.22],[2,.06]], force:4, perte:.09}
 ];
 var COULV=['#ff5fa2','#3ec5ff','#62e08a','#ffb648'], RVBV=[[255,95,162],[62,197,255],[98,224,138],[255,182,72]], ANGLE=[Math.PI,Math.PI/2,-Math.PI/2,0];
 var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'), sauve:null, flashs:[0,0,0,0], rayons:[0,0,0,0], parts:[], geo:null, tSerie:0, temps0:-1, juge:null, mus:null,
@@ -1248,7 +1313,7 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
         t+=pas; }
       deg=Math.max(0,Math.min(5,deg+[-2,-1,-1,0,1,1,2][Math.floor(rnd()*7)]));
       return {t:t*bat,voie:SENS[GESTES[nom][2]],nom:nom,etat:0,ton:ech[deg]}; });
-    this.fin=(t+3)*bat; this.score=0; this.serie=0; this.serieMax=0; this.compte={p:0,s:0,o:0,r:0}; this.prochain=0; this.juge=null; this.parts=[]; this.temps0=-1; Fx.niveau=1; Fx.tempo=N.bpm/60; vue.aura=null;
+    this.fin=(t+3)*bat; this.score=0; this.serie=0; this.serieMax=0; this.vie=1; this.vieVue=1; this.compte={p:0,s:0,o:0,r:0}; this.prochain=0; this.juge=null; this.parts=[]; this.temps0=-1; Fx.niveau=1; Fx.tempo=N.bpm/60; vue.aura=null;
     jeu.dataset.joue='oui'; $('pisteCadre').hidden=false; $('voile').hidden=true; this.etat='melange'; majHud();
     bulle('Le cube se mélange… Prépare ton doigt : tu vas balayer l\'écran dans le sens des flèches.',2600);
     mel.forEach(function(n,i){ vue.jouer(mvt(n),{duree:Math.max(28,Math.min(60,1700/mel.length)),muet:i%3!==0,fin:i===mel.length-1?function(){ me.depart(); }:null}); }); },
@@ -1277,14 +1342,15 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
     if(!meilleur||dm>.2){ Son.tic(); return; }
     var q=dm<=.075?'p':dm<=.14?'s':'o', force={p:1,s:.72,o:.45}[q], avant=1+Math.min(3,Math.floor(this.serie/8)), maint=performance.now();
     vibre(8); meilleur.etat=1; meilleur.quand=maint; meilleur.force=force; this.compte[q]++; this.serie++; this.serieMax=Math.max(this.serieMax,this.serie); this.tSerie=maint;
-    var mult=1+Math.min(3,Math.floor(this.serie/8)); this.score+={p:100,s:70,o:40}[q]*mult;
+    var mult=1+Math.min(3,Math.floor(this.serie/8)), gain={p:100,s:70,o:40}[q]*mult; this.score+=gain; this.vie=Math.min(1,this.vie+{p:.05,s:.04,o:.025}[q]);
+    Panache.vole('+'+gain,COULV[v],q==='p'?1.2:q==='s'?1:.85);
     this.juge={txt:{p:'PARFAIT !',s:'SUPER',o:'OK'}[q],c:{p:'#ffe27a',s:'#7ae0ff',o:'#d7d0ee'}[q],t:maint,v:v,r:(Math.random()-.5)*.14,q:q};
     /* les effets : faisceau et gerbe sur la piste, onde et coup de zoom sur le cube */
     this.rayons[v]=maint; Fx.coup(RVBV[v].join(),force); vue.punch=Math.max(vue.punch,force);
     if(this.geo&&!Fx.calme){ var nb=q==='p'?16:q==='s'?10:6; for(var k=0;k<nb;k++){ var an=Math.random()*6.2832, vi=(2+Math.random()*7)*force; this.parts.push({x:this.geo.x[v],y:this.geo.y,vx:Math.cos(an)*vi,vy:Math.sin(an)*vi-3*force,vie:1,c:RVBV[v].join(),u:.025+Math.random()*.03}); } }
     if(Son.ctx&&this.mus){ var c=Son.ctx.currentTime; Son.ton(meilleur.ton,c,.3,'triangle',.3,this.mus); Son.ton(meilleur.ton*2,c,.18,'square',.05,this.mus); Son.impact(q,this.mus); }
     if(mult>avant){ if(mult===4) ST.x4=true; Fx.niveau=mult; vue.aura=NIV_COUL[mult]; vue.pop(['','','×2 !','×3 !!','×4 · EN FEU !'][mult],COULV[[0,0,1,3,0][mult]],mult===4?1.15:1); Son.montee(this.mus); Fx.coup(NIV_COUL[mult],1); if(!Fx.calme) vue.confetti(18*mult); }
-    else if(this.serie%25===0){ vue.pop(this.serie+' D\'AFFILÉE !','#ffe27a',.9); Son.montee(this.mus); }
+    else { var pl=this.serie>8?palier(this.serie):null; if(pl){ vue.pop(pl,'#ffe27a',1); Son.montee(this.mus); Fx.coup('255,226,122',1); if(!Fx.calme){ vue.confetti(30); this.rayons=[maint,maint,maint,maint]; } } }
     this.avance(); majHud(); },
   /* le cube joue, dans l'ordre, tous les gestes dont la flèche est passée (réussie ou non) */
   avance:function(){ var me=this; while(this.prochain<this.notes.length&&this.notes[this.prochain].etat){ var n=this.notes[this.prochain++], suiv=this.notes[this.prochain];
@@ -1305,19 +1371,30 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
     sauver(); Succes.verifie();
     vue.confetti(prec>=45?160:50); Son.fanfare(); if(prec>=45) feu();
     this.voile('<div class="titre"><div class="rang">'+rang[0]+'</div><p>'+typo(rang[1])+'</p></div>'+
-      '<div class="chiffres"><div class="chiffre"><span>Score</span><b>'+this.score+'</b></div><div class="chiffre"><span>Précision</span><b>'+prec+' %</b></div></div>'+
+      '<div class="chiffres"><div class="chiffre"><span>Score</span><b>'+milliers(this.score)+'</b></div><div class="chiffre"><span>Précision</span><b>'+prec+' %</b></div></div>'+
       '<div class="detail"><div><b>'+c.p+'</b>parfait</div><div><b>'+c.s+'</b>super</div><div><b>'+c.o+'</b>ok</div><div><b>'+c.r+'</b>raté</div></div>'+
-      '<p style="color:var(--doux);font-size:.88rem;text-align:center">'+typo('Plus longue série : <b style="color:var(--texte)">'+this.serieMax+'</b>'+(nouveau?' · Nouveau record !':anc?' · Record : '+anc.score+' pts':''))+'</p>'+
+      '<p style="color:var(--doux);font-size:.88rem;text-align:center">'+typo('Meilleur combo : <b style="color:var(--texte)">'+this.serieMax+'</b>'+(nouveau?' · Nouveau record !':anc?' · Record : '+anc.score+' pts':''))+'</p>'+
        ligneDefi+'<div class="rangee"><button class="bt plein large" data-a="rejouer">Rejouer</button><button class="bt large" data-a="quitter">'+(this.N.id==='defi'?'Les niveaux':'Changer de niveau')+'</button></div>','bilan'); majHud(); },
+  /* la barre de vie est vide : le morceau s'arrête net */
+  perdu:function(){ var c=this.compte, fait=this.prochain, n=this.notes.length, pc=Math.round(100*fait/n); this.etat='perdu'; this.arret(); vue.vider(); vue.indice=null;
+    ST.gestes+=c.p+c.s+c.o; ST.serieMax=Math.max(ST.serieMax,this.serieMax); ST.perdus=(ST.perdus||0)+1; sauver(); Succes.verifie();
+    vibre([60,50,160]); Fx.rate(); if(!Fx.calme){ vue.rougeur=1; Fx.secousse=16; } if(Son.ctx){ var t0=Son.ctx.currentTime; Son.ton(330,t0,1.1,'sawtooth',.22,null,42); Son.ton(165,t0+.05,1.2,'square',.08,null,30); Son.souffle(t0,.5,500,.25,'lowpass'); }
+    var mot=pc>=80?'Si près du but ! Il ne restait presque rien.':pc>=40?'Le cube a eu le dernier mot… cette fois.':'Le cube t\'a pris de vitesse. La revanche ?';
+    this.voile('<div class="titre"><div class="rang fin">GAME OVER</div><p>'+typo(mot+' Tu as tenu <b>'+pc+' %</b> du morceau.')+'</p></div>'+
+      '<div class="chiffres"><div class="chiffre"><span>Score</span><b>'+milliers(this.score)+'</b></div><div class="chiffre"><span>Meilleur combo</span><b>'+this.serieMax+'</b></div></div>'+
+      (this.N.id==='defi'?'<p class="defi-ligne">'+typo('Le défi du jour t\'attend toujours : retente ta chance !')+'</p>':'')+
+      '<div class="rangee"><button class="bt plein large" data-a="rejouer">Réessayer</button><button class="bt large" data-a="quitter">'+(this.N.id==='defi'?'Les niveaux':'Changer de niveau')+'</button></div>'+
+      '<p style="color:var(--doux);font-size:.82rem;text-align:center">'+typo('Trop dur pour l\'instant ? Dans les réglages, tu peux jouer sans game over.')+'</p>','perdu'); majHud(); },
   /* à chaque image : les flèches manquées, la fin du morceau, le dessin de la piste */
   pas:function(maint){ if(mode!=='rythme'||this.etat==='menu') return; var cv=this.cv, r=cv.getBoundingClientRect(); if(!r.width) return;
     var d=Math.min(window.devicePixelRatio||1,2.5); if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){ cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); }
     var c=cv.getContext('2d'), w=r.width, h=r.height, t=this.etat==='joue'?this.temps():this.etat==='pause'?(this.tp-this.t0)/1000:this.etat==='melange'?-1:1e9, i, n, k;
-    if(this.etat==='joue'){ var rate=false;
-      for(i=this.prochain;i<this.notes.length;i++){ n=this.notes[i]; if(n.t>t-.2-REGL.decalage/1000) break; if(!n.etat){ n.etat=2; this.compte.r++; rate=true; this.juge={txt:'RATÉ',c:'#ff6b7d',t:maint,v:n.voie,r:(Math.random()-.5)*.2,q:'r'}; } }
-      if(rate){ vibre(28); if(this.serie>=8) vue.pop('SÉRIE BRISÉE','#ff6b7d',.8); this.serie=0; Fx.niveau=1; vue.aura=null; Fx.rate(); if(!Fx.calme) vue.rougeur=1; Son.buzz(this.mus); this.avance(); majHud(); }
-      var tb=Math.floor(t/this.bat); if(t>=0&&tb!==this.temps0){ this.temps0=tb; Fx.bat=tb%4===0?1:.7; }
-      if(this.prochain>=this.notes.length&&!vue.occupe()&&t>this.notes[this.notes.length-1].t+.7){ this.bilan(); } }
+    if(this.etat==='joue'){ var rate=0;
+      for(i=this.prochain;i<this.notes.length;i++){ n=this.notes[i]; if(n.t>t-.2-REGL.decalage/1000) break; if(!n.etat){ n.etat=2; this.compte.r++; rate++; this.juge={txt:'RATÉ',c:'#ff6b7d',t:maint,v:n.voie,r:(Math.random()-.5)*.2,q:'r'}; } }
+      if(rate){ vibre(28); if(this.serie>=8) vue.pop('COMBO BRISÉ','#ff6b7d',.8); this.serie=0; Fx.niveau=1; vue.aura=null; Fx.rate(); if(!Fx.calme) vue.rougeur=1; Son.buzz(this.mus); this.avance(); majHud();
+        if(REGL.echec!=='non'){ this.vie-=rate*(this.N.perte||.12); if(this.vie<=0){ this.vie=0; this.perdu(); } } }
+      var tb=Math.floor(t/this.bat); if(this.etat==='joue'&&t>=0&&tb!==this.temps0){ this.temps0=tb; Fx.bat=tb%4===0?1:.7; if(this.vie<.3&&REGL.echec!=='non'&&!Fx.calme) Fx.rouge=Math.max(Fx.rouge,.5); }
+      if(this.etat==='joue'&&this.prochain>=this.notes.length&&!vue.occupe()&&t>this.notes[this.notes.length-1].t+.7){ this.bilan(); } }
     c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,w,h);
     var larg=Math.min(w-8,470), cx=w/2, yL=h-Math.max(52,Math.min(88,h*.17)), y0=6, T=larg/4, vueT=this.N?this.N.vue:2;
     function X(v,p){ return cx+(v-1.5)*T*(.46+.54*p); } function Y(p){ return y0+(yL-y0)*p; }
@@ -1354,6 +1431,10 @@ var Rythme={ niveau:memo.niveau||'facile', etat:'menu', notes:[], cv:$('piste'),
         c.save(); c.translate(cx+tr,yL-cote*1.05-aj*18); c.rotate(J.r||0); c.scale(ech,ech); c.globalAlpha=1-aj*aj*aj; c.font='800 '+Math.round(Math.min(J.q==='p'?40:34,w*(J.q==='p'?.105:.09)))+'px "DM Sans",system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
         c.lineWidth=6; c.strokeStyle='rgba(10,8,26,.92)'; c.strokeText(J.txt,0,0); c.fillStyle=J.c; c.fillText(J.txt,0,0); c.restore(); } }
     if(this.etat==='joue'&&t<this.bat*8){ var temps=Math.floor(t/this.bat), txt=t<0?'':temps<4?'Prêt ?':['3','2','1','C\'est parti !'][temps-4]; if(txt){ c.save(); c.font='600 '+Math.round(Math.min(44,w*.11))+'px Fraunces,Georgia,serif'; c.textAlign='center'; c.fillStyle='#fff'; c.shadowColor='rgba(0,0,0,.6)'; c.shadowBlur=10; c.fillText(txt,cx,Y(.45)); c.restore(); } }
+    if(REGL.echec!=='non'&&(this.etat==='joue'||this.etat==='pause'||this.etat==='melange')){ this.vieVue+=(this.vie-this.vieVue)*.2; var V=Math.max(0,this.vieVue), bx=34, by=15, bw=Math.max(48,Math.min(110,X(-.5,.14)-bx-10)), bh=11, bas=this.vie<.3;
+      var vc=this.vie>.55?'98,224,138':this.vie>.3?'255,182,72':'255,80,110', cl=bas?(.6+.4*Math.sin(maint*.018)):1;
+      c.save(); c.fillStyle='rgba(255,255,255,.14)'; c.beginPath(); c.rect(bx,by,bw,bh); c.fill(); c.globalAlpha=cl; c.fillStyle='rgb('+vc+')'; c.beginPath(); c.rect(bx,by,bw*V,bh); c.fill();
+      c.translate(19,by+bh/2); var hs=(bas?1+.18*Math.sin(maint*.018):1)*1.25; c.scale(hs,hs); c.beginPath(); c.moveTo(0,5.5); c.bezierCurveTo(-9,-1,-6,-8,0,-3.5); c.bezierCurveTo(6,-8,9,-1,0,5.5); c.fill(); c.restore(); }
     if(t<1e8&&this.notes.length){ var av=Math.max(0,Math.min(1,t/this.fin)); c.fillStyle='rgba(255,255,255,.12)'; c.fillRect(0,0,w,4); c.fillStyle='#e2894f'; c.fillRect(0,0,w*av,4); } },
   case:function(c,x,y,cote,v,coul,alpha,creuse,halo){ c.save(); c.translate(x,y); c.globalAlpha=alpha; var r=cote*.24, m=cote/2;
     c.beginPath(); c.moveTo(-m+r,-m); c.lineTo(m-r,-m); c.quadraticCurveTo(m,-m,m,-m+r); c.lineTo(m,m-r); c.quadraticCurveTo(m,m,m-r,m); c.lineTo(-m+r,m); c.quadraticCurveTo(-m,m,-m,m-r); c.lineTo(-m,-m+r); c.quadraticCurveTo(-m,-m,-m+r,-m); c.closePath();
@@ -1382,10 +1463,9 @@ document.addEventListener('visibilitychange',function(){ if(document.hidden&&Ryt
 
 /* ── le bandeau au-dessus du cube ── */
 function majHud(){ var h='';
-  if(mode==='rythme'&&Rythme.etat!=='menu'){ var mult=1+Math.min(3,Math.floor(Rythme.serie/8));
-    h='<span class="pastille">Score <b>'+Rythme.score+'</b></span><span class="pastille">Série <b>'+Rythme.serie+'</b>'+(mult>1?' · ×'+mult:'')+'</span>'+
-      (Rythme.etat==='joue'||Rythme.etat==='pause'?'<button class="pastille" id="btPause">Pause</button>':''); }
-  $('hud').innerHTML=h; var p=$('btPause'); if(p) p.onclick=function(){ Rythme.pause(); }; }
+  if(mode==='rythme'&&(Rythme.etat==='joue'||Rythme.etat==='pause')) h='<button class="pastille" id="btPause">Pause</button>';
+  if($('hud').innerHTML!==h){ $('hud').innerHTML=h; var p=$('btPause'); if(p) p.onclick=function(){ Rythme.pause(); }; }
+  Panache.maj(); }
 
 /* ── navigation entre l'accueil et les trois modes ── */
 function entrerRythme(){ Rythme.sauve=copie(vue.etat); Guide.auto=null; vue.vider(); vue.etat=cubeNeuf(); vue.sel=null; vue.indice=null; Rythme.etat='menu'; Rythme.menu(); $('pisteCadre').hidden=true; jeu.dataset.joue=''; }
@@ -1400,14 +1480,14 @@ function ouvrir(m){ Son.init(); if(bloque&&m!==mode) return;
   Guide.auto=null;
   if(m!=='rythme'){ Guide.etapeVue=0; Guide.replanifie(); }
   majPad(); majHud(); majChiffres(); majRecord(); }
-function versAccueil(){ if(bloque) return; if(Hors.type) Hors.quitte(); if(Feuille.id) Feuille.ferme(); if(mode==='rythme'){ sortirRythme(); mode='libre'; } majTuiles(); Guide.auto=null; enJeu=false; jeu.hidden=true; accueil.hidden=false; }
+function versAccueil(){ if(bloque) return; if(Hors.type) Hors.quitte(); if(Feuille.id) Feuille.ferme(); if(mode==='rythme'){ sortirRythme(); mode='libre'; } majTuiles(); Guide.auto=null; enJeu=false; jeu.hidden=true; accueil.hidden=false; Panache.maj(); }
 Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'),function(b){ if(b.tagName==='BUTTON') b.addEventListener('click',function(){ ouvrir(b.dataset.mode); }); });
 $('btMenu').addEventListener('click',versAccueil);
 $('btMelange').addEventListener('click',melanger); $('btMelangeG').addEventListener('click',melanger);
 $('btAnnule').addEventListener('click',annuler); $('btAnnuleG').addEventListener('click',annuler);
 $('btNeuf').addEventListener('click',remettreANeuf);
 $('btAide').addEventListener('click',function(){ ouvrir('guide'); });
-function majFx(){ $('btFx').setAttribute('aria-pressed',!Fx.calme); $('btFx').setAttribute('aria-label',Fx.calme?'Effets visuels calmes : les remettre à fond':'Effets visuels à fond : les calmer'); }
+function majFx(){ jeu.dataset.calme=Fx.calme?'oui':''; $('btFx').setAttribute('aria-pressed',!Fx.calme); $('btFx').setAttribute('aria-label',Fx.calme?'Effets visuels calmes : les remettre à fond':'Effets visuels à fond : les calmer'); }
 $('btFx').addEventListener('click',function(){ Fx.calme=!Fx.calme; memo.calme=Fx.calme; sauver(); majFx(); bulle(Fx.calme?'Effets calmes':'Effets à fond !',1300); });
 function majSon(){ $('btSon').innerHTML=Son.muet?ICONE_MUET:ICONE_SON; $('btSon').setAttribute('aria-label',Son.muet?'Remettre le son':'Couper le son'); }
 $('btSon').addEventListener('click',function(){ Son.init(); Son.couper(!Son.muet); memo.muet=Son.muet; sauver(); majSon(); });
@@ -1419,13 +1499,13 @@ $('btSon').addEventListener('click',function(){ Son.init(); Son.couper(!Son.muet
    (fenêtres) du menu. Tout est rangé sur l'appareil de l'élève :
    rien n'est envoyé, à personne.
    ══════════════════════════════════════════════════════════════ */
-var REGL={vitesse:'normale',vib:true,decalage:0,reperes:false,glisse:'rangee'};
+var REGL={vitesse:'normale',vib:true,decalage:0,reperes:false,glisse:'rangee',echec:'oui'};
 (function(){ var r=memo.regl||{}, k; for(k in REGL) if(r[k]!=null) REGL[k]=r[k]; memo.regl=REGL; })();
 var VIT={lente:1.55,normale:1,rapide:.62};
 function vibre(p){ if(REGL.vib&&navigator.vibrate){ try{ navigator.vibrate(p); }catch(e){} } }
 var ST=memo.stats=memo.stats||{};
 ['gestes','resolus','solo','coach','morceaux','serieMax','precMax','etape','defis','entrN'].forEach(function(k){ ST[k]=ST[k]||0; });
-ST.temps=ST.temps||[]; ST.motifs=ST.motifs||{}; ST.entr=ST.entr||{}; ST.et=ST.et||{}; ST.fam=ST.fam||{};
+ST.temps=ST.temps||[]; ST.motifs=ST.motifs||{}; ST.entr=ST.entr||{}; ST.et=ST.et||{}; ST.fam=ST.fam||{}; ST.form=ST.form||{};
 memo.succes=memo.succes||{}; memo.defis=memo.defis||{serie:0,record:0,dernier:''};
 var aide=!!memo.aide, mains=memo.mains||0, partie=memo.partie||null, dernierT=0;
 function jourLocal(d){ d=d||new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
@@ -1434,6 +1514,50 @@ function aLaMain(){ return coups>0&&mains*2>=coups; }
 function sec(x){ return (Math.round(x*10)/10).toFixed(1).replace('.',',')+' s'; }
 function pluriel(n,mot){ return n+' '+mot+(n>1?'s':''); }
 function peauLibre(P){ return !P.cle||!!memo.succes[P.cle]; }
+
+/* ── le panache : un score et un combo affichés en gros, des points qui jaillissent, dans tous les modes ──
+   Mode rythme : le score et la série du morceau. Mode guidé : chaque bon geste joué soi-même prolonge le combo,
+   un geste qui s'écarte du chemin le brise. Mode libre : on enchaîne vite pour garder le combo en vie. */
+function multDe(n){ return 1+Math.min(3,Math.floor(n/8)); }
+function milliers(n){ return String(n).replace(/\B(?=(\d{3})+$)/g,'\u202f'); }
+var PALIERS={5:'5 D\'AFFILÉE !',12:'12 D\'AFFILÉE !',20:'20 · ÇA CHAUFFE !',30:'30 · INARRÊTABLE !',40:'40 · QUEL RYTHME !',50:'50 · LÉGENDAIRE !',75:'75 · HORS NORME !',100:'100 · INHUMAIN !'};
+function palier(n){ return PALIERS[n]||(n>100&&n%50===0?n+' !!!':null); }
+var GAMME=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5,1567.98,1760];
+var Panache={ pts:0, combo:0, max:0, t:0, fen:0, vu:0, cible:0, cVu:0,
+  raz:function(){ this.pts=0; this.combo=0; this.max=0; this.vu=0; this.cible=0; this.cVu=0; if(mode!=='rythme') vue.aura=null; $('grosScore').textContent='0'; this.maj(); },
+  tape:function(el){ el.classList.remove('tape'); void el.offsetWidth; el.classList.add('tape'); },
+  /* un texte qui part du cube dans une direction au hasard */
+  vole:function(txt,coul,g){ var L=$('volants'), r=$('toile').getBoundingClientRect(), R=Math.min(r.width,r.height)*(.26+Math.random()*.2), a=Math.random()*6.2832, el=document.createElement('span');
+    if(Fx.calme){ a=-1.5708+(Math.random()-.5)*.8; R*=.7; } while(L.childNodes.length>13) L.removeChild(L.firstChild);
+    el.className='volant'; el.textContent=txt; el.style.setProperty('--c',coul||'#ffe27a'); el.style.setProperty('--fs',(Math.max(1.05,Math.min(2.5,r.width/250))*(g||1)).toFixed(2)+'rem');
+    el.style.setProperty('--dx',(Math.cos(a)*R*1.15).toFixed(0)+'px'); el.style.setProperty('--dy',(Math.sin(a)*R*.85-R*.2).toFixed(0)+'px'); el.style.setProperty('--r',((Math.random()-.5)*28).toFixed(0)+'deg');
+    L.appendChild(el); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },920); },
+  /* un bon geste, hors du mode rythme : le combo monte, les points tombent */
+  bon:function(base,nom,o){ o=o||{}; var maint=performance.now(); if(this.fen&&this.combo&&maint-this.t>this.fen) this.combo=0;
+    var avant=multDe(this.combo); this.combo++; this.t=maint; this.fen=o.fenetre||0; if(this.combo>this.max) this.max=this.combo; if(this.combo>(ST.comboMax||0)) ST.comboMax=this.combo;
+    var mult=multDe(this.combo), gain=base*mult, k=this.combo, coul=mult>1?'rgb('+NIV_COUL[mult]+')':'#ffe27a';
+    if(gain){ this.pts+=gain; this.vole('+'+gain,coul,.8+.12*mult); }
+    if(k>1&&Son.ctx){ var f=GAMME[Math.min(GAMME.length-1,Math.floor((k-2)/2))]; Son.ton(f,Son.ctx.currentTime,.16,'triangle',.11); if(mult>1) Son.ton(f*2,Son.ctx.currentTime,.1,'square',.025); }
+    if(k>=3){ vue.punch=Math.max(vue.punch,.2+.14*mult); if(nom&&!Fx.calme&&!estRotation(nom)){ var m=mvt(nom); vue.gerbe(m.a,m.l,NIV_COUL[mult],Math.min(30,4+k),.5+.13*mult); } }
+    if(mult>1) Fx.coup(NIV_COUL[mult],.2+.15*mult);
+    if(mult>avant){ vue.aura=NIV_COUL[mult]; vue.pop(['','','×2 !','×3 !!','×4 · EN FEU !'][mult],COULV[[0,0,1,3,0][mult]],mult===4?1.15:1); Son.montee(); Fx.coup(NIV_COUL[mult],1); if(!Fx.calme) vue.confetti(16*mult); }
+    else { var pl=palier(k); if(pl){ vue.pop(pl,'#ffe27a',.95); Son.montee(); Fx.coup('255,226,122',.9); if(!Fx.calme) vue.confetti(26); } }
+    this.maj(); },
+  /* des points en plus, annoncés en grand (une étape finie, une formule bouclée…) */
+  bonus:function(n,txt){ if(n<=0) return; this.pts+=n; this.vole('+'+milliers(n),'#ffe27a',1.5); if(txt) vue.pop(txt,'#ffe27a',.9); vue.punch=Math.max(vue.punch,.8); Fx.coup('255,226,122',.8); this.maj(); },
+  casse:function(fort){ if(!this.combo) return; if(fort&&this.combo>=5){ vue.pop('COMBO BRISÉ','#ff6b7d',.8); Son.buzz(); if(!Fx.calme) vue.rougeur=.6; } this.combo=0; if(mode!=='rythme') vue.aura=null; this.maj(); },
+  maj:function(){ var s, c, on;
+    if(mode==='rythme'){ on=enJeu&&(Rythme.etat==='joue'||Rythme.etat==='pause'||Rythme.etat==='melange'); s=Rythme.score||0; c=Rythme.serie||0; }
+    else { on=enJeu&&(this.pts>0||this.combo>1)&&Hors.type!=='tuto'&&Hors.type!=='defi'; s=this.pts; c=this.combo; }
+    $('gros').hidden=!on; if(!on){ jeu.dataset.feu=''; this.cVu=0; return; }
+    if(s<this.vu){ this.vu=s; $('grosScore').textContent=milliers(s); } if(s>this.cible) this.tape($('grosScore')); this.cible=s;
+    var C=$('grosCombo'), m=multDe(c); C.classList.toggle('vu',c>=2); C.dataset.n=m; $('grosN').textContent=c; $('grosMult').textContent=m>1?'×'+m:''; $('grosJauge').style.width=(m>=4?100:Math.round((c%8)/8*100))+'%';
+    jeu.dataset.feu=m>1&&!Fx.calme?m:''; if(c>this.cVu&&c>=2) this.tape($('grosN')); this.cVu=c; },
+  /* à chaque image : le compteur roule vers le score, et en mode libre le combo retombe si on traîne */
+  pas:function(){ if($('gros').hidden) return;
+    if(this.vu!==this.cible){ var d=this.cible-this.vu; this.vu+=Math.abs(d)<4?d:Math.round(d*.24); $('grosScore').textContent=milliers(this.vu); }
+    if(mode!=='rythme'&&this.fen&&this.combo&&performance.now()-this.t>this.fen){ this.combo=0; vue.aura=null; this.maj(); } }
+};
 
 /* ── les succès ── */
 var SUCCES=[
@@ -1463,6 +1587,8 @@ var SUCCES=[
  {id:'d3',ic:'3 j',nom:'Trois jours d\'affilée',txt:'Réussir le défi trois jours de suite.',ok:function(){ return memo.defis.record>=3; }},
  {id:'d7',ic:'7 j',nom:'Une semaine entière',txt:'Réussir le défi sept jours de suite.',ok:function(){ return memo.defis.record>=7; }},
  {id:'tour',ic:'↻',nom:'Retour à la case départ',txt:'Dans « Les coups », répéter un enchaînement jusqu\'à retrouver le cube de départ.',ok:function(){ return !!ST.tour; }},
+ {id:'parcoeur',ic:'×5',nom:'Par cœur',txt:'À l\'entraînement, jouer une formule 5 fois de suite de mémoire, sans erreur.',ok:function(){ return !!ST.parCoeur; }},
+ {id:'combo30',ic:'30',nom:'En roue libre',txt:'En mode libre ou guidé, enchaîner un combo de 30.',ok:function(){ return (ST.comboMax||0)>=30; }},
  {id:'motif',ic:'#',nom:'Artiste',txt:'Dans « Les coups », faire apparaître trois motifs différents.',ok:function(){ return Object.keys(ST.motifs).length>=3; }}
 ];
 var Annonce={ file:[], occupe:false,
@@ -1479,7 +1605,7 @@ var Succes={ verifie:function(){ var n=0;
     if(n){ sauver(); majTuiles(); } return n; } };
 
 /* ── le défi du jour : le même pour tout le monde, tiré de la date ── */
-var DEFI_N={id:'defi',nom:'Défi du jour',txt:'',n:32,bpm:96,vue:1.9,pas:[[1,.62],[2,.2],[.5,.18]],force:2};
+var DEFI_N={id:'defi',nom:'Défi du jour',txt:'',n:32,bpm:96,vue:1.9,pas:[[1,.62],[2,.2],[.5,.18]],force:2,perte:.09};
 var Defi={ info:null, P:[], indices:0, gagne:false,
   duJour:function(){ var d=new Date(), j=jourLocal(d); if(this.info&&this.info.jour===j) return this.info;
     var num=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5), k=num%6, rnd=hasard(num*7919+13), n=[3,4,0,4,5,0][k], mel=[], axe=-1;
@@ -1520,13 +1646,13 @@ var Defi={ info:null, P:[], indices:0, gagne:false,
 /* ── les parties « hors-série » (défi, entraînements) : on met de côté le cube en cours, on le rend en sortant ── */
 var Hors={ type:null, sauve:null,
   entre:function(type,m){ if(this.type) this.quitte(); if(Feuille.id) Feuille.ferme(); ouvrir(m);
-    this.sauve={etat:copie(vue.etat),hist:hist,coups:coups,cumul:tempsEcoule(),mel:melangeFait,aide:aide,mains:mains,dr:depuisResolu};
+    this.sauve={etat:copie(vue.etat),hist:hist,coups:coups,cumul:tempsEcoule(),mel:melangeFait,aide:aide,mains:mains,dr:depuisResolu,pts:Panache.pts};
     chrono={t0:0,cumul:0,marche:false}; Guide.auto=null; vue.vider(); vue.sel=null; vue.indice=null; hist=[]; coups=0; mains=0; melangeFait=false; depuisResolu=0;
-    this.type=type; jeu.dataset.hors=type; },
+    this.type=type; jeu.dataset.hors=type; Panache.raz(); document.querySelector('.panneau').scrollTop=0; },
   quitte:function(){ var s=this.sauve; if(!this.type) return; this.type=null; jeu.dataset.hors=''; bloque=false; clearTimeout(Reflexe.aideT); vue.vider(); vue.sel=null; vue.indice=null; vue.ressort=mode!=='libre';
-    vue.etat=s.etat; hist=s.hist; coups=s.coups; chrono={t0:0,cumul:s.cumul,marche:false}; melangeFait=s.mel; aide=s.aide; mains=s.mains; depuisResolu=s.dr; this.sauve=null;
-    Guide.auto=null; Guide.etapeVue=0; Guide.replanifie(); majPad(); majChiffres(); },
-  suit:function(nom,o){ if(this.type==='defi') Defi.suit(nom); else if(this.type==='etape') Entr.suit(nom,o); else if(this.type==='reflexe') Reflexe.suit(nom,o); else if(this.type==='tuto') Tuto.suit(nom,o); }
+    vue.etat=s.etat; hist=s.hist; coups=s.coups; chrono={t0:0,cumul:s.cumul,marche:false}; melangeFait=s.mel; aide=s.aide; mains=s.mains; depuisResolu=s.dr; this.sauve=null; Panache.raz(); Panache.pts=s.pts||0; Panache.vu=Panache.cible=Panache.pts; $('grosScore').textContent=milliers(Panache.pts);
+    Guide.auto=null; Guide.etapeVue=0; Guide.replanifie(); majPad(); majChiffres(); Panache.maj(); },
+  suit:function(nom,o){ if(this.type==='formule') Formule.suit(nom,o); else if(this.type==='defi') Defi.suit(nom); else if(this.type==='etape') Entr.suit(nom,o); else if(this.type==='reflexe') Reflexe.suit(nom,o); else if(this.type==='tuto') Tuto.suit(nom,o); }
 };
 
 /* ── entraînement : une seule étape de la méthode, sur un cube où les précédentes sont déjà faites ── */
@@ -1560,9 +1686,9 @@ var Reflexe={ cibles:[], i:0, tps:[], err:0, t0:0, fini:false, fams:[], aideT:0,
   depart:function(){ var me=this, i0=this.i; this.t0=performance.now(); clearTimeout(this.aideT); this.affiche();
     this.aideT=setTimeout(function(){ if(Hors.type!=='reflexe'||me.fini||me.i!==i0||vue.occupe()) return; var c=me.cibles[i0], m=mvt(c); vue.indice={a:m.a,l:m.l,d:m.d,coul:TEINTE[GESTES[c][2]],sombre:true}; },8000); },
   suit:function(nom,o){ if(this.fini||o.annule) return; var c=this.cibles[this.i];
-    if(nom===c){ this.tps.push([c,(performance.now()-this.t0)/1000]); this.i++; Son.impact('p'); Fx.coup('98,224,138',.7); vue.punch=.6; vue.sel=null; majPad();
+    if(nom===c){ this.tps.push([c,(performance.now()-this.t0)/1000]); var dtR=this.tps[this.tps.length-1][1]; this.i++; Son.impact('p'); Fx.coup('98,224,138',.7); vue.punch=.6; vue.sel=null; majPad(); Panache.bon(dtR<1.5?40:dtR<3?25:15,nom);
       if(this.i>=this.cibles.length) this.fin(); else this.depart(); }
-    else { this.err++; bulle(estRotation(nom)?'Touche d\'abord une case : on cherche le geste d\'une seule rangée.':'Ça, c\'était « '+GESTES[nom][0]+' '+GESTES[nom][1]+' ». Annulé : réessaie.',2800);
+    else { this.err++; Panache.casse(true); bulle(estRotation(nom)?'Touche d\'abord une case : on cherche le geste d\'une seule rangée.':'Ça, c\'était « '+GESTES[nom][0]+' '+GESTES[nom][1]+' ». Annulé : réessaie.',2800);
       if(!Fx.calme) vue.rougeur=.7; hist.pop(); coup(inverse(nom),{annule:true,duree:150}); this.affiche(); } },
   fin:function(){ this.fini=true; clearTimeout(this.aideT); var s=0, T=this.tps.slice().sort(function(a,b){ return a[1]-b[1]; }); T.forEach(function(x){ s+=x[1]; });
     var moy=s/T.length, R=ST.reflexe=ST.reflexe||{n:0,best:0}; this.record=!R.best||moy<R.best; R.n++; if(this.record) R.best=moy; if(!this.err) ST.reflexeNet=true; this.moy=moy; this.tri=T;
@@ -1579,12 +1705,43 @@ var Reflexe={ cibles:[], i:0, tps:[], err:0, t0:0, fini:false, fams:[], aideT:0,
     $('blocDefi').innerHTML=typo(h); }
 };
 $('blocDefi').addEventListener('click',function(ev){ var b=ev.target.closest('[data-a]'); if(!b) return; var a=b.dataset.a;
-  if(a==='menu'){ if(!bloque) versAccueil(); } else if(a==='reflexe') Reflexe.lance(); else if(a==='indice') Defi.indice(); else if(a==='annule') annuler(); else if(a==='recommence') Defi.recommence(); });
+  if(a==='menu'){ if(!bloque) versAccueil(); } else if(a==='reflexe') Reflexe.lance(); else if(a==='cache') Formule.bascule(); else if(a==='formules'){ if(!bloque){ versAccueil(); Feuille.ouvre('entrainement'); } } else if(a==='indice') Defi.indice(); else if(a==='annule') annuler(); else if(a==='recommence') Defi.recommence(); });
 $('blocEtape').addEventListener('click',function(ev){ var b=ev.target.closest('[data-a]'); if(!b||bloque) return; var a=b.dataset.a;
   if(a==='menu') versAccueil(); else if(a==='encore') Entr.lance(Entr.e); else if(a==='suivante') Entr.lance(Entr.e+1); });
 
+/* ── entraînement « Formules » : refaire un enchaînement célèbre plein de fois d'affilée, jusqu'à le savoir par cœur ── */
+var Formule={ F:null, seq:[], i:0, reps:0, net:0, mem:0, err:0, sale:false, t0:0, best:0, dernier:0, cache:false, montre:false, ordre:0,
+  lance:function(id){ Son.init(); var F=FORMULES.filter(function(x){ return x.id===id; })[0]; if(!F) return; if(Hors.type!=='formule') Hors.entre('formule','libre');
+    this.F=F; this.seq=aplatir(F.seq); this.ordre=F.ordre||(F.ordre=ordreDe(F.seq)); this.i=0; this.reps=0; this.net=0; this.mem=0; this.err=0; this.sale=false; this.t0=0; this.best=0; this.dernier=0; this.cache=false; this.montre=false;
+    vue.vider(); vue.etat=cubeNeuf(); hist=[]; coups=0; mains=0; vue.sel=null; vue.ressort=true; vue.rappel=true; Panache.raz(); this.indice(); this.affiche(true); majPad(); document.querySelector('.panneau').scrollTop=0; bulle(F.nom+' : à toi !',1800); },
+  secret:function(){ return this.cache&&!this.montre; },
+  indice:function(){ var c=this.seq[this.i], m=mvt(c); vue.indice=this.secret()?null:{a:m.a,l:m.l,d:m.d,coul:TEINTE[GESTES[c][2]],alpha:.85}; },
+  bascule:function(){ this.cache=!this.cache; this.montre=false; this.mem=0; this.indice(); this.affiche(); if(this.cache) bulle('De mémoire : la formule est cachée.',1900); },
+  suit:function(nom,o){ if(o.annule){ this.indice(); return; } var c=this.seq[this.i];
+    if(nom===c){ if(!this.t0) this.t0=performance.now()-350; this.i++; Panache.bon(10,nom); if(this.i>=this.seq.length) this.tour(); else { this.indice(); this.affiche(); } }
+    else { this.err++; this.sale=true; this.net=0; this.mem=0; Panache.casse(true); if(this.cache) this.montre=true; if(!Fx.calme) vue.rougeur=.6;
+      bulle(estRotation(nom)?'Garde le cube dans ce sens : on ne tourne qu\'une rangée à la fois.':'On attendait « '+GESTES[c][0]+' '+GESTES[c][1]+' ». Annulé : réessaie.',2800);
+      hist.pop(); coup(inverse(nom),{annule:true,duree:150}); this.indice(); this.affiche(); } },
+  /* une répétition entière vient d'être bouclée */
+  tour:function(){ var t=(performance.now()-this.t0)/1000, S=ST.form[this.F.id]||(ST.form[this.F.id]={n:0,best:0,net:0,mem:0}), propre=!this.sale; this.reps++; this.dernier=t; S.n++;
+    if(propre){ this.net++; if(!this.best||t<this.best) this.best=t; if(!S.best||t<S.best) S.best=t; if(this.net>S.net) S.net=this.net;
+      if(this.cache){ this.mem++; if(this.mem>S.mem) S.mem=this.mem; if(this.mem>=5) ST.parCoeur=true; } }
+    var retour=this.reps%this.ordre===0;
+    if(retour){ ST.tour=true; Panache.bonus(300,'RETOUR AU DÉPART !'); vue.confetti(90); Son.fanfare(); }
+    else { Panache.bonus(propre?20*Math.min(this.net,10):10); vue.pop(propre&&this.net>1?this.net+' D\'AFFILÉE':'×'+this.reps,propre?'#62e08a':'#d7d0ee',.9); if(!Fx.calme) vue.confetti(8+4*Math.min(this.net,8)); Son.impact('p'); }
+    this.i=0; this.sale=false; this.montre=false; this.t0=performance.now(); this.indice(); this.affiche(true); sauver(); Succes.verifie(); },
+  affiche:function(pop){ var F=this.F, me=this, S=ST.form[F.id], r=this.reps%this.ordre, h='<div class="etiquette">Formule · répétition '+(this.reps+1)+'</div><h3>'+F.nom+'</h3><div class="formule-suite">';
+    this.seq.forEach(function(c,k){ h+=k<me.i?puce(c,1,'fait'):me.secret()?'<span class="secret'+(k===me.i?' suivant':'')+'">?</span>':puce(c,1,k===me.i?'suivant':''); });
+    h+='</div><div class="chiffres" style="margin:8px 0"><div class="chiffre"><span>D\'affilée sans erreur</span><b>'+this.net+'</b></div><div class="chiffre"><span>'+(this.best?'Meilleur temps':'Répétitions')+'</span><b>'+(this.best?sec(this.best):this.reps)+'</b></div></div>';
+    h+='<p>'+(this.secret()?'<b>De mémoire</b> : retrouve les gestes sans les voir. À la première erreur, la formule réapparaît.':this.cache?'La formule est affichée jusqu\'à la fin de cette répétition.':this.reps<2?'Suis les gestes dans l\'ordre, puis recommence : c\'est en la refaisant plein de fois qu\'on la retient.':'Tu la tiens ? Cache-la et joue-la de mémoire.')+
+      (this.ordre<=12?' '+(r?'Encore <b>'+pluriel(this.ordre-r,'répétition')+'</b> et le cube revient à son point de départ.':this.reps?'Le cube est revenu à son point de départ !':'Au bout de <b>'+this.ordre+' répétitions</b>, le cube revient à son point de départ.'):'')+'</p>';
+    if(S&&S.n>this.reps) h+='<p style="font-size:.84rem">'+pluriel(S.n,'répétition')+' en tout'+(S.best?' · record '+sec(S.best):'')+(S.mem?' · '+S.mem+' de mémoire d\'affilée':'')+'</p>';
+    h+='<div class="rangee" style="margin-top:12px"><button class="bt'+(this.cache?'':' plein')+' large" data-a="cache">'+(this.cache?'Remontrer la formule':'Cacher la formule')+'</button><button class="bt" data-a="formules">Autre formule</button><button class="bt" data-a="menu">Quitter</button></div>';
+    var B=$('blocDefi'); B.innerHTML=typo(h); if(pop){ B.classList.remove('pop'); void B.offsetWidth; B.classList.add('pop'); } }
+};
+
 /* ── l'analyse de fin de partie : où le temps est passé, étape par étape et geste par geste ── */
-function analyser(){ var A={j:jourLocal(),t:chrono.cumul,c:coups,mains:mains,aide:aide,e:partie?partie.e:{},f:partie?partie.f:{}}, k;
+function analyser(){ var A={j:jourLocal(),t:chrono.cumul,c:coups,mains:mains,aide:aide,pts:Panache.pts,combo:Panache.max,e:partie?partie.e:{},f:partie?partie.f:{}}, k;
   if(aLaMain()){ for(k in A.e){ var E=A.e[k], S=ST.et[k]||(ST.et[k]=[0,0,0]); if(k>0&&E[1]){ S[0]+=E[0]; S[1]+=E[1]; S[2]++; } }
     for(k in A.f){ var F=ST.fam[k]||(ST.fam[k]=[0,0]); F[0]+=A.f[k][0]; F[1]+=A.f[k][1]; } }
   memo.analyse=A; return A; }
@@ -1642,7 +1799,7 @@ function choix(cle,opts,val){ return '<div class="choix" data-r="'+cle+'">'+opts
 function reglage(t,s,ctrl){ return '<div class="reglage"><div class="rt"><b>'+t+'</b><span>'+s+'</span></div>'+ctrl+'</div>'; }
 function grille(noms){ return '<div class="coups-grille">'+noms.map(function(n){ var d=n.charAt(1)==='2'; return '<button data-m="'+n+'">'+(d?puce(n.charAt(0),2):puce(n))+'</button>'; }).join('')+'</div>'; }
 function ligneFormule(F,motif){ var o=motif?0:(F.ordre||(F.ordre=ordreDe(F.seq))), nb=aplatir(F.seq).length;
-  return '<div class="ligne"><div class="lt"><b>'+F.nom+'</b><div class="puces">'+pucesDe(F.seq)+'</div><p>'+F.txt+'</p>'+(motif?'':'<span class="ordre">Ordre '+o+' : retour au départ après '+o+' répétitions ('+o*nb+' gestes)</span>')+'</div><button class="voir" data-'+(motif?'motif':'formule')+'="'+F.id+'">▶ Voir</button></div>'; }
+  return '<div class="ligne"><div class="lt"><b>'+F.nom+'</b><div class="puces">'+pucesDe(F.seq)+'</div><p>'+F.txt+'</p>'+(motif?'':'<span class="ordre">Ordre '+o+' : retour au départ après '+o+' répétitions ('+o*nb+' gestes)</span>')+'</div>'+(motif?'<button class="voir" data-motif="'+F.id+'">▶ Voir</button>':'<div class="deux"><button class="voir" data-formule="'+F.id+'">▶ Voir</button><button class="voir creux" data-forme="'+F.id+'">S\'entraîner</button></div>')+'</div>'; }
 function chiffre(t,v){ return '<div class="chiffre"><span>'+t+'</span><b>'+v+'</b></div>'; }
 var TITRES={defi:'Défi du jour',entrainement:'Entraînement',coups:'Les coups',classement:'Mon classement',succes:'Succès',peaux:'Apparences',reglages:'Réglages',bilan:'Analyse de la partie'};
 var Feuille={ id:null, retour:null,
@@ -1662,6 +1819,9 @@ var Feuille={ id:null, retour:null,
   f_entrainement:function(){ var A=memo.analyse, C=A?conseils(A):{}, h='<p>Travaille <b>un seul morceau</b> de la méthode, autant de fois que tu veux. Le cube arrive avec les étapes précédentes déjà faites.</p><h3>Les huit étapes</h3>';
     ETAPES.forEach(function(E,i){ var e=i+1, R=ST.entr[e], S=ST.et[e];
       h+='<div class="ligne"><div class="lt"><b>'+e+'. '+E.t+(C.pire&&C.pire.e===e?' <span class="tag lent">conseillé</span>':'')+'</b><p>'+(R&&R.n?pluriel(R.n,'entraînement')+' · record '+tempsTxt(R.best)+' · '+sec(R.t/Math.max(1,R.g))+' par geste':S&&S[1]?'En partie : '+sec(S[0]/S[1])+' par geste en moyenne':'Pas encore essayée')+'</p></div><button class="voir" data-etape="'+e+'">S\'entraîner</button></div>'; });
+    h+='<h3>Les formules</h3><p>Les enchaînements célèbres se retiennent <b>dans les doigts</b> : refais-en un plein de fois d\'affilée, puis cache-le et joue-le de mémoire.</p>';
+    FORMULES.forEach(function(F){ var S=ST.form[F.id];
+      h+='<div class="ligne"><div class="lt"><b>'+F.nom+'</b><div class="puces">'+pucesDe(F.seq)+'</div><p>'+(S&&S.n?pluriel(S.n,'répétition')+(S.best?' · record '+sec(S.best):'')+(S.net>1?' · '+S.net+' d\'affilée':'')+(S.mem?' · '+S.mem+' de mémoire':''):'Pas encore travaillée')+'</p></div><button class="voir" data-forme="'+F.id+'">S\'entraîner</button></div>'; });
     h+='<h3>Les réflexes</h3><div class="ligne"><div class="lt"><b>Dix gestes à retrouver</b><p>Le jeu annonce un geste, par exemple « D ↑ ». Trouve la bonne case et le bon sens le plus vite possible.'+(ST.reflexe&&ST.reflexe.best?' Ton record : <b>'+sec(ST.reflexe.best)+'</b> par geste.':'')+(C.lente?' On insistera sur la face <b>'+FAMILLES[C.lente.f]+'</b>.':'')+'</p></div><button class="voir" data-reflexe="'+(C.lente?C.lente.f:'')+'">Jouer</button></div>';
     if(A) h+='<button class="lien" data-va="bilan">Revoir l\'analyse de ma dernière partie</button>'; return h; },
   f_coups:function(){ var h='<p>Un geste, c\'est <b>une lettre</b> (la partie du cube qui tourne) et <b>une flèche</b> (le sens où partent les cases que tu vois). Touche un geste pour le voir.</p>';
@@ -1669,7 +1829,7 @@ var Feuille={ id:null, retour:null,
     h+='<h3>Les demi-tours</h3><p>Deux quarts de tour de suite font un <b>demi-tour</b>, noté ×2. Dans un sens ou dans l\'autre, on arrive au même endroit.</p>'+grille(['R2','U2','F2']);
     h+='<h3>Les tranches du milieu</h3><p>Entre deux faces, la tranche du milieu peut tourner seule. Ce sont alors les centres qui voyagent.</p>'+grille(['M',"M'",'E',"E'",'S',"S'"]);
     h+='<h3>Le cube entier</h3><p>Ces gestes ne mélangent rien : ils servent à regarder le cube autrement.</p>'+grille(['x',"x'",'y',"y'",'z',"z'"]);
-    h+='<h3>Les enchaînements célèbres</h3><p>Répété assez de fois, un enchaînement ramène <b>toujours</b> le cube à son point de départ. Ce nombre de répétitions s\'appelle son <b>ordre</b>. Appuie plusieurs fois sur « ▶ Voir » pour le vérifier.</p>';
+    h+='<h3>Les enchaînements célèbres</h3><p>Répété assez de fois, un enchaînement ramène <b>toujours</b> le cube à son point de départ. Ce nombre de répétitions s\'appelle son <b>ordre</b>. Appuie plusieurs fois sur « ▶ Voir » pour le vérifier, puis sur « S\'entraîner » pour le refaire toi-même jusqu\'à le savoir par cœur.</p>';
     FORMULES.forEach(function(F){ h+=ligneFormule(F,false); });
     h+='<h3>Les motifs</h3><p>À partir d\'un cube résolu, ces formules dessinent des figures.</p>';
     MOTIFS.forEach(function(F){ h+=ligneFormule(F,true); });
@@ -1684,6 +1844,7 @@ var Feuille={ id:null, retour:null,
     if(lignes.length) h+='<div class="podium">'+lignes.map(function(N){ var r=rec[N.id]; return '<div><i>♪</i><b>'+r.score+' pts</b><span>'+N.nom+'</span><span>'+r.prec+' %</span></div>'; }).join('')+'</div>';
     else h+='<p>Joue un morceau du mode rythme pour inscrire ton premier score.</p>';
     if(ST.serieMax) h+='<p>Plus longue série de flèches : <b>'+ST.serieMax+'</b>.</p>';
+    if(ST.comboMax>1) h+='<p>Meilleur combo hors rythme : <b>'+ST.comboMax+'</b>.</p>';
     h+='<div class="rangee">'+(memo.analyse?'<button class="bt" data-va="bilan">Ma dernière analyse</button>':'')+'<button class="bt" data-va="entrainement">M\'entraîner</button><button class="bt" data-va="succes">Mes succès</button></div>'; return h; },
   f_succes:function(){ var n=SUCCES.filter(function(S){ return memo.succes[S.id]; }).length, h='<p><b>'+n+' sur '+SUCCES.length+'</b> débloqués. Certains offrent une nouvelle apparence pour ton cube.</p><div class="medailles">';
     SUCCES.forEach(function(S){ var ok=memo.succes[S.id], P=PEAUX.filter(function(p){ return p.cle===S.id; })[0];
@@ -1700,11 +1861,13 @@ var Feuille={ id:null, retour:null,
     h+=reglage('Glisser sur une case','Ce que fait ton doigt quand il glisse sur le cube. À côté du cube, il fait toujours pivoter la vue.',choix('glisse',[['rangee','Tourne la rangée'],['vue','Pivote la vue']],REGL.glisse));
     h+=reglage('Repères sur les cases','Un symbole par couleur, pour mieux les distinguer.',choix('reperes',[['non','Non'],['oui','Oui']],REGL.reperes?'oui':'non'));
     if(navigator.vibrate) h+=reglage('Vibrations','Une petite vibration sur les flèches du mode rythme.',choix('vib',[['oui','Oui'],['non','Non']],REGL.vib?'oui':'non'));
+    h+=reglage('Game over en mode rythme','Avec le game over, une barre de vie se vide à chaque flèche manquée. Sans, le morceau va toujours jusqu\'au bout.',choix('echec',[['oui','Avec'],['non','Sans']],REGL.echec));
     h+=reglage('Décalage du rythme','Avec un casque sans fil, le son arrive en retard. Si tes flèches sont jugées trop tard alors que tu tapes en mesure, augmente ce nombre.','<div style="display:flex;align-items:center;gap:10px"><input type="range" id="rDecal" min="-150" max="250" step="10" value="'+REGL.decalage+'" aria-label="Décalage du rythme, en millisecondes"><span class="ordre" id="rDecalTxt">'+REGL.decalage+' ms</span></div>');
     h+='<div class="reglage"><div class="rt"><b>Mes données</b><span>Records, succès, apparences et réglages sont rangés sur cet appareil seulement. Rien n\'est envoyé, à personne.</span></div><button class="bt" id="rEfface">Tout effacer</button></div>'; return h; },
   f_bilan:function(){ var A=memo.analyse; if(!A) return '<p>Résous un cube mélangé : ton analyse apparaîtra ici.</p>';
     var C=conseils(A), h='', k, max=0, part=A.c?Math.round(100*A.mains/A.c):0;
     h+='<div class="chiffres trois">'+chiffre('Temps',tempsTxt(A.t))+chiffre('Gestes',A.c)+chiffre('Joués par toi',part+' %')+'</div>';
+    if(A.pts) h+='<p>Score de la partie : <b>'+milliers(A.pts)+' points</b>'+(A.combo>1?', meilleur combo : <b>'+A.combo+'</b>':'')+'.</p>';
     if(part<50) h+='<p>Le coach a joué la plupart des gestes : cette partie ne compte pas dans ton classement. Suis ses flèches en jouant toi-même, tu verras où tu es à l\'aise.</p>';
     h+='<h3>Étape par étape</h3><p>Pour chaque étape de la méthode : le temps passé, et le temps moyen entre deux gestes. Plus il est court, plus tu es à l\'aise.</p>';
     for(k=1;k<=8;k++) if(A.e[k]) max=Math.max(max,A.e[k][0]);
@@ -1734,11 +1897,12 @@ $('feuilleCorps').addEventListener('click',function(e){ var b=e.target.closest('
   else if(d.va){ Feuille.ouvre(d.va); }
   else if(d.a==='defi'){ Defi.lance(); }
   else if(d.etape){ Entr.lance(+d.etape); }
+  else if(d.forme){ Formule.lance(d.forme); }
   else if(d.reflexe!=null){ Reflexe.lance(d.reflexe?[d.reflexe]:[]); }
   else if(d.p){ x=PEAUX.filter(function(P){ return P.id===d.p; })[0]; if(x&&peauLibre(x)){ PEAU=x; memo.peau=x.id; sauver(); Son.tic(); demo.punch=.8; Feuille.rendu(); } }
   else if(b.parentNode.dataset.r){ var r=b.parentNode.dataset.r, v=d.v;
     if(r==='son'){ Son.couper(v==='non'); memo.muet=Son.muet; majSon(); } else if(r==='fx'){ Fx.calme=v==='calme'; memo.calme=Fx.calme; majFx(); }
-    else if(r==='vitesse') REGL.vitesse=v; else if(r==='glisse') REGL.glisse=v; else if(r==='reperes') REGL.reperes=v==='oui'; else if(r==='vib'){ REGL.vib=v==='oui'; vibre(20); }
+    else if(r==='vitesse') REGL.vitesse=v; else if(r==='echec') REGL.echec=v; else if(r==='glisse') REGL.glisse=v; else if(r==='reperes') REGL.reperes=v==='oui'; else if(r==='vib'){ REGL.vib=v==='oui'; vibre(20); }
     sauver(); Son.tic(); Feuille.rendu(); }
   else if(b.id==='rEfface'){ if(b.dataset.sur){ try{ localStorage.removeItem(CLE); }catch(_){} memo={}; location.reload(); } else { b.dataset.sur='1'; b.textContent='Oui, tout effacer'; b.classList.add('plein'); } } });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&Feuille.id){ e.stopPropagation(); Feuille.ferme(); } },true);
@@ -1801,12 +1965,12 @@ $('btTuto').addEventListener('click',function(){ Tuto.lance(); });
 (function(){ var P=PEAUX.filter(function(p){ return p.id===memo.peau; })[0]; if(P&&peauLibre(P)) PEAU=P; })();
 Son.muet=!!memo.muet; majSon();
 Fx.init(); Fx.calme=memo.calme!=null?!!memo.calme:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); majFx();
-if(memo.cube&&memo.cube.length===54){ try{ vue.etat=memo.cube.map(function(q){ return {p:q.slice(0,3),n:q.slice(3,6),c:q[6]}; }); coups=memo.coups||0; chrono.cumul=memo.temps||0; melangeFait=!!memo.melange&&!estResolu(vue.etat); }catch(e){ vue.etat=cubeNeuf(); } }
+if(memo.cube&&memo.cube.length===54){ try{ vue.etat=memo.cube.map(function(q){ return {p:q.slice(0,3),n:q.slice(3,6),c:q[6]}; }); coups=memo.coups||0; chrono.cumul=memo.temps||0; melangeFait=!!memo.melange&&!estResolu(vue.etat); Panache.pts=Panache.vu=Panache.cible=memo.pts||0; $('grosScore').textContent=milliers(Panache.pts); }catch(e){ vue.etat=cubeNeuf(); } }
 Guide.construit(); Rythme.menu(); majPad(); majChiffres(); majRecord(); majTuiles(); Succes.verifie();
 setInterval(function(){ if(enJeu&&mode!=='rythme'&&chrono.marche) $('temps').textContent=tempsTxt(tempsEcoule()); },500);
 (function boucle(t){ requestAnimationFrame(boucle); Fx.pas(t); if(!accueil.hidden) vitrine.pas(t); if(Feuille.id&&!$('demoCadre').hidden) demo.pas(t); if(Hors.type==='tuto') Tuto.pas();
-  if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); } })(performance.now());
-window.__cube={vue:vue,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
+  if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); Panache.pas(); } })(performance.now());
+window.__cube={Panache:Panache,Formule:Formule,vue:vue,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
 </script>
 </body>
 </html>
