@@ -1,0 +1,122 @@
+rules_version = '2';
+// Règles Firestore du projet Firebase « tiroir-aux-fiches » (jeu WikiMatières,
+// page tiroir-aux-fiches.html).
+// À coller dans la console Firebase : Firestore Database → Règles → Publier.
+//
+// Principe :
+//  - il n'y a plus ni annuaire de joueurs, ni amis, ni messagerie : tout ce qui
+//    n'est pas cité ci-dessous est interdit (lecture comme écriture), y compris
+//    les anciennes collections players, friends et messages ;
+//  - deux élèves se retrouvent uniquement grâce à un code de 5 caractères que
+//    l'un donne à l'autre de vive voix. Le code est l'identifiant du document :
+//    on peut lire UN document dont on connaît le code, jamais en dresser la liste ;
+//  - chaque élève est connecté de façon anonyme (aucun nom, aucune adresse) et
+//    ne peut écrire que sa propre part du duel ou de l'échange ;
+//  - le document est effacé par le jeu quand le duel ou l'échange est terminé.
+//
+// Conseil (facultatif) : dans Firestore → TTL, créer deux règles d'expiration
+// sur le champ « expireAt », pour les groupes de collections « pvp » et
+// « trades » : les parties abandonnées seront alors effacées automatiquement.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() { return request.auth != null; }
+    function codeValide(code) { return code.matches('^[A-HJKMNP-Z2-9]{5}$'); }
+    // Fiche d'identité d'un joueur : son identifiant anonyme, un pseudo court, un emoji.
+    function moi(j) {
+      return j is map && j.keys().hasOnly(['uid', 'pseudo', 'avatar'])
+        && j.uid == request.auth.uid
+        && j.pseudo is string && j.pseudo.size() <= 20
+        && j.avatar is string && j.avatar.size() <= 8;
+    }
+    function avant() { return resource.data; }
+    function apres() { return request.resource.data; }
+    function champsModifies() { return apres().diff(avant()).affectedKeys(); }
+    function estA() { return avant().a.uid == request.auth.uid; }
+    function estB() { return avant().b != null && avant().b.uid == request.auth.uid; }
+
+    // ───────────── Duels ─────────────
+    match /classes/{salle}/pvp/{code} {
+      // Un coup : un numéro de fiche (0 à 4), qu'on ne peut plus changer une fois posé.
+      function coup(k) {
+        return !(k in apres()) || (apres()[k] is int && apres()[k] >= 0 && apres()[k] <= 4
+          && (!(k in avant()) || avant()[k] == apres()[k]));
+      }
+      function finOuAbandon(role) {
+        return (!('abandon' in apres()) || ('abandon' in avant() && avant().abandon == apres().abandon) || apres().abandon == role);
+      }
+
+      allow get: if connecte();
+      allow list: if false;
+
+      allow create: if connecte() && codeValide(code)
+        && apres().keys().hasOnly(['v', 'status', 'a', 'b', 'aCards', 'bCards', 'roundTypes', 'createdAt', 'expireAt'])
+        && apres().status == 'waiting' && moi(apres().a) && apres().b == null
+        && apres().aCards is list && apres().aCards.size() == 5
+        && apres().bCards is list && apres().bCards.size() == 0
+        && apres().roundTypes is list && apres().roundTypes.size() == 5;
+
+      allow update: if connecte() && (
+        // le second joueur rejoint le duel
+        (avant().status == 'waiting' && !estA()
+          && champsModifies().hasOnly(['b', 'bCards', 'status'])
+          && apres().status == 'playing' && moi(apres().b)
+          && apres().bCards is list && apres().bCards.size() == 5)
+        // le créateur joue, abandonne ou signale qu'il a fini
+        || (avant().status == 'playing' && estA()
+          && champsModifies().hasOnly(['r1a', 'r2a', 'r3a', 'r4a', 'r5a', 'abandon', 'aFin'])
+          && coup('r1a') && coup('r2a') && coup('r3a') && coup('r4a') && coup('r5a') && finOuAbandon('a'))
+        // idem pour le second joueur
+        || (avant().status == 'playing' && estB()
+          && champsModifies().hasOnly(['r1b', 'r2b', 'r3b', 'r4b', 'r5b', 'abandon', 'bFin'])
+          && coup('r1b') && coup('r2b') && coup('r3b') && coup('r4b') && coup('r5b') && finOuAbandon('b'))
+      );
+
+      // Effacement : le créateur annule un duel que personne n'a rejoint,
+      // ou un joueur efface le duel quand l'autre a déjà signalé qu'il avait fini.
+      allow delete: if connecte() && (
+        (estA() && (avant().status == 'waiting' || avant().get('bFin', false) == true))
+        || (estB() && avant().get('aFin', false) == true)
+      );
+    }
+
+    // ───────────── Échanges ─────────────
+    match /classes/{salle}/trades/{code} {
+      function termine() { return avant().status in ['accepted', 'refused', 'cancelled']; }
+
+      allow get: if connecte();
+      allow list: if false;
+
+      allow create: if connecte() && codeValide(code)
+        && apres().keys().hasOnly(['v', 'status', 'a', 'b', 'aCards', 'bCards', 'createdAt', 'expireAt'])
+        && apres().status == 'open' && moi(apres().a) && apres().b == null
+        && apres().aCards is list && apres().aCards.size() >= 1 && apres().aCards.size() <= 3
+        && apres().bCards is list && apres().bCards.size() == 0;
+
+      allow update: if connecte() && (
+        // un camarade répond à l'offre
+        (avant().status == 'open' && !estA()
+          && champsModifies().hasOnly(['b', 'bCards', 'status'])
+          && apres().status == 'proposed' && moi(apres().b)
+          && apres().bCards is list && apres().bCards.size() >= 1 && apres().bCards.size() <= 3)
+        // l'auteur de l'offre accepte ou refuse la réponse, ou annule son offre
+        || (estA() && champsModifies().hasOnly(['status'])
+          && ((avant().status == 'proposed' && apres().status in ['accepted', 'refused'])
+            || (avant().status == 'open' && apres().status == 'cancelled')))
+        // celui qui a répondu retire sa proposition
+        || (estB() && champsModifies().hasOnly(['status'])
+          && avant().status == 'proposed' && apres().status == 'cancelled')
+        // chacun signale qu'il a bien récupéré ses fiches
+        || (termine() && estA() && champsModifies().hasOnly(['aFin']) && apres().aFin == true)
+        || (termine() && estB() && champsModifies().hasOnly(['bFin']) && apres().bFin == true)
+      );
+
+      // Effacement : seulement quand l'échange est terminé et que l'autre a déjà
+      // récupéré ses fiches (ou qu'il n'y a jamais eu de second joueur).
+      allow delete: if connecte() && termine() && (
+        (estA() && (avant().b == null || avant().get('bFin', false) == true))
+        || (estB() && avant().get('aFin', false) == true)
+      );
+    }
+  }
+}
