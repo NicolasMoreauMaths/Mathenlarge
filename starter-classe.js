@@ -2,14 +2,13 @@
  * starter-classe.js — confort de projection pour les fiches « Le Starter ».
  *
  * À placer juste après le <script> de la fiche (il s'appuie sur ses variables
- * globales : cards, toggle, left, timer, paint, start, tick…).
+ * globales : cards, toggle…).
  *   - texte plus grand, réglable avec A− / A+ (mémorisé sur l'ordinateur) ;
  *   - grille sans trous, quel que soit le nombre de cartes larges ;
  *   - vue « Question par question » ;
- *   - petit chrono dans une fenêtre qui reste au-dessus des autres ;
- *   - chrono calé sur l'heure réelle (pas de retard en arrière-plan) ;
- *   - liens vers le Starter précédent et le suivant ;
- *   - carillon doux, une seule fois, à la fin (désactivable).
+ *   - liens vers le Starter précédent et le suivant.
+ * Tout ce qui touche au chrono (heure réelle, chrono en grand, petit chrono,
+ * carillon) est dans starter-chrono.js, chargé juste avant sur toutes les fiches.
  * Les boutons ajoutés portent la classe mel-save-ui : sauvegarde.js les ignore.
  */
 (function () {
@@ -184,118 +183,14 @@
   new MutationObserver(majNav).observe(grille, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
   document.addEventListener('keydown', function (e) {
-    if (vue < 0 || e.ctrlKey || e.altKey || e.metaKey || $('fsView').classList.contains('active')) return;
+    if (vue < 0 || e.ctrlKey || e.altKey || e.metaKey || racine.classList.contains('st-grand') || $('fsView').classList.contains('active')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); montrer(vue + 1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); montrer(vue - 1); }
     else if (e.key === 'Escape') quitter();
     else if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button,a,.card')) { e.preventDefault(); toggle(vue); }
   });
 
-  /* ---------- Carillon de fin ---------- */
-  var son = lire('starter-son', 'oui') === 'oui', audio = null;
-  function reveillerAudio() {                       // le navigateur exige un clic avant tout son
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume();
-    } catch (e) {}
-  }
-  function carillon() {
-    if (!son || !audio) return;
-    [[523.25, 0], [659.25, 0.45]].forEach(function (note) {   // do – mi, volume faible, fondu lent
-      var t = audio.currentTime + 0.05 + note[1];
-      var o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'sine'; o.frequency.value = note[0];
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.12, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
-      o.connect(g); g.connect(audio.destination);
-      o.start(t); o.stop(t + 1.5);
-    });
-  }
-
-  /* ---------- Chrono calé sur l'heure réelle ----------
-     Le battement vient d'un « worker », que le navigateur ne ralentit pas
-     quand l'onglet est en arrière-plan. */
-  var arrivee = 0, battement = null;
-  try {
-    var url = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},250)'], { type: 'text/javascript' }));
-    battement = new Worker(url);
-    battement.onmessage = function () { if (timer) tick(); };
-  } catch (e) {}
-
-  tick = function () {
-    var n = Math.max(0, Math.ceil((arrivee - Date.now()) / 1000));
-    if (n !== left) { left = n; paint(); }
-    if (n === 0) { stop(); carillon(); }
-  };
-  start = function () {
-    if (timer || left <= 0) return;
-    arrivee = Date.now() + left * 1000;
-    timer = setInterval(function () { if (timer) tick(); }, 500);
-    setPlayIcons(true);
-  };
-  ['play', 'fsPlay'].forEach(function (id) { $(id).addEventListener('click', reveillerAudio); });
-
-  /* ---------- Petit chrono ---------- */
-  var mini = null, titre = document.title;
-  var peindre = paint, icones = setPlayIcons;
-  function majMini() {
-    document.title = timer ? $('chrono').textContent + ' · ' + titre : titre;
-    if (!mini || mini.closed) return;
-    var d = mini.document, t = d.getElementById('t');
-    if (!t) return;
-    t.textContent = $('chrono').textContent;
-    t.className = left === 0 ? 'fin' : '';
-    d.getElementById('p').textContent = timer ? '⏸' : '▶';
-  }
-  paint = function () { peindre(); majMini(); };
-  setPlayIcons = function (r) { icones(r); majMini(); };
-
-  function remplirMini(w) {
-    mini = w;
-    var v = getComputedStyle(racine), d = w.document;
-    function c(n) { return v.getPropertyValue(n).trim(); }
-    d.title = 'Chrono';
-    d.head.innerHTML = '<style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;gap:4vw;' +
-      'background:' + c('--paper') + ';color:' + c('--ink') + ';font-family:Georgia,serif}' +
-      '#t{font-size:min(30vw,70vh);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}#t.fin{color:' + c('--brique') + '}' +
-      '#p{font-size:min(10vw,30vh);line-height:1;padding:.4em .5em;border-radius:.4em;cursor:pointer;border:1px solid ' + c('--line') +
-      ';background:' + c('--card') + ';color:' + c('--ink') + '}</style>';
-    d.body.innerHTML = '<div id="t"></div><button id="p" title="Démarrer / mettre en pause" aria-label="Démarrer ou mettre en pause"></button>';
-    d.getElementById('p').addEventListener('click', function () { reveillerAudio(); togglePlay(); });
-    majMini();
-  }
-  function ouvrirMini() {
-    if (mini && !mini.closed) { mini.close(); mini = null; return; }
-    reveillerAudio();
-    function secours() {
-      var w = window.open('', 'starterChrono', 'popup,width=300,height=130');
-      if (w) remplirMini(w);
-    }
-    if (window.documentPictureInPicture) {
-      documentPictureInPicture.requestWindow({ width: 300, height: 130 }).then(remplirMini, secours);
-    } else secours();
-  }
-  window.addEventListener('pagehide', function () { if (mini && !mini.closed) mini.close(); });
-
   /* ---------- Boutons ---------- */
-  var bMini = bouton('stMini', 'Petit chrono', 'Chrono dans une petite fenêtre qui reste au-dessus des autres', 'ghost');
-  bMini.addEventListener('click', ouvrirMini);
-  $('fs').insertAdjacentElement('afterend', bMini);
-
-  var bSon = bouton('stSon', '', '', 'icon ghost');
-  function majSon() {
-    bSon.textContent = son ? '🔔' : '🔕';
-    bSon.title = son ? 'Carillon de fin activé (cliquer pour le couper)' : 'Carillon de fin coupé (cliquer pour l\'activer)';
-    bSon.setAttribute('aria-label', bSon.title);
-  }
-  bSon.addEventListener('click', function () {
-    son = !son; noter('starter-son', son ? 'oui' : 'non'); majSon();
-    if (son) { reveillerAudio(); carillon(); }      // petit aperçu
-  });
-  majSon();
-  bMini.insertAdjacentElement('afterend', bSon);
-
   var ligne2 = $('next').parentElement;
   var bSeule = bouton('stSeule', 'Question par question', 'Afficher une seule question, en très grand');
   bSeule.addEventListener('click', function () {
