@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v260';
+const CACHE_NAME = 'mathenlarge-v261';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -170,6 +170,11 @@ function secours(request) {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+
+  // Terres d'Aube (dossier terres-d-aube/) : le jeu se sert seul, sans passer par ce cache.
+  // Ses 700 images seraient redemandées une à une à chaque partie, ses musiques sont lues par
+  // morceaux, et ses scripts portent déjà un numéro de version.
+  if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
 
   // Polices Google Fonts : gardées pour que le texte garde sa police hors ligne.
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {

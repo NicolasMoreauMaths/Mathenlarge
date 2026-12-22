@@ -751,6 +751,54 @@
         @media (max-width: 480px) { .geo-v-liste { gap: 6px; } .geo-v-at { padding: 7px 8px; gap: 6px; font-size: 0.74rem; } .geo-v-at svg { width: 24px; height: 24px; } }
         @media (prefers-reduced-motion: reduce) { .geo-vedette { transition: none; } }
 
+        /* ===== Terres d'Aube : bandeau du niveau 6ème (jeu d'aventure, dossier terres-d-aube/) =====
+           La scène et le logo sont des images du jeu lui-même (pixels doublés : 800 × 100 affichés en 1600 × 200). */
+        .ta-bandeau {
+            position: relative; isolation: isolate; overflow: hidden;
+            display: flex; align-items: center; margin-top: 18px; min-height: 200px; padding: 18px 24px; border-radius: 20px;
+            text-decoration: none; color: #eef0ff; background: #141238;
+            border: 1.5px solid rgba(232,184,96,0.4);
+            box-shadow: 0 10px 30px rgba(20,18,56,0.28);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .ta-b-scene {
+            position: absolute; inset: 0; z-index: -2;
+            background: url(terres-d-aube-bandeau.png) right bottom / 1600px 200px no-repeat;
+            image-rendering: pixelated;
+        }
+        /* la nuit à gauche (sous le texte), l'aube à droite */
+        .ta-bandeau::before {
+            content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+            background: linear-gradient(90deg, rgba(20,18,56,0.95) 0, rgba(20,18,56,0.9) 330px, rgba(20,18,56,0) 470px);
+        }
+        .ta-bandeau:hover, .ta-bandeau:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 38px rgba(20,18,56,0.4); }
+        .ta-bandeau:focus-visible { outline: 3px solid #ffd060; outline-offset: 3px; }
+        .ta-b-texte { display: flex; flex-direction: column; align-items: flex-start; width: 372px; max-width: 100%; }
+        .ta-b-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #ffd060; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ta-b-new { background: #ff9a52; color: #2a1608; padding: 2px 9px; border-radius: 10px; letter-spacing: 0.6px; }
+        .ta-b-logo { display: block; width: 352px; max-width: 100%; height: auto; margin: 12px 0 10px; image-rendering: pixelated; }
+        .ta-b-desc { font-size: 0.92rem; font-weight: 600; line-height: 1.5; color: rgba(238,240,255,0.88); }
+        .ta-b-cta { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; font-weight: 800; font-size: 0.92rem; padding: 9px 20px; border-radius: 8px; background: #ff9a52; color: #2a1608; box-shadow: 0 4px 0 #a8501e; transition: gap 0.2s ease; }
+        .ta-bandeau:hover .ta-b-cta { gap: 11px; }
+        .filtre-actif .ta-zone { display: none; }
+        /* Bandeau étroit (téléphone, ou colonne étroite à côté du menu) : la scène au-dessus, le texte dessous.
+           La requête de conteneur suit la largeur réelle du bandeau ; la requête d'écran sert aux vieux navigateurs. */
+        .ta-zone { container-type: inline-size; margin-top: 18px; }
+        .ta-zone .ta-bandeau { margin-top: 0; }
+        @container (max-width: 780px) {
+            .ta-bandeau { flex-direction: column; align-items: stretch; padding: 0; min-height: 0; }
+            .ta-b-scene { position: relative; inset: auto; z-index: 0; height: 150px; }
+            .ta-bandeau::before { display: none; }
+            .ta-b-texte { width: auto; padding: 14px 16px 18px; }
+        }
+        @media (max-width: 700px) {
+            .ta-bandeau { flex-direction: column; align-items: stretch; padding: 0; min-height: 0; }
+            .ta-b-scene { position: relative; inset: auto; z-index: 0; height: 150px; }
+            .ta-bandeau::before { display: none; }
+            .ta-b-texte { width: auto; padding: 14px 16px 18px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .ta-bandeau, .ta-b-cta { transition: none; } }
+
         /* ===== Cartes-scènes des Ateliers (même principe que la Pause Maths) ===== */
         .jeu-scene { isolation: isolate; color: #eef0ff; }
         .jeu-scene > .jeu-card-icon, .jeu-scene > .jeu-card-body, .jeu-scene > .jeu-card-cta { position: relative; z-index: 1; }
@@ -4211,6 +4259,25 @@
                 const apres = deplier.getBoundingClientRect().top;
                 if (section.classList.contains('niv-replie') && apres !== avant) window.scrollBy(0, apres - avant);
             });
+        }
+
+        // Niveau 6ème : le jeu d'aventure Terres d'Aube (dossier terres-d-aube/), sous les chapitres
+        if (niv === '6eme') {
+            const jeu = document.createElement('a');
+            jeu.className = 'ta-bandeau';
+            jeu.href = 'terres-d-aube/';
+            jeu.setAttribute('aria-label', "Terres d'Aube, le jeu d'aventure des maths de 6e : choisis ton Familier et ramène l'aube");
+            jeu.innerHTML = '<span class="ta-b-scene" aria-hidden="true"></span>'
+                + '<span class="ta-b-texte">'
+                + '<span class="ta-b-kicker">Le jeu d\'aventure de la 6e <span class="ta-b-new">Nouveau</span></span>'
+                + '<img class="ta-b-logo" src="terres-d-aube-logo.png" alt="" width="352" height="28" loading="lazy" decoding="async">'
+                + '<span class="ta-b-desc">Le soleil ne se lève plus. Choisis ton Familier et ramène l\'aube : ici, les maths de 6e sont tes armes.</span>'
+                + '<span class="ta-b-cta">Jouer <span aria-hidden="true">→</span></span>'
+                + '</span>';
+            const zone = document.createElement('div');
+            zone.className = 'ta-zone';
+            zone.appendChild(jeu);
+            section.appendChild(zone);
         }
 
         mainEl.appendChild(section);
