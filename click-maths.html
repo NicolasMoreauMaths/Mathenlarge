@@ -471,6 +471,8 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
 /* pendant une question, les messages passent en haut de l'écran : ils ne recouvrent plus les boutons */
 .modale #toast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px)}
 .modale #toast.on{transform:translate(-50%,0)}
+/* un message se ferme d'un toucher, sans attendre */
+#toast.on{pointer-events:auto;cursor:pointer}
 </style>
 </head>
 <body>
@@ -697,7 +699,8 @@ function gold(){const ok=B.map((_,i)=>i).filter(act);if(!ok.length)return;C={i:o
 let nextG=Date.now()+30000;
 setInterval(()=>{if(!$('gold')&&!C&&Date.now()>nextG){const g=document.createElement('button');g.id='gold';g.textContent='⭐ Stylo doré !';g.style.left=R(5,60)+'%';g.style.top=R(15,75)+'%';g.onclick=()=>{g.remove();gold()};document.body.appendChild(g);setTimeout(()=>g.remove(),12000);nextG=Date.now()+R(45,90)*1000*(1-.2*skl(1))}},1000);
 buildShop();render();
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000)}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),5000)}
+$('toast').onclick=()=>$('toast').classList.remove('on');
 // Touches proposées sous le champ : celles que le pavé numérique d'un téléphone n'a pas, selon la réponse attendue
 const KEYS={num:'-/',frac:'-/',lit:'x+-',fac:'x+-()',facto:'×^',sci:'×^',pow:'^'},KLAB={'-':['−','moins'],'/':['/','barre de fraction'],x:['x','x'],'+':['+','plus'],'(':['(','parenthèse ouvrante'],')':[')','parenthèse fermante'],'×':['×','fois'],'^':['^','puissance']};
 function touches(g){$('keys').innerHTML=[...KEYS[g]].map(k=>`<button class="btn" type="button" data-k="${k}" aria-label="${KLAB[k][1]}">${KLAB[k][0]}</button>`).join('')+'<button class="btn" type="button" data-bk aria-label="effacer">⌫</button>'}
