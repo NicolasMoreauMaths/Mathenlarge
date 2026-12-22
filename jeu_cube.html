@@ -284,6 +284,23 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;font-weight:600;letter-spacing:-.0
 .jouer.creux{background:none;color:var(--texte);border:1.5px solid var(--trait)}
 .rayon{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:14px 0 2px}
 .clavier{display:none}
+kbd{display:inline-block;min-width:1.55em;padding:1px 6px;border-radius:6px;border:1px solid var(--trait);border-bottom-width:2px;background:rgba(255,255,255,.08);font:700 .86em 'DM Sans',system-ui,sans-serif;text-align:center;color:var(--texte);white-space:nowrap}
+.lien-touches{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-size:inherit;font-weight:600}
+.reglage.touches{display:block}
+.touches .tgroupe{margin-top:6px}
+.touches .tnote{font-size:.82rem;color:var(--doux);margin:4px 0 8px}
+.touches .tmsg{color:var(--texte);background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px}
+.tgrille{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media (max-width:520px){ .tgrille{grid-template-columns:1fr} }
+.tl{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(0,0,0,.22);border-radius:11px;padding:6px 6px 6px 12px;font-size:.9rem;min-width:0}
+.tl span{min-width:0}
+.touche-regl{flex:0 0 auto;min-width:54px;min-height:38px;padding:6px 12px;border-radius:9px;border:1.5px solid var(--trait);border-bottom-width:3px;background:rgba(255,255,255,.08);font:700 .95rem 'DM Sans',system-ui,sans-serif;color:var(--texte)}
+.touche-regl:hover{border-color:var(--accent)}
+.touche-regl.perso{border-color:var(--d);color:var(--d)}
+.touche-regl.attend{border-color:var(--accent);background:var(--accent);color:#1a1430;animation:attendTouche 1s ease-in-out infinite}
+@keyframes attendTouche{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){ .touche-regl.attend{animation:none} }
+#touchesOrigine{margin-top:10px}
 @media (hover:hover) and (pointer:fine){ .clavier{display:block} }
 .option{display:flex;align-items:center;gap:8px;font-size:.86rem;color:var(--doux);margin-top:10px;cursor:pointer;user-select:none}
 .option input{width:18px;height:18px;accent-color:var(--accent)}
@@ -505,7 +522,7 @@ details.etape .contenu b{color:var(--texte)}
             <li><span>Ou bien <b>touche une case</b>, puis <b>une flèche</b> sous le cube.</span></li>
           </ol>
           <p style="margin-top:9px">Pour regarder le cube sous un autre angle, glisse ton doigt <b>à côté du cube</b>. Sans case choisie, les flèches tournent le cube entier.</p>
-          <p class="clavier" style="margin-top:9px"><b>Au clavier</b> : tape la lettre d'une face (<b>D</b>roite, <b>G</b>auche, <b>H</b>aut, <b>B</b>as, <b>A</b>vant, <b>F</b>ond), puis une flèche pour la faire tourner. Ou survole une case avec la souris, sans cliquer, et utilise les flèches. <b>Retour arrière</b> annule.</p>
+          <p class="clavier" id="aideClavLibre" style="margin-top:9px"></p>
         </div>
         <div class="chiffres">
           <div class="chiffre"><span>Coups</span><b id="nbCoups">0</b></div>
@@ -548,7 +565,7 @@ details.etape .contenu b{color:var(--texte)}
           <div class="contenu">
             <p>Un geste, c'est <b>une lettre</b> (la face qui tourne) et <b>une flèche</b> (le sens dans lequel partent les cases qui sont face à toi).</p>
             <div class="lexique" id="lexiqueListe"></div>
-            <p class="clavier"><b>Au clavier</b>, un geste se tape comme il se lit : <b>la lettre, puis la flèche</b> (pour la face avant, → tourne comme une montre). Sans lettre, les flèches tournent le cube entier. La barre d'espace laisse le coach jouer le geste, Retour arrière annule.</p>
+            <p class="clavier" id="aideClavGuide"></p>
             <p>Pendant toute la méthode, le <b>centre jaune reste en haut</b>. Les centres ne changent jamais de place entre eux : chacun donne la couleur de sa face.</p>
           </div>
         </details>
@@ -564,7 +581,7 @@ details.etape .contenu b{color:var(--texte)}
           <p style="margin-top:6px;font-size:.86rem">Tu peux aussi taper dans la colonne de la flèche.</p>
           <div class="niveaux" id="niveaux" style="margin-top:11px"></div>
           <div class="rangee" style="margin-top:12px"><button class="bt plein large" id="btJouer">Lancer le morceau</button></div>
-          <p class="clavier" style="margin-top:9px;font-size:.84rem">Au clavier : les flèches, ou les touches D F J K.</p>
+          <p class="clavier" id="aideClavRythme" style="margin-top:9px;font-size:.84rem"></p>
         </div>
         <div class="piste-cadre" id="pisteCadre" hidden>
           <canvas id="piste" aria-label="La piste des flèches"></canvas>
@@ -1348,9 +1365,58 @@ function majRecord(){ var r=memo.recordLibre, b=$('recordLibre'); if(!r){ b.hidd
   b.innerHTML='<p>'+typo('Ton meilleur temps : <b>'+tempsTxt(r.temps)+'</b> en <b>'+r.coups+'</b> coups. Il reste sur cet appareil, rien que pour toi.')+'</p>'; }
 
 /* ── la croix de flèches ── */
-var FACES={d:['R',"R'"],g:['L',"L'"],h:['U',"U'"],b:['D',"D'"],a:['F',"F'"],f:['B',"B'"]}, NOMFACE={d:'droite',g:'gauche',h:'haut',b:'bas',a:'avant',f:'fond'}, TOUCHEFL={g:'←',d:'→',h:'↑',b:'↓'};
+var FACES={d:['R',"R'"],g:['L',"L'"],h:['U',"U'"],b:['D',"D'"],a:['F',"F'"],f:['B',"B'"]}, NOMFACE={d:'droite',g:'gauche',h:'haut',b:'bas',a:'avant',f:'fond'};
+/* les raccourcis clavier : une touche par action, que l'on peut changer dans les réglages.
+   Portée : 'tous' (les directions servent partout), 'cube' (modes libre et guidé), 'rythme'. */
+var ACTIONS=[
+ ['versG','tous','Vers la gauche','ArrowLeft'],['versB','tous','Vers le bas','ArrowDown'],['versH','tous','Vers le haut','ArrowUp'],['versD','tous','Vers la droite','ArrowRight'],
+ ['faceD','cube','Face de droite','d'],['faceG','cube','Face de gauche','g'],['faceH','cube','Face du haut','h'],['faceB','cube','Face du bas','b'],['faceA','cube','Face avant','a'],['faceF','cube','Face du fond','f'],
+ ['annule','cube','Annuler le dernier geste','Backspace'],['coach','cube','Laisser le coach jouer le geste',' '],
+ ['ryG','rythme','Flèche gauche','d'],['ryB','rythme','Flèche bas','f'],['ryH','rythme','Flèche haut','j'],['ryD','rythme','Flèche droite','k']];
+var NOMTOUCHE={ArrowLeft:'←',ArrowDown:'↓',ArrowUp:'↑',ArrowRight:'→',' ':'Espace',Backspace:'Retour arrière',Delete:'Suppr',Insert:'Inser',PageUp:'Page ↑',PageDown:'Page ↓',Home:'Début',End:'Fin'};
+var INTERDITES={Escape:1,Tab:1,Enter:1,Shift:1,Control:1,Alt:1,AltGraph:1,Meta:1,CapsLock:1,NumLock:1,ScrollLock:1,ContextMenu:1,Dead:1,Unidentified:1,Process:1};
+function cleDe(e){ var k=e.key||''; return k.length===1?k.toLowerCase():k; }
+function nomTouche(k){ return NOMTOUCHE[k]||(k.length===1?k.toUpperCase():k).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function kbd(a){ return '<kbd>'+nomTouche(Touches.t[a])+'</kbd>'; }
+var Touches={ t:{}, attend:null, msg:'', vu:false,
+  portee:function(a){ return ACTIONS.filter(function(A){ return A[0]===a; })[0][1]; },
+  gene:function(a,b){ var pa=this.portee(a), pb=this.portee(b); return a!==b&&(pa==='tous'||pb==='tous'||pa===pb); },
+  origine:function(){ var t={}; ACTIONS.forEach(function(A){ t[A[0]]=A[3]; }); return t; },
+  charge:function(){ var me=this, t=this.origine(), m=memo.touches||{}, ok=true; ACTIONS.forEach(function(A){ if(typeof m[A[0]]==='string'&&m[A[0]]&&!INTERDITES[m[A[0]]]) t[A[0]]=m[A[0]]; });
+    ACTIONS.forEach(function(A){ ACTIONS.forEach(function(B){ if(me.gene(A[0],B[0])&&t[A[0]]===t[B[0]]) ok=false; }); }); this.t=ok?t:this.origine(); },
+  change:function(){ var me=this; return ACTIONS.some(function(A){ return me.t[A[0]]!==A[3]; }); },
+  /* l'action que déclenche une touche, dans les modes libre et guidé ('cube') ou en mode rythme */
+  action:function(k,ou){ for(var i=0;i<ACTIONS.length;i++){ var A=ACTIONS[i]; if((A[1]==='tous'||A[1]===ou)&&this.t[A[0]]===k) return A[0]; } return null; },
+  /* une nouvelle touche pour une action ; si elle servait déjà ailleurs, les deux touches s'échangent */
+  pose:function(a,k){ var me=this, avant=this.t[a], pris=[]; if(k===avant) return pris;
+    ACTIONS.forEach(function(A){ if(me.gene(a,A[0])&&me.t[A[0]]===k){ me.t[A[0]]=avant; pris.push(A[2]); } }); this.t[a]=k; this.garde(); return pris; },
+  garde:function(){ if(this.change()) memo.touches=this.t; else delete memo.touches; sauver(); majAideClavier(); majPad(); },
+  prend:function(e){ var k=cleDe(e), a=this.attend; if(INTERDITES[k]&&k!=='Escape'&&k!=='Tab'&&k!=='Enter') return;
+    if(e.ctrlKey||e.altKey||e.metaKey||INTERDITES[k]||/^F\d+$/.test(k)){ this.msg='Cette touche est réservée : choisis-en une autre, ou appuie sur Échap pour garder la tienne.'; this.peint(); return; }
+    var pris=this.pose(a,k), nom=ACTIONS.filter(function(A){ return A[0]===a; })[0][2]; this.attend=null;
+    this.msg='« '+nom+' » : touche <b>'+nomTouche(k)+'</b>.'+(pris.length?' Elle servait déjà pour « '+pris.join(' » et « ')+' » : les touches ont été échangées.':''); Son.tic(); this.peint(); },
+  peint:function(){ var me=this; Array.prototype.forEach.call(document.querySelectorAll('[data-touche]'),function(b){ var a=b.dataset.touche, att=me.attend===a;
+      b.innerHTML=att?'Appuie…':nomTouche(me.t[a]); b.classList.toggle('attend',att); b.classList.toggle('perso',!att&&me.t[a]!==ACTIONS.filter(function(A){ return A[0]===a; })[0][3]); });
+    var m=$('touchesMsg'); if(m){ m.innerHTML=typo(this.attend&&!this.msg?'Appuie sur la nouvelle touche. Échap pour ne rien changer.':this.msg); m.hidden=!(this.attend||this.msg); }
+    var r=$('touchesOrigine'); if(r) r.hidden=!this.change();
+    var x=$('touchesEx'); if(x) x.innerHTML=typo('Par exemple '+kbd('faceD')+' puis '+kbd('versH')+' : la face de droite monte.'); },
+  rang:function(a){ var A=ACTIONS.filter(function(x){ return x[0]===a; })[0]; return '<div class="tl"><span>'+A[2]+'</span><button class="touche-regl" data-touche="'+a+'" aria-label="'+A[2]+' : changer la touche"></button></div>'; },
+  reglages:function(){ var me=this, G=function(titre,txt,L){ return '<div class="tgroupe"><p class="rayon">'+titre+'</p>'+(txt?'<p class="tnote">'+txt+'</p>':'')+'<div class="tgrille">'+L.map(function(a){ return me.rang(a); }).join('')+'</div></div>'; };
+    return '<div class="reglage touches"><div class="rt"><b>Raccourcis clavier</b><span>Pour jouer sans la souris. Clique sur une touche pour la changer, puis appuie sur celle que tu veux.</span></div>'
+     +G('Les directions','Seules, elles tournent le cube entier. Après la touche d\'une face, ou avec la souris posée sur une case, elles tournent la rangée. En mode rythme, elles frappent les flèches.',['versG','versB','versH','versD'])
+     +G('Choisir une face','Tape la touche de la face, puis une direction. <span id="touchesEx"></span>',['faceD','faceG','faceH','faceB','faceA','faceF'])
+     +G('Pendant la partie','',['annule','coach'])
+     +G('Mode rythme : un deuxième jeu de touches','Pour jouer à deux mains, en plus des directions.',['ryG','ryB','ryH','ryD'])
+     +'<p class="tnote"><b>Toujours disponibles</b> : <kbd>Ctrl</kbd> + <kbd>Z</kbd> annule un geste ; <kbd>Échap</kbd> lâche la face choisie, met le rythme en pause ou ferme une fenêtre.</p>'
+     +'<p class="tnote tmsg" id="touchesMsg" role="status" hidden></p>'
+     +'<button class="bt" id="touchesOrigine" hidden>Remettre les touches d\'origine</button></div>'; } };
+/* les rappels « au clavier » des panneaux, toujours à jour avec les touches choisies */
+function majAideClavier(){ var T=Touches.t, dirs=kbd('versG')+' '+kbd('versB')+' '+kbd('versH')+' '+kbd('versD'), lien=' <button class="lien-touches" data-ouvre-touches>Changer les touches</button>';
+  $('aideClavLibre').innerHTML=typo('<b>Au clavier</b> : tape la touche d\'une face ('+['D','G','H','B','A','F'].map(function(f){ return kbd('face'+f)+' '+NOMFACE[f.toLowerCase()]; }).join(', ')+'), puis '+dirs+' pour la faire tourner. Ou pose la souris sur une case, sans cliquer, et utilise les mêmes touches. '+kbd('annule')+' annule.'+lien);
+  $('aideClavGuide').innerHTML=typo('<b>Au clavier</b>, un geste se tape comme il se lit : <b>la touche de la face, puis la direction</b> (pour la face avant, '+kbd('versD')+' tourne comme une montre). Sans face choisie, '+dirs+' tournent le cube entier. '+kbd('coach')+' laisse le coach jouer le geste, '+kbd('annule')+' annule.'+lien);
+  $('aideClavRythme').innerHTML=typo('Au clavier : '+dirs+', ou '+kbd('ryG')+' '+kbd('ryB')+' '+kbd('ryH')+' '+kbd('ryD')+'.'); }
 function majPad(){ var c=vue.couche, t;
-  if(c) t='Face <b>'+c.k.toUpperCase()+'</b> ('+NOMFACE[c.k]+') choisie : les flèches '+FACES[c.k].map(function(n){ return TOUCHEFL[GESTES[n][2]]; }).join(' et ')+' la font tourner. Échap pour la lâcher.';
+  if(c) t='Face <b>'+c.k.toUpperCase()+'</b> ('+NOMFACE[c.k]+') choisie : '+FACES[c.k].map(function(n){ return '<b>'+nomTouche(Touches.t['vers'+GESTES[n][2].toUpperCase()])+'</b>'; }).join(' et ')+' la font tourner. Échap pour la lâcher.';
   else t=vue.sel?'<b>Case choisie</b> : les flèches déplacent sa rangée.':'Glisse sur une case pour tourner sa rangée. Les flèches tournent <b>tout le cube</b>.';
   $('legende').innerHTML=typo(t); }
 /* au clavier : la lettre d'une face la choisit (comme sur les étiquettes des gestes), une flèche la fait tourner */
@@ -1372,16 +1438,18 @@ vue.surTouche=function(e){ if(mode==='rythme'||bloque) return; Son.init(); Guide
   majPad(); };
 Array.prototype.forEach.call(document.querySelectorAll('.touche'),function(b){ b.addEventListener('click',function(){ fleche(b.dataset.d); }); });
 document.addEventListener('keydown',function(e){ if(!enJeu||e.repeat||e.altKey||e.metaKey||Feuille.id) return;
-  var bal=e.target&&e.target.tagName, t=e.key.length===1?e.key.toLowerCase():e.key; if(bal==='INPUT'||bal==='TEXTAREA'||bal==='SELECT') return;
-  if(mode==='rythme'){ var kr={ArrowLeft:'g',ArrowDown:'b',ArrowUp:'h',ArrowRight:'d',d:'g',f:'b',j:'h',k:'d'}[t];
-    if(e.ctrlKey) return; if(kr){ e.preventDefault(); fleche(kr); } else if(e.key==='Escape') Rythme.pause(); return; }
-  if(e.ctrlKey){ if(t==='z'){ e.preventDefault(); annuler(); } return; }
-  var k={ArrowLeft:'g',ArrowDown:'b',ArrowUp:'h',ArrowRight:'d'}[e.key];
-  if(k){ e.preventDefault(); auClavier=true; fleche(k); auClavier=false; }
-  else if(FACES[t]){ choisirFace(t); }
-  else if(e.key==='Backspace'){ e.preventDefault(); annuler(); }
-  else if(e.key===' '&&mode==='guide'&&!$('coachBoutons').hidden){ e.preventDefault(); if(bal==='BUTTON'||bal==='SUMMARY') e.target.blur(); $('coachBoutons').children[0].click(); }
-  else if(e.key==='Escape'){ vue.sel=null; vue.couche=null; majPad(); } });
+  var bal=e.target&&e.target.tagName, t=cleDe(e), A, s; if(bal==='INPUT'||bal==='TEXTAREA'||bal==='SELECT') return;
+  if(e.ctrlKey){ if(t==='z'&&mode!=='rythme'){ e.preventDefault(); annuler(); } return; }
+  if(mode==='rythme'){ A=Touches.action(t,'rythme');
+    if(A){ e.preventDefault(); fleche(A.slice(-1).toLowerCase()); } else if(e.key==='Escape') Rythme.pause(); return; }
+  A=Touches.action(t,'cube'); s=A?A.slice(-1).toLowerCase():'';
+  if(!A){ if(e.key==='Escape'){ vue.sel=null; vue.couche=null; majPad(); } return; }
+  if(A==='coach'&&(mode!=='guide'||$('coachBoutons').hidden)) return;
+  e.preventDefault(); if(t===' '&&(bal==='BUTTON'||bal==='SUMMARY')) e.target.blur();
+  if(A.slice(0,4)==='vers'){ auClavier=true; fleche(s); auClavier=false; }
+  else if(A.slice(0,4)==='face') choisirFace(s);
+  else if(A==='annule') annuler();
+  else $('coachBoutons').children[0].click(); });
 vue.suitSouris=function(){ return mode!=='rythme'&&!bloque; };
 
 /* ══════════════════════════════════════════════════════════════
@@ -2087,8 +2155,8 @@ var Feuille={ id:null, retour:null,
     if(avecDemo){ demo.vider(); demo.etat=id==='peaux'?jouer(cubeNeuf(),'M2 E2 S2'):cubeNeuf(); demo.lacet=LACET0; demo.tangage=TANG0; demo.manege=id==='peaux'?.008:0; Coups.suite=null;
       $('demoTxt').innerHTML=typo(id==='peaux'?'':'Touche un geste ou un bouton « ▶ Voir » : le cube te le montre. Tu peux le faire pivoter avec ton doigt.'); }
     this.rendu(); $('feuille').hidden=false; $('feuilleCorps').scrollTop=0; $('feuilleFerme').focus(); },
-  ferme:function(){ if(!this.id) return; $('feuille').hidden=true; demo.vider(); this.id=null; majTuiles(); var r=this.retour; this.retour=null; if(r&&r.focus&&document.body.contains(r)) r.focus(); },
-  rendu:function(){ $('feuilleCorps').innerHTML=typo(this['f_'+this.id]()); },
+  ferme:function(){ if(!this.id) return; Touches.attend=null; $('feuille').hidden=true; demo.vider(); this.id=null; majTuiles(); var r=this.retour; this.retour=null; if(r&&r.focus&&document.body.contains(r)) r.focus(); },
+  rendu:function(){ $('feuilleCorps').innerHTML=typo(this['f_'+this.id]()); if(this.id==='reglages') Touches.peint(); },
   f_defi:function(){ var D=Defi.duJour(), E=Defi.etat(), s=Defi.serie(), h='<p class="ordre" style="font-size:.8rem">'+D.date+'</p>';
     if(D.type==='casse') h+='<h3>Casse-tête : mélangé en '+D.n+' gestes</h3><p>Le cube a été mélangé en <b>'+D.n+' gestes</b> seulement. À toi de le remettre en ordre en '+D.n+' gestes ou moins. Tu as droit à des indices, mais le réussir sans, c\'est encore mieux.</p>';
     else h+='<h3>Le morceau du jour</h3><p>Un morceau de <b>32 flèches</b>, le même pour tout le monde aujourd\'hui. Objectif : <b>70 % de précision</b> ou plus.</p>';
@@ -2142,6 +2210,7 @@ var Feuille={ id:null, retour:null,
     if(navigator.vibrate) h+=reglage('Vibrations','Une petite vibration sur les flèches du mode rythme.',choix('vib',[['oui','Oui'],['non','Non']],REGL.vib?'oui':'non'));
     h+=reglage('Game over en mode rythme','Avec le game over, une barre de vie se vide à chaque flèche manquée. Sans, le morceau va toujours jusqu\'au bout.',choix('echec',[['oui','Avec'],['non','Sans']],REGL.echec));
     h+=reglage('Décalage du rythme','Avec un casque sans fil, le son arrive en retard. Si tes flèches sont jugées trop tard alors que tu tapes en mesure, augmente ce nombre.','<div style="display:flex;align-items:center;gap:10px"><input type="range" id="rDecal" min="-150" max="250" step="10" value="'+REGL.decalage+'" aria-label="Décalage du rythme, en millisecondes"><span class="ordre" id="rDecalTxt">'+REGL.decalage+' ms</span></div>');
+    Touches.attend=null; Touches.msg=''; if(Touches.vu||(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)) h+=Touches.reglages();
     h+='<div class="reglage"><div class="rt"><b>Mes données</b><span>Records, succès, apparences et réglages sont rangés sur cet appareil seulement. Rien n\'est envoyé, à personne.</span></div><button class="bt" id="rEfface">Tout effacer</button></div>'; return h; },
   f_bilan:function(){ var A=memo.analyse; if(!A) return '<p>Résous un cube mélangé : ton analyse apparaîtra ici.</p>';
     var C=conseils(A), h='', k, max=0, part=A.c?Math.round(100*A.mains/A.c):0;
@@ -2183,8 +2252,13 @@ $('feuilleCorps').addEventListener('click',function(e){ var b=e.target.closest('
     if(r==='son'){ Son.couper(v==='non'); memo.muet=Son.muet; majSon(); } else if(r==='fx'){ Fx.calme=v==='calme'; memo.calme=Fx.calme; majFx(); }
     else if(r==='vitesse') REGL.vitesse=v; else if(r==='echec') REGL.echec=v; else if(r==='glisse') REGL.glisse=v; else if(r==='reperes') REGL.reperes=v==='oui'; else if(r==='vib'){ REGL.vib=v==='oui'; vibre(20); }
     sauver(); Son.tic(); Feuille.rendu(); }
+  else if(d.touche){ Touches.attend=Touches.attend===d.touche?null:d.touche; Touches.msg=''; b.blur(); Touches.peint(); }
+  else if(b.id==='touchesOrigine'){ Touches.t=Touches.origine(); Touches.attend=null; Touches.msg='Les touches d\'origine sont revenues.'; Touches.garde(); Son.tic(); Touches.peint(); }
   else if(b.id==='rEfface'){ if(b.dataset.sur){ try{ localStorage.removeItem(CLE); }catch(_){} memo={}; location.reload(); } else { b.dataset.sur='1'; b.textContent='Oui, tout effacer'; b.classList.add('plein'); } } });
-document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&Feuille.id){ e.stopPropagation(); Feuille.ferme(); } },true);
+document.addEventListener('keydown',function(e){ Touches.vu=true;
+  if(Touches.attend){ if(Feuille.id==='reglages'){ e.preventDefault(); e.stopPropagation(); if(e.key==='Escape'){ Touches.attend=null; Touches.peint(); } else Touches.prend(e); return; } Touches.attend=null; }
+  if(e.key==='Escape'&&Feuille.id){ e.stopPropagation(); Feuille.ferme(); } },true);
+document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('[data-ouvre-touches]')){ Feuille.ouvre('reglages'); var z=document.querySelector('.reglage.touches'); if(z) z.scrollIntoView({block:'start'}); } });
 function majTuiles(){ var E=Defi.etat(), s=Defi.serie(), t=document.querySelector('.tuile[data-f="defi"]');
   $('tuDefi').textContent=E.fait?'Réussi'+(s>1?' · '+s+' jours':''):'À relever'; t.classList.toggle('a-faire',!E.fait);
   $('tuClass').textContent=pluriel(ST.resolus,'cube')+' résolu'+(ST.resolus>1?'s':''); $('tuSucces').textContent=SUCCES.filter(function(S){ return memo.succes[S.id]; }).length+' sur '+SUCCES.length; $('tuPeau').textContent=PEAU.nom; $('tuEntr').textContent=ST.entrN?pluriel(ST.entrN,'étape')+' réussie'+(ST.entrN>1?'s':''):'Étapes et réflexes';
@@ -2245,11 +2319,11 @@ $('btTuto').addEventListener('click',function(){ Tuto.lance(); });
 Son.muet=!!memo.muet; majSon();
 Fx.init(); Fx.calme=memo.calme!=null?!!memo.calme:!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); majFx();
 if(memo.cube&&memo.cube.length===54){ try{ vue.etat=memo.cube.map(function(q){ return {p:q.slice(0,3),n:q.slice(3,6),c:q[6]}; }); coups=memo.coups||0; chrono.cumul=memo.temps||0; melangeFait=!!memo.melange&&!estResolu(vue.etat); Panache.pts=Panache.vu=Panache.cible=memo.pts||0; $('grosScore').textContent=milliers(Panache.pts); }catch(e){ vue.etat=cubeNeuf(); } }
-Guide.cherche=!!memo.cherche; $('optCherche').checked=Guide.cherche; Guide.construit(); Rythme.menu(); majPad(); majChiffres(); majRecord(); majTuiles(); Succes.verifie();
+Touches.charge(); majAideClavier(); Guide.cherche=!!memo.cherche; $('optCherche').checked=Guide.cherche; Guide.construit(); Rythme.menu(); majPad(); majChiffres(); majRecord(); majTuiles(); Succes.verifie();
 setInterval(function(){ if(enJeu&&mode!=='rythme'&&chrono.marche) $('temps').textContent=tempsTxt(tempsEcoule()); },500);
 (function boucle(t){ requestAnimationFrame(boucle); Fx.pas(t); if(!accueil.hidden) vitrine.pas(t); if(Feuille.id&&!$('demoCadre').hidden) demo.pas(t); if(Hors.type==='tuto') Tuto.pas();
   if(enJeu){ vue.pouls=mode==='rythme'&&Rythme.etat==='joue'?(Fx.calme?0:Fx.bat):0; vue.pas(t); Rythme.pas(t); Panache.pas(); } })(performance.now());
-window.__cube={hist:function(){ return hist; },Panache:Panache,Formule:Formule,vue:vue,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
+window.__cube={Touches:Touches,hist:function(){ return hist; },Panache:Panache,Formule:Formule,vue:vue,Guide:Guide,Rythme:Rythme,Fx:Fx,Hors:Hors,Defi:Defi,Entr:Entr,Reflexe:Reflexe,Tuto:Tuto,Feuille:Feuille,Succes:Succes,demo:demo,memo:function(){ return memo; },coup:coup,peau:function(id){ PEAU=PEAUX.filter(function(P){ return P.id===id; })[0]||PEAU; },resolu:function(){ return estResolu(vue.etat); }};
 </script>
 </body>
 </html>
