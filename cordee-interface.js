@@ -37,13 +37,14 @@
   if (!profil.succes) profil.succes = {};          // « paquet|niveau » → sommet final atteint
   if (!profil.jour) profil.jour = {};              // code du défi du jour → meilleur résultat
   if (!profil.choix) profil.choix = { difficulte: 'ascension', depart: 'classique' };
+  delete profil.tout;   // ancien réglage « tous les paquets débloqués », retiré
   function sauverProfil() { ecrire(CLE_PROFIL, profil); }
   /* Ce que le moteur a besoin de savoir pour débloquer les paquets de départ */
   function resumeProfil() {
     return {
       etapes: profil.record.etape || 0, victoires: profil.record.victoires || 0,
       rivaux: Object.keys(profil.rivaux).length, compagnons: profil.recrutes.length,
-      combos: profil.combos, tout: !!profil.tout
+      combos: profil.combos
     };
   }
 
@@ -153,7 +154,6 @@
   var ICONE_SUCCES = { cordees: 'corde', ascension: 'sommet', savoir: 'question', collection: 'carnet', regularite: 'calendrier' };
   function etatSucces() {
     var cordees = 0, bonnes = 0, p0 = resumeProfil();
-    p0.tout = false;
     Object.keys(profil.combos).forEach(function (c) { cordees += profil.combos[c]; });
     var notes = M.THEMES_QUESTION.map(function (t) {
       var s = profil.notions[t.id];
@@ -549,7 +549,6 @@
   }
   function verifierDeblocages() {
     var p = resumeProfil(), neufs = [];
-    p.tout = false;
     M.ORDRE_PAQUETS.forEach(function (id) {
       if (M.PAQUETS[id].deblocage && profil.debloques.indexOf(id) < 0 && M.paquetDebloque(id, p)) { profil.debloques.push(id); neufs.push(id); }
     });
@@ -1466,8 +1465,7 @@
     var h = '<div class="sur-titre">Cordée</div><h2>Menu</h2>' +
       optionLigne('Son', 'son', profil.son) +
       optionLigne('Animations rapides', 'vitesse', profil.vite) +
-      optionLigne('Conseils du guide après chaque cordée', 'guide', profil.guide) +
-      optionLigne('Tous les paquets débloqués (pour la classe)', 'tout', profil.tout);
+      optionLigne('Conseils du guide après chaque cordée', 'guide', profil.guide);
     if (enJeu) {
       h += '<div class="encart sac">' + D.icone(run.difficulte) + ' <b>' + M.DIFFICULTES[run.difficulte].nom + '</b> · ' + M.PAQUETS[run.depart].nom + (run.classe ? ' · ' + M.NOMS_CLASSES[run.classe] : '') +
         '<br>' + (run.defi === 'jour' ? 'Défi du jour : la même partie pour tout le monde.' :
@@ -1487,7 +1485,10 @@
   var prepa = null;   // choix en cours dans la fenêtre « Nouvelle ascension »
 
   function ouvrirNouvelle(garde) {
-    if (!prepa) prepa = { difficulte: profil.choix.difficulte, depart: profil.choix.depart, code: '', classe: profil.classe };
+    if (!prepa) {
+      prepa = { difficulte: profil.choix.difficulte, depart: profil.choix.depart, code: '', classe: profil.classe };
+      if (!M.PAQUETS[prepa.depart] || !M.paquetDebloque(prepa.depart, resumeProfil())) prepa.depart = 'classique';
+    }
     if (prepa.classe === undefined) prepa.classe = profil.classe;
     if (!M.DIFFICULTES[prepa.difficulte]) prepa.difficulte = 'ascension';
     if (!M.PAQUETS[prepa.depart]) prepa.depart = 'classique';
@@ -1587,7 +1588,6 @@
     'entr-suite': function () { suiteEntr(); },
     'progres': function () { son('clic'); ouvrirCarnet('progres'); },
     'guide': function () { profil.guide = !profil.guide; sauverProfil(); ouvrirMenu(); },
-    'tout': function () { profil.tout = !profil.tout; sauverProfil(); ouvrirMenu(); },
     'repondre': function (b) {
       var res = M.repondreQuestion(run, +b.dataset.i);
       if (!res) return;
