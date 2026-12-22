@@ -390,12 +390,17 @@ function enregistrerListe() {
 
 /* ══════════ 2. IMPORT DES COPIES ══════════ */
 function propre(s, max) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max || 40); }
+/* « 3b », « 3ème B », « 3e-b » → « 3e B » ; « 3e », « 3ème » → « 3e ».
+   La lettre E prête à confusion avec le « e » de « 3e » : un E majuscule seul (« 4E », « 4 E ») est la classe E,
+   un e minuscule seul (« 4e ») est « quatrième » sans lettre ; « 4eE », « 4e E », « 4ème E » sont la classe E. */
 function classeNorm(s) {
   var t = propre(s, 12); if (!t) return '?';
-  var n = DM.norm(t).replace(/\s+/g, '');
-  if (/^\d(e|eme)?$/.test(n)) return n[0] + 'e';
-  var m = n.match(/^(\d)(?:eme|em|e)?([a-z0-9]{1,2})$/);
-  return m ? m[1] + 'e ' + m[2].toUpperCase() : t.toUpperCase();
+  var brut = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
+  var m = brut.match(/^(\d)\s*(.*)$/);
+  if (!m) return t.toUpperCase();
+  var reste = m[2] === 'E' ? 'E' : m[2].replace(/^(?:eme|e)\s*/i, '').replace(/\s+/g, '');
+  if (!reste) return m[1] + 'e';
+  return /^[A-Za-z0-9]{1,2}$/.test(reste) ? m[1] + 'e ' + reste.toUpperCase() : t.toUpperCase();
 }
 function cleEleve(n, p, c) { return DM.norm(n) + '|' + DM.norm(p) + '|' + DM.norm(c); }
 function versCopie(o) {
@@ -1419,6 +1424,6 @@ ouvrirBD().then(function (ok) {
   rendre();
 });
 window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
-window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
+window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
 }   /* fin de lancer() */
 })();
