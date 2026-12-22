@@ -39,7 +39,7 @@
     var SAISONS = [
         { id: 'poisson',   mot: 'Poisson d’avril !',                     quand: function (m, j) { return m === 4 && j === 1; } },
         { id: 'pi',        mot: '14 mars : c’est la journée de π (3,14…)', quand: function (m, j) { return m === 3 && j === 14; } },
-        { id: 'paques',    mot: 'Joyeuses Pâques !',                     quand: weekEndDePaques },
+        { id: 'paques',    mot: 'Chasse aux œufs !',                     quand: weekEndDePaques },
         { id: 'nouvel-an', mot: 'Bonne année !',                         quand: function (m, j) { return m === 1 && j <= 2; } },
         { id: 'galette',   mot: 'Galette des rois : qui aura la fève ?', quand: function (m, j) { return m === 1 && j >= 3 && j <= 9; } },
         { id: 'ete',       mot: 'Bonnes vacances !',                     quand: function (m, j) { return (m === 7 && j >= 5) || m === 8; } },
