@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE_EXACT = {
     "404.html",
     "plan.html",       # si tu crées une page "plan du site", inutile de l'indexer elle-même
+    "prof.html",       # adresse courte de l'espace de correction (mathenlarge.fr/prof) : réservée au professeur
     # "6eme_starter1.html",   # <- exemple : décommente pour exclure un fichier précis
 }
 

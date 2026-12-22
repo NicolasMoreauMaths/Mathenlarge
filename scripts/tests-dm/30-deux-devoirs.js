@@ -65,7 +65,7 @@ const bilal0 = p => p.locator('tr.sv-l td[data-dm]').first().isVisible();
   await ctx.route(/\/dm-liste\.js/, r => r.fulfill({ contentType: 'application/javascript', body: LISTE }));
   const p = await ctx.newPage(); s.ecoute(p);
   await p.goto(base + '/dm-prof.html'); await p.waitForSelector('[data-a="demo"]');
-  s.dit(await p.locator('#choixDM').isVisible() && await p.locator('#choixDM option').count() === 2, 'avec deux devoirs : un sélecteur remplace le titre');
+  s.dit(await p.locator('#choixDM').isVisible() && await p.locator('#choixDM option').count() === require('./outils').devoirs().length + 1, 'avec plusieurs devoirs : un sélecteur remplace le titre (les devoirs du site, plus le devoir d\'essai)');
   s.dit(await p.locator('#choixDM').inputValue() === 'dm2_3eme_2027', 'le devoir le plus récent de la liste s\'ouvre par défaut (DM n°2)');
   await p.click('[data-a="demo"]'); await p.waitForSelector('tr[data-h]');
   await p.locator('tr[data-h]', { hasText: 'Bilal' }).click(); await p.waitForSelector('.qb');

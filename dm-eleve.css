@@ -140,6 +140,9 @@
   .m .mfr .mf-trou{min-width:1.9em}
   .mf-ligne{flex:1 1 auto;min-width:0;padding:.3em .7em;min-height:3.05em;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
   .mf-ligne::-webkit-scrollbar{display:none}
+  /* petit calcul ou expression à écrire dans une phrase */
+  .mf-expr{min-width:6.5em;max-width:100%;justify-content:flex-start;padding:.05em .6em;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .mf-expr::-webkit-scrollbar{display:none}
   .mf > .m{min-height:1.25em}
   .mf .mnum,.mf .mden{min-height:1.2em}
   .mf-vide-txt{color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;font-size:.84rem;font-style:italic;font-weight:500;white-space:nowrap;opacity:.85}
@@ -154,6 +157,11 @@
   .trous.guide{background:var(--bg);border-radius:14px;padding:.6rem 1.1rem;overflow-x:auto}
   .trous.guide .gab-l{margin:1rem 0}
   .trous.guide .m{font-size:1.28em}
+  /* étapes d'un programme de calcul : une consigne, une flèche, une case */
+  .trous.etapes .gab-l,.rd-etapes .gab-l{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .65rem;margin:.5rem 0;line-height:1.5}
+  .trous.etapes .gab-l{background:var(--bg);border-radius:12px;padding:.5rem .8rem}
+  body.dark .et-n{color:#1c1230}
+  .trous.etapes .mf-expr{flex:0 1 11em;margin:0}
   .tr-sel,.tr-mot{font-family:inherit;font-weight:700;color:var(--navy);background:var(--champ);border:2px solid var(--border);border-radius:9px;padding:.32em .55em;margin:.12em .15em;max-width:100%;vertical-align:middle}
   .tr-sel{padding-right:.3em;cursor:pointer;text-overflow:ellipsis}
   .tr-sel:focus,.tr-mot:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(107,63,160,.2)}
@@ -180,7 +188,7 @@
   .btn-mini:disabled{opacity:.45;cursor:default}
 
   /* ── Vrai / Faux et rédaction ── */
-  .choix-btns{display:inline-flex;gap:.5rem;margin-bottom:.6rem}
+  .choix-btns{display:inline-flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.6rem}
   .choix-b{border:2px solid var(--border);background:var(--card);border-radius:12px;padding:.5rem 1.5rem;font-weight:800;cursor:pointer;min-width:5.2em;transition:all .15s}
   .choix-b:hover{border-color:var(--purple)}
   .choix-b[aria-checked=true]{background:var(--purple);border-color:var(--purple);color:#fff}
@@ -222,6 +230,68 @@
   .pal i{width:1.5rem;height:1.5rem;border-radius:6px;border:1.5px solid rgba(27,42,74,.25)}
   .pal[aria-pressed=true]{border-color:var(--purple);box-shadow:0 0 0 3px rgba(107,63,160,.2)}
   .mosa-compte{font-size:.84rem;font-weight:700;color:var(--muted);margin-top:.3rem}
+
+  /* ── Blocs Scratch ── */
+  .scratch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.8fr);gap:.8rem;margin:.6rem 0 .4rem;align-items:start}
+  .scratch.sans-scene{grid-template-columns:1fr 1fr}
+  .sc-zone,.sc-reserve,.sc-essai{background:var(--bg);border-radius:16px;padding:.85rem .9rem;min-width:0}
+  .sc-zone{border:2px solid var(--border)}
+  .sc-titre{font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 .65rem}
+  .sc-pool{display:flex;flex-direction:column;gap:.45rem;align-items:flex-start;min-height:2.6rem}
+  .sc-script{display:flex;flex-direction:column;align-items:stretch;padding-right:3.1rem;min-height:3rem}
+  .sc-script .sc-boucle{align-self:stretch}.sc-script .sc-dans{gap:0;align-items:stretch;align-self:stretch;padding-top:0;padding-bottom:0}
+  .sc-rang{display:flex;align-items:center;gap:.4rem;min-width:0}
+  .sc-prise{display:inline-flex;cursor:grab;min-width:0;border-radius:11px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline-offset:3px}
+  .sc-prise .sc-b{transition:transform .12s,box-shadow .12s}
+  .sc-prise:hover .sc-b{transform:translateY(-1px);box-shadow:0 3px 8px rgba(27,42,74,.18)}
+  .sc-prise.choisi .sc-b{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--purple)}
+  .sc-x{display:none;flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--border);background:var(--card);color:var(--muted);font-weight:800;font-size:.9rem;cursor:pointer;line-height:1;align-items:center;justify-content:center;font-family:inherit}
+  .sc-rang.choisi .sc-x{display:inline-flex}
+  .sc-x:hover{border-color:var(--lvl-red);color:var(--lvl-red)}
+  /* un repère = l'espace entre deux blocs ; il montre où le bloc choisi (ou glissé) peut aller */
+  .sc-gap{position:relative;height:.36rem;flex:none}
+  .sc-gap.seul{height:auto;min-height:2.7rem;display:flex;align-items:center;border:2px dashed var(--border);border-radius:10px;padding:.3rem .7rem;margin:.2rem 0}
+  .sc-dans .sc-gap.seul{margin:.3rem 0}
+  .sc-ici-txt{font-size:.82rem;font-weight:700;color:var(--muted)}
+  .sc-ici{display:none;position:absolute;right:-3.1rem;top:50%;transform:translateY(-50%);width:2.7rem;height:1.7rem;border-radius:99px;border:2px solid var(--purple);background:var(--card);color:var(--purple);font:800 .74rem 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:0;z-index:2}
+  .sc-choix .sc-gap:not(.non){z-index:1}
+  .sc-choix .sc-gap:not(.non) .sc-ici{display:block}
+  .sc-choix .sc-gap:not(.non)::before{content:"";position:absolute;left:0;right:-.4rem;top:50%;border-top:2px dashed var(--purple);opacity:.55}
+  .sc-choix .sc-gap.seul:not(.non){border-color:var(--purple);cursor:pointer}.sc-choix .sc-gap.seul::before{display:none}
+  .sc-ici:hover{background:var(--purple);color:#fff}
+  .sc-tire .sc-gap.vise{height:1rem}
+  .sc-tire .sc-gap.vise::after{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:99px;background:var(--purple);box-shadow:0 0 0 3px rgba(107,63,160,.2)}
+  .sc-tire .sc-gap.seul.vise{height:auto;border-color:var(--purple);border-style:solid;background:var(--violet-light,#ede9fe)}.sc-tire .sc-gap.seul.vise::after{display:none}
+  .sc-tire .sc-reserve.vise{box-shadow:inset 0 0 0 3px var(--purple)}
+  .sc-leve{opacity:.3}
+  .sc-tire,.sc-tire .sc-prise{cursor:grabbing}
+  .sc-fantome{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:.94;filter:drop-shadow(0 10px 14px rgba(27,42,74,.3));margin:0}
+  .sc-fantome .sc-gap,.sc-fantome .sc-x{display:none}
+  .sc-champ.mf-trou,.sc-champ.mf-trou.actif{min-width:2.7em;min-height:1.75em;margin:0 .05em;border-radius:99px;background:#fff;color:#1b2333;border-color:rgba(0,0,0,.32);cursor:text}
+  .sc-champ.mf-trou.actif{border-color:var(--purple)}
+  .sc-aide{font-size:.8rem;font-weight:600;color:var(--muted);margin:.3rem 0 .8rem;line-height:1.45;min-height:2.3em}
+  .sc-scene{border:2px solid var(--border);border-radius:12px;overflow:hidden;background:#fff}
+  .sc-go{display:flex;align-items:center;justify-content:center;gap:.45rem;width:100%;margin-top:.6rem;border:0;border-radius:12px;background:var(--green);color:#fff;font:800 .92rem 'Plus Jakarta Sans',sans-serif;padding:.62rem .8rem;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .sc-go:hover{filter:brightness(1.07)}.sc-go:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+  .sc-dit{font-size:.8rem;font-weight:700;color:var(--muted);margin:.5rem 0 0;min-height:1.3em;line-height:1.4;text-align:center}
+  .sc-fini{font-size:.86rem;font-weight:700;color:var(--teal-fonce);margin:0}
+
+  /* ── Figures de l'énoncé (dessins fixes) ── */
+  .figure{margin:.7rem auto 1rem;background:var(--bg);border-radius:16px;padding:.8rem;max-width:560px}
+  .figure svg{display:block;width:100%;height:auto}
+  .figure figcaption{font-size:.8rem;font-weight:600;color:var(--muted);text-align:center;margin-top:.4rem}
+  .fg-trait{fill:rgba(107,63,160,.14);stroke:var(--purple);stroke-width:2.6;stroke-linejoin:round}
+  .fg-image{fill:var(--bd-papier,#fffdf8);stroke:var(--navy);stroke-width:2.6;stroke-linejoin:round}
+  .fg-fin{fill:none;stroke:var(--navy);stroke-width:1.8}
+  .fg-pt{fill:var(--navy)}
+  .fg-lab{font:italic 700 19px Fraunces,Georgia,serif;fill:var(--navy)}
+  .fg-cote{font:700 18px "Mel Maths","Times New Roman",Cambria,serif;fill:var(--coral-dark)}
+  .fg-cote tspan{font-family:"Mel Maths Lettres","Times New Roman",serif}
+  .fg-titre{font:800 14px 'Plus Jakarta Sans',sans-serif;fill:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+  .programme{background:var(--bg);border-left:5px solid var(--purple);border-radius:12px;padding:.8rem 1rem .8rem 1.1rem;margin:.7rem 0 1rem}
+  .programme p{font-weight:800;margin:0 0 .4rem}
+  .programme ul{margin:0;padding-left:1.2rem;line-height:1.8}
+  .enonce-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:center}
 
   /* ── Tableau d'essais ── */
   .essais{border-collapse:separate;border-spacing:0 .35rem;margin:.4rem 0}
@@ -320,8 +390,12 @@
   .cl-in{max-width:520px;margin:0 auto}
   .cl-tete{display:flex;justify-content:space-between;align-items:center;font-size:.74rem;font-weight:700;color:var(--muted);padding:0 .2rem .35rem}
   .cl-tete button{border:0;background:none;font-weight:800;color:var(--muted);cursor:pointer;font-size:.8rem;padding:.2rem .5rem}
+  .cl-lettres{display:flex;gap:.32rem;margin-bottom:.32rem}
+  .cl-lettres[hidden]{display:none}
+  .cl-lettres .cl-k{flex:1;font-family:"Mel Maths Lettres","Times New Roman",serif;font-size:1.45rem;background:var(--teal-light);border-color:var(--teal);color:var(--teal-fonce)}
+  .cl-lettres .cl-k.egal{font-family:"Mel Maths","Times New Roman",serif}
   .cl-grille{display:grid;grid-template-columns:repeat(6,1fr);gap:.32rem}
-  .cl-k{height:46px;border-radius:10px;border:1.5px solid var(--border);border-bottom-width:3px;background:var(--bg);font-size:1.2rem;font-weight:700;cursor:pointer;color:var(--navy);display:flex;align-items:center;justify-content:center;font-family:'Times New Roman',Cambria,serif;padding:0}
+  .cl-k{height:46px;border-radius:10px;border:1.5px solid var(--border);border-bottom-width:3px;background:var(--bg);font-size:1.2rem;font-weight:700;cursor:pointer;color:var(--navy);display:flex;align-items:center;justify-content:center;font-family:"Mel Maths",'Times New Roman',Cambria,serif;padding:0}
   .cl-k:active,.cl-k.appui{background:var(--purple-light);border-color:var(--purple);transform:translateY(1px)}
   .cl-k.op{background:var(--purple-light);color:var(--purple)}
   .cl-k.act{background:var(--card);color:var(--muted);font-family:inherit;font-size:1rem}
@@ -337,6 +411,7 @@
   noscript p{background:var(--coral-light);border:2px solid var(--coral);border-radius:12px;padding:1rem;font-weight:700;margin-bottom:1rem}
   footer.pied{text-align:center;font-size:.8rem;color:var(--muted);margin:2rem 0 1rem}
 
+  @media(max-width:899px){.scratch{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.sc-essai{grid-column:1/-1}.sc-scene{max-width:300px;margin:0 auto}}
   @media(max-width:700px){
     body{padding:1rem .6rem calc(1.5rem + var(--clavier-h))}
     header.entete{padding:1.7rem 1.25rem 1.5rem;border-radius:18px}
@@ -361,6 +436,11 @@
     .trous.guide .m{font-size:1.12em}
     .calc{padding:.7rem .6rem}
     .cl-k{height:44px}
+    .scratch,.scratch.sans-scene,.enonce-2{grid-template-columns:1fr}
+    .sc-zone,.sc-reserve,.sc-essai{padding:.7rem .6rem}
+    .sc-pool{flex-direction:row;flex-wrap:wrap}
+    .sc-scene{max-width:300px;margin:0 auto}
+    .trous.etapes .mf-expr{flex:1 1 9em}
     .ae-niv{width:100%;justify-content:space-between;max-width:300px}
   }
   /* Au doigt : des cibles d'au moins 40 px, où que l'on tape. */
@@ -370,6 +450,12 @@
     .m .mfr .mf-trou{min-height:34px;min-width:2.4em;margin:.16em .12em}
     .btn-mini{min-height:42px;padding:.45rem 1.05rem}
     .calc-x{width:42px;height:42px}
+    .sc-x{width:40px;height:40px}
+    .sc-ici{height:2.1rem}
+    .sc-go{min-height:48px}
+    .sc-b{min-height:44px}
+    .sc-champ.mf-trou,.sc-champ.mf-trou.actif{min-height:34px;min-width:3em}
+    .mf-expr{min-height:42px}
     .puce{min-width:38px;height:38px}
     .puces{gap:5px}
     .puces > span{display:none}
@@ -384,7 +470,7 @@
   }
   @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.mcaret{animation:none}}
   @media print{
-    #clavier,.suivi,.haut,.envoi,.sauvegarde,.calc-outils,.calc-aide,.outils,.planche-barre,.planche-info,.puces,.calc-x,details.mode,.photo-ligne{display:none!important}
+    #clavier,.suivi,.haut,.envoi,.sauvegarde,.calc-outils,.calc-aide,.outils,.planche-barre,.planche-info,.puces,.calc-x,details.mode,.photo-ligne,.sc-x,.sc-aide,.sc-go,.sc-dit,.sc-gap:not(.seul){display:none!important}
     body{background:#fff;padding:0}.exercice,.carte{box-shadow:none;break-inside:avoid}
   }
 

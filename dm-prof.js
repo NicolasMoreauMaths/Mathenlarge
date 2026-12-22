@@ -67,7 +67,8 @@ var BANQUE_DEFAUT = [
   'Très bien.', 'Bonne méthode.', 'Bien rédigé.', 'Erreur de signe.', 'Priorités de calcul à revoir.',
   'Détaille davantage les étapes.', 'Fraction à simplifier.', 'Mets au même dénominateur avant d\'ajouter.',
   'Diviser, c\'est multiplier par l\'inverse.', 'Justification incomplète.', 'Un contre-exemple suffisait.',
-  'Utilise le vocabulaire de la leçon.', 'Point mal placé : recompte les carreaux.', 'Relis l\'énoncé.', 'À reprendre en classe.'
+  'Utilise le vocabulaire de la leçon.', 'Point mal placé : recompte les carreaux.', 'Relis l\'énoncé.', 'À reprendre en classe.',
+  'Réduis jusqu\'au bout.', 'Factorisation incomplète.', 'Distribue aussi le signe.', 'Mets le nombre négatif entre parenthèses.'
 ];
 
 /* ══════════ 1. ÉTAT ET STOCKAGE ══════════
@@ -1031,6 +1032,10 @@ function vueDonnees() {
     '<div class="ligne-b"><button class="btn fort" data-liste="">Ajouter une classe</button><button class="btn" data-a="listeFichier">📄 Importer un fichier CSV</button></div></div>' +
     '<div class="carte"><h3>Commentaires rapides</h3><p class="petit muet" style="margin-bottom:.5rem">Un commentaire par ligne. Ils apparaissent sous la question sélectionnée : un clic les ajoute au commentaire.</p>' +
     '<textarea class="banque-edit" id="banqueEdit">' + esc(E.banque.join('\n')) + '</textarea><div class="ligne-b"><button class="btn fort" data-a="banque">Enregistrer</button><button class="btn" data-a="banqueDefaut">Revenir à la liste d\'origine</button></div></div>' +
+    '<div class="carte"><h3>Retrouver cette page</h3><p class="petit" style="margin-bottom:.4rem">Son adresse directe : <b>mathenlarge.fr/prof</b></p>' +
+    '<p class="petit muet">Mettez-la en favori, ou installez-la comme une application : sur ordinateur, l\'icône « Installer » à droite de la barre d\'adresse ; sur téléphone, le menu du navigateur puis « Ajouter à l\'écran d\'accueil ». Aucune page du site ne mène ici : les élèves ne tombent pas dessus par hasard.</p></div>' +
+    (DEVOIR.archive ? '<div class="carte"><h3>Copies d\'une année passée</h3><p class="petit muet" style="margin-bottom:.6rem">Ce devoir a été refait. Les copies reçues avec son ancienne version, et leurs corrections, restent dans l\'ancienne page de correction, sur ce navigateur.</p>' +
+      '<div class="ligne-b"><a class="btn" href="' + esc(DEVOIR.archive.page) + '">' + esc(DEVOIR.archive.nom) + ' →</a></div></div>' : '') +
     '<div class="carte"><h3>Exemples et ménage</h3><p class="petit muet" style="margin-bottom:.6rem">Les copies d\'exemple permettent d\'essayer la page avant de recevoir de vraies copies.</p>' +
     '<div class="ligne-b"><button class="btn" data-a="demo">Ajouter 5 copies d\'exemple</button><button class="btn"' + (nbDemo ? '' : ' disabled') + ' data-a="demoOter">Retirer les copies d\'exemple</button><button class="btn danger" data-a="toutEffacer">Tout effacer…</button></div></div></div>';
 }
