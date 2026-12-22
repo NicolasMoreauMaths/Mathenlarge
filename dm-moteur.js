@@ -1201,6 +1201,11 @@ DM.CSS = [
   '.sc-pied{display:block;width:7.5em;height:.9em;background:#ffbe4c;border:1.5px solid rgba(0,0,0,.2);border-bottom-width:3px;border-top-width:0;border-radius:0 0 9px 9px}',
   '.sc-b{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.35em;padding:.42em .8em;border-radius:9px;border:1.5px solid rgba(0,0,0,.2);border-bottom-width:3px;font:700 .92rem "Plus Jakarta Sans",sans-serif;color:#1b2333;line-height:1.3;text-align:left}',
   '.sc-evt{background:#ffd966;border-radius:16px 16px 9px 9px}.sc-ctrl{background:#ffbe4c}.sc-mouv{background:#8fbcff}.sc-stylo{background:#5fd6b0}.sc-perso{background:#ff9fb0}',
+  /* Blocs d'un script donné à lire dans un énoncé : capteurs, variables, apparence, et les pastilles qu'on y glisse. */
+  '.sc-capt{background:#7fd3f2}.sc-var{background:#ffb45e}.sc-app{background:#c9adff}',
+  '.sc-rond,.sc-op,.sc-menu{display:inline-flex;align-items:center;gap:.3em;border-radius:99px;border:1.5px solid rgba(0,0,0,.24);padding:.05em .6em;line-height:1.5}',
+  '.sc-op{background:#86dd86;padding:.12em .4em}.sc-menu{background:rgba(255,255,255,.45);border-radius:7px}.sc-menu:after{content:"▾";font-size:.8em;opacity:.7}',
+  '.sc-val.sc-txt{min-width:0;padding:0 .6em;font-weight:600}',
   '.sc-val{display:inline-flex;align-items:center;justify-content:center;min-width:2.3em;min-height:1.6em;padding:0 .4em;border-radius:99px;background:#fff;border:1.5px solid rgba(0,0,0,.28);color:#1b2333;font-weight:700}',
   '.sc-val.ok{border-color:var(--green,#059669);background:var(--green-light,#d1fae5)}.sc-val.ko{border-color:var(--lvl-red,#b91c1c);background:var(--rouge-clair,#fee2e2)}',
   '.sc-vide{color:var(--muted,#888);font-style:italic;font-size:.84rem;padding:.2em .4em}',
