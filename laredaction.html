@@ -108,6 +108,8 @@
         .sit-tete:hover .sit-chevron{background:#dfe5f3}
         .sit-corps{padding:1rem;border-top:1px solid var(--trait)}
         .sit-quand{font-size:.98rem}
+        .sit-voir{margin-top:.6rem;background:var(--creme);border-radius:10px;padding:.5rem .75rem;font-size:.95rem}
+        .sit-voir a{color:var(--d);font-weight:600;text-underline-offset:3px}
         .consignes{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.7rem;font-size:.9rem;color:var(--encre-2)}
         .consigne{background:var(--creme);border:1px solid var(--trait);border-radius:999px;padding:.12rem .65rem;color:var(--encre);font-weight:500}
         .sous-titre{font-family:'Crimson Pro',serif;font-weight:600;font-size:1.25rem;margin:1.4rem 0 .2rem}
@@ -164,6 +166,18 @@
         .schema text.op{font-size:12.5px;font-weight:700;fill:#2f5aa0}
         .schema text.lien{fill:#5b5e6b;font-size:17px}
         .schema .fl{fill:none;stroke:#4a76c0;stroke-width:1.6}
+        /* Méthode des flèches (leçons d'équations) : terme à supprimer entouré, même opération sur les deux membres */
+        .l.fleches{text-align:center;padding:.45rem .2rem}
+        .l.fleches+.l.fleches{border-top:1px dashed var(--c-trait)}
+        .fl-eq{line-height:2}
+        .fl-eq .katex{font-size:1.12em}
+        .entoure{display:inline-block;border:2.5px solid var(--r);border-radius:6px;padding:0 .32rem;margin:0 .12rem;line-height:1.45}
+        .fl-rang{display:flex;justify-content:center;align-items:center;gap:.25rem;height:2.5rem}
+        .fl-rang svg{width:20px;height:36px;flex-shrink:0}
+        .fl-rang path{fill:none;stroke:var(--v);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+        .fl-op{color:var(--v);font-weight:700;width:3.4rem}
+        .fl-op.g{text-align:right}.fl-op.d{text-align:left}
+        .fl-vide{width:3.6rem}
         .katex{font-size:1.06em}
         .l.centre .katex{font-size:1.12em}
 
@@ -385,7 +399,8 @@
    Une ligne de rédaction s'écrit « geste|texte » :
      j = Justifier (vert)   c = Calculer (ambre)   d = Conclure (bleu)   e = copie d'élève
    Les maths sont entre $…$ (KaTeX). Une ligne peut aussi être un tableau
-   {tab:[…]} ou un schéma de proportionnalité {schema:{lignes:[…],ops:[…]}}.
+   {tab:[…]}, un schéma de proportionnalité {schema:{lignes:[…],ops:[…]}} ou une
+   résolution d'équation par la méthode des flèches {fl:{eq:[…],ops:[…]}}.
    ════════════════════════════════════════════════════════════════ */
 
 var TAGS = { j: 'Justifier', c: 'Calculer', d: 'Conclure' };
@@ -426,7 +441,7 @@ var SITUATIONS = [
     consignes: ["Développer…", "Factoriser…", "Résoudre…"],
     modele: [
         ['j', 'Justifier', "On <em>développe / factorise / résout…</em> :"],
-        ['c', 'Calculer', "<em>L'étape intermédiaire qui montre la méthode</em>"],
+        ['c', 'Calculer', "<em>L'étape intermédiaire qui montre la méthode</em> — pour une équation : la méthode des flèches"],
         ['d', 'Donc', "<em>Phrase de conclusion</em> — pour une équation : « Donc la solution est… »"]
     ],
     exemples: [
@@ -440,8 +455,9 @@ var SITUATIONS = [
           attendu: ["j|On factorise par 6 :", "c|$6x + 18 = 6 \\times x + 6 \\times 3$", "c|$= 6(x + 3)$"] },
         { theme: "Résoudre", q: "Résoudre : $3x + 7 = 22$",
           eleve: ["e|$3x+7=22$", "e|$3x=15$", "e|$x=5$"],
-          manques: [['j', "On ne dit pas qu'on résout une équation."], ['c', "Les opérations ($22 - 7$, puis $15 \\div 3$) ne sont pas écrites."], ['d', "Pas de phrase pour donner la solution."]],
-          attendu: ["j|On résout l'équation :", "c|$3x + 7 = 22$", "c|$3x = 22 - 7 = 15$", "c|$x = \\dfrac{15}{3} = 5$", "d|Donc la solution est $x = 5$."] }
+          manques: [['j', "On ne dit pas qu'on résout une équation."], ['c', "Les flèches manquent : on ne voit pas quelle opération est faite sur les deux membres."], ['d', "Pas de phrase pour donner la solution."]],
+          attendu: ["j|On résout l'équation :", { fl: { eq: ["3x [[+7]] = 22", "[[3]]x = 15", "x = 5"], ops: ["-7", "\\div 3"] } }, "d|Donc la solution est $x = 5$."],
+          astuce: "C'est la <strong>méthode des flèches</strong> de la leçon : on entoure le terme à supprimer <strong>avec son signe</strong>, puis on fait la <strong>même opération sur les deux membres</strong>." }
     ]
 },
 {
@@ -450,6 +466,7 @@ var SITUATIONS = [
     resume: "J'écris « On a… Or… Donc ».",
     tags: [['j', 'On a'], ['j', 'Or'], ['c', 'Calculer'], ['d', 'Donc']],
     quand: "Cette structure s'utilise quand on cite une <strong>propriété</strong> ou un <strong>théorème</strong> du cours (angles, Pythagore, Thalès…). Pour un simple calcul, « On calcule : » suffit.",
+    voir: "<strong>En 3e</strong>, tu hésites entre Pythagore, Thalès et la trigonométrie ? <a href=\"fiche-reflexe.html\">Fiche réflexe : quelle notion utiliser ?</a>",
     consignes: ["Angles d'un triangle", "Pythagore", "Thalès"],
     modele: [
         ['j', 'On a', "<em>Ce que je sais : les données de l'énoncé</em>"],
@@ -615,8 +632,9 @@ lvl4: [
     { e: "Calculer", t: 'c', ok: "$15x + 10 = 5 \\times 3x + 5 \\times 2 = 5(3x + 2)$", non: ["$15x + 10 = 5(3x + 10)$", "$15x + 10 = 10(15x + 1)$"], copie: ["c|$15x + 10 = 5 \\times 3x + 5 \\times 2$", "c|$= 5(3x + 2)$"], aide: "Fais apparaître le facteur 5 dans chaque terme : $15x = 5 \\times 3x$ et $10 = 5 \\times 2$." }
 ]},
 { titre: "Équation", s: 'verbe', q: "Résoudre : $2x + 5 = 13$", etapes: [
-    { e: "Justifier", t: 'j', ok: "On résout l'équation :", non: ["On développe :", "On a : $2x + 5 = 13$."], copie: ["j|On résout l'équation :", "c|$2x + 5 = 13$"], aide: "Reprends le verbe de la consigne." },
-    { e: "Calculer", t: 'c', ok: "$2x = 13 - 5 = 8$ puis $x = \\dfrac{8}{2} = 4$", non: ["$x = 13 - 5 - 2 = 6$", "$2x = 13 + 5 = 18$ puis $x = 9$"], copie: ["c|$2x = 13 - 5 = 8$", "c|$x = \\dfrac{8}{2} = 4$"], aide: "On enlève 5 de chaque côté, puis on divise par 2." },
+    { e: "Justifier", t: 'j', ok: "On résout l'équation :", non: ["On développe :", "On a : $2x + 5 = 13$."], copie: ["j|On résout l'équation :", { fl: { eq: ["2x + 5 = 13"], ops: [] } }], aide: "Reprends le verbe de la consigne." },
+    { e: "1re flèche", t: 'c', q: "Quelle opération fais-tu sur les deux membres ?", ok: "On soustrait 5 aux deux membres.", non: ["On ajoute 5 aux deux membres.", "On soustrait 13 aux deux membres."], copie: [{ fl: { suite: true, eq: ["2x [[+5]] = 13", "2x = 8"], ops: ["-5"] } }], aide: "On veut supprimer le « + 5 » : on fait l'opération inverse." },
+    { e: "2e flèche", t: 'c', q: "Et pour finir d'isoler $x$ ?", ok: "On divise les deux membres par 2.", non: ["On soustrait 2 aux deux membres.", "On multiplie les deux membres par 2."], copie: [{ fl: { suite: true, eq: ["[[2]]x = 8", "x = 4"], ops: ["\\div 2"] } }], aide: "$2x$ veut dire $2 \\times x$ : pour supprimer ce « × 2 », on fait l'opération inverse." },
     { e: "Donc", t: 'd', ok: "Donc la solution est $x = 4$.", non: ["Donc la solution est $x = 9$.", "Donc $x = 6$."] }
 ]},
 { titre: "Pythagore", s: 'propriete', q: "EFG rectangle en F, EF = 5 cm, FG = 12 cm. Calculer EG.", etapes: [
@@ -666,8 +684,8 @@ lvl3: [
 ]},
 { titre: "Équation produit nul", q: "Résoudre : $(x - 2)(3x + 6) = 0$", etapes: [
     { e: "Justifier", t: 'j', ok: "Un produit est nul si l'un de ses facteurs est nul :", non: ["On développe :", "On factorise :"], aide: "L'équation est déjà un produit égal à 0 : quelle propriété utilise-t-on ?" },
-    { e: "Cas 1", t: 'c', ok: "$x - 2 = 0$ soit $x = 2$", non: ["$x - 2 = 0$ soit $x = -2$", "$x = 0$"], aide: "Premier facteur : pour quelle valeur de $x$ a-t-on $x - 2 = 0$ ?" },
-    { e: "Cas 2", t: 'c', ok: "$3x + 6 = 0$ soit $x = -2$", non: ["$3x + 6 = 0$ soit $x = 2$", "$3x = 6$ soit $x = 2$"], aide: "$3x + 6 = 0$ donne $3x = -6$." },
+    { e: "Cas 1", t: 'c', ok: "$x - 2 = 0$ soit $x = 2$", non: ["$x - 2 = 0$ soit $x = -2$", "$x = 0$"], copie: [{ fl: { eq: ["x [[-2]] = 0", "x = 2"], ops: ["+2"] } }], aide: "Premier facteur : pour quelle valeur de $x$ a-t-on $x - 2 = 0$ ?" },
+    { e: "Cas 2", t: 'c', ok: "$3x + 6 = 0$ soit $x = -2$", non: ["$3x + 6 = 0$ soit $x = 2$", "$3x = 6$ soit $x = 2$"], copie: [{ fl: { eq: ["3x [[+6]] = 0", "[[3]]x = -6", "x = -2"], ops: ["-6", "\\div 3"] } }], aide: "$3x + 6 = 0$ donne $3x = -6$." },
     { e: "Donc", t: 'd', ok: "Donc les solutions sont $x = 2$ et $x = -2$.", non: ["Donc la solution est $x = 2$.", "Donc la solution est $x = 0$."], aide: "Chaque facteur donne une solution : il y en a deux." }
 ]},
 { titre: "Image par une fonction", q: "$f(x) = 2x^2 - 3$. Calculer $f(-2)$.", etapes: [
@@ -676,8 +694,9 @@ lvl3: [
     { e: "Donc", t: 'd', ok: "Donc l'image de $-2$ par $f$ est 5.", non: ["Donc l'image de $-2$ par $f$ est $-7$.", "Donc l'antécédent de 5 est $-2$."], aide: "La question porte sur l'image de $-2$ : c'est elle qu'il faut donner dans la phrase." }
 ]},
 { titre: "Antécédent par une fonction", q: "$g(x) = 4x + 1$. Trouver l'antécédent de 9 par $g$.", etapes: [
-    { e: "Justifier", t: 'j', ok: "On résout $g(x) = 9$ :", non: ["On calcule $g(9)$ :", "On développe :"], aide: "Un antécédent de 9, c'est un nombre $x$ tel que $g(x) = 9$." },
-    { e: "Calculer", t: 'c', ok: "$4x + 1 = 9$ donc $4x = 8$ donc $x = 2$", non: ["$g(9) = 4 \\times 9 + 1 = 37$", "$x = 9 - 1 = 8$"], copie: ["c|$4x + 1 = 9$", "c|$4x = 8$", "c|$x = 2$"], aide: "On enlève 1 de chaque côté, puis on divise par 4." },
+    { e: "Justifier", t: 'j', ok: "On résout $g(x) = 9$ :", non: ["On calcule $g(9)$ :", "On développe :"], copie: ["j|On résout $g(x) = 9$ :", { fl: { eq: ["4x + 1 = 9"], ops: [] } }], aide: "Un antécédent de 9, c'est un nombre $x$ tel que $g(x) = 9$." },
+    { e: "1re flèche", t: 'c', q: "Quelle opération fais-tu sur les deux membres ?", ok: "On soustrait 1 aux deux membres.", non: ["On ajoute 1 aux deux membres.", "On soustrait 9 aux deux membres."], copie: [{ fl: { suite: true, eq: ["4x [[+1]] = 9", "4x = 8"], ops: ["-1"] } }], aide: "On veut supprimer le « + 1 » : on fait l'opération inverse." },
+    { e: "2e flèche", t: 'c', q: "Et pour finir d'isoler $x$ ?", ok: "On divise les deux membres par 4.", non: ["On soustrait 4 aux deux membres.", "On multiplie les deux membres par 4."], copie: [{ fl: { suite: true, eq: ["[[4]]x = 8", "x = 2"], ops: ["\\div 4"] } }], aide: "$4x$ veut dire $4 \\times x$ : pour supprimer ce « × 4 », on fait l'opération inverse." },
     { e: "Donc", t: 'd', ok: "Donc l'antécédent de 9 par $g$ est 2.", non: ["Donc l'image de 9 par $g$ est 37.", "Donc l'antécédent de 9 est 8."] }
 ]},
 { titre: "Probabilités", q: "Un sac contient 3 boules rouges, 5 bleues et 2 vertes. Quelle est la probabilité de tirer une boule bleue ?", etapes: [
@@ -749,8 +768,28 @@ function schema(s) {
     });
     return '<div class="l c bloc-fig"><svg class="schema" viewBox="0 0 264 ' + h + '" role="img" aria-label="' + lu.join(' ; ') + '">' + o + '</svg></div>';
 }
+/* Méthode des flèches. eq : les lignes de l'équation, le terme à supprimer entre [[ ]], avec son signe (« +7 ») ;
+   ops : l'opération faite sur les deux membres entre deux lignes. */
+function K(t) { try { return katex.renderToString(t, { throwOnError: false }); } catch (e) { return t; } }
+function rangsFleches(f) {
+    var o = '';
+    f.eq.forEach(function (e, i) {
+        var m = /^(.*?)\[\[(.+?)\]\](.*)$/.exec(e);
+        o += '<div class="fl-eq">' + (m ? (m[1] ? K(m[1] + '{}') : '') + '<span class="entoure">' + K(m[2]) + '</span>' + (m[3] ? K('{}' + m[3]) : '') : K(e)) + '</div>';
+        if (i < f.ops.length) {
+            var op = K(f.ops[i]);
+            o += '<div class="fl-rang"><span class="fl-op g">' + op + '</span>' +
+                '<svg viewBox="0 0 20 36" aria-hidden="true"><path d="M15,2 C3,11 3,24 14,33"/><path d="M8,31 L14.5,33.5 L15,26.5"/></svg>' +
+                '<span class="fl-vide"></span>' +
+                '<svg viewBox="0 0 20 36" aria-hidden="true"><path d="M5,2 C17,11 17,24 6,33"/><path d="M12,31 L5.5,33.5 L5,26.5"/></svg>' +
+                '<span class="fl-op d" aria-hidden="true">' + op + '</span><span class="sr"> sur les deux membres</span></div>';
+        }
+    });
+    return o;
+}
 /* Une ligne de copie */
 function ligne(l, neuve) {
+    if (l.fl) return '<div class="l c fleches' + (neuve ? ' neuve' : '') + '">' + rangsFleches(l.fl) + '</div>';
     if (typeof l !== 'string') return l.tab ? tableau(l.tab) : schema(l.schema);
     var i = l.indexOf('|'), t = l.slice(0, i), x = l.slice(i + 1);
     var centre = x.charAt(0) === '$' ? ' centre' : '';
@@ -781,7 +820,7 @@ function rendreSituations() {
                 '<span class="sit-chevron" aria-hidden="true"></span>' +
             '</button></h3>' +
             '<div class="sit-corps" id="sit-corps-' + s.id + '" role="region" aria-labelledby="sit-tete-' + s.id + '" hidden>' +
-                '<p class="sit-quand">' + typo(s.quand) + '</p>' +
+                '<p class="sit-quand">' + typo(s.quand) + '</p>' + (s.voir ? '<p class="sit-voir">' + typo(s.voir) + '</p>' : '') +
                 '<p class="consignes"><span>Tu la reconnais à :</span>' + s.consignes.map(function (c) { return '<span class="consigne">' + typo(c) + '</span>'; }).join('') + '</p>' +
                 '<div class="modele"><h4>Le modèle à retenir</h4>' + s.modele.map(function (m) {
                     return '<div class="modele-l"><span class="tag ' + m[0] + '">' + m[1] + '</span><span>' + typo(m[2]) + '</span></div>';
@@ -914,7 +953,7 @@ function rendreEtape() {
     var segs = ex.etapes.map(function (_, i) { return '<i class="' + (i < k ? 'ok' : (i === k ? 'ici' : '')) + '"></i>'; }).join('');
     document.getElementById('choix').innerHTML =
         '<p class="choix-etape"><span class="segments" aria-hidden="true">' + segs + '</span>Étape ' + (k + 1) + ' sur ' + n + '</p>' +
-        '<p class="choix-q"><span class="tag ' + st.t + '">' + st.e + '</span><span>' + typo(question) + '</span></p>' +
+        '<p class="choix-q"><span class="tag ' + st.t + '">' + st.e + '</span><span>' + tex(st.q || question) + '</span></p>' +
         '<div class="options">' + melanger([st.ok].concat(st.non)).map(function (o) {
             return '<button type="button" class="opt" data-ok="' + (o === st.ok ? '1' : '0') + '">' + tex(o) + '</button>';
         }).join('') + '</div>' +
@@ -924,7 +963,13 @@ function rendreEtape() {
 function ajouterLignes(lignes, neuve) {
     var c = document.getElementById('copie');
     document.getElementById('feuille-vide').hidden = true;
-    c.insertAdjacentHTML('beforeend', lignes.map(function (l) { return ligne(l, neuve); }).join(''));
+    lignes.forEach(function (l) {
+        var blocs = c.querySelectorAll('.fleches'), dernier = blocs[blocs.length - 1];
+        if (l.fl && l.fl.suite && dernier) {   // la flèche suivante part de la dernière ligne déjà écrite
+            dernier.removeChild(dernier.lastElementChild);
+            dernier.insertAdjacentHTML('beforeend', rangsFleches(l.fl));
+        } else c.insertAdjacentHTML('beforeend', ligne(l, neuve));
+    });
 }
 function lignesEtape(st) { return st.copie || [st.t + '|' + st.ok]; }
 
