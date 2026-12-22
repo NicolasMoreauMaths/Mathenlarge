@@ -20,6 +20,20 @@
 <meta property="og:image" content="https://mathenlarge.fr/apercu.png">
 <meta name="twitter:card" content="summary_large_image">
 <!-- seo-auto:end -->
+<script>
+/* Fiche dont plusieurs exercices ont été remplacés, à la même adresse. sauvegarde.js rejoue les gestes de l'élève par leur position dans la page :
+   une sauvegarde faite sur l'ancienne fiche ne correspond plus à rien (rejeu très long, cases remplies au hasard).
+   À la première visite de cette version, on efface donc cette ancienne sauvegarde, une seule fois, puis on recharge. */
+(function(){try{
+  var V='scratch1-v2',ls=window.localStorage,K='mel-fiche:'+location.pathname,S='mel-save:'+location.pathname.replace(/\/index\.html$/,'/');
+  if(ls.getItem(K)===V)return;
+  var ancienne=ls.getItem(S);
+  ls.setItem(K,V);
+  if(ancienne===null||ls.getItem(K)!==V)return;
+  ls.removeItem(S);
+  if(ls.getItem(S)===null)location.reload();
+}catch(e){}})();
+</script>
 <link href="polices/google/nunito_dm-sans-71c8c2f2.css" rel="stylesheet">
 <style>
 :root{
@@ -51,6 +65,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
 .progress-dots{display:flex;justify-content:center;gap:.4rem;margin-top:.45rem;flex-wrap:wrap;}
 .pdot{width:9px;height:9px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s;}
 .pdot.done{background:var(--green);transform:scale(1.15);}
+.pdot.done.first{background:var(--gold);}
 .container{max-width:780px;margin:0 auto;padding:1.6rem 1rem 5rem;}
 .section{margin-bottom:2.8rem;animation:fadeUp .5s ease both;}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
@@ -84,7 +99,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
 .s-val{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#575E75;font-family:'Nunito',sans-serif;font-size:.82rem;font-weight:800;border-radius:50px;padding:1px 9px;min-width:26px;text-shadow:none;}
 .s-drop{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,.15);color:#fff;font-size:.8rem;font-weight:800;border-radius:50px;padding:1px 8px;text-shadow:none;}
 .s-rep{display:inline-flex;align-items:center;background:var(--variable);color:#fff;font-family:'Nunito',sans-serif;font-size:.8rem;font-weight:800;border-radius:50px;padding:1px 9px;text-shadow:0 1px 1px rgba(0,0,0,.15);border:1.5px solid rgba(0,0,0,.12);}
-.s-input{display:inline-block;background:#fff;color:#575E75;font-family:'Nunito',sans-serif;font-size:.82rem;font-weight:800;border-radius:50px;padding:2px 8px;min-width:44px;text-shadow:none;border:2px solid rgba(0,0,0,.12);outline:none;text-align:center;transition:border-color .25s,box-shadow .25s;}
+.s-input{display:inline-block;background:#fff;color:#575E75;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;border-radius:50px;padding:1px 4px;width:58px;text-shadow:none;border:2px solid rgba(0,0,0,.12);outline:none;text-align:center;transition:border-color .25s,box-shadow .25s;}
 .s-input:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.6);}
 .s-input.correct{border-color:var(--green);background:var(--green-l);box-shadow:0 0 0 3px rgba(15,189,140,.25);}
 .s-input.wrong{border-color:var(--red);background:var(--red-l);animation:shake .35s ease;}
@@ -103,7 +118,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
 .concept-info .ext{color:var(--control-dk);font-weight:800;}
 .concept-info .rule{font-family:'Nunito',sans-serif;font-weight:900;color:var(--control-dk);font-size:1.02rem;display:block;margin-top:.35rem;}
 .exo-card{background:var(--card);border-radius:var(--radius);padding:1.2rem;margin:.9rem 0;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;}
-.exo-tag{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem;display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .55rem;border-radius:4px;}
+.exo-tag{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.6rem;display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .55rem;border-radius:4px;max-width:calc(100% - 1.9rem);}
 .exo-tag.blue{color:var(--motion-dk);background:var(--motion-bg);}
 .exo-tag.green{color:var(--pen-dk);background:var(--pen-bg);}
 .exo-tag.orange{color:var(--control-dk);background:var(--control-bg);}
@@ -120,13 +135,13 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);lin
 .btn-outline:hover{border-color:var(--control);color:var(--control-dk);}
 .btn-row{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.5rem;}
 .feedback{margin-top:.6rem;padding:.65rem 1rem;border-radius:var(--radius-sm);font-size:.9rem;font-weight:600;display:none;align-items:flex-start;gap:.4rem;line-height:1.55;}
-.feedback.show{display:flex;}
+.feedback.show{display:block;}
 .feedback.ok{background:var(--green-l);color:#0a7a58;border-left:4px solid var(--green);}
 .feedback.ko{background:var(--red-l);color:#c0334d;border-left:4px solid var(--red);}
 .hint-box{display:none;margin-top:.5rem;padding:.6rem .9rem;background:var(--control-bg);border-left:4px solid var(--control);border-radius:var(--radius-sm);font-size:.88rem;color:#8a6510;line-height:1.55;}
 .hint-box.show{display:block;}
-.fill-line{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.4rem 0;font-size:.92rem;}
-.fill-line .fi{background:#fff;border:2px solid var(--border);border-radius:8px;padding:.25rem .5rem;width:66px;text-align:center;font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;outline:none;transition:border-color .2s;}
+.fill-line{margin:.5rem 0;font-size:.92rem;line-height:2.3;}
+.fill-line .fi{background:#fff;border:2px solid var(--border);border-radius:8px;padding:.25rem .5rem;width:66px;text-align:center;font-family:'Nunito',sans-serif;font-weight:800;font-size:16px;line-height:1.3;margin:0 .2rem;vertical-align:middle;outline:none;transition:border-color .2s;}
 .fill-line .fi:focus{border-color:var(--motion);}
 .fill-line .fi.correct{border-color:var(--green);background:var(--green-l);}
 .fill-line .fi.wrong{border-color:var(--red);background:var(--red-l);}
@@ -182,15 +197,32 @@ details.bilan[open] summary::before{content:'▾ ';}
 .bilan canvas{display:block;width:100%;max-width:480px;height:auto;margin:0 auto;background:#fff;border-radius:var(--radius-sm);border:1px solid var(--border);}
 .bilan-info{margin-top:.7rem;background:var(--control-bg);border-radius:var(--radius-sm);padding:.7rem .9rem;font-size:.88rem;line-height:1.6;}
 .bilan-info .big{font-family:'Nunito',sans-serif;font-weight:900;font-size:1.1rem;color:var(--control-dk);}
+/* Laboratoire : espace libre, sans score (ce n'est pas une .exo-card) */
+.labo{background:linear-gradient(135deg,#f2fbf8,#eef4ff);border:2px dashed #8fd3bd;border-radius:var(--radius);padding:1.1rem;margin:1.5rem 0;}
+.labo-title{font-family:'Nunito',sans-serif;font-weight:900;font-size:1.2rem;color:var(--pen-dk);line-height:1.3;}
+.labo-sub{font-size:.9rem;line-height:1.6;margin:.3rem 0 .2rem;}
+.labo .btn-row{margin-top:.2rem;}
+.labo-go{font-size:1rem;padding:.6rem 1.6rem;min-height:44px;}
+.labo-idees{margin:.9rem 0 .2rem;}
+.labo-idees-lbl{display:block;font-size:.8rem;font-weight:700;color:var(--mid);margin-bottom:.4rem;}
+.labo-chips{display:flex;flex-wrap:wrap;gap:.45rem;}
+.labo-chip{font-family:'Nunito',sans-serif;font-size:.84rem;font-weight:800;line-height:1.2;min-height:40px;padding:.4rem .85rem;border:1.5px solid #8fd3bd;border-radius:50px;background:#fff;color:var(--pen-dk);cursor:pointer;transition:all .2s;}
+.labo-chip:hover{background:var(--pen-bg);}
+.labo-chip.active{background:var(--pen);border-color:var(--pen);color:#fff;}
+.labo-info{margin-top:.2rem;background:#fff;border-left:4px solid var(--pen);border-radius:var(--radius-sm);padding:.7rem .9rem;font-size:.9rem;line-height:1.6;}
+.labo-info .big{font-family:'Nunito',sans-serif;font-weight:900;color:var(--pen-dk);white-space:nowrap;}
+.labo-info .note{display:block;margin-top:.35rem;font-size:.82rem;color:var(--mid);}
 .menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:var(--motion);color:#fff;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 18px rgba(76,151,255,.4);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform .2s;text-decoration:none;}
 .menu-btn:hover{transform:scale(1.1);}
 @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
 @media(max-width:600px){
   body{font-size:14.5px;}.container{padding:1rem .6rem 5rem;}
   .section-titre{font-size:1.1rem;}.s-block{font-size:.8rem;padding:6px 10px;}
-  .s-input{font-size:.78rem;min-width:40px;}.s-val{font-size:.78rem;}
+  .s-val{font-size:.78rem;}
   .exo-card{padding:1rem;}.s-loop-head{font-size:.8rem;}.canvas-wrap{max-width:100%;}
   .rappels-grid{gap:.4rem;}.rappel-card{padding:.3rem;}.rappel-card .cap{font-size:.68rem;}
+  .progress-bar-wrap{padding:.4rem .8rem .45rem;}.progress-track{display:none;}.progress-label{margin-bottom:0;}.progress-dots{margin-top:.3rem;gap:.5rem;}.pdot{width:10px;height:10px;}
+  .labo{padding:1rem .85rem;}
 }
 </style>
 </head>
@@ -225,7 +257,7 @@ details.bilan[open] summary::before{content:'▾ ';}
     <div class="rappels-title">📐 Rappels sur les angles</div>
     <div class="rappels-sub">Trois angles à connaître avant de commencer.</div>
     <div class="rappels-grid">
-      <div class="rappel-card"><canvas id="rc1" width="240" height="180"></canvas><div class="cap">Angle plat<small>une demi-tour : 180°</small></div></div>
+      <div class="rappel-card"><canvas id="rc1" width="240" height="180"></canvas><div class="cap">Angle plat<small>un demi-tour : 180°</small></div></div>
       <div class="rappel-card"><canvas id="rc2" width="240" height="180"></canvas><div class="cap">Angle droit<small>un quart de tour : 90°</small></div></div>
       <div class="rappel-card"><canvas id="rc3" width="240" height="180"></canvas><div class="cap">Triangle équilatéral<small>3 angles égaux de 60°</small></div></div>
     </div>
@@ -360,87 +392,88 @@ details.bilan[open] summary::before{content:'▾ ';}
 <div class="section">
   <div class="section-header">
     <div class="section-num" style="background:var(--variable-bg);color:var(--variable-dk);">3</div>
-    <div class="section-titre" style="color:var(--variable-dk);">Analyser une variable</div>
+    <div class="section-titre" style="color:var(--variable-dk);">Lire un programme</div>
   </div>
   <span class="section-niveau" style="background:var(--variable-bg);color:var(--variable-dk);">🟠 Je réfléchis</span>
 
   <div class="exo-card" id="exo5">
-    <div class="exo-tag purple">🔍 Exercice 5 — La variable taille</div>
+    <div class="exo-tag purple">🔍 Exercice 5 — Le rectangle</div>
     <div class="exo-score" id="star-5"></div>
-    <p class="exo-prompt">Lis ce programme : la variable <span class="s-rep">taille</span> sert de distance au « avancer », et un bloc la modifie à chaque tour. Réponds aux questions.</p>
+    <p class="exo-prompt">Lis ce programme <b>sans le lancer</b>&nbsp;: dans la boucle, le lutin avance, tourne, avance encore, tourne encore… puis il recommence. Réponds aux questions.</p>
     <div class="scratch-workspace" data-label="Programme">
       <div class="block-stack">
         <div class="s-block event hat"><span class="flag"></span> quand est cliqué</div>
         <div class="s-block pen">🖊️ effacer tout</div>
         <div class="s-block pen">🖊️ stylo en position d'écriture</div>
-        <div class="s-block variable">mettre <span class="s-drop">taille ▾</span> à <span class="s-val">50</span></div>
         <div class="s-loop">
-          <div class="s-loop-head">🔁 répéter <span class="s-val">4</span> fois</div>
+          <div class="s-loop-head">🔁 répéter <span class="s-val">2</span> fois</div>
           <div class="s-loop-body"><div class="block-stack">
-            <div class="s-block motion">avancer de <span class="s-rep">taille</span> pas</div>
+            <div class="s-block motion">avancer de <span class="s-val">120</span> pas</div>
             <div class="s-block motion">tourner ↻ de <span class="s-val">90</span> degrés</div>
-            <div class="s-block variable">ajouter <span class="s-val">30</span> à <span class="s-drop">taille ▾</span></div>
+            <div class="s-block motion">avancer de <span class="s-val">60</span> pas</div>
+            <div class="s-block motion">tourner ↻ de <span class="s-val">90</span> degrés</div>
           </div></div>
           <div class="s-loop-foot">↺</div>
         </div>
       </div>
     </div>
     <div style="margin:.6rem 0;">
-      <div class="fill-line">1️⃣ Longueur du <b>1<sup>er</sup></b> trait : <input class="fi" id="e5t1" placeholder="?"> pas</div>
-      <div class="fill-line">2️⃣ Longueur du <b>2<sup>e</sup></b> trait : <input class="fi" id="e5t2" placeholder="?"> pas</div>
+      <div class="fill-line">1️⃣ Longueur du <b>1<sup>er</sup></b> trait&nbsp;: <span style="white-space:nowrap;"><input class="fi" id="e5t1" placeholder="?"> pas</span></div>
+      <div class="fill-line">2️⃣ Longueur du <b>2<sup>e</sup></b> trait&nbsp;: <span style="white-space:nowrap;"><input class="fi" id="e5t2" placeholder="?"> pas</span></div>
+      <div class="fill-line">3️⃣ Nombre de traits tracés <b>en tout</b>&nbsp;: <input class="fi" id="e5t3" placeholder="?"></div>
     </div>
-    <p class="exo-prompt" style="margin:.5rem 0 .2rem;">3️⃣ Quelle figure ce programme trace-t-il ?</p>
+    <p class="exo-prompt" style="margin:.5rem 0 .2rem;">4️⃣ Quelle figure ce programme trace-t-il&nbsp;?</p>
     <div class="fig-grid" id="fig5">
       <div class="fig-choice" onclick="selFig(5,'A')"><canvas id="f5A" width="200" height="200"></canvas><div class="fig-letter">A</div></div>
       <div class="fig-choice" onclick="selFig(5,'B')"><canvas id="f5B" width="200" height="200"></canvas><div class="fig-letter">B</div></div>
       <div class="fig-choice" onclick="selFig(5,'C')"><canvas id="f5C" width="200" height="200"></canvas><div class="fig-letter">C</div></div>
     </div>
+    <div class="canvas-wrap" id="wrap5" style="display:none;"><div class="canvas-label">👁️ Correction animée</div><canvas id="cv5" width="560" height="440"></canvas></div>
     <div class="btn-row">
       <button class="btn purple" onclick="checkFigExo(5)">✔ Vérifier tout</button>
       <button class="btn-outline" onclick="toggleHint('h5')">💡 Indice</button>
     </div>
-    <div class="hint-box" id="h5">Pour le 1<sup>er</sup> trait, quelle est la valeur de taille au tout début ? Le bloc « ajouter » agit ensuite : que vaut taille au 2<sup>e</sup> passage ? Et si la distance change sans cesse, la figure peut-elle se refermer ?</div>
+    <div class="hint-box" id="h5">Il y a <b>deux</b> blocs «&nbsp;avancer&nbsp;» dans la boucle&nbsp;: à chaque répétition, le lutin trace donc deux traits. Compare leurs longueurs, et regarde de quel angle il tourne à chaque coin.</div>
     <div class="feedback" id="fb5"></div>
   </div>
 
   <hr class="sep">
 
   <div class="exo-card" id="exo6">
-    <div class="exo-tag purple">🔍 Exercice 6 — Une autre variable</div>
+    <div class="exo-tag purple">🔍 Exercice 6 — Quelle figure&nbsp;?</div>
     <div class="exo-score" id="star-6"></div>
-    <p class="exo-prompt">Un autre programme du même type. À toi de lire ce que fait la variable <span class="s-rep">taille</span> et de trouver la figure.</p>
+    <p class="exo-prompt">Un autre programme à lire. Imagine le trajet du lutin, trait après trait, puis réponds aux questions.</p>
     <div class="scratch-workspace" data-label="Programme">
       <div class="block-stack">
         <div class="s-block event hat"><span class="flag"></span> quand est cliqué</div>
         <div class="s-block pen">🖊️ effacer tout</div>
         <div class="s-block pen">🖊️ stylo en position d'écriture</div>
-        <div class="s-block variable">mettre <span class="s-drop">taille ▾</span> à <span class="s-val">30</span></div>
         <div class="s-loop">
-          <div class="s-loop-head">🔁 répéter <span class="s-val">6</span> fois</div>
+          <div class="s-loop-head">🔁 répéter <span class="s-val">5</span> fois</div>
           <div class="s-loop-body"><div class="block-stack">
-            <div class="s-block motion">avancer de <span class="s-rep">taille</span> pas</div>
-            <div class="s-block motion">tourner ↻ de <span class="s-val">120</span> degrés</div>
-            <div class="s-block variable">ajouter <span class="s-val">20</span> à <span class="s-drop">taille ▾</span></div>
+            <div class="s-block motion">avancer de <span class="s-val">80</span> pas</div>
+            <div class="s-block motion">tourner ↻ de <span class="s-val">72</span> degrés</div>
           </div></div>
           <div class="s-loop-foot">↺</div>
         </div>
       </div>
     </div>
     <div style="margin:.6rem 0;">
-      <div class="fill-line">1️⃣ Longueur du <b>1<sup>er</sup></b> trait : <input class="fi" id="e6t1" placeholder="?"> pas</div>
-      <div class="fill-line">2️⃣ Longueur du <b>2<sup>e</sup></b> trait : <input class="fi" id="e6t2" placeholder="?"> pas</div>
+      <div class="fill-line">1️⃣ Nombre de côtés tracés&nbsp;: <input class="fi" id="e6t1" placeholder="?"></div>
+      <div class="fill-line">2️⃣ De combien de degrés le lutin a-t-il tourné <b>en tout</b>&nbsp;? <span style="white-space:nowrap;"><input class="fi" id="e6t2" placeholder="?"> °</span></div>
     </div>
-    <p class="exo-prompt" style="margin:.5rem 0 .2rem;">3️⃣ Quelle figure ce programme trace-t-il ?</p>
+    <p class="exo-prompt" style="margin:.5rem 0 .2rem;">3️⃣ Quelle figure ce programme trace-t-il&nbsp;?</p>
     <div class="fig-grid" id="fig6">
       <div class="fig-choice" onclick="selFig(6,'A')"><canvas id="f6A" width="200" height="200"></canvas><div class="fig-letter">A</div></div>
       <div class="fig-choice" onclick="selFig(6,'B')"><canvas id="f6B" width="200" height="200"></canvas><div class="fig-letter">B</div></div>
       <div class="fig-choice" onclick="selFig(6,'C')"><canvas id="f6C" width="200" height="200"></canvas><div class="fig-letter">C</div></div>
     </div>
+    <div class="canvas-wrap" id="wrap6" style="display:none;"><div class="canvas-label">👁️ Correction animée</div><canvas id="cv6" width="560" height="440"></canvas></div>
     <div class="btn-row">
       <button class="btn purple" onclick="checkFigExo(6)">✔ Vérifier tout</button>
       <button class="btn-outline" onclick="toggleHint('h6')">💡 Indice</button>
     </div>
-    <div class="hint-box" id="h6">Même méthode qu'à l'exercice précédent : valeur de départ de taille, puis effet du bloc « ajouter » à chaque tour.</div>
+    <div class="hint-box" id="h6">Chaque répétition de la boucle trace un côté. Pour le total des virages, multiplie l'angle d'un virage par le nombre de virages. Rappel&nbsp;: un tour complet, c'est 360°.</div>
     <div class="feedback" id="fb6"></div>
   </div>
 </div>
@@ -487,21 +520,22 @@ details.bilan[open] summary::before{content:'▾ ';}
   <div class="exo-card" id="exo8">
     <div class="exo-tag orange">🧠 Exercice 8 — Le piège de l'angle</div>
     <div class="exo-score" id="star-8"></div>
-    <p class="exo-prompt">Léa veut un triangle équilatéral. Ses angles intérieurs valent 60°, alors elle écrit « tourner de 60° ». Sa figure est fausse. Pourquoi ?</p>
+    <p class="exo-prompt">Léa veut tracer un triangle équilatéral. Ses angles intérieurs valent 60°, alors elle écrit «&nbsp;tourner ↻ de 60 degrés&nbsp;». Sa figure est fausse. <b>Quel angle devait-elle écrire&nbsp;?</b></p>
     <div class="qcm-options" id="qcm8">
-      <div class="qcm-opt" onclick="checkQCM(8,'A','B')"><span class="opt-letter">A</span><span>Il faut toujours mettre 90°.</span></div>
-      <div class="qcm-opt" onclick="checkQCM(8,'B','B')"><span class="opt-letter">B</span><span>Le lutin tourne de l'angle <b>extérieur</b> : 180° − 60° = 120°.</span></div>
-      <div class="qcm-opt" onclick="checkQCM(8,'C','B')"><span class="opt-letter">C</span><span>Il faut « répéter 6 fois » au lieu de 3.</span></div>
+      <div class="qcm-opt" onclick="checkQCM(8,'A','B')"><span class="opt-letter">A</span><span>90°</span></div>
+      <div class="qcm-opt" onclick="checkQCM(8,'B','B')"><span class="opt-letter">B</span><span>120°</span></div>
+      <div class="qcm-opt" onclick="checkQCM(8,'C','B')"><span class="opt-letter">C</span><span>180°</span></div>
     </div>
-    <div class="qcm-expl" id="qcm8-expl">✅ <b>Réponse B.</b> Le lutin change de direction : il tourne de l'angle extérieur = 180° − angle intérieur = 180° − 60° = <b>120°</b> (soit 360° ÷ 3).</div>
+    <div class="feedback" id="fb8"></div>
+    <div class="qcm-expl" id="qcm8-expl">✅ <b>Réponse B&nbsp;: 120°.</b> Le lutin change de direction&nbsp;: il tourne de l'angle extérieur = 180° − angle intérieur = 180° − 60° = <b>120°</b> (soit 360° ÷ 3).</div>
   </div>
 
   <hr class="sep">
 
   <div class="exo-card" id="exo9">
-    <div class="exo-tag orange">❓ Exercice 9 — Presque un cercle</div>
+    <div class="exo-tag orange">❓ Exercice 9 — Trente-six petits traits</div>
     <div class="exo-score" id="star-9"></div>
-    <p class="exo-prompt">Que dessine ce programme, qui répète 36 fois « avancer de 10 + tourner de 10° » ?</p>
+    <p class="exo-prompt">Que dessine ce programme, qui répète 36 fois «&nbsp;avancer de 10 pas, tourner de 10 degrés&nbsp;»&nbsp;?</p>
     <div class="scratch-workspace" data-label="Programme">
       <div class="block-stack">
         <div class="s-block event hat"><span class="flag"></span> quand est cliqué</div>
@@ -518,11 +552,12 @@ details.bilan[open] summary::before{content:'▾ ';}
       </div>
     </div>
     <div class="qcm-options" id="qcm9">
-      <div class="qcm-opt" onclick="checkQCM(9,'A','B')"><span class="opt-letter">A</span><span>Un carré géant</span></div>
-      <div class="qcm-opt" onclick="checkQCM(9,'B','B')"><span class="opt-letter">B</span><span>Un cercle (ou presque) : 36 × 10° = 360°</span></div>
-      <div class="qcm-opt" onclick="checkQCM(9,'C','B')"><span class="opt-letter">C</span><span>Une spirale</span></div>
+      <div class="qcm-opt" onclick="checkQCM(9,'A','A')"><span class="opt-letter">A</span><span>Presque un cercle</span></div>
+      <div class="qcm-opt" onclick="checkQCM(9,'B','A')"><span class="opt-letter">B</span><span>Un polygone à 10 côtés</span></div>
+      <div class="qcm-opt" onclick="checkQCM(9,'C','A')"><span class="opt-letter">C</span><span>Une spirale</span></div>
     </div>
-    <div class="qcm-expl" id="qcm9-expl">✅ <b>Un cercle (presque).</b> 36 petits pas et 36 petits virages de 10° font un tour complet (360°). Beaucoup de petits segments = une courbe lisse.</div>
+    <div class="feedback" id="fb9"></div>
+    <div class="qcm-expl" id="qcm9-expl">✅ <b>Réponse A&nbsp;: presque un cercle.</b> 36 petits traits et 36 petits virages de 10°&nbsp;: 36 × 10° = 360°, le lutin fait un tour complet et revient à son point de départ. C'est en réalité un polygone à 36 côtés, mais ses côtés sont si petits qu'on croit voir un cercle.</div>
     <div class="canvas-wrap" id="wrap9" style="display:none;"><div class="canvas-label">👁️ La figure</div><canvas id="cv9" width="560" height="440"></canvas></div>
   </div>
 </div>
@@ -568,7 +603,7 @@ details.bilan[open] summary::before{content:'▾ ';}
 
 <div class="score-final">
   <div class="score-num" id="score-num">0 / 10</div>
-  <div class="score-label">exercices réussis</div>
+  <div class="score-label" id="score-label">exercices réussis</div>
   <div class="score-msg" id="score-msg">Commence les exercices pour voir ton score !</div>
 </div>
 
@@ -585,6 +620,39 @@ details.bilan[open] summary::before{content:'▾ ';}
   <div class="bilan-info" id="bilan-info"></div>
 </details>
 
+<section class="labo" id="labo">
+  <div class="labo-title">🧪 Laboratoire</div>
+  <p class="labo-sub">Ici, pas de score et pas de bonne réponse&nbsp;: c'est ton terrain de jeu. Change les trois nombres, lance le lutin et regarde ce qu'il dessine.</p>
+  <div class="scratch-workspace" data-label="Mon programme">
+    <div class="block-stack">
+      <div class="s-block event hat"><span class="flag"></span> quand est cliqué</div>
+      <div class="s-block pen">🖊️ effacer tout</div>
+      <div class="s-block pen">🖊️ stylo en position d'écriture</div>
+      <div class="s-loop">
+        <div class="s-loop-head">🔁 répéter <input class="s-input" id="lab-n" value="8" aria-label="Nombre de répétitions"> fois</div>
+        <div class="s-loop-body"><div class="block-stack">
+          <div class="s-block motion">avancer de <input class="s-input" id="lab-l" value="150" aria-label="Nombre de pas"> pas</div>
+          <div class="s-block motion">tourner ↻ de <input class="s-input" id="lab-a" value="135" aria-label="Angle en degrés"> degrés</div>
+        </div></div>
+        <div class="s-loop-foot">↺</div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row"><button class="btn green labo-go" onclick="labLancer()">▶ Lancer</button></div>
+  <div class="labo-idees">
+    <span class="labo-idees-lbl">💡 Des idées à essayer&nbsp;:</span>
+    <div class="labo-chips" id="lab-chips">
+      <button class="labo-chip" onclick="labIdee(0)">⭐ Étoile à 8 branches</button>
+      <button class="labo-chip" onclick="labIdee(1)">☀️ Soleil</button>
+      <button class="labo-chip" onclick="labIdee(2)">🛑 Panneau stop</button>
+      <button class="labo-chip" onclick="labIdee(3)">⭕ Tout rond</button>
+      <button class="labo-chip" onclick="labIdee(4)">🤔 Surprise</button>
+    </div>
+  </div>
+  <div class="canvas-wrap"><div class="canvas-label">👁️ Le dessin du lutin</div><canvas id="cv-lab" width="560" height="440"></canvas></div>
+  <div class="labo-info" id="lab-info"></div>
+</section>
+
 </div>
 <a class="menu-btn" href="index.html" title="Retour au menu">🏠</a>
 <script>
@@ -594,27 +662,63 @@ document.querySelectorAll('.flag').forEach(function(el){el.innerHTML=FLAG_SVG;})
 
 /* ══ ÉTAT ══ */
 var TOTAL=10, done={}, tried={};
+/* done[n] : exercice réussi ; tried[n] : au moins une erreur avant d'y arriver.
+   ⭐ = réussi du premier coup, ✅ = réussi après correction. Les deux comptent dans la progression. */
+function premierCoup(){var k=0;for(var i in done){if(!tried[i])k++;}return k;}
 function updateProgress(){
-  var n=Object.keys(done).length;
+  var n=Object.keys(done).length,s=premierCoup();
   document.getElementById('prog-label').textContent=n+' / '+TOTAL+' exercices';
   document.getElementById('prog-fill').style.width=(n/TOTAL*100)+'%';
   var dots=document.getElementById('prog-dots');dots.innerHTML='';
-  for(var i=1;i<=TOTAL;i++){var d=document.createElement('div');d.className='pdot'+(done[i]?' done':'');dots.appendChild(d);}
+  for(var i=1;i<=TOTAL;i++){var d=document.createElement('div');d.className='pdot'+(done[i]?(' done'+(tried[i]?'':' first')):'');dots.appendChild(d);}
   document.getElementById('score-num').textContent=n+' / '+TOTAL;
+  document.getElementById('score-label').textContent='exercices réussis'+(n?' · ⭐ '+s+' du premier coup':'');
   var m=document.getElementById('score-msg');
   if(n===0)m.textContent='Commence les exercices pour voir ton score !';
   else if(n<4)m.textContent='Bon début, continue ! 💪';
   else if(n<8)m.textContent='Super, tu maîtrises les bases ! 🎉';
-  else if(n<TOTAL)m.textContent='Presque parfait, encore un effort ! 🌟';
-  else m.textContent='🏆 Score parfait ! Tu es un·e pro de Scratch !';
+  else if(n<TOTAL)m.textContent='Presque au bout, encore un effort ! 🌟';
+  else if(s===TOTAL)m.textContent='🏆 Score parfait ! Tu es un·e pro de Scratch !';
+  else m.textContent='🎉 Tout est terminé, bravo ! Les ⭐ sont les exercices réussis du premier coup.';
 }
-function setStar(n){var e=document.getElementById('star-'+n);if(e)e.textContent='⭐';}
+function reussi(n){done[n]=true;var e=document.getElementById('star-'+n);if(e){e.textContent=tried[n]?'✅':'⭐';e.title=tried[n]?'Réussi après correction':'Réussi du premier coup';}}
+
+/* ══ MÉMOIRE DES BLOCS DÉPLACÉS ══
+   sauvegarde.js rejoue les clics et les réponses tapées, pas les glisser-déposer.
+   On note donc ici où sont les blocs : à chaque dépôt (« cur ») et à chaque clic
+   sur « Vérifier l'ordre » (« verifs », rejoués dans le même ordre au rechargement).
+   L'empreinte est le premier tirage du hasard de la page : elle change quand la
+   progression est effacée ou trop ancienne, et la mémoire est alors ignorée. */
+var EMPREINTE=String(Math.random());
+var ORDRE_CLE='mel-ordre:'+location.pathname;
+var ordreMem=(function(){try{var o=JSON.parse(localStorage.getItem(ORDRE_CLE));if(o&&o.fp===EMPREINTE&&o.cur&&o.verifs)return o;}catch(e){}return{fp:EMPREINTE,cur:{},verifs:{}};})();
+var ordreRang={};
+function ordreSauver(){try{localStorage.setItem(ORDRE_CLE,JSON.stringify(ordreMem));}catch(e){}}
+function ordreIds(zone){return zone?Array.prototype.slice.call(zone.children).filter(function(c){return c.classList&&c.classList.contains('draggable');}).map(function(c){return c.dataset.bid;}):[];}
+function ordreLire(exo){return{s:ordreIds(document.getElementById('src'+exo)),t:ordreIds(document.getElementById('tgt'+exo)),i:ordreIds(document.querySelector('#exo'+exo+' .drop-inner'))};}
+function ordrePoser(exo,o){
+  if(!o)return;var map={};
+  document.querySelectorAll('#exo'+exo+' .draggable').forEach(function(el){map[el.dataset.bid]=el;});
+  var src=document.getElementById('src'+exo),tgt=document.getElementById('tgt'+exo);
+  (o.s||[]).forEach(function(b){if(map[b])src.appendChild(map[b]);});
+  (o.t||[]).forEach(function(b){if(map[b])tgt.appendChild(map[b]);});
+  var inner=document.querySelector('#exo'+exo+' .drop-inner');
+  if(inner)(o.i||[]).forEach(function(b){if(map[b]&&b!=='loop')inner.appendChild(map[b]);});
+}
+function ordreNoter(exo){if(window.__melSaveRejeu)return;ordreMem.cur[exo]=ordreLire(exo);ordreSauver();}
+function ordreAvantVerif(exo){
+  var L=ordreMem.verifs[exo]||(ordreMem.verifs[exo]=[]);
+  if(window.__melSaveRejeu){var k=ordreRang[exo]||0;ordreRang[exo]=k+1;if(L[k])ordrePoser(exo,L[k]);}
+  else if(L.length<150){L.push(ordreLire(exo));ordreSauver();}
+}
+function ordreReprendre(){Object.keys(reorderDefs).forEach(function(exo){if(!reorderLocked[exo]&&ordreMem.cur[exo])ordrePoser(exo,ordreMem.cur[exo]);});}
 function toggleHint(id){var e=document.getElementById(id);if(e)e.classList.toggle('show');}
 
 /* ══ MOTEUR ══ */
 function computePath(sides,length,angle,opts){
-  var x=0,y=0,dir=(opts.startDir!==undefined?opts.startDir:0),len=length,g=opts.lenGrow||0,pts=[{x:x,y:y}];
-  for(var i=0;i<sides;i++){var r=dir*Math.PI/180;x+=len*Math.cos(r);y+=len*Math.sin(r);pts.push({x:x,y:y});dir+=angle;len+=g;}
+  /* opts.lens : longueurs qui alternent d'un trait à l'autre (ex. [120,60] pour un rectangle) */
+  var x=0,y=0,dir=(opts.startDir!==undefined?opts.startDir:0),len=length,g=opts.lenGrow||0,L=opts.lens,pts=[{x:x,y:y}];
+  for(var i=0;i<sides;i++){if(L)len=L[i%L.length];var r=dir*Math.PI/180;x+=len*Math.cos(r);y+=len*Math.sin(r);pts.push({x:x,y:y});dir+=angle;len+=g;}
   return pts;
 }
 function drawGrid(ctx,W,H){ctx.strokeStyle='#eef1f6';ctx.lineWidth=1;var i;for(i=0;i<=W;i+=28){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}for(i=0;i<=H;i+=28){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}}
@@ -635,11 +739,11 @@ function drawPolygon(canvasId,sides,length,angle,opts){
   var ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
   ctx.clearRect(0,0,W,H);drawGrid(ctx,W,H);
   var pts=computePath(sides,length,angle,opts);
-  var T=fitTransform(pts,W,H,42,opts.capScale||3);
+  var T=fitTransform(pts,W,H,opts.pad||42,opts.capScale||3);
   var cp=colorsPens(sides,opts);
   ctx.lineCap='round';ctx.lineJoin='round';
   for(var i=0;i<sides;i++){ctx.strokeStyle=cp.cols[i];ctx.lineWidth=cp.pens[i];var p=T(pts[i]),q=T(pts[i+1]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
-  var e=T(pts[pts.length-1]);ctx.font='22px serif';ctx.fillText('🐱',e.x-11,e.y+8);
+  if(!opts.noCat){var e=T(pts[pts.length-1]);ctx.font='22px serif';ctx.fillText('🐱',e.x-11,e.y+8);}
 }
 
 /* ══ ANIMATION AVEC ANGLES (corrections) — lente, angles persistants ══ */
@@ -663,12 +767,12 @@ function animateFigureAngles(canvasId,sides,length,angle,opts){
     var b=Tp[idx+1],vd=dirs[idx],cr=vd*Math.PI/180;
     if(dashed){ctx.setLineDash([6,6]);ctx.strokeStyle='#c4c4d4';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+52*Math.cos(cr),b.y+52*Math.sin(cr));ctx.stroke();ctx.setLineDash([]);}
     var R=32;ctx.strokeStyle='#FFAB19';ctx.lineWidth=5;ctx.beginPath();ctx.arc(b.x,b.y,R,cr,(vd+angle*frac)*Math.PI/180,angle<0);ctx.stroke();
-    if(frac>=1){var mid=(vd+angle/2)*Math.PI/180;ctx.fillStyle='#CF8B17';ctx.font='bold 18px Nunito,sans-serif';ctx.fillText(Math.round(Math.abs(angle))+'°',b.x+(R+16)*Math.cos(mid)-12,b.y+(R+16)*Math.sin(mid)+6);}
+    if(frac>=1){var mid=(vd+angle/2)*Math.PI/180;ctx.fillStyle='#CF8B17';ctx.font='bold 18px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(Math.abs(angle))+'°',b.x+(R+21)*Math.cos(mid),b.y+(R+21)*Math.sin(mid)+6);ctx.textAlign='left';}
   }
   function arcLbl(c,r,a1,a2,color,label){
     var A1=a1*Math.PI/180,A2=a2*Math.PI/180,d=A2-A1;while(d<=-Math.PI)d+=2*Math.PI;while(d>Math.PI)d-=2*Math.PI;
     ctx.strokeStyle=color;ctx.lineWidth=5;ctx.beginPath();ctx.arc(c.x,c.y,r,A1,A1+d,d<0);ctx.stroke();
-    var mid=A1+d/2;ctx.fillStyle=color;ctx.font='bold 16px Nunito,sans-serif';ctx.fillText(label,c.x+(r+15)*Math.cos(mid)-11,c.y+(r+15)*Math.sin(mid)+6);
+    var mid=A1+d/2;ctx.fillStyle=color;if(label){ctx.fillStyle=color;ctx.font='bold 20px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(label,c.x+(r+19)*Math.cos(mid),c.y+(r+19)*Math.sin(mid)+7);ctx.textAlign='left';}
   }
   function interiorDemo(idx){
     var b=Tp[idx+1],dF=dirs[idx],E=Math.abs(angle),interior=180-E,dBC=dF+angle,dBA=dF+180,LL=76;
@@ -676,13 +780,8 @@ function animateFigureAngles(canvasId,sides,length,angle,opts){
     ctx.strokeStyle='#b6b1c6';ctx.lineWidth=3;ctx.setLineDash([2,5]);
     ctx.beginPath();ctx.moveTo(b.x+LL*Math.cos(dBA*Math.PI/180),b.y+LL*Math.sin(dBA*Math.PI/180));ctx.lineTo(b.x+LL*Math.cos(dF*Math.PI/180),b.y+LL*Math.sin(dF*Math.PI/180));ctx.stroke();ctx.setLineDash([]);
     // angle intérieur (bleu) et extérieur (orange)
-    arcLbl(b,54,dBA,dBC,'#2f6fd6',Math.round(interior)+'°');
-    arcLbl(b,32,dF,dBC,'#CF8B17',Math.round(E)+'°');
-    // équation en bas
-    ctx.fillStyle='#2f6fd6';ctx.font='bold 15px Nunito,sans-serif';ctx.textAlign='left';
-    ctx.fillText('intérieur '+Math.round(interior)+'°',12,H-34);
-    ctx.fillStyle='#CF8B17';ctx.fillText('+ tourné '+Math.round(E)+'°',132,H-34);
-    ctx.fillStyle='#2b2724';ctx.fillText('= 180° (angle plat)',12,H-13);
+    // rappel en bas : intérieur + tourné = 180°
+    arcLbl(b,54,dBA,dBC,'#2f6fd6',Math.round(interior)+'°');arcLbl(b,32,dF,dBC,'#CF8B17','');ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillRect(0,H-40,W,40);ctx.textAlign='left';ctx.font='bold 21px Nunito,sans-serif';var xx=14;[['intérieur '+Math.round(interior)+'°','#2f6fd6'],[' + tourné '+Math.round(E)+'°','#CF8B17'],[' = 180° (angle plat)','#2b2724']].forEach(function(p){ctx.fillStyle=p[1];ctx.fillText(p[0],xx,H-13);xx+=ctx.measureText(p[0]).width;});
   }
   function render(){
     ctx.clearRect(0,0,W,H);drawGrid(ctx,W,H);ctx.lineCap='round';ctx.lineJoin='round';
@@ -704,9 +803,16 @@ function animateFigureAngles(canvasId,sides,length,angle,opts){
       else if(phase==='hold'){t+=dt/holdDur;if(t>=1){t=0;phase='adv';}}
       if(phase==='adv'){e++;phase='draw';t=0;}
       oneShot[canvasId]=requestAnimationFrame(frame);
-    }else{render();if(opts.interiorAt!=null&&showAngles){interiorDemo(opts.interiorAt);}}
+    }else{render();if(opts.interiorAt!=null&&showAngles){interiorDemo(opts.interiorAt);}if(opts.after){opts.after(ctx,Tp,W,H);}}
   }
   oneShot[canvasId]=requestAnimationFrame(frame);
+}
+/* Bandeau de légende en bas d'une correction animée : morceaux [texte, couleur] */
+function legendeBas(ctx,W,H,morceaux){
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillRect(0,H-40,W,40);ctx.textAlign='left';ctx.font='bold 21px Nunito,sans-serif';
+  var total=0;morceaux.forEach(function(p){total+=ctx.measureText(p[0]).width;});
+  var xx=Math.max(10,(W-total)/2);
+  morceaux.forEach(function(p){ctx.fillStyle=p[1];ctx.fillText(p[0],xx,H-13);xx+=ctx.measureText(p[0]).width;});
 }
 
 /* ══ RAPPELS (schémas) ══ */
@@ -743,35 +849,39 @@ function drawReminders(){
 
 /* ══ CONCEPT : UN COIN ══ */
 function animateCorner(){
+  /* Le lutin avance vers la droite puis tourne dans le sens ↻ (vers le bas à l'écran),
+     comme dans les programmes. Dessin et étiquettes assez grands pour un téléphone. */
   var cv=document.getElementById('cv-concept');if(!cv)return;
   var ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
-  var B={x:W*0.50,y:H*0.66},L=Math.min(W*0.30,150);
-  var A={x:B.x-L,y:B.y},ext=70,d2=-ext;
-  var C={x:B.x+L*Math.cos(d2*Math.PI/180),y:B.y+L*Math.sin(d2*Math.PI/180)};
+  var ext=70,rad=Math.PI/180,L=Math.min(W*0.36,(H-96)/Math.sin(ext*rad));
+  var B={x:W*0.56,y:56},A={x:B.x-L,y:B.y};
+  var C={x:B.x+L*Math.cos(ext*rad),y:B.y+L*Math.sin(ext*rad)};
   var phase='draw1',t=0,hold=0,last=performance.now();
-  var dur=700,turnDur=900,holdMax=1600;
+  var dur=700,turnDur=900,holdMax=1800;
   function line(p,q,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
   cancelAnimationFrame(oneShot['corner']);
   function frame(now){
     var dt=Math.min(now-last,60);last=now;
     ctx.clearRect(0,0,W,H);drawGrid(ctx,W,H);ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.textAlign='center';ctx.textBaseline='middle';
     if(phase!=='draw1'){
-      var r=46,a2={x:B.x+r*Math.cos(Math.PI),y:B.y+r*Math.sin(Math.PI)},c2={x:B.x+r*Math.cos(d2*Math.PI/180),y:B.y+r*Math.sin(d2*Math.PI/180)};
-      ctx.fillStyle='rgba(76,151,255,.18)';ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(a2.x,a2.y);ctx.lineTo(c2.x,c2.y);ctx.closePath();ctx.fill();
-      ctx.fillStyle='#3373CC';ctx.font='bold 15px Nunito,sans-serif';var mid=235*Math.PI/180;ctx.fillText('110°',B.x+34*Math.cos(mid)-14,B.y+34*Math.sin(mid)+5);
+      /* angle intérieur (bleu) : entre le côté déjà tracé et le côté suivant */
+      ctx.fillStyle='rgba(76,151,255,.2)';ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.arc(B.x,B.y,78,ext*rad,Math.PI);ctx.closePath();ctx.fill();
+      var mi=(ext+180)/2*rad;ctx.fillStyle='#3373CC';ctx.font='bold 25px Nunito,sans-serif';ctx.fillText('110°',B.x+47*Math.cos(mi),B.y+47*Math.sin(mi));
     }
     var p1end=A;
-    if(phase==='draw1'){p1end={x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t};line(A,p1end,'#4C97FF',5);}else line(A,B,'#4C97FF',5);
-    if(phase==='turn'||phase==='draw2'||phase==='hold'){
-      ctx.setLineDash([6,6]);line(B,{x:B.x+62,y:B.y},'#c4c4d4',2.5);ctx.setLineDash([]);
-      var sweep=(phase==='turn')?ext*t:ext,R=34;
-      ctx.strokeStyle='#FFAB19';ctx.lineWidth=5;ctx.beginPath();ctx.arc(B.x,B.y,R,0,(-sweep)*Math.PI/180,true);ctx.stroke();
-      ctx.fillStyle='#CF8B17';ctx.font='bold 17px Nunito,sans-serif';ctx.fillText('70°',B.x+(R+14)*Math.cos(-35*Math.PI/180)-8,B.y+(R+14)*Math.sin(-35*Math.PI/180)+5);
+    if(phase==='draw1'){p1end={x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t};line(A,p1end,'#4C97FF',7);}else line(A,B,'#4C97FF',7);
+    if(phase!=='draw1'){
+      /* prolongement (pointillés) et angle dont le lutin tourne (orange) */
+      ctx.setLineDash([9,9]);line(B,{x:B.x+L*0.62,y:B.y},'#b4b4c6',3.5);ctx.setLineDash([]);
+      var sweep=(phase==='turn')?ext*t:ext,R=56;
+      ctx.strokeStyle='#FFAB19';ctx.lineWidth=7;ctx.beginPath();ctx.arc(B.x,B.y,R,0,sweep*rad);ctx.stroke();
+      ctx.fillStyle='#CF8B17';ctx.font='bold 28px Nunito,sans-serif';ctx.fillText('70°',B.x+(R+36)*Math.cos(ext/2*rad),B.y+(R+36)*Math.sin(ext/2*rad));
     }
-    if(phase==='draw2'){line(B,{x:B.x+(C.x-B.x)*t,y:B.y+(C.y-B.y)*t},'#4C97FF',5);}else if(phase==='hold'){line(B,C,'#4C97FF',5);}
+    if(phase==='draw2'){line(B,{x:B.x+(C.x-B.x)*t,y:B.y+(C.y-B.y)*t},'#4C97FF',7);}else if(phase==='hold'){line(B,C,'#4C97FF',7);}
     var tip=(phase==='draw1')?p1end:(phase==='draw2')?{x:B.x+(C.x-B.x)*t,y:B.y+(C.y-B.y)*t}:(phase==='hold')?C:B;
-    ctx.font='24px serif';ctx.fillText('🐱',tip.x-12,tip.y+8);
-    ctx.fillStyle='#8a8380';ctx.font='13px DM Sans,sans-serif';ctx.fillText('trajet du lutin',12,20);
+    ctx.font='34px serif';ctx.fillText('🐱',tip.x,tip.y);
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';
     if(phase==='draw1'){t+=dt/dur;if(t>=1){t=0;phase='turn';}}
     else if(phase==='turn'){t+=dt/turnDur;if(t>=1){t=0;phase='draw2';}}
     else if(phase==='draw2'){t+=dt/dur;if(t>=1){t=0;phase='hold';}}
@@ -794,7 +904,7 @@ function checkExo1(){
   if(checkFills([['e1r',4],['e1a',100],['e1t',90]])){
     fb.className='feedback show ok';fb.innerHTML='✅ Parfait ! Regarde le lutin tracer le carré (l\'angle tourné s\'affiche à chaque coin).';
     document.getElementById('wrap1').style.display='';animateFigureAngles('cv1',4,100,90,{startDir:0,penSize:3,interiorAt:0,pad:96});
-    if(!tried[1])done[1]=true;setStar(1);
+    reussi(1);
   }else{fb.className='feedback show ko';fb.innerHTML='❌ Vérifie les cases rouges. Pense au nombre de côtés, à la longueur donnée, et à l\'angle de rotation.';tried[1]=true;}
   updateProgress();
 }
@@ -803,7 +913,7 @@ function checkExo2(){
   if(checkFills([['e2r',3],['e2a',120],['e2t',120]])){
     fb.className='feedback show ok';fb.innerHTML='✅ Bravo ! 120° pour un triangle : ses angles intérieurs font 60°, mais on tourne de l\'angle extérieur.';
     document.getElementById('wrap2').style.display='';animateFigureAngles('cv2',3,120,120,{startDir:0,penSize:3,interiorAt:0,pad:96});
-    if(!tried[2])done[2]=true;setStar(2);
+    reussi(2);
   }else{fb.className='feedback show ko';fb.innerHTML='❌ Vérifie les cases rouges. Combien de côtés ? Et surtout, attention à l\'angle (ce n\'est pas 60°).';tried[2]=true;}
   updateProgress();
 }
@@ -811,8 +921,8 @@ function checkExo10(){
   var fb=document.getElementById('fb10');
   if(checkFills([['e10r',5],['e10a',150],['e10t',144]])){
     fb.className='feedback show ok';fb.innerHTML='✅ Superbe étoile ! ⭐ L\'angle de chaque pointe s\'affiche pendant le tracé.';
-    document.getElementById('wrap10').style.display='';animateFigureAngles('cv10',5,120,144,{startDir:0,penSize:3,color:'#FF8C1A'});
-    if(!tried[10])done[10]=true;setStar(10);
+    document.getElementById('wrap10').style.display='';animateFigureAngles('cv10',5,150,144,{startDir:0,penSize:3,color:'#FF8C1A'});
+    reussi(10);
   }else{fb.className='feedback show ko';fb.innerHTML='❌ Vérifie les cases rouges. Nombre de pointes ? Longueur d\'un segment ? Angle d\'une pointe ?';tried[10]=true;}
   updateProgress();
 }
@@ -829,24 +939,48 @@ function checkExo7(){
   if(i.value.trim()==='60'){i.classList.remove('wrong');i.classList.add('correct');
     fb.className='feedback show ok';fb.innerHTML='✅ Exact ! L\'hexagone se referme. Observe l\'angle noté à chaque coin.';
     animateFigureAngles('cv7',6,80,60,{startDir:0,penSize:3,color:'#0fBD8C'});
-    if(!tried[7])done[7]=true;setStar(7);
+    reussi(7);
   }else{i.classList.remove('correct');i.classList.add('wrong');
     fb.className='feedback show ko';fb.innerHTML='❌ Toujours ouvert. Combien de côtés pour un hexagone ? Utilise la méthode des rappels.';tried[7]=true;runPreview7();}
   updateProgress();
 }
 
-/* ══ EXOS FIGURES 5 & 6 ══ */
+/* ══ EXOS FIGURES 5 & 6 : lire un programme, puis reconnaître la figure ══ */
+var VIG={startDir:0,penSize:3,capScale:1.6,pad:28,noCat:true};
+function vignette(id,sides,length,angle,extra){var o={},k;for(k in VIG)o[k]=VIG[k];for(k in (extra||{}))o[k]=extra[k];drawPolygon(id,sides,length,angle,o);}
 var figData={
-  5:{correct:'B',t1:50,t2:80,draw:function(){
-    drawPolygon('f5A',4,80,90,{startDir:0,penSize:2,capScale:1.4});
-    drawPolygon('f5B',4,50,90,{startDir:0,lenGrow:30,penSize:2,capScale:1.4});
-    drawPolygon('f5C',4,50,120,{startDir:0,lenGrow:30,penSize:2,capScale:1.4});
-  }},
-  6:{correct:'A',t1:30,t2:50,draw:function(){
-    drawPolygon('f6A',6,30,120,{startDir:0,lenGrow:20,penSize:2,capScale:1.4});
-    drawPolygon('f6B',3,80,120,{startDir:0,penSize:2,capScale:1.4});
-    drawPolygon('f6C',6,30,90,{startDir:0,lenGrow:20,penSize:2,capScale:1.4});
-  }}
+  5:{correct:'B',fills:[['e5t1',120],['e5t2',60],['e5t3',4]],
+    draw:function(){
+      vignette('f5A',4,90,90);                    // carré
+      vignette('f5B',4,120,90,{lens:[120,60]});   // rectangle (le bon)
+      vignette('f5C',3,110,120);                  // triangle
+    },
+    aideFills:'Vérifie les cases rouges&nbsp;: lis les blocs «&nbsp;avancer&nbsp;» dans l\'ordre, et n\'oublie pas que la boucle se répète.',
+    aideFig:{A:'Dans un carré, les quatre côtés ont la même longueur&nbsp;: est-ce le cas ici&nbsp;?',C:'Un triangle n\'a que 3 côtés&nbsp;: compte les traits que trace le lutin.'},
+    ok:'✅ Bravo&nbsp;! 4 traits, 4 angles droits et deux longueurs qui alternent (120, 60, 120, 60)&nbsp;: les côtés opposés sont égaux, c\'est un <b>rectangle</b> (figure B).',
+    reveal:function(){
+      animateFigureAngles('cv5',4,120,90,{startDir:0,penSize:3,lens:[120,60],color:'#FF8C1A',pad:110,after:function(ctx,Tp){
+        ctx.fillStyle='#DB6E00';ctx.font='bold 21px Nunito,sans-serif';ctx.textAlign='center';
+        ctx.fillText('120 pas',(Tp[0].x+Tp[1].x)/2,Tp[0].y-14);
+        ctx.fillText('120 pas',(Tp[2].x+Tp[3].x)/2,Tp[2].y+30);
+        ctx.textAlign='left';ctx.fillText('60 pas',Tp[1].x+14,(Tp[1].y+Tp[2].y)/2+7);
+        ctx.textAlign='right';ctx.fillText('60 pas',Tp[3].x-14,(Tp[3].y+Tp[0].y)/2+7);ctx.textAlign='left';
+      }});
+    }},
+  6:{correct:'C',fills:[['e6t1',5],['e6t2',360]],
+    draw:function(){
+      vignette('f6A',6,50,60);     // hexagone régulier
+      vignette('f6B',5,100,144);   // étoile à 5 branches (5 traits, 144°)
+      vignette('f6C',5,60,72);     // pentagone régulier (le bon)
+    },
+    aideFills:'Vérifie les cases rouges&nbsp;: chaque répétition trace un côté, et le lutin tourne de 72° à chaque répétition.',
+    aideFig:{A:'Un hexagone a 6 côtés&nbsp;: compte les répétitions de la boucle.',B:'Cette étoile a bien 5 traits, mais ses pointes sont très aiguës&nbsp;: le lutin y tourne de bien plus que 72°.'},
+    ok:'✅ Bravo&nbsp;! 5 côtés de même longueur et 5 virages de 72°&nbsp;: 5 × 72° = 360°, le lutin fait exactement un tour et la figure se referme. C\'est un <b>pentagone régulier</b> (figure C).',
+    reveal:function(){
+      animateFigureAngles('cv6',5,80,72,{startDir:0,penSize:3,color:'#FF8C1A',pad:86,after:function(ctx,Tp,W,H){
+        legendeBas(ctx,W,H,[['5 × 72°','#CF8B17'],[' = 360° : un tour complet','#2b2724']]);
+      }});
+    }}
 };
 var figSel={},figDone={};
 function selFig(exo,letter){
@@ -854,29 +988,40 @@ function selFig(exo,letter){
   document.querySelectorAll('#fig'+exo+' .fig-choice').forEach(function(el,idx){el.classList.toggle('sel',['A','B','C'][idx]===letter);});
 }
 function checkFigExo(exo){
+  if(figDone[exo])return;
   var d=figData[exo],fb=document.getElementById('fb'+exo);
-  var ok=checkFills([['e'+exo+'t1',d.t1],['e'+exo+'t2',d.t2]]),msg='',choice=figSel[exo];
-  if(!choice){ok=false;msg+='Choisis une figure. ';}
-  else if(choice!==d.correct){ok=false;msg+='La figure choisie n\'est pas la bonne. ';}
+  var ok=checkFills(d.fills),msg=ok?'':d.aideFills+' ',choice=figSel[exo];
+  if(!choice){ok=false;msg+='Choisis aussi une figure (A, B ou C).';}
+  else if(choice!==d.correct){ok=false;msg+='La figure '+choice+' ne convient pas. '+d.aideFig[choice];}
   if(ok){
-    fb.className='feedback show ok';fb.innerHTML='✅ Bravo ! Comme la distance grandit à chaque côté, la figure ne se referme pas : c\'est une spirale (figure '+d.correct+').';
+    fb.className='feedback show ok';fb.innerHTML=d.ok;
     figDone[exo]=true;
     document.querySelectorAll('#fig'+exo+' .fig-choice').forEach(function(el,idx){var L=['A','B','C'][idx];el.classList.remove('sel');if(L===d.correct)el.classList.add('correct');else el.classList.add('grise');});
-    if(!tried[exo])done[exo]=true;setStar(exo);
-  }else{fb.className='feedback show ko';fb.innerHTML='❌ '+(msg||'Vérifie les longueurs des traits.');tried[exo]=true;}
+    document.getElementById('wrap'+exo).style.display='';d.reveal();
+    reussi(exo);
+  }else{fb.className='feedback show ko';fb.innerHTML='❌ '+msg;tried[exo]=true;}
   updateProgress();
 }
 
 /* ══ QCM ══ */
+var QCM_AIDE={
+  8:{A:'❌ Non&nbsp;: 90°, c\'est l\'angle qui convient pour un carré. Un triangle n\'a que 3 côtés. Essaie une autre réponse.',C:'❌ Non&nbsp;: en tournant de 180°, le lutin ferait demi-tour et repasserait sur son trait. Essaie une autre réponse.'},
+  9:{B:'❌ Non&nbsp;: le nombre de côtés, c\'est le nombre de répétitions de la boucle, pas la longueur d\'un trait. Essaie une autre réponse.',C:'❌ Non&nbsp;: dans une spirale, la longueur des traits change. Ici, le lutin avance toujours de 10 pas et la figure finit par se refermer. Essaie une autre réponse.'}
+};
 function checkQCM(n,choice,correct){
   var wrap=document.getElementById('qcm'+n);if(!wrap||wrap.dataset.done)return;
-  wrap.querySelectorAll('.qcm-opt').forEach(function(opt,i){var L=String.fromCharCode(65+i);if(L===correct)opt.classList.add('correct');else if(L===choice)opt.classList.add('wrong');else opt.classList.add('grise');});
-  wrap.dataset.done='1';
-  var ex=document.getElementById('qcm'+n+'-expl');if(ex)ex.classList.add('show');
+  var opts=wrap.querySelectorAll('.qcm-opt'),fb=document.getElementById('fb'+n);
   if(choice===correct){
-    if(!tried[n])done[n]=true;setStar(n);
+    opts.forEach(function(opt,i){var L=String.fromCharCode(65+i);if(L===correct)opt.classList.add('correct');else if(!opt.classList.contains('wrong'))opt.classList.add('grise');});
+    wrap.dataset.done='1';
+    if(fb){fb.className='feedback';fb.innerHTML='';}
+    var ex=document.getElementById('qcm'+n+'-expl');if(ex)ex.classList.add('show');
+    reussi(n);
     if(n===9){document.getElementById('wrap9').style.display='';animateFigureAngles('cv9',36,10,10,{startDir:0,penSize:3,color:'#0fBD8C'});}
-  }else tried[n]=true;
+  }else{
+    opts[choice.charCodeAt(0)-65].classList.add('wrong');tried[n]=true;
+    if(fb){fb.className='feedback show ko';fb.innerHTML=(QCM_AIDE[n]&&QCM_AIDE[n][choice])||'❌ Ce n\'est pas ça. Essaie une autre réponse.';}
+  }
   updateProgress();
 }
 
@@ -916,7 +1061,7 @@ function initReorder(exo){
   var defs=reorderDefs[exo].blocks.slice();shuffle(defs);
   defs.forEach(function(b){var el=makeBlockEl(b,exo);src.appendChild(el);bindDrag(el,exo);});
 }
-function resetReorder(exo){initReorder(exo);var fb=document.getElementById('fb'+exo);fb.className='feedback';fb.innerHTML='';var w=document.getElementById('wrap'+exo);if(w)w.style.display='none';}
+function resetReorder(exo){initReorder(exo);var fb=document.getElementById('fb'+exo);fb.className='feedback';fb.innerHTML='';var w=document.getElementById('wrap'+exo);if(w)w.style.display='none';ordreNoter(exo);}
 
 /* --- glisser-déposer par Pointer Events (souris + tactile), zones imbriquées --- */
 var drag=null,indicator=null,lastXY={x:0,y:0};
@@ -947,7 +1092,7 @@ function endDrag(x,y){
   if(drag.clone)drag.clone.remove();
   drag.el.classList.remove('dragging');
   drag.zones.forEach(function(z){z.classList.remove('over');});
-  removeIndicator();drag=null;
+  removeIndicator();var exoFini=+drag.el.dataset.exo;drag=null;ordreNoter(exoFini);
 }
 function bindDrag(el,exo){
   el.addEventListener('pointerdown',function(e){
@@ -985,7 +1130,7 @@ function validateReorder(exo){
   }
   return false;
 }
-function checkReorder(exo){
+function checkReorder(exo){ordreAvantVerif(exo);
   var src=document.getElementById('src'+exo),fb=document.getElementById('fb'+exo);
   if(src.querySelectorAll('.draggable').length>0){fb.className='feedback show ko';fb.innerHTML='❌ Il reste des blocs à placer dans la colonne de droite.';tried[exo]=true;updateProgress();return;}
   if(validateReorder(exo)){
@@ -993,7 +1138,7 @@ function checkReorder(exo){
     reorderLocked[exo]=true;
     document.querySelectorAll('#exo'+exo+' .draggable').forEach(function(it){var blk=it.querySelector('.s-block,.s-loop-head');if(blk)blk.style.boxShadow='0 0 0 3px rgba(15,189,140,.45)';});
     reorderDefs[exo].reveal();
-    if(!tried[exo])done[exo]=true;setStar(exo);
+    reussi(exo);
   }else{
     fb.className='feedback show ko';fb.innerHTML='❌ Ce n\'est pas encore bon. Vérifie ce qui se fait AVANT la boucle, et ce qui doit se trouver À L\'INTÉRIEUR de la boucle (glisse les blocs dans le creux de la boucle).';tried[exo]=true;
   }
@@ -1033,6 +1178,62 @@ document.querySelectorAll('.s-input,.fi').forEach(function(inp){
   inp.addEventListener('keydown',function(e){if(e.key==='Enter'){var c=this.closest('.exo-card');if(c){var b=c.querySelector('.btn');if(b)b.click();}}});
 });
 
+/* ══ LABORATOIRE (sans score) ══
+   Espace libre : rien n'est compté, rien n'est envoyé. Tout passe par de vrais
+   boutons et des champs, pour que sauvegarde.js puisse rejouer les essais. */
+var LAB_IDEES=[[8,150,135],[36,150,170],[8,60,45],[72,5,5],[7,120,100]];
+var labRAF=null;
+function labNombre(id,min,max,defaut){
+  var el=document.getElementById(id),brut=String(el.value).trim(),v=Math.round(parseFloat(brut.replace(',','.')));
+  if(isNaN(v))v=defaut;
+  var w=Math.min(max,Math.max(min,v)),corrige=(String(w)!==brut);
+  if(corrige)el.value=w;
+  return {v:w,corrige:corrige};
+}
+function frNombre(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');}
+function labCouleur(i,N){return 'hsl('+Math.round((205+300*i/Math.max(N,1))%360)+',75%,50%)';}
+function labTracer(canvasId,pts,couleur,anime){
+  var cv=document.getElementById(canvasId);if(!cv)return;
+  var ctx=cv.getContext('2d'),W=cv.width,H=cv.height,N=pts.length-1;
+  var T=fitTransform(pts,W,H,46,2),Tp=pts.map(T),duree=Math.min(4200,Math.max(1000,N*220)),t0=null;
+  cancelAnimationFrame(labRAF);
+  function trait(a,b,c){ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  function render(u){
+    ctx.clearRect(0,0,W,H);drawGrid(ctx,W,H);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=(N>60)?3.5:5;
+    var plein=Math.min(N,Math.floor(u)),i,bout=Tp[plein];
+    for(i=0;i<plein;i++)trait(Tp[i],Tp[i+1],couleur(i,N));
+    if(plein<N){var f=u-plein,a=Tp[plein],b=Tp[plein+1];bout={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};trait(a,bout,couleur(plein,N));}
+    /* point de départ : un anneau, pour voir si le lutin y revient */
+    ctx.fillStyle='#fff';ctx.strokeStyle='#5a5a7a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(Tp[0].x,Tp[0].y,7,0,2*Math.PI);ctx.fill();ctx.stroke();
+    ctx.font='26px serif';ctx.fillText('🐱',bout.x-13,bout.y+9);
+  }
+  if(!anime){render(N);return;}
+  function frame(now){if(t0===null)t0=now;var u=Math.min(1,(now-t0)/duree)*N;render(u);if(u<N)labRAF=requestAnimationFrame(frame);}
+  labRAF=requestAnimationFrame(frame);
+}
+function labPhrase(n,a){
+  var tot=n*a,calc='<span class="big">'+n+' × '+a+'° = '+frNombre(tot)+'°</span>';
+  if(a%360===0)return 'Avec un angle de '+a+'°, le lutin repart toujours dans la même direction&nbsp;: il trace une simple ligne droite, qui ne peut pas se refermer.';
+  if(tot%360===0){var k=tot/360;return 'Le lutin a tourné de '+calc+' en tout, soit exactement <b>'+k+' tour'+(k>1?'s':'')+' complet'+(k>1?'s':'')+'</b>&nbsp;: il est revenu à son point de départ, la figure s\'est <b>refermée</b>.';}
+  return 'Le lutin a tourné de '+calc+' en tout. Ce n\'est pas un nombre entier de tours (un tour = 360°)&nbsp;: il ne termine pas à son point de départ, la figure ne s\'est <b>pas refermée</b>.';
+}
+function labDessiner(anime){
+  var n=labNombre('lab-n',1,360,8),l=labNombre('lab-l',1,500,150),a=labNombre('lab-a',0,360,135);
+  labTracer('cv-lab',computePath(n.v,l.v,a.v,{startDir:0}),labCouleur,anime);
+  var note=(n.corrige||l.corrige||a.corrige)?'<span class="note">ℹ️ J\'ai ajusté tes nombres&nbsp;: de 1 à 360 répétitions, de 1 à 500 pas, un angle de 0 à 360 degrés (nombres entiers).</span>':'';
+  document.getElementById('lab-info').innerHTML=labPhrase(n.v,a.v)+note;
+  document.querySelectorAll('#lab-chips .labo-chip').forEach(function(b,i){var d=LAB_IDEES[i];b.classList.toggle('active',!!d&&d[0]===n.v&&d[1]===l.v&&d[2]===a.v);});
+}
+function labLancer(){labDessiner(true);}
+function labIdee(i){
+  var d=LAB_IDEES[i];if(!d)return;
+  document.getElementById('lab-n').value=d[0];document.getElementById('lab-l').value=d[1];document.getElementById('lab-a').value=d[2];
+  labDessiner(true);
+}
+document.querySelectorAll('#labo .s-input').forEach(function(inp){
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){this.blur();labLancer();}});
+});
+
 /* ══ INIT ══ */
 drawReminders();
 animateCorner();
@@ -1040,7 +1241,9 @@ figData[5].draw();
 figData[6].draw();
 initReorder(3);
 initReorder(4);
+if(window.__melSaveRejeu)document.addEventListener('mel-save-fin',ordreReprendre);else ordreReprendre();
 runPreview7();
+labDessiner(false);
 updateProgress();
 </script>
 <script src="imprimer.js" defer></script>
