@@ -75,7 +75,7 @@ function nbQuestions(id) { return charger(devoir(id)).QUESTIONS.length; }
 
 /* Le « devoir d'essai » : un tout petit devoir rangé avec les tests (dossier devoir-essai/), jamais publié.
    Il prouve que le moteur fait tourner autre chose que le DM n°2 et sert de second devoir dans les tests. */
-const ESSAI = { id: 'dm_essai', nom: 'DM d\'essai', niveau: '4e', theme: 'Priorités et carrés',
+const ESSAI = { id: 'dm_essai', nom: 'DM d\'essai', niveau: '3e', theme: 'Priorités et carrés',
   page: 'scripts/tests-dm/devoir-essai/essai-eleve.html', contenu: 'scripts/tests-dm/devoir-essai/essai-contenu.js', corrige: 'scripts/tests-dm/devoir-essai/essai-corrige.js' };
 /* À servir à la place de dm-liste.js pour que l'espace de correction connaisse aussi le devoir d'essai :
      await contexte.route(/\/dm-liste\.js/, r => r.fulfill({ contentType: 'application/javascript', body: LISTE_AVEC_ESSAI })); */

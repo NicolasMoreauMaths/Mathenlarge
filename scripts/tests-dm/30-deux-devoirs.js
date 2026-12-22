@@ -75,7 +75,7 @@ const bilal0 = p => p.locator('tr.sv-l td[data-dm]').first().isVisible();
   await p.click('[data-vue="donnees"]'); await p.fill('#zoneColler', envoi.lien_correction); await p.click('[data-a="importerTexte"]'); await p.waitForTimeout(500);
   s.dit(/1 copie rangée avec DM d'essai/.test(await p.locator('#toast').textContent()), 'copie d\'un autre devoir collée ici : « ' + (await p.locator('#toast').textContent()).trim() + ' »');
   s.dit(await p.evaluate(() => __prof.etat().copies.length === 5 && __prof.autres().length === 1), 'les copies restent rangées par devoir (5 ici, 1 ailleurs)');
-  s.dit(/DM d'essai · 4e \(1\)/.test(await p.locator('#choixDM option').first().textContent()), 'le sélecteur indique le nombre de copies de chaque devoir (« ' + await p.locator('#choixDM option').first().textContent() + ' »)');
+  s.dit(/DM d'essai · 3e \(1\)/.test(await p.locator('#choixDM option').first().textContent()), 'le sélecteur indique le nombre de copies de chaque devoir (« ' + await p.locator('#choixDM option').first().textContent() + ' »)');
 
   // changer de devoir
   await Promise.all([p.waitForNavigation(), p.selectOption('#choixDM', 'dm_essai')]); await p.waitForSelector('tr[data-h]');
@@ -156,6 +156,28 @@ const bilal0 = p => p.locator('tr.sv-l td[data-dm]').first().isVisible();
   const choix = await q.locator('#choixDM').boundingBox();
   s.dit(choix && choix.height >= 40 && choix.x + choix.width <= larg.ecran, 'téléphone : le sélecteur de devoir tient dans l\'en-tête (' + Math.round(choix.width) + ' × ' + Math.round(choix.height) + ' px)');
   await tel.close(); await ctx.close();
+
+  // ══ C. Deux niveaux : chaque classe n'est concernée que par les devoirs de son niveau ══
+  console.log('════ espace de correction, deux niveaux (3e et 4e)');
+  const ctxN = await b.newContext({ viewport: { width: 1280, height: 900 } });
+  const n = await ctxN.newPage(); s.ecoute(n);
+  const classesVues = async (dm) => {
+    await n.goto(base + '/dm-prof.html?dm=' + dm); await n.waitForSelector('[data-a="demo"]');
+    if (!(await n.locator('tr[data-h]').count())) { await n.click('[data-a="demo"]'); await n.waitForSelector('tr[data-h]'); }
+    await n.evaluate(() => { const L = __prof.listes(); L['3e A'] = [{ n: 'DURAND', p: 'Élise' }]; L['4e C'] = [{ n: 'PETIT', p: 'Zoé' }]; L['Club maths'] = [{ n: 'ROUX', p: 'Noa' }]; });
+    await n.click('[data-vue="classe"]'); await n.waitForSelector('.rendus');
+    const rendus = (await n.locator('.rendus[data-classe]').evaluateAll(l => l.map(x => x.dataset.classe)))
+      .concat(await n.locator('.rendus.invite [data-liste]').evaluateAll(l => l.map(x => x.dataset.liste + ' (liste à ajouter)')));
+    await n.click('[data-vue="suivi"]'); await n.waitForSelector('.tab-suivi');
+    return { rendus: rendus.join(' | '), suivi: (await n.locator('tr.sv-l td.nom').allInnerTexts()).join(' | ') };
+  };
+  const en4 = await classesVues('dm1_4eme_2027');
+  s.dit(/4e A/.test(en4.rendus) && /4e C/.test(en4.rendus) && /Club maths/.test(en4.rendus) && !/3e/.test(en4.rendus), 'DM de 4e, « qui n\'a pas rendu » : les classes de 4e et la classe sans niveau, pas les 3e (' + en4.rendus + ')');
+  s.dit(/PETIT/.test(en4.suivi) && /ROUX/.test(en4.suivi) && !/DURAND/.test(en4.suivi), 'DM de 4e, suivi : aucun élève de 3e dans la liste');
+  const en3 = await classesVues('dm2_3eme_2027');
+  s.dit(/3e A/.test(en3.rendus) && /Club maths/.test(en3.rendus) && !/4e/.test(en3.rendus), 'DM de 3e, « qui n\'a pas rendu » : les classes de 3e, pas la 4e C (' + en3.rendus + ')');
+  s.dit(/DURAND/.test(en3.suivi) && !/PETIT/.test(en3.suivi), 'DM de 3e, suivi : aucun élève de 4e dans la liste');
+  await ctxN.close();
 
   s.fin(); await b.close(); fermer();
 })();

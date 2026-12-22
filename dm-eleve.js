@@ -57,7 +57,7 @@ var COQUILLE = {
   '  <div class="ident">',
   '    <div><label for="id-nom">Nom</label><input type="text" id="id-nom" autocomplete="off" maxlength="40"></div>',
   '    <div><label for="id-prenom">Prénom</label><input type="text" id="id-prenom" autocomplete="off" maxlength="40"></div>',
-  '    <div><label for="id-classe">Classe</label><input type="text" id="id-classe" autocomplete="off" maxlength="12" placeholder="exemple : 3e B"></div>',
+  '    <div><label for="id-classe">Classe</label><input type="text" id="id-classe" autocomplete="off" maxlength="12" placeholder="exemple : ' + DM.esc(DM.NIVEAU_COURT || '3e') + ' B"></div>',
   '  </div>',
   '</div>',
   '',
