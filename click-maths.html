@@ -492,6 +492,11 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
 .tools #rev summary{display:block;min-height:0;padding:3px 0;font-size:15px;color:var(--mut)}
 .tools #rev summary::before{display:inline-block;margin-right:6px;color:var(--accent)}
 #rev .me{font-size:16px;margin-top:4px;padding:7px 10px;line-height:1.4}
+/* v14 : chapeau d'angle, énoncés longs */
+.ang{position:relative;display:inline-block;padding-top:.2em;line-height:1}
+.ang::before{content:"";position:absolute;left:.03em;right:.03em;top:0;height:.3em;background:currentColor;
+ clip-path:polygon(0 100%,50% 0,100% 100%,calc(100% - .1em) 100%,50% 32%,.1em 100%)}
+#q.long{font-size:clamp(20px,5.4vw,27px);line-height:1.3}
 </style>
 </head>
 <body>
@@ -527,7 +532,7 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
     </div>
   </div>
 </section>
-<p id="ver">Click'Maths · version 13 · 4 classes, de la 6e à la 3e · décembre 2026</p>
+<p id="ver">Click'Maths · version 14 · 4 classes, de la 6e à la 3e · décembre 2026</p>
 </main>
 <div id="toast" role="status"></div>
 <div id="lvl"><div class="card"><h2>Ta classe ?</h2><p class="topic">Choisis ton niveau de départ. Tu monteras de classe en réussissant un brevet blanc.</p><div id="lvb" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"></div><button class="btn" id="lvx">Annuler</button></div></div>
@@ -552,6 +557,15 @@ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
 const D=n=>String(n).replace('.',','),LV=['6e','5e','4e','3e'];const p=n=>n<0?`(−${-n})`:n;
 const fr=(n,d)=>{const g=gcd(n,d)||1;n/=g;d/=g;if(d<0){n=-n;d=-d}return d==1?""+n:n+"/"+d};
+const pris=a=>a[R(0,a.length-1)];
+// Géométrie sans figure : triangles nommés au hasard, triplets pythagoriciens (calculs faisables de tête)
+const TP=[[3,4,5],[6,8,10],[5,12,13],[9,12,15],[12,16,20],[30,40,50],[8,15,17],[15,20,25],[7,24,25],[10,24,26]];
+const cote=(u,v)=>u<v?u+v:v+u,ANG=(a,b,c)=>`<span class="ang">${a<c?a+b+c:c+b+a}</span>`;
+function tri(){const s=pris(['ABC','DEF','IJK','LMN','RST','EFG']),r=s[R(0,2)],o=[...s].filter(c=>c!==r);if(R(0,1))o.reverse();return{s,r,p:o[0],q:o[1]}}
+// pyth(inconnu,k) : inconnu = 0 pour l'hypoténuse, 1 pour un côté de l'angle droit ; k = nombre de triplets utilisés
+function pyth(inconnu,k){let[a,b,c]=pris(TP.slice(0,k));if(R(0,1))[a,b]=[b,a];const T=tri(),h=cote(T.p,T.q),x=cote(T.r,T.p),y=cote(T.r,T.q),i="Sans calculatrice : cherche le nombre dont le carré convient";
+  return inconnu?[`Triangle ${T.s} rectangle en ${T.r} : ${h} = ${c} cm et ${x} = ${a} cm. Calcule ${y} (en cm).`,b,i]:[`Triangle ${T.s} rectangle en ${T.r} : ${x} = ${a} cm et ${y} = ${b} cm. Calcule ${h} (en cm).`,c,i]}
+const droite=(c,d)=>(c==1?'x':c+'x')+(d>0?` + ${d}`:d<0?` − ${-d}`:'');
 const B=[
 {n:"Crayon",e:"✏️",topic:"Calcul mental",base:15,cps:0,g:t=>{if(Math.random()<.35){const m=15+t*30,a=R(15,m+25),b=R(15,m+25);return[`${a} + ${b}`,a+b]}const a=t?R(11,11+t*8):R(2,9),b=R(3,9);return[`${a} × ${b}`,a*b]}},
 {n:"Cahier",e:"📓",topic:"Nombres relatifs",base:200,cps:1,g:t=>{const a=R(2,t?12:9),b=R(2,t?12:9);
@@ -561,37 +575,68 @@ const B=[
  if(k==2){const q=R(2,9);return[`${p(-a*q)} ÷ ${q}`,-a]}const q=R(2,9);return[`${p(-a*q)} ÷ ${p(-q)}`,a]}},
 {n:"Trousse",e:"🎒",topic:"Priorités opératoires",base:1600,cps:4,g:t=>{const[a,b,c,d]=[R(2,9),R(2,9),R(2,9),R(2,9)];if(t==0)return[`${a} + ${b} × ${c}`,a+b*c];if(t==1)return[`(${a} + ${b}) × ${c}`,(a+b)*c];return[`${a} × ${b} − ${c} × ${d}`,a*b-c*d]}},
 {n:"Élève motivé",e:"🧑‍🎓",topic:"Fractions",base:10000,cps:18,g:t=>{if(t==0){const d=R(3,12),x=R(1,d-1),y=R(1,d-1);return[`${x}/${d} + ${y}/${d}`,fr(x+y,d),"Réponds par une fraction irréductible, ex : 3/4"]}if(t==1){const k=R(2,6),a=R(1,5),b=R(a+1,9);return[`Simplifie ${k*a}/${k*b}`,fr(a,b),"Fraction irréductible, ex : 3/4"]}const d=R(2,6),m=R(2,4),x=R(1,d),y=R(1,d*m-1);return[`${x}/${d} + ${y}/${d*m}`,fr(x*m+y,d*m),"Fraction irréductible, ex : 3/4"]}},
-{n:"Classe entière",e:"🏫",topic:"Puissances",base:48000,cps:80,g:t=>{if(t==0){const a=R(2,12);return[`${a}<sup>2</sup>`,a*a]}if(t==1)return Math.random()<.5?(n=>[`2<sup>${n}</sup>`,2**n])(R(3,6)):(n=>[`10<sup>${n}</sup>`,10**n])(R(2,5));if(Math.random()<.5){const a=R(1,4),b=R(1,4);return[`2<sup>${a}</sup> × 2<sup>${b}</sup>`,`pow:2:${a+b}`,"Un nombre ou une seule puissance, ex : 2^5"]}const a=R(2,4);return[`(−${a})<sup>3</sup>`,-(a**3)]}},
+{n:"Classe entière",e:"🏫",topic:"Puissances",base:48000,cps:80,g:t=>{if(t==0){const a=R(2,12);return[`${a}<sup>2</sup>`,a*a]}if(t==1){const[b,n]=pris([[2,3],[2,4],[2,5],[2,6],[3,3],[3,4],[4,3],[5,3],[10,2],[10,3],[10,4],[10,5]]);return[`${b}<sup>${n}</sup>`,b**n]}if(Math.random()<.5){const a=R(1,4),b=R(1,4);return[`2<sup>${a}</sup> × 2<sup>${b}</sup>`,`pow:2:${a+b}`,"Un nombre ou une seule puissance, ex : 2^5"]}const a=R(2,4);return[`(−${a})<sup>3</sup>`,-(a**3)]}},
 {n:"Professeur",e:"👩‍🏫",topic:"Calcul littéral",base:240000,cps:400,g:t=>{const a=R(2,6),b=R(1,9);if(t==0){const x=R(2,8);return[`Calcule ${a}x + ${b} pour x = ${x}`,a*x+b]}if(t==1){const x=-R(1,6);return[`Calcule ${a}x − ${b} pour x = ${x<0?"−"+-x:x}`,a*x-b]}
  const x=R(2,9),add=R(2,9),mul=R(2,4);return[`Programme : choisis ${x}, ajoute ${add}, multiplie par ${mul}. Résultat ?`,(x+add)*mul,`On calcule (${x} + ${add}) × ${mul}`]}},
 {n:"Délégué",e:"🗳️",topic:"Pourcentages",base:1200000,cps:1800,g:t=>{if(t==0){const a=[10,50][R(0,1)],b=10*R(2,30);return[`${a} % de ${b}`,a*b/100]}if(t==1){const a=[20,25,75][R(0,2)],b=20*R(1,12);return[`${a} % de ${b}`,a*b/100]}const k=R(2,10),pr=20*k,a=[10,20,25,30][R(0,3)];return[`Un article à ${pr} € baisse de ${a} %. Nouveau prix (en €) ?`,pr-pr*a/100]}},
 {n:"Inspecteur",e:"🧐",topic:"Équations",base:6000000,cps:9000,g:t=>{const a=R(2,9),x=R(-5,9),b=R(1,9);if(t==0)return[`Résous x + ${b} = ${x+b}`,x];if(t==1)return[`Résous ${a}x = ${a*x}`,x];return[`Résous ${a}x + ${b} = ${a*x+b}`,x]}},
 {n:"Parenthèses",e:"🧮",w:1,topic:"Développer, factoriser",base:15,cps:0,g:t=>{const a=R(2,9),b=R(2,9);if(t==0){return[`Réduis : ${a}x + ${b}x`,`${a+b}x`,"Réponds comme 7x"]}if(t==1){return[`Développe : ${a}(x + ${b})`,`${a}x+${a*b}`,"Réponds comme 3x+12"]}const k=R(2,6);let m=R(2,6),n=R(2,6);while(gcd(m,n)!=1){m=R(2,6);n=R(2,6)}return[`Factorise : ${k*m}x + ${k*n}`,`${k}(${m}x+${n})`,"Réponds comme 3(2x+5)"]}},
 {n:"Compas",e:"🧭",w:1,topic:"Nombres et divisibilité",base:200,cps:1,g:t=>{if(t==0){const a=R(2,12);return[`√${a*a}`,a]}if(t==1){const pairs=[[2,[14,22,26,34,38,46]],[3,[21,27,33,39,51,57]],[5,[35,55,65,85,95]],[7,[49,77,91,119]]];const[pr,arr]=pairs[R(0,3)];const x=arr[R(0,arr.length-1)];return[`Quel est le plus petit diviseur premier de ${x} ?`,pr,"Un nombre premier : 2, 3, 5, 7…"]}
- const primes=[[2,2,3],[2,3,5],[2,2,2,3],[3,3,5],[2,5,7],[2,2,3,3],[2,3,7]][R(0,6)];const prod=primes.reduce((a,b)=>a*b,1);return[`Décompose ${prod} en produit de facteurs premiers`,"facto:"+prod,"Réponds comme 2×2×3"]}},
+ const primes=pris([[2,2,3],[2,3,3],[2,2,5],[2,2,2,3],[2,2,7],[2,3,5],[2,2,3,3],[2,2,2,5],[2,3,7],[3,3,5],[2,2,2,2,3],[2,5,5],[2,3,3,3],[2,2,3,5],[3,3,7],[2,5,7],[2,2,2,3,3],[3,5,5],[2,2,3,7],[2,3,3,5],[2,7,7],[2,2,5,5]]);const prod=primes.reduce((a,b)=>a*b,1);return[`Décompose ${prod} en produit de facteurs premiers`,"facto:"+prod,"Réponds comme 2×2×3"]}},
 {n:"Rapporteur",e:"📐",w:1,topic:"Proportionnalité",base:1600,cps:4,g:t=>{const u=R(2,9),n=R(3,8),m=R(9,15),v=R(4,9)*10,h=R(2,6);if(t==0)return[`${n} cahiers coûtent ${n*u} €. Prix de ${m} cahiers (€) ?`,m*u];if(t==1)return[`Une voiture roule à ${v} km/h pendant ${h} h. Distance (km) ?`,v*h];return[`${v*h} km parcourus en ${h} h : vitesse moyenne (km/h) ?`,v]}},
 {n:"Calculatrice",e:"🧮",w:1,topic:"Statistiques",base:10000,cps:18,g:t=>{if(t==1){const b=[1,2,3,4,5].map(()=>R(2,20));return[`Médiane de ${b.join(' ; ')} ?`,b.slice().sort((x,y)=>x-y)[2]]}const n=t==2?5:4,m=R(16,25),a=Array.from({length:n-1},()=>R(m-4,m+4));a.push(m*n-a.reduce((x,y)=>x+y,0));return[`Moyenne de ${a.join(' ; ')} ?`,m]}},
-{n:"Dé géant",e:"🎲",w:1,topic:"Probabilités",base:48000,cps:80,g:t=>{const h="Fraction irréductible, ex : 1/3";if(t==0){const a=R(1,6),b=R(1,6);return[`Un sac contient ${a} boule${a>1?'s':''} rouge${a>1?'s':''} et ${b} bleue${b>1?'s':''}. Probabilité de tirer une rouge ?`,fr(a,a+b),h]}if(t==1){const k=R(2,5);return[`Dé à 6 faces : probabilité d'obtenir un nombre supérieur ou égal à ${k} ?`,fr(7-k,6),h]}const d=R(3,9);let x=R(1,d-1);while(gcd(x,d)!=1)x=R(1,d-1);return[`P(A) = ${x}/${d}. Calcule P(non A).`,fr(d-x,d),h]}},
+{n:"Dé géant",e:"🎲",w:1,topic:"Probabilités",base:48000,cps:80,g:t=>{const h="Fraction irréductible, ex : 1/3";if(t==0){const a=R(1,6),b=R(1,6);return[`Un sac contient ${a} boule${a>1?'s':''} rouge${a>1?'s':''} et ${b} bleue${b>1?'s':''}. Probabilité de tirer une rouge ?`,fr(a,a+b),h]}if(t==1){const F=pris([6,6,8,10,12]),k=R(2,F-1);return[`Dé à ${F} faces : probabilité d'obtenir un nombre supérieur ou égal à ${k} ?`,fr(F+1-k,F),h]}const d=R(3,9);let x=R(1,d-1);while(gcd(x,d)!=1)x=R(1,d-1);return[`P(A) = ${x}/${d}. Calcule P(non A).`,fr(d-x,d),h]}},
 {n:"Microscope",e:"🔬",w:1,topic:"Puissances de 10",base:240000,cps:400,g:t=>{if(t==0){const a=R(1,4),b=R(1,4);return[`10<sup>${a}</sup> × 10<sup>${b}</sup>`,`pow:10:${a+b}`,"Un nombre ou une seule puissance, ex : 10^5"]}if(t==1){const x=R(2,9),b=R(1,4);return[`${x} × 10<sup>${b}</sup>`,x*10**b]}
  const m=R(11,99)/10,n=R(3,6);if(Math.random()<.5){const val=+(m*10**n).toFixed(0);return[`Donne en notation scientifique : ${D(val)}`,`${m}e${n}`,"Réponds comme 3,2×10^4"]}const val=+(m*10**n).toFixed(0);return[`${m.toString().replace('.',',')} × 10<sup>${n}</sup> : écriture décimale ?`,val]}},
-{n:"Éprouvette",e:"🧪",w:1,topic:"Volumes",base:1200000,cps:1800,g:t=>{if(t==0){const a=R(2,6);return[`Volume d'un cube d'arête ${a} cm (en cm³) ?`,a**3]}if(t==1){const a=R(2,6),b=R(2,6),c=R(2,6);return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}const a=R(5,10),b=R(2,8),c=R(2,6);return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}},
+{n:"Éprouvette",e:"🧪",w:1,topic:"Volumes",base:1200000,cps:1800,g:t=>{if(t==0){const a=pris([2,3,4,5,6,10,20]);return[`Volume d'un cube d'arête ${a} cm (en cm³) ?`,a**3]}if(t==1){const a=R(2,6),b=R(2,6),c=R(2,6);return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}if(R(0,1)){const c=R(2,8),h=3*R(1,4);return[`Volume d'une pyramide de base carrée de côté ${c} cm et de hauteur ${h} cm (en cm³) ?`,c*c*h/3]}const a=R(5,10),b=R(2,8),c=R(2,6);return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}},
 {n:"Tableau noir",e:"🧑‍🏫",w:1,topic:"Calcul fractionnaire",base:6000000,cps:9000,g:t=>{const h="Fraction irréductible, ex : 3/4 (ou entier)",b=R(2,6),a=R(1,b-1),c=R(2,6),d=R(1,c-1);if(t==0){const k=R(2,9);return[`${a}/${b} de ${b*k}`,a*k]}if(t==1)return[`${a}/${b} × ${d}/${c}`,fr(a*d,b*c),h];return[`${a}/${b} ÷ ${d}/${c}`,fr(a*c,b*d),h]}},
 {n:"Crayon de papier",e:"✏️",l:0,topic:"Calcul mental",base:15,cps:0,g:t=>{const k=R(0,2);if(k==0){const a=R(10+t*20,50+t*40),b=R(10,50+t*30);return[`${a} + ${b}`,a+b]}if(k==1){const b=R(10,40+t*20),a=b+R(5,50+t*30);return[`${a} − ${b}`,a-b]}const a=R(2,9+t*3),b=R(2,9);return[`${a} × ${b}`,a*b]}},
 {n:"Gomme",e:"🧽",l:0,topic:"Nombres décimaux",base:200,cps:1,g:t=>{const p=R(11,99),q=R(11,99);if(t==0)return[`${D(p/10)} + ${D(q/10)}`,+((p+q)/10).toFixed(1)];if(t==1){const m=[10,100][R(0,1)];return[`${D(p/10)} × ${m}`,+(p/10*m).toFixed(1)]}const n=R(2,9);return[`${D(p/10)} × ${n}`,+(p*n/10).toFixed(1)]}},
 {n:"Taille-crayon",e:"🔧",l:0,topic:"Divisions",base:1600,cps:4,g:t=>{if(t==0){const b=R(2,5),a=R(2,9);return[`${a*b} ÷ ${b}`,a]}if(t==1){const b=R(3,9),a=R(3,12);return[`${a*b} ÷ ${b}`,a]}const b=R(4,9),a=R(6,15);return[`${a*b} ÷ ${b}`,a]}},
 {n:"Colle",e:"🧴",l:0,topic:"Fractions simples",base:10000,cps:18,g:t=>{const h="Fraction irréductible, ex : 3/4 (ou entier)",b=R(2,10),a=R(1,b-1);if(t==0){const k=R(2,9);return[`${a}/${b} de ${b*k}`,a*k]}if(t==1){const c=R(1,b-a);return[`${a}/${b} + ${c}/${b}`,fr(a+c,b),h]}return[`1 − ${a}/${b}`,fr(b-a,b),h]}},
 {n:"Équerre",e:"📏",l:0,topic:"Périmètres et aires",base:48000,cps:80,g:t=>{const a=R(3,12),b=R(2,9);if(t==0)return[`Périmètre d'un rectangle de ${a} cm sur ${b} cm (en cm) ?`,2*(a+b)];if(t==1)return[`Aire d'un rectangle de ${a} cm sur ${b} cm (en cm²) ?`,a*b];return[`Aire d'un triangle de base ${2*a} cm et de hauteur ${b} cm (en cm²) ?`,a*b]}},
-{n:"Surligneur",e:"🖍️",l:0,topic:"Pourcentages simples",base:240000,cps:400,g:t=>{const n=R(2,12);if(t==0)return[`50 % de ${2*n}`,n];if(t==1){const p=[10,25][R(0,1)];return[`${p} % de ${p==10?10*n:4*n}`,n]}const k=R(2,9),pr=20*k,p=[10,25,50][R(0,2)];return[`Un article à ${pr} € est soldé de ${p} %. Réduction (en €) ?`,pr*p/100]}},
-{n:"Horloge",e:"⏰",l:0,topic:"Durées et conversions",base:1200000,cps:1800,g:t=>{if(t==0){const h=R(1,4),m=R(5,55);return[`${h} h ${m} min = ? min`,60*h+m]}if(t==1){const x=R(2,9);return[`${x},5 km = ? m`,x*1000+500]}const n=[15,30,45,75,90][R(0,4)];return[`${n} min en heures (nombre décimal) ?`,n/60]}},
+{n:"Surligneur",e:"🖍️",l:0,topic:"Pourcentages simples",base:240000,cps:400,g:t=>{const n=R(2,12);if(t==0){const k=R(2,40);return[`50 % de ${2*k}`,k]}if(t==1){const p=[10,25][R(0,1)];return[`${p} % de ${p==10?10*n:4*n}`,n]}const k=R(2,9),pr=20*k,p=[10,25,50][R(0,2)];return[`Un article à ${pr} € est soldé de ${p} %. Réduction (en €) ?`,pr*p/100]}},
+{n:"Horloge",e:"⏰",l:0,topic:"Durées et conversions",base:1200000,cps:1800,g:t=>{if(t==0){const h=R(1,4),m=R(5,55);return[`${h} h ${m} min = ? min`,60*h+m]}if(t==1){const x=R(0,9),d=R(1,9);return[`${x},${d} km = ? m`,x*1000+d*100]}const n=pris([15,30,45,75,90,105,135,150,165]);return[`${n} min en heures (nombre décimal) ?`,n/60]}},
 {n:"Fiche de cours",e:"📄",l:0,topic:"Angles",base:6000000,cps:9000,g:t=>{const a=R(20,80),b=R(20,70);if(t==0)return[`Dans un triangle, deux angles mesurent ${a}° et ${b}°. Le troisième (en °) ?`,180-a-b];if(t==1)return[`Angle complémentaire de ${a}° (en °) ?`,90-a];return[`Angle supplémentaire de ${a+40}° (en °) ?`,140-a]}},
 {n:"Stylo bleu",e:"🖊️",l:1,topic:"Calcul mental",base:15,cps:0,g:t=>{const k=R(0,2);if(k==0){const a=R(11,15+t*10),b=R(3,9);return[`${a} × ${b}`,a*b]}if(k==1){const b=R(2,9);return[`25 × ${4*b}`,100*b]}const a=R(100,300+t*300),b=R(50,300+t*200);return[`${a} + ${b}`,a+b]}},
 {n:"Thermomètre",e:"🌡️",l:1,topic:"Nombres relatifs",base:200,cps:1,g:t=>{const a=R(2,12+t*8),b=R(2,12+t*8);if(t==0)return R(0,1)?[`${p(-a)} + ${b}`,b-a]:[`${a} + ${p(-b)}`,a-b];if(t==1)return[`${p(-a)} − ${p(-b)}`,b-a];return R(0,1)?[`${a} − ${a+b}`,-b]:[`${p(-a)} + ${p(-b)}`,-a-b]}},
 {n:"Pizza",e:"🍕",l:1,topic:"Fractions",base:1600,cps:4,g:t=>{const h="Fraction irréductible, ex : 3/4 (ou entier)";if(t==1){const k=R(2,6),a=R(1,5),b=R(a+1,9);return[`Simplifie ${k*a}/${k*b}`,fr(a,b),h]}const d=R(2,5),m=R(2,4),x=R(1,d-1),y=R(1,d*m-1);if(t==0)return[`${x}/${d} + ${y}/${d*m}`,fr(x*m+y,d*m),h];const A=x*m;return A>y?[`${x}/${d} − ${y}/${d*m}`,fr(A-y,d*m),h]:[`${y}/${d*m} − ${x}/${d}`,fr(y-A,d*m),h]}},
 {n:"Balance",e:"⚖️",l:1,topic:"Priorités et distributivité",base:10000,cps:18,g:t=>{const a=R(2,9),b=R(2,9),c=R(2,9),d=R(1,8);if(t==0)return[`${a} + ${b} × ${c}`,a+b*c];if(t==1)return[`${a} × (${b} + ${c})`,a*(b+c)];return[`${a} × (${b} + ${c}) − ${d}`,a*(b+c)-d]}},
 {n:"Panneau soldes",e:"🏷️",l:1,topic:"Proportionnalité",base:48000,cps:80,g:t=>{if(t==0){const u=R(2,9),n=R(3,8),m=R(9,15);return[`${n} objets coûtent ${n*u} €. Prix de ${m} objets (en €) ?`,m*u]}const k=R(2,9);if(t==1){const q=[10,20,25,50][R(0,3)];return[`${q} % de ${100/q*k}`,k]}const pr=20*k,q=[10,20,25,50][R(0,3)];return[`Un article à ${pr} € baisse de ${q} %. Nouveau prix (en €) ?`,pr*(100-q)/100]}},
-{n:"Triangle isocèle",e:"🔺",l:1,topic:"Angles et triangles",base:240000,cps:400,g:t=>{const a=R(2,8)*10;if(t==0)return[`Triangle isocèle d'angle au sommet ${a}° : un angle à la base (en °) ?`,(180-a)/2];if(t==1)return[`Dans un parallélogramme, un angle mesure ${a}°. L'angle consécutif (en °) ?`,180-a];return[`Triangle rectangle : un angle aigu mesure ${a}°. L'autre (en °) ?`,90-a]}},
+{n:"Triangle isocèle",e:"🔺",l:1,topic:"Angles et triangles",base:240000,cps:400,g:t=>{const a=t==0?2*R(10,70):t==1?5*R(5,31):R(10,80);if(t==0)return[`Triangle isocèle d'angle au sommet ${a}° : un angle à la base (en °) ?`,(180-a)/2];if(t==1)return[`Dans un parallélogramme, un angle mesure ${a}°. L'angle consécutif (en °) ?`,180-a];return[`Triangle rectangle : un angle aigu mesure ${a}°. L'autre (en °) ?`,90-a]}},
 {n:"Maquette",e:"🏗️",l:1,topic:"Aires et volumes",base:1200000,cps:1800,g:t=>{const a=R(3,12),b=R(2,9),c=R(2,6);if(t==0)return[`Aire d'un parallélogramme de base ${a} cm et de hauteur ${b} cm (en cm²) ?`,a*b];if(t==1)return[`Aire d'un triangle de base ${2*a} cm et de hauteur ${b} cm (en cm²) ?`,a*b];return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}},
-{n:"Lettre x",e:"🔤",l:1,topic:"Expressions littérales",base:6000000,cps:9000,g:t=>{const a=R(2,9),b=R(1,9),x=R(2,8);if(t==0)return[`Calcule ${a}x pour x = ${x}`,a*x];if(t==1)return[`Calcule ${a}x + ${b} pour x = ${x}`,a*x+b];return[`Calcule ${a}(x + ${b}) pour x = ${x}`,a*(x+b)]}}
+{n:"Lettre x",e:"🔤",l:1,topic:"Expressions littérales",base:6000000,cps:9000,g:t=>{const a=R(2,9),b=R(1,9),x=R(2,8);if(t==0)return[`Calcule ${a}x pour x = ${x}`,a*x];if(t==1)return[`Calcule ${a}x + ${b} pour x = ${x}`,a*x+b];return[`Calcule ${a}(x + ${b}) pour x = ${x}`,a*(x+b)]}},
+// ----- v14 : six thèmes ajoutés (4e et 3e), rangés dans la boutique d'après leur coût -----
+{n:"Cantine",e:"🍽️",l:2,topic:"Proportionnalité",base:4000,cps:9,g:t=>{
+  if(t==0){const[q,u]=pris([["kg de pommes","kg"],["kg de tomates","kg"],["kg de farine","kg"],["m de tissu","m"],["L de peinture","L"]]),n=2*R(1,4),p=pris([1.5,2.5,3.5,4.5]);let m=2*R(1,6);while(m==n)m=2*R(1,6);return[`${n} ${q} coûtent ${n*p} €. Prix de ${m} ${u} (en €) ?`,m*p]}
+  if(t==1){const n=pris([2,4,6]),[ing,qs]=pris([["de farine",[50,60,75,125]],["de sucre",[25,30,40,50]],["de beurre",[25,30,40]],["de riz",[50,60,75]],["de chocolat",[25,30,40,50]]]),q=pris(qs),m=pris([3,5,8,10,12]);return[`Pour ${n} personnes, il faut ${n*q} g ${ing}. Quantité pour ${m} personnes (en g) ?`,m*q]}
+  const[qui,v]=pris([["Un cycliste",2*R(6,15)],["Un coureur",2*R(4,7)],["Une voiture",10*R(4,11)],["Un train",20*R(4,10)]]),k=pris([1,3,5]);return[`${qui} parcourt ${v*k/2} km en ${k==1?'':(k-1)/2+' h '}30 min. Vitesse moyenne (en km/h) ?`,v]}},
+{n:"Bulletin",e:"📊",l:2,topic:"Statistiques et probabilités",base:110000,cps:180,g:t=>{
+  if(t==0){for(;;){const m=R(8,16),a=m+R(-4,4),b=m+R(-4,4),c=3*m-a-b;if(c>=0&&c<=20&&!(a==b&&b==c))return[`Moyenne de ${a} ; ${b} ; ${c} ?`,m]}}
+  if(t==1){const n=[R(2,6),R(2,6),R(2,6)],k=R(0,2),tot=n[0]+n[1]+n[2];return[`Une urne contient ${n[0]} jetons rouges, ${n[1]} verts et ${n[2]} bleus. Probabilité de tirer un jeton ${["rouge","vert","bleu"][k]} ?`,fr(n[k],tot),"Fraction irréductible, ex : 1/3"]}
+  for(;;){const[c1,c2]=pris([[1,2],[2,1],[1,3],[3,1],[2,3],[3,2]]),m=R(8,15),k=pris([-3,-2,-1,1,2,3]),a=m+c2*k,b=m-c1*k;if(a>=0&&a<=20&&b>=0&&b<=20)return[`Notes : ${a} (coefficient ${c1}) et ${b} (coefficient ${c2}). Moyenne pondérée ?`,m]}}},
+{n:"Règle",e:"📏",l:2,topic:"Théorème de Pythagore",base:2700000,cps:4000,g:t=>{
+  if(t<2)return pyth(t,t?10:6);let[a,b,c]=pris(TP);if(R(0,1))[a,b]=[b,a];const k=R(0,2),i="Sans calculatrice : cherche le nombre dont le carré convient";
+  if(k==0)return[`Un mât vertical de ${a} m est maintenu par un câble tendu, fixé au sol à ${b} m de son pied. Longueur du câble (en m) ?`,c,i];
+  if(k==1)return[`Un câble de ${c} m relie le sommet d'un mât vertical à un point du sol situé à ${a} m de son pied. Hauteur du mât (en m) ?`,b,i];
+  return[`Un rectangle mesure ${a} cm sur ${b} cm. Longueur de sa diagonale (en cm) ?`,c,i]}},
+{n:"Loupe",e:"🔍",l:3,topic:"Équations",base:22000,cps:38,g:t=>{
+  if(t==0){const a=R(3,9),c=R(2,a-1),b=R(1,9);let x=R(-6,9);if(!x)x=4;return[`Résous ${a}x + ${b} = ${droite(c,(a-c)*x+b)}`,x]}
+  if(t==1){const a=R(2,6),c=R(1,a-1),b=R(1,6);let x=R(-5,9);if(!x)x=3;return[`Résous ${a}(x + ${b}) = ${droite(c,(a-c)*x+a*b)}`,x]}
+  if(R(0,1)){const a=R(2,12),neg=R(0,1);return[`x² = ${a*a}. Quelle est la solution ${neg?'négative':'positive'} ?`,neg?-a:a]}
+  const sg=()=>R(1,9)*(R(0,1)?1:-1),r=sg();let s=sg();while(s==r)s=sg();const gd=R(0,1),fa=v=>v>0?`(x − ${v})`:`(x + ${-v})`;return[`${fa(r)}${fa(s)} = 0. Quelle est la plus ${gd?'grande':'petite'} solution ?`,gd?Math.max(r,s):Math.min(r,s)]}},
+{n:"Graphique",e:"📈",l:3,topic:"Fonctions",base:540000,cps:850,g:t=>{
+  if(t==0){const a=pris([-5,-4,-3,-2,2,3,4,5,6,7,8,9]),b=R(-9,9);let x=R(-4,8);if(!x)x=5;return[`f(x) = ${a<0?'−'+-a:a}x${b>0?' + '+b:b<0?' − '+-b:''}. Calcule f(${x<0?'−'+-x:x}).`,a*x+b]}
+  if(t==1){const a=R(2,9);let b=R(-9,9);if(!b)b=4;const x=R(-5,9);return[`f(x) = ${a}x ${b>0?'+':'−'} ${Math.abs(b)}. Quel est l'antécédent de ${a*x+b} par f ?`,x]}
+  if(R(0,1)){const a=R(2,9),u=R(2,6);let v=R(3,12);while(v==u)v=R(3,12);return[`f est une fonction linéaire et f(${u}) = ${a*u}. Calcule f(${v}).`,a*v]}
+  const a=pris([-5,-4,-3,-2,2,3,4,5,6,7,8,9]),b=R(1,9),u=R(2,5);return[`f est une fonction affine : f(0) = ${b} et f(${u}) = ${a*u+b}. Quel est son coefficient directeur ?`,a]}},
+{n:"Télescope",e:"🔭",l:3,topic:"Pythagore, Thalès, trigonométrie",base:2700000,cps:4000,g:t=>{
+  if(t==0)return pyth(R(0,1),10);
+  if(t==1){const[A,Bb,Cc,M,N]=pris(['ABCMN','RSTUV','EFGHK','OPQIJ']),k=R(2,5),am=R(2,6),an=R(2,6),mn=R(2,6),f=R(0,2),deb=`Triangle ${A+Bb+Cc} : ${M} est sur [${A+Bb}], ${N} est sur [${A+Cc}] et (${M+N}) // (${Bb+Cc}). ${A+M} = ${am} cm, ${A+Bb} = ${k*am} cm et `;
+    return f==0?[deb+`${A+Cc} = ${k*an} cm. Calcule ${A+N} (en cm).`,an]:f==1?[deb+`${M+N} = ${mn} cm. Calcule ${Bb+Cc} (en cm).`,k*mn]:[deb+`${Bb+Cc} = ${k*mn} cm. Calcule ${M+N} (en cm).`,mn]}
+  const T=tri(),v=T.p,o=T.q,hy=cote(v,o),ad=cote(v,T.r),op=cote(T.r,o),an=ANG(T.r,v,o),fn=pris(['cos','sin','tan']);
+  if(R(0,1)){let[a,b,c]=pris([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]);if(R(0,1))[a,b]=[b,a];const d=[[ad,a],[op,b],[hy,c]].sort((u,w)=>u[0]<w[0]?-1:1).map(u=>`${u[0]} = ${u[1]} cm`);return[`Triangle ${T.s} rectangle en ${T.r} : ${d[0]}, ${d[1]} et ${d[2]}. Calcule ${fn}(${an}).`,fn=='cos'?fr(a,c):fn=='sin'?fr(b,c):fr(b,a),"Fraction irréductible, ex : 3/5"]}
+  const L=10*R(1,5),r=fn=='tan'?pris([0.5,1.5,2,2.5,0.4,1.2]):pris([0.2,0.4,0.5,0.6,0.8]);return[`Triangle ${T.s} rectangle en ${T.r} : ${fn=='tan'?ad:hy} = ${L} cm et ${fn}(${an}) = ${D(r)}. Calcule ${fn=='cos'?ad:op} (en cm).`,Math.round(L*r*10)/10]}}
 ];
 B.forEach((b,i)=>{if(b.l==null)b.l=i<8?2:3});
 let multEnd=0,mig=0;const KEY="clickmaths4e";
@@ -604,7 +649,7 @@ function f(n){if(n>=1e9)return (n/1e9).toLocaleString('fr-FR',{maximumFractionDi
 function save(){try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.t>lastT){if(!tabW){tabW=1;toast('⚠️ Le jeu est ouvert dans un autre onglet : ferme-en un pour ne pas perdre ta progression.')}return}}catch(e){}S.t=Date.now();lastT=S.t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!nosv){nosv=1;toast('⚠️ Sauvegarde impossible dans ce navigateur (navigation privée ?).')}}}
 const $=id=>document.getElementById(id);
 function buildShop(){
-  $('shop').innerHTML=B.map((b,i)=>`<div class="it" id="it${i}"><div class="ic">${b.e}</div><div class="tx"><span class="n" id="n${i}"></span><b>${b.n}</b> <span class="m" id="m${i}"></span><small><span class="chap">${b.topic}</span> ${b.cps?'+'+b.cps+' pt/s chacun':'puissance de clic'}</small><div class="bar"><i id="bar${i}"></i></div></div><button class="btn p" data-i="${i}"></button><button class="btn" data-m="${i}" hidden></button></div>`).join('');
+  $('shop').innerHTML=B.map((b,i)=>i).sort((x,y)=>B[x].l-B[y].l||B[x].base-B[y].base).map(i=>[B[i],i]).map(([b,i])=>`<div class="it" id="it${i}"><div class="ic">${b.e}</div><div class="tx"><span class="n" id="n${i}"></span><b>${b.n}</b> <span class="m" id="m${i}"></span><small><span class="chap">${b.topic}</span> ${b.cps?'+'+b.cps+' pt/s chacun':'puissance de clic'}</small><div class="bar"><i id="bar${i}"></i></div></div><button class="btn p" data-i="${i}"></button><button class="btn" data-m="${i}" hidden></button></div>`).join('');
   $('shop').querySelectorAll('button').forEach(bt=>bt.onclick=()=>bt.dataset.m!=null?openQ(+bt.dataset.m,1):openQ(+bt.dataset.i));
 }
 function render(){
@@ -621,11 +666,11 @@ let C=null;
 function nextQ(){if(C.daily){let ok=B.map((_,i)=>i).filter(C.brevet?act:actR);if(!ok.length)ok=B.map((_,i)=>i);C.i=ok[R(0,ok.length-1)];$('tp').textContent=C.chest?'🎁 Coffre de retour : une bonne réponse double les points':C.brevet?'🎓 Brevet blanc : question '+(C.n+1)+' sur 10 (8 bonnes réponses pour réussir)':'📅 Défi du jour : question '+(C.n+1)+' sur 5 (4 bonnes réponses pour réussir)'}const b=B[C.i],t=C.mas?2:C.daily?1:Math.min(2,Math.floor(S.own[C.i]/4));C.seen=C.seen||[];
   // en rattrapage, on repose une question du même type que celle qui vient d'être ratée (autres nombres)
   const tire=ok=>{for(let k=0;k<60;k++){const r=b.g(t);if(ok(r[0]))return r}},av=C.q,ty=C.rat&&C.ty;
-  const[q,a,h]=(ty&&(tire(x=>forme(x)===ty&&!C.seen.includes(x))||tire(x=>forme(x)===ty&&x!==av)))||tire(x=>!C.seen.includes(x))||b.g(t);
+  const[q,a,h]=(ty&&(tire(x=>forme(x)===ty&&!C.seen.includes(x))||tire(x=>forme(x)===ty&&x!==av)||tire(x=>famille(x)===famille(av)&&!C.seen.includes(x))))||tire(x=>!C.seen.includes(x))||b.g(t);
   C.seen.push(q);C.a=""+a;C.q=q;C.ph='ask';if(!C.gold)$('tm').hidden=true;touches(genre(C.a));
   if(C.t0)$('tp').textContent=C.t0+(C.rat?" — rattrapage : une question du même type":" — 3 bonnes réponses pour l'obtenir");
   $('modal').classList.remove('corr');$('modal').scrollTop=0;$('idk').hidden=!!C.gold;
-  $('q').innerHTML=fmt(q);$('hint').textContent=h||"";$('ans').value="";$('ans').disabled=false;$('fb').textContent="";$('go').textContent="Valider";$('ans').focus();dots()}
+  $('q').innerHTML=fmt(q);$('q').classList.toggle('long',q.replace(/<[^>]+>/g,'').length>80);$('hint').textContent=h||"";$('ans').value="";$('ans').disabled=false;$('fb').textContent="";$('go').textContent="Valider";$('ans').focus();dots()}
 function dots(){$('dots').innerHTML=C.gold||C.daily?"":[0,1,2].map(k=>`<i class="${k<C.s?'f':''}"></i>`).join('')}
 function openQ(i,m){C={i,s:0,mas:m,t0:(m?"★ Maîtrise ×2 (difficile) · ":"")+B[i].e+" "+B[i].n+" : "+B[i].topic};$('modal').classList.add('on');nextQ()}
 // ---------- Contrôle des réponses ----------
@@ -649,7 +694,7 @@ function lin(s){if(!s)return null;const ts=s.match(/[+-]?[^+-]+/g);if(!ts||ts.jo
 function prod(s){let k,inn,m;if(m=s.match(/^(-?\d+)\*?\((.+)\)$/)){k=+m[1];inn=m[2]}else if(m=s.match(/^\((.+)\)\*?(\d+)$/)){k=+m[2];inn=m[1]}else return null;
   const l=lin(inn);return l?{k,cx:k*l.cx,cst:k*l.cst,red:l.red}:null}
 // Unité attendue, lue dans l'énoncé : « (en cm²) », « (km/h) », « = ? min », « en heures »
-function unite(q){q=(""+q).replace(/<[^>]+>/g,'');let m=q.match(/\((?:en )?(cm[²³]?|°|€|km\/h|km)\)/);
+function unite(q){q=(""+q).replace(/<[^>]+>/g,'');let m=q.match(/\((?:en )?(cm[²³]?|°|€|km\/h|km|m|g)\)/);
   if(m)return{k:m[1].replace('²','2').replace('³','3'),t:{'°':'degrés','€':'euros'}[m[1]]||m[1]};
   if(m=q.match(/= \? (min|m)$/))return{k:m[1],t:m[1]};if(/en heures/.test(q))return{k:'h',t:'heures'};return null}
 const UNI={euros:'€',euro:'€','degrés':'°',degres:'°','degré':'°',degre:'°',deg:'°',heures:'h',heure:'h',minutes:'min',minute:'min',mn:'min','mètres':'m',metres:'m','mètre':'m',metre:'m',kmh:'km/h'};
@@ -696,12 +741,25 @@ function aff(a){a=""+a;const g=genre(a);let m;
   if(g==='sci'){m=a.match(/^(.+)e(.+)$/);return fmt(D(m[1]))+' × 10<sup>'+m[2].replace('-','−')+'</sup>'}
   if(g==='fac'||g==='lit')return a.replace(/([+-])/g,' $1 ').replace(/-/g,'−');
   return fmt(D(a))}
+// v14 : repères de lecture des énoncés de géométrie, d'équations et de fonctions
+const RP=/^Triangle (\w{3}) rectangle en (\w) : (\w\w) = # cm et (\w\w) = # cm\. Calcule (\w\w) \(en cm\)\.$/,
+ RT=/^Triangle (\w)(\w)(\w) : (\w) est sur \[\w\w\], (\w) est sur \[\w\w\] et \(\w\w\) \/\/ \(\w\w\)\. \w\w = # cm, \w\w = # cm et (\w\w) = # cm\. Calcule (\w\w) /,
+ RG=/^Triangle (\w{3}) rectangle en (\w) : (\w\w) = # cm, (\w\w) = # cm et (\w\w) = # cm\. Calcule (cos|sin|tan)\((\w)(\w)(\w)\)\.$/,
+ RL=/^Triangle (\w{3}) rectangle en (\w) : (\w\w) = # cm et (cos|sin|tan)\((\w)(\w)(\w)\) = #\. Calcule (\w\w) /,
+ RE0=/^Résous #x \+ # = (#)?x( [+−] #)?$/,RE1=/^Résous #\(x \+ #\) = (#)?x( [+−] #)?$/,
+ RN=/^\(x ([+−]) #\)\(x ([+−]) #\) = #\. Quelle est la plus (grande|petite) solution \?$/,
+ RF0=/^f\(x\) = #x( [+−] #)?\. Calcule f\(#\)\.$/,RF1=/^f\(x\) = #x ([+−]) #\. Quel est l'antécédent de # par f \?$/;
+const FRL=(a,b)=>`<span class="fr"><span>${a}</span><span class="frb">/</span><span>${b}</span></span>`;
+// mEq : les étapes de résolution de ax + b = cx + d (avec a > c ≥ 1)
+function mEq(a,b,c,d){const k=a-c,x=(d-b)/k;return[`On enlève ${c===1?'x':c+'x'} des deux côtés : ${droite(k,b)} = ${SG(d)}.`,`On enlève ${b} des deux côtés : ${k===1?'x':k+'x'} = ${SG(d-b)}.`,...(k>1?[`On divise les deux côtés par ${k} : x = ${SG(x)}.`]:[])]}
 // ---------- Méthodes : la correction expliquée, calculée sur les nombres de l'énoncé ----------
 // lire(énoncé) rend la forme de la question (les nombres remplacés par #) et ses nombres, dans l'ordre.
 // methode(énoncé) rend [lignes de la méthode, résultat] ou null si ce type de question n'est pas connu.
 // Deux questions de même forme sont « du même type » : c'est ce qui sert à la question de rattrapage.
 function lire(q){const n=[],s=(""+q).replace(/<sup>/g,'^').replace(/<[^>]+>/g,'').replace(/[−-]?\d+(?:,\d+)?/g,m=>{n.push(+m.replace('−','-').replace(',','.'));return'#'});return{s,n}}
-const forme=q=>lire(q).s;
+// forme : le type d'une question. Les noms des points ne comptent pas ; pour Pythagore, on distingue hypoténuse (H) et côté (C).
+function forme(q){const s=lire(q).s,m=s.match(RP);return s.replace(/\b[A-Z]{1,3}\b/g,'@')+(m?(m[5].includes(m[2])?'C':'H'):'')}
+const famille=q=>{const s=lire(q).s;return MET.findIndex(([t])=>typeof t==='string'?t===s:t.test(s))};
 const NB=x=>D(Math.round(x*1e6)/1e6),PR=x=>x<0?'(−'+NB(-x)+')':NB(x),SG=x=>x<0?'−'+NB(-x):NB(x);
 const morceaux=b=>{const ps=[];[1000,100,10,1].forEach(u=>{const k=Math.floor(b/u)*u;if(k){ps.push(k);b-=k}});return ps};
 function mAdd(a,b){const ps=morceaux(b);if(ps.length<2)return[`${a} + ${b} = ${a+b}.`];
@@ -736,6 +794,39 @@ function mPct(p,N){const v=N*p/100,f={50:['la moitié',2],10:['un dixième',10],
   return[`Prendre ${p} % d'un nombre, c'est le multiplier par ${p} puis diviser par 100 : ${N} × ${p} ÷ 100 = ${NB(v)}.`]}
 const SUP=e=>'<sup>'+e+'</sup>';
 const MET=[
+ // ----- v14 : méthodes des six thèmes ajoutés -----
+ [RP,(n,s)=>{const[,T,r,s1,s2,c]=s.match(RP),tous=[s1,s2,c],hyp=tous.find(z=>!z.includes(r)),[l1,l2]=tous.filter(z=>z.includes(r)),deb=`Le triangle ${T} est rectangle en ${r} : son hypoténuse est [${hyp}]. D'après le théorème de Pythagore : ${hyp}² = ${l1}² + ${l2}²`;
+   if(c===hyp){const q=n[0]**2+n[1]**2,v=Math.round(Math.sqrt(q));return[[deb+'.',`${hyp}² = ${n[0]}² + ${n[1]}² = ${n[0]**2} + ${n[1]**2} = ${q}.`,`Donc ${hyp} = √${q} = ${v} cm, car ${v} × ${v} = ${q}.`],v]}
+   const H=s1===hyp?n[0]:n[1],K=s1===hyp?n[1]:n[0],k=s1===hyp?s2:s1,q=H*H-K*K,v=Math.round(Math.sqrt(q));return[[deb+`, donc ${c}² = ${hyp}² − ${k}².`,`${c}² = ${H}² − ${K}² = ${H*H} − ${K*K} = ${q}.`,`Donc ${c} = √${q} = ${v} cm, car ${v} × ${v} = ${q}.`],v]}],
+ [/^Un mât vertical de # m/,([a,b])=>{const q=a*a+b*b,c=Math.round(Math.sqrt(q));return[["Le mât est vertical et le sol horizontal : avec le câble, ils forment un triangle rectangle dont le câble est l'hypoténuse.",`D'après le théorème de Pythagore : câble² = ${a}² + ${b}² = ${a*a} + ${b*b} = ${q}.`,`Longueur du câble : √${q} = ${c} m, car ${c} × ${c} = ${q}.`],c]}],
+ [/^Un câble de # m relie/,([c,a])=>{const q=c*c-a*a,b=Math.round(Math.sqrt(q));return[["Le mât, le sol et le câble forment un triangle rectangle dont le câble est l'hypoténuse.",`D'après le théorème de Pythagore : hauteur² + ${a}² = ${c}², donc hauteur² = ${c}² − ${a}² = ${c*c} − ${a*a} = ${q}.`,`Hauteur du mât : √${q} = ${b} m, car ${b} × ${b} = ${q}.`],b]}],
+ [/^Un rectangle mesure # cm sur # cm\. Longueur de sa diagonale/,([a,b])=>{const q=a*a+b*b,c=Math.round(Math.sqrt(q));return[["La diagonale partage le rectangle en deux triangles rectangles : elle est leur hypoténuse.",`Théorème de Pythagore : diagonale² = ${a}² + ${b}² = ${a*a} + ${b*b} = ${q}.`,`Diagonale : √${q} = ${c} cm, car ${c} × ${c} = ${q}.`],c]}],
+ [RT,(n,s)=>{const[,A,Bb,Cc,M,N,tr,ci]=s.match(RT),k=n[1]/n[0],petit=ci===A+N||ci===M+N,v=petit?n[2]/k:n[2]*k;
+   return[[`(${M+N}) et (${Bb+Cc}) sont parallèles : d'après le théorème de Thalès, ${FRL(A+Bb,A+M)} = ${FRL(A+Cc,A+N)} = ${FRL(Bb+Cc,M+N)}.`,`${FRL(A+Bb,A+M)} = ${n[1]}/${n[0]} = ${k} : les longueurs du grand triangle valent ${k} fois celles du petit.`,`Donc ${ci} = ${tr} ${petit?'÷':'×'} ${k} = ${n[2]} ${petit?'÷':'×'} ${k} = ${v} cm.`],v]}],
+ [RG,(n,s)=>{const m=s.match(RG),r=m[2],fn=m[6],v=m[8],val={[m[3]]:n[0],[m[4]]:n[1],[m[5]]:n[2]},noms=Object.keys(val),hyp=noms.find(z=>!z.includes(r)),adj=cote(v,r),opp=noms.find(z=>z!==hyp&&z!==adj),an=`<span class="ang">${m[7]+m[8]+m[9]}</span>`,
+     [x,y,mots,memo]=fn==='cos'?[adj,hyp,'côté adjacent ÷ hypoténuse','C·A·H']:fn==='sin'?[opp,hyp,'côté opposé ÷ hypoténuse','S·O·H']:[opp,adj,'côté opposé ÷ côté adjacent','T·O·A'];
+   return[[`Pour l'angle ${an} : hypoténuse [${hyp}], côté adjacent [${adj}], côté opposé [${opp}].`,`${memo} : ${fn} = ${mots}. Donc ${fn}(${an}) = ${FRL(x,y)} = ${val[x]}/${val[y]}.`,...mSimp(val[x],val[y])],fr(val[x],val[y])]}],
+ [RL,(n,s)=>{const m=s.match(RL),fn=m[4],an=`<span class="ang">${m[5]+m[6]+m[7]}</span>`,don=m[3],ci=m[8],v=Math.round(n[0]*n[1]*10)/10,memo={cos:'C·A·H',sin:'S·O·H',tan:'T·O·A'}[fn];
+   return[[`Pour l'angle ${an} : ${fn==='tan'?'côté adjacent':'hypoténuse'} [${don}], ${fn==='cos'?'côté adjacent':'côté opposé'} [${ci}].`,`${memo} : ${fn}(${an}) = ${FRL(ci,don)}, donc ${ci} = ${don} × ${fn}(${an}).`,`${ci} = ${n[0]} × ${NB(n[1])} = ${NB(v)} cm.`],v]}],
+ [/^# (kg|m|L) de \S+ coûtent/,([k,T,m],s)=>{const u=s.match(/^# (kg|m|L) /)[1],p=T/k;return[[`Le prix est proportionnel à la quantité. Passage à l'unité : 1 ${u} coûte ${T} ÷ ${k} = ${NB(p)} €.`,`Donc ${m} ${u} coûtent ${m} × ${NB(p)} = ${NB(m*p)} €.`],m*p]}],
+ [/^Pour # personnes, il faut # g/,([k,Q,m])=>[[`La quantité est proportionnelle au nombre de personnes. Pour 1 personne : ${Q} ÷ ${k} = ${NB(Q/k)} g.`,`Pour ${m} personnes : ${m} × ${NB(Q/k)} = ${NB(m*Q/k)} g.`],m*Q/k]],
+ [/parcourt # km en/,n=>{const d=n[0],k=n.length===2?1:2*n[1]+1,v=2*d/k;return[k===1?[`30 min, c'est une demi-heure. En une heure (2 demi-heures), la distance est doublée : ${d} × 2 = ${v} km.`,`La vitesse moyenne est ${v} km/h.`]:[`${n[1]} h 30 min, c'est ${k} demi-heures. En une demi-heure : ${d} ÷ ${k} = ${d/k} km.`,`En une heure (2 demi-heures) : ${d/k} × 2 = ${v} km. La vitesse moyenne est ${v} km/h.`],v]}],
+ [/^Une urne contient/,(n,s)=>{const c=s.match(/jeton (rouge|vert|bleu) \?/)[1],x=n[['rouge','vert','bleu'].indexOf(c)],t=n[0]+n[1]+n[2];return[[`Il y a ${n[0]} + ${n[1]} + ${n[2]} = ${t} jetons en tout, dont ${x} ${c}s.`,`Probabilité de tirer un jeton ${c} : ${x} chances sur ${t}, soit ${x}/${t}.`,...mSimp(x,t)],fr(x,t)]}],
+ [/^Notes :/,([a,c1,b,c2])=>{const S=a*c1+b*c2;return[[`On multiplie chaque note par son coefficient, puis on additionne : ${a} × ${c1} + ${b} × ${c2} = ${a*c1} + ${b*c2} = ${S}.`,`On divise par la somme des coefficients, ${c1} + ${c2} = ${c1+c2} : ${S} ÷ ${c1+c2} = ${S/(c1+c2)}.`],S/(c1+c2)]}],
+ [RE0,(n,s)=>{const m=s.match(RE0);let i=2;const c=m[1]?n[i++]:1,d=m[2]?(m[2].includes('−')?-1:1)*n[i]:0,[a,b]=n,x=(d-b)/(a-c);
+   return[[...mEq(a,b,c,d),`Vérification : ${a} × ${PR(x)} + ${b} = ${SG(a*x+b)} et ${c===1?'':c+' × '}${PR(x)}${d?` ${d<0?'−':'+'} ${Math.abs(d)}`:''} = ${SG(c*x+d)}.`],x]}],
+ [RE1,(n,s)=>{const m=s.match(RE1);let i=2;const c=m[1]?n[i++]:1,d=m[2]?(m[2].includes('−')?-1:1)*n[i]:0,[a,b]=n;
+   return[[`On développe : ${a}(x + ${b}) = ${a}x + ${a*b}. L'équation devient ${a}x + ${a*b} = ${droite(c,d)}.`,...mEq(a,a*b,c,d)],(d-a*b)/(a-c)]}],
+ [RN,(n,s)=>{const m=s.match(RN),r1=m[1]==='−'?n[0]:-n[0],r2=m[2]==='−'?n[1]:-n[1],v=m[3]==='grande'?Math.max(r1,r2):Math.min(r1,r2);
+   return[["Un produit est nul quand l'un de ses facteurs est nul.",`x ${m[1]} ${n[0]} = 0 donne x = ${SG(r1)} ; x ${m[2]} ${n[1]} = 0 donne x = ${SG(r2)}.`,`Les deux solutions sont ${SG(r1)} et ${SG(r2)} : la plus ${m[3]} est ${SG(v)}.`],v]}],
+ [/^x² = #\. Quelle est la solution (négative|positive) \?$/,([N],s)=>{const a=Math.round(Math.sqrt(N)),neg=/négative/.test(s);return[[`${a} × ${a} = ${N} et (−${a}) × (−${a}) = ${N} : l'équation a deux solutions, ${a} et −${a}.`,`La solution ${neg?'négative':'positive'} est ${neg?'−':''}${a}.`],neg?-a:a]}],
+ [RF0,(n,s)=>{const m=s.match(RF0),a=n[0],b=m[1]?(m[1].includes('−')?-1:1)*n[1]:0,x=n[n.length-1],fin=b?` ${b<0?'−':'+'} ${Math.abs(b)}`:'';
+   return[b?[`On remplace x par ${PR(x)} : f(${SG(x)}) = ${SG(a)} × ${PR(x)}${fin}.`,`f(${SG(x)}) = ${SG(a*x)}${fin} = ${SG(a*x+b)}.`]:[`On remplace x par ${PR(x)} : f(${SG(x)}) = ${SG(a)} × ${PR(x)} = ${SG(a*x)}.`],a*x+b]}],
+ [RF1,(n,s)=>{const m=s.match(RF1),a=n[0],b=(m[1]==='−'?-1:1)*n[1],y=n[2],x=(y-b)/a;
+   return[[`On cherche x tel que f(x) = ${SG(y)} : ${a}x ${m[1]} ${n[1]} = ${SG(y)}.`,`${a}x = ${SG(y)} ${b>0?'−':'+'} ${n[1]} = ${SG(y-b)}, donc x = ${SG(y-b)} ÷ ${a} = ${SG(x)}.`,`Vérification : f(${SG(x)}) = ${a} × ${PR(x)} ${m[1]} ${n[1]} = ${SG(y)}.`],x]}],
+ [/^f est une fonction linéaire et f\(#\) = #\. Calcule f\(#\)\.$/,([u,y,v])=>{const a=y/u;return[["Une fonction linéaire s'écrit f(x) = ax.",`f(${u}) = ${y} donne ${u}a = ${y}, donc a = ${y} ÷ ${u} = ${a}.`,`f(${v}) = ${a} × ${v} = ${a*v}.`],a*v]}],
+ [/^f est une fonction affine : f\(#\) = # et f\(#\) = #\. Quel est son coefficient directeur/,([z,b,u,y])=>{const a=(y-b)/u;return[[`Une fonction affine s'écrit f(x) = ax + b. Comme f(0) = b, on a b = ${b}.`,`f(${u}) = ${SG(y)} donne ${u}a + ${b} = ${SG(y)}, donc ${u}a = ${SG(y-b)} et a = ${SG(y-b)} ÷ ${u} = ${SG(a)}.`],a]}],
+ [/^Volume d'une pyramide/,([c,h])=>[["Volume d'une pyramide = aire de la base × hauteur ÷ 3.",`La base est un carré : son aire est ${c} × ${c} = ${c*c} cm².`,`${c*c} × ${h} ÷ 3 = ${c*c*h} ÷ 3 = ${c*c*h/3} cm³.`],c*c*h/3]],
  ['# + #',n=>n.every(Number.isInteger)?[mAdd(n[0],n[1]),n[0]+n[1]]:(()=>{const[a,b]=n,ua=Math.floor(a),ub=Math.floor(b),da=Math.round((a-ua)*10),db=Math.round((b-ub)*10);
    return[!da||!db?[`On ajoute les unités ; les dixièmes ne changent pas : ${NB(a)} + ${NB(b)} = ${NB(a+b)}.`]:["On ajoute les unités entre elles, puis les dixièmes entre eux.",`${ua} + ${ub} = ${ua+ub} et 0,${da} + 0,${db} = ${NB((da+db)/10)}.`,`${ua+ub} + ${NB((da+db)/10)} = ${NB(a+b)}.`],Math.round((a+b)*10)/10]})()],
  ['# − #',n=>[n[0]>=n[1]?mSub(n[0],n[1]):mSubRel(n[0],n[1]),n[0]-n[1]]],
@@ -802,7 +893,7 @@ const MET=[
  [/h # min = \? min/,([h,m])=>[[`1 h = 60 min, donc ${h} h = ${h} × 60 = ${60*h} min.`,`${60*h} + ${m} = ${60*h+m} min.`],60*h+m]],
  [/km = \? m$/,([x])=>[["1 km = 1000 m : pour passer des kilomètres aux mètres, on multiplie par 1000.",`${NB(x)} × 1000 = ${NB(Math.round(x*1000))} m.`],Math.round(x*1000)]],
  [/min en heures/,([n])=>{const Q={15:"un quart d'heure",30:"une demi-heure",45:"trois quarts d'heure"},r=n%60;
-   return[n<60?[`60 min = 1 h. ${n} min, c'est ${Q[n]||'une partie de l\'heure'} : ${n} ÷ 60 = ${NB(n/60)} h.`]:[`${n} min, c'est 1 h (60 min) et encore ${r} min.`,`${r} min, c'est ${Q[r]||'une partie de l\'heure'} : ${r} ÷ 60 = ${NB(r/60)} h. Donc ${n} min = ${NB(n/60)} h.`],n/60]}],
+   return[n<60?[`60 min = 1 h. ${n} min, c'est ${Q[n]||'une partie de l\'heure'} : ${n} ÷ 60 = ${NB(n/60)} h.`]:[`${n} min, c'est ${Math.floor(n/60)} h (${n-r} min) et encore ${r} min.`,`${r} min, c'est ${Q[r]||'une partie de l\'heure'} : ${r} ÷ 60 = ${NB(r/60)} h. Donc ${n} min = ${NB(n/60)} h.`],n/60]}],
  [/^Dans un triangle/,([a,b])=>[["La somme des angles d'un triangle vaut 180°.",`${a} + ${b} = ${a+b}, puis 180 − ${a+b} = ${180-a-b}°.`],180-a-b]],
  [/complémentaire/,([a])=>[[`Deux angles complémentaires ont une somme de 90° : 90 − ${a} = ${90-a}°.`],90-a]],
  [/supplémentaire/,([a])=>[[`Deux angles supplémentaires ont une somme de 180° : 180 − ${a} = ${180-a}°.`],180-a]],
