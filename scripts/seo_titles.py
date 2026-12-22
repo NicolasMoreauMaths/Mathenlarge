@@ -40,8 +40,8 @@ TOPIC_FIX = {
     "Gestion de donnée": "Gestion de données",
 }
 # Rubriques qui ne sont pas un sujet de maths : inutile (voire déroutant)
-# de les répéter dans le titre (« Plus loin que la 3ème 3ème »…)
-TOPIC_HIDE = {"Autre que les maths", "Plus loin que la 3ème", "Rappels de 6ème"}
+# de les répéter dans le titre (« Autre que les maths 3ème »…)
+TOPIC_HIDE = {"Autre que les maths", "Rappels de 6ème"}
 STOP = {"rappels", "notion", "les", "la", "le", "de", "des", "du", "et"}
 
 def fix_topic(t):
