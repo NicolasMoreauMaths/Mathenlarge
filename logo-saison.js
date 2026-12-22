@@ -1,7 +1,11 @@
 /* Logo de saison — Mathenlarge
    Le logo affiché dans l'onglet du navigateur et dans l'en-tête change tout seul
    à certaines dates (Noël, Halloween, journée de π…). Les dessins sont dans le
-   dossier logo/. Le reste de l'année, c'est logo/mathenlarge.svg.
+   dossier logo/, en deux versions :
+     logo/<id>.svg         avec sa tuile de fond, pour l'onglet du navigateur ;
+     logo/<id>-entete.svg  sans fond, pour l'en-tête sombre du site (il se pose
+                           sur le décor choisi par l'élève).
+   Le reste de l'année, c'est logo/mathenlarge.svg et logo/mathenlarge-entete.svg.
 
    L'icône installée sur un téléphone ne change jamais (manifest.json) : les
    téléphones ne la remettent pas à jour de façon fiable.
@@ -10,7 +14,8 @@
    index.html?logo=halloween
    (noel, nouvel-an, galette, pi, poisson, paques, ete, rentree, halloween, classique)
 
-   Ajouter une saison : déposer logo/<id>.svg, puis ajouter une ligne à SAISONS. */
+   Ajouter une saison : déposer logo/<id>.svg et logo/<id>-entete.svg, puis
+   ajouter une ligne à SAISONS. */
 (function () {
     'use strict';
 
@@ -85,7 +90,7 @@
     // En-tête : appelée juste après la balise <img> du logo
     window.mlLogoSaison = function (img) {
         if (!img || !saison) return;
-        img.src = DOSSIER + saison.id + '.svg';
+        img.src = DOSSIER + saison.id + '-entete.svg';
         img.title = saison.mot;
     };
     window.mlLogoSaison.saison = saison ? saison.id : null;
