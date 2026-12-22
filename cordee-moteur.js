@@ -92,6 +92,14 @@
     return ns.slice(0, -1).join(', ') + ' et ' + ns[ns.length - 1];
   }
 
+  /* Ordre des cartes : de la plus grande à la plus petite ? pair et impair en alternance ? */
+  function decroissant(ns) {
+    return ns.length > 1 && ns[0] > ns[ns.length - 1] && ns.every(function (x, i) { return i === 0 || x <= ns[i - 1]; });
+  }
+  function alterne(ns) {
+    return ns.length > 1 && ns.every(function (x, i) { return i === 0 || (x % 2) !== (ns[i - 1] % 2); });
+  }
+
   /* Nombre affiché à la française : 1,5 — 12 — 2,25 */
   function fr(x) {
     var r = Math.round(x * 100) / 100;
@@ -124,7 +132,8 @@
 
   /* tailles : nombre de cartes → [points de base, coef de base]
      niv     : gain par niveau   → [points, coef]
-     Pour « table », le coef de base est le PGCD des cartes. */
+     Pour « table », le coef est toujours le PGCD des cartes : ses fiches n'ajoutent que des points.
+     Plus une cordée est rare dans une main, plus elle rapporte (valeurs calées sur des fréquences mesurées). */
   var COMBOS = {
     solo: {
       nom: 'Solo', tailles: { 1: [5, 1] }, niv: [10, 1],
@@ -137,8 +146,8 @@
       exemple: [2, 7, 14, 28], classe: '6e'
     },
     table: {
-      nom: 'Table', tailles: { 3: [10, 0], 4: [20, 0], 5: [30, 0] }, niv: [15, 1], coefPgcd: true,
-      regle: 'Au moins 3 multiples d\'un même nombre. Le coef est leur plus grand diviseur commun (PGCD) : plus la table est grande, plus ça rapporte !',
+      nom: 'Table', tailles: { 3: [5, 0], 4: [10, 0], 5: [20, 0] }, niv: [30, 0], coefPgcd: true,
+      regle: 'Au moins 3 multiples d\'un même nombre. Le coef est leur plus grand diviseur commun (PGCD) : la table de 2 rapporte peu, les grandes tables beaucoup !',
       exemple: [12, 18, 30], classe: '6e'
     },
     premiers: {
@@ -147,22 +156,62 @@
       exemple: [7, 11, 13], classe: '5e'
     },
     produit: {
-      nom: 'Produit', tailles: { 3: [30, 4] }, niv: [20, 2],
+      nom: 'Produit', tailles: { 3: [40, 7] }, niv: [25, 3],
       regle: 'Trois cartes : la plus grande est le produit des deux autres.',
       exemple: [4, 7, 28], classe: '6e'
     },
     suite: {
-      nom: 'Suite', tailles: { 3: [25, 4], 4: [45, 7], 5: [70, 12] }, niv: [20, 2],
+      nom: 'Suite', tailles: { 3: [30, 6], 4: [55, 10], 5: [90, 16] }, niv: [25, 3],
       regle: 'Au moins 3 entiers consécutifs (qui se suivent).',
       exemple: [7, 8, 9], classe: '6e'
     },
+    somme: {
+      nom: 'Somme', tailles: { 3: [15, 2] }, niv: [15, 1],
+      regle: 'Trois cartes : la plus grande est la somme des deux autres.',
+      exemple: [8, 15, 23], classe: '6e'
+    },
+    progression: {
+      nom: 'Progression', tailles: { 3: [20, 2], 4: [40, 5], 5: [65, 10] }, niv: [15, 1],
+      regle: 'Au moins 3 cartes régulièrement espacées : on avance toujours du même pas (de 2 en 2, de 5 en 5…).',
+      exemple: [4, 11, 18, 25], classe: '6e'
+    },
+    jumeaux: {
+      nom: 'Jumeaux', tailles: { 2: [30, 6] }, niv: [20, 2],
+      regle: 'Deux nombres premiers qui n\'ont que 2 d\'écart : des « premiers jumeaux ».',
+      exemple: [17, 19], classe: '5e'
+    },
+    triangulaires: {
+      nom: 'Triangulaires', tailles: { 3: [30, 6], 4: [55, 10], 5: [90, 16] }, niv: [25, 3],
+      regle: 'Au moins 3 nombres triangulaires : 1, 1 + 2 = 3, 1 + 2 + 3 = 6, puis 10, 15, 21, 28, 36.',
+      exemple: [6, 10, 21], classe: '5e'
+    },
+    proportion: {
+      nom: 'Proportion', tailles: { 4: [40, 6] }, niv: [20, 2],
+      regle: 'Quatre cartes : le produit de la plus petite par la plus grande est égal au produit des deux autres (produits en croix).',
+      exemple: [3, 4, 9, 12], classe: '4e'
+    },
+    chaine: {
+      nom: 'Chaîne', tailles: { 3: [50, 10], 4: [90, 16], 5: [150, 28] }, niv: [30, 3],
+      regle: 'Au moins 3 cartes : on passe de chacune à la suivante en multipliant toujours par le même nombre.',
+      exemple: [4, 12, 36], classe: '5e'
+    },
+    fibonacci: {
+      nom: 'Fibonacci', tailles: { 4: [55, 8], 5: [100, 16] }, niv: [30, 3],
+      regle: 'Au moins 4 cartes : à partir de la troisième, chacune est la somme des deux précédentes.',
+      exemple: [3, 7, 10, 17], classe: '6e'
+    },
+    cubes: {
+      nom: 'Cubes', tailles: { 2: [50, 10], 3: [150, 30] }, niv: [30, 3],
+      regle: 'Deux ou trois cubes parfaits différents : 1 = 1³, 8 = 2³, 27 = 3³.',
+      exemple: [8, 27], classe: '4e'
+    },
     puissances: {
-      nom: 'Puissances', tailles: { 3: [40, 6], 4: [60, 10], 5: [90, 16] }, niv: [25, 2],
+      nom: 'Puissances', tailles: { 3: [50, 10], 4: [80, 16], 5: [120, 24] }, niv: [30, 3],
       regle: 'Au moins 3 puissances d\'un même nombre (1 en fait partie : n⁰ = 1).',
       exemple: [2, 8, 32], classe: '4e'
     },
     carres: {
-      nom: 'Carrés', tailles: { 3: [30, 6], 4: [50, 10], 5: [80, 16] }, niv: [25, 2],
+      nom: 'Carrés', tailles: { 3: [50, 10], 4: [80, 16], 5: [120, 24] }, niv: [30, 3],
       regle: 'Au moins 3 carrés parfaits (1, 4, 9, 16, 25, 36).',
       exemple: [9, 16, 25], classe: '4e'
     },
@@ -172,7 +221,8 @@
       exemple: [3, 4, 5], classe: '4e'
     }
   };
-  var ORDRE_COMBOS = ['solo', 'diviseurs', 'table', 'premiers', 'produit', 'suite', 'puissances', 'carres', 'pythagore'];
+  var ORDRE_COMBOS = ['solo', 'diviseurs', 'somme', 'table', 'progression', 'premiers', 'jumeaux', 'produit', 'suite',
+    'triangulaires', 'proportion', 'chaine', 'puissances', 'carres', 'fibonacci', 'pythagore', 'cubes'];
 
   function baseCombo(combo, k, niveau, info) {
     var c = COMBOS[combo], b = c.tailles[k];
@@ -188,6 +238,8 @@
       case 'table': return 'Table de ' + cand.info.n;
       case 'diviseurs': return 'Diviseurs de ' + cand.info.N;
       case 'puissances': return 'Puissances de ' + cand.info.b;
+      case 'progression': return 'Progression de ' + cand.info.d + ' en ' + cand.info.d;
+      case 'chaine': return 'Chaîne × ' + cand.info.r;
       default: return COMBOS[cand.combo].nom;
     }
   }
@@ -220,6 +272,28 @@
       case 'carres':
         return ns.map(function (x) { return x + ' = ' + Math.round(Math.sqrt(x)) + '²'; }).join(', ') +
           ' : des carrés parfaits.';
+      case 'somme':
+        return ns[0] + ' + ' + ns[1] + ' = ' + ns[2] + '.';
+      case 'progression':
+        return liste(ns) + ' : on avance de ' + i.d + ' en ' + i.d + '.';
+      case 'jumeaux':
+        return ns[0] + ' et ' + ns[1] + ' sont premiers et n\'ont que 2 d\'écart : ce sont des nombres premiers jumeaux.';
+      case 'triangulaires':
+        return ns.map(function (x) {
+          var r = TRIANGULAIRES.indexOf(x) + 1;
+          return x + ' = ' + (r === 1 ? '1' : (r <= 4 ? [1, 2, 3, 4].slice(0, r).join(' + ') : '1 + 2 + … + ' + r));
+        }).join(', ') + ' : des nombres triangulaires.';
+      case 'proportion':
+        return ns[0] + ' × ' + ns[3] + ' = ' + ns[1] + ' × ' + ns[2] + ' = ' + (ns[0] * ns[3]) +
+          ' : les produits en croix sont égaux, donc ' + ns[0] + '/' + ns[1] + ' = ' + ns[2] + '/' + ns[3] + '.';
+      case 'chaine':
+        return ns.slice(1).map(function (x, q) { return ns[q] + ' × ' + i.r + ' = ' + x; }).join(', ') +
+          ' : on multiplie chaque fois par ' + i.r + '.';
+      case 'fibonacci':
+        return ns.slice(2).map(function (x, q) { return ns[q] + ' + ' + ns[q + 1] + ' = ' + x; }).join(', ') +
+          ' : chaque carte est la somme des deux précédentes.';
+      case 'cubes':
+        return ns.map(function (x) { return x + ' = ' + Math.round(Math.cbrt(x)) + '³'; }).join(', ') + ' : des cubes parfaits.';
       case 'pythagore':
         return ns[0] + '² + ' + ns[1] + '² = ' + (ns[0] * ns[0]) + ' + ' + (ns[1] * ns[1]) + ' = ' +
           (ns[2] * ns[2]) + ' = ' + ns[2] + '² : un triangle de côtés ' + liste(ns) + ' est rectangle.';
@@ -242,7 +316,17 @@
       var k = s.length, max = ns[k - 1];
       if (k === 1) { ajouter('solo', s); continue; }
       if (ns.every(function (x) { return max % x === 0; })) ajouter('diviseurs', s, { N: max });
+      var croissant = ns.every(function (x, q) { return q === 0 || x > ns[q - 1]; });
+      if (k <= 3 && croissant && ns.every(function (x) { return CUBES.indexOf(x) >= 0; })) ajouter('cubes', s);
+      if (k === 2 && ns[1] - ns[0] === 2 && estPremier(ns[0]) && estPremier(ns[1])) ajouter('jumeaux', s);
       if (k < 3) continue;
+      var pas = ns[1] - ns[0], rap = ns[1] / ns[0];
+      if (pas >= 2 && ns.every(function (x, q) { return q === 0 || x - ns[q - 1] === pas; })) ajouter('progression', s, { d: pas });
+      if (rap >= 2 && rap === Math.floor(rap) && ns.every(function (x, q) { return q === 0 || x === ns[q - 1] * rap; })) ajouter('chaine', s, { r: rap });
+      if (ns.every(function (x) { return TRIANGULAIRES.indexOf(x) >= 0; })) ajouter('triangulaires', s);
+      if (k >= 4 && ns.every(function (x, q) { return q < 2 || x === ns[q - 1] + ns[q - 2]; })) ajouter('fibonacci', s);
+      if (k === 4 && ns[0] * ns[3] === ns[1] * ns[2] && ns[0] < ns[3] && !(ns[0] === ns[1] && ns[2] === ns[3])) ajouter('proportion', s);
+      if (k === 3 && ns[0] + ns[1] === ns[2]) ajouter('somme', s);
       var g = ns.reduce(pgcd);
       if (g >= 2) ajouter('table', s, { n: g });
       if (ns.every(estPremier)) ajouter('premiers', s);
@@ -271,7 +355,10 @@
 
      carte(c, ctx, etat)  → effet déclenché par chaque carte qui marque
      cordee(ctx, etat)    → effet déclenché une fois par cordée
-     rejoue(c, i, ctx)    → nombre de fois où la carte marque EN PLUS
+     rejoue(c, i, ctx)    → nombre de fois où la carte marque EN PLUS (i : rang dans l'ordre de jeu)
+     enMain(c, ctx, etat) → effet pour chaque carte gardée en main (non jouée)
+     apresCordee(ctx, etat), apresEtape(etat, run, rng) → évolution du compagnon
+     ordre: true          → son effet dépend de l'ordre dans lequel les cartes marquent
      passif               → { echanges, cordees, main, prixFiche } ajoutés à chaque étape
      finEtape(etat, run)  → { pieces } quand l'étape est réussie
      Un effet est un objet { dp, dc, xc, pieces } (points, coef, ×coef, pièces). */
@@ -396,6 +483,7 @@
       nom: 'Emmy Noether', rarete: 'rare',
       effet: 'Symétrie : la <b>première</b> et la <b>dernière</b> carte de la cordée marquent <b>deux fois</b>.',
       histoire: 'En 1918, elle démontre un théorème qui relie les symétries aux grandes lois de la physique. Einstein la considérait comme un génie.',
+      ordre: true,
       rejoue: function (c, i, ctx) { return (i === 0 || i === ctx.k - 1) && ctx.k > 1 ? 1 : 0; }
     },
     lovelace: {
@@ -636,12 +724,252 @@
       effet: 'Touche-à-tout : <b>×1,5 coef</b> pour chaque <b>type de cordée</b> déjà joué dans l\'étape.',
       histoire: 'On l\'appelle « le dernier universaliste » : vers 1900, il maîtrisait toutes les mathématiques de son temps, et une bonne part de la physique.',
       cordee: function (ctx) { var n = ctx.typesJoues.length; return n > 0 ? { xc: Math.pow(1.5, n) } : null; }
+    },
+
+    /* ── Les nouvelles cordées ── */
+    bhaskara: {
+      nom: 'Bhaskara', rarete: 'commun',
+      effet: 'Cordée <b>Somme</b> : <b>+30 points</b> et <b>+6 coef</b>.',
+      histoire: 'Au XIIᵉ siècle, en Inde, il écrit le « Lilavati » : un livre de problèmes d\'arithmétique en vers, qui a servi de manuel pendant des siècles.',
+      cordee: function (ctx) { return ctx.combo === 'somme' ? { dp: 30, dc: 6 } : null; }
+    },
+    recorde: {
+      nom: 'Recorde', rarete: 'rare',
+      effet: 'Cordée <b>Somme</b> ou <b>Produit</b> : <b>×2 coef</b>.',
+      histoire: 'En 1557, ce médecin gallois invente le signe = : deux traits parallèles de même longueur, « car rien n\'est plus égal que deux choses pareilles ».',
+      cordee: function (ctx) { return ctx.combo === 'somme' || ctx.combo === 'produit' ? { xc: 2 } : null; }
+    },
+    dirichlet: {
+      nom: 'Dirichlet', rarete: 'commun',
+      effet: 'Cordée <b>Progression</b> : <b>+5 coef</b> par carte qui marque.',
+      histoire: 'En 1837, il prouve qu\'une progression comme 3, 7, 11, 15… contient une infinité de nombres premiers. On lui doit aussi le « principe des tiroirs ».',
+      carte: function (c, ctx) { return ctx.combo === 'progression' ? { dc: 5 } : null; }
+    },
+    ahmes: {
+      nom: 'Ahmès', rarete: 'rare',
+      effet: 'Cordée <b>Progression</b> : <b>×2 coef</b>.',
+      histoire: 'Vers 1550 av. J.-C., ce scribe égyptien recopie sur un long papyrus plus de 80 problèmes. L\'un d\'eux demande de partager 100 pains entre 5 hommes, chacun recevant toujours la même quantité de plus que le précédent.',
+      cordee: function (ctx) { return ctx.combo === 'progression' ? { xc: 2 } : null; }
+    },
+    stifel: {
+      nom: 'Stifel', rarete: 'commun',
+      effet: 'Cordée <b>Chaîne</b> : <b>+6 coef</b> par carte qui marque.',
+      histoire: 'En 1544, il écrit côte à côte 0, 1, 2, 3… et 1, 2, 4, 8… et remarque qu\'additionner en haut revient à multiplier en bas : c\'est l\'idée des exposants.',
+      carte: function (c, ctx) { return ctx.combo === 'chaine' ? { dc: 6 } : null; }
+    },
+    oresme: {
+      nom: 'Oresme', rarete: 'rare',
+      effet: 'Cordée <b>Chaîne</b> : <b>×3 coef</b>.',
+      histoire: 'Au XIVᵉ siècle, cet évêque de Lisieux a l\'idée de représenter par un dessin une grandeur qui varie : l\'ancêtre de nos graphiques, trois siècles avant Descartes.',
+      cordee: function (ctx) { return ctx.combo === 'chaine' ? { xc: 3 } : null; }
+    },
+    eudoxe: {
+      nom: 'Eudoxe', rarete: 'commun',
+      effet: 'Cordée <b>Proportion</b> : <b>+50 points</b> et <b>+10 coef</b>.',
+      histoire: 'Vers 370 av. J.-C., il bâtit une théorie des proportions si solide qu\'Euclide la reprend dans ses « Éléments ».',
+      cordee: function (ctx) { return ctx.combo === 'proportion' ? { dp: 50, dc: 10 } : null; }
+    },
+    zuchongzhi: {
+      nom: 'Zu Chongzhi', rarete: 'rare',
+      effet: 'Cordée <b>Proportion</b> : <b>×3 coef</b>.',
+      histoire: 'Au Vᵉ siècle, en Chine, il encadre π entre 3,1415926 et 3,1415927 et propose la fraction 355/113. Personne ne fera mieux pendant près de mille ans.',
+      cordee: function (ctx) { return ctx.combo === 'proportion' ? { xc: 3 } : null; }
+    },
+    hardy: {
+      nom: 'Hardy', rarete: 'commun',
+      effet: 'Cordée <b>Jumeaux</b> : <b>+60 points</b> et <b>+12 coef</b>.',
+      histoire: 'Grand spécialiste anglais des nombres premiers. En 1913, il reçoit une lettre remplie de formules d\'un inconnu indien, Ramanujan, et le fait venir à Cambridge.',
+      cordee: function (ctx) { return ctx.combo === 'jumeaux' ? { dp: 60, dc: 12 } : null; }
+    },
+    abel: {
+      nom: 'Abel', rarete: 'rare',
+      effet: 'Cordée d\'exactement <b>2 cartes</b> : <b>×3 coef</b>.',
+      histoire: 'À peine âgé de vingt ans, ce Norvégien démontre qu\'aucune formule générale ne résout les équations de degré 5. Il meurt à 26 ans ; le prix Abel porte son nom.',
+      cordee: function (ctx) { return ctx.k === 2 ? { xc: 3 } : null; }
+    },
+    alkaraji: {
+      nom: 'Al-Karaji', rarete: 'commun',
+      effet: 'Cordée <b>Triangulaires</b> : <b>+40 points</b> et <b>+8 coef</b>.',
+      histoire: 'Vers l\'an 1000, à Bagdad, il connaît déjà le triangle de nombres qu\'on appelle aujourd\'hui « triangle de Pascal »… plus de six siècles avant Pascal.',
+      cordee: function (ctx) { return ctx.combo === 'triangulaires' ? { dp: 40, dc: 8 } : null; }
+    },
+    yanghui: {
+      nom: 'Yang Hui', rarete: 'rare',
+      effet: 'Cordée <b>Triangulaires</b> : <b>×2 coef</b>.',
+      histoire: 'En 1261, en Chine, il dessine le triangle de nombres qu\'on appellera en Europe « triangle de Pascal », et construit des carrés magiques. Les nombres triangulaires 1, 3, 6, 10… se lisent sur l\'une des diagonales du triangle.',
+      cordee: function (ctx) { return ctx.combo === 'triangulaires' ? { xc: 2 } : null; }
+    },
+    lame: {
+      nom: 'Lamé', rarete: 'rare',
+      effet: 'Cordée <b>Fibonacci</b> : <b>×3 coef</b>.',
+      histoire: 'En 1844, il montre que l\'algorithme d\'Euclide est toujours rapide… et que le cas le plus long, ce sont deux nombres de Fibonacci qui se suivent.',
+      cordee: function (ctx) { return ctx.combo === 'fibonacci' ? { xc: 3 } : null; }
+    },
+
+    /* ── L'ordre des cartes ── */
+    kaprekar: {
+      nom: 'Kaprekar', rarete: 'rare', ordre: true,
+      effet: 'Si tes cartes marquent <b>de la plus grande à la plus petite</b> (3 cartes ou plus) : <b>×1,5 coef</b>.',
+      histoire: 'Instituteur indien. En 1949, il remarque une curiosité : range les 4 chiffres d\'un nombre du plus grand au plus petit, soustrais le nombre écrit à l\'envers, recommence… tu finis toujours sur 6174 (si les chiffres ne sont pas tous égaux).',
+      cordee: function (ctx) { return ctx.k >= 3 && decroissant(ctx.ordre) ? { xc: 1.5 } : null; }
+    },
+    boole: {
+      nom: 'Boole', rarete: 'commun', ordre: true,
+      effet: 'Si tes cartes marquent en <b>alternant pair et impair</b> (3 cartes ou plus) : <b>+14 coef</b>.',
+      histoire: 'En 1854, il montre qu\'on peut calculer avec « vrai » et « faux » comme avec 1 et 0. Tous les ordinateurs fonctionnent ainsi.',
+      cordee: function (ctx) { return ctx.k >= 3 && alterne(ctx.ordre) ? { dc: 14 } : null; }
+    },
+
+    /* ── Les cartes gardées en main ── */
+    polya: {
+      nom: 'Pólya', rarete: 'commun',
+      effet: 'Chaque <b>nombre premier gardé en main</b> (non joué) : <b>+3 coef</b>.',
+      histoire: 'Mathématicien hongrois, auteur en 1945 de « Comment poser et résoudre un problème » : comprendre l\'énoncé, faire un plan, l\'exécuter, vérifier.',
+      enMain: function (c) { return estPremier(c.n) ? { dc: 3 } : null; }
+    },
+    banneker: {
+      nom: 'Banneker', rarete: 'commun',
+      effet: 'Chaque <b>carte gardée en main</b> (non jouée) : <b>+2 coef</b>.',
+      histoire: 'Au XVIIIᵉ siècle, cet Afro-Américain autodidacte fabrique une horloge entièrement en bois, calcule des éclipses et publie ses propres almanachs.',
+      enMain: function () { return { dc: 2 }; }
+    },
+
+    /* ── Le paquet et les cartes améliorées ── */
+    rice: {
+      nom: 'Marjorie Rice', rarete: 'commun',
+      effet: 'Chaque <b>carte améliorée</b> (Renforcée, Brillante, Cristal ou Dorée) qui marque : <b>+6 coef</b>.',
+      histoire: 'Sans aucune formation de mathématicienne, cette Américaine découvre dans les années 1970, sur la table de sa cuisine, de nouveaux pentagones capables de paver le plan.',
+      carte: function (c, ctx) { return c.bonus && !ctx.sansBonus ? { dc: 6 } : null; }
+    },
+    vaughan: {
+      nom: 'Dorothy Vaughan', rarete: 'rare',
+      effet: 'À chaque étape réussie, une carte de ton paquet devient <b>Renforcée</b> (au hasard).',
+      histoire: 'À la NASA, elle dirige une équipe de calculatrices, puis apprend seule le langage FORTRAN et forme ses collègues à programmer les premiers ordinateurs.',
+      apresEtape: function (etat, run, rng) {
+        var libres = run.paquet.filter(function (x) { return !x.bonus; });
+        if (!libres.length) return null;
+        var c = tirer(libres, rng);
+        c.bonus = 'renforcee';
+        return 'Dorothy Vaughan a renforcé ta carte <b>' + c.n + '</b>.';
+      }
+    },
+    lobatchevski: {
+      nom: 'Lobatchevski', rarete: 'rare',
+      effet: 'Si la cordée contient <b>deux cartes identiques</b> : <b>×2 coef</b>.',
+      histoire: 'En 1829, ce Russe ose une géométrie où, par un point, passent plusieurs parallèles à une même droite. Le Hongrois Bolyai a la même idée au même moment, sans le savoir.',
+      cordee: function (ctx) {
+        for (var i = 1; i < ctx.cartes.length; i++) if (ctx.cartes[i].n === ctx.cartes[i - 1].n) return { xc: 2 };
+        return null;
+      }
+    },
+    devi: {
+      nom: 'Shakuntala Devi', rarete: 'commun',
+      effet: 'Chaque carte de <b>30 à 40</b> qui marque : <b>+5 coef</b>.',
+      histoire: 'On la surnommait « la calculatrice humaine ». En 1980, à Londres, cette Indienne multiplie de tête deux nombres de 13 chiffres en 28 secondes.',
+      carte: function (c) { return c.n >= 30 ? { dc: 5 } : null; }
+    },
+    chen: {
+      nom: 'Chen Jingrun', rarete: 'commun',
+      effet: 'Si la <b>somme des cartes</b> de la cordée est un <b>nombre premier</b> : <b>+15 coef</b>.',
+      histoire: 'En 1966, ce mathématicien chinois s\'approche tout près de la conjecture de Goldbach : tout nombre pair assez grand est la somme d\'un nombre premier et d\'un nombre qui a au plus deux facteurs premiers.',
+      cordee: function (ctx) { return estPremier(ctx.somme) ? { dc: 15 } : null; }
+    },
+    wangzhenyi: {
+      nom: 'Wang Zhenyi', rarete: 'commun',
+      effet: 'Si tu joues <b>2 cartes ou moins</b> : <b>+12 coef</b>.',
+      histoire: 'Astronome et mathématicienne chinoise du XVIIIᵉ siècle. Elle explique les éclipses avec une lampe, un miroir et une table ronde, et écrit des livres de calcul pour les débutants.',
+      cordee: function (ctx) { return ctx.nbJouees <= 2 ? { dc: 12 } : null; }
+    },
+
+    /* ── L'étape, les échanges, le refuge ── */
+    blackwell: {
+      nom: 'Blackwell', rarete: 'commun',
+      effet: '<b>+5 coef</b> par <b>échange déjà utilisé</b> dans l\'étape.',
+      histoire: 'Docteur en mathématiques à 22 ans, David Blackwell étudie les jeux où il faut décider sans tout savoir. En 1965, il devient le premier Afro-Américain élu à l\'Académie des sciences des États-Unis.',
+      cordee: function (ctx) { return ctx.echangesFaits ? { dc: 5 * ctx.echangesFaits } : null; }
+    },
+    nightingale: {
+      nom: 'Florence Nightingale', rarete: 'rare',
+      effet: 'Au <b>sommet</b>, face à un rival : <b>×2 coef</b>.',
+      histoire: 'Infirmière anglaise. En 1858, elle invente un diagramme en pétales pour prouver, chiffres à l\'appui, que les soldats meurent surtout de maladies que l\'hygiène peut éviter.',
+      cordee: function (ctx) { return ctx.duel ? { xc: 2 } : null; }
+    },
+    somerville: {
+      nom: 'Mary Somerville', rarete: 'commun',
+      effet: 'Au refuge, ta <b>première relance</b> est <b>gratuite</b>.',
+      histoire: 'Écossaise autodidacte, elle explique les sciences à toute l\'Europe. C\'est dans un article sur l\'un de ses livres, en 1834, qu\'apparaît le mot « scientist ».',
+      passif: { relanceGratuite: 1 }
+    },
+    pacioli: {
+      nom: 'Pacioli', rarete: 'commun',
+      effet: 'Les <b>compagnons</b> coûtent <b>1 pièce de moins</b>.',
+      histoire: 'Moine italien, ami de Léonard de Vinci. En 1494, il publie une somme de toutes les maths de son temps et y décrit la comptabilité que les entreprises utilisent encore.',
+      passif: { prixCompagnon: -1 }
+    },
+    robinson: {
+      nom: 'Julia Robinson', rarete: 'rare',
+      effet: '<b>+2 coef</b>, et gagne <b>+3</b> chaque fois que tu joues un <b>type de cordée</b> pour la première fois de la partie.',
+      histoire: 'Américaine, elle consacre sa vie au 10ᵉ problème de Hilbert, sur les équations à solutions entières. En 1983, elle devient la première femme présidente de la Société américaine de mathématiques.',
+      etatInitial: function () { return { x: 2 }; },
+      cordee: function (ctx, etat) { return { dc: etat.x }; },
+      apresCordee: function (ctx, etat) { if (ctx.premiereFois) etat.x += 3; },
+      effetDynamique: function (etat) { return 'Actuellement : <b>+' + etat.x + ' coef</b>.'; }
+    },
+    bourbaki: {
+      nom: 'Bourbaki', rarete: 'rare',
+      effet: '<b>+4 coef</b> par <b>niveau</b> de la cordée jouée (niveau 3 : +12 coef).',
+      histoire: 'Ce mathématicien n\'existe pas ! Depuis 1935, c\'est le nom secret d\'un groupe de mathématiciens, surtout français, qui écrivent leurs livres ensemble.',
+      cordee: function (ctx) { return { dc: 4 * ctx.niveau }; }
+    },
+
+    /* ── Les paris et les grands choix ── */
+    shannon: {
+      nom: 'Shannon', rarete: 'rare',
+      effet: 'Pile ou face : chaque carte qui marque a <b>1 chance sur 2</b> de marquer <b>une deuxième fois</b>.',
+      histoire: 'En 1948, il invente la théorie de l\'information et popularise le mot « bit ». Il aimait aussi jongler en roulant à monocycle dans les couloirs.',
+      rejoue: function (c, i, ctx) { return ctx.rng && ctx.rng() < 0.5 ? 1 : 0; }
+    },
+    hamilton: {
+      nom: 'Hamilton', rarete: 'rare',
+      effet: '<b>×2 coef</b>, mais <b>1 échange de moins</b> à chaque étape.',
+      histoire: 'En 1843, en se promenant à Dublin, il trouve enfin la formule de ses « quaternions »… et la grave aussitôt dans la pierre d\'un pont.',
+      cordee: function () { return { xc: 2 }; },
+      passif: { echanges: -1 }
+    },
+    vonneumann: {
+      nom: 'Von Neumann', rarete: 'legendaire',
+      effet: '<b>×1,5 coef</b> pour chaque compagnon <b>Commun</b> de ton équipe.',
+      histoire: 'Calculateur prodige, il participe en 1945 à la conception des premiers ordinateurs et fonde la théorie des jeux, qui étudie comment bien décider.',
+      cordee: function (ctx) { return ctx.communs ? { xc: Math.pow(1.5, ctx.communs) } : null; }
+    },
+    godel: {
+      nom: 'Gödel', rarete: 'legendaire',
+      effet: 'Incomplétude : <b>×3 coef</b> si ton équipe compte <b>3 compagnons ou moins</b>.',
+      histoire: 'En 1931, ce jeune logicien autrichien prouve que, dans toute théorie mathématique assez riche, certaines vérités ne pourront jamais être démontrées.',
+      cordee: function (ctx) { return ctx.nbCompagnons <= 3 ? { xc: 3 } : null; }
     }
   };
   Object.keys(COMPAGNONS).forEach(function (id) {
     COMPAGNONS[id].id = id;
     COMPAGNONS[id].prix = RARETES[COMPAGNONS[id].rarete].prix;
   });
+
+  /* Finitions : un compagnon aussi peut être amélioré (outil du refuge, ou trouvé tel quel).
+     L'effet s'applique à CHAQUE cordée, au tour du compagnon (de gauche à droite). */
+  var FINITIONS = {
+    renforcee: { nom: 'Renforcé', nomF: 'Renforcée', points: 30, surcout: 2, effet: '<b>+30 points</b> à chaque cordée' },
+    brillante: { nom: 'Brillant', nomF: 'Brillante', coef: 4, surcout: 2, effet: '<b>+4 coef</b> à chaque cordée' },
+    cristal: { nom: 'Cristal', nomF: 'Cristal', x: 1.2, surcout: 3, effet: '<b>×1,2 coef</b> à chaque cordée' },
+    doree: { nom: 'Doré', nomF: 'Dorée', etape: 2, surcout: 2, effet: '<b>+2 pièces</b> à chaque étape réussie' },
+    plume: { nom: 'Poids plume', nomF: 'Poids plume', surcout: 3, effet: 'ne prend <b>pas de place</b> dans l\'équipe' }
+  };
+  function nomFinition(id, fin) {
+    var d = FINITIONS[fin];
+    return d ? (COMPAGNONS[id] && COMPAGNONS[id].femme ? d.nomF : d.nom) : '';
+  }
+  function placesPrises(run) {
+    return run.compagnons.filter(function (c) { return c.fin !== 'plume'; }).length;
+  }
 
   var MAX_COMPAGNONS = 5;
 
@@ -677,7 +1005,17 @@
      objectifX            → multiplie l'objectif
      neutralise(c, m)     → vrai si la carte ne marque pas
      plusPetite           → la plus petite carte de chaque cordée ne marque pas
-     parite               → il faut jouer un nombre pair de cartes
+     parite               → 'pair' / 'impair' : nombre de cartes à jouer
+     minCartes            → nombre minimal de cartes jouées à la fois
+     plusGrande           → la plus grande carte de chaque cordée ne marque pas
+     pasDeSuite           → pas deux fois de suite le même type de cordée
+     niveauxUn            → les fiches de révision ne comptent plus
+     sansBonus            → les cartes améliorées perdent leur bonus
+     aveugle              → pas d'aperçu du score (interface)
+     mainNeuve            → la main est remplacée après chaque cordée
+     endort               → le compagnon le plus à gauche ne marque plus
+     pousse               → la main gagne une carte après chaque cordée
+     echanges             → échanges en plus ou en moins (météo)
      demiVie              → la main perd une carte après chaque cordée
      note(m)              → rappel affiché pendant l'étape (quand le défi évolue) */
 
@@ -763,7 +1101,7 @@
       desc: 'Tout va par paires : tu dois jouer <b>2 ou 4 cartes</b> à la fois.',
       replique: 'L\'ADN s\'enroule en deux brins, et tout y va par paires. Tes cartes aussi : deux ou quatre, jamais trois !',
       histoire: 'En 1952, dans le laboratoire de Rosalind Franklin, une photo de l\'ADN aux rayons X, le « cliché 51 », révèle une forme en hélice. Elle a été décisive pour comprendre comment l\'ADN est construit.',
-      parite: true, maxCartes: 4, femme: true
+      parite: 'pair', maxCartes: 4, femme: true
     },
 
     einstein: {
@@ -787,12 +1125,110 @@
       histoire: 'Marie Curie découvre le polonium et le radium, et invente le mot « radioactivité ». Elle est la seule personne à avoir reçu deux prix Nobel dans deux sciences différentes : physique en 1903, chimie en 1911.',
       demiVie: true, femme: true,
       note: function (m) { return 'Ta main contient maintenant <b>' + m.tailleMain + ' cartes</b>.'; }
+    },
+    wu: {
+      nom: 'Chien-Shiung Wu', discipline: 'physique', defi: 'La parité brisée',
+      desc: 'Tu dois jouer <b>1, 3 ou 5 cartes</b> à la fois.',
+      replique: 'On croyait la parité intouchable. Je l\'ai brisée ! Avec moi, tu joueras un nombre impair de cartes : une, trois ou cinq.',
+      histoire: 'En 1957, la physicienne Chien-Shiung Wu prouve par une expérience que la nature ne traite pas exactement de la même façon la gauche et la droite. Les physiciens appelaient cette symétrie « la parité » et la croyaient intouchable.',
+      parite: 'impair', femme: true
+    },
+    carver: {
+      nom: 'George W. Carver', discipline: 'biologie', defi: 'La rotation des cultures',
+      desc: 'Tu ne peux pas jouer <b>deux fois de suite</b> le même type de cordée.',
+      replique: 'Une terre s\'épuise si l\'on y plante toujours la même chose. Tes cordées aussi : jamais deux fois de suite la même !',
+      histoire: 'Né esclave vers 1864, George Washington Carver devient un grand agronome. Il apprend aux fermiers du sud des États-Unis à alterner le coton avec l\'arachide ou la patate douce pour redonner vie à leurs terres.',
+      pasDeSuite: true,
+      note: function (m) { return m.dernierType && m.dernierType !== 'solo' ? 'Tu viens de jouer <b>' + COMBOS[m.dernierType].nom + '</b> : interdit pour cette cordée.' : ''; }
+    },
+    boyle: {
+      nom: 'Boyle', discipline: 'physique', defi: 'Sous pression',
+      desc: 'Ta main contient <b>deux cartes de moins</b>, mais tu as <b>une cordée de plus</b>.',
+      replique: 'Quand je double la pression, le volume est divisé par deux. Voyons comment tu respires avec une main toute serrée !',
+      histoire: 'En 1662, Robert Boyle mesure que si l\'on double la pression sur un gaz, son volume est divisé par deux. C\'est l\'une des premières lois de la physique écrites comme une formule.',
+      main: -2, cordees: 1
+    },
+    kepler: {
+      nom: 'Kepler', discipline: 'astronomie', defi: 'Les trois lois',
+      desc: 'Chaque cordée doit compter <b>exactement 3 cartes</b>.',
+      replique: 'Mes planètes obéissent à trois lois. Toi aussi : trois cartes, ni plus ni moins !',
+      histoire: 'Entre 1609 et 1619, Kepler découvre trois lois : les planètes tournent autour du Soleil sur des ellipses, et plus vite quand elles en sont proches. Il les a trouvées au prix d\'années de calculs.',
+      minCartes: 3, maxCartes: 3
+    },
+    meitner: {
+      nom: 'Lise Meitner', discipline: 'physique', defi: 'La fission',
+      desc: 'Dans chaque cordée de 2 cartes ou plus, <b>la plus grande carte ne marque pas</b>.',
+      replique: 'Les plus gros noyaux finissent par se casser. Ta plus grande carte aussi !',
+      histoire: 'En 1938, Lise Meitner comprend qu\'un noyau d\'uranium peut se casser en deux en libérant une énergie énorme : c\'est la fission nucléaire. Le prix Nobel ira pourtant à son collègue Otto Hahn.',
+      plusGrande: true, femme: true
+    },
+    chandrasekhar: {
+      nom: 'Chandrasekhar', discipline: 'astronomie', defi: 'L\'effondrement',
+      desc: 'Tes fiches de révision ne comptent plus : toutes tes cordées reviennent au <b>niveau 1</b>.',
+      replique: 'Une étoile trop lourde finit par s\'effondrer sur elle-même. Tes niveaux aussi : retour au niveau 1 !',
+      histoire: 'En 1930, à 19 ans, sur le bateau qui l\'emmène d\'Inde en Angleterre, Chandrasekhar calcule qu\'une étoile en fin de vie s\'effondre sur elle-même si elle pèse plus de 1,4 fois le Soleil. On ne le croit pas tout de suite… Prix Nobel en 1983.',
+      niveauxUn: true
+    },
+    alhazen: {
+      nom: 'Ibn al-Haytham', discipline: 'physique', defi: 'La chambre noire',
+      desc: 'Tu joues <b>dans le noir</b> : plus d\'aperçu du score ni de repères sur les cartes.',
+      replique: 'Entre dans ma chambre noire. Un seul rayon de lumière y pénètre… à toi de réfléchir sans tes repères !',
+      histoire: 'Vers l\'an 1000, au Caire, Ibn al-Haytham (Alhazen) étudie la lumière dans une pièce obscure percée d\'un petit trou. Il comprend que l\'on voit parce que la lumière entre dans l\'œil, et il vérifie chaque idée par l\'expérience.',
+      aveugle: true
+    },
+    hodgkin: {
+      nom: 'Dorothy Hodgkin', discipline: 'chimie', defi: 'Aux rayons X',
+      desc: 'Les <b>cartes améliorées</b> (Renforcée, Brillante, Cristal, Dorée) perdent leur bonus.',
+      replique: 'Mes rayons X voient à travers tout. Sous leur vernis, tes cartes sont bien ordinaires !',
+      histoire: 'Dorothy Hodgkin photographie des cristaux aux rayons X pour deviner la forme des molécules. Elle révèle ainsi la structure de la pénicilline, de la vitamine B12 puis de l\'insuline. Prix Nobel de chimie en 1964.',
+      sansBonus: true, femme: true
+    },
+    mcclintock: {
+      nom: 'Barbara McClintock', discipline: 'biologie', defi: 'Les gènes sauteurs',
+      desc: 'Après chaque cordée, <b>toute ta main est remplacée</b>.',
+      replique: 'Dans mon maïs, les gènes changent de place sans prévenir. Tes cartes aussi !',
+      histoire: 'En étudiant les grains colorés du maïs, Barbara McClintock découvre dans les années 1940 que des gènes peuvent changer de place. On ne la croit pas… jusqu\'à son prix Nobel, en 1983.',
+      mainNeuve: true, femme: true
+    },
+    payne: {
+      nom: 'Cecilia Payne', discipline: 'astronomie', defi: 'L\'étoile éteinte',
+      desc: 'Ton compagnon <b>le plus à gauche</b> est endormi : il ne fait rien.',
+      replique: 'Je sais de quoi sont faites les étoiles… et comment en éteindre une. Ton premier compagnon va dormir !',
+      histoire: 'En 1925, Cecilia Payne démontre que les étoiles sont faites presque entièrement d\'hydrogène et d\'hélium. L\'idée paraît si folle qu\'on lui conseille d\'abord de ne pas l\'affirmer.',
+      endort: true, femme: true
+    },
+    maathai: {
+      nom: 'Wangari Maathai', discipline: 'biologie', defi: 'La forêt qui pousse',
+      desc: 'Ta main commence avec <b>trois cartes de moins</b>, puis gagne <b>une carte</b> après chaque cordée.',
+      replique: 'Une forêt commence par une seule pousse. Ta main aussi : elle grandira cordée après cordée, si tu es patient !',
+      histoire: 'Biologiste kényane, Wangari Maathai fonde en 1977 le Mouvement de la ceinture verte, qui a planté plus de 30 millions d\'arbres. En 2004, elle est la première Africaine à recevoir le prix Nobel de la paix.',
+      main: -3, pousse: true, femme: true,
+      note: function (m) { return 'Ta main contient maintenant <b>' + m.tailleMain + ' cartes</b>.'; }
     }
   };
   Object.keys(RIVAUX).forEach(function (id) { RIVAUX[id].id = id; });
-  var RIVAUX_DOUX = ['galilee', 'torricelli', 'huygens', 'pasteur'];
-  var RIVAUX_DURS = ['tesla', 'darwin', 'lavoisier', 'mendeleiev', 'rutherford', 'hubble', 'franklin'];
-  var RIVAUX_FINAUX = ['einstein', 'newton', 'curie'];
+  var RIVAUX_DOUX = ['galilee', 'torricelli', 'huygens', 'pasteur', 'wu', 'carver', 'boyle'];
+  var RIVAUX_DURS = ['tesla', 'darwin', 'lavoisier', 'mendeleiev', 'rutherford', 'hubble', 'franklin',
+    'kepler', 'meitner', 'alhazen', 'hodgkin', 'mcclintock', 'payne', 'maathai'];
+  var RIVAUX_FINAUX = ['einstein', 'newton', 'curie', 'chandrasekhar'];
+
+  /* La météo des parois : un petit imprévu (à partir du 2ᵉ massif), avec une prime quand il gêne.
+     Mêmes réglages que les rivaux. */
+  var METEOS = {
+    soleil: { nom: 'Grand soleil', desc: 'Tu y vois clair : <b>une carte de plus</b> en main.', main: 1 },
+    eclaircie: { nom: 'Éclaircie', desc: 'Le temps de souffler : <b>un échange de plus</b>.', echanges: 1 },
+    brouillard: { nom: 'Brouillard', desc: 'On n\'y voit pas à dix mètres : <b>une carte de moins</b> en main.', main: -1, prime: 2 },
+    vent: { nom: 'Vent de face', desc: 'Chaque geste coûte : <b>un échange de moins</b>.', echanges: -1, prime: 2 },
+    verglas: { nom: 'Verglas', desc: 'Prudence : tu ne peux jouer que <b>4 cartes</b> à la fois.', maxCartes: 4, prime: 2 },
+    neige: {
+      nom: 'Neige fraîche', desc: 'Les petites prises sont recouvertes : les cartes de <b>1 à 9</b> ne marquent pas.', prime: 3,
+      neutralise: function (c) { return c.n <= 9; }
+    },
+    orage: { nom: 'Orage', desc: 'Il faut faire vite : <b>une cordée de moins</b>, mais l\'objectif baisse de 20 %.', cordees: -1, objectifX: 0.8, prime: 2 },
+    rafales: { nom: 'Rafales', desc: 'Le vent emporte tout : après chaque cordée, <b>toute ta main est remplacée</b>.', mainNeuve: true, prime: 2 }
+  };
+  Object.keys(METEOS).forEach(function (id) { METEOS[id].id = id; });
+  var ORDRE_METEOS = Object.keys(METEOS);
   var MAIN_MIN_DEMI_VIE = 5;
 
   /* ════════════ 6. DIFFICULTÉS ET PAQUETS DE DÉPART ════════════ */
@@ -893,7 +1329,7 @@
     { nom: 'Le Toit des Nombres', court: 'Toit' }
   ];
   var TYPES_ETAPE = ['Sentier', 'Paroi', 'Sommet'];
-  var OBJECTIFS = [300, 450, 700, 1100, 1650, 2500, 3600, 5200, 7500, 10000, 13500, 18000];
+  var OBJECTIFS = [300, 450, 700, 1100, 1650, 2500, 3700, 5400, 8000, 11000, 15000, 20500];
   var NB_ETAPES = OBJECTIFS.length;
   var GAINS_ETAPE = [3, 4, 6];
   var TAILLE_MAIN = 8, MAX_JOUEES = 5, CORDEES = 4, ECHANGES = 3;
@@ -997,7 +1433,7 @@
       etape: 0, pieces: DIFFICULTES[difficulte].pieces, prochainUid: 1,
       paquet: [], niveaux: niveaux, compagnons: [], rivaux: [],
       stats: { joues: joues, meilleure: null, cordees: 0, total: 0, questions: 0, bonnes: 0, indices: 0, rivaux: [] },
-      phase: 'intro', manche: null, refuge: null, victoire: false
+      phase: 'intro', manche: null, refuge: null, victoire: false, meteo: true
     };
     for (var n = 1; n <= 40; n++) ajouterCarte(run, n);
     var rng = rngPour(run, 'rivaux');
@@ -1015,16 +1451,36 @@
     return tirer(RIVAUX_DURS.concat(RIVAUX_FINAUX), rngPour(run, 'rival' + index));
   }
 
+  /* Météo de l'étape (null le plus souvent) : seulement sur les parois, à partir du 2ᵉ massif */
+  function meteoDe(run, index) {
+    var info = infoEtape(index);
+    if (!run.meteo || info.type !== 1 || index < 3) return null;
+    return tirer(ORDRE_METEOS, rngPour(run, 'meteo' + index));
+  }
+
+  /* Les règles spéciales de l'étape en cours : celles du rival au sommet, de la météo sur une paroi */
   function rivalActif(run) {
     var m = run.manche;
-    return (m && m.rival && RIVAUX[m.rival]) || {};
+    return (m && m.rival && RIVAUX[m.rival]) || (m && m.meteo && METEOS[m.meteo]) || {};
+  }
+
+  /* Remet à niveau une partie sauvegardée par une version plus ancienne du jeu */
+  function migrer(run) {
+    if (!run || !run.niveaux || !run.stats) return run;
+    ORDRE_COMBOS.forEach(function (c) {
+      if (!run.niveaux[c]) run.niveaux[c] = 1;
+      if (!run.stats.joues[c]) run.stats.joues[c] = 0;
+    });
+    if (run.manche && !run.manche.tailleMainMax) run.manche.tailleMainMax = run.manche.tailleMain;
+    if (run.refuge && !run.refuge.fins) run.refuge.fins = [null, null, null];
+    return run;
   }
 
   function objectifDe(run, index) {
     var base = index < NB_ETAPES
       ? OBJECTIFS[index]
       : OBJECTIFS[NB_ETAPES - 1] * Math.pow(1.6, index - NB_ETAPES + 1);
-    var r = RIVAUX[rivalDe(run, index)];
+    var r = RIVAUX[rivalDe(run, index)] || METEOS[meteoDe(run, index)];
     return arrondir(base * DIFFICULTES[run.difficulte].objectifX * (r && r.objectifX || 1));
   }
 
@@ -1033,28 +1489,64 @@
     return null;
   }
 
+  /* La main est rangée par ordre croissant… tant que le joueur ne l'a pas rangée lui-même */
   function piocher(run) {
     var m = run.manche;
     while (m.main.length < m.tailleMain && m.pioche.length) m.main.push(m.pioche.shift());
+    if (m.tri !== false) m.main.sort(function (a, b) { return carte(run, a).n - carte(run, b).n || a - b; });
+  }
+
+  function trierMain(run) {
+    var m = run.manche;
+    if (!m) return;
+    m.tri = true;
     m.main.sort(function (a, b) { return carte(run, a).n - carte(run, b).n || a - b; });
   }
 
+  /* Déplace la carte de la position « de » à la position « vers » (les cartes marquent de gauche à droite) */
+  function placerCarte(run, de, vers) {
+    var m = run.manche;
+    if (!m || de === vers || de < 0 || vers < 0 || de >= m.main.length || vers >= m.main.length) return false;
+    m.main.splice(vers, 0, m.main.splice(de, 1)[0]);
+    m.tri = false;
+    return true;
+  }
+
+  /* Range la main pour que les cartes « uids » se suivent dans cet ordre (à la place de la première) */
+  function rangerMain(run, uids) {
+    var m = run.manche;
+    var pos = m.main.map(function (u, i) { return uids.indexOf(u) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+    if (pos.length !== uids.length) return false;
+    var dejaBon = pos.every(function (p, i) { return m.main[p] === uids[i]; });
+    if (dejaBon) return false;
+    pos.forEach(function (p, i) { m.main[p] = uids[i]; });
+    m.tri = false;
+    return true;
+  }
+
   function demarrerEtape(run, rng) {
-    var rivalId = rivalDe(run, run.etape), a = rivalId ? RIVAUX[rivalId] : {};
+    var rivalId = rivalDe(run, run.etape), meteoId = rivalId ? null : meteoDe(run, run.etape);
+    var a = rivalId ? RIVAUX[rivalId] : (meteoId ? METEOS[meteoId] : {});
     var diff = DIFFICULTES[run.difficulte];
-    var echanges = ECHANGES + diff.echanges + sommePassifs(run, 'echanges');
+    var echanges = ECHANGES + diff.echanges + sommePassifs(run, 'echanges') + (a.echanges || 0);
     if (a.echangesFixes != null) echanges = a.echangesFixes;
+    var pleine = Math.max(3, TAILLE_MAIN + sommePassifs(run, 'main') + (a.pousse ? 0 : (a.main || 0)));
     run.manche = {
       rival: rivalId,
+      meteo: meteoId,
       objectif: objectifDe(run, run.etape),
       score: 0,
       cordees: Math.max(1, CORDEES + sommePassifs(run, 'cordees') + (a.cordees || 0)),
       echanges: Math.max(0, echanges),
-      tailleMain: Math.max(3, TAILLE_MAIN + sommePassifs(run, 'main') + (a.main || 0)),
+      tailleMain: a.pousse ? Math.max(3, pleine + a.main) : pleine,
+      tailleMainMax: pleine,
       maxCartes: a.maxCartes || MAX_JOUEES,
       indices: diff.indices,
       numero: 0,
       typesJoues: [],
+      dernierType: null,
+      echangesFaits: 0,
+      tri: true,
       pioche: melanger(run.paquet.map(function (c) { return c.uid; }), rng || rngPour(run, 'pioche' + run.etape)),
       main: []
     };
@@ -1069,17 +1561,31 @@
     return !!(a.neutralise && a.neutralise(c, m));
   }
 
-  /* ── Calcul d'une cordée, étape par étape ── */
-  function evaluer(run, cand, nbJouees, rng) {
+  /* Le compagnon qui agit à l'emplacement i pendant les cordées (null s'il dort) */
+  function compagnonActif(run, i) {
+    if (i === 0 && rivalActif(run).endort) return null;
+    return effectif(run.compagnons, i);
+  }
+
+  /* ── Calcul d'une cordée, étape par étape ──
+     cand.cartes : les cartes de la cordée, de la plus petite à la plus grande ;
+     cand.ordre  : les mêmes, dans l'ordre où elles marquent (de gauche à droite dans la main) ;
+     reste       : les cartes gardées en main (non jouées). */
+  function evaluer(run, cand, nbJouees, rng, reste, cartesSeules) {
     var m = run.manche, comps = run.compagnons, rival = rivalActif(run);
-    var k = cand.cartes.length;
-    var base = baseCombo(cand.combo, k, run.niveaux[cand.combo], cand.info);
+    var k = cand.cartes.length, ordre = cand.ordre || cand.cartes;
+    var niveau = rival.niveauxUn ? 1 : run.niveaux[cand.combo];
+    var base = baseCombo(cand.combo, k, niveau, cand.info);
     var points = base.points, coef = base.coef, pieces = 0, etapes = [];
+    var actifs = comps.map(function (c, i) { return compagnonActif(run, i); });
     var ctx = {
       combo: cand.combo, k: k, info: cand.info, cartes: cand.cartes,
+      ordre: ordre.map(function (c) { return c.n; }), niveau: niveau,
       nbJouees: nbJouees, numero: m.numero + 1, restantes: m.cordees - 1,
       nbCompagnons: comps.length, rng: rng || null, pieces: run.pieces,
-      typesJoues: m.typesJoues,
+      typesJoues: m.typesJoues, echangesFaits: m.echangesFaits || 0, duel: !!m.rival,
+      sansBonus: !!rival.sansBonus,
+      communs: comps.filter(function (c) { return COMPAGNONS[c.id].rarete === 'commun'; }).length,
       somme: cand.cartes.reduce(function (s, c) { return s + c.n; }, 0)
     };
     function appliquer(e, rec) {
@@ -1093,23 +1599,23 @@
     }
     etapes.push({ t: 'base', points: points, coef: coef });
 
-    cand.cartes.forEach(function (c, idx) {
-      // cand.cartes est trié : la plus petite carte est la première
-      if (estNeutralisee(run, c) || (rival.plusPetite && k >= 2 && idx === 0)) {
+    ordre.forEach(function (c, idx) {
+      var ecartee = k >= 2 && ((rival.plusPetite && c === cand.cartes[0]) || (rival.plusGrande && c === cand.cartes[k - 1]));
+      if (ecartee || estNeutralisee(run, c)) {
         etapes.push({ t: 'neutre', uid: c.uid, points: points, coef: coef });
         return;
       }
       var fois = 1;
       for (var i = 0; i < comps.length; i++) {
-        var e = effectif(comps, i);
+        var e = actifs[i];
         if (e && e.def.rejoue) fois += e.def.rejoue(c, idx, ctx);
       }
       for (var f = 0; f < fois; f++) {
-        var b = c.bonus ? BONUS_CARTE[c.bonus] : null;
+        var b = c.bonus && !rival.sansBonus ? BONUS_CARTE[c.bonus] : null;
         appliquer({ dp: c.n + (b && b.points || 0), dc: b && b.coef || 0, xc: b && b.x || 0, pieces: b && b.pieces || 0 },
           { t: 'carte', uid: c.uid, n: c.n, rejoue: f > 0 });
         for (var j = 0; j < comps.length; j++) {
-          var ef = effectif(comps, j);
+          var ef = actifs[j];
           if (!ef || !ef.def.carte) continue;
           var r = ef.def.carte(c, ctx, ef.etat);
           if (r) appliquer(r, { t: 'comp', i: j, id: ef.def.id, uid: c.uid });
@@ -1117,27 +1623,99 @@
       }
     });
 
+    if (cartesSeules) {
+      // Pour chercher le meilleur ordre : l'état après les cartes, et ce que l'ordre change pour la suite
+      var suite = '';
+      actifs.forEach(function (e) { if (e && e.def.ordre && e.def.cordee) suite += JSON.stringify(e.def.cordee(ctx, e.etat)) + ';'; });
+      return { points: points, coef: coef, suite: suite };
+    }
+
+    (reste || []).forEach(function (c) {
+      for (var j = 0; j < comps.length; j++) {
+        var em = actifs[j];
+        if (!em || !em.def.enMain) continue;
+        var r = em.def.enMain(c, ctx, em.etat);
+        if (r) appliquer(r, { t: 'main', i: j, id: em.def.id, uid: c.uid });
+      }
+    });
+
     for (var q = 0; q < comps.length; q++) {
-      var eq = effectif(comps, q);
-      if (!eq || !eq.def.cordee) continue;
-      var rq = eq.def.cordee(ctx, eq.etat);
-      if (rq) appliquer(rq, { t: 'comp', i: q, id: eq.def.id });
+      var eq = actifs[q];
+      if (eq && eq.def.cordee) {
+        var rq = eq.def.cordee(ctx, eq.etat);
+        if (rq) appliquer(rq, { t: 'comp', i: q, id: eq.def.id });
+      }
+      var fin = FINITIONS[comps[q].fin];
+      if (fin && (fin.points || fin.coef || fin.x) && !(q === 0 && rival.endort)) {
+        appliquer({ dp: fin.points, dc: fin.coef, xc: fin.x }, { t: 'comp', i: q, id: comps[q].id, fin: comps[q].fin });
+      }
     }
 
     var total = Math.floor(points * coef + 1e-9);
-    return { points: points, coef: coef, total: total, pieces: pieces, etapes: etapes, base: base };
+    return { points: points, coef: coef, total: total, pieces: pieces, etapes: etapes, base: base, niveau: niveau };
   }
 
   var RANG = {};
   ORDRE_COMBOS.forEach(function (c, i) { RANG[c] = i; });
 
-  /* Meilleure cordée contenue dans les cartes choisies (aperçu : sans hasard) */
-  function meilleure(run, uids, rng) {
+  /* Types de cordée refusés pour la prochaine cordée (défis de certains rivaux) */
+  function typesInterdits(run) {
+    var m = run.manche, a = rivalActif(run);
+    if (a.typesUniques) return m.typesJoues;
+    if (a.pasDeSuite && m.dernierType && m.dernierType !== 'solo') return [m.dernierType];
+    return null;
+  }
+
+  /* Appelle f pour chaque ordre possible du tableau t */
+  function permuter(t, f) {
+    var a = t.slice(), n = a.length, c = [], i, j, x;
+    for (i = 0; i < n; i++) c.push(0);
+    f(a.slice());
+    i = 0;
+    while (i < n) {
+      if (c[i] < i) {
+        j = i % 2 ? c[i] : 0;
+        x = a[j]; a[j] = a[i]; a[i] = x;
+        f(a.slice());
+        c[i]++; i = 0;
+      } else { c[i] = 0; i++; }
+    }
+  }
+
+  /* L'ordre des cartes change-t-il le résultat ? (une carte qui multiplie le coef, ou un compagnon sensible à l'ordre) */
+  function ordreCompte(run, res) {
+    for (var i = 0; i < run.compagnons.length; i++) {
+      var e = compagnonActif(run, i);
+      if (e && e.def.ordre) return true;
+    }
+    return res.etapes.some(function (e) { return e.uid != null && e.t !== 'main' && e.xc; });
+  }
+
+  /* Les ordres de jeu qui peuvent être les meilleurs pour cette cordée : ceux qu'aucun autre ne bat
+     à la fois en points et en coef une fois les cartes passées (la suite du calcul ne fait que croître avec eux). */
+  function bonsOrdres(run, cd, nb) {
+    var gardes = [];
+    permuter(cd.ordre, function (p) {
+      cd.ordre = p;
+      var r = evaluer(run, cd, nb, null, null, true);
+      for (var i = 0; i < gardes.length; i++) {
+        var g = gardes[i];
+        if (g.suite === r.suite && g.points >= r.points && g.coef >= r.coef) return;
+      }
+      gardes = gardes.filter(function (g) { return !(g.suite === r.suite && r.points >= g.points && r.coef >= g.coef); });
+      gardes.push({ points: r.points, coef: r.coef, suite: r.suite, ordre: p });
+    });
+    return gardes.map(function (g) { return g.ordre; });
+  }
+
+  /* Meilleure cordée contenue dans les cartes choisies (aperçu : sans hasard).
+     Les cartes marquent dans l'ordre de « uids » ; libre (un objet-mémoire) → on cherche aussi le meilleur ordre. */
+  function meilleure(run, uids, rng, libre) {
     var cartes = uids.map(function (u) { return carte(run, u); });
     if (!cartes.length) return null;
     var m = run.manche;
-    var interdits = rivalActif(run).typesUniques ? m.typesJoues : null;
-    var cands = detecter(cartes, interdits);
+    var reste = m.main.filter(function (u) { return uids.indexOf(u) < 0; }).map(function (u) { return carte(run, u); });
+    var cands = detecter(cartes, typesInterdits(run));
     if (!cands.length) {
       // « Chacun sa case » : même le Solo a déjà servi → la carte la plus haute ne rapporte que ses points
       var haute = cartes.slice().sort(function (a, b) { return b.n - a.n; })[0];
@@ -1145,42 +1723,72 @@
     }
     var best = null;
     cands.forEach(function (cd) {
-      var res = evaluer(run, cd, cartes.length, null);
+      cd.ordre = cartes.filter(function (c) { return cd.cartes.indexOf(c) >= 0; });
+      var res = evaluer(run, cd, cartes.length, null, reste);
+      if (libre && cd.cartes.length > 1) {
+        var cle = cd.combo + ':' + cd.cartes.map(function (c) { return c.uid; }).join('.');
+        var bon = cd.ordre, depart = cd.ordre;
+        if (!libre[cle]) libre[cle] = ordreCompte(run, res) ? bonsOrdres(run, cd, cartes.length) : [];
+        libre[cle].forEach(function (p) {
+          cd.ordre = p;
+          var essai = evaluer(run, cd, cartes.length, null, reste);
+          if (essai.total > res.total) { res = essai; bon = p; }
+        });
+        cd.ordre = bon === depart ? depart : bon;
+      }
       var mieux = !best || res.total > best.res.total ||
         (res.total === best.res.total && (cd.cartes.length > best.cand.cartes.length ||
           (cd.cartes.length === best.cand.cartes.length && RANG[cd.combo] > RANG[best.cand.combo])));
       if (mieux) best = { cand: cd, res: res };
     });
-    if (rng) best.res = evaluer(run, best.cand, cartes.length, rng);
+    if (rng) best.res = evaluer(run, best.cand, cartes.length, rng, reste);
     best.nom = nomCordee(best.cand);
     best.explication = explication(best.cand);
-    best.niveau = run.niveaux[best.cand.combo];
+    best.niveau = best.res.niveau;
     return best;
   }
 
-  /* null si la sélection peut être jouée, sinon la raison : 'vide' | 'trop' | 'parite' | 'fini' */
+  /* null si l'on peut jouer n cartes à la fois, sinon la raison : 'vide' | 'trop' | 'peu' | 'parite' */
+  function tailleRefusee(run, n) {
+    var m = run.manche, a = rivalActif(run);
+    if (n < 1) return 'vide';
+    if (n > m.maxCartes) return 'trop';
+    if (a.minCartes && n < a.minCartes) return 'peu';
+    if (a.parite === 'pair' && n % 2 === 1) return 'parite';
+    if (a.parite === 'impair' && n % 2 === 0) return 'parite';
+    return null;
+  }
+  function aucuneTaille(run) {
+    for (var n = 1; n <= run.manche.main.length; n++) if (!tailleRefusee(run, n)) return false;
+    return true;
+  }
+
+  /* null si la sélection peut être jouée, sinon la raison : 'vide' | 'trop' | 'peu' | 'parite' | 'fini' */
   function refusDeJouer(run, uids) {
     var m = run.manche;
     if (run.phase !== 'jeu' || !m || m.cordees <= 0) return 'fini';
-    if (!uids.length) return 'vide';
-    if (uids.length > m.maxCartes) return 'trop';
-    if (rivalActif(run).parite && uids.length % 2 === 1) return 'parite';
+    var refus = tailleRefusee(run, uids.length);
+    if (refus) return refus;
     if (uids.some(function (u) { return m.main.indexOf(u) < 0; })) return 'vide';
     return null;
   }
 
-  /* La cordée qui rapporte le plus dans la main actuelle : { uids, best } */
+  /* La cordée qui rapporte le plus dans la main actuelle, cartes dans le meilleur ordre : { uids, best } */
   function meilleureMain(run) {
     var m = run.manche;
     if (!m || !m.main.length) return null;
-    var main = m.main, n = main.length, parite = rivalActif(run).parite, top = null;
+    var main = m.main, n = main.length, top = null, memoire = {};
     for (var masque = 1; masque < (1 << n); masque++) {
       var uids = [];
       for (var j = 0; j < n; j++) if (masque & (1 << j)) uids.push(main[j]);
-      if (uids.length > m.maxCartes || (parite && uids.length % 2 === 1)) continue;
-      var b = meilleure(run, uids, null);
+      if (tailleRefusee(run, uids.length)) continue;
+      var b = meilleure(run, uids, null, memoire);
       if (!top || b.res.total > top.best.res.total ||
         (b.res.total === top.best.res.total && uids.length < top.uids.length)) top = { uids: uids, best: b };
+    }
+    if (top) {
+      var devant = top.best.cand.ordre.map(function (c) { return c.uid; });
+      top.uids = devant.concat(top.uids.filter(function (u) { return devant.indexOf(u) < 0; }));
     }
     return top;
   }
@@ -1202,23 +1810,36 @@
     m.main = m.main.filter(function (u) { return uids.indexOf(u) < 0; });
   }
 
+  /* Les cartes marquent dans l'ordre de « uids » */
   function jouer(run, uids, rng) {
-    var m = run.manche;
+    var m = run.manche, a = rivalActif(run);
     if (refusDeJouer(run, uids)) return null;
     var best = meilleure(run, uids, rng || rngPour(run, 'jeu' + run.etape + '.' + m.numero));
+    var combo = best.cand.combo;
+    best.premiereFois = combo !== 'solo' && !run.stats.joues[combo];
+    // Ce que l'ordre choisi rapporte de plus que l'ordre croissant (pour féliciter le joueur)
+    var croissant = uids.slice().sort(function (x, y) { return carte(run, x).n - carte(run, y).n || x - y; });
+    best.gainOrdre = meilleure(run, uids, null).res.total - meilleure(run, croissant, null).res.total;
     m.score += best.res.total;
     run.pieces += best.res.pieces;
     m.numero++;
     m.cordees--;
-    if (m.typesJoues.indexOf(best.cand.combo) < 0) m.typesJoues.push(best.cand.combo);
-    run.stats.joues[best.cand.combo]++;
+    if (m.typesJoues.indexOf(combo) < 0) m.typesJoues.push(combo);
+    m.dernierType = combo;
+    run.stats.joues[combo]++;
     run.stats.cordees++;
     run.stats.total += best.res.total;
     if (!run.stats.meilleure || best.res.total > run.stats.meilleure.total) {
       run.stats.meilleure = { total: best.res.total, nom: best.nom, cartes: best.cand.cartes.map(function (c) { return c.n; }) };
     }
+    run.compagnons.forEach(function (c, i) {
+      var d = COMPAGNONS[c.id];
+      if (d.apresCordee && !(i === 0 && a.endort)) d.apresCordee({ combo: combo, premiereFois: best.premiereFois, total: best.res.total }, c);
+    });
     retirerDeLaMain(run, uids);
-    if (rivalActif(run).demiVie) m.tailleMain = Math.max(Math.min(MAIN_MIN_DEMI_VIE, m.tailleMain), m.tailleMain - 1);
+    if (a.mainNeuve) { m.pioche = m.pioche.concat(m.main); m.main = []; }
+    if (a.demiVie) m.tailleMain = Math.max(Math.min(MAIN_MIN_DEMI_VIE, m.tailleMain), m.tailleMain - 1);
+    if (a.pousse) m.tailleMain = Math.min(m.tailleMainMax || m.tailleMain, m.tailleMain + 1);
     piocher(run);
     return best;
   }
@@ -1228,6 +1849,7 @@
     if (run.phase !== 'jeu' || !uids.length || uids.length > MAX_JOUEES || m.echanges <= 0) return false;
     if (uids.some(function (u) { return m.main.indexOf(u) < 0; })) return false;
     m.echanges--;
+    m.echangesFaits = (m.echangesFaits || 0) + 1;
     retirerDeLaMain(run, uids);
     piocher(run);
     return true;
@@ -1238,7 +1860,7 @@
     var m = run.manche;
     if (m.score >= m.objectif) return 'gagne';
     if (m.cordees <= 0 || !m.main.length) return 'perdu';
-    if (rivalActif(run).parite && m.main.length < 2) return 'perdu';
+    if (aucuneTaille(run)) return 'perdu';
     return 'encours';
   }
 
@@ -1248,6 +1870,7 @@
     var libelle = m.rival ? RIVAUX[m.rival].nom + ' battu' + (RIVAUX[m.rival].femme ? 'e' : '')
       : info.nomEtape + ' franchi' + (info.type === 1 ? 'e' : '');
     lignes.push({ label: libelle, pieces: GAINS_ETAPE[info.type] });
+    if (m.meteo && METEOS[m.meteo].prime) lignes.push({ label: 'Prime de mauvais temps (' + METEOS[m.meteo].nom.toLowerCase() + ')', pieces: METEOS[m.meteo].prime });
     if (m.cordees > 0) lignes.push({ label: m.cordees + ' cordée' + (m.cordees > 1 ? 's' : '') + ' en réserve', pieces: m.cordees });
     var interets = Math.min(5, Math.floor(run.pieces / 5));
     if (interets > 0) lignes.push({ label: 'Intérêts (1 pièce pour 5 gardées, 5 au plus)', pieces: interets });
@@ -1256,6 +1879,10 @@
       if (e && e.def.finEtape) {
         var r = e.def.finEtape(e.etat, run);
         if (r && r.pieces) lignes.push({ label: COMPAGNONS[run.compagnons[i].id].nom, pieces: r.pieces });
+      }
+      var fin = FINITIONS[run.compagnons[i].fin];
+      if (fin && fin.etape) {
+        lignes.push({ label: COMPAGNONS[run.compagnons[i].id].nom + ' (' + nomFinition(run.compagnons[i].id, run.compagnons[i].fin).toLowerCase() + ')', pieces: fin.etape });
       }
     }
     var total = lignes.reduce(function (s, l) { return s + l.pieces; }, 0);
@@ -1266,10 +1893,16 @@
   function terminerEtape(run, rng) {
     var rec = recompenses(run);
     run.pieces += rec.total;
+    var notes = [], g = rng || rngPour(run, 'apres' + run.etape);
     run.compagnons.forEach(function (c) {
       var d = COMPAGNONS[c.id];
       if (d.croissance) d.croissance(c);
+      if (d.apresEtape) {
+        var note = d.apresEtape(c, run, g);
+        if (note) notes.push(note);
+      }
     });
+    rec.notes = notes;
     if (run.manche.rival && run.stats.rivaux.indexOf(run.manche.rival) < 0) run.stats.rivaux.push(run.manche.rival);
     if (run.etape === NB_ETAPES - 1) run.victoire = true;
     run.phase = 'bilan';
@@ -1282,10 +1915,26 @@
   var OUTILS = {
     gomme: { nom: 'Gomme', prix: 2, effet: 'Retire une carte de ton paquet, pour toujours.', cible: true },
     photocopie: { nom: 'Photocopie', prix: 4, effet: 'Ajoute à ton paquet la copie d\'une de tes cartes.', cible: true },
-    renfort: { nom: 'Renfort', prix: 3, effet: 'Une carte devient <b>Renforcée</b> : +30 points quand elle marque.', cible: true, bonus: 'renforcee' },
-    polissage: { nom: 'Polissage', prix: 4, effet: 'Une carte devient <b>Brillante</b> : +4 coef quand elle marque.', cible: true, bonus: 'brillante' },
-    cristal: { nom: 'Cristal', prix: 6, effet: 'Une carte devient <b>Cristal</b> : ×1,5 coef quand elle marque.', cible: true, bonus: 'cristal' },
-    dorure: { nom: 'Dorure', prix: 4, effet: 'Une carte devient <b>Dorée</b> : +2 pièces quand elle marque.', cible: true, bonus: 'doree' }
+    renfort: {
+      nom: 'Renfort', prix: 3, cible: true, bonus: 'renforcee', compagnon: true,
+      effet: 'Une carte devient <b>Renforcée</b> : +30 points quand elle marque.',
+      effetCompagnon: 'Sur un compagnon (prix double) : <b>Renforcé</b>, +30 points à chaque cordée.'
+    },
+    polissage: {
+      nom: 'Polissage', prix: 4, cible: true, bonus: 'brillante', compagnon: true,
+      effet: 'Une carte devient <b>Brillante</b> : +4 coef quand elle marque.',
+      effetCompagnon: 'Sur un compagnon (prix double) : <b>Brillant</b>, +4 coef à chaque cordée.'
+    },
+    cristal: {
+      nom: 'Cristal', prix: 6, cible: true, bonus: 'cristal', compagnon: true,
+      effet: 'Une carte devient <b>Cristal</b> : ×1,5 coef quand elle marque.',
+      effetCompagnon: 'Sur un compagnon (prix double) : <b>Cristal</b>, ×1,2 coef à chaque cordée.'
+    },
+    dorure: {
+      nom: 'Dorure', prix: 4, cible: true, bonus: 'doree', compagnon: true,
+      effet: 'Une carte devient <b>Dorée</b> : +2 pièces quand elle marque.',
+      effetCompagnon: 'Sur un compagnon (prix double) : <b>Doré</b>, +2 pièces à chaque étape réussie.'
+    }
   };
   var PRIX_FICHE = 3, PRIX_RELANCE = 3, GAIN_QUESTION = 2;
 
@@ -1321,6 +1970,17 @@
     return [a, b];
   }
 
+  /* Un compagnon sur huit, environ, arrive au refuge avec une finition */
+  function tirerFinition(rng) {
+    var x = hasard(rng);
+    return x < 0.035 ? 'renforcee' : (x < 0.07 ? 'brillante' : (x < 0.09 ? 'doree' : (x < 0.11 ? 'cristal' : (x < 0.125 ? 'plume' : null))));
+  }
+  function tirerFinitions(nb, rng) {
+    var res = [];
+    for (var i = 0; i < nb; i++) res.push(tirerFinition(rng));
+    return res;
+  }
+
   function tirerOutils(rng) {
     return melanger(Object.keys(OUTILS), rng).slice(0, 2);
   }
@@ -1329,6 +1989,7 @@
     var r = rng || rngPour(run, 'refuge' + run.etape);
     return {
       compagnons: tirerCompagnons(run, 3, r),
+      fins: tirerFinitions(3, r),
       fiches: tirerFiches(run, r),
       outils: tirerOutils(r),
       relance: PRIX_RELANCE,
@@ -1336,44 +1997,71 @@
     };
   }
 
+  /* Prix de la prochaine relance (0 si un compagnon l'offre) */
+  function prixRelance(run) {
+    var r = run.refuge;
+    if (!r) return 0;
+    return (r.gratuites || 0) < sommePassifs(run, 'relanceGratuite') ? 0 : r.relance;
+  }
+
   function relancer(run, rng) {
     var r = run.refuge;
-    if (!r || run.pieces < r.relance) return false;
-    var g = rng || rngPour(run, 'refuge' + run.etape + '.' + r.relance);
-    run.pieces -= r.relance;
-    r.relance++;
+    if (!r) return false;
+    var prix = prixRelance(run);
+    if (run.pieces < prix) return false;
+    var g = rng || rngPour(run, 'refuge' + run.etape + '.' + r.relance + '.' + (r.gratuites || 0));
+    if (prix === 0) r.gratuites = (r.gratuites || 0) + 1;
+    else { run.pieces -= prix; r.relance++; }
     r.compagnons = tirerCompagnons(run, 3, g);
+    r.fins = tirerFinitions(3, g);
     r.fiches = tirerFiches(run, g);
     r.outils = tirerOutils(g);
     return true;
   }
 
+  function prixCompagnon(run, idx) {
+    var r = run.refuge, id = r && r.compagnons[idx];
+    if (!id) return 0;
+    var fin = r.fins && FINITIONS[r.fins[idx]];
+    return Math.max(1, COMPAGNONS[id].prix + (fin ? fin.surcout : 0) + sommePassifs(run, 'prixCompagnon'));
+  }
+
   function acheterCompagnon(run, idx) {
     var r = run.refuge, id = r && r.compagnons[idx];
     if (!id) return 'absent';
-    var def = COMPAGNONS[id];
-    if (run.compagnons.length >= MAX_COMPAGNONS) return 'plein';
-    if (run.pieces < def.prix) return 'pauvre';
-    run.pieces -= def.prix;
-    run.compagnons.push(creerCompagnon(id));
+    var fin = (r.fins && r.fins[idx]) || null, prix = prixCompagnon(run, idx);
+    if (fin !== 'plume' && placesPrises(run) >= MAX_COMPAGNONS) return 'plein';
+    if (run.pieces < prix) return 'pauvre';
+    run.pieces -= prix;
+    var c = creerCompagnon(id);
+    if (fin) c.fin = fin;
+    run.compagnons.push(c);
     r.compagnons[idx] = null;
+    if (r.fins) r.fins[idx] = null;
     return 'ok';
   }
 
-  function prixRevente(id) { return Math.floor(COMPAGNONS[id].prix / 2); }
+  function prixRevente(id, fin) {
+    return Math.floor((COMPAGNONS[id].prix + (FINITIONS[fin] ? FINITIONS[fin].surcout : 0)) / 2);
+  }
 
   function vendreCompagnon(run, slot) {
     var c = run.compagnons[slot];
     if (!c) return false;
-    run.pieces += prixRevente(c.id);
+    run.pieces += prixRevente(c.id, c.fin);
     run.compagnons.splice(slot, 1);
     return true;
   }
 
   function deplacerCompagnon(run, slot, sens) {
-    var j = slot + sens;
-    if (j < 0 || j >= run.compagnons.length) return false;
-    var t = run.compagnons[slot]; run.compagnons[slot] = run.compagnons[j]; run.compagnons[j] = t;
+    return placerCompagnon(run, slot, slot + sens);
+  }
+
+  /* Déplace le compagnon de la place « de » à la place « vers » (ils agissent de gauche à droite) */
+  function placerCompagnon(run, de, vers) {
+    var t = run.compagnons;
+    if (de === vers || de < 0 || vers < 0 || de >= t.length || vers >= t.length) return false;
+    t.splice(vers, 0, t.splice(de, 1)[0]);
     return true;
   }
 
@@ -1388,10 +2076,24 @@
     return 'ok';
   }
 
-  function acheterOutil(run, idx, uid) {
+  /* Une finition coûte le double sur un compagnon : elle sert à chaque cordée */
+  function prixOutil(id, surCompagnon) { return OUTILS[id].prix * (surCompagnon ? 2 : 1); }
+
+  /* uid : la carte visée — ou slot : la place du compagnon visé (outils de finition) */
+  function acheterOutil(run, idx, uid, slot) {
     var r = run.refuge, id = r && r.outils[idx];
     if (!id) return 'absent';
-    var o = OUTILS[id], c = carte(run, uid);
+    var o = OUTILS[id];
+    if (slot != null) {
+      var comp = run.compagnons[slot];
+      if (!comp || !o.compagnon || comp.fin === 'plume' || comp.fin === o.bonus) return 'cible';
+      if (run.pieces < prixOutil(id, true)) return 'pauvre';
+      comp.fin = o.bonus;
+      run.pieces -= prixOutil(id, true);
+      r.outils[idx] = null;
+      return 'ok';
+    }
+    var c = carte(run, uid);
     if (!c) return 'cible';
     if (run.pieces < o.prix) return 'pauvre';
     if (id === 'gomme') {
@@ -1649,13 +2351,22 @@
     euclide: 'le plus grand diviseur commun',
     pythagore: 'les carrés parfaits', chatelet: 'les carrés parfaits',
     leibniz: 'les puissances', chuquet: 'les puissances', napier: 'les puissances',
-    khayyam: 'les cubes', diophante: 'le théorème de Pythagore'
+    khayyam: 'les cubes', diophante: 'le théorème de Pythagore',
+    bhaskara: 'les additions', recorde: 'les égalités', kaprekar: 'l\'ordre des nombres', boole: 'les nombres pairs et impairs',
+    dirichlet: 'les suites régulières', ahmes: 'les suites régulières', devi: 'les grands nombres',
+    hardy: 'les nombres premiers', polya: 'les nombres premiers', chen: 'les nombres premiers',
+    alkaraji: 'les nombres triangulaires', yanghui: 'les nombres triangulaires',
+    stifel: 'les multiplications répétées', oresme: 'les multiplications répétées',
+    eudoxe: 'la proportionnalité', zuchongzhi: 'la proportionnalité', lame: 'les suites de Fibonacci'
   };
   var CONSEILS = {
-    '6e': ['thales', 'brahmagupta', 'stevin', 'liuhui', 'goldbach', 'lovelace', 'ramanujan', 'sunzi', 'legendre', 'gauss', 'peano', 'viete'],
-    '5e': ['eratosthene', 'germain', 'mersenne', 'tchebychev', 'riemann', 'euclide', 'bezout', 'legendre', 'nicomaque'],
-    '4e': ['pythagore', 'chatelet', 'leibniz', 'chuquet', 'napier', 'khayyam', 'diophante'],
-    '3e': ['euclide', 'bezout', 'riemann', 'tchebychev', 'napier', 'chuquet', 'diophante', 'chatelet', 'nicomaque']
+    '6e': ['thales', 'brahmagupta', 'stevin', 'liuhui', 'goldbach', 'lovelace', 'ramanujan', 'sunzi', 'legendre', 'gauss', 'peano', 'viete',
+      'bhaskara', 'recorde', 'kaprekar', 'boole', 'dirichlet', 'ahmes', 'devi'],
+    '5e': ['eratosthene', 'germain', 'mersenne', 'tchebychev', 'riemann', 'euclide', 'bezout', 'legendre', 'nicomaque',
+      'hardy', 'polya', 'chen', 'alkaraji', 'yanghui', 'stifel', 'eudoxe'],
+    '4e': ['pythagore', 'chatelet', 'leibniz', 'chuquet', 'napier', 'khayyam', 'diophante', 'eudoxe', 'zuchongzhi', 'stifel', 'oresme'],
+    '3e': ['euclide', 'bezout', 'riemann', 'tchebychev', 'napier', 'chuquet', 'diophante', 'chatelet', 'nicomaque',
+      'zuchongzhi', 'oresme', 'chen', 'lame']
   };
   Object.keys(NOTION_COMPAGNON).forEach(function (id) {
     COMPAGNONS[id].notion = NOTION_COMPAGNON[id];
@@ -1683,7 +2394,10 @@
   /* ════════════ QUÊTES DU JOUR ════════════
      Trois par jour, les mêmes pour tous les élèves d'une même classe :
      une cordée à jouer, une quête de connaissances, une quête d'aventure. */
-  var CIBLE_CORDEE = { table: 4, diviseurs: 4, premiers: 3, suite: 3, produit: 2, carres: 2, puissances: 2 };
+  var CIBLE_CORDEE = {
+    table: 4, diviseurs: 4, somme: 4, progression: 4, premiers: 3, suite: 3, produit: 2, carres: 2, puissances: 2,
+    triangulaires: 2, proportion: 2, jumeaux: 1, chaine: 1
+  };
   function quetesDuJour(jour, classe) {
     var g = generateur(hacher('quetes:' + jour + ':' + (classe || '')));
     var types = combosDe(classe).filter(function (c) { return CIBLE_CORDEE[c]; });
@@ -1773,7 +2487,13 @@
     { id: 'binaire', cat: 'cordees', nom: 'Puissance cinq', desc: 'Joue une cordée Puissances de 5 cartes.', test: function (p, ev) { return cordee(ev, 'puissances', 5); } },
     { id: 'carres4', cat: 'cordees', nom: 'Bien carré', desc: 'Joue une cordée Carrés de 4 cartes ou plus.', test: function (p, ev) { return cordee(ev, 'carres', 4); } },
     { id: 'diviseurs5', cat: 'cordees', nom: 'Famille nombreuse', desc: 'Joue une cordée Diviseurs de 5 cartes.', test: function (p, ev) { return cordee(ev, 'diviseurs', 5); } },
-    { id: 'touchatout', cat: 'cordees', nom: 'Touche-à-tout', desc: 'Joue au moins une fois chacun des 8 types de cordée.', test: function (p) { return p.types >= 8; } },
+    { id: 'jumeaux', cat: 'cordees', nom: 'Les jumeaux', desc: 'Joue une cordée Jumeaux.', test: function (p, ev) { return cordee(ev, 'jumeaux'); } },
+    { id: 'croix', cat: 'cordees', nom: 'Produits en croix', desc: 'Joue une cordée Proportion.', test: function (p, ev) { return cordee(ev, 'proportion'); } },
+    { id: 'chaine4', cat: 'cordees', nom: 'Réaction en chaîne', desc: 'Joue une Chaîne de 4 cartes ou plus.', test: function (p, ev) { return cordee(ev, 'chaine', 4); } },
+    { id: 'lapins', cat: 'cordees', nom: 'Comme les lapins', desc: 'Joue une cordée Fibonacci.', test: function (p, ev) { return cordee(ev, 'fibonacci'); } },
+    { id: 'cubes3', cat: 'cordees', nom: 'Les trois cubes', desc: 'Joue 1, 8 et 27 dans la même cordée.', test: function (p, ev) { return cordee(ev, 'cubes', 3); } },
+    { id: 'bonordre', cat: 'cordees', nom: 'Dans le bon ordre', desc: 'Gagne des points en changeant l\'ordre de tes cartes.', test: function (p, ev) { return ev.t === 'cordee' && ev.gainOrdre > 0; } },
+    { id: 'touchatout', cat: 'cordees', nom: 'Touche-à-tout', desc: 'Joue au moins une fois chacun des ' + (ORDRE_COMBOS.length - 1) + ' types de cordée.', test: function (p) { return p.types >= ORDRE_COMBOS.length - 1; } },
     { id: 'mille', cat: 'cordees', nom: 'Quatre chiffres', desc: 'Marque 1 000 points en une seule cordée.', test: function (p, ev) { return ev.t === 'cordee' && ev.total >= 1000; } },
     { id: 'avalanche', cat: 'cordees', nom: 'Avalanche', desc: 'Marque 10 000 points en une seule cordée.', test: function (p, ev) { return ev.t === 'cordee' && ev.total >= 10000; } },
     { id: 'lynx', cat: 'cordees', nom: 'Œil de lynx', desc: 'Trouve 10 fois la meilleure cordée de ta main, sans indice.', test: function (p) { return p.parfaites >= 10; } },
@@ -1783,10 +2503,11 @@
     { id: 'toit', cat: 'ascension', nom: 'Le Toit des Nombres', desc: 'Termine une ascension complète.', test: function (p) { return p.victoires >= 1; } },
     { id: 'expedition', cat: 'ascension', nom: 'Chef d\'expédition', desc: 'Termine une ascension au niveau Expédition.', test: function (p) { return p.expedition; } },
     { id: 'sansfilet', cat: 'ascension', nom: 'Sans filet', desc: 'Termine une ascension (hors Randonnée) sans demander d\'indice.', test: function (p, ev) { return ev.t === 'victoire' && ev.difficulte !== 'rando' && !ev.indices; } },
-    { id: 'geants', cat: 'ascension', nom: 'Trois géants', desc: 'Bats Einstein, Newton et Marie Curie.', test: function (p) { return RIVAUX_FINAUX.every(function (id) { return p.rivaux.indexOf(id) >= 0; }); } },
-    { id: 'toursciences', cat: 'ascension', nom: 'Le tour des sciences', desc: 'Bats les 14 rivaux.', test: function (p) { return p.rivaux.length >= Object.keys(RIVAUX).length; } },
+    { id: 'geants', cat: 'ascension', nom: 'Les géants', desc: 'Bats Einstein, Newton, Marie Curie et Chandrasekhar.', test: function (p) { return RIVAUX_FINAUX.every(function (id) { return p.rivaux.indexOf(id) >= 0; }); } },
+    { id: 'toursciences', cat: 'ascension', nom: 'Le tour des sciences', desc: 'Bats les ' + Object.keys(RIVAUX).length + ' rivaux.', test: function (p) { return p.rivaux.length >= Object.keys(RIVAUX).length; } },
     { id: 'nuages', cat: 'ascension', nom: 'Au-delà des nuages', desc: 'Franchis 15 étapes dans la même ascension (mode sans fin).', test: function (p) { return p.etapeMax >= 15; } },
     { id: 'terrains', cat: 'ascension', nom: 'Tous terrains', desc: 'Atteins le Toit des Nombres avec 3 paquets différents.', test: function (p) { return p.paquetsGagnes >= 3; } },
+    { id: 'intemperies', cat: 'ascension', nom: 'Par tous les temps', desc: 'Franchis une paroi sous 6 météos différentes.', test: function (p) { return p.meteos >= 6; } },
     { id: 'tresorier', cat: 'ascension', nom: 'Trésorier', desc: 'Aie 30 pièces en poche.', test: function (p) { return p.pieces >= 30; } },
 
     { id: 'gardien10', cat: 'savoir', nom: 'Bon élève du gardien', desc: 'Donne 10 bonnes réponses au gardien.', test: function (p) { return p.bonnes >= 10; } },
@@ -1799,6 +2520,7 @@
     { id: 'academie', cat: 'collection', nom: 'L\'Académie', desc: 'Recrute 30 mathématiciens différents.', test: function (p) { return p.recrues >= 30; } },
     { id: 'pantheon', cat: 'collection', nom: 'Le Panthéon', desc: 'Recrute tous les mathématiciens.', test: function (p) { return p.recrues >= Object.keys(COMPAGNONS).length; } },
     { id: 'legende', cat: 'collection', nom: 'Rencontre au sommet', desc: 'Recrute un compagnon légendaire.', test: function (p) { return p.legendaire; } },
+    { id: 'materiel', cat: 'collection', nom: 'Du beau matériel', desc: 'Offre une finition à l\'un de tes compagnons.', test: function (p, ev) { return ev.t === 'finition'; } },
     { id: 'sacs', cat: 'collection', nom: 'Sac complet', desc: 'Débloque tous les paquets de départ.', test: function (p) { return p.paquets >= ORDRE_PAQUETS.length; } },
 
     { id: 'quete1', cat: 'regularite', nom: 'Première quête', desc: 'Réussis une quête du jour.', test: function (p) { return p.quetes >= 1; } },
@@ -1862,7 +2584,9 @@
     ecritureFacteurs: ecritureFacteurs, identite: identite, fr: fr,
     FIBONACCI: FIBONACCI, GERMAIN: GERMAIN, MERSENNE: MERSENNE, TRIANGULAIRES: TRIANGULAIRES,
     CUBES: CUBES, PARFAITS: PARFAITS, HANOI: HANOI, CARTES_PI: CARTES_PI,
-    COMBOS: COMBOS, ORDRE_COMBOS: ORDRE_COMBOS, baseCombo: baseCombo, nomCordee: nomCordee,
+    COMBOS: COMBOS, ORDRE_COMBOS: ORDRE_COMBOS, FINITIONS: FINITIONS, nomFinition: nomFinition, placesPrises: placesPrises,
+    METEOS: METEOS, meteoDe: meteoDe, migrer: migrer, trierMain: trierMain, placerCarte: placerCarte, rangerMain: rangerMain,
+    placerCompagnon: placerCompagnon, prixCompagnon: prixCompagnon, prixOutil: prixOutil, prixRelance: prixRelance, tailleRefusee: tailleRefusee, baseCombo: baseCombo, nomCordee: nomCordee,
     explication: explication, detecter: detecter,
     BONUS_CARTE: BONUS_CARTE, COMPAGNONS: COMPAGNONS, RARETES: RARETES, MAX_COMPAGNONS: MAX_COMPAGNONS,
     effectif: effectif, sommePassifs: sommePassifs,
