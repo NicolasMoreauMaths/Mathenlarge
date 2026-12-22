@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v264';
+const CACHE_NAME = 'mathenlarge-v265';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -33,7 +33,8 @@ const URLS_TO_CACHE = [
   "curseur.js",
   "corrections.js",
   "logo-saison.js",
-  "logo/mathenlarge.svg"
+  "logo/mathenlarge.svg",
+  "logo/mathenlarge-entete.svg"
 ];
 
 // Polices des formules : téléchargées une seule fois (seulement celles qui
