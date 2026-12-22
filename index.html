@@ -932,54 +932,122 @@
             .cor-icon .cor-c { transition: none; }
         }
 
-        /* --- Échecs : plateau en perspective, bois et cuivre --- */
-        .jeu-card-ech {
+        /* --- Carte partagée en diagonale : Échecs (en haut à gauche) et Le Cube (en bas à droite) ---
+           Deux liens dans le même encadré, chacun découpé en triangle le long de la diagonale qui va
+           du coin haut droit au coin bas gauche. Chaque fond est dessiné dans un repère 100 × 100 étiré
+           sur la carte : son bord avant est exactement la diagonale, quelle que soit la taille de la carte. */
+        .jeu-duo { padding: 0; min-height: 200px; container-type: inline-size; background: #130a05; border-color: rgba(240,167,116,0.35); box-shadow: 0 8px 26px rgba(30,16,40,0.35); }
+        .jeu-duo::before { background: linear-gradient(90deg, #c2683f, #f3c98b 45%, #ff5fa2 75%, #3ec5ff); z-index: 3; }
+        .jeu-duo::after {
+            content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; pointer-events: none;
+            background: linear-gradient(to bottom right, transparent calc(50% - 2.1px), rgba(255,236,214,0.9) calc(50% - 1.3px), rgba(255,236,214,0.9) calc(50% + 1.3px), transparent calc(50% + 2.1px));
+        }
+        .jeu-duo:hover, .jeu-duo:focus-within { border-color: rgba(255,214,190,0.8); box-shadow: 0 16px 40px rgba(50,24,50,0.45), 0 0 26px rgba(240,167,116,0.18); }
+        .jeu-duo:has(.duo-moitie:focus-visible) { outline: 3px solid #f3c98b; outline-offset: 3px; }
+        .duo-moitie {
+            position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1;
+            display: flex; flex-direction: column; gap: 6px; padding: 20px 18px 16px;
+            text-decoration: none; color: #eef0ff; overflow: hidden; outline: none;
+            transition: filter 0.2s ease;
+        }
+        .duo-moitie > :not(.duo-fond) { position: relative; z-index: 1; }
+        .duo-moitie:hover, .duo-moitie:focus-visible { filter: brightness(1.2) saturate(1.08); }
+        .duo-fond { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        .duo-moitie .jeu-card-name { display: inline-flex; align-items: center; gap: 6px; font-size: 1.18rem; }
+        .duo-fleche { font-family: 'DM Sans', system-ui, sans-serif; font-size: 0.9rem; font-weight: 800; transition: transform 0.2s ease; }
+        .duo-moitie:hover .duo-fleche, .duo-moitie:focus-visible .duo-fleche { transform: translateX(4px); }
+        /* la ligne de détail n'apparaît que si le triangle est assez large pour la contenir */
+        .duo-moitie .jeu-meta { display: none; margin-top: -3px; }
+        @container (min-width: 320px) { .duo-moitie .jeu-meta { display: block; } }
+
+        /* Échecs : bois et cuivre, échiquier en perspective qui part de la diagonale */
+        .duo-ech {
+            -webkit-clip-path: polygon(0 0, 100% 0, 0 100%); clip-path: polygon(0 0, 100% 0, 0 100%);
+            align-items: flex-start; justify-content: flex-start;
             background:
-                radial-gradient(110% 80% at 95% 0%, rgba(240,167,116,0.30), transparent 60%),
+                radial-gradient(85% 75% at 0% 0%, rgba(240,167,116,0.34), transparent 62%),
                 linear-gradient(160deg, #3d2418 0%, #24140b 55%, #130a05 100%);
-            border-color: rgba(240,167,116,0.35);
-            box-shadow: 0 8px 26px rgba(40,18,6,0.35);
         }
-        .jeu-card-ech::before { background: linear-gradient(90deg, #c2683f, #f3c98b, #c2683f); }
-        .jeu-card-ech:hover, .jeu-card-ech:focus-visible {
-            border-color: rgba(243,201,139,0.75);
-            box-shadow: 0 16px 40px rgba(80,36,12,0.45), 0 0 26px rgba(240,167,116,0.22);
-        }
-        .jeu-card-ech:focus-visible { outline: 3px solid #f3c98b; outline-offset: 3px; }
-        .jeu-card-ech .jeu-card-name { color: #ffdcbc; text-shadow: 0 0 14px rgba(240,167,116,0.45); }
-        .jeu-card-ech .jeu-card-cta {
-            color: #2a1206; background: linear-gradient(135deg, #f8c99c, #e08a55);
-            box-shadow: 0 4px 14px rgba(224,138,85,0.35);
-        }
-        .jeu-card-ech:hover .jeu-card-cta { box-shadow: 0 6px 18px rgba(224,138,85,0.55); }
+        .duo-ech .jeu-card-name { color: #ffdcbc; text-shadow: 0 1px 3px rgba(30,12,4,0.8), 0 0 14px rgba(240,167,116,0.45); }
+        .duo-ech .duo-fleche { color: #f3c98b; }
         .ech-meta { color: #f3c98b; }
-        .ech-scene { overflow: hidden; }
-        .ech-plateau {
-            position: absolute; left: 50%; bottom: -6px;
-            width: 640px; height: 256px; margin-left: -320px;
-            background: repeating-conic-gradient(rgba(255,214,170,0.13) 0% 25%, transparent 0% 50%) 0 0 / 64px 64px;
-            transform: perspective(260px) rotateX(52deg);
-            transform-origin: 50% 100%;
-            -webkit-mask-image: linear-gradient(to top, #000 15%, transparent 75%);
-                    mask-image: linear-gradient(to top, #000 15%, transparent 75%);
-        }
-        /* Case lumineuse qui saute en L, comme un cavalier */
-        .ech-case {
-            position: absolute; left: 50%; bottom: 0; width: 32px; height: 32px;
-            background: rgba(255,190,120,0.55);
-            box-shadow: 0 0 18px 4px rgba(255,170,90,0.45);
-            border-radius: 3px;
-            animation: ech-saut 8s cubic-bezier(.5,0,.2,1) infinite;
-        }
-        @keyframes ech-saut {
-            0%, 20%   { transform: translate(32px, -32px); }
-            25%, 45%  { transform: translate(96px, -64px); }
-            50%, 70%  { transform: translate(64px, -128px); }
-            75%, 95%  { transform: translate(0px, -96px); }
-            100%      { transform: translate(32px, -32px); }
-        }
+        .duo-ech .jeu-scene-icon svg { height: 46px; }
         .ech-icon .ech-cavalier { transform-box: view-box; transform-origin: 20px 38px; transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); filter: drop-shadow(0 2px 4px rgba(0,0,0,0.45)); }
-        .jeu-card-ech:hover .ech-cavalier, .jeu-card-ech:focus-visible .ech-cavalier { transform: translateY(-5px) rotate(-7deg); }
+        .duo-ech:hover .ech-cavalier, .duo-ech:focus-visible .ech-cavalier { transform: translateY(-4px) rotate(-7deg); }
+        /* la case lumineuse saute en L, comme un cavalier */
+        .duo-saut { opacity: 0; animation: 9s linear infinite; }
+        .duo-saut-a { animation-name: duo-saut-a; } .duo-saut-b { animation-name: duo-saut-b; }
+        .duo-saut-c { animation-name: duo-saut-c; } .duo-saut-d { animation-name: duo-saut-d; }
+        @keyframes duo-saut-a { 0% { opacity: 0; } 2%, 15% { opacity: 1; } 16.6%, 100% { opacity: 0; } }
+        @keyframes duo-saut-b { 0%, 16.6% { opacity: 0; } 18.6%, 31.6% { opacity: 1; } 33.3%, 83.3% { opacity: 0; } 85.3%, 98.3% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes duo-saut-c { 0%, 33.3% { opacity: 0; } 35.3%, 48.3% { opacity: 1; } 50%, 66.6% { opacity: 0; } 68.6%, 81.6% { opacity: 1; } 83.3%, 100% { opacity: 0; } }
+        @keyframes duo-saut-d { 0%, 50% { opacity: 0; } 52%, 65% { opacity: 1; } 66.6%, 100% { opacity: 0; } }
+
+        /* Le Cube : nuit violette, piste de néons, et un vrai cube en 3D qui tourne sans arrêt */
+        .duo-cube {
+            -webkit-clip-path: polygon(100% 0, 100% 100%, 0 100%); clip-path: polygon(100% 0, 100% 100%, 0 100%);
+            align-items: flex-end; justify-content: flex-end; text-align: right;
+            background:
+                radial-gradient(85% 75% at 100% 100%, rgba(255,95,162,0.36), transparent 60%),
+                radial-gradient(70% 60% at 100% 25%, rgba(62,197,255,0.20), transparent 65%),
+                linear-gradient(200deg, #1a1440 0%, #2b1f5e 55%, #3a1f5c 100%);
+        }
+        .duo-cube .jeu-card-name { color: #ffe3f3; text-shadow: 0 1px 3px rgba(20,8,40,0.85), 0 0 14px rgba(255,95,162,0.55); flex-direction: row-reverse; }
+        .duo-cube .duo-fleche { color: #ff9cc4; }
+        .cube-meta { color: #9fe0ff; }
+        .duo-dalle { animation: duo-dalle 3.2s ease-in-out infinite alternate; }
+        @keyframes duo-dalle { from { opacity: 0.25; } to { opacity: 1; } }
+        .c3 { --s: 38px; position: relative; flex: none; width: calc(var(--s) * 1.75); height: calc(var(--s) * 1.75); margin: 0 -2px -2px 0; perspective: 320px; transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+        .c3::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -5px; height: 12px; background: radial-gradient(closest-side, rgba(8,4,24,0.6), transparent); }
+        .duo-cube:hover .c3, .duo-cube:focus-visible .c3 { transform: scale(1.1) translateY(-3px); }
+        .c3-x, .c3-y, .c3-haut, .c3-bas { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform-style: preserve-3d; }
+        .c3-x { animation: c3-x 7s ease-in-out infinite alternate; }
+        .c3-y { animation: c3-y 12s linear infinite; }
+        .c3-haut { animation: c3-quart 8s cubic-bezier(.65,0,.25,1) infinite; }
+        @keyframes c3-x { from { transform: rotateX(-34deg); } to { transform: rotateX(30deg); } }
+        @keyframes c3-y { from { transform: rotateY(-35deg); } to { transform: rotateY(325deg); } }
+        @keyframes c3-quart {
+            0%, 10%  { transform: rotateY(0deg); }
+            25%, 35% { transform: rotateY(90deg); }
+            50%, 60% { transform: rotateY(180deg); }
+            75%, 85% { transform: rotateY(270deg); }
+            100%     { transform: rotateY(360deg); }
+        }
+        .c3-f {
+            position: absolute; left: 50%; top: 50%; box-sizing: border-box;
+            width: var(--s); height: var(--h, var(--s)); margin: calc(var(--h, var(--s)) / -2) 0 0 calc(var(--s) / -2);
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6px; padding: 1.6px;
+            background: #15131d; border-radius: 2px;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            transform: translateY(var(--y, 0px)) rotateY(var(--a, 0deg)) translateZ(calc(var(--s) / 2));
+        }
+        .c3-f i { border-radius: 1.6px; background: var(--c); }
+        .c3-h1 { --h: calc(var(--s) / 3); --y: calc(var(--s) / -3); padding-bottom: 0.8px; }
+        .c3-b2 { --h: calc(var(--s) * 2 / 3); --y: calc(var(--s) / 6); padding-top: 0.8px; }
+        .c3-dessus { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+        .c3-dessous { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+        .c3-coeur { transform: rotateX(90deg) translateZ(calc(var(--s) / 6)); background: #0c0a12; -webkit-backface-visibility: visible; backface-visibility: visible; }
+        .c3 .kw { --c: #f3f1ea; } .c3 .kj { --c: #ffd21f; } .c3 .kr { --c: #e0282e; }
+        .c3 .ko { --c: #ff8419; } .c3 .kv { --c: #1fb45f; } .c3 .kb { --c: #2a6df0; }
+        @media (max-width: 768px) {
+            .jeu-duo { min-height: 190px; }
+            .duo-moitie { padding: 15px 13px 13px; gap: 5px; }
+            .duo-moitie .jeu-card-name { font-size: 1.08rem; }
+            .duo-ech .jeu-scene-icon svg { height: 42px; }
+            .c3 { --s: 34px; }
+        }
+        @media (max-width: 400px) {
+            .duo-moitie .jeu-card-name { font-size: 1rem; gap: 4px; }
+            .duo-fleche { font-size: 0.8rem; }
+            .c3 { --s: 31px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .duo-moitie, .duo-fleche, .c3, .ech-icon .ech-cavalier { transition: none; }
+            .duo-saut, .duo-dalle, .c3-haut { animation: none; }
+            .duo-saut-b { opacity: 1; }
+            .c3-x { animation: none; transform: rotateX(-27deg); }
+            .c3-y { animation: none; transform: rotateY(-38deg); }
+        }
 
         /* --- Click'Maths : cahier de nuit (Seyès, marge rouge, crayon qui écrit) --- */
         .jeu-card-cm {
@@ -1032,22 +1100,10 @@
         @keyframes cm-trace { 0% { stroke-dashoffset: 26; opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
         .jeu-card-cm:hover .cm-crayon, .jeu-card-cm:hover .cm-trace { animation-duration: 1.2s; }
 
-        @media (max-width: 768px) {
-            .ech-plateau { width: 480px; height: 192px; margin-left: -240px; background-size: 48px 48px; }
-            .ech-case { width: 24px; height: 24px; animation-name: ech-saut-m; }
-            @keyframes ech-saut-m {
-                0%, 20%   { transform: translate(24px, -24px); }
-                25%, 45%  { transform: translate(72px, -48px); }
-                50%, 70%  { transform: translate(48px, -96px); }
-                75%, 95%  { transform: translate(0px, -72px); }
-                100%      { transform: translate(24px, -24px); }
-            }
-        }
         @media (prefers-reduced-motion: reduce) {
-            .ech-case, .cm-symboles span, .cm-icon .cm-crayon, .cm-icon .cm-trace { animation: none !important; }
+            .cm-symboles span, .cm-icon .cm-crayon, .cm-icon .cm-trace { animation: none !important; }
             .cm-symboles span { display: none; }
             .cm-icon .cm-trace { stroke-dashoffset: 0; }
-            .ech-case { transform: translate(32px, -32px); }
         }
 
         @media (max-width: 768px) {
@@ -3272,7 +3328,7 @@
                     <div class="jeux-title" id="jeuxTitle">Ateliers</div>
                     <div class="jeux-subtitle">Apprendre en s'amusant</div>
                 </div>
-                <span class="jeux-count-tag">5 ateliers</span>
+                <span class="jeux-count-tag">6 ateliers</span>
             </div>
             <div class="jeux-separator"></div>
             <a href="ateliers_geometrie.html" class="geo-vedette" aria-label="L'Atelier de géométrie — six ateliers de constructions avec règle, équerre, compas et rapporteur, de la 6e à la 3e">
@@ -3332,31 +3388,35 @@
                     </span>
                     <span class="jeu-card-cta">Jouer <span aria-hidden="true">→</span></span>
                 </a>
-                <a href="jeu_echecs.html" class="jeu-card jeu-scene jeu-card-ech" style="--jeu-color:#c2683f" aria-label="Échecs — leçons pour débuter, 20 niveaux contre l'ordinateur, ou à deux en ligne">
-                    <span class="jeu-deco ech-scene" aria-hidden="true"><span class="ech-plateau"><span class="ech-case"></span></span></span>
-                    <span class="jeu-card-icon jeu-scene-icon ech-icon" aria-hidden="true">
-                        <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-                            <defs>
-                                <linearGradient id="echIvoire" x1="0" y1="0" x2="1" y2="1">
-                                    <stop offset="0" stop-color="#fff6ea"/><stop offset="1" stop-color="#e9c9a3"/>
-                                </linearGradient>
-                            </defs>
-                            <g class="ech-cavalier">
-                                <path d="M12 31 C11.5 25.5 14.5 22.5 17.5 20 L13 21.2 C10.6 21.8 8.6 20.4 9.2 18 L15.6 9.6 L16.4 4.8 L19.6 8 C26.5 8.2 30.4 13.4 30.2 20.6 C30 25 29 28 28.6 31 Z" fill="url(#echIvoire)" stroke="#8a4a26" stroke-width="1.2" stroke-linejoin="round"/>
-                                <path d="M21 11 C24.5 12.5 26.8 16 27.2 20.5" fill="none" stroke="#c2683f" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
-                                <circle cx="16.2" cy="12.4" r="1.15" fill="#5a2a12"/>
-                                <rect x="10" y="31" width="20" height="3.4" rx="1.2" fill="url(#echIvoire)" stroke="#8a4a26" stroke-width="1.2"/>
-                                <rect x="8" y="34.4" width="24" height="4" rx="1.6" fill="url(#echIvoire)" stroke="#8a4a26" stroke-width="1.2"/>
-                            </g>
-                        </svg>
-                    </span>
-                    <span class="jeu-card-body">
-                        <span class="jeu-card-name">Échecs</span>
-                        <span class="jeu-card-desc">Apprends à jouer pas à pas, puis affronte l'ordinateur.</span>
-                        <span class="jeu-meta ech-meta">♞ Leçons · 20 niveaux · à deux</span>
-                    </span>
-                    <span class="jeu-card-cta">Jouer <span aria-hidden="true">→</span></span>
-                </a>
+                <div class="jeu-card jeu-scene jeu-duo" style="--jeu-color:#c2683f">
+                    <a href="jeu_echecs.html" class="duo-moitie duo-ech" aria-label="Échecs — leçons pour débuter, 20 niveaux contre l'ordinateur, ou à deux en ligne">
+                        <svg class="duo-fond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M100 0 L87.5 12.5 L65.6 9.4 L75 0ZM75 25 L62.5 37.5 L46.9 28.1 L56.2 18.8ZM50 50 L37.5 62.5 L28.1 46.9 L37.5 37.5ZM25 75 L12.5 87.5 L9.4 65.6 L18.8 56.2Z" fill="#ffd6aa" fill-opacity="0.240"/><path d="M65.6 9.4 L56.2 18.8 L45 15 L52.5 7.5ZM46.9 28.1 L37.5 37.5 L30 30 L37.5 22.5ZM28.1 46.9 L18.8 56.2 L15 45 L22.5 37.5ZM9.4 65.6 L0 75 L0 60 L7.5 52.5Z" fill="#ffd6aa" fill-opacity="0.186"/><path d="M60 0 L52.5 7.5 L43.8 6.2 L50 0ZM45 15 L37.5 22.5 L31.2 18.8 L37.5 12.5ZM30 30 L22.5 37.5 L18.8 31.2 L25 25ZM15 45 L7.5 52.5 L6.2 43.8 L12.5 37.5Z" fill="#ffd6aa" fill-opacity="0.133"/><path d="M43.8 6.2 L37.5 12.5 L32.1 10.7 L37.5 5.4ZM31.2 18.8 L25 25 L21.4 21.4 L26.8 16.1ZM18.8 31.2 L12.5 37.5 L10.7 32.1 L16.1 26.8ZM6.2 43.8 L0 50 L0 42.9 L5.4 37.5Z" fill="#ffd6aa" fill-opacity="0.084"/><path d="M42.9 0 L37.5 5.4 L32.8 4.7 L37.5 0ZM32.1 10.7 L26.8 16.1 L23.4 14.1 L28.1 9.4ZM21.4 21.4 L16.1 26.8 L14.1 23.4 L18.8 18.8ZM10.7 32.1 L5.4 37.5 L4.7 32.8 L9.4 28.1Z" fill="#ffd6aa" fill-opacity="0.038"/><path class="duo-saut duo-saut-a" d="M87.5 12.5 L75 25 L56.2 18.8 L65.6 9.4Z" fill="#ffbe78" fill-opacity="0.72"/><path class="duo-saut duo-saut-b" d="M46.9 28.1 L37.5 37.5 L30 30 L37.5 22.5Z" fill="#ffbe78" fill-opacity="0.72"/><path class="duo-saut duo-saut-c" d="M37.5 62.5 L25 75 L18.8 56.2 L28.1 46.9Z" fill="#ffbe78" fill-opacity="0.72"/><path class="duo-saut duo-saut-d" d="M9.4 65.6 L0 75 L0 60 L7.5 52.5Z" fill="#ffbe78" fill-opacity="0.72"/></svg>
+                        <span class="jeu-card-name">Échecs <span class="duo-fleche" aria-hidden="true">→</span></span>
+                        <span class="jeu-meta ech-meta">♞ Leçons · 20 niveaux</span>
+                        <span class="jeu-card-icon jeu-scene-icon ech-icon" aria-hidden="true">
+                            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <linearGradient id="echIvoire" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0" stop-color="#fff6ea"/><stop offset="1" stop-color="#e9c9a3"/>
+                                    </linearGradient>
+                                </defs>
+                                <g class="ech-cavalier">
+                                    <path d="M12 31 C11.5 25.5 14.5 22.5 17.5 20 L13 21.2 C10.6 21.8 8.6 20.4 9.2 18 L15.6 9.6 L16.4 4.8 L19.6 8 C26.5 8.2 30.4 13.4 30.2 20.6 C30 25 29 28 28.6 31 Z" fill="url(#echIvoire)" stroke="#8a4a26" stroke-width="1.2" stroke-linejoin="round"/>
+                                    <path d="M21 11 C24.5 12.5 26.8 16 27.2 20.5" fill="none" stroke="#c2683f" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+                                    <circle cx="16.2" cy="12.4" r="1.15" fill="#5a2a12"/>
+                                    <rect x="10" y="31" width="20" height="3.4" rx="1.2" fill="url(#echIvoire)" stroke="#8a4a26" stroke-width="1.2"/>
+                                    <rect x="8" y="34.4" width="24" height="4" rx="1.6" fill="url(#echIvoire)" stroke="#8a4a26" stroke-width="1.2"/>
+                                </g>
+                            </svg>
+                        </span>
+                    </a>
+                    <a href="jeu_cube.html" class="duo-moitie duo-cube" aria-label="Le Cube — un cube 3×3×3 façon Rubik's Cube : tutoriel, mode libre, méthode guidée, mode rythme et défi du jour">
+                        <svg class="duo-fond" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path class="duo-dalle" style="animation-delay:-0.0s" d="M87.5 12.5 L75 25 L81.2 43.8 L90.6 34.4Z" fill="#ff5fa2" fill-opacity="0.30"/><path class="duo-dalle" style="animation-delay:-1.3s" d="M50 50 L37.5 62.5 L53.1 71.9 L62.5 62.5Z" fill="#3ec5ff" fill-opacity="0.26"/><path class="duo-dalle" style="animation-delay:-2.1s" d="M43.8 81.2 L34.4 90.6 L47.5 92.5 L55 85Z" fill="#ffd43b" fill-opacity="0.22"/><path class="duo-dalle" style="animation-delay:-0.7s" d="M81.2 43.8 L71.9 53.1 L77.5 62.5 L85 55Z" fill="#35d07f" fill-opacity="0.22"/><path class="duo-dalle" style="animation-delay:-2.8s" d="M77.5 62.5 L70 70 L75 75 L81.2 68.8Z" fill="#ff8419" fill-opacity="0.20"/><g fill="none" stroke-width="1.1" vector-effect="non-scaling-stroke"><path vector-effect="non-scaling-stroke" d="M87.5 12.5 L90.6 34.4M75 25 L81.2 43.8M62.5 37.5 L71.9 53.1M50 50 L62.5 62.5M37.5 62.5 L53.1 71.9M25 75 L43.8 81.2M12.5 87.5 L34.4 90.6M100 25 L25 100" stroke="#c9a2ff" stroke-opacity="0.620"/><path vector-effect="non-scaling-stroke" d="M90.6 34.4 L92.5 47.5M81.2 43.8 L85 55M71.9 53.1 L77.5 62.5M62.5 62.5 L70 70M53.1 71.9 L62.5 77.5M43.8 81.2 L55 85M34.4 90.6 L47.5 92.5M100 40 L40 100" stroke="#c9a2ff" stroke-opacity="0.485"/><path vector-effect="non-scaling-stroke" d="M92.5 47.5 L93.8 56.2M85 55 L87.5 62.5M77.5 62.5 L81.2 68.8M70 70 L75 75M62.5 77.5 L68.8 81.2M55 85 L62.5 87.5M47.5 92.5 L56.2 93.8M100 50 L50 100" stroke="#c9a2ff" stroke-opacity="0.353"/><path vector-effect="non-scaling-stroke" d="M93.8 56.2 L94.6 62.5M87.5 62.5 L89.3 67.9M81.2 68.8 L83.9 73.2M75 75 L78.6 78.6M68.8 81.2 L73.2 83.9M62.5 87.5 L67.9 89.3M56.2 93.8 L62.5 94.6M100 57.1 L57.1 100" stroke="#c9a2ff" stroke-opacity="0.226"/><path vector-effect="non-scaling-stroke" d="M94.6 62.5 L95.3 67.2M89.3 67.9 L90.6 71.9M83.9 73.2 L85.9 76.6M78.6 78.6 L81.2 81.2M73.2 83.9 L76.6 85.9M67.9 89.3 L71.9 90.6M62.5 94.6 L67.2 95.3M100 62.5 L62.5 100" stroke="#c9a2ff" stroke-opacity="0.106"/></g></svg>
+                        <span class="c3" aria-hidden="true"><span class="c3-x"><span class="c3-y"><span class="c3-bas"><span class="c3-f c3-b2" style="--a:0deg"><i class="kv"></i><i class="kv"></i><i class="kv"></i><i class="kv"></i><i class="kv"></i><i class="kv"></i></span><span class="c3-f c3-b2" style="--a:90deg"><i class="kr"></i><i class="kr"></i><i class="kr"></i><i class="kr"></i><i class="kr"></i><i class="kr"></i></span><span class="c3-f c3-b2" style="--a:180deg"><i class="kb"></i><i class="kb"></i><i class="kb"></i><i class="kb"></i><i class="kb"></i><i class="kb"></i></span><span class="c3-f c3-b2" style="--a:270deg"><i class="ko"></i><i class="ko"></i><i class="ko"></i><i class="ko"></i><i class="ko"></i><i class="ko"></i></span><span class="c3-f c3-dessous"><i class="kj"></i><i class="kj"></i><i class="kj"></i><i class="kj"></i><i class="kj"></i><i class="kj"></i><i class="kj"></i><i class="kj"></i><i class="kj"></i></span><span class="c3-f c3-coeur"></span></span><span class="c3-haut"><span class="c3-f c3-h1" style="--a:0deg"><i class="kv"></i><i class="kv"></i><i class="kv"></i></span><span class="c3-f c3-h1" style="--a:90deg"><i class="kr"></i><i class="kr"></i><i class="kr"></i></span><span class="c3-f c3-h1" style="--a:180deg"><i class="kb"></i><i class="kb"></i><i class="kb"></i></span><span class="c3-f c3-h1" style="--a:270deg"><i class="ko"></i><i class="ko"></i><i class="ko"></i></span><span class="c3-f c3-dessus"><i class="kw"></i><i class="kw"></i><i class="kw"></i><i class="kw"></i><i class="kw"></i><i class="kw"></i><i class="kw"></i><i class="kw"></i><i class="kw"></i></span><span class="c3-f c3-coeur"></span></span></span></span></span>
+                        <span class="jeu-card-name">Le Cube <span class="duo-fleche" aria-hidden="true">→</span></span>
+                        <span class="jeu-meta cube-meta">Tutoriel · rythme · défis</span>
+                    </a>
+                </div>
                 <a href="click-maths.html" class="jeu-card jeu-scene jeu-card-cm" style="--jeu-color:#ffd43b" aria-label="Click'Maths — clique, calcule et monte de classe, de la 6e à la 3e">
                     <span class="jeu-deco cm-symboles" aria-hidden="true"><span>+1</span><span>×2</span><span>7</span><span>÷</span><span>+5</span><span>★</span></span>
                     <span class="jeu-card-icon jeu-scene-icon cm-icon" aria-hidden="true">
