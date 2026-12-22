@@ -24,11 +24,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # ─── Ce qu'on NE met PAS dans le sitemap ──────────────────────────────────
 # Ajoute / retire des lignes librement. La comparaison se fait sur le chemin
-# relatif à la racine (ex. "dm-eleve.html", "sous-dossier/truc.html").
+# relatif à la racine (ex. "brouillon.html", "sous-dossier/truc.html").
 
 EXCLUDE_EXACT = {
-    "dm-eleve.html",   # formulaire de dépôt des DM (élève) — pas une page de contenu
-    "dm-prof.html",    # page de correction (prof)
     "404.html",
     "plan.html",       # si tu crées une page "plan du site", inutile de l'indexer elle-même
     # "6eme_starter1.html",   # <- exemple : décommente pour exclure un fichier précis
