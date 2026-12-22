@@ -449,6 +449,30 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
  #big::after,#pre::after,#chest,.shop .it:not(.off):hover .ic{animation:none}
  #big span,#lvb .btn.p{transition:none}
 }
+/* ===========================================================
+   v12 — écriture des maths et aides à la saisie
+   Fractions avec une vraie barre, remarque « presque » (sans pénalité),
+   touches adaptées à la question, compte à rebours du stylo doré.
+   =========================================================== */
+.fr{position:relative;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 .14em;font-size:.86em}
+.fr>span:first-child{border-bottom:.085em solid currentColor;padding:0 .2em .03em}
+.fr>span:last-child{padding:.03em .2em 0}
+.fr .frb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#fb .nu{display:inline-block;padding:5px 12px;font-size:19px;line-height:1.3;color:var(--ink);
+ border:2px dashed var(--hi-deep);border-radius:10px 7px 11px 6px;background:color-mix(in srgb,var(--hi) 26%,var(--card))}
+.keys{flex-wrap:wrap}
+.keys .btn{flex:1 0 46px}
+#tm{display:flex;align-items:center;gap:10px;margin:0 0 8px;color:var(--rouge-prof);font-size:18px}
+#tm[hidden]{display:none}
+#tm b{flex:1;height:9px;border-radius:5px;overflow:hidden;background:var(--line-soft);box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+#tm i{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,var(--hi-deep),var(--hi));transition:width .2s linear}
+#tm span{min-width:2.6em;text-align:right}
+@media(prefers-reduced-motion:reduce){#tm i{transition:none}}
+/* pendant une question, les messages passent en haut de l'écran : ils ne recouvrent plus les boutons */
+.modale #toast{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px)}
+.modale #toast.on{transform:translate(-50%,0)}
+/* un message se ferme d'un toucher, sans attendre */
+#toast.on{pointer-events:auto;cursor:pointer}
 </style>
 </head>
 <body>
@@ -484,18 +508,19 @@ section>h2::after{content:"";position:absolute;left:0;bottom:0;width:min(250px,7
     </div>
   </div>
 </section>
-<p id="ver">Click'Maths · version 11 · 4 classes, de la 6e à la 3e · octobre 2026</p>
+<p id="ver">Click'Maths · version 12 · 4 classes, de la 6e à la 3e · décembre 2026</p>
 </main>
 <div id="toast" role="status"></div>
 <div id="lvl"><div class="card"><h2>Ta classe ?</h2><p class="topic">Choisis ton niveau de départ. Tu monteras de classe en réussissant un brevet blanc.</p><div id="lvb" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"></div><button class="btn" id="lvx">Annuler</button></div></div>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="q">
   <div class="card">
     <p class="topic" id="tp"></p>
+    <div id="tm" hidden><b><i></i></b><span aria-hidden="true"></span></div>
     <div class="dots" id="dots"></div>
     <div id="q"></div>
     <p id="hint"></p>
     <input id="ans" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" autocapitalize="off" aria-label="Ta réponse">
-    <div class="keys"><button class="btn" data-k="-" aria-label="moins">−</button><button class="btn" data-k="/" aria-label="barre de fraction">/</button><button class="btn" id="bk" aria-label="effacer">⌫</button></div>
+    <div class="keys" id="keys"></div>
     <div id="fb" aria-live="polite"></div>
     <div class="row"><button class="btn" id="no">Plus tard</button><button class="btn p" id="go">Valider</button></div>
   </div>
@@ -516,7 +541,7 @@ const B=[
  if(k==2){const q=R(2,9);return[`${p(-a*q)} ÷ ${q}`,-a]}const q=R(2,9);return[`${p(-a*q)} ÷ ${p(-q)}`,a]}},
 {n:"Trousse",e:"🎒",topic:"Priorités opératoires",base:1600,cps:4,g:t=>{const[a,b,c,d]=[R(2,9),R(2,9),R(2,9),R(2,9)];if(t==0)return[`${a} + ${b} × ${c}`,a+b*c];if(t==1)return[`(${a} + ${b}) × ${c}`,(a+b)*c];return[`${a} × ${b} − ${c} × ${d}`,a*b-c*d]}},
 {n:"Élève motivé",e:"🧑‍🎓",topic:"Fractions",base:10000,cps:18,g:t=>{if(t==0){const d=R(3,12),x=R(1,d-1),y=R(1,d-1);return[`${x}/${d} + ${y}/${d}`,fr(x+y,d),"Réponds par une fraction irréductible, ex : 3/4"]}if(t==1){const k=R(2,6),a=R(1,5),b=R(a+1,9);return[`Simplifie ${k*a}/${k*b}`,fr(a,b),"Fraction irréductible, ex : 3/4"]}const d=R(2,6),m=R(2,4),x=R(1,d),y=R(1,d*m-1);return[`${x}/${d} + ${y}/${d*m}`,fr(x*m+y,d*m),"Fraction irréductible, ex : 3/4"]}},
-{n:"Classe entière",e:"🏫",topic:"Puissances",base:48000,cps:80,g:t=>{if(t==0){const a=R(2,12);return[`${a}<sup>2</sup>`,a*a]}if(t==1)return Math.random()<.5?(n=>[`2<sup>${n}</sup>`,2**n])(R(3,6)):(n=>[`10<sup>${n}</sup>`,10**n])(R(2,5));if(Math.random()<.5){const a=R(1,4),b=R(1,4);return[`2<sup>${a}</sup> × 2<sup>${b}</sup>`,2**(a+b)]}const a=R(2,4);return[`(−${a})<sup>3</sup>`,-(a**3)]}},
+{n:"Classe entière",e:"🏫",topic:"Puissances",base:48000,cps:80,g:t=>{if(t==0){const a=R(2,12);return[`${a}<sup>2</sup>`,a*a]}if(t==1)return Math.random()<.5?(n=>[`2<sup>${n}</sup>`,2**n])(R(3,6)):(n=>[`10<sup>${n}</sup>`,10**n])(R(2,5));if(Math.random()<.5){const a=R(1,4),b=R(1,4);return[`2<sup>${a}</sup> × 2<sup>${b}</sup>`,`pow:2:${a+b}`,"Un nombre ou une seule puissance, ex : 2^5"]}const a=R(2,4);return[`(−${a})<sup>3</sup>`,-(a**3)]}},
 {n:"Professeur",e:"👩‍🏫",topic:"Calcul littéral",base:240000,cps:400,g:t=>{const a=R(2,6),b=R(1,9);if(t==0){const x=R(2,8);return[`Calcule ${a}x + ${b} pour x = ${x}`,a*x+b]}if(t==1){const x=-R(1,6);return[`Calcule ${a}x − ${b} pour x = ${x<0?"−"+-x:x}`,a*x-b]}
  const x=R(2,9),add=R(2,9),mul=R(2,4);return[`Programme : choisis ${x}, ajoute ${add}, multiplie par ${mul}. Résultat ?`,(x+add)*mul,`On calcule (${x} + ${add}) × ${mul}`]}},
 {n:"Délégué",e:"🗳️",topic:"Pourcentages",base:1200000,cps:1800,g:t=>{if(t==0){const a=[10,50][R(0,1)],b=10*R(2,30);return[`${a} % de ${b}`,a*b/100]}if(t==1){const a=[20,25,75][R(0,2)],b=20*R(1,12);return[`${a} % de ${b}`,a*b/100]}const k=R(2,10),pr=20*k,a=[10,20,25,30][R(0,3)];return[`Un article à ${pr} € baisse de ${a} %. Nouveau prix (en €) ?`,pr-pr*a/100]}},
@@ -527,7 +552,7 @@ const B=[
 {n:"Rapporteur",e:"📐",w:1,topic:"Proportionnalité",base:1600,cps:4,g:t=>{const u=R(2,9),n=R(3,8),m=R(9,15),v=R(4,9)*10,h=R(2,6);if(t==0)return[`${n} cahiers coûtent ${n*u} €. Prix de ${m} cahiers (€) ?`,m*u];if(t==1)return[`Une voiture roule à ${v} km/h pendant ${h} h. Distance (km) ?`,v*h];return[`${v*h} km parcourus en ${h} h : vitesse moyenne (km/h) ?`,v]}},
 {n:"Calculatrice",e:"🧮",w:1,topic:"Statistiques",base:10000,cps:18,g:t=>{if(t==1){const b=[1,2,3,4,5].map(()=>R(2,20));return[`Médiane de ${b.join(' ; ')} ?`,b.slice().sort((x,y)=>x-y)[2]]}const n=t==2?5:4,m=R(16,25),a=Array.from({length:n-1},()=>R(m-4,m+4));a.push(m*n-a.reduce((x,y)=>x+y,0));return[`Moyenne de ${a.join(' ; ')} ?`,m]}},
 {n:"Dé géant",e:"🎲",w:1,topic:"Probabilités",base:48000,cps:80,g:t=>{const h="Fraction irréductible, ex : 1/3";if(t==0){const a=R(1,6),b=R(1,6);return[`Un sac contient ${a} boule${a>1?'s':''} rouge${a>1?'s':''} et ${b} bleue${b>1?'s':''}. Probabilité de tirer une rouge ?`,fr(a,a+b),h]}if(t==1){const k=R(2,5);return[`Dé à 6 faces : probabilité d'obtenir un nombre supérieur ou égal à ${k} ?`,fr(7-k,6),h]}const d=R(3,9);let x=R(1,d-1);while(gcd(x,d)!=1)x=R(1,d-1);return[`P(A) = ${x}/${d}. Calcule P(non A).`,fr(d-x,d),h]}},
-{n:"Microscope",e:"🔬",w:1,topic:"Puissances de 10",base:240000,cps:400,g:t=>{if(t==0){const a=R(1,4),b=R(1,4);return[`10<sup>${a}</sup> × 10<sup>${b}</sup>`,10**(a+b)]}if(t==1){const x=R(2,9),b=R(1,4);return[`${x} × 10<sup>${b}</sup>`,x*10**b]}
+{n:"Microscope",e:"🔬",w:1,topic:"Puissances de 10",base:240000,cps:400,g:t=>{if(t==0){const a=R(1,4),b=R(1,4);return[`10<sup>${a}</sup> × 10<sup>${b}</sup>`,`pow:10:${a+b}`,"Un nombre ou une seule puissance, ex : 10^5"]}if(t==1){const x=R(2,9),b=R(1,4);return[`${x} × 10<sup>${b}</sup>`,x*10**b]}
  const m=R(11,99)/10,n=R(3,6);if(Math.random()<.5){const val=+(m*10**n).toFixed(0);return[`Donne en notation scientifique : ${D(val)}`,`${m}e${n}`,"Réponds comme 3,2×10^4"]}const val=+(m*10**n).toFixed(0);return[`${m.toString().replace('.',',')} × 10<sup>${n}</sup> : écriture décimale ?`,val]}},
 {n:"Éprouvette",e:"🧪",w:1,topic:"Volumes",base:1200000,cps:1800,g:t=>{if(t==0){const a=R(2,6);return[`Volume d'un cube d'arête ${a} cm (en cm³) ?`,a**3]}if(t==1){const a=R(2,6),b=R(2,6),c=R(2,6);return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}const a=R(5,10),b=R(2,8),c=R(2,6);return[`Volume d'un pavé ${a} cm × ${b} cm × ${c} cm (en cm³) ?`,a*b*c]}},
 {n:"Tableau noir",e:"🧑‍🏫",w:1,topic:"Calcul fractionnaire",base:6000000,cps:9000,g:t=>{const h="Fraction irréductible, ex : 3/4 (ou entier)",b=R(2,6),a=R(1,b-1),c=R(2,6),d=R(1,c-1);if(t==0){const k=R(2,9);return[`${a}/${b} de ${b*k}`,a*k]}if(t==1)return[`${a}/${b} × ${d}/${c}`,fr(a*d,b*c),h];return[`${a}/${b} ÷ ${d}/${c}`,fr(a*c,b*d),h]}},
@@ -573,48 +598,89 @@ function render(){
 $('big').onclick=e=>{S.clk=(S.clk||0)+1;clickSound();const v=clickVal();S.pts+=v;S.tot=(S.tot||0)+v;const s=document.createElement('span');s.className='fl';s.textContent='+'+f(v);s.style.rotate=(Math.random()*16-8).toFixed(1)+'deg';
   const r=$('big').getBoundingClientRect();s.style.left=(e.clientX-r.left||100)+'px';s.style.top=(e.clientY-r.top||100)+'px';$('big').appendChild(s);setTimeout(()=>s.remove(),800);render()};
 let C=null;
-function nextQ(){if(C.daily){let ok=B.map((_,i)=>i).filter(C.brevet?act:actR);if(!ok.length)ok=B.map((_,i)=>i);C.i=ok[R(0,ok.length-1)];$('tp').textContent=C.chest?'🎁 Coffre de retour : une bonne réponse double les points':C.brevet?'🎓 Brevet blanc : question '+(C.n+1)+' sur 10 (8 bonnes réponses pour réussir)':'📅 Défi du jour : question '+(C.n+1)+' sur 5 (4 bonnes réponses pour réussir)'}const b=B[C.i],t=C.mas?2:C.daily?1:Math.min(2,Math.floor(S.own[C.i]/4));C.seen=C.seen||[];let q,a,h,tries=0;do{[q,a,h]=b.g(t);tries++}while(C.seen.includes(q)&&tries<30);C.seen.push(q);C.a=""+a;C.ph='ask';
-  $('q').innerHTML=q;$('hint').textContent=h||"";$('ans').value="";$('ans').disabled=false;$('fb').textContent="";$('go').textContent="Valider";$('ans').focus();dots()}
+function nextQ(){if(C.daily){let ok=B.map((_,i)=>i).filter(C.brevet?act:actR);if(!ok.length)ok=B.map((_,i)=>i);C.i=ok[R(0,ok.length-1)];$('tp').textContent=C.chest?'🎁 Coffre de retour : une bonne réponse double les points':C.brevet?'🎓 Brevet blanc : question '+(C.n+1)+' sur 10 (8 bonnes réponses pour réussir)':'📅 Défi du jour : question '+(C.n+1)+' sur 5 (4 bonnes réponses pour réussir)'}const b=B[C.i],t=C.mas?2:C.daily?1:Math.min(2,Math.floor(S.own[C.i]/4));C.seen=C.seen||[];let q,a,h,tries=0;do{[q,a,h]=b.g(t);tries++}while(C.seen.includes(q)&&tries<30);C.seen.push(q);C.a=""+a;C.q=q;C.ph='ask';if(!C.gold)$('tm').hidden=true;touches(genre(C.a));
+  $('q').innerHTML=fmt(q);$('hint').textContent=h||"";$('ans').value="";$('ans').disabled=false;$('fb').textContent="";$('go').textContent="Valider";$('ans').focus();dots()}
 function dots(){$('dots').innerHTML=C.gold||C.daily?"":[0,1,2].map(k=>`<i class="${k<C.s?'f':''}"></i>`).join('')}
 function openQ(i,m){C={i,s:0,mas:m};$('tp').textContent=(m?"★ Maîtrise ×2 (difficile) · ":"")+B[i].e+" "+B[i].n+" : "+B[i].topic+" — 3 bonnes réponses d'affilée";$('modal').classList.add('on');nextQ()}
-function same(u,a){u=u.trim().replace(/\s/g,'').replace(/[−–]/g,'-').replace(/×/g,'*').replace(/X/g,'x').replace(',','.');
-  if(a.slice(0,6)==='facto:')return facto(u,+a.slice(6));
-  if(/^-?\d+(\.\d+)?e-?\d+$/.test(a))return sci(u,a);
-  if(a.includes('('))return facEq(u,a);
-  if(a.includes('x'))return litEq(u,a);
-  if(a.includes('/'))return u===a;
-  const m=u.match(/^(-?\d+)\/(-?\d+)$/);if(m)return +m[2]!=0&&fr(+m[1],+m[2])==a;return /^[+-]?\d+(\.\d+)?$/.test(u)&&+u==+a}
-// Décomposition en facteurs premiers : le produit des facteurs saisis vaut n ET tous sont premiers (ordre libre)
-function facto(u,n){const parts=u.split('*');if(parts.length<2)return false;const isP=k=>{if(k<2)return false;for(let i=2;i*i<=k;i++)if(k%i===0)return false;return true};let prod=1;for(const p of parts){if(!/^\d+$/.test(p)||!isP(+p))return false;prod*=+p}return prod===n}
-// Factorisation k(mx+n) : exige une factorisation COMPLÈTE (facteur = PGCD) développant vers la bonne expression
-function facEq(u,a){if(!u.includes('('))return false;const dev=s=>{const m=s.match(/^(-?\d+)\((-?\d*)x([+-]\d+)\)$/);if(!m)return null;const k=+m[1],mx=m[2]===''||m[2]==='+'?1:m[2]==='-'?-1:+m[2],n=+m[3];return{cx:k*mx,cst:k*n,k}};const du=dev(u),da=dev(a);if(!du||!da)return false;if(du.cx!==da.cx||du.cst!==da.cst)return false;return du.k===gcd(da.cx,da.cst)}
-// Notation scientifique : a est stocké "3.2e4". On accepte chez l'élève : 3.2*10^4, 3.2x10^4, 3.2*10e4(non), 3.2e4, 3,2×10^4…
-function sci(u,a){const want=+a;
-  // forme "mantisse e exposant"
-  let m=u.match(/^(-?\d+(?:\.\d+)?)e(-?\d+)$/);
-  // forme "mantisse *10^ exposant" ou "mantisse 10^ exposant" ou sans ^
-  if(!m)m=u.match(/^(-?\d+(?:\.\d+)?)\*?10\^?(-?\d+)$/);
-  if(!m)return false;
-  const mant=Math.abs(+m[1]);if(mant<1||mant>=10)return false;
-  return Math.abs((+m[1])*10**(+m[2])-want)<1e-9}
-// Compare deux expressions linéaires ax+b, tolérant *, 1x, x, ordre des termes
-function litEq(u,a){const P=s=>{s=s.replace(/\*/g,'');let cx=0,cst=0,ok=false;
-    // termes en x
-    s=s.replace(/([+-]?\d*)x/g,(m,c)=>{ok=true;cx+=c===''||c==='+'?1:c==='-'?-1:+c;return''});
-    // ce qui reste : constantes
-    const r=s.match(/[+-]?\d+/g);if(r)r.forEach(n=>cst+=+n);
-    if(/[^+\-0-9]/.test(s.replace(/[+-]?\d+/g,'')))return null; // caractère parasite
-    return ok||/x/.test(a)?{cx,cst}:null};
-  const pu=P(u),pa=P(a);if(!pu||!pa)return false;return pu.cx===pa.cx&&pu.cst===pa.cst}
+// ---------- Contrôle des réponses ----------
+// juge(saisie, attendu, énoncé) rend 1 (juste), 0 (faux) ou un texte : la valeur est bonne mais l'écriture
+// est à reprendre, ou la saisie est illisible. Dans ce cas l'élève corrige sa réponse sans rien perdre.
+const ILL="Je n'arrive pas à lire ta réponse. Écris-la comme dans l'exemple, puis valide.";
+const EXP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9};
+function norm(u){return (""+u).toLowerCase().replace(/\s/g,'').replace(/[−–—]/g,'-').replace(/[×·⋅]/g,'*').replace(/,/g,'.').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(c=>EXP[c]).join(''))}
+function genre(a){return a.slice(0,6)==='facto:'?'facto':a.slice(0,4)==='pow:'?'pow':/^-?\d+(\.\d+)?e-?\d+$/.test(a)?'sci':a.includes('(')?'fac':a.includes('x')?'lit':a.includes('/')?'frac':'num'}
+const isP=k=>{if(k<2)return false;for(let i=2;i*i<=k;i++)if(k%i===0)return false;return true};
+// Expression du premier degré (3x+12, 12+3x, 3*x+12…) : rend {cx,cst,red} ou null si illisible. red = écriture réduite.
+function lin(s){if(!s)return null;const ts=s.match(/[+-]?[^+-]+/g);if(!ts||ts.join('')!==s)return null;
+  let cx=0,cst=0,nx=0,nc=0,red=true;
+  for(const t of ts){const sg=t[0]==='-'?-1:1,fs=t.replace(/^[+-]/,'').split('*');let k=1,deg=0;
+    for(const f of fs){const m=f.match(/^(\d*)x$/);if(/^\d+$/.test(f))k*=+f;else if(m){deg++;if(m[1]!=='')k*=+m[1]}else return null}
+    if(deg>1)return null;
+    if(fs.length>2||(fs.length===2&&!fs.includes('x')))red=false;
+    if(deg){cx+=sg*k;nx++}else{cst+=sg*k;nc++}}
+  return{cx,cst,red:red&&nx<=1&&nc<=1}}
+// Produit k(mx+n), avec ou sans signe ×, le facteur devant ou derrière la parenthèse
+function prod(s){let k,inn,m;if(m=s.match(/^(-?\d+)\*?\((.+)\)$/)){k=+m[1];inn=m[2]}else if(m=s.match(/^\((.+)\)\*?(\d+)$/)){k=+m[2];inn=m[1]}else return null;
+  const l=lin(inn);return l?{k,cx:k*l.cx,cst:k*l.cst,red:l.red}:null}
+// Unité attendue, lue dans l'énoncé : « (en cm²) », « (km/h) », « = ? min », « en heures »
+function unite(q){q=(""+q).replace(/<[^>]+>/g,'');let m=q.match(/\((?:en )?(cm[²³]?|°|€|km\/h|km)\)/);
+  if(m)return{k:m[1].replace('²','2').replace('³','3'),t:{'°':'degrés','€':'euros'}[m[1]]||m[1]};
+  if(m=q.match(/= \? (min|m)$/))return{k:m[1],t:m[1]};if(/en heures/.test(q))return{k:'h',t:'heures'};return null}
+const UNI={euros:'€',euro:'€','degrés':'°',degres:'°','degré':'°',degre:'°',deg:'°',heures:'h',heure:'h',minutes:'min',minute:'min',mn:'min','mètres':'m',metres:'m','mètre':'m',metre:'m',kmh:'km/h'};
+function juge(raw,a,q){const u0=norm(raw),g=genre(a),u=u0.replace(/(\d)x(?=\d)/g,'$1*');let m; // « 2x3 » tapé au clavier : x entre deux chiffres vaut ×
+  if(g==='facto'){const n=+a.slice(6);let pr=1,prem=true;
+    for(const p of u.split('*')){if(!(m=p.match(/^(\d+)(?:\^(\d+))?$/))||+m[2]>30)return ILL;pr*=(+m[1])**(m[2]==null?1:+m[2]);if(!isP(+m[1]))prem=false}
+    return pr!==n?0:prem?1:"Le produit vaut bien "+n+", mais tous les facteurs ne sont pas premiers : continue à décomposer."}
+  if(g==='pow'){const[,b,e]=a.split(':'),v=(+b)**(+e);if(/^\d+$/.test(u))return +u===v?1:0;return(m=u.match(/^(\d+)\^(\d+)$/))?((+m[1])**(+m[2])===v?1:0):ILL}
+  if(g==='sci'){const w=+a,eq=v=>Math.abs(v-w)<1e-6*Math.max(1,Math.abs(w));
+    if(/^-?\d+(\.\d+)?$/.test(u))return eq(+u)?"C'est le même nombre : écris-le maintenant en notation scientifique, comme 3,2×10^4.":0;
+    if(!(m=u.match(/^(-?\d+(?:\.\d+)?)e(-?\d+)$/)||u.match(/^(-?\d+(?:\.\d+)?)\*10\^?(-?\d+)$/)))return ILL;
+    if(!eq((+m[1])*10**(+m[2])))return 0;const mt=Math.abs(+m[1]);
+    return mt>=1&&mt<10?1:"C'est la bonne valeur, mais pas une notation scientifique : il faut un seul chiffre (autre que 0) avant la virgule."}
+  if(g==='fac'){const da=prod(a),p=prod(u0),l=lin(u0);
+    if(p){if(p.cx!==da.cx||p.cst!==da.cst)return 0;if(!p.red)return "C'est égal, mais réduis d'abord l'intérieur de la parenthèse.";
+      return Math.abs(p.k)===gcd(da.cx,da.cst)?1:"C'est égal, mais on peut factoriser davantage : cherche le plus grand facteur commun."}
+    return l?(l.cx===da.cx&&l.cst===da.cst?"C'est égal, mais ce n'est pas factorisé : il faut un produit, comme 3(2x+5).":0):ILL}
+  if(g==='lit'){const la=lin(a),l=lin(u0),p=prod(u0);
+    if(l)return l.cx!==la.cx||l.cst!==la.cst?0:l.red?1:"C'est égal, mais pas encore réduit : regroupe les termes et termine les multiplications.";
+    return p?(p.cx===la.cx&&p.cst===la.cst?"C'est égal, mais il reste des parenthèses : développe.":0):ILL}
+  if(g==='frac'){const[n,d]=a.split('/').map(Number);
+    if(m=u.match(/^(-?\d+)\/(-?\d+)$/)){const p=+m[1],r=+m[2];if(!r)return "Un dénominateur ne peut pas être 0.";
+      return p*d!==n*r?0:r>0&&gcd(p,r)===1?1:"C'est la bonne valeur ! Simplifie encore ta fraction."}
+    return /^[+-]?\d+(\.\d+)?$/.test(u)?(Math.abs(+u-n/d)<1e-9?"C'est la bonne valeur ! Écris-la sous forme de fraction.":0):ILL}
+  // Réponse attendue : un nombre
+  const v=+a;let s=u.replace(/^x=/,'').replace(/=x$/,'');if(m=s.match(/^\(([+-]?\d+(?:\.\d+)?)\)$/))s=m[1];
+  if(/^[+-]?\d+(\.\d+)?$/.test(s))return +s===v?1:0;
+  if(m=s.match(/^(-?\d+)\/(-?\d+)$/)){if(!+m[2])return "Un dénominateur ne peut pas être 0.";
+    return Math.abs(m[1]/m[2]-v)>1e-9?0:Number.isInteger(v)?"C'est la bonne valeur ! Simplifie : le résultat est un nombre entier.":"C'est la bonne valeur ! Écris-la sous forme de nombre décimal."}
+  if(/^\d+\^\d+$/.test(s))return "Calcule cette puissance : la réponse attendue est un nombre.";
+  if(m=s.match(/^([+-]?\d+(?:\.\d+)?)([a-zéèµ°€%\/^0-9.]{1,10})$/)){const uq=unite(q),t=m[2].replace(/[\^.]/g,''),ut=UNI[t]||t;
+    if(uq&&ut===uq.k)return +m[1]===v?1:0;
+    return uq?"Attention à l'unité : la réponse est attendue en "+uq.t+". Écris seulement le nombre.":"Écris seulement le nombre, sans rien après."}
+  return "Je n'arrive pas à lire ta réponse. Écris seulement le résultat : un nombre."}
+// ---------- Écriture des maths à l'écran ----------
+// fmt : signe moins, espaces des grands nombres, fractions avec une vraie barre (hors balises HTML)
+function fmt(s){return (""+s).split(/(<[^>]*>)/).map((t,i)=>i%2?t:t.replace(/-(?=\d)/g,'−')
+  .replace(/\d+(?:,\d+)?/g,n=>{const[e,d]=n.split(',');return(e.length>3?e.replace(/\B(?=(\d{3})+$)/g,'\u202f'):e)+(d?','+d:'')})
+  .replace(/(\d+)\/(\d+)/g,'<span class="fr"><span>$1</span><span class="frb">/</span><span>$2</span></span>')).join('')}
+// aff : la réponse attendue, écrite comme au tableau
+function aff(a){a=""+a;const g=genre(a);let m;
+  if(g==='facto'){let n=+a.slice(6),o=[];for(let d=2;n>1;)n%d?d++:(o.push(d),n/=d);return o.join(' × ')}
+  if(g==='pow'){const[,b,e]=a.split(':');return fmt((+b)**(+e))+' (ou '+b+'<sup>'+e+'</sup>)'}
+  if(g==='sci'){m=a.match(/^(.+)e(.+)$/);return fmt(D(m[1]))+' × 10<sup>'+m[2].replace('-','−')+'</sup>'}
+  if(g==='fac'||g==='lit')return a.replace(/([+-])/g,' $1 ').replace(/-/g,'−');
+  return fmt(D(a))}
 function go(){
   if(C.ph=='fb'){if(C.daily){C.n>=C.N?fin():nextQ();return}if(C.gold){$('modal').classList.remove('on');C=null;return}nextQ();return}
   if(!$('ans').value.trim())return;
-  if(C.daily){const k=same($('ans').value,C.a);rec(k);C.n++;if(k)C.good++;$('fb').innerHTML=k?'<span class="ok">Juste !</span>':'<span class="ko">Raté. La réponse était '+C.a+'.</span>';C.ph='fb';$('ans').disabled=true;$('go').textContent=C.n>=C.N?'Terminer':'Suivante';$('go').focus();render();return}
-  if(same($('ans').value,C.a)){beep(880);(S.good=S.good||B.map(()=>0))[C.i]++;S.ok++;S.cur=(S.cur||0)+1;S.best=Math.max(S.best||0,S.cur);C.s++;dots();
+  const k=juge($('ans').value,C.a,C.q);
+  if(typeof k==='string'){$('fb').innerHTML='<span class="nu">'+k+'</span>';$('ans').focus();return}
+  if(C.daily){rec(k);C.n++;if(k)C.good++;$('fb').innerHTML=k?'<span class="ok">Juste !</span>':'<span class="ko">Raté. La réponse était '+aff(C.a)+'.</span>';C.ph='fb';$('ans').disabled=true;$('go').textContent=C.n>=C.N?'Terminer':'Suivante';$('go').focus();render();return}
+  if(k){beep(880);(S.good=S.good||B.map(()=>0))[C.i]++;S.ok++;S.cur=(S.cur||0)+1;S.best=Math.max(S.best||0,S.cur);C.s++;dots();
     if(C.s==3){if(C.gold){multEnd=Date.now()+30000;S.gld=(S.gld||0)+1;toast("⭐ Production ×7 pendant 30 s !")}else if(C.mas){S.pts-=mcost(C.i);(S.mas=S.mas||B.map(()=>0))[C.i]++;beep(1320)}else{S.pts-=cost(C.i);S.own[C.i]++;beep(1320)}$('modal').classList.remove('on');C=null;save();render();return}
     $('fb').innerHTML='<span class="ok">Juste ! Encore '+(3-C.s)+'.</span>';C.ph='fb';$('go').textContent="Suivante";$('ans').disabled=true;
-  }else{beep(180);S.ko++;S.err[C.i]++;S.cur=0;(S.mist=S.mist||[]).unshift({t:B[C.i].topic,q:$('q').innerHTML,a:C.a});S.mist.length=Math.min(S.mist.length,8);rev();C.s=0;dots();
-    $('fb').innerHTML='<span class="ko">Raté. La réponse était '+C.a+'. '+(C.gold?'Pas de bonus cette fois.':'Tu repars à zéro, sans perdre de points.')+'</span>';C.ph='fb';$('go').textContent=C.gold?"Fermer":"Réessayer";$('ans').disabled=true}
+  }else{beep(180);S.ko++;S.err[C.i]++;S.cur=0;(S.mist=S.mist||[]).unshift({t:B[C.i].topic,q:C.q,a:C.a});S.mist.length=Math.min(S.mist.length,8);rev();C.s=0;dots();
+    $('fb').innerHTML='<span class="ko">Raté. La réponse était '+aff(C.a)+'. '+(C.gold?'Pas de bonus cette fois.':'Tu repars à zéro, sans perdre de points.')+'</span>';C.ph='fb';$('go').textContent=C.gold?"Fermer":"Réessayer";$('ans').disabled=true}
   $('go').focus();render()}
 $('go').onclick=go;
 $('ans').onkeydown=e=>{if(e.key=='Enter')go()};
@@ -624,13 +690,23 @@ $('no').onclick=()=>{$('modal').classList.remove('on');C=null};
 let armed=false;
 $('rst').onclick=()=>{if(!armed){armed=true;$('rst').textContent="Sûr ? Clique encore pour tout effacer";setTimeout(()=>{armed=false;$('rst').textContent="Effacer la sauvegarde"},3500);return}
   S={pts:0,own:B.map(()=>0),ok:0,ko:0,err:B.map(()=>0),off:[],t:Date.now()};multEnd=0;save();armed=false;$('rst').textContent="Effacer la sauvegarde";buildShop();showAch();rev();showSk();render();askLvl()};
-function gold(){const ok=B.map((_,i)=>i).filter(act);if(!ok.length)return;C={i:ok[R(0,ok.length-1)],s:2,gold:1};$('tp').textContent="⭐ Stylo doré : 1 bonne réponse en 15 s = production ×7 pendant 30 s";$('modal').classList.add('on');nextQ();const c=C;setTimeout(()=>{if(C===c){$('modal').classList.remove('on');C=null}},15000)}
+function gold(){const ok=B.map((_,i)=>i).filter(act);if(!ok.length)return;C={i:ok[R(0,ok.length-1)],s:2,gold:1};$('tp').textContent="⭐ Stylo doré : 1 bonne réponse en 15 s = production ×7 pendant 30 s";$('modal').classList.add('on');nextQ();
+  const c=C,fin=Date.now()+15000,tm=$('tm');tm.hidden=false;
+  const tic=()=>{if(C!==c||c.ph!=='ask'){if(C===c)tm.hidden=true;clearInterval(iv);return} // répondu, fermé ou autre question : le chrono s'arrête
+    const r=fin-Date.now();if(r<=0){clearInterval(iv);tm.hidden=true;$('modal').classList.remove('on');C=null;toast("⏰ Trop tard pour ce stylo doré… Il repassera bientôt !");return}
+    tm.querySelector('i').style.width=(r/150)+'%';tm.querySelector('span').textContent=Math.ceil(r/1000)+' s'};
+  const iv=setInterval(tic,200);tic()}
 let nextG=Date.now()+30000;
 setInterval(()=>{if(!$('gold')&&!C&&Date.now()>nextG){const g=document.createElement('button');g.id='gold';g.textContent='⭐ Stylo doré !';g.style.left=R(5,60)+'%';g.style.top=R(15,75)+'%';g.onclick=()=>{g.remove();gold()};document.body.appendChild(g);setTimeout(()=>g.remove(),12000);nextG=Date.now()+R(45,90)*1000*(1-.2*skl(1))}},1000);
 buildShop();render();
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),5000)}
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{const a=$('ans');if(a.disabled)return;a.value+=b.dataset.k;a.focus()}});
-$('bk').onpointerdown=e=>e.preventDefault();$('bk').onclick=()=>{const a=$('ans');if(!a.disabled){a.value=a.value.slice(0,-1);a.focus()}};
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),5000)}
+$('toast').onclick=()=>$('toast').classList.remove('on');
+// Touches proposées sous le champ : celles que le pavé numérique d'un téléphone n'a pas, selon la réponse attendue
+const KEYS={num:'-/',frac:'-/',lit:'x+-',fac:'x+-()',facto:'×^',sci:'×^',pow:'^'},KLAB={'-':['−','moins'],'/':['/','barre de fraction'],x:['x','x'],'+':['+','plus'],'(':['(','parenthèse ouvrante'],')':[')','parenthèse fermante'],'×':['×','fois'],'^':['^','puissance']};
+function touches(g){$('keys').innerHTML=[...KEYS[g]].map(k=>`<button class="btn" type="button" data-k="${k}" aria-label="${KLAB[k][1]}">${KLAB[k][0]}</button>`).join('')+'<button class="btn" type="button" data-bk aria-label="effacer">⌫</button>'}
+$('keys').onpointerdown=e=>{if(e.target.closest('button'))e.preventDefault()};
+$('keys').onclick=e=>{const b=e.target.closest('button'),a=$('ans');if(!b||a.disabled)return;let i=a.selectionStart,j=a.selectionEnd;if(i==null)i=j=a.value.length;
+  if(b.dataset.k)a.setRangeText(b.dataset.k,i,j,'end');else{if(i===j&&i>0)i--;a.setRangeText('',i,j,'end')}a.focus()};
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const A=[["Premier pas","1 bonne réponse",s=>s.ok>=1],["Série de 10","10 bonnes réponses d'affilée",s=>(s.best||0)>=10],["Centurion","100 bonnes réponses",s=>s.ok>=100],["Polyvalent","une amélioration de chaque thème",s=>s.lvl!=null&&B.every((b,i)=>b.l!==s.lvl||(s.off||[]).includes(i)||s.own[i]>0)],["Expert","10 exemplaires d'une même amélioration",s=>s.own.some(n=>n>=10)],["Usine à points","1 000 points par seconde",()=>cps()>=1000],
 ["Mille clics","1 000 clics",s=>(s.clk||0)>=1000],["Maître","première maîtrise obtenue",s=>(s.mas||[]).some(n=>n>0)],["Double maître","2 niveaux de maîtrise sur un même thème",s=>(s.mas||[]).some(n=>n>=2)],["Millionnaire","1 million de points gagnés",s=>(s.tot||0)>=1e6],["Première étoile","gagner une étoile",s=>(s.stars||0)>=1],["Série de 25","25 bonnes réponses d'affilée",s=>(s.best||0)>=25],["Chasseur d'étoiles","3 stylos dorés attrapés",s=>(s.gld||0)>=3],["Précis","90 % de réussite sur 50 réponses",s=>s.ok>=50&&s.ok/(s.ok+s.ko)>=.9],["Mille bonnes réponses","1 000 bonnes réponses",s=>s.ok>=1000],["Arrivé en 3e","atteindre la classe de 3e",s=>(s.lvl||0)>=3],["Diplômé","5 exemplaires de chaque amélioration de 3e",s=>s.lvl===3&&B.every((b,i)=>b.l!==3||s.own[i]>=5)],["Brevet réussi","passer dans la classe supérieure",s=>(s.passed||0)>=1],["Marathon","série de 7 jours",s=>(s.streak||0)>=7],["Arbre en fleurs","dépenser une étoile dans l'arbre",s=>(s.sk||[]).some(n=>n>0)],["Polyvalent confirmé","5 exemplaires de chaque amélioration",s=>s.lvl!=null&&B.every((b,i)=>b.l!==s.lvl||(s.off||[]).includes(i)||s.own[i]>=5)]];
@@ -643,12 +719,16 @@ let clkT=0,clkN=0;function clickSound(){if(!S.snd)return;try{ac=ac||new(window.A
   const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(base,now);o.frequency.exponentialRampToValueAtTime(base*1.5,now+.05);
   g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.05,now+.004);g.gain.exponentialRampToValueAtTime(.0001,now+.06);
   o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+.07)}catch(e){}}
-function chk(){S.ach=S.ach||[];let c=0;A.forEach((a,i)=>{if(!S.ach.includes(i)&&a[2](S)){S.ach.push(i);toast("🏆 Succès : "+a[0]);c=1}});if(c){showAch();save()}}
-function rev(){$('rev').innerHTML=(S.mist||[]).length?S.mist.map(m=>`<div>${m.t} : ${m.q} = <b>${m.a}</b></div>`).join(''):"Rien pour l'instant, bravo !"}
+// Succès, et étoiles qu'ils rapportent : 1 étoile tous les 3 succès (en plus des 2 étoiles par passage de classe)
+function chk(){S.ach=S.ach||[];const nv=[];let et=0,enc=1;
+  while(enc){enc=0;A.forEach((a,i)=>{if(!S.ach.includes(i)&&a[2](S)){S.ach.push(i);nv.push(a[0]);enc=1}});
+    const du=Math.floor(S.ach.length/3)-(S.stA||0);if(du>0){S.stars=(S.stars||0)+du;S.stA=(S.stA||0)+du;et+=du;enc=1}}
+  if(nv.length||et){toast([nv.length?"🏆 Succès : "+nv.join(', '):"",et?`⭐ +${et} étoile${et>1?'s':''} (1 tous les 3 succès)`:""].filter(Boolean).join(' · '));showAch();showSk();save()}}
+function rev(){$('rev').innerHTML=(S.mist||[]).length?S.mist.map(m=>`<div>${m.t} : ${fmt(m.q)} ${/[a-zà-ÿ]{3}/i.test((""+m.q).replace(/<[^>]+>/g,''))?'→':'='} <b>${aff(m.a)}</b></div>`).join(''):"Rien pour l'instant, bravo !"}
 $('ex').onclick=()=>{save();$('sv').value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('sv').select();try{navigator.clipboard.writeText($('sv').value).then(()=>toast('Code copié !'),()=>{})}catch(e){}};
 $('im').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('sv').value.trim()))));if(!o.own||o.own.length>B.length)throw 0;pad(o);S=o;S.off=S.off||[];save();buildShop();showAch();rev();showSk();render();toast("Sauvegarde importée.");if(S.lvl==null)askLvl()}catch(e){toast("Code invalide.")}};
 const SK=[["Mémoire d'éléphant","+4 h de production hors-ligne"],["Stylo en or","stylos dorés plus fréquents"],["Rattrapage","+5 % sur le coffre de retour"],["Réviseur","maîtrises 2 exemplaires plus tôt"],["Clic maître","+25 % de puissance de clic"]];
-function showSk(){const fr_=(S.stars||0)-(S.spent||0);$('stl').textContent=`(${fr_} ⭐ à dépenser)`;$('skt').innerHTML=SK.map((k,i)=>{const l=skl(i);return `<div style="margin:6px 0">${k[0]} (${l}/3) : ${k[1]} `+(l<3?`<button class="btn" data-s="${i}" ${fr_>=l+1?'':'disabled'} style="min-height:36px;font-size:15px">${l+1} ⭐</button>`:'✔')+'</div>'}).join('')+'<small>Les étoiles viennent des passages de classe (+2 ⭐ chacun).</small>'}
+function showSk(){const fr_=(S.stars||0)-(S.spent||0);$('stl').textContent=`(${fr_} ⭐ à dépenser)`;$('skt').innerHTML=SK.map((k,i)=>{const l=skl(i);return `<div style="margin:6px 0">${k[0]} (${l}/3) : ${k[1]} `+(l<3?`<button class="btn" data-s="${i}" ${fr_>=l+1?'':'disabled'} style="min-height:36px;font-size:15px">${l+1} ⭐</button>`:'✔')+'</div>'}).join('')+'<small>Les étoiles viennent des passages de classe (+2 ⭐ chacun) et des succès (+1 ⭐ tous les 3 succès).</small>'}
 $('skt').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s,l=skl(i);if(l>=3||(S.stars||0)-(S.spent||0)<l+1)return;S.sk=S.sk||[0,0,0,0,0];S.sk[i]++;S.spent=(S.spent||0)+l+1;save();showSk();render()};
 showAch();rev();showSk();
 function askLvl(){$('lvb').innerHTML=LV.map((n,l)=>B.some(b=>b.l===l)?`<button class="btn p" data-l="${l}">${n}</button>`:`<button class="btn" disabled>${n} (bientôt)</button>`).join('');$('lvx').hidden=S.lvl==null;if(!mig)$('lvx').textContent='Annuler';$('lvl').classList.add('on');const fb=$('lvb').querySelector('button:not(:disabled)');if(fb)fb.focus()}
@@ -660,7 +740,7 @@ $('snd').onclick=()=>{S.snd=!S.snd;sndT();beep(660);save()};
 $('pre').onclick=()=>{C={daily:1,brevet:1,N:10,n:0,good:0,i:0};$('modal').classList.add('on');nextQ()};
 function ymd(o){const d=new Date();d.setDate(d.getDate()-(o||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function sb(){return S.day==ymd(0)||S.day==ymd(1)?Math.min(S.streak||0,15):0}
-function rec(k){if(k){beep(880);(S.good=S.good||B.map(()=>0))[C.i]++;S.ok++;S.cur=(S.cur||0)+1;S.best=Math.max(S.best||0,S.cur)}else{beep(180);S.ko++;S.err[C.i]++;S.cur=0;(S.mist=S.mist||[]).unshift({t:B[C.i].topic,q:$('q').innerHTML,a:C.a});S.mist.length=Math.min(S.mist.length,8);rev()}}
+function rec(k){if(k){beep(880);(S.good=S.good||B.map(()=>0))[C.i]++;S.ok++;S.cur=(S.cur||0)+1;S.best=Math.max(S.best||0,S.cur)}else{beep(180);S.ko++;S.err[C.i]++;S.cur=0;(S.mist=S.mist||[]).unshift({t:B[C.i].topic,q:C.q,a:C.a});S.mist.length=Math.min(S.mist.length,8);rev()}}
 function fin(){const c=C;$('modal').classList.remove('on');C=null;
  if(c.brevet){if(c.good>=8)passLvl();else toast(`${c.good}/10 : il faut 8 bonnes réponses. Révise et réessaie !`)}else if(c.chest){const g=S.chest*(c.good?2:1);S.pts+=g;S.tot=(S.tot||0)+g;S.chest=0;toast(`🎁 +${f(g)} points${c.good?' (doublés !)':''}`)}
  else if(c.good>=4){S.streak=S.day==ymd(1)?(S.streak||0)+1:1;S.day=ymd(0);multEnd=Date.now()+12e4;toast(`📅 Défi réussi ! Série : ${S.streak} jour${S.streak>1?'s':''} (+${2*Math.min(S.streak,15)} % de production), ×7 pendant 2 min`)}
@@ -668,7 +748,7 @@ function fin(){const c=C;$('modal').classList.remove('on');C=null;
 const startD=()=>{C={daily:1,N:5,n:0,good:0,i:0};$('modal').classList.add('on');nextQ()};
 $('daily').onclick=startD;$('chest').onclick=()=>{C={daily:1,chest:1,N:1,n:0,good:0,i:0};$('modal').classList.add('on');nextQ()};
 if(S.lvl==null||mig){askLvl();if(mig)$('lvx').textContent='Garder ma partie ('+LV[S.lvl]+')'}
-const inertSync=()=>{document.querySelector('main').inert=$('modal').classList.contains('on')||$('lvl').classList.contains('on')};
+const inertSync=()=>{const o=$('modal').classList.contains('on')||$('lvl').classList.contains('on');document.querySelector('main').inert=o;document.body.classList.toggle('modale',o)};
 ['modal','lvl'].forEach(id=>new MutationObserver(inertSync).observe($(id),{attributes:true,attributeFilter:['class']}));
 let last=Date.now();
 setInterval(()=>{const n=Date.now(),dt=(n-last)/1000;last=n;if(dt>3){S.chest=(S.chest||0)+cps()*Math.min(dt,28800+14400*skl(0))*(.1+.05*skl(2))}else{const g=cps()*dt;S.pts+=g;S.tot=(S.tot||0)+g}if(!isFinite(S.pts))S.pts=0;chk();render()},200);
