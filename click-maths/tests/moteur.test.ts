@@ -116,3 +116,39 @@ test("post-it : les erreurs des anciennes parties se refont aussi", () => {
   assert.equal(partie.A[d.place]!.notion, notion); assert.equal(partie.A[d.place]!.classe, "5e");
   defis.repondre(d, taper(d.question.reponse)); assert.deepEqual(defis.aRefaire(), []); assert.equal(partie.s.mist.length, 1);
 });
+
+test("variété : jamais deux fois de suite le même type de question, même d'un achat à l'autre", () => {
+  const nom = (d: { question: { type: string } }) => d.question.type.split(":")[0]!;
+  for (const { id: classe } of contenu.classes) {
+    const { partie, defis } = nouveauJeu(4, classe);
+    for (const i of partie.ordre.filter(partie.deLaClasse)) {
+      partie.s.pts = 1e15;
+      const types: string[] = [], enonces: string[] = [];
+      for (let achat = 0; achat < 12; achat++) {
+        const d = defis.commencer("achat", i);
+        for (;;) {
+          types.push(nom(d)); enonces.push(d.question.enonce);
+          if ((defis.repondre(d, taper(d.question.reponse)) as any).suite !== "encore") break;
+          defis.poser(d);
+        }
+      }
+      assert.equal(types.length, 36);
+      for (let k = 1; k < types.length; k++) {
+        assert.ok(!types.slice(Math.max(0, k - 2), k).includes(types[k]!), `${partie.A[i]!.id} : « ${types[k]} » revient trop vite`);
+        assert.ok(!enonces.slice(Math.max(0, k - 5), k).includes(enonces[k]!), `${partie.A[i]!.id} : même énoncé « ${enonces[k]} »`);
+      }
+    }
+  }
+});
+
+test("variété : après une erreur, le rattrapage garde le même type", () => {
+  const { partie, defis } = nouveauJeu(6), d = defis.commencer("achat", partie.ordre.find(partie.deLaClasse)!), type = d.question.type;
+  defis.repondre(d, null); defis.poser(d); assert.equal(d.question.type, type);
+  defis.repondre(d, taper(d.question.reponse)); defis.poser(d); assert.notEqual(d.question.type.split(":")[0], type.split(":")[0]);
+});
+
+test("variété : au brevet, chaque amélioration de la classe passe une fois avant de revenir", () => {
+  const { partie, defis } = nouveauJeu(8), d = defis.commencer("brevet"), n = partie.ordre.filter(partie.deLaClasse).length;
+  while (defis.repondre(d, taper(d.question.reponse)) && d.posees < d.total) defis.poser(d);
+  const debut = d.places.slice(0, n); assert.equal(new Set(debut).size, debut.length);
+});

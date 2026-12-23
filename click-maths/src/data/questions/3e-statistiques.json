@@ -24,6 +24,92 @@
         "On range les valeurs dans l'ordre croissant : {joindre(rangees, ' ; ')}.",
         "Il y a 5 valeurs : la médiane est celle du milieu, la 3<sup>e</sup>. C'est {rangees[2]}."
       ]
+    },
+    {
+      "id": "etendue",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "l": "[entier(2, 30) pour i dans 1..5 + niveau]", "g": "max(l)", "p": "min(l)" },
+      "seulementSi": "g > p + 3",
+      "enonce": "Étendue de {joindre(l, ' ; ')} ?",
+      "reponse": "g - p",
+      "methode": ["L'étendue, c'est la plus grande valeur moins la plus petite.", "{g} − {p} = {g - p}."]
+    },
+    {
+      "id": "frequence",
+      "niveaux": ["facile"],
+      "tirage": {
+        "n": "tirer([10, 20, 25, 50])",
+        "k": "entier(1, n - 1)",
+        "c": "100 / n",
+        "quoi": "tirer(['ont un chat', 'jouent au basket', 'viennent à pied', 'aiment les épinards'])"
+      },
+      "seulementSi": "k > 1",
+      "enonce": "Sur {n} élèves, {k} {quoi}. Quelle est la fréquence, en pourcentage (en %) ?",
+      "reponse": "k * c",
+      "methode": ["Fréquence = effectif ÷ effectif total. On ramène à 100 : {n} × {c} = 100.", "{k} × {c} = {k * c}, donc la fréquence est {k * c} %."]
+    },
+    {
+      "id": "mediane-de-cinq",
+      "niveaux": ["facile"],
+      "tirage": { "l": "[entier(3, 20) pour i dans 1..5]", "r": "trier(l)" },
+      "enonce": "Série déjà rangée : {joindre(r, ' ; ')}. Quelle est la médiane ?",
+      "reponse": "r[2]",
+      "methode": ["Il y a 5 valeurs : la médiane est celle du milieu, avec 2 valeurs avant et 2 valeurs après.", "C'est la 3<sup>e</sup> valeur : {r[2]}."]
+    },
+    {
+      "id": "mediane-paire",
+      "niveaux": ["moyen", "difficile"],
+      "tirage": { "l": "[entier(3, 20) pour i dans 1..4 + 2 * (niveau - 1)]", "r": "trier(l)", "m": "taille(l) / 2", "a": "r[m - 1]", "b": "r[m]" },
+      "seulementSi": "a != b",
+      "enonce": "Médiane de {joindre(l, ' ; ')} ?",
+      "reponse": "(a + b) / 2",
+      "methode": [
+        "On range : {joindre(r, ' ; ')}. Il y a {taille(l)} valeurs : c'est pair, on prend la moyenne des deux valeurs centrales.",
+        "({a} + {b}) ÷ 2 = {nb((a + b) / 2)}."
+      ]
+    },
+    {
+      "id": "total-et-moyenne",
+      "niveaux": ["moyen"],
+      "tirage": {
+        "n": "entier(4, 12)",
+        "m": "entier(8, 16)",
+        "quoi": "tirer(['Une joueuse a marqué en moyenne', 'Un vendeur a vendu en moyenne', 'Une classe a lu en moyenne'])",
+        "u": "quoi = 'Une joueuse a marqué en moyenne' ? ['points', 'match'] : quoi = 'Un vendeur a vendu en moyenne' ? ['glaces', 'jour'] : ['livres', 'mois']"
+      },
+      "enonce": "{quoi} {m} {u[0]} par {u[1]}, pendant {n} {u[1]}{u[1] = 'mois' ? '' : 's'}. Total de {u[0]} ?",
+      "reponse": "n * m",
+      "methode": ["La moyenne, c'est comme si toutes les valeurs étaient égales à {m}.", "{n} × {m} = {n * m} {u[0]}."]
+    },
+    {
+      "id": "moyenne-ponderee",
+      "niveaux": ["difficile"],
+      "tirage": { "e": "[entier(1, 5), entier(1, 5), entier(1, 5)]", "v": "[10, 12, 15]", "n": "somme(e)", "t": "10 * e[0] + 12 * e[1] + 15 * e[2]" },
+      "seulementSi": "(2 * t) % n = 0",
+      "enonce": "Notes : {e[0]} fois 10, {e[1]} fois 12 et {e[2]} fois 15. Moyenne ?",
+      "reponse": "t / n",
+      "methode": ["On multiplie chaque note par son effectif : {e[0]} × 10 + {e[1]} × 12 + {e[2]} × 15 = {t}. Il y a {n} notes.", "{t} ÷ {n} = {nb(t / n)}."]
+    },
+    {
+      "id": "valeur-manquante",
+      "niveaux": ["difficile"],
+      "tirage": { "m": "entier(9, 16)", "a": "m + entier(-5, 5)", "b": "m + entier(-5, 5)", "c": "m + entier(-5, 5)", "d": "4 * m - a - b - c" },
+      "seulementSi": "d > 0 et d <= 20",
+      "enonce": "La moyenne de {a} ; {b} ; {c} ; ? est {m}. Quelle est la valeur manquante ?",
+      "reponse": "d",
+      "methode": ["Avec 4 valeurs et {m} de moyenne, le total est 4 × {m} = {4 * m}. On a déjà {a} + {b} + {c} = {a + b + c}.", "{4 * m} − {a + b + c} = {d}."]
+    },
+    {
+      "id": "quartile",
+      "niveaux": ["difficile"],
+      "variante": "q",
+      "tirage": { "n": "tirer([7, 8])", "l": "trier([entier(2, 30) pour i dans 1..n])", "q": "tirer([1, 3])", "k": "plafond(n * q / 4)" },
+      "enonce": "Série rangée : {joindre(l, ' ; ')}. Quel est le {q = 1 ? 'premier' : 'troisième'} quartile ?",
+      "reponse": "l[k - 1]",
+      "methode": [
+        "{n} valeurs : {q} × {n} ÷ 4 = {nb(q * n / 4)}, donc on prend la {k}<sup>e</sup> valeur{(q * n) % 4 = 0 ? '' : ' (on arrondit au rang au-dessus)'}.",
+        "C'est {l[k - 1]}."
+      ]
     }
   ]
 }

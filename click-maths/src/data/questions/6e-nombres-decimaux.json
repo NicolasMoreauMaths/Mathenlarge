@@ -73,6 +73,116 @@
           ]
         }
       ]
+    },
+    {
+      "id": "soustraction",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "x": "entier(31, 99)", "y": "entier(11, x - 5)" },
+      "enonce": "{nb(x / 10)} − {nb(y / 10)}",
+      "reponse": "(x - y) / 10",
+      "methode": [
+        "On compte en dixièmes : {nb(x / 10)}, c'est {x} dixièmes, et {nb(y / 10)}, c'est {y} dixièmes.",
+        "{x} − {y} = {x - y} dixièmes, soit {nb((x - y) / 10)}."
+      ]
+    },
+    {
+      "id": "complement-a-lentier",
+      "niveaux": ["facile"],
+      "tirage": { "u": "entier(2, 19)", "r": "entier(1, 9)", "a": "u + r / 10" },
+      "enonce": "{nb(a)} + ? = {u + 1}",
+      "reponse": "(10 - r) / 10",
+      "methode": ["Il faut 10 dixièmes pour faire une unité. On en a déjà {r} : il en manque {10 - r}.", "{nb(a)} + 0,{10 - r} = {u + 1}."]
+    },
+    {
+      "id": "chiffre-du-rang",
+      "niveaux": ["facile", "moyen"],
+      "variante": "k",
+      "tirage": {
+        "u": "entier(11, 99)",
+        "d": "entier(1, 9)",
+        "c": "entier(1, 9)",
+        "m": "entier(1, 9)",
+        "k": "entier(0, 2)",
+        "rang": "['dixièmes', 'centièmes', 'millièmes'][k]"
+      },
+      "seulementSi": "d != c et c != m et d != m",
+      "enonce": "Dans {u},{d}{c}{m}, quel est le chiffre des {rang} ?",
+      "reponse": "[d, c, m][k]",
+      "methode": [
+        "Après la virgule, on lit dans l'ordre : dixièmes, centièmes, millièmes.",
+        "Le chiffre des {rang} est le {['premier', 'deuxième', 'troisième'][k]} après la virgule : c'est {[d, c, m][k]}."
+      ]
+    },
+    {
+      "id": "comparer",
+      "niveaux": ["facile", "moyen"],
+      "tirage": {
+        "u": "entier(1, 30)",
+        "d": "entier(1, 9)",
+        "n": "entier(11, 99)",
+        "a": "u + d / 10",
+        "b": "u + n / 100",
+        "grand": "max(a, b)",
+        "ordre": "entier(0, 1)"
+      },
+      "seulementSi": "n % 10 != 0 et n != 10 * d",
+      "enonce": "Quel est le plus grand : {ordre = 0 ? nb(a) : nb(b)} ou {ordre = 0 ? nb(b) : nb(a)} ?",
+      "reponse": "arrondi(grand, 2)",
+      "methode": [
+        "On écrit les deux nombres avec deux chiffres après la virgule : {u},{d}0 et {u},{n}.",
+        "On compare {10 * d} centièmes et {n} centièmes : le plus grand est {nb(grand)}."
+      ]
+    },
+    {
+      "id": "diviser-par-10-ou-100",
+      "niveaux": ["moyen", "difficile"],
+      "tirage": { "n": "entier(12, 980)", "b": "tirer([10, 100])" },
+      "seulementSi": "n % 10 != 0",
+      "enonce": "{n} ÷ {b}",
+      "reponse": "arrondi(n / b, 2)",
+      "methode": [
+        "Diviser par {b}, c'est rendre chaque chiffre {b} fois plus petit : la virgule se retrouve {b = 10 ? 'un rang' : 'deux rangs'} plus à gauche.",
+        "{n} ÷ {b} = {nb(n / b)}."
+      ]
+    },
+    {
+      "id": "fraction-decimale",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "n": "entier(11, 299)", "b": "tirer([10, 100])" },
+      "seulementSi": "n % 10 != 0",
+      "enonce": "Écris {n}/{b} avec une virgule",
+      "reponse": "arrondi(n / b, 2)",
+      "methode": [
+        "{n}/{b}, c'est {n} {b = 10 ? 'dixièmes' : 'centièmes'} : il y a {b = 10 ? 'un chiffre' : 'deux chiffres'} après la virgule.",
+        "Donc {n}/{b} = {nb(n / b)}."
+      ]
+    },
+    {
+      "id": "decimal-fois-decimal",
+      "niveaux": ["difficile"],
+      "tirage": { "a": "entier(2, 9)", "b": "entier(2, 12)" },
+      "seulementSi": "b != 10",
+      "enonce": "{nb(a / 10)} × {nb(b / 10)}",
+      "reponse": "arrondi(a * b / 100, 2)",
+      "methode": ["{a} dixièmes × {b} dixièmes = {a * b} centièmes, car {a} × {b} = {a * b}.", "Donc {nb(a / 10)} × {nb(b / 10)} = {nb(a * b / 100)}."]
+    },
+    {
+      "id": "achat",
+      "niveaux": ["difficile"],
+      "tirage": { "objet": "tirer(['cahiers', 'stylos', 'croissants', 'carnets'])", "n": "entier(2, 6)", "p": "entier(11, 49)" },
+      "seulementSi": "p % 10 != 0",
+      "enonce": "{n} {objet} à {plancher(p / 10)},{p % 10}0 € l'un. Prix total (en €) ?",
+      "reponse": "arrondi(n * p / 10, 1)",
+      "methode": ["On calcule {n} × {nb(p / 10)}. {nb(p / 10)}, c'est {p} dixièmes.", "{n} × {p} = {n * p} dixièmes, soit {nb(n * p / 10)} €."]
+    },
+    {
+      "id": "monnaie-rendue",
+      "niveaux": ["moyen", "difficile"],
+      "tirage": { "billet": "tirer([10, 20])", "p": "entier(41, 10 * billet - 5)" },
+      "seulementSi": "p % 10 != 0",
+      "enonce": "J'achète un livre à {plancher(p / 10)},{p % 10}0 € avec un billet de {billet} €. Monnaie rendue (en €) ?",
+      "reponse": "arrondi(billet - p / 10, 1)",
+      "methode": ["On cherche {billet} − {nb(p / 10)}. En dixièmes : {10 * billet} − {p} = {10 * billet - p} dixièmes.", "On me rend {nb(billet - p / 10)} €."]
     }
   ]
 }

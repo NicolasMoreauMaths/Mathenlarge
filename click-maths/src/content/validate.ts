@@ -15,6 +15,8 @@ import type { ArbreTextes, Contenu, ContenuBrut, Probleme, Rapport } from "./typ
 
 /** Tirages par question et par niveau à chaque validation */
 const TIRAGES = 300;
+/** Il faut au moins ce nombre de types de questions à chaque niveau d'un thème, sinon l'élève revoit toujours la même */
+const TYPES_PAR_NIVEAU = 4;
 const RESERVES = ["rng", "niveau"];
 
 export function verifierContenu(brut: ContenuBrut): Rapport {
@@ -150,6 +152,10 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     const faits = Object.keys(M.partie.faits());
     for (const s of succes) verifFormule(s.si, faits, "succes.json", s.nom);
     for (const x of [...personnalisation.crayons, ...personnalisation.cahiers, ...personnalisation.bureaux, ...personnalisation.tableaux, ...personnalisation.claviers, ...personnalisation.moments]) verifFormule(x.si, faits, "personnalisation.json", x.nom);
+    for (const t of questions) for (const [niveau, nom] of NIVEAUX.entries()) {
+      const n = M.questions.questionsDe(t.id, niveau).length;
+      if (n < TYPES_PAR_NIVEAU) erreur(`questions/${t.id}.json`, nom, `${n} type(s) de questions seulement : il en faut au moins ${TYPES_PAR_NIVEAU} pour varier`);
+    }
     for (const t of questions) for (const [niveau, nom] of NIVEAUX.entries()) for (const q of M.questions.questionsDe(t.id, niveau)) {
       const f = `questions/${t.id}.json`, ou = `${q.id} (${nom})`;
       let bon = true;
