@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AmbienceSound, MusicMood } from "./audio.ts";
 import { CaseId, Cell, Id, Level, STARS, Text } from "./common.ts";
 import { Clue, Item } from "./evidence.ts";
 import { Room } from "./room.ts";
@@ -13,8 +14,8 @@ export const Case = z.strictObject({
   synopsis: Text,
   location_theme: z.enum(["manor", "observatory", "harbor", "opera"]),
   ambience: z.strictObject({
-    music_mood: z.enum(["velvet", "frost", "fog", "stage"]),
-    sounds: z.array(z.enum(["clock", "rain", "wind", "sea", "paper", "murmur", "fire", "hum"])).min(1),
+    music_mood: MusicMood,
+    sounds: z.array(AmbienceSound).min(1).describe("dans les pièces qui n'ont pas les leurs"),
   }),
   briefing: z.array(Text).min(2).describe("le mot d'ouverture, paragraphe par paragraphe"),
   player_start: z.strictObject({ room_id: Id, x: Cell, y: Cell }),

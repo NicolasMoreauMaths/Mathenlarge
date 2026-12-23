@@ -35,7 +35,7 @@ export function tokenize(source: string): Token[] {
   return out;
 }
 
-export function evaluate(source: string, lookup: Lookup): number {
+export function evaluate(source: string, lookup: Lookup, allowed: readonly string[] = Object.keys(FUNCTIONS)): number {
   const tokens = tokenize(source);
   let i = 0;
   const fail = (why: string): never => { throw new Error(`calcul « ${source} » : ${why}`); };
@@ -68,7 +68,7 @@ export function evaluate(source: string, lookup: Lookup): number {
     if (t.op === "(") { const v = sum(); expect(")"); return v; }
     if (t.name && t.key) return lookup(t.name, t.key);
     if (t.name) {
-      const f = Object.hasOwn(FUNCTIONS, t.name) ? FUNCTIONS[t.name]! : fail(`fonction « ${t.name} » inconnue`);
+      const f = Object.hasOwn(FUNCTIONS, t.name) && allowed.includes(t.name) ? FUNCTIONS[t.name]! : fail(`fonction « ${t.name} » inconnue`);
       expect("(");
       const args: number[] = [];
       do args.push(...[sum()].flat()); while (eat(","));

@@ -3,8 +3,8 @@
 Jeu d'enquête mathématique vu de dessus pour le collège (6e, 5e, 4e, 3e). Des suspects donnent des nombres,
 le joueur les vérifie avec les preuves et démasque les mensonges.
 
-**État : étape 1 sur 3.** Les enquêtes, les schémas et le validateur sont faits. Le moteur (étape 2) et
-l'interface (étape 3) restent à faire. Rien n'est publié sur le site (`scripts/publication.py`).
+**État : étape 2 sur 3.** Les enquêtes, le validateur, le moteur de jeu et le moteur audio sont faits.
+L'interface (étape 3) reste à faire. Rien n'est publié sur le site (`scripts/publication.py`).
 
 ## Commandes
 
@@ -19,8 +19,24 @@ l'interface (étape 3) restent à faire. Rien n'est publié sur le site (`script
 |---|---|
 | `src/data/cases/*.json` | une enquête par fichier : pièces, suspects, déclarations, preuves, solution |
 | `src/data/achievements.json` | les succès et leurs conditions |
+| `src/data/rules.json` | l'équilibrage : vitesses, pénalités, limites des rangs, accusation |
+| `src/data/audio.json` | les recettes des musiques, ambiances et bruitages (aucun fichier son) |
+| `src/data/settings.json` | les réglages de départ du joueur |
+| `src/data/tools.json` | le convertisseur, et les écritures d'unités acceptées dans une réponse |
 | `src/schemas/` | la forme exacte de chaque fichier, champ par champ |
 | `src/content/` | lecture, calculs et vérifications |
+| `src/engine/` | le jeu sans image : plan et déplacements, enquête, score, succès, tableau de liens, sauvegarde |
+| `src/audio/` | le son, fabriqué par le navigateur à partir de `audio.json` |
+
+## Les règles
+
+- **Confronter** : présenter une preuve **et** taper la valeur calculée. Une valeur illisible, une mauvaise unité ou un essai
+  déjà raté ne coûtent rien. La première valeur fausse de chaque déclaration est pardonnée.
+- **Vérifier** une déclaration vraie avec la bonne preuve et la bonne valeur ne coûte rien non plus.
+- **Indices** : le premier est gratuit, les suivants comptent. Une fois tous lus, le joueur peut demander la solution :
+  il n'est donc jamais bloqué.
+- **Accuser** : possible quand la moitié des contradictions sont levées. Il faut le coupable, la preuve de la méthode et la contradiction clé.
+- **Rang** : chaque faute ajoute une pénalité, et le total donne S, A, B ou C (`rules.json`).
 
 ## Modifier une enquête
 
@@ -46,5 +62,6 @@ Il ne juge pas la qualité d'un texte : relis-le.
 
 Dans un calcul : `+ - * / ^`, parenthèses, `preuve.valeur`, `h(20, 50)` pour 20 h 50, `sqrt`, `cos`, `sin`, `tan` (en degrés),
 `mean` et `median`. Une heure est comptée en minutes depuis minuit.
+Si le résultat ne tombe pas juste, `"answer_decimals": 1` demande au joueur un arrondi au dixième.
 
 **Ne pas changer un `id` une fois le jeu en ligne** : il sera enregistré dans les sauvegardes.

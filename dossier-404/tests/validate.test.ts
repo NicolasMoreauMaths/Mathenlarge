@@ -65,3 +65,14 @@ test("lecture et écriture des nombres à la française", () => {
   assert.deepEqual(cluesIn("a.x - b_2.y + a.z"), ["a", "b_2"]);
   assert.deepEqual(spokenNumbers("2 * (50 + 0.5) + h(9, 5) + 10 ^ 6"), ["50", "0,5", "9 h 05", "10⁶"]);
 });
+
+const refusesSetup = (name: string, change: (raw: any) => void, expected: RegExp) => test("la validation repère : " + name, () => {
+  const raw: any = structuredClone(loadContent()); change(raw);
+  const { content, problems } = validateContent(raw);
+  assert.equal(content, null);
+  assert.match(problems.map((p) => `${p.file} ${p.where} ${p.message}`).join("\n"), expected);
+});
+refusesSetup("un bruitage oublié", (r) => { delete r.audio.sfx.door; }, /audio\.json sfx\.door/);
+refusesSetup("des rangs dans le désordre", (r) => { r.rules.scoring.ranks[1].max_penalty = 0; }, /rules\.json scoring\.ranks/);
+refusesSetup("un volume impossible", (r) => { r.settings.music_volume = 3; }, /settings\.json music_volume/);
+refusesSetup("une valeur à arrondir sans le dire", (r) => { delete statement(r.cases[3].data, "leon_cable").math_check.answer_decimals; }, /leon_cable.*answer_decimals/);

@@ -13,6 +13,7 @@ export const MathCheck = z.strictObject({
   relation: z.enum(["=", "<=", ">="]),
   actual: Expression.describe("ce que l'on calcule avec les preuves : id_de_preuve.valeur"),
   tolerance: z.number().positive().optional().describe("écart accepté quand le résultat est arrondi"),
+  answer_decimals: z.number().int().min(0).max(2).optional().describe("arrondi demandé au joueur, quand la valeur exacte ne tombe pas juste (1 : au dixième)"),
 });
 
 export const Statement = z.strictObject({

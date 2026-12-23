@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AmbienceSound } from "./audio.ts";
 import { Cell, Color, Id, Size, Text } from "./common.ts";
 
 /** Ce que l'interface sait dessiner */
@@ -29,6 +30,7 @@ export const Room = z.strictObject({
   name: Text,
   x: Cell, y: Cell, w: Size.min(4), h: Size.min(4),
   color_theme: z.strictObject({ floor: Color, rug: Color, wall: Color, floor_pattern: z.enum(["parquet", "tiles", "stone", "planks", "carpet", "concrete"]) }),
+  sounds: z.array(AmbienceSound).min(1).optional().describe("bruits propres à la pièce, à la place de ceux de l'enquête"),
   doors: z.array(Door).min(1, "une pièce a au moins une porte"),
   objects: z.array(RoomObject).min(1),
 });

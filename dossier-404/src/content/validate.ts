@@ -1,22 +1,29 @@
 // Vérification complète du contenu : forme (schémas), plan, calculs, solution, puis partie simulée.
 // Aucun accès au disque ici : cette fonction sert au script de validation, aux tests et à la construction du jeu.
+import { safeParse } from "zod";
 import type { z } from "zod";
 import { Achievements } from "../schemas/achievement.ts";
 import type { Achievement } from "../schemas/achievement.ts";
+import { Audio } from "../schemas/audio.ts";
 import { Case } from "../schemas/case.ts";
 import { Level } from "../schemas/common.ts";
+import { Rules, Tools } from "../schemas/rules.ts";
+import { Settings } from "../schemas/save.ts";
+import { isRight, parseAnswer } from "../engine/answer.ts";
 import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
 import { has, inside, reachable, touches, walkable } from "./grid.ts";
 import type { Pos } from "./grid.ts";
 import { figureProblems, mentions, valueProblem } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
-export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown };
-export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[] };
+export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown };
+export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio };
+/** content : null s'il y a la moindre erreur */
+export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[]; content: Content | null };
 type Say = (where: string, message: string) => void;
 
-function parse<T extends z.ZodType>(schema: T, data: unknown, error: Say): z.infer<T> | null {
-  const r = schema.safeParse(data);
+function parse<T extends z.core.$ZodType>(schema: T, data: unknown, error: Say): z.output<T> | null {
+  const r = safeParse(schema, data);
   if (r.success) return r.data;
   for (const i of r.error.issues) error(i.path.join(".") || "(fichier)", i.message);
   return null;
@@ -79,7 +86,7 @@ function checkSuspects(c: Case, error: Say): void {
   }
 }
 
-function checkStatements(c: Case, error: Say, warn: Say): void {
+function checkStatements(c: Case, tools: Tools | null, error: Say, warn: Say): void {
   const clues = new Map(c.clues.map((x) => [x.id, x])), items = new Set(c.items.map((x) => x.id)), used = new Set<string>(), notions = new Set<string>();
   const lookup = (id: string, key: string) => {
     const clue = clues.get(id), v = clue?.math_data[key];
@@ -102,7 +109,14 @@ function checkStatements(c: Case, error: Say, warn: Say): void {
       if (!sources.length) error(s.id, "le calcul ne s'appuie sur aucune preuve");
       if (s.contradicts_clue_id && !sources.includes(s.contradicts_clue_id)) error(s.id, `le calcul n'utilise pas la preuve « ${s.contradicts_clue_id} »`);
       for (const n of spokenNumbers(m.claim)) if (!mentions(s.text, n)) error(s.id, `le nombre « ${n} » du calcul n'est pas dans la déclaration`);
-      const answers = writings(actual, m.unit);
+      const answers = writings(actual, m.unit), d = m.answer_decimals;
+      // Le joueur tape la valeur : elle doit tomber juste, ou un arrondi doit être demandé
+      if (d == null && Math.abs(actual * 100 - Math.round(actual * 100)) > 1e-6) error(s.id, "la valeur exacte ne tombe pas juste : indiquer « answer_decimals »");
+      if (s.is_contradictory && isRight(claim, actual, d)) error(s.id, "la valeur annoncée par le suspect serait acceptée comme bonne réponse");
+      if (tools) {
+        const typed = m.unit === "heure" ? answers[0]! : `${french(d == null ? Number(actual.toFixed(2)) : Number(actual.toFixed(d)))} ${m.unit}`.trim(), read = parseAnswer(typed, m.unit, tools);
+        if (!read.ok || !isRight(read.value, actual, d)) error(s.id, `la bonne réponse « ${typed} » serait refusée`);
+      }
       if (!answers.some((a) => mentions(s.explanation, a))) error(s.id, `l'explication ne donne pas le résultat (${answers.join(" ou ")})`);
       if (s.is_contradictory) s.graduated_hints.forEach((h, i) => { if (answers.some((a) => mentions(h, a))) error(s.id, `l'indice ${i + 1} donne la réponse`); });
     } catch (e) { error(s.id, (e as Error).message); }
@@ -161,13 +175,15 @@ export function validateContent(raw: RawContent): Report {
   const problems: Problem[] = [];
   const say = (level: Problem["level"], file: string): Say => (where, message) => { problems.push({ level, file, where, message }); };
   const cases: Case[] = [];
+  const rules = parse(Rules, raw.rules, say("error", "rules.json")), settings = parse(Settings, raw.settings, say("error", "settings.json"));
+  const tools = parse(Tools, raw.tools, say("error", "tools.json")), audio = parse(Audio, raw.audio, say("error", "audio.json"));
   for (const { file, data } of raw.cases) {
     const error = say("error", file), warn = say("warning", file), c = parse(Case, data, error);
     if (!c) continue;
     cases.push(c);
     if (`${c.id}.json` !== file.split("/").at(-1)) error("id", `« ${c.id} » ne correspond pas au nom du fichier`);
     if (!c.id.endsWith(c.level_label)) error("id", "le niveau du nom de fichier n'est pas celui de l'enquête");
-    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, error, warn); checkSolution(c, error); checkPlayable(c, error);
+    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error);
   }
   if (cases.length === raw.cases.length) for (const l of Level.options) if (!cases.some((c) => c.level_label === l)) say("error", "cases/")("(dossier)", `aucune enquête de ${l}`);
 
@@ -177,5 +193,6 @@ export function validateContent(raw: RawContent): Report {
     const k = a.condition, level = k.type === "cases_closed" ? k.level : undefined, max = cases.filter((c) => !level || c.level_label === level).length;
     if (k.type !== "counter" && k.count > max) error(a.id, `demande ${k.count} enquête(s), il n'y en a que ${max}`);
   });
-  return { ok: !problems.some((p) => p.level === "error"), problems, cases, achievements };
+  const ok = !problems.some((p) => p.level === "error");
+  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio ? { cases, achievements, rules, settings, tools, audio } : null };
 }
