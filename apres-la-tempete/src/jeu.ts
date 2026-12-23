@@ -22,7 +22,7 @@ const CLE = "apres-la-tempete", reglages: Reglages = { son: true, sens: 1 };
 try { Object.assign(reglages, JSON.parse(localStorage.getItem(CLE) ?? "{}")); } catch { /* stockage refusé : réglages par défaut */ }
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(reglages)); } catch { /* idem */ } };
 
-const mobile = matchMedia("(pointer: coarse)").matches;
+const mobile = matchMedia("(pointer: coarse)").matches, tactile = () => document.body.classList.contains("tactile");
 
 type Mode = "accueil" | "marche" | "laser" | "treuil" | "scene" | "fin";
 type Niveau = "sol" | "escalier" | "galerie";
@@ -46,18 +46,18 @@ function taire(): void { file.length = 0; clearTimeout(finRadio); finRadio = 0; 
 function suite(): void { const t = file.shift(); $("#radio").hidden = !t; finRadio = 0; if (!t) return; son.radio(); $("#radio p").textContent = t; finRadio = window.setTimeout(suite, 2200 + t.length * 58); }
 /** L'ardoise tient dans un coin : on continue à marcher et à voir la mer. */
 function carnet(oui: boolean): void {
-  if (oui && mode !== "marche" && mode !== "treuil") return; ouvert = oui; $("#carnet").hidden = !oui; document.body.classList.toggle("en-carnet", oui);
-  if (oui) { document.exitPointerLock?.(); dessiner(); } else toile.focus();
+  if (oui && mode !== "marche" && mode !== "treuil" && !enBas) return; ouvert = oui; $("#carnet").hidden = !oui; document.body.classList.toggle("en-carnet", oui);
+  if (oui) { if (!tactile()) $("#calculatrice").hidden = false; dessiner(); } else toile.focus();
 }
 function dessiner(): void {
   $("#croquis").innerHTML = croquis(mesure ?? (laser.AB ? { AB: laser.AB } : {}), indice >= 2);
-  $("#aide-texte").hidden = !indice; if (indice) $("#aide-texte").textContent = aides[indice - 1]!; $("#b-aide").hidden = !mesure || indice >= aides.length; $("#b-aide").textContent = indice ? "Autre indice" : "Indice"; $("#b-exemple").hidden = essais < 2;
+  $("#aide-texte").hidden = !indice; if (indice) $("#aide-texte").textContent = aides[indice - 1]!; $("#b-aide").hidden = !mesure || indice >= aides.length; $("#b-aide span").textContent = indice ? "Autre indice" : "Indice"; $("#b-exemple").hidden = essais < 2;
 }
 
 /* ── Calculatrice ── */
-const calcul = $<HTMLInputElement>("#calcul"), sortie = $("#resultat"); let dernier = 0;
+const calcul = $<HTMLInputElement>("#calcul"), sortie = $("#resultat"); let dernier = 0, fait = false;
 for (const t of ["7", "8", "9", "÷", "(", "⌫", "4", "5", "6", "×", ")", "C", "1", "2", "3", "−", "Rép", "0", ",", "+", "="]) if (t) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.dataset.t = t; if (t === "⌫") b.ariaLabel = "Effacer le dernier caractère"; if (t === "C") b.ariaLabel = "Tout effacer"; b.className = t === "=" ? "egal" : /[\d,]/.test(t) ? "" : "op"; if (["0", "Rép", "="].includes(t)) b.style.gridColumn = "span 2"; $("#touches").append(b); }
-function evaluer(): void { try { dernier = calculer(calcul.value.replace(/Rép/g, `(${dernier})`)); sortie.textContent = afficher(dernier); } catch { sortie.textContent = calcul.value.trim() ? "Calcul à revoir" : ""; } }
+function evaluer(): void { fait = true; try { dernier = calculer(calcul.value.replace(/Rép/g, `(${dernier})`)); sortie.textContent = afficher(dernier); } catch { sortie.textContent = calcul.value.trim() ? "Calcul à revoir" : ""; } }
 $("#touches").addEventListener("click", (e) => {
   const t = (e.target as HTMLElement).dataset.t; if (!t) return; son.clic(); const a = calcul.selectionStart ?? calcul.value.length, b = calcul.selectionEnd ?? a;
   if (t === "=") return evaluer(); if (t === "C") { calcul.value = ""; sortie.textContent = ""; return; }
@@ -67,29 +67,46 @@ $("#touches").addEventListener("click", (e) => {
 calcul.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "=") { e.preventDefault(); evaluer(); } });
 calcul.addEventListener("input", () => { const p = calcul.selectionStart; calcul.value = calcul.value.replace(/\*/g, "×").replace(/\//g, "÷").replace(/\./g, ",").replace(/-/g, "−"); calcul.setSelectionRange(p, p); });
 
+/** L'ardoise est ouverte : le calcul se tape directement, sans cliquer. Après un résultat, une opération repart de lui. */
+function taper(e: KeyboardEvent): boolean {
+  if (!ouvert || e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.key, vider = () => { calcul.value = ""; sortie.textContent = ""; };
+  if (k === "Enter" || k === "=") { evaluer(); return true; } if (k === "Delete") { vider(); return true; }
+  if (k === "Backspace") { fait = false; calcul.value = calcul.value.replace(/(Rép|.)$/, ""); return true; }
+  const t = ({ "*": "×", x: "×", X: "×", "/": "÷", ":": "÷", "-": "−", ".": "," } as Record<string, string>)[k] ?? k; if (!/^[\d+×÷−(),]$/.test(t)) return false;
+  if (fait) { vider(); if (/[+×÷−]/.test(t)) calcul.value = "Rép"; fait = false; } calcul.value += t; calcul.scrollLeft = 1e4; return true;
+}
+
 /* ── Le jeu ── */
 const enTour = (a: number, r: number) => ({ x: Math.sin(a) * r, z: AXE_Z + Math.cos(a) * r }), pres = (p: { x: number; z: number }, d: number) => Math.hypot(joueur.x - p.x, joueur.z - p.z) < d;
+/** Remet le lieu à neuf, avec un phare d'une autre hauteur. */
+function preparer(): void {
+  taire(); const h = tirage.poulie; do tirage = tirer(); while (Math.abs(tirage.poulie - h) < 1); mesure = null; tendu = nuit = enBas = false; sceneFaire = null; Object.assign(laser, { AB: 0, touche: 0 }); Object.assign(cable, { L: 0, sens: 0, tenu: 0, bouton: 0 });
+  monde.lumiere = monde.courant = monde.nappe.force = 0; monde.bateau.groupe.visible = false; monde.rebatir(tirage.poulie); monde.heure("soir"); changer("sol"); carnet(false); const m = monde.materiel; m.detendre(); m.pointer(null, false); m.laser.visible = m.mireObj.visible = false; m.effacer();
+  calcul.value = ""; sortie.textContent = ""; $("#exemple").hidden = true; document.body.classList.remove("en-bas");
+}
 function nouvellePartie(): void {
-  taire(); dites.clear(); tirage = tirer(); mesure = null; essais = indice = 0; tendu = nuit = enBas = false; Object.assign(laser, { AB: 0, touche: 0 }); Object.assign(cable, { L: 0, sens: 0, tenu: 0, bouton: 0 });
-  monde.lumiere = monde.courant = monde.nappe.force = 0; monde.bateau.groupe.visible = false; monde.rebatir(tirage.poulie); monde.heure("soir"); changer("sol"); carnet(false);
-  Object.assign(joueur, { x: 0, z: 101, cap: 0, tangage: .03, vx: 0, vz: 0 }); const m = monde.materiel; m.detendre(); m.pointer(null, false); m.laser.visible = m.mireObj.visible = false; m.effacer(); m.valise.forEach((c) => (c.visible = true));
-  calcul.value = ""; sortie.textContent = ""; $("#exemple").hidden = $("#bilan").hidden = true; $("#b-carnet").hidden = false; $("#hud").hidden = false; objectif("kit"); passerEn("marche"); dire(radio.debut, radio.mission);
+  essais = indice = 0; dites.clear(); preparer(); monde.materiel.valise.forEach((c) => (c.visible = true)); Object.assign(joueur, { x: 0, z: 101, cap: 0, tangage: .03, vx: 0, vz: 0 });
+  $("#bilan").hidden = true; $("#b-carnet").hidden = false; $("#hud").hidden = false; objectif("kit"); passerEn("marche"); capturer(); dire(radio.debut, radio.mission);
+}
+/** Un câble ne sert qu'une fois : essayer des longueurs au hasard n'avance à rien, car le phare suivant a une autre hauteur. */
+function phareSuivant(): void {
+  indice = Math.min(aides.length, indice + 1); preparer(); monde.materiel.valise.forEach((c) => (c.visible = false)); monde.materiel.craie(1, "B", .8, .25); tendu = true; Object.assign(joueur, { x: .5, z: 16, cap: 0, tangage: .3, vx: 0, vz: 0 }); objectif("laser"); passerEn("marche"); dire(radio.suivant);
 }
 function passerEn(m: Mode): void { mode = m; arreter(); const c = document.body.classList; c.toggle("en-scene", m === "scene" || m === "fin"); c.toggle("au-treuil", m === "treuil"); $("#commandes").hidden = m !== "treuil"; }
 function changer(n: Niveau): void { niveau = n; monde.tour.groupe.visible = n === "escalier"; son.lieu(n); joueur.vx = joueur.vz = 0; }
 /** Passage d'une porte : un bref noir, puis l'autre côté. */
 function franchir(f: () => void): void { if (fondu) return; fondu = true; arreter(); son.porte(); $("#noir").classList.add("bref", "plein"); setTimeout(() => { f(); setTimeout(() => { $("#noir").classList.remove("plein"); fondu = false; }, 120); }, 420); }
 
-interface Action { texte: string; faire: () => void }
+interface Action { texte: string; faire: () => void; touche?: string }
 /** Ce que l'on peut faire ici : une action principale, parfois une seconde, ou une consigne. */
 function possibles(): { a?: Action; b?: Action; consigne?: string } {
-  if (fondu) return {}; if (mode === "scene") return enBas ? { a: { texte: "Remonter au treuil", faire: remonter } } : {};
+  if (fondu) return {}; if (mode === "scene") return enBas ? { a: { texte: "Aller au phare suivant", faire: () => franchir(phareSuivant) } } : {};
   if (mode === "laser") return { consigne: laser.touche ? undefined : document.body.classList.contains("tactile") ? "Glisse ton doigt vers le haut" : "Monte la souris, ou flèche du haut" };
-  if (mode === "treuil") return { b: { texte: "S'éloigner du treuil", faire: lacher } };
+  if (mode === "treuil") return { b: { texte: "S'éloigner du treuil", faire: lacher, touche: "S" } };
   if (mode !== "marche") return {};
   if (niveau === "escalier") { if (joueur.phi < -.55) return { a: { texte: "Sortir du phare", faire: () => franchir(sortirEnBas) } }; return joueur.phi > montee(tirage.poulie) + .45 ? { a: { texte: "Ouvrir la trappe", faire: () => franchir(sortirEnHaut) } } : {}; }
   if (niveau === "galerie") { if (!nuit && pres({ x: TREUIL.x + .1, z: AXE_Z + 2.5 }, 1)) return { a: { texte: "Prendre la manivelle", faire: prendreTreuil } }; return pres(enTour(trappe(tirage.poulie), 2.8), .9) ? { a: { texte: "Redescendre", faire: () => franchir(() => { changer("escalier"); joueur.phi = montee(tirage.poulie) + .3; joueur.cap = ESCALIER.depart + joueur.phi + Math.PI / 2 - .55; joueur.tangage = -.3; }) } } : {}; }
-  if ((etape === "monter" || etape === "treuil" || nuit) && pres(enTour(PORTE, 5.3), 1.5)) return { a: { texte: "Entrer dans le phare", faire: () => franchir(entrer) } };
+  if ((etape === "monter" || etape === "treuil" || nuit) && pres(enTour(PORTE, 5.3), 1.5)) return essais && !nuit ? { a: { texte: "Remonter au treuil", faire: () => franchir(auTreuil) } } : { a: { texte: "Entrer dans le phare", faire: () => franchir(entrer) } };
   if (nuit) return {}; const m = monde.materiel;
   if (etape === "kit") return pres({ x: 1.55, z: 86.6 }, 2.6) ? { a: { texte: "Prendre le matériel", faire: prendre } } : {};
   if (etape === "crochet") return pres({ x: 0, z: 0 }, 2.4) ? { a: { texte: "Accrocher le mètre", faire: accrocher } } : {};
@@ -126,8 +143,11 @@ function entrer(): void { changer("escalier"); joueur.phi = -.35; joueur.cap = E
 function sortirEnBas(): void { changer("sol"); Object.assign(joueur, enTour(PORTE, 5.7), { cap: PORTE + Math.PI, tangage: 0 }); }
 function sortirEnHaut(): void { changer("galerie"); const a = trappe(tirage.poulie); Object.assign(joueur, enTour(a, 2.9), { cap: a + Math.PI, tangage: -.08 }); if (etape === "monter") objectif("treuil"); if (!nuit) direUneFois(radio.galerie); }
 
+/** Après un premier phare, l'escalier est connu : on arrive directement en haut. */
+function auTreuil(): void { changer("galerie"); lacher(); monde.nappe.force = 1; objectif("treuil"); }
+
 /* ── Le treuil ── */
-function prendreTreuil(): void { document.exitPointerLock?.(); passerEn("treuil"); son.prise(); monde.phare.treuil.frein(0); direUneFois(radio.treuil); }
+function prendreTreuil(): void { passerEn("treuil"); son.prise(); monde.phare.treuil.frein(0); direUneFois(radio.treuil); }
 function lacher(): void { passerEn("marche"); Object.assign(joueur, { x: TREUIL.x + .1, z: AXE_Z + 2.35, cap: Math.PI, tangage: -.3 }); }
 function tourner(dt: number): void {
   const t = (k: string) => touches.has(k), s = cable.bouton || (t("KeyE") || t("ArrowDown") ? 1 : t("KeyR") || t("ArrowUp") ? -1 : 0), avantL = cable.L;
@@ -142,11 +162,10 @@ function freiner(): void {
   const manque = Math.max(0, tirage.poulie - L), recul = 3.3 + Math.min(24, manque * .95), p0 = cam.position.clone(), p1 = v(1.5, P.y - .6, 2.6), p2 = v(1.7, PONT + 1.05, recul), q0 = cam.quaternion.clone(), vise = v(0, 0, 0), bas = v(0, PONT + .35 + manque * .46, 0);
   sceneFaire = (dt) => {
     t += dt; const a = doux(t / 1.3), k = doux((t - .9) / (duree - .9)); cam.position.lerpVectors(p0, p1, a); if (k) cam.position.lerp(p2, k); vise.set(0, cam.position.y - 1.5, 0).lerp(bas, doux((k - .5) * 2)); cam.lookAt(vise); if (a < 1) cam.quaternion.slerpQuaternions(q0, cam.quaternion.clone(), a); fov(innerWidth < innerHeight ? 70 : 54); monde.nappe.force = 1 - .75 * doux((k - .6) / .3);
-    if (t > duree && !fini) { fini = true; passer = null; $("#b-passer").hidden = true; if (V === "bon") { son.prise(); dire(radio.bon); setTimeout(rallumer, calme ? 1200 : 3000); } else { son.erreur(); enBas = true; dire(V === "court" ? radio.court : radio.long, retour(mesure ? diagnostic(L, mesure) : "inconnue", V)); } }
+    if (t > duree && !fini) { fini = true; passer = null; $("#b-passer").hidden = true; if (V === "bon") { son.prise(); dire(radio.bon); setTimeout(rallumer, calme ? 1200 : 3000); } else { son.erreur(); enBas = true; document.body.classList.add("en-bas"); dire(V === "court" ? radio.court : radio.long, retour(mesure ? diagnostic(L, mesure) : "inconnue", V)); } }
   };
   passer = () => { t = duree; }; $("#b-passer").hidden = false;
 }
-function remonter(): void { enBas = false; taire(); sceneFaire = null; monde.phare.treuil.frein(0); passerEn("treuil"); carnet(true); }
 
 function boutons(...liste: [string, () => void, boolean?][]): void { const l = $("#bilan .feuille > .ligne"); l.textContent = ""; for (const [t, f, fort] of liste) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (fort) b.className = "fort"; b.onclick = f; l.append(b); } (l.firstElementChild as HTMLElement | null)?.focus({ preventScroll: true }); }
 /** Le sujet reste visible à côté du panneau : à gauche sur ordinateur, au-dessus sur téléphone. */
@@ -163,9 +182,9 @@ function rallumer(): void {
   }, 900);
 }
 function victoire(): void {
-  passer = null; $("#b-passer").hidden = true; passerEn("fin"); const boite = $("#bilan"); boite.className = "panneau cote"; boite.hidden = false; $("#bilan h2").textContent = "Le chalutier rentre au port";
-  $("#bilan .corps").innerHTML = `<p>${essais === 1 ? "Bonne longueur de câble du premier coup." : `Bonne longueur de câble au bout de ${essais} essais.`} Le phare éclaire de nouveau l'entrée.</p>${mesure ? `<details><summary>Voir le calcul rédigé</summary><div class="redac">${redaction(mesure)}</div></details>` : ""}`;
-  boutons(["Rejouer avec d'autres mesures", () => { sceneFaire = null; monde.decaler(); nouvellePartie(); }, true], ["Rester en haut du phare", () => { monde.decaler(); boite.hidden = true; sceneFaire = null; monde.lumiere = 1; changer("galerie"); passerEn("marche"); Object.assign(joueur, enTour(.7, 2.9), { cap: .7 + Math.PI, tangage: -.12 }); objectif("fini"); $("#b-carnet").hidden = true; }]);
+  passer = null; $("#b-passer").hidden = true; passerEn("fin"); document.exitPointerLock?.(); const boite = $("#bilan"); boite.className = "panneau cote"; boite.hidden = false; $("#bilan h2").textContent = "Le chalutier rentre au port";
+  $("#bilan .corps").innerHTML = `<p>${essais === 1 ? "Bonne longueur de câble du premier coup." : `Bonne longueur de câble, au ${essais}e phare.`} Le phare éclaire de nouveau l'entrée.</p>${mesure ? `<details><summary>Voir le calcul rédigé</summary><div class="redac">${redaction(mesure)}</div></details>` : ""}`;
+  boutons(["Rejouer avec d'autres mesures", () => { sceneFaire = null; monde.decaler(); nouvellePartie(); }, true], ["Rester en haut du phare", () => { monde.decaler(); boite.hidden = true; sceneFaire = null; monde.lumiere = 1; changer("galerie"); passerEn("marche"); capturer(); Object.assign(joueur, enTour(.7, 2.9), { cap: .7 + Math.PI, tangage: -.12 }); objectif("fini"); $("#b-carnet").hidden = true; }]);
 }
 
 /* ── Commandes : clavier, souris, doigts ── */
@@ -175,33 +194,52 @@ function regarder(dx: number, dy: number): void {
   const s = reglages.sens * .0023;
   if (mode === "laser") { if (!laser.touche) laser.pente = borne(laser.pente - dy * s * .55, .02, 1.25); } else if (mode === "marche" && !fondu) { joueur.cap -= dx * s; joueur.tangage = borne(joueur.tangage - dy * s, -1.35, 1.45); }
 }
+/* La souris dirige le regard dès le début : le navigateur la confie au jeu au clic sur « Commencer ». S'il refuse, on suit le curseur. */
+let libre = false, perdue = 0, curseur = .5; const enJeu = () => ["marche", "laser", "treuil", "scene"].includes(mode);
+function capturer(encore = 2): void {
+  if (tactile() || document.pointerLockElement === toile) return;
+  const rate = () => { libre = true; if (encore) setTimeout(() => { if (!pause && enJeu()) capturer(encore - 1); }, 1400); };
+  try { const p = toile.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(rate); } catch { rate(); }
+}
+document.addEventListener("pointerlockerror", () => (libre = true));
+document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement === toile) { libre = false; if (pause || mode === "fin") document.exitPointerLock(); return; } perdue = performance.now(); if (!pause && enJeu()) pauser(true); });
+const RACCOURCIS: Record<string, () => void> = {
+  p: () => pauser(true), c: () => { if (!nuit) carnet(!ouvert); }, e: () => possibles().a?.faire(), r: () => { if (mode !== "treuil") possibles().b?.faire(); }, f: freiner, s: () => { if (mode === "treuil") lacher(); }, " ": () => { if (passer) $("#b-passer").click(); },
+  i: () => { if (ouvert) $("#b-aide").click(); }, v: () => { if (ouvert && !$("#b-exemple").hidden) $("#b-exemple").click(); }, l: () => { if (ouvert) $("#carnet a").click(); },
+};
 addEventListener("keydown", (e) => {
-  if (mode === "accueil") return; if (e.code === "Escape") { if (ouvert && !pause) carnet(false); else if (mode === "treuil" && !pause) lacher(); else if (mode === "marche" || mode === "laser" || pause) pauser(!pause); return; }
-  if ((e.target as HTMLElement).closest?.("input")) return; if (e.key.toLowerCase() === "c" && !pause && !nuit) { carnet(!ouvert); return; } if (pause) return; if (e.code === "Enter" && mode === "treuil" && !(e.target as HTMLElement).closest?.("button")) { freiner(); return; }
-  if (!e.repeat) { const p = possibles(); if (e.key.toLowerCase() === "e") p.a?.faire(); if (e.key.toLowerCase() === "r" && mode !== "treuil") p.b?.faire(); } touches.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+  const k = e.key.toLowerCase(), cible = e.target as HTMLElement; if (mode === "accueil" || mode === "fin") return;
+  // Échap rend d'abord la souris : la pause est alors déjà ouverte
+  if (e.code === "Escape" || (pause && k === "p")) { if (performance.now() - perdue > 400) pauser(!pause); return; }
+  if (pause || cible.closest?.("input") || ((e.code === "Space" || e.code === "Enter") && cible.closest?.("button, a, summary"))) return;
+  if (taper(e)) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!e.repeat || (k !== "e" && k !== "r")) touches.add(e.code); if (!e.repeat) RACCOURCIS[k]?.(); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
 addEventListener("keyup", (e) => touches.delete(e.code)); addEventListener("blur", arreter);
 toile.addEventListener("pointerdown", (e) => {
-  if (e.pointerType === "mouse") { if ((mode === "marche" && !ouvert) || mode === "laser") { try { const p = toile.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => {}); } catch { /* le glisser suffit */ } doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; } return; }
+  if (e.pointerType === "mouse") { if (enJeu() && !pause) capturer(0); return; }
   document.body.classList.add("tactile"); toile.setPointerCapture(e.pointerId);
   if (mode === "marche" && e.clientX < innerWidth * .42 && doigtM < 0) { doigtM = e.pointerId; orig.x = e.clientX; orig.y = e.clientY; const m = $("#manette"); m.classList.add("la"); m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; ($("#manette i")).style.transform = ""; } else if (doigtR < 0) { doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; }
 });
 addEventListener("pointermove", (e) => {
   if (document.pointerLockElement === toile) { regarder(borne(e.movementX, -160, 160), borne(e.movementY, -160, 160)); return; }
+  if (libre && e.pointerType === "mouse") { curseur = e.clientX / innerWidth; if (!pause) regarder(borne(e.movementX, -160, 160), borne(e.movementY, -160, 160)); return; }
   if (e.pointerId === doigtM) { const x = e.clientX - orig.x, y = e.clientY - orig.y, l = Math.hypot(x, y) || 1, k = Math.min(1, l / 50); manche.x = x / l * k; manche.y = y / l * k; $("#manette i").style.transform = `translate(${x / l * k * 42}px,${y / l * k * 42}px)`; }
   else if (e.pointerId === doigtR) { regarder((e.clientX - der.x) * 1.7, (e.clientY - der.y) * 1.7); der.x = e.clientX; der.y = e.clientY; }
 });
 for (const t of ["pointerup", "pointercancel"] as const) addEventListener(t, (e) => { if (e.pointerId === doigtM) { doigtM = -1; manche.x = manche.y = 0; $("#manette").classList.remove("la"); } if (e.pointerId === doigtR) doigtR = -1; });
 $("#b-action").onclick = () => possibles().a?.faire(); $("#b-action2").onclick = () => possibles().b?.faire(); $("#b-carnet").onclick = () => carnet(!ouvert); $("#b-passer").onclick = () => { const p = passer; passer = null; $("#b-passer").hidden = true; p?.(); };
 $("#b-aide").onclick = () => { indice = Math.min(aides.length, indice + 1); dessiner(); }; $("#b-exemple").onclick = () => { $("#exemple").innerHTML = exemple(); $("#exemple").hidden = !$("#exemple").hidden; };
-$("#b-calcul").onclick = () => { const s = $("#calculatrice"), b = $("#b-calcul"); s.hidden = !s.hidden; b.ariaExpanded = String(!s.hidden); document.body.classList.toggle("en-calcul", !s.hidden); if (!s.hidden) { if (!mobile) calcul.focus({ preventScroll: true }); s.scrollIntoView({ block: "nearest" }); } };
+$("#b-calcul").onclick = () => { const s = $("#calculatrice"), b = $("#b-calcul"); s.hidden = !s.hidden; b.ariaExpanded = String(!s.hidden); document.body.classList.toggle("en-calcul", !s.hidden); if (!s.hidden) { s.scrollIntoView({ block: "nearest" }); } };
 for (const [id, s] of [["#b-descendre", 1], ["#b-monter", -1]] as const) { const b = $(id); b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); cable.bouton = s; }); for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => (cable.bouton = 0)); b.addEventListener("contextmenu", (e) => e.preventDefault()); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); cable.bouton = s; } }); b.addEventListener("keyup", () => (cable.bouton = 0)); }
-$("#b-frein").onclick = freiner;
-function pauser(oui: boolean): void { pause = oui; $("#pause").hidden = !oui; son.pause(oui); arreter(); if (oui) { document.exitPointerLock?.(); $("#b-reprendre").focus(); } }
+$("#b-frein").onclick = freiner; document.addEventListener("mouseleave", () => (curseur = .5));
+// Après un clic, le clavier revient au jeu
+for (const z of ["#hud", "#carnet"]) $(z).addEventListener("click", (e) => { if (e.detail && !(e.target as HTMLElement).closest("input")) (document.activeElement as HTMLElement | null)?.blur(); });
+function pauser(oui: boolean): void { pause = oui; $("#pause").hidden = !oui; son.pause(oui); arreter(); if (oui) { document.exitPointerLock?.(); $("#b-reprendre").focus(); } else { toile.focus(); capturer(); } }
 $("#b-pause").onclick = () => pauser(true); $("#b-reprendre").onclick = () => pauser(false); $("#b-nouveau").onclick = () => { pauser(false); nouvellePartie(); };
 const ecrireSon = () => { $("#b-son").textContent = `Son : ${reglages.son ? "activé" : "coupé"}`; }; ecrireSon(); $("#b-son").onclick = () => { reglages.son = !reglages.son; son.regler(reglages.son); ecrireSon(); garder(); };
 const sens = $<HTMLInputElement>("#sens"); sens.value = String(reglages.sens); sens.oninput = () => { reglages.sens = Number(sens.value); garder(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden && ["marche", "laser", "treuil"].includes(mode) && !pause) pauser(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && enJeu() && !pause) pauser(true); });
 
 /* ── Boucle ── */
 const RAYON = 1.45; let foulee = 0, affiche = "";
@@ -222,7 +260,7 @@ function marcher(dt: number): void {
 function image(dt: number): void {
   const cam = monde.camera, m = monde.materiel, P = monde.phare.poulie, hG = PONT + galerie(tirage.poulie), droit = innerWidth < innerHeight;
   if (mode === "marche") {
-    if (!pause) marcher(dt); if (tendu) m.tendre(joueur.x, joueur.z); if (etape === "mire" && niveau === "sol") porterMire(devant()); if (niveau === "sol" && !nuit) monde.nappe.force = 0; const b = calme ? 0 : Math.min(1, Math.hypot(joueur.vx, joueur.vz) / 3);
+    if (!pause) marcher(dt); if (libre && (curseur < .04 || curseur > .96)) regarder((curseur < .5 ? -1 : 1) * dt * 620, 0); if (tendu) m.tendre(joueur.x, joueur.z); if (etape === "mire" && niveau === "sol") porterMire(devant()); if (niveau === "sol" && !nuit) monde.nappe.force = 0; const b = calme ? 0 : Math.min(1, Math.hypot(joueur.vx, joueur.vz) / 3);
     const y = niveau === "sol" ? PONT : niveau === "galerie" ? hG : PONT + hauteurMarche(joueur.phi + .1, montee(tirage.poulie)) + .06; cam.position.set(joueur.x + Math.cos(joueur.phase * .5) * .016 * b, y + YEUX + Math.sin(joueur.phase) * .022 * b, joueur.z); cam.rotation.set(joueur.tangage, joueur.cap, 0, "YXZ"); fov(niveau === "escalier" ? (droit ? 84 : 72) : droit ? 76 : 62);
   } else if (mode === "laser") {
     if (touches.has("ArrowUp") || touches.has("KeyW")) regarder(0, -dt * 260); if (touches.has("ArrowDown") || touches.has("KeyS")) regarder(0, dt * 260); const e = Math.atan2(tirage.poulie, laser.AB);
@@ -234,15 +272,15 @@ function image(dt: number): void {
   }
   sceneFaire?.(dt); if (!nuit) { monde.cable.dessiner(P, Math.max(.05, cable.L), monde.temps, 1); monde.phare.treuil.regler(cable.L); }
   const p = pause ? {} : possibles(), regle = mode === "marche" && niveau === "sol" ? tendu ? ["Distance du phare", `${fr(Math.hypot(joueur.x, joueur.z), 2)} m`] : etape === "mire" ? ["Distance du laser", `${fr(devant(), 1)} m`] : null : null, cle = `${p.a?.texte}|${p.b?.texte}|${p.consigne}|${regle}`;
-  if (cle !== affiche) { affiche = cle; for (const [s, a] of [["#b-action", p.a], ["#b-action2", p.b]] as const) { $(s).hidden = !a; $(s + " span").textContent = a?.texte ?? ""; } $("#consigne").hidden = !p.consigne; $("#consigne").textContent = p.consigne ?? ""; $("#ruban").hidden = !regle; if (regle) { $("#ruban small").textContent = regle[0]!; $("#ruban-valeur").textContent = regle[1]!; } }
+  if (cle !== affiche) { affiche = cle; for (const [s, a] of [["#b-action", p.a], ["#b-action2", p.b]] as const) { $(s).hidden = !a; $(s + " span").textContent = a?.texte ?? ""; $(s + " kbd").textContent = a?.touche ?? (s === "#b-action" ? "E" : "R"); } $("#consigne").hidden = !p.consigne; $("#consigne").textContent = p.consigne ?? ""; $("#ruban").hidden = !regle; if (regle) { $("#ruban small").textContent = regle[0]!; $("#ruban-valeur").textContent = regle[1]!; } }
   son.ambiance(dt, nuit); monde.adapter(dt); monde.rendre(dt);
 }
 let avant = 0; function boucle(t: number): void { requestAnimationFrame(boucle); const dt = Math.min(.1, (t - avant) / 1000 || .016); avant = t; if (!pause) image(dt); }
 
 /* ── Accueil ── */
-const choix = reglages.q ?? (!mobile && navigator.hardwareConcurrency >= 8 ? "haute" : "moyenne"); $<HTMLInputElement>(`#accueil input[value="${choix}"]`).checked = true; if (mobile) document.body.classList.add("tactile");
+const choix = reglages.q ?? (!mobile && navigator.hardwareConcurrency >= 8 ? "haute" : "moyenne"); $<HTMLInputElement>(`#accueil input[value="${choix}"]`).checked = true; if (mobile) document.body.classList.add("tactile"); else calcul.placeholder = "Tape ton calcul";
 $("#b-jouer").onclick = () => {
-  const q = $<HTMLInputElement>("#accueil input:checked").value as Qualite, b = $<HTMLButtonElement>("#b-jouer"); reglages.q = q; garder(); son.demarrer(); b.disabled = true; b.textContent = "On prépare l'île…"; $("#charge").hidden = false;
+  const q = $<HTMLInputElement>("#accueil input:checked").value as Qualite, b = $<HTMLButtonElement>("#b-jouer"); reglages.q = q; garder(); son.demarrer(); capturer(0); b.disabled = true; b.textContent = "On prépare l'île…"; $("#charge").hidden = false;
   setTimeout(() => {
     try { monde = new Monde(toile, q, __IMAGES__, tirage.poulie); } catch (e) { b.textContent = "Commencer"; b.disabled = false; $("#charge").hidden = true; const p = $(".niveau"); p.textContent = "Ton appareil n'arrive pas à afficher la 3D. Essaie avec un autre navigateur, ou sur un ordinateur."; console.error(e); return; }
     const pret = () => { monde.matieres.gestion.onLoad = () => {}; nouvellePartie(); image(.016); requestAnimationFrame(boucle); $("#accueil").classList.add("part"); setTimeout(() => ($("#accueil").hidden = true), 900); };

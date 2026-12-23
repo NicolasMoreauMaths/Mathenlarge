@@ -23,9 +23,10 @@ export const radio = {
   mire: "C'est écrit à la craie sur le quai, et sur ton ardoise. Maintenant, monte au treuil. Dépêche-toi, la brume arrive.",
   tour: "Plus de courant là-dedans : allume ta lampe. Et attention, les marches sont mouillées.",
   galerie: "Tu es en haut ! La brume cache la prise : d'ici, personne ne pourra te dire quand arrêter le câble.",
-  treuil: "Tourne la manivelle, le compteur donne la longueur descendue. Quand tu penses que c'est bon, serre le frein : on ira voir en bas.",
+  treuil: "Tourne la manivelle, le compteur donne la longueur descendue. Attention, le frein coupe le câble : tu n'as qu'un essai. Fais ton calcul avant.",
   court: "La fiche pend dans le vide. Elle n'arrive pas à la prise.",
   long: "Il y a trop de câble, il traîne par terre. La première vague va l'emporter.",
+  suivant: "Ce câble est perdu, mais il reste un autre phare près de la passe. Il n'a pas la même hauteur : reprends tes mesures, je t'ai mis un indice sur l'ardoise.",
   bon: "La fiche est dans la prise ! Je mets le courant…",
   bateau: "Ici le chalutier. Je vois la lumière ! Je rentre.",
 } as const;

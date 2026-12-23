@@ -16,6 +16,9 @@ test("un calcul juste donne toujours la bonne longueur, même arrondi au dixièm
 test("prendre MB au lieu de AB donne toujours un câble trop court, et le jeu le reconnaît", () => {
   for (let n = 0; n < 5000; n++) { const { t, m } = auHasard(), L = arrondi((m.AB - m.AM) * m.MN / m.AM, 1); assert.equal(verdict(L, t), "court"); assert.equal(diagnostic(L, m), "morceau"); }
 });
+test("répondre au hasard réussit rarement, même en connaissant les hauteurs possibles", () => {
+  for (const L of [23, 24.5, 26, 27.5, 29]) { let n = 0; for (let i = 0; i < 20000; i++) if (verdict(L, tirer()) === "bon") n++; assert.ok(n / 20000 < .12, `${L} : ${n / 20000}`); }
+});
 test("diagnostics", () => {
   const m = { AB: 40, AM: 4, MN: 2.6 };
   assert.equal(arrondi(thales(m), 2), 26);

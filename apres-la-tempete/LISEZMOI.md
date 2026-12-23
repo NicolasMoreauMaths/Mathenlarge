@@ -6,7 +6,10 @@ puis descend le câble au treuil et l'arrête à la longueur qu'il a trouvée. *
 
 Le calcul ne se tape pas dans une case : c'est la manivelle du treuil qui donne la réponse. La brume cache la
 prise, donc il faut avoir calculé pour savoir où s'arrêter. Trop court, la fiche pend dans le vide ; trop long, le
-câble traîne par terre ; juste, le phare se rallume et le chalutier rentre. On peut recommencer autant qu'on veut.
+câble traîne par terre ; juste, le phare se rallume et le chalutier rentre. 
+
+**Un seul essai par câble.** Après une erreur, le jeu l'explique, ajoute un indice et passe à un phare d'une autre
+hauteur : tâtonner n'apprend rien. L'élève refait ses mesures, mais remonte directement au treuil.
 
 **État : prototype d'une seule mission.** La page porte `noindex`, n'est reliée à aucune autre page du site et
 n'est pas dans le plan du site.
