@@ -2,7 +2,8 @@
 // Les durées sont dans reglages.json, les étincelles dans effets.json, les mots dans textes.json.
 import { D, M, R, t } from "./contexte.ts";
 import { confettis, flotter, suspendreAnnonces } from "./animations.ts";
-import { avancer, montrerMontagne, peupler, prechargerPaysage, sommet } from "./montagne.ts";
+import { avancer, conquerir, montrerMontagne, peupler, prechargerPaysage, sommet } from "./montagne.ts";
+import { imagePose, MENEUR, poseDe } from "./personnages.ts";
 import { $, rejouerAnim } from "./page.ts";
 import { comete, gerbe, hasard } from "./particules.ts";
 import type { Point } from "./particules.ts";
@@ -104,7 +105,7 @@ function attendre(el: HTMLElement, ms: number): Promise<void> {
 }
 /** L'entrée du rival */
 export async function entrerRival(id: string, equipe: string[]): Promise<void> {
-  const nous = equipe.slice(0, 3).map(D.portrait).join("") || `<svg viewBox="-16 -38 34 40">${D.grimpeur(M.contenu.decors.grimpeurs.teintes[0]!, 0, 0, 1, "victoire")}</svg>`;
+  const nous = equipe.slice(0, 3).map(D.portrait).join("") || imagePose(MENEUR, poseDe("joie", 0));
   suspendreAnnonces(true);
   const v = poser("versus", `<div class="bande eux"></div><div class="bande nous"></div><div class="adversaire">${D.portrait(id)}</div><div class="equipiers">${nous}</div>` +
     `<b class="nom-rival">${M.RIVAUX[id]!.nom}</b><b class="nom-nous">${t("duel.nous")}</b><b class="vs">${t("duel.contre")}</b><i class="eclair"></i>`);
@@ -128,13 +129,13 @@ export async function monter(o: { decor: string; de: number; a: number; equipe: 
   const m = poser("montee", `<h2>${t(o.sommet ? "montee.sommet" : "montee.etape")}</h2><p>${t("montee.continuer")}</p>`);
   son("montee");
   let plante = false;
-  const planter = (): void => { if (plante) return; plante = true; peupler(o.equipe, null); B.classList.remove("duel-en-cours"); };
-  const suite = [setTimeout(() => { avancer(o.a, () => son("pas")); }, duree(ms.depart))];
-  if (o.sommet) suite.push(setTimeout(() => { planter(); gerbe("sommet", ...sommet()); son("drapeau"); son("sommet"); confettis(o.fete); }, duree(ms.depart + ms.drapeau)));
+  const pas = (): void => son("pas"), planter = (): void => { if (plante) return; plante = true; conquerir(); B.classList.remove("duel-en-cours"); };
+  const suite = [setTimeout(() => { avancer(o.a, duree(ms.marche), pas); }, duree(ms.depart))];
+  // le rival cède la place : le meneur finit de grimper
+  if (o.sommet) suite.push(setTimeout(() => { planter(); avancer(o.a, duree(ms.conquete), pas); gerbe("sommet", ...sommet()); son("drapeau"); son("sommet"); confettis(o.fete); }, duree(ms.depart + ms.marche + ms.drapeau)));
   await attendre(m, longue);
   suite.forEach(clearTimeout);
-  avancer(o.a, () => { /* arrivés */ });
-  if (o.sommet) planter();
+  if (o.sommet && !plante) { planter(); avancer(o.a, duree(ms.conquete), pas); }
   m.remove();
   B.classList.remove("en-montee");
   suspendreAnnonces(false);

@@ -4,6 +4,7 @@ import { ecran } from "./accueil.ts";
 import { htmlRegles } from "./aide.ts";
 import { htmlSac } from "./bilan.ts";
 import { cartesAnnotees, htmlCarte, htmlCompagnon, htmlMeteo, htmlRival, medaillonRival } from "./briques.ts";
+import { carteParcours } from "./parcours.ts";
 import { $, fermer, ouvrir } from "./page.ts";
 import { htmlProgres, htmlSucces, nomClasse } from "./progression.ts";
 import { parValeur } from "./refuge.ts";
@@ -66,7 +67,7 @@ export function ouvrirParcours(): void {
   if (!run) return;
   const etape = run.phase === "refuge" ? run.etape + 1 : run.etape, info = M.infoEtape(etape), id = info.infini ? M.rivalDe(run, etape) : run.rivaux[info.massif]!, r = id ? M.RIVAUX[id]! : null, meteo = r && info.sommet ? null : run.manche ? run.manche.meteo : M.meteoDe(run, etape);
   ouvrir(`<div class="sur-titre">${info.infini ? info.nomMassif : t("etape.sur_titre", { massif: info.nomMassif, n: etape + 1 })}</div><h2>${t("parcours.titre")}</h2>` +
-    (info.infini ? "" : D.carteParcours(run.etape, run.rivaux)) + `<div class="lignes"><div><span>${t("parcours.pieces")}</span><b>${run.pieces} ${P}</b></div></div>` +
+    (info.infini ? "" : carteParcours(run.etape, run.rivaux)) + `<div class="lignes"><div><span>${t("parcours.pieces")}</span><b>${run.pieces} ${P}</b></div></div>` +
     (meteo ? `<div class="encart meteo-encart">${htmlMeteo(meteo)}</div>` : "") +
     (r ? `<button class="prochain-rival" type="button" data-rival="${r.id}">${medaillonRival(r.id)}<span><small>${t("parcours.au_sommet")}</small><b>${r.nom}</b><span>${typo(r.desc)}</span></span></button>` : ""));
 }
@@ -84,7 +85,7 @@ export function ouvrirMenu(): void {
   ouvrir(`<h2>${t("menu.titre")}</h2>` +
     (run ? `<div class="tuiles">${tuile("parcours", "sommet", t("parcours.titre"))}${tuile("carnet", "carnet", t("page.carnet"))}${tuile("paquet", "paquet", t("jeu.paquet"))}${enJeu ? tuile("loupe", "loupe", t(E.loupeActive ? "jeu.loupe_quitter" : "jeu.loupe")) : ""}</div>` : "") +
     option(t("menu.son"), "son", profil.son) + (profil.son ? volume("musique", t("menu.musique")) + volume("bruitages", t("menu.bruitages")) : "") +
-    option(t("menu.vitesse"), "vitesse", !!profil.vite) + option(t("menu.guide"), "guide", profil.guide) +
+    option(t("menu.vitesse"), "vitesse", !!profil.vite) + option(t("menu.guide"), "guide", profil.guide) + option(t("menu.definitions"), "definitions", !!profil.definitions) +
     (enJeu && cartesAnnotees() ? `<div class="encart legende">${t("jeu.reperes")}</div>` : "") +
     (run ? `<div class="encart sac">${htmlSac(run)}${run.classe ? " · " + nomClasse(run.classe) : ""}<br>${run.defi ? t("menu.defi") : `${t("menu.code", { code: run.code })}<br><small>${tt("menu.code_aide")}</small>`}</div>` : "") +
     `<div class="fenetre-pied colonne">${b("regles", t("menu.regles"))}${run ? b("titre", t("menu.titre_garder")) + b("abandonner", t("menu.abandonner"), "fantome") : ""}` +

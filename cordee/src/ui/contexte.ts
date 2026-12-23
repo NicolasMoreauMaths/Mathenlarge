@@ -8,9 +8,7 @@ import { creerDessins } from "./dessins.ts";
 
 export const M = creerMoteur(contenu);
 export const R = contenu.reglages;
-export const D = creerDessins(contenu.dessins, {
-  paquetParDefaut: R.parDefaut.paquet, duels: R.parcours.etapes.map((e) => !!e.duel), legendeCarte: M.T("jeu.carte_parcours"),
-});
+export const D = creerDessins(contenu.dessins, (chemin) => `${contenu.decors.dossier}/${chemin}.webp`);
 /** La petite pièce d'or */
 export const P = D.icone("piece");
 

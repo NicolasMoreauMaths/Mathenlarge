@@ -1,7 +1,7 @@
 // Les dessins : des morceaux de SVG, où {formule} est remplacé par sa valeur.
 // Couleurs utilisables : {peau}, {poil}, {teinte}…, {fonce(peau, 0.2)}, {clair(teinte, 0.3)}.
 import { z } from "zod";
-import { Couleur, EntierNaturel, EntierPositif, Formule, Id, TexteATrous } from "./commun.ts";
+import { Couleur, Formule, Id, TexteATrous } from "./commun.ts";
 
 const Svg = z.union([z.literal(""), TexteATrous]);
 export type Trace = string | (string | { si: string; alors: Trace; sinon?: Trace | undefined })[];
@@ -33,17 +33,6 @@ export const Dessins = z.strictObject({
   barbes: Dictionnaire(z.strictObject({ surLaBouche: z.literal(true).optional(), trace: Trace })),
   chapeaux: Dictionnaire(Piece.extend({ teinte: Couleur.describe("couleur habituelle") })),
   accessoires: Dictionnaire(Trace), objets: Dictionnaire(Svg),
-  icones: Dictionnaire(z.strictObject({ enCouleurs: z.literal(true).optional(), trace: Svg })),
-  paquets: z.strictObject({ dos: Svg, emblemes: Dictionnaire(z.strictObject({ teinte: Couleur, embleme: Svg })) }),
-  grimpeurs: z.strictObject({ teinte: Couleur, echarpes: z.strictObject({ surTeinteChaude: Couleur, sinon: Couleur }), poses: Dictionnaire(Svg) }),
-  scenes: z.strictObject({ drapeau: Svg, refuge: z.strictObject({ viewBox: z.string(), trace: Svg }) }),
-  carte: z.strictObject({
-    largeur: EntierPositif, hauteur: EntierPositif, ciel: EntierNaturel.describe("place en plus au-dessus"), sol: EntierPositif, fond: Svg, premierPlan: Svg,
-    depart: z.tuple([z.number(), z.number()]),
-    montagnes: z.array(z.strictObject({ x: z.number(), y: z.number(), teinte: Couleur, demiLargeur: z.number(), neige: z.strictObject({ hauteur: z.number(), demiLargeur: z.number() }) })).min(1).describe("une par massif"),
-    etapes: z.array(z.strictObject({ x: z.number(), y: z.number() })).min(1).describe("place de chaque étape sur la pente : x, part de la demi-largeur ; y, part de la hauteur"),
-    teintes: z.strictObject({ franchie: Couleur, enCours: Couleur, aVenir: Couleur, drapeau: Couleur, medaillon: Couleur, trait: Couleur }),
-    grimpeur: z.strictObject({ teinte: Couleur, echelle: z.number().positive() }),
-  }),
+  icones: Dictionnaire(z.union([z.strictObject({ trace: Svg }), z.strictObject({ image: Id.describe("fichier de images/objets/") })])),
 });
 export type Dessins = z.infer<typeof Dessins>;

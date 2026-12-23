@@ -5,6 +5,7 @@ import { ecran } from "./accueil.ts";
 import { bulle, discipline, htmlMeteo, htmlRival, medaillonRival } from "./briques.ts";
 import { afficherManche, majEquipe, majPanneau, poserCalcul, viderZone } from "./etape.ts";
 import { entrerRival, monter } from "./moments.ts";
+import { carteParcours } from "./parcours.ts";
 import { $, bouton, fermer, ouvrir, vue } from "./page.ts";
 import { evenement, gagnerXp, htmlAltitude, puceCordee } from "./progression.ts";
 import { pause } from "./rythme.ts";
@@ -38,7 +39,7 @@ export function ouvrirIntro(): void {
     if (!profil.rivauxVus.includes(r.id)) { profil.rivauxVus.push(r.id); sauverProfil(); }
     h += `<h2>${t("etape.te_defie", { nom: r.nom })}</h2>${htmlDuel(r.id)}${objectif}`;
   } else {
-    h += `<h2>${info.nomEtape}</h2>${info.infini ? "" : D.carteParcours(run.etape, run.rivaux)}${objectif}`;
+    h += `<h2>${info.nomEtape}</h2>${info.infini ? "" : carteParcours(run.etape, run.rivaux)}${objectif}`;
     if (info.type === 0 && !info.infini) h += `<div class="encart">${typo(R.parcours.massifs[info.massif]!.intro)}</div>`;
     const met = M.meteoDe(run, run.etape), prime = met ? M.METEOS[met]!.prime : 0;
     if (met) h += `<div class="encart meteo-encart">${htmlMeteo(met)}${prime ? ` <span class="prime">${t("etape.prime", { n: prime })}</span>` : ""}</div>`;
@@ -106,7 +107,7 @@ export async function etapeGagnee(): Promise<void> {
   E.occupe = false;
   const histoire = r ? `<div class="histoire-rival">${medaillonRival(r.id)}<div class="encart histoire">${typo(r.histoire)}</div></div>` : "";
   if (dernier) {
-    ouvrir(`<div class="sur-titre">${t("bilan.victoire_sur_titre", { niveau: M.DIFFICULTES[run.difficulte]!.nom })}</div><h2>${t("bilan.victoire_titre")}</h2>${D.carteParcours(M.NB_ETAPES, run.rivaux)}` +
+    ouvrir(`<div class="sur-titre">${t("bilan.victoire_sur_titre", { niveau: M.DIFFICULTES[run.difficulte]!.nom })}</div><h2>${t("bilan.victoire_titre")}</h2>${carteParcours(M.NB_ETAPES, run.rivaux)}` +
       `<p>${tt("bilan.victoire_texte")}</p>${histoire}<div class="lignes">${ligne(t("bilan.dernier_score"), nb(m.score) + " / " + nb(m.objectif))}${ligneMeilleure(run)}</div>` +
       htmlBilanMaths(run) + defi + htmlAltitude(E.dernierGain) + `<div class="fenetre-pied">${btn("titre", t("commun.retour_titre"), " fantome")}${btn("refuge", t("bilan.continuer"))}</div>`, { fixe: true });
     return;
