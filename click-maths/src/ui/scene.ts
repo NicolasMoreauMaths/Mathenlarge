@@ -124,11 +124,11 @@ function viderPages(): void {
   }
   page = ligne = ecrits = 0; texte = "";
 }
-/** Un calcul juste, tiré des questions de la classe (seulement ceux qui s'écrivent en chiffres) */
+/** Un calcul juste, tiré des questions de la classe (seulement ceux qui s'écrivent en chiffres) ; s'il n'y en a pas, des classes d'avant */
 function calcul(): string {
-  const themes = P.ordre.filter(P.deLaClasse);
-  for (let essai = 0; essai < 25 && themes.length; essai++) {
-    const id = P.A[themes[Math.floor(Math.random() * themes.length)]!]!.id, niveau = essai % 2, l = questions.questionsDe(id, niveau);
+  const ici = P.ordre.filter(P.deLaClasse), dejaVus = P.ordre.filter((i) => P.rangClasse[i]! <= (P.s.lvl ?? 0));
+  for (let essai = 0; essai < 60; essai++) {
+    const themes = essai < 20 && ici.length ? ici : dejaVus, id = P.A[themes[Math.floor(Math.random() * themes.length)]!]!.id, niveau = essai % 2, l = questions.questionsDe(id, niveau);
     const q = questions.poser(l[Math.floor(Math.random() * l.length)]!, niveau), t = `${q.enonce} = ${q.reponse.replace(".", ",").replace("-", "−")}`;
     if (/^[0-9 ()+−×÷,]+$/.test(q.enonce) && /^-?[0-9.]+$/.test(q.reponse) && feuilles[0]!.getContext("2d")!.measureText(t).width < L - MARGE - 34) return t;
   }
