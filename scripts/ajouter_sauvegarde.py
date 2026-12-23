@@ -10,6 +10,8 @@ Une page qui a déjà le script, ou qui gère déjà sa propre sauvegarde
 
 Les autres exerciseurs ne sont pas visés : le motif « *_exercice* » ne
 correspond PAS à « exerciseur » (c'est voulu, ils ne sont pas tous adaptés).
+Eux gardent leur série en cours grâce à reprise-serie.js : voir
+scripts/ajouter_reprise_serie.py.
 """
 import glob
 import os
