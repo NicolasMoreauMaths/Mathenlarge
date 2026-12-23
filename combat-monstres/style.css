@@ -1,0 +1,114 @@
+/* Cadres, boutons, bannière et curseurs : images de ressources/interface, agrandies deux fois. */
+@font-face { font-family: Pizel; src: url(ressources/Pizel.ttf); font-display: block; }
+:root { color-scheme: dark; --nuit: #191a4a; --clair: #fbe7b5; --doux: #c9c3ea; --or: #ffc93c; --encre: #1b1440; }
+* { box-sizing: border-box; min-width: 0; }
+html { cursor: url(ressources/interface/souris.png) 4 4, auto; }
+body { margin: 0; min-height: 100dvh; color: var(--clair); font: 20px/1.2 Pizel, ui-monospace, monospace; overflow-x: clip;
+  background: linear-gradient(#191a4ae0, #191a4ae0), url(ressources/images/fond.png) center / cover fixed var(--nuit); image-rendering: pixelated; }
+[hidden] { display: none !important; }
+
+/* La scène garde ses proportions ; sur un écran bas, elle rétrécit pour laisser voir les attaques. */
+#jeu { width: min(100%, 1040px, max(320px, (100dvh - 322px) * 1.926)); margin: 0 auto; }
+#ecran { position: relative; aspect-ratio: 208 / 108; background: var(--nuit); overflow: hidden; }
+#scene { position: absolute; inset: 0; }
+#scene canvas { display: block; }
+#banniere { position: absolute; top: 38%; left: 50%; translate: -50%; margin: 0; height: 64px; padding: 0 60px; font-size: 34px; font-weight: 400; line-height: 52px; white-space: nowrap; color: #fff; text-shadow: 0 3px 0 #7a0f3c;
+  border: 1px solid transparent; border-image: url(ressources/interface/titre.png) 16 32 fill / 32px 64px; animation: tomber .5s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+#banniere.accueil { top: 5%; left: 2%; translate: none; }
+@keyframes tomber { from { transform: translateY(-400%); } }
+
+#panneau { margin-top: -6px; position: relative; padding: 20px 28px 26px; border: 1px solid transparent; border-image: url(ressources/interface/panneau.png) 24 fill / 48px; }
+#message { margin: 0 0 8px; min-height: 2.4em; font-size: 26px; display: flex; align-items: center; }
+#message > span { display: block; }
+#choix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 144px; align-items: stretch; }
+
+button { font: inherit; color: inherit; background: none; border: 1px solid transparent; padding: 0; cursor: inherit; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+#choix button { position: relative; text-align: left; }
+#choix img { image-rendering: pixelated; }
+
+.attaque { min-height: 68px; padding: 8px 26px 10px 18px; display: grid; grid-template-columns: 48px auto 1fr; column-gap: 12px; align-content: center; align-items: center; border-image: url(ressources/interface/attaque.png) 8 14 13 10 fill / 16px 28px 26px 20px; }
+.attaque img { width: 48px; height: 48px; grid-row: span 2; }
+.attaque b { font-weight: 400; font-size: 21px; line-height: 1; white-space: nowrap; }
+.attaque small { font-size: 17px; line-height: 1.1; color: var(--clair); }
+.attaque small { grid-column: 2 / -1; grid-row: 2; }
+.attaque small span { white-space: nowrap; }
+.attaque i { grid-row: 1; grid-column: 3; justify-self: end; white-space: nowrap; font-style: normal; font-size: 18px; color: var(--or); }
+.attaque i.faible { color: var(--doux); }
+.attaque:active:enabled { border-image-source: url(ressources/interface/attaque-appui.png); }
+.attaque:disabled { border-image-source: url(ressources/interface/attaque-bloque.png); color: var(--doux); }
+.attaque:disabled img { opacity: .45; }
+.attaque:disabled small { color: var(--doux); }
+
+/* La griffe dorée montre l'attaque visée. */
+.attaque:focus-visible::before { content: ""; position: absolute; left: -26px; top: calc(50% - 26px); width: 52px; height: 52px; background: url(ressources/interface/curseur.png) 0 0 / 260px 52px; animation: griffe .6s steps(5) infinite; pointer-events: none; }
+@keyframes griffe { to { background-position-x: -260px; } }
+
+.carte { padding: 12px; display: grid; justify-items: center; align-content: center; gap: 4px 20px; color: var(--encre); border-image: url(ressources/interface/carte.png) 28 fill / 56px; }
+.carte b { font-weight: 400; font-size: 30px; line-height: 1; }
+.portrait { width: 128px; height: 128px; background-size: 256px 176px; }
+.types { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; }
+.types span { display: flex; align-items: center; gap: 4px; font-size: 19px; }
+.types img { width: 24px; height: 24px; }
+
+#choix .bouton { height: 70px; align-self: center; text-align: center; font-size: 25px; line-height: 1; color: #fff; padding: 0 30px; border-image: url(ressources/interface/bouton.png) 17 14 fill / 34px 28px; }
+.bouton:active { border-image-source: url(ressources/interface/bouton-appui.png) !important; }
+
+@media (hover: hover) {
+  .attaque:hover:enabled:not(:active) { border-image-source: url(ressources/interface/attaque-survol.png); color: #fff; }
+  .attaque:hover:enabled::before { content: ""; position: absolute; left: -26px; top: calc(50% - 26px); width: 52px; height: 52px; background: url(ressources/interface/curseur.png) 0 0 / 260px 52px; animation: griffe .6s steps(5) infinite; pointer-events: none; }
+  .attaque:hover:enabled :is(small, i) { color: #fff; }
+  .carte:hover { border-image-source: url(ressources/interface/carte-survol.png); }
+  .bouton:hover { border-image-source: url(ressources/interface/bouton-survol.png); color: var(--encre) !important; }
+}
+.carte:focus-visible { border-image-source: url(ressources/interface/carte-survol.png); }
+
+footer { display: flex; justify-content: space-between; align-items: center; padding: 2px 12px; font-size: 18px; color: var(--doux); }
+footer button { min-height: 44px; }
+#credits { display: flex; align-items: center; gap: 8px; }
+#credits::after { content: ""; width: 24px; height: 24px; background: url(ressources/interface/aide.png); }
+dialog { width: min(760px, calc(100% - 16px)); max-height: 88dvh; border: 1px solid transparent; padding: 34px; background: none; color: var(--clair); border-image: url(ressources/interface/panneau.png) 24 fill / 48px; }
+dialog::backdrop { background: #0d0d2ccc; }
+dialog form { text-align: right; }
+dialog pre { margin: 8px 0 0; max-height: calc(88dvh - 130px); overflow-y: auto; font: 15px/1.5 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+#fermer { width: 48px; height: 48px; font-size: 0; background: url(ressources/interface/fermer.png) center / 48px; }
+
+@media (min-width: 700px) {
+  .carte { grid-template-columns: auto auto; justify-content: center; justify-items: start; }
+  .carte b { align-self: end; }
+  .carte .portrait { grid-row: span 2; margin: -8px 0; }
+  .carte .types { justify-content: start; align-self: start; }
+}
+@media (max-width: 600px) {
+  #jeu { padding-top: max(0px, (100dvh - 640px) / 5); }
+  #panneau { padding: 24px 16px 24px; }
+  #message { font-size: 22px; padding: 0 6px; }
+  #choix { gap: 6px; min-height: 232px; }
+  #banniere { height: 48px; font-size: 21px; line-height: 38px; padding: 0 30px; border-image-width: 24px 48px; }
+  .attaque { min-height: 116px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; padding: 10px 8px 12px 18px; }
+  .attaque img { position: absolute; right: 13px; bottom: 10px; width: 28px; height: 28px; }
+  .attaque b { font-size: 20px; white-space: normal; }
+  .attaque small, .attaque i { font-size: 16px; }
+  .carte b { font-size: 24px; }
+  #choix:has(.bouton) { grid-template-columns: 1fr; padding: 0 20px; align-content: center; }
+  #choix .bouton { font-size: 21px; padding: 0 22px; }
+}
+@media (max-width: 380px) { .attaque b { font-size: 18px; } }
+/* Téléphone couché : la scène à gauche, les menus à droite. */
+@media (max-height: 480px) and (min-width: 640px) {
+  #jeu { width: 100%; display: grid; grid-template-columns: 54fr 46fr; align-items: center; min-height: 100dvh; }
+  #panneau { grid-row: span 2; margin: 0; padding: 22px 16px 22px; }
+  #message { font-size: 21px; padding: 0 6px; }
+  #choix { gap: 5px; min-height: 244px; }
+  .attaque { min-height: 118px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; padding: 10px 8px 12px 18px; }
+  .attaque img { position: absolute; right: 13px; bottom: 10px; width: 28px; height: 28px; }
+  .attaque b { font-size: 19px; white-space: normal; }
+  .attaque small, .attaque i { font-size: 16px; }
+  .carte { grid-template-columns: 1fr; justify-items: center; }
+  .carte b { font-size: 24px; }
+  .carte .portrait { grid-row: auto; margin: 0; }
+  .carte .types { justify-content: center; }
+  #choix:has(.bouton) { grid-template-columns: 1fr; padding: 0 20px; align-content: center; }
+  #banniere { height: 48px; font-size: 21px; line-height: 38px; padding: 0 30px; border-image-width: 24px 48px; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; } }
