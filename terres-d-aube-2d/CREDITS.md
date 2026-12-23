@@ -1,0 +1,26 @@
+# Crédits
+
+Tout ce qui se voit et s'entend vient de ressources libres.
+
+| Quoi | Auteur | Licence |
+|---|---|---|
+| Arbres, herbes, fleurs, rochers (Stylized Nature MegaKit) | Quaternius | CC0 |
+| Maisons, clôtures, ponton, pavés (Medieval Village MegaKit) | Quaternius | CC0 |
+| Objets (Fantasy Props MegaKit) | Quaternius | CC0 |
+| Familiers (Cute Animated Monsters) | Quaternius | CC0 |
+| Personnages (KayKit Adventurers) | Kay Lousberg | CC0 |
+| Terre et herbe du sol (2K handpainted style textures) | rubberduck | CC0 |
+| Lueurs, fumée, étincelles (Particle Pack), certains bruits | Kenney | CC0 |
+| Bruitages (80 CC0 RPG SFX) | rubberduck | CC0 |
+| Bruits d'interface | netforge | CC0 |
+| Town Theme RPG (village) | cynicmusic | CC0 |
+| Forest Ambience | TinyWorlds | CC0 |
+| **Woodland Fantasy** (titre) | **Matthew Pablo** (matthewpablo.com) | **CC BY 3.0** (nom obligatoire) |
+| **Rise of Spirit** (aube) | **Alexandr Zhelanov** | **CC BY 3.0** (nom obligatoire) |
+| Icônes | Phosphor | MIT |
+| Polices Fredoka et Nunito | leurs auteurs, via Google Fonts | OFL |
+| PixiJS, inkjs, PathFinding.js | leurs auteurs | MIT |
+
+Les images ont été calculées avec Blender à partir de ces modèles, puis passées dans un filtre qui leur donne un aspect peint.
+
+CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/ — les musiques ont été recompressées.

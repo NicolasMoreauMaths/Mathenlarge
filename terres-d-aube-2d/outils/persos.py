@@ -1,0 +1,71 @@
+# Habille les personnages, les anime et les photographie sous 8 angles.
+# python persos.py <nom> [geste:images:directions ...]
+import sys,json;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from commun import *
+import numpy as np,colorsys
+PPM=100;REF=S+'/ref/terres-d-aube-nouvelle/contenu/'
+P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json'))['familiers']
+# Cheveux auburn : de dos, l'héroïne ne doit pas paraître chauve.
+P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
+nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
+s=neuve();s.cycles.samples=40
+humain=nom in P['personnages']
+bpy.ops.import_scene.gltf(filepath=S+f'/src/glb/{"humains" if humain else nom}.glb')
+for o in list(s.objects):
+    if o.name.startswith('Icosphere'): bpy.data.objects.remove(o)
+def teinter(im,R):
+    n=im.copy();n.name=im.name+'_t';a=np.array(im.pixels[:]).reshape(-1,4);r,g,b=a[:,0].copy(),a[:,1].copy(),a[:,2].copy()
+    mx=a[:,:3].max(1);mn=a[:,:3].min(1);l=(mx+mn)/2;d=mx-mn;d0=np.where(d==0,1,d)
+    h=np.where(mx==r,((g-b)/d0)%6,np.where(mx==g,(b-r)/d0+2,(r-g)/d0+4))*60;h=np.where(d==0,0,h);sa=np.where(d==0,0,d/np.maximum(1e-6,1-abs(2*l-1)))
+    fait=np.zeros(len(a),bool)
+    for h0,h1,l0,l1,t,ks,kl in R:
+        m=(h>=h0)&(h<=h1)&(l>=l0)&(l<=l1)&~fait;fait|=m
+        H=np.where(m,(t if t is not None else h),h);A=np.clip(sa*ks,0,1);L=np.clip(l*kl,0,.97)
+        c=(1-abs(2*L-1))*A;x=c*(1-abs((H/60)%2-1));z=L-c/2;k=(H//60).astype(int)%6
+        T=np.stack([np.choose(k,[c,x,0*c,0*c,x,c]),np.choose(k,[x,c,c,x,0*c,0*c]),np.choose(k,[0*c,0*c,x,c,c,x])],1)+z[:,None]
+        a[m,:3]=T[m]
+    n.pixels[:]=a.ravel().tolist();n.update();return n
+def matiere(m,teinte,cache={}):
+    k=(m.name,teinte)
+    if k in cache:return cache[k]
+    im=next(x.image for x in m.node_tree.nodes if x.type=='TEX_IMAGE')
+    if teinte: im=teinter(im,P['teintes'][teinte])
+    n=bpy.data.materials.new(m.name+str(teinte));n.use_nodes=True;t=n.node_tree;b=t.nodes['Principled BSDF'];x=t.nodes.new('ShaderNodeTexImage');x.image=im
+    t.links.new(x.outputs[0],b.inputs['Base Color']);b.inputs['Roughness'].default_value=.62;b.inputs['Specular IOR Level'].default_value=.25
+    b.inputs['Subsurface Weight'].default_value=.12;b.inputs['Subsurface Scale'].default_value=.05;b.inputs['Subsurface Radius'].default_value=(1,.4,.25)
+    cache[k]=n;return n
+arm=next(o for o in s.objects if o.type=='ARMATURE');rac=arm
+while rac.parent: rac=rac.parent
+if humain:
+    p=P['personnages'][nom];g={p['tete'][0]:(p['tete']+[None])[1]}
+    for m in('ArmLeft','ArmRight','Body','LegLeft','LegRight'): g[p['corps'][0]+'_'+m]=(p['corps']+[None])[1]
+    for k in('cape','chapeau'):
+        if k in p: g[p[k][0]]=(p[k]+[None])[1]
+    for o in list(s.objects):
+        if o.type=='MESH':
+            if o.name not in g: bpy.data.objects.remove(o);continue
+            o.material_slots[0].material=matiere(o.material_slots[0].material,g[o.name])
+            for f in o.data.polygons: f.use_smooth=True
+    ech=p['taille']
+else:
+    for o in s.objects:
+        if o.type=='MESH':
+            for sl in o.material_slots: sl.material=matiere(sl.material,None)
+    ech=.01*F[nom]['taille']
+piv=bpy.data.objects.new('pivot',None);s.collection.objects.link(piv);rac.parent=piv;piv.scale=(ech,)*3
+arm.animation_data_create()
+for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t)
+vol=.35 if not humain and 'Idle' not in bpy.data.actions else 0
+C=290 if humain else 210
+camera(s,0,0,0,C,C,PPM,z=.8 if humain else .45)
+soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
+D=S+'/rendu/persos/'+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
+s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
+for geste,n,dirs in gestes:
+    a=bpy.data.actions[geste];arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];lon=a.frame_range[1]
+    for d in dirs:
+        piv.rotation_euler[2]=math.radians(45*int(d));piv.location.z=vol
+        for i in range(int(n)):
+            f=lon*i/int(n);s.frame_set(int(f),subframe=f%1);s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png'
+            if not os.path.exists(s.render.filepath): bpy.ops.render.render(write_still=True)
+print('FAIT',nom)

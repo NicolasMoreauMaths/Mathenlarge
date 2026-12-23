@@ -1,0 +1,38 @@
+// Tout ce qui se lit et se touche par-dessus le monde : dialogues, panneaux, calculs, équipe.
+import {Sons} from './sons.js';
+const $=s=>document.querySelector(s);export const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
+const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+export const fr=n=>String(Math.round(n*100)/100).replace('.',',');
+export const ico=n=>`<i class="ico" style="--i:url(images/icones/${n}.svg)"></i>`;
+export const UI={
+  D:null,etiq:[],
+  type(t){const x=this.D.fam.types[t];return`<span class="type" style="--c:${x.couleur}">${ico(x.icone)}${t}</span>`},
+  // --- dialogue ---
+  async dire(nom,texte){const d=$('#dialogue'),p=d.querySelector('p');d.hidden=false;d.classList.toggle('recit',!nom);d.classList.remove('pret');d.querySelector('.nom').textContent=nom||'';
+    p.innerHTML='';const vu=document.createElement('span'),reste=document.createElement('span');reste.style.opacity=0;p.append(vu,reste);let i=0,fini=false,passe=null;reste.textContent=texte;
+    this.suite=()=>{if(!fini)i=texte.length;else{passe?.()}};
+    while(i<texte.length){i=Math.min(texte.length,i+1);vu.textContent=texte.slice(0,i);reste.textContent=texte.slice(i);await attendre(/[.!?…]/.test(texte[i-1])&&texte[i]==' '?150:17)}
+    vu.textContent=texte;reste.textContent='';fini=true;d.classList.add('pret');await new Promise(r=>passe=r);Sons.bruit('clic',.3,1.2);this.suite=null},
+  fermerDialogue(){$('#dialogue').hidden=true},
+  // --- panneaux ---
+  ouvrir(h,bas){const p=$('#panneau');p.innerHTML='';const c=el(h);p.append(c);p.hidden=false;p.classList.toggle('bas',!!bas);this.panneau=c;return c},
+  fermer(){$('#panneau').hidden=true;$('#panneau').innerHTML='';this.panneau=null},
+  confirmer(h,boutons,bas){return new Promise(r=>{const c=this.ouvrir(h,bas);const z=el('<div class="rangee fin"></div>');boutons.forEach(([t,v,g],i)=>{const b=el(`<button class="${g?'gros':'simple'}">${t}</button>`);b.onclick=()=>{Sons.bruit('clic',.4);this.fermer();r(v)};z.append(b)});c.append(z);z.querySelector('.gros')?.focus({preventScroll:true})})},
+  // Pavé numérique : renvoie true si la réponse est juste. essais = nombre d'essais (0 = illimité, avec bouton Plus tard)
+  calcul({titre,corps='',unite='',reponse,aide,essais=0,bouton='Valider'}){return new Promise(r=>{const c=this.ouvrir(`<div class="carte"><h2>${titre}</h2>${corps}<div class="ecran"><span></span><small>${unite}</small></div><div class="pave">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="," aria-label="virgule">,</button><button data-n="<" aria-label="Effacer">${ico('backspace')}</button><button class="gros" style="grid-column:span 3" data-n="ok">${bouton}</button></div><div class="bas"></div></div>`);
+      const e=c.querySelector('.ecran'),s=e.firstElementChild;let v='',n=0,bloque=false;const ecrit=()=>{s.textContent=v||'?';e.classList.remove('faux')};ecrit();
+      const fin=k=>{removeEventListener('keydown',clav,true);this.fermer();r(k)};
+      const touche=async k=>{if(bloque)return;if(k=='<')v=v.slice(0,-1);else if(k==','){if(v&&!v.includes(','))v+=','}else if(k=='ok'){if(!v)return;if(Math.abs(parseFloat(v.replace(',','.'))-reponse)<1e-6){bloque=true;e.classList.add('juste');Sons.bruit('juste',.6);await attendre(650);return fin(true)}
+          n++;Sons.bruit('rate',.5);e.classList.remove('faux');void e.offsetWidth;e.classList.add('faux');if(essais&&n>=essais){bloque=true;await attendre(700);return fin(false)}if(aide)c.querySelector('.bas').innerHTML=`<p class="aide">${aide}</p>`;v='';await attendre(450);ecrit();return}else if(v.length<7)v+=k;ecrit()};
+      const clav=x=>{const k=x.key;if(/^[0-9]$/.test(k))touche(k);else if(k==','||k=='.')touche(',');else if(k=='Backspace')touche('<');else if(k=='Enter')touche('ok');else if(k=='Escape'&&!essais)fin(false);else return;x.preventDefault();x.stopPropagation()};addEventListener('keydown',clav,true);
+      c.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{b.blur();touche(b.dataset.n)});if(!essais){const b=el('<button class="lien">Plus tard</button>');b.onclick=()=>fin(false);c.append(b)}})},
+  note(icone,titre,texte,duree=3500){const n=el(`<div class="note verre"><span class="pastille">${ico(icone)}</span><div><b>${titre}</b>${texte?`<small>${texte}</small>`:''}</div></div>`);$('#notes').append(n);if(duree!=3500)n.style.animationDuration=duree+'ms';setTimeout(()=>n.remove(),duree)},
+  // --- sac ---
+  sac(J){const O=J.D.partie.objets,f=J.familier&&J.D.fam.familiers[J.familier];const objets=Object.entries(J.sac).filter(([,q])=>q);
+    return this.confirmer(`<div class="carte"><h2>${J.prenom} et son sac</h2>${f?`<div class="ligne"><img src="portraits/${J.familier}.webp" alt=""><div><b>${f.nom}</b> ${this.type(f.type)}<br><small>${f.texte}</small></div></div>`:'<p>Pas encore de Familier. Va voir Ysée !</p>'}${objets.map(([n,q])=>`<div class="ligne objet"><span>${ico(O[n].icone)}</span><div><b>${O[n].nom}</b><br><small>${O[n].texte}</small></div><b>${n=='lanterne'?'':'× '+q}</b></div>`).join('')}</div>`,[['Recommencer à zéro',1],['Fermer',0,1]])},
+  // --- étiquettes posées dans le monde ---
+  etiquette(html,pos,classe=''){const e=el(`<div class="${classe}">${html}</div>`);$('#etiquettes').append(e);const o={e,pos,retirer:()=>{e.remove();this.etiq=this.etiq.filter(x=>x!==o)}};this.etiq.push(o);return o},
+  placer(ecran){for(const o of this.etiq){const vis=o.voir!==false,p=vis&&ecran(o.pos());o.e.style.display=vis?'':'none';if(vis)o.e.style.transform=`translate(-50%,-100%) translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`}},
+  fondu(on){$('#fondu').classList.toggle('on',on);return attendre(on?470:350)},cine(on){document.body.classList.toggle('cine',on)}
+};
+$('#dialogue').addEventListener('pointerdown',e=>{e.preventDefault();UI.suite?.()});
