@@ -25,12 +25,14 @@ Règle : on ne bride jamais l'ordinateur à cause du téléphone. Chacun a ses r
 
 Décision prise le 23 décembre 2026. Le village est plus large que haut, les duels se jouent face à face, la question et le clavier tiennent côte à côte, et les deux pouces servent.
 
-**Reste à faire** : aujourd'hui le jeu tourne encore dans les deux sens, rien n'est bloqué.
+Tout est dans `moteur/ecran.js` :
 
-- En portrait, afficher « Tourne ton téléphone » avec une image animée, et mettre le jeu en pause.
-- Un site ne peut pas forcer la rotation sur iPhone, et beaucoup d'élèves ont la rotation bloquée. Prévoir un bouton « Je n'arrive pas à tourner » qui fait pivoter la page elle-même (attention : les coordonnées du doigt pivotent aussi).
-- Hauteur utile à viser : 300 points environ, car le navigateur garde sa barre. Donc textes courts et rien d'empilé.
-- Le prénom se tape au clavier du téléphone, qui cache presque tout l'écran couché.
+1. Le titre et le prénom acceptent les deux sens (le prénom se tape mieux téléphone droit).
+2. Au moment de « C'est parti », le jeu demande le plein écran couché. Android l'accepte en général, l'iPhone non.
+3. Sinon, l'écran « Tourne ton téléphone » s'affiche et le jeu attend. Il revient, avec une pause, si l'élève remet son téléphone droit.
+4. Rotation bloquée : le bouton « Coucher l'image » fait pivoter la page elle-même.
+
+**À respecter pour la suite** : lire `Ecran.l`, `Ecran.h` et `Ecran.point(e)`, jamais `innerWidth`, `innerHeight` ou `clientX`, sinon le jeu se dérègle quand la page a pivoté. Dans `telephone.css`, pas de `vh` ni de `vw` pour ce qui sert pendant la partie. Viser 300 points de haut : textes courts, rien d'empilé.
 
 Pour essayer : `?direct` saute l'introduction, `?finesse=l`, `n` ou `g` force une peinture.
 

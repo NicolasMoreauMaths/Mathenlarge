@@ -1,5 +1,5 @@
 // Tout ce qui se dessine : le village peint, les personnages, les lueurs. PixiJS fait le travail.
-import * as T from '../lib/bibliotheques.js';
+import {Ecran} from './ecran.js';import * as T from '../lib/bibliotheques.js';
 const V=`in vec2 aPosition;out vec2 vP;out vec2 vQ;uniform mat3 uProjectionMatrix;uniform mat3 uWorldTransformMatrix;uniform mat3 uTransformMatrix;uniform vec4 uRect;
 void main(){vQ=aPosition;vP=uRect.xy+aPosition*uRect.zw;gl_Position=vec4((uProjectionMatrix*uWorldTransformMatrix*uTransformMatrix*vec3(vP,1.)).xy,0.,1.);}`;
 const COMMUN=`precision highp float;in vec2 vP;in vec2 vQ;out vec4 finalColor;uniform vec4 uRect;uniform float uTemps;uniform float uJour;uniform vec2 uMonde;uniform sampler2D uDonnees;
@@ -46,7 +46,7 @@ export class Peintre{
   // Une lueur posée sur l'image (lanterne, luciole, étincelle, fumée).
   lueur(tex,x,y,taille,teinte,alpha=1,mode='add'){const s=new T.Sprite(tex);s.anchor.set(.5);s.position.set(x,y);s.width=s.height=taille;s.tint=teinte;s.alpha=alpha;s.blendMode=mode;s.zIndex=5000;this.monde.addChild(s);return s}
   // Place la caméra : centre en points de peinture, z = points d'écran par point de peinture.
-  cadrer(x,y,z){const w=innerWidth,h=innerHeight;z=Math.max(z,w/this.L,h/this.H);const mx=w/2/z,my=h/2/z;x=Math.min(this.L-mx,Math.max(mx,x));y=Math.min(this.H-my,Math.max(my,y));this.vue={x,y,z};this.monde.scale.set(z);this.monde.position.set(w/2-x*z,h/2-y*z)}
-  ecran(x,y){return[innerWidth/2+(x-this.vue.x)*this.vue.z,innerHeight/2+(y-this.vue.y)*this.vue.z]}
-  sol(ex,ey){const px=(ex-innerWidth/2)/this.vue.z+this.vue.x,py=(ey-innerHeight/2)/this.vue.z+this.vue.y;return[px/this.k+this.K.ouest,(this.H-py)/this.k/this.s+this.K.sud]}
+  cadrer(x,y,z){const w=Ecran.l,h=Ecran.h;z=Math.max(z,w/this.L,h/this.H);const mx=w/2/z,my=h/2/z;x=Math.min(this.L-mx,Math.max(mx,x));y=Math.min(this.H-my,Math.max(my,y));this.vue={x,y,z};this.monde.scale.set(z);this.monde.position.set(w/2-x*z,h/2-y*z)}
+  ecran(x,y){return[Ecran.l/2+(x-this.vue.x)*this.vue.z,Ecran.h/2+(y-this.vue.y)*this.vue.z]}
+  sol(ex,ey){const px=(ex-Ecran.l/2)/this.vue.z+this.vue.x,py=(ey-Ecran.h/2)/this.vue.z+this.vue.y;return[px/this.k+this.K.ouest,(this.H-py)/this.k/this.s+this.K.sud]}
 }
