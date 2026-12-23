@@ -38,5 +38,5 @@ export function ambiance(J,compo){const M=J.monde,F=faisceaux(M);J.brume=new Bru
   const eclat=J.eclatSoleil=new T.GodRaysEffect(J.cam,disque,{blendFunction:T.BlendFunction.ADD,samples:60,density:.97,decay:.955,weight:.5,exposure:.55,clampMax:1,resolutionScale:.5,blur:true});
   compo.addPass(new T.EffectPass(J.cam,J.brume));const passe=new T.EffectPass(J.cam,eclat);compo.addPass(passe);const R=J.rayons={coupe:false};
   R.regler=()=>{const a=M.ambiance;F.m.visible=a.rf>.001;F.U.dir.value.copy(a.ld);F.U.teinte.value.copy(a.lc);F.U.force.value=a.rf;F.U.uT.value=performance.now()/1000;
-    passe.enabled=!R.coupe&&a.rs>.001;if(passe.enabled){disque.position.copy(J.cam.position).addScaledVector(a.so,380);disque.updateMatrixWorld();disque.material.color.copy(a.lueur).lerp(BLANC,.35);eclat.blendMode.opacity.value=a.rs}}}
-const BLANC=new T.Color('#fff');
+    J.cam.getWorldDirection(REGARD);passe.enabled=!R.coupe&&a.rs>.001&&REGARD.dot(a.so)>.25;if(passe.enabled){disque.position.copy(J.cam.position).addScaledVector(a.so,380);disque.updateMatrixWorld();disque.material.color.copy(a.lueur).lerp(BLANC,.35);eclat.blendMode.opacity.value=a.rs}}}
+const BLANC=new T.Color('#fff'),REGARD=new T.Vector3();

@@ -120,7 +120,7 @@ export class Monde{
       G.forEach(([x,z,r,s,y,c],i)=>{M.compose(new T.Vector3(x,y??this.sol(x,z),z),q.setFromAxisAngle(Y,degToRad(r||0)),new T.Vector3(s,s,s)).multiply(o.matrixWorld);im.setMatrixAt(i,M);if(c)im.setColorAt(i,c)});
       im.castShadow=ombre;im.receiveShadow=recoit;im.computeBoundingSphere();this.scene.add(im);if(portee)this.morceaux.push({im,portee,depuis,c:im.boundingSphere.center,r:im.boundingSphere.radius})}}
   maisons(){for(const m of this.D.maisons){const[x,z]=m.ou;this.poser(m.modele,[[x,z,m.tourne,1,this.hauteur(x,z)-.12]]);const o=this.modeles[m.modele],b=new T.Box3().setFromObject(o),a=degToRad(m.tourne);
-      const E=this.plans[m.modele].etages[0],l=E.avant.length+.25,p=E.gauche.length+.25;this.murs.push({x,z,a,l,p});
+      const E=this.plans[m.modele].etages[0],l=E.avant.length+.25,p=E.gauche.length+.25;this.murs.push({x,z,a,l,p,h:this.hauteur(x,z)+b.max.y});
       for(const q of this.plans[m.modele].plus||[])if(q[0]=='Lantern_Wall'){const u=q[1],v=q[3]+.75;this.lampes.push(new T.Vector3(x+Math.cos(a)*u+Math.sin(a)*v,this.hauteur(x,z)+q[2]+.15,z-Math.sin(a)*u+Math.cos(a)*v))}}}
   objets(){const G={};for(const[n,x,z,r,s,ray,dy]of this.D.objets){(G[n]??=[]).push([x,z,r,s,this.sol(x,z)+(dy||0)-.02]);if(ray)this.murs.push({x,z,r:ray})}
     const cl=[];for(const[[a,b],[c,d]]of this.D.cloture){const L=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(L/2)),ang=Math.atan2(-(d-b),c-a)*180/Math.PI;for(let i=0;i<n;i++){const t=(i+.5)/n;const x=lerp(a,c,t),z=lerp(b,d,t);cl.push([x,z,ang,1,this.hauteur(x,z)-.05]);this.murs.push({x,z,a:ang*Math.PI/180,l:1.05,p:.12})}}(G.Prop_WoodenFence_Single??=[]).push(...cl);

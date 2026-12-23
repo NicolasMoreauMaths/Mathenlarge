@@ -6,7 +6,7 @@ Le début de l'aventure refait en 3D. L'ancien jeu (`terres-d-aube/`) n'est pas 
 
 - `histoire.ink` : dialogues et déroulé (format Ink). Après modification : `node outils/histoire.mjs`.
 - `familiers.json` : types, PV, attaques, règles, duels.
-- `partie.json` : vitesses et caméra (`commandes`), habitants, défis de maths, objectifs, zones sauvages, plans de caméra.
+- `partie.json` : vitesses, vue large et vue proche de la caméra (`commandes`), images par seconde et finesse maximale pour éviter la chauffe (`rythme`), habitants, défis de maths, objectifs, zones sauvages, plans de caméra.
 - `monde.json`, `maisons.json`, `ambiances.json`, `personnages.json`, `sons.json` : décor, lumières, tenues, sons.
 
 ## Ajouter un modèle
