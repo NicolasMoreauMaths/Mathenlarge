@@ -19,7 +19,7 @@ function coches(z, { options, bravo, suite, max = 40 }) {
   $('.valide', d).onclick = () => {
     const pris = B.filter(mis), faux = pris.find(b => !options[b.dataset.i].ok), bons = options.filter(o => o.ok).length;
     if (!pris.length) return retour(z, 'info', 'Rien n’est coché', 'Coche une réponse avant de valider.');
-    if (faux) { err++; secoue(faux); faux.setAttribute('aria-checked', false); return retour(z, 'ko', 'L’une de tes réponses est fausse', `« ${options[faux.dataset.i].t} » ${options[faux.dataset.i].r}`); }
+    if (faux) { err++; secoue(faux); faux.setAttribute('aria-checked', false); retour(z, 'ko', 'L’une de tes réponses est fausse', `« ${options[faux.dataset.i].t} » ${options[faux.dataset.i].r}`); return faute(z); }
     if (pris.length < bons) { err++; return retour(z, 'ko', 'C’est juste, mais incomplet', 'Tout ce que tu as coché est bon. Il manque encore quelque chose.'); }
     B.forEach(b => { b.disabled = true; if (mis(b)) b.classList.add('juste'); }); $('.pied', d).remove(); retour(z, 'ok', 'Exact !', bravo); gagner(prime(err, max), max, d); boutonSuite(z, suite);
   };
@@ -42,11 +42,11 @@ function maison(z, suite) {
       G.insertAdjacentHTML('beforeend', '<div class="thermo"><div class="cadran"><b></b></div><div class="reglage"><button type="button" aria-label="Baisser d’un degré">−</button><input class="cur" type="range" min="15" max="24" value="22" aria-label="Température"><button type="button" aria-label="Monter d’un degré">+</button></div></div><div class="pied"><button class="btn petit" type="button">Régler ici</button></div>');
       const i = $('input', G), maj = () => { $('.cadran b', G).textContent = i.value + '\u00a0°C'; $('.cadran', G).style.setProperty('--t', (i.value - 15) / 9); i.setAttribute('aria-valuetext', i.value + ' degrés'); }; maj(); i.oninput = maj;
       const [m, p] = $$('.reglage button', G); m.onclick = () => { i.value--; maj(); }; p.onclick = () => { i.value++; maj(); };
-      $('.pied .btn', G).onclick = () => { if (+i.value === 19) { [i, m, p].forEach(e => e.disabled = true); $('.pied', G).remove(); return gagne(g, b, err); } err++; retour(G, 'ko', +i.value > 19 ? 'Encore trop chaud' : 'Trop froid', +i.value > 19 ? 'On peut baisser encore un peu et rester bien, avec un pull.' : 'À cette température, la famille aurait froid sur le canapé.'); };
+      $('.pied .btn', G).onclick = () => { if (+i.value === 19) { [i, m, p].forEach(e => e.disabled = true); $('.pied', G).remove(); return gagne(g, b, err); } err++; retour(G, 'ko', +i.value > 19 ? 'Encore trop chaud' : 'Trop froid', +i.value > 19 ? 'On peut baisser encore un peu et rester bien, avec un pull.' : 'À cette température, la famille aurait froid sur le canapé.'); faute(G); };
       return;
     }
     const c = document.createElement('div'); c.className = 'choix'; G.append(c);
-    melange(g.o).forEach(([t, ok, r]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; c.append(x); x.onclick = () => { if (ok) { $$('button', c).forEach(y => y.disabled = true); x.classList.add('juste'); gagne(g, b, err); } else { err++; x.disabled = true; x.classList.add('rate'); retour(G, 'ko', 'Pas tout à fait', r); } }; });
+    melange(g.o).forEach(([t, ok, r]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; c.append(x); x.onclick = () => { if (ok) { $$('button', c).forEach(y => y.disabled = true); x.classList.add('juste'); gagne(g, b, err); } else { err++; x.disabled = true; x.classList.add('rate'); retour(G, 'ko', 'Pas tout à fait', r); faute(G); } }; });
   };
   $$('.pt', d).forEach(b => b.onclick = () => { if (!b.classList.contains('fait')) ouvre(GASPI.find(g => g.k === b.dataset.k), b); });
   const calcul = () => {
@@ -71,10 +71,11 @@ function billets(z, suite) {
   let x0 = null, v0; Z.onpointerdown = e => { x0 = e.clientX; v0 = +I.value; try { Z.setPointerCapture(e.pointerId); } catch (_) {} }; Z.onpointermove = e => { if (x0 !== null) { I.value = v0 + (e.clientX - x0) / 4; incl(); } }; Z.onpointerup = Z.onpointercancel = () => { x0 = null; };
   montre(0);
   $('.accuse', d).onclick = () => {
-    if (cour !== faux) { err++; secoue($('.billet', Z)); return retour(z, 'ko', 'Celui-ci est vrai', 'Tu viens d’accuser un client honnête ! Sur ce billet, les trois signes sont là. Compare avec les deux autres.'); }
+    if (cour !== faux) { err++; secoue($('.billet', Z)); retour(z, 'ko', 'Celui-ci est vrai', 'Tu viens d’accuser un client honnête ! Sur ce billet, les trois signes sont là. Compare avec les deux autres.'); return faute(z); }
+    bien();
     $$('.onglets button', d).forEach(b => b.disabled = true); $('.pied', d).remove(); const r = $('.retour', z); r && r.classList.remove('vu');
     d.insertAdjacentHTML('beforeend', '<p class="consigne preuve"><b>C’est bien lui.</b> Mais il faut une preuve ! Qu’est-ce qui le trahit ?</p>'); const c = document.createElement('div'); c.className = 'choix'; d.append(c);
-    melange(cles).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = SIGNES[k][0]; c.append(b); b.onclick = () => { if (k === def) { $$('button', c).forEach(y => y.disabled = true); b.classList.add('juste'); retour(z, 'ok', 'Faux billet démasqué !', 'Sur un vrai billet, on vérifie toujours les trois signes : le portrait à la lumière, la bande argentée et le nombre qui change de couleur. En vrai, un faux billet se remet à la banque ou à la police. On n’a pas le droit de le réutiliser.'); gagner(prime(err, 40), 40, b); boutonSuite(z, suite); } else { err++; b.disabled = true; b.classList.add('rate'); retour(z, 'ko', 'Ce signe-là est bon', 'Vérifie encore sur le billet : ' + SIGNES[k][1] + ' est normal. Cherche un autre défaut.'); } }; });
+    melange(cles).forEach(k => { const b = document.createElement('button'); b.type = 'button'; b.textContent = SIGNES[k][0]; c.append(b); b.onclick = () => { if (k === def) { $$('button', c).forEach(y => y.disabled = true); b.classList.add('juste'); retour(z, 'ok', 'Faux billet démasqué !', 'Sur un vrai billet, on vérifie toujours les trois signes : le portrait à la lumière, la bande argentée et le nombre qui change de couleur. En vrai, un faux billet se remet à la banque ou à la police. On n’a pas le droit de le réutiliser.'); gagner(prime(err, 40), 40, b); boutonSuite(z, suite); } else { err++; b.disabled = true; b.classList.add('rate'); retour(z, 'ko', 'Ce signe-là est bon', 'Vérifie encore sur le billet : ' + SIGNES[k][1] + ' est normal. Cherche un autre défaut.'); faute(z); } }; });
   };
 }
 
@@ -84,7 +85,8 @@ function indices(z, suite) {
   d.className = 'tel-z'; d.innerHTML = `<div class="tel"><div class="tel-h"><span>${MESSAGE.heure}</span><b>${MESSAGE.de}</b><span>🔋</span></div><div class="sms-b">${MESSAGE.t.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join(' ')}</div></div><div class="tel-i"><b>Indices trouvés</b><div class="loupes">${'<i>🔍</i>'.repeat(tot)}</div></div>`; z.append(d);
   $$('[data-i]', d).forEach(b => b.onclick = () => {
     const [, louche, pq] = MESSAGE.t[b.dataset.i]; b.disabled = true;
-    if (!louche) { err++; b.classList.add('sain'); return retour(z, 'ko', 'Pas forcément louche', pq); }
+    if (!louche) { err++; b.classList.add('sain'); retour(z, 'ko', 'Pas forcément louche', pq); return faute(z); }
+    bien();
     b.classList.add('louche'); $$('.loupes i', d)[n++].classList.add('on'); retour(z, 'ok', `Indice n° ${n}`, pq); bip(740);
     if (n === tot) { $$('[data-i]', d).forEach(x => x.disabled = true); gagner(prime(err, 40), 40, b); retour(z, 'ok', 'Arnaque démasquée !', pq + '<br><b>Les trois signes à retenir :</b> on te presse, on t’envoie un lien étrange, on te demande tes codes.'); boutonSuite(z, suite); }
   });
