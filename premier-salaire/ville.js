@@ -20,7 +20,7 @@ function anneeVille(st) { /* st : {impot, niv, an, attente, toit, dette, usine} 
   const R = rec.reduce((s, x) => s + x[1], 0), D = dep.reduce((s, x) => s + x[1], 0);
   const hum = HABITANTS.map(h => { let v = 0, pire = null, m = 0; for (const k in h.w) { v += h.w[k] * EFFET[st.niv[k]]; const p = h.w[k] * (1 - EFFET[st.niv[k]]); if (p > m) { m = p; pire = k; } }
     const t = (st.impot - 600) / 100 * h.imp; v -= t > 0 ? t : t / 2; if (st.fuite && h.w.ecole) { v -= 25; if (m < 25) { m = 25; pire = 'fuite'; } }
-    return { v: Math.max(0, Math.min(100, Math.round(v))), mot: v >= 80 ? 'On vit bien ici !' : t > m && t > 8 ? 'Les impôts sont trop lourds !' : pire === 'fuite' ? 'Il pleut dans les salles de classe !' : m >= 5 ? PLAINTE[pire] : 'On vit bien ici !' }; });
+    return { v: Math.max(0, Math.min(100, Math.round(v))), mot: v >= 80 ? 'On vit bien ici !' : t > m && t > 8 ? 'Les impôts sont trop lourds !' : pire === 'fuite' ? 'Il pleut dans les salles de classe !' : pire === 'ecole' && !st.niv.ecole ? 'L’école est fermée, c’est grave !' : m >= 5 ? PLAINTE[pire] : 'On vit bien ici !' }; });
   return { rec, dep, R, D, solde: R - D, int, hum, avis: Math.round(hum.reduce((s, h) => s + h.v, 0) / 4) };
 }
 const EVTS = [
