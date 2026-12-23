@@ -1,0 +1,143 @@
+{
+  "id": "3e-pythagore-thales-trigonometrie",
+  "questions": [
+    {
+      "id": "hypotenuse",
+      "niveaux": ["facile"],
+      "tirage": {
+        "nom": "tirer(triangles)",
+        "o": "melanger([0, 1, 2])",
+        "r": "nom[o[0]]",
+        "p": "nom[o[1]]",
+        "q": "nom[o[2]]",
+        "hyp": "cote(p, q)",
+        "x": "cote(r, p)",
+        "y": "cote(r, q)",
+        "t": "tirer(triplets)",
+        "sens": "entier(0, 1)",
+        "a": "t[sens]",
+        "b": "t[1 - sens]",
+        "c": "t[2]"
+      },
+      "enonce": "Triangle {nom} rectangle en {r} : {x} = {a} cm et {y} = {b} cm. Calcule {hyp} (en cm).",
+      "reponse": "c",
+      "indice": "Sans calculatrice : cherche le nombre dont le carré convient",
+      "methode": [ { "methode": "pythagore_hypotenuse" } ]
+    },
+    {
+      "id": "cote-de-langle-droit",
+      "niveaux": ["facile"],
+      "tirage": {
+        "nom": "tirer(triangles)",
+        "o": "melanger([0, 1, 2])",
+        "r": "nom[o[0]]",
+        "p": "nom[o[1]]",
+        "q": "nom[o[2]]",
+        "hyp": "cote(p, q)",
+        "x": "cote(r, p)",
+        "y": "cote(r, q)",
+        "t": "tirer(triplets)",
+        "sens": "entier(0, 1)",
+        "a": "t[sens]",
+        "b": "t[1 - sens]",
+        "c": "t[2]"
+      },
+      "enonce": "Triangle {nom} rectangle en {r} : {hyp} = {c} cm et {x} = {a} cm. Calcule {y} (en cm).",
+      "reponse": "b",
+      "indice": "Sans calculatrice : cherche le nombre dont le carré convient",
+      "methode": [ { "methode": "pythagore_cote" } ]
+    },
+    {
+      "id": "thales",
+      "niveaux": ["moyen"],
+      "tirage": {
+        "nom": "tirer(['ABCMN', 'RSTUV', 'EFGHK', 'OPQIJ'])",
+        "AB": "nom[0] + nom[1]",
+        "AC": "nom[0] + nom[2]",
+        "BC": "nom[1] + nom[2]",
+        "AM": "nom[0] + nom[3]",
+        "AN": "nom[0] + nom[4]",
+        "MN": "nom[3] + nom[4]",
+        "k": "entier(2, 5)",
+        "am": "entier(2, 6)",
+        "an": "entier(2, 6)",
+        "mn": "entier(2, 6)",
+        "cas": "tirer([[AC, k * an, AN, an], [MN, mn, BC, k * mn], [BC, k * mn, MN, mn]])",
+        "connu": "cas[0]",
+        "longueur": "cas[1]",
+        "cherche": "cas[2]",
+        "x": "cas[3]",
+        "petit": "x < longueur"
+      },
+      "enonce": "Triangle {AB}{nom[2]} : {nom[3]} est sur [{AB}], {nom[4]} est sur [{AC}] et ({MN}) // ({BC}). {AM} = {am} cm, {AB} = {k * am} cm et {connu} = {longueur} cm. Calcule {cherche} (en cm).",
+      "reponse": "x",
+      "methode": [
+        "({MN}) et ({BC}) sont parallèles : d'après le théorème de Thalès, {rapport(AB, AM)} = {rapport(AC, AN)} = {rapport(BC, MN)}.",
+        "{rapport(AB, AM)} = {k * am}/{am} = {k} : les longueurs du grand triangle valent {k} fois celles du petit.",
+        "Donc {cherche} = {connu} {petit ? '÷' : '×'} {k} = {longueur} {petit ? '÷' : '×'} {k} = {x} cm."
+      ]
+    },
+    {
+      "id": "cosinus-sinus-tangente",
+      "niveaux": ["difficile"],
+      "variante": "fonction[0]",
+      "tirage": {
+        "nom": "tirer(triangles)",
+        "o": "melanger([0, 1, 2])",
+        "r": "nom[o[0]]",
+        "v": "nom[o[1]]",
+        "w": "nom[o[2]]",
+        "hyp": "cote(v, w)",
+        "adj": "cote(v, r)",
+        "opp": "cote(r, w)",
+        "ang": "angle(r, v, w)",
+        "t": "tirer([[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20]])",
+        "sens": "entier(0, 1)",
+        "a": "t[sens]",
+        "b": "t[1 - sens]",
+        "c": "t[2]",
+        "donnees": "trier([adj + ' = ' + a + ' cm', opp + ' = ' + b + ' cm', hyp + ' = ' + c + ' cm'])",
+        "fonction": "tirer([['cos', 'C·A·H', 'côté adjacent ÷ hypoténuse', adj, a, hyp, c], ['sin', 'S·O·H', 'côté opposé ÷ hypoténuse', opp, b, hyp, c], ['tan', 'T·O·A', 'côté opposé ÷ côté adjacent', opp, b, adj, a]])",
+        "haut": "fonction[4]",
+        "bas": "fonction[6]"
+      },
+      "enonce": "Triangle {nom} rectangle en {r} : {donnees[0]}, {donnees[1]} et {donnees[2]}. Calcule {fonction[0]}({ang}).",
+      "reponse": "frac(haut, bas)",
+      "indice": "Fraction irréductible, ex : 3/5",
+      "methode": [
+        "Pour l'angle {ang} : hypoténuse [{hyp}], côté adjacent [{adj}], côté opposé [{opp}].",
+        "{fonction[1]} : {fonction[0]} = {fonction[2]}. Donc {fonction[0]}({ang}) = {rapport(fonction[3], fonction[5])} = {haut}/{bas}.",
+        { "methode": "simplifier", "avec": { "n": "haut", "d": "bas" } }
+      ]
+    },
+    {
+      "id": "longueur-avec-la-trigonometrie",
+      "niveaux": ["difficile"],
+      "variante": "fonction[0]",
+      "tirage": {
+        "nom": "tirer(triangles)",
+        "o": "melanger([0, 1, 2])",
+        "r": "nom[o[0]]",
+        "v": "nom[o[1]]",
+        "w": "nom[o[2]]",
+        "hyp": "cote(v, w)",
+        "adj": "cote(v, r)",
+        "opp": "cote(r, w)",
+        "ang": "angle(r, v, w)",
+        "l": "10 * entier(1, 5)",
+        "fonction": "tirer([['cos', 'C·A·H', 'hypoténuse', hyp, 'côté adjacent', adj, [0.2, 0.4, 0.5, 0.6, 0.8]], ['sin', 'S·O·H', 'hypoténuse', hyp, 'côté opposé', opp, [0.2, 0.4, 0.5, 0.6, 0.8]], ['tan', 'T·O·A', 'côté adjacent', adj, 'côté opposé', opp, [0.5, 1.5, 2, 2.5, 0.4, 1.2]]])",
+        "connu": "fonction[3]",
+        "cherche": "fonction[5]",
+        "valeur": "tirer(fonction[6])",
+        "x": "arrondi(l * valeur, 1)"
+      },
+      "enonce": "Triangle {nom} rectangle en {r} : {connu} = {l} cm et {fonction[0]}({ang}) = {nb(valeur)}. Calcule {cherche} (en cm).",
+      "reponse": "x",
+      "methode": [
+        "Pour l'angle {ang} : {fonction[2]} [{connu}], {fonction[4]} [{cherche}].",
+        "{fonction[1]} : {fonction[0]}({ang}) = {rapport(cherche, connu)}, donc {cherche} = {connu} × {fonction[0]}({ang}).",
+        "{cherche} = {l} × {nb(valeur)} = {nb(x)} cm."
+      ]
+    }
+  ]
+}

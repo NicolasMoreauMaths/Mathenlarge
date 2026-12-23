@@ -1,0 +1,356 @@
+[
+  {
+    "id": "addition",
+    "sert": "Addition de tête, morceau par morceau",
+    "parametres": ["a", "b"],
+    "calculs": { "morceaux": "[plancher(b / u) % 10 * u pour u dans [1000, 100, 10, 1] si plancher(b / u) % 10 > 0]" },
+    "etapes": [
+      {
+        "cas": [
+          { "si": "taille(morceaux) < 2", "etapes": ["{a} + {b} = {a + b}."] },
+          {
+            "etapes": [
+              "On ajoute morceau par morceau : d'abord les {b >= 100 ? 'centaines' : 'dizaines'}, puis le reste.",
+              "{a} + {b} = {joindre([joindre([a + somme(debut(morceaux, i))] + apres(morceaux, i), ' + ') pour i dans 0..taille(morceaux)], ' = ')}."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "soustraction",
+    "sert": "Soustraction de tête, morceau par morceau (résultat positif)",
+    "parametres": ["a", "b"],
+    "calculs": { "morceaux": "[plancher(b / u) % 10 * u pour u dans [1000, 100, 10, 1] si plancher(b / u) % 10 > 0]" },
+    "etapes": [
+      {
+        "cas": [
+          { "si": "taille(morceaux) < 2", "etapes": ["{a} − {b} = {a - b}."] },
+          {
+            "etapes": [
+              "On enlève morceau par morceau : d'abord les {b >= 100 ? 'centaines' : 'dizaines'}, puis le reste.",
+              "{a} − {b} = {joindre([joindre([a - somme(debut(morceaux, i))] + apres(morceaux, i), ' − ') pour i dans 0..taille(morceaux)], ' = ')}."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "multiplication",
+    "sert": "Multiplication de tête : tables, 25 × 4, dizaines, décomposition",
+    "parametres": ["a", "b"],
+    "calculs": { "grand": "a > 10 ? a : b", "petit": "a > 10 ? b : a", "unites": "grand % 10", "dizaines": "grand - unites" },
+    "etapes": [
+      {
+        "cas": [
+          {
+            "si": "a = 25 et b > 4 et b % 4 = 0",
+            "etapes": ["25 × 4 = 100, et {b} = 4 × {b / 4}.", "Donc 25 × {b} = 25 × 4 × {b / 4} = 100 × {b / 4} = {25 * b}."]
+          },
+          { "si": "a <= 10 et b <= 10", "etapes": ["C'est un résultat des tables de multiplication : {a} × {b} = {a * b}."] },
+          {
+            "si": "grand = 10 ou grand = 100",
+            "etapes": ["{petit} fois {grand}, c'est {petit} {grand = 10 ? 'dizaines' : 'centaines'} : {a} × {b} = {a * b}."]
+          },
+          {
+            "si": "unites = 0",
+            "etapes": [
+              "{grand}, c'est {dizaines / 10} dizaines : {dizaines / 10} × {petit} = {dizaines / 10 * petit}, donc {grand} × {petit} = {grand * petit}."
+            ]
+          },
+          {
+            "etapes": [
+              "On décompose {grand} en {dizaines} + {unites}.",
+              "{a} × {b} = {dizaines} × {petit} + {unites} × {petit} = {dizaines * petit} + {unites * petit} = {a * b}."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "division",
+    "sert": "Division exacte avec les tables",
+    "parametres": ["a", "b"],
+    "calculs": { "q": "a / b" },
+    "etapes": [
+      {
+        "cas": [
+          { "si": "q <= 10", "etapes": ["On cherche dans la table de {b} : {b} × {q} = {a}, donc {a} ÷ {b} = {q}."] },
+          {
+            "etapes": [
+              "{b} × 10 = {10 * b}. Il reste {a} − {10 * b} = {a - 10 * b}, et {a - 10 * b} = {b} × {q - 10}.",
+              "Donc {a} = {b} × {q}, et {a} ÷ {b} = {q}."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "addition_relatifs",
+    "sert": "Somme de deux nombres relatifs",
+    "parametres": ["x", "y"],
+    "calculs": { "loin": "abs(x) > abs(y) ? x : y" },
+    "etapes": [
+      {
+        "cas": [
+          {
+            "si": "x < 0 et y < 0",
+            "etapes": [
+              "Même signe (deux nombres négatifs) : on ajoute les distances à zéro et on garde le signe −.",
+              "{abs(x)} + {abs(y)} = {abs(x) + abs(y)}, donc {par(x)} + {par(y)} = {rel(x + y)}."
+            ]
+          },
+          { "si": "x >= 0 et y >= 0", "etapes": ["{x} + {y} = {x + y}."] },
+          { "si": "x + y = 0", "etapes": ["{par(x)} et {par(y)} sont deux nombres opposés : leur somme vaut 0."] },
+          {
+            "etapes": [
+              "Signes contraires : c'est {par(loin)} qui est le plus loin de zéro, donc le résultat est {loin < 0 ? 'négatif' : 'positif'}.",
+              "On soustrait les distances à zéro : {max(abs(x), abs(y))} − {min(abs(x), abs(y))} = {abs(x + y)}. Donc {par(x)} + {par(y)} = {rel(x + y)}."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "soustraction_relatifs",
+    "sert": "Soustraire, c'est ajouter l'opposé",
+    "parametres": ["x", "y"],
+    "etapes": [
+      "Soustraire un nombre, c'est ajouter son opposé : {par(x)} − {par(y)} = {par(x)} + {par(-y)}.",
+      { "methode": "addition_relatifs", "avec": { "x": "x", "y": "-y" } }
+    ]
+  },
+  {
+    "id": "produit_relatifs",
+    "sert": "Règle des signes pour un produit",
+    "parametres": ["x", "y"],
+    "calculs": { "contraires": "x * y < 0" },
+    "etapes": [
+      "Règle des signes : deux nombres de {contraires ? 'signes contraires' : 'même signe'} donnent un résultat {contraires ? 'négatif' : 'positif'}.",
+      "{abs(x)} × {abs(y)} = {abs(x * y)}, donc {par(x)} × {par(y)} = {rel(x * y)}."
+    ]
+  },
+  {
+    "id": "quotient_relatifs",
+    "sert": "Règle des signes pour un quotient",
+    "parametres": ["x", "y"],
+    "calculs": { "contraires": "x * y < 0" },
+    "etapes": [
+      "Règle des signes : deux nombres de {contraires ? 'signes contraires' : 'même signe'} donnent un résultat {contraires ? 'négatif' : 'positif'}.",
+      "{abs(x)} ÷ {abs(y)} = {abs(x / y)}, donc {par(x)} ÷ {par(y)} = {rel(x / y)}."
+    ]
+  },
+  {
+    "id": "simplifier",
+    "sert": "Dernière ligne d'un calcul de fraction : on simplifie, s'il y a lieu",
+    "parametres": ["n", "d"],
+    "calculs": { "g": "pgcd(n, d)" },
+    "etapes": [
+      { "si": "g > 1 et g = d", "texte": "{n} ÷ {d} = {n / d}, donc {n}/{d} = {n / d}." },
+      { "si": "g > 1 et g < d", "texte": "On simplifie par {g} : {n}/{d} = {n / g}/{d / g}." }
+    ]
+  },
+  {
+    "id": "fraction_a_simplifier",
+    "sert": "Simplifier une fraction, quand c'est la question",
+    "parametres": ["n", "d"],
+    "calculs": { "g": "pgcd(n, d)" },
+    "etapes": ["{n} et {d} sont tous les deux divisibles par {g} : {n} ÷ {g} = {n / g} et {d} ÷ {g} = {d / g}.", "Donc {n}/{d} = {n / g}/{d / g}."]
+  },
+  {
+    "id": "meme_denominateur",
+    "sert": "Mettre deux fractions au même dénominateur, avant une somme ou une différence",
+    "parametres": ["n1", "d1", "n2", "d2"],
+    "calculs": { "commun": "d1 * d2 / pgcd(d1, d2)" },
+    "etapes": [
+      {
+        "si": "d1 != commun",
+        "texte": "On met au même dénominateur ({commun}) : {n1}/{d1} = {n1 * commun / d1}/{commun}, en multipliant le numérateur et le dénominateur par {commun / d1}."
+      },
+      {
+        "si": "d2 != commun",
+        "texte": "On met au même dénominateur ({commun}) : {n2}/{d2} = {n2 * commun / d2}/{commun}, en multipliant le numérateur et le dénominateur par {commun / d2}."
+      }
+    ]
+  },
+  {
+    "id": "somme_fractions",
+    "sert": "Somme de deux fractions",
+    "parametres": ["n1", "d1", "n2", "d2"],
+    "calculs": { "commun": "d1 * d2 / pgcd(d1, d2)", "a": "n1 * commun / d1", "b": "n2 * commun / d2" },
+    "etapes": [
+      { "methode": "meme_denominateur" },
+      "{d1 = d2 ? 'Même dénominateur : on' : 'On'} ajoute les numérateurs et on garde le dénominateur.",
+      "{a}/{commun} + {b}/{commun} = {a + b}/{commun}.",
+      { "methode": "simplifier", "avec": { "n": "a + b", "d": "commun" } }
+    ]
+  },
+  {
+    "id": "difference_fractions",
+    "sert": "Différence de deux fractions",
+    "parametres": ["n1", "d1", "n2", "d2"],
+    "calculs": { "commun": "d1 * d2 / pgcd(d1, d2)", "a": "n1 * commun / d1", "b": "n2 * commun / d2" },
+    "etapes": [
+      { "methode": "meme_denominateur" },
+      "{d1 = d2 ? 'Même dénominateur : on' : 'On'} soustrait les numérateurs et on garde le dénominateur.",
+      "{a}/{commun} − {b}/{commun} = {a - b}/{commun}.",
+      { "methode": "simplifier", "avec": { "n": "a - b", "d": "commun" } }
+    ]
+  },
+  {
+    "id": "fraction_dun_nombre",
+    "sert": "Prendre a/b d'un nombre",
+    "parametres": ["a", "b", "n"],
+    "etapes": [
+      "Prendre {a}/{b} de {n}, c'est partager {n} en {b} parts égales, puis prendre {a} part{s(a)}.",
+      "{n} ÷ {b} = {n / b} et {n / b} × {a} = {n / b * a}."
+    ]
+  },
+  {
+    "id": "pourcentage",
+    "sert": "Prendre p % d'un nombre",
+    "parametres": ["p", "n"],
+    "calculs": { "v": "n * p / 100" },
+    "etapes": [
+      {
+        "cas": [
+          { "si": "p = 50", "etapes": ["50 %, c'est la moitié : {n} ÷ 2 = {nb(v)}."] },
+          { "si": "p = 10", "etapes": ["10 %, c'est un dixième : {n} ÷ 10 = {nb(v)}."] },
+          { "si": "p = 25", "etapes": ["25 %, c'est un quart : {n} ÷ 4 = {nb(v)}."] },
+          { "si": "p = 20", "etapes": ["20 %, c'est un cinquième : {n} ÷ 5 = {nb(v)}."] },
+          { "si": "p = 75", "etapes": ["75 %, c'est trois quarts. Un quart : {n} ÷ 4 = {nb(n / 4)}. Trois quarts : {nb(n / 4)} × 3 = {nb(v)}."] },
+          {
+            "si": "p % 10 = 0",
+            "etapes": ["10 %, c'est un dixième : {n} ÷ 10 = {nb(n / 10)}. {p} %, c'est {p / 10} fois 10 % : {nb(n / 10)} × {p / 10} = {nb(v)}."]
+          },
+          { "etapes": ["Prendre {p} % d'un nombre, c'est le multiplier par {p} puis diviser par 100 : {n} × {p} ÷ 100 = {nb(v)}."] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nouveau_prix",
+    "sert": "Prix après une baisse de p %",
+    "parametres": ["prix", "p"],
+    "etapes": [
+      "On calcule d'abord la réduction.",
+      { "methode": "pourcentage", "avec": { "p": "p", "n": "prix" } },
+      "Nouveau prix : {prix} − {nb(prix * p / 100)} = {nb(prix - prix * p / 100)} €."
+    ]
+  },
+  {
+    "id": "prix_a_lunite",
+    "sert": "Proportionnalité : passage à l'unité",
+    "parametres": ["objet", "quantite", "prix", "cherche"],
+    "etapes": [
+      "Passage à l'unité : 1 {objet} coûte {prix} ÷ {quantite} = {prix / quantite} €.",
+      "Donc {cherche} {objet}s coûtent {cherche} × {prix / quantite} = {cherche * prix / quantite} €."
+    ]
+  },
+  {
+    "id": "puissance",
+    "sert": "Calculer b exposant e",
+    "parametres": ["b", "e"],
+    "etapes": [
+      {
+        "cas": [
+          { "si": "b = 10", "etapes": ["{puissance(10, e)}, c'est 1 suivi de {e} zéro{s(e)} : {10 ^ e}."] },
+          { "etapes": ["{puissance(b, e)} = {joindre(repeter(b, e), ' × ')} = {b ^ e}."] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "produit_puissances",
+    "sert": "Produit de deux puissances du même nombre",
+    "parametres": ["b", "e", "f"],
+    "etapes": [
+      "Même nombre ({b}) : on ajoute les exposants.",
+      "{puissance(b, e)} × {puissance(b, f)} = {puissance(b, e + ' + ' + f)} = {puissance(b, e + f)} = {b ^ (e + f)}."
+    ]
+  },
+  {
+    "id": "fois_puissance_de_10",
+    "sert": "Multiplier par une puissance de 10",
+    "parametres": ["x", "e"],
+    "etapes": [
+      "{puissance(10, e)} = {10 ^ e}.",
+      {
+        "cas": [
+          { "si": "x % 1 = 0", "etapes": ["{x} × {10 ^ e} = {x * 10 ^ e}."] },
+          { "etapes": ["Multiplier par {10 ^ e}, c'est décaler la virgule de {e} rangs vers la droite : {nb(x)} × {10 ^ e} = {nb(x * 10 ^ e)}."] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "remplacer_x",
+    "sert": "Calculer ax + b pour une valeur de x",
+    "parametres": ["a", "b", "x"],
+    "etapes": ["{a}x veut dire {a} × x. On remplace x par {par(x)}.", "{a} × {par(x)} = {rel(a * x)}, puis {rel(a * x)}{terme(b)} = {rel(a * x + b)}."]
+  },
+  {
+    "id": "priorite_multiplication",
+    "sert": "a + b × c",
+    "parametres": ["a", "b", "c"],
+    "etapes": ["La multiplication est prioritaire : {b} × {c} = {b * c}.", "Puis {a} + {b * c} = {a + b * c}."]
+  },
+  {
+    "id": "equation",
+    "sert": "Équation ax + b = cx + d, avec a > c",
+    "parametres": ["a", "b", "c", "d"],
+    "etapes": [
+      "On enlève {c = 1 ? 'x' : c + 'x'} des deux côtés : {affine(a - c, b)} = {rel(d)}.",
+      "On enlève {b} des deux côtés : {affine(a - c, 0)} = {rel(d - b)}.",
+      { "si": "a - c > 1", "texte": "On divise les deux côtés par {a - c} : x = {rel((d - b) / (a - c))}." }
+    ]
+  },
+  {
+    "id": "pythagore_hypotenuse",
+    "sert": "Pythagore : on cherche l'hypoténuse",
+    "parametres": ["nom", "r", "hyp", "x", "y", "a", "b"],
+    "calculs": { "carre": "a ^ 2 + b ^ 2" },
+    "etapes": [
+      "Le triangle {nom} est rectangle en {r} : son hypoténuse est [{hyp}]. D'après le théorème de Pythagore : {hyp}² = {x}² + {y}².",
+      "{hyp}² = {a}² + {b}² = {a ^ 2} + {b ^ 2} = {carre}.",
+      "Donc {hyp} = √{carre} = {racine(carre)} cm, car {racine(carre)} × {racine(carre)} = {carre}."
+    ]
+  },
+  {
+    "id": "pythagore_cote",
+    "sert": "Pythagore : on cherche un côté de l'angle droit",
+    "parametres": ["nom", "r", "hyp", "x", "y", "a", "c"],
+    "calculs": { "carre": "c ^ 2 - a ^ 2" },
+    "etapes": [
+      "Le triangle {nom} est rectangle en {r} : son hypoténuse est [{hyp}]. D'après le théorème de Pythagore : {hyp}² = {x}² + {y}², donc {y}² = {hyp}² − {x}².",
+      "{y}² = {c}² − {a}² = {c ^ 2} − {a ^ 2} = {carre}.",
+      "Donc {y} = √{carre} = {racine(carre)} cm, car {racine(carre)} × {racine(carre)} = {carre}."
+    ]
+  },
+  {
+    "id": "moyenne",
+    "sert": "Moyenne d'une liste de valeurs",
+    "parametres": ["valeurs"],
+    "etapes": [
+      "On additionne les valeurs : {joindre(valeurs, ' + ')} = {somme(valeurs)}.",
+      "On divise par le nombre de valeurs, ici {taille(valeurs)} : {somme(valeurs)} ÷ {taille(valeurs)} = {nb(somme(valeurs) / taille(valeurs))}."
+    ]
+  },
+  {
+    "id": "aire_triangle",
+    "sert": "Aire d'un triangle",
+    "parametres": ["base", "hauteur"],
+    "etapes": ["Aire d'un triangle = base × hauteur ÷ 2 : {base} × {hauteur} ÷ 2 = {base * hauteur} ÷ 2 = {nb(base * hauteur / 2)} cm²."]
+  },
+  {
+    "id": "volume_pave",
+    "sert": "Volume d'un pavé droit",
+    "parametres": ["a", "b", "c"],
+    "etapes": ["Volume d'un pavé droit = longueur × largeur × hauteur : {a} × {b} × {c} = {a * b} × {c} = {a * b * c} cm³."]
+  }
+]

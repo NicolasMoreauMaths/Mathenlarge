@@ -48,6 +48,12 @@ DOSSIERS_EXCLUS = {
     'bureau-de-controle/src',
     'bureau-de-controle/tests',
     'bureau-de-controle/node_modules',
+    # Click'Maths : le jeu construit (click-maths.html, à la racine) et ses images
+    # (click-maths/images/), pas ses sources, ses tests ni son atelier 3D.
+    'click-maths/src',
+    'click-maths/tests',
+    'click-maths/atelier',
+    'click-maths/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -68,6 +74,10 @@ FICHIERS_EXCLUS = {
     'bureau-de-controle/package-lock.json',
     'bureau-de-controle/tsconfig.json',
     'bureau-de-controle/.gitignore',
+    'click-maths/package.json',         # fabrication de Click'Maths
+    'click-maths/package-lock.json',
+    'click-maths/tsconfig.json',
+    'click-maths/.gitignore',
     'dossier-404/package.json',  # fabrication de Dossier 404
     'dossier-404/package-lock.json',
     'dossier-404/tsconfig.json',
