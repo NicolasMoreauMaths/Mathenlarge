@@ -17,6 +17,8 @@
                             pause:{j,n,s,le},       ← la Pause Maths (compte-eleve.js)
                             dm:{ [devoir]:{j,n,s,le} }, dmQui   ← devoirs maison : brouillon et copie rendue (dm-eleve.js)
                             dmRetour:{ [devoir]:{j,le} } }      ← copie corrigée, écrite par le professeur (dm-prof.js)
+     /corrections/{code}  { [devoir_date]:{j,maj} }  ← corrections en cours, lues et écrites par le professeur seul : il les retrouve
+                          sur tous ses appareils (dm-prof.js). Les noms écrits dans les commentaires sont remplacés par « ‹L.› »
      (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
@@ -221,8 +223,21 @@
     const dire = () => docs && NOMS.pret.then(() => docs && rappel(docs.map(d => { const x = d.data(), l = NOMS.eleve(d.id) || { n: x.nom || '', p: x.prenom || '' }; return { code: d.id, classe: NOMS.classe(x.classe), n: l.n, p: l.p, dm: x.dm || {}, dmRetour: x.dmRetour || {} }; })));
     NOMS.suivre(dire); return db.collection('eleves').onSnapshot(s => { docs = s.docs; dire(); }, erreur);
   }
+  /* Corrections des devoirs, d'un appareil du professeur à l'autre. { code: { cle: { j, maj } } } */
+  function ecouterCorrections(rappel, erreur) { return db.collection('corrections').onSnapshot(s => { const o = {}; s.docs.forEach(d => { o[d.id] = d.data(); }); rappel(o); }, erreur); }
+  /* On relit avant d'écrire : si un autre appareil a avancé depuis « connu », rien n'est écrasé ({ code: 'depasse' }) et la nouvelle version arrive par l'écoute. */
+  async function poserCorrections(code, champs, connu) {
+    const ref = db.collection('corrections').doc(code);
+    return db.runTransaction(async T => {
+      const s = await T.get(ref), la = s.exists ? s.data() : {};
+      if (Object.keys(champs).some(k => la[k] && la[k].maj > connu[k])) throw Object.assign(new Error('version plus récente'), { code: 'depasse' });
+      T.set(ref, champs, { merge: true });
+    });
+  }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
-  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await NOMS.oterEleves([code]); }
+  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await sansRegle(() => db.collection('corrections').doc(code).delete()); await NOMS.oterEleves([code]); }
+  /* Tant que les nouvelles règles ne sont pas publiées, « corrections » est refusé : le reste doit marcher quand même. */
+  async function sansRegle(f) { try { return await f(); } catch (e) { if (e.code !== 'permission-denied') throw e; return null; } }
   /* Anciens dossiers : ce qui reste de nominatif en ligne, puis son retrait (les noms doivent déjà être sur l'ordinateur) */
   async function nomsEnLigne() {
     const [E, C] = await Promise.all([db.collection('eleves').get(), db.collection('classes').get()]);
@@ -237,7 +252,7 @@
   /* Le nom donné par le professeur peut s'écrire autrement que celui tapé par l'élève : on retire les deux */
   function remasquer(t, e) { const cv = t.cv || {}, x = masquerNoms(Object.assign({}, t, { cv: Object.assign({}, cv, { prenom: e.p, nom: e.n }) })); if (x.cv) { x.cv.prenom = cv.prenom ? '[prénom]' : ''; x.cv.nom = cv.nom ? '[nom]' : ''; } return x; }
   async function toutEffacer() { // fin d'année : classes et dossiers des élèves
-    for (const c of ['eleves', 'classes']) { const s = await db.collection(c).get(); for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
+    for (const c of ['corrections', 'eleves', 'classes']) { const s = c === 'corrections' ? await sansRegle(() => db.collection(c).get()) : await db.collection(c).get(); if (!s) continue; for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
     await NOMS.vider();
   }
   async function changerCode(code) { // nouveau code, même dossier (en cas de code perdu ou divulgué)
@@ -247,6 +262,8 @@
     await NOMS.poserEleves([{ code: nv, n: l.n, p: l.p }]);
     const lot = db.batch();
     lot.set(db.collection('eleves').doc(nv), s.data()); lot.delete(ref);
+    const cor = await sansRegle(() => db.collection('corrections').doc(code).get()).catch(() => null);
+    if (cor && cor.exists) { lot.set(db.collection('corrections').doc(nv), cor.data()); lot.delete(cor.ref); }
     try { await lot.commit(); } catch (e) { await NOMS.oterEleves([nv]); throw e; }
     await NOMS.oterEleves([code]);
     return nv;
@@ -301,7 +318,7 @@
     eleveOuvrir, eleveMaj, eleveEcouter,
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
-    ecouterEleves, ecouterDevoirs, ajouterEleves, majEleve, supprimerEleve, changerCode,
+    ecouterEleves, ecouterDevoirs, ecouterCorrections, poserCorrections, ajouterEleves, majEleve, supprimerEleve, changerCode,
     temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
     publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId
   };

@@ -20,6 +20,8 @@ rules_version = '2';
 //    augmenter à chaque enregistrement : une ancienne page restée ouverte n'écrase rien.
 //  - « dm » : les devoirs maison, brouillon et copie rendue, un par devoir. « dmRetour » : la
 //    copie corrigée ; seul le professeur l'écrit, l'élève la lit avec son code.
+//  - « corrections » : le travail de correction en cours, réservé au professeur, pour qu'il
+//    le retrouve sur son ordinateur et sur son téléphone.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -82,6 +84,10 @@ service cloud.firestore {
         && (!cles().hasAny(['travail2', 'p2'])
             || (resource.data.get('p2Debloquee', false) == true && statut('p2') != 'envoye'))
       );
+    }
+
+    match /corrections/{code} {
+      allow read, write: if estProf();
     }
 
     match /temoignages/{id} {
