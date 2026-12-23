@@ -52,7 +52,7 @@ export function titleScreen(): string {
   const tile = (view: string, ico: string, label: string, note = "") =>
     `<button type="button" class="tile" data-act="nav" data-arg="${view}">${icon(ico)}<span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ""}</span></button>`;
   return (
-    `<main class="title paper">` +
+    `<main class="title paper${saved ? " has-run" : ""}">` +
     `<div class="title-top">${homeLink("site-link", "")}${soundButton()}</div>` +
     `<div class="title-art"><span class="t-hero">${art("hero")}</span>${cast.map((e, i) => `<span class="t-foe f${i}">${art(e.art)}</span>`).join("")}</div>` +
     `<h1 class="logo">${esc(rules.title).replace("&amp;", '<span class="amp">&amp;</span>')}</h1>` +
