@@ -4,10 +4,17 @@
 import { affinityOf, canPlay, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
 import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
+import { currentStreak, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
+import { progressOf } from "../engine/progress.ts";
 import { eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 import { app } from "./app.ts";
-import { cardHtml, cardNotes, fmt, moveLines, runEffectChips, statusText } from "./describe.ts";
+import type { Setting } from "../schemas/interface.ts";
+import { RANKS } from "../schemas/progress.ts";
+import type { Achievement } from "../schemas/progress.ts";
+import { cardHtml, cardNotes, fmt, moveLines, notesFor, runEffectChips, statusText } from "./describe.ts";
+import { progressContext, today } from "./meta.ts";
+import { on, pref } from "./prefs.ts";
 import { art, esc, icon, isWide, num } from "./dom.ts";
 import { answerHtml, mathText } from "./mathview.ts";
 import { store } from "./store.ts";
@@ -20,22 +27,53 @@ const actOf = (run: RunState) => C().rules.acts.find((a) => a.id === run.act) ??
 
 // ── Accueil ───────────────────────────────────────────────────────────────
 
+/** Lien de retour vers le site qui héberge le jeu (adresse et libellé dans interface.json). */
+function homeLink(cls: string, label: string): string {
+  const h = C().ui.home;
+  return h ? `<a class="${cls}" href="${esc(h.url)}" title="${esc(h.hint)}" aria-label="${esc(h.hint)}">${icon("ui-accueil")}<span>${esc(label || h.label)}</span></a>` : "";
+}
+
+/** Le même réglage en ligne entière, avec son libellé : pour le menu Pause, où il doit se voir d'un coup d'œil. */
+function soundRow(): string {
+  const m = C().ui.menu;
+  const v = on("sound");
+  return `<button type="button" class="btn big sound-row ${v ? "on" : ""}" data-act="sound" aria-pressed="${v}">${icon(v ? "ui-son" : "ui-son-coupe")}<span>${esc(v ? m.sound_on : m.sound_off)}</span></button>`;
+}
+
+function soundButton(): string {
+  const m = C().ui.menu;
+  const v = on("sound");
+  return `<button type="button" class="hud-btn sound ${v ? "on" : ""}" data-act="sound" aria-pressed="${v}" aria-label="${esc(v ? m.sound_on : m.sound_off)}" title="${esc(v ? m.sound_on : m.sound_off)}">${icon(v ? "ui-son" : "ui-son-coupe")}</button>`;
+}
+
 export function titleScreen(): string {
-  const { rules, texts } = C();
+  const { rules, texts, ui, achievements } = C();
   const saved = app.run && app.run.screen.kind !== "victory" && app.run.screen.kind !== "defeat" ? app.run : store.loadRun();
   const p = app.profile;
   const cast = Object.values(C().enemies).filter((e) => e.tier !== "boss").slice(0, isWide() ? 6 : 3);
+  const day = today();
+  const entry = app.progress.daily.days[day];
+  const streak = currentStreak(app.progress.daily, day);
+  const dailyNote = entry ? `${ui.daily.done} · ${fmt(ui.daily.points, { n: entry.score })}` : streak > 1 ? `${ui.daily.todo} · ${fmt(ui.daily.streak, { n: streak })}` : ui.daily.todo;
+  const got = achievements.filter((a) => app.progress.earned[a.id]).length;
+  const tile = (view: string, ico: string, label: string, note = "") =>
+    `<button type="button" class="tile" data-act="nav" data-arg="${view}">${icon(ico)}<span>${esc(label)}${note ? `<small>${esc(note)}</small>` : ""}</span></button>`;
   return (
-    `<main class="title paper">` +
+    `<main class="title paper${saved ? " has-run" : ""}">` +
+    `<div class="title-top">${homeLink("site-link", "")}${soundButton()}</div>` +
     `<div class="title-art"><span class="t-hero">${art("hero")}</span>${cast.map((e, i) => `<span class="t-foe f${i}">${art(e.art)}</span>`).join("")}</div>` +
     `<h1 class="logo">${esc(rules.title).replace("&amp;", '<span class="amp">&amp;</span>')}</h1>` +
     `<p class="tagline">${esc(texts.tagline)}</p>` +
     `<nav class="title-nav">` +
     (saved ? btn("resume", `${icon("ui-fleche")}Reprendre<small>${esc(saved.level)} · ${esc(actOf(saved).name)}</small>`, "primary big") : "") +
     btn("nav", `${icon("room-combat")}Nouvelle partie`, saved ? "big" : "primary big", "new") +
-    btn("nav", `${icon("ui-indice")}Comment jouer`, "big", "help") +
-    btn("nav", `${icon("card-liste")}Banques d'exercices`, "big ghost", "banks") +
-    `</nav>` +
+    btn("nav", `${icon("card-calendrier")}${esc(ui.menu.daily)}<small>${esc(dailyNote)}</small>`, `big daily ${entry ? "done" : ""}`, "daily") +
+    `<div class="tiles">` +
+    tile("help", "ui-indice", ui.menu.help) +
+    tile("achievements", "ui-trophee", ui.menu.achievements, fmt(ui.achievements.count, { n: got, total: achievements.length })) +
+    tile("settings", "ui-reglages", ui.menu.settings) +
+    tile("banks", "card-liste", ui.menu.banks) +
+    `</div></nav>` +
     (p.runs ? `<p class="title-stats">${p.runs} partie${p.runs > 1 ? "s" : ""} · ${p.wins} victoire${p.wins > 1 ? "s" : ""} · meilleure série : ${p.bestStreak}</p>` : "") +
     `</main>`
   );
@@ -66,12 +104,124 @@ export function helpScreen(): string {
     texts.help.map((h) => `<section class="help-item">${icon(h.icon)}<div><h2>${esc(h.title)}</h2><p>${esc(h.text)}</p></div></section>`).join("") +
     `<h2>Combo Précision</h2>${tiersList()}` +
     `<h2>Les salles</h2>${legendList()}` +
+    `<h2>${esc(C().ui.glossary.title)}</h2><p class="lead small">${esc(C().ui.glossary.lead)}</p>${glossaryList()}` +
     `</main>`
   );
 }
 
 function backBar(title: string): string {
-  return `<header class="topbar"><button type="button" class="hud-btn" data-act="nav" data-arg="title" aria-label="Retour">${icon("ui-fleche", "flip")}</button><h1>${esc(title)}</h1></header>`;
+  return `<header class="topbar"><button type="button" class="hud-btn" data-act="back" aria-label="${esc(C().ui.menu.back)}">${icon("ui-fleche", "flip")}</button><h1>${esc(title)}</h1></header>`;
+}
+
+/** Tous les états du jeu, expliqués : on peut les lire avant de les rencontrer. */
+function glossaryList(): string {
+  const content = C();
+  return `<ul class="legend glossary">${Object.values(content.statuses).map((d) =>
+    `<li class="st-${d.kind}">${icon(d.icon)}<span><b>${esc(d.name)}</b> — ${esc(statusText(content, d.id, 1))}</span></li>`).join("")}</ul>`;
+}
+
+// ── Paramètres ────────────────────────────────────────────────────────────
+
+export function settingsScreen(): string {
+  const { ui, audio } = C();
+  const s = ui.settings;
+  const sound = on("sound");
+  const row = (it: Setting): string => {
+    const head = `<span class="set-text"><b>${esc(it.label)}</b>${it.text ? `<small>${esc(it.text)}</small>` : ""}</span>`;
+    if (it.type === "toggle") {
+      const v = on(it.id);
+      return `<button type="button" class="set-row switch ${v ? "on" : ""}" role="switch" aria-checked="${v}" data-act="toggle" data-arg="${it.id}">${head}<span class="knob" aria-hidden="true"></span></button>`;
+    }
+    if (it.type === "range") {
+      const v = Number(pref(it.id));
+      return `<label class="set-row range ${sound ? "" : "dim"}">${head}<input type="range" min="${it.min}" max="${it.max}" step="1" value="${v}" data-pref="${it.id}"><output>${v}</output></label>`;
+    }
+    return `<div class="set-row action">${head}${btn("askaction", esc(it.button), "ghost small danger", it.id)}</div>`;
+  };
+  const credit = (x: (typeof audio.sources)[number]) =>
+    `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fmt(s.credits.line, { title: x.title, author: x.author, license: x.license }))}</a></li>`;
+  return (
+    `<main class="page paper settings">${backBar(s.title)}` +
+    (app.notice ? `<p class="notice" role="status">${icon("ui-ok")}${esc(app.notice)}</p>` : "") +
+    s.groups.map((g) => `<section class="set-group"><h2>${esc(g.label)}</h2>${g.items.map(row).join("")}</section>`).join("") +
+    `<section class="set-group credits"><h2>${esc(s.credits.title)}</h2><p class="lead small">${esc(s.credits.text)}</p><ul>${audio.sources.map(credit).join("")}</ul></section>` +
+    (ui.home ? `<p class="page-foot">${homeLink("site-link", "")}</p>` : "") +
+    `</main>`
+  );
+}
+
+// ── Succès ────────────────────────────────────────────────────────────────
+
+function achievementItem(a: Achievement, withProgress: boolean): string {
+  const t = C().ui.achievements;
+  const got = !!app.progress.earned[a.id];
+  const hidden = !!a.secret && !got;
+  const p = withProgress && !got && !hidden ? progressOf(a.condition, progressContext()) : null;
+  return (
+    `<li class="ach rank-${a.rank} ${got ? "got" : "locked"}"><span class="medal" title="${esc(t.ranks[a.rank])}">${icon(hidden ? "ui-cadenas" : a.icon)}</span>` +
+    `<div><b>${esc(hidden ? t.secret_name : a.name)}</b><p>${esc(hidden ? t.secret_text : a.description)}</p>` +
+    (p ? `<span class="ach-bar"><span class="meter"><i style="width:${Math.round((p.value / p.target) * 100)}%"></i></span><small>${esc(fmt(t.progress, { n: p.value, total: p.target }))}</small></span>` : "") +
+    `</div>${got ? icon("ui-ok", "tick") : ""}</li>`
+  );
+}
+
+export function achievementsScreen(): string {
+  const { ui, achievements } = C();
+  const t = ui.achievements;
+  const got = achievements.filter((a) => app.progress.earned[a.id]).length;
+  const groups = RANKS.map((rank) => {
+    const list = achievements.filter((a) => a.rank === rank);
+    if (!list.length) return "";
+    const n = list.filter((a) => app.progress.earned[a.id]).length;
+    return `<section class="ach-group rank-${rank}"><h2>${esc(t.ranks[rank])} <small>${esc(fmt(t.count, { n, total: list.length }))}</small></h2><ul class="ach-list">${list.map((a) => achievementItem(a, true)).join("")}</ul></section>`;
+  }).join("");
+  return (
+    `<main class="page paper achievements">${backBar(t.title)}` +
+    `<p class="lead">${esc(t.lead)}</p>` +
+    `<div class="ach-total">${icon("ui-trophee")}<b>${esc(fmt(t.count, { n: got, total: achievements.length }))}</b><span class="meter"><i style="width:${Math.round((got / achievements.length) * 100)}%"></i></span></div>` +
+    groups + `</main>`
+  );
+}
+
+// ── Défi du jour ──────────────────────────────────────────────────────────
+
+const frDate = (date: string, opts: Intl.DateTimeFormatOptions): string => {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y!, m! - 1, d!).toLocaleDateString("fr-FR", opts);
+};
+
+function modifierCard(id: string): string {
+  const { daily, ui } = C();
+  const m = daily.modifiers.find((x) => x.id === id);
+  if (!m) return "";
+  return `<article class="mod kind-${m.kind}">${icon(m.icon)}<div><small>${esc(ui.daily.kinds[m.kind])}</small><b>${esc(m.name)}</b><p>${esc(m.description)}</p><p class="chips">${runEffectChips(C(), m.effects)}</p></div></article>`;
+}
+
+export function dailyScreen(): string {
+  const { rules, ui, daily } = C();
+  const t = ui.daily;
+  const day = today();
+  const state = app.progress.daily;
+  const entry = state.days[day];
+  const streak = currentStreak(state, day);
+  const level = app.newLevel ?? app.profile.level;
+  const week = Array.from({ length: 7 }, (_, i) => shiftDate(day, i - 6)).map((d) =>
+    `<li class="${state.days[d] ? "done" : ""} ${d === day ? "today" : ""}"><span>${esc(frDate(d, { weekday: "narrow" }).toUpperCase())}</span>${state.days[d] ? icon("ui-ok") : "<i></i>"}</li>`).join("");
+  const saved = app.run && app.run.screen.kind !== "victory" && app.run.screen.kind !== "defeat" ? app.run : store.loadRun();
+  return (
+    `<main class="page paper daily">${backBar(t.title)}` +
+    `<p class="day">${icon("card-calendrier")}<b>${esc(frDate(day, { weekday: "long", day: "numeric", month: "long" }))}</b><span class="chip">${esc(t.code)} : ${esc(dailySeed(daily, day))}</span></p>` +
+    `<p class="lead">${esc(t.lead)}</p>` +
+    `<h2>${esc(t.today)}</h2><div class="mods">${dailyModifiers(daily, day).map((m) => modifierCard(m.id)).join("")}</div>` +
+    `<h2>${esc(t.levels)}</h2><div class="levels">` +
+    rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
+    `</div>` +
+    `<section class="daily-state"><div class="best"><small>${esc(t.best)}</small><b>${entry ? esc(fmt(t.points, { n: entry.score })) : "—"}</b>${entry ? "" : `<span>${esc(t.none)}</span>`}</div>` +
+    `<div class="week"><small>${esc(t.week)}${streak > 0 ? ` · ${esc(fmt(t.streak, { n: streak }))}` : ""}</small><ul>${week}</ul></div></section>` +
+    (saved && saved.daily?.date !== day ? `<p class="lead small warn">${esc(t.replace)}</p>` : "") +
+    btn("startdaily", `${icon("ui-fleche")}${esc(entry ? t.retry : t.start)}`, "primary big wide", "", level ? "" : "disabled") +
+    `</main>`
+  );
 }
 
 // ── Bandeau de partie ─────────────────────────────────────────────────────
@@ -140,7 +290,7 @@ function sidePanel(run: RunState): string {
 
 function relicLine(id: string): string {
   const r = C().relics[id];
-  return r ? `<p class="relic-line" data-relic-line="${id}">${icon(r.art)}<span><b>${esc(r.name)}</b>${esc(r.description)}</span></p>` : "";
+  return r ? `<div class="relic-line" data-relic-line="${id}">${icon(r.art)}<span><b>${esc(r.name)}</b>${esc(r.description)}${relicNotes(id)}</span></div>` : "";
 }
 
 /** Cadre d'une salle : sur grand écran, le panneau du deck reste visible à gauche. */
@@ -250,8 +400,18 @@ function statusBadges(f: Fighter): string {
 function statusLines(f: Fighter): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks))}</span></li>`;
+    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
   }).join("");
+}
+
+/** Explique les états que l'action préparée par un ennemi va donner. */
+function moveNotes(e: EnemyState): string {
+  return notesFor(C(), C().enemies[e.id]?.moves[e.next]?.effects ?? []);
+}
+
+/** Explique les états qu'un objet peut donner. */
+function relicNotes(id: string): string {
+  return notesFor(C(), (C().relics[id]?.triggers ?? []).flatMap((t) => t.effects));
 }
 
 function affinityLines(enemyId: string, short = false): string {
@@ -327,7 +487,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     focus =
       `<div class="focus" role="dialog" aria-label="${esc(sel.name)}">` +
       (isWide() ? "" : cardHtml(content, selInst, { combat, cls: "big" })) +
-      `<div class="focus-side"><div class="focus-info">${cardNotes(content, selInst)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}</div>` +
+      `<div class="focus-side"><div class="focus-info">${isWide() ? `<b class="focus-name">${esc(sel.name)}</b>` : cardNotes(content, selInst)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}</div>` +
       `<div class="focus-acts">${action}${btn("card", `Annuler${isWide() ? "<kbd>Échap</kbd>" : ""}`, "ghost small", String(selInst.uid))}</div>` +
       `</div></div>`;
   }
@@ -348,13 +508,14 @@ export function combatScreen(run: RunState, combat: CombatState): string {
       return (
         `<article class="foe-card tier-${def.tier}"><header><b>${esc(def.name)}</b><span>${e.hp}/${e.maxHp} PV${e.block > 0 ? ` · blocage ${e.block}` : ""}</span></header>` +
         `<p class="foe-move"><i>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} :</i> <b>${esc(it.name)}</b></p>` +
-        `<ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>` +
+        `<ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>${moveNotes(e)}` +
         `<ul class="legend">${affinityLines(e.id, true)}${statusLines(e)}</ul></article>`
       );
     }).join("");
     return (
       `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}<div class="desk">` +
       `<aside class="panel left">` +
+      (selInst && sel ? `<section class="sel-card"><h2>Carte choisie</h2><b class="sel-name">${esc(sel.name)}</b>${cardNotes(content, selInst) || `<p class="muted">${esc(content.texts.card_types[sel.def.type])}</p>`}</section>` : "") +
       `<section><h2>Combo Précision</h2>${streak}${tiersList(bonus.label)}</section>` +
       `<section><h2>Tes états</h2><ul class="legend">${mine || `<li><span class="muted">Aucun état en cours.</span></li>`}</ul></section>` +
       `<section><h2>Tes objets</h2>${combat.relics.map((r) => relicLine(r)).join("") || `<p class="muted">Aucun objet pour l'instant.</p>`}</section>` +
@@ -387,7 +548,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
 function relicRow(id: string, extra = ""): string {
   const r = C().relics[id];
   if (!r) return "";
-  return `<div class="relic-row">${icon(r.art, "relic-ico")}<div><b>${esc(r.name)}</b><p>${esc(r.description)}</p>${r.flavor ? `<p class="flavor">${esc(r.flavor)}</p>` : ""}</div>${extra}</div>`;
+  return `<div class="relic-row">${icon(r.art, "relic-ico")}<div><b>${esc(r.name)}</b><p>${esc(r.description)}</p>${relicNotes(id)}${r.flavor ? `<p class="flavor">${esc(r.flavor)}</p>` : ""}</div>${extra}</div>`;
 }
 
 export function rewardScreen(run: RunState): string {
@@ -482,12 +643,26 @@ export function endScreen(run: RunState): string {
     `<section class="grade"><small>Ton bilan (il reste sur cet appareil)</small><h2>${esc(grade.label)}</h2><p>${esc(grade.text)}</p></section>` +
     `<ul class="stats"><li><b>${total ? Math.round(rate * 100) : 0} %</b><span>de réussite</span></li><li><b>${total}</b><span>questions</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li>` +
     `<li><b>${st.combats}</b><span>combats gagnés</span></li><li><b>${run.act}/${rules.acts.length}</b><span>chapitre</span></li><li><b>${esc(run.seed)}</b><span>code de partie</span></li></ul>` +
-    `<div class="end-actions">` + btn("nav", `${icon("room-combat")}Rejouer`, "primary big", "new") + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
+    recapHtml(run) +
+    `<div class="end-actions">` + (run.daily ? btn("nav", `${icon("card-calendrier")}${esc(C().ui.daily.retry)}`, "primary big", "daily") : btn("nav", `${icon("room-combat")}Rejouer`, "primary big", "new")) + btn("nav", "Accueil", "big ghost", "title") + `</div></div>` +
     (themes || missed ? `<div class="end-side">` +
       (themes ? `<h2>Par thème</h2><ul class="by-theme">${themes}</ul>` : "") +
       (missed ? `<h2>À revoir</h2><p class="lead small">Touche une question pour voir sa correction.</p>${missed}` : "") + `</div>` : "") +
     `</main>`
   );
+}
+
+/** Ce que la partie a rapporté : score du défi du jour, succès obtenus. */
+function recapHtml(run: RunState): string {
+  const { ui, achievements } = C();
+  const r = app.recap;
+  const score = run.daily && r.score
+    ? `<section class="score ${r.record ? "record" : ""}"><small>${esc(ui.daily.score)}</small><h2>${esc(fmt(ui.daily.points, { n: r.score.total }))}</h2>` +
+      (r.record ? `<p class="record-tag">${icon("ui-trophee")}${esc(ui.daily.record)}</p>` : "") +
+      `<ul class="score-lines">${r.score.lines.map((l) => `<li><span>${esc(l.label)}</span><i>${l.value}</i><b>${l.points > 0 ? "+" : ""}${l.points}</b></li>`).join("")}</ul></section>`
+    : "";
+  const earned = achievements.filter((a) => r.earned.includes(a.id));
+  return score + (earned.length ? `<section class="earned"><h2>${icon("ui-trophee")}${esc(ui.achievements.earned)}</h2><ul class="ach-list compact">${earned.map((a) => achievementItem(a, false)).join("")}</ul></section>` : "");
 }
 
 // ── Choix en attente (carte à prendre, à améliorer, à retirer, objet) ─────
@@ -512,7 +687,7 @@ export function pendingSheet(run: RunState): string {
   const chosen = list.find((c) => c.uid === app.pick);
   return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : "Quelle carte retirer ?"}</h2>` +
     (chosen
-      ? `<div class="compare">${cardHtml(content, chosen, { cls: "mid" })}${upgrade ? `${icon("ui-fleche")}${cardHtml(content, { id: chosen.id, upgraded: true }, { cls: "mid" })}` : ""}</div>`
+      ? `<div class="compare">${cardHtml(content, chosen, { cls: "mid" })}${upgrade ? `${icon("ui-fleche")}${cardHtml(content, { id: chosen.id, upgraded: true }, { cls: "mid" })}` : ""}</div>${cardNotes(content, upgrade ? { id: chosen.id, upgraded: true } : chosen)}`
       : `<p class="lead small">${upgrade ? "Une carte améliorée est plus forte jusqu'à la fin de la partie." : "Un deck plus léger fait revenir plus souvent tes meilleures cartes."}</p>`) +
     `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: `mini ${app.pick === c.uid ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${c.uid}"` })).join("")}</div>` +
     `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", upgrade ? "Améliorer" : "Retirer", "primary", "take", chosen ? "" : "disabled")}</div></div></div>`;
@@ -526,9 +701,13 @@ export function modalHtml(run: RunState | null): string {
   const content = C();
   const wrap = (title: string, body: string, cls = "") =>
     `<div class="sheet-wrap" data-act="close"><div class="sheet info ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="hud-btn" data-act="close" aria-label="Fermer">${icon("ui-fermer")}</button></header>${body}</div></div>`;
-  const cards = (list: { id: string; upgraded: boolean }[]) => list.length ? `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: "mini" })).join("")}</div>` : `<p class="lead small">Aucune carte ici.</p>`;
+  const cards = (list: { id: string; upgraded: boolean }[]) => {
+    if (!list.length) return `<p class="lead small">Aucune carte ici.</p>`;
+    const cited = notesFor(content, list.flatMap((c) => { const r = resolveCard(content, c); return [...r.effects, ...r.combo]; }));
+    return `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: "mini" })).join("")}</div>${cited ? `<h3 class="cited">${esc(content.ui.glossary.title)}</h3>${cited}` : ""}`;
+  };
   const byName = <T extends { id: string }>(l: T[]) => [...l].sort((a, b) => content.cards[a.id]!.name.localeCompare(content.cards[b.id]!.name, "fr"));
-  if (m.k === "confirm") return `<div class="sheet-wrap"><div class="sheet info"><p class="lead">${esc(m.text)}</p><div class="q-actions">${btn("close", "Annuler", "ghost")}${btn(m.act, esc(m.yes), "primary")}</div></div></div>`;
+  if (m.k === "confirm") return `<div class="sheet-wrap"><div class="sheet info"><p class="lead">${esc(m.text)}</p><div class="q-actions">${btn("close", "Annuler", "ghost")}${btn(m.act, esc(m.yes), "primary", m.arg ?? "")}</div></div></div>`;
   if (m.k === "legend") return wrap("Légende", legendList());
   if (!run) return "";
   const combat = run.screen.kind === "combat" ? run.screen.combat : null;
@@ -539,7 +718,10 @@ export function modalHtml(run: RunState | null): string {
     }
     case "menu":
       return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b></p><div class="choices-list">` +
-        btn("close", "Reprendre", "primary big") + btn("nav", "Comment jouer", "big", "help") + btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>`);
+        btn("close", "Reprendre", "primary big") + soundRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
+        btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +
+        (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +
+        (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));
     case "map": return wrap(`Chapitre ${run.act} · ${actOf(run).name}`, mapCanvas(run, { horizontal: isWide(), readonly: true }) + legendList(), "tall map-modal");
     case "deck": return wrap(`Ton deck (${run.deck.length} cartes)`, cards(byName(run.deck)), "tall");
     case "relics": return wrap("Tes objets", run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`, "tall");
@@ -563,7 +745,7 @@ export function modalHtml(run: RunState | null): string {
       const affs = affinityLines(e.id);
       const sts = statusLines(e);
       return wrap(def.name, `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
-        `<h3>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} : ${esc(it.name)}</h3><ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>` +
+        `<h3>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} : ${esc(it.name)}</h3><ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>${moveNotes(e)}` +
         `<ul class="legend">${affs}${sts}</ul>`, "tall");
     }
   }

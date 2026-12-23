@@ -18,6 +18,10 @@ import { RelicsFile } from "../schemas/relics.ts";
 import { Rules } from "../schemas/rules.ts";
 import { StatusesFile } from "../schemas/statuses.ts";
 import { Texts } from "../schemas/texts.ts";
+import { AudioFile, CUES, SCENES } from "../schemas/audio.ts";
+import { Interface, SETTING_KINDS } from "../schemas/interface.ts";
+import { AchievementsFile, Daily, MODIFIER_KINDS } from "../schemas/progress.ts";
+import type { Condition } from "../schemas/progress.ts";
 import type { Content, Coverage, Issue, RawContent, ValidationReport } from "./types.ts";
 
 z.config(z.locales.fr());
@@ -148,6 +152,11 @@ export function validateContent(raw: RawContent): ValidationReport {
   const enemiesFile = parseFile(EnemiesFile, raw.enemies, "enemies.json", issues);
   const eventsFile = parseFile(EventsFile, raw.events, "events.json", issues);
   const texts = parseFile(Texts, raw.texts, "texts.json", issues);
+  const ui = parseFile(Interface, raw.interface, "interface.json", issues);
+  const audio = parseFile(AudioFile, raw.audio, "audio.json", issues);
+  const achievementsFile = parseFile(AchievementsFile, raw.achievements, "achievements.json", issues);
+  const daily = parseFile(Daily, raw.daily, "daily.json", issues);
+  const achievements = achievementsFile?.achievements ?? [];
   const banks = raw.banks.map((b) => ({ file: `math-bank/${b.file}`, data: parseFile(BankFile, b.data, `math-bank/${b.file}`, issues) }));
 
   const cards = cardsFile?.cards ?? [];
@@ -186,6 +195,79 @@ export function validateContent(raw: RawContent): ValidationReport {
       if (e.type === "gain_relic" && e.relic && relicsFile && !relicIds.has(e.relic)) err(file, where, `relique inconnue « ${e.relic} »`);
     }
   };
+
+  // ── succès ──
+  for (const d of findDuplicates(achievements, (a) => a.id)) err("achievements.json", `succès ${d}`, "identifiant en double");
+  /** statistiques d'une partie qui peuvent redescendre : à ne juger qu'une fois la partie terminée */
+  const unsettled = new Set(["accuracy", "hp", "hp_percent", "gold", "deck_size"]);
+  for (const a of achievements) {
+    const where = `succès ${a.id}`;
+    const walk = (c: Condition): void => {
+      if ("all" in c) { c.all.forEach(walk); return; }
+      if ("any" in c) { c.any.forEach(walk); return; }
+      if (c.theme && rules && !rules.themes.some((t) => t.id === c.theme)) err("achievements.json", where, `thème inconnu « ${c.theme} »`);
+      if (c.min !== undefined && c.max !== undefined && c.min > c.max) err("achievements.json", where, `condition impossible : min ${c.min} > max ${c.max}`);
+      if (a.when === "anytime" && (c.max !== undefined || (c.scope === "run" && unsettled.has(c.stat)))) {
+        err("achievements.json", where, `« ${c.stat} » ne se juge qu'en fin de partie : mettre when = run_end`);
+      }
+    };
+    walk(a.condition);
+  }
+
+  // ── défi du jour ──
+  if (daily) {
+    for (const d of findDuplicates(daily.modifiers, (m) => m.id)) err("daily.json", `modificateur ${d}`, "identifiant en double");
+    for (const m of daily.modifiers) checkRunEffects(m.effects, "daily.json", `modificateur ${m.id}`);
+    for (const kind of MODIFIER_KINDS) {
+      const n = daily.modifiers.filter((m) => m.kind === kind).length;
+      if (n < daily.draw[kind]) err("daily.json", "draw", `${daily.draw[kind]} « ${kind} » tiré(s) chaque jour, mais seulement ${n} défini(s)`);
+      else if (daily.draw[kind] > 0 && n < daily.draw[kind] + 2) warn("daily.json", "draw", `peu de variété : ${n} modificateur(s) « ${kind} »`);
+    }
+    for (const d of findDuplicates(daily.scoring, (l) => l.stat)) err("daily.json", "scoring", `statistique comptée deux fois : ${d}`);
+  }
+
+  // ── sons ──
+  if (audio) {
+    const sourceIds = new Set(audio.sources.map((x) => x.id));
+    const soundIds = new Set(audio.sounds.map((x) => x.id));
+    const musicIds = new Set(audio.music.map((x) => x.id));
+    for (const d of findDuplicates(audio.sources, (x) => x.id)) err("audio.json", `source ${d}`, "identifiant en double");
+    for (const d of findDuplicates(audio.sounds, (x) => x.id)) err("audio.json", `bruitage ${d}`, "identifiant en double");
+    for (const d of findDuplicates(audio.music, (x) => x.id)) err("audio.json", `musique ${d}`, "identifiant en double");
+    for (const x of audio.sounds) {
+      if (!sourceIds.has(x.source)) err("audio.json", `bruitage ${x.id}`, `source inconnue « ${x.source} » : chaque fichier doit citer son auteur et sa licence`);
+      if (x.pitch && x.pitch[0] > x.pitch[1]) err("audio.json", `bruitage ${x.id}`, "pitch : attendu [min, max]");
+    }
+    for (const x of audio.music) if (!sourceIds.has(x.source)) err("audio.json", `musique ${x.id}`, `source inconnue « ${x.source} » : chaque fichier doit citer son auteur et sa licence`);
+    const usedSources = new Set([...audio.sounds, ...audio.music].map((x) => x.source));
+    for (const x of audio.sources) if (!usedSources.has(x.id)) warn("audio.json", `source ${x.id}`, "source citée par aucun son");
+    const usedSounds = new Set<string>();
+    for (const cue of CUES) {
+      const id = audio.cues[cue];
+      if (id === null) continue;
+      usedSounds.add(id);
+      if (!soundIds.has(id)) err("audio.json", `cues.${cue}`, `bruitage inconnu « ${id} »`);
+    }
+    for (const x of audio.sounds) if (!usedSounds.has(x.id)) warn("audio.json", `bruitage ${x.id}`, "bruitage utilisé par aucun moment du jeu");
+    const usedMusic = new Set<string>();
+    for (const [i, r] of audio.scenes.entries()) {
+      if (r.music !== null) { usedMusic.add(r.music); if (!musicIds.has(r.music)) err("audio.json", `scenes[${i}]`, `musique inconnue « ${r.music} »`); }
+      if (r.act !== undefined && rules && !rules.acts.some((a) => a.id === r.act)) err("audio.json", `scenes[${i}]`, `chapitre inconnu : ${r.act}`);
+    }
+    for (const scene of SCENES) if (!audio.scenes.some((r) => r.scene === scene && r.act === undefined)) err("audio.json", "scenes", `aucune règle générale (sans « act ») pour l'ambiance « ${scene} »`);
+    for (const x of audio.music) if (!usedMusic.has(x.id)) warn("audio.json", `musique ${x.id}`, "musique utilisée par aucune ambiance");
+  }
+
+  // ── paramètres ──
+  if (ui) {
+    const items = ui.settings.groups.flatMap((g) => g.items);
+    for (const d of findDuplicates(items, (x) => x.id)) err("interface.json", `réglage ${d}`, "réglage défini deux fois");
+    for (const [id, kind] of Object.entries(SETTING_KINDS)) {
+      const it = items.find((x) => x.id === id);
+      if (!it) err("interface.json", "settings.groups", `réglage manquant : « ${id} »`);
+      else if (it.type !== kind) err("interface.json", `réglage ${id}`, `type attendu : ${kind}`);
+    }
+  }
 
   // ── cartes ──
   const quizTypes = new Set<string>(rules?.quiz.card_types ?? []);
@@ -337,11 +419,11 @@ export function validateContent(raw: RawContent): ValidationReport {
   }
 
   const ok = !issues.some((i) => i.level === "error");
-  const complete = rules && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts;
+  const complete = rules && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily;
   const content: Content | null = ok && complete
     ? {
         rules, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
-        encounters, events: index(events), texts,
+        encounters, events: index(events), texts, ui, audio, achievements, daily,
         banks: banks.flatMap((b) => (b.data ? [b.data.bank] : [])),
         exercises,
       }
@@ -354,6 +436,7 @@ export function validateContent(raw: RawContent): ValidationReport {
     stats: {
       cards: cards.length, relics: relics.length, statuses: statuses.length, enemies: enemies.length,
       encounters: encounters.length, events: events.length,
+      achievements: achievements.length, sounds: (audio?.sounds.length ?? 0) + (audio?.music.length ?? 0),
       banks: banks.filter((b) => b.data).length, exercises: exercises.length, coverage,
     },
   };

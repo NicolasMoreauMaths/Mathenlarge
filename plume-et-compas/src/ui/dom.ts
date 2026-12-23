@@ -31,7 +31,9 @@ export const isWide = (): boolean => !!wideQuery?.matches;
 export function onWideChange(cb: () => void): void { wideQuery?.addEventListener?.("change", cb); }
 
 export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-export const reducedMotion = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+/** Réglage « réduire les animations » (voir prefs.ts) ; s'ajoute à la préférence du système. */
+export const motion = { reduced: false };
+export const reducedMotion = (): boolean => motion.reduced || (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
 /** Nombre à la française : 1,25 */
 export const num = (n: number): string => String(Math.round(n * 100) / 100).replace(".", ",");

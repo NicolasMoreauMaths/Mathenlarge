@@ -7,16 +7,19 @@ import { drawExercise } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
 import { store } from "./store.ts";
-import type { Profile } from "./store.ts";
+import type { Profile, Progress } from "./store.ts";
 
 export type Modal =
   | { k: "menu" } | { k: "deck" } | { k: "relics" } | { k: "hero" } | { k: "legend" }
   | { k: "pile"; which: "draw" | "discard" | "exhaust" }
   | { k: "enemy"; uid: number }
   | { k: "act" } | { k: "map" }
-  | { k: "confirm"; text: string; yes: string; act: string };
+  | { k: "confirm"; text: string; yes: string; act: string; arg?: string };
 
-export type View = "title" | "new" | "help" | "banks" | "game";
+export type View = "title" | "new" | "help" | "banks" | "daily" | "achievements" | "settings" | "game";
+
+/** Ce que la dernière partie terminée a rapporté (affiché sur l'écran de bilan). */
+export type RunRecap = { earned: string[]; score: { total: number; lines: { label: string; value: number; points: number }[] } | null; record: boolean };
 
 export const app = {
   content: null as unknown as Content,
@@ -26,6 +29,13 @@ export const app = {
   customIssues: [] as Issue[],
   run: null as RunState | null,
   profile: store.profile() as Profile,
+  progress: store.progress() as Progress,
+  /** succès tombés pendant la partie en cours, bilan de la partie terminée */
+  recap: { earned: [], score: null, record: false } as RunRecap,
+  /** écran d'où l'on a ouvert une page (aide, paramètres…) : on y revient avec « retour » */
+  from: "title" as View,
+  /** message bref affiché en haut d'une page (réglage appliqué, progression effacée…) */
+  notice: "",
   view: "title" as View,
   /** carte sélectionnée dans la main */
   sel: null as number | null,
