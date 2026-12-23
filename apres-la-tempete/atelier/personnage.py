@@ -87,6 +87,17 @@ def unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
+def normales(Q, F):
+    n = np.zeros_like(Q)
+    a, b, c = Q[F[:, 0]], Q[F[:, 1]], Q[F[:, 2]]
+    q = np.cross(b - a, c - a)
+    if F.shape[1] == 4:
+        q = q + np.cross(c - a, Q[F[:, 3]] - a)
+    for k in range(F.shape[1]):
+        np.add.at(n, F[:, k], q)
+    return unit(n)
+
+
 def tourne(axe, angle):
     x, y, z = unit(axe)
     c, s = np.cos(angle), np.sin(angle)
@@ -125,20 +136,107 @@ def plier(Q, c, angles, pouce):
 
 
 REPOS = P.copy()
+
+# ── Tenir le talkie : chaque doigt se referme jusqu'à le toucher ──
+TALKIE = np.array([.28, .65, .18])  # demi-largeur, demi-hauteur, demi-épaisseur (en décimètres, comme construireTalkie)
+
+
+def distance(q):
+    """Distance au boîtier du talkie, dans son repère ; négative dedans. L'antenne compte aussi."""
+    e = np.abs(q) - (TALKIE - .05)
+    boite = np.linalg.norm(np.maximum(e, 0), axis=-1) + np.minimum(e.max(-1), 0) - .05
+    y = np.clip(q[:, 1], .65, 1.55)
+    return np.minimum(boite, np.linalg.norm(q - np.c_[np.full(len(q), -.17), y, np.zeros(len(q))], axis=1) - .075)
+
+
+def doigt(Q, c, f, a):
+    """Un doigt et ses quatre réglages : écart (ou opposition, pour le pouce), puis pli des trois phalanges."""
+    _, d, paume, _ = repere_main(c)
+    noms = [f'finger{f}-{k}.{c}' for k in (1, 2, 3)]
+    sens = unit(bout[noms[0]] - tete[noms[0]])
+    pli = np.cross(sens, unit(paume + .9 * unit(tete[f'finger5-1.{c}'] - tete[f'finger2-1.{c}'])) if f == 1 else paume)
+    v = W[:, [NOMS.index(n) for n in noms]]
+    i = np.flatnonzero(v.sum(1) > .02)
+    T, S, axes = np.eye(4), [], []
+    for k in range(3):
+        A = np.eye(4)
+        A[:3, :3] = tourne(pli, a[k + 1])
+        if k == 0:
+            A[:3, :3] = tourne(d if f == 1 else paume, a[0] * (1 if c == 'R' else -1)) @ A[:3, :3]
+        A[:3, 3] = tete[noms[k]] - A[:3, :3] @ tete[noms[k]]
+        T = T @ A
+        S.append(T - np.eye(4))
+    return i, np.einsum('vb,bij,vj->vi', v[i], np.stack(S), np.c_[Q[i], np.ones(len(i))])[:, :3], v[i], T
+
+
+def saisir(c, repere, centre, appui, bouts, marge=0.):
+    """Règle les cinq doigts autour du talkie. repere : ses axes x, y, z en lignes ; appui : où va le pouce, dans son repère ;
+    bouts : distance au milieu et hauteur où se posent les quatre autres."""
+    from scipy.optimize import minimize
+    _, d, paume, _ = repere_main(c)
+    Q = REPOS.copy()
+    but = np.array([np.sign(repere[0] @ d) * bouts[0] if abs(repere[0] @ d) > .5 else np.nan, 0, bouts[1]])
+    for f in range(1, 6):
+        i, _, v, _ = doigt(REPOS, c, f, np.zeros(4))
+        # La pulpe : le dessous de chaque phalange
+        nn = NORM[i]
+        dessous = paume if f > 1 else unit(paume + .9 * unit(tete[f'finger5-1.{c}'] - tete[f'finger2-1.{c}']))
+        pulpe = [np.flatnonzero((v[:, k] > .7) & (nn @ dessous > .45)) for k in range(3)]
+
+        def cout(a):
+            _, e, _, _ = doigt(REPOS, c, f, a)
+            q = (REPOS[i] + e - centre) @ repere.T
+            z = distance(q) - marge
+            r = 4000 * (np.minimum(z, 0) ** 2).mean() + 2 * (np.minimum(z, 0) ** 2).max() * 100
+            for k, g in ((0, .3), (1, 1.), (2, 2.)):
+                if len(pulpe[k]) and not (f == 1 and k == 0):
+                    r += g * 6 * max(z[pulpe[k]].min(), 0) ** 2 + g * .6 * max(z[pulpe[k]].mean(), 0) ** 2
+            bas, haut = ([-.9, -.5, -.35, -.3], [.9, .9, .9, .9]) if f == 1 else ([-.22 if bouts[1] > 0 else -.05, -.1, 0, 0], [.22, 1.5, 1.8, 1.2] if bouts[1] > 0 else [.05, .6, .5, .4])
+            r += 40 * (np.maximum(np.array(bas) - a, 0) ** 2 + np.maximum(a - np.array(haut), 0) ** 2).sum()
+            if f == 1:
+                r += 3 * ((q[pulpe[2]].mean(0) - appui) ** 2).sum() + .02 * (a ** 2).sum()
+            else:
+                b = q[pulpe[2]].mean(0) - but
+                r += 3 * np.nansum(b[[0, 2]] ** 2) + .1 * a[0] ** 2 + .03 * (a[3] - .6 * a[2]) ** 2
+            return r
+        departs = [[0, .1, .1, .1], [.5, .3, .3, .3], [-.4, .3, .3, .3]] if f == 1 else [[0, .1, .1, .1], [0, .3, .3, .2]] if bouts[1] < 0 else [[0, .1, 1.3, .6], [0, .5, .9, .5], [0, .9, 1.1, .6], [0, .2, 1.5, .9]]
+        m = min((minimize(cout, a, method='Nelder-Mead', options={'maxiter': 500, 'xatol': 2e-3, 'fatol': 1e-6}) for a in departs), key=lambda m: m.fun)
+        for ecart in ([.1, .3, -.3, .2], [-.1, -.3, .3, .2]):  # on repart d'à côté, pour ne pas rester coincé
+            m = min(m, minimize(cout, m.x + ecart, method='Nelder-Mead', options={'maxiter': 500, 'xatol': 2e-3, 'fatol': 1e-6}), key=lambda m: m.fun)
+        _, e, _, _ = doigt(REPOS, c, f, m.x)
+        Q[i] += e
+        z = distance((REPOS[i] + e - centre) @ repere.T) - marge
+        print(f'  {c}{f} plis {m.x.round(2)} enfoncé de {max(0, -z.min()) * 100:.1f} mm, pulpe à {[round(float(z[q].min()) * 100, 1) if len(q) else None for q in pulpe]} mm')
+    return Q
+
+
+def installer(c, genre):
+    """Place le talkie dans la main : « poing » (dos contre la paume) ou « pince » (tenu par le haut, pour le donner)."""
+    p, d, paume, m = repere_main(c)
+    pouce = unit(tete[f'finger2-1.{c}'] - tete[f'finger5-1.{c}'])
+    pouce = unit(pouce - d * (pouce @ d) - paume * (pouce @ paume))
+    haut = pouce * np.cos(PENTE) + d * np.sin(PENTE) if genre == 'poing' else -d
+    B = np.stack([np.cross(haut, paume), haut, paume])
+    creux = (W[:, [i for i, n in enumerate(NOMS) if n.startswith(('wrist.', 'metacarpal')) and n.endswith(c)]].sum(1) > .5) & (NORM @ paume > .5)
+    o = m + (-d * .22 - pouce * .14 if genre == 'poing' else d * .46 - pouce * .16)
+    dans = creux & (np.abs((REPOS - o) @ B.T)[:, :2] < TALKIE[:2] - .06).all(1)
+    fond = np.percentile((REPOS[dans] - m) @ paume, 80) if dans.sum() > 4 and genre == 'poing' else .25
+    return B, o + paume * (fond + TALKIE[2])
+
+
+PENTE = .38
+CORPS = FV[(REGION[FV] < 10).all(1)]
+NORM = normales(REPOS, CORPS)
+TENU = {c: installer(c, g) for c, g in (('L', 'poing'), ('R', 'pince'))}
 PRISE = [.95, 1.1, .6], [.35, .45, .5]
-pose = plier(plier(REPOS, 'R', *PRISE), 'L', *PRISE)
+OUVERTE = [.25, .3, .2], [.05, .1, .1]
+print('talkie du technicien')
+gauche, droite_ = saisir('L', *TENU['L'], np.array([-.3, .16, .06]), (.12, .2)), saisir('R', *TENU['R'], np.array([.05, .42, .2]), (0, -.2))
+pose = np.where(REPOS[:, :1] > 0, gauche, droite_)
+pose2 = np.where(REPOS[:, :1] > 0, gauche, plier(REPOS, 'R', *OUVERTE))  # la main droite une fois vide
 
 
 # ── Outils de couture ──
-def normales(Q, F):
-    n = np.zeros_like(Q)
-    a, b, c = Q[F[:, 0]], Q[F[:, 1]], Q[F[:, 2]]
-    q = np.cross(b - a, c - a)
-    if F.shape[1] == 4:
-        q = q + np.cross(c - a, Q[F[:, 3]] - a)
-    for k in range(F.shape[1]):
-        np.add.at(n, F[:, k], q)
-    return unit(n)
 
 
 def lisser(Q, F, fois, k=.5):
@@ -174,7 +272,8 @@ def piece(nom, Q, F, uvf, poids, N=None, Q2=None, N2=None, origine=None):
         w = np.take_along_axis(poids[i], o, 1)
         d['os'], d['poids'] = o, w / w.sum(1, keepdims=True)
     if Q2 is not None:
-        d['position2'], d['normal2'] = (Q2[i] - origine) / 10, N2[i]
+        d['coins'] = i
+        d['position2'], d['normal2'] = (Q2[i] - (origine if origine is not None else [0, sol, 0])) / 10, N2[i]
     PIECES.append(d)
 
 
@@ -225,7 +324,7 @@ COL = tete['neck01'][1] * .72 + tete['head'][1] * .28  # haut du col roulé
 main = (reg == 6).any(1) | ((reg == 5).all(1) & (R[corps][:, :, [LISTE.index('wrist.L'), LISTE.index('wrist.R')]].sum(2).mean(1) > .25))
 visage = ((reg == 0).all(1) & (y > COL - .95)) | ((reg == 1).any(1) & (y > COL - .95))
 s = main | visage
-piece('peau', pose, corps[s], ranger(corpsU[s]), R, Nc)
+piece('peau', pose, corps[s], ranger(corpsU[s]), R, Nc, pose2, normales(pose2, corps))
 Q, F, U, p = vetement('eyes_high-poly')
 iris = ~((U[:, :, 0] > .86) & (U[:, :, 1] < .14)).all(1)  # sans la cornée transparente
 piece('yeux', Q, F[iris], U[iris], p)
@@ -316,26 +415,43 @@ if pouce @ (tete['finger2-1.R'] - tete['finger5-1.R']) < 0:
 B = np.stack([-paume, pouce, -d])  # lignes : x, y, z du jeu
 if np.linalg.det(B) < 0:
     raise SystemExit('repère de main retourné')
-centre = m + paume * .33 - d * .05
+BR, centre = installer('R', 'poing')
+centre = centre + paume * .035  # l'épaisseur du gant
 droite = REPOS[corps][:, :, 0].mean(1) < 0
 gant = droite & ((reg == 6).any(1) | ((reg == 5).all(1) & (R[corps][:, :, LISTE.index('wrist.R')].mean(1) > .02)))
 coude = tete['lowerarm01.R']
 avance = (REPOS - coude) @ unit(tete['wrist.R'] - coude) / np.linalg.norm(tete['wrist.R'] - coude)
 manche = droite & np.isin(reg, (4, 5)).all(1) & (avance[corps].mean(1) > -.25) & (avance[corps].mean(1) < .93)
+POIGNET = .5  # le poignet se casse vers le bas : le talkie reste droit alors que le bras monte
+
+
+def casser(Q, N=None):
+    """Plie l'avant-bras vers le bas, autour du poignet."""
+    k = np.clip((.12 - (Q - p0) @ d) / .5, 0, 1)
+    k = (k * k * (3 - 2 * k))[:, None]
+    A = tourne(paume, POIGNET)
+    if (A @ -d) @ pouce > 0:
+        A = A.T
+    Q2 = Q * (1 - k) + ((Q - p0) @ A.T + p0) * k
+    return Q2 if N is None else (Q2, unit(N * (1 - k) + (N @ A.T) * k))
+
+
 formes = []
-for a, b in ((PRISE[0], PRISE[1]), ([.25, .3, .2], [.05, .1, .1])):
-    Qm = plier(REPOS, 'R', a, b)
+print('talkie du joueur')
+for Qm in (saisir('R', BR, centre, np.array([.3, .18, .05]), (.12, .2), .035), plier(REPOS, 'R', *OUVERTE), plier(REPOS, 'R', *PRISE)):
     Ng = normales(Qm, corps[gant])
-    G = lisser(Qm, corps[gant], 1, .4) + Ng * .035
+    G, Ng = casser(lisser(Qm, corps[gant], 1, .4) + Ng * .035, Ng)
     formes.append(((G - centre) @ B.T, Ng @ B.T))
 piece('gant', formes[0][0], corps[gant], corpsU[gant] * 1., None, formes[0][1], formes[1][0], formes[1][1], np.zeros(3))
+PIECES[-1]['poing'] = formes[2]
 F = corps[manche]
 S = lisser(REPOS, F, 10)
 n = normales(S, F)
 Qe = S + n * (.1 + .16 * np.clip(avance, 0, 1) + .05 * bruit(S, 2.6, 2.))[:, None]
 recul = np.maximum(.15 - avance, 0)[:, None] * unit(tete['wrist.R'] - coude) * 14  # la manche se prolonge hors de l'image
 Q, F2 = ourlet(F, Qe - recul, S + n * .03 - recul)
-nn = np.r_[normales(Qe, F), n] @ B.T
+Q, nn = casser(Q, np.r_[normales(Qe, F), n])
+nn = nn @ B.T
 q = (Q - centre) @ B.T
 piece('manche', q, F2, np.zeros((len(F2), 4, 2)) + .5, None, nn, q, nn, np.zeros(3))
 
@@ -343,8 +459,10 @@ piece('manche', q, F2, np.zeros((len(F2), 4, 2)) + .5, None, nn, q, nn, np.zeros
 corpsbin, entete = b'', {'os': [], 'pieces': []}
 entete['mains'] = {}
 for k, c in (('G', 'L'), ('D', 'R')):
-    _, dd, pp, mm = repere_main(c)
-    entete['mains'][k] = {'doigts': dd.round(4).tolist(), 'paume': pp.round(4).tolist(), 'creux': ((mm + pp * .33 - dd * .05 - tete[f'wrist.{c}']) / 10).round(4).tolist()}
+    _, dd, pp, _ = repere_main(c)
+    BT, o = TENU[c]
+    entete['mains'][k] = {'doigts': dd.round(4).tolist(), 'paume': pp.round(4).tolist(), 'talkie': {'o': ((o - tete[f'wrist.{c}']) / 10).round(5).tolist(), 'haut': BT[1].round(5).tolist(), 'face': BT[2].round(5).tolist()}}
+entete['mains']['joueur'] = {'haut': (B @ BR[1]).round(5).tolist(), 'face': (B @ BR[2]).round(5).tolist()}
 for n in LISTE:
     par = OS[n]['parent']
     entete['os'].append({'nom': GARDES[n], 'parent': LISTE.index(ancetre(par)) if par else -1, 'p': [round(float(v), 4) for v in (tete[n] - [0, sol, 0]) / 10]})
@@ -359,9 +477,12 @@ def ajoute(a):
 
 
 for d in PIECES:
+    if 'poing' in d:
+        d['position3'], d['normal3'] = d['poing'][0][d['coins']] / 10, d['poing'][1][d['coins']]
     mn, mx = d['position'].min(0), d['position'].max(0)
-    if 'position2' in d:
-        mn, mx = np.minimum(mn, d['position2'].min(0)), np.maximum(mx, d['position2'].max(0))
+    for k in ('position2', 'position3'):
+        if k in d:
+            mn, mx = np.minimum(mn, d[k].min(0)), np.maximum(mx, d[k].max(0))
     e = {'nom': d['nom'], 'n': len(d['position']), 'i': int(d['index'].size), 'min': mn.round(5).tolist(), 'taille': (mx - mn).round(5).tolist()}
     q = lambda p: np.c_[np.round((p - np.array(e['min'])) / np.maximum(e['taille'], 1e-6) * 65535).clip(0, 65535), np.zeros(len(p))].astype('<u2')
     v = lambda p: np.c_[np.round(p * 127), np.zeros(len(p))].astype('i1')
@@ -372,6 +493,8 @@ for d in PIECES:
         e['os'], e['poids'] = ajoute(d['os'].astype('u1')), ajoute(w.astype('u1'))
     if 'position2' in d:
         e['position2'], e['normal2'] = ajoute(q(d['position2'])), ajoute(v(d['normal2']))
+    if 'position3' in d:
+        e['position3'], e['normal3'] = ajoute(q(d['position3'])), ajoute(v(d['normal3']))
     entete['pieces'].append(e)
     print(e['nom'], e['n'], 'points', e['i'] // 3, 'triangles')
 t = json.dumps(entete, separators=(',', ':')).encode()

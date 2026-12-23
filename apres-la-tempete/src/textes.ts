@@ -17,7 +17,7 @@ export type Etape = keyof typeof objectifs;
 
 /** Une réplique : qui parle, et ce qui est dit. */
 export type Replique = readonly [qui: string, texte: string];
-export const PORT = "Haut-parleur du port", TECH = "Technicien", TOI = "Toi";
+export const PORT = "Haut-parleur du port", TECH = "Technicien", TOI = "Toi", BATEAU = "Chalutier";
 export const radio = {
   debut: [PORT, "La tempête a arraché le câble du phare, et un chalutier est encore dehors. Sans lumière, il ne trouvera pas l'entrée."],
   mission: [PORT, "Il y a un câble neuf sur le treuil, tout en haut. Il doit descendre de la poulie jusqu'à la prise jaune. À toi de trouver la bonne longueur. Un technicien t'attend au pied du phare."],
@@ -36,17 +36,22 @@ export const radio = {
   attends: [TECH, "Attends, je regarde…"],
   non: [TECH, "Non, ce n'est pas bon de mon côté. Remonte ton câble."],
   bon: [TECH, "C'est bon de mon côté ! La fiche est dans la prise. Je mets le courant…"],
-  bateau: ["Chalutier", "Je vois la lumière ! Je rentre."],
+  bateau: [BATEAU, "Je vois la lumière ! Je rentre."],
 } as const satisfies Record<string, Replique>;
 
+const questions = {
+  morceau: "Regarde ton ardoise. Au sol, où commence le grand triangle, et où finit-il ?",
+  ajout: "Dans Thalès, on compare des quotients. Est-ce que ton calcul part bien d'une égalité de quotients ?",
+  inverse: "Vérifie quel triangle tu as mis en haut dans tes quotients.",
+  longueurs: "Reprends ton ardoise : quelles longueurs vont ensemble ?",
+  exact: "Refais ton calcul avec les nombres exacts de l'ardoise, et arrondis seulement à la fin.",
+} as const;
 /** Après un refus : une question sur la méthode. Jamais « trop court », « trop long » ni « presque » : sinon, on pourrait deviner. */
 export function retour(e: Erreur, essais: number): Replique {
-  const t = e === "morceau" ? "Regarde ton ardoise. Au sol, où commence le grand triangle, et où finit-il ?"
-    : e === "ajout" ? "Dans Thalès, on compare des quotients. Est-ce que ton calcul part bien d'une égalité de quotients ?"
-    : e === "inverse" ? "Vérifie quel triangle tu as mis en haut dans tes quotients."
-    : essais % 2 ? "Reprends ton ardoise : quelles longueurs vont ensemble ?" : "Refais ton calcul avec les nombres exacts de l'ardoise, et arrondis seulement à la fin.";
-  return [TECH, t];
+  return [TECH, e === "morceau" || e === "ajout" || e === "inverse" ? questions[e] : essais % 2 ? questions.longueurs : questions.exact];
 }
+/** Tout ce qui se dit à voix haute. Après un changement de texte, relancer atelier/voix.py : les tests vérifient que rien ne manque. */
+export const parles: Replique[] = [...(Object.values(radio) as Replique[]).filter((r) => [PORT, TECH, BATEAU].includes(r[0])), ...Object.values(questions).map((t): Replique => [TECH, t])];
 
 export const aides = [
   "Regarde la mire et le câble : ils sont tous les deux verticaux. Que sais-tu alors des droites (MN) et (BC) ?",

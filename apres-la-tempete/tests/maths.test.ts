@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AB_MAX, AB_MIN, AM_MIN, MIRE, PAS_AB, PAS_AM, afficher, amMax, arrondi, caler, calculer, diagnostic, mesurer, thales, tirer, verdict } from "../src/maths.ts";
 import { DEMI_LARGEUR, FIN_JETEE, fenetres, galerie, marchable, montee } from "../src/plan.ts";
-import { radio, retour } from "../src/textes.ts";
+import { parles, radio, retour } from "../src/textes.ts";
+import voix from "../src/voix.json" with { type: "json" };
 
 const auHasard = () => { const t = tirer(), AB = caler(AB_MIN + Math.random() * (AB_MAX - AB_MIN), PAS_AB), AM = caler(AM_MIN + Math.random() * (amMax(t, AB) - AM_MIN), PAS_AM); return { t, m: mesurer(t, AB, AM) }; };
 
@@ -42,4 +43,8 @@ test("le quai est praticable du départ jusqu'à la prise, et devant la porte du
 });
 test("l'escalier arrive sous la galerie, et chaque fenêtre tient dans le mur", () => {
   for (let h = 22; h <= 30; h += .05) { const f = fenetres(h), haut = montee(h) / (2 * Math.PI) * 3.7; assert.ok(haut < galerie(h) - 2.4 && haut > galerie(h) - 2.8, `${h} ${haut}`); assert.ok(f.length >= 4); for (const { y } of f) assert.ok(y > 2.5 && y + 1.2 < galerie(h) - .95, `${h} ${y}`); }
+});
+test("chaque réplique a sa voix enregistrée, et aucune ne traîne en trop", () => {
+  assert.deepEqual(parles.map(([, t]) => t).sort(), Object.keys(voix).sort(), "textes changés : relancer atelier/voix.py");
+  for (const e of ["morceau", "ajout", "inverse", "inconnue"] as const) for (const n of [1, 2]) assert.ok(retour(e, n)[1] in voix);
 });

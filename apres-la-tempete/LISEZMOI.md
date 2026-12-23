@@ -12,6 +12,9 @@ chalutier rentre.
 côté » ou « ce n'est pas bon ». Il ne dit jamais s'il manque du câble ou s'il y en a trop, et la brume cache la prise :
 on ne peut pas s'approcher de la réponse à tâtons. Après un refus, le câble remonte et il pose une question sur la méthode.
 
+**Les voix.** Le technicien, le haut-parleur du port et le chalutier parlent, avec le texte affiché en même temps. Après un
+changement de texte dans `src/textes.ts`, relancer `atelier/voix.py` : un test échoue tant qu'une réplique n'a pas sa voix.
+
 **État : prototype d'une seule mission.** La page porte `noindex`, n'est reliée à aucune autre page du site et
 n'est pas dans le plan du site.
 
@@ -37,9 +40,10 @@ pas en l'ouvrant d'un double-clic) ; la version `--autonome`, non.
 | `src/plan.ts` | cotes du lieu, zones où l'on marche, escalier, fenêtres, galerie |
 | `src/jeu.ts` | déroulement, commandes clavier / souris / doigts, ardoise, treuil |
 | `src/monde/` | ciel, mer, brume et chalutier (`large.ts`), phare, escalier (`tour.ts`), treuil, matériel, technicien et main du joueur (`personnages.ts`), rendu |
-| `src/son.ts` | sons fabriqués par le navigateur, sans fichier |
+| `src/son.ts` | bruits fabriqués par le navigateur ; voix lues dans `sons/voix.mp3`, avec l'effet talkie ou haut-parleur |
 | `atelier/textures.py` | fabrique les matières de `images/` à partir de photos CC0 (voir `licences.txt`) |
-| `atelier/personnage.py` | assemble le technicien et la main du joueur à partir des données CC0 de MakeHuman |
+| `atelier/personnage.py` | assemble le technicien et la main du joueur à partir des données CC0 de MakeHuman, et referme les doigts sur le talkie |
+| `atelier/voix.py` | enregistre les répliques (voix de synthèse) : `sons/voix.mp3` et `src/voix.json` |
 
 ## Règles du calcul
 

@@ -5,7 +5,7 @@ import { ANNEAU, AXE_Z, ESCALIER, FIN_JETEE, PONT, PORTE, TECHNICIEN, TREUIL, YE
 import { Monde } from "./monde/monde.ts";
 import type { Qualite } from "./monde/monde.ts";
 import { Son } from "./son.ts";
-import { TECH, TOI, aides, croquis, exemple, objectifs, radio, redaction, retour } from "./textes.ts";
+import { PORT, TECH, TOI, aides, croquis, exemple, objectifs, radio, redaction, retour } from "./textes.ts";
 import type { Etape, Replique } from "./textes.ts";
 
 declare const __ESSAI__: boolean; declare const __IMAGES__: string;
@@ -26,7 +26,7 @@ const mobile = matchMedia("(pointer: coarse)").matches, tactile = () => document
 
 type Mode = "accueil" | "marche" | "laser" | "treuil" | "scene" | "fin";
 type Niveau = "sol" | "escalier" | "galerie";
-const son = new Son(); son.actif = reglages.son;
+const son = new Son(); son.actif = reglages.son; son.charger((globalThis as { __IMG?: Record<string, string> }).__IMG?.voix ?? `${__IMAGES__.replace("images", "sons")}voix.mp3`);
 let monde: Monde, mode: Mode = "accueil", niveau: Niveau = "sol", pause = false, etape: Etape = "kit", tirage: Tirage = tirer();
 let mesure: Mesure | null = null, essais = 0, indice = 0, ouvert = false, nuit = false, fondu = false;
 const joueur = { x: 0, z: 101, cap: 0, tangage: .03, phase: 0, vx: 0, vz: 0, phi: 0, y: 0 };
@@ -39,12 +39,16 @@ const dites = new Set<string>();
 /* ── Affichage ── */
 const objectif = (e: Etape) => { etape = e; $("#objectif-texte").textContent = objectifs[e]; };
 /* Les dialogues : qui parle, et ce qui est dit. Loin du technicien, sa voix arrive par le talkie. */
-let finRadio = 0, voix = ""; const file: Replique[] = [];
+let finRadio = 0, voix = "", dite = false; const file: Replique[] = [];
 function dire(...r: Replique[]): void { file.push(...r); if (!finRadio) suite(); }
 /** Une seule fois par partie. */
 function direUneFois(r: Replique): void { if (!dites.has(r[1])) { dites.add(r[1]); taire(); dire(r); } }
-function taire(): void { file.length = 0; clearTimeout(finRadio); finRadio = 0; voix = ""; $("#radio").hidden = true; }
-function suite(): void { const r = file.shift(); $("#radio").hidden = !r; finRadio = 0; voix = r?.[0] ?? ""; if (!r) return; if (voix !== TECH || loinDuTech()) son.radio(); $("#radio b").textContent = r[0]; $("#radio p").textContent = r[1]; finRadio = window.setTimeout(suite, 2000 + r[1].length * 58); }
+function taire(): void { file.length = 0; clearTimeout(finRadio); finRadio = 0; voix = ""; dite = false; son.seTaire(); $("#radio").hidden = true; }
+function suite(): void {
+  const r = file.shift(); $("#radio").hidden = !r; finRadio = 0; voix = r?.[0] ?? ""; dite = false; if (!r) return;
+  const canal = voix === PORT ? "port" : voix === TECH && !loinDuTech() && r !== radio.test ? "pres" : "talkie"; if (canal !== "pres") son.radio(); $("#radio b").textContent = r[0]; $("#radio p").textContent = r[1];
+  const d = son.parler(r[1], canal), apres = () => { if (pause || son.parle) finRadio = window.setTimeout(apres, 200); else suite(); }; dite = d > 0; finRadio = window.setTimeout(apres, d ? d * 1000 + 600 : 2000 + r[1].length * 58);
+}
 const loinDuTech = () => niveau !== "sol" || Math.hypot(monde.camera.position.x - TECHNICIEN.x, monde.camera.position.z - TECHNICIEN.z) > 3.6;
 /** L'ardoise tient dans un coin : on continue à marcher et à voir la mer. */
 function carnet(oui: boolean): void {
@@ -118,8 +122,9 @@ function animer(duree: number, faire: (t: number, dt: number) => void, fin: () =
   passer = finir; $("#b-passer").hidden = false; sceneFaire = (dt) => { t += dt; if (t >= duree) finir(); else faire(t, dt); };
 }
 /** La main du joueur : place et rotation dans le repère de la caméra, doigts ouverts (0) ou serrés (1). */
-function main(p: THREE.Vector3, rx: number, ry: number, rz: number, serre: number, gauche = false): void { const g = monde.technicien.main; g.visible = true; g.scale.x = gauche ? -1 : 1; monde.technicien.monTalkie.groupe.scale.x = g.scale.x; g.position.copy(p); g.rotation.set(rx, ry, rz); monde.technicien.serrer(serre); }
+function main(p: THREE.Vector3, q: THREE.Quaternion, serre: number, gauche = false): void { const g = monde.technicien.main; g.visible = true; g.scale.x = gauche ? -1 : 1; monde.technicien.monTalkie.groupe.scale.x = g.scale.x; g.position.copy(p); g.quaternion.copy(q); monde.technicien.serrer(serre); }
 const viser = (de: THREE.Vector3, vers: THREE.Vector3) => { const o = new THREE.Object3D(); o.position.copy(de); o.lookAt(vers.clone().multiplyScalar(-1).addScaledVector(de, 2)); return o.quaternion; };
+const tour = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 const DEHORS = v(.24, -.62, -.42), etapes = (t: number, ...k: [number, number, THREE.Vector3][]) => { const p = v(0, 0, 0); k.forEach(([a, b, q], i) => (i ? p.lerp(q, doux((t - a) / (b - a))) : p.copy(q))); return p; };
 
 /** On ouvre la valise, on regarde ce qu'il y a dedans, puis on emporte tout. */
@@ -132,27 +137,31 @@ function prendre(): void {
     couvercle.rotation.x = -1.95 * doux((t - 1.2) / .8) * (1 - doux((t - 4.9) / .6));
     // La main soulève le couvercle par le bord, revient le fermer, puis prend la poignée
     const bord = dansCam(couvercle, .05, .05, .36), ferme = dansCam(couvercle, .05, .09, .3), anse = dansCam(couvercle, 0, .09, .17);
-    if (t < 6.2) { const p = etapes(t, [0, 0, loin], [.5, 1.1, bord], [1.75, 2.3, loin], [4.4, 4.9, ferme], [5.5, 6, anse]); main(p, .55, .1, t > 4.4 ? 1.57 * doux((t - 5.4) / .5) + 1.2 * (1 - doux((t - 5.4) / .5)) : 1.2, t < 4.4 ? .35 : doux((t - 5.9) / .25)); }
-    else if (t < 7) { const k = doux((t - 6.2) / .75), p = anse; pose ??= valise.position.clone(); main(p, .55, .1, 1.57, 1); valise.position.copy(pose).add(v(.12 * k, .22 * Math.sin(k * 2.2), .75 * k * k)); valise.rotation.x = .3 * k; if (k > .97) valise.visible = false; }
-    else { valise.visible = false; const p = dansCam(mire, 0, .78, .03), k = doux((t - 7.45) / .85); main(etapes(t, [0, 0, loin], [7, 7.35, p]), .5, .2, .1, doux((t - 7.25) / .2)); if (k) { debout ??= mire.position.clone(); mire.position.copy(debout).add(v(.25 * k, .25 * k, .75 * k)); mire.rotation.x = -.16 - .25 * k; } }
+    if (t < 6.2) { const p = etapes(t, [0, 0, loin], [.5, 1.1, bord], [1.75, 2.3, loin], [4.4, 4.9, ferme], [5.5, 6, anse]); main(p, tour(.55, .1, t > 4.4 ? 1.57 * doux((t - 5.4) / .5) + 1.2 * (1 - doux((t - 5.4) / .5)) : 1.2), t < 4.4 ? .35 : doux((t - 5.9) / .25)); }
+    else if (t < 7) { const k = doux((t - 6.2) / .75), p = anse; pose ??= valise.position.clone(); main(p, tour(.55, .1, 1.57), 1); valise.position.copy(pose).add(v(.12 * k, .22 * Math.sin(k * 2.2), .75 * k * k)); valise.rotation.x = .3 * k; if (k > .97) valise.visible = false; }
+    else { valise.visible = false; const p = dansCam(mire, 0, .78, .03), k = doux((t - 7.45) / .85); main(etapes(t, [0, 0, loin], [7, 7.35, p]), tour(.5, .2, .1), doux((t - 7.25) / .2)); if (k) { debout ??= mire.position.clone(); mire.position.copy(debout).add(v(.25 * k, .25 * k, .75 * k)); mire.rotation.x = -.16 - .25 * k; } }
   }, () => { valise.visible = mire.visible = false; q.main.visible = false; fov(f0); passerEn("marche"); objectif("talkie"); });
 }
 /** Le technicien tend un talkie ; on l'essaie tout de suite. */
 function rencontrer(): void {
-  const cam = monde.camera, q = monde.technicien, g = q.groupe, p0 = cam.position.clone(), q0 = cam.quaternion.clone(), L = (x: number, y: number, z: number) => g.localToWorld(v(x, y, z)), f0 = cam.fov, droit = innerWidth < innerHeight, p1 = L(-.04, 1.66, 1.28), v1 = L(-.02, 1.4, 0), pres_ = droit ? v(.08, -.1, -.46) : v(.12, -.03, -.4), suites: [number, () => void][] = [[.7, () => { taire(); dire(radio.salut); }], [4.55, () => { son.prise(); q.tendu.groupe.visible = false; q.monTalkie.groupe.visible = true; }], [7.3, () => { taire(); son.radio(); dire(radio.test); }], [8.6, () => son.clic()]]; g.updateMatrixWorld(true); q.monTalkie.groupe.visible = false; carnet(false);
+  const cam = monde.camera, q = monde.technicien, g = q.groupe, p0 = cam.position.clone(), q0 = cam.quaternion.clone(), L = (x: number, y: number, z: number) => g.localToWorld(v(x, y, z)), f0 = cam.fov, droit = innerWidth < innerHeight, p1 = L(-.04, 1.66, 1.28), v1 = L(-.02, 1.29, 0), pres_ = droit ? v(.08, -.1, -.46) : v(.12, -.03, -.4), suites: [number, () => void][] = [[.7, () => { taire(); dire(radio.salut); }], [4.55, () => { son.prise(); q.tendu.groupe.visible = false; q.monTalkie.groupe.visible = true; }], [7.3, () => { taire(); son.radio(); dire(radio.test); }], [8.6, () => son.clic()]]; g.updateMatrixWorld(true); q.monTalkie.groupe.visible = false; carnet(false);
   animer(11, (t) => {
-    while (suites[0] && t > suites[0][0]) suites.shift()![1](); const a = doux(t / 1.2), b = doux((t - 5.2) / .9); cam.position.lerpVectors(p0, p1, a); cam.quaternion.slerpQuaternions(q0, viser(cam.position.clone(), v1), a); fov(f0 + ((droit ? 66 : 50) - f0) * a); cam.updateMatrixWorld(true);
+    while (suites[0] && t > suites[0][0]) suites.shift()![1](); const a = doux(t / 1.2); cam.position.lerpVectors(p0, p1, a); cam.quaternion.slerpQuaternions(q0, viser(cam.position.clone(), v1), a); fov(f0 + ((droit ? 66 : 50) - f0) * a); cam.updateMatrixWorld(true);
     q.geste.tendre = doux((t - 2.2) / 1) * (1 - doux((t - 5) / .9)); q.geste.parler = doux((t - 6.6) / .7) * (1 - doux((t - 10) / .8));
-    if (t > 3.2) { const donne = cam.worldToLocal(q.tendu.groupe.getWorldPosition(v(0, 0, 0))), p = etapes(t, [0, 0, DEHORS], [3.2, 4.3, donne], [4.9, 6, pres_], [10, 10.8, DEHORS]); main(p, .5, -.3 * b, .1 * b, doux((t - 4.2) / .35)); }
-  }, () => { q.tendu.groupe.visible = false; q.monTalkie.groupe.visible = true; q.main.visible = false; Object.assign(q.geste, { tendre: 0, parler: 0 }); talkie = { k: 0, vu: 1 }; fov(f0); const p = L(0, 0, 1.3); passerEn("marche"); Object.assign(joueur, { x: p.x, z: p.z, cap: TECHNICIEN.cap, tangage: -.12 }); objectif("crochet"); taire(); dire(radio.prise); });
+    if (t > 3.2) {
+      // La main se présente sous le talkie, exactement dans la prise qu'elle aura ensuite : quand il lâche, rien ne saute
+      const m = q.tendu.groupe.matrixWorld, axe = (i: number) => v(0, 0, 0).setFromMatrixColumn(m, i).transformDirection(cam.matrixWorldInverse), haut = axe(1), la = q.prise(haut, axe(2), false), ici = q.prise(v(-.14, 1, .06), v(droit ? 0 : -.18, .22, 1), false), k = doux((t - 4.95) / 1.15), glisse = .045 * (1 - k);
+      q.glisser(glisse); const donne = cam.worldToLocal(v(0, 0, 0).setFromMatrixPosition(m)).addScaledVector(haut, -glisse); main(etapes(t, [0, 0, DEHORS], [3.2, 4.3, donne], [4.95, 6.1, pres_], [10, 10.8, DEHORS]), la.slerp(ici, k), doux((t - 4.15) / .4));
+    }
+  }, () => { q.tendu.groupe.visible = false; q.monTalkie.groupe.visible = true; q.main.visible = false; q.glisser(0); Object.assign(q.geste, { tendre: 0, parler: 0 }); talkie = { k: 0, vu: 1 }; fov(f0); const p = L(0, 0, 1.3); passerEn("marche"); Object.assign(joueur, { x: p.x, z: p.z, cap: TECHNICIEN.cap, tangage: -.12 }); objectif("crochet"); taire(); dire(radio.prise); });
 }
 /** Le talkie se lève tout seul dans la main du joueur quand le technicien parle de loin. */
 let talkie = { k: 0, vu: 0 };
 function porterTalkie(dt: number): void {
-  const q = monde.technicien, loin = loinDuTech(), actif = !!talkie.vu && (voix === TECH && loin || voix === TOI); q.parle = voix === TECH && !!talkie.vu; if (voix === TECH) q.bavard = .1; q.monTalkie.temoin(actif);
+  const q = monde.technicien, loin = loinDuTech(), actif = !!talkie.vu && (voix === TECH && loin || voix === TOI); q.parle = voix === TECH && !!talkie.vu; q.voix = dite ? voix === TECH ? son.niveau() : 0 : null; if (voix === TECH) q.bavard = .1; q.monTalkie.temoin(actif);
   if (mode === "scene" && sceneFaire && !talkie.vu) return; q.geste.parler += ((q.parle && mode !== "fin" && loin ? 1 : 0) - q.geste.parler) * (1 - Math.exp(-dt * 5));
   talkie.k += ((actif ? 1 : 0) - talkie.k) * (1 - Math.exp(-dt * 6)); if (!talkie.vu) return; const k = doux(talkie.k), droit = innerWidth < innerHeight, e = Math.tan(monde.camera.fov * Math.PI / 360) / .6; q.main.visible = k > .02; if (!q.main.visible) return;
-  const b = calme ? 0 : Math.sin(monde.temps * 1.7) * .003; main(v(-.3, -.62, -.42).lerp(v((droit ? -.1 : -.3) * e, ((droit ? -.02 : -.1) + b) * e, -.43), k), .5, -.3, .06, 1, true);
+  const b = calme ? 0 : Math.sin(monde.temps * 1.7) * .003; main(v(-.3, -.62, -.42).lerp(v((droit ? -.075 : -.3) * e, ((droit ? -.02 : -.1) + b) * e, -.43), k), q.prise(v(.2, 1, .08), v(.3, .2, 1), true), 1, true);
 }
 
 function accrocher(): void { carnet(false); son.prise(); tendu = true; objectif("laser"); monde.materiel.craie(1, "B", .8, .25); taire(); dire(radio.crochet); }
