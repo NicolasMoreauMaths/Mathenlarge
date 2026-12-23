@@ -182,6 +182,10 @@ m = une(R + "x_fire_extinguisher_model_0/fire_extinguisher_model.obj"); finir("e
 try: k = lire(R + "x_key_collection/Key Collection/Source/key.blend"); print("clés", {n: (len(m.polygons), [x.name for x in m.materials if x]) for n, m in k.items()}); n = min(k, key=lambda n: abs(len(k[n].polygons) - 800)); m = alleger(k[n], k=.4); m = taille(tourner(m, z=0), .2, None, None, "centre"); finir("cle", lisse(boite_uv(peindre(m, MATS["laiton"]), .1)))
 except Exception as e: print("clé :", str(e)[:200])
 
+# ── Le bout de craie du gardien : un bâton rouge, usé d'un côté, cassé de l'autre
+b = bmesh.new(); bmesh.ops.create_cone(b, cap_ends=True, segments=18, radius1=.0062, radius2=.0052, depth=.044); [setattr(p, "co", p.co + Vector((0, 0, (p.co.x * .45 if p.co.z > 0 else p.co.y * .3)))) for p in b.verts]
+bmesh.ops.bevel(b, geom=[e for e in b.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < .012], offset=.0011, segments=2, affect="EDGES"); m = bpy.data.meshes.new("craie"); b.to_mesh(m); b.free(); finir("craie", lisse(boite_uv(peindre(m, matiere("craie", (.72, .1, .06), .95, 0)), .06)))
+
 bpy.ops.object.select_all(action="DESELECT")
 for o in FINIS: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=SORTIE, export_format="GLB", use_selection=True, export_apply=True, export_image_format="AUTO", export_yup=True); print(round(os.path.getsize(SORTIE) / 1024), "Ko")

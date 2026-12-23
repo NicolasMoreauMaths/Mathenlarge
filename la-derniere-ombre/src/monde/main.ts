@@ -27,7 +27,7 @@ export class Main {
   taper(): void { this.tape = 1; }
   notifier(): void { this.vibre = this.calme ? 0 : .5; }
   /** Ce que l'élève vient de ramasser passe un instant devant ses yeux, puis file dans sa poche. */
-  prendre(modele: THREE.Object3D): void { if (this.calme) return; this.butin?.g.removeFromParent(); const b = new THREE.Box3().setFromObject(modele), c = b.getCenter(v(0, 0, 0)), n = b.getSize(v(0, 0, 0)), g = new THREE.Group(), k = .13 / Math.max(n.x, n.y, n.z); modele.position.sub(c); g.add(modele); g.scale.setScalar(k); this.scene.add(g); this.butin = { g, t: 0, k }; }
+  prendre(modele: THREE.Object3D, taille = .13): void { if (this.calme) return; this.butin?.g.removeFromParent(); const b = new THREE.Box3().setFromObject(modele), c = b.getCenter(v(0, 0, 0)), n = b.getSize(v(0, 0, 0)), g = new THREE.Group(), k = taille / Math.max(n.x, n.y, n.z); modele.position.sub(c); g.add(modele); g.scale.setScalar(k); this.scene.add(g); this.butin = { g, t: 0, k }; }
   private butin: { g: THREE.Group; t: number; k: number } | null = null;
   private porter(dt: number): void { const b = this.butin; if (!b) return; b.t += dt / 1.7; const e = doux(borne(b.t / .3, 0, 1)), f = doux(borne((b.t - .68) / .32, 0, 1)); b.g.position.set(.13 * f, -.1 + .1 * e - .24 * f, -.62 + .16 * e); b.g.rotation.set(.35, -.9 + b.t * 3.6, .25); b.g.scale.setScalar(b.k * (.3 + .7 * e) * (1 - .45 * f)); if (b.t >= 1) { b.g.removeFromParent(); this.butin = null; } }
   /** Les deux poses : dans le coin en marchant, bien en face quand on s'en sert. */

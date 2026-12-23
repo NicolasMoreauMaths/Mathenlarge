@@ -16,7 +16,10 @@ export const objectifs: Record<Etape, string> = {
 };
 
 /** Un message du téléphone. « moi » : ce que l'élève répond. */
-export interface Sms { de: "lina" | "moi" | "inconnu"; t: string }
+export interface Sms { de: "lina" | "moi" | "inconnu"; t: string; /** La photo reçue cette nuit-là. */ photo?: boolean }
+/** Ce qui s'affiche sous le nom de Lina, étape par étape. */
+export const statuts: Record<Etape, string> = { classe: "En ligne", couloir: "En ligne", local: "En ligne", hall: "En ligne", labo: "En ligne, tout près", cdi: "Tout près de toi", retour: "Derrière toi", symboles: "Avec toi", fuite: "Avec toi" };
+export const FRAPPE = "est en train d'écrire…";
 const L = (t: string): Sms => ({ de: "lina", t }), M = (t: string): Sms => ({ de: "moi", t });
 export const sms = {
   debut: [L("T'es où ??"), M("En B12. J'ai dû m'endormir en étude. Il fait nuit !"), L("Le collège est fermé depuis longtemps. Je suis devant la grille."), L("Ton téléphone fait lampe. Cherche le code du cadenas, et ne fais pas de bruit.")],
@@ -34,7 +37,7 @@ export const sms = {
   statue: [L("Quand tu la regardes, elle ne bouge pas.")],
   decode: [L("Alors ? Ça dit quoi ?"), M("Ne te retourne pas."), L("Fais ce qui est écrit. Marche jusqu'au hall. Ne regarde pas derrière toi.")],
   hallsauf: [M("C'est bon. Je n'entends plus rien."), L("Il te manque le code de la grille. Quatre dessins, dans quatre pièces. Suis les traces.")],
-  cote: [L("Je te vois par la fenêtre."), L("C'est qui, à côté de toi ?")],
+  cote: [L("Je te vois."), { de: "lina", t: "Photo", photo: true }, L("C'est qui, à côté de toi ?"), M("Cette photo est prise DANS la pièce. Tu es où ?!")],
   tous: [L("Tu as les quatre dessins. Va au clavier de la grille, dans le hall.")],
   fuite: [L("COURS.")],
   fin: [L("Désolée, je me suis endormie à 22 h ! Tu voulais quoi ?"), M("Tu m'as écrit toute la nuit."), L("Non. Mon téléphone était éteint.")],
@@ -58,7 +61,7 @@ export const attrapee = ["Elle a tout entendu. Fais moins de bruit : réfléchis
 
 export const indices: Record<Exclude<Etape, "retour" | "fuite">, readonly string[]> = {
   classe: ["Regarde la première ligne du tableau. Elle ne parle que d'un seul dessin.", "Un dessin cache toujours le même chiffre. Quand tu en connais un, sers-t'en dans une autre ligne.", "Il manque une ligne au tableau : cherche un papier sur le bureau du prof. L'ordre des chiffres est dessiné sur l'étiquette du cadenas."],
-  couloir: ["Il y a un papier sur le panneau d'affichage, un par terre et un sur la grande porte. Chacun élimine des casiers.", "Commence par le papier qui laisse le moins de numéros possibles. Fais la liste.", "Prends chaque numéro de ta liste. Est-ce qu'il va aussi avec les deux autres papiers ?"],
+  couloir: ["Il y a un papier sur le panneau d'affichage, un par terre et un sur la grande porte. Chacun élimine des casiers.", "Choisis un papier. Barre à la craie tous les casiers qui ne vont pas avec lui.", "Regarde les casiers sans croix. Est-ce qu'ils vont aussi avec les deux autres papiers ?"],
   local: ["Il faut exactement le nombre écrit en haut du tableau. Combien d'interrupteurs as-tu le droit de lever ?", "Lève d'abord un grand nombre. Combien te manque-t-il pour les trois autres ?", "Tu es tout près du total ? Échange un interrupteur contre un autre presque pareil."],
   hall: ["Le carnet du gardien donne la première sonnerie et le temps entre deux sonneries. Continue la liste.", "Une heure, c'est 60 minutes. Que se passe-t-il quand tu passes minuit ?", "Compare ta liste avec l'heure de ton téléphone. Quelle sonnerie vient juste après ?"],
   labo: ["Les bidons n'ont pas de traits. Tu peux seulement les remplir en entier, les vider, ou verser l'un dans l'autre.", "Quand tu verses, ça s'arrête dès que l'autre bidon est plein. Combien reste-t-il alors dans le premier ?", "Remplis le grand, verse dans le petit, vide le petit quand il est plein. Recommence et regarde ce qui reste à chaque fois."],
@@ -71,7 +74,8 @@ export interface Aide { titre: string; clavier: string; doigt?: string }
 export const aides: Record<string, Aide> = {
   bouger: { titre: "Se déplacer", clavier: "<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou les flèches pour marcher, la souris pour regarder.", doigt: "Pouce gauche pour marcher, pouce droit pour regarder." },
   agir: { titre: "Regarder de près", clavier: "Approche-toi d'un objet, vise-le, puis appuie sur <kbd>E</kbd> ou clique.", doigt: "Approche-toi d'un objet, puis touche le bouton qui apparaît." },
-  telephone: { titre: "Ton téléphone garde tout", clavier: "Appuie sur <kbd>T</kbd> : le jeu se met en pause. Tu y retrouves les papiers, les messages, et de l'aide si tu bloques.", doigt: "Touche « Téléphone » : tu y retrouves les papiers, les messages, et de l'aide si tu bloques." },
+  telephone: { titre: "Ton téléphone garde tout", clavier: "Appuie sur <kbd>T</kbd> : le jeu se met en pause. Tu y retrouves les papiers, les messages, un brouillon pour écrire tes calculs, et de l'aide si tu bloques.", doigt: "Touche « Téléphone » : tu y retrouves les papiers, les messages, un brouillon pour écrire tes calculs, et de l'aide si tu bloques." },
+  craie: { titre: "Un bout de craie rouge", clavier: "Il était coincé derrière le papier. Vise un casier impossible et appuie sur <kbd>C</kbd> pour le barrer. Garde <kbd>C</kbd> appuyée en marchant pour en barrer plusieurs.", doigt: "Il était coincé derrière le papier. Vise un casier impossible et touche « Barrer ». Garde le doigt dessus en marchant pour en barrer plusieurs." },
   cadenas: { titre: "Tourner les molettes", clavier: "Clique à droite ou à gauche d'un chiffre, ou fais-le glisser. Au clavier : les flèches et les chiffres.", doigt: "Touche à droite ou à gauche d'un chiffre, ou fais-le glisser." },
   bruit: { titre: "Attention au bruit", clavier: "Chaque erreur fait du bruit, et le bruit l'attire. À trois barres, elle arrive : réfléchis avant de valider." },
   uv: { titre: "La lampe violette", clavier: "Appuie sur <kbd>F</kbd> pour l'allumer ou l'éteindre. Elle montre ce qui est écrit à l'encre invisible.", doigt: "Touche « Lampe violette » pour l'allumer ou l'éteindre. Elle montre ce qui est écrit à l'encre invisible." },

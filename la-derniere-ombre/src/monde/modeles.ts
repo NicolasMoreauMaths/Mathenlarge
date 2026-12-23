@@ -14,7 +14,7 @@ export async function octets(nom: string): Promise<ArrayBuffer> {
 const lecteur = new GLTFLoader(), lire = async (n: string) => lecteur.parseAsync(await octets(`modeles/${n}.glb`), "");
 
 /** Les images d'habillage : papiers, matières, coups de pinceau. */
-export const images = new Map<string, HTMLImageElement>(); const PAPIERS = ["page", "feuille", "note", "carton", "ardoise", "trait-large", "trait-carre", "tache", "griffures"] as const;
+export const images = new Map<string, HTMLImageElement>(); const PAPIERS = ["page", "feuille", "note", "carton", "ardoise", "trait-large", "trait-carre", "tache", "griffures", "craie"] as const;
 async function image(n: string): Promise<void> { const i = new Image(); i.src = ressource(`habillage/${n}.webp`); await i.decode(); images.set(n, i); }
 export function texture(n: string): THREE.Texture { const t = new THREE.Texture(images.get(n)!); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
 /** Les objets d'énigme et le décor, tirés de modèles libres (atelier/objets.py). Chacun arrive dans son propre groupe, que l'on place et tourne à volonté. */

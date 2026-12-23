@@ -14,7 +14,8 @@ import { borne, doux, v } from "./monde/outils.ts";
 import { Joueur } from "./joueur.ts";
 import { Son } from "./son.ts";
 import { avecTouches, touche } from "./touches.ts";
-import { aides, attrapee, bilan, indices, objectifs, papier, ratees, sms } from "./textes.ts";
+import { FRAPPE, aides, attrapee, bilan, indices, objectifs, papier, ratees, sms, statuts } from "./textes.ts";
+import { Brouillon, traitsValides } from "./brouillon.ts";
 import type { NomPapier, Sms } from "./textes.ts";
 
 declare const __ESSAI__: boolean;
@@ -23,7 +24,7 @@ const toile = $<HTMLCanvasElement>("#toile"), corps = document.body.classList;
 const reglages = chargerReglages(), son = new Son(); son.regler(reglages.ambiance, reglages.bruitages);
 type Mode = "accueil" | "marche" | "gros" | "scene" | "fin"; type Panneau = "bilan" | "panne" | "telephone" | "papier";
 let monde: Monde, joueur: Joueur, mode: Mode = "accueil", etape: Etape = "classe", panneau: Panneau | null = null, scene: ((dt: number) => void) | null = null, T: Tirage;
-let trouves: NomPapier[] = [], journal: Sms[] = [], recus = new Set<string>(), donnes: Partial<Record<Etape, number>> = {}, faits = new Set<string>(), bruit = 0, erreurs = 0, prises = 0, duree = 0, fige = false;
+let trouves: NomPapier[] = [], journal: Sms[] = [], recus = new Set<string>(), donnes: Partial<Record<Etape, number>> = {}, faits = new Set<string>(), bruit = 0, erreurs = 0, prises = 0, duree = 0, fige = false, barres: number[] = [], cliche = "";
 const forte = () => reglages.peur === "forte", uvPossible = () => faits.has("lampe");
 if (matchMedia("(pointer: coarse)").matches) corps.add("tactile"); const toucher = () => corps.contains("tactile");
 
@@ -33,11 +34,18 @@ const dans = (t: number, f: () => void) => { agenda.push({ t, f }); };
 function horloge(dt: number): void { for (const a of agenda) a.t -= dt; const pret = agenda.filter((a) => a.t <= 0).sort((a, b) => a.t - b.t); if (pret.length) { agenda = agenda.filter((a) => a.t > 0); for (const a of pret) a.f(); } }
 
 /* ── Messages, aide et objectif ── */
-let file: Sms[] = [], lu = 0, aide = "", aideT = 0;
+let file: Sms[] = [], lu = 0, aide = "", aideT = 0, frappe = 0, annonce = false;
 function envoyer(nom: keyof typeof sms): void { if (recus.has(nom)) return; recus.add(nom); file.push(...sms[nom]); }
+/** « Lina est en train d'écrire… », et aucun message n'arrive : c'est que l'Ombre est tout près. */
+function ecrire(t: number): void { if (file.length || lu > 0 || frappe > 0) return; frappe = t; son.vibre(); monde.telephone(heure(T.horloge.maintenant, ":"), { de: "Lina", t: FRAPPE }); montrerSms({ de: "lina", t: FRAPPE }, true); }
+function montrerSms(m: Sms, ecrit = false): void {
+  const b = $("#sms"), im = b.querySelector("img")!, ph = b.querySelector<HTMLImageElement>(".cliche")!; b.hidden = false; b.className = `${m.de}${ecrit ? " ecrit" : ""}`; b.querySelector("b")!.textContent = m.de === "lina" ? "Lina" : "Toi"; im.hidden = m.de !== "lina"; if (!im.hidden && im.src !== monde.portraitLina) im.src = monde.portraitLina;
+  b.querySelector("p")!.textContent = m.photo ? "" : m.t; ph.hidden = !m.photo || !cliche; if (!ph.hidden) ph.src = cliche;
+}
 function messages(dt: number): void {
-  const b = $("#sms"); if (lu > 0) { lu -= dt; if (lu > 0) return; if (!file.length) b.hidden = true; } const m = file.shift(); if (!m) return;
-  journal.push(m); b.hidden = false; b.className = m.de; b.querySelector("b")!.textContent = m.de === "lina" ? "Lina" : "Toi"; const im = b.querySelector("img")!; im.hidden = m.de !== "lina"; if (!im.hidden && im.src !== monde.portraitLina) im.src = monde.portraitLina; b.querySelector("p")!.textContent = m.t; lu = (1.7 + m.t.length * .05) * (reglages.lent ? 1.8 : 1); if (m.de === "lina") { son.vibre(); monde.telephone(heure(T.horloge.maintenant, ":"), { de: "Lina", t: m.t }); signaler("messages"); } else son.touche();
+  if (frappe > 0) { frappe -= dt; if (frappe > 0 && !file.length) return; frappe = 0; if (!file.length) { $("#sms").hidden = true; monde.telephone(heure(T.horloge.maintenant, ":")); return; } }
+  if (lu > 0) { lu -= dt; if (lu > 0) return; if (!file.length) $("#sms").hidden = true; } const m = file[0]; if (!m) return; if (m.de === "lina" && !annonce) { annonce = true; lu = .8; montrerSms({ de: "lina", t: FRAPPE }, true); return; } annonce = false; file.shift();
+  journal.push(m); montrerSms(m); lu = (m.photo ? 4.5 : 1.7 + m.t.length * .05) * (reglages.lent ? 1.8 : 1); if (m.de === "lina") { son.vibre(); monde.telephone(heure(T.horloge.maintenant, ":"), { de: "Lina", t: m.t }); signaler("messages"); } else son.touche();
 }
 function objectif(): void { $("#objectif-texte").textContent = objectifs[etape]; $("#bruit").hidden = bruit === 0; document.querySelectorAll("#bruit i").forEach((x, i) => x.classList.toggle("plein", i < bruit)); }
 function expliquer(n: string, t = 16): void { if (faits.has(`aide-${n}`)) return; faits.add(`aide-${n}`); aide = n; aideT = t * (reglages.lent ? 1.6 : 1); const a = aides[n]!; $("#tuto b").textContent = a.titre; $("#tuto p").innerHTML = avecTouches(toucher() && a.doigt ? a.doigt : a.clavier); $("#tuto").hidden = false; recadrer(); }
@@ -46,7 +54,7 @@ let retourT = 0; function dire(t: string): void { const r = $("#retour"); r.text
 
 /* ── Étapes et sauvegarde ── */
 let aPhotographier = true; // le fond d'écran change à chaque étape
-const sauver = () => garderPartie({ v: 1, etape, tirage: T, trouves, journal: journal.slice(-60), recus: [...recus], donnes, faits: [...faits].filter((x) => !x.startsWith("_")), erreurs, prises, duree: Math.round(duree) });
+const sauver = () => garderPartie({ v: 1, etape, tirage: T, trouves, journal: journal.slice(-60), recus: [...recus], donnes, faits: [...faits].filter((x) => !x.startsWith("_")), erreurs, prises, duree: Math.round(duree), barres, cliche, brouillon: brouillon.traits });
 function aller(e: Etape): void { etape = e; aPhotographier = true; bruit = 0; faits.delete("_bruit"); objectif(); sauver(); }
 const rang = (e: Etape) => ETAPES.indexOf(e), passe = (e: Etape) => rang(etape) > rang(e);
 /** Remet le collège dans l'état de l'étape : sert à reprendre une partie. */
@@ -55,7 +63,7 @@ function poserEtat(): void {
   const elec = passe("local"), couloir = ["c1", "c2", "c3", "c4"], hall = ["h1", "h2", "h3"]; M.allumer(couloir, elec && rang(etape) < rang("retour"), true); M.allumer(hall, elec && rang(etape) < rang("retour"), true); M.allumer(["classe"], false, true); M.allumer(["labo", "labo2", "cdi", "cdi2", "tele", "accueil", "secours", "lune"], true, true); M.allumer(["f1", "f2", "f3", "f4", "f5"], etape === "fuite", true);
   if (passe("classe")) { M.ouvrir("classe"); M.ep.cadenas.groupe.visible = false; } if (rang(etape) >= rang("local")) { M.lieu.casiers[CASIERS.indexOf(T.casier.numero)]!.but = 1; M.cle.visible = false; } if (passe("local")) { M.ouvrir("local"); M.ouvrir("feu"); M.ep.disj.leves = T.disj.valeurs.map(() => false); M.ep.disj.abaisse = 1; } if (passe("hall")) { M.ouvrir("labo"); M.ep.horloge.minutes = T.horloge.prochaine % 720; } if (passe("labo")) { M.ouvrir("cdi"); M.ep.bidons.ouverte = 1; M.ep.bidons.lampe.visible = false; faits.add("lampe"); }
   if (rang(etape) >= rang("retour")) M.oscar.position.set(-13.9, 0, -35.2); if (rang(etape) >= rang("symboles")) { M.ecrireTableau(true); M.chaises(true); } if (etape === "fuite") { M.ouvrir("sortie"); M.alarme = true; } if (etape === "retour") M.allumer(["cdi", "cdi2"], false, true);
-  M.aussitot(); aPhotographier = true; M.violette = etape === "symboles"; M.lampe = true; for (const n of Object.keys(M.papiers) as NomPapier[]) M.papiers[n]!.visible = n === "photo" || n === "carnet" || n === "registre" || !trouves.includes(n); const [x, z, c] = REPRISES[etape]; joueur.placer(x, z, c); $("#b-uv").hidden = !uvPossible(); boutonUV(); cadreDe = null; son.taire(); objectif();
+  M.craie.tout(barres); tenue = null; M.aussitot(); aPhotographier = true; M.violette = etape === "symboles"; M.lampe = true; for (const n of Object.keys(M.papiers) as NomPapier[]) M.papiers[n]!.visible = n === "photo" || n === "carnet" || n === "registre" || !trouves.includes(n); const [x, z, c] = REPRISES[etape]; joueur.placer(x, z, c); $("#b-uv").hidden = !uvPossible(); boutonUV(); cadreDe = null; son.taire(); objectif();
   if (etape === "classe") dans(1, () => envoyer("debut")); if (etape === "retour") commencerRetour(); if (etape === "fuite") commencerFuite();
 }
 
@@ -69,9 +77,24 @@ function envoler(): void { const p = $("#papier .page").cloneNode(true) as HTMLE
 function fermerPapier(): void {
   const n = apresPapier; apresPapier = null; if (neuf && !reglages.reduit) envoler(); else son.papier(); neuf = false; ouvrirPanneau(null); reprendreSouris(); expliquer("telephone"); if (!n) return; if (n.startsWith("note") || n === "ligne") monde.papiers[n]!.visible = false;
   if (n === "ligne" && !faits.has("coups")) { faits.add("coups"); dans(2.5, () => { for (const r of [0, .55, 1.1]) son.jouer("bois", { vol: .9, retard: r, v: .8, ou: v(-2.2, 1, -2.6) }); dans(1.6, () => envoyer("coups")); }); }
-  if (n.startsWith("note")) { const k = trouves.filter((x) => x.startsWith("note")).length; if (!faits.has(`frayeur${k}`)) { faits.add(`frayeur${k}`); frayeurCouloir(k); } }
+  if (n.startsWith("note")) { const k = trouves.filter((x) => x.startsWith("note")).length; if (!faits.has(`frayeur${k}`)) { faits.add(`frayeur${k}`); frayeurCouloir(k); } if (!faits.has("craie")) { faits.add("craie"); sauver(); dans(.9, () => { monde.main.prendre(objet("craie"), .08); son.jouer("craie1", { v: 1.4, vol: .4 }); }); dans(1.6, () => expliquer("craie", 40)); } }
   if (n === "registre" || n === "photo") recadrer();
 }
+
+/* ── La craie : barrer les casiers impossibles, un par un ou en passant devant ── */
+let tenue: boolean | null = null, dernierTrait = 0, noteVue = "", noteLa = false; // tenue : on barre (oui) ou on efface (non) tant que la touche reste appuyée
+const craiePossible = () => etape === "couloir" && mode === "marche" && !panneau && faits.has("craie");
+function casierBarrable(): number { if (!craiePossible() || ou(joueur.p.x, joueur.p.z) !== "couloir") return -1; const i = monde.casierVise(monde.camera.position, joueur.devant()); return i >= 0 && !monde.lieu.casiers[i]!.but ? i : -1; }
+function barrer(i: number, oui: boolean): void { if (i < 0 || barres.includes(i) === oui) return; barres = oui ? [...barres, i] : barres.filter((x) => x !== i); monde.craie.poser(i, oui); dernierTrait = 0; if (oui) { const p = monde.lieu.casiers[i]!.pivot.position; son.jouer(i % 2 ? "craie1" : "craie2", { v: 1.25 + Math.random() * .2, vol: .75, ou: v(p.x, 1.2, p.z) }); compris("craie"); } else son.papier(); }
+function prendreCraie(): void { const i = casierBarrable(); if (i < 0) return; tenue = !barres.includes(i); barrer(i, tenue); }
+function lacherCraie(): void { if (tenue === null) return; tenue = null; sauver(); }
+/** À chaque image : le bouton « Barrer », le geste continu, et les papiers du gardien gardés sous les yeux. */
+function craie(dt: number): void {
+  const i = casierBarrable(), b = $("#b-craie"); dernierTrait += dt; if (tenue !== null && dernierTrait > .14) barrer(i, tenue); b.hidden = i < 0 && tenue === null; corps.toggle("aux-casiers", !b.hidden); if (i >= 0) { const t = barres.includes(i) ? "Effacer la croix" : `Barrer le ${CASIERS[i]}`, s = b.lastElementChild!; if (s.textContent !== t) s.textContent = t; }
+  const ici = craiePossible() && ou(joueur.p.x, joueur.p.z) === "couloir", n = ici ? NOTES.filter((x) => trouves.includes(x)) : [], cle = n.join(); if (ici === noteLa && cle === noteVue) return; const r = $("#rappel"); if (!ici) { if (mode === "marche") r.hidden = true; noteLa = false; return; } noteVue = cle; noteLa = true; r.hidden = false;
+  r.innerHTML = `${n.map((x) => `<p>${T.casier.indices[NOTES.indexOf(x)]}</p>`).join("")}${n.length < 3 ? `<p class="manque">${n.length === 2 ? "Il manque un papier." : "Il manque deux papiers."}</p>` : ""}`;
+}
+const NOTES: NomPapier[] = ["note1", "note2", "note3"];
 
 /* ── Ce que l'on peut faire, et où ── */
 interface Point { p: THREE.Vector3; portee: number; texte: string; faire: () => void; large?: number }
@@ -164,7 +187,7 @@ function guetter(x: number, z: number, duree: number, pres: number, reste: numbe
 function effacer(bruitage: "basse" | "sourd" | "choc" | null, noir = .55): void { if (noir) monde.coupure = noir; if (bruitage) son.jouer(bruitage, { vol: forte() ? .85 : .35 }); monde.ombre.partir(); }
 function surveiller(dt: number): void { if (!guet) return; const o = monde.ombre, g = guet; o.regarder(joueur.p); g.reste -= dt; const vue = o.vue(monde.camera, monde.lieu.solides, .8), d = o.p.distanceTo(joueur.p); if (vue) g.vu += dt; if (g.vu > g.duree || (vue && d < g.pres)) { guet = null; g.fin(true); } else if (g.reste < 0 && !vue) { guet = null; o.partir(); g.fin(false); } }
 /** Un sursaut : elle est juste derrière, on ne le sait qu'en se retournant. */
-function derriere(l: number, fin: () => void): void { if (!forte()) { fin(); return; } const c = joueur.cap; let x = joueur.p.x + Math.sin(c) * l, z = joueur.p.z + Math.cos(c) * l; for (let k = l; k > 1; k -= .3) { x = joueur.p.x + Math.sin(c) * k; z = joueur.p.z + Math.cos(c) * k; if (!cache(v(joueur.p.x, 1.2, joueur.p.z), v(x, 1.2, z), monde.lieu.solides)) break; } son.jouer("souffle", { ou: v(x, 1.5, z), vol: .9 }); guetter(x, z, .22, 9, 25, (vue) => { if (vue) { son.jouer("choc", { vol: 1 }); joueur.secouer(1.2); dans(.38, () => { effacer(null, .8); fin(); }); } else fin(); }); }
+function derriere(l: number, fin: () => void): void { if (!forte()) { fin(); return; } const c = joueur.cap; let x = joueur.p.x + Math.sin(c) * l, z = joueur.p.z + Math.cos(c) * l; for (let k = l; k > 1; k -= .3) { x = joueur.p.x + Math.sin(c) * k; z = joueur.p.z + Math.cos(c) * k; if (!cache(v(joueur.p.x, 1.2, joueur.p.z), v(x, 1.2, z), monde.lieu.solides)) break; } ecrire(5); son.jouer("souffle", { ou: v(x, 1.5, z), vol: .9 }); guetter(x, z, .22, 9, 25, (vue) => { if (vue) { son.jouer("choc", { vol: 1 }); joueur.secouer(1.2); dans(.38, () => { effacer(null, .8); fin(); }); } else fin(); }); }
 
 /* ── La classe ── */
 function reussirCadenas(): void {
@@ -208,7 +231,7 @@ function traquer(dt: number): void {
   if (vue) { if (!faits.has("vue")) { faits.add("vue"); son.jouer("basse", { vol: .8 }); expliquer("statue"); dans(2, () => envoyer("statue")); } if (d < 8) q.vu += dt; if (q.vu > 2.2) { q.vu = 0; q.t = 0; effacer("sourd", .6); placerLoin(); } return; }
   q.vu = Math.max(0, q.vu - dt * .3); q.t += dt; if (q.t < (d < 5 ? 11 : 7)) return; q.t = 0; const vers = v(joueur.p.x, 1.2, joueur.p.z);
   if (d < 2.9 && forte()) { attraper("Elle avance quand tu ne la regardes pas. Retourne-toi de temps en temps, et éclaire-la."); return; }
-  let m = -1, best = d - .3; CACHES.forEach(([x, z], i) => { const e = Math.hypot(x - vers.x, z - vers.z); if (e < best && e > (forte() ? 1.6 : 4) && (m < 0 || Math.abs(e - (d - 3)) < Math.abs(best - (d - 3))) && !dansChamp(x, z)) { best = e; m = i; } }); if (m >= 0) { const [x, z] = CACHES[m]!; o.poser(x, z); o.regarder(joueur.p); son.jouer("lourd", { vol: .55, ou: o.p, v: .8 }); if (best < 5 && q.souffle < 0) { q.souffle = 6; son.jouer("souffle", { vol: .9, ou: o.p }); } }
+  let m = -1, best = d - .3; CACHES.forEach(([x, z], i) => { const e = Math.hypot(x - vers.x, z - vers.z); if (e < best && e > (forte() ? 1.6 : 4) && (m < 0 || Math.abs(e - (d - 3)) < Math.abs(best - (d - 3))) && !dansChamp(x, z)) { best = e; m = i; } }); if (m >= 0) { const [x, z] = CACHES[m]!; o.poser(x, z); o.regarder(joueur.p); son.jouer("lourd", { vol: .55, ou: o.p, v: .8 }); if (best < 5 && q.souffle < 0) { q.souffle = 6; ecrire(3.5); son.jouer("souffle", { vol: .9, ou: o.p }); } }
 }
 function dansChamp(x: number, z: number): boolean { const c = monde.camera, d = v(x, 1.6, z).sub(c.position), f = joueur.devant(); return f.angleTo(d) < Math.atan(Math.tan(c.fov * Math.PI / 360) * Math.max(1, c.aspect)) * 1.1 && !cache(c.position, v(x, 1.6, z), monde.lieu.solides); }
 function placerLoin(): void { const l = CACHES.map(([x, z]) => ({ x, z, d: Math.hypot(x - joueur.p.x, z - joueur.p.z) })).filter((q) => !dansChamp(q.x, q.z)).sort((a, b) => b.d - a.d)[0]; if (l) { monde.ombre.poser(l.x, l.z); monde.ombre.regarder(joueur.p); } }
@@ -221,6 +244,7 @@ function reussirMessage(): void {
 let suite = 0; function commencerRetour(): void { monde.ouvrir("cdi", 9); monde.ombre.poser(joueur.p.x + 1.9, joueur.p.z); monde.ombre.objet.position.x = Math.min(18.9, monde.ombre.objet.position.x); suite = 0; son.nappe("coeur", .7, 1.1); son.nappe("traque", .6); }
 function suivre(dt: number): void {
   const o = monde.ombre, d = Math.hypot(o.p.x - joueur.p.x, o.p.z - joueur.p.z), vit = Math.hypot(joueur.v.x, joueur.v.z); if (d > 1.9) { const k = Math.min(d - 1.8, dt * 5) / d; o.p.x += (joueur.p.x - o.p.x) * k; o.p.z += (joueur.p.z - o.p.z) * k; } o.regarder(joueur.p); o.marcher(vit > .4 ? vit : 0); suite += dt; if (suite > 3.4) { suite = 0; son.jouer(["souffle", "rale", "souffle", "grogne"][Math.floor(Math.random() * 4)] as "souffle", { vol: .8, ou: o.p }); son.jouer("lourd", { vol: .5, ou: o.p }); }
+  if (suite > 1.2) ecrire(9);
   if (o.vue(monde.camera, monde.lieu.solides, .82)) { if (forte()) attraper("NE TE RETOURNE PAS."); else effacer(null, .4); return; }
   if (joueur.p.x < 4.6) { son.taire(); o.partir(); monde.fermer("cdi", 9); son.jouer("claque", { vol: 1, ou: v(7.2, 1, -31.3) }); joueur.secouer(.9); aller("symboles"); monde.ouvrir("cdi", 9); monde.ecrireTableau(true); monde.chaises(true); prochainGuet = 25; dans(1.6, () => envoyer("hallsauf")); }
 }
@@ -234,7 +258,7 @@ function chercher(dt: number): void {
 const quatre = () => (["main", "cle", "bougie", "crane"] as const).every((n) => trouves.includes(n));
 function frayeurDessin(n: Dessin): void {
   if (n === "main") { son.jouer("bois", { vol: .9, v: .7, ou: v(-13, 1, -35) }); dans(1.4, () => derriere(3, () => {})); }
-  if (n === "cle") { son.nappe("neige", .9); dans(2.2, () => { son.nappe("neige", 0); monde.allumer(["tele", "cdi", "cdi2"], false); son.jouer("grave", { vol: .8 }); dans(1.5, () => envoyer("cote")); }); }
+  if (n === "cle") { son.nappe("neige", .9); dans(2.2, () => { son.nappe("neige", 0); monde.allumer(["tele", "cdi", "cdi2"], false); son.jouer("grave", { vol: .8 }); dans(1.5, () => { if (avatar) cliche = monde.photoDeDos(avatar, joueur.p, joueur.devant()); envoyer("cote"); dans(16, () => ecrire(6)); }); }); }
   if (n === "bougie") dans(1, () => { const c = monde.lieu.casiers, o = monde.ombre; for (let i = 0; i < 18; i++) dans(i * .1, () => { for (const k of [17 - i, 35 - i]) c[k]!.but = .9; if (i % 2) son.jouer("casier", { vol: .7, v: .9 + Math.random() * .3, ou: v(0, 1, -13 + i * .3) }); }); if (forte()) dans(1.1, () => { const z0 = joueur.p.z > -12 ? -23 : 4; charge = { t: 0 }; o.poser(0, z0); o.regarder(joueur.p); son.jouer("rugit", { vol: .8, ou: o.p }); }); dans(6, () => { for (const k of c) k.but = 0; son.jouer("ferme", { vol: 1 }); son.jouer("casier", { vol: .8, v: .7 }); }); });
   if (n === "crane") dans(.6, () => derriere(2.7, () => {})); if (quatre()) dans(7, () => envoyer("tous"));
 }
@@ -269,11 +293,11 @@ function finir(): void {
     const attente = (dt: number) => { t += dt; const b = o.objet.getObjectByName("arm-right"); if (b) b.rotation.z = 2.6 + Math.sin(t * 2.2) * .35; };
   });
 }
-function montrerBilan(): void { const m = Math.max(1, Math.round(duree / 60)); $("#bilan .corps").innerHTML = `<div class="fil-sms"><div class="bulle moi">Je suis dehors !! Merci pour toute la nuit</div>${sms.fin.map((x) => `<div class="bulle ${x.de}">${x.t}</div>`).join("")}</div><p>Durée : ${m} min. Erreurs : ${erreurs}. L'Ombre est venue ${prises} fois.</p><h3>Les solutions de cette nuit</h3><dl>${bilan(T).map((b) => `<div><dt>${b.titre}</dt><dd>${b.html}</dd></div>`).join("")}</dl>`; ouvrirPanneau("bilan"); $("#b-rejouer").focus({ preventScroll: true }); $("#bilan .feuille").scrollTop = 0; }
+function montrerBilan(): void { const m = Math.max(1, Math.round(duree / 60)); $("#bilan .corps").innerHTML = `<div class="fil-sms"><div class="bulle moi">Je suis dehors !! Merci pour toute la nuit</div>${sms.fin.map((x) => `<div class="bulle ${x.de}">${x.t}</div>`).join("")}</div><p>Durée : ${m} min. Erreurs : ${erreurs}. L'Ombre est venue ${prises} fois.</p><p><b>Alors, qui t'a écrit toute la nuit ?</b> Rejoue, et regarde bien sa photo de profil.</p><h3>Les solutions de cette nuit</h3><dl>${bilan(T).map((b) => `<div><dt>${b.titre}</dt><dd>${b.html}</dd></div>`).join("")}</dl>`; ouvrirPanneau("bilan"); $("#b-rejouer").focus({ preventScroll: true }); $("#bilan .feuille").scrollTop = 0; }
 
 /* ── Commandes : clavier, souris, doigts ── */
 const touches = new Set<string>(), manche = { x: 0, y: 0 }, orig = { x: 0, y: 0 }, der = { x: 0, y: 0, x0: 0, y0: 0, t: 0 }; let doigtM = -1, doigtR = -1, pris = false, sansVerrou = false, voulu = false; const bord = { x: 0 };
-function arreter(): void { touches.clear(); manche.x = manche.y = bord.x = 0; doigtM = doigtR = -1; pris = false; $("#manette").classList.remove("la"); }
+function arreter(): void { lacherCraie(); touches.clear(); manche.x = manche.y = bord.x = 0; doigtM = doigtR = -1; pris = false; $("#manette").classList.remove("la"); }
 /** Sur ordinateur, la souris dirige le regard sans cliquer. Si le navigateur le refuse, on suit quand même ses mouvements. */
 function reprendreSouris(): void {
   if (toucher() || sansVerrou || panneau || mode !== "marche" || matchMedia("(pointer: coarse)").matches) return; voulu = true; demandeA = performance.now(); if (document.pointerLockElement) return; // sinon : on la reprend dès qu'elle est rendue
@@ -292,17 +316,17 @@ addEventListener("keydown", (e) => {
   if (champ || e.repeat && !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Backspace"].includes(e.key)) return;
   if (panneau === "papier") { if (e.code === "KeyE" && !bouton) fermerPapier(); return; } if (panneau === "telephone") { if (e.code === "KeyT") ranger(); return; } if (panneau) return; if (e.code === "KeyT" && (mode === "marche" || mode === "gros")) { sortirTelephone(); return; }
   if (mode === "gros" && epreuve) { if (bouton) return; if (e.key === "Enter") { valider(); e.preventDefault(); return; } clavierEpreuve(e); return; }
-  if (mode !== "marche" || bouton) return; if (e.code === "KeyE" || e.key === "Enter") { agir(); return; } if (e.code === "KeyF") { violette(); return; } corps.remove("tactile"); touches.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+  if (mode !== "marche" || bouton) return; if (e.code === "KeyE" || e.key === "Enter") { agir(); return; } if (e.code === "KeyF") { violette(); return; } if (e.code === "KeyC") { corps.remove("tactile"); prendreCraie(); return; } corps.remove("tactile"); touches.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
 function clavierEpreuve(e: KeyboardEvent): void {
   const M = monde.ep, n = /^(Digit|Numpad)[0-9]$/.test(e.code) ? Number(e.code.at(-1)) : -1, g = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0, h = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (g || h || n >= 0) e.preventDefault();
   if (epreuve === "cadenas") { const q = M.cadenas; if (n >= 0) { q.ecrire(q.choisie, n); q.choisie = (q.choisie + 1) % 4; } else if (h) q.choisie = (q.choisie - h + 4) % 4; else if (g) q.tourner(q.choisie, g); } else if (epreuve === "disj" && n >= 1 && n <= 8) M.disj.basculer(n - 1); else if (epreuve === "horloge") { if (g || h) M.horloge.regler(M.horloge.minutes + g * 5 + h * 60); } else if (epreuve === "disque") { if (g || h) M.disque.regler(M.disque.cran + (g || h)); } else if (epreuve === "clavier") { if (n >= 0) M.clavier.appuyer(String(n)); else if (e.key === "Backspace") { M.clavier.effacer(); son.touche(); } }
 }
-addEventListener("keyup", (e) => touches.delete(e.code)); addEventListener("blur", arreter); addEventListener("contextmenu", (e) => { if (e.target === toile) e.preventDefault(); });
+addEventListener("keyup", (e) => { touches.delete(e.code); if (e.code === "KeyC") lacherCraie(); }); addEventListener("blur", arreter); addEventListener("contextmenu", (e) => { if (e.target === toile) e.preventDefault(); });
 toile.addEventListener("pointerdown", (e) => {
   if (fige || panneau) return; corps.toggle("tactile", e.pointerType !== "mouse"); son.reveiller(); (document.activeElement as HTMLElement | null)?.blur();
   if (mode === "gros" && epreuve) { if (doigtR >= 0) return; try { toile.setPointerCapture(e.pointerId); } catch { /* pointeur déjà levé */ } doigtR = e.pointerId; der.x0 = e.clientX; der.y0 = e.clientY; const x = monde.ep[epreuve], q = monde.viser(x, e.clientX, e.clientY); vise = q.o; pris = x.saisir(q.o, q.p); return; }
-  if (mode !== "marche") return; if (e.pointerType === "mouse") { if (document.pointerLockElement || sansVerrou) { agir(); return; } reprendreSouris(); return; }
+  if (mode !== "marche") return; if (e.pointerType === "mouse") { if (document.pointerLockElement || sansVerrou) { if (e.button === 2) prendreCraie(); else if (e.button === 0) agir(); return; } reprendreSouris(); return; }
   toile.setPointerCapture(e.pointerId); if (e.clientX < innerWidth * .45 && doigtM < 0) { doigtM = e.pointerId; orig.x = e.clientX; orig.y = e.clientY; const m = $("#manette"); m.classList.add("la"); m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; $("#manette i").style.transform = ""; } else if (doigtR < 0) { doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; }
 });
 let vise: THREE.Object3D | null = null;
@@ -311,23 +335,28 @@ addEventListener("pointermove", (e) => {
   if (e.pointerType === "mouse") { if (document.pointerLockElement) { if (performance.now() - priseA > 150) regarder(e.movementX, e.movementY, vitesse(e)); } else if (sansVerrou || performance.now() - demandeA > 700) { regarder(e.movementX, e.movementY, vitesse(e) * 1.5); const k = e.clientX / innerWidth; bord.x = k < .1 ? (k - .1) * 10 : k > .9 ? (k - .9) * 10 : 0; } return; }
   if (e.pointerId === doigtR) { regarder(e.clientX - der.x, e.clientY - der.y, vitesse(e)); der.x = e.clientX; der.y = e.clientY; } else if (e.pointerId === doigtM) { const x = e.clientX - orig.x, y = e.clientY - orig.y, n = Math.hypot(x, y), k = Math.min(1, 52 / (n || 1)); manche.x = x * k / 52; manche.y = y * k / 52; $("#manette i").style.transform = `translate(${x * k}px,${y * k}px)`; }
 });
-for (const n of ["pointerup", "pointercancel"] as const) addEventListener(n, (e) => { if (e.pointerId === doigtR) { doigtR = -1; if (mode === "gros" && epreuve) { const x = monde.ep[epreuve]; if (pris) x.lacher(); pris = false; if (n === "pointerup" && vise && Math.hypot(e.clientX - der.x0, e.clientY - der.y0) < 12) x.toucher(vise, monde.viser(x, e.clientX, e.clientY).p); vise = null; } } if (e.pointerId === doigtM) { doigtM = -1; manche.x = manche.y = 0; $("#manette").classList.remove("la"); } });
+for (const n of ["pointerup", "pointercancel"] as const) addEventListener(n, (e) => { if (e.pointerType === "mouse") lacherCraie(); if (e.pointerId === doigtR) { doigtR = -1; if (mode === "gros" && epreuve) { const x = monde.ep[epreuve]; if (pris) x.lacher(); pris = false; if (n === "pointerup" && vise && Math.hypot(e.clientX - der.x0, e.clientY - der.y0) < 12) x.toucher(vise, monde.viser(x, e.clientX, e.clientY).p); vise = null; } } if (e.pointerId === doigtM) { doigtM = -1; manche.x = manche.y = 0; $("#manette").classList.remove("la"); } });
 document.addEventListener("pointerleave", () => (bord.x = 0));
+{ // « Barrer » : un appui barre un casier ; le doigt gardé dessus les barre tous au passage
+  const b = $("#b-craie"); b.addEventListener("pointerdown", (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* pointeur déjà levé */ } prendreCraie(); }); for (const n of ["pointerup", "pointercancel", "lostpointercapture"] as const) b.addEventListener(n, lacherCraie); b.addEventListener("contextmenu", (e) => e.preventDefault()); b.addEventListener("click", (e) => { if (!e.detail) { prendreCraie(); lacherCraie(); } });
+}
 $("#invite").addEventListener("click", agir); $("#b-uv").addEventListener("click", (e) => { violette(); (e.currentTarget as HTMLElement).blur(); }); $("#b-papier").addEventListener("click", fermerPapier); $("#b-telephone").addEventListener("click", () => sortirTelephone()); $("#b-ranger").addEventListener("click", ranger); $("#b-retour").addEventListener("click", () => { son.clic(); montrerVue("accueil"); }); $("#telephone").addEventListener("pointerdown", (e) => { if (e.target === e.currentTarget) ranger(); else if ((e.target as HTMLElement).closest("button, a, label")) monde.main.taper(); });
 
 /* ── Le téléphone : l'élève le tient en main, et l'on se sert de sa vraie page. Tant qu'il est ouvert, le jeu attend. ── */
-type Vue = "accueil" | "messages" | "papiers" | "aide" | "reglages" | "quitter"; let vue: Vue = "accueil"; const nonLus = { messages: 0, papiers: 0 }, ecran = $("#telephone .ecran");
+type Vue = "accueil" | "messages" | "papiers" | "brouillon" | "aide" | "reglages" | "quitter"; let vue: Vue = "accueil"; const nonLus = { messages: 0, papiers: 0 }, ecran = $("#telephone .ecran"), brouillon = new Brouillon($<HTMLCanvasElement>("#brouillon"), () => sauver());
+$("#b-annuler").addEventListener("click", () => { son.clic(); brouillon.annuler(); }); $("#b-jeter").addEventListener("click", () => { son.papier(); brouillon.jeter(); });
 function signaler(n: "messages" | "papiers"): void { nonLus[n]++; pastilles(); }
 function pastilles(): void { for (const n of ["messages", "papiers"] as const) { const e = $(`[data-app=${n}] em`); e.hidden = !nonLus[n]; e.textContent = String(nonLus[n]); } $("#pastille").hidden = !(nonLus.messages + nonLus.papiers); }
 function sortirTelephone(o: Vue = "accueil", muet = false): void {
-  if (panneau || mode === "fin") return; lacherSouris(); arreter(); compris("telephone"); const h = heure(T.horloge.maintenant, ":"); $("#tel-heure").textContent = $("#tel-grande").textContent = h; $("#tel-objectif").textContent = objectifs[etape]; $<HTMLImageElement>("#tel-lina").src = monde.portraitLina; ($("#telephone .fond") as HTMLElement).style.backgroundImage = `url(${monde.fondEcran})`; $("[data-app=lampe]").hidden = !uvPossible() || mode === "gros"; $("#b-nouveau").textContent = "Recommencer"; ecran.classList.toggle("seul", mode === "accueil");
+  if (panneau || mode === "fin") return; lacherSouris(); arreter(); compris("telephone"); const h = heure(T.horloge.maintenant, ":"); $("#tel-heure").textContent = $("#tel-grande").textContent = h; $("#tel-objectif").textContent = objectifs[etape]; $<HTMLImageElement>("#tel-lina").src = monde.portraitLina; $("#tel-statut").textContent = statuts[etape]; ($("#telephone .fond") as HTMLElement).style.backgroundImage = `url(${monde.fondEcran})`; $("[data-app=lampe]").hidden = !uvPossible() || mode === "gros"; $("#b-nouveau").textContent = "Recommencer"; ecran.classList.toggle("seul", mode === "accueil");
   ouvrirPanneau("telephone"); $("#telephone").hidden = false; montrerVue(o); if (muet) son.pause(true); else son.clic(); ecran.classList.add("arrive"); setTimeout(() => ecran.classList.remove("arrive"), 700);
 }
 function ranger(): void { ouvrirPanneau(null); son.pause(false); son.clic(); if (mode === "accueil") $("#b-reglages-accueil").focus({ preventScroll: true }); else reprendreSouris(); }
 function montrerVue(o: Vue): void {
   vue = o; for (const x of document.querySelectorAll<HTMLElement>("#telephone .vue")) x.hidden = x.dataset.vue !== o; ecran.classList.toggle("app", o !== "accueil"); const z = $(`[data-vue=${o}] .corps, [data-vue=${o}]`).querySelector<HTMLElement>(".corps") ?? $(`[data-vue=${o}]`), mot = (t: string) => { const p = document.createElement("p"); p.textContent = t; z.append(p); }; if (o === "messages" || o === "papiers") { nonLus[o] = 0; pastilles(); }
   if (o === "papiers") { z.replaceChildren(); if (!trouves.length) mot("Rien pour l'instant. Les papiers que tu prends en photo arrivent ici."); for (const n of [...trouves].reverse()) { const p = papier(n, T), d = document.createElement("div"); d.className = `fiche ${p.genre ?? ""}`; d.innerHTML = `<h3>${p.titre}</h3>${p.html}`; const i = d.querySelector("img"); if (i) i.src = monde.imagePhoto; z.append(d); } }
-  if (o === "messages") { z.replaceChildren(); if (!journal.length) mot("Aucun message."); for (const m of journal) { const d = document.createElement("div"); d.className = `bulle ${m.de}`; d.textContent = m.t; z.append(d); } }
+  if (o === "messages") { z.replaceChildren(); if (!journal.length) mot("Aucun message."); for (const m of journal) { const d = document.createElement("div"); d.className = `bulle ${m.de}`; if (m.photo && cliche) { const i = new Image(); i.src = cliche; i.alt = "Une photo de toi, de dos, prise à l'instant. Quelqu'un se tient à côté de toi."; d.classList.add("cliche"); d.append(i); } else d.textContent = m.t; z.append(d); } }
+  if (o === "brouillon") brouillon.ouvrir();
   if (o === "aide") {
     z.replaceChildren(); const p = document.createElement("p"); p.innerHTML = `<b>Ce que tu dois faire :</b> ${objectifs[etape]}.`.replace(/([!?.])\.$/, "$1"); z.append(p); const l = (indices as Partial<Record<Etape, readonly string[]>>)[etape], k = donnes[etape] ?? 0;
     if (!l) mot(etape === "retour" ? "Avance vers la porte du CDI, tout droit. Garde les yeux devant toi." : "Cours dans le passage jusqu'à la porte verte. Ne t'arrête pas."); else { l.slice(0, k).forEach((t) => { const d = document.createElement("div"); d.className = "bulle lina"; d.textContent = t; z.append(d); }); if (k < l.length) { const b = document.createElement("button"); b.type = "button"; b.className = "plein"; b.textContent = k ? "Demander un autre indice" : "Demander un indice à Lina"; b.addEventListener("click", () => { donnes[etape] = k + 1; son.vibre(); sauver(); montrerVue("aide"); }); z.append(b); } }
@@ -345,7 +374,7 @@ function ouvrirPanneau(p: Panneau | null): void { panneau = p; for (const n of [
 function pauser(oui: boolean): void { if (!oui) { if (panneau === "telephone") ranger(); return; } if (panneau || mode === "accueil" || mode === "fin") return; sortirTelephone("accueil", true); }
 const curseurs = ["lumiere", "ambiance", "bruitages", "camera"] as const, choix: Record<string, [string, unknown][]> = { peur: [["forte", "forte"], ["douce", "douce"]], inverse: [["non", false], ["oui", true]], lent: [["non", false], ["oui", true]], reduit: [["non", false], ["oui", true]], image: [["auto", "auto"], ["fine", "fine"], ["legere", "legere"]] };
 function appliquer(): void {
-  garderReglages(reglages); son.regler(reglages.ambiance, reglages.bruitages); son.doux = !forte(); corps.toggle("reduit", reglages.reduit); if (monde) { monde.calme = joueur.calme = monde.main.calme = reglages.reduit; monde.luminosite = 2 ** ((reglages.lumiere - 50) / 28); monde.qualite(reglages.image); if (monde.ombre) monde.ombre.calme = reglages.reduit; }
+  garderReglages(reglages); son.regler(reglages.ambiance, reglages.bruitages); son.doux = !forte(); corps.toggle("reduit", reglages.reduit); if (monde) { monde.calme = joueur.calme = monde.main.calme = monde.craie.calme = reglages.reduit; monde.luminosite = 2 ** ((reglages.lumiere - 50) / 28); monde.qualite(reglages.image); if (monde.ombre) monde.ombre.calme = reglages.reduit; }
   for (const n of curseurs) { const i = $<HTMLInputElement>(`#r-${n}`); i.value = String(reglages[n]); i.style.setProperty("--p", `${reglages[n]}%`); i.nextElementSibling!.textContent = `${reglages[n]} %`; } for (const [n, l] of Object.entries(choix)) for (const i of document.querySelectorAll<HTMLInputElement>(`[name=r-${n}]`)) i.checked = l.find(([, x]) => x === (reglages as unknown as Record<string, unknown>)[n])?.[0] === i.value;
 }
 for (const [n, l] of Object.entries(choix)) for (const i of document.querySelectorAll<HTMLInputElement>(`[name=r-${n}]`)) i.addEventListener("change", () => { Object.assign(reglages, { [n]: l.find(([val]) => val === i.value)![1] }); appliquer(); });
@@ -357,11 +386,11 @@ $("#b-reprendre").addEventListener("click", ranger); document.addEventListener("
 
 /* ── Lancer, reprendre, recommencer ── */
 function lancer(f: () => void): void { son.demarrer(); son.reveiller(); $("#noir").classList.add("plein"); ouvrirPanneau(null); $("#accueil").inert = true; setTimeout(() => { monde.main.k = 0; $("#telephone").hidden = true; corps.remove("a-l-accueil", "en-gros", "en-scene", "danger", "bas"); $("#accueil").hidden = true; $("#hud").hidden = false; ouvrirPanneau(null); reposer(); f(); mode = "marche"; reprendreSouris(); expliquer("bouger", 25); setTimeout(() => $("#noir").classList.remove("plein"), 250); }, 650); }
-function reposer(): void { const M = monde, c = M.camera; agenda = []; file = []; lu = 0; aide = ""; scene = null; epreuve = null; but = null; monde.cible = null; cadreDe = null; charge = null; poursuite = null; approches = 0; bruit = 0; regardeDessin = 0; for (const n of ["#sms", "#tuto", "#retour", "#rappel", "#barre", "#invite"]) $(n).hidden = true; $("#carton").textContent = ""; $("#carton").classList.remove("bas"); M.lieu.groupe.visible = true; M.main.visible = true; M.cour.groupe.visible = false; M.scene.background = new THREE.Color(0x020304); M.scene.fog = new THREE.FogExp2(0x040708, .062); M.ombre.objet.scale.setScalar(1); M.ombre.couper(null); if (avatar) avatar.objet.visible = false; c.fov = 66; c.updateProjectionMatrix(); joueur.distance = joueur.regarde = 0; }
-function nouvelle(): void { nonLus.messages = nonLus.papiers = 0; pastilles(); T = tirer(); etape = "classe"; trouves = []; journal = []; recus = new Set(); donnes = {}; faits = new Set(); erreurs = prises = duree = 0; poserEtat(); sauver(); }
-interface Partie { etape: Etape; tirage: Tirage; trouves: NomPapier[]; journal: Sms[]; recus: string[]; donnes: typeof donnes; faits: string[]; erreurs: number; prises: number; duree: number }
+function reposer(): void { const M = monde, c = M.camera; agenda = []; file = []; lu = frappe = 0; annonce = false; aide = ""; scene = null; epreuve = null; but = null; monde.cible = null; cadreDe = null; charge = null; poursuite = null; approches = 0; bruit = 0; regardeDessin = 0; for (const n of ["#sms", "#tuto", "#retour", "#rappel", "#barre", "#invite", "#b-craie"]) $(n).hidden = true; $("#carton").textContent = ""; $("#carton").classList.remove("bas"); M.lieu.groupe.visible = true; M.main.visible = true; M.cour.groupe.visible = false; M.scene.background = new THREE.Color(0x020304); M.scene.fog = new THREE.FogExp2(0x040708, .062); M.ombre.objet.scale.setScalar(1); M.ombre.couper(null); if (avatar) avatar.objet.visible = false; c.fov = 66; c.updateProjectionMatrix(); joueur.distance = joueur.regarde = 0; }
+function nouvelle(): void { nonLus.messages = nonLus.papiers = 0; pastilles(); T = tirer(); etape = "classe"; trouves = []; journal = []; recus = new Set(); donnes = {}; faits = new Set(); erreurs = prises = duree = 0; barres = []; cliche = ""; brouillon.reprendre([]); poserEtat(); sauver(); }
+interface Partie { etape: Etape; tirage: Tirage; trouves: NomPapier[]; journal: Sms[]; recus: string[]; donnes: typeof donnes; faits: string[]; erreurs: number; prises: number; duree: number; barres?: unknown; cliche?: unknown; brouillon?: unknown }
 function partieGardee(): Partie | null { const p = lirePartie() as unknown as Partie & { v: number }; return p.v === 1 && ETAPES.includes(p.etape) && tirageValide(p.tirage) && [p.trouves, p.journal, p.recus, p.faits].every(Array.isArray) ? p : null; }
-function reprendre(p: Partie): void { T = p.tirage; etape = p.etape; trouves = p.trouves.filter((n) => { try { return !!papier(n, T).html; } catch { return false; } }); journal = p.journal.filter((m) => m && typeof m.t === "string"); recus = new Set(p.recus); faits = new Set(p.faits); donnes = p.donnes && typeof p.donnes === "object" ? p.donnes : {}; erreurs = Number(p.erreurs) || 0; prises = Number(p.prises) || 0; duree = Number(p.duree) || 0; poserEtat(); }
+function reprendre(p: Partie): void { T = p.tirage; etape = p.etape; trouves = p.trouves.filter((n) => { try { return !!papier(n, T).html; } catch { return false; } }); journal = p.journal.filter((m) => m && typeof m.t === "string"); recus = new Set(p.recus); faits = new Set(p.faits); donnes = p.donnes && typeof p.donnes === "object" ? p.donnes : {}; erreurs = Number(p.erreurs) || 0; prises = Number(p.prises) || 0; duree = Number(p.duree) || 0; barres = Array.isArray(p.barres) ? [...new Set(p.barres.filter((n) => Number.isInteger(n) && n >= 0 && n < 36) as number[])] : []; cliche = typeof p.cliche === "string" && p.cliche.startsWith("data:image/jpeg;base64,") ? p.cliche : ""; brouillon.reprendre(traitsValides(p.brouillon)); if (trouves.some((n) => n.startsWith("note"))) faits.add("craie"); poserEtat(); }
 $("#b-nouveau").addEventListener("click", (e) => { const b = e.currentTarget as HTMLElement; if (b.textContent === "Recommencer") b.textContent = "Tout recommencer ? Appuie encore"; else { son.pause(false); lancer(nouvelle); } }); for (const b of ["#b-rejouer", "#b-neuve"]) $(b).addEventListener("click", () => lancer(nouvelle)); $("#b-recharger").addEventListener("click", () => location.reload());
 $("#b-jouer").addEventListener("click", () => { const p = partieGardee(); lancer(p ? () => reprendre(p) : nouvelle); });
 let demande = 0; async function choisir(i: number): Promise<void> { const n = ++demande, k = (i % AVATARS.length + AVATARS.length) % AVATARS.length, a = await monde.avatarPour(AVATARS[k]!); if (n !== demande) return; if (avatar) avatar.objet.removeFromParent(); avatar = a; monde.main.habiller(k); aPhotographier = true; monde.scene.add(a.objet); a.objet.position.set(.75, 0, 2.7); a.objet.rotation.y = .25; a.objet.visible = mode === "accueil"; reglages.avatar = k; garderReglages(reglages); }
@@ -384,7 +413,7 @@ function avancer(dt: number): void {
     if (cadreDe) { cadreDe.t = Math.min(1, cadreDe.t + dt * 2.6); const k = doux(cadreDe.t), p = c.position.clone(), q = c.quaternion.clone(); c.position.lerpVectors(cadreDe.p, p, k); c.quaternion.slerpQuaternions(cadreDe.q, q, k); c.fov = cadreDe.fov + (66 - cadreDe.fov) * k; c.updateProjectionMatrix(); if (cadreDe.t >= 1) cadreDe = null; } M.main.visible = true;
     c.updateMatrixWorld(); if (joueur.distance > 2.5 && joueur.regarde > 1) compris("bouger"); lieux(); surveiller(dt); traquer(dt); charger(dt); chercher(dt); if (mode === "marche" && etape === "retour") suivre(dt); if (mode === "marche" && etape === "fuite") fuir(dt);
   }
-  const p = proche(), i = $("#invite"); if (p) { i.lastElementChild!.textContent = p.texte; if (i.hidden) i.hidden = false; expliquer("agir"); } else if (!i.hidden) i.hidden = true; M.image(dt);
+  craie(dt); const p = proche(), i = $("#invite"); if (p) { i.lastElementChild!.textContent = p.texte; if (i.hidden) i.hidden = false; expliquer("agir"); } else if (!i.hidden) i.hidden = true; M.image(dt);
 }
 /** Ce qui se déclenche en marchant. */
 function lieux(): void {
@@ -398,9 +427,9 @@ async function demarrer(): Promise<void> {
   try {
     const M = new Modeles(); await Promise.all([M.charger((k) => (b.textContent = `Chargement… ${Math.round(k * 90)} %`)), ...["400 40px 'Special Elite'", "400 40px 'Caveat Brush'", "400 40px 'Archivo Black'", "500 40px Rubik", "700 40px Rubik", "400 40px 'Rubik Dirt'"].map((f) => document.fonts.load(f, "AÉ1").catch(() => []))]);
     monde = new Monde(toile, M); monde.surTelephone = placerTelephone; await monde.preparer(); son.camera = monde.camera; joueur = new Joueur(monde.lieu.solides); joueur.quand.pas = (c) => son.pas(c); T = tirer(); monde.installer(T); monde.allumer(["c1", "c2", "c4", "h1", "h2", "h3", "f1", "f2", "f3", "f4", "f5", "classe"], false, true); monde.allumer(["c3"], true, true); await choisir(reglages.avatar); appliquer();
-    toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); son.pause(true); ouvrirPanneau("panne"); $("#b-recharger").focus(); }); addEventListener("resize", () => { monde.taille(); recadrer(); }); requestAnimationFrame(boucle);
+    toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); son.pause(true); ouvrirPanneau("panne"); $("#b-recharger").focus(); }); addEventListener("resize", () => { monde.taille(); recadrer(); if (vue === "brouillon" && panneau === "telephone") setTimeout(() => brouillon.ouvrir(), 60); }); requestAnimationFrame(boucle);
     b.disabled = false; const p = partieGardee(); b.textContent = p ? "Reprendre" : "Entrer"; $("#b-neuve").hidden = !p; $("#noir").classList.remove("plein"); b.focus({ preventScroll: true });
-    if (__ESSAI__) (window as unknown as { __jeu: unknown }).__jeu = { THREE, points, monde, joueur, son, avancer, touches, manche, etat: () => ({ mode, etape, epreuve, bruit, erreurs, prises, trouves, T, panneau, guet: !!guet, traque, agenda: agenda.length, file: file.length }), aller, poser: (e: Etape) => { reposer(); etape = e; faits = new Set(rang(e) > rang("labo") ? ["lampe"] : []); poserEtat(); mode = "marche"; }, agir, proche: () => proche()?.texte, approcher, reculer, valider, lirePapier, fermerPapier, attraper, finir, montrerBilan, violette, sortirTelephone, montrerVue, ranger, pauser, figer: () => { fige = true; }, dire, rater, vider: () => { file = []; lu = .01; }, trouver: (l: NomPapier[]) => { trouves.push(...l); }, reglages, appliquer };
+    if (__ESSAI__) (window as unknown as { __jeu: unknown }).__jeu = { THREE, points, monde, joueur, son, avancer, touches, manche, etat: () => ({ mode, etape, epreuve, bruit, erreurs, prises, trouves, T, panneau, guet: !!guet, traque, agenda: agenda.length, file: file.length }), aller, poser: (e: Etape) => { reposer(); etape = e; faits = new Set(rang(e) > rang("labo") ? ["lampe"] : []); poserEtat(); mode = "marche"; }, agir, proche: () => proche()?.texte, approcher, reculer, valider, lirePapier, fermerPapier, attraper, finir, montrerBilan, violette, sortirTelephone, montrerVue, ranger, pauser, prendreCraie, lacherCraie, barres: () => barres, brouillon, ecrire, frayeurDessin, cliche: () => cliche, figer: () => { fige = true; }, dire, rater, vider: () => { file = []; lu = .01; }, trouver: (l: NomPapier[]) => { trouves.push(...l); }, reglages, appliquer };
   } catch (e) { console.error(e); b.textContent = "La 3D n'a pas pu démarrer"; $("#noir").classList.remove("plein"); }
 }
 void demarrer();

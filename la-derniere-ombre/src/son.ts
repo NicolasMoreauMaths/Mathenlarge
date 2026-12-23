@@ -1,7 +1,7 @@
 import type { PerspectiveCamera, Vector3 } from "three";
 import { octets } from "./monde/modeles.ts";
 
-const FICHIERS = ["nuit", "pas1", "pas2", "pas3", "porte", "aigu", "basse", "sourd", "grave", "choc", "monte", "traque", "coeur", "souffle", "cri", "grogne", "rugit", "rale", "claque", "bois", "grince", "casier", "ferme", "serrure", "cles", "disj-oui", "disj-non", "eau", "verse", "neige", "lourd"] as const;
+const FICHIERS = ["nuit", "pas1", "pas2", "pas3", "porte", "aigu", "basse", "sourd", "grave", "choc", "monte", "traque", "coeur", "souffle", "cri", "grogne", "rugit", "rale", "claque", "bois", "grince", "casier", "ferme", "serrure", "cles", "disj-oui", "disj-non", "eau", "verse", "neige", "lourd", "craie1", "craie2"] as const;
 export type Bruit = (typeof FICHIERS)[number];
 interface Options { vol?: number; v?: number; coupe?: number; retard?: number; ou?: Vector3 | null }
 const BOUCLES = { nuit: .34, traque: .8, coeur: .9, neige: .3 } as const; type Boucle = keyof typeof BOUCLES;
