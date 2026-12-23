@@ -25,6 +25,11 @@ export function art(name: string): string {
   return svgs[name] ?? FALLBACK_ART;
 }
 
+/** Grand écran (ordinateur, tablette à l'horizontale) : l'interface change de disposition. */
+const wideQuery = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 1150px) and (min-height: 590px)") : null;
+export const isWide = (): boolean => !!wideQuery?.matches;
+export function onWideChange(cb: () => void): void { wideQuery?.addEventListener?.("change", cb); }
+
 export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 export const reducedMotion = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 

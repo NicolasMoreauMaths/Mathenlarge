@@ -13,7 +13,7 @@ export type Modal =
   | { k: "menu" } | { k: "deck" } | { k: "relics" } | { k: "hero" } | { k: "legend" }
   | { k: "pile"; which: "draw" | "discard" | "exhaust" }
   | { k: "enemy"; uid: number }
-  | { k: "act" }
+  | { k: "act" } | { k: "map" }
   | { k: "confirm"; text: string; yes: string; act: string };
 
 export type View = "title" | "new" | "help" | "banks" | "game";

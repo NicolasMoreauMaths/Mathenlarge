@@ -13,7 +13,7 @@ import type { Level } from "../schemas/common.ts";
 import { app, drawQuestion, loadContent, persist } from "./app.ts";
 import type { Modal } from "./app.ts";
 import { cardHtml, cardNotes } from "./describe.ts";
-import { $, $$, esc, icon, num, reducedMotion, wait } from "./dom.ts";
+import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
 import { banksScreen, onBanksAction } from "./editor.ts";
 import { openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
@@ -54,6 +54,7 @@ export function render(): void {
     }
   }
   const scroll = key === lastScreen ? ($("#map-scroll")?.scrollTop ?? $(".room-body, .page")?.scrollTop ?? 0) : null;
+  document.documentElement.classList.toggle("wide", isWide());
   root.innerHTML = html;
   root.dataset.screen = key;
   // nouvelles cartes en main : petite animation de pioche
@@ -427,6 +428,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("keydown", (ev) => {
   if (quizOpen()) return;
   const el = ev.target as HTMLElement;
+  if (combatKeys(ev, el)) { ev.preventDefault(); return; }
   if ((ev.key === "Enter" || ev.key === " ") && el.matches?.("[role=button][data-act]")) { ev.preventDefault(); el.click(); }
   if (ev.key === "Escape") {
     if ($(".shop-preview")) closeShopPreview();
@@ -434,6 +436,27 @@ document.addEventListener("keydown", (ev) => {
     else if (app.sel !== null) { app.sel = null; render(); }
   }
 });
+
+/** Raccourcis de combat (clavier) : chiffres = cartes ou cibles, Entrée = jouer, E = fin du tour. */
+function combatKeys(ev: KeyboardEvent, el: HTMLElement): boolean {
+  const combat = combatNow();
+  if (!combat || app.view !== "game" || app.busy || app.modal || app.run?.pending.length || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  if (el.matches?.("input, textarea, select")) return false;
+  const content = app.content;
+  const inst = combat.hand.find((c) => c.uid === app.sel);
+  const alive = livingEnemies(combat);
+  const aiming = !!inst && resolveCard(content, inst).def.target === "enemy" && alive.length > 1 && canPlay(combat, content, inst.uid).ok;
+  if (/^[0-9]$/.test(ev.key)) {
+    const i = ev.key === "0" ? 9 : Number(ev.key) - 1;
+    if (aiming) { const e = alive[i]; if (e) playSelected(e.uid); return true; }
+    const c = combat.hand[i];
+    if (c) { app.sel = app.sel === c.uid ? null : c.uid; render(); }
+    return true;
+  }
+  if (ev.key === "Enter" && inst && !aiming && !el.matches?.("button, [role=button]")) { playSelected(); return true; }
+  if ((ev.key === "e" || ev.key === "E") && !el.matches?.("button, [role=button]")) { $<HTMLButtonElement>("[data-act=endturn]")?.click(); return true; }
+  return false;
+}
 
 // ── Démarrage ─────────────────────────────────────────────────────────────
 
@@ -452,4 +475,5 @@ function boot(): void {
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { /* hors ligne indisponible : le jeu fonctionne quand même */ });
 }
 boot();
+onWideChange(() => { if (!quizOpen()) render(); });
 document.addEventListener("banks-render", () => { if (app.view === "banks") render(); });

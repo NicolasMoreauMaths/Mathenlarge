@@ -6,7 +6,7 @@ import type { Content } from "../content/types.ts";
 import { checkAnswer } from "../engine/math/check.ts";
 import { tryParse, variablesOf } from "../engine/math/expr.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
-import { $, esc, icon, num, reducedMotion } from "./dom.ts";
+import { $, esc, icon, isWide, num, reducedMotion } from "./dom.ts";
 import { answerHtml, exprHtml, mathText } from "./mathview.ts";
 
 export type Outcome = "correct" | "hinted" | "wrong";
@@ -99,7 +99,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
         (pv && pv.label ? `<span class="effect">${esc(pv.label)} · effet ×${num(pv.multiplier)}</span>` : "") +
         `</div></div>` +
         (good ? "" : `<p class="yours">Ta réponse : <s>${ex.type === "qcm" ? mathText(input) : exprHtml(input)}</s></p>`) +
-        correction(!good) +
+        correction(!good || isWide()) +
         `<div class="q-actions"><button type="button" class="btn primary wide" data-q="next">Continuer</button></div></div>`;
       if (good && !ctx.practice && !reducedMotion()) {
         root.querySelector(".sheet")!.classList.add("auto");

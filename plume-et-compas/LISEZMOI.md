@@ -9,8 +9,18 @@ correction s'affiche. Jamais de blocage.
 ## Jouer
 
 Ouvrir `index.html` : le fichier se suffit à lui-même (jeu, données, dessins et police compris),
-il fonctionne sans serveur et sans connexion. Pensé d'abord pour un téléphone tenu à la verticale ;
-il s'adapte aussi à une tablette ou un ordinateur.
+il fonctionne sans serveur et sans connexion.
+
+Deux dispositions, choisies d'après la taille de la fenêtre :
+
+- **Téléphone** (et toute fenêtre étroite) : tout tient dans une colonne, au pouce ; les détails
+  s'ouvrent en touchant un ennemi, un état ou un objet.
+- **Grand écran** (au moins 1150 × 590 px : ordinateur, tablette à l'horizontale) : le jeu occupe
+  toute la fenêtre. Le héros fait face aux ennemis ; à gauche, la série de bonnes réponses, les
+  états et les objets ; à droite, ce que préparent les ennemis et leurs points faibles ; le plan du
+  chapitre se lit de gauche à droite, à côté du deck. Les infobulles apparaissent au survol.
+  Raccourcis en combat : `1`…`9` choisir une carte (puis l'ennemi visé), `Entrée` jouer,
+  `E` finir le tour, `Échap` annuler ; dans une question à choix, `1`…`4` puis `Entrée`.
 
 - **En classe ou dans un ENT** : déposer le dossier `plume-et-compas/` (au minimum `index.html`,
   plus `manifest.webmanifest`, `sw.js` et `icons/` pour l'installation) sur n'importe quel

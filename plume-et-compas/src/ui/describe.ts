@@ -69,13 +69,15 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   const kw = [...card.keywords].map((k) => `<p class="c-kw">${esc(texts.keywords[k as keyof typeof texts.keywords].label)}</p>`).join("");
   const combo = card.combo.length ? `<div class="c-combo"><span>${icon("ui-serie")}${esc(texts.quiz.combo)}</span>${card.combo.map(line).join("")}</div>` : "";
   const flavor = !card.effects.length && def.flavor ? `<p class="c-flavor">${esc(def.flavor)}</p>` : "";
+  const body = `${card.effects.map(line).join("")}${combo}${kw}${flavor}`;
+  const long = body.replace(/<[^>]*>/g, "").length > 46;
   return (
-    `<div class="card t-${def.type} r-${def.rarity} ${inst.upgraded ? "up" : ""} ${o.cls ?? ""}" ${o.attrs ?? ""} style="--theme:${theme?.color ?? "#3b4275"};${o.style ?? ""}">` +
+    `<div class="card t-${def.type} r-${def.rarity} ${inst.upgraded ? "up" : ""} ${long ? "wordy" : ""} ${o.cls ?? ""}" ${o.attrs ?? ""} style="--theme:${theme?.color ?? "#3b4275"};${o.style ?? ""}">` +
     `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
     `<span class="c-name">${esc(card.name)}</span>` +
     `<span class="c-art">${icon(def.art)}</span>` +
     `<span class="c-type">${esc(texts.card_types[def.type])}</span>` +
-    `<div class="c-text">${card.effects.map(line).join("")}${combo}${kw}${flavor}</div>` +
+    `<div class="c-text ${long ? "long" : ""}">${body}</div>` +
     (quiz && theme ? `<span class="c-theme">${icon(theme.icon)}${esc(theme.short)}</span>` : "") +
     `</div>`
   );
