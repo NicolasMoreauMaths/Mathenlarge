@@ -1,7 +1,7 @@
-// Les trois fenêtres (question, choix de la classe, bulletin) : ouverture, clavier, page bloquée derrière.
+// Les deux fenêtres (choix de la classe, bulletin) : ouverture, clavier, page bloquée derrière.
 import { $ } from "./contexte.ts";
 
-export const FENETRES = ["bul", "modal", "lvl"] as const;
+export const FENETRES = ["bul", "lvl"] as const;
 export type Fenetre = (typeof FENETRES)[number];
 export const ouverte = (id: Fenetre) => $(id).classList.contains("on");
 

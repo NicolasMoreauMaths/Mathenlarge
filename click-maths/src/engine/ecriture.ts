@@ -36,11 +36,16 @@ const horsBalises = (s: string, f: (texte: string) => string) => s.split(/(<[^>]
 export function mettreEnPage(s: string): string {
   return horsBalises(s, (t) => t.replace(/-(?=\d)/g, "−")
     .replace(/\d+(?:,\d+)?/g, (n) => { const [e = "", d] = n.split(","); return (e.length > 3 ? e.replace(/\B(?=(\d{3})+$)/g, "\u202f") : e) + (d ? "," + d : ""); })
-    .replace(/(\d+)\/(\d+)/g, (_, a, b) => rapport(a, b)));
+    .replace(/(\d+)\/(\d+)/g, (_, a, b) => rapport(a, b)).replace(/(\d+)\^(\d+)/g, (_, a, b) => puissance(a, b)));
 }
 /** Une ligne de méthode : la même mise en page, sans couper un calcul en fin de ligne */
 export function mettreEnPageLigne(s: string): string {
   return horsBalises(mettreEnPage(s), (t) => t.replace(/ ([×÷+−]) (?=[\d(<]|$)/g, "\u00a0$1\u00a0"));
+}
+/** L'énoncé au tableau : un calcul ou une équation reste sur une seule ligne. Sans phrase autour, tout l'énoncé est insécable. */
+export function mettreEnPageEnonce(s: string): string {
+  const texte = horsBalises(mettreEnPage(s), (t) => t.replace(/ ([×÷+−=<>≤≥:]) (?!\p{Lu}\p{Ll}|\p{Ll}{2})/gu, "\u00a0$1\u00a0"));
+  return /\p{L}{3}/u.test(s.replace(/<[^>]*>/g, "")) ? texte : `<span class="bloc">${texte}</span>`;
 }
 /** Un énoncé gardé dans une sauvegarde : on n'y laisse que les balises que le jeu écrit lui-même */
 export function nettoyer(s: string): string {

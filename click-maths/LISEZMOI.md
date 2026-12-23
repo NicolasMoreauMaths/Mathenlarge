@@ -2,9 +2,9 @@
 
 Jeu de clics et de calcul mental (6e, 5e, 4e, 3e). L'élève écrit dans son cahier pour gagner des points, puis achète des
 objets en répondant à des questions de maths. Chaque objet gagné se pose sur son bureau, qu'il peut personnaliser :
-crayon, cahier, plateau, pièce, jour ou nuit, place des objets.
+crayon, cahier, plateau, tableau, clavier, pièce, jour ou nuit, place des objets.
 
-**Le jeu publié est `../click-maths.html`, avec les images de `images/`.** La page est construite à partir de ce dossier et
+**Le jeu publié est `../click-maths.html`, avec les images de `images/` et les sons de `sons/`.** La page est construite à partir de ce dossier et
 versionnée, car le site n'a pas d'étape de construction. Ne jamais la modifier à la main.
 Les sources, les tests et l'atelier 3D ne sont pas publiés (`scripts/publication.py`).
 
@@ -24,12 +24,12 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `questions/*.json` | un fichier de questions par objet (même nom que son `id`) |
 | `methodes.json` | les méthodes montrées après une erreur, utilisables par plusieurs questions |
 | `reglages.json` | équilibrage : hausse des prix, défi du jour, brevet blanc, stylo doré, coffre, étoiles |
-| `reponses.json` | unités acceptées, touches affichées sous le champ de réponse |
+| `reponses.json` | unités acceptées, touches du clavier selon la réponse attendue (nombre, fraction, expression…) |
 | `competences.json`, `succes.json`, `bulletin.json` | compétences, succès et leur condition, appréciations et mentions |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
-| `personnalisation.json` | les crayons, cahiers et plateaux à choisir, et ce qu'il faut réussir pour les gagner |
+| `personnalisation.json` | les crayons, cahiers, plateaux, tableaux et claviers à choisir, et ce qu'il faut réussir pour les gagner |
 | `images.json` | les petites images qui remplacent les emojis des textes (⭐ devient `images/objets/etoile.webp`) |
-| `sons.json` | les notes jouées par le jeu |
+| `sons.json` | musiques du jour et de la nuit, bruits et leur volume |
 | `listes.json` | listes utilisables dans tous les tirages |
 | `scenes.json` | place des objets sur les images : **écrit par l'atelier 3D**, ne pas le modifier |
 
@@ -37,6 +37,18 @@ La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`
 
 **Ne jamais changer une `place`, ni supprimer un élément** (objets, compétences, succès) : les sauvegardes des élèves
 sont rangées dans cet ordre. Un nouvel élément prend la place suivante. On peut changer librement les noms et les textes.
+
+## Le tableau, le clavier et les sons
+
+Un tableau est accroché au mur de chaque pièce. Pour une question, la caméra s'en approche, un grand tableau prend exactement sa
+place, et le clavier monte du bas de l'écran ; à la fin, tout recule (`src/ui/ardoise.ts`, durée `--zoom` dans `style-questions.css`). L'élève répond avec le clavier affiché, qui
+change selon la réponse attendue, ou avec son vrai clavier ; celui du téléphone ne s'ouvre jamais. Un test vérifie que chaque réponse
+du jeu peut s'écrire avec les touches proposées. Les tableaux et les claviers se choisissent
+et sont des images 3D (`atelier/pupitre.py`).
+
+Les sons sont de vrais enregistrements libres (CC0), listés avec leur origine dans `sons/LISEZMOI.txt`. Pour en changer : modifier
+`atelier/sons.py`, le lancer (il faut ffmpeg), puis `sons.json`. La musique et les bruits sont mis par défaut ; le navigateur ne les
+autorise qu'après le premier clic.
 
 ## Écrire une question
 
@@ -70,6 +82,9 @@ Dans `personnalisation.json`, un modèle sans `si` est offert dès le départ. A
 
 Une pièce s'ouvre quand l'élève arrive dans sa classe. La nuit s'affiche quand l'appareil est en mode sombre, ou quand l'élève la choisit.
 Un nouveau modèle se dessine dans `atelier/perso.py`, sous le même nom (voir plus bas).
+
+Un tableau ou un clavier se dessine dans `atelier/pupitre.py`. Ses `couleurs` sont celles de l'écriture ; `fond`, `socle`, `chiffre` et
+`signe` reprennent celles de l'image (affichées par `rendre.py pupitre`). Un test refuse un texte trop peu lisible.
 
 **Souvenirs.** Pour chaque classe réussie, l'élève garde un objet de son choix, en plus petit et sans points. Rien à remplir : la liste vient des améliorations.
 
@@ -109,6 +124,9 @@ env/bin/python rendre.py couches 6e:6e-angles      # le même objet, posé sur l
 env/bin/python rendre.py decors 6e                 # la pièce vide
 env/bin/python rendre.py bureaux 6e:noyer          # un autre plateau
 env/bin/python rendre.py couches 6e:crayon-or      # un crayon ou un cahier, dans cette pièce
+env/bin/python rendre.py couches 6e:tableau-vert   # un tableau, accroché au mur de cette pièce
+env/bin/python rendre.py pupitre tableau-vert      # le même, en grand ; pour un clavier : clavier-bois-socle, -chiffre, -signe
+env/bin/python rendre.py icones tableau-vert       # son image dans le panneau de choix
 env/bin/python rendre.py vignettes                 # à la fin : images du choix de classe
 NUIT=1 env/bin/python rendre.py couches 6e:6e-angles   # NUIT=1 : la même image, la nuit (faire d'abord celle du jour)
 ```
@@ -116,13 +134,15 @@ NUIT=1 env/bin/python rendre.py couches 6e:6e-angles   # NUIT=1 : la même image
 | Fichier | Contenu |
 |---|---|
 | `objets.py` | un petit programme par objet, au nom de son `id`, puis les objets des boutons (coffre, calendrier…) |
-| `decors.py` | les quatre pièces, le cahier, et `PLACES` : où se pose chaque objet |
+| `decors.py` | les quatre pièces, le cahier, `PLACES` : où se pose chaque objet, `TABLEAU` : où est accroché le tableau |
 | `perso.py` | les crayons, cahiers et plateaux à choisir |
+| `pupitre.py` | les tableaux et les claviers à choisir, les dessins à la craie de chaque classe |
 | `outils.py` | formes de base, couleurs, lumière |
 | `rendre.py` | les prises de vue ; `ESSAIS=16` donne un aperçu rapide |
 
 Pour **un nouvel objet** : l'ajouter dans `ameliorations.json` et `questions/`, le dessiner dans `objets.py`, lui donner une place
 dans `decors.py`, puis lancer `icones`, `couches` et `vignettes`, de jour et de nuit. `npm run validate` signale une image qui manque ou qui ne sert pas.
+Une image très différente de l'ancienne doit changer de nom : sinon un élève qui a déjà joué revoit l'ancienne à sa première visite.
 
 ## Commandes
 

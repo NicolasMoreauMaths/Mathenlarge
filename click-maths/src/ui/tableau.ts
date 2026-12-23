@@ -1,7 +1,7 @@
 // L'écran principal : les points, le bouton « Écrire », la boutique d'améliorations.
 import { $, P, R, contenu, image, nomClasse, points, poser, t } from "./contexte.ts";
 import { afficherScene, ecrireAuCahier, pointeDuCrayon } from "./scene.ts";
-import { clic } from "./sons.ts";
+import { bruit } from "./sons.ts";
 
 export function construireBoutique(relever: (place: number, maitrise: boolean) => void): void {
   $("shop").innerHTML = P.ordre.map((i) => {
@@ -58,7 +58,7 @@ export function brancherClic(): void {
   const gros = $("big");
   gros.onclick = () => {
     const gain = P.cliquer();
-    clic(); ecrireAuCahier();
+    bruit("ecrire"); ecrireAuCahier();
     const [x, y] = pointeDuCrayon(), bulle = document.createElement("span");
     bulle.className = "fl"; poser(bulle, t("tableau.gain", { n: points(gain) }));
     bulle.style.cssText = `left:${x}px;top:${y}px;rotate:${(Math.random() * 16 - 8).toFixed(1)}deg`;
