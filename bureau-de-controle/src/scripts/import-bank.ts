@@ -20,10 +20,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { DATA_DIR, readJson, readRawContent } from "../content/load-node.ts";
+import { DATA_DIR, readRawContent } from "../content/load-node.ts";
 import { validateContent } from "../content/validate.ts";
-import { CSV_COLUMNS, blankBank, csvToDossiers, dossiersToCsv, fillBlanks, mergeDossiers, toPrettyJson } from "../engine/bank/io.ts";
-import type { RawDossier } from "../engine/bank/io.ts";
+import { addToBanks, parseSource } from "../engine/bank/import.ts";
+import type { Source } from "../engine/bank/import.ts";
+import { CSV_COLUMNS, blankBank, dossiersToCsv, toPrettyJson } from "../engine/bank/io.ts";
 import { toCsv } from "../engine/bank/csv.ts";
 import { LEVELS, VALID_COPY } from "../schemas/common.ts";
 import type { BankFile } from "../schemas/dossiers.ts";
@@ -75,55 +76,24 @@ function template() {
   console.log(`  Pour un exemple rempli : npm run bank -- export ${content.banks[0]!.id}`);
 }
 
-function readIncoming(path: string): { dossiers: RawDossier[]; bank?: Partial<BankFile["bank"]> } {
-  if (!existsSync(path)) fail(`fichier introuvable : ${path}`);
-  if (extname(path).toLowerCase() !== ".json") {
-    const { dossiers, problems } = csvToDossiers(readFileSync(path, "utf8"));
-    for (const p of problems) console.log("  ! " + p);
-    return { dossiers };
-  }
-  const data = readJson(path) as { bank?: Partial<BankFile["bank"]>; dossiers?: unknown } | unknown[] | null;
-  const list = Array.isArray(data) ? data : data?.dossiers;
-  if (!Array.isArray(list) || list.some((d) => !d || typeof d !== "object")) fail("JSON attendu : { bank, dossiers: […] } ou une liste de dossiers.");
-  return { dossiers: list as RawDossier[], bank: Array.isArray(data) ? undefined : data?.bank };
-}
-
 function importBank() {
   if (!argument) usage();
+  if (!existsSync(argument)) fail(`fichier introuvable : ${argument}`);
   const mode = options["on-conflict"];
   if (mode !== "skip" && mode !== "replace") fail("--on-conflict attend skip ou replace");
   const { raw, content } = installed();
-  const source = readIncoming(argument);
-  if (!source.dossiers.length) fail("aucun dossier dans ce fichier.");
-  const incoming = fillBlanks(source.dossiers, content.dossiers);
+  let source: Source;
+  try { source = parseSource(readFileSync(argument, "utf8"), extname(argument).toLowerCase() === ".json" ? "json" : "csv"); } catch (e) { fail((e as Error).message); }
+  for (const p of source.problems) console.log("  ! " + p);
 
-  // à quelle banque va chaque dossier ?
-  const single = options.into || source.bank?.id;
-  const groups = new Map<string, RawDossier[]>();
-  for (const d of incoming) {
-    const id = single || `${d.theme}-${d.level}`;
-    groups.set(id, [...(groups.get(id) ?? []), d]);
-  }
-
-  const banks = new Map(raw.banks.map((b) => [b.file, b.data as { bank: object; dossiers: RawDossier[] }]));
-  const news: string[] = [];
-  for (const [id, dossiers] of groups) {
-    const file = `${id}.json`;
-    const old = banks.get(file);
-    const merged = mergeDossiers(old?.dossiers ?? [], dossiers, mode);
-    const { theme, level } = dossiers[0]!;
-    const header = old?.bank ?? (single ? { ...source.bank, id, title: options.title || source.bank?.title || id } : { id, title: options.title || id, theme, level });
-    banks.set(file, { version: 1, bank: header, dossiers: merged.dossiers } as never);
-    news.push(`${file} : ${merged.added} ajouté(s), ${merged.replaced} remplacé(s), ${merged.skipped} ignoré(s) car déjà présent(s)`);
-  }
-
+  const { banks, counts } = addToBanks(raw.banks, source, { known: content.dossiers, mode, into: options.into, title: options.title });
   // tout le contenu est vérifié avec les nouveautés AVANT d'écrire quoi que ce soit
-  const report = validateContent({ ...raw, banks: [...banks].map(([file, data]) => ({ file, data })) });
+  const report = validateContent({ ...raw, banks });
   for (const i of report.issues) console.log(`  ${i.level === "error" ? "✗" : "!"} ${i.file} — ${i.where} : ${i.message}`);
   if (!report.ok) fail("import refusé : rien n'a été écrit.");
-  for (const line of news) console.log("  " + line);
+  for (const c of counts) console.log(`  ${c.file} : ${c.added} ajouté(s), ${c.replaced} remplacé(s), ${c.skipped} ignoré(s) car déjà présent(s)`);
   if (options["dry-run"]) { console.log("✓ Import possible (--dry-run : rien n'a été écrit)."); return; }
-  for (const id of groups.keys()) writeFileSync(join(options.data, "dossiers", `${id}.json`), toPrettyJson(banks.get(`${id}.json`)));
+  for (const { file } of counts) writeFileSync(join(options.data, "dossiers", file), toPrettyJson(banks.find((b) => b.file === file)!.data));
   console.log("✓ Import terminé.");
 }
 

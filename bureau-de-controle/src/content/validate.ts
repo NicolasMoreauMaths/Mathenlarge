@@ -3,6 +3,7 @@
 // aussi à l'import d'une banque dans le jeu.
 
 import { z } from "zod";
+import fr from "zod/v4/locales/fr.js";
 import { LEVELS, VALID_COPY } from "../schemas/common.ts";
 import { DirectivesFile } from "../schemas/directives.ts";
 import type { Directive } from "../schemas/directives.ts";
@@ -11,10 +12,12 @@ import type { BankMeta } from "../schemas/dossiers.ts";
 import { FaultCodesFile } from "../schemas/fault-codes.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
 import { activeCodes, freshCodes, isCompatible, isReachable, validCountRange } from "../engine/eligibility.ts";
+import { Texts } from "../schemas/texts.ts";
 import { dayCoverage } from "./coverage.ts";
+import { latexProblem, latexPieces } from "./latex.ts";
 import type { Issue, RawContent, ValidationReport } from "./types.ts";
 
-z.config(z.locales.fr());
+z.config(fr());
 
 type Report = (where: string, message: string, level?: Issue["level"]) => void;
 
@@ -70,6 +73,10 @@ function checkBank(file: string, data: unknown, codes: Record<string, FaultCode>
     dossiers.push(d);
     if (meta.theme && d.theme !== meta.theme) report(where, `thème « ${d.theme} », alors que la banque est « ${meta.theme} »`);
     if (meta.level && d.level !== meta.level) report(where, `niveau ${d.level}, alors que la banque est ${meta.level}`);
+    for (const tex of latexPieces(d)) {
+      const problem = latexProblem(tex);
+      if (problem) report(where, `LaTeX illisible « ${tex} » : ${problem}`);
+    }
     if (!codes) return;
     // le schéma garantit que fault_code figure dans directive_tags quand la copie est fautive
     for (const code of d.directive_tags) {
@@ -92,6 +99,8 @@ export function validateContent(raw: RawContent): ValidationReport {
   const codes = checkFaultCodes(raw.faultCodes, inCodes);
   const plan = parse(DirectivesFile, raw.directives, inDays);
   if (plan) checkDirectives(plan.directives, codes, inDays);
+
+  const texts = parse(Texts, raw.texts, reporter("texts.json"));
 
   if (!raw.banks.length) inBanks("dossiers", "aucune banque de dossiers");
   const banks = raw.banks.flatMap(({ file, data }) => checkBank(file, data, codes, reporter(`dossiers/${file}`)) ?? []);
@@ -133,8 +142,8 @@ export function validateContent(raw: RawContent): ValidationReport {
   return {
     ok,
     issues,
-    content: ok && codes && plan
-      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers }
+    content: ok && codes && plan && texts
+      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts }
       : null,
     stats: {
       faultCodes: Object.keys(codes ?? {}).length,

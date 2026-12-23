@@ -16,6 +16,8 @@ export const Level = z.enum(LEVELS);
 export type Level = z.infer<typeof Level>;
 
 export const Text = z.string().trim().min(1, "texte vide");
+/** Texte où des maths peuvent s'écrire en LaTeX entre $…$. */
+export const RichText = Text.refine((s) => s.split("$").length % 2 === 1, "un $ n'est pas refermé");
 export const PosInt = z.number().int().positive();
 export const NonNegInt = z.number().int().min(0);
 

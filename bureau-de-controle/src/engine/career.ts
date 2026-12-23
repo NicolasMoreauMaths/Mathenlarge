@@ -1,6 +1,7 @@
 // La carrière d'un inspecteur : jours débloqués, solde, copies déjà vues.
 
 import type { Content } from "../content/types.ts";
+import type { Directive } from "../schemas/directives.ts";
 import type { Career, DaySummary } from "../schemas/save.ts";
 import { directiveOf, isDayOver, summarize } from "./day.ts";
 import { drawPile } from "./pile.ts";
@@ -26,14 +27,22 @@ export function newCareer(content: Content, options: CareerOptions): Career {
 /** Tous les jours prévus sont faits. (Si on ajoute des jours plus tard, la carrière reprend.) */
 export const isCareerOver = (content: Content, c: Career): boolean => c.next_day > content.directives.length;
 
+const timeLimit = (directive: Directive, mode: Career["mode"]): number | null =>
+  mode === "zen" || !directive.time_limit_sec ? null : directive.time_limit_sec * 1000;
+
+/** Passe du mode bureau au mode zen, ou l'inverse, même en pleine journée. */
+export function setMode(content: Content, c: Career, mode: Career["mode"]): Career {
+  const today = c.current;
+  return { ...c, mode, current: today && { ...today, time_limit_ms: timeLimit(directiveOf(content, today.day), mode) } };
+}
+
 /** Ouvre le prochain jour, ou en rejoue un déjà fait. Rouvrir un jour abandonné redonne la même pile. */
 export function openDay(content: Content, c: Career, day = c.next_day): Career {
   if (day > c.next_day) throw new Error(`jour ${day} pas encore débloqué`);
   const directive = directiveOf(content, day);
   const attempt = c.history.filter((h) => h.day === day).length;
   const pile = drawPile({ content, directive, level: c.level, seen: c.seen, rng: rngFromSeed(c.seed, `jour-${day}-${attempt}`) });
-  const limit = c.mode === "zen" ? undefined : directive.time_limit_sec;
-  return { ...c, current: { day, level: c.level, pile, stamped: [], time_limit_ms: limit ? limit * 1000 : null, elapsed_ms: 0 } };
+  return { ...c, current: { day, level: c.level, pile, stamped: [], time_limit_ms: timeLimit(directive, c.mode), elapsed_ms: 0 } };
 }
 
 /** Clôt la journée : ticket, solde, jour suivant. Rejouer un jour sert à s'entraîner, sans toucher au solde. */

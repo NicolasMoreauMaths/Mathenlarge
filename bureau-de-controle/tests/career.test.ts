@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closeDay, isCareerOver, newCareer, openDay } from "../src/engine/career.ts";
+import { closeDay, isCareerOver, newCareer, openDay, setMode } from "../src/engine/career.ts";
 import type { CareerOptions } from "../src/engine/career.ts";
 import { isDayOver, netPay, stamp, tick, timeLeft } from "../src/engine/day.ts";
 import { createStore } from "../src/engine/store.ts";
@@ -44,6 +44,13 @@ test("chrono : mode bureau limité, mode zen et jour sans limite sans chrono", (
   const s = second("bureau");
   assert.equal(timeLeft(tick(s, 15_000)), 45_000);
   assert.equal(timeLeft(s), 60_000, "l'ancien état n'est pas modifié");
+});
+
+test("changer de mode en pleine journée : le chrono s'arrête, puis reprend où il en était", () => {
+  const c = withToday(openDay(content, finish().career), (s) => tick(s, 20_000));
+  const zen = setMode(content, c, "zen");
+  assert.equal(timeLeft(zen.current!), null);
+  assert.equal(timeLeft(setMode(content, zen, "bureau").current!), 40_000);
 });
 
 test("temps écoulé : la journée s'arrête, sans amende pour les copies non traitées", () => {
@@ -91,42 +98,42 @@ function fakeStorage(): StorageLike & { data: Map<string, string> } {
 test("sauvegarde : reprise à l'identique en pleine journée", () => {
   const storage = fakeStorage();
   const c = withToday(openDay(content, finish().career), (s) => tick(play(content, s, perfect, 2), 1234));
-  assert.equal(createStore(() => storage).save(c), true);
-  const back = createStore(() => storage).load(content)!;
+  assert.equal(createStore(() => storage).saveCareer(c), true);
+  const back = createStore(() => storage).loadCareer(content)!;
   assert.deepEqual(back, c);
   assert.deepEqual(closeDay(content, withToday(back, (s) => play(content, s, perfect))), closeDay(content, withToday(c, (s) => play(content, s, perfect))));
 });
 
 test("sauvegarde abîmée, ancienne ou effacée : on repart de zéro", () => {
   const storage = fakeStorage(), store = createStore(() => storage);
-  store.save(start());
+  store.saveCareer(start());
   const [key] = storage.data.keys();
   for (const text of ["{oups", "null", JSON.stringify({ ...start(), version: 0 }), JSON.stringify({ ...start(), balance: "riche" })]) {
     storage.data.set(key!, text);
-    assert.equal(store.load(content), null, text);
+    assert.equal(store.loadCareer(content), null, text);
   }
-  store.save(start());
-  store.clear();
-  assert.equal(store.load(content), null);
+  store.saveCareer(start());
+  store.clearCareer();
+  assert.equal(store.loadCareer(content), null);
 });
 
 test("stockage interdit ou plein : la partie continue en mémoire", () => {
   const store = createStore(() => { throw new Error("SecurityError"); });
-  assert.equal(store.load(content), null);
-  assert.equal(store.save(start()), false);
-  assert.deepEqual(store.load(content), start());
+  assert.equal(store.loadCareer(content), null);
+  assert.equal(store.saveCareer(start()), false);
+  assert.deepEqual(store.loadCareer(content), start());
   const full = fakeStorage();
   const s2 = createStore(() => ({ ...full, setItem: () => { throw new Error("QuotaExceededError"); } }));
-  s2.save(start({ mode: "zen" }));
-  assert.equal(s2.load(content)!.mode, "zen");
+  s2.saveCareer(start({ mode: "zen" }));
+  assert.equal(s2.loadCareer(content)!.mode, "zen");
 });
 
 test("banque modifiée depuis la sauvegarde : journée en cours abandonnée, carrière gardée", () => {
   const storage = fakeStorage(), store = createStore(() => storage);
   const c = openDay(content, finish().career);
-  store.save(c);
+  store.saveCareer(c);
   const gone = c.current!.pile[0]!;
-  const back = store.load({ ...content, dossiers: content.dossiers.filter((d) => d.id !== gone) })!;
+  const back = store.loadCareer({ ...content, dossiers: content.dossiers.filter((d) => d.id !== gone) })!;
   assert.equal(back.current, null);
   assert.deepEqual([back.balance, back.next_day], [c.balance, 2]);
 });
@@ -134,4 +141,12 @@ test("banque modifiée depuis la sauvegarde : journée en cours abandonnée, car
 test("solde affiché pendant la journée : gains moins amendes", () => {
   const s = play(content, openDay(content, start()).current!, (d) => wrong(d, "RED"), 2);
   assert.equal(netPay(s.stamped), -8);
+});
+
+test("banques ajoutées : gardées à part de la carrière", () => {
+  const storage = fakeStorage(), store = createStore(() => storage);
+  assert.deepEqual(store.loadBanks(), []);
+  store.saveBanks([{ file: "perso.json", data: { a: 1 } }]);
+  store.clearCareer();
+  assert.deepEqual(store.loadBanks(), [{ file: "perso.json", data: { a: 1 } }]);
 });

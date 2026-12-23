@@ -3,7 +3,7 @@
 // aussi bien au script de vérification qu'à l'import d'une banque dans le jeu.
 
 import { z } from "zod";
-import { FaultCodeId, Id, Level, Text, VALID_COPY, uniqueList } from "./common.ts";
+import { FaultCodeId, Id, Level, RichText, Text, VALID_COPY, uniqueList } from "./common.ts";
 
 export const Line = z.strictObject({
   id: Id,
@@ -23,9 +23,10 @@ const common = {
   student_alias: z.string().regex(/^Copie #[A-Z]{1,2}-\d{1,3}$/, "alias anonyme attendu, comme « Copie #A-14 »"),
   /** codes que cette copie permet de contrôler, qu'elle soit juste ou fausse */
   directive_tags: uniqueList(FaultCodeId.refine((c) => c !== VALID_COPY, `${VALID_COPY} n'est pas une règle à contrôler`)).min(1),
-  prompt: Text,
+  /** énoncé et explication : maths possibles entre $…$ */
+  prompt: RichText,
   lines: z.array(Line).min(2, "au moins 2 lignes attendues"),
-  explanation: Text,
+  explanation: RichText,
 };
 
 const ValidDossier = z.strictObject({

@@ -35,6 +35,7 @@ export function fakeContent(): Content {
     minBalance: 0,
     directives: [day(1, ["RED"]), day(2, ["RED", "BLUE", "GREEN"], { reason_required: true, time_limit_sec: 60 })],
     banks: [],
+    texts: {} as Content["texts"],
     dossiers: [
       ...make("ok-red", "5e", 6, null), ...make("ok-blue", "5e", 4, null, ["BLUE"]), ...make("ok-3e", "3e", 4, null, ["GREEN"]),
       ...make("red", "5e", 6, "RED"), ...make("blue", "5e", 4, "BLUE"), ...make("green", "3e", 4, "GREEN"),

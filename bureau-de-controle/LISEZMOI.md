@@ -3,8 +3,8 @@
 Jeu de contrôle de copies (5e, 4e, 3e), dans l'esprit de *Papers, Please* : l'élève lit une copie
 ligne par ligne, repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ.
 
-**État : étape 2 sur 3** (données et moteur). Pas encore d'interface ; son apparence est décrite dans
-`DIRECTION_ARTISTIQUE.md`.
+**État : étape 3 sur 3**, le jeu est jouable : ouvrir `index.html`. Son apparence est décrite dans
+`DIRECTION_ARTISTIQUE.md`. Il n'est pas encore publié sur le site (`scripts/publication.py` l'exclut).
 
 ## Commandes
 
@@ -13,7 +13,14 @@ npm install          # une seule fois
 npm run validate     # vérifie tout le contenu (à lancer après chaque modification)
 npm run bank         # importer, exporter, modèle vierge (affiche l'aide)
 npm run check        # validation + typage + tests
+npm run build        # reconstruit le jeu : à lancer après toute modification, données comprises
+npm run dev          # idem, et l'ouvre sur http://localhost:4174
 ```
+
+`index.html`, `sw.js` et `manifest.webmanifest` sont **fabriqués** par `npm run build` : ne pas les
+modifier à la main. Pour installer le jeu ailleurs (ENT, clé USB), copier ces trois fichiers, `icons/` et
+`licences.txt`. `index.html` suffit pour jouer, même sans connexion ; dans ce cas, mettre `"site": null`
+dans `texts.json` avant de construire, pour retirer le lien vers Mathenlarge.
 
 `npm run validate -- --strict` échoue aussi sur les avertissements ; `--json` donne un rapport
 lisible par un programme ; `--data <dossier>` vérifie un autre dossier de données.
@@ -27,6 +34,7 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 |---|---|
 | `src/data/fault-codes.json` | codes d'erreur : nom, famille, mémo d'une ligne, niveaux |
 | `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`), solde minimal |
+| `src/data/texts.json` | tous les mots de l'interface, l'aide, le nom de la monnaie |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
@@ -51,6 +59,8 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 - **`directive_tags`** : les codes que la copie permet de contrôler, même si elle est juste. Une copie
   juste sort dès qu'une de ses étiquettes est active ; une copie fausse, seulement si son erreur l'est.
 - **`text`** doit se lire seul. **`math_latex`** (facultatif, sans `$`) est affiché à sa place.
+- **`prompt` et `explanation`** : pour une vraie fraction, écrire les maths entre `$` :
+  `Calcule $\\dfrac{3}{10} + \\dfrac{1}{6}$.` Un LaTeX illisible est signalé par le vérificateur.
 - **`student_alias`** : toujours anonyme, au format `Copie #A-14`. Un vrai nom est refusé.
 - Si l'erreur porte sur la forme du résultat (fraction irréductible, arrondi), l'énoncé doit
   demander cette forme.
@@ -82,6 +92,13 @@ Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour �
 français sont acceptés (`énoncé`, `lignes`, `juste`, `ligne fautive`, `motif`…). `id` et `student_alias`
 peuvent rester vides. À la moindre erreur, rien n'est écrit.
 
+## Espace enseignant (dans le jeu)
+
+Lien discret en bas de l'accueil. Il sert à essayer une copie précise (par thème, niveau, erreur ou
+identifiant), à importer un fichier JSON ou CSV et à télécharger un modèle. Les copies importées restent
+sur l'appareil et s'ajoutent aux piles du jour ; pour les donner à tous les élèves, les importer avec
+`npm run bank`, puis reconstruire. Cet espace n'a pas de mot de passe : un élève curieux peut l'ouvrir.
+
 ## Organisation du code
 
 | Dossier | Rôle |
@@ -90,5 +107,6 @@ peuvent rester vides. À la moindre erreur, rien n'est écrit.
 | `src/content/` | lecture, vérification croisée, stock de copies par jour |
 | `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, sauvegarde |
 | `src/engine/bank/` | CSV et fusion de banques |
-| `src/scripts/` | `validate-banks.ts`, `import-bank.ts` |
+| `src/ui/` | écrans : accueil, directives, bureau, ticket, espace enseignant |
+| `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `build.ts` |
 | `tests/` | tests (`node --test`) |

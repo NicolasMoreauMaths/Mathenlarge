@@ -36,6 +36,8 @@ const cases: [string, (d: Data) => void, RegExp][] = [
   ["niveau différent de la banque", (d) => { d.valid.level = "3e"; }, /error .*niveau 3e, alors que la banque est 5e/],
   ["code non prévu à ce niveau", (d) => { d.valid.directive_tags.push("RATIO_ORDER"); }, /error .*n'est pas prévu en 5e/],
   ["nom de banque différent du fichier", (d) => { d.bank.bank.id = "autre"; }, /error .*ne correspond pas au nom du fichier/],
+  ["$ non refermé", (d) => { d.valid.prompt = "Calcule $x."; }, /error .*un \$ n'est pas refermé/],
+  ["LaTeX illisible", (d) => { d.valid.lines[0].math_latex = "\\dfrac{1}{"; }, /error .*LaTeX illisible/],
   ["code défini deux fois", (d) => { d.codes.push(d.codes[0]); }, /error fault-codes.*défini deux fois/],
   ["VALID_COPY absent", (d) => { d.codes.pop(); }, /error fault-codes.*code réservé absent/],
   ["règle du jour inconnue", (d) => { d.days[1].active_fault_codes.push("GHOST"); }, /error directives.*jour 2 : code inconnu/],

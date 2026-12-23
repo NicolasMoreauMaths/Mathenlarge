@@ -1,12 +1,14 @@
 import type { Directive, Mix } from "../schemas/directives.ts";
 import type { BankMeta, Dossier } from "../schemas/dossiers.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
+import type { Texts } from "../schemas/texts.ts";
 import type { DayCoverage } from "./coverage.ts";
 
 /** Contenu brut, tel que lu dans les fichiers JSON (pas encore vérifié). */
 export type RawContent = {
   faultCodes: unknown;
   directives: unknown;
+  texts: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -18,6 +20,8 @@ export type Content = {
   directives: Directive[];
   banks: BankMeta[];
   dossiers: Dossier[];
+  /** textes de l'interface */
+  texts: Texts;
 };
 
 export type Issue = { level: "error" | "warning"; file: string; where: string; message: string };
