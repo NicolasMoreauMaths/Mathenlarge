@@ -32,6 +32,8 @@ DOSSIERS_EXCLUS = {
     'plume-et-compas/src',
     'plume-et-compas/tests',
     'plume-et-compas/node_modules',
+    # Cordée : seul le jeu construit est publié (jeu_cordee.html, à la racine).
+    'cordee',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
