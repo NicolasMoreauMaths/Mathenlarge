@@ -8,7 +8,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 window.MEL_DEVOIRS = [
   /* « archive » (facultatif) : une ancienne page de correction, gardée pour les copies d'une année passée. */
-  { id: 'dm1_4eme_2027', nom: 'DM n°1', niveau: '4e', theme: 'Nombres relatifs, fractions, calcul littéral',
+  { id: 'dm1_4eme_2027', nom: 'DM n°1', niveau: '4e', theme: 'Nombres relatifs, fractions, calcul littéral, probabilités',
     page: '4emedm1-eleve.html', contenu: '4emedm1-contenu.js', corrige: '4emedm1-corrige.js' },
   { id: 'dm1_3eme_2027', nom: 'DM n°1', niveau: '3e', theme: 'Calcul littéral, symétrie, Scratch',
     page: '3emedm1-eleve.html', contenu: '3emedm1-contenu.js', corrige: '3emedm1-corrige.js',

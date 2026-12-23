@@ -101,7 +101,7 @@ Les fichiers de travail vont dans `scripts/tests-dm/.tmp/` (jamais versionné).
 | `16-eleve-deux-onglets` | le même devoir ouvert dans deux onglets |
 | `17-eleve-scratch` | les exercices Scratch : glisser les blocs à la souris, les toucher ou les glisser au doigt (appui prolongé), clavier seul, bouton « Tester », rechargement |
 | `18-eleve-dm1-complet` | le DM n°1 d'un bout à l'autre sur téléphone : clavier avec lettres et signe =, symétrique construit au doigt, envoi, arrivée dans l'espace de correction, anciennes adresses, corrigé après la date limite |
-| `19-eleve-dm1-4eme` | le DM n°1 de 4e d'un bout à l'autre sur téléphone : calcul mental, fractions au clavier du site, schéma à colorier, script Scratch à lire, calcul littéral (sans expression soufflée par l'énoncé), envoi, espace de correction, corrigé après la date limite |
+| `19-eleve-dm1-4eme` | le DM n°1 de 4e d'un bout à l'autre sur téléphone : calcul mental, fractions au clavier du site, schéma à colorier, script Scratch à lire, calcul littéral (sans expression soufflée par l'énoncé), tableau à double entrée et probabilités, envoi, espace de correction, corrigé après la date limite |
 | `20-prof-correction` | import des copies, correction, appréciations, sauvegarde et restauration |
 | `21-prof-photo` | la photo jointe par l'élève |
 | `22-prof-ressemblances` | la détection des copies qui se ressemblent |

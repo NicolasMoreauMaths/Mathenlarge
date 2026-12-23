@@ -1237,6 +1237,12 @@ DM.CSS = [
   '.rt-att{border-color:var(--green,#059669);background:var(--green-light,#d1fae5);color:var(--green-fonce,#04603f)}',
   '.rd-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:.1rem 1.2rem}',
   '.rd-guide .gab-l{margin:.9rem 0}',
+  /* tableau à double entrée : une question « trous » dont le gabarit est un <table class="tab-double"> */
+  '.tab-double{border-collapse:separate;border-spacing:5px;table-layout:fixed;width:100%;max-width:440px;margin:.3rem 0}',
+  '.tab-double th{background:var(--purple-light,#ede7f6);color:var(--purple,#6b3fa0);font-weight:800;border-radius:9px;padding:.35em .2em;text-align:center;line-height:1.35}',
+  '.tab-double .td-coin{font-size:.74rem;width:5.6em}.tab-double .td-coin span{display:block;white-space:nowrap}',
+  '.tab-double td{padding:0;text-align:center}',
+  '.tab-double .mf-trou,.tab-double .rt{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;box-sizing:border-box;margin:0}',
   '.rd-calc{display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}',
   '.rc-l{display:flex;align-items:center;gap:.7rem}.rc-donne{color:var(--muted,#6b7280)}',
   '.rc-v{font:800 .8rem "Plus Jakarta Sans",sans-serif;padding:.12rem .5rem;border-radius:99px;white-space:nowrap}',
