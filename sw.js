@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v271';
+const CACHE_NAME = 'mathenlarge-v273';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -137,12 +137,14 @@ self.addEventListener('install', event => {
 
 // Activation : on supprime les anciennes versions de l'essentiel,
 // mais on garde les polices et les pages déjà ouvertes.
+// On ne touche qu'aux caches « mathenlarge-… » : les jeux (Plume & Compas,
+// Bureau de Contrôle) ont les leurs, nécessaires pour jouer sans connexion.
 self.addEventListener('activate', event => {
   const aGarder = [CACHE_NAME, CACHE_POLICES, CACHE_PAGES];
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(k => !aGarder.includes(k)).map(k => {
+        keys.filter(k => k.startsWith('mathenlarge-') && !aGarder.includes(k)).map(k => {
           console.log('Suppression ancien cache :', k);
           return caches.delete(k);
         })

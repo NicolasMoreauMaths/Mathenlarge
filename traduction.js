@@ -4,17 +4,16 @@
 
    1. L'élève choisit sa langue une fois, dans « Paramètres » (accueil).
       Chaque langue est écrite dans son propre alphabet.
-   2. Sur chaque leçon et chaque fiche d'exercices, un bouton
-      « 🌍 → sa langue » traduit la page sur place ; « 🌍 → Français »
-      revient au texte d'origine. Chaque fiche s'ouvre en français.
-   3. L'accueil (le menu principal) est traduit dès l'arrivée, sans appui,
-      tant qu'une langue est choisie. Si l'élève le remet en français avec
-      le bouton, il reste en français jusqu'à ce qu'il le retraduise.
+   2. Tant qu'une langue est choisie, l'accueil, les leçons, les fiches
+      d'exercices et les Starters sont traduits dès l'arrivée, sans appui.
+   3. Le bouton « 🌍 → Français », en haut de la page, revient au texte
+      d'origine. Le site reste alors en français d'une page à l'autre,
+      jusqu'à un appui sur « 🌍 → sa langue ».
 
    La traduction est faite par le traducteur de pages de Google
-   (gratuit, sans clé, sans quota). Sans langue choisie, il n'est jamais
-   chargé ; sur une leçon ou une fiche, il ne l'est qu'à l'appui sur le bouton. Ensuite, le
-   texte de la page est envoyé à Google pour être traduit.
+   (gratuit, sans clé, sans quota). Sans langue choisie, ou si l'élève est
+   revenu au français, il n'est jamais chargé. Sinon, le texte de la page est
+   envoyé à Google pour être traduit.
    Si Google arrête ce service, le bouton affiche un message et la page
    reste en français : rien d'autre n'est cassé.
 
@@ -33,7 +32,7 @@
   if (window.MelTraduction) return;
 
   var CLE = 'mathenlarge_langue';
-  var CLE_ACCUEIL = 'mathenlarge_langue_accueil';   // « non » : l'élève a remis l'accueil en français
+  var CLE_AUTO = 'mathenlarge_langue_accueil';   // « non » : l'élève est revenu au français (vaut pour tout le site)
   /* Codes de Google Traduction ; noms écrits dans la langue elle-même. */
   var LANGUES = [
     ['en', 'English'], ['ar', 'العربية'], ['es', 'Español'], ['pt', 'Português'], ['it', 'Italiano'],
@@ -59,18 +58,18 @@
   function choisir(code) {
     try {
       if (nom(code)) localStorage.setItem(CLE, code); else localStorage.removeItem(CLE);
-      localStorage.removeItem(CLE_ACCUEIL);
+      localStorage.removeItem(CLE_AUTO);
     } catch (e) {}
     majBouton();
-    if (!accueil || !bouton) return;
-    // Sur l'accueil, choisir sa langue traduit tout de suite le menu
+    if (!bouton) return;
+    // Choisir sa langue traduit tout de suite la page
     if (!nom(code)) { if (etat === 'traduit') francais(); }
-    else if (charge && code !== codeCharge) recharger(code);
+    else if (charge && code !== codeCharge) recharger();
     else if (etat !== 'traduit') traduire();
   }
 
   /* Le témoin « googtrans » sert seulement à lancer la traduction de la page en cours :
-     on l'efface pour qu'aucune autre page ne soit traduite toute seule. */
+     on l'efface pour que les exerciseurs, eux, ne soient jamais traduits tout seuls. */
   function effacerTemoin() {
     var fin = '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
     document.cookie = 'googtrans' + fin;
@@ -84,7 +83,7 @@
     if (window.MelConfort && window.MelConfort.ajouter) {
       window.MelConfort.ajouter({
         ou: 'langue', icone: '🌍', titre: 'Ma langue · My language',
-        aide: 'Le menu est traduit. Sur les leçons et les fiches, un bouton 🌍 les traduit.',
+        aide: 'Le menu, les leçons et les fiches sont traduits. Le bouton 🌍 remet en français.',
         choix: [['', 'Français']].concat(LANGUES), valeur: langue, action: choisir
       });
     } else if (essais > 0) setTimeout(function () { brancherParametres(essais - 1); }, 300);
@@ -211,12 +210,12 @@
       });
       veille.observe(document.body, { childList: true, subtree: true });
     }
-    if (accueil) { try { localStorage.removeItem(CLE_ACCUEIL); } catch (e) {} }
-    if (charge && code !== codeCharge) return recharger(code);   // autre langue : on repart de zéro
+    try { localStorage.removeItem(CLE_AUTO); } catch (e) {}
+    if (charge && code !== codeCharge) return recharger();   // autre langue : on repart de zéro
     if (charge) {            // déjà chargé : on redemande la traduction à Google
       var c = boutonGoogle(':1.confirm');
       if (c) c.click();
-      return attendre(estTraduit, function () { fini('traduit'); }, function () { recharger(code); }, 24);
+      return attendre(estTraduit, function () { fini('traduit'); }, function () { recharger(); }, 24);
     }
     charge = true; codeCharge = code;
     document.cookie = 'googtrans=/fr/' + code + ';path=/';
@@ -232,13 +231,10 @@
     document.head.appendChild(s);
     attendre(estTraduit, function () { fini('traduit'); }, function () { fini('panne'); }, 60);
   }
-  // Dernier recours : recharger la page et traduire à l'arrivée
-  function recharger(code) {
-    try { sessionStorage.setItem('mel-trad-auto', code); } catch (e) {}
-    location.reload();
-  }
+  // Dernier recours : recharger la page, qui sera traduite à l'arrivée
+  function recharger() { location.reload(); }
   function francais() {
-    if (accueil) { try { localStorage.setItem(CLE_ACCUEIL, 'non'); } catch (e) {} }
+    try { localStorage.setItem(CLE_AUTO, 'non'); } catch (e) {}
     var r = boutonGoogle(':1.restore');
     if (!r) { effacerTemoin(); location.reload(); return; }
     bouton.setAttribute('aria-busy', 'true');
@@ -250,15 +246,31 @@
     if (etat === 'traduit') francais(); else traduire();
   }
 
+  /* Sur une fiche, on attend que les formules soient dessinées : sinon Google
+     traduirait leur code (\\frac, $x$…) et elles ne s'afficheraient plus. */
+  function quandFormulesPretes(suite) {
+    function chargee() {
+      var fait = false;
+      function go() { if (!fait) { fait = true; setTimeout(suite, 150); } }
+      if (!document.querySelector('script[src*="mathjax" i]')) return go();
+      setTimeout(go, 8000);   // MathJax bloqué ou trop lent : on n'attend pas plus
+      attendre(function () { return window.MathJax && window.MathJax.startup && window.MathJax.startup.promise; },
+        function () { window.MathJax.startup.promise.then(go, go); }, go, 32);
+    }
+    if (document.readyState === 'complete') chargee();
+    else window.addEventListener('load', chargee);
+  }
+
   function demarrer() {
     if (!concernee) return;
     majBouton();
-    var auto = null;
-    try { auto = sessionStorage.getItem('mel-trad-auto'); sessionStorage.removeItem('mel-trad-auto'); } catch (e) {}
     if (!bouton) return;
-    var veutAccueil = false;
-    try { veutAccueil = accueil && localStorage.getItem(CLE_ACCUEIL) !== 'non'; } catch (e) {}
-    if ((auto && auto === langue()) || veutAccueil) traduire();
+    var auto = true;
+    try { auto = localStorage.getItem(CLE_AUTO) !== 'non'; } catch (e) {}
+    if (!auto) return;
+    if (accueil) return traduire();
+    bouton.setAttribute('aria-busy', 'true');
+    quandFormulesPretes(function () { if (!charge) traduire(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();
