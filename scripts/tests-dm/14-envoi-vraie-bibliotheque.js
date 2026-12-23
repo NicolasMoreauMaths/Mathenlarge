@@ -1,4 +1,4 @@
-const { demarrer, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
+const { demarrer, sansCode, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
 const DEVOIR = devoir('dm2_3eme_2027');
 let BASE, FERMER;
 /* Envoi avec la VRAIE bibliothèque EmailJS (seul le serveur api.emailjs.com est simulé). */
@@ -17,7 +17,7 @@ const LIB = EMAILJS;
     await p.fill('#id-nom', 'Essai'); await p.fill('#id-prenom', 'Test'); await p.fill('#id-classe', '3e B');
     const mf = p.locator('[data-q="q11"] .mf').first(); await mf.tap(); await p.keyboard.type('-12'); await p.locator('#clFermer').tap();
     const q = await p.locator('#verifQ').textContent(); const m = q.match(/(\d+) × (\d+)/); await p.fill('#verifRep', String(m[1] * m[2]));
-    await p.locator('#btnEnvoi').tap(); await p.waitForTimeout(300);
+    await p.locator('#btnEnvoi').tap(); await sansCode(p); await p.waitForTimeout(300);
     if (await p.locator('#confirme').isVisible()) await p.locator('#confirmeOui').tap();
     await p.waitForFunction(() => { const t = document.querySelector('#envoiMsg').textContent; return t && !/Envoi en cours/.test(t); }, null, { timeout: 30000 }).catch(() => {});
     await p.waitForTimeout(600);
