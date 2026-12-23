@@ -1,0 +1,181 @@
+// Vérification complète du contenu : forme (schémas), plan, calculs, solution, puis partie simulée.
+// Aucun accès au disque ici : cette fonction sert au script de validation, aux tests et à la construction du jeu.
+import type { z } from "zod";
+import { Achievements } from "../schemas/achievement.ts";
+import type { Achievement } from "../schemas/achievement.ts";
+import { Case } from "../schemas/case.ts";
+import { Level } from "../schemas/common.ts";
+import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
+import { has, inside, reachable, touches, walkable } from "./grid.ts";
+import type { Pos } from "./grid.ts";
+import { figureProblems, mentions, valueProblem } from "./views.ts";
+
+export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
+export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown };
+export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[] };
+type Say = (where: string, message: string) => void;
+
+function parse<T extends z.ZodType>(schema: T, data: unknown, error: Say): z.infer<T> | null {
+  const r = schema.safeParse(data);
+  if (r.success) return r.data;
+  for (const i of r.error.issues) error(i.path.join(".") || "(fichier)", i.message);
+  return null;
+}
+
+/** Les écritures acceptées d'un résultat dans une explication : 95 min → « 95 » ou « 1 h 35 » */
+function writings(value: number, unit: string): string[] {
+  const out = [0, 1, 2].map((d) => Number(value.toFixed(d))).filter((n, d) => Math.abs(n - value) <= 0.5 * 10 ** -d + 1e-9).map(french);
+  if (Math.abs(value - Math.round(value)) > 1e-9) out.shift(); // pas d'arrondi à l'unité pour un nombre à virgule
+  if (unit === "heure") return [`${Math.floor(value / 60)} h ${String(value % 60).padStart(2, "0")}`];
+  if (unit === "min" && value >= 60) out.push(`${Math.floor(value / 60)} h ${String(value % 60).padStart(2, "0")}`);
+  return out;
+}
+
+function checkMap(c: Case, error: Say): void {
+  const rooms = new Map(c.rooms.map((r) => [r.id, r]));
+  c.rooms.forEach((r, i) => {
+    for (const o of c.rooms.slice(i + 1))
+      if (r.x <= o.x + o.w && o.x <= r.x + r.w && r.y <= o.y + o.h && o.y <= r.y + r.h) error(r.id, `il faut au moins une case de mur entre cette pièce et « ${o.id} »`);
+    if (r.x < 1 || r.y < 1) error(r.id, "laisser une case de mur au bord du plan (x et y à partir de 1)");
+    for (const d of r.doors) {
+      const other = rooms.get(d.to_room_id);
+      if (!other) { error(d.id, `pièce « ${d.to_room_id} » introuvable`); continue; }
+      if (d.to_room_id === r.id) error(d.id, "cette porte ramène dans la même pièce");
+      const back = other.doors.filter((b) => b.to_room_id === r.id && b.x === d.x && b.y === d.y);
+      if (back.length !== 1) error(d.id, `« ${other.id} » n'a pas de porte vers « ${r.id} » à la même position : on ne pourrait pas revenir`);
+      const sides: Pos[][] = [[{ x: d.x - 1, y: d.y }, { x: d.x + 1, y: d.y }], [{ x: d.x, y: d.y - 1 }, { x: d.x, y: d.y + 1 }]];
+      if (!sides.some(([a, b]) => (inside(a!, r) && inside(b!, other)) || (inside(b!, r) && inside(a!, other)))) error(d.id, `cette porte n'est pas dans le mur entre « ${r.id} » et « ${other.id} »`);
+      for (const o of r.objects) if (o.solid && NEXT(d).some((p) => inside(p, o))) error(d.id, `« ${o.id} » bloque cette porte`);
+    }
+    r.objects.forEach((o, j) => {
+      if (!inside(o, r) || !inside({ x: o.x + o.w - 1, y: o.y + o.h - 1 }, r)) error(o.id, `cet objet dépasse de la pièce « ${r.id} »`);
+      for (const p of r.objects.slice(j + 1)) if (o.solid && p.solid && o.x < p.x + p.w && p.x < o.x + o.w && o.y < p.y + p.h && p.y < o.y + o.h) error(o.id, `cet objet chevauche « ${p.id} »`);
+    });
+  });
+}
+const NEXT = (d: Pos): Pos[] => [{ x: d.x - 1, y: d.y }, { x: d.x + 1, y: d.y }, { x: d.x, y: d.y - 1 }, { x: d.x, y: d.y + 1 }];
+
+function checkSuspects(c: Case, error: Say): void {
+  const rooms = new Map(c.rooms.map((r) => [r.id, r])), free = walkable(c);
+  const place = (who: string, roomId: string, p: Pos) => {
+    const r = rooms.get(roomId);
+    if (!r) return error(who, `pièce « ${roomId} » introuvable`);
+    if (!inside(p, r)) return error(who, `la position (${p.x} ; ${p.y}) n'est pas dans « ${roomId} »`);
+    const o = r.objects.find((x) => x.solid && inside(p, x));
+    if (o) error(who, `la position (${p.x} ; ${p.y}) est occupée par « ${o.id} »`);
+  };
+  place("player_start", c.player_start.room_id, c.player_start);
+  for (const s of c.suspects) {
+    place(s.id, s.start_room_id, s);
+    if (c.suspects.some((o) => o !== s && o.x === s.x && o.y === s.y)) error(s.id, "deux suspects sont à la même place");
+    if (s.movement_mode !== "patrol") continue;
+    const ids = s.patrol_room_ids;
+    if (new Set(ids).size !== ids.length) error(s.id, "une pièce est répétée dans la patrouille");
+    if (!ids.includes(s.start_room_id)) error(s.id, "la pièce de départ ne fait pas partie de la patrouille");
+    if (s.patrol_stops.map((p) => p.room_id).join() !== ids.join()) error(s.id, "« patrol_stops » doit suivre l'ordre de « patrol_room_ids »");
+    ids.forEach((id, i) => { if (i && rooms.has(id) && !rooms.get(ids[i - 1]!)?.doors.some((d) => d.to_room_id === id)) error(s.id, `aucune porte entre « ${ids[i - 1]} » et « ${id} »`); });
+    const cells = reachable(free, s);
+    for (const p of s.patrol_stops) { place(s.id, p.room_id, p); if (!has(cells, p)) error(s.id, `l'arrêt (${p.x} ; ${p.y}) n'est pas accessible à pied`); }
+  }
+}
+
+function checkStatements(c: Case, error: Say, warn: Say): void {
+  const clues = new Map(c.clues.map((x) => [x.id, x])), items = new Set(c.items.map((x) => x.id)), used = new Set<string>(), notions = new Set<string>();
+  const lookup = (id: string, key: string) => {
+    const clue = clues.get(id), v = clue?.math_data[key];
+    if (!clue) throw new Error(`preuve « ${id} » introuvable`);
+    if (!v) throw new Error(`« ${id} » n'a pas de donnée « ${key} »`);
+    return v.value;
+  };
+  for (const s of c.suspects.flatMap((x) => x.statements)) {
+    const m = s.math_check;
+    if (s.required_item_id && !items.has(s.required_item_id)) error(s.id, `objet « ${s.required_item_id} » introuvable`);
+    if (s.contradicts_clue_id && !clues.has(s.contradicts_clue_id)) error(s.id, `preuve « ${s.contradicts_clue_id} » introuvable`);
+    if (!c.notions.includes(m.notion)) error(s.id, `notion « ${m.notion} » absente de la liste « notions » de l'enquête`);
+    notions.add(m.notion);
+    try {
+      const claim = evaluate(m.claim, lookup), actual = evaluate(m.actual, lookup), gap = m.tolerance ?? 1e-6;
+      const holds = m.relation === "=" ? Math.abs(actual - claim) <= gap : m.relation === "<=" ? actual <= claim + gap : actual >= claim - gap;
+      if (holds === s.is_contradictory) error(s.id, `calcul : ${french(actual)} ${m.relation} ${french(claim)} est ${holds ? "vrai" : "faux"}, alors que la déclaration est marquée ${s.is_contradictory ? "contradictoire" : "vraie"}`);
+      const sources = cluesIn(m.actual);
+      sources.forEach((id) => used.add(id));
+      if (!sources.length) error(s.id, "le calcul ne s'appuie sur aucune preuve");
+      if (s.contradicts_clue_id && !sources.includes(s.contradicts_clue_id)) error(s.id, `le calcul n'utilise pas la preuve « ${s.contradicts_clue_id} »`);
+      for (const n of spokenNumbers(m.claim)) if (!mentions(s.text, n)) error(s.id, `le nombre « ${n} » du calcul n'est pas dans la déclaration`);
+      const answers = writings(actual, m.unit);
+      if (!answers.some((a) => mentions(s.explanation, a))) error(s.id, `l'explication ne donne pas le résultat (${answers.join(" ou ")})`);
+      if (s.is_contradictory) s.graduated_hints.forEach((h, i) => { if (answers.some((a) => mentions(h, a))) error(s.id, `l'indice ${i + 1} donne la réponse`); });
+    } catch (e) { error(s.id, (e as Error).message); }
+    if (new Set(s.graduated_hints).size !== s.graduated_hints.length) error(s.id, "deux indices sont identiques");
+  }
+  for (const n of c.notions) if (!notions.has(n)) error("notions", `« ${n} » n'est vérifiée par aucune déclaration`);
+  for (const id of clues.keys()) if (!used.has(id)) warn(id, "cette preuve ne sert à vérifier aucune déclaration");
+}
+
+function checkEvidence(c: Case, error: Say): void {
+  const objects = c.rooms.flatMap((r) => r.objects.map((o) => ({ ...o, room: r.id })));
+  for (const [kind, list] of [["clue_id", c.clues], ["item_id", c.items]] as const) {
+    for (const o of objects) if (o[kind] && !list.some((x) => x.id === o[kind])) error(o.id, `« ${o[kind]} » introuvable`);
+    for (const x of list) {
+      const at = objects.filter((o) => o[kind] === x.id);
+      if (at.length !== 1) error(x.id, at.length ? "se trouve dans plusieurs meubles" : "ne se trouve dans aucun meuble");
+      else if (at[0]!.room !== x.room_id) error(x.id, `est rangé dans « ${at[0]!.room} », pas dans « ${x.room_id} »`);
+      for (const [k, v] of Object.entries(x.math_data ?? {})) { const p = valueProblem(v, x.inspect_view); if (p) error(`${x.id}.${k}`, p); }
+      for (const p of figureProblems(x.inspect_view)) error(x.id, p);
+    }
+  }
+  for (const i of c.items) if (!objects.some((o) => o.required_item_id === i.id) && !c.suspects.some((s) => s.statements.some((t) => t.required_item_id === i.id))) error(i.id, "cet objet ne sert à rien");
+}
+
+function checkSolution(c: Case, error: Say): void {
+  const { culprit_id, method_clue_id, key_contradiction_statement_id, final_explanation } = c.solution, where = "solution";
+  const culprit = c.suspects.find((s) => s.id === culprit_id);
+  if (!c.clues.some((x) => x.id === method_clue_id)) error(where, `preuve « ${method_clue_id} » introuvable`);
+  if (!culprit) return error(where, `suspect « ${culprit_id} » introuvable`);
+  const key = culprit.statements.find((s) => s.id === key_contradiction_statement_id);
+  if (!key) error(where, `« ${key_contradiction_statement_id} » n'est pas une déclaration de « ${culprit_id} »`);
+  else if (!key.is_contradictory) error(where, "la déclaration clé n'est pas contradictoire");
+  if (!final_explanation.includes(culprit.name)) error(where, "l'explication finale ne nomme pas le coupable");
+}
+
+/** Joue l'enquête : ramasse tout ce qui est accessible, ouvre ce qui peut l'être, et regarde s'il reste quelque chose d'inatteignable. */
+function checkPlayable(c: Case, error: Say): void {
+  const cells = reachable(walkable(c), c.player_start), bag = new Set<string>();
+  const loot = c.rooms.flatMap((r) => r.objects);
+  for (let size = -1; size !== bag.size;) {
+    size = bag.size;
+    for (const o of loot) if (touches(cells, o) && (!o.required_item_id || bag.has(o.required_item_id))) for (const id of [o.clue_id, o.item_id]) if (id) bag.add(id);
+  }
+  for (const o of loot) if (!touches(cells, o)) error(o.id, "cet objet n'est pas accessible à pied");
+  for (const x of [...c.clues, ...c.items]) if (!bag.has(x.id)) error(x.id, "le joueur ne peut jamais l'obtenir");
+  for (const s of c.suspects) if (!touches(cells, { x: s.x, y: s.y, w: 1, h: 1 })) error(s.id, "on ne peut pas s'approcher de ce suspect");
+  for (const r of c.rooms) for (const o of r.objects) if (o.required_item_id && !c.items.some((i) => i.id === o.required_item_id)) error(o.id, `objet « ${o.required_item_id} » introuvable`);
+}
+
+function checkIds(c: Case, error: Say): void {
+  const all = [...c.rooms, ...c.suspects, ...c.clues, ...c.items, ...c.rooms.flatMap((r) => [...r.doors, ...r.objects]), ...c.suspects.flatMap((s) => s.statements)].map((x) => x.id);
+  for (const id of new Set(all.filter((x, i) => all.indexOf(x) !== i))) error(id, "identifiant en double dans l'enquête");
+}
+
+export function validateContent(raw: RawContent): Report {
+  const problems: Problem[] = [];
+  const say = (level: Problem["level"], file: string): Say => (where, message) => { problems.push({ level, file, where, message }); };
+  const cases: Case[] = [];
+  for (const { file, data } of raw.cases) {
+    const error = say("error", file), warn = say("warning", file), c = parse(Case, data, error);
+    if (!c) continue;
+    cases.push(c);
+    if (`${c.id}.json` !== file.split("/").at(-1)) error("id", `« ${c.id} » ne correspond pas au nom du fichier`);
+    if (!c.id.endsWith(c.level_label)) error("id", "le niveau du nom de fichier n'est pas celui de l'enquête");
+    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, error, warn); checkSolution(c, error); checkPlayable(c, error);
+  }
+  if (cases.length === raw.cases.length) for (const l of Level.options) if (!cases.some((c) => c.level_label === l)) say("error", "cases/")("(dossier)", `aucune enquête de ${l}`);
+
+  const error = say("error", "achievements.json"), achievements = parse(Achievements, raw.achievements, error) ?? [];
+  achievements.forEach((a, i) => {
+    if (achievements.findIndex((b) => b.id === a.id) !== i) error(a.id, "identifiant en double");
+    const k = a.condition, level = k.type === "cases_closed" ? k.level : undefined, max = cases.filter((c) => !level || c.level_label === level).length;
+    if (k.type !== "counter" && k.count > max) error(a.id, `demande ${k.count} enquête(s), il n'y en a que ${max}`);
+  });
+  return { ok: !problems.some((p) => p.level === "error"), problems, cases, achievements };
+}

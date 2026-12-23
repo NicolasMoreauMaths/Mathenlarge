@@ -37,6 +37,9 @@ DOSSIERS_EXCLUS = {
     'cordee/src',
     'cordee/tests',
     'cordee/node_modules',
+    # Dossier 404 : jeu en construction, rien n'est publié pour l'instant
+    # (les enquêtes contiennent les solutions).
+    'dossier-404',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
