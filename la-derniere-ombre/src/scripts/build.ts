@@ -18,9 +18,9 @@ const donnee = (f: string) => `data:${TYPES[extname(f)]!.split(";")[0]};base64,$
 function embarquer(page: string): string {
   const res: Record<string, string> = {}; for (const d of ["modeles", "sons"]) for (const f of readdirSync(join(JEU, d))) res[`${d}/${f}`] = donnee(join(JEU, d, f));
   const dossier = join(SITE, "polices", "google");
-  return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u))})`)}</style>`)
+  return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/g, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u))})`)}</style>`)
     .replaceAll(/url\("?images\/([^")]+)"?\)/g, (_, f: string) => `url(${donnee(join(JEU, "images", f))})`).replace("<script>", () => `<script>window.__RES=${JSON.stringify(res)}</script>\n<script>`)
-    .replace("</title>", '</title>\n<meta name="claude:search" content="La dernière ombre : jeu à frissons en 3D, dans un style de jeu en blocs, où un élève enfermé dans son collège la nuit cherche la sortie avec une lampe et des ombres. Trois énigmes sur le théorème de Thalès, niveau 3e (triangles emboîtés et configuration papillon), et un parcours de sauts.">')
+    .replace("</title>", `</title>\n<meta name="claude:search" content="La dernière ombre : jeu d'horreur et d'évasion en 3D pour des élèves de 3e. Une nuit enfermé dans un collège, à la lampe du téléphone, avec sept énigmes de logique et de calcul (codes, cadenas, horloge, bidons, message secret) et une présence qui réagit au bruit.">`)
     .replace(/<link rel="icon"[^>]*>\n/, "").replaceAll('"../', '"https://mathenlarge.fr/');
 }
 async function construire(): Promise<void> {

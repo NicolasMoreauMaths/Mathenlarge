@@ -1,26 +1,34 @@
-// Le plan du collège, en mètres. On avance vers les z négatifs ; x = 0 est le milieu du couloir.
+// Le plan du collège, en mètres. On avance vers les z négatifs. Chaque pièce est un rectangle ; les murs font 40 cm.
 export interface Boite { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
 export const boite = (x: number, y: number, z: number, l: number, h: number, p: number): Boite => ({ x0: x - l / 2, x1: x + l / 2, y0: y, y1: y + h, z0: z - p / 2, z1: z + p / 2 });
+export const HAUT = 3.1, PORTE_H = 2.2, OEIL = 1.55;
 
-/** Bornes des cinq lieux : couloir, hall du lapin, couloir effondré, labo photo, salle de la vitre. */
-export const Z = { debut: 7, hall: -10, porte: -24, trou: -27.5, rebord: -41.5, labo: -44, salle: -60, vitre: -76 } as const;
-export const DEMI = { couloir: 3.4, hall: 6, labo: 6, salle: 5 } as const, HAUT = 4.6;
-export const DEPART = { x: 0, z: 4.6 }, REPRISES = [{ x: 0, z: 4.6 }, { x: 0, z: -13 }, { x: 0, z: -26 }, { x: 0, z: -43 }, { x: 0, z: -61.5 }] as const;
+/** z0 : côté entrée (le plus grand z) ; z1 : côté fond. */
+export interface Piece { x0: number; x1: number; z0: number; z1: number }
+export const PIECES = {
+  classe: { x0: -13, x1: -2.4, z0: 6, z1: -4 }, couloir: { x0: -2, x1: 2, z0: 7, z1: -24 }, local: { x0: 2.4, x1: 6.4, z0: -16.5, z1: -21.5 },
+  hall: { x0: -7, x1: 7, z0: -24.4, z1: -38 }, labo: { x0: -17.4, x1: -7.4, z0: -26, z1: -36.6 }, cdi: { x0: 7.4, x1: 19.4, z0: -25, z1: -38 },
+  passage: { x0: -1.6, x1: 1.6, z0: -38.4, z1: -55.6 }, coude: { x0: 2, x1: 9, z0: -52.4, z1: -55.6 }, fond: { x0: 5.8, x1: 9, z0: -56, z1: -72 },
+} as const satisfies Record<string, Piece>;
+export type NomPiece = keyof typeof PIECES;
+export const ou = (x: number, z: number): NomPiece | null => (Object.keys(PIECES) as NomPiece[]).find((n) => { const p = PIECES[n]; return x >= p.x0 - .2 && x <= p.x1 + .2 && z <= p.z0 + .2 && z >= p.z1 - .2; }) ?? null;
 
-/** La grande porte claire : c'est sur elle que tombe l'ombre du lapin. */
-export const PORTE = { demi: 2.3, haut: 4.1 } as const;
-/** L'appareil photo géant : la vitre du fond ne bouge pas, le trou est à AM devant elle, le squelette roule sur son rail. « axe » : hauteur du trou. */
-export const LABO = { vitre: -55.6, axe: 1.25, demi: 1.1, bas: 1.05, haut: .35 } as const;
-/** La vitre dépolie, la règle à carreaux, la grille et sa roue. */
-export const VITRE = { x0: -4.5, x1: .9, haut: 3.9, lampe: -1.8 } as const, REGLE = 1.15, GRILLE_X = { x0: 2, x1: 3.94, haut: 3.2 } as const, ROUE = { x: 4.35, z: -73.2 } as const;
-export const ECRAN = { x: -4.35, y: 1.12, z: -68 } as const;
-export const SORTIE = { x: DEMI.salle, z: -64.6, demi: 1.2, haut: 3 } as const;
+/** Les portes : axe du mur, milieu, demi-largeur. « x » : le mur est perpendiculaire à x. */
+export interface Porte { axe: "x" | "z"; x: number; z: number; demi: number; double?: boolean; genre: "bois" | "fer" | "grille" }
+export const PORTES = {
+  classe: { axe: "x", x: -2.2, z: -2.6, demi: .6, genre: "bois" }, local: { axe: "x", x: 2.2, z: -19, demi: .6, genre: "fer" }, feu: { axe: "z", x: 0, z: -24.2, demi: 1.2, double: true, genre: "fer" },
+  labo: { axe: "x", x: -7.2, z: -31.3, demi: .6, genre: "bois" }, cdi: { axe: "x", x: 7.2, z: -31.3, demi: .6, genre: "bois" }, sortie: { axe: "z", x: 0, z: -38.2, demi: 1.2, double: true, genre: "grille" }, dehors: { axe: "z", x: 7.4, z: -72.2, demi: .8, double: true, genre: "fer" },
+} as const satisfies Record<string, Porte>;
+export type NomPorte = keyof typeof PORTES;
 
-/** Les blocs au-dessus du trou : on saute de l'un à l'autre. « va » : le bloc glisse de gauche à droite. */
-export interface Saut { x: number; z: number; l: number; p: number; y: number; c: string; va?: number }
-export const SAUTS: readonly Saut[] = [
-  { x: -.9, z: -29.3, l: 2, p: 1.7, y: 0, c: "rouge" }, { x: .9, z: -31.7, l: 1.9, p: 1.6, y: .3, c: "jaune" },
-  { x: 0, z: -34.2, l: 2, p: 1.7, y: .3, c: "vert", va: 1.2 }, { x: -.8, z: -36.8, l: 1.8, p: 1.6, y: .7, c: "bleu" },
-  { x: .8, z: -39.2, l: 1.9, p: 1.6, y: .4, c: "orange" }, { x: 2.7, z: -36.6, l: 1.1, p: 1.1, y: 1.1, c: "violet" },
-];
-export const ETOILES = [[2.75, .75, 1.6], [-2.7, 2.15, -6.6], [-5.3, .75, -11.2], [2.7, 1.85, -36.6], [-5.2, .75, -58.6], [4.2, .75, -61.2]] as const;
+/** Où l'on reprend, étape par étape : x, z, cap (0 : on regarde vers le fond). */
+export const REPRISES = { classe: [-7.2, 5.3, 0], couloir: [-1, -2.6, -1.57], local: [0, -17.4, 0], hall: [0, -25.4, 0], labo: [-6, -31.3, 1.57], cdi: [6, -31.3, -1.57], retour: [17.3, -31.3, 1.57], symboles: [0, -30, 0], fuite: [0, -39.3, 0] } as const;
+
+/** Les casiers : 18 de chaque côté du couloir. */
+export const CASIER = { l: .46, h: 1.95, p: .42, gauche: -5.4, droite: -1.4, pas: .47 } as const;
+export const placeCasier = (i: number) => (i < 18 ? { x: -2 + CASIER.p / 2, z: CASIER.gauche - i * CASIER.pas, cote: 1 } : { x: 2 - CASIER.p / 2, z: CASIER.droite - (i - 18) * CASIER.pas, cote: -1 });
+
+/** Le chemin de la fuite, que l'Ombre suit elle aussi. */
+export const FUITE = [[0, -39], [0, -54], [7.4, -54], [7.4, -71.6]] as const;
+/** Au CDI, les endroits où l'Ombre peut se tenir. */
+export const CACHES = [[9, -26.4], [9.2, -36.6], [12.1, -25.9], [12.1, -28.6], [12.1, -31.3], [12.1, -34.4], [12.1, -37.2], [14.5, -25.9], [14.5, -28.6], [14.5, -31.3], [14.5, -34.4], [14.5, -37.2], [17, -25.9], [17, -28.6], [17, -31.3], [17, -34.4], [18.4, -36.8], [9.200, -29.400], [9.200, -33.600]] as const;

@@ -1,176 +1,117 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { CARREAU, fr } from "../maths.ts";
-import type { Figure } from "../maths.ts";
-import { DEMI, ECRAN, GRILLE_X, PORTE, ROUE, SORTIE, VITRE, Z, boite } from "../plan.ts";
-import type { Boite } from "../plan.ts";
+import type { Tirage } from "../enigmes.ts";
+import { heure } from "../enigmes.ts";
+import { peindreCalcul } from "../dessins.ts";
+import { CASIERS } from "../enigmes.ts";
+import { CASIER, PIECES, PORTES, ou, placeCasier } from "../plan.ts";
+import type { NomPiece, NomPorte } from "../plan.ts";
+import type { NomPapier } from "../textes.ts";
+import { batirCour } from "./cour.ts";
+import { Encre } from "./encre.ts";
+import { Cadenas, Clavier, Disque, Epreuve, Horloge, Paillasse, Tableau } from "./epreuves.ts";
 import { batir } from "./lieu.ts";
 import type { Lieu } from "./lieu.ts";
 import type { Avatar, Modeles } from "./modeles.ts";
-import { Labo } from "./labo.ts";
-import { BLANC, RAS, contour, decalage, decalageInverse, sommet, sommets } from "./ombres.ts";
-import type { Sommets } from "./ombres.ts";
-import { Chantier, POLICE, borne, doux, etiquette, invisible, jeter, lueur, peindre, plastique, tendre, toile, trait, v } from "./outils.ts";
+import { Ombre } from "./ombre.ts";
+import { Chantier, MAIN, POLICE, borne, doux, lueur, toile, v } from "./outils.ts";
+
+export type NomEpreuve = "cadenas" | "disj" | "horloge" | "bidons" | "disque" | "clavier";
+/** Quelles pièces se voient l'une l'autre, et par quelle porte. */
+const LIENS: readonly [NomPiece, NomPiece, NomPorte | null][] = [["classe", "couloir", null], ["couloir", "local", "local"], ["couloir", "hall", "feu"], ["hall", "labo", "labo"], ["hall", "cdi", "cdi"], ["hall", "passage", null], ["passage", "coude", null], ["coude", "fond", null]];
 
 export class Monde {
-  readonly rendu: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(58, 1, .08, 70); readonly lieu: Lieu;
-  readonly torche: THREE.SpotLight; readonly projecteur: THREE.SpotLight; private appoint: THREE.PointLight; private ambiance: THREE.HemisphereLight; private rondes: THREE.PointLight[] = [];
-  douce = false; calme = false; private temps = 0; private densite = 1.5; private lent = 0; private images = 0; private modeles: Modeles;
-  /** 0 : tout est allumé dans le décor ; 1 : on ne voit plus que la lampe de l'énigme. */
-  obscurite = 0; private obs = 0;
-
-  // Énigme 1
-  readonly lapin: THREE.Group; private lapinForme: THREE.Object3D; private lapinS!: Sommets; readonly lapinBoite: Boite; private lampe1: THREE.Group; readonly lampeBoite: Boite; private battants: THREE.Mesh[] = []; readonly porteBoite: Boite; private contour: THREE.Mesh; private contourM: THREE.ShaderMaterial; private cible: THREE.WebGLRenderTarget; private ouverture = 0; ouvrir1 = false; f1!: Figure;
-  // Énigme 2 : le labo photo
-  readonly labo: Labo;
-  // Énigme 3
-  readonly chat = new THREE.Group(); private chatForme: THREE.Object3D; private chatS!: Sommets; private mixeur: THREE.AnimationMixer; private marche: THREE.AnimationAction; private lampe2: THREE.Group; private grille: THREE.Group; private roue: THREE.Group; private compteur: THREE.Mesh; private compteurT = ""; private ecran: THREE.Mesh; private ecranC: CanvasRenderingContext2D; f2!: Figure; yeux: THREE.Group;
-  // Fin
-  private porteS: THREE.Object3D; readonly sortieBoite: Boite; ouvrirS = 0; private dehors: THREE.Mesh; private passante: THREE.Mesh | null = null; private tPassante = -1; troisieme: Avatar | null = null;
-  /** Mesures écrites dans le décor : mètre ruban, lettres, rayons. */
-  readonly traces = new THREE.Group(); private nomme = new Map<string, THREE.Object3D>();
-
+  readonly rendu: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(66, 1, .05, 60); readonly lieu: Lieu; readonly encre = new Encre(); ombre!: Ombre; readonly ep: Record<NomEpreuve, Epreuve> & { cadenas: Cadenas; disj: Tableau; horloge: Horloge; bidons: Paillasse; disque: Disque; clavier: Clavier };
+  private torche: THREE.SpotLight; private appoint: THREE.PointLight; private ambiance: THREE.HemisphereLight; private rondes: THREE.PointLight[] = []; private temps = 0; private densite = 1.5; private lent = 0; private images = 0; private libre = true; private M: Modeles;
+  calme = false; luminosite = 1; lampe = true; violette = false; private uv = 0; private vise = new THREE.Vector3(0, 0, -1); /** Noir complet pendant quelques instants. */ coupure = 0; /** Alarme : tout passe au rouge. */ alarme = false; jour = false; /** En gros plan, la lampe vise l'objet et baisse, pour ne pas l'éblouir. */ cible: THREE.Vector3 | null = null; private pres = 0;
+  readonly papiers: Partial<Record<NomPapier, THREE.Object3D>> = {}; readonly oscar = new THREE.Group(); private tableauNoir: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; readonly main = new THREE.Group(); private ecranTel: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; readonly cour: ReturnType<typeof batirCour>; T!: Tirage; private photo = ""; readonly cle: THREE.Object3D; vueOscar = 0;
   constructor(cadre: HTMLCanvasElement, M: Modeles) {
-    this.modeles = M; const r = this.rendu = new THREE.WebGLRenderer({ canvas: cadre, antialias: true, powerPreference: "high-performance" }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.25;
-    const s = this.scene; s.background = new THREE.Color(0x0b0a1c); s.fog = new THREE.FogExp2(0x0f0d26, .03); const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); s.add(this.traces);
-    this.lieu = batir(M); s.add(this.lieu.groupe);
-
-    /* Lumières : une torche, une lampe d'énigme, un appoint sur l'avatar, et trois lampes qui suivent l'élève */
-    s.add(this.ambiance = new THREE.HemisphereLight(0x8d97ff, 0x3a2a66, .6));
-    const spot = (c: number, angle: number, carte: number) => { const l = new THREE.SpotLight(c, 0, 0, angle, .45, 1.2); l.castShadow = true; l.shadow.mapSize.set(carte, carte); l.shadow.camera.near = .12; l.shadow.camera.far = 24; l.shadow.bias = -.0008; l.shadow.normalBias = .012; s.add(l, l.target); return l; };
-    this.torche = spot(0xfff1d0, .56, 1024); this.torche.distance = 17; this.projecteur = spot(0xffe6ae, .62, 2048); this.projecteur.decay = .35; this.projecteur.shadow.radius = 2; this.projecteur.penumbra = .25; this.projecteur.shadow.camera.near = .06;
-    s.add(this.appoint = new THREE.PointLight(0xffe9d2, 2.6, 5, 1.4)); for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0xffffff, 0, 9, 1.3); s.add(p); this.rondes.push(p); }
-
-    /* ── Énigme 1 : la lampe, le lapin, la grande porte ── */
-    this.lampe1 = this.fabriquerLampe(); this.lapin = new THREE.Group(); this.lapinForme = M.lapin; this.lapin.add(this.lapinForme); s.add(this.lapin); this.lapinBoite = boite(0, 0, 0, .7, .8, .5); this.lampeBoite = boite(0, 0, 0, .5, .35, .5); this.porteBoite = boite(0, 0, Z.porte - .2, PORTE.demi * 2, PORTE.haut, .4); this.lieu.solides.push(this.lapinBoite, this.lampeBoite, this.porteBoite);
-    const drap = new THREE.MeshStandardMaterial({ color: 0xf6ecd6, roughness: .85 }); for (const c of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(PORTE.demi, PORTE.haut, .3), drap); b.position.set(c * PORTE.demi / 2, PORTE.haut / 2, Z.porte - .15); b.receiveShadow = true; s.add(b); this.battants.push(b); }
-    const ecranNoir = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), invisible); ecranNoir.position.set(0, 2, Z.porte - .42); ecranNoir.castShadow = true; this.battants[0]!.userData.cache = ecranNoir; s.add(ecranNoir);
-    this.cible = new THREE.WebGLRenderTarget(1024, 912);
-    this.contourM = contour(this.cible.texture, 1.12);
-    this.contour = new THREE.Mesh(new THREE.PlaneGeometry(PORTE.demi * 2, PORTE.haut), this.contourM); this.contour.position.set(0, PORTE.haut / 2, Z.porte + .012); s.add(this.contour);
-
-    this.labo = new Labo(M, this.lieu.solides); s.add(this.labo.groupe);
-
-    /* ── Énigme 3 : la créature, la vitre, la grille, l'écran ── */
-    this.lampe2 = this.fabriquerLampe(); this.chatForme = M.chat; this.chat.add(this.chatForme); s.add(this.chat); this.mixeur = new THREE.AnimationMixer(this.chatForme); this.marche = this.mixeur.clipAction(M.chatGestes.find((g) => g.name === "walk")!);
-    const vitre = new THREE.PlaneGeometry(VITRE.x1 - VITRE.x0, VITRE.haut), n = vitre.getAttribute("normal"); for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, -1); // éclairée par derrière, vue de devant : du verre dépoli
-    const verre = new THREE.Mesh(vitre, new THREE.MeshLambertMaterial({ color: 0xe9f4ff, emissive: 0x16223a, emissiveIntensity: .55 })); verre.position.set((VITRE.x0 + VITRE.x1) / 2, VITRE.haut / 2, Z.vitre - .02); verre.receiveShadow = true; s.add(verre);
-    const barrage = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), invisible); barrage.position.set(0, 2.5, Z.vitre + .03); barrage.castShadow = true; s.add(barrage);
-    { const c = new Chantier([]); for (let i = 0; i < 7; i++) c.bloc(GRILLE_X.x0 + .13 + i * .28, 0, 0, .07, GRILLE_X.haut, .07, "gris", { r: .02 }); for (const y of [0, .8, 1.6, 2.4]) c.bloc((GRILLE_X.x0 + GRILLE_X.x1) / 2, y, 0, GRILLE_X.x1 - GRILLE_X.x0, .09, .1, y ? "gris" : "rouge", { r: .02 }); this.grille = c.finir(); this.grille.position.z = Z.vitre - .15; s.add(this.grille); }
-    this.roue = new THREE.Group(); { const t = new THREE.Mesh(peindre(new THREE.TorusGeometry(.34, .055, 10, 28), "rouge"), plastique); this.roue.add(t); const c = new Chantier([]); for (let i = 0; i < 3; i++) c.geo(peindre(new THREE.BoxGeometry(.64, .06, .05).rotateZ(i * Math.PI / 3), "creme")); this.roue.add(c.finir()); this.roue.position.set(ROUE.x, 1.38, ROUE.z + .1); this.roue.rotation.x = -.5; s.add(this.roue); }
-    this.compteur = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .46), new THREE.MeshBasicMaterial({ toneMapped: false })); this.compteur.position.set((GRILLE_X.x0 + GRILLE_X.x1) / 2, GRILLE_X.haut + .58, Z.vitre + .03); s.add(this.compteur);
-    const e = document.createElement("canvas"); e.width = 1024; e.height = 700; this.ecranC = e.getContext("2d")!; const te = new THREE.CanvasTexture(e); te.colorSpace = THREE.SRGBColorSpace; te.anisotropy = 4; this.ecran = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .752), new THREE.MeshBasicMaterial({ map: te, toneMapped: false })); this.ecran.rotation.y = Math.PI / 2; this.ecran.position.set(ECRAN.x - .03, ECRAN.y + .1, ECRAN.z); s.add(this.ecran); const he = lueur(0x59d8ff, 2.2, .22); he.position.set(ECRAN.x + .2, ECRAN.y + .1, ECRAN.z); s.add(he);
-    this.yeux = new THREE.Group(); for (const c of [-1, 1]) { const o = new THREE.Mesh(new THREE.CircleGeometry(.032, 16), new THREE.MeshBasicMaterial({ color: 0xffd23d, fog: false, toneMapped: false })), h = lueur(0xffb52a, .26, .6); o.position.x = h.position.x = c * .075; this.yeux.add(o, h); } this.yeux.visible = false; s.add(this.yeux);
-
-    /* ── La sortie ── */
-    { const c = new Chantier([]); c.bloc(0, 0, 0, .18, SORTIE.haut, SORTIE.demi * 2, "vert", { r: .04 }); c.bloc(-.08, 1.05, -.8, .1, .5, .12, "jaune", { r: .03 }); for (const y of [.5, 1.9]) c.bloc(-.06, y, 0, .1, .1, SORTIE.demi * 1.9, "blanc", { r: .03 }); this.porteS = c.finir(); this.porteS.position.set(SORTIE.x + .16, 0, SORTIE.z); s.add(this.porteS); this.sortieBoite = boite(SORTIE.x + .2, 0, SORTIE.z, .4, SORTIE.haut, SORTIE.demi * 2); this.lieu.solides.push(this.sortieBoite); }
-    this.dehors = new THREE.Mesh(new THREE.PlaneGeometry(9, 6), new THREE.MeshBasicMaterial({ map: toile(64, 256, (c) => { const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "#3a4f9e"); g.addColorStop(.62, "#ffc98a"); g.addColorStop(1, "#fff3d8"); c.fillStyle = g; c.fillRect(0, 0, 64, 256); }), fog: false })); this.dehors.rotation.y = -Math.PI / 2; this.dehors.position.set(SORTIE.x + 2.6, 2.4, SORTIE.z); this.dehors.visible = false; s.add(this.dehors);
-    this.taille();
+    this.M = M; const r = this.rendu = new THREE.WebGLRenderer({ canvas: cadre, antialias: true, powerPreference: "high-performance" }); r.localClippingEnabled = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping;
+    const s = this.scene; s.background = new THREE.Color(0x020304); s.fog = new THREE.FogExp2(0x040708, .062); const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); s.add(this.camera);
+    this.lieu = batir(M); s.add(this.lieu.groupe, this.encre.groupe); this.ep = { cadenas: new Cadenas(), disj: new Tableau(), horloge: new Horloge(), bidons: new Paillasse(), disque: new Disque(), clavier: new Clavier() }; for (const e of Object.values(this.ep)) s.add(e.groupe);
+    s.add(this.ambiance = new THREE.HemisphereLight(0x7f97a8, 0x1c2322, .2)); const t = this.torche = new THREE.SpotLight(0xe8f0ff, 40, 24, .52, 1, 1.35); t.castShadow = true; t.shadow.mapSize.set(1024, 1024); t.shadow.bias = -.0012; t.shadow.normalBias = .02; t.shadow.camera.near = .12; s.add(t, t.target); s.add(this.appoint = new THREE.PointLight(0xb9cbe6, .5, 3.4, 1.4)); for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(0xffffff, 0, 9, 1.4); s.add(p); this.rondes.push(p); }
+    /* Le tableau noir de la classe */
+    this.tableauNoir = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 1.32) as THREE.BufferGeometry, new THREE.MeshStandardMaterial({ roughness: .75 })); this.tableauNoir.position.set(-8.5, 1.6, -3.93); this.tableauNoir.receiveShadow = true; s.add(this.tableauNoir);
+    /* Les papiers à ramasser */
+    const feuille = (n: NomPapier, x: number, y: number, z: number, rx: number, ry: number, rz: number, l = .24, h = .32, c = "#d8cba4") => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .85, emissive: 0xffffff, emissiveIntensity: .12, map: toile(120, 160, (k) => { k.fillStyle = c; k.fillRect(0, 0, 120, 160); k.fillStyle = "rgba(40,30,20,.75)"; for (let i = 0; i < 7; i++) k.fillRect(16, 24 + i * 17, 88 - (i * 29) % 40, 4); }) })); (m.material as THREE.MeshStandardMaterial).emissiveMap = (m.material as THREE.MeshStandardMaterial).map; m.position.set(x, y, z); m.rotation.set(rx, ry, rz, "YXZ"); m.receiveShadow = true; s.add(m); this.papiers[n] = m; return m; }, D = Math.PI / 2;
+    const sur = (nom: string) => { const m = M.meubles.get(nom)!; return new THREE.Box3().setFromObject(m).max.y; }; // hauteur du dessus d'un meuble
+    feuille("ligne", -11.55, sur("desk") + .012, -2.15, -D, 0, .3); feuille("note1", 1.925, 1.52, 3.62, 0, -D, .06); feuille("note2", .55, .012, -8.3, -D, 0, .7); feuille("note3", .5, 1.62, -24.1, 0, 0, -.05); feuille("carnet", 4.35, 1.072, -26.62, -D, 0, .2, .26, .34, "#a5743f"); feuille("registre", 18.6, sur("desk") + .012, -26.02, -D, -D, .15, .4, .3, "#b9a77c");
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.24, .86), new THREE.MeshStandardMaterial({ roughness: .6, emissive: 0xffffff, emissiveIntensity: .06 })); m.position.set(19.375, 1.75, -26.6); m.rotation.y = -D; s.add(m); this.papiers.photo = m; const c = new Chantier([]); c.bloc(19.39, 1.27, -26.6, .03, .96, 1.34, "bois2", { r: .01, solide: false }); s.add(c.finir()); }
+    { const c = new Chantier([]), o = { solide: false }; c.bloc(0, 0, 0, .05, .16, .012, "jaune", { ...o, r: .005 }); c.bloc(.025, 0, 0, .04, .03, .012, "jaune", { ...o, r: .003 }); c.bloc(0, .15, 0, .1, .1, .014, "jaune", { ...o, r: .006 }); this.cle = c.finir(); this.cle.scale.setScalar(1.3); const h = lueur(0xffd070, .5, .55); h.position.y = .1; this.cle.add(h); this.cle.visible = false; s.add(this.cle); }
+    /* Oscar, le squelette du labo */
+    { const q = M.squelette, b = new THREE.Box3().setFromObject(q), k = 1.78 / (b.max.y - b.min.y); q.scale.multiplyScalar(k); q.position.y = -b.min.y * k; this.oscar.add(q); this.oscar.position.set(-8.4, 0, -28.8); s.add(this.oscar); }
+    /* Le téléphone, dans la main */
+    { const c = new Chantier([]), o = { solide: false, ombre: false }; c.bloc(0, -.09, 0, .092, .19, .014, "noir", { ...o, r: .007 }); c.bloc(.02, -.16, -.022, .1, .12, .04, "creme", { ...o, r: .014 }); c.bloc(-.055, -.1, .002, .022, .1, .03, "creme", { ...o, r: .009 }); this.main.add(c.finir()); this.ecranTel = new THREE.Mesh(new THREE.PlaneGeometry(.082, .176) as THREE.BufferGeometry, new THREE.MeshBasicMaterial({ toneMapped: false, fog: false })); this.ecranTel.position.set(0, .005, .0085); this.main.add(this.ecranTel); this.main.position.set(.25, -.2, -.46); this.main.rotation.set(-.35, -.3, .06); this.camera.add(this.main); }
+    s.add((this.cour = batirCour(M)).groupe); this.taille();
   }
-  private fabriquerLampe(): THREE.Group {
-    const c = new Chantier([]); c.bloc(0, 0, .26, .42, .1, .34, "fonce", { r: .03, ombre: false }); c.bloc(0, .1, .3, .3, .2, .2, "jaune", { r: .05, ombre: false }); c.geo(peindre(new THREE.CylinderGeometry(.13, .1, .1, 18).rotateX(Math.PI / 2).translate(0, .17, .17), "rouge"), "plat"); const g = c.finir();
-    const b = new THREE.Mesh(new THREE.CircleGeometry(.1, 20), new THREE.MeshBasicMaterial({ color: 0x5b532f, toneMapped: false })); b.rotation.y = Math.PI; b.position.set(0, .17, .115); b.name = "ampoule"; const h = lueur(0xffdf8a, 1.5, .8); h.position.set(0, .15, .05); h.name = "halo"; h.visible = false; g.add(b, h); this.scene.add(g); return g;
+  async preparer(): Promise<void> { const a = await this.M.avatar("male-e"); this.ombre = new Ombre(a); this.scene.add(this.ombre.objet); }
+  installer(T: Tirage): void {
+    this.T = T; for (const e of Object.values(this.ep)) e.installer(T); this.encre.installer(T); this.ecrireTableau(false); this.telephone(heure(T.horloge.maintenant, ":")); this.photoClasse(T.message.rangs); for (const c of this.lieu.casiers) c.ouvert = c.but = 0; const q = placeCasier(CASIERS.indexOf(T.casier.numero)); this.cle.position.set(q.x + q.cote * .1, 1.05, q.z); this.cle.rotation.y = q.cote * Math.PI / 2; this.cle.visible = true; this.chaises(false); this.oscar.position.set(-8.4, 0, -28.8); this.vueOscar = 0;
   }
-  private allumee(l: THREE.Group, oui: boolean): void { (l.getObjectByName("ampoule") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.color.setHex(oui ? 0xfff2c0 : 0x5b532f); l.getObjectByName("halo")!.visible = oui; }
-
-  /* ── Énigme 1 ── */
-  get zLampe(): number { return Z.porte + this.f1.AB; }
-  installerLapin(f: Figure): void {
-    this.f1 = f; this.lapin.position.set(0, 0, 0); const o = this.lapinForme; o.scale.setScalar(1); o.scale.setScalar(f.MN / sommet(sommets(o))); this.lapinS = sommets(o); // agrandi pour mesurer exactement MN, oreilles comprises
-    const z = this.zLampe; this.lampe1.position.set(0, 0, z); Object.assign(this.lampeBoite, boite(0, 0, z + .28, .5, .35, .45)); this.ouvrir1 = false; this.ouverture = 0; this.porteBoite.y0 = 0; this.contour.visible = true; this.contourM.uniforms.c!.value.setHex(0x00b4ff); this.contourM.uniforms.k!.value = 1;
-    // La silhouette attendue : exactement l'ombre du lapin, vue depuis la lampe, quand il est bien placé
-    this.placerLapin(f.AM); const sc = new THREE.Scene(), k = this.lapin.clone(true); k.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = BLANC; }); sc.add(k); const cam = new THREE.PerspectiveCamera(), n = .1, q = n / f.AB; cam.position.set(0, RAS, z); cam.updateMatrixWorld(true); cam.projectionMatrix.makePerspective(-PORTE.demi * q, PORTE.demi * q, (PORTE.haut - RAS) * q, -RAS * q, n, 20); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    const tm = this.rendu.toneMapping; this.rendu.toneMapping = THREE.NoToneMapping; this.rendu.setRenderTarget(this.cible); this.rendu.setClearColor(0, 1); this.rendu.clear(); this.rendu.render(sc, cam); this.rendu.setRenderTarget(null); this.rendu.toneMapping = tm;
+  private poserToile(m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial | THREE.MeshBasicMaterial>, t: THREE.CanvasTexture): void { m.material.map?.dispose(); m.material.map = t; if ("emissiveMap" in m.material) m.material.emissiveMap = t; m.material.needsUpdate = true; }
+  ecrireTableau(retard: boolean): void {
+    const c0 = this.T.cadenas; this.poserToile(this.tableauNoir, toile(1530, 396, (c, L, H) => { c.fillStyle = "#16281f"; c.fillRect(0, 0, L, H); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(210,220,205,${.012 + Math.random() * .02})`; c.beginPath(); c.ellipse(Math.random() * L, Math.random() * H, 60 + Math.random() * 160, 14 + Math.random() * 40, Math.random(), 0, 7); c.fill(); }
+      c.fillStyle = retard ? "#d8574a" : "#e8ebdf"; if (retard) { c.font = `190px ${MAIN}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TU ES EN RETARD", L / 2, H / 2); return; } peindreCalcul(c, ["lune", "+", "lune", "+", "lune", "=", 3 * c0.lune], L * .33, H * .3, 100, MAIN); peindreCalcul(c, ["lune", "+", "etoile", "+", "etoile", "=", c0.lune + 2 * c0.etoile], L * .33, H * .7, 100, MAIN); c.fillStyle = "rgba(232,235,223,.7)"; c.font = `42px ${MAIN}`; c.textAlign = "center"; c.fillText("Un dessin = un chiffre.", L * .8, H * .32); c.fillText("Toujours le même.", L * .8, H * .45); c.fillText("La 3e ligne est", L * .8, H * .68); c.fillText("sur mon bureau.", L * .8, H * .81); }));
   }
-  /** Pose le lapin à la distance AM de la lampe. */
-  placerLapin(am: number): void { const z = this.zLampe - am - decalage(this.lapinS, this.f1.MN, am, this.f1.AB); this.lapin.position.set(0, 0, z); const b = new THREE.Box3().setFromObject(this.lapin); Object.assign(this.lapinBoite, { x0: b.min.x, x1: b.max.x, y0: 0, y1: b.max.y, z0: b.min.z, z1: b.max.z }); }
-  /** Hauteur réelle de l'ombre dans le décor, sommet par sommet : sert à vérifier que l'image dit la même chose que le calcul. */
-  mesurerOmbre(e: "lapin" | "grille"): number { const l = e === "lapin", o = l ? this.lapin : this.chat, zl = l ? this.zLampe : Z.vitre - this.f2.AB, s = sommets(o), D = l ? this.f1.AB : this.f2.AB; let m = 0; for (let i = 0; i < s.length; i += 2) m = Math.max(m, RAS + (s[i]! - RAS) * D / Math.abs(s[i + 1]! - zl)); return m; }
-  allumer1(force: number): void { this.eclairer(v(0, RAS, this.zLampe), v(0, 1.5, Z.porte), .5, force); this.allumee(this.lampe1, force > .05); }
-  silhouette(couleur: number, k: number): void { this.contourM.uniforms.c!.value.setHex(couleur); this.contourM.uniforms.k!.value = k; }
+  /** Au retour, toutes les chaises regardent la place de l'élève. */
+  chaises(tournees: boolean): void { for (const q of this.lieu.chaises) { q.userData.p ??= q.position.clone(); const p = q.userData.p as THREE.Vector3; q.position.copy(p); q.rotation.y = 0; if (tournees) { q.rotation.y = Math.atan2(p.x + 7.2, p.z - 4.6) + Math.PI * 0; q.position.z += .12; } } }
+  telephone(h: string, nouveau = false): void { this.poserToile(this.ecranTel, toile(164, 352, (c, L, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#17323a"); g.addColorStop(1, "#0a1418"); c.fillStyle = g; c.fillRect(0, 0, L, H); c.fillStyle = "#e8f4f2"; c.textAlign = "center"; c.font = "700 50px Archivo, sans-serif"; c.fillText(h, L / 2, 92); c.font = "500 17px Archivo, sans-serif"; c.fillStyle = "#ff8f7a"; c.fillText("Batterie 3 %", L / 2, 122); if (nouveau) { c.fillStyle = "#e8f4f2"; c.beginPath(); c.roundRect(14, 160, L - 28, 62, 12); c.fill(); c.fillStyle = "#13242a"; c.font = "700 20px Archivo, sans-serif"; c.fillText("Lina", L / 2, 186); c.font = "500 14px Archivo, sans-serif"; c.fillText("Nouveau message", L / 2, 208); } })); }
+  /** La photo de 1987 : trois rangées à compter, et une ombre de trop. Même image sur le mur et dans le téléphone. */
+  private photoClasse(rangs: readonly number[]): void {
+    const dessin = (c: CanvasRenderingContext2D, L: number, H: number) => {
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#8d8672"); g.addColorStop(1, "#5e5847"); c.fillStyle = g; c.fillRect(0, 0, L, H); c.fillStyle = "rgba(40,36,28,.55)"; c.fillRect(0, H * .8, L, H * .2); c.fillStyle = "rgba(30,28,24,.35)"; for (let i = 0; i < 4; i++) c.fillRect(L * (.06 + i * .24), H * .06, L * .16, H * .26);
+      let s = 7; const h = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      { const x = L * .905, y = H * .2; c.fillStyle = "rgba(8,8,8,.9)"; c.beginPath(); c.roundRect(x - 26, y, 52, H * .62, 14); c.fill(); c.beginPath(); c.roundRect(x - 21, y - 42, 42, 48, 13); c.fill(); c.fillStyle = "rgba(240,236,220,.85)"; for (const q of [-9, 9]) { c.beginPath(); c.arc(x + q, y - 20, 3.4, 0, 7); c.fill(); } }
+      const gens = L * .8; rangs.forEach((n, r) => { const y = H * (.4 + r * .2), t = 52; for (let i = 0; i < n; i++) { const x = L * .045 + gens * (i + .5) / n, k = .75 + h() * .5, peau = `rgb(${Math.round(205 * k)},${Math.round(192 * k)},${Math.round(165 * k)})`, hab = Math.round(40 + h() * 120); c.fillStyle = `rgb(${hab},${hab - 4},${hab - 14})`; c.beginPath(); c.roundRect(x - 27, y + 26, 54, 92, 9); c.fill(); c.fillStyle = peau; c.beginPath(); c.roundRect(x - 19, y - 20, 38, t - 6, 9); c.fill(); const poil = Math.round(20 + h() * 70); c.fillStyle = `rgb(${poil},${poil - 4},${poil - 8})`; c.beginPath(); c.roundRect(x - 21, y - 27, 42, 15 + h() * 7, 7); c.fill(); if (h() > .5) { c.fillRect(x - 22, y - 20, 7, 36); c.fillRect(x + 15, y - 20, 7, 36); } c.fillStyle = "#1b1914"; for (const q of [-8, 8]) { c.beginPath(); c.arc(x + q, y + 2, 2.6, 0, 7); c.fill(); } c.fillRect(x - 6, y + 14, 12, 2); } });
+      c.fillStyle = "#e6dfc8"; c.fillRect(L * .3, H * .9, L * .32, H * .075); c.fillStyle = "#1b1914"; c.font = `${H * .05}px ${POLICE}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("3e B, 1987", L * .46, H * .942); c.strokeStyle = "#e6dfc8"; c.lineWidth = 14; c.strokeRect(0, 0, L, H);
+    };
+    const t = toile(1000, 700, dessin); this.photo = (t.image as HTMLCanvasElement).toDataURL("image/jpeg", .86); this.poserToile(this.papiers.photo as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, t);
+  }
+  get imagePhoto(): string { return this.photo; }
 
-  /* ── Énigme 2 : le labo photo ── */
-  installerLabo(f: Figure): void { this.labo.installer(f, this.rendu); }
-  /** Les lampes du labo éclairent Oscar ; la lumière qui passe par le trou fait l'image. */
-  allumerLabo(force: number): void { const z = this.labo.zTrou + this.labo.ab; this.eclairer(v(-1.7, 2.9, z - 2.3), v(0, 1.85, z), .5, force * .8); this.labo.force = force; }
-  rayonsLabo(c: number): void { const { A, B, C, M, N } = this.labo.points, g = new THREE.Group(); g.add(trait(C, N, c, .022, true), trait(B, M, c, .016, true), trait(B, C, 0xff6b6b, .035, true), trait(M, N, 0x5dffa0, .035, true)); this.tracer("rayons", g); void A; }
-
-  /** Des tirages en noir et blanc, pincés sur les deux fils du labo. */
-  accrocher(photos: HTMLCanvasElement[]): void {
-    const g = new THREE.PlaneGeometry(.52, .68).translate(0, -.34, 0), place = (i: number, x: number, z: number, cap: number) => { const p = photos[i]!, t = toile(208, 272, (c, l, h) => { c.fillStyle = "#f3efe4"; c.fillRect(0, 0, l, h); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(p, 14, 14, l - 28, h - 52); c.filter = "none"; c.fillStyle = "rgba(120,80,40,.14)"; c.fillRect(14, 14, l - 28, h - 52); }), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .55, side: THREE.DoubleSide })); m.position.set(x, 2.6, z); m.rotation.set(0, cap, 0); m.rotateZ(((i * 7) % 5 - 2) * .025); this.labo.groupe.add(m); };
-    [0, 4, 1, 2].forEach((i, k) => place(i, 5.69, -47.5 - k * 1.1, -Math.PI / 2)); [3, 0, 4, 1, 5].forEach((i, k) => place(i, -5.69, -48.6 - k * 1.15, Math.PI / 2));
+  /* ── Portes, casiers, lampes ── */
+  ouvrir(n: NomPorte, vite = 1.1): void { const p = this.lieu.portes[n]; p.but = 1; p.vite = vite; const i = this.lieu.solides.indexOf(p.b); if (i >= 0) this.lieu.solides.splice(i, 1); }
+  fermer(n: NomPorte, vite = 6): void { const p = this.lieu.portes[n]; p.but = 0; p.vite = vite; if (!this.lieu.solides.includes(p.b)) this.lieu.solides.push(p.b); }
+  aussitot(): void { for (const p of Object.values(this.lieu.portes)) p.ouverte = p.but; }
+  ouverte(n: NomPorte): boolean { return this.lieu.portes[n].but > 0; }
+  allumer(noms: readonly string[], oui: boolean, tout = false): void { for (const s of this.lieu.sources) if (noms.includes(s.nom)) { s.but = oui ? 1 : 0; if (tout) s.vie = s.but; } }
+  /** Le casier que l'on regarde : 0 à 35, ou −1. */
+  casierVise(p: THREE.Vector3, d: THREE.Vector3): number {
+    const cote = d.x < 0 ? 1 : -1, x = cote > 0 ? -2 + CASIER.p : 2 - CASIER.p, t = (x - p.x) / d.x; if (!(t > 0) || t > 2.6) return -1; const z = p.z + d.z * t, y = p.y + d.y * t; if (y < .1 || y > 2.1) return -1; const i = Math.round(((cote > 0 ? CASIER.gauche : CASIER.droite) - z) / CASIER.pas); return i < 0 || i > 17 ? -1 : cote > 0 ? i : i + 18;
   }
 
-  /* ── Énigme 3 ── */
-  installerChat(f: Figure): void {
-    this.f2 = f; const c = this.chatForme; this.marche.stop(); this.chat.position.set(0, 0, 0); this.chat.rotation.set(0, 0, 0); c.scale.setScalar(1); c.position.set(0, 0, 0); c.rotation.y = Math.PI; c.scale.setScalar(f.MN / sommet(sommets(c))); this.chatS = sommets(c);
-    const z = Z.vitre - f.AB; this.lampe2.rotation.y = Math.PI; this.lampe2.position.set(VITRE.lampe, 0, z); this.chat.position.set(VITRE.lampe, 0, z + f.AM - decalageInverse(this.chatS, f.MN, f.AM, f.AB)); this.chat.visible = true; this.yeux.visible = false; this.dessinerEcran(f);
+  /* ── Gros plans ── */
+  /** Où mettre la caméra pour que l'objet remplisse la partie libre de l'écran. */
+  cadrer(e: Epreuve, libre: { g: number; h: number; d: number; b: number }): { p: THREE.Vector3; q: THREE.Quaternion; fov: number } {
+    const W = innerWidth, H = innerHeight, fov = W < H ? 66 : 52, th = Math.tan(fov * Math.PI / 360), tl = th * W / H, fl = (libre.d - libre.g) / W, fh = (libre.b - libre.h) / H, d = Math.max(e.cadre.l * 1.06 / (2 * tl * fl), e.cadre.h * 1.06 / (2 * th * fh)), x = e.cadre.x - ((libre.g + libre.d) / W - 1) * d * tl, y = e.cadre.y + ((libre.h + libre.b) / H - 1) * d * th;
+    e.groupe.updateMatrixWorld(true); return { p: new THREE.Vector3(x, y, d).applyMatrix4(e.groupe.matrixWorld), q: e.groupe.quaternion.clone(), fov };
   }
-  allumer2(force: number): void { this.eclairer(v(VITRE.lampe, RAS, Z.vitre - this.f2.AB), v(VITRE.lampe, 1.45, Z.vitre), .52, force); this.allumee(this.lampe2, force > .05); }
-  /** La créature se balance de gauche à droite : son ombre bouge, mais sa hauteur ne change pas. */
-  balancer(): void { this.chat.position.x = VITRE.lampe + (this.calme ? 0 : Math.sin(this.temps * .9) * .035); }
-  leverGrille(h: number): void {
-    this.grille.position.y = h; this.roue.children.forEach((c) => (c.rotation.z = -h * 7)); const t = `${fr(h, 2)} m`; if (t === this.compteurT) return; this.compteurT = t; const m = this.compteur.material as THREE.MeshBasicMaterial; m.map?.dispose(); m.map = toile(384, 118, (c, l, H) => { c.fillStyle = "#171a2b"; c.fillRect(0, 0, l, H); c.strokeStyle = "#ffc928"; c.lineWidth = 8; c.strokeRect(6, 6, l - 12, H - 12); c.fillStyle = "#ffc928"; c.font = `72px ${POLICE}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, l / 2, H / 2 + 5); }); m.needsUpdate = true;
+  private rayon = new THREE.Raycaster();
+  viser(e: Epreuve, x: number, y: number): { o: THREE.Object3D | null; p: THREE.Vector3 } {
+    this.rayon.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), this.camera); const i = this.rayon.intersectObjects(e.cibles, false)[0], q = new THREE.Plane().setFromNormalAndCoplanarPoint(v(0, 0, 1).applyQuaternion(e.groupe.quaternion), v(0, 0, e.plan).applyMatrix4(e.groupe.matrixWorld)), p = new THREE.Vector3(); this.rayon.ray.intersectPlane(q, p); return { o: i?.object ?? null, p: e.groupe.worldToLocal(p) };
   }
-  private dessinerEcran(f: Figure): void {
-    const c = this.ecranC, u = 54, n = 16, x0 = 80, y0 = 170, lignes = 6, X = (d: number) => x0 + d / CARREAU * u, Y = y0 + 3 * u; c.fillStyle = "#06131c"; c.fillRect(0, 0, 1024, 700);
-    c.strokeStyle = "rgba(110,220,255,.42)"; c.lineWidth = 2; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(x0 + i * u, y0); c.lineTo(x0 + i * u, y0 + lignes * u); c.stroke(); } for (let j = 0; j <= lignes; j++) { c.beginPath(); c.moveTo(x0, y0 + j * u); c.lineTo(x0 + n * u, y0 + j * u); c.stroke(); }
-    c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#8fe9ff"; c.font = `44px ${POLICE}`; c.fillText("RÉSERVE, vue de dessus", x0, 62); c.font = `34px ${POLICE}`; c.fillStyle = "#ffc928"; c.fillText("1 carreau = 0,5 m", x0, 118);
-    c.strokeStyle = "#e9f4ff"; c.lineWidth = 12; c.beginPath(); c.moveTo(X(f.AB), y0 - 6); c.lineTo(X(f.AB), y0 + lignes * u + 6); c.stroke(); c.setLineDash([10, 9]); c.lineWidth = 4; c.strokeStyle = "#ffc928"; c.beginPath(); c.moveTo(X(0), Y); c.lineTo(X(f.AB), Y); c.stroke(); c.setLineDash([]);
-    const rond = (x: number, r: number, k: string) => { c.fillStyle = k; c.beginPath(); c.arc(x, Y, r, 0, 7); c.fill(); }; rond(X(0), 17, "#ffc928"); rond(X(f.AM), 34, "rgba(255,70,70,.28)"); rond(X(f.AM), 15, "#ff4d4d");
-    c.font = `34px ${POLICE}`; c.textAlign = "left"; c.fillStyle = "#ffc928"; c.fillText("lampe", X(0) - 26, Y + 62); c.fillStyle = "#ff8080"; c.fillText("???", X(f.AM) - 22, Y - 58); c.fillStyle = "#e9f4ff"; c.textAlign = "center"; c.fillText("vitre", X(f.AB), y0 + lignes * u + 36); c.textAlign = "left"; c.fillStyle = "#6bff93"; c.fillText("Badge de sortie repéré : sur ???", x0, 642);
-    ((this.ecran.material as THREE.MeshBasicMaterial).map as THREE.CanvasTexture).needsUpdate = true;
-  }
-  marcheChat(oui: boolean): void { if (oui) this.marche.play(); else this.marche.stop(); }
-  /** Le chat, sorti de la réserve, avec le badge du gardien autour du cou. */
-  badge(): void { if (this.chat.getObjectByName("badge")) return; const c = new Chantier([]); c.bloc(0, -.11, 0, .16, .2, .03, "vert", { r: .02 }); c.bloc(0, -.05, .012, .1, .05, .02, "blanc", { r: 0 }); const b = c.finir(); b.name = "badge"; const k = this.f2.MN; b.scale.setScalar(k * 1.1); b.position.set(0, k * .36, -k * .72); b.rotation.y = Math.PI; this.chat.add(b); }
 
-  /* ── Sorties et ombres ── */
-  soleil(force: number): void { this.eclairer(v(SORTIE.x + 6, .06, SORTIE.z), v(-DEMI.salle, 1.7, SORTIE.z - .6), .34, force); this.dehors.visible = this.ouvrirS > .02; }
-  /** Une lumière douce sur le chat quand il sort. */
-  lumiereDouce(p: THREE.Vector3, vers: THREE.Vector3): void { this.eclairer(p, vers, .6, .55); }
-  private eclairer(p: THREE.Vector3, vers: THREE.Vector3, angle: number, force: number): void { const l = this.projecteur; l.position.copy(p); l.target.position.copy(vers); l.angle = angle; l.intensity = force * 9; l.shadow.autoUpdate = force > .001; }
-  /** Une silhouette traverse le hall, au loin. Rien ne surgit : elle passe. */
-  async preparerOmbres(): Promise<void> {
-    const a = await this.modeles.avatar("male-e"); a.faire("walk", 0); a.bouger(.22); a.objet.scale.set(.9, 1.5, .9); a.objet.rotation.y = -Math.PI / 2; a.objet.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = BLANC; }); const sc = new THREE.Scene(); sc.add(a.objet); const c = new THREE.OrthographicCamera(-1.1, 1.1, 2.75, 0, .1, 10), t = new THREE.WebGLRenderTarget(256, 320); c.position.set(0, 0, 5); this.rendu.setRenderTarget(t); this.rendu.setClearColor(0, 1); this.rendu.clear(); this.rendu.render(sc, c); this.rendu.setRenderTarget(null);
-    this.passante = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.75), new THREE.MeshBasicMaterial({ color: 0x040309, alphaMap: t.texture, transparent: true, opacity: .95, fog: false })); this.passante.position.set(3.4, 1.375, Z.hall - 2.2); this.passante.visible = false; this.scene.add(this.passante);
-    const o = this.troisieme = await this.modeles.avatar("male-e"); o.objet.scale.set(.95, 1.32, .95); o.objet.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) { m.material = invisible; m.receiveShadow = false; } }); o.objet.visible = false; this.scene.add(o.objet);
-  }
-  passage(): void { if (this.tPassante < 0) this.tPassante = 0; }
-  oublierPassage(): void { this.tPassante = -1; if (this.passante) this.passante.visible = false; }
-
-  /* ── Mesures écrites dans le décor ── */
-  tracer(nom: string, o: THREE.Object3D): void { this.effacer(nom); o.name = nom; this.nomme.set(nom, o); this.traces.add(o); }
-  effacer(...noms: string[]): void { for (const n of noms.length ? noms : [...this.nomme.keys()]) { const o = this.nomme.get(n); if (o) { jeter(o); this.nomme.delete(n); } } }
-  /** Un mètre ruban de a à b, avec sa longueur. */
-  metre(nom: string, a: THREE.Vector3, b: THREE.Vector3, texte: string, decale: THREE.Vector3, couleur = 0xffd21f, k = 1): void { const g = new THREE.Group(), m = trait(a, a.clone().lerp(b, Math.max(.001, k)), couleur, .045); g.add(m); if (texte) { const t = etiquette(texte, { fond: "#ffd21f", encre: "#1b1d33", taille: .4 }); t.position.copy(a).add(b).multiplyScalar(.5).add(decale); g.add(t); } this.tracer(nom, g); }
-  lettre(nom: string, p: THREE.Vector3): void { const t = etiquette(nom, { taille: .42 }); t.position.copy(p); this.tracer("l" + nom, t); }
-  /** Le trajet de la lumière, une fois la lampe allumée. */
-  rayons(am: number, haut: number, c: number): void { const a = v(0, RAS, this.zLampe), g = new THREE.Group(); g.add(trait(a, v(0, haut, Z.porte + .03), c, .025, true), trait(v(0, 0, this.zLampe - am), v(0, this.f1.MN, this.zLampe - am), 0xffffff, .03, true), trait(v(0, 0, Z.porte + .03), v(0, haut, Z.porte + .03), c, .035, true)); this.tracer("rayons", g); }
-  allonger(o: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3): void { tendre(o, a, b); }
-
-  /* ── Chaque image ── */
-  taille(): void { const l = innerWidth, h = innerHeight; this.rendu.setPixelRatio(Math.min(devicePixelRatio, this.densite)); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; this.camera.updateProjectionMatrix(); }
-  /** Finesse de l'image choisie dans les réglages. */
+  taille(): void { this.rendu.setPixelRatio(Math.min(devicePixelRatio, this.densite)); this.rendu.setSize(innerWidth, innerHeight, false); this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); const k = borne(innerWidth / innerHeight, .45, 1.6); this.main.position.x = .07 + (k - .45) * .157; }
   qualite(q: "auto" | "fine" | "legere"): void { this.libre = q === "auto"; this.densite = q === "fine" ? 2 : q === "legere" ? .8 : 1.5; const n = q === "legere" ? 512 : 1024, o = this.torche.shadow; if (o.mapSize.x !== n) { o.mapSize.set(n, n); o.map?.dispose(); o.map = null; } this.images = this.lent = 0; this.taille(); }
-  private libre = true;
-  /** Si l'appareil peine, on réduit la finesse de l'image, puis les ombres de la torche. */
+  /** Si l'appareil peine, on réduit la finesse de l'image, puis les ombres de la lampe. */
   private adapter(dt: number): void { if (document.hidden || !this.libre) return; this.images++; this.lent += dt; if (this.images < 90) return; const m = this.lent / this.images; this.images = this.lent = 0; if (m > .03 && this.densite > .8) { this.densite = this.densite > 1.2 ? 1 : .75; this.taille(); } else if (m > .036 && this.torche.shadow.mapSize.x > 512) { this.torche.shadow.mapSize.set(512, 512); this.torche.shadow.map?.dispose(); this.torche.shadow.map = null; } }
-  image(dt: number, p: THREE.Vector3, regard: THREE.Vector3, torche: boolean): void {
-    this.temps += dt; this.adapter(dt); const t = this.temps, L = this.lieu, k = this.obs += (this.obscurite - this.obs) * Math.min(1, dt * 4), jour = this.douce ? 2.1 : 1;
-    this.ambiance.intensity = .62 * jour * (1 - .72 * k); this.scene.environmentIntensity = .1 * jour * (1 - .6 * k); this.appoint.intensity = 2.4 * (1 - .8 * k); this.appoint.position.set(p.x - regard.x * .9, p.y + 1.9, p.z - regard.z * .9 + .01);
-    this.torche.intensity += ((torche ? 30 * (1 - k) : 0) - this.torche.intensity) * Math.min(1, dt * 7); this.torche.position.set(p.x + regard.x * .55, p.y + 1.1, p.z + regard.z * .55); this.torche.target.position.set(p.x + regard.x * 6, p.y + .75 + regard.y * 5, p.z + regard.z * 6);
-    const tri = L.sources.map((s) => ({ s, d: s.p.distanceTo(p) })).sort((a, b) => a.d - b.d); // les lampes les plus proches
-    for (const { s } of tri) s.halo && (s.halo.material.opacity = .5 * this.vacille(s.tremble ?? 0, t) * (1 - .8 * k));
-    this.rondes.forEach((r, i) => { const { s, d } = tri[i]!; const e = borne((tri[3]!.d - d) / 2.5, 0, 1); r.position.copy(s.p); r.color.setHex(s.c); r.distance = s.portee; r.intensity = s.force * e * this.vacille(s.tremble ?? 0, t) * (1 - .92 * k) * (this.douce ? 1.35 : 1); });
-    for (const z of L.zones) z.g.visible = p.z < z.z0 + 17 && p.z > z.z1 - 19;
-    for (const b of L.blocs) if (b.va) { const x = b.x + Math.sin(t * .8) * b.va; b.m.position.x = x; b.s.x0 = x - b.l / 2; b.s.x1 = x + b.l / 2; } L.etoiles.forEach((e, i) => { e.rotation.y = t * 1.6 + i; e.position.y = e.userData.y ??= e.position.y; e.position.y += Math.sin(t * 2 + i) * .05; });
-    if (this.ouvrir1 && this.ouverture < 1) { this.ouverture = Math.min(1, this.ouverture + dt / 2.6); if (this.ouverture > .55) this.porteBoite.y0 = 99; } const o = doux(this.ouverture); this.battants.forEach((b, i) => { b.position.x = (i ? 1 : -1) * (PORTE.demi / 2 + o * PORTE.demi * .985); b.position.z = Z.porte - .15 - Math.min(1, o * 12) * .28; }); this.contour.visible = !this.ouvrir1; (this.battants[0]!.userData.cache as THREE.Mesh).castShadow = !this.ouvrir1; this.contourM.uniforms.h!.value = this.calme ? 0 : t;
-    this.porteS.position.z = SORTIE.z + doux(this.ouvrirS) * SORTIE.demi * 2.05; this.sortieBoite.y0 = this.ouvrirS > .9 ? 99 : 0; this.mixeur.update(dt);
-    if (this.passante && this.tPassante >= 0) { this.tPassante += dt; const q = this.tPassante / 3.6; this.passante.visible = q < 1; this.passante.position.x = 3.6 - q * 7.2; this.passante.position.y = 1.375 + Math.abs(Math.sin(this.tPassante * 5)) * .05; }
-    this.labo.image(dt, this.camera, p, this.rendu, this.scene, [this.traces], this.calme ? 0 : t);
-    this.rendu.render(this.scene, this.camera);
+  /** Une lampe fatiguée : elle faiblit de temps en temps, jamais plus de deux fois par seconde. */
+  private vacille(k: number, t: number, i: number): number { if (!k || this.calme) return 1; if (k === 3) return .45 + .55 * (.5 + .5 * Math.sin(t * 5 + i)); if (k === 2) return .8 + .2 * Math.sin(t * 6.3 + Math.sin(t * 2.7) * 2); const x = Math.sin(t * 1.1 + i * 2.3) + Math.sin(t * 2.63 + i); return x > 1.25 ? .18 : x < -1.6 ? .5 : 1; }
+  private montrerPieces(): void { const c = this.camera.position, ici = ou(c.x, c.z); if (!ici) return; const vues = new Set<NomPiece>([ici]); let n = 0; while (n !== vues.size) { n = vues.size; for (const [a, b, p] of LIENS) if (vues.has(a) !== vues.has(b) && (!p || this.lieu.portes[p].ouverte > .01)) { vues.add(a); vues.add(b); } } const noms = Object.keys(PIECES) as NomPiece[]; this.lieu.zones.forEach((z, i) => { z.g.visible = vues.has(noms[i]!); }); this.oscar.visible = this.ep.bidons.groupe.visible = vues.has("labo"); this.ep.disque.groupe.visible = vues.has("cdi"); this.ep.disj.groupe.visible = vues.has("local"); this.ep.horloge.groupe.visible = this.ep.clavier.groupe.visible = vues.has("hall"); }
+
+  image(dt: number): void {
+    this.temps += dt; this.adapter(dt); const t = this.temps, c = this.camera, L = this.lieu; c.updateMatrixWorld(); const d = new THREE.Vector3(); c.getWorldDirection(d); this.coupure = Math.max(0, this.coupure - dt); const noir = this.coupure > 0 ? .02 : 1; const vers = this.cible ? this.cible.clone().sub(c.position).normalize() : d, ecart = this.cible ? this.cible.distanceTo(c.position) : 3; this.pres += ((this.cible ? 1 : 0) - this.pres) * Math.min(1, dt * 5); this.vise.lerp(vers, Math.min(1, dt * 11)).normalize(); if (dt > 1) this.vise.copy(vers);
+    this.rendu.toneMappingExposure = 1.15 * this.luminosite * (this.jour ? .95 : 1); this.ambiance.intensity = this.jour ? .42 : .2 * noir; this.ambiance.color.setHex(this.jour ? 0xbfc8ff : 0x7f97a8); this.scene.environmentIntensity = this.jour ? .16 : .035 * noir;
+    this.uv += ((this.violette ? 1 : 0) - this.uv) * Math.min(1, dt * 9); const q = this.torche, dr = v(1, 0, 0).applyQuaternion(c.quaternion), bas = v(0, 1, 0).applyQuaternion(c.quaternion); q.position.copy(c.position).addScaledVector(dr, .2).addScaledVector(bas, -.16); q.target.position.copy(q.position).addScaledVector(this.vise, 6).addScaledVector(dr, -.25); q.color.setRGB(.91 - .5 * this.uv, .94 - .72 * this.uv, 1); q.angle = .56 - .06 * this.uv + .14 * this.pres; q.intensity = (this.lampe ? 1 : 0) * noir * (44 - 8 * this.uv) * (1 - this.pres * (1 - borne(.085 * ecart ** 1.35, .05, .5))) * (this.jour ? 0 : 1);
+    this.appoint.position.copy(c.position).addScaledVector(d, .5); this.appoint.intensity = .55 * noir * (this.jour ? 0 : 1); this.encre.image(q.position, this.vise, this.uv * noir * (this.lampe ? 1 : 0));
+    this.montrerPieces(); const tri: { i: number; k: number; d: number }[] = []; L.sources.forEach((s, i) => { s.vie += (s.but - s.vie) * Math.min(1, dt * 3.5); const k = s.vie * this.vacille(s.tremble, t, i) * noir; s.halo.material.opacity = .42 * k; s.halo.visible = k > .02; if (s.tube) s.tube.material.color.setHex(s.c).multiplyScalar(.09 + .91 * k); if (k > .02) tri.push({ i, k, d: s.p.distanceTo(c.position) - (s.nom.startsWith("f") ? 2 : 0) }); }); tri.sort((a, b) => a.d - b.d);
+    this.rondes.forEach((r, n) => { const x = tri[n]; if (!x || this.jour) { r.intensity = 0; return; } const s = L.sources[x.i]!, e = borne(((tri[3]?.d ?? 99) - x.d) / 2, 0, 1); r.position.copy(s.p); r.color.setHex(this.alarme ? 0xff3b2a : s.c); r.distance = s.portee; r.intensity = s.force * x.k * e; });
+    L.tele.material.color.setHex(0x9fb8c8).multiplyScalar(this.calme ? .7 : .45 + .5 * Math.abs(Math.sin(t * 2.9) * Math.sin(t * 1.3)));
+    for (const p of Object.values(L.portes)) { p.ouverte = p.but > p.ouverte ? Math.min(p.but, p.ouverte + dt * p.vite) : Math.max(p.but, p.ouverte - dt * p.vite); for (const b of p.battants) b.pivot.rotation.y = b.sens * doux(p.ouverte) * 1.62; }
+    for (const k of L.casiers) if (k.ouvert !== k.but) { k.ouvert += borne(k.but - k.ouvert, -dt * 5, dt * 4); k.pivot.children.forEach(() => {}); k.pivot.rotation.y = (k.pivot.position.x < 0 ? 1 : -1) * Math.PI / 2 - doux(k.ouvert) * 1.9; }
+    { const tete = this.M.squelette.getObjectByName("head"); if (tete && this.oscar.visible) { const o = this.oscar.position, a = Math.atan2(c.position.x - o.x, c.position.z - o.z); this.oscar.rotation.y = a - borne(this.vueOscar, 0, 0); } }
+    for (const e of Object.values(this.ep)) e.image(dt); this.ombre?.image(dt); this.rendu.render(this.scene, c);
   }
-  /** Les lampes fatiguées baissent et remontent doucement : jamais d'éclair ni de clignotement rapide. */
-  private vacille(g: number, t: number): number { return !g || this.calme || this.douce ? 1 : .72 + .28 * Math.sin(t * 1.7 + g * 2) * Math.sin(t * .63 + g); }
+  avatarPour(nom: string): Promise<Avatar> { return this.M.avatar(nom); }
 }
+export { PORTES };

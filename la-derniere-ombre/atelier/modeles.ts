@@ -1,5 +1,5 @@
 // Fabrique modeles/*.glb à partir des kits CC0 de Kenney (voir licences.txt), téléchargés sur OpenGameArt.
-//   node atelier/modeles.ts <dossier Mini Characters> <dossier Cube Pets> <dossier Furniture Kit> <dossier Graveyard Kit>
+//   node atelier/modeles.ts <dossier Mini Characters> <dossier Furniture Kit> <dossier Graveyard Kit>
 // (chaque dossier est celui de l'archive dépliée : il contient « Models »)
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -8,10 +8,10 @@ import { Document, NodeIO } from "@gltf-transform/core";
 import { KHRONOS_EXTENSIONS, KHRTextureTransform } from "@gltf-transform/extensions";
 import { dedup, prune, quantize, resample } from "@gltf-transform/functions";
 
-const [perso, animaux, meubles, tombes] = process.argv.slice(2) as [string, string, string, string], SORTIE = join(dirname(fileURLToPath(import.meta.url)), "..", "modeles");
+const [perso, meubles, tombes] = process.argv.slice(2) as [string, string, string], SORTIE = join(dirname(fileURLToPath(import.meta.url)), "..", "modeles");
 const io = new NodeIO().registerExtensions([...KHRONOS_EXTENSIONS, KHRTextureTransform]);
-const AVATARS = ["male-a", "male-f", "male-e", "female-a", "female-b", "female-c", "female-d", "female-e", "female-f", "robot", "zombie"];
-const GESTES = ["idle", "walk", "sprint", "jump", "fall", "holding-both", "pick-up", "emote-yes"];
+const AVATARS = ["male-a", "male-f", "male-e", "female-a", "female-b", "female-c", "female-d", "female-e", "female-f"];
+const GESTES = ["idle", "walk", "sprint"];
 const poids = async (d: Document, nom: string) => { await io.write(join(SORTIE, nom), d); console.log(nom, Math.round((await io.writeBinary(d)).byteLength / 1024), "Ko"); };
 
 for (const a of AVATARS) { // sans les gestes : ils sont les mêmes pour tous
@@ -23,20 +23,13 @@ for (const a of AVATARS) { // sans les gestes : ils sont les mêmes pour tous
   for (const n of d.getRoot().listNodes()) { n.setSkin(null); n.setMesh(null); }
   await d.transform(resample(), prune({ keepLeaves: true }), dedup()); await poids(d, "gestes.glb");
 }
-{
-  for (const [de, vers] of [["cat", "chat"], ["bunny", "lapin"]]) {
-    const d = await io.read(join(animaux, `Models/GLB format/animal-${de}.glb`)); for (const x of d.getRoot().listAnimations()) if (de === "bunny" || x.getName() !== "walk") x.dispose();
-    await d.transform(prune({ keepLeaves: true }), dedup(), quantize()); await poids(d, `${vers}.glb`);
-  }
-}
-
 { // Oscar, le squelette de la salle de SVT : une pose fixe, mais une tête à part, qui peut tourner
   const d = await io.read(join(tombes, "Models/GLB format/character-skeleton.glb")); d.getRoot().listAnimations().forEach((x) => x.dispose());
   await d.transform(prune({ keepLeaves: true }), dedup(), quantize()); await poids(d, "squelette.glb");
 }
 
 /* ── Meubles : OBJ → un seul maillage par objet, la couleur dans les sommets ── */
-const MEUBLES = ["desk", "chair", "bookcaseOpen", "bookcaseClosedDoors", "books", "cardboardBoxClosed", "cardboardBoxOpen", "table", "trashcan", "pottedPlant", "computerScreen", "computerKeyboard", "bench", "radio", "televisionVintage"], ECHELLE = .2;
+const MEUBLES = ["desk", "chair", "chairDesk", "bookcaseOpen", "bookcaseClosedDoors", "bookcaseClosedWide", "books", "cardboardBoxClosed", "cardboardBoxOpen", "table", "trashcan", "pottedPlant", "computerScreen", "computerKeyboard", "bench", "radio", "televisionVintage", "bear", "coatRackStanding", "speaker", "sideTableDrawers", "loungeChair", "lampSquareTable"], ECHELLE = .2;
 const lineaire = (c: number) => (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
 const d = new Document(), tampon = d.createBuffer(), scene = d.createScene(), matiere = d.createMaterial("plastique").setRoughnessFactor(.5).setMetallicFactor(0);
 for (const m of MEUBLES) {

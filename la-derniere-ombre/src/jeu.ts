@@ -1,357 +1,392 @@
 import * as THREE from "three";
-import { Ardoise } from "./ardoise.ts";
-import { CARREAU, ENIGMES, GRILLE_MAX, LABO_MAX, LABO_MIN, PAS_GRILLE, PAS_LABO, PAS_LAPIN, arrondi, caler, court, diagnostic, fr, image, ombre, pasDe, tirer, verdict } from "./maths.ts";
-import type { Enigme, Figure } from "./maths.ts";
+import { CASIERS, ETAPES, MESSAGE, decaler, heure, tirageValide, tirer } from "./enigmes.ts";
+import type { Dessin, Etape, Geste, Tirage } from "./enigmes.ts";
 import { charger as chargerReglages, defaut, garder as garderReglages, garderPartie, lirePartie } from "./reglages.ts";
-import { ECRAN, ETOILES, GRILLE_X, LABO, REGLE, ROUE, SORTIE, VITRE, Z } from "./plan.ts";
+import { CACHES, FUITE, OEIL, PORTES, REPRISES, ou } from "./plan.ts";
 import { AVATARS, Modeles } from "./monde/modeles.ts";
+import type { Avatar } from "./monde/modeles.ts";
 import { Monde } from "./monde/monde.ts";
-import { borne, doux, etiquette, trait, v } from "./monde/outils.ts";
+import type { NomEpreuve } from "./monde/monde.ts";
+import { cache } from "./monde/ombre.ts";
+import { COUR, sansOmbre } from "./monde/cour.ts";
+import { borne, doux, v } from "./monde/outils.ts";
 import { Joueur } from "./joueur.ts";
 import { Son } from "./son.ts";
-import { croquis, lina, nouveau, objectifs, redaction, retour } from "./textes.ts";
-import type { Etape } from "./textes.ts";
+import { aides, attrapee, bilan, indices, objectifs, papier, ratees, sms } from "./textes.ts";
+import type { NomPapier, Sms } from "./textes.ts";
 
 declare const __ESSAI__: boolean;
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const toile = $<HTMLCanvasElement>("#toile"), corps = document.body.classList;
+const reglages = chargerReglages(), son = new Son(); son.regler(reglages.ambiance, reglages.bruitages);
+type Mode = "accueil" | "marche" | "gros" | "scene" | "fin"; type Panneau = "pause" | "reglages" | "bilan" | "panne" | "telephone" | "papier";
+let monde: Monde, joueur: Joueur, mode: Mode = "accueil", etape: Etape = "classe", panneau: Panneau | null = null, scene: ((dt: number) => void) | null = null, T: Tirage;
+let trouves: NomPapier[] = [], journal: Sms[] = [], recus = new Set<string>(), donnes: Partial<Record<Etape, number>> = {}, faits = new Set<string>(), bruit = 0, erreurs = 0, prises = 0, duree = 0, fige = false;
+const forte = () => reglages.peur === "forte", uvPossible = () => faits.has("lampe");
+if (matchMedia("(pointer: coarse)").matches) corps.add("tactile"); const toucher = () => corps.contains("tactile");
 
-/* ── Réglages gardés d'une fois à l'autre ── */
-const reglages = chargerReglages(); let calme = reglages.reduit; const garder = () => garderReglages(reglages);
+/* ── Une horloge à part : elle s'arrête avec le jeu ── */
+let agenda: { t: number; f: () => void }[] = [];
+const dans = (t: number, f: () => void) => { agenda.push({ t, f }); };
+function horloge(dt: number): void { for (const a of agenda) a.t -= dt; const pret = agenda.filter((a) => a.t <= 0).sort((a, b) => a.t - b.t); if (pret.length) { agenda = agenda.filter((a) => a.t > 0); for (const a of pret) a.f(); } }
 
-type Mode = "accueil" | "marche" | "lapin" | "labo" | "roue" | "scene" | "fin";
-const son = new Son(); son.regler(reglages.ambiance, reglages.bruitages); const ardoise = new Ardoise(() => son.clic(), () => son.etoile());
-let monde: Monde, joueur: Joueur, mode: Mode = "accueil", etape: Etape = "avancer", pause = false, scene: ((dt: number) => void) | null = null;
-const F = {} as Record<Enigme, Figure>, essais: Record<Enigme, number> = { lapin: 0, labo: 0, grille: 0 }, reglage = { am: 0, ab: 0, h: 0, sens: 0, tenu: 0, bouton: 0, glisse: false };
-let etoiles = 0, chatLibre = false, camDe = { p: v(0, 0, 0), q: new THREE.Quaternion(), t: 1 }, dites = new Set<string>(), mesures = new Set<string>(), mesures2 = new Set<string>();
-
-/* ── Le temps du jeu : il s'arrête avec la pause, et une nouvelle partie l'efface ── */
-let rendezvous: { t: number; f: () => void }[] = [];
-const dans = (t: number, f: () => void) => void rendezvous.push({ t, f });
-function horloge(dt: number): void { for (const r of rendezvous) r.t -= dt; const prets = rendezvous.filter((r) => r.t <= 0); if (prets.length) { rendezvous = rendezvous.filter((r) => r.t > 0); for (const r of prets) r.f(); } if (parole > 0 && (parole -= dt) <= 0) suite(); }
-
-/* ── Lina, au talkie-walkie ── */
-let parole = 0; const file: string[] = [], journal: string[] = [];
-function dire(textes: readonly string[], coupe = true): void { if (coupe) taire(); file.push(...textes); if (parole <= 0) suite(); }
-function unefois(cle: keyof typeof lina): void { if (!dites.has(cle)) { dites.add(cle); dire(lina[cle]); } }
-/** Ce que Lina n'a pas eu le temps de dire reste lisible dans la pause. */
-function taire(): void { for (const t of file) noterLina(t); file.length = 0; parole = 0; $("#talkie").hidden = true; }
-function noterLina(t: string): void { const i = journal.indexOf(t); if (i >= 0) journal.splice(i, 1); journal.push(t); if (journal.length > 8) journal.shift(); }
-function suite(): void { const t = file.shift(); parole = 0; $("#talkie").hidden = !t; if (!t) return; son.talkie(); noterLina(t); $("#talkie p").textContent = t; parole = (2 + t.length * .056) * (reglages.lent ? 1.9 : 1); }
-function objectif(e: Etape): void { etape = e; $("#objectif-texte").textContent = objectifs[e]; sauver(); }
-function passer(m: Mode): void {
-  mode = m; arreter(); const r = m === "lapin" || m === "labo" || m === "roue"; monde.labo.coupe(m === "labo"); corps.toggle("en-scene", m === "scene" || m === "fin"); corps.toggle("en-reglage", r); $("#commandes").hidden = !r; $("#invite").hidden = true; camDe = { p: monde.camera.position.clone(), q: monde.camera.quaternion.clone(), t: 0 };
-  if (r) { const [a, b, c] = { lapin: ["Vers la porte", "Vers la lampe", "Allumer la lampe"], labo: ["Vers le trou", "Loin du trou", "Prendre la photo"], roue: ["Baisser", "Lever", "Bloquer la grille"] }[m]; $("#b-moins span").textContent = a!; $("#b-plus span").textContent = b!; $("#b-valider span").textContent = c!; }
+/* ── Messages, aide et objectif ── */
+let file: Sms[] = [], lu = 0, aide = "", aideT = 0;
+function envoyer(nom: keyof typeof sms): void { if (recus.has(nom)) return; recus.add(nom); file.push(...sms[nom]); }
+function messages(dt: number): void {
+  const b = $("#sms"); if (lu > 0) { lu -= dt; if (lu > 0) return; if (!file.length) b.hidden = true; } const m = file.shift(); if (!m) return;
+  journal.push(m); b.hidden = false; b.className = m.de; b.querySelector("b")!.textContent = m.de === "lina" ? "Lina" : "Toi"; b.querySelector("p")!.textContent = m.t; lu = (1.7 + m.t.length * .05) * (reglages.lent ? 1.8 : 1); if (m.de === "lina") { son.vibre(); monde.telephone(heure(T.horloge.maintenant, ":"), true); } else son.touche(); $("#pastille").hidden = false;
 }
+function objectif(): void { $("#objectif-texte").textContent = objectifs[etape]; $("#bruit").hidden = bruit === 0; document.querySelectorAll("#bruit i").forEach((x, i) => x.classList.toggle("plein", i < bruit)); }
+function expliquer(n: string, t = 16): void { if (faits.has(`aide-${n}`)) return; faits.add(`aide-${n}`); aide = n; aideT = t * (reglages.lent ? 1.6 : 1); const a = aides[n]!; $("#tuto b").textContent = a.titre; $("#tuto p").innerHTML = toucher() && a.doigt ? a.doigt : a.clavier; $("#tuto").hidden = false; recadrer(); }
+function compris(n: string): void { if (aide === n) { aide = ""; $("#tuto").hidden = true; recadrer(); } }
+let retourT = 0; function dire(t: string): void { const r = $("#retour"); r.textContent = t; r.hidden = !t; retourT = t ? (3.5 + t.length * .06) * (reglages.lent ? 1.6 : 1) : 0; }
 
-/* ── Partie ── */
-const compterEtoiles = () => { etoiles = monde.lieu.etoiles.filter((e) => !e.visible).length; $("#etoiles b").textContent = `${etoiles}/${ETOILES.length}`; };
-/** Remet tout le collège en place, avec les figures de F. */
-function preparer(): void {
-  taire(); rendezvous = []; scene = null; journal.length = 0; dites = new Set(); mesures = new Set(); mesures2 = new Set(); chatLibre = false; gronde = 0; monde.effacer(); monde.oublierPassage(); monde.obscurite = 0; monde.ouvrirS = 0; monde.soleil(0); monde.installerLapin(F.lapin); monde.installerLabo(F.labo); monde.installerChat(F.grille); monde.marcheChat(false); monde.chat.getObjectByName("badge")?.removeFromParent(); monde.leverGrille(0); if (monde.troisieme) monde.troisieme.objet.visible = false;
-  reglage.am = caler(F.lapin.AB / 2, PAS_LAPIN); if (Math.abs(reglage.am - F.lapin.AM) < .5) reglage.am = arrondi(F.lapin.AM + 1, 1); monde.placerLapin(reglage.am); reglage.ab = departLabo(); monde.labo.placer(reglage.ab); reglage.h = 0; monde.lieu.secours.g.visible = false; monde.lieu.secours.s.y0 = -99; monde.lieu.secours.s.y1 = -98.9; joueur.reprise = joueur.chutes = joueur.distance = joueur.sauts = 0; son.gronder(0); son.fond(1); $("#b-fermer-ecran").hidden = true; corps.remove("en-ecran");
-  $("#b-ardoise").hidden = true; ardoise.commencer("lapin"); ardoise.ouvrir(false); $("#hud").hidden = false; ouvrirPanneau(null);
-}
-const departLabo = () => (Math.abs(1.7 - F.labo.AB) < .5 ? arrondi(F.labo.AB + 1, 1) : 1.7);
-function nouvelle(): void {
-  for (const e of ENIGMES) { F[e] = tirer(e, F[e]); essais[e] = 0; } preparer(); monde.lieu.etoiles.forEach((e) => (e.visible = true)); compterEtoiles(); joueur.placer(0, 4.6); objectif("avancer"); passer("marche"); camDe.t = 1; dans(.9, () => { if (etape === "avancer") dire(lina.debut); });
+/* ── Étapes et sauvegarde ── */
+const sauver = () => garderPartie({ v: 1, etape, tirage: T, trouves, journal: journal.slice(-60), recus: [...recus], donnes, faits: [...faits].filter((x) => !x.startsWith("_")), erreurs, prises, duree: Math.round(duree) });
+function aller(e: Etape): void { etape = e; bruit = 0; faits.delete("_bruit"); objectif(); sauver(); }
+const rang = (e: Etape) => ETAPES.indexOf(e), passe = (e: Etape) => rang(etape) > rang(e);
+/** Remet le collège dans l'état de l'étape : sert à reprendre une partie. */
+function poserEtat(): void {
+  const M = monde; M.installer(T); M.alarme = false; M.jour = false; M.coupure = 0; M.ombre.partir(); traque.actif = false; guet = null; for (const n of Object.keys(PORTES) as (keyof typeof PORTES)[]) M.fermer(n);
+  const elec = passe("local"), couloir = ["c1", "c2", "c3", "c4"], hall = ["h1", "h2", "h3"]; M.allumer(couloir, elec && rang(etape) < rang("retour"), true); M.allumer(hall, elec && rang(etape) < rang("retour"), true); M.allumer(["classe"], false, true); M.allumer(["labo", "labo2", "cdi", "cdi2", "tele", "accueil", "secours", "lune"], true, true); M.allumer(["f1", "f2", "f3", "f4", "f5"], etape === "fuite", true);
+  if (passe("classe")) { M.ouvrir("classe"); M.ep.cadenas.groupe.visible = false; } if (rang(etape) >= rang("local")) { M.lieu.casiers[CASIERS.indexOf(T.casier.numero)]!.but = 1; M.cle.visible = false; } if (passe("local")) { M.ouvrir("local"); M.ouvrir("feu"); M.ep.disj.leves = T.disj.valeurs.map(() => false); M.ep.disj.abaisse = 1; } if (passe("hall")) { M.ouvrir("labo"); M.ep.horloge.minutes = T.horloge.prochaine % 720; } if (passe("labo")) { M.ouvrir("cdi"); M.ep.bidons.ouverte = 1; M.ep.bidons.lampe.visible = false; faits.add("lampe"); }
+  if (rang(etape) >= rang("retour")) M.oscar.position.set(-13.9, 0, -35.2); if (rang(etape) >= rang("symboles")) { M.ecrireTableau(true); M.chaises(true); } if (etape === "fuite") { M.ouvrir("sortie"); M.alarme = true; } if (etape === "retour") M.allumer(["cdi", "cdi2"], false, true);
+  M.aussitot(); M.violette = etape === "symboles"; M.lampe = true; for (const n of Object.keys(M.papiers) as NomPapier[]) M.papiers[n]!.visible = n === "photo" || n === "carnet" || n === "registre" || !trouves.includes(n); const [x, z, c] = REPRISES[etape]; joueur.placer(x, z, c); $("#b-uv").hidden = !uvPossible(); boutonUV(); cadreDe = null; son.taire(); objectif();
+  if (etape === "classe") dans(1, () => envoyer("debut")); if (etape === "retour") commencerRetour(); if (etape === "fuite") commencerFuite();
 }
 
-/* ── La partie est gardée à chaque étape : si la sonnerie coupe le jeu, on reprend au même endroit ── */
-function sauver(): void { if (mode !== "accueil") garderPartie({ v: 2, etape, F, essais, etoiles: monde.lieu.etoiles.map((e) => !e.visible) }); }
-interface Partie { v: 2; etape: Etape; F: Record<Enigme, Figure>; essais: Record<Enigme, number>; etoiles: boolean[] }
-function partieGardee(): Partie | null {
-  const p = lirePartie() as unknown as Partie, n = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= 0;
-  return p.v === 2 && p.etape in objectifs && p.etape !== "avancer" && Array.isArray(p.etoiles) && ENIGMES.every((e) => n(p.essais?.[e]) && ["AB", "AM", "MN", "BC"].every((k) => n(p.F?.[e]?.[k as keyof Figure]) && p.F[e][k as keyof Figure] > 0)) ? p : null;
+/* ── Papiers ── */
+function lirePapier(n: NomPapier, dejaLu = false): void {
+  const p = papier(n, T), b = $("#papier .page"); b.className = `page ${p.genre ?? ""}`; $("#t-papier").textContent = p.titre; $("#papier .contenu").innerHTML = p.html; const i = $<HTMLImageElement>("#papier img"); if (i) i.src = monde.imagePhoto; $("#b-papier").firstChild!.textContent = dejaLu ? "Fermer" : "Garder dans le téléphone"; son.papier(); if (!trouves.includes(n)) { trouves.push(n); $("#pastille").hidden = false; sauver(); } ouvrirPanneau("papier"); $("#b-papier").focus({ preventScroll: true }); b.scrollTop = 0; apresPapier = n;
 }
-function reprendre(p: Partie): void {
-  for (const e of ENIGMES) { F[e] = p.F[e]; essais[e] = p.essais[e]; } preparer(); monde.lieu.etoiles.forEach((e, i) => (e.visible = !p.etoiles[i])); compterEtoiles();
-  const e = p.etape, rang = Object.keys(objectifs).indexOf(e), apres = (x: Etape) => rang >= Object.keys(objectifs).indexOf(x); for (const k of ["debut", "passage", "ombre", "hall"]) dites.add(k); if (apres("trou")) monde.ouvrir1 = true; if (apres("salle")) monde.labo.porteOuverte();
-  if (e === "lapin") { for (const m of ["AB", "MN", "BC"]) mesures.add(m); noterLongueurs("lapin"); tracerMesures(); }
-  if (apres("mesurer2")) { ardoise.commencer("labo"); if (e === "labo") { for (const m of ["AM", "BC", "MN"]) mesures2.add(m); noterLongueurs("labo"); tracerLabo(); } else if (e === "mesurer2") monde.labo.curieux = true; }
-  if (apres("salle")) { ardoise.commencer("grille"); dites.add("salle"); if (e === "regle" || e === "grille") noterEcran(); if (e === "grille") { ardoise.noter({ BC: `${court(F.grille.BC)} m` }); marquerRegle(); } if (e === "sortie") { liberer(); monde.chat.position.set(1.6, 0, Z.salle - 3); } }
-  $("#b-ardoise").hidden = !["lapin", "labo", "regle", "grille"].includes(e); const [x, z, cap] = !apres("trou") ? [0, -13, 0] : !apres("mesurer2") ? [0, -26, 0] : !apres("salle") ? [0, -46.2, 0] : [0, Z.salle - 1.6, 0] as const; joueur.placer(x, z, cap); joueur.reprise = apres("salle") ? 4 : apres("mesurer2") ? 3 : apres("trou") ? 2 : 1; objectif(e); passer("marche"); camDe.t = 1; dans(.9, () => dire(lina.retour));
+let apresPapier: NomPapier | null = null;
+function fermerPapier(): void {
+  const n = apresPapier; apresPapier = null; son.papier(); ouvrirPanneau(null); reprendreSouris(); expliquer("telephone"); if (!n) return; if (n.startsWith("note") || n === "ligne") monde.papiers[n]!.visible = false;
+  if (n === "ligne" && !faits.has("coups")) { faits.add("coups"); dans(2.5, () => { for (const r of [0, .55, 1.1]) son.jouer("bois", { vol: .9, retard: r, v: .8, ou: v(-2.2, 1, -2.6) }); dans(1.6, () => envoyer("coups")); }); }
+  if (n.startsWith("note")) { const k = trouves.filter((x) => x.startsWith("note")).length; if (!faits.has(`frayeur${k}`)) { faits.add(`frayeur${k}`); frayeurCouloir(k); } }
+  if (n === "registre" || n === "photo") recadrer();
 }
 
-/* ── Ce que l'on peut faire ici ── */
-interface Action { p: THREE.Vector3; d: number; texte: string; faire: () => void }
-function possibles(): Action[] {
-  const l: Action[] = [], a = (x: number, y: number, z: number, d: number, texte: string, faire: () => void) => l.push({ p: v(x, y, z), d, texte, faire }), zl = monde.zLampe, zo = zl - reglage.am;
-  if (etape === "mesurer1") { if (!mesures.has("MN")) a(0, F.lapin.MN + .35, zo, 2.1, "Mesurer le lapin", () => mesurer("MN")); if (!mesures.has("AB")) a(0, .75, zl + .3, 2.1, "Mesurer de la lampe à la porte", () => mesurer("AB")); if (!mesures.has("BC")) a(0, 1.7, Z.porte + .1, 2.7, "Mesurer la silhouette", () => mesurer("BC")); }
-  if (etape === "lapin") a(0, F.lapin.MN + .4, zo, 2.3, "Attraper le lapin", attraper);
-  if (etape === "mesurer2") { const L = monde.labo, zo = L.zTrou + reglage.ab; if (!mesures2.has("BC")) a(0, LABO.axe + F.labo.BC + .2, zo, 2, "Mesurer Oscar", () => mesurerLabo("BC")); if (!mesures2.has("AM")) { const cote = joueur.p.x < 0 ? -1.3 : 1.3; a(cote, 1.3, (LABO.vitre + L.zTrou) / 2, 1.5, "Mesurer la profondeur de l'appareil", () => mesurerLabo("AM")); } if (!mesures2.has("MN")) a(0, 1.9, LABO.vitre - .2, 2.2, "Mesurer la silhouette sur la vitre", () => mesurerLabo("MN")); }
-  if (etape === "labo") a(0, LABO.axe + F.labo.BC + .2, monde.labo.zTrou + reglage.ab, 2.2, "Rouler Oscar", pousser);
-  if (etape === "salle" || etape === "regle" || etape === "grille") a(ECRAN.x + .3, 1.95, ECRAN.z, 2.3, etape === "salle" ? "Regarder l'écran" : "Revoir l'écran", voirEcran);
-  if (etape === "regle") a(REGLE, 1.7, Z.vitre + .2, 2.4, "Lire la règle", lireRegle);
-  if (etape === "grille") a(ROUE.x, 1.9, ROUE.z, 2.1, "Tourner la roue", tenirRoue);
-  if (etape === "sortie") a(SORTIE.x - .1, 1.6, SORTIE.z, 2.4, "Ouvrir avec le badge", finir); return l;
+/* ── Ce que l'on peut faire, et où ── */
+interface Point { p: THREE.Vector3; portee: number; texte: string; faire: () => void; large?: number }
+const surPorte = (n: keyof typeof PORTES) => v(PORTES[n].x, 1.2, PORTES[n].z);
+function bloquee(t: string): void { son.jouer("serrure", { vol: .5 }); dire(t); }
+function points(): Point[] {
+  const M = monde, r: Point[] = [], ajoute = (p: THREE.Vector3, portee: number, texte: string, faire: () => void, large = .5) => { r.push({ p, portee, texte, faire, large }); }, feuille = (n: NomPapier, texte: string, portee = 2.2) => { const o = M.papiers[n]!; if (o.visible) ajoute(o.position, portee, texte, () => lirePapier(n, trouves.includes(n))); };
+  switch (ou(joueur.p.x, joueur.p.z)) {
+    case "classe": if (etape === "classe") { ajoute(v(-8.5, 1.6, -3.9), 4.6, "Regarder le tableau", () => lirePapier("tableau", trouves.includes("tableau")), 2.2); feuille("ligne", "Lire le papier déchiré"); if (M.ep.cadenas.tombe) ajoute(surPorte("classe"), 2.4, "Ouvrir la porte", sortirClasse, .8); else ajoute(v(-2.33, 1.25, -2.6), 2.6, "Regarder le cadenas", () => approcher("cadenas"), .8); } break;
+    case "couloir": feuille("note1", "Lire le papier du panneau", 2.4); feuille("note2", "Ramasser le papier", 2.6); feuille("note3", "Lire le papier de la porte", 2.4);
+      if (etape === "couloir") { const i = M.casierVise(M.camera.position, joueur.devant()); if (i >= 0 && !M.lieu.casiers[i]!.but) { const q = M.lieu.casiers[i]!.pivot.position; ajoute(v(q.x, 1.1, q.z), 3, `Ouvrir le casier ${CASIERS[i]}`, () => ouvrirCasier(i), 9); } if (M.cle.visible && M.lieu.casiers[CASIERS.indexOf(T.casier.numero)]!.but) ajoute(M.cle.position, 2.6, "Prendre la clé", prendreCle, .6); }
+      if (!M.ouverte("local")) ajoute(surPorte("local"), 2.2, etape === "local" ? "Ouvrir avec la clé" : "Ouvrir la porte", () => { if (etape !== "local") { bloquee("Fermée à clé. Le gardien a caché la clé dans un casier."); return; } son.jouer("cles"); son.jouer("serrure", { retard: .5 }); dans(.9, () => { M.ouvrir("local"); son.jouer("grince", { v: .5, vol: .8 }); }); envoyer("local"); }, .8);
+      if (!M.ouverte("feu")) ajoute(v(-.4, 1.1, -24.1), 2, "Pousser la grande porte", () => { if (passe("local")) { M.ouvrir("feu"); son.jouer("porte", { v: .8 }); } else bloquee("Bloquée. Elle s'ouvre avec l'électricité, et il n'y a plus de courant."); }, .7); break;
+    case "local": if (etape === "local") ajoute(v(6.2, 1.45, -19), 3.2, "Regarder les disjoncteurs", () => approcher("disj"), 1); break;
+    case "hall": feuille("carnet", "Lire le carnet du gardien", 2.6); if (etape === "hall") ajoute(v(-4.9, 1.72, -37.9), 3.4, "Régler l'horloge", () => approcher("horloge"), .9); if (!M.ouverte("labo")) ajoute(surPorte("labo"), 2.2, "Ouvrir le labo", () => bloquee("Fermé. La porte s'ouvre pendant la sonnerie."), .7); if (!M.ouverte("cdi")) ajoute(surPorte("cdi"), 2.2, "Ouvrir le CDI", () => bloquee("Fermé. Il n'y a pas un bruit derrière."), .7);
+      if (!M.ouverte("sortie")) ajoute(v(1.86, 1.4, -37.9), 2.6, etape === "symboles" ? "Taper le code de sortie" : "Regarder le clavier", () => { if (etape === "symboles") approcher("clavier"); else dire("Il faut un code de quatre chiffres. Tu ne l'as pas encore."); }, .6); break;
+    case "labo": if (etape === "labo") { if (M.ep.bidons.ouverte) ajoute(v(-11.47, 1.6, -36.4), 3, "Prendre la lampe violette", prendreLampe, 1); else ajoute(v(-12.4, 1.2, -36.2), 3, "Utiliser l'évier et les bidons", () => approcher("bidons"), 1.3); } break;
+    case "cdi": feuille("registre", "Lire le registre", 2.6); feuille("photo", "Regarder la photo de classe", 3); if (etape === "cdi") ajoute(v(19.3, 1.55, -33.6), 3, "Tourner le disque", () => approcher("disque"), .8); break;
+  }
+  return r;
 }
-const proche = (): Action | null => { if (mode !== "marche") return null; let m: Action | null = null, d = 99; for (const a of possibles()) { const k = Math.hypot(a.p.x - joueur.p.x, a.p.z - joueur.p.z); if (k < a.d && k < d) { d = k; m = a; } } return m; };
+function proche(): Point | null {
+  if (mode !== "marche" || panneau) return null; const c = monde.camera.position, d = joueur.devant(); let m: Point | null = null, best = 1e9;
+  for (const x of points()) { const e = x.p.clone().sub(c), l = e.length(); if (Math.hypot(e.x, e.z) > x.portee) continue; const s = Math.max(0, e.angleTo(d) - Math.atan((x.large ?? .5) / Math.max(.6, l)) * .6); if (s > (x.large === 9 ? 9 : .3)) continue; const n = s * 4 + l * .25 + (x.large === 9 ? 1.2 : 0); if (n < best) { best = n; m = x; } } return m;
+}
+function agir(): void { const p = proche(); if (!p) return; compris("agir"); p.faire(); }
 
-/* ── Énigme 1 : l'ombre du lapin ── */
-function tracerMesures(anime = false, seule = ""): void { // les longueurs restent écrites dans le décor
-  const zl = monde.zLampe, zo = zl - reglage.am, P = Z.porte + .05, traits: Record<string, [THREE.Vector3, THREE.Vector3, string, THREE.Vector3]> = { AB: [v(-1, .03, zl), v(-1, .03, P), `AB = ${court(F.lapin.AB)} m`, v(-.2, .3, F.lapin.AB * .27)], BC: [v(-1.95, 0, P), v(-1.95, F.lapin.BC, P), `BC = ${court(F.lapin.BC)} m`, v(.1, F.lapin.BC / 2 + .28, .1)], MN: [v(.62, 0, zo), v(.62, F.lapin.MN, zo), `MN = ${court(F.lapin.MN)} m`, v(.35, F.lapin.MN / 2 + .25, 0)] };
-  for (const n of mesures) { if (seule && n !== seule) continue; const [a, b, t, d] = traits[n]!; monde.metre(n, a, b, t, d); if (anime) derouler(n, a, b); }
-  if (mesures.has("AB")) { monde.lettre("A", v(0, .62, zl + .3)); monde.lettre("B", v(.35, .28, P + .1)); } if (mesures.has("BC")) monde.lettre("C", v(.35, F.lapin.BC + .12, P + .1));
-  if (mesures.has("MN")) { monde.lettre("M", v(-.6, .2, zo)); monde.lettre("N", v(0, F.lapin.MN + .26, zo)); }
+/* ── Gros plan sur une énigme ── */
+let epreuve: NomEpreuve | null = null, cadreDe: { p: THREE.Vector3; q: THREE.Quaternion; fov: number; t: number } | null = null, but: ReturnType<Monde["cadrer"]> | null = null, choisi = 0;
+function approcher(n: NomEpreuve): void {
+  epreuve = n; mode = "gros"; lacherSouris(); arreter(); corps.add("en-gros"); const c = monde.camera; cadreDe = { p: c.position.clone(), q: c.quaternion.clone(), fov: c.fov, t: 0 }; monde.violette = false; boutonUV(); dire(""); $("#invite").hidden = true; if (n === "bidons" && !trouves.includes("vitrine")) trouves.push("vitrine");
+  const e = monde.ep; if (n === "disj") e.disj.abaisse = 0; e[n].quand.cran = () => { if (n === "disj") son.jouer("disj-oui", { vol: .5 }); else if (n === "clavier") son.touche(); else son.cran(); if (n === "bidons") return; barre(); }; if (n === "bidons") { e.bidons.quand.geste = (g) => { son.jouer(g.startsWith("remplir") ? "eau" : "verse", { vol: .7 }); compris("bidons"); barre(); }; e.bidons.pesee = pesee; } if (n === "disj") e.disj.valider = valider; if (n === "clavier") e.clavier.valider = valider;
+  $("#b-uv").hidden = true; rappeler(); barre(); if (n === "bidons") expliquer("bidons", 30); else if (n === "cadenas") expliquer("bruit"); if (n !== "bidons") son.nappe("coeur", .16, .8); compris("agir"); recadrer(); (document.activeElement as HTMLElement | null)?.blur();
 }
-/** Le mètre ruban se déroule. */
-function derouler(n: string, a: THREE.Vector3, b: THREE.Vector3): void { if (calme) return; const g = monde.traces.getObjectByName(n)!, m = g.children[0]!, e = g.children[1]!; e.visible = false; let k = 0; const pas = () => { k += .06; if (!g.parent) return; monde.allonger(m, a, a.clone().lerp(b, doux(k))); if (k < 1) dans(.016, pas); else e.visible = true; }; pas(); }
-function mesurer(n: "MN" | "AB" | "BC"): void {
-  mesures.add(n); son.mesure(); joueur.avatar.faire("pick-up", .1, 1.6); tracerMesures(true, n); ardoise.noter({ [n]: `${court(F.lapin[n])} m` });
-  if (mesures.size === 3) { objectif("lapin"); $("#b-ardoise").hidden = false; dans(1.1, () => { if (etape === "lapin" && mode === "marche") { dire(lina.pret); if (innerWidth > 700) ardoise.ouvrir(true); } }); }
+function reculer(): void { if (mode !== "gros") return; const c = monde.camera; if (epreuve) monde.ep[epreuve].lacher(); mode = "marche"; epreuve = null; but = null; monde.cible = null; corps.remove("en-gros"); $("#barre").hidden = true; $("#rappel").hidden = true; dire(""); compris("bidons"); cadreDe = { p: c.position.clone(), q: c.quaternion.clone(), fov: c.fov, t: 0 }; $("#b-uv").hidden = !uvPossible(); son.nappe("coeur", 0); reprendreSouris(); if (etape === "labo") oscarApproche(); }
+/** La partie de l'écran qui reste libre autour des boîtes : l'objet s'y cadre, rien ne le recouvre. */
+function recadrer(): void {
+  if (mode !== "gros" || !epreuve) return; const f = $("#fil").getBoundingClientRect(), b = $("#barre").getBoundingClientRect(), W = innerWidth, H = innerHeight, etroit = W <= 700, haut = Math.max($("#b-pause").getBoundingClientRect().bottom, 0) + 8;
+  monde.cible = monde.ep[epreuve].groupe.localToWorld(v(monde.ep[epreuve].cadre.x, monde.ep[epreuve].cadre.y, 0)); but = monde.cadrer(monde.ep[epreuve], etroit ? { g: 8, d: W - 8, h: Math.min(f.bottom + 10, H * .56), b: b.top - 10 } : { g: f.right + 14, d: W - 14, h: haut, b: b.top - 10 });
 }
-function attraper(): void { taire(); son.clic(); passer("lapin"); joueur.avatar.faire("holding-both"); bougerLapin(reglage.am); }
-function bougerLapin(am: number): void {
-  const avant = reglage.am; reglage.am = borne(caler(am, PAS_LAPIN), .4, arrondi(F.lapin.AB - .5, 1)); if (reglage.am !== avant) son.cran(1 - reglage.am / F.lapin.AB); monde.placerLapin(reglage.am); const zl = monde.zLampe, zo = zl - reglage.am; joueur.p.set(.85, 0, zo); joueur.cap = -Math.PI / 2;
-  monde.effacer("rayons", "ombre"); tracerMesures(false, "MN"); monde.metre("AM", v(.4, .03, zl), v(.4, .03, zo), "", v(0, 0, 0), 0x5dffa0); $("#valeur").textContent = `AM = ${fr(reglage.am, 1)} m`; $("#valeur").title = "Distance de la lampe au lapin";
+const RAPPELS: Record<NomEpreuve, NomPapier[]> = { cadenas: ["tableau", "ligne"], disj: [], horloge: ["carnet"], bidons: ["vitrine"], disque: ["registre", "photo", "mur"], clavier: ["main", "cle", "bougie", "crane"] };
+/** Pendant une énigme, l'essentiel des papiers déjà trouvés reste sous les yeux. */
+function rappeler(): void {
+  const r = $("#rappel"); if (!epreuve) return; const l = RAPPELS[epreuve], d = document.createElement("div"), h: string[] = [];
+  for (const n of l) { if (!trouves.includes(n)) continue; if (n === "photo") { h.push("<p>Photo de classe : dans ton téléphone</p>"); continue; } d.innerHTML = papier(n, T).html; if (n === "vitrine") h.push(`<p>Il faut <b>exactement ${T.bidons.cible} kg</b> d'eau sur la balance. 1 litre d'eau pèse 1 kg.</p>`); else for (const g of d.querySelectorAll(".gros")) h.push(`<p class="gros">${g.innerHTML}</p>`); }
+  const m = l.filter((n) => !trouves.includes(n)).length; if (epreuve === "horloge") h.push(`<p>Heure du téléphone : <b>${heure(T.horloge.maintenant)}</b></p>`); if (epreuve === "disj") h.push("<p>Lève 4 interrupteurs pour avoir exactement le total affiché en haut. Puis baisse le grand levier rouge.</p>"); if (m) h.push(`<p class="manque">${{ cadenas: "Il manque une partie du code : fouille la classe.", disj: "", horloge: "Il manque l'horaire des sonneries : cherche à l'accueil.", bidons: "", disque: "Il manque des informations : fouille le CDI.", clavier: m > 1 ? `Il manque ${m} dessins : suis les traces violettes.` : "Il manque un dessin : suis les traces violettes." }[epreuve]}</p>`); r.innerHTML = h.join(""); r.hidden = !h.length;
 }
-function lacherLapin(): void { monde.effacer("AM"); joueur.p.set(1.15, 0, monde.zLampe - reglage.am); joueur.regard.cap = 0; passer("marche"); }
-function allumer(): void {
-  essais.lapin++; taire(); const V = verdict("lapin", reglage.am, F.lapin), h = ombre(F.lapin, reglage.am), zl = monde.zLampe; passer("scene"); joueur.p.set(3, 0, zl + 1.2); joueur.cap = Math.PI; joueur.avatar.faire("idle"); monde.obscurite = 1; monde.effacer("AM", "MN", "AB", "BC", "lA", "lB", "lC", "lM", "lN"); let t = 0, phase = 0; const vise = v(0, 1.7, Z.porte), haut = innerWidth < innerHeight;
+type Bouton = { sortie?: boolean; t: string; f: () => void; fort?: boolean; k?: string; actif?: boolean; mort?: boolean };
+function barre(): void {
+  const b = $("#barre"), M = monde.ep; if (!epreuve) return; const avant = (document.activeElement as HTMLElement | null)?.dataset.t, groupes: (Bouton[] | string)[] = [], fin: Bouton[] = [{ t: "Reculer", k: "Échap", f: reculer }], ok = (t: string, mort = false) => fin.unshift({ t, f: valider, fort: true, k: "Entrée", mort });
+  if (epreuve === "cadenas") ok("Ouvrir"); if (epreuve === "disj") { groupes.push(`${M.disj.nombre} sur 4 levés`); ok("Mettre le courant"); }
+  if (epreuve === "horloge") { const g = (t: string, n: number): Bouton => ({ t, f: () => M.horloge.regler(M.horloge.minutes + n) }); groupes.push([g("− 1 h", -60), g("− 5", -5), { t: heure(M.horloge.minutes), sortie: true, f: () => {} }, g("+ 5", 5), g("+ 1 h", 60)]); ok("Faire sonner"); }
+  if (epreuve === "disque") { const g = (t: string, n: number): Bouton => ({ t, f: () => M.disque.regler(M.disque.cran + n) }), l = decaler(MESSAGE, T.message.absents)[0]!; groupes.push([g("◀", -1), { t: trouves.includes("mur") ? `${l} devient ${decaler(l, -M.disque.cran)}` : `Décalage : ${M.disque.cran}`, sortie: true, f: () => {} }, g("▶", 1)]); ok("Lire le mur", !trouves.includes("mur")); }
+  if (epreuve === "clavier") { fin.unshift({ t: "Effacer", f: () => { M.clavier.effacer(); son.touche(); } }); ok("Valider"); }
+  if (epreuve === "bidons") { const { grand, petit } = T.bidons, q = (i: number): Bouton => ({ t: `Bidon ${i ? petit : grand} L`, actif: choisi === i, f: () => { choisi = i; son.clic(); barre(); } }), a = (t: string, g: Geste): Bouton => ({ t, f: () => M.bidons.faire(g) }); groupes.push([q(0), q(1)], [a("Remplir", choisi ? "remplirP" : "remplirG"), a("Vider", choisi ? "viderP" : "viderG"), a("Verser dans l'autre", choisi ? "PversG" : "GversP")]); fin.unshift({ t: "Peser", fort: true, f: () => M.bidons.peser(choisi) }); }
+  b.replaceChildren(...[...groupes, fin].map((g) => { if (typeof g === "string") { const o = document.createElement("output"); o.textContent = g; return o; } const d = document.createElement("div"); d.className = "groupe"; d.append(...g.map((x) => { if (x.sortie) { const o = document.createElement("output"); o.textContent = x.t; return o; } const y = document.createElement("button"); y.type = "button"; y.dataset.t = x.t; y.textContent = x.t; if (x.fort) y.className = "fort"; if (x.mort) y.disabled = true; if (x.actif !== undefined) y.setAttribute("aria-pressed", String(x.actif)); if (x.k) { const k = document.createElement("kbd"); k.textContent = x.k; y.append(k); } y.addEventListener("click", x.f); return y; })); return d; })); b.hidden = false; if (avant) for (const y of b.querySelectorAll<HTMLElement>("button")) if (y.dataset.t === avant) y.focus({ preventScroll: true });
+}
+
+/* ── Réussites et erreurs ── */
+function valider(): void {
+  if (mode !== "gros" || !epreuve) return; const M = monde.ep;
+  if (epreuve === "cadenas") { if (M.cadenas.juste) reussirCadenas(); else { son.jouer("serrure"); rater(ratees.cadenas!); } }
+  else if (epreuve === "disj") { const d = M.disj; if (d.nombre !== 4) { son.jouer("disj-non", { vol: .4 }); dire(ratees.disj4!); recadrer(); return; } d.abaisse = 1; if (d.juste) reussirCourant(); else { const t = d.total > d.attendu; son.jouer("disj-non"); rater(t ? ratees.disjPlus! : ratees.disjMoins!); dans(.5, () => { if (epreuve === "disj") d.abaisse = 0; }); } }
+  else if (epreuve === "horloge") { const h = M.horloge, m = h.minutes, { prochaine, maintenant, debut, intervalle } = T.horloge; if (h.juste) { reussirHorloge(); return; } son.jouer("grince", { v: .5 }); let e = ((m - maintenant) % 720 + 720) % 720; if (e > 600) rater(ratees.horlogePasse!); else { e += maintenant; rater(e > prochaine && (e - debut) % intervalle === 0 ? ratees.horlogeTrop! : ratees.horlogeFaux!); } }
+  else if (epreuve === "disque") { if (!trouves.includes("mur")) return; if (M.disque.juste) reussirMessage(); else { son.jouer("rale", { vol: .5 }); rater(`« ${decaler(decaler(MESSAGE, T.message.absents), -M.disque.cran)} » ${ratees.message!}`); } }
+  else if (epreuve === "clavier") { if (M.clavier.saisie.length < 4) { dire("Le code a quatre chiffres."); recadrer(); return; } if (M.clavier.juste) reussirSortie(); else { son.bip(false); M.clavier.refuser(); rater(ratees.sortie!); } }
+}
+/** Chaque erreur fait du bruit. À trois, elle arrive. */
+function rater(t: string): void {
+  erreurs++; bruit++; objectif(); dire(t); recadrer(); joueur.secouer(.6); sauver(); const c = monde.camera.position, derriere = c.clone().addScaledVector(v(0, 0, 1).applyQuaternion(monde.camera.quaternion), 5);
+  if (bruit === 1) { dans(.5, () => { monde.coupure = .5; son.jouer("sourd", { vol: .7 }); }); } else if (bruit === 2) { for (let i = 0; i < 5; i++) son.jouer("lourd", { vol: .5 + i * .09, retard: .6 + i * .55, ou: derriere, v: .85 }); son.nappe("coeur", .8, 1.15); dans(3.5, () => { if (bruit === 2) son.jouer("souffle", { ou: derriere, vol: .8 }); }); }
+  else { mode = "scene"; son.nappe("coeur", 1, 1.5); dans(.9, () => { if (forte()) attraper(); else { monde.coupure = 1.2; son.jouer("lourd", { ou: derriere, vol: .5 }); dans(1.3, () => { bruit = 0; objectif(); mode = "gros"; son.nappe("coeur", .16, .8); dire("Elle est passée tout près. Prends ton temps avant de valider."); recadrer(); }); } }); }
+}
+/** Elle est là : son visage, un cri, le noir, puis on reprend à l'entrée de la pièce sans rien perdre. */
+function attraper(texte = attrapee[prises % attrapee.length]!): void {
+  if (mode === "accueil" || mode === "fin") return; prises++; file = []; lu = .01; const c = monde.camera, o = monde.ombre, d = v(0, 0, -1).applyQuaternion(c.quaternion); d.y = 0; d.normalize(); mode = "scene"; traque.actif = false; guet = null; dire(""); compris(aide); corps.add("en-scene", "danger"); lacherSouris(); son.taire(); monde.main.visible = false; const p0 = c.position.clone(), q0 = c.quaternion.clone(), a = Math.atan2(-d.x, -d.z) + (epreuve ? Math.PI : 0), q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(.06, a, 0, "YXZ")), f = v(-Math.sin(a), 0, -Math.cos(a)); let t = 0, crie = false;
+  const ici = epreuve; if (ici) monde.ep[ici].lacher(); epreuve = null; but = null; monde.cible = null; cadreDe = null; corps.remove("en-gros"); $("#barre").hidden = $("#rappel").hidden = true; c.fov = 66; c.updateProjectionMatrix(); if (ici) { const s = PIECES_CENTRE[ici]; p0.set(...s); } son.jouer("aigu", { vol: .5 });
   scene = (dt) => {
-    t += dt; versCamera(haut ? v(.5, 2.6, zl + 4.6) : v(1.7, 2.3, zl + 3.1), vise, dt, haut ? 74 : 60);
-    if (phase === 0 && t > .7) { phase = 1; son.lampe(true); } monde.allumer1(phase ? doux((t - .7) / .5) * (phase > 2 && V !== "bon" ? 1 - .85 * doux((t - 4.4) / 1) : 1) * (phase > 2 && V === "bon" ? 1 - doux((t - 5.6) / 1.2) : 1) : 0);
-    if (phase === 1 && t > 1.9) { phase = 2; monde.rayons(reglage.am, Math.min(h, 4.55), V === "bon" ? 0x4dff9a : 0xffb04d); const e = etiquette(`Ombre : ${court(arrondi(h, 1))} m`, { fond: V === "bon" ? "#18b663" : "#ff8a2b", taille: .5 }); e.position.set(haut ? 0 : 3.55, haut ? Math.min(h, 4) + .42 : borne(h, .5, 4), Z.porte + .3); monde.tracer("ombre", e); if (V === "bon") { son.reussi(); monde.silhouette(0x35ff8a, 1); joueur.avatar.faire("emote-yes"); } else son.rate(); }
-    if (phase === 2 && t > 3.4) { phase = 3; if (V === "bon") { monde.effacer(); monde.ouvrir1 = true; son.porte(); dire(lina.lapinBon); } else { son.lampe(false); dans(.9, () => son.auLoin()); dire(retour("lapin", diagnostic("lapin", reglage.am, F.lapin), V)); } }
-    if (phase === 3 && t > (V === "bon" ? 7.2 : 5.9)) {
-      scene = null; monde.allumer1(0); monde.obscurite = 0; monde.effacer("rayons", "ombre");
-      if (V === "bon") { objectif("trou"); ardoise.ouvrir(false); $("#b-ardoise").hidden = true; joueur.placer(1.4, zl + 1); passer("marche"); }
-      else { if (essais.lapin % 3 === 0) retirer("lapin"); sauver(); tracerMesures(); passer("lapin"); joueur.avatar.faire("holding-both"); bougerLapin(reglage.am); }
-    }
+    t += dt; const k = doux(t / .5); c.position.copy(p0); c.quaternion.slerpQuaternions(q0, q1, k); const l = 1.7 - .95 * doux((t - .55) / .22); o.visible = true; o.poser(p0.x + f.x * l, p0.z + f.z * l, a + 0); o.objet.rotation.y = Math.atan2(-f.x, -f.z); o.objet.position.y = p0.y + .03 - o.grandeur; o.objet.visible = t > .28; o.sourit(t > .5);
+    if (t > .5 && !crie) { crie = true; son.jouer("cri", { vol: 1 }); son.jouer("choc", { vol: .9 }); } if (t > .55 && !reglages.reduit) { c.rotateZ(Math.sin(t * 34) * .018); c.rotateX(Math.sin(t * 27) * .012); }
+    if (t > 1.55) { $("#noir").classList.add("sec", "plein"); $("#carton").textContent = texte; scene = null; o.partir(); dans(3.2, () => { monde.main.visible = true; revenir(); $("#carton").textContent = ""; $("#noir").classList.remove("sec", "plein"); corps.remove("en-scene", "danger"); }); }
   };
 }
-/** Trois essais ratés : on montre la correction, et les mesures changent. On ne trouve donc pas en tâtonnant, et personne ne reste bloqué. */
-function retirer(e: Enigme): void {
-  const c = redaction(e, F[e]); F[e] = tirer(e, F[e]);
-  if (e === "lapin") { monde.installerLapin(F.lapin); reglage.am = Math.min(arrondi(F.lapin.AM + 1.2, 1), F.lapin.AB - .6); noterLongueurs("lapin"); }
-  else if (e === "labo") { monde.installerLabo(F.labo); reglage.ab = departLabo(); noterLongueurs("labo"); }
-  else { monde.installerChat(F.grille); noterEcran(); ardoise.noter({ BC: `${court(F.grille.BC)} m` }); marquerRegle(); }
-  ardoise.corriger(c); ardoise.ouvrir(true); dire([nouveau], false);
-}
-const noterLongueurs = (e: "lapin" | "labo") => { const f = F[e], m = (x: number) => `${court(x)} m`; ardoise.noter(e === "lapin" ? { AB: m(f.AB), MN: m(f.MN), BC: m(f.BC) } : { AM: m(f.AM), MN: m(f.MN), BC: m(f.BC) }); };
+const PIECES_CENTRE: Record<NomEpreuve, [number, number, number]> = { cadenas: [-3.7, OEIL, -2.6], disj: [4.7, OEIL, -19], horloge: [-4.9, OEIL, -36.2], bidons: [-12.4, OEIL, -34.4], disque: [17.7, OEIL, -33.6], clavier: [1.86, OEIL, -36.3] };
+function revenir(): void { bruit = 0; const [x, z, c] = REPRISES[etape]; joueur.placer(x, z, c); mode = "marche"; objectif(); son.nappe("coeur", 0); sauver(); if (etape === "couloir") for (const k of monde.lieu.casiers) k.but = 0; monde.ep.disj.sauter(); if (etape === "cdi") { monde.ouvrir("cdi", 3); faits.delete("_claque"); } if (etape === "retour") commencerRetour(); if (etape === "fuite") commencerFuite(); reprendreSouris(); }
 
-/* ── Énigme 2 : l'image d'Oscar ── */
-function tracerLabo(anime = false, seule = ""): void {
-  const L = monde.labo, { A, B, C, M, N } = L.points, x = -1.36, bas = v(M.x, LABO.axe - F.labo.MN, LABO.vitre), traits: Record<string, [THREE.Vector3, THREE.Vector3, string, THREE.Vector3]> = { AM: [v(x, .04, M.z), v(x, .04, A.z), `AM = ${court(F.labo.AM)} m`, v(-.3, -.26, 0)], BC: [v(-.62, B.y, B.z), v(-.62, C.y, B.z), `BC = ${court(F.labo.BC)} m`, v(0, .1, -1.02)], MN: [v(-.98, M.y, M.z - .05), v(-.98, bas.y, M.z - .05), `MN = ${court(F.labo.MN)} m`, v(0, 0, -.98)] };
-  for (const n of mesures2) { if (seule && n !== seule) continue; const [a, b, t, d] = traits[n]!; monde.metre(n, a, b, t, d); if (anime) derouler(n, a, b); }
-  if (mesures2.has("AM")) { monde.lettre("A", v(-.3, A.y + .42, A.z + .1)); monde.lettre("M", v(-1, M.y + .2, M.z - .12)); } if (mesures2.has("BC")) { monde.lettre("B", v(-.62, B.y - .24, B.z)); monde.lettre("C", v(-.62, C.y + .22, C.z)); } if (mesures2.has("MN")) monde.lettre("N", v(-1, bas.y - .2, N.z - .12));
-}
-function mesurerLabo(n: "AM" | "BC" | "MN"): void {
-  mesures2.add(n); son.mesure(); joueur.avatar.faire("pick-up", .1, 1.6); tracerLabo(true, n); ardoise.noter({ [n]: `${court(F.labo[n])} m` });
-  if (mesures2.size === 3) { objectif("labo"); monde.labo.curieux = false; $("#b-ardoise").hidden = false; dans(1.1, () => { if (etape === "labo" && mode === "marche") { dire(lina.pret2, false); if (innerWidth > 700) ardoise.ouvrir(true); } }); }
-}
-function pousser(): void { taire(); son.clic(); monde.labo.regarderDevant(); passer("labo"); joueur.avatar.faire("holding-both"); bougerOscar(reglage.ab); }
-function bougerOscar(ab: number): void {
-  const avant = reglage.ab, L = monde.labo; reglage.ab = borne(caler(ab, PAS_LABO), LABO_MIN, LABO_MAX); if (reglage.ab !== avant) son.roule(); L.placer(reglage.ab); joueur.p.set(1.02, 0, L.zTrou + reglage.ab); joueur.cap = -Math.PI / 2; monde.effacer("rayons", "ombre"); tracerLabo(); const { A, B } = L.points; monde.metre("AB", v(-1.36, .04, A.z), v(-1.36, .04, B.z), "", v(0, 0, 0), 0x5dffa0); $("#valeur").textContent = `AB = ${fr(reglage.ab, 1)} m`; $("#valeur").title = "Distance du trou à Oscar";
-}
-function lacherOscar(): void { monde.effacer("AB"); joueur.p.set(1.3, 0, monde.labo.zTrou + reglage.ab); joueur.regard.cap = 0; passer("marche"); }
-function photographier(): void {
-  essais.labo++; taire(); const L = monde.labo, V = verdict("labo", reglage.ab, F.labo), h = image(F.labo, reglage.ab), haut = innerWidth < innerHeight, zm = (L.zTrou + reglage.ab + LABO.vitre) / 2, champ = borne(2 * Math.atan(((reglage.ab + F.labo.AM) / 2 + .75) / 5.4 / (innerWidth / innerHeight)) * 180 / Math.PI, 48, 106); passer("scene"); L.coupe(true); joueur.p.set(3.4, 0, L.zTrou + reglage.ab); joueur.cap = -Math.PI / 2 - .4; joueur.avatar.faire("idle"); monde.obscurite = 1; monde.effacer(); let t = 0, phase = 0;
-  scene = (dt) => {
-    t += dt; const vitre = phase >= 2;
-    if (!vitre) versCamera(v(-5.7, 1.8, zm), v(0, 1.4, zm), dt, champ); else versCamera(v(0, 1.05, LABO.vitre - (haut ? 3.3 : 2.3)), v(0, haut ? .8 : .93, LABO.vitre), dt, haut ? 62 : 50);
-    if (phase === 0 && t > 1) { phase = 1; son.lampe(true); } monde.allumerLabo(phase ? doux((t - 1) / .7) * (phase > 3 ? 1 - (V === "bon" ? 1 : .85) * doux((t - 8.4) / 1) : 1) : 0);
-    if (phase === 1 && t > 1.7 && !monde.traces.getObjectByName("rayons")) { monde.rayonsLabo(0xffd98a); for (const [n, p] of Object.entries(L.points)) monde.lettre(n, p.clone().add(v(-.1, n === "N" || n === "B" ? -.22 : .24, 0))); }
-    if (phase === 1 && t > 4.4) { phase = 2; monde.effacer(); L.coupe(false); camDe = { p: monde.camera.position.clone(), q: monde.camera.quaternion.clone(), t: 0 }; couper(); }
-    if (phase === 2 && t > 5.6) { phase = 3; son.photo(); const e = etiquette(`Image : ${court(arrondi(h, 2))} m`, { fond: V === "bon" ? "#18b663" : "#ff8a2b", taille: .2 }); e.position.set(haut ? 0 : .72, haut ? LABO.axe + .62 : LABO.axe - .2, LABO.vitre - .3); monde.tracer("ombre", e); if (V === "bon") { son.reussi(); L.silhouette(0x35ff8a); joueur.avatar.faire("emote-yes"); } else son.rate(); }
-    if (phase === 3 && t > 7.4) { phase = 4; if (V === "bon") { dire(lina.laboBon); } else { son.lampe(false); dans(.9, () => son.auLoin()); dire(retour("labo", diagnostic("labo", reglage.ab, F.labo), V)); } }
-    if (phase === 4 && t > (V === "bon" ? 10.2 : 9.8)) {
-      scene = null; monde.allumerLabo(0); L.force = 0; monde.obscurite = 0; monde.effacer();
-      if (V === "bon") { L.ouvrir = true; son.porte(); ardoise.commencer("grille"); ardoise.ouvrir(false); $("#b-ardoise").hidden = true; joueur.placer(0, LABO.vitre - 2.6); objectif("salle"); passer("marche"); }
-      else { if (essais.labo % 3 === 0) retirer("labo"); sauver(); passer("labo"); joueur.avatar.faire("holding-both"); bougerOscar(reglage.ab); couper(); }
-    }
-  };
-}
-/** Change de plan sans traverser le décor. */
-function couper(): void { camDe.t = 1; }
+/* ── Apparitions : elle est là, et quand on la voit bien, elle n'y est plus ── */
+let guet: { vu: number; duree: number; pres: number; reste: number; fin: (vue: boolean) => void } | null = null;
+function guetter(x: number, z: number, duree: number, pres: number, reste: number, fin: (vue: boolean) => void = () => {}): void { const o = monde.ombre; o.poser(x, z); o.regarder(joueur.p); guet = { vu: 0, duree, pres, reste, fin }; }
+function effacer(bruitage: "basse" | "sourd" | "choc" | null, noir = .55): void { if (noir) monde.coupure = noir; if (bruitage) son.jouer(bruitage, { vol: forte() ? .85 : .35 }); monde.ombre.partir(); }
+function surveiller(dt: number): void { if (!guet) return; const o = monde.ombre, g = guet; o.regarder(joueur.p); g.reste -= dt; const vue = o.vue(monde.camera, monde.lieu.solides, .8), d = o.p.distanceTo(joueur.p); if (vue) g.vu += dt; if (g.vu > g.duree || (vue && d < g.pres)) { guet = null; g.fin(true); } else if (g.reste < 0 && !vue) { guet = null; o.partir(); g.fin(false); } }
+/** Un sursaut : elle est juste derrière, on ne le sait qu'en se retournant. */
+function derriere(l: number, fin: () => void): void { if (!forte()) { fin(); return; } const c = joueur.cap; let x = joueur.p.x + Math.sin(c) * l, z = joueur.p.z + Math.cos(c) * l; for (let k = l; k > 1; k -= .3) { x = joueur.p.x + Math.sin(c) * k; z = joueur.p.z + Math.cos(c) * k; if (!cache(v(joueur.p.x, 1.2, joueur.p.z), v(x, 1.2, z), monde.lieu.solides)) break; } son.jouer("souffle", { ou: v(x, 1.5, z), vol: .9 }); guetter(x, z, .22, 9, 25, (vue) => { if (vue) { son.jouer("choc", { vol: 1 }); joueur.secouer(1.2); dans(.38, () => { effacer(null, .8); fin(); }); } else fin(); }); }
 
-/* ── Énigme 3 : la créature derrière la vitre ── */
-const carreaux = (d: number) => { const n = Math.round(d / CARREAU); return `${n} carreau${n > 1 ? "x" : ""}`; };
-const noterEcran = () => ardoise.noter({ AM: carreaux(F.grille.AM), AB: carreaux(F.grille.AB) });
-function voirEcran(): void {
-  taire(); son.clic(); passer("scene"); corps.add("en-ecran"); $("#b-fermer-ecran").hidden = false; $("#hud").hidden = false; joueur.avatar.objet.visible = false; const vise = v(ECRAN.x, ECRAN.y + .1, ECRAN.z), etroit = innerWidth < innerHeight; scene = (dt) => { joueur.avatar.objet.visible = false; versCamera(vise.clone().add(v(etroit ? 1.75 : 1.02, .02, 0)), vise, dt, 50); }; if (etape === "salle") dire(lina.ecran);
+/* ── La classe ── */
+function reussirCadenas(): void {
+  const M = monde; mode = "scene"; $("#barre").hidden = $("#rappel").hidden = true; M.ep.cadenas.tombe = .01; son.jouer("serrure"); son.jouer("ferme", { retard: 1.1, vol: .6 }); son.reussi(); dire(""); son.nappe("coeur", 0);
+  dans(1.7, () => { if (forte()) { const o = M.ombre; o.poser(-1.35, -2.6, -Math.PI / 2); o.objet.position.y = 1.93 - o.grandeur; o.sourit(true); son.jouer("sourd", { vol: 1 }); joueur.secouer(.8); dans(1.5, () => { effacer(null, .5); for (let i = 0; i < 6; i++) son.jouer("lourd", { retard: .3 + i * .45, vol: .7 - i * .1, ou: v(0, 0, -5 - i * 3) }); }); } dans(forte() ? 2.6 : .4, () => { mode = "gros"; reculer(); }); });
 }
-function fermerEcran(): void { if ($("#b-fermer-ecran").hidden) return; $("#b-fermer-ecran").hidden = true; corps.remove("en-ecran"); scene = null; noterEcran(); $("#b-ardoise").hidden = false; if (etape === "salle") objectif("regle"); passer("marche"); joueur.regard.cap = 0; }
-function marquerRegle(): void { const e = etiquette(`BC = ${court(F.grille.BC)} m`, { fond: "#ffd21f", encre: "#1b1d33", taille: .36 }); e.position.set(REGLE + .1, F.grille.BC + .3, Z.vitre + .4); const g = new THREE.Group(); g.add(e, trait(v(VITRE.lampe, F.grille.BC, Z.vitre + .05), v(REGLE - .1, F.grille.BC, Z.vitre + .05), 0xffd21f, .03)); monde.tracer("BC2", g); }
-function lireRegle(): void {
-  taire(); passer("scene"); let t = 0, vu = false; const vise = v(REGLE - .5, F.grille.BC - .15, Z.vitre); scene = (dt) => { t += dt; joueur.avatar.objet.visible = false; versCamera(v(REGLE - .1, F.grille.BC - .1, Z.vitre + 2.5), vise, dt, 50); if (t > 2 && !vu) { vu = true; son.mesure(); marquerRegle(); ardoise.noter({ BC: `${court(F.grille.BC)} m` }); } if (t > 3.8) { scene = null; objectif("grille"); passer("marche"); dire(lina.regle); if (innerWidth > 700) ardoise.ouvrir(true); } };
+function sortirClasse(): void { monde.ouvrir("classe", .55); son.jouer("grince", { v: .35, vol: .9 }); son.jouer("porte", { v: .6, vol: .5 }); aller("couloir"); dans(3, () => envoyer("couloir")); }
+
+/* ── Le couloir ── */
+function frayeurCouloir(k: number): void {
+  if (k === 1) dans(1.5, () => { const loin = joueur.p.z > -11; guetter(.2, loin ? -22.6 : 4.8, .9, 9, 40, (vue) => { if (vue) { effacer("basse", .9); if (loin) monde.allumer(["secours"], false, true); dans(3, () => { monde.allumer(["secours"], true); envoyer("silhouette"); }); } }); });
+  if (k === 2) dans(1.8, () => { const s = joueur.devant(), i = joueur.p.z > -5.5 ? (s.z < 0 ? 0 : 9) : 4, c = monde.lieu.casiers[i]!; c.but = .8; son.jouer("casier", { vol: 1, ou: c.pivot.position }); if (forte()) { son.jouer("choc", { vol: .5 }); joueur.secouer(.7); } dans(2.6, () => { c.but = 0; son.jouer("ferme", { vol: .9, ou: c.pivot.position }); }); });
+  if (k === 3) dans(2, () => { for (let i = 0; i < 7; i++) son.jouer("lourd", { vol: .55, retard: i * .6, ou: v(joueur.p.x, 0, joueur.p.z + (joueur.p.z > -9 ? -9 : 9) * (1 - i * .08)) }); });
 }
-function tenirRoue(): void { taire(); son.clic(); passer("roue"); joueur.p.set(ROUE.x - .1, 0, ROUE.z + .75); joueur.cap = Math.PI; joueur.avatar.faire("holding-both"); bougerGrille(reglage.h); }
-function bougerGrille(h: number): void { const a = reglage.h; reglage.h = borne(caler(h, PAS_GRILLE), 0, GRILLE_MAX); if (a !== reglage.h) son.cran(reglage.h / GRILLE_MAX); monde.leverGrille(reglage.h); $("#valeur").textContent = `${fr(reglage.h, 2)} m`; $("#valeur").title = "Hauteur de l'ouverture"; }
-function lacherRoue(): void { joueur.regard.cap = 0; passer("marche"); }
-function bloquer(): void {
-  if (reglage.h < .05) { dire(lina.grilleFermee); return; }
-  essais.grille++; taire(); son.porte(); const V = verdict("grille", reglage.h, F.grille), gx = (GRILLE_X.x0 + GRILLE_X.x1) / 2, Y = monde.yeux; passer("scene"); joueur.p.set(4.2, 0, Z.vitre + 3.8); joueur.cap = Math.PI + .6; joueur.avatar.faire("idle"); let t = 0, phase = 0; const bas = V !== "grand", but = v(gx, bas ? .45 : 1.5, Z.vitre), h0 = reglage.h; monde.obscurite = .75;
-  scene = (dt) => {
-    t += dt; const sort = phase >= 2 && V === "bon"; versCamera(sort ? v(gx - .9, .85, Z.vitre + 3) : v(gx - .7, bas ? 1 : 1.5, Z.vitre + (bas ? 2.7 : 4.6)), sort ? v(gx, .3, Z.vitre + .7) : but, dt, 50); monde.allumer2(1);
-    if (phase === 0 && t > 1.2) { phase = 1; Y.visible = true; son.gronder(1.3); } if (phase === 1) { const k = doux((t - 1.2) / 1.8), y = V === "grand" ? 2.15 : Math.min(F.grille.MN * .52, h0 * .55); Y.position.set(gx + .25 * (1 - k), y, Z.vitre - 2.2 + k * (V === "grand" ? 1.2 : 2)); Y.scale.setScalar(V === "grand" ? 2.1 : F.grille.MN * 2.6); Y.children.forEach((c) => (c.scale.y = c.scale.x * (Math.abs((t % 2.6) - 2.2) < .09 ? .12 : 1))); }
-    if (V === "grand") { if (phase === 1 && t > 3.6) { phase = 2; son.auLoin(); } if (phase === 2) { const k = borne((t - 3.8) / .9, 0, 1); monde.leverGrille(h0 * (1 - k * k)); if (k >= 1) { phase = 3; son.porte(); Y.visible = false; dire(retour("grille", diagnostic("grille", h0, F.grille), V)); } } if (phase === 3 && t > 6.4) rate(); }
-    else if (V === "petit") { if (phase === 1 && t > 3.4) { phase = 2; son.miaou(.5, .5); dire(retour("grille", diagnostic("grille", h0, F.grille), V)); } if (phase === 2 && t > 6.2) { Y.visible = false; rate(); } }
-    else { if (phase === 1 && t > 3.2) { phase = 2; Y.visible = false; monde.allumer2(0); liberer(); monde.chat.position.set(gx, 0, Z.vitre - .6); monde.chat.rotation.y = Math.PI; monde.marcheChat(true); monde.obscurite = 0; son.gronder(.9, 1); } if (phase >= 2) { monde.lumiereDouce(v(gx - 1.4, 2.3, Z.vitre + 3.2), v(gx, .2, Z.vitre + .8)); const z = Z.vitre - .6 + Math.min(1.7, (t - 3.2) * .8); monde.chat.position.z = z; if (phase === 2 && t > 5.4) { phase = 3; monde.marcheChat(false); son.miaou(1, .8); son.reussi(); dire(lina.chat); } if (phase === 3 && t > 9) { scene = null; monde.soleil(0); son.gronder(.35, 1); son.fond(.55); ardoise.ouvrir(false); $("#b-ardoise").hidden = true; monde.effacer(); objectif("sortie"); joueur.placer(2.6, Z.vitre + 3.6, Math.PI); passer("marche"); } } }
-  };
-  function rate(): void { scene = null; monde.obscurite = 0; son.gronder(.7); reglage.h = 0; if (essais.grille % 3 === 0) retirer("grille"); sauver(); passer("roue"); joueur.p.set(ROUE.x - .1, 0, ROUE.z + .75); joueur.cap = Math.PI; joueur.avatar.faire("holding-both"); bougerGrille(0); }
+function ouvrirCasier(i: number): void { const c = monde.lieu.casiers[i]!; c.but = 1; son.jouer("casier", { ou: c.pivot.position, vol: .8 }); if (CASIERS[i] === T.casier.numero) { son.reussi(); dire(""); return; } dans(.7, () => { rater(ratees.casier!); dans(3, () => { if (c.but && CASIERS[i] !== T.casier.numero) { c.but = 0; son.jouer("ferme", { ou: c.pivot.position, vol: .5 }); } }); }); }
+function prendreCle(): void { monde.cle.visible = false; son.jouer("cles"); aller("local"); dans(1.2, () => derriere(3.4, () => dans(1.2, () => envoyer("cle")))); if (!forte()) envoyer("cle"); }
+
+/* ── Le local électrique ── */
+function reussirCourant(): void {
+  const M = monde; mode = "scene"; $("#barre").hidden = $("#rappel").hidden = true; dire(""); son.nappe("coeur", 0); son.jouer("disj-oui", { vol: 1 }); son.reussi(); ["c4", "c3", "c2", "c1", "h1", "h2", "h3"].forEach((n, i) => dans(.5 + i * .35, () => { M.allumer([n], true); son.jouer("disj-oui", { vol: .35, v: .7 }); }));
+  dans(3, () => { mode = "gros"; aller("hall"); reculer(); M.ouvrir("feu", .8); son.jouer("porte", { v: .7, ou: v(0, 0, -24), vol: 1 }); guetter(-1.2, -19, .45, 2.4, 30, () => { effacer(forte() ? "choc" : null, .7); joueur.secouer(.8); dans(2, () => envoyer("hall")); }); });
 }
-/** Le chat est sorti : il porte le badge et suit l'élève. */
-function liberer(): void { monde.badge(); chatLibre = true; son.gronder(.35, 1); son.fond(.55); monde.leverGrille(F.grille.MN); monde.chat.rotation.y = Math.PI; }
-/** Le chat trottine derrière l'élève. */
+/* ── Le hall ── */
+function reussirHorloge(): void {
+  const M = monde; mode = "scene"; $("#barre").hidden = $("#rappel").hidden = true; dire(""); son.nappe("coeur", 0); son.jouer("grince", { v: .6 }); dans(.7, () => { son.sonnerie(4); joueur.secouer(.8); });
+  dans(3.2, () => { M.ouvrir("labo", .7); son.jouer("porte", { v: .8, ou: v(-7, 0, -31), vol: 1 }); M.allumer(["h1", "h3"], false); mode = "gros"; aller("labo"); reculer(); dans(1.5, () => envoyer("labo")); dans(4, () => guetter(0, -20, .8, 6, 40, () => effacer("sourd", .5))); });
+}
+/* ── Le labo ── */
+let approches = 0;
+/** Oscar se rapproche quand on ne le regarde pas. */
+function oscarApproche(): void { const o = monde.oscar.position, lieux = [[-9.6, -33.2], [-10.6, -34.6], [-11.1, -34.9]] as const, i = Math.min(approches++, 2); const [x, z] = lieux[i]!; o.set(x, 0, z); if (approches === 1) dans(4, () => envoyer("oscar")); son.jouer("bois", { v: .6, vol: .6, ou: o }); }
+function pesee(kg: number): void { dans(.35, () => { if (kg !== T.bidons.cible) { son.bip(false); rater(ratees.balance!); return; } son.bip(true); son.reussi(); dire(""); monde.ep.bidons.ouverte = .01; son.jouer("grince", { v: .8, retard: .3 }); mode = "scene"; $("#barre").hidden = $("#rappel").hidden = true; dans(2, () => { mode = "gros"; approches = 2; reculer(); if (forte()) { const d = joueur.devant(); monde.oscar.position.set(joueur.p.x - d.z * .9 + d.x * .5, 0, joueur.p.z + .55); dans(.4, () => { son.jouer("sourd", { vol: .8 }); }); } }); }); }
+function prendreLampe(): void { monde.ep.bidons.lampe.visible = false; faits.add("lampe"); son.jouer("cles", { v: .7 }); aller("cdi"); $("#b-uv").hidden = false; monde.oscar.position.set(-13.9, 0, -35.2); expliquer("uv", 40); dans(1.5, () => envoyer("uv")); dans(6, () => { son.sonnerie(1.6); monde.ouvrir("cdi", .6); son.jouer("grince", { v: .4, ou: v(7, 0, -31), vol: 1 }); envoyer("cdi"); }); }
+function violette(): void { if (!uvPossible() || mode !== "marche") return; monde.violette = !monde.violette; son.clic(); if (monde.violette) compris("uv"); boutonUV(); }
+const boutonUV = () => $("#b-uv").setAttribute("aria-pressed", String(monde.violette));
+
+/* ── Le CDI : elle avance quand on ne la regarde pas ── */
+const traque = { actif: false, i: 0, t: 0, vu: 0, souffle: 0 };
+function traquer(dt: number): void {
+  const o = monde.ombre, q = traque; if (!q.actif) return; o.regarder(joueur.p); const vue = o.vue(monde.camera, monde.lieu.solides), d = Math.hypot(o.p.x - joueur.p.x, o.p.z - joueur.p.z); son.nappe("coeur", borne(1.15 - d / 9, 0, 1), borne(1.7 - d / 12, .9, 1.6)); q.souffle -= dt;
+  if (vue) { if (!faits.has("vue")) { faits.add("vue"); son.jouer("basse", { vol: .8 }); expliquer("statue"); dans(2, () => envoyer("statue")); } if (d < 8) q.vu += dt; if (q.vu > 2.2) { q.vu = 0; q.t = 0; effacer("sourd", .6); placerLoin(); } return; }
+  q.vu = Math.max(0, q.vu - dt * .3); q.t += dt; if (q.t < (d < 5 ? 11 : 7)) return; q.t = 0; const vers = v(joueur.p.x, 1.2, joueur.p.z);
+  if (d < 2.9 && forte()) { attraper("Elle avance quand tu ne la regardes pas. Retourne-toi de temps en temps, et éclaire-la."); return; }
+  let m = -1, best = d - .3; CACHES.forEach(([x, z], i) => { const e = Math.hypot(x - vers.x, z - vers.z); if (e < best && e > (forte() ? 1.6 : 4) && (m < 0 || Math.abs(e - (d - 3)) < Math.abs(best - (d - 3))) && !dansChamp(x, z)) { best = e; m = i; } }); if (m >= 0) { const [x, z] = CACHES[m]!; o.poser(x, z); o.regarder(joueur.p); son.jouer("lourd", { vol: .55, ou: o.p, v: .8 }); if (best < 5 && q.souffle < 0) { q.souffle = 6; son.jouer("souffle", { vol: .9, ou: o.p }); } }
+}
+function dansChamp(x: number, z: number): boolean { const c = monde.camera, d = v(x, 1.6, z).sub(c.position), f = joueur.devant(); return f.angleTo(d) < Math.atan(Math.tan(c.fov * Math.PI / 360) * Math.max(1, c.aspect)) * 1.1 && !cache(c.position, v(x, 1.6, z), monde.lieu.solides); }
+function placerLoin(): void { const l = CACHES.map(([x, z]) => ({ x, z, d: Math.hypot(x - joueur.p.x, z - joueur.p.z) })).filter((q) => !dansChamp(q.x, q.z)).sort((a, b) => b.d - a.d)[0]; if (l) { monde.ombre.poser(l.x, l.z); monde.ombre.regarder(joueur.p); } }
+function reussirMessage(): void {
+  const M = monde; mode = "scene"; traque.actif = false; $("#barre").hidden = $("#rappel").hidden = true; dire(""); son.taire(); M.ombre.partir(); son.jouer("monte", { vol: .8 }); $("#carton").textContent = MESSAGE; corps.add("en-scene"); envoyer("decode");
+  dans(2.8, () => { M.allumer(["cdi", "cdi2", "h1", "h2", "h3", "c1", "c2", "c3", "c4"], false, true); M.coupure = .8; son.jouer("disj-non", { vol: .9 }); }); dans(3.6, () => $("#noir").classList.add("plein"));
+  dans(4.6, () => { $("#carton").textContent = ""; epreuve = null; but = null; monde.cible = null; corps.remove("en-gros", "en-scene"); aller("retour"); const [x, z, c] = REPRISES.retour; joueur.placer(x, z, c); cadreDe = null; mode = "marche"; $("#b-uv").hidden = false; $("#noir").classList.remove("plein"); M.ouvrir("cdi", 9); commencerRetour(); reprendreSouris(); });
+}
+/** Le retour : elle marche dans nos pas. Si on se retourne, elle attrape. */
+let suite = 0; function commencerRetour(): void { monde.ouvrir("cdi", 9); monde.ombre.poser(joueur.p.x + 1.9, joueur.p.z); monde.ombre.objet.position.x = Math.min(18.9, monde.ombre.objet.position.x); suite = 0; son.nappe("coeur", .7, 1.1); son.nappe("traque", .6); }
 function suivre(dt: number): void {
-  const c = monde.chat, d = v(joueur.p.x - c.position.x, 0, joueur.p.z - c.position.z), n = d.length(), va = n > 1.25; monde.marcheChat(va); if (!va) return; const pas = Math.min(n - 1.2, dt * borne(n * 1.7, 1.4, 6)); c.position.addScaledVector(d.normalize(), pas); let a = Math.atan2(d.x, d.z) + Math.PI - c.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); c.rotation.y += a * Math.min(1, dt * 9);
+  const o = monde.ombre, d = Math.hypot(o.p.x - joueur.p.x, o.p.z - joueur.p.z), vit = Math.hypot(joueur.v.x, joueur.v.z); if (d > 1.9) { const k = Math.min(d - 1.8, dt * 5) / d; o.p.x += (joueur.p.x - o.p.x) * k; o.p.z += (joueur.p.z - o.p.z) * k; } o.regarder(joueur.p); o.marcher(vit > .4 ? vit : 0); suite += dt; if (suite > 3.4) { suite = 0; son.jouer(["souffle", "rale", "souffle", "grogne"][Math.floor(Math.random() * 4)] as "souffle", { vol: .8, ou: o.p }); son.jouer("lourd", { vol: .5, ou: o.p }); }
+  if (o.vue(monde.camera, monde.lieu.solides, .82)) { if (forte()) attraper("NE TE RETOURNE PAS."); else effacer(null, .4); return; }
+  if (joueur.p.x < 4.6) { son.taire(); o.partir(); monde.fermer("cdi", 9); son.jouer("claque", { vol: 1, ou: v(7.2, 1, -31.3) }); joueur.secouer(.9); aller("symboles"); monde.ouvrir("cdi", 9); monde.ecrireTableau(true); monde.chaises(true); prochainGuet = 25; dans(1.6, () => envoyer("hallsauf")); }
 }
 
-/* ── La fin : trois ombres ── */
+/* ── Les quatre dessins ── */
+let prochainGuet = 25, regardeDessin = 0;
+function chercher(dt: number): void {
+  if (monde.violette) { const c = monde.camera.position, d = joueur.devant(); let vu: NomPapier | null = null; if (etape === "cdi" && !trouves.includes("mur")) { const e = monde.encre.mur.clone().sub(c); if (e.length() < 6.5 && e.angleTo(d) < .38 && !cache(c, monde.encre.mur.clone().add(v(-.1, 0, 0)), monde.lieu.solides)) vu = "mur"; } if (etape === "symboles") for (const n of ["main", "cle", "bougie", "crane"] as Dessin[]) if (!trouves.includes(n)) { const p = monde.encre.dessins[n], e = p.clone().sub(c); if (e.length() < 5 && e.angleTo(d) < .34 && !cache(c, p.clone().addScaledVector(e.clone().normalize(), -.15), monde.lieu.solides)) vu = n; } regardeDessin = vu ? regardeDessin + dt : 0; if (vu && regardeDessin > .8) { regardeDessin = 0; son.photo(); lirePapier(vu); const n = vu; if (n !== "mur") dans(.8, () => frayeurDessin(n as Dessin)); } }
+  if (etape !== "symboles" || guet || monde.ombre.visible) return; prochainGuet -= dt; if (prochainGuet > 0) return; prochainGuet = 24 + Math.random() * 18; const ici = ou(joueur.p.x, joueur.p.z); if (ici === "couloir") { const z = joueur.p.z > -9 ? joueur.p.z - 12 : joueur.p.z + 12; guetter(.6, borne(z, -23, 6), .6, 5, 20, () => effacer("basse", .6)); } else if (ici === "hall") guetter(joueur.p.x > 0 ? -5 : 5, -36.4, .6, 4, 20, () => effacer("sourd", .6));
+}
+const quatre = () => (["main", "cle", "bougie", "crane"] as const).every((n) => trouves.includes(n));
+function frayeurDessin(n: Dessin): void {
+  if (n === "main") { son.jouer("bois", { vol: .9, v: .7, ou: v(-13, 1, -35) }); dans(1.4, () => derriere(3, () => {})); }
+  if (n === "cle") { son.nappe("neige", .9); dans(2.2, () => { son.nappe("neige", 0); monde.allumer(["tele", "cdi", "cdi2"], false); son.jouer("grave", { vol: .8 }); dans(1.5, () => envoyer("cote")); }); }
+  if (n === "bougie") dans(1, () => { const c = monde.lieu.casiers, o = monde.ombre; for (let i = 0; i < 18; i++) dans(i * .1, () => { for (const k of [17 - i, 35 - i]) c[k]!.but = .9; if (i % 2) son.jouer("casier", { vol: .7, v: .9 + Math.random() * .3, ou: v(0, 1, -13 + i * .3) }); }); if (forte()) dans(1.1, () => { const z0 = joueur.p.z > -12 ? -23 : 4; charge = { t: 0 }; o.poser(0, z0); o.regarder(joueur.p); son.jouer("rugit", { vol: .8, ou: o.p }); }); dans(6, () => { for (const k of c) k.but = 0; son.jouer("ferme", { vol: 1 }); son.jouer("casier", { vol: .8, v: .7 }); }); });
+  if (n === "crane") dans(.6, () => derriere(2.7, () => {})); if (quatre()) dans(7, () => envoyer("tous"));
+}
+/** Une fausse charge : elle court droit sur l'élève, et tout s'éteint juste avant. */
+let charge: { t: number } | null = null; function charger(dt: number): void { if (!charge) return; charge.t += dt; const o = monde.ombre, e = v(joueur.p.x - o.p.x, 0, joueur.p.z - o.p.z), d = e.length(); if (charge.t > .7) { o.marcher(6); o.p.addScaledVector(e.normalize(), Math.min(d, dt * 9)); } o.regarder(joueur.p); if (d < 1.5 || charge.t > 6) { charge = null; effacer("choc", 1); joueur.secouer(1.4); } }
+
+/* ── La sortie et la fuite ── */
+function reussirSortie(): void { const M = monde; mode = "scene"; $("#barre").hidden = $("#rappel").hidden = true; dire(""); son.bip(true); dans(.9, () => { M.ouvrir("sortie", .7); son.jouer("porte", { v: .6, vol: 1 }); }); dans(2, () => { M.alarme = true; M.allumer(["f1", "f2", "f3", "f4", "f5"], true); M.allumer(["h1", "h2", "h3"], false); son.sonnerie(6); }); dans(3, () => { mode = "gros"; reculer(); aller("fuite"); joueur.placer(...REPRISES.fuite); cadreDe = null; commencerFuite(); reprendreSouris(); }); }
+let poursuite: { k: number; pause: number } | null = null; const LONG = FUITE.slice(1).map(([x, z], i) => Math.hypot(x - FUITE[i]![0], z - FUITE[i]![1]));
+const surChemin = (s: number) => { for (let i = 0; i < LONG.length; i++) { if (s <= LONG[i]! || i === LONG.length - 1) { const k = s / LONG[i]!, [a, b] = FUITE[i]!, [c, d] = FUITE[i + 1]!; return [a + (c - a) * k, b + (d - b) * k] as const; } s -= LONG[i]!; } return FUITE[0]; };
+function avance(): number { let best = 1e9, r = 0, s = 0; LONG.forEach((l, i) => { const [a, b] = FUITE[i]!, [c, d] = FUITE[i + 1]!, k = borne(((joueur.p.x - a) * (c - a) + (joueur.p.z - b) * (d - b)) / (l * l), 0, 1), e = Math.hypot(a + (c - a) * k - joueur.p.x, b + (d - b) * k - joueur.p.z); if (e < best) { best = e; r = s + k * l; } s += l; }); return r; }
+function commencerFuite(): void { monde.violette = false; boutonUV(); monde.ouvrir("sortie", 9); monde.alarme = true; monde.fermer("dehors", 9); recus.delete("fuite"); envoyer("fuite"); expliquer("courir", 9); poursuite = { k: -6.5, pause: 1.6 }; son.nappe("traque", 1, 1.12); son.nappe("coeur", 1, 1.5); son.jouer("rugit", { vol: 1, ou: v(0, 1, -30) }); }
+function fuir(dt: number): void {
+  const q = poursuite, o = monde.ombre; if (!q) return; if (Math.hypot(joueur.v.x, joueur.v.z) > 3.4) compris("courir"); const a = avance(); if (q.pause > 0) q.pause -= dt; else q.k += dt * (a - q.k > 7.5 ? 5 : 3.75) * (forte() ? 1 : .55); const [x, z] = q.k < 0 ? [0, -39 - q.k] as const : surChemin(q.k); o.poser(x, z); o.sourit(true); o.regarder(joueur.p); o.marcher(q.pause > 0 ? 0 : 6); if ((suite += dt) > .42) { suite = 0; son.jouer("lourd", { vol: .9, ou: o.p, v: 1.15 }); }
+  if (Math.hypot(o.p.x - joueur.p.x, o.p.z - joueur.p.z) < 1 && forte()) { poursuite = null; son.taire(); attraper("Trop tard. Cours sans t'arrêter, et ne regarde pas derrière toi."); return; }
+  if (joueur.p.z < -69.6) { if (!monde.ouverte("dehors")) { monde.ouvrir("dehors", 3); son.jouer("claque", { vol: 1 }); } if (joueur.p.z < -71.2) { poursuite = null; finir(); } }
+}
+
+/* ── La fin : dans la cour, à l'aube ── */
+let avatar: Avatar | null = null;
 function finir(): void {
-  taire(); passer("scene"); son.clic(); const T = monde.troisieme, haut = innerWidth < innerHeight; joueur.p.set(2.1, 0, SORTIE.z - .15); joueur.cap = Math.PI / 2; joueur.avatar.faire("idle"); monde.chat.position.set(2.7, 0, SORTIE.z + .62); monde.chat.rotation.y = -Math.PI / 2; monde.marcheChat(false); chatLibre = false; son.porte(); monde.obscurite = 1; let t = 0, phase = 0;
-  scene = (dt) => {
-    t += dt; monde.ouvrirS = Math.min(1, t / 2.2); monde.soleil(doux((t - .5) / 2)); versCamera(haut ? v(4.7, 1.9, SORTIE.z - 1.2) : v(4.75, 1.5, SORTIE.z - 2.1), v(-5, haut ? 1.6 : 1.3, SORTIE.z + .3), dt, haut ? 76 : 60);
-    if (phase === 0 && t > 2.6) { phase = 1; dire(lina.fin); son.gronder(.2, 1); }
-    if (T && t > 6) { if (phase === 1) { phase = 2; T.objet.visible = true; T.objet.rotation.y = 0; T.faire("walk", 0); son.passage(); } const k = doux((t - 6) / 2.4); T.objet.position.set(1.5, 0, SORTIE.z - 4.4 + 3.15 * k); if (k >= 1) { T.faire("idle"); T.objet.rotation.y = Math.PI / 2; } T.bouger(dt); if (k >= 1) { const o = T.os("arm-right"), q = doux((t - 8.5) / .6); o.rotation.set(0, 0, 1 - q * (1.95 + (calme ? 0 : Math.sin(t * 5) * .3))); } }
-    if (t > 13 && phase < 3) { phase = 3; $("#noir").classList.add("plein"); } if (t > 14.2) { scene = null; bilan(); }
-  };
+  mode = "fin"; scene = null; lacherSouris(); arreter(); son.taire(); son.jouer("claque", { vol: .8 }); corps.add("en-scene"); $("#noir").classList.add("plein"); file = []; lu = .01; garderPartie(null);
+  dans(2, () => {
+    const M = monde, C = M.cour, o = M.ombre; M.jour = true; M.alarme = false; M.lampe = false; M.lieu.groupe.visible = false; M.main.visible = false; C.groupe.visible = true; M.scene.background = new THREE.Color(0x8a93b8); M.scene.fog = new THREE.FogExp2(0x9a96ad, .017); M.encre.groupe.visible = false; for (const e of Object.values(M.ep)) e.groupe.visible = false; if (avatar) { sansOmbre(avatar); avatar.objet.visible = true; avatar.objet.position.set(COUR.x, 0, COUR.z + 4); avatar.objet.rotation.y = Math.PI; }
+    $("#noir").classList.remove("plein"); let t = 0; const c = M.camera, portrait = innerHeight > innerWidth; c.fov = portrait ? 62 : 46; c.updateProjectionMatrix(); o.poser(C.fenetre.x, C.fenetre.z, Math.PI); o.objet.scale.setScalar(.8); o.objet.position.y = C.fenetre.y + .95 - o.grandeur; o.couper(C.fenetre.y + .02); let dit = 0;
+    scene = (dt) => {
+      t += dt; const a = avatar!; if (t < 5) { const k = doux(t / 5); a.objet.position.z = COUR.z + 4 - k * 6; a.faire(t < 4.6 ? "walk" : "idle", .3, .8); } else if (t < 9) a.objet.rotation.y = Math.PI - doux((t - 6.5) / 1.6) * Math.PI * .96; const k = doux((t - 9) / 5), P = COUR.z;
+      c.position.lerpVectors(v(portrait ? -2 : -3.4, 2.6, P - 8.6), v(portrait ? 1.2 : .4, 1.7, P - 6.6), k); c.lookAt(v(0, 1.2, P - 1).lerp(v(C.fenetre.x - (portrait ? .4 : 1.6), 3.7, C.fenetre.z), k)); o.regarder(v(0, 0, P - 2)); if (t > 10) { const b = o.objet.getObjectByName("arm-right"); if (b) { b.rotation.z = 2.6 + Math.sin(t * 2.2) * .35; } }
+      const mots: [number, string][] = [[1, "La porte est fermée derrière toi. Il fait jour."], [5.2, "Le banc, les arbres, la grille : tout a une ombre, ce matin."], [9.2, "Pas toi."], [13, "Elle est restée dedans. Elle te fait signe."]]; if (dit < mots.length && t > mots[dit]![0]) { $("#carton").textContent = mots[dit]![1]; $("#carton").classList.add("bas"); if (dit === 2) son.jouer("grave", { vol: .8 }); dit++; }
+      if (t > 17.5 && scene) { scene = attente; $("#carton").textContent = ""; $("#carton").classList.remove("bas"); montrerBilan(); }
+    };
+    const attente = (dt: number) => { t += dt; const b = o.objet.getObjectByName("arm-right"); if (b) b.rotation.z = 2.6 + Math.sin(t * 2.2) * .35; };
+  });
 }
-function bilan(): void {
-  passer("fin"); taire(); garderPartie(null); if (monde.troisieme) monde.troisieme.objet.visible = false; monde.soleil(0); son.gronder(0); const e = (n: number) => (n <= 1 ? "du premier coup" : `en ${n} essais`), voir = (n: string, x: Enigme) => `<details><summary>Voir le calcul pour ${n}</summary><div class="redac">${redaction(x, F[x])}</div></details>`;
-  $("#bilan .corps").innerHTML = `<p>Tu es dans la cour, Pixel sur les talons. Lina t'attend à la grille.</p><p class="compte">L'ombre du lapin : <b>${e(essais.lapin)}</b><br>La photo d'Oscar : <b>${e(essais.labo)}</b><br>La taille de la créature : <b>${e(essais.grille)}</b><br>Étoiles : <b>${etoiles} sur ${ETOILES.length}</b></p>
-    <div class="retenir"><p><b>Trois énigmes, un seul théorème.</b> Dès que les points sont alignés et que deux droites sont parallèles, le théorème de Thalès donne trois quotients égaux.</p><figure>${croquis("lapin", {}, true)}Un triangle dans l'autre</figure><figure>${croquis("labo", {}, true)}En papillon</figure></div>
-    <p>Au fait… il y avait trois ombres sur le mur. Toi, le chat, et qui d'autre ?</p>${voir("le lapin", "lapin")}${voir("la photo d'Oscar", "labo")}${voir("la créature", "grille")}`;
-  $("#hud").hidden = true; $("#noir").classList.remove("plein"); ouvrirPanneau("bilan"); $("#b-rejouer").focus({ preventScroll: true });
-}
-
-/* ── Caméra des scènes ── */
-const guide = new THREE.PerspectiveCamera();
-function versCamera(p: THREE.Vector3, vise: THREE.Vector3, dt: number, champ = 58): void { camDe.t = Math.min(1, camDe.t + dt / (calme ? .01 : 1.1)); guide.position.copy(p); guide.lookAt(vise); const k = doux(camDe.t); monde.camera.position.lerpVectors(camDe.p, p, k); monde.camera.quaternion.slerpQuaternions(camDe.q, guide.quaternion, k); fov(champ); }
-function fov(x: number): void { const c = monde.camera; if (Math.abs(c.fov - x) < .05) return; c.fov += (x - c.fov) * .12; c.updateProjectionMatrix(); }
+function montrerBilan(): void { const m = Math.max(1, Math.round(duree / 60)); $("#bilan .corps").innerHTML = `<div class="bulle moi">Je suis dehors !! Merci pour toute la nuit</div>${sms.fin.map((x) => `<div class="bulle ${x.de}">${x.t}</div>`).join("")}<p>Durée : ${m} min. Erreurs : ${erreurs}. L'Ombre est venue ${prises} fois.</p><h3>Les solutions de cette nuit</h3><dl>${bilan(T).map((b) => `<div><dt>${b.titre}</dt><dd>${b.html}</dd></div>`).join("")}</dl>`; ouvrirPanneau("bilan"); $("#b-rejouer").focus({ preventScroll: true }); $("#bilan .feuille").scrollTop = 0; }
 
 /* ── Commandes : clavier, souris, doigts ── */
-const touches = new Set<string>(), manche = { x: 0, y: 0 }; let doigtM = -1, doigtR = -1, saut = false; const orig = { x: 0, y: 0 }, der = { x: 0, y: 0 };
-function arreter(): void { touches.clear(); manche.x = manche.y = reglage.bouton = reglage.sens = 0; reglage.glisse = false; doigtM = doigtR = -1; saut = false; $("#manette").classList.remove("la"); }
-const valider = () => (mode === "lapin" ? allumer() : mode === "labo" ? photographier() : mode === "roue" ? bloquer() : undefined), lacher = () => (mode === "lapin" ? lacherLapin() : mode === "labo" ? lacherOscar() : mode === "roue" ? lacherRoue() : undefined), enReglage = () => mode === "lapin" || mode === "labo" || mode === "roue";
+const touches = new Set<string>(), manche = { x: 0, y: 0 }, orig = { x: 0, y: 0 }, der = { x: 0, y: 0, x0: 0, y0: 0, t: 0 }; let doigtM = -1, doigtR = -1, pris = false, sansVerrou = false, voulu = false; const bord = { x: 0 };
+function arreter(): void { touches.clear(); manche.x = manche.y = bord.x = 0; doigtM = doigtR = -1; pris = false; $("#manette").classList.remove("la"); }
+/** Sur ordinateur, la souris dirige le regard sans cliquer. Si le navigateur le refuse, on suit quand même ses mouvements. */
+function reprendreSouris(): void {
+  if (toucher() || sansVerrou || panneau || mode !== "marche" || matchMedia("(pointer: coarse)").matches) return; voulu = true; if (document.pointerLockElement) return; // sinon : on la reprend dès qu'elle est rendue
+  const refus = () => { if (!dejaPrise && document.hasFocus()) sansVerrou = true; }; try { const p = toile.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(refus); } catch { refus(); }
+}
+let dejaPrise = false, priseA = 0, rendue = -1e9; // instant où le jeu a rendu la souris de lui-même
+function lacherSouris(): void { voulu = false; bord.x = 0; if (document.pointerLockElement) { rendue = performance.now(); document.exitPointerLock(); } }
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement) { dejaPrise = true; priseA = performance.now(); if (mode !== "marche" || panneau) lacherSouris(); return; }
+  if (performance.now() - rendue < 1200) { if (voulu) reprendreSouris(); return; } if (voulu && mode === "marche" && !panneau) { voulu = false; pauser(true); } // Échap : le navigateur a rendu la souris
+});
+const vitesse = (e: PointerEvent) => (e.pointerType === "mouse" ? .0024 : .0062) * 4 ** (reglages.camera / 50 - 1), regarder = (dx: number, dy: number, k: number) => joueur.tourner(borne(dx, -160, 160) * k, borne(dy, -160, 160) * k * (reglages.inverse ? -.8 : .8));
 addEventListener("keydown", (e) => {
-  if (panneau) { if (e.code === "Escape") { e.preventDefault(); if (panneau === "reglages") fermerReglages(); else if (panneau === "pause") pauser(false); } return; }
-  if (mode === "accueil" || mode === "fin") return; const bouton = (e.target as HTMLElement).closest?.("button, a, summary");
-  if (e.code === "Escape") { if (!$("#b-fermer-ecran").hidden) fermerEcran(); else if (ardoise.ouverte) ardoise.ouvrir(false); else if (enReglage()) lacher(); else pauser(true); return; }
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(); if (k === "c" && !$("#b-ardoise").hidden && mode !== "scene") { ardoise.ouvrir(!ardoise.ouverte); return; }
-  if (e.code === "Enter" && !bouton) { if (!e.repeat) { if (enReglage()) valider(); else if (!$("#talkie").hidden) suite(); } return; } if (k === "e" && !e.repeat) { if (!$("#b-fermer-ecran").hidden) fermerEcran(); else proche()?.faire(); return; }
-  if (e.code === "Space" && !bouton) { saut = true; e.preventDefault(); } touches.add(e.code); if (e.code.startsWith("Arrow")) e.preventDefault();
+  if (!monde || fige) return; if (e.key === "Tab" || e.ctrlKey || e.metaKey || e.altKey) return; const champ = (e.target as HTMLElement).closest("input"), bouton = (e.target as HTMLElement).closest("button, a, summary") && (e.key === "Enter" || e.key === " ");
+  if (e.key === "Escape") { if (panneau === "reglages") fermerReglages(); else if (panneau === "papier") fermerPapier(); else if (panneau === "telephone") ranger(); else if (panneau === "pause") pauser(false); else if (mode === "gros") reculer(); else pauser(true); return; }
+  if (champ || e.repeat && !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Backspace"].includes(e.key)) return;
+  if (panneau === "papier") { if (e.code === "KeyE" && !bouton) fermerPapier(); return; } if (panneau === "telephone") { if (e.code === "KeyT") ranger(); return; } if (panneau) return; if (e.code === "KeyT" && (mode === "marche" || mode === "gros")) { sortirTelephone(); return; }
+  if (mode === "gros" && epreuve) { if (bouton) return; if (e.key === "Enter") { valider(); e.preventDefault(); return; } clavierEpreuve(e); return; }
+  if (mode !== "marche" || bouton) return; if (e.code === "KeyE" || e.key === "Enter") { agir(); return; } if (e.code === "KeyF") { violette(); return; } corps.remove("tactile"); touches.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
-addEventListener("keyup", (e) => { touches.delete(e.code); if (e.code === "Space") saut = false; }); addEventListener("blur", arreter); addEventListener("contextmenu", (e) => { if (e.target === toile) e.preventDefault(); });
-/** Glisser le lapin ou la grille directement, au doigt ou à la souris. */
-const rayon = new THREE.Raycaster();
-function glisser(e: PointerEvent): void { rayon.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), monde.camera); const q = new THREE.Vector3(); if (mode === "lapin" && rayon.ray.intersectPlane(new THREE.Plane(v(1, 0, 0), 0), q)) bougerLapin(monde.zLampe - q.z); if (mode === "labo" && rayon.ray.intersectPlane(new THREE.Plane(v(1, 0, 0), 0), q)) bougerOscar(q.z - monde.labo.zTrou); if (mode === "roue" && rayon.ray.intersectPlane(new THREE.Plane(v(0, 0, 1), -Z.vitre), q)) bougerGrille(q.y); }
+let molette = 0;
+function clavierEpreuve(e: KeyboardEvent): void {
+  const M = monde.ep, n = /^(Digit|Numpad)[0-9]$/.test(e.code) ? Number(e.code.at(-1)) : -1, g = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0, h = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (g || h || n >= 0) e.preventDefault();
+  if (epreuve === "cadenas") { if (n >= 0) { M.cadenas.ecrire(molette, n); molette = (molette + 1) % 3; } else if (g) molette = (molette + g + 3) % 3; else if (h) M.cadenas.tourner(molette, h); } else if (epreuve === "disj" && n >= 1 && n <= 8) M.disj.basculer(n - 1); else if (epreuve === "horloge") { if (g || h) M.horloge.regler(M.horloge.minutes + g * 5 + h * 60); } else if (epreuve === "disque") { if (g || h) M.disque.regler(M.disque.cran + (g || h)); } else if (epreuve === "clavier") { if (n >= 0) M.clavier.appuyer(String(n)); else if (e.key === "Backspace") { M.clavier.effacer(); son.touche(); } }
+}
+addEventListener("keyup", (e) => touches.delete(e.code)); addEventListener("blur", arreter); addEventListener("contextmenu", (e) => { if (e.target === toile) e.preventDefault(); });
 toile.addEventListener("pointerdown", (e) => {
-  corps.toggle("tactile", e.pointerType !== "mouse"); son.reveiller(); (document.activeElement as HTMLElement | null)?.blur(); toile.setPointerCapture(e.pointerId); if (enReglage()) { reglage.glisse = true; doigtR = e.pointerId; glisser(e); return; } if (mode !== "marche") return;
-  if (e.pointerType !== "mouse" && e.clientX < innerWidth * .45 && doigtM < 0) { doigtM = e.pointerId; orig.x = e.clientX; orig.y = e.clientY; const m = $("#manette"); m.classList.add("la"); m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; $("#manette i").style.transform = ""; } else if (doigtR < 0) { doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; }
+  if (fige || panneau) return; corps.toggle("tactile", e.pointerType !== "mouse"); son.reveiller(); (document.activeElement as HTMLElement | null)?.blur();
+  if (mode === "gros" && epreuve) { if (doigtR >= 0) return; try { toile.setPointerCapture(e.pointerId); } catch { /* pointeur déjà levé */ } doigtR = e.pointerId; der.x0 = e.clientX; der.y0 = e.clientY; const x = monde.ep[epreuve], q = monde.viser(x, e.clientX, e.clientY); vise = q.o; pris = x.saisir(q.o, q.p); return; }
+  if (mode !== "marche") return; if (e.pointerType === "mouse") { if (document.pointerLockElement || sansVerrou) { agir(); return; } reprendreSouris(); return; }
+  toile.setPointerCapture(e.pointerId); if (e.clientX < innerWidth * .45 && doigtM < 0) { doigtM = e.pointerId; orig.x = e.clientX; orig.y = e.clientY; const m = $("#manette"); m.classList.add("la"); m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; $("#manette i").style.transform = ""; } else if (doigtR < 0) { doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; }
 });
+let vise: THREE.Object3D | null = null;
 addEventListener("pointermove", (e) => {
-  if (e.pointerId === doigtR) { if (reglage.glisse) glisser(e); else { const k = (e.pointerType === "mouse" ? .0052 : .0075) * 4 ** (reglages.camera / 50 - 1); joueur.tourner((e.clientX - der.x) * k, (e.clientY - der.y) * k * (reglages.inverse ? -.7 : .7)); regarde = true; der.x = e.clientX; der.y = e.clientY; } }
-  else if (e.pointerId === doigtM) { const x = e.clientX - orig.x, y = e.clientY - orig.y, n = Math.hypot(x, y), k = Math.min(1, 52 / (n || 1)); manche.x = x * k / 52; manche.y = y * k / 52; $("#manette i").style.transform = `translate(${x * k}px,${y * k}px)`; }
+  if (fige) return; if (mode === "gros" && epreuve) { if (e.pointerId === doigtR && pris) monde.ep[epreuve].tirer(monde.viser(monde.ep[epreuve], e.clientX, e.clientY).p); return; } if (mode !== "marche" || panneau) return;
+  if (e.pointerType === "mouse") { if (document.pointerLockElement) { if (performance.now() - priseA > 150) regarder(e.movementX, e.movementY, vitesse(e)); } else { regarder(e.movementX, e.movementY, vitesse(e) * 1.5); const k = e.clientX / innerWidth; bord.x = k < .1 ? (k - .1) * 10 : k > .9 ? (k - .9) * 10 : 0; } return; }
+  if (e.pointerId === doigtR) { regarder(e.clientX - der.x, e.clientY - der.y, vitesse(e)); der.x = e.clientX; der.y = e.clientY; } else if (e.pointerId === doigtM) { const x = e.clientX - orig.x, y = e.clientY - orig.y, n = Math.hypot(x, y), k = Math.min(1, 52 / (n || 1)); manche.x = x * k / 52; manche.y = y * k / 52; $("#manette i").style.transform = `translate(${x * k}px,${y * k}px)`; }
 });
-for (const n of ["pointerup", "pointercancel"] as const) addEventListener(n, (e) => { if (e.pointerId === doigtR) { doigtR = -1; reglage.glisse = false; } if (e.pointerId === doigtM) { doigtM = -1; manche.x = manche.y = 0; $("#manette").classList.remove("la"); } });
-for (const [id, s] of [["#b-moins", -1], ["#b-plus", 1]] as const) { const b = $(id); b.addEventListener("pointerdown", (e) => { b.setPointerCapture(e.pointerId); reglage.bouton = s; }); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, () => (reglage.bouton = 0)); b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); reglage.bouton = s; } }); b.addEventListener("keyup", () => (reglage.bouton = 0)); }
-$("#b-suite").addEventListener("click", suite); $("#b-valider").addEventListener("click", () => valider()); $("#b-lacher").addEventListener("click", () => lacher()); $("#b-fermer-ecran").addEventListener("click", fermerEcran); $("#invite").addEventListener("click", () => proche()?.faire()); $("#b-ardoise").addEventListener("click", () => { son.clic(); ardoise.ouvrir(!ardoise.ouverte); }); $("#b-saut").addEventListener("pointerdown", () => (saut = true)); for (const n of ["pointerup", "pointercancel", "pointerleave"]) $("#b-saut").addEventListener(n, () => (saut = false));
-/** Un appui : un cran. Un appui long : ça accélère. */
-function regler(dt: number): void {
-  if (reglage.glisse || reglage.bouton || reglage.sens) regle.add(mode);
-  const t = (...k: string[]) => k.some((x) => touches.has(x)), s = reglage.bouton || (t("ArrowRight", "ArrowUp", "KeyD", "KeyW") ? 1 : t("ArrowLeft", "ArrowDown", "KeyA", "KeyS") ? -1 : 0), pas = pasDe(mode === "roue" ? "grille" : "lapin"), cran = (n: number) => (mode === "lapin" ? bougerLapin(reglage.am - n * pas) : mode === "labo" ? bougerOscar(reglage.ab + n * pas) : bougerGrille(reglage.h + n * pas));
-  if (s !== reglage.sens) { reglage.sens = s; reglage.tenu = 0; if (s) cran(s); } else if (s) { const a = reglage.tenu; reglage.tenu += dt; const n = (x: number) => (x < .35 ? 0 : Math.floor((x - .35) * 9 + Math.max(0, x - 1.2) * 14)); if (n(reglage.tenu) > n(a)) cran(s * (n(reglage.tenu) - n(a))); } $("#b-plus").classList.toggle("tenu", s > 0); $("#b-moins").classList.toggle("tenu", s < 0);
-}
+for (const n of ["pointerup", "pointercancel"] as const) addEventListener(n, (e) => { if (e.pointerId === doigtR) { doigtR = -1; if (mode === "gros" && epreuve) { const x = monde.ep[epreuve]; if (pris) x.lacher(); pris = false; if (n === "pointerup" && vise && Math.hypot(e.clientX - der.x0, e.clientY - der.y0) < 12) x.toucher(vise, monde.viser(x, e.clientX, e.clientY).p); vise = null; } } if (e.pointerId === doigtM) { doigtM = -1; manche.x = manche.y = 0; $("#manette").classList.remove("la"); } });
+document.addEventListener("pointerleave", () => (bord.x = 0));
+$("#invite").addEventListener("click", agir); $("#b-uv").addEventListener("click", (e) => { violette(); (e.currentTarget as HTMLElement).blur(); }); $("#b-papier").addEventListener("click", fermerPapier); $("#b-telephone").addEventListener("click", () => sortirTelephone()); $("#b-ranger").addEventListener("click", ranger);
 
-/* ── Pause, réglages, accueil ── */
-type Panneau = "pause" | "reglages" | "bilan" | "panne"; let panneau: Panneau | null = null, avantReglages: Panneau | null = null;
-/** Un seul panneau à la fois ; ce qui est derrière ne répond plus au clavier. */
-function ouvrirPanneau(p: Panneau | null): void { panneau = p; for (const n of ["pause", "reglages", "bilan", "panne"]) $(`#${n}`).hidden = n !== p; for (const n of ["#hud", "#talkie", "#ardoise", "#accueil"]) $(n).inert = p !== null; }
-function pauser(oui: boolean): void {
-  if (mode === "accueil" || mode === "fin" || oui === pause) return; pause = oui; son.pause(oui); arreter(); ouvrirPanneau(oui ? "pause" : null); if (!oui) { toile.focus(); return; }
-  $("#journal").hidden = !journal.length; $("#journal ul").replaceChildren(...[...journal].reverse().map((t) => { const l = document.createElement("li"); l.textContent = t; return l; })); $("#b-nouveau").textContent = "Recommencer"; $("#b-reprendre").focus();
+/* ── Le téléphone ── */
+let onglet = "papiers";
+function sortirTelephone(o = onglet): void { if (mode !== "marche" && mode !== "gros") return; lacherSouris(); arreter(); compris("telephone"); $("#pastille").hidden = true; $("#tel-heure").textContent = heure(T.horloge.maintenant, ":"); son.clic(); ouvrirPanneau("telephone"); montrerOnglet(o); }
+function ranger(): void { ouvrirPanneau(null); son.clic(); reprendreSouris(); }
+function montrerOnglet(o: string): void {
+  onglet = o; for (const b of document.querySelectorAll<HTMLElement>("[data-onglet]")) b.setAttribute("aria-selected", String(b.dataset.onglet === o)); const z = $("#onglet"); z.replaceChildren(); const mot = (t: string) => { const p = document.createElement("p"); p.textContent = t; z.append(p); };
+  if (o === "papiers") { if (!trouves.length) mot("Rien pour l'instant. Les papiers que tu trouves arrivent ici."); for (const n of [...trouves].reverse()) { const p = papier(n, T), d = document.createElement("div"); d.className = `fiche ${p.genre ?? ""}`; d.innerHTML = `<h3>${p.titre}</h3>${p.html}`; const i = d.querySelector("img"); if (i) i.src = monde.imagePhoto; z.append(d); } }
+  if (o === "messages") { if (!journal.length) mot("Aucun message."); for (const m of journal) { const d = document.createElement("div"); d.className = `bulle ${m.de}`; d.textContent = m.t; z.append(d); } z.scrollTop = z.scrollHeight; }
+  if (o === "aide") { const p = document.createElement("p"); p.innerHTML = `<b>Ce que tu dois faire :</b> ${objectifs[etape]}.`.replace(/([!?.])\.$/, "$1"); z.append(p); const l = (indices as Partial<Record<Etape, readonly string[]>>)[etape], k = donnes[etape] ?? 0; if (!l) { mot(etape === "retour" ? "Avance vers la porte du CDI, tout droit. Garde les yeux devant toi." : "Cours dans le passage jusqu'à la porte verte. Ne t'arrête pas."); return; } l.slice(0, k).forEach((t) => { const d = document.createElement("div"); d.className = "indice"; d.textContent = t; z.append(d); }); if (k < l.length) { const b = document.createElement("button"); b.type = "button"; b.className = "fort"; b.textContent = k ? "Demander un autre indice" : "Demander un indice à Lina"; b.addEventListener("click", () => { donnes[etape] = k + 1; son.vibre(); sauver(); montrerOnglet("aide"); }); z.append(b); } }
 }
-const choix = { douce: [["non", false], ["oui", true]], lent: [["non", false], ["oui", true]], reduit: [["non", false], ["oui", true]], inverse: [["non", false], ["oui", true]], image: [["auto", "auto"], ["fine", "fine"], ["legere", "legere"]] } as const, curseurs = ["ambiance", "bruitages", "camera"] as const;
-let qualite = "auto";
+for (const b of document.querySelectorAll<HTMLElement>("[data-onglet]")) b.addEventListener("click", () => { son.clic(); montrerOnglet(b.dataset.onglet!); });
+
+/* ── Panneaux, pause, réglages ── */
+let avantReglages: Panneau | null = null;
+function ouvrirPanneau(p: Panneau | null): void { panneau = p; for (const n of ["pause", "reglages", "bilan", "panne", "telephone", "papier"]) $(`#${n}`).hidden = n !== p; for (const n of ["#hud", "#accueil"]) $(n).inert = p !== null; if (p) { arreter(); if (document.pointerLockElement) lacherSouris(); } }
+function pauser(oui: boolean): void { if (oui) { if (panneau || mode === "accueil" || mode === "fin") return; $("#b-nouveau").textContent = "Recommencer"; ouvrirPanneau("pause"); son.pause(true); $("#b-reprendre").focus({ preventScroll: true }); } else { ouvrirPanneau(null); son.pause(false); reprendreSouris(); } }
+const curseurs = ["lumiere", "ambiance", "bruitages", "camera"] as const, choix: Record<string, [string, unknown][]> = { peur: [["forte", "forte"], ["douce", "douce"]], inverse: [["non", false], ["oui", true]], lent: [["non", false], ["oui", true]], reduit: [["non", false], ["oui", true]], image: [["auto", "auto"], ["fine", "fine"], ["legere", "legere"]] };
 function appliquer(): void {
-  calme = reglages.reduit; corps.toggle("reduit", calme); son.regler(reglages.ambiance, reglages.bruitages); if (monde) { monde.douce = reglages.douce; monde.calme = calme; if (reglages.image !== qualite) monde.qualite(qualite = reglages.image); } garder();
-  for (const [n, l] of Object.entries(choix)) for (const [val, x] of l) $<HTMLInputElement>(`[name=r-${n}][value=${val}]`).checked = reglages[n as keyof typeof choix] === x;
-  for (const n of curseurs) { const i = $<HTMLInputElement>(`#r-${n}`); i.value = String(reglages[n]); i.style.setProperty("--p", `${reglages[n]}%`); $(`output[for=r-${n}]`).textContent = n === "camera" ? `× ${fr(4 ** (reglages.camera / 50 - 1), 1)}` : reglages[n] ? `${reglages[n]} %` : "Coupé"; }
+  garderReglages(reglages); son.regler(reglages.ambiance, reglages.bruitages); son.doux = !forte(); corps.toggle("reduit", reglages.reduit); if (monde) { monde.calme = joueur.calme = reglages.reduit; monde.luminosite = 2 ** ((reglages.lumiere - 50) / 28); monde.qualite(reglages.image); if (monde.ombre) monde.ombre.calme = reglages.reduit; }
+  for (const n of curseurs) { const i = $<HTMLInputElement>(`#r-${n}`); i.value = String(reglages[n]); i.style.setProperty("--p", `${reglages[n]}%`); i.nextElementSibling!.textContent = `${reglages[n]} %`; } for (const [n, l] of Object.entries(choix)) for (const i of document.querySelectorAll<HTMLInputElement>(`[name=r-${n}]`)) i.checked = l.find(([, x]) => x === (reglages as unknown as Record<string, unknown>)[n])?.[0] === i.value;
 }
 for (const [n, l] of Object.entries(choix)) for (const i of document.querySelectorAll<HTMLInputElement>(`[name=r-${n}]`)) i.addEventListener("change", () => { Object.assign(reglages, { [n]: l.find(([val]) => val === i.value)![1] }); appliquer(); });
 for (const n of curseurs) $(`#r-${n}`).addEventListener("input", (e) => { reglages[n] = Number((e.target as HTMLInputElement).value); appliquer(); });
-/** En réglant un volume, on l'entend tout de suite. */
-$("#r-bruitages").addEventListener("change", () => { son.demarrer(); son.etoile(); }); $("#r-ambiance").addEventListener("pointerdown", () => son.demarrer());
-function ouvrirReglages(): void { avantReglages = panneau; appliquer(); if (pause) son.pause(false); ouvrirPanneau("reglages"); $("#b-fini").focus({ preventScroll: true }); $("#reglages .feuille").scrollTop = 0; }
-function fermerReglages(): void { ouvrirPanneau(avantReglages); if (pause) { son.pause(true); $("#b-reglages").focus(); } else $("#b-reglages-accueil").focus(); }
+$("#r-bruitages").addEventListener("change", () => { son.demarrer(); son.jouer("bois"); }); $("#r-ambiance").addEventListener("pointerdown", () => son.demarrer());
+function ouvrirReglages(): void { avantReglages = panneau; appliquer(); if (panneau === "pause") son.pause(false); ouvrirPanneau("reglages"); $("#b-fini").focus({ preventScroll: true }); $("#reglages .feuille").scrollTop = 0; }
+function fermerReglages(): void { ouvrirPanneau(avantReglages); if (avantReglages === "pause") { son.pause(true); $("#b-reglages").focus(); } else $("#b-reglages-accueil").focus(); }
 for (const b of ["#b-reglages", "#b-reglages-accueil"]) $(b).addEventListener("click", ouvrirReglages); $("#b-fini").addEventListener("click", fermerReglages); $("#b-defaut").addEventListener("click", () => { Object.assign(reglages, defaut(), { avatar: reglages.avatar }); appliquer(); });
 const plein = $("#b-plein"); plein.hidden = !document.fullscreenEnabled; const direPlein = () => (plein.textContent = document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"); plein.addEventListener("click", () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => (plein.hidden = true))); document.addEventListener("fullscreenchange", direPlein); direPlein();
-$("#b-pause").addEventListener("click", () => pauser(true)); $("#b-reprendre").addEventListener("click", () => pauser(false)); document.addEventListener("visibilitychange", () => { if (document.hidden) { if (panneau === "reglages" && pause) son.pause(true); else pauser(true); if (mode === "accueil" || mode === "fin") son.pause(true); } else if (mode === "accueil" || mode === "fin") son.pause(false); });
-let enRoute = false;
-/** Fondu au noir, puis la partie commence. Un double appui ne la lance pas deux fois. */
-function lancer(f: () => void): void { if (enRoute) return; enRoute = true; son.demarrer(); $("#noir").classList.add("plein"); setTimeout(() => { enRoute = false; pause = false; $("#accueil").hidden = true; corps.remove("a-l-accueil"); monde.camera.clearViewOffset(); f(); toile.focus(); $("#noir").classList.remove("plein"); }, calme ? 60 : 850); }
-$("#b-nouveau").addEventListener("click", (e) => { const b = e.currentTarget as HTMLElement; if (b.textContent === "Recommencer") b.textContent = "Tout recommencer ? Appuie encore"; else { son.pause(false); lancer(nouvelle); } }); $("#b-rejouer").addEventListener("click", () => lancer(nouvelle));
-$("#b-neuve").addEventListener("click", () => lancer(nouvelle)); $("#b-recharger").addEventListener("click", () => location.reload());
-let demande = 0;
-async function choisir(i: number): Promise<void> { reglages.avatar = (i + AVATARS.length) % AVATARS.length; garder(); const n = ++demande, a = await modeles.avatar(AVATARS[reglages.avatar]!); if (n !== demande) return; joueur.avatar?.objet.removeFromParent(); joueur.avatar = a; monde.scene.add(a.objet); }
-$("#b-avant").addEventListener("click", () => { son.clic(); void choisir(reglages.avatar - 1); }); $("#b-apres").addEventListener("click", () => { son.clic(); void choisir(reglages.avatar + 1); });
+$("#b-pause").addEventListener("click", () => pauser(true)); $("#b-reprendre").addEventListener("click", () => pauser(false)); document.addEventListener("visibilitychange", () => { if (document.hidden) { pauser(true); son.pause(true); } else if (panneau !== "pause" && panneau !== "panne") son.pause(false); });
+
+/* ── Lancer, reprendre, recommencer ── */
+function lancer(f: () => void): void { son.demarrer(); son.reveiller(); $("#noir").classList.add("plein"); ouvrirPanneau(null); $("#accueil").inert = true; setTimeout(() => { corps.remove("a-l-accueil", "en-gros", "en-scene", "danger", "bas"); $("#accueil").hidden = true; $("#hud").hidden = false; ouvrirPanneau(null); reposer(); f(); mode = "marche"; reprendreSouris(); expliquer("bouger", 25); setTimeout(() => $("#noir").classList.remove("plein"), 250); }, 650); }
+function reposer(): void { const M = monde, c = M.camera; agenda = []; file = []; lu = 0; aide = ""; scene = null; epreuve = null; but = null; monde.cible = null; cadreDe = null; charge = null; poursuite = null; approches = 0; bruit = 0; regardeDessin = 0; for (const n of ["#sms", "#tuto", "#retour", "#rappel", "#barre", "#invite"]) $(n).hidden = true; $("#carton").textContent = ""; $("#carton").classList.remove("bas"); M.lieu.groupe.visible = true; M.main.visible = true; M.cour.groupe.visible = false; M.scene.background = new THREE.Color(0x020304); M.scene.fog = new THREE.FogExp2(0x040708, .062); M.ombre.objet.scale.setScalar(1); M.ombre.couper(null); if (avatar) avatar.objet.visible = false; c.fov = 66; c.updateProjectionMatrix(); joueur.distance = joueur.regarde = 0; }
+function nouvelle(): void { T = tirer(); etape = "classe"; trouves = []; journal = []; recus = new Set(); donnes = {}; faits = new Set(); erreurs = prises = duree = 0; poserEtat(); sauver(); }
+interface Partie { etape: Etape; tirage: Tirage; trouves: NomPapier[]; journal: Sms[]; recus: string[]; donnes: typeof donnes; faits: string[]; erreurs: number; prises: number; duree: number }
+function partieGardee(): Partie | null { const p = lirePartie() as unknown as Partie & { v: number }; return p.v === 1 && ETAPES.includes(p.etape) && tirageValide(p.tirage) && [p.trouves, p.journal, p.recus, p.faits].every(Array.isArray) ? p : null; }
+function reprendre(p: Partie): void { T = p.tirage; etape = p.etape; trouves = p.trouves.filter((n) => { try { return !!papier(n, T).html; } catch { return false; } }); journal = p.journal.filter((m) => m && typeof m.t === "string"); recus = new Set(p.recus); faits = new Set(p.faits); donnes = p.donnes && typeof p.donnes === "object" ? p.donnes : {}; erreurs = Number(p.erreurs) || 0; prises = Number(p.prises) || 0; duree = Number(p.duree) || 0; poserEtat(); }
+$("#b-nouveau").addEventListener("click", (e) => { const b = e.currentTarget as HTMLElement; if (b.textContent === "Recommencer") b.textContent = "Tout recommencer ? Appuie encore"; else { son.pause(false); lancer(nouvelle); } }); for (const b of ["#b-rejouer", "#b-neuve"]) $(b).addEventListener("click", () => lancer(nouvelle)); $("#b-recharger").addEventListener("click", () => location.reload());
 $("#b-jouer").addEventListener("click", () => { const p = partieGardee(); lancer(p ? () => reprendre(p) : nouvelle); });
+let demande = 0; async function choisir(i: number): Promise<void> { const n = ++demande, k = (i % AVATARS.length + AVATARS.length) % AVATARS.length, a = await monde.avatarPour(AVATARS[k]!); if (n !== demande) return; if (avatar) avatar.objet.removeFromParent(); avatar = a; monde.scene.add(a.objet); a.objet.position.set(.75, 0, 2.7); a.objet.rotation.y = .25; a.objet.visible = mode === "accueil"; reglages.avatar = k; garderReglages(reglages); }
+new ResizeObserver(() => recadrer()).observe($("#fil"));
+$("#b-avant").addEventListener("click", () => { son.clic(); void choisir(reglages.avatar - 1); }); $("#b-apres").addEventListener("click", () => { son.clic(); void choisir(reglages.avatar + 1); });
 
-/* ── Boucle ── */
-const projete = new THREE.Vector3(); let avantInvite = "", gronde = 0, regarde = false, avantTuto = "";
-/** Les commandes s'expliquent au moment où l'on en a besoin, puis disparaissent. */
-function expliquer(): void {
-  const d = corps.contains("tactile") || (matchMedia("(pointer: coarse)").matches && !touches.size), k = (...t: string[]) => t.map((x) => `<kbd>${x}</kbd>`).join(""); let t = "";
-  if (mode === "marche") { if (joueur.distance < 1.5) t = d ? "Glisse le pouce à gauche de l'écran pour marcher." : `${k("Z", "Q", "S", "D")} ou les flèches pour marcher.`; else if (!regarde && etape === "avancer") t = d ? "Glisse le pouce à droite pour regarder autour." : "Glisse avec la souris pour regarder autour."; else if (etape === "trou" && joueur.p.z < Z.trou + 3.4 && joueur.sauts < 2) t = d ? "Appuie sur la flèche ronde pour sauter." : `${k("Espace")} pour sauter.`; }
-  else if (enReglage() && !regle.has(mode)) t = { lapin: "Fais glisser le lapin sur le sol, ou utilise les deux flèches.", labo: "Fais glisser Oscar sur son rail, ou utilise les deux flèches.", roue: "Fais glisser la grille, ou utilise les deux flèches." }[mode as "lapin" | "labo" | "roue"];
-  if (t !== avantTuto) { avantTuto = t; $("#tuto").innerHTML = t; $("#tuto").hidden = !t; }
+/* ── L'image, encore et encore ── */
+let temps = 0, avant = 0, aRevoir = false; const cible = v(0, 0, 0);
+function accueil(dt: number): void { // l'élève éclairé dans le couloir ; au fond, deux yeux se rapprochent
+  temps += dt; const c = monde.camera, o = monde.ombre, portrait = innerWidth <= 700; c.fov = portrait ? 75 : 50; c.updateProjectionMatrix(); c.position.set(portrait ? .5 : -.35, 1.5, portrait ? 5.2 : 6.2); c.lookAt(portrait ? .3 : -.6, portrait ? -2.2 : 1.3, -4); const n = Math.floor(temps / 7), z = -17 + Math.min(4, n) * 4.2; if (!o.visible || Math.abs(o.p.z - z) > .1) { if (o.visible) monde.coupure = .3; o.poser(-.75, z, 0); } o.regarder(c.position); monde.main.visible = false; if (avatar) { avatar.bouger(dt); avatar.objet.rotation.y = .2 + Math.sin(temps * .3) * .1; }
 }
-const regle = new Set<Mode>();
-function inviter(): void { // l'action s'affiche sur l'objet lui-même
-  const a = proche(), b = $("#invite"); b.hidden = !a; if (!a) return; if (a.texte !== avantInvite) $("#invite span").textContent = avantInvite = a.texte; projete.copy(a.p).project(monde.camera); const l = b.offsetWidth / 2, dos = projete.z > 1, x = borne(dos ? innerWidth / 2 : (projete.x + 1) / 2 * innerWidth, l + 12, innerWidth - l - 12), y = borne(dos ? innerHeight * .7 : (1 - projete.y) / 2 * innerHeight, 120, innerHeight - 130); b.style.transform = `translate(${Math.round(x - l)}px,${Math.round(y - 25)}px)`;
-}
-function lieux(): void { // ce qui se déclenche en avançant
-  const { x, y, z } = joueur.p; if (etape === "avancer" && z < .4 && !dites.has("ombre")) { dites.add("ombre"); monde.passage(); son.passage(); dans(3.3, () => { if (etape === "avancer") unefois("passage"); }); }
-  if (etape === "avancer" && z < Z.hall - 1) { objectif("mesurer1"); unefois("hall"); } if (etape === "trou" && z < Z.trou + 2) unefois("trou"); if (etape === "trou" && z < Z.labo - .8) { objectif("mesurer2"); ardoise.commencer("labo"); unefois("labo"); monde.labo.curieux = true; }
-  if (etape === "mesurer2" && monde.labo.aBouge && parole <= 0) unefois("oscar");
-  if (etape === "salle" && z < Z.salle - 1) unefois("salle"); const k = etape === "salle" || etape === "regle" || etape === "grille" ? borne((Z.salle + 3 - z) / 12, 0, 1) * .75 : -1; if (k >= 0 && Math.abs(k - gronde) > .04 && mode === "marche") { gronde = k; son.gronder(k); }
-  monde.lieu.etoiles.forEach((e) => { if (e.visible && Math.hypot(e.position.x - x, e.position.z - z) < .75 && Math.abs(e.position.y - y - .75) < 1.05) { e.visible = false; son.etoile(); compterEtoiles(); sauver(); } });
-}
-let avant = 0;
-let aRevoir = false; // l'écran a changé de taille pendant une pause : il faut redessiner une fois
-function boucle(maintenant: number): void { requestAnimationFrame(boucle); const dt = borne((maintenant - avant) / 1000 || .016, .001, .1); avant = maintenant; if (!joueur.avatar) return; if (!pause) avancer(dt); else if (panneau === "reglages" || aRevoir) montrer(.0001); aRevoir = false; }
-const montrer = (dt: number) => monde.image(dt, joueur.p, mode === "accueil" ? v(0, 0, -1) : mode === "lapin" ? v(-.3, 0, -1).normalize() : mode === "labo" ? v(-.8, 0, -.4).normalize() : joueur.devant(), mode === "marche");
 function avancer(dt: number): void {
-  const t = (...k: string[]) => k.some((x) => touches.has(x)); joueur.avatar.bouger(dt); if (mode !== "accueil") { horloge(dt); expliquer(); }
-  if (mode === "accueil") { const l = innerWidth, h = innerHeight, etroit = l <= 700; joueur.p.set(0, 0, 1.2); joueur.cap = .28 + (calme ? 0 : Math.sin(performance.now() / 1700) * .22); monde.camera.position.set(0, 1.25, etroit ? 5.7 : 4.3); monde.camera.lookAt(0, .95, 0); fov(46); if (etroit) monde.camera.setViewOffset(l, h, 0, h * .29, l, h); else monde.camera.setViewOffset(l, h, -l * .2, 0, l, h); }
-  else if (scene) scene(dt);
+  const M = monde, c = M.camera, t = (...k: string[]) => k.some((x) => touches.has(x)); if (mode === "accueil") { accueil(dt); M.image(dt); return; }
+  if (panneau === "papier" || panneau === "telephone") { M.image(dt); return; } horloge(dt); messages(dt); if (mode !== "fin") duree += dt; if (retourT > 0 && (retourT -= dt) <= 0) { $("#retour").hidden = true; recadrer(); } if (aideT > 0 && (aideT -= dt) <= 0) compris(aide); avatar?.bouger(dt);
+  if (scene) scene(dt);
+  else if (mode === "gros" || (mode === "scene" && but)) { if (but && cadreDe) { cadreDe.t = Math.min(1, cadreDe.t + dt * 1.7); const k = 1 - Math.pow(1 - (cadreDe.t < 1 ? doux(cadreDe.t) : 1), 1); if (cadreDe.t < 1) { c.position.lerpVectors(cadreDe.p, but.p, k); c.quaternion.slerpQuaternions(cadreDe.q, but.q, k); c.fov = cadreDe.fov + (but.fov - cadreDe.fov) * k; } else { const e = Math.min(1, dt * 8); c.position.lerp(but.p, e); c.quaternion.slerp(but.q, e); c.fov += (but.fov - c.fov) * e; } c.updateProjectionMatrix(); } M.main.visible = false; }
   else if (mode === "marche") {
-    joueur.bouger(dt, borne((t("KeyD", "ArrowRight") ? 1 : 0) - (t("KeyA", "ArrowLeft") ? 1 : 0) + manche.x, -1, 1), borne((t("KeyW", "ArrowUp") ? 1 : 0) - (t("KeyS", "ArrowDown") ? 1 : 0) - manche.y, -1, 1), t("ShiftLeft", "ShiftRight") || Math.hypot(manche.x, manche.y) > .97, saut); lieux(); if (chatLibre) suivre(dt);
-    if (camDe.t < 1) { const p = camDe.p, q = camDe.q; camDe.t = Math.min(1, camDe.t + dt / .7); joueur.camera(monde.camera, dt); const k = doux(camDe.t), P = monde.camera.position.clone(), Q = monde.camera.quaternion.clone(); monde.camera.position.lerpVectors(p, P, k); monde.camera.quaternion.slerpQuaternions(q, Q, k); } else joueur.camera(monde.camera, dt); fov(innerWidth < innerHeight ? 68 : 58);
-  } else if (mode === "lapin") { regler(dt); joueur.avatar.objet.visible = true; const zl = monde.zLampe; if (innerWidth < innerHeight * 1.1) versCamera(v(-3.4, 3.6, zl + 2.6), v(.2, .6, zl - Math.min(3.4, F.lapin.AB * .5)), dt, 70); else versCamera(v(-5.6, 2.9, zl - F.lapin.AB * .5 + .1), v(0, 1, zl - F.lapin.AB * .5 + .1), dt, 52); }
-  else if (mode === "labo") { regler(dt); joueur.avatar.objet.visible = true; const L = monde.labo, zm = LABO.vitre + 3.6; if (innerWidth < innerHeight * 1.35) { // en portrait : vue de trois quarts, fixe, où tiennent la vitre et Oscar au bout de sa course
-      const x = -4.9, z = LABO.vitre + 10.9, a = Math.atan2(-x, z - LABO.vitre), b = Math.atan2(-x, z - L.zTrou - LABO_MAX), m = (a + b) / 2;
-      versCamera(v(x, 3.9, z), v(x + Math.sin(m) * 8, .1, z - Math.cos(m) * 8), dt, borne(2 * Math.atan(Math.tan((b - a) / 2 + .19) / (innerWidth / innerHeight)) * 180 / Math.PI, 50, 88)); } else versCamera(v(-5.6, 2.3, zm), v(0, 1.1, zm), dt, 58); }
-  else if (mode === "roue") { regler(dt); joueur.avatar.objet.visible = true; if (innerWidth < innerHeight) versCamera(v(1.6, 1.9, -69.2), v(2, 1.3, Z.vitre), dt, 72); else versCamera(v(1.2, 1.9, -69.6), v(1.4, 1.5, Z.vitre), dt, 56); }
-  joueur.montrer(); if (!scene && mode !== "accueil" && !chatLibre && joueur.p.z < Z.salle + 4) { monde.balancer(); monde.allumer2(1); }
-  montrer(dt); inviter();
+    if (bord.x && !document.pointerLockElement) joueur.tourner(bord.x * dt * 2.4, 0); const lx = (t("ArrowRight") ? 1 : 0) - (t("ArrowLeft") ? 1 : 0); if (lx) joueur.tourner(lx * dt * 1.9, 0); const n = Math.hypot(manche.x, manche.y), course = t("ShiftLeft", "ShiftRight") || n > .96;
+    joueur.bouger(dt, borne((t("KeyD") ? 1 : 0) - (t("KeyA") ? 1 : 0) + manche.x, -1, 1), borne((t("KeyW", "ArrowUp") ? 1 : 0) - (t("KeyS", "ArrowDown") ? 1 : 0) - manche.y, -1, 1), course); joueur.camera(c, dt); if (c.fov !== 66 && !cadreDe) { c.fov = 66; c.updateProjectionMatrix(); }
+    if (cadreDe) { cadreDe.t = Math.min(1, cadreDe.t + dt * 2.6); const k = doux(cadreDe.t), p = c.position.clone(), q = c.quaternion.clone(); c.position.lerpVectors(cadreDe.p, p, k); c.quaternion.slerpQuaternions(cadreDe.q, q, k); c.fov = cadreDe.fov + (66 - cadreDe.fov) * k; c.updateProjectionMatrix(); if (cadreDe.t >= 1) cadreDe = null; } M.main.visible = true;
+    c.updateMatrixWorld(); if (joueur.distance > 2.5 && joueur.regarde > 1) compris("bouger"); lieux(); surveiller(dt); traquer(dt); charger(dt); chercher(dt); if (mode === "marche" && etape === "retour") suivre(dt); if (mode === "marche" && etape === "fuite") fuir(dt);
+  }
+  const p = proche(), i = $("#invite"); if (p) { i.lastElementChild!.textContent = p.texte; if (i.hidden) i.hidden = false; expliquer("agir"); } else if (!i.hidden) i.hidden = true; M.image(dt);
 }
+/** Ce qui se déclenche en marchant. */
+function lieux(): void {
+  const p = joueur.p, ici = ou(p.x, p.z), b = monde.lieu.bascule; if (ici === "hall" && !dansChamp(b.position.x, b.position.z)) b.rotation.y = Math.atan2(p.x - 1.2, p.z + 31.8);
+  if (etape === "cdi" && ici === "cdi" && p.x > 9.8 && !faits.has("_claque")) { faits.add("_claque"); monde.fermer("cdi", 9); son.jouer("claque", { vol: 1, ou: v(7.2, 1, -31.3) }); joueur.secouer(.8); traque.actif = true; traque.t = -8; traque.vu = 0; placerLoin(); son.nappe("traque", .45); dans(2, () => envoyer("claque")); }
+}
+function boucle(maintenant: number): void { requestAnimationFrame(boucle); const dt = borne((maintenant - avant) / 1000 || .016, .001, .1); avant = maintenant; if (fige) return; if (panneau === "pause" || panneau === "panne" || (panneau === "reglages" && mode !== "accueil")) { if (panneau === "reglages" || aRevoir) monde.image(.0001); aRevoir = false; return; } avancer(dt); }
 
-/* ── Chargement ── */
-const modeles = new Modeles();
-/** Un petit studio : photographie un modèle sur fond uni. */
-function cliche(o: THREE.Object3D, y: number, recul: number, fond: number, l = 192, h = 192): HTMLCanvasElement {
-  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, l / h, .1, 20), r = monde.rendu, t = new THREE.WebGLRenderTarget(l, h, { samples: 4, colorSpace: THREE.SRGBColorSpace }), d = new THREE.DirectionalLight(0xffffff, 1.8); s.background = new THREE.Color(fond); d.position.set(1, 2, 3); s.add(o, d, new THREE.HemisphereLight(0xffffff, 0xb09cff, 2.6)); c.position.set(0, y + .04, recul); c.lookAt(0, y, 0);
-  r.setRenderTarget(t); r.render(s, c); const p = new Uint8Array(l * h * 4); r.readRenderTargetPixels(t, 0, 0, l, h, p); r.setRenderTarget(null); t.dispose(); const e = document.createElement("canvas"); e.width = l; e.height = h; const x = e.getContext("2d")!, m = x.createImageData(l, h); for (let j = 0; j < h; j++) m.data.set(p.subarray((h - 1 - j) * l * 4, (h - j) * l * 4), j * l * 4); x.putImageData(m, 0, 0); return e;
+async function demarrer(): Promise<void> {
+  const b = $<HTMLButtonElement>("#b-jouer");
+  try {
+    const M = new Modeles(); await Promise.all([M.charger((k) => (b.textContent = `Chargement… ${Math.round(k * 90)} %`)), ...["400 40px 'Special Elite'", "400 40px 'Caveat Brush'", "400 40px 'Archivo Black'", "700 40px Archivo"].map((f) => document.fonts.load(f, "AÉ1").catch(() => []))]);
+    monde = new Monde(toile, M); await monde.preparer(); son.camera = monde.camera; joueur = new Joueur(monde.lieu.solides); joueur.quand.pas = (c) => son.pas(c); T = tirer(); monde.installer(T); monde.allumer(["c1", "c2", "c4", "h1", "h2", "h3", "f1", "f2", "f3", "f4", "f5", "classe"], false, true); monde.allumer(["c3"], true, true); await choisir(reglages.avatar); appliquer();
+    toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); son.pause(true); ouvrirPanneau("panne"); $("#b-recharger").focus(); }); addEventListener("resize", () => { monde.taille(); recadrer(); aRevoir = true; }); requestAnimationFrame(boucle);
+    b.disabled = false; const p = partieGardee(); b.textContent = p ? "Reprendre" : "Entrer"; $("#b-neuve").hidden = !p; $("#noir").classList.remove("plein"); b.focus({ preventScroll: true });
+    if (__ESSAI__) (window as unknown as { __jeu: unknown }).__jeu = { THREE, points, monde, joueur, son, avancer, touches, manche, etat: () => ({ mode, etape, epreuve, bruit, erreurs, prises, trouves, T, panneau, guet: !!guet, traque, agenda: agenda.length, file: file.length }), aller, poser: (e: Etape) => { reposer(); etape = e; faits = new Set(rang(e) > rang("labo") ? ["lampe"] : []); poserEtat(); mode = "marche"; }, agir, proche: () => proche()?.texte, approcher, reculer, valider, lirePapier, fermerPapier, attraper, finir, montrerBilan, violette, sortirTelephone, ranger, pauser, figer: () => { fige = true; }, dire, rater, vider: () => { file = []; lu = .01; }, trouver: (l: NomPapier[]) => { trouves.push(...l); }, reglages, appliquer };
+  } catch (e) { console.error(e); b.textContent = "La 3D n'a pas pu démarrer"; $("#noir").classList.remove("plein"); }
 }
-/** Le portrait de Lina, pris sur son avatar. */
-async function portrait(): Promise<void> {
-  const a = await modeles.avatar("female-d"); a.objet.rotation.y = .25; a.bouger(.1); a.objet.updateMatrixWorld(true); $<HTMLImageElement>("#talkie img").src = cliche(a.objet, a.os("head").getWorldPosition(new THREE.Vector3()).y + .16, 1.7, 0x8a4df0).toDataURL();
-}
-/** Les photos qui sèchent dans le labo. Sur la dernière, quelqu'un fait coucou… */
-async function accrocher(): Promise<void> {
-  const l: HTMLCanvasElement[] = []; for (const [n, g] of [["female-a", "emote-yes"], ["male-a", "idle"], ["robot", "holding-both"], ["female-e", "walk"]] as const) { const a = await modeles.avatar(n); a.faire(g, 0); a.bouger(.3); a.objet.rotation.y = -.3 + l.length * .2; l.push(cliche(a.objet, .78, 3.9, 0xb9b4a6, 160, 208)); }
-  const o = modeles.squelette.clone(true); o.rotation.set(0, .2, 0); o.position.set(0, 0, 0); o.scale.setScalar(2); l.push(cliche(o, .74, 3.9, 0xb9b4a6, 160, 208)); const q = await modeles.avatar("male-e"); q.objet.scale.set(.95, 1.32, .95); q.bouger(.1); q.os("arm-right").rotation.set(0, 0, -.95); q.objet.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshBasicMaterial({ color: 0x0c0b12 }); }); l.push(cliche(q.objet, 1, 5.2, 0xb9b4a6, 160, 208)); monde.accrocher(l);
-}
-async function charger(): Promise<void> {
-  const b = $<HTMLButtonElement>("#b-jouer"); try { await Promise.all([modeles.charger((k) => (b.textContent = `Chargement ${Math.round(k * 100)} %`)), document.fonts.load('40px "Fredoka One"').catch(() => [])]);
-    monde = new Monde(toile, modeles); joueur = new Joueur(monde.lieu); joueur.quand = { pas: () => son.pas(), saut: () => son.saut(), chute: () => { son.chute(); if (joueur.chutes >= 3 && !monde.lieu.secours.g.visible) { const s = monde.lieu.secours; s.g.visible = true; s.s.y0 = -.12; s.s.y1 = 0; dire(lina.secours); } else unefois("chute"); } };
-    toile.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (mode !== "accueil" && mode !== "fin") pause = true; son.pause(true); ouvrirPanneau("panne"); $("#b-recharger").focus(); });
-    for (const e of ENIGMES) F[e] = tirer(e); monde.installerLapin(F.lapin); reglage.am = F.lapin.AM + 1; monde.placerLapin(reglage.am); monde.installerLabo(F.labo); monde.installerChat(F.grille); monde.leverGrille(0); await choisir(reglages.avatar); await monde.preparerOmbres(); await portrait(); await accrocher(); appliquer(); addEventListener("resize", () => { monde.taille(); aRevoir = true; }); requestAnimationFrame(boucle); b.disabled = false; const suitePossible = partieGardee(); b.textContent = suitePossible ? "Reprendre" : "Entrer"; $("#b-neuve").hidden = !suitePossible; $("#noir").classList.remove("plein"); b.focus({ preventScroll: true });
-    if (__ESSAI__) (window as unknown as { __jeu: unknown }).__jeu = { monde, joueur, reglage, avancer, son, ardoise, etat: () => ({ mode, etape, essais, etoiles, F, pause, chutes: joueur.chutes }), aller: (e: Etape) => objectif(e), agir: () => proche()?.faire(), texte: () => proche()?.texte, ouvrirPorte: () => { monde.ouvrir1 = true; monde.labo.porteOuverte(); }, bougerLapin, bougerOscar, pousser, mesurerLabo, sauver, pauser, dire, bougerGrille, touches, sauter: (o: boolean) => (saut = o), figer: () => { pause = true; }, attraper, tenirRoue, finir, valider, voirEcran, fermerEcran, retirer, choisir };
-  } catch (e) { console.error(e); b.textContent = "Le jeu n'a pas pu se charger"; $(".avis").textContent = "Vérifie la connexion, puis recharge la page. Le jeu a besoin d'un navigateur récent, avec la 3D."; $("#noir").classList.remove("plein"); }
-}
-void charger();
+void demarrer();

@@ -1,47 +1,54 @@
+import type { PerspectiveCamera, Vector3 } from "three";
 import { octets } from "./monde/modeles.ts";
 
-/** Nappe, pas, porte et chat : enregistrements CC0 (voir licences.txt). Le reste est fabriqué par le navigateur. Rien n'est jamais soudain ni fort. */
+const FICHIERS = ["nuit", "pas1", "pas2", "pas3", "porte", "aigu", "basse", "sourd", "grave", "choc", "monte", "traque", "coeur", "souffle", "cri", "grogne", "rugit", "rale", "claque", "bois", "grince", "casier", "ferme", "serrure", "cles", "disj-oui", "disj-non", "eau", "verse", "neige", "lourd"] as const;
+export type Bruit = (typeof FICHIERS)[number];
+interface Options { vol?: number; v?: number; coupe?: number; retard?: number; ou?: Vector3 | null }
+const BOUCLES = { nuit: .34, traque: .8, coeur: .9, neige: .3 } as const; type Boucle = keyof typeof BOUCLES;
+
+/** Enregistrements CC0 (voir licences.txt), sauf la sonnerie, le téléphone et les clics, fabriqués par le navigateur. */
 export class Son {
-  private c: AudioContext | null = null; private sortie!: GainNode; private ambiant!: GainNode; private filtreA = .7; private filtreB = .8; private bruit!: AudioBuffer; private b = new Map<string, AudioBuffer>(); private nappe: GainNode | null = null; private grogne: { g: GainNode; s: AudioBufferSourceNode } | null = null; private n = 0;
+  private c: AudioContext | null = null; private sortie!: GainNode; private ambiant!: GainNode; private filtreA = .7; private filtreB = .8; private bruit!: AudioBuffer; private b = new Map<string, AudioBuffer>(); private nappes = new Map<string, { g: GainNode; s: AudioBufferSourceNode }>(); private veut = new Map<string, [number, number]>([["nuit", [1, 1]]]); private n = 0; camera: PerspectiveCamera | null = null;
+  /** Mode « moins forte » : les coups les plus durs baissent. */
+  doux = false;
   demarrer(): void {
-    if (this.c) { void this.c.resume(); return; } const A = window.AudioContext; if (!A) return; const c = this.c = new A(); this.sortie = c.createGain(); this.sortie.gain.value = this.filtreB; this.sortie.connect(c.destination); this.ambiant = c.createGain(); this.ambiant.gain.value = this.filtreA; this.ambiant.connect(c.destination);
+    if (this.c) { void this.c.resume(); return; } const A = window.AudioContext; if (!A) return; const c = this.c = new A(), l = c.createDynamicsCompressor(); l.threshold.value = -10; l.ratio.value = 6; l.connect(c.destination); // un limiteur : un sursaut ne dépasse jamais ce plafond
+    this.sortie = c.createGain(); this.sortie.gain.value = this.filtreB; this.sortie.connect(l); this.ambiant = c.createGain(); this.ambiant.gain.value = this.filtreA; this.ambiant.connect(l);
     const n = c.sampleRate * 2, b = this.bruit = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    for (const f of ["nuit", "miaou", "ronron", "porte", "pas1", "pas2", "pas3"]) void octets(`sons/${f}.mp3`).then((o) => c.decodeAudioData(o)).then((x) => { this.b.set(f, x); if (f === "nuit") this.boucler(); }).catch(() => { /* un son manque : le jeu continue */ });
+    for (const f of FICHIERS) void octets(`sons/${f}.mp3`).then((o) => c.decodeAudioData(o)).then((x) => { this.b.set(f, x); const k = this.veut.get(f); if (k) this.nappe(f as Boucle, ...k); }).catch(() => { /* un son manque : le jeu continue */ });
   }
-  private boucler(): void { // deux passages qui se chevauchent : la boucle ne s'entend pas
-    const c = this.c!, x = this.b.get("nuit")!, g = this.nappe = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.34, c.currentTime, 2.5); g.connect(this.ambiant);
-    const jouer = (t: number) => { const s = c.createBufferSource(), k = c.createGain(), d = x.duration; s.buffer = x; k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(1, t + 4); k.gain.setValueAtTime(1, t + d - 4.2); k.gain.linearRampToValueAtTime(0, t + d - .2); s.connect(k).connect(g); s.start(t); s.onended = () => s.disconnect(); setTimeout(() => jouer(t + d - 4), Math.max(500, (t - c.currentTime + d - 9) * 1000)); }; jouer(c.currentTime + .05);
+  /** Un fond sonore continu. k : force de 0 à 1 ; v : vitesse. */
+  nappe(f: Boucle, k: number, v = 1): void {
+    this.veut.set(f, [k, v]); const x = this.b.get(f), c = this.c; if (!c || !x) return; let n = this.nappes.get(f);
+    if (!n) { if (k <= 0) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = x; s.loop = true; s.loopStart = .03; s.loopEnd = x.duration - .06; g.gain.value = 0; s.connect(g).connect(f === "coeur" ? this.sortie : this.ambiant); s.start(); n = { g, s }; this.nappes.set(f, n); }
+    n.g.gain.setTargetAtTime(BOUCLES[f] * k, c.currentTime, f === "traque" ? .9 : .5); n.s.playbackRate.setTargetAtTime(v, c.currentTime, .4);
   }
-  fond(k: number): void { if (this.c && this.nappe) this.nappe.gain.setTargetAtTime(.34 * k, this.c.currentTime, 1.2); }
-  /** Deux volumes, de 0 à 100 : l'ambiance (musique, grondement) et les bruitages. */
+  taire(): void { for (const f of ["traque", "coeur", "neige"] as const) this.nappe(f, 0); }
+  /** Deux volumes, de 0 à 100. */
   regler(ambiance: number, bruitages: number): void { this.filtreA = (ambiance / 100) ** 1.5 * 1.2; this.filtreB = (bruitages / 100) ** 1.5 * 1.1; if (this.c) { this.ambiant.gain.setTargetAtTime(this.filtreA, this.c.currentTime, .06); this.sortie.gain.setTargetAtTime(this.filtreB, this.c.currentTime, .06); } }
   /** iPhone : le son peut être coupé par le système (appel, verrouillage). On le relance au premier geste. */
   reveiller(): void { if (this.c && this.c.state !== "running") void this.c.resume(); }
   pause(oui: boolean): void { if (this.c) void (oui ? this.c.suspend() : this.c.resume()); }
-  private jouer(f: string, vol: number, vitesse = 1, coupe = 0, retard = 0): void { const x = this.b.get(f); if (!this.c || !x) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = x; s.playbackRate.value = vitesse; g.gain.value = vol; if (coupe) { const q = this.c.createBiquadFilter(); q.type = "lowpass"; q.frequency.value = coupe; s.connect(q).connect(g); } else s.connect(g); g.connect(this.sortie); s.start(this.c.currentTime + retard); }
+  /** Un son, à un endroit du collège : on l'entend à gauche ou à droite, plus faible au loin. */
+  jouer(f: Bruit, { vol = .7, v = 1, coupe = 0, retard = 0, ou = null }: Options = {}): void {
+    const x = this.b.get(f), c = this.c; if (!c || !x) return; let k = vol * (!this.doux ? 1 : ["choc", "cri", "aigu", "rugit"].includes(f) ? .2 : ["claque", "casier", "ferme", "sourd", "basse", "grave", "monte", "lourd"].includes(f) ? .45 : 1), cote = 0;
+    if (ou && this.camera) { const e = this.camera.matrixWorld.elements, dx = ou.x - e[12]!, dz = ou.z - e[14]!, d = Math.hypot(dx, dz) || .01; cote = (dx * e[0]! + dz * e[2]!) / d * .85; k *= Math.min(1, 3.2 / (d + .6)) ** .8; if (d > 9 && !coupe) coupe = 1400; }
+    const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = x; s.playbackRate.value = v; g.gain.value = k; p.pan.value = cote; if (coupe) { const q = c.createBiquadFilter(); q.type = "lowpass"; q.frequency.value = coupe; s.connect(q).connect(g); } else s.connect(g); g.connect(p).connect(this.sortie); s.start(c.currentTime + retard); s.onended = () => p.disconnect();
+  }
   private note(f: number, vol: number, d: number, type: OscillatorType = "sine", fin = f, retard = 0, monte = .006): void { if (!this.c) return; const c = this.c, t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(fin, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + monte); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(this.sortie); o.start(t); o.stop(t + d + .05); }
-  private souffle(f: number, q: number, vol: number, d: number, fin = f, monte = .01): void { if (!this.c) return; const c = this.c, t = c.currentTime, s = c.createBufferSource(), x = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.bruit; s.loop = true; x.type = "bandpass"; x.Q.value = q; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(fin, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + monte); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(x).connect(g).connect(this.sortie); s.start(t); s.stop(t + d + .05); }
-  pas(): void { this.jouer(`pas${1 + (this.n++ % 3)}`, .3, .9 + Math.random() * .25); }
-  saut(): void { this.note(260, .07, .16, "triangle", 470); }
-  chute(): void { this.note(420, .1, .5, "triangle", 90); this.note(520, .06, .25, "sine", 780, .55); }
-  clic(): void { this.note(880, .05, .05, "square", 700); }
-  cran(k = 0): void { this.note(170 + k * 90, .09, .06, "triangle", 110); this.souffle(1800, 3, .07, .04); }
-  mesure(): void { this.souffle(2600, 5, .12, .35, 4200, .05); this.note(660, .07, .12, "triangle", 660, .3); this.note(990, .07, .2, "triangle", 990, .4); }
-  etoile(): void { [784, 988, 1319].forEach((f, i) => this.note(f, .08, .3, "triangle", f, i * .07)); }
-  talkie(): void { this.souffle(2100, 1.4, .07, .16); this.note(1250, .025, .06, "square", 1250, .03); }
-  lampe(oui: boolean): void { this.note(oui ? 90 : 120, .12, .3, "sawtooth", oui ? 118 : 60, 0, .05); this.souffle(3000, 2, .05, .12); }
-  rate(): void { this.note(196, .1, .4, "triangle", 150); this.note(147, .1, .6, "triangle", 110, .22); }
-  /** Quelqu'un marche, loin, derrière un mur. */
-  auLoin(): void { for (let i = 0; i < 5; i++) this.jouer("pas2", .5, .5, 260, i * .72); }
-  passage(): void { this.souffle(240, 1.2, .24, 3.4, 120, 1.4); }
-  reussi(): void { [392, 494, 587, 784].forEach((f, i) => this.note(f, .09, .7, "triangle", f, i * .11)); }
-  roule(): void { this.souffle(300, 2, .1, .16, 220); this.note(120, .05, .08, "triangle", 90); }
-  photo(): void { this.note(1400, .05, .04, "square", 900); this.note(700, .06, .06, "square", 420, .16); this.souffle(4200, 2, .06, .1); }
-  porte(): void { this.jouer("porte", .9, .62, 1600); this.note(55, .16, 1.9, "sawtooth", 42, 0, .25); }
-  miaou(v = 1, vol = .7): void { this.jouer("miaou", vol, v); }
-  /** Le grondement derrière la vitre… est un ronronnement très ralenti. k : force ; douceur : 0 grondement, 1 vrai ronron. */
-  gronder(k: number, douceur = 0): void {
-    const x = this.b.get("ronron"); if (!this.c || !x) return; const t = this.c.currentTime; if (!this.grogne) { if (k <= 0) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = x; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.ambiant); s.start(); this.grogne = { g, s }; }
-    this.grogne.g.gain.setTargetAtTime(k * .3, t, .5); this.grogne.s.playbackRate.setTargetAtTime(.4 + .6 * douceur, t, .7);
+  private frotte(f: number, q: number, vol: number, d: number, fin = f, monte = .01, retard = 0): void { if (!this.c) return; const c = this.c, t = c.currentTime + retard, s = c.createBufferSource(), x = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.bruit; s.loop = true; x.type = "bandpass"; x.Q.value = q; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(fin, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + monte); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(x).connect(g).connect(this.sortie); s.start(t); s.stop(t + d + .05); }
+  pas(course = false): void { this.jouer(`pas${1 + (this.n++ % 3)}` as Bruit, { vol: course ? .42 : .24, v: .85 + Math.random() * .2 }); }
+  clic(): void { this.note(880, .04, .05, "square", 700); }
+  cran(): void { this.frotte(2200, 3, .12, .05); this.note(210, .06, .05, "triangle", 120); }
+  vibre(): void { for (const r of [0, .22]) this.note(150, .09, .16, "sawtooth", 146, r, .01); }
+  papier(): void { this.frotte(3200, .8, .13, .22, 1900, .05); this.frotte(2600, .8, .08, .16, 3600, .03, .14); }
+  photo(): void { this.note(1400, .05, .04, "square", 900); this.frotte(4200, 2, .07, .1); }
+  reussi(): void { [196, 294, 392].forEach((f, i) => this.note(f, .1, 1.1, "triangle", f, i * .13)); }
+  bip(bon: boolean): void { if (bon) this.note(1180, .07, .3, "square", 1180); else for (const r of [0, .2]) this.note(220, .1, .15, "square", 210, r); }
+  touche(): void { this.note(740, .045, .07, "square", 740); }
+  /** La vieille sonnerie du collège : deux cloches frappées très vite. */
+  sonnerie(d = 3.2): void {
+    if (!this.c) return; const c = this.c, t = c.currentTime, g = c.createGain(), m = c.createGain(), l = c.createOscillator(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(this.doux ? .05 : .11, t + .02); g.gain.setValueAtTime(this.doux ? .05 : .11, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + 1.4); m.gain.value = .55; l.type = "square"; l.frequency.value = 21; const k = c.createGain(); k.gain.value = .45; l.connect(k).connect(m.gain); m.connect(g).connect(this.sortie); l.start(t); l.stop(t + d);
+    for (const [f, v] of [[1240, .5], [1493, .45], [2790, .3], [3380, .22], [5120, .1]] as const) { const o = c.createOscillator(), q = c.createGain(); o.frequency.value = f; q.gain.value = v; o.connect(q).connect(m); o.start(t); o.stop(t + d + 1.5); }
   }
 }

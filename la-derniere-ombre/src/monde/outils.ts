@@ -8,12 +8,28 @@ export const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export const borne = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 export const doux = (t: number) => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 
-/** Les plastiques du jeu : peu de couleurs, bien franches. */
+/** Les couleurs du collège, la nuit : des verts et des gris fanés, quelques rouges. */
 export const COULEURS: Record<string, number> = {
-  rouge: 0xe8413c, orange: 0xff8a2b, jaune: 0xffc928, vert: 0x35b558, turquoise: 0x1fb5a8, bleu: 0x2f7df0, violet: 0x8a4df0, rose: 0xf565a8,
-  mur: 0x7d8fd0, bas: 0x2f8f9e, plinthe: 0x28305e, sol: 0x5b5aa6, sol2: 0x6a68b8, dalle: 0x8a86cf, plafond: 0x3c4378, creme: 0xfff0cf, blanc: 0xf4f6ff, gris: 0x8d95ad, fonce: 0x343a55, noir: 0x171a2b, bois: 0xd18a4a,
+  mur: 0x8b9a8e, bas: 0x2f5650, bande: 0x9c8640, plinthe: 0x171d1e, sol: 0x5d6263, sol2: 0x474d50, plafond: 0x4b5252, casier: 0x3d6480, casier2: 0x35566f, bois: 0x7d5230, bois2: 0x553620, fer: 0x5a646b, fonce: 0x22282c, noir: 0x0c0e11, blanc: 0xd8dcd2, creme: 0xcfc3a2, rouge: 0xa32a24, vert: 0x2d7a4c, jaune: 0xc79a2c, bleu: 0x35608f, violet: 0x5a3f8a, orange: 0xb5622b, ardoise: 0x1c332b, eau: 0x4fb7e8, verre: 0x9fc4c8,
 };
-export const plastique = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: 0 });
+/** Salit les murs : taches, coulures et poussière calculées d'après la position. */
+const SALE = `
+float hs(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float br(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+function salir<T extends THREE.MeshStandardMaterial>(m: T, k: number): T {
+  m.onBeforeCompile = (h) => {
+    h.vertexShader = h.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vSale;").replace("#include <project_vertex>", `#include <project_vertex>
+vec4 qs=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+qs=instanceMatrix*qs;
+#endif
+vSale=(modelMatrix*qs).xyz;`);
+    h.fragmentShader = h.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vSale;${SALE}`).replace("#include <color_fragment>", `#include <color_fragment>
+float ta=br(vSale*1.3)*.6+br(vSale*4.1)*.4,co=br(vec3(vSale.x*5.,vSale.y*.55,vSale.z*5.)),po=br(vSale*23.);
+diffuseColor.rgb*=1.-${k.toFixed(2)}*(smoothstep(.42,.8,ta)*.75+smoothstep(.55,.85,co)*.5+po*.22);`).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(ta-.5)*.5,.2,1.);");
+  }; m.customProgramCacheKey = () => `sale${k}`; return m;
+}
+export const plastique = salir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 }), .8);
 export const neon = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
 /** Ne se voit pas, mais arrête la lumière. */
 export const invisible = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
@@ -36,34 +52,24 @@ export class Chantier {
     const r = o.r ?? .05, g = r > 0 ? new RoundedBoxGeometry(l, h, p, 2, Math.min(r, l / 2.01, h / 2.01, p / 2.01)) : new THREE.BoxGeometry(l, h, p, 1, 1, Math.ceil(p / 2.5)); if (o.tourne) g.rotateY(o.tourne);
     this.geo(peindre(g.translate(x, y + h / 2, z), c), o.neon ? "neon" : o.ombre === false ? "plat" : "ombre"); if (o.solide !== false) this.solides.push(boite(x, y, z, l, h, p)); if (o.tenons) this.semer(x, y + h, z, l, p, c);
   }
+  /** Un carreau posé à plat. */
+  dalle(x: number, y: number, z: number, l: number, p: number, c: string): void { this.geo(peindre(new THREE.PlaneGeometry(l, p).rotateX(-Math.PI / 2).translate(x, y, z), c), "plat"); }
   semer(x: number, y: number, z: number, l: number, p: number, c: string): void {
     const nx = Math.max(1, Math.floor(l / .5)), nz = Math.max(1, Math.floor(p / .5)), k = new THREE.Color(COULEURS[c]!); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) this.tenons.push({ m: new THREE.Matrix4().makeTranslation(x + (i - (nx - 1) / 2) * .5, y, z + (j - (nz - 1) / 2) * .5), c: k });
   }
   finir(): THREE.Group {
     for (const [cle, t] of this.tas) { const m = new THREE.Mesh(mergeGeometries(t), cle === "neon" ? neon : plastique); m.castShadow = cle === "ombre"; m.receiveShadow = cle !== "neon"; this.groupe.add(m); }
-    if (this.tenons.length) { const m = new THREE.InstancedMesh(TENON, new THREE.MeshStandardMaterial({ roughness: .42 }), this.tenons.length); this.tenons.forEach((t, i) => { m.setMatrixAt(i, t.m); m.setColorAt(i, t.c); }); m.receiveShadow = true; m.name = "tenons"; this.groupe.add(m); }
+    if (this.tenons.length) { const m = new THREE.InstancedMesh(TENON, salir(new THREE.MeshStandardMaterial({ roughness: .55 }), .5), this.tenons.length); this.tenons.forEach((t, i) => { m.setMatrixAt(i, t.m); m.setColorAt(i, t.c); }); m.receiveShadow = true; m.name = "tenons"; this.groupe.add(m); }
     return this.groupe;
   }
 }
 
 /* ── Écriture dans le décor ── */
-export const POLICE = '"Fredoka One", Nunito, sans-serif';
+export const POLICE = '"Special Elite", "Courier New", monospace', MAIN = '"Caveat Brush", cursive', GRAS = '"Archivo Black", Archivo, sans-serif';
 export function toile(l: number, h: number, dessin: (c: CanvasRenderingContext2D, l: number, h: number) => void): THREE.CanvasTexture {
   const e = document.createElement("canvas"); e.width = l; e.height = h; dessin(e.getContext("2d")!, l, h); const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-/** Une étiquette toujours face à l'élève, lisible même dans le noir. */
-export function etiquette(texte: string, o: { fond?: string; encre?: string; taille?: number } = {}): THREE.Sprite {
-  const m = document.createElement("canvas").getContext("2d")!; m.font = `64px ${POLICE}`; const l = Math.ceil(m.measureText(texte).width) + (o.fond ? 64 : 32), h = 100;
-  const t = toile(l, h, (c) => { if (o.fond) { c.fillStyle = o.fond; c.beginPath(); c.roundRect(4, 6, l - 8, h - 12, 26); c.fill(); } c.font = `64px ${POLICE}`; c.textAlign = "center"; c.textBaseline = "middle"; if (!o.fond) { c.lineWidth = 14; c.lineJoin = "round"; c.strokeStyle = "#12142a"; c.strokeText(texte, l / 2, h / 2 + 4); } c.fillStyle = o.encre ?? "#fff"; c.fillText(texte, l / 2, h / 2 + 4); });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false })), k = o.taille ?? .42; s.scale.set(k * l / h, k, 1); s.renderOrder = 20; return s;
-}
 export function jeter(o: THREE.Object3D): void { o.removeFromParent(); o.traverse((x) => { const m = x as THREE.Mesh; if (x instanceof THREE.Sprite) { x.material.map?.dispose(); x.material.dispose(); } else if (m.isMesh) m.geometry.dispose(); }); }
-/** Un trait lumineux entre deux points. */
-export function trait(a: THREE.Vector3, b: THREE.Vector3, c: number, e = .03, dessus = false): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(e, e, 1), new THREE.MeshBasicMaterial({ color: c, fog: false, toneMapped: false, depthTest: !dessus, transparent: dessus })); if (dessus) m.renderOrder = 15; tendre(m, a, b); return m;
-}
-export function tendre(m: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3): void { m.position.copy(a).add(b).multiplyScalar(.5); m.scale.z = Math.max(.001, a.distanceTo(b)); m.lookAt(b); }
-
 let halo: THREE.Texture | null = null;
 /** Un halo doux autour des lampes. */
 export function lueur(c: number, taille: number, force = .7): THREE.Sprite {

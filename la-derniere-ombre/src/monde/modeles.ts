@@ -11,7 +11,7 @@ export async function octets(nom: string): Promise<ArrayBuffer> {
 }
 const lecteur = new GLTFLoader(), lire = async (n: string) => lecteur.parseAsync(await octets(`modeles/${n}.glb`), "");
 
-export const AVATARS = ["female-f", "male-a", "female-b", "male-f", "female-a", "male-e", "female-c", "robot", "female-e", "zombie"] as const;
+export const AVATARS = ["female-f", "male-a", "female-b", "male-f", "female-a", "male-e", "female-c", "female-e"] as const;
 export type NomAvatar = (typeof AVATARS)[number];
 
 /** Un personnage : modèle arrondi de Kenney, remis aux proportions d'un avatar de jeu en blocs (petite tête, torse carré, longues jambes). */
@@ -22,7 +22,7 @@ export class Avatar {
     for (const l of ["leg-left", "leg-right"]) os(l).scale.set(1.08, 1.9, 1); os("torso").scale.set(...T); os("head").scale.set(.66 / T[0], .66 / T[1], .66 / T[2]);
     modele.scale.setScalar(1.55); modele.position.y = .16 * 1.55; this.objet.add(modele);
     modele.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; const s = m.material as THREE.MeshStandardMaterial; s.roughness = .5; });
-    this.mixeur = new THREE.AnimationMixer(modele); for (const g of gestes) { const a = this.mixeur.clipAction(g); if (["jump", "pick-up", "emote-yes"].includes(g.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } this.gestes.set(g.name, a); }
+    this.mixeur = new THREE.AnimationMixer(modele); for (const g of gestes) { const a = this.mixeur.clipAction(g); this.gestes.set(g.name, a); }
     this.faire("idle", 0);
   }
   faire(nom: string, fondu = .16, vitesse = 1): void {
@@ -35,12 +35,11 @@ export class Avatar {
 }
 
 export class Modeles {
-  meubles = new Map<string, THREE.Mesh>(); chat!: THREE.Object3D; lapin!: THREE.Object3D; squelette!: THREE.Object3D; chatGestes: THREE.AnimationClip[] = []; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
+  meubles = new Map<string, THREE.Mesh>(); squelette!: THREE.Object3D; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
   async charger(avance: (k: number) => void): Promise<void> {
-    let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 5); return x; });
-    const [m, c, l, g, q] = await Promise.all([suivi(lire("meubles")), suivi(lire("chat")), suivi(lire("lapin")), suivi(lire("gestes")), suivi(lire("squelette"))]);
+    let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 3); return x; });
+    const [m, g, q] = await Promise.all([suivi(lire("meubles")), suivi(lire("gestes")), suivi(lire("squelette"))]);
     for (const o of [...m.scene.children]) { const x = o as THREE.Mesh; x.castShadow = x.receiveShadow = true; this.meubles.set(x.name, x); }
-    this.chat = c.scene; this.lapin = l.scene; this.chatGestes = c.animations; for (const b of [this.chat, this.lapin]) b.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.castShadow = x.receiveShadow = true; (x.material as THREE.MeshStandardMaterial).roughness = .5; } });
     // Le squelette du kit est orangé : on lui rend une couleur d'os.
     this.squelette = q.scene; this.squelette.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; x.castShadow = x.receiveShadow = true; const a = x.material as THREE.MeshStandardMaterial; a.roughness = .55; a.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\nfloat os=dot(diffuseColor.rgb,vec3(.36,.5,.14));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.82)*min(1.,os*1.75),.88);"); }; });
     // Les jambes sont plus longues que dans le modèle : on garde les rotations, pas les changements de taille.

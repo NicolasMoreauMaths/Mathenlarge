@@ -1,37 +1,34 @@
 # La dernière ombre
 
-Jeu à frissons en 3D, dans le navigateur, dans un style de jeu en blocs. Le collège a fermé sans toi : il faut
-trouver la sortie avec une lampe, des ombres et Lina au talkie-walkie. **Théorème de Thalès, 3e.** Environ 15 minutes.
+Jeu d'horreur et d'évasion en 3D, dans le navigateur, dans un style de jeu en blocs. **3e (14-15 ans).** Environ 30 minutes.
+Le collège a fermé sans toi, et quelqu'un d'autre est resté. Pour sortir : sept énigmes de logique et de calcul, un
+téléphone qui sert de lampe, les messages de Lina, et l'Ombre, que le bruit attire.
 
-Rien ne se tape dans une case. **La réponse est un geste** (placer le lapin, rouler le squelette, lever la grille),
-et c'est la lumière qui corrige : les ombres et la photo affichées sont les vraies, calculées dans le décor.
+| Énigme | Ce qu'on fait | Ce que ça travaille |
+|---|---|---|
+| Le cadenas | trois dessins valent trois chiffres, une ligne manque au tableau | déduction, petites équations sans le dire |
+| Le casier | trois papiers éliminent des numéros parmi 36 | multiples, parité, tri d'informations |
+| Les disjoncteurs | lever 4 interrupteurs sur 8 pour un total exact | calcul mental, ajustement |
+| L'horloge | trouver la prochaine sonnerie après minuit | durées |
+| Les bidons | obtenir la bonne quantité d'eau avec deux bidons sans traits | recherche, soustractions répétées |
+| Le message du mur | compter les absents, puis reculer chaque lettre | codage par décalage |
+| La grille | quatre dessins cachés, quatre calculs, un ordre | système de déductions |
 
-1. **Le lapin** : on mesure AB, MN et BC, puis on place la peluche à la bonne distance AM de la lampe pour que son
-   ombre remplisse la silhouette sur la porte.
-2. **La photo d'Oscar** : un appareil photo géant, avec un petit trou devant et une vitre derrière. On roule le
-   squelette du labo à la bonne distance AB du trou pour que son image, à l'envers, remplisse la silhouette.
-   C'est la configuration papillon.
-3. **La créature** : une ombre de 2 à 3 m derrière une vitre. L'écran de surveillance donne les distances en
-   carreaux, la règle donne la hauteur de l'ombre. On cherche la vraie hauteur MN pour ouvrir la grille juste assez.
+Tout est tiré au hasard à chaque partie, avec une seule solution (vérifiée par les tests). Tout se manipule : molettes,
+interrupteurs, aiguilles, bidons à faire glisser, disque à tourner. Chaque geste existe aussi en boutons ou au clavier.
 
-Entre les énigmes : un couloir effondré à traverser en sautant, et six étoiles à ramasser.
-
-L'ardoise garde les mesures et le dessin. Son outil « Égalité » fait ranger AB, AM, BC et MN dans deux quotients, en
-glissant ou en touchant les cartes : le jeu dit si l'égalité est juste, puis la réécrit avec les mesures. L'outil est
-facultatif. La calculatrice, les indices et la leçon sont à côté.
-
-La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages :
-volumes, lumière, durée des textes, mouvements, regard, finesse de l'image.
+La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages.
 
 **État : jouable en entier, pas encore relié au site.** La page porte `noindex`, n'est reliée à aucune autre page du site et n'est pas dans le plan du site.
 
 ## La peur, avec quelles limites
 
-- Aucun sursaut, aucun bruit soudain, ni sang ni violence ; un avertissement avant d'entrer ; un mode « Moins sombre ».
-- Se tromper ne fait jamais perdre : la lampe baisse, on entend des pas au loin, et on recommence.
-- Au bout de trois essais ratés, la correction s'affiche et les mesures changent : on ne trouve pas en tâtonnant, et
-  personne ne reste bloqué. Au bout de trois chutes, des planches apparaissent au-dessus du trou.
-- Les lampes fatiguées varient lentement, sans clignoter. « Réduire les animations » de l'appareil est respecté.
+- Sursauts, poursuite, silhouette qui avance quand on ne la regarde pas. Ni sang, ni arme, ni blessure.
+- Un avertissement à l'accueil, et un réglage **« Peur : moins forte »** : ni sursaut, ni cri, et l'Ombre n'attrape jamais.
+- Se tromper fait du bruit. À trois erreurs, l'Ombre arrive : on reprend au début de l'énigme, avec les mêmes nombres.
+  Répondre au hasard coûte donc quelque chose, sans jamais faire perdre la partie.
+- Pas de flash rapide : les lampes baissent lentement. « Mouvements réduits » suit le réglage de l'appareil.
+- L'onglet « Aide » du téléphone donne trois indices par énigme. Les solutions sont expliquées à la fin.
 
 ## Commandes
 
@@ -49,22 +46,13 @@ node src/scripts/build.ts --autonome   # un seul fichier, .tmp/la-derniere-ombre
 
 | Fichier | Contenu |
 |---|---|
-| `src/maths.ts` | tirages, Thalès, verdicts, reconnaissance des erreurs classiques, calculatrice |
-| `src/textes.ts` | tous les mots : objectifs, Lina, indices, retours, correction, dessin de l'ardoise |
-| `src/plan.ts` | cotes du collège, blocs à sauter, étoiles |
-| `src/ardoise.ts` | ardoise : dessin, égalité, calculatrice, indices |
+| `src/enigmes.ts` | tirages, solutions et vérifications des sept énigmes |
+| `src/textes.ts` | tous les mots : objectifs, messages, papiers, indices, retours, bilan |
+| `src/dessins.ts` | les dessins du code (lune, étoile, œil, main, clé, bougie, crâne) |
+| `src/plan.ts` | cotes du collège, portes, reprises, casiers, chemin de la fuite |
 | `src/reglages.ts` | réglages et partie gardés sur l'appareil |
 | `src/jeu.ts` | déroulement, commandes, scènes |
-| `src/joueur.ts` | marche, saut, caméra |
-| `src/monde/` | salles (`lieu.ts`), lumières et énigmes (`monde.ts`), labo photo (`labo.ts`), ombres (`ombres.ts`), avatars (`modeles.ts`), blocs (`outils.ts`) |
+| `src/joueur.ts` | marche, course, regard |
+| `src/son.ts` | ambiances et bruitages |
+| `src/monde/` | décor (`lieu.ts`), énigmes à manipuler (`epreuves.ts`), encre violette (`encre.ts`), l'Ombre (`ombre.ts`), la cour (`cour.ts`), lumières (`monde.ts`), avatars (`modeles.ts`), blocs (`outils.ts`) |
 | `atelier/modeles.ts` | fabrique `modeles/` à partir des kits libres de Kenney (voir `licences.txt`) |
-
-## Règles du calcul
-
-- Ombres : A est la lampe au sol, M le pied et N le sommet de l'objet, B le bas et C le haut de l'ombre.
-- Labo : A est le trou, B les pieds et C le haut du crâne d'Oscar, M et N leurs images sur la vitre. A est entre M et B.
-  (MN) et (BC) sont verticales, donc parallèles : AB/AM = AC/AN = BC/MN.
-- Tous les tirages tombent juste, au cran de réglage près. Un cran à côté est refusé.
-- Les objets ont une épaisseur. `decalage()` les avance de quelques centimètres pour que le haut de leur ombre soit
-  exactement celui de la figure ; `mesurerOmbre()` et `mesurerImage()` permettent de le vérifier.
-- La correction suit la leçon `3eme_ch5_lecon1.html` : « On a / Or / Donc », grand triangle en haut.
