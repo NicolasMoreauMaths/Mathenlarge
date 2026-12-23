@@ -20,10 +20,11 @@ export const Cordee = z.strictObject({
   repli: z.literal(true).optional().describe("cordée de secours, quand les cartes n'ont rien en commun"),
   valeurs: z.record(z.string(), Formule).optional().describe("nombres utiles à la condition et aux textes"),
   condition: Formule.describe("ns : les nombres dans l'ordre croissant ; k : le nombre de cartes"),
+  implique: z.array(Id).min(1).optional().describe("types que ces cartes forment toujours aussi, quand leur nombre le permet : rien à trouver, donc pas de double cordée"),
   bareme: z.array(PointsCoef.extend({ cartes: EntierPositif })).min(1),
   parNiveau: PointsCoef,
   coefDepuis: z.string().optional().describe("la valeur qui sert de coef (Table : le plus grand diviseur commun)"),
-  regle: Texte, explication: TexteATrous, exemple: z.array(EntierPositif).min(1),
+  regle: Texte, explication: TexteATrous, enBref: TexteATrous.optional().describe("la même raison en quelques mots, quand ce type est le deuxième d'une double cordée"), exemple: z.array(EntierPositif).min(1),
   cibleQuete: EntierPositif.optional().describe("nombre de cordées à jouer dans la quête du jour ; absent : jamais proposée"),
 });
 export type Cordee = z.infer<typeof Cordee>;

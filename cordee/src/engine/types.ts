@@ -20,7 +20,7 @@ export type Partie = {
   v: number; code: string; graine: number; defi: string | null; difficulte: string; depart: string; classe: string | null;
   etape: number; pieces: number; prochainUid: number; paquet: Carte[]; niveaux: Record<string, number>; compagnons: Engage[]; rivaux: string[];
   stats: {
-    joues: Record<string, number>; meilleure: { total: number; nom: string; cartes: number[] } | null;
+    joues: Record<string, number>; meilleure: { total: number; nom: string; double?: string; cartes: number[] } | null;
     cordees: number; total: number; questions: number; bonnes: number; indices: number; rivaux: string[]; parfaites?: number;
   };
   phase: "intro" | "jeu" | "bilan" | "refuge"; manche: Manche | null; refuge: EtatRefuge | null; victoire: boolean; meteo: boolean;
@@ -29,18 +29,21 @@ export type Partie = {
 };
 
 /** Une cordée repérée dans des cartes. info : les « valeurs » de cordees.json. */
-export type Candidate = { combo: string; cartes: Carte[]; ordre?: Carte[]; info: Record<string, number>; sansType?: boolean };
+export type Candidate = { combo: string; cartes: Carte[]; ordre?: Carte[]; info: Record<string, number>; sansType?: boolean;
+  /** Un autre type formé par les mêmes cartes (double cordée) */
+  double?: { combo: string; info: Record<string, number> } };
 export type EtapeCalcul = {
-  t: "base" | "carte" | "comp" | "main" | "neutre"; points: number; coef: number;
+  t: "base" | "double" | "carte" | "comp" | "main" | "neutre"; points: number; coef: number;
   uid?: number; n?: number; i?: number; id?: string; fin?: string | undefined; rejoue?: boolean; dp?: number; dc?: number; xc?: number; pieces?: number;
 };
 export type Resultat = { points: number; coef: number; total: number; pieces: number; etapes: EtapeCalcul[]; base: { points: number; coef: number }; niveau: number };
-export type Meilleure = { cand: Candidate; res: Resultat; nom: string; explication: string; niveau: number; premiereFois?: boolean; gainOrdre?: number };
+export type Meilleure = { cand: Candidate; res: Resultat; nom: string; explication: string; niveau: number; 
+  double?: { combo: string; nom: string; explication: string; points: number; coef: number }; premiereFois?: boolean; gainOrdre?: number };
 
 export type Quete = { id: string; type: string; param: string | null; cible: number; n: number; fait: boolean };
 /** Ce qui vient de se passer. Les champs sont utilisables dans les formules de progression.json. */
 export type Evenement =
-  | { t: "cordee"; cordee: string; cartes: number[]; total: number; parfaite: boolean; diviseur: number; gain_ordre: number }
+  | { t: "cordee"; cordee: string; types: string[]; cartes: number[]; total: number; parfaite: boolean; diviseur: number; gain_ordre: number }
   | { t: "question"; juste: boolean } | { t: "entrainement"; note: number } | { t: "etape"; indices: number }
   | { t: "victoire"; difficulte: string; indices: number } | { t: "rival" } | { t: "recrue" } | { t: "finition" };
 /** Résumé du profil d'un élève, utilisable dans les formules de progression.json sous le nom « profil ». */

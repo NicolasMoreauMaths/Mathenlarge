@@ -35,7 +35,7 @@ const COMPAGNON = [...NOMBRES, "cordee", "nb_cartes", "ns", "ordre", "somme", "d
   "nb_compagnons", "max_compagnons", "nb_de_rarete", "n", "rang", "amelioree", "x"];
 const FIN_ETAPE = ["pieces", "interets", "echanges_restants", "x"];
 const EVENEMENTS: Record<string, string[]> = {
-  cordee: ["cordee", "cartes", "total", "parfaite", "diviseur", "gain_ordre"], question: ["juste"], entrainement: ["note"], etape: ["indices"], victoire: ["difficulte", "indices"], rival: [], recrue: [], finition: [],
+  cordee: ["cordee", "types", "cartes", "total", "parfaite", "diviseur", "gain_ordre"], question: ["juste"], entrainement: ["note"], etape: ["indices"], victoire: ["difficulte", "indices"], rival: [], recrue: [], finition: [],
 };
 const DESSIN = ["fonce", "clair"];
 const PERSONNAGE = [...DESSIN, "peau", "poil", "sourcil", "levres", "barbe_teinte", "chapeau_teinte", "teinte"];
@@ -123,6 +123,9 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     verifFormule(c.condition, noms, "cordees.json", `${c.id}.condition`);
     verifTexte(c.nomPrecis, Object.keys(c.valeurs ?? {}), "cordees.json", `${c.id}.nomPrecis`);
     verifTexte(c.explication, noms, "cordees.json", `${c.id}.explication`);
+    verifTexte(c.enBref, noms, "cordees.json", `${c.id}.enBref`);
+    if (!c.enBref && !c.repli) avertir("cordees.json", c.id, "« enBref » manque : la double cordée affichera l'explication entière");
+    for (const i of c.implique ?? []) cordee("cordees.json", `${c.id}.implique`, i);
     if (c.coefDepuis && !c.valeurs?.[c.coefDepuis]) erreur("cordees.json", c.id, `« coefDepuis » cite « ${c.coefDepuis} », absent des valeurs`);
     c.bareme.forEach((b, i) => {
       const avant = c.bareme[i - 1];

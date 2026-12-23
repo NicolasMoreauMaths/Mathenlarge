@@ -30,8 +30,8 @@ test("score = points × coef, et chaque carte ajoute son nombre", () => {
   const { run, uids } = etape([2, 7, 14, 28]);
   const best = M.meilleure(run, uids)!, { points, coef, total } = best.res, jouees = best.cand.cartes, base = M.baseCombo(best.cand.combo, jouees.length, 1, best.cand.info);
   assert.ok(jouees.length > 1);
-  assert.equal(points, base.points + jouees.reduce((s, c) => s + c.n, 0));
-  assert.equal(coef, base.coef);
+  assert.equal(points, base.points + (best.double?.points ?? 0) + jouees.reduce((s, c) => s + c.n, 0));
+  assert.equal(coef, base.coef + (best.double?.coef ?? 0));
   assert.equal(total, points * coef);
 });
 test("une fiche de révision fait monter le barème", () => {
@@ -39,4 +39,32 @@ test("une fiche de révision fait monter le barème", () => {
     const [un, deux] = [1, 2].map((n) => M.baseCombo(c.id, b.cartes, n, { n: 6 }));
     assert.equal(deux!.points - un!.points, c.parNiveau.points); assert.equal(deux!.coef - un!.coef, c.parNiveau.coef);
   }
+});
+
+/* ── La double cordée ── */
+test("double cordée : le deuxième type ajoute ses points au premier, et rien de plus", () => {
+  const { run, uids } = etape([3, 17, 31]), { points: part, coef: partCoef } = contenu.reglages.doubleCordee;
+  const best = M.meilleure(run, uids)!, k = best.cand.cartes.length;
+  assert.deepEqual([best.cand.combo, best.double!.combo].sort(), ["premiers", "progression"]);
+  const [un, deux] = [best.cand, best.cand.double!].map((c) => M.baseCombo(c.combo, k, 1, c.info));
+  assert.equal(best.res.points, un!.points + Math.round(deux!.points * part) + 3 + 17 + 31);
+  assert.equal(best.res.coef, un!.coef + Math.round(deux!.coef * partCoef));
+  assert.ok(best.explication && best.double!.explication && best.explication !== best.double!.explication);
+});
+test("pas de double cordée quand le deuxième type va de soi, ni quand un défi l'interdit", () => {
+  assert.equal(M.meilleure(etape([4, 7, 28]).run, etape([4, 7, 28]).uids)!.double, undefined); // un produit : toujours des diviseurs
+  const rival = contenu.rivaux.find((r) => r.regles?.typesUniques)!.id, { run, m, uids } = etape([3, 17, 31], [], { rival });
+  m.typesJoues = ["premiers"];
+  assert.equal(M.meilleure(run, uids)!.double, undefined);
+});
+test("« implique » dit vrai, et n'oublie rien (tous les groupes de 3 et 4 cartes)", () => {
+  const exemples = new Map<string, boolean>(); // « a>b » : b accompagne-t-il toujours a ?
+  const voir = (...ns: number[]) => {
+    const vus = types(...ns);
+    for (const a of vus) for (const c of contenu.cordees) if (c.id !== a && c.bareme.some((b) => b.cartes === ns.length)) exemples.set(a + ">" + c.id, (exemples.get(a + ">" + c.id) ?? true) && vus.includes(c.id));
+  };
+  for (let a = 1; a <= 40; a++) for (let b = a + 1; b <= 40; b++) for (let c = b + 1; c <= 40; c++) { voir(a, b, c); for (let d = c + 1; d <= 40; d++) voir(a, b, c, d); }
+  const trouves = [...exemples].filter(([, toujours]) => toujours).map(([cle]) => cle).filter((c) => !c.startsWith("cubes>")) /* un seul trio de cubes, 1, 8 et 27 : rien à en conclure */.sort();
+  const declares = contenu.cordees.flatMap((c) => (c.implique ?? []).map((i) => c.id + ">" + i)).sort();
+  assert.deepEqual(trouves, declares);
 });
