@@ -21,7 +21,7 @@ window.CODE = (() => {
     prendre(d); hubOuAccueil(); fenetre('Ton passeport est ouvert ailleurs', '<p>Tu as continué sur un autre ordinateur, ou dans une autre fenêtre. Voici ton passeport le plus récent. Garde une seule page ouverte.</p>');
   }
   async function ferme() { await COMPTE.quitter(true); prendre(surPlace()); etat('ok'); accueil(); fenetre('Ton code a changé', '<p>Ton professeur t’a donné un nouveau code. Ton travail est gardé : entre avec ton nouveau code.</p>'); }
-  /* Le prénom et la signature ne sont jamais en ligne : on garde ceux de cet ordinateur si c'est la même personne */
+  /* Le prénom et la signature ne sont jamais en ligne : on garde ceux de cet appareil si c'est la même personne */
   function prendre(d, memes) { S = etatPropre(d && memes ? { nom: S.nom, sig: S.sig, ...d } : d); majCagnotte(); badge(); }
   const hubOuAccueil = () => S.heros ? hub() : accueil();
 
@@ -33,21 +33,21 @@ window.CODE = (() => {
       try {
         const ici = S.heros && !COMPTE.code() ? S : null, { d } = await COMPTE.ouvrir(i.value); $('#modale').innerHTML = ''; bip(660, 880);
         if (d || !ici) { prendre(d); etat(COMPTE.etat()); return accueil(); }
-        /* Code neuf, mais une partie sans code est déjà sur cet ordinateur : elle est peut-être à quelqu'un d'autre */
+        /* Code neuf, mais une partie sans code est déjà sur cet appareil : elle est peut-être à quelqu'un d'autre */
         prendre(null); etat('ok'); accueil();
-        const { boite, ferme } = fenetre('Est-ce ta partie ?', `<p>Une partie est déjà commencée sur cet ordinateur${propre(ici.nom).trim() ? `, au prénom de <b>${propre(ici.nom).trim()}</b>` : ''}.</p><div class="pied"><button class="btn" type="button" data-a="oui">Oui, je la garde avec mon code</button><button class="btn clair" type="button" data-a="non">Non, je commence la mienne</button></div>`);
+        const { boite, ferme } = fenetre('Est-ce ta partie ?', `<p>Une partie est déjà commencée sur cet appareil${propre(ici.nom).trim() ? `, au prénom de <b>${propre(ici.nom).trim()}</b>` : ''}.</p><div class="pied"><button class="btn" type="button" data-a="oui">Oui, je la garde avec mon code</button><button class="btn clair" type="button" data-a="non">Non, je commence la mienne</button></div>`);
         $('[data-a=non]', boite).onclick = ferme; $('[data-a=oui]', boite).onclick = () => { ferme(); S = ici; sauver(); COMPTE.maintenant(); try { localStorage.removeItem(CLE); } catch (e) {} majCagnotte(); badge(); hub(); };
       } catch (e) { if (!b.isConnected) return; b.disabled = false; b.textContent = t; const [x, y] = PB[e.type] || PB.reseau; if (!PB[e.type]) console.error(e); retour(f, 'info', x, y); i.focus(); }
     };
   }
   async function sortir() {
     if (await COMPTE.quitter()) { prendre(surPlace()); etat('ok'); accueil(); return; }
-    const { boite, ferme } = fenetre('Ton travail n’est pas encore en ligne', '<p>Internet ne répond pas. Si tu pars maintenant, tes derniers progrès resteront sur <b>cet ordinateur seulement</b>. Tu les retrouveras ici, avec ton code.</p><div class="pied"><button class="btn" type="button" data-a="re">Réessayer</button><button class="btn clair" type="button" data-a="part">Partir quand même</button></div>');
+    const { boite, ferme } = fenetre('Ton travail n’est pas encore en ligne', '<p>Internet ne répond pas. Si tu pars maintenant, tes derniers progrès resteront sur <b>cet appareil seulement</b>. Tu les retrouveras ici, avec ton code.</p><div class="pied"><button class="btn" type="button" data-a="re">Réessayer</button><button class="btn clair" type="button" data-a="part">Partir quand même</button></div>');
     $('[data-a=re]', boite).onclick = () => { ferme(); sortir(); }; $('[data-a=part]', boite).onclick = async () => { ferme(); await COMPTE.quitter(true); prendre(surPlace()); etat('ok'); accueil(); };
   }
   puce.onclick = () => {
     const c = COMPTE.code(); if (!c) return; const e = COMPTE.etat();
-    const { boite, ferme } = fenetre('Ton code', `<p class="code-g">${c}</p><p>${e === 'panne' ? 'Internet ne répond pas. Ton travail est gardé sur cet ordinateur. Il partira en ligne dès que possible : ne ferme pas la page.' : 'Ton passeport est enregistré avec ce code. Tape-le sur un autre ordinateur pour continuer. Ne le donne à personne.'}</p><div class="pied">${e === 'panne' ? '<button class="btn" type="button" data-a="re">Réessayer</button>' : ''}<button class="btn clair" type="button" data-a="sortir">J’ai fini : fermer mon passeport</button></div>`);
+    const { boite, ferme } = fenetre('Ton code', `<p class="code-g">${c}</p><p>${e === 'panne' ? 'Internet ne répond pas. Ton travail est gardé sur cet appareil. Il partira en ligne dès que possible : ne ferme pas la page.' : 'Ton passeport est enregistré avec ce code. Tape-le sur un autre ordinateur pour continuer. Ne le donne à personne.'}</p><div class="pied">${e === 'panne' ? '<button class="btn" type="button" data-a="re">Réessayer</button>' : ''}<button class="btn clair" type="button" data-a="sortir">J’ai fini : fermer mon passeport</button></div>`);
     $('[data-a=sortir]', boite).onclick = () => { ferme(); sortir(); }; if ($('[data-a=re]', boite)) $('[data-a=re]', boite).onclick = () => { ferme(); COMPTE.maintenant(); };
   };
   /* Page rechargée avec un code ouvert : on vérifie en ligne qu'il n'y a pas plus récent */

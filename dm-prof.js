@@ -221,50 +221,14 @@ function fusionnerListes(L) {
   return ajout;
 }
 /* ── Liste de classe lue dans un fichier CSV (export de Pronote, d'un tableur, de l'ENT…) ── */
-/* Les exports sont en UTF-8 ou, souvent, dans l'ancien codage de Windows : on essaie l'un puis l'autre. */
-function decoder(tampon) {
-  var u = new Uint8Array(tampon);
-  if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder('utf-16le').decode(u);
-  if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder('utf-16be').decode(u);
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(u); }
-  catch (e) { return new TextDecoder('windows-1252').decode(u); }
-}
-/* Un fichier CSV → un tableau de lignes ; séparateur « ; », tabulation ou « , » reconnu seul, guillemets compris. */
-function lireCSV(texte) {
-  texte = String(texte || '').replace(/^\uFEFF/, '');
-  var debut = texte.split(/\r\n|\n|\r/).slice(0, 6).join('\n').replace(/"[^"]*"/g, ''), sep = null, max = 0;
-  [';', '\t', ','].forEach(function (s) { var n = debut.split(s).length - 1; if (n > max) { max = n; sep = s; } });
-  var rangs = [], rang = [], cell = '', q = false, ferme = function () { rang.push(cell.trim()); cell = ''; };
-  var finLigne = function () { ferme(); if (rang.some(function (x) { return x !== ''; })) rangs.push(rang); rang = []; };
-  for (var i = 0; i < texte.length; i++) {
-    var ch = texte[i];
-    if (q) { if (ch !== '"') cell += ch; else if (texte[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-    else if (ch === '"' && cell.trim() === '') { q = true; cell = ''; }
-    else if (sep && ch === sep) ferme();
-    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && texte[i + 1] === '\n') i++; finLigne(); }
-    else cell += ch;
-  }
-  finLigne();
-  return rangs;
-}
-/* Repère les colonnes « Nom », « Prénom » (ou une seule colonne « Élève ») et « Classe » d'après la ligne de titres.
-   Rend { classes: { '3e A': [{ n, p }], '': [élèves sans classe] }, total }. */
+/* Le fichier lui-même est lu par listes-csv.js, commun avec l'espace professeur. */
+/* Rend { classes: { '3e A': [{ n, p }], '': [élèves sans classe] }, total }. */
 function listesDepuisCSV(texte) {
-  var rangs = lireCSV(texte), par = {}, vus = {}, total = 0;
-  if (!rangs.length) return { classes: {}, total: 0 };
-  var iNom = -1, iPrenom = -1, iEleve = -1, iClasse = -1;
-  rangs[0].map(function (x) { return DM.norm(x); }).forEach(function (x, i) {
-    if (/^prenom/.test(x)) { if (iPrenom < 0) iPrenom = i; }
-    else if (/^(eleves?( |$)|nom et prenom|nom prenom|nom de l'eleve|identite)/.test(x)) { if (iEleve < 0) iEleve = i; }
-    else if (/^nom( |$)/.test(x)) { if (iNom < 0) iNom = i; }
-    else if (/^(classe|division)/.test(x)) { if (iClasse < 0) iClasse = i; }
-  });
-  var titres = iNom >= 0 || iEleve >= 0;
-  if (!titres) { if (rangs[0].length >= 2) { iNom = 0; iPrenom = 1; } else iEleve = 0; }
-  rangs.slice(titres ? 1 : 0).forEach(function (r) {
-    var el = iNom >= 0 && iPrenom >= 0 ? { n: propre(r[iNom]), p: propre(r[iPrenom]) } : lireListe(r[iNom >= 0 ? iNom : iEleve] || '')[0];
+  var par = {}, vus = {}, total = 0;
+  LISTES_CSV.lignes(texte).forEach(function (r) {
+    var el = r.entier == null ? { n: propre(r.n), p: propre(r.p) } : lireListe(r.entier)[0];
     if (!el || !el.n || !cleNom(el.n, el.p)) return;
-    var cl = iClasse >= 0 && r[iClasse] ? classeNorm(r[iClasse]) : '';
+    var cl = r.classe ? classeNorm(r.classe) : '';
     if (cl === '?') cl = '';
     var k = cl + '|' + cleNom(el.n, el.p); if (vus[k]) return; vus[k] = 1;
     (par[cl] = par[cl] || []).push(el); total++;
@@ -281,13 +245,9 @@ function avisListe(texte, bon) {
 }
 function importerListeFichier(fichier) {
   if (!fichier) return;
-  var pasCSV = '« ' + fichier.name + ' » n\'est pas un fichier CSV. Dans Pronote ou dans votre tableur, exportez la liste au format CSV — ou copiez les cellules et collez-les dans la liste.';
-  if (/\.(xlsx?|xlsm|ods|numbers|pdf|docx?|odt)$/i.test(fichier.name)) { avisListe(pasCSV); return; }
-  fichier.arrayBuffer().then(function (tampon) {
-    var u = new Uint8Array(tampon);
-    if ((u[0] === 0x50 && u[1] === 0x4B) || (u[0] === 0x25 && u[1] === 0x50)) { avisListe(pasCSV); return; }
-    var r = listesDepuisCSV(decoder(tampon)), nommees = Object.keys(r.classes).filter(Boolean).sort();
-    if (!r.total) { avisListe('Aucun élève reconnu dans « ' + fichier.name + ' ». Le fichier doit contenir une colonne « Nom » et une colonne « Prénom » (ou une seule colonne « Élève »), avec un élève par ligne.'); return; }
+  LISTES_CSV.lire(fichier).then(function (texte) {
+    var r = listesDepuisCSV(texte), nommees = Object.keys(r.classes).filter(Boolean).sort();
+    if (!r.total) { avisListe(LISTES_CSV.VIDE(fichier.name)); return; }
     if (nommees.length >= 2) { choisirListesLues(r, nommees, fichier.name); return; }
     /* une seule classe (ou pas de colonne « Classe ») : la liste est versée dans la boîte, à vérifier puis enregistrer */
     var L = trierListe((r.classes[nommees[0]] || []).concat(nommees.length ? [] : r.classes[''] || []));
@@ -297,7 +257,7 @@ function importerListeFichier(fichier) {
     majInfoListe();
     avisListe('📄 ' + L.length + ' élève' + (L.length > 1 ? 's lus' : ' lu') + ' dans « ' + fichier.name + ' »' + (nommees[0] ? ' (classe ' + nommees[0] + ')' : '') + '. Vérifiez' + ($('#listeClasse').value.trim() ? '' : ', indiquez la classe') + ', puis enregistrez.', true);
     if (!$('#listeClasse').value.trim()) $('#listeClasse').focus();
-  }, function () { avisListe('Impossible de lire « ' + fichier.name + ' ».'); });
+  }).catch(function (e) { avisListe(e.message); });
 }
 /* Le fichier contient plusieurs classes : on choisit lesquelles enregistrer. */
 function choisirListesLues(r, nommees, nomFichier) {

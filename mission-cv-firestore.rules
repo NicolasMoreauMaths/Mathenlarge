@@ -14,8 +14,8 @@ rules_version = '2';
 //    et ne peut ni se noter ni débloquer lui-même la partie 2.
 //  - « oral » : la présentation de l'activité Mission Oral (mission-oral.html),
 //    que l'élève peut modifier à tout moment (rien n'est envoyé ni noté).
-//  - « passeport » : la progression d'« Objectif passeport » (compte-eleve.js), rangée en
-//    texte. L'élève n'a pas besoin de connexion anonyme pour ce champ : trente ordinateurs
+//  - « passeport » et « pause » : la progression d'« Objectif passeport » et de la Pause Maths
+//    (compte-eleve.js), rangée en texte. L'élève n'a pas besoin de connexion anonyme pour ces champs : trente ordinateurs
 //    d'une même salle en créeraient trop d'un coup, et le code suffit. Le numéro n doit
 //    augmenter à chaque enregistrement : une ancienne page restée ouverte n'écrase rien.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
@@ -47,17 +47,18 @@ service cloud.firestore {
           || request.resource.data.get(p, {}).get('statut', '') in ['brouillon', 'envoye'];
       }
 
-      function passeportValide() {
-        let p = request.resource.data.passeport;
+      function activiteValide(champ) {
+        let p = request.resource.data[champ];
         return p is map && p.keys().hasOnly(['j', 'n', 's', 'le'])
           && p.j is string && p.j.size() <= 60000 && p.s is string && p.s.size() <= 40
-          && p.n is int && p.n > resource.data.get('passeport', {}).get('n', 0)
+          && p.n is int && p.n > resource.data.get(champ, {}).get('n', 0)
           && p.le == request.time;
       }
 
       allow get: if true;
       allow list, create, delete: if estProf();
-      allow update: if estProf() || (cles().hasOnly(['passeport']) && passeportValide()) || (
+      allow update: if estProf() || (cles().hasOnly(['passeport']) && activiteValide('passeport'))
+        || (cles().hasOnly(['pause']) && activiteValide('pause')) || (
         request.auth != null
         && cles().hasOnly(['travail1', 'p1', 'travail2', 'p2', 'oral', 'maj'])
         && statutValide('p1') && statutValide('p2')

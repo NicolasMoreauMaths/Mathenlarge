@@ -13,7 +13,8 @@
                             travail1, p1:{statut,le,bilan}, eval1:{note,commentaire,grille,le},
                             p2Debloquee, travail2, p2, eval2, maj,
                             oral,    ← présentation de Mission Oral (mission-oral.html)
-                            passeport:{j,n,s,le} }  ← « Objectif passeport » (compte-eleve.js)
+                            passeport:{j,n,s,le},  ← « Objectif passeport » (compte-eleve.js)
+                            pause:{j,n,s,le} }      ← la Pause Maths (compte-eleve.js)
      (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
