@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>La Pause Maths — La carte du ciel</title>
-<meta name="description" content="La Pause Maths : 30 défis de 4e et 27 défis de 3e en constellations, avec sauvegarde par code et personnage à faire évoluer.">
+<meta name="description" content="La Pause Maths : 30 défis de 4e et 27 défis de 3e en constellations, avec sauvegarde en ligne et personnage à faire évoluer.">
 <meta name="theme-color" content="#0E0B26">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%AD%90%3C/text%3E%3C/svg%3E">
 <link href="polices/google/dm-sans_fraunces-e7161909.css" rel="stylesheet">
@@ -41,7 +41,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .pills.on{display:flex}
 .pill{background:var(--verre);border:1px solid var(--bord);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.9rem;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .pill .lab{color:var(--doux);font-weight:500;margin-right:6px;font-size:.8rem}
-.pill.code{letter-spacing:1.2px;border-color:rgba(255,214,107,.45);text-wrap:balance}
+.pill.code{border-color:rgba(255,214,107,.45);color:var(--texte);cursor:pointer}
+.pill.code.alerte{background:var(--or);color:#2A1E00;border-color:var(--or)}
+.noms-ciel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.noms-ciel button,.niv-2 button{min-height:46px;border-radius:12px;border:2px solid var(--bord);background:var(--verre);color:var(--texte);font:inherit;font-weight:700;padding:8px 10px;cursor:pointer}
+.noms-ciel button[aria-pressed=true],.niv-2 button[aria-pressed=true]{border-color:var(--or);background:rgba(255,214,107,.16);color:var(--or)}
+.niv-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 20px}
+.carte-pseudo h3{font-size:1rem;margin:0 0 8px}.carte-pseudo .btn.valider{width:100%;margin-top:12px}
+.locale{border:1.5px dashed rgba(255,214,107,.55);border-radius:14px;padding:12px 14px;margin:0 0 20px}.locale p{margin:0 0 10px}.locale[hidden]{display:none}
+.hero-carte label{display:block;font-weight:700;margin:0 0 8px}.hero-carte .petit-mot{color:var(--doux);font-size:.86rem;margin:10px 0 0}
 .pill.etoiles{color:var(--or)}
 .pill.pill-dem{color:#CDEEFF;border-color:rgba(127,211,255,.55);background:rgba(127,211,255,.12);min-height:38px;transition:background .2s,transform .2s}
 .pill.pill-dem:hover{background:rgba(127,211,255,.22);transform:translateY(-1px)}
@@ -98,7 +106,6 @@ input[type=range]{accent-color:var(--c);width:100%}
 .carte-pseudo{max-width:520px;margin:40px auto 0;padding:30px;text-align:center}
 .carte-pseudo h2{font-family:'Fraunces',serif;font-size:2rem;margin:0 0 6px}
 .carte-pseudo p{color:var(--doux);margin:0 0 18px}
-#inPseudo{text-transform:uppercase;letter-spacing:3px;text-align:center;font-weight:700;font-size:1.3rem}
 
 /* Vestiaire */
 .vestiaire{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
@@ -373,8 +380,6 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
   header{gap:8px;padding:10px 12px}
   .pills{width:100%;gap:6px}
   .pill{padding:5px 11px;font-size:.82rem}
-  .pill.code{width:100%;text-align:center;letter-spacing:.4px;font-size:.76rem;padding:6px 8px}
-  .pill.code .lab{margin-right:4px}
   .hero-carte .saisie,.carte-pseudo .saisie,#corpsProf .saisie,.valprof .saisie{flex-direction:column}
   .hero{padding-top:18px}
   .scratch{font-size:12px;padding:12px 10px}
@@ -400,14 +405,11 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
   .barre-lis .long{display:none} .barre-lis .court{display:inline}
 }
 @media (max-width:380px){
-  .pill.code{font-size:.68rem;letter-spacing:.1px;padding:6px 6px}
-  .pill.code .lab{margin-right:3px}
 }
 /* ===== 3e ===== */
 .choix-niveau{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .choix-niveau .btn{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:12px 10px}
 .choix-niveau .btn b{font-family:'Fraunces',serif;font-size:1.35rem;margin-top:2px}
-.choix-niveau #btnNouveau3{background:linear-gradient(135deg,#FF8FB1,#B794F4);color:#2A0B1E}
 .niv-choisi{display:inline-block;font-size:.75rem;letter-spacing:3px;text-transform:uppercase;font-weight:800;color:var(--or);border:1px solid rgba(255,214,107,.45);border-radius:999px;padding:3px 12px;margin-bottom:8px}
 .niv-pill{font-size:.68rem;font-weight:800;letter-spacing:.5px;color:#2A1A00;background:var(--or);border-radius:999px;padding:1px 7px}
 .niv-pill:empty{display:none}
@@ -719,7 +721,8 @@ footer button{background:none;border:none;color:var(--tresdoux);font-size:.82rem
 /* ==================================================================
    DONNÉES — c'est ici qu'on ajoute des défis
    ------------------------------------------------------------------
-   n          : numéro UNIQUE et DÉFINITIF dans son niveau (code de sauvegarde)
+   n          : numéro UNIQUE dans son niveau (affiché dans le Coin du prof)
+   id         : DÉFINITIF : les étoiles des élèves sont enregistrées sous cet identifiant, ne jamais le changer
    id, branche (4e : "auto" | "calc" | "geo" | "balance" ; 3e : "eclair3" | "sablier3" | "compas3" | "couronne"),
    titre, court, pos [x, y] (zone 400 × 560), traits : liens dessinés sans bloquer (facultatif)
    requires   : défis précédents ; un seul suffit, sauf si tous:true.
@@ -2070,7 +2073,7 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
   <div class="pills" id="pills">
     <button class="pill joueur" id="pillJoueur" title="Mon personnage"><canvas class="pix" id="miniAvatar"></canvas><span id="pseudoAff"></span><span class="niv-pill" id="nivAff"></span></button>
     <div class="pill etoiles" id="pillEtoiles">★ 0</div>
-    <div class="pill code"><span class="lab">Ton code</span><span id="codeAff"></span></div>
+    <button class="pill code" id="codeAff" type="button"></button>
   </div>
 </header>
 <nav class="dock" id="dock" aria-label="Navigation principale">
@@ -2086,11 +2089,14 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
       <h1>La carte du ciel</h1>
       <p>Des constellations reliées entre elles et des défis qui se compliquent étape après étape. Chaque étoile gagnée fait évoluer ton personnage et ouvre les défis finals.</p>
       <div class="verre hero-carte">
-        <div class="reprise" id="reprise"><button class="btn vert" id="btnReprise"></button><button class="lien" id="btnOublier">Ce n'est pas moi</button><div class="ligne-ou">ou</div></div>
-        <div class="choix-niveau"><button class="btn" id="btnNouveau" data-niveau="4e">✦ Je commence<b>en 4e</b></button><button class="btn" id="btnNouveau3" data-niveau="3e">✦ Je commence<b>en 3e</b></button></div>
-        <div class="ligne-ou">ou</div>
-        <div class="saisie"><input type="text" id="inCode" aria-label="Mon code de sauvegarde" placeholder="Mon code : PSEUDO-…" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn fantome" id="btnCode">Reprendre</button></div>
+        <form id="fCode" novalidate><label for="inCode">🔑 Ton code personnel</label>
+        <div class="saisie"><input type="text" id="inCode" placeholder="RENARD-1234-AB" maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn" id="btnCode">Entrer</button></div></form>
         <div class="msg" id="msgCode" aria-live="polite"></div>
+        <p class="petit-mot">C'est le code donné par ton professeur, toujours le même. Tu retrouves tes étoiles sur n'importe quel ordinateur.</p>
+        <div class="ligne-ou">pas de code ?</div>
+        <div class="reprise" id="reprise"><button class="btn vert" id="btnReprise"></button><button class="lien" id="btnOublier">Ce n'est pas moi</button></div>
+        <div class="choix-niveau" id="choixNiveau"><button class="btn fantome" id="btnNouveau" data-niveau="4e">Jouer sans code<b>en 4e</b></button><button class="btn fantome" id="btnNouveau3" data-niveau="3e">Jouer sans code<b>en 3e</b></button></div>
+        <p class="petit-mot">Sans code, tes étoiles restent sur cet appareil seulement.</p>
       </div>
       <div class="verre hero-dem" id="heroDemAccueil" hidden>
         <span class="ic" aria-hidden="true">📬</span>
@@ -2103,10 +2109,14 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
   <section class="ecran" id="ePseudo">
     <div class="verre carte-pseudo">
       <svg id="logoAnim" width="150" height="80" viewBox="0 0 150 90"></svg>
-      <div class="niv-choisi" id="nivChoisi"></div>
-      <h2>Ton nom d'explorateur</h2>
-      <p>Choisis un pseudo de 2 à 10 lettres ou chiffres. Il fera partie de ton code de sauvegarde.</p>
-      <div class="saisie"><input type="text" id="inPseudo" aria-label="Ton pseudo, de 2 à 10 lettres ou chiffres" maxlength="10" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="PSEUDO"><button class="btn" id="btnPseudo">Valider</button></div>
+      <div class="locale" id="locale" hidden><p id="localeTxt"></p><button class="btn vert petit" id="btnLocale">Oui, je la garde avec mon code</button></div>
+      <h3>Tu es en…</h3>
+      <div class="niv-2" id="niv2"><button type="button" data-niv="4e" aria-pressed="false">4e</button><button type="button" data-niv="3e" aria-pressed="false">3e</button></div>
+      <h3>Choisis ton nom d'explorateur</h3>
+      <div class="noms-ciel" id="nomsCiel"></div>
+      <button class="lien" type="button" id="btnAutres">🎲 Proposer d'autres noms</button>
+      <button class="btn valider" id="btnPseudo">Commencer l'aventure</button>
+      <button class="lien" type="button" id="btnRetourAccueil">← Retour</button>
       <div class="msg" id="msgPseudo" aria-live="polite"></div>
     </div>
   </section>
@@ -2119,6 +2129,7 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
         <div class="nom" id="cabineNom"></div>
         <div class="rang" id="cabineRang"></div>
         <p style="color:var(--doux);font-size:.9rem;margin:10px 0 14px" id="cabineInfo"></p>
+        <button class="lien" id="btnNiveau" type="button"></button>
         <button class="btn" id="btnPret" style="width:100%">✦ Partir explorer</button>
       </div>
       <div class="verre rayons">
@@ -2183,10 +2194,11 @@ const RANGS = [[0,"Apprenti astronome"],[6,"Guetteur d'étoiles"],[15,"Navigateu
 <div id="voile"><div class="verre bravo" id="bravo"></div></div>
 <div id="liseuse"><div class="barre-lis"><span class="t" id="lisTitre"></span><a class="btn fantome petit" id="lisOnglet" target="_blank" rel="noopener" title="Ouvrir dans un nouvel onglet">↗<span class="long"> Nouvel onglet</span></a><button class="btn petit" id="lisFermer">✕<span class="long"> Revenir au ciel</span><span class="court"> Retour</span></button></div><iframe id="lisCadre" title="Ressource"></iframe></div>
 
+<script src="compte-eleve.js"></script>
 <script>
 /* ================= ÉTAT ================= */
 const AV0 = { peau:0, coiffure:0, cheveux:0, tenue:0, chapeau:0, compagnon:0, aura:0 };
-const etat = { niveau:"4e", saison:1, pseudo:"", avatar:{...AV0}, etoiles:{}, branche:null, d:null, ctx:null, E:null, chronoTimer:null, avantProf:"eAccueil", avantVestiaire:"eMenu", connecte:false, vus:new Set(), modeDem:"eleve", retourDem:null, demNouv:0 };
+const etat = { niveau:"4e", saison:1, pseudo:"", avatar:{...AV0}, etoiles:{}, branche:null, d:null, ctx:null, E:null, chronoTimer:null, avantProf:"eAccueil", avantVestiaire:"eMenu", connecte:false, br:{}, vus:new Set(), modeDem:"eleve", retourDem:null, demNouv:0 };
 const $ = id => document.getElementById(id);
 // iPhone / iPad : évite le zoom automatique quand on touche une petite case à remplir (le zoom à deux doigts reste possible)
 if(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)){
@@ -2207,66 +2219,49 @@ const SUPPORT = { ecran:"🖥️ Sur l'écran", cahier:"📓 Écran + cahier" };
 const dispo = d => (!d.etoilesRequises || totalEtoiles(d.branche) >= d.etoilesRequises) && (!d.requires || !d.requires.length || (d.tous ? d.requires.every(fait) : d.requires.some(fait)));
 const rang = t => RANGS.filter(r=>t>=r[0]).pop()[1];
 
-/* ================= CODE DE SAUVEGARDE =================
-   ⚠️ Pour ne jamais casser les codes déjà recopiés par les élèves :
-   - le numéro n d'un défi ne change jamais et n'est jamais réutilisé (un nouveau défi prend le numéro suivant) ;
-   - dans AVATAR, on ajoute les nouveaux objets à la FIN de leur catégorie (16 objets maximum par catégorie),
-     et les nouvelles catégories à la fin de la liste (8 catégories maximum) ; on ne supprime ni ne déplace rien ;
-   - l'identifiant (id), le titre et le contenu d'un défi peuvent changer sans risque.
-   FORMATS[0] sert à fabriquer les codes ; les formats suivants restent lisibles (anciens codes). */
-const ALPH = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const FORMATS = [
-  { niveau:"4e", sel:"pm-ciel-4", bits:4, cats:8, n0:1 },
-  { niveau:"3e", sel:"pm-ciel-3e", bits:4, cats:8, n0:1, marque:"3E" },   // les codes de 3e commencent par 3E après le pseudo
-  { niveau:"4e", sel:"pm-ciel-3", bits:3, cats:7, n0:0 } ];
-const posEtoiles = (f, d) => f.bits*f.cats + 2*(d.n - f.n0);
-function enB32(big){ if(big===0n) return "0"; let s=""; while(big>0n){ s=ALPH[Number(big%32n)]+s; big/=32n; } return s; }
-function deB32(s){ let big=0n; for(const c of s){ const i=ALPH.indexOf(c); if(i<0) return null; big=big*32n+BigInt(i); } return big; }
-function cle(s, sel){ let h=7; for(const c of s+"|"+sel){ h=(h*131+c.charCodeAt(0))%1021; } return ALPH[h%32]+ALPH[Math.floor(h/32)%32]; }
-function fabriquerCode(){
-  const f=FORMATS.find(x=>x.niveau===etat.niveau), m=(1<<f.bits)-1; let big=0n;
-  AVATAR.forEach((cat,i)=>{ big |= BigInt((etat.avatar[cat.cle]||0)&m) << BigInt(f.bits*i); });
-  for(const d of vrais()){ const v=etat.etoiles[d.id]||0; if(v) big |= BigInt(v) << BigInt(posEtoiles(f,d)); }
-  const corps=enB32(big), brut=(f.marque||"")+corps+cle(etat.pseudo+corps, f.sel);
-  return etat.pseudo+"-"+brut.match(/.{1,4}/g).join("-");
+/* ================= ENREGISTREMENT =================
+   Avec le code personnel de l'élève (créé dans espace-prof.html, le même pour toutes les activités) : la partie est en ligne,
+   sous ce code, sans aucun nom (voir compte-eleve.js). Sans code : la partie reste sur cet appareil.
+   ⚠️ Pour ne jamais perdre d'étoiles : l'identifiant (id) d'un défi ne change jamais, et dans AVATAR on ajoute les nouveaux
+   objets à la FIN de leur catégorie. */
+const CLE_LOCALE="pm-ciel-local", CLE_ONGLET="pm-ciel-sans-code";
+/* Noms d'explorateur tout faits : ni vrai prénom en ligne, ni pseudo déplacé */
+const ASTRES=["Comète","Orion","Nova","Pulsar","Cosmos","Altaïr","Véga","Sirius","Rigel","Météore","Éclipse","Quasar","Saturne","Zénith","Galaxie","Titan"];
+const STYLES=["turquoise","intrépide","magique","rapide","polaire","solaire","stellaire","lunaire","électrique","tranquille","orange","mystique"];
+const nomValide = p => { const m=String(p||"").split(" "); return m.length===2 && ASTRES.includes(m[0]) && STYLES.includes(m[1]); };
+function nomsAuHasard(n){ const S=new Set(); while(S.size<n) S.add(ASTRES[Math.floor(Math.random()*ASTRES.length)]+" "+STYLES[Math.floor(Math.random()*STYLES.length)]); return [...S]; }
+/* Une partie lue en ligne ou sur l'appareil : on ne garde que ce qui est reconnu. null si ce n'est pas une partie. */
+function partiePropre(o){
+  if(!o || typeof o!=="object" || !["4e","3e"].includes(o.niveau)) return null;
+  const av={}, et={}; AVATAR.forEach(c=>{ const v=Math.floor(+((o.avatar||{})[c.cle])||0); av[c.cle]=v>=0 && v<c.items.length ? v : 0; });
+  for(const d of DEFIS){ const v=Math.floor(+((o.etoiles||{})[d.id])||0); if(v>0) et[d.id]=Math.min(3,v); }
+  const br={}; for(const n of ["4e","3e"]) if(branche((o.br||{})[n])) br[n]=o.br[n];
+  return { niveau:o.niveau, pseudo:nomValide(o.pseudo)?o.pseudo:nomsAuHasard(1)[0], avatar:av, etoiles:et, br };
 }
-function lireCode(saisie){
-  const s=saisie.trim().toUpperCase().replace(/\s+/g,"-");
-  const i=s.indexOf("-"); if(i<1) return null;
-  const pseudo=s.slice(0,i).replace(/[^A-Z0-9]/g,"");
-  const data=s.slice(i+1).replace(/O/g,"0").replace(/[IL]/g,"1").replace(/[^0-9A-Z]/g,"");
-  if(pseudo.length<2 || data.length<3) return null;
-  // formats avec marque (3e) d'abord, puis les autres
-  const essais=[...FORMATS.filter(x=>x.marque),...FORMATS.filter(x=>!x.marque)].map(x=>{
-    if(x.marque && !data.startsWith(x.marque)) return null;
-    const d2=x.marque?data.slice(x.marque.length):data, corps=d2.slice(0,-2);
-    return d2.length>=3 && cle(pseudo+corps, x.sel)===d2.slice(-2) ? { f:x, corps } : null; });
-  const trouve=essais.find(Boolean); if(!trouve) return null;
-  const f=trouve.f, corps=trouve.corps;
-  const big=deB32(corps); if(big===null) return null;
-  const m=BigInt((1<<f.bits)-1), av={};
-  AVATAR.forEach((cat,k)=>{ av[cat.cle] = k<f.cats ? Math.min(Number((big>>BigInt(f.bits*k))&m), cat.items.length-1) : 0; });
-  const e={}; for(const d of defisNiveau(f.niveau)){ const v=Number((big>>BigInt(posEtoiles(f,d)))&3n); if(v) e[d.id]=v; }
-  return { pseudo, avatar:av, etoiles:e, niveau:f.niveau };
+const sommeEtoiles = o => Object.values(o.etoiles).reduce((a,b)=>a+b,0);
+/* bil : le résumé affiché dans l'espace du professeur (constellation, étoiles gagnées, étoiles possibles) */
+const partie = () => ({ v:1, niveau:etat.niveau, pseudo:etat.pseudo, avatar:etat.avatar, etoiles:etat.etoiles, br:etat.br,
+  bil:BRANCHES.filter(b=>b.niveau===etat.niveau).map(b=>[`${b.cst} · ${b.nom}`, totalEtoiles(b.id), 3*vrais(b.id).length]) });
+const lireLocale = () => { try{ return partiePropre(JSON.parse(localStorage.getItem(CLE_LOCALE)||"null")); }catch(e){ return null; } };
+function enregistrer(vite){
+  if(!etat.connecte) return;
+  if(COMPTE.code()) return COMPTE.sauver(vite);
+  try{ localStorage.setItem(CLE_LOCALE, JSON.stringify(partie())); sessionStorage.setItem(CLE_ONGLET,"1"); }catch(e){}
 }
 (function verifierDonnees(){
-  const f=FORMATS[0];
   for(const niv of ["4e","3e"]){ const vus=new Set(); for(const d of defisNiveau(niv)){ if(!(d.n>=1) || vus.has(d.n)) console.error("⚠️ Numéro de défi manquant ou en double :", d.id, d.n); vus.add(d.n); } }
-  for(const d of DEFIS){ if(!branche(d.branche)) console.error("⚠️ Branche inconnue :", d.id); for(const r of [...(d.requires||[]),...(d.traits||[])]) if(!defi(r)) console.error("⚠️ Prérequis inconnu :", d.id, r); }
-  if(AVATAR.length>f.cats) console.error("⚠️ Trop de catégories d'avatar pour le code de sauvegarde");
-  AVATAR.forEach(c=>{ if(c.items.length>(1<<f.bits)) console.error("⚠️ Trop d'objets dans la catégorie", c.cle); });
+  const ids=new Set(); for(const d of DEFIS){ if(ids.has(d.id)) console.error("⚠️ Identifiant en double :", d.id); ids.add(d.id); if(!branche(d.branche)) console.error("⚠️ Branche inconnue :", d.id); for(const r of [...(d.requires||[]),...(d.traits||[])]) if(!defi(r)) console.error("⚠️ Prérequis inconnu :", d.id, r); }
 })();
-const codeCoupable = c => c.replace(/-(?=[^-]{3,})/g,"-<wbr>");   // passage à la ligne possible entre deux groupes (jamais avant un petit groupe final)
-const CLE_DERNIER="pm-ciel-dernier";   // dernier code utilisé sur cet appareil (le code recopié dans le cahier reste la référence)
+const ETATS_CODE={ ok:"☁️ Enregistré", attente:"… Enregistrement", envoi:"… Enregistrement", panne:"⚠️ Pas enregistré en ligne", ailleurs:"… Mise à jour", ferme:"⚠️ Code changé" };
+function majCode(){
+  const c=COMPTE.code(), e=COMPTE.etat(), b=$("codeAff"); b.textContent = c ? ETATS_CODE[e]||ETATS_CODE.ok : "Sans code";
+  b.classList.toggle("alerte", !!c && e==="panne"); b.setAttribute("aria-label", c ? `${b.textContent}. Ton code : ${c}. Ouvrir` : "Tu joues sans code. En savoir plus");
+}
 function majEntete(){
-  const c=fabriquerCode();
-  $("codeAff").innerHTML=codeCoupable(c); $("pillEtoiles").textContent=`★ ${totalEtoiles()} / ${vrais().length*3}`;
+  majCode(); $("pillEtoiles").textContent=`★ ${totalEtoiles()} / ${vrais().length*3}`;
   $("pseudoAff").textContent=etat.pseudo; $("nivAff").textContent=etat.niveau;
   dessinerAvatar($("miniAvatar"), etat.avatar, { echelle:1 });
   $("pills").classList.toggle("on", etat.connecte);
-  try{ sessionStorage.setItem("pm-ciel3", c); }catch(e){}
-  try{ localStorage.setItem(CLE_DERNIER, c); }catch(e){}   // pour le bouton « Reprendre » de l'accueil, sur cet appareil
-  return c;
 }
 
 /* ================= OUTILS ================= */
@@ -2619,11 +2614,24 @@ function debloque(cat, i){ return totalEtoiles() >= AVATAR.find(a=>a.cle===cat).
 })();
 
 /* ================= PSEUDO ET VESTIAIRE ================= */
+let nomChoisi=null;
+function ouvrirNouveau(niv){   // nouvelle partie, avec ou sans code
+  etat.niveau=niv||null; $("msgPseudo").textContent=""; proposerNoms();
+  $("niv2").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.niv===niv));
+  const L=lireLocale(), z=$("locale"); z.hidden=!L;
+  if(L){ const s=sommeEtoiles(L); $("btnLocale").hidden=!COMPTE.code();
+    $("localeTxt").innerHTML = COMPTE.code() ? `Une partie sans code est déjà sur cet appareil : <b>${L.pseudo}</b>, en ${L.niveau}, ★&nbsp;${s}. C'est la tienne ?` : `⚠️ Si tu continues, la partie de cet appareil (<b>${L.pseudo}</b>, ★&nbsp;${s}) sera remplacée.`; }
+  montrer("ePseudo");
+}
+function proposerNoms(){
+  nomChoisi=null; $("nomsCiel").innerHTML=nomsAuHasard(4).map(n=>`<button type="button" aria-pressed="false">${n}</button>`).join("");
+  $("nomsCiel").querySelectorAll("button").forEach(b=>b.onclick=()=>{ nomChoisi=b.textContent; $("nomsCiel").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
+}
 function validerPseudo(){
-  const p=$("inPseudo").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(p.length<2){ $("msgPseudo").className="msg ko"; $("msgPseudo").textContent="Ton pseudo doit contenir au moins 2 lettres ou chiffres."; return; }
-  etat.pseudo=p; etat.avatar={...AV0, peau:Math.floor(Math.random()*4), cheveux:Math.floor(Math.random()*4), tenue:Math.floor(Math.random()*3)}; etat.etoiles={}; etat.connecte=true; adopterDemandesInvite();
-  majEntete(); ouvrirVestiaire("eMenu", true);
+  const pb=!etat.niveau ? "Dis d'abord si tu es en 4e ou en 3e." : !nomChoisi ? "Choisis un des quatre noms." : "";
+  if(pb){ $("msgPseudo").className="msg ko"; $("msgPseudo").textContent=pb; return; }
+  etat.saison=1; etat.pseudo=nomChoisi; etat.avatar={...AV0, peau:Math.floor(Math.random()*4), cheveux:Math.floor(Math.random()*4), tenue:Math.floor(Math.random()*3)}; etat.etoiles={}; etat.br={}; etat.vus=new Set(); etat.connecte=true; adopterDemandesInvite();
+  majEntete(); enregistrer(true); ouvrirVestiaire("eMenu", true);
 }
 let ongletVestiaire="peau";
 function ouvrirVestiaire(retour, premier){
@@ -2640,6 +2648,7 @@ function dessinerVestiaire(){
   $("cabineInfo").innerHTML = `★ ${t} étoile${t>1?"s":""} gagnée${t>1?"s":""}.` + (prochain ? ` Prochain objet à ★&nbsp;${prochain}.` : " Tout est débloqué&nbsp;!");
   $("onglets").innerHTML=AVATAR.map(c=>`<button data-o="${c.cle}" class="${c.cle===ongletVestiaire?"on":""}">${c.nom}</button>`).join("");
   $("onglets").querySelectorAll("button").forEach(b=>b.onclick=()=>{ ongletVestiaire=b.dataset.o; dessinerVestiaire(); });
+  const autre=etat.niveau==="4e"?"3e":"4e"; $("btnNiveau").textContent=`Passer au ciel de ${autre}`; $("btnNiveau").onclick=()=>{ etat.niveau=autre; etat.saison=1; majEntete(); enregistrer(); afficherMenu(); };
   const cat=AVATAR.find(c=>c.cle===ongletVestiaire), z=$("objets"); z.innerHTML="";
   cat.items.forEach((it,i)=>{
     const ok=t>=it.s, b=document.createElement("button");
@@ -2648,7 +2657,7 @@ function dessinerVestiaire(){
     const cv=document.createElement("canvas"); cv.className="pix"; dessinerAvatar(cv, essai, { echelle:3, sansFond: cat.cle!=="aura" });
     b.appendChild(cv);
     b.insertAdjacentHTML("beforeend",`<span class="n">${it.nom}</span>${ok?"":`<span class="cad">🔒 ★ ${it.s}</span>`}${ok && it.s>0 && !etat.vus.has(cat.cle+i)?'<span class="neuf">NOUVEAU</span>':""}`);
-    if(ok) b.onclick=()=>{ etat.avatar[cat.cle]=i; etat.vus.add(cat.cle+i); majEntete(); dessinerVestiaire(); };
+    if(ok) b.onclick=()=>{ etat.avatar[cat.cle]=i; etat.vus.add(cat.cle+i); majEntete(); enregistrer(); dessinerVestiaire(); };
     z.appendChild(b);
   });
 }
@@ -2714,7 +2723,7 @@ function dessinerCiel(){
 function prochainsDefis(){
   const L=defisNiveau().filter(d=>{ const b=branche(d.branche); return b.saison===etat.saison && dispo(d) && !fait(d.id); });
   if(!L.length) return {};
-  let der=null; try{ der=localStorage.getItem(`pm-br|${etat.pseudo}|${etat.niveau}`); }catch(e){}
+  const der=etat.br[etat.niveau];
   const suite = (der && L.find(d=>d.branche===der)) || L.find(d=>d.nouveau) || L[0];
   return { suite, neuf: L.find(d=>d.nouveau && d!==suite) };
 }
@@ -2887,7 +2896,7 @@ function afficherArbre(){
 /* ================= DÉFI ET ÉTAPES ================= */
 function ouvrirDefi(id){
   const d=defi(id), b=branche(d.branche); couleur(b.id); etat.branche=d.branche;
-  try{ localStorage.setItem(`pm-br|${etat.pseudo}|${etat.niveau}`, d.branche); }catch(e){}
+  if(etat.connecte && etat.br[etat.niveau]!==d.branche){ etat.br[etat.niveau]=d.branche; enregistrer(); }
   etat.d=d; etat.ctx={ etape:0, erreurs:0, indices:0, debut:Date.now(), errEtape:0, reponses:[], entrainement: !d.chrono && fait(id) };
   etat.E = d.generer ? [{ ...d.etapes[0], questions:d.generer() }] : d.etapes;
   $("sousDefi").textContent=`${b.cst} · ${b.nom}${d.boss?" · Défi final":""}`; $("titreDefi").textContent=d.titre;
@@ -3031,7 +3040,7 @@ function reussir(d){
   const gagne=calculEtoiles(d), ancien=etat.etoiles[d.id]||0;
   const avant=new Set(defisNiveau().filter(dispo).map(x=>x.id));
   etat.etoiles[d.id]=Math.max(ancien,gagne);
-  const code=majEntete(), totApres=totalEtoiles();
+  majEntete(); enregistrer(true); const totApres=totalEtoiles();
   const neufs=defisNiveau().filter(x=>dispo(x)&&!avant.has(x.id)&&!fait(x.id));
   const cadeaux=[]; AVATAR.forEach(cat=>cat.items.forEach((it,i)=>{ if(it.s>totAvant && it.s<=totApres) cadeaux.push({cat,it,i}); }));
   let h=`<canvas class="pix heros vivant" id="heros"></canvas><div style="font-size:.78rem;letter-spacing:4px;text-transform:uppercase;color:var(--c);font-weight:700">${d.boss?"Défi final réussi":"Étoile allumée"}</div>
@@ -3045,7 +3054,7 @@ function reussir(d){
   if(neufs.length) h+=`<p style="margin:12px 0 0">Nouveau${neufs.length>1?"x":""} défi${neufs.length>1?"s":""} : <b>${neufs.map(x=>x.titre+(x.branche!==d.branche?` (${branche(x.branche).cst})`:"")).join("</b>, <b>")}</b></p>`;
   if(gagne===1 && !d.chrono && demandesActives()) h+=`<p style="margin:6px 0 0"><button class="lien-dem" id="btnDemBravo" style="text-align:center">📬 Envie de retravailler ce chapitre ? Demande une fiche à ton professeur</button></p>`;
   if(cadeaux.length) h+=`<p style="margin:14px 0 0;color:var(--ok);font-weight:700">🎁 Nouveaux objets pour ton personnage !</p><div class="cadeaux" id="cadeaux"></div>`;
-  h+=`<div class="ticket">${codeCoupable(code)}</div><p style="margin:4px 0 16px;color:var(--doux);font-size:.9rem">✍️ Recopie ce code dans ton cahier.</p>
+  h+=`<p style="margin:14px 0 16px;color:var(--doux);font-size:.9rem">${COMPTE.code() ? "☁️ Tes étoiles sont rangées avec ton code. Rien à recopier !" : "Tu joues sans code : tes étoiles restent sur cet appareil."}</p>
     <div class="actions" style="justify-content:center;margin-top:0">${cadeaux.length?`<button class="btn fantome" id="btnEssayer">🎁 Essayer</button>`:""}<button class="btn" id="btnFermer">Voir ma constellation</button></div>`;
   $("bravo").innerHTML=h; $("voile").classList.add("on");
   if($("btnDemBravo")) $("btnDemBravo").onclick=()=>{ $("voile").classList.remove("on"); ouvrirDemandes("eleve",{ form:true }); };
@@ -3927,7 +3936,7 @@ function profDeverrouille(){ try{ return sessionStorage.getItem("pm-prof")===EMP
 function memoEcran(v){ try{ if(v) sessionStorage.setItem("pm-ecran",v); else sessionStorage.removeItem("pm-ecran"); }catch(e){} }
 function listeProf(){
   memoEcran("coin");
-  let h=`<div class="prof-haut">${demandesActives()?`<button class="btn btn-dem-prof" id="btnDemProf">📬 Les demandes des élèves</button>`:""}<button class="btn fantome petit" id="btnFermerCoin">🔒 Verrouiller le Coin du prof</button></div>`+`<p style="margin-top:0;color:var(--doux)">Les étoiles d'un élève se lisent dans son code : tape-le sur l'écran d'accueil pour voir sa progression. Ce même code valide aussi les étapes « ✍️ Validation de l'enseignant ».</p>
+  let h=`<div class="prof-haut">${demandesActives()?`<button class="btn btn-dem-prof" id="btnDemProf">📬 Les demandes des élèves</button>`:""}<button class="btn fantome petit" id="btnFermerCoin">🔒 Verrouiller le Coin du prof</button></div>`+`<p style="margin-top:0;color:var(--doux)">Les étoiles de chaque élève sont dans <a href="espace-prof.html" style="color:var(--or)">l'espace professeur</a>. Le code du Coin du prof valide aussi les étapes « ✍️ Validation de l'enseignant ».</p>
     <div class="onglets">${[...new Set(BRANCHES.map(b=>b.niveau))].map(n=>`<button data-aller="prof${n}">Ciel de ${n}</button>`).join("")}</div>`;
   for(const b of BRANCHES){
     if(b===BRANCHES.find(x=>x.niveau===b.niveau)) h+=`<h2 class="k prof-niv" id="prof${b.niveau}">Ciel de ${b.niveau}</h2>`;
@@ -3957,15 +3966,41 @@ function listeProf(){
 }
 
 /* ================= DÉMARRAGE ================= */
-function connecter(sv){ etat.niveau=sv.niveau||"4e"; etat.saison=1; etat.pseudo=sv.pseudo; etat.avatar=sv.avatar; etat.etoiles=sv.etoiles; etat.connecte=true; adopterDemandesInvite();
+function connecter(sv){ Object.assign(etat,{ niveau:sv.niveau, saison:1, pseudo:sv.pseudo, avatar:sv.avatar, etoiles:sv.etoiles, br:sv.br, vus:new Set(), connecte:true }); adopterDemandesInvite();
   AVATAR.forEach(c=>c.items.forEach((it,i)=>{ if(totalEtoiles()>=it.s) etat.vus.add(c.cle+i); })); majEntete(); afficherMenu(); }
-document.querySelectorAll(".choix-niveau [data-niveau]").forEach(b=>b.onclick=()=>{ etat.niveau=b.dataset.niveau; etat.saison=1;
-  $("nivChoisi").textContent=`Ciel de ${etat.niveau}`; $("inPseudo").value=""; $("msgPseudo").textContent=""; montrer("ePseudo"); setTimeout(()=>$("inPseudo").focus(),100); });
-$("btnPseudo").onclick=validerPseudo;
-$("inPseudo").addEventListener("keydown",e=>{ if(e.key==="Enter") validerPseudo(); });
-function reprendre(){ const sv=lireCode($("inCode").value); if(sv) connecter(sv); else { $("msgCode").className="msg ko"; $("msgCode").textContent="Ce code n'existe pas. Vérifie-le dans ton cahier (pseudo compris)."; } }
-$("btnCode").onclick=reprendre;
-$("inCode").addEventListener("keydown",e=>{ if(e.key==="Enter") reprendre(); });
+function deconnecter(){ Object.assign(etat,{ connecte:false, pseudo:"", etoiles:{}, br:{}, avatar:{...AV0}, d:null, ctx:null }); try{ sessionStorage.removeItem(CLE_ONGLET); }catch(e){} $("inCode").value=""; $("msgCode").textContent=""; couleur(null); majEntete(); proposerReprise(); montrer("eAccueil"); }
+/* La même partie a avancé ailleurs (autre ordinateur, autre onglet) : on réunit les étoiles, sans interrompre le défi en cours */
+function reunir(d){ const o=partiePropre(d); if(!o) return false; let neuf=false;
+  for(const [k,v] of Object.entries(o.etoiles)) if(v>(etat.etoiles[k]||0)){ etat.etoiles[k]=v; neuf=true; }
+  majEntete(); const ec=document.querySelector(".ecran.actif").id; if(neuf && ec==="eMenu") afficherMenu(); else if(neuf && ec==="eArbre") afficherArbre(); return Object.entries(etat.etoiles).some(([k,v])=>v>(o.etoiles[k]||0)); }
+async function ailleurs(){ let d; try{ d=(await COMPTE.ouvrir(COMPTE.code())).d; }catch(e){ return void setTimeout(ailleurs,8000); } if(reunir(d) || !d) COMPTE.sauver(true); }
+function petiteFenetre(titre, html, boutons){
+  $("bravo").innerHTML=`<h2 style="font-size:1.6rem">${titre}</h2>${html}<div class="actions" style="justify-content:center">${boutons.map((b,i)=>`<button class="btn${i?" fantome":""}" data-i="${i}">${b[0]}</button>`).join("")}</div>`;
+  $("voile").classList.add("on"); $("bravo").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{ $("voile").classList.remove("on"); const f=boutons[+b.dataset.i][1]; if(f) f(); }); $("bravo").querySelector("[data-i]").focus();
+}
+COMPTE.relier({ champ:"pause", donner:partie, etat:e=>{ majCode(); if(e==="ailleurs") ailleurs(); else if(e==="ferme") COMPTE.quitter(true).then(()=>{ deconnecter(); petiteFenetre("Ton code a changé","<p>Ton professeur t'a donné un nouveau code. Tes étoiles sont gardées : entre avec ton nouveau code.</p>",[["D'accord"]]); }); } });
+const PB_CODE={ forme:"Ce code n'est pas complet. Il ressemble à RENARD-1234-AB.", inconnu:"Ce code n'existe pas. Vérifie chaque lettre et chaque chiffre, ou demande-le à ton professeur. Les anciens codes PSEUDO-… ne marchent plus.",
+  refus:"Les codes ne sont pas encore ouverts ici. Préviens ton professeur. En attendant, tu peux jouer sans code.", reseau:"Internet ne répond pas. Réessaie dans un instant. Tu peux aussi jouer sans code et l'ajouter plus tard." };
+async function entrer(c){
+  const b=$("btnCode"), m=$("msgCode"); if(b.disabled) return; b.disabled=true; m.className="msg"; m.textContent="Je cherche…";
+  try{ const { d }=await COMPTE.ouvrir(c), o=partiePropre(d); m.textContent=""; if(o) connecter(o); else { majCode(); ouvrirNouveau(null); } }
+  catch(e){ if(!PB_CODE[e.type]) console.error(e); m.className="msg ko"; m.textContent=/^[A-Z0-9]{2,10}-.*[0-9]/i.test(c.trim()) && e.type==="forme" ? PB_CODE.inconnu : PB_CODE[e.type]||PB_CODE.reseau; }
+  b.disabled=false;
+}
+async function quitterCode(){
+  if(await COMPTE.quitter()) return deconnecter();
+  petiteFenetre("Tes étoiles ne sont pas encore en ligne","<p>Internet ne répond pas. Si tu pars maintenant, tes derniers progrès restent sur <b>cet appareil seulement</b>. Tu les retrouveras ici, avec ton code.</p>",[["Réessayer",quitterCode],["Partir quand même",()=>COMPTE.quitter(true).then(deconnecter)]]);
+}
+$("codeAff").onclick=()=>{ const c=COMPTE.code();
+  if(!c) return petiteFenetre("Tu joues sans code","<p>Tes étoiles restent sur cet appareil. Si ton professeur t'a donné un code personnel, entre-le : tu pourras garder cette partie.</p>",[["Entrer mon code",()=>{ deconnecter(); $("inCode").focus(); }],["Continuer sans code"]]);
+  if(COMPTE.etat()==="panne") return petiteFenetre("Pas enregistré en ligne",`<div class="ticket">${c}</div><p>Internet ne répond pas. Tes étoiles sont gardées sur cet appareil. Elles partiront dès que possible : ne ferme pas la page.</p>`,[["Réessayer",()=>COMPTE.maintenant()],["Fermer"]]);
+  petiteFenetre("Ton code",`<div class="ticket">${c}</div><p>Il ne change jamais. Tape-le sur un autre ordinateur pour retrouver tes étoiles. Ne le donne à personne.</p>`,[["Continuer"],["J'ai fini : fermer ma partie",quitterCode]]); };
+$("choixNiveau").querySelectorAll("[data-niveau]").forEach(b=>b.onclick=()=>ouvrirNouveau(b.dataset.niveau));
+$("niv2").querySelectorAll("button").forEach(b=>b.onclick=()=>{ etat.niveau=b.dataset.niv; $("niv2").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
+$("btnRetourAccueil").onclick=()=>COMPTE.quitter(true).then(deconnecter);
+$("btnAutres").onclick=proposerNoms; $("btnPseudo").onclick=validerPseudo;
+$("btnLocale").onclick=()=>{ const L=lireLocale(); if(!L) return; connecter(L); enregistrer(true); try{ localStorage.removeItem(CLE_LOCALE); }catch(e){} };
+$("fCode").onsubmit=e=>{ e.preventDefault(); entrer($("inCode").value); };
 document.querySelectorAll("[data-retour]").forEach(b=>b.onclick=()=> b.dataset.retour==="menu" ? afficherMenu() : afficherArbre());
 $("logo").onclick=()=>{ if(etat.connecte) afficherMenu(); };
 $("pillJoueur").onclick=()=>ouvrirVestiaire();
@@ -3980,17 +4015,22 @@ $("dock").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const n=b.datase
 if(demandesActives()){ $("heroDemAccueil").hidden=false; $("pillDem").hidden=!!etat.connecte; $("btnDemAccueil").onclick=$("pillDem").onclick=()=>ouvrirDemandes("eleve"); }
 $("btnSortieProf").addEventListener("click",()=>memoEcran(null));
 $("btnSortieProf").onclick=()=>{ const e=etat.avantProf; if(!etat.connecte) montrer("eAccueil"); else if(e==="eArbre"||e==="eDefi") afficherArbre(); else afficherMenu(); };
-try{ const c=sessionStorage.getItem("pm-ciel3"); if(c){ const sv=lireCode(c); if(sv) connecter(sv); } }catch(e){}
-/* Onglet fermé puis rouvert : l'accueil propose de reprendre avec le dernier code utilisé sur cet appareil */
-(function proposerReprise(){
-  if(etat.connecte) return;
-  let c=null, sv=null; try{ c=localStorage.getItem(CLE_DERNIER); sv=c && lireCode(c); }catch(e){}
-  if(!sv) return;
-  const n=Object.values(sv.etoiles).reduce((a,b)=>a+b,0);
-  $("btnReprise").textContent=`▶\u00A0Reprendre\u00A0: ${sv.pseudo}\u00A0(${sv.niveau}) —\u00A0★\u00A0${n}`;   // insécables : la ligne ne se coupe qu'après « : » ou avant « — »
-  $("btnReprise").onclick=()=>connecter(lireCode(c));
-  $("btnOublier").onclick=()=>{ try{ localStorage.removeItem(CLE_DERNIER); }catch(e){} $("reprise").classList.remove("on"); };
-  $("reprise").classList.add("on");
+/* Partie sans code déjà sur cet appareil : l'accueil propose de la reprendre */
+function proposerReprise(){
+  const L=lireLocale(); $("reprise").classList.toggle("on",!!L); if(!L) return;
+  $("btnReprise").textContent=`▶\u00A0Continuer\u00A0: ${L.pseudo}\u00A0(${L.niveau}) —\u00A0★\u00A0${sommeEtoiles(L)}`;   // insécables : la ligne ne se coupe qu'après « : » ou avant « — »
+  $("btnReprise").onclick=()=>{ connecter(L); enregistrer(); }; $("btnOublier").onclick=()=>$("reprise").classList.remove("on");
+}
+/* Ouverture de la page : code déjà entré dans cet onglet (ici ou dans une autre activité), ou partie sans code en cours */
+(function demarrer(){
+  try{ localStorage.removeItem("pm-ciel-dernier"); sessionStorage.removeItem("pm-ciel3"); }catch(e){}   // anciens codes, abandonnés
+  proposerReprise();
+  if(COMPTE.code()){
+    const o=partiePropre(COMPTE.ici()); if(!o){ $("inCode").value=COMPTE.code(); entrer(COMPTE.code()); return; }
+    connecter(o); COMPTE.ouvrir(COMPTE.code()).then(({ d, local })=>{ if(!local && reunir(d)) COMPTE.sauver(); }).catch(e=>{ if(e.type==="inconnu") COMPTE.quitter(true).then(deconnecter); });
+    return;
+  }
+  let suite=false; try{ suite=sessionStorage.getItem(CLE_ONGLET)==="1"; }catch(e){} const L=suite && lireLocale(); if(L) connecter(L);
 })();
 // après une actualisation, le prof retrouve l'écran où il était (tant que l'onglet reste ouvert)
 try{ const ec=sessionStorage.getItem("pm-ecran"); if(profDeverrouille() && ec){ etat.avantProf=etat.connecte?"eMenu":"eAccueil"; if(ec==="dem-prof" && demandesActives()) ouvrirDemandes("prof"); else { ouvrirProf(); } } }catch(e){}
