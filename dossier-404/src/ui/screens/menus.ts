@@ -39,6 +39,12 @@ export function openAchievements(): void {
     }))]);
 }
 
+/** Revient aux dossiers et dit si la partie est bien gardée */
+function leave(): void {
+  closeSheets(); showTitle(); // showTitle quitte l'enquête, donc l'enregistre
+  toast("plain", h("p", {}, T(game.save.persistent ? "hud.saved" : "hud.saved_off")));
+}
+
 export function openSettings(): void {
   const range = (key: "music_volume" | "ambience_volume" | "sfx_volume" | "move_sensitivity", label: TextKey, min: number, max: number, step: number) => {
     const out = h("output", {}, Math.round(game.settings[key] * 100) + " %");
@@ -51,7 +57,7 @@ export function openSettings(): void {
       h("section", {}, h("h3", {}, T("settings.sound")), range("music_volume", "settings.music", 0, 1, 0.05), range("ambience_volume", "settings.ambience", 0, 1, 0.05), range("sfx_volume", "settings.sfx", 0, 1, 0.05), check("muted", "settings.muted"), check("read_aloud", "settings.read_aloud"), h("p", { class: "aside no-voice" }, T("settings.no_voice"))),
       h("section", {}, h("h3", {}, T("settings.display")), check("typewriter", "settings.typewriter"), pick("text_speed", "settings.text_speed", ["slow", "normal", "fast"]), check("reduced_motion", "settings.reduced_motion"), check("minimap", "settings.minimap")),
       h("section", {}, h("h3", {}, T("settings.moves")), !isTouch() && pick("controls", "settings.controls", ["both", "keyboard", "pointer"]), range("move_sensitivity", "settings.sensitivity", 0.5, 1.5, 0.1)),
-      h("section", {}, h("h3", {}, T("settings.data")), game.investigation && h("button", { type: "button", class: "btn small ghostly", onclick: () => confirmReplay(inv().case.id) }, T("closing.replay")), h("button", { type: "button", class: "btn small danger", onclick: () => confirm(T("settings.reset"), T("settings.reset_text"), T("settings.reset_confirm"), () => { game.resetProgress(); showTitle(); toast("plain", h("p", {}, T("settings.reset_done"))); }) }, T("settings.reset"))),
+      h("section", {}, h("h3", {}, T("settings.data")), game.save.persistent && h("p", { class: "aside" }, T("settings.auto")), game.investigation && h("button", { type: "button", class: "btn small ghostly", onclick: () => confirmReplay(inv().case.id) }, T("closing.replay")), h("button", { type: "button", class: "btn small danger", onclick: () => confirm(T("settings.reset"), T("settings.reset_text"), T("settings.reset_confirm"), () => { game.resetProgress(); showTitle(); toast("plain", h("p", {}, T("settings.reset_done"))); }) }, T("settings.reset"))),
     ),
-    h("div", { class: "actions" }, h("button", { type: "button", class: "btn small ghostly", onclick: openHelp }, icon("help"), T("title.help")), game.investigation && h("button", { type: "button", class: "btn small ghostly", onclick: () => { closeSheets(); showTitle(); } }, icon("back"), T("hud.leave")))]);
+    h("div", { class: "actions" }, h("button", { type: "button", class: "btn small ghostly", onclick: openHelp }, icon("help"), T("title.help")), game.investigation && h("button", { type: "button", class: "btn small ghostly", onclick: leave }, icon("back"), T("hud.leave")))]);
 }
