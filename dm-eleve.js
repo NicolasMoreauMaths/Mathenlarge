@@ -1592,7 +1592,7 @@ function envoyer() {
    (ntfy.sh refuse depuis décembre 2026 tout message envoyé par une page web.) Même modèle de mail que les copies sans code ; son objet est « [DM] dm_titre — prenom nom (classe) ». */
 function prevenirProf(t) {
   if (!(/(^|\.)mathenlarge\.fr$/.test(location.hostname) || window.__essaiNotif)) return;
-  var devoir = DM.TITRE_COURT + ' de ' + DM.NIVEAU_COURT, lien = new URL('dm-prof.html?dm=' + DM.ID + '#copie=' + Date.parse(t), location.href).href;
+  var devoir = DM.TITRE_COURT + ' de ' + DM.NIVEAU_COURT, lien = new URL('espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DM.ID) + '#copie=' + Date.parse(t), location.href).href;
   serviceEnvoi().then(function (s) {
     return s.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
       dm_titre: DM.TITRE_COURT, nom: 'Nouvelle copie', prenom: '', classe: DM.NIVEAU_COURT, date_envoi: dateFr(new Date(t)),
