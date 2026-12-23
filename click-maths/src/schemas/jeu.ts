@@ -49,11 +49,11 @@ export const Bulletin = z.strictObject({
 });
 export type Bulletin = z.infer<typeof Bulletin>;
 
-export const TOUCHES = ["nombre", "fraction", "expression", "factorisation", "facteurs", "scientifique", "puissance"] as const;
+export const CLAVIERS = ["nombre", "fraction", "expression", "factorisation", "facteurs", "scientifique", "puissance"] as const;
 export const Reponses = z.strictObject({
   unites: z.array(z.strictObject({ symbole: Texte, nom: Texte.describe("dans la phrase « la réponse est attendue en … »"), ecritures: z.array(Texte).min(1).describe("ce que l'élève peut écrire") })),
-  touches: z.strictObject(Object.fromEntries(TOUCHES.map((t) => [t, z.array(z.string().length(1))])) as Record<(typeof TOUCHES)[number], z.ZodArray<z.ZodString>>).describe("touches ajoutées sous le champ, selon la réponse attendue"),
-  nomsDesTouches: z.record(z.string().length(1), z.strictObject({ signe: Texte, nom: Texte })),
+  claviers: z.strictObject(Object.fromEntries(CLAVIERS.map((t) => [t, z.array(z.string().min(1).max(5)).length(4)])) as Record<(typeof CLAVIERS)[number], z.ZodArray<z.ZodString>>).describe("les quatre rangées du clavier, un signe par touche, selon la réponse attendue"),
+  nomsDesTouches: z.record(z.string().length(1), z.strictObject({ signe: Texte.describe("ce qui est écrit sur la touche ; « fraction » et « exposant » sont dessinés"), nom: Texte.describe("lu à voix haute") })),
 });
 export type Reponses = z.infer<typeof Reponses>;
 
@@ -62,12 +62,11 @@ export const Listes = z.strictObject({
 }).describe("listes utilisables dans tous les tirages");
 export type Listes = z.infer<typeof Listes>;
 
-const Timbre = z.enum(["sine", "triangle", "square", "sawtooth"]);
-export const SONS = ["bonne", "mauvaise", "achat", "reglage"] as const;
+export const SONS = ["ecrire", "page", "craie", "effacer", "tableau", "tableau_part", "bonne", "mauvaise", "gagne", "succes", "etoile", "passage", "postit", "pose", "choix", "lampe"] as const;
+const Bruit = z.strictObject({ fichiers: z.array(Id).min(1).describe("noms dans sons/ ; s'il y en a plusieurs, un au hasard à chaque fois"), volume: Part });
 export const Sons = z.strictObject({
-  notes: z.strictObject({ bonne: Positif, mauvaise: Positif, achat: Positif, reglage: Positif }).describe("fréquences, en hertz"),
-  note: z.strictObject({ timbre: Timbre, volume: Part, duree: Positif }),
-  clic: z.strictObject({ timbre: Timbre, volume: Part, duree: Positif, frequence: Positif, paliers: EntierPositif, paliersParOctave: EntierPositif, enchainement: Positif.describe("secondes : au-delà, le son repart du grave") }),
+  musique: z.strictObject({ volume: Part, jour: z.array(Id).min(1), nuit: z.array(Id).min(1) }).describe("les morceaux s'enchaînent, dans le désordre"),
+  bruits: z.strictObject(Object.fromEntries(SONS.map((s) => [s, Bruit])) as Record<(typeof SONS)[number], typeof Bruit>),
 });
 export type Sons = z.infer<typeof Sons>;
 

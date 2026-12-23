@@ -1,5 +1,6 @@
 // Point de départ : on reprend la partie, on branche les boutons, puis le temps passe.
 import { brancherBulletin, ouvrirBulletin, ouvrirConseil } from "./bulletin.ts";
+import { toucheTapee } from "./ardoise.ts";
 import { afficherCarnet, afficherErreurs, brancherCarnet, surveillerSucces } from "./carnet.ts";
 import { $, P, R, contenu, defis, deuxFois, image, imageDecor, message, nomClasse, poser, t } from "./contexte.ts";
 import { abandonner, annoncerPassage, brancherDefi, enCours, lancer, lancerStyloDore } from "./defi.ts";
@@ -7,7 +8,7 @@ import { fermer, garderCurseur, ouverte, ouvrir } from "./fenetres.ts";
 import { confettis } from "./fete.ts";
 import { brancherPerso, fermerPerso, ouvrirPerso, persoOuvert, surveillerOffres } from "./perso.ts";
 import { brancherScene } from "./scene.ts";
-import { note } from "./sons.ts";
+import { brancherSons, bruit, suivreMusique } from "./sons.ts";
 import { charger, enregistrer } from "./stockage.ts";
 import { brancherClic, construireBoutique, rafraichir } from "./tableau.ts";
 
@@ -27,7 +28,7 @@ function conseil(): void {
   ouvrirConseil({
     passer() {
       const { classe, etoiles } = P.passer();
-      enregistrer(); toutAfficher(); annoncerPassage(classe, etoiles); confettis();
+      enregistrer(); toutAfficher(); annoncerPassage(classe, etoiles); confettis(); bruit("passage");
       if (classe == null) ouvrirBulletin(); else ouvrirPerso("souvenir"); // le diplôme, ou un souvenir à garder
     },
     redoubler() { P.redoubler(); enregistrer(); toutAfficher(); message(t("message.redoublement", { classe: nomClasse(P.s.lvl) })); },
@@ -55,11 +56,22 @@ $("chest").onclick = () => lancer("coffre");
 $("pre").onclick = () => { if (P.s.cons) conseil(); else lancer("brevet"); };
 $("bbtn").onclick = () => { if (P.s.lvl == null) choisirClasse(); else ouvrirBulletin(); };
 $("toast").onclick = () => $("toast").classList.remove("on");
-const afficherSon = () => { poser($("snd-t"), t(P.s.snd ? "carnet.son_oui" : "carnet.son_non")); $("snd").classList.toggle("muet", !P.s.snd); };
-$("snd").onclick = () => { P.s.snd = !P.s.snd; afficherSon(); note("reglage"); enregistrer(); };
+/* La musique et les bruits : un bouton pour tout couper sur le bureau, deux réglages séparés en bas */
+function afficherSon(): void {
+  const { mus, bru } = P.s, b = $("sonb");
+  poser($("mus"), t(mus ? "carnet.musique_oui" : "carnet.musique_non")); poser($("bru"), t(bru ? "carnet.bruits_oui" : "carnet.bruits_non"));
+  $("mus").classList.toggle("muet", !mus); $("bru").classList.toggle("muet", !bru); b.classList.toggle("muet", !mus && !bru);
+  b.title = b.ariaLabel = t(mus || bru ? "page.couper_son" : "page.mettre_son");
+}
+function reglerSon(mus: boolean, bru: boolean): void { P.s.mus = mus; P.s.bru = bru; afficherSon(); suivreMusique(); bruit("choix"); enregistrer(); }
+$("mus").onclick = () => reglerSon(!P.s.mus, P.s.bru);
+$("bru").onclick = () => reglerSon(P.s.mus, !P.s.bru);
+$("sonb").onclick = () => { const oui = !P.s.mus && !P.s.bru; reglerSon(oui, oui); };
+brancherSons();
 deuxFois($("rst"), $("rst"), t("carnet.effacer"), t("carnet.effacer_confirmer"), () => { P.recommencer(); enregistrer(); afficherSon(); toutAfficher(); choisirClasse(); });
 document.onkeydown = (e) => {
   if (e.key === "Escape") { if (ouverte("bul")) fermer("bul"); else if (enCours()) abandonner(); else if (persoOuvert()) fermerPerso(); }
+  else if (enCours() && toucheTapee(e)) e.preventDefault();
   garderCurseur(e);
 };
 

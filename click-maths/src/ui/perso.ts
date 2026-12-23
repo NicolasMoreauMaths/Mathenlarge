@@ -3,7 +3,7 @@ import { GENRES } from "../engine/bureau.ts";
 import type { Genre } from "../engine/bureau.ts";
 import { $, P, bureau, image, imageDecor, t } from "./contexte.ts";
 import { afficherScene, imageDe, objetsPoses, situer } from "./scene.ts";
-import { note } from "./sons.ts";
+import { bruit, suivreMusique } from "./sons.ts";
 import { enregistrer } from "./stockage.ts";
 
 type Onglet = Genre | "souvenir";
@@ -52,7 +52,7 @@ function afficherPoignees(): void {
       const r = $("poignees").getBoundingClientRect(), pied = bureau.cadre(place)!.pied, x0 = e.clientX, y0 = e.clientY;
       imageDe(place)?.classList.add("tenu");
       p.onpointermove = (m) => deplacer(p, place, pied[0] + (100 * (m.clientX - x0)) / r.width, pied[1] + (100 * (m.clientY - y0)) / r.height);
-      p.onpointerup = p.onpointercancel = () => { p.onpointermove = p.onpointerup = p.onpointercancel = null; imageDe(place)?.classList.remove("tenu"); enregistrer(); };
+      p.onpointerup = p.onpointercancel = () => { p.onpointermove = p.onpointerup = p.onpointercancel = null; imageDe(place)?.classList.remove("tenu"); bruit("pose"); enregistrer(); };
     };
     p.onkeydown = (e) => {
       const d = ({ ArrowLeft: [-1.5, 0], ArrowRight: [1.5, 0], ArrowUp: [0, -1.5], ArrowDown: [0, 1.5] } as Record<string, [number, number]>)[e.key];
@@ -81,7 +81,7 @@ export function fermerPerso(): void {
 export function brancherPerso(): void {
   $("persob").onclick = () => ouvrirPerso();
   $("persof").onclick = fermerPerso;
-  $("persor").onclick = () => { bureau.ranger(); objetsPoses().forEach(situer); afficherPoignees(); enregistrer(); note("reglage"); };
+  $("persor").onclick = () => { bureau.ranger(); objetsPoses().forEach(situer); afficherPoignees(); enregistrer(); bruit("pose"); };
   $("genres").onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>("[data-g]");
     if (!b) return;
@@ -91,11 +91,11 @@ export function brancherPerso(): void {
   $("choix").onclick = (e) => {
     const s = (e.target as Element).closest<HTMLElement>("[data-p]"), b = (e.target as Element).closest<HTMLElement>("[data-o]");
     if (s && bureau.garder(+s.dataset.p!)) {
-      note("achat"); enregistrer(); afficherScene(); afficherPoignees();
+      bruit("pose"); enregistrer(); afficherScene(); afficherPoignees();
       for (const x of $("choix").querySelectorAll<HTMLElement>("[data-p]")) x.setAttribute("aria-pressed", String(P.s.bur.sou[P.A[+x.dataset.p!]!.classe] === +x.dataset.p!));
     }
     if (!b || genre === "souvenir" || !bureau.choisir(genre, b.dataset.o!)) return;
-    note("achat"); enregistrer(); afficherScene();
+    bruit(genre === "moment" ? "lampe" : "choix"); enregistrer(); afficherScene(); if (genre === "moment") suivreMusique();
     if (genre === "moment") { afficherChoix(); return; } // les images changent aussi
     for (const x of $("choix").children) x.setAttribute("aria-pressed", String(x === b));
   };

@@ -1,5 +1,6 @@
 // Le bureau de l'élève : la pièce de sa classe, les objets qu'il a gagnés, et le crayon qui écrit pour de vrai dans le cahier.
 import { $, P, bureau, contenu, defis, image, imageDecor, nuit, questions } from "./contexte.ts";
+import { bruit } from "./sons.ts";
 import type { Scenes } from "../schemas/jeu.ts";
 
 const S = contenu.scenes, CALME = matchMedia("(prefers-reduced-motion:reduce)");
@@ -140,7 +141,7 @@ export function ecrireAuCahier(): void {
   if (ecrits >= texte.length) {
     if (texte) ligne++;
     if (ligne >= LIGNES) { ligne = 0; page++; }
-    if (page > 1) { viderPages(); if (!CALME.matches) { const f = $("tourne"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); } }
+    if (page > 1) { viderPages(); bruit("page"); if (!CALME.matches) { const f = $("tourne"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); } }
     texte = calcul(); ecrits = 0;
   }
   const c = feuilles[page]!.getContext("2d")!, [, x, y] = ici(), suite = texte.slice(ecrits, ecrits + 2);
@@ -154,7 +155,7 @@ export function pointeDuCrayon(): [number, number] { return projections.length ?
 
 /* ── La vie du bureau : de temps en temps, un objet qui produit sursaute et lâche une étoile ── */
 function sursaut(): void {
-  if (document.hidden || CALME.matches || document.body.classList.contains("modale")) return;
+  if (document.hidden || CALME.matches || document.body.matches(".modale,.question")) return;
   const l = [...poses].filter(([i]) => P.s.own[i]! > 0 && P.A[i]!.production > 0);
   if (!l.length) return;
   const [, el] = l[Math.floor(Math.random() * l.length)]!;

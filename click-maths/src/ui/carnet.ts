@@ -3,6 +3,7 @@ import { mettreEnPage } from "../engine/ecriture.ts";
 import { remplir } from "../engine/formule.ts";
 import { depuisCode, versCode } from "../engine/sauvegarde.ts";
 import { $, P, defis, R, blocMethode, contenu, illustrer, image, message, poser, reponseEcrite, t } from "./contexte.ts";
+import { bruit } from "./sons.ts";
 import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
 
@@ -35,6 +36,7 @@ export function afficherCarnet(): void { afficherCompetences(); afficherSucces()
 export function surveillerSucces(): void {
   const { noms, etoiles } = P.verifierSucces();
   if (!noms.length && !etoiles) return;
+  bruit("succes");
   message([noms.length ? t("message.succes", { noms: noms.join(", ") }) : "", etoiles ? t("message.etoiles", { n: etoiles }) : ""].filter(Boolean).join(" · "));
   afficherSucces(); afficherCompetences(); enregistrer();
 }

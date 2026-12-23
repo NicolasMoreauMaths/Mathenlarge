@@ -26,9 +26,18 @@ export function verifierUsages(textes: ArbreTextes): Probleme[] {
   return problemes;
 }
 
+/** Tous les sons demandés existent, et aucun ne traîne. */
+export function verifierSons({ sons }: Contenu): Probleme[] {
+  const attendus = new Set([...sons.musique.jour, ...sons.musique.nuit, ...Object.values(sons.bruits).flatMap((b) => b.fichiers)].map((s) => s + ".mp3")), presents = readdirSync(join(SRC, "..", "sons")).filter((f) => f.endsWith(".mp3"));
+  return [
+    ...[...attendus].filter((f) => !presents.includes(f)).map((f): Probleme => ({ niveau: "erreur", fichier: "sons/" + f, ou: "son", message: "son absent : le préparer avec atelier/sons.py" })),
+    ...presents.filter((f) => !attendus.has(f)).map((f): Probleme => ({ niveau: "avertissement", fichier: "sons/" + f, ou: "son", message: "son jamais joué (voir sons.json)" })),
+  ];
+}
+
 /** Toutes les images demandées par le contenu existent, et aucune ne traîne. */
 export function verifierImages(contenu: Contenu): Probleme[] {
-  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/post-it.webp", "objets/haut-parleur.webp"]);
+  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/post-it.webp", "objets/haut-parleur.webp", ...["tableau", "tableau-nuit", "socle", "touche-creme", "touche-bleue", "touche-corail", "touche-menthe"].map((x) => `pupitre/${x}.webp`)]);
   for (const a of contenu.ameliorations) attendues.add(`objets/${a.id}.webp`);
   for (const nom of [...Object.values(contenu.images.emojis), ...Object.values(contenu.images.questions)]) attendues.add(`objets/${nom}.webp`);
   const { crayons, cahiers, bureaux, moments } = contenu.personnalisation, perso = [...crayons.map((x) => "crayon-" + x.id), ...cahiers.map((x) => "cahier-" + x.id)], plateaux = bureaux.map((x) => "bureau-" + x.id);

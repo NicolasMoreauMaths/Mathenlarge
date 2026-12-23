@@ -7,6 +7,7 @@
   python rendre.py vignettes            à relancer après les commandes précédentes
   python rendre.py essai [classe …]     un aperçu rapide (ESSAIS=24 ECHELLE=0.5), dans le dossier temporaire
         Les mêmes commandes avec NUIT=1 devant font les images de nuit (→ images/decors/<classe>/nuit/).
+  python rendre.py pupitre [nom …]    le tableau des questions et les touches   → images/pupitre/<nom>.webp
   python rendre.py icones [nom …]     les objets de la boutique et des boutons   → images/objets/<nom>.webp
 """
 import fcntl
@@ -24,6 +25,7 @@ from PIL import Image, ImageFilter
 import decors
 import objets
 import perso
+import pupitre
 from outils import ambiance, bornes, boite, camera, groupe, lampe, matiere, rendre, texte, vider
 
 IMAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images")
@@ -263,6 +265,8 @@ if __name__ == "__main__":
                 print(classe, nom or "fond", "nuit" if decors.NUIT else "jour", round(time.time() - t, 1), "s", flush=True)
     if quoi == "vignettes":
         vignettes()
+    if quoi == "pupitre":
+        pupitre.pupitre(noms, os.path.join(IMAGES, "pupitre"), essais)
     if quoi == "logo":
         logo(essais)
     if quoi == "essai":  # un aperçu rapide : toute la pièce avec ses objets, en une image

@@ -4,7 +4,7 @@ Jeu de clics et de calcul mental (6e, 5e, 4e, 3e). L'élève écrit dans son cah
 objets en répondant à des questions de maths. Chaque objet gagné se pose sur son bureau, qu'il peut personnaliser :
 crayon, cahier, plateau, pièce, jour ou nuit, place des objets.
 
-**Le jeu publié est `../click-maths.html`, avec les images de `images/`.** La page est construite à partir de ce dossier et
+**Le jeu publié est `../click-maths.html`, avec les images de `images/` et les sons de `sons/`.** La page est construite à partir de ce dossier et
 versionnée, car le site n'a pas d'étape de construction. Ne jamais la modifier à la main.
 Les sources, les tests et l'atelier 3D ne sont pas publiés (`scripts/publication.py`).
 
@@ -24,12 +24,12 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `questions/*.json` | un fichier de questions par objet (même nom que son `id`) |
 | `methodes.json` | les méthodes montrées après une erreur, utilisables par plusieurs questions |
 | `reglages.json` | équilibrage : hausse des prix, défi du jour, brevet blanc, stylo doré, coffre, étoiles |
-| `reponses.json` | unités acceptées, touches affichées sous le champ de réponse |
+| `reponses.json` | unités acceptées, touches du clavier selon la réponse attendue (nombre, fraction, expression…) |
 | `competences.json`, `succes.json`, `bulletin.json` | compétences, succès et leur condition, appréciations et mentions |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
 | `personnalisation.json` | les crayons, cahiers et plateaux à choisir, et ce qu'il faut réussir pour les gagner |
 | `images.json` | les petites images qui remplacent les emojis des textes (⭐ devient `images/objets/etoile.webp`) |
-| `sons.json` | les notes jouées par le jeu |
+| `sons.json` | musiques du jour et de la nuit, bruits et leur volume |
 | `listes.json` | listes utilisables dans tous les tirages |
 | `scenes.json` | place des objets sur les images : **écrit par l'atelier 3D**, ne pas le modifier |
 
@@ -37,6 +37,16 @@ La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`
 
 **Ne jamais changer une `place`, ni supprimer un élément** (objets, compétences, succès) : les sauvegardes des élèves
 sont rangées dans cet ordre. Un nouvel élément prend la place suivante. On peut changer librement les noms et les textes.
+
+## Le tableau, le clavier et les sons
+
+Une question s'écrit sur le tableau noir (`src/ui/ardoise.ts`), au-dessus du bureau. L'élève répond avec le clavier affiché, qui
+change selon la réponse attendue, ou avec son vrai clavier ; celui du téléphone ne s'ouvre jamais. Un test vérifie que chaque réponse
+du jeu peut s'écrire avec les touches proposées. Le tableau et les touches sont des images 3D : `python rendre.py pupitre`.
+
+Les sons sont de vrais enregistrements libres (CC0), listés avec leur origine dans `sons/LISEZMOI.txt`. Pour en changer : modifier
+`atelier/sons.py`, le lancer (il faut ffmpeg), puis `sons.json`. La musique et les bruits sont mis par défaut ; le navigateur ne les
+autorise qu'après le premier clic.
 
 ## Écrire une question
 

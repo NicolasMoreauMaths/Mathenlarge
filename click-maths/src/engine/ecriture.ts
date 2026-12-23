@@ -36,7 +36,7 @@ const horsBalises = (s: string, f: (texte: string) => string) => s.split(/(<[^>]
 export function mettreEnPage(s: string): string {
   return horsBalises(s, (t) => t.replace(/-(?=\d)/g, "−")
     .replace(/\d+(?:,\d+)?/g, (n) => { const [e = "", d] = n.split(","); return (e.length > 3 ? e.replace(/\B(?=(\d{3})+$)/g, "\u202f") : e) + (d ? "," + d : ""); })
-    .replace(/(\d+)\/(\d+)/g, (_, a, b) => rapport(a, b)));
+    .replace(/(\d+)\/(\d+)/g, (_, a, b) => rapport(a, b)).replace(/(\d+)\^(\d+)/g, (_, a, b) => puissance(a, b)));
 }
 /** Une ligne de méthode : la même mise en page, sans couper un calcul en fin de ligne */
 export function mettreEnPageLigne(s: string): string {

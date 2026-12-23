@@ -48,8 +48,8 @@ DOSSIERS_EXCLUS = {
     'bureau-de-controle/src',
     'bureau-de-controle/tests',
     'bureau-de-controle/node_modules',
-    # Click'Maths : le jeu construit (click-maths.html, à la racine) et ses images
-    # (click-maths/images/), pas ses sources, ses tests ni son atelier 3D.
+    # Click'Maths : le jeu construit (click-maths.html, à la racine), ses images
+    # (click-maths/images/) et ses sons (click-maths/sons/), pas ses sources, ses tests ni son atelier 3D.
     'click-maths/src',
     'click-maths/tests',
     'click-maths/atelier',
