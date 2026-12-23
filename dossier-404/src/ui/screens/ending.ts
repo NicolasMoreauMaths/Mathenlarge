@@ -1,10 +1,16 @@
 // L'accusation, puis le bilan de l'affaire.
 import type { Accusation } from "../../engine/investigation.ts";
-import { compare, game, inv, sheet, T } from "../app.ts";
+import { notionReport } from "../../engine/notions.ts";
+import { compare, content, game, inv, sheet, T } from "../app.ts";
 import { card } from "../documents.ts";
 import { fill, h } from "../dom.ts";
+import { icon } from "../icons.ts";
+import type { IconName } from "../icons.ts";
+import { souvenirUrl } from "../images.ts";
 import { portrait } from "../portrait.ts";
+import { listenTo, speak } from "../voice.ts";
 import { confirmReplay } from "./menus.ts";
+import { openOffice } from "./office.ts";
 import { showTitle } from "./title.ts";
 
 export function openAccuse(after: () => void): void {
@@ -31,8 +37,29 @@ export function openAccuse(after: () => void): void {
       const who = c.suspects.find((x) => x.id === pick.culprit_id)!;
       fill(message, h("div", { class: "note bad" }, r.culprit_ok ? [h("p", {}, T("accuse.right_culprit")), !r.method_ok && h("p", {}, T("accuse.wrong_method")), !r.statement_ok && h("p", {}, T("accuse.wrong_statement"))] : [h("p", {}, h("b", {}, T("accuse.wrong_culprit", { name: who.name }))), h("p", {}, r.if_accused)], h("p", {}, T("confront.counted"))));
       message.scrollIntoView({ block: "nearest" });
+      if (!r.culprit_ok && r.if_accused) speak(r.if_accused);
     } }, T("accuse.submit")),
   ], { music: "confront", onclose: after });
+}
+
+const STATUS_ICON = { solid: "check", practice: "pencil", review: "book", unseen: "help" } satisfies Record<string, IconName>;
+/** Chaque notion de l'enquête, comment elle s'est passée, et la leçon du site à relire */
+function notions(): HTMLElement {
+  const { base, notions: lessons } = content.lessons, level = inv().case.level_label;
+  return h("section", {}, h("h3", {}, T("closing.notions")), h("ul", { class: "notions" }, notionReport(inv(), content.rules).map(({ notion, status }) => {
+    const lesson = lessons.find((x) => x.level === level && x.notion === notion)?.lesson;
+    return h("li", { class: status }, h("b", {}, notion), h("span", { class: "tag" }, icon(STATUS_ICON[status]), T(`closing.${status}`)), lesson && h("a", { href: base + lesson.page, target: "_blank", rel: "noopener" }, T("closing.lesson", { title: lesson.title }), " ", h("small", {}, T("closing.new_tab"))));
+  })));
+}
+
+/** Ce que l'affaire rapporte : le grade, le souvenir, et la page qui se cache peut-être encore */
+function career(caseId: string, close: () => void): HTMLElement {
+  const { rank, points, next } = game.standing(), souvenir = content.career.office.souvenirs.find((x) => x.case_id === caseId)!, hidden = game.hiddenPage() !== null;
+  return h("section", { class: "spoils" }, h("img", { src: souvenirUrl(souvenir), alt: "" }), h("div", {},
+    h("p", {}, h("b", {}, T("career.grade", { name: rank.name })), " ", next ? T("career.next", { n: next.points - points, name: next.name }) : T("career.last")),
+    h("p", {}, T("career.souvenir", { name: souvenir.name })),
+    hidden && h("p", { class: "page-here" }, icon("page"), T("mystery.shine")),
+    h("button", { type: "button", class: "btn small ghostly", onclick: () => { close(); openOffice(); } }, icon("desk"), T("career.visit"))));
 }
 
 export function openClosing(after: () => void, impact = false): void {
@@ -43,8 +70,11 @@ export function openClosing(after: () => void, impact = false): void {
     h("header", {}, h("div", {}, h("p", { class: "eyebrow" }, c.title), h("h2", {}, T("closing.title")), h("p", { class: "lead" }, T(`closing.${rank}`)),
       h("dl", { class: "stats" }, stat(score.errors, T("closing.errors", { n: score.errors })), stat(score.paid_hints, T("closing.hints", { n: score.paid_hints })), stat(T("closing.minutes", { n: Math.max(1, Math.round(state.elapsed_seconds / 60)) }), T("closing.time")))),
       h("div", { class: "rank rank-" + rank, role: "img", "aria-label": T("closing.rank", { rank }) }, rank)),
-    h("section", { class: "story" }, h("h3", {}, T("closing.story")), h("div", { class: "reaction" }, portrait(culprit, "caught"), h("div", {}, h("p", { class: "eyebrow" }, culprit.name), h("p", {}, culprit.if_accused))), h("p", {}, c.solution.final_explanation)),
+    h("section", { class: "story" }, h("h3", {}, T("closing.story")), h("div", { class: "reaction" }, portrait(culprit, "caught"), h("div", {}, h("p", { class: "eyebrow" }, culprit.name), h("div", { class: "said" }, h("p", {}, culprit.if_accused), listenTo(culprit.if_accused, culprit)))), h("div", { class: "said" }, h("p", {}, c.solution.final_explanation), listenTo(c.solution.final_explanation))),
+    notions(),
+    career(c.id, () => s.close()),
     h("section", {}, h("h3", {}, T("closing.list")), h("ul", { class: "recap" }, lies.map(({ statement: x, suspect }) => h("li", { class: k.solved.includes(x.id) ? "" : "missed" }, h("b", {}, suspect.name), h("q", {}, x.text), k.solved.includes(x.id) ? h("span", { class: "versus" }, compare(x).claim, h("b", {}, "≠"), compare(x).actual) : h("span", { class: "tag" }, T("closing.not_lifted")))))),
     h("footer", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => { s.close(); showTitle(); } }, T("closing.others")), h("button", { type: "button", class: "btn ghostly", onclick: () => confirmReplay(c.id) }, T("closing.replay")), h("button", { type: "button", class: "btn ghostly", onclick: () => s.close() }, T("closing.stay"))),
   ], { music: "closing", onclose: after });
+  if (impact) { speak(culprit.if_accused, culprit); speak(c.solution.final_explanation); }
 }

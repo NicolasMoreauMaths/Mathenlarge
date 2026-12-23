@@ -14,5 +14,9 @@ export const Rank = z.enum(["S", "A", "B", "C"]);
 /** Un calcul (voir src/content/expression.ts). */
 export const Expression = z.string().trim().min(1, "calcul vide");
 
+/** big : une grande enquête ; small : une petite affaire de 5 à 10 minutes ; special : hors série ; final : la dernière, ouverte par le mystère */
+export const Format = z.enum(["big", "small", "special", "final"]);
+export type Format = z.infer<typeof Format>;
+
 /** Le nombre d'étoiles de chaque niveau du collège */
 export const STARS: Record<z.infer<typeof Level>, number> = { "6e": 1, "5e": 2, "4e": 3, "3e": 4 };

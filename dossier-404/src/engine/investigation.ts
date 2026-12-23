@@ -11,6 +11,7 @@ import type { Suspect } from "../schemas/suspect.ts";
 import { isLike, isRight, parseAnswer } from "./answer.ts";
 import { score } from "./scoring.ts";
 import type { Score } from "./scoring.ts";
+import { Touches } from "./touch.ts";
 
 export type InspectOutcome = { code: "locked" | "found" | "seen"; object: RoomObject; evidence: (Clue | Item) | null; /** ce que le joueur lit */ text: string };
 export type HintOutcome = { code: "hint"; index: number; text: string; paid: boolean } | { code: "no_more_hints" };
@@ -45,7 +46,7 @@ export class Investigation {
   readonly #rules: Rules;
   readonly #tools: Tools;
   readonly #objects: Map<string, RoomObject>;
-  readonly #touched = new Map<string, number>();
+  readonly #touches = new Touches();
   readonly #evidence: Map<string, Clue | Item>;
 
   constructor(c: Case, rules: Rules, tools: Tools, state = newState(c)) {
@@ -77,13 +78,11 @@ export class Investigation {
     if (!object) throw new Error(`objet « ${objectId} » inconnu`);
     if (object.required_item_id && !this.has(object.required_item_id)) return { code: "locked", object, evidence: null, text: object.locked_text! };
     add(this.state.inspected, objectId);
-    const times = this.#touched.get(objectId) ?? 0, texts = [object.description, ...(object.reaction?.more ?? [])];
-    this.#touched.set(objectId, times + 1);
+    const text = this.#touches.touch(object);
     const id = object.clue_id ?? object.item_id, evidence = id ? this.#evidence.get(id)! : null;
-    return { code: evidence && add(this.state.evidence, evidence.id) ? "found" : "seen", object, evidence, text: texts[times % texts.length]! };
+    return { code: evidence && add(this.state.evidence, evidence.id) ? "found" : "seen", object, evidence, text };
   }
-  /** Une lampe touchée un nombre impair de fois est éteinte. Rien n'est enregistré : tout est rallumé à la prochaine visite. */
-  isOff(object: RoomObject): boolean { return object.reaction?.move === "toggle" && (this.#touched.get(object.id) ?? 0) % 2 === 1; }
+  isOff(object: RoomObject): boolean { return this.#touches.isOff(object); }
 
   /** Les déclarations que le suspect fait maintenant ; « waiting » : il en garde une pour plus tard */
   talk(suspectId: string): { suspect: Suspect; statements: Statement[]; fresh: string[]; waiting: boolean } {
