@@ -5,7 +5,7 @@
    1. L'élève choisit sa langue une fois, dans « Paramètres » (accueil).
       Chaque langue est écrite dans son propre alphabet.
    2. Tant qu'une langue est choisie, l'accueil, les leçons, les fiches
-      d'exercices et les Starters sont traduits dès l'arrivée, sans appui.
+      d'exercices, les Starters et les exerciseurs sont traduits dès l'arrivée, sans appui.
    3. Le bouton « 🌍 → Français », en haut de la page, revient au texte
       d'origine. Le site reste alors en français d'une page à l'autre,
       jusqu'à un appui sur « 🌍 → sa langue ».
@@ -27,11 +27,14 @@
    Mode Bureau : la leçon et l'exercice, affichés dans deux cadres, sont
    traduits comme ailleurs, et changent de langue ensemble.
 
-   Pages concernées : leçons, fiches d'exercices et Starters. Un exerciseur
-   n'est traduit que s'il le demande, <html data-traduction="oui">, une fois
-   vérifié que son code ne relit pas le texte affiché pour corriger, et que
-   les mots des consignes restent ceux des boutons (OUI / NON…). Une page
-   peut aussi refuser : <html data-traduction="non">.
+   Pages concernées : leçons, fiches d'exercices, Starters et exerciseurs.
+   Une page peut refuser, <html data-traduction="non">, ou demander à être
+   traduite, <html data-traduction="oui">.
+   Dans un exerciseur :
+   - ne pas relire le texte affiché pour corriger (il peut être traduit) :
+     comparer des valeurs ou des data-* ;
+   - class="notranslate" sur les mots qui doivent rester en français : ceux
+     que l'élève doit écrire ou retrouver, le code, OUI / NON d'un tableau.
 
    Chargé par largeur-mobile.js, présent sur toutes les pages.
    ═══════════════════════════════════════════════════════════ */
@@ -91,7 +94,7 @@
     if (window.MelConfort && window.MelConfort.ajouter) {
       window.MelConfort.ajouter({
         ou: 'langue', icone: '🌍', titre: 'Ma langue · My language',
-        aide: 'Le menu, les leçons et les fiches sont traduits. Le bouton 🌍 remet en français.',
+        aide: 'Le menu, les leçons, les fiches et les exerciseurs sont traduits. Le bouton 🌍 remet en français.',
         choix: [['', 'Français']].concat(LANGUES), valeur: langue, action: choisir
       });
     } else if (essais > 0) setTimeout(function () { brancherParametres(essais - 1); }, 300);
@@ -102,7 +105,7 @@
   var racine = document.documentElement;
   var fichier = decodeURIComponent(location.pathname.split('/').pop() || '').toLowerCase();
   var voulu = racine.getAttribute('data-traduction');
-  var concernee = voulu === 'oui' || (voulu !== 'non' && !/exerciseur/.test(fichier) && /(_lecon|_exercice|lestart?e?r)/.test(fichier));
+  var concernee = voulu === 'oui' || (voulu !== 'non' && /(_lecon|_exercice|_exerciseur|lestart?e?r)/.test(fichier));
   // L'accueil (le menu principal) : traduit dès l'arrivée quand une langue est choisie
   var accueil = voulu !== 'non' && (fichier === '' || fichier === 'index.html');
   if (accueil) concernee = true;
@@ -127,8 +130,11 @@
     /* Le bandeau de Google est masqué : notre bouton le remplace (la mention « Google Traduction » reste affichée) */
     'iframe.skiptranslate,.goog-te-banner-frame,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}' +
     'body{top:0!important}' +
+    // Le doigt doit toucher le bouton lui-même, pas la balise que Google ajoute autour du mot : sinon la page ne le reconnaît pas
+    '.translated-ltr font,.translated-rtl font{pointer-events:none}' +
     '.goog-text-highlight,font[class*="VIpgJd"]{background:none!important;box-shadow:none!important}' +
     '#mel-trad-google{display:none!important}' +
+    '.mel-dessins{position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}' +
     /* La police des titres de l'accueil n'a que l'alphabet latin : pour les autres alphabets,
        on prend une police sans empattement de l'appareil plutôt que le repli « Times ». */
     '@font-face{font-family:"Fredoka One";src:local("Roboto"),local("Arial"),local("Helvetica Neue"),local("Noto Sans"),local("Segoe UI"),local("DejaVu Sans"),local("Liberation Sans");unicode-range:U+0370-1DFF,U+2C00-2DFF,U+2E80-FFFF}' +
@@ -177,16 +183,18 @@
   }
 
   /* ---------- Ce qui ne doit pas être traduit ---------- */
-  var JAMAIS = '.notranslate,.katex,mjx-container,.MathJax,math,code,pre,kbd,samp,svg,canvas,input,textarea,select,sup,sub,var,' +
+  var JAMAIS = '.notranslate,iframe,.katex,mjx-container,.MathJax,math,code,pre,kbd,samp,svg,canvas,input,textarea,select,sup,sub,var,' +
                '[class*="frac"],[class*="math"],[class*="formule"],[class*="equation"],[class*="mel-saisie"],.cq-ico';
   // Texte « de maths » : pas de mot de trois lettres ou plus (a, b, x, AB, 3x + 2, 12 cm…)
   var PETITS_MOTS = /^(et|ou|un|le|la|de|du|en|au|si|ne|on|il|sa|se|ce|tu|ta|te|Et|Ou|Un|Le|La|De|Du|En|Au|Si|Ne|On|Il|Sa|Se|Ce|Tu|Ta)$/;
   // Jours et mois abrégés : seuls, Google traduit « mer. » par la mer et « jeu. » par un jeu
   var ABREGES = /^(lun|mar|mer|jeu|ven|sam|dim|janv|févr|avr|juil|sept|oct|nov|déc)\.$/i;
+  // Seuls, ces mots sont traduits de travers (« Mars » = il marche, « effectif » = efficace, « Dé » = de) : ils restent en français
+  var SEULS = /^(effectifs?|mars|mai|dé|dés|notes?)$/i;
   function estMaths(t) {
     t = t.trim();
     if (PETITS_MOTS.test(t)) return false;
-    if (ABREGES.test(t)) return true;
+    if (ABREGES.test(t) || SEULS.test(t)) return true;
     return t.length > 0 && t.length <= 30 && /^[\sA-Za-z0-9+\-−–×÷·*=<>≤≥≠≈(){}\[\],.;:?²³√π°%\/'′|^_]*$/.test(t) && !/[A-Za-z]{3,}/.test(t);
   }
   function marquer(e) {
@@ -199,17 +207,26 @@
     if (av && av.nodeType === 3 && /\S\s+$/.test(av.nodeValue)) x.classList.add('mel-av');
     if (ap && ap.nodeType === 3 && /^\s+\S/.test(ap.nodeValue)) x.classList.add('mel-ap');
   }
+  var PETITS = 'b,strong,i,em,span,td,th,u,mark,label,button,div,p,li';
+  function petitMaths(e) {
+    if (e.firstElementChild || !e.matches(PETITS)) return;
+    if (!e.closest('.notranslate') && e.textContent.trim() && estMaths(e.textContent)) { marquer(e); e.melMaths = true; }
+  }
+  // Le contenu de cet élément vient de changer : « 3 » a pu devenir « Bravo ! », ou l'inverse
+  function revoir(e) {
+    if (e.melMaths && !estMaths(e.textContent)) {
+      e.classList.remove('notranslate', 'mel-vu', 'mel-av', 'mel-ap'); e.removeAttribute('translate'); e.melMaths = false;
+    } else if (e.nodeType === 1) petitMaths(e);
+  }
   function proteger(zone) {
     if (!zone || zone.nodeType !== 1) return;
     if (zone.matches && zone.matches(JAMAIS)) marquer(zone);
     var l = zone.querySelectorAll(JAMAIS), i;
     for (i = 0; i < l.length; i++) marquer(l[i]);
     // Petits éléments sans enfant qui ne contiennent que des maths (souvent <b>a</b>, <span>AB</span>…)
-    l = zone.querySelectorAll('b,strong,i,em,span,td,th,u,mark,label');
-    for (i = 0; i < l.length; i++) {
-      var e = l[i];
-      if (!e.firstElementChild && !e.closest('.notranslate') && estMaths(e.textContent)) marquer(e);
-    }
+    petitMaths(zone);
+    l = zone.querySelectorAll(PETITS);
+    for (i = 0; i < l.length; i++) petitMaths(l[i]);
     // Le nom du site reste tel quel
     l = zone.querySelectorAll('.barre-mobile-marque,.nav-logo-text');
     for (i = 0; i < l.length; i++) marquer(l[i]);
@@ -218,6 +235,69 @@
     for (i = 0; i < l.length; i++) {
       if (l[i].textContent.length < 16 && /^[^A-Za-zÀ-ÿ]*Menu\s*$/.test(l[i].textContent)) marquer(l[i]);
     }
+  }
+
+  /* ---------- Textes dans les dessins (SVG : axes, étiquettes, légendes) ----------
+     Google ne peut pas traduire l'intérieur d'un dessin. On range chaque mot dans une liste
+     invisible, Google la traduit, et on recopie le résultat dans le dessin. Le français est
+     gardé en mémoire et remis au retour au français. */
+  var liste = null, mots = {}, dessins = [], dessinsVeille = null;
+  // Blocs Scratch : leurs mots doivent rester ceux que l'élève voit dans Scratch
+  var SCRATCH = /⚑|\brépéter\b|avancer de|tourner [↻↺]|stylo en position|est cliqué/;
+  function motDeDessin(t) {
+    t = t.trim();
+    return /[A-Za-zÀ-ÿ]{3,}/.test(t) && !estMaths(t) && !/^[A-Z0-9'′\s]{1,6}$/.test(t) && !/^(sin|cos|tan|Arc\w+)\b/.test(t);
+  }
+  function lireDessins(zone) {
+    var svgs = zone.closest && zone.closest('svg') ? [zone.closest('svg')] : [].slice.call(zone.querySelectorAll('svg'));
+    svgs.forEach(function (g) {
+      if (g.closest('.katex,mjx-container,.mel-trad') || SCRATCH.test(g.textContent)) return;
+      [].forEach.call(g.querySelectorAll('text,tspan'), function (e) {
+        for (var n = e.firstChild; n; n = n.nextSibling) {
+          if (n.nodeType !== 3 || !motDeDessin(n.nodeValue)) continue;
+          for (var i = 0; i < dessins.length; i++) if (dessins[i].noeud === n) break;
+          if (i < dessins.length) { if (n.nodeValue === dessins[i].traduit) continue; dessins.splice(i, 1); }
+          dessins.push({ noeud: n, fr: n.nodeValue, traduit: null });
+          var cle = n.nodeValue.trim();
+          if (mots.hasOwnProperty(cle)) continue;
+          if (!liste) {
+            liste = document.createElement('div'); liste.className = 'mel-dessins'; liste.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(liste);
+            dessinsVeille = new MutationObserver(ecrireDessins);
+            dessinsVeille.observe(liste, { childList: true, subtree: true });
+          }
+          var m = mots[cle] = document.createElement('p'); m.textContent = cle; liste.appendChild(m);
+        }
+      });
+    });
+    ecrireDessins();
+  }
+  function ecrireDessins() {
+    dessins = dessins.filter(function (d) { return d.noeud.isConnected; });
+    dessins.forEach(function (d) {
+      var m = mots[d.fr.trim()];
+      if (d.traduit !== null || d.noeud.nodeValue !== d.fr || !m || !m.querySelector('font')) return;
+      var e = d.noeud.parentElement, avant = 0, apres = 0;
+      try { avant = e.getComputedTextLength(); } catch (x) {}
+      d.traduit = d.fr.replace(d.fr.trim(), function () { return m.textContent.trim(); });
+      d.noeud.nodeValue = d.traduit;
+      // Mot plus long qu'en français : on réduit un peu les lettres pour rester dans le dessin
+      try { apres = e.getComputedTextLength(); } catch (x) {}
+      if (avant && apres > avant * 1.25 && apres > 60) {
+        d.taille = e.style.fontSize;
+        e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * Math.max(.65, avant * 1.25 / apres) + 'px';
+      }
+    });
+  }
+  function oterDessins() {
+    dessins.forEach(function (d) {
+      if (d.traduit === null || d.noeud.nodeValue !== d.traduit) return;
+      d.noeud.nodeValue = d.fr;
+      if (d.taille !== undefined) d.noeud.parentElement.style.fontSize = d.taille;
+    });
+    if (dessinsVeille) dessinsVeille.disconnect();
+    if (liste) liste.remove();
+    liste = dessinsVeille = null; mots = {}; dessins = [];
   }
 
   /* ---------- Sens de lecture (arabe, persan, ourdou…) ----------
@@ -296,7 +376,7 @@
   }
   function ecrire(ou, car) {
     if (ou.texte) { ou.texte.nodeValue = ou.texte.nodeValue.slice(0, ou.d) + car + ou.texte.nodeValue.slice(ou.d); return; }
-    var r = document.createElement('span'); marquer(r); r.textContent = car;   // sinon Google le prendrait pour du texte à traduire
+    var r = document.createElement('span'); r.className = 'mel-tr-ajout'; marquer(r); r.textContent = car;   // sinon Google le prendrait pour du texte à traduire
     ou.parent.insertBefore(r, ou.avant);
     ajouts.push(r);
   }
@@ -313,7 +393,7 @@
     for (i = 0; i < l.length; i++) {
       if (!RTL.test(l[i].textContent)) continue;
       for (e = l[i].parentElement; e && e !== document.body && enLigne(e);) e = e.parentElement;
-      if (e && e !== document.body && !e.closest('.mel-trad,svg')) blocs.add(e);
+      if (e && e !== document.body && !e.closest('.mel-trad,.mel-dessins,svg')) blocs.add(e);
     }
     var aFaire = [];
     blocs.forEach(function (b) {
@@ -399,14 +479,19 @@
     if (!code) return;
     bouton.setAttribute('aria-busy', 'true');
     proteger(document.body);
+    lireDessins(document.body);
     if (!veille) {
       veille = new MutationObserver(function (ms) {
-        var nouveau = false;
+        var nouveau = false, dessine = false;
+        for (var k = 0; k < ms.length; k++) if (ms[k].addedNodes.length) revoir(ms[k].target);
         for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
           var n = ms[i].addedNodes[j];
           proteger(n);
           nouveau = nouveau || aTraduire(n);
+          var p = n.nodeType === 1 ? n : n.parentElement;
+          dessine = dessine || !!(p && (p.closest('svg') || (n.nodeType === 1 && n.querySelector('svg'))) && motDeDessin(n.textContent));
         }
+        if (dessine && estTraduit()) lireDessins(document.body);
         if (nouveau && estTraduit()) relancerGoogle();
       });
       veille.observe(document.body, { childList: true, subtree: true });
@@ -443,6 +528,7 @@
     if (!r) { effacerTemoin(); location.reload(); return; }
     bouton.setAttribute('aria-busy', 'true');
     arreterSens();
+    oterDessins();
     r.click();
     attendre(function () { return !estTraduit(); }, function () { fini('fr'); }, function () { effacerTemoin(); location.reload(); }, 16);
   }
