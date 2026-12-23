@@ -118,18 +118,18 @@ def chambre():
         for k in range(9):
             cylindre(0.045, 0.012, pois, (i * 0.62 + (0.31 if k % 2 else 0), MUR, -0.3 + k * 0.5), (90, 0, 0), 0.002, 20)
     # la fenêtre
-    x, z, l, h = -0.05, 2.02, 2.5, 1.95
+    x, z, l, h = -1.95, 2.02, 2.1, 1.95  # à gauche : le tableau des questions est à droite (TABLEAU)
     boite((l, 0.02, h), matiere("#16205a" if NUIT else "#8fd3ff", 1, lumiere=0.7 if NUIT else 0.9), (x, MUR - 0.02, z - h / 2), arrondi=0)
     boite((l, 0.02, 0.55), matiere("#26357c" if NUIT else "#cdeeff", 1, lumiere=0.6 if NUIT else 0.8), (x, MUR - 0.03, z - h / 2), arrondi=0)
-    for a, b, k in ((-0.8, 0.55, 0.2), (-0.6, 0.62, 0.27), (-0.36, 0.55, 0.19), (0.5, 0.2, 0.14), (0.66, 0.25, 0.19), (0.84, 0.2, 0.13)):
+    for a, b, k in ((-0.72, 0.42, 0.18), (-0.54, 0.48, 0.24), (-0.32, 0.42, 0.17), (0.4, 0.2, 0.13), (0.55, 0.25, 0.17), (0.72, 0.2, 0.12)):
         boule(k, matiere("#46539c", 1, lumiere=0.35) if NUIT else matiere("blanc", 1, lumiere=0.55), (x + a, MUR - 0.05, z + b), (1.25, 0.1, 0.8))
-    cylindre(0.24, 0.02, matiere("#fff0c0" if NUIT else "#ffe27a", 1, lumiere=1.4), (x + 0.75, MUR - 0.035, z + 0.62), (90, 0, 0), 0.002)
+    cylindre(0.24, 0.02, matiere("#fff0c0" if NUIT else "#ffe27a", 1, lumiere=1.4), (x + 0.62, MUR - 0.035, z + 0.5), (90, 0, 0), 0.002)
     for base, amp, phase, c, y in ((0.75, 0.16, 0.4, "#a5e0a0", 0.04), (0.5, 0.18, 2.6, "#79cc8c", 0.05), (0.3, 0.12, 4.4, "#56b87c", 0.06)):  # les collines
         plaque([(x + l * (i / 24 - 0.5), z - h / 2 + base + amp * math.sin(phase + 5 * i / 24)) for i in range(25)] + [(x + l / 2, z - h / 2), (x - l / 2, z - h / 2)], 0.004, matiere({"#a5e0a0": "#2f4f86", "#79cc8c": "#24407a", "#56b87c": "#1a3168"}[c] if NUIT else c, 1, lumiere=0.25), (0, MUR - y, 0), (90, 0, 0), 0)
     if NUIT:
         n = random.Random(3)
         for i in range(34):
-            boule(n.choice((0.011, 0.015, 0.022)), matiere("#fff3c8", 1, lumiere=5), (x + n.uniform(-1.15, 1.15), MUR - 0.04, z + n.uniform(0.0, 0.92)), (1, 0.3, 1))
+            boule(n.choice((0.011, 0.015, 0.022)), matiere("#fff3c8", 1, lumiere=5), (x + n.uniform(-0.98, 0.98), MUR - 0.04, z + n.uniform(0.0, 0.92)), (1, 0.3, 1))
     cadre = matiere("blanc", 0.5)
     for dx in (-l / 2, 0, l / 2):
         boite((0.1, 0.12, h + 0.1), cadre, (x + dx, MUR - 0.08, z - h / 2 - 0.05), arrondi=0.02)
@@ -141,11 +141,10 @@ def chambre():
         for k in range(6):
             fil([(x + s * (l / 2 + 0.36 - k * 0.075), MUR - 0.22 - 0.05 * (k % 2), z + h / 2 + 0.16), (x + s * (l / 2 + 0.36 - k * 0.055), MUR - 0.22 - 0.05 * (k % 2), z - h / 2 - 0.1)], 0.058, matiere("jaune", 0.9))
     # l'étagère de droite et ses trésors
-    boite((1.5, 0.4, 0.07), BOIS("bois"), (2.55, MUR - 0.2, 1.75), arrondi=0.02); boite((1.5, 0.4, 0.07), BOIS("bois"), (-2.65, MUR - 0.2, 1.75), arrondi=0.02)
-    livres(-3.3, -2.35, MUR - 0.28, 1.82, 4, ("corail", "bleu", "menthe", "lilas", "orange"), False)
-    boule(0.27, matiere("ciel", 0.3), (2.35, MUR - 0.25, 2.2)); anneau(0.31, 0.014, matiere("or_", 0.25, 1), (2.35, MUR - 0.25, 2.2), (90, 25, 0)); tour([(0.16, 0), (0.14, 0.04), (0.03, 0.09)], BOIS("bois_fonce"), (2.35, MUR - 0.25, 1.82))
+    boite((0.9, 0.4, 0.07), BOIS("bois"), (2.88, MUR - 0.2, 1.75), arrondi=0.02)
+    boule(0.27, matiere("ciel", 0.3), (2.86, MUR - 0.25, 2.2)); anneau(0.31, 0.014, matiere("or_", 0.25, 1), (2.86, MUR - 0.25, 2.2), (90, 25, 0)); tour([(0.16, 0), (0.14, 0.04), (0.03, 0.09)], BOIS("bois_fonce"), (2.86, MUR - 0.25, 1.82))
     for a, b, k in ((-0.08, 0.1, 0.12), (0.1, -0.05, 0.1), (-0.02, -0.14, 0.07)):
-        boule(k, "vert", (2.35 + a, MUR - 0.44 + abs(a) * 0.3, 2.2 + b), (1.1, 0.35, 0.9))
+        boule(k, "vert", (2.86 + a, MUR - 0.44 + abs(a) * 0.3, 2.2 + b), (1.1, 0.35, 0.9))
     # les fanions
     lettres, c = "MATHS", ("corail", "jaune", "bleu", "menthe", "lilas")
     pts = [(-3.4 + 6.8 * i / 30, MUR - 0.45, 3.12 - 0.34 * math.sin(math.pi * i / 30)) for i in range(31)]
@@ -163,21 +162,6 @@ def salle_de_classe():
     """5e : une salle de classe, l'après-midi"""
     table(BOIS("bois"), BOIS("bois_fonce"))
     boite((16, 0.1, 9), matiere("#fff0cf", 0.9), (0, MUR + 0.05, -2), arrondi=0); boite((16, 0.06, 1.2), matiere("#8ccfc6", 0.8), (0, MUR - 0.02, -0.6), arrondi=0.02); boite((16, 0.1, 0.08), BOIS("bois_fonce"), (0, MUR - 0.04, 0.58), arrondi=0.02)
-    # le grand tableau vert
-    x, z, l, h = 0, 2.0, 4.3, 1.95
-    boite((l + 0.2, 0.1, h + 0.2), BOIS("bois"), (x, MUR - 0.05, z - h / 2 - 0.1), arrondi=0.03); boite((l, 0.04, h), matiere("#2b7a5b", 0.9), (x, MUR - 0.1, z - h / 2), arrondi=0.01); boite((l * 0.7, 0.24, 0.05), BOIS("bois"), (x, MUR - 0.2, z - h / 2 - 0.12), arrondi=0.015)
-    craie, y = matiere("#f3fbf4", 0.9), MUR - 0.135
-    trait = lambda pts, m=craie, e=0.014: fil([(a, y, b) for a, b in pts], e, m)
-    trait([(-1.75, 1.42), (-0.75, 1.42), (-1.75, 2.35), (-1.75, 1.42)]); trait([(-1.63, 1.42), (-1.63, 1.54), (-1.75, 1.54)], e=0.01)
-    texte("3", 0.24, matiere("jaune", 0.9), (-1.9, y, 1.9), relief=0.002); texte("4", 0.24, matiere("jaune", 0.9), (-1.25, y, 1.27), relief=0.002); texte("5", 0.24, matiere("rose", 0.9), (-1.1, y, 2.02), relief=0.002)
-    texte("2(x + 3)", 0.38, craie, (0.2, y, 2.55), relief=0.002); texte("= 2x + 6", 0.38, matiere("jaune", 0.9), (0.2, y, 2.12), relief=0.002)
-    trait([(1.55 + 0.4 * math.cos(a / 8), 2.08 + 0.4 * math.sin(a / 8)) for a in range(51)]); trait([(1.55, 2.08), (1.95, 2.08)], matiere("rose", 0.9)); texte("r", 0.22, matiere("rose", 0.9), (1.75, y, 2.18), relief=0.002)
-    trait([(-0.3, 1.55), (0.7, 1.55)], e=0.01)
-    for i in range(6):
-        trait([(-0.3 + i * 0.2, 1.5), (-0.3 + i * 0.2, 1.6)], e=0.009)
-    for a, c in ((-0.6, "blanc"), (-0.42, "jaune"), (-0.2, "rose")):
-        boite((0.14, 0.04, 0.035), c, (a, MUR - 0.24, z - h / 2 - 0.07), arrondi=0.012)
-    boite((0.3, 0.12, 0.09), "bleu", (0.8, MUR - 0.24, z - h / 2 - 0.07), arrondi=0.02)
     # affiches et étagère
     for s, c, t in ((-1, "ciel", "π"), (1, "lilas", "√")):
         boite((0.78, 0.02, 1.02), "blanc", (s * 2.85, MUR - 0.02, 1.62), (0, s * 2, 0), 0.01); boite((0.68, 0.02, 0.92), c, (s * 2.85, MUR - 0.03, 1.67), (0, s * 2, 0), 0.01); texte(t, 0.72, "blanc", (s * 2.85, MUR - 0.045, 2.14), relief=0.01)
@@ -222,30 +206,27 @@ def cdi():
 def observatoire():
     """3e : l'observatoire, la nuit d'avant le brevet"""
     table(BOIS("#96613f"), BOIS("#5d3a29"))
-    x, z, r = 0, 1.92, 1.22
+    x, z, r = -1.72, 1.92, 1.22  # à gauche : le tableau des questions est à droite (TABLEAU)
     mur = matiere("#5a649c", 0.9)
     plaque([(-8, -2), (8, -2), (8, 7), (-8, 7)], 0.1, mur, (0, MUR + 0.05, 0), (90, 0, 0), 0, (rond(r, 72, x, z),))
-    for s in (-1, 1):  # moulures
-        for k in range(2):
-            fil([(a, MUR - 0.01, b) for a, b in rectangle(1.5, 1.9 if k else 1.75, 0.05, s * (2.45), 1.95)], 0.018 if k else 0.008, matiere("#7681b8", 0.8), ferme=True)
-    boite((9, 0.02, 9), matiere("#141c4e", 1, lumiere=0.7), (0, MUR + 1.2, -2), arrondi=0)
+    boite((12, 0.02, 9), matiere("#141c4e", 1, lumiere=0.7), (x, MUR + 1.2, -2), arrondi=0)
     n = random.Random(5)
     for i in range(70):
         a, b = n.uniform(-1.9, 1.9), n.uniform(0.5, 3.8)
-        boule(n.choice((0.012, 0.016, 0.024, 0.034)), matiere("#fff3c8", 1, lumiere=6), (a, MUR + 1.1, b))
-    boule(0.42, matiere("#ffeec2", 1, lumiere=1.1), (0.6, MUR + 0.9, 2.5), (1, 0.4, 1))
+        boule(n.choice((0.012, 0.016, 0.024, 0.034)), matiere("#fff3c8", 1, lumiere=6), (x + a, MUR + 1.1, b))
+    boule(0.42, matiere("#ffeec2", 1, lumiere=1.1), (x + 0.6, MUR + 0.9, 2.5), (1, 0.4, 1))
     for a, b, k in ((0.48, 2.63, 0.08), (0.72, 2.38, 0.11), (0.66, 2.7, 0.05)):
-        boule(k, matiere("#efd79c", 1, lumiere=0.7), (a, MUR + 0.74, b), (1, 0.12, 1))
+        boule(k, matiere("#efd79c", 1, lumiere=0.7), (x + a, MUR + 0.74, b), (1, 0.12, 1))
     cs = [(-0.95, 2.05), (-0.7, 2.4), (-0.35, 2.27), (-0.12, 2.6), (-0.35, 2.27), (-0.3, 1.85)]  # une constellation
-    fil([(a, MUR + 1.05, b) for a, b in cs], 0.006, matiere("#9fb2ff", 1, lumiere=1.5))
+    fil([(x + a, MUR + 1.05, b) for a, b in cs], 0.006, matiere("#9fb2ff", 1, lumiere=1.5))
     for a, b in cs:
-        boule(0.04, matiere("#fff3c8", 1, lumiere=8), (a, MUR + 1.0, b))
+        boule(0.04, matiere("#fff3c8", 1, lumiere=8), (x + a, MUR + 1.0, b))
     for base, ph, c, y in ((1.12, 0.3, "#2b3a86", 0.6), (0.92, 2.1, "#1e2a68", 0.5)):
-        plaque([(-2.4 + 4.8 * i / 24, base + 0.13 * math.sin(ph + i * 0.55)) for i in range(25)] + [(2.4, 0), (-2.4, 0)], 0.01, matiere(c, 1, lumiere=0.4), (0, MUR + y, 0), (90, 0, 0), 0)
+        plaque([(-2.4 + 4.8 * i / 24, base + 0.13 * math.sin(ph + i * 0.55)) for i in range(25)] + [(2.4, 0), (-2.4, 0)], 0.01, matiere(c, 1, lumiere=0.4), (x, MUR + y, 0), (90, 0, 0), 0)
     anneau(r, 0.075, matiere("or_", 0.3, 1), (x, MUR - 0.03, z), (90, 0, 0)); anneau(r + 0.14, 0.03, matiere("or_", 0.3, 1), (x, MUR - 0.01, z), (90, 0, 0))
     fil([(x, MUR - 0.01, z - r), (x, MUR - 0.01, z + r)], 0.028, matiere("or_", 0.3, 1)); fil([(x - r, MUR - 0.01, z), (x + r, MUR - 0.01, z)], 0.028, matiere("or_", 0.3, 1))
     # le mobile des planètes
-    for a, long, k, c, an in ((-2.85, 0.75, 0.17, "orange", 0), (-2.3, 1.2, 0.2, "jaune", 1), (-1.8, 0.6, 0.11, "menthe", 0), (2.0, 0.7, 0.14, "corail", 0), (2.5, 1.15, 0.22, "ciel", 0), (2.98, 0.65, 0.13, "lilas", 1)):
+    for a, long, k, c, an in ((-3.05, 0.6, 0.15, "orange", 0), (-0.36, 0.62, 0.11, "menthe", 0), (2.42, 0.62, 0.11, "corail", 0), (2.72, 1.12, 0.19, "ciel", 0), (3.08, 0.6, 0.12, "lilas", 1)):
         fil([(a, 1.95, 4.4), (a, 1.95, 3.35 - long + k)], 0.006, "blanc"); boule(k, matiere(c, 0.5), (a, 1.95, 3.35 - long))
         if an:
             anneau(k * 1.6, 0.016, matiere("creme", 0.5), (a, 1.95, 3.35 - long), (18, 14, 0))
@@ -254,4 +235,6 @@ def observatoire():
     ambiance("#a5b0e0", "#6e5c66", 0.5)
 
 
+# Où est accroché le tableau des questions : milieu, bas, largeur, hauteur. À gauche de la lampe de chevet, au-dessus des objets.
+TABLEAU = {"6e": (0.97, 0.7, 2.5, 1.65), "5e": (0, 0.95, 4.4, 2.1), "4e": (0, 0.92, 2.75, 1.9), "3e": (0.97, 0.8, 2.5, 1.85)}
 DECORS = {"6e": chambre, "5e": salle_de_classe, "4e": cdi, "3e": observatoire}

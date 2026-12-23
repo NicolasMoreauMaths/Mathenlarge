@@ -49,11 +49,11 @@ export const Bulletin = z.strictObject({
 });
 export type Bulletin = z.infer<typeof Bulletin>;
 
-export const TOUCHES = ["nombre", "fraction", "expression", "factorisation", "facteurs", "scientifique", "puissance"] as const;
+export const CLAVIERS = ["nombre", "fraction", "expression", "factorisation", "facteurs", "scientifique", "puissance"] as const;
 export const Reponses = z.strictObject({
   unites: z.array(z.strictObject({ symbole: Texte, nom: Texte.describe("dans la phrase « la réponse est attendue en … »"), ecritures: z.array(Texte).min(1).describe("ce que l'élève peut écrire") })),
-  touches: z.strictObject(Object.fromEntries(TOUCHES.map((t) => [t, z.array(z.string().length(1))])) as Record<(typeof TOUCHES)[number], z.ZodArray<z.ZodString>>).describe("touches ajoutées sous le champ, selon la réponse attendue"),
-  nomsDesTouches: z.record(z.string().length(1), z.strictObject({ signe: Texte, nom: Texte })),
+  claviers: z.strictObject(Object.fromEntries(CLAVIERS.map((t) => [t, z.array(z.string().min(1).max(5)).length(4)])) as Record<(typeof CLAVIERS)[number], z.ZodArray<z.ZodString>>).describe("les quatre rangées du clavier, un signe par touche, selon la réponse attendue"),
+  nomsDesTouches: z.record(z.string().length(1), z.strictObject({ signe: Texte.describe("ce qui est écrit sur la touche ; « fraction » et « exposant » sont dessinés"), nom: Texte.describe("lu à voix haute") })),
 });
 export type Reponses = z.infer<typeof Reponses>;
 
@@ -62,12 +62,11 @@ export const Listes = z.strictObject({
 }).describe("listes utilisables dans tous les tirages");
 export type Listes = z.infer<typeof Listes>;
 
-const Timbre = z.enum(["sine", "triangle", "square", "sawtooth"]);
-export const SONS = ["bonne", "mauvaise", "achat", "reglage"] as const;
+export const SONS = ["ecrire", "page", "craie", "effacer", "tableau", "tableau_part", "bonne", "mauvaise", "gagne", "succes", "etoile", "passage", "postit", "pose", "choix", "lampe"] as const;
+const Bruit = z.strictObject({ fichiers: z.array(Id).min(1).describe("noms dans sons/ ; s'il y en a plusieurs, un au hasard à chaque fois"), volume: Part });
 export const Sons = z.strictObject({
-  notes: z.strictObject({ bonne: Positif, mauvaise: Positif, achat: Positif, reglage: Positif }).describe("fréquences, en hertz"),
-  note: z.strictObject({ timbre: Timbre, volume: Part, duree: Positif }),
-  clic: z.strictObject({ timbre: Timbre, volume: Part, duree: Positif, frequence: Positif, paliers: EntierPositif, paliersParOctave: EntierPositif, enchainement: Positif.describe("secondes : au-delà, le son repart du grave") }),
+  musique: z.strictObject({ volume: Part, jour: z.array(Id).min(1), nuit: z.array(Id).min(1) }).describe("les morceaux s'enchaînent, dans le désordre"),
+  bruits: z.strictObject(Object.fromEntries(SONS.map((s) => [s, Bruit])) as Record<(typeof SONS)[number], typeof Bruit>),
 });
 export type Sons = z.infer<typeof Sons>;
 
@@ -78,8 +77,14 @@ export type Images = z.infer<typeof Images>;
 /** Ce que l'élève peut choisir pour son bureau. Les images portent les mêmes noms (voir atelier/perso.py). */
 const Choix = z.strictObject({ id: Id, nom: Texte, si: Formule.optional().describe("pour l'obtenir ; mêmes noms que dans succes.json"), condition: Texte.optional().describe("la même chose en français, affichée tant que ce n'est pas gagné") });
 export type Choix = z.infer<typeof Choix>;
+const Couleur = z.string().regex(/^#[0-9a-f]{6}$/, "une couleur s'écrit #rrvvbb, en minuscules");
+const Tableau = z.strictObject({ ...Choix.shape, couleurs: z.strictObject({
+  fond: Couleur, fond_nuit: Couleur, craie: Couleur.describe("l'énoncé"), titre: Couleur, doux: Couleur.describe("le conseil"), reponse: Couleur, juste: Couleur, faux: Couleur }) });
+const Clavier = z.strictObject({ ...Choix.shape, couleurs: z.strictObject({
+  socle: Couleur, liens: Couleur.describe("« Plus tard », « Je ne sais pas »"), chiffre: Couleur.describe("la touche"), chiffre_texte: Couleur, signe: Couleur, signe_texte: Couleur }) });
 export const Personnalisation = z.strictObject({
   crayons: z.array(Choix).min(1).describe("le premier est celui du départ"), cahiers: z.array(Choix).min(1), bureaux: z.array(Choix).min(1),
+  tableaux: z.array(Tableau).min(1).describe("couleurs : la même que l'image pour le fond, puis celles de l'écriture"), claviers: z.array(Clavier).min(1),
   moments: z.array(Choix).length(3).describe("comme l'appareil, le jour, la nuit"), cahierParClasse: z.record(Id, Id),
 });
 export type Personnalisation = z.infer<typeof Personnalisation>;
@@ -90,7 +95,7 @@ export const Scenes = z.strictObject({
   largeur: EntierPositif, hauteur: EntierPositif, pages: z.array(z.tuple([Point, Point, Point, Point])).length(2).describe("coins des deux pages du cahier"),
   horizon: z.number().describe("hauteur de l'horizon : la taille d'un objet dépend de sa distance à cette ligne"),
   bureau: z.strictObject({ haut: Positif, fond: Positif, devant: Positif }).describe("bord du plateau contre le mur ; limites où l'on peut poser un objet"),
-  decors: z.array(z.strictObject({ classe: Id, crayons: Cadres, cahiers: Cadres, objets: z.array(z.strictObject({ id: Id, ...Cadre, pied: Point })).describe("du fond vers l'avant") })),
+  decors: z.array(z.strictObject({ classe: Id, mur: z.strictObject(Cadre).describe("le tableau accroché, de face : le jeu zoome dessus pour une question"), tableaux: Cadres, crayons: Cadres, cahiers: Cadres, objets: z.array(z.strictObject({ id: Id, ...Cadre, pied: Point })).describe("du fond vers l'avant") })),
 });
 export type Scenes = z.infer<typeof Scenes>;
 
