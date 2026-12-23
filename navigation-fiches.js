@@ -3,7 +3,9 @@
    Ajoute, tout en bas d'une leçon, d'une fiche d'exercices ou d'un
    exerciseur, une barre discrète :
      - un lien vers l'activité suivante du chapitre ;
-     - un lien « Chapitre » (l'accueil se rouvre sur le chapitre).
+     - un lien « Chapitre » (l'accueil se rouvre sur le chapitre) ;
+     - sur une leçon, « Faire ma fiche » (editeur-fiches.html), ou « Ma fiche »
+       si l'élève en a déjà une pour cette leçon.
 
    La barre ne s'affiche que si elle peut se ranger sous le contenu, en
    bas d'une page qui défile. Sur une page qui occupe tout l'écran
@@ -126,12 +128,14 @@
     '.mel-sombre .mel-suite-autre:hover{background:rgba(255,255,255,.08)}' +
     '.mel-sombre .mel-suite-avance,.mel-sombre .mel-suite-fin{color:#a9a6b8}' +
     // Téléphone : « suivante » sur toute la largeur, puis « Précédente » et « Chapitre » côte à côte
+    '.mel-suite-petit{display:none}' +
     '@media (max-width:640px){' +
+      '.mel-suite-petit{display:inline}.mel-suite-grand{display:none}' +
       '.mel-suite{flex-wrap:wrap}' +
       '.mel-suite-suivant,.mel-suite-fin{order:-1;flex:1 1 100%;margin-left:0}' +
       '.mel-suite a{min-height:40px}' +
       '.mel-suite-fin{padding:.35rem .5rem .1rem;text-align:center}' +
-      '.mel-suite-autre{flex:1 1 0}' +
+      '.mel-suite a.mel-suite-autre{flex:1 1 auto;padding:.3rem .2rem;gap:.3rem;font-size:.86rem}' +
       '.mel-suite-avance{display:none}' +
       '.mel-suite-suivant .mel-suite-fleche{margin-left:auto}' +
     '}' +
@@ -165,6 +169,14 @@
     return a;
   }
 
+  // Dernière fiche de l'élève sur cette leçon (voir editeur-fiches.js), sinon null
+  function ficheDe(url) {
+    try {
+      return JSON.parse(localStorage.getItem('mel-fiches')).fiches.filter(function (f) { return f.lecon === url && /^\w+$/.test(f.id); })
+        .sort(function (a, b) { return b.maj - a.maj; })[0] || null;
+    } catch (e) { return null; }
+  }
+
   function construire(p) {
     var suivant = p.liste[p.i + 1] || null, precedent = p.liste[p.i - 1] || null;
     var nomChap = p.cle.slice(p.cle.indexOf(':') + 1);
@@ -185,6 +197,19 @@
     r.setAttribute('aria-label', 'Retour au chapitre « ' + nomChap + ' »');
     r.title = 'Retour au chapitre « ' + nomChap + ' »';
     nav.appendChild(r);
+    // Leçon avec des encadrés (définitions, propriétés…) : l'élève peut en faire sa fiche de révision
+    var act = p.liste[p.i];
+    if (act.type === 'lecon' && document.querySelector('.block,.blk,.methode-box,.methode-card,.method-block')) {
+      var fiche = ficheDe(act.url);
+      var fi = lien('mel-suite-autre', base + 'editeur-fiches.html' + (fiche ? '#' + fiche.id : '?lecon=' + encodeURIComponent(act.url)), '🗂️', el('span', null, 'Ma fiche'));
+      if (!fiche) {       // « Faire ma fiche » ; sur téléphone « Ma fiche », pour tenir sur la même ligne
+        fi.lastChild.className = 'mel-suite-petit';
+        fi.appendChild(el('span', 'mel-suite-grand', 'Faire ma fiche'));
+      }
+      fi.setAttribute('aria-label', fiche ? 'Ma fiche' : 'Faire ma fiche');
+      fi.title = fiche ? 'Rouvrir ma fiche de révision' : 'Fabriquer ma fiche de révision avec cette leçon';
+      nav.appendChild(fi);
+    }
     nav.appendChild(el('span', 'mel-suite-avance', position));
 
     if (suivant) {

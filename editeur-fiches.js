@@ -764,7 +764,8 @@
     if (F) { noter(); enregistrer(); }
     F = null; actif = null; document.body.classList.remove('a-fiche');
     $('editeur').hidden = true; $('accueil').hidden = false; document.title = 'Mes fiches de révision | Mathenlarge';
-    var liste = toutes(), ul = $('listeFiches'); ul.textContent = ''; $('mesFiches').hidden = !liste.length;
+    var liste = toutes(), ul = $('listeFiches'); ul.textContent = ''; $('aucuneFiche').hidden = !!liste.length;
+    if (window.MelReviser) MelReviser.maj();
     liste.sort(function (a, b) { return b.maj - a.maj; }).forEach(function (f) {
       var li = el('li'), a = el('a'); a.href = '#' + f.id;
       a.appendChild(el('strong', '', f.titre || 'Fiche sans titre'));
@@ -927,6 +928,7 @@
     $('versFiches').onclick = function (e) { e.preventDefault(); location.hash = ''; };
     addEventListener('hashchange', router);
     router();
+    if (ou && !F) $('etapeDepart').scrollIntoView({ block: 'center' });      // on arrive d'une leçon : il ne reste qu'à choisir le départ
   }
   demarrer();
 })();

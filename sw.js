@@ -14,6 +14,7 @@ const URLS_TO_CACHE = [
   "./index.html",
   "polices/google/nunito_fredoka-one-f0cdeaf2.css",
   "retravailler.html",
+  "onglets-reviser.js",
   "margot.webp",
   "brevet-mobile.js",
   "largeur-mobile.js",
