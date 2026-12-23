@@ -1,4 +1,4 @@
-const { demarrer, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
+const { demarrer, sansCode, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
 const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 const DEVOIR = devoir('dm2_3eme_2027');
 let BASE, FERMER;
@@ -125,7 +125,7 @@ const { chromium } = require('playwright');
   await p.locator('#btnEnvoi').scrollIntoViewIfNeeded();
   const q = await p.locator('#verifQ').textContent(); const m = q.match(/(\d+) × (\d+)/);
   await p.fill('#verifRep', String(m[1] * m[2]));
-  await p.click('#btnEnvoi'); await p.waitForTimeout(1200);
+  await p.click('#btnEnvoi'); await sansCode(p); await p.waitForTimeout(1200);
   console.log('message :', await p.locator('#envoiMsg').textContent(), '| confirmation visible :', await p.locator('#confirme').isVisible());
   ok(!!envoi, 'EmailJS appelé');
   if (envoi) {

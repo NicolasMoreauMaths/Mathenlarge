@@ -1,4 +1,4 @@
-const { demarrer, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
+const { demarrer, sansCode, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
 const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 const DEVOIR = devoir('dm2_3eme_2027');
 let BASE, FERMER;
@@ -28,7 +28,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
   const envoyer = async (p) => {
     await p.locator('#btnEnvoi').scrollIntoViewIfNeeded();
     const m = (await p.locator('#verifQ').textContent()).match(/(\d+) × (\d+)/); await p.fill('#verifRep', String(m[1] * m[2]));
-    await p.click('#btnEnvoi'); await p.waitForTimeout(300);
+    await p.click('#btnEnvoi'); await sansCode(p); await p.waitForTimeout(300);
     if (await p.locator('#confirme').isVisible()) { await p.click('#confirmeOui'); }
     await p.waitForTimeout(1200);
   };
@@ -42,15 +42,15 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
   const source = await p.content();
   ok(!/Soustraire un nombre négatif revient/.test(source) && !/\batt\s*:/.test(fs.readFileSync(RACINE + '/3emedm2-contenu.js', 'utf8')), 'aucune réponse dans le code de la page élève');
   // envoi impossible sans identité
-  await p.locator('#btnEnvoi').scrollIntoViewIfNeeded(); await p.click('#btnEnvoi'); await p.waitForTimeout(200);
+  await p.locator('#btnEnvoi').scrollIntoViewIfNeeded(); await p.click('#btnEnvoi'); await sansCode(p); await p.waitForTimeout(200);
   ok(/Il manque ton nom/.test(await p.locator('#envoiMsg').textContent()), 'identité exigée : « ' + await p.locator('#envoiMsg').textContent() + ' »');
   await remplir(p);
   // mauvaise réponse à la vérification
-  await p.fill('#verifRep', '1'); await p.click('#btnEnvoi'); await p.waitForTimeout(200);
+  await p.fill('#verifRep', '1'); await p.click('#btnEnvoi'); await sansCode(p); await p.waitForTimeout(200);
   ok(/vérification/.test(await p.locator('#envoiMsg').textContent()), 'vérification anti-robot exigée');
   // confirmation car incomplet
   const m = (await p.locator('#verifQ').textContent()).match(/(\d+) × (\d+)/); await p.fill('#verifRep', String(m[1] * m[2]));
-  await p.click('#btnEnvoi'); await p.waitForTimeout(300);
+  await p.click('#btnEnvoi'); await sansCode(p); await p.waitForTimeout(300);
   ok(await p.locator('#confirme').isVisible(), 'devoir incomplet → confirmation : « ' + (await p.locator('#confirmeTxt').textContent()).slice(0, 110) + '… »');
   await p.click('#confirmeNon'); await p.waitForTimeout(200);
   ok(p._envois.length === 0 && await p.locator('#confirme').isHidden(), '« Je continue » n\'envoie rien');

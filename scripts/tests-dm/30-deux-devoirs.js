@@ -4,7 +4,7 @@
    trois compétences seulement) ; le sélecteur de devoir ; le rangement des copies par devoir ; le suivi d'un
    devoir à l'autre ; la sauvegarde commune ; l'ancienne adresse 3emedm2-prof.html. */
 const { chromium, devices } = require('playwright'); const fs = require('fs');
-const { demarrer, tmp, suivi, ESSAI, LISTE_AVEC_ESSAI, FAUX_EMAILJS } = require('./outils');
+const { demarrer, sansCode, tmp, suivi, ESSAI, LISTE_AVEC_ESSAI, FAUX_EMAILJS } = require('./outils');
 const NB_DM2 = require('./outils').nbQuestions('dm2_3eme_2027');   // nombre de questions du DM n°2
 
 const LISTE = LISTE_AVEC_ESSAI;
@@ -43,7 +43,7 @@ const bilal0 = p => p.locator('tr.sv-l td[data-dm]').first().isVisible();
   s.dit(await e.evaluate(() => Object.keys(localStorage).some(k => k.indexOf('dm_essai_') === 0) && !Object.keys(localStorage).some(k => k.indexOf('dm2_3eme') === 0)), 'chaque devoir a son propre enregistrement (clés « dm_essai_… »)');
   await e.locator('#btnEnvoi').scrollIntoViewIfNeeded();
   const m = (await e.locator('#verifQ').textContent()).match(/(\d+) × (\d+)/);
-  await e.fill('#verifRep', String(m[1] * m[2])); await e.click('#btnEnvoi'); await e.waitForTimeout(1200);
+  await e.fill('#verifRep', String(m[1] * m[2])); await e.click('#btnEnvoi'); await sansCode(e); await e.waitForTimeout(1200);
   s.dit(!!envoi && /^https:\/\/mathenlarge\.fr\/dm-prof\.html#c=/.test(envoi.lien_correction), 'envoi : le lien de correction mène à l\'espace prof commun');
   s.dit(!!envoi && /DM d'essai|Devoir d'essai/.test(JSON.stringify(envoi)), 'le message envoyé nomme le bon devoir');
   await ctxE.close();

@@ -18,6 +18,8 @@ rules_version = '2';
 //    (compte-eleve.js), rangée en texte. L'élève n'a pas besoin de connexion anonyme pour ces champs : trente ordinateurs
 //    d'une même salle en créeraient trop d'un coup, et le code suffit. Le numéro n doit
 //    augmenter à chaque enregistrement : une ancienne page restée ouverte n'écrase rien.
+//  - « dm » : les devoirs maison, brouillon et copie rendue, un par devoir. « dmRetour » : la
+//    copie corrigée ; seul le professeur l'écrit, l'élève la lit avec son code.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -47,18 +49,30 @@ service cloud.firestore {
           || request.resource.data.get(p, {}).get('statut', '') in ['brouillon', 'envoye'];
       }
 
-      function activiteValide(champ) {
-        let p = request.resource.data[champ];
+      // Une progression rangée en texte : le numéro n doit augmenter à chaque enregistrement
+      function tranche(p, avant, max) {
         return p is map && p.keys().hasOnly(['j', 'n', 's', 'le'])
-          && p.j is string && p.j.size() <= 60000 && p.s is string && p.s.size() <= 40
-          && p.n is int && p.n > resource.data.get(champ, {}).get('n', 0)
-          && p.le == request.time;
+          && p.j is string && p.j.size() <= max && p.s is string && p.s.size() <= 40
+          && p.n is int && p.n > avant && p.le == request.time;
+      }
+      function activiteValide(champ) {
+        return tranche(request.resource.data[champ], resource.data.get(champ, {}).get('n', 0), 60000);
+      }
+      // Devoirs maison : un seul devoir modifié à la fois, celui que nomme « dmQui »
+      function devoirValide() {
+        let id = request.resource.data.get('dmQui', '');
+        let avant = resource.data.get('dm', {});
+        let apres = request.resource.data.get('dm', {});
+        return id is string && id.matches('^dm[0-9a-z_]{3,30}$')
+          && apres.keys().size() <= 8 && apres.diff(avant).affectedKeys().hasOnly([id])
+          && tranche(apres[id], avant.get(id, {}).get('n', 0), 120000);
       }
 
       allow get: if true;
       allow list, create, delete: if estProf();
       allow update: if estProf() || (cles().hasOnly(['passeport']) && activiteValide('passeport'))
-        || (cles().hasOnly(['pause']) && activiteValide('pause')) || (
+        || (cles().hasOnly(['pause']) && activiteValide('pause'))
+        || (cles().hasOnly(['dm', 'dmQui']) && devoirValide()) || (
         request.auth != null
         && cles().hasOnly(['travail1', 'p1', 'travail2', 'p2', 'oral', 'maj'])
         && statutValide('p1') && statutValide('p2')

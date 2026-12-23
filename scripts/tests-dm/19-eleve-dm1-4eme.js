@@ -1,7 +1,7 @@
 /* Le DM n°1 de 4e d'un bout à l'autre, sur téléphone : calcul mental, calcul rédigé, fractions au clavier
    du site, schéma à colorier, choix justifié, script Scratch à lire, calcul littéral ; puis rechargement,
    envoi, arrivée de la copie dans l'espace de correction, et corrigé après la date limite. */
-const { demarrer, tmp, charger, devoir, RACINE } = require('./outils');
+const { demarrer, sansCode, tmp, charger, devoir, RACINE } = require('./outils');
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const DEVOIR = devoir('dm1_4eme_2027');
@@ -117,7 +117,7 @@ let BASE, FERMER;
   await p.evaluate(() => document.querySelectorAll('.ae-b[data-n="3"]').forEach(b => b.click()));
   await p.locator('#btnEnvoi').scrollIntoViewIfNeeded();
   const m = (await p.locator('#verifQ').textContent()).match(/(\d+) × (\d+)/); await p.fill('#verifRep', String(m[1] * m[2]));
-  await p.locator('#btnEnvoi').tap(); await p.waitForTimeout(400);
+  await p.locator('#btnEnvoi').tap(); await sansCode(p); await p.waitForTimeout(400);
   if (await p.locator('#confirme').isVisible()) { console.log('      confirmation : ' + (await p.locator('#confirmeTxt').textContent()).slice(0, 120)); await p.locator('#confirmeOui').tap(); }
   await p.waitForTimeout(1500);
   const envoi = p._envois[0];
