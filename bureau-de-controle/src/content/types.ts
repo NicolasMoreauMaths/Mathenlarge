@@ -1,6 +1,7 @@
 import type { Directive, Mix } from "../schemas/directives.ts";
 import type { BankMeta, Dossier } from "../schemas/dossiers.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
+import type { HouseholdFile } from "../schemas/household.ts";
 import type { Texts } from "../schemas/texts.ts";
 import type { VisitorsFile } from "../schemas/visitors.ts";
 import type { DayCoverage } from "./coverage.ts";
@@ -11,6 +12,7 @@ export type RawContent = {
   directives: unknown;
   texts: unknown;
   visitors: unknown;
+  household: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -26,6 +28,8 @@ export type Content = {
   texts: Texts;
   /** décor vivant du guichet ; le moteur ne s'en sert pas */
   visitors: VisitorsFile;
+  /** le budget du soir : dépenses, évènements, conséquences */
+  household: HouseholdFile;
 };
 
 export type Issue = { level: "error" | "warning"; file: string; where: string; message: string };

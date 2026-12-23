@@ -6,13 +6,15 @@ import type { Content } from "../content/types.ts";
 import { closeDay, isCareerOver, newCareer, openDay, setMode } from "../engine/career.ts";
 import { applyPay, currentDossier, directiveOf, isDayOver, netPay, stamp, tick, timeLeft } from "../engine/day.ts";
 import { activeCodes, freshCodes } from "../engine/eligibility.ts";
+import { eveningOf, settleEvening } from "../engine/evening.ts";
 import { createStore } from "../engine/store.ts";
-import { castDay, souvenirsFor } from "../scene/casting.ts";
+import { castDay } from "../scene/casting.ts";
 import { createScene } from "../scene/scene.ts";
 import type { Career } from "../schemas/save.ts";
 import { boothScreen, workstation } from "./desk.ts";
 import type { Booth } from "./desk.ts";
 import { dialog, dialogOpen, fill, h } from "./dom.ts";
+import { eveningPage, nightPage } from "./evening.ts";
 import { briefingPage, homePage, ticketPage } from "./pages.ts";
 
 const store = createStore(() => window.localStorage);
@@ -62,7 +64,7 @@ function home() {
       if (!career?.history.length && !career?.current?.stamped.length) go();
       else dialog(t().home.replace_title, [h("p", {}, t().home.replace_text)], [{ label: t().home.replace_ok, primary: true, act: go }, { label: t().common.cancel }]);
     },
-    resume: () => (career!.current ? desk() : briefing(career!.next_day)),
+    resume: () => (career!.current ? desk() : career!.evening !== null ? evening() : briefing(career!.next_day)),
     replay: briefing,
     setMode: (m) => update(setMode(content, career!, m)),
     setStrict: (strict) => update({ ...career!, strict }),
@@ -80,7 +82,7 @@ function openBooth(c: Career): Booth {
   const today = c.current!, directive = directiveOf(content, today.day);
   const before = content.directives.filter((d) => d.day < today.day).reduce((n, d) => n + d.dossier_count, 0);
   const guests = castDay(content.visitors, { seed: c.seed, day: today.day, count: today.pile.length, before, run: c.history.length });
-  const scene = createScene(content, guests, souvenirsFor(content.visitors, balances(c)).owned);
+  const scene = createScene(content, guests, content.visitors.souvenirs.filter((s) => c.home.souvenirs.includes(s.kind)));
   clock = timeLeft(today) === null ? null : h("p", { class: "clock" });
   const b = boothScreen(content, scene, {
     day: fill(t().common.day, { n: today.day }), title: directive.title, clock, help, home: () => { save(); home(); },
@@ -88,7 +90,6 @@ function openBooth(c: Career): Booth {
   show(b.el, () => { b.destroy(); booth = null; });
   return b;
 }
-const balances = (c: Career) => [c.balance, ...c.history.map((s) => s.balance_after)];
 
 function desk() {
   const c = career!, today = c.current!;
@@ -152,11 +153,28 @@ function ticket() {
   // la journée n'est close qu'en quittant le ticket : recharger la page le réaffiche
   const { summary, career: closed } = closeDay(content, career!);
   const leave = (then: () => void) => () => { update(closed); then(); };
-  const canContinue = !isCareerOver(content, closed);
-  show(ticketPage(content, summary, career!.current!.stamped, balances(career!), {
-    next: summary.counted && canContinue ? leave(() => briefing(closed.next_day)) : null,
+  const due = summary.counted && closed.evening !== null, canContinue = !isCareerOver(content, closed);
+  show(ticketPage(content, summary, career!.current!.stamped, {
+    evening: due ? leave(evening) : null,
+    next: summary.counted && !due && canContinue ? leave(() => briefing(closed.next_day)) : null,
     replay: leave(() => briefing(summary.day)),
     home: leave(home),
+  }));
+}
+
+// ── le soir ──
+function evening() {
+  working = false;
+  const e = eveningOf(content, career!, career!.evening!);
+  show(eveningPage(content, e, {
+    settle: (choice) => {
+      const { career: c, report } = settleEvening(content, career!, choice);
+      update(c);
+      show(nightPage(content, report, c.home.situations, [...e.required, ...e.optional.filter((x) => choice.expenses.includes(x.id))], {
+        next: isCareerOver(content, c) ? null : () => briefing(c.next_day), home,
+      }));
+    },
+    home,
   }));
 }
 

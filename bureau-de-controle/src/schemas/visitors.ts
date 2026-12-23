@@ -36,7 +36,7 @@ export type Visitor = z.infer<typeof Visitor>;
 
 /** Objets que le jeu sait dessiner. */
 export const SOUVENIRS = ["mug", "plant", "radio", "globe", "fish"] as const;
-export const Souvenir = z.strictObject({ kind: z.enum(SOUVENIRS), label: Text, from: PosInt });
+export const Souvenir = z.strictObject({ kind: z.enum(SOUVENIRS), label: Text, price: PosInt });
 export type Souvenir = z.infer<typeof Souvenir>;
 
 export const VisitorsFile = z.strictObject({
@@ -48,7 +48,7 @@ export const VisitorsFile = z.strictObject({
   missed: Lines,
   /** rendez-vous fixes : tel visiteur, tel jour, à telle place, avec une réplique à lui */
   scripted: z.array(z.strictObject({ day: PosInt, position: PosInt, visitor: Id, arrive: Line })),
-  /** cadeaux posés sur le guichet quand le solde atteint `from` */
+  /** objets à acheter le soir, puis posés sur le guichet */
   souvenirs: z.array(Souvenir),
 });
 export type VisitorsFile = z.infer<typeof VisitorsFile>;

@@ -24,6 +24,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
     directives: readJson(join(dataDir, "directives.json")),
     texts: readJson(join(dataDir, "texts.json")),
     visitors: readJson(join(dataDir, "visitors.json")),
+    household: readJson(join(dataDir, "household.json")),
     banks: files.map((file) => ({ file, data: readJson(join(bankDir, file)) })),
   };
 }

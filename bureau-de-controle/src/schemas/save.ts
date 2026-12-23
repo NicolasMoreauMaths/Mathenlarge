@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { FaultCodeId, Id, Level, NonNegInt, PosInt } from "./common.ts";
+import { SOUVENIRS } from "./visitors.ts";
 
 export const Stamp = z.enum(["approve", "reject"]);
 
@@ -64,6 +65,21 @@ export const DaySummary = z.strictObject({
 });
 export type DaySummary = z.infer<typeof DaySummary>;
 
+/** Ce qui dure d'un soir à l'autre à la maison. */
+export const HomeState = z.strictObject({
+  situations: z.array(Id),
+  /** dépense → nombre de soirs de suite sans la payer */
+  unpaid: z.record(Id, PosInt),
+  debt: NonNegInt,
+  /** objets achetés, dans l'ordre */
+  souvenirs: z.array(z.enum(SOUVENIRS)),
+});
+export type HomeState = z.infer<typeof HomeState>;
+export const newHome = (): HomeState => ({ situations: [], unpaid: {}, debt: 0, souvenirs: [] });
+
+/** Ce que le joueur décide de payer un soir, en plus de l'obligatoire. */
+export type EveningChoice = { expenses: string[]; souvenirs: HomeState["souvenirs"] };
+
 export const MODES = ["bureau", "zen"] as const;
 
 export const Career = z.strictObject({
@@ -83,5 +99,8 @@ export const Career = z.strictObject({
   history: z.array(DaySummary),
   /** journée en cours, pour reprendre après avoir fermé l'onglet */
   current: DayState.nullable(),
+  home: HomeState.default(newHome),
+  /** jour dont le budget du soir reste à régler */
+  evening: PosInt.nullable().default(null),
 });
 export type Career = z.infer<typeof Career>;

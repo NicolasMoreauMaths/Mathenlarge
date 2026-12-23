@@ -2,8 +2,10 @@
 
 import type { Content } from "../content/types.ts";
 import type { Directive } from "../schemas/directives.ts";
+import { newHome } from "../schemas/save.ts";
 import type { Career, DaySummary } from "../schemas/save.ts";
 import { directiveOf, isDayOver, summarize } from "./day.ts";
+import { eveningOf, hasEvening } from "./evening.ts";
 import { drawPile } from "./pile.ts";
 import { randomSeed, rngFromSeed } from "./rng.ts";
 
@@ -17,10 +19,12 @@ export function newCareer(content: Content, options: CareerOptions): Career {
     mode: options.mode ?? "bureau",
     strict: options.strict ?? false,
     next_day: 1,
-    balance: content.minBalance,
+    balance: Math.max(content.minBalance, content.household.start_money),
     seen: [],
     history: [],
     current: null,
+    home: newHome(),
+    evening: null,
   };
 }
 
@@ -39,24 +43,28 @@ export function setMode(content: Content, c: Career, mode: Career["mode"]): Care
 /** Ouvre le prochain jour, ou en rejoue un déjà fait. Rouvrir un jour abandonné redonne la même pile. */
 export function openDay(content: Content, c: Career, day = c.next_day): Career {
   if (day > c.next_day) throw new Error(`jour ${day} pas encore débloqué`);
+  if (day === c.next_day && c.evening !== null) throw new Error(`la soirée du jour ${c.evening} n'est pas réglée`);
   const directive = directiveOf(content, day);
   const attempt = c.history.filter((h) => h.day === day).length;
   const pile = drawPile({ content, directive, level: c.level, seen: c.seen, rng: rngFromSeed(c.seed, `jour-${day}-${attempt}`) });
   return { ...c, current: { day, level: c.level, pile, stamped: [], time_limit_ms: timeLimit(directive, c.mode), elapsed_ms: 0 } };
 }
 
-/** Clôt la journée : ticket, solde, jour suivant. Rejouer un jour sert à s'entraîner, sans toucher au solde. */
+/** Clôt la journée : ticket, solde, budget du soir, jour suivant. Rejouer un jour sert à s'entraîner, sans toucher au solde. */
 export function closeDay(content: Content, c: Career): { career: Career; summary: DaySummary } {
   const today = c.current;
   if (!today || !isDayOver(today)) throw new Error("aucune journée à clore");
   const counted = today.day === c.next_day;
   const summary = summarize(today, { balance: c.balance, minBalance: content.minBalance, counted });
+  const balance = summary.balance_after;
+  const evening = counted && hasEvening(eveningOf(content, { balance, home: c.home }, today.day)) ? today.day : c.evening;
   return {
     summary,
     career: {
       ...c,
+      evening,
       next_day: counted ? c.next_day + 1 : c.next_day,
-      balance: summary.balance_after,
+      balance,
       // toute la pile, même non traitée : deux élèves avec la même graine restent synchronisés
       seen: [...c.seen.filter((id) => !today.pile.includes(id)), ...today.pile],
       history: [...c.history, summary],

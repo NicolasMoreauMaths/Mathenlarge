@@ -6,14 +6,14 @@ import { readRawContent } from "../src/content/load-node.ts";
 import { validateContent } from "../src/content/validate.ts";
 
 type Loose = any;
-type Data = { codes: Loose[]; plan: Loose; days: Loose[]; bank: Loose; valid: Loose; invalid: Loose };
+type Data = { codes: Loose[]; home: Loose; plan: Loose; days: Loose[]; bank: Loose; valid: Loose; invalid: Loose };
 
 /** Abîme une copie du vrai contenu, puis renvoie les messages obtenus. */
 function broken(damage: (d: Data) => void): string[] {
   const raw = structuredClone(readRawContent()) as Loose;
   const bank = raw.banks.find((b: Loose) => b.file === "nombres-5e.json").data;
   damage({
-    codes: raw.faultCodes.fault_codes, plan: raw.directives, days: raw.directives.directives, bank,
+    codes: raw.faultCodes.fault_codes, home: raw.household, plan: raw.directives, days: raw.directives.directives, bank,
     valid: bank.dossiers.find((d: Loose) => d.is_valid), invalid: bank.dossiers.find((d: Loose) => !d.is_valid),
   });
   const report = validateContent(raw);
@@ -43,8 +43,13 @@ const cases: [string, (d: Data) => void, RegExp][] = [
   ["règle du jour inconnue", (d) => { d.days[1].active_fault_codes.push("GHOST"); }, /error directives.*jour 2 : code inconnu/],
   ["règles non cumulatives", (d) => { d.days[1].active_fault_codes.shift(); }, /error directives.*il manque SIGN_ERROR/],
   ["jour manquant", (d) => { d.days[1].day = 3; }, /error directives.*sans trou ni doublon/],
-  ["quota trop grand", (d) => { d.days[0].dossier_count = 12; }, /error directives.*jour 1 : pas assez de copies pour un élève de 5e/],
-  ["règle sans aucune copie fautive", (d) => { d.days[1].active_fault_codes.push("ROUNDING_ERROR"); }, /warning directives.*ROUNDING_ERROR est annoncée/],
+  ["quota trop grand", (d) => { d.days[0].dossier_count = 40; }, /error directives.*jour 1 : pas assez de copies pour un élève de 5e/],
+  ["règle sans aucune copie fautive", (d) => { d.codes.unshift({ ...d.codes[0], code: "NEW_RULE" }); d.days.at(-1).active_fault_codes.push("NEW_RULE"); }, /warning directives.*NEW_RULE est annoncée/],
+  ["situation inconnue", (d) => { d.home.expenses[1].needs = ["rhume"]; }, /error household.*situation inconnue « rhume »/],
+  ["évènement un jour qui n'existe pas", (d) => { d.home.events[0].day = 99; }, /error household.*ce jour n'existe pas/],
+  ["dépense obligatoire avec une conséquence", (d) => { d.home.expenses[1].required = true; }, /error household.*retirer unpaid/],
+  ["dernière fin avec une condition", (d) => { d.home.endings.pop(); }, /error household.*la dernière fin doit être sans condition/],
+  ["situation sans issue", (d) => { d.home.situations.push({ id: "bruit", label: "Du bruit." }); }, /warning household.*rien ne met fin/],
 ];
 
 test("le contenu livré est valide, sans avertissement", () => {

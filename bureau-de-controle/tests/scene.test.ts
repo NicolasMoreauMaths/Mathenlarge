@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readRawContent } from "../src/content/load-node.ts";
 import { validateContent } from "../src/content/validate.ts";
-import { castDay, reaction, souvenirsFor } from "../src/scene/casting.ts";
+import { castDay, reaction } from "../src/scene/casting.ts";
 import { VisitorsFile } from "../src/schemas/visitors.ts";
 
 const visitor = (id: string) => ({
@@ -11,7 +11,7 @@ const visitor = (id: string) => ({
 const file = VisitorsFile.parse({
   version: 1, chief: { skin: "#aabbcc", top_color: "#112233" }, visitors: ["a", "b", "c", "d", "e"].map(visitor), wronged: ["injuste"], missed: ["ratée"],
   scripted: [{ day: 2, position: 3, visitor: "a", arrive: "encore moi" }],
-  souvenirs: [{ kind: "plant", label: "plante", from: 30 }, { kind: "mug", label: "tasse", from: 10 }],
+  souvenirs: [{ kind: "plant", label: "plante", price: 30 }, { kind: "mug", label: "tasse", price: 10 }],
 });
 const cast = (o = {}) => castDay(file, { seed: "X", day: 1, count: 4, before: 0, run: 0, ...o });
 
@@ -36,11 +36,6 @@ test("réactions : en mode strict, elles ne dépendent que du tampon", () => {
     assert.notDeepEqual(reaction(g, { stamp, correct: true }, false), reaction(g, { stamp, correct: false }, false));
   }
   assert.equal(reaction(g, { stamp: "reject", correct: false }, false).text, "injuste");
-});
-
-test("cadeaux : le meilleur solde compte, même s'il a baissé depuis", () => {
-  assert.deepEqual(souvenirsFor(file, [0, 35, 5]), { owned: [file.souvenirs[1], file.souvenirs[0]], next: null });
-  assert.equal(souvenirsFor(file, []).next?.kind, "mug");
 });
 
 test("visitors.json : rendez-vous impossibles et répliques trop longues signalés", () => {

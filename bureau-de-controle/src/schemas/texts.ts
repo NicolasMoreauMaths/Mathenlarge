@@ -16,7 +16,7 @@ export const Texts = z.strictObject({
   home: group(
     "form_title", "level_title", "level_note", "mode_title", "mode_bureau", "mode_bureau_note", "mode_zen", "mode_zen_note",
     "feedback_title", "feedback_now", "feedback_now_note", "feedback_strict", "feedback_strict_note", "seed_title", "seed_note",
-    "start", "resume_title", "resume", "resume_state", "resume_done", "new_career", "replace_title", "replace_text", "replace_ok",
+    "start", "resume_title", "resume", "resume_evening", "resume_state", "resume_done", "new_career", "replace_title", "replace_text", "replace_ok",
     "register_title", "register_line", "replay",
   ),
   briefing: group(
@@ -34,10 +34,15 @@ export const Texts = z.strictObject({
   ),
   ticket: group(
     "header", "title", "treated", "correct", "reasons", "lines", "false_alarms", "rewards", "bonuses", "fines", "net", "before", "after", "training",
-    "timed_out", "perfect", "good", "keep_going", "review_title", "review_none", "corrections", "judged_right", "judged_wrong", "next_day", "replay", "all_done", "thanks",
+    "timed_out", "perfect", "good", "keep_going", "review_title", "review_none", "corrections", "judged_right", "judged_wrong", "next_day", "go_home", "replay", "all_done", "thanks",
   ),
   /** panneaux du décor */
-  scene: group("street_sign", "hall_sign", "counter", "exit", "chief", "souvenir", "next_souvenir"),
+  scene: group("street_sign", "hall_sign", "counter", "exit", "chief"),
+  /** le budget du soir */
+  evening: group(
+    "title", "heading", "news", "wallet", "bills", "required", "debt", "shop", "shop_note", "spent", "left", "without", "all_paid", "shortage", "confirm",
+    "night", "still", "bought", "savings", "debt_left",
+  ),
   help: z.strictObject({ title: Text, steps: z.array(z.strictObject({ title: Text, text: Text })).min(1), keyboard: Text }),
 });
 export type Texts = z.infer<typeof Texts>;

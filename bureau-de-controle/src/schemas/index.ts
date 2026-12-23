@@ -5,3 +5,4 @@ export * from "./dossiers.ts";
 export * from "./save.ts";
 export * from "./texts.ts";
 export * from "./visitors.ts";
+export * from "./household.ts";

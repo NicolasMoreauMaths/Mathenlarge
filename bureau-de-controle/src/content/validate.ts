@@ -11,6 +11,7 @@ import type { BankMeta } from "../schemas/dossiers.ts";
 import { FaultCodesFile } from "../schemas/fault-codes.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
 import { activeCodes, freshCodes, isCompatible, isReachable, validCountRange } from "../engine/eligibility.ts";
+import { HouseholdFile } from "../schemas/household.ts";
 import { Texts } from "../schemas/texts.ts";
 import { VisitorsFile } from "../schemas/visitors.ts";
 import { dayCoverage } from "./coverage.ts";
@@ -102,6 +103,26 @@ function checkVisitors(file: VisitorsFile, days: Directive[], report: Report): v
   if (file.visitors.length < most) report("visitors", `${file.visitors.length} visiteurs pour ${most} copies : certains passeront deux fois dans la journée`, "warning");
 }
 
+/** Dépenses, évènements et conséquences doivent désigner des situations, des personnes et des jours qui existent. */
+function checkHousehold(file: HouseholdFile, days: Directive[], report: Report): void {
+  const situations = new Set(file.situations.map((s) => s.id)), people = new Set(file.family.map((m) => m.id));
+  for (const id of duplicates([...file.expenses, ...file.situations, ...file.family].map((x) => x.id))) report(id, "identifiant utilisé plusieurs fois");
+  const known = (where: string, ids: string[]) => ids.forEach((id) => { if (!situations.has(id)) report(where, `situation inconnue « ${id} »`); });
+  for (const s of file.situations) for (const m of s.members) if (!people.has(m)) report(s.id, `membre de la famille inconnu « ${m} »`);
+  for (const e of file.expenses) {
+    known(e.id, [...e.needs, ...e.unless, ...[e.paid, ...e.unpaid].flatMap((x) => (x ? [...x.starts, ...x.clears] : []))]);
+    if (e.from_day > days.length) report(e.id, `le jour ${e.from_day} n'existe pas`);
+    if (e.until_day && e.until_day < e.from_day) report(e.id, "until_day est avant from_day");
+  }
+  for (const e of file.events) {
+    known(`soir ${e.day}`, [...e.starts, ...e.clears]);
+    if (e.day > days.length) report(`soir ${e.day}`, "ce jour n'existe pas");
+    if (e.speaker && !people.has(e.speaker)) report(`soir ${e.day}`, `membre de la famille inconnu « ${e.speaker} »`);
+  }
+  const cleared = new Set([...file.expenses.flatMap((e) => [e.paid, ...e.unpaid]), ...file.events].flatMap((x) => x?.clears ?? []));
+  for (const s of file.situations) if (!cleared.has(s.id)) report(s.id, "rien ne met fin à cette situation : elle durerait jusqu'au dernier jour", "warning");
+}
+
 function duplicates(items: string[]): string[] {
   return [...new Set(items.filter((x, i) => items.indexOf(x) !== i))];
 }
@@ -119,6 +140,9 @@ export function validateContent(raw: RawContent): ValidationReport {
 
   const visitors = parse(VisitorsFile, raw.visitors, reporter("visitors.json"));
   if (visitors && plan) checkVisitors(visitors, plan.directives, reporter("visitors.json"));
+
+  const household = parse(HouseholdFile, raw.household, reporter("household.json"));
+  if (household && plan) checkHousehold(household, plan.directives, reporter("household.json"));
 
   if (!raw.banks.length) inBanks("dossiers", "aucune banque de dossiers");
   const banks = raw.banks.flatMap(({ file, data }) => checkBank(file, data, codes, reporter(`dossiers/${file}`)) ?? []);
@@ -160,8 +184,8 @@ export function validateContent(raw: RawContent): ValidationReport {
   return {
     ok,
     issues,
-    content: ok && codes && plan && texts && visitors
-      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts, visitors }
+    content: ok && codes && plan && texts && visitors && household
+      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts, visitors, household }
       : null,
     stats: {
       faultCodes: Object.keys(codes ?? {}).length,

@@ -2,9 +2,10 @@
 
 Jeu de contrôle de copies (5e, 4e, 3e), dans l'esprit de *Papers, Please*, fait pour les élèves sur
 leur temps libre. Au guichet, des visiteurs présentent leur copie ; l'élève la lit ligne par ligne,
-repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ.
+repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ. Le soir, il répartit sa paie entre le loyer,
+les repas, le chauffage et les imprévus.
 
-**État : étape 3 sur 3**, le jeu est jouable : ouvrir `index.html`. Son apparence est décrite dans
+**État :** le jeu est jouable (six journées) : ouvrir `index.html`. Son apparence est décrite dans
 `DIRECTION_ARTISTIQUE.md`. Il n'est pas encore publié sur le site (`scripts/publication.py` l'exclut).
 
 ## Commandes
@@ -36,7 +37,8 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 | `src/data/fault-codes.json` | codes d'erreur : nom, famille, mémo d'une ligne, niveaux |
 | `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`), solde minimal |
 | `src/data/texts.json` | tous les mots de l'interface, l'aide, le nom de la monnaie |
-| `src/data/visitors.json` | visiteurs, répliques, rendez-vous, cadeaux |
+| `src/data/visitors.json` | visiteurs, répliques, rendez-vous, objets à acheter |
+| `src/data/household.json` | budget du soir : famille, dépenses, évènements, conséquences, fins |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
@@ -78,7 +80,10 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
   sont exacts. Les montants sont dans `directives.json`.
 - **Chrono** : pour la journée entière, seulement en mode bureau. À la fin du temps, les copies restantes
   ne rapportent rien et ne coûtent rien.
-- **Rejouer un jour** : permis, avec d'autres copies si la banque le permet, sans changer le solde.
+- **Rejouer un jour** : permis, avec d'autres copies si la banque le permet, sans changer le solde ni
+  repasser par la soirée.
+- **Soirée** : après chaque journée nouvelle, l'obligatoire est payé d'office ; s'il manque de l'argent, le
+  reste devient une dette plafonnée. Rien d'autre ne s'achète à crédit. On ne peut pas perdre la partie.
 - **Sauvegarde** : sur l'appareil (`localStorage`) ; si l'ENT l'interdit, la partie continue en mémoire.
 
 ## Importer des copies depuis un tableur
@@ -94,7 +99,22 @@ Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour �
 français sont acceptés (`énoncé`, `lignes`, `juste`, `ligne fautive`, `motif`…). `id` et `student_alias`
 peuvent rester vides. À la moindre erreur, rien n'est écrit.
 
-## Visiteurs, répliques et cadeaux
+## Budget du soir
+
+Tout est dans `src/data/household.json` ; le moteur ne connaît aucune dépense.
+
+- **`start_money`** : argent en poche avant le jour 1. **`max_debt`** : plafond de la dette.
+- **`situations`** : ce qui dure d'un soir à l'autre (froid, maladie…). `effect` change le décor ; `members`
+  liste ceux qui ont l'air triste (avec `sick`, le premier est le malade).
+- **`expenses`** : une dépense a un prix (`cost`) et peut être obligatoire (`required`). Elle est proposée de
+  `from_day` à `until_day`, seulement si les situations de `needs` durent et qu'aucune de `unless` ne dure.
+  `paid` et `unpaid` donnent le texte de la nuit, les situations qui commencent (`starts`) et celles qui
+  finissent (`clears`). Dans `unpaid`, `after: 2` s'applique au deuxième soir de suite sans payer.
+- **`events`** : ce qui arrive un soir donné, avec éventuellement de l'argent en plus ou en moins (`money`).
+- **`endings`** : bilan du dernier soir ; la première fin dont les conditions sont remplies est affichée, et
+  la dernière de la liste est sans condition.
+
+## Visiteurs, répliques et objets
 
 Tout est dans `src/data/visitors.json`. C'est du décor : rien n'y change la correction.
 
@@ -105,7 +125,7 @@ Tout est dans `src/data/visitors.json`. C'est du décor : rien n'y change la cor
   « Inspecteur strict » ce sont les seules montrées.
 - **`wronged` et `missed`** : réactions à une copie juste refusée, à une erreur laissée passer.
 - **`scripted`** : rendez-vous fixes, pour raconter une petite histoire d'un jour à l'autre.
-- **`souvenirs`** : objets posés sur le guichet quand le solde atteint `from`. Ils restent acquis.
+- **`souvenirs`** : objets à acheter le soir (`price`), posés ensuite sur le guichet.
 - Les coiffures, chapeaux, vêtements et objets possibles sont listés dans `src/schemas/visitors.ts` et
   dessinés dans `src/scene/`.
 
@@ -115,9 +135,9 @@ Tout est dans `src/data/visitors.json`. C'est du décor : rien n'y change la cor
 |---|---|
 | `src/schemas/` | schémas Zod de toutes les données |
 | `src/content/` | lecture, vérification croisée, stock de copies par jour |
-| `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, sauvegarde |
+| `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, budget du soir, sauvegarde |
 | `src/engine/bank/` | CSV et fusion de banques |
-| `src/ui/` | écrans : accueil, directives, bureau, ticket |
-| `src/scene/` | décor vivant : qui passe au guichet, dessin des personnages, façade |
+| `src/ui/` | écrans : accueil, directives, bureau, ticket, soirée |
+| `src/scene/` | décor vivant : qui passe au guichet, dessin des personnages, façade, salon |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `build.ts` |
 | `tests/` | tests (`node --test`) |

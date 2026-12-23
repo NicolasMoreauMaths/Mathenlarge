@@ -9,8 +9,6 @@ import type { Directive } from "../schemas/directives.ts";
 import type { Career, DaySummary, StampResult } from "../schemas/save.ts";
 import { copySheet, markSheet, stampMark } from "./copy.ts";
 import { chiefSays, facade } from "../scene/scene.ts";
-import { souvenirArt } from "../scene/souvenirs.ts";
-import { souvenirsFor } from "../scene/casting.ts";
 import { ruleCard } from "./desk.ts";
 import { fill, h, rich, signed } from "./dom.ts";
 
@@ -58,14 +56,14 @@ export function homePage(content: Content, career: Career | null, notice: string
     h("button", { class: "btn primary big", type: "button", onclick: begin }, t.home.start));
 
   const existing = (c: Career) => {
-    const over = isCareerOver(content, c) && !c.current;
+    const over = isCareerOver(content, c) && !c.current && c.evening === null;
     // la dernière fois que chaque jour a été joué
     const days = [...new Map(c.history.map((s) => [s.day, s])).values()].sort((a, b) => a.day - b.day);
     const box = h("section", { class: "paper form" },
       h("h2", {}, t.home.resume_title),
       h("p", { class: "typed" }, fill(t.home.resume_state, { level: c.level, balance: fill(t.common.money, { n: signed(c.balance) }), seed: c.seed })),
       over ? h("p", {}, t.home.resume_done)
-        : h("button", { class: "btn primary big", type: "button", onclick: act.resume }, fill(t.home.resume, { n: c.current?.day ?? c.next_day })),
+        : h("button", { class: "btn primary big", type: "button", onclick: act.resume }, c.evening !== null && !c.current ? fill(t.home.resume_evening, { n: c.evening }) : fill(t.home.resume, { n: c.current?.day ?? c.next_day })),
       options(true),
       days.length > 0 && [h("h3", {}, t.home.register_title), h("ul", { class: "register" }, days.map((s) => h("li", {},
         h("span", {}, fill(t.home.register_line, { n: s.day, correct: s.correct, total: s.total })),
@@ -108,21 +106,15 @@ export function briefingPage(content: Content, career: Career, directive: Direct
       h("div", { class: "row" }, h("button", { class: "btn primary big", type: "button", onclick: open }, b.open), h("button", { class: "btn quiet dark", type: "button", onclick: home }, t.common.home))));
 }
 
-export type TicketActions = { next: (() => void) | null; replay: () => void; home: () => void };
+/** `evening` : rentrer régler le budget du soir ; sinon `next` passe au jour suivant. */
+export type TicketActions = { evening: (() => void) | null; next: (() => void) | null; replay: () => void; home: () => void };
 
-/** `past` : soldes déjà atteints avant cette journée, pour savoir quels cadeaux sont nouveaux. */
-export function ticketPage(content: Content, s: DaySummary, stamped: StampResult[], past: number[], act: TicketActions): HTMLElement {
+export function ticketPage(content: Content, s: DaySummary, stamped: StampResult[], act: TicketActions): HTMLElement {
   const t = content.texts, k = t.ticket;
   const row = (label: string, value: string, cls = "") => h("div", { class: cls }, h("dt", {}, label), h("dd", {}, value));
   const money = (n: number, plus = false) => fill(t.common.money, { n: signed(n, plus) });
   const review = Object.entries(s.to_review).sort((a, b) => b[1] - a[1]);
   const mood = s.correct === s.total ? k.perfect : s.correct * 2 >= s.total ? k.good : k.keep_going;
-
-  const before = souvenirsFor(content.visitors, past), after = souvenirsFor(content.visitors, [...past, s.balance_after]);
-  const gifts = after.owned.slice(before.owned.length);
-  const giftBox = (gifts.length > 0 || after.next) && h("div", { class: "gifts" },
-    gifts.map((g) => h("p", { class: "paper gift" }, souvenirArt(g.kind), h("strong", {}, fill(t.scene.souvenir, { label: g.label })))),
-    after.next && h("p", { class: "small" }, fill(t.scene.next_souvenir, { balance: fill(t.common.money, { n: after.next.from }) })));
 
   const receipt = h("section", { class: "receipt-wrap" }, h("div", { class: "receipt" },
     h("p", { class: "center-text" }, t.short_title), h("p", { class: "center-text" }, k.header),
@@ -146,12 +138,12 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
   return h("div", { class: "page ticket" },
     h("div", { class: "ticket-side" }, receipt,
       h("div", { class: "row" },
+        act.evening && h("button", { class: "btn primary big", type: "button", onclick: act.evening }, k.go_home),
         act.next && h("button", { class: "btn primary big", type: "button", onclick: act.next }, fill(k.next_day, { n: s.day + 1 })),
         h("button", { class: "btn", type: "button", onclick: act.replay }, k.replay), h("button", { class: "btn", type: "button", onclick: act.home }, t.common.home))),
     h("main", {},
       chiefSays(content, s.timed_out ? k.timed_out : mood, s.correct * 2 >= s.total ? "happy" : "neutral"),
-      giftBox,
-      !act.next && s.counted && h("p", { class: "mood" }, k.all_done),
+      !act.next && !act.evening && s.counted && h("p", { class: "mood" }, k.all_done),
       review.length > 0 && [h("h2", {}, k.review_title), h("ul", { class: "rule-list" }, review.map(([c]) => ruleCard(content, c, false)))],
       corrections.length > 0 && [h("h2", {}, k.corrections), corrections]));
 }

@@ -3,7 +3,7 @@
 
 import { nextInt, rngFromSeed, shuffle } from "../engine/rng.ts";
 import type { StampResult } from "../schemas/save.ts";
-import type { Souvenir, Visitor, VisitorsFile } from "../schemas/visitors.ts";
+import type { Visitor, VisitorsFile } from "../schemas/visitors.ts";
 
 export type Mood = "neutral" | "happy" | "sad" | "shocked";
 export type Guest = { visitor: Visitor; arrive: string; approved: string; rejected: string; wronged: string; missed: string };
@@ -35,11 +35,4 @@ export function reaction(g: Guest, r: Pick<StampResult, "stamp" | "correct">, st
   const fair = strict || r.correct;
   if (r.stamp === "approve") return { text: fair ? g.approved : g.missed, mood: fair ? "happy" : "shocked" };
   return { text: fair ? g.rejected : g.wronged, mood: fair ? "sad" : "shocked" };
-}
-
-/** Un cadeau reste acquis même si le solde redescend : on regarde le meilleur solde atteint. */
-export function souvenirsFor(file: VisitorsFile, balances: number[]): { owned: Souvenir[]; next: Souvenir | null } {
-  const best = Math.max(0, ...balances);
-  const list = [...file.souvenirs].sort((a, b) => a.from - b.from);
-  return { owned: list.filter((s) => s.from <= best), next: list.find((s) => s.from > best) ?? null };
 }

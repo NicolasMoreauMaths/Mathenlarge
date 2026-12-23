@@ -51,5 +51,12 @@ export function reconcile(content: Content, c: Career): Career {
   const known = new Set(content.dossiers.map((d) => d.id));
   const today = c.current;
   const playable = today && content.directives.some((d) => d.day === today.day) && today.pile.every((id) => known.has(id));
-  return { ...c, seen: c.seen.filter((id) => known.has(id)), current: playable ? today : null };
+  const { situations, expenses } = content.household;
+  const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
+  const home = {
+    ...c.home,
+    situations: c.home.situations.filter((id) => has(situations, id)),
+    unpaid: Object.fromEntries(Object.entries(c.home.unpaid).filter(([id]) => has(expenses, id))),
+  };
+  return { ...c, home, seen: c.seen.filter((id) => known.has(id)), current: playable ? today : null };
 }

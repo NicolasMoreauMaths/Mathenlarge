@@ -36,7 +36,8 @@ export function fakeContent(): Content {
     directives: [day(1, ["RED"]), day(2, ["RED", "BLUE", "GREEN"], { reason_required: true, time_limit_sec: 60 })],
     banks: [],
     texts: {} as Content["texts"],
-    visitors: {} as Content["visitors"],
+    visitors: { souvenirs: [] } as unknown as Content["visitors"],
+    household: { version: 1, start_money: 0, max_debt: 0, family: [], situations: [], expenses: [], events: [], endings: [{ title: "fin", text: "fin", serene: false, min_balance: 0 }] },
     dossiers: [
       ...make("ok-red", "5e", 6, null), ...make("ok-blue", "5e", 4, null, ["BLUE"]), ...make("ok-3e", "3e", 4, null, ["GREEN"]),
       ...make("red", "5e", 6, "RED"), ...make("blue", "5e", 4, "BLUE"), ...make("green", "3e", 4, "GREEN"),
