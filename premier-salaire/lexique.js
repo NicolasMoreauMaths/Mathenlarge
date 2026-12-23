@@ -43,7 +43,9 @@ function lierMots(racine) {
     T.forEach(function lie(t) {
       let reste = t.data, dec = 0, m; while ((m = RE_MIN.exec(reste.slice(dec)))) {
         const i = m.slice(1).findIndex(Boolean), k = FORMES[i][1], p = dec + m.index; if (deja.has(k) || (SIGLES.test(FORMES[i][0]) && m[0] !== FORMES[i][0])) { dec = p + m[0].length; continue; }
-        deja.add(k); const s = t.splitText(p), apres = s.splitText(m[0].length), b = document.createElement('button'); b.type = 'button'; b.className = 'mot'; b.dataset.mot = k; b.textContent = s.data; s.replaceWith(b); return lie(apres);
+        deja.add(k); const s = t.splitText(p), apres = s.splitText(m[0].length), b = document.createElement('button'); b.type = 'button'; b.className = 'mot'; b.dataset.mot = k; b.textContent = s.data; s.replaceWith(b);
+        const v = /^[,.…)]+/.exec(apres.data); if (v) { const r = apres.splitText(v[0].length), g = document.createElement('span'); g.className = 'nb'; b.replaceWith(g); g.append(b, apres); return lie(r); } /* la virgule reste collée au mot */
+        return lie(apres);
       }
     });
   });
