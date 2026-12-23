@@ -181,7 +181,6 @@ var CONFIG = {
   EMAILJS_PUBLIC_KEY: '1YKIi4or8eaRiVBZb',
   EMAILJS_SERVICE_ID: 'service_ze2yuu9',
   EMAILJS_TEMPLATE_ID: 'template_3talbpa',
-  NOTIF_SUJET: 'pause-maths-aja64uhcaamfsy',   /* application gratuite « ntfy » sur le téléphone du professeur, le même abonnement que la Pause Maths */
   BUDGET_OCTETS: 45000,      /* taille maximale d'un envoi EmailJS, avec une marge */
   PHOTO_OCTETS: 27000,       /* taille maximale de la photo jointe */
   ENVOIS_MAX: 2              /* un envoi, plus un renvoi après correction */
@@ -1579,7 +1578,7 @@ function envoyer() {
     envoiEnCours = false;
     S.env.push(p.copie.t); marquer(); enregistrer();
     peindreEnvoi(); nouvelleVerif();
-    message('ok', '✅ Devoir bien envoyé, bravo !' + (p.photoRetiree ? ' (La photo était trop lourde : elle n\'a pas pu être jointe.)' : '')); prevenirProf(false);
+    message('ok', '✅ Devoir bien envoyé, bravo !' + (p.photoRetiree ? ' (La photo était trop lourde : elle n\'a pas pu être jointe.)' : ''));
   }).catch(function (err) {
     envoiEnCours = false; peindreEnvoi();
     if (window.console) console.warn('Envoi impossible', err);
@@ -1589,12 +1588,17 @@ function envoyer() {
     $('#envoiSecours').hidden = false;
   });
 }
-/* Une notification sur le téléphone du professeur : le nom du devoir, jamais l'élève ni son code. Ratée, elle ne change rien à l'envoi. */
-function prevenirProf(code, t) {
-  if (!CONFIG.NOTIF_SUJET || !(/(^|\.)mathenlarge\.fr$/.test(location.hostname) || window.__essaiNotif)) return;
-  var m = { topic: CONFIG.NOTIF_SUJET, title: 'Nouvelle copie', tags: ['memo'], priority: 4, message: DM.TITRE_COURT + ' de ' + DM.NIVEAU_COURT + (code ? ' : appuyez pour la corriger.' : ', envoyée sans code : ouvrez le lien reçu par mail.') };
-  if (code) m.click = new URL('dm-prof.html?dm=' + DM.ID + '#copie=' + Date.parse(t), location.href).href;
-  try { fetch('https://ntfy.sh/', { method: 'POST', keepalive: true, body: JSON.stringify(m) }).catch(function () {}); } catch (e) {}
+/* Un petit mail prévient le professeur : le nom du devoir et un lien vers la copie, jamais l'élève ni son code. Raté, il ne change rien à l'envoi.
+   (ntfy.sh refuse depuis décembre 2026 tout message envoyé par une page web.) Même modèle de mail que les copies sans code. */
+function prevenirProf(t) {
+  if (!(/(^|\.)mathenlarge\.fr$/.test(location.hostname) || window.__essaiNotif)) return;
+  var devoir = DM.TITRE_COURT + ' de ' + DM.NIVEAU_COURT, lien = new URL('dm-prof.html?dm=' + DM.ID + '#copie=' + Date.parse(t), location.href).href;
+  serviceEnvoi().then(function (s) {
+    return s.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
+      dm_titre: 'Nouvelle copie, ' + devoir, nom: 'Copie faite avec un code', prenom: '', classe: DM.NIVEAU_COURT, date_envoi: dateFr(new Date(t)),
+      reponses_texte: 'Une copie du ' + devoir + ' vient d\'arriver dans votre espace. Ouvrez le lien pour la lire et la corriger.', lien_correction: lien, donnees_json: '-'
+    }, { publicKey: CONFIG.EMAILJS_PUBLIC_KEY });
+  }).catch(function (e) { if (window.console) console.warn('Mail d\'avis non parti', e); });
 }
 /* Avec le code : la copie est posée en ligne, sous le code. Le professeur la reçoit dans son espace de correction. */
 function envoyerAvecCode() {
@@ -1603,7 +1607,7 @@ function envoyerAvecCode() {
   S.env.push(c.t); rendue = c; marquer('env'); enregistrer();
   CODE.maintenant().then(function (ok) {
     envoiEnCours = false;
-    if (ok) { message('ok', '✅ Devoir bien envoyé, bravo !'); prevenirProf(true, c.t); }
+    if (ok) { message('ok', '✅ Devoir bien envoyé, bravo !'); prevenirProf(c.t); }
     else {
       S.env = S.env.filter(function (x) { return x !== c.t; }); if (rendue === c) rendue = avant; marquer('env'); enregistrer();
       message('err', CODE.etat() === 'panne' ? 'Internet ne répond pas : ton devoir n\'est pas encore envoyé. Ton travail est gardé. Réessaie dans quelques minutes.' : 'Ton devoir était aussi ouvert ailleurs. Vérifie tes réponses, puis envoie-le de nouveau.');
@@ -1613,7 +1617,7 @@ function envoyerAvecCode() {
 }
 /* Le service d'envoi est préchargé à l'ouverture de la page ; au moment d'envoyer, on attend qu'il soit là
    et, s'il manque (réseau lent, script bloqué), on le recharge. */
-(function () { if (avecCode || attente) return; var sc = document.createElement('script'); sc.src = CONFIG.EMAILJS_SCRIPT; sc.async = true; document.head.appendChild(sc); })();
+(function () { var sc = document.createElement('script'); sc.src = CONFIG.EMAILJS_SCRIPT; sc.async = true; document.head.appendChild(sc); })();
 function serviceEnvoi() {
   return new Promise(function (ok, non) {
     if (window.emailjs && window.emailjs.send) { ok(window.emailjs); return; }
