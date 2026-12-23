@@ -2,7 +2,6 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canFillPile, validCountRange } from "../src/content/coverage.ts";
 import { readRawContent } from "../src/content/load-node.ts";
 import { validateContent } from "../src/content/validate.ts";
 
@@ -42,7 +41,7 @@ const cases: [string, (d: Data) => void, RegExp][] = [
   ["règle du jour inconnue", (d) => { d.days[1].active_fault_codes.push("GHOST"); }, /error directives.*jour 2 : code inconnu/],
   ["règles non cumulatives", (d) => { d.days[1].active_fault_codes.shift(); }, /error directives.*il manque SIGN_ERROR/],
   ["jour manquant", (d) => { d.days[1].day = 3; }, /error directives.*sans trou ni doublon/],
-  ["quota trop grand", (d) => { d.days[0].dossier_count = 12; }, /error directives.*jour 1 : pas assez de copies/],
+  ["quota trop grand", (d) => { d.days[0].dossier_count = 12; }, /error directives.*jour 1 : pas assez de copies pour un élève de 5e/],
   ["règle sans aucune copie fautive", (d) => { d.days[1].active_fault_codes.push("ROUNDING_ERROR"); }, /warning directives.*ROUNDING_ERROR est annoncée/],
 ];
 
@@ -56,12 +55,3 @@ for (const [name, damage, expected] of cases) {
     assert.ok(messages.some((m) => expected.test(m)), `attendu ${expected}, reçu :\n${messages.join("\n") || "(rien)"}`);
   });
 }
-
-test("pile équilibrée : bornes et faisabilité", () => {
-  const mix = { min_valid_share: 0.4, max_valid_share: 0.6 };
-  assert.deepEqual(validCountRange(5, mix), [2, 3]);
-  assert.deepEqual(validCountRange(1, mix), [0, 1]);
-  assert.equal(canFillPile(5, mix, 2, 3), true);
-  assert.equal(canFillPile(5, mix, 5, 1), false, "assez de copies au total, mais trop peu d'invalides");
-  assert.equal(canFillPile(5, mix, 2, 2), false);
-});

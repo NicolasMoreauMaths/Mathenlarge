@@ -3,14 +3,15 @@
 // aussi à l'import d'une banque dans le jeu.
 
 import { z } from "zod";
-import { VALID_COPY } from "../schemas/common.ts";
+import { LEVELS, VALID_COPY } from "../schemas/common.ts";
 import { DirectivesFile } from "../schemas/directives.ts";
 import type { Directive } from "../schemas/directives.ts";
 import { BankEnvelope, Dossier } from "../schemas/dossiers.ts";
 import type { BankMeta } from "../schemas/dossiers.ts";
 import { FaultCodesFile } from "../schemas/fault-codes.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
-import { dayCoverage, isCompatible, validCountRange } from "./coverage.ts";
+import { activeCodes, freshCodes, isCompatible, isReachable, validCountRange } from "../engine/eligibility.ts";
+import { dayCoverage } from "./coverage.ts";
 import type { Issue, RawContent, ValidationReport } from "./types.ts";
 
 z.config(z.locales.fr());
@@ -105,19 +106,22 @@ export function validateContent(raw: RawContent): ValidationReport {
   const coverage = plan && sound ? plan.directives.map((d) => dayCoverage(d, plan.mix, dossiers)) : [];
   if (plan && sound) {
     for (const c of coverage) {
-      if (c.all.enough) continue;
       const [min, max] = validCountRange(c.dossier_count, plan.mix);
-      inDays(`jour ${c.day}`, `pas assez de copies : il en faut ${c.dossier_count}, dont ${min} à ${max} valides ; `
-        + `la banque en propose ${c.all.valid} valide(s) et ${c.all.invalid} invalide(s) pour ces règles`);
+      for (const level of LEVELS) {
+        const { valid, invalid, enough } = c.byLevel[level];
+        if (!enough) inDays(`jour ${c.day}`, `pas assez de copies pour un élève de ${level} : il en faut ${c.dossier_count}, dont ${min} à ${max} valides ; `
+          + `il y en a ${valid} valide(s) et ${invalid} invalide(s) pour ces règles`);
+      }
     }
-    const last = plan.directives.at(-1)!;
-    for (const d of plan.directives) {
-      const fresh = d.active_fault_codes.filter((c) => !plan.directives[d.day - 2]?.active_fault_codes.includes(c));
-      for (const code of fresh) {
-        if (!dossiers.some((x) => x.fault_code === code)) inDays(`jour ${d.day}`, `la règle ${code} est annoncée, mais aucune copie ne contient cette erreur`, "warning");
+    if (codes) for (const d of plan.directives) {
+      const fresh = freshCodes(plan, d);
+      for (const level of LEVELS) for (const code of activeCodes({ faultCodes: codes }, d, level)) {
+        const tested = dossiers.some((x) => x.fault_code === code && isReachable(x.level, level));
+        if (fresh.includes(code) && !tested) inDays(`jour ${d.day}`, `la règle ${code} est annoncée en ${level}, mais aucune copie ne contient cette erreur`, "warning");
       }
     }
     // règles cumulatives : ce qui ne sort pas le dernier jour ne sort jamais
+    const last = plan.directives.at(-1)!;
     for (const d of dossiers) if (!isCompatible(d, last)) inBanks(d.id, "cette copie ne peut sortir aucun jour (règles jamais actives)", "warning");
   }
 
@@ -130,7 +134,7 @@ export function validateContent(raw: RawContent): ValidationReport {
     ok,
     issues,
     content: ok && codes && plan
-      ? { faultCodes: codes, mix: plan.mix, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers }
+      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers }
       : null,
     stats: {
       faultCodes: Object.keys(codes ?? {}).length,

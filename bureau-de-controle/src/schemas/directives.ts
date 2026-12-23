@@ -19,7 +19,7 @@ export const Directive = z.strictObject({
   reward_per_valid: NonNegInt,
   /** amende pour chaque verdict faux, écrite en positif (5 = on perd 5) */
   penalty_per_error: NonNegInt,
-  /** prime en plus quand le motif du refus est le bon */
+  /** prime en plus quand le motif ET la ligne surlignée sont les bons */
   bonus_exact_reason: NonNegInt,
 });
 export type Directive = z.infer<typeof Directive>;
@@ -34,6 +34,8 @@ export type Mix = z.infer<typeof Mix>;
 export const DirectivesFile = z.strictObject({
   version: z.literal(1),
   mix: Mix,
+  /** le solde ne descend jamais en dessous ; c'est aussi le solde de départ */
+  min_balance: z.number().int(),
   directives: z.array(Directive).min(1),
 });
 export type DirectivesFile = z.infer<typeof DirectivesFile>;

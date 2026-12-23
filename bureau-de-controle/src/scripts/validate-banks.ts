@@ -33,13 +33,13 @@ function printIssues(title: string, list: Issue[], tint: (s: string) => string) 
 
 function printCoverage({ coverage }: ValidationReport["stats"]) {
   if (!coverage.length) return;
-  const cell = (s: Stock) => `${s.valid} / ${s.invalid} ${s.enough ? "✓" : "–"}`.padEnd(12);
-  console.log("\n" + bold("Copies disponibles par jour (valides / invalides)"));
-  console.log(dim(`  jour  quota  ${"tous".padEnd(12)}${LEVELS.map((l) => l.padEnd(12)).join("")}`));
+  const cell = (s: Stock) => `${s.valid} / ${s.invalid} ${s.enough ? "✓" : "✗"}`.padEnd(12);
+  console.log("\n" + bold("Copies disponibles pour un élève de… (valides / invalides, niveaux inférieurs compris)"));
+  console.log(dim(`  jour  quota  ${LEVELS.map((l) => l.padEnd(12)).join("")}`));
   for (const c of coverage) {
-    console.log(`  ${String(c.day).padStart(4)}  ${String(c.dossier_count).padStart(5)}  ${cell(c.all)}${LEVELS.map((l) => cell(c.byLevel[l])).join("")}`);
+    console.log(`  ${String(c.day).padStart(4)}  ${String(c.dossier_count).padStart(5)}  ${LEVELS.map((l) => cell(c.byLevel[l])).join("")}`);
   }
-  console.log(dim("  ✓ : de quoi remplir la journée ; – : pas assez avec ce seul niveau"));
+  console.log(dim("  ✓ : de quoi remplir la journée ; ✗ : pas assez de copies"));
 }
 
 let report: ValidationReport;

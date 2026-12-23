@@ -1,0 +1,57 @@
+// La carrière d'un inspecteur : jours débloqués, solde, copies déjà vues.
+
+import type { Content } from "../content/types.ts";
+import type { Career, DaySummary } from "../schemas/save.ts";
+import { directiveOf, isDayOver, summarize } from "./day.ts";
+import { drawPile } from "./pile.ts";
+import { randomSeed, rngFromSeed } from "./rng.ts";
+
+export type CareerOptions = Pick<Career, "level"> & Partial<Pick<Career, "seed" | "mode" | "strict">>;
+
+export function newCareer(content: Content, options: CareerOptions): Career {
+  return {
+    version: 1,
+    seed: options.seed || randomSeed(),
+    level: options.level,
+    mode: options.mode ?? "bureau",
+    strict: options.strict ?? false,
+    next_day: 1,
+    balance: content.minBalance,
+    seen: [],
+    history: [],
+    current: null,
+  };
+}
+
+/** Tous les jours prévus sont faits. (Si on ajoute des jours plus tard, la carrière reprend.) */
+export const isCareerOver = (content: Content, c: Career): boolean => c.next_day > content.directives.length;
+
+/** Ouvre le prochain jour, ou en rejoue un déjà fait. Rouvrir un jour abandonné redonne la même pile. */
+export function openDay(content: Content, c: Career, day = c.next_day): Career {
+  if (day > c.next_day) throw new Error(`jour ${day} pas encore débloqué`);
+  const directive = directiveOf(content, day);
+  const attempt = c.history.filter((h) => h.day === day).length;
+  const pile = drawPile({ content, directive, level: c.level, seen: c.seen, rng: rngFromSeed(c.seed, `jour-${day}-${attempt}`) });
+  const limit = c.mode === "zen" ? undefined : directive.time_limit_sec;
+  return { ...c, current: { day, level: c.level, pile, stamped: [], time_limit_ms: limit ? limit * 1000 : null, elapsed_ms: 0 } };
+}
+
+/** Clôt la journée : ticket, solde, jour suivant. Rejouer un jour sert à s'entraîner, sans toucher au solde. */
+export function closeDay(content: Content, c: Career): { career: Career; summary: DaySummary } {
+  const today = c.current;
+  if (!today || !isDayOver(today)) throw new Error("aucune journée à clore");
+  const counted = today.day === c.next_day;
+  const summary = summarize(today, { balance: c.balance, minBalance: content.minBalance, counted });
+  return {
+    summary,
+    career: {
+      ...c,
+      next_day: counted ? c.next_day + 1 : c.next_day,
+      balance: summary.balance_after,
+      // toute la pile, même non traitée : deux élèves avec la même graine restent synchronisés
+      seen: [...c.seen.filter((id) => !today.pile.includes(id)), ...today.pile],
+      history: [...c.history, summary],
+      current: null,
+    },
+  };
+}

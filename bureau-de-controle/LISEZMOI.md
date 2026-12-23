@@ -3,13 +3,15 @@
 Jeu de contrôle de copies (5e, 4e, 3e), dans l'esprit de *Papers, Please* : l'élève lit une copie
 ligne par ligne, repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ.
 
-**État : étape 1 sur 3** (données, schémas, vérification). Pas encore jouable.
+**État : étape 2 sur 3** (données et moteur). Pas encore d'interface ; son apparence est décrite dans
+`DIRECTION_ARTISTIQUE.md`.
 
 ## Commandes
 
 ```bash
 npm install          # une seule fois
 npm run validate     # vérifie tout le contenu (à lancer après chaque modification)
+npm run bank         # importer, exporter, modèle vierge (affiche l'aide)
 npm run check        # validation + typage + tests
 ```
 
@@ -24,7 +26,7 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 | Fichier | Contenu |
 |---|---|
 | `src/data/fault-codes.json` | codes d'erreur : nom, famille, mémo d'une ligne, niveaux |
-| `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`) |
+| `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`), solde minimal |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
@@ -54,11 +56,39 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
   demander cette forme.
 - Le vérificateur contrôle la structure, pas les maths : refaire le calcul à la main.
 
+## Règles du jeu (dans le moteur)
+
+- **Niveau** : l'élève reçoit les copies de son niveau et des niveaux inférieurs. Un motif n'est proposé
+  que s'il existe à son niveau (`levels` dans `fault-codes.json`).
+- **Pile du jour** : même graine et même niveau donnent les mêmes copies sur tous les appareils. Chaque
+  nouvelle règle est représentée si la place le permet ; les copies déjà vues ressortent en dernier.
+- **Barème** : verdict juste = gain ; verdict faux = amende ; prime si le motif **et** la ligne surlignée
+  sont exacts. Les montants sont dans `directives.json`.
+- **Chrono** : pour la journée entière, seulement en mode bureau. À la fin du temps, les copies restantes
+  ne rapportent rien et ne coûtent rien.
+- **Rejouer un jour** : permis, avec d'autres copies si la banque le permet, sans changer le solde.
+- **Sauvegarde** : sur l'appareil (`localStorage`) ; si l'ENT l'interdit, la partie continue en mémoire.
+
+## Importer des copies depuis un tableur
+
+```bash
+npm run bank -- template                      # modèle vierge (CSV) à remplir
+npm run bank -- import mes-copies.csv --dry-run   # vérifier sans rien écrire
+npm run bank -- import mes-copies.csv
+npm run bank -- export nombres-5e             # exemple rempli, ou banque à retoucher
+```
+
+Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour à la ligne. Les en-têtes
+français sont acceptés (`énoncé`, `lignes`, `juste`, `ligne fautive`, `motif`…). `id` et `student_alias`
+peuvent rester vides. À la moindre erreur, rien n'est écrit.
+
 ## Organisation du code
 
 | Dossier | Rôle |
 |---|---|
 | `src/schemas/` | schémas Zod de toutes les données |
 | `src/content/` | lecture, vérification croisée, stock de copies par jour |
-| `src/scripts/` | `validate-banks.ts` |
+| `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, sauvegarde |
+| `src/engine/bank/` | CSV et fusion de banques |
+| `src/scripts/` | `validate-banks.ts`, `import-bank.ts` |
 | `tests/` | tests (`node --test`) |

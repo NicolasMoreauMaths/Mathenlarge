@@ -14,6 +14,7 @@ export type RawContent = {
 export type Content = {
   faultCodes: Record<string, FaultCode>;
   mix: Mix;
+  minBalance: number;
   directives: Directive[];
   banks: BankMeta[];
   dossiers: Dossier[];

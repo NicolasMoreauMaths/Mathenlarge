@@ -1,0 +1,51 @@
+// Quelles règles et quelles copies concernent ce joueur, ce jour-là ?
+
+import type { Content } from "../content/types.ts";
+import { LEVELS } from "../schemas/common.ts";
+import type { Level } from "../schemas/common.ts";
+import type { Directive, Mix } from "../schemas/directives.ts";
+import type { Dossier } from "../schemas/dossiers.ts";
+
+/** Un élève reçoit les copies de son niveau et celles des niveaux inférieurs. */
+export const isReachable = (contentLevel: Level, playerLevel: Level): boolean =>
+  LEVELS.indexOf(contentLevel) <= LEVELS.indexOf(playerLevel);
+
+/** Règles du jour qui ont un sens pour ce niveau : ce sont les motifs proposés à l'élève. */
+export function activeCodes(content: Pick<Content, "faultCodes">, directive: Directive, level: Level): string[] {
+  return directive.active_fault_codes.filter((c) => content.faultCodes[c]?.levels.some((l) => isReachable(l, level)));
+}
+
+/** Règles qui n'étaient pas actives la veille. */
+export function freshCodes(content: Pick<Content, "directives">, directive: Directive): string[] {
+  const before = content.directives.find((d) => d.day === directive.day - 1)?.active_fault_codes ?? [];
+  return directive.active_fault_codes.filter((c) => !before.includes(c));
+}
+
+/**
+ * Une copie fautive ne sort que si son erreur est vérifiée ce jour-là (sinon
+ * l'élève serait piégé par une règle qu'il ne connaît pas) ; une copie juste
+ * sort dès qu'elle permet de contrôler l'une des règles du jour.
+ */
+export function isCompatible(dossier: Dossier, directive: Directive): boolean {
+  const active = directive.active_fault_codes;
+  return dossier.is_valid
+    ? dossier.directive_tags.some((t) => active.includes(t))
+    : active.includes(dossier.fault_code);
+}
+
+export function eligibleDossiers(dossiers: Dossier[], directive: Directive, level: Level): { valid: Dossier[]; invalid: Dossier[] } {
+  const list = dossiers.filter((d) => isReachable(d.level, level) && isCompatible(d, directive));
+  return { valid: list.filter((d) => d.is_valid), invalid: list.filter((d) => !d.is_valid) };
+}
+
+/** Nombre de copies valides [min, max] permis dans une pile de `count` copies. */
+export function validCountRange(count: number, mix: Mix): [number, number] {
+  return [Math.floor(count * mix.min_valid_share), Math.ceil(count * mix.max_valid_share)];
+}
+
+/** Même intervalle, réduit à ce que le stock permet ; null si la pile est impossible à composer. */
+export function feasibleValidRange(count: number, mix: Mix, valid: number, invalid: number): [number, number] | null {
+  const [min, max] = validCountRange(count, mix);
+  const low = Math.max(min, count - invalid), high = Math.min(max, valid);
+  return low <= high ? [low, high] : null;
+}
