@@ -12,16 +12,20 @@ import { onWall } from "../schemas/room.ts";
 import { Settings } from "../schemas/save.ts";
 import { Lights, Sprites } from "../schemas/sprites.ts";
 import { Guide } from "../schemas/guide.ts";
+import { Lessons } from "../schemas/lessons.ts";
+import { Replay } from "../schemas/replay.ts";
+import { Voices } from "../schemas/voices.ts";
 import { Texts } from "../schemas/texts.ts";
 import { isLike, isRight, parseAnswer } from "../engine/answer.ts";
+import { applyDraw } from "./draws.ts";
 import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
 import { has, inside, reachable, touches, walkable } from "./grid.ts";
 import type { Pos } from "./grid.ts";
-import { figureProblems, mentions, valueProblem } from "./views.ts";
+import { figureProblems, mentions, sumProblems, valueProblem } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
-export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown };
-export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights };
+export type RawContent = { cases: { file: string; data: unknown }[]; replays: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown; lessons: unknown; voices: unknown };
+export type Content = { cases: Case[]; replays: Replay[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights; lessons: Lessons; voices: Voices };
 /** content : null s'il y a la moindre erreur */
 export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[]; content: Content | null };
 type Say = (where: string, message: string) => void;
@@ -129,6 +133,7 @@ function checkStatements(c: Case, tools: Tools | null, error: Say, warn: Say): v
         if (!read.ok || !isRight(read.value, actual, d)) error(s.id, `la bonne réponse « ${typed} » serait refusée`);
       }
       if (!answers.some((a) => mentions(s.explanation, a))) error(s.id, `l'explication ne donne pas le résultat (${answers.join(" ou ")})`);
+      for (const p of sumProblems(s.explanation)) error(s.id, `explication : ${p}`);
       const wrong = s.common_mistakes.map((x) => evaluate(x.value, lookup));
       s.common_mistakes.forEach((x, i) => {
         if (isRight(wrong[i]!, actual, d)) error(s.id, `l'erreur courante « ${x.value} » donne la bonne réponse`);
@@ -197,6 +202,11 @@ function checkImages(c: Case, { objects, textures, figures }: Sprites, error: Sa
   for (const s of c.suspects) if (!figures.includes(s.figure)) error(s.id, `personnage « ${s.figure} » absent de sprites.json`);
 }
 
+/** Vérifie une enquête entière ; sert aussi pour chacun de ses tirages */
+function checkCase(c: Case, tools: Tools | null, sprites: Sprites | null, error: Say, warn: Say): void {
+  checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error); if (sprites) checkImages(c, sprites, error);
+}
+
 export function validateContent(raw: RawContent): Report {
   const problems: Problem[] = [];
   const say = (level: Problem["level"], file: string): Say => (where, message) => { problems.push({ level, file, where, message }); };
@@ -218,10 +228,29 @@ export function validateContent(raw: RawContent): Report {
     cases.push(c);
     if (`${c.id}.json` !== file.split("/").at(-1)) error("id", `« ${c.id} » ne correspond pas au nom du fichier`);
     if (!c.id.endsWith(c.level_label)) error("id", "le niveau du nom de fichier n'est pas celui de l'enquête");
-    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error); if (sprites) checkImages(c, sprites, error);
+    checkCase(c, tools, sprites, error, warn);
+  }
+  const replays: Replay[] = [];
+  for (const { file, data } of raw.replays) {
+    const error = say("error", file), r = parse(Replay, data, error), c = cases.find((x) => x.id === r?.case_id);
+    if (!r) continue;
+    replays.push(r);
+    if (`${r.case_id}.json` !== file.split("/").at(-1)) error("case_id", `« ${r.case_id} » ne correspond pas au nom du fichier`);
+    if (!c) { if (cases.length === raw.cases.length) error("case_id", `enquête « ${r.case_id} » introuvable`); continue; }
+    r.draws.forEach((changes, i) => {
+      const here = (level: Problem["level"]): Say => (where, message) => say(level, file)(`tirage ${i + 1}, ${where}`, message);
+      const drawn = parse(Case, applyDraw(c, changes, here("error")), here("error"));
+      if (drawn) checkCase(drawn, tools, sprites, here("error"), here("warning"));
+    });
   }
   if (cases.length === raw.cases.length) for (const l of Level.options) if (!cases.some((c) => c.level_label === l)) say("error", "cases/")("(dossier)", `aucune enquête de ${l}`);
 
+  const lessons = parse(Lessons, raw.lessons, say("error", "lessons.json")), voices = parse(Voices, raw.voices, say("error", "voices.json"));
+  if (lessons && cases.length === raw.cases.length) {
+    const key = (l: string, n: string) => `${l} — ${n}`, taught = lessons.notions.map((x) => key(x.level, x.notion)), used = new Set(cases.flatMap((c) => c.notions.map((n) => key(c.level_label, n)))), wrong = say("error", "lessons.json");
+    taught.forEach((k, i) => { if (taught.indexOf(k) !== i) wrong(k, "notion en double"); if (!used.has(k)) wrong(k, "aucune enquête ne parle de cette notion"); });
+    for (const k of used) if (!taught.includes(k)) wrong(k, "notion absente : indiquer sa leçon");
+  }
   const error = say("error", "achievements.json"), achievements = parse(Achievements, raw.achievements, error) ?? [];
   achievements.forEach((a, i) => {
     if (achievements.findIndex((b) => b.id === a.id) !== i) error(a.id, "identifiant en double");
@@ -229,5 +258,5 @@ export function validateContent(raw: RawContent): Report {
     if (k.type !== "counter" && k.count > max) error(a.id, `demande ${k.count} enquête(s), il n'y en a que ${max}`);
   });
   const ok = !problems.some((p) => p.level === "error");
-  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights ? { cases, achievements, rules, settings, tools, audio, texts, guide, sprites, lights } : null };
+  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights && lessons && voices ? { cases, replays, achievements, rules, settings, tools, audio, texts, guide, sprites, lights, lessons, voices } : null };
 }

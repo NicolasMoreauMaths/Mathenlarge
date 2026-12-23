@@ -1,9 +1,11 @@
 // Le chef d'orchestre : relie l'enquête, le plan, la progression, les succès et la sauvegarde.
 // L'interface appelle ces méthodes, puis écoute les évènements (succès à annoncer, bruitages à jouer).
+import { drawCount, drawnCase } from "../content/draws.ts";
 import type { Achievement } from "../schemas/achievement.ts";
 import type { Cue } from "../schemas/audio.ts";
 import type { Case } from "../schemas/case.ts";
 import type { Deed, Guide, GuideStep, Place } from "../schemas/guide.ts";
+import type { Replay } from "../schemas/replay.ts";
 import type { Rules, Tools } from "../schemas/rules.ts";
 import type { GuideState, Progress, Settings } from "../schemas/save.ts";
 import { addLink, removeLink } from "./board.ts";
@@ -16,7 +18,7 @@ import { Save } from "./save.ts";
 import type { Store } from "./save.ts";
 import { Scene } from "./scene.ts";
 
-export type GameContent = { cases: Case[]; achievements: Achievement[]; rules: Rules; tools: Tools; settings: Settings; guide: Guide };
+export type GameContent = { cases: Case[]; replays: Replay[]; achievements: Achievement[]; rules: Rules; tools: Tools; settings: Settings; guide: Guide };
 export type GameEvent = { type: "achievement"; achievement: Achievement } | { type: "cue"; cue: Cue } | { type: "settings"; settings: Settings };
 
 export class Game {
@@ -44,24 +46,27 @@ export class Game {
     return this.content.cases.map((c) => { const s = this.save.case(c); return { case: c, best_rank: bestRank(this.progress, c.id), status: !s ? "new" : s.closed ? "closed" : "open" }; });
   }
 
-  /** Commence l'enquête, ou la reprend là où elle en était */
-  open(caseId: string): Investigation {
-    const c = this.content.cases.find((x) => x.id === caseId);
-    if (!c) throw new Error(`enquête « ${caseId} » inconnue`);
+  /** Commence l'enquête, ou la reprend là où elle en était (alors son tirage est déjà choisi) */
+  open(caseId: string, draw = 0): Investigation {
+    const base = this.content.cases.find((x) => x.id === caseId);
+    if (!base) throw new Error(`enquête « ${caseId} » inconnue`);
     this.leave(); this.#noted.clear();
-    this.investigation = new Investigation(c, this.content.rules, this.content.tools, this.save.case(c) ?? undefined);
+    const saved = this.save.case(base), c = drawnCase(base, this.content.replays, saved ? saved.draw ?? 0 : draw);
+    this.investigation = new Investigation(c, this.content.rules, this.content.tools, saved ?? undefined);
+    if (!saved && draw) this.investigation.state.draw = draw;
     this.scene = new Scene(c, this.content.rules, this.investigation.state.player);
     this.scene.sensitivity = this.settings.move_sensitivity;
     this.commit();
     return this.investigation;
   }
-  /** Efface l'affaire en cours (notes et tableau compris) ; succès et meilleurs rangs restent */
+  /** Efface l'affaire en cours (notes et tableau compris) et la recommence avec d'autres nombres ; succès et meilleurs rangs restent */
   replay(caseId: string): Investigation {
     const c = this.content.cases.find((x) => x.id === caseId);
-    if (c && this.save.case(c)?.closed) this.progress.counters.cases_replayed++;
+    const before = c && this.save.case(c), draw = before ? ((before.draw ?? 0) + 1) % drawCount(this.content.replays, caseId) : 0;
+    if (before?.closed) this.progress.counters.cases_replayed++;
     if (this.investigation?.case.id === caseId) { this.investigation = null; this.scene = null; }
     this.save.removeCase(caseId);
-    return this.open(caseId);
+    return this.open(caseId, draw);
   }
   leave(): void { if (this.investigation) this.commit(); this.investigation = null; this.scene = null; }
   resetProgress(): void {

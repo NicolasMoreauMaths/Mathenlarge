@@ -1,6 +1,6 @@
 // L'écran de jeu : le plan, les commandes, la mini-carte et l'inventaire.
 import type { Target } from "../../engine/scene.ts";
-import { audio, calm, game, inv, roomName, setBaseMusic, sheet, sheetOpen, T, toast, typeOut } from "../app.ts";
+import { audio, calm, game, inv, reader, roomName, setBaseMusic, sheet, sheetOpen, T, toast, typeOut } from "../app.ts";
 import { card } from "../documents.ts";
 import { $, esc, fill, h, svg } from "../dom.ts";
 import { buzz, isPhone, isTouch, touchStage } from "../device.ts";
@@ -11,6 +11,7 @@ import { View } from "../world/view.ts";
 import type { Mark } from "../world/view.ts";
 import { openAccuse, openClosing } from "./ending.ts";
 import { openEvidence, openFound } from "./evidence.ts";
+import { speak } from "../voice.ts";
 import { openBriefing, openSettings } from "./menus.ts";
 import { openNotebook } from "./notebook.ts";
 import { openTalk } from "./talk.ts";
@@ -119,7 +120,7 @@ function accuse(): void {
 }
 function caption(name: string | null, text: string, locked = false): void {
   const el = $("caption"), p = h("p");
-  el.hidden = false; fill(el, name && h("strong", {}, locked && icon("lock"), name), p); clearTimeout(hideCaption);
+  el.hidden = false; fill(el, name && h("strong", {}, locked && icon("lock"), name), p); clearTimeout(hideCaption); reader.stop(); speak(text);
   typeOut(p, text, () => { hideCaption = window.setTimeout(() => { el.hidden = true; }, 2500 + text.length * 45); });
 }
 

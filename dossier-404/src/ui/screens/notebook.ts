@@ -31,7 +31,7 @@ function peopleTab(refresh: () => void): HTMLElement[] {
   const { case: c, state } = inv(), places = game.scene!.suspects;
   return [h("ul", { class: "files" }, c.suspects.map((s) => {
     const met = state.met.includes(s.id), room = roomName(c, places.find((x) => x.id === s.id)!.room_id), told = s.statements.filter((x) => state.heard.includes(x.id));
-    return h("li", { class: met ? "" : "unmet" }, h("header", {}, portrait(s), h("div", {}, h("h3", {}, s.name), h("p", { class: "role" }, s.role), h("p", { class: "where" }, h("i", { style: `background:${s.avatar_color}` }), met ? T("notebook.where", { room }) : T("notebook.unknown", { place: room })))), told.length > 0 && h("ul", { class: "statements" }, told.map((x) => statementRow(x, refresh))));
+    return h("li", { class: met ? "" : "unmet" }, h("header", {}, portrait(s), h("div", {}, h("h3", {}, s.name), h("p", { class: "role" }, s.role), h("p", { class: "where" }, h("i", { style: `background:${s.avatar_color}` }), met ? T("notebook.where", { room }) : T("notebook.unknown", { place: room })))), told.length > 0 && h("ul", { class: "statements" }, told.map((x) => statementRow(s, x, refresh))));
   }))];
 }
 function notesTab(): HTMLElement[] {

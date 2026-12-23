@@ -31,6 +31,24 @@ export function readNumber(text: string): number | null {
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
+/** Les égalités et les durées écrites dans une explication : « 60 + 45 = 105 », « de 20 h 50 à 21 h, il y a 10 min » */
+export function sumProblems(text: string): string[] {
+  const out: string[] = [], n = "\\(?−?\\d{1,3}(?: \\d{3})+\\)?(?!\\d)|\\(?−?\\d+(?:,\\d+)?\\)?", read = (s: string) => readNumber(s.replace(/[()]/g, ""))!;
+  for (const [all] of text.matchAll(new RegExp(`(?<![\\d,=+−×÷(] ?|\\p{L})(?:${n})(?: [+−×÷=] (?:${n})(?![\\d⁰¹²³⁴-⁹(]))+`, "gu"))) {
+    const sides = all.split(" = ").map((side) => {
+      const t = side.split(/ ([+−×÷]) /), v = [read(t[0]!)];
+      for (let i = 1; i < t.length; i += 2) { const x = read(t[i + 1]!); if (t[i] === "×") v.push(v.pop()! * x); else if (t[i] === "÷") v.push(v.pop()! / x); else v.push(t[i] === "+" ? x : -x); }
+      return v.reduce((a, b) => a + b, 0);
+    });
+    if (sides.some((s) => !near(s, sides[0]!))) out.push(`« ${all} » est faux`);
+  }
+  for (const [all, from, to, length] of text.matchAll(/de (\d+ h(?: \d{2})?) à (\d+ h(?: \d{2})?)(?:, il y a| :) (\d+) min/gi)) {
+    const time = (s: string) => readNumber(/ h$/.test(s) ? s + " 00" : s)!;
+    if (time(to!) - time(from!) !== Number(length)) out.push(`« ${all} » est faux`);
+  }
+  return out;
+}
+
 /** La valeur de la courbe en x (points reliés par des segments) */
 function curveAt(points: [number, number][], x: number): number | null {
   for (let i = 1; i < points.length; i++) {

@@ -6,6 +6,8 @@ const Ids = z.array(z.string()), RankName = z.enum(["S", "A", "B", "C"]);
 
 /** Réglages (les valeurs de départ sont dans src/data/settings.json) */
 export const Settings = z.strictObject({
+  /** Absent des sauvegardes d'avant la lecture à voix haute : alors, non */
+  read_aloud: z.optional(z.boolean()),
   music_volume: Level, ambience_volume: Level, sfx_volume: Level,
   muted: z.boolean(),
   typewriter: z.boolean(),
@@ -24,6 +26,8 @@ export type BoardLink = z.infer<typeof BoardLink>;
 
 export const CaseState = z.strictObject({
   case_id: z.string(),
+  /** Le tirage des nombres (voir content/draws.ts) ; absent : celui d'origine */
+  draw: z.optional(Count),
   elapsed_seconds: z.number().check(z.gte(0)),
   player: z.strictObject({ x: z.number(), y: z.number() }),
   rooms: Ids, inspected: Ids, evidence: Ids, met: Ids, heard: Ids,

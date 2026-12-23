@@ -70,6 +70,12 @@ export function documentOf(e: Clue | Item): HTMLElement {
     : v.type === "graph" ? graph(v) : figure(v);
   return h("article", { class: "doc doc-" + v.type }, h("h3", {}, v.title), body, v.footnote && h("p", { class: "footnote" }, v.footnote));
 }
+/** Le document tel qu'on le lirait à voix haute ; une courbe ou une figure se regarde, on n'en lit que le titre */
+export function documentText({ inspect_view: v }: Clue | Item): string {
+  const line = (name: string, value: string) => `${name} : ${value}.`;
+  const body = v.type === "table" ? v.rows.map((r) => line(r[0]!, r.slice(1).map((x, i) => `${v.headers[i + 1]}, ${x}`).join(" ; "))) : v.type === "ticket" ? [...v.lines, ...(v.total ? [v.total] : [])].map((l) => line(l.label, l.value)) : v.type === "note" ? v.paragraphs : [];
+  return [v.title + ".", ...body, v.footnote].filter(Boolean).join(" ");
+}
 /** La petite carte d'une preuve, dans l'inventaire */
 export function card(e: Clue | Item, more: Record<string, unknown> = {}): HTMLButtonElement {
   return h("button", { type: "button", class: "card", title: e.name, ...more }, icon(e.icon), h("span", {}, e.name));

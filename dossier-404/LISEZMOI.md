@@ -25,6 +25,9 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | Chemin | Contenu |
 |---|---|
 | `src/data/cases/*.json` | une enquête par fichier : pièces, suspects, déclarations, preuves, solution |
+| `src/data/replays/*.json` | les autres nombres de chaque enquête, quand on la rejoue |
+| `src/data/lessons.json` | la leçon du site à relire pour chaque notion, dans le bilan |
+| `src/data/voices.json` | la lecture à voix haute : voix préférées, façon de dire les symboles et les unités |
 | `src/data/achievements.json` | les succès et leurs conditions |
 | `src/data/rules.json` | l'équilibrage : vitesses, pénalités, limites des rangs, accusation |
 | `src/data/audio.json` | les recettes des musiques, ambiances et bruitages (aucun fichier son) |
@@ -37,7 +40,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/schemas/` | la forme exacte de chaque fichier, champ par champ |
 | `src/content/` | lecture, calculs et vérifications |
 | `src/engine/` | le jeu sans image : plan et déplacements, enquête, score, succès, tableau de liens, sauvegarde |
-| `src/audio/` | le son, fabriqué par le navigateur à partir de `audio.json` |
+| `src/audio/` | le son, fabriqué par le navigateur à partir de `audio.json`, et la lecture à voix haute (`reader.ts`) |
 | `src/ui/` | l'interface : écrans, plan (`world/view.ts`), styles ; `styles/phone.css` pour la version téléphone |
 | `images/` | les images, et leurs crédits dans `licences.txt` |
 | `atelier/` | les recettes qui ont servi à fabriquer les images |
@@ -73,6 +76,29 @@ Pour ajouter une image, il faut Python avec `bpy` (Blender), Pillow et numpy, et
   il n'est donc jamais bloqué.
 - **Accuser** : possible quand la moitié des contradictions sont levées. Il faut le coupable, la preuve de la méthode et la contradiction clé.
 - **Rang** : chaque faute ajoute une pénalité, et le total donne S, A, B ou C (`rules.json`).
+
+- **Bilan par notion** : les points perdus se comptent comme pour le rang. Aucun : « Solide » ; à partir de `notions.review_from` : « À revoir ».
+
+## Rejouer avec d'autres nombres
+
+La première partie utilise les nombres de l'enquête. Chaque nouvelle partie prend le tirage suivant de `src/data/replays/`, puis on revient au premier.
+Un tirage est une liste de changements : dans tels éléments (`in`), tel nombre ou tel bout de phrase en devient un autre (`swap`).
+
+```json
+{ "in": ["registre_cles"], "swap": { "20 h 50": "20 h 45", "1250": "1245" } }
+```
+
+- Tout est remplacé d'un seul coup, le plus long d'abord. « 5 » ne touche ni « 15 », ni « 1,5 », ni « 7 500 ».
+- Les heures s'écrivent aussi en minutes dans les données d'une preuve : `1250` pour 20 h 50.
+- Un nombre qui revient dans une autre phrase ou une autre preuve se change aux deux endroits.
+- `set` remplace une donnée entière, par exemple la position d'un point d'une figure.
+- Le validateur vérifie chaque tirage comme une enquête complète, et refait les additions écrites dans les explications.
+  Il ne lit pas les nombres écrits en lettres (« Trente-cinq minutes ? ») : relis-les.
+
+## La lecture à voix haute
+
+Le jeu utilise les voix déjà installées sur l'appareil : aucun fichier son. Elle se choisit dans l'ordre de mission ou dans les réglages.
+Chaque suspect a sa voix (`voice` : grave ou aiguë, hauteur, vitesse). Sans voix française, rien ne s'affiche et le jeu ne change pas.
 
 ## Les bulles des premiers pas
 
