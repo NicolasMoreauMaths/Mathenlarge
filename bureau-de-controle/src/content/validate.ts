@@ -1,0 +1,147 @@
+// Vérification complète du contenu : schémas + références croisées + stock de
+// copies pour chaque jour. Fonction pure (sans accès disque) : elle servira
+// aussi à l'import d'une banque dans le jeu.
+
+import { z } from "zod";
+import { VALID_COPY } from "../schemas/common.ts";
+import { DirectivesFile } from "../schemas/directives.ts";
+import type { Directive } from "../schemas/directives.ts";
+import { BankEnvelope, Dossier } from "../schemas/dossiers.ts";
+import type { BankMeta } from "../schemas/dossiers.ts";
+import { FaultCodesFile } from "../schemas/fault-codes.ts";
+import type { FaultCode } from "../schemas/fault-codes.ts";
+import { dayCoverage, isCompatible, validCountRange } from "./coverage.ts";
+import type { Issue, RawContent, ValidationReport } from "./types.ts";
+
+z.config(z.locales.fr());
+
+type Report = (where: string, message: string, level?: Issue["level"]) => void;
+
+const pathText = (path: PropertyKey[]) =>
+  path.map((k, i) => (typeof k === "number" ? `[${k}]` : (i ? "." : "") + String(k))).join("");
+
+function parse<S extends z.ZodType>(schema: S, data: unknown, report: Report, prefix = ""): z.infer<S> | null {
+  const r = schema.safeParse(data);
+  if (r.success) return r.data;
+  for (const i of r.error.issues) {
+    report([prefix, pathText(i.path)].filter(Boolean).join(" → ") || "fichier", i.message);
+  }
+  return null;
+}
+
+function checkFaultCodes(data: unknown, report: Report): Record<string, FaultCode> | null {
+  const file = parse(FaultCodesFile, data, report);
+  if (!file) return null;
+  const codes: Record<string, FaultCode> = {};
+  for (const c of file.fault_codes) {
+    if (codes[c.code]) report(c.code, "code défini deux fois");
+    codes[c.code] = c;
+  }
+  if (!codes[VALID_COPY]) report(VALID_COPY, "code réservé absent du référentiel");
+  return codes;
+}
+
+function checkDirectives(list: Directive[], codes: Record<string, FaultCode> | null, report: Report): void {
+  list.forEach((d, i) => {
+    const where = `jour ${d.day}`;
+    if (d.day !== i + 1) report(where, `jours attendus dans l'ordre, sans trou ni doublon : ici, le jour ${i + 1}`);
+    for (const code of d.active_fault_codes) {
+      if (code === VALID_COPY) report(where, `${VALID_COPY} n'est pas une règle à vérifier : le retirer de active_fault_codes`);
+      else if (codes && !codes[code]) report(where, `code inconnu « ${code} » (absent de fault-codes.json)`);
+    }
+    const dropped = (list[i - 1]?.active_fault_codes ?? []).filter((c) => !d.active_fault_codes.includes(c));
+    if (dropped.length) report(where, `règles cumulatives : il manque ${dropped.join(", ")}, déjà actif la veille`);
+  });
+}
+
+function checkBank(file: string, data: unknown, codes: Record<string, FaultCode> | null, report: Report): { meta: BankMeta; dossiers: Dossier[] } | null {
+  const envelope = parse(BankEnvelope, data, report);
+  if (!envelope) return null;
+  const meta = envelope.bank;
+  if (`${meta.id}.json` !== file) report("bank.id", `« ${meta.id} » ne correspond pas au nom du fichier (${file})`);
+
+  const dossiers: Dossier[] = [];
+  envelope.dossiers.forEach((raw, i) => {
+    const id = (raw as { id?: unknown } | null)?.id;
+    const where = typeof id === "string" && id ? id : `dossier n° ${i + 1}`;
+    const d = parse(Dossier, raw, report, where);
+    if (!d) return;
+    dossiers.push(d);
+    if (meta.theme && d.theme !== meta.theme) report(where, `thème « ${d.theme} », alors que la banque est « ${meta.theme} »`);
+    if (meta.level && d.level !== meta.level) report(where, `niveau ${d.level}, alors que la banque est ${meta.level}`);
+    if (!codes) return;
+    // le schéma garantit que fault_code figure dans directive_tags quand la copie est fautive
+    for (const code of d.directive_tags) {
+      if (!codes[code]) report(where, `code inconnu « ${code} » (absent de fault-codes.json)`);
+      else if (!codes[code].levels.includes(d.level)) report(where, `le code ${code} n'est pas prévu en ${d.level} (voir levels dans fault-codes.json)`);
+    }
+  });
+  return { meta, dossiers };
+}
+
+function duplicates(items: string[]): string[] {
+  return [...new Set(items.filter((x, i) => items.indexOf(x) !== i))];
+}
+
+export function validateContent(raw: RawContent): ValidationReport {
+  const issues: Issue[] = [];
+  const reporter = (file: string): Report => (where, message, level = "error") => issues.push({ level, file, where, message });
+  const inCodes = reporter("fault-codes.json"), inDays = reporter("directives.json"), inBanks = reporter("dossiers/");
+
+  const codes = checkFaultCodes(raw.faultCodes, inCodes);
+  const plan = parse(DirectivesFile, raw.directives, inDays);
+  if (plan) checkDirectives(plan.directives, codes, inDays);
+
+  if (!raw.banks.length) inBanks("dossiers", "aucune banque de dossiers");
+  const banks = raw.banks.flatMap(({ file, data }) => checkBank(file, data, codes, reporter(`dossiers/${file}`)) ?? []);
+  const dossiers = banks.flatMap((b) => b.dossiers);
+  for (const id of duplicates(dossiers.map((d) => d.id))) inBanks(id, "identifiant de dossier utilisé plusieurs fois");
+  for (const id of duplicates(banks.map((b) => b.meta.id))) inBanks(id, "identifiant de banque utilisé plusieurs fois");
+  for (const alias of duplicates(dossiers.map((d) => d.student_alias))) inBanks(alias, "même alias sur plusieurs copies", "warning");
+
+  // Le stock n'est compté que sur un contenu sain : sinon une seule faute de
+  // frappe ferait croire qu'il manque des copies.
+  const sound = !issues.some((i) => i.level === "error");
+  const coverage = plan && sound ? plan.directives.map((d) => dayCoverage(d, plan.mix, dossiers)) : [];
+  if (plan && sound) {
+    for (const c of coverage) {
+      if (c.all.enough) continue;
+      const [min, max] = validCountRange(c.dossier_count, plan.mix);
+      inDays(`jour ${c.day}`, `pas assez de copies : il en faut ${c.dossier_count}, dont ${min} à ${max} valides ; `
+        + `la banque en propose ${c.all.valid} valide(s) et ${c.all.invalid} invalide(s) pour ces règles`);
+    }
+    const last = plan.directives.at(-1)!;
+    for (const d of plan.directives) {
+      const fresh = d.active_fault_codes.filter((c) => !plan.directives[d.day - 2]?.active_fault_codes.includes(c));
+      for (const code of fresh) {
+        if (!dossiers.some((x) => x.fault_code === code)) inDays(`jour ${d.day}`, `la règle ${code} est annoncée, mais aucune copie ne contient cette erreur`, "warning");
+      }
+    }
+    // règles cumulatives : ce qui ne sort pas le dernier jour ne sort jamais
+    for (const d of dossiers) if (!isCompatible(d, last)) inBanks(d.id, "cette copie ne peut sortir aucun jour (règles jamais actives)", "warning");
+  }
+
+  const ok = !issues.some((i) => i.level === "error");
+  const active = new Set(plan?.directives.flatMap((d) => d.active_fault_codes));
+  const byCode: Record<string, number> = {};
+  for (const d of dossiers) if (!d.is_valid) byCode[d.fault_code] = (byCode[d.fault_code] ?? 0) + 1;
+  const valid = dossiers.filter((d) => d.is_valid).length;
+  return {
+    ok,
+    issues,
+    content: ok && codes && plan
+      ? { faultCodes: codes, mix: plan.mix, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers }
+      : null,
+    stats: {
+      faultCodes: Object.keys(codes ?? {}).length,
+      days: plan?.directives.length ?? 0,
+      banks: banks.length,
+      dossiers: dossiers.length,
+      valid,
+      invalid: dossiers.length - valid,
+      byCode,
+      idleCodes: Object.keys(codes ?? {}).filter((c) => c !== VALID_COPY && !active.has(c)),
+      coverage,
+    },
+  };
+}

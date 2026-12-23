@@ -37,6 +37,8 @@ DOSSIERS_EXCLUS = {
     'cordee/src',
     'cordee/tests',
     'cordee/node_modules',
+    # Bureau de Contrôle : jeu en construction, rien n'est encore à publier.
+    'bureau-de-controle',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
