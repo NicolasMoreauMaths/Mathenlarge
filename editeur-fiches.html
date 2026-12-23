@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr" data-largeur="libre">
+<head>
+<meta charset="UTF-8">
+<script src="curseur.js" defer></script>
+<script src="largeur-mobile.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mes fiches de révision | Mathenlarge</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
+<meta name="description" content="Fabrique tes propres fiches de révision de maths : choisis une leçon, compose ta feuille avec tes mots et tes exemples, puis imprime-la.">
+<link rel="canonical" href="https://mathenlarge.fr/editeur-fiches.html">
+<meta property="og:title" content="Mes fiches de révision | Mathenlarge">
+<meta property="og:description" content="Choisis une leçon, compose ta feuille avec tes mots et tes exemples, puis imprime-la.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathenlarge.fr/editeur-fiches.html">
+<meta property="og:site_name" content="Mathenlarge">
+<meta property="og:image" content="https://mathenlarge.fr/apercu.png">
+<link href="polices/google/crimson-pro_dm-sans-3ac803a6.css" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<link rel="stylesheet" href="editeur-fiches.css">
+<script src="data.js" defer></script>
+<script src="katex/katex.min.js" defer></script>
+<script src="fiches-lecon.js" defer></script>
+<script src="dessin-fiches.js" defer></script>
+<script src="onglets-reviser.js" defer></script>
+<script src="editeur-fiches.js" defer></script>
+</head>
+<body>
+
+<!-- ═════ Accueil : mes fiches, nouvelle fiche ═════ -->
+<div id="accueil" class="accueil" hidden>
+  <nav data-onglets="fiches"></nav>
+  <header class="acc-tete">
+    <h1>Mes fiches de révision</h1>
+    <p>Une bonne fiche, c'est celle que tu as faite toi-même : tu choisis l'essentiel, tu le dis avec tes mots, puis tu l'imprimes.</p>
+  </header>
+
+  <section id="mesFiches" aria-labelledby="tMes">
+    <h2 id="tMes">Mes fiches créées</h2>
+    <p id="aucuneFiche" class="aucune" hidden>Tu n'as pas encore de fiche. Commence la première juste en dessous.</p>
+    <ul id="listeFiches" class="liste-fiches"></ul>
+  </section>
+
+  <section aria-labelledby="tNouv">
+    <h2 id="tNouv">Nouvelle fiche</h2>
+    <div class="etape">
+      <h3><span class="num" aria-hidden="true">1</span> Ta classe</h3>
+      <div id="choixNiveau" class="pastilles" role="group" aria-label="Ta classe"></div>
+    </div>
+    <div class="etape" id="etapeLecon" hidden>
+      <h3><span class="num" aria-hidden="true">2</span> Ta leçon</h3>
+      <div id="choixLecon" class="lecons"></div>
+    </div>
+    <div class="etape" id="etapeDepart" hidden>
+      <h3><span class="num" aria-hidden="true">3</span> Comment tu veux commencer ?</h3>
+      <p id="leconChoisie" class="lecon-choisie"></p>
+      <div class="departs">
+        <button type="button" data-depart="trous"><strong>Fiche à trous</strong><span>L'essentiel de la leçon est posé, mais il manque les mots importants. Tu les retrouves, puis tu ajoutes tes exemples.</span></button>
+        <button type="button" data-depart="guide"><strong>Pas à pas</strong><span>On construit la fiche ensemble, une question à la fois.</span></button>
+        <button type="button" data-depart="vierge"><strong>Feuille blanche</strong><span>Tu fais comme tu veux. Les encadrés de la leçon restent à côté si tu en as besoin.</span></button>
+      </div>
+    </div>
+    <p class="sans-lecon"><button type="button" id="sansLecon" class="lien">Commencer une feuille blanche sans leçon</button></p>
+  </section>
+  <a class="retour" href="index.html">🏠 Menu</a>
+</div>
+
+<!-- ═════ Éditeur ═════ -->
+<div id="editeur" class="editeur" hidden>
+  <header class="tete">
+    <a class="lien-menu" href="#" id="versFiches">← Mes fiches</a>
+    <span id="etat" class="etat" role="status"></span>
+    <a class="second" id="btnTester" href="#">Me tester</a>
+    <button type="button" class="plein" id="btnImprimer" aria-haspopup="true">Imprimer</button>
+  </header>
+
+  <div class="outils" id="outils" role="toolbar" aria-label="Outils de la fiche">
+    <div class="groupe g-ajout">
+      <button type="button" id="btnLecon" class="seul-mobile">Leçon</button>
+      <button type="button" data-ajout="sous">Titre</button>
+      <button type="button" data-ajout="texte">Texte</button>
+      <button type="button" data-ajout="cadre">Encadré</button>
+      <button type="button" id="btnDessin">Figure</button>
+      <button type="button" data-menu="menuCases" aria-haspopup="true">À compléter</button>
+    </div>
+    <div class="groupe g-texte" id="gTexte">
+      <button type="button" data-cmd="bold" class="carre" aria-label="Gras" title="Gras"><b>G</b></button>
+      <button type="button" data-cmd="underline" class="carre" aria-label="Souligné" title="Souligné"><u>S</u></button>
+      <button type="button" data-cmd="insertUnorderedList" class="carre" aria-label="Liste à puces" title="Liste à puces"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5h9M8 10h9M8 15h9"/><path d="M3.5 5h.01M3.5 10h.01M3.5 15h.01" stroke-width="3"/></svg></button>
+      <button type="button" data-menu="menuCouleur" class="carre" aria-haspopup="true" aria-label="Couleur du texte" title="Couleur du texte"><span class="ico-couleur">A</span></button>
+      <button type="button" data-menu="menuSurligneur" class="carre" aria-haspopup="true" aria-label="Surligneur" title="Surligneur"><span class="ico-surligneur">ab</span></button>
+      <button type="button" id="btnFormule" title="Fraction, racine, puissance…">Formule</button>
+    </div>
+    <div class="groupe g-fin">
+      <button type="button" id="btnAnnuler" class="carre" aria-label="Annuler" title="Annuler"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h9a5 5 0 0 1 0 9H9"/></svg></button>
+      <button type="button" id="btnRetablir" class="carre" aria-label="Rétablir" title="Rétablir"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4 4 4-4 4M17 8H8a5 5 0 0 0 0 9h3"/></svg></button>
+      <button type="button" data-menu="menuTaille" aria-haspopup="true">Taille</button>
+    </div>
+  </div>
+
+  <div class="plan">
+    <aside class="panneau" id="panneau" aria-label="Encadrés de la leçon">
+      <div class="guide" id="guide" hidden></div>
+      <details class="erreurs" id="erreurs" hidden></details>
+      <div class="pan-tete">
+        <label for="selLecon">La leçon</label>
+        <button type="button" class="fermer seul-mobile" id="fermerPanneau" aria-label="Fermer">×</button>
+        <select id="selLecon"></select>
+        <a id="voirLecon" target="_blank" rel="noopener">Ouvrir la leçon</a>
+      </div>
+      <div class="filtres" id="filtres" role="group" aria-label="Trier les encadrés"></div>
+      <div class="cartes" id="cartes"></div>
+    </aside>
+
+    <div class="droite">
+    <div class="conseils" id="conseils" hidden></div>
+    <main class="bureau" id="bureau">
+      <div class="bureau-int" id="bureauInt">
+        <div class="feuilles" id="feuilles">
+          <div id="fonds"></div>
+          <div class="flux corps" id="flux"></div>
+        </div>
+        <div class="barre-bloc" id="barreBloc" role="toolbar" aria-label="Ce bloc" hidden></div>
+        <div class="repere" id="repere" hidden></div>
+      </div>
+    </main>
+    </div>
+  </div>
+</div>
+
+<!-- ═════ Me tester ═════ -->
+<main id="tester" class="tester" hidden>
+  <header class="tete">
+    <a class="lien-menu" id="finTest" href="#">← Ma fiche</a>
+    <span class="etat" id="testOu" role="status"></span>
+  </header>
+  <div class="test-barre" aria-hidden="true"><i id="testBarre"></i></div>
+  <div class="test-corps" id="testCorps"></div>
+</main>
+
+<!-- Menus -->
+<div class="menu" id="menuCases" role="menu" hidden></div>
+<div class="menu nuancier" id="menuCouleur" role="menu" hidden></div>
+<div class="menu nuancier" id="menuSurligneur" role="menu" hidden></div>
+<div class="menu" id="menuTaille" role="menu" hidden></div>
+<div class="menu" id="menuImprimer" role="menu" hidden>
+  <button type="button" role="menuitem" data-imprimer="1"><strong>Une grande fiche</strong><small>Une page par feuille A4</small></button>
+  <button type="button" role="menuitem" data-imprimer="2"><strong>Deux petites fiches</strong><small>Deux pages côte à côte, à couper au milieu</small></button>
+</div>
+
+<!-- Sur téléphone : un bloc s'ouvre en grand pour écrire -->
+<dialog id="zoom" class="zoom" aria-label="Modifier ce bloc">
+  <div class="zoom-tete"><span>Modifier</span><button type="button" class="plein" id="zoomOk">C'est bon</button></div>
+  <div class="zoom-outils" id="zoomOutils" role="toolbar" aria-label="Mise en forme"></div>
+  <div class="zoom-corps corps" id="zoomCorps"></div>
+  <div class="zoom-actions" id="zoomActions"></div>
+</dialog>
+
+<!-- Un mot à retrouver -->
+<dialog id="dlgTrou" class="dlg-trou" aria-labelledby="trouTitre">
+  <div class="trou-tete"><h2 id="trouTitre">Quel mot manque ?</h2><span id="trouOu"></span></div>
+  <div class="trou-phrase corps texte" id="trouPhrase"></div>
+  <input type="text" id="trouMot" aria-label="Le mot qui manque" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" enterkeyhint="done">
+  <p class="trou-retour" id="trouRetour" role="status"></p>
+  <div class="dlg-bas">
+    <button type="button" id="trouVoir" class="lien">Voir la réponse</button>
+    <button type="button" id="trouFermer">Fermer</button>
+    <button type="button" id="trouOk" class="plein">Vérifier</button>
+  </div>
+</dialog>
+
+<!-- Formule -->
+<dialog id="dlgFormule" class="dlg-formule" aria-label="Écrire une formule">
+  <h2>Écrire une formule</h2>
+  <div id="champFormule" class="champ-formule"><p class="patience">Un instant…</p></div>
+  <div id="touches" class="touches"></div>
+  <div class="dlg-bas">
+    <button type="button" id="formuleSuppr" class="lien rouge">Supprimer</button>
+    <button type="button" id="formuleAnnuler">Annuler</button>
+    <button type="button" id="formuleOk" class="plein">Mettre dans la fiche</button>
+  </div>
+</dialog>
+
+<div id="message" class="message" role="status" hidden></div>
+<div id="papier" aria-hidden="true"></div>
+</body>
+</html>

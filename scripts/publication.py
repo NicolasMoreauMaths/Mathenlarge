@@ -37,6 +37,12 @@ DOSSIERS_EXCLUS = {
     'cordee/src',
     'cordee/tests',
     'cordee/node_modules',
+    # Dossier 404 : seul le jeu construit est publié (index.html et images/),
+    # pas ses sources ni ses tests (les enquêtes contiennent les solutions).
+    'dossier-404/src',
+    'dossier-404/tests',
+    'dossier-404/atelier',
+    'dossier-404/node_modules',
     # Bureau de Contrôle : seul le jeu construit est publié (index.html, sw.js,
     # manifest.webmanifest, icons/, licences.txt), pas ses sources ni ses tests.
     'bureau-de-controle/src',
@@ -72,6 +78,10 @@ FICHIERS_EXCLUS = {
     'click-maths/package-lock.json',
     'click-maths/tsconfig.json',
     'click-maths/.gitignore',
+    'dossier-404/package.json',  # fabrication de Dossier 404
+    'dossier-404/package-lock.json',
+    'dossier-404/tsconfig.json',
+    'dossier-404/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
