@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v291';
+const CACHE_NAME = 'mathenlarge-v292';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -24,6 +24,7 @@ const URLS_TO_CACHE = [
   "katex/contrib/auto-render.min.js",
   "atelier-geo.css",
   "atelier-geo.js",
+  "tourner.js",
   "data.js",
   "imprimer.js",
   "indices.js",
