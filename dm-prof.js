@@ -109,7 +109,7 @@ function bdDemande(magasin, mode, action) {
 }
 function nu(c) { var o = {}; Object.keys(c).forEach(function (k) { if (k[0] !== '_') o[k] = c[k]; }); return o; }
 function bdMettre(c) { return bdDemande('copies', 'readwrite', function (s) { return s.put(nu(c)); }); }
-function bdOter(id) { return bdDemande('copies', 'readwrite', function (s) { return s.delete(id); }); }
+function bdOter(id) { secoursOter(id); return bdDemande('copies', 'readwrite', function (s) { return s.delete(id); }); }
 /* Les réglages (commentaires rapides, listes de classes…) valent pour tous les devoirs.
    Repli sur l'ancien rangement, propre à un devoir, pour ne rien perdre. */
 function reglageLire(k) {
@@ -118,14 +118,53 @@ function reglageLire(k) {
   });
 }
 function reglageEcrire(k, v) { return bdDemande('reglages', 'readwrite', function (s) { return s.put(v, 'g:' + k); }); }
-var aSauver = {}, minuterieSauve = null;
+/* Filet de secours. IndexedDB écrit avec un léger retard : si la page est fermée ou rechargée juste
+   après une saisie, le navigateur peut abandonner l'écriture. La correction est donc d'abord notée,
+   tout de suite, dans localStorage ; la note est retirée dès que l'écriture est confirmée, et reprise
+   à l'ouverture suivante si elle est restée. */
+var SECOURS = 'mel_dm_prof:secours:';
+function secoursNoter(c) {
+  try { localStorage.setItem(SECOURS + c.id, JSON.stringify({ cor: c.cor, n: c.n, p: c.p, c: c.c, eleve: c.eleve })); } catch (e) {}
+}
+function secoursLire(id) { try { return JSON.parse(localStorage.getItem(SECOURS + id)); } catch (e) { return null; } }
+/* Avec « maj » : seulement si aucune saisie plus récente n'a été notée depuis. */
+function secoursOter(id, maj) {
+  try {
+    if (maj != null) { var o = secoursLire(id); if (o && o.cor && o.cor.maj !== maj) return; }
+    localStorage.removeItem(SECOURS + id);
+  } catch (e) {}
+}
+function secoursReprendre(copies) {
+  copies.forEach(function (c) {
+    var o = secoursLire(c.id);
+    if (!o || !o.cor) return;
+    if ((o.cor.maj || 0) > ((c.cor && c.cor.maj) || 0)) { ['cor', 'n', 'p', 'c', 'eleve'].forEach(function (k) { if (o[k] !== undefined) c[k] = o[k]; }); ecrireCopie(c); }
+    else secoursOter(c.id);
+  });
+}
+function ecrireCopie(c) {
+  if (!bd) return;
+  var id = c.id, maj = c.cor.maj;
+  try {
+    var tr = bd.transaction('copies', 'readwrite');
+    tr.oncomplete = function () { secoursOter(id, maj); };
+    tr.objectStore('copies').put(nu(c));
+  } catch (e) {}
+}
+var aSauver = {}, minuterieSauve = null, attenteDepuis = 0;
 function sauver(c) {
   c.cor.maj = Date.now(); CACHE.delete(c);
   if (c.dm === DM.ID) c.cor.taux = analyse(c).taux;
   aSauver[c.id] = c;
-  clearTimeout(minuterieSauve); minuterieSauve = setTimeout(vider, 350);
+  /* 0,35 s après la dernière frappe, et au moins une fois par seconde pendant une longue saisie */
+  if (!attenteDepuis) attenteDepuis = Date.now();
+  clearTimeout(minuterieSauve); minuterieSauve = setTimeout(vider, Math.max(0, Math.min(350, attenteDepuis + 1000 - Date.now())));
 }
-function vider() { clearTimeout(minuterieSauve); Object.keys(aSauver).forEach(function (id) { bdMettre(aSauver[id]); }); aSauver = {}; }
+function vider() {
+  clearTimeout(minuterieSauve); attenteDepuis = 0;
+  Object.keys(aSauver).forEach(function (id) { secoursNoter(aSauver[id]); ecrireCopie(aSauver[id]); });
+  aSauver = {};
+}
 window.addEventListener('pagehide', vider);
 document.addEventListener('visibilitychange', function () { if (document.hidden) vider(); });
 function adopter(c) {
@@ -1332,7 +1371,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'versBilan') window.scrollTo({ top: $('#cote').getBoundingClientRect().top + window.scrollY - $('.barre').offsetHeight - 8, behavior: 'smooth' });
   else if (a === 'prec') allerCopie(-1);
   else if (a === 'suiv') allerCopie(1);
-  else if (a === 'terminer' && c) { c.cor.statut = 't'; sauver(c); toast('Copie de ' + nomAff(c) + ' terminée.'); allerCopie(1); }
+  else if (a === 'terminer' && c) { c.cor.statut = 't'; sauver(c); vider(); toast('Copie de ' + nomAff(c) + ' terminée.'); allerCopie(1); }
   else if (a === 'suggestions' && c) {
     var an = analyse(c); DM.COMPETENCES.forEach(function (k) { if (!c.cor.comp[k.k] && an.comp[k.k].sug) c.cor.comp[k.k] = an.comp[k.k].sug; });
     sauver(c); rafraichirCote();
@@ -1459,7 +1498,7 @@ document.addEventListener('keydown', function (e) {
   else if (k === 'c' && b) { var ch = $('.com', b); ch.focus(); ch.setSelectionRange(ch.value.length, ch.value.length); }
   else if (k === 'ArrowRight' || k === 'n') { if (E.vue === 'copie') allerCopie(1); else allerQuestion(1); }
   else if (k === 'ArrowLeft' || k === 'p') { if (E.vue === 'copie') allerCopie(-1); else allerQuestion(-1); }
-  else if (k === 't' && E.vue === 'copie') { var c3 = courante(); if (c3) { c3.cor.statut = 't'; sauver(c3); toast('Copie de ' + nomAff(c3) + ' terminée.'); allerCopie(1); } }
+  else if (k === 't' && E.vue === 'copie') { var c3 = courante(); if (c3) { c3.cor.statut = 't'; sauver(c3); vider(); toast('Copie de ' + nomAff(c3) + ' terminée.'); allerCopie(1); } }
   else fait = false;
   if (fait) e.preventDefault();
 });
@@ -1494,6 +1533,7 @@ function peindreTitre() {
 ouvrirBD().then(function (ok) {
   return Promise.all([bdDemande('copies', 'readonly', function (s) { return s.getAll(); }), reglageLire('banque'), reglageLire('sauvegarde'), ok, reglageLire('listes'), reglageLire('pronote')]);
 }).then(function (res) {
+  secoursReprendre(res[0] || []);
   (res[0] || []).forEach(function (c) { (c.dm === DM.ID ? E.copies : AUTRES).push(adopter(c)); });
   if (Array.isArray(res[1]) && res[1].length) E.banque = res[1];
   E.sauvegarde = res[2] || 0;

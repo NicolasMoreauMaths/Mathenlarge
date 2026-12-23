@@ -43,6 +43,93 @@
   } catch (e) {}
 })();
 
+/* Écrans tactiles : quand on touche un champ dont le texte fait moins de 16 px,
+   Safari (iPhone, iPad) zoome sur la page et ne dézoome pas. On remonte donc
+   ces champs, et seulement eux, à 16 px. */
+(function () {
+  try {
+    if (window.__melChamps16 || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+    window.__melChamps16 = true;
+    var CHAMPS = 'input, textarea, select';
+    var SANS_TEXTE = /^(checkbox|radio|range|file|color|hidden|button|submit|reset|image)$/;
+    function agrandir(e) {
+      if (SANS_TEXTE.test(e.type) || !(parseFloat(getComputedStyle(e).fontSize) < 16)) return;
+      e.style.setProperty('font-size', '16px', 'important');
+    }
+    function tous() { minuterie = null; Array.prototype.forEach.call(document.querySelectorAll(CHAMPS), agrandir); }
+    var minuterie = null;
+    function bientot() { if (!minuterie) minuterie = setTimeout(tous, 60); }
+    function demarrer() {
+      tous();
+      window.addEventListener('load', bientot);
+      if (typeof MutationObserver === 'function') new MutationObserver(bientot).observe(document.body, { childList: true, subtree: true });
+      // Champ qui viendrait d'apparaître : corrigé au moment où on le touche, avant le zoom.
+      document.addEventListener('pointerdown', function (ev) {
+        var e = ev.target.closest && ev.target.closest(CHAMPS);
+        if (e) agrandir(e);
+      }, true);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
+    else demarrer();
+  } catch (e) {}
+})();
+
+/* Vieux navigateurs (iPad et iPhone avant iOS 16.2) : ils ignorent toute couleur
+   écrite avec color-mix(), et des fonds disparaissent. On la remplace par la
+   couleur dominante du mélange. Les teintes légères (moins de 70 % d'une couleur
+   mêlée à du transparent) deviennent transparentes : le texte reste lisible. */
+(function () {
+  // Coupe un texte sur le séparateur, sans entrer dans les parenthèses.
+  function couper(texte, separateur) {
+    var morceaux = [], niveau = 0, m = '';
+    for (var i = 0; i < texte.length; i++) {
+      var c = texte.charAt(i);
+      if (c === '(') niveau++;
+      if (c === ')') niveau--;
+      if (!niveau && separateur.test(c)) { morceaux.push(m); m = ''; } else m += c;
+    }
+    morceaux.push(m);
+    return morceaux.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function lire(arg) {
+    var r = { couleur: '', part: null };
+    couper(arg, /\s/).forEach(function (x) {
+      if (/^[\d.]+%$/.test(x)) r.part = parseFloat(x);
+      else if (!r.couleur) r.couleur = x;
+    });
+    return r;
+  }
+  function sansMelange(css) {
+    var debut;
+    // Le dernier color-mix( du texte n'en contient pas d'autre : on part donc de la fin.
+    while ((debut = css.lastIndexOf('color-mix(')) >= 0) {
+      var i = debut + 10, niveau = 1;
+      for (; i < css.length && niveau; i++) { var c = css.charAt(i); if (c === '(') niveau++; else if (c === ')') niveau--; }
+      var args = couper(css.slice(debut + 10, i - 1), /,/), choix = 'transparent';
+      if (args.length === 3) {
+        var a = lire(args[1]), b = lire(args[2]);
+        var part = a.part !== null ? a.part : b.part !== null ? 100 - b.part : 50;
+        if (b.couleur === 'transparent') choix = part >= 70 ? a.couleur : 'transparent';
+        else if (a.couleur === 'transparent') choix = part <= 30 ? b.couleur : 'transparent';
+        else choix = part >= 50 ? a.couleur : b.couleur;
+      }
+      css = css.slice(0, debut) + choix + css.slice(i);
+    }
+    return css;
+  }
+  window.__melSansMelange = sansMelange;   // pour les vérifications
+  try {
+    if (!window.CSS || !CSS.supports || CSS.supports('color', 'color-mix(in srgb, red 50%, blue)')) return;
+    var convertir = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('style'), function (s) {
+        if (s.textContent.indexOf('color-mix(') >= 0) s.textContent = sansMelange(s.textContent);
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', convertir);
+    else convertir();
+  } catch (e) {}
+})();
+
 (function () {
   'use strict';
   if (window.__melLargeur) return;

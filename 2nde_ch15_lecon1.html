@@ -2331,6 +2331,7 @@ function initPuzzle() {
     // Mobile touch
     let pClone = null;
     block.addEventListener('touchstart', e => {
+      if (e.target.closest('.puz-arrow')) return;   // laisser les flèches ▲▼ réagir au doigt
       puzzleDragging = block;
       pClone = block.cloneNode(true);
       const t = e.touches[0];
@@ -2343,12 +2344,14 @@ function initPuzzle() {
 
     block.addEventListener('touchmove', e => {
       const t = e.touches[0];
-      if (pClone) { pClone.style.left = t.clientX + 'px'; pClone.style.top = (t.clientY - 20) + 'px'; }
+      if (!pClone) return;
+      pClone.style.left = t.clientX + 'px'; pClone.style.top = (t.clientY - 20) + 'px';
       e.preventDefault();
     }, {passive:false});
 
     block.addEventListener('touchend', e => {
-      if (pClone) { document.body.removeChild(pClone); pClone = null; }
+      if (!pClone) return;
+      document.body.removeChild(pClone); pClone = null;
       block.style.opacity = '';
       const t = e.changedTouches[0];
       const el = document.elementFromPoint(t.clientX, t.clientY)?.closest('.puzzle-block');
@@ -2421,7 +2424,7 @@ function validatePuzzle() {
       // Marquer les blocs restants
       blocks.forEach((b, bi) => {
         b.classList.remove('correct-pos','wrong-pos');
-        b.classList.add(bi <= i ? 'wrong-pos' : '');
+        if (bi <= i) b.classList.add('wrong-pos');
       });
       break;
     }
