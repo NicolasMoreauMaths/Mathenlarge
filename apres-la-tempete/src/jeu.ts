@@ -243,7 +243,7 @@ function victoire(): void {
 const touches = new Set<string>(), manche = { x: 0, y: 0 }; let doigtM = -1, doigtR = -1; const orig = { x: 0, y: 0 }, der = { x: 0, y: 0 };
 const arreter = () => { touches.clear(); manche.x = manche.y = cable.bouton = 0; doigtM = -1; $("#manette").classList.remove("la"); };
 function regarder(dx: number, dy: number): void {
-  const s = reglages.sens * .0023;
+  const s = reglages.sens * .0023; if (mode === "marche") appris.regard += Math.hypot(dx, dy);
   if (mode === "laser") { if (!laser.touche) laser.pente = borne(laser.pente - dy * s * .55, .02, 1.25); } else if (mode === "marche" && !fondu) { joueur.cap -= dx * s; joueur.tangage = borne(joueur.tangage - dy * s, -1.35, 1.45); }
 }
 /* La souris dirige le regard dès le début : le navigateur la confie au jeu au clic sur « Commencer ». S'il refuse, on suit le curseur. */
@@ -297,6 +297,15 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && enJ
 const RAYON = 1.45; let foulee = 0, affiche = "";
 const fov = (f: number) => { const c = monde.camera; if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); } };
 function surGalerie(x: number, z: number): boolean { const r = Math.hypot(x, z - AXE_Z); return r > ANNEAU.min && r < ANNEAU.max && Math.hypot(x - TREUIL.x, z - AXE_Z - TREUIL.z) > .72 && Math.hypot(x, z - AXE_Z - 3.68) > .35; }
+/** La petite boîte de droite : les touches utiles là où l'on est (au treuil, elles sont sur les boutons). Au doigt, elle s'efface dès que l'élève a marché et regardé autour de lui. */
+const appris = { marche: 0, regard: 0 }; let gestes = "";
+function montrerGestes(): void {
+  const k = (...t: string[]) => t.map((x) => `<kbd>${x}</kbd>`).join(""), doigt = tactile();
+  const l: [string, string][] = doigt ? (mode === "marche" && (appris.marche < 2.5 || appris.regard < 250) ? [["Marcher", "pouce gauche"], ["Regarder", "pouce droit"]] : [])
+    : mode === "marche" ? [["Marcher", `${k("Z", "Q", "S", "D")}<br>ou flèches`], ["Courir", k("Maj")], ["Regarder", "souris"], ["Agir", k("E")]]
+    : mode === "laser" ? [["Viser", "souris ou flèches"]] : [];
+  const h = l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(""); if (h !== gestes) { gestes = h; $("#gestes").innerHTML = h; $("#gestes").hidden = !h; }
+}
 function marcher(dt: number): void {
   const t = (...c: string[]) => c.some((k) => touches.has(k)) ? 1 : 0; let x = t("KeyD", "ArrowRight") - t("KeyA", "ArrowLeft") + manche.x, y = t("KeyS", "ArrowDown") - t("KeyW", "ArrowUp") + manche.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (fondu) x = y = 0;
   const court = t("ShiftLeft", "ShiftRight") || Math.hypot(manche.x, manche.y) > .97, vit = niveau === "sol" ? (court ? 5.2 : 3) : niveau === "escalier" ? (court ? 3.4 : 2.3) : 1.9, s = Math.sin(joueur.cap), c = Math.cos(joueur.cap), k = 1 - Math.exp(-dt * 11);
@@ -306,7 +315,7 @@ function marcher(dt: number): void {
     const max = montee(tirage.poulie), a = ESCALIER.depart + joueur.phi, vt = joueur.vx * Math.cos(a) - joueur.vz * Math.sin(a), phi = borne(joueur.phi + vt * dt / RAYON, -1.35, max + 1.25), d = phi - joueur.phi; v0 = Math.abs(d) * RAYON / Math.max(dt, .001); joueur.phi = phi; joueur.cap += d; const q = enTour(a + d, RAYON); joueur.x = q.x; joueur.z = q.z;
     if (phi > 5) monde.nappe.force = 1;
   } else { const libre = niveau === "galerie" ? surGalerie : marchable, nx = joueur.x + joueur.vx * dt, nz = joueur.z + joueur.vz * dt; if (libre(nx, joueur.z)) joueur.x = nx; else joueur.vx = 0; if (libre(joueur.x, nz)) joueur.z = nz; else joueur.vz = 0; }
-  foulee += v0 * dt; if (foulee > (niveau === "escalier" ? .58 : v0 > 4 ? 1.05 : .74)) { foulee = 0; son.pas(niveau === "sol" && joueur.z > FIN_JETEE + 3); } joueur.phase += v0 * dt * (niveau === "escalier" ? 5.4 : 4.2);
+  if (v0 > .5) appris.marche += dt; foulee += v0 * dt; if (foulee > (niveau === "escalier" ? .58 : v0 > 4 ? 1.05 : .74)) { foulee = 0; son.pas(niveau === "sol" && joueur.z > FIN_JETEE + 3); } joueur.phase += v0 * dt * (niveau === "escalier" ? 5.4 : 4.2);
 }
 
 function image(dt: number): void {
@@ -323,7 +332,7 @@ function image(dt: number): void {
     if (!pause) tourner(dt); monde.nappe.force = 1; cam.position.set(TREUIL.x + (droit ? -.13 : .12), hG + 1.72, AXE_Z + (droit ? 1.98 : 2.1)); cam.lookAt(TREUIL.x + (droit ? -.15 : .06), hG + 1.02, AXE_Z + TREUIL.z); fov(droit ? 78 : 64);
   }
   sceneFaire?.(dt); porterTalkie(dt); if (!nuit) { monde.cable.dessiner(P, Math.max(.05, cable.L), monde.temps, 1); monde.phare.treuil.regler(cable.L); }
-  const p = pause ? {} : possibles(), regle = mode === "marche" && niveau === "sol" ? tendu ? ["Distance du phare", `${fr(Math.hypot(joueur.x, joueur.z), 2)} m`] : etape === "mire" ? ["Distance du laser", `${fr(devant(), 1)} m`] : null : null, cle = `${p.a?.texte}|${p.b?.texte}|${p.consigne}|${regle}`;
+  montrerGestes(); const p = pause ? {} : possibles(), regle = mode === "marche" && niveau === "sol" ? tendu ? ["Distance du phare", `${fr(Math.hypot(joueur.x, joueur.z), 2)} m`] : etape === "mire" ? ["Distance du laser", `${fr(devant(), 1)} m`] : null : null, cle = `${p.a?.texte}|${p.b?.texte}|${p.consigne}|${regle}`;
   if (cle !== affiche) { affiche = cle; for (const [s, a] of [["#b-action", p.a], ["#b-action2", p.b]] as const) { $(s).hidden = !a; $(s + " span").textContent = a?.texte ?? ""; $(s + " kbd").textContent = a?.touche ?? (s === "#b-action" ? "E" : "R"); } $("#consigne").hidden = !p.consigne; $("#consigne").textContent = p.consigne ?? ""; $("#ruban").hidden = !regle; if (regle) { $("#ruban small").textContent = regle[0]!; $("#ruban-valeur").textContent = regle[1]!; } }
   son.ambiance(dt, nuit); monde.adapter(dt); monde.rendre(dt);
 }

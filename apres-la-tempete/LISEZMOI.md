@@ -15,8 +15,10 @@ on ne peut pas s'approcher de la réponse à tâtons. Après un refus, le câble
 **Les voix.** Le technicien, le haut-parleur du port et le chalutier parlent, avec le texte affiché en même temps. Après un
 changement de texte dans `src/textes.ts`, relancer `atelier/voix.py` : un test échoue tant qu'une réplique n'a pas sa voix.
 
-**État : prototype d'une seule mission.** La page porte `noindex`, n'est reliée à aucune autre page du site et
-n'est pas dans le plan du site.
+**Les touches.** Une petite boîte à droite montre celles qui servent là où l'on est ; au treuil, elles sont
+écrites sur les boutons. Au doigt, elle donne les deux gestes et s'efface dès que l'élève a marché et regardé autour de lui.
+
+**Sa place sur le site.** Le jeu est rangé dans les exerciseurs du chapitre « Théorème de Thalès » de 3e (`data.js`).
 
 ## Commandes
 
