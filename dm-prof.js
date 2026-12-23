@@ -1234,7 +1234,7 @@ function marquerRemise(c, oui) {
    La base ne connaît que des codes ; les noms viennent de cet ordinateur (espace-prof-noms.js, rempli dans « Mon espace »).
    Une copie reçue est rangée ici comme les autres. La copie corrigée repart sous le code, sans aucun nom. */
 var ESPACE = { etat: '', eleves: {}, listes: {}, lus: {} }, ECARTEES = [], FB = window.MCVFB || null;
-var EMU = /[?&]emulateur=1\b/.test(location.search), attendue = 0;   /* copie à ouvrir dès qu'elle est là : lien de la notification */
+var EMU = /[?&]emulateur=1\b/.test(location.search), attendue = 0;   /* copie à ouvrir dès qu'elle est là : lien du mail */
 function carteLigne() {
   if (ESPACE.etat === 'ok') return '<p class="ligne-etat">☁️ Les copies faites avec le code personnel arrivent ici toutes seules' + (CORR.etat === 'ok' ? ', et vos corrections vous suivent sur tous vos appareils' : '') + '.' +
     (Object.keys(ESPACE.eleves).length && !Object.keys(ESPACE.listes).length ? ' Cet appareil n\'affiche que les codes : la liste des noms est sur votre ordinateur.' : '') + '</p>' +
@@ -1363,7 +1363,7 @@ function partager() {
 }
 document.addEventListener('visibilitychange', function () { if (document.hidden) partager(); });
 window.addEventListener('online', function () { partagerBientot(500); });
-/* La notification du téléphone mène droit à la copie : « #copie=<heure d'envoi> » */
+/* Le lien du mail mène droit à la copie : « #copie=<heure d'envoi> » */
 function ouvrirAttendue() {
   if (!attendue || !E.copies) return false;
   var c = E.copies.filter(function (x) { return Date.parse(x.t) === attendue; })[0];
