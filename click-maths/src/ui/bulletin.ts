@@ -1,6 +1,6 @@
 // Le bulletin et le conseil de classe. Rien ne quitte l'appareil : pas d'envoi, pas de vue pour le professeur.
 import type { Theme } from "../engine/bulletin.ts";
-import { $, P, R, bulletin, contenu, deuxFois, echapper, nomClasse, t, textes } from "./contexte.ts";
+import { $, P, R, bulletin, contenu, deuxFois, echapper, illustrer, image, nomClasse, poser, t, textes } from "./contexte.ts";
 import { fermer, ouvrir } from "./fenetres.ts";
 import { enregistrer } from "./stockage.ts";
 
@@ -11,7 +11,7 @@ const nomMention = (l: number) => { const m = P.s.men[l] ?? 0; return m ? mentio
 
 function ligne(x: Theme): string {
   const a = P.A[x.place]!, l = [...x.dernieres], justes = l.filter((c) => c === "1").length;
-  return `<div class="bu-row" data-a="${x.echelon}"><span class="bu-e" aria-hidden="true">${a.emoji}</span><div class="bu-c"><div class="bu-l1"><b>${a.notion}</b><span class="bu-ap">${bulletin.appreciation(x)}</span></div>`
+  return `<div class="bu-row" data-a="${x.echelon}"><img class="bu-e" src="${image(a.id)}" alt="" width="320" height="320"><div class="bu-c"><div class="bu-l1"><b>${a.notion}</b><span class="bu-ap">${bulletin.appreciation(x)}</span></div>`
     + (l.length ? `<div class="bu-rc"><span class="bu-sq" aria-hidden="true">${l.map((c) => `<i${c === "1" ? ' class="k"' : ""}></i>`).join("")}</span><span>${t("bulletin.dernieres", { n: l.length, justes })}</span></div>` : "")
     + (x.reponses ? `<small>${t("bulletin.depuis_le_debut", { n: x.reponses, justes: x.justes })}${x.niveau >= 0 ? t("bulletin.niveau", { niveau: textes.liste("bulletin.niveaux")[x.niveau]! }) : ""}</small>` : "") + "</div></div>";
 }
@@ -63,7 +63,7 @@ export function ouvrirBulletin(): void {
   $("bcls").classList.add("p"); $("bcls").focus({ preventScroll: true });
 }
 export function ouvrirConseil(options: { passer: () => void; redoubler: () => void }): void {
-  $("bcons").hidden = false; $("bcons").innerHTML = conseil();
+  $("bcons").hidden = false; $("bcons").innerHTML = illustrer(conseil());
   montrer("bulletin.titre_conseil", "bulletin.decider_plus_tard", $("pre"));
   $("bcls").classList.remove("p");
   $("cpass").onclick = () => { fermer("bul"); options.passer(); };
@@ -72,14 +72,14 @@ export function ouvrirConseil(options: { passer: () => void; redoubler: () => vo
   $("cpass").focus({ preventScroll: true });
 }
 function montrer(titre: string, fermeture: string, depuis: HTMLElement): void {
-  $("bult").textContent = t(titre); $("bcls").textContent = t(fermeture);
+  poser($("bult"), t(titre)); poser($("bcls"), t(fermeture));
   $<HTMLInputElement>("bnom").value = nom();
-  $("bsheet").innerHTML = feuille();
+  $("bsheet").innerHTML = illustrer(feuille());
   ouvrir("bul", depuis);
 }
 export function brancherBulletin(): void {
   const champ = $<HTMLInputElement>("bnom");
-  champ.oninput = () => { P.s.nom = champ.value.slice(0, 30); $("bsheet").innerHTML = feuille(); };
+  champ.oninput = () => { P.s.nom = champ.value.slice(0, 30); $("bsheet").innerHTML = illustrer(feuille()); };
   champ.onchange = enregistrer;
   $("bcls").onclick = () => fermer("bul");
   $("bprt").onclick = () => window.print();

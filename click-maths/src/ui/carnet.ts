@@ -2,24 +2,24 @@
 import { mettreEnPage } from "../engine/ecriture.ts";
 import { remplir } from "../engine/formule.ts";
 import { depuisCode, versCode } from "../engine/sauvegarde.ts";
-import { $, P, R, blocMethode, contenu, message, reponseEcrite, t } from "./contexte.ts";
+import { $, P, R, blocMethode, contenu, illustrer, image, message, poser, reponseEcrite, t } from "./contexte.ts";
 import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
 
 function afficherCompetences(): void {
   const libres = P.etoilesLibres();
-  $("stl").textContent = t("carnet.etoiles_a_depenser", { n: libres });
-  $("skt").innerHTML = contenu.competences.map((c) => {
+  poser($("stl"), t("carnet.etoiles_a_depenser", { n: libres }));
+  $("skt").innerHTML = illustrer(contenu.competences.map((c) => {
     const n = P.s.sk[c.place]!, texte = t("carnet.competence", { nom: c.nom, niveau: n, description: remplir(c.description, { valeur: c.valeur }) });
-    const bouton = n < R.competences.niveauMax ? `<button class="btn" data-s="${c.place}" ${libres > n ? "" : "disabled"} style="min-height:36px;font-size:15px">${t("carnet.competence_prix", { n: n + 1 })}</button>` : t("carnet.competence_max");
-    return `<div style="margin:6px 0">${texte} ${bouton}</div>`;
-  }).join("") + `<small>${t("carnet.etoiles_aide")}</small>`;
+    const bouton = n < R.competences.niveauMax ? `<button class="btn" data-s="${c.place}" ${libres > n ? "" : "disabled"} >${t("carnet.competence_prix", { n: n + 1 })}</button>` : t("carnet.competence_max");
+    return `<div class="cp"><span>${texte}</span> ${bouton}</div>`;
+  }).join("") + `<small>${t("carnet.etoiles_aide")}</small>`);
 }
 function afficherSucces(): void {
   $("ach").textContent = t("carnet.succes_total", { n: P.s.ach.length, total: contenu.succes.length });
   $("achl").innerHTML = contenu.succes.map((x) => {
     const gagne = P.s.ach.includes(x.place);
-    return `<div class="ach${gagne ? " on" : ""}"><span class="ach-i">${t(gagne ? "carnet.succes_gagne" : "carnet.succes_cache")}</span><b>${x.nom}</b><small>${x.description}</small></div>`;
+    return `<div class="ach${gagne ? " on" : ""}"><img src="${image("medaille")}" alt="${t(gagne ? "carnet.succes_gagne" : "carnet.succes_cache")}" loading="lazy" width="320" height="320"><b>${x.nom}</b><small>${x.description}</small></div>`;
   }).join("");
 }
 export function afficherErreurs(): void {

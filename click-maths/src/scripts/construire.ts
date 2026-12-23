@@ -18,7 +18,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), ".."), UI = join(SRC, 
 export const SITE = join(SRC, "..", "..");
 export const PAGE = join(SITE, "click-maths.html");
 /** Les styles, dans l'ordre où ils s'appliquent */
-const STYLES = ["base", "cahier", "questions", "bulletin"];
+const STYLES = ["base", "scene", "boutique", "questions", "bulletin"];
 
 function moduleContenu(contenu: Contenu): Plugin {
   return {
@@ -45,7 +45,7 @@ export async function construirePage(): Promise<string> {
     .replace("/*__CSS__*/", () => css).replace("/*__JS__*/", () => js);
 }
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2" };
 async function ecrire(): Promise<void> {
   const html = await construirePage();
   writeFileSync(PAGE, html);

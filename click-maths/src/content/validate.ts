@@ -32,10 +32,10 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   const classes = lire(jeu.Classes, brut.classes, "classes.json"), ameliorations = lire(jeu.Ameliorations, brut.ameliorations, "ameliorations.json"), reglages = lire(jeu.Reglages, brut.reglages, "reglages.json");
   const methodes = lire(Methodes, brut.methodes, "methodes.json"), listes = lire(jeu.Listes, brut.listes, "listes.json"), reponses = lire(jeu.Reponses, brut.reponses, "reponses.json");
   const competences = lire(jeu.Competences, brut.competences, "competences.json"), succes = lire(jeu.ListeSucces, brut.succes, "succes.json"), bulletin = lire(jeu.Bulletin, brut.bulletin, "bulletin.json");
-  const sons = lire(jeu.Sons, brut.sons, "sons.json"), textes = lire(jeu.Textes, brut.textes, "textes.json");
+  const sons = lire(jeu.Sons, brut.sons, "sons.json"), textes = lire(jeu.Textes, brut.textes, "textes.json"), images = lire(jeu.Images, brut.images, "images.json"), scenes = lire(jeu.Scenes, brut.scenes, "scenes.json");
   const questions = brut.questions.map((q) => lire(Questions, q.donnees, q.fichier)).filter((q) => q != null);
-  if (problemes.length || !classes || !ameliorations || !reglages || !methodes || !listes || !reponses || !competences || !succes || !bulletin || !sons || !textes) return { problemes, contenu: null, bilan: {} };
-  const contenu: Contenu = { classes, ameliorations, reglages, methodes, listes, reponses, competences, succes, bulletin, sons, textes, questions };
+  if (problemes.length || !classes || !ameliorations || !reglages || !methodes || !listes || !reponses || !competences || !succes || !bulletin || !sons || !textes || !images || !scenes) return { problemes, contenu: null, bilan: {} };
+  const contenu: Contenu = { classes, ameliorations, reglages, methodes, listes, reponses, competences, succes, bulletin, sons, images, scenes, textes, questions };
 
   /* 2. La cohérence de l'ensemble */
   const essayer = (fichier: string, ou: string, f: () => void) => { try { f(); } catch (e) { erreur(fichier, ou, (e as Error).message); } };
@@ -66,6 +66,13 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   }
   for (const c of classes) { const n = ameliorations.filter((a) => a.classe === c.id && !a.production).length; if (n !== 1) erreur("ameliorations.json", c.nom, `il faut une seule amélioration de production 0 (la puissance de clic) par classe, or il y en a ${n}`); }
   for (const c of classes) if (!ameliorations.some((a) => a.classe === c.id && a.prix <= 50)) avertir("ameliorations.json", c.nom, "aucune amélioration bon marché : le début de l'année sera long");
+
+  // Décors : un bureau par classe, une place sur le bureau pour chaque amélioration
+  for (const c of classes) {
+    const objets = scenes.decors.find((d) => d.classe === c.id)?.objets;
+    if (!objets) { erreur("scenes.json", c.nom, "aucun décor pour cette classe (voir atelier/decors.py)"); continue; }
+    for (const a of ameliorations) if (a.classe === c.id && !objets.some((o) => o.id === a.id)) erreur("scenes.json", a.id, "cet objet n'a pas de place sur le bureau (voir PLACES dans atelier/decors.py)");
+  }
 
   // Réglages
   for (const [nom, x] of Object.entries({ defiDuJour: reglages.defiDuJour, brevet: reglages.brevet })) if (x.reussites > x.questions) erreur("reglages.json", nom, "on demande plus de bonnes réponses qu'il n'y a de questions");

@@ -9,8 +9,15 @@ export const R = contenu.reglages;
 export const t = textes.t;
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-/** Change le texte seulement s'il est différent : l'écran est rafraîchi cinq fois par seconde. */
-export function ecrire(el: Element, texte: string): void { if (el.textContent !== texte) el.textContent = texte; }
+const IMAGES = "click-maths/images/";
+export const image = (nom: string) => `${IMAGES}objets/${nom}.webp`;
+export const imageDecor = (classe: string, nom: string) => `${IMAGES}decors/${classe}/${nom}.webp`;
+const emojis = new RegExp(Object.keys(contenu.images.emojis).sort((a, b) => b.length - a.length).join("|"), "g");
+/** Les emojis des textes deviennent les petites images du jeu (voir images.json) */
+export const illustrer = (html: string) => html.replace(emojis, (e) => `<img class="em" src="${image(contenu.images.emojis[e]!)}" alt="">`);
+const affiches = new WeakMap<Element, string>();
+/** Écrit un texte du jeu, seulement s'il a changé : l'écran est rafraîchi cinq fois par seconde. */
+export function poser(el: Element, texte: string): void { if (affiches.get(el) !== texte) { affiches.set(el, texte); el.innerHTML = illustrer(texte); } }
 export const echapper = (s: string) => s.replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 export const nomClasse = (l: number | null) => (l == null ? "" : contenu.classes[l]!.nom);
 
@@ -31,7 +38,7 @@ let minuterie = 0;
 /** Un message en bas de l'écran, qui disparaît tout seul (ou d'un toucher) */
 export function message(texte: string): void {
   const el = $("toast");
-  el.textContent = texte;
+  poser(el, texte);
   el.classList.add("on");
   clearTimeout(minuterie);
   minuterie = window.setTimeout(() => el.classList.remove("on"), R.secondesMessage * 1000);
@@ -40,8 +47,8 @@ export function message(texte: string): void {
 export function deuxFois(bouton: HTMLElement, etiquette: HTMLElement, normal: string, confirmer: string, action: () => void): void {
   let arme = false;
   bouton.onclick = () => {
-    if (arme) { arme = false; etiquette.textContent = normal; action(); return; }
-    arme = true; etiquette.textContent = confirmer;
-    setTimeout(() => { arme = false; etiquette.textContent = normal; }, 3500);
+    if (arme) { arme = false; poser(etiquette, normal); action(); return; }
+    arme = true; poser(etiquette, confirmer);
+    setTimeout(() => { arme = false; poser(etiquette, normal); }, 3500);
   };
 }

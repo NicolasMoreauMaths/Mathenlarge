@@ -7,7 +7,7 @@ export const Classes = z.array(z.strictObject({ id: Id, nom: Texte })).min(1).de
 export type Classe = z.infer<typeof Classes>[number];
 
 export const Ameliorations = z.array(z.strictObject({
-  id: Id.describe("nom du fichier de questions"), place: Place, classe: Id, nom: Texte, emoji: Texte, notion: Texte,
+  id: Id.describe("nom du fichier de questions"), place: Place, classe: Id, nom: Texte, notion: Texte,
   prix: EntierPositif.describe("prix du premier exemplaire"),
   production: EntierNaturel.describe("points par seconde et par exemplaire ; 0 : augmente la puissance de clic (une seule par classe)"),
 })).min(1);
@@ -70,6 +70,18 @@ export const Sons = z.strictObject({
   clic: z.strictObject({ timbre: Timbre, volume: Part, duree: Positif, frequence: Positif, paliers: EntierPositif, paliersParOctave: EntierPositif, enchainement: Positif.describe("secondes : au-delà, le son repart du grave") }),
 });
 export type Sons = z.infer<typeof Sons>;
+
+/** Les images dessinées qui remplacent les emojis dans les textes : emoji → nom dans images/objets/ */
+export const Images = z.strictObject({ emojis: z.record(Texte, Id), questions: z.strictObject({ dore: Id, jour: Id, coffre: Id, brevet: Id }).describe("image de la copie, quand la question ne vient pas d'un objet de la boutique") });
+export type Images = z.infer<typeof Images>;
+
+/** Créé par l'atelier 3D (atelier/rendre.py) : où se pose chaque objet sur l'image du bureau, en % */
+const Point = z.tuple([z.number(), z.number()]), Cadre = { x: z.number(), y: z.number(), l: Positif, h: Positif };
+export const Scenes = z.strictObject({
+  largeur: EntierPositif, hauteur: EntierPositif, pages: z.array(z.tuple([Point, Point, Point, Point])).length(2).describe("coins des deux pages du cahier"),
+  decors: z.array(z.strictObject({ classe: Id, crayon: z.strictObject(Cadre), objets: z.array(z.strictObject({ id: Id, ...Cadre, profondeur: z.number() })).describe("du fond vers l'avant") })),
+});
+export type Scenes = z.infer<typeof Scenes>;
 
 /** Les textes de l'interface, rangés par écran : « defi.valider ». */
 export const Textes: z.ZodType<ArbreTextes> = z.lazy(() => z.record(z.string().regex(/^[a-z0-9_]+$/, "nom attendu en minuscules, sans accent"), z.union([TexteATrous, z.array(TexteATrous), Textes])));

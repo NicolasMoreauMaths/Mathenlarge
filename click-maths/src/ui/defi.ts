@@ -3,8 +3,9 @@ import type { Defi, Fin, Genre, Resultat } from "../engine/defi.ts";
 import { genre as genreReponse, mettreEnPage } from "../engine/ecriture.ts";
 import type { Genre as GenreReponse } from "../engine/ecriture.ts";
 import type { TOUCHES } from "../schemas/jeu.ts";
-import { $, P, R, blocMethode, contenu, defis, message, nomClasse, points, reponseEcrite, t } from "./contexte.ts";
+import { $, P, R, blocMethode, contenu, defis, image, message, nomClasse, points, poser, reponseEcrite, t } from "./contexte.ts";
 import { fermer, ouvrir } from "./fenetres.ts";
+import { montrerObjet } from "./fete.ts";
 import { note } from "./sons.ts";
 import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
@@ -26,14 +27,15 @@ function afficherPoints(d: Defi): void {
   $("dots").innerHTML = d.genre === "achat" || d.genre === "maitrise" ? Array.from({ length: R.defi.reussites }, (_, k) => `<i class="${k < d.reussies ? "f" : ""}"></i>`).join("") : "";
 }
 function titre(d: Defi): string {
-  const a = P.A[d.place]!, env = { emoji: a.emoji, nom: a.nom, notion: a.notion, n: d.posees + 1 };
+  const a = P.A[d.place]!, env = { nom: a.nom, notion: a.notion, n: d.posees + 1 };
   if (d.genre === "achat") return t(d.rattrapage ? "defi.achat_rattrapage" : "defi.achat", env);
   if (d.genre === "maitrise") return t(d.rattrapage ? "defi.maitrise_rattrapage" : "defi.maitrise", env);
   return t("defi." + d.genre, env);
 }
 function afficherQuestion(d: Defi): void {
   const { enonce, reponse, indice } = d.question;
-  $("tp").textContent = titre(d);
+  poser($("tp"), titre(d));
+  $<HTMLImageElement>("tpi").src = image(d.genre === "achat" || d.genre === "maitrise" ? P.A[d.place]!.id : contenu.images.questions[d.genre]);
   if (d.genre !== "dore") $("tm").hidden = true;
   afficherTouches(genreReponse(reponse));
   $("modal").classList.remove("corr"); $("modal").scrollTop = 0;
@@ -93,6 +95,7 @@ function valider(sansReponse = false): void {
   if (r.suite === "gagne") {
     if (d.genre === "dore") message(t("message.achat_dore")); else note("achat");
     abandonner(); enregistrer(); rafraichir();
+    if (d.genre !== "dore") montrerObjet(d.place, d.genre === "maitrise");
     return;
   }
   suite = r.suite;

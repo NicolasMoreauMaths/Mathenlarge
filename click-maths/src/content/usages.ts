@@ -1,8 +1,8 @@
 // Les textes que l'interface demande vraiment : relevés dans le code et dans page.html.
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ArbreTextes, Probleme } from "./types.ts";
+import type { ArbreTextes, Contenu, Probleme } from "./types.ts";
 import { parcourirTextes } from "./validate.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,5 +23,16 @@ export function verifierUsages(textes: ArbreTextes): Probleme[] {
   const sections = new Set(Object.keys(textes));
   for (const c of cles) if (!debuts.has(c) && sections.has(c.split(".")[0]!) && !ecrits.has(c)) problemes.push({ niveau: "erreur", fichier: "textes.json", ou: c, message: "texte demandé par l'interface, mais absent" });
   for (const c of ecrits) if (!cles.has(c) && ![...debuts].some((d) => c.startsWith(d))) problemes.push({ niveau: "avertissement", fichier: "textes.json", ou: c, message: "texte jamais affiché" });
+  return problemes;
+}
+
+/** Toutes les images demandées par le contenu existent, et aucune ne traîne. */
+export function verifierImages(contenu: Contenu): Probleme[] {
+  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/haut-parleur.webp"]);
+  for (const a of contenu.ameliorations) attendues.add(`objets/${a.id}.webp`);
+  for (const nom of [...Object.values(contenu.images.emojis), ...Object.values(contenu.images.questions)]) attendues.add(`objets/${nom}.webp`);
+  for (const d of contenu.scenes.decors) for (const nom of ["fond", "flou", "vignette", "crayon", ...d.objets.map((o) => o.id)]) attendues.add(`decors/${d.classe}/${nom}.webp`);
+  for (const f of attendues) if (!existsSync(join(dossier, f))) problemes.push({ niveau: "erreur", fichier: "images/" + f, ou: "image", message: "image absente : la fabriquer avec atelier/rendre.py" });
+  for (const f of readdirSync(dossier, { recursive: true }) as string[]) if (f.endsWith(".webp") && !attendues.has(f.replaceAll("\\", "/"))) problemes.push({ niveau: "avertissement", fichier: "images/" + f, ou: "image", message: "image jamais affichée" });
   return problemes;
 }
