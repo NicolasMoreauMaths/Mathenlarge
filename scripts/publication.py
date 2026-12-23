@@ -54,6 +54,13 @@ DOSSIERS_EXCLUS = {
     'click-maths/tests',
     'click-maths/atelier',
     'click-maths/node_modules',
+    # La dernière ombre : le jeu construit (index.html), ses modèles, ses sons et licences.txt,
+    # pas ses sources, ses tests ni son atelier.
+    'la-derniere-ombre/src',
+    'la-derniere-ombre/tests',
+    'la-derniere-ombre/atelier',
+    'la-derniere-ombre/node_modules',
+    'la-derniere-ombre/.tmp',
     # Après la tempête : le jeu construit (index.html), ses images et licences.txt, pas ses
     # sources, ses tests ni son atelier.
     'apres-la-tempete/src',
@@ -89,6 +96,10 @@ FICHIERS_EXCLUS = {
     'dossier-404/package-lock.json',
     'dossier-404/tsconfig.json',
     'dossier-404/.gitignore',
+    'la-derniere-ombre/package.json',  # fabrication de La dernière ombre
+    'la-derniere-ombre/package-lock.json',
+    'la-derniere-ombre/tsconfig.json',
+    'la-derniere-ombre/.gitignore',
     'apres-la-tempete/package.json',  # fabrication d'Après la tempête
     'apres-la-tempete/package-lock.json',
     'apres-la-tempete/tsconfig.json',

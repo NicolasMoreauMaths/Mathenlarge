@@ -182,6 +182,8 @@ self.addEventListener('fetch', event => {
   // Ses 700 images seraient redemandées une à une à chaque partie, ses musiques sont lues par
   // morceaux, et ses scripts portent déjà un numéro de version.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
+  // La dernière ombre (dossier la-derniere-ombre/) : pareil, ses modèles 3D et ses sons ne passent pas par ce cache.
+  if (url.origin === self.location.origin && url.pathname.includes('/la-derniere-ombre/')) return;
   // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
   if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
   // Pareil pour la musique et les bruits de Click'Maths.
