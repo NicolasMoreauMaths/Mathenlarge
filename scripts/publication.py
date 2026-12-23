@@ -61,6 +61,13 @@ DOSSIERS_EXCLUS = {
     'la-derniere-ombre/atelier',
     'la-derniere-ombre/node_modules',
     'la-derniere-ombre/.tmp',
+    # Après la tempête : le jeu construit (index.html), ses images et licences.txt, pas ses
+    # sources, ses tests ni son atelier.
+    'apres-la-tempete/src',
+    'apres-la-tempete/tests',
+    'apres-la-tempete/atelier',
+    'apres-la-tempete/node_modules',
+    'apres-la-tempete/.tmp',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -93,6 +100,10 @@ FICHIERS_EXCLUS = {
     'la-derniere-ombre/package-lock.json',
     'la-derniere-ombre/tsconfig.json',
     'la-derniere-ombre/.gitignore',
+    'apres-la-tempete/package.json',  # fabrication d'Après la tempête
+    'apres-la-tempete/package-lock.json',
+    'apres-la-tempete/tsconfig.json',
+    'apres-la-tempete/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
