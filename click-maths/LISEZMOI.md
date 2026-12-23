@@ -84,7 +84,7 @@ Une pièce s'ouvre quand l'élève arrive dans sa classe. La nuit s'affiche quan
 Un nouveau modèle se dessine dans `atelier/perso.py`, sous le même nom (voir plus bas).
 
 Un tableau ou un clavier se dessine dans `atelier/pupitre.py`. Ses `couleurs` sont celles de l'écriture ; `fond`, `socle`, `chiffre` et
-`signe` reprennent celles de l'image. Un test refuse un texte trop peu lisible.
+`signe` reprennent celles de l'image (affichées par `rendre.py pupitre`). Un test refuse un texte trop peu lisible.
 
 **Souvenirs.** Pour chaque classe réussie, l'élève garde un objet de son choix, en plus petit et sans points. Rien à remplir : la liste vient des améliorations.
 

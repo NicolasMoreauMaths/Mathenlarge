@@ -108,8 +108,9 @@ def tableau(modele, nuit=False):
     """En grand, pour les questions"""
     L, H = 4.0, 3.0
     panneau(modele, L, H)
-    if nuit:  # la lampe de chevet, à droite
-        lampe("AREA", (3.2, -2.6, -0.2), (0, 0, 0), 60, "#ffc890", 2.4); lampe("AREA", (-3, -5, 4), (0, 0, 0), 190, "#b9c4ff", 4); ambiance("#8c96d8", "#5a4a78", 0.6)
+    if nuit:  # la lampe de chevet, à droite ; le tableau blanc est plus éclairé : on y écrit en foncé
+        k = 1.9 if TABLEAUX[modele].get("feutres") else 1
+        lampe("AREA", (3.2, -2.6, -0.2), (0, 0, 0), 60 * k, "#ffc890", 2.4); lampe("AREA", (-3, -5, 4), (0, 0, 0), 190 * k, "#b9c4ff", 4); ambiance("#8c96d8", "#5a4a78", 0.6 * k)
     else:
         lampe("AREA", (-2.6, -4.2, 4.2), (0, 0, 0), 330, "#fff3e0", 2.4); lampe("AREA", (4, -5, 1), (0, 0, 0), 90, "#dfe8ff", 4); ambiance("#eef3ff", "#cdbfb0", 0.6)
     vue(L + 0.04, H + 0.04)
@@ -178,4 +179,5 @@ def pupitre(noms, sortie, essais):
         l, h = (1280, 960) if nom.startswith("tableau") else (640, 640) if nom.endswith("socle") else (240, 240)
         rendre(f, l, h, essais)
         im = Image.open(f); im = im.crop(im.getchannel("A").point(lambda a: 255 * (a > 20)).getbbox()); im.save(os.path.join(sortie, nom + ".webp"), quality=88, method=6)
-        print(nom, im.size, flush=True)
+        l, h = im.size
+        print(nom, im.size, "couleur moyenne : #%02x%02x%02x" % im.convert("RGB").crop((l // 4, h // 4, 3 * l // 4, 2 * h // 3)).resize((1, 1), Image.BOX).getpixel((0, 0)), flush=True)  # à reporter dans personnalisation.json
