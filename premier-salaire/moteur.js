@@ -1,9 +1,10 @@
 /* Premier salaire — moteur commun : état, sauvegarde, cagnotte, glisser-déposer, curseurs.
    Tout reste dans le navigateur de l'élève (localStorage), rien n'est envoyé. */
 'use strict';
-const CLE = 'mathenlarge_premier_salaire', IMG = 'premier-salaire/images/';
+/* « Objectif passeport » réutilise ce moteur : REGLAGES donne sa sauvegarde, ses personnages et ses images. */
+const REGL = window.REGLAGES || {}, CLE = REGL.cle || 'mathenlarge_premier_salaire', IMG = 'premier-salaire/images/';
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
-const img = (n, alt = '') => `<img src="${IMG}${n}.webp" alt="${alt}" draggable="false">`;
+const img = (n, alt = '') => `<img src="${(REGL.images || []).includes(n) ? REGL.dossier : IMG}${n}.webp" alt="${alt}" draggable="false">`;
 const nb = n => (Math.round(n * 100) / 100).toLocaleString('fr-FR').replace(/[\u202f\u00a0 ]/g, '\u00a0').replace('-', '−');
 const eur = n => nb(n) + '\u00a0€';
 const melange = t => { t = t.slice(); for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } return t; };
@@ -11,7 +12,7 @@ const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches || doc
 const dire = t => { const a = $('#annonce'); a.textContent = ''; setTimeout(() => a.textContent = t.replace(/<[^>]+>/g, ' '), 50); };
 
 /* ── Les trois personnages : salaires de début de carrière, arrondis ── */
-const HEROS = {
+const HEROS = REGL.heros || {
   awa:  { nom: 'Awa',  metier: 'électricienne', brut: 2000, img: 'worker',   loyer: 500, courses: 280, assur: 25 },
   malo: { nom: 'Malo', metier: 'infirmier',     brut: 2500, img: 'male-e',   loyer: 620, courses: 320, assur: 25 },
   lou:  { nom: 'Lou',  metier: 'développeuse',  brut: 3000, img: 'female-f', loyer: 750, courses: 360, assur: 25 }
@@ -137,7 +138,7 @@ function etiquettes(z, { trous, cartes, max = 40, fini }) {
 }
 
 /* ── Tri dans des bacs. items : {html, bac, ok, ko, mini} ── */
-function tri(z, { bacs, items, un, max = 10, fini }) {
+function tri(z, { bacs, items, un, max = 10, fini, suivant = 'Courrier suivant', dernier = 'La pile est vide' }) {
   const zone = document.createElement('div'); zone.className = un ? 'courrier' : 'produits';
   const pile = document.createElement('div'); pile.className = un ? 'pile' : 'main'; const B = document.createElement('div'); B.className = 'bacs';
   B.innerHTML = bacs.map((b, i) => `<button type="button" class="bac" data-cible="${i}"><span class="ti">${b.t}</span><small>${b.s || ''}</small><div class="dedans"></div></button>`).join('');
@@ -146,7 +147,7 @@ function tri(z, { bacs, items, un, max = 10, fini }) {
     const i = +c.dataset.cible, e = essais.get(it) || 0;
     if (i === it.bac) {
       $('.dedans', c).insertAdjacentHTML('beforeend', it.mini); const p = prime(e, max); gagner(p, max, c); n++;
-      if (un) { montreIndice(el); $$('.bac', B).forEach(b => b.disabled = true); el.disabled = true; retour(z, 'ok', it.titreOk || 'Bien vu !', it.ok); boutonSuite(z, () => { $('.retour', z).classList.remove('vu'); $$('.pied', z).forEach(p => p.remove()); $$('.bac', B).forEach(b => b.disabled = false); n < items.length ? montre() : fini(fautes); }, n < items.length ? 'Courrier suivant' : 'La pile est vide'); }
+      if (un) { montreIndice(el); $$('.bac', B).forEach(b => b.disabled = true); el.disabled = true; retour(z, 'ok', it.titreOk || 'Bien vu !', it.ok); boutonSuite(z, () => { $('.retour', z).classList.remove('vu'); $$('.pied', z).forEach(p => p.remove()); $$('.bac', B).forEach(b => b.disabled = false); n < items.length ? montre() : fini(fautes); }, n < items.length ? suivant : dernier); }
       else { el.remove(); it.ok ? retour(z, 'ok', 'Oui !', it.ok) : ($('.retour', z) || { classList: { remove() {} } }).classList.remove('vu'); if (n === items.length) fini(fautes); }
     } else { fautes++; essais.set(it, e + 1); secoue(el); retour(z, 'ko', 'Regarde mieux', typeof it.ko === 'function' ? it.ko(i) : it.ko); }
   };
