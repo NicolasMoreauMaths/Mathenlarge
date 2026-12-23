@@ -74,10 +74,10 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   return (
     `<div class="card t-${def.type} r-${def.rarity} ${inst.upgraded ? "up" : ""} ${long ? "wordy" : ""} ${o.cls ?? ""}" ${o.attrs ?? ""} style="--theme:${theme?.color ?? "#3b4275"};${o.style ?? ""}">` +
     `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
-    `<span class="c-name">${esc(card.name)}</span>` +
+    `<span class="c-name"><span>${esc(card.name)}</span></span>` +
     `<span class="c-art">${icon(def.art)}</span>` +
-    `<span class="c-type">${esc(texts.card_types[def.type])}</span>` +
-    `<div class="c-text ${long ? "long" : ""}">${body}</div>` +
+    `<span class="c-type"><span>${esc(texts.card_types[def.type])}</span></span>` +
+    `<div class="c-text ${long ? "long" : ""}"><div class="c-body">${body}</div></div>` +
     (quiz && theme ? `<span class="c-theme">${icon(theme.icon)}${esc(theme.short)}</span>` : "") +
     `</div>`
   );
