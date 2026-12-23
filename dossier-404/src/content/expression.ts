@@ -20,6 +20,9 @@ const FUNCTIONS: Record<string, { args?: number; run: (l: number[]) => number }>
   median: { run: median },
 };
 
+/** Les nombres qui ont un nom */
+const CONSTANTS: Record<string, number> = { pi: Math.PI };
+
 const TOKEN = /\s*(?:(\d+(?:\.\d+)?)|([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?|([-+*/^(),]))/y;
 type Token = { num?: number; name?: string; key?: string; op?: string };
 
@@ -67,6 +70,7 @@ export function evaluate(source: string, lookup: Lookup, allowed: readonly strin
     if (t.num != null) return t.num;
     if (t.op === "(") { const v = sum(); expect(")"); return v; }
     if (t.name && t.key) return lookup(t.name, t.key);
+    if (t.name && Object.hasOwn(CONSTANTS, t.name)) return CONSTANTS[t.name]!;
     if (t.name) {
       const f = Object.hasOwn(FUNCTIONS, t.name) && allowed.includes(t.name) ? FUNCTIONS[t.name]! : fail(`fonction « ${t.name} » inconnue`);
       expect("(");

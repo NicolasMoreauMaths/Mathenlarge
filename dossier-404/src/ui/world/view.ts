@@ -1,7 +1,7 @@
 // Le plan à l'écran : des images posées sur une grille. Le sol et les murs sont assemblés une fois ;
 // à chaque instant, on pose les meubles et les personnes du fond vers l'avant, puis la lumière et la météo.
 import { inside } from "../../content/grid.ts";
-import type { Case } from "../../schemas/case.ts";
+import type { Plan } from "../../schemas/case.ts";
 import type { Room, RoomObject } from "../../schemas/room.ts";
 import type { Scene, Target } from "../../engine/scene.ts";
 import { onWall } from "../../schemas/room.ts";
@@ -23,7 +23,7 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 export class View {
   readonly canvas: HTMLCanvasElement;
   readonly #c: Ctx;
-  readonly #case: Case;
+  readonly #case: Plan;
   readonly #size: { w: number; h: number };
   readonly #reveal = new Map<string, number>();
   readonly #light = canvasOf(1, 1);
@@ -37,7 +37,7 @@ export class View {
   #time = 0;
   #zoom = 1;
 
-  constructor(canvas: HTMLCanvasElement, c: Case) {
+  constructor(canvas: HTMLCanvasElement, c: Plan) {
     this.canvas = canvas; this.#c = canvas.getContext("2d", { alpha: false })!; this.#case = c;
     this.#size = { w: Math.max(...c.rooms.map((r) => r.x + r.w)) + 1, h: Math.max(...c.rooms.map((r) => r.y + r.h)) + 1 };
     this.resize();
@@ -66,7 +66,7 @@ export class View {
       if (this.#roomAt(x, y) || this.#isDoor(x, y)) continue;
       const near = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dy]) => this.#roomAt(x + dx!, y + dy!)), around = near.filter((r) => r !== undefined), south = near[0];
       if (!around.length) continue;
-      if (around.every((r) => r.outdoor)) { this.#tile(c, `textures/${fixtures.water}`, x, y, 1, 1); continue; }
+      if (around.every((r) => r.outdoor)) { this.#tile(c, `textures/${around[0]!.look.edge ?? fixtures.water}`, x, y, 1, 1); continue; }
       p.rect(x, y, 1.01, 1.01, shade(rooms[0]!.look.dark, 0.06));
       if (!south) continue;
       // La face du mur, visible au nord de chaque pièce

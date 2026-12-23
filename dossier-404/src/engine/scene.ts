@@ -3,7 +3,7 @@
 import { has, inside, reachable, walkable } from "../content/grid.ts";
 import type { Pos } from "../content/grid.ts";
 import { onWall } from "../schemas/room.ts";
-import type { Case } from "../schemas/case.ts";
+import type { Plan } from "../schemas/case.ts";
 import type { Rules } from "../schemas/rules.ts";
 import type { Suspect } from "../schemas/suspect.ts";
 
@@ -61,7 +61,7 @@ export class Scene {
   room_id: string;
   /** Multiplie la vitesse du joueur (réglage de sensibilité) */
   sensitivity = 1;
-  readonly #case: Case;
+  readonly #case: Plan;
   readonly #m: Rules["movement"];
   readonly #free: Set<string>;
   readonly #reach: Set<string>;
@@ -73,7 +73,7 @@ export class Scene {
   #walked = 0;
   #inDoor = false;
 
-  constructor(c: Case, rules: Rules, start?: Pos) {
+  constructor(c: Plan, rules: Rules, start?: Pos) {
     this.#case = c; this.#m = rules.movement;
     this.#free = walkable(c); this.#reach = reachable(this.#free, c.player_start);
     const first = center(c.player_start), at = start && !this.#blocked(start.x, start.y) && has(this.#reach, cell(start)) ? start : first;
@@ -88,6 +88,13 @@ export class Scene {
     const r = this.#m.player_radius;
     for (const dx of [-r, r]) for (const dy of [-r, r]) if (!has(this.#free, cell({ x: x + dx, y: y + dy }))) return true;
     return false;
+  }
+
+  /** Rien ne gêne dans tout le rectangle qui va d'un point à l'autre, épaules comprises */
+  #clear(a: Pos, b: Pos): boolean {
+    const r = this.#m.player_radius, from = cell({ x: Math.min(a.x, b.x) - r, y: Math.min(a.y, b.y) - r }), to = cell({ x: Math.max(a.x, b.x) + r, y: Math.max(a.y, b.y) + r });
+    for (let x = from.x; x <= to.x; x++) for (let y = from.y; y <= to.y; y++) if (!has(this.#free, { x, y })) return false;
+    return true;
   }
 
   /** Direction du clavier ou du doigt, de −1 à 1 sur chaque axe ; un petit vecteur fait marcher plus lentement. Annule le trajet au clic. */
@@ -111,7 +118,7 @@ export class Scene {
     this.#path = path ?? []; this.#input = { x: 0, y: 0 };
     // Près d'un angle, aller tout droit vers la première case mordrait sur le mur : on se recentre d'abord
     const p = this.player, first = this.#path[0];
-    if (first) { const to = center(first), n = Math.ceil(distance(p, to) / 0.1); for (let i = 1; i < n; i++) if (this.#blocked(p.x + (to.x - p.x) * i / n, p.y + (to.y - p.y) * i / n)) { this.#path = [cell(p), ...this.#path]; break; } }
+    if (first && !this.#clear(p, center(first))) this.#path = [cell(p), ...this.#path];
     this.#target = path ? { target, at: target?.kind === "suspect" ? cell(this.suspects.find((s) => s.id === target.id)!) : null } : null;
     return path !== null;
   }

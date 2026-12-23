@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Cell, Color, Id, Text } from "./common.ts";
 import { Statement } from "./statement.ts";
+import { Voice } from "./voices.ts";
 
 const base = {
   id: Id,
@@ -8,6 +9,7 @@ const base = {
   role: Text,
   avatar_color: Color.describe("couleur des vêtements et du repère sur la mini-carte"),
   figure: Id.describe("un personnage de sprites.json"),
+  voice: Voice.describe("pour la lecture à voix haute"),
   start_room_id: Id,
   x: Cell, y: Cell,
   bio: Text,

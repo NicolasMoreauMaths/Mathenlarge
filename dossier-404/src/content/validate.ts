@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { Achievements } from "../schemas/achievement.ts";
 import type { Achievement } from "../schemas/achievement.ts";
 import { Audio } from "../schemas/audio.ts";
+import { Career } from "../schemas/career.ts";
 import { Case } from "../schemas/case.ts";
 import { Level } from "../schemas/common.ts";
 import { Rules, Tools } from "../schemas/rules.ts";
@@ -12,16 +13,23 @@ import { onWall } from "../schemas/room.ts";
 import { Settings } from "../schemas/save.ts";
 import { Lights, Sprites } from "../schemas/sprites.ts";
 import { Guide } from "../schemas/guide.ts";
+import { Lessons } from "../schemas/lessons.ts";
+import { Mystery } from "../schemas/mystery.ts";
+import { Replay } from "../schemas/replay.ts";
+import { Voices } from "../schemas/voices.ts";
 import { Texts } from "../schemas/texts.ts";
 import { isLike, isRight, parseAnswer } from "../engine/answer.ts";
+import { newProgress } from "../engine/progress.ts";
+import { office } from "../engine/career.ts";
+import { applyDraw } from "./draws.ts";
 import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
 import { has, inside, reachable, touches, walkable } from "./grid.ts";
 import type { Pos } from "./grid.ts";
-import { figureProblems, mentions, valueProblem } from "./views.ts";
+import { figureProblems, mentions, sumProblems, valueProblem } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
-export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown };
-export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights };
+export type RawContent = { cases: { file: string; data: unknown }[]; replays: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown; lessons: unknown; voices: unknown; mystery: unknown; career: unknown };
+export type Content = { cases: Case[]; replays: Replay[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights; lessons: Lessons; voices: Voices; mystery: Mystery; career: Career };
 /** content : null s'il y a la moindre erreur */
 export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[]; content: Content | null };
 type Say = (where: string, message: string) => void;
@@ -34,7 +42,8 @@ function parse<T extends z.core.$ZodType>(schema: T, data: unknown, error: Say):
 }
 
 /** Les écritures acceptées d'un résultat dans une explication : 95 min → « 95 » ou « 1 h 35 » */
-function writings(value: number, unit: string): string[] {
+function writings(value: number, unit: string, decimals?: number): string[] {
+  if (decimals === 0) return [french(Math.round(value))];
   const out = [0, 1, 2].map((d) => Number(value.toFixed(d))).filter((n, d) => Math.abs(n - value) <= 0.5 * 10 ** -d + 1e-9).map(french);
   if (Math.abs(value - Math.round(value)) > 1e-9) out.shift(); // pas d'arrondi à l'unité pour un nombre à virgule
   if (unit === "heure") return [`${Math.floor(value / 60)} h ${String(value % 60).padStart(2, "0")}`];
@@ -120,7 +129,7 @@ function checkStatements(c: Case, tools: Tools | null, error: Say, warn: Say): v
       if (!sources.length) error(s.id, "le calcul ne s'appuie sur aucune preuve");
       if (s.contradicts_clue_id && !sources.includes(s.contradicts_clue_id)) error(s.id, `le calcul n'utilise pas la preuve « ${s.contradicts_clue_id} »`);
       for (const n of spokenNumbers(m.claim)) if (!mentions(s.text, n)) error(s.id, `le nombre « ${n} » du calcul n'est pas dans la déclaration`);
-      const answers = writings(actual, m.unit), d = m.answer_decimals;
+      const answers = writings(actual, m.unit, m.answer_decimals), d = m.answer_decimals;
       // Le joueur tape la valeur : elle doit tomber juste, ou un arrondi doit être demandé
       if (d == null && Math.abs(actual * 100 - Math.round(actual * 100)) > 1e-6) error(s.id, "la valeur exacte ne tombe pas juste : indiquer « answer_decimals »");
       if (s.is_contradictory && isRight(claim, actual, d)) error(s.id, "la valeur annoncée par le suspect serait acceptée comme bonne réponse");
@@ -129,6 +138,7 @@ function checkStatements(c: Case, tools: Tools | null, error: Say, warn: Say): v
         if (!read.ok || !isRight(read.value, actual, d)) error(s.id, `la bonne réponse « ${typed} » serait refusée`);
       }
       if (!answers.some((a) => mentions(s.explanation, a))) error(s.id, `l'explication ne donne pas le résultat (${answers.join(" ou ")})`);
+      for (const p of sumProblems(s.explanation)) error(s.id, `explication : ${p}`);
       const wrong = s.common_mistakes.map((x) => evaluate(x.value, lookup));
       s.common_mistakes.forEach((x, i) => {
         if (isRight(wrong[i]!, actual, d)) error(s.id, `l'erreur courante « ${x.value} » donne la bonne réponse`);
@@ -191,10 +201,47 @@ function checkIds(c: Case, error: Say): void {
 
 function checkImages(c: Case, { objects, textures, figures }: Sprites, error: Say): void {
   for (const r of c.rooms) {
-    for (const t of [r.look.floor, r.look.wall]) if (!(t in textures)) error(r.id, `texture « ${t} » absente de sprites.json`);
+    for (const t of [r.look.floor, r.look.wall, ...(r.look.edge ? [r.look.edge] : [])]) if (!(t in textures)) error(r.id, `texture « ${t} » absente de sprites.json`);
     for (const o of [...r.objects, ...r.decor]) if (!objects[o.kind]?.[`${o.w}x${o.h}`]) error("id" in o ? String(o.id) : r.id, `pas d'image « ${o.kind} » de taille ${o.w}x${o.h} dans sprites.json${objects[o.kind] ? ` (tailles : ${Object.keys(objects[o.kind]!).join(", ")})` : ""}`);
   }
   for (const s of c.suspects) if (!figures.includes(s.figure)) error(s.id, `personnage « ${s.figure} » absent de sprites.json`);
+}
+
+/** Le mystère : une page par enquête, sauf la dernière, derrière un objet de décor accessible sans rien */
+function checkMystery(m: Mystery, cases: Case[], error: Say): void {
+  const last = cases.find((c) => c.id === m.final_case_id);
+  if (!last) error("final_case_id", `enquête « ${m.final_case_id} » introuvable`); else if (last.format !== "final") error("final_case_id", "cette enquête n'est pas « final »");
+  for (const c of cases) { const n = m.pages.filter((p) => p.case_id === c.id).length; if (n !== (c.format === "final" ? 0 : 1)) error(c.id, c.format === "final" ? "la dernière enquête ne cache pas de page" : `il faut une page dans cette enquête, et une seule (${n})`); }
+  for (const p of m.pages) {
+    const c = cases.find((x) => x.id === p.case_id), o = c?.rooms.flatMap((r) => r.objects).find((x) => x.id === p.object_id);
+    if (!c) error(p.case_id, "enquête introuvable"); else if (!o) error(p.case_id, `objet « ${p.object_id} » introuvable`);
+    else if (o.clue_id || o.item_id || o.required_item_id) error(p.case_id, `« ${o.id} » sert déjà à l'enquête : la page doit être ailleurs`);
+  }
+  if (m.needed > m.pages.length) error("needed", `demande ${m.needed} pages, il n'y en a que ${m.pages.length}`);
+}
+
+/** La carrière : des grades dans l'ordre, que l'on peut atteindre, et un bureau où chaque souvenir a sa place */
+function checkCareer(k: Career, cases: Case[], sprites: Sprites | null, error: Say): void {
+  const total = cases.reduce((n, c) => n + k.points[c.format], 0), { room, souvenirs, styles, player_start, style_object_id } = k.office;
+  if (k.ranks[0]!.points !== 0) error("ranks", "le premier grade doit demander 0 point");
+  k.ranks.forEach((r, i) => { if (i && r.points <= k.ranks[i - 1]!.points) error(r.name, "les grades doivent demander de plus en plus de points"); if (r.points > total) error(r.name, `demande ${r.points} points, on ne peut en gagner que ${total}`); });
+  if (styles[0]!.points !== 0) error("office.styles", "la première allure doit être ouverte dès le début");
+  for (const s of styles) if (!k.ranks.some((r) => r.points === s.points)) error(s.id, "cette allure doit s'ouvrir en même temps qu'un grade");
+  if (!room.objects.some((o) => o.id === style_object_id)) error("office.style_object_id", `meuble « ${style_object_id} » introuvable`);
+  for (const c of cases) { const n = souvenirs.filter((s) => s.case_id === c.id).length; if (n !== 1) error(c.id, `il faut un souvenir pour cette enquête, et un seul (${n})`); }
+  for (const s of souvenirs) if (!cases.some((c) => c.id === s.case_id)) error(s.case_id, "enquête introuvable");
+  // Le bureau plein, puis vide, se vérifie comme une pièce d'enquête
+  const won = newProgress(); for (const c of cases) won.cases[c.id] = { results: [{ rank: "C", errors: 9, paid_hints: 9 }], rooms: false, clues: false, contradictions: false };
+  for (const p of [won, newProgress()]) for (const style of styles) {
+    const { plan } = office(k, { ...p, office_style: style.id }, cases), c = { ...plan, clues: [], items: [] } as unknown as Case, cells = reachable(walkable(plan), player_start);
+    checkMap(c, error); if (sprites) checkImages(c, sprites, error);
+    for (const o of plan.rooms[0]!.objects) if (!touches(cells, o)) error(o.id, "cet objet n'est pas accessible à pied");
+  }
+}
+
+/** Vérifie une enquête entière ; sert aussi pour chacun de ses tirages */
+function checkCase(c: Case, tools: Tools | null, sprites: Sprites | null, error: Say, warn: Say): void {
+  checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error); if (sprites) checkImages(c, sprites, error);
 }
 
 export function validateContent(raw: RawContent): Report {
@@ -218,16 +265,39 @@ export function validateContent(raw: RawContent): Report {
     cases.push(c);
     if (`${c.id}.json` !== file.split("/").at(-1)) error("id", `« ${c.id} » ne correspond pas au nom du fichier`);
     if (!c.id.endsWith(c.level_label)) error("id", "le niveau du nom de fichier n'est pas celui de l'enquête");
-    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error); if (sprites) checkImages(c, sprites, error);
+    checkCase(c, tools, sprites, error, warn);
+  }
+  const replays: Replay[] = [];
+  for (const { file, data } of raw.replays) {
+    const error = say("error", file), r = parse(Replay, data, error), c = cases.find((x) => x.id === r?.case_id);
+    if (!r) continue;
+    replays.push(r);
+    if (`${r.case_id}.json` !== file.split("/").at(-1)) error("case_id", `« ${r.case_id} » ne correspond pas au nom du fichier`);
+    if (!c) { if (cases.length === raw.cases.length) error("case_id", `enquête « ${r.case_id} » introuvable`); continue; }
+    r.draws.forEach((changes, i) => {
+      const here = (level: Problem["level"]): Say => (where, message) => say(level, file)(`tirage ${i + 1}, ${where}`, message);
+      const drawn = parse(Case, applyDraw(c, changes, here("error")), here("error"));
+      if (drawn) checkCase(drawn, tools, sprites, here("error"), here("warning"));
+    });
   }
   if (cases.length === raw.cases.length) for (const l of Level.options) if (!cases.some((c) => c.level_label === l)) say("error", "cases/")("(dossier)", `aucune enquête de ${l}`);
 
+  const lessons = parse(Lessons, raw.lessons, say("error", "lessons.json")), voices = parse(Voices, raw.voices, say("error", "voices.json"));
+  if (lessons && cases.length === raw.cases.length) {
+    const key = (l: string, n: string) => `${l} — ${n}`, taught = lessons.notions.map((x) => key(x.level, x.notion)), used = new Set(cases.flatMap((c) => c.notions.map((n) => key(c.level_label, n)))), wrong = say("error", "lessons.json");
+    taught.forEach((k, i) => { if (taught.indexOf(k) !== i) wrong(k, "notion en double"); if (!used.has(k)) wrong(k, "aucune enquête ne parle de cette notion"); });
+    for (const k of used) if (!taught.includes(k)) wrong(k, "notion absente : indiquer sa leçon");
+  }
+  const mystery = parse(Mystery, raw.mystery, say("error", "mystery.json")), career = parse(Career, raw.career, say("error", "career.json"));
+  if (cases.length === raw.cases.length) { if (mystery) checkMystery(mystery, cases, say("error", "mystery.json")); if (career) checkCareer(career, cases, sprites, say("error", "career.json")); }
   const error = say("error", "achievements.json"), achievements = parse(Achievements, raw.achievements, error) ?? [];
   achievements.forEach((a, i) => {
     if (achievements.findIndex((b) => b.id === a.id) !== i) error(a.id, "identifiant en double");
-    const k = a.condition, level = k.type === "cases_closed" ? k.level : undefined, max = cases.filter((c) => !level || c.level_label === level).length;
-    if (k.type !== "counter" && k.count > max) error(a.id, `demande ${k.count} enquête(s), il n'y en a que ${max}`);
+    const k = a.condition, level = k.type === "cases_closed" ? k.level : undefined;
+    if (k.type === "counter") return;
+    const pages = k.type === "pages_found", max = pages ? mystery?.pages.length ?? 0 : cases.filter((c) => (!level || c.level_label === level) && (!k.format || c.format === k.format)).length;
+    if (k.count > max) error(a.id, `demande ${k.count} ${pages ? "page(s)" : "enquête(s)"}, il n'y en a que ${max}`);
   });
   const ok = !problems.some((p) => p.level === "error");
-  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights ? { cases, achievements, rules, settings, tools, audio, texts, guide, sprites, lights } : null };
+  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights && lessons && voices && mystery && career ? { cases, replays, achievements, rules, settings, tools, audio, texts, guide, sprites, lights, lessons, voices, mystery, career } : null };
 }

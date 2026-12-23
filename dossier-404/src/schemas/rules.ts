@@ -19,6 +19,7 @@ export const Rules = z.strictObject({
     penalties: z.strictObject({ confrontation_error: Count, accusation_error: Count, paid_hint: Count, reveal: Count }),
     ranks: z.array(z.strictObject({ rank: Rank, max_penalty: Count.nullable().describe("null : sans limite") })).length(4),
   }),
+  notions: z.strictObject({ review_from: z.number().int().min(1).describe("bilan : à partir de combien de points perdus sur une notion on conseille de revoir la leçon (mêmes points que le rang)") }),
   accusation: z.strictObject({ min_contradictions_share: z.number().min(0).max(1).describe("part des contradictions à lever avant de pouvoir accuser") }),
   board: z.strictObject({ max_links: z.number().int().min(1), max_label_length: z.number().int().min(1) }),
   autosave_seconds: Positive,

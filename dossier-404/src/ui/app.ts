@@ -1,6 +1,7 @@
 // Ce que tous les écrans partagent : le contenu, le jeu, le son, les mots, les fenêtres.
 import encoded from "virtual:content";
 import { AudioEngine } from "../audio/engine.ts";
+import { Reader } from "../audio/reader.ts";
 import type { Content } from "../content/validate.ts";
 import { Game } from "../engine/game.ts";
 import type { MusicScreen } from "../schemas/audio.ts";
@@ -25,6 +26,7 @@ const store = storage(), first = !store?.getItem(KEY);
 export const game = new Game(content, store);
 if (first && matchMedia("(prefers-reduced-motion: reduce)").matches) game.changeSettings({ reduced_motion: true });
 export const audio = new AudioEngine(content.audio);
+export const reader = new Reader(content.voices);
 export const inv = () => game.investigation!;
 export const calm = () => game.settings.reduced_motion;
 
@@ -42,12 +44,13 @@ export function sheet(name: string, label: string, body: Node[], options: { musi
   const el = h("dialog", { class: "sheet " + name, "aria-label": label }, h("div", { class: "sheet-body" }, closable && h("button", { class: "x", type: "button", "aria-label": T("common.close"), onclick: () => close() }, icon("close")), body));
   const entry = { el, music: options.music ?? null };
   let closed = false;
-  const close = () => { if (closed) return; closed = true; open.splice(open.indexOf(entry), 1); el.close(); el.remove(); placeToasts(); refreshMusic(); options.onclose?.(); };
+  const close = () => { if (closed) return; closed = true; reader.stop(); open.splice(open.indexOf(entry), 1); el.close(); el.remove(); placeToasts(); refreshMusic(); options.onclose?.(); };
   el.addEventListener("cancel", (e) => { e.preventDefault(); if (closable) close(); });
   el.addEventListener("close", close);
   let down: EventTarget | null = null;
   el.addEventListener("pointerdown", (e) => { down = e.target; });
   el.addEventListener("click", (e) => { if (closable && e.target === el && down === el) close(); });
+  reader.stop();
   document.body.append(el); open.push(entry); el.showModal(); placeToasts(); refreshMusic();
   return { el, close };
 }
@@ -79,7 +82,7 @@ export function typeOut(el: HTMLElement, text: string, done: () => void = () => 
   const step = (now: number) => {
     if (!el.isConnected) return;
     due += ((now - last) / 1000) * SPEED[text_speed]; last = now;
-    if (due >= 1) { i = Math.min(full.length, i + Math.floor(due)); due %= 1; shown.textContent = full.slice(0, i); rest.textContent = full.slice(i); game.cue("type"); }
+    if (due >= 1) { i = Math.min(full.length, i + Math.floor(due)); due %= 1; shown.textContent = full.slice(0, i); rest.textContent = full.slice(i); if (!reader.reading) game.cue("type"); }
     if (i >= full.length) finish(); else timer = requestAnimationFrame(step);
   };
   timer = requestAnimationFrame(step);
