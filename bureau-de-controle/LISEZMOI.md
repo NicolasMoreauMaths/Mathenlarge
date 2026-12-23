@@ -3,7 +3,8 @@
 Jeu de contrôle de copies (5e, 4e, 3e), dans l'esprit de *Papers, Please*, fait pour les élèves sur
 leur temps libre. Au guichet, des visiteurs présentent leur copie ; l'élève la lit ligne par ligne,
 repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ. Le soir, il répartit sa paie entre le loyer,
-les repas, le chauffage et les imprévus.
+les repas, le chauffage et les imprévus, et met de côté pour trois billets de train : dimanche, si le
+Grand Pont est reconstruit, la famille pourra rejoindre les parents. Huit fins possibles.
 
 **État :** le jeu est jouable (six journées) : ouvrir `index.html`. Son apparence est décrite dans
 `DIRECTION_ARTISTIQUE.md`. Il n'est pas encore publié sur le site (`scripts/publication.py` l'exclut).
@@ -38,7 +39,9 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 | `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`), solde minimal |
 | `src/data/texts.json` | tous les mots de l'interface, l'aide, le nom de la monnaie |
 | `src/data/visitors.json` | visiteurs, répliques, rendez-vous, objets à acheter |
-| `src/data/household.json` | budget du soir : famille, dépenses, évènements, conséquences, fins |
+| `src/data/household.json` | budget du soir : famille, dépenses, évènements, conséquences |
+| `src/data/story.json` | histoire : intro, gazette, courrier, rencontres, objectifs, fins, épilogue |
+| `src/data/achievements.json` | succès |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
@@ -80,7 +83,12 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
   sont exacts. Les montants sont dans `directives.json`.
 - **Chrono** : pour la journée entière, seulement en mode bureau. À la fin du temps, les copies restantes
   ne rapportent rien et ne coûtent rien.
-- **Rejouer un jour** : permis, avec d'autres copies si la banque le permet, sans changer le solde ni
+- **Pont** : chaque verdict juste pose une pièce ; certaines rencontres en ajoutent ou en retirent.
+- **Fin** : elle dépend des pièces posées, des billets achetés, du taux de réussite, de l'état de la maison et des
+  choix faits au guichet. Aucune n'est un « perdu ».
+- **Repartir d'un jour** : le joueur retrouve l'argent et les choix de ce matin-là, avec d'autres copies ; les jours
+  suivants sont effacés. Les succès et les fins découvertes restent acquis.
+- **S'entraîner sur un jour** : permis, avec d'autres copies si la banque le permet, sans changer le solde ni
   repasser par la soirée.
 - **Soirée** : après chaque journée nouvelle, l'obligatoire est payé d'office ; s'il manque de l'argent, le
   reste devient une dette plafonnée. Rien d'autre ne s'achète à crédit. On ne peut pas perdre la partie.
@@ -111,8 +119,35 @@ Tout est dans `src/data/household.json` ; le moteur ne connaît aucune dépense.
   `paid` et `unpaid` donnent le texte de la nuit, les situations qui commencent (`starts`) et celles qui
   finissent (`clears`). Dans `unpaid`, `after: 2` s'applique au deuxième soir de suite sans payer.
 - **`events`** : ce qui arrive un soir donné, avec éventuellement de l'argent en plus ou en moins (`money`).
-- **`endings`** : bilan du dernier soir ; la première fin dont les conditions sont remplies est affichée, et
-  la dernière de la liste est sans condition.
+
+## Histoire, rencontres et fins
+
+Tout est dans `src/data/story.json` ; le moteur ne connaît ni pont, ni train, ni personnage.
+
+- **`goal`** : ce qui s'achète le soir (prix, nombre). **`project`** : ce que construisent les verdicts justes
+  (`target` : nombre de pièces à atteindre).
+- **Conditions**, utilisables presque partout : `needs` et `unless` (choix déjà faits ou non), `min_rate`
+  (réussite en %), `project` (`done` ou `open`), `min_goal`, `max_goal`, `serene` (rien ne va mal à la maison).
+- **`encounters`** : quelqu'un se présente sans copie, le jour `day`, avant la copie n° `before` (sans `before` :
+  après la dernière). `draw` : une seule rencontre du groupe est tirée au sort, pour varier les parties. Un choix
+  peut coûter ou rapporter de l'argent (`money`) et des pièces (`pieces`), et laisser une trace (`sets`,
+  `clears`) que d'autres conditions relisent. Au moins un choix doit rester gratuit. Le chrono est arrêté.
+- **`mornings`, `letters`, `briefs`** : une de la gazette (la première qui convient), courrier, brèves au hasard.
+- **`endings`** : la première fin dont les conditions sont remplies l'emporte ; la dernière est sans condition.
+  `hint` est l'indice affiché tant qu'elle n'est pas découverte.
+- S'adresser au joueur sans supposer si c'est une fille ou un garçon.
+
+**Succès** (`src/data/achievements.json`) : un compteur à atteindre (`metric`, `min`), un choix fait (`flag`) ou une
+fin découverte (`ending`). `secret` cache le succès tant qu'il n'est pas gagné. En mode « Inspecteur strict », ils ne
+sont annoncés qu'en fin de journée, pour ne rien trahir.
+
+**Équilibre** : 40 crédits le billet et 28 pièces ont été réglés en simulant des parties. À revérifier si les
+quotas, le barème ou les dépenses changent.
+
+## Sons et réglages
+
+Bruitages et musiques sont fabriqués par le navigateur (`src/ui/sound.ts`) : aucun fichier audio. Rien ne sonne avant
+le premier clic. Les réglages (volumes, voix, animations, grand texte) sont gardés sur l'appareil ; touche M : couper le son.
 
 ## Visiteurs, répliques et objets
 
@@ -135,9 +170,9 @@ Tout est dans `src/data/visitors.json`. C'est du décor : rien n'y change la cor
 |---|---|
 | `src/schemas/` | schémas Zod de toutes les données |
 | `src/content/` | lecture, vérification croisée, stock de copies par jour |
-| `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, budget du soir, sauvegarde |
+| `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, budget du soir, histoire, succès, sauvegarde |
 | `src/engine/bank/` | CSV et fusion de banques |
-| `src/ui/` | écrans : accueil, directives, bureau, ticket, soirée |
-| `src/scene/` | décor vivant : qui passe au guichet, dessin des personnages, façade, salon |
+| `src/ui/` | écrans : accueil, histoire, directives, bureau, rencontres, ticket, soirée, succès, réglages, sons |
+| `src/scene/` | décor vivant : qui passe au guichet, dessin des personnages, façade, salon, fleuve et pont |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `build.ts` |
 | `tests/` | tests (`node --test`) |

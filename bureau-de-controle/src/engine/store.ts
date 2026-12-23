@@ -4,14 +4,19 @@
 
 import type { z } from "zod";
 import type { Content } from "../content/types.ts";
-import { Career } from "../schemas/save.ts";
+import { Career, Profile, Settings, newProfile, newSettings } from "../schemas/save.ts";
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type GameStore = {
   loadCareer(content: Content): Career | null;
   /** faux si rien n'a pu être écrit sur l'appareil */
   saveCareer(career: Career): boolean;
-  clearCareer(): void;
+  loadProfile(): Profile;
+  saveProfile(profile: Profile): boolean;
+  loadSettings(): Settings;
+  saveSettings(settings: Settings): boolean;
+  /** efface tout ce que le jeu a gardé sur l'appareil */
+  clearAll(): void;
 };
 
 const PREFIX = "bureau-de-controle:";
@@ -39,9 +44,13 @@ export function createStore(open: () => StorageLike): GameStore {
       return career && reconcile(content, career);
     },
     saveCareer: (career) => write("carriere", career),
-    clearCareer() {
-      memory.delete("carriere");
-      attempt((s) => s.removeItem(PREFIX + "carriere"));
+    loadProfile: () => read("profil", Profile) ?? newProfile(),
+    saveProfile: (profile) => write("profil", profile),
+    loadSettings: () => read("reglages", Settings) ?? newSettings(),
+    saveSettings: (settings) => write("reglages", settings),
+    clearAll() {
+      memory.clear();
+      for (const key of ["carriere", "profil", "reglages"]) attempt((s) => s.removeItem(PREFIX + key));
     },
   };
 }

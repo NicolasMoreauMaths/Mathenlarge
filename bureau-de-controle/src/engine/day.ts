@@ -77,9 +77,10 @@ export function summarize(s: DayState, account: { balance: number; minBalance: n
     bonuses: sum(done, (r) => r.bonus),
     fines: sum(done, (r) => r.fine),
     net,
+    extra: s.extra,
     timed_out: done.length < s.pile.length && isTimedOut(s),
     counted: account.counted,
     balance_before: account.balance,
-    balance_after: account.counted ? applyPay(account.balance, net, account.minBalance) : account.balance,
+    balance_after: account.counted ? applyPay(account.balance, net + s.extra, account.minBalance) : account.balance,
   };
 }

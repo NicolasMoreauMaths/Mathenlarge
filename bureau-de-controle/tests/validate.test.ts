@@ -6,14 +6,14 @@ import { readRawContent } from "../src/content/load-node.ts";
 import { validateContent } from "../src/content/validate.ts";
 
 type Loose = any;
-type Data = { codes: Loose[]; home: Loose; plan: Loose; days: Loose[]; bank: Loose; valid: Loose; invalid: Loose };
+type Data = { codes: Loose[]; home: Loose; story: Loose; trophies: Loose[]; plan: Loose; days: Loose[]; bank: Loose; valid: Loose; invalid: Loose };
 
 /** Abîme une copie du vrai contenu, puis renvoie les messages obtenus. */
 function broken(damage: (d: Data) => void): string[] {
   const raw = structuredClone(readRawContent()) as Loose;
   const bank = raw.banks.find((b: Loose) => b.file === "nombres-5e.json").data;
   damage({
-    codes: raw.faultCodes.fault_codes, home: raw.household, plan: raw.directives, days: raw.directives.directives, bank,
+    codes: raw.faultCodes.fault_codes, home: raw.household, story: raw.story, trophies: raw.achievements.achievements, plan: raw.directives, days: raw.directives.directives, bank,
     valid: bank.dossiers.find((d: Loose) => d.is_valid), invalid: bank.dossiers.find((d: Loose) => !d.is_valid),
   });
   const report = validateContent(raw);
@@ -48,7 +48,13 @@ const cases: [string, (d: Data) => void, RegExp][] = [
   ["situation inconnue", (d) => { d.home.expenses[1].needs = ["rhume"]; }, /error household.*situation inconnue « rhume »/],
   ["évènement un jour qui n'existe pas", (d) => { d.home.events[0].day = 99; }, /error household.*ce jour n'existe pas/],
   ["dépense obligatoire avec une conséquence", (d) => { d.home.expenses[1].required = true; }, /error household.*retirer unpaid/],
-  ["dernière fin avec une condition", (d) => { d.home.endings.pop(); }, /error household.*la dernière fin doit être sans condition/],
+  ["dernière fin avec une condition", (d) => { d.story.endings.pop(); }, /error story.*la dernière fin doit être sans condition/],
+  ["choix inconnu", (d) => { d.story.epilogue[0].needs = ["fantome"]; }, /error story.*choix inconnu « fantome »/],
+  ["rencontre avec un inconnu", (d) => { d.story.encounters[0].who = "personne"; }, /error story.*personne inconnue/],
+  ["rencontre après la dernière copie", (d) => { d.story.encounters[0].before = 40; }, /error story.*que 4 copies/],
+  ["rencontre sans choix gratuit", (d) => { for (const c of d.story.encounters[0].choices) c.money = -5; }, /error story.*au moins un choix doit être gratuit/],
+  ["pont impossible à finir", (d) => { d.story.project.target = 99; }, /error story.*impossible à atteindre/],
+  ["succès pour une fin inconnue", (d) => { d.trophies[0].when = { ending: "ailleurs" }; }, /error achievements.*fin inconnue/],
   ["situation sans issue", (d) => { d.home.situations.push({ id: "bruit", label: "Du bruit." }); }, /warning household.*rien ne met fin/],
 ];
 

@@ -16,8 +16,12 @@ export type Scene = {
   call: (i: number) => void;
   /** renvoie aussi la réaction en petit, pour la répéter près de la correction sur téléphone */
   react: (r: StampResult, strict: boolean) => HTMLElement | null;
+  /** quelqu'un se présente sans copie, avant la copie n° i ; puis répond */
+  visit: (person: Speaker, i: number) => void;
+  answer: (text: string, mood: Mood) => HTMLElement;
   dismiss: () => void;
 };
+export type Speaker = { name: string; look: Look; text: string };
 
 function figure(look: Look, view: "bust" | "full", mood: Mood): HTMLElement {
   const el = h("div", { class: `figure ${view} ${mood}`, "aria-hidden": "true" });
@@ -33,7 +37,7 @@ function sky(p: number): string {
   return `rgb(${SKY[i]!.map((c, k) => Math.round(c + (SKY[i + 1]![k]! - c) * (x - i))).join(" ")})`;
 }
 
-export function createScene(content: Content, guests: Guest[], souvenirs: Souvenir[]): Scene {
+export function createScene(content: Content, guests: Guest[], souvenirs: Souvenir[], heard: (s: Speaker) => void = () => {}): Scene {
   const t = content.texts.scene;
   const bubble = h("p", { class: "bubble", "aria-live": "polite" }), who = h("strong", {}), says = h("span", {});
   bubble.append(who, says);
@@ -54,8 +58,9 @@ export function createScene(content: Content, guests: Guest[], souvenirs: Souven
     f.style.setProperty("--k", String(i % 5));
     return f;
   });
-  let current: { guest: Guest; bust: HTMLElement } | null = null;
-  const speak = (name: string, text: string) => {
+  let current: { look: Look; name: string; guest: Guest | null; bust: HTMLElement } | null = null;
+  const speak = (name: string, look: Look, text: string) => {
+    heard({ name, look, text });
     who.textContent = name;
     says.textContent = glue(text);
     bubble.classList.remove("pop");
@@ -63,44 +68,62 @@ export function createScene(content: Content, guests: Guest[], souvenirs: Souven
     bubble.classList.add("pop");
   };
 
+  /** la file à partir du visiteur n° `from`, et l'heure qu'il est */
+  const lineUp = (from: number, i: number) => {
+    waiting.forEach((f, k) => {
+      if (k < from) f.remove();
+      else {
+        f.style.setProperty("--i", String(k - from));
+        if (!f.isConnected) queue.append(f);
+      }
+    });
+    const p = Math.min(1, i / Math.max(1, guests.length - 1));
+    hall.style.setProperty("--sky", sky(p));
+    // de 8 h le matin à 17 h le soir
+    clock.style.setProperty("--h", `${(8 + 9 * p) * 30}deg`);
+    clock.style.setProperty("--m", `${(8 + 9 * p) * 360}deg`);
+  };
+  const come = (name: string, look: Look, text: string, guest: Guest | null) => {
+    current?.bust.remove();
+    const bust = figure(look, "bust", "neutral");
+    pane.append(bust);
+    current = { look, name, guest, bust };
+    speak(name, look, text);
+  };
+  const reply = (text: string, mood: Mood): HTMLElement => {
+    const { bust, name, look } = current!;
+    setMood(bust, mood);
+    bust.classList.add("bounce");
+    speak(name, look, text);
+    return h("div", { class: "echo", "aria-hidden": "true" }, figure(look, "bust", mood), h("p", { class: "bubble" }, h("span", {}, text)));
+  };
+
   return {
     el,
     call(i) {
       const guest = guests[i];
       if (!guest) return;
-      waiting.forEach((f, k) => {
-        if (k <= i) f.remove();
-        else {
-          f.style.setProperty("--i", String(k - i - 1));
-          if (!f.isConnected) queue.append(f);
-        }
-      });
-      const p = i / Math.max(1, guests.length - 1);
-      hall.style.setProperty("--sky", sky(p));
-      // de 8 h le matin à 17 h le soir
-      clock.style.setProperty("--h", `${(8 + 9 * p) * 30}deg`);
-      clock.style.setProperty("--m", `${(8 + 9 * p) * 360}deg`);
-      const bust = figure(guest.visitor.look, "bust", "neutral");
-      pane.append(bust);
-      current = { guest, bust };
-      speak(guest.visitor.name, guest.arrive);
+      lineUp(i + 1, i);
+      come(guest.visitor.name, guest.visitor.look, guest.arrive, guest);
     },
+    visit(person, i) {
+      lineUp(i, i);
+      come(person.name, person.look, person.text, null);
+    },
+    answer: reply,
     react(r, strict) {
-      if (!current) return null;
+      if (!current?.guest) return null;
       const { text, mood } = reaction(current.guest, r, strict);
-      setMood(current.bust, mood);
-      current.bust.classList.add("bounce");
-      speak(current.guest.visitor.name, text);
-      return h("div", { class: "echo", "aria-hidden": "true" }, figure(current.guest.visitor.look, "bust", mood), h("p", { class: "bubble" }, h("span", {}, text)));
+      return reply(text, mood);
     },
     dismiss() {
       if (!current) return;
-      const { bust, guest } = current;
+      const { bust, look } = current;
       const mood = (["happy", "sad", "shocked"] as const).find((m) => bust.classList.contains(m)) ?? "neutral";
       bust.classList.add("out");
       setTimeout(() => bust.remove(), 420);
       // on le revoit traverser le hall vers la sortie
-      const walker = figure(guest.visitor.look, "full", mood);
+      const walker = figure(look, "full", mood);
       walker.classList.add("walker");
       walker.addEventListener("animationend", (e) => { if (e.target === walker) walker.remove(); });
       hall.insertBefore(walker, queue);
@@ -120,7 +143,7 @@ export function deskThings(): HTMLElement {
 }
 
 /** La façade du Bureau, avec des passants. */
-export function facade(content: Content): HTMLElement {
+export function facade(content: Content, titleTag: "h1" | "p" = "h1"): HTMLElement {
   const { title, scene } = content.texts, people = content.visitors.visitors;
   const at = Math.floor(Math.random() * people.length);
   const pick = (n: number) => people[(at + n) % people.length]!.look;
@@ -132,7 +155,7 @@ export function facade(content: Content): HTMLElement {
   };
   const windowRow = () => h("div", { class: "panes", "aria-hidden": "true" }, Array.from({ length: 7 }, (_, i) => h("i", { class: i % 3 === 1 ? "lit" : "" })));
   return h("header", { class: "facade" },
-    h("div", { class: "building" }, windowRow(), h("h1", { tabindex: "-1" }, title),
+    h("div", { class: "building" }, windowRow(), h(titleTag, { class: "shop-sign", tabindex: "-1" }, title),
       h("div", { class: "ground", "aria-hidden": "true" }, h("i", { class: "shop" }), h("div", { class: "entrance" }, h("span", {}, scene.street_sign), h("i", {}, "")), h("i", { class: "shop" }))),
     h("div", { class: "street", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(pass)));
 }

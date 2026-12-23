@@ -11,12 +11,12 @@ export type Guest = { visitor: Visitor; arrive: string; approved: string; reject
 /**
  * Les visiteurs d'une journée, dans l'ordre. `before` = nombre de copies des
  * jours précédents : la ronde des visiteurs continue d'un jour à l'autre.
- * `run` change les répliques quand on rejoue.
+ * `run` change les répliques quand on rejoue ; `busy` : visiteurs pris ailleurs ce jour-là.
  */
-export function castDay(file: VisitorsFile, o: { seed: string; day: number; count: number; before: number; run: number }): Guest[] {
+export function castDay(file: VisitorsFile, o: { seed: string; day: number; count: number; before: number; run: number; busy?: string[] }): Guest[] {
   const deck = shuffle(rngFromSeed(o.seed, "visiteurs"), [...file.visitors]);
   const today = file.scripted.filter((s) => s.day === o.day);
-  const free = deck.filter((v) => !today.some((s) => s.visitor === v.id));
+  const free = deck.filter((v) => !today.some((s) => s.visitor === v.id) && !o.busy?.includes(v.id));
   const r = rngFromSeed(o.seed, `repliques:${o.day}:${o.run}`);
   const pick = (lines: string[]) => lines[nextInt(r, 0, lines.length - 1)]!;
   let next = o.before;

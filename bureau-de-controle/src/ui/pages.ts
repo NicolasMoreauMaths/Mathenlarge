@@ -10,7 +10,10 @@ import type { Career, DaySummary, StampResult } from "../schemas/save.ts";
 import { copySheet, markSheet, stampMark } from "./copy.ts";
 import { chiefSays, facade } from "../scene/scene.ts";
 import { ruleCard } from "./desk.ts";
-import { fill, h, rich, signed } from "./dom.ts";
+import type { Progress } from "../engine/story.ts";
+import type { Profile } from "../schemas/save.ts";
+import { confetti, fill, h, reducedMotion, rich, signed } from "./dom.ts";
+import { goals } from "./story.ts";
 
 type Choice<V extends string> = { value: V; label: string; note?: string };
 
@@ -29,9 +32,14 @@ export type HomeActions = {
   setMode: (m: Career["mode"]) => void;
   setStrict: (s: boolean) => void;
   help: () => void;
+  rewind: (day: number) => void;
+  ending: () => void;
+  endings: () => void;
+  achievements: () => void;
+  settings: () => void;
 };
 
-export function homePage(content: Content, career: Career | null, notice: string | null, act: HomeActions): HTMLElement {
+export function homePage(content: Content, career: Career | null, progress: Progress | null, profile: Profile, notice: string | null, fresh: boolean, act: HomeActions): HTMLElement {
   const t = content.texts;
   const form = { level: career?.level ?? LEVELS[0] as Level, mode: career?.mode ?? "bureau" as Career["mode"], strict: career?.strict ?? false };
   const seed = h("input", { id: "seed", type: "text", maxlength: 40, autocomplete: "off", spellcheck: "false" });
@@ -59,26 +67,32 @@ export function homePage(content: Content, career: Career | null, notice: string
     const over = isCareerOver(content, c) && !c.current && c.evening === null;
     // la dernière fois que chaque jour a été joué
     const days = [...new Map(c.history.map((s) => [s.day, s])).values()].sort((a, b) => a.day - b.day);
-    const box = h("section", { class: "paper form" },
+    const again = (primary: boolean) => h("button", { class: primary ? "btn primary big" : "btn quiet dark", type: "button", onclick: () => box.replaceWith(newForm()) }, t.home.new_game);
+    const box: HTMLElement = h("section", { class: "paper form" },
       h("h2", {}, t.home.resume_title),
       h("p", { class: "typed" }, fill(t.home.resume_state, { level: c.level, balance: fill(t.common.money, { n: signed(c.balance) }), seed: c.seed })),
-      over ? h("p", {}, t.home.resume_done)
+      progress && goals(content, progress),
+      over ? [h("p", {}, t.home.resume_done), h("div", { class: "row" }, again(true), h("button", { class: "btn", type: "button", onclick: act.ending }, t.home.see_ending))]
         : h("button", { class: "btn primary big", type: "button", onclick: act.resume }, c.evening !== null && !c.current ? fill(t.home.resume_evening, { n: c.evening }) : fill(t.home.resume, { n: c.current?.day ?? c.next_day })),
       options(true),
       days.length > 0 && [h("h3", {}, t.home.register_title), h("ul", { class: "register" }, days.map((s) => h("li", {},
         h("span", {}, fill(t.home.register_line, { n: s.day, correct: s.correct, total: s.total })),
         // rejouer ferait perdre la journée en cours : on attend qu'elle soit finie
-        !c.current && h("button", { class: "btn", type: "button", onclick: () => act.replay(s.day) }, t.home.replay))))],
-      h("button", { class: "btn quiet dark", type: "button", onclick: () => box.replaceWith(newForm()) }, t.home.new_career));
+        !c.current && [h("button", { class: "btn quiet dark", type: "button", onclick: () => act.replay(s.day) }, t.home.replay),
+          c.checkpoints.some((x) => x.day === s.day) && h("button", { class: "btn", type: "button", onclick: () => act.rewind(s.day) }, t.home.rewind)]))),
+        !c.current && h("p", { class: "small" }, t.home.register_note)],
+      !over && again(false));
     return box;
   };
 
   return h("div", { class: "page home" },
     facade(content),
     h("header", { class: "title" }, h("p", {}, t.tagline),
-      h("button", { class: "btn", type: "button", onclick: act.help }, t.common.help)),
+      h("div", { class: "row" }, ([[t.common.help, act.help], [fill(t.home.achievements, { n: profile.achievements.length, total: content.achievements.length }), act.achievements],
+        [fill(t.home.endings, { n: profile.endings.length, total: content.story.endings.length }), act.endings], [t.home.settings, act.settings]] as const)
+        .map(([label, onclick]) => h("button", { class: "btn", type: "button", onclick }, label)))),
     notice && h("p", { class: "notice", role: "status" }, notice),
-    h("main", {}, career ? existing(career) : newForm()),
+    h("main", {}, career && !fresh ? existing(career) : newForm()),
     h("footer", {}, t.site && h("a", { href: t.site.url }, `← ${t.site.label}`)));
 }
 
@@ -116,14 +130,17 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
   const review = Object.entries(s.to_review).sort((a, b) => b[1] - a[1]);
   const mood = s.correct === s.total ? k.perfect : s.correct * 2 >= s.total ? k.good : k.keep_going;
 
+  const after = h("dd", {}, money(s.balance_after));
+  if (s.counted && !reducedMotion()) countUp(s.balance_before, s.balance_after, (n) => { after.textContent = money(n); });
+
   const receipt = h("section", { class: "receipt-wrap" }, h("div", { class: "receipt" },
     h("p", { class: "center-text" }, t.short_title), h("p", { class: "center-text" }, k.header),
     h("h1", { tabindex: "-1" }, fill(k.title, { n: s.day })),
     h("dl", {}, row(k.treated, `${s.treated} / ${s.total}`), row(k.correct, `${s.correct} / ${s.treated}`),
       s.caught > 0 && [row(k.reasons, `${s.exact_reasons} / ${s.caught}`), row(k.lines, `${s.exact_lines} / ${s.caught}`)],
       s.false_alarms > 0 && row(k.false_alarms, String(s.false_alarms))),
-    h("dl", {}, row(k.rewards, money(s.rewards, true)), row(k.bonuses, money(s.bonuses, true)), row(k.fines, money(-s.fines)), row(k.net, money(s.net, true), "sum")),
-    s.counted ? h("dl", {}, row(k.before, money(s.balance_before)), row(k.after, money(s.balance_after), "sum")) : h("p", { class: "center-text" }, k.training),
+    h("dl", {}, row(k.rewards, money(s.rewards, true)), row(k.bonuses, money(s.bonuses, true)), row(k.fines, money(-s.fines)), s.extra !== 0 && row(k.extra, money(s.extra, true)), row(k.net, money(s.net + s.extra, true), "sum")),
+    s.counted ? h("dl", {}, row(k.before, money(s.balance_before)), h("div", { class: "sum" }, h("dt", {}, k.after), after), row(k.pieces, `+${s.correct}`)) : h("p", { class: "center-text" }, k.training),
     h("p", { class: "center-text" }, k.thanks)));
 
   const corrections = stamped.map((r) => {
@@ -135,7 +152,7 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
       sheet, h("p", { class: "explain" }, !d.is_valid && h("strong", {}, `${content.faultCodes[d.fault_code]!.label}. `), rich(d.explanation)));
   });
 
-  return h("div", { class: "page ticket" },
+  const page = h("div", { class: "page ticket" },
     h("div", { class: "ticket-side" }, receipt,
       h("div", { class: "row" },
         act.evening && h("button", { class: "btn primary big", type: "button", onclick: act.evening }, k.go_home),
@@ -143,7 +160,19 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
         h("button", { class: "btn", type: "button", onclick: act.replay }, k.replay), h("button", { class: "btn", type: "button", onclick: act.home }, t.common.home))),
     h("main", {},
       chiefSays(content, s.timed_out ? k.timed_out : mood, s.correct * 2 >= s.total ? "happy" : "neutral"),
-      !act.next && !act.evening && s.counted && h("p", { class: "mood" }, k.all_done),
       review.length > 0 && [h("h2", {}, k.review_title), h("ul", { class: "rule-list" }, review.map(([c]) => ruleCard(content, c, false)))],
       corrections.length > 0 && [h("h2", {}, k.corrections), corrections]));
+  if (s.correct === s.total) confetti(page);
+  return page;
+}
+
+/** Fait défiler un nombre jusqu'à sa valeur finale. */
+function countUp(from: number, to: number, show: (n: number) => void): void {
+  const start = performance.now() + 700, length = 700;
+  const frame = (now: number) => {
+    const x = Math.min(1, Math.max(0, (now - start) / length));
+    show(Math.round(from + (to - from) * x));
+    if (x < 1) requestAnimationFrame(frame);
+  };
+  frame(performance.now());
 }

@@ -9,7 +9,7 @@ import { figureSvg } from "./figure.ts";
 const INK = "#1f2421";
 const L = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 type Effect = (typeof EFFECTS)[number];
-type Picture = Expense["picture"];
+type Picture = Expense["picture"] | "ticket";
 
 /** Petites images des factures, dans un carré de 48. */
 const ICON: Record<Picture, string> = {
@@ -21,6 +21,7 @@ const ICON: Record<Picture, string> = {
   repair: `<path d="M8 41 L27 22" stroke="${INK}" stroke-width="11" stroke-linecap="round"/><path d="M8 41 L27 22" stroke="#c58b1a" stroke-width="5" stroke-linecap="round"/><path d="M24 14 Q28 5 37 7 L31 13 L35 18 L42 12 Q43 22 34 25 Q24 26 24 14Z" fill="#a9b0ad" ${L}/>`,
   cake: `<path d="M8 25 H40 V41 H8Z" fill="#e8b0a4" ${L}/><path d="M8 25 H40 V31 Q36 35 32 31 Q28 35 24 31 Q20 35 16 31 Q12 35 8 31Z" fill="#f4edd8" ${L}/><path d="M16 24 V15 M24 24 V13 M32 24 V15" ${L}/><circle cx="16" cy="11" r="2.6" fill="#d9772e"/><circle cx="24" cy="9" r="2.6" fill="#d9772e"/><circle cx="32" cy="11" r="2.6" fill="#d9772e"/>`,
   coat: `<path d="M17 8 L7 16 L11 27 L15 25 V42 H33 V25 L37 27 L41 16 L31 8 L24 14Z" fill="#4f6d7a" ${L}/><path d="M24 14 V42" ${L}/>`,
+  ticket: `<path d="M4 14 H44 V21 Q39 24 44 28 V35 H4 V28 Q9 24 4 21Z" fill="#c58b1a" ${L}/><path d="M16 14 V35" fill="none" ${L} stroke-dasharray="3 5"/><path d="M23 21 H37 M23 28 H33" fill="none" ${L}/>`,
   bill: `<path d="M12 6 H36 V42 L30 38 L24 42 L18 38 L12 42Z" fill="#f4edd8" ${L}/><path d="M18 15 H30 M18 22 H30 M18 29 H25" fill="none" ${L}/>`,
 };
 export function billIcon(kind: Picture): HTMLElement {

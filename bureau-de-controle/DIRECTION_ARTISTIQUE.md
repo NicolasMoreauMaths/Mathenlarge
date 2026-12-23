@@ -48,7 +48,8 @@ Contrastes mesurés (il faut au moins 4,5 pour du texte courant, 3 pour du grand
 - tampon : légère inclinaison et impact quand il frappe la copie ;
 - ligne choisie : surlignage fluo discret ;
 - dossier suivant : glissement rapide sur le bureau ;
-- tout est coupé si l'appareil demande moins d'animations (`prefers-reduced-motion`).
+- tout est coupé si l'appareil demande moins d'animations (`prefers-reduced-motion`) ou si le
+  réglage « Animations » est décoché.
 
 ## Le guichet et ses visiteurs
 
@@ -70,3 +71,12 @@ passent jamais sous un calcul au point de gêner. Ni flou, ni effet d'écran cat
 Même trait et mêmes aplats que le guichet : un salon en bande, une table, la famille, la nuit par la fenêtre.
 Le décor suit les choix du joueur (soupe fumante, radiateur allumé, givre, couverture), mais tout est aussi
 écrit en toutes lettres dessous. Le ton reste tendre : rien de grave n'arrive à personne, et tout se répare.
+
+## Le pont, la gazette et les fins
+
+- un seul paysage pour toute l'histoire : le fleuve, les deux rives et le pont, qui se construit des deux côtés ; ce
+  qui manque est en pointillé. Jour, aube ou nuit selon le moment ;
+- la gazette du matin et le courrier sont des papiers posés sur le tapis ;
+- les faux documents portent un faux tampon violet, pointillé et de travers : jamais confondu avec les vrais ;
+- le ton est absurde et gentil, sans politique ; la société secrète aime les ronds, pas le mal ;
+- sons courts et mats (bois, papier, sonnette) ; pas de mélodie pendant les calculs, seulement la rumeur du hall.

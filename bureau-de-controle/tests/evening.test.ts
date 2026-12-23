@@ -17,10 +17,9 @@ const household = HouseholdFile.parse({
     { id: "sirop", picture: "medicine", label: "sirop", cost: 8, needs: ["rhume"], paid: { text: "guéri", clears: ["rhume"] } },
   ],
   events: [{ day: 2, text: "prime", money: 7 }],
-  endings: [{ title: "or", text: "or", serene: true, min_balance: 30 }, { title: "fin", text: "fin" }],
 });
 const base = fakeContent();
-const content = { ...base, household, visitors: { ...base.visitors, souvenirs: [{ kind: "mug" as const, label: "tasse", price: 6 }] } };
+const content = { ...base, household, story: { ...base.story, goal: { ...base.story.goal, count: 2 } }, visitors: { ...base.visitors, souvenirs: [{ kind: "mug" as const, label: "tasse", price: 6 }] } };
 /** Une carrière arrêtée le soir du jour n. */
 const night = (balance: number, o: Partial<Career> = {}, day = 1): Career => ({ ...newCareer(content, { level: "5e", seed: "S" }), balance, evening: day, next_day: day + 1, ...o });
 const pay = (c: Career, expenses: string[] = [], souvenirs: "mug"[] = []) => settleEvening(content, c, { expenses, souvenirs });
@@ -44,6 +43,15 @@ test("payer : le solde baisse, l'achat est gardé et n'est plus proposé", () =>
   assert.equal(eveningOf(content, career, 2).shop.length, 0);
 });
 
+test("objectif : acheté à l'unité, jamais à crédit, jamais plus que prévu", () => {
+  const buy = (c: Career, goal: number) => settleEvening(content, c, { ...EMPTY_CHOICE, goal }).career;
+  const one = buy(night(40), 1);
+  assert.deepEqual([one.home.goal, one.balance], [1, 40 - 15 - 10]);
+  assert.equal(eveningOf(content, one, 1).goal.left, 1);
+  assert.equal(buy({ ...one, balance: 90, evening: 1 }, 5).home.goal, 2);
+  assert.throws(() => buy(night(20), 1), /au-dessus du budget/);
+});
+
 test("ne pas payer : les conséquences montent d'un palier, puis se règlent", () => {
   const one = pay(night(40)).career;
   assert.deepEqual([one.home.situations, one.home.unpaid], [["froid"], { bois: 1 }]);
@@ -64,12 +72,9 @@ test("pas assez pour l'obligatoire : une dette plafonnée, et rien à crédit", 
   assert.throws(() => pay(night(16), ["bois"]), /au-dessus du budget/);
 });
 
-test("évènement avec de l'argent, puis fin de carrière selon le bilan", () => {
+test("évènement avec de l'argent", () => {
   const c = night(50, {}, 2);
   assert.equal(remaining(eveningOf(content, c, 2), EMPTY_CHOICE), 50 + 7 - 15);
-  assert.equal(pay(c, ["bois"]).report.ending?.title, "or");
-  assert.equal(pay(c).report.ending?.title, "fin");
-  assert.equal(pay(night(50)).report.ending, null);
 });
 
 test("même avec tout faux, la partie se termine sans blocage", () => {
@@ -90,5 +95,5 @@ test("sauvegarde : ancienne partie sans budget acceptée, dépenses disparues ou
   assert.deepEqual(store.loadCareer({ ...content, household: { ...household, situations: [], expenses: [] } })!.home, { ...c.home, situations: [], unpaid: {} });
   const { home: _h, evening: _e, ...old } = c;
   data.set([...data.keys()][0]!, JSON.stringify(old));
-  assert.deepEqual(store.loadCareer(content)!.home, { situations: [], unpaid: {}, debt: 0, souvenirs: [] });
+  assert.deepEqual(store.loadCareer(content)!.home, { situations: [], unpaid: {}, debt: 0, souvenirs: [], goal: 0 });
 });

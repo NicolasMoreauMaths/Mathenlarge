@@ -113,7 +113,7 @@ test("sauvegarde abîmée, ancienne ou effacée : on repart de zéro", () => {
     assert.equal(store.loadCareer(content), null, text);
   }
   store.saveCareer(start());
-  store.clearCareer();
+  store.clearAll();
   assert.equal(store.loadCareer(content), null);
 });
 

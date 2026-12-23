@@ -2,14 +2,14 @@
 
 import type { Content } from "../content/types.ts";
 import type { Directive } from "../schemas/directives.ts";
-import { newHome } from "../schemas/save.ts";
+import { newHome, newStory } from "../schemas/save.ts";
 import type { Career, DaySummary } from "../schemas/save.ts";
 import { directiveOf, isDayOver, summarize } from "./day.ts";
 import { eveningOf, hasEvening } from "./evening.ts";
 import { drawPile } from "./pile.ts";
 import { randomSeed, rngFromSeed } from "./rng.ts";
 
-export type CareerOptions = Pick<Career, "level"> & Partial<Pick<Career, "seed" | "mode" | "strict">>;
+export type CareerOptions = Pick<Career, "level"> & Partial<Pick<Career, "seed" | "mode" | "strict">> & { /** une fin a déjà été vue */ returning?: boolean };
 
 export function newCareer(content: Content, options: CareerOptions): Career {
   return {
@@ -25,6 +25,8 @@ export function newCareer(content: Content, options: CareerOptions): Career {
     current: null,
     home: newHome(),
     evening: null,
+    story: { ...newStory(), flags: options.returning && content.story.returning ? [content.story.returning] : [] },
+    checkpoints: [],
   };
 }
 
@@ -45,9 +47,19 @@ export function openDay(content: Content, c: Career, day = c.next_day): Career {
   if (day > c.next_day) throw new Error(`jour ${day} pas encore débloqué`);
   if (day === c.next_day && c.evening !== null) throw new Error(`la soirée du jour ${c.evening} n'est pas réglée`);
   const directive = directiveOf(content, day);
-  const attempt = c.history.filter((h) => h.day === day).length;
-  const pile = drawPile({ content, directive, level: c.level, seen: c.seen, rng: rngFromSeed(c.seed, `jour-${day}-${attempt}`) });
-  return { ...c, current: { day, level: c.level, pile, stamped: [], time_limit_ms: timeLimit(directive, c.mode), elapsed_ms: 0 } };
+  const attempt = c.history.filter((h) => h.day === day).length, { tries } = c.story;
+  const pile = drawPile({ content, directive, level: c.level, seen: c.seen, rng: rngFromSeed(c.seed, `jour-${day}-${attempt}${tries ? `-${tries}` : ""}`) });
+  const checkpoints = day < c.next_day ? c.checkpoints
+    : [...c.checkpoints.filter((x) => x.day < day), { day, balance: c.balance, history: c.history, home: c.home, story: c.story }];
+  return { ...c, checkpoints, current: { day, level: c.level, pile, stamped: [], time_limit_ms: timeLimit(directive, c.mode), elapsed_ms: 0, extra: 0 } };
+}
+
+/** Repart du matin d'un jour déjà joué, pour tenter une autre fin. Les copies changent, la suite est oubliée. */
+export function rewind(c: Career, day: number): Career {
+  const from = c.checkpoints.find((x) => x.day === day);
+  if (!from) throw new Error(`pas de point de reprise au jour ${day}`);
+  const { balance, history, home, story } = from;
+  return { ...c, balance, history, home, story: { ...story, tries: c.story.tries + 1 }, next_day: day, current: null, evening: null, checkpoints: c.checkpoints.filter((x) => x.day < day) };
 }
 
 /** Clôt la journée : ticket, solde, budget du soir, jour suivant. Rejouer un jour sert à s'entraîner, sans toucher au solde. */

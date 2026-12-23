@@ -49,7 +49,7 @@ export function lineContent(line: Line): Child[] {
   } catch { return [line.text]; }
 }
 
-export const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calm");
 
 export function download(name: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: name.endsWith(".csv") ? "text/csv;charset=utf-8" : "application/json" }));
@@ -60,6 +60,25 @@ export function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Une pluie de confettis dans un cadre. */
+export function confetti(el: HTMLElement): void {
+  if (reducedMotion()) return;
+  const colors = ["#c58b1a", "#a63d32", "#4f9466", "#4f6d7a", "#f3e36b"];
+  const rain = h("div", { class: "confetti", "aria-hidden": "true" }, Array.from({ length: 36 }, (_, i) =>
+    h("i", { style: `left:${Math.random() * 100}%;background:${colors[i % 5]};animation-delay:${Math.random() * 1.2}s;animation-duration:${2 + Math.random() * 1.6}s` })));
+  el.append(rain);
+  setTimeout(() => rain.remove(), 5200);
+}
+
+/** Petit bouton avec une image ; `label` est lu par les lecteurs d'écran. */
+export function iconButton(kind: "gear" | "sound", label: string, act: () => void): HTMLButtonElement {
+  const b = h("button", { class: `btn quiet icon ${kind}`, type: "button", "aria-label": label, title: label, onclick: act });
+  b.innerHTML = kind === "gear"
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9" stroke-width="3"/></g></svg>`
+    : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="waves-on" d="M16 8.5q3 3.5 0 7M18.5 5.5q5.5 6.5 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="waves-off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  return b;
+}
+
 /** Fenêtre de dialogue. Le chrono s'arrête tant qu'il y en a une d'ouverte (voir main.ts). */
 export function dialog(title: string, body: Child[], buttons: { label: string; primary?: boolean; act?: () => void }[]): void {
   const box = h("dialog", { class: "paper dialog", "aria-label": title, onclose: () => box.remove() },
@@ -67,5 +86,7 @@ export function dialog(title: string, body: Child[], buttons: { label: string; p
     h("div", { class: "row" }, buttons.map((b) => h("button", { class: b.primary ? "btn primary" : "btn", onclick: () => { box.close(); b.act?.(); } }, b.label))));
   document.body.append(box);
   box.showModal();
+  // une longue liste s'ouvre par le haut, pas sur le bouton « Fermer »
+  box.scrollTop = 0;
 }
 export const dialogOpen = (): boolean => document.querySelector("dialog[open]") !== null;

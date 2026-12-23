@@ -6,3 +6,5 @@ export * from "./save.ts";
 export * from "./texts.ts";
 export * from "./visitors.ts";
 export * from "./household.ts";
+export * from "./story.ts";
+export * from "./achievements.ts";

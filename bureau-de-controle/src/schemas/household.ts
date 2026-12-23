@@ -55,12 +55,5 @@ export const HouseholdFile = z.strictObject({
   expenses: z.array(Expense),
   /** ce qui arrive un soir donné, avant de payer ; `money` peut être négatif */
   events: z.array(z.strictObject({ day: PosInt, speaker: Id.optional(), money: z.number().int().default(0), ...effectFields })),
-  /** bilan du dernier soir : la première fin dont les conditions sont remplies */
-  endings: z.array(z.strictObject({
-    title: Text, text: Text,
-    /** aucune situation en cours et aucune dette */
-    serene: z.boolean().default(false),
-    min_balance: NonNegInt.default(0),
-  })).min(1),
-}).refine((f) => { const e = f.endings.at(-1)!; return !e.serene && e.min_balance === 0; }, "la dernière fin doit être sans condition (ni serene, ni min_balance)");
+});
 export type HouseholdFile = z.infer<typeof HouseholdFile>;

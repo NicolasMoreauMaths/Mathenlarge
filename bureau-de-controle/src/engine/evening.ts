@@ -19,6 +19,8 @@ export type Evening = {
   required: Expense[];
   optional: Expense[];
   shop: Souvenir[];
+  /** objets de l'objectif encore à acheter, et leur prix */
+  goal: { left: number; price: number };
   /** à payer d'office, dette comprise */
   due: number;
 };
@@ -28,7 +30,7 @@ const change = (list: string[], c: Change): string[] => [...list.filter((id) => 
 
 /** Ce qui attend le joueur ce soir-là. */
 export function eveningOf(content: Content, c: Pick<Career, "balance" | "home">, day: number): Evening {
-  const { household: file, visitors } = content;
+  const { household: file, visitors, story } = content;
   const events = file.events.filter((e) => e.day === day);
   const situations = events.reduce(change, c.home.situations);
   const bills = file.expenses.filter((e) => e.from_day <= day && day <= (e.until_day ?? Infinity)
@@ -40,23 +42,25 @@ export function eveningOf(content: Content, c: Pick<Career, "balance" | "home">,
     debt: c.home.debt,
     optional: bills.filter((e) => !e.required),
     shop: visitors.souvenirs.filter((s) => !c.home.souvenirs.includes(s.kind)),
+    goal: { left: Math.max(0, story.goal.count - c.home.goal), price: story.goal.price },
     due: required.reduce((n, e) => n + e.cost, c.home.debt),
   };
 }
 
 /** Un soir où il n'y a rien à payer, à acheter ni à raconter est sauté. */
-export const hasEvening = (e: Evening): boolean => e.events.length + e.required.length + e.optional.length + e.shop.length + e.debt > 0;
+export const hasEvening = (e: Evening): boolean => e.events.length + e.required.length + e.optional.length + e.shop.length + e.goal.left + e.debt > 0;
 
 export const EMPTY_CHOICE: EveningChoice = { expenses: [], souvenirs: [] };
 
 /** Ce qu'il reste après ces choix ; négatif si c'est trop cher. */
 export function remaining(e: Evening, choice: EveningChoice): number {
   const chosen = e.optional.filter((x) => choice.expenses.includes(x.id)).reduce((n, x) => n + x.cost, 0)
-    + e.shop.filter((s) => choice.souvenirs.includes(s.kind)).reduce((n, s) => n + s.price, 0);
+    + e.shop.filter((s) => choice.souvenirs.includes(s.kind)).reduce((n, s) => n + s.price, 0)
+    + Math.min(choice.goal ?? 0, e.goal.left) * e.goal.price;
   return e.wallet - e.due - chosen;
 }
 
-export type EveningReport = { day: number; texts: string[]; balance: number; debt: number; souvenirs: Souvenir[]; ending: HouseholdFile["endings"][number] | null };
+export type EveningReport = { day: number; texts: string[]; balance: number; debt: number; souvenirs: Souvenir[]; /** objets de l'objectif achetés ce soir */ goal: number };
 
 /** Paie la soirée choisie et applique les conséquences. */
 export function settleEvening(content: Content, c: Career, choice: EveningChoice): { career: Career; report: EveningReport } {
@@ -75,14 +79,10 @@ export function settleEvening(content: Content, c: Career, choice: EveningChoice
   }
   const bought = e.shop.filter((s) => choice.souvenirs.includes(s.kind));
   const debt = Math.min(Math.max(0, -left), content.household.max_debt), balance = Math.max(content.minBalance, left);
-  const home: HomeState = { situations, unpaid, debt, souvenirs: [...c.home.souvenirs, ...bought.map((s) => s.kind)] };
-  const last = e.day === content.directives.length;
-  const calm = !situations.length && !debt;
+  const goal = Math.min(choice.goal ?? 0, e.goal.left);
+  const home: HomeState = { situations, unpaid, debt, souvenirs: [...c.home.souvenirs, ...bought.map((s) => s.kind)], goal: c.home.goal + goal };
   return {
     career: { ...c, balance, home, evening: null },
-    report: {
-      day: e.day, texts, balance, debt, souvenirs: bought,
-      ending: last ? content.household.endings.find((x) => (!x.serene || calm) && balance >= x.min_balance) ?? null : null,
-    },
+    report: { day: e.day, texts, balance, debt, souvenirs: bought, goal },
   };
 }

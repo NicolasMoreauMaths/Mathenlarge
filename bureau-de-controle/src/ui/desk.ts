@@ -10,6 +10,7 @@ import type { StampInput, StampResult } from "../schemas/save.ts";
 import { copySheet, lineNumber, markSheet, stampMark } from "./copy.ts";
 import { deskThings } from "../scene/scene.ts";
 import type { Scene } from "../scene/scene.ts";
+import { sound } from "./sound.ts";
 import { dialogOpen, fill, h, reducedMotion, rich, signed } from "./dom.ts";
 
 export type Status = { done: number; total: number; money: number | null; note: string | null };
@@ -36,12 +37,12 @@ const narrow = () => window.matchMedia("(max-width: 899px)").matches;
 export type Booth = { el: HTMLElement; scene: Scene; place: (w: Workstation) => void; destroy: () => void };
 export type Workstation = { parts: HTMLElement[]; destroy: () => void };
 
-export function boothScreen(content: Content, scene: Scene, p: { day: string; title: string; clock: HTMLElement | null; home: () => void; help: () => void }): Booth {
+export function boothScreen(content: Content, scene: Scene, p: { day: string; title: string; clock: HTMLElement | null; home: () => void; help: () => void; /** réglages et son */ extras: HTMLElement[] }): Booth {
   const t = content.texts;
   const el = h("div", { class: "desk" },
     h("header", { class: "bar" },
-      h("button", { class: "btn quiet", type: "button", onclick: p.home }, `← ${t.common.home}`),
-      h("h1", { tabindex: "-1" }, p.day, h("span", {}, ` · ${p.title}`)), p.clock,
+      h("button", { class: "btn quiet", type: "button", onclick: p.home, "aria-label": t.common.home }, "←", h("span", { class: "wide" }, `\u00a0${t.common.home}`)),
+      h("h1", { tabindex: "-1" }, p.day, h("span", {}, ` · ${p.title}`)), p.clock, p.extras,
       h("button", { class: "btn quiet", type: "button", onclick: p.help, "aria-label": t.common.help }, h("span", { class: "wide" }, t.common.help), h("span", { class: "tiny" }, "?"))),
     scene.el);
   let current: Workstation | null = null;
@@ -64,6 +65,7 @@ export function workstation(p: DeskProps): Workstation {
   function pickLine(id: string) {
     if (stamped) return;
     line = line === id ? null : id;
+    sound.effect("pen");
     for (const li of sheet.querySelectorAll<HTMLElement>("[data-line]")) li.querySelector("button")!.setAttribute("aria-pressed", String(li.dataset.line === line));
     hint.textContent = line ? fill(t.desk.highlighted, { n: lineNumber(dossier, line) }) : t.desk.highlight_hint;
   }
@@ -147,6 +149,7 @@ export function workstation(p: DeskProps): Workstation {
     if (stamped) return;
     const out = p.stamp({ stamp: kind, reason, line_id: line });
     if (!out.ok) {
+      sound.effect("oops");
       alert.textContent = t.problems[out.problem];
       alert.hidden = false;
       reasons.classList.remove("shake");
@@ -156,6 +159,7 @@ export function workstation(p: DeskProps): Workstation {
       return;
     }
     stamped = true;
+    sound.effect("stamp", .06);
     zone.append(stampMark(content, kind));
     copy.classList.remove("enter");
     copy.classList.add("hit");
@@ -166,7 +170,11 @@ export function workstation(p: DeskProps): Workstation {
       if (narrow()) zone.scrollIntoView({ block: "center" });
       tools.replaceChildren(h("p", { class: "filed", role: "status" }, t.feedback.filed));
       timer = window.setTimeout(leaveCopy, 1700);
-    } else showFeedback(out.result, echo);
+    } else {
+      const { correct, bonus } = out.result;
+      sound.effect(!correct ? "wrong" : bonus ? "bonus" : "right", .34);
+      showFeedback(out.result, echo);
+    }
   }
 
   function showFeedback(r: StampResult, echo: HTMLElement | null) {
@@ -195,6 +203,7 @@ export function workstation(p: DeskProps): Workstation {
   function leaveCopy() {
     if (leaving) return;
     leaving = true;
+    sound.effect("paper");
     p.scene.dismiss();
     if (reducedMotion()) { p.next(); return; }
     copy.classList.remove("hit");

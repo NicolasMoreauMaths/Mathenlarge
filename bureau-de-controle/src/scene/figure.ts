@@ -42,7 +42,14 @@ const HAT: Record<Look["hat"], (c: string) => string> = {
   astronaut: (c) => `<circle cx="100" cy="84" r="60" fill="#cfe3e6" fill-opacity=".1" stroke="${c}" stroke-width="8"/><circle cx="100" cy="84" r="64" fill="none" ${LINE}/>` + stroke("M60 60 Q68 44 84 38", "#ffffff", 5),
   headphones: (c) => stroke("M54 84 Q50 14 100 12 Q150 14 146 84", INK, 11) + stroke("M54 84 Q50 14 100 12 Q150 14 146 84", c, 5) + `<rect x="44" y="76" width="18" height="34" rx="7" fill="${c}" ${LINE}/><rect x="138" y="76" width="18" height="34" rx="7" fill="${c}" ${LINE}/>`,
   cap: (c) => shape("M60 60 Q60 20 100 20 Q140 20 140 60 Q100 48 60 60Z", c) + shape("M96 54 Q142 44 168 62 Q136 70 104 62Z", c),
+  helmet: (c) => shape("M56 62 Q56 14 100 14 Q144 14 144 62Z", c) + stroke("M88 17 V58 M112 17 V58", INK, 3) + shape("M44 60 Q100 46 156 60 Q158 70 150 70 Q100 58 50 70 Q42 70 44 60Z", c),
+  officer: (c) => shape("M52 26 Q100 -2 148 26 L138 56 Q100 44 62 56Z", c) + shape("M62 54 Q100 42 138 54 L142 66 Q100 78 58 66Z", INK) + shape("M100 16 L104 26 L115 26 L106 33 L110 43 L100 37 L90 43 L94 33 L85 26 L96 26Z", "#e3c76a", `stroke="${INK}" stroke-width="2"`),
+  leaves: (c) => shape("M96 54 Q36 40 30 -8 Q86 0 98 52Z", c) + shape("M104 54 Q164 40 170 -8 Q114 0 102 52Z", c) + shape("M100 56 Q72 8 100 -30 Q128 8 100 56Z", c) + stroke("M100 50 V-6 M92 44 Q62 26 46 8 M108 44 Q138 26 154 8", INK, 2) + shape("M58 58 H142 L138 72 H62Z", "#b3653a"),
 };
+
+/** Le masque de la Confrérie ; le chat, lui, le porte relevé sur la tête. */
+const MASK = dot(100, 90, 45, "#f4edd8", LINE) + dot(83, 88, 9, INK) + dot(117, 88, 9, INK) + dot(85, 86, 3, "#ffffff") + dot(119, 86, 3, "#ffffff")
+  + stroke("M84 62 q8 -7 16 0 t16 0 M84 72 q8 -7 16 0 t16 0", "#a63d32", 4) + stroke("M82 112 Q100 124 118 112", INK, 3.5);
 
 const EXTRA: Record<Look["extras"][number], (look: Look) => string> = {
   glasses: () => dot(83, 90, 13, "#ffffff", `fill-opacity=".25" ${LINE}`) + dot(117, 90, 13, "#ffffff", `fill-opacity=".25" ${LINE}`) + stroke("M96 89 H104 M70 87 L63 84 M130 87 L137 84"),
@@ -54,6 +61,10 @@ const EXTRA: Record<Look["extras"][number], (look: Look) => string> = {
   fangs: () => shape("M91 113 L94 121 L97 114Z M103 114 L106 121 L109 113Z", "#ffffff", `stroke="${INK}" stroke-width="1.5"`),
   wrinkles: () => stroke("M70 100 Q73 104 71 108 M130 100 Q127 104 129 108 M88 70 Q100 67 112 70", INK, 1.6),
   earrings: (l) => dot(62, 106, 4.5, l.accent, `stroke="${INK}" stroke-width="2"`) + dot(138, 106, 4.5, l.accent, `stroke="${INK}" stroke-width="2"`),
+  mask: (l) => (l.head === "cat" ? `<g transform="translate(62 -26) rotate(12) scale(.62)">${MASK}</g>` : MASK),
+  // lunettes, gros nez et moustache en balai
+  disguise: () => dot(82, 88, 14, "#ffffff", `fill-opacity=".3" ${LINE}`) + dot(118, 88, 14, "#ffffff", `fill-opacity=".3" ${LINE}`) + stroke("M96 86 H104 M68 85 L62 82 M132 85 L138 82", INK, 5)
+    + shape("M70 118 Q72 102 100 104 Q128 102 130 118 L122 114 L116 121 L108 115 L100 122 L92 115 L84 121 L78 114Z", "#5a3a20") + shape("M94 88 Q84 106 92 110 Q100 114 108 110 Q116 106 106 88 Q100 84 94 88Z", "#e79a86"),
 };
 
 const TORSO = "M34 296 L36 196 Q38 160 76 152 Q100 160 124 152 Q162 160 164 196 L166 296Z";
@@ -102,6 +113,6 @@ export function figureSvg(l: Look, view: "bust" | "full"): string {
   const extras = (list: Look["extras"]) => l.extras.filter((e) => list.includes(e)).map((e) => EXTRA[e](l)).join("");
   return `<svg viewBox="${view === "bust" ? "6 -28 188 238" : "0 -30 200 440"}" aria-hidden="true" focusable="false">`
     + (view === "full" ? legs : "") + `<g transform="translate(0 10)">${back}</g>` + (l.top === "coat" || l.top === "shirt" ? neck + clothes(l) + neck : clothes(l) + neck) + belly
-    + `<g class="head" transform="translate(0 10)">${antennas}${ears}${shape(HEAD[l.head], l.skin)}${l.head === "human" ? shade : ""}${extras(["beard", "freckles", "wrinkles"])}${face(l)}${front}${extras(["moustache", "fangs", "patch", "glasses", "earrings"])}${HAT[l.hat](l.hat_color)}</g>`
+    + `<g class="head" transform="translate(0 10)">${antennas}${ears}${shape(HEAD[l.head], l.skin)}${l.head === "human" ? shade : ""}${extras(["beard", "freckles", "wrinkles"])}${face(l)}${front}${extras(["moustache", "fangs", "patch", "glasses", "earrings", "disguise", "mask"])}${HAT[l.hat](l.hat_color)}</g>`
     + extras(["scarf"]) + "</svg>";
 }

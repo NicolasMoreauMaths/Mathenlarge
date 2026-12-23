@@ -5,6 +5,7 @@ import type { Content } from "../src/content/types.ts";
 import { currentDossier, stamp, tick } from "../src/engine/day.ts";
 import type { Level } from "../src/schemas/common.ts";
 import type { Directive } from "../src/schemas/directives.ts";
+import { StoryFile } from "../src/schemas/story.ts";
 import type { Dossier } from "../src/schemas/dossiers.ts";
 import type { Career, DayState, StampInput } from "../src/schemas/save.ts";
 
@@ -29,6 +30,10 @@ export function fakeContent(): Content {
   const all: Level[] = ["5e", "4e", "3e"];
   const make = (prefix: string, level: Level, n: number, c: string | null, tags?: string[]) =>
     Array.from({ length: n }, (_, i) => copy(`${prefix}-${i + 1}`, level, c, tags));
+  const story = StoryFile.parse({
+    version: 1, intro: [{ picture: "office", title: "i", text: "i" }], goal: { label: "b", item: "b", note: "n", price: 10, count: 2 }, project: { label: "p", target: 6 },
+    people: [], mornings: [], briefs: [], letters: [], encounters: [], endings: [{ id: "fin", title: "fin", picture: "rebuild", text: "fin", hint: "h" }], epilogue: [],
+  });
   return {
     faultCodes: Object.fromEntries([code("RED", all), code("BLUE", all), code("GREEN", ["3e"]), code("VALID_COPY", all)].map((c) => [c.code, c])),
     mix: { min_valid_share: 0.4, max_valid_share: 0.6 },
@@ -37,7 +42,10 @@ export function fakeContent(): Content {
     banks: [],
     texts: {} as Content["texts"],
     visitors: { souvenirs: [] } as unknown as Content["visitors"],
-    household: { version: 1, start_money: 0, max_debt: 0, family: [], situations: [], expenses: [], events: [], endings: [{ title: "fin", text: "fin", serene: false, min_balance: 0 }] },
+    household: { version: 1, start_money: 0, max_debt: 0, family: [], situations: [], expenses: [], events: [] },
+    // rien à acheter : pas de soirée, sauf dans les tests qui en parlent
+    story: { ...story, goal: { ...story.goal, count: 0 } },
+    achievements: [],
     dossiers: [
       ...make("ok-red", "5e", 6, null), ...make("ok-blue", "5e", 4, null, ["BLUE"]), ...make("ok-3e", "3e", 4, null, ["GREEN"]),
       ...make("red", "5e", 6, "RED"), ...make("blue", "5e", 4, "BLUE"), ...make("green", "3e", 4, "GREEN"),

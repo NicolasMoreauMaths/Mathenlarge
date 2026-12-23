@@ -1,7 +1,9 @@
 import type { Directive, Mix } from "../schemas/directives.ts";
 import type { BankMeta, Dossier } from "../schemas/dossiers.ts";
+import type { Achievement } from "../schemas/achievements.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
 import type { HouseholdFile } from "../schemas/household.ts";
+import type { StoryFile } from "../schemas/story.ts";
 import type { Texts } from "../schemas/texts.ts";
 import type { VisitorsFile } from "../schemas/visitors.ts";
 import type { DayCoverage } from "./coverage.ts";
@@ -13,6 +15,8 @@ export type RawContent = {
   texts: unknown;
   visitors: unknown;
   household: unknown;
+  story: unknown;
+  achievements: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -30,6 +34,9 @@ export type Content = {
   visitors: VisitorsFile;
   /** le budget du soir : dépenses, évènements, conséquences */
   household: HouseholdFile;
+  /** le fil rouge : rencontres, objectif, fins */
+  story: StoryFile;
+  achievements: Achievement[];
 };
 
 export type Issue = { level: "error" | "warning"; file: string; where: string; message: string };

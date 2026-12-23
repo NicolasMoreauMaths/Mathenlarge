@@ -11,6 +11,10 @@ import type { BankMeta } from "../schemas/dossiers.ts";
 import { FaultCodesFile } from "../schemas/fault-codes.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
 import { activeCodes, freshCodes, isCompatible, isReachable, validCountRange } from "../engine/eligibility.ts";
+import { AchievementsFile } from "../schemas/achievements.ts";
+import type { Achievement } from "../schemas/achievements.ts";
+import { StoryFile } from "../schemas/story.ts";
+import type { Condition } from "../schemas/story.ts";
 import { HouseholdFile } from "../schemas/household.ts";
 import { Texts } from "../schemas/texts.ts";
 import { VisitorsFile } from "../schemas/visitors.ts";
@@ -123,6 +127,48 @@ function checkHousehold(file: HouseholdFile, days: Directive[], report: Report):
   for (const s of file.situations) if (!cleared.has(s.id)) report(s.id, "rien ne met fin à cette situation : elle durerait jusqu'au dernier jour", "warning");
 }
 
+/** L'histoire doit désigner des personnes, des jours et des choix qui existent, et ne jamais bloquer le joueur. */
+function checkStory(file: StoryFile, list: Achievement[], ctx: { days: Directive[]; visitors: VisitorsFile | null; codes: Record<string, FaultCode> | null }, report: Report, inList: Report): void {
+  const { days, visitors, codes } = ctx;
+  const people = new Set(["cheffe", ...file.people.map((p) => p.id), ...(visitors?.visitors.map((v) => v.id) ?? [])]);
+  const flags = new Set([...(file.returning ? [file.returning] : []), ...file.encounters.flatMap((e) => e.choices.flatMap((c) => c.sets))]);
+  const used = new Set<string>();
+  const uses = (where: string, ids: string[], to = report) => ids.forEach((id) => { used.add(id); if (!flags.has(id)) to(where, `choix inconnu « ${id} » : aucune rencontre ne le pose (sets)`); });
+  const check = (where: string, c: Condition, day?: number) => {
+    uses(where, [...c.needs, ...c.unless]);
+    if (day !== undefined && !days.some((d) => d.day === day)) report(where, `le jour ${day} n'existe pas`);
+  };
+  for (const id of duplicates([...file.encounters, ...file.endings].map((x) => x.id))) report(id, "identifiant utilisé plusieurs fois");
+  for (const p of file.people) if (p.id === "cheffe" || visitors?.visitors.some((v) => v.id === p.id)) report(p.id, "cet identifiant est déjà pris (cheffe ou visitors.json)");
+  for (const id of duplicates(file.people.map((p) => p.id))) report(id, "personne définie deux fois");
+  for (const e of file.encounters) {
+    check(e.id, e, e.day);
+    if (visitors && !people.has(e.who)) report(e.id, `personne inconnue « ${e.who} »`);
+    const count = days.find((d) => d.day === e.day)?.dossier_count ?? Infinity;
+    if (e.before && e.before > count) report(e.id, `il n'y a que ${count} copies ce jour-là ; retirer before pour une rencontre après la dernière`);
+    if (!e.choices.some((c) => !c.needs.length && !c.unless.length && c.money >= 0)) report(e.id, "au moins un choix doit être gratuit et sans condition, sinon le joueur peut rester bloqué");
+    for (const c of e.choices) uses(e.id, [...c.needs, ...c.unless, ...c.clears]);
+  }
+  for (const m of file.mornings) check(`gazette du jour ${m.day}`, m, m.day);
+  for (const l of file.letters) check(`courrier du jour ${l.day}`, l, l.day);
+  for (const d of days) if (!file.mornings.some((m) => m.day === d.day)) report(`gazette du jour ${d.day}`, "aucune une pour ce jour", "warning");
+  file.epilogue.forEach((x, i) => check(`épilogue n° ${i + 1}`, x));
+  for (const x of file.endings) check(x.id, x);
+  const { needs, unless, min_rate, project, min_goal, max_goal, serene } = file.endings.at(-1)!;
+  if (needs.length || unless.length || [min_rate, project, min_goal, max_goal, serene].some((x) => x !== undefined)) report(file.endings.at(-1)!.id, "la dernière fin doit être sans condition");
+  const total = days.reduce((n, d) => n + d.dossier_count, 0);
+  if (file.project.target > total) report("project", `${file.project.target} pièces demandées pour ${total} copies en tout : impossible à atteindre`);
+
+  for (const id of duplicates(list.map((a) => a.id))) inList(id, "succès défini deux fois");
+  for (const a of list) {
+    if ("flag" in a.when) uses(a.id, [a.when.flag], inList);
+    else if ("ending" in a.when) { const { ending } = a.when; if (!file.endings.some((e) => e.id === ending)) inList(a.id, `fin inconnue « ${ending} »`); }
+    else if (a.when.code && codes && !codes[a.when.code]) inList(a.id, `code inconnu « ${a.when.code} »`);
+    else if (a.when.metric === "endings" && a.when.min > file.endings.length) inList(a.id, `il n'y a que ${file.endings.length} fins`);
+  }
+  for (const f of flags) if (!used.has(f)) report(f, "ce choix ne sert nulle part (ni condition, ni succès)", "warning");
+}
+
 function duplicates(items: string[]): string[] {
   return [...new Set(items.filter((x, i) => items.indexOf(x) !== i))];
 }
@@ -143,6 +189,10 @@ export function validateContent(raw: RawContent): ValidationReport {
 
   const household = parse(HouseholdFile, raw.household, reporter("household.json"));
   if (household && plan) checkHousehold(household, plan.directives, reporter("household.json"));
+
+  const story = parse(StoryFile, raw.story, reporter("story.json"));
+  const trophies = parse(AchievementsFile, raw.achievements, reporter("achievements.json"));
+  if (story && plan) checkStory(story, trophies?.achievements ?? [], { days: plan.directives, visitors, codes }, reporter("story.json"), reporter("achievements.json"));
 
   if (!raw.banks.length) inBanks("dossiers", "aucune banque de dossiers");
   const banks = raw.banks.flatMap(({ file, data }) => checkBank(file, data, codes, reporter(`dossiers/${file}`)) ?? []);
@@ -184,8 +234,8 @@ export function validateContent(raw: RawContent): ValidationReport {
   return {
     ok,
     issues,
-    content: ok && codes && plan && texts && visitors && household
-      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts, visitors, household }
+    content: ok && codes && plan && texts && visitors && household && story && trophies
+      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts, visitors, household, story, achievements: trophies.achievements }
       : null,
     stats: {
       faultCodes: Object.keys(codes ?? {}).length,
