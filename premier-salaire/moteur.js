@@ -55,6 +55,7 @@ function majCagnotte() { $('#cagnotte').hidden = !S.heros; $('#cagnotte').style.
 /* Score de l'épisode en cours : la cagnotte n'est créditée qu'une fois par épisode (rejouer peut l'améliorer, jamais la doubler). */
 let score = null;
 function gagner(points, max, el) {
+  bien();
   score.pts += points; score.max += max;
   const e = S.ep[score.id] = S.ep[score.id] || {}; e.prime = Math.max(e.prime || 0, score.pts);
   if (points > 0) { bip(880, 1175); volePieces(el, Math.min(5, Math.ceil(points / 10))); }
@@ -74,6 +75,22 @@ function volePieces(el, n) {
 }
 /* Barème d'une réponse : 1er essai, 2e essai, ensuite */
 const prime = (essais, max = 40) => essais <= 0 ? max : essais === 1 ? max / 2 : max / 4;
+
+/* ── Frein aux réponses au hasard (seulement si REGLAGES.frein) : deux erreurs de suite, et les réponses se bloquent le temps de relire l'indice ── */
+let serie = 0;
+const bien = () => { serie = 0; };
+function faute(z, vite) {
+  if (!REGL.frein || (++serie < 2 && !vite)) return; serie = 1; /* tant qu'il n'y a pas de bonne réponse, chaque nouvelle erreur redonne une pause */
+  const r = $('.retour', z), bloc = z.closest('.carte') || z, LIBRE = '.retour,.pause,.pastilles,.libre', ACTIF = 'button:not(:disabled):not(.ecoute),input:not(:disabled),[data-cible]:not(:disabled)', gele = [], avant = document.activeElement; if (!r) return;
+  const bloque = e => [...e.children].forEach(x => { if (x.matches(LIBRE) || /^(H2|H3|P)$/.test(x.tagName)) return; if (x.querySelector(LIBRE)) return bloque(x); if (!x.matches(ACTIF) && !x.querySelector(ACTIF)) return; /* rien à toucher ici : une correction, par exemple, reste bien lisible */ x.inert = true; x.classList.add('gele'); gele.push(x); });
+  let n = REGL.frein; const p = document.createElement('div'); p.className = 'pause'; p.innerHTML = `<b>⏸️ Petite pause</b><span>Relis l’indice, puis réfléchis. Tu pourras répondre dans <span class="nb"><strong>${n}</strong> s</span>.</span><i style="animation-duration:${n}s"></i>`;
+  $$('.pause', bloc).forEach(x => x.remove()); r.after(p); bloque(bloc); setTimeout(() => dire(`Petite pause de ${n} secondes. Relis l’indice, puis réfléchis.`), 1200);
+  const b = p.getBoundingClientRect(); if (b.bottom > innerHeight) p.scrollIntoView({ block: 'end', behavior: calme() ? 'auto' : 'smooth' });
+  const t = setInterval(() => {
+    if (!p.isConnected) return clearInterval(t); if (--n > 0) return void ($('strong', p).textContent = n);
+    clearInterval(t); p.remove(); gele.forEach(x => { x.inert = false; x.classList.remove('gele'); }); if (document.activeElement === document.body && avant && avant.isConnected && !avant.disabled) avant.focus({ preventScroll: true });
+  }, 1000);
+}
 
 /* ── Retour (juste / à revoir) et suite ── */
 function retour(z, type, titre, texte) {
@@ -133,10 +150,10 @@ function etiquettes(z, { trous, cartes, max = 40, fini }) {
     glissable(b, z, (cible, carte) => {
       const t = trous[cible.dataset.cible]; if (!t || cible.classList.contains('plein')) return;
       if (carte.dataset.v === t.rep) {
-        cible.classList.add('plein'); cible.textContent = t.rep; cible.setAttribute('aria-label', t.rep); carte.remove(); reste--; bip(660);
+        cible.classList.add('plein'); cible.textContent = t.rep; cible.setAttribute('aria-label', t.rep); carte.remove(); reste--; bien(); bip(660);
         const r = $('.retour', z); r && r.classList.remove('vu');
         if (!reste) { main.remove(); gagner(prime(err, max), max, cible); fini(err); }
-      } else { err++; secoue(cible); retour(z, 'ko', 'Pas ici', typeof t.aide === 'function' ? t.aide(carte.dataset.v) : t.aide); }
+      } else { err++; secoue(cible); retour(z, 'ko', 'Pas ici', typeof t.aide === 'function' ? t.aide(carte.dataset.v) : t.aide); faute(z); }
     });
   });
 }
@@ -146,15 +163,23 @@ function tri(z, { bacs, items, un, max = 10, fini, suivant = 'Courrier suivant',
   const zone = document.createElement('div'); zone.className = un ? 'courrier' : 'produits';
   const pile = document.createElement('div'); pile.className = un ? 'pile' : 'main'; const B = document.createElement('div'); B.className = 'bacs';
   B.innerHTML = bacs.map((b, i) => `<button type="button" class="bac" data-cible="${i}"><span class="ti">${b.t}</span><small>${b.s || ''}</small><div class="dedans"></div></button>`).join('');
+  if (REGL.frein) items = [...items]; /* une carte ratée change de place dans la pile */
   zone.append(pile, B); z.append(zone); let n = 0, fautes = 0; const essais = new Map();
   const place = (it, el, c) => {
-    const i = +c.dataset.cible, e = essais.get(it) || 0;
+    const i = +c.dataset.cible, e = essais.get(it) || 0; if (!un) $$('.carte-g', pile).forEach(x => { x.disabled = false; }); /* les cartes en attente reviennent dès qu'on en a joué une autre */
     if (i === it.bac) {
       $('.dedans', c).insertAdjacentHTML('beforeend', it.mini); const p = prime(e, max); gagner(p, max, c); n++;
       if (un) { montreIndice(el); $$('.bac', B).forEach(b => b.disabled = true); el.disabled = true; retour(z, 'ok', it.titreOk || 'Bien vu !', it.ok); boutonSuite(z, () => { $('.retour', z).classList.remove('vu'); $$('.pied', z).forEach(p => p.remove()); $$('.bac', B).forEach(b => b.disabled = false); n < items.length ? montre() : fini(fautes); }, n < items.length ? suivant : dernier); }
       else { el.remove(); it.ok ? retour(z, 'ok', 'Oui !', it.ok) : ($('.retour', z) || { classList: { remove() {} } }).classList.remove('vu'); if (n === items.length) fini(fautes); }
-    } else { fautes++; essais.set(it, e + 1); secoue(el); retour(z, 'ko', 'Regarde mieux', typeof it.ko === 'function' ? it.ko(i) : it.ko); }
+    } else { fautes++; essais.set(it, e + 1); secoue(el); retour(z, 'ko', 'Regarde mieux', typeof it.ko === 'function' ? it.ko(i) : it.ko); if (REGL.frein) plusTard(it, el); }
   };
+  /* Carte ratée : pas de deuxième essai immédiat, elle repart à la fin. S'il n'en reste qu'une, on fait une pause. */
+  const plusTard = (it, el) => {
+    if (un && n < items.length - 1) { items.push(items.splice(n, 1)[0]); $$('.bac', B).forEach(b => b.disabled = true); el.disabled = true; mot('On y reviendra à la fin.'); boutonSuite(z, () => { $('.retour', z).classList.remove('vu'); $$('.pied', z).forEach(p => p.remove()); $$('.bac', B).forEach(b => b.disabled = false); montre(); }, suivant); return faute(z); }
+    if (!un && $$('.carte-g', pile).length > 1) { pile.append(el); el.disabled = true; mot('Cette carte attend : range d’abord une autre carte.'); return faute(z); }
+    faute(z, true);
+  };
+  const mot = t => $('.retour', z).insertAdjacentHTML('beforeend', `<p class="tard">↪️ ${t}</p>`);
   const montreIndice = el => $$('[data-indice]', el).forEach(s => { const m = document.createElement('mark'); if (s.dataset.indice === 'v') m.className = 'v'; m.innerHTML = s.innerHTML; s.replaceWith(m); });
   const montre = () => { const it = items[n]; pile.innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.className = 'lettre ' + (it.classe || ''); b.innerHTML = it.html; pile.append(b); glissable(b, z, (c, el) => place(it, el, c)); };
   if (un) montre(); else items.forEach(it => { const b = document.createElement('button'); b.type = 'button'; b.className = 'carte-g'; b.innerHTML = it.html; pile.append(b); glissable(b, z, (c, el) => place(it, el, c)); });
@@ -172,7 +197,7 @@ function coupe(z, { total, pas, rep, depart = 0, gauche, droite, grad = 0, somme
   const gagne = () => { [i, m, p].forEach(e => e.disabled = true); retour(z, 'ok', 'Bien tranché !', bravo); gagner(prime(err, max), max, d); boutonSuite(z, suite); };
   $('.valide', d).onclick = () => {
     const v = +i.value; if (v === rep) return gagne();
-    err++; secoue($('.coupe', d)); const r = retour(z, 'ko', v > rep ? 'Un peu trop' : 'Pas assez', verif(v));
+    err++; secoue($('.coupe', d)); const r = retour(z, 'ko', v > rep ? 'Un peu trop' : 'Pas assez', verif(v)); faute(z);
     if (err >= 3) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn clair petit'; b.style.marginTop = '10px'; b.textContent = 'Montre-moi la méthode'; b.onclick = () => { i.value = rep; maj(); bravoAide(); }; r.append(b); }
   };
   const bravoAide = () => { [i, m, p].forEach(e => e.disabled = true); retour(z, 'info', 'La méthode', solution || bravo); gagner(0, max, d); boutonSuite(z, suite); };
@@ -185,7 +210,7 @@ function choix(z, { options, max = 40, suite, txt, pari }) {
     b.onclick = () => {
       if (pari) { $$('button', c).forEach(x => x.disabled = true); b.classList.add('pris'); pari(o); return; }
       if (o.ok) { $$('button', c).forEach(x => x.disabled = true); b.classList.add('juste'); retour(z, 'ok', 'Exact !', o.r); gagner(prime(err, max), max, b); boutonSuite(z, suite, txt); }
-      else { err++; b.disabled = true; b.classList.add('rate'); retour(z, 'ko', 'Pas tout à fait', o.r); }
+      else { err++; b.disabled = true; b.classList.add('rate'); retour(z, 'ko', 'Pas tout à fait', o.r); faute(z); }
     }; });
 }
 
