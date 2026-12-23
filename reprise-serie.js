@@ -455,6 +455,7 @@
     if (move && /^pointer/.test(type) && !e.buttons && !ecoutes.survol) return;
     var infos = position(pt.clientX, pt.clientY, e.target, !depart)
       .concat(e.touches ? [] : [e.pointerId || 0, e.pointerType || 'mouse', e.button, e.buttons]);
+    if (type === 'pointerdown') infos.push(Math.round(window.scrollY));
     if (move && maintenant() - dernierMove < 12) { moveEnAttente = [type, e.target, infos]; return; }
     if (!move && moveEnAttente) noter.apply(null, moveEnAttente);
     moveEnAttente = null;
@@ -503,10 +504,14 @@
   /* ---------- Reprise ---------- */
   function faire(el, e) { (el.dispatchEvent ? el : document.body).dispatchEvent(e); }
   var transfert = null;
-  function xy(ref, fx, fy) {
+  /* Point visé à l'écran. S'il est hors de la fenêtre, on fait défiler : jusqu'au milieu
+     avant un geste, mais juste ce qu'il faut pendant un glissé (la page compare avec le départ). */
+  function xy(ref, fx, fy, glisse) {
     var r = cadre(ref), x = r.left + fx * r.width, y = r.top + fy * r.height;
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
-      window.scrollBy({ left: x < 0 || x >= innerWidth ? x - innerWidth / 2 : 0, top: y < 0 || y >= innerHeight ? y - innerHeight / 2 : 0, behavior: 'instant' });
+    function saut(p, taille) { return p >= 0 && p < taille ? 0 : !glisse ? p - taille / 2 : p < 0 ? p - 20 : p - taille + 20; }
+    var dx = saut(x, innerWidth), dy = saut(y, innerHeight);
+    if (dx || dy) {
+      window.scrollBy({ left: dx, top: dy, behavior: 'instant' });
       r = cadre(ref); x = r.left + fx * r.width; y = r.top + fy * r.height;
     }
     return { x: x, y: y };
@@ -569,7 +574,8 @@
     }
     var ref = retrouver(data.p[g[3]]);
     if (!ref || !ref.getBoundingClientRect) ref = el.getBoundingClientRect ? el : document.body;
-    var p = xy(ref, g[4], g[5]), e;
+    if (type === 'pointerdown') window.scrollTo({ top: g[10] || 0, behavior: 'instant' });    // même vue qu'au départ
+    var p = xy(ref, g[4], g[5], !/down$|start$/.test(type)), e;
     base.clientX = p.x; base.clientY = p.y;
     entrerGeste(i);
     if (/^touch/.test(type)) {
