@@ -84,7 +84,7 @@
     liste.unshift(F);
     $('etat').textContent = ecrire(liste) ? 'Enregistré' : 'Impossible d\'enregistrer : la mémoire du navigateur est pleine ou bloquée.';
   }
-  function aEnregistrer() { $('etat').textContent = '…'; clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 500); }
+  function aEnregistrer() { $('etat').textContent = 'Enregistrement…'; clearTimeout(minuterie); minuterie = setTimeout(enregistrer, 500); }
   function titreDe(f) {
     var b = f.blocs.find(function (x) { return x.t === 'titre' && texteDe(x.html); });
     return b ? texteDe(b.html) : 'Fiche sans titre';
@@ -97,7 +97,8 @@
   function noter() {
     clearTimeout(attenteFrappe); attenteFrappe = 0;
     var p = photo();
-    if (p !== present) { passe.push(present); if (passe.length > 100) passe.shift(); futur = []; present = p; aEnregistrer(); }
+    if (p !== present) { if (messageAnnuler) $('message').hidden = true;       // « Annuler » viserait autre chose
+      passe.push(present); if (passe.length > 100) passe.shift(); futur = []; present = p; aEnregistrer(); }
     boutonsHistorique();
   }
   function noterFrappe() { aEnregistrer(); clearTimeout(attenteFrappe); attenteFrappe = setTimeout(noter, 700); $('btnAnnuler').disabled = false; }
@@ -269,8 +270,13 @@
     if (!etroit.matches) rendreModifiable(s, b);
     else {
       var x = s.querySelector('.texte'); if (x) x.dataset.aide = AIDES[b.t]; if (x && !b.html) { x.classList.add('vide'); x.innerHTML = '<p><br></p>'; }
-      s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', 'Modifier : ' + (b.tag || texteDe(b.html) || AIDES[b.t] || (b.t === 'dessin' ? 'figure' : 'case')));
+      s.tabIndex = 0; s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Modifier : ' + (b.tag || texteDe(b.html) || AIDES[b.t] || (b.t === 'dessin' ? 'figure' : 'case')));
     }
+    var croix = el('button', 'croix'); croix.type = 'button'; croix.title = 'Supprimer ce bloc'; croix.setAttribute('aria-label', 'Supprimer ce bloc');
+    croix.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); });
+    croix.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    croix.addEventListener('click', function (e) { e.stopPropagation(); supprimer(b); });
+    s.appendChild(croix);
     return s;
   }
   function refaire(b) { var a = elementDe(b.id), n = preparer(b); a.replaceWith(n); if (actif === b.id) n.classList.add('actif'); miseEnPage(); return n; }
@@ -331,6 +337,7 @@
     echelle = Math.min(1, place / large);
     var h = nbPages * HAUT + (nbPages - 1) * ECART;
     $('feuilles').style.transform = echelle < 1 ? 'scale(' + echelle + ')' : '';
+    $('feuilles').style.setProperty('--loupe', 1 / echelle);       // la croix garde sa taille quand la feuille est réduite
     $('feuilles').style.height = h + 'px';
     $('feuilles').style.marginBottom = -(h * (1 - echelle)) + 'px';
     $('bureauInt').style.width = large * echelle + 'px';
@@ -373,11 +380,17 @@
     if (curseur) { if (etroit.matches) ouvrirZoom(b); else placerCurseur(elementDe(b.id).querySelector('.texte'), false); }
     return b;
   }
-  function supprimer(b, silence) {
-    F.blocs.splice(F.blocs.indexOf(b), 1);
-    var e = elementDe(b.id); if (e) e.remove();
-    if (actif === b.id) choisir(null);
+  function enlever(liste) {
+    noter();
+    liste.forEach(function (b) {
+      F.blocs.splice(F.blocs.indexOf(b), 1);
+      var e = elementDe(b.id); if (e) e.remove();
+      if (actif === b.id) choisir(null);
+    });
     miseEnPage(); noter(); marquerCartes();
+  }
+  function supprimer(b, silence) {
+    enlever([b]);
     if (!silence) message('Bloc supprimé.', 'Annuler', annuler);
   }
   function deplacer(b, rang) {      // rang : place voulue dans la liste actuelle
@@ -436,7 +449,7 @@
       bouton('+', 'Figure plus grande', function () { b.z = ZOOMS[ZOOMS.indexOf(b.z) + 1]; redessiner(b); }, z >= ZOOMS.length - 1);
       bouton('Modifier', 'Modifier la figure', function () { modifierDessin(b); });
     }
-    bouton(ico('M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10'), 'Supprimer', function () { if ($('zoom').open) fermerZoom(); supprimer(b); });
+    bouton(ico('M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10') + '<span>Supprimer</span>', 'Supprimer ce bloc', function () { if ($('zoom').open) fermerZoom(); supprimer(b); });
   }
   function changer(b) {        // réglage d'un bloc, sans toucher à son texte (le curseur reste où il est)
     var e = elementDe(b.id);
@@ -484,7 +497,7 @@
       if (!lance) return;
       cancelAnimationFrame(defile); fantome.remove(); $('repere').hidden = true; document.body.classList.remove('glisse');
       if (quoi.bloc) elementDe(quoi.bloc.id).classList.remove('bouge');
-      if (ev.type === 'pointerup' && but) { if (quoi.bloc) deplacer(quoi.bloc, but.rang); else ajouter(quoi.creer(), but.rang); }
+      if (ev.type === 'pointerup' && but) { if (quoi.bloc) { deplacer(quoi.bloc, but.rang); (quoi.suite || []).reduce(function (avant, b) { deplacer(b, F.blocs.indexOf(avant) + 1); return b; }, quoi.bloc); } else ajouter(quoi.creer(), but.rang); }
       placerBarre();
       addEventListener('click', stopper, true); setTimeout(function () { removeEventListener('click', stopper, true); }, 0);
     }
@@ -544,27 +557,31 @@
       if (e.section !== section) { section = e.section; if (section) hote.appendChild(el('h4', '', section)); }
       var c = el('article', 'carte'); c.dataset.rang = i; c.dataset.col = SORTES[e.sorte].col;
       var t = el('div', 'carte-tete'), p = el('span', 'poignee'), a = el('button', '', 'Ajouter'); a.type = 'button';
-      p.innerHTML = POIGNEE; a.setAttribute('aria-label', 'Ajouter à la fiche : ' + e.titre);
+      p.innerHTML = POIGNEE;
       t.appendChild(p); t.appendChild(el('strong', '', e.titre)); t.appendChild(a);
       var x = el('div', 'carte-corps texte'); x.innerHTML = e.html;
       c.appendChild(t); c.appendChild(x); hote.appendChild(c);
       habiller(x);
       if (x.scrollHeight <= x.clientHeight + 4) x.classList.add('entier');
-      a.addEventListener('click', function () {
+      a.addEventListener('click', function () {        // un clic pose l'encadré, un autre l'enlève
+        var poses = blocsDe(i);
+        if (poses.length) { enlever(poses); message('Enlevé de ta fiche.', 'Annuler', annuler); return; }
         ajouter(depuisEncadre(i));
         if (etroit.matches) message('Ajouté à ta fiche.', 'Voir', function () { $('panneau').classList.remove('ouvert'); montrer(actif); });
       });
-      function glisser(seuil) { return function (ev) { if (ev.target !== a) commencerGlisser(ev, { nom: e.titre, creer: function () { return depuisEncadre(i); } }, seuil); }; }
+      function glisser(seuil) { return function (ev) { if (ev.target === a) return; var poses = blocsDe(i); commencerGlisser(ev, poses.length ? { nom: e.titre, bloc: poses[0], suite: poses.slice(1) } : { nom: e.titre, creer: function () { return depuisEncadre(i); } }, seuil); }; }      // déjà posé : on le déplace, sans le doubler
       p.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); glisser(3)(ev); });
       c.addEventListener('pointerdown', function (ev) { if (ev.pointerType === 'mouse') glisser(6)(ev); });
     });
     marquerCartes();
   }
+  function blocsDe(i) { return F.blocs.filter(function (b) { return b.src === F.lecon + '#' + i; }); }       // un encadré coupé en deux feuilles fait deux blocs
   function marquerCartes() {
     document.querySelectorAll('.carte').forEach(function (c) {
-      var pose = F.blocs.some(function (b) { return b.src === F.lecon + '#' + c.dataset.rang; });
+      var pose = blocsDe(c.dataset.rang).length > 0, b = c.querySelector('button');
       c.classList.toggle('posee', pose);
-      c.querySelector('button').textContent = pose ? '✓ Posé' : 'Ajouter';
+      b.textContent = pose ? 'Enlever' : 'Ajouter';
+      b.setAttribute('aria-label', (pose ? 'Enlever de la fiche : ' : 'Ajouter à la fiche : ') + c.querySelector('strong').textContent);
     });
   }
 
@@ -981,9 +998,9 @@
     m.style.top = (r.bottom + h + 12 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
   }
   function fermerMenu() { if (!menuOuvert) return; menuOuvert.m.hidden = true; menuOuvert.b.setAttribute('aria-expanded', 'false'); menuOuvert = null; }
-  var finMessage = 0;
+  var finMessage = 0, messageAnnuler = false;
   function message(t, bouton, action) {
-    var m = $('message'); clearTimeout(finMessage); m.textContent = t; m.hidden = false;
+    var m = $('message'); clearTimeout(finMessage); messageAnnuler = action === annuler; m.textContent = t; m.hidden = false;
     if (bouton) { var b = el('button', '', bouton); b.type = 'button'; b.onclick = function () { m.hidden = true; action(); }; m.appendChild(b); }
     finMessage = setTimeout(function () { m.hidden = true; }, bouton ? 6000 : 3500);
   }
