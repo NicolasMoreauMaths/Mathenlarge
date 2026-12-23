@@ -49,8 +49,11 @@ export class Monde{
     // Carte des sols : rouge = chemin, vert = sous-bois, bleu = sable
     const e=6,W=Math.round(l*e),H=Math.round(p*e),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);x.lineCap=x.lineJoin='round';x.globalCompositeOperation='lighter';
     const X=v=>(v-L.ouest)*e,Z=v=>(v-L.nord)*e;for(const[k,o]of[[2.0,'22'],[1.35,'55'],[.8,'ff']])for(const c of this.chemins){x.strokeStyle='#'+o+'0000';x.lineWidth=c.largeur*2*k*e;x.beginPath();c.courbe.forEach(([a,b],i)=>i?x.lineTo(X(a),Z(b)):x.moveTo(X(a),Z(b)));x.stroke()}
+    // Vert : là où la place est pavée
+    if(this.belle){x.filter='blur(5px)';for(const c of this.chemins)if(c.pave){x.strokeStyle=`rgb(0,${255*c.pave|0},0)`;x.lineWidth=c.largeur*1.75*e;x.beginPath();c.courbe.forEach(([a,b],i)=>i?x.lineTo(X(a),Z(b)):x.moveTo(X(a),Z(b)));x.stroke()}x.filter='none'}
     const t=new T.CanvasTexture(cv);t.flipY=false;t.anisotropy=4;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
-    const m=new T.MeshLambertMaterial({color:'#fff'});const co=k=>({value:new T.Color(k)});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uM:{value:t},uL:{value:new T.Vector4(L.ouest,L.nord,l,p)},h1:co(C.herbe[0]),h2:co(C.herbe[1]),h3:co(C.sous_bois),c1:co(C.chemin[0]),c2:co(C.chemin[1]),sa:co(C.sable),ro:co(C.roche)});
+    const m=new T.MeshLambertMaterial({color:'#fff'});const co=k=>({value:new T.Color(k)});const sols={};if(this.belle)for(const n of['terre','herbe','pave'])for(const k of['','_relief']){const x=sols['s_'+n+k]={value:new T.TextureLoader().load(`images/sols/${n}${k}.webp`)};x.value.wrapS=x.value.wrapT=T.RepeatWrapping;x.value.anisotropy=8;if(!k)x.value.colorSpace=T.SRGBColorSpace}
+    m.onBeforeCompile=s=>{Object.assign(s.uniforms,sols,{uEc:{value:new T.Vector3(1/C.echelles.terre,1/C.echelles.herbe,1/C.echelles.pave)}},{uM:{value:t},uL:{value:new T.Vector4(L.ouest,L.nord,l,p)},h1:co(C.herbe[0]),h2:co(C.herbe[1]),h3:co(C.sous_bois),c1:co(C.chemin[0]),c2:co(C.chemin[1]),sa:co(C.sable),ro:co(C.roche)});
       s.vertexShader='varying vec3 vP;varying vec3 vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vN=normal;');
       s.fragmentShader=`varying vec3 vP;varying vec3 vN;uniform sampler2D uM;uniform vec4 uL;uniform vec3 h1,h2,h3,c1,c2,sa,ro;
        float ha(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha(i),ha(i+vec2(1,0)),f.x),mix(ha(i+vec2(0,1)),ha(i+vec2(1,1)),f.x),f.y);}
@@ -60,7 +63,19 @@ export class Monde{
        c=mix(c,ro*(.75+.5*n2),smoothstep(.80,.66,vN.y+.08*n));
        c=mix(c,sa*(.92+.14*n2),smoothstep(1.55,1.0,vP.y+.5*n));
        float ch=smoothstep(.34,.52,r+(n2-.5)*.42);vec3 cc=mix(c1,c2,smoothstep(.3,.7,n2))*(.9+.16*n3);float ga=smoothstep(.80,.86,no(q*3.1+3.));cc=mix(cc,cc*.8,ga*.6);
-       c=mix(c,c*.72,smoothstep(.12,.4,r)*(1.-ch));c=mix(c,cc,ch);diffuseColor.rgb=c;`)};
+       ${this.belle?`
+       // Belle version : vraies textures, dont la teinte moyenne est ramenée aux couleurs de contenu/monde.json.
+       vec2 u1=q*uEc.x,u2=q*uEc.y,u3=q*uEc.z;vec2 u1b=mat2(.8,.6,-.6,.8)*q*uEc.x*.37,u2b=mat2(.6,.8,-.8,.6)*q*uEc.y*.31;float mel=smoothstep(.35,.65,fb(q*.21+2.));
+       vec3 tT=texture2D(s_terre,u1).rgb/textureLod(s_terre,u1,10.).rgb*mix(vec3(1.),texture2D(s_terre,u1b).rgb/textureLod(s_terre,u1b,10.).rgb,.6);
+       vec3 tH=mix(texture2D(s_herbe,u2).rgb,texture2D(s_herbe,u2b).rgb,mel*.6)/textureLod(s_herbe,u2,10.).rgb;
+       vec3 tP=texture2D(s_pave,u3).rgb;float lP=dot(tP,vec3(.33))/dot(textureLod(s_pave,u3,10.).rgb,vec3(.33));
+       float bord=dot(tT,vec3(.333))-1.;ch=smoothstep(.40,.50,r+(n2-.5)*.42-bord*.22+(dot(tH,vec3(.333))-1.)*.25);
+       c*=mix(vec3(1.),tH*tH,.85);cc=mix(c1,c2,smoothstep(.3,.7,n2))*mix(vec3(1.),max(tT,vec3(.45)),.7);
+       float mP=texture2D(uM,(q-uL.xy)/uL.zw).g;float lF=dot(texture2D(s_pave,u3,4.).rgb,vec3(.33))/dot(textureLod(s_pave,u3,10.).rgb,vec3(.33));float pv=smoothstep(.02,.2,mP)*smoothstep(.40,.56,mP+(n-.5)*.45+(lF-1.)*1.1);
+       cc=mix(cc,tP*(1.45+.35*n2),pv);
+       vec2 rT=texture2D(s_terre_relief,u1).xy*2.-1.,rH=texture2D(s_herbe_relief,u2).xy*2.-1.,rP=texture2D(s_pave_relief,u3).xy*2.-1.;vec2 relief=mix(rH*.8,mix(rT*.7,rP*1.5,pv),ch);`:''}
+       c=mix(c,c*.72,smoothstep(.12,.4,r)*(1.-ch));c=mix(c,cc,ch);diffuseColor.rgb=c;`);
+      if(this.belle)s.fragmentShader='uniform sampler2D s_terre,s_herbe,s_pave,s_terre_relief,s_herbe_relief,s_pave_relief;uniform vec3 uEc;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>','normal=normalize(normal+(viewMatrix*vec4(relief.x,0.,relief.y,0.)).xyz);')};
     const o=new T.Mesh(g,m);o.receiveShadow=true;this.scene.add(o);this.solMesh=o}
   mer(){const g=new T.PlaneGeometry(520,520,1,1).rotateX(-Math.PI/2);const u=this.uMer={uT:temps,c1:{value:new T.Color()},c2:{value:new T.Color()},lu:{value:new T.Color()},fL:{value:0},fogC:{value:new T.Color()},cam:{value:new T.Vector3()},uX:{value:new T.Vector4(this.D.cote.x,0,0,0)}};
     const v=this.D.cote.vagues;const m=new T.ShaderMaterial({uniforms:u,transparent:true,vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:`varying vec3 w;uniform float uT,fL;uniform vec3 c1,c2,lu,fogC;uniform vec4 uX;
@@ -85,13 +100,15 @@ export class Monde{
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
       }`});this.dome=new T.Mesh(new T.SphereGeometry(400,32,20),m);this.dome.frustumCulled=false;this.dome.renderOrder=-1;this.scene.add(this.dome);this.scene.fog=new T.Fog('#304a80',20,120)}
-  lumieres(){this.hemi=new T.HemisphereLight();this.scene.add(this.hemi);const s=this.soleil=new T.DirectionalLight();s.castShadow=true;const k=this.belle?2048:1024;s.shadow.mapSize.set(k,k);const c=s.shadow.camera,r=this.belle?26:20;c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=120;s.shadow.bias=-.0006;s.shadow.normalBias=.05;s.shadow.radius=3;this.scene.add(s,s.target);
+  lumieres(){this.hemi=new T.HemisphereLight();this.scene.add(this.hemi);const s=this.soleil=new T.DirectionalLight();s.castShadow=true;const k=this.belle?4096:1024;s.shadow.mapSize.set(k,k);const c=s.shadow.camera,r=this.belle?26:20;c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=120;s.shadow.bias=-.0006;s.shadow.normalBias=.05;s.shadow.radius=3;this.scene.add(s,s.target);
     this.points=[];for(let i=0;i<(this.belle?5:3);i++){const p=new T.PointLight('#ffb35c',0,11,1.6);this.scene.add(p);this.points.push(p)}
+    // Belle version : la lanterne la plus proche porte de vraies ombres.
+    if(this.belle){const p=this.points[0];p.castShadow=true;p.shadow.mapSize.set(1024,1024);p.shadow.camera.near=.55;p.shadow.camera.far=11;p.shadow.bias=-.004;p.shadow.normalBias=.04;p.shadow.radius=4}
     this.lanterne=new T.PointLight('#ffc078',0,9,1.5);this.scene.add(this.lanterne)}
   // --- modèles ---
   matiere(m,nom){const k=m.name+nom;if(this.matieres[k])return this.matieres[k];const herbe=/^Grass/.test(m.name),feuille=/Leaves|Flower/.test(m.name),vitre=/WindowGlass/.test(m.name);
-    const n=new T.MeshLambertMaterial({map:m.map,color:m.color,vertexColors:m.vertexColors,side:m.side,alphaTest:(m.alphaTest||m.transparent||/Vine/.test(m.name))?.42:0,name:m.name});
-    if(n.map){n.map.anisotropy=this.belle?4:1}if(vitre){n.map=null;n.color.set('#26365c');n.emissive.set('#ffb04e');this.vitres=n}
+    const riche=this.belle&&!herbe&&!feuille&&!vitre;const n=new(riche?T.MeshStandardMaterial:T.MeshLambertMaterial)({map:m.map,color:m.color,vertexColors:m.vertexColors,side:m.side,alphaTest:(m.alphaTest||m.transparent||/Vine/.test(m.name))?.42:0,name:m.name});
+    if(riche)for(const k of['normalMap','roughnessMap','metalnessMap','aoMap','roughness','metalness'])n[k]=m[k];if(n.map){n.map.anisotropy=this.belle?8:1}if(vitre){n.map=null;n.color.set('#26365c');n.emissive.set('#ffb04e');this.vitres=n}
     if(/^Candle|Flame/i.test(m.name))n.emissive.set('#442200');
     habiller(n,{souple:herbe?(/Tall/.test(nom)?.10:.12):feuille?(/Flower|Clover|Plant|Fern/.test(nom)?.05:.012):0,feuille:feuille||herbe,sol:herbe});if(herbe){n.map=null;n.vertexColors=false}if(/Bark/.test(m.name))n.color.setScalar(1.5);return this.matieres[k]=n}
   poser(nom,L,{ombre=true,recoit=true,portee=0,depuis=-1e9,bloc=26}={}){

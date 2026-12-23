@@ -11,7 +11,8 @@ await MeshoptEncoder.ready;await MeshoptDecoder.ready;await MeshoptSimplifier.re
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const rad=d=>d*Math.PI/360,quat=y=>[0,Math.sin(rad(y)),0,Math.cos(rad(y))];
 // Images : on ne garde que la couleur ; la lumière du jeu fait le reste, et ça tourne sur une tablette.
-function couleurSeule(doc){for(const m of doc.getRoot().listMaterials()){m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setMetallicFactor(0).setRoughnessFactor(.85)}}
+let belle=false; // true : on garde aussi relief et brillance (ordinateurs)
+function couleurSeule(doc){if(belle)return;for(const m of doc.getRoot().listMaterials()){m.setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setMetallicFactor(0).setRoughnessFactor(.85)}}
 // Feuillage : une feuille sur n, un peu plus grande.
 function allegerFeuilles(doc,part){for(const me of doc.getRoot().listMeshes())for(const p of me.listPrimitives()){const nom=p.getMaterial()?.getName()||'';const herbe=/^Grass/.test(nom);if(!/Leaves/.test(nom)&&!herbe)continue;const mini=herbe?3:20;if(herbe)part=R.decor.nature.herbe;
   const ix=p.getIndices(),I=Array.from(ix.getArray()),pos=p.getAttribute('POSITION');const n=pos.getCount(),par=Int32Array.from({length:n},(_,i)=>i);const cle={};
@@ -53,15 +54,21 @@ function plan(m){const P=[],V='village/glTF',E=m.etages,L=E[0].avant.length*2,l=
     for(const[sx,sz]of[[1,1],[1,-1],[-1,1],[-1,-1]])P.push([V,'Corner_Exterior_Wood',sx*L/2,y,sz*l/2,0])});
   const h=E.length*3;P.push([V,m.toit,0,h,0,0]);if(m.pignon){P.push([V,m.pignon,0,h,l/2,0],[V,m.pignon,0,h,-l/2,180])}
   for(const[n,x,y,z,r]of m.plus||[])P.push([/^(Prop|Roof|Wall|Floor|Balcony|Window|Corner|Stairs|Overhang)/.test(n)?V:'props/Exports/glTF',n,x,y,z,r]);return P}
+// Textures de sol : la couleur, et le relief calculé depuis la carte de hauteur.
+async function sols(){const t=1024;for(const[n,s]of Object.entries(R.sols)){await sharp(`${SRC}/${s.couleur}`).removeAlpha().resize(t,t).webp({quality:84}).toFile(`${ici}/images/sols/${n}.webp`);
+  if(s.relief_peint){await sharp(`${SRC}/${s.relief_peint}`).removeAlpha().resize(t,t).webp({quality:88}).toFile(`${ici}/images/sols/${n}_relief.webp`);continue}
+  const h=await sharp(`${SRC}/${s.hauteur}`).removeAlpha().greyscale().resize(t,t).blur(s.flou||.8).raw().toBuffer(),o=Buffer.alloc(t*t*3),a=(x,y)=>h[((y+t)%t)*t+(x+t)%t]/255;
+  for(let y=0;y<t;y++)for(let x=0;x<t;x++){const u=(a(x-1,y)-a(x+1,y))*s.relief,v=(a(x,y+1)-a(x,y-1))*s.relief,l=Math.hypot(u,v,1),i=(y*t+x)*3;o[i]=127.5+127.5*u/l;o[i+1]=127.5+127.5*v/l;o[i+2]=127.5+127.5/l}
+  await sharp(o,{raw:{width:t,height:t,channels:3}}).webp({quality:88}).toFile(`${ici}/images/sols/${n}_relief.webp`)}}
 const compresser=t=>textureCompress({encoder:sharp,targetFormat:'webp',resize:[t,t],quality:82});
 async function decor(){const d=new Document();d.createBuffer();d.createScene('decor');
   for(const g of Object.values(R.decor))for(const n of g.modeles)await ajouter(d,n,[[g.dossier,n,0,0,0,0]]);
   // Version très allégée des arbres, pour ceux qu'on voit de loin.
   for(const n of R.decor.nature.loin.modeles)await ajouter(d,n+'_loin',[[R.decor.nature.dossier,n,0,0,0,0]],true);
   const M=lire(ici+'/contenu/maisons.json');for(const[n,m]of Object.entries(M))if(m.etages)await ajouter(d,n,plan(m));
-  await d.transform(dedup(),prune(),unpartition(),compresser(512),meshopt({encoder:MeshoptEncoder,level:'medium'}));
-  await io.write(ici+'/modeles/decor.glb',d);let t=0;for(const n of d.getRoot().listScenes()[0].listChildren()){let k=0;n.traverse(x=>x.getMesh()?.listPrimitives().forEach(p=>k+=p.getIndices().getCount()/3));process.stdout.write(n.getName()+':'+k+' ')}
-  console.log('\ndecor',fs.statSync(ici+'/modeles/decor.glb').size,d.getRoot().listMaterials().length+' matières',d.getRoot().listTextures().length+' images')}
+  await d.transform(dedup(),prune(),unpartition(),compresser(belle?1024:512),meshopt({encoder:MeshoptEncoder,level:'medium'}));
+  await io.write(ici+(belle?'/modeles/decor_belle.glb':'/modeles/decor.glb'),d);let t=0;for(const n of d.getRoot().listScenes()[0].listChildren()){let k=0;n.traverse(x=>x.getMesh()?.listPrimitives().forEach(p=>k+=p.getIndices().getCount()/3));process.stdout.write(n.getName()+':'+k+' ')}
+  console.log('\ndecor',fs.statSync(ici+(belle?'/modeles/decor_belle.glb':'/modeles/decor.glb')).size,d.getRoot().listMaterials().length+' matières',d.getRoot().listTextures().length+' images')}
 async function familiers(){for(const[n,s]of Object.entries(R.familiers.modeles)){const d=await io.read(`${SRC}/${R.familiers.dossier}/${s}.glb`);
   await d.transform(resample(),dedup(),prune(),weld(),compresser(512),meshopt({encoder:MeshoptEncoder,level:'medium'}));await io.write(`${ici}/modeles/${n}.glb`,d);console.log(n,fs.statSync(`${ici}/modeles/${n}.glb`).size)}}
 // Humains : les cinq personnages KayKit partagent le même squelette ; on les range démontés dans un seul fichier.
@@ -77,4 +84,4 @@ async function humains(){const H=R.humains;let base;
     sc.dispose();const vus=new Set();base.getRoot().listScenes()[0].traverse(n=>vus.add(n));for(const n of base.getRoot().listNodes())if(!vus.has(n))n.dispose()}
   couleurSeule(base);await base.transform(resample(),dedup(),prune(),unpartition(),weld(),compresser(256),meshopt({encoder:MeshoptEncoder,level:'medium'}));
   await io.write(ici+'/modeles/humains.glb',base);console.log('humains',fs.statSync(ici+'/modeles/humains.glb').size,base.getRoot().listNodes().filter(n=>n.getMesh()).map(n=>n.getName()).join(' '),base.getRoot().listSkins().length)}
-if(quoi=='tout'||quoi=='decor')await decor();if(quoi=='tout'||quoi=='familiers')await familiers();if(quoi=='tout'||quoi=='humains')await humains();
+if(quoi=='tout'||quoi=='decor')await decor();if(quoi=='tout'||quoi=='belle'){belle=true;await decor();belle=false}if(quoi=='tout'||quoi=='sols')await sols();if(quoi=='tout'||quoi=='familiers')await familiers();if(quoi=='tout'||quoi=='humains')await humains();
