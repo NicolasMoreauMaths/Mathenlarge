@@ -566,7 +566,8 @@ function ressemblances() {
   var L = dernieres(), paires = [], par = {};
   var prep = L.map(function (c) {
     var a = analyse(c), t = {}, e = {};
-    Q_TEXTE.forEach(function (q) { var m = motsUtiles(q, c.r[q.id]); if (m.length >= 8) t[q.id] = { n: m.length, tri: trigrammes(m), txt: m.join(' ') }; });
+    /* phraseAttendue : la bonne réponse s'écrit presque toujours avec les mêmes mots, deux élèves honnêtes peuvent donc écrire la même phrase */
+    Q_TEXTE.forEach(function (q) { if (q.phraseAttendue) return; var m = motsUtiles(q, c.r[q.id]); if (m.length >= 8) t[q.id] = { n: m.length, tri: trigrammes(m), txt: m.join(' ') }; });
     Q_AUTO.forEach(function (q) { var x = a.q[q.id]; if (c.r[q.id] && (x.auto === 'ko' || x.auto === 'part')) e[q.id] = c.r[q.id]; });
     par[c.id] = [];
     return { c: c, t: t, e: e };
