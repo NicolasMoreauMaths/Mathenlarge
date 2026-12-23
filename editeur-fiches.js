@@ -2,16 +2,19 @@
    editeur-fiches.js — Mathenlarge, « Mes fiches » (editeur-fiches.html)
 
    Une fiche = une suite de blocs posés sur des feuilles A4 :
-     { id, t, w, col, tag, html, n, src }
-       t    titre | sous | texte | cadre | trous (case à compléter)
+     { id, t, w, col, tag, html, n, src, d, z }
+       t    titre | sous | texte | cadre | trous (case à compléter) | dessin
        w    2 = toute la largeur, 1 = une moitié
        col  couleur du bloc        tag  étiquette (cadre, trous)
        n    nombre de lignes (trous)
        src  « page.html#4 » : encadré de leçon d'origine
+       d, z  figure (voir dessin-fiches.js) et sa taille
+   « Me tester » (#test-<id>) se fait à partir des mêmes blocs ; le dernier
+   résultat est gardé dans la fiche : test { ok, n, d }.
    Les fiches restent dans le navigateur (localStorage « mel-fiches »),
    donc « Changer d'appareil » les emporte avec la progression.
    Aucun appel à l'IA, aucun compte.
-   Leçons : fiches-lecon.js. Formules : KaTeX (affichage), MathLive (saisie).
+   Leçons : fiches-lecon.js. Figures : dessin-fiches.js. Formules : KaTeX (affichage), MathLive (saisie).
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -35,7 +38,8 @@
     question: { tag: 'Ma question pour le prof', col: 'gris', n: 2 },
     libre: { tag: '', col: 'gris', n: 3 }
   };
-  var AIDES = { titre: 'Le titre de ta fiche', sous: 'Un titre', texte: 'Écris ici…', cadre: 'Écris ici…', trous: '' };
+  var AIDES = { titre: 'Le titre de ta fiche', sous: 'Un titre', texte: 'Écris ici…', cadre: 'Écris ici…', trous: '', dessin: '' };
+  var ZOOMS = [0.5, 0.7, 0.85, 1, 1.25, 1.5];      // tailles d'une figure
   var TAILLES = { petit: ['Petite', '13px'], normal: ['Normale', '15px'], grand: ['Grande', '17px'] };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -114,6 +118,7 @@
     if (t === 'titre' || t === 'sous') b.col = 'violet';
     if (t === 'cadre') { b.col = 'bleu'; b.tag = 'À retenir'; }
     if (t === 'trous') { b.col = 'violet'; b.tag = ''; b.n = 3; }
+    if (t === 'dessin') b.z = 1;
     for (var k in o) b[k] = o[k];
     return b;
   }
@@ -134,6 +139,12 @@
       try { katex.render(m.dataset.tex, m, { throwOnError: false, strict: false, trust: false }); } catch (e) { m.textContent = m.dataset.tex; }
       if (!m.nextSibling) m.after('\u200b');         // sinon on ne peut pas écrire après la formule
     });
+    zone.querySelectorAll('.trou').forEach(function (t) {
+      if (t.firstChild) return;
+      t.contentEditable = 'false'; t.textContent = '\u00a0'; t.title = 'Un mot à retrouver';
+      t.style.width = Math.max(5, Math.min(19, t.dataset.mot.length * 0.62 + 1.5)) + 'em';       // assez long pour l'écrire à la main
+      if (!t.nextSibling) t.after('\u200b');
+    });
     zone.querySelectorAll('img.fig:not([src])').forEach(function (i) {
       i.alt = 'Dessin de la leçon'; i.draggable = false;
       attentes.push(L.figure(i.dataset.fig).then(function (f) {
@@ -149,6 +160,7 @@
     if (b.col) s.dataset.col = b.col;
     if (b.t === 'trous') s.style.setProperty('--lignes', b.n || 3);
     if (b.t === 'cadre' || b.t === 'trous') s.appendChild(el('div', 'etiq', b.tag || ''));
+    if (b.t === 'dessin') { var f = el('div', 'dessin'); f.appendChild(MelDessin.svg(b.d, b.z)); s.appendChild(f); return s; }
     var x = el('div', 'texte');
     x.innerHTML = b.html || '';
     if (b.t === 'trous') {          // de vraies lignes : elles sortent bien sur toutes les imprimantes
@@ -160,6 +172,7 @@
   }
 
   function rendreModifiable(s, b) {
+    if (b.t === 'dessin') { s.addEventListener('dblclick', function () { modifierDessin(b); }); return; }
     var x = s.querySelector('.texte'), q = s.querySelector('.etiq');
     x.contentEditable = 'true'; x.spellcheck = true; x.lang = 'fr';
     x.setAttribute('role', 'textbox'); x.setAttribute('aria-multiline', 'true');
@@ -174,8 +187,9 @@
     x.addEventListener('drop', function (e) { e.preventDefault(); });
     x.addEventListener('keydown', function (e) { clavier(e, x, b); });
     x.addEventListener('click', function (e) {
-      var m = e.target.closest('.mf');
+      var m = e.target.closest('.mf'), t = e.target.closest('.trou');
       if (m) { e.preventDefault(); ouvrirFormule(x, b, m); }
+      else if (t) { e.preventDefault(); e.stopPropagation(); completer(b.id, Array.prototype.indexOf.call(x.querySelectorAll('.trou'), t)); }
     });
     if (q) {
       q.contentEditable = 'true'; q.dataset.aide = 'Étiquette'; q.spellcheck = false;
@@ -187,7 +201,7 @@
       q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); placerCurseur(x, false); } });
     }
   }
-  function marquerVide(x) { x.classList.toggle('vide', !x.textContent.replace(/[\s\u200b]/g, '') && !x.querySelector('.mf,img,table,li')); }
+  function marquerVide(x) { x.classList.toggle('vide', !x.textContent.replace(/[\s\u200b]/g, '') && !x.querySelector('.mf,.trou,img,table,li')); }
   function lire(x, b) {
     if (!x.firstElementChild) {   // tout a été effacé : on garde un paragraphe pour que la frappe reste propre
       var t = x.textContent; x.innerHTML = '<p></p>'; x.firstChild.textContent = t; if (!t) x.firstChild.appendChild(el('br'));
@@ -212,7 +226,8 @@
       var i = F.blocs.indexOf(b);
       supprimer(b, true);
       var avant = F.blocs[i - 1];
-      if (avant) placerCurseur(elementDe(avant.id).querySelector('.texte'), true);
+      if (avant && avant.t === 'dessin') choisir(avant.id);
+      else if (avant) placerCurseur(elementDe(avant.id).querySelector('.texte'), true);
     }
   }
   function coller(e, x, b) {
@@ -253,8 +268,8 @@
     habiller(s).then(function (r) { if (r.length) demanderMiseEnPage(); });
     if (!etroit.matches) rendreModifiable(s, b);
     else {
-      var x = s.querySelector('.texte'); x.dataset.aide = AIDES[b.t]; if (!b.html) { x.classList.add('vide'); x.innerHTML = '<p><br></p>'; }
-      s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', 'Modifier : ' + (b.tag || texteDe(b.html) || AIDES[b.t] || 'case'));
+      var x = s.querySelector('.texte'); if (x) x.dataset.aide = AIDES[b.t]; if (x && !b.html) { x.classList.add('vide'); x.innerHTML = '<p><br></p>'; }
+      s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', 'Modifier : ' + (b.tag || texteDe(b.html) || AIDES[b.t] || (b.t === 'dessin' ? 'figure' : 'case')));
     }
     return s;
   }
@@ -303,7 +318,7 @@
       f.style.top = i * (HAUT + ECART) + 'px';
       f.replaceChild(pied(titre, i + 1, nbPages), f.firstChild);
     });
-    ajusterEchelle(); placerBarre();
+    ajusterEchelle(); placerBarre(); conseiller();
   }
   function pied(titre, i, n) {
     var p = el('div', 'pied');
@@ -325,7 +340,7 @@
   function couperSiTropGrand(b) {
     for (var tour = 0; tour < 12 && b; tour++) {
       var s = elementDe(b.id);
-      if (!s || s.offsetHeight <= UTILE || b.t === 'trous') return;
+      if (!s || s.offsetHeight <= UTILE || b.t === 'trous' || b.t === 'dessin') return;
       var x = s.querySelector('.texte'), max = UTILE - (s.offsetHeight - x.offsetHeight) - 4, morceaux = Array.prototype.slice.call(x.children);
       var i = morceaux.findIndex(function (c) { return c.offsetTop - x.offsetTop + c.offsetHeight > max; });
       if (i < 0) return;
@@ -405,7 +420,7 @@
       hote.appendChild(x);
     }
     var p = el('span', 'poignee'); p.innerHTML = POIGNEE; p.title = 'Glisser pour déplacer';
-    p.addEventListener('pointerdown', function (e) { commencerGlisser(e, { bloc: b, nom: b.tag || texteDe(b.html) || 'Bloc' }, 0); });
+    p.addEventListener('pointerdown', function (e) { commencerGlisser(e, { bloc: b, nom: b.tag || texteDe(b.html) || (b.t === 'dessin' ? 'Figure' : 'Bloc') }, 0); });
     hote.appendChild(p);
     bouton(ico('M10 16V4M5 9l5-5 5 5'), 'Monter', function () { deplacer(b, F.blocs.indexOf(b) - 1); }, i === 0);
     bouton(ico('M10 4v12M5 11l5 5 5-5'), 'Descendre', function () { deplacer(b, F.blocs.indexOf(b) + 2); }, i === F.blocs.length - 1);
@@ -414,6 +429,12 @@
     if (b.t === 'trous') {
       bouton('− ligne', 'Une ligne de moins', function () { b.n--; changer(b); }, b.n <= 1);
       bouton('+ ligne', 'Une ligne de plus', function () { b.n++; changer(b); }, b.n >= 25);
+    }
+    if (b.t === 'dessin') {
+      var z = ZOOMS.indexOf(b.z);
+      bouton('−', 'Figure plus petite', function () { b.z = ZOOMS[ZOOMS.indexOf(b.z) - 1]; redessiner(b); }, z <= 0);
+      bouton('+', 'Figure plus grande', function () { b.z = ZOOMS[ZOOMS.indexOf(b.z) + 1]; redessiner(b); }, z >= ZOOMS.length - 1);
+      bouton('Modifier', 'Modifier la figure', function () { modifierDessin(b); });
     }
     bouton(ico('M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10'), 'Supprimer', function () { if ($('zoom').open) fermerZoom(); supprimer(b); });
   }
@@ -497,13 +518,14 @@
     F.lecon = url || ''; encadres = []; filtre = '';
     $('selLecon').value = F.lecon;
     if (url) $('voirLecon').href = url; else $('voirLecon').removeAttribute('href');
+    dessinerErreurs();
     $('filtres').textContent = '';
     $('cartes').textContent = '';
     if (!url) { info('Choisis une leçon : ses définitions, ses propriétés et ses méthodes apparaîtront ici.'); return Promise.resolve(); }
     info('Je lis la leçon…');
     return L.lire(url).then(function (liste) {
       if (!F || F.lecon !== url) return;
-      encadres = liste; dessinerCartes();
+      encadres = liste; dessinerCartes(); dessinerErreurs();
     }).catch(function () { if (F && F.lecon === url) info('Je n\'arrive pas à ouvrir cette leçon. Vérifie ta connexion, puis choisis-la de nouveau.'); });
   }
   function info(t) { $('cartes').textContent = ''; $('cartes').appendChild(el('p', 'info', t)); }
@@ -550,7 +572,7 @@
   var ETAPES = [
     { q: 'Qu\'est-ce qu\'il faut absolument savoir ?', a: 'Choisis la définition ou la propriété la plus importante de la leçon, et ajoute-la. Une ou deux suffisent.' },
     { q: 'Tu peux le dire avec tes mots ?', a: 'Comme si tu l\'expliquais à un camarade qui était absent. Ferme les yeux sur la leçon, puis vérifie.', cas: 'mots' },
-    { q: 'Tu as un exemple à toi ?', a: 'Invente-le, ou reprends un exercice que tu as réussi. Mets d\'autres nombres que ceux de la leçon.', cas: 'exemple' },
+    { q: 'Tu as un exemple à toi ?', a: 'Invente-le, ou reprends un exercice que tu as réussi. Mets d\'autres nombres que ceux de la leçon. Une figure aide souvent : bouton « Figure ».', cas: 'exemple' },
     { q: 'Il y a une méthode à connaître ?', a: 'Si la leçon en donne une, ajoute-la et garde seulement les étapes utiles.', filtre: 'methode' },
     { q: 'Où est-ce que tu te trompes ?', a: 'Repense à ton dernier exercice raté. Écris le piège, et comment l\'éviter.', cas: 'piege' },
     { q: 'Relis ta fiche.', a: 'Compare avec la leçon : tout est juste ? Surligne les mots importants, enlève ce qui ne sert pas, puis imprime.' }
@@ -574,6 +596,7 @@
   }
   function etape(i) {
     F.guide = i; dessinerGuide(); aEnregistrer();
+    if (i != null && ETAPES[i].cas === 'piege') $('erreurs').open = true;
     if (etroit.matches) $('panneau').classList.toggle('ouvert', i != null);      // le guide est en haut de ce panneau
     if (i == null) return;
     var e = ETAPES[i];
@@ -683,6 +706,10 @@
     $('zoomOutils').appendChild($('gTexte'));
     remplirActions($('zoomActions'), b);
     $('zoom').showModal();
+    if (b.t === 'dessin') { $('zoomOutils').hidden = true; s.addEventListener('click', function () { modifierDessin(b); }); return; }
+    $('zoomOutils').hidden = false;
+    if (b.cas === 'piege') { var liste = listeErreurs(true); if (liste) $('zoomCorps').appendChild(liste); }
+    if (s.querySelector('.trou')) return;        // le clavier cacherait la phrase à compléter
     placerCurseur(s.querySelector('.texte'), true);
   }
   function fermerZoom() { if ($('zoom').open) $('zoom').close(); }
@@ -692,6 +719,229 @@
     if (!F || !b || !trouver(b.id)) return;
     if (b.t === 'texte' && !b.html) { supprimer(b, true); return; }
     refaire(b); couperSiTropGrand(b); noter();
+  }
+
+  /* ═════ Figures ═════ */
+  function redessiner(b) {
+    refaire(b); noter();
+    if ($('zoom').open && blocZoom === b) { var s = $('zoomCorps').querySelector('.dessin'); s.textContent = ''; s.appendChild(MelDessin.svg(b.d, b.z)); }
+  }
+  function modifierDessin(b) { MelDessin.ouvrir(b.d, function (d) { b.d = d; redessiner(b); }); }
+
+  /* ═════ Mots à retrouver ═════ */
+  var trouEn = null, trouvePrec = '';
+  function trousDe(b) { return b.html && b.html.indexOf('class="trou"') >= 0 ? inerte(b.html).querySelectorAll('.trou') : []; }
+  function tousLesTrous() { var r = []; F.blocs.forEach(function (b) { for (var i = 0; i < trousDe(b).length; i++) r.push({ id: b.id, i: i }); }); return r; }
+  function completer(id, i) {
+    fermerZoom();
+    if (!$('dlgTrou').open) { trouvePrec = ''; $('dlgTrou').showModal(); }
+    montrerTrou(id, i);
+  }
+  function montrerTrou(id, i) {
+    var b = trouver(id), r = inerte(b.html), t = r.querySelectorAll('.trou')[i], h = $('trouPhrase');
+    trouEn = { id: id, i: i, mot: t.dataset.mot, essais: 0, vu: false };
+    var phrase = t.closest('p,li,td') || r, avant = phrase.previousElementSibling, reste = tousLesTrous().length;
+    t.classList.add('vise');
+    h.textContent = '';
+    if (b.tag) h.appendChild(el('small', '', b.tag));
+    // une phrase très courte se comprend mieux avec celle d'avant
+    if (phrase.textContent.length < 25 && avant && /^(P|LI)$/.test(avant.tagName)) { var a = el('p'); a.innerHTML = avant.innerHTML; h.appendChild(a); }
+    var p = el('p'); p.innerHTML = phrase.innerHTML; h.appendChild(p); habiller(h);
+    $('trouOu').textContent = reste > 1 ? 'Encore ' + reste + ' mots' : 'Dernier mot';
+    $('trouRetour').textContent = trouvePrec; $('trouRetour').className = 'trou-retour bon'; trouvePrec = '';
+    $('trouMot').hidden = false; $('trouMot').value = ''; $('trouVoir').hidden = false; $('trouOk').textContent = 'Vérifier';
+    $('trouMot').focus(); var v = h.querySelector('.vise'); h.scrollTop = Math.max(0, v.offsetTop - h.offsetTop - h.clientHeight / 2);
+    if (!etroit.matches) { choisir(id); montrer(id); }
+  }
+  // Les fautes de frappe et les accents ne comptent pas : on écrit le mot comme il faut
+  function sansArticle(t) { return L.simple(t).replace(/^(un|une|le|la|les|l'|des|du|de|d') ?/, '').replace(/ +/g, ' '); }
+  function ecart(a, b) {
+    var l = [], i, j; for (j = 0; j <= b.length; j++) l[j] = j;
+    for (i = 1; i <= a.length; i++) { var d = l[0]; l[0] = i; for (j = 1; j <= b.length; j++) { var g = l[j]; l[j] = Math.min(l[j] + 1, l[j - 1] + 1, d + (a[i - 1] === b[j - 1] ? 0 : 1)); d = g; } }
+    return l[b.length];
+  }
+  function juste(reponse, mot) {
+    var a = sansArticle(reponse), b = sansArticle(mot);
+    if (!a) return false;
+    return a === b || ecart(a, b) <= (b.length < 5 ? 0 : b.length < 12 ? 1 : 2);
+  }
+  function verifierTrou() {
+    if (trouEn.vu) return suivantTrou();
+    var v = $('trouMot').value, r = $('trouRetour');
+    if (!v.trim()) { $('trouMot').focus(); return; }
+    if (juste(v, trouEn.mot)) { trouvePrec = 'Oui : « ' + trouEn.mot + ' ».'; boucher(); return suivantTrou(); }
+    trouEn.essais++; r.className = 'trou-retour rate';
+    r.textContent = trouEn.essais === 1 ? 'Ce n\'est pas ça. Retourne voir la leçon, ou essaie encore.' : 'Pas encore. Ça commence par « ' + trouEn.mot.slice(0, trouEn.essais > 2 ? 3 : 1) + '… ».';
+    $('trouMot').select();
+  }
+  function voirTrou() {
+    var m = el('strong', 'trouve', trouEn.mot), t = $('trouPhrase').querySelector('.vise'); if (t) t.replaceWith(m);
+    boucher(); trouEn.vu = true;
+    $('trouRetour').className = 'trou-retour'; $('trouRetour').textContent = 'C\'était « ' + trouEn.mot + ' ».';
+    $('trouMot').hidden = true; $('trouVoir').hidden = true; $('trouOk').textContent = tousLesTrous().length ? 'Mot suivant' : 'Terminé'; $('trouOk').focus();
+  }
+  // Le mot retrouvé prend sa place, en gras ; le même mot ailleurs dans l'encadré aussi
+  function boucher() {
+    var b = trouver(trouEn.id), r = inerte(b.html), mot = L.simple(trouEn.mot);
+    r.querySelectorAll('.trou').forEach(function (t, i) { if (i === trouEn.i || L.simple(t.dataset.mot) === mot) { var s = el('strong', '', t.dataset.mot); t.replaceWith(s); } });
+    b.html = L.nettoyer(r, { saisie: true }); refaire(b); noter();
+  }
+  function suivantTrou() {
+    var reste = tousLesTrous(), rang = F.blocs.indexOf(trouver(trouEn.id));
+    if (!reste.length) { $('dlgTrou').close(); message('Tous les mots sont retrouvés. À toi d\'ajouter ton exemple\u00a0!'); return; }
+    var n = reste.find(function (t) { var k = F.blocs.indexOf(trouver(t.id)); return k > rang || k === rang && t.i >= trouEn.i; }) || reste[0];
+    montrerTrou(n.id, n.i);
+  }
+  function brancherTrous() {
+    $('trouOk').onclick = verifierTrou; $('trouVoir').onclick = voirTrou; $('trouFermer').onclick = function () { $('dlgTrou').close(); };
+    $('trouMot').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); verifierTrou(); } });
+  }
+
+  /* ═════ Conseils au-dessus de la feuille ═════ */
+  var conseilAffiche = '';
+  function conseiller() {
+    var n = tousLesTrous().length, longue = nbPages > 1 && !F.longue, h = $('conseils'), c = n + '|' + (longue ? nbPages : 0) + '|' + F.id;
+    if (c === conseilAffiche) return; conseilAffiche = c;
+    h.textContent = ''; h.hidden = !n && !longue;
+    if (n) {
+      var a = el('p', '', n + (n > 1 ? ' mots à retrouver' : ' mot à retrouver')), b = el('button', '', 'Compléter'); b.type = 'button';
+      b.onclick = function () { var t = tousLesTrous()[0]; if (t) completer(t.id, t.i); }; a.appendChild(b); h.appendChild(a);
+    }
+    if (longue) {
+      var p = el('p', 'long', nbPages + ' pages : qu\'est-ce que tu peux enlever ?'), x = el('button', '', 'Je garde tout'); x.type = 'button';
+      x.onclick = function () { F.longue = true; aEnregistrer(); conseiller(); }; p.appendChild(x); h.appendChild(p);
+    }
+  }
+
+  /* ═════ Ses questions « À revoir » du même chapitre (voir corrections.js) ═════ */
+  function erreurs() {
+    var c = F && F.lecon && chapitreDe(F.lecon), d, out = []; if (!c) return out;
+    try { d = JSON.parse(localStorage.getItem('mel-retravailler')) || {}; } catch (e) { return out; }
+    var ch = window.dataChapitres[c.niv + ':' + c.chap] || {};
+    (ch.exercices || []).concat(ch.exerciseurs || []).forEach(function (x) {
+      var q = d[x.url] && d[x.url].q; if (!q || !/^[\w-]+\.html$/.test(x.url)) return;
+      Object.keys(q).forEach(function (k) { out.push({ url: x.url + '#cq-' + encodeURIComponent(k), nom: 'Ex. ' + q[k].ex + (q[k].n ? ' · ' + q[k].n : ''), fiche: x.n, texte: String(q[k].texte || '') }); });
+    });
+    return out.slice(0, 12);
+  }
+  function listeErreurs(zoom) {
+    var liste = erreurs(); if (!liste.length) return null;
+    var u = el('ul', 'liste-erreurs');
+    if (zoom) { var h = el('li', 'intro', 'Tu avais marqué « À revoir » :'); u.appendChild(h); }
+    liste.forEach(function (e) {
+      var li = el('li'), a = el('a', '', e.nom); a.href = e.url; a.target = '_blank'; a.rel = 'noopener'; a.title = e.fiche;
+      li.appendChild(a); li.appendChild(el('span', '', e.texte.length > 110 ? e.texte.slice(0, 108) + '…' : e.texte)); u.appendChild(li);
+    });
+    return u;
+  }
+  function dessinerErreurs() {
+    var h = $('erreurs'), u = F && listeErreurs(); h.textContent = ''; h.hidden = !u; if (!u) return;
+    var n = u.children.length;
+    h.appendChild(el('summary', '', n > 1 ? 'Tes ' + n + ' questions à revoir' : 'Ta question à revoir'));
+    h.appendChild(el('p', '', 'C\'est là que tu te trompes dans ce chapitre. Qu\'est-ce qui t\'a piégé ?')); h.appendChild(u);
+    var b = el('button', '', 'Écrire mon piège'); b.type = 'button';
+    b.onclick = function () {
+      $('panneau').classList.remove('ouvert');
+      var c = F.blocs.find(function (x) { return x.cas === 'piege'; }) || ajouter(creerCase('piege'), F.blocs.length);
+      if (etroit.matches) ouvrirZoom(c); else { choisir(c.id); montrer(c.id); placerCurseur(elementDe(c.id).querySelector('.texte'), true); }
+    };
+    h.appendChild(b);
+  }
+
+  /* ═════ Me tester ═════
+     Une carte par encadré. Ce qui est caché :
+       - les mots importants (gras, surligné, trous) quand il y en a et que le titre ne dit rien (« Définition ») ;
+       - tout, si le titre suffit pour poser la question (« Propriété — Distributivité ») ;
+       - sinon tout sauf le début de la phrase ou le premier membre de la formule. */
+  var T = null;
+  var VAGUE = /^(définition|propriété|méthode|règle|formule|remarque|convention|théorème|vocabulaire|rappel|attention|à retenir|à savoir|avec mes mots)s?(\s*\d+)?$/i;
+  function cartesDe(f) {
+    var out = [], section = '';
+    f.blocs.forEach(function (b) {
+      if (b.t === 'sous') { section = texteDe(b.html); return; }
+      if (!/^(cadre|trous|texte)$/.test(b.t) || !b.html || b.cas === 'exemple' || b.cas === 'question') return;
+      if (b.t === 'texte' && texteDe(b.html).length < 25 && b.html.indexOf('class="mf"') < 0) return;
+      var tag = (b.tag || '').trim(), prec = out[out.length - 1];
+      if (/ \(suite\)$/.test(tag) && prec && prec.tag === tag.replace(/ \(suite\)$/, '')) { prec.html += b.html; return; }
+      out.push({ section: section, tag: tag, html: b.html, col: b.col || 'violet' });
+    });
+    return out;
+  }
+  function commencerTest(f) {
+    F = null; actif = null; document.body.classList.remove('a-fiche'); $('message').hidden = true;
+    $('accueil').hidden = true; $('editeur').hidden = true; $('tester').hidden = false;
+    $('finTest').href = '#' + f.id; document.title = 'Me tester : ' + titreDe(f);
+    T = { f: f, cartes: cartesDe(f), i: 0, ratees: [], tour: 1, ok: 0 };
+    if (!T.cartes.length) {
+      $('testOu').textContent = ''; $('testBarre').style.width = '0';
+      var c = carteTest(); c.appendChild(el('h2', '', 'Rien à réviser pour l\'instant')); c.appendChild(el('p', '', 'Ajoute un encadré de la leçon ou écris une phrase dans ta fiche, puis reviens te tester.')); return;
+    }
+    carte();
+  }
+  function carteTest() { var h = $('testCorps'); h.textContent = ''; var c = el('div', 'test-carte'); h.appendChild(c); h.scrollTop = 0; return c; }
+  function cacher(x, c) {        // renvoie la consigne
+    var flou = !c.tag || VAGUE.test(c.tag), cles = [];
+    if (flou) {
+      cles = L.motsCles(x, c.tag).map(function (m) { return m.noeud; });
+      x.querySelectorAll('[data-s],.trou').forEach(function (e) { if (!cles.some(function (k) { return k.contains(e) || e.contains(k); }) && e.textContent.length < 70) cles.push(e); });
+    } else x.querySelectorAll('.trou').forEach(function (e) { var s = el('strong', '', e.dataset.mot); e.replaceWith(s); });
+    cles.forEach(function (e) {
+      if (e.classList.contains('trou')) { var s = el('strong', '', e.dataset.mot); e.replaceWith(s); e = s; }
+      var k = el('span', 'cache'); e.replaceWith(k); k.appendChild(e);
+    });
+    if (cles.length) return cles.length > 1 ? 'Quels sont les mots cachés ?' : 'Quel est le mot caché ?';
+    x.classList.add('tout-cache');
+    return c.tag === 'Le piège où je tombe' ? 'Quel est ton piège, et comment tu l\'évites ?' : flou ? 'Comment ça continue ?' : 'Qu\'est-ce que tu sais là-dessus ?';
+  }
+  // Début de la phrase (cinq mots), ou formule jusqu'au signe =
+  function amorce(html) {
+    var r = inerte(html), p = r.querySelector('p,li,td') || r, m = p.querySelector('.mf'), out = '', mots = 0;
+    (function suit(n) {
+      for (var c = n.firstChild; c && mots < 5; c = c.nextSibling) {
+        if (c.nodeType === 3) { c.nodeValue.split(/(\s+)/).forEach(function (w) { if (mots < 5) { out += L.echapper(w); if (/[A-Za-zÀ-ÿ]/.test(w)) mots++; } }); }
+        else if (c.classList && c.classList.contains('mf')) { if (!out.trim() && c === m) return; out += c.outerHTML; }
+        else suit(c);
+      }
+    })(p);
+    if (mots >= 2 && texteDe(html).length > texteDe(out).length + 12) return '<p>' + out.trim() + ' …</p>';
+    if (m) {
+      var t = m.dataset.tex, n = 0;
+      for (var i = 0; i < t.length; i++) { if (t[i] === '{') n++; else if (t[i] === '}') n--; else if (t[i] === '=' && !n && !/\\(begin|not)/.test(t)) return '<p class="centre"><span class="mf" data-tex="' + L.echapper(t.slice(0, i) + '= \\;?') + '"></span></p>'; }
+    }
+    return '';
+  }
+  function carte() {
+    var c = T.cartes[T.i], h = carteTest(); h.dataset.col = c.col;
+    $('testOu').textContent = (T.i + 1) + ' sur ' + T.cartes.length; $('testBarre').style.width = 100 * T.i / T.cartes.length + '%';
+    h.appendChild(el('small', '', c.section || titreDe(T.f)));
+    if (c.tag) h.appendChild(el('h2', '', c.tag));
+    var x = el('div', 'texte corps'); x.innerHTML = c.html;
+    var consigne = cacher(x, c), debut = x.classList.contains('tout-cache') && (!c.tag || VAGUE.test(c.tag)) ? amorce(c.html) : '';
+    h.appendChild(el('p', 'consigne', debut || !x.classList.contains('tout-cache') || c.tag && !VAGUE.test(c.tag) ? consigne : 'Qu\'est-ce que tu avais écrit ici ?'));
+    if (debut) { var d = el('div', 'texte corps amorce'); d.innerHTML = debut; h.appendChild(d); habiller(d); }
+    h.appendChild(x); habiller(x);
+    var b = el('div', 'test-boutons'), v = el('button', 'plein', 'Voir la réponse'); v.type = 'button';
+    v.onclick = function () {
+      h.classList.add('vu'); b.textContent = '';
+      var n = el('button', 'non', 'À revoir'), o = el('button', 'oui', 'Je savais'); n.type = o.type = 'button';
+      n.onclick = function () { T.ratees.push(c); suite(); }; o.onclick = function () { T.ok++; suite(); };
+      b.appendChild(n); b.appendChild(o); o.focus({ preventScroll: true });
+    };
+    b.appendChild(v); $('testCorps').appendChild(b); v.focus({ preventScroll: true });
+  }
+  function suite() { if (++T.i < T.cartes.length) carte(); else bilan(); }
+  function bilan() {
+    var n = T.cartes.length, h = carteTest(); $('testBarre').style.width = '100%'; $('testOu').textContent = 'Terminé';
+    if (T.tour === 1) {        // la première réponse compte ; la date de la fiche ne change pas
+      T.f.test = { ok: T.ok, n: n, d: Date.now() };
+      ecrire(toutes().map(function (x) { if (x.id === T.f.id) x.test = T.f.test; return x; }));
+    }
+    h.appendChild(el('h2', 'score', T.ok + ' sur ' + n));
+    h.appendChild(el('p', '', !T.ratees.length ? 'Tu sais tout ! Refais le test dans quelques jours pour ne pas oublier.' : 'Relis ' + (T.ratees.length > 1 ? 'ces ' + T.ratees.length + ' encadrés' : 'cet encadré') + ' dans ta fiche, puis recommence avec ' + (T.ratees.length > 1 ? 'ceux-là' : 'celui-là') + '.'));
+    if (T.ratees.length) { var u = el('ul'); T.ratees.forEach(function (c) { u.appendChild(el('li', '', [c.section, c.tag].filter(Boolean).join(' : ') || texteDe(c.html).slice(0, 50))); }); h.appendChild(u); }
+    var b = el('div', 'test-boutons'), a = el('a', T.ratees.length ? 'second' : 'plein', 'Retour à ma fiche'); a.href = '#' + T.f.id; b.appendChild(a);
+    if (T.ratees.length) { var r = el('button', 'plein', T.ratees.length > 1 ? 'Refaire les ' + T.ratees.length + ' à revoir' : 'Refaire celui à revoir'); r.type = 'button'; r.onclick = function () { T = { f: T.f, cartes: T.ratees, i: 0, ratees: [], tour: 2, ok: 0 }; carte(); }; b.appendChild(r); }
+    $('testCorps').appendChild(b);
   }
 
   /* ═════ Impression ═════ */
@@ -763,21 +1013,22 @@
   function accueil() {
     if (F) { noter(); enregistrer(); }
     F = null; actif = null; document.body.classList.remove('a-fiche');
-    $('editeur').hidden = true; $('accueil').hidden = false; document.title = 'Mes fiches de révision | Mathenlarge';
+    $('editeur').hidden = true; $('tester').hidden = true; $('accueil').hidden = false; document.title = 'Mes fiches de révision | Mathenlarge';
     var liste = toutes(), ul = $('listeFiches'); ul.textContent = ''; $('aucuneFiche').hidden = !!liste.length;
     if (window.MelReviser) MelReviser.maj();
     liste.sort(function (a, b) { return b.maj - a.maj; }).forEach(function (f) {
       var li = el('li'), a = el('a'); a.href = '#' + f.id;
       a.appendChild(el('strong', '', f.titre || 'Fiche sans titre'));
-      a.appendChild(el('small', '', (f.niv ? nomNiveau(f.niv) + ' · ' : '') + 'modifiée le ' + new Date(f.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
+      a.appendChild(el('small', '', (f.niv ? nomNiveau(f.niv) + ' · ' : '') + 'modifiée le ' + new Date(f.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + (f.test && f.test.n > 0 ? ' · test : ' + (+f.test.ok) + ' sur ' + (+f.test.n) : '')));
+      var q = el('a', 'tester-lien', 'Me tester'); q.href = '#test-' + f.id; q.setAttribute('aria-label', 'Me tester sur la fiche ' + f.titre);
       var c = el('button', '', 'Copier'), s = el('button', '', 'Supprimer'); c.type = s.type = 'button';
       c.setAttribute('aria-label', 'Copier la fiche ' + f.titre); s.setAttribute('aria-label', 'Supprimer la fiche ' + f.titre);
-      c.onclick = function () { var n = JSON.parse(JSON.stringify(f)); n.id = ident(); n.maj = Date.now(); var t = n.blocs.find(function (b) { return b.t === 'titre'; }); if (t && t.html) t.html = t.html.replace(/<\/p>\s*$/, ' (copie)</p>'); n.titre = titreDe(n); if (!ecrire([n].concat(toutes()))) message('La mémoire du navigateur est pleine.'); accueil(); };
+      c.onclick = function () { var n = JSON.parse(JSON.stringify(f)); n.id = ident(); n.maj = Date.now(); delete n.test; var t = n.blocs.find(function (b) { return b.t === 'titre'; }); if (t && t.html) t.html = t.html.replace(/<\/p>\s*$/, ' (copie)</p>'); n.titre = titreDe(n); if (!ecrire([n].concat(toutes()))) message('La mémoire du navigateur est pleine.'); accueil(); };
       s.onclick = function () {
         ecrire(toutes().filter(function (x) { return x.id !== f.id; })); accueil();
         message('Fiche supprimée.', 'Annuler', function () { ecrire([f].concat(toutes())); accueil(); });
       };
-      li.appendChild(a); li.appendChild(c); li.appendChild(s); ul.appendChild(li);
+      li.appendChild(a); li.appendChild(q); li.appendChild(c); li.appendChild(s); ul.appendChild(li);
     });
   }
   function choisirNiveau(niv) {
@@ -805,14 +1056,14 @@
   function nouvelle(depart) {
     var f = { id: ident(), niv: choix.url ? choix.niv : null, lecon: choix.url || '', taille: 'normal', guide: depart === 'guide' ? 0 : null, blocs: [], cree: Date.now(), maj: Date.now() };
     f.blocs.push(bloc('titre', { html: choix.url ? '<p>' + L.echapper(choix.chap) + '</p>' : '' }));
-    var suite = depart !== 'auto' ? Promise.resolve([]) : L.lire(f.lecon).catch(function () { return []; });
+    var suite = depart !== 'trous' ? Promise.resolve([]) : L.lire(f.lecon).catch(function () { return []; });
     suite.then(function (liste) {
-      if (depart === 'auto') {
+      if (depart === 'trous') {
         var section = '', gardes = liste.map(function (e, i) { return { e: e, i: i }; }).filter(function (x) { return /definition|propriete|methode/.test(x.e.sorte); });
         gardes.forEach(function (x) {
           var s = sousTitre(x.e.section);
           if (s && s !== section) { section = s; f.blocs.push(bloc('sous', { html: '<p>' + L.echapper(s) + '</p>' })); }
-          f.blocs.push(depuisEncadre(x.i, liste, f.lecon));
+          var c = depuisEncadre(x.i, liste, f.lecon); c.html = L.trouer(c.html, c.tag); f.blocs.push(c);
         });
         f.blocs.push(creerCase('mots')); f.blocs.push(creerCase('exemple', { w: 1 })); f.blocs.push(creerCase('piege', { w: 1, n: 4 }));
         if (!gardes.length) message('Cette leçon n\'a pas d\'encadrés à reprendre : à toi d\'écrire l\'essentiel.');
@@ -821,11 +1072,21 @@
     });
   }
 
+  // Fiche relue de la mémoire : on ne garde que ce que l'éditeur sait écrire
+  function assainir(f) {
+    if (!TAILLES[f.taille]) f.taille = 'normal';
+    f.blocs = (f.blocs || []).filter(function (b) {
+      if (!b || !/^\w+$/.test(b.id) || AIDES[b.t] == null) return false;
+      if (b.t === 'dessin') { b.d = MelDessin.valider(b.d); if (ZOOMS.indexOf(b.z) < 0) b.z = 1; return b.d && b.d.p.length; }
+      return true;
+    });
+    f.blocs.forEach(function (b) { b.html = b.html ? L.nettoyer(inerte(b.html), { saisie: true }) : ''; });
+    return f;
+  }
+
   function ouvrir(f) {
-    F = f; actif = null; zoneTexte = null;
-    F.blocs = (F.blocs || []).filter(function (b) { return b && b.id && AIDES[b.t] != null; });
-    F.blocs.forEach(function (b) { b.html = b.html ? L.nettoyer(inerte(b.html), { saisie: true }) : ''; if (!TAILLES[F.taille]) F.taille = 'normal'; });
-    document.body.classList.add('a-fiche'); $('accueil').hidden = true; $('editeur').hidden = false; $('panneau').classList.remove('ouvert');
+    F = assainir(f); actif = null; zoneTexte = null;
+    document.body.classList.add('a-fiche'); $('accueil').hidden = true; $('tester').hidden = true; $('btnTester').href = '#test-' + F.id; $('editeur').hidden = false; $('panneau').classList.remove('ouvert');
     document.title = titreDe(F) + ' | Mes fiches'; $('etat').textContent = '';
     var sel = $('selLecon'), ou = F.lecon && chapitreDe(F.lecon), niv = F.niv || ou && ou.niv; sel.textContent = '';
     sel.appendChild(new Option('Choisir une leçon', ''));
@@ -839,11 +1100,13 @@
     chargerLecon(F.lecon).then(function () { if (F === f && F.guide != null) etape(F.guide); });
   }
   function router() {
-    fermerMenu(); fermerZoom();
-    var id = location.hash.slice(1), f = id && toutes().find(function (x) { return x.id === id; });
+    fermerMenu(); fermerZoom(); if ($('dlgTrou').open) $('dlgTrou').close();
+    var id = location.hash.slice(1), test = /^test-/.test(id); if (test) id = id.slice(5);
+    if (test) { if (F) { noter(); enregistrer(); F = null; actif = null; } var g = toutes().find(function (x) { return x.id === id; }); if (g) return commencerTest(assainir(g)); }
+    var f = id && toutes().find(function (x) { return x.id === id; });
     if (F && F.id === id) return;
     if (F) { noter(); enregistrer(); }
-    if (f) ouvrir(f); else accueil();
+    if (f && !test) ouvrir(f); else accueil();
   }
 
   /* ═════ Branchements ═════ */
@@ -873,6 +1136,8 @@
     entree('menuSurligneur', '<i>×</i>', function () { mettreEnForme('hiliteColor', 'transparent'); }).setAttribute('aria-label', 'Enlever le surligneur');
     Object.keys(TAILLES).forEach(function (k) { entree('menuTaille', TAILLES[k][0], function () { F.taille = k; rendre(); noter(); }); });
 
+    $('btnDessin').onclick = function () { MelDessin.ouvrir(null, function (d) { ajouter(bloc('dessin', { d: d })); }); };
+    brancherTrous();
     $('btnFormule').onclick = function () {
       var z = zone(); if (!z) return message('Touche d\'abord l\'endroit où tu veux la formule.');
       ouvrirFormule(z, blocZoom || trouver(z.closest('.bloc').dataset.id), null);
@@ -897,14 +1162,15 @@
     $('zoomOk').onclick = fermerZoom; $('zoom').addEventListener('close', apresZoom);
 
     $('flux').addEventListener('click', function (e) {
-      var s = e.target.closest('.bloc'); if (!s) return;
+      var s = e.target.closest('.bloc'), t = e.target.closest('.trou'); if (!s) return;
+      if (t && etroit.matches) return completer(s.dataset.id, Array.prototype.indexOf.call(s.querySelectorAll('.trou'), t));
       if (etroit.matches) ouvrirZoom(trouver(s.dataset.id)); else choisir(s.dataset.id);
     });
     $('flux').addEventListener('keydown', function (e) { if (etroit.matches && (e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('bloc')) { e.preventDefault(); ouvrirZoom(trouver(e.target.dataset.id)); } });
     // Clic dans le blanc de la feuille : on écrit à la suite
     $('fonds').addEventListener('click', function () {
       var d = F.blocs[F.blocs.length - 1];
-      if (d && d.t === 'texte') { if (etroit.matches) ouvrirZoom(d); else placerCurseur(elementDe(d.id).querySelector('.texte'), true); }
+      if (d && d.t === 'texte' && !d.html.includes('class="trou"')) { if (etroit.matches) ouvrirZoom(d); else placerCurseur(elementDe(d.id).querySelector('.texte'), true); }
       else ajouter(bloc('texte'), F.blocs.length, true);
     });
     $('bureau').addEventListener('pointerdown', function (e) { if (e.target === this || e.target === $('bureauInt')) choisir(null); });
@@ -913,7 +1179,7 @@
     document.addEventListener('pointerdown', function (e) { if (menuOuvert && !menuOuvert.m.contains(e.target) && !menuOuvert.b.contains(e.target)) fermerMenu(); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') fermerMenu();
-      if (!F || !(e.ctrlKey || e.metaKey) || $('dlgFormule').open || $('zoom').open) return;
+      if (!F || !(e.ctrlKey || e.metaKey) || $('dlgFormule').open || $('zoom').open || document.querySelector('dialog[open]')) return;
       var k = e.key.toLowerCase();
       if (k === 'z') { e.preventDefault(); e.shiftKey ? retablir() : annuler(); }
       else if (k === 'y') { e.preventDefault(); retablir(); }

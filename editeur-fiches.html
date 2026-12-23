@@ -22,6 +22,7 @@
 <script src="data.js" defer></script>
 <script src="katex/katex.min.js" defer></script>
 <script src="fiches-lecon.js" defer></script>
+<script src="dessin-fiches.js" defer></script>
 <script src="onglets-reviser.js" defer></script>
 <script src="editeur-fiches.js" defer></script>
 </head>
@@ -55,7 +56,7 @@
       <h3><span class="num" aria-hidden="true">3</span> Comment tu veux commencer ?</h3>
       <p id="leconChoisie" class="lecon-choisie"></p>
       <div class="departs">
-        <button type="button" data-depart="auto"><strong>Préremplie</strong><span>L'essentiel de la leçon est déjà posé. Tu tries, tu corriges, et tu complètes les cases vides.</span></button>
+        <button type="button" data-depart="trous"><strong>Fiche à trous</strong><span>L'essentiel de la leçon est posé, mais il manque les mots importants. Tu les retrouves, puis tu ajoutes tes exemples.</span></button>
         <button type="button" data-depart="guide"><strong>Pas à pas</strong><span>On construit la fiche ensemble, une question à la fois.</span></button>
         <button type="button" data-depart="vierge"><strong>Feuille blanche</strong><span>Tu fais comme tu veux. Les encadrés de la leçon restent à côté si tu en as besoin.</span></button>
       </div>
@@ -70,6 +71,7 @@
   <header class="tete">
     <a class="lien-menu" href="#" id="versFiches">← Mes fiches</a>
     <span id="etat" class="etat" role="status"></span>
+    <a class="second" id="btnTester" href="#">Me tester</a>
     <button type="button" class="plein" id="btnImprimer" aria-haspopup="true">Imprimer</button>
   </header>
 
@@ -79,6 +81,7 @@
       <button type="button" data-ajout="sous">Titre</button>
       <button type="button" data-ajout="texte">Texte</button>
       <button type="button" data-ajout="cadre">Encadré</button>
+      <button type="button" id="btnDessin">Figure</button>
       <button type="button" data-menu="menuCases" aria-haspopup="true">À compléter</button>
     </div>
     <div class="groupe g-texte" id="gTexte">
@@ -99,6 +102,7 @@
   <div class="plan">
     <aside class="panneau" id="panneau" aria-label="Encadrés de la leçon">
       <div class="guide" id="guide" hidden></div>
+      <details class="erreurs" id="erreurs" hidden></details>
       <div class="pan-tete">
         <label for="selLecon">La leçon</label>
         <button type="button" class="fermer seul-mobile" id="fermerPanneau" aria-label="Fermer">×</button>
@@ -109,6 +113,8 @@
       <div class="cartes" id="cartes"></div>
     </aside>
 
+    <div class="droite">
+    <div class="conseils" id="conseils" hidden></div>
     <main class="bureau" id="bureau">
       <div class="bureau-int" id="bureauInt">
         <div class="feuilles" id="feuilles">
@@ -119,8 +125,19 @@
         <div class="repere" id="repere" hidden></div>
       </div>
     </main>
+    </div>
   </div>
 </div>
+
+<!-- ═════ Me tester ═════ -->
+<main id="tester" class="tester" hidden>
+  <header class="tete">
+    <a class="lien-menu" id="finTest" href="#">← Ma fiche</a>
+    <span class="etat" id="testOu" role="status"></span>
+  </header>
+  <div class="test-barre" aria-hidden="true"><i id="testBarre"></i></div>
+  <div class="test-corps" id="testCorps"></div>
+</main>
 
 <!-- Menus -->
 <div class="menu" id="menuCases" role="menu" hidden></div>
@@ -138,6 +155,19 @@
   <div class="zoom-outils" id="zoomOutils" role="toolbar" aria-label="Mise en forme"></div>
   <div class="zoom-corps corps" id="zoomCorps"></div>
   <div class="zoom-actions" id="zoomActions"></div>
+</dialog>
+
+<!-- Un mot à retrouver -->
+<dialog id="dlgTrou" class="dlg-trou" aria-labelledby="trouTitre">
+  <div class="trou-tete"><h2 id="trouTitre">Quel mot manque ?</h2><span id="trouOu"></span></div>
+  <div class="trou-phrase corps texte" id="trouPhrase"></div>
+  <input type="text" id="trouMot" aria-label="Le mot qui manque" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" enterkeyhint="done">
+  <p class="trou-retour" id="trouRetour" role="status"></p>
+  <div class="dlg-bas">
+    <button type="button" id="trouVoir" class="lien">Voir la réponse</button>
+    <button type="button" id="trouFermer">Fermer</button>
+    <button type="button" id="trouOk" class="plein">Vérifier</button>
+  </div>
 </dialog>
 
 <!-- Formule -->

@@ -10,9 +10,12 @@
    MelLecon.nettoyer(noeud, options) → HTML simple et sûr (aussi utilisé pour
                              ce que l'élève tape ou colle)
    MelLecon.figure(ref)    → Promise<adresse d'image> d'un dessin de leçon
+   MelLecon.motsCles(noeud) → les mots en gras qui valent la peine d'être retenus
+   MelLecon.trouer(html, titre) → le même HTML, avec ces mots remplacés par des trous
 
    Le HTML obtenu ne contient que du texte, des listes, des tableaux, et :
      <span class="mf" data-tex="…"></span>   une formule
+     <span class="trou" data-mot="…"></span>  un mot à retrouver
      <img class="fig" data-fig="page.html|3"> un dessin (4e image de la page)
      <span data-c="bleu"> / <span data-s="jaune">  couleur / surligneur
    ═══════════════════════════════════════════════════════════════ */
@@ -41,6 +44,11 @@
         return '\\' + c + '{' + hexa('rgb(' + r + ',' + v + ',' + b + ')') + '}';
       });
     return tex ? '<span class="mf" data-tex="' + echapper(tex) + '"></span>' : '';
+  }
+
+  function trou(mot) {
+    mot = String(mot).replace(/\s+/g, ' ').trim().slice(0, 60);
+    return mot ? '<span class="trou" data-mot="' + echapper(mot) + '"></span>' : '';
   }
 
   // Texte brut → texte échappé, avec les formules \( … \), \[ … \] (et $ … $ si la page s'en sert)
@@ -100,7 +108,7 @@
       }
       return false;
     }
-    function vide(h) { return !/<(span class="mf"|img|br|table)/.test(h) && !h.replace(/<[^>]*>|&nbsp;|\s|\u200b/g, ''); }
+    function vide(h) { return !/<(span class="(mf|trou)"|img|br|table)/.test(h) && !h.replace(/<[^>]*>|&nbsp;|\s|\u200b/g, ''); }
 
     function figure(e) {
       if (e.classList && e.classList.contains('fig') && /^[\w-]+\.html\|\d+$/.test(e.getAttribute('data-fig') || '')) {
@@ -129,6 +137,7 @@
       if (n.matches(IGNORER)) return '';
       var T = n.tagName.toUpperCase();
 
+      if (n.classList.contains('trou') && n.hasAttribute('data-mot')) return trou(n.getAttribute('data-mot'));
       if (n.classList.contains('mf')) return formule(n.getAttribute('data-tex') || '');
       if (T === 'MATH' || n.classList.contains('katex')) {
         var a = n.querySelector('annotation[encoding="application/x-tex"]');
@@ -202,6 +211,38 @@
     }
 
     return flux(racine).replace(/(<br>\s*)+<\/(p|li|td)>/g, function (t, b, g) { return o.saisie && g === 'p' && t.indexOf('<br>') === 0 ? t : '</' + g + '>'; });
+  }
+
+  /* ---------- Mots importants ----------
+     Dans les leçons, ils sont en gras. On écarte ce qui n'est pas un mot à retenir : petits mots,
+     intertitres (« Exemple : »), phrases entières, gras qui contient une formule. */
+  var SANS_INTERET = /^(exemples?|contre-exemples?|attention|remarques?|étapes?|méthodes?|définitions?|propriétés?|théorème|astuce|clé|avec|sans|sont|dont|donc|alors|pour|dans|entre|chaque|chacune?|toujours|jamais|tous|toute?s?|même|mêmes|seule?|deux|trois|quatre|uniquement|seulement|aussi|ainsi|puis|ensuite|enfin|pourquoi|comment|combien|quand|dépend|autre|autres|ceci|cela|rien|vrai|faux|lire|sinon|sauf|plus|moins|leur|leurs|cette|elle|elles|est|n'est|être|avoir)$/i;
+  function simple(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/œ/g, 'oe').replace(/[^a-z0-9²³'%]+/g, ' ').trim(); }
+  function motsCles(racine, titre) {
+    var out = [], dansTitre = ' ' + simple(titre || '') + ' ';
+    racine.querySelectorAll('strong').forEach(function (g) {
+      if (g.querySelector('.mf,.trou,img,strong') || g.closest('table')) return;
+      var t = g.textContent.replace(/\s+/g, ' ').trim(), mot = t.replace(/^[\s«»"(]+|[\s.,;:!»")]+$/g, '');
+      if (!/^[A-Za-zÀ-ÿœŒ]/.test(mot) || /:$/.test(t) || /[?=→←≠×+/<>;:•—–…]|\.\s/.test(mot)) return;
+      if (mot.replace(/[^A-Za-zÀ-ÿœŒ]/g, '').length < 4 || mot.length > 34 || mot.split(' ').length > 4 || SANS_INTERET.test(mot)) return;
+      if (/^(ne|n'|pas|et|ou|si|que|qui|étape|notation)(?![a-zà-ÿ])/i.test(mot) || /\(|\b(rouge|bleu|vert)\b/i.test(mot)) return;
+      if (dansTitre.indexOf(' ' + simple(mot) + ' ') >= 0) return;          // le titre de l'encadré donne la réponse
+      var phrase = g.closest('p,li,td') || racine;
+      if (phrase.textContent.replace(t, '').replace(/[^A-Za-zÀ-ÿ]/g, '').length < 8 && !phrase.querySelector('.mf')) return;
+      if (/^\s*[:→]/.test(g.nextSibling && g.nextSibling.nodeType === 3 ? g.nextSibling.nodeValue : '')) return;   // « Rapport : … »
+      out.push({ noeud: g, mot: mot, avant: t.slice(0, t.indexOf(mot)), apres: t.slice(t.indexOf(mot) + mot.length) });
+    });
+    return out;
+  }
+  var MAX_TROUS = 4;                 // par encadré : au-delà, on ne comprend plus la phrase
+  function trouer(html, titre) {
+    var r = new DOMParser().parseFromString('<body>' + html, 'text/html').body, n = 0;
+    motsCles(r, titre).forEach(function (m) {
+      if (n >= MAX_TROUS) return; n++;
+      var t = r.ownerDocument.createElement('span'); t.className = 'trou'; t.setAttribute('data-mot', m.mot);
+      m.noeud.replaceWith(m.avant, t, m.apres);
+    });
+    return n ? nettoyer(r, {}) : html;
   }
 
   /* ---------- Lecture d'une leçon ---------- */
@@ -287,5 +328,5 @@
     }));
   }
 
-  window.MelLecon = { lire: lire, nettoyer: nettoyer, figure: figure, echapper: echapper, COULEURS: COULEURS, SURLIGNEURS: SURLIGNEURS };
+  window.MelLecon = { lire: lire, nettoyer: nettoyer, figure: figure, motsCles: motsCles, trouer: trouer, simple: simple, echapper: echapper, COULEURS: COULEURS, SURLIGNEURS: SURLIGNEURS };
 })();
