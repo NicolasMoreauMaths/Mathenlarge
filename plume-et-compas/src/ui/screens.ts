@@ -1,0 +1,423 @@
+// Écrans du jeu : chaque fonction fabrique le HTML d'un écran à partir de
+// l'état de la partie et des données. Aucune règle ni contenu de jeu ici.
+
+import { affinityOf, canPlay, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
+import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
+import { resolveQuiz } from "../engine/quiz.ts";
+import { eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import type { RunState } from "../engine/run.ts";
+import { app } from "./app.ts";
+import { cardHtml, cardNotes, fmt, moveLines, runEffectChips, statusText } from "./describe.ts";
+import { art, esc, icon, num } from "./dom.ts";
+import { answerHtml, mathText } from "./mathview.ts";
+import { store } from "./store.ts";
+
+const C = () => app.content;
+const btn = (act: string, label: string, cls = "", arg = "", extra = "") =>
+  `<button type="button" class="btn ${cls}" data-act="${act}" ${arg !== "" ? `data-arg="${esc(arg)}"` : ""} ${extra}>${label}</button>`;
+const themeOf = (id: string) => C().rules.themes.find((t) => t.id === id);
+const actOf = (run: RunState) => C().rules.acts.find((a) => a.id === run.act) ?? C().rules.acts[0]!;
+
+// ── Accueil ───────────────────────────────────────────────────────────────
+
+export function titleScreen(): string {
+  const { rules, texts } = C();
+  const saved = app.run && app.run.screen.kind !== "victory" && app.run.screen.kind !== "defeat" ? app.run : store.loadRun();
+  const p = app.profile;
+  const cast = Object.values(C().enemies).filter((e) => e.tier !== "boss").slice(0, 3);
+  return (
+    `<main class="title paper">` +
+    `<div class="title-art"><span class="t-hero">${art("hero")}</span>${cast.map((e, i) => `<span class="t-foe f${i}">${art(e.art)}</span>`).join("")}</div>` +
+    `<h1 class="logo">${esc(rules.title).replace("&amp;", '<span class="amp">&amp;</span>')}</h1>` +
+    `<p class="tagline">${esc(texts.tagline)}</p>` +
+    `<nav class="title-nav">` +
+    (saved ? btn("resume", `${icon("ui-fleche")}Reprendre<small>${esc(saved.level)} · ${esc(actOf(saved).name)}</small>`, "primary big") : "") +
+    btn("nav", `${icon("room-combat")}Nouvelle partie`, saved ? "big" : "primary big", "new") +
+    btn("nav", `${icon("ui-indice")}Comment jouer`, "big", "help") +
+    btn("nav", `${icon("card-liste")}Banques d'exercices`, "big ghost", "banks") +
+    `</nav>` +
+    (p.runs ? `<p class="title-stats">${p.runs} partie${p.runs > 1 ? "s" : ""} · ${p.wins} victoire${p.wins > 1 ? "s" : ""} · meilleure série : ${p.bestStreak}</p>` : "") +
+    `</main>`
+  );
+}
+
+export function newScreen(): string {
+  const { rules, texts } = C();
+  const level = app.newLevel ?? app.profile.level;
+  return (
+    `<main class="page paper">${backBar("Nouvelle partie")}` +
+    `<p class="lead">${esc(texts.intro)}</p>` +
+    `<h2>Ta classe</h2><div class="levels">` +
+    rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
+    `</div>` +
+    `<details class="seed"><summary>Jouer la même partie que tes camarades</summary>` +
+    `<label for="seed">Code de partie (facultatif) : le même code donne la même carte et les mêmes ennemis.</label>` +
+    `<input id="seed" type="text" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. PLUME7"></details>` +
+    btn("start", `${icon("ui-fleche")}C'est parti`, "primary big wide", "", level ? "" : "disabled") +
+    `</main>`
+  );
+}
+
+export function helpScreen(): string {
+  const { texts, rules } = C();
+  const q = rules.quiz;
+  return (
+    `<main class="page paper">${backBar("Comment jouer")}` +
+    texts.help.map((h) => `<section class="help-item">${icon(h.icon)}<div><h2>${esc(h.title)}</h2><p>${esc(h.text)}</p></div></section>`).join("") +
+    `<h2>Combo Précision</h2><ul class="tiers">` +
+    q.precision.map((t) => `<li><b>${t.streak}${t.streak > 1 ? " bonnes réponses d'affilée" : " bonne réponse"}</b><span>${esc(t.label)} · effet ×${num(t.multiplier)}</span></li>`).join("") +
+    `<li><b>Erreur</b><span>${esc(q.backlash.label)} · effet ×${num(q.backlash.multiplier)}</span></li>` +
+    `<li><b>Avec un indice</b><span>effet ×${num(q.hint.multiplier)}${q.hint.keeps_streak ? ", série conservée" : ""}</span></li></ul>` +
+    `<h2>Les salles</h2><ul class="legend">${Object.entries(texts.rooms).map(([k, r]) => `<li>${icon(`room-${k}`)}<span><b>${esc(r.label)}</b> — ${esc(r.text)}</span></li>`).join("")}</ul>` +
+    `</main>`
+  );
+}
+
+function backBar(title: string): string {
+  return `<header class="bar"><button type="button" class="hud-btn" data-act="nav" data-arg="title" aria-label="Retour">${icon("ui-fleche", "flip")}</button><h1>${esc(title)}</h1></header>`;
+}
+
+// ── Bandeau de partie ─────────────────────────────────────────────────────
+
+function hud(run: RunState): string {
+  const hp = run.screen.kind === "combat" ? run.screen.combat.player.hp : run.hp;
+  const shown = run.relics.slice(0, 3);
+  return (
+    `<header class="hud">` +
+    `<button type="button" class="hud-btn" data-act="modal" data-arg="menu" aria-label="Menu">${icon("ui-reglages")}</button>` +
+    `<span class="hud-stat hp" data-hud="hp">${icon("ui-coeur")}<b>${hp}</b>/${run.maxHp}</span>` +
+    `<span class="hud-stat gold">${icon("ui-piece")}<b>${run.gold}</b></span>` +
+    `<button type="button" class="hud-relics" data-act="modal" data-arg="relics" aria-label="Objets">${shown.map((r) => `<span data-relic="${r}">${icon(C().relics[r]?.art ?? "")}</span>`).join("")}${run.relics.length > shown.length ? `<small>+${run.relics.length - shown.length}</small>` : ""}</button>` +
+    `<button type="button" class="hud-btn deck" data-act="modal" data-arg="deck" aria-label="Deck">${icon("ui-deck")}<b>${run.deck.length}</b></button>` +
+    `</header>`
+  );
+}
+
+// ── Carte d'acte ──────────────────────────────────────────────────────────
+
+const ROW_H = 78;
+function jitter(id: string, span: number): number {
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return ((h % 100) / 100 - 0.5) * span;
+}
+
+export function mapScreen(run: RunState): string {
+  const map = run.map;
+  const act = actOf(run);
+  const H = (map.rows + 1) * ROW_H + 70;
+  const W = 360;
+  const pos = (id: string) => {
+    const n = map.nodes[id]!;
+    if (id === map.boss) return { x: W / 2, y: 62 };
+    return { x: ((n.lane + 0.5) / map.lanes) * W + jitter(id, 22), y: H - 40 - (n.row - 0.5) * ROW_H + jitter(id + "y", 14) };
+  };
+  const open = new Set(reachable(run));
+  const visited = new Set(run.visited);
+  let edges = "";
+  for (const n of Object.values(map.nodes)) {
+    for (const to of n.next) {
+      const a = pos(n.id), b = pos(to);
+      const done = visited.has(n.id) && visited.has(to);
+      const live = run.position === n.id && open.has(to);
+      edges += `<path class="${done ? "done" : live ? "live" : ""}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${((a.x + b.x) / 2 + jitter(n.id + to, 16)).toFixed(1)} ${((a.y + b.y) / 2).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`;
+    }
+  }
+  const nodes = Object.values(map.nodes).map((n) => {
+    const p = pos(n.id);
+    const state = run.position === n.id ? "here" : visited.has(n.id) ? "visited" : open.has(n.id) ? "open" : "";
+    const room = C().texts.rooms[n.type];
+    return `<button type="button" class="node n-${n.type} ${state}" style="left:${((p.x / W) * 100).toFixed(2)}%;top:${p.y.toFixed(0)}px" data-act="node" data-arg="${n.id}" ${open.has(n.id) ? "" : "disabled"} aria-label="${esc(room.label)}${state === "visited" ? " (déjà visitée)" : ""}">${icon(`room-${n.type}`)}</button>`;
+  }).join("");
+  return (
+    `<main class="game map-screen bg-${act.background}">${hud(run)}` +
+    `<div class="map-head"><div><small>Chapitre ${run.act}</small><h1>${esc(act.name)}</h1></div>` +
+    `<button type="button" class="btn small ghost" data-act="modal" data-arg="legend">${icon("ui-carte")}Légende</button></div>` +
+    `<div class="map-scroll" id="map-scroll"><div class="map paper" style="height:${H}px">` +
+    `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${edges}</svg>${nodes}` +
+    (run.position === null ? `<p class="map-tip">Choisis ta première page</p>` : "") +
+    `</div></div></main>`
+  );
+}
+
+// ── Combat ────────────────────────────────────────────────────────────────
+
+function statusBadges(f: Fighter): string {
+  return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
+    const def = C().statuses[id];
+    return `<span class="st st-${def?.kind ?? "buff"}" title="${esc(def?.name ?? id)}">${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
+  }).join("");
+}
+
+function bar(f: Fighter): string {
+  return (
+    `<span class="bar ${f.block > 0 ? "shielded" : ""}"><i style="width:${Math.max(0, (f.hp / f.maxHp) * 100).toFixed(1)}%"></i><b data-hp>${f.hp}/${f.maxHp}</b></span>` +
+    `<span class="blk" data-blk ${f.block > 0 ? "" : "hidden"}>${icon("ui-bouclier")}<b>${f.block}</b></span>`
+  );
+}
+
+function enemyHtml(combat: CombatState, e: EnemyState, targeting: boolean): string {
+  const def = C().enemies[e.id]!;
+  if (e.hp <= 0) return `<div class="enemy dead" data-ref="e${e.uid}"><span class="sprite">${art(def.art)}</span></div>`;
+  const it = intentOf(combat, C(), e);
+  const intent = it.kinds.map((k) => icon(`intent-${k}`, `i-${k}`)).join("") + (it.damage !== undefined ? `<b>${it.damage}${(it.hits ?? 1) > 1 ? `×${it.hits}` : ""}</b>` : "");
+  const aff = [
+    ...def.affinities.weak.map((t) => `<span class="aff weak" style="--theme:${themeOf(t)?.color}">${icon(themeOf(t)?.icon ?? "")}<i>+</i></span>`),
+    ...def.affinities.resist.map((t) => `<span class="aff resist" style="--theme:${themeOf(t)?.color}">${icon(themeOf(t)?.icon ?? "")}<i>−</i></span>`),
+  ].join("");
+  return (
+    `<button type="button" class="enemy tier-${def.tier} ${targeting ? "targetable" : ""}" data-act="enemy" data-arg="${e.uid}" data-ref="e${e.uid}" aria-label="${esc(def.name)}, ${e.hp} PV. ${esc(C().texts.intents[it.kinds[0] ?? "attack"])}">` +
+    `<span class="intent" aria-hidden="true">${intent}</span>` +
+    `<span class="sprite">${art(def.art)}</span>` +
+    `<span class="e-name">${esc(def.name)}</span>${bar(e)}` +
+    `<span class="e-tags">${aff}${statusBadges(e)}</span>` +
+    `</button>`
+  );
+}
+
+export function nextBonus(combat: CombatState): { label: string; multiplier: number } {
+  const r = resolveQuiz(C().rules, combat.streak, "correct", quizModifiers(C(), combat.relics));
+  return { label: r.label, multiplier: r.multiplier };
+}
+
+export function combatScreen(run: RunState, combat: CombatState): string {
+  const content = C();
+  const act = actOf(run);
+  const selInst = combat.hand.find((c) => c.uid === app.sel);
+  const sel = selInst ? resolveCard(content, selInst) : null;
+  const alive = combat.enemies.filter((e) => e.hp > 0);
+  const playable = selInst ? canPlay(combat, content, selInst.uid) : null;
+  const needsTarget = !!sel && sel.def.target === "enemy" && alive.length > 1 && !!playable?.ok;
+  const maxEnergy = relicStat(content, combat.relics, "energy_per_turn", content.rules.player.energy_per_turn);
+  const bonus = nextBonus(combat);
+  const n = combat.hand.length;
+  const hand = combat.hand.map((c, i) => {
+    const ok = canPlay(combat, content, c.uid).ok;
+    const mid = (n - 1) / 2;
+    return cardHtml(content, c, {
+      combat, cls: `in-hand ${ok ? "" : "off"} ${app.sel === c.uid ? "sel" : ""}`,
+      attrs: `role="button" tabindex="0" data-act="card" data-arg="${c.uid}" data-uid="${c.uid}"`,
+      style: `--i:${i};--r:${((i - mid) * (n > 6 ? 2.2 : 3.2)).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 1.6 * 2.4).toFixed(1)}px`,
+    });
+  }).join("");
+  let focus = "";
+  if (selInst && sel) {
+    const why = playable && !playable.ok ? (playable.reason === "energy" ? "Pas assez d'encre pour cette carte." : playable.reason === "unplayable" ? content.texts.keywords.unplayable.text : "") : "";
+    const hintAff = sel.def.tags.length && alive.length
+      ? [...new Set(alive.map((e) => ({ e, a: affinityOf(content, e.id, sel.def.tags) })).filter((x) => x.a).map((x) => `<span class="chip ${x.a === "weak" ? "good" : "bad"}">${esc(content.enemies[x.e.id]!.name)} : ${esc(content.texts.affinities[x.a!].label.toLowerCase())}</span>`))].join("")
+      : "";
+    focus =
+      `<div class="focus" role="dialog" aria-label="${esc(sel.name)}">` +
+      cardHtml(content, selInst, { combat, cls: "big" }) +
+      `<div class="focus-side">${cardNotes(content, selInst)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}` +
+      (why ? `<p class="why">${esc(why)}</p>` : needsTarget ? `<p class="aim">${icon("status-vulnerable")}Touche l'ennemi à viser</p>` : btn("play", `${icon("ui-ok")}Jouer`, "primary")) +
+      btn("card", "Annuler", "ghost small", String(selInst.uid)) +
+      `</div></div>`;
+  }
+  return (
+    `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}` +
+    `<section class="arena">` +
+    `<div class="enemies n${combat.enemies.length}">${combat.enemies.map((e) => enemyHtml(combat, e, needsTarget)).join("")}</div>` +
+    `<div class="hero-row"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
+    `<span class="sprite">${art("hero")}</span><span class="hero-info">${bar(combat.player)}<span class="e-tags">${statusBadges(combat.player)}</span></span></button>` +
+    `<div class="streak ${combat.streak >= 3 ? "hot" : ""}" data-streak>${icon("ui-serie")}<b>${combat.streak}</b><span>prochaine bonne réponse<br><em>×${num(bonus.multiplier)}</em></span></div></div>` +
+    `</section>` +
+    `<section class="controls">` +
+    `<span class="energy" data-energy aria-label="Encre">${icon("ui-encre")}<b>${combat.player.energy}</b><small>/${maxEnergy}</small></span>` +
+    `<button type="button" class="pile" data-act="modal" data-arg="pile:draw" aria-label="Pioche">${icon("ui-deck")}<b>${combat.draw.length}</b></button>` +
+    `<button type="button" class="pile" data-act="modal" data-arg="pile:discard" aria-label="Défausse">${icon("ui-defausse")}<b>${combat.discard.length}</b></button>` +
+    (combat.exhaust.length ? `<button type="button" class="pile" data-act="modal" data-arg="pile:exhaust" aria-label="Cartes sorties du combat">${icon("ui-exil")}<b>${combat.exhaust.length}</b></button>` : "") +
+    btn("endturn", "Fin du tour", `end ${combat.hand.some((c) => canPlay(combat, content, c.uid).ok) ? "" : "pulse"}`) +
+    `</section>` +
+    `<section class="hand n${n}" style="--n:${n}">${hand}</section>${focus}</main>`
+  );
+}
+
+// ── Récompenses, rencontres, papeterie, salle d'étude ─────────────────────
+
+function relicRow(id: string, extra = ""): string {
+  const r = C().relics[id];
+  if (!r) return "";
+  return `<div class="relic-row">${icon(r.art, "relic-ico")}<div><b>${esc(r.name)}</b><p>${esc(r.description)}</p>${r.flavor ? `<p class="flavor">${esc(r.flavor)}</p>` : ""}</div>${extra}</div>`;
+}
+
+export function rewardScreen(run: RunState): string {
+  if (run.screen.kind !== "reward") return "";
+  const s = run.screen;
+  return (
+    `<main class="game room paper">${hud(run)}<div class="room-body">` +
+    `<h1 class="room-title">${icon("ui-ok")}${s.tier === "boss" ? "Chapitre terminé !" : "Erreurs corrigées !"}</h1>` +
+    `<p class="loot">${icon("ui-piece")}<b>+${s.gold}</b> pièces</p>` +
+    s.relics.map((r) => relicRow(r)).join("") +
+    `<p class="room-text">${run.stats.correct + run.stats.hinted} bonne${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} réponse${run.stats.correct + run.stats.hinted > 1 ? "s" : ""} depuis le début · série en cours : ${run.streak}</p>` +
+    btn("proceed", `${icon("ui-fleche")}Continuer`, "primary big wide") +
+    `</div></main>`
+  );
+}
+
+export function eventScreen(run: RunState): string {
+  if (run.screen.kind !== "event") return "";
+  const s = run.screen;
+  const ev = C().events[s.event]!;
+  let body: string;
+  if (s.result) {
+    const o = ev.choices[s.result.choice]!.outcomes[s.result.outcome]!;
+    body = `<p class="room-text result">${esc(o.text)}</p><p class="chips">${runEffectChips(C(), s.result.effects)}</p>` + btn("proceed", `${icon("ui-fleche")}Continuer`, "primary big wide");
+  } else {
+    body = `<p class="room-text">${esc(ev.text)}</p><div class="choices-list">` + ev.choices.map((c, i) => {
+      const ok = eventChoiceAvailable(run, c);
+      const th = c.quiz && c.quiz.theme !== "any" ? themeOf(c.quiz.theme) : null;
+      return `<button type="button" class="choice-btn" data-act="event" data-arg="${i}" ${ok ? "" : "disabled"}><b>${esc(c.label)}</b>` +
+        (c.quiz ? `<span class="chip quiz">${icon(th?.icon ?? "ui-indice")}Question${th ? ` · ${esc(th.short)}` : ""}</span>` : "") +
+        (!ok ? `<span class="chip bad">Pas assez de pièces</span>` : "") + `</button>`;
+    }).join("") + `</div>`;
+  }
+  return `<main class="game room paper">${hud(run)}<div class="room-body"><div class="room-art">${icon(ev.art)}</div><h1 class="room-title">${esc(ev.name)}</h1>${body}</div></main>`;
+}
+
+export function shopScreen(run: RunState): string {
+  if (run.screen.kind !== "shop") return "";
+  const s = run.screen;
+  const t = C().texts.shop;
+  return (
+    `<main class="game room paper">${hud(run)}<div class="room-body shop">` +
+    `<div class="room-art">${icon("room-shop")}</div><h1 class="room-title">${esc(t.title)}</h1><p class="room-text">${esc(t.text)}</p>` +
+    `<div class="shop-cards">${s.cards.map((it, i) => it.sold
+      ? `<div class="card sold-slot"></div>`
+      : `<div class="shop-item">${cardHtml(C(), { id: it.id, upgraded: false }, { cls: "shop-card", attrs: `role="button" tabindex="0" data-act="shopcard" data-arg="${i}"` })}<span class="price ${run.gold >= it.price ? "" : "no"}">${icon("ui-piece")}${it.price}</span></div>`).join("")}</div>` +
+    s.relics.map((it, i) => it.sold ? "" : relicRow(it.id, btn("buyrelic", `${icon("ui-piece")}${it.price}`, `small ${run.gold >= it.price ? "primary" : ""}`, String(i), run.gold >= it.price ? "" : "disabled"))).join("") +
+    `<div class="relic-row">${icon("card-gomme", "relic-ico")}<div><b>${esc(t.remove.label)}</b><p>${esc(t.remove.text)}</p></div>` +
+    btn("shopremove", s.removed ? "Fait" : `${icon("ui-piece")}${s.removePrice}`, `small ${!s.removed && run.gold >= s.removePrice ? "primary" : ""}`, "", !s.removed && run.gold >= s.removePrice && removableCards(run).length ? "" : "disabled") + `</div>` +
+    btn("proceed", `${icon("ui-fleche")}Quitter la papeterie`, "big wide") +
+    `</div></main>`
+  );
+}
+
+export function campfireScreen(run: RunState): string {
+  if (run.screen.kind !== "campfire") return "";
+  const t = C().texts.campfire;
+  const percent = relicStat(C(), run.relics, "campfire_heal_percent", C().rules.campfire.heal_percent);
+  const healed = Math.min(run.maxHp - run.hp, Math.round((run.maxHp * percent) / 100));
+  const canRevise = upgradableCards(run, C()).length > 0;
+  const done = run.screen.done;
+  return (
+    `<main class="game room paper">${hud(run)}<div class="room-body">` +
+    `<div class="room-art lamp">${icon("room-campfire")}</div><h1 class="room-title">${esc(t.title)}</h1><p class="room-text">${esc(done ? "Te voilà prêt à repartir." : t.text)}</p>` +
+    (done
+      ? btn("proceed", `${icon("ui-fleche")}Reprendre la route`, "primary big wide")
+      : `<div class="choices-list">` +
+        `<button type="button" class="choice-btn" data-act="rest"><b>${icon("ui-coeur")}${esc(t.rest.label)}</b><span>${esc(fmt(t.rest.text, { n: healed }))}</span></button>` +
+        `<button type="button" class="choice-btn" data-act="revise" ${canRevise ? "" : "disabled"}><b>${icon("status-force")}${esc(t.revise.label)}</b><span>${esc(t.revise.text)}</span></button></div>`) +
+    `</div></main>`
+  );
+}
+
+// ── Fin de partie : bilan pour l'élève ────────────────────────────────────
+
+export function endScreen(run: RunState): string {
+  const { texts, rules } = C();
+  const won = run.screen.kind === "victory";
+  const e = won ? texts.ending.victory : texts.ending.defeat;
+  const st = run.stats;
+  const total = st.correct + st.hinted + st.wrong;
+  const rate = total ? (st.correct + st.hinted) / total : 0;
+  const grade = texts.ending.grades.find((g) => rate >= g.min) ?? texts.ending.grades.at(-1)!;
+  const themes = rules.themes.filter((t) => st.byTheme[t.id]).map((t) => {
+    const b = st.byTheme[t.id]!;
+    return `<li style="--theme:${t.color}">${icon(t.icon)}<span>${esc(t.short)}</span><span class="meter"><i style="width:${Math.round((b.ok / b.total) * 100)}%"></i></span><b>${b.ok}/${b.total}</b></li>`;
+  }).join("");
+  const missed = [...st.missed].reverse().slice(0, 8).map((id) => C().exercises.find((x) => x.id === id)).filter((x) => !!x).map((ex) =>
+    `<details class="review"><summary>${mathText(ex.prompt)}</summary><p class="expected">${esc(texts.quiz.expected)} <b>${answerHtml(ex.answer, ex.type)}${ex.unit && ex.type !== "qcm" ? ` ${esc(ex.unit)}` : ""}</b></p><ol>${ex.solution_steps.map((s) => `<li>${mathText(s)}</li>`).join("")}</ol></details>`).join("");
+  return (
+    `<main class="page paper end ${won ? "won" : "lost"}">` +
+    `<div class="end-art">${won ? art("hero") : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
+    `<h1 class="logo small">${esc(e.label)}</h1><p class="lead">${esc(e.text)}</p>` +
+    `<section class="grade"><small>Ton bilan (il reste sur cet appareil)</small><h2>${esc(grade.label)}</h2><p>${esc(grade.text)}</p></section>` +
+    `<ul class="stats"><li><b>${total ? Math.round(rate * 100) : 0} %</b><span>de réussite</span></li><li><b>${total}</b><span>questions</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li>` +
+    `<li><b>${st.combats}</b><span>combats gagnés</span></li><li><b>${run.act}/${rules.acts.length}</b><span>chapitre</span></li><li><b>${esc(run.seed)}</b><span>code de partie</span></li></ul>` +
+    (themes ? `<h2>Par thème</h2><ul class="by-theme">${themes}</ul>` : "") +
+    (missed ? `<h2>À revoir</h2><p class="lead small">Touche une question pour voir sa correction.</p>${missed}` : "") +
+    `<div class="end-actions">` + btn("nav", `${icon("room-combat")}Rejouer`, "primary big", "new") + btn("nav", "Accueil", "big ghost", "title") + `</div></main>`
+  );
+}
+
+// ── Choix en attente (carte à prendre, à améliorer, à retirer, objet) ─────
+
+export function pendingSheet(run: RunState): string {
+  const p = run.pending[0];
+  if (!p) return "";
+  const content = C();
+  if (p.kind === "card_reward") {
+    return `<div class="sheet-wrap"><div class="sheet pending"><h2>Choisis une carte</h2><p class="lead small">Elle rejoint ton deck pour le reste de la partie.</p>` +
+      `<div class="offer">${p.cards.map((c, i) => `<div class="offer-item">${cardHtml(content, c, { cls: `mid ${app.pick === i ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${i}"` })}</div>`).join("")}</div>` +
+      (app.pick !== null && p.cards[app.pick] ? cardNotes(content, p.cards[app.pick]!) : "") +
+      `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", "Prendre", "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
+  }
+  if (p.kind === "relic_choice") {
+    return `<div class="sheet-wrap"><div class="sheet pending"><h2>Choisis un objet</h2>` +
+      p.relics.map((r, i) => `<button type="button" class="relic-pick ${app.pick === i ? "sel" : ""}" data-act="pick" data-arg="${i}">${relicRow(r)}</button>`).join("") +
+      `<div class="q-actions">${btn("pending", "Prendre", "primary wide", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
+  }
+  const upgrade = p.kind === "upgrade_card";
+  const list = upgrade ? upgradableCards(run, content) : removableCards(run);
+  const chosen = list.find((c) => c.uid === app.pick);
+  return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : "Quelle carte retirer ?"}</h2>` +
+    (chosen
+      ? `<div class="compare">${cardHtml(content, chosen, { cls: "mid" })}${upgrade ? `${icon("ui-fleche")}${cardHtml(content, { id: chosen.id, upgraded: true }, { cls: "mid" })}` : ""}</div>`
+      : `<p class="lead small">${upgrade ? "Une carte améliorée est plus forte jusqu'à la fin de la partie." : "Un deck plus léger fait revenir plus souvent tes meilleures cartes."}</p>`) +
+    `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: `mini ${app.pick === c.uid ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${c.uid}"` })).join("")}</div>` +
+    `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", upgrade ? "Améliorer" : "Retirer", "primary", "take", chosen ? "" : "disabled")}</div></div></div>`;
+}
+
+// ── Fenêtres d'information ────────────────────────────────────────────────
+
+export function modalHtml(run: RunState | null): string {
+  const m = app.modal;
+  if (!m) return "";
+  const content = C();
+  const wrap = (title: string, body: string, cls = "") =>
+    `<div class="sheet-wrap" data-act="close"><div class="sheet info ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header class="sheet-head"><h2>${esc(title)}</h2><button type="button" class="hud-btn" data-act="close" aria-label="Fermer">${icon("ui-fermer")}</button></header>${body}</div></div>`;
+  const cards = (list: { id: string; upgraded: boolean }[]) => list.length ? `<div class="grid">${list.map((c) => cardHtml(content, c, { cls: "mini" })).join("")}</div>` : `<p class="lead small">Aucune carte ici.</p>`;
+  const byName = <T extends { id: string }>(l: T[]) => [...l].sort((a, b) => content.cards[a.id]!.name.localeCompare(content.cards[b.id]!.name, "fr"));
+  if (m.k === "confirm") return `<div class="sheet-wrap"><div class="sheet info"><p class="lead">${esc(m.text)}</p><div class="q-actions">${btn("close", "Annuler", "ghost")}${btn(m.act, esc(m.yes), "primary")}</div></div></div>`;
+  if (m.k === "legend") return wrap("Légende", `<ul class="legend">${Object.entries(content.texts.rooms).map(([k, r]) => `<li>${icon(`room-${k}`)}<span><b>${esc(r.label)}</b> — ${esc(r.text)}</span></li>`).join("")}</ul>`);
+  if (!run) return "";
+  const combat = run.screen.kind === "combat" ? run.screen.combat : null;
+  switch (m.k) {
+    case "act": {
+      const act = actOf(run);
+      return `<div class="sheet-wrap act-intro" data-act="close"><div class="act-card"><small>Chapitre ${run.act}</small><h1 class="logo small">${esc(act.name)}</h1><p>${esc(act.subtitle)}</p>${btn("close", "Tourner la page", "primary")}</div></div>`;
+    }
+    case "menu":
+      return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b></p><div class="choices-list">` +
+        btn("close", "Reprendre", "primary big") + btn("nav", "Comment jouer", "big", "help") + btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>`);
+    case "deck": return wrap(`Ton deck (${run.deck.length} cartes)`, cards(byName(run.deck)), "tall");
+    case "relics": return wrap("Tes objets", run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`, "tall");
+    case "pile": {
+      if (!combat) return "";
+      const title = m.which === "draw" ? "Pioche (dans le désordre)" : m.which === "discard" ? "Défausse" : "Cartes sorties du combat";
+      return wrap(title, cards(byName(combat[m.which])), "tall");
+    }
+    case "hero": {
+      if (!combat) return "";
+      const sts = Object.entries(combat.player.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => `<li>${icon(content.statuses[id]?.icon ?? "")}<span><b>${esc(content.statuses[id]?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(content, id, s.stacks))}</span></li>`).join("");
+      const b = nextBonus(combat);
+      return wrap("Toi", `<ul class="legend">${sts || "<li><span>Aucun état en cours.</span></li>"}<li>${icon("ui-serie")}<span><b>Série : ${combat.streak}</b> — prochaine bonne réponse : ${esc(b.label)}, effet ×${num(b.multiplier)}.</span></li>` +
+        `<li>${icon("ui-bouclier")}<span><b>Blocage</b> — absorbe les dégâts, puis disparaît au début de ton tour.</span></li></ul>`);
+    }
+    case "enemy": {
+      const e = combat?.enemies.find((x) => x.uid === m.uid);
+      if (!combat || !e) return "";
+      const def = content.enemies[e.id]!;
+      const it = intentOf(combat, content, e);
+      const affs = [
+        ...def.affinities.weak.map((t) => `<li style="--theme:${themeOf(t)?.color}">${icon(themeOf(t)?.icon ?? "", "th")}<span><b>${esc(content.texts.affinities.weak.label)} : ${esc(themeOf(t)?.label ?? t)}</b> — ${esc(content.texts.affinities.weak.text)}</span></li>`),
+        ...def.affinities.resist.map((t) => `<li style="--theme:${themeOf(t)?.color}">${icon(themeOf(t)?.icon ?? "", "th")}<span><b>${esc(content.texts.affinities.resist.label)} : ${esc(themeOf(t)?.label ?? t)}</b> — ${esc(content.texts.affinities.resist.text)}</span></li>`),
+      ].join("");
+      const sts = Object.entries(e.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => `<li>${icon(content.statuses[id]?.icon ?? "")}<span><b>${esc(content.statuses[id]?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(content, id, s.stacks))}</span></li>`).join("");
+      return wrap(def.name, `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
+        `<h3>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} : ${esc(it.name)}</h3><ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>` +
+        `<ul class="legend">${affs}${sts}</ul>`, "tall");
+    }
+  }
+}

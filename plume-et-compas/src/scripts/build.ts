@@ -56,13 +56,13 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
   }
   const result = await build({
     entryPoints: [join(SRC, "ui", "main.ts")],
-    bundle: true, minify: true, write: false, format: "iife", target: ["es2020", "safari14"],
+    bundle: true, minify: true, write: false, format: "iife", target: "es2020",
     plugins: [virtual], legalComments: "none", logLevel: "warning",
   });
   const js = result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
   const font = readFileSync(join(ASSETS, "fonts", "patrick-hand-latin.woff2")).toString("base64");
   const css = (await build({
-    entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning",
+    entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT__"],
   })).outputFiles[0]!.text.replace("__FONT__", `data:font/woff2;base64,${font}`);
   const title = report.content.rules.title;
   const html = readFileSync(join(SRC, "ui", "index.html"), "utf8")

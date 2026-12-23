@@ -1,0 +1,143 @@
+// Fabrique les textes affichés (cartes, intentions, états, objets) à partir
+// des données : valeurs lues dans les effets, phrases lues dans texts.json.
+// Aucune carte, aucun ennemi n'est décrit ici « à la main ».
+
+import type { Content } from "../content/types.ts";
+import { computeBlock, computeDamage, needsQuiz, resolveCard } from "../engine/combat.ts";
+import type { CombatState, EnemyState } from "../engine/combat.ts";
+import type { CombatEffect, RunEffect } from "../schemas/effects.ts";
+import { esc, icon } from "./dom.ts";
+
+/** Gabarit : {cle} → valeur ; [singulier|pluriel] accordé avec {n}. */
+export function fmt(tpl: string, vars: Record<string, string | number>): string {
+  const n = Number(vars.n ?? 0);
+  return tpl
+    .replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, one: string, many: string) => (Math.abs(n) >= 2 ? many : one))
+    .replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+}
+
+type Side = "card" | "enemy";
+type Shown = { value: number; cls: string };
+
+function effectHtml(content: Content, e: CombatEffect, side: Side, shown?: Shown): string {
+  const { effects, targets, piles } = content.texts;
+  const val = (base: number) => `<b class="num ${shown?.cls ?? ""}">${shown?.value ?? base}</b>`;
+  const target = "target" in e && e.target ? e.target : "self";
+  const to = esc(targets[side][target]);
+  switch (e.type) {
+    case "damage":
+      return fmt(esc(effects[side].damage), { n: shown?.value ?? e.amount, to, hits: (e.hits ?? 1) > 1 ? ` ${esc(fmt(effects.hits, { hits: e.hits! }))}` : "" })
+        .replace(String(shown?.value ?? e.amount), val(e.amount));
+    case "status": {
+      const def = content.statuses[e.status];
+      const name = `<b class="kw kw-${def?.kind ?? "buff"}">${esc(def?.name ?? e.status)}</b>`;
+      const own = side === "card" ? target === "self" : target === "self" || target === "allies";
+      return fmt(esc(effects[side][own ? "status_self" : "status"]), { n: e.stacks, status: name, to });
+    }
+    case "add_card":
+      return fmt(esc(effects[side].add_card), { n: e.count ?? 1, card: `<b class="kw">${esc(content.cards[e.card]?.name ?? e.card)}</b>`, pile: esc(piles[e.to]) });
+    case "block": case "heal": case "lose_hp": case "draw": case "energy": case "gold":
+      return fmt(esc(effects[side][e.type]), { n: shown?.value ?? e.amount, to }).replace(String(shown?.value ?? e.amount), val(e.amount));
+  }
+}
+
+/** Valeur réellement obtenue en combat (états compris), pour l'afficher sur la carte. */
+function liveValue(content: Content, combat: CombatState, e: CombatEffect, targetUid: number | undefined): Shown | undefined {
+  if (e.type === "damage") {
+    const v = computeDamage(content, combat, e.amount, "player", e.target === "enemy" && targetUid !== undefined ? targetUid : -1, { attack: true }).amount;
+    return { value: v, cls: v > e.amount ? "up" : v < e.amount ? "down" : "" };
+  }
+  if (e.type === "block") {
+    const v = computeBlock(content, combat, e.amount, "player");
+    return { value: v, cls: v > e.amount ? "up" : v < e.amount ? "down" : "" };
+  }
+  return undefined;
+}
+
+export type CardOpts = { combat?: CombatState; target?: number; uid?: number; attrs?: string; style?: string; cls?: string };
+
+/** Une carte, entièrement dessinée à partir de sa définition. */
+export function cardHtml(content: Content, inst: { id: string; upgraded: boolean }, o: CardOpts = {}): string {
+  const card = resolveCard(content, inst);
+  const { def } = card;
+  const { texts, rules } = content;
+  const theme = rules.themes.find((t) => def.tags.includes(t.id));
+  const single = o.combat ? o.combat.enemies.filter((e) => e.hp > 0) : [];
+  const target = o.target ?? (single.length === 1 ? single[0]!.uid : undefined);
+  const line = (e: CombatEffect) => `<p>${effectHtml(content, e, "card", o.combat ? liveValue(content, o.combat, e, target) : undefined)}</p>`;
+  const quiz = needsQuiz(content, def);
+  const kw = [...card.keywords].map((k) => `<p class="c-kw">${esc(texts.keywords[k as keyof typeof texts.keywords].label)}</p>`).join("");
+  const combo = card.combo.length ? `<div class="c-combo"><span>${icon("ui-serie")}${esc(texts.quiz.combo)}</span>${card.combo.map(line).join("")}</div>` : "";
+  const flavor = !card.effects.length && def.flavor ? `<p class="c-flavor">${esc(def.flavor)}</p>` : "";
+  return (
+    `<div class="card t-${def.type} r-${def.rarity} ${inst.upgraded ? "up" : ""} ${o.cls ?? ""}" ${o.attrs ?? ""} style="--theme:${theme?.color ?? "#3b4275"};${o.style ?? ""}">` +
+    `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
+    `<span class="c-name">${esc(card.name)}</span>` +
+    `<span class="c-art">${icon(def.art)}</span>` +
+    `<span class="c-type">${esc(texts.card_types[def.type])}</span>` +
+    `<div class="c-text">${card.effects.map(line).join("")}${combo}${kw}${flavor}</div>` +
+    (quiz && theme ? `<span class="c-theme">${icon(theme.icon)}${esc(theme.short)}</span>` : "") +
+    `</div>`
+  );
+}
+
+/** Explications sous une carte agrandie : mots-clés, états cités, question posée. */
+export function cardNotes(content: Content, inst: { id: string; upgraded: boolean }): string {
+  const card = resolveCard(content, inst);
+  const { texts, rules } = content;
+  const notes: string[] = [];
+  if (needsQuiz(content, card.def)) {
+    const themes = rules.themes.filter((t) => card.def.tags.includes(t.id)).map((t) => t.label).join(", ");
+    notes.push(`<p>${icon("ui-indice")}<span><b>${esc(texts.quiz.asks)}</b> — ${esc(themes)}</span></p>`);
+  }
+  for (const k of card.keywords) {
+    const t = texts.keywords[k as keyof typeof texts.keywords];
+    notes.push(`<p><span><b>${esc(t.label)}</b> — ${esc(t.text)}</span></p>`);
+  }
+  const seen = new Set<string>();
+  for (const e of [...card.effects, ...card.combo]) {
+    if (e.type !== "status" || seen.has(e.status)) continue;
+    seen.add(e.status);
+    const def = content.statuses[e.status];
+    if (def) notes.push(`<p>${icon(def.icon)}<span><b>${esc(def.name)}</b> — ${esc(statusText(content, e.status, e.stacks))}</span></p>`);
+  }
+  return notes.length ? `<div class="notes">${notes.join("")}</div>` : "";
+}
+
+/** Description d'un état pour un nombre de charges donné. */
+export function statusText(content: Content, id: string, stacks: number): string {
+  const def = content.statuses[id];
+  if (!def) return id;
+  const m = def.modifiers?.[0];
+  const value = m ? (m.op === "mul" ? Math.round(Math.abs(m.value - 1) * 100) : m.value * (m.per_stack ? stacks : 1)) : 0;
+  const e = def.triggers?.[0]?.effects[0];
+  const base = e ? ("amount" in e ? e.amount : "stacks" in e ? e.stacks : 1) : 1;
+  const total = base * (e && "per_stack" in e && e.per_stack ? stacks : 1);
+  return fmt(def.description, { stacks, value, total, n: total });
+}
+
+/** Ce que prépare un ennemi, phrase par phrase (dégâts réels, états compris). */
+export function moveLines(content: Content, combat: CombatState, enemy: EnemyState): string[] {
+  const move = content.enemies[enemy.id]?.moves[enemy.next];
+  if (!move) return [];
+  return move.effects.map((e) => {
+    const shown = e.type === "damage" ? { value: computeDamage(content, combat, e.amount, enemy.uid, "player").amount, cls: "" } : undefined;
+    return effectHtml(content, e, "enemy", shown);
+  });
+}
+
+/** Étiquettes « ce que tu gagnes / perds » d'un événement. */
+export function runEffectChips(content: Content, effects: RunEffect[]): string {
+  const t = content.texts.run_effects;
+  const chip = (tpl: string, n: number, cls: string) => `<span class="chip ${cls}">${esc(fmt(tpl, { n }))}</span>`;
+  return effects.map((e) => {
+    switch (e.type) {
+      case "gold": return e.amount > 0 ? chip(t.gold_gain, e.amount, "good") : chip(t.gold_loss, -e.amount, "bad");
+      case "heal": return e.percent !== undefined ? chip(t.heal_percent, e.percent, "good") : chip(t.heal, e.amount ?? 0, "good");
+      case "lose_hp": return chip(t.lose_hp, e.amount, "bad");
+      case "max_hp": return e.amount > 0 ? chip(t.max_hp_gain, e.amount, "good") : chip(t.max_hp_loss, -e.amount, "bad");
+      case "upgrade_card": return chip(t.upgrade_card, e.count ?? 1, "good");
+      default: return chip(t[e.type], 1, "good");
+    }
+  }).join("");
+}
