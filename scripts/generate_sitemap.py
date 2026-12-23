@@ -30,6 +30,7 @@ EXCLUDE_EXACT = {
     "404.html",
     "plan.html",       # si tu crées une page "plan du site", inutile de l'indexer elle-même
     "prof.html",       # adresse courte de l'espace de correction (mathenlarge.fr/prof) : réservée au professeur
+    "1erelestarer12.html",  # ancienne adresse (faute de frappe) : redirige vers 1erelestarter12.html
     # "6eme_starter1.html",   # <- exemple : décommente pour exclure un fichier précis
 }
 
