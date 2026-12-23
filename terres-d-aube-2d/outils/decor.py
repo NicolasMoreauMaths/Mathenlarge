@@ -244,7 +244,7 @@ if A['lampes']:
 s.view_settings.exposure=A['exposition']
 # --- ce que le jeu doit savoir : où l'on peut marcher ---
 if quoi=='plan':
-    p=.25;xs,ys=np.arange(X0,X1,p)+p/2,np.arange(Y0,Y1,p)+p/2;X,Y=np.meshgrid(xs,ys);ok=(X-cote(Y)<-.2)&(X>-21)&(Y>-15.4)&(Y<17.6);po=D['ponton'];pl=(X>po['de'][0]-2)&(X<po['a'][0]-.5)&(abs(Y-po['de'][1])<.72);ok|=pl
+    p=.25;xs,ys=np.arange(X0,X1,p)+p/2,np.arange(Y0,Y1,p)+p/2;X,Y=np.meshgrid(xs,ys);ok=(X-cote(Y)<.8)&(X>-21)&(Y>-15.4)&(Y<17.6);po=D['ponton'];pl=(X>po["de"][0]-3)&(X<po['a'][0]-.5)&(abs(Y-po['de'][1])<.72);ok|=pl
     for m in D['maisons']:
         a=math.radians(-m['tourne']);u=(X-m['ou'][0])*math.cos(a)-(Y-m['ou'][1])*math.sin(a);v=(X-m['ou'][0])*math.sin(a)+(Y-m['ou'][1])*math.cos(a);ok&=~((abs(u)<m['demi'][0]+.35)&(abs(v)<m['demi'][1]+.45))
     for x,y,r in OBST:ok&=np.hypot(X-x,Y-y)>r+.22
