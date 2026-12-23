@@ -311,6 +311,17 @@
             flex-shrink: 0;
         }
         .picker-item.visited .picker-check { display: block; }
+        /* Niveau d'un chapitre trouvé par la recherche (« 4ème », « 3ème »…) */
+        .picker-item-tag {
+            font-size: 0.7rem; font-weight: 800;
+            color: rgba(255,255,255,0.5);
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 1px 8px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
         .picker-no-results {
             text-align: center; padding: 24px 0;
             color: rgba(255,255,255,0.3); font-size: 0.85rem; font-style: italic;
@@ -376,6 +387,12 @@
             flex: 1; min-width: 0;
             color: rgba(255,255,255,0.8); font-weight: 800;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        #picker-chap-btn {
+            background: rgba(124,92,191,0.14);
+            border-color: rgba(124,92,191,0.4);
+            color: #c4a8f5;
+            padding: 5px 12px;
         }
 
         .picker-search-wrap {
@@ -516,6 +533,9 @@
             .picker-header { padding: 14px 16px 12px; }
             #picker-chap, .picker-search-wrap { padding-left: 16px; padding-right: 16px; }
             .picker-search-icon { left: 29px; }
+            /* 16 px : en dessous, l'iPhone zoome tout seul dans le champ */
+            .picker-search-wrap input { font-size: 16px; }
+            #picker-chap-btn { padding: 8px 14px; font-size: 0.8rem; }
             #picker-list { padding: 10px 12px 14px; }
         }
     </style>
@@ -624,6 +644,8 @@
 //   BUREAU.HTML — leçon et exercice ensemble
 //   Ordinateur et tablette : côte à côte (séparateur réglable).
 //   Téléphone (≤ 768 px) : deux onglets, les deux pages restent chargées.
+//   Le bouton ☰ (téléphone) ou « Changer » (ordinateur) ouvre la fenêtre de
+//   choix : ressources du chapitre, et recherche d'un autre chapitre.
 // ════════════════════════════════════════════════════════
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -658,12 +680,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // ════════════════════════════════════════════════════
     //   CHAPITRES (tous les niveaux présents dans data.js)
     // ════════════════════════════════════════════════════
-    const chapitres = []; // { key, chap, nivLabel }
+    const chapitres = []; // { key, chap, nivLabel, texte }
     Object.keys(window.niveaux).forEach(niv => {
         const n = window.niveaux[niv];
         const nivLabel = (n.title || n.label || niv).split(' — ')[0];
-        (n.chaps || []).forEach(chap => chapitres.push({ key: niv + ':' + chap, chap, nivLabel }));
+        (n.chaps || []).forEach(chap => chapitres.push({ key: niv + ':' + chap, chap, nivLabel, texte: cleRecherche(chap + ' ' + nivLabel) }));
     });
+
+    // Recherche : sans accents ni majuscules (« equation » trouve « Équations »)
+    function cleRecherche(texte) {
+        return String(texte).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
 
     function nomChapitre(key) {
         return key.includes(':') ? key.split(':').slice(1).join(':') : key;
@@ -695,7 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
             chapInput.blur();
         });
         chapDropdown.appendChild(el);
-        optionsChap.push({ key: c.key, el, groupEl: groupeCourant, texte: (c.chap + ' ' + c.nivLabel).toLowerCase() });
+        optionsChap.push({ key: c.key, el, groupEl: groupeCourant, texte: c.texte });
     });
 
     const aucunChap = document.createElement('div');
@@ -705,7 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chapDropdown.appendChild(aucunChap);
 
     function filtrerDropdown(q) {
-        const ql = q.trim().toLowerCase();
+        const ql = cleRecherche(q);
         const groupesVisibles = new Set();
         optionsChap.forEach(o => {
             const ok = o.texte.includes(ql);
@@ -1004,15 +1031,19 @@ document.addEventListener('DOMContentLoaded', () => {
         ],
     };
 
-    function creerItem(icon, nom, recherche, { vu = false, courant = false } = {}) {
+    function creerItem(icon, nom, recherche, { vu = false, courant = false, etiquette = '' } = {}) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'picker-item' + (vu ? ' visited' : '') + (courant ? ' current' : '');
-        b.dataset.search = recherche.toLowerCase();
+        b.dataset.search = cleRecherche(recherche);
         const i = document.createElement('span'); i.className = 'picker-item-icon'; i.textContent = icon;
         const n = document.createElement('span'); n.className = 'picker-item-name'; n.textContent = nom;
         const c = document.createElement('span'); c.className = 'picker-check'; c.textContent = '✓ Vu';
         b.append(i, n, c);
+        if (etiquette) {
+            const t = document.createElement('span'); t.className = 'picker-item-tag'; t.textContent = etiquette;
+            b.append(t);
+        }
         return b;
     }
     function creerTitre(texte) {
@@ -1059,7 +1090,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ════════════════════════════════════════════════════
     //   CHARGEMENT DANS UNE ZONE
     // ════════════════════════════════════════════════════
-    const zones = { gauche: { url: null }, droite: { url: null } };
+    const zones = { gauche: { url: null, chap: '' }, droite: { url: null, chap: '' } }; // ressource affichée et son chapitre
 
     // Une adresse de l'accueil du site (index.html ou la racine)
     function estAccueil(url) {
@@ -1119,7 +1150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         iframe.onload = () => preparerPage(iframe);
         iframe.src = url;
 
-        zones[side].url = url;
+        zones[side] = { url, chap: chapKey };
         demarrerChrono(side, normalizeUrl(url));
         $('title-' + side).textContent = label || url;
         document.querySelector('[data-action="choisir"][data-side="' + side + '"]').hidden = false;
@@ -1131,12 +1162,34 @@ document.addEventListener('DOMContentLoaded', () => {
             choisirOnglet(side);
         }
 
-        // Un exercice ouvert sans leçon à côté : la leçon du chapitre vient se placer seule
-        // (de préférence la leçon elle-même plutôt qu'une activité ou des rappels)
-        if (side === 'droite' && !zones.gauche.url && (chapData.lecon || []).length) {
-            const lecon = chapData.lecon.find(i => /^(le[çc]on|chapitre)/i.test(i.n)) || chapData.lecon[0];
-            chargerZone('gauche', lecon.url, lecon.n, 'lecon', { auto: true });
+        // Un exercice ouvert sans leçon à côté, ou à côté de la leçon d'un autre
+        // chapitre : la leçon de son chapitre vient se placer seule (de préférence
+        // la leçon elle-même plutôt qu'une activité ou des rappels).
+        if (side === 'droite' && zones.gauche.chap !== chapKey) {
+            const lecons = chapData.lecon || [];
+            if (lecons.length) {
+                const lecon = lecons.find(i => /^(le[çc]on|chapitre)/i.test(i.n)) || lecons[0];
+                chargerZone('gauche', lecon.url, lecon.n, 'lecon', { auto: true });
+            } else if (zones.gauche.url) {
+                viderZone('gauche'); // ce chapitre n'a pas de leçon
+            }
         }
+    }
+
+    // Retire la ressource d'une zone : elle réaffiche la liste du chapitre.
+    function viderZone(side) {
+        sauverChrono(side);
+        chronos[side] = { url: null, base: 0, sec: 0 };
+        zones[side] = { url: null, chap: '' };
+        const iframe = $('iframe-' + side);
+        iframe.onload = null;
+        iframe.hidden = true;
+        iframe.src = 'about:blank';
+        $('empty-' + side).hidden = false;
+        $('title-' + side).textContent = '—';
+        $('badge-' + side).classList.remove('show');
+        document.querySelector('[data-action="choisir"][data-side="' + side + '"]').hidden = true;
+        afficherVide(side);
     }
 
     // ════════════════════════════════════════════════════
@@ -1147,16 +1200,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const pickerSearch  = $('picker-search');
     let   pickerCible   = 'droite';
 
-    function ajouterAucunResultat(texte, visible) {
-        const d = document.createElement('div');
-        d.className = 'picker-no-results';
-        d.textContent = texte;
-        d.hidden = !visible;
-        pickerList.appendChild(d);
-    }
+    let   pickerMode    = 'ressources'; // ou 'chapitres'
+    let   pickerVide    = null;         // message « aucun résultat »
+    let   pickerVideTexte = '';         // son texte quand la recherche est vide
 
-    function montrerPicker() {
+    function montrerPicker(texteSiVide, placeholder) {
+        pickerVideTexte = texteSiVide;
+        pickerVide = document.createElement('div');
+        pickerVide.className = 'picker-no-results';
+        pickerList.appendChild(pickerVide);
         pickerSearch.value = '';
+        pickerSearch.placeholder = placeholder;
+        filtrerPicker();
         pickerOverlay.classList.add('open');
         pickerList.scrollTop = 0;
         // Sur téléphone, on n'ouvre pas le clavier d'office
@@ -1165,17 +1220,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function ouvrirPicker(side) {
         pickerCible = side;
-        $('picker-title').textContent = side === 'gauche' ? '📖 Choisir une leçon' : '📝 Choisir un exercice';
+        pickerMode  = 'ressources';
+        const lecon = side === 'gauche';
+        $('picker-title').textContent = lecon ? '📖 Choisir une leçon' : '📝 Choisir un exercice';
         $('picker-chap').hidden = false;
         $('picker-chap-name').textContent = nomChapitre(chapKey) || '—';
         pickerList.textContent = '';
-        const n = remplirListe(pickerList, side, fermerPicker);
-        ajouterAucunResultat(n ? 'Aucun résultat pour cette recherche.'
-                               : (side === 'gauche' ? 'Aucune leçon' : 'Aucun exercice') + ' pour ce chapitre.', !n);
-        montrerPicker();
+        remplirListe(pickerList, side, fermerPicker);
+        // Texte court sur téléphone : le champ est étroit
+        montrerPicker((lecon ? 'Aucune leçon' : 'Aucun exercice') + ' pour ce chapitre.',
+                      ecranEtroit.matches ? (lecon ? 'Leçon' : 'Exercice') + ' ou chapitre…'
+                                          : 'Rechercher ' + (lecon ? 'une leçon' : 'un exercice') + ' ou un chapitre…');
+    }
+
+    const aDesRessources = side => GROUPES[side].some(g => (chapData[g.cat] || []).length);
+
+    // Change de chapitre puis montre ses ressources. S'il n'a rien pour le côté
+    // demandé (pas de leçon, par exemple), on montre celles de l'autre côté.
+    function allerAuChapitre(key) {
+        changerChapitre(key);
+        const autre = pickerCible === 'gauche' ? 'droite' : 'gauche';
+        ouvrirPicker(!aDesRessources(pickerCible) && aDesRessources(autre) ? autre : pickerCible);
     }
 
     function ouvrirChoixChapitre() {
+        pickerMode = 'chapitres';
         $('picker-title').textContent = '📚 Choisir un chapitre';
         $('picker-chap').hidden = true;
         pickerList.textContent = '';
@@ -1184,20 +1253,30 @@ document.addEventListener('DOMContentLoaded', () => {
         chapitres.forEach(c => {
             if (c.nivLabel !== groupe) { groupe = c.nivLabel; pickerList.appendChild(creerTitre(groupe)); }
             const el = creerItem('📚', c.chap, c.chap + ' ' + c.nivLabel, { courant: c.key === chapKey });
-            el.addEventListener('click', () => { changerChapitre(c.key); ouvrirPicker(pickerCible); });
+            el.addEventListener('click', () => allerAuChapitre(c.key));
             pickerList.appendChild(el);
             if (c.key === chapKey) courant = el;
         });
-        ajouterAucunResultat('Aucun chapitre trouvé.', false);
-        montrerPicker();
+        montrerPicker('Aucun chapitre trouvé.', ecranEtroit.matches ? 'Chapitre…' : 'Rechercher un chapitre…');
         if (courant) courant.scrollIntoView({ block: 'center' });
     }
 
     function fermerPicker() { pickerOverlay.classList.remove('open'); }
 
-    // Recherche : filtre les éléments, masque les titres de groupe vides
-    pickerSearch.addEventListener('input', () => {
-        const q = pickerSearch.value.trim().toLowerCase();
+    // Chapitres dont le nom correspond à la recherche : ceux du niveau en cours d'abord.
+    function chapitresTrouves(q) {
+        const niveau = chapKey.split(':')[0] + ':';
+        const trouves = chapitres.filter(c => c.key !== chapKey && c.texte.includes(q));
+        return [...trouves.filter(c => c.key.startsWith(niveau)), ...trouves.filter(c => !c.key.startsWith(niveau))];
+    }
+
+    // Recherche : filtre les éléments et masque les titres de groupe vides. Dans
+    // la liste des ressources, elle propose aussi les chapitres du même nom, pour
+    // changer de chapitre sans quitter la recherche.
+    function filtrerPicker() {
+        const q = cleRecherche(pickerSearch.value);
+        pickerList.querySelectorAll('.picker-autre-chap').forEach(el => el.remove());
+
         let titre = null, titreVisible = false, unVisible = false;
         const fermerGroupe = () => { if (titre) titre.hidden = !titreVisible; };
         [...pickerList.children].forEach(el => {
@@ -1211,9 +1290,28 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         fermerGroupe();
-        const vide = pickerList.querySelector('.picker-no-results');
-        if (vide && pickerList.querySelector('.picker-item')) vide.hidden = unVisible;
-    });
+
+        if (q && pickerMode === 'ressources') {
+            const trouves = chapitresTrouves(q);
+            if (trouves.length) {
+                const t = creerTitre('📚 Chapitres');
+                t.classList.add('picker-autre-chap');
+                pickerList.insertBefore(t, pickerVide);
+                trouves.forEach(c => {
+                    const el = creerItem('📚', c.chap, c.chap + ' ' + c.nivLabel, { etiquette: c.nivLabel });
+                    el.classList.add('picker-autre-chap');
+                    el.addEventListener('click', () => allerAuChapitre(c.key));
+                    pickerList.insertBefore(el, pickerVide);
+                });
+                unVisible = true;
+            }
+        }
+
+        pickerVide.textContent = q ? 'Aucun résultat pour cette recherche.' : pickerVideTexte;
+        pickerVide.hidden = unVisible;
+    }
+
+    pickerSearch.addEventListener('input', filtrerPicker);
     pickerSearch.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
             const premier = [...pickerList.querySelectorAll('.picker-item')].find(el => !el.hidden);
