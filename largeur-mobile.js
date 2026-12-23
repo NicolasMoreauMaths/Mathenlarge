@@ -20,7 +20,7 @@
 /* Scripts communs à toutes les pages, chargés d'ici pour ne pas avoir à modifier chaque page :
    - confort.js : réglages de confort de lecture choisis sur l'accueil (police, taille, espacement…) ;
    - navigation-fiches.js : petite barre en bas des fiches (activité suivante, retour au chapitre) ;
-   - traduction.js : pour les élèves allophones, bouton « 🌍 → ma langue » sur les leçons et les fiches. */
+   - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie. */
 (function () {
   try {
     var moi = document.currentScript && document.currentScript.src;
