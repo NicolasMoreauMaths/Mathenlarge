@@ -92,7 +92,20 @@ var QUESTIONS = {
     corr: ['6x+12', '6×x+6×2', '6(x+2)'],
     expl: 'Le plus grand facteur commun à 6 et à 12 est 6 : ⟦6x=6×x⟧ et ⟦12=6×2⟧.' },
   q48: { rep: 'Oui',
-    corr: 'Oui, ils donnent toujours le même résultat car le script d\'Inès ajoute 2 au nombre x, puis multiplie le tout par 6 : il calcule (x + 2) × 6, c\'est-à-dire 6(x + 2). Le programme de Léo donne 6x + 12 (question 8) et, en factorisant, 6x + 12 = 6(x + 2) (question 9). Les deux expressions sont égales pour n\'importe quel nombre x.' }
+    corr: 'Oui, ils donnent toujours le même résultat car le script d\'Inès ajoute 2 au nombre x, puis multiplie le tout par 6 : il calcule (x + 2) × 6, c\'est-à-dire 6(x + 2). Le programme de Léo donne 6x + 12 (question 8) et, en factorisant, 6x + 12 = 6(x + 2) (question 9). Les deux expressions sont égales pour n\'importe quel nombre x.' },
+
+  /* Exercice 5 — Deux jetons à la kermesse */
+  q51: { r: ['2', '3', '4', '5', '3', '4', '5', '6', '4', '5', '6', '7'],
+    expl: 'Dans chaque case, on ajoute le numéro de la ligne (jeton rouge) et celui de la colonne (jeton bleu). Le tableau a 3 lignes et 4 colonnes : il y a ⟦3×4=12⟧ issues, qui ont toutes la même probabilité.' },
+  q52: { rep: '{1/4}',
+    corr: ['{3/12}', '{1/4}'],
+    expl: 'Trois cases du tableau contiennent une somme supérieure ou égale à 6 : deux fois 6 et une fois 7. Il y a 12 cases en tout. On simplifie ensuite la fraction par 3.' },
+  q53a: { corr: 'L\'évènement contraire de A est : « obtenir une somme strictement inférieure à 6 ». On peut aussi dire « obtenir une somme inférieure ou égale à 5 ».' },
+  q53b: { rep: '{3/4}',
+    corr: ['1−{1/4}', '{4/4}−{1/4}', '{3/4}'],
+    expl: 'La probabilité de l\'évènement contraire est égale à 1 moins la probabilité de A. Vérification avec le tableau : 9 cases sur 12 contiennent une somme strictement inférieure à 6, et ⟦{9/12}={3/4}⟧.' },
+  q54: { r: ['impossible', '0', 'certain', '1'],
+    expl: 'La plus petite somme du tableau est 2 : on ne peut jamais obtenir 1, l\'évènement B est impossible. La plus grande somme est 7 : on obtient toujours une somme inférieure ou égale à 7, l\'évènement C est certain.' }
 };
 
 /* Vérifications sur mesure : chaque fonction reçoit la liste des cases
@@ -123,22 +136,23 @@ function exemples(juste, LIMITE) {
     q34: '{3/9}', q35: '1−{3/9}\n{6/9}', q36: '60÷20\n3',
     q41b: '4a+3a−5\n2a', q41c: '6x+5', q41d: '5(2x+15)',
     q44: '8|0', q45: 'x+3|4x+3|4x+3+2x', q46: '4x+3+2x\n6x+3', q47: '6x+3\n3(2x+1)',
-    q48: 'Oui|Oui, ils donnent toujours le même résultat car on trouve pareil avec 5 et avec −2.'
+    q48: 'Oui|Oui, ils donnent toujours le même résultat car on trouve pareil avec 5 et avec −2.',
+    q52: '{1/12}', q53a: 'L\'évènement contraire de A est : obtenir une somme inférieure ou égale à 6.', q53b: '1−{1/12}\n{11/12}', q54: 'impossible|0|ni certain, ni impossible|7'
   };
   var avec = function (modifs, sans) { var r = Object.assign({}, juste, modifs || {}); (sans || []).forEach(function (k) { delete r[k]; }); return r; };
   var t0 = Math.min(Date.now(), LIMITE - 3 * 864e5);
   var iso = function (ms) { return new Date(ms).toISOString(); };
   var traces = function (a, s, e) { return { o: Math.round(t0 / 1000) - 86400, s: s, a: a, h: [4, 300], e: e, f: { q23: [90, 0, 0, 0, 75], q25: [70, 0, 0, 0, 60], q33: [80, 0, 0, 0, 65], q37: [120, 0, 0, 0, 100], q48: [130, 0, 0, 0, 110] } }; };
   return [
-    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 5 * 3600e3), n: 'Exemple', p: 'Alice', c: '4e A', r: avec(), ae: { chercher: 3, modeliser: 4, representer: 4, raisonner: 3, calculer: 4, communiquer: 3 }, k: {}, tr: traces(3300, 3, { 1: 560, 2: 600, 3: 900, 4: 1150 }), e: 1 },
+    { d: DM.ID, v: 2, demo: true, t: iso(t0 - 5 * 3600e3), n: 'Exemple', p: 'Alice', c: '4e A', r: avec(), ae: { chercher: 3, modeliser: 4, representer: 4, raisonner: 3, calculer: 4, communiquer: 3 }, k: {}, tr: traces(3300, 3, { 1: 560, 2: 600, 3: 900, 4: 1150, 5: 420 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 2 * 3600e3), n: 'Exemple', p: 'Bilal', c: '4e A',
       r: avec(bilal, ['q37']),
-      ae: { chercher: 2, modeliser: 3, representer: 3, raisonner: 2, calculer: 3, communiquer: 2 }, k: {}, tr: traces(1800, 2, { 1: 360, 2: 380, 3: 480, 4: 560 }), e: 1 },
+      ae: { chercher: 2, modeliser: 3, representer: 3, raisonner: 2, calculer: 3, communiquer: 2 }, k: {}, tr: traces(1800, 2, { 1: 360, 2: 380, 3: 480, 4: 560, 5: 240 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(LIMITE + 26 * 3600e3), n: 'Exemple', p: 'Chloé', c: '4e B',
       r: avec({ q11: '−5|−7|−15|−11|10|', q12c: '15−(−6)−8\n15+6−8', q21: '−24|56|−9|9||', q31: '5|5|5|20||||', q41a: '3x+4x+5−2',
                 q25: 'Faux|C\'est faux. Contre-exemple : (−2) × (−1) = 2.' },
-        ['q13', 'q23', 'q24b', 'q32', 'q33', 'q34', 'q35', 'q36', 'q37', 'q41c', 'q41d', 'q43', 'q44', 'q45', 'q46', 'q47', 'q48']),
-      ae: { calculer: 3, raisonner: 2 }, k: {}, tr: traces(700, 1, { 1: 300, 2: 220, 3: 80, 4: 90 }), e: 1 },
+        ['q13', 'q23', 'q24b', 'q32', 'q33', 'q34', 'q35', 'q36', 'q37', 'q41c', 'q41d', 'q43', 'q44', 'q45', 'q46', 'q47', 'q48', 'q52', 'q53a', 'q53b', 'q54']),
+      ae: { calculer: 3, raisonner: 2 }, k: {}, tr: traces(700, 1, { 1: 300, 2: 220, 3: 80, 4: 90, 5: 60 }), e: 1 },
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 3600e3), n: 'Exemple', p: 'Dorian', c: '4e B',
       r: avec({
         q25: 'Faux|C\'est faux. Contre-exemple : en multipliant le nombre −5 par −1, on obtient (−5) × (−1) = 5, qui est un nombre strictement positif, ce qui achève la vérification.',
@@ -147,12 +161,12 @@ function exemples(juste, LIMITE) {
         q37: 'Oui|Oui, Lina a raison car la réduction au dénominateur commun 60 donne 21/60 pour les fraises contre 20/60 pour un tiers ; la fraction 7/20 est donc strictement supérieure à 1/3.',
         q48: 'Oui|Oui, ils donnent toujours le même résultat car, incontestablement, l\'expression développée et réduite du programme de Léo, 6x + 12, se factorise en 6(x + 2), qui est précisément l\'expression calculée par le script d\'Inès.' }),
       ae: { chercher: 4, modeliser: 4, representer: 4, raisonner: 4, calculer: 4, communiquer: 4 }, k: { bonus_a: 'Le théorème de Pythagore' },
-      tr: { o: Math.round(t0 / 1000) - 4000, s: 1, a: 380, h: [22, 1500], e: { 1: 70, 2: 80, 3: 100, 4: 130 }, f: { q23: [1, 1, 165, 0, 3], q25: [2, 1, 150, 0, 4], q33: [1, 1, 190, 0, 3], q37: [0, 1, 175, 0, 2], q48: [3, 1, 230, 0, 5] } }, e: 1 },
+      tr: { o: Math.round(t0 / 1000) - 4000, s: 1, a: 380, h: [22, 1500], e: { 1: 70, 2: 80, 3: 100, 4: 130, 5: 50 }, f: { q23: [1, 1, 165, 0, 3], q25: [2, 1, 150, 0, 4], q33: [1, 1, 190, 0, 3], q37: [0, 1, 175, 0, 2], q48: [3, 1, 230, 0, 5] } }, e: 1 },
     /* Enzo a recopié une bonne partie de la copie de Bilal : mêmes rédactions, mêmes erreurs. */
     { d: DM.ID, v: 2, demo: true, t: iso(t0 - 1.5 * 3600e3), n: 'Exemple', p: 'Enzo', c: '4e A',
       r: avec(Object.assign({}, bilal, { q11: juste.q11, q32: juste.q32, q41c: juste.q41c,
         q25: 'Vrai|C\'est vrai car quand on multiplie par un nombre négatif, le résultat devient toujours négatif.' }), ['q37', 'q44']),
-      ae: { chercher: 3, modeliser: 3, representer: 3, raisonner: 3, calculer: 3, communiquer: 3 }, k: {}, tr: traces(1000, 1, { 1: 200, 2: 220, 3: 260, 4: 300 }), e: 1 }
+      ae: { chercher: 3, modeliser: 3, representer: 3, raisonner: 3, calculer: 3, communiquer: 3 }, k: {}, tr: traces(1000, 1, { 1: 200, 2: 220, 3: 260, 4: 300, 5: 110 }), e: 1 }
   ];
 }
 
