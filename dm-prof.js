@@ -163,7 +163,7 @@ function sauver(c) {
 function vider() {
   clearTimeout(minuterieSauve); attenteDepuis = 0;
   Object.keys(aSauver).forEach(function (id) { secoursNoter(aSauver[id]); ecrireCopie(aSauver[id]); });
-  aSauver = {};
+  aSauver = {}; majRendre();
 }
 window.addEventListener('pagehide', vider);
 document.addEventListener('visibilitychange', function () { if (document.hidden) vider(); });
@@ -749,7 +749,7 @@ function coteHTML(c) {
     '<p class="petit" style="margin:.45rem 0"><b>' + pct(a.taux) + '</b> de réussite · ✓ ' + a.nb.ok + ' · ± ' + a.nb.part + ' · ✗ ' + a.nb.ko + ' · ∅ ' + a.nb.nf +
     (a.nb.lire ? ' · <b style="color:#7c3aed">' + a.nb.lire + ' à lire</b>' : '') + '</p>' +
     '<div class="ligne-b">' + Object.keys(STATUTS).map(function (s) { return '<button class="btn' + (c.cor.statut === s ? ' fort' : '') + '" data-statut="' + s + '">' + STATUTS[s] + '</button>'; }).join('') + '</div>' +
-    '<div class="ligne-b"><button class="btn vert" data-a="terminer" style="flex:1">✓ Terminer et passer à la suivante</button></div></div>';
+    '<div class="ligne-b"><button class="btn vert" data-a="terminer" style="flex:1">✓ Terminer et passer à la suivante</button></div><div id="zoneRendre">' + zoneRendre(c) + '</div></div>';
   /* Compétences */
   var avant = anterieurs(c);
   h += '<div class="carte"><h3>Compétences</h3>';
@@ -788,6 +788,14 @@ function coteHTML(c) {
   h += '<div class="ligne-b"><button class="btn" data-a="fiche">🖨 Fiche de retour</button><button class="btn" data-a="retour" title="Lien à transmettre à l\'élève : il ouvre sa copie corrigée complète">🔗 Copier le lien de la copie corrigée</button><button class="btn" data-a="voirEleve" title="Voir la copie corrigée comme l\'élève la verra">👁 Voir comme l\'élève</button><button class="btn danger" data-a="supprimer">Supprimer</button></div></div>';
   return h;
 }
+/* Rendre cette copie sans passer par la liste : seulement si l'élève a un code. */
+function zoneRendre(c) {
+  if (!codeDe(c)) return '';
+  if (REMISE && REMISE.encours) return '<p class="petit rendue">Envoi…</p>';
+  if (c.cor.ligne && aJour(c)) return '<p class="petit rendue">✓ <b>Rendue.</b> L\'élève voit cette correction avec son code.</p>';
+  return '<div class="ligne-b"><button class="btn fort" data-a="rendreUne" style="flex:1">📤 ' + (c.cor.ligne ? 'Rendre la correction modifiée' : 'Terminer et rendre à l\'élève') + '</button></div>';
+}
+function majRendre() { var z = $('#zoneRendre'), c = z && courante(); if (!c) return; var h = zoneRendre(c); if (z._h !== h) { z._h = h; z.innerHTML = h; } }
 function rafraichirCote() {
   var c = courante(), z = $('#cote'); if (!c || !z) return;
   var appr = $('#appr'), actifAppr = document.activeElement === appr, pos = appr ? appr.selectionStart : 0, haut = z.scrollTop;
@@ -1234,12 +1242,13 @@ function marquerRemise(c, oui) {
    La base ne connaît que des codes ; les noms viennent de cet ordinateur (espace-prof-noms.js, rempli dans « Mon espace »).
    Une copie reçue est rangée ici comme les autres. La copie corrigée repart sous le code, sans aucun nom. */
 var ESPACE = { etat: '', eleves: {}, listes: {}, lus: {} }, ECARTEES = [], FB = window.MCVFB || null;
-var EMU = /[?&]emulateur=1\b/.test(location.search), attendue = 0;   /* copie à ouvrir dès qu'elle est là : lien du mail */
+var EMU = /[?&]emulateur=1\b/.test(location.search), attendue = 0,   /* copie à ouvrir dès qu'elle est là : lien du mail */
+    eleveAttendu = (/[?&]eleve=([A-Za-z0-9-]{4,30})/.exec(location.search) || [])[1] || '';
 function carteLigne() {
   if (ESPACE.etat === 'ok') return '<p class="ligne-etat">☁️ Les copies faites avec le code personnel arrivent ici toutes seules' + (CORR.etat === 'ok' ? ', et vos corrections vous suivent sur tous vos appareils' : '') + '.' +
     (Object.keys(ESPACE.eleves).length && !Object.keys(ESPACE.listes).length ? ' Cet appareil n\'affiche que les codes : la liste des noms est sur votre ordinateur.' : '') + '</p>' +
     (CORR.etat === 'regles' ? '<div class="carte ligne-etat non">⚠ Vos corrections restent sur cet appareil : pour les retrouver ailleurs, publiez les nouvelles règles Firebase.</div>' : '');
-  if (ESPACE.etat === 'non') return '<div class="carte ligne-etat non">🔑 Pour recevoir les copies faites avec le code personnel, <a href="espace-prof.html?retour=' + encodeURIComponent('dm-prof.html?dm=' + DM.ID + (EMU ? '&emulateur=1' : '') + (attendue ? '#copie=' + attendue : '')) + (EMU ? '&emulateur=1' : '') + '">connectez-vous à Mon espace</a>. Vous reviendrez ici ensuite.</div>';
+  if (ESPACE.etat === 'non') return '<div class="carte ligne-etat non">🔑 Pour recevoir les copies faites avec le code personnel, <a href="espace-prof.html?page=' + encodeURIComponent('dm-prof.html?dm=' + DM.ID + (EMU ? '&emulateur=1' : '') + (attendue ? '#copie=' + attendue : '')) + (EMU ? '&emulateur=1' : '') + '">connectez-vous à Mon espace</a>. Vous reviendrez ici ensuite.</div>';
   if (ESPACE.etat === 'panne') return '<div class="carte ligne-etat non">⚠ Les copies faites avec le code ne peuvent pas arriver pour l\'instant : le service en ligne ne répond pas. Rechargez la page plus tard. Les copies déjà reçues sont bien là.</div>';
   return '';
 }
@@ -1284,12 +1293,13 @@ function recevoir(L) {
   if (ici.length) toast(ici.length === 1 ? 'Copie reçue : ' + nomAff(ici[0]) + '.' : ici.length + ' copies reçues.');
   else if (ajout.length) toast(ajout.length + ' copie' + (ajout.length > 1 ? 's reçues' : ' reçue') + ' pour un autre devoir.');
   recevoirCorrections();
-  if (ouvrirAttendue()) return;
+  if (ouvrirAttendue() || ouvrirAttendu()) return;
+  majRendre();
   if (ajout.length || retouche || premier) { peindreTitre(); var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
 }
 function brancherEnLigne() {
   if (!FB) return;
-  var arret = null, arretC = null, poser = function (e) { if (ESPACE.etat === e) return; ESPACE.etat = e; if (E.vue === 'classe' && !$('#dlg')) rendre(); };
+  var arret = null, arretC = null, poser = function (e) { if (ESPACE.etat === e) return; ESPACE.etat = e; if (ouvrirAttendu()) return; if (E.vue === 'classe' && !$('#dlg')) rendre(); };
   FB.surEtatProf(function (u, prof) {
     if (arret) { arret(); arret = null; } if (arretC) { arretC(); arretC = null; }
     if (!u || !prof) { ESPACE.eleves = {}; CORR.etat = ''; CORR.docs = {}; return poser('non'); }
@@ -1368,7 +1378,16 @@ function ouvrirAttendue() {
   if (!attendue || !E.copies) return false;
   var c = E.copies.filter(function (x) { return Date.parse(x.t) === attendue; })[0];
   if (!c) { if (ESPACE.etat === 'ok') { attendue = 0; toast('Cette copie n\'est plus là.'); } return false; }
-  attendue = 0; oterDlg(); peindreTitre(); E.id = c.id; E.qFocus = 0; aller('copie'); return true;
+  attendue = 0; montrerCopie(c); return true;
+}
+function montrerCopie(c) { oterDlg(); peindreTitre(); if (E.classe && E.classe !== c.c) E.classe = ''; E.cherche = ''; E.id = c.id; E.qFocus = 0; aller('copie'); }
+/* Depuis la liste des élèves de Mon espace : « ?eleve=<code> » ouvre sa dernière copie. */
+function ouvrirEleve(code) { eleveAttendu = code; if (!ouvrirAttendu()) rendre(); }
+function ouvrirAttendu() {
+  if (!eleveAttendu || !E.copies || (ESPACE.etat !== 'ok' && ESPACE.etat !== 'panne')) return false;
+  var L = E.copies.filter(function (x) { return x.code === eleveAttendu || codeDe(x) === eleveAttendu; }).sort(function (a, b) { return Date.parse(b.t) - Date.parse(a.t); });
+  eleveAttendu = ''; if (!L.length) { toast('Sa copie n\'est pas sur cet appareil.'); aller('classe'); return true; }
+  montrerCopie(L[0]); return true;
 }
 function lireAttendue() {
   var m = /^#copie=(\d{10,15})$/.exec(location.hash); if (!m) return;
@@ -1399,7 +1418,8 @@ function retourEnLigne(c) {
 function empreinte(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + t.length; }
 function aJour(c) { return !!c.cor.ligne && c.cor.ligne === empreinte(retourEnLigne(c)); }
 function rendreEnLigne(L) {
-  if (REMISE.encours) return; REMISE.encours = true; REMISE.souci = ''; peindreRemise();
+  if (!REMISE) REMISE = { L: [], liens: {}, message: false, encours: false, souci: '' };
+  if (REMISE.encours) return; REMISE.encours = true; REMISE.souci = ''; if ($('#dlg.remise')) peindreRemise(); else majRendre();
   var fait = 0;
   L.reduce(function (suite, c) {
     return suite.then(function () {
@@ -1415,7 +1435,7 @@ function retirerEnLigne(c) {
 /* Sans Internet, Firebase attend sans rien dire : au bout de 15 s, on le signale. */
 function delai(p) { return Promise.race([p, new Promise(function (ok, ko) { setTimeout(function () { ko(new Error('lent')); }, 15000); })]); }
 function soucieux(e) { if (window.console) console.warn(e); REMISE.souci = e && e.code === 'permission-denied' ? 'Firebase a refusé. Reconnectez-vous dans Mon espace, puis réessayez.' : 'Internet ne répond pas. Les copies marquées d\'un ✓ sont bien parties ; réessayez pour les autres.'; }
-function finRemise() { REMISE.encours = false; if ($('#dlg.remise')) peindreRemise(); else if (E.vue === 'classe') rendre(); }
+function finRemise() { REMISE.encours = false; if ($('#dlg.remise')) peindreRemise(); else if (E.vue === 'classe') rendre(); else { rafraichirCote(); if (REMISE.souci) toast('⚠ ' + REMISE.souci); } }
 /* Un tableau « élève + lien de retour » pour toutes les corrections terminées de la classe affichée. */
 function exporterLiens() {
   var tous = visibles(), L = tous.filter(function (c) { return c.cor.statut === 't'; }), reste = tous.length - L.length;
@@ -1528,6 +1548,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'versBilan') window.scrollTo({ top: $('#cote').getBoundingClientRect().top + window.scrollY - $('.barre').offsetHeight - 8, behavior: 'smooth' });
   else if (a === 'prec') allerCopie(-1);
   else if (a === 'suiv') allerCopie(1);
+  else if (a === 'rendreUne' && c) { c.cor.statut = 't'; sauver(c); rendreEnLigne([c]); }
   else if (a === 'terminer' && c) { c.cor.statut = 't'; sauver(c); vider(); toast('Copie de ' + nomAff(c) + ' terminée.'); allerCopie(1); }
   else if (a === 'suggestions' && c) {
     var an = analyse(c); DM.COMPETENCES.forEach(function (k) { if (!c.cor.comp[k.k] && an.comp[k.k].sug) c.cor.comp[k.k] = an.comp[k.k].sug; });
@@ -1676,7 +1697,7 @@ function lireAdresse() {
     return r;
   });
 }
-function changerDevoir(id, suite, idCopie) { vider(); location.href = location.pathname + '?dm=' + encodeURIComponent(id) + (/[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : '') + (idCopie ? '&copie=' + encodeURIComponent(idCopie) : '') + (suite || ''); }
+function changerDevoir(id, suite, idCopie) { vider(); var vers = location.pathname + '?dm=' + encodeURIComponent(id) + (/[?&]emulateur=1\b/.test(location.search) ? '&emulateur=1' : '') + (idCopie ? '&copie=' + encodeURIComponent(idCopie) : '') + (suite || ''); if (window.MelCadre) location.replace(vers); else location.href = vers; }
 /* Le titre et, s'il y a plusieurs devoirs, la liste pour passer de l'un à l'autre. */
 function peindreTitre() {
   $('#titreDM').textContent = DM.TITRE_COURT + ' · ' + DM.NIVEAU_COURT;
@@ -1714,6 +1735,6 @@ ouvrirBD().then(function (ok) {
   brancherEnLigne();
 });
 window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { ouvrirAttendue(); if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
-window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, pronoteTexte: pronoteTexte, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
+window.__prof = { devoir: function () { return DM.ID; }, ouvrirEleve: ouvrirEleve, liste: function () { oterDlg(); aller('classe'); }, etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, pronoteTexte: pronoteTexte, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
 }   /* fin de lancer() */
 })();

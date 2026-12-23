@@ -189,10 +189,11 @@
     for (const l of lots) await l.commit();
     await NOMS.oterClasse(id, s.docs.map(d => d.id));
   }
+  /* Sans classe : tous les élèves */
   function ecouterEleves(classe, rappel, erreur) {
     let docs = null;
     const dire = () => docs && NOMS.pret.then(() => docs && rappel(docs.map(eleveAvecNom)));
-    NOMS.suivre(dire); const stop = db.collection('eleves').where('classe', '==', classe).onSnapshot(s => { docs = s.docs; dire(); }, erreur);
+    NOMS.suivre(dire); const tous = db.collection('eleves'), stop = (classe ? tous.where('classe', '==', classe) : tous).onSnapshot(s => { docs = s.docs; dire(); }, erreur);
     return () => { docs = null; stop(); };
   }
   /* Le dossier en ligne, complété avec le nom gardé sur cet ordinateur */
