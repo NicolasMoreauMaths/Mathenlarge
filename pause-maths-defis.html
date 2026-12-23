@@ -3791,7 +3791,7 @@ function brancherDemandes(){
       else { m.className="msg ko"; m.textContent="Aucune demande avec ce code. Vérifie-le."; } };
     $("btnRetrOk").onclick=go; $("inRetrDem").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); }); $("inRetrDem").focus(); };
   const bmaj=$("btnMajDem"); if(bmaj) bmaj.onclick=()=>ouvrirDemandes("prof");
-  const bnot=$("btnNotifDem"); if(bnot) bnot.onclick=async()=>{ bnot.disabled=true; const ok=await notifierProf("Si tu lis ce mail, tout marche : tu en recevras un à chaque nouvelle demande.","Test, Pause Maths"); bnot.disabled=false;
+  const bnot=$("btnNotifDem"); if(bnot) bnot.onclick=async()=>{ bnot.disabled=true; const ok=await notifierProf("Si tu lis ce mail, tout marche : tu en recevras un à chaque nouvelle demande.","Mail de test", "essai"); bnot.disabled=false;
     bandeau(ok ? "Mail envoyé : regarde ta boîte de réception, et les indésirables." : "Le mail n'est pas parti (connexion, réseau du collège ou limite du mois atteinte ?)."); };
   const bdeco=$("btnDecoDem"); if(bdeco) bdeco.onclick=async()=>{ await dem.fb.signOut(dem.auth); await dem.fb.signInAnonymously(dem.auth); dem.prof=false; dem.liste=[]; listeProf(); montrer("eProf"); };
   Q("[data-ouvrir]").forEach(b=>b.onclick=()=>{ const d=dem.liste.find(x=>x.id===b.dataset.ouvrir), u=urlSure(d.reponse.url);
@@ -3865,7 +3865,7 @@ async function envoyerDemande(){
     await dem.fb.setDoc(refDem(id),{ niveau:F.niveau, chapitres:F.chapitres.map(c=>c.slice(0,80)), type:F.type, texte:texte.slice(0,400), statut:"attente", publique:false,
       date:dem.fb.serverTimestamp(), uid:dem.auth.currentUser.uid, soutiens:[], avis:null });
     ecrireLocal("ids",[...mesDemandes(),id]); dem.form=null;
-    notifierProf(`${F.niveau} · ${F.chapitres.join(", ")} · ${(TYPES_DEM[F.type]||{}).nom||""}`);
+    notifierProf(`Une demande vient d'arriver : ${F.niveau} · ${F.chapitres.join(", ")} · ${(TYPES_DEM[F.type]||{}).nom||""}. Son texte est à lire sur le site, dans le Coin du prof.`, F.chapitres.join(", "), F.niveau);
     await chargerDemandes(); afficherDemandes();
     $("zoneFormDem").innerHTML=`<div class="verre dem-envoyee"><div style="font-size:2rem">📨</div><p><b>Bravo, ta demande est envoyée !</b> Ton professeur va la lire. ${etat.connecte ? "Tu la retrouveras ici avec ⭐ Mes demandes, et un signal apparaîtra sur le menu quand la réponse sera prête." : "Reviens sur cette page dans quelques jours : sa réponse sera affichée ici, pour tout le monde."}</p>
       <p class="dem-code">${etat.connecte ? "Si tu changes d'appareil, note ce code pour la retrouver :" : "Note ce code dans ton cahier pour retrouver ta demande plus tard :"} <b>${codeLisible(id)}</b></p></div>`;
@@ -3876,10 +3876,11 @@ function chargerMail(){   // la bibliothèque EmailJS, téléchargée seulement 
   if(window.emailjs) return Promise.resolve(window.emailjs);
   return new Promise((ok,non)=>{ const s=document.createElement("script"); s.src=MAIL_PROF.script; s.onload=()=>window.emailjs?ok(window.emailjs):non(new Error("mail")); s.onerror=()=>non(new Error("mail")); document.head.appendChild(s); setTimeout(()=>non(new Error("délai")),15000); });
 }
-async function notifierProf(message, titre="Nouvelle demande, Pause Maths"){   // on ne l'attend pas à l'envoi d'une demande : un mail raté ne bloque jamais l'élève
+async function notifierProf(message, sujet, niveau){   // objet du mail : « [DM] Demande Pause Maths — sujet (niveau) »
+  // on ne l'attend pas à l'envoi d'une demande : un mail raté ne bloque jamais l'élève
   if(!MAIL_PROF || window.PM_EMULATEURS) return false;
   try{
-    const m=await chargerMail(), r=await m.send(MAIL_PROF.service, MAIL_PROF.modele, { dm_titre:titre, nom:"Pause Maths", prenom:"", classe:"", date_envoi:new Date().toLocaleString("fr-FR",{ dateStyle:"long", timeStyle:"short" }), reponses_texte:message, lien_correction:location.href.split("#")[0], donnees_json:"-" }, { publicKey:MAIL_PROF.cle });
+    const m=await chargerMail(), r=await m.send(MAIL_PROF.service, MAIL_PROF.modele, { dm_titre:"Demande Pause Maths", nom:sujet, prenom:"", classe:niveau, date_envoi:new Date().toLocaleString("fr-FR",{ dateStyle:"long", timeStyle:"short" }), reponses_texte:message, lien_correction:location.href.split("#")[0], donnees_json:"-" }, { publicKey:MAIL_PROF.cle });
     return r.status===200;
   }catch(e){ console.warn("Mail d'avis non parti", e); return false; }
 }

@@ -1589,13 +1589,13 @@ function envoyer() {
   });
 }
 /* Un petit mail prévient le professeur : le nom du devoir et un lien vers la copie, jamais l'élève ni son code. Raté, il ne change rien à l'envoi.
-   (ntfy.sh refuse depuis décembre 2026 tout message envoyé par une page web.) Même modèle de mail que les copies sans code. */
+   (ntfy.sh refuse depuis décembre 2026 tout message envoyé par une page web.) Même modèle de mail que les copies sans code ; son objet est « [DM] dm_titre — prenom nom (classe) ». */
 function prevenirProf(t) {
   if (!(/(^|\.)mathenlarge\.fr$/.test(location.hostname) || window.__essaiNotif)) return;
   var devoir = DM.TITRE_COURT + ' de ' + DM.NIVEAU_COURT, lien = new URL('dm-prof.html?dm=' + DM.ID + '#copie=' + Date.parse(t), location.href).href;
   serviceEnvoi().then(function (s) {
     return s.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
-      dm_titre: 'Nouvelle copie, ' + devoir, nom: 'Copie faite avec un code', prenom: '', classe: DM.NIVEAU_COURT, date_envoi: dateFr(new Date(t)),
+      dm_titre: DM.TITRE_COURT, nom: 'Nouvelle copie', prenom: '', classe: DM.NIVEAU_COURT, date_envoi: dateFr(new Date(t)),
       reponses_texte: 'Une copie du ' + devoir + ' vient d\'arriver dans votre espace. Ouvrez le lien pour la lire et la corriger.', lien_correction: lien, donnees_json: '-'
     }, { publicKey: CONFIG.EMAILJS_PUBLIC_KEY });
   }).catch(function (e) { if (window.console) console.warn('Mail d\'avis non parti', e); });
