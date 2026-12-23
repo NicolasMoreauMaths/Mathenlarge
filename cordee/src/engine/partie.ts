@@ -159,7 +159,7 @@ export function modulePartie(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     run.stats.joues[combo]!++;
     run.stats.cordees++;
     run.stats.total += total;
-    if (!run.stats.meilleure || total > run.stats.meilleure.total) run.stats.meilleure = { total, nom: best.nom, cartes: best.cand.cartes.map((c) => c.n) };
+    if (!run.stats.meilleure || total > run.stats.meilleure.total) run.stats.meilleure = { total, nom: best.nom, ...(best.double && { double: best.double.nom }), cartes: best.cand.cartes.map((c) => c.n) };
     if (best.premiereFois) run.compagnons.forEach((c, i) => { if (COMPAGNONS[c.id]!.compteur?.quand === "nouvelleCordee" && !(i === 0 && a.endort)) grandir(c); });
     retirerDeLaMain(m, uids);
     if (a.mainNeuve) { m.pioche = m.pioche.concat(m.main); m.main = []; }

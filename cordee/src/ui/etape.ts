@@ -3,7 +3,7 @@ import { D, E, M, R, nb, t, typo, remplirTexte } from "./contexte.ts";
 import { compter, glisser, rects, suspendreAnnonces, verifierDeblocages } from "./animations.ts";
 import { cartesAnnotees, guideActif, htmlCarte, htmlCompagnon, medaillonRival } from "./briques.ts";
 import { etapeGagnee, finDePartie } from "./bilan.ts";
-import { annoncerCordee, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
+import { annoncerCordee, annoncerDouble, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
 import type { Gain } from "./moments.ts";
 import { prechargerPaysage } from "./montagne.ts";
 import { nomTouchable } from "./definition.ts";
@@ -121,7 +121,12 @@ function conseilDeDepart(): string {
   const run = E.run!, m = run.manche!, { astuces } = M.contenu.aide;
   return run.etape < R.astucesJusquaEtape && !m.rival ? remplirTexte(astuces[(run.etape * 2 + m.numero) % astuces.length]!) : consigne();
 }
-function nomEtNiveau(best: Meilleure): string { return `${nomTouchable(best.nom, best.cand.combo)} <small>${t("jeu.niveau_cordee", { n: best.niveau })}</small>`; }
+/** Le ou les deux noms (double cordée) */
+const noms = (b: Meilleure): string => (b.double ? t("jeu.deux_noms", { nom: nomTouchable(b.nom, b.cand.combo), double: nomTouchable(b.double.nom, b.double.combo) }) : nomTouchable(b.nom, b.cand.combo));
+/** Pourquoi la cordée est valable, et la deuxième raison s'il y en a une */
+const raisons = (b: Meilleure): string => b.explication + (b.double ? " " + t("apercu.double", { nom: nomTouchable(M.CORDEES[b.double.combo]!.nom, b.double.combo), explication: b.double.explication }) : "");
+/** À côté du calcul : les noms courts quand il y en a deux */
+function nomEtNiveau(best: Meilleure): string { return `${nomTouchable(best.double ? M.CORDEES[best.cand.combo]!.nom : best.nom, best.cand.combo)}${best.double ? ` <span class="deuxieme">${t("jeu.deuxieme_nom", { nom: nomTouchable(M.CORDEES[best.double.combo]!.nom, best.double.combo) })}</span>` : ""} <small>${t("jeu.niveau_cordee", { n: best.niveau })}</small>`; }
 const nombres = (cartes: { n: number }[]) => cartes.map((c) => c.n);
 
 export function majApercu(message?: string | null): void {
@@ -147,15 +152,16 @@ export function majApercu(message?: string | null): void {
   } else {
     const { cand, res } = best;
     $("calcNom").innerHTML = nomEtNiveau(best);
-    poserCalcul(res.base.points, res.base.coef);
+    poserCalcul(res.base.points + (best.double?.points ?? 0), res.base.coef + (best.double?.coef ?? 0));
     const hors = nombres(E.sel.filter((u) => !dans.includes(u)).map((u) => M.carte(run, u)!)).sort((a, b) => a - b);
     if (cand.combo === M.REPLI && E.sel.length > 1) texte = t("apercu.seule", { n: cand.cartes[0]!.n });
-    else texte = t("apercu.cordee", { nom: nomTouchable(best.nom, cand.combo), explication: best.explication }) + (hors.length ? " " + astuce(t("apercu.hors", { cartes: hors })) : "");
+    else texte = t("apercu.cordee", { nom: nomTouchable(best.nom, cand.combo), explication: raisons(best) }) + (hors.length ? " " + astuce(t("apercu.hors", { cartes: hors })) : "");
     if (run.compagnons.some((c) => M.COMPAGNONS[c.id]!.montreSomme)) texte += " " + astuce(t("apercu.somme", { n: nombres(cand.cartes).reduce((s, n) => s + n, 0) }));
     if (cand.cartes.length > 1 && guideActif() && M.meilleure(run, ordre, null, {})!.res.total > res.total) texte += " " + astuce(D.icone("echange") + " " + t("apercu.autre_ordre"), " ordre-astuce");
   }
   if (best && raison) texte += ` <span class="alerte-ligne">${raison}</span>`;
   $("explication").innerHTML = typo(message || texte);
+  $("explication").classList.toggle("deux", !message && !noir && !!best?.double);
   bouton("btnJouer").disabled = E.occupe || !!refus;
   bouton("btnEchanger").disabled = E.occupe || !E.sel.length || m.echanges <= 0;
   majIndice();
@@ -176,7 +182,7 @@ export function donnerIndice(): void {
   E.sel = top.uids.slice();
   E.indiceMain = true;
   son("indice");
-  majApercu(`<span class="guide">${D.icone("indice")} ${t("indice.titre")}</span> ` + t("indice.texte", { nom: nomTouchable(best.nom, best.cand.combo), cartes: nombres(best.cand.ordre!), explication: best.explication }) +
+  majApercu(`<span class="guide">${D.icone("indice")} ${t("indice.titre")}</span> ` + t("indice.texte", { nom: noms(best), cartes: nombres(best.cand.ordre!), explication: raisons(best) }) +
     (range ? " " + t("indice.range") : "") + (best.res.total ? " " + astuce(t("indice.environ", { points: best.res.total })) : ""));
   for (const el of tous(LA_MAIN + ".sel")) rejouerAnim(el, "indique");
   $("btnJouer").focus({ preventScroll: true }); // Entrée joue la cordée proposée
@@ -214,6 +220,11 @@ async function animerCalcul(best: Meilleure): Promise<void> {
     };
     if (e.t === "base") {
       poserCalcul(e.points, e.coef, true, true); son("base");
+    } else if (e.t === "double") {
+      const cri = annoncerDouble(M.CORDEES[best.double!.combo]!.nom, tous(LES_JOUEES + ".encordee"));
+      son("succes");
+      await pause(A.doubleCordee / 2);
+      gains(cri, false);
     } else if (e.t === "neutre") {
       rejouerAnim(elCarte, "secoue"); son("neutre");
     } else if (e.t === "carte") {
@@ -256,10 +267,11 @@ export async function jouerSelection(): Promise<void> {
   const best = M.jouer(run, uids);
   if (!best) { E.occupe = false; suspendreAnnonces(false); majApercu(); return; }
   const { cand, res } = best, vraie = cand.combo !== M.REPLI, parfaite = !top || res.total >= top.best.res.total, sansAide = parfaite && !E.indiceMain && vraie;
-  profil.combos[cand.combo] = (profil.combos[cand.combo] || 0) + 1;
+  const types = [cand.combo, ...(best.double ? [best.double.combo] : [])];
+  for (const c of types) profil.combos[c] = (profil.combos[c] || 0) + 1;
   if (parfaite) run.stats.parfaites = (run.stats.parfaites || 0) + 1;
   if (sansAide) profil.parfaites = (profil.parfaites || 0) + 1;
-  evenement({ t: "cordee", cordee: cand.combo, total: res.total, parfaite: sansAide, cartes: nombres(cand.cartes), diviseur: cand.info.n ?? 0, gain_ordre: best.gainOrdre ?? 0 });
+  evenement({ t: "cordee", cordee: cand.combo, types, total: res.total, parfaite: sansAide, cartes: nombres(cand.cartes), diviseur: cand.info.n ?? cand.double?.info.n ?? 0, gain_ordre: best.gainOrdre ?? 0 });
   E.indiceMain = false;
   sauver();
 
@@ -274,7 +286,7 @@ export async function jouerSelection(): Promise<void> {
   glisser(avant, LES_JOUEES); glisser(avant, LA_MAIN);
   son("pose");
   $("calcNom").innerHTML = nomEtNiveau(best);
-  $("explication").innerHTML = typo(t("apercu.cordee", { nom: nomTouchable(best.nom, cand.combo), explication: best.explication }));
+  $("explication").innerHTML = typo(t("apercu.cordee", { nom: nomTouchable(best.nom, cand.combo), explication: raisons(best) }));
   for (const id of ["btnJouer", "btnEchanger", "btnIndice"]) bouton(id).disabled = true;
   majCompteurs();
   poserCalcul(0, 0);
@@ -315,7 +327,7 @@ function motDuGuide(joue: Meilleure, mieux: Meilleure | null, bravo: boolean): s
   const points = mieux?.res.total ?? 0, total = joue.res.total, a = joue.cand.cartes, b = mieux?.cand.cartes ?? [];
   const memesCartes = mieux?.cand.combo === joue.cand.combo && b.length === a.length && b.every((c, i) => c.uid === a[i]!.uid);
   if (mieux && memesCartes && points > total) return dire(t("guide.ordre", { cartes: nombres(mieux.cand.ordre!), points }));
-  if (mieux && points >= total * R.guide.rapport && points - total >= R.guide.ecart) return dire(t("guide.mieux", { nom: mieux.nom, cartes: nombres(b), points, explication: mieux.explication }));
+  if (mieux && points >= total * R.guide.rapport && points - total >= R.guide.ecart) return dire(t("guide.mieux", { nom: noms(mieux), cartes: nombres(b), points, explication: raisons(mieux) }));
   if (!bravo) return null;
   return dire(t("guide.bravo") + ((joue.gainOrdre ?? 0) > 0 ? " " + t("guide.bravo_ordre", { points: joue.gainOrdre }) : ""));
 }
