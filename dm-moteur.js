@@ -665,6 +665,8 @@ DM.verifMosaique = function (val) {
                avec lettres: 'x' et forme: 'reduite' ou 'factorisee', c'est du calcul littéral
      choix   — un choix (Vrai/Faux, Oui/Non…) puis une justification. Réponse : choix|texte
      texte   — rédaction avec amorce
+               phraseAttendue: true si la bonne réponse s'écrit presque toujours avec les mêmes mots :
+               la question ne compte alors pas dans la recherche des copies qui se ressemblent
      planche — construction sur quadrillage. Réponse : A′:9,9;B′:10,5
      blocs   — script Scratch : blocs à assembler et valeurs à compléter.
                Réponse : script | valeurs, par exemple  drapeau,stylo,repeter[avancer,tourner]|repeter:3

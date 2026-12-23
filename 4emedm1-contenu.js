@@ -108,7 +108,7 @@ var QUESTIONS = [
     trous: [N(), N(), N(), N(), N(), N(), N(), N(), N(), N(), N(), N()] },
   { id: 'q52', ex: 5, num: '2', type: 'calcul', comp: ['modeliser', 'calculer'], nom: 'P(A)', simpl: true,
     lab: 'Probabilité de A : « obtenir une somme supérieure ou égale à 6 »' },
-  { id: 'q53a', ex: 5, num: '3', type: 'texte', comp: ['raisonner', 'communiquer'], amorce: 'L\'évènement contraire de A est : ',
+  { id: 'q53a', ex: 5, num: '3', type: 'texte', comp: ['raisonner', 'communiquer'], amorce: 'L\'évènement contraire de A est : ', phraseAttendue: true,
     lab: 'Écrire l\'évènement contraire de A' },
   { id: 'q53b', ex: 5, num: '3', type: 'calcul', comp: ['calculer'], nom: 'P(Ā)', simpl: true,
     lab: 'Probabilité de l\'évènement contraire de A' },
