@@ -132,6 +132,11 @@ Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichie
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `simulate.ts`, `build.ts` |
 | `tests/` | tests du moteur (`node --test`), sur un jeu de données figé dans `tests/fixtures/` |
 
+À la racine du dossier, les fichiers construits par `npm run build`, les seuls à publier :
+`index.html`, `sw.js`, `manifest.webmanifest`, `icons/` et `fonts/` (la police seule, avec sa
+licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce site,
+`scripts/publication.py` laisse de côté `src/`, `tests/` et les fichiers de fabrication.
+
 ## Crédits
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.

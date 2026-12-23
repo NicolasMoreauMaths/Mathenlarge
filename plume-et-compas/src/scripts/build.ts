@@ -7,7 +7,7 @@
 //                                        (reconstruit à chaque rechargement de la page)
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -87,6 +87,9 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
   writeFileSync(join(ROOT, "index.html"), html);
 
   const version = createHash("sha1").update(html).digest("hex").slice(0, 10);
+  // La police seule, avec sa licence, pour les pages qui présentent le jeu (lien depuis un site).
+  mkdirSync(join(ROOT, "fonts"), { recursive: true });
+  for (const f of ["patrick-hand-latin.woff2", "OFL.txt"]) copyFileSync(join(ASSETS, "fonts", f), join(ROOT, "fonts", f));
   writeFileSync(join(ROOT, "sw.js"), readFileSync(join(SRC, "ui", "sw.js"), "utf8").replace("__VERSION__", version));
   writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
     name: title, short_name: title, description: report.content.texts.tagline, lang: "fr",
