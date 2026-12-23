@@ -5,9 +5,10 @@ import { nettoyer } from "./ecriture.ts";
 
 export const CLE = "clickmaths4e";
 
-export type Erreur = { t: string; q: string; a: string; m?: string[] }; // notion, énoncé, réponse attendue, méthode
-/** Choix par genre (identifiants de personnalisation.json) ; par amélioration déplacée : son pied sur l'image, en % */
-export type Bureau = { crayon?: string; cahier?: string; bureau?: string; piece?: string; moment?: string; pos: Record<number, [number, number]> };
+/** Notion, énoncé, réponse attendue, méthode ; pour la refaire : amélioration, type de question, niveau (absents des anciennes versions) */
+export type Erreur = { t: string; q: string; a: string; m?: string[]; i?: number; ty?: string; n?: number };
+/** Choix par genre (identifiants de personnalisation.json) ; par amélioration déplacée : son pied sur l'image, en % ; par classe réussie : l'objet gardé en souvenir */
+export type Bureau = { crayon?: string; cahier?: string; bureau?: string; piece?: string; moment?: string; pos: Record<number, [number, number]>; sou: Record<string, number> };
 export type Sauvegarde = {
   t: number; // date de l'enregistrement
   pts: number; tot: number; // points disponibles, points gagnés depuis le début
@@ -37,9 +38,10 @@ const texte = (x: unknown) => (typeof x === "string" ? x : "");
 const nombres = (x: unknown, taille = 0) => { const l = (Array.isArray(x) ? x : []).map(nombre); while (l.length < taille) l.push(0); return l; };
 
 function bureau(o: any, n: number): Bureau {
-  const b: Bureau = { pos: {} };
+  const b: Bureau = { pos: {}, sou: {} };
   for (const k of ["crayon", "cahier", "bureau", "piece", "moment"] as const) if (typeof o?.[k] === "string") b[k] = o[k];
   for (const [i, p] of Object.entries(o?.pos ?? {})) if (+i >= 0 && +i < n && Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) b.pos[+i] = [p[0], p[1]];
+  for (const [c, i] of Object.entries(o?.sou ?? {})) if (Number.isInteger(i) && (i as number) >= 0 && (i as number) < n) b.sou[c] = i as number;
   return b;
 }
 
@@ -48,7 +50,8 @@ export function completer(o: Partial<Record<keyof Sauvegarde, any>>, contenu: Co
   const n = contenu.ameliorations.length, lvl = o.lvl ?? null, rc = (Array.isArray(o.rc) ? o.rc : []).map(texte);
   while (rc.length < n) rc.push("");
   const erreurs = (Array.isArray(o.mist) ? o.mist : []).filter((m) => m && typeof m === "object").slice(0, contenu.reglages.erreursGardees)
-    .map((m): Erreur => ({ t: nettoyer(String(m.t ?? "")), q: nettoyer(String(m.q ?? "")), a: nettoyer(String(m.a ?? "")), ...(Array.isArray(m.m) ? { m: m.m.map((l: unknown) => nettoyer(String(l))) } : {}) }));
+    .map((m): Erreur => ({ t: nettoyer(String(m.t ?? "")), q: nettoyer(String(m.q ?? "")), a: nettoyer(String(m.a ?? "")), ...(Array.isArray(m.m) ? { m: m.m.map((l: unknown) => nettoyer(String(l))) } : {}),
+      ...(Number.isInteger(m.i) && m.i >= 0 && m.i < n && Number.isInteger(m.n) && m.n >= 0 && m.n < 3 ? { i: m.i, n: m.n, ty: texte(m.ty) } : {}) }));
   return {
     t: nombre(o.t) || maintenant, pts: nombre(o.pts), tot: nombre(o.tot), lvl: Number.isInteger(lvl) && lvl >= 0 && lvl < contenu.classes.length ? lvl : null,
     own: nombres(o.own, n), mas: nombres(o.mas, n), good: nombres(o.good, n), err: nombres(o.err, n), gt: nombres(o.gt, 3 * n), et: nombres(o.et, 3 * n), rc,

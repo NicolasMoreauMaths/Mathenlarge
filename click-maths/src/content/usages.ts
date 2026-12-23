@@ -28,7 +28,7 @@ export function verifierUsages(textes: ArbreTextes): Probleme[] {
 
 /** Toutes les images demandées par le contenu existent, et aucune ne traîne. */
 export function verifierImages(contenu: Contenu): Probleme[] {
-  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/haut-parleur.webp"]);
+  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/post-it.webp", "objets/haut-parleur.webp"]);
   for (const a of contenu.ameliorations) attendues.add(`objets/${a.id}.webp`);
   for (const nom of [...Object.values(contenu.images.emojis), ...Object.values(contenu.images.questions)]) attendues.add(`objets/${nom}.webp`);
   const { crayons, cahiers, bureaux, moments } = contenu.personnalisation, perso = [...crayons.map((x) => "crayon-" + x.id), ...cahiers.map((x) => "cahier-" + x.id)], plateaux = bureaux.map((x) => "bureau-" + x.id);

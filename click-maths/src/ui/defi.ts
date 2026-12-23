@@ -11,7 +11,7 @@ import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
 
 let defi: Defi | null = null, suite = "";
-let quandErreur = () => {}, quandConseil = () => {};
+let quandErreur = () => {}, /* la liste « À revoir » a changé */ quandConseil = () => {};
 export const enCours = () => defi != null;
 export function abandonner(): void { defi = null; fermer("modal"); }
 
@@ -35,7 +35,7 @@ function titre(d: Defi): string {
 function afficherQuestion(d: Defi): void {
   const { enonce, reponse, indice } = d.question;
   poser($("tp"), titre(d));
-  $<HTMLImageElement>("tpi").src = image(d.genre === "achat" || d.genre === "maitrise" ? P.A[d.place]!.id : contenu.images.questions[d.genre]);
+  $<HTMLImageElement>("tpi").src = image(d.genre === "achat" || d.genre === "maitrise" || d.genre === "revoir" ? P.A[d.place]!.id : contenu.images.questions[d.genre]);
   if (d.genre !== "dore") $("tm").hidden = true;
   afficherTouches(genreReponse(reponse));
   $("modal").classList.remove("corr"); $("modal").scrollTop = 0;
@@ -94,8 +94,9 @@ function valider(sansReponse = false): void {
   if (!r.juste) quandErreur();
   if (r.suite === "gagne") {
     if (d.genre === "dore") message(t("message.achat_dore")); else note("achat");
+    if (d.genre === "revoir") { quandErreur(); message(t("message.erreur_refaite", { n: r.restent })); }
     abandonner(); enregistrer(); rafraichir();
-    if (d.genre !== "dore") montrerObjet(d.place, d.genre === "maitrise");
+    if (d.genre === "achat" || d.genre === "maitrise") montrerObjet(d.place, d.genre === "maitrise");
     return;
   }
   suite = r.suite;

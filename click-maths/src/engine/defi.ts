@@ -1,4 +1,5 @@
-// Une série de questions, du début à la fin : achat, maîtrise, stylo doré, défi du jour, coffre de retour, brevet blanc.
+// Une série de questions, du début à la fin : achat, maîtrise, stylo doré, défi du jour, coffre de retour, brevet blanc,
+// post-it (une erreur à refaire).
 //
 // Règle d'un achat : trois bonnes réponses. Une erreur ne remet pas à zéro : on lit la méthode, puis on doit réussir une question
 // du même type (le rattrapage, qui ne compte pas dans les trois) avant de continuer.
@@ -8,13 +9,15 @@ import type { Rng } from "./hasard.ts";
 import type { Partie } from "./partie.ts";
 import type { ModuleQuestions, QuestionPosee } from "./questions.ts";
 import type { Juge, Remarque } from "./reponse.ts";
+import type { Erreur } from "./sauvegarde.ts";
 
-export type Genre = "achat" | "maitrise" | "dore" | "jour" | "coffre" | "brevet";
+export type Genre = "achat" | "maitrise" | "dore" | "jour" | "coffre" | "brevet" | "revoir";
 export type Defi = {
   genre: Genre; place: number; niveau: number; question: QuestionPosee; phase: "question" | "correction";
   reussies: number; // achat et maîtrise : bonnes réponses (hors rattrapage)
   posees: number; bonnes: number; total: number; // séries (jour, coffre, brevet)
   rattrapage: { type: string; enonce: string } | null; vues: string[];
+  erreur?: Erreur; // post-it : l'erreur à refaire
 };
 export type Resultat =
   | Remarque
@@ -37,15 +40,26 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
       const l = places.filter(d.genre === "brevet" ? partie.deLaClasse : partie.dejaVue);
       d.place = tirer(l.length ? l : places, rng);
     }
-    d.niveau = niveauDe(d.genre, d.place);
+    d.niveau = d.erreur ? d.erreur.n ?? 0 : niveauDe(d.genre, d.place);
     d.question = questions.choisir(partie.A[d.place]!.id, d.niveau, d.vues, d.rattrapage, rng);
     d.vues.push(d.question.enonce);
     d.phase = "question";
     return d;
   }
+  /** L'amélioration d'une erreur ; les anciennes sauvegardes ne donnent que la notion */
+  function placeDe(e: Erreur): number { return e.i ?? places.filter((i) => partie.A[i]!.notion === e.t).sort((a, b) => +partie.deLaClasse(b) - +partie.deLaClasse(a))[0] ?? -1; }
+  /** Les erreurs qu'on peut refaire (leur rang dans la liste), la plus ancienne d'abord */
+  const aRefaire = () => partie.s.mist.map((_, k) => k).filter((k) => placeDe(partie.s.mist[k]!) >= 0).reverse();
+
+  /** « place » : l'amélioration (achat, maîtrise), ou le rang de l'erreur à refaire (post-it) */
   function commencer(genre: Genre, place = 0): Defi {
     const d = { genre, place, niveau: 0, phase: "question", reussies: 0, posees: 0, bonnes: 0, total: SERIES[genre] ?? 0, rattrapage: null, vues: [] } as unknown as Defi;
     if (genre === "dore") { const l = places.filter(partie.deLaClasse); d.place = tirer(l.length ? l : places, rng); }
+    if (genre === "revoir") {
+      const e = partie.s.mist[place]!;
+      d.erreur = e; d.place = placeDe(e); d.vues.push(e.q);
+      if (e.ty) d.rattrapage = { type: e.ty, enonce: e.q };
+    }
     return poser(d);
   }
 
@@ -57,7 +71,9 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
     if (s.ld !== jour) { s.ld = jour; s.nd++; s.d1 ||= jour; }
     if (juste) { s.good[i]!++; s.ok++; s.cur++; s.best = Math.max(s.best, s.cur); return; }
     s.err[i]!++; s.ko++; s.cur = 0;
-    s.mist.unshift({ t: partie.A[i]!.notion, q: d.question.enonce, a: d.question.reponse, m: d.question.methode });
+    if (d.erreur) return; // elle est déjà sur son post-it
+    s.mist = s.mist.filter((e) => e.i !== i || e.ty !== d.question.type); // un seul post-it par type de question
+    s.mist.unshift({ t: partie.A[i]!.notion, q: d.question.enonce, a: d.question.reponse, m: d.question.methode, i, ty: d.question.type, n: d.niveau });
     s.mist.length = Math.min(s.mist.length, R.erreursGardees);
   }
 
@@ -83,6 +99,7 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
       d.rattrapage = { type: d.question.type, enonce: d.question.enonce };
       return { juste: false, suite: "rattrapage", deuxiemeErreur };
     }
+    if (d.erreur) { partie.s.mist = partie.s.mist.filter((e) => e !== d.erreur); return { juste: true, suite: "gagne", restent: aRefaire().length }; }
     const restent = () => R.defi.reussites - d.reussies;
     if (d.rattrapage) { d.rattrapage = null; return { juste: true, suite: "rattrapee", restent: restent() }; }
     d.reussies++;
@@ -117,6 +134,6 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
     const [a, b] = R.styloDore.attente;
     return (a + Math.floor(hasard(rng) * (b - a + 1))) * 1000 * (1 - partie.apport("stylo_frequence"));
   }
-  return { commencer, poser, repondre, terminer, attenteStylo };
+  return { aRefaire, commencer, poser, repondre, terminer, attenteStylo };
 }
 export type ModuleDefis = ReturnType<typeof creerDefis>;

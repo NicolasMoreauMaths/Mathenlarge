@@ -5,7 +5,7 @@ import { $, P, R, contenu, defis, deuxFois, image, imageDecor, message, nomClass
 import { abandonner, annoncerPassage, brancherDefi, enCours, lancer, lancerStyloDore } from "./defi.ts";
 import { fermer, garderCurseur, ouverte, ouvrir } from "./fenetres.ts";
 import { confettis } from "./fete.ts";
-import { brancherPerso, fermerPerso, persoOuvert, surveillerOffres } from "./perso.ts";
+import { brancherPerso, fermerPerso, ouvrirPerso, persoOuvert, surveillerOffres } from "./perso.ts";
 import { brancherScene } from "./scene.ts";
 import { note } from "./sons.ts";
 import { charger, enregistrer } from "./stockage.ts";
@@ -28,7 +28,7 @@ function conseil(): void {
     passer() {
       const { classe, etoiles } = P.passer();
       enregistrer(); toutAfficher(); annoncerPassage(classe, etoiles); confettis();
-      if (classe == null) ouvrirBulletin(); // le diplôme
+      if (classe == null) ouvrirBulletin(); else ouvrirPerso("souvenir"); // le diplôme, ou un souvenir à garder
     },
     redoubler() { P.redoubler(); enregistrer(); toutAfficher(); message(t("message.redoublement", { classe: nomClasse(P.s.lvl) })); },
   });
@@ -48,7 +48,8 @@ construireBoutique((place, maitrise) => lancer(maitrise ? "maitrise" : "achat", 
 brancherClic(); brancherScene(); brancherPerso();
 brancherDefi({ erreur: afficherErreurs, conseil });
 brancherBulletin();
-brancherCarnet({ importee() { toutAfficher(); if (P.s.lvl == null) choisirClasse(); } });
+brancherCarnet({ refaire: (rang) => lancer("revoir", rang), importee() { toutAfficher(); if (P.s.lvl == null) choisirClasse(); } });
+$("refaire").onclick = () => lancer("revoir", defis.aRefaire()[0]);
 $("daily").onclick = () => lancer("jour");
 $("chest").onclick = () => lancer("coffre");
 $("pre").onclick = () => { if (P.s.cons) conseil(); else lancer("brevet"); };

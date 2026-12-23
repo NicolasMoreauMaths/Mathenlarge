@@ -71,6 +71,14 @@ Dans `personnalisation.json`, un modèle sans `si` est offert dès le départ. A
 Une pièce s'ouvre quand l'élève arrive dans sa classe. La nuit s'affiche quand l'appareil est en mode sombre, ou quand l'élève la choisit.
 Un nouveau modèle se dessine dans `atelier/perso.py`, sous le même nom (voir plus bas).
 
+**Souvenirs.** Pour chaque classe réussie, l'élève garde un objet de son choix, en plus petit et sans points. Rien à remplir : la liste vient des améliorations.
+
+## Refaire ses erreurs
+
+Chaque erreur s'ajoute au post-it collé au bureau (un seul par type de question, `erreursGardees` au plus). L'élève refait une question du même
+type, au même niveau ; juste, elle disparaît. Le post-it commence par l'erreur la plus ancienne, la liste « À revoir » permet de choisir.
+Cela ne rapporte pas de points, pour que personne n'ait intérêt à se tromper exprès ; la bonne réponse compte dans le bulletin.
+
 ## Les formules
 
 - calculs `+ - * / %`, comparaisons `= != < <= > >= dans`, logique `et ou non`, choix `n > 1 ? 's' : ''` ;

@@ -1,5 +1,5 @@
 // Le bureau de l'élève : la pièce de sa classe, les objets qu'il a gagnés, et le crayon qui écrit pour de vrai dans le cahier.
-import { $, P, bureau, contenu, image, imageDecor, nuit, questions } from "./contexte.ts";
+import { $, P, bureau, contenu, defis, image, imageDecor, nuit, questions } from "./contexte.ts";
 import type { Scenes } from "../schemas/jeu.ts";
 
 const S = contenu.scenes, CALME = matchMedia("(prefers-reduced-motion:reduce)");
@@ -47,6 +47,19 @@ function afficherPiece(classe: string): void {
   if (entree) { scene.classList.remove("entre"); void scene.offsetWidth; scene.classList.add("entre"); }
   suivre(false);
 }
+const estPose = (i: number) => (P.deLaClasse(i) ? P.s.own[i]! > 0 : bureau.souvenirsPoses().includes(i));
+/** Le post-it collé au bureau : le nombre d'erreurs à refaire. Quand il y en a une de moins, une feuille s'envole. */
+let feuillets = 0;
+function afficherPostit(): void {
+  const n = defis.aRefaire().length, p = $("refaire");
+  if (n < feuillets && !CALME.matches) {
+    const f = p.cloneNode(true) as HTMLElement;
+    f.removeAttribute("id"); f.inert = true; f.classList.add("decolle");
+    p.after(f); setTimeout(() => f.remove(), 1200);
+  }
+  if (n !== feuillets) { feuillets = n; $("refaire-n").textContent = String(n); }
+  p.hidden = !n;
+}
 /** Appelé en continu : suit les choix de l'élève, pose les objets gagnés, retire les autres. */
 export function afficherScene(): void {
   const classe = contenu.classes[P.s.lvl ?? 0]!.id, change = affiche.classe !== classe;
@@ -55,10 +68,11 @@ export function afficherScene(): void {
     for (const el of poses.values()) el.remove();
     poses.clear();
     if (change) viderPages();
-  } else if (!change) for (const i of poses.keys()) if (!(P.s.own[i]! > 0)) { poses.get(i)!.remove(); poses.delete(i); }
+  } else if (!change) for (const i of poses.keys()) if (!estPose(i)) { poses.get(i)!.remove(); poses.delete(i); }
   const premier = poses.size === 0;
-  afficherPiece(classe);
+  afficherPiece(classe); afficherPostit();
   for (const i of P.ordre) if (P.s.lvl != null && P.deLaClasse(i) && P.s.own[i]! > 0) poserObjet(i, !change && !(premier && P.s.own.filter((n) => n > 0).length > 1));
+  for (const i of bureau.souvenirsPoses()) poserObjet(i, !change && !premier);
 }
 
 /* ── Le cahier : deux feuilles plates, déformées pour épouser les pages de l'image ── */
@@ -141,7 +155,7 @@ export function pointeDuCrayon(): [number, number] { return projections.length ?
 /* ── La vie du bureau : de temps en temps, un objet qui produit sursaute et lâche une étoile ── */
 function sursaut(): void {
   if (document.hidden || CALME.matches || document.body.classList.contains("modale")) return;
-  const l = [...poses].filter(([i]) => P.A[i]!.production > 0);
+  const l = [...poses].filter(([i]) => P.s.own[i]! > 0 && P.A[i]!.production > 0);
   if (!l.length) return;
   const [, el] = l[Math.floor(Math.random() * l.length)]!;
   el.classList.remove("saute", "arrive"); void el.offsetWidth; el.classList.add("saute");

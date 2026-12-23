@@ -2,7 +2,7 @@
 import { mettreEnPage } from "../engine/ecriture.ts";
 import { remplir } from "../engine/formule.ts";
 import { depuisCode, versCode } from "../engine/sauvegarde.ts";
-import { $, P, R, blocMethode, contenu, illustrer, image, message, poser, reponseEcrite, t } from "./contexte.ts";
+import { $, P, defis, R, blocMethode, contenu, illustrer, image, message, poser, reponseEcrite, t } from "./contexte.ts";
 import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
 
@@ -23,9 +23,10 @@ function afficherSucces(): void {
   }).join("");
 }
 export function afficherErreurs(): void {
-  $("rev").innerHTML = P.s.mist.map((m) => {
+  const refaire = new Set(defis.aRefaire());
+  $("rev").innerHTML = P.s.mist.map((m, k) => {
     const phrase = /[a-zà-ÿ]{3}/i.test(m.q.replace(/<[^>]+>/g, "")), methode = blocMethode(m.m);
-    return `<div>${m.t} : ${mettreEnPage(m.q)} ${phrase ? "→" : "="} <b>${reponseEcrite(m.a)}</b>${methode ? `<details><summary>${t("carnet.voir_methode")}</summary>${methode}</details>` : ""}</div>`;
+    return `<div>${m.t} : ${mettreEnPage(m.q)} ${phrase ? "→" : "="} <b>${reponseEcrite(m.a)}</b>${methode ? `<details><summary>${t("carnet.voir_methode")}</summary>${methode}</details>` : ""}${refaire.has(k) ? `<button class="btn" data-r="${k}">${t("carnet.refaire")}</button>` : ""}</div>`;
   }).join("") || t("carnet.aucune_erreur");
 }
 export function afficherCarnet(): void { afficherCompetences(); afficherSucces(); afficherErreurs(); }
@@ -38,7 +39,8 @@ export function surveillerSucces(): void {
   afficherSucces(); afficherCompetences(); enregistrer();
 }
 
-export function brancherCarnet(options: { importee: () => void }): void {
+export function brancherCarnet(options: { importee: () => void; refaire: (rang: number) => void }): void {
+  $("rev").onclick = (e) => { const b = (e.target as Element).closest<HTMLElement>("[data-r]"); if (b) options.refaire(+b.dataset.r!); };
   const code = $<HTMLTextAreaElement>("sv");
   $("skt").onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>("[data-s]");

@@ -43,6 +43,25 @@ test("bureau : enregistré dans la sauvegarde, et sans danger si elle est abîm�
   const { partie, bureau } = nouveauJeu(1, "4e"), i = partie.ordre.find(partie.deLaClasse)!;
   bureau.choisir("crayon", "menthe"); bureau.deplacer(i, 20, 60);
   assert.deepEqual(completer(copie(partie.s), contenu, 1).bur, partie.s.bur);
-  assert.deepEqual(completer({ bur: { crayon: 3, pos: { 0: [1], 1: ["a", 2], 99: [1, 2], x: null } } }, contenu, 1).bur, { pos: {} });
-  assert.deepEqual(completer({}, contenu, 1).bur, { pos: {} });
+  assert.deepEqual(completer({ bur: { crayon: 3, pos: { 0: [1], 1: ["a", 2], 99: [1, 2], x: null }, sou: { "6e": 99, "5e": "a" } } }, contenu, 1).bur, { pos: {}, sou: {} });
+  assert.deepEqual(completer({}, contenu, 1).bur, { pos: {}, sou: {} });
+});
+
+test("bureau : un souvenir par classe réussie, plus petit, là où il gêne le moins", () => {
+  const { partie, bureau } = nouveauJeu(1, "6e"), de = (c: string) => partie.ordre.filter((i) => partie.A[i]!.classe === c), [a, b] = de("6e") as [number, number];
+  assert.deepEqual(bureau.souvenirs(), []); assert.equal(bureau.garder(a), false);
+  const grand = bureau.cadre(a)!;
+  partie.s.cons = { g: 9, m: 2 }; partie.passer();
+  assert.deepEqual(bureau.souvenirs().map((c) => [c.classe, c.objets.length]), [["6e", de("6e").length]]);
+  assert.equal(bureau.garder(de("5e")[0]!), false, "pas un objet de la classe en cours");
+  assert.equal(bureau.garder(a), true); assert.deepEqual(bureau.souvenirsPoses(), [a]);
+  assert.equal(bureau.garder(b), true); assert.deepEqual(bureau.souvenirsPoses(), [b], "un seul par classe");
+  bureau.garder(b); assert.deepEqual(bureau.souvenirsPoses(), []);
+  bureau.garder(a);
+  const petit = bureau.cadre(a)!, S = contenu.scenes, taille = (c: typeof petit) => c.l / (c.pied[1] - S.horizon);
+  assert.ok(taille(petit) < 0.7 * taille(grand)); assert.ok(petit.x > -1 && petit.x + petit.l < 101);
+  bureau.deplacer(a, 90, 85); assert.deepEqual(completer(copie(partie.s), contenu, 1).bur, partie.s.bur);
+  bureau.ranger(); assert.deepEqual(bureau.cadre(a), petit);
+  assert.equal(partie.production(), 0, "un souvenir ne rapporte rien");
+  partie.choisirClasse(0); assert.deepEqual(bureau.souvenirsPoses(), [], "dans sa classe, il redevient un objet à gagner");
 });

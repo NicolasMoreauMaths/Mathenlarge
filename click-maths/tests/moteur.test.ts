@@ -91,3 +91,28 @@ test("sauvegardes : une ancienne partie est reprise, un code abîmé est refusé
   assert.equal(completer({ pts: "bidon", own: null, lvl: 99 }, contenu, 1).lvl, null);
   assert.equal(copie(completer({ pts: "bidon" }, contenu, 1)).pts, 0);
 });
+
+test("post-it : une erreur se refait avec une question du même type, puis disparaît", () => {
+  for (let graine = 1; graine <= 12; graine++) {
+    const { partie, defis } = nouveauJeu(graine), [i, j] = partie.ordre.filter(partie.deLaClasse) as [number, number];
+    for (const place of [i, j]) defis.repondre(defis.commencer("achat", place), null);
+    assert.deepEqual(defis.aRefaire(), [1, 0], "la plus ancienne d'abord");
+    const ancienne = partie.s.mist[1]!, own = [...partie.s.own], d = defis.commencer("revoir", 1);
+    assert.equal(d.place, i); assert.equal(d.question.type, ancienne.ty); assert.notEqual(d.question.enonce, ancienne.q);
+    assert.deepEqual(defis.repondre(d, null), { juste: false, suite: "rattrapage", deuxiemeErreur: true });
+    assert.equal(partie.s.mist.length, 2, "ratée encore : le post-it reste, sans en ajouter un"); defis.poser(d);
+    assert.equal(d.question.type, ancienne.ty);
+    assert.deepEqual(defis.repondre(d, taper(d.question.reponse)), { juste: true, suite: "gagne", restent: 1 });
+    assert.ok(!partie.s.mist.includes(ancienne)); assert.deepEqual(partie.s.own, own);
+  }
+});
+
+test("post-it : les erreurs des anciennes parties se refont aussi", () => {
+  const { partie, defis } = nouveauJeu(2, "5e"), notion = partie.A[partie.ordre.find(partie.deLaClasse)!]!.notion;
+  const { mist } = completer({ mist: [{ t: "Notion disparue", q: "1 + 1", a: "2" }, { t: notion, q: "2 + 2", a: "4", i: 999, n: 0 }] }, contenu, 1);
+  partie.s.mist = mist;
+  assert.deepEqual(defis.aRefaire(), [1]);
+  const d = defis.commencer("revoir", 1);
+  assert.equal(partie.A[d.place]!.notion, notion); assert.equal(partie.A[d.place]!.classe, "5e");
+  defis.repondre(d, taper(d.question.reponse)); assert.deepEqual(defis.aRefaire(), []); assert.equal(partie.s.mist.length, 1);
+});

@@ -6,7 +6,9 @@ import { afficherScene, imageDe, objetsPoses, situer } from "./scene.ts";
 import { note } from "./sons.ts";
 import { enregistrer } from "./stockage.ts";
 
-let genre: Genre = "crayon", vues = new Set<string>();
+type Onglet = Genre | "souvenir";
+const ONGLETS: Onglet[] = [...GENRES, "souvenir"];
+let genre: Onglet = "crayon", vues = new Set<string>();
 export const persoOuvert = () => document.body.classList.contains("range");
 const libres = () => GENRES.flatMap((g) => bureau.offres(g).filter((o) => o.libre).map((o) => g + o.id));
 
@@ -18,7 +20,14 @@ export function surveillerOffres(): void {
 }
 
 function afficherChoix(): void {
-  $("genres").innerHTML = GENRES.map((g) => `<button data-g="${g}" aria-pressed="${g === genre}">${t("bureau.genres." + g)}</button>`).join("");
+  $("genres").innerHTML = ONGLETS.map((g) => `<button data-g="${g}" aria-pressed="${g === genre}">${t("bureau.genres." + g)}</button>`).join("");
+  const onglet = $("genres").querySelector<HTMLElement>("[aria-pressed=true]")!;
+  $("genres").scrollLeft = onglet.offsetLeft - ($("genres").clientWidth - onglet.offsetWidth) / 2;
+  $("persoa").textContent = t(genre === "souvenir" ? "bureau.aide_souvenirs" : "bureau.aide");
+  if (genre === "souvenir") {
+    $("choix").innerHTML = bureau.souvenirs().map((c) => `<h3>${t("bureau.souvenir_de", { classe: c.nom })}</h3>` + c.objets.map((o) => `<button data-p="${o.place}" aria-pressed="${o.garde}"><img src="${image(P.A[o.place]!.id)}" alt=""><b>${o.nom}</b></button>`).join("")).join("") || `<p>${t("bureau.aucun_souvenir")}</p>`;
+    return;
+  }
   const choisi = bureau.choix(genre);
   $("choix").innerHTML = bureau.offres(genre).map((o) => {
     const condition = o.libre ? "" : genre === "piece" ? t("bureau.piece_a_gagner", { classe: o.nom }) : t("bureau.a_gagner", { condition: o.condition });
@@ -56,7 +65,8 @@ function afficherPoignees(): void {
   }
 }
 
-function ouvrirPerso(): void {
+export function ouvrirPerso(onglet: Onglet = genre): void {
+  genre = onglet;
   document.body.classList.add("range");
   scrollTo(0, 0);
   $("perso").hidden = false; $("persob").hidden = true; $("big").inert = true;
@@ -69,18 +79,22 @@ export function fermerPerso(): void {
   $("persob").focus({ preventScroll: true });
 }
 export function brancherPerso(): void {
-  $("persob").onclick = ouvrirPerso;
+  $("persob").onclick = () => ouvrirPerso();
   $("persof").onclick = fermerPerso;
   $("persor").onclick = () => { bureau.ranger(); objetsPoses().forEach(situer); afficherPoignees(); enregistrer(); note("reglage"); };
   $("genres").onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>("[data-g]");
     if (!b) return;
-    genre = b.dataset.g as Genre; afficherChoix(); $("choix").scrollTo(0, 0);
+    genre = b.dataset.g as Onglet; afficherChoix(); $("choix").scrollTo(0, 0);
     $("genres").querySelector<HTMLElement>(`[data-g="${genre}"]`)?.focus({ preventScroll: true });
   };
   $("choix").onclick = (e) => {
-    const b = (e.target as Element).closest<HTMLElement>("[data-o]");
-    if (!b || !bureau.choisir(genre, b.dataset.o!)) return;
+    const s = (e.target as Element).closest<HTMLElement>("[data-p]"), b = (e.target as Element).closest<HTMLElement>("[data-o]");
+    if (s && bureau.garder(+s.dataset.p!)) {
+      note("achat"); enregistrer(); afficherScene(); afficherPoignees();
+      for (const x of $("choix").querySelectorAll<HTMLElement>("[data-p]")) x.setAttribute("aria-pressed", String(P.s.bur.sou[P.A[+x.dataset.p!]!.classe] === +x.dataset.p!));
+    }
+    if (!b || genre === "souvenir" || !bureau.choisir(genre, b.dataset.o!)) return;
     note("achat"); enregistrer(); afficherScene();
     if (genre === "moment") { afficherChoix(); return; } // les images changent aussi
     for (const x of $("choix").children) x.setAttribute("aria-pressed", String(x === b));
