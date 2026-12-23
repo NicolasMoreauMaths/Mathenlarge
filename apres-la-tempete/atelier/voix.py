@@ -26,7 +26,15 @@ HZ, BLOC, PRISES, PAS, BLANC = 44100, 3072, 4, 16, .35
 # Qui parle : numéro de la voix (0 à 4 : femmes, 5 à 9 : hommes), débit
 QUI = {'Technicien': (6, 1.08), 'Haut-parleur du port': (2, 1.06), 'Chalutier': (9, 1.1)}
 # Ce qui s'écrit d'une façon et se dit d'une autre
-DIT = {'talkie': 'tolki', 'Thalès': 'Talèsse'}
+DIT = {'talkie': 'tolki', 'Thalès': 'Talèsse', 'Salut': 'Salu'}
+
+
+def oral(texte):
+    for a, b in DIT.items():
+        texte = texte.replace(a, b)
+    return texte
+
+
 
 LISTE = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"import {{ parles }} from {json.dumps(os.path.join(ICI, 'src/textes.ts'))}; console.log(JSON.stringify(parles))"], check=True, capture_output=True, text=True).stdout)
 regl = ort.SessionOptions()
@@ -38,9 +46,7 @@ TIMBRE, RYTHME = timbres[:128000].reshape(10, 50, 256), timbres[128000:].reshape
 
 
 def dire(texte, voix, debit, prise):
-    for a, b in DIT.items():
-        texte = texte.replace(a, b)
-    t = unicodedata.normalize('NFKD', texte).replace('’', "'").replace('…', '...')
+    t = unicodedata.normalize('NFKD', oral(texte)).replace('’', "'").replace('…', '...')
     t = '<fr>' + re.sub(r'\s+([,.!?;:])', r'\1', t) + '</fr>'
     ids = np.array([[lettres[ord(c)] for c in t]], dtype=np.int64)
     if (ids < 0).any():
@@ -67,14 +73,16 @@ if OREILLE:
 
 def compris(w, texte):
     q = np.interp(np.arange(0, len(w), HZ / 16000), np.arange(len(w)), np.convolve(w, np.ones(3) / 3, 'same')).astype(np.float32)
-    s = ' '.join(x.text for x in ecoute.transcribe(np.r_[q, np.zeros(8000, np.float32)], language='fr', beam_size=2, temperature=0)[0]).strip()
-    return difflib.SequenceMatcher(None, mots(texte), mots(s.replace('maître', 'mètre'))).ratio(), s
+    # Une phrase peut être comprise en entier avec un mot mal dit (« salute ») : le mot le plus douteux compte aussi
+    L = [x for q in ecoute.transcribe(np.r_[q, np.zeros(8000, np.float32)], language='fr', beam_size=2, temperature=0, word_timestamps=True)[0] for x in q.words]
+    s = ''.join(x.word for x in L).strip()
+    return difflib.SequenceMatcher(None, mots(texte), mots(s.replace('maître', 'mètre'))).ratio(), min((x.probability for x in L), default=0), s
 
 
 son, table, t = [], {}, 0
 for qui, texte in LISTE:
     # Une phrase déjà enregistrée n'est pas refaite
-    dit = [texte.replace('talkie', DIT['talkie']).replace('Thalès', DIT['Thalès']), *QUI[qui], PAS]
+    dit = [oral(texte), *QUI[qui], PAS]
     garde = f"{ICI}/.tmp/voix/{hashlib.sha1(json.dumps(dit).encode()).hexdigest()[:16]}.npz"
     prises = []
     if os.path.exists(garde):
@@ -82,10 +90,8 @@ for qui, texte in LISTE:
         prises = [(float(g['note']), 0, g['w'], str(g['entendu']))]
     for p in [] if prises else range(PRISES if OREILLE else 1):
         w = dire(texte, *QUI[qui], p)
-        note, entendu = compris(w, texte) if OREILLE else (0, '')
-        prises.append((note, -p, w, entendu))
-        if note == 1:
-            break
+        note, doute, entendu = compris(w, texte) if OREILLE else (0, 0, '')
+        prises.append((note, doute, w, entendu))
     note, _, w, entendu = max(prises, key=lambda q: q[:2])
     print(f'{note:.2f} {len(w) / HZ:5.1f} s  {texte}' + ('' if note == 1 else f'\n               entendu : {entendu}'), flush=True)
     os.makedirs(os.path.dirname(garde), exist_ok=True)
