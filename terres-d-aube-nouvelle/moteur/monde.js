@@ -148,7 +148,7 @@ export class Monde{
   // --- ambiance ---
   lireAmb(n){const a=this.A[n],c=k=>new T.Color(k),r=d=>{const[az,h]=d.map(degToRad);return new T.Vector3(Math.sin(az)*Math.cos(h),Math.sin(h),-Math.cos(az)*Math.cos(h))};
     return{zenith:c(a.zenith),horizon:c(a.horizon),lueur:c(a.lueur),fL:a.force_lueur,so:r(a.soleil),lc:c(a.lumiere.couleur),lf:a.lumiere.force,ld:r(a.lumiere.direction),ciel:c(a.ciel),sol:c(a.sol),amb:a.ambiance,br:c(a.brouillard),pres:a.pres,loin:a.loin,et:a.etoiles,la:a.lampes,ex:a.exposition,m1:c(a.mer[0]),m2:c(a.mer[1]),nu:c(a.nuages),
-      bf:a.brume.force,bh:a.brume.hauteur,bm:a.brume.opacite,bt:c(a.brume.couleur),bl:a.brume.lueur,ha:a.brume.halo,rf:a.rayons.force,rm:a.rayons.maximum}}
+      bf:a.brume.force,bh:a.brume.hauteur,bm:a.brume.opacite,bt:c(a.brume.couleur),bl:a.brume.lueur,ha:a.brume.halo,rf:a.rayons.force,rs:a.rayons.soleil}}
   vers(n,duree=4){this.nomAmb=n;const b=this.lireAmb(n);if(!duree){this.ambiance=b;this.trans=null;this.appliquer();return Promise.resolve()}const a={};for(const k in this.ambiance){const v=this.ambiance[k];a[k]=v.clone?v.clone():v}return new Promise(r=>this.trans={a,b,t:0,duree,r})}
   appliquer(){const a=this.ambiance,u=this.uCiel;u.ze.value.copy(a.zenith);u.ho.value.copy(a.horizon);u.lu.value.copy(a.lueur);u.fL.value=a.fL;u.so.value.copy(a.so);u.et.value=a.et;u.nu.value.copy(a.nu);
     this.soleil.color.copy(a.lc);this.soleil.intensity=a.lf;this.hemi.color.copy(a.ciel);this.hemi.groundColor.copy(a.sol);this.hemi.intensity=a.amb;this.scene.fog.color.copy(a.br);this.scene.fog.near=a.pres;this.scene.fog.far=a.loin;
