@@ -7,7 +7,8 @@ les repas, le chauffage et les imprévus, et met de côté pour trois billets de
 Grand Pont est reconstruit, la famille pourra rejoindre les parents. Huit fins possibles.
 
 **État :** le jeu est jouable (six journées) : ouvrir `index.html`. Son apparence est décrite dans
-`DIRECTION_ARTISTIQUE.md`. Il n'est pas encore publié sur le site (`scripts/publication.py` l'exclut).
+`DIRECTION_ARTISTIQUE.md`. Il est sur mathenlarge.fr, dans les Ateliers de l'accueil
+(`bureau-de-controle/`) ; `scripts/publication.py` n'y envoie que le jeu construit.
 
 ## Commandes
 
@@ -103,7 +104,7 @@ npm run bank -- import mes-copies.csv
 npm run bank -- export nombres-5e             # exemple rempli, ou banque à retoucher
 ```
 
-Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour à la ligne. Les en-têtes
+Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour à la ligne (`||` écrit une vraie barre, pour un tableau en LaTeX). Les en-têtes
 français sont acceptés (`énoncé`, `lignes`, `juste`, `ligne fautive`, `motif`…). `id` et `student_alias`
 peuvent rester vides. À la moindre erreur, rien n'est écrit.
 

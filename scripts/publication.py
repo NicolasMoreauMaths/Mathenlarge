@@ -37,8 +37,11 @@ DOSSIERS_EXCLUS = {
     'cordee/src',
     'cordee/tests',
     'cordee/node_modules',
-    # Bureau de Contrôle : jeu en construction, rien n'est encore à publier.
-    'bureau-de-controle',
+    # Bureau de Contrôle : seul le jeu construit est publié (index.html, sw.js,
+    # manifest.webmanifest, icons/, licences.txt), pas ses sources ni ses tests.
+    'bureau-de-controle/src',
+    'bureau-de-controle/tests',
+    'bureau-de-controle/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -55,6 +58,10 @@ FICHIERS_EXCLUS = {
     'cordee/package-lock.json',
     'cordee/tsconfig.json',
     'cordee/.gitignore',
+    'bureau-de-controle/package.json',  # fabrication de Bureau de Contrôle
+    'bureau-de-controle/package-lock.json',
+    'bureau-de-controle/tsconfig.json',
+    'bureau-de-controle/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.

@@ -25,8 +25,8 @@ const YES = new Set(["oui", "vrai", "true", "1", "valide", "juste"]);
 const NO = new Set(["non", "faux", "false", "0", "invalide", "fausse"]);
 
 const plain = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-/** Plusieurs valeurs dans une cellule : séparées par | ou par un retour à la ligne. */
-const cells = (s: string) => s.split(/\||\r?\n/).map((x) => x.trim());
+/** Plusieurs valeurs dans une cellule : séparées par | ou par un retour à la ligne ; || écrit une vraie barre (tableaux LaTeX). */
+const cells = (s: string) => s.split(/(?<!\|)\|(?!\|)|\r?\n/).map((x) => x.trim().replaceAll("||", "|"));
 
 export function csvToDossiers(text: string): { dossiers: RawDossier[]; problems: string[] } {
   const [head, ...rows] = parseCsv(text);
@@ -63,7 +63,7 @@ export function csvToDossiers(text: string): { dossiers: RawDossier[]; problems:
 }
 
 export function dossiersToCsv(dossiers: Dossier[]): string {
-  const join = (list: string[]) => list.join(" | ");
+  const join = (list: string[]) => list.map((x) => x.replaceAll("|", "||")).join(" | ");
   return toCsv([[...CSV_COLUMNS], ...dossiers.map((d) => [
     d.id, d.theme, d.level, String(d.difficulty), d.student_alias, join(d.directive_tags), d.prompt,
     join(d.lines.map((l) => l.text)),
