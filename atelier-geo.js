@@ -1030,7 +1030,7 @@ function buildUI(){
   /* barre collante de l’accueil : une ombre apparaît dès qu’on fait défiler */
   const hm=$('#home'),hmt=hm.querySelector('.hm-top');hm.addEventListener('scroll',()=>hmt.classList.toggle('sc',hm.scrollTop>4),{passive:true});
   /* sur téléphone, le message de Margot se replie quand l’élève touche la feuille, et se rouvre d’un toucher */
-  const small=matchMedia('(max-width:900px)');
+  const small=matchMedia('(max-width:900px),(max-height:500px) and (orientation:landscape)');
   stage.addEventListener('pointerdown',()=>{const f=$('#fb');if(small.matches&&!f.classList.contains('hidden'))f.classList.add('mini');});
   $('#fb').addEventListener('click',e=>{const f=$('#fb');if(f.classList.contains('mini')){e.stopPropagation();f.classList.remove('mini');}});
   $('#zIn').onclick=()=>{const s=stageSize();zoomAt(V(s.w/2,s.h/2),1.25);};
@@ -1084,6 +1084,8 @@ function resetState(){
   S.ins.ruler.on=S.ins.sq.on=S.ins.cmp.on=S.ins.pro.on=false;
   if(S.tool==='gomme')S.tool='move';
 }
+/* une seule fois, sur téléphone tenu droit, et jamais par-dessus le tuto ou une fenêtre */
+function proposeTourner(){if(window.Tourner)Tourner.proposer('geometrie',stage,()=>!TU&&$('#modal').classList.contains('hidden')&&$('#fb').classList.contains('hidden'));}
 function newExercise(){
   const s=stageSize(),portrait=s.h>s.w*1.05;
   S.dim=dimsFor(portrait);
@@ -1092,6 +1094,7 @@ function newExercise(){
   S.ex=ex;S.objs={pts:[],segs:[],lines:[],arcs:[]};
   S.hintsUsed=0;S.attempts=0;S.solved=false;resetState();
   setFb(null);fit();updateUI();saveCur();
+  proposeTourner();
   if(!CFG.tuto)try{if(!localStorage.getItem('atelierGeo.seenHelp.'+CFG.id)){localStorage.setItem('atelierGeo.seenHelp.'+CFG.id,'1');openHelp(true);}}catch(_){}
 }
 function restore(c){

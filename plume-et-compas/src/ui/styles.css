@@ -797,3 +797,90 @@ html:not(.wide) .hand .card.spine.in-hand .c-name { align-items: flex-start; pad
 /* le nom ne passe jamais sous la pastille du coût (3 unités de carte, quelle que soit la taille du nom) */
 .card .c-name { padding-left: calc(var(--cw) / 10.4 * 3); }
 :is(html:not(.wide) .hand.nonames .card.sq, .wide .hand.nonames .card.sq:not(:hover)) .c-name > span { visibility: hidden; }
+
+/* ── Téléphone couché ──
+   Toute la largeur sert. Combat : le héros et les commandes à gauche, l'ennemi et la main à droite.
+   Question : l'énoncé à gauche, les réponses (ou le clavier) à droite. Tenu droit, rien ne change. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --w: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)); --cote: 204px; --bande: min(92px, calc((100dvh - 172px) / 1.68)); }
+  #app { left: env(safe-area-inset-left); }
+  .hud { padding: 3px 10px; }
+  .hud .hud-btn { height: 38px; }
+  .hud-relics { height: 38px; }
+
+  /* combat */
+  .game { overflow: clip; }
+  .combat { display: grid; grid-template-columns: var(--cote) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .combat .hud { grid-column: 1 / -1; }
+  .combat .arena { display: contents; }
+  .combat .hero-row { grid-column: 1; grid-row: 2; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; margin: 0; padding: 8px 0 0 10px; min-height: 0; }
+  .combat .hero .sprite { width: min(66px, 19dvh); }
+  .combat .hero-info { flex: 1; width: auto; min-width: 0; }
+  .combat .hero .blk { right: 0; }
+  .combat .streak { margin: 0; justify-content: space-between; }
+  .combat .controls { grid-column: 1; grid-row: 3; flex-wrap: wrap; align-content: flex-end; padding: 4px 0 calc(8px + env(safe-area-inset-bottom)) 10px; }
+  .combat .energy { min-width: 66px; height: 42px; padding-right: 8px; }
+  .combat .pile { flex: 1; min-width: 0; height: 42px; padding: 0 2px; }
+  .combat .btn.end { flex: 1 0 100%; margin: 0; min-height: 44px; }
+  .combat .enemies { grid-column: 2; grid-row: 2; gap: 10px; padding: 4px 10px 0; }
+  .combat .enemy, .combat .enemies.n2 .enemy, .combat .enemies.n3 .enemy { --ew: 260px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto auto 1fr; column-gap: 6px; justify-items: start; }
+  .combat .enemies.n2 .enemy { --ew: 216px; } .combat .enemies.n3 .enemy { --ew: 152px; }
+  .combat .enemy .sprite { grid-column: 1; grid-row: 1 / -1; align-self: center; justify-self: end; width: min(100%, calc(100dvh - var(--bande) * 1.4 - 84px)); }
+  .combat .enemy > :not(.sprite, .blk) { grid-column: 2; }
+  .combat .enemies.n3 .intent { font-size: 1rem; padding: 1px 6px; }
+  .combat .intent { grid-row: 2; } .combat .e-name { grid-row: 3; margin: 0; } .combat .enemy .bar { grid-row: 4; width: 100%; } .combat .enemy .e-tags { grid-row: 5; justify-content: flex-start; }
+  .combat .hand { grid-column: 2; grid-row: 3; --cw: var(--bande); --hw: calc(var(--w) - var(--cote) - 22px); height: calc(var(--cw) * 1.4 + 22px + env(safe-area-inset-bottom)); padding: 0 10px calc(14px + env(safe-area-inset-bottom)); }
+  .combat .hand .card.sel { transform: none; }
+
+  /* carte choisie : la carte en grand sur la colonne de gauche, ses boutons sur la main ; l'ennemi reste visible */
+  .combat .focus { top: 44px; display: grid; grid-template-columns: var(--cote) minmax(0, 1fr); align-items: end; gap: 0; max-height: none; padding: 0; overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; pointer-events: none; }
+  .combat .focus::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--cote); background: var(--paper); border-right: 3px solid var(--ink); }
+  .combat .focus .card { --cw: min(172px, calc((100dvh - 66px) / 1.4)); position: relative; align-self: center; justify-self: center; pointer-events: auto; }
+  .combat .focus-side { flex-direction: row; align-items: center; gap: 12px; height: calc(var(--bande) * 1.4 + 22px + env(safe-area-inset-bottom)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 3px solid var(--ink); pointer-events: auto; }
+  .combat .focus-info { flex: 1; min-width: 0; max-height: 100%; overflow-y: auto; }
+  .combat .focus-acts { flex: 0 0 min(210px, 44%); }
+
+  /* fenêtres */
+  .sheet { max-height: 98dvh; width: min(var(--w), 760px); }
+  .sheet.quiz { width: min(var(--w), 880px); min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto auto minmax(min-content, 1fr); gap: 5px 16px; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .sheet.quiz:has(.keys) { grid-template-columns: minmax(0, 1fr) min(300px, 46%); }
+  .sheet.quiz > *, .sheet.quiz > .q-slot > * { grid-column: 1; min-width: 0; }
+  .sheet.quiz > .q-head { grid-row: 1; } .sheet.quiz > .q-prompt { grid-row: 2; margin: .15rem 0; line-height: 1.4; }
+  .sheet.quiz .answer, .sheet.quiz > .verdict { grid-row: 3; }
+  .sheet.quiz .q-msg, .sheet.quiz > .yours { grid-row: 4; }
+  .sheet.quiz .q-hint { grid-row: 5; padding: .3rem .5rem; line-height: 1.35; }
+  .sheet.quiz > .q-actions { grid-row: 7; align-self: end; margin: 0; background: var(--paper); }
+  /* l'indice est donné : la remarque prend la place du bouton « Indice », devenu inutile */
+  .sheet.quiz .q-actions [data-q="hint"]:disabled { visibility: hidden; }
+  .sheet.quiz .q-note { grid-row: 7; align-self: end; position: sticky; bottom: 0; z-index: 1; width: calc(50% - .3rem); min-height: 46px; display: grid; place-content: center; font-size: .74rem; line-height: 1.2; }
+  .sheet.quiz .choices, .sheet.quiz > .corr, .sheet.quiz > .keys { grid-column: 2; grid-row: 1 / -1; align-self: start; margin: 0; }
+  /* pavé de chiffres : il laisse la place des boutons dessous, et toute la hauteur de gauche à l'énoncé et à l'indice */
+  .sheet.quiz:has(.keys):not(:has(.keys-x)) { grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto; }
+  .sheet.quiz:has(.keys):not(:has(.keys-x)) > .keys { grid-row: 1 / 7; }
+  .sheet.quiz:has(.keys):not(:has(.keys-x)) > .q-actions { grid-column: 2; }
+  .sheet.quiz:has(.keys):not(:has(.keys-x)) [data-q="hint"]:disabled { display: none; }
+  .sheet.quiz:has(.keys):not(:has(.keys-x)) .q-note { width: 100%; min-height: 0; padding-bottom: .3rem; }
+  /* correction : « Continuer » sous l'explication, à droite */
+  .sheet.quiz.done { grid-template-rows: auto auto auto auto auto minmax(min-content, 1fr) auto; }
+  .sheet.quiz.done > .corr { grid-row: 1 / 7; } .sheet.quiz.done > .q-actions { grid-column: 2; }
+  .sheet.quiz .choices { grid-template-columns: 1fr; gap: 8px; align-self: stretch; }
+  .sheet.quiz .choice { min-height: 50px; }
+  .sheet.quiz > .keys-x { grid-row: 1; } .sheet.quiz > .keys-x + .keys { grid-row: 2 / -1; }
+  .sheet.quiz .keys { gap: 5px; } .sheet.quiz .key { min-height: 41px; }
+  .sheet.quiz .field { min-height: 48px; }
+
+  /* carte du chapitre, salles, pages */
+  .map-head { padding: 4px 14px; } .map-head h1 { font-size: 1.4rem; } .map-head > div { display: flex; align-items: baseline; gap: .7rem; }
+  .room-body, .page { padding-left: max(26px, calc((var(--w) - 680px) / 2)); padding-right: max(18px, calc((var(--w) - 680px) / 2)); }
+  .room-art { width: 64px; height: 64px; margin-top: 0; }
+  .shop-cards { grid-template-columns: repeat(auto-fit, 104px); justify-content: center; } .shop-cards .card { --cw: 104px; }
+  .levels { grid-template-columns: repeat(3, 1fr); } .level { grid-template-columns: 1fr; gap: 0; align-content: start; text-align: center; }
+
+  /* accueil : le titre à gauche, les boutons à droite */
+  html:not(.wide) .title { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; gap: 0 24px; justify-items: center; }
+  html:not(.wide) .title-top { grid-column: 1; grid-row: 1; }
+  html:not(.wide) .title-art { grid-column: 1; grid-row: 2; align-self: end; height: 26dvh; max-width: 260px; }
+  html:not(.wide) .title .logo { grid-column: 1; grid-row: 3; font-size: min(3.2rem, 6.6vw); }
+  html:not(.wide) .title .tagline { grid-column: 1; grid-row: 4; } html:not(.wide) .title-stats { grid-column: 1; grid-row: 5; }
+  html:not(.wide) .title-nav { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
+}
