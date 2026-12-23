@@ -50,6 +50,7 @@ EXCLUDE_DIRS = [
     ".github",
     "node_modules",
     "scripts",
+    "apres-la-tempete",  # prototype de la mission du phare : à retirer quand le jeu sera relié à l'accueil
     "_site",          # dossier de publication construit par scripts/publication.py
 ]
 # ──────────────────────────────────────────────────────────────────────────

@@ -54,6 +54,13 @@ DOSSIERS_EXCLUS = {
     'click-maths/tests',
     'click-maths/atelier',
     'click-maths/node_modules',
+    # Après la tempête : le jeu construit (index.html), ses images et licences.txt, pas ses
+    # sources, ses tests ni son atelier.
+    'apres-la-tempete/src',
+    'apres-la-tempete/tests',
+    'apres-la-tempete/atelier',
+    'apres-la-tempete/node_modules',
+    'apres-la-tempete/.tmp',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -82,6 +89,10 @@ FICHIERS_EXCLUS = {
     'dossier-404/package-lock.json',
     'dossier-404/tsconfig.json',
     'dossier-404/.gitignore',
+    'apres-la-tempete/package.json',  # fabrication d'Après la tempête
+    'apres-la-tempete/package-lock.json',
+    'apres-la-tempete/tsconfig.json',
+    'apres-la-tempete/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
