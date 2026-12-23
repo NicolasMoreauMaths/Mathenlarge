@@ -1,4 +1,4 @@
-/* Contrôle final : 20 compétences, dans l'ordre du vrai test, avec plusieurs questions possibles pour chacune.
+/* Contrôle blanc : 20 compétences, dans l'ordre du vrai test, avec plusieurs questions possibles pour chacune.
    Les questions sont écrites pour Mathenlarge : ce ne sont PAS celles du questionnaire officiel.
    d : gardée dans la version à 10 questions ; m : module à revoir ; u : une seule réponse ; o : [réponse, juste ?] ; e : explication */
 'use strict';

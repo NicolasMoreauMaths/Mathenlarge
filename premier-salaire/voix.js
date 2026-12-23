@@ -19,7 +19,8 @@
     ['.zip-h', z => [net(z), ...[...pere(z).querySelectorAll('p')].map(net)]], ['.info-mot .h', z => [net(z.querySelector('b')), ...[...pere(z).querySelectorAll('p')].map(net)]],
     ['.lex-l .def', z => [net(pere(z).querySelector('summary')), net(z), net(z.nextElementSibling)]],
     ['.corr details>p', z => { const d = pere(z); return [net(d.querySelector('summary span')), 'Bonne réponse.', ...liste(d, '.j'), net(z)]; }],
-    ['.bulle,.retour,.intro .q,.accueil .sous,.retenir,.aff,.evt p', z => [net(z)]]
+    ['.intro .q', z => [net(z), ...liste(pere(z), '.regles li')]],
+    ['.bulle,.retour,.accueil .sous,.retenir,.aff,.evt p', z => [net(z)]]
   ];
   const TOUT = ZONES_V.map(z => z[0]).join(',');
   const dit = t => t.replace(/[\u00a0\u202f]/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1').replace(/[−-](?=\d)/g, ' moins ').replace(/ [−] /g, ' moins ').replace(/×/g, ' fois ').replace(/=/g, ' égale ').replace(/ \+ /g, ' plus ').replace(/\+(?=\d)/g, 'plus ').replace(/°C/g, ' degrés').replace(/％/g, '')
