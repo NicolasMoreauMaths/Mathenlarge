@@ -168,13 +168,20 @@
     if (!el.id) return false;
     try { return document.querySelectorAll('#' + CSS.escape(el.id)).length === 1; } catch (e) { return false; }
   }
+  /* La traduction automatique ajoute dans la page des balises <font>, sa barre (mel-trad) et des
+     repères (mel-tr-ajout) : on ne les compte pas, pour que l'adresse soit la même en français et traduit. */
+  function deTraduction(e) { return e.tagName === 'FONT' || e.classList.contains('mel-trad') || e.classList.contains('mel-tr-ajout'); }
+  function enfants(p) {
+    return Array.prototype.filter.call(p.children, function (e) { return !deTraduction(e); });
+  }
   function chemin(el) {
     var parts = [];
+    while (el && el.nodeType === 1 && deTraduction(el)) el = el.parentElement;      // on a touché un mot traduit
     while (el && el !== document.body && el.nodeType === 1) {
       if (idUnique(el)) return '#' + el.id + (parts.length ? '>' + parts.join('>') : '');
       var p = el.parentElement;
       if (!p) return null;
-      parts.unshift(Array.prototype.indexOf.call(p.children, el));
+      parts.unshift(enfants(p).indexOf(el));
       el = p;
     }
     return el === document.body ? 'B' + (parts.length ? '>' + parts.join('>') : '') : null;
@@ -183,7 +190,7 @@
     if (!p) return null;
     var parts = p.split('>');
     var el = parts[0] === 'B' ? document.body : document.getElementById(parts[0].slice(1));
-    for (var i = 1; el && i < parts.length; i++) el = el.children[+parts[i]];
+    for (var i = 1; el && i < parts.length; i++) el = enfants(el)[+parts[i]];
     return el || null;
   }
 
