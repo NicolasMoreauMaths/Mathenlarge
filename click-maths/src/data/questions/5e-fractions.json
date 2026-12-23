@@ -7,7 +7,7 @@
       "tirage": { "d": "entier(2, 5)", "m": "entier(2, 4)", "x": "entier(1, d - 1)", "y": "entier(1, d * m - 1)" },
       "enonce": "{x}/{d} + {y}/{d * m}",
       "reponse": "frac(x * m + y, d * m)",
-      "indice": "Fraction irréductible, ex : 7/11 (ou entier)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
       "methode": [ { "methode": "somme_fractions", "avec": { "n1": "x", "d1": "d", "n2": "y", "d2": "d * m" } } ]
     },
     {
@@ -16,7 +16,7 @@
       "tirage": { "k": "entier(2, 6)", "a": "entier(1, 5)", "b": "entier(a + 1, 9)" },
       "enonce": "Simplifie {k * a}/{k * b}",
       "reponse": "frac(a, b)",
-      "indice": "Fraction irréductible, ex : 7/11 (ou entier)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
       "methode": [ { "methode": "fraction_a_simplifier", "avec": { "n": "k * a", "d": "k * b" } } ]
     },
     {
@@ -35,8 +35,92 @@
       },
       "enonce": "{n1}/{d1} − {n2}/{d2}",
       "reponse": "frac(abs(x * m - y), d * m)",
-      "indice": "Fraction irréductible, ex : 7/11 (ou entier)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
       "methode": [ { "methode": "difference_fractions" } ]
+    },
+    {
+      "id": "meme-denominateur",
+      "niveaux": ["facile"],
+      "tirage": { "d": "entier(3, 12)", "x": "entier(1, d - 1)", "y": "entier(1, d - 1)" },
+      "enonce": "{x}/{d} + {y}/{d}",
+      "reponse": "frac(x + y, d)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [ { "methode": "somme_fractions", "avec": { "n1": "x", "d1": "d", "n2": "y", "d2": "d" } } ]
+    },
+    {
+      "id": "difference-meme-denominateur",
+      "niveaux": ["facile"],
+      "tirage": { "d": "entier(4, 12)", "x": "entier(2, d - 1)", "y": "entier(1, x - 1)" },
+      "enonce": "{x}/{d} − {y}/{d}",
+      "reponse": "frac(x - y, d)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [ { "methode": "difference_fractions", "avec": { "n1": "x", "d1": "d", "n2": "y", "d2": "d" } } ]
+    },
+    {
+      "id": "fraction-egale",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "b": "entier(2, 9)", "a": "tirer([i pour i dans 1..12 si i != b])", "k": "entier(2, 7)" },
+      "enonce": "Complète : {a}/{b} = {rapport('?', k * b)}",
+      "reponse": "k * a",
+      "methode": [
+        "Pour passer de {b} à {k * b}, on multiplie par {k}. On multiplie aussi le numérateur par {k}.",
+        "{a} × {k} = {k * a}, donc {a}/{b} = {k * a}/{k * b}."
+      ]
+    },
+    {
+      "id": "fraction-dun-nombre",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "b": "entier(2, 9)", "a": "entier(1, b - 1)", "n": "b * entier(3, 9)" },
+      "enonce": "{a}/{b} de {n}",
+      "reponse": "a * n / b",
+      "methode": [ { "methode": "fraction_dun_nombre" } ]
+    },
+    {
+      "id": "entier-plus-fraction",
+      "niveaux": ["moyen"],
+      "tirage": { "n": "entier(1, 5)", "b": "entier(2, 9)", "a": "entier(1, b - 1)" },
+      "seulementSi": "pgcd(a, b) = 1",
+      "enonce": "{n} + {a}/{b}",
+      "reponse": "frac(n * b + a, b)",
+      "indice": "Une seule fraction, irréductible",
+      "methode": ["On écrit {n} avec le dénominateur {b} : {n} = {n * b}/{b}.", "{n * b}/{b} + {a}/{b} = {n * b + a}/{b}."]
+    },
+    {
+      "id": "entier-moins-fraction",
+      "niveaux": ["difficile"],
+      "tirage": { "n": "entier(1, 4)", "b": "entier(2, 9)", "a": "entier(1, b - 1)" },
+      "seulementSi": "pgcd(a, b) = 1",
+      "enonce": "{n} − {a}/{b}",
+      "reponse": "frac(n * b - a, b)",
+      "indice": "Une seule fraction, irréductible",
+      "methode": ["On écrit {n} avec le dénominateur {b} : {n} = {n * b}/{b}.", "{n * b}/{b} − {a}/{b} = {n * b - a}/{b}."]
+    },
+    {
+      "id": "comparer",
+      "niveaux": ["moyen", "difficile"],
+      "tirage": { "d": "entier(2, 6)", "m": "entier(2, 4)", "x": "entier(1, d - 1)", "y": "entier(1, d * m - 1)", "premiere": "x * m > y" },
+      "seulementSi": "x * m != y et pgcd(x, d) = 1 et pgcd(y, d * m) = 1",
+      "enonce": "Quelle est la plus grande fraction : {x}/{d} ou {y}/{d * m} ?",
+      "reponse": "premiere ? frac(x, d) : frac(y, d * m)",
+      "indice": "Recopie la plus grande",
+      "methode": [
+        "On met au même dénominateur : {x}/{d} = {x * m}/{d * m}.",
+        "On compare {x * m} et {y} : la plus grande est {premiere ? x : y}/{premiere ? d : d * m}."
+      ]
+    },
+    {
+      "id": "proportion",
+      "niveaux": ["difficile"],
+      "tirage": {
+        "n": "tirer([18, 20, 24, 25, 28, 30])",
+        "k": "entier(2, n - 2)",
+        "quoi": "tirer(['portent des lunettes', 'jouent au foot', 'ont un chat', 'apprennent l\\'espagnol'])"
+      },
+      "seulementSi": "pgcd(k, n) > 1",
+      "enonce": "Dans une classe de {n} élèves, {k} {quoi}. Quelle fraction de la classe ?",
+      "reponse": "frac(k, n)",
+      "indice": "Fraction irréductible, ex : 7/13",
+      "methode": [ "C'est {k} élèves sur {n} : la proportion est {k}/{n}.", { "methode": "fraction_a_simplifier", "avec": { "n": "k", "d": "n" } } ]
     }
   ]
 }

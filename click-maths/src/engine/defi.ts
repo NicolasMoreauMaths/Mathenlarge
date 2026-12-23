@@ -11,12 +11,15 @@ import type { ModuleQuestions, QuestionPosee } from "./questions.ts";
 import type { Juge, Remarque } from "./reponse.ts";
 import type { Erreur } from "./sauvegarde.ts";
 
+/** Énoncés gardés en mémoire par amélioration : ils ne reviennent pas tout de suite */
+const DERNIERES = 12;
+
 export type Genre = "achat" | "maitrise" | "dore" | "jour" | "coffre" | "brevet" | "revoir";
 export type Defi = {
   genre: Genre; place: number; niveau: number; question: QuestionPosee; phase: "question" | "correction";
   reussies: number; // achat et maîtrise : bonnes réponses (hors rattrapage)
   posees: number; bonnes: number; total: number; // séries (jour, coffre, brevet)
-  rattrapage: { type: string; enonce: string } | null; vues: string[];
+  rattrapage: { type: string; enonce: string } | null; vues: string[]; places: number[];
   erreur?: Erreur; // post-it : l'erreur à refaire
 };
 export type Resultat =
@@ -30,6 +33,14 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
   const { reglages: R } = partie.contenu, SERIES = { jour: R.defiDuJour.questions, coffre: 1, brevet: R.brevet.questions } as Partial<Record<Genre, number>>;
   const places = partie.A.map((a) => a.place);
 
+  /** Ce qui vient d'être posé pour chaque amélioration, pour varier d'un achat à l'autre (oublié quand on ferme la page) */
+  const recents = new Map<number, QuestionPosee[]>();
+  /** Au hasard parmi les améliorations les moins souvent tirées dans cette série */
+  function placeVariee(l: number[], deja: number[]): number {
+    const fois = (i: number) => deja.filter((x) => x === i).length, moins = Math.min(...l.map(fois));
+    return tirer(l.filter((i) => fois(i) === moins), rng);
+  }
+
   function niveauDe(genre: Genre, place: number): number {
     if (genre === "maitrise") return 2;
     if (SERIES[genre]) return 1;
@@ -38,10 +49,13 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
   function poser(d: Defi): Defi {
     if (SERIES[d.genre]) {
       const l = places.filter(d.genre === "brevet" ? partie.deLaClasse : partie.dejaVue);
-      d.place = tirer(l.length ? l : places, rng);
+      d.place = placeVariee(l.length ? l : places, d.places);
+      d.places.push(d.place);
     }
     d.niveau = d.erreur ? d.erreur.n ?? 0 : niveauDe(d.genre, d.place);
-    d.question = questions.choisir(partie.A[d.place]!.id, d.niveau, d.vues, d.rattrapage, rng);
+    const avant = recents.get(d.place) ?? [];
+    d.question = questions.choisir(partie.A[d.place]!.id, d.niveau, [...d.vues, ...avant.map((q) => q.enonce)], d.rattrapage, rng, avant.map((q) => q.type.split(":")[0]!));
+    recents.set(d.place, [...avant, d.question].slice(-DERNIERES));
     d.vues.push(d.question.enonce);
     d.phase = "question";
     return d;
@@ -53,7 +67,7 @@ export function creerDefis(partie: Partie, questions: ModuleQuestions, juger: Ju
 
   /** « place » : l'amélioration (achat, maîtrise), ou le rang de l'erreur à refaire (post-it) */
   function commencer(genre: Genre, place = 0): Defi {
-    const d = { genre, place, niveau: 0, phase: "question", reussies: 0, posees: 0, bonnes: 0, total: SERIES[genre] ?? 0, rattrapage: null, vues: [] } as unknown as Defi;
+    const d = { genre, place, niveau: 0, phase: "question", reussies: 0, posees: 0, bonnes: 0, total: SERIES[genre] ?? 0, rattrapage: null, vues: [], places: [] } as unknown as Defi;
     if (genre === "dore") { const l = places.filter(partie.deLaClasse); d.place = tirer(l.length ? l : places, rng); }
     if (genre === "revoir") {
       const e = partie.s.mist[place]!;

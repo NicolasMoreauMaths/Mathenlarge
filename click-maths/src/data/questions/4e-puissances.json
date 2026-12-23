@@ -33,13 +33,102 @@
     {
       "id": "cube-dun-negatif",
       "niveaux": ["difficile"],
-      "tirage": { "a": "entier(2, 4)" },
+      "tirage": { "a": "tirer([2, 3, 4, 5, 10])" },
       "enonce": "{puissance(par(-a), 3)}",
       "reponse": "-(a ^ 3)",
       "methode": [
         "{puissance(par(-a), 3)} = {joindre(repeter(par(-a), 3), ' × ')}.",
         "Il y a 3 facteurs négatifs : comme 3 est impair, le résultat est négatif.",
         "{joindre(repeter(a, 3), ' × ')} = {a ^ 3}, donc {puissance(par(-a), 3)} = {rel(-(a ^ 3))}."
+      ]
+    },
+    {
+      "id": "cube",
+      "niveaux": ["facile"],
+      "tirage": { "a": "tirer([2, 3, 4, 5, 10])" },
+      "enonce": "{puissance(a, 3)}",
+      "reponse": "a ^ 3",
+      "methode": [ { "methode": "puissance", "avec": { "b": "a", "e": "3" } } ]
+    },
+    {
+      "id": "puissance-de-10",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "n": "entier(2, 7)" },
+      "enonce": "Écris {puissance(10, n)} sans exposant",
+      "reponse": "10 ^ n",
+      "methode": ["{puissance(10, n)} s'écrit avec un 1 suivi de {n} zéros.", "{puissance(10, n)} = {10 ^ n}."]
+    },
+    {
+      "id": "ecrire-en-puissance",
+      "niveaux": ["facile"],
+      "tirage": { "a": "entier(2, 9)", "n": "entier(3, 5)" },
+      "seulementSi": "a != 4 et a != 8 et a != 9",
+      "enonce": "Écris sous forme d'une puissance : {joindre(repeter(a, n), ' × ')}",
+      "reponse": "en_puissance(a, n)",
+      "indice": "Une puissance, ex : 11^8",
+      "methode": ["Le facteur {a} est répété {n} fois : l'exposant est {n}.", "{joindre(repeter(a, n), ' × ')} = {puissance(a, n)}."]
+    },
+    {
+      "id": "exposant-manquant",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "c": "tirer([[10, 2], [10, 3], [10, 4], [10, 5], [10, 6], [2, 3], [2, 4], [2, 5], [3, 2], [3, 3], [5, 2], [5, 3]])" },
+      "enonce": "Complète : {c[0] ^ c[1]} = {puissance(c[0], '?')}",
+      "reponse": "c[1]",
+      "methode": [
+        "On cherche combien de fois il faut multiplier {c[0]} par lui-même : {joindre(repeter(c[0], c[1]), ' × ')} = {c[0] ^ c[1]}.",
+        "L'exposant est {c[1]}."
+      ]
+    },
+    {
+      "id": "carre-dun-negatif",
+      "niveaux": ["moyen"],
+      "variante": "dedans",
+      "tirage": { "a": "entier(2, 12)", "dedans": "entier(0, 1) = 1" },
+      "enonce": "{dedans ? puissance(par(-a), 2) : '−' + puissance(a, 2)}",
+      "reponse": "dedans ? a * a : -a * a",
+      "methode": [
+        "{dedans ? 'L\\'exposant porte sur ' + par(-a) + ' : le nombre et son signe sont multipliés deux fois.' : 'L\\'exposant porte seulement sur ' + a + ' : le signe − reste devant.'}",
+        "{dedans ? par(-a) + ' × ' + par(-a) + ' = ' + a * a : '−(' + a + ' × ' + a + ') = −' + a * a}."
+      ]
+    },
+    {
+      "id": "puissance-de-moins-un",
+      "niveaux": ["moyen"],
+      "variante": "n % 2",
+      "tirage": { "n": "entier(3, 99)" },
+      "enonce": "{puissance(par(-1), n)}",
+      "reponse": "n % 2 = 0 ? 1 : -1",
+      "methode": [
+        "On multiplie {n} fois −1 : seul le signe compte. {n} est {n % 2 = 0 ? 'pair' : 'impair'}, donc le résultat est {n % 2 = 0 ? 'positif' : 'négatif'}.",
+        "{puissance(par(-1), n)} = {n % 2 = 0 ? '1' : '−1'}."
+      ]
+    },
+    {
+      "id": "fois-puissance-de-10",
+      "niveaux": ["moyen", "difficile"],
+      "tirage": { "x": "entier(11, 99) / 10", "e": "entier(2, 5)" },
+      "enonce": "{nb(x)} × {puissance(10, e)}",
+      "reponse": "arrondi(x * 10 ^ e, 0)",
+      "methode": [ { "methode": "fois_puissance_de_10" } ]
+    },
+    {
+      "id": "puissance-de-10-negative",
+      "niveaux": ["difficile"],
+      "tirage": { "n": "entier(1, 5)" },
+      "enonce": "Écris {puissance(10, '−' + n)} sous forme décimale",
+      "reponse": "arrondi(1 / 10 ^ n, 5)",
+      "methode": ["{puissance(10, '−' + n)} = 1/{10 ^ n} : le chiffre 1 est au rang {n} après la virgule.", "{puissance(10, '−' + n)} = {nb(1 / 10 ^ n)}."]
+    },
+    {
+      "id": "priorites-avec-une-puissance",
+      "niveaux": ["difficile"],
+      "variante": "plus",
+      "tirage": { "a": "entier(1, 20)", "b": "entier(2, 5)", "c": "entier(2, 5)", "plus": "entier(0, 1) = 1" },
+      "enonce": "{a} {plus ? '+' : '−'} {b} × {puissance(c, 2)}",
+      "reponse": "plus ? a + b * c * c : a - b * c * c",
+      "methode": [
+        "D'abord la puissance : {puissance(c, 2)} = {c * c}. Puis la multiplication : {b} × {c * c} = {b * c * c}.",
+        "Enfin {a} {plus ? '+' : '−'} {b * c * c} = {rel(plus ? a + b * c * c : a - b * c * c)}."
       ]
     }
   ]

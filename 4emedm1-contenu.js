@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   DM n°1 de 4e — Nombres relatifs, fractions & calcul littéral
+   DM n°1 de 4e — Nombres relatifs, fractions, calcul littéral & probabilités
    CONTENU DU DEVOIR : réglages, compétences et questions.
 
    Ce devoir tourne sur le moteur commun (dm-moteur.js, dm-eleve.js,
@@ -19,6 +19,7 @@ var E = function (n, texte, fin) {      /* une étape d'un programme de calcul :
   return '<span class="et-n">' + n + '</span><span class="et-t">' + texte + '</span><span class="et-f">→</span>' + fin;
 };
 var SIGNE = ['positif', 'négatif'];
+var CERTAIN = ['certain', 'impossible', 'ni certain, ni impossible'];
 /* Chaque case est un objet à part : le corrigé vient y ranger sa réponse. */
 var N = function () { return { t: 'n' }; };           /* case où l'on écrit un nombre */
 var C = function () { return { t: 'c' }; };           /* case où l'on écrit un nombre ou un petit calcul : 5+3=8 */
@@ -96,13 +97,31 @@ var QUESTIONS = [
     lab: 'Factoriser l\'expression réduite L' },
   { id: 'q48', ex: 4, num: '10', type: 'choix', comp: ['raisonner', 'communiquer'], opts: ['Oui', 'Non'], piege: 1,
     amorces: { Oui: 'Oui, ils donnent toujours le même résultat car ', Non: 'Non, ils ne donnent pas toujours le même résultat car ' },
-    lab: 'Les deux programmes donnent-ils toujours le même résultat ?' }
+    lab: 'Les deux programmes donnent-ils toujours le même résultat ?' },
+
+  /* ───────── Exercice 5 — Deux jetons à la kermesse (probabilités, tableau à double entrée) ───────── */
+  { id: 'q51', ex: 5, num: '1', type: 'trous', comp: ['representer'], lab: 'Tableau à double entrée : somme des deux jetons (12 cases)',
+    tpl: '<table class="tab-double"><thead><tr><th class="td-coin"><span>Rouge ↓</span><span>Bleu →</span></th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th></tr></thead><tbody>' +
+         [0, 1, 2].map(function (l) {
+           return '<tr><th scope="row">' + (l + 1) + '</th>' + [0, 1, 2, 3].map(function (c) { return '<td>⟨' + (4 * l + c) + '⟩</td>'; }).join('') + '</tr>';
+         }).join('') + '</tbody></table>',
+    trous: [N(), N(), N(), N(), N(), N(), N(), N(), N(), N(), N(), N()] },
+  { id: 'q52', ex: 5, num: '2', type: 'calcul', comp: ['modeliser', 'calculer'], nom: 'P(A)', simpl: true,
+    lab: 'Probabilité de A : « obtenir une somme supérieure ou égale à 6 »' },
+  { id: 'q53a', ex: 5, num: '3', type: 'texte', comp: ['raisonner', 'communiquer'], amorce: 'L\'évènement contraire de A est : ', phraseAttendue: true,
+    lab: 'Écrire l\'évènement contraire de A' },
+  { id: 'q53b', ex: 5, num: '3', type: 'calcul', comp: ['calculer'], nom: 'P(Ā)', simpl: true,
+    lab: 'Probabilité de l\'évènement contraire de A' },
+  { id: 'q54', ex: 5, num: '4', type: 'trous', comp: ['raisonner'], lab: 'Évènement certain, évènement impossible',
+    tpl: 'L\'évènement B : « obtenir une somme égale à 1 » est ⟨0⟩. Sa probabilité est ⟨1⟩.;;' +
+         'L\'évènement C : « obtenir une somme inférieure ou égale à 7 » est ⟨2⟩. Sa probabilité est ⟨3⟩.',
+    trous: [{ t: 's', o: CERTAIN }, N(), { t: 's', o: CERTAIN }, N()] }
 ];
 
 DM.definir({
   ID: 'dm1_4eme_2027',          /* identifiant unique : ne jamais le changer une fois le devoir donné */
   NUMERO: 1,
-  TITRE: 'DM n°1 — Nombres relatifs, fractions & calcul littéral',
+  TITRE: 'DM n°1 — Nombres relatifs, fractions, calcul littéral & probabilités',
   TITRE_COURT: 'DM n°1',
   NIVEAU: '4ème',
   NIVEAU_COURT: '4e',
@@ -117,18 +136,19 @@ DM.definir({
   /* Pour chaque compétence : la phrase lue par l'élève à l'auto-évaluation, et les exercices concernés. */
   COMPETENCES: {
     chercher:    { eleve: "J'ai testé les programmes avec plusieurs nombres et cherché avant de conclure", ou: 'exercices 3 et 4' },
-    modeliser:   { eleve: "J'ai traduit une situation ou un programme par un calcul ou une expression", ou: 'exercices 1, 3 et 4' },
-    representer: { eleve: "J'ai représenté des fractions sur un schéma", ou: 'exercice 3' },
-    raisonner:   { eleve: "J'ai justifié avec une règle, un calcul ou un contre-exemple", ou: 'exercices 2, 3 et 4' },
-    calculer:    { eleve: "J'ai calculé avec des nombres relatifs, des fractions et des lettres", ou: 'exercices 1 à 4' },
-    communiquer: { eleve: "J'ai rédigé des explications claires, avec le bon vocabulaire", ou: 'exercices 2, 3 et 4' }
+    modeliser:   { eleve: "J'ai traduit une situation ou un programme par un calcul ou une expression", ou: 'exercices 1, 3, 4 et 5' },
+    representer: { eleve: "J'ai représenté des fractions sur un schéma et une expérience aléatoire dans un tableau", ou: 'exercices 3 et 5' },
+    raisonner:   { eleve: "J'ai justifié avec une règle, un calcul ou un contre-exemple", ou: 'exercices 2 à 5' },
+    calculer:    { eleve: "J'ai calculé avec des nombres relatifs, des fractions, des lettres et des probabilités", ou: 'exercices 1 à 5' },
+    communiquer: { eleve: "J'ai rédigé des explications claires, avec le bon vocabulaire", ou: 'exercices 2 à 5' }
   },
   /* « theme » sert à rédiger l'appréciation proposée au professeur (« Points solides : … »). */
   EXERCICES: [
     { n: 1, titre: 'Additionner et soustraire', partie: 'Nombres relatifs', comp: ['calculer', 'modeliser'], theme: 'les additions et soustractions de nombres relatifs' },
     { n: 2, titre: 'Multiplier et diviser', partie: 'Nombres relatifs', comp: ['calculer', 'raisonner', 'communiquer'], theme: 'les multiplications et divisions de nombres relatifs' },
     { n: 3, titre: 'Le potager du collège', partie: 'Fractions', comp: ['calculer', 'modeliser', 'representer', 'raisonner', 'communiquer'], theme: 'le problème de fractions' },
-    { n: 4, titre: 'Deux programmes, un même résultat ?', partie: 'Calcul littéral', comp: ['calculer', 'modeliser', 'chercher', 'raisonner', 'communiquer'], theme: 'le calcul littéral et les programmes de calcul' }
+    { n: 4, titre: 'Deux programmes, un même résultat ?', partie: 'Calcul littéral', comp: ['calculer', 'modeliser', 'chercher', 'raisonner', 'communiquer'], theme: 'le calcul littéral et les programmes de calcul' },
+    { n: 5, titre: 'Deux jetons à la kermesse', partie: 'Probabilités', comp: ['representer', 'modeliser', 'calculer', 'raisonner', 'communiquer'], theme: 'les probabilités avec un tableau à double entrée' }
   ],
   QUESTIONS: QUESTIONS,
   /* Le schéma à colorier de l'exercice 3 : le potager, partagé en 20 parts égales. */
