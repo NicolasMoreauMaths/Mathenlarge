@@ -500,7 +500,7 @@ function bindVis(){
 }
 function markVisFav(q){ // après correction : entoure les issues favorables
   const box=$('#vis');if(!box)return;const v=q.vis;
-  if(v.type==='chips'&&q.fav)box.querySelectorAll('.chip').forEach(c=>{if(q.fav.includes(c.textContent))c.classList.add('good');});
+  if(v.type==='chips'&&q.fav)box.querySelectorAll('.chip').forEach((c,i)=>{if(q.fav.includes(v.items[i]))c.classList.add('good');});
   if(v.type==='ducks'&&q.favCol)box.querySelectorAll('.chip').forEach((c,i)=>{if(v.items[i]===q.favCol)c.classList.add('good');});
   if(v.type==='cards'&&q.favCard)box.querySelectorAll('.cardc').forEach(c=>{if(q.favCard({n:c.dataset.s,v:c.dataset.v}))c.classList.add('good');});
   if(v.type==='wheel'&&q.fav)box.querySelectorAll('.sec').forEach((c,i)=>{if(q.fav.includes(v.secs[i].lab)){c.setAttribute('stroke','var(--ok)');c.setAttribute('stroke-width','5');}});
@@ -523,8 +523,8 @@ function load(){
     h+=`<div class="tip">Une fraction par case : numérateur en haut, dénominateur en bas.</div>`;
     $('#okBtn').textContent='✔ Valider';phase='answer';
   }else{
-    h+=`<div class="stmt">${q.stmt}</div><div class="twrap">${tableHTML(q)}</div>`;
-    if(q.kind==='yn')h+=`<div class="tools"><button class="btn" id="fillNo">Compléter les cases vides par NON</button></div><div class="tip">Touche une case : OUI, puis NON, puis OUI…</div>`;
+    h+=`<div class="stmt">${enFr(q.stmt)}</div><div class="twrap">${tableHTML(q)}</div>`;
+    if(q.kind==='yn')h+=enFr(`<div class="tools"><button class="btn" id="fillNo">Compléter les cases vides par NON</button></div><div class="tip">Touche une case : OUI, puis NON, puis OUI…</div>`);
     h+=`<div id="step2"></div>`;
     $('#okBtn').textContent='✔ Vérifier le tableau';phase='table';q.tries=0;
   }
@@ -535,11 +535,13 @@ function load(){
 }
 
 /* ---------- Tableau ---------- */
+/* Page traduite : ces mots restent en français dans la consigne, comme dans les cases du tableau */
+const enFr=s=>s.replace(/\b(OUI|NON)\b|P = Pile, F = Face/g,'<span class="notranslate" translate="no">$&</span>');
 function tableHTML(q){
-  let h=`<table class="dt" id="dt"><tr><th class="corner"><span>${q.cl}</span><span>${q.rl}</span></th>${q.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+  let h=`<table class="dt" id="dt"><tr><th class="corner notranslate" translate="no"><span>${q.cl}</span><span>${q.rl}</span></th>${q.cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
   q.rows.forEach((a,r)=>{h+=`<tr><th>${a}</th>`;q.cols.forEach((b,c)=>{
     h+=q.kind==='val'?`<td><input data-r="${r}" data-c="${c}" inputmode="numeric" autocomplete="off" aria-label="case ${a}, ${b}"></td>`
-                    :`<td><button class="cell" data-r="${r}" data-c="${c}" data-v="" aria-label="case ${a}, ${b}">…</button></td>`;});h+='</tr>';});
+                    :`<td><button class="cell notranslate" translate="no" data-r="${r}" data-c="${c}" data-v="" aria-label="case ${a}, ${b}">…</button></td>`;});h+='</tr>';});
   return h+'</table>';
 }
 function bindTable(q){
@@ -611,7 +613,7 @@ function validateTable(q){
   phase='count';
   f.className='fb ok';f.innerHTML=`<h4>✓ Tableau juste${q.tries>1?` (en ${q.tries} essais)`:' du premier coup'} !</h4>Il y a ${q.rows.length} × ${q.cols.length} = ${q.d} issues équiprobables.`;
   const fn=$('#fillNo');if(fn)fn.remove();
-  $('#step2').innerHTML=`<div class="vis" style="margin-top:12px">${q.kind==='val'?`<div class="hint" style="margin-top:0">👆 Touche les cases qui réalisent l'évènement pour les colorier (aide facultative).</div><span class="count" id="cnt3">Cases coloriées : 0</span>`:`<div class="hint" style="margin-top:0">Les cases OUI sont les issues qui réalisent l'évènement.</div>`}</div>
+  $('#step2').innerHTML=`<div class="vis" style="margin-top:12px">${q.kind==='val'?`<div class="hint" style="margin-top:0">👆 Touche les cases qui réalisent l'évènement pour les colorier (aide facultative).</div><span class="count" id="cnt3">Cases coloriées : 0</span>`:enFr(`<div class="hint" style="margin-top:0">Les cases OUI sont les issues qui réalisent l'évènement.</div>`)}</div>
     <div class="ans"><span>Probabilité =</span>${finInput('p')}</div>`;
   $('#okBtn').textContent='✔ Valider la probabilité';
   $('#pn').focus({preventScroll:true});
