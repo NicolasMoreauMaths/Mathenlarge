@@ -1,0 +1,51 @@
+// L'état d'une partie. C'est lui qui est enregistré dans le navigateur des
+// élèves : ne renommer ni supprimer aucun champ (voir migrer dans partie.ts).
+
+export type Carte = { uid: number; n: number; bonus: string | null };
+/** Compagnon engagé : fin = finition, x = compteur (Euler, Conway, Robinson). */
+export type Engage = { id: string; x?: number; fin?: string };
+
+export type Manche = {
+  rival: string | null; meteo: string | null; objectif: number; score: number; cordees: number; echanges: number;
+  tailleMain: number; tailleMainMax: number; maxCartes: number; indices: number; numero: number;
+  typesJoues: string[]; dernierType: string | null; echangesFaits: number; tri: boolean;
+  pioche: number[]; main: number[]; indicesPris?: number;
+};
+export type QuestionPosee = { theme: string; notion: string; enonce: string; choix: string[]; bonne: number; explication: string; reponse: number | null };
+export type EtatRefuge = {
+  compagnons: (string | null)[]; fins: (string | null)[]; fiches: (string | null)[]; outils: (string | null)[];
+  relance: number; gratuites?: number; question: QuestionPosee;
+};
+export type Partie = {
+  v: number; code: string; graine: number; defi: string | null; difficulte: string; depart: string; classe: string | null;
+  etape: number; pieces: number; prochainUid: number; paquet: Carte[]; niveaux: Record<string, number>; compagnons: Engage[]; rivaux: string[];
+  stats: {
+    joues: Record<string, number>; meilleure: { total: number; nom: string; cartes: number[] } | null;
+    cordees: number; total: number; questions: number; bonnes: number; indices: number; rivaux: string[]; parfaites?: number;
+  };
+  phase: "intro" | "jeu" | "bilan" | "refuge"; manche: Manche | null; refuge: EtatRefuge | null; victoire: boolean; meteo: boolean;
+  /** champs ajoutés par l'interface */
+  [autre: string]: unknown;
+};
+
+/** Une cordée repérée dans des cartes. info : les « valeurs » de cordees.json. */
+export type Candidate = { combo: string; cartes: Carte[]; ordre?: Carte[]; info: Record<string, number>; sansType?: boolean };
+export type EtapeCalcul = {
+  t: "base" | "carte" | "comp" | "main" | "neutre"; points: number; coef: number;
+  uid?: number; n?: number; i?: number; id?: string; fin?: string | undefined; rejoue?: boolean; dp?: number; dc?: number; xc?: number; pieces?: number;
+};
+export type Resultat = { points: number; coef: number; total: number; pieces: number; etapes: EtapeCalcul[]; base: { points: number; coef: number }; niveau: number };
+export type Meilleure = { cand: Candidate; res: Resultat; nom: string; explication: string; niveau: number; premiereFois?: boolean; gainOrdre?: number };
+
+export type Quete = { id: string; type: string; param: string | null; cible: number; n: number; fait: boolean };
+/** Ce qui vient de se passer. Les champs sont utilisables dans les formules de progression.json. */
+export type Evenement =
+  | { t: "cordee"; cordee: string; cartes: number[]; total: number; parfaite: boolean; diviseur: number; gain_ordre: number }
+  | { t: "question"; juste: boolean } | { t: "entrainement"; note: number } | { t: "etape"; indices: number }
+  | { t: "victoire"; difficulte: string; indices: number } | { t: "rival" } | { t: "recrue" } | { t: "finition" };
+/** Résumé du profil d'un élève, utilisable dans les formules de progression.json sous le nom « profil ». */
+export type ResumeSucces = {
+  types: number; cordees: number; parfaites: number; rivaux: string[]; victoires: number; niveaux_gagnes: string[]; etape_max: number; paquets_gagnes: number;
+  pieces: number; bonnes: number; etoiles_max: number; notions_etoilees: number; recrues: string[]; raretes: string[]; meteos: number; paquets: number;
+  quetes: number; trios: number; serie: number; defis: number; rang: number;
+};

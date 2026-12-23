@@ -1,0 +1,128 @@
+# Cordée
+
+Jeu de cartes des nombres pour le collège (6e, 5e, 4e, 3e). On forme des « cordées » (multiples, diviseurs,
+nombres premiers, carrés…) avec des cartes de 1 à 40 pour gravir douze étapes ; au refuge, le gardien pose
+une question de maths et l'on recrute des mathématiciens.
+
+**Le jeu publié est un seul fichier : `../jeu_cordee.html`.** Il est construit à partir de ce dossier et
+versionné, car le site n'a pas d'étape de construction. Ne jamais le modifier à la main.
+Dans ce dossier, seules les ressources `images/`, `audio/` et `fonts/` sont publiées ; les sources et les tests ne le sont pas
+(`scripts/publication.py`).
+
+## Modifier le contenu
+
+Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du jeu, n'est écrit dans le code.
+
+1. modifier un fichier de `src/data/` ;
+2. `npm run validate` : explique ce qui ne va pas, fichier par fichier ;
+3. `npm run build` : reconstruit `../jeu_cordee.html` (refusé si le contenu n'est pas valable) ;
+4. enregistrer dans git les données **et** la page construite.
+
+| Fichier | Contenu |
+|---|---|
+| `programme.json` | classes, notions et leur classe, cordées et leur classe, révisions et compagnons conseillés |
+| `questions/*.json` | un modèle de questions par notion : tirage, énoncé, bonne réponse, leurres, correction |
+| `cordees.json` | les 17 cordées : règle mathématique, barème, explication, exemple |
+| `nombres.json` | familles de nombres (premiers, carrés…), fiche d'identité des nombres |
+| `compagnons.json` | les 90 compagnons : rareté, effet, histoire |
+| `rivaux.json`, `meteos.json`, `paquets.json`, `refuge.json` | défis, météo, paquets de départ, prix et outils |
+| `reglages.json` | équilibrage : objectifs, nombre de cordées et d'échanges, difficultés, durées, raccourcis |
+| `progression.json` | altitude, rangs, étoiles, quêtes, succès |
+| `textes.json` | tous les textes de l'interface, rangés par écran |
+| `aide.json` | tutoriel, règles, astuces |
+| `decors.json` | paysages des massifs (plans, sentier, couleurs), table de jeu, familles de cartes, personnages |
+| `effets.json` | étincelles, traînées lumineuses, emballement des points |
+| `audio.json` | fichiers des bruitages et des musiques, volumes, et qui joue quand (`moments`, `ambiances`) |
+| `sons.json` | petites notes jouées en plus des bruitages : chacune est une liste de notes |
+| `credits.json` | auteurs et licences des images, sons, musiques et police (affichés dans le menu) |
+| `dessins/*.json` | portraits, icônes, vignettes |
+
+La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`.
+
+**Ne jamais changer un `id`** : il est enregistré dans les sauvegardes des élèves. On peut changer librement les noms et les textes.
+
+## Écrire une question
+
+```json
+{
+  "id": "critere",
+  "notion": "Critères par 3 et 9",
+  "massif": 0,
+  "tirage": [ { "nom": "t", "vaut": "tirer([3, 9])" } ],
+  "enonce": "Lequel de ces nombres est divisible par {t} ?",
+  "bonne": "t * entier(plafond(120 / t), plancher(980 / t))",
+  "pieges": "leurres(bonne, [x pour x dans [entier(120, 980) pour i dans 1..40] si x % t != 0])",
+  "correction": "La somme de ses chiffres est un multiple de {t}."
+}
+```
+
+`massif` : premier massif (à partir de 0) où le gardien pose la question. Il faut aussi déclarer la notion, avec
+sa classe, dans `programme.json`. La validation tire 400 questions de chaque modèle et vérifie qu'il y a toujours
+quatre réponses différentes. Elle ne peut pas savoir si un leurre est lui aussi une bonne réponse : relis-le.
+
+## Images, musiques et bruitages
+
+- **Changer une musique** : déposer le `.mp3` dans `audio/`, puis remplacer son nom dans `musiques` (`audio.json`).
+- **Changer un bruitage** : pareil dans `bruitages`. Avec plusieurs `fichiers`, le jeu en tire un au hasard ; `hauteur` le rend un peu plus grave ou aigu.
+- **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), puis le tracé du `sentier` dans `decors.json`.
+- **Ajouter l'auteur** dans `credits.json`. N'utiliser que des ressources dont la licence permet la publication.
+
+`npm run validate` signale un fichier absent, et un fichier présent que rien n'utilise.
+
+## Les formules
+
+- calculs `+ - * / % ^`, comparaisons `= != < <= > >= dans`, logique `et ou non`, choix `n > 1 ? 's' : ''` ;
+- listes : `[2, 3]`, `1..5`, `[x * 2 pour x dans 1..5 si x != 3]`, `ns[0]` ;
+- dans un texte, `{formule}` est remplacé par sa valeur : `Table de {n}`.
+
+Les mots `et ou non dans pour si vrai faux` sont réservés : ils ne peuvent pas servir de nom.
+
+| Fonctions | |
+|---|---|
+| nombres | `premier carre cube racine racine_cubique diviseurs premier_facteur decomposition pgcd exposant exposant_de base_puissance min max plancher plafond` |
+| familles de `nombres.json` | `est('triangulaire', n)`, `rang_dans('triangulaire', n)` |
+| listes | `somme taille tous croissant decroissant alterne doublon debut joindre` |
+| textes | `liste` (« 2, 7 et 14 »), `chiffres`, `fr` (virgule décimale), `s` (pluriel), `minuscules` |
+| hasard (questions) | `entier(a, b)`, `tirer(liste)`, `melanger(liste)`, `leurres(bonne, liste)` |
+
+| Où | Noms utilisables |
+|---|---|
+| cordées | `ns` (les nombres, dans l'ordre croissant), `k` (combien), et les `valeurs` déjà définies |
+| effets des compagnons | `cordee nb_cartes ns ordre somme diviseur niveau nb_jouees numero restantes nb_types_joues echanges_faits duel pieces nb_compagnons max_compagnons nb_de_rarete('commun')` ; pour une carte : `n rang amelioree` ; avec un compteur : `x` |
+| effets de fin d'étape | `pieces interets echanges_restants x` |
+| règles des rivaux et météo | `n cordees_jouees` |
+| textes de l'interface et de l'aide | `nb(x)` (espace des milliers), `icone('loupe')`, `piece`, et les nombres du jeu : `nb_etapes nb_cordees nb_echanges taille_main max_cartes nb_compagnons nb_rivaux touches.indice`… |
+
+Un nom inconnu est signalé par `npm run validate`.
+
+## Commandes
+
+Node 22.18 ou plus récent. La première fois : `npm install`.
+
+```bash
+npm run dev        # sert le site sur http://localhost:4174/jeu_cordee.html, reconstruit à chaque rechargement
+npm run validate   # vérifie le contenu
+npm run build      # reconstruit ../jeu_cordee.html
+npm run check      # validation + types + tests
+npm run temoin     # après un changement d'équilibrage voulu : refait les parties témoins des tests
+```
+
+## Le code
+
+| Dossier | Rôle |
+|---|---|
+| `src/schemas/` | la forme des données (Zod) |
+| `src/content/` | chargement et vérification croisée |
+| `src/engine/` | les règles du jeu, sans affichage |
+| `src/ui/` | les écrans, `page.html` et les styles `style-*.css` (assemblés dans l'ordre donné par `construire.ts`) |
+| `src/ui/montagne.ts`, `particules.ts`, `moments.ts` | la montagne et ses grimpeurs, les étincelles, les temps forts |
+| `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
+| `src/scripts/` | `valider.ts`, `construire.ts` |
+| `tests/` | tests (`node --test`), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes |
+
+Téléphone (`style-telephone.css`) : tout tient dans l'écran, la main est sur deux rangées. Ordinateur
+(`style-ordinateur.css`) : le défi à gauche, l'équipe à droite, la main en éventail. Un appareil réglé sur
+« moins d'animations » n'a ni étincelles ni mouvements.
+
+Sauvegardes, dans le navigateur de l'élève seulement : `cordee-partie-v2` (ascension en cours) et
+`cordee-profil-v1` (réglages, records, progrès). Aucun résultat n'est envoyé.

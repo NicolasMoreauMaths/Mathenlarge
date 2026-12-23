@@ -32,6 +32,11 @@ DOSSIERS_EXCLUS = {
     'plume-et-compas/src',
     'plume-et-compas/tests',
     'plume-et-compas/node_modules',
+    # Cordée : le jeu construit (jeu_cordee.html, à la racine) et ses ressources
+    # (cordee/images/, cordee/audio/, cordee/fonts/), pas ses sources ni ses tests.
+    'cordee/src',
+    'cordee/tests',
+    'cordee/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -44,6 +49,10 @@ FICHIERS_EXCLUS = {
     'plume-et-compas/package-lock.json',
     'plume-et-compas/tsconfig.json',
     'plume-et-compas/.gitignore',
+    'cordee/package.json',              # fabrication de Cordée
+    'cordee/package-lock.json',
+    'cordee/tsconfig.json',
+    'cordee/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.

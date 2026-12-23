@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v266';
+const CACHE_NAME = 'mathenlarge-v267';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -178,6 +178,8 @@ self.addEventListener('fetch', event => {
   // Ses 700 images seraient redemandées une à une à chaque partie, ses musiques sont lues par
   // morceaux, et ses scripts portent déjà un numéro de version.
   if (url.origin === self.location.origin && url.pathname.includes('/terres-d-aube/')) return;
+  // Les musiques et bruitages de Cordée : lus par morceaux, et seulement si l'élève active le son.
+  if (url.origin === self.location.origin && url.pathname.includes('/cordee/audio/')) return;
 
   // Polices Google Fonts : gardées pour que le texte garde sa police hors ligne.
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {

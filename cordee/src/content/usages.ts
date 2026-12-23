@@ -1,0 +1,27 @@
+// Les textes que l'interface demande vraiment : relevés dans le code et dans page.html.
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { ArbreTextes, Probleme } from "./types.ts";
+import { parcourirTextes } from "./validate.ts";
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
+/** Clés complètes, et débuts de clés (« carnet.onglets. » + identifiant) */
+export function textesDemandes(): { cles: Set<string>; debuts: Set<string> } {
+  const cles = new Set<string>(), debuts = new Set<string>();
+  for (const dossier of ["ui", "engine"]) for (const f of readdirSync(join(SRC, dossier)).filter((x) => /\.(ts|html|css)$/.test(x))) {
+    const code = readFileSync(join(SRC, dossier, f), "utf8");
+    for (const m of code.matchAll(/["'`]([a-z0-9_]+(?:\.[a-z0-9_]+)+)["'`]/g)) cles.add(m[1]!);
+    for (const m of code.matchAll(/["'`]([a-z0-9_]+\.(?:[a-z0-9_.]+[._])?)["'`] ?\+/g)) debuts.add(m[1]!);
+    for (const m of code.matchAll(/\{\{([a-z0-9_.]+)\}\}/g)) cles.add(m[1]!);
+  }
+  return { cles, debuts };
+}
+export function verifierUsages(textes: ArbreTextes): Probleme[] {
+  const { cles, debuts } = textesDemandes(), ecrits = new Set<string>(), problemes: Probleme[] = [];
+  parcourirTextes(textes, (cle) => ecrits.add(cle));
+  const sections = new Set(Object.keys(textes));
+  for (const c of cles) if (!debuts.has(c) && sections.has(c.split(".")[0]!) && !ecrits.has(c)) problemes.push({ niveau: "erreur", fichier: "textes.json", ou: c, message: "texte demandé par l'interface, mais absent" });
+  for (const c of ecrits) if (!cles.has(c) && ![...debuts].some((d) => c.startsWith(d)) && !/^entrainement\.\w+_texte$/.test(c)) problemes.push({ niveau: "avertissement", fichier: "textes.json", ou: c, message: "texte jamais affiché" });
+  return problemes;
+}
