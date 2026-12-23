@@ -37,9 +37,9 @@
   /* Devoirs maison : où en est l'élève dans chacun (dm-liste.js) */
   function devoirs(e) {
     return (window.MEL_DEVOIRS || []).map(d => {
-      const p = (e.dm || {})[d.id], q = (e.dmRetour || {})[d.id]; let o = null; try { o = p && JSON.parse(p.j); } catch (x) {} if (!o || typeof o !== 'object') return null;
+      const p = (e.dm || {})[d.id], q = (e.dmRetour || {})[d.id]; let o = null; try { o = p && JSON.parse(p.j); } catch (x) {} if (!o || typeof o !== 'object') { if (!q) return null; o = {}; }
       const c = o.c && typeof o.c === 'object' && !isNaN(Date.parse(o.c.t)) ? o.c : null, b = Array.isArray(o.b) ? o.b.map(x => Math.max(0, Math.min(200, Math.round(+x || 0)))) : [0, 0], mail = !c && o.s && Array.isArray(o.s.env) && o.s.env.length > 0;
-      if (!c && !mail && !(o.s && o.s.r && Object.keys(o.s.r).length)) return null; const corr = !!(c && q && Date.parse(q.t) >= Date.parse(c.t));
+      if (!c && !mail && !q && !(o.s && o.s.r && Object.keys(o.s.r).length)) return null; const corr = !!(q && (!c || Date.parse(q.t) >= Date.parse(c.t)));
       return { d, court: d.nom.replace('n°', ''), corr, rendu: c ? new Date(c.t) : null, pst: corr ? ['Corrigé', 'v'] : c ? ['À corriger', 'o'] : mail ? ['Rendu par mail', 'o'] : [`En cours ${b[0]}/${b[1]}`, 'b'] };
     }).filter(Boolean);
   }

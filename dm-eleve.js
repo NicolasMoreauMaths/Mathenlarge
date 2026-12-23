@@ -1530,7 +1530,7 @@ function peindreEnvoi() {
   var reste = CONFIG.ENVOIS_MAX - n, quand = dateFr(new Date(S.env[n - 1]));
   b.hidden = false;
   b.textContent = '✅ Devoir envoyé le ' + quand + '. ' + (reste > 0 ? 'Si tu corriges quelque chose, tu peux le renvoyer une fois : le nouvel envoi remplacera le premier.' : 'Tu l\'as déjà renvoyé : c\'est ce dernier envoi qui compte.') +
-    (avecCode ? ' Quand ton professeur l\'aura corrigée, ta copie s\'affichera ici : reviens avec ton code.' : ' Quand ton professeur aura corrigé, il te donnera un lien : ta copie corrigée s\'ouvrira ici, sur cette page.');
+    (avecCode ? ' Quand ton professeur l\'aura corrigée, ta copie s\'affichera ici : reviens avec ton code.' : ' Quand ton professeur aura corrigé, il te donnera un lien : ta copie corrigée s\'ouvrira ici, sur cette page.' + (CODE ? ' Si tu as un code personnel, tu pourras aussi la voir en entrant ton code.' : ''));
   btn.disabled = envoiEnCours || reste <= 0;
   btn.textContent = reste > 0 ? 'Renvoyer mon devoir corrigé' : 'Devoir envoyé ✓';
 }
