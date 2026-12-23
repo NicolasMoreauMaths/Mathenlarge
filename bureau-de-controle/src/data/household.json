@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "start_money": 20,
+  "max_debt": 40,
+  "family": [
+    { "id": "frere", "name": "Ton petit frère", "size": 0.7, "look": { "skin": "#c98f65", "hair": "curly", "hair_color": "#3a251b", "top": "stripes", "top_color": "#4f6d7a", "accent": "#f3e36b", "extras": ["freckles"] } },
+    { "id": "papi", "name": "Papi", "look": { "skin": "#c98f65", "hair": "short", "hair_color": "#c9c8c0", "top": "coat", "top_color": "#6b5138", "accent": "#e3d6b4", "extras": ["moustache", "glasses", "wrinkles"] } }
+  ],
+  "situations": [
+    { "id": "faim", "label": "Le frigo est presque vide.", "effect": "hungry", "members": ["frere", "papi"] },
+    { "id": "froid", "label": "Il fait froid dans l'appartement.", "effect": "cold", "members": ["papi"] },
+    { "id": "malade", "label": "Ton petit frère est malade.", "effect": "sick", "members": ["frere"] },
+    { "id": "fievre", "label": "Ton petit frère a beaucoup de fièvre.", "effect": "sick", "members": ["frere", "papi"] },
+    { "id": "panne", "label": "Le radiateur est en panne.", "effect": "broken", "members": ["papi"] }
+  ],
+  "expenses": [
+    { "id": "loyer", "picture": "rent", "label": "Loyer", "note": "Le propriétaire passe tous les soirs.", "cost": 15, "required": true },
+    {
+      "id": "repas", "picture": "meal", "label": "Repas", "note": "Une soupe, du pain et un dessert pour trois.", "cost": 10,
+      "paid": { "text": "Tout le monde a bien mangé. Papi a même repris du dessert.", "clears": ["faim"] },
+      "unpaid": [
+        { "after": 1, "text": "Ce soir, c'était tartines de pain sec. Personne n'a rien dit.", "starts": ["faim"] },
+        { "after": 2, "text": "Encore du pain sec. Papi dit qu'il n'a pas faim, mais son ventre dit le contraire.", "starts": ["faim"] }
+      ]
+    },
+    {
+      "id": "chauffage", "picture": "heating", "label": "Chauffage", "note": "Les nuits sont froides en ce moment.", "cost": 8, "from_day": 2, "unless": ["panne"],
+      "paid": { "text": "L'appartement est bien chaud.", "clears": ["froid"] },
+      "unpaid": [
+        { "after": 1, "text": "Tout le monde a dormi avec deux pulls et un bonnet.", "starts": ["froid"] },
+        { "after": 2, "text": "Deuxième nuit sans chauffage : il y a du givre sur les vitres, à l'intérieur.", "starts": ["froid"] }
+      ]
+    },
+    {
+      "id": "medicaments", "picture": "medicine", "label": "Médicaments", "note": "Pour soigner ton petit frère.", "cost": 15, "needs": ["malade"],
+      "paid": { "text": "Ton petit frère a pris son sirop en grimaçant. Au matin, il ne tousse plus.", "clears": ["malade"] },
+      "unpaid": [
+        { "after": 1, "text": "Ton petit frère a toussé toute la nuit." },
+        { "after": 2, "text": "Ton petit frère a de la fièvre. Il va falloir appeler le médecin.", "starts": ["fievre"], "clears": ["malade"] }
+      ]
+    },
+    {
+      "id": "medecin", "picture": "doctor", "label": "Visite du médecin", "note": "La consultation et les médicaments.", "cost": 25, "needs": ["fievre"],
+      "paid": { "text": "Le médecin est passé : du repos, du sirop, et tout ira bien. La fièvre est tombée.", "clears": ["fievre"] },
+      "unpaid": [{ "after": 1, "text": "Papi a veillé ton petit frère toute la nuit, avec un gant frais sur le front." }]
+    },
+    {
+      "id": "gateau", "picture": "cake", "label": "Gâteau d'anniversaire", "note": "Ton petit frère a 8 ans aujourd'hui.", "cost": 12, "from_day": 4, "until_day": 4,
+      "paid": { "text": "Ton petit frère a soufflé ses huit bougies. Il t'a gardé la plus grosse part." },
+      "unpaid": [{ "after": 1, "text": "Ton petit frère a soufflé une bougie plantée dans une tartine. Il a ri quand même." }]
+    },
+    {
+      "id": "reparation", "picture": "repair", "label": "Réparation du radiateur", "note": "Sans elle, pas de chauffage.", "cost": 20, "needs": ["panne"],
+      "paid": { "text": "La réparatrice a tapé deux fois sur le radiateur. Il est reparti !", "clears": ["panne", "froid"] },
+      "unpaid": [{ "after": 1, "text": "Le radiateur est resté glacé. Tout le monde a dormi dans la même pièce.", "starts": ["froid"] }]
+    }
+  ],
+  "events": [
+    { "day": 1, "speaker": "papi", "text": "Alors, ce premier jour ? Pense aux billets de train, mais garde de quoi manger !" },
+    { "day": 2, "speaker": "papi", "text": "Il gèle dehors. On allume le radiateur ce soir ?" },
+    { "day": 3, "speaker": "frere", "text": "Atchoum ! J'ai mal à la gorge…", "starts": ["malade"] },
+    { "day": 4, "speaker": "frere", "text": "Tu sais quel jour on est ? C'est mon anniversaire !" },
+    { "day": 5, "speaker": "papi", "text": "Le radiateur vient de faire « pouf ». Ce n'est pas bon signe.", "starts": ["panne"] },
+    { "day": 6, "speaker": "papi", "text": "La voisine t'a remboursé tes 10 crédits. Demain, c'est dimanche. Tu crois qu'on y sera ?", "money": 10 }
+  ]
+}
