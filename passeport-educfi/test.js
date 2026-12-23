@@ -15,24 +15,24 @@ const quand = t => { const d = new Date(t); return `${d.toLocaleDateString('fr-F
 
 function carteTest() {
   const ok = testOuvert(), o = off(), r = reussi();
-  return `<button type="button" class="lieu-c final test${ok && !r ? ' suivant' : ''}${r ? ' fait' : ''}" id="b-test" style="--ep:#8a2f5c;--epc:#fde4ee" ${ok ? '' : 'disabled'}>${img('objet-tampon')}<span class="nm"><small>${!ok ? '🔒 Réussis d’abord le contrôle blanc' : r ? (o.env && o.env.length ? '✅ Réussi et envoyé' : '✅ Réussi. Il reste à l’envoyer !') : o && o.es.length ? 'Rattrapage' : 'Il s’ouvre en classe, avec un code'}</small><b>Le test officiel</b></span></button>`;
+  return `<button type="button" class="lieu-c final test${ok && !r ? ' suivant' : ''}${r ? ' fait' : ''}" id="b-test" style="--ep:#8a2f5c;--epc:#fde4ee" ${ok ? '' : 'disabled'}>${img('objet-tampon')}<span class="nm"><small>${!ok ? '🔒 Réussis d’abord le contrôle blanc' : r ? (COMPTE.code() ? '✅ Réussi' : o.env && o.env.length ? '✅ Réussi et envoyé' : '✅ Réussi. Il reste à l’envoyer !') : o && o.es.length ? 'Rattrapage' : 'Il s’ouvre en classe, avec un code'}</small><b>Le test officiel</b></span></button>`;
 }
 function testOfficiel() {
   if (!testOuvert()) return hub(); teinte(); fil(0); const o = off();
   if (reussi()) return testReussi(); if (o && o.e) return testIntro(); if (aRattraper().length) return testRate(); testIntro();
 }
 function testIntro() {
-  const o = off(), e = o && o.e, id = (o && o.id) || { n: '', p: S.nom || '', c: '' }, ratt = o && o.es.length;
-  scene.innerHTML = `<div class="ep"><section class="intro officiel"><div><span class="date">${ratt ? `Essai n° ${o.es.length + 1}` : 'Cette fois, c’est pour de vrai'}</span><h1>${ratt ? 'Le rattrapage' : 'Le test officiel'}</h1><p class="q">Voici les questions du vrai passeport EDUCFI. Quand le test est réussi, tu envoies ta copie à ton professeur.</p><ul class="regles"><li>🤫 Pas d’aide : ni Zip, ni lexique, ni les autres élèves. Tu peux écouter les questions avec 🔊.</li><li>🎯 Comme au contrôle blanc : il faut la moitié des points, et une réponse fausse cochée donne 0 à la question.</li><li>👀 Reste sur cette page : ton professeur verra la durée du test et le nombre de fois où tu l’as quittée.</li></ul>
-    ${e ? `<div class="pied"><button class="btn or" type="button" id="t-rep">Reprendre à la question ${e.i + 1} →</button></div>` : `<form class="identite" novalidate><label>Nom<input id="t-n" maxlength="30" autocomplete="off" value="${propre(id.n)}"></label><label>Prénom<input id="t-p" maxlength="30" autocomplete="off" value="${propre(id.p)}"></label><label>Classe<input id="t-c" maxlength="8" autocomplete="off" placeholder="4e B" value="${classePropre(id.c)}"></label><label>Code du jour<input id="t-k" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="donné en classe"></label><div class="pied"><button class="btn or" type="submit">Commencer le test →</button></div></form>`}</div>${img('salle-controle')}</section></div>`;
+  const o = off(), e = o && o.e, id = (o && o.id) || { n: '', p: S.nom || '', c: '' }, ratt = o && o.es.length, avec = !!COMPTE.code();
+  scene.innerHTML = `<div class="ep"><section class="intro officiel"><div><span class="date">${ratt ? `Essai n° ${o.es.length + 1}` : 'Cette fois, c’est pour de vrai'}</span><h1>${ratt ? 'Le rattrapage' : 'Le test officiel'}</h1><p class="q">Voici les questions du vrai passeport EDUCFI. ${avec ? 'Ta copie arrive toute seule à ton professeur.' : 'Quand le test est réussi, tu envoies ta copie à ton professeur.'}</p><ul class="regles"><li>🤫 Pas d’aide : ni Zip, ni lexique, ni les autres élèves. Tu peux écouter les questions avec 🔊.</li><li>🎯 Comme au contrôle blanc : il faut la moitié des points, et une réponse fausse cochée donne 0 à la question.</li><li>👀 Reste sur cette page : ton professeur verra la durée du test et le nombre de fois où tu l’as quittée.</li></ul>
+    ${e ? `<div class="pied"><button class="btn or" type="button" id="t-rep">Reprendre à la question ${e.i + 1} →</button></div>` : `<form class="identite" novalidate>${avec ? '' : `<label>Nom<input id="t-n" maxlength="30" autocomplete="off" value="${propre(id.n)}"></label><label>Prénom<input id="t-p" maxlength="30" autocomplete="off" value="${propre(id.p)}"></label><label>Classe<input id="t-c" maxlength="8" autocomplete="off" placeholder="4e B" value="${classePropre(id.c)}"></label>`}<label>Code du jour<input id="t-k" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="donné en classe"></label><div class="pied"><button class="btn or" type="submit">Commencer le test →</button></div></form>`}</div>${img('salle-controle')}</section></div>`;
   if (e) $('#t-rep').onclick = epreuve;
   else $('.identite', scene).onsubmit = ev => {
-    ev.preventDefault(); const f = ev.target, v = k => $('#t-' + k).value.trim(), manque = ['n', 'p', 'c'].find(k => !v(k)), k = v('k'), q = [20, 10].find(n => OF.code(n) === k);
+    ev.preventDefault(); const f = ev.target, v = k => $('#t-' + k) ? $('#t-' + k).value.trim() : '', manque = !avec && ['n', 'p', 'c'].find(k => !v(k)), k = v('k'), q = [20, 10].find(n => OF.code(n) === k);
     $$('input', f).forEach(i => i.removeAttribute('aria-invalid')); const non = (c, t, x) => { $('#t-' + c).setAttribute('aria-invalid', 'true'); $('#t-' + c).focus(); retour(f, 'info', t, x); };
     if (manque) return non(manque, 'Il manque quelque chose', 'Écris ton nom, ton prénom et ta classe : ils seront sur ta copie.');
     if (!q) return non('k', 'Ce n’est pas le code du jour', 'Le code a quatre chiffres et il change chaque jour. Demande-le à ton professeur.');
     /* Changer de version (10 ou 20) recommence les essais : on ne mélange pas deux notes différentes */
-    S.off = { q, u: (o && o.u) || Date.now().toString(36) + Math.random().toString(36).slice(2, 7), id: { n: propre30(v('n')), p: propre30(v('p')), c: classePropre(v('c')) }, es: o && o.q === q ? o.es : [], att: o && o.q === q ? o.att : [], env: [], e: { i: 0, r: [], a: 0, s: 0 } }; sauver(); epreuve();
+    S.off = { q, u: (o && o.u) || Date.now().toString(36) + Math.random().toString(36).slice(2, 7), id: avec ? id : { n: propre30(v('n')), p: propre30(v('p')), c: classePropre(v('c')) }, es: o && o.q === q ? o.es : [], att: o && o.q === q ? o.att : [], env: [], e: { i: 0, r: [], a: 0, s: 0 } }; sauver(); epreuve();
   };
   entre();
 }
@@ -57,11 +57,18 @@ function testRate() {
   $$('[data-id]', scene).forEach(b => b.onclick = () => lancer(EPISODES.find(e => e.id === b.dataset.id))); $('#b-rev').onclick = () => revision(); $('#b-hub').onclick = hub; entre();
 }
 function testReussi(neuf) {
-  const o = off(), p = noteTest(), n = (o.env || []).length;
+  const o = off(), p = noteTest(), n = (o.env || []).length, avec = !!COMPTE.code(); o.id = o.id || { n: '', p: S.nom || '', c: '' };
   scene.innerHTML = `<div class="fin"><div class="diplome"><div class="haut">${img(moi().img + '-emote-yes')}<div><h1>Test réussi !</h1><p class="note"><b>${p}</b> sur ${o.q}</p><p>${o.es.length > 1 ? `Réussi à l’essai n° ${o.es.length} : tes révisions ont payé.` : 'Réussi du premier coup.'} C’est le collège qui te remettra le passeport officiel.</p></div></div><div class="zone-t"></div>
-    <section class="envoi${n ? ' parti' : ''}"><h2>${n ? '✅ Copie envoyée' : 'Dernière étape : envoie ta copie'}</h2><p class="env-t">${n ? `Partie le ${quand(o.env[n - 1])}. Tu n’as plus rien à faire.` : 'Ton professeur recevra ton nom, ta note et toutes tes réponses. Vérifie bien ton nom.'}</p><form class="identite" novalidate>${n >= ENVOIS_MAX ? '' : `<label>Nom<input id="t-n" maxlength="30" autocomplete="off" value="${propre(o.id.n)}"></label><label>Prénom<input id="t-p" maxlength="30" autocomplete="off" value="${propre(o.id.p)}"></label><label>Classe<input id="t-c" maxlength="8" autocomplete="off" value="${classePropre(o.id.c)}"></label>`}<div class="pied">${n >= ENVOIS_MAX ? '' : `<button class="btn ${n ? 'clair' : 'or'}" type="submit" id="t-env">${n ? 'Mon nom était faux : renvoyer' : 'Envoyer à mon professeur →'}</button>`}<button class="btn clair" type="button" id="b-hub">Mon passeport</button></div></form></section></div></div>`;
-  if (neuf) tamponner($('.zone-t', scene), encre({ nom: 'Réussi', c: '#c4265a', forme: 'ovale' }, jour(), ['Réussi !']), () => bip(523, 659, 784, 1047));
-  $('#b-hub').onclick = hub; const f = $('.identite', scene); f.onsubmit = ev => { ev.preventDefault(); if ($('#t-env')) envoyerTest(f); }; if (n < ENVOIS_MAX) serviceEnvoi().catch(() => {}); entre();
+    ${avec ? '<section class="envoi" id="env-c"></section>' : `<section class="envoi${n ? ' parti' : ''}"><h2>${n ? '✅ Copie envoyée' : 'Dernière étape : envoie ta copie'}</h2><p class="env-t">${n ? `Partie le ${quand(o.env[n - 1])}. Tu n’as plus rien à faire.` : 'Ton professeur recevra ton nom, ta note et toutes tes réponses. Vérifie bien ton nom.'}</p><form class="identite" novalidate>${n >= ENVOIS_MAX ? '' : `<label>Nom<input id="t-n" maxlength="30" autocomplete="off" value="${propre(o.id.n)}"></label><label>Prénom<input id="t-p" maxlength="30" autocomplete="off" value="${propre(o.id.p)}"></label><label>Classe<input id="t-c" maxlength="8" autocomplete="off" value="${classePropre(o.id.c)}"></label>`}<div class="pied">${n >= ENVOIS_MAX ? '' : `<button class="btn ${n ? 'clair' : 'or'}" type="submit" id="t-env">${n ? 'Mon nom était faux : renvoyer' : 'Envoyer à mon professeur →'}</button>`}<button class="btn clair" type="button" id="b-hub">Mon passeport</button></div></form></section>`}</div></div>`;
+  if (avec) copieEnLigne(); if (neuf) tamponner($('.zone-t', scene), encre({ nom: 'Réussi', c: '#c4265a', forme: 'ovale' }, jour(), ['Réussi !']), () => bip(523, 659, 784, 1047));
+  if (avec) return entre(); $('#b-hub').onclick = hub; const f = $('.identite', scene); f.onsubmit = ev => { ev.preventDefault(); if ($('#t-env')) envoyerTest(f); }; if (n < ENVOIS_MAX) serviceEnvoi().catch(() => {}); entre();
+}
+
+/* Avec un code d'élève, la copie est déjà en route : on dit seulement si elle est arrivée */
+function copieEnLigne() {
+  const z = $('#env-c'); if (!z) return CODE.suivre(null); const e = COMPTE.etat(), ok = e === 'ok', panne = e === 'panne'; z.className = 'envoi' + (ok ? ' parti' : '');
+  z.innerHTML = `<h2>${ok ? '✅ Ton professeur a reçu ta copie' : panne ? '⚠️ Ta copie n’est pas encore partie' : 'Ta copie part…'}</h2><p class="env-t">${ok ? 'Tu n’as plus rien à faire.' : panne ? 'Internet ne répond pas. Ta copie est gardée ici, rien n’est perdu. <b>Ne ferme pas cette page</b> et préviens ton professeur.' : 'Reste sur cette page encore un instant.'}</p><div class="pied">${panne ? '<button class="btn or" type="button" id="b-re-env">Réessayer</button>' : ''}<button class="btn clair" type="button" id="b-hub">Mon passeport</button></div>`;
+  $('#b-hub').onclick = hub; if (panne) $('#b-re-env').onclick = () => COMPTE.maintenant(); CODE.suivre(copieEnLigne);
 }
 
 /* ── Envoi ── */
@@ -86,3 +93,4 @@ async function envoyerTest(f) {
     if (!$('#t-tel')) { const t = document.createElement('button'); t.type = 'button'; t.id = 't-tel'; t.className = 'btn clair'; t.textContent = 'Télécharger ma copie'; t.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(copieTest())], { type: 'application/json' })); a.download = `educfi_${`${o.id.n}_${o.id.p}`.normalize('NFD').replace(/[^\w-]+/g, '')}.json`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }; $('.pied', f).append(t); }
   }
 }
+CODE.reprise();

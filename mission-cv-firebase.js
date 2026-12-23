@@ -1,15 +1,20 @@
 /* ═══════════════════════════════════════════════════════════════
    Mission CV — liaison avec Firebase (projet « mission-cv »)
-   Utilisé par la page élève (mission-cv.html) et par le tableau de
-   bord du professeur (mission-cv-prof.html).
+   Utilisé par la page élève (mission-cv.html), par l'espace professeur
+   commun (espace-prof.html) et par le suivi de Mission CV (mission-cv-prof.html).
+
+   AUCUN NOM D'ÉLÈVE EN LIGNE : un élève n'est qu'un code. La liste « code → nom »
+   et le nom des classes restent sur l'ordinateur du professeur (espace-prof-noms.js).
 
    Données (Firestore) :
      /profs/{uid}         créé à la main dans la console : reconnaît le professeur
-     /classes/{id}        { nom, cree }
-     /eleves/{code}       { classe, prenom, nom, tirage[3], cree,
+     /classes/{id}        { cree }
+     /eleves/{code}       { classe, tirage[3], cree,
                             travail1, p1:{statut,le,bilan}, eval1:{note,commentaire,grille,le},
                             p2Debloquee, travail2, p2, eval2, maj,
-                            oral }   ← présentation de Mission Oral (mission-oral.html)
+                            oral,    ← présentation de Mission Oral (mission-oral.html)
+                            passeport:{j,n,s,le} }  ← « Objectif passeport » (compte-eleve.js)
+     (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
                             consentement, statut: attente|publie|refuse, cree } — lu par le professeur seul
@@ -61,6 +66,34 @@
     pret.catch(() => { pret = null; });
     return pret;
   }
+
+  /* ─────────── Le nom de l'élève dans son propre CV ───────────
+     Remplacé par [prénom] et [nom] avant l'envoi, remis à l'affichage. */
+  const MARQUES = [['prenom', '[prénom]'], ['nom', '[nom]']];
+  const partout = (x, f) => typeof x === 'string' ? f(x) : Array.isArray(x) ? x.map(y => partout(y, f)) : x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, partout(y, f)])) : x;
+  const echappe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function masquerNoms(t) { // t : travail2
+    const c = (t && t.cv) || {}; let r = t;
+    MARQUES.forEach(([k, m]) => {
+      const v = String(c[k] || '').trim(); if (v.length < 2 || v === m) return;
+      const cap = v.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (a, b, l) => b + l.toUpperCase());
+      [[v.toUpperCase(), m.toUpperCase()], [v, m], [cap, m]].forEach(([w, par]) => { const re = new RegExp(`(?<![\\p{L}])${echappe(w)}(?![\\p{L}])`, 'gu'); r = partout(r, s => s.replace(re, par)); });
+    });
+    if (r && r.cv) r.cv = Object.assign({}, r.cv, ...MARQUES.map(([k, m]) => String(c[k] || '').trim() ? { [k]: m } : {}));
+    return r;
+  }
+  /* Même chose pour la présentation de Mission Oral ; la classe ne part pas non plus */
+  function masquerOral(o, autre) { // autre : { prenom, nom } tels que donnés par le professeur
+    if (!o || !o.moi) return o;
+    let r = masquerNoms({ cv: { prenom: o.moi.prenom, nom: o.moi.nom }, o }).o; if (autre) r = masquerNoms({ cv: autre, o: r }).o;
+    const garde = {}; ['etape', 'theme', 'modele', 'police', 'motif', 'deco', 'pos'].forEach(k => { if (k in o) garde[k] = o[k]; });
+    return Object.assign({}, r, garde, { moi: Object.assign({}, r.moi, { classe: '' }, ...MARQUES.map(([k, m]) => ({ [k]: String(o.moi[k] || '').trim() ? m : '' }))) });
+  }
+  const vraiNom = (o, k) => { const v = String((o && o[k]) || '').trim(); return MARQUES.some(([, m]) => m === v) ? '' : v; };
+  function remettreNoms(t, e) { // e : { prenom, nom }
+    return MARQUES.reduce((r, [k, m]) => { const v = String((e && e[k]) || '').trim(); return v ? partout(r, s => s.split(m).join(v).split(m.toUpperCase()).join(v.toUpperCase())) : r; }, t);
+  }
+
   const horodatage = () => firebase.firestore.FieldValue.serverTimestamp();
 
   /* ─────────── Codes personnels ───────────
@@ -129,11 +162,19 @@
     });
   }
   function ecouterClasses(rappel, erreur) {
-    return db.collection('classes').onSnapshot(s => rappel(s.docs.map(d => Object.assign({ id: d.id }, d.data()))
-      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }))), erreur);
+    let docs = null;
+    const dire = () => docs && NOMS.pret.then(() => rappel(docs.map(d => Object.assign({ id: d.id }, d.data(), { nom: NOMS.classe(d.id) || d.data().nom || 'Classe ' + d.id.slice(0, 4), enLigne: !!d.data().nom }))
+      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }))));
+    NOMS.suivre(dire); const stop = db.collection('classes').onSnapshot(s => { docs = s.docs; dire(); }, erreur);
+    return () => { docs = null; stop(); };
   }
-  async function creerClasse(nom) { return db.collection('classes').add({ nom: String(nom).trim(), cree: horodatage() }); }
-  async function renommerClasse(id, nom) { return db.collection('classes').doc(id).update({ nom: String(nom).trim() }); }
+  /* Le nom d'abord sur l'ordinateur : s'il ne peut pas être gardé, rien n'est créé en ligne. */
+  async function creerClasse(nom) {
+    const ref = db.collection('classes').doc(); await NOMS.poserClasse(ref.id, nom);
+    try { await ref.set({ cree: horodatage() }); } catch (e) { await NOMS.oterClasse(ref.id, []); throw e; }
+    return ref;
+  }
+  async function renommerClasse(id, nom) { return NOMS.poserClasse(id, nom); }
   async function supprimerClasse(id) {
     const s = await db.collection('eleves').where('classe', '==', id).get();
     const lots = [];
@@ -141,10 +182,20 @@
     s.docs.forEach(d => { lot.delete(d.ref); if (++n % 400 === 0) { lots.push(lot); lot = db.batch(); } });
     lot.delete(db.collection('classes').doc(id)); lots.push(lot);
     for (const l of lots) await l.commit();
+    await NOMS.oterClasse(id, s.docs.map(d => d.id));
   }
   function ecouterEleves(classe, rappel, erreur) {
-    return db.collection('eleves').where('classe', '==', classe).onSnapshot(
-      s => rappel(s.docs.map(d => Object.assign({ code: d.id }, d.data()))), erreur);
+    let docs = null;
+    const dire = () => docs && NOMS.pret.then(() => docs && rappel(docs.map(eleveAvecNom)));
+    NOMS.suivre(dire); const stop = db.collection('eleves').where('classe', '==', classe).onSnapshot(s => { docs = s.docs; dire(); }, erreur);
+    return () => { docs = null; stop(); };
+  }
+  /* Le dossier en ligne, complété avec le nom gardé sur cet ordinateur */
+  function eleveAvecNom(d) {
+    const x = d.data(), l = NOMS.eleve(d.id), e = Object.assign({ code: d.id }, x, { prenom: l ? l.p : x.prenom || '', nom: l ? l.n : x.nom || '', enLigne: 'nom' in x || 'prenom' in x, connu: !!l });
+    if (!e.prenom && !e.nom) e.nom = d.id;
+    if (e.travail2) e.travail2 = remettreNoms(e.travail2, l ? { prenom: l.p, nom: l.n } : x);
+    return e;
   }
   async function ajouterEleves(classe, liste, persos, tiragesExistants) {
     const deja = tiragesExistants.slice();
@@ -153,22 +204,42 @@
       let code;
       do { code = nouveauCode(); } while (crees.some(c => c.code === code));
       const tirage = tirerCartes(persos, deja); deja.push(tirage);
-      const doc = { classe, prenom: e.prenom, nom: e.nom, tirage, cree: horodatage(), p2Debloquee: false };
+      const doc = { classe, tirage, cree: horodatage(), p2Debloquee: false };
       lot.set(db.collection('eleves').doc(code), doc);
-      crees.push(Object.assign({ code }, doc));
+      crees.push(Object.assign({ code, prenom: e.prenom, nom: e.nom }, doc));
     }
-    await lot.commit();
+    await NOMS.poserEleves(crees.map(e => ({ code: e.code, p: e.prenom, n: e.nom })));
+    try { await lot.commit(); } catch (e) { await NOMS.oterEleves(crees.map(x => x.code)); throw e; }
     return crees;
   }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
-  async function supprimerEleve(code) { return db.collection('eleves').doc(code).delete(); }
+  async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await NOMS.oterEleves([code]); }
+  /* Anciens dossiers : ce qui reste de nominatif en ligne, puis son retrait (les noms doivent déjà être sur l'ordinateur) */
+  async function nomsEnLigne() {
+    const [E, C] = await Promise.all([db.collection('eleves').get(), db.collection('classes').get()]);
+    const dedans = x => { const cv = (x.travail2 || {}).cv, moi = (x.oral || {}).moi; return { cv, moi, oui: 'nom' in x || 'prenom' in x || [cv, moi].some(o => vraiNom(o, 'nom') || vraiNom(o, 'prenom')) || !!(moi && moi.classe) }; };
+    return { eleves: E.docs.map(d => ({ d, x: d.data() })).filter(({ x }) => dedans(x).oui).map(({ d, x }) => { const { cv, moi } = dedans(x), v = k => x[k] || vraiNom(cv, k) || vraiNom(moi, k); return { code: d.id, n: v('nom'), p: v('prenom'), travail2: x.travail2 || null, oral: x.oral || null }; }),
+      classes: C.docs.filter(d => d.data().nom).map(d => ({ id: d.id, nom: d.data().nom })) };
+  }
+  async function retirerNoms(L) {
+    const f = effacerChamp(), T = [...L.eleves.map(e => { const m = { prenom: f, nom: f }; if (e.travail2) { let t = masquerNoms(e.travail2); t = remasquer(t, e); m.travail2 = t; } if (e.oral) m.oral = masquerOral(e.oral, { prenom: e.p, nom: e.n }); return [db.collection('eleves').doc(e.code), m]; }), ...L.classes.map(c => [db.collection('classes').doc(c.id), { nom: f }])];
+    for (let i = 0; i < T.length; i += 200) { const lot = db.batch(); T.slice(i, i + 200).forEach(([r, m]) => lot.update(r, m)); await lot.commit(); }
+  }
+  /* Le nom donné par le professeur peut s'écrire autrement que celui tapé par l'élève : on retire les deux */
+  function remasquer(t, e) { const cv = t.cv || {}, x = masquerNoms(Object.assign({}, t, { cv: Object.assign({}, cv, { prenom: e.p, nom: e.n }) })); if (x.cv) { x.cv.prenom = cv.prenom ? '[prénom]' : ''; x.cv.nom = cv.nom ? '[nom]' : ''; } return x; }
+  async function toutEffacer() { // fin d'année : classes et dossiers des élèves
+    for (const c of ['eleves', 'classes']) { const s = await db.collection(c).get(); for (let i = 0; i < s.docs.length; i += 400) { const lot = db.batch(); s.docs.slice(i, i + 400).forEach(d => lot.delete(d.ref)); await lot.commit(); } }
+    await NOMS.vider();
+  }
   async function changerCode(code) { // nouveau code, même dossier (en cas de code perdu ou divulgué)
     const ref = db.collection('eleves').doc(code);
     const s = await ref.get(); if (!s.exists) throw new Error('Élève introuvable');
-    const nv = nouveauCode();
+    const nv = nouveauCode(), l = NOMS.eleve(code) || { n: s.data().nom || '', p: s.data().prenom || '' };
+    await NOMS.poserEleves([{ code: nv, n: l.n, p: l.p }]);
     const lot = db.batch();
     lot.set(db.collection('eleves').doc(nv), s.data()); lot.delete(ref);
-    await lot.commit();
+    try { await lot.commit(); } catch (e) { await NOMS.oterEleves([nv]); throw e; }
+    await NOMS.oterEleves([code]);
     return nv;
   }
   const effacerChamp = () => firebase.firestore.FieldValue.delete();
@@ -217,6 +288,7 @@
 
   window.MCVFB = {
     init, normaliserCode, nouveauCode, tirerCartes, horodatage, effacerChamp, EMULATEUR,
+    masquerNoms, masquerOral, remettreNoms, nomsEnLigne, retirerNoms, toutEffacer,
     eleveOuvrir, eleveMaj, eleveEcouter,
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,

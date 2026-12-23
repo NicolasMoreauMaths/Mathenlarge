@@ -28,14 +28,19 @@ function fiche(h) {
 
 /* ── État ── */
 const vierge = () => ({ v: 1, heros: null, ep: {}, cagnotte: 0, paris: {}, cours: {}, mots: [], neufs: [], vus: [] });
-let S;
-try { S = Object.assign(vierge(), JSON.parse(localStorage.getItem(CLE) || 'null') || {}); } catch (e) { S = vierge(); }
-if (!HEROS[S.heros]) S = vierge();
-delete S.libre; /* ancien réglage « tout ouvrir », retiré */
-/* Une partie en cours par activité : en commencer une autre n'efface pas la première */
-if (!S.cours || typeof S.cours !== 'object') S.cours = {}; else if (S.cours.id) S.cours = { [S.cours.id]: S.cours };
+/* Un état relu (navigateur, ou code de l'élève) : complété, et remis à zéro s'il est illisible */
+function etatPropre(o) {
+  let s = Object.assign(vierge(), o || {}); if (!HEROS[s.heros]) s = vierge();
+  delete s.libre; /* ancien réglage « tout ouvrir », retiré */
+  /* Une partie en cours par activité : en commencer une autre n'efface pas la première */
+  if (!s.cours || typeof s.cours !== 'object') s.cours = {}; else if (s.cours.id) s.cours = { [s.cours.id]: s.cours };
+  return s;
+}
+const surPlace = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } };
+let S = etatPropre(REGL.lire && REGL.lire() || surPlace());
 const enCours = ep => { const c = S.cours[ep.id]; return c && c.n > 0 && c.n <= ep.etapes.length ? c : null; };
-const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
+/* REGL.sauver : la partie est rangée sous le code de l'élève (compte-eleve.js), pas dans ce navigateur */
+const sauver = () => { if (REGL.sauver && REGL.sauver()) return; try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
 const moi = () => HEROS[S.heros];
 const PERMIS = 1500;
 

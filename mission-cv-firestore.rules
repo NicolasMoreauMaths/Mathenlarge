@@ -1,17 +1,23 @@
 rules_version = '2';
-// Règles Firestore du projet Firebase « Mission CV ».
+// Règles Firestore du projet Firebase « Mission CV » : l'espace professeur commun
+// (espace-prof.html), Mission CV, Mission Oral et « Objectif passeport ».
 // À coller dans la console Firebase : Firestore Database → Règles → Publier.
 //
 // Principe :
 //  - le professeur se connecte avec e-mail + mot de passe ; il est reconnu
 //    parce qu'un document /profs/{son UID} existe (créé à la main dans la console) ;
 //  - chaque élève a un document /eleves/{code} ; le code personnel, impossible
-//    à deviner, sert de clé. L'élève (connexion anonyme) peut lire SON document
-//    s'il connaît le code, mais jamais lister les autres ;
+//    à deviner, sert de clé. L'élève peut lire SON document s'il connaît le code,
+//    mais jamais lister les autres. Ces documents ne contiennent aucun nom : la liste
+//    « code → nom » reste sur l'ordinateur du professeur (espace-prof-noms.js) ;
 //  - l'élève ne peut modifier que son travail, plus rien après l'envoi,
 //    et ne peut ni se noter ni débloquer lui-même la partie 2.
 //  - « oral » : la présentation de l'activité Mission Oral (mission-oral.html),
 //    que l'élève peut modifier à tout moment (rien n'est envoyé ni noté).
+//  - « passeport » : la progression d'« Objectif passeport » (compte-eleve.js), rangée en
+//    texte. L'élève n'a pas besoin de connexion anonyme pour ce champ : trente ordinateurs
+//    d'une même salle en créeraient trop d'un coup, et le code suffit. Le numéro n doit
+//    augmenter à chaque enregistrement : une ancienne page restée ouverte n'écrase rien.
 //  - témoignages de lycéens (page « Les lycées autour de nous ») : un élève
 //    qui a un code personnel peut ENVOYER une interview (jamais la relire ni
 //    la modifier) ; seul le professeur lit les envois. Ce qui est publié est
@@ -41,9 +47,17 @@ service cloud.firestore {
           || request.resource.data.get(p, {}).get('statut', '') in ['brouillon', 'envoye'];
       }
 
-      allow get: if request.auth != null;
+      function passeportValide() {
+        let p = request.resource.data.passeport;
+        return p is map && p.keys().hasOnly(['j', 'n', 's', 'le'])
+          && p.j is string && p.j.size() <= 60000 && p.s is string && p.s.size() <= 40
+          && p.n is int && p.n > resource.data.get('passeport', {}).get('n', 0)
+          && p.le == request.time;
+      }
+
+      allow get: if true;
       allow list, create, delete: if estProf();
-      allow update: if estProf() || (
+      allow update: if estProf() || (cles().hasOnly(['passeport']) && passeportValide()) || (
         request.auth != null
         && cles().hasOnly(['travail1', 'p1', 'travail2', 'p2', 'oral', 'maj'])
         && statutValide('p1') && statutValide('p2')
