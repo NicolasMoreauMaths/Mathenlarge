@@ -1,23 +1,26 @@
 // L'écran de jeu pendant une étape : panneau, équipe, main, aperçu, cordée jouée.
 import { D, E, M, R, nb, t, typo, remplirTexte } from "./contexte.ts";
-import { calme, compter, flotter, glisser, pause, rects, verifierDeblocages } from "./animations.ts";
+import { compter, glisser, rects, suspendreAnnonces, verifierDeblocages } from "./animations.ts";
 import { cartesAnnotees, guideActif, htmlCarte, htmlCompagnon, medaillonRival } from "./briques.ts";
 import { etapeGagnee, finDePartie } from "./bilan.ts";
+import { annoncerCordee, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
+import type { Gain } from "./moments.ts";
+import { prechargerPaysage } from "./montagne.ts";
 import { $, bouton, rejouerAnim, tous, vue } from "./page.ts";
 import { evenement } from "./progression.ts";
+import { allure, calme, pause } from "./rythme.ts";
 import { profil, sauver, sauverProfil } from "./sauvegarde.ts";
-import { son } from "./sons.ts";
+import { ambiance, son } from "./sons.ts";
 import type { Meilleure } from "../engine/types.ts";
 
-const { animations: A } = R, NB_MASSIFS = R.parcours.massifs.length, PAR_MASSIF = R.parcours.etapes.length;
-const LA_MAIN = "#main .carte", LES_JOUEES = "#jouees .carte";
+const { animations: A } = R;
+const COMETES = M.contenu.effets.cometes, LA_MAIN = "#main .carte", LES_JOUEES = "#jouees .carte";
 
-/* ── Panneau de gauche ── */
+/* ── Le haut de l'écran ── */
 export function majCompteurs(): void {
   const run = E.run!, m = run.manche;
-  $("nbCordees").textContent = m ? String(m.cordees) : t("commun.non_compte");
-  $("nbEchanges").textContent = m ? String(m.echanges) : t("commun.non_compte");
-  $("nbPieces").textContent = String(E.piecesVues);
+  const reste = (id: string, n: number | undefined, cle: string) => { $(id).dataset.n = n == null ? "" : String(n); if (n != null) $(id).setAttribute("aria-label", t(cle, { n })); };
+  reste("btnJouer", m?.cordees, "jeu.jouer_aide"); reste("btnEchanger", m?.echanges, "jeu.echanger_aide");
   $("nbPioche").textContent = String((m ? m.pioche : run.paquet).length);
 }
 function majScore(v: number): void {
@@ -27,43 +30,27 @@ function majScore(v: number): void {
   ($("jauge").firstElementChild as HTMLElement).style.width = Math.min(100, (100 * v) / obj) + "%";
   $("jauge").classList.toggle("plein", v >= obj);
 }
-/** Le rival du sommet : son défi pendant le duel, un simple rappel avant. Sur une paroi, la météo. */
-function majRival(): void {
-  const run = E.run!, m = run.manche, info = M.infoEtape(run.etape), el = $("etapeRival");
-  let id = m ? m.rival : M.rivalDe(run, run.etape), avenir = false;
-  const meteo = id ? null : m ? m.meteo : M.meteoDe(run, run.etape);
-  const texte = (petit: string, nom: string, desc: string, note = "") => `<span class="rival-texte"><small>${petit}</small><b>${nom}</b><span class="rival-desc">${typo(desc)}</span>${note ? `<span class="rival-note">${typo(note)}</span>` : ""}</span>`;
-  if (meteo) {
-    const w = M.METEOS[meteo]!;
-    el.hidden = false;
-    el.className = "etape-rival meteo";
-    el.dataset.rival = "";
-    el.setAttribute("aria-label", t("jeu.meteo_aide", { nom: w.nom }));
-    el.innerHTML = `<span class="medaillon meteo">${D.icone(w.icone)}</span>` + texte(t("jeu.meteo_titre"), w.nom, w.desc);
-    return;
-  }
-  if (!id && !info.infini) { id = run.rivaux[info.massif]!; avenir = true; }
-  el.hidden = !id;
-  if (!id) return;
-  const r = M.RIVAUX[id]!, note = avenir ? "" : M.noteRival(run);
-  el.className = "etape-rival" + (avenir ? " apercu" : "") + (note ? " avec-note" : "");
-  el.dataset.rival = id;
-  el.setAttribute("aria-label", t("jeu.rival_aide", { nom: r.nom }));
-  el.innerHTML = medaillonRival(id) + texte(avenir ? t("jeu.au_sommet") : t("jeu.duel", { defi: r.defi }), r.nom, r.desc, note);
+/** Ce qui change les règles de l'étape : le défi du rival, ou la météo. Rien d'autre n'occupe l'écran. */
+function majDefi(): void {
+  const run = E.run!, m = run.manche, el = $("etapeRival"), id = m ? m.rival : M.rivalDe(run, run.etape), meteo = id ? null : m ? m.meteo : M.meteoDe(run, run.etape);
+  el.hidden = !id && !meteo;
+  if (el.hidden) return;
+  const r = id ? M.RIVAUX[id]! : null, w = meteo ? M.METEOS[meteo]! : null, note = r ? M.noteRival(run) : "";
+  el.className = "defi-etape" + (w ? " meteo" : "");
+  el.dataset.rival = id ?? "";
+  el.setAttribute("aria-label", r ? t("jeu.rival_aide", { nom: r.nom }) : t("jeu.meteo_aide", { nom: w!.nom }));
+  el.innerHTML = (r ? medaillonRival(id!) : `<span class="medaillon meteo">${D.icone(w!.icone)}</span>`) +
+    `<span class="defi-texte"><b>${r ? r.nom : w!.nom}</b><span>${typo(r ? r.desc : w!.desc)}</span>${note ? `<span class="defi-note">${typo(note)}</span>` : ""}</span>`;
 }
 export function majPanneau(): void {
-  const run = E.run!, info = M.infoEtape(run.etape);
-  document.body.dataset.massif = String(Math.min(NB_MASSIFS, info.massif));
-  document.body.classList.toggle("duel-en-cours", info.sommet && run.phase !== "refuge" && run.phase !== "bilan");
+  const run = E.run!, info = M.infoEtape(run.etape), duel = info.sommet && run.phase !== "refuge" && run.phase !== "bilan";
+  document.body.dataset.decor = info.decor;
+  document.body.classList.toggle("duel-en-cours", duel);
+  ambiance(run.phase === "refuge" ? "refuge" : duel ? "duel" : "etape", info.decor);
   $("etapeMassif").textContent = info.nomMassif;
-  $("etapeNom").textContent = t(info.infini ? "jeu.etape_sans_fin" : "jeu.etape", { nom: info.nomEtape, n: run.etape + 1 });
-  majRival();
-  $("parcours").innerHTML = info.infini ? "" : R.parcours.massifs.map((_, g) => `<span class="grp">${R.parcours.etapes.map((e, k) => {
-    const i = g * PAR_MASSIF + k;
-    return `<i class="${e.duel ? "som " : ""}${i < run.etape ? "fait" : i === run.etape ? "ici" : ""}"></i>`;
-  }).join("")}</span>`).join("");
+  $("etapeNom").textContent = run.phase === "refuge" ? t("refuge.titre") : t(info.infini ? "jeu.etape_sans_fin" : "jeu.etape", { nom: info.nomEtape, n: run.etape + 1 });
+  majDefi();
   majScore(run.manche ? run.manche.score : 0);
-  E.piecesVues = run.pieces;
   majCompteurs();
 }
 export function majEquipe(): void {
@@ -74,39 +61,34 @@ export function majEquipe(): void {
     return c ? htmlCompagnon(c.id, { slot: i, fin: c.fin, classe: dort && i === 0 ? "endormi" : "" }) : `<div class="compagnon vide">${D.icone("sommet")}</div>`;
   }).join("");
   $("equipe").classList.toggle("six", n > max);
+  $("equipe").classList.toggle("deserte", !run.compagnons.length);
 }
 export function poserCalcul(points: number, coef: number, bougePts = false, bougeCoef = false): void {
   $("calcPts").textContent = nb(points);
   $("calcCoef").textContent = M.fr(coef);
+  $("calcul").classList.toggle("vide", !points && !coef && !E.occupe);
   if (bougePts) rejouerAnim($("calcPts").parentElement, "pulse");
   if (bougeCoef) rejouerAnim($("calcCoef").parentElement, "pulse");
 }
 
 /* ── La main ── */
+/** Donne aux styles le nombre de cartes et la place de chacune : ils choisissent leur taille et leur disposition */
 export function ajusterMain(): void {
   const z = $("main"), n = z.children.length;
-  if (!n) return;
-  const cw = (z.children[0] as HTMLElement).offsetWidth, largeur = z.parentElement!.clientWidth - 6;
-  const pas = n > 1 ? Math.min(cw + 8, (largeur - cw) / (n - 1)) : cw;
-  z.style.setProperty("--chev", cw - pas + "px");
-  z.style.setProperty("--vis", Math.min(cw, pas) + "px");
-  z.classList.toggle("serree", pas < cw - 4);
+  z.style.setProperty("--n", String(Math.max(1, n)));
+  z.style.setProperty("--cols", String(Math.max(4, Math.ceil(n / 2))));
+  ([...z.children] as HTMLElement[]).forEach((c, i) => { c.style.setProperty("--i", String(i - (n - 1) / 2)); });
 }
 /** nouvelles : les cartes qui viennent d'être piochées */
 export function dessinerMain(nouvelles?: number[] | null): void {
-  const run = E.run!, m = run.manche, annote = cartesAnnotees(), ordre = $("ordre");
+  const run = E.run!, m = run.manche, annote = cartesAnnotees();
   let k = 0;
   $("main").innerHTML = E.mainAffichee.map((u) => {
     const c = M.carte(run, u)!;
-    const h = htmlCarte(c, [E.sel.includes(u) && "sel", M.estNeutralisee(run, c) && "neutre"].filter(Boolean).join(" "), "button", annote);
-    return nouvelles?.includes(u) ? h.replace('class="carte', `style="animation-delay:${k++ * A.distribution}ms" class="carte arrive`) : h;
+    return htmlCarte(c, [E.sel.includes(u) && "sel", M.estNeutralisee(run, c) && "neutre", nouvelles?.includes(u) && "arrive"].filter(Boolean).join(" "), "button", annote);
   }).join("");
-  $("legende").hidden = !annote;
-  ordre.hidden = !m || run.phase !== "jeu" || E.mainAffichee.length < 2;
-  if (!ordre.hidden) {
-    ordre.innerHTML = `<span>${D.icone("echange")} ${t("jeu.ordre")}</span>` +
-      (m!.tri === false ? `<button class="btn-trier" type="button" data-action="trier">${t("jeu.trier")}</button>` : "");
-  }
+  for (const el of tous(LA_MAIN + ".arrive")) { el.style.animationDelay = k++ * A.distribution + "ms"; setTimeout(() => { el.classList.remove("arrive"); }, k * A.distribution + 600); }
+  $("btnTrier").hidden = !m || run.phase !== "jeu" || m.tri !== false || E.mainAffichee.length < 2;
   ajusterMain();
 }
 /** Montre la main telle qu'elle est maintenant rangée */
@@ -120,7 +102,7 @@ function majIndice(): void {
   b.hidden = M.DIFFICULTES[E.run!.difficulte]!.indices === 0;
   if (b.hidden) return;
   b.disabled = E.occupe || indices <= 0;
-  b.innerHTML = `${D.icone("indice")} <span>${t("jeu.indice")}</span>${indices >= R.partie.indicesIllimites ? "" : ` <small>${indices}</small>`}`;
+  b.dataset.n = indices >= R.partie.indicesIllimites ? "" : String(indices);
 }
 function raisonRefus(refus: string | null): string {
   const a = M.rivalActif(E.run!);
@@ -175,7 +157,6 @@ export function majApercu(message?: string | null): void {
   $("explication").innerHTML = typo(message || texte);
   bouton("btnJouer").disabled = E.occupe || !!refus;
   bouton("btnEchanger").disabled = E.occupe || !E.sel.length || m.echanges <= 0;
-  $("btnEchanger").innerHTML = D.icone("echange") + " " + (m.echanges > 0 ? t("jeu.echanger_reste", { n: m.echanges }) : t("jeu.plus_echange"));
   majIndice();
 }
 export function direAstuce(cle: string, env?: Record<string, unknown>): string { return astuce(t(cle, env)); }
@@ -201,36 +182,34 @@ export function donnerIndice(): void {
 }
 
 const CORDE = '<div class="corde" id="corde"></div>';
-export function viderZone(): void { $("jouees").innerHTML = `${CORDE}<div class="repere">${D.icone("corde")}<span>${t("jeu.zone_vide")}</span></div>`; }
+export function viderZone(): void { $("jouees").innerHTML = CORDE; $("jouees").classList.add("vide"); }
 export function afficherManche(nouvelles = false): void {
   vue("jeu");
   E.sel = [];
   E.mainAffichee = E.run!.manche!.main.slice();
   viderZone();
-  $("calcTotal").classList.remove("vu");
   majPanneau(); majEquipe();
+  void prechargerPaysage(document.body.dataset.decor!); // la montagne, pour la fin de l'étape
   dessinerMain(nouvelles ? E.mainAffichee : null);
   majApercu();
 }
 
 /* ── Jouer une cordée ── */
-function gagnerPieces(n: number): void {
-  E.piecesVues += n;
-  $("nbPieces").textContent = String(E.piecesVues);
-  rejouerAnim($("nbPieces"), "pulse");
-}
 async function animerCalcul(best: Meilleure): Promise<void> {
   const { etapes } = best.res, duree = A.calcul.find((x) => etapes.length > x.plusDe)!.ms;
   let ton = 0, avant = { points: 0, coef: 0 };
   for (const e of etapes) {
     const elCarte = e.uid != null ? document.querySelector(`${e.t === "main" ? LA_MAIN : LES_JOUEES}[data-uid="${e.uid}"]`) : null;
-    /** Les gains de cette étape du calcul s'envolent l'un au-dessus de l'autre */
+    /** Temps de vol des points jusqu'au calcul, qui ne change qu'à leur arrivée */
+    const vol = calme || e.t === "base" || e.t === "neutre" ? 0 : Math.min(COMETES.pts!.duree * 1000, duree * 0.75);
+    /** Les gains de cette étape du calcul jaillissent l'un au-dessus de l'autre */
     const gains = (el: Element | null, tousLesPoints: boolean) => {
       let rang = 0;
-      if (tousLesPoints || e.dp) flotter(el, t("jeu.marque_points", { n: e.dp }), "pts", rang++);
-      if (e.dc) flotter(el, t("jeu.marque_coef", { n: e.dc }), "coef", rang++);
-      if (e.xc) flotter(el, t("jeu.marque_fois", { n: e.xc }), "fois", rang++);
-      if (e.pieces) { flotter(el, t("jeu.marque_pieces", { n: e.pieces }), "pieces", rang++); gagnerPieces(e.pieces); }
+      const un = (genre: Gain, cle: string, n: number, nul = false) => jaillir(el, t(cle, { n }), genre, rang++, vol * allure(), nul);
+      if (tousLesPoints || e.dp) un("pts", "jeu.marque_points", e.dp ?? 0, !e.dp);
+      if (e.dc) un("coef", "jeu.marque_coef", e.dc);
+      if (e.xc) un("fois", "jeu.marque_fois", e.xc);
+      if (e.pieces) un("pieces", "jeu.marque_pieces", e.pieces);
     };
     if (e.t === "base") {
       poserCalcul(e.points, e.coef, true, true); son("base");
@@ -238,8 +217,9 @@ async function animerCalcul(best: Meilleure): Promise<void> {
       rejouerAnim(elCarte, "secoue"); son("neutre");
     } else if (e.t === "carte") {
       rejouerAnim(elCarte, "marque-coup");
+      if (elCarte) courirSurLaCorde(elCarte);
       gains(elCarte, true);
-      son("carte", ton++);
+      son("carte", ton++); son("envol");
     } else {
       const elC = $("equipe").children[e.i!]!;
       if (e.fin) rejouerAnim(elC.querySelector(".finition"), "pulse");
@@ -248,9 +228,10 @@ async function animerCalcul(best: Meilleure): Promise<void> {
       gains(elC, false);
       son(e.xc ? "fois" : e.pieces && !e.dc && !e.dp ? "piece" : "coef", ton++);
     }
+    await pause(vol);
     if (e.t !== "base") poserCalcul(e.points, e.coef, e.points !== avant.points, e.coef !== avant.coef);
     avant = e;
-    await pause(e.t === "neutre" ? duree * A.partCarteNeutre : duree);
+    await pause(e.t === "neutre" ? duree * A.partCarteNeutre : duree - vol);
   }
 }
 function tendreCorde(): void {
@@ -266,13 +247,13 @@ export async function jouerSelection(): Promise<void> {
   const run = E.run!;
   if (E.occupe || !E.sel.length || M.refusDeJouer(run, E.sel)) return;
   E.occupe = true; E.accelere = false;
+  suspendreAnnonces(true);
   const uids = selOrdonnee(), m = run.manche!, scoreAvant = m.score;
   const top = M.meilleureMain(run); // ce que la main permettait de mieux (pour le guide)
   E.sel = [];
   const avant = rects(LA_MAIN);
-  E.piecesVues = run.pieces;
   const best = M.jouer(run, uids);
-  if (!best) { E.occupe = false; majApercu(); return; }
+  if (!best) { E.occupe = false; suspendreAnnonces(false); majApercu(); return; }
   const { cand, res } = best, vraie = cand.combo !== M.REPLI, parfaite = !top || res.total >= top.best.res.total, sansAide = parfaite && !E.indiceMain && vraie;
   profil.combos[cand.combo] = (profil.combos[cand.combo] || 0) + 1;
   if (parfaite) run.stats.parfaites = (run.stats.parfaites || 0) + 1;
@@ -284,6 +265,7 @@ export async function jouerSelection(): Promise<void> {
   // Les cartes de la cordée d'abord (reliées par la corde), les autres à l'écart
   const dans = cand.cartes.map((c) => c.uid), neutres = res.etapes.filter((e) => e.t === "neutre").map((e) => e.uid);
   const hors = uids.filter((u) => !dans.includes(u)).map((u) => M.carte(run, u)!).sort((a, b) => a.n - b.n || a.uid - b.uid);
+  $("jouees").classList.remove("vide");
   $("jouees").innerHTML = CORDE + [...cand.ordre!, ...hors].map((c, i) =>
     htmlCarte(c, (dans.includes(c.uid) ? "encordee" : "hors" + (i === dans.length ? " premiere-hors" : "")) + (neutres.includes(c.uid) ? " neutre" : ""), "div")).join("");
   E.mainAffichee = E.mainAffichee.filter((u) => !uids.includes(u));
@@ -293,40 +275,35 @@ export async function jouerSelection(): Promise<void> {
   $("calcNom").innerHTML = nomEtNiveau(best);
   $("explication").innerHTML = typo(t("apercu.cordee", { nom: best.nom, explication: best.explication }));
   for (const id of ["btnJouer", "btnEchanger", "btnIndice"]) bouton(id).disabled = true;
-  $("nbCordees").textContent = String(m.cordees);
-  $("nbPioche").textContent = String(m.pioche.length);
+  majCompteurs();
   poserCalcul(0, 0);
-  await pause(A.avantCorde);
+  await pause(A.glisse);
+  annoncerCordee(best.nom, tous(LES_JOUEES + ".encordee"));
   tendreCorde();
+  await pause(A.avantCorde);
   await animerCalcul(best);
   await pause(A.avantTotal);
   const gros = res.total >= m.objectif * R.grosseCordee.partObjectif && res.total >= R.grosseCordee.points;
-  $("calcTotal").textContent = t("jeu.total", { total: res.total });
-  $("calcTotal").classList.add("vu");
-  $("calcTotal").classList.toggle("gros", gros);
-  if (gros && !calme) rejouerAnim($("zoneJeu"), "tremble");
-  son(gros ? "gros" : "total");
-  await pause(A.apresTotal);
+  await frapperTotal(t("jeu.total", { total: res.total }), gros, m.score / m.objectif);
   await compter($("scoreVal"), scoreAvant, m.score, calme ? A.compteurCalme : A.compteur);
   majScore(m.score);
   await pause(A.apresCompteur);
   for (const el of tous(LES_JOUEES)) el.classList.add("sort");
   await pause(A.sortie);
   viderZone();
-  $("calcTotal").classList.remove("vu");
   E.accelere = false;
   if (res.total > (profil.record.meilleure || 0)) { profil.record.meilleure = res.total; sauverProfil(); }
   verifierDeblocages();
 
   const etat = M.etatManche(run);
   if (etat === "gagne") { await etapeGagnee(); return; }
-  if (etat === "perdu") { E.occupe = false; finDePartie(); return; }
+  if (etat === "perdu") { E.occupe = false; suspendreAnnonces(false); finDePartie(); return; }
   const nouvelles = m.main.filter((u) => !E.mainAffichee.includes(u));
   E.mainAffichee = m.main.slice();
   E.occupe = false;
-  E.piecesVues = run.pieces;
+  suspendreAnnonces(false);
   majCompteurs();
-  majRival();
+  majDefi();
   dessinerMain(nouvelles);
   majApercu(motDuGuide(best, top?.best ?? null, parfaite && vraie));
 }
@@ -379,6 +356,6 @@ export function trierMain(): void {
   const { run } = E;
   if (E.occupe || !run?.manche) return;
   const avant = rects(LA_MAIN);
-  M.trierMain(run); sauver(); son("echange");
+  M.trierMain(run); sauver(); son("melange");
   redessinerMain(); glisser(avant, LA_MAIN); majApercu();
 }

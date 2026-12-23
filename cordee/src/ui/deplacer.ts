@@ -1,7 +1,7 @@
 // Glisser-déposer (souris, doigt, stylet) : les compagnons agissent et les cartes marquent de
 // gauche à droite, on les range en les faisant glisser. Un simple clic garde son rôle habituel.
 import { E, M } from "./contexte.ts";
-import { majApercu, majEquipe, redessinerMain } from "./etape.ts";
+import { ajusterMain, majApercu, majEquipe, redessinerMain } from "./etape.ts";
 import { $ } from "./page.ts";
 import { sauver } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
@@ -41,23 +41,27 @@ function commencer(g: Glisse, e: PointerEvent): void {
   try { el.setPointerCapture(e.pointerId); } catch { /* le pointeur a déjà disparu */ }
   son("select");
 }
-/** Déplace la place vide là où pointe le doigt ; les voisines s'écartent en douceur */
-function replacer(g: Glisse, x: number): void {
+/** Déplace la place vide là où pointe le doigt ; les voisines s'écartent en douceur. La main peut tenir sur deux rangées. */
+function replacer(g: Glisse, x: number, y: number): void {
   const { el } = g, freres = ([...g.zone.children] as HTMLElement[]).filter((c) => c !== el && (g.type === "carte" || c.dataset.slot != null));
-  const origine = el.getBoundingClientRect().left - el.offsetLeft, gauches = freres.map((c) => origine + c.offsetLeft);
+  if (!freres.length) return;
+  // offsetLeft et offsetTop ignorent les inclinaisons : on lit la vraie disposition
+  const lire = () => { const r = g.zone.getBoundingClientRect(), dx = r.left - g.zone.offsetLeft, dy = r.top - g.zone.offsetTop; return freres.map((c) => ({ x: dx + c.offsetLeft, y: dy + c.offsetTop })); };
+  const places = lire(), h = freres[0]!.offsetHeight, hauts = places.map((p) => p.y), doigt = Math.max(Math.min(...hauts), Math.min(Math.max(...hauts) + h, y));
   let avantQui: Element | null = freres.find((c, i) => {
-    const bord = gauches[i]! + c.offsetWidth, fin = i + 1 < freres.length ? Math.min(gauches[i + 1]!, bord) : bord;
-    return x < (gauches[i]! + fin) / 2;
+    const p = places[i]!, suivante = places[i + 1], bord = p.x + c.offsetWidth, fin = suivante && Math.abs(suivante.y - p.y) < h / 2 ? Math.min(suivante.x, bord) : bord;
+    return doigt < p.y - 6 || (doigt <= p.y + h + 6 && x < (p.x + fin) / 2);
   }) ?? null;
   if (!avantQui && g.type === "comp") avantQui = g.zone.querySelector(".compagnon.vide");
   if (el.nextElementSibling === avantQui) return;
   g.zone.insertBefore(el, avantQui);
-  const origine2 = el.getBoundingClientRect().left - el.offsetLeft;
+  if (g.type === "carte") ajusterMain();
+  const nouvelles = lire();
   freres.forEach((c, k) => {
-    const d = gauches[k]! - (origine2 + c.offsetLeft);
-    if (Math.abs(d) < 1) return;
+    const dx = places[k]!.x - nouvelles[k]!.x, dy = places[k]!.y - nouvelles[k]!.y;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
     c.style.transition = "none";
-    c.style.transform = `translate(${d}px${c.classList.contains("sel") ? ",-24px" : ",0"})`;
+    c.style.transform = `translate(${dx}px,${dy}px)`;
     void c.offsetWidth;
     c.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
     c.style.transform = "";
@@ -95,12 +99,12 @@ export function installerGlisser(): void {
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (!g.actif) {
       if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
-      if (E.occupe || (g.tactile && Math.abs(dy) > Math.abs(dx) * 1.5)) { glisse = null; return; } // geste vertical : la page défile
+      if (E.occupe || (g.tactile && g.type === "comp" && Math.abs(dy) > Math.abs(dx) * 1.5)) { glisse = null; return; } // geste vertical : la page défile
       commencer(g, e);
     }
     e.preventDefault();
     g.fantome!.style.transform = `translate(${dx}px,${dy}px) scale(1.07) rotate(${Math.max(-7, Math.min(7, dx / 16))}deg)`;
-    replacer(g, e.clientX);
+    replacer(g, e.clientX, e.clientY);
   }, { passive: false });
   document.addEventListener("pointerup", (e) => { if (glisse && e.pointerId === glisse.id) finir(false); });
   document.addEventListener("pointercancel", (e) => { if (glisse && e.pointerId === glisse.id) finir(true); });

@@ -21,6 +21,9 @@ const UI = join(dirname(fileURLToPath(import.meta.url)), "..", "ui");
 export const SITE = join(UI, "..", "..", "..");
 export const PAGE = join(SITE, "jeu_cordee.html");
 
+/** Les styles, dans l'ordre où ils s'appliquent */
+const STYLES = ["base", "titre", "jeu", "cartes", "effets", "refuge", "fenetres", "telephone", "ordinateur"];
+
 function moduleContenu(contenu: Contenu): Plugin {
   return {
     name: "contenu",
@@ -39,15 +42,14 @@ export async function construirePage(): Promise<string> {
     entryPoints: [join(UI, "main.ts")], bundle: true, minify: true, write: false, format: "iife", target: "es2020", charset: "utf8", plugins: [moduleContenu(contenu)], legalComments: "none", logLevel: "warning",
   })).outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
   const lireUi = (f: string) => readFileSync(join(UI, f), "utf8");
-  const carte = (n: number) => `<div class="carte"><span class="coin">${n}</span><span class="num">${n}</span><span class="coin bas">${n}</span></div>`;
   const attribut = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  const html = lireUi("page.html").replace("/*__CSS__*/", () => lireUi("styles.css")).replace("<!--CARTES-->", () => contenu.reglages.accueil.cartes.map(carte).join("\n        "))
+  const html = lireUi("page.html").replace("/*__CSS__*/", () => STYLES.map((f) => lireUi(`style-${f}.css`)).join("\n"))
     .replace(/\{\{= ([^}]+)\}\}/g, (_, f: string) => String(formule(f)(globales))).replace(/\{\{([a-z0-9_.]+)\}\}/g, (_, cle: string) => attribut(T(cle)));
   return html.replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Page construite : ne pas la modifier ici. Les sources sont dans cordee/ (voir cordee/LISEZMOI.md). -->").replace("/*__JS__*/", () => js);
 }
 
 const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".ico": "image/x-icon",
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".ico": "image/x-icon", ".mp3": "audio/mpeg",
 };
 async function ecrire(): Promise<void> {
   const html = await construirePage();

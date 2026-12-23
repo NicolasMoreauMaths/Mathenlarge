@@ -1,23 +1,20 @@
 // Mouvements et effets. Les durées sont dans reglages.json.
-import { D, E, M, R, nb, t } from "./contexte.ts";
+import { D, M, R, nb, t } from "./contexte.ts";
 import { $, tous } from "./page.ts";
+import { calme } from "./rythme.ts";
 import { profil, sauverProfil } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
 
 const A = R.animations;
-/** L'élève a demandé moins d'animations dans les réglages de son appareil */
-export const calme = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-export function pause(ms: number): Promise<void> {
-  const k = (profil.vite ? A.rapide : 1) * (E.accelere ? A.accelere : 1) * (calme ? A.calme : 1);
-  return new Promise((r) => { setTimeout(r, ms * k); });
-}
 
 /* ── Bandeaux d'annonce : quelques-uns à l'écran, les suivants attendent leur tour ── */
 const file: string[] = [];
+let suspendues = false;
+/** Pendant une scène plein écran, les annonces attendent la fin */
+export function suspendreAnnonces(oui: boolean): void { suspendues = oui; if (!oui) for (const a of file.splice(0)) annoncer(a); }
 export function annoncer(html: string): void {
   const zone = $("annonces");
-  if (zone.children.length >= A.annoncesMax) { file.push(html); return; }
+  if (suspendues || zone.children.length >= A.annoncesMax) { file.push(html); return; }
   const el = document.createElement("div");
   el.className = "annonce";
   el.innerHTML = html;
@@ -42,17 +39,19 @@ export function verifierDeblocages(): void {
   });
 }
 
-/** Petit texte qui s'envole au-dessus d'une carte ou d'un compagnon */
-export function flotter(el: Element | null | undefined, texte: string, classe: string, rang = 0): void {
-  if (!el) return;
+/** Petit texte qui jaillit d'une carte ou d'un compagnon ; renvoie son centre à l'écran */
+export function flotter(el: Element | null | undefined, texte: string, classe: string, rang = 0, force = 1): [number, number] | null {
+  if (!el) return null;
   const r = el.getBoundingClientRect(), d = document.createElement("div");
   d.className = "flot " + classe;
   d.innerHTML = texte;
-  d.style.left = r.left + r.width / 2 + "px";
-  const haut = el.classList.contains("compagnon") ? r.top + r.height * 0.62 : r.top;
-  d.style.top = Math.max(70, haut - rang * 24) + "px";
+  d.style.setProperty("--force", force.toFixed(2));
   $("flottants").appendChild(d);
+  const bord = d.offsetWidth / 2 + 6, x = Math.min(innerWidth - bord, Math.max(bord, r.left + r.width / 2));
+  const haut = el.classList.contains("compagnon") ? r.top + r.height * 0.9 : r.top + 14, y = Math.max(60, haut - rang * d.offsetHeight * 0.8);
+  d.style.left = x + "px"; d.style.top = y + "px";
   setTimeout(() => { d.remove(); }, A.flottant);
+  return [x, y];
 }
 
 /* ── Glissement des cartes de leur ancienne place vers la nouvelle ── */

@@ -12,7 +12,10 @@ function ecrire(cle: string, v: unknown): void { try { localStorage.setItem(cle,
 export function oublierPartie(): void { try { localStorage.removeItem(CLE_PARTIE); } catch { /* idem */ } }
 
 export type Profil = {
-  son: boolean; vite?: boolean; guide: boolean; tuto?: boolean;
+  son: boolean; vite?: boolean;
+  /** niveaux de volume (rangs dans audio.json) ; absents : ceux du premier lancement */
+  volumes?: { musique?: number; bruitages?: number };
+  guide: boolean; tuto?: boolean;
   classe: string | null; choix: { difficulte: string; depart: string };
   record: { etape: number; victoires: number; parties: number; meilleure: number };
   combos: Record<string, number>; parfaites?: number;

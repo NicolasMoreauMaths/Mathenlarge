@@ -15,7 +15,7 @@ export function moduleParcours({ contenu, gabarit }: Contexte) {
 
   function infoEtape(numero: number) {
     const massif = Math.floor(numero / PAR_MASSIF), type = numero % PAR_MASSIF, infini = numero >= NB_ETAPES, etape = parcours.etapes[type]!;
-    return { index: numero, massif, type, etape, infini, nomMassif: infini ? parcours.sansFin.nom : parcours.massifs[massif]!.nom, nomEtape: etape.nom, sommet: !!etape.duel };
+    return { index: numero, massif, type, etape, infini, nomMassif: infini ? parcours.sansFin.nom : parcours.massifs[massif]!.nom, nomEtape: etape.nom, sommet: !!etape.duel, decor: infini ? parcours.sansFin.decor : parcours.massifs[massif]!.decor };
   }
 
   /** Un rival par massif : quand un groupe sert plusieurs fois, on le mélange d'abord pour ne jamais revoir le même. */

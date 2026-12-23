@@ -13,6 +13,7 @@ import type { Regles } from "../schemas/cartes.ts";
 import type { Condition, CritereNombre, Montant } from "../schemas/commun.ts";
 import { Dessins } from "../schemas/dessins.ts";
 import type { Personnage, Trace } from "../schemas/dessins.ts";
+import { Audio, Credits, Decors, Effets } from "../schemas/habillage.ts";
 import { Reglages, Sons } from "../schemas/reglages.ts";
 import { Programme, Progression, Question } from "../schemas/savoir.ts";
 import { Textes } from "../schemas/textes.ts";
@@ -21,7 +22,11 @@ import type { ArbreTextes, Contenu, ContenuBrut, Probleme, Rapport } from "./typ
 /** Tirages par question à chaque validation */
 const TIRAGES = 400;
 /** Bruitages et icônes que l'interface appelle par leur nom */
-export const BRUITAGES = ["select", "deselect", "clic", "pose", "base", "carte", "coef", "fois", "neutre", "total", "gros", "victoire", "sommet", "defaite", "piece", "achat", "echange", "erreur", "indice", "bonne", "mauvaise", "debloque", "rival"];
+export const BRUITAGES = ["select", "deselect", "clic", "pose", "base", "carte", "coef", "fois", "neutre", "total", "gros", "victoire", "sommet", "defaite", "piece", "achat", "echange", "erreur", "indice", "bonne", "mauvaise", "debloque", "rival",
+  "melange", "fenetre", "refuge", "envol", "choc", "pas", "montee", "drapeau"];
+/** Effets que l'interface appelle par leur nom */
+export const GERBES = ["gain_pts", "gain_coef", "gain_fois", "gain_pieces", "arrivee_pts", "arrivee_coef", "arrivee_fois", "arrivee_jauge", "encordee", "total", "total_gros", "duel", "sommet"];
+export const COMETES = ["pts", "coef", "fois", "corde", "jauge", "jauge_gros"];
 export const ICONES = ["piece", "carnet", "son", "muet", "menu", "paquet", "loupe", "corde", "echange", "fleche", "de", "fiche", "sommet", "drapeau", "indice", "question", "calendrier", "cadenas", "etoile", "trophee", "boussole", "duel"];
 
 /* Ce que le moteur fournit aux formules, selon l'endroit (voir LISEZMOI.md) */
@@ -52,11 +57,12 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   const paquets = lire(Paquets, brut.paquets, "paquets.json"), refuge = lire(Refuge, brut.refuge, "refuge.json"), aide = lire(Aide, brut.aide, "aide.json");
   const programme = lire(Programme, brut.programme, "programme.json"), progression = lire(Progression, brut.progression, "progression.json");
   const textes = lire(Textes, brut.textes, "textes.json"), sons = lire(Sons, brut.sons, "sons.json");
+  const decors = lire(Decors, brut.decors, "decors.json"), effets = lire(Effets, brut.effets, "effets.json"), audio = lire(Audio, brut.audio, "audio.json"), credits = lire(Credits, brut.credits, "credits.json");
   const questions = brut.questions.map((q) => lire(Question, q.donnees, q.fichier));
   const dessins = lire(Dessins, Object.fromEntries(brut.dessins.map((d) => [d.fichier.replace(/^.*\/|\.json$/g, ""), d.donnees])), "dessins");
-  if (problemes.length || !reglages || !nombres || !cordees || !compagnons || !rivaux || !meteos || !paquets || !refuge || !aide || !programme || !progression || !textes || !sons || !dessins)
+  if (problemes.length || !reglages || !nombres || !cordees || !compagnons || !rivaux || !meteos || !paquets || !refuge || !aide || !programme || !progression || !textes || !sons || !dessins || !decors || !effets || !audio || !credits)
     return { ok: false, problemes, contenu: null, bilan: {} };
-  const contenu: Contenu = { reglages, nombres, cordees, compagnons, ...rivaux, meteos, paquets, refuge, aide, programme, progression, questions: questions.filter((q) => q != null), textes, sons, dessins };
+  const contenu: Contenu = { reglages, nombres, cordees, compagnons, ...rivaux, meteos, paquets, refuge, aide, programme, progression, questions: questions.filter((q) => q != null), textes, sons, dessins, decors, effets, audio, credits };
 
   /* 2. La cohérence de l'ensemble */
   const essayer = (fichier: string, ou: string, f: () => void) => { try { f(); } catch (e) { erreur(fichier, ou, (e as Error).message); } };
@@ -226,7 +232,8 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   for (const r of aide.regles) verifTexte(r.texte, INTERFACE, "aide.json", r.titre);
   for (const x of aide.astuces) verifTexte(x, INTERFACE, "aide.json", "astuces");
   parcourirTextes(textes, (cle, texte) => { for (const m of texte.matchAll(/icone\('([^']*)'\)/g)) icone("textes.json", cle, m[1]); });
-  for (const n of BRUITAGES) if (!sons.bruitages[n]) erreur("sons.json", n, "ce bruitage est utilisé par le jeu");
+  for (const n of BRUITAGES) if (!sons.bruitages[n] && !audio.moments[n]) erreur("audio.json", n, "ce moment du jeu n'a ni bruitage (audio.json) ni notes (sons.json)");
+  verifierHabillage();
   const notes = [...Object.keys(sons.notes), "gamme"];
   for (const [nom, l] of Object.entries(sons.bruitages)) for (const v of l) {
     if (!["voix", "souffle"].includes(v.timbre) && !sons.timbres[v.timbre]) erreur("sons.json", nom, `timbre « ${v.timbre} » introuvable`);
@@ -234,6 +241,34 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   }
   for (const n of ICONES) icone("dessins/icones.json", "interface", n);
   verifierDessins(dessins);
+
+  /** Décors, effets, sons et crédits se citent les uns les autres */
+  function verifierHabillage(): void {
+    const { decors: d, effets: f, audio: a, credits: c } = contenu, scene = connu(ids(d.scenes), "scène"), image = connu(new Set(f.images), "image d'effet"), bruitage = connu(ids(a.bruitages), "bruitage");
+    const musique = connu(ids(a.musiques), "musique"), source = connu(ids(c.sources), "source"), vues = new Set<string>(f.trainee);
+    const voir = (fichier: string, ou: string, id: string) => { image(fichier, ou, id); vues.add(id); };
+    unique("decors.json", d.scenes); unique("decors.json", d.cartes.familles); unique("audio.json", a.bruitages); unique("audio.json", a.musiques); unique("credits.json", c.sources);
+    for (const m of [...massifs, reglages!.parcours.sansFin]) scene("reglages.json", m.nom, m.decor);
+    scene("decors.json", "titre", d.titre.scene);
+    for (const s of d.scenes) voir("decors.json", s.id, s.ambiance.image);
+    d.cartes.familles.forEach((x, i, l) => {
+      if ((x.jusqua == null) !== (i === l.length - 1)) erreur("decors.json", x.id, "« jusqua » est demandé partout, sauf pour la dernière famille");
+      if (i && x.jusqua != null && x.jusqua <= l[i - 1]!.jusqua!) erreur("decors.json", x.id, "les familles doivent être rangées dans l'ordre croissant");
+    });
+    for (const n of GERBES) if (!f.gerbes[n]) erreur("effets.json", n, "cette gerbe est utilisée par le jeu");
+    for (const n of COMETES) if (!f.cometes[n]) erreur("effets.json", n, "cette comète est utilisée par le jeu");
+    for (const [n, g] of Object.entries(f.gerbes)) { g.eclat.images.forEach((x) => voir("effets.json", n, x)); g.ondes.forEach((x) => voir("effets.json", n, x.image)); }
+    f.trainee.forEach((x) => image("effets.json", "trainee", x)); voir("effets.json", "poussiere", f.poussiere.image);
+    for (const x of f.images) if (!vues.has(x)) avertir("effets.json", x, "image jamais utilisée");
+    for (const [m, b] of Object.entries(a.moments)) { bruitage("audio.json", m, b); if (!BRUITAGES.includes(m)) erreur("audio.json", m, "ce moment n'existe pas dans le jeu"); }
+    for (const b of a.bruitages) if (!Object.values(a.moments).includes(b.id)) avertir("audio.json", b.id, "bruitage jamais joué");
+    for (const m of a.musiques) if (!a.ambiances.some((x) => x.musique === m.id)) avertir("audio.json", m.id, "musique jamais jouée");
+    for (const x of a.ambiances) { musique("audio.json", x.ecran, x.musique ?? undefined); scene("audio.json", x.ecran, x.decor); }
+    for (const x of [...a.bruitages, ...a.musiques]) source("audio.json", x.id, x.source);
+    for (const x of c.sources) if ((x.pour === "musiques" || x.pour === "bruitages") && ![...a.bruitages, ...a.musiques].some((b) => b.source === x.id)) avertir("credits.json", x.id, "source jamais utilisée");
+    const max = a.volumes.niveaux.length - 1;
+    if (a.volumes.musique > max || a.volumes.bruitages > max) erreur("audio.json", "volumes", `les niveaux vont de 0 à ${max}`);
+  }
 
   function verifierDessins(d: Dessins): void {
     const { palettes, personnages, gardien } = d.personnages, champs = new Set([...PERSONNAGE, ...Object.values(personnages).flatMap((p) => Object.keys(p)), ...Object.keys(gardien), "chapeau", "barbe", "yeux", "regard", "sourcils", "sourire", "femme", "accessoire", "objet", ...Object.keys(OPTIONS_PERSONNAGE)]);
@@ -256,6 +291,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   const bilan: Record<string, number> = {
     cartes: cartes.length, cordées: cordees.length, compagnons: compagnons.length, rivaux: rivaux.rivaux.length, météos: meteos.length, paquets: paquets.length, "modèles de questions": contenu.questions.length,
     succès: succes.length, "types de quêtes": quetes.types.length, bruitages: Object.keys(sons.bruitages).length, portraits: Object.keys(dessins.personnages.personnages).length, icônes: Object.keys(dessins.icones).length,
+    paysages: decors.scenes.length, "bruitages enregistrés": audio.bruitages.length, musiques: audio.musiques.length,
   };
 
   /* 3. À l'usage : on fabrique des questions et on compte leurs réponses */

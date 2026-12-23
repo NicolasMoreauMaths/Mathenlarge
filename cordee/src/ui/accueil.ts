@@ -3,19 +3,26 @@ import { D, E, M, R, t, tt, typo } from "./contexte.ts";
 import { resumePaquets } from "./animations.ts";
 import { etapeGagnee, finDePartie, ouvrirIntro } from "./bilan.ts";
 import { afficherManche } from "./etape.ts";
-import { $, fermer, ouvrir } from "./page.ts";
+import { htmlCarte } from "./briques.ts";
+import { montrerMontagne, montrerTable, peupler } from "./montagne.ts";
+import { $, fermer, ouvrir, vue } from "./page.ts";
 import { htmlChoixClasse, htmlQuetes, htmlRang, nomClasse } from "./progression.ts";
 import { afficherRefuge } from "./refuge.ts";
 import { oublierPartie, partieGardee, profil, sauverProfil } from "./sauvegarde.ts";
+import { ambiance } from "./sons.ts";
 import { ouvrirTuto } from "./aide.ts";
 import type { OptionsPartie } from "../engine/partie.ts";
 import type { Partie } from "../engine/types.ts";
 
 export function ecran(nom: "titre" | "jeu"): void {
-  $("ecranTitre").hidden = nom !== "titre";
-  $("ecranJeu").hidden = nom !== "jeu";
-  document.body.classList.toggle("en-jeu", nom === "jeu");
-  if (nom === "titre") { document.body.dataset.massif = "0"; majTitre(); }
+  vue(nom);
+  if (nom === "jeu") { montrerTable(); return; }
+  const { scene, avancee } = M.contenu.decors.titre;
+  document.body.classList.remove("duel-en-cours");
+  montrerMontagne(scene, avancee, false);
+  peupler(partieGardee()?.compagnons.map((c) => c.id) ?? vedettes.slice(0, 3), null);
+  ambiance("titre");
+  majTitre();
 }
 function texteEtape(numero: number): string {
   const info = M.infoEtape(numero);
@@ -38,8 +45,11 @@ export function majTitre(): void {
   ].filter(Boolean).join("<br>");
 }
 /** Quelques compagnons tirés au hasard, en décor */
+let vedettes: string[] = [];
 export function presenterEquipe(): void {
   const choisis = M.contenu.compagnons.slice().sort(() => Math.random() - 0.5).slice(0, R.accueil.compagnons);
+  vedettes = choisis.map((c) => c.id);
+  $("titreCartes").innerHTML = R.accueil.cartes.map((n) => htmlCarte({ n }, "", "div")).join("");
   $("apercuEquipe").innerHTML = choisis.map((c) => `<span class="medaillon r-${c.rarete}">${D.portrait(c.id)}</span>`).join("") +
     `<span class="apercu-texte">${t("accueil.a_recruter")}<br>${t("accueil.a_defier")}</span>`;
 }

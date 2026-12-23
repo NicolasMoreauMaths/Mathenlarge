@@ -4,14 +4,15 @@ import { choisir, ecran, lancer, lancerDefi, majTitre, nouvelle, ouvrirDefi, ouv
 import { allerTuto, ouvrirTuto } from "./aide.ts";
 import { commencerEtape, ouvrirIntro } from "./bilan.ts";
 import { ouvrirCompagnon, ouvrirLoupe, ouvrirRival } from "./briques.ts";
-import { abandonner, basculerSon, demanderAbandon, ouvrirCarnet, ouvrirMenu, ouvrirPaquet } from "./carnet.ts";
+import { abandonner, basculerSon, changerVolume, demanderAbandon, ouvrirCarnet, ouvrirCredits, ouvrirMenu, ouvrirPaquet, ouvrirParcours } from "./carnet.ts";
 import { deplacerAuClavier, deplacerCompagnon } from "./deplacer.ts";
 import { continuerEntrainement, lancerEntrainement, ouvrirEntrainement, repondreEntrainement } from "./entrainement.ts";
-import { ajusterMain, direAstuce, donnerIndice, echangerSelection, jouerSelection, majApercu, majCompteurs, majEquipe, toucherCarte, trierMain } from "./etape.ts";
+import { direAstuce, donnerIndice, echangerSelection, jouerSelection, majApercu, majEquipe, toucherCarte, trierMain } from "./etape.ts";
 import { $, fermer, fermerFiche, vise } from "./page.ts";
 import { acheterFiche, afficherRefuge, appliquerOutil, entrerRefuge, ouvrirChoixCarte, recruter, relancer, repondre, viser } from "./refuge.ts";
 import { profil, sauver, sauverProfil } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
+import type { Reglage } from "./sons.ts";
 
 const nombre = (b: HTMLElement, cle: string) => +b.dataset[cle]!;
 function choixPreparation(quoi: "difficulte" | "depart" | "classe") {
@@ -28,7 +29,14 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   "tuto-prec": () => allerTuto(-1),
   "onglet": (b) => ouvrirCarnet(b.dataset.onglet),
   "progres": () => { son("clic"); ouvrirCarnet("progres"); },
+  "carnet": () => { son("fenetre"); ouvrirCarnet(); },
+  "paquet": () => { son("fenetre"); ouvrirPaquet(); },
+  "parcours": () => { son("fenetre"); ouvrirParcours(); },
+  "credits": ouvrirCredits,
+  "menu": ouvrirMenu,
+  "loupe": () => { fermer(); basculerLoupe(); },
   // menu
+  "volume": (b) => changerVolume(b.dataset.quoi as Reglage, nombre(b, "n")),
   "son": () => { basculerSon(); ouvrirMenu(); },
   "vitesse": () => { profil.vite = !profil.vite; sauverProfil(); ouvrirMenu(); },
   "guide": () => { profil.guide = !profil.guide; sauverProfil(); ouvrirMenu(); },
@@ -57,7 +65,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
     M.vendreCompagnon(run, nombre(b, "slot"));
     son("piece"); fermerFiche(); sauver();
     if (run.phase === "refuge") { afficherRefuge(); return; }
-    majEquipe(); E.piecesVues = run.pieces; majCompteurs();
+    majEquipe();
     if (run.manche) majApercu();
   },
   // refuge
@@ -132,7 +140,8 @@ function installerLoupe(): void {
 function basculerLoupe(): void {
   const { run } = E;
   E.loupeActive = !E.loupeActive;
-  $("btnLoupe").classList.toggle("actif", E.loupeActive);
+  $("btnLoupe").hidden = !E.loupeActive;
+  document.body.classList.toggle("loupe-active", E.loupeActive);
   son("clic");
   if (run?.manche && !E.occupe && run.phase === "jeu") majApercu(E.loupeActive ? direAstuce("apercu.loupe_active") : null);
 }
@@ -174,11 +183,11 @@ export function installerCommandes(): void {
   $("main").addEventListener("click", auClicMain);
   installerLoupe();
   document.addEventListener("keydown", auClavier);
-  window.addEventListener("resize", ajusterMain);
-  $("zoneJeu").addEventListener("click", () => { if (E.occupe) E.accelere = true; });
+  // toucher la table pendant le calcul l'accélère
+  $("ecranJeu").addEventListener("pointerdown", () => { if (E.occupe) E.accelere = true; });
   const boutons: Record<string, () => void> = {
     btnJouer: jouerSelection, btnEchanger: echangerSelection, btnIndice: donnerIndice, btnDefi: ouvrirDefi, btnEntr: () => ACTIONS["entrainement"]!($("btnEntr")), titreRang: () => ACTIONS["progres"]!($("titreRang")),
-    btnPioche: ouvrirPaquet, btnPaquet: ouvrirPaquet, btnLoupe: basculerLoupe, btnCarnet: () => ouvrirCarnet(), btnSon: basculerSon, btnMenu: ouvrirMenu,
+    btnPioche: () => ACTIONS["paquet"]!($("btnPioche")), btnLoupe: basculerLoupe, marque: () => ACTIONS["parcours"]!($("marque")), btnCarnet: () => ACTIONS["carnet"]!($("btnCarnet")), btnSon: basculerSon, btnMenu: ouvrirMenu,
     btnNouvelle: nouvelle, btnReprendre: reprendre, btnRegles: () => ouvrirTuto(false),
   };
   for (const [id, f] of Object.entries(boutons)) $(id).addEventListener("click", () => { f(); });

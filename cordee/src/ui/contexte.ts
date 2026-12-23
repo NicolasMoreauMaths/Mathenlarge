@@ -39,7 +39,6 @@ export const E = {
   occupe: false, // une animation est en cours
   loupeActive: false,
   accelere: false,
-  piecesVues: 0,
   choix: null as { idx: number; uid: number | null; slot: number | null } | null, // ce que vise un outil du refuge
   avalerClic: false,
   vientDeGlisser: false,

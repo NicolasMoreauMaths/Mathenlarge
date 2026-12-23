@@ -35,7 +35,9 @@ export function ouvrirFiche(html: string): void {
 export function fermerFiche(): void { $("loupe").hidden = true; $("fenetreLoupe").innerHTML = ""; }
 
 /* ── Écrans ── */
-export function vue(nom: "jeu" | "refuge"): void {
-  $("vueJeu").style.display = nom === "jeu" ? "flex" : "none";
-  $("vueRefuge").hidden = nom !== "refuge";
+/** L'écran affiché ; les styles montrent et cachent le reste */
+export function vue(nom: "titre" | "jeu" | "refuge"): void {
+  document.body.dataset.vue = nom;
+  $("ecranTitre").hidden = nom !== "titre";
+  $("ecranJeu").hidden = nom === "titre";
 }

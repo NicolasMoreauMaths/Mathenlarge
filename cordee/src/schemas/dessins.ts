@@ -36,7 +36,7 @@ export const Dessins = z.strictObject({
   icones: Dictionnaire(z.strictObject({ enCouleurs: z.literal(true).optional(), trace: Svg })),
   paquets: z.strictObject({ dos: Svg, emblemes: Dictionnaire(z.strictObject({ teinte: Couleur, embleme: Svg })) }),
   grimpeurs: z.strictObject({ teinte: Couleur, echarpes: z.strictObject({ surTeinteChaude: Couleur, sinon: Couleur }), poses: Dictionnaire(Svg) }),
-  scenes: z.strictObject({ decorCordee: Svg, refuge: z.strictObject({ viewBox: z.string(), trace: Svg }) }),
+  scenes: z.strictObject({ drapeau: Svg, refuge: z.strictObject({ viewBox: z.string(), trace: Svg }) }),
   carte: z.strictObject({
     largeur: EntierPositif, hauteur: EntierPositif, ciel: EntierNaturel.describe("place en plus au-dessus"), sol: EntierPositif, fond: Svg, premierPlan: Svg,
     depart: z.tuple([z.number(), z.number()]),

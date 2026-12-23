@@ -19,8 +19,12 @@ export function moduleEquipe({ contenu, gabarit }: Contexte) {
   type DefCompagnon = (typeof COMPAGNONS)[string];
   type Effectif = { def: DefCompagnon; etat: Engage; copie: boolean };
 
-  // Le nom reste au masculin pour l'instant (comportement d'origine) ; nomFeminin attend l'étape des améliorations.
-  function nomFinition(_id: string, fin: string | null | undefined): string { return (fin && FINITIONS[fin]?.nom) || ""; }
+  const { personnages } = contenu.dessins.personnages;
+  /** « Renforcé » ou « Renforcée », selon le compagnon */
+  function nomFinition(id: string, fin: string | null | undefined): string {
+    const f = fin ? FINITIONS[fin] : null;
+    return !f ? "" : personnages[id]?.femme ? f.nomFeminin : f.nom;
+  }
   function placesPrises(run: Partie): number { return run.compagnons.filter((c) => !(c.fin && FINITIONS[c.fin]?.sansPlace)).length; }
 
   function creerCompagnon(id: string): Engage {

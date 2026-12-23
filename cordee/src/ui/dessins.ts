@@ -57,7 +57,7 @@ export function creerDessins(d: Dessins, options: { paquetParDefaut: string; due
     const g = d.grimpeurs, env = { ...base, teinte, echarpe: chaud(teinte) ? g.echarpes.surTeinteChaude : g.echarpes.sinon };
     return `<g class="grimpeur" transform="translate(${x} ${y}) scale(${echelle})">${remplir(g.poses[pose] ?? "", env)}</g>`;
   }
-  function decorCordee(): string { return remplir(d.scenes.decorCordee, base); }
+  function drapeauSommet(): string { return remplir(d.scenes.drapeau, base); }
   function refuge(): string {
     const { viewBox, trace } = d.scenes.refuge;
     return `<svg class="vignette-refuge" viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${remplir(trace, base)}</svg>`;
@@ -121,6 +121,6 @@ export function creerDessins(d: Dessins, options: { paquetParDefaut: string; due
     return s + "</svg>";
   }
 
-  return { portrait, gardien, icone, grimpeur, decorCordee, carteParcours, refuge, paquetArt };
+  return { portrait, gardien, icone, grimpeur, drapeauSommet, carteParcours, refuge, paquetArt };
 }
 export type Dessinateur = ReturnType<typeof creerDessins>;

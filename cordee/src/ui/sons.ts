@@ -1,95 +1,123 @@
-// Petit synthétiseur : il joue les bruitages décrits dans sons.json (aucun fichier audio).
-// Chaque son est fait de quelques « voix » : oscillateur → filtre → enveloppe. Tout passe
-// par un compresseur (jamais de saturation) et une réverbération légère, pour un rendu
-// doux même sur les haut-parleurs d'une tablette.
-import { formule } from "../engine/formule.ts";
+// Les bruitages et la musique. Ce fichier ne connaît aucun son : il joue ce qu'audio.json (fichiers)
+// et sons.json (notes) associent au MOMENT signalé ou à l'ÉCRAN affiché.
+// Rien n'est téléchargé tant que le son est coupé, et rien ne joue avant le premier geste (règle des navigateurs).
 import { M } from "./contexte.ts";
 import { profil } from "./sauvegarde.ts";
+import { jouerNotes } from "./synthe.ts";
+import type { ECRANS } from "../schemas/habillage.ts";
 
-const S = M.contenu.sons, { sortie: SORTIE, timbres: TIMBRES } = S;
-type Sortie = { ctx: BaseAudioContext; entree: GainNode; bruit: AudioBuffer };
-type Voix = { f: number; dur?: number | undefined; vol?: number | undefined; quand?: number | undefined; type?: OscillatorType | undefined; att?: number | undefined; filtre?: number | undefined; glisse?: number | undefined; q?: number | undefined };
-let audio: AudioContext | null = null, sortie: Sortie | null = null;
+const A = M.contenu.audio, { niveaux } = A.volumes, PAS = 50, REPETITION = 45;
+type Piste = { id: string; el: HTMLAudioElement; base: number; niveau: number; but: number; gain: GainNode | null };
+export type Reglage = "musique" | "bruitages";
+/** Page ouverte par un double-clic sur le fichier : pas de téléchargement possible, on passe par des éléments audio */
+const LOCAL = location.protocol === "file:";
+let ctx: AudioContext | null = null, geste = false, voulue: string | null = null, pistes: Piste[] = [], fondu = 0, joues = 0;
+const memoire = new Map<string, AudioBuffer | "attente" | "absent">(), dernier = new Map<string, number>();
+const adresse = (fichier: string) => `${A.dossier}/${fichier}`;
 
-function bruitBlanc(donnees: Float32Array, forme: (i: number) => number): void { for (let i = 0; i < donnees.length; i++) donnees[i] = (Math.random() * 2 - 1) * forme(i); }
-function brancher(ctx: BaseAudioContext): Sortie {
-  const { compresseur: c, reverberation: r } = SORTIE;
-  const maitre = ctx.createGain(), comp = ctx.createDynamicsCompressor(), echo = ctx.createGain();
-  maitre.gain.value = SORTIE.volume;
-  comp.threshold.value = c.seuil; comp.knee.value = c.genou; comp.ratio.value = c.rapport; comp.attack.value = c.attaque; comp.release.value = c.relache;
-  const n = Math.floor(ctx.sampleRate * r.duree), salle = ctx.createBuffer(2, n, ctx.sampleRate);
-  for (let k = 0; k < 2; k++) bruitBlanc(salle.getChannelData(k), (i) => Math.pow(1 - i / n, r.extinction));
-  const rev = ctx.createConvolver();
-  rev.buffer = salle;
-  echo.gain.value = r.volume;
-  maitre.connect(comp); maitre.connect(rev); rev.connect(echo); echo.connect(comp); comp.connect(ctx.destination);
-  const bruit = ctx.createBuffer(1, Math.floor(ctx.sampleRate * SORTIE.dureeBruit), ctx.sampleRate);
-  bruitBlanc(bruit.getChannelData(0), () => 1);
-  return { ctx, entree: maitre, bruit };
+function contexte(): AudioContext | null {
+  if (!ctx) {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    try { ctx = new AC(); } catch { return null; }
+  }
+  if (ctx.state === "suspended") ctx.resume().catch(() => { /* le prochain geste réessaiera */ });
+  return ctx;
 }
-function voix(s: Sortie, o: Voix): void {
-  if (o.f > SORTIE.frequenceMax) return;
-  const { ctx } = s, t = ctx.currentTime + (o.quand || 0) + SORTIE.avance, dur = o.dur || 0.15, vol = o.vol || 0.1;
-  const osc = ctx.createOscillator(), g = ctx.createGain();
-  osc.type = o.type || "sine";
-  osc.frequency.setValueAtTime(o.f, t);
-  if (o.glisse) osc.frequency.exponentialRampToValueAtTime(o.f * o.glisse, t + dur);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + (o.att || 0.006));
-  g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
-  g.gain.linearRampToValueAtTime(0, t + dur + 0.02);
-  if (o.filtre) {
-    const fl = ctx.createBiquadFilter();
-    fl.type = "lowpass"; fl.Q.value = 0.7;
-    fl.frequency.setValueAtTime(o.filtre, t);
-    fl.frequency.exponentialRampToValueAtTime(Math.max(180, o.filtre * 0.35), t + dur);
-    osc.connect(fl); fl.connect(g);
-  } else osc.connect(g);
-  g.connect(s.entree);
-  osc.start(t); osc.stop(t + dur + 0.05);
+const actif = () => profil.son && geste && !document.hidden;
+
+/* ── Volumes ── */
+export function niveau(quoi: Reglage): number { return Math.min(niveaux.length - 1, profil.volumes?.[quoi] ?? A.volumes[quoi]); }
+export const NIVEAU_MAX = niveaux.length - 1;
+export function reglerNiveau(quoi: Reglage, n: number): void { profil.volumes = { ...profil.volumes, [quoi]: n }; actualiserSons(); }
+const volume = (quoi: Reglage) => niveaux[niveau(quoi)]!;
+
+/* ── Bruitages ── */
+function charger(fichier: string): void {
+  const c = contexte();
+  if (!c || LOCAL || memoire.has(fichier)) return;
+  memoire.set(fichier, "attente");
+  fetch(adresse(fichier)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((d) => c.decodeAudioData(d))
+    .then((b) => { memoire.set(fichier, b); }).catch(() => { memoire.set(fichier, "absent"); });
 }
-/** Bruit filtré : cartes qui glissent, vent */
-function souffle(s: Sortie, o: Voix): void {
-  const { ctx } = s, t = ctx.currentTime + (o.quand || 0) + SORTIE.avance, dur = o.dur || 0.08;
-  const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
-  src.buffer = s.bruit; src.loop = true;
-  fl.type = "bandpass"; fl.Q.value = o.q || 0.8;
-  fl.frequency.setValueAtTime(o.f, t);
-  if (o.glisse) fl.frequency.exponentialRampToValueAtTime(o.f * o.glisse, t + dur);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(o.vol || 0.08, t + (o.att || 0.01));
-  g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
-  src.connect(fl); fl.connect(g); g.connect(s.entree);
-  src.start(t, Math.random() * 0.4); src.stop(t + dur + 0.04);
+function jouerFichier(c: AudioContext, fichier: string, vol: number, hauteur: number): void {
+  if (LOCAL) {
+    const a = new Audio(adresse(fichier));
+    a.volume = Math.min(1, vol); a.playbackRate = hauteur;
+    a.play().catch(() => { /* fichier absent : le jeu continue en silence */ });
+    return;
+  }
+  const b = memoire.get(fichier);
+  if (!b) { charger(fichier); return; }
+  if (typeof b === "string") return;
+  const src = c.createBufferSource(), g = c.createGain();
+  src.buffer = b; src.playbackRate.value = hauteur; g.gain.value = vol;
+  src.connect(g); g.connect(c.destination); src.start();
+  joues++;
 }
-function timbre(s: Sortie, nom: string, o: Voix): void {
-  if (nom === "voix") return voix(s, o);
-  if (nom === "souffle") return souffle(s, o);
-  const T = TIMBRES[nom]!, vol = o.vol || T.vol, dur = o.dur || T.dur;
-  for (const v of T.voix) voix(s, { ...v, f: o.f * v.f, vol: vol * v.vol, dur: v.duree ?? dur * (v.dur ?? 1), quand: o.quand });
-}
-/** i : rang du son dans une suite qui monte (calcul des points) */
-function jouerSon(s: Sortie, nom: string, i?: number): void {
-  const { depart, demiTons } = S.gamme;
-  const env = { ...S.notes, gamme: depart * Math.pow(2, demiTons[Math.min(i || 0, demiTons.length - 1)]! / 12) };
-  const frequence = (f: number | string): number => (typeof f === "number" ? f : formule(f)(env));
-  for (const { timbre: nomTimbre, notes, pas, f, ...o } of S.bruitages[nom] ?? [])
-    (notes ?? [f!]).forEach((x, k) => timbre(s, nomTimbre, { ...o, f: frequence(x), quand: (o.quand ?? 0) + k * (pas ?? 0) }));
-}
-export function son(nom: string, i?: number): void {
-  if (!profil.son) return;
+/** Signale un moment du jeu. i : rang du son dans une suite qui monte (calcul des points) */
+export function son(moment: string, i?: number): void {
+  const vol = volume("bruitages");
+  if (!actif() || !vol) return;
   try {
-    if (!audio || !sortie) { audio = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); sortie = brancher(audio); }
-    if (audio.state === "suspended") void audio.resume();
-    jouerSon(sortie, nom, i);
+    const c = contexte();
+    if (!c) return;
+    jouerNotes(c, moment, i, vol);
+    const b = A.bruitages.find((x) => x.id === A.moments[moment]), t = performance.now();
+    if (!b || t - (dernier.get(b.id) ?? -1e9) < REPETITION) return;
+    dernier.set(b.id, t);
+    const [bas, haut] = b.hauteur ?? [1, 1];
+    jouerFichier(c, b.fichiers[Math.floor(Math.random() * b.fichiers.length)]!, b.volume * vol, bas + Math.random() * (haut - bas));
   } catch { /* pas de son sur cet appareil : le jeu continue */ }
 }
-/** Pour les essais : calcule un son hors ligne et mesure son niveau */
-export async function mesurerSon(nom: string, i?: number) {
-  const ctx = new OfflineAudioContext(2, 44100 * 3, 44100);
-  jouerSon(brancher(ctx), nom, i);
-  const d = (await ctx.startRendering()).getChannelData(0);
-  let pic = 0, carre = 0, fin = 0;
-  for (let k = 0; k < d.length; k++) { const a = Math.abs(d[k]!); if (a > pic) pic = a; carre += a * a; if (a > 0.002) fin = k; }
-  return { pic, rms: Math.sqrt(carre / Math.max(1, fin)), duree: fin / 44100 };
+
+/* ── Musique ── */
+function doser(p: Piste): void { const v = Math.min(1, p.niveau * p.base * volume("musique")); if (p.gain) p.gain.gain.value = v; else p.el.volume = v; }
+function accorder(): void {
+  const id = actif() && volume("musique") > 0 ? voulue : null;
+  for (const p of pistes) p.but = p.id === id ? 1 : 0;
+  const def = pistes.some((p) => p.id === id) ? null : A.musiques.find((m) => m.id === id);
+  if (def) {
+    const el = new Audio(adresse(def.fichier)), c = LOCAL ? null : contexte();
+    let gain: GainNode | null = null;
+    el.loop = true;
+    // sur iPhone, le volume d'un élément audio ne se règle pas : on passe par un nœud de gain
+    if (c) try { gain = c.createGain(); c.createMediaElementSource(el).connect(gain); gain.connect(c.destination); } catch { gain = null; }
+    pistes.push({ id: def.id, el, base: def.volume, niveau: 0, but: 1, gain });
+  }
+  for (const p of pistes) { doser(p); if (p.but > 0 && p.el.paused) p.el.play().catch(() => { /* refusé : le prochain geste réessaiera */ }); }
+  if (pistes.length && !fondu) fondu = window.setInterval(fondre, PAS);
+}
+function fondre(): void {
+  const pas = PAS / A.fondu;
+  let bouge = false;
+  for (const p of pistes) {
+    if (p.niveau !== p.but) { p.niveau = p.but > p.niveau ? Math.min(p.but, p.niveau + pas) : Math.max(p.but, p.niveau - pas); bouge = true; }
+    doser(p);
+    if (!p.niveau && !p.but) { p.el.pause(); p.el.removeAttribute("src"); p.el.load(); p.gain?.disconnect(); }
+  }
+  pistes = pistes.filter((p) => p.niveau || p.but);
+  if (!bouge) { clearInterval(fondu); fondu = 0; }
+}
+/** Dit quel écran est affiché ; audio.json choisit la musique */
+export function ambiance(ecran: (typeof ECRANS)[number], decor?: string): void {
+  voulue = A.ambiances.find((a) => a.ecran === ecran && (!a.decor || a.decor === decor))?.musique ?? null;
+  accorder();
+}
+/** À appeler quand un réglage du son change */
+export function actualiserSons(): void {
+  if (actif() && volume("bruitages") > 0) for (const b of A.bruitages) b.fichiers.forEach(charger);
+  accorder();
+}
+export function installerSons(): void {
+  const debloquer = (): void => {
+    if (!geste) { geste = true; if (profil.son) actualiserSons(); return; }
+    if (profil.son && (ctx?.state === "suspended" || pistes.some((p) => p.but && p.el.paused))) actualiserSons();
+  };
+  for (const ev of ["pointerdown", "pointerup", "keydown"]) document.addEventListener(ev, debloquer, true);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) for (const p of pistes) p.el.pause(); else actualiserSons(); });
+}
+/** Pour les essais automatiques */
+export function etatSons() {
+  return { contexte: ctx?.state ?? null, voulue, joues, charges: [...memoire.values()].filter((b) => typeof b !== "string").length, pistes: pistes.map((p) => ({ id: p.id, niveau: p.niveau, pause: p.el.paused, temps: p.el.currentTime })) };
 }

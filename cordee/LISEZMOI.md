@@ -6,7 +6,8 @@ une question de maths et l'on recrute des mathématiciens.
 
 **Le jeu publié est un seul fichier : `../jeu_cordee.html`.** Il est construit à partir de ce dossier et
 versionné, car le site n'a pas d'étape de construction. Ne jamais le modifier à la main.
-Ce dossier, lui, n'est pas publié (`scripts/publication.py`).
+Dans ce dossier, seules les ressources `images/`, `audio/` et `fonts/` sont publiées ; les sources et les tests ne le sont pas
+(`scripts/publication.py`).
 
 ## Modifier le contenu
 
@@ -29,8 +30,12 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `progression.json` | altitude, rangs, étoiles, quêtes, succès |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
 | `aide.json` | tutoriel, règles, astuces |
-| `sons.json` | bruitages : chacun est une liste de notes |
-| `dessins/*.json` | portraits, icônes, décors |
+| `decors.json` | paysages des massifs (plans, sentier, couleurs), table de jeu, familles de cartes, personnages |
+| `effets.json` | étincelles, traînées lumineuses, emballement des points |
+| `audio.json` | fichiers des bruitages et des musiques, volumes, et qui joue quand (`moments`, `ambiances`) |
+| `sons.json` | petites notes jouées en plus des bruitages : chacune est une liste de notes |
+| `credits.json` | auteurs et licences des images, sons, musiques et police (affichés dans le menu) |
+| `dessins/*.json` | portraits, icônes, vignettes |
 
 La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`.
 
@@ -41,7 +46,7 @@ La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`
 ```json
 {
   "id": "critere",
-  "notion": "Critères de divisibilité",
+  "notion": "Critères par 3 et 9",
   "massif": 0,
   "tirage": [ { "nom": "t", "vaut": "tirer([3, 9])" } ],
   "enonce": "Lequel de ces nombres est divisible par {t} ?",
@@ -54,6 +59,15 @@ La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`
 `massif` : premier massif (à partir de 0) où le gardien pose la question. Il faut aussi déclarer la notion, avec
 sa classe, dans `programme.json`. La validation tire 400 questions de chaque modèle et vérifie qu'il y a toujours
 quatre réponses différentes. Elle ne peut pas savoir si un leurre est lui aussi une bonne réponse : relis-le.
+
+## Images, musiques et bruitages
+
+- **Changer une musique** : déposer le `.mp3` dans `audio/`, puis remplacer son nom dans `musiques` (`audio.json`).
+- **Changer un bruitage** : pareil dans `bruitages`. Avec plusieurs `fichiers`, le jeu en tire un au hasard ; `hauteur` le rend un peu plus grave ou aigu.
+- **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), puis le tracé du `sentier` dans `decors.json`.
+- **Ajouter l'auteur** dans `credits.json`. N'utiliser que des ressources dont la licence permet la publication.
+
+`npm run validate` signale un fichier absent, et un fichier présent que rien n'utilise.
 
 ## Les formules
 
@@ -100,9 +114,15 @@ npm run temoin     # après un changement d'équilibrage voulu : refait les part
 | `src/schemas/` | la forme des données (Zod) |
 | `src/content/` | chargement et vérification croisée |
 | `src/engine/` | les règles du jeu, sans affichage |
-| `src/ui/` | les écrans, `page.html` et `styles.css` |
+| `src/ui/` | les écrans, `page.html` et les styles `style-*.css` (assemblés dans l'ordre donné par `construire.ts`) |
+| `src/ui/montagne.ts`, `particules.ts`, `moments.ts` | la montagne et ses grimpeurs, les étincelles, les temps forts |
+| `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
 | `src/scripts/` | `valider.ts`, `construire.ts` |
-| `tests/` | tests (`node --test`), 27 parties témoins jouées avec l'ancien moteur, 3 vraies sauvegardes anciennes |
+| `tests/` | tests (`node --test`), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes |
+
+Téléphone (`style-telephone.css`) : tout tient dans l'écran, la main est sur deux rangées. Ordinateur
+(`style-ordinateur.css`) : le défi à gauche, l'équipe à droite, la main en éventail. Un appareil réglé sur
+« moins d'animations » n'a ni étincelles ni mouvements.
 
 Sauvegardes, dans le navigateur de l'élève seulement : `cordee-partie-v2` (ascension en cours) et
 `cordee-profil-v1` (réglages, records, progrès). Aucun résultat n'est envoyé.

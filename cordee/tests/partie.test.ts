@@ -7,7 +7,7 @@ import type { Etape } from "./robot.ts";
 
 const lire = (f: string) => JSON.parse(readFileSync(new URL("fixtures/" + f, import.meta.url), "utf8"));
 
-test("27 parties entières donnent les mêmes résultats que l'ancien Cordée", () => {
+test("27 parties entières donnent toujours les mêmes résultats", () => {
   // Fichier témoin fabriqué avec l'ancien moteur. Si tu changes l'équilibrage exprès, il faut le refaire (voir LISEZMOI.md).
   for (const { options, etapes } of lire("parties.json") as { options: any; etapes: Etape[] }[]) assert.deepEqual(jouerPartie(M, options).etapes, etapes, options.code);
 });

@@ -18,9 +18,9 @@ export const Reglages = z.strictObject({
   parcours: z.strictObject({
     objectifs: z.array(EntierPositif).min(1),
     etapes: z.array(z.strictObject({ id: Id, nom: Texte, franchi: Texte, lieu: Texte, pieces: EntierPositif, meteo: z.literal(true).optional(), duel: z.literal(true).optional() })).min(1),
-    massifs: z.array(z.strictObject({ nom: Texte, rival: z.enum(RIVAL_GROUPES), intro: Texte })).min(1),
+    massifs: z.array(z.strictObject({ nom: Texte, decor: Id.describe("une scène de decors.json"), rival: z.enum(RIVAL_GROUPES), intro: Texte })).min(1),
     meteoDesEtape: EntierPositif,
-    sansFin: z.strictObject({ nom: Texte, facteur: z.number().min(1), rivaux: z.array(z.enum(RIVAL_GROUPES)).min(1) }),
+    sansFin: z.strictObject({ nom: Texte, decor: Id, facteur: z.number().min(1), rivaux: z.array(z.enum(RIVAL_GROUPES)).min(1) }),
     arrondis: z.array(z.strictObject({ sous: EntierPositif.optional(), pas: EntierPositif })).min(1),
   }),
   gains: z.strictObject({ parCordeeEnReserve: EntierNaturel, interets: z.strictObject({ tranche: EntierPositif.describe("pièces gardées"), pieces: EntierPositif, max: EntierPositif }), question: EntierPositif }),
@@ -33,14 +33,19 @@ export const Reglages = z.strictObject({
   grosseCordee: z.strictObject({ partObjectif: Part, points: EntierPositif }),
   animations: z.strictObject({
     rapide: Part, accelere: Part, calme: Part, calcul: z.array(z.strictObject({ plusDe: EntierNaturel, ms: Ms })).min(1), partCarteNeutre: Part,
-    distribution: Ms, avantCorde: Ms, avantTotal: Ms, apresTotal: Ms, compteur: Ms, compteurCalme: Ms, apresCompteur: Ms, sortie: Ms, echange: Ms, finEtape: Ms,
+    distribution: Ms,
+    avantCorde: Ms, nomCordee: Ms, avantTotal: Ms, collision: Ms.describe("points et coef se percutent"), pluie: Ms.describe("lecture du total avant la pluie d'étincelles"),
+    compteur: Ms, compteurCalme: Ms, apresCompteur: Ms, sortie: Ms, echange: Ms, finEtape: Ms,
+    montee: z.strictObject({ depart: Ms, duree: Ms, dureeSommet: Ms, drapeau: Ms, entrePas: Ms }).describe("la cordée monte dans la montagne après une étape réussie"),
+    duel: z.strictObject({ duree: Ms, choc: Ms }).describe("l'entrée du rival"),
+   
     annonce: Ms, annonceSortie: Ms, annoncesMax: EntierPositif, flottant: Ms, glisse: Ms, confettis: Ms,
   }),
   touches: z.strictObject({ echanger: Touche, indice: Touche, loupe: Touche }).describe("raccourcis du clavier (1 à 9 et Entrée sont fixes)"),
   accueil: z.strictObject({ cartes: z.array(EntierPositif).min(1), compagnons: EntierPositif }).describe("décor de l'écran titre"),
   delais: z.strictObject({ rang: Ms, succes: Ms, entreAnnonces: Ms, quete: Ms, deblocage: Ms, entreDeblocages: Ms, appuiLong: Ms }),
   confettis: z.strictObject({
-    bonneReponse: EntierNaturel, sentier: EntierNaturel, sommet: EntierNaturel, victoire: EntierNaturel, entrainement: EntierNaturel, sansFaute: EntierNaturel,
+    bonneReponse: EntierNaturel, sommet: EntierNaturel, victoire: EntierNaturel, entrainement: EntierNaturel, sansFaute: EntierNaturel,
     couleurs: z.array(Couleur).min(1),
   }),
 });

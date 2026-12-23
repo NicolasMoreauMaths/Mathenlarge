@@ -16,6 +16,7 @@ export function lireContenu(dossier = DOSSIER): ContenuBrut {
   return {
     reglages: un("reglages"), nombres: un("nombres"), cordees: un("cordees"), compagnons: un("compagnons"), rivaux: un("rivaux"), meteos: un("meteos"), paquets: un("paquets"),
     refuge: un("refuge"), aide: un("aide"), programme: un("programme"), progression: un("progression"), textes: un("textes"), sons: un("sons"),
+    decors: un("decors"), effets: un("effets"), audio: un("audio"), credits: un("credits"),
     questions: tous("questions"), dessins: tous("dessins"),
   };
 }

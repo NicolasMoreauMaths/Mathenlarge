@@ -70,13 +70,15 @@ export function afficherRefuge(): void {
     `<div class="refuge-pied"><div class="suite-info">${rival ? medaillonRival(rival.id) : ""}<span>` +
     t("refuge.ensuite", { etape: rival ? t("refuge.ensuite_duel", { nom: rival.nom }) : suivante.nomEtape, massif: suivante.nomMassif, objectif: M.objectifDe(run, run.etape + 1) }) +
     (rival ? `<br><b>${rival.defi}</b> — ${typo(rival.desc)}` : "") + (meteo ? "<br>" + htmlMeteo(meteo) : "") + "</span></div>" +
-    `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn second fin" type="button" data-action="relancer"${run.pieces < relance ? " disabled" : ""}>${D.icone("de")} ${relance ? t("refuge.relancer", { prix: relance }) : t("refuge.relancer_offert")}</button>` +
+    `<div class="refuge-boutons"><button class="btn second" type="button" data-action="relancer"${run.pieces < relance ? " disabled" : ""}>${D.icone("de")} ${relance ? t("refuge.relancer", { prix: relance }) : t("refuge.relancer_offert")}</button>` +
     `<button class="btn" type="button" data-action="suivant">${t("refuge.reprendre")} ${D.icone("fleche")}</button></div></div>`;
 }
 export function entrerRefuge(): void {
   fermer();
   E.run!.phase = "refuge";
   afficherRefuge();
+  window.scrollTo(0, 0);
+  son("refuge");
   sauver();
 }
 
@@ -87,7 +89,7 @@ export function repondre(i: number): void {
   if (res.juste) gagnerXp(M.contenu.progression.altitude.question);
   evenement({ t: "question", juste: res.juste });
   son(res.juste ? "bonne" : "mauvaise"); sauver(); afficherRefuge();
-  if (res.juste) { confettis(R.confettis.bonneReponse); rejouerAnim(document.querySelector(".bourse"), "pulse"); }
+  if (res.juste) { confettis(R.confettis.bonneReponse); son("piece"); rejouerAnim(document.querySelector(".bourse"), "pulse"); }
 }
 
 /* ── Achats ── */

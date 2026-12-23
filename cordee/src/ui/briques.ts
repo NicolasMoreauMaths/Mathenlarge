@@ -1,5 +1,6 @@
 // Les briques d'affichage : carte, compagnon, rival, et leurs fiches détaillées.
 import { D, E, M, R, t, tt, typo } from "./contexte.ts";
+import { famille } from "./habillage.ts";
 import { ouvrirFiche } from "./page.ts";
 import { nomClasse } from "./progression.ts";
 import { profil } from "./sauvegarde.ts";
@@ -16,9 +17,9 @@ export function cartesAnnotees(): boolean {
 
 export function htmlCarte(c: { n: number; bonus?: string | null; uid?: number }, classes = "", balise = "button", annote = false): string {
   const b = c.bonus ? M.BONUS_CARTE[c.bonus] : null, e = annote ? M.reperes(c.n)[0] : null;
-  return `<${balise}${balise === "button" ? ' type="button"' : ""} class="carte${c.bonus ? " b-" + c.bonus : ""}${classes ? " " + classes : ""}"${c.uid ? ` data-uid="${c.uid}"` : ""} data-n="${c.n}"` +
+  return `<${balise}${balise === "button" ? ' type="button"' : ""} class="carte fam-${famille(c.n)}${c.n > 99 ? " long" : ""}${c.bonus ? " b-" + c.bonus : ""}${classes ? " " + classes : ""}"${c.uid ? ` data-uid="${c.uid}"` : ""} data-n="${c.n}"` +
     ` aria-label="${t("carte.aide", { n: c.n })}${b ? ", " + b.nom.toLowerCase() : ""}${e ? ", " + e.nom : ""}">` +
-    `<span class="coin">${c.n}</span><span class="num">${c.n}</span><span class="coin bas">${c.n}</span>` +
+    `<span class="num">${c.n}</span>` +
     (b ? `<span class="gemme">${D.icone(b.icone)}</span>` : "") + (e ? `<span class="etiq e-${e.style}">${e.texte}</span>` : "") + `</${balise}>`;
 }
 

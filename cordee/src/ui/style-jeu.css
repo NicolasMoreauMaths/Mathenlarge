@@ -1,0 +1,103 @@
+/* ══════════════ ÉCRAN DE JEU ══════════════
+   Seulement l'utile : le score, le défi de l'étape s'il y en a un, l'équipe, les cartes.
+   Tout le reste est dans le menu. Les dispositions sont dans style-telephone et style-ordinateur. */
+#ecranJeu{width:100%;margin:0 auto}
+body[data-vue="jeu"] #vueRefuge,body[data-vue="refuge"] :is(#vueJeu,.score,.defi-etape,.pioche-btn){display:none}
+.score{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:10px}
+.score-val{font-family:var(--titre);font-size:2.1rem;line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 var(--contour)}
+.objectif{text-align:right;font-weight:700;font-size:.88rem;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.objectif b{font:400 1.45rem/1 var(--titre);color:var(--or);text-shadow:0 2px 0 var(--contour);margin-left:3px}
+.jauge{grid-column:1/3;height:16px;margin-top:5px;border:2.5px solid var(--contour);border-radius:10px;background:rgba(10,6,34,.7)}
+.jauge i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(180deg,#fff3a0 0 25%,#ffc21f 26% 60%,#ff8a1f);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.jauge.plein i{background:linear-gradient(180deg,#e6ffb0 0 25%,#7be04a 26% 60%,#38b04a)}
+
+.defi-etape{display:flex;align-items:center;gap:11px;width:100%;padding:6px 12px 6px 8px;border:0;border-radius:14px;background:rgba(18,10,34,.5);cursor:pointer;text-align:left;font-size:.86rem;line-height:1.24}
+.defi-etape .medaillon{width:34px;height:34px}
+.defi-etape.meteo{cursor:default}
+.defi-note{display:block;color:var(--or);font-weight:700}
+
+/* ── L'équipe ── */
+.equipe-zone{position:relative}
+.equipe{display:flex;gap:10px}
+.compagnon{position:relative;width:var(--kw);height:var(--kh);flex:0 0 auto;border-radius:14px;border:3px solid var(--contour);cursor:pointer;padding:0;display:block;color:#fff;overflow:hidden;
+  background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.28),transparent 58%),var(--fond);box-shadow:inset 0 0 0 2px var(--teinte),0 4px 0 var(--contour);transition:transform .16s cubic-bezier(.3,1.4,.5,1);
+  --teinte:var(--commun);--fond:linear-gradient(170deg,#4f7699,#27395a)}
+.compagnon.r-rare{--teinte:var(--rare);--fond:linear-gradient(170deg,#7d5bc8,#382468)}
+.compagnon.r-legendaire{--teinte:var(--legendaire);--fond:linear-gradient(170deg,#e3a93e,#86490f)}
+.compagnon .portrait{position:absolute;left:0;top:0;width:100%;height:calc(var(--kw) - 6px);display:block}
+.compagnon .cnom{position:absolute;left:0;right:0;bottom:0;height:calc(var(--kh) - var(--kw)*.96);padding:0 2px;z-index:1;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:rgba(18,13,43,.94);border-top:2px solid var(--teinte);font-size:max(8.5px,calc(var(--kw)*.13));font-weight:700;line-height:1.05;letter-spacing:-.01em}
+.compagnon.vitrine,.compagnon.inconnu{cursor:default}
+.compagnon.vide{background:rgba(20,13,52,.42);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);border-color:rgba(18,13,43,.5);cursor:default;display:grid;place-items:center;color:rgba(255,255,255,.4)}
+.compagnon.vide .ico{width:40%;height:auto}
+.compagnon.inconnu{--fond:linear-gradient(170deg,#2c2850,#1b1836);--teinte:rgba(255,255,255,.2)}
+.compagnon.inconnu .portrait{filter:brightness(0);opacity:.4}
+body[data-vue="jeu"] .equipe:not(.deserte) .compagnon.vide,body[data-vue="jeu"] .equipe.deserte .compagnon.vide{display:none}
+.compagnon .finition{position:absolute;top:4%;right:4%;width:32%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;z-index:2;background:var(--contour);color:var(--gemme,#ffd77a);box-shadow:0 0 0 1.5px var(--gemme,#ffd77a)}
+.compagnon .finition .ico{width:66%;height:66%;vertical-align:0}
+.compagnon::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none}
+.compagnon.f-renforcee{--teinte:#f0b070;--gemme:#f0c9a0}
+.compagnon.f-brillante{--teinte:#ffc4e6;--gemme:#ffc4e6}
+.compagnon.f-brillante::before{mix-blend-mode:screen;opacity:.5;background:linear-gradient(125deg,transparent 15%,#ff9bd2 32%,#9bd8ff 48%,#fff3a8 62%,transparent 80%);background-size:260% 260%;animation:brille 3.5s ease-in-out infinite}
+.compagnon.f-cristal{--teinte:#bfe9ff;--gemme:#9fdcff}
+.compagnon.f-cristal::before{background:linear-gradient(150deg,rgba(210,240,255,.42),rgba(150,210,245,.08) 45%,rgba(210,240,255,.3))}
+.compagnon.f-doree{--teinte:#ffe08a}
+.compagnon.f-plume{--teinte:#fff;--gemme:#e8f4ff;border-style:dashed;border-color:#fff}
+.compagnon.endormi{filter:grayscale(1) brightness(.6)}
+.compagnon.endormi::before{content:'{{jeu.endormi}}';inset:30% 0 auto;z-index:3;text-align:center;font:400 calc(var(--kw)*.24)/1 var(--titre);-webkit-text-stroke:4px var(--contour);paint-order:stroke fill}
+.compagnon.agit{animation:agit .34s cubic-bezier(.3,1.6,.5,1)}
+.compagnon .finition.pulse{animation:agit .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes agit{0%{transform:none}35%{transform:scale(1.18) rotate(-5deg)}70%{transform:scale(1.08) rotate(4deg)}100%{transform:none}}
+#equipe .compagnon[data-slot]{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+
+/* ── La pioche : un vrai paquet posé sur la table ── */
+.pioche-btn{position:absolute;z-index:4;width:var(--pw);height:calc(var(--pw)*1.4);padding:0;border:0;border-radius:calc(var(--pw)*.13);cursor:pointer;background:var(--dos) center/100% 100%;
+  box-shadow:2px 2px 0 -1px #e9dcbc,3px 3px 0 -1px var(--contour),5px 5px 0 -2px #e9dcbc,6px 6px 0 -2px var(--contour),8px 10px 14px rgba(0,0,0,.5)}
+.pioche-btn span{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);min-width:28px;padding:1px 6px;border-radius:12px;background:var(--creme);color:#2a1848;border:2.5px solid var(--contour);font:400 .95rem/1.15 var(--titre)}
+
+/* ── La table : cordée jouée, explication, calcul ── */
+.plateau{display:flex;flex-direction:column;min-width:0;min-height:0}
+.zone-jeu{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
+.jouees{position:relative;display:flex;gap:10px;justify-content:center;align-items:flex-end;width:max-content;margin-inline:auto}
+.jouees.vide{display:none}
+.explication{text-align:center;font-weight:500;line-height:1.42;text-shadow:0 1px 3px rgba(5,2,20,.75);text-wrap:balance}
+.explication b{color:#ffd76a}
+.explication .astuce{color:#f4ecff}
+.explication .ordre-astuce{color:var(--or)}
+.alerte-ligne{color:#ffc4bb}
+.alerte-ligne .ico{width:1em;height:1em}
+.guide{color:var(--pts);font-weight:700;white-space:nowrap}
+.guide .ico{width:1.1em;height:1.1em;vertical-align:-.2em}
+.calcul{display:grid;align-items:center;transition:opacity .2s}
+.calcul.vide{opacity:0}
+.calc-nom{font-family:var(--titre);font-size:1.25rem;line-height:1.05;text-shadow:0 2px 0 var(--contour)}
+.calc-nom small{display:table;margin:4px 0 0;padding:1px 8px;border-radius:20px;background:var(--or);color:#3a2500;font:700 .72rem/1.4 var(--corps);text-shadow:none;white-space:nowrap}
+.calc-ligne{display:flex;align-items:center;justify-content:center;gap:8px}
+.calc-case{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:center;gap:5px;padding:4px 3px 3px;border-radius:14px;border:3px solid var(--contour);box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 4px 0 var(--contour);color:#fff}
+.calc-case.pts{background:linear-gradient(180deg,#3cc4ff,#1770d8)}
+.calc-case.coef{background:linear-gradient(180deg,#ff6a5a,#d3243f)}
+.calc-case span{font:400 1.6rem/1.15 var(--titre);text-shadow:0 3px 0 rgba(10,5,40,.55);font-variant-numeric:tabular-nums}
+.calc-case small{font-weight:700;font-size:.72rem}
+.fois{font:400 1.7rem/1 var(--titre);text-shadow:0 2px 0 var(--contour)}
+
+/* ── La main et les boutons ── */
+.main-zone{position:relative;z-index:4}
+.main{justify-content:center}
+.main .carte,.fantome-glisse{touch-action:none}
+.btn-fin{position:absolute;right:0;bottom:calc(100% - 8px);z-index:6;border:2.5px solid var(--contour);border-radius:12px;padding:4px 12px;cursor:pointer;background:var(--creme);color:#2a1848;font:400 .92rem/1.2 var(--titre);box-shadow:0 3px 0 var(--contour)}
+#btnLoupe{right:auto;left:50%;transform:translateX(-50%);background:var(--or)}
+body.loupe-active .main .carte{cursor:zoom-in}
+.actions{display:flex;justify-content:center;align-items:stretch;gap:10px}
+.actions .btn{position:relative;white-space:nowrap}
+.actions .btn::after{content:attr(data-n);position:absolute;right:-6px;top:-12px;min-width:28px;height:28px;padding:0 5px;border-radius:14px;background:var(--creme);color:#2a1848;border:2.5px solid var(--contour);font:400 1rem/23px var(--titre);text-shadow:none;text-align:center}
+.actions .btn[data-n=""]::after,.actions .btn:not([data-n])::after{display:none}
+#btnJouer{text-transform:uppercase}
+#btnJouer:not([disabled]){animation:appel 1.2s ease-in-out infinite}
+@keyframes appel{50%{filter:brightness(1.14);transform:scale(1.025)}}
+.btn-indice{padding:0;color:#3a2200;text-shadow:none;background:linear-gradient(180deg,#ffe477,#ffb81f)}
+.btn-indice .ico{width:28px;height:28px}
+
+/* ── Glisser-déposer ── */
+.en-glisse{opacity:.22!important;animation:none!important}
+.fantome-glisse{position:fixed;margin:0!important;z-index:400;pointer-events:none;transition:none!important;animation:none!important;transform-origin:50% 60%;filter:drop-shadow(0 18px 18px rgba(0,0,0,.5))}
+body.glisse-en-cours,body.glisse-en-cours *{cursor:grabbing!important}

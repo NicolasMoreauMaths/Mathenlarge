@@ -15,6 +15,8 @@ test("chaque question a quatre réponses différentes, dont la bonne", () => {
 test("une seule bonne réponse (vérifié en refaisant le calcul)", () => {
   const rng = generateur(12), n = (s: string) => +s.replace(/\s/g, "");
   const regles: Record<string, (e: string) => ((c: string) => boolean) | null> = {
+    critere2: (e) => { const m = e.match(/divisible par (\d+)/); return m && ((c) => n(c) % +m[1]! === 0); },
+    carre: (e) => (/est un carré parfait/.test(e) ? (c) => Number.isInteger(Math.sqrt(n(c))) : null),
     critere: (e) => { const m = e.match(/divisible par (\d+)/); return m && ((c) => n(c) % +m[1]! === 0); },
     premier: (e) => (/est premier/.test(e) && !/n'est pas/.test(e) ? (c) => { const x = n(c); let d = 0; for (let i = 1; i <= x; i++) if (x % i === 0) d++; return d === 2; } : null),
   };

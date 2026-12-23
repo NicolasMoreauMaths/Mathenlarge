@@ -1,11 +1,13 @@
 // Avant et après une étape : l'annonce, la victoire, la fin de l'ascension.
 import { D, E, M, R, nb, t, tt, typo } from "./contexte.ts";
-import { confettis, pause, verifierDeblocages } from "./animations.ts";
+import { confettis, verifierDeblocages } from "./animations.ts";
 import { ecran } from "./accueil.ts";
 import { bulle, discipline, htmlMeteo, htmlRival, medaillonRival } from "./briques.ts";
 import { afficherManche, majEquipe, majPanneau, poserCalcul, viderZone } from "./etape.ts";
+import { entrerRival, monter } from "./moments.ts";
 import { $, bouton, fermer, ouvrir, vue } from "./page.ts";
 import { evenement, gagnerXp, htmlAltitude, puceCordee } from "./progression.ts";
+import { pause } from "./rythme.ts";
 import { oublierPartie, profil, sauver, sauverProfil } from "./sauvegarde.ts";
 import { son } from "./sons.ts";
 import { formule } from "../engine/formule.ts";
@@ -26,8 +28,7 @@ export function ouvrirIntro(): void {
   sauver();
   ecran("jeu"); vue("jeu");
   $("main").innerHTML = ""; viderZone();
-  $("explication").innerHTML = "";
-  $("legende").hidden = true;
+  $("explication").innerHTML = ""; $("btnTrier").hidden = true;
   $("calcNom").textContent = t("commun.rien"); poserCalcul(0, 0);
   bouton("btnJouer").disabled = true; bouton("btnEchanger").disabled = true; $("btnIndice").hidden = true;
   majPanneau(); majEquipe();
@@ -45,7 +46,7 @@ export function ouvrirIntro(): void {
   }
   if (run.etape === nb_etapes) h += `<div class="encart">${tt("etape.sans_fin")}</div>`;
   ouvrir(h + `<div class="fenetre-pied">${btn("commencer", r ? t("etape.relever") : t("commun.cest_parti"))}</div>`, { fixe: true, classe: r ? "fenetre-duel" : "" });
-  if (r) son("rival");
+  if (r) void entrerRival(r.id, run.compagnons.map((c) => c.id));
 }
 /** « Ascension · Le Classique » */
 export function htmlSac(run: Partie): string {
@@ -57,7 +58,7 @@ export function commencerEtape(): void {
   M.demarrerEtape(E.run!);
   sauver();
   afficherManche(true);
-  son("echange");
+  son("melange");
 }
 
 /** Ce que l'élève a travaillé pendant la partie */
@@ -81,8 +82,7 @@ function ligneMeilleure(run: Partie): string {
 
 export async function etapeGagnee(): Promise<void> {
   const run = E.run!, info = M.infoEtape(run.etape), m = run.manche!, dernier = run.etape === M.NB_ETAPES - 1, r = m.rival ? M.RIVAUX[m.rival]! : null;
-  son(dernier ? "sommet" : "victoire");
-  confettis(dernier ? R.confettis.victoire : info.sommet ? R.confettis.sommet : R.confettis.sentier);
+  son("victoire");
   const rec = M.terminerEtape(run);
   sauver();
   profil.record.etape = Math.max(profil.record.etape, run.etape + 1);
@@ -101,6 +101,8 @@ export async function etapeGagnee(): Promise<void> {
   if (dernier) evenement({ t: "victoire", difficulte: run.difficulte, indices: run.stats.indices });
   const defi = noterDefiDuJour(run);
   await pause(R.animations.finEtape);
+  const rang = run.etape % R.parcours.etapes.length, nombre = R.parcours.etapes.length;
+  await monter({ decor: info.decor, de: rang / nombre, a: (rang + 1) / nombre, equipe: run.compagnons.map((c) => c.id), rival: m.rival, sommet: info.sommet, fete: dernier ? R.confettis.victoire : R.confettis.sommet });
   E.occupe = false;
   const histoire = r ? `<div class="histoire-rival">${medaillonRival(r.id)}<div class="encart histoire">${typo(r.histoire)}</div></div>` : "";
   if (dernier) {
