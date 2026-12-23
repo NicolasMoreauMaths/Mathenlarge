@@ -55,9 +55,11 @@ test("la page est autonome : ni script, ni style, ni police, ni image venus d'ai
 test("les images sont à côté de la page, toutes utiles et assez légères", () => {
   assert.deepEqual(missingImages(content.sprites), []);
   const DIR = join(PAGE, "..", "images"), found = (readdirSync(DIR, { recursive: true }) as string[]).filter((f) => f.endsWith(".webp"));
-  const { objects, textures, figures } = content.sprites, known = Object.values(objects).flatMap((s) => Object.keys(s)).length + Object.keys(textures).length + figures.length * 4;
+  const souvenirs = new Set(content.career.office.souvenirs.map((s) => `vignettes/${s.kind}-${s.w}x${s.h}.webp`));
+  for (const v of souvenirs) assert.ok(found.includes(v), `${v} manque : lancer atelier/vignettes.py`);
+  const { objects, textures, figures } = content.sprites, known = souvenirs.size + Object.values(objects).flatMap((s) => Object.keys(s)).length + Object.keys(textures).length + figures.length * 4;
   assert.equal(found.length, known, "des images ne sont pas dans sprites.json");
-  assert.ok(found.reduce((n, f) => n + statSync(join(DIR, f)).size, 0) < 12e6, "le dossier images dépasse 12 Mo");
+  assert.ok(found.reduce((n, f) => n + statSync(join(DIR, f)).size, 0) < 14e6, "le dossier images dépasse 14 Mo");
 });
 
 test("les solutions ne se lisent pas en clair dans la page", () => {

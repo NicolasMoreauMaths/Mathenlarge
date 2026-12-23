@@ -24,14 +24,14 @@ export function openNotebook(after: () => void): void {
 }
 
 function caseTab(): HTMLElement[] {
-  const { case: c, state } = inv(), k = inv().contradictions(), line = (key: "rooms" | "clues" | "contradictions", n: number, total: number) => h("li", {}, h("progress", { max: total, value: n, "aria-hidden": "true" }), T(`notebook.${key}`, { n, total }));
-  return [h("h2", {}, c.title), ...briefingText(), h("ul", { class: "gauges" }, line("rooms", state.rooms.length, c.rooms.length), line("clues", c.clues.filter((x) => state.evidence.includes(x.id)).length, c.clues.length), line("contradictions", k.solved.length, k.total)), h("p", { class: "aside" }, T("notebook.score", { rank: inv().score().rank }))];
+  const { case: c, state } = inv(), page = game.overview().find((o) => o.case.id === c.id)!.page, k = inv().contradictions(), line = (key: "rooms" | "clues" | "contradictions", n: number, total: number) => h("li", {}, h("progress", { max: total, value: n, "aria-hidden": "true" }), T(`notebook.${key}`, { n, total }));
+  return [h("h2", {}, c.title), ...briefingText(), h("ul", { class: "gauges" }, line("rooms", state.rooms.length, c.rooms.length), line("clues", c.clues.filter((x) => state.evidence.includes(x.id)).length, c.clues.length), line("contradictions", k.solved.length, k.total)), h("p", { class: "aside" }, T("notebook.score", { rank: inv().score().rank })), ...(page === "none" ? [] : [h("p", { class: "aside page-here" }, icon("page"), T(page === "found" ? "mystery.have" : "mystery.here"))])];
 }
 function peopleTab(refresh: () => void): HTMLElement[] {
   const { case: c, state } = inv(), places = game.scene!.suspects;
   return [h("ul", { class: "files" }, c.suspects.map((s) => {
     const met = state.met.includes(s.id), room = roomName(c, places.find((x) => x.id === s.id)!.room_id), told = s.statements.filter((x) => state.heard.includes(x.id));
-    return h("li", { class: met ? "" : "unmet" }, h("header", {}, portrait(s), h("div", {}, h("h3", {}, s.name), h("p", { class: "role" }, s.role), h("p", { class: "where" }, h("i", { style: `background:${s.avatar_color}` }), met ? T("notebook.where", { room }) : T("notebook.unknown", { place: room })))), told.length > 0 && h("ul", { class: "statements" }, told.map((x) => statementRow(x, refresh))));
+    return h("li", { class: met ? "" : "unmet" }, h("header", {}, portrait(s), h("div", {}, h("h3", {}, s.name), h("p", { class: "role" }, s.role), h("p", { class: "where" }, h("i", { style: `background:${s.avatar_color}` }), met ? T("notebook.where", { room }) : T("notebook.unknown", { place: room })))), told.length > 0 && h("ul", { class: "statements" }, told.map((x) => statementRow(s, x, refresh))));
   }))];
 }
 function notesTab(): HTMLElement[] {
