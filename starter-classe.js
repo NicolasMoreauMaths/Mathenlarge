@@ -211,7 +211,7 @@
     var DERNIER = 32, no = +ici[2];
     var adresse = function (n) {
       if (n > DERNIER) return ici[1] + 'lestarterfinal.html';
-      return ici[1] + (ici[1] === '1ere' && n === 12 ? 'lestarer' : 'lestarter') + n + '.html';   // nom réel du fichier 12 de 1re
+      return ici[1] + 'lestarter' + n + '.html';
     };
     var liens = document.createElement('nav');
     liens.className = 'st-liens mel-save-ui';

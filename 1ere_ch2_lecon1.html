@@ -5,6 +5,7 @@
 <script src="sauvegarde.js"></script>
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
+<script src="glisser-doigt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Activité d'introduction : Suites arithmétiques — 1ère</title>
 <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
@@ -516,14 +517,14 @@ table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:1
 
   <div class="card cp">
     <div class="ctitle">Exercice 4.3 &mdash; Remets les termes dans l'ordre</div>
-    <p style="font-size:.87rem;color:var(--text-mid);margin-bottom:.7rem;">Suite arithm&eacute;tique : u<sub>0</sub> = 4, r = 7. Les cinq premiers termes sont m&eacute;lang&eacute;s. Glisse-les dans le bon ordre.</p>
+    <p style="font-size:.87rem;color:var(--text-mid);margin-bottom:.7rem;">Suite arithm&eacute;tique : u<sub>0</sub> = 4, r = 7. Les cinq premiers termes sont m&eacute;lang&eacute;s. Glisse-les dans le bon ordre, ou touche un terme puis sa case. Touche une case remplie pour la vider.</p>
     <div style="font-size:.72rem;color:var(--text-mid);margin-bottom:.3rem;">Cases u&#8320; &agrave; u&#8324; :</div>
     <div class="dz" id="dz43">
-      <div class="dslot" data-idx="0" id="ds43-0">u&#8320;</div>
-      <div class="dslot" data-idx="1" id="ds43-1">u&#8321;</div>
-      <div class="dslot" data-idx="2" id="ds43-2">u&#8322;</div>
-      <div class="dslot" data-idx="3" id="ds43-3">u&#8323;</div>
-      <div class="dslot" data-idx="4" id="ds43-4">u&#8324;</div>
+      <div class="dslot" role="button" tabindex="0" data-idx="0" id="ds43-0">u&#8320;</div>
+      <div class="dslot" role="button" tabindex="0" data-idx="1" id="ds43-1">u&#8321;</div>
+      <div class="dslot" role="button" tabindex="0" data-idx="2" id="ds43-2">u&#8322;</div>
+      <div class="dslot" role="button" tabindex="0" data-idx="3" id="ds43-3">u&#8323;</div>
+      <div class="dslot" role="button" tabindex="0" data-idx="4" id="ds43-4">u&#8324;</div>
     </div>
     <div style="font-size:.72rem;color:var(--text-mid);margin:.4rem 0 .2rem;">Termes disponibles :</div>
     <div class="dsrc" id="dsrc43"></div>
@@ -1044,6 +1045,7 @@ function initDrag() {
 function createDraggable(v, parent) {
   var d = document.createElement('div');
   d.className = 'ditem'; d.textContent = v; d.draggable = true; d.dataset.val = v;
+  d.id = 'dt43-' + v; d.setAttribute('role', 'button'); d.tabIndex = 0;
   d.addEventListener('dragstart', function(e){ dragged43 = v; d.classList.add('dragging'); e.dataTransfer.setData('text', String(v)); });
   d.addEventListener('dragend', function(){ d.classList.remove('dragging'); });
   parent.appendChild(d);
@@ -1069,6 +1071,19 @@ function doDropSlot(idx) {
   sl.className = 'dslot filled'; sl.textContent = dragged43;
   dragged43 = null;
 }
+
+// Case remplie touchée : le terme retourne dans la réserve
+function viderCase43(idx) {
+  if (slots43[idx] === null) return;
+  createDraggable(slots43[idx], document.getElementById('dsrc43'));
+  slots43[idx] = null;
+  var sl = document.getElementById('ds43-' + idx);
+  sl.className = 'dslot'; sl.textContent = 'u' + ['\u2080','\u2081','\u2082','\u2083','\u2084'][idx];
+}
+// Au doigt, ou en touchant le terme puis la case
+MelGlisser({ objets: '.ditem', cibles: '.dslot', actif: function () { return !e43d; },
+  deposer: function (terme, laCase) { dragged43 = parseInt(terme.dataset.val); doDropSlot(+laCase.dataset.idx); },
+  retirer: function (laCase) { viderCase43(+laCase.dataset.idx); } });
 
 function checkDrop43() {
   if (e43d) return;

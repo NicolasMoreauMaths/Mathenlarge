@@ -5,6 +5,7 @@
 <script src="sauvegarde.js"></script>
 <script src="curseur.js" defer></script>
 <script src="largeur-mobile.js" defer></script>
+<script src="glisser-doigt.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Notion d'ensemble — 2nde | Mathenlarge</title>
 <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
@@ -143,11 +144,13 @@ h1{font-family:'Crimson Pro',serif;font-size:2.4rem;font-weight:700;color:var(--
 .draggable-number{background:white;border:2.5px solid var(--primary);border-radius:10px;padding:.5rem 1rem;font-size:1rem;font-weight:700;color:var(--primary-dark);cursor:grab;user-select:none;transition:all .2s;text-align:center;}
 .draggable-number:active{cursor:grabbing;transform:scale(1.06);box-shadow:0 6px 20px rgba(3,105,161,.25);}
 .draggable-number.placed{opacity:.4;cursor:default;border-style:dashed;}
-.drop-target{background:#f8fafc;border:2.5px dashed var(--border);border-radius:10px;padding:.5rem 1rem;min-height:2.6rem;display:flex;align-items:center;gap:.5rem;transition:all .2s;position:relative;}
+.drop-target{background:#f8fafc;border:2.5px dashed var(--border);border-radius:10px;padding:.5rem 1rem;min-height:2.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;transition:all .2s;position:relative;}
 .drop-target.drag-over{background:var(--primary-light);border-color:var(--primary);}
 .drop-target .ens-label{font-size:.97rem;font-weight:700;color:var(--primary-dark);white-space:nowrap;}
 .drop-target .placed-chip{background:var(--primary);color:white;border-radius:7px;padding:.2rem .65rem;font-size:.9rem;font-weight:700;display:flex;align-items:center;gap:.4rem;}
-.drop-target .placed-chip .remove-chip{cursor:pointer;opacity:.7;font-size:.85rem;}
+.drop-target .placed-chip.juste{background:var(--success);}
+.drop-target .placed-chip.faux{background:var(--red);}
+.drop-target .placed-chip .remove-chip{cursor:pointer;opacity:.7;font-size:.85rem;padding:.35rem .5rem;margin:-.35rem -.5rem -.35rem -.2rem;}
 .drop-target .placed-chip .remove-chip:hover{opacity:1;}
 .drop-target.correct-drop{background:#dcfce7;border-color:var(--success);border-style:solid;}
 .drop-target.wrong-drop{background:var(--red-light);border-color:var(--red);border-style:solid;}
@@ -223,7 +226,8 @@ h1{font-family:'Crimson Pro',serif;font-size:2.4rem;font-weight:700;color:var(--
 footer{text-align:center;margin-top:3rem;padding:2rem;color:var(--text-medium);font-style:italic;}
 .katex{font-size:1.1em;}
 
-@media(max-width:900px){body{padding:1.5rem .75rem;}h1{font-size:2rem;}.exercise{padding:1.5rem;}.exercise-title{font-size:1.45rem;}.recap-grid{grid-template-columns:1fr;}.match-zone{flex-direction:column;gap:1rem;}}
+@media(max-width:900px){.match-left-col{flex-direction:row;flex-wrap:wrap;}.match-left-col .match-col-label{width:100%;}.draggable-number{display:flex;align-items:center;gap:.35em;}
+body{padding:1.5rem .75rem;}h1{font-size:2rem;}.exercise{padding:1.5rem;}.exercise-title{font-size:1.45rem;}.recap-grid{grid-template-columns:1fr;}.match-zone{flex-direction:column;gap:1rem;}}
 @media(max-width:600px){body{padding:1rem .5rem;}h1{font-size:1.5rem;}header{padding:1.5rem 1rem;border-radius:14px;}.exercise{padding:1rem .75rem;border-radius:12px;}.exercise-header{flex-direction:column;align-items:flex-start;}.exercise-title{font-size:1.2rem;}.btn-group{width:100%;}.reveal-btn{width:100%;text-align:center;padding:.85rem 1rem;}.correction-box{padding:1.75rem .75rem 1rem;}.hint-item{flex-direction:column;}.hint-btn{width:100%;}.hint-text{width:100%;box-sizing:border-box;}.hint-text.revealed{max-height:600px;}.belong-table{font-size:.8rem;}.belong-table th,.belong-table td{padding:.35rem .4rem;}.inclusion-visual{font-size:1rem;}.incl-set{font-size:1.05rem;padding:.2rem .55rem;}}
 /* -- Floating menu button -- */
 .menu-btn{position:fixed;bottom:1.5rem;left:1.5rem;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border:none;width:52px;height:52px;border-radius:50%;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 15px rgba(3,105,161,0.35);z-index:1000;display:flex;align-items:center;justify-content:center;transition:transform 0.2s ease,box-shadow 0.2s ease;text-decoration:none;}
@@ -375,24 +379,24 @@ svg[viewBox] { max-width:100%; height:auto; }
 
     <!-- MODE INTERACTIF : drag & drop -->
     <div class="mode-panel" id="panel-interactif-1">
-      <p style="font-size:.88rem;color:var(--text-medium);margin-bottom:.75rem;">Fais glisser chaque nombre vers l'ensemble correspondant.</p>
+      <p style="font-size:.88rem;color:var(--text-medium);margin-bottom:.75rem;">Fais glisser chaque nombre vers l'ensemble correspondant, ou touche le nombre puis l'ensemble. Un ensemble peut recevoir plusieurs nombres.</p>
       <div class="match-zone">
         <div class="match-left-col">
           <div class="match-col-label">Nombres (à glisser)</div>
-          <div class="draggable-number" draggable="true" data-value="a" id="drag-a" ondragstart="onDragStart(event,'a')">a) \(-4\)</div>
-          <div class="draggable-number" draggable="true" data-value="b" id="drag-b" ondragstart="onDragStart(event,'b')">b) \(0{,}5\)</div>
-          <div class="draggable-number" draggable="true" data-value="c" id="drag-c" ondragstart="onDragStart(event,'c')">c) \(7\)</div>
-          <div class="draggable-number" draggable="true" data-value="d" id="drag-d" ondragstart="onDragStart(event,'d')">d) \(\dfrac{1}{3}\)</div>
-          <div class="draggable-number" draggable="true" data-value="e" id="drag-e" ondragstart="onDragStart(event,'e')">e) \(\sqrt{2}\)</div>
-          <div class="draggable-number" draggable="true" data-value="f" id="drag-f" ondragstart="onDragStart(event,'f')">f) \(-\dfrac{6}{2}\)</div>
+          <div class="draggable-number" role="button" tabindex="0" draggable="true" data-value="a" id="drag-a" ondragstart="onDragStart(event,'a')">a) \(-4\)</div>
+          <div class="draggable-number" role="button" tabindex="0" draggable="true" data-value="b" id="drag-b" ondragstart="onDragStart(event,'b')">b) \(0{,}5\)</div>
+          <div class="draggable-number" role="button" tabindex="0" draggable="true" data-value="c" id="drag-c" ondragstart="onDragStart(event,'c')">c) \(7\)</div>
+          <div class="draggable-number" role="button" tabindex="0" draggable="true" data-value="d" id="drag-d" ondragstart="onDragStart(event,'d')">d) \(\dfrac{1}{3}\)</div>
+          <div class="draggable-number" role="button" tabindex="0" draggable="true" data-value="e" id="drag-e" ondragstart="onDragStart(event,'e')">e) \(\sqrt{2}\)</div>
+          <div class="draggable-number" role="button" tabindex="0" draggable="true" data-value="f" id="drag-f" ondragstart="onDragStart(event,'f')">f) \(-\dfrac{6}{2}\)</div>
         </div>
         <div class="match-right-col">
           <div class="match-col-label">Ensembles</div>
-          <div class="drop-target" id="drop-N" ondragover="onDragOver(event)" ondrop="onDrop(event,'N')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{N}\) – entiers naturels</span></div>
-          <div class="drop-target" id="drop-Z" ondragover="onDragOver(event)" ondrop="onDrop(event,'Z')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{Z}\) – entiers relatifs</span></div>
-          <div class="drop-target" id="drop-D" ondragover="onDragOver(event)" ondrop="onDrop(event,'D')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{D}\) – décimaux</span></div>
-          <div class="drop-target" id="drop-Q" ondragover="onDragOver(event)" ondrop="onDrop(event,'Q')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{Q}\) – rationnels</span></div>
-          <div class="drop-target" id="drop-R" ondragover="onDragOver(event)" ondrop="onDrop(event,'R')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{R}\) – réels</span></div>
+          <div class="drop-target" role="button" tabindex="0" id="drop-N" ondragover="onDragOver(event)" ondrop="onDrop(event,'N')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{N}\) – entiers naturels</span></div>
+          <div class="drop-target" role="button" tabindex="0" id="drop-Z" ondragover="onDragOver(event)" ondrop="onDrop(event,'Z')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{Z}\) – entiers relatifs</span></div>
+          <div class="drop-target" role="button" tabindex="0" id="drop-D" ondragover="onDragOver(event)" ondrop="onDrop(event,'D')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{D}\) – décimaux</span></div>
+          <div class="drop-target" role="button" tabindex="0" id="drop-Q" ondragover="onDragOver(event)" ondrop="onDrop(event,'Q')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{Q}\) – rationnels</span></div>
+          <div class="drop-target" role="button" tabindex="0" id="drop-R" ondragover="onDragOver(event)" ondrop="onDrop(event,'R')" ondragleave="onDragLeave(event)"><span class="ens-label">\(\mathbb{R}\) – réels</span></div>
         </div>
       </div>
       <button class="check-match-btn" onclick="checkDrop()">✔ Vérifier mes réponses</button>
@@ -765,77 +769,72 @@ function checkSelects(ex){
 let draggedItem = null;
 // Réponses correctes drag&drop : lettre → ensemble
 const correctDrop = {a:'Z', b:'D', c:'N', d:'Q', e:'R', f:'Z'};
-const dropState = {}; // ensembleId → [lettre, ...]  (on permet un seul chip par cible ici)
+const dropState = {}; // lettre → ensemble (un ensemble peut recevoir plusieurs nombres)
+const dropLabels = {a:'a) −4',b:'b) 0,5',c:'c) 7',d:'d) 1/3',e:'e) √2',f:'f) −6/2'};
 
 function onDragStart(e, letter){
   draggedItem = letter;
   e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text', letter);
 }
 function onDragOver(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
 function onDragLeave(e){e.currentTarget.classList.remove('drag-over');}
 function onDrop(e, ensId){
   e.preventDefault();
   e.currentTarget.classList.remove('drag-over');
-  if(!draggedItem) return;
-  // Retirer le chip de l'ancienne cible
-  Object.keys(dropState).forEach(k=>{
-    if(dropState[k]===draggedItem){
-      delete dropState[k];
-      renderDropTargets();
-    }
-  });
-  dropState[ensId] = draggedItem;
-  renderDropTargets();
+  if(draggedItem) placeNumber(draggedItem, ensId);
   draggedItem=null;
 }
-function removeChip(ensId){
-  delete dropState[ensId];
+function placeNumber(letter, ensId){
+  dropState[letter] = ensId;
+  renderDropTargets();
+}
+function removeChip(letter){
+  delete dropState[letter];
   renderDropTargets();
 }
 function renderDropTargets(){
-  // Quelles lettres sont placées ?
-  const placed = new Set(Object.values(dropState));
-  // Remettre à jour les draggables
-  ['a','b','c','d','e','f'].forEach(l=>{
-    const el=document.getElementById(`drag-${l}`);
-    if(el) el.classList.toggle('placed', placed.has(l));
+  Object.keys(dropLabels).forEach(l=>{
+    document.getElementById(`drag-${l}`).classList.toggle('placed', !!dropState[l]);
   });
-  // Mettre à jour les drop targets
   ['N','Z','D','Q','R'].forEach(id=>{
     const dt=document.getElementById(`drop-${id}`);
-    if(!dt) return;
-    // Supprimer les chips existants
     dt.querySelectorAll('.placed-chip').forEach(c=>c.remove());
     dt.classList.remove('correct-drop','wrong-drop');
-    if(dropState[id]){
+    Object.keys(dropLabels).filter(l=>dropState[l]===id).forEach(l=>{
       const chip=document.createElement('span');
-      chip.className='placed-chip';
-      const labels={a:'a) −4',b:'b) 0,5',c:'c) 7',d:'d) 1/3',e:'e) √2',f:'f) −6/2'};
-      chip.innerHTML=`${labels[dropState[id]]} <span class="remove-chip" onclick="removeChip('${id}')">✕</span>`;
+      chip.className='placed-chip'; chip.id=`chip-${l}`;
+      chip.innerHTML=`${dropLabels[l]} <span class="remove-chip" role="button" aria-label="Retirer" onclick="removeChip('${l}')">✕</span>`;
       dt.appendChild(chip);
-    }
+    });
   });
+  document.getElementById('drop-result').classList.remove('show');
 }
+// Au doigt, ou en touchant le nombre puis l'ensemble
+MelGlisser({ objets:'.draggable-number', cibles:'.drop-target',
+  deposer:(nombre, ensemble)=>placeNumber(nombre.dataset.value, ensemble.id.replace('drop-','')) });
+
 function checkDrop(){
-  let ok=0, total=Object.keys(correctDrop).length;
-  // Toutes les lettres doivent être placées
-  const placed = Object.values(dropState);
-  if(placed.length < total){
-    document.getElementById('drop-result').classList.add('show');
-    document.getElementById('drop-result').innerHTML=`<span style="color:var(--orange)">⚠️ Place tous les nombres avant de vérifier !</span>`;
-    return;
-  }
-  ['N','Z','D','Q','R'].forEach(id=>{
-    const dt=document.getElementById(`drop-${id}`);
-    const letter=dropState[id];
-    dt.classList.remove('correct-drop','wrong-drop');
-    if(letter && correctDrop[letter]===id){dt.classList.add('correct-drop');ok++;}
-    else if(letter){dt.classList.add('wrong-drop');}
-  });
+  const letters=Object.keys(correctDrop), total=letters.length;
   const res=document.getElementById('drop-result');
   res.classList.add('show');
+  if(letters.some(l=>!dropState[l])){
+    res.innerHTML=`<span style="color:var(--orange)">⚠️ Place tous les nombres avant de vérifier !</span>`;
+    return;
+  }
+  let ok=0;
+  letters.forEach(l=>{
+    const juste=dropState[l]===correctDrop[l], chip=document.getElementById(`chip-${l}`);
+    chip.classList.toggle('juste',juste); chip.classList.toggle('faux',!juste);
+    if(juste) ok++;
+  });
+  ['N','Z','D','Q','R'].forEach(id=>{
+    const ici=letters.filter(l=>dropState[l]===id), faux=ici.some(l=>correctDrop[l]!==id);
+    const dt=document.getElementById(`drop-${id}`);
+    dt.classList.toggle('wrong-drop',faux); dt.classList.toggle('correct-drop',ici.length>0&&!faux);
+  });
   if(ok===total) res.innerHTML=`<span style="color:var(--success)">🎉 Parfait ! Toutes les réponses sont correctes.</span>`;
-  else res.innerHTML=`<span style="color:var(--orange)">Tu as ${ok} / ${total} bonnes réponses. Les cases en rouge sont à revoir !</span>`;
+  else res.innerHTML=`<span style="color:var(--orange)">Tu as ${ok} / ${total} bonnes réponses. Les nombres en rouge sont à revoir !</span>`;
 }
 
 /* ---- EX 3 : inclusions ---- */

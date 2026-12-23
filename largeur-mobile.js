@@ -43,6 +43,19 @@
   } catch (e) {}
 })();
 
+/* Racines carrées et flèches de vecteurs : KaTeX les dessine avec un petit SVG. La règle
+   « svg[viewBox]{height:auto} » de certaines pages, prévue pour les figures, les écrasait
+   à une hauteur nulle : le signe √ disparaissait. On leur rend leur hauteur. */
+(function () {
+  try {
+    if (document.getElementById('mel-katex-svg')) return;
+    var s = document.createElement('style');
+    s.id = 'mel-katex-svg';
+    s.textContent = '.katex svg[viewBox]{height:inherit}';
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+
 /* Écrans tactiles : quand on touche un champ dont le texte fait moins de 16 px,
    Safari (iPhone, iPad) zoome sur la page et ne dézoome pas. On remonte donc
    ces champs, et seulement eux, à 16 px. */

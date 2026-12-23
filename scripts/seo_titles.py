@@ -26,6 +26,17 @@ SITE     = "Mathenlarge"
 BASE_URL = "https://mathenlarge.fr"
 TITLE_MAX = 65  # au-delà, Google tronque dans ses résultats
 
+# Même exerciseur (ou même nom) dans deux chapitres : sans précision, deux pages auraient
+# le même titre. On donne ici le sujet à afficher pour l'une ou pour les deux.
+SUJET_PRECIS = {
+    "3eme_ch25_exerciseur4.html": "Programmes de Calcul (rappels)",
+    "4eme_ch7_exerciseur1.html":  "Fractions (partie 1)",
+    "4eme_ch15_exerciseur1.html": "Fractions (partie 2)",
+    "3eme_ch4_exerciseur1.html":  "Notion de fonction",
+    "3eme_ch9_exerciseur1.html":  "Fonctions affines et linéaires",
+    "3eme_ch5_exerciseur2.html":  "Thalès (chapitre Pythagore et Thalès)",
+}
+
 GRADE_LABEL = {"6eme":"6ème","5eme":"5ème","4eme":"4ème",
                "3eme":"3ème","2nde":"2nde","1ere":"1ère",
                "1erestc":"1ère"}
@@ -134,9 +145,12 @@ def pick(cands):
             return c
     return min((c[0] if isinstance(c, tuple) else c for c in cands), key=len)
 
-def build_title(rec):
+def build_title(rec, url=""):
     topic, g, typ = rec["topic"], grade_str(rec["grades"]), rec["type"]
     S = f" | {SITE}"
+    if url in SUJET_PRECIS:
+        t = f"Exerciseur : {SUJET_PRECIS[url]} — {g}"
+        return pick([t + S, t])
     if typ == "lecon" and rec.get("multi"):
         label, spec = lecon_spec(rec["name"])
         cands = [f"{label} : {spec} — {g}{S}", f"{label} : {spec} — {g}"]
@@ -184,7 +198,7 @@ def canonical(url):
     return BASE_URL + "/" if url == "index.html" else f"{BASE_URL}/{url}"
 
 def build_block(rec, url, existing_desc, existing_canon):
-    title = build_title(rec); desc = build_desc(rec); loc = canonical(url)
+    title = build_title(rec, url); desc = build_desc(rec); loc = canonical(url)
     e = lambda s: html.escape(s, quote=True)
     lines = ["<!-- seo-auto:start -->"]
     if not existing_desc:
@@ -223,7 +237,7 @@ def main():
     dry = "--dry-run" in sys.argv
     mapping = parse_data_js()
     done = skipped = 0
-    toolong = []
+    toolong = []; vus = {}
     for url, rec in sorted(mapping.items()):
         p = ROOT / url
         if not p.exists():
@@ -231,9 +245,12 @@ def main():
         t = apply_file(p, rec, url, dry=dry)
         if t:
             done += 1
+            vus.setdefault(t, []).append(url)
             if len(t) > TITLE_MAX: toolong.append((url, len(t), t))
     print(f"{'[dry-run] ' if dry else ''}{done} pages traitées, "
           f"{skipped} introuvables, {len(mapping)} entrées data.js.")
+    for t, urls in vus.items():
+        if len(urls) > 1: print(f"⚠ même titre sur {len(urls)} pages (voir SUJET_PRECIS) : {t} → {', '.join(urls)}")
     if toolong:
         print(f"⚠ {len(toolong)} titres > {TITLE_MAX} caractères (laissés entiers)")
         for u, n, t in toolong: print(f"   {n}  {u}  {t}")
