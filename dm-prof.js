@@ -153,9 +153,9 @@ function ecrireCopie(c) {
 }
 var aSauver = {}, minuterieSauve = null, attenteDepuis = 0;
 function sauver(c) {
-  c.cor.maj = Date.now(); CACHE.delete(c);
+  c.cor.maj = Math.max(Date.now(), (c.cor.sync || 0) + 1); CACHE.delete(c);   /* une horloge en retard ne doit pas bloquer le partage */
   if (c.dm === DM.ID) c.cor.taux = analyse(c).taux;
-  aSauver[c.id] = c;
+  aSauver[c.id] = c; partagerBientot();
   /* 0,35 s après la dernière frappe, et au moins une fois par seconde pendant une longue saisie */
   if (!attenteDepuis) attenteDepuis = Date.now();
   clearTimeout(minuterieSauve); minuterieSauve = setTimeout(vider, Math.max(0, Math.min(350, attenteDepuis + 1000 - Date.now())));
@@ -1234,9 +1234,12 @@ function marquerRemise(c, oui) {
    La base ne connaît que des codes ; les noms viennent de cet ordinateur (espace-prof-noms.js, rempli dans « Mon espace »).
    Une copie reçue est rangée ici comme les autres. La copie corrigée repart sous le code, sans aucun nom. */
 var ESPACE = { etat: '', eleves: {}, listes: {}, lus: {} }, ECARTEES = [], FB = window.MCVFB || null;
+var EMU = /[?&]emulateur=1\b/.test(location.search), attendue = 0;   /* copie à ouvrir dès qu'elle est là : lien de la notification */
 function carteLigne() {
-  if (ESPACE.etat === 'ok') return '<p class="ligne-etat">☁️ Les copies faites avec le code personnel arrivent ici toutes seules.</p>';
-  if (ESPACE.etat === 'non') return '<div class="carte ligne-etat non">🔑 Pour recevoir les copies faites avec le code personnel, connectez-vous d\'abord dans <a href="espace-prof.html">Mon espace</a>, puis revenez ici.</div>';
+  if (ESPACE.etat === 'ok') return '<p class="ligne-etat">☁️ Les copies faites avec le code personnel arrivent ici toutes seules' + (CORR.etat === 'ok' ? ', et vos corrections vous suivent sur tous vos appareils' : '') + '.' +
+    (Object.keys(ESPACE.eleves).length && !Object.keys(ESPACE.listes).length ? ' Cet appareil n\'affiche que les codes : la liste des noms est sur votre ordinateur.' : '') + '</p>' +
+    (CORR.etat === 'regles' ? '<div class="carte ligne-etat non">⚠ Vos corrections restent sur cet appareil : pour les retrouver ailleurs, publiez les nouvelles règles Firebase.</div>' : '');
+  if (ESPACE.etat === 'non') return '<div class="carte ligne-etat non">🔑 Pour recevoir les copies faites avec le code personnel, <a href="espace-prof.html?retour=' + encodeURIComponent('dm-prof.html?dm=' + DM.ID + (EMU ? '&emulateur=1' : '') + (attendue ? '#copie=' + attendue : '')) + (EMU ? '&emulateur=1' : '') + '">connectez-vous à Mon espace</a>. Vous reviendrez ici ensuite.</div>';
   if (ESPACE.etat === 'panne') return '<div class="carte ligne-etat non">⚠ Les copies faites avec le code ne peuvent pas arriver pour l\'instant : le service en ligne ne répond pas. Rechargez la page plus tard. Les copies déjà reçues sont bien là.</div>';
   return '';
 }
@@ -1271,7 +1274,7 @@ function recevoir(L) {
       o.n = x.n || x.code; o.p = x.n ? x.p : ''; o.c = x.cl;
       var c = versCopie(o), rayon = dv.id === DM.ID ? E.copies : AUTRES; c.code = x.code;
       var deja = rayon.filter(function (y) { return y.id === c.id || (y.code === x.code && y.t === c.t); })[0];
-      if (deja) { if (deja.code !== x.code || (x.n && deja.eleve !== c.eleve)) { deja.code = x.code; if (x.n) { deja.n = c.n; deja.p = c.p; deja.c = c.c; deja.eleve = c.eleve; } bdMettre(deja); retouche = true; } return; }
+      if (deja) { if (deja.code !== x.code || (x.n && deja.eleve !== c.eleve)) { deja.code = x.code; if (x.n) { deja.n = c.n; deja.p = c.p; deja.c = c.c; deja.eleve = c.eleve; Object.keys(deja.cor.com).forEach(function (k) { deja.cor.com[k] = devoiler(deja.cor.com[k], deja); }); deja.cor.appr = devoiler(deja.cor.appr, deja); } bdMettre(deja); retouche = true; } return; }
       rayon.push(c); bdMettre(c); ajout.push(c);
     });
   });
@@ -1280,15 +1283,19 @@ function recevoir(L) {
   if (ajout.length || retouche) oublierRessemblances();
   if (ici.length) toast(ici.length === 1 ? 'Copie reçue : ' + nomAff(ici[0]) + '.' : ici.length + ' copies reçues.');
   else if (ajout.length) toast(ajout.length + ' copie' + (ajout.length > 1 ? 's reçues' : ' reçue') + ' pour un autre devoir.');
+  recevoirCorrections();
+  if (ouvrirAttendue()) return;
   if (ajout.length || retouche || premier) { peindreTitre(); var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
 }
 function brancherEnLigne() {
   if (!FB) return;
-  var arret = null, poser = function (e) { if (ESPACE.etat === e) return; ESPACE.etat = e; if (E.vue === 'classe' && !$('#dlg')) rendre(); };
+  var arret = null, arretC = null, poser = function (e) { if (ESPACE.etat === e) return; ESPACE.etat = e; if (E.vue === 'classe' && !$('#dlg')) rendre(); };
   FB.surEtatProf(function (u, prof) {
-    if (arret) { arret(); arret = null; }
-    if (!u || !prof) { ESPACE.eleves = {}; return poser('non'); }
+    if (arret) { arret(); arret = null; } if (arretC) { arretC(); arretC = null; }
+    if (!u || !prof) { ESPACE.eleves = {}; CORR.etat = ''; CORR.docs = {}; return poser('non'); }
     arret = FB.ecouterDevoirs(recevoir, function () { poser('panne'); });
+    arretC = FB.ecouterCorrections(function (o) { var premier = CORR.etat !== 'ok'; CORR.docs = o; CORR.etat = 'ok'; recevoirCorrections(); if (premier) repeindreClasse(); },
+      function (e) { CORR.etat = e && e.code === 'permission-denied' ? 'regles' : ''; repeindreClasse(); });
   }).catch(function () { poser('panne'); });
 }
 /* Le code d'une copie. Pour une copie reçue par mail : l'élève de même nom et de même classe, s'il n'y en a qu'un. */
@@ -1298,16 +1305,90 @@ function codeDe(c) {
   var k = cleNom(c.n, c.p), L = Object.keys(ESPACE.eleves).filter(function (x) { var e = ESPACE.eleves[x]; return e.n && e.cl === c.c && cleNom(e.n, e.p) === k; });
   return L.length === 1 ? L[0] : '';
 }
-/* Le prénom ou le nom écrit dans un commentaire est retiré : « Bravo Léa ! » devient « Bravo ! », « Léa, … » commence sans lui, sinon il reste l'initiale. */
-function sansNom(t, c) {
-  t = String(t || '');
-  [c.p, c.n, String(c.n || '').toUpperCase(), propreNom(c.n)].filter(function (m, i, T) { return m && m.length > 1 && T.indexOf(m) === i; }).forEach(function (m) {
-    var x = m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    t = t.replace(new RegExp('(^|[.!?…]\\s+|\\n)' + x + '\\s*[,:]\\s*(\\S)', 'g'), function (_, a, b) { return a + b.toUpperCase(); })
-      .replace(new RegExp(',?\\s+' + x + '(?=\\s*(?:[,.!?…;:]|$))', 'g'), '')
-      .replace(new RegExp('(^|[^\\p{L}])' + x + '(?!\\p{L})', 'gu'), function (_, a) { return a + m.charAt(0).toUpperCase() + '.'; });
+/* ── Les corrections d'un appareil à l'autre ──
+   Chaque correction part, peu après la dernière saisie, dans une case que seul le professeur peut lire. « maj » est l'heure de la
+   dernière saisie, « cor.sync » celle de la dernière version commune : la plus récente l'emporte. Si les deux appareils ont
+   avancé chacun de leur côté, on réunit les deux corrections au lieu d'en perdre une. */
+var CORR = { etat: '', docs: {}, minuterie: null, enRoute: {} };
+function cleCorr(c) { return c.dm + '_' + Date.parse(c.t); }
+function repeindreClasse() { var a = document.activeElement; if (E.vue === 'classe' && !$('#dlg') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) rendre(); }
+function corrPourEnvoi(c) {
+  var o = JSON.parse(JSON.stringify(c.cor)); delete o.sync;
+  Object.keys(o.com).forEach(function (k) { o.com[k] = voiler(o.com[k], c); }); o.appr = voiler(o.appr, c); return JSON.stringify(o);
+}
+function corrRecue(c, x) {
+  var o = null; try { o = JSON.parse(x.j); } catch (e) {} if (!o || typeof o !== 'object') return null;
+  ['m', 'com', 'comp'].forEach(function (k) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; });
+  Object.keys(o.com).forEach(function (k) { o.com[k] = devoiler(String(o.com[k]), c); }); o.appr = devoiler(String(o.appr || ''), c); if (!STATUTS[o.statut]) o.statut = 'a';
+  return o;
+}
+function reunir(neuve, vieille) {
+  var o = JSON.parse(JSON.stringify(neuve));
+  ['m', 'com', 'comp'].forEach(function (k) { Object.keys(vieille[k]).forEach(function (q) { if (!o[k][q]) o[k][q] = vieille[k][q]; }); });
+  if (!o.appr.trim()) o.appr = vieille.appr; return o;
+}
+function recevoirCorrections() {
+  if (CORR.etat !== 'ok' || ESPACE.etat !== 'ok') return;
+  var change = [], act = document.activeElement, saisie = act && /^(INPUT|TEXTAREA)$/.test(act.tagName) && act.closest('#vue');
+  E.copies.concat(AUTRES).forEach(function (c) {
+    var k = codeDe(c), x = k && (CORR.docs[k] || {})[cleCorr(c)]; if (!x || typeof x.j !== 'string' || !(x.maj > (c.cor.sync || 0))) return;
+    if (x.maj === c.cor.maj) { c.cor.sync = x.maj; ecrireCopie(c); return; }
+    if (saisie && c.dm === DM.ID) return;   /* une phrase est en train d'être écrite : on attend qu'elle soit finie */
+    var o = corrRecue(c, x); if (!o) return;
+    var ici = c.cor.maj || 0, seul = ici > (c.cor.sync || 0);   /* « seul » : cet appareil a une correction pas encore partagée */
+    if (seul) { o = x.maj > ici ? reunir(o, c.cor) : reunir(c.cor, o); o.maj = Math.max(Date.now(), x.maj + 1); } else o.maj = x.maj;
+    o.sync = x.maj; delete aSauver[c.id]; c.cor = o; CACHE.delete(c); ecrireCopie(c); if (c.dm === DM.ID) change.push(c);
+  });
+  partagerBientot(400);
+  if (!change.length) return;
+  if ($('#dlg.remise')) ouvrirRemise(); else if (!$('#dlg') && !$('#compare') && (E.vue !== 'copie' || change.indexOf(courante()) >= 0)) { var y = window.scrollY; rendre(); window.scrollTo(0, y); }
+}
+document.addEventListener('focusout', function () { setTimeout(recevoirCorrections, 50); });
+function partagerBientot(ms) { if (CORR.etat !== 'ok') return; clearTimeout(CORR.minuterie); CORR.minuterie = setTimeout(partager, ms || 2500); }
+function partager() {
+  clearTimeout(CORR.minuterie); if (CORR.etat !== 'ok' || ESPACE.etat !== 'ok') return;
+  var lots = {};
+  E.copies.concat(AUTRES).forEach(function (c) {
+    if (!c.cor.maj || c.cor.maj <= (c.cor.sync || 0) || CORR.enRoute[c.id] === c.cor.maj) return;
+    var k = codeDe(c); if (k) (lots[k] = lots[k] || []).push(c);
+  });
+  Object.keys(lots).forEach(function (k) {
+    var champs = {}, connu = {}, vus = lots[k].map(function (c) { var maj = c.cor.maj; CORR.enRoute[c.id] = maj; champs[cleCorr(c)] = { j: corrPourEnvoi(c), maj: maj }; connu[cleCorr(c)] = c.cor.sync || 0; return [c, maj]; });
+    var fini = function () { vus.forEach(function (v) { if (CORR.enRoute[v[0].id] === v[1]) delete CORR.enRoute[v[0].id]; }); };
+    FB.poserCorrections(k, champs, connu).then(function () { fini(); vus.forEach(function (v) { if (v[1] > (v[0].cor.sync || 0)) { v[0].cor.sync = v[1]; ecrireCopie(v[0]); } }); }, function (e) {
+      fini(); if (e.code === 'depasse') { setTimeout(recevoirCorrections, 300); return; }
+      if (window.console) console.warn(e); partagerBientot(15000);   /* pas d'Internet : on réessaie */
+    });
+  });
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) partager(); });
+window.addEventListener('online', function () { partagerBientot(500); });
+/* La notification du téléphone mène droit à la copie : « #copie=<heure d'envoi> » */
+function ouvrirAttendue() {
+  if (!attendue || !E.copies) return false;
+  var c = E.copies.filter(function (x) { return Date.parse(x.t) === attendue; })[0];
+  if (!c) { if (ESPACE.etat === 'ok') { attendue = 0; toast('Cette copie n\'est plus là.'); } return false; }
+  attendue = 0; oterDlg(); peindreTitre(); E.id = c.id; E.qFocus = 0; aller('copie'); return true;
+}
+function lireAttendue() {
+  var m = /^#copie=(\d{10,15})$/.exec(location.hash); if (!m) return;
+  attendue = +m[1]; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+/* Le prénom et le nom ne partent jamais en ligne : ils deviennent « ‹L.› » et « ‹M…› », que l'ordinateur retraduit s'il connaît l'élève. */
+function voiler(t, c) {
+  t = String(t || ''); if (c.code && c.n === c.code) return t;
+  [[c.p, 0], [c.n, 1], [String(c.n || '').toUpperCase(), 1], [propreNom(c.n), 1]].forEach(function (v) {
+    var m = v[0]; if (!m || m.length < 2) return;
+    t = t.replace(new RegExp('(^|[^\\p{L}‹])' + m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\p{L})', 'gu'), function (_, a) { return a + '‹' + m.charAt(0).toUpperCase() + (v[1] ? '…›' : '.›'); });
   });
   return t;
+}
+function devoiler(t, c) { return c.code && c.n === c.code ? t : t.replace(/‹\p{L}\.›/gu, c.p || c.n).replace(/‹\p{L}…›/gu, c.n); }
+/* Pour l'élève : « Bravo Léa ! » devient « Bravo ! », « Léa, … » commence sans son prénom, sinon il reste l'initiale. */
+function sansNom(t, c) {
+  var x = '‹(\\p{L})[.…]›';
+  return voiler(t, c).replace(new RegExp('(^|[.!?…]\\s+|\\n)' + x + '\\s*[,:]\\s*(\\S)', 'gu'), function (_, a, i, b) { return a + b.toUpperCase(); })
+    .replace(new RegExp(',?\\s+' + x + '(?=\\s*(?:[,.!?…;:]|$))', 'gu'), '').replace(new RegExp(x, 'gu'), '$1.');
 }
 function propreNom(n) { return String(n || '').toLowerCase().replace(/(^|[^a-zà-öø-ÿ])([a-zà-öø-ÿ])/g, function (_, a, b) { return a + b.toUpperCase(); }); }
 function retourEnLigne(c) {
@@ -1583,6 +1664,7 @@ window.addEventListener('afterprint', function () { $('#impression').innerHTML =
 
 /* ══════════ 13. DÉMARRAGE ══════════ */
 function lireAdresse() {
+  lireAttendue();
   var h = location.hash;
   if (!/^#[cj]=/.test(h)) return Promise.resolve(null);
   return extraire(h).then(function (o) {
@@ -1628,10 +1710,10 @@ ouvrirBD().then(function (ok) {
   if (voulue) { voulue = decodeURIComponent(voulue[1]); if (E.copies.some(function (c) { return c.id === voulue; })) { E.id = voulue; E.vue = 'copie'; } }
   if (r && r.derniere) { bilanImport(r); E.id = r.derniere.id; E.vue = 'copie'; }
   else if (r) bilanImport(r);
-  rendre();
+  if (!ouvrirAttendue()) rendre();
   brancherEnLigne();
 });
-window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
+window.addEventListener('hashchange', function () { lireAdresse().then(function (r) { ouvrirAttendue(); if (r) { bilanImport(r); if (r.derniere) { E.id = r.derniere.id; E.vue = 'copie'; } rendre(); } }); });
 window.__prof = { etat: function () { return E; }, analyse: analyse, lienRetour: lienRetour, vider: vider, ressemblances: ressemblances, listes: function () { return LISTES; }, pointage: pointage, lireListe: lireListe, pronoteTexte: pronoteTexte, classeNorm: classeNorm, listesDepuisCSV: listesDepuisCSV, autres: function () { return AUTRES; } };
 }   /* fin de lancer() */
 })();

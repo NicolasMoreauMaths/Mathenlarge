@@ -173,6 +173,7 @@
   FB.surEtatProf(async (u, prof) => {
     arreter(); if (!u) return connexion(); $('#deco').hidden = false;
     if (!prof) { $('#vue').innerHTML = `<section class="carte entree"><h1>Compte non reconnu</h1><p>Le compte ${esc(u.email)} n’est pas déclaré comme professeur. Dans la console Firebase, collection <b>profs</b>, créez un document qui porte cet identifiant :</p><p style="margin-top:.6rem"><span class="code-e">${esc(u.uid)}</span></p></section>`; return; }
+    const suite = new URLSearchParams(location.search).get('retour') || ''; if (/^dm-prof\.html\?dm=[a-z0-9_]{3,40}(&emulateur=1)?(#copie=\d{10,15})?$/.test(suite)) return location.replace(suite);
     if (!await NOMS.pret) dire('⚠ Ce navigateur refuse d’enregistrer (navigation privée ?). Les noms ne peuvent pas être gardés.');
     $('#onglets').hidden = false; const q = new URLSearchParams(location.search); let voulue = q.get('classe'); try { voulue = voulue || sessionStorage.getItem('mel_prof_classe'); } catch (e) {} if (q.get('eleve')) E.e = q.get('eleve');
     arretC = FB.ecouterClasses(C => { E.C = C; if (!C.some(c => c.id === E.cl)) { const v = E.e; ouvrirClasse(((C.find(c => c.id === voulue) || C[0]) || {}).id || null); if (v) { E.e = v; } } rendre(); }, souci);

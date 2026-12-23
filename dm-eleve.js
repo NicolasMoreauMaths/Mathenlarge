@@ -181,6 +181,7 @@ var CONFIG = {
   EMAILJS_PUBLIC_KEY: '1YKIi4or8eaRiVBZb',
   EMAILJS_SERVICE_ID: 'service_ze2yuu9',
   EMAILJS_TEMPLATE_ID: 'template_3talbpa',
+  NOTIF_SUJET: 'pause-maths-aja64uhcaamfsy',   /* application gratuite « ntfy » sur le téléphone du professeur, le même abonnement que la Pause Maths */
   BUDGET_OCTETS: 45000,      /* taille maximale d'un envoi EmailJS, avec une marge */
   PHOTO_OCTETS: 27000,       /* taille maximale de la photo jointe */
   ENVOIS_MAX: 2              /* un envoi, plus un renvoi après correction */
@@ -1578,7 +1579,7 @@ function envoyer() {
     envoiEnCours = false;
     S.env.push(p.copie.t); marquer(); enregistrer();
     peindreEnvoi(); nouvelleVerif();
-    message('ok', '✅ Devoir bien envoyé, bravo !' + (p.photoRetiree ? ' (La photo était trop lourde : elle n\'a pas pu être jointe.)' : ''));
+    message('ok', '✅ Devoir bien envoyé, bravo !' + (p.photoRetiree ? ' (La photo était trop lourde : elle n\'a pas pu être jointe.)' : '')); prevenirProf(false);
   }).catch(function (err) {
     envoiEnCours = false; peindreEnvoi();
     if (window.console) console.warn('Envoi impossible', err);
@@ -1588,6 +1589,13 @@ function envoyer() {
     $('#envoiSecours').hidden = false;
   });
 }
+/* Une notification sur le téléphone du professeur : le nom du devoir, jamais l'élève ni son code. Ratée, elle ne change rien à l'envoi. */
+function prevenirProf(code, t) {
+  if (!CONFIG.NOTIF_SUJET || !(/(^|\.)mathenlarge\.fr$/.test(location.hostname) || window.__essaiNotif)) return;
+  var m = { topic: CONFIG.NOTIF_SUJET, title: 'Nouvelle copie', tags: ['memo'], priority: 4, message: DM.TITRE_COURT + ' de ' + DM.NIVEAU_COURT + (code ? ' : appuyez pour la corriger.' : ', envoyée sans code : ouvrez le lien reçu par mail.') };
+  if (code) m.click = new URL('dm-prof.html?dm=' + DM.ID + '#copie=' + Date.parse(t), location.href).href;
+  try { fetch('https://ntfy.sh/', { method: 'POST', keepalive: true, body: JSON.stringify(m) }).catch(function () {}); } catch (e) {}
+}
 /* Avec le code : la copie est posée en ligne, sous le code. Le professeur la reçoit dans son espace de correction. */
 function envoyerAvecCode() {
   var c = JSON.parse(JSON.stringify(copiePourEnvoi(true))), avant = rendue;
@@ -1595,7 +1603,7 @@ function envoyerAvecCode() {
   S.env.push(c.t); rendue = c; marquer('env'); enregistrer();
   CODE.maintenant().then(function (ok) {
     envoiEnCours = false;
-    if (ok) message('ok', '✅ Devoir bien envoyé, bravo !');
+    if (ok) { message('ok', '✅ Devoir bien envoyé, bravo !'); prevenirProf(true, c.t); }
     else {
       S.env = S.env.filter(function (x) { return x !== c.t; }); if (rendue === c) rendue = avant; marquer('env'); enregistrer();
       message('err', CODE.etat() === 'panne' ? 'Internet ne répond pas : ton devoir n\'est pas encore envoyé. Ton travail est gardé. Réessaie dans quelques minutes.' : 'Ton devoir était aussi ouvert ailleurs. Vérifie tes réponses, puis envoie-le de nouveau.');
