@@ -761,10 +761,10 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "609573934667",
   appId: "1:609573934667:web:ea67ee1939eac14bf49fce"
 };
-/* Notifications sur ton téléphone à chaque nouvelle demande (application gratuite « ntfy ») :
-   installe ntfy, appuie sur « + » et abonne-toi exactement à ce nom. Laisse "" pour ne pas recevoir de notifications.
-   La notification ne contient que le niveau et les chapitres, jamais le message de l'élève. */
-const NOTIF_SUJET = "pause-maths-aja64uhcaamfsy";
+/* Un mail à chaque nouvelle demande, par EmailJS : même service et même modèle que les devoirs maison (dm-eleve.js). Mettre null pour ne rien recevoir.
+   Le mail ne contient que le niveau, les chapitres et le type, jamais le message de l'élève.
+   (ntfy.sh, utilisé avant, refuse depuis décembre 2026 tout message envoyé par une page web.) */
+const MAIL_PROF = { script:"https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js", cle:"1YKIi4or8eaRiVBZb", service:"service_ze2yuu9", modele:"template_3talbpa" };
 function empreinte(s){ let h=0x811c9dc5; for(const c of String(s).trim().toLowerCase()+"|pause-maths"){ h^=c.charCodeAt(0); h=Math.imul(h,0x01000193)>>>0; } return h.toString(36); }
 
 /* Chaque saison est une page du ciel avec 3 constellations (8 étoiles maximum chacune, pour que tout reste lisible).
@@ -3653,6 +3653,7 @@ function adopterDemandesInvite(){   // un visiteur qui crée ou reprend son pers
 }
 const mesDemandes = () => lireLocal("ids");
 const estMienne = d => mesDemandes().includes(d.id);
+const ALPH="0123456789ABCDEFGHJKMNPQRSTVWXYZ";   // sans I, L, O ni U, faciles à confondre
 function nouvelIdDem(){ const a=new Uint8Array(10); crypto.getRandomValues(a); return [...a].map(x=>ALPH[x%32]).join(""); }
 const codeLisible = id => id.slice(0,5)+"-"+id.slice(5);
 
@@ -3722,7 +3723,7 @@ function afficherDemandes(){
     const n=s=>dem.liste.filter(d=>d.statut===s).length;
     h+=`<div class="verre dem-info dem-prof-tete"><div><b>${dem.auth.currentUser.email||"Professeur"}</b> · connecté</div>
       <div class="dem-compteurs"><span>🕓 ${n("attente")} à lire</span><span>⏳ ${n("visible")} sans réponse</span><span>✅ ${n("repondue")} répondue${n("repondue")>1?"s":""}</span></div>
-      <div class="dem-actions-tete">${NOTIF_SUJET?`<button class="btn fantome petit" id="btnNotifDem">🔔 Tester la notification</button>`:""}<button class="btn fantome petit" id="btnMajDem">↻ Actualiser</button><button class="btn fantome petit" id="btnDecoDem">Se déconnecter</button></div></div>
+      <div class="dem-actions-tete">${MAIL_PROF?`<button class="btn fantome petit" id="btnNotifDem">✉️ Tester le mail</button>`:""}<button class="btn fantome petit" id="btnMajDem">↻ Actualiser</button><button class="btn fantome petit" id="btnDecoDem">Se déconnecter</button></div></div>
       <div class="onglets dem-onglets">${[["attente","🕓 À lire"],["visible","⏳ Sans réponse"],["repondue","✅ Répondues"],["toutes","Toutes"]].map(([v,t])=>`<button data-st="${v}" class="${dem.filtres.statut===v?"on":""}">${t}</button>`).join("")}</div>`;
   } else {
     h+=`<div class="verre dem-accueil">
@@ -3790,8 +3791,8 @@ function brancherDemandes(){
       else { m.className="msg ko"; m.textContent="Aucune demande avec ce code. Vérifie-le."; } };
     $("btnRetrOk").onclick=go; $("inRetrDem").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); }); $("inRetrDem").focus(); };
   const bmaj=$("btnMajDem"); if(bmaj) bmaj.onclick=()=>ouvrirDemandes("prof");
-  const bnot=$("btnNotifDem"); if(bnot) bnot.onclick=async()=>{ bnot.disabled=true; const ok=await notifierProf("Si tu lis ceci sur ton téléphone, les notifications fonctionnent.","🔔 Test · Pause Maths"); bnot.disabled=false;
-    bandeau(ok ? "Notification envoyée : regarde ton téléphone." : "La notification n'est pas partie (connexion ou réseau du collège ?)."); };
+  const bnot=$("btnNotifDem"); if(bnot) bnot.onclick=async()=>{ bnot.disabled=true; const ok=await notifierProf("Si tu lis ce mail, tout marche : tu en recevras un à chaque nouvelle demande.","Test, Pause Maths"); bnot.disabled=false;
+    bandeau(ok ? "Mail envoyé : regarde ta boîte de réception, et les indésirables." : "Le mail n'est pas parti (connexion, réseau du collège ou limite du mois atteinte ?)."); };
   const bdeco=$("btnDecoDem"); if(bdeco) bdeco.onclick=async()=>{ await dem.fb.signOut(dem.auth); await dem.fb.signInAnonymously(dem.auth); dem.prof=false; dem.liste=[]; listeProf(); montrer("eProf"); };
   Q("[data-ouvrir]").forEach(b=>b.onclick=()=>{ const d=dem.liste.find(x=>x.id===b.dataset.ouvrir), u=urlSure(d.reponse.url);
     if(u) ouvrirRessource({ titre:d.reponse.titre||"Ta fiche", icone:"✉️", url:u }); });
@@ -3871,10 +3872,16 @@ async function envoyerDemande(){
     $("zoneFormDem").scrollIntoView({ behavior:"smooth", block:"center" });
   }catch(e){ console.warn(e); b.disabled=false; ko("L'envoi n'a pas marché. Vérifie ta connexion et réessaie."); }
 }
-function notifierProf(message, titre="📬 Nouvelle demande · Pause Maths"){   // n'attend pas la réponse : une notification ratée ne bloque jamais l'élève
-  if(!NOTIF_SUJET) return Promise.resolve(false);
-  try{ return fetch("https://ntfy.sh/",{ method:"POST", keepalive:true, body:JSON.stringify({ topic:NOTIF_SUJET, title:titre, message, tags:["mailbox_with_mail"], priority:4, click:location.href.split("#")[0] }) }).then(r=>r.ok).catch(()=>false); }
-  catch(e){ return Promise.resolve(false); }
+function chargerMail(){   // la bibliothèque EmailJS, téléchargée seulement quand il y a un mail à envoyer
+  if(window.emailjs) return Promise.resolve(window.emailjs);
+  return new Promise((ok,non)=>{ const s=document.createElement("script"); s.src=MAIL_PROF.script; s.onload=()=>window.emailjs?ok(window.emailjs):non(new Error("mail")); s.onerror=()=>non(new Error("mail")); document.head.appendChild(s); setTimeout(()=>non(new Error("délai")),15000); });
+}
+async function notifierProf(message, titre="Nouvelle demande, Pause Maths"){   // on ne l'attend pas à l'envoi d'une demande : un mail raté ne bloque jamais l'élève
+  if(!MAIL_PROF || window.PM_EMULATEURS) return false;
+  try{
+    const m=await chargerMail(), r=await m.send(MAIL_PROF.service, MAIL_PROF.modele, { dm_titre:titre, nom:"Pause Maths", prenom:"", classe:"", date_envoi:new Date().toLocaleString("fr-FR",{ dateStyle:"long", timeStyle:"short" }), reponses_texte:message, lien_correction:location.href.split("#")[0], donnees_json:"-" }, { publicKey:MAIL_PROF.cle });
+    return r.status===200;
+  }catch(e){ console.warn("Mail d'avis non parti", e); return false; }
 }
 async function retrouverDemande(code){   // un élève qui change d'appareil retrouve sa demande avec son code
   const id=String(code).toUpperCase().replace(/[^0-9A-Z]/g,"").replace(/O/g,"0").replace(/[IL]/g,"1");
