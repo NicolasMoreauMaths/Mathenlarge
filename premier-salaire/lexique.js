@@ -6,7 +6,7 @@ const TOTAL_MOTS = Object.keys(LEX).length;
 const ty = s => s.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/(\d) (?=[€%])/g, '$1\u00a0').replace(/ (?=[?!:;»](?![a-z]))/g, '\u00a0').replace(/« /g, '«\u00a0');
 
 /* ── Le lexique de l'élève ── */
-const connu = k => S.libre || S.mots.includes(k);
+const connu = k => S.mots.includes(k);
 function badge() { const n = S.mots.length; $('#lex-n').textContent = n; $('#lex-n').hidden = !n; }
 function apprendre(k, depuis) { /* renvoie true si le mot est nouveau ; une petite carte s'envole vers le lexique */
   if (S.mots.includes(k)) return false; S.mots.push(k); S.neufs.push(k); sauver(); badge(); bip(740, 990);

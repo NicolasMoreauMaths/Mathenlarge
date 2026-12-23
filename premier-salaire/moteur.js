@@ -27,10 +27,14 @@ function fiche(h) {
 }
 
 /* ── État ── */
-const vierge = () => ({ v: 1, heros: null, ep: {}, cagnotte: 0, paris: {}, cours: null, libre: false, mots: [], neufs: [], vus: [] });
+const vierge = () => ({ v: 1, heros: null, ep: {}, cagnotte: 0, paris: {}, cours: {}, mots: [], neufs: [], vus: [] });
 let S;
 try { S = Object.assign(vierge(), JSON.parse(localStorage.getItem(CLE) || 'null') || {}); } catch (e) { S = vierge(); }
 if (!HEROS[S.heros]) S = vierge();
+delete S.libre; /* ancien réglage « tout ouvrir », retiré */
+/* Une partie en cours par activité : en commencer une autre n'efface pas la première */
+if (!S.cours || typeof S.cours !== 'object') S.cours = {}; else if (S.cours.id) S.cours = { [S.cours.id]: S.cours };
+const enCours = ep => { const c = S.cours[ep.id]; return c && c.n > 0 && c.n <= ep.etapes.length ? c : null; };
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
 const moi = () => HEROS[S.heros];
 const PERMIS = 1500;
@@ -184,6 +188,9 @@ function choix(z, { options, max = 40, suite, txt, pari }) {
       else { err++; b.disabled = true; b.classList.add('rate'); retour(z, 'ko', 'Pas tout à fait', o.r); }
     }; });
 }
+
+/* Bouton « revenir » de la barre : visible partout sauf à l'accueil et sur l'écran principal */
+const boutonRetour = () => { $('#b-retour').hidden = !!$('.hub,.hub2,.accueil', $('#scene')); };
 
 /* Tableau de proportionnalité, comme dans les leçons */
 const tprop = (l1, a, l2, b) => `<div class="tdef"><table class="tprop"><tr><th>${l1}</th>${a.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>${l2}</th>${b.map((x, i) => `<td${i === b.length - 1 ? ' class="res"' : ''}>${x}</td>`).join('')}</tr></table></div>`;
