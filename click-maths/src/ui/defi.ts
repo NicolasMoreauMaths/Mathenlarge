@@ -2,7 +2,7 @@
 import type { Defi, Fin, Genre, Resultat } from "../engine/defi.ts";
 import { mettreEnPage } from "../engine/ecriture.ts";
 import { clavierDe } from "../engine/saisie.ts";
-import { ajusterTexte, brancherArdoise, fermerArdoise, figerSaisie, ouvrirArdoise, preparerSaisie, reponseTapee } from "./ardoise.ts";
+import { mesurer, brancherArdoise, fermerArdoise, figerSaisie, ouvrirArdoise, preparerSaisie, reponseTapee } from "./ardoise.ts";
 import { $, P, R, blocMethode, contenu, defis, image, message, nomClasse, points, poser, reponseEcrite, t } from "./contexte.ts";
 import { montrerObjet } from "./fete.ts";
 import { bruit } from "./sons.ts";
@@ -35,7 +35,7 @@ function afficherQuestion(d: Defi): void {
   $("hint").innerHTML = mettreEnPage(indice);
   $("fb").textContent = ""; $("go").textContent = t("defi.valider");
   preparerSaisie(clavierDe(d.question));
-  afficherPoints(d); ajusterTexte();
+  afficherPoints(d); mesurer();
   q.focus({ preventScroll: true });
 }
 
@@ -80,7 +80,7 @@ function valider(sansReponse = false): void {
   }
   if (!sansReponse && !reponseTapee()) return;
   const r = defis.repondre(d, sansReponse ? null : reponseTapee());
-  if ("remarque" in r) { $("fb").innerHTML = `<span class="nu">${t("remarque." + r.remarque, r)}</span>`; ajusterTexte(); return; }
+  if ("remarque" in r) { $("fb").innerHTML = `<span class="nu">${t("remarque." + r.remarque, r)}</span>`; mesurer(); return; }
   bruit(r.juste ? "bonne" : "mauvaise");
   if (!r.juste) quandErreur();
   if (r.suite === "gagne") {
@@ -96,7 +96,7 @@ function valider(sansReponse = false): void {
   $("go").textContent = t(suite === "terminer" ? "defi.terminer" : suite === "fermer" ? "defi.fermer" : suite === "rattrapage" ? "defi.nouvel_essai" : "defi.suivante");
   $("idk").hidden = true;
   $("question").classList.toggle("corr", !r.juste); $("question").classList.toggle("muet", sansReponse);
-  figerSaisie(); afficherPoints(d); rafraichir(); ajusterTexte();
+  figerSaisie(); afficherPoints(d); rafraichir(); mesurer();
 }
 
 function finir(d: Defi): void {

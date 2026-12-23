@@ -6,9 +6,9 @@ import type { Saisie } from "../engine/saisie.ts";
 import { $, contenu, t } from "./contexte.ts";
 import { bruit } from "./sons.ts";
 
-const { claviers, nomsDesTouches } = contenu.reponses, DERRIERE = ["big", "refaire", "persob", "sonb", "chest", "daily", "bbtn"], PETIT = matchMedia("(max-width:899px)");
+const { claviers, nomsDesTouches } = contenu.reponses, DERRIERE = ["big", "refaire", "persob", "sonb", "chest", "daily", "bbtn"], PETIT = matchMedia("(max-width:899px)"), COUCHE = matchMedia("(max-width:899px) and (max-height:480px)"), LISIBLE = 20;
 let saisie: Saisie = VIDE, rangees: string[] = [], ecrit = false; // ecrit : l'élève peut écrire
-let retour: HTMLElement | null = null, defile = 0, depart = 0;
+let retour: HTMLElement | null = null, defile = 0, depart = 0, hautClavier = 0; // hautClavier : sa hauteur quand toutes les touches sont là
 
 export const reponseTapee = () => saisie.texte;
 
@@ -25,7 +25,7 @@ export function ouvrirArdoise(): void {
   retour = document.activeElement as HTMLElement | null; defile = scrollY;
   q.hidden = false; bloquerDerriere(true);
   if (PETIT.matches) scrollTo(0, 0);
-  mesurer(); bruit("tableau");
+  hautClavier = $("clavier").offsetHeight; bruit("tableau");
 }
 export function fermerArdoise(): void {
   const q = $("question");
@@ -33,23 +33,30 @@ export function fermerArdoise(): void {
   ecrit = false; bloquerDerriere(false); bruit("tableau_part");
   if (PETIT.matches) scrollTo(0, defile);
   if (retour?.isConnected) retour.focus({ preventScroll: true });
+  $("big").style.translate = "";
   q.classList.add("part");
   depart = window.setTimeout(() => { q.hidden = true; q.classList.remove("part"); }, 220);
 }
-/** Le tableau et le clavier se partagent la hauteur, du haut du bureau au bas de l'écran */
-function mesurer(): void {
-  const q = $("question");
+const tient = () => $("ecran").scrollHeight <= $("ecran").clientHeight + 1, ecrireEn = (taille: number) => { $("ecran").style.fontSize = taille + "px"; };
+/** Le tableau est accroché au mur, le clavier est devant le bureau : entre les deux, on voit toujours le cahier et les objets, sauf si le texte a vraiment besoin de la place. */
+export function mesurer(): void {
+  const q = $("question"), a = $("ardoise"), petit = PETIT.matches, couche = COUCHE.matches;
   if (q.hidden) return;
-  q.style.setProperty("--libre", Math.max(250, innerHeight - q.parentElement!.getBoundingClientRect().top - (PETIT.matches ? 0 : 12)) + "px");
-  q.style.setProperty("--scene", $("scene").clientHeight + "px");
-  q.style.setProperty("--large", PETIT.matches ? "100%" : Math.min(document.querySelector(".gauche")!.clientWidth, 1.6 * $("scene").clientWidth) + "px");
-  ajusterTexte();
-}
-/** L'écriture la plus grande qui tient sur le tableau */
-export function ajusterTexte(): void {
-  const e = $("ecran");
-  for (let taille = 27; taille >= 15; taille--) { e.style.fontSize = taille + "px"; if (e.scrollHeight <= e.clientHeight + 1) break; }
-  e.scrollTop = 0;
+  if (petit) scrollTo(0, 0);
+  const scene = $("scene").clientHeight, libre = Math.max(250, innerHeight - q.parentElement!.getBoundingClientRect().top - (petit ? 0 : 12)), clavier = $("clavier").offsetHeight;
+  q.style.height = libre + "px";
+  q.style.width = petit ? "100%" : Math.min(document.querySelector(".gauche")!.clientWidth, Math.max(560, scene * 1.194)) + "px";
+  const bas = petit ? libre - clavier : Math.max(Math.min(scene * 0.92, libre - hautClavier), Math.min(libre - hautClavier, 440)); // le haut du clavier
+  $("clavier").style.top = couche ? "" : bas + "px";
+  $("big").style.translate = couche ? "" : `0 ${Math.max(0, bas - scene * (petit ? 1 : 0.92))}px`; // s'il reste de la place, la scène descend jusqu'au clavier
+  ecrireEn(LISIBLE);
+  if (couche) a.style.height = "";
+  else {
+    const plusHaut = bas - 6;
+    for (let h = Math.min(plusHaut, Math.max(bas - scene * (petit ? 0.4 : 0.36), 190)); ; h += 14) { a.style.height = Math.min(h, plusHaut) + "px"; if (h >= plusHaut || tient()) break; }
+  }
+  for (let taille = 27; taille >= 15; taille--) { ecrireEn(taille); if (tient()) break; } // l'écriture la plus grande qui tient
+  $("ecran").scrollTop = 0;
 }
 
 /* ── Le clavier ── */
@@ -61,6 +68,7 @@ export function preparerSaisie(type: keyof Reponses["claviers"]): void {
   }
   saisie = VIDE; ecrit = true;
   $("clavier").classList.remove("fini");
+  if (!$("question").hidden) hautClavier = $("clavier").offsetHeight;
   afficherSaisie();
 }
 /** La réponse est donnée : elle reste au tableau, le clavier se met en pause */
@@ -75,6 +83,7 @@ function changer(suivante: Saisie, son: "craie" | "effacer"): void {
   saisie = suivante; bruit(son);
   $("fb").textContent = ""; // une remarque s'efface dès que l'élève corrige
   afficherSaisie();
+  if (!tient()) mesurer(); // une fraction prend plus de hauteur
 }
 export function brancherArdoise(valider: () => void): void {
   $("clavier").onmousedown = (e) => e.preventDefault(); // le curseur du clavier ne se pose pas sur les touches : Entrée valide toujours
@@ -82,7 +91,7 @@ export function brancherArdoise(valider: () => void): void {
   $("bk").onclick = () => changer(effacer(saisie), "effacer");
   $("go").onclick = valider;
   addEventListener("resize", mesurer);
-  void document.fonts?.ready.then(ajusterTexte);
+  void document.fonts?.ready.then(mesurer);
 }
 /** Le vrai clavier marche aussi. Répond vrai si la touche a servi. */
 export function toucheTapee(e: KeyboardEvent): boolean {
