@@ -5,6 +5,7 @@ import type { BankFile, Exercise } from "../schemas/math-bank.ts";
 import type { RelicDef } from "../schemas/relics.ts";
 import type { Rules } from "../schemas/rules.ts";
 import type { StatusDef } from "../schemas/statuses.ts";
+import type { Texts } from "../schemas/texts.ts";
 
 /** Contenu brut, tel que lu dans les fichiers JSON (pas encore vérifié). */
 export type RawContent = {
@@ -14,6 +15,7 @@ export type RawContent = {
   statuses: unknown;
   enemies: unknown;
   events: unknown;
+  texts: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -26,6 +28,7 @@ export type Content = {
   enemies: Record<string, EnemyDef>;
   encounters: Encounter[];
   events: Record<string, EventDef>;
+  texts: Texts;
   banks: BankFile["bank"][];
   exercises: Exercise[];
 };

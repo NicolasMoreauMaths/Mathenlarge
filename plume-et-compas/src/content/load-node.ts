@@ -27,6 +27,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
     statuses: readJson(join(dataDir, "statuses.json")),
     enemies: readJson(join(dataDir, "enemies.json")),
     events: readJson(join(dataDir, "events.json")),
+    texts: readJson(join(dataDir, "texts.json")),
     banks: files.map((file) => ({ file, data: readJson(join(bankDir, file)) })),
   };
 }

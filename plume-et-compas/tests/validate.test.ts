@@ -63,6 +63,7 @@ describe("validation : erreurs détectées", () => {
   it("étiquette de carte sans exercice", () => {
     const raw = fresh();
     (raw.cards as Any).cards[0].tags = ["fractions"];
+    raw.banks = raw.banks.filter((b) => !b.file.includes("fractions"));
     expectError(raw, /aucun exercice, alors que des cartes en ont besoin/);
   });
   it("références cassées (état, carte de départ, ennemi, action)", () => {

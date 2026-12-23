@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { checkAnswer, parseNumeric } from "../src/engine/math/check.ts";
-import { equivalent, evaluate, isExpandedReduced, isFactored, parseExpression, parseRelation } from "../src/engine/math/expr.ts";
+import { equivalent, evaluate, isExpandedReduced, isFactored, nearlyEqual, parseExpression, parseRelation } from "../src/engine/math/expr.ts";
 import type { Exercise } from "../src/schemas/math-bank.ts";
 
 const value = (s: string, vars = {}) => evaluate(parseExpression(s), vars);
@@ -141,5 +141,25 @@ describe("correction d'une réponse", () => {
     const fact: Exercise = { ...base, type: "expression", prompt: "Factorise", answer: "(x+3)(x-3)", answer_form: "factored" };
     assert.equal(checkAnswer(fact, "(x-3)(x+3)").status, "correct");
     assert.equal(checkAnswer(fact, "x^2 - 9").status, "incomplete");
+  });
+});
+
+describe("priorité de la barre de fraction", () => {
+  const val = (src: string) => evaluate(parseExpression(src));
+  it("une fraction se lit d'un bloc dans un produit ou un quotient", () => {
+    assert.ok(nearlyEqual(val("2/3 : 4/5"), 5 / 6));
+    assert.ok(nearlyEqual(val("3/4 * 5/2"), 15 / 8));
+    assert.ok(nearlyEqual(val("1/2 + 1/3 * 3/4"), 0.75));
+    assert.ok(nearlyEqual(val("-3/4 + 1"), 0.25));
+    assert.ok(nearlyEqual(val("12 : 3/4"), 16));
+  });
+  it("les autres écritures gardent leur sens", () => {
+    assert.ok(nearlyEqual(val("12 : 4 : 3"), 1));
+    assert.ok(nearlyEqual(val("8/4/2"), 1));
+    assert.ok(nearlyEqual(val("2^3/4"), 2));
+    assert.ok(nearlyEqual(val("-3^2"), -9));
+    assert.ok(nearlyEqual(evaluate(parseExpression("2x/3"), { x: 6 }), 4));
+    assert.ok(nearlyEqual(evaluate(parseExpression("3/4x"), { x: 8 }), 6));
+    assert.ok(nearlyEqual(evaluate(parseExpression("(x+1)/2"), { x: 5 }), 3));
   });
 });

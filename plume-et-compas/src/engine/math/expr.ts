@@ -135,17 +135,32 @@ class Parser {
     return !!t && (t.t === "num" || t.t === "var" || t.t === "(" || t.t === "sqrt" || t.t === "pi" || t.t === "hole");
   }
 
+  // Priorités : la barre de fraction « / » lie plus fort que « × » et « : »
+  // (comme une fraction écrite à la main) : 2/3 : 4/5 se lit (2/3) ÷ (4/5).
   private product(): Node {
-    let left = this.unary();
+    let left = this.fraction();
     for (;;) {
       const t = this.peek();
-      if (t?.t === "*") { this.next(); left = { k: "mul", a: left, b: this.unary(), implicit: false }; }
-      else if (t?.t === "/") { this.next(); left = { k: "div", a: left, b: this.unary(), sym: t.v === "÷" ? "÷" : "/" }; }
+      if (t?.t === "*") { this.next(); left = { k: "mul", a: left, b: this.fraction(), implicit: false }; }
+      else if (t?.t === "/" && t.v === "÷") { this.next(); left = { k: "div", a: left, b: this.fraction(), sym: "÷" }; }
+      else if (t?.t === "/") { this.next(); left = { k: "div", a: left, b: this.unary(), sym: "/" }; } // après un produit sous-entendu : 2x/3
       else if (this.startsAtom(t)) {
         // multiplication sous-entendue : 3x, 2(x+1), (a)(b) — mais pas « 3 4 » ni « x2 »
         if (t!.t === "num") this.fail("Il manque un signe d'opération avant ce nombre");
         left = { k: "mul", a: left, b: this.power(), implicit: true };
       } else return left;
+    }
+  }
+
+  private fraction(): Node {
+    const t = this.peek();
+    if (t?.t === "-") { this.next(); return { k: "neg", a: this.fraction() }; }
+    if (t?.t === "+") { this.next(); return this.fraction(); }
+    let left = this.power();
+    for (;;) {
+      const s = this.peek();
+      if (s?.t === "/" && s.v === "/") { this.next(); left = { k: "div", a: left, b: this.unary(), sym: "/" }; }
+      else return left;
     }
   }
 

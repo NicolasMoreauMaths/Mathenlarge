@@ -16,6 +16,8 @@ export const RelicDef = z.strictObject({
   id: Id,
   name: Text,
   rarity: z.enum(RELIC_RARITIES),
+  /** Ce que fait l'objet, en une phrase (affichée au joueur). */
+  description: Text,
   flavor: z.string().optional(),
   art: Id,
   triggers: z.array(z.strictObject({

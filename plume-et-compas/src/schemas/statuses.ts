@@ -23,7 +23,8 @@ export const StatusDef = z.strictObject({
   id: Id,
   name: Text,
   kind: z.enum(["buff", "debuff"]),
-  /** Texte affiché ; {stacks} est remplacé par le nombre de charges, {value} par la valeur du 1er modificateur en %. */
+  /** Texte affiché ; {stacks} est remplacé par le nombre de charges, {value} par l'écart du 1er modificateur en %,
+   *  {total} par charges × valeur du 1er effet déclenché. */
   description: Text,
   /** intensity : les charges sont une puissance ; duration : les charges sont des tours restants. */
   stacking: z.enum(["intensity", "duration"]),

@@ -17,6 +17,7 @@ import type { Exercise } from "../schemas/math-bank.ts";
 import { RelicsFile } from "../schemas/relics.ts";
 import { Rules } from "../schemas/rules.ts";
 import { StatusesFile } from "../schemas/statuses.ts";
+import { Texts } from "../schemas/texts.ts";
 import type { Content, Coverage, Issue, RawContent, ValidationReport } from "./types.ts";
 
 z.config(z.locales.fr());
@@ -146,6 +147,7 @@ export function validateContent(raw: RawContent): ValidationReport {
   const statusesFile = parseFile(StatusesFile, raw.statuses, "statuses.json", issues);
   const enemiesFile = parseFile(EnemiesFile, raw.enemies, "enemies.json", issues);
   const eventsFile = parseFile(EventsFile, raw.events, "events.json", issues);
+  const texts = parseFile(Texts, raw.texts, "texts.json", issues);
   const banks = raw.banks.map((b) => ({ file: `math-bank/${b.file}`, data: parseFile(BankFile, b.data, `math-bank/${b.file}`, issues) }));
 
   const cards = cardsFile?.cards ?? [];
@@ -335,11 +337,11 @@ export function validateContent(raw: RawContent): ValidationReport {
   }
 
   const ok = !issues.some((i) => i.level === "error");
-  const complete = rules && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile;
+  const complete = rules && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts;
   const content: Content | null = ok && complete
     ? {
         rules, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
-        encounters, events: index(events),
+        encounters, events: index(events), texts,
         banks: banks.flatMap((b) => (b.data ? [b.data.bank] : [])),
         exercises,
       }

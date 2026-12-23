@@ -7,3 +7,4 @@ export * from "./enemies.ts";
 export * from "./events.ts";
 export * from "./rules.ts";
 export * from "./math-bank.ts";
+export * from "./texts.ts";
