@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chargerContenu } from "../src/content/load-node.ts";
-import { ecrireReponse, genre } from "../src/engine/ecriture.ts";
+import { ecrireReponse, genre, mettreEnPageEnonce } from "../src/engine/ecriture.ts";
 import { generateur } from "../src/engine/hasard.ts";
 import { creerMoteur } from "../src/engine/moteur.ts";
 import { creerJuge } from "../src/engine/reponse.ts";
@@ -55,4 +55,10 @@ test("chaque réponse du jeu peut s'écrire avec son clavier, et elle est accept
 test("le clavier ne trahit pas un résultat entier", () => {
   assert.equal(clavierDe({ enonce: "1/3 + 2/3", indice: "", reponse: "1" }), "fraction");
   assert.equal(clavierDe({ enonce: "6 × 7", indice: "", reponse: "42" }), "nombre");
+});
+
+test("énoncé : un calcul n'est jamais coupé en fin de ligne", () => {
+  assert.equal(mettreEnPageEnonce("Résous 5x + 3 = 4x + 8"), "Résous 5x\u00a0+\u00a03\u00a0=\u00a04x\u00a0+\u00a08");
+  assert.equal(mettreEnPageEnonce("4 × 7"), '<span class="bloc">4\u00a0×\u00a07</span>');
+  assert.equal(mettreEnPageEnonce("Programme : choisis 7"), "Programme : choisis 7");
 });

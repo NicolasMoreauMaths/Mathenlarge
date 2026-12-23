@@ -1,6 +1,6 @@
 // Le déroulé d'un défi au tableau : questions, réponses, corrections.
 import type { Defi, Fin, Genre, Resultat } from "../engine/defi.ts";
-import { mettreEnPage } from "../engine/ecriture.ts";
+import { mettreEnPage, mettreEnPageEnonce } from "../engine/ecriture.ts";
 import { clavierDe } from "../engine/saisie.ts";
 import { mesurer, brancherArdoise, fermerArdoise, figerSaisie, ouvrirArdoise, preparerSaisie, reponseTapee } from "./ardoise.ts";
 import { $, P, R, blocMethode, contenu, defis, image, message, nomClasse, points, poser, reponseEcrite, t } from "./contexte.ts";
@@ -31,7 +31,7 @@ function afficherQuestion(d: Defi): void {
   const q = $("question");
   q.classList.remove("corr"); q.classList.toggle("long", enonce.replace(/<[^>]+>/g, "").length > 60);
   $("idk").hidden = d.genre === "dore";
-  $("q").innerHTML = mettreEnPage(enonce);
+  $("q").innerHTML = mettreEnPageEnonce(enonce);
   $("hint").innerHTML = mettreEnPage(indice);
   $("fb").textContent = ""; $("go").textContent = t("defi.valider");
   preparerSaisie(clavierDe(d.question));

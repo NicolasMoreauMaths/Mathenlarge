@@ -49,7 +49,7 @@ function cadrer(): string {
   const gauche = Math.min(0, Math.max(q.clientWidth - k * r.width, a.offsetLeft + a.offsetWidth / 2 - k * (x + l / 2)));
   return `translate(${gauche - r.left}px,${bordDuBureau - k * table - r.top}px) scale(${k})`;
 }
-const tient = () => $("ecran").scrollHeight <= $("ecran").clientHeight + 1, ecrireEn = (taille: number) => { $("ecran").style.fontSize = taille + "px"; };
+const tient = () => $("ecran").scrollHeight <= $("ecran").clientHeight + 1 && $("ecran").scrollWidth <= $("ecran").clientWidth + 1, ecrireEn = (taille: number) => { $("ecran").style.fontSize = taille + "px"; };
 /** Le tableau en haut, le clavier en bas ; entre les deux on voit le bureau, sauf si le texte a vraiment besoin de la place. */
 export function mesurer(): void {
   const q = $("question"), a = $("ardoise"), clavier = $("clavier"), couche = COUCHE.matches, corr = q.classList.contains("corr");
@@ -61,9 +61,10 @@ export function mesurer(): void {
   const plein = corr ? hautClavier : (hautClavier = clavier.offsetHeight);
   bordDuBureau = couche ? H * 0.8 : H - plein - Math.min(120, Math.max(50, H * 0.13));
   const plusHaut = (couche ? H : H - clavier.offsetHeight) - HAUT - 6;
-  ecrireEn(LISIBLE);
+  q.classList.remove("coupe"); ecrireEn(LISIBLE);
   for (let h = couche ? plusHaut : Math.min(plusHaut, bordDuBureau - HAUT - 10, large * 0.8); ; h += 14) { a.style.height = Math.min(h, plusHaut) + "px"; if (h >= plusHaut || tient()) break; }
   for (let taille = 30; taille >= 15; taille--) { ecrireEn(taille); if (tient()) break; } // l'écriture la plus grande qui tient
+  if ($("ecran").scrollWidth > $("ecran").clientWidth + 1) q.classList.add("coupe"); // vraiment trop long pour cet écran : on accepte de couper le calcul
   $("ecran").scrollTop = 0;
   if (approche || largeur !== L || hauteur !== H) { // on arrive, ou la fenêtre a changé de taille
     const camera = cadrer();
