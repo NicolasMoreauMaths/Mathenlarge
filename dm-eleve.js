@@ -9,6 +9,8 @@
 (function () {
 'use strict';
 var DM = window.MelDM;
+/* Le code personnel de l'élève (compte-eleve.js). Sans ce fichier, la page marche comme avant, sans code. */
+var CODE = window.COMPTE || null;
 /* Le dossier où se trouve ce fichier : la page d'un devoir peut être rangée ailleurs. */
 var ICI = ((document.currentScript && document.currentScript.src) || '').replace(/[^\/]*$/, '');
 
@@ -40,10 +42,31 @@ var COQUILLE = {
   '  <div id="retourCorps"></div>',
   '</div>',
   '',
+  '<div class="carte" id="quiEsTu">',
+  '  <p class="carte-titre">📝 Qui es-tu ?</p>',
+  '  <div class="code-zone" id="codeZone" hidden>',
+  '    <form id="codeForm" novalidate><label for="id-code">🔑 Ton code personnel</label>',
+  '      <div class="code-ligne"><input type="text" id="id-code" placeholder="RENARD-1234-AB" maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn-plein" id="codeBtn">Entrer</button></div></form>',
+  '    <p class="code-msg" id="codeMsg" role="status"></p>',
+  '    <p class="code-aide" id="codeAide">C\'est le code donné par ton professeur, le même que pour la Pause Maths. Tu retrouves ton devoir sur n\'importe quel ordinateur, et ta copie corrigée s\'affichera ici.</p>',
+  '    <div class="ou" id="codeOu">pas de code ?</div>',
+  '  </div>',
+  '  <div class="code-ouvert" id="codeOuvert" hidden>',
+  '    <p><b id="codeNom"></b><span id="codeEtat"></span></p>',
+  '    <button type="button" class="btn-discret" id="codeFin">J\'ai fini : fermer mon devoir</button>',
+  '  </div>',
+  '  <div class="code-local" id="codeLocal" hidden><p id="codeLocalTxt"></p><button type="button" class="btn-plein" id="codeLocalOui">Oui, je le garde avec mon code</button> <button type="button" class="btn-discret" id="codeLocalNon">Non</button></div>',
+  '  <div class="ident" id="ident">',
+  '    <div><label for="id-nom">Nom</label><input type="text" id="id-nom" autocomplete="off" maxlength="40"></div>',
+  '    <div><label for="id-prenom">Prénom</label><input type="text" id="id-prenom" autocomplete="off" maxlength="40"></div>',
+  '    <div><label for="id-classe">Classe</label><input type="text" id="id-classe" autocomplete="off" maxlength="12" placeholder="exemple : ' + DM.esc(DM.NIVEAU_COURT || '3e') + ' B"></div>',
+  '  </div>',
+  '</div>',
+  '',
   '<details class="bandeau mode" id="modeEmploi">',
   '  <summary><span aria-hidden="true">🧭</span> Mode d\'emploi — à lire avant de commencer</summary>',
   '  <div class="mode-corps">',
-  '    <div class="mode-item"><b>💾 Ton travail s\'enregistre tout seul</b>Chaque réponse est gardée sur cet appareil, au fur et à mesure. Tu peux fermer la page et revenir plus tard, en plusieurs fois : tout sera encore là (sur le même appareil et le même navigateur).</div>',
+  '    <div class="mode-item"><b>💾 Ton travail s\'enregistre tout seul</b>Tu peux fermer la page et revenir plus tard, en plusieurs fois. Avec ton code personnel, tu retrouves tout sur n\'importe quel ordinateur. Sans code, ton travail reste sur cet appareil et ce navigateur.</div>',
   '    <div class="mode-item"><b>🔢 Pour écrire un calcul</b>Touche une case : un clavier de maths apparaît. Pour une fraction, appuie sur <span class="touche">▯/▯</span>, écris le numérateur, puis <span class="touche">Suivant</span>, écris le dénominateur, puis encore <span class="touche">Suivant</span>. Sur un ordinateur, le clavier habituel fonctionne aussi (<span class="touche">/</span> pour une fraction, <span class="touche">*</span> pour ×).</div>',
   '    <div class="mode-item"><b>✍️ Un calcul = une étape par ligne</b>Le bouton « Recopier la ligne » recopie la ligne précédente : il ne te reste qu\'à modifier ce qui change. La touche <span class="touche">Suivant</span> passe à la ligne d\'après. Le site te prévient si une ligne est incomplète ou si une fraction peut encore être simplifiée, mais il ne te dit pas si ton résultat est juste.</div>',
   '    <div class="mode-item"><b>📐 Pour construire une figure</b>Choisis le point à placer, puis touche un nœud du quadrillage. Tu peux ensuite le faire glisser pour le déplacer. Les points se relient tout seuls.</div>',
@@ -51,15 +74,6 @@ var COQUILLE = {
   '    <div class="mode-item"><b>📨 Pour rendre le devoir</b>Tout en bas : auto-évaluation, puis bouton « Envoyer ». Tu peux envoyer un devoir incomplet. Le corrigé apparaîtra sur cette page après la date limite.</div>',
   '  </div>',
   '</details>',
-  '',
-  '<div class="carte">',
-  '  <p class="carte-titre">📝 Qui es-tu ?</p>',
-  '  <div class="ident">',
-  '    <div><label for="id-nom">Nom</label><input type="text" id="id-nom" autocomplete="off" maxlength="40"></div>',
-  '    <div><label for="id-prenom">Prénom</label><input type="text" id="id-prenom" autocomplete="off" maxlength="40"></div>',
-  '    <div><label for="id-classe">Classe</label><input type="text" id="id-classe" autocomplete="off" maxlength="12" placeholder="exemple : ' + DM.esc(DM.NIVEAU_COURT || '3e') + ' B"></div>',
-  '  </div>',
-  '</div>',
   '',
   '<nav class="suivi" aria-label="Progression">',
   '  <div class="suivi-barre" aria-hidden="true"><i id="suiviBarre"></i></div>',
@@ -205,9 +219,34 @@ function remettreEnForme(o) {
   return n;
 }
 function chargerCopie() { var o = null; try { o = JSON.parse(lire(CLE) || 'null'); } catch (e) {} return remettreEnForme(o); }
-var S = chargerCopie();
+/* ── Avec le code personnel ──
+   La copie est alors en ligne, sous ce code et sans aucun nom (compte-eleve.js), et rien n'est écrit dans la case commune
+   de l'appareil : le suivant ne trouve pas le devoir du précédent.
+   avecCode : un code est ouvert. attente : le devoir n'est pas encore arrivé, on n'enregistre rien.
+   rendue : la dernière copie envoyée avec le code, telle qu'elle a été envoyée. */
+var avecCode = false, attente = false, rendue = null, verifie = false, modifsLigne = {};
+var PHOTO_SURE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+function photoSure(p) { return typeof p === 'string' && PHOTO_SURE.test(p) ? p : ''; }
+function etatEnLigne() {
+  var s = JSON.parse(JSON.stringify(S)), o = { v: 1, s: s, b: [DM.QUESTIONS.filter(function (q) { return DM.etat(q, S.r[q.id]) === 'complet'; }).length, DM.QUESTIONS.length] };
+  delete s.id;
+  if (photo) o.ph = photo;
+  if (rendue) { o.c = JSON.parse(JSON.stringify(rendue)); if (photo && o.c.ph && o.c.ph[0] === photo) o.c.ph = 1; }   /* la même photo n'est pas rangée deux fois */
+  return o;
+}
+function copieRendue(o) {
+  var c = o && o.c; if (!c || typeof c !== 'object' || !c.r) return null;
+  if (c.ph === 1) c.ph = photoSure(o.ph) ? [o.ph] : []; return c;
+}
+var S = chargerCopie(), photo = lire(CLE_PHOTO) || '';
+if (CODE) {
+  CODE.relier({ champ: 'dm', sous: DM.ID, aussi: 'dmRetour.' + DM.ID, donner: etatEnLigne, etat: function (e) { etatCode(e); } });
+  if (CODE.code()) {   /* page rechargée, ou code déjà entré dans une autre activité */
+    var ici = CODE.ici(); S = remettreEnForme(ici && ici.s); photo = photoSure(ici && ici.ph); rendue = copieRendue(ici);
+    if (ici) avecCode = true; else attente = true;
+  }
+}
 var dejaCommence = S.maj > 0;
-var photo = lire(CLE_PHOTO) || '';
 S.tr.s++;
 
 var sale = false, minuterie = null, erreurStockage = !stockageOk;
@@ -216,7 +255,7 @@ var sale = false, minuterie = null, erreurStockage = !stockageOk;
 var modifs = {}, majStock = S.maj;
 function marquer(quoi) {
   sale = true; S.maj = Date.now();
-  if (quoi) modifs[quoi] = 1;
+  if (quoi) { modifs[quoi] = 1; modifsLigne[quoi] = 1; }
   if (!minuterie) minuterie = setTimeout(enregistrer, 300);
 }
 /* Le devoir est ouvert dans deux onglets ou deux fenêtres : on reprend de l'autre tout ce
@@ -263,8 +302,10 @@ function releverLeurres() {
 }
 function enregistrer() {
   clearTimeout(minuterie); minuterie = null;
+  if (attente) return true;
   releverLeurres();
   if (!sale) return true;
+  if (avecCode) { sale = false; modifs = {}; CODE.sauver(); afficherSauve(true); return true; }
   var change = [];
   if (!modifs.tout) {
     try {
@@ -281,6 +322,12 @@ function enregistrer() {
 }
 function afficherSauve(ok) {
   var el = $('#sauve'), d = new Date();
+  if (avecCode) {
+    var e = CODE.etat(), pb = e === 'panne';
+    el.className = 'sauve ' + (pb ? 'ko' : 'ok'); el.textContent = pb ? '⚠ Pas enregistré en ligne' : e === 'ok' ? '☁️ Enregistré' : '… Enregistrement';
+    $('#codeEtat').textContent = pb ? '⚠ Internet ne répond pas. Ton travail est gardé sur cet appareil et partira dès que possible : ne ferme pas la page.' : 'Ton devoir est enregistré avec ton code.';
+    $('#alerteStockage').hidden = true; return;
+  }
   if (ok) { el.className = 'sauve ok'; el.innerHTML = '✓ Enregistré<span class="sv-h"> à ' + deux(d.getHours()) + ' h ' + deux(d.getMinutes()) + '</span>'; }
   else { el.className = 'sauve ko'; el.textContent = '⚠ Enregistrement impossible'; }
   $('#alerteStockage').hidden = !erreurStockage;
@@ -290,7 +337,7 @@ window.addEventListener('beforeunload', enregistrer);
 setInterval(enregistrer, 15000);
 /* Si le devoir est ouvert dans deux onglets, chacun suit ce que l'autre enregistre. */
 window.addEventListener('storage', function (e) {
-  if (e.key !== CLE || !e.newValue) return;
+  if (avecCode || attente || e.key !== CLE || !e.newValue) return;
   try {
     var n = remettreEnForme(JSON.parse(e.newValue));
     if (n.maj === majStock) return;
@@ -1377,11 +1424,16 @@ function reduirePhoto(fichier) {
     img.src = url;
   });
 }
+function garderPhoto() {
+  if (avecCode) { marquer('photo'); enregistrer(); return true; }
+  if (!photo) { oublier(CLE_PHOTO); return true; }
+  return ecrire(CLE_PHOTO, photo);
+}
 function peindrePhoto() {
   var z = $('#photoApercu');
   z.innerHTML = photo ? '<div class="photo-item"><img alt="Photo jointe au devoir" src="' + photo + '"><button type="button" aria-label="Retirer la photo">×</button></div>' : '';
   $('#photoBtn').textContent = photo ? '🔁 Remplacer la photo' : '📎 Choisir ou prendre une photo';
-  if (photo) $('#photoEtat').textContent = 'Photo jointe (' + Math.round(photo.length / 1024) + ' Ko).';
+  $('#photoEtat').textContent = photo ? 'Photo jointe (' + Math.round(photo.length / 1024) + ' Ko).' : '';
 }
 $('#photoFichier').addEventListener('change', function () {
   var f = this.files && this.files[0]; this.value = '';
@@ -1389,13 +1441,13 @@ $('#photoFichier').addEventListener('change', function () {
   if (!/^image\//.test(f.type)) { $('#photoEtat').textContent = 'Ce fichier n\'est pas une image.'; return; }
   $('#photoEtat').textContent = 'Réduction de la photo…';
   reduirePhoto(f).then(function (d) {
-    photo = d; if (!ecrire(CLE_PHOTO, d)) $('#photoEtat').textContent = 'Photo jointe, mais elle ne sera pas gardée si tu fermes la page.';
+    photo = d; if (!garderPhoto()) $('#photoEtat').textContent = 'Photo jointe, mais elle ne sera pas gardée si tu fermes la page.';
     peindrePhoto();
   }).catch(function () { $('#photoEtat').textContent = 'Impossible d\'utiliser cette photo. Essaie avec une autre image.'; });
 });
 $('#photoApercu').addEventListener('click', function (e) {
   if (!e.target.closest('button')) return;
-  photo = ''; oublier(CLE_PHOTO); $('#photoEtat').textContent = 'Photo retirée.'; peindrePhoto();
+  photo = ''; garderPhoto(); peindrePhoto(); $('#photoEtat').textContent = 'Photo retirée.';
 });
 
 /* ══════════ 8. ENVOI ══════════ */
@@ -1472,25 +1524,27 @@ function nouvelleVerif() {
 function message(cls, txt) { var m = $('#envoiMsg'); m.className = 'envoi-msg ' + cls; m.textContent = txt; }
 function peindreEnvoi() {
   var n = S.env.length, btn = $('#btnEnvoi'), b = $('#bandeauEnvoye');
+  $('#envoi .verif').hidden = $('.sauvegarde').hidden = avecCode;   /* avec le code, on change d'appareil sans fichier */
+  $('#envoiSous').textContent = avecCode ? 'Ta copie part directement chez ton professeur, avec ton code. Pas besoin d\'écrire ton nom.' : 'Vérifie ton nom, ton prénom et ta classe, puis envoie. Ton professeur recevra ta copie.';
   if (!n) { b.hidden = true; btn.disabled = envoiEnCours; btn.textContent = 'Envoyer mon devoir'; return; }
   var reste = CONFIG.ENVOIS_MAX - n, quand = dateFr(new Date(S.env[n - 1]));
   b.hidden = false;
   b.textContent = '✅ Devoir envoyé le ' + quand + '. ' + (reste > 0 ? 'Si tu corriges quelque chose, tu peux le renvoyer une fois : le nouvel envoi remplacera le premier.' : 'Tu l\'as déjà renvoyé : c\'est ce dernier envoi qui compte.') +
-    ' Quand ton professeur aura corrigé, il te donnera un lien : ta copie corrigée s\'ouvrira ici, sur cette page.';
+    (avecCode ? ' Quand ton professeur l\'aura corrigée, ta copie s\'affichera ici : reviens avec ton code.' : ' Quand ton professeur aura corrigé, il te donnera un lien : ta copie corrigée s\'ouvrira ici, sur cette page.');
   btn.disabled = envoiEnCours || reste <= 0;
   btn.textContent = reste > 0 ? 'Renvoyer mon devoir corrigé' : 'Devoir envoyé ✓';
 }
 function envoyer() {
   if (envoiEnCours) return;
   $('#envoiSecours').hidden = true;
-  var manque = ['nom', 'prenom', 'classe'].filter(function (k) { return !S.id[k].trim(); });
+  var manque = avecCode ? [] : ['nom', 'prenom', 'classe'].filter(function (k) { return !S.id[k].trim(); });
   ['nom', 'prenom', 'classe'].forEach(function (k) { $('#id-' + k).classList.toggle('manque', manque.indexOf(k) >= 0); });
   if (manque.length) {
     message('err', 'Il manque ton ' + manque.join(', ton ').replace('ton classe', 'ta classe').replace('prenom', 'prénom') + ' en haut de la page.');
     $('#id-' + manque[0]).focus(); return;
   }
   if (S.env.length >= CONFIG.ENVOIS_MAX) return;
-  if (parseInt($('#verifRep').value, 10) !== verif.a * verif.b) { message('err', 'La réponse à la petite vérification n\'est pas la bonne. Réessaie.'); $('#verifRep').focus(); return; }
+  if (!avecCode && parseInt($('#verifRep').value, 10) !== verif.a * verif.b) { message('err', 'La réponse à la petite vérification n\'est pas la bonne. Réessaie.'); $('#verifRep').focus(); return; }
   if (!confirmeOk) {
     var vides = [], exs = {};
     DM.QUESTIONS.forEach(function (q) { if (DM.etat(q, S.r[q.id]) !== 'complet') { vides.push(q); exs[q.ex] = 1; } });
@@ -1504,6 +1558,7 @@ function envoyer() {
   confirmeOk = false; $('#confirme').hidden = true;
   envoiEnCours = true; peindreEnvoi(); message('info', 'Envoi en cours…');
   enregistrer();
+  if (avecCode) { envoyerAvecCode(); return; }
   Promise.all([preparerEnvoi(), serviceEnvoi()]).then(function (x) {
     var p = x[0];
     /* La clé est donnée à chaque envoi : rien ne dépend d'une initialisation faite au chargement de la page. */
@@ -1525,9 +1580,24 @@ function envoyer() {
     $('#envoiSecours').hidden = false;
   });
 }
+/* Avec le code : la copie est posée en ligne, sous le code. Le professeur la reçoit dans son espace de correction. */
+function envoyerAvecCode() {
+  var c = JSON.parse(JSON.stringify(copiePourEnvoi(true))), avant = rendue;
+  delete c.n; delete c.p; delete c.c;
+  S.env.push(c.t); rendue = c; marquer('env'); enregistrer();
+  CODE.maintenant().then(function (ok) {
+    envoiEnCours = false;
+    if (ok) message('ok', '✅ Devoir bien envoyé, bravo !');
+    else {
+      S.env = S.env.filter(function (x) { return x !== c.t; }); if (rendue === c) rendue = avant; marquer('env'); enregistrer();
+      message('err', CODE.etat() === 'panne' ? 'Internet ne répond pas : ton devoir n\'est pas encore envoyé. Ton travail est gardé. Réessaie dans quelques minutes.' : 'Ton devoir était aussi ouvert ailleurs. Vérifie tes réponses, puis envoie-le de nouveau.');
+    }
+    peindreEnvoi();
+  });
+}
 /* Le service d'envoi est préchargé à l'ouverture de la page ; au moment d'envoyer, on attend qu'il soit là
    et, s'il manque (réseau lent, script bloqué), on le recharge. */
-(function () { var sc = document.createElement('script'); sc.src = CONFIG.EMAILJS_SCRIPT; sc.async = true; document.head.appendChild(sc); })();
+(function () { if (avecCode || attente) return; var sc = document.createElement('script'); sc.src = CONFIG.EMAILJS_SCRIPT; sc.async = true; document.head.appendChild(sc); })();
 function serviceEnvoi() {
   return new Promise(function (ok, non) {
     if (window.emailjs && window.emailjs.send) { ok(window.emailjs); return; }
@@ -1561,8 +1631,7 @@ $('#importFichier').addEventListener('change', function () {
       var o = JSON.parse(lecteur.result);
       if (!o || o.sauvegarde !== DM.ID || !o.copie) throw new Error('format');
       if (Object.keys(S.r).length && !window.confirm('Remplacer le travail présent sur cet appareil par celui du fichier ?')) return;
-      S = remettreEnForme(o.copie); photo = typeof o.photo === 'string' ? o.photo : '';
-      if (photo) ecrire(CLE_PHOTO, photo); else oublier(CLE_PHOTO);
+      S = remettreEnForme(o.copie); photo = photoSure(o.photo); garderPhoto();
       marquer('tout'); enregistrer(); toutPeindre();
       window.alert('Copie reprise : tu peux continuer ton travail.');
     } catch (e) { window.alert('Ce fichier n\'est pas une copie en cours de ce devoir.'); }
@@ -1610,7 +1679,7 @@ function nomQuestion(q) {
 }
 function quiRetour(o) {
   var qui = ((o.p || '') + ' ' + String(o.n || '').toUpperCase()).trim();
-  return esc(qui + (o.c ? ' · ' + o.c : '')) + (o.t && !isNaN(Date.parse(o.t)) ? ' · devoir rendu le ' + dateFr(new Date(o.t)) : '');
+  return [esc(qui), esc(o.c || ''), o.t && !isNaN(Date.parse(o.t)) ? 'devoir rendu le ' + dateFr(new Date(o.t)) : ''].filter(Boolean).join(' · ');
 }
 function barreRetour(n) {
   var tot = n.ok + n.part + n.ko + n.nf || 1;
@@ -1721,12 +1790,96 @@ document.addEventListener('click', function (e) {
 window.addEventListener('popstate', function () { if (location.hash !== '#copie-corrigee') { ccDansHistorique = false; fermerCopieCorrigee(); } });
 (function () {
   var garde = null; try { garde = JSON.parse(lire(CLE_RETOUR) || 'null'); } catch (e) {}
-  if (garde && garde.d === DM.ID) afficherRetour(garde);
+  if (garde && garde.d === DM.ID && !avecCode && !attente) afficherRetour(garde);
   var arrive = function (o) { if (o) { afficherRetour(o); ouvrirCopieCorrigee(); } };
   if (location.hash === '#copie-corrigee') { if (RETOUR) { ccDansHistorique = true; ouvrirCopieCorrigee(false); } else { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
   lireRetourAdresse().then(arrive);
   window.addEventListener('hashchange', function () { lireRetourAdresse().then(arrive); });
 })();
+
+/* ══════════ 8 ter. LE CODE PERSONNEL ══════════ */
+var PB_CODE = {
+  forme: 'Ce code n\'est pas complet. Il ressemble à RENARD-1234-AB.',
+  inconnu: 'Ce code n\'existe pas. Vérifie chaque lettre et chaque chiffre, ou demande-le à ton professeur.',
+  refus: 'Les codes ne sont pas encore ouverts ici. Préviens ton professeur. En attendant, tu peux travailler sans code.',
+  reseau: 'Internet ne répond pas. Réessaie dans un instant.'
+};
+function messageCode(cls, txt) { var m = $('#codeMsg'); m.className = 'code-msg ' + cls; m.textContent = txt; }
+function peindreCode() {
+  $('#codeZone').hidden = !CODE || avecCode; $('#codeOuvert').hidden = !avecCode;
+  $('#ident').hidden = avecCode || attente; $('#codeAide').hidden = $('#codeOu').hidden = attente;
+  document.body.classList.toggle('dm-attente', attente);
+  if (avecCode) { $('#codeNom').textContent = '🔑 ' + CODE.code(); afficherSauve(true); }
+}
+function etatCode(e) {
+  if (!avecCode) return;
+  if (e === 'ok' && !verifie) modifsLigne = {};
+  if (e === 'ferme') { codeFerme(); return; }
+  if (e === 'ailleurs') { ailleurs(); return; }
+  afficherSauve(true);
+}
+/* Le même devoir a avancé sur un autre ordinateur : on reprend de l'autre tout ce qui n'a pas été modifié ici. */
+function reprendreEnLigne(d) {
+  if (!d || !d.s) return;
+  var n = remettreEnForme(d.s), garde = modifs, change;
+  if (n.env.length > S.env.length) rendue = copieRendue(d);
+  modifs = modifsLigne; change = fusionner(n); modifs = garde;
+  if (!modifsLigne.photo && photoSure(d.ph) !== photo) { photo = photoSure(d.ph); peindrePhoto(); }
+  repeindre(change);
+}
+function retourEnLigne(o) { if (o && o.d === DM.ID && (!RETOUR || JSON.stringify(o) !== JSON.stringify(RETOUR))) afficherRetour(o); }
+function verifierEnLigne() {
+  verifie = true;
+  return CODE.ouvrir(CODE.code()).then(function (x) { verifie = false; if (!x.local) reprendreEnLigne(x.d); retourEnLigne(x.plus); afficherSauve(true); }, function (e) { verifie = false; throw e; });
+}
+function ailleurs() { verifierEnLigne().then(function () { CODE.sauver(true); }, function () { setTimeout(ailleurs, 8000); }); }
+function codeFerme() {
+  avecCode = false; attente = true;
+  CODE.quitter(true).then(function () { peindreCode(); messageCode('ko', 'Ton professeur t\'a donné un nouveau code. Ton devoir est gardé : entre avec ton nouveau code.'); $('#quiEsTu').scrollIntoView({ block: 'center' }); });
+}
+/* Ouvre un code tapé (ou déjà connu) : le devoir commencé avec ce code remplace ce qui est à l'écran. */
+function ouvrirCode(saisie) {
+  var b = $('#codeBtn'); if (b.disabled) return;
+  b.disabled = true; messageCode('', 'Je cherche ton devoir…');
+  CODE.ouvrir(saisie).then(function (x) {
+    enregistrer();   /* le travail fait sans code reste dans la case de l'appareil */
+    var deja = !attente && Object.keys(S.r).length ? { s: S, photo: photo } : null;
+    if (attente) { var l = chargerCopie(); if (Object.keys(l.r).length) deja = { s: l, photo: photoSure(lire(CLE_PHOTO)) }; }
+    attente = false; avecCode = true; sale = false; modifs = {}; modifsLigne = {};
+    S = remettreEnForme(x.d && x.d.s); photo = photoSure(x.d && x.d.ph); rendue = copieRendue(x.d); S.tr.s++;
+    var vide = !Object.keys(S.r).length && !S.env.length;
+    RETOUR = null; $('#retour').hidden = true; messageCode('', ''); message('', ''); $('#envoiSecours').hidden = true; $('#confirme').hidden = true;
+    toutPeindre(); peindreCode(); retourEnLigne(x.plus); prevoirCorrige();
+    if (deja) proposerLocal(deja, vide);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }).catch(function (e) {
+    if (!PB_CODE[e.type] && window.console) console.error(e);
+    if (attente && e.type === 'inconnu') CODE.quitter(true);
+    messageCode('ko', PB_CODE[e.type] || PB_CODE.reseau);
+  }).then(function () { b.disabled = false; });
+}
+/* Un devoir a été commencé sans code sur cet appareil : est-ce celui de cet élève ? */
+function proposerLocal(deja, vide) {
+  var z = $('#codeLocal'), n = Object.keys(deja.s.r).length, qui = (deja.s.id.prenom + ' ' + deja.s.id.nom).trim();
+  $('#codeLocalTxt').textContent = 'Un devoir commencé sans code est sur cet appareil' + (qui ? ', au nom de ' + qui : '') + ' (' + n + ' réponse' + (n > 1 ? 's' : '') + '). ' + (vide ? 'C\'est le tien ?' : 'Il est gardé à part : ici, tu vois celui de ton code.');
+  $('#codeLocalOui').hidden = !vide; $('#codeLocalNon').textContent = vide ? 'Non, je commence le mien' : 'D\'accord'; z.hidden = false;
+  $('#codeLocalNon').onclick = function () { z.hidden = true; };
+  $('#codeLocalOui').onclick = function () {
+    z.hidden = true; S = remettreEnForme(deja.s); S.id = copieNeuve().id; photo = deja.photo; dejaCommence = true;
+    marquer('tout'); marquer('photo'); enregistrer(); [CLE, CLE_PHOTO].forEach(oublier); toutPeindre();
+  };
+}
+function quitterCode() {
+  var partir = function () { avecCode = false; attente = true; sale = false; window.scrollTo(0, 0); location.reload(); };
+  enregistrer(); $('#codeFin').disabled = true;
+  CODE.quitter().then(function (ok) {
+    if (ok) return partir();
+    $('#codeFin').disabled = false;
+    if (window.confirm('Internet ne répond pas : tes dernières réponses ne sont pas encore en ligne. Si tu fermes maintenant, elles restent sur cet appareil seulement, et tu les retrouveras ici avec ton code. Fermer quand même ?')) CODE.quitter(true).then(partir);
+  });
+}
+$('#codeForm').addEventListener('submit', function (e) { e.preventDefault(); ouvrirCode($('#id-code').value); });
+$('#codeFin').addEventListener('click', quitterCode);
 
 /* ══════════ 9. DÉMARRAGE ══════════ */
 if (lire(CLE_SOMBRE) === '1') document.body.classList.add('dark');
@@ -1741,7 +1894,10 @@ installer();
 toutPeindre();
 $('#modeEmploi').open = !dejaCommence;
 $('#alerteStockage').hidden = stockageOk;
-if (dejaCommence) { var el = $('#sauve'); el.className = 'sauve ok'; el.innerHTML = '✓ Travail retrouvé<span class="sv-h"> sur cet appareil</span>'; }
+peindreCode();
+if (dejaCommence && !avecCode) { var el = $('#sauve'); el.className = 'sauve ok'; el.innerHTML = '✓ Travail retrouvé<span class="sv-h"> sur cet appareil</span>'; }
+if (avecCode) { afficherSauve(true); verifierEnLigne().catch(function (e) { if (e.type === 'inconnu') codeFerme(); }); }
+else if (attente) { $('#id-code').value = CODE.code(); ouvrirCode(CODE.code()); }
 nouvelleVerif();
 tic(); setInterval(tic, 1000);
 window.addEventListener('resize', function () { $$('.redac textarea').forEach(grandir); if (actif) document.body.style.setProperty('--clavier-h', $('#clavier').offsetHeight + 'px'); });

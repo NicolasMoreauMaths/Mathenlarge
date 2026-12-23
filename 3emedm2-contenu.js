@@ -10,7 +10,7 @@
      3. ajouter le devoir dans « dm-liste.js » (pour l'espace de correction)
         et dans « data.js » (pour le menu du site).
    Tout le reste (clavier, sauvegarde, envoi, correction, retour à l'élève)
-   vient du moteur commun : dm-moteur.js, dm-eleve.js, dm-eleve.css, dm-prof.html.
+   vient du moteur commun : dm-moteur.js, compte-eleve.js, dm-eleve.js, dm-eleve.css, dm-prof.html.
 
    Les réponses attendues ne sont PAS dans ce fichier : elles sont dans
    3emedm2-corrige.js, que la page élève ne charge qu'après la date limite.

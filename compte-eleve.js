@@ -15,10 +15,10 @@ window.COMPTE = (() => {
   const CLE = 'mel_code_eleve', PAUSE = 20000, moi = Math.random().toString(36).slice(2, 12);
   const lireS = (z, k) => { try { return JSON.parse(z.getItem(k) || 'null'); } catch (e) { return null; } }, ecrireS = (z, k, v) => { try { v == null ? z.removeItem(k) : z.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const normaliser = c => { const m = String(c || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').match(/^([A-Z]+?)(\d{4})([A-Z]{2})$/); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
-  let A = null;   /* activité reliée : { champ, donner, etat } */
+  let A = null;   /* activité reliée : { champ, sous, aussi, donner, etat } */
   let n = 0, du = false, enRoute = null, minuterie = null, dernier = 0, etat = 'ok', rates = 0;
   let code = normaliser(lireS(sessionStorage, CLE));
-  const place = (c = code) => `mel_eleve:${A.champ}:${c}`;
+  const chemin = () => A.sous ? `${A.champ}.${A.sous}` : A.champ, place = (c = code) => `mel_eleve:${chemin()}:${c}`;
   const erreur = (type, x) => Object.assign(new Error(type), { type, x });
   const dit = e => { etat = e; if (A && A.etat) A.etat(e); };
 
@@ -30,11 +30,15 @@ window.COMPTE = (() => {
     const j = await r.json().catch(() => null); if (!j || !j.error) throw erreur('reseau', r.status);
     throw erreur(r.status === 404 ? 'inconnu' : r.status === 403 ? 'refus' : 'reseau', j.error.message);
   }
+  const creuser = (f, voie) => voie.split('.').reduce((x, k) => x && x[k] && x[k].mapValue && x[k].mapValue.fields, f), texte = f => { try { return JSON.parse(f.j.stringValue); } catch (e) { return null; } };
   async function lireEnLigne(c) {
-    const d = await demander(`${RACINE}/eleves/${c}?mask.fieldPaths=${A.champ}`), f = d.fields && d.fields[A.champ] && d.fields[A.champ].mapValue.fields; if (!f) return { n: 0, s: '', d: null };
-    let o = null; try { o = JSON.parse(f.j.stringValue); } catch (e) {} return { n: +f.n.integerValue || 0, s: (f.s || {}).stringValue || '', d: o };
+    const d = await demander(`${RACINE}/eleves/${c}?mask.fieldPaths=${chemin()}${A.aussi ? '&mask.fieldPaths=' + A.aussi : ''}`), f = creuser(d.fields, chemin()), g = A.aussi && creuser(d.fields, A.aussi), plus = g ? texte(g) : null;
+    return f ? { n: +(f.n || {}).integerValue || 0, s: (f.s || {}).stringValue || '', d: texte(f), plus } : { n: 0, s: '', d: null, plus };
   }
-  const corps = (j, m) => JSON.stringify({ writes: [{ update: { name: `${RACINE}/eleves/${code}`, fields: { [A.champ]: { mapValue: { fields: { j: { stringValue: j }, n: { integerValue: String(m) }, s: { stringValue: moi } } } } } }, updateMask: { fieldPaths: [`${A.champ}.j`, `${A.champ}.n`, `${A.champ}.s`] }, updateTransforms: [{ fieldPath: `${A.champ}.le`, setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: true } }] });
+  const corps = (j, m) => {
+    const p = { mapValue: { fields: { j: { stringValue: j }, n: { integerValue: String(m) }, s: { stringValue: moi } } } }, v = chemin();
+    return JSON.stringify({ writes: [{ update: { name: `${RACINE}/eleves/${code}`, fields: A.sous ? { [A.champ]: { mapValue: { fields: { [A.sous]: p } } }, [A.champ + 'Qui']: { stringValue: A.sous } } : { [A.champ]: p } }, updateMask: { fieldPaths: [`${v}.j`, `${v}.n`, `${v}.s`, ...(A.sous ? [A.champ + 'Qui'] : [])] }, updateTransforms: [{ fieldPath: `${v}.le`, setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: true } }] });
+  };
 
   /* Copie locale : complète (prénom et signature compris) */
   function ranger() { const o = { d: A.donner(true), n, du, s: moi }; ecrireS(sessionStorage, place(), o); ecrireS(localStorage, place(), du ? o : null); }
@@ -70,7 +74,8 @@ window.COMPTE = (() => {
 
   return {
     normaliser, code: () => code, etat: () => etat,
-    /* a = { champ, donner(entier) : l'état à enregistrer (entier = pour cet ordinateur, noms compris), etat(e) } */
+    /* a = { champ, donner(entier) : l'état à enregistrer (entier = pour cet ordinateur, noms compris), etat(e),
+             sous : la case dans ce champ, s'il en a plusieurs (un devoir maison) ; aussi : un champ à lire en plus, écrit par le professeur (rendu dans « plus ») } */
     relier: a => { A = a; },
     /* Copie de cet ordinateur (page rechargée), sans attendre le réseau */
     ici() { const o = code && lireS(sessionStorage, place()); if (!o) return null; n = o.n; du = !!o.du; return o.d; },
@@ -79,7 +84,7 @@ window.COMPTE = (() => {
       const c = normaliser(saisie); if (!c) throw erreur('forme');
       const L = await lireEnLigne(c), k = place(c), o = lireS(sessionStorage, k) || lireS(localStorage, k), local = !!(o && o.d && (o.n === L.n || (L.s && L.s === o.s)));
       code = c; ecrireS(sessionStorage, CLE, code); n = L.n; du = local && !!o.du; rates = 0; if (!local) { ecrireS(sessionStorage, k, null); ecrireS(localStorage, k, null); }
-      dit(du ? 'attente' : 'ok'); if (du) prevoir(true); return { d: local ? o.d : L.d, local };
+      dit(du ? 'attente' : 'ok'); if (du) prevoir(true); return { d: local ? o.d : L.d, local, plus: L.plus };
     },
     sauver(vite) { if (!code || etat === 'ferme' || etat === 'ailleurs') return; du = true; ranger(); if (etat === 'ok') dit('attente'); prevoir(vite); },
     maintenant: () => { rates = 0; return enRoute ? enRoute.then(() => pousser()) : pousser(); },

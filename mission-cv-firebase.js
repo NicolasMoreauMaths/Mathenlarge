@@ -14,7 +14,9 @@
                             p2Debloquee, travail2, p2, eval2, maj,
                             oral,    ← présentation de Mission Oral (mission-oral.html)
                             passeport:{j,n,s,le},  ← « Objectif passeport » (compte-eleve.js)
-                            pause:{j,n,s,le} }      ← la Pause Maths (compte-eleve.js)
+                            pause:{j,n,s,le},       ← la Pause Maths (compte-eleve.js)
+                            dm:{ [devoir]:{j,n,s,le} }, dmQui   ← devoirs maison : brouillon et copie rendue (dm-eleve.js)
+                            dmRetour:{ [devoir]:{j,le} } }      ← copie corrigée, écrite par le professeur (dm-prof.js)
      (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
@@ -213,6 +215,12 @@
     try { await lot.commit(); } catch (e) { await NOMS.oterEleves(crees.map(x => x.code)); throw e; }
     return crees;
   }
+  /* Devoirs maison (dm-prof.html) : toutes les classes à la fois. [{ code, classe, n, p, dm, dmRetour }] */
+  function ecouterDevoirs(rappel, erreur) {
+    let docs = null;
+    const dire = () => docs && NOMS.pret.then(() => docs && rappel(docs.map(d => { const x = d.data(), l = NOMS.eleve(d.id) || { n: x.nom || '', p: x.prenom || '' }; return { code: d.id, classe: NOMS.classe(x.classe), n: l.n, p: l.p, dm: x.dm || {}, dmRetour: x.dmRetour || {} }; })));
+    NOMS.suivre(dire); return db.collection('eleves').onSnapshot(s => { docs = s.docs; dire(); }, erreur);
+  }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
   async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await NOMS.oterEleves([code]); }
   /* Anciens dossiers : ce qui reste de nominatif en ligne, puis son retrait (les noms doivent déjà être sur l'ordinateur) */
@@ -293,7 +301,7 @@
     eleveOuvrir, eleveMaj, eleveEcouter,
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
-    ecouterEleves, ajouterEleves, majEleve, supprimerEleve, changerCode,
+    ecouterEleves, ecouterDevoirs, ajouterEleves, majEleve, supprimerEleve, changerCode,
     temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
     publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId
   };

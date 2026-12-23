@@ -12,6 +12,7 @@ Le **moteur** est commun à tous les devoirs. Un devoir, lui, tient en trois fic
 |---|---|---|
 | `dm-moteur.js` | calcul exact, écriture des maths, figures, vérification des réponses | oui |
 | `dm-eleve.js`, `dm-eleve.css` | la page de l'élève : clavier, enregistrement, envoi, copie corrigée | oui |
+| `compte-eleve.js` | le code personnel de l'élève : la page du devoir le charge juste avant `dm-eleve.js` | oui |
 | `dm-prof.html`, `dm-prof.js`, `dm-prof.css` | l'espace de correction, le même pour tous les devoirs | oui |
 | `dm-liste.js` | la liste des devoirs connus de l'espace de correction | oui (une ligne par devoir) |
 | `3emedm2-eleve.html` | **l'énoncé** : le texte des exercices, rien d'autre | propre au devoir |
