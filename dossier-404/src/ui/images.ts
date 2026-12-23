@@ -13,7 +13,8 @@ function load(name: string): Promise<unknown> {
 export const image = (name: string): HTMLImageElement | null => { const i = known.get(name); return i?.complete && i.naturalWidth ? i : null; };
 export const objectImage = (o: { kind: string; w: number; h: number }) => `objets/${o.kind}-${o.w}x${o.h}`;
 export const figureImage = (figure = content.sprites.player) => `personnages/${figure}`;
-export const objectUrl = (o: { kind: string; w: number; h: number }) => url(objectImage(o));
+/** Un souvenir du bureau, recadré au plus près */
+export const souvenirUrl = (o: { kind: string; w: number; h: number }) => url(`vignettes/${o.kind}-${o.w}x${o.h}`);
 export const textureUrl = (name: string) => url(`textures/${name}`);
 export const portraitUrl = (figure: string, mood: "calm" | "uneasy" | "caught") => url(`personnages/${figure}-${mood}`);
 

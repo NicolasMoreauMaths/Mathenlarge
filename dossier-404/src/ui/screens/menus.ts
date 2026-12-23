@@ -13,7 +13,7 @@ import { showTitle } from "./title.ts";
 export function openHelp(): void {
   const part = (name: TextKey, text: TextKey, i: Parameters<typeof icon>[0]) => h("li", {}, icon(i), h("div", {}, h("h3", {}, T(name)), h("p", {}, T(text))));
   const key = (k: string, text: TextKey) => h("li", {}, h("kbd", {}, k), T(text));
-  sheet("help", T("help.title"), [h("h2", {}, T("help.title")), h("ul", { class: "help-list" }, part("help.move", isTouch() ? "help.move_touch" : "help.move_desk", "compass"), part("help.search", isTouch() ? "help.search_touch" : "help.search_desk", "magnifier"), part("help.confront", "help.confront_text", "talk"), part("help.accuse", "help.accuse_text", "gavel"), part("help.rank", "help.rank_text", "star")),
+  sheet("help", T("help.title"), [h("h2", {}, T("help.title")), h("ul", { class: "help-list" }, part("help.move", isTouch() ? "help.move_touch" : "help.move_desk", "compass"), part("help.search", isTouch() ? "help.search_touch" : "help.search_desk", "magnifier"), part("help.confront", "help.confront_text", "talk"), part("help.accuse", "help.accuse_text", "gavel"), part("help.rank", "help.rank_text", "star"), part("help.pages", "help.pages_text", "page")),
     !isTouch() && h("section", {}, h("h3", {}, T("help.keys")), h("ul", { class: "help-keys" }, key("E", "help.key_e"), key("C", "help.key_c"), key("A", "help.key_a"), key("M", "help.key_m"), key("1-9", "help.key_n"), key("Échap", "help.key_esc")))].filter((x) => x !== false));
 }
 

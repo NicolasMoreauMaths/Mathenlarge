@@ -3,7 +3,8 @@
 Jeu d'enquête mathématique vu de dessus pour le collège (6e, 5e, 4e, 3e). Des suspects donnent des nombres,
 le joueur les vérifie avec les preuves et démasque les mensonges.
 
-**État : étape 3 sur 3.** Le jeu est complet. Il n'est lié depuis aucune page du site pour l'instant.
+Le jeu contient quatre grandes enquêtes (une par niveau), douze petites affaires de 5 à 10 minutes (trois par niveau),
+une enquête de Noël et une enquête finale, qui s'ouvre avec les pages du dossier 404. La carte du jeu est sur la page d'accueil du site.
 
 ## Mettre le jeu sur un site
 
@@ -28,6 +29,8 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/data/replays/*.json` | les autres nombres de chaque enquête, quand on la rejoue |
 | `src/data/lessons.json` | la leçon du site à relire pour chaque notion, dans le bilan |
 | `src/data/voices.json` | la lecture à voix haute : voix préférées, façon de dire les symboles et les unités |
+| `src/data/mystery.json` | les pages du dossier 404 : dans quelle enquête, derrière quel objet, et combien il en faut pour la dernière enquête |
+| `src/data/career.json` | les points, les grades, le bureau du joueur, ses décors et ses souvenirs |
 | `src/data/achievements.json` | les succès et leurs conditions |
 | `src/data/rules.json` | l'équilibrage : vitesses, pénalités, limites des rangs, accusation |
 | `src/data/audio.json` | les recettes des musiques, ambiances et bruitages (aucun fichier son) |
@@ -41,7 +44,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/content/` | lecture, calculs et vérifications |
 | `src/engine/` | le jeu sans image : plan et déplacements, enquête, score, succès, tableau de liens, sauvegarde |
 | `src/audio/` | le son, fabriqué par le navigateur à partir de `audio.json`, et la lecture à voix haute (`reader.ts`) |
-| `src/ui/` | l'interface : écrans, plan (`world/view.ts`), styles ; `styles/phone.css` pour la version téléphone |
+| `src/ui/` | l'interface : écrans, plan (`world/view.ts`), déplacements (`world/walk.ts`), styles ; `styles/phone.css` pour la version téléphone |
 | `images/` | les images, et leurs crédits dans `licences.txt` |
 | `atelier/` | les recettes qui ont servi à fabriquer les images |
 
@@ -59,11 +62,14 @@ Dans une enquête, un objet a un `kind` et une taille : `"kind": "sofa", "w": 3,
 et le validateur les rappelle en cas d'erreur. Un `kind` qui commence par `wall_` s'accroche au mur, sur la première rangée de la pièce.
 `look` choisit le sol et le mur d'une pièce, `decor` pose de petits détails au sol, et `reaction` fait bouger ou sonner un objet inspecté.
 
+`look.edge` choisit ce qui entoure une pièce en plein air (de l'eau si on ne dit rien).
+
 Pour ajouter une image, il faut Python avec `bpy` (Blender), Pillow et numpy, et les modèles listés dans `images/licences.txt` :
 
 1. décrire l'objet dans `atelier/objets.json` (ou `personnages.json`, `textures.json`) ;
 2. lancer `objets.py`, `personnages.py` ou `textures.py` (l'usage est en tête de chaque fichier) ;
-3. lancer `manifeste.py`, qui range les images et met `sprites.json` à jour.
+3. lancer `manifeste.py`, qui range les images et met `sprites.json` à jour ;
+4. si l'objet sert de souvenir, lancer `vignettes.py`, qui le recadre pour l'accueil et le bilan.
 
 ## Les règles
 
@@ -94,6 +100,14 @@ Un tirage est une liste de changements : dans tels éléments (`in`), tel nombre
 - `set` remplace une donnée entière, par exemple la position d'un point d'une figure.
 - Le validateur vérifie chaque tirage comme une enquête complète, et refait les additions écrites dans les explications.
   Il ne lit pas les nombres écrits en lettres (« Trente-cinq minutes ? ») : relis-les.
+
+## Les petites affaires, les pages et le bureau
+
+- **Format** : chaque enquête a un `format` : `big`, `small`, `special` (hors série) ou `final`. Il décide de sa place à l'accueil, de ses points et du minimum demandé par le validateur (pièces, suspects, déclarations).
+- **Pages** : une page par enquête, sauf la dernière. Elle se cache derrière un objet du décor qui ne donne ni preuve ni objet. Une page trouvée reste acquise, même en rejouant. Une fois l'affaire classée, l'objet se met à briller.
+- **Bureau** : chaque enquête résolue rapporte ses points une seule fois et pose un souvenir dans le bureau. Un carton vide garde la place des autres. Chaque grade ouvre un décor.
+
+Pour ajouter une enquête, il faut donc aussi une page dans `mystery.json`, un souvenir dans `career.json` et une leçon par notion dans `lessons.json` : le validateur le rappelle.
 
 ## La lecture à voix haute
 
@@ -127,7 +141,7 @@ Le validateur refait le calcul et refuse un mensonge qui dit vrai, une vérité 
 une donnée absente de la preuve, une figure qui n'est pas à l'échelle ou une preuve inaccessible.
 Il ne juge pas la qualité d'un texte : relis-le.
 
-Dans un calcul : `+ - * / ^`, parenthèses, `preuve.valeur`, `h(20, 50)` pour 20 h 50, `sqrt`, `cos`, `sin`, `tan` (en degrés),
+Dans un calcul : `+ - * / ^`, parenthèses, `preuve.valeur`, `h(20, 50)` pour 20 h 50, `sqrt`, `cos`, `sin`, `tan` (en degrés), `pi`,
 `mean` et `median`. Une heure est comptée en minutes depuis minuit.
 Si le résultat ne tombe pas juste, `"answer_decimals": 1` demande au joueur un arrondi au dixième.
 

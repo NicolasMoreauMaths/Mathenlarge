@@ -3,7 +3,7 @@ import { audio, closeSheets, content, game, setBaseMusic, T } from "../app.ts";
 import { $, fill, h, svg } from "../dom.ts";
 import { icon } from "../icons.ts";
 import type { IconName } from "../icons.ts";
-import { objectUrl } from "../images.ts";
+import { souvenirUrl } from "../images.ts";
 import { confirmReplay, openAchievements, openHelp, openSettings } from "./menus.ts";
 import { openPages, pagesLeft } from "./mystery.ts";
 import { openOffice } from "./office.ts";
@@ -20,11 +20,11 @@ const stamp = (e: Entry) => e.best_rank && h("span", { class: "stamp rank-" + e.
 /** Reste-t-il une page du dossier 404 à trouver dans cette enquête ? */
 const pageMark = (e: Entry) => { const label = T(e.page === "found" ? "title.page_found" : "title.page_hidden"); return e.page !== "none" && h("span", { class: "page-mark " + e.page, role: "img", "aria-label": label, title: label }, icon("page")); };
 /** Chaque affaire est illustrée par le souvenir qu'elle laissera dans le bureau */
-const picture = (e: Entry) => h("img", { src: objectUrl(content.career.office.souvenirs.find((s) => s.case_id === e.case.id)!), alt: "", loading: "lazy" });
+const picture = (e: Entry) => h("img", { src: souvenirUrl(content.career.office.souvenirs.find((s) => s.case_id === e.case.id)!), alt: "", loading: "lazy" });
 
 const bigFolder = (e: Entry, i: number) => h("article", { class: "folder", style: `--i:${i}` },
-  h("div", { class: "tab" }, h("b", {}, e.case.level_label), h("span", { class: "stars", role: "img", "aria-label": T("title.stars", { n: e.case.stars }) }, [1, 2, 3, 4].map((n) => icon("star", n <= e.case.stars ? "on" : "")))),
-  h("div", { class: "leaf" }, h("p", { class: "length" }, T("title.big_time"), pageMark(e)), h("h3", {}, e.case.title), h("p", {}, e.case.synopsis), h("ul", { class: "chips" }, e.case.notions.map((n) => h("li", {}, n))),
+  h("div", { class: "tab" }, h("b", {}, e.case.level_label), h("span", { class: "stars", role: "img", "aria-label": T("title.stars", { n: e.case.stars }) }, [1, 2, 3, 4].map((n) => icon("star", n <= e.case.stars ? "on" : ""))), pageMark(e)),
+  h("div", { class: "leaf" }, h("p", { class: "length" }, T("title.big_time")), h("h3", {}, e.case.title), h("p", {}, e.case.synopsis), h("ul", { class: "chips" }, e.case.notions.map((n) => h("li", {}, n))),
     h("div", { class: "folder-foot" }, h("button", { type: "button", class: "btn", onclick: () => openCase(e.case.id) }, go(e)), e.status === "closed" && h("button", { type: "button", class: "btn ghostly inked", onclick: () => confirmReplay(e.case.id) }, T("title.replay")))),
   stamp(e));
 const slip = (e: Entry) => h("li", {}, h("button", { type: "button", class: "slip " + e.status, onclick: () => openCase(e.case.id) }, picture(e), h("span", { class: "slip-text" }, h("b", {}, e.case.title), h("small", {}, e.case.notions.join(", ")), e.status === "open" && h("em", {}, go(e))), pageMark(e), stamp(e)));

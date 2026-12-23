@@ -3,6 +3,7 @@ import type { Target } from "../../engine/scene.ts";
 import { Scene } from "../../engine/scene.ts";
 import { Touches } from "../../engine/touch.ts";
 import { audio, content, game, setBaseMusic, sheet, sheetOpen, T } from "../app.ts";
+import { isPhone } from "../device.ts";
 import { $, fill, h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import { textureUrl } from "../images.ts";
@@ -32,7 +33,7 @@ export function openOffice(at?: { x: number; y: number }): void {
   startWalk({
     plan: { ...plan, rooms: plan.rooms.map((r) => ({ ...r, objects: r.objects.map((o) => (things.get(o.id)!.kind === "box" ? { ...o, name: T("office.box_name") } : o)) })) },
     scene, act, tick: (seconds) => { const events = scene.update(seconds); for (const e of events) if (e.type === "step") game.cue("step"); return events; },
-    look: () => ({ zoom: 1, shift: 0, lift: 0, mark: () => "done", visited: () => true, glint: (o) => things.get(o.id)!.kind === "style", off: (o) => touches.isOff(o) }),
+    look: () => ({ zoom: isPhone() ? 1 : 0.84, shift: 0, lift: 0, mark: () => "done", visited: () => true, glint: (o) => things.get(o.id)!.kind === "style", off: (o) => touches.isOff(o) }),
     verb: (t) => (things.get(t.id)!.kind === "style" ? { word: "office.change", icon: "desk" } : { word: "hud.inspect", icon: "magnifier" }),
   });
 }

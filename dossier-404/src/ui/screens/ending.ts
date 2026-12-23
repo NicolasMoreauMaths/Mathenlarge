@@ -6,7 +6,7 @@ import { card } from "../documents.ts";
 import { fill, h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import type { IconName } from "../icons.ts";
-import { objectUrl } from "../images.ts";
+import { souvenirUrl } from "../images.ts";
 import { portrait } from "../portrait.ts";
 import { listenTo, speak } from "../voice.ts";
 import { confirmReplay } from "./menus.ts";
@@ -55,7 +55,7 @@ function notions(): HTMLElement {
 /** Ce que l'affaire rapporte : le grade, le souvenir, et la page qui se cache peut-être encore */
 function career(caseId: string, close: () => void): HTMLElement {
   const { rank, points, next } = game.standing(), souvenir = content.career.office.souvenirs.find((x) => x.case_id === caseId)!, hidden = game.hiddenPage() !== null;
-  return h("section", { class: "spoils" }, h("img", { src: objectUrl(souvenir), alt: "" }), h("div", {},
+  return h("section", { class: "spoils" }, h("img", { src: souvenirUrl(souvenir), alt: "" }), h("div", {},
     h("p", {}, h("b", {}, T("career.grade", { name: rank.name })), " ", next ? T("career.next", { n: next.points - points, name: next.name }) : T("career.last")),
     h("p", {}, T("career.souvenir", { name: souvenir.name })),
     hidden && h("p", { class: "page-here" }, icon("page"), T("mystery.shine")),
