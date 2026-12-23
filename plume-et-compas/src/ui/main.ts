@@ -54,7 +54,9 @@ const ACT_CUES: Record<string, Cue | null> = {
 /** L'ambiance du moment, pour la musique de fond. */
 function currentScene(): [Scene, number | undefined] {
   const run = app.run;
-  if (app.view !== "game" || !run) return ["title", undefined];
+  // une page (aide, paramètres) ouverte depuis la partie garde l'ambiance de la partie
+  const inGame = app.view === "game" || (app.from === "game" && app.view !== "title");
+  if (!inGame || !run) return ["title", undefined];
   const s = run.screen;
   if (s.kind === "map") return ["map", run.act];
   if (s.kind === "combat") return [s.combat.tier === "normal" ? "combat" : s.combat.tier, run.act];
@@ -89,7 +91,7 @@ export function render(): void {
       default: html = endScreen(run);
     }
   }
-  const scroll = key === lastScreen ? ($("#map-scroll")?.scrollTop ?? $(".room-body, .page")?.scrollTop ?? 0) : null;
+  const scroll = key === lastScreen ? ($("#map-scroll")?.scrollTop ?? $(".room-body, .page, .title")?.scrollTop ?? 0) : null;
   document.documentElement.classList.toggle("wide", isWide());
   root.innerHTML = html;
   root.dataset.screen = key;
@@ -105,7 +107,7 @@ export function render(): void {
   if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind]; if (c) cue(c); }
   else if (drawn) cue("card.draw");
   scene(...currentScene());
-  if (scroll !== null) { const sc = $("#map-scroll") ?? $(".room-body, .page"); if (sc) sc.scrollTop = scroll; }
+  if (scroll !== null) { const sc = $("#map-scroll") ?? $(".room-body, .page, .title"); if (sc) sc.scrollTop = scroll; }
   else if (run?.screen.kind === "map" && app.view === "game") scrollMap();
   else window.scrollTo(0, 0);
   lastScreen = key;

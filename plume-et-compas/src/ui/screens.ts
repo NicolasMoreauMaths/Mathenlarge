@@ -33,6 +33,13 @@ function homeLink(cls: string, label: string): string {
   return h ? `<a class="${cls}" href="${esc(h.url)}" title="${esc(h.hint)}" aria-label="${esc(h.hint)}">${icon("ui-accueil")}<span>${esc(label || h.label)}</span></a>` : "";
 }
 
+/** Le même réglage en ligne entière, avec son libellé : pour le menu Pause, où il doit se voir d'un coup d'œil. */
+function soundRow(): string {
+  const m = C().ui.menu;
+  const v = on("sound");
+  return `<button type="button" class="btn big sound-row ${v ? "on" : ""}" data-act="sound" aria-pressed="${v}">${icon(v ? "ui-son" : "ui-son-coupe")}<span>${esc(v ? m.sound_on : m.sound_off)}</span></button>`;
+}
+
 function soundButton(): string {
   const m = C().ui.menu;
   const v = on("sound");
@@ -711,7 +718,7 @@ export function modalHtml(run: RunState | null): string {
     }
     case "menu":
       return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b></p><div class="choices-list">` +
-        btn("close", "Reprendre", "primary big") + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
+        btn("close", "Reprendre", "primary big") + soundRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
         btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +
         (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +
         (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));
