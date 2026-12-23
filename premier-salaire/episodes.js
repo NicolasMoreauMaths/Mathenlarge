@@ -19,10 +19,16 @@ const EPISODES = [
       const B = moi().brut; z.insertAdjacentHTML('beforeend', `<p class="gros" id="p-v"></p><input class="cur" type="range" min="${B / 2}" max="${B}" step="${B / 100}" value="${B}" aria-label="Mon pari"><div class="pied"><button class="btn" type="button">C'est mon pari</button></div>`);
       const i = $('input', z), m = () => { $('#p-v').textContent = eur(+i.value); i.setAttribute('aria-valuetext', eur(+i.value)); }; i.oninput = m; m(); $('.btn', z).onclick = () => { S.paris.net = +i.value; sauver(); suite(); };
     } },
-  { qui: 'patron', dit: 'Sur chaque salaire, une part est mise en commun : ce sont les cotisations. Regarde, j’ai découpé le tien en 100 cases.',
+  { qui: 'voisine', salle: 'courrier', dit: 'Mon fils avait de la fièvre, je l’ai emmené chez le médecin. La visite coûte 30 €. Heureusement, je ne paie presque rien !',
+    titre: 'Chez le médecin : qui paie ?', consigne: 'La visite coûte <b>30 €</b>. La Sécurité sociale en paie <b>70 %</b>. Tranche la part de la Sécurité sociale. Chaque trait vaut 10 %.',
+    monte(z, suite) {
+      coupe(z, { total: 30, pas: 1, rep: 21, depart: 0, grad: 10, gauche: 'La Sécu paie', droite: 'Il reste', verif: () => 'Un trait, c’est 10 % de 30 €, donc 3 €. Combien faut-il de traits pour faire 70 % ?',
+        bravo: tprop('Pourcentage (%)', [100, 10, 70], 'Prix (€)', [30, 3, 21]) + '<p>Il reste 9 €. C’est là que la mutuelle arrive : elle paie ce reste.</p><p>Pour une visite à 30 €, ça paraît peu. Mais une opération peut coûter des milliers d’euros ! Sans ce système, beaucoup de gens ne pourraient pas se soigner. Et l’argent de la Sécu et de la mutuelle vient… de ta fiche de paie.</p>', suite });
+    } },
+  { qui: 'patron', dit: 'Tu sais maintenant à quoi ça sert. Regarde ton salaire : je l’ai découpé en 100 cases. Une partie va dans le pot commun.',
     titre: 'Colorie les cotisations', consigne: () => `Ton salaire brut, <b class="nb">${eur(moi().brut)}</b>, est partagé en 100 cases : <b>une case, c'est 1 %</b>. Choisis une couleur, puis colorie en glissant sur les cases.`,
     monte(z, suite) {
-      const L = [['Retraite', 'pour les retraités d’aujourd’hui', 11, '#ff9d4d'], ['CSG', 'santé, famille, chômage', 10, '#8b78f5'], ['Mutuelle', 'complète les soins', 1, '#ff7fa5']];
+      const L = [['Retraite', 'pour payer les pensions des retraités', 11, '#ff9d4d'], ['CSG', 'pour les soins, les familles, le chômage', 10, '#8b78f5'], ['Mutuelle', 'pour compléter la Sécu', 1, '#ff7fa5']];
       z.insertAdjacentHTML('beforeend', `<div class="paie"><div class="cent" aria-label="100 cases">${Array.from({ length: 100 }, (_, i) => `<button type="button" data-i="${i}" aria-label="case ${i + 1}"></button>`).join('')}</div>
         <div><div class="pots">${L.map((l, i) => `<button type="button" class="pot" data-p="${i}"><span class="coul" style="background:${l[3]}"></span><span><b>${l[0]} : ${l[2]} %</b><small>${l[1]}</small></span><span class="cpt"></span></button>`).join('')}</div>
         <div class="pied"><button class="btn valide" type="button">Vérifier</button><button class="btn clair petit gomme" type="button">Tout effacer</button></div></div></div>`);
@@ -37,8 +43,8 @@ const EPISODES = [
       $('.valide', z).onclick = () => { const k = L.findIndex((l, i) => et.filter(x => x === i).length !== l[2]); if (k < 0) { G.style.pointerEvents = 'none'; $('.gomme', z).remove(); retour(z, 'ok', 'Voilà ton salaire découpé !', '11 + 10 + 1 = 22 cases colorées. Il reste <b>78 cases vertes : c’est pour toi</b>.'); gagner(prime(err), 40, G); boutonSuite(z, suite); } else { err++; retour(z, 'ko', 'Compte encore', `« ${L[k][0]} », c'est ${L[k][2]} % : il faut ${L[k][2]} case${L[k][2] > 1 ? 's' : ''}.`); pot = k; maj(); } };
       maj();
     } },
-  { qui: 'patron', dit: 'L’imprimante a mangé les montants ! Tu m’aides à remplir le bulletin ?',
-    titre: 'Remplis le bulletin de paie', consigne: () => `Glisse chaque montant à sa place. Pense aux 100 cases : combien d'euros vaut une seule case de ${eur(moi().brut)} ?`,
+  { qui: 'patron', dit: 'Voici ta fiche de paie officielle. L’imprimante a mangé les montants ! Tu m’aides à la remplir ?',
+    titre: 'Remplis ta fiche de paie', consigne: () => `Glisse chaque montant à sa place. Pense aux 100 cases : combien d'euros vaut une seule case de ${eur(moi().brut)} ?`,
     monte(z, suite) {
       const B = moi().brut, u = B / 100, f = fiche(moi());
       z.insertAdjacentHTML('beforeend', `<div class="bulletin"><div class="tete"><span>Bulletin de paie · septembre</span><span>${moi().nom}, ${moi().metier}</span></div>
@@ -56,12 +62,12 @@ const EPISODES = [
   { qui: 'voisine', dit: 'Quoi, on te prend 22 % ? Attends, regarde où part cet argent. Tu connais sûrement ces gens…',
     titre: 'Qui en profite ?', consigne: 'Chaque cotisation aide quelqu’un, aujourd’hui. Glisse chaque situation vers la cotisation qui la paie.',
     monte(z, suite) {
-      tri(z, { bacs: [{ t: 'Retraite', s: 'les pensions' }, { t: 'CSG', s: 'santé, famille, chômage' }], items: melange([
+      tri(z, { bacs: [{ t: 'Retraite', s: 'les personnes âgées' }, { t: 'CSG', s: 'soins, familles, chômage' }], items: melange([
         { html: img('perso-male-g') + 'Paul, 70 ans, reçoit sa pension', bac: 0, mini: '<span>Paul</span>', ko: 'Paul a fini de travailler : qui lui verse un revenu chaque mois ?' },
         { html: img('objet-ambulance') + 'Lina s’est cassé la jambe', bac: 1, mini: '<span>Lina</span>', ko: 'Un plâtre, l’hôpital : cela concerne la santé.' },
         { html: img('objet-box') + 'L’usine d’Hugo a fermé', bac: 1, mini: '<span>Hugo</span>', ko: 'Hugo est au chômage. Regarde ce que chaque cotisation finance.' },
         { html: img('perso-female-c') + 'Samia élève deux enfants', bac: 1, mini: '<span>Samia</span>', ko: 'Samia reçoit des allocations familiales. Regarde ce que chaque cotisation finance.' }]),
-        fini: () => { const f = fiche(moi()); retour(z, 'ok', 'Un jour toi, un jour les autres', `C'est un système de solidarité : tu aides aujourd'hui, tu seras aidé demain. Dernière ligne de ta fiche : l'<b>impôt sur le revenu</b>, retiré chaque mois. Le tien : <b class="nb">${eur(f.mois)}</b>. Il reste <b class="nb">${eur(f.verse)}</b> sur ton compte. On verra en avril comment cet impôt se calcule !`); boutonSuite(z, suite); } });
+        fini: () => { const f = fiche(moi()); retour(z, 'ok', 'Un jour toi, un jour les autres', `C'est un système de solidarité : tu aides aujourd'hui, tu seras aidé demain. Il reste une dernière ligne sur ta fiche : l'impôt sur le revenu. Ce n'est pas une cotisation : il ne sert pas à la santé ou aux retraites, mais à l'école, à la police, aux routes… Le tien ce mois-ci : <b class="nb">${eur(f.mois)}</b>. Il reste <b class="nb">${eur(f.verse)}</b> sur ton compte. On verra en avril comment cet impôt se calcule !`); boutonSuite(z, suite); } });
     } }],
   retenir: ['<b>Brut</b> = écrit sur le contrat. <b>Net</b> = après les cotisations. L’écart est d’environ 22 %.', 'Les cotisations paient les retraites, la santé, le chômage et la famille.', 'Une fiche de paie se garde jusqu’à la retraite.'] },
 
@@ -170,7 +176,7 @@ const EPISODES = [
       $('.pied .btn', z).onclick = () => {
         const { fin, mini, jm } = calc(), e = O.filter(o => o.on).length, but = f.net / 10;
         if (mini >= 0 && fin >= but && e >= 2) { $$('input', z).forEach(i => i.disabled = true); retour(z, 'ok', 'Mois réussi !', `10 % de ${eur(f.net)}, c'est ${eur(but)}. Il te reste ${eur(fin)}, et tu n'es jamais passé sous zéro. Payer les charges juste après la paie, c'est une vraie astuce.`); gagner(prime(err, 60), 60, $('.graphe', z)); return boutonSuite(z, suite); }
-        err++; retour(z, 'ko', mini < 0 ? `Dans le rouge le ${jm === 1 ? '1er' : jm} : ${eur(mini)}` : fin < but ? 'Pas assez d’épargne' : 'Et le plaisir ?', mini < 0 ? 'Un solde négatif, c’est un découvert. La banque peut refuser un paiement et prendre jusqu’à 8 € de frais à chaque fois. Quelles dépenses peuvent attendre la paie du 5 ?' : fin < but ? `Il te reste ${eur(fin)}. Calcule 10 % de ${eur(f.net)} : quelles envies peuvent attendre ?` : 'Garde au moins deux envies : un bon budget prévoit aussi le plaisir.'); $('.retour', z).scrollIntoView({ block: 'center', behavior: 'smooth' });
+        err++; retour(z, 'ko', mini < 0 ? `Dans le rouge le ${jm === 1 ? '1er' : jm} : ${eur(mini)}` : fin < but ? 'Pas assez d’épargne' : 'Et le plaisir ?', mini < 0 ? 'Ton solde est négatif : tu es à découvert. La banque peut refuser un paiement et prendre jusqu’à 8 € de frais à chaque fois. Quelles dépenses peuvent attendre la paie du 5 ?' : fin < but ? `Il te reste ${eur(fin)}. Calcule 10 % de ${eur(f.net)} : quelles envies peuvent attendre ?` : 'Garde au moins deux envies : un bon budget prévoit aussi le plaisir.'); $('.retour', z).scrollIntoView({ block: 'center', behavior: 'smooth' });
       };
     } },
   { qui: 'banque', dit: 'Bravo ! Et si vous mettiez un peu d’argent de côté ? Il va travailler pour vous.',

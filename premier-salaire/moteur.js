@@ -26,13 +26,13 @@ function fiche(h) {
 }
 
 /* ── État ── */
-const vierge = () => ({ v: 1, heros: null, ep: {}, cagnotte: 0, paris: {}, cours: null, libre: false });
+const vierge = () => ({ v: 1, heros: null, ep: {}, cagnotte: 0, paris: {}, cours: null, libre: false, mots: [], neufs: [], vus: [] });
 let S;
 try { S = Object.assign(vierge(), JSON.parse(localStorage.getItem(CLE) || 'null') || {}); } catch (e) { S = vierge(); }
 if (!HEROS[S.heros]) S = vierge();
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
 const moi = () => HEROS[S.heros];
-const PERMIS = 1200;
+const PERMIS = 1500;
 
 /* ── Sons (coupés au départ) ── */
 let audio = null, son = false;
@@ -187,31 +187,12 @@ function choix(z, { options, max = 40, suite, txt, pari }) {
 /* Tableau de proportionnalité, comme dans les leçons */
 const tprop = (l1, a, l2, b) => `<div class="tdef"><table class="tprop"><tr><th>${l1}</th>${a.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>${l2}</th>${b.map((x, i) => `<td${i === b.length - 1 ? ' class="res"' : ''}>${x}</td>`).join('')}</tr></table></div>`;
 
-/* ── Lexique ── */
-const LEXIQUE = [
-  ['Salaire brut', 'Le salaire écrit sur le contrat, avant les cotisations.'], ['Salaire net', 'Ce qui reste du salaire une fois les cotisations retirées.'],
-  ['Cotisations sociales', 'La part du salaire mise en commun pour la retraite, la santé, le chômage, la famille.'], ['CSG', 'Contribution sociale généralisée : un prélèvement sur les revenus qui finance surtout la santé et la famille.'],
-  ['Prélèvement à la source', 'L’impôt sur le revenu est retiré chaque mois, directement sur la paie.'], ['Impôt sur le revenu', 'Un impôt calculé par tranches sur ce que le foyer a gagné dans l’année.'],
-  ['Tranche', 'Une part du revenu. Chaque tranche a son propre taux.'], ['Impôt progressif', 'Son taux augmente quand le revenu augmente.'],
-  ['TVA', 'Taxe sur la valeur ajoutée. Elle est comprise dans presque tous les prix : tout le monde la paie.'], ['HT / TTC', 'Hors taxes (sans la TVA) / toutes taxes comprises (avec la TVA).'],
-  ['Facture', 'Le document qui dit ce que tu dois payer, à qui et avant quelle date.'], ['Échéance', 'La date limite pour payer.'], ['Prélèvement automatique', 'Tu autorises une entreprise à prendre elle-même l’argent sur ton compte, à une date connue.'],
-  ['Découvert', 'Le compte passe sous zéro. La banque peut demander des frais.'], ['Épargne', 'L’argent gardé de côté.'], ['Intérêts', 'Le prix de l’argent : tu en paies quand tu empruntes, tu en reçois quand tu épargnes.'],
-  ['Crédit', 'De l’argent prêté, à rembourser avec des intérêts.'], ['Mensualité', 'La somme remboursée chaque mois.'], ['TAEG', 'Taux annuel effectif global : le taux qui compte tous les frais d’un crédit. C’est lui qu’il faut comparer.'],
-  ['Crédit renouvelable', 'Une réserve d’argent toujours disponible, à un taux souvent élevé.'], ['Surendettement', 'Ne plus réussir à rembourser ses dettes. La Banque de France peut aider, gratuitement.'],
-  ['Budget', 'La liste des recettes (ce qui entre) et des dépenses (ce qui sort).'], ['Déficit', 'Quand les dépenses d’une année dépassent les recettes.'], ['Dette publique', 'Tout ce que l’État, la Sécurité sociale et les villes ont emprunté et doivent encore rembourser.'],
-  ['Service public', 'Un service pour tous, payé en grande partie par les impôts et les cotisations : école, hôpital, pompiers…'], ['Hameçonnage', 'Un faux message qui imite une banque ou l’État pour voler tes informations.']
-].sort((a, b) => a[0].localeCompare(b[0], 'fr'));
+/* ── Fenêtre ── */
 function fenetre(titre, html) {
   const m = $('#modale'), avant = document.activeElement; m.innerHTML = `<div class="voile"><div class="boite" role="dialog" aria-modal="true" aria-label="${titre}"><div class="h"><h2>${titre}</h2><button class="btn clair petit" type="button">Fermer</button></div><div class="c">${html}</div></div></div>`;
   const ferme = () => { m.innerHTML = ''; document.removeEventListener('keydown', k); avant && avant.focus && avant.focus(); }, k = e => { if (e.key === 'Escape') ferme(); };
   document.addEventListener('keydown', k); $('.h button', m).onclick = ferme; $('.voile', m).onclick = e => { if (e.target.classList.contains('voile')) ferme(); }; $('.h button', m).focus(); return { boite: $('.c', m), ferme };
 }
-$('#b-lex').onclick = () => {
-  const { boite } = fenetre('Le lexique de l’argent', '<input type="search" placeholder="Chercher un mot" aria-label="Chercher un mot"><dl></dl>'), n = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const maj = q => { const l = LEXIQUE.filter(e => n(e.join(' ')).includes(n(q))); $('dl', boite).innerHTML = l.map(e => `<dt>${e[0]}</dt><dd>${e[1]}</dd>`).join('') || '<dd>Aucun mot trouvé.</dd>'; };
-  maj(''); $('input', boite).oninput = e => maj(e.target.value);
-};
-
 /* ── La ville : fond fixe + un calque par lieu, posés du plus loin au plus proche ── */
 const LIEUX = {sante:{g:38.389,h:11.195,l:16.667,z:-6.74},ecole:{g:49.167,h:24.495,l:14.333,z:-4.79},appart:{g:23.278,h:21.801,l:18.778,z:-3.21},mairie:{g:62.833,h:23.653,l:16.944,z:-0.8},magasin:{g:33.833,h:39.731,l:13.778,z:-0.4},pompiers:{g:11.111,h:43.771,l:12.444,z:0.38},routes:{g:20.222,h:34.091,l:58.778,z:1.07},bus:{g:27.722,h:47.306,l:45.667,z:1.3},travail:{g:69.278,h:35.101,l:26.778,z:1.5},mediatheque:{g:23.5,h:51.263,l:11.5,z:3.15},banque:{g:48.667,h:49.663,l:12.389,z:3.27},impots:{g:59.167,h:55.556,l:15.056,z:5.95},parc:{g:33.556,h:59.764,l:16.167,z:6.6},piscine:{g:44.167,h:72.559,l:15.167,z:9.4}};
 function villeHTML() {
