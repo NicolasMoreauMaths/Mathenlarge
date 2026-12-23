@@ -7,8 +7,10 @@ export const CLE = "clickmaths4e";
 
 /** Notion, énoncé, réponse attendue, méthode ; pour la refaire : amélioration, type de question, niveau (absents des anciennes versions) */
 export type Erreur = { t: string; q: string; a: string; m?: string[]; i?: number; ty?: string; n?: number };
+/** Ce que l'élève peut choisir pour son bureau */
+export const GENRES = ["crayon", "cahier", "bureau", "tableau", "clavier", "piece", "moment"] as const;
 /** Choix par genre (identifiants de personnalisation.json) ; par amélioration déplacée : son pied sur l'image, en % ; par classe réussie : l'objet gardé en souvenir */
-export type Bureau = { crayon?: string; cahier?: string; bureau?: string; piece?: string; moment?: string; pos: Record<number, [number, number]>; sou: Record<string, number> };
+export type Bureau = Partial<Record<(typeof GENRES)[number], string>> & { pos: Record<number, [number, number]>; sou: Record<string, number> };
 export type Sauvegarde = {
   t: number; // date de l'enregistrement
   pts: number; tot: number; // points disponibles, points gagnés depuis le début
@@ -28,7 +30,7 @@ export type Sauvegarde = {
   cons: { g: number; m: number } | null; // conseil de classe en attente : note du brevet, mention
   passed: number; dip: string; // classes réussies, date du diplôme
   nom: string; ld: string; d1: string; nd: number; // prénom, dernier et premier jour de jeu, nombre de jours
-  snd: boolean;
+  mus: boolean; bru: boolean; // la musique, les bruits (avant la version 18 : « snd », jamais mis par défaut, donc pas repris)
   bur: Bureau; // le bureau : choix de l'élève
   off: number[]; world?: unknown; // anciennes versions
 };
@@ -39,7 +41,7 @@ const nombres = (x: unknown, taille = 0) => { const l = (Array.isArray(x) ? x : 
 
 function bureau(o: any, n: number): Bureau {
   const b: Bureau = { pos: {}, sou: {} };
-  for (const k of ["crayon", "cahier", "bureau", "piece", "moment"] as const) if (typeof o?.[k] === "string") b[k] = o[k];
+  for (const k of GENRES) if (typeof o?.[k] === "string") b[k] = o[k];
   for (const [i, p] of Object.entries(o?.pos ?? {})) if (+i >= 0 && +i < n && Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) b.pos[+i] = [p[0], p[1]];
   for (const [c, i] of Object.entries(o?.sou ?? {})) if (Number.isInteger(i) && (i as number) >= 0 && (i as number) < n) b.sou[c] = i as number;
   return b;
@@ -60,7 +62,7 @@ export function completer(o: Partial<Record<keyof Sauvegarde, any>>, contenu: Co
     clk: nombre(o.clk), gld: nombre(o.gld), day: texte(o.day), streak: nombre(o.streak), chest: nombre(o.chest),
     rd: o.rd ? 1 : 0, red: nombres(o.red), or: nombres(o.or), men: nombres(o.men),
     cons: o.cons && typeof o.cons === "object" ? { g: nombre(o.cons.g), m: nombre(o.cons.m) } : null, passed: nombre(o.passed), dip: texte(o.dip),
-    nom: texte(o.nom), ld: texte(o.ld), d1: texte(o.d1), nd: nombre(o.nd), snd: !!o.snd, bur: bureau(o.bur, n), off: nombres(o.off), ...(o.world ? { world: o.world } : {}),
+    nom: texte(o.nom), ld: texte(o.ld), d1: texte(o.d1), nd: nombre(o.nd), mus: o.mus !== false, bru: o.bru !== false, bur: bureau(o.bur, n), off: nombres(o.off), ...(o.world ? { world: o.world } : {}),
   };
 }
 

@@ -6,7 +6,7 @@ import { formule, usageFormule, usageTexte } from "../engine/formule.ts";
 import type { Usage } from "../engine/formule.ts";
 import { generateur } from "../engine/hasard.ts";
 import { creerMoteur } from "../engine/moteur.ts";
-import { SONS, TOUCHES } from "../schemas/jeu.ts";
+import { CLAVIERS } from "../schemas/jeu.ts";
 import * as jeu from "../schemas/jeu.ts";
 import { NIVEAUX } from "../engine/questions.ts";
 import { Methodes, Questions } from "../schemas/savoir.ts";
@@ -74,9 +74,10 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     for (const a of ameliorations) if (a.classe === c.id && !objets.some((o) => o.id === a.id)) erreur("scenes.json", a.id, "cet objet n'a pas de place sur le bureau (voir PLACES dans atelier/decors.py)");
     for (const x of personnalisation.crayons) if (!decor.crayons[x.id]) erreur("personnalisation.json", x.nom, `ce crayon n'a pas été dessiné pour la pièce de ${c.nom} (voir atelier/perso.py)`);
     for (const x of personnalisation.cahiers) if (!decor.cahiers[x.id]) erreur("personnalisation.json", x.nom, `ce cahier n'a pas été dessiné pour la pièce de ${c.nom} (voir atelier/perso.py)`);
+    for (const x of personnalisation.tableaux) if (!decor.tableaux[x.id]) erreur("personnalisation.json", x.nom, `ce tableau n'a pas été dessiné pour la pièce de ${c.nom} (voir atelier/pupitre.py)`);
     if (!personnalisation.cahiers.some((x) => x.id === personnalisation.cahierParClasse[c.id] && !x.si)) erreur("personnalisation.json", "cahierParClasse", `il faut un cahier sans condition pour la ${c.nom}`);
   }
-  for (const [nom, l] of Object.entries({ crayons: personnalisation.crayons, cahiers: personnalisation.cahiers, bureaux: personnalisation.bureaux, moments: personnalisation.moments })) {
+  for (const [nom, l] of Object.entries({ crayons: personnalisation.crayons, cahiers: personnalisation.cahiers, bureaux: personnalisation.bureaux, tableaux: personnalisation.tableaux, claviers: personnalisation.claviers, moments: personnalisation.moments })) {
     unique("personnalisation.json", l.map((x) => x.id));
     if (l[0]!.si) erreur("personnalisation.json", nom, "le premier de la liste est celui du départ : il ne doit pas avoir de condition");
     for (const x of l) if (!x.si !== !x.condition) erreur("personnalisation.json", x.nom, "« si » et « condition » vont ensemble : la règle, et la même chose en français");
@@ -87,8 +88,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   for (const [nom, [a, b]] of Object.entries({ "maitrise.exemplaires": reglages.maitrise.exemplaires, "maitrise.exemplairesClic": reglages.maitrise.exemplairesClic, "styloDore.attente": reglages.styloDore.attente })) if (a >= b) erreur("reglages.json", nom, "le deuxième nombre doit être plus grand que le premier");
   bulletin.appreciations.forEach((a, i, l) => { if (i ? a.reussite <= l[i - 1]!.reussite : a.reussite !== 0) erreur("bulletin.json", a.nom, "les appréciations commencent à 0 et montent"); });
   bulletin.mentions.forEach((m, i, l) => { if (i ? m.points <= l[i - 1]!.points : m.points !== 0) erreur("bulletin.json", m.nom, "les mentions commencent à 0 et montent"); });
-  for (const t of TOUCHES) for (const k of reponses.touches[t]) if (!reponses.nomsDesTouches[k]) erreur("reponses.json", `touches.${t}`, `la touche « ${k} » n'a pas de nom`);
-  for (const s of SONS) if (sons.notes[s] < 20 || sons.notes[s] > 10000) avertir("sons.json", s, "cette note ne s'entend pas bien");
+  for (const t of CLAVIERS) for (const k of reponses.claviers[t].join("")) if (!/\d/.test(k) && !reponses.nomsDesTouches[k]) erreur("reponses.json", `claviers.${t}`, `la touche « ${k} » n'a pas de nom`);
 
   // Méthodes
   const parId = new Map(methodes.map((m) => [m.id, m])), servies = new Set<string>();
@@ -149,7 +149,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     let essais = 0;
     const faits = Object.keys(M.partie.faits());
     for (const s of succes) verifFormule(s.si, faits, "succes.json", s.nom);
-    for (const x of [...personnalisation.crayons, ...personnalisation.cahiers, ...personnalisation.bureaux, ...personnalisation.moments]) verifFormule(x.si, faits, "personnalisation.json", x.nom);
+    for (const x of [...personnalisation.crayons, ...personnalisation.cahiers, ...personnalisation.bureaux, ...personnalisation.tableaux, ...personnalisation.claviers, ...personnalisation.moments]) verifFormule(x.si, faits, "personnalisation.json", x.nom);
     for (const t of questions) for (const [niveau, nom] of NIVEAUX.entries()) for (const q of M.questions.questionsDe(t.id, niveau)) {
       const f = `questions/${t.id}.json`, ou = `${q.id} (${nom})`;
       let bon = true;

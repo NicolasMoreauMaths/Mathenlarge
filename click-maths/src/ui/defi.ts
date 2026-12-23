@@ -1,28 +1,19 @@
-// La copie d'exercice : questions, réponses, corrections.
+// Le déroulé d'un défi au tableau : questions, réponses, corrections.
 import type { Defi, Fin, Genre, Resultat } from "../engine/defi.ts";
-import { genre as genreReponse, mettreEnPage } from "../engine/ecriture.ts";
-import type { Genre as GenreReponse } from "../engine/ecriture.ts";
-import type { TOUCHES } from "../schemas/jeu.ts";
+import { mettreEnPage, mettreEnPageEnonce } from "../engine/ecriture.ts";
+import { clavierDe } from "../engine/saisie.ts";
+import { mesurer, brancherArdoise, fermerArdoise, figerSaisie, ouvrirArdoise, preparerSaisie, reponseTapee } from "./ardoise.ts";
 import { $, P, R, blocMethode, contenu, defis, image, message, nomClasse, points, poser, reponseEcrite, t } from "./contexte.ts";
-import { fermer, ouvrir } from "./fenetres.ts";
 import { montrerObjet } from "./fete.ts";
-import { note } from "./sons.ts";
+import { bruit } from "./sons.ts";
 import { enregistrer } from "./stockage.ts";
 import { rafraichir } from "./tableau.ts";
 
 let defi: Defi | null = null, suite = "";
 let quandErreur = () => {}, /* la liste « À revoir » a changé */ quandConseil = () => {};
 export const enCours = () => defi != null;
-export function abandonner(): void { defi = null; fermer("modal"); }
+export function abandonner(): void { defi = null; fermerArdoise(); }
 
-const champ = () => $<HTMLInputElement>("ans");
-const CLAVIERS: Record<GenreReponse, (typeof TOUCHES)[number]> = { num: "nombre", frac: "fraction", lit: "expression", fac: "factorisation", facto: "facteurs", sci: "scientifique", pow: "puissance" };
-
-function afficherTouches(genre: GenreReponse): void {
-  const { touches, nomsDesTouches } = contenu.reponses;
-  $("keys").innerHTML = touches[CLAVIERS[genre]].map((k) => `<button class="btn" type="button" data-k="${k}" aria-label="${nomsDesTouches[k]!.nom}">${nomsDesTouches[k]!.signe}</button>`).join("")
-    + `<button class="btn" type="button" data-bk aria-label="${t("defi.effacer")}">⌫</button>`;
-}
 function afficherPoints(d: Defi): void {
   $("dots").innerHTML = d.genre === "achat" || d.genre === "maitrise" ? Array.from({ length: R.defi.reussites }, (_, k) => `<i class="${k < d.reussies ? "f" : ""}"></i>`).join("") : "";
 }
@@ -37,20 +28,20 @@ function afficherQuestion(d: Defi): void {
   poser($("tp"), titre(d));
   $<HTMLImageElement>("tpi").src = image(d.genre === "achat" || d.genre === "maitrise" || d.genre === "revoir" ? P.A[d.place]!.id : contenu.images.questions[d.genre]);
   if (d.genre !== "dore") $("tm").hidden = true;
-  afficherTouches(genreReponse(reponse));
-  $("modal").classList.remove("corr"); $("modal").scrollTop = 0;
+  const q = $("question");
+  q.classList.remove("corr"); q.classList.toggle("long", enonce.replace(/<[^>]+>/g, "").length > 60);
   $("idk").hidden = d.genre === "dore";
-  $("q").innerHTML = mettreEnPage(enonce);
-  $("q").classList.toggle("long", enonce.replace(/<[^>]+>/g, "").length > 80);
-  $("hint").textContent = indice;
+  $("q").innerHTML = mettreEnPageEnonce(enonce);
+  $("hint").innerHTML = mettreEnPage(indice);
   $("fb").textContent = ""; $("go").textContent = t("defi.valider");
-  champ().value = ""; champ().disabled = false; champ().focus();
-  afficherPoints(d);
+  preparerSaisie(clavierDe(d.question));
+  afficherPoints(d); mesurer();
+  q.focus({ preventScroll: true });
 }
 
 export function lancer(genre: Genre, place?: number): void {
   defi = defis.commencer(genre, place);
-  ouvrir("modal");
+  ouvrirArdoise();
   afficherQuestion(defi);
 }
 export function lancerStyloDore(): void {
@@ -87,13 +78,14 @@ function valider(sansReponse = false): void {
     afficherQuestion(defis.poser(d));
     return;
   }
-  if (!sansReponse && !champ().value.trim()) return;
-  const r = defis.repondre(d, sansReponse ? null : champ().value);
-  if ("remarque" in r) { $("fb").innerHTML = `<span class="nu">${t("remarque." + r.remarque, r)}</span>`; champ().focus(); return; }
-  note(r.juste ? "bonne" : "mauvaise");
+  if (!sansReponse && !reponseTapee()) return;
+  const r = defis.repondre(d, sansReponse ? null : reponseTapee());
+  if ("remarque" in r) { $("fb").innerHTML = `<span class="nu">${t("remarque." + r.remarque, r)}</span>`; mesurer(); return; }
+  bruit(r.juste ? "bonne" : "mauvaise");
   if (!r.juste) quandErreur();
   if (r.suite === "gagne") {
-    if (d.genre === "dore") message(t("message.achat_dore")); else note("achat");
+    if (d.genre === "dore") message(t("message.achat_dore")); 
+    bruit(d.genre === "maitrise" ? "etoile" : d.genre === "revoir" ? "postit" : "gagne");
     if (d.genre === "revoir") { quandErreur(); message(t("message.erreur_refaite", { n: r.restent })); }
     abandonner(); enregistrer(); rafraichir();
     if (d.genre === "achat" || d.genre === "maitrise") montrerObjet(d.place, d.genre === "maitrise");
@@ -102,18 +94,15 @@ function valider(sansReponse = false): void {
   suite = r.suite;
   $("fb").innerHTML = retour(d, r, sansReponse);
   $("go").textContent = t(suite === "terminer" ? "defi.terminer" : suite === "fermer" ? "defi.fermer" : suite === "rattrapage" ? "defi.nouvel_essai" : "defi.suivante");
-  champ().disabled = true; $("idk").hidden = true;
-  $("modal").classList.toggle("corr", !r.juste);
-  afficherPoints(d); rafraichir();
-  $("go").focus({ preventScroll: true });
-  // petit écran : si la correction dépasse, on l'amène en haut pour qu'elle se lise dans l'ordre, jusqu'au bouton
-  const m = $("modal");
-  if ($("go").getBoundingClientRect().bottom > innerHeight - 8) m.scrollTo({ top: m.scrollTop + $("fb").getBoundingClientRect().top - 12, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+  $("idk").hidden = true;
+  $("question").classList.toggle("corr", !r.juste); $("question").classList.toggle("muet", sansReponse);
+  figerSaisie(); afficherPoints(d); rafraichir(); mesurer();
 }
 
 function finir(d: Defi): void {
   const fin = defis.terminer(d);
   abandonner(); enregistrer(); rafraichir();
+  bruit(fin.genre === "coffre" ? "gagne" : fin.reussi ? "etoile" : "mauvaise");
   if (fin.genre === "brevet" && fin.reussi) quandConseil(); else message(annonce(fin));
 }
 function annonce(f: Fin): string {
@@ -124,18 +113,8 @@ function annonce(f: Fin): string {
 
 export function brancherDefi(options: { erreur: () => void; conseil: () => void }): void {
   quandErreur = options.erreur; quandConseil = options.conseil;
-  $("go").onclick = () => valider();
+  brancherArdoise(() => valider());
   $("no").onclick = abandonner;
   $("idk").onclick = () => { if (defi?.phase === "question" && defi.genre !== "dore") valider(true); };
-  champ().onkeydown = (e) => { if (e.key === "Enter") valider(); };
-  $("keys").onpointerdown = (e) => { if ((e.target as Element).closest("button")) e.preventDefault(); }; // le clavier du téléphone reste ouvert
-  $("keys").onclick = (e) => {
-    const b = (e.target as Element).closest<HTMLElement>("button"), a = champ();
-    if (!b || a.disabled) return;
-    let i = a.selectionStart ?? a.value.length;
-    const j = a.selectionEnd ?? a.value.length;
-    if (b.dataset.k) a.setRangeText(b.dataset.k, i, j, "end"); else { if (i === j && i > 0) i--; a.setRangeText("", i, j, "end"); }
-    a.focus();
-  };
 }
 export const annoncerPassage = (classe: number | null, etoiles: number) => message(classe == null ? t("message.diplome", { etoiles }) : t("message.passage", { classe: nomClasse(classe), etoiles }));

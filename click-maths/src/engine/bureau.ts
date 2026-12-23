@@ -1,10 +1,11 @@
-// Le bureau de l'élève : ce qu'il a choisi (crayon, cahier, plateau, pièce, jour ou nuit) et la place de ses objets.
+// Le bureau de l'élève : ce qu'il a choisi (crayon, cahier, plateau, tableau, clavier, pièce, jour ou nuit) et la place de ses objets.
 // Les choix sont décrits dans src/data/personnalisation.json ; certains se gagnent en faisant des maths.
 import type { Choix } from "../schemas/jeu.ts";
 import { formule } from "./formule.ts";
 import type { Partie } from "./partie.ts";
+import { GENRES } from "./sauvegarde.ts";
 
-export const GENRES = ["crayon", "cahier", "bureau", "piece", "moment"] as const;
+export { GENRES };
 export type Genre = (typeof GENRES)[number];
 /** Un souvenir est plus petit que l'objet d'origine */
 const TAILLE_SOUVENIR = 0.66;
@@ -17,7 +18,7 @@ type Objet = Partie["contenu"]["scenes"]["decors"][number]["objets"][number];
 
 export function creerBureau(partie: Partie) {
   const { contenu } = partie, C = contenu.personnalisation, S = contenu.scenes;
-  const listes: Record<Exclude<Genre, "piece">, Choix[]> = { crayon: C.crayons, cahier: C.cahiers, bureau: C.bureaux, moment: C.moments };
+  const listes: Record<Exclude<Genre, "piece">, Choix[]> = { crayon: C.crayons, cahier: C.cahiers, bureau: C.bureaux, tableau: C.tableaux, clavier: C.claviers, moment: C.moments };
   const classe = () => contenu.classes[partie.s.lvl ?? 0]!.id;
 
   /** Tout ce qu'on peut choisir. Une pièce s'ouvre quand on arrive dans sa classe. */

@@ -1,5 +1,6 @@
 // Le bureau de l'élève : la pièce de sa classe, les objets qu'il a gagnés, et le crayon qui écrit pour de vrai dans le cahier.
-import { $, P, bureau, contenu, defis, image, imageDecor, nuit, questions } from "./contexte.ts";
+import { $, P, bureau, contenu, defis, image, imageDecor, imagePupitre, nuit, questions } from "./contexte.ts";
+import { bruit } from "./sons.ts";
 import type { Scenes } from "../schemas/jeu.ts";
 
 const S = contenu.scenes, CALME = matchMedia("(prefers-reduced-motion:reduce)");
@@ -28,9 +29,19 @@ function poserObjet(place: number, nouveau: boolean): void {
   situer(place);
   scene.insertBefore(el, $("crayon"));
 }
+/** Le tableau et le clavier des questions : leurs images et leurs couleurs passent au style de la page */
+function habillerPupitre(tableau: string, clavier: string): void {
+  const { tableaux, claviers } = contenu.personnalisation, t = tableaux.find((x) => x.id === tableau)!.couleurs, c = claviers.find((x) => x.id === clavier)!.couleurs;
+  const style: Record<string, string> = { ...t, fond: nuit() ? t.fond_nuit : t.fond, tableau: imagePupitre("tableau-" + tableau + (nuit() ? "-nuit" : "")) };
+  for (const [nom, couleur] of Object.entries(c)) style["clavier_" + nom] = couleur;
+  for (const morceau of ["socle", "chiffre", "signe"]) style["image_" + morceau] = imagePupitre(`clavier-${clavier}-${morceau}`);
+  for (const [nom, x] of Object.entries(style)) $("question").style.setProperty("--" + nom, x);
+}
+/** Le cadre du tableau accroché au mur, en % de la scène */
+export const cadreDuMur = () => decorDe(bureau.choix("piece")).mur;
 /* ── La pièce, telle que l'élève l'a choisie ── */
 function afficherPiece(classe: string): void {
-  const piece = bureau.choix("piece"), plateau = bureau.choix("bureau"), cahier = bureau.choix("cahier"), crayon = bureau.choix("crayon"), cle = [classe, piece, plateau, cahier, crayon, nuit()].join();
+  const piece = bureau.choix("piece"), plateau = bureau.choix("bureau"), cahier = bureau.choix("cahier"), crayon = bureau.choix("crayon"), tableau = bureau.choix("tableau"), clavier = bureau.choix("clavier"), cle = [classe, piece, plateau, cahier, crayon, tableau, clavier, nuit()].join();
   if (cle === avant) return;
   const entree = !avant || avant.split(",")[1] !== piece;
   avant = cle;
@@ -38,12 +49,14 @@ function afficherPiece(classe: string): void {
   racine.dataset.theme = nuit() ? "dark" : "light";
   racine.style.setProperty("--ambiance", `url("${imageDecor(piece, "flou")}")`);
   document.body.dataset.decor = piece;
-  changerImage("fond", imageDecor(piece, "fond"));
+  changerImage("fond", imageDecor(piece, "piece"));
   $("plateau").hidden = plateau === contenu.personnalisation.bureaux[0]!.id; // le premier est déjà dans la pièce
   if (!$("plateau").hidden) changerImage("plateau", imageDecor(piece, "bureau-" + plateau));
   $("plateau").style.cssText = `top:${S.bureau.haut}%;height:calc(${100 - S.bureau.haut}% + 2px)`; // un peu plus, pour ne pas voir l'autre plateau dessous
   $("cahier").style.cssText = placer(d.cahiers[cahier]!); changerImage("cahier", imageDecor(piece, "cahier-" + cahier));
   $("crayon").style.cssText = placer(d.crayons[crayon]!); changerImage("crayon-img", imageDecor(piece, "crayon-" + crayon));
+  $("accroche").style.cssText = placer(d.tableaux[tableau]!); changerImage("accroche", imageDecor(piece, "tableau-" + tableau));
+  habillerPupitre(tableau, clavier);
   if (entree) { scene.classList.remove("entre"); void scene.offsetWidth; scene.classList.add("entre"); }
   suivre(false);
 }
@@ -140,7 +153,7 @@ export function ecrireAuCahier(): void {
   if (ecrits >= texte.length) {
     if (texte) ligne++;
     if (ligne >= LIGNES) { ligne = 0; page++; }
-    if (page > 1) { viderPages(); if (!CALME.matches) { const f = $("tourne"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); } }
+    if (page > 1) { viderPages(); bruit("page"); if (!CALME.matches) { const f = $("tourne"); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on"); } }
     texte = calcul(); ecrits = 0;
   }
   const c = feuilles[page]!.getContext("2d")!, [, x, y] = ici(), suite = texte.slice(ecrits, ecrits + 2);
@@ -154,7 +167,7 @@ export function pointeDuCrayon(): [number, number] { return projections.length ?
 
 /* ── La vie du bureau : de temps en temps, un objet qui produit sursaute et lâche une étoile ── */
 function sursaut(): void {
-  if (document.hidden || CALME.matches || document.body.classList.contains("modale")) return;
+  if (document.hidden || CALME.matches || document.body.matches(".modale,.question")) return;
   const l = [...poses].filter(([i]) => P.s.own[i]! > 0 && P.A[i]!.production > 0);
   if (!l.length) return;
   const [, el] = l[Math.floor(Math.random() * l.length)]!;
