@@ -21,15 +21,16 @@ export function moduleCordees(ctx: Contexte) {
     return { points: b.points + n * c.parNiveau.points, coef: (c.coefDepuis ? info[c.coefDepuis]! : b.coef) + n * c.parNiveau.coef };
   }
 
-  function nomCordee(cand: Candidate): string {
+  function nomCordee(cand: Pick<Candidate, "combo" | "info">): string {
     const c = CORDEES[cand.combo]!;
     return c.nomPrecis ? gabarit(c.nomPrecis, cand.info) : c.nom;
   }
 
   /** La phrase qui explique POURQUOI la cordée est valable */
-  function explication(cand: Candidate): string {
+  function explication(cand: Pick<Candidate, "combo" | "info" | "cartes">, bref = false): string {
     const ns = cand.cartes.map((c) => c.n);
-    return gabarit(CORDEES[cand.combo]!.explication, { ...cand.info, ns, k: ns.length });
+    const c = CORDEES[cand.combo]!;
+    return gabarit((bref && c.enBref) || c.explication, { ...cand.info, ns, k: ns.length });
   }
 
   type Reconnue = { combo: string; info: Record<string, number> };
@@ -61,6 +62,13 @@ export function moduleCordees(ctx: Contexte) {
     return res;
   }
 
+  const lies = (a: string, b: string): boolean => !!CORDEES[a]!.implique?.includes(b);
+  /** Les autres types que forment les mêmes cartes, sauf ceux qui vont de soi (une chaîne est toujours faite de diviseurs) */
+  function autresTypes(cand: Candidate, tous: Candidate[]): Candidate[] {
+    if (cand.combo === REPLI) return [];
+    return tous.filter((c) => c.combo !== cand.combo && c.combo !== REPLI && c.cartes === cand.cartes && !lies(c.combo, cand.combo) && !lies(cand.combo, c.combo));
+  }
+
   /** Fiche d'identité d'un nombre (pour la loupe) */
   function identite(n: number) {
     const div = diviseurs(n), { fiche } = contenu.nombres, env = { ...ctx.globales, n };
@@ -75,6 +83,6 @@ export function moduleCordees(ctx: Contexte) {
     return contenu.nombres.reperes.filter((r) => formule(r.si)(env)).map((r) => ({ style: r.style, texte: gabarit(r.texte, { n }), nom: r.nom }));
   }
 
-  return { CORDEES, ORDRE_CORDEES, VRAIES_CORDEES, REPLI, baseCombo, nomCordee, explication, detecter, identite, reperes, ecritureFacteurs };
+  return { CORDEES, ORDRE_CORDEES, VRAIES_CORDEES, REPLI, baseCombo, nomCordee, explication, detecter, autresTypes, identite, reperes, ecritureFacteurs };
 }
 export type ModuleCordees = ReturnType<typeof moduleCordees>;

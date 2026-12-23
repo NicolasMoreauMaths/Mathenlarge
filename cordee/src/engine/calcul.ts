@@ -29,10 +29,10 @@ export function permuter<T>(t: T[], f: (ordre: T[]) => void): void {
 
 export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: ModuleEquipe, parcours: ModuleParcours) {
   const { contenu, remplie, montant, globales } = ctx;
-  const { CORDEES, ORDRE_CORDEES, REPLI, baseCombo, nomCordee, explication, detecter } = cordees;
+  const { CORDEES, ORDRE_CORDEES, REPLI, baseCombo, nomCordee, explication, detecter, autresTypes } = cordees;
   const { COMPAGNONS, FINITIONS, BONUS_CARTE, effectif } = equipe;
   const { rivalActif, carte } = parcours;
-  const { partie } = contenu.reglages;
+  const { partie, doubleCordee } = contenu.reglages;
   const RANG = Object.fromEntries(ORDRE_CORDEES.map((c, i) => [c, i]));
 
   /** Vrai si la carte ne marquera pas, quelle que soit la cordée (défi du rival, météo) */
@@ -50,6 +50,21 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     const g = { dp: montant(e.points, env), dc: montant(e.coef, env), xc: e.fois == null ? 0 : montant(e.fois, env), pieces: montant(e.pieces, env) };
     if (g.xc === 1) g.xc = 0;
     return g.dp || g.dc || g.xc || g.pieces ? g : null;
+  }
+
+  /** Ce que le deuxième type d'une double cordée ajoute au premier */
+  function bonusDouble(run: Partie, combo: string, k: number, info: Record<string, number>): { points: number; coef: number } {
+    const b = baseCombo(combo, k, rivalActif(run).niveauxUn ? 1 : run.niveaux[combo]!, info);
+    return { points: Math.round(b.points * doubleCordee.points), coef: Math.round(b.coef * doubleCordee.coef) };
+  }
+  /** Le deuxième type qui rapporte le plus */
+  function chercherDouble(run: Partie, cand: Candidate, tous: Candidate[]): Candidate["double"] {
+    let top: Candidate["double"], max = 0;
+    for (const { combo, info } of autresTypes(cand, tous)) {
+      const b = bonusDouble(run, combo, cand.cartes.length, info), v = b.points + b.coef;
+      if (v > max) { max = v; top = { combo, info }; }
+    }
+    return top;
   }
 
   type Evaluation = Resultat & { suite: string };
@@ -96,6 +111,10 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
       }
     }
     etapes.push({ t: "base", points, coef });
+    if (cand.double) {
+      const b = bonusDouble(run, cand.double.combo, k, cand.double.info);
+      appliquer({ dp: b.points, dc: b.coef, xc: 0, pieces: 0 }, { t: "double" });
+    }
 
     ordre.forEach((c, idx) => {
       const ecartee = k >= 2 && ((rival.plusPetite && c === cand.cartes[0]) || (rival.plusGrande && c === cand.cartes[k - 1]));
@@ -161,11 +180,17 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     return gardes.map((g) => g.ordre);
   }
 
+  /** La cordée retenue, avec ses noms et ses explications */
+  function presenter(run: Partie, cand: Candidate, res: Resultat): Meilleure {
+    const best: Meilleure = { cand, res, nom: nomCordee(cand), explication: explication(cand), niveau: res.niveau }, d = cand.double;
+    if (d) best.double = { combo: d.combo, nom: nomCordee(d), explication: explication({ ...d, cartes: cand.cartes }, true), ...bonusDouble(run, d.combo, cand.cartes.length, d.info) };
+    return best;
+  }
   /** Meilleure cordée contenue dans les cartes choisies (aperçu : sans hasard).
       Les cartes marquent dans l'ordre de « uids » ; libre (un objet-mémoire) → on cherche aussi le meilleur ordre. */
   function meilleure(run: Partie, uids: number[], rng?: Rng | null, libre?: Ordres | null): Meilleure | null {
     const top = chercher(run, uids, rng, libre);
-    return top && { ...top, nom: nomCordee(top.cand), explication: explication(top.cand), niveau: top.res.niveau };
+    return top && presenter(run, top.cand, top.res);
   }
   function chercher(run: Partie, uids: number[], rng?: Rng | null, libre?: Ordres | null): { cand: Candidate; res: Resultat } | null {
     const cartes = uids.map((u) => carte(run, u)!);
@@ -178,6 +203,8 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     }
     let best: { cand: Candidate; res: Resultat } | null = null;
     for (const cd of cands) {
+      const double = chercherDouble(run, cd, cands);
+      if (double) cd.double = double;
       cd.ordre = cartes.filter((c) => cd.cartes.includes(c));
       let res = evaluer(run, cd, cartes.length, null, reste);
       if (libre && cd.cartes.length > 1) {
@@ -224,7 +251,7 @@ export function moduleCalcul(ctx: Contexte, cordees: ModuleCordees, equipe: Modu
     const { cand, res } = top.best, devant = cand.ordre!.map((c) => c.uid);
     return {
       uids: devant.concat(top.uids.filter((u) => !devant.includes(u))),
-      best: { cand, res, nom: nomCordee(cand), explication: explication(cand), niveau: res.niveau },
+      best: presenter(run, cand, res),
     };
   }
 

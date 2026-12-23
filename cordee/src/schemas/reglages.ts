@@ -9,6 +9,7 @@ export const Reglages = z.strictObject({
     cartes: z.strictObject({ de: EntierPositif, a: EntierPositif }), tailleMain: EntierPositif, mainMinimum: EntierPositif, mainMinimumDemiVie: EntierPositif,
     maxJouees: EntierPositif, cordees: EntierPositif, echanges: EntierNaturel, maxCompagnons: EntierPositif, indicesIllimites: EntierPositif,
   }),
+  doubleCordee: z.strictObject({ points: Part, coef: Part }).describe("quand les mêmes cartes forment deux types : part du barème du deuxième type qui s'ajoute au premier"),
   difficultes: z.array(z.strictObject({
     id: Id, icone: Id, nom: Texte, sous: Texte, desc: Texte, objectifX: z.number().positive(), pieces: EntierNaturel, echanges: z.number().int(),
     indices: EntierNaturel, annote: z.boolean(), guide: z.boolean(),
@@ -34,7 +35,7 @@ export const Reglages = z.strictObject({
   animations: z.strictObject({
     rapide: Part, accelere: Part, calme: Part, calcul: z.array(z.strictObject({ plusDe: EntierNaturel, ms: Ms })).min(1), partCarteNeutre: Part,
     distribution: Ms,
-    avantCorde: Ms, nomCordee: Ms, avantTotal: Ms, collision: Ms.describe("points et coef se percutent"), pluie: Ms.describe("lecture du total avant la pluie d'étincelles"),
+    avantCorde: Ms, doubleCordee: Ms.describe("l'annonce d'une double cordée"), nomCordee: Ms, avantTotal: Ms, collision: Ms.describe("points et coef se percutent"), pluie: Ms.describe("lecture du total avant la pluie d'étincelles"),
     compteur: Ms, compteurCalme: Ms, apresCompteur: Ms, sortie: Ms, echange: Ms, finEtape: Ms,
     montee: z.strictObject({ depart: Ms, marche: Ms, duree: Ms, drapeau: Ms, conquete: Ms, dureeSommet: Ms }).describe("la cordée monte dans la montagne après une étape réussie"),
     duel: z.strictObject({ duree: Ms, choc: Ms }).describe("l'entrée du rival"),

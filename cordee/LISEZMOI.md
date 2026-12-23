@@ -60,6 +60,15 @@ La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`
 sa classe, dans `programme.json`. La validation tire 400 questions de chaque modèle et vérifie qu'il y a toujours
 quatre réponses différentes. Elle ne peut pas savoir si un leurre est lui aussi une bonne réponse : relis-le.
 
+## La double cordée
+
+Quand les mêmes cartes forment deux types (3, 17, 31 : Premiers et Progression), le meilleur compte normalement et
+le deuxième ajoute une part de son barème : `doubleCordee` dans `reglages.json` (1 = tout, 0 = rien ; ici, tous ses
+points et pas de coef). Seul le premier type compte comme « joué » pour les défis des rivaux ; les deux comptent pour les quêtes et les succès.
+
+Dans `cordees.json`, `implique` liste les types qui vont de soi (une Chaîne est toujours faite de Diviseurs) : ils ne
+donnent pas de double cordée. Un test vérifie que cette liste est exacte. `enBref` est la raison courte affichée pour le deuxième type.
+
 ## Images, musiques et bruitages
 
 - **Changer une musique** : déposer le `.mp3` dans `audio/`, puis remplacer son nom dans `musiques` (`audio.json`).
