@@ -1,0 +1,53 @@
+// Habillage hors partie : lien de retour vers le site qui héberge le jeu,
+// page des paramètres, textes des succès et du défi du jour, lexique.
+// L'interface connaît une liste fermée de réglages ; libellés, valeurs par
+// défaut et regroupements vivent dans interface.json.
+
+import { z } from "zod";
+import { Text } from "./common.ts";
+import { MODIFIER_KINDS, RANKS } from "./progress.ts";
+
+/** Réglages que l'interface sait appliquer, et leur forme. */
+export const SETTING_KINDS = {
+  sound: "toggle",
+  music_volume: "range",
+  sfx_volume: "range",
+  reduce_motion: "toggle",
+  auto_continue: "toggle",
+  reset_progress: "action",
+} as const;
+export type SettingId = keyof typeof SETTING_KINDS;
+const SettingIdEnum = z.enum(Object.keys(SETTING_KINDS) as [SettingId, ...SettingId[]]);
+
+const Base = { id: SettingIdEnum, label: Text, text: Text.optional(), icon: z.string().optional() };
+export const Setting = z.discriminatedUnion("type", [
+  z.strictObject({ ...Base, type: z.literal("toggle"), default: z.boolean() }),
+  z.strictObject({ ...Base, type: z.literal("range"), min: z.number().int(), max: z.number().int(), default: z.number().int() })
+    .refine((s) => s.min < s.max && s.default >= s.min && s.default <= s.max, "attendu : min < max, et default entre les deux"),
+  z.strictObject({ ...Base, type: z.literal("action"), button: Text, confirm: Text, yes: Text, done: Text }),
+]);
+export type Setting = z.infer<typeof Setting>;
+
+export const Interface = z.strictObject({
+  version: z.literal(1),
+  /** lien « retour au site » ; null si le jeu est installé seul (ENT, clé USB…) */
+  home: z.strictObject({ url: Text, label: Text, hint: Text, menu: Text }).nullable(),
+  menu: z.strictObject({ daily: Text, achievements: Text, settings: Text, help: Text, banks: Text, sound_on: Text, sound_off: Text, back: Text }),
+  settings: z.strictObject({
+    title: Text,
+    groups: z.array(z.strictObject({ label: Text, items: z.array(Setting).min(1) })).min(1),
+    credits: z.strictObject({ title: Text, text: Text, line: Text }),
+  }),
+  achievements: z.strictObject({
+    title: Text, lead: Text, count: Text, progress: Text, unlocked: Text, earned: Text,
+    secret_name: Text, secret_text: Text,
+    ranks: z.record(z.enum(RANKS), Text),
+  }),
+  daily: z.strictObject({
+    title: Text, lead: Text, code: Text, start: Text, retry: Text, replace: Text,
+    best: Text, none: Text, todo: Text, points: Text, levels: Text, today: Text, streak: Text, week: Text, score: Text, record: Text, done: Text,
+    kinds: z.record(z.enum(MODIFIER_KINDS), Text),
+  }),
+  glossary: z.strictObject({ title: Text, lead: Text, also: Text }),
+});
+export type Interface = z.infer<typeof Interface>;

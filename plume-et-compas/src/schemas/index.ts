@@ -8,3 +8,6 @@ export * from "./events.ts";
 export * from "./rules.ts";
 export * from "./math-bank.ts";
 export * from "./texts.ts";
+export * from "./progress.ts";
+export * from "./audio.ts";
+export * from "./interface.ts";

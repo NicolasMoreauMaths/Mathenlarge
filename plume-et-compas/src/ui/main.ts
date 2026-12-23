@@ -9,16 +9,25 @@ import {
   campfireRest, campfireRevise, combatEndTurn, combatPlay, enterNode, eventChoose, newRun, proceed, recordAnswer,
   removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopRemoveCard, upgradableCards,
 } from "../engine/run.ts";
+import { dailySeed } from "../engine/daily.ts";
+import type { Cue, Scene } from "../schemas/audio.ts";
 import type { Level } from "../schemas/common.ts";
+import { SETTING_KINDS } from "../schemas/interface.ts";
+import type { SettingId } from "../schemas/interface.ts";
+import type { Achievement } from "../schemas/progress.ts";
 import { app, drawQuestion, loadContent, persist } from "./app.ts";
-import type { Modal } from "./app.ts";
+import type { Modal, View } from "./app.ts";
+import { cue, initAudio, scene } from "./audio.ts";
+import { checkAchievements, commitFinishedRun, resetRecap, today } from "./meta.ts";
+import { applyPrefs, on, setPref, settingDef } from "./prefs.ts";
 import { cardHtml, cardNotes } from "./describe.ts";
 import { $, $$, esc, icon, isWide, num, onWideChange, reducedMotion, wait } from "./dom.ts";
 import { banksScreen, onBanksAction } from "./editor.ts";
 import { openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
-  campfireScreen, combatScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen, shopScreen, titleScreen,
+  achievementsScreen, campfireScreen, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
+  settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
 
@@ -28,6 +37,30 @@ overlay.id = "modal";
 $("#overlay")!.append(overlay);
 let lastHand = new Set<number>();
 let lastScreen = "";
+let lastOverlay = "";
+
+/** Bruitage d'arrivée sur un écran de partie (le son lui-même est choisi dans audio.json). */
+const SCREEN_CUES: Record<string, Cue> = {
+  map: "screen.map", combat: "screen.combat", reward: "screen.room", event: "screen.room", shop: "screen.room", campfire: "screen.room",
+  victory: "run.victory", defeat: "run.defeat",
+};
+/** Bruitage d'un geste ; les autres gestes font le clic ordinaire. */
+const ACT_CUES: Record<string, Cue | null> = {
+  card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
+  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", shopremove: "card.remove",
+  rest: "rest", revise: "card.upgrade", play: null, enemy: null, start: null, startdaily: null, pending: null,
+};
+
+/** L'ambiance du moment, pour la musique de fond. */
+function currentScene(): [Scene, number | undefined] {
+  const run = app.run;
+  if (app.view !== "game" || !run) return ["title", undefined];
+  const s = run.screen;
+  if (s.kind === "map") return ["map", run.act];
+  if (s.kind === "combat") return [s.combat.tier === "normal" ? "combat" : s.combat.tier, run.act];
+  if (s.kind === "victory" || s.kind === "defeat") return ["end", run.act];
+  return ["room", run.act];
+}
 
 // ── Affichage ─────────────────────────────────────────────────────────────
 
@@ -39,6 +72,9 @@ export function render(): void {
   else if (app.view === "new") html = newScreen();
   else if (app.view === "help") html = helpScreen();
   else if (app.view === "banks") html = banksScreen();
+  else if (app.view === "daily") html = dailyScreen();
+  else if (app.view === "achievements") html = achievementsScreen();
+  else if (app.view === "settings") html = settingsScreen();
   else if (!run) { app.view = "title"; html = titleScreen(); }
   else {
     const s = run.screen;
@@ -59,23 +95,36 @@ export function render(): void {
   root.dataset.screen = key;
   // nouvelles cartes en main : petite animation de pioche
   const hand = new Set<number>();
+  let drawn = false;
   for (const el of $$(".hand .card")) {
     const uid = Number(el.dataset.uid);
     hand.add(uid);
-    if (!lastHand.has(uid)) el.classList.add("drawn");
+    if (!lastHand.has(uid)) { el.classList.add("drawn"); drawn = true; }
   }
   lastHand = hand;
+  if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind]; if (c) cue(c); }
+  else if (drawn) cue("card.draw");
+  scene(...currentScene());
   if (scroll !== null) { const sc = $("#map-scroll") ?? $(".room-body, .page"); if (sc) sc.scrollTop = scroll; }
   else if (run?.screen.kind === "map" && app.view === "game") scrollMap();
   else window.scrollTo(0, 0);
   lastScreen = key;
   renderOverlay();
+  if (app.view === "game" && run) announce(checkAchievements());
 }
 
 function renderOverlay(): void {
   const run = app.run;
   const inGame = app.view === "game" && !!run;
-  overlay.innerHTML = app.modal ? modalHtml(inGame ? run : null) : inGame && run.pending.length && !app.busy ? pendingSheet(run) : "";
+  const pending = inGame && run.pending.length && !app.busy ? run.pending[0]! : null;
+  const key = app.modal ? `modal:${app.modal.k}` : pending ? `pending:${pending.kind}:${run!.pending.length}` : "";
+  // même fenêtre qu'avant (on a seulement choisi une carte, par exemple) : pas de nouvelle animation d'ouverture, et on garde le défilement
+  const same = key !== "" && key === lastOverlay;
+  const scroll = same ? $(".sheet", overlay)?.scrollTop ?? 0 : 0;
+  overlay.innerHTML = app.modal ? modalHtml(inGame ? run : null) : pending ? pendingSheet(run!) : "";
+  if (same) { $(".sheet-wrap", overlay)?.classList.add("still"); const sh = $(".sheet", overlay); if (sh) sh.scrollTop = scroll; }
+  else if (app.modal?.k === "act") cue("act.intro");
+  lastOverlay = key;
 }
 
 function scrollMap(): void {
@@ -104,6 +153,21 @@ function float(target: HTMLElement | null, text: string, cls: string): void {
   el.style.top = `${r.top + r.height * 0.35}px`;
   fx.append(el);
   setTimeout(() => el.remove(), 1100);
+}
+
+/** Annonce les succès qui viennent de tomber (petite étiquette en haut de l'écran). */
+function announce(list: Achievement[]): void {
+  list.forEach((a, i) => {
+    setTimeout(() => {
+      const el = document.createElement("div");
+      el.className = `toast rank-${a.rank}`;
+      el.setAttribute("role", "status");
+      el.innerHTML = `<span class="medal">${icon(a.icon)}</span><span><small>${esc(app.content.ui.achievements.unlocked)}</small><b>${esc(a.name)}</b></span>`;
+      $("#toasts")!.append(el);
+      cue("achievement");
+      setTimeout(() => el.remove(), 4200);
+    }, i * 900);
+  });
 }
 
 function banner(text: string, cls = ""): void {
@@ -160,6 +224,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
         const el = refEl(ev.uid);
         const name = content.enemies[app.run?.screen.kind === "combat" ? app.run.screen.combat.enemies.find((e) => e.uid === ev.uid)?.id ?? "" : ""]?.moves[ev.move]?.name;
         pulse(el, "acting", 520);
+        cue("enemy.move");
         if (name) float(el, esc(name), "say");
         await wait(430 * k);
         break;
@@ -168,8 +233,8 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
         const s = shown.get(String(ev.target));
         if (s) { s.hp -= ev.amount; s.block = Math.max(0, s.block - ev.blocked); paint(ev.target, shown); }
         const el = refEl(ev.target);
-        if (ev.amount > 0) { float(el, `−${ev.amount}`, ev.target === "player" ? "dmg me" : "dmg"); pulse(el, "hit"); if (ev.target === "player") pulse(root, "shake", 300); }
-        else float(el, "Bloqué", "blocked");
+        if (ev.amount > 0) { float(el, `−${ev.amount}`, ev.target === "player" ? "dmg me" : "dmg"); pulse(el, "hit"); if (ev.target === "player") pulse(root, "shake", 300); cue(ev.target === "player" ? "hit.player" : "hit.enemy"); }
+        else { float(el, "Bloqué", "blocked"); cue("hit.blocked"); }
         if (ev.affinity) float(el, esc(content.texts.affinities[ev.affinity].label), ev.affinity === "weak" ? "aff good" : "aff bad");
         await wait(250 * k);
         break;
@@ -178,6 +243,7 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
         const s = shown.get(String(ev.target));
         if (s) { s.block += ev.amount; paint(ev.target, shown); }
         float(refEl(ev.target), `${icon("ui-bouclier")}+${ev.amount}`, "blk");
+        cue("block.gain");
         await wait(140 * k);
         break;
       }
@@ -185,25 +251,27 @@ async function animate(events: CombatEvent[], shown: Shown): Promise<void> {
         const s = shown.get(String(ev.target));
         if (s) { s.hp = Math.min(s.maxHp, s.hp + ev.amount); paint(ev.target, shown); }
         float(refEl(ev.target), `+${ev.amount}`, "heal");
+        cue("heal");
         await wait(140 * k);
         break;
       }
       case "status": {
         const def = content.statuses[ev.status];
-        if (def) float(refEl(ev.target), `${icon(def.icon)}${esc(def.name)}${ev.stacks > 0 ? ` +${ev.stacks}` : ` ${ev.stacks}`}`, `stat st-${def.kind}`);
+        if (def) { float(refEl(ev.target), `${icon(def.icon)}${esc(def.name)}${ev.stacks > 0 ? ` +${ev.stacks}` : ` ${ev.stacks}`}`, `stat st-${def.kind}`); cue(def.kind === "debuff" ? "status.debuff" : "status.buff"); }
         await wait(160 * k);
         break;
       }
       case "death": {
         refEl(ev.uid)?.classList.add("dying");
+        cue("enemy.death");
         await wait(380 * k);
         break;
       }
       case "energy": { float($("[data-energy]"), `+${ev.amount}`, "heal"); break; }
-      case "gold": { float($(".hud-stat.gold"), `+${ev.amount}`, "gold"); break; }
-      case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); break; }
-      case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); await wait(200 * k); break; }
-      case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); await wait(380 * k); } break;
+      case "gold": { float($(".hud-stat.gold"), `+${ev.amount}`, "gold"); cue("gold"); break; }
+      case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); cue("relic.trigger"); break; }
+      case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
+      case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
       case "end": await wait(350 * k); break;
       default: break;
     }
@@ -223,7 +291,7 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
   const shown = snapshot(combat);
   $(".focus")?.remove();
   root.querySelector(".combat")?.classList.remove("aiming");
-  if (cardUid !== undefined) $(`.hand [data-uid="${cardUid}"]`)?.classList.add("played");
+  if (cardUid !== undefined) { $(`.hand [data-uid="${cardUid}"]`)?.classList.add("played"); cue("card.play"); }
   const actBefore = run.act;
   action();
   const events = drainLog(combat);
@@ -246,6 +314,9 @@ function finishRun(): void {
   app.profile.runs++;
   if (run.screen.kind === "victory") app.profile.wins++;
   persist();
+  const earned = commitFinishedRun();
+  if (app.recap.record) cue("daily.record");
+  announce(earned);
 }
 
 function playSelected(targetUid?: number): void {
@@ -284,12 +355,18 @@ function openModal(arg: string): void {
   renderOverlay();
 }
 
-function startRun(): void {
+/** `daily` : la partie du jour (même code pour tous, modificateurs tirés dans daily.json). */
+function startRun(daily = false): void {
   const level = (app.newLevel ?? app.profile.level) as Level | null;
   if (!level) return;
   const typed = ($<HTMLInputElement>("#seed")?.value ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  const date = today();
   app.profile.level = level;
-  app.run = newRun(app.content, { seed: typed || randomSeed(), level, quiz: app.profile.quiz });
+  resetRecap();
+  app.run = daily
+    ? newRun(app.content, { seed: dailySeed(app.content.daily, date), level, quiz: app.profile.quiz, daily: date })
+    : newRun(app.content, { seed: typed || randomSeed(), level, quiz: app.profile.quiz });
+  cue("run.start");
   app.view = "game";
   app.modal = { k: "act" };
   app.sel = null;
@@ -304,13 +381,47 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
   switch (act) {
     case "nav":
       app.modal = null;
+      app.notice = "";
       if (arg === "help") app.profile.helpSeen = true;
-      app.view = arg as typeof app.view;
-      if (arg === "new") app.newLevel = app.profile.level;
+      // depuis une partie (menu Pause), « retour » ramène à la partie
+      app.from = app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
+      app.view = arg as View;
+      if (arg === "new" || arg === "daily") app.newLevel = app.profile.level;
+      render();
+      return;
+    case "back":
+      app.notice = "";
+      app.view = app.from === "game" && run && run.screen.kind !== "victory" && run.screen.kind !== "defeat" ? "game" : "title";
+      app.from = "title";
       render();
       return;
     case "level": app.newLevel = arg; render(); return;
     case "start": startRun(); return;
+    case "startdaily": startRun(true); return;
+    case "sound": setPref("sound", !on("sound")); cue("ui.toggle"); render(); return;
+    case "toggle":
+      if (arg in SETTING_KINDS && settingDef(arg as SettingId)?.type === "toggle") { setPref(arg as SettingId, !on(arg as SettingId)); cue("ui.toggle"); render(); }
+      return;
+    case "askaction": {
+      const def = settingDef(arg as SettingId);
+      if (def?.type === "action") { app.modal = { k: "confirm", text: def.confirm, yes: def.yes, act: "doaction", arg }; renderOverlay(); }
+      return;
+    }
+    case "doaction": {
+      const def = settingDef(arg as SettingId);
+      if (def?.type !== "action") return;
+      if (def.id === "reset_progress") {
+        store.resetProgress();
+        app.profile = store.profile();
+        app.progress = store.progress();
+        app.run = null;
+        resetRecap();
+      }
+      app.modal = null;
+      app.notice = def.done;
+      render();
+      return;
+    }
     case "resume":
       app.run = app.run && app.run.screen.kind !== "victory" && app.run.screen.kind !== "defeat" ? app.run : store.loadRun();
       if (app.run) { app.view = "game"; app.sel = null; render(); }
@@ -422,8 +533,20 @@ document.addEventListener("click", (ev) => {
     if (app.sel !== null && !app.busy && !target.closest(".focus, .hand, #overlay")) { app.sel = null; render(); }
     return;
   }
+  const c = el.dataset.act! in ACT_CUES ? ACT_CUES[el.dataset.act!] : "ui.click";
+  if (c) cue(c);
   if (el.dataset.act === "closepreview") { closeShopPreview(); return; }
   onAction(el.dataset.act!, el.dataset.arg ?? "", el);
+});
+// réglettes des paramètres : on applique sans redessiner la page (le curseur reste sous le doigt)
+document.addEventListener("input", (ev) => {
+  const el = ev.target as HTMLInputElement;
+  const id = el.dataset?.pref as SettingId | undefined;
+  if (!id || settingDef(id)?.type !== "range") return;
+  setPref(id, Number(el.value));
+  const out = el.parentElement?.querySelector("output");
+  if (out) out.textContent = el.value;
+  cue("ui.toggle");
 });
 document.addEventListener("keydown", (ev) => {
   if (quizOpen()) return;
@@ -434,6 +557,7 @@ document.addEventListener("keydown", (ev) => {
     if ($(".shop-preview")) closeShopPreview();
     else if (app.modal && app.modal.k !== "act") { app.modal = null; renderOverlay(); }
     else if (app.sel !== null) { app.sel = null; render(); }
+    else if (app.view !== "game" && app.view !== "title") $<HTMLButtonElement>("[data-act=back]")?.click();
   }
 });
 
@@ -467,6 +591,8 @@ function boot(): void {
     root.innerHTML = `<main class="page paper"><h1>Oups…</h1><p class="lead">${esc((e as Error).message)}</p></main>`;
     return;
   }
+  applyPrefs();
+  initAudio();
   const saved = store.loadRun();
   // une sauvegarde d'une ancienne version du contenu peut citer des cartes disparues : on la laisse de côté
   if (saved && saved.deck.every((c) => app.content.cards[c.id]) && saved.relics.every((r) => app.content.relics[r])) app.run = saved;

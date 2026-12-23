@@ -8,6 +8,8 @@
 //
 // Code de sortie : 0 si tout va bien, 1 sinon.
 
+import { join } from "node:path";
+import { checkFiles, drawingNames } from "../content/check-files.ts";
 import { DATA_DIR, readRawContent } from "../content/load-node.ts";
 import type { Issue, ValidationReport } from "../content/types.ts";
 import { validateContent } from "../content/validate.ts";
@@ -54,6 +56,13 @@ try {
   process.exit(1);
 }
 
+// Sons et dessins sur le disque (seulement pour le vrai jeu, pas pour un dossier de données passé avec --data).
+if (report.content && !option("--data")) {
+  const root = join(DATA_DIR, "..", "..");
+  report.issues.push(...checkFiles(report.content, root, drawingNames(join(root, "src", "assets"))));
+  report.ok = !report.issues.some((i) => i.level === "error");
+}
+
 const errors = report.issues.filter((i) => i.level === "error");
 const warnings = report.issues.filter((i) => i.level === "warning");
 const failed = errors.length > 0 || (flag("--strict") && warnings.length > 0);
@@ -64,7 +73,7 @@ if (flag("--json")) {
   const s = report.stats;
   console.log(bold("Plume & Compas — vérification du contenu"));
   console.log(`  ${s.cards} cartes · ${s.relics} reliques · ${s.statuses} états · ${s.enemies} ennemis (${s.encounters} rencontres) · ${s.events} événements`);
-  console.log(`  ${s.banks} banque(s) d'exercices · ${s.exercises} exercices`);
+  console.log(`  ${s.achievements} succès · ${s.sounds} sons · ${s.banks} banque(s) d'exercices · ${s.exercises} exercices`);
   printCoverage(report);
   printIssues("Erreurs", errors, red);
   printIssues("Avertissements", warnings, yellow);
