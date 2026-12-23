@@ -1,0 +1,55 @@
+// Les intercalaires du bas : compétences, erreurs à revoir, succès, code de sauvegarde.
+import { mettreEnPage } from "../engine/ecriture.ts";
+import { remplir } from "../engine/formule.ts";
+import { depuisCode, versCode } from "../engine/sauvegarde.ts";
+import { $, P, R, blocMethode, contenu, message, reponseEcrite, t } from "./contexte.ts";
+import { enregistrer } from "./stockage.ts";
+import { rafraichir } from "./tableau.ts";
+
+function afficherCompetences(): void {
+  const libres = P.etoilesLibres();
+  $("stl").textContent = t("carnet.etoiles_a_depenser", { n: libres });
+  $("skt").innerHTML = contenu.competences.map((c) => {
+    const n = P.s.sk[c.place]!, texte = t("carnet.competence", { nom: c.nom, niveau: n, description: remplir(c.description, { valeur: c.valeur }) });
+    const bouton = n < R.competences.niveauMax ? `<button class="btn" data-s="${c.place}" ${libres > n ? "" : "disabled"} style="min-height:36px;font-size:15px">${t("carnet.competence_prix", { n: n + 1 })}</button>` : t("carnet.competence_max");
+    return `<div style="margin:6px 0">${texte} ${bouton}</div>`;
+  }).join("") + `<small>${t("carnet.etoiles_aide")}</small>`;
+}
+function afficherSucces(): void {
+  $("ach").textContent = t("carnet.succes_total", { n: P.s.ach.length, total: contenu.succes.length });
+  $("achl").innerHTML = contenu.succes.map((x) => {
+    const gagne = P.s.ach.includes(x.place);
+    return `<div class="ach${gagne ? " on" : ""}"><span class="ach-i">${t(gagne ? "carnet.succes_gagne" : "carnet.succes_cache")}</span><b>${x.nom}</b><small>${x.description}</small></div>`;
+  }).join("");
+}
+export function afficherErreurs(): void {
+  $("rev").innerHTML = P.s.mist.map((m) => {
+    const phrase = /[a-zà-ÿ]{3}/i.test(m.q.replace(/<[^>]+>/g, "")), methode = blocMethode(m.m);
+    return `<div>${m.t} : ${mettreEnPage(m.q)} ${phrase ? "→" : "="} <b>${reponseEcrite(m.a)}</b>${methode ? `<details><summary>${t("carnet.voir_methode")}</summary>${methode}</details>` : ""}</div>`;
+  }).join("") || t("carnet.aucune_erreur");
+}
+export function afficherCarnet(): void { afficherCompetences(); afficherSucces(); afficherErreurs(); }
+
+/** Appelé en continu : annonce les succès qui viennent d'être obtenus */
+export function surveillerSucces(): void {
+  const { noms, etoiles } = P.verifierSucces();
+  if (!noms.length && !etoiles) return;
+  message([noms.length ? t("message.succes", { noms: noms.join(", ") }) : "", etoiles ? t("message.etoiles", { n: etoiles }) : ""].filter(Boolean).join(" · "));
+  afficherSucces(); afficherCompetences(); enregistrer();
+}
+
+export function brancherCarnet(options: { importee: () => void }): void {
+  const code = $<HTMLTextAreaElement>("sv");
+  $("skt").onclick = (e) => {
+    const b = (e.target as Element).closest<HTMLElement>("[data-s]");
+    if (b && P.ameliorerCompetence(+b.dataset.s!)) { enregistrer(); afficherCompetences(); rafraichir(); }
+  };
+  $("ex").onclick = () => {
+    enregistrer(); code.value = versCode(P.s); code.select();
+    navigator.clipboard?.writeText(code.value).then(() => message(t("message.code_copie")), () => {});
+  };
+  $("im").onclick = () => {
+    try { P.s = depuisCode(code.value, contenu, P.maintenant()); } catch { message(t("message.code_invalide")); return; }
+    enregistrer(); options.importee(); message(t("message.importee"));
+  };
+}
