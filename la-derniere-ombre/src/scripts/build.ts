@@ -8,6 +8,8 @@ import { createServer } from "node:http";
 import { dirname, extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { ICONES, icone } from "../icones.ts";
+import { avecTouches } from "../touches.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), ".."), JEU = join(SRC, ".."), SITE = join(JEU, "..");
 const essai = process.argv.includes("--essai"), sert = process.argv.includes("--serve"), autonome = process.argv.includes("--autonome");
@@ -16,10 +18,10 @@ const donnee = (f: string) => `data:${TYPES[extname(f)]!.split(";")[0]};base64,$
 
 /** Tout dans un seul fichier : modèles, sons, images, polices, et liens vers le site publié. */
 function embarquer(page: string): string {
-  const res: Record<string, string> = {}; for (const d of ["modeles", "sons"]) for (const f of readdirSync(join(JEU, d))) res[`${d}/${f}`] = donnee(join(JEU, d, f));
+  const res: Record<string, string> = {}; for (const d of ["modeles", "sons", "habillage"]) for (const f of readdirSync(join(JEU, d))) if (!/\.(woff2|txt)$/.test(f)) res[`${d}/${f}`] = donnee(join(JEU, d, f));
   const dossier = join(SITE, "polices", "google");
   return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/g, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u))})`)}</style>`)
-    .replaceAll(/url\("?images\/([^")]+)"?\)/g, (_, f: string) => `url(${donnee(join(JEU, "images", f))})`).replace("<script>", () => `<script>window.__RES=${JSON.stringify(res)}</script>\n<script>`)
+    .replaceAll(/url\("?habillage\/([^")]+)"?\)/g, (_, f: string) => `url(${donnee(join(JEU, "habillage", f))})`).replace("<script>", () => `<script>window.__RES=${JSON.stringify(res)}</script>\n<script>`)
     .replace("</title>", `</title>\n<meta name="claude:search" content="La dernière ombre : jeu d'horreur et d'évasion en 3D pour des élèves de 3e. Une nuit enfermé dans un collège, à la lampe du téléphone, avec sept énigmes de logique et de calcul (codes, cadenas, horloge, bidons, message secret) et une présence qui réagit au bruit.">`)
     .replace(/<link rel="icon"[^>]*>\n/, "").replaceAll('"../', '"https://mathenlarge.fr/');
 }
@@ -27,10 +29,10 @@ async function construire(): Promise<void> {
   const commun = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning", charset: "utf8" } as const;
   const [js, css] = await Promise.all([
     build({ ...commun, entryPoints: [join(SRC, "jeu.ts")], format: "iife", target: "es2022", define: { __ESSAI__: String(essai), __RES__: JSON.stringify(essai ? "../" : "") } }),
-    build({ ...commun, entryPoints: [join(SRC, "styles.css")], external: ["images/*"], target: ["chrome107", "firefox104", "safari16"] }),
+    build({ ...commun, entryPoints: [join(SRC, "styles.css")], external: ["habillage/*"], target: ["chrome107", "firefox104", "safari16"] }),
   ]);
-  const styles = essai ? css.outputFiles[0]!.text.replaceAll("images/", "../images/") : css.outputFiles[0]!.text;
-  const page = readFileSync(join(SRC, "page.html"), "utf8")
+  const styles = essai ? css.outputFiles[0]!.text.replaceAll("habillage/", "../habillage/") : css.outputFiles[0]!.text;
+  const page = avecTouches(readFileSync(join(SRC, "page.html"), "utf8")).replace(/\{\{(\w+)\}\}/g, (_, n: string) => { if (!ICONES[n]) throw new Error(`icône ${n}`); return icone(n); })
     .replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Page construite : ne pas la modifier ici. Les sources sont dans la-derniere-ombre/src (voir LISEZMOI.md). -->")
     .replace("/*__CSS__*/", () => styles).replaceAll("\"../", essai ? "\"../../" : "\"../").replace("/*__JS__*/", () => js.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script"));
   const ou = autonome ? join(JEU, ".tmp", "la-derniere-ombre.html") : essai ? join(JEU, ".tmp", "index.html") : join(JEU, "index.html");

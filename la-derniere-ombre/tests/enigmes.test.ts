@@ -6,7 +6,7 @@ const graine = (s: number) => () => { s = (s * 1664525 + 1013904223) % 429496729
 const parties = Array.from({ length: 400 }, (_, i) => tirer(graine(i * 7919 + 1)));
 
 test("cadenas : les trois lignes ne laissent qu'un seul code", () => {
-  for (const { cadenas: c } of parties) { const s: string[] = []; for (let l = 0; l < 10; l++) for (let e = 0; e < 10; e++) for (let o = 0; o < 10; o++) if (3 * l === 3 * c.lune && l + 2 * e === c.lune + 2 * c.etoile && e * o === c.etoile * c.oeil) s.push(`${l}${e}${o}`); assert.deepEqual(s, [`${c.lune}${c.etoile}${c.oeil}`]); assert.equal(new Set(codeCadenas(c)).size, 3); }
+  for (const { cadenas: c } of parties) { const s: string[] = []; for (let l = 0; l < 10; l++) for (let e = 0; e < 10; e++) for (let o = 0; o < 10; o++) if (3 * l === 3 * c.lune && l + 2 * e === c.lune + 2 * c.etoile && e * o === c.etoile * c.oeil) s.push(`${l}${e}${o}`); assert.deepEqual(s, [`${c.lune}${c.etoile}${c.oeil}`]); assert.equal(codeCadenas(c).length, 4); assert.equal(new Set(codeCadenas(c)).size, 3); }
 });
 test("casier : un seul numéro possible, et chaque papier sert", () => {
   const numeros = new Set<number>(); for (const { casier: c } of parties) { assert.deepEqual(restants(c.indices), [c.numero]); for (let i = 0; i < 3; i++) assert.ok(restants(c.indices.filter((_, j) => j !== i)).length > 1); numeros.add(c.numero); } assert.ok(numeros.size > 12);

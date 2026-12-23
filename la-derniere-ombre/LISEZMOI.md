@@ -6,7 +6,7 @@ téléphone qui sert de lampe, les messages de Lina, et l'Ombre, que le bruit at
 
 | Énigme | Ce qu'on fait | Ce que ça travaille |
 |---|---|---|
-| Le cadenas | trois dessins valent trois chiffres, une ligne manque au tableau | déduction, petites équations sans le dire |
+| Le cadenas | trois dessins valent trois chiffres, une ligne manque au tableau, l'étiquette donne l'ordre des quatre molettes | déduction, petites équations sans le dire |
 | Le casier | trois papiers éliminent des numéros parmi 36 | multiples, parité, tri d'informations |
 | Les disjoncteurs | lever 4 interrupteurs sur 8 pour un total exact | calcul mental, ajustement |
 | L'horloge | trouver la prochaine sonnerie après minuit | durées |
@@ -28,7 +28,15 @@ La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à
 - Se tromper fait du bruit. À trois erreurs, l'Ombre arrive : on reprend au début de l'énigme, avec les mêmes nombres.
   Répondre au hasard coûte donc quelque chose, sans jamais faire perdre la partie.
 - Pas de flash rapide : les lampes baissent lentement. « Mouvements réduits » suit le réglage de l'appareil.
-- L'onglet « Aide » du téléphone donne trois indices par énigme. Les solutions sont expliquées à la fin.
+- L'application « Aide » du téléphone donne trois indices par énigme. Les solutions sont expliquées à la fin.
+
+## Le téléphone
+
+C'est lui qui remplace tous les menus. L'élève le tient en main ; à l'ouverture (`T`, `Échap` ou le bouton), il monte
+devant les yeux et le jeu attend. Messages, papiers photographiés, aide, réglages, quitter : tout est dedans.
+L'écran est un trou dans l'image 3D, à travers lequel on voit une vraie page (`#telephone`), déformée pour suivre le
+modèle : le texte reste net, les boutons sont de vrais boutons. Le fond d'écran est une photo prise dans le jeu ; à chaque
+étape, l'Ombre s'y rapproche.
 
 ## Commandes
 
@@ -54,5 +62,9 @@ node src/scripts/build.ts --autonome   # un seul fichier, .tmp/la-derniere-ombre
 | `src/jeu.ts` | déroulement, commandes, scènes |
 | `src/joueur.ts` | marche, course, regard |
 | `src/son.ts` | ambiances et bruitages |
+| `src/page.html`, `src/styles.css` | page du téléphone, papiers, boutons au pinceau, accueil |
+| `src/monde/main.ts` | la main et son téléphone, objets ramassés |
 | `src/monde/` | décor (`lieu.ts`), énigmes à manipuler (`epreuves.ts`), encre violette (`encre.ts`), l'Ombre (`ombre.ts`), la cour (`cour.ts`), lumières (`monde.ts`), avatars (`modeles.ts`), blocs (`outils.ts`) |
+| `habillage/` | papiers, coups de pinceau, matières du décor, touches, polices |
+| `atelier/objets.py`, `atelier/main.py`, `atelier/textures.py`, `atelier/alleger.ts` | fabriquent `modeles/objets.glb`, `modeles/main.glb`, `habillage/` et `src/icones.ts` à partir de ressources libres (voir `licences.txt`) |
 | `atelier/modeles.ts` | fabrique `modeles/` à partir des kits libres de Kenney (voir `licences.txt`) |

@@ -8,9 +8,9 @@ const entier = (h: Hasard, a: number, b: number) => a + Math.floor(h() * (b - a 
 const melanger = <T>(h: Hasard, t: readonly T[]): T[] => { const r = [...t]; for (let i = r.length - 1; i > 0; i--) { const j = entier(h, 0, i); [r[i], r[j]] = [r[j]!, r[i]!]; } return r; };
 const chiffres = (n: number) => [Math.floor(n / 10), n % 10] as const;
 
-/* ── 1. Le cadenas de la classe : chaque dessin cache un chiffre ── */
+/* ── 1. Le cadenas de la classe : chaque dessin cache un chiffre ; quatre molettes, donc un dessin revient deux fois ── */
 export interface Cadenas { lune: number; etoile: number; oeil: number; ordre: Symbole[] }
-export function tirerCadenas(h: Hasard): Cadenas { const [lune, etoile, oeil] = melanger(h, [2, 3, 4, 5, 6, 7, 8, 9]) as [number, number, number]; return { lune, etoile, oeil, ordre: melanger(h, ["lune", "etoile", "oeil"] as const) }; }
+export function tirerCadenas(h: Hasard): Cadenas { const [lune, etoile, oeil] = melanger(h, [2, 3, 4, 5, 6, 7, 8, 9]) as [number, number, number]; const s = ["lune", "etoile", "oeil"] as const; return { lune, etoile, oeil, ordre: melanger(h, [...s, s[entier(h, 0, 2)]!]) }; }
 export const codeCadenas = (c: Cadenas) => c.ordre.map((s) => c[s as "lune" | "etoile" | "oeil"]);
 
 /* ── 2. Le casier : trois papiers, un seul numéro possible ── */
@@ -100,5 +100,5 @@ export interface Tirage { cadenas: Cadenas; casier: Casier; disj: Disjoncteurs; 
 export const tirer = (h: Hasard = Math.random): Tirage => ({ cadenas: tirerCadenas(h), casier: tirerCasier(h), disj: tirerDisjoncteurs(h), horloge: tirerHorloge(h), bidons: BIDONS[entier(h, 0, BIDONS.length - 1)]!, message: tirerMessage(h), sortie: tirerSortie(h) });
 /** Une partie gardée abîmée est refusée. */
 export function tirageValide(t: unknown): t is Tirage {
-  try { const x = t as Tirage; return codeCadenas(x.cadenas).every((c) => c >= 0 && c <= 9) && restants(x.casier.indices).join() === String(x.casier.numero) && solutions(x.disj).length === 1 && x.horloge.prochaine > x.horloge.maintenant && minimum(x.bidons) < 12 && x.message.rangs.length === 3 && codeSortie(x.sortie).every((c) => c >= 0 && c <= 9) && Object.values(x.sortie.calculs).every((c) => c.length === 5); } catch { return false; }
+  try { const x = t as Tirage; return x.cadenas.ordre.length === 4 && codeCadenas(x.cadenas).every((c) => c >= 0 && c <= 9) && restants(x.casier.indices).join() === String(x.casier.numero) && solutions(x.disj).length === 1 && x.horloge.prochaine > x.horloge.maintenant && minimum(x.bidons) < 12 && x.message.rangs.length === 3 && codeSortie(x.sortie).every((c) => c >= 0 && c <= 9) && Object.values(x.sortie.calculs).every((c) => c.length === 5); } catch { return false; }
 }

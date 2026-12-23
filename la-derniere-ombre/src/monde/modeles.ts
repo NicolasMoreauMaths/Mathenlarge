@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { COUCHES, garnir, salir } from "./outils.ts";
 
 declare const __RES__: string;
 /** Dans la version « un seul fichier », tout est déjà dans la page. */
@@ -11,7 +13,21 @@ export async function octets(nom: string): Promise<ArrayBuffer> {
 }
 const lecteur = new GLTFLoader(), lire = async (n: string) => lecteur.parseAsync(await octets(`modeles/${n}.glb`), "");
 
-export const AVATARS = ["female-f", "male-a", "female-b", "male-f", "female-a", "male-e", "female-c", "female-e"] as const;
+/** Les images d'habillage : papiers, matières, coups de pinceau. */
+export const images = new Map<string, HTMLImageElement>(); const PAPIERS = ["page", "feuille", "note", "carton", "ardoise", "trait-large", "trait-carre", "tache", "griffures"] as const;
+async function image(n: string): Promise<void> { const i = new Image(); i.src = ressource(`habillage/${n}.webp`); await i.decode(); images.set(n, i); }
+export function texture(n: string): THREE.Texture { const t = new THREE.Texture(images.get(n)!); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }
+/** Les objets d'énigme et le décor, tirés de modèles libres (atelier/objets.py). Chacun arrive dans son propre groupe, que l'on place et tourne à volonté. */
+const objets = new Map<string, THREE.Object3D>();
+export function objet(nom: string, x = 0, y = 0, z = 0, k: number | readonly [number, number, number] = 1, cap = 0): THREE.Group { const o = objets.get(nom); if (!o) throw new Error(`objet ${nom}`); const g = new THREE.Group(); g.add(o.clone()); g.position.set(x, y, z); if (typeof k === "number") g.scale.setScalar(k); else g.scale.set(...k); g.rotation.y = cap; return g; }
+/** Fond des objets immobiles en un seul maillage par matière. */
+export function fondre(tas: readonly THREE.Object3D[]): THREE.Group {
+  const r = new THREE.Group(), par = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const o of tas) { o.updateMatrixWorld(true); o.traverse((y) => { const x = y as THREE.Mesh; if (!x.isMesh) return; const g = new THREE.BufferGeometry(); for (const n of ["position", "normal", "uv"]) { const a = x.geometry.getAttribute(n), t = n === "uv" ? 2 : 3, d = new Float32Array(x.geometry.getAttribute("position").count * t); if (a) for (let i = 0; i < a.count; i++) for (let j = 0; j < t; j++) d[i * t + j] = a.getComponent(i, j); g.setAttribute(n, new THREE.BufferAttribute(d, t)); } g.setIndex([...x.geometry.index!.array]); g.applyMatrix4(x.matrixWorld); const m = x.material as THREE.Material, l = par.get(m); if (l) l.push(g); else par.set(m, [g]); }); }
+  for (const [m, l] of par) { const x = new THREE.Mesh(mergeGeometries(l), m); x.castShadow = !m.transparent; x.receiveShadow = true; r.add(x); } return r;
+}
+
+export const AVATARS = ["female-f", "male-a", "female-b", "male-f", "female-a", "male-e", "female-c"] as const;
 export type NomAvatar = (typeof AVATARS)[number];
 
 /** Un personnage : modèle arrondi de Kenney, remis aux proportions d'un avatar de jeu en blocs (petite tête, torse carré, longues jambes). */
@@ -35,10 +51,12 @@ export class Avatar {
 }
 
 export class Modeles {
-  meubles = new Map<string, THREE.Mesh>(); squelette!: THREE.Object3D; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
+  meubles = new Map<string, THREE.Mesh>(); squelette!: THREE.Object3D; /** La main de l'élève, son téléphone, sa manche. */ main!: THREE.Object3D; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
   async charger(avance: (k: number) => void): Promise<void> {
-    let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 3); return x; });
-    const [m, g, q] = await Promise.all([suivi(lire("meubles")), suivi(lire("gestes")), suivi(lire("squelette"))]);
+    let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 6); return x; });
+    const [m, g, q, b, k] = await Promise.all([suivi(lire("meubles")), suivi(lire("gestes")), suivi(lire("squelette")), suivi(lire("objets")), suivi(lire("main")), suivi(Promise.all([...PAPIERS, ...COUCHES.filter(Boolean)].map(image)))]);
+    garnir(images); this.main = k.scene; const vus = new Set<THREE.Material>();
+    for (const o of [...b.scene.children]) { objets.set(o.name, o); o.traverse((y) => { const x = y as THREE.Mesh; if (!x.isMesh) return; const a = x.material as THREE.MeshStandardMaterial; x.castShadow = !a.transparent; x.receiveShadow = true; if (vus.has(a)) return; vus.add(a); if (a.transparent) a.depthWrite = false; else salir(a, a.name === "horloge" ? .3 : .5); }); }
     for (const o of [...m.scene.children]) { const x = o as THREE.Mesh; x.castShadow = x.receiveShadow = true; this.meubles.set(x.name, x); }
     // Le squelette du kit est orangé : on lui rend une couleur d'os.
     this.squelette = q.scene; this.squelette.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; x.castShadow = x.receiveShadow = true; const a = x.material as THREE.MeshStandardMaterial; a.roughness = .55; a.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\nfloat os=dot(diffuseColor.rgb,vec3(.36,.5,.14));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.82)*min(1.,os*1.75),.88);"); }; });
