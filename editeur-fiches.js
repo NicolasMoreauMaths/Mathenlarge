@@ -272,7 +272,7 @@
       var x = s.querySelector('.texte'); if (x) x.dataset.aide = AIDES[b.t]; if (x && !b.html) { x.classList.add('vide'); x.innerHTML = '<p><br></p>'; }
       s.tabIndex = 0; s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Modifier : ' + (b.tag || texteDe(b.html) || AIDES[b.t] || (b.t === 'dessin' ? 'figure' : 'case')));
     }
-    var croix = el('button', 'croix', '×'); croix.type = 'button'; croix.title = 'Supprimer ce bloc'; croix.setAttribute('aria-label', 'Supprimer ce bloc');
+    var croix = el('button', 'croix'); croix.type = 'button'; croix.title = 'Supprimer ce bloc'; croix.setAttribute('aria-label', 'Supprimer ce bloc');
     croix.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); });
     croix.addEventListener('keydown', function (e) { e.stopPropagation(); });
     croix.addEventListener('click', function (e) { e.stopPropagation(); supprimer(b); });
