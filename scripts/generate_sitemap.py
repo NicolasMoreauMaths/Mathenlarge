@@ -50,6 +50,7 @@ EXCLUDE_DIRS = [
     ".github",
     "node_modules",
     "scripts",
+    "la-derniere-ombre",  # prototype : à retirer quand le jeu sera relié à l'accueil
     "_site",          # dossier de publication construit par scripts/publication.py
 ]
 # ──────────────────────────────────────────────────────────────────────────

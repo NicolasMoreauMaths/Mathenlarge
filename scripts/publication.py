@@ -54,6 +54,13 @@ DOSSIERS_EXCLUS = {
     'click-maths/tests',
     'click-maths/atelier',
     'click-maths/node_modules',
+    # La dernière ombre : le jeu construit (index.html), ses modèles, ses sons et licences.txt,
+    # pas ses sources, ses tests ni son atelier.
+    'la-derniere-ombre/src',
+    'la-derniere-ombre/tests',
+    'la-derniere-ombre/atelier',
+    'la-derniere-ombre/node_modules',
+    'la-derniere-ombre/.tmp',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -82,6 +89,10 @@ FICHIERS_EXCLUS = {
     'dossier-404/package-lock.json',
     'dossier-404/tsconfig.json',
     'dossier-404/.gitignore',
+    'la-derniere-ombre/package.json',  # fabrication de La dernière ombre
+    'la-derniere-ombre/package-lock.json',
+    'la-derniere-ombre/tsconfig.json',
+    'la-derniere-ombre/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
