@@ -31,8 +31,8 @@ let BASE, FERMER;
   ok(!demandes.some(u => /corrige/.test(u)), 'avant la date limite : le fichier du corrigé n\'est pas téléchargé');
   ok(/26 février 2027/.test(await p.locator('#badgeLimite').textContent()), 'date limite affichée : « ' + (await p.locator('#badgeLimite').textContent()).trim() + ' »');
   ok(await p.getAttribute('#id-classe', 'placeholder') === 'exemple : 4e B', 'l\'exemple de classe est une classe de 4e');
-  ok(await p.locator('section.exercice').count() === 4 && /Nombres relatifs/i.test(await p.locator('#ex1').textContent()) && /Fractions/i.test(await p.locator('#ex3').textContent()) && /Calcul littéral/i.test(await p.locator('#ex4').textContent()),
-    'quatre exercices : deux de nombres relatifs, un de fractions, un de calcul littéral');
+  ok(await p.locator('section.exercice').count() === 5 && /Nombres relatifs/i.test(await p.locator('#ex1').textContent()) && /Fractions/i.test(await p.locator('#ex3').textContent()) && /Calcul littéral/i.test(await p.locator('#ex4').textContent()) && /Probabilités/i.test(await p.locator('#ex5').textContent()),
+    'cinq exercices : deux de nombres relatifs, un de fractions, un de calcul littéral, un de probabilités');
   await p.fill('#id-nom', 'Morel'); await p.fill('#id-prenom', 'Sacha'); await p.fill('#id-classe', '4B');
 
   // ── Exercice 1 : calcul mental (nombre à virgule compris) et calcul rédigé ──
@@ -81,6 +81,19 @@ let BASE, FERMER;
   ok(!fuite && !/6x\+12|6\(x\+2\)|4\(x\+3\)/.test(contenu), 'l\'énoncé ne souffle ni l\'expression du programme, ni sa forme réduite, ni sa forme factorisée');
   ok(await p.locator('[data-q="q46"] .calc-donne').count() === 0 && await p.locator('[data-q="q41c"] .calc-donne').count() === 1, 'questions 8 et 9 : l\'élève repart de son expression (rien de donné) ; partie A : l\'expression est donnée');
 
+  // ── Exercice 5 : tableau à double entrée et probabilités ──
+  await ouvrirChamp(p, '[data-q="q51"] .mf');
+  await ecrire(p, '2>3>4>5>3>4>5>6>4>5>6>7'); await p.waitForTimeout(100);
+  ok(await rep(p, 'q51') === '2|3|4|5|3|4|5|6|4|5|6|7', 'tableau à double entrée rempli au doigt, case après case : « ' + await rep(p, 'q51') + ' »');
+  const tab = await p.evaluate(() => { const t = document.querySelector('[data-q="q51"] table'), z = t.closest('.exercice').getBoundingClientRect(), c = [...t.querySelectorAll('.mf')].map(e => e.getBoundingClientRect());
+    return { dedans: t.getBoundingClientRect().right <= z.right, l: Math.min(...c.map(r => r.width)), h: Math.min(...c.map(r => r.height)) }; });
+  ok(tab.dedans && tab.l >= 38 && tab.h >= 38, 'le tableau tient dans l\'écran, cases assez grandes pour un doigt (' + Math.round(tab.l) + ' × ' + Math.round(tab.h) + ' px)');
+  await ouvrirChamp(p, '[data-q="q52"] .mf');
+  await ecrire(p, '/3>12>>/1>4>'); await p.waitForTimeout(100);
+  ok(await rep(p, 'q52') === '{3/12}\n{1/4}', 'probabilité écrite en fraction puis simplifiée');
+  await p.locator('#clFermer').tap(); await p.waitForTimeout(300);
+  await p.locator('#ex5').screenshot({ path: tmp('dm4e_probabilites.png') });
+
   // ── Tout le reste : on range des réponses justes dans la sauvegarde, puis on recharge ──
   await p.waitForTimeout(700);
   await p.evaluate(j => { Object.assign(__dm.etat().r, j); __dm.enregistrer(); }, JUSTE);
@@ -121,7 +134,7 @@ let BASE, FERMER;
     const vu = await prof.evaluate(() => { const E = __prof.etat(), c = E.copies[0]; return { dm: MelDM.ID, n: E.copies.length, nom: c.n + ' ' + c.p, cl: c.c,
       notes: MelDM.QUESTIONS.map(q => MelDM.verifier(q, c.r[q.id]).note) }; });
     ok(vu.dm === 'dm1_4eme_2027' && vu.n === 1 && /Morel Sacha/i.test(vu.nom), 'le lien ouvre le DM n°1 de 4e avec la copie de l\'élève (' + vu.nom + ', ' + vu.cl + ')');
-    ok(vu.notes.filter(n => n === 'ok').length === 24 && vu.notes.filter(n => n === null).length === 5, 'correction automatique : 24 questions justes, 5 justifications à lire (' + vu.notes.map(n => n === 'ok' ? '✓' : n === null ? '?' : '✗').join('') + ')');
+    ok(vu.notes.filter(n => n === 'ok').length === 28 && vu.notes.filter(n => n === null).length === 6, 'correction automatique : 28 questions justes, 6 rédactions à lire (' + vu.notes.map(n => n === 'ok' ? '✓' : n === null ? '?' : '✗').join('') + ')');
     ok(await prof.locator('.qb[data-q="q32"] .mosa-b').count() >= 5 && /4e/.test(await prof.locator('#choixDM option:checked').textContent()), 'le professeur voit le schéma colorié ; le devoir affiché est bien celui de 4e');
     ok(await prof.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'espace de correction : aucun débordement');
     await ctx.close();
