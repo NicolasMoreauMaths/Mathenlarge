@@ -41,7 +41,7 @@ function afficherPiece(classe: string): void {
   changerImage("fond", imageDecor(piece, "fond"));
   $("plateau").hidden = plateau === contenu.personnalisation.bureaux[0]!.id; // le premier est déjà dans la pièce
   if (!$("plateau").hidden) changerImage("plateau", imageDecor(piece, "bureau-" + plateau));
-  $("plateau").style.top = S.bureau.haut + "%";
+  $("plateau").style.cssText = `top:${S.bureau.haut}%;height:calc(${100 - S.bureau.haut}% + 2px)`; // un peu plus, pour ne pas voir l'autre plateau dessous
   $("cahier").style.cssText = placer(d.cahiers[cahier]!); changerImage("cahier", imageDecor(piece, "cahier-" + cahier));
   $("crayon").style.cssText = placer(d.crayons[crayon]!); changerImage("crayon-img", imageDecor(piece, "crayon-" + crayon));
   if (entree) { scene.classList.remove("entre"); void scene.offsetWidth; scene.classList.add("entre"); }
