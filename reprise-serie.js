@@ -262,8 +262,14 @@
   /* ---------- Adresse d'un élément ---------- */
   function propre(el) {
     while (el && el.nodeType !== 1) el = el.parentNode;
-    while (el && el.tagName === 'FONT' && el.parentElement) el = el.parentElement;   // traduction automatique
+    while (el && deTraduction(el) && el.parentElement) el = el.parentElement;   // traduction automatique
     return el;
+  }
+  /* La traduction automatique ajoute dans la page des balises <font>, sa barre (mel-trad) et des
+     repères (mel-tr-ajout) : on ne les compte pas, pour que l'adresse soit la même en français et traduit. */
+  function deTraduction(e) { return e.tagName === 'FONT' || e.classList.contains('mel-trad') || e.classList.contains('mel-tr-ajout'); }
+  function enfants(p) {
+    return Array.prototype.filter.call(p.children, function (e) { return !deTraduction(e); });
   }
   function chemin(el) {
     if (el === window) return 'W';
@@ -277,7 +283,7 @@
         return '#' + el.id + (parts.length ? '>' + parts.join('>') : '');
       var p = el.parentElement;
       if (!p) return null;
-      parts.unshift(Array.prototype.indexOf.call(p.children, el));
+      parts.unshift(enfants(p).indexOf(el));
       el = p;
     }
     return el ? 'B' + (parts.length ? '>' + parts.join('>') : '') : null;
@@ -287,7 +293,7 @@
     if (p === 'D') return document;
     if (p === 'H') return document.documentElement;
     var parts = p.split('>'), el = parts[0] === 'B' ? document.body : document.getElementById(parts[0].slice(1));
-    for (var i = 1; el && i < parts.length; i++) el = el.children[+parts[i]];
+    for (var i = 1; el && i < parts.length; i++) el = enfants(el)[+parts[i]];
     return el || null;
   }
   var indexChemins = {};
@@ -303,8 +309,9 @@
     for (var i = 0; i < texte.length; i++) h = (Math.imul(h, 33) ^ texte.charCodeAt(i)) | 0;
     return h >>> 0;
   }
+  function traduite() { return /\btranslated-(ltr|rtl)\b/.test(document.documentElement.className); }
   function signature(el) {
-    if (!el.closest) return 0;
+    if (!el.closest || traduite()) return 0;                 // page traduite : le texte ne peut pas être comparé
     if (ecranMenu && ecranMenu.contains(el)) return 0;       // les records affichés au menu peuvent avoir changé
     var b = el.closest('button,[role=button],a,label,li,td'), texte = ((b || el).textContent || '').trim().slice(0, 60);
     if (!b) texte = texte.replace(/\d+/g, '');              // chrono, score…
@@ -565,7 +572,7 @@
     if (type === 'click' || type === 'dblclick') {
       if (el.disabled || (el.closest && el.closest('button:disabled'))) throw new Error('bouton inactif : ' + data.p[g[2]]);
       if (el.getClientRects && !visible(el) && !surEcranVisible(el)) throw new Error('élément caché : ' + data.p[g[2]]);
-      if (g[6] && !approche && signature(el) !== g[6]) throw new Error('texte différent : ' + data.p[g[2]]);
+      if (g[6] && !approche && !traduite() && signature(el) !== g[6]) throw new Error('texte différent : ' + data.p[g[2]]);
       var rc = retrouver(data.p[g[3]]), pc = xy(rc && rc.getBoundingClientRect ? rc : document.body, g[4], g[5]);
       base.clientX = pc.x; base.clientY = pc.y; base.detail = type === 'click' ? 1 : 2;
       entrerGeste(i);

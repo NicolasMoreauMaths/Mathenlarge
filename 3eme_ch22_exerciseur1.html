@@ -410,7 +410,7 @@ function renderTiles(){
   let h='';
   if(q.rot)h+=`<div class="help" style="margin:0 0 10px">ROT 13 : chaque lettre est décalée de <b>13 rangs</b>. Comme 13 + 13 = 26, <b>chiffrer = déchiffrer</b> !</div>`;
   h+=`<div class="plate">${isEnc?'Message clair à chiffrer':'Message chiffré à décoder'}</div>`;
-  h+=`<div class="tape ${isEnc?'':'cipher'}">${q.src}</div>`;
+  h+=`<div class="tape notranslate ${isEnc?'':'cipher'}" translate="no">${q.src}</div>`;
   h+=`<div class="keyline">Clé de César <span class="knob">+${q.shift}</span></div>`;
   h+=`<div id="rotor">${rotorHTML(q.shift,shut)}</div>`;
   h+=`<div class="tape-lbl" style="text-align:center">${isEnc?(shut?`Chiffre chaque lettre : avance de ${q.shift} rangs`:'Chiffre chaque lettre grâce à la machine'):(shut?`Déchiffre : recule de ${q.shift} rangs`:`Déchiffre : remonte de ${q.shift} rangs (ligne du bas → ligne du haut)`)}</div>`;
@@ -469,7 +469,7 @@ function checkTiles(){
     const expl=q.dir==='enc'
       ?`Exemple : ${L} (rang ${rang(L)}) + ${q.shift} → ${q.ans[p]}${rang(L)+q.shift>26?' (on repart à A après Z)':''}.`
       :`Exemple : ${L} (rang ${rang(L)}) − ${q.shift} → ${q.ans[p]}${rang(L)-q.shift<1?' (on repart de Z avant A)':''}.`;
-    finish(false,`❌ Certaines lettres sont incorrectes (la bonne lettre est écrite en vert sous chaque erreur).<br>La bonne réponse était : <span class="mono">${q.ans}</span><br>${expl}`);
+    finish(false,`❌ Certaines lettres sont incorrectes (la bonne lettre est écrite en vert sous chaque erreur).<br>La bonne réponse était : <span class="mono notranslate" translate="no">${q.ans}</span><br>${expl}`);
   }
 }
 
@@ -479,8 +479,8 @@ function renderKey(){
   const q=cq,help=qi<2;
   const ep=q.plain[0],ec=q.cipher[0];
   let h=`<div class="plate">Message intercepté</div>
-    <div class="tape-lbl">Message clair</div><div class="tape">${q.plain}</div>
-    <div class="tape-lbl">Message chiffré correspondant</div><div class="tape cipher">${q.cipher}</div>`;
+    <div class="tape-lbl">Message clair</div><div class="tape notranslate" translate="no">${q.plain}</div>
+    <div class="tape-lbl">Message chiffré correspondant</div><div class="tape cipher notranslate" translate="no">${q.cipher}</div>`;
   if(help){
     const d=rang(ec)-rang(ep);
     h+=`<div class="help">Indice : observe la 1<sup>re</sup> lettre. <b>${ep}</b> (rang ${rang(ep)}) est devenue <b>${ec}</b> (rang ${rang(ec)}).<div class="formula">clé = rang(${ec}) − rang(${ep}) = ${rang(ec)} − ${rang(ep)} = ?</div>${d<0?'<div style="font-size:.88em;margin-top:3px">Si le résultat est négatif, on a fait le tour de l\'alphabet : on ajoute 26.</div>':''}</div>`;
@@ -514,7 +514,7 @@ function checkKey(){
 function renderFreq(){
   const q=cq,top=q.sorted.slice(0,14),mx=top[0][1];
   let h=`<div class="help" style="margin:0 0 10px">En français, la lettre la plus courante est le <b>E</b> (environ 15 % des lettres). Dans un texte chiffré avec César, la lettre <b>la plus fréquente</b> correspond souvent à <b>E</b>.</div>
-    <div class="plate">Texte chiffré intercepté</div><div class="tape cipher small">${q.cipher}</div>
+    <div class="plate">Texte chiffré intercepté</div><div class="tape cipher small notranslate" translate="no">${q.cipher}</div>
     <div class="tape-lbl">Fréquences des lettres dans le texte chiffré</div>
     <div class="chart">${top.map(([l,n],i)=>`<div class="bar${i===0?' top':''}"><s>${n}</s><i style="height:${Math.round(n/mx*70)}px"></i><b>${l}</b></div>`).join('')}</div>
     <div class="tape-lbl" style="text-align:center">Quelle lettre du texte chiffré est la plus fréquente ? (elle correspond probablement à E)</div>
@@ -545,7 +545,7 @@ function checkFreqKey(){
   const v=parseInt(dialVal,10);
   if(v===q.shift){locked=true;paintDial('ok');
     const pt=!q.mis; // comme l'ancien : le point n'est donné que sans aucune erreur
-    finish(pt,pt?`✅ Code cassé ! Clé ${q.shift}. Message : <span class="mono">${q.plain}</span>`:`✔️ C'est la bonne clé, mais après une erreur : pas de point cette fois. Message : <span class="mono">${q.plain}</span>`);return;}
+    finish(pt,pt?`✅ Code cassé ! Clé ${q.shift}. Message : <span class="mono notranslate" translate="no">${q.plain}</span>`:`✔️ C'est la bonne clé, mais après une erreur : pas de point cette fois. Message : <span class="mono notranslate" translate="no">${q.plain}</span>`);return;}
   q.mis=true;paintDial('ko');
   $('keyHint').innerHTML=`<div class="help">Rappel : rang(${q.good}) = ${rang(q.good)}, rang(E) = 5 → clé = ${rang(q.good)} − 5. (Le point de ce message est perdu, mais trouve quand même la clé.)</div>`;
   setTimeout(()=>{if(!locked){dialVal='';paintDial();}},600);
@@ -568,8 +568,8 @@ function end(){
   $('endMsg').textContent=sc===N?'Parfait : tu es un(e) vrai(e) cryptographe !':sc>=4?'Encore un peu d\'entraînement et tu seras imbattable.':'Relis la fiche technique et rouvre le dossier, tu vas y arriver !';
   const miss=qs.map((q,i)=>({q,i})).filter(x=>res[x.i]===false);
   $('recap').innerHTML=miss.length?'<li><b>Messages ratés :</b></li>'+miss.map(({q,i})=>{
-    if(q.kind==='tiles')return `<li>Message ${i+1} : <span class="mono">${q.src}</span> → <span class="mono">${q.ans}</span> (clé ${q.shift})</li>`;
-    return `<li>Message ${i+1} : clé ${q.shift} (<span class="mono">${q.plain.length>20?q.plain.slice(0,20)+'…':q.plain}</span>)</li>`;}).join(''):'<li>Aucune erreur 🎉</li>';
+    if(q.kind==='tiles')return `<li>Message ${i+1} : <span class="mono notranslate" translate="no">${q.src}</span> → <span class="mono notranslate" translate="no">${q.ans}</span> (clé ${q.shift})</li>`;
+    return `<li>Message ${i+1} : clé ${q.shift} (<span class="mono notranslate" translate="no">${q.plain.length>20?q.plain.slice(0,20)+'…':q.plain}</span>)</li>`;}).join(''):'<li>Aucune erreur 🎉</li>';
   showSec('end');
 }
 
