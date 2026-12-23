@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const O = window.OFFICIEL, K = window.COPIES, { esc } = K, FB = window.MCVFB, PERSOS = window.MCV_PERSOS || [], $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const E = { vue: 'eleves', C: null, cl: null, L: [], e: null, essai: null, anciens: null, pret: false, cor: {} }; let arretC = null, arretE = null, arretK = null, enChange = null, retard = null;
+  const E = { vue: 'eleves', C: null, cl: null, L: [], e: null, essai: null, anciens: null, pret: false, cor: {}, tous: null, menu: false }; let arretC = null, arretE = null, arretK = null, arretT = null, enChange = null, retard = null;
   const EMU = FB.EMULATEUR ? '&emulateur=1' : '', pl = (n, s = 's') => n > 1 ? s : '';
   const dire = t => { const z = $('#toast'); z.textContent = t; z.classList.add('vu'); clearTimeout(retard); retard = setTimeout(() => z.classList.remove('vu'), 5000); };
   const souci = e => { console.warn(e); dire(e && e.code === 'permission-denied' ? 'Firebase a refusé. Les nouvelles règles de sécurité sont-elles publiées ?' : 'Cela n’a pas marché : ' + (e && e.message || e)); };
@@ -37,9 +37,11 @@
   /* Devoirs maison : où en est l'élève dans chacun (dm-liste.js) */
   const CORR = { c: ['Correction en cours', 'b'], t: ['À rendre', 'o'] };   // correction commencée, puis terminée mais pas encore montrée à l'élève
   const correction = (e, d, c) => { try { return CORR[JSON.parse(E.cor[e.code][d.id + '_' + Date.parse(c.t)].j).statut]; } catch (x) { return null; } };
+  /* La copie en ligne peut contenir une photo : on ne la relit que si elle a changé. */
+  const LUS = {}; function lireDM(cle, j) { const v = LUS[cle]; if (v && v.j === j) return v.o; let o = null; try { const x = JSON.parse(j); if (x && typeof x === 'object') o = { c: x.c && typeof x.c === 'object' ? { t: x.c.t } : null, b: x.b, s: x.s }; } catch (x) {} LUS[cle] = { j, o }; return o; }
   function devoirs(e) {
     return (window.MEL_DEVOIRS || []).map(d => {
-      const p = (e.dm || {})[d.id], q = (e.dmRetour || {})[d.id]; let o = null; try { o = p && JSON.parse(p.j); } catch (x) {} if (!o || typeof o !== 'object') { if (!q) return null; o = {}; }
+      const p = (e.dm || {})[d.id], q = (e.dmRetour || {})[d.id]; let o = p && typeof p.j === 'string' ? lireDM(e.code + d.id, p.j) : null; if (!o) { if (!q) return null; o = {}; }
       const c = o.c && typeof o.c === 'object' && !isNaN(Date.parse(o.c.t)) ? o.c : null, b = Array.isArray(o.b) ? o.b.map(x => Math.max(0, Math.min(200, Math.round(+x || 0)))) : [0, 0], mail = !c && o.s && Array.isArray(o.s.env) && o.s.env.length > 0;
       if (!c && !mail && !q && !(o.s && o.s.r && Object.keys(o.s.r).length)) return null; const corr = !!(q && (!c || Date.parse(q.t) >= Date.parse(c.t)));
       return { d, court: d.nom.replace('n°', ''), corr, mail, rendu: c ? new Date(c.t) : null, pst: corr ? ['Corrigé', 'v'] : c ? correction(e, d, c) || ['À corriger', 'o'] : mail ? ['Rendu par mail', 'o'] : [`En cours ${b[0]}/${b[1]}`, 'b'] };
@@ -63,13 +65,25 @@
     if (NOMS.aSauver()) A.push('<div class="avis"><p><b>La liste des noms a changé.</b> Elle n’existe que sur cet ordinateur : téléchargez une sauvegarde et gardez-la ailleurs, par exemple sur une clé USB.</p><button class="btn fort" data-a="sauver">Télécharger la sauvegarde</button></div>');
     return A.join('');
   };
-  const barreC = () => `<div class="classes" role="group" aria-label="Classe">${E.C.map(c => `<button class="btn" data-c="${esc(c.id)}" aria-pressed="${c.id === E.cl}">${esc(c.nom)}</button>`).join('')}<button class="btn" data-a="nclasse">＋ Nouvelle classe</button><button class="btn" data-a="csv">📄 Importer un fichier CSV</button></div>`;
+  /* ── À faire, toutes classes confondues : le plus ancien d'abord ── */
+  function aFaire() {
+    if (!E.tous) return ''; const D = { co: [], re: [], cv: [] }, nomC = id => (E.C.find(c => c.id === id) || {}).nom;
+    E.tous.filter(e => nomC(e.classe)).forEach(e => {
+      devoirs(e).forEach(x => { if (x.rendu && !x.corr) D[x.pst[0] === 'À rendre' ? 're' : 'co'].push({ t: +x.rendu, url: lienDM(e, x) }); });
+      [['p1', 'eval1'], ['p2', 'eval2']].forEach(([p, v]) => { if (e[p] && e[p].statut === 'envoye' && !e[v]) D.cv.push({ t: e[p].le && e[p].le.toMillis ? e[p].le.toMillis() : 0, url: lienCV(e) }); });
+    });
+    const B = [[D.co, n => `<b>${n}</b> copie${pl(n)} à corriger`, 'o'], [D.re, n => `<b>${n}</b> copie${pl(n)} à rendre`, 'o'], [D.cv, n => `<b>${n}</b> CV à évaluer`, 'b']].filter(([L]) => L.length).map(([L, dit, k]) => `<a class="pst ${k}" href="${L.sort((a, b) => a.t - b.t)[0].url}" title="Ouvrir ${L.length > 1 ? 'le plus ancien' : ''}">${dit(L.length)}</a>`);
+    return `<section class="a-faire" aria-label="À faire">${B.length ? `<h2>À faire</h2>${B.join('')}` : '<p>✓ <b>Tout est à jour.</b> Rien à corriger ni à évaluer.</p>'}</section>`;
+  }
+  const barreC = () => `<div class="classes" role="group" aria-label="Classe">${E.C.map(c => `<button class="btn" data-c="${esc(c.id)}" aria-pressed="${c.id === E.cl}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const menuC = L => `<section class="carte menu-c" aria-label="Gérer la classe"><div><h3>Les élèves</h3><button class="btn" data-a="ajouter">＋ Ajouter des élèves</button><button class="btn" data-a="etiquettes" ${L.length ? '' : 'disabled'}>🖨 Étiquettes pour les élèves</button><button class="btn" data-a="liste" ${L.length ? '' : 'disabled'}>🖨 Ma liste des codes</button></div><div><h3>Cette classe</h3><button class="btn" data-a="renommer">Renommer la classe</button><button class="btn danger" data-a="supclasse">Supprimer la classe</button></div><div><h3>Une autre classe</h3><button class="btn" data-a="nclasse">＋ Nouvelle classe</button><button class="btn" data-a="csv">📄 Importer un fichier CSV</button></div></section>`;
+  const codesPetit = () => `<p class="codes-p" title="À écrire au tableau : il ouvre le test officiel dans « Objectif passeport ». Il change chaque jour.">Code du jour du test EDUCFI : <span><b>${O.code(20)}</b> pour 20 questions</span> <span><b>${O.code(10)}</b> pour 10 questions</span></p>`;
   const codesJ = () => `<section class="carte codes"><p><b>Code du jour</b>, à écrire au tableau : il ouvre le test officiel dans « Objectif passeport ». Choisissez la version à 20 ou à 10 questions. Il change chaque jour.</p><div><b>${O.code(20)}</b><small>20 questions</small></div><div><b>${O.code(10)}</b><small>10 questions</small></div></section>`;
   function vueEleves() {
     if (!E.C.length) return avis() + `<section class="carte entree"><h1>Bienvenue !</h1><p>Créez une classe, puis collez la liste de vos élèves. Chacun recevra un code personnel, le même pour toutes les activités.</p><div class="ligne-a"><button class="btn fort" data-a="nclasse">＋ Créer ma première classe</button><button class="btn" data-a="csv">📄 Importer un fichier CSV</button><button class="btn" data-a="ouvrir">Ouvrir une sauvegarde</button></div></section>`;
     const c = classe(), L = tri(E.L); if (!c) return avis() + barreC();
-    return avis() + barreC() + `<div class="tete-c"><h1>${esc(c.nom)}</h1><button class="btn fort" data-a="ajouter">＋ Ajouter des élèves</button><button class="btn" data-a="etiquettes" ${L.length ? '' : 'disabled'}>🖨 Étiquettes pour les élèves</button><button class="btn" data-a="liste" ${L.length ? '' : 'disabled'}>🖨 Ma liste des codes</button><button class="btn" data-a="renommer">Renommer la classe</button><button class="btn danger" data-a="supclasse">Supprimer la classe</button></div>${codesJ()}
-      <section class="carte tab-z">${!E.pret ? '<p class="muet">Chargement des élèves…</p>' : L.length ? `<table class="tab"><thead><tr><th>Élève</th><th>Code</th><th>Objectif passeport</th><th>Test EDUCFI</th><th>Pause Maths</th><th>Devoirs maison</th><th>CV du personnage</th><th>Son propre CV</th><th>Oral</th></tr></thead><tbody>${L.map(e => { const p = passeport(e), q = pause(e); return `<tr data-l="${esc(e.code)}"><td><button class="nom-b" data-e="${esc(e.code)}">${nomC(e)}</button></td><td><span class="code-e">${esc(e.code)}</span></td><td>${p && (p.debut || p.visas) ? `<span class="visas" title="${p.visas} visa${pl(p.visas)} sur 6"><span aria-hidden="true">${p.M.map(m => `<i class="${m.ok ? 'ok' : ''}"></i>`).join('')}</span><b>${p.visas}/6</b>${p.le ? `<small>${jourC(p.le)}</small>` : ''}</span>` : RIEN}</td><td>${etatTest(p) || RIEN}</td><td>${q ? `<span class="visas" title="Ciel de ${q.niveau}"><b>★ ${q.n}<span class="sur"> / ${q.max}</span></b>${q.le ? `<small>${jourC(q.le)}</small>` : ''}</span>` : RIEN}</td><td>${devoirs(e).map(x => mene(pst(`${x.court} · ${x.pst[0]}`, x.pst[1]), lienDM(e, x), 'Ouvrir sa copie')).join(' ') || RIEN}</td><td>${mene(etat1(e), lienCV(e), 'Ouvrir son CV et sa lettre') || RIEN}</td><td>${mene(etat2(e), lienCV(e), 'Ouvrir son CV et sa lettre') || RIEN}</td><td>${e.oral ? pst('Commencé', 'b') : RIEN}</td></tr>`; }).join('')}</tbody></table>` : '<p>Aucun élève dans cette classe pour l’instant. Appuyez sur « Ajouter des élèves » et collez votre liste.</p>'}</section>`;
+    return aFaire() + avis() + barreC() + `<div class="tete-c"><h1>${esc(c.nom)}</h1><button class="btn" data-a="menu" aria-expanded="${E.menu}">⚙ Gérer la classe ${E.menu ? '▴' : '▾'}</button></div>${E.menu ? menuC(L) : ''}${codesPetit()}
+      <section class="carte tab-z">${!E.pret ? '<p class="muet">Chargement des élèves…</p>' : L.length ? `<table class="tab eleves"><thead><tr><th>Élève</th><th>Code</th><th>Objectif passeport</th><th>Test EDUCFI</th><th>Pause Maths</th><th>Devoirs maison</th><th>CV du personnage</th><th>Son propre CV</th><th>Oral</th></tr></thead><tbody>${L.map(e => { const p = passeport(e), q = pause(e); return `<tr data-l="${esc(e.code)}"><td><button class="nom-b" data-e="${esc(e.code)}">${nomC(e)}</button></td><td><span class="code-e">${esc(e.code)}</span></td><td data-t="Passeport">${p && (p.debut || p.visas) ? `<span class="visas" title="${p.visas} visa${pl(p.visas)} sur 6"><span aria-hidden="true">${p.M.map(m => `<i class="${m.ok ? 'ok' : ''}"></i>`).join('')}</span><b>${p.visas}/6</b>${p.le ? `<small>${jourC(p.le)}</small>` : ''}</span>` : RIEN}</td><td data-t="Test EDUCFI">${etatTest(p) || RIEN}</td><td data-t="Pause Maths">${q ? `<span class="visas" title="Ciel de ${q.niveau}"><b>★ ${q.n}<span class="sur"> / ${q.max}</span></b>${q.le ? `<small>${jourC(q.le)}</small>` : ''}</span>` : RIEN}</td><td data-t="Devoirs">${devoirs(e).map(x => mene(pst(`${x.court} · ${x.pst[0]}`, x.pst[1]), lienDM(e, x), 'Ouvrir sa copie')).join(' ') || RIEN}</td><td data-t="CV personnage">${mene(etat1(e), lienCV(e), 'Ouvrir son CV et sa lettre') || RIEN}</td><td data-t="Son CV">${mene(etat2(e), lienCV(e), 'Ouvrir son CV et sa lettre') || RIEN}</td><td data-t="Oral">${e.oral ? pst('Commencé', 'b') : RIEN}</td></tr>`; }).join('')}</tbody></table>` : '<p>Aucun élève dans cette classe pour l’instant.</p><div class="ligne-a"><button class="btn fort" data-a="ajouter">＋ Ajouter des élèves</button></div>'}</section>`;
   }
   function vueEleve(e) {
     const p = passeport(e), q = pause(e), t = p && p.test, k = t ? Math.min(E.essai ?? t.es.length - 1, t.es.length - 1) : 0, cv = lienCV(e);
@@ -103,9 +117,9 @@
   const haut = () => document.documentElement.style.setProperty('--haut', $('.barre').offsetHeight + 'px'); if (window.ResizeObserver) new ResizeObserver(haut).observe($('.barre')); haut();
   /* Le bouton « Précédent » du navigateur ou du téléphone revient à l'écran d'avant, sans quitter l'espace. */
   let defile = 0; const etatIci = () => ({ v: E.vue, e: E.e, c: E.cl, p: pageDe(E.vue) ? E.page : null });
-  function aller(ch) { if (!pageDe(E.vue)) defile = scrollY; Object.assign(E, { e: null, essai: null }, ch); history.pushState(etatIci(), ''); rendre(); if (!pageDe(E.vue)) scrollTo(0, 0); }
+  function aller(ch) { if (!pageDe(E.vue)) defile = scrollY; Object.assign(E, { e: null, essai: null, menu: false }, ch); history.pushState(etatIci(), ''); rendre(); if (!pageDe(E.vue)) scrollTo(0, 0); }
   addEventListener('popstate', ev => { const s = ev.state; if (!s || !E.C) return; if (s.c && s.c !== E.cl && E.C.some(c => c.id === s.c)) ouvrirClasse(s.c); Object.assign(E, { vue: s.v, e: s.e, essai: null, page: s.p || E.page }); rendre(); if (!pageDe(E.vue)) scrollTo(0, defile); });
-  function ouvrirPage(url, ancre) { const v = CADRES[url.split('?')[0]]; if (v === 'devoirs' && /[?&]eleve=/.test(url) && cadres[v]) cadres[v].url = ''; poserCadre(v, url, ancre); aller({ vue: v, page: url, e: v === 'cv' ? new URLSearchParams(url.split('?')[1]).get('eleve') : E.e }); }
+  function ouvrirPage(url, ancre) { const v = CADRES[url.split('?')[0]], cl = v === 'cv' && new URLSearchParams(url.split('?')[1]).get('classe'); if (cl && cl !== E.cl && E.C.some(c => c.id === cl)) ouvrirClasse(cl); if (v === 'devoirs' && /[?&]eleve=/.test(url) && cadres[v]) cadres[v].url = ''; poserCadre(v, url, ancre); aller({ vue: v, page: url, e: v === 'cv' ? new URLSearchParams(url.split('?')[1]).get('eleve') : E.e }); }
   function suivre(u) {
     u = String(u || ''); if (sure(u)) { ouvrirPage(u); return true; } if (!/^espace-prof\.html(\?|$)/.test(u)) return false;
     const q = new URLSearchParams(u.split('?')[1] || ''), c = q.get('classe'), e = q.get('eleve'); if (q.get('revenir')) { aller({ vue: RUBRIQUE[E.vue] || 'eleves', e: E.vue === 'cv' ? E.e : null }); return true; }
@@ -126,7 +140,8 @@
   /* ── Classes et élèves ── */
   /* Où en sont les corrections (dm-prof.js). Refusé tant que les règles Firebase ne sont pas à jour : on s'en passe sans rien dire. */
   function suivreCorrections() { if (!arretK) arretK = FB.ecouterCorrections(o => { E.cor = o; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretK = null; }); }
-  function ouvrirClasse(id) { if (id) suivreCorrections(); E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
+  function suivreTous() { if (!arretT) arretT = FB.ecouterEleves(null, L => { E.tous = L; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretT = null; }); }
+  function ouvrirClasse(id) { if (id) { suivreCorrections(); suivreTous(); } E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
   /* Un élève par ligne : « NOM Prénom » (Pronote) ou « Prénom Nom » */
   const cap = s => s.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase());
   function lireNoms(texte) {
@@ -180,6 +195,7 @@
       const J = []; for (let i = 0; J.length < 10; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (d.getDay()) J.push(d); }
       imprimer(`<div class="liste-codes"><h1>${esc(classe().nom)} : codes des élèves</h1><p>À garder pour vous. Imprimé le ${new Date().toLocaleDateString('fr-FR')}.</p><ul>${tri(E.L).map(e => `<li><span>${esc(nomT(e))}</span><b>${esc(e.code)}</b></li>`).join('')}</ul><h2>Codes du jour du test officiel (Objectif passeport)</h2><table style="margin-top:2mm"><thead><tr><th>Jour</th><th>20 questions</th><th>10 questions</th></tr></thead><tbody>${J.map(d => `<tr><td>${d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</td><td>${O.code(20, d)}</td><td>${O.code(10, d)}</td></tr>`).join('')}</tbody></table></div>`);
     },
+    menu: () => { E.menu = !E.menu; rendre(); const b = $('[data-a=menu]'); if (b) b.focus(); },
     retour: () => aller({}),
     nom: () => { const e = E.L.find(x => x.code === E.e), v = e.connu || e.enLigne; boite(`<form><h2>Corriger le nom</h2><label class="champ">Nom<input id="nn" maxlength="40" value="${v ? esc(e.nom) : ''}" autocomplete="off"></label><p></p><label class="champ">Prénom<input id="np" maxlength="40" value="${v ? esc(e.prenom) : ''}" autocomplete="off"></label>${FIN('Enregistrer')}</form>`, b => { $('form', b).onsubmit = agir(async () => { const n = $('#nn', b).value.trim(), p = $('#np', b).value.trim(); if (!n && !p) throw new Error('Écrivez au moins le prénom.'); await NOMS.poserEleves([{ code: e.code, n, p }]); b.close(); }); }); },
     ncode: () => { const e = E.L.find(x => x.code === E.e); boite(`<form><h2>Donner un nouveau code ?</h2><p>L’ancien code, <span class="code-e">${esc(e.code)}</span>, ne marchera plus. L’élève garde tout son travail.</p>${FIN('Changer le code')}</form>`, b => { $('form', b).onsubmit = agir(async () => { enChange = e.code; try { const nv = await FB.changerCode(e.code); E.e = enChange = nv; b.close(); rendre(); dire(`Nouveau code : ${nv}`); } catch (x) { enChange = null; throw x; } }); }); },
@@ -193,7 +209,7 @@
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.closest('#boite')) return; const d = b.dataset;
-    if (d.vue) { if (d.vue !== E.vue || E.e) aller({ vue: d.vue, page: cadres[d.vue] ? cadres[d.vue].url.split('#')[0] : null }); else if (d.vue === 'devoirs') { const w = cadres.devoirs.f.contentWindow; if (w.__prof) w.__prof.liste(); } } else if (d.c) { E.essai = null; ouvrirClasse(d.c); } else if (d.e) aller({ e: d.e }); else if (d.i) { E.essai = +d.i; rendre(); } else if (A[d.a]) A[d.a]();
+    if (d.vue) { if (d.vue !== E.vue || E.e) aller({ vue: d.vue, page: cadres[d.vue] ? cadres[d.vue].url.split('#')[0] : null }); else if (d.vue === 'devoirs') { const w = cadres.devoirs.f.contentWindow; if (w.__prof) w.__prof.liste(); } } else if (d.c) { E.essai = null; E.menu = false; ouvrirClasse(d.c); } else if (d.e) aller({ e: d.e }); else if (d.i) { E.essai = +d.i; rendre(); } else if (A[d.a]) { if (b.closest('.menu-c')) { E.menu = false; rendre(); } A[d.a](); }
   });
   document.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return; const a = e.target.closest('a[href]'); if (a) { if (a.target !== '_blank' && suivre(a.getAttribute('href'))) e.preventDefault(); return; }
@@ -209,7 +225,7 @@
     $('.entree form').onsubmit = async ev => { ev.preventDefault(); const b = $('.entree .fort'); b.disabled = true; dit('Connexion…', ''); try { await FB.profConnexion($('#em').value.trim(), $('#mp').value); } catch (e) { b.disabled = false; const c = e.code || ''; dit(/invalid|wrong|user-not-found|credential/.test(c) ? 'Adresse ou mot de passe incorrect.' : /too-many/.test(c) ? 'Trop d’essais : attendez quelques minutes.' : 'Connexion impossible. Vérifiez Internet, puis réessayez.', 'ko'); } };
     $('#oubli').onclick = async () => { const m = $('#em').value.trim(); if (!m) return dit('Écrivez d’abord votre adresse e-mail.', 'ko'); try { await FB.profReinitMdp(m); dit('Un mail vient de partir pour choisir un nouveau mot de passe.', 'ok'); } catch (e) { dit('L’envoi n’a pas marché.', 'ko'); } };
   }
-  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); arretC = arretE = arretK = null; E.cor = {}; };
+  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); if (arretT) arretT(); arretC = arretE = arretK = arretT = null; E.cor = {}; E.tous = null; };
   const retenir = oui => { try { if (oui) localStorage.setItem('mel_espace_ouvert', '1'); else localStorage.removeItem('mel_espace_ouvert'); } catch (e) {} };
   $('#deco').onclick = () => { arreter(); fermerCadres(); retenir(false); FB.profDeconnexion(); };
   FB.surEtatProf(async (u, prof) => {
