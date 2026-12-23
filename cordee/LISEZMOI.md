@@ -35,7 +35,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `audio.json` | fichiers des bruitages et des musiques, volumes, et qui joue quand (`moments`, `ambiances`) |
 | `sons.json` | petites notes jouées en plus des bruitages : chacune est une liste de notes |
 | `credits.json` | auteurs et licences des images, sons, musiques et police (affichés dans le menu) |
-| `dessins/*.json` | portraits, icônes, vignettes |
+| `dessins/*.json` | visages des mathématiciens et des rivaux, icônes |
 
 La forme exacte de chaque fichier est décrite et commentée dans `src/schemas/`.
 
@@ -64,7 +64,9 @@ quatre réponses différentes. Elle ne peut pas savoir si un leurre est lui auss
 
 - **Changer une musique** : déposer le `.mp3` dans `audio/`, puis remplacer son nom dans `musiques` (`audio.json`).
 - **Changer un bruitage** : pareil dans `bruitages`. Avec plusieurs `fichiers`, le jeu en tire un au hasard ; `hauteur` le rend un peu plus grave ou aigu.
-- **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), puis le tracé du `sentier` dans `decors.json`.
+- **Changer un paysage** : cinq images par paysage dans `images/decors/<nom>/` (ciel, loin, moyen, mont, avant), puis le tracé de l'`approche` et du `chemin` dans `decors.json`. Pour un massif, une sixième image, `vignette`, montre sur la carte du parcours la partie du paysage décrite par `vignettes`.
+- **Régler la montée** : chaque point du `chemin` dit comment on y arrive (`"par": "saut"` ou `"escalade"`, sinon en marchant) ; `"camp": true` marque l'arrêt entre deux étapes. Les durées sont dans `reglages.json` (`montee`).
+- **Changer un personnage** : une planche par personnage dans `images/personnages/`, une case par pose, dans l'ordre de `poses` (`decors.json`, `personnages`). `animations` dit quelles poses s'enchaînent, et à quel rythme. Les mathématiciens ont un corps `homme` ou `femme`, colorié à leur teinte, sous leur propre visage.
 - **Ajouter l'auteur** dans `credits.json`. N'utiliser que des ressources dont la licence permet la publication.
 
 `npm run validate` signale un fichier absent, et un fichier présent que rien n'utilise.
@@ -115,7 +117,9 @@ npm run temoin     # après un changement d'équilibrage voulu : refait les part
 | `src/content/` | chargement et vérification croisée |
 | `src/engine/` | les règles du jeu, sans affichage |
 | `src/ui/` | les écrans, `page.html` et les styles `style-*.css` (assemblés dans l'ordre donné par `construire.ts`) |
-| `src/ui/montagne.ts`, `particules.ts`, `moments.ts` | la montagne et ses grimpeurs, les étincelles, les temps forts |
+| `src/ui/montagne.ts`, `chemin.ts`, `personnages.ts` | la montagne, le sentier, les grimpeurs animés |
+| `src/ui/particules.ts`, `moments.ts` | les étincelles, les temps forts |
+| `src/ui/definition.ts` | l'encadré qui explique une cordée quand on touche son nom (option du menu, éteinte au départ) |
 | `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
 | `src/scripts/` | `valider.ts`, `construire.ts` |
 | `tests/` | tests (`node --test`), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes |

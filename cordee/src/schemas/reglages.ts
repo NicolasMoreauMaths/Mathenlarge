@@ -36,13 +36,13 @@ export const Reglages = z.strictObject({
     distribution: Ms,
     avantCorde: Ms, nomCordee: Ms, avantTotal: Ms, collision: Ms.describe("points et coef se percutent"), pluie: Ms.describe("lecture du total avant la pluie d'étincelles"),
     compteur: Ms, compteurCalme: Ms, apresCompteur: Ms, sortie: Ms, echange: Ms, finEtape: Ms,
-    montee: z.strictObject({ depart: Ms, duree: Ms, dureeSommet: Ms, drapeau: Ms, entrePas: Ms }).describe("la cordée monte dans la montagne après une étape réussie"),
+    montee: z.strictObject({ depart: Ms, marche: Ms, duree: Ms, drapeau: Ms, conquete: Ms, dureeSommet: Ms }).describe("la cordée monte dans la montagne après une étape réussie"),
     duel: z.strictObject({ duree: Ms, choc: Ms }).describe("l'entrée du rival"),
    
     annonce: Ms, annonceSortie: Ms, annoncesMax: EntierPositif, flottant: Ms, glisse: Ms, confettis: Ms,
   }),
   touches: z.strictObject({ echanger: Touche, indice: Touche, loupe: Touche }).describe("raccourcis du clavier (1 à 9 et Entrée sont fixes)"),
-  accueil: z.strictObject({ cartes: z.array(EntierPositif).min(1), compagnons: EntierPositif }).describe("décor de l'écran titre"),
+  accueil: z.strictObject({ cartes: z.array(EntierPositif).min(1), compagnons: EntierPositif, eventail: EntierPositif.describe("largeur, en pixels, des éventails de cartes qui présentent les paquets") }).describe("décor de l'écran titre"),
   delais: z.strictObject({ rang: Ms, succes: Ms, entreAnnonces: Ms, quete: Ms, deblocage: Ms, entreDeblocages: Ms, appuiLong: Ms }),
   confettis: z.strictObject({
     bonneReponse: EntierNaturel, sommet: EntierNaturel, victoire: EntierNaturel, entrainement: EntierNaturel, sansFaute: EntierNaturel,

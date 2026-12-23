@@ -7,16 +7,16 @@ FW, FH, P, STEPS = 132, 204, 118, 8       # taille d'une image, points par case,
 RECIPE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "personnages.json"))); FILES = {os.path.basename(f)[:-4]: f for f in glob.glob(os.path.join(OGA, "perso/**/*.fbx"), recursive=True)}
 
 def bring(name, only=None, hide=(), below=None):
-    """Importe un modèle et n'en garde que certaines matières ; hide accepte « Matière>hauteur » ; below coupe au-dessus d'une hauteur"""
+    """Importe un modèle et n'en garde que certaines matières ; hide accepte « Matière>hauteur » et « Matière<hauteur » ; below coupe au-dessus d'une hauteur"""
     before = set(bpy.data.objects); load(FILES[name]); new = [o for o in bpy.data.objects if o not in before]; rig = next(o for o in new if o.type == "ARMATURE"); body = next(o for o in new if o.type == "MESH")
-    names = [m.name.split(".")[0] for m in body.data.materials]; drop = {i for i, n in enumerate(names) if n in hide or (only and n not in only)}; over = {h.split(">")[0]: float(h.split(">")[1]) for h in hide if ">" in h}
+    names = [m.name.split(".")[0] for m in body.data.materials]; drop = {i for i, n in enumerate(names) if n in hide or (only and n not in only)}; over = {h.split(">")[0]: float(h.split(">")[1]) for h in hide if ">" in h}; under = {h.split("<")[0]: float(h.split("<")[1]) for h in hide if "<" in h}
     import bmesh; bm = bmesh.new(); bm.from_mesh(body.data); z = lambda f: (body.matrix_world @ f.calc_center_median()).z
     if "Skin" in names and not only:  # des chaussures : le bas des jambes prend sa propre matière
         body.data.materials.append(bpy.data.materials.new("Shoes"))
         for f in bm.faces:
             if names[f.material_index] == "Skin" and z(f) < .24: f.material_index = len(names)
         names.append("Shoes")
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in drop or z(f) > over.get(names[f.material_index], 99) or (below and z(f) > below)], context="FACES"); bm.to_mesh(body.data); bm.free()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in drop or z(f) > over.get(names[f.material_index], 99) or z(f) < under.get(names[f.material_index], -99) or (below and z(f) > below)], context="FACES"); bm.to_mesh(body.data); bm.free()
     return rig, body
 
 def pose(rigs, action, frame):

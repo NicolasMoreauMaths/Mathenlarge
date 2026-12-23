@@ -1,5 +1,5 @@
 // Le plan d'une enquête, case par case : sert à vérifier que tout est accessible à pied.
-import type { Case } from "../schemas/case.ts";
+import type { Case, Plan } from "../schemas/case.ts";
 
 export type Pos = { x: number; y: number };
 const key = (x: number, y: number) => `${x},${y}`;
@@ -10,7 +10,7 @@ export function inside(p: Pos, r: { x: number; y: number; w: number; h: number }
 }
 
 /** Cases où l'on peut marcher. Un suspect fixe bloque sa case, comme un meuble. */
-export function walkable(c: Case): Set<string> {
+export function walkable(c: Plan): Set<string> {
   const free = new Set<string>();
   for (const r of c.rooms) {
     for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) free.add(key(x, y));

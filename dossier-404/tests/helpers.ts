@@ -48,8 +48,13 @@ export function accuseRight(game: Game) {
   const s = game.investigation!.case.solution;
   return game.accuse({ culprit_id: s.culprit_id, method_clue_id: s.method_clue_id, statement_id: s.key_contradiction_statement_id });
 }
+/** La dernière enquête s'ouvre avec les pages du dossier 404 : on les donne toutes */
+export function openCase(game: Game, caseId: string) {
+  if (caseId === content.mystery.final_case_id) game.progress.pages = content.mystery.pages.map((p) => p.case_id);
+  return game.open(caseId);
+}
 export function playPerfectly(game: Game, caseId: string) {
-  game.open(caseId);
+  openCase(game, caseId);
   explore(game);
   for (const id of game.investigation!.statements.keys()) solve(game, id);
   return accuseRight(game);

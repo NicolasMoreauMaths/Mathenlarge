@@ -39,10 +39,10 @@ export const Room = z.strictObject({
   id: Id,
   name: Text,
   x: Cell, y: Cell, w: Size.min(4), h: Size.min(4),
-  look: z.strictObject({ floor: Id, wall: Id, dark: Color.describe("le haut des murs et le vide autour") }).describe("textures de sprites.json"),
+  look: z.strictObject({ floor: Id, wall: Id, edge: Id.optional().describe("dehors : ce qui entoure la pièce ; de l'eau si rien n'est dit"), dark: Color.describe("le haut des murs et le vide autour") }).describe("textures de sprites.json"),
   outdoor: z.boolean().optional().describe("true : dehors, sous la météo de l'enquête"),
   sounds: z.array(AmbienceSound).min(1).optional().describe("bruits propres à la pièce, à la place de ceux de l'enquête"),
-  doors: z.array(Door).min(1, "une pièce a au moins une porte"),
+  doors: z.array(Door).default([]).describe("aucune s'il n'y a qu'une pièce"),
   objects: z.array(RoomObject).min(1),
   decor: z.array(Decor).default([]).describe("détails au sol"),
 });

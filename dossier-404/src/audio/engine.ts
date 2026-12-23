@@ -34,6 +34,7 @@ export class AudioEngine {
   #nextBeat = 0;
   #stopTimer: (() => void) | null = null;
   #suspendAt: number | null = null;
+  #duck = 1;
 
   constructor(data: Audio, options: AudioOptions = {}) {
     this.#data = data;
@@ -75,6 +76,8 @@ export class AudioEngine {
     this.#volumes = { music_volume: v.music_volume, ambience_volume: v.ambience_volume, sfx_volume: v.sfx_volume, muted: v.muted };
     this.#applyVolumes();
   }
+  /** Baisse la musique et l'ambiance pendant qu'une voix lit ; 1 : volume normal */
+  duck(level: number): void { this.#duck = level; this.#applyVolumes(); }
   /** here : au premier plan ; blurred : une autre fenêtre est active, le son baisse ; hidden : onglet caché, le son s'éteint puis s'arrête */
   setPresence(p: "here" | "blurred" | "hidden"): void {
     this.#presence = p;
@@ -98,8 +101,8 @@ export class AudioEngine {
     if (!this.#ctx) return;
     const v = this.#volumes, presence = { here: 1, blurred: this.#data.limits.blur_level, hidden: 0 }[this.#presence];
     this.#ramp(this.#bus.master.gain, v.muted ? 0 : presence, this.#presence === "here" ? 0.15 : this.#data.limits.fade_seconds);
-    this.#ramp(this.#bus.music.gain, curve(v.music_volume), 0.1);
-    this.#ramp(this.#bus.ambience.gain, curve(v.ambience_volume), 0.1);
+    this.#ramp(this.#bus.music.gain, curve(v.music_volume) * this.#duck, 0.1);
+    this.#ramp(this.#bus.ambience.gain, curve(v.ambience_volume) * this.#duck, 0.1);
     this.#ramp(this.#bus.sfx.gain, curve(v.sfx_volume), 0.1);
   }
 

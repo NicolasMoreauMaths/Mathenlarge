@@ -6,6 +6,7 @@ import { etapeGagnee, finDePartie } from "./bilan.ts";
 import { annoncerCordee, courirSurLaCorde, frapperTotal, jaillir } from "./moments.ts";
 import type { Gain } from "./moments.ts";
 import { prechargerPaysage } from "./montagne.ts";
+import { nomTouchable } from "./definition.ts";
 import { $, bouton, rejouerAnim, tous, vue } from "./page.ts";
 import { evenement } from "./progression.ts";
 import { allure, calme, pause } from "./rythme.ts";
@@ -120,7 +121,7 @@ function conseilDeDepart(): string {
   const run = E.run!, m = run.manche!, { astuces } = M.contenu.aide;
   return run.etape < R.astucesJusquaEtape && !m.rival ? remplirTexte(astuces[(run.etape * 2 + m.numero) % astuces.length]!) : consigne();
 }
-function nomEtNiveau(best: Meilleure): string { return `${best.nom} <small>${t("jeu.niveau_cordee", { n: best.niveau })}</small>`; }
+function nomEtNiveau(best: Meilleure): string { return `${nomTouchable(best.nom, best.cand.combo)} <small>${t("jeu.niveau_cordee", { n: best.niveau })}</small>`; }
 const nombres = (cartes: { n: number }[]) => cartes.map((c) => c.n);
 
 export function majApercu(message?: string | null): void {
@@ -149,7 +150,7 @@ export function majApercu(message?: string | null): void {
     poserCalcul(res.base.points, res.base.coef);
     const hors = nombres(E.sel.filter((u) => !dans.includes(u)).map((u) => M.carte(run, u)!)).sort((a, b) => a - b);
     if (cand.combo === M.REPLI && E.sel.length > 1) texte = t("apercu.seule", { n: cand.cartes[0]!.n });
-    else texte = t("apercu.cordee", { nom: best.nom, explication: best.explication }) + (hors.length ? " " + astuce(t("apercu.hors", { cartes: hors })) : "");
+    else texte = t("apercu.cordee", { nom: nomTouchable(best.nom, cand.combo), explication: best.explication }) + (hors.length ? " " + astuce(t("apercu.hors", { cartes: hors })) : "");
     if (run.compagnons.some((c) => M.COMPAGNONS[c.id]!.montreSomme)) texte += " " + astuce(t("apercu.somme", { n: nombres(cand.cartes).reduce((s, n) => s + n, 0) }));
     if (cand.cartes.length > 1 && guideActif() && M.meilleure(run, ordre, null, {})!.res.total > res.total) texte += " " + astuce(D.icone("echange") + " " + t("apercu.autre_ordre"), " ordre-astuce");
   }
@@ -175,7 +176,7 @@ export function donnerIndice(): void {
   E.sel = top.uids.slice();
   E.indiceMain = true;
   son("indice");
-  majApercu(`<span class="guide">${D.icone("indice")} ${t("indice.titre")}</span> ` + t("indice.texte", { nom: best.nom, cartes: nombres(best.cand.ordre!), explication: best.explication }) +
+  majApercu(`<span class="guide">${D.icone("indice")} ${t("indice.titre")}</span> ` + t("indice.texte", { nom: nomTouchable(best.nom, best.cand.combo), cartes: nombres(best.cand.ordre!), explication: best.explication }) +
     (range ? " " + t("indice.range") : "") + (best.res.total ? " " + astuce(t("indice.environ", { points: best.res.total })) : ""));
   for (const el of tous(LA_MAIN + ".sel")) rejouerAnim(el, "indique");
   $("btnJouer").focus({ preventScroll: true }); // Entrée joue la cordée proposée
@@ -273,7 +274,7 @@ export async function jouerSelection(): Promise<void> {
   glisser(avant, LES_JOUEES); glisser(avant, LA_MAIN);
   son("pose");
   $("calcNom").innerHTML = nomEtNiveau(best);
-  $("explication").innerHTML = typo(t("apercu.cordee", { nom: best.nom, explication: best.explication }));
+  $("explication").innerHTML = typo(t("apercu.cordee", { nom: nomTouchable(best.nom, cand.combo), explication: best.explication }));
   for (const id of ["btnJouer", "btnEchanger", "btnIndice"]) bouton(id).disabled = true;
   majCompteurs();
   poserCalcul(0, 0);
