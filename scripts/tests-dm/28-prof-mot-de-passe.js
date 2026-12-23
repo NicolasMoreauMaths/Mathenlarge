@@ -44,8 +44,9 @@ const fs = require('fs'), path = require('path');
 
     await p.goto(base + '/dm-prof.html?verrou=1'); await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
     ok(await p.locator('#melVerrou').count() === 0, '« Rester connecté » : à la visite suivante, pas de mot de passe à retaper');
-    await p.goto(base + '/prof.html?verrou=1'); await p.waitForURL(/dm-prof\.html/); await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
-    ok(true, 'adresse courte /prof : même accès');
+    await p.goto(base + '/prof.html?verrou=1&dm=dm1_3eme_2027'); await p.waitForURL(/dm-prof\.html/); await p.waitForSelector('[data-a="demo"]', { timeout: 20000 });
+    ok(true, 'adresse courte /prof avec un devoir : espace de correction, même accès');
+    await p.goto(base + '/prof.html'); await p.waitForURL(/espace-prof\.html/); ok(true, 'adresse courte /prof : espace professeur commun');
 
     // ── L'ancienne page de correction (copies de 2026) est protégée par le même mot de passe ──
     await p.goto(base + '/3emedm1-prof-2026.html?verrou=1'); await p.waitForLoadState('load'); await p.waitForTimeout(400);

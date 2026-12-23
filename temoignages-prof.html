@@ -63,12 +63,13 @@ label.ch textarea{font-weight:500;resize:vertical;min-height:64px}
 <header class="barre">
   <div class="logo">🎤 Témoignages <b>de lycéens</b> · espace professeur</div>
   <a href="lycees-autour.html" target="_blank" rel="noopener">Page élève ↗</a>
-  <a href="mission-cv-prof.html">Mission CV (codes élèves)</a>
+  <a href="espace-prof.html">Tous mes élèves</a>
   <span class="moi" id="moi"></span>
   <button class="btn petit sec cache" id="deco">Se déconnecter</button>
 </header>
 <div id="app"><p style="padding:40px;color:#5D667A">Chargement…</p></div>
 
+<script src="espace-prof-noms.js"></script>
 <script src="mission-cv-firebase.js"></script>
 <script src="lycees-autour-donnees.js"></script>
 <script>
@@ -76,7 +77,7 @@ label.ch textarea{font-weight:500;resize:vertical;min-height:64px}
 'use strict';
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LYCEES = window.LYCEES || [];
+const LYCEES = window.LYCEES || [], NOMS_ELEVES = window.NOMS;
 const NOMS = Object.fromEntries(LYCEES.map(l => [l.id, l]));
 /* Mêmes questions et classes que dans lycees-autour.html. */
 const QUESTIONS = [
@@ -110,7 +111,8 @@ function vueConnexion(){
 function auteur(code){
   if (!(code in eleves)){ eleves[code] = null; MCVFB.eleveOuvrir(code).then(e => { eleves[code] = e || false; dessiner(); }).catch(() => { eleves[code] = false; }); }
   const e = eleves[code], c = e && classes.find(x => x.id === e.classe);
-  return e ? `${esc(e.prenom)} ${esc(e.nom)}${c ? ' (' + esc(c.nom) + ')' : ''}` : e === false ? 'élève supprimé' : '…';
+  const l = NOMS_ELEVES.eleve(code); // le nom vient de cet ordinateur, jamais d'Internet
+  return e ? `${l ? esc(l.p) + ' ' + esc(l.n) : e.nom || e.prenom ? esc(e.prenom) + ' ' + esc(e.nom) : 'élève sans nom sur cet ordinateur'}${c ? ' (' + esc(c.nom) + ')' : ''}` : e === false ? 'élève supprimé' : '…';
 }
 
 function formulaire(t, id){

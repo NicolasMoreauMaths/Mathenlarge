@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v287';
+const CACHE_NAME = 'mathenlarge-v288';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -192,6 +192,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(policeGoogle(event.request, url));
     return;
   }
+  // Travaux en ligne des élèves (Firebase) : toujours lus directement, jamais par ce cache.
+  if (url.hostname.endsWith('.googleapis.com')) return;
 
   if (isNetworkFirst(url.pathname)) {
     // Network First : réseau en priorité, cache en fallback
