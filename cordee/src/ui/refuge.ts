@@ -4,6 +4,7 @@ import { ecran } from "./accueil.ts";
 import { confettis, verifierDeblocages } from "./animations.ts";
 import { boutonRecruter, htmlCarte, htmlCompagnon, htmlFinition, htmlMeteo, medaillonRival } from "./briques.ts";
 import { majEquipe, majPanneau, poserCalcul, refuser } from "./etape.ts";
+import { vignetteRefuge } from "./parcours.ts";
 import { $, bouton, fermer, fermerFiche, ouvrir, rejouerAnim, tous, vue } from "./page.ts";
 import { evenement, gagnerXp, nomClasse, noterNotion } from "./progression.ts";
 import { profil, sauver, sauverProfil } from "./sauvegarde.ts";
@@ -63,7 +64,7 @@ export function afficherRefuge(): void {
     return `<div class="offre"><div class="offre-tete"><div class="offre-icone outil">${D.icone(id)}</div><div><div class="offre-nom">${o.nom}</div><div class="offre-genre">${t("refuge.outil")}</div></div></div>` +
       `<div class="offre-effet">${typo(o.effet)}${o.effetCompagnon ? `<small class="offre-notion">${typo(o.effetCompagnon)}</small>` : ""}</div>` + achat("outil", i, o.prix, "refuge.utiliser") + "</div>";
   });
-  $("vueRefuge").innerHTML = `<div class="refuge-tete">${D.refuge()}<div class="refuge-titre"><h2>${t("refuge.titre")}</h2><p>${tt("refuge.intro")}</p></div><div class="bourse">${P} ${run.pieces}</div></div>` +
+  $("vueRefuge").innerHTML = `<div class="refuge-tete">${vignetteRefuge()}<div class="refuge-titre"><h2>${t("refuge.titre")}</h2><p>${tt("refuge.intro")}</p></div><div class="bourse">${P} ${run.pieces}</div></div>` +
     htmlQuestion(r.question) +
     `<div class="rayon-titre">${t("refuge.compagnons", { n: M.placesPrises(run) })}</div><div class="rayon">${recrues.join("")}</div>` +
     `<div class="rayon-titre">${t("refuge.rayon_outils")}</div><div class="rayon deux">${fiches.join("")}${outils.join("")}</div>` +

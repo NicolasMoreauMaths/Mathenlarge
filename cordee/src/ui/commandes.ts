@@ -5,6 +5,7 @@ import { allerTuto, ouvrirTuto } from "./aide.ts";
 import { commencerEtape, ouvrirIntro } from "./bilan.ts";
 import { ouvrirCompagnon, ouvrirLoupe, ouvrirRival } from "./briques.ts";
 import { abandonner, basculerSon, changerVolume, demanderAbandon, ouvrirCarnet, ouvrirCredits, ouvrirMenu, ouvrirPaquet, ouvrirParcours } from "./carnet.ts";
+import { definir, installerDefinition } from "./definition.ts";
 import { deplacerAuClavier, deplacerCompagnon } from "./deplacer.ts";
 import { continuerEntrainement, lancerEntrainement, ouvrirEntrainement, repondreEntrainement } from "./entrainement.ts";
 import { direAstuce, donnerIndice, echangerSelection, jouerSelection, majApercu, majEquipe, toucherCarte, trierMain } from "./etape.ts";
@@ -40,6 +41,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   "son": () => { basculerSon(); ouvrirMenu(); },
   "vitesse": () => { profil.vite = !profil.vite; sauverProfil(); ouvrirMenu(); },
   "guide": () => { profil.guide = !profil.guide; sauverProfil(); ouvrirMenu(); },
+  "definitions": () => { profil.definitions = !profil.definitions; sauverProfil(); ouvrirMenu(); if (E.run?.manche && E.run.phase === "jeu" && !E.occupe) majApercu(); },
   "abandonner": demanderAbandon,
   "abandonner-oui": abandonner,
   // préparation
@@ -58,6 +60,7 @@ const ACTIONS: Record<string, (b: HTMLElement) => void> = {
   // étape
   "commencer": commencerEtape,
   "trier": trierMain,
+  "definir": (b) => { if (!E.occupe) definir(b); },
   "gauche": (b) => deplacerCompagnon(nombre(b, "slot"), -1),
   "droite": (b) => deplacerCompagnon(nombre(b, "slot"), 1),
   "vendre": (b) => {
@@ -182,6 +185,7 @@ export function installerCommandes(): void {
   document.addEventListener("click", auClic);
   $("main").addEventListener("click", auClicMain);
   installerLoupe();
+  installerDefinition();
   document.addEventListener("keydown", auClavier);
   // toucher la table pendant le calcul l'accélère
   $("ecranJeu").addEventListener("pointerdown", () => { if (E.occupe) E.accelere = true; });

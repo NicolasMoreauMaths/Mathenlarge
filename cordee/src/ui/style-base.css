@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 b{font-weight:700}
 [hidden]{display:none!important}
 .ico{width:1.2em;height:1.2em;vertical-align:-.24em;flex:0 0 auto;display:inline-block}
-.ico-piece{width:1.1em;height:1.1em;vertical-align:-.2em}
+.ico-piece{object-fit:contain;filter:drop-shadow(0 0 .5px var(--contour)) drop-shadow(0 0 1px var(--contour));width:1.1em;height:1.1em;vertical-align:-.2em}
 
 /* ── La montagne : plusieurs images qui glissent l'une sur l'autre ── */
 #montagne{position:fixed;inset:0;overflow:hidden;z-index:0;background:var(--nuit)}
@@ -38,18 +38,20 @@ body[data-fond="table"] #montagne{display:none}
 body[data-fond="montagne"][data-vue="jeu"] .app{visibility:hidden}
 .corde-monde{position:absolute;inset:0;overflow:visible}
 .perso{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
-.perso svg{position:absolute;overflow:visible;filter:drop-shadow(0 5px 4px rgba(10,5,30,.4))}
-.perso .corps{width:10px;height:10px;left:0;top:0}
-.perso .tete{width:78px;height:76px;left:-41px;top:-122px}
-.drapeau{position:absolute;width:90px;height:150px;margin:-146px 0 0 -8px;animation:planter .5s cubic-bezier(.2,1.5,.4,1)}
-.drapeau svg{width:100%;height:100%;overflow:visible}
-.drapeau .toile{animation:flotte 1.1s ease-in-out infinite alternate;transform-origin:10px 0}
+.perso canvas{position:absolute}
+.perso .ombre{position:absolute;left:-30px;top:-7px;width:60px;height:13px;border-radius:50%;background:rgba(10,5,30,.38);transition:opacity .12s}
+.perso.en-l-air .ombre{opacity:0}
+.pose{display:block;background-repeat:no-repeat}
+.drapeau{position:absolute;width:150px;height:150px;margin:-148px 0 0 14px;background:var(--drapeau) 0 0/300% 100%;transform-origin:10% 100%;filter:drop-shadow(0 0 1px var(--contour)) drop-shadow(0 0 2px var(--contour));animation:planter .5s cubic-bezier(.2,1.5,.4,1),flotte .7s .45s step-end infinite}
 @keyframes planter{from{transform:translateY(-70px) scale(1.5);opacity:0}}
-@keyframes flotte{to{transform:skewY(7deg) scaleX(.9)}}
-.gardien-sommet{position:absolute;width:190px;height:186px;margin:-162px 0 0 -95px;animation:menace 1.8s ease-in-out infinite}
-.gardien-sommet::before{content:'';position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(circle,rgba(255,70,60,.75),rgba(255,40,70,.25) 48%,transparent 70%)}
-.gardien-sommet svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6))}
-@keyframes menace{50%{transform:translateY(-12px) scale(1.04)}}
+/* la toile pend, puis ondule : deuxième et troisième images */
+@keyframes flotte{0%{background-position:50% 0}50%,100%{background-position:100% 0}}
+.gardien-sommet::before{content:'';position:absolute;left:-95px;top:-155px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,70,60,.7),rgba(255,40,70,.25) 48%,transparent 70%);animation:rougeoie 1.8s ease-in-out infinite}
+.gardien-sommet canvas{animation:menace 1.1s ease-in-out infinite;transform-origin:50% 83%}
+.gardien-sommet.battu::before,.gardien-sommet.battu .ombre{display:none}
+.gardien-sommet.battu canvas{animation:envole 1s cubic-bezier(.2,.6,.5,1) forwards;transform-origin:50% 50%}
+@keyframes menace{50%{transform:scale(1.03,.97)}}
+@keyframes envole{40%{transform:translate(-90px,-130px) rotate(-200deg)}100%{transform:translate(-330px,260px) rotate(-620deg);opacity:0}}
 body.duel-en-cours #montagne::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 55% 30%,transparent 20%,rgba(120,0,40,.5));animation:rougeoie 2.4s ease-in-out infinite}
 @keyframes rougeoie{50%{opacity:.55}}
 

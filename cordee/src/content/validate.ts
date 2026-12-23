@@ -37,7 +37,7 @@ const FIN_ETAPE = ["pieces", "interets", "echanges_restants", "x"];
 const EVENEMENTS: Record<string, string[]> = {
   cordee: ["cordee", "cartes", "total", "parfaite", "diviseur", "gain_ordre"], question: ["juste"], entrainement: ["note"], etape: ["indices"], victoire: ["difficulte", "indices"], rival: [], recrue: [], finition: [],
 };
-const DESSIN = ["fonce", "clair", "grimpeur"];
+const DESSIN = ["fonce", "clair"];
 const PERSONNAGE = [...DESSIN, "peau", "poil", "sourcil", "levres", "barbe_teinte", "chapeau_teinte", "teinte"];
 
 export function verifierContenu(brut: ContenuBrut): Rapport {
@@ -162,7 +162,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     famille("paquets.json", p.id, p.depart?.copies?.nombre); rarete("paquets.json", p.id, p.depart?.compagnon);
     for (const b of p.depart?.ameliorees ?? []) bonus("paquets.json", p.id, b);
     verifFormule(p.deblocage?.si, ["etapes", "victoires", "rivaux", "compagnons", "jouees"], "paquets.json", p.id);
-    if (!dessins.paquets.emblemes[p.id]) avertir("dessins/paquets.json", p.id, "ce paquet n'a pas d'emblème");
+    if (p.vitrine.icone) icone("paquets.json", p.id, p.vitrine.icone); for (const c of p.vitrine.cartes) if (typeof c !== "number") bonus("paquets.json", p.id, c.bonus);
   }
 
   // Refuge
@@ -187,7 +187,6 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   for (const x of [reglages.parDefaut, reglages.defiDuJour]) { difficulte("reglages.json", "départ", x.difficulte); paquet("reglages.json", "départ", x.paquet); }
   for (const x of [reglages.parDefaut.paquet, reglages.defiDuJour.paquet]) if (paquets.find((p) => p.id === x)?.deblocage) erreur("reglages.json", "départ", `le paquet « ${x} » doit être disponible dès le début`);
   for (const c of reglages.conseilsDeFin) verifFormule(c.si, ["cordees", "parfaites", "indices_prevus", "compagnons", "etapes"], "reglages.json", "conseilsDeFin");
-  if (dessins.carte.montagnes.length !== massifs.length || dessins.carte.etapes.length !== etapes.length) erreur("dessins/carte.json", "montagnes", "il faut une montagne par massif, et une place par étape");
   if (reglages.entrainement.bien > reglages.entrainement.tresBien || reglages.entrainement.tresBien > reglages.entrainement.questions) erreur("reglages.json", "entrainement", "il faut bien ≤ tresBien ≤ questions");
 
   // Programme et questions
@@ -250,7 +249,15 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     unique("decors.json", d.scenes); unique("decors.json", d.cartes.familles); unique("audio.json", a.bruitages); unique("audio.json", a.musiques); unique("credits.json", c.sources);
     for (const m of [...massifs, reglages!.parcours.sansFin]) scene("reglages.json", m.nom, m.decor);
     scene("decors.json", "titre", d.titre.scene);
-    for (const s of d.scenes) voir("decors.json", s.id, s.ambiance.image);
+    for (const s of d.scenes) {
+      voir("decors.json", s.id, s.ambiance.image);
+      if (s.chemin.filter((x) => x.camp).length !== etapes.length - 1) erreur("decors.json", s.id, `il faut ${etapes.length - 1} camps sur le chemin : un entre deux étapes`);
+      if (s.chemin[0]!.par) erreur("decors.json", s.id, "le chemin commence en marchant");
+    }
+    const pose = connu(ids(d.personnages.poses), "pose"), utiles = new Set(Object.values(d.personnages.animations).flatMap((x) => x.poses));
+    unique("decors.json", d.personnages.poses);
+    for (const [nom, x] of Object.entries(d.personnages.animations)) for (const p of x.poses) pose("decors.json", `animations.${nom}`, p);
+    for (const p of d.personnages.poses) if (!utiles.has(p.id)) avertir("decors.json", p.id, "pose jamais utilisée");
     d.cartes.familles.forEach((x, i, l) => {
       if ((x.jusqua == null) !== (i === l.length - 1)) erreur("decors.json", x.id, "« jusqua » est demandé partout, sauf pour la dernière famille");
       if (i && x.jusqua != null && x.jusqua <= l[i - 1]!.jusqua!) erreur("decors.json", x.id, "les familles doivent être rangées dans l'ordre croissant");
