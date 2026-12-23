@@ -1,0 +1,60 @@
+import type { CardDef } from "../schemas/cards.ts";
+import type { EnemyDef, Encounter } from "../schemas/enemies.ts";
+import type { EventDef } from "../schemas/events.ts";
+import type { BankFile, Exercise } from "../schemas/math-bank.ts";
+import type { RelicDef } from "../schemas/relics.ts";
+import type { Rules } from "../schemas/rules.ts";
+import type { StatusDef } from "../schemas/statuses.ts";
+import type { Texts } from "../schemas/texts.ts";
+
+/** Contenu brut, tel que lu dans les fichiers JSON (pas encore vérifié). */
+export type RawContent = {
+  rules: unknown;
+  cards: unknown;
+  relics: unknown;
+  statuses: unknown;
+  enemies: unknown;
+  events: unknown;
+  texts: unknown;
+  banks: { file: string; data: unknown }[];
+};
+
+/** Contenu vérifié, indexé par identifiant : c'est tout ce que le moteur connaît du jeu. */
+export type Content = {
+  rules: Rules;
+  cards: Record<string, CardDef>;
+  relics: Record<string, RelicDef>;
+  statuses: Record<string, StatusDef>;
+  enemies: Record<string, EnemyDef>;
+  encounters: Encounter[];
+  events: Record<string, EventDef>;
+  texts: Texts;
+  banks: BankFile["bank"][];
+  exercises: Exercise[];
+};
+
+export type Issue = {
+  level: "error" | "warning";
+  file: string;
+  where: string;
+  message: string;
+};
+
+export type Coverage = Record<string, Record<string, number[]>>; // thème → niveau → [nb par difficulté 1..5]
+
+export type ValidationReport = {
+  ok: boolean;
+  issues: Issue[];
+  content: Content | null;
+  stats: {
+    cards: number;
+    relics: number;
+    statuses: number;
+    enemies: number;
+    encounters: number;
+    events: number;
+    banks: number;
+    exercises: number;
+    coverage: Coverage;
+  };
+};

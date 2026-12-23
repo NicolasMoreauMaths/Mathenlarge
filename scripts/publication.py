@@ -27,6 +27,11 @@ DOSSIERS_EXCLUS = {
     'notes',          # notes de travail
     'node_modules',
     '_site',          # le dossier de publication lui-même
+    # Plume & Compas : seul le jeu construit est publié (index.html, sw.js,
+    # manifest.webmanifest, icons/, fonts/), pas ses sources ni ses tests.
+    'plume-et-compas/src',
+    'plume-et-compas/tests',
+    'plume-et-compas/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -35,6 +40,10 @@ NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
 FICHIERS_EXCLUS = {
     '.gitignore',
     'polices/google/index.json',        # mémoire de scripts/polices_locales.py
+    'plume-et-compas/package.json',     # fabrication de Plume & Compas
+    'plume-et-compas/package-lock.json',
+    'plume-et-compas/tsconfig.json',
+    'plume-et-compas/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.

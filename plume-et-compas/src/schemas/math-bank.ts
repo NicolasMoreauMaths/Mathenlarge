@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { Id, Level, Text } from "./common.ts";
+
+export const EXERCISE_TYPES = ["qcm", "numeric", "expression"] as const;
+export const NUMERIC_FORMS = ["any", "integer", "decimal", "fraction", "irreducible"] as const;
+export const EXPRESSION_FORMS = ["any", "expanded", "factored"] as const;
+
+const finite = z.number().refine((n) => Number.isFinite(n), "nombre fini attendu (pas de NaN ni d'infini)");
+
+export const Exercise = z.strictObject({
+  id: Id,
+  theme: Id,
+  level: Level,
+  difficulty: z.number().int().min(1).max(5),
+  type: z.enum(EXERCISE_TYPES),
+  /** Énoncé. Les maths s'écrivent entre $…$ : $3/4 + 5/6$, $x^2$, $sqrt(49)$, $2 * 10^3$. */
+  prompt: z.string().trim().min(3),
+  /** QCM uniquement : 2 à 6 propositions. */
+  choices: z.array(Text).min(2).max(6).optional(),
+  /** qcm : le texte exact de la bonne proposition ; numeric : un nombre ou « 19/12 » ; expression : « 3x + 6 ». */
+  answer: z.union([Text, finite]),
+  /** numeric uniquement : écart accepté (0 par défaut). */
+  tolerance: finite.min(0).optional(),
+  /** Coup de pouce consultable AVANT de valider. */
+  hint: Text,
+  /** Étapes clés de la correction (courtes). */
+  solution_steps: z.array(Text).min(1).max(6),
+  tags: z.array(Id),
+  // ── champs facultatifs ──
+  /** Unité affichée après la case de réponse (cm, €, %…). */
+  unit: z.string().trim().min(1).max(12).optional(),
+  /** Forme exigée : irreducible, decimal, integer, fraction (numeric) ; expanded, factored (expression). */
+  answer_form: z.enum([...NUMERIC_FORMS, ...EXPRESSION_FORMS]).optional(),
+  /** Autres réponses acceptées. */
+  accept: z.array(z.union([Text, finite])).optional(),
+});
+export type Exercise = z.infer<typeof Exercise>;
+
+export const BankMeta = z.strictObject({
+  id: Id,
+  title: Text,
+  theme: Id.optional(),
+  level: Level.optional(),
+  author: z.string().optional(),
+  description: z.string().optional(),
+});
+
+export const BankFile = z.strictObject({
+  version: z.literal(1),
+  bank: BankMeta,
+  exercises: z.array(Exercise),
+});
+export type BankFile = z.infer<typeof BankFile>;

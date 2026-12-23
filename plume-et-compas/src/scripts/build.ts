@@ -1,0 +1,135 @@
+// Construit le jeu en un seul fichier autonome : index.html (code, styles,
+// données, dessins et police compris), plus le manifeste et le service worker
+// de la PWA. Aucun serveur ni connexion n'est nécessaire pour jouer.
+//
+//   node src/scripts/build.ts            construit ./index.html
+//   node src/scripts/build.ts --serve    construit, puis sert le dossier sur http://localhost:4173
+//                                        (reconstruit à chaque rechargement de la page)
+
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { dirname, extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import type { Plugin } from "esbuild";
+import { DATA_DIR, readJson, readRawContent } from "../content/load-node.ts";
+import { validateContent } from "../content/validate.ts";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const SRC = join(ROOT, "src");
+const ASSETS = join(SRC, "assets");
+
+function readSvgs(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir).filter((f) => f.endsWith(".svg")).sort()) {
+    out[f.replace(/\.svg$/, "")] = readFileSync(join(dir, f), "utf8").replace(/<\?xml[^>]*\?>/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/>\s+</g, "><").replace(/\s{2,}/g, " ").trim();
+  }
+  return out;
+}
+
+/** Modules virtuels : le contenu du jeu et les dessins sont injectés à la construction. */
+const virtual: Plugin = {
+  name: "plume-virtual",
+  setup(b) {
+    b.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path, namespace: "virtual" }));
+    b.onLoad({ filter: /.*/, namespace: "virtual" }, (a) => {
+      if (a.path === "virtual:content") {
+        const raw = readRawContent(DATA_DIR);
+        const template = readJson(join(DATA_DIR, "templates", "bank-template.json"));
+        return { contents: JSON.stringify({ raw, template }), loader: "json" };
+      }
+      if (a.path === "virtual:assets") {
+        return { contents: JSON.stringify({ ...readSvgs(join(ASSETS, "enemies")), ...readSvgs(join(ASSETS, "icons")) }), loader: "json" };
+      }
+      return null;
+    });
+  },
+};
+
+export async function buildGame(): Promise<{ bytes: number; warnings: number }> {
+  const report = validateContent(readRawContent(DATA_DIR));
+  if (!report.content) {
+    const first = report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");
+    throw new Error(`Contenu invalide, construction annulée (voir « npm run validate ») :\n${first}`);
+  }
+  // Chaque dessin cité par les données doit exister : sinon le jeu affiche un dessin de secours.
+  const c = report.content;
+  const drawings = new Set([...Object.keys(readSvgs(join(ASSETS, "enemies"))), ...Object.keys(readSvgs(join(ASSETS, "icons")))]);
+  const cited: [string, string][] = [
+    ...Object.values(c.cards).map((x): [string, string] => [x.art, `carte ${x.id}`]),
+    ...Object.values(c.relics).map((x): [string, string] => [x.art, `objet ${x.id}`]),
+    ...Object.values(c.statuses).map((x): [string, string] => [x.icon, `état ${x.id}`]),
+    ...Object.values(c.enemies).map((x): [string, string] => [x.art, `ennemi ${x.id}`]),
+    ...Object.values(c.events).map((x): [string, string] => [x.art, `événement ${x.id}`]),
+    ...c.rules.themes.map((x): [string, string] => [x.icon, `thème ${x.id}`]),
+  ];
+  const missing = cited.filter(([id]) => !drawings.has(id));
+  for (const [id, who] of missing) console.warn(`⚠ dessin manquant : « ${id} » (${who}) — ajoute src/assets/icons/${id}.svg`);
+
+  const result = await build({
+    entryPoints: [join(SRC, "ui", "main.ts")],
+    bundle: true, minify: true, write: false, format: "iife", target: "es2020",
+    plugins: [virtual], legalComments: "none", logLevel: "warning",
+  });
+  const js = result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
+  const font = readFileSync(join(ASSETS, "fonts", "patrick-hand-latin.woff2")).toString("base64");
+  const css = (await build({
+    entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT__"],
+  })).outputFiles[0]!.text.replace("__FONT__", `data:font/woff2;base64,${font}`);
+  const title = report.content.rules.title;
+  const html = readFileSync(join(SRC, "ui", "index.html"), "utf8")
+    .replaceAll("__TITLE__", title.replace(/&/g, "&amp;"))
+    .replace("__DESCRIPTION__", report.content.texts.tagline.replace(/"/g, "&quot;"))
+    .replace("/*__CSS__*/", () => css)
+    .replace("/*__JS__*/", () => js);
+  writeFileSync(join(ROOT, "index.html"), html);
+
+  const version = createHash("sha1").update(html).digest("hex").slice(0, 10);
+  // La police seule, avec sa licence, pour les pages qui présentent le jeu (lien depuis un site).
+  mkdirSync(join(ROOT, "fonts"), { recursive: true });
+  for (const f of ["patrick-hand-latin.woff2", "OFL.txt"]) copyFileSync(join(ASSETS, "fonts", f), join(ROOT, "fonts", f));
+  writeFileSync(join(ROOT, "sw.js"), readFileSync(join(SRC, "ui", "sw.js"), "utf8").replace("__VERSION__", version));
+  writeFileSync(join(ROOT, "manifest.webmanifest"), JSON.stringify({
+    name: title, short_name: title, description: report.content.texts.tagline, lang: "fr",
+    start_url: "./index.html", scope: "./", display: "standalone", orientation: "portrait",
+    background_color: "#f6efe0", theme_color: "#1f2347",
+    icons: [
+      { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  }, null, 2) + "\n");
+  return { bytes: Buffer.byteLength(html), warnings: report.issues.filter((i) => i.level === "warning").length };
+}
+
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json",
+  ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css",
+};
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
+  const serve = process.argv.includes("--serve");
+  try {
+    const { bytes } = await buildGame();
+    console.log(`✓ index.html construit (${Math.round(bytes / 1024)} Ko), sw.js, manifest.webmanifest`);
+  } catch (e) {
+    console.error((e as Error).message);
+    if (!serve) process.exit(1);
+  }
+  if (serve) {
+    const port = Number(process.env.PORT ?? 4173);
+    createServer(async (req, res) => {
+      const path = decodeURIComponent((req.url ?? "/").split("?")[0]!);
+      const file = normalize(join(ROOT, path === "/" ? "index.html" : path));
+      if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+      try {
+        if (file.endsWith("index.html")) await buildGame();
+        res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" }).end(readFileSync(file));
+      } catch (e) {
+        res.writeHead(file.endsWith("index.html") ? 500 : 404, { "content-type": "text/plain; charset=utf-8" }).end((e as Error).message);
+      }
+    }).listen(port, () => console.log(`→ http://localhost:${port}/  (Ctrl+C pour arrêter)`));
+  }
+}

@@ -1,0 +1,83 @@
+// État de l'application (ce qui est affiché) et chargement du contenu.
+
+import data from "virtual:content";
+import type { Content, Issue, RawContent } from "../content/types.ts";
+import { validateContent } from "../content/validate.ts";
+import { drawExercise } from "../engine/run.ts";
+import type { RunState } from "../engine/run.ts";
+import type { Exercise } from "../schemas/math-bank.ts";
+import { store } from "./store.ts";
+import type { Profile } from "./store.ts";
+
+export type Modal =
+  | { k: "menu" } | { k: "deck" } | { k: "relics" } | { k: "hero" } | { k: "legend" }
+  | { k: "pile"; which: "draw" | "discard" | "exhaust" }
+  | { k: "enemy"; uid: number }
+  | { k: "act" } | { k: "map" }
+  | { k: "confirm"; text: string; yes: string; act: string };
+
+export type View = "title" | "new" | "help" | "banks" | "game";
+
+export const app = {
+  content: null as unknown as Content,
+  /** identifiants des exercices venant des banques ajoutées par l'utilisateur */
+  customIds: new Set<string>(),
+  /** problèmes rencontrés en chargeant les banques ajoutées */
+  customIssues: [] as Issue[],
+  run: null as RunState | null,
+  profile: store.profile() as Profile,
+  view: "title" as View,
+  /** carte sélectionnée dans la main */
+  sel: null as number | null,
+  /** carte choisie dans un sélecteur (amélioration, retrait) */
+  pick: null as number | null,
+  busy: false,
+  modal: null as Modal | null,
+  newLevel: null as string | null,
+};
+
+export const builtin: RawContent = data.raw;
+export const bankTemplate: unknown = data.template;
+
+/** (Re)charge le contenu : banques livrées + banques ajoutées et activées. Tout passe par la même vérification. */
+export function loadContent(): void {
+  const custom = store.banks().filter((b) => b.enabled);
+  const base = validateContent(builtin);
+  if (!base.content) throw new Error("Contenu du jeu invalide : " + base.issues.filter((i) => i.level === "error").slice(0, 3).map((i) => `${i.file} — ${i.message}`).join(" ; "));
+  app.content = base.content;
+  app.customIds = new Set();
+  app.customIssues = [];
+  if (custom.length === 0) return;
+  const merged = validateContent({ ...builtin, banks: [...builtin.banks, ...custom.map((b) => ({ file: b.file, data: b.data }))] });
+  if (merged.content) {
+    const known = new Set(base.content.exercises.map((e) => e.id));
+    app.content = merged.content;
+    app.customIds = new Set(merged.content.exercises.filter((e) => !known.has(e.id)).map((e) => e.id));
+  } else {
+    app.customIssues = merged.issues.filter((i) => i.level === "error");
+  }
+}
+
+/** Tire la question d'une carte ou d'une rencontre ; les exercices ajoutés par l'enseignant passent plus souvent. */
+export function drawQuestion(tags: string[], range?: [number, number]): Exercise | null {
+  const run = app.run!;
+  if (app.customIds.size && app.profile.preferCustom && Math.random() < 0.6) {
+    const own = app.content.exercises.filter((e) => app.customIds.has(e.id) && e.level === run.level);
+    const wanted = tags.includes("any") ? null : tags;
+    if (own.some((e) => !wanted || wanted.includes(e.theme) || e.tags.some((t) => wanted.includes(t)))) {
+      const ex = drawExercise(run, { ...app.content, exercises: own }, tags, range);
+      if (ex) return ex;
+    }
+  }
+  return drawExercise(run, app.content, tags, range);
+}
+
+export function persist(): void {
+  const run = app.run;
+  if (!run) return;
+  app.profile.quiz = run.quiz;
+  app.profile.bestStreak = Math.max(app.profile.bestStreak, run.stats.bestStreak);
+  store.saveProfile(app.profile);
+  if (run.screen.kind === "victory" || run.screen.kind === "defeat") store.clearRun();
+  else store.saveRun(run);
+}

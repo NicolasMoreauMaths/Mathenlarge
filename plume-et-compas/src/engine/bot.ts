@@ -1,0 +1,103 @@
+// Joueur automatique très simple : sert aux tests (une partie entière ne doit
+// jamais planter) et à l'équilibrage (src/scripts/simulate.ts). Il ne connaît
+// aucune carte : il lit les effets comme le moteur.
+
+import type { Content } from "../content/types.ts";
+import { canPlay, intentOf, livingEnemies, needsQuiz, resolveCard } from "./combat.ts";
+import type { QuizOutcome } from "./quiz.ts";
+import { nextFloat, pick } from "./rng.ts";
+import type { RngState } from "./rng.ts";
+import {
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, drawExercise, enterNode, eventChoiceAvailable, eventChoose,
+  proceed, reachable, recordAnswer, removableCards, resolvePending, shopBuyCard, shopBuyRelic, upgradableCards,
+} from "./run.ts";
+import type { RunState } from "./run.ts";
+
+export type BotOptions = {
+  /** probabilité de bonne réponse (0 à 1) */
+  accuracy: number;
+  /** probabilité de demander l'indice avant de répondre */
+  hintRate?: number;
+  rng: RngState;
+  maxSteps?: number;
+};
+
+function answer(run: RunState, content: Content, tags: string[], opts: BotOptions): Exclude<QuizOutcome, "none"> {
+  const ex = drawExercise(run, content, tags);
+  const hinted = nextFloat(opts.rng) < (opts.hintRate ?? 0);
+  const ok = nextFloat(opts.rng) < opts.accuracy;
+  const outcome = !ok ? "wrong" : hinted ? "hinted" : "correct";
+  if (ex) recordAnswer(run, ex, outcome);
+  return outcome;
+}
+
+/** Joue un pas (une carte, une fin de tour, un choix…). Renvoie false quand la partie est finie. */
+export function botStep(run: RunState, content: Content, opts: BotOptions): boolean {
+  if (run.pending.length) {
+    const p = run.pending[0]!;
+    if (p.kind === "card_reward" || p.kind === "relic_choice") resolvePending(run, content, 0);
+    else if (p.kind === "upgrade_card") resolvePending(run, content, upgradableCards(run, content)[0]?.uid ?? null);
+    else resolvePending(run, content, nextFloat(opts.rng) < 0.5 ? removableCards(run)[0]?.uid ?? null : null);
+    return true;
+  }
+  const s = run.screen;
+  switch (s.kind) {
+    case "victory": case "defeat": return false;
+    case "map": enterNode(run, content, pick(opts.rng, reachable(run))); return true;
+    case "reward": proceed(run, content); return true;
+    case "event": {
+      if (s.result) { proceed(run, content); return true; }
+      const ev = content.events[s.event]!;
+      const options = ev.choices.map((c, i) => ({ c, i })).filter(({ c }) => eventChoiceAvailable(run, c));
+      const { c, i } = pick(opts.rng, options);
+      eventChoose(run, content, i, c.quiz ? answer(run, content, [c.quiz.theme], opts) : undefined);
+      return true;
+    }
+    case "shop": {
+      const card = s.cards.findIndex((it) => !it.sold && it.price <= run.gold);
+      const relic = s.relics.findIndex((it) => !it.sold && it.price <= run.gold);
+      if (relic >= 0) shopBuyRelic(run, content, relic);
+      else if (card >= 0 && run.deck.length < 25) shopBuyCard(run, card);
+      else proceed(run, content);
+      return true;
+    }
+    case "campfire": {
+      if (s.done) { proceed(run, content); return true; }
+      if (run.hp < run.maxHp * 0.6 || !campfireRevise(run, content)) campfireRest(run, content);
+      return true;
+    }
+    case "combat": {
+      const combat = s.combat;
+      const incoming = livingEnemies(combat).reduce((sum, e) => {
+        const it = intentOf(combat, content, e);
+        return sum + (it.damage ?? 0) * (it.hits ?? 1);
+      }, 0);
+      const needBlock = incoming > combat.player.block;
+      const playable = combat.hand.filter((c) => canPlay(combat, content, c.uid).ok);
+      // priorité : pouvoirs, puis blocage si l'on va prendre des coups, puis attaques, puis le reste
+      const score = (uid: number): number => {
+        const card = resolveCard(content, combat.hand.find((c) => c.uid === uid)!);
+        if (card.def.type === "power") return 4;
+        const blocks = card.effects.some((e) => e.type === "block");
+        if (blocks) return needBlock ? 3 : 0;
+        if (card.def.type === "attack") return 2;
+        return 1;
+      };
+      const best = playable.map((c) => ({ c, s: score(c.uid) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s)[0];
+      if (!best) { combatEndTurn(run, content); return true; }
+      const card = resolveCard(content, best.c);
+      const target = [...livingEnemies(combat)].sort((a, b) => a.hp + a.block - (b.hp + b.block))[0]?.uid;
+      const outcome = needsQuiz(content, card.def) ? answer(run, content, card.def.tags, opts) : "none";
+      combatPlay(run, content, best.c.uid, card.def.target === "enemy" ? target : undefined, outcome);
+      return true;
+    }
+  }
+}
+
+/** Joue une partie jusqu'au bout. */
+export function botPlay(run: RunState, content: Content, opts: BotOptions): { steps: number; finished: boolean } {
+  const max = opts.maxSteps ?? 20000;
+  let steps = 0;
+  while (steps < max && botStep(run, content, opts)) steps++;
+  return { steps, finished: run.screen.kind === "victory" || run.screen.kind === "defeat" };
+}
