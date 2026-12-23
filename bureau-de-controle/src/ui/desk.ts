@@ -3,7 +3,9 @@
 // s'occupe de la copie posée devant l'élève. main.ts gère la journée.
 
 import type { Content } from "../content/types.ts";
+import { hintsFor } from "../engine/eligibility.ts";
 import type { StampProblem } from "../engine/verdict.ts";
+import type { Level } from "../schemas/common.ts";
 import type { Directive } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
 import type { StampInput, StampResult } from "../schemas/save.ts";
@@ -22,6 +24,7 @@ export type DeskProps = {
   directive: Directive;
   /** motifs proposés, et parmi eux les nouveautés du jour */
   codes: string[];
+  level: Level;
   fresh: string[];
   strict: boolean;
   status: () => Status;
@@ -84,7 +87,7 @@ export function workstation(p: DeskProps): Workstation {
   showStatus();
   const rules = h("details", { class: "rules", open: !narrow() },
     h("summary", {}, t.desk.notebook),
-    h("ul", {}, p.codes.map((c) => ruleCard(content, c, p.fresh.includes(c)))));
+    h("ul", {}, p.codes.map((c) => ruleCard(content, c, p.fresh.includes(c), p.level))));
 
   // ── les tampons ──
   const alert = h("p", { class: "alert", role: "alert", hidden: true });
@@ -227,8 +230,8 @@ export function workstation(p: DeskProps): Workstation {
   };
 }
 
-export function ruleCard(content: Content, code: string, isNew: boolean): HTMLElement {
+export function ruleCard(content: Content, code: string, isNew: boolean, level: Level): HTMLElement {
   const c = content.faultCodes[code]!;
   return h("li", { class: isNew ? "rule new" : "rule" },
-    h("strong", {}, c.label, isNew && h("em", {}, content.texts.briefing.new_badge)), h("span", {}, c.short_hint));
+    h("strong", {}, c.label, isNew && h("em", {}, content.texts.briefing.new_badge)), hintsFor(c, level).map((x) => h("span", {}, x)));
 }

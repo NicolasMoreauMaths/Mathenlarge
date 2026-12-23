@@ -11,6 +11,8 @@ export const FaultCode = z.strictObject({
   category: Text,
   /** mémo d'une ligne : ce qu'il faut regarder sur la copie */
   short_hint: Text,
+  /** phrases ajoutées au mémo à partir d'un niveau */
+  level_hints: z.array(z.strictObject({ level: Level, text: Text })).default([]),
   /** niveaux où ce motif peut servir */
   levels: uniqueList(Level).min(1),
 });

@@ -35,7 +35,7 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 
 | Fichier | Contenu |
 |---|---|
-| `src/data/fault-codes.json` | codes d'erreur : nom, famille, mémo d'une ligne, niveaux |
+| `src/data/fault-codes.json` | codes d'erreur : nom, famille, mémo d'une ligne, phrases ajoutées à partir d'un niveau (`level_hints`), niveaux |
 | `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`), solde minimal |
 | `src/data/texts.json` | tous les mots de l'interface, l'aide, le nom de la monnaie |
 | `src/data/visitors.json` | visiteurs, répliques, rendez-vous, objets à acheter |

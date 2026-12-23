@@ -26,7 +26,7 @@ const day = (n: number, codes: string[], extra: Partial<Directive> = {}): Direct
 
 /** Jour 1 : RED. Jour 2 : + BLUE et GREEN (GREEN n'existe qu'en 3e), motif obligatoire, 60 s. */
 export function fakeContent(): Content {
-  const code = (c: string, levels: Level[]) => ({ code: c, label: c, category: "test", short_hint: "mémo", levels });
+  const code = (c: string, levels: Level[]) => ({ code: c, label: c, category: "test", short_hint: "mémo", level_hints: [], levels });
   const all: Level[] = ["5e", "4e", "3e"];
   const make = (prefix: string, level: Level, n: number, c: string | null, tags?: string[]) =>
     Array.from({ length: n }, (_, i) => copy(`${prefix}-${i + 1}`, level, c, tags));

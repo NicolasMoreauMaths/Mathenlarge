@@ -178,7 +178,7 @@ function desk() {
   }
   if (!dossier) return;
   booth.place(workstation({
-    content, dossier, directive, scene: booth.scene,
+    content, dossier, directive, scene: booth.scene, level: today.level,
     codes: activeCodes(content, directive, today.level),
     fresh: today.day > 1 ? freshCodes(content, directive) : [],
     strict: c.strict,
@@ -242,7 +242,7 @@ function ticket() {
   sound.effect("pay", .8);
   const leave = (then: () => void) => () => { update(closed); track(recordDay(profile, summary, strict)); then(); };
   const due = summary.counted && closed.evening !== null, canContinue = !isCareerOver(content, closed);
-  show(ticketPage(content, summary, career!.current!.stamped, {
+  show(ticketPage(content, summary, career!.current!.stamped, career!.current!.level, {
     evening: due ? leave(evening) : null,
     next: summary.counted && !due && canContinue ? leave(() => morning(closed.next_day)) : null,
     replay: leave(() => briefing(summary.day)),

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activeCodes, feasibleValidRange, isCompatible, validCountRange } from "../src/engine/eligibility.ts";
+import { activeCodes, hintsFor, feasibleValidRange, isCompatible, validCountRange } from "../src/engine/eligibility.ts";
 import { drawPile } from "../src/engine/pile.ts";
 import { nextFloat, nextInt, rngFromSeed, shuffle } from "../src/engine/rng.ts";
 import type { Level } from "../src/schemas/common.ts";
@@ -66,6 +66,11 @@ test("pile : les copies déjà vues ressortent en dernier, la plus ancienne d'ab
 test("pile : stock insuffisant, erreur claire", () => {
   const poor = { ...content, dossiers: content.dossiers.filter((d) => d.is_valid) };
   assert.throws(() => drawPile({ content: poor, directive: day1, level: "3e", rng: rngFromSeed("x") }), /pas assez de copies/);
+});
+
+test("mémo : une phrase ajoutée n'apparaît qu'à partir de son niveau", () => {
+  const code = { short_hint: "a", level_hints: [{ level: "4e" as const, text: "b" }, { level: "3e" as const, text: "c" }] };
+  assert.deepEqual((["5e", "4e", "3e"] as const).map((l) => hintsFor(code, l)), [["a"], ["a", "b"], ["a", "b", "c"]]);
 });
 
 test("motifs proposés : seulement ceux qui existent au niveau de l'élève", () => {

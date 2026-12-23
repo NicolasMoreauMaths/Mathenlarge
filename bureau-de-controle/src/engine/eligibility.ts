@@ -5,10 +5,15 @@ import { LEVELS } from "../schemas/common.ts";
 import type { Level } from "../schemas/common.ts";
 import type { Directive, Mix } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
+import type { FaultCode } from "../schemas/fault-codes.ts";
 
 /** Un élève reçoit les copies de son niveau et celles des niveaux inférieurs. */
 export const isReachable = (contentLevel: Level, playerLevel: Level): boolean =>
   LEVELS.indexOf(contentLevel) <= LEVELS.indexOf(playerLevel);
+
+/** Mémo d'une règle, avec les phrases ajoutées à partir de ce niveau. */
+export const hintsFor = (code: Pick<FaultCode, "short_hint" | "level_hints">, level: Level): string[] =>
+  [code.short_hint, ...code.level_hints.filter((x) => isReachable(x.level, level)).map((x) => x.text)];
 
 /** Règles du jour qui ont un sens pour ce niveau : ce sont les motifs proposés à l'élève. */
 export function activeCodes(content: Pick<Content, "faultCodes">, directive: Directive, level: Level): string[] {

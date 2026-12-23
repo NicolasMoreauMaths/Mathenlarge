@@ -110,7 +110,7 @@ export function briefingPage(content: Content, career: Career, directive: Direct
       h("h1", { tabindex: "-1" }, directive.title),
       directive.day !== career.next_day && h("p", { class: "notice" }, b.training),
       h("h2", {}, b.rules),
-      h("ul", { class: "rule-list" }, [...codes].sort((x, y) => Number(isNew(y)) - Number(isNew(x))).map((c) => ruleCard(content, c, isNew(c)))),
+      h("ul", { class: "rule-list" }, [...codes].sort((x, y) => Number(isNew(y)) - Number(isNew(x))).map((c) => ruleCard(content, c, isNew(c), career.level))),
       h("h2", {}, b.file_title),
       h("dl", { class: "order" },
         row(b.count, String(directive.dossier_count)),
@@ -123,7 +123,7 @@ export function briefingPage(content: Content, career: Career, directive: Direct
 /** `evening` : rentrer régler le budget du soir ; sinon `next` passe au jour suivant. */
 export type TicketActions = { evening: (() => void) | null; next: (() => void) | null; replay: () => void; home: () => void };
 
-export function ticketPage(content: Content, s: DaySummary, stamped: StampResult[], act: TicketActions): HTMLElement {
+export function ticketPage(content: Content, s: DaySummary, stamped: StampResult[], level: Level, act: TicketActions): HTMLElement {
   const t = content.texts, k = t.ticket;
   const row = (label: string, value: string, cls = "") => h("div", { class: cls }, h("dt", {}, label), h("dd", {}, value));
   const money = (n: number, plus = false) => fill(t.common.money, { n: signed(n, plus) });
@@ -160,7 +160,7 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
         h("button", { class: "btn", type: "button", onclick: act.replay }, k.replay), h("button", { class: "btn", type: "button", onclick: act.home }, t.common.home))),
     h("main", {},
       chiefSays(content, s.timed_out ? k.timed_out : mood, s.correct * 2 >= s.total ? "happy" : "neutral"),
-      review.length > 0 && [h("h2", {}, k.review_title), h("ul", { class: "rule-list" }, review.map(([c]) => ruleCard(content, c, false)))],
+      review.length > 0 && [h("h2", {}, k.review_title), h("ul", { class: "rule-list" }, review.map(([c]) => ruleCard(content, c, false, level)))],
       corrections.length > 0 && [h("h2", {}, k.corrections), corrections]));
   if (s.correct === s.total) confetti(page);
   return page;
