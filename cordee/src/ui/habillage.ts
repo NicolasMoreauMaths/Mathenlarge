@@ -8,8 +8,8 @@ export function imageEffet(id: string): string { return adresse("effets/" + id);
 export function famille(n: number): string { return H.cartes.familles.find((f) => f.jusqua == null || n <= f.jusqua)!.id; }
 
 export function habiller(): void {
-  const url = (chemin: string) => `url("${adresse(chemin)}")`, { table, cartes, scenes, duel } = H, style = document.createElement("style");
-  style.textContent = `:root{--feutre:${url("table/" + table.feutre)};--courbes:${url("table/" + table.courbes)};--bois:${url("table/" + table.bois)};--dos:${url("cartes/" + cartes.dos)};--lueur:url("${imageEffet(effets.poussiere.image)}")}` +
+  const url = (chemin: string) => `url("${adresse(chemin)}")`, { table, cartes, scenes, duel, objets } = H, style = document.createElement("style");
+  style.textContent = `:root{--feutre:${url("table/" + table.feutre)};--courbes:${url("table/" + table.courbes)};--bois:${url("table/" + table.bois)};--dos:${url("cartes/" + cartes.dos)};--drapeau:${url("objets/" + objets.drapeau)};--lueur:url("${imageEffet(effets.poussiere.image)}")}` +
     cartes.familles.map((f) => `.fam-${f.id}{--art:${url("cartes/" + f.id)};--encre:${f.encre}}`).join("") +
     scenes.map((s) => `body[data-decor="${s.id}"]{--tapis:${s.tapis}}`).join("") + `body.duel-en-cours{--tapis:${duel.tapis}!important}`;
   document.head.append(style);

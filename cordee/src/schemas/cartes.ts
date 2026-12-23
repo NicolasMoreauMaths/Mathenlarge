@@ -94,7 +94,7 @@ export type Meteo = z.infer<typeof Meteo>;
 export const Meteos = z.array(Meteo).min(1);
 
 export const Paquet = z.strictObject({
-  id: Id, nom: Texte, desc: Texte, passif: Passif.optional(),
+  id: Id, nom: Texte, vitrine: z.strictObject({ cartes: z.array(z.union([EntierPositif, z.strictObject({ n: EntierPositif, bonus: Id })])).min(1), icone: Id.optional() }).describe("les cartes montrées en éventail pour présenter le paquet"), desc: Texte, passif: Passif.optional(),
   depart: z.strictObject({
     garde: Bornes.optional().describe("seulement ces cartes"),
     copies: z.strictObject({ nombre: Id, nb: EntierPositif }).optional().describe("exemplaires en plus de chaque nombre de la famille"),

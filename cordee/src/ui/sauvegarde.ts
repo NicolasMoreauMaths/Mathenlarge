@@ -15,6 +15,8 @@ export type Profil = {
   son: boolean; vite?: boolean;
   /** niveaux de volume (rangs dans audio.json) ; absents : ceux du premier lancement */
   volumes?: { musique?: number; bruitages?: number };
+  /** toucher le nom d'une cordée explique ce que c'est ; absent : non */
+  definitions?: boolean;
   guide: boolean; tuto?: boolean;
   classe: string | null; choix: { difficulte: string; depart: string };
   record: { etape: number; victoires: number; parties: number; meilleure: number };

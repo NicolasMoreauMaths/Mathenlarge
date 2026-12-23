@@ -4,7 +4,8 @@ import { resumePaquets } from "./animations.ts";
 import { etapeGagnee, finDePartie, ouvrirIntro } from "./bilan.ts";
 import { afficherManche } from "./etape.ts";
 import { htmlCarte } from "./briques.ts";
-import { montrerMontagne, montrerTable, peupler } from "./montagne.ts";
+import { PETIT, montrerMontagne, montrerTable, peupler } from "./montagne.ts";
+import { eventail } from "./parcours.ts";
 import { $, fermer, ouvrir, vue } from "./page.ts";
 import { htmlChoixClasse, htmlQuetes, htmlRang, nomClasse } from "./progression.ts";
 import { afficherRefuge } from "./refuge.ts";
@@ -17,12 +18,12 @@ import type { Partie } from "../engine/types.ts";
 export function ecran(nom: "titre" | "jeu"): void {
   vue(nom);
   if (nom === "jeu") { montrerTable(); return; }
-  const { scene, avancee } = M.contenu.decors.titre;
+  const { scene, avancee, avanceeTelephone } = M.contenu.decors.titre;
   document.body.classList.remove("duel-en-cours");
-  montrerMontagne(scene, avancee, false);
+  majTitre();
+  montrerMontagne(scene, PETIT.matches ? avanceeTelephone : avancee, false); // après les textes : la cordée se place d'après eux
   peupler(partieGardee()?.compagnons.map((c) => c.id) ?? vedettes.slice(0, 3), null);
   ambiance("titre");
-  majTitre();
 }
 function texteEtape(numero: number): string {
   const info = M.infoEtape(numero);
@@ -73,7 +74,7 @@ export function ouvrirNouvelle(garde = false): void {
     const ok = M.paquetDebloque(x.id, paquets), actif = x.id === depart;
     const pastille = !ok ? `<i class="pastille">${D.icone("cadenas")}</i>` : profil.succes[x.id + "|" + difficulte] ? `<i class="pastille gagne" title="${t("preparation.gagne")}">${D.icone("etoile")}</i>` : "";
     return `<button type="button" class="choix-paquet${actif ? " actif" : ""}${ok ? "" : " verrou"}" data-action="choisir-paquet" data-id="${x.id}" aria-pressed="${actif}" aria-label="${ok ? x.nom : t("preparation.verrouille", { nom: x.nom })}">` +
-      `${D.paquetArt(x.id)}<span>${x.nom}</span>${pastille}</button>`;
+      `${eventail(x)}<span>${x.nom}</span>${pastille}</button>`;
   }).join("");
   ouvrir(`<div class="sur-titre">${t("preparation.sur_titre")}</div><h2>${t("preparation.titre")}</h2>${htmlChoixClasse(prepa.classe, "choisir-classe")}` +
     `<div class="rayon-titre">${t("preparation.niveau")}</div><div class="choix-niveaux">${niveaux}</div><p class="choix-desc">${typo(M.DIFFICULTES[difficulte]!.desc)}</p>` +
