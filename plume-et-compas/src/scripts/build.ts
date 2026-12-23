@@ -54,6 +54,20 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
     const first = report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");
     throw new Error(`Contenu invalide, construction annulée (voir « npm run validate ») :\n${first}`);
   }
+  // Chaque dessin cité par les données doit exister : sinon le jeu affiche un dessin de secours.
+  const c = report.content;
+  const drawings = new Set([...Object.keys(readSvgs(join(ASSETS, "enemies"))), ...Object.keys(readSvgs(join(ASSETS, "icons")))]);
+  const cited: [string, string][] = [
+    ...Object.values(c.cards).map((x): [string, string] => [x.art, `carte ${x.id}`]),
+    ...Object.values(c.relics).map((x): [string, string] => [x.art, `objet ${x.id}`]),
+    ...Object.values(c.statuses).map((x): [string, string] => [x.icon, `état ${x.id}`]),
+    ...Object.values(c.enemies).map((x): [string, string] => [x.art, `ennemi ${x.id}`]),
+    ...Object.values(c.events).map((x): [string, string] => [x.art, `événement ${x.id}`]),
+    ...c.rules.themes.map((x): [string, string] => [x.icon, `thème ${x.id}`]),
+  ];
+  const missing = cited.filter(([id]) => !drawings.has(id));
+  for (const [id, who] of missing) console.warn(`⚠ dessin manquant : « ${id} » (${who}) — ajoute src/assets/icons/${id}.svg`);
+
   const result = await build({
     entryPoints: [join(SRC, "ui", "main.ts")],
     bundle: true, minify: true, write: false, format: "iife", target: "es2020",

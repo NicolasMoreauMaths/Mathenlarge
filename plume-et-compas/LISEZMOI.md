@@ -6,6 +6,28 @@ une question tirée d'une banque d'exercices. Bonne réponse : **Combo Précisio
 est renforcée). Erreur : **Contre-coup** (la carte agit quand même, affaiblie) et la
 correction s'affiche. Jamais de blocage.
 
+## Jouer
+
+Ouvrir `index.html` : le fichier se suffit à lui-même (jeu, données, dessins et police compris),
+il fonctionne sans serveur et sans connexion. Pensé d'abord pour un téléphone tenu à la verticale ;
+il s'adapte aussi à une tablette ou un ordinateur.
+
+- **En classe ou dans un ENT** : déposer le dossier `plume-et-compas/` (au minimum `index.html`,
+  plus `manifest.webmanifest`, `sw.js` et `icons/` pour l'installation) sur n'importe quel
+  hébergement statique, ou intégrer la page par un lien ou un cadre :
+  `<iframe src="…/plume-et-compas/index.html" style="width:100%;height:100vh;border:0"></iframe>`.
+  `index.html` seul peut aussi être déposé comme ressource dans un espace de cours.
+- **Application installable (PWA)** : servi en HTTPS, le jeu propose « Ajouter à l'écran d'accueil »
+  et se relance ensuite hors connexion.
+- **Sauvegarde** : la partie en cours, les préférences et les banques ajoutées restent dans le
+  navigateur de l'appareil (`localStorage`). Rien n'est envoyé nulle part ; le bilan de fin de
+  partie n'est visible que par l'élève.
+- **Code de partie** : à la création d'une partie, saisir le même code sur plusieurs appareils
+  donne la même carte et les mêmes ennemis (les questions restent tirées dans les banques).
+- **Banques d'exercices** (accueil → « Banques d'exercices ») : voir la couverture des banques
+  livrées, importer un fichier CSV ou JSON, écrire un exercice avec aperçu et essai, exporter.
+  Les exercices ajoutés sont posés sur les cartes du même thème et du même niveau.
+
 ## Principe : zéro contenu dans le code
 
 Le moteur (`src/engine/`) et l'interface ne contiennent ni question, ni carte, ni ennemi,
@@ -20,6 +42,12 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | `src/data/enemies.json` | ennemis, schémas d'intentions, affinités notionnelles, rencontres |
 | `src/data/events.json` | événements à choix (risques / récompenses) |
 | `src/data/math-bank/*.json` | banques d'exercices, par thème et par niveau |
+| `src/data/texts.json` | vocabulaire du jeu : phrases des effets, mots-clés, aide, messages de correction, bilan |
+
+L'interface (`src/ui/`) ne fait qu'afficher ces données ; les dessins sont des fichiers SVG dans
+`src/assets/` (personnages dans `enemies/`, pictogrammes dans `icons/`), désignés par leur nom
+dans les données (`art`, `icon`). Pour ajouter une carte, un ennemi ou une rencontre : modifier le
+JSON, lancer `npm run validate`, puis `npm run build`.
 
 ## Commandes
 
@@ -28,7 +56,13 @@ npm install          # une seule fois
 npm run validate     # vérifie tout le contenu (à lancer après chaque modification)
 npm test             # tests du moteur
 npm run check        # validation + typage + tests
+npm run build        # reconstruit index.html, sw.js et manifest.webmanifest
+npm run dev          # idem, puis sert le jeu sur http://localhost:4173 (reconstruit à chaque rechargement)
+npm run simulate     # fait jouer des centaines de parties à un robot : équilibrage (--games, --level)
 ```
+
+Après toute modification des données ou du code, relancer `npm run build` et publier le nouvel
+`index.html` (il est versionné dans le dépôt, car le site est publié sans étape de construction).
 
 ## Écrire des exercices
 
@@ -68,3 +102,27 @@ npm run bank -- list
 Dans le CSV, les colonnes à valeurs multiples (`choices`, `solution_steps`, `tags`) se séparent
 par `|`. Les en-têtes français sont acceptés (`énoncé`, `réponse`, `indice`, `étapes`…).
 L'import vérifie tout avant d'écrire : en cas d'erreur, rien n'est modifié.
+
+### Depuis le jeu
+
+L'écran « Banques d'exercices » fait la même chose sans ligne de commande : import d'un CSV ou
+d'un JSON (avec le détail des erreurs, exercice par exercice), saisie d'un exercice, export.
+Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichier JSON exporté dans
+`src/data/math-bank/` puis reconstruire.
+
+## Organisation du code
+
+| Dossier | Rôle |
+|---|---|
+| `src/schemas/` | schémas Zod de toutes les données |
+| `src/content/` | chargement et validation croisée (identifiants, réponses, couverture) |
+| `src/engine/` | moteur sans affichage : hasard à graine, pioche/défausse/épuisement, états, tour, carte d'acte, partie, tirage des exercices sans répétition récente |
+| `src/engine/math/` | lecture des écritures mathématiques et comparaison des réponses |
+| `src/ui/` | interface (plateau, main, intentions, carte d'acte, tiroir de question et de correction, éditeur de banques) |
+| `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `simulate.ts`, `build.ts` |
+| `tests/` | tests du moteur (`node --test`), sur un jeu de données figé dans `tests/fixtures/` |
+
+## Crédits
+
+Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
+Dessins et textes créés pour ce jeu.

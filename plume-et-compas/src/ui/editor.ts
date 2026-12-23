@@ -179,7 +179,7 @@ function writeTab(): string {
     `</form>` +
     `<section class="preview"><small>Aperçu</small><p class="q-prompt" id="pv-prompt">${d.prompt ? mathText(d.prompt) : "…"}</p><p id="pv-answer">${d.answer ? `Réponse : <b>${answerHtml(d.answer, d.type!)}</b>` : ""}</p></section>` +
     issuesHtml(ed.issues) +
-    `<div class="row sticky"><button type="button" class="btn" data-act="ed-try">${icon("ui-indice")}Essayer</button><button type="button" class="btn primary" data-act="ed-save">${icon("ui-ok")}${ed.editing ? "Enregistrer" : "Ajouter à mes exercices"}</button>` +
+    `<div class="row sticky"><button type="button" class="btn" data-act="ed-try">${icon("ui-indice")}Essayer</button><button type="button" class="btn primary" data-act="ed-save">${icon("ui-ok")}${ed.editing ? "Enregistrer" : "Ajouter"}</button>` +
     (ed.editing ? `<button type="button" class="btn ghost" data-act="ed-cancel">Annuler</button>` : "") + `</div>`
   );
 }
@@ -187,7 +187,7 @@ function writeTab(): string {
 export function banksScreen(): string {
   const tab = (id: typeof ed.tab, label: string) => `<button type="button" class="tab ${ed.tab === id ? "on" : ""}" data-act="bk-tab" data-arg="${id}">${label}</button>`;
   return (
-    `<main class="page paper banks"><header class="bar"><button type="button" class="hud-btn" data-act="nav" data-arg="title" aria-label="Retour">${icon("ui-fleche", "flip")}</button><h1>Banques d'exercices</h1></header>` +
+    `<main class="page paper banks"><header class="topbar"><button type="button" class="hud-btn" data-act="nav" data-arg="title" aria-label="Retour">${icon("ui-fleche", "flip")}</button><h1>Banques d'exercices</h1></header>` +
     `<nav class="tabs">${tab("list", "Banques")}${tab("import", "Importer")}${tab("write", "Écrire")}</nav>` +
     (ed.notice ? `<p class="ok">${icon("ui-ok")}${esc(ed.notice)}</p>` : "") +
     (ed.tab === "list" ? listTab() : ed.tab === "import" ? importTab() : writeTab()) +

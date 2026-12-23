@@ -56,7 +56,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
       ["7", "8", "9", "⌫"], ["4", "5", "6", "−"], ["1", "2", "3", "/"], ["0", ",", ...(ex.type === "expression" ? ["(", ")"] : ["", ""])],
     ].map((r) => r.map((k) => (k === "" ? "<span></span>" : k === "⌫" ? key("back", icon("ui-effacer"), "fn") : k === "/" ? key("/", '<span class="m-frac"><span>a</span><span>b</span></span>', "op") : k === "−" ? key("-", "−", "op") : key(k, k, /\d/.test(k) ? "" : "op"))).join(""));
     const extra = ex.type === "expression"
-      ? `<div class="keys keys-x">${letters.map((l) => key(l, `<i>${l}</i>`, "var")).join("")}${key("+", "+", "op")}${key("*", "×", "op")}${key("²", "x²", "op")}${key("^", "x<sup>n</sup>", "op")}</div>`
+      ? `<div class="keys keys-x">${letters.map((l) => key(l, `<i>${l}</i>`, "var")).join("")}${key("+", "+", "op")}${key("*", "×", "op")}${key("²", "x²", "op")}${key("^", "<span>x<sup>n</sup></span>", "op")}</div>`
       : "";
     return `${extra}<div class="keys">${rows.join("")}</div>`;
   };

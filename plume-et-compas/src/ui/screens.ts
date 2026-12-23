@@ -74,7 +74,7 @@ export function helpScreen(): string {
 }
 
 function backBar(title: string): string {
-  return `<header class="bar"><button type="button" class="hud-btn" data-act="nav" data-arg="title" aria-label="Retour">${icon("ui-fleche", "flip")}</button><h1>${esc(title)}</h1></header>`;
+  return `<header class="topbar"><button type="button" class="hud-btn" data-act="nav" data-arg="title" aria-label="Retour">${icon("ui-fleche", "flip")}</button><h1>${esc(title)}</h1></header>`;
 }
 
 // ── Bandeau de partie ─────────────────────────────────────────────────────
@@ -267,9 +267,16 @@ export function eventScreen(run: RunState): string {
     body = `<p class="room-text">${esc(ev.text)}</p><div class="choices-list">` + ev.choices.map((c, i) => {
       const ok = eventChoiceAvailable(run, c);
       const th = c.quiz && c.quiz.theme !== "any" ? themeOf(c.quiz.theme) : null;
+      const te = C().texts.events;
+      const chips = (o: (typeof c.outcomes)[number]) => (o.effects.length ? runEffectChips(C(), o.effects) : `<span class="chip">${esc(te.nothing)}</span>`);
+      const line = (label: string, list: typeof c.outcomes) => `<span class="outcome">${label ? `<i>${esc(label)}</i>` : ""}${list.map(chips).join(`<i>${esc(te.or)}</i>`)}</span>`;
+      const preview = c.quiz
+        ? line(te.correct, c.outcomes.filter((o) => o.when === "correct")) + line(te.wrong, c.outcomes.filter((o) => o.when === "wrong"))
+        : line("", c.outcomes);
       return `<button type="button" class="choice-btn" data-act="event" data-arg="${i}" ${ok ? "" : "disabled"}><b>${esc(c.label)}</b>` +
-        (c.quiz ? `<span class="chip quiz">${icon(th?.icon ?? "ui-indice")}Question${th ? ` · ${esc(th.short)}` : ""}</span>` : "") +
-        (!ok ? `<span class="chip bad">Pas assez de pièces</span>` : "") + `</button>`;
+        (c.requires?.gold ? `<span class="chip ${ok ? "" : "bad"}">${icon("ui-piece")}${esc(fmt(ok ? te.cost : te.too_poor, { n: c.requires.gold }))}</span>` : "") +
+        (c.quiz ? `<span class="chip quiz">${icon(th?.icon ?? "ui-indice")}${esc(te.question)}${th ? ` · ${esc(th.short)}` : ""}</span>` : "") +
+        preview + `</button>`;
     }).join("") + `</div>`;
   }
   return `<main class="game room paper">${hud(run)}<div class="room-body"><div class="room-art">${icon(ev.art)}</div><h1 class="room-title">${esc(ev.name)}</h1>${body}</div></main>`;

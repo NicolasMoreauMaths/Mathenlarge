@@ -36,6 +36,8 @@ export const Texts = z.strictObject({
   targets: z.strictObject({ card: Targets, enemy: Targets }),
   piles: z.record(z.enum(["hand", "draw", "discard"]), Text),
   run_effects: z.record(z.enum(RUN_EFFECT_KEYS), Text),
+  /** vocabulaire des rencontres : aperçu des issues d'un choix */
+  events: z.strictObject({ correct: Text, wrong: Text, or: Text, nothing: Text, cost: Text, too_poor: Text, question: Text }),
   quiz: z.strictObject({
     asks: Text,
     combo: Text,
