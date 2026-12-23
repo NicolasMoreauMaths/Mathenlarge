@@ -7,22 +7,10 @@ import type { Boite } from "../plan.ts";
 import { batir } from "./lieu.ts";
 import type { Lieu } from "./lieu.ts";
 import type { Avatar, Modeles } from "./modeles.ts";
+import { Labo } from "./labo.ts";
+import { BLANC, RAS, contour, decalage, decalageInverse, sommet, sommets } from "./ombres.ts";
+import type { Sommets } from "./ombres.ts";
 import { Chantier, POLICE, borne, doux, etiquette, invisible, jeter, lueur, peindre, plastique, tendre, toile, trait, v } from "./outils.ts";
-
-/** Hauteur du point lumineux au-dessus du sol : presque rien, pour que A soit vraiment au sol. */
-const RAS = .02, BLANC = new THREE.MeshBasicMaterial({ color: 0xffffff });
-type Sommets = Float32Array; // y et z de chaque sommet, objet posé en 0, la lampe du côté des z positifs
-
-/** Sommets d'un objet posé au sol, dans le plan de la figure. */
-function sommets(o: THREE.Object3D): Sommets {
-  o.updateWorldMatrix(true, true); const t: number[] = [], p = new THREE.Vector3(); o.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh) return; const a = m.geometry.getAttribute("position"); for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); t.push(p.y, p.z); } }); return new Float32Array(t);
-}
-const sommet = (s: Sommets) => { let m = 0; for (let i = 0; i < s.length; i += 2) m = Math.max(m, s[i]!); return m; };
-/** Un objet a une épaisseur : on le décale un peu pour que le haut de son ombre soit exactement celui d'un objet plat, de hauteur h, à la distance d. */
-function decalage(s: Sommets, h: number, d: number, D: number): number {
-  const but = h / d - RAS / D; let a = -.6, b = .6; const pente = (e: number) => { let m = 0; for (let i = 0; i < s.length; i += 2) { const z = d + e - s[i + 1]!; if (z > .02) m = Math.max(m, (s[i]! - RAS) / z); } return m; };
-  for (let i = 0; i < 24; i++) { const e = (a + b) / 2; if (pente(e) > but) a = e; else b = e; } return (a + b) / 2;
-}
 
 export class Monde {
   readonly rendu: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(58, 1, .08, 70); readonly lieu: Lieu;
@@ -33,7 +21,9 @@ export class Monde {
 
   // Énigme 1
   readonly lapin: THREE.Group; private lapinForme: THREE.Object3D; private lapinS!: Sommets; readonly lapinBoite: Boite; private lampe1: THREE.Group; readonly lampeBoite: Boite; private battants: THREE.Mesh[] = []; readonly porteBoite: Boite; private contour: THREE.Mesh; private contourM: THREE.ShaderMaterial; private cible: THREE.WebGLRenderTarget; private ouverture = 0; ouvrir1 = false; f1!: Figure;
-  // Énigme 2
+  // Énigme 2 : le labo photo
+  readonly labo: Labo;
+  // Énigme 3
   readonly chat = new THREE.Group(); private chatForme: THREE.Object3D; private chatS!: Sommets; private mixeur: THREE.AnimationMixer; private marche: THREE.AnimationAction; private lampe2: THREE.Group; private grille: THREE.Group; private roue: THREE.Group; private compteur: THREE.Mesh; private compteurT = ""; private ecran: THREE.Mesh; private ecranC: CanvasRenderingContext2D; f2!: Figure; yeux: THREE.Group;
   // Fin
   private porteS: THREE.Object3D; readonly sortieBoite: Boite; ouvrirS = 0; private dehors: THREE.Mesh; private passante: THREE.Mesh | null = null; private tPassante = -1; troisieme: Avatar | null = null;
@@ -56,10 +46,12 @@ export class Monde {
     const drap = new THREE.MeshStandardMaterial({ color: 0xf6ecd6, roughness: .85 }); for (const c of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(PORTE.demi, PORTE.haut, .3), drap); b.position.set(c * PORTE.demi / 2, PORTE.haut / 2, Z.porte - .15); b.receiveShadow = true; s.add(b); this.battants.push(b); }
     const ecranNoir = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), invisible); ecranNoir.position.set(0, 2, Z.porte - .42); ecranNoir.castShadow = true; this.battants[0]!.userData.cache = ecranNoir; s.add(ecranNoir);
     this.cible = new THREE.WebGLRenderTarget(1024, 912);
-    this.contourM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: this.cible.texture }, c: { value: new THREE.Color(0x00c8ff) }, k: { value: 1 }, h: { value: 0 } }, vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D t;uniform vec3 c;uniform float k,h;varying vec2 u;void main(){float m=texture2D(t,u).r,a=0.,b=0.;for(int i=0;i<16;i++){float g=6.2831853*float(i)/16.;vec2 d=vec2(cos(g),sin(g)*1.12);a=max(a,texture2D(t,u+d*.0085).r);b=max(b,texture2D(t,u+d*.022).r);}float o=a*(1.-m),g=b*(1.-m);gl_FragColor=vec4(c,k*(o*.95+g*.25+m*(.13+.05*sin(u.y*260.-h*3.))));}" });
+    this.contourM = contour(this.cible.texture, 1.12);
     this.contour = new THREE.Mesh(new THREE.PlaneGeometry(PORTE.demi * 2, PORTE.haut), this.contourM); this.contour.position.set(0, PORTE.haut / 2, Z.porte + .012); s.add(this.contour);
 
-    /* ── Énigme 2 : la créature, la vitre, la grille, l'écran ── */
+    this.labo = new Labo(M, this.lieu.solides); s.add(this.labo.groupe);
+
+    /* ── Énigme 3 : la créature, la vitre, la grille, l'écran ── */
     this.lampe2 = this.fabriquerLampe(); this.chatForme = M.chat; this.chat.add(this.chatForme); s.add(this.chat); this.mixeur = new THREE.AnimationMixer(this.chatForme); this.marche = this.mixeur.clipAction(M.chatGestes.find((g) => g.name === "walk")!);
     const vitre = new THREE.PlaneGeometry(VITRE.x1 - VITRE.x0, VITRE.haut), n = vitre.getAttribute("normal"); for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, -1); // éclairée par derrière, vue de devant : du verre dépoli
     const verre = new THREE.Mesh(vitre, new THREE.MeshLambertMaterial({ color: 0xe9f4ff, emissive: 0x16223a, emissiveIntensity: .55 })); verre.position.set((VITRE.x0 + VITRE.x1) / 2, VITRE.haut / 2, Z.vitre - .02); verre.receiveShadow = true; s.add(verre);
@@ -97,7 +89,19 @@ export class Monde {
   allumer1(force: number): void { this.eclairer(v(0, RAS, this.zLampe), v(0, 1.5, Z.porte), .5, force); this.allumee(this.lampe1, force > .05); }
   silhouette(couleur: number, k: number): void { this.contourM.uniforms.c!.value.setHex(couleur); this.contourM.uniforms.k!.value = k; }
 
-  /* ── Énigme 2 ── */
+  /* ── Énigme 2 : le labo photo ── */
+  installerLabo(f: Figure): void { this.labo.installer(f, this.rendu); }
+  /** Les lampes du labo éclairent Oscar ; la lumière qui passe par le trou fait l'image. */
+  allumerLabo(force: number): void { const z = this.labo.zTrou + this.labo.ab; this.eclairer(v(-1.7, 2.9, z - 2.3), v(0, 1.85, z), .5, force * .8); this.labo.force = force; }
+  rayonsLabo(c: number): void { const { A, B, C, M, N } = this.labo.points, g = new THREE.Group(); g.add(trait(C, N, c, .022, true), trait(B, M, c, .016, true), trait(B, C, 0xff6b6b, .035, true), trait(M, N, 0x5dffa0, .035, true)); this.tracer("rayons", g); void A; }
+
+  /** Des tirages en noir et blanc, pincés sur les deux fils du labo. */
+  accrocher(photos: HTMLCanvasElement[]): void {
+    const g = new THREE.PlaneGeometry(.52, .68).translate(0, -.34, 0), place = (i: number, x: number, z: number, cap: number) => { const p = photos[i]!, t = toile(208, 272, (c, l, h) => { c.fillStyle = "#f3efe4"; c.fillRect(0, 0, l, h); c.filter = "grayscale(1) contrast(1.15)"; c.drawImage(p, 14, 14, l - 28, h - 52); c.filter = "none"; c.fillStyle = "rgba(120,80,40,.14)"; c.fillRect(14, 14, l - 28, h - 52); }), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .55, side: THREE.DoubleSide })); m.position.set(x, 2.6, z); m.rotation.set(0, cap, 0); m.rotateZ(((i * 7) % 5 - 2) * .025); this.labo.groupe.add(m); };
+    [0, 4, 1, 2].forEach((i, k) => place(i, 5.69, -47.5 - k * 1.1, -Math.PI / 2)); [3, 0, 4, 1, 5].forEach((i, k) => place(i, -5.69, -48.6 - k * 1.15, Math.PI / 2));
+  }
+
+  /* ── Énigme 3 ── */
   installerChat(f: Figure): void {
     this.f2 = f; const c = this.chatForme; this.marche.stop(); this.chat.position.set(0, 0, 0); this.chat.rotation.set(0, 0, 0); c.scale.setScalar(1); c.position.set(0, 0, 0); c.rotation.y = Math.PI; c.scale.setScalar(f.MN / sommet(sommets(c))); this.chatS = sommets(c);
     const z = Z.vitre - f.AB; this.lampe2.rotation.y = Math.PI; this.lampe2.position.set(VITRE.lampe, 0, z); this.chat.position.set(VITRE.lampe, 0, z + f.AM - decalageInverse(this.chatS, f.MN, f.AM, f.AB)); this.chat.visible = true; this.yeux.visible = false; this.dessinerEcran(f);
@@ -125,7 +129,7 @@ export class Monde {
   soleil(force: number): void { this.eclairer(v(SORTIE.x + 6, .06, SORTIE.z), v(-DEMI.salle, 1.7, SORTIE.z - .6), .34, force); this.dehors.visible = this.ouvrirS > .02; }
   /** Une lumière douce sur le chat quand il sort. */
   lumiereDouce(p: THREE.Vector3, vers: THREE.Vector3): void { this.eclairer(p, vers, .6, .55); }
-  private eclairer(p: THREE.Vector3, vers: THREE.Vector3, angle: number, force: number): void { const l = this.projecteur; l.position.copy(p); l.target.position.copy(vers); l.angle = angle; l.intensity = force * 9; }
+  private eclairer(p: THREE.Vector3, vers: THREE.Vector3, angle: number, force: number): void { const l = this.projecteur; l.position.copy(p); l.target.position.copy(vers); l.angle = angle; l.intensity = force * 9; l.shadow.autoUpdate = force > .001; }
   /** Une silhouette traverse le hall, au loin. Rien ne surgit : elle passe. */
   async preparerOmbres(): Promise<void> {
     const a = await this.modeles.avatar("male-e"); a.faire("walk", 0); a.bouger(.22); a.objet.scale.set(.9, 1.5, .9); a.objet.rotation.y = -Math.PI / 2; a.objet.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = BLANC; }); const sc = new THREE.Scene(); sc.add(a.objet); const c = new THREE.OrthographicCamera(-1.1, 1.1, 2.75, 0, .1, 10), t = new THREE.WebGLRenderTarget(256, 320); c.position.set(0, 0, 5); this.rendu.setRenderTarget(t); this.rendu.setClearColor(0, 1); this.rendu.clear(); this.rendu.render(sc, c); this.rendu.setRenderTarget(null);
@@ -147,8 +151,11 @@ export class Monde {
 
   /* ── Chaque image ── */
   taille(): void { const l = innerWidth, h = innerHeight; this.rendu.setPixelRatio(Math.min(devicePixelRatio, this.densite)); this.rendu.setSize(l, h, false); this.camera.aspect = l / h; this.camera.updateProjectionMatrix(); }
+  /** Finesse de l'image choisie dans les réglages. */
+  qualite(q: "auto" | "fine" | "legere"): void { this.libre = q === "auto"; this.densite = q === "fine" ? 2 : q === "legere" ? .8 : 1.5; const n = q === "legere" ? 512 : 1024, o = this.torche.shadow; if (o.mapSize.x !== n) { o.mapSize.set(n, n); o.map?.dispose(); o.map = null; } this.images = this.lent = 0; this.taille(); }
+  private libre = true;
   /** Si l'appareil peine, on réduit la finesse de l'image, puis les ombres de la torche. */
-  private adapter(dt: number): void { if (document.hidden) return; this.images++; this.lent += dt; if (this.images < 90) return; const m = this.lent / this.images; this.images = this.lent = 0; if (m > .03 && this.densite > .8) { this.densite = this.densite > 1.2 ? 1 : .75; this.taille(); } else if (m > .036 && this.torche.shadow.mapSize.x > 512) { this.torche.shadow.mapSize.set(512, 512); this.torche.shadow.map?.dispose(); this.torche.shadow.map = null; } }
+  private adapter(dt: number): void { if (document.hidden || !this.libre) return; this.images++; this.lent += dt; if (this.images < 90) return; const m = this.lent / this.images; this.images = this.lent = 0; if (m > .03 && this.densite > .8) { this.densite = this.densite > 1.2 ? 1 : .75; this.taille(); } else if (m > .036 && this.torche.shadow.mapSize.x > 512) { this.torche.shadow.mapSize.set(512, 512); this.torche.shadow.map?.dispose(); this.torche.shadow.map = null; } }
   image(dt: number, p: THREE.Vector3, regard: THREE.Vector3, torche: boolean): void {
     this.temps += dt; this.adapter(dt); const t = this.temps, L = this.lieu, k = this.obs += (this.obscurite - this.obs) * Math.min(1, dt * 4), jour = this.douce ? 2.1 : 1;
     this.ambiance.intensity = .62 * jour * (1 - .72 * k); this.scene.environmentIntensity = .1 * jour * (1 - .6 * k); this.appoint.intensity = 2.4 * (1 - .8 * k); this.appoint.position.set(p.x - regard.x * .9, p.y + 1.9, p.z - regard.z * .9 + .01);
@@ -161,9 +168,9 @@ export class Monde {
     if (this.ouvrir1 && this.ouverture < 1) { this.ouverture = Math.min(1, this.ouverture + dt / 2.6); if (this.ouverture > .55) this.porteBoite.y0 = 99; } const o = doux(this.ouverture); this.battants.forEach((b, i) => { b.position.x = (i ? 1 : -1) * (PORTE.demi / 2 + o * PORTE.demi * .985); b.position.z = Z.porte - .15 - Math.min(1, o * 12) * .28; }); this.contour.visible = !this.ouvrir1; (this.battants[0]!.userData.cache as THREE.Mesh).castShadow = !this.ouvrir1; this.contourM.uniforms.h!.value = this.calme ? 0 : t;
     this.porteS.position.z = SORTIE.z + doux(this.ouvrirS) * SORTIE.demi * 2.05; this.sortieBoite.y0 = this.ouvrirS > .9 ? 99 : 0; this.mixeur.update(dt);
     if (this.passante && this.tPassante >= 0) { this.tPassante += dt; const q = this.tPassante / 3.6; this.passante.visible = q < 1; this.passante.position.x = 3.6 - q * 7.2; this.passante.position.y = 1.375 + Math.abs(Math.sin(this.tPassante * 5)) * .05; }
+    this.labo.image(dt, this.camera, p, this.rendu, this.scene, [this.traces], this.calme ? 0 : t);
     this.rendu.render(this.scene, this.camera);
   }
   /** Les lampes fatiguées baissent et remontent doucement : jamais d'éclair ni de clignotement rapide. */
   private vacille(g: number, t: number): number { return !g || this.calme || this.douce ? 1 : .72 + .28 * Math.sin(t * 1.7 + g * 2) * Math.sin(t * .63 + g); }
 }
-const decalageInverse = (s: Sommets, h: number, d: number, D: number) => { const m = new Float32Array(s); for (let i = 1; i < m.length; i += 2) m[i] = -m[i]!; return -decalage(m, h, d, D); };

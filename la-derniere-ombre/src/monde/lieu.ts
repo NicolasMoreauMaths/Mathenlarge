@@ -83,8 +83,8 @@ export function batir(M: Modeles): Lieu {
 
   /* ── 3. Le couloir effondré ── */
   const blocs: Lieu["blocs"] = []; let secours!: Lieu["secours"];
-  zone(Z.porte - .4, Z.salle, (g, c) => {
-    troncon(c, DEMI.couloir, Z.porte, Z.salle, { sol: false, murs: Z.porte - .4 }); sol(c, DEMI.couloir, Z.porte, Z.trou, true); sol(c, DEMI.couloir, Z.rebord, Z.salle, true);
+  zone(Z.porte - .4, Z.labo, (g, c) => {
+    troncon(c, DEMI.couloir, Z.porte, Z.labo, { sol: false, murs: Z.porte - .4 }); sol(c, DEMI.couloir, Z.porte, Z.trou, true); sol(c, DEMI.couloir, Z.rebord, Z.labo, true);
     for (const s of [-1, 1]) c.bloc(s * (DEMI.couloir + .2), -7, (Z.trou + Z.rebord) / 2, .4, 7, Z.trou - Z.rebord, "plinthe", { r: 0, ombre: false }); for (const z of [Z.trou + .2, Z.rebord - .2]) c.bloc(0, -7, z, 6.8, 6.6, .4, "plinthe", { r: 0, ombre: false, solide: false });
     for (const z of [Z.trou, Z.rebord]) for (let i = 0; i < 9; i++) c.bloc(-3 + i * .75, -.02, z, .74, .06, .3, i % 2 ? "noir" : "jaune", { r: 0, solide: false, ombre: false });
     const fond = new THREE.Mesh(new THREE.PlaneGeometry(7, 15), new THREE.MeshBasicMaterial({ color: 0x5a2bd0, fog: false })); fond.rotation.x = -Math.PI / 2; fond.position.set(0, -7, (Z.trou + Z.rebord) / 2); g.add(fond);
@@ -97,7 +97,22 @@ export function batir(M: Modeles): Lieu {
     lampe(g, 0, 4.4, -26, 0x8fc4ff, 11, 7); lampe(g, 0, 4.4, -34.5, 0xb58cff, 17, 10); lampe(g, 0, 4.4, -42.6, 0xffc27a, 11, 7);
   });
 
-  /* ── 4. La salle de la vitre ── */
+  /* ── 4. Le labo photo ── */
+  zone(Z.labo - .4, Z.salle, (g, c) => {
+    troncon(c, DEMI.labo, Z.labo, Z.salle, { tenons: false }); cloison(c, DEMI.labo, Z.labo, -1.6, 1.6, 3.1);
+    for (const s of [-1, 1]) for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { const x = s * (1.95 + j * 2), z = Z.labo - 1 - i * 2, k = (i + j) % 2 ? "sol2" : "sol"; c.bloc(x, -.02, z, 1.96, .04, 1.96, k, { r: 0, solide: false, ombre: false }); c.semer(x, 0, z, 2, 2, k); }
+    c.bloc(0, -.03, (Z.labo + Z.salle) / 2, 1.9, .034, Z.labo - Z.salle, "dalle", { r: 0, solide: false, ombre: false }); for (const s of [-1, 1]) c.bloc(s * .36, 0, -51.2, .07, .03, 8.4, "jaune", { r: 0, solide: false, ombre: false }); // le rail du chariot
+    for (const s of [-1, 1]) c.bloc(s * 1.72, 0, Z.salle + .06, .24, 3.24, .3, "turquoise", { r: .05, solide: false }); c.bloc(0, 3.12, Z.salle + .06, 3.68, .24, .3, "turquoise", { r: .05, solide: false });
+    // Paillasse : bacs de développement, agrandisseur, et des photos qui sèchent sur un fil
+    for (const z of [-47.6, -49.4, -51.2]) poser(g, "table", 5.2, 0, z, Math.PI / 2); for (const [i, z] of [-47.4, -48.3, -49.6].entries()) { c.bloc(5.2, .66, z, .62, .1, .7, (["rouge", "blanc", "jaune"] as const)[i]!, { r: .03, solide: false }); c.bloc(5.2, .73, z, .5, .035, .58, "turquoise", { r: 0, solide: false, ombre: false }); }
+    c.bloc(5.25, .66, -51.2, .5, .06, .6, "fonce", { r: .02, solide: false }); c.bloc(5.45, .7, -51.2, .08, .9, .08, "gris", { r: .02, solide: false }); c.bloc(5.2, 1.3, -51.2, .34, .36, .34, "rouge", { r: .05, solide: false }); c.bloc(5.2, 1.16, -51.2, .2, .16, .2, "fonce", { r: .03, solide: false });
+    c.bloc(5.72, 2.62, -49.4, .02, .02, 5.4, "blanc", { r: 0, solide: false, ombre: false }); c.bloc(-5.72, 2.62, -51.2, .02, .02, 6.6, "blanc", { r: 0, solide: false, ombre: false });
+    poser(g, "bookcaseOpen", -5.4, 0, -45.4, Math.PI / 2); poser(g, "bookcaseClosedDoors", -5.4, 0, -46.4, Math.PI / 2); poser(g, "cardboardBoxClosed", -5.3, 0, -57.4, .3); poser(g, "cardboardBoxOpen", 5, 0, -53.4, .5); poser(g, "chair", 4.1, 0, -48.4, 1.9); poser(g, "pottedPlant", 3, 0, -44.9); poser(g, "bench", 5.4, 0, -57.4, -Math.PI / 2);
+    panneau(g, "LABO PHOTO", 0, 3.75, Z.labo + .06, 2.6, .62, "#c42c28", "#fff0cf"); panneau(g, "NE PAS ALLUMER", 0, 3.95, Z.salle + .06, 2.4, .42, "#28305e", "#ff9d8a");
+    lampe(g, -3.4, 4.4, -47.4, 0xff4a38, 17, 10); lampe(g, 3.4, 4.4, -52, 0xff5a3c, 17, 10); lampe(g, 0, 4.4, -57.8, 0xb58cff, 14, 8);
+  });
+
+  /* ── 5. La salle de la vitre ── */
   zone(Z.salle - .4, Z.vitre - 10, (g, c) => {
     troncon(c, DEMI.salle, Z.salle, Z.vitre, { trouDroite: [SORTIE.z + SORTIE.demi, SORTIE.z - SORTIE.demi] }); cloison(c, DEMI.salle, Z.salle, -1.6, 1.6, 3.1);
     // Le mur du fond : vitre à gauche, règle au milieu, grille à droite
@@ -110,11 +125,11 @@ export function batir(M: Modeles): Lieu {
     // Derrière : une réserve noire
     c.bloc(0, -.4, Z.vitre - 5.3, 10, .4, 10, "noir", { r: 0, solide: false, ombre: false }); c.bloc(0, 0, Z.vitre - 10, 10, HAUT, .3, "noir", { r: 0, solide: false, ombre: false }); c.bloc(0, HAUT, Z.vitre - 5, 10, .3, 10, "noir", { r: 0, solide: false, ombre: false }); for (const s of [-5.1, 5.1]) c.bloc(s, 0, Z.vitre - 5, .3, HAUT, 10, "noir", { r: 0, solide: false, ombre: false }); c.bloc(1.3, 0, Z.vitre - 5, .2, HAUT, 9.4, "noir", { r: 0, solide: false, ombre: false });
     // Le poste de surveillance et la roue
-    poser(g, "desk", ECRAN.x - .1, 0, ECRAN.z, Math.PI / 2); poser(g, "chair", -3.1, 0, -52.5, -1.2); poser(g, "computerKeyboard", ECRAN.x + .22, .77, ECRAN.z, Math.PI / 2, 1, false);
+    poser(g, "desk", ECRAN.x - .1, 0, ECRAN.z, Math.PI / 2); poser(g, "chair", -3.1, 0, -68.5, -1.2); poser(g, "computerKeyboard", ECRAN.x + .22, .77, ECRAN.z, Math.PI / 2, 1, false);
     c.bloc(ECRAN.x - .22, .77, ECRAN.z, .36, .9, 1.24, "fonce", { r: .07, solide: false }); c.bloc(ROUE.x, 0, ROUE.z, .7, .95, .7, "fonce", { r: .08 }); c.bloc(ROUE.x, .95, ROUE.z, .8, .1, .8, "jaune", { r: .04, solide: false });
     panneau(g, "SORTIE", DEMI.salle - .04, SORTIE.haut + .45, SORTIE.z, 1.5, .48, "#12a150", "#ffffff", -Math.PI / 2, true); panneau(g, "SURVEILLANCE", -DEMI.salle + .02, 2.5, ECRAN.z, 2, .42, "#28305e", "#8fe9ff", Math.PI / 2);
-    casiers(c, 1, DEMI.salle, -51.4, 6, 3); casiers(c, -1, DEMI.salle, -44.8, 4, 0); poser(g, "bookcaseOpen", -4.5, 0, -57, Math.PI / 2); poser(g, "bookcaseClosedDoors", -4.5, 0, -56, Math.PI / 2); poser(g, "cardboardBoxClosed", -3.6, 0, -58.6, .5); poser(g, "cardboardBoxClosed", -3.5, .56, -58.6, .2, .8); poser(g, "table", 3.7, 0, -46.3, .1); poser(g, "books", 3.5, .66, -46.3, .5, 1, false); poser(g, "pottedPlant", -2.4, 0, -44.9);
-    lampe(g, 0, 4.4, -47.2, 0x7be3ff, 15, 9); lampe(g, 2.7, 4.4, -56, 0xff8f5a, 9, 7, 1); const vert = lueur(0x35ff8a, 1.8, .35); vert.position.set(DEMI.salle - .3, SORTIE.haut + .45, SORTIE.z); g.add(vert); sources.push({ p: v(DEMI.salle - .8, 3, SORTIE.z), c: 0x3dff94, force: 4, portee: 5 });
+    casiers(c, 1, DEMI.salle, -67.4, 6, 3); casiers(c, -1, DEMI.salle, -60.8, 4, 0); poser(g, "bookcaseOpen", -4.5, 0, -73, Math.PI / 2); poser(g, "bookcaseClosedDoors", -4.5, 0, -72, Math.PI / 2); poser(g, "cardboardBoxClosed", -3.6, 0, -74.6, .5); poser(g, "cardboardBoxClosed", -3.5, .56, -74.6, .2, .8); poser(g, "table", 3.7, 0, -62.3, .1); poser(g, "books", 3.5, .66, -62.3, .5, 1, false); poser(g, "pottedPlant", -2.4, 0, -60.9);
+    lampe(g, 0, 4.4, -63.2, 0x7be3ff, 15, 9); lampe(g, 2.7, 4.4, -72, 0xff8f5a, 9, 7, 1); const vert = lueur(0x35ff8a, 1.8, .35); vert.position.set(DEMI.salle - .3, SORTIE.haut + .45, SORTIE.z); g.add(vert); sources.push({ p: v(DEMI.salle - .8, 3, SORTIE.z), c: 0x3dff94, force: 4, portee: 5 });
   });
 
   /* ── Les étoiles à ramasser ── */

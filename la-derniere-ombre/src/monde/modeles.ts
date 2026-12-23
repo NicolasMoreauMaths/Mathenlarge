@@ -35,12 +35,14 @@ export class Avatar {
 }
 
 export class Modeles {
-  meubles = new Map<string, THREE.Mesh>(); chat!: THREE.Object3D; lapin!: THREE.Object3D; chatGestes: THREE.AnimationClip[] = []; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
+  meubles = new Map<string, THREE.Mesh>(); chat!: THREE.Object3D; lapin!: THREE.Object3D; squelette!: THREE.Object3D; chatGestes: THREE.AnimationClip[] = []; private gestes: THREE.AnimationClip[] = []; private avatars = new Map<string, Promise<THREE.Object3D>>();
   async charger(avance: (k: number) => void): Promise<void> {
-    let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 4); return x; });
-    const [m, c, l, g] = await Promise.all([suivi(lire("meubles")), suivi(lire("chat")), suivi(lire("lapin")), suivi(lire("gestes"))]);
+    let n = 0; const suivi = <T>(p: Promise<T>) => p.then((x) => { avance(++n / 5); return x; });
+    const [m, c, l, g, q] = await Promise.all([suivi(lire("meubles")), suivi(lire("chat")), suivi(lire("lapin")), suivi(lire("gestes")), suivi(lire("squelette"))]);
     for (const o of [...m.scene.children]) { const x = o as THREE.Mesh; x.castShadow = x.receiveShadow = true; this.meubles.set(x.name, x); }
     this.chat = c.scene; this.lapin = l.scene; this.chatGestes = c.animations; for (const b of [this.chat, this.lapin]) b.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh) { x.castShadow = x.receiveShadow = true; (x.material as THREE.MeshStandardMaterial).roughness = .5; } });
+    // Le squelette du kit est orangé : on lui rend une couleur d'os.
+    this.squelette = q.scene; this.squelette.traverse((o) => { const x = o as THREE.Mesh; if (!x.isMesh) return; x.castShadow = x.receiveShadow = true; const a = x.material as THREE.MeshStandardMaterial; a.roughness = .55; a.onBeforeCompile = (h) => { h.fragmentShader = h.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\nfloat os=dot(diffuseColor.rgb,vec3(.36,.5,.14));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.95,.82)*min(1.,os*1.75),.88);"); }; });
     // Les jambes sont plus longues que dans le modèle : on garde les rotations, pas les changements de taille.
     this.gestes = g.animations; for (const a of this.gestes) a.tracks = a.tracks.filter((t) => !t.name.endsWith(".scale"));
   }

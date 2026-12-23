@@ -1,5 +1,5 @@
 // Fabrique modeles/*.glb à partir des kits CC0 de Kenney (voir licences.txt), téléchargés sur OpenGameArt.
-//   node atelier/modeles.ts <dossier Mini Characters> <dossier Cube Pets> <dossier Furniture Kit>
+//   node atelier/modeles.ts <dossier Mini Characters> <dossier Cube Pets> <dossier Furniture Kit> <dossier Graveyard Kit>
 // (chaque dossier est celui de l'archive dépliée : il contient « Models »)
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -8,7 +8,7 @@ import { Document, NodeIO } from "@gltf-transform/core";
 import { KHRONOS_EXTENSIONS, KHRTextureTransform } from "@gltf-transform/extensions";
 import { dedup, prune, quantize, resample } from "@gltf-transform/functions";
 
-const [perso, animaux, meubles] = process.argv.slice(2) as [string, string, string], SORTIE = join(dirname(fileURLToPath(import.meta.url)), "..", "modeles");
+const [perso, animaux, meubles, tombes] = process.argv.slice(2) as [string, string, string, string], SORTIE = join(dirname(fileURLToPath(import.meta.url)), "..", "modeles");
 const io = new NodeIO().registerExtensions([...KHRONOS_EXTENSIONS, KHRTextureTransform]);
 const AVATARS = ["male-a", "male-f", "male-e", "female-a", "female-b", "female-c", "female-d", "female-e", "female-f", "robot", "zombie"];
 const GESTES = ["idle", "walk", "sprint", "jump", "fall", "holding-both", "pick-up", "emote-yes"];
@@ -28,6 +28,11 @@ for (const a of AVATARS) { // sans les gestes : ils sont les mêmes pour tous
     const d = await io.read(join(animaux, `Models/GLB format/animal-${de}.glb`)); for (const x of d.getRoot().listAnimations()) if (de === "bunny" || x.getName() !== "walk") x.dispose();
     await d.transform(prune({ keepLeaves: true }), dedup(), quantize()); await poids(d, `${vers}.glb`);
   }
+}
+
+{ // Oscar, le squelette de la salle de SVT : une pose fixe, mais une tête à part, qui peut tourner
+  const d = await io.read(join(tombes, "Models/GLB format/character-skeleton.glb")); d.getRoot().listAnimations().forEach((x) => x.dispose());
+  await d.transform(prune({ keepLeaves: true }), dedup(), quantize()); await poids(d, "squelette.glb");
 }
 
 /* ── Meubles : OBJ → un seul maillage par objet, la couleur dans les sommets ── */

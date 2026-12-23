@@ -20,7 +20,7 @@ function embarquer(page: string): string {
   const dossier = join(SITE, "polices", "google");
   return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u))})`)}</style>`)
     .replaceAll(/url\("?images\/([^")]+)"?\)/g, (_, f: string) => `url(${donnee(join(JEU, "images", f))})`).replace("<script>", () => `<script>window.__RES=${JSON.stringify(res)}</script>\n<script>`)
-    .replace("</title>", '</title>\n<meta name="claude:search" content="La dernière ombre : jeu à frissons en 3D, dans un style de jeu en blocs, où un élève enfermé dans son collège la nuit cherche la sortie avec une lampe et des ombres. Deux énigmes sur le théorème de Thalès, niveau 3e, et un parcours de sauts.">')
+    .replace("</title>", '</title>\n<meta name="claude:search" content="La dernière ombre : jeu à frissons en 3D, dans un style de jeu en blocs, où un élève enfermé dans son collège la nuit cherche la sortie avec une lampe et des ombres. Trois énigmes sur le théorème de Thalès, niveau 3e (triangles emboîtés et configuration papillon), et un parcours de sauts.">')
     .replace(/<link rel="icon"[^>]*>\n/, "").replaceAll('"../', '"https://mathenlarge.fr/');
 }
 async function construire(): Promise<void> {
