@@ -3,7 +3,7 @@
 'use strict';
 (() => {
   const O = window.OFFICIEL, K = window.COPIES, { esc } = K, FB = window.MCVFB, PERSOS = window.MCV_PERSOS || [], $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const E = { vue: 'eleves', C: null, cl: null, L: [], e: null, essai: null, anciens: null, pret: false }; let arretC = null, arretE = null, enChange = null, retard = null;
+  const E = { vue: 'eleves', C: null, cl: null, L: [], e: null, essai: null, anciens: null, pret: false, cor: {} }; let arretC = null, arretE = null, arretK = null, enChange = null, retard = null;
   const EMU = FB.EMULATEUR ? '&emulateur=1' : '', pl = (n, s = 's') => n > 1 ? s : '';
   const dire = t => { const z = $('#toast'); z.textContent = t; z.classList.add('vu'); clearTimeout(retard); retard = setTimeout(() => z.classList.remove('vu'), 5000); };
   const souci = e => { console.warn(e); dire(e && e.code === 'permission-denied' ? 'Firebase a refusé. Les nouvelles règles de sécurité sont-elles publiées ?' : 'Cela n’a pas marché : ' + (e && e.message || e)); };
@@ -35,12 +35,14 @@
     const B = (Array.isArray(o.bil) ? o.bil : []).slice(0, 8).filter(Array.isArray).map(b => ({ t: String(b[0] ?? '').slice(0, 40), n: nbr(b[1]), max: nbr(b[2]) })); return { niveau: o.niveau, B, n: B.reduce((s, b) => s + b.n, 0), max: B.reduce((s, b) => s + b.max, 0), le: p.le && p.le.toDate ? p.le.toDate() : null };
   }
   /* Devoirs maison : où en est l'élève dans chacun (dm-liste.js) */
+  const CORR = { c: ['Correction en cours', 'b'], t: ['À rendre', 'o'] };   // correction commencée, puis terminée mais pas encore montrée à l'élève
+  const correction = (e, d, c) => { try { return CORR[JSON.parse(E.cor[e.code][d.id + '_' + Date.parse(c.t)].j).statut]; } catch (x) { return null; } };
   function devoirs(e) {
     return (window.MEL_DEVOIRS || []).map(d => {
       const p = (e.dm || {})[d.id], q = (e.dmRetour || {})[d.id]; let o = null; try { o = p && JSON.parse(p.j); } catch (x) {} if (!o || typeof o !== 'object') { if (!q) return null; o = {}; }
       const c = o.c && typeof o.c === 'object' && !isNaN(Date.parse(o.c.t)) ? o.c : null, b = Array.isArray(o.b) ? o.b.map(x => Math.max(0, Math.min(200, Math.round(+x || 0)))) : [0, 0], mail = !c && o.s && Array.isArray(o.s.env) && o.s.env.length > 0;
       if (!c && !mail && !q && !(o.s && o.s.r && Object.keys(o.s.r).length)) return null; const corr = !!(q && (!c || Date.parse(q.t) >= Date.parse(c.t)));
-      return { d, court: d.nom.replace('n°', ''), corr, rendu: c ? new Date(c.t) : null, pst: corr ? ['Corrigé', 'v'] : c ? ['À corriger', 'o'] : mail ? ['Rendu par mail', 'o'] : [`En cours ${b[0]}/${b[1]}`, 'b'] };
+      return { d, court: d.nom.replace('n°', ''), corr, rendu: c ? new Date(c.t) : null, pst: corr ? ['Corrigé', 'v'] : c ? correction(e, d, c) || ['À corriger', 'o'] : mail ? ['Rendu par mail', 'o'] : [`En cours ${b[0]}/${b[1]}`, 'b'] };
     }).filter(Boolean);
   }
   const pst = (t, k = '') => `<span class="pst ${k}">${t}</span>`;
@@ -89,7 +91,9 @@
   }
 
   /* ── Classes et élèves ── */
-  function ouvrirClasse(id) { E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
+  /* Où en sont les corrections (dm-prof.js). Refusé tant que les règles Firebase ne sont pas à jour : on s'en passe sans rien dire. */
+  function suivreCorrections() { if (!arretK) arretK = FB.ecouterCorrections(o => { E.cor = o; if (E.pret && E.vue === 'eleves') rendre(); }, e => { console.warn(e); arretK = null; }); }
+  function ouvrirClasse(id) { if (id) suivreCorrections(); E.cl = id; E.L = []; E.pret = false; E.e = null; if (arretE) arretE(); arretE = id ? FB.ecouterEleves(id, L => { E.L = L; E.pret = true; rendre(); }, souci) : null; try { sessionStorage.setItem('mel_prof_classe', id || ''); } catch (e) {} rendre(); }
   /* Un élève par ligne : « NOM Prénom » (Pronote) ou « Prénom Nom » */
   const cap = s => s.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase());
   function lireNoms(texte) {
@@ -168,7 +172,7 @@
     $('.entree form').onsubmit = async ev => { ev.preventDefault(); const b = $('.entree .fort'); b.disabled = true; dit('Connexion…', ''); try { await FB.profConnexion($('#em').value.trim(), $('#mp').value); } catch (e) { b.disabled = false; const c = e.code || ''; dit(/invalid|wrong|user-not-found|credential/.test(c) ? 'Adresse ou mot de passe incorrect.' : /too-many/.test(c) ? 'Trop d’essais : attendez quelques minutes.' : 'Connexion impossible. Vérifiez Internet, puis réessayez.', 'ko'); } };
     $('#oubli').onclick = async () => { const m = $('#em').value.trim(); if (!m) return dit('Écrivez d’abord votre adresse e-mail.', 'ko'); try { await FB.profReinitMdp(m); dit('Un mail vient de partir pour choisir un nouveau mot de passe.', 'ok'); } catch (e) { dit('L’envoi n’a pas marché.', 'ko'); } };
   }
-  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); arretC = arretE = null; };
+  const arreter = () => { if (arretC) arretC(); if (arretE) arretE(); if (arretK) arretK(); arretC = arretE = arretK = null; E.cor = {}; };
   $('#deco').onclick = () => { arreter(); FB.profDeconnexion(); };
   FB.surEtatProf(async (u, prof) => {
     arreter(); if (!u) return connexion(); $('#deco').hidden = false;
