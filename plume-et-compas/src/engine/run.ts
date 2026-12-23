@@ -14,6 +14,7 @@ import { generateMap, reachableNodes } from "./map.ts";
 import type { ActMap } from "./map.ts";
 import { difficultyRange, emptyHistory, pickExercise } from "./quiz.ts";
 import type { QuizHistory, QuizOutcome, QuizResolution } from "./quiz.ts";
+import { dailyModifiers } from "./daily.ts";
 import { nextInt, pick, rngFromSeed, shuffle, weightedPick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
 
@@ -79,6 +80,8 @@ export type RunState = {
   rng: { map: RngState; combat: RngState; reward: RngState; quiz: RngState; event: RngState; shop: RngState };
   screen: Screen;
   pending: Pending[];
+  /** défi du jour : date et modificateurs tirés ce jour-là */
+  daily?: { date: string; modifiers: string[] };
 };
 
 const REWARD_RARITIES = ["common", "uncommon", "rare"] as const;
@@ -86,7 +89,8 @@ type RewardKind = "normal" | "elite" | "boss" | "shop";
 
 // ── Création ──────────────────────────────────────────────────────────────
 
-export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory }): RunState {
+/** `daily` : date du défi du jour (AAAA-MM-JJ) ; ses modificateurs, lus dans daily.json, s'appliquent au départ. */
+export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string }): RunState {
   const { rules } = content;
   const stream = (name: string) => rngFromSeed(opts.seed, name);
   const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop") };
@@ -104,6 +108,11 @@ export function newRun(content: Content, opts: { seed: string; level: Level; qui
     rng, screen: { kind: "map" }, pending: [],
   };
   for (const r of rules.player.starting_relics) gainRelic(run, content, r);
+  if (opts.daily) {
+    const mods = dailyModifiers(content.daily, opts.daily);
+    run.daily = { date: opts.daily, modifiers: mods.map((m) => m.id) };
+    applyRunEffects(run, content, mods.flatMap((m) => m.effects));
+  }
   return run;
 }
 

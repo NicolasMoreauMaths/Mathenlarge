@@ -23,7 +23,7 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   `E` finir le tour, `Échap` annuler ; dans une question à choix, `1`…`4` puis `Entrée`.
 
 - **En classe ou dans un ENT** : déposer le dossier `plume-et-compas/` (au minimum `index.html`,
-  plus `manifest.webmanifest`, `sw.js` et `icons/` pour l'installation) sur n'importe quel
+  plus `manifest.webmanifest`, `sw.js` et `icons/` pour l'installation, `audio/` pour le son) sur n'importe quel
   hébergement statique, ou intégrer la page par un lien ou un cadre :
   `<iframe src="…/plume-et-compas/index.html" style="width:100%;height:100vh;border:0"></iframe>`.
   `index.html` seul peut aussi être déposé comme ressource dans un espace de cours.
@@ -34,6 +34,22 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   partie n'est visible que par l'élève.
 - **Code de partie** : à la création d'une partie, saisir le même code sur plusieurs appareils
   donne la même carte et les mêmes ennemis (les questions restent tirées dans les banques).
+- **Défi du jour** (accueil → « Défi du jour ») : chaque jour, une partie identique pour tout le
+  monde (code `JOUR-AAAAMMJJ`, d'après la date de l'appareil), avec un coup de pouce et une
+  contrainte tirés dans `daily.json`, et un score à la fin. Le meilleur score du jour et la série
+  de jours joués restent sur l'appareil.
+- **Succès** (accueil → « Succès ») : 35 objectifs (bronze, argent, or, dont deux secrets), avec
+  jauge d'avancement. Ils ne sont visibles que par l'élève, sur son appareil.
+- **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
+  défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
+  automatique après une bonne réponse, effacement de la progression.
+- **Son** : les fichiers du dossier `audio/` ne sont téléchargés que si le joueur active le son ;
+  sans ce dossier (ou hors connexion), le jeu reste jouable, en silence.
+- **Retour au site** : l'étiquette « Mathenlarge » de l'accueil (et le bas du menu Pause) ramène
+  à la page d'accueil du site. Pour une installation hors du site (ENT, clé USB), mettre
+  `"home": null` dans `src/data/interface.json` ou y changer l'adresse, puis reconstruire.
+- **Lexique des états** : « Comment jouer » liste tous les états ; chaque carte, objet ou action
+  d'ennemi qui donne un état l'explique avant qu'il soit actif.
 - **Banques d'exercices** (accueil → « Banques d'exercices ») : voir la couverture des banques
   livrées, importer un fichier CSV ou JSON, écrire un exercice avec aperçu et essai, exporter.
   Les exercices ajoutés sont posés sur les cartes du même thème et du même niveau.
@@ -53,6 +69,10 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | `src/data/events.json` | événements à choix (risques / récompenses) |
 | `src/data/math-bank/*.json` | banques d'exercices, par thème et par niveau |
 | `src/data/texts.json` | vocabulaire du jeu : phrases des effets, mots-clés, aide, messages de correction, bilan |
+| `src/data/audio.json` | sons : quel bruitage à quel moment du jeu, quelle musique dans quelle ambiance, volumes, auteurs et licences |
+| `src/data/achievements.json` | succès : nom, rang, condition (statistique + seuil, combinables avec `all` / `any`) |
+| `src/data/daily.json` | défi du jour : modificateurs (coups de pouce, contraintes), nombre tiré par jour, barème du score |
+| `src/data/interface.json` | lien de retour vers le site, page des paramètres (réglages, valeurs par défaut), textes des succès et du défi |
 
 L'interface (`src/ui/`) ne fait qu'afficher ces données ; les dessins sont des fichiers SVG dans
 `src/assets/` (personnages dans `enemies/`, pictogrammes dans `icons/`), désignés par leur nom
@@ -133,7 +153,7 @@ Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichie
 | `tests/` | tests du moteur (`node --test`), sur un jeu de données figé dans `tests/fixtures/` |
 
 À la racine du dossier, les fichiers construits par `npm run build`, les seuls à publier :
-`index.html`, `sw.js`, `manifest.webmanifest`, `icons/` et `fonts/` (la police seule, avec sa
+`index.html`, `sw.js`, `manifest.webmanifest`, `icons/`, `audio/` et `fonts/` (la police seule, avec sa
 licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce site,
 `scripts/publication.py` laisse de côté `src/`, `tests/` et les fichiers de fabrication.
 
@@ -141,3 +161,24 @@ licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce 
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
 Dessins et textes créés pour ce jeu.
+
+Musiques et bruitages : fichiers placés dans le domaine public (CC0 1.0) par leurs auteurs,
+récupérés sur opengameart.org puis convertis en MP3. La liste (titre, auteur, licence, adresse)
+est dans `src/data/audio.json` et s'affiche dans le jeu, en bas de la page « Paramètres » :
+
+- musiques et jingles de fin : « Cozy Puzzle » de MintoDog ;
+- cartes, interface, livre, pièces, petits jingles : packs « Casino Audio », « Interface Sounds »,
+  « RPG Audio » et « Music Jingles » de Kenney (kenney.nl) ;
+- crayon et gomme : « Pencil Sounds » d'AntumDeluge (d'après damsur et NachtmahrTV).
+
+### Ajouter ou changer un son
+
+1. Déposer le fichier `.mp3` dans `audio/` (nom en minuscules, chiffres et tirets).
+2. Le déclarer dans `src/data/audio.json` : sa `source` (auteur, licence, adresse) dans
+   `sources`, puis une entrée dans `sounds` (bruitage, plusieurs fichiers = variantes) ou `music`.
+3. L'associer à un moment du jeu dans `cues` (`null` = silence) ou à une ambiance dans `scenes`.
+4. `npm run validate` vérifie que chaque fichier existe, a une source, et qu'aucun ne traîne.
+
+Aucun son n'est nommé dans le code : l'interface signale des *moments* (carte jouée, bonne
+réponse, coup reçu…) et des *ambiances* (accueil, carte, combat du chapitre 2…), les données
+décident de ce qu'on entend.

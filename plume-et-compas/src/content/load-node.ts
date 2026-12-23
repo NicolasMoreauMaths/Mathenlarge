@@ -28,6 +28,10 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
     enemies: readJson(join(dataDir, "enemies.json")),
     events: readJson(join(dataDir, "events.json")),
     texts: readJson(join(dataDir, "texts.json")),
+    interface: readJson(join(dataDir, "interface.json")),
+    audio: readJson(join(dataDir, "audio.json")),
+    achievements: readJson(join(dataDir, "achievements.json")),
+    daily: readJson(join(dataDir, "daily.json")),
     banks: files.map((file) => ({ file, data: readJson(join(bankDir, file)) })),
   };
 }

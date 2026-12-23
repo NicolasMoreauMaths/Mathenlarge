@@ -96,14 +96,36 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
     const t = texts.keywords[k as keyof typeof texts.keywords];
     notes.push(`<p><span><b>${esc(t.label)}</b> — ${esc(t.text)}</span></p>`);
   }
-  const seen = new Set<string>();
-  for (const e of [...card.effects, ...card.combo]) {
-    if (e.type !== "status" || seen.has(e.status)) continue;
-    seen.add(e.status);
-    const def = content.statuses[e.status];
-    if (def) notes.push(`<p>${icon(def.icon)}<span><b>${esc(def.name)}</b> — ${esc(statusText(content, e.status, e.stacks))}</span></p>`);
-  }
+  notes.push(...statusNotes(content, [...card.effects, ...card.combo]));
   return notes.length ? `<div class="notes">${notes.join("")}</div>` : "";
+}
+
+/** États cités par des effets, et ceux que ces états déclenchent à leur tour (un état peut en donner un autre). */
+export function citedStatuses(content: Content, effects: readonly CombatEffect[]): [string, number][] {
+  const out = new Map<string, number>();
+  const visit = (list: readonly CombatEffect[], depth: number): void => {
+    for (const e of list) {
+      if (e.type !== "status" || out.has(e.status)) continue;
+      out.set(e.status, Math.abs(e.stacks));
+      if (depth < 3) for (const t of content.statuses[e.status]?.triggers ?? []) visit(t.effects, depth + 1);
+    }
+  };
+  visit(effects, 0);
+  return [...out];
+}
+
+/** Une ligne d'explication par état cité : on sait ce que fait un état AVANT de le recevoir. */
+export function statusNotes(content: Content, effects: readonly CombatEffect[], skip: ReadonlySet<string> = new Set()): string[] {
+  return citedStatuses(content, effects).filter(([id]) => !skip.has(id) && content.statuses[id]).map(([id, stacks]) => {
+    const def = content.statuses[id]!;
+    return `<p>${icon(def.icon)}<span><b>${esc(def.name)}</b> — ${esc(statusText(content, id, stacks))}</span></p>`;
+  });
+}
+
+/** Explications des états que donne un état, un objet ou une action d'ennemi (sans répéter `skip`). */
+export function notesFor(content: Content, effects: readonly CombatEffect[], skip: ReadonlySet<string> = new Set()): string {
+  const notes = statusNotes(content, effects, skip);
+  return notes.length ? `<div class="notes sub">${notes.join("")}</div>` : "";
 }
 
 /** Description d'un état pour un nombre de charges donné. */
@@ -139,6 +161,15 @@ export function runEffectChips(content: Content, effects: RunEffect[]): string {
       case "lose_hp": return chip(t.lose_hp, e.amount, "bad");
       case "max_hp": return e.amount > 0 ? chip(t.max_hp_gain, e.amount, "good") : chip(t.max_hp_loss, -e.amount, "bad");
       case "upgrade_card": return chip(t.upgrade_card, e.count ?? 1, "good");
+      case "gain_card": {
+        // carte précise : on la nomme ; une carte « encombrante » (type status) n'est pas une bonne nouvelle
+        const card = e.card ? content.cards[e.card] : undefined;
+        return card ? `<span class="chip ${card.type === "status" ? "bad" : "good"}">+ ${esc(card.name)}</span>` : chip(t.gain_card, 1, "good");
+      }
+      case "gain_relic": {
+        const relic = e.relic ? content.relics[e.relic] : undefined;
+        return relic ? `<span class="chip good">+ ${esc(relic.name)}</span>` : chip(t.gain_relic, 1, "good");
+      }
       default: return chip(t[e.type], 1, "good");
     }
   }).join("");

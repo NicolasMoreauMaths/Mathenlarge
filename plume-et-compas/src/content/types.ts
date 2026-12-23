@@ -6,6 +6,9 @@ import type { RelicDef } from "../schemas/relics.ts";
 import type { Rules } from "../schemas/rules.ts";
 import type { StatusDef } from "../schemas/statuses.ts";
 import type { Texts } from "../schemas/texts.ts";
+import type { AudioFile } from "../schemas/audio.ts";
+import type { Interface } from "../schemas/interface.ts";
+import type { Achievement, Daily } from "../schemas/progress.ts";
 
 /** Contenu brut, tel que lu dans les fichiers JSON (pas encore vérifié). */
 export type RawContent = {
@@ -16,6 +19,10 @@ export type RawContent = {
   enemies: unknown;
   events: unknown;
   texts: unknown;
+  interface: unknown;
+  audio: unknown;
+  achievements: unknown;
+  daily: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -29,6 +36,11 @@ export type Content = {
   encounters: Encounter[];
   events: Record<string, EventDef>;
   texts: Texts;
+  /** habillage hors partie : paramètres, lien vers le site, textes des succès et du défi */
+  ui: Interface;
+  audio: AudioFile;
+  achievements: Achievement[];
+  daily: Daily;
   banks: BankFile["bank"][];
   exercises: Exercise[];
 };
@@ -53,6 +65,8 @@ export type ValidationReport = {
     enemies: number;
     encounters: number;
     events: number;
+    achievements: number;
+    sounds: number;
     banks: number;
     exercises: number;
     coverage: Coverage;

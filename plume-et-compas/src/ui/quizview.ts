@@ -8,6 +8,8 @@ import { tryParse, variablesOf } from "../engine/math/expr.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
 import { $, esc, icon, isWide, num, reducedMotion } from "./dom.ts";
 import { answerHtml, exprHtml, mathText } from "./mathview.ts";
+import { cue } from "./audio.ts";
+import { on } from "./prefs.ts";
 
 export type Outcome = "correct" | "hinted" | "wrong";
 export type QuizContext = {
@@ -80,15 +82,29 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
       `<span class="q-title">${esc(ctx.title)}</span><span class="q-theme">${esc(theme?.short ?? ex.theme)} · ${"●".repeat(ex.difficulty)}${"○".repeat(5 - ex.difficulty)}</span></header>`;
     const prompt = `<p class="q-prompt">${mathText(ex.prompt)}</p>`;
     if (result === null) {
-      root.innerHTML =
-        `<div class="sheet quiz" role="dialog" aria-modal="true" aria-label="Question">${head}${prompt}${field()}` +
-        (message ? `<p class="q-msg">${esc(message)}</p>` : "") +
-        (hint ? `<p class="q-hint">${icon("ui-indice")}<span>${mathText(ex.hint)}</span></p>` : "") +
-        keypad() +
-        `<div class="q-actions"><button type="button" class="btn ghost" data-q="hint" ${hint ? "disabled" : ""}>${icon("ui-indice")}Indice</button>` +
-        `<button type="button" class="btn primary" data-q="ok" ${input ? "" : "disabled"}>Valider</button></div>` +
-        (hint && !ctx.practice ? `<p class="q-note">${esc(t.hint_note)}</p>` : "") +
-        `</div>`;
+      // La fenêtre n'est construite qu'une fois : ensuite, seules les zones qui changent sont réécrites
+      // (sinon chaque touche relancerait l'animation d'ouverture et ferait sauter la fenêtre).
+      const slots: Record<string, string> = {
+        field: field(),
+        msg: message ? `<p class="q-msg">${esc(message)}</p>` : "",
+        hint: hint ? `<p class="q-hint">${icon("ui-indice")}<span>${mathText(ex.hint)}</span></p>` : "",
+        note: hint && !ctx.practice ? `<p class="q-note">${esc(t.hint_note)}</p>` : "",
+      };
+      if (!root.querySelector(".sheet.quiz:not(.done)")) {
+        const slot = (k: string) => `<div class="q-slot" data-slot="${k}"></div>`;
+        root.innerHTML =
+          `<div class="sheet quiz" role="dialog" aria-modal="true" aria-label="Question">${head}${prompt}${slot("field")}${slot("msg")}${slot("hint")}` +
+          keypad() +
+          `<div class="q-actions"><button type="button" class="btn ghost" data-q="hint">${icon("ui-indice")}Indice</button>` +
+          `<button type="button" class="btn primary" data-q="ok">Valider</button></div>${slot("note")}</div>`;
+      }
+      for (const [k, html] of Object.entries(slots)) {
+        const el = root.querySelector<HTMLElement>(`[data-slot="${k}"]`);
+        if (el && el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+      }
+      root.querySelector<HTMLButtonElement>("[data-q=hint]")!.disabled = hint;
+      root.querySelector<HTMLButtonElement>("[data-q=ok]")!.disabled = !input;
+      root.classList.add("still");
     } else {
       const pv = ctx.preview?.(result);
       const good = result !== "wrong";
@@ -101,7 +117,8 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
         (good ? "" : `<p class="yours">Ta réponse : <s>${ex.type === "qcm" ? mathText(input) : exprHtml(input)}</s></p>`) +
         correction(!good || isWide()) +
         `<div class="q-actions"><button type="button" class="btn primary wide" data-q="next">Continuer</button></div></div>`;
-      if (good && !ctx.practice && !reducedMotion()) {
+      cue(good ? (pv && pv.multiplier > 1 ? "quiz.combo" : "quiz.correct") : "quiz.wrong");
+      if (good && !ctx.practice && !reducedMotion() && on("auto_continue")) {
         root.querySelector(".sheet")!.classList.add("auto");
         timer = window.setTimeout(finish, 1500);
       }
@@ -136,6 +153,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     if (k === "back") input = input.slice(0, -1);
     else if (input.length < 28) input += k;
     message = "";
+    cue("quiz.key");
     render();
   };
 
@@ -144,8 +162,8 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     if (!el) return;
     if (result !== null) { window.clearTimeout(timer); root.querySelector(".sheet")?.classList.remove("auto"); }
     if (el.dataset.key !== undefined) press(el.dataset.key);
-    else if (el.dataset.choice !== undefined && result === null) { input = choices[Number(el.dataset.choice)]!; message = ""; render(); }
-    else if (el.dataset.q === "hint") { hint = true; render(); }
+    else if (el.dataset.choice !== undefined && result === null) { input = choices[Number(el.dataset.choice)]!; message = ""; cue("quiz.key"); render(); }
+    else if (el.dataset.q === "hint") { hint = true; cue("quiz.hint"); render(); }
     else if (el.dataset.q === "ok") validate();
     else if (el.dataset.q === "next") finish();
   });
@@ -156,7 +174,7 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     if (result !== null) return;
     if (ex.type === "qcm") {
       const i = "1234".indexOf(ev.key);
-      if (i >= 0 && choices[i]) { input = choices[i]!; render(); }
+      if (i >= 0 && choices[i]) { input = choices[i]!; cue("quiz.key"); render(); }
       return;
     }
     if (ev.key === "Backspace") { ev.preventDefault(); press("back"); return; }
@@ -165,5 +183,6 @@ export function openQuiz(content: Content, ex: Exercise, ctx: QuizContext, done:
     if (allowed) { ev.preventDefault(); press(k); }
   };
   document.addEventListener("keydown", onKey);
+  cue("quiz.open");
   render();
 }

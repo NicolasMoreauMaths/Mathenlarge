@@ -1,0 +1,63 @@
+// Succès et défi du jour côté interface : lit l'horloge, appelle le moteur
+// (progress.ts, daily.ts), enregistre sur l'appareil. Aucun succès ni
+// modificateur n'est décrit ici.
+
+import { dailyScore, dailyTally, recordDaily } from "../engine/daily.ts";
+import { careerView, commitRun, isFinished, newlyEarned, runTally } from "../engine/progress.ts";
+import type { ProgressContext } from "../engine/progress.ts";
+import type { Achievement } from "../schemas/progress.ts";
+import { app } from "./app.ts";
+import { store } from "./store.ts";
+
+/** Date locale du joueur : AAAA-MM-JJ. */
+export function today(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function progressContext(): ProgressContext {
+  const run = app.run;
+  return {
+    career: { ...careerView(app.progress.career, run), ...dailyTally(app.progress.daily, today()) },
+    run: run ? runTally(run) : null,
+  };
+}
+
+/** Juge les succès ; enregistre et renvoie ceux qui viennent de tomber. */
+export function checkAchievements(): Achievement[] {
+  const run = app.run;
+  const owned = Object.keys(app.progress.earned);
+  const ids = newlyEarned(app.content.achievements, owned, progressContext(), !!run && isFinished(run));
+  if (!ids.length) return [];
+  const date = today();
+  for (const id of ids) app.progress.earned[id] = date;
+  app.recap.earned.push(...ids);
+  store.saveProgress(app.progress);
+  return app.content.achievements.filter((a) => ids.includes(a.id));
+}
+
+let committed: unknown = null;
+
+/** Partie terminée : cumul, défi du jour, puis succès de fin de partie. À appeler une fois par partie. */
+export function commitFinishedRun(): Achievement[] {
+  const run = app.run;
+  if (!run || !isFinished(run) || committed === run) return [];
+  committed = run;
+  const score = run.daily ? dailyScore(app.content.daily, run) : null;
+  app.progress.career = commitRun(app.progress.career, run, score?.total ?? 0);
+  app.recap.score = score;
+  app.recap.record = false;
+  if (run.daily && score) {
+    const r = recordDaily(app.progress.daily, app.content.daily, run.daily.date, { score: score.total, victory: run.screen.kind === "victory", level: run.level });
+    app.progress.daily = r.state;
+    app.recap.record = r.record;
+  }
+  store.saveProgress(app.progress);
+  return checkAchievements();
+}
+
+/** Nouvelle partie : le bilan repart de zéro. */
+export function resetRecap(): void {
+  app.recap = { earned: [], score: null, record: false };
+}

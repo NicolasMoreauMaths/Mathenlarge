@@ -13,6 +13,7 @@ import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import type { Plugin } from "esbuild";
+import { checkFiles, drawingNames } from "../content/check-files.ts";
 import { DATA_DIR, readJson, readRawContent } from "../content/load-node.ts";
 import { validateContent } from "../content/validate.ts";
 
@@ -54,19 +55,11 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
     const first = report.issues.filter((i) => i.level === "error").slice(0, 8).map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n");
     throw new Error(`Contenu invalide, construction annulée (voir « npm run validate ») :\n${first}`);
   }
-  // Chaque dessin cité par les données doit exister : sinon le jeu affiche un dessin de secours.
-  const c = report.content;
-  const drawings = new Set([...Object.keys(readSvgs(join(ASSETS, "enemies"))), ...Object.keys(readSvgs(join(ASSETS, "icons")))]);
-  const cited: [string, string][] = [
-    ...Object.values(c.cards).map((x): [string, string] => [x.art, `carte ${x.id}`]),
-    ...Object.values(c.relics).map((x): [string, string] => [x.art, `objet ${x.id}`]),
-    ...Object.values(c.statuses).map((x): [string, string] => [x.icon, `état ${x.id}`]),
-    ...Object.values(c.enemies).map((x): [string, string] => [x.art, `ennemi ${x.id}`]),
-    ...Object.values(c.events).map((x): [string, string] => [x.art, `événement ${x.id}`]),
-    ...c.rules.themes.map((x): [string, string] => [x.icon, `thème ${x.id}`]),
-  ];
-  const missing = cited.filter(([id]) => !drawings.has(id));
-  for (const [id, who] of missing) console.warn(`⚠ dessin manquant : « ${id} » (${who}) — ajoute src/assets/icons/${id}.svg`);
+  // Sons et dessins cités par les données : un son manquant annule la construction, un dessin manquant est signalé.
+  const files = checkFiles(report.content, ROOT, drawingNames(ASSETS));
+  for (const i of files.filter((x) => x.level === "warning")) console.warn(`⚠ ${i.file} — ${i.where} : ${i.message}`);
+  const broken = files.filter((x) => x.level === "error");
+  if (broken.length) throw new Error(`Fichiers manquants, construction annulée :\n${broken.map((i) => `  ${i.file} — ${i.where} : ${i.message}`).join("\n")}`);
 
   const result = await build({
     entryPoints: [join(SRC, "ui", "main.ts")],
@@ -106,7 +99,7 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json",
-  ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css",
+  ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css", ".mp3": "audio/mpeg", ".woff2": "font/woff2",
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
