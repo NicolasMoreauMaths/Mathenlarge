@@ -19,7 +19,8 @@ void main(){vec4 d=texture(uDonnees,vP/uMonde);float t=uTemps,eau=smoothstep(.02
   // écume qui avance vers le sable, et reflets
   float w=n(vP*.012+t*.12)*.5+n(vP*.03-t*.1)*.25,ph=fract(loin*7.+w*1.1+t*.075),ec=(smoothstep(.0,.05,ph)*(1.-smoothstep(.06,.2,ph)))*(1.-smoothstep(.12,.42,loin))*smoothstep(.35,.62,n(vP*.022+3.)+.18);
   ec=max(ec,(1.-smoothstep(.0,.035+.03*sin(t*.8+vP.y*.004),loin))*.75);
-  float br=n(vP*vec2(.028,.075)+vec2(t*.35,-t*.22))*n(vP*vec2(.05,.12)-vec2(t*.3,t*.12));float ecl=smoothstep(.40,.72,br);
+  ec*=1.-smoothstep(.05,.09,abs(d.b-texture(uDonnees,(vP+vec2(4.,0.))/uMonde).b)+abs(d.b-texture(uDonnees,(vP-vec2(4.,0.))/uMonde).b)+abs(d.b-texture(uDonnees,(vP+vec2(0.,4.))/uMonde).b)+abs(d.b-texture(uDonnees,(vP-vec2(0.,4.))/uMonde).b)); // pas d'écume collée aux objets
+  float br=n(vP*vec2(.028,.075)+vec2(t*.35,-t*.22))*n(vP*vec2(.05,.12)-vec2(t*.3,t*.12));float ecl=smoothstep(.44,.85,br)*(.5+.5*sin(t*.9+vP.x*.05+vP.y*.09));
   c+=eau*(ec*mix(vec3(.24,.33,.52),vec3(.72,.68,.6),uJour)+ecl*mix(vec3(.10,.17,.30),vec3(.80,.56,.28),uJour)*(.35+.65*loin));
   finalColor=vec4(c,1.);}`;
 // Un personnage : caché point par point par ce qui se trouve devant lui, et éclairé par l'endroit où il est.

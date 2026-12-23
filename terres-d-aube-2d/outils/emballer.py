@@ -41,12 +41,12 @@ if quoi=='decor':
     PPM=K['points_par_metre'];W,H=(K['est']-K['ouest'])*PPM,round((K['nord']-K['sud'])*PPM*2**-.5)
     for q in('nuit','aube'):
         im=Image.open(S+f'/rendu/decor/{q}_{ppm}.png').convert('RGB');im=im.resize((W,H),Image.LANCZOS) if im.size!=(W,H) else im;a=np.asarray(im).astype(np.float32)/255
-        a=peindre(a,3 if ppm=='80' else 2,.55,.5)
+        a=peindre(a,2,.5,.5)
         # Couleurs : ombres relevées et teintées, clairs dorés, un peu plus vif.
         lu=a@np.array([.3,.59,.11],np.float32);lu=lu[...,None];om=np.array([.055,.05,.13] if q=='aube' else [.02,.04,.14],np.float32);cl=np.array([1.05,1.01,.94] if q=='aube' else [1.,1.,1.04],np.float32)
         a=a+om*(1-lu)**4;a=a*(1+(cl-1)*lu);a=lu+(a-lu)*1.06;a=np.clip(a,0,1);im=Image.fromarray((a*255+.5).astype(np.uint8))
         for i in range(2):
-            t=im.crop((i*W//2,0,(i+1)*W//2,H));t.save(J+f'peintures/{q}_{i}.webp',quality=86,method=6);t.resize((round(W/2*.6),round(H*.6)),Image.LANCZOS).save(J+f'peintures/{q}_{i}_l.webp',quality=84,method=6)
+            t=im.crop((i*W//2,0,(i+1)*W//2,H));t.save(J+f'peintures/{q}_{i}.webp',quality=88,method=4);t.resize((round(W/2*.6),round(H*.6)),Image.LANCZOS).save(J+f'peintures/{q}_{i}_l.webp',quality=86,method=4)
         # lumière au sol : clarté locale floutée, 1 = plein soleil
         l=np.stack([gaussian_filter(a[...,c],45,truncate=2)[20::40,20::40] for c in range(3)],-1);y=l@np.array([.3,.59,.11])
         base=np.array([.50,.58,.92]) if q=='nuit' else np.array([1.05,.97,.88]);r=y/np.percentile(y,75);k=np.clip(.55+.45*r,.6,1.25)[...,None]
@@ -68,7 +68,7 @@ if quoi=='donnees':
     C=V['cote'];co=C['x']+C.get('penche',0)*Y+sum(a*np.sin(Y/l*2*np.pi+p) for a,l,p in C['vagues']);dist=X-co
     po=V['ponton'];pl=(idx==5)&(X>po['de'][0]-.3)&(np.abs(Y-po['de'][1])<1.3)&(Z<po['hauteur']+.06);R=np.where(pl,1,R)
     G=np.where(idx==3,np.clip((Z-.3)/3,.15,1),np.where(idx==4,.35*np.clip(Z/.3,0,1),0));G=gaussian_filter(G,2.)
-    m=idx==2;d0=np.percentile(dist[m],.5);dm=np.max(dist[m])-d0;B=np.where(dist>d0,.07+.93*np.clip((dist-d0)/dm,0,1),.07*np.clip(1+(dist-d0)/.35,0,1));B=gaussian_filter(np.where((idx==5)|(idx==3),0,B),.8);print('rivage',d0)
+    m=idx==2;d0=np.percentile(dist[m],.5);dm=np.max(dist[m])-d0;B=np.where(dist>d0,.07+.93*np.clip((dist-d0)/dm,0,1),.07*np.clip(1+(dist-d0)/.35,0,1));B=np.where((idx==5)|(idx==3),0,gaussian_filter(B,.8));print('rivage',d0)
     o=(np.stack([R,G,B],-1)*255+.5).astype(np.uint8);im=Image.fromarray(o)
     W,H=(K['est']-K['ouest'])*40,round((K['nord']-K['sud'])*40*2**-.5);im=im.resize((W,H),Image.NEAREST) if im.size!=(W,H) else im
     im.save(J+'peintures/donnees.webp',lossless=True,quality=100,method=6);print(im.size,os.path.getsize(J+'peintures/donnees.webp')//1024,'Ko')
