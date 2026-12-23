@@ -10,6 +10,8 @@ export const NIVEAUX = ["facile", "moyen", "difficile"] as const;
 
 export type QuestionPosee = { type: string; enonce: string; reponse: string; indice: string; methode: string[] };
 const ESSAIS = 2000;
+/** Un type de question ne revient pas avant ce nombre d'autres questions du même thème */
+const ECART = 2;
 
 export function creerQuestions(contenu: Pick<Contenu, "questions" | "methodes" | "listes">) {
   const themes = new Map(contenu.questions.map((t) => [t.id, t.questions]));
@@ -49,15 +51,17 @@ export function creerQuestions(contenu: Pick<Contenu, "questions" | "methodes" |
     throw new Error(`« ${q.id} » : la condition « ${q.seulementSi} » n'est jamais vraie`);
   }
 
-  /** Une question du thème qu'on n'a pas encore vue ; en rattrapage, du même type que celle qui vient d'être ratée. */
-  function choisir(theme: string, niveau: number, vues: readonly string[], rattrapage?: { type: string; enonce: string } | null, rng?: Rng | null): QuestionPosee {
+  /** Une question du thème qu'on n'a pas encore vue ; en rattrapage, du même type que celle qui vient d'être ratée.
+      « recents » : les derniers types posés sur ce thème, le plus récent à la fin. On évite les deux derniers types différents, pour varier. */
+  function choisir(theme: string, niveau: number, vues: readonly string[], rattrapage?: { type: string; enonce: string } | null, rng?: Rng | null, recents: readonly string[] = []): QuestionPosee {
     const modeles = questionsDe(theme, niveau), memes = modeles.filter((q) => q.id === rattrapage?.type.split(":")[0]);
+    const evites = [...new Set([...recents].reverse())].slice(0, Math.min(ECART, modeles.length - 1)), varies = modeles.filter((q) => !evites.includes(q.id));
     const chercher = (l: Question[], bonne: (q: QuestionPosee) => boolean) => {
       for (let i = 0; l.length && i < 60; i++) { const q = poser(tirerSelonPoids(l, rng), niveau, rng); if (bonne(q)) return q; }
       return null;
     };
     const neuve = (x: QuestionPosee) => !vues.includes(x.enonce), meme = (x: QuestionPosee) => x.type === rattrapage?.type;
-    return chercher(memes, (x) => meme(x) && neuve(x)) ?? chercher(memes, (x) => meme(x) && x.enonce !== rattrapage?.enonce) ?? chercher(memes, neuve) ?? chercher(modeles, neuve) ?? poser(tirerSelonPoids(modeles, rng), niveau, rng);
+    return chercher(memes, (x) => meme(x) && neuve(x)) ?? chercher(memes, (x) => meme(x) && x.enonce !== rattrapage?.enonce) ?? chercher(memes, neuve) ?? chercher(varies, neuve) ?? chercher(modeles, neuve) ?? poser(tirerSelonPoids(varies.length ? varies : modeles, rng), niveau, rng);
   }
   return { questionsDe, poser, choisir };
 }

@@ -70,6 +70,10 @@ autorise qu'après le premier clic.
 - `methode` : des phrases, des méthodes de `methodes.json`, ou des cas :
   `{ "cas": [ { "si": "a > 10", "etapes": ["…"] }, { "etapes": ["…"] } ] }`.
 
+Pour que l'élève ne revoie pas toujours la même question, chaque thème a **au moins 4 types de questions par niveau** (la validation le vérifie),
+et le jeu évite les deux derniers types posés sur ce thème, sauf pour un rattrapage (`ECART` dans `src/engine/questions.ts`). Les 12 derniers
+énoncés d'un thème sont aussi évités. Dans le défi du jour et le brevet, chaque objet passe une fois avant de revenir.
+
 La validation tire 300 fois chaque question à chaque niveau. `npm run exemples -- 4e-fractions` écrit des questions d’un thème avec leur correction, à relire.
 
 ## Personnaliser le bureau

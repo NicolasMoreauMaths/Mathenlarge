@@ -53,6 +53,110 @@
         "On divise par les nombres premiers dans l'ordre (2, 3, 5, 7…), tant que c'est possible.",
         "{n} = {joindre([joindre(debut(f, i) + [produit(apres(f, i))], ' × ') pour i dans 1..taille(f) - 1], ' = ')}."
       ]
+    },
+    {
+      "id": "carre",
+      "niveaux": ["facile"],
+      "tirage": { "a": "entier(6, 15)" },
+      "enonce": "{puissance(a, 2)}",
+      "reponse": "a * a",
+      "methode": ["Le carré de {a}, c'est {a} × {a}.", "{a} × {a} = {a * a}."]
+    },
+    {
+      "id": "reste",
+      "niveaux": ["facile"],
+      "tirage": { "b": "entier(3, 9)", "q": "entier(5, 15)", "r": "entier(1, b - 1)" },
+      "enonce": "Reste de la division euclidienne de {b * q + r} par {b} ?",
+      "reponse": "r",
+      "methode": ["{b} × {q} = {b * q} : c'est le plus grand multiple de {b} contenu dans {b * q + r}.", "{b * q + r} − {b * q} = {r}."]
+    },
+    {
+      "id": "multiple-suivant",
+      "niveaux": ["facile"],
+      "tirage": { "b": "entier(3, 12)", "q": "entier(5, 15)", "r": "entier(1, b - 1)", "a": "b * q + r" },
+      "enonce": "Quel est le plus petit multiple de {b} plus grand que {a} ?",
+      "reponse": "b * (q + 1)",
+      "methode": ["{b} × {q} = {b * q} : c'est trop petit.", "{b} × {q + 1} = {b * (q + 1)}."]
+    },
+    {
+      "id": "nombre-de-diviseurs",
+      "niveaux": ["moyen"],
+      "tirage": { "n": "tirer([10, 12, 14, 15, 16, 18, 20, 21, 24, 25, 27, 28, 30, 32, 36, 40])", "l": "[d pour d dans 1..n si n % d = 0]" },
+      "enonce": "Combien de diviseurs possède le nombre {n} ?",
+      "reponse": "taille(l)",
+      "methode": ["On les cherche par paires : 1 × {n}, puis on essaie 2, 3, 4…", "Les diviseurs de {n} sont {joindre(l, ' ; ')} : il y en a {taille(l)}."]
+    },
+    {
+      "id": "nombre-premier-suivant",
+      "niveaux": ["moyen"],
+      "tirage": { "n": "entier(8, 60)", "p": "[i pour i dans n + 1..n + 12 si premier(i)][0]", "l": "[i pour i dans n + 1..p - 1]" },
+      "enonce": "Quel est le premier nombre premier plus grand que {n} ?",
+      "reponse": "p",
+      "methode": [
+        "On essaie les nombres un par un{taille(l) = 0 ? '.' : ' : ' + joindre([i + ' = ' + premier_facteur(i) + ' × ' + i / premier_facteur(i) pour i dans l], ' ; ') + '.'}",
+        "{p} n'est divisible que par 1 et par lui-même : c'est {p}."
+      ]
+    },
+    {
+      "id": "racine-encadree",
+      "niveaux": ["moyen"],
+      "tirage": { "a": "entier(2, 11)", "n": "a * a + entier(1, 2 * a)" },
+      "enonce": "Quel est le plus grand nombre entier plus petit que √{n} ?",
+      "reponse": "a",
+      "methode": ["On cherche les carrés autour de {n} : {a}² = {a * a} et {a + 1}² = {(a + 1) ^ 2}.", "√{n} est donc entre {a} et {a + 1} : c'est {a}."]
+    },
+    {
+      "id": "produit-de-facteurs",
+      "niveaux": ["moyen"],
+      "tirage": { "l": "trier([tirer([2, 3]), tirer([2, 3]), tirer([2, 3, 5]), tirer([3, 5, 7])])" },
+      "enonce": "Quel nombre a pour décomposition {joindre(l, ' × ')} ?",
+      "reponse": "produit(l)",
+      "methode": [
+        "On multiplie les facteurs de gauche à droite : {l[0]} × {l[1]} = {l[0] * l[1]}, puis {l[0] * l[1]} × {l[2]} = {l[0] * l[1] * l[2]}.",
+        "{l[0] * l[1] * l[2]} × {l[3]} = {produit(l)}."
+      ]
+    },
+    {
+      "id": "plus-grand-diviseur-commun",
+      "niveaux": ["difficile"],
+      "tirage": { "g": "tirer([4, 5, 6, 8, 9, 10, 12, 15])", "m": "entier(2, 7)", "n": "tirer([i pour i dans 2..9 si i != m])" },
+      "seulementSi": "pgcd(m, n) = 1",
+      "enonce": "Quel est le plus grand diviseur commun à {g * m} et {g * n} ?",
+      "reponse": "g",
+      "methode": [
+        "{g * m} = {joindre(facteurs(g * m), ' × ')} et {g * n} = {joindre(facteurs(g * n), ' × ')}.",
+        "On garde les facteurs communs : {taille(facteurs(g)) > 1 ? joindre(facteurs(g), ' × ') + ' = ' : ''}{g}."
+      ]
+    },
+    {
+      "id": "equipes",
+      "niveaux": ["difficile"],
+      "tirage": {
+        "g": "tirer([4, 5, 6, 8, 9, 10, 12, 15])",
+        "m": "entier(2, 7)",
+        "n": "tirer([i pour i dans 2..9 si i != m])",
+        "quoi": "tirer([['filles', 'garçons', 'équipes'], ['roses', 'tulipes', 'bouquets'], ['croissants', 'pains au chocolat', 'plateaux'], ['billes rouges', 'billes bleues', 'sachets']])"
+      },
+      "seulementSi": "pgcd(m, n) = 1",
+      "enonce": "Avec {g * m} {quoi[0]} et {g * n} {quoi[1]}, on fait des {quoi[2]} {quoi[2] = 'équipes' ? 'toutes' : 'tous'} identiques, sans rien laisser. Combien {quoi[2] = 'équipes' ? 'd\\'' : 'de '}{quoi[2]} au maximum ?",
+      "reponse": "g",
+      "methode": [
+        "On cherche le plus grand diviseur commun : {g * m} = {joindre(facteurs(g * m), ' × ')} et {g * n} = {joindre(facteurs(g * n), ' × ')}.",
+        "Facteurs communs : {taille(facteurs(g)) > 1 ? joindre(facteurs(g), ' × ') + ' = ' : ''}{g}, donc {g} {quoi[2]}."
+      ]
+    },
+    {
+      "id": "rendre-irreductible",
+      "niveaux": ["difficile"],
+      "tirage": { "g": "tirer([4, 5, 6, 8, 9, 10, 12, 15])", "m": "entier(2, 7)", "n": "tirer([i pour i dans 2..9 si i != m])" },
+      "seulementSi": "pgcd(m, n) = 1 et n > m",
+      "enonce": "Rends irréductible : {g * m}/{g * n}",
+      "reponse": "frac(m, n)",
+      "indice": "Fraction irréductible, ex : 19/13",
+      "methode": [
+        "{g * m} = {joindre(facteurs(g * m), ' × ')} et {g * n} = {joindre(facteurs(g * n), ' × ')}.",
+        "On simplifie par les facteurs communs, c'est-à-dire par {g} : {g * m}/{g * n} = {m}/{n}."
+      ]
     }
   ]
 }

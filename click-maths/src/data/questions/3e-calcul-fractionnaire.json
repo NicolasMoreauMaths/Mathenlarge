@@ -15,7 +15,7 @@
       "tirage": { "b": "entier(2, 6)", "a": "entier(1, b - 1)", "d": "entier(2, 6)", "c": "entier(1, d - 1)" },
       "enonce": "{a}/{b} × {c}/{d}",
       "reponse": "frac(a * c, b * d)",
-      "indice": "Fraction irréductible, ex : 7/11 (ou entier)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
       "methode": [
         "On multiplie les numérateurs entre eux et les dénominateurs entre eux : {a} × {c} = {a * c} et {b} × {d} = {b * d}.",
         "Donc {a}/{b} × {c}/{d} = {a * c}/{b * d}.",
@@ -28,11 +28,129 @@
       "tirage": { "b": "entier(2, 6)", "a": "entier(1, b - 1)", "d": "entier(2, 6)", "c": "entier(1, d - 1)" },
       "enonce": "{a}/{b} ÷ {c}/{d}",
       "reponse": "frac(a * d, b * c)",
-      "indice": "Fraction irréductible, ex : 7/11 (ou entier)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
       "methode": [
         "Diviser par une fraction, c'est multiplier par son inverse : {a}/{b} ÷ {c}/{d} = {a}/{b} × {d}/{c}.",
         "{a} × {d} = {a * d} et {b} × {c} = {b * c} : le résultat est {a * d}/{b * c}.",
         { "methode": "simplifier", "avec": { "n": "a * d", "d": "b * c" } }
+      ]
+    },
+    {
+      "id": "somme",
+      "niveaux": ["facile", "moyen"],
+      "tirage": { "d": "entier(2, 6)", "m": "entier(1 + niveau, 4)", "x": "entier(1, d - 1)", "y": "entier(1, d * m - 1)" },
+      "seulementSi": "pgcd(x, d) = 1",
+      "enonce": "{x}/{d} + {y}/{d * m}",
+      "reponse": "frac(x * m + y, d * m)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [ { "methode": "somme_fractions", "avec": { "n1": "x", "d1": "d", "n2": "y", "d2": "d * m" } } ]
+    },
+    {
+      "id": "simplifier",
+      "niveaux": ["facile"],
+      "tirage": { "k": "entier(3, 9)", "b": "entier(2, 9)", "a": "tirer([i pour i dans 1..9 si pgcd(i, b) = 1])" },
+      "seulementSi": "a < b",
+      "enonce": "Simplifie {k * a}/{k * b}",
+      "reponse": "frac(a, b)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [ { "methode": "fraction_a_simplifier", "avec": { "n": "k * a", "d": "k * b" } } ]
+    },
+    {
+      "id": "inverse",
+      "niveaux": ["facile"],
+      "tirage": { "b": "entier(2, 12)", "a": "tirer([i pour i dans 2..12 si pgcd(i, b) = 1])" },
+      "enonce": "Quel est l'inverse de {a}/{b} ?",
+      "reponse": "frac(b, a)",
+      "indice": "Une fraction, ex : 19/13",
+      "methode": ["Deux nombres sont inverses quand leur produit vaut 1 : on échange le numérateur et le dénominateur.", "L'inverse de {a}/{b} est {b}/{a}."]
+    },
+    {
+      "id": "entier-fois-fraction",
+      "niveaux": ["moyen"],
+      "tirage": { "k": "entier(2, 9)", "b": "entier(2, 9)", "a": "entier(1, b - 1)" },
+      "seulementSi": "pgcd(a, b) = 1",
+      "enonce": "{k} × {a}/{b}",
+      "reponse": "frac(k * a, b)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [
+        "On multiplie seulement le numérateur : {k} × {a} = {k * a}, donc {k} × {a}/{b} = {k * a}/{b}.",
+        { "methode": "simplifier", "avec": { "n": "k * a", "d": "b" } }
+      ]
+    },
+    {
+      "id": "entier-moins-fraction",
+      "niveaux": ["moyen"],
+      "tirage": { "n": "entier(1, 5)", "b": "entier(2, 9)", "a": "tirer([i pour i dans 1..n * b - 1 si pgcd(i, b) = 1])" },
+      "enonce": "{n} − {a}/{b}",
+      "reponse": "frac(n * b - a, b)",
+      "indice": "Une seule fraction, irréductible",
+      "methode": ["On écrit {n} avec le dénominateur {b} : {n} = {n * b}/{b}.", "{n * b}/{b} − {a}/{b} = {n * b - a}/{b}."]
+    },
+    {
+      "id": "somme-denominateurs-differents",
+      "niveaux": ["difficile"],
+      "tirage": {
+        "c": "tirer([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [4, 6], [6, 4], [5, 2], [4, 3]])",
+        "b": "c[0]",
+        "d": "c[1]",
+        "x": "tirer([i pour i dans 1..b - 1 si pgcd(i, b) = 1])",
+        "y": "tirer([i pour i dans 1..d - 1 si pgcd(i, d) = 1])",
+        "n": "b * d / pgcd(b, d)",
+        "p": "x * n / b",
+        "q": "y * n / d"
+      },
+      "enonce": "{x}/{b} + {y}/{d}",
+      "reponse": "frac(p + q, n)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [
+        "Dénominateur commun à {b} et {d} : {n}. {x}/{b} = {p}/{n} et {y}/{d} = {q}/{n}.",
+        "{p}/{n} + {q}/{n} = {p + q}/{n}.",
+        { "methode": "simplifier", "avec": { "n": "p + q", "d": "n" } }
+      ]
+    },
+    {
+      "id": "carre-dune-fraction",
+      "niveaux": ["difficile"],
+      "tirage": { "b": "entier(2, 10)", "a": "tirer([i pour i dans 1..b + 2 si pgcd(i, b) = 1])" },
+      "enonce": "Calcule le carré de {a}/{b}",
+      "reponse": "frac(a * a, b * b)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [
+        "Le carré, c'est la fraction multipliée par elle-même : {a}/{b} × {a}/{b}.",
+        "{a} × {a} = {a * a} et {b} × {b} = {b * b} : le résultat est {a * a}/{b * b}."
+      ]
+    },
+    {
+      "id": "fraction-divisee-par-un-entier",
+      "niveaux": ["difficile"],
+      "tirage": { "b": "entier(2, 9)", "a": "tirer([i pour i dans 1..9 si pgcd(i, b) = 1])", "k": "entier(2, 6)" },
+      "seulementSi": "a < b * k",
+      "enonce": "{a}/{b} ÷ {k}",
+      "reponse": "frac(a, b * k)",
+      "indice": "Fraction irréductible, ex : 7/13 (ou entier)",
+      "methode": [
+        "Diviser par {k}, c'est multiplier par son inverse, 1/{k} : {a}/{b} × 1/{k} = {a}/{b * k}.",
+        { "methode": "simplifier", "avec": { "n": "a", "d": "b * k" } }
+      ]
+    },
+    {
+      "id": "ce-quil-reste",
+      "niveaux": ["difficile"],
+      "tirage": {
+        "c": "tirer([[2, 3], [2, 4], [3, 4], [2, 5], [3, 6], [4, 5], [4, 6], [3, 5]])",
+        "b": "c[0]",
+        "d": "c[1]",
+        "n": "b * d / pgcd(b, d)",
+        "r": "n - n / b - n / d",
+        "chose": "tirer(['du gâteau', 'de la pizza', 'du réservoir', 'de la tarte'])"
+      },
+      "enonce": "On utilise 1/{b} {chose}, puis 1/{d} {chose}. Quelle fraction reste-t-il ?",
+      "reponse": "frac(r, n)",
+      "indice": "Fraction irréductible, ex : 7/13",
+      "methode": [
+        "Partie utilisée : 1/{b} + 1/{d} = {n / b}/{n} + {n / d}/{n} = {n / b + n / d}/{n}.",
+        "Il reste {n}/{n} − {n / b + n / d}/{n} = {r}/{n}.",
+        { "methode": "simplifier", "avec": { "n": "r", "d": "n" } }
       ]
     }
   ]

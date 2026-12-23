@@ -24,6 +24,96 @@
       "enonce": "Un article à {prix} € baisse de {p} %. Nouveau prix (en €) ?",
       "reponse": "prix - prix * p / 100",
       "methode": [ { "methode": "nouveau_prix" } ]
+    },
+    {
+      "id": "prix-dun-seul",
+      "niveaux": ["facile"],
+      "tirage": { "objet": "tirer(['cahier', 'stylo', 'livre', 'ticket'])", "n": "entier(3, 9)", "p": "entier(2, 12)" },
+      "enonce": "{n} {objet}s identiques coûtent {n * p} €. Prix d'un {objet} (en €) ?",
+      "reponse": "p",
+      "methode": ["Le prix est proportionnel au nombre de {objet}s : pour 1 {objet}, c'est {n} fois moins.", "{n * p} ÷ {n} = {p} €."]
+    },
+    {
+      "id": "recette",
+      "niveaux": ["facile", "moyen"],
+      "tirage": {
+        "ingredient": "tirer([['de farine', 'g'], ['de sucre', 'g'], ['de chocolat', 'g'], ['de riz', 'g']])",
+        "n": "tirer([2, 3, 4, 5])",
+        "k": "entier(2, 4)",
+        "q": "10 * entier(6, 25)"
+      },
+      "enonce": "Pour {n} personnes, il faut {q} g {ingredient[0]}. Et pour {k * n} personnes (en g) ?",
+      "reponse": "k * q",
+      "methode": ["{k * n} personnes, c'est {k} fois plus que {n} : il faut {k} fois plus {ingredient[0]}.", "{q} × {k} = {k * q} g."]
+    },
+    {
+      "id": "additionner-les-colonnes",
+      "niveaux": ["moyen"],
+      "tirage": { "p": "entier(2, 7)", "a": "entier(2, 5)", "b": "entier(6, 9)", "fruit": "tirer(['pommes', 'poires', 'cerises', 'fraises'])" },
+      "enonce": "{a} kg de {fruit} coûtent {a * p} € et {b} kg coûtent {b * p} €. Prix de {a + b} kg (en €) ?",
+      "reponse": "(a + b) * p",
+      "methode": ["{a + b} kg, c'est {a} kg + {b} kg : on ajoute les deux prix.", "{a * p} + {b * p} = {(a + b) * p} €."]
+    },
+    {
+      "id": "plan-a-lechelle",
+      "niveaux": ["moyen", "difficile"],
+      "tirage": { "e": "tirer([2, 5, 10, 20, 50])", "n": "entier(3, 12)" },
+      "enonce": "Sur un plan, 1 cm représente {e} m. Une rue mesure {n} cm sur le plan. Sa vraie longueur (en m) ?",
+      "reponse": "n * e",
+      "methode": ["Les longueurs du plan sont proportionnelles aux vraies longueurs : {n} cm, c'est {n} fois plus que 1 cm.", "{n} × {e} = {n * e} m."]
+    },
+    {
+      "id": "distance-en-une-heure",
+      "niveaux": ["difficile"],
+      "tirage": { "t": "tirer([[10, 6], [15, 4], [20, 3], [30, 2]])", "d": "entier(3, 12)", "qui": "tirer(['Un cycliste', 'Un bus', 'Un scooter'])" },
+      "enonce": "{qui} parcourt {d} km en {t[0]} min, à vitesse constante. Quelle distance en 1 h (en km) ?",
+      "reponse": "d * t[1]",
+      "methode": ["1 h = 60 min, et 60 = {t[1]} × {t[0]} : la durée est multipliée par {t[1]}, donc la distance aussi.", "{d} × {t[1]} = {d * t[1]} km."]
+    },
+    {
+      "id": "hausse",
+      "niveaux": ["difficile"],
+      "tirage": { "prix": "20 * entier(2, 9)", "p": "tirer([10, 20, 25, 50])" },
+      "enonce": "Un article à {prix} € augmente de {p} %. Nouveau prix (en €) ?",
+      "reponse": "prix + prix * p / 100",
+      "methode": [
+        "On calcule d'abord l'augmentation.",
+        { "methode": "pourcentage", "avec": { "p": "p", "n": "prix" } },
+        "Nouveau prix : {prix} + {nb(prix * p / 100)} = {nb(prix + prix * p / 100)} €."
+      ]
+    },
+    {
+      "id": "ratio",
+      "niveaux": ["difficile"],
+      "tirage": {
+        "r": "tirer([[1, 2], [2, 3], [1, 3], [3, 4], [2, 5], [3, 5]])",
+        "k": "entier(3, 9)",
+        "n": "k * (r[0] + r[1])",
+        "i": "entier(0, 1)",
+        "qui": "['Léa', 'Tom'][i]"
+      },
+      "enonce": "Léa et Tom se partagent {n} images dans le ratio {r[0]} : {r[1]}. Combien pour {qui} ?",
+      "reponse": "k * r[i]",
+      "methode": [
+        "En tout, il y a {r[0]} + {r[1]} = {r[0] + r[1]} parts égales. Une part : {n} ÷ {r[0] + r[1]} = {k} images.",
+        "{qui} a {r[i]} part{s(r[i])} : {r[i]} × {k} = {k * r[i]} images."
+      ]
+    },
+    {
+      "id": "pourcentage-dun-groupe",
+      "niveaux": ["moyen"],
+      "tirage": { "p": "tirer([10, 20, 25, 50])", "n": "20 * entier(6, 40)", "quoi": "tirer(['viennent en bus', 'mangent à la cantine', 'font du théâtre'])" },
+      "enonce": "Un collège a {n} élèves. {p} % {quoi}. Combien d'élèves ?",
+      "reponse": "p * n / 100",
+      "methode": [ { "methode": "pourcentage" } ]
+    },
+    {
+      "id": "quantite-pour-un-prix",
+      "niveaux": ["facile"],
+      "tirage": { "p": "entier(2, 9)", "n": "entier(3, 12)", "fruit": "tirer(['cerises', 'fraises', 'framboises', 'noix'])" },
+      "enonce": "Les {fruit} coûtent {p} € le kilo. Combien de kilos pour {n * p} € ?",
+      "reponse": "n",
+      "methode": ["Chaque kilo coûte {p} € : on cherche combien de fois {p} dans {n * p}.", "{n * p} ÷ {p} = {n} kilos."]
     }
   ]
 }
