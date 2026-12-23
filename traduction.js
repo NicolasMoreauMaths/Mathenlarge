@@ -24,10 +24,14 @@
    textes passent de droite à gauche ; les calculs, les formules et la mise
    en page restent de gauche à droite (voir « Sens de lecture »).
 
-   Pages concernées : leçons, fiches d'exercices et Starters. Pas les
-   exerciseurs (le traducteur réécrit le texte pendant que l'exercice
-   tourne). Une page peut refuser : <html data-traduction="non">, ou au
-   contraire demander le bouton : <html data-traduction="oui">.
+   Mode Bureau : la leçon et l'exercice, affichés dans deux cadres, sont
+   traduits comme ailleurs, et changent de langue ensemble.
+
+   Pages concernées : leçons, fiches d'exercices et Starters. Un exerciseur
+   n'est traduit que s'il le demande, <html data-traduction="oui">, une fois
+   vérifié que son code ne relit pas le texte affiché pour corriger, et que
+   les mots des consignes restent ceux des boutons (OUI / NON…). Une page
+   peut aussi refuser : <html data-traduction="non">.
 
    Chargé par largeur-mobile.js, présent sur toutes les pages.
    ═══════════════════════════════════════════════════════════ */
@@ -73,7 +77,7 @@
   }
 
   /* Le témoin « googtrans » sert seulement à lancer la traduction de la page en cours :
-     on l'efface pour que les exerciseurs, eux, ne soient jamais traduits tout seuls. */
+     on l'efface pour que les pages non concernées ne soient jamais traduites toutes seules. */
   function effacerTemoin() {
     var fin = '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
     document.cookie = 'googtrans' + fin;
@@ -102,7 +106,13 @@
   // L'accueil (le menu principal) : traduit dès l'arrivée quand une langue est choisie
   var accueil = voulu !== 'non' && (fichier === '' || fichier === 'index.html');
   if (accueil) concernee = true;
-  try { if (window.top !== window.self) concernee = accueil = false; } catch (e) { concernee = accueil = false; }
+  // Page affichée dans un cadre : seulement dans le Mode Bureau (leçon et exercice côte à côte)
+  try {
+    if (window.top !== window.self && !/\/bureau\.html$/.test(window.top.location.pathname)) concernee = accueil = false;
+  } catch (e) { concernee = accueil = false; }
+  // Le Bureau lui-même est traduit sans bouton : celui des fiches commande tout
+  var sansBarre = fichier === 'bureau.html';
+  if (sansBarre) concernee = true;
 
   var barre = null, bouton = null, note = null, etat = 'fr', charge = false, codeCharge = '', veille = null;
 
@@ -117,7 +127,7 @@
     /* Le bandeau de Google est masqué : notre bouton le remplace (la mention « Google Traduction » reste affichée) */
     'iframe.skiptranslate,.goog-te-banner-frame,#goog-gt-tt,.goog-te-balloon-frame{display:none!important}' +
     'body{top:0!important}' +
-    '.goog-text-highlight{background:none!important;box-shadow:none!important}' +
+    '.goog-text-highlight,font[class*="VIpgJd"]{background:none!important;box-shadow:none!important}' +
     '#mel-trad-google{display:none!important}' +
     /* La police des titres de l'accueil n'a que l'alphabet latin : pour les autres alphabets,
        on prend une police sans empattement de l'appareil plutôt que le repli « Times ». */
@@ -131,6 +141,8 @@
     'html.translated-rtl .mel-rtl-puce::before{left:auto!important;right:var(--mel-puce)!important}' +
     'html.translated-rtl .mel-rtl :not(.mel-rtl):not(font){direction:ltr}' +
     'html.translated-rtl .mel-rtl :is(.katex,mjx-container,.MathJax,math,code,svg,sup,sub){direction:ltr!important;unicode-bidi:isolate}' +
+    'html.translated-ltr .mel-av,html.translated-rtl .mel-ap{margin-left:.25em}' +
+    'html.translated-ltr .mel-ap,html.translated-rtl .mel-av{margin-right:.25em}' +
     '@media print{.mel-trad{display:none!important}}';
 
   function majBouton() {
@@ -158,20 +170,35 @@
     bouton.addEventListener('click', basculer);
     barre.appendChild(note); barre.appendChild(bouton);
     // Sur l'accueil, la page est une rangée (menu + contenu) : la barre va en tête du contenu
+    if (sansBarre) { majBouton(); return; }
     var ou = (accueil && document.getElementById('main-content')) || document.body;
     ou.insertBefore(barre, ou.firstChild);
     majBouton();
   }
 
   /* ---------- Ce qui ne doit pas être traduit ---------- */
-  var JAMAIS = '.katex,mjx-container,.MathJax,math,code,pre,kbd,samp,svg,canvas,input,textarea,select,sup,sub,var,' +
+  var JAMAIS = '.notranslate,.katex,mjx-container,.MathJax,math,code,pre,kbd,samp,svg,canvas,input,textarea,select,sup,sub,var,' +
                '[class*="frac"],[class*="math"],[class*="formule"],[class*="equation"],[class*="mel-saisie"],.cq-ico';
   // Texte « de maths » : pas de mot de trois lettres ou plus (a, b, x, AB, 3x + 2, 12 cm…)
+  var PETITS_MOTS = /^(et|ou|un|le|la|de|du|en|au|si|ne|on|il|sa|se|ce|tu|ta|te|Et|Ou|Un|Le|La|De|Du|En|Au|Si|Ne|On|Il|Sa|Se|Ce|Tu|Ta)$/;
+  // Jours et mois abrégés : seuls, Google traduit « mer. » par la mer et « jeu. » par un jeu
+  var ABREGES = /^(lun|mar|mer|jeu|ven|sam|dim|janv|févr|avr|juil|sept|oct|nov|déc)\.$/i;
   function estMaths(t) {
     t = t.trim();
-    return t.length > 0 && t.length <= 30 && /^[\sA-Za-z0-9+\-−–×÷·*=<>≤≥≠≈(){}\[\],.;:²³√π°%\/'′|^_]*$/.test(t) && !/[A-Za-z]{3,}/.test(t);
+    if (PETITS_MOTS.test(t)) return false;
+    if (ABREGES.test(t)) return true;
+    return t.length > 0 && t.length <= 30 && /^[\sA-Za-z0-9+\-−–×÷·*=<>≤≥≠≈(){}\[\],.;:?²³√π°%\/'′|^_]*$/.test(t) && !/[A-Za-z]{3,}/.test(t);
   }
-  function marquer(e) { e.classList.add('notranslate'); e.setAttribute('translate', 'no'); }
+  function marquer(e) {
+    if (e.classList.contains('mel-vu')) return;
+    e.classList.add('notranslate', 'mel-vu'); e.setAttribute('translate', 'no');
+    // Google supprime l'espace entre un mot et un morceau non traduit : on note où il y en avait un (voir .mel-av, .mel-ap)
+    var x = e;
+    while (x.parentElement && x.parentElement.childNodes.length === 1 && /^(SPAN|B|STRONG|I|EM|U|MARK)$/.test(x.parentElement.tagName)) x = x.parentElement;
+    var av = x.previousSibling, ap = x.nextSibling;
+    if (av && av.nodeType === 3 && /\S\s+$/.test(av.nodeValue)) x.classList.add('mel-av');
+    if (ap && ap.nodeType === 3 && /^\s+\S/.test(ap.nodeValue)) x.classList.add('mel-ap');
+  }
   function proteger(zone) {
     if (!zone || zone.nodeType !== 1) return;
     if (zone.matches && zone.matches(JAMAIS)) marquer(zone);
@@ -351,6 +378,22 @@
     if (nouvelEtat === 'traduit' && /\btranslated-rtl\b/.test(racine.className)) suivreSens();
   }
 
+  /* Texte ajouté après coup (question suivante, correction…) : Google ne relit la page que si un
+     élément est ajouté tout en bas de <body>. On y remet donc un repère vide à chaque nouveau texte. */
+  var repere = null, relance = 0;
+  function aTraduire(n) {
+    var e = n.nodeType === 3 ? n.parentElement : n;
+    if (!e || e.nodeType !== 1 || n === repere || e.closest('font,.notranslate,svg,script,style')) return false;
+    return /[A-Za-zÀ-ÿ]{2,}/.test(n.textContent) && (n.nodeType === 3 || !n.querySelector('font'));
+  }
+  function relancerGoogle() {
+    clearTimeout(relance);
+    relance = setTimeout(function () {
+      if (!repere) { repere = document.createElement('span'); repere.hidden = true; }
+      document.body.appendChild(repere);
+    }, 60);
+  }
+
   function traduire() {
     var code = langue();
     if (!code) return;
@@ -358,7 +401,13 @@
     proteger(document.body);
     if (!veille) {
       veille = new MutationObserver(function (ms) {
-        for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) proteger(ms[i].addedNodes[j]);
+        var nouveau = false;
+        for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
+          var n = ms[i].addedNodes[j];
+          proteger(n);
+          nouveau = nouveau || aTraduire(n);
+        }
+        if (nouveau && estTraduit()) relancerGoogle();
       });
       veille.observe(document.body, { childList: true, subtree: true });
     }
@@ -370,10 +419,12 @@
       return attendre(estTraduit, function () { fini('traduit'); }, function () { recharger(); }, 24);
     }
     charge = true; codeCharge = code;
-    document.cookie = 'googtrans=/fr/' + code + ';path=/';
+    function poserTemoin() { document.cookie = 'googtrans=/fr/' + code + ';path=/'; }
+    poserTemoin();
     var d = document.createElement('div'); d.id = 'mel-trad-google'; document.body.appendChild(d);
     window.__melTradInit = function () {
       try {
+        poserTemoin();   // dans le Bureau, l'autre cadre a pu l'effacer entre-temps
         new window.google.translate.TranslateElement({ pageLanguage: 'fr', includedLanguages: code, autoDisplay: false }, 'mel-trad-google');
       } catch (e) { fini('panne'); }
     };
@@ -381,7 +432,8 @@
     s.src = 'https://translate.google.com/translate_a/element.js?cb=__melTradInit';
     s.onerror = function () { fini('panne'); };
     document.head.appendChild(s);
-    attendre(estTraduit, function () { fini('traduit'); }, function () { fini('panne'); }, 60);
+    attendre(function () { if (estTraduit()) return true; poserTemoin(); return false; },
+      function () { fini('traduit'); }, function () { fini('panne'); }, 60);
   }
   // Dernier recours : recharger la page, qui sera traduite à l'arrivée
   function recharger() { location.reload(); }
@@ -427,7 +479,13 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();
-  window.addEventListener('storage', function (e) { if (e.key === CLE) majBouton(); });
+  // Changement fait dans une autre page ouverte (l'autre moitié du Bureau, un autre onglet) : on suit
+  window.addEventListener('storage', function (e) {
+    if (e.key === CLE) majBouton();
+    if (e.key !== CLE_AUTO || !bouton || bouton.getAttribute('aria-busy') === 'true') return;
+    if (e.newValue === 'non' && etat === 'traduit') francais();
+    else if (e.newValue !== 'non' && etat !== 'traduit' && langue()) traduire();
+  });
 
   window.MelTraduction = { langues: LANGUES, langue: langue, choisir: choisir };
 })();
