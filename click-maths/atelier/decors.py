@@ -5,6 +5,7 @@ PLACES : où se pose chaque objet acheté → (x, y, z, rotation, échelle). z >
 import math
 import random
 
+import bpy
 from mathutils import Vector
 
 from outils import (ambiance, anneau, boite, boule, coins_ronds, crayon, cylindre, fil, groupe, lampe, matiere, plaque, prisme, rectangle, rond, texte, tour)
@@ -35,8 +36,47 @@ PLACES = {
 }
 
 
+NUIT = False  # la même pièce, la nuit : seule la lampe de chevet éclaire
+FINITION = None  # le plateau choisi (perso.BUREAUX), sinon celui de la pièce
+LAMPE = (2.88, 1.8)
+
+
 def table(m, bord):
+    if FINITION:
+        m, bord = FINITION()
     return [boite((14, 4.6, 0.3), m, (0, 0.2, -0.3), arrondi=0.06), boite((14, 0.12, 0.36), bord, (0, -2.12, -0.36), arrondi=0.05)]
+
+
+def lampe_de_chevet():
+    """Au fond à droite du bureau ; éteinte le jour, allumée la nuit"""
+    x, y = LAMPE
+    tour([(0.2, 0), (0.21, 0.02), (0.2, 0.05), (0.1, 0.075)], matiere("or_", 0.25, 1), (x, y, 0), arrondi=0.01)
+    boule(0.2, matiere("menthe", 0.2), (x, y, 0.25), (1, 1, 0.95))
+    tour([(0.05, 0.43), (0.035, 0.46), (0.03, 0.72)], matiere("or_", 0.25, 1), (x, y, 0))
+    abat = tour([(0.42, 0.66), (0.27, 1.22), (0.26, 1.22), (0.41, 0.66)], matiere("#ffb35c", 0.8, lumiere=1.15) if NUIT else matiere("creme", 0.9), (x, y, 0))
+    for h, r in ((0.665, 0.418), (1.215, 0.268)):
+        anneau(r, 0.014, matiere("#ff9d3f", 0.8, lumiere=0.8) if NUIT else matiere("jaune", 0.8), (x, y, h))
+    if NUIT:
+        abat.visible_shadow = False
+        a = boule(0.11, matiere("#fff0c4", 1, lumiere=5), (x, y, 0.84)); a.visible_shadow = False
+
+
+def nuit():
+    """On éteint tout : il reste un clair de lune bleu, et la lampe"""
+    for o in bpy.context.scene.objects:
+        if o.type == "LIGHT" and o.data.type == "AREA":
+            o.data.energy *= 0.075; o.data.color = (0.42, 0.52, 1.0)
+    ambiance("#4a58a8", "#2a2a52", 0.2)
+    x, y = LAMPE
+    lampe("POINT", (x, y - 0.05, 0.86), (0, 0, 0), 62, "#ffb45e").data.shadow_soft_size = 0.14
+    lampe("AREA", (x - 0.35, y - 0.5, 1.5), (-0.3, -0.9, 0), 105, "#ffbd70", 0.45)
+
+
+def piece(classe):
+    DECORS[classe]()
+    lampe_de_chevet()
+    if NUIT:
+        nuit()
 
 
 def cahier(couleur="bleu"):
@@ -51,12 +91,6 @@ def cahier(couleur="bleu"):
         p.append(boite((0.007, c["h"] - 0.05, 0.0012), marge, (s * c["l"] / 2 - c["l"] / 2 + 0.17, c["y"], c["z"] - 0.0002), arrondi=0))
     p += [anneau(0.055, 0.011, matiere("gris", 0.22, 1), (0, c["y"] - c["h"] / 2 + 0.14 + i * 0.148, c["z"] - 0.01), (90, 0, 0)) for i in range(10)]
     return p
-
-
-def grand_crayon():
-    """Le crayon que l'élève fait écrire : sa pointe touche la page de droite."""
-    a = Vector((0.66, -0.42, 0.74)).to_track_quat("Z", "Y").to_euler()  # penché vers l'élève et vers la droite, pour ne rien cacher
-    return crayon(1.6, 0.1, "jaune", lieu=(0.5, -0.86, CAHIER["z"]), tourne=[math.degrees(x) for x in a], mine="encre", pointe_en_bas=True)
 
 
 def livres(x0, x1, y, z, graine, couleurs, penche=True):
@@ -85,13 +119,17 @@ def chambre():
             cylindre(0.045, 0.012, pois, (i * 0.62 + (0.31 if k % 2 else 0), MUR, -0.3 + k * 0.5), (90, 0, 0), 0.002, 20)
     # la fenêtre
     x, z, l, h = -0.05, 2.02, 2.5, 1.95
-    boite((l, 0.02, h), matiere("#8fd3ff", 1, lumiere=0.9), (x, MUR - 0.02, z - h / 2), arrondi=0)
-    boite((l, 0.02, 0.55), matiere("#cdeeff", 1, lumiere=0.8), (x, MUR - 0.03, z - h / 2), arrondi=0)
+    boite((l, 0.02, h), matiere("#16205a" if NUIT else "#8fd3ff", 1, lumiere=0.7 if NUIT else 0.9), (x, MUR - 0.02, z - h / 2), arrondi=0)
+    boite((l, 0.02, 0.55), matiere("#26357c" if NUIT else "#cdeeff", 1, lumiere=0.6 if NUIT else 0.8), (x, MUR - 0.03, z - h / 2), arrondi=0)
     for a, b, k in ((-0.8, 0.55, 0.2), (-0.6, 0.62, 0.27), (-0.36, 0.55, 0.19), (0.5, 0.2, 0.14), (0.66, 0.25, 0.19), (0.84, 0.2, 0.13)):
-        boule(k, matiere("blanc", 1, lumiere=0.55), (x + a, MUR - 0.05, z + b), (1.25, 0.1, 0.8))
-    cylindre(0.24, 0.02, matiere("#ffe27a", 1, lumiere=1.4), (x + 0.75, MUR - 0.035, z + 0.62), (90, 0, 0), 0.002)
+        boule(k, matiere("#46539c", 1, lumiere=0.35) if NUIT else matiere("blanc", 1, lumiere=0.55), (x + a, MUR - 0.05, z + b), (1.25, 0.1, 0.8))
+    cylindre(0.24, 0.02, matiere("#fff0c0" if NUIT else "#ffe27a", 1, lumiere=1.4), (x + 0.75, MUR - 0.035, z + 0.62), (90, 0, 0), 0.002)
     for base, amp, phase, c, y in ((0.75, 0.16, 0.4, "#a5e0a0", 0.04), (0.5, 0.18, 2.6, "#79cc8c", 0.05), (0.3, 0.12, 4.4, "#56b87c", 0.06)):  # les collines
-        plaque([(x + l * (i / 24 - 0.5), z - h / 2 + base + amp * math.sin(phase + 5 * i / 24)) for i in range(25)] + [(x + l / 2, z - h / 2), (x - l / 2, z - h / 2)], 0.004, matiere(c, 1, lumiere=0.25), (0, MUR - y, 0), (90, 0, 0), 0)
+        plaque([(x + l * (i / 24 - 0.5), z - h / 2 + base + amp * math.sin(phase + 5 * i / 24)) for i in range(25)] + [(x + l / 2, z - h / 2), (x - l / 2, z - h / 2)], 0.004, matiere({"#a5e0a0": "#2f4f86", "#79cc8c": "#24407a", "#56b87c": "#1a3168"}[c] if NUIT else c, 1, lumiere=0.25), (0, MUR - y, 0), (90, 0, 0), 0)
+    if NUIT:
+        n = random.Random(3)
+        for i in range(34):
+            boule(n.choice((0.011, 0.015, 0.022)), matiere("#fff3c8", 1, lumiere=5), (x + n.uniform(-1.15, 1.15), MUR - 0.04, z + n.uniform(0.0, 0.92)), (1, 0.3, 1))
     cadre = matiere("blanc", 0.5)
     for dx in (-l / 2, 0, l / 2):
         boite((0.1, 0.12, h + 0.1), cadre, (x + dx, MUR - 0.08, z - h / 2 - 0.05), arrondi=0.02)

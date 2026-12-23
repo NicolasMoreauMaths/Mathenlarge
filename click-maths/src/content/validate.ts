@@ -32,10 +32,10 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
   const classes = lire(jeu.Classes, brut.classes, "classes.json"), ameliorations = lire(jeu.Ameliorations, brut.ameliorations, "ameliorations.json"), reglages = lire(jeu.Reglages, brut.reglages, "reglages.json");
   const methodes = lire(Methodes, brut.methodes, "methodes.json"), listes = lire(jeu.Listes, brut.listes, "listes.json"), reponses = lire(jeu.Reponses, brut.reponses, "reponses.json");
   const competences = lire(jeu.Competences, brut.competences, "competences.json"), succes = lire(jeu.ListeSucces, brut.succes, "succes.json"), bulletin = lire(jeu.Bulletin, brut.bulletin, "bulletin.json");
-  const sons = lire(jeu.Sons, brut.sons, "sons.json"), textes = lire(jeu.Textes, brut.textes, "textes.json"), images = lire(jeu.Images, brut.images, "images.json"), scenes = lire(jeu.Scenes, brut.scenes, "scenes.json");
+  const sons = lire(jeu.Sons, brut.sons, "sons.json"), textes = lire(jeu.Textes, brut.textes, "textes.json"), images = lire(jeu.Images, brut.images, "images.json"), scenes = lire(jeu.Scenes, brut.scenes, "scenes.json"), personnalisation = lire(jeu.Personnalisation, brut.personnalisation, "personnalisation.json");
   const questions = brut.questions.map((q) => lire(Questions, q.donnees, q.fichier)).filter((q) => q != null);
-  if (problemes.length || !classes || !ameliorations || !reglages || !methodes || !listes || !reponses || !competences || !succes || !bulletin || !sons || !textes || !images || !scenes) return { problemes, contenu: null, bilan: {} };
-  const contenu: Contenu = { classes, ameliorations, reglages, methodes, listes, reponses, competences, succes, bulletin, sons, images, scenes, textes, questions };
+  if (problemes.length || !classes || !ameliorations || !reglages || !methodes || !listes || !reponses || !competences || !succes || !bulletin || !sons || !textes || !images || !scenes || !personnalisation) return { problemes, contenu: null, bilan: {} };
+  const contenu: Contenu = { classes, ameliorations, reglages, methodes, listes, reponses, competences, succes, bulletin, sons, images, scenes, personnalisation, textes, questions };
 
   /* 2. La cohérence de l'ensemble */
   const essayer = (fichier: string, ou: string, f: () => void) => { try { f(); } catch (e) { erreur(fichier, ou, (e as Error).message); } };
@@ -69,9 +69,17 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
 
   // Décors : un bureau par classe, une place sur le bureau pour chaque amélioration
   for (const c of classes) {
-    const objets = scenes.decors.find((d) => d.classe === c.id)?.objets;
-    if (!objets) { erreur("scenes.json", c.nom, "aucun décor pour cette classe (voir atelier/decors.py)"); continue; }
+    const decor = scenes.decors.find((d) => d.classe === c.id), objets = decor?.objets;
+    if (!decor || !objets) { erreur("scenes.json", c.nom, "aucun décor pour cette classe (voir atelier/decors.py)"); continue; }
     for (const a of ameliorations) if (a.classe === c.id && !objets.some((o) => o.id === a.id)) erreur("scenes.json", a.id, "cet objet n'a pas de place sur le bureau (voir PLACES dans atelier/decors.py)");
+    for (const x of personnalisation.crayons) if (!decor.crayons[x.id]) erreur("personnalisation.json", x.nom, `ce crayon n'a pas été dessiné pour la pièce de ${c.nom} (voir atelier/perso.py)`);
+    for (const x of personnalisation.cahiers) if (!decor.cahiers[x.id]) erreur("personnalisation.json", x.nom, `ce cahier n'a pas été dessiné pour la pièce de ${c.nom} (voir atelier/perso.py)`);
+    if (!personnalisation.cahiers.some((x) => x.id === personnalisation.cahierParClasse[c.id] && !x.si)) erreur("personnalisation.json", "cahierParClasse", `il faut un cahier sans condition pour la ${c.nom}`);
+  }
+  for (const [nom, l] of Object.entries({ crayons: personnalisation.crayons, cahiers: personnalisation.cahiers, bureaux: personnalisation.bureaux, moments: personnalisation.moments })) {
+    unique("personnalisation.json", l.map((x) => x.id));
+    if (l[0]!.si) erreur("personnalisation.json", nom, "le premier de la liste est celui du départ : il ne doit pas avoir de condition");
+    for (const x of l) if (!x.si !== !x.condition) erreur("personnalisation.json", x.nom, "« si » et « condition » vont ensemble : la règle, et la même chose en français");
   }
 
   // Réglages
@@ -141,6 +149,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
     let essais = 0;
     const faits = Object.keys(M.partie.faits());
     for (const s of succes) verifFormule(s.si, faits, "succes.json", s.nom);
+    for (const x of [...personnalisation.crayons, ...personnalisation.cahiers, ...personnalisation.bureaux, ...personnalisation.moments]) verifFormule(x.si, faits, "personnalisation.json", x.nom);
     for (const t of questions) for (const [niveau, nom] of NIVEAUX.entries()) for (const q of M.questions.questionsDe(t.id, niveau)) {
       const f = `questions/${t.id}.json`, ou = `${q.id} (${nom})`;
       let bon = true;

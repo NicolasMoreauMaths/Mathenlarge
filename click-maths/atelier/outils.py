@@ -321,8 +321,8 @@ def ambiance(haut, bas, force):
 def rendre(chemin, l, h, essais=64, transparent=True):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
-    s.cycles.samples, s.cycles.use_denoising, s.cycles.use_adaptive_sampling, s.cycles.adaptive_threshold = essais, True, True, 0.02
-    s.cycles.max_bounces, s.cycles.transparent_max_bounces, s.cycles.caustics_refractive, s.cycles.caustics_reflective = 6, 8, False, False
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.use_adaptive_sampling, s.cycles.adaptive_threshold = essais, True, True, float(os.environ.get("SEUIL", 0.05))
+    s.cycles.max_bounces, s.cycles.transparent_max_bounces, s.cycles.caustics_refractive, s.cycles.caustics_reflective = 4, 8, False, False
     s.cycles.film_transparent_glass = False
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = l, h, 100
     s.render.film_transparent = transparent

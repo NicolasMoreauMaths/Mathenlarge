@@ -5,6 +5,7 @@ import { $, P, R, contenu, defis, deuxFois, image, imageDecor, message, nomClass
 import { abandonner, annoncerPassage, brancherDefi, enCours, lancer, lancerStyloDore } from "./defi.ts";
 import { fermer, garderCurseur, ouverte, ouvrir } from "./fenetres.ts";
 import { confettis } from "./fete.ts";
+import { brancherPerso, fermerPerso, persoOuvert, surveillerOffres } from "./perso.ts";
 import { brancherScene } from "./scene.ts";
 import { note } from "./sons.ts";
 import { charger, enregistrer } from "./stockage.ts";
@@ -44,7 +45,7 @@ $("lvbtn").onclick = choisirClasse;
 /* ── Boutons ── */
 poser($("bbtn"), t("page.bulletin")); poser($("lvbtn"), t("page.changer_classe")); poser($("rst"), t("carnet.effacer"));
 construireBoutique((place, maitrise) => lancer(maitrise ? "maitrise" : "achat", place));
-brancherClic(); brancherScene();
+brancherClic(); brancherScene(); brancherPerso();
 brancherDefi({ erreur: afficherErreurs, conseil });
 brancherBulletin();
 brancherCarnet({ importee() { toutAfficher(); if (P.s.lvl == null) choisirClasse(); } });
@@ -57,14 +58,14 @@ const afficherSon = () => { poser($("snd-t"), t(P.s.snd ? "carnet.son_oui" : "ca
 $("snd").onclick = () => { P.s.snd = !P.s.snd; afficherSon(); note("reglage"); enregistrer(); };
 deuxFois($("rst"), $("rst"), t("carnet.effacer"), t("carnet.effacer_confirmer"), () => { P.recommencer(); enregistrer(); afficherSon(); toutAfficher(); choisirClasse(); });
 document.onkeydown = (e) => {
-  if (e.key === "Escape") { if (ouverte("bul")) fermer("bul"); else if (enCours()) abandonner(); }
+  if (e.key === "Escape") { if (ouverte("bul")) fermer("bul"); else if (enCours()) abandonner(); else if (persoOuvert()) fermerPerso(); }
   garderCurseur(e);
 };
 
 /* ── Le temps passe ── */
 let prochainStylo = Date.now() + R.styloDore.premier * 1000;
 function passerStylo(): void {
-  if (document.getElementById("gold") || enCours() || ouverte("bul") || ouverte("lvl") || Date.now() <= prochainStylo) return;
+  if (document.getElementById("gold") || persoOuvert() || enCours() || ouverte("bul") || ouverte("lvl") || Date.now() <= prochainStylo) return;
   const b = document.createElement("button");
   b.id = "gold"; b.innerHTML = `<img src="${image("stylo-dore")}" alt=""><b></b>`; poser(b.querySelector("b")!, t("defi.stylo"));
   b.style.left = 5 + Math.random() * 55 + "%"; b.style.top = 15 + Math.random() * 60 + "%";
@@ -74,7 +75,7 @@ function passerStylo(): void {
   prochainStylo = Date.now() + defis.attenteStylo();
 }
 let avant = Date.now();
-setInterval(() => { const n = Date.now(); P.avancer((n - avant) / 1000); avant = n; surveillerSucces(); rafraichir(); }, 200);
+setInterval(() => { const n = Date.now(); P.avancer((n - avant) / 1000); avant = n; surveillerSucces(); surveillerOffres(); rafraichir(); }, 200);
 setInterval(passerStylo, 1000);
 setInterval(enregistrer, 5000);
 

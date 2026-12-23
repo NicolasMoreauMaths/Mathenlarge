@@ -1,10 +1,12 @@
 """Fabrique les images du jeu.
 
   python rendre.py logo                le titre                          → images/logo.webp
-  python rendre.py decors [classe …]    les quatre pièces, sans les objets  → images/decors/<classe>/fond.webp
-  python rendre.py couches [classe …]   les objets posés sur le bureau     → images/decors/<classe>/<id>.webp et src/data/scenes.json
-  python rendre.py vignettes            à relancer après « decors » ou « couches »
+  python rendre.py decors [classe …]    les pièces vides                  → images/decors/<classe>/fond.webp
+  python rendre.py bureaux [classe …]   les autres plateaux de bureau     → images/decors/<classe>/bureau-<nom>.webp
+  python rendre.py couches [classe …]   cahiers, crayons et objets posés  → images/decors/<classe>/<nom>.webp et src/data/scenes.json
+  python rendre.py vignettes            à relancer après les commandes précédentes
   python rendre.py essai [classe …]     un aperçu rapide (ESSAIS=24 ECHELLE=0.5), dans le dossier temporaire
+        Les mêmes commandes avec NUIT=1 devant font les images de nuit (→ images/decors/<classe>/nuit/).
   python rendre.py icones [nom …]     les objets de la boutique et des boutons   → images/objets/<nom>.webp
 """
 import fcntl
@@ -21,6 +23,7 @@ from PIL import Image, ImageFilter
 
 import decors
 import objets
+import perso
 from outils import ambiance, bornes, boite, camera, groupe, lampe, matiere, rendre, texte, vider
 
 IMAGES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images")
@@ -104,54 +107,96 @@ def seulement_ombre(garder):
     t = boite((14, 4.6, 0.3), "blanc", (0, 0.2, -0.3), arrondi=0); t.is_shadow_catcher = True
 
 
-def decor(classe, essais, k):
-    vider(); decors.DECORS[classe](); decors.cahier(decors.CAHIERS[classe]); cadre()
-    f = os.path.join(tempfile.gettempdir(), f"decor-{classe}.png")
-    rendre(f, int(VUE_L * k), int(VUE_H * k), essais, transparent=False)
-    d = os.path.join(IMAGES, "decors", classe); os.makedirs(d, exist_ok=True)
-    Image.open(f).convert("RGB").save(os.path.join(d, "fond.webp"), quality=84, method=6)
+def dossier(classe):
+    d = os.path.join(IMAGES, "decors", classe, *(["nuit"] if decors.NUIT else [])); os.makedirs(d, exist_ok=True)
+    return d
 
 
-def pages():
-    """Les coins des deux pages du cahier, vus par la caméra (en % de l'image) : le jeu écrit dessus."""
+def ecran(points):
+    """Où tombent ces points sur l'image, en % (depuis le haut à gauche)"""
     from bpy_extras.object_utils import world_to_camera_view as projeter
     vider(); cam = cadre(); s = bpy.context.scene
     s.render.resolution_x, s.render.resolution_y = VUE_L, VUE_H
     bpy.context.view_layer.update()
-    c, sortie = decors.CAHIER, []
-    for g in (-1, 0):
-        x0 = g * c["l"]
-        coins = [(x0, c["y"] + c["h"] / 2), (x0 + c["l"], c["y"] + c["h"] / 2), (x0 + c["l"], c["y"] - c["h"] / 2), (x0, c["y"] - c["h"] / 2)]
-        q = [projeter(s, cam, Vector((x, y, c["z"]))) for x, y in coins]
-        sortie.append([[round(100 * p.x, 2), round(100 * (1 - p.y), 2)] for p in q])
-    return sortie
+    return [[round(100 * p.x, 2), round(100 * (1 - p.y), 2)] for p in (projeter(s, cam, Vector(q)) for q in points)]
+
+
+FOND_TABLE = 2.5  # le bord du bureau, contre le mur
+
+
+def decor(classe, essais, k, bureau=None):
+    """La pièce vide ; avec « bureau », seulement le plateau de cette finition (tout ce qui est sous le bord du fond)"""
+    haut = ecran([(0, FOND_TABLE, 0)])[0][1]
+    decors.FINITION = perso.BUREAUX[bureau] if bureau else None
+    vider(); decors.piece(classe); cadre()
+    decors.FINITION = None
+    s = bpy.context.scene
+    s.render.use_border, s.render.use_crop_to_border = bool(bureau), False
+    s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0, 1, 0, 1 - haut / 100 + 0.004
+    f = os.path.join(tempfile.gettempdir(), f"decor-{classe}-{bureau}-{decors.NUIT}.png")
+    rendre(f, int(VUE_L * k), int(VUE_H * k), essais, transparent=False)
+    s.render.use_border = False
+    im = Image.open(f).convert("RGB")
+    if bureau:
+        im = im.crop((0, round(haut * im.height / 100), im.width, im.height))
+    im.save(os.path.join(dossier(classe), f"bureau-{bureau}.webp" if bureau else "fond.webp"), quality=84, method=6)
+
+
+def pages():
+    """Les coins des deux pages du cahier : le jeu écrit dessus."""
+    c = decors.CAHIER
+    return [ecran([(x0, c["y"] + c["h"] / 2, c["z"]), (x0 + c["l"], c["y"] + c["h"] / 2, c["z"]), (x0 + c["l"], c["y"] - c["h"] / 2, c["z"]), (x0, c["y"] - c["h"] / 2, c["z"])]) for x0 in (-c["l"], 0)]
+
+
+SCENES = os.path.join(IMAGES, "..", "src", "data", "scenes.json")
+
+
+def lire_scenes():
+    return json.load(open(SCENES, encoding="utf8")) if os.path.exists(SCENES) else {"decors": []}
 
 
 def noter(classe, nom, valeur):
-    """Range la position d'un objet dans src/data/scenes.json (créé par l'atelier, ne pas l'écrire à la main)."""
-    f = os.path.join(IMAGES, "..", "src", "data", "scenes.json")
-    with open(f + ".verrou", "w") as v:
+    """Range la position d'une image dans src/data/scenes.json (créé par l'atelier, ne pas l'écrire à la main)."""
+    with open(SCENES + ".verrou", "w") as v:
         fcntl.flock(v, fcntl.LOCK_EX)
-        d = json.load(open(f, encoding="utf8")) if os.path.exists(f) else {"largeur": VUE_L, "hauteur": VUE_H, "pages": pages(), "decors": []}
+        d = lire_scenes()
+        d.update(largeur=VUE_L, hauteur=VUE_H, pages=pages(), horizon=ecran([(0, 1e6, 3.95)])[0][1], bureau={"haut": ecran([(0, FOND_TABLE, 0)])[0][1], "fond": ecran([(0, 1.75, 0)])[0][1], "devant": ecran([(0, -1.85, 0)])[0][1]})
         c = next((x for x in d["decors"] if x["classe"] == classe), None)
         if c is None:
-            c = {"classe": classe, "crayon": None, "objets": []}; d["decors"].append(c); d["decors"].sort(key=lambda x: -int(x["classe"][0]))
-        if nom == "crayon":
-            c["crayon"] = valeur
-        else:
-            c["objets"] = [o for o in c["objets"] if o["id"] != nom] + [{"id": nom, **valeur, "profondeur": round(-decors.PLACES[classe][nom][1], 2)}]
-            c["objets"].sort(key=lambda o: o["profondeur"])
-        with open(f, "w", encoding="utf8") as sortie:
-            sortie.write("{\n  " + ",\n  ".join(f'"{k}": {json.dumps(d[k])}' for k in ("largeur", "hauteur", "pages")) + ',\n  "decors": [\n    '
-                         + ",\n    ".join('{ "classe": %s, "crayon": %s, "objets": [\n      %s\n    ] }' % (json.dumps(x["classe"]), json.dumps(x["crayon"]), ",\n      ".join(json.dumps(o) for o in x["objets"])) for x in d["decors"]) + "\n  ]\n}\n")
+            c = {"classe": classe}; d["decors"].append(c); d["decors"].sort(key=lambda x: -int(x["classe"][0]))
+        for x in d["decors"]:
+            x.setdefault("crayons", {}); x.setdefault("cahiers", {}); x.setdefault("objets", [])
+        genre, _, n = nom.partition("-")
+        if genre in ("crayon", "cahier"):
+            c[genre + "s"][n] = valeur
+        elif nom:
+            c["objets"] = [o for o in c["objets"] if o["id"] != nom] + [{"id": nom, **valeur}]
+        for x in d["decors"]:  # le pied de l'objet, pour le déplacer en gardant la perspective
+            for o in x["objets"]:
+                o["pied"] = ecran([(*decors.PLACES[x["classe"]][o["id"]][:2], 0)])[0]; o.pop("profondeur", None)
+            x["objets"].sort(key=lambda o: o["pied"][1])
+        j = json.dumps
+        texte_json = ("{\n  " + ",\n  ".join(f'"{k}": {j(d[k])}' for k in ("largeur", "hauteur", "pages", "horizon", "bureau")) + ',\n  "decors": [\n    '
+                         + ",\n    ".join('{ "classe": %s,\n      "crayons": %s,\n      "cahiers": %s,\n      "objets": [\n      %s\n    ] }' % (j(x["classe"]), j(x["crayons"]), j(x["cahiers"]), ",\n      ".join(j(o) for o in x["objets"])) for x in d["decors"]) + "\n  ]\n}\n")
+        with open(SCENES + ".neuf", "w", encoding="utf8") as sortie:  # on ne remplace le fichier qu'une fois tout écrit
+            sortie.write(texte_json)
+        os.replace(SCENES + ".neuf", SCENES)
 
 
 def couche(classe, nom, essais, k):
-    """Un objet du décor, seul, vu par la même caméra : on le recadre et on retient où il se pose (en % de l'image)."""
-    vider(); decors.DECORS[classe]()
+    """Un objet du bureau, seul, vu par la même caméra : on le recadre et on retient où il se pose (en % de l'image).
+    La nuit, on reprend le cadrage du jour : les deux images se remplacent l'une l'autre."""
+    c = next((x for x in lire_scenes()["decors"] if x["classe"] == classe), {})
+    genre, _, n = nom.partition("-")
+    place = c.get(genre + "s", {}).get(n) if genre in ("crayon", "cahier") else next((o for o in c.get("objets", []) if o["id"] == nom), None)
+    if decors.NUIT and not place:
+        raise SystemExit(f"{classe}:{nom} : faire d'abord l'image de jour")
+    vider(); decors.piece(classe)
     avant = set(bpy.context.scene.objects)
-    if nom == "crayon":
-        decors.grand_crayon()
+    if genre == "crayon":
+        perso.grand_crayon(n)
+    elif genre == "cahier":
+        decors.cahier(perso.CAHIERS[n])
     else:
         objets.OBJETS[nom]()
         x, y, z, a, e = decors.PLACES[classe][nom]
@@ -160,62 +205,70 @@ def couche(classe, nom, essais, k):
     from bpy_extras.object_utils import world_to_camera_view as projeter
     cam, s = cadre(), bpy.context.scene  # on ne calcule que la zone de l'objet et de son ombre
     s.render.resolution_x, s.render.resolution_y = VUE_L, VUE_H
-    q = [projeter(s, cam, p) for p in bornes()]
-    x0, x1, y0, y1 = min(p.x for p in q), max(p.x for p in q), min(p.y for p in q), max(p.y for p in q)
-    m = 0.03 + 0.3 * (x1 - x0)
+    if decors.NUIT:
+        x0, x1, y0, y1 = place["x"] / 100, (place["x"] + place["l"]) / 100, 1 - (place["y"] + place["h"]) / 100, 1 - place["y"] / 100
+        cote = (max(0, x0), min(1, x1), max(0, y0), min(1, y1))
+    else:
+        q = [projeter(s, cam, p) for p in bornes()]
+        x0, x1, y0, y1 = min(p.x for p in q), max(p.x for p in q), min(p.y for p in q), max(p.y for p in q)
+        m = 0.03 + (0.06 if genre == "cahier" else 0.3) * (x1 - x0)
+        cote = (max(0, x0 - m), min(1, x1 + m), max(0, y0 - m * 0.6), min(1, y1 + 0.02))
     s.render.use_border, s.render.use_crop_to_border = True, False
-    s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = max(0, x0 - m), min(1, x1 + m), max(0, y0 - m * 0.6), min(1, y1 + 0.02)
-    f = os.path.join(tempfile.gettempdir(), f"couche-{classe}-{nom}.png")
+    s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = cote
+    f = os.path.join(tempfile.gettempdir(), f"couche-{classe}-{nom}-{decors.NUIT}.png")
     rendre(f, int(VUE_L * k), int(VUE_H * k), essais)
+    s.render.use_border = False
     p = np.asarray(Image.open(f)).copy()
-    a, b = int(s.render.border_min_x * p.shape[1]), int(np.ceil(s.render.border_max_x * p.shape[1]))
-    c, d = int((1 - s.render.border_max_y) * p.shape[0]), int(np.ceil((1 - s.render.border_min_y) * p.shape[0]))
-    p[c:d, a:b] = np.asarray(fondre(Image.fromarray(p[c:d, a:b], "RGBA"), 0.07))
+    h, l = p.shape[:2]
+    a, b, c, d = round(cote[0] * l), round(cote[1] * l), round((1 - cote[3]) * h), round((1 - cote[2]) * h)
+    p = np.asarray(fondre(Image.fromarray(p[c:d, a:b], "RGBA"), 0.07)).copy()
     p[p[..., 3] < 4] = 0
-    ys, xs = np.nonzero(p[..., 3])
-    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    d = os.path.join(IMAGES, "decors", classe); os.makedirs(d, exist_ok=True)
-    Image.fromarray(p[y0:y1, x0:x1], "RGBA").save(os.path.join(d, nom + ".webp"), quality=86, method=6)
-    l, h = p.shape[1] / 100, p.shape[0] / 100
-    noter(classe, nom, {"x": round(x0 / l, 2), "y": round(y0 / h, 2), "l": round((x1 - x0) / l, 2), "h": round((y1 - y0) / h, 2)})
+    if not decors.NUIT:
+        ys, xs = np.nonzero(p[..., 3])
+        x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        p, a, c = p[y0:y1, x0:x1], a + x0, c + y0
+        noter(classe, nom, {"x": round(float(100 * a / l), 2), "y": round(float(100 * c / h), 2), "l": round(float(100 * (x1 - x0) / l), 2), "h": round(float(100 * (y1 - y0) / h), 2)})
+    Image.fromarray(p, "RGBA").save(os.path.join(dossier(classe), nom + ".webp"), quality=86, method=6)
 
 
 def vignettes():
-    """La pièce avec tous ses objets, en petit (choix de la classe), et une version floue (fond de la page)"""
-    scenes = json.load(open(os.path.join(IMAGES, "..", "src", "data", "scenes.json"), encoding="utf8"))
-    for c in scenes["decors"]:
-        if not os.path.exists(os.path.join(IMAGES, "decors", c["classe"], "fond.webp")): continue
-        d = os.path.join(IMAGES, "decors", c["classe"])
+    """La pièce avec ses objets, en petit (choix de la classe), et une version floue (fond de la page)"""
+    for c in lire_scenes()["decors"]:
+        d = dossier(c["classe"])
+        if not os.path.exists(os.path.join(d, "fond.webp")):
+            continue
         im = Image.open(os.path.join(d, "fond.webp")).convert("RGBA")
         im.convert("RGB").resize((96, 80), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5)).save(os.path.join(d, "flou.webp"), quality=80, method=6)
-        for o in [*c["objets"], {"id": "crayon", **c["crayon"]}]:
-            im.alpha_composite(Image.open(os.path.join(d, o["id"] + ".webp")).convert("RGBA"), (round(o["x"] * im.width / 100), round(o["y"] * im.height / 100)))
+        cahier = decors.CAHIERS[c["classe"]]
+        for nom, o in [("cahier-" + cahier, c["cahiers"][cahier]), *((o["id"], o) for o in c["objets"]), ("crayon-jaune", c["crayons"]["jaune"])]:
+            im.alpha_composite(Image.open(os.path.join(d, nom + ".webp")).convert("RGBA"), (round(o["x"] * im.width / 100), round(o["y"] * im.height / 100)))
         im.convert("RGB").resize((512, 429), Image.LANCZOS).save(os.path.join(d, "vignette.webp"), quality=82, method=6)
 
 
 if __name__ == "__main__":
     quoi, noms = sys.argv[1], sys.argv[2:]
-    tous = {**objets.OBJETS, **objets.BOUTONS}
+    decors.NUIT = bool(os.environ.get("NUIT"))
+    tous = {**objets.OBJETS, **objets.BOUTONS, **{"crayon-" + n: perso.icone_crayon(n) for n in perso.CRAYONS}, **{"cahier-" + n: perso.icone_cahier(n) for n in perso.CAHIERS},
+            **{"bureau-" + n: perso.icone_bureau(n) for n in ("origine", *perso.BUREAUX)}, **{"moment-" + n: f for n, f in perso.MOMENTS.items()}}
     essais, k = int(os.environ.get("ESSAIS", 96)), float(os.environ.get("ECHELLE", 1))
     if quoi == "icones":
         for nom in noms or tous:
             t = time.time(); icone(nom, tous[nom], os.path.join(IMAGES, "objets")); print(nom, round(time.time() - t, 1), "s", flush=True)
-    if quoi == "decors":
-        for classe in noms or decors.DECORS:
-            decor(classe, essais, k); print("fond", classe, flush=True)
-    if quoi == "couches":  # « 6e » : tout le décor ; « 6e:6e-angles » : un seul objet
+    if quoi in ("decors", "bureaux", "couches"):  # « 6e » : tout ; « 6e:6e-angles » : une seule image
         for n in noms or decors.DECORS:
             classe, _, seul = n.partition(":")
-            for nom in [seul] if seul else ["crayon", *decors.PLACES[classe]]:
-                couche(classe, nom, essais, k); print(classe, nom, flush=True)
+            for nom in [seul] if seul else [None] if quoi == "decors" else perso.BUREAUX if quoi == "bureaux" else [*("cahier-" + x for x in perso.CAHIERS), *("crayon-" + x for x in perso.CRAYONS), *decors.PLACES[classe]]:
+                t = time.time()
+                couche(classe, nom, essais, k) if quoi == "couches" else decor(classe, essais, k, nom)
+                print(classe, nom or "fond", "nuit" if decors.NUIT else "jour", round(time.time() - t, 1), "s", flush=True)
     if quoi == "vignettes":
         vignettes()
     if quoi == "logo":
         logo(essais)
-    if quoi == "essai":  # un aperçu rapide : tout le décor avec ses objets, en une image
+    if quoi == "essai":  # un aperçu rapide : toute la pièce avec ses objets, en une image
         for classe in noms:
-            vider(); decors.DECORS[classe](); decors.cahier(); decors.grand_crayon()
+            vider(); decors.piece(classe); decors.cahier(perso.CAHIERS[decors.CAHIERS[classe]]); perso.grand_crayon(os.environ.get("CRAYON", "jaune"))
             for nom, (x, y, z, a, e) in decors.PLACES[classe].items():
                 avant = set(bpy.context.scene.objects); objets.OBJETS[nom]()
                 groupe([o for o in bpy.context.scene.objects if o not in avant], (x, y, z), (0, 0, a), e)
-            cadre(); rendre(os.path.join(tempfile.gettempdir(), f"essai-{classe}.png"), int(VUE_L * k), int(VUE_H * k), essais, False)
+            cadre(); rendre(os.path.join(tempfile.gettempdir(), f"essai-{classe}{'-nuit' if decors.NUIT else ''}.png"), int(VUE_L * k), int(VUE_H * k), essais, False)

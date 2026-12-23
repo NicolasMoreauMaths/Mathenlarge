@@ -3,7 +3,7 @@ import contenu from "virtual:content";
 import { ecrireReponse, mettreEnPageLigne } from "../engine/ecriture.ts";
 import { creerMoteur } from "../engine/moteur.ts";
 
-export const { partie: P, questions, bulletin, defis, textes } = creerMoteur(contenu);
+export const { partie: P, questions, bulletin, bureau, defis, textes } = creerMoteur(contenu);
 export { contenu };
 export const R = contenu.reglages;
 export const t = textes.t;
@@ -11,7 +11,10 @@ export const t = textes.t;
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const IMAGES = "click-maths/images/";
 export const image = (nom: string) => `${IMAGES}objets/${nom}.webp`;
-export const imageDecor = (classe: string, nom: string) => `${IMAGES}decors/${classe}/${nom}.webp`;
+const SOMBRE = matchMedia("(prefers-color-scheme:dark)");
+/** La nuit : choisie par l'élève, sinon quand l'appareil est en mode sombre */
+export function nuit(): boolean { const m = bureau.choix("moment"); return m === "nuit" || (m !== "jour" && SOMBRE.matches); }
+export const imageDecor = (classe: string, nom: string) => `${IMAGES}decors/${classe}/${nuit() ? "nuit/" : ""}${nom}.webp`;
 const emojis = new RegExp(Object.keys(contenu.images.emojis).sort((a, b) => b.length - a.length).join("|"), "g");
 /** Les emojis des textes deviennent les petites images du jeu (voir images.json) */
 export const illustrer = (html: string) => html.replace(emojis, (e) => `<img class="em" src="${image(contenu.images.emojis[e]!)}" alt="">`);

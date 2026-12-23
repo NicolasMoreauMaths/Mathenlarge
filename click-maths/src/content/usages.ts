@@ -31,7 +31,9 @@ export function verifierImages(contenu: Contenu): Probleme[] {
   const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/haut-parleur.webp"]);
   for (const a of contenu.ameliorations) attendues.add(`objets/${a.id}.webp`);
   for (const nom of [...Object.values(contenu.images.emojis), ...Object.values(contenu.images.questions)]) attendues.add(`objets/${nom}.webp`);
-  for (const d of contenu.scenes.decors) for (const nom of ["fond", "flou", "vignette", "crayon", ...d.objets.map((o) => o.id)]) attendues.add(`decors/${d.classe}/${nom}.webp`);
+  const { crayons, cahiers, bureaux, moments } = contenu.personnalisation, perso = [...crayons.map((x) => "crayon-" + x.id), ...cahiers.map((x) => "cahier-" + x.id)], plateaux = bureaux.map((x) => "bureau-" + x.id);
+  for (const nom of [...perso, ...plateaux, ...moments.map((x) => "moment-" + x.id)]) attendues.add(`objets/${nom}.webp`);
+  for (const d of contenu.scenes.decors) for (const nom of ["fond", "flou", "vignette", ...perso, ...plateaux.slice(1), ...d.objets.map((o) => o.id)]) for (const nuit of ["", "nuit/"]) attendues.add(`decors/${d.classe}/${nuit}${nom}.webp`);
   for (const f of attendues) if (!existsSync(join(dossier, f))) problemes.push({ niveau: "erreur", fichier: "images/" + f, ou: "image", message: "image absente : la fabriquer avec atelier/rendre.py" });
   for (const f of readdirSync(dossier, { recursive: true }) as string[]) if (f.endsWith(".webp") && !attendues.has(f.replaceAll("\\", "/"))) problemes.push({ niveau: "avertissement", fichier: "images/" + f, ou: "image", message: "image jamais affichée" });
   return problemes;

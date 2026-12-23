@@ -6,6 +6,8 @@ import { nettoyer } from "./ecriture.ts";
 export const CLE = "clickmaths4e";
 
 export type Erreur = { t: string; q: string; a: string; m?: string[] }; // notion, énoncé, réponse attendue, méthode
+/** Choix par genre (identifiants de personnalisation.json) ; par amélioration déplacée : son pied sur l'image, en % */
+export type Bureau = { crayon?: string; cahier?: string; bureau?: string; piece?: string; moment?: string; pos: Record<number, [number, number]> };
 export type Sauvegarde = {
   t: number; // date de l'enregistrement
   pts: number; tot: number; // points disponibles, points gagnés depuis le début
@@ -26,12 +28,20 @@ export type Sauvegarde = {
   passed: number; dip: string; // classes réussies, date du diplôme
   nom: string; ld: string; d1: string; nd: number; // prénom, dernier et premier jour de jeu, nombre de jours
   snd: boolean;
+  bur: Bureau; // le bureau : choix de l'élève
   off: number[]; world?: unknown; // anciennes versions
 };
 
 const nombre = (x: unknown) => { const n = Number(x); return Number.isFinite(n) ? n : 0; };
 const texte = (x: unknown) => (typeof x === "string" ? x : "");
 const nombres = (x: unknown, taille = 0) => { const l = (Array.isArray(x) ? x : []).map(nombre); while (l.length < taille) l.push(0); return l; };
+
+function bureau(o: any, n: number): Bureau {
+  const b: Bureau = { pos: {} };
+  for (const k of ["crayon", "cahier", "bureau", "piece", "moment"] as const) if (typeof o?.[k] === "string") b[k] = o[k];
+  for (const [i, p] of Object.entries(o?.pos ?? {})) if (+i >= 0 && +i < n && Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) b.pos[+i] = [p[0], p[1]];
+  return b;
+}
 
 /** Une sauvegarde complète et sûre, à partir de n'importe quelle version (ou de rien : une nouvelle partie) */
 export function completer(o: Partial<Record<keyof Sauvegarde, any>>, contenu: Contenu, maintenant: number): Sauvegarde {
@@ -47,7 +57,7 @@ export function completer(o: Partial<Record<keyof Sauvegarde, any>>, contenu: Co
     clk: nombre(o.clk), gld: nombre(o.gld), day: texte(o.day), streak: nombre(o.streak), chest: nombre(o.chest),
     rd: o.rd ? 1 : 0, red: nombres(o.red), or: nombres(o.or), men: nombres(o.men),
     cons: o.cons && typeof o.cons === "object" ? { g: nombre(o.cons.g), m: nombre(o.cons.m) } : null, passed: nombre(o.passed), dip: texte(o.dip),
-    nom: texte(o.nom), ld: texte(o.ld), d1: texte(o.d1), nd: nombre(o.nd), snd: !!o.snd, off: nombres(o.off), ...(o.world ? { world: o.world } : {}),
+    nom: texte(o.nom), ld: texte(o.ld), d1: texte(o.d1), nd: nombre(o.nd), snd: !!o.snd, bur: bureau(o.bur, n), off: nombres(o.off), ...(o.world ? { world: o.world } : {}),
   };
 }
 

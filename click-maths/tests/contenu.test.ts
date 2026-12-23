@@ -33,6 +33,7 @@ test("les fautes courantes sont signalées", () => {
   assert.match(abimer((b) => { b.ameliorations[0].prix = "cher"; }), /ameliorations\.json/);
   assert.match(abimer((b) => { b.questions[0].donnees.questions[0].reponse = "zzz + 1"; }), /zzz/);
   assert.match(abimer((b) => { b.scenes.decors[0].objets.pop(); }), /place sur le bureau/);
+  assert.match(abimer((b) => { b.personnalisation.crayons.push({ id: "fluo", nom: "Fluo" }); }), /pas été dessiné/);
   assert.match(abimer((b) => { b.reglages.brevet.reussites = 99; }), /brevet/);
 });
 

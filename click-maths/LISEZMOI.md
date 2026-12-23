@@ -1,7 +1,8 @@
 # Click'Maths
 
 Jeu de clics et de calcul mental (6e, 5e, 4e, 3e). L'élève écrit dans son cahier pour gagner des points, puis achète des
-objets en répondant à des questions de maths. Chaque objet gagné se pose sur son bureau.
+objets en répondant à des questions de maths. Chaque objet gagné se pose sur son bureau, qu'il peut personnaliser :
+crayon, cahier, plateau, pièce, jour ou nuit, place des objets.
 
 **Le jeu publié est `../click-maths.html`, avec les images de `images/`.** La page est construite à partir de ce dossier et
 versionnée, car le site n'a pas d'étape de construction. Ne jamais la modifier à la main.
@@ -26,6 +27,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `reponses.json` | unités acceptées, touches affichées sous le champ de réponse |
 | `competences.json`, `succes.json`, `bulletin.json` | compétences, succès et leur condition, appréciations et mentions |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
+| `personnalisation.json` | les crayons, cahiers et plateaux à choisir, et ce qu'il faut réussir pour les gagner |
 | `images.json` | les petites images qui remplacent les emojis des textes (⭐ devient `images/objets/etoile.webp`) |
 | `sons.json` | les notes jouées par le jeu |
 | `listes.json` | listes utilisables dans tous les tirages |
@@ -58,6 +60,17 @@ sont rangées dans cet ordre. Un nouvel élément prend la place suivante. On pe
 
 La validation tire 300 fois chaque question à chaque niveau. `npm run exemples -- 4e-fractions` écrit des questions d’un thème avec leur correction, à relire.
 
+## Personnaliser le bureau
+
+Dans `personnalisation.json`, un modèle sans `si` est offert dès le départ. Avec `si`, il se gagne ; `condition` dit la même chose en français :
+
+```json
+{ "id": "arc-en-ciel", "nom": "Arc-en-ciel", "si": "meilleure_serie >= 10", "condition": "10 bonnes réponses d'affilée" }
+```
+
+Une pièce s'ouvre quand l'élève arrive dans sa classe. La nuit s'affiche quand l'appareil est en mode sombre, ou quand l'élève la choisit.
+Un nouveau modèle se dessine dans `atelier/perso.py`, sous le même nom (voir plus bas).
+
 ## Les formules
 
 - calculs `+ - * / %`, comparaisons `= != < <= > >= dans`, logique `et ou non`, choix `n > 1 ? 's' : ''` ;
@@ -86,18 +99,22 @@ cd atelier
 env/bin/python rendre.py icones 6e-angles          # l'image de la boutique
 env/bin/python rendre.py couches 6e:6e-angles      # le même objet, posé sur le bureau
 env/bin/python rendre.py decors 6e                 # la pièce vide
+env/bin/python rendre.py bureaux 6e:noyer          # un autre plateau
+env/bin/python rendre.py couches 6e:crayon-or      # un crayon ou un cahier, dans cette pièce
 env/bin/python rendre.py vignettes                 # à la fin : images du choix de classe
+NUIT=1 env/bin/python rendre.py couches 6e:6e-angles   # NUIT=1 : la même image, la nuit (faire d'abord celle du jour)
 ```
 
 | Fichier | Contenu |
 |---|---|
 | `objets.py` | un petit programme par objet, au nom de son `id`, puis les objets des boutons (coffre, calendrier…) |
 | `decors.py` | les quatre pièces, le cahier, et `PLACES` : où se pose chaque objet |
+| `perso.py` | les crayons, cahiers et plateaux à choisir |
 | `outils.py` | formes de base, couleurs, lumière |
 | `rendre.py` | les prises de vue ; `ESSAIS=16` donne un aperçu rapide |
 
 Pour **un nouvel objet** : l'ajouter dans `ameliorations.json` et `questions/`, le dessiner dans `objets.py`, lui donner une place
-dans `decors.py`, puis lancer `icones`, `couches` et `vignettes`. `npm run validate` signale une image qui manque ou qui ne sert pas.
+dans `decors.py`, puis lancer `icones`, `couches` et `vignettes`, de jour et de nuit. `npm run validate` signale une image qui manque ou qui ne sert pas.
 
 ## Commandes
 
@@ -120,6 +137,7 @@ npm run exemples -- 4e-fractions   # des questions d’un thème, avec leur corr
 | `src/engine/` | les règles du jeu, sans affichage |
 | `src/ui/` | les écrans, `page.html` et les styles `style-*.css` (assemblés dans l'ordre donné par `construire.ts`) |
 | `src/ui/scene.ts` | la pièce, les objets posés, le crayon qui écrit des calculs de la classe dans le cahier |
+| `src/ui/perso.ts` | le panneau « Mon bureau » et le déplacement des objets |
 | `src/ui/fete.ts` | l'objet gagné en grand, les confettis |
 | `tests/` | tests (`node --test`) |
 

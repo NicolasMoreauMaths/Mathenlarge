@@ -75,11 +75,22 @@ export type Sons = z.infer<typeof Sons>;
 export const Images = z.strictObject({ emojis: z.record(Texte, Id), questions: z.strictObject({ dore: Id, jour: Id, coffre: Id, brevet: Id }).describe("image de la copie, quand la question ne vient pas d'un objet de la boutique") });
 export type Images = z.infer<typeof Images>;
 
+/** Ce que l'élève peut choisir pour son bureau. Les images portent les mêmes noms (voir atelier/perso.py). */
+const Choix = z.strictObject({ id: Id, nom: Texte, si: Formule.optional().describe("pour l'obtenir ; mêmes noms que dans succes.json"), condition: Texte.optional().describe("la même chose en français, affichée tant que ce n'est pas gagné") });
+export type Choix = z.infer<typeof Choix>;
+export const Personnalisation = z.strictObject({
+  crayons: z.array(Choix).min(1).describe("le premier est celui du départ"), cahiers: z.array(Choix).min(1), bureaux: z.array(Choix).min(1),
+  moments: z.array(Choix).length(3).describe("comme l'appareil, le jour, la nuit"), cahierParClasse: z.record(Id, Id),
+});
+export type Personnalisation = z.infer<typeof Personnalisation>;
+
 /** Créé par l'atelier 3D (atelier/rendre.py) : où se pose chaque objet sur l'image du bureau, en % */
-const Point = z.tuple([z.number(), z.number()]), Cadre = { x: z.number(), y: z.number(), l: Positif, h: Positif };
+const Point = z.tuple([z.number(), z.number()]), Cadre = { x: z.number(), y: z.number(), l: Positif, h: Positif }, Cadres = z.record(Id, z.strictObject(Cadre));
 export const Scenes = z.strictObject({
   largeur: EntierPositif, hauteur: EntierPositif, pages: z.array(z.tuple([Point, Point, Point, Point])).length(2).describe("coins des deux pages du cahier"),
-  decors: z.array(z.strictObject({ classe: Id, crayon: z.strictObject(Cadre), objets: z.array(z.strictObject({ id: Id, ...Cadre, profondeur: z.number() })).describe("du fond vers l'avant") })),
+  horizon: z.number().describe("hauteur de l'horizon : la taille d'un objet dépend de sa distance à cette ligne"),
+  bureau: z.strictObject({ haut: Positif, fond: Positif, devant: Positif }).describe("bord du plateau contre le mur ; limites où l'on peut poser un objet"),
+  decors: z.array(z.strictObject({ classe: Id, crayons: Cadres, cahiers: Cadres, objets: z.array(z.strictObject({ id: Id, ...Cadre, pied: Point })).describe("du fond vers l'avant") })),
 });
 export type Scenes = z.infer<typeof Scenes>;
 

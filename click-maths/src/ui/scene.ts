@@ -1,45 +1,64 @@
 // Le bureau de l'élève : la pièce de sa classe, les objets qu'il a gagnés, et le crayon qui écrit pour de vrai dans le cahier.
-import { $, P, contenu, image, imageDecor, questions } from "./contexte.ts";
+import { $, P, bureau, contenu, image, imageDecor, nuit, questions } from "./contexte.ts";
 import type { Scenes } from "../schemas/jeu.ts";
 
 const S = contenu.scenes, CALME = matchMedia("(prefers-reduced-motion:reduce)");
 const scene = $("scene");
-let decor: Scenes["decors"][number] | null = null;
+type Decor = Scenes["decors"][number];
+const decorDe = (classe: string): Decor => S.decors.find((d) => d.classe === classe)!;
+let affiche = { classe: "", nuit: false }, avant = "";
 const poses = new Map<number, HTMLElement>(); // place → image posée sur le bureau
 
 const placer = (c: { x: number; y: number; l: number; h: number }) => `left:${c.x}%;top:${c.y}%;width:${c.l}%;height:${c.h}%`;
+const changerImage = (id: string, src: string) => { const i = $<HTMLImageElement>(id); if (i.getAttribute("src") !== src) i.src = src; };
 
-/* ── La pièce et ses objets ── */
-function poser(place: number, nouveau: boolean): void {
-  const id = P.A[place]!.id, o = decor!.objets.find((x) => x.id === id);
-  if (!o || poses.has(place)) return;
+/* ── Les objets ── */
+export const objetsPoses = () => [...poses.keys()];
+export const imageDe = (place: number) => poses.get(place);
+export function situer(place: number): void {
+  const c = bureau.cadre(place)!, el = poses.get(place);
+  if (el) el.style.cssText = placer(c) + `;z-index:${10 + Math.round(c.pied[1])}`;
+}
+function poserObjet(place: number, nouveau: boolean): void {
+  if (poses.has(place) || !bureau.cadre(place)) return;
   const el = document.createElement("span");
   el.className = "ob" + (nouveau ? " arrive" : "");
-  el.style.cssText = placer(o) + `;z-index:${10 + decor!.objets.indexOf(o)}`;
-  el.innerHTML = `<img src="${imageDecor(decor!.classe, id)}" alt="">`;
+  el.innerHTML = `<img src="${imageDecor(P.A[place]!.classe, P.A[place]!.id)}" alt="">`;
   poses.set(place, el);
+  situer(place);
   scene.insertBefore(el, $("crayon"));
 }
-/** Appelé en continu : change de pièce avec la classe, pose les objets gagnés, retire les autres. */
+/* ── La pièce, telle que l'élève l'a choisie ── */
+function afficherPiece(classe: string): void {
+  const piece = bureau.choix("piece"), plateau = bureau.choix("bureau"), cahier = bureau.choix("cahier"), crayon = bureau.choix("crayon"), cle = [classe, piece, plateau, cahier, crayon, nuit()].join();
+  if (cle === avant) return;
+  const entree = !avant || avant.split(",")[1] !== piece;
+  avant = cle;
+  const d = decorDe(piece), racine = document.documentElement;
+  racine.dataset.theme = nuit() ? "dark" : "light";
+  racine.style.setProperty("--ambiance", `url("${imageDecor(piece, "flou")}")`);
+  document.body.dataset.decor = piece;
+  changerImage("fond", imageDecor(piece, "fond"));
+  $("plateau").hidden = plateau === contenu.personnalisation.bureaux[0]!.id; // le premier est déjà dans la pièce
+  if (!$("plateau").hidden) changerImage("plateau", imageDecor(piece, "bureau-" + plateau));
+  $("plateau").style.top = S.bureau.haut + "%";
+  $("cahier").style.cssText = placer(d.cahiers[cahier]!); changerImage("cahier", imageDecor(piece, "cahier-" + cahier));
+  $("crayon").style.cssText = placer(d.crayons[crayon]!); changerImage("crayon-img", imageDecor(piece, "crayon-" + crayon));
+  if (entree) { scene.classList.remove("entre"); void scene.offsetWidth; scene.classList.add("entre"); }
+  suivre(false);
+}
+/** Appelé en continu : suit les choix de l'élève, pose les objets gagnés, retire les autres. */
 export function afficherScene(): void {
-  const classe = contenu.classes[P.s.lvl ?? 0]!.id, change = decor?.classe !== classe;
-  if (change) {
-    decor = S.decors.find((d) => d.classe === classe)!;
-    document.body.dataset.decor = classe;
-    document.documentElement.style.setProperty("--ambiance", `url("${imageDecor(classe, "flou")}")`);
+  const classe = contenu.classes[P.s.lvl ?? 0]!.id, change = affiche.classe !== classe;
+  if (change || affiche.nuit !== nuit()) {
+    affiche = { classe, nuit: nuit() };
     for (const el of poses.values()) el.remove();
     poses.clear();
-    $<HTMLImageElement>("fond").src = imageDecor(classe, "fond");
-    $("crayon").style.cssText = placer(decor.crayon);
-    $<HTMLImageElement>("crayon-img").src = imageDecor(classe, "crayon");
-    scene.classList.remove("entre"); void scene.offsetWidth; scene.classList.add("entre");
-    viderPages();
-  }
-  for (const i of P.ordre) {
-    const la = P.s.lvl != null && P.deLaClasse(i) && P.s.own[i]! > 0;
-    if (la) poser(i, !change);
-    else if (poses.has(i)) { poses.get(i)!.remove(); poses.delete(i); }
-  }
+    if (change) viderPages();
+  } else if (!change) for (const i of poses.keys()) if (!(P.s.own[i]! > 0)) { poses.get(i)!.remove(); poses.delete(i); }
+  const premier = poses.size === 0;
+  afficherPiece(classe);
+  for (const i of P.ordre) if (P.s.lvl != null && P.deLaClasse(i) && P.s.own[i]! > 0) poserObjet(i, !change && !(premier && P.s.own.filter((n) => n > 0).length > 1));
 }
 
 /* ── Le cahier : deux feuilles plates, déformées pour épouser les pages de l'image ── */
@@ -86,7 +105,7 @@ function viderPages(): void {
   for (const f of feuilles) {
     f.width = L; f.height = H; // efface aussi le contenu
     const c = f.getContext("2d")!;
-    c.font = `${ECRITURE}px 'Patrick Hand',cursive`; c.fillStyle = c.strokeStyle = "#1d2f8c"; c.lineWidth = 1.6; c.textBaseline = "alphabetic";
+    c.font = `${ECRITURE}px 'Patrick Hand',cursive`; c.fillStyle = c.strokeStyle = nuit() ? "#0c1650" : "#1d2f8c"; c.lineWidth = 1.6; c.textBaseline = "alphabetic";
     f.classList.remove("tourne");
   }
   page = ligne = ecrits = 0; texte = "";
