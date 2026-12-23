@@ -11,6 +11,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Personnages (KayKit Adventurers) | Kay Lousberg | CC0 |
 | Terre et herbe du sol (2K handpainted style textures) | rubberduck | CC0 |
 | Lueurs, fumée, étincelles (Particle Pack), certains bruits | Kenney | CC0 |
+| Cadres, boutons, ruban des menus (UI Pack - Adventure), touches du clavier et souris (Input Prompts) | Kenney | CC0 |
 | Bruitages (80 CC0 RPG SFX) | rubberduck | CC0 |
 | Bruits d'interface | netforge | CC0 |
 | Town Theme RPG (village) | cynicmusic | CC0 |

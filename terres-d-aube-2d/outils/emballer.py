@@ -37,14 +37,18 @@ if quoi=='persos':
         c=max(t.size);q=Image.new('RGBA',(c,c));q.paste(t,((c-t.width)//2,c-t.height));q.resize((220,220),Image.LANCZOS).save(J+f'portraits/{n}.webp',quality=90);print(n,len(P),pl.size,os.path.getsize(J+f'persos/{n}.webp')//1024,'Ko')
     json.dump(D,open(J+'persos/persos.json','w'),ensure_ascii=False,separators=(',',':'))
 if quoi=='decor':
-    ppm=sys.argv[2];os.makedirs(J+'peintures',exist_ok=True);L={}
-    PPM=K['points_par_metre'];W,H=(K['est']-K['ouest'])*PPM,round((K['nord']-K['sud'])*PPM*2**-.5)
-    for q in('nuit','aube'):
+    # 80 points par mètre : la peinture normale et la légère (_l). 120 : la grande (_g), pour les ordinateurs à grand écran.
+    ppm=sys.argv[2];os.makedirs(J+'peintures',exist_ok=True);L={};grand=int(ppm)>K['points_par_metre']
+    PPM=int(ppm) if grand else K['points_par_metre'];W,H=(K['est']-K['ouest'])*PPM,round((K['nord']-K['sud'])*PPM*2**-.5)
+    for q in sys.argv[3:] or('nuit','aube'):
         im=Image.open(S+f'/rendu/decor/{q}_{ppm}.png').convert('RGB');im=im.resize((W,H),Image.LANCZOS) if im.size!=(W,H) else im;a=np.asarray(im).astype(np.float32)/255
-        a=peindre(a,2,.5,.5)
+        a=peindre(a,2,.35,.8) if grand else peindre(a,2,.5,.5) # la grande garde plus de détails
         # Couleurs : ombres relevées et teintées, clairs dorés, un peu plus vif.
         lu=a@np.array([.3,.59,.11],np.float32);lu=lu[...,None];om=np.array([.055,.05,.13] if q=='aube' else [.02,.04,.14],np.float32);cl=np.array([1.05,1.01,.94] if q=='aube' else [1.,1.,1.04],np.float32)
         a=a+om*(1-lu)**4;a=a*(1+(cl-1)*lu);a=lu+(a-lu)*1.06;a=np.clip(a,0,1);im=Image.fromarray((a*255+.5).astype(np.uint8))
+        if grand:
+            for i in range(2):im.crop((i*W//2,0,(i+1)*W//2,H)).save(J+f'peintures/{q}_{i}_g.webp',quality=86,method=4)
+            continue
         for i in range(2):
             t=im.crop((i*W//2,0,(i+1)*W//2,H));t.save(J+f'peintures/{q}_{i}.webp',quality=88,method=4);t.resize((round(W/2*.6),round(H*.6)),Image.LANCZOS).save(J+f'peintures/{q}_{i}_l.webp',quality=86,method=4)
         # lumière au sol : clarté locale floutée, 1 = plein soleil
@@ -53,7 +57,7 @@ if quoi=='decor':
         ch=np.clip((l[...,0]-l[...,2])*3.2,0,1)[...,None] if q=='nuit' else 0
         t=base*k if q=='aube' else (base*.92*(1-ch)+np.array([1.12,.86,.62])*ch)*np.clip(k,.75,1.25);L[q]=[round(float(v),3) for v in t.ravel()];L['largeur'],L['hauteur']=l.shape[1],l.shape[0]
         im.resize((1280,round(H/4)),Image.LANCZOS).save(S+f'/rendu/vue_{q}.png')
-    json.dump({'_lisez-moi':'Fabriqué par outils/emballer.py : couleur de la lumière reçue par un personnage, du haut de l’image vers le bas.',**L},open(J+'contenu/lumiere.json','w'),ensure_ascii=False,separators=(',',':'));print({f:os.path.getsize(J+'peintures/'+f)//1024 for f in os.listdir(J+'peintures')})
+    if not grand:json.dump({'_lisez-moi':'Fabriqué par outils/emballer.py : couleur de la lumière reçue par un personnage, du haut de l’image vers le bas.',**L},open(J+'contenu/lumiere.json','w'),ensure_ascii=False,separators=(',',':'));print({f:os.path.getsize(J+'peintures/'+f)//1024 for f in os.listdir(J+'peintures')})
 if quoi=='donnees':
     import OpenEXR
     f=OpenEXR.File(S+f'/rendu/decor/donnees_{sys.argv[2]}.exr');ch={}

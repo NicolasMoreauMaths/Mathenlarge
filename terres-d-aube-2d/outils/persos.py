@@ -3,10 +3,13 @@
 import sys,json;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from commun import *
 import numpy as np,colorsys
-PPM=100;REF=S+'/ref/terres-d-aube-nouvelle/contenu/'
+Z=int(os.environ.get('ZOOM','1'));PPM=100*Z;  # ZOOM=4 : grands portraits pour les dialogues
+REF=S+'/ref/terres-d-aube-nouvelle/contenu/'
 P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json'))['familiers']
 # Cheveux auburn : de dos, l'héroïne ne doit pas paraître chauve.
 P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
+# Garçon : un roux soutenu, bien distinct de la peau.
+P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon']['tete']=['Knight_Head','cuivre']
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
 s=neuve();s.cycles.samples=40
 humain=nom in P['personnages']
@@ -56,10 +59,10 @@ piv=bpy.data.objects.new('pivot',None);s.collection.objects.link(piv);rac.parent
 arm.animation_data_create()
 for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t)
 vol=.35 if not humain and 'Idle' not in bpy.data.actions else 0
-C=290 if humain else 210
+C=(290 if humain else 210)*Z
 camera(s,0,0,0,C,C,PPM,z=.8 if humain else .45)
 soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
-D=S+'/rendu/persos/'+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
+D=S+('/rendu/persos/' if Z==1 else '/rendu/portraits/')+nom;os.makedirs(D,exist_ok=True);s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA'
 s.render.use_persistent_data=True;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('FILS','4'))
 for geste,n,dirs in gestes:
     a=bpy.data.actions[geste];arm.animation_data.action=a;arm.animation_data.action_slot=a.slots[0];lon=a.frame_range[1]
