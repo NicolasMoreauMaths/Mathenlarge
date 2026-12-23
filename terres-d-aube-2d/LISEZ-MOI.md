@@ -34,7 +34,33 @@ Tout est dans `moteur/ecran.js` :
 
 **À respecter pour la suite** : lire `Ecran.l`, `Ecran.h` et `Ecran.point(e)`, jamais `innerWidth`, `innerHeight` ou `clientX`, sinon le jeu se dérègle quand la page a pivoté. Dans `telephone.css`, pas de `vh` ni de `vw` pour ce qui sert pendant la partie. Viser 300 points de haut : textes courts, rien d'empilé.
 
-Pour essayer : `?direct` saute l'introduction, `?finesse=l`, `n` ou `g` force une peinture.
+Pour essayer : `?direct` saute l'introduction, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo` ou `?duel=revanche` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
+
+## Les duels
+
+Le premier duel contre Malo arrive juste après le choix du Familier. Ensuite, Malo propose une revanche chaque fois qu'on lui parle.
+
+**Où sont les maths.** Dégâts = (puissance + attaque) × multiplicateur des types − défense. Le calcul se voit dans la scène : la puissance part du Familier, prend son attaque, traverse l'anneau des types, bute sur le bouclier.
+
+- **Choisir** : la plus grosse puissance n'est pas toujours la meilleure (× ½ contre un type qui résiste).
+- **Viser** : après deux attaques, l'étoile est pleine. L'élève pose un repère sur la barre de PV de l'autre, là où elle va tomber. Exact : le Familier frappe deux fois. Faux : le coup part quand même, et le calcul se déroule lentement.
+- **Se garder** : quand Malo vise à son tour, l'élève place le repère sur sa propre barre. Exact : le coup est arrêté.
+
+Répondre au hasard ne sert à rien : la barre a 16 à 24 graduations, et on n'a qu'un essai. Quand les types donnent un nombre à virgule, le repère avance de 0,5 en 0,5.
+
+**Le premier duel** montre d'abord (Ysée commente un coup de Malo, nombre par nombre), puis fait choisir, puis fait viser. On peut le perdre : l'histoire continue.
+
+| Pour changer… | Fichier |
+|---|---|
+| Les textes, les réglages de l'adversaire, après combien d'attaques on vise | `contenu/duels.json` |
+| Les nombres des Familiers et la table des types | `contenu/familiers.json` |
+| La formule | `moteur/regles.js` |
+| La mise en scène | `moteur/duel.js` |
+| Places et tailles | `ordinateur.css` et `telephone.css`, partie « duel » |
+| Le point de vue du décor | `contenu/village.json` → `arenes`, puis refaire les images |
+
+Sur ordinateur : 1 et 2 pour attaquer, flèches ou souris pour le repère, ou taper le nombre de PV perdus, puis Entrée. Survoler une attaque montre ses nombres.
+
 
 ## Comment c'est fait
 
@@ -62,4 +88,5 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - `outils/decor.py donnees 40 1` : ce qui cache les personnages, le vent, l'eau
 - `outils/decor.py plan 80 1` : où l'on peut marcher
 - `outils/persos.sh` : les personnages
+- `ARENE=atelier outils/decor.py nuit 2560 40` (puis `aube`), `outils/duellistes.sh` : décor et personnages des duels, rangés par `outils/emballer_duel.py decor atelier 2560` et `persos`
 - `outils/emballer.py decor 80`, `decor 120`, `donnees 40`, `persos`, puis `outils/portraits.py` : range le tout pour le jeu

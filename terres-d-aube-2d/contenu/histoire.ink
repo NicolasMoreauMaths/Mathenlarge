@@ -1,6 +1,6 @@
 // L'HISTOIRE du village de Terres d'Aube, version 2D (essai pour comparer avec la 3D).
 // Mêmes personnages, mêmes dialogues et mêmes défis que la version 3D. Seule la fin est raccourcie :
-// ici le soleil se lève au bout du ponton, sans passer par la Route 1 ni par les duels.
+// ici on affronte Malo devant l'atelier, puis le soleil se lève au bout du ponton, sans passer par la Route 1.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // Après modification : node outils/histoire.mjs
 
@@ -8,6 +8,7 @@ VAR prenom = "Lou"
 VAR fille = true
 VAR etape = 0
 VAR victoire = false
+VAR accepte = false
 VAR starter = ""
 VAR adversaire = ""
 VAR defi_oeufs = false
@@ -143,7 +144,19 @@ Ysée : Je suis trop vieille pour courir après eux. Malo et toi, vous allez dev
 >>> plan familiers
 Ysée : Trois Familiers attendent. Choisis celui qui te ressemble le plus.
 >>> choisir_familier
-Malo : Alors moi, je prends {adversaire} ! Et la prochaine fois, je te défie !
+Malo : Alors moi, je prends {adversaire} ! Viens, on les essaie tout de suite. Je te défie !
+Ysée : Un premier duel ? D'accord. Je reste avec vous.
+>>> combat malo
+{ victoire:
+    >>> geste malo Hit_A
+    Malo : Quoi ?! J'ai perdu ?!
+    Malo : Je vais m'entraîner. Reviens me voir, tu verras !
+- else:
+    >>> geste malo Cheer
+    Malo : Ha ! Trop facile ! Reviens me voir quand tu voudras ta revanche.
+    Ysée : Perdre fait partie de l'apprentissage. Repense aux nombres : quelle attaque faisait vraiment le plus de dégâts ?
+}
+>>> soigner
 ~ etape = 3
 >>> geste ysee Interact
 Ysée : Écoute-moi bien. Le Pêcheur a vu une lueur sur l'eau, au bout du ponton. Vas-y avec ton Familier.
@@ -168,8 +181,21 @@ Le soleil se lève. Avec deux heures de retard, mais il se lève.
 === malo ===
 { etape < 2:
     Malo : Tu en as mis du temps ! Ysée nous attend, viens !
+    -> END
+}
+{ etape < 9: Malo : Tu veux ta revanche ? J'ai appris un nouveau tour. | Malo : Bon. D'accord. C'était pas mal, ton lever de soleil. Mais en duel, on verra ! }
+>>> proposer_revanche
+{ accepte:
+    >>> combat revanche
+    { victoire:
+        >>> geste malo Hit_A
+        Malo : Encore ?! Bon... tu calcules vite, je dois l'avouer.
+    - else:
+        >>> geste malo Cheer
+        Malo : Et voilà ! Il fallait garder ta garde.
+    }
+    >>> soigner
 - else:
-    { etape < 9: Malo : Prends de l'avance si tu veux. Je te rattrape quand je veux. | Malo : Bon. D'accord. C'était pas mal, ton lever de soleil. }
+    Malo : Comme tu veux. Je ne bouge pas d'ici.
 }
 -> END
-

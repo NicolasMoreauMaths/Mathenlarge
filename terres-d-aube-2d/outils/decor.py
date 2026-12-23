@@ -252,6 +252,9 @@ if quoi=='plan':
     for m in D['massifs']:
         w,h=(m['colonnes']-1)*m['pas'][0],(m['rangees']-1)*m['pas'][1];ok&=~((X>m['de'][0]-.4)&(X<m['de'][0]+w+.4)&(Y>m['de'][1]-.4)&(Y<m['de'][1]+h+.4))
     json.dump({'_lisez-moi':'Fabriqué par outils/decor.py. 1 = on peut marcher. Première ligne = le sud.','pas':p,'origine':[X0,Y0],'angle':45,'lampes':[[round(x,2),round(y,2),round(z,2)] for x,y,z,_ in LAMPES],'fumees':[[round(float(k),2) for k in f] for f in FUMEES],'tuiles':2,'grille':[''.join('1' if k else '0' for k in l) for l in ok]},open(S+'/jeu/contenu/plan.json','w'),ensure_ascii=False,indent=0);print('PLAN',ok.mean());sys.exit()
+# --- décor de duel : même village, vu à hauteur d'enfant, en perspective (ARENE=nom de l'arène dans village.json) ---
+if os.environ.get('ARENE'):
+    from arene import photographier;photographier(s,D,A,quoi,os.environ['ARENE'],int(ppm),ech,cote,C,BX1,BY0,BY1,mm,msol,bord);sys.exit()
 # --- prise de vue ---
 W,HT=round((X1-X0)*ppm),round((Y1-Y0)*ppm*math.sin(ELEV));camera(s,(X0+X1)/2,(Y0+Y1)/2,0,W,HT,ppm)
 r=s.render;s.cycles.samples=ech;r.film_transparent=False;r.use_persistent_data=False
