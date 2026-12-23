@@ -92,8 +92,9 @@ h1 em{font-style:normal;color:var(--or)}
 
 /* ───── Plan de la page ───── */
 main{max-width:1280px;margin:0 auto;padding:22px 24px 40px;display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);column-gap:22px;align-items:start}
-.hall{grid-area:1/1/2/2;position:sticky;top:12px;z-index:5}
-.commandes{grid-area:1/1/2/2;position:sticky;top:calc(24px + var(--hall-h,560px));margin-top:calc(12px + var(--hall-h,560px))}
+/* la grille et ses commandes forment un seul bloc collant : rien ne se superpose */
+.jeu{grid-area:1/1/2/2;position:sticky;top:min(12px,calc(100vh - var(--jeu-h,680px) - 12px));z-index:5;display:grid;gap:12px}
+
 .cote{grid-area:1/2/2/3;display:grid;gap:18px}
 .carte{background:var(--card);border:1px solid var(--line);border-radius:var(--rond);padding:18px 20px;box-shadow:var(--shadow)}
 .carte h2{font-size:1.22rem;line-height:1.2}
@@ -203,7 +204,48 @@ body.en-histoire{overflow:hidden}
 .guide .mien{font-size:.94rem;font-weight:700;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
 .guide .btn{min-height:44px}
 
+/* ───── Ta mission ───── */
+.parcours{max-width:1280px;margin:0 auto;padding:16px 24px 0;display:flex;align-items:center;gap:10px 26px;justify-content:space-between}
+.parcours p{font-weight:800;font-size:1.08rem;line-height:1.3}.parcours p b{display:inline-block;margin-right:6px;padding:2px 11px 3px;border-radius:99px;background:var(--or);color:#3a2700;font-weight:900;font-size:.94rem}
+.parcours ol{list-style:none;display:flex;gap:8px;counter-reset:p}
+.parcours li{counter-increment:p;display:flex;align-items:center;gap:7px;font-weight:800;font-size:.94rem;color:var(--muted);white-space:nowrap}
+.parcours li:not(:last-child)::after{content:'';width:22px;height:3px;border-radius:2px;background:var(--line)}
+.parcours li::before{content:counter(p);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);border:2px solid var(--line);font-size:.84rem}
+.parcours .fait::before{content:'✓';background:#2c9a5b;border-color:#2c9a5b;color:#fff}.parcours .fait::after{background:#2c9a5b!important}
+.parcours .la{color:var(--text)}.parcours .la::before{background:var(--primary);border-color:var(--primary);color:#fff}
+@media (max-width:760px){.parcours{padding:10px 14px 0;flex-direction:column;align-items:flex-start;gap:7px}.parcours p{font-size:.98rem}.parcours p b{font-size:.84rem;padding:1px 9px 2px}.parcours ol{gap:6px;width:100%}.parcours li{font-size:.88rem;gap:6px}.parcours li:not(.la){font-size:0;gap:6px}.parcours li::before{width:22px;height:22px;font-size:.76rem}.parcours li:not(:last-child)::after{width:16px}}
+
+/* ───── Le tuto : une zone éclairée, une bulle, une seule chose à faire ───── */
+body.tuto-usine :is(.courbe,.reglages,#b100,.legende .tap,#fEnquete,.guide .btn){display:none!important}
+body.tuto-usine .jouer{grid-template-columns:1fr}.jouer .btn[hidden]{display:none}
+body.tuto-usine .jouer .btn{min-height:56px;font-size:1.12rem}
+.tuto{position:fixed;inset:0;z-index:40;pointer-events:none}
+.t-cache{position:fixed;pointer-events:auto}
+.t-trou{position:fixed;border-radius:18px;box-shadow:0 0 0 200vmax rgba(12,8,30,.68),0 0 0 4px #ffc328,0 0 26px 6px rgba(255,195,40,.55)}
+.t-trou.agir{animation:trou .8s ease-in-out infinite alternate}
+@keyframes trou{to{box-shadow:0 0 0 200vmax rgba(12,8,30,.68),0 0 0 7px #ffd65a,0 0 44px 14px rgba(255,195,40,.75)}}
+.t-main{position:absolute;left:74%;top:50%;width:54px;height:54px;margin:-2px 0 0 -14px;fill:#fff;stroke:#2d2d3a;stroke-width:10px;paint-order:stroke;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));animation:main .7s ease-in-out infinite alternate}
+@keyframes main{from{transform:translate(12px,16px) rotate(-8deg)}}
+.t-boite{position:fixed;left:0;top:0;pointer-events:auto;width:min(380px,calc(100vw - 20px));background:#fff;color:#2d2d3a;border-radius:22px;padding:14px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);outline:0}
+.t-haut{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:center}
+.t-haut .zip{width:84px;height:84px;margin:-6px 0 -6px -8px}
+.t-boite .titre{font-size:1.32rem;line-height:1.15;color:#4b3286;text-wrap:balance}
+#tTexte{font-weight:700;font-size:1.04rem;line-height:1.42;margin-top:5px}#tTexte b{font-weight:900}
+.t-pied{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.t-pied .lien{margin:0;font-size:.88rem;font-weight:700}.t-boite #tPasser{color:#5a5670}.t-pied .btn{min-height:46px;min-width:96px;font-size:1.05rem}
+.t-fleche{position:absolute;width:22px;height:22px;margin:-11px;background:#fff;transform:rotate(45deg);border-radius:4px}
+.t-ic{display:inline-block;width:1em;height:1em;vertical-align:-.1em}
+
 /* ───── L'enquête ───── */
+.indices{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.indices li{padding:4px 11px;border-radius:99px;background:var(--soft);border:1.5px dashed var(--line);font-weight:800;font-size:.86rem;color:var(--muted)}
+.indices .fait{background:#2c9a5b;border:1.5px solid #2c9a5b;color:#fff}.indices .fait::before{content:'✓ '}
+.indices .la{border:1.5px solid var(--primary);color:var(--primary)}
+.chap{font-weight:800;font-size:.9rem;color:var(--primary);line-height:1.3;margin-bottom:8px;padding-top:2px}
+.chap b{display:block;font-family:'Fredoka One',sans-serif;font-weight:400;font-size:1.24rem;color:var(--text)}
+.quest[hidden]{display:none}.essai+.quest .enonce{margin-top:14px}
+.continuer{margin-top:16px;width:100%;min-height:52px;font-size:1.08rem}
+
 body.enquete :is(.commandes,.courbe,.genie,.guide){display:none!important}
 .fournee{margin-top:4px;color:var(--muted);font-weight:700}
 .retour .robot+.ico{margin-left:-4px}
@@ -216,6 +258,7 @@ body.enquete :is(.commandes,.courbe,.genie,.guide){display:none!important}
 .rappel{font-size:.92rem;font-weight:700;color:var(--muted);margin-left:6px}
 .essai>*{margin-top:12px}
 .essai .btn{min-height:50px}
+.agir{font-weight:700;font-size:1.04rem;line-height:1.4}
 .constat{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.04rem;line-height:1.35}
 .constat .zip{width:72px;height:72px;margin:-8px 0 -8px -6px}
 .constat b{font-weight:900}
@@ -343,9 +386,9 @@ footer .lien{margin:0 14px 0 0;color:inherit}
 
 /* ───── Questions ───── */
 .questions ol{list-style:none;counter-reset:q;display:grid;gap:22px;margin-top:16px}
-.questions li{counter-increment:q;display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px}
-.questions li::before{content:counter(q);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-family:'Fredoka One',sans-serif;color:#fff;background:var(--primary)}
-.questions li.juste::before{background:#2c9a5b}
+.questions ol>li{counter-increment:q;display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px}
+.questions ol>li::before{content:counter(q);width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-family:'Fredoka One',sans-serif;color:#fff;background:var(--primary)}
+.questions ol>li.juste::before{background:#2c9a5b}
 .enonce{font-size:1.08rem;font-weight:700;line-height:1.45;padding-top:3px}
 .saisie{display:flex;gap:8px;margin-top:10px}
 .champ{flex:1;min-width:0;display:flex;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:14px;transition:border-color .2s}
@@ -402,9 +445,9 @@ footer a{color:inherit}
 /* ───── Une seule colonne : la grille et les compteurs restent en haut ───── */
 @media (max-width:1019px){
   main{display:flex;flex-direction:column;gap:12px;align-items:stretch;padding:12px 16px 28px}
-  .cote{display:contents}
-  .hall{order:0;top:max(6px,env(safe-area-inset-top))}
-  .guide{order:1}.genie{order:1}.commandes{order:2;position:static;margin-top:0}.courbe{order:3}.questions{order:4}.final{order:5}.journal{order:6}
+  .cote,.jeu{display:contents}
+  .hall{order:0;position:sticky;z-index:5;top:max(6px,env(safe-area-inset-top));box-shadow:0 0 0 9px var(--bg),0 16px 26px rgba(20,14,50,.22)}
+  .guide{order:1}.genie{order:1}.commandes{order:2}.courbe{order:3}.questions{order:4}.final{order:5}.journal{order:6}
   .hero{--sh:280px}
   .accroche{height:220px;padding-top:4px}
   .accroche>div{max-width:320px}
@@ -465,8 +508,8 @@ footer a{color:inherit}
   .fiche-tete{grid-template-columns:58px 1fr auto;gap:10px}
   .fiche .portrait{width:58px;height:58px;border-radius:14px}.nav button{width:38px}.fiche p{font-size:.9rem}
   .fiche svg.mini{height:48px}.suite{max-height:46px}
-  .questions li{grid-template-columns:30px minmax(0,1fr);gap:0 10px}
-  .questions li::before{width:30px;height:30px;border-radius:10px}
+  .questions ol>li{grid-template-columns:30px minmax(0,1fr);gap:0 10px}
+  .questions ol>li::before{width:30px;height:30px;border-radius:10px}
   footer{padding:0 16px 26px}
   /* pendant la saisie, le clavier prend la moitié de l'écran : la grille lui laisse la place */
   body.ecrit .hall,body.fin .hall{position:static}
@@ -517,8 +560,10 @@ footer a{color:inherit}
     <div class="devant" id="devant"></div>
   </div>
 </header>
+<nav class="parcours" id="parcours" aria-label="Ta mission"><p><b>Ta mission</b> Le génie est-il doué ou chanceux&nbsp;?</p><ol><li>L'usine</li><li>La vidéo</li><li>L'enquête</li><li>La morale</li></ol></nav>
 
 <main>
+  <div class="jeu" id="jeu">
   <section class="hall" id="hall" aria-label="Les 1 000 bots">
     <dl class="compteurs" id="compteurs1">
       <div class="compteur"><dt>Tours</dt><dd id="cTours">0</dd></div>
@@ -573,6 +618,8 @@ footer a{color:inherit}
     </div>
   </section>
 
+  </div>
+
   <div class="cote">
     <section class="carte guide" id="guide" aria-label="Zip, ton guide">
       <div class="zip" id="zip" aria-hidden="true"></div>
@@ -595,25 +642,31 @@ footer a{color:inherit}
 
     <section class="carte questions" id="questions" hidden>
       <h2 class="titre">L'enquête</h2>
-      <p class="fournee">Nouvelle fournée&nbsp;: 1&nbsp;000 bots tout neufs.</p>
+      <p class="fournee">1&nbsp;000 bots tout neufs. Trouve 4 indices, puis donne ton verdict.</p>
+      <ul class="indices" id="indices"><li>Indice 1</li><li>Indice 2</li><li>Indice 3</li><li>Indice 4</li><li>Verdict</li></ul>
       <ol>
         <li id="q1"><div>
-          <p class="enonce">Un bot joue \(2\) tours. Quelle est la probabilité qu'il gagne <span class="nb">les \(2\)&nbsp;?</span></p>
+          <p class="chap">Indice 1<b>Gagner 2 fois sur 2, c'est rare&nbsp;?</b></p>
+          <div class="essai" id="e1" aria-live="polite"></div>
+          <div class="quest"><p class="enonce">Quelle est la probabilité de gagner \(2\) fois <span class="nb">sur \(2\)&nbsp;?</span></p>
           <table class="double"><tr><td></td><th scope="col">2e&nbsp;: pile</th><th scope="col">2e&nbsp;: face</th></tr>
             <tr><th scope="row">1er&nbsp;: pile</th><td><button type="button" class="case" aria-pressed="false" aria-label="Pile puis Pile"><i class="pile"></i><i class="pile"></i></button></td><td><button type="button" class="case" aria-pressed="false" aria-label="Pile puis Face"><i class="pile"></i><i class="face"></i></button></td></tr>
             <tr><th scope="row">1er&nbsp;: face</th><td><button type="button" class="case" aria-pressed="false" aria-label="Face puis Pile"><i class="face"></i><i class="pile"></i></button></td><td><button type="button" class="case" aria-pressed="false" aria-label="Face puis Face"><i class="face"></i><i class="face"></i></button></td></tr></table>
           <p class="rappel">Pile&nbsp;: gagné. Face&nbsp;: perdu.</p>
           <form class="saisie"><label class="champ"><span class="sr">Ta réponse à la question 1</span><input autocomplete="off" inputmode="text" autocapitalize="off" spellcheck="false"></label><button class="btn fort">Valider</button></form>
-          <div class="lu" aria-hidden="true"></div><div class="zone" aria-live="polite"></div></div></li>
+          <div class="lu" aria-hidden="true"></div><div class="zone" aria-live="polite"></div></div></div></li>
         <li id="q2" hidden><div>
-          <p class="enonce">Sur \(1\,000\) bots, combien environ gagnent \(2\) fois <span class="nb">sur \(2\)&nbsp;?</span></p>
+          <p class="enonce">Sur \(1\,000\) bots, combien devraient gagner \(2\) fois sur \(2\), d'après <span class="nb">le calcul&nbsp;?</span></p>
           <form class="saisie"><label class="champ"><span class="sr">Ta réponse à la question 2</span><input autocomplete="off" inputmode="decimal" autocapitalize="off" spellcheck="false"><span class="unite">bots</span></label><button class="btn fort">Valider</button></form>
-          <div class="zone" aria-live="polite"></div><div class="essai" aria-live="polite"></div></div></li>
+          <div class="zone" aria-live="polite"></div><div class="essai" id="e2" aria-live="polite"></div></div></li>
         <li id="q3" hidden><div>
-          <p class="enonce">Et \(3\) fois <span class="nb">sur \(3\)&nbsp;?</span></p>
-          <form class="saisie"><label class="champ"><span class="sr">Ta réponse à la question 3</span><input autocomplete="off" inputmode="decimal" autocapitalize="off" spellcheck="false"><span class="unite">bots</span></label><button class="btn fort">Valider</button></form>
-          <div class="zone" aria-live="polite"></div><div class="essai" aria-live="polite"></div></div></li>
+          <p class="chap">Indice 2<b>D'où sort le génie&nbsp;?</b></p>
+          <div class="essai" id="e3a" aria-live="polite"></div>
+          <div class="quest"><p class="enonce">Combien devraient gagner \(3\) fois sur \(3\), d'après <span class="nb">le calcul&nbsp;?</span></p>
+          <form class="saisie"><label class="champ"><span class="sr">Ta réponse à la question 3</span><input autocomplete="off" inputmode="decimal" autocapitalize="off" spellcheck="false"><span class="unite">bots</span></label><button class="btn fort">Valider</button></form></div>
+          <div class="zone" aria-live="polite"></div><div class="essai" id="e3b" aria-live="polite"></div></div></li>
         <li id="qp" hidden><div>
+          <p class="chap">Indice 3<b>Sa chance va-t-elle durer&nbsp;?</b></p>
           <p class="enonce">Le génie continue. Quel est son pourcentage de victoires après <span class="nb">\(20\) tours&nbsp;?</span></p>
           <div class="lances" id="lances"></div>
           <p class="rappel">Pile&nbsp;: gagné. Face&nbsp;: perdu.</p>
@@ -626,11 +679,12 @@ footer a{color:inherit}
           <div class="d-btns" id="dBtns"><button class="btn" id="dEffacer" type="button">Effacer</button><button class="btn or" id="dLancer" type="button" disabled>Lancer</button></div>
           <div class="essai" aria-live="polite"></div></div></li>
         <li id="qn" hidden><div>
-          <p class="enonce">Et les \(1\,000\) bots&nbsp;?</p>
+          <p class="chap">Indice 4<b>Et tous les autres bots&nbsp;?</b></p>
           <div class="essai" id="nEssai" aria-live="polite"></div>
           <form class="prono" id="prono" hidden><label for="proN">Et après 100 tours, combien entre 40&nbsp;% et 60&nbsp;%&nbsp;? Fais un pronostic.</label><div class="saisie"><span class="champ"><input id="proN" autocomplete="off" inputmode="numeric"><span class="unite">bots</span></span><button class="btn or">Lancer</button></div></form>
           <div class="essai" id="nFin" aria-live="polite"></div></div></li>
         <li id="q4" hidden><div>
+          <p class="chap">Ton verdict</p>
           <p class="enonce">Le génie&nbsp;: doué ou chanceux&nbsp;? Justifier.</p>
           <form><label><span class="sr">Ta réponse à la question 7</span><textarea></textarea></label><button class="btn fort" style="margin-top:8px">Voir la correction</button></form>
           <div class="zone" aria-live="polite"></div></div></li>
@@ -677,6 +731,14 @@ footer a{color:inherit}
 </section>
 
 
+<div class="tuto" id="tuto" hidden>
+  <i class="t-cache"></i><i class="t-cache"></i><i class="t-cache"></i><i class="t-cache"></i><i class="t-cache" id="tPlein"></i>
+  <div class="t-trou" id="tTrou"><svg class="t-main" id="tMain" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,104v50.93c0,46.2-36.85,84.55-83,85.06A83.71,83.71,0,0,1,80.6,215.4C58.79,192.33,34.15,136,34.15,136a16,16,0,0,1,6.53-22.23c7.66-4,17.1-.84,21.4,6.62l21,36.44a6.09,6.09,0,0,0,6,3.09l.12,0A8.19,8.19,0,0,0,96,151.74V32a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V104a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25V88a16,16,0,0,1,16.77-16c8.61.4,15.23,7.82,15.23,16.43V112a8,8,0,0,0,8.53,8,8.17,8.17,0,0,0,7.47-8.25v-7.28c0-8.61,6.62-16,15.23-16.43A16,16,0,0,1,224,104Z"/></svg></div>
+  <div class="t-boite" id="tBoite" role="dialog" aria-labelledby="tTitre" aria-describedby="tTexte" tabindex="-1"><i class="t-fleche" id="tFleche"></i>
+    <div class="t-haut"><div class="zip" id="tZip" aria-hidden="true"></div><div><p class="titre" id="tTitre"></p><p id="tTexte"></p></div></div>
+    <div class="t-pied"><button class="lien" id="tPasser" type="button">Passer les conseils</button><button class="btn fort" id="tOk" type="button">OK</button></div></div>
+</div>
+
 <aside class="fiche" id="fiche" role="dialog" aria-label="Historique du bot" hidden>
   <div class="fiche-tete">
     <div class="portrait" id="fPortrait" aria-hidden="true"></div>
@@ -694,7 +756,7 @@ footer a{color:inherit}
   </div>
 </aside>
 
-<footer><p style="margin-bottom:8px"><button class="lien" id="fRevoir" type="button">Revoir le début</button><button class="lien" id="fUsine" type="button" hidden>Revenir à l'usine</button><button class="lien" id="fEnquete" type="button">Aller aux questions</button></p>Décor 3D et bruitages&nbsp;: Kenney. Robot&nbsp;: Quaternius. Le tout sous licence CC0. Aucune vraie bourse, aucune vraie marque.</footer>
+<footer><p style="margin-bottom:8px"><button class="lien" id="fRevoir" type="button">Revoir le début</button><button class="lien" id="fTuto" type="button" hidden>Revoir les conseils</button><button class="lien" id="fUsine" type="button" hidden>Revenir à l'usine</button><button class="lien" id="fEnquete" type="button">Aller aux questions</button></p>Décor 3D et bruitages&nbsp;: Kenney. Robot&nbsp;: Quaternius. Le tout sous licence CC0. Aucune vraie bourse, aucune vraie marque.</footer>
 
 <script>
 /* ══════════ MOTEUR (simulation pure, sans affichage) ══════════ */
@@ -757,13 +819,14 @@ function analyser(brut){
 const proche=(a,b)=>Math.abs(a-b)<1e-9*Math.max(1,Math.abs(b));
 /* renvoie {ok} ou {ok:false, msg} ; compte:false = ne compte pas comme un essai */
 const ILLISIBLE={ok:false,compte:false,msg:'Écriture non reconnue. Exemples : 3/8 ou 0,25.'};
+/* nombre de bots attendu ; k est le résultat observé dans l'usine */
+function compte(t,k,juste,p){const a=analyser(t);if(!a)return ILLISIBLE;if(proche(a.v,juste))return{ok:true};
+  return{ok:false,msg:proche(a.v,p)?'Ça, c\'est la probabilité. Combien de bots ?':a.v===k?'Ça, c\'est le résultat de l\'usine. Fais le calcul.':'Pas encore. Réessaie.'}}
 const JUGES={
   q1(t){const a=analyser(t);if(!a)return ILLISIBLE;if(proche(a.v,1/4))return{ok:true};
     return{ok:false,msg:a.v>1||a.v<0?'Une probabilité est comprise entre 0 et 1.':proche(a.v,.5)?'Ça, c\'est pour un seul tour.':'Pas encore. Réessaie.'}},
-  q2(t){const a=analyser(t);if(!a)return ILLISIBLE;if(a.v>=240&&a.v<=260)return{ok:true};
-    return{ok:false,msg:proche(a.v,1/4)?'Ça, c\'est la probabilité. Combien de bots ?':'Pas encore. Réessaie.'}},
-  q3(t){const a=analyser(t);if(!a)return ILLISIBLE;if(a.v>=120&&a.v<=130)return{ok:true};
-    return{ok:false,msg:proche(a.v,1/8)?'Ça, c\'est la probabilité. Combien de bots ?':'Pas encore. Réessaie.'}},
+  q2(t,k){return compte(t,k,250,1/4)},
+  q3(t,k){return compte(t,k,125,1/8)},
   qp(t,k){const a=analyser(t);if(!a)return ILLISIBLE;if(proche(a.v,k/20)||proche(a.v,5*k))return{ok:true};
     return{ok:false,msg:proche(a.v,k)?'Ça, c\'est son nombre de victoires.':'Pas encore. Réessaie.'}}
 };
@@ -846,7 +909,7 @@ function sauter(b,texte,bruit){
   if(texte){document.querySelectorAll('.dit').forEach(d=>d.remove());const d=document.createElement('span');d.className='dit';d.textContent=texte;b.append(d);if(!calme)d.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.1)',opacity:1,offset:.7},{transform:'none'}],{duration:260});setTimeout(()=>d.remove(),1700)}}
 $('file').addEventListener('click',e=>{const b=e.target.closest('.bot');if(!b)return;const or=b.style.backgroundImage.includes('img-g');sauter(b,or?MOTS_OR[mot++%MOTS_OR.length]:MOTS[mot++%MOTS.length],true)});
 const auHasard=()=>{const r=$('scene').getBoundingClientRect(),v=[...document.querySelectorAll('.bot')].filter(b=>{const q=b.getBoundingClientRect();return q.left>r.left+r.width*.17&&q.right<innerWidth-60});return v[Math.floor(Math.random()*v.length)]};
-let invite=0;if(!calme)setInterval(()=>{if(document.hidden||course||scrollY>260||!$('histoire').hidden)return;const b=auHasard();if(b)sauter(b,invite++?'':'Touche-moi !',false)},3200);
+let invite=0;if(!calme)setInterval(()=>{if(document.hidden||course||!etat.libre||bulleOuverte||scrollY>260||!$('histoire').hidden)return;const b=auHasard();if(b)sauter(b,invite++?'':'Touche-moi !',false)},3200);
 
 /* ----- La grille ----- */
 const MARGE=5,cv=$('grille'),cx=cv.getContext('2d'),COLS=40,LIGS=25;let W=0,H=0,C=0,dpr=1;
@@ -970,7 +1033,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape')fermerFiche()});
 /* ----- Déroulé de la partie ----- */
 const fraisChoisis=()=>+document.querySelector('input[name=frais]:checked').value;
 function boutons(){const f=!!course||verrou||mien<0||P.t>=TOURS_MAX;for(const b of ['b1','b10','b100','bGenie'])$(b).disabled=f;$('b100').textContent=reste?`Finir : ${reste} tours`:'100 tours';
-  $('b10').classList.toggle('fort',!P.t);$('b100').classList.toggle('fort',!!reste)}
+  const tu=!etat.libre&&!etat.enquete;document.body.classList.toggle('tuto-usine',tu);$('b1').textContent=tu?'Jouer 1 tour':'1 tour';$('b10').textContent=P.t&&P.t<10?"Jusqu'au tour 10":'10 tours';
+  $('b1').hidden=tu&&P.t>0;$('b10').hidden=tu&&!P.t;document.querySelector('.commandes').hidden=tu&&(mien<0||P.t>=10);$('b1').classList.toggle('fort',tu);
+  $('b10').classList.toggle('fort',!P.t||tu);$('b100').classList.toggle('fort',!!reste)}
 function toutAfficher(){compteurs();if(etat.enquete)$('lGenie').hidden=P.genie<0;tracerCourbe();majFiche();majGenie();if(survol>=0)montrerBulle(survol);majGuide();reveiller()}
 function jouer(n){
   if(course||verrou)return;n=Math.min(n,TOURS_MAX-P.t);if(n<=0)return;
@@ -985,7 +1050,7 @@ function jouer(n){
 function preparerPost(){verrou=true;fermerFiche();montrerBulle(-1)}
 function montrerPost(){
   verrou=true;lancerVague('cache');son.joue('noir',{v:.5});$('pNom').textContent=`@gourou · bot n°\u00a0${P.genie+1}`;$('pX').textContent=`${P.genieX}\u00a0fois sur\u00a010`;
-  const v=$('voile');setTimeout(()=>{if(!verrou)return;v.hidden=false;
+  const v=$('voile');setTimeout(()=>{if(!verrou)return;v.hidden=false;conseiller();
     if(!calme)$('pTemps').animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:6000,iterations:Infinity});son.joue('post',{v:.55});if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
     if(!calme){$('post').animate([{transform:'translateY(60px) scale(.5) rotate(-8deg)',opacity:0},{transform:'scale(1.05) rotate(2deg)',opacity:1,offset:.55},{transform:'scale(.98) rotate(-1deg)',offset:.78},{transform:'none',opacity:1}],{duration:640,easing:'ease-out'});for(let i=0;i<14;i++)setTimeout(coeur,500+i*130)}
     const t0=performance.now(),but=12480;(function f(){const k=calme?1:doux((performance.now()-t0)/2200);$('pJaime').textContent=nf(but*k);if(k<1&&!v.hidden)requestAnimationFrame(f)})();
@@ -1014,7 +1079,7 @@ function majGenie(){
   $('gMesure').innerHTML=h;$('bGenie').hidden=suiviGenie;
 }
 document.querySelectorAll('input[name=frais]').forEach(i=>i.addEventListener('change',()=>son.joue('clic',{v:.5,h:1+.18*i.value})));
-$('b1').onclick=()=>jouer(1);$('b10').onclick=()=>jouer(10);$('b100').onclick=()=>jouer(reste||100);
+$('b1').onclick=()=>jouer(1);$('b10').onclick=()=>jouer(P.t<10?10-P.t:10);$('b100').onclick=()=>jouer(reste||100);
 $('bAutres').onclick=devoiler;$('bGenie').onclick=()=>{suiviGenie=true;jouer(100)};
 function vider(){nuage=null;compteursNuage();
   course=null;verrou=false;reste=0;suiviGenie=false;vague=null;vis.fill(1);regime(false);fermerFiche();P=nouvellePartie();etincelles=[];if(!calme){const t=performance.now();for(let i=0;i<N;i++)depart[i]=t+Math.random()*420}$('voile').hidden=true;$('genie').hidden=true;$('lGenie').hidden=true;}
@@ -1037,13 +1102,13 @@ const CORRIGES={
   q4:()=>`<p>Chanceux. Il joue à pile ou face, comme les \\(999\\) autres.</p><p>Quand il continue, son pourcentage se rapproche de <span class="nb">\\(50\\,\\%\\).</span> Un vrai talent resterait bien au-dessus.</p>`+
     (P.G?`<p class="partie">Dans ta partie : ${pct(P.genieX/10)} au tour 10, ${pct(P.G[100][P.genie]/100)} au tour 100, ${pct(P.G[1000][P.genie]/1000)} au tour 1 000.</p>`:'')
 };
-const etat={};const CLE='usine-a-genies-3';
+const etat={};const CLE='usine-a-genies-4';
 try{Object.assign(etat,JSON.parse(sessionStorage.getItem(CLE)||'{}'))}catch(e){}
 const garder=()=>{try{sessionStorage.setItem(CLE,JSON.stringify(etat))}catch(e){}};
 function majCorriges(){for(const q in CORRIGES){const c=$(q).querySelector('.corrige');if(c)c.innerHTML=tex(CORRIGES[q]())}}
 function corriger(q){const z=$(q).querySelector('.zone');if(!z.querySelector('.corrige')){const d=document.createElement('div');d.className='corrige';z.append(d)}majCorriges()}
 function valider(q,discret){
-  const li=$(q),z=li.querySelector('.zone'),e=etat[q],r=JUGES[q](e.t,etat.k20);if(!r.ok&&r.compte!==false&&!discret)e.n=(e.n||0)+1;
+  const li=$(q),z=li.querySelector('.zone'),e=etat[q],r=JUGES[q](e.t,{q2:etat.n2,q3:etat.n3,qp:etat.k20}[q]);if(!r.ok&&r.compte!==false&&!discret)e.n=(e.n||0)+1;
   const deja=e.vu,avantJuste=li.classList.contains('juste');li.classList.toggle('juste',r.ok);z.innerHTML=`<div class="retour ${r.ok?'oui':'non'}">${discret?'':'<span class="robot" aria-hidden="true"></span>'}${r.ok?OUI:NON}<span>${r.ok?'Exact !':r.msg}</span>${!r.ok&&!deja&&e.n>=2?'<button type="button" class="lien">Voir la correction</button>':''}</div>`;
   const l=z.querySelector('.lien');if(l)l.onclick=()=>{e.vu=1;garder();l.remove();corriger(q);debloquer(q)};
   if(r.ok||deja){e.vu=1;corriger(q)}garder();if(e.vu&&!discret)debloquer(q);
@@ -1082,36 +1147,119 @@ function majGuide(){
     else{d='Alors, doué ou chanceux ?';txt="Mener l'enquête"}
   }
   if($('gDit').textContent!==d)$('gDit').textContent=d;$('gMien').textContent=m;$('gMien').hidden=!m;b.hidden=!txt||!!course;if(txt)b.textContent=txt;b.classList.toggle('fort',txt==="Mener l'enquête");$('lMien').hidden=i<0;
+  if(suiviGenie&&!course&&!etat.libre){etat.libre=1;garder();boutons()}majParcours();conseiller();
 }
-function adopter(i){mien=i;etat.mien=i;garder();fermerFiche();onde={i,t:performance.now()};saut[i]=1;son.joue('bip1',{v:.4,h:1.15});zipBouge($('zip'),true);boutons();toutAfficher();if($('b10').getBoundingClientRect().bottom>innerHeight)allerA($('hall'))}
+function adopter(i){mien=i;etat.mien=i;garder();fermerFiche();onde={i,t:performance.now()};saut[i]=1;son.joue('bip1',{v:.4,h:1.15});zipBouge($('zip'),true);boutons();toutAfficher();if(etat.libre&&$('b10').getBoundingClientRect().bottom>innerHeight)allerA($('hall'))}
 $('gBtn').onclick=()=>{if(mien<0)adopter(Math.floor(Math.random()*N));else if(!P.t){mien=-1;son.joue('clic');boutons();toutAfficher()}else ouvrirEnquete(true)};
 function allerA(el){const h=el!==$('hall')&&innerWidth<=1019&&getComputedStyle($('hall')).position==='sticky'?$('hall').offsetHeight+6:0;scrollTo({top:el.getBoundingClientRect().top+scrollY-h-12,behavior:calme?'auto':'smooth'})}
+/* ----- Ta mission et les conseils de Zip : une zone éclairée, une bulle, une seule chose à faire ----- */
+function majParcours(){const k=etat.morale?3:etat.enquete?2:P.t>=10?1:0;[...$('parcours').querySelectorAll('li')].forEach((l,i)=>{l.className=i<k?'fait':i===k?'la':'';i===k?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')})}
+const ETOILE='<svg class="t-ic" viewBox="0 0 14 14" aria-label="étoile"><path d="M7 0 8.6 5.4 14 7 8.6 8.6 7 14 5.4 8.6 0 7 5.4 5.4Z" fill="#e79a00"/></svg>';
+/* agir : on attend le geste de l'élève dans la zone éclairée ; sinon, un bouton « OK » */
+const BULLES={
+  mission:{sur:'parcours',titre:'Ta mission',texte:'Le gourou vend un « bot de génie ». Vérifie : est-il vraiment doué, ou a-t-il juste de la chance ?'},
+  usine:{sur:'plateau',titre:"Bienvenue dans l'usine !",texte:'Chaque point est un bot. Il y en a 1 000. À chaque tour, ils jouent tous à pile ou face.'},
+  choisir:{sur:'plateau',agir:1,titre:'Choisis ton bot',texte:'Touche un point. Tu vas suivre ce bot.',autre:['Au hasard',()=>adopter(Math.floor(Math.random()*N))]},
+  jouer:{sur:'b1',agir:1,titre:'Fais-les jouer !',texte:'Pile : le bot gagne 10 €. Face : il perd 10 €.'},
+  etoiles:{sur:'plateau',ms:900,titre:()=>P.coups[0][mien]===1?'Ton bot a gagné !':'Ton bot a perdu.',texte:()=>`Le triangle vert, c'est lui. Une étoile ${ETOILE} : ce bot a gagné à chaque tour.`},
+  invaincus:{sur:()=>$('cInv').parentNode,titre:()=>`${nf(P.nbInvaincus)} bots invaincus`,texte:"Invaincu : il n'a jamais perdu. Surveille bien ce nombre."},
+  dix:{sur:'b10',agir:1,titre:'Qui restera invaincu ?',texte:"Fais jouer les bots jusqu'au tour 10."},
+  video:{sur:'bAutres',agir:1,ms:2300,titre:'Une vidéo du gourou !',texte:'Il a trouvé son « génie ». Mais il ne montre qu\'un seul bot. Regarde ce qu\'il cache.'},
+  autres:{sur:'plateau',ms:1900,titre:'999 autres bots !',texte:'Le gourou les cachait. Le génie est entouré en blanc. Beaucoup d\'autres ont perdu de l\'argent.'},
+  suivre:{sur:'bGenie',agir:1,titre:'Est-il vraiment doué ?',texte:'S\'il est doué, il va continuer à gagner. Fais-le jouer 100 tours de plus.'},
+  bilan:{sur:'gMesure',ms:1700,titre:'Et maintenant ?',texte:()=>`Avant la vidéo : ${P.genieX} victoires sur 10. Après : ${nf(P.gagnes[P.genie]-P.genieX)} sur ${nf(P.t-10)}. Bizarre, pour un génie…`},
+  enquete:{sur:'gBtn',agir:1,titre:"À toi d'enquêter",texte:'Doué ou chanceux ? Trouve 4 indices pour le savoir.',autre:['Plus tard',()=>lu('enquete')]},
+  e_deux:{sur:()=>$('e1').querySelector('.btn'),agir:1,titre:'Premier indice',texte:'Gagner 2 fois sur 2, c\'est rare ? Lance 2 tours pour voir.'},
+  e_etoiles:{sur:()=>$('cInv').parentNode,ms:700,titre:()=>`${nf(P.invs[2])} étoiles`,texte:'Ces bots ont gagné 2 fois sur 2. Est-ce normal ? Les probabilités vont nous le dire.'},
+  e_tableau:{sur:()=>document.querySelector('.double'),titre:'Les 4 cas possibles',texte:'Touche les cases pour t\'aider. Écris ensuite ta réponse en dessous.'},
+  e_genie:{sur:'lances',titre:'Voici le nouveau génie',texte:'Ce sont ses 10 premiers lancers. Une pièce dorée : gagné. Une pièce grise : perdu.'},
+  e_dessin:{sur:'dessin',titre:'À toi de dessiner',texte:'Pars du point jaune. Glisse ton doigt ou ta souris vers la droite pour tracer la suite. Il n\'y a pas de mauvaise réponse.'},
+  e_placer:{sur:()=>$('nEssai').querySelector('.btn'),agir:1,titre:'Tous les bots, maintenant',texte:'Jusqu\'ici, on suivait un seul bot. Regardons les 1 000 à la fois.'},
+  e_cadre:{sur:'plateau',ms:500,titre:'Chacun à sa place',texte:'À gauche, il perd souvent. À droite, il gagne souvent. Dans le cadre jaune : entre 40 % et 60 % de victoires.'},
+  e_verdict:{sur:'q4',titre:'Tu as tes 4 indices !',texte:'Sers-t\'en pour répondre avec tes mots.'}
+};
+let bulleOuverte=null,bullePrevue=null,minuterie=0;
+const lu=id=>{(etat.lus??={})[id]=1;garder()};
+/* quel conseil faut-il maintenant ? null si aucun */
+function conseil(){
+  if(etat.sans||course||choisi>=0||!$('histoire').hidden)return null;const une=(...l)=>l.find(x=>!etat.lus?.[x])||null,t=P.t;
+  if(etat.enquete)return etat.pause||etat.q4.f?null:({0:'e_deux',1:une('e_etoiles','e_tableau'),6:une('e_genie'),8:une('e_dessin'),9:'e_placer',10:une('e_cadre'),12:une('e_verdict')})[etat.pas]||null;
+  if(etat.libre)return suiviGenie?une('bilan','enquete'):null;
+  if(mien<0)return une('mission','usine')||'choisir';if(!t)return 'jouer';if(t<10)return une('etoiles','invaincus')||'dix';
+  if(verrou)return $('voile').hidden?null:'video';return une('autres')||'suivre'}
+function conseiller(){const id=conseil();if(id===(bulleOuverte||bullePrevue))return;clearTimeout(minuterie);bullePrevue=null;if(bulleOuverte)fermerBulle();
+  if(id){bullePrevue=id;minuterie=setTimeout(()=>{bullePrevue=null;if(conseil()===id)ouvrirBulle(id)},calme?0:BULLES[id].ms||350)}}
+const zoneBulle=()=>{const s=BULLES[bulleOuverte].sur;return typeof s==='string'?$(s):s()};
+function ouvrirBulle(id){
+  const b=BULLES[id],f=x=>typeof x==='function'?x():x;bulleOuverte=id;const z=zoneBulle();if(!z){bulleOuverte=null;return}
+  $('tTitre').innerHTML=f(b.titre).replace(/ ([!?])/g,'\u00a0$1');$('tTexte').innerHTML=f(b.texte).replace(/ ([!?:€%»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
+  $('tuto').hidden=false;$('tMain').style.display=b.agir?'':'none';$('tMain').style.left='';$('tTrou').classList.toggle('agir',!!b.agir);$('tPlein').hidden=!!b.agir;
+  const o=$('tOk');o.hidden=!!b.agir&&!b.autre;o.textContent=b.autre?b.autre[0]:'OK';o.classList.toggle('fort',!b.agir);
+  bande($('tZip'),'zfete',16,1300,calme?1:2);son.joue('bip1',{v:.3,h:1.1});
+  cadrer(z);
+  if(!calme)$('tBoite').animate([{scale:'.7',opacity:0},{scale:'1.04',opacity:1,offset:.7},{scale:'1'}],{duration:320,easing:'ease-out'});
+  placerBulle();(b.agir?z.matches('button')?z:$('tBoite'):o).focus({preventScroll:true})}
+/* amène la zone éclairée à l'écran, avec la place pour la bulle */
+let perdue=0;
+function cadrer(z){perdue=0;
+  const h=$('hall'),r=z.getBoundingClientRect(),colle=innerWidth<1020&&getComputedStyle(h).position==='sticky'&&!h.contains(z),haut=colle?h.offsetHeight+18:16,bh=$('tBoite').offsetHeight+30,cote=innerWidth>1019&&r.height>220;
+  /* dans l'usine, un seul cadrage pour toutes les bulles : la page ne saute pas de l'une à l'autre */
+  const j=$('jeu'),pa=$('parcours');if(!etat.enquete&&(j.contains(z)||z===pa)){const bas=[...j.children,$('guide')].reduce((m,e)=>Math.max(m,innerWidth>1019&&e.id==='guide'?0:e.getBoundingClientRect().bottom),0),t=pa.getBoundingClientRect().top;let y=z===pa||bas-t<innerHeight-8&&(cote||z.matches('button')||r.bottom-t+bh<innerHeight)?t:h.getBoundingClientRect().top-10;if(r.bottom-y>innerHeight-6&&r.height<innerHeight*.7)y=r.bottom-innerHeight+18;if(Math.abs(y)>3)scrollBy({top:y,behavior:calme?'auto':'smooth'})}
+  else if(r.top<haut||r.bottom+(cote?0:bh)>innerHeight)scrollBy({top:r.top-Math.max(haut,Math.min(innerHeight-r.height-bh,innerHeight*.3)),behavior:calme?'auto':'smooth'});
+}
+function placerBulle(){
+  if(!bulleOuverte)return;const z=zoneBulle();if(!z||!z.isConnected)return conseiller();
+  const vw=document.documentElement.clientWidth,vh=innerHeight,q=z.getBoundingClientRect(),m=7,hors=q.top>vh-24||q.bottom<24||z.matches('button')&&(q.bottom>vh+2||q.top<-2),g=Math.max(4,q.left-m),d=Math.min(vw-4,q.right+m),h=Math.max(4,q.top-m),b=Math.max(h+20,Math.min(vh-4,q.bottom+m)),pose=(e,l,t,w,k)=>{e.style.left=l+'px';e.style.top=t+'px';e.style.width=Math.max(0,w)+'px';e.style.height=Math.max(0,k)+'px'};
+  pose($('tTrou'),g,h,d-g,b-h);const c=$('tuto').querySelectorAll('.t-cache');pose(c[0],0,0,vw,h);pose(c[1],0,b,vw,vh-b);pose(c[2],0,h,g,b-h);pose(c[3],d,h,vw-d,b-h);pose(c[4],g,h,d-g,b-h);
+  const x=$('tBoite'),bw=x.offsetWidth,bh=x.offsetHeight,e=20,f=$('tFleche').style,cx0=(g+d)/2,cy0=(h+b)/2,cx1=bornes(cx0-bw/2,10,vw-bw-10),cy1=bornes(cy0-bh/2,8,vh-bh-8);let l,t,fl='',ft='';
+  const bas=b+e+bh<=vh-4,dessus=h-e-bh>=4,dr=d+e+bw<=vw-6,ga=g-e-bw>=6;
+  if(b-h>220&&dr||!bas&&!dessus&&dr){l=d+e;t=cy1;fl='0';ft=cy0-t}else if(b-h>220&&ga||!bas&&!dessus&&ga){l=g-e-bw;t=cy1;fl=bw;ft=cy0-t}
+  else if(bas){l=cx1;t=b+e;fl=cx0-l;ft='0'}else if(dessus){l=cx1;t=h-e-bh;fl=cx0-l;ft=bh}else{const large=vw>640;l=large?vw-bw-12:cx1;t=b>vh*.72&&h>vh*.4?6:vh-bh-6;if(large)$('tMain').style.left='24%'}
+  f.display=fl===''?'none':'';if(fl!==''){f.left=bornes(+fl,0,bw)+'px';f.top=bornes(+ft,0,bh)+'px'}x.style.transform=`translate(${Math.round(l)}px,${Math.round(t)}px)`;
+  /* zone sortie de l'écran (défilement, rotation) : on y revient */
+  if(!hors)perdue=0;else if(!perdue)perdue=performance.now();else if(performance.now()-perdue>900)cadrer(z);
+  requestAnimationFrame(placerBulle)}
+function fermerBulle(){bulleOuverte=null;$('tuto').hidden=true}
+$('tOk').onclick=()=>{const id=bulleOuverte,b=BULLES[id];son.joue('clic',{v:.5});if(b.autre)b.autre[1]();else lu(id);conseiller();if(etat.enquete&&!conseil())amener({1:document.querySelector('#q1 .quest'),6:$('qp'),8:$('qd'),10:$('nEssai'),12:$('q4')}[etat.pas])};
+$('tPasser').onclick=()=>{etat.sans=1;etat.libre=1;garder();fermerBulle();boutons();toutAfficher();$('fTuto').hidden=false};
+$('fTuto').onclick=()=>{etat.sans=0;etat.lus={};if(!etat.enquete&&P.t<10)etat.libre=0;garder();$('fTuto').hidden=true;boutons();toutAfficher();scrollTo({top:0,behavior:calme?'auto':'smooth'})};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&bulleOuverte&&!BULLES[bulleOuverte].agir)$('tOk').click()});
+
 /* ----- L'enquête : une nouvelle fournée, une étape après l'autre -----
-   étape 0 : question 1 · 1 : question 2 · 2 : lancer 2 tours · 3 : question 3 · 4 : lancer le tour 3 · 5 : jusqu'au tour 10
-   6 : jusqu'au tour 20 · 7 : question 4 · 8 : dessin · 9 : placer les bots · 10 : pronostic · 11 : jusqu'à 1 000 tours · 12 : dernière question */
-const TOURS_ETAPE=[0,0,0,2,2,3,10,20,20,100,100,100,100],TOURS_NUAGE={10:10,11:100,12:1000};
+   étape 0 : lancer 2 tours · 1 : question 1 · 2 : question 2 · 3 : lancer le tour 3 · 4 : question 3 · 5 : jusqu'au tour 10
+   6 : jusqu'au tour 20 · 7 : question 4 · 8 : dessin · 9 : placer les bots · 10 : pronostic · 11 : jusqu'à 1 000 tours · 12 : verdict
+   à chaque nouvelle question, une pause : l'élève lit sa correction, puis touche « Continuer » */
+const TOURS_ETAPE=[0,2,2,2,3,3,10,20,20,100,100,100,100],TOURS_NUAGE={10:10,11:100,12:1000},ENTREE=[['q2',2],['q3',3],['qp',6],['qd',8],['qn',9],['q4',12]];
 const constat=(joie,h)=>`<div class="constat"><span class="zip" data-joie="${joie}" aria-hidden="true"></span><span>${h}</span></div>`;
 const bouton=(id,t)=>`<button class="btn or" type="button" data-va="${id}">${t}</button>`;
 function ouvrirEnquete(aller){
   if(P.genie>=0&&!etat.enquete){vu={X:P.genieX};etat.X=P.genieX}else if(etat.X)vu={X:etat.X};
-  vider();etat.enquete=1;etat.pas??=0;germe=Int32Array.from(etat.germe??=Array.from(crypto.getRandomValues(new Int32Array(4))));garder();document.body.classList.add('enquete');$('questions').hidden=false;$('fEnquete').hidden=true;$('fUsine').hidden=!!etat.morale;$('fRevoir').hidden=!!etat.morale;
+  vider();etat.enquete=1;etat.pas??=0;germe=Int32Array.from(etat.germe??=Array.from(crypto.getRandomValues(new Int32Array(4))));garder();document.body.classList.add('enquete');$('questions').hidden=false;$('fEnquete').hidden=true;$('fUsine').hidden=!!etat.morale;$('fRevoir').hidden=!!etat.morale;etat.libre=1;
   while(P.t<TOURS_ETAPE[etat.pas])jouerTour(P,1);if(etat.pas>=10){prolonger();nuage={k:1,n:TOURS_NUAGE[etat.pas],G:P.G}}
   boutons();toutAfficher();peindreEnquete();if(etat.q4.f){majCorriges();montrerFinal();if(etat.morale)montrerMorale(false)}
-  if(aller){son.joue('raz',{v:.6});allerA($('questions'))}}
+  if(aller){son.joue('raz',{v:.6});allerA($('questions'))}conseiller()}
 function quitterEnquete(){vider();germe=null;etat.enquete=0;garder();document.body.classList.remove('enquete');for(const c of ['questions','final','fUsine'])$(c).hidden=true;$('fEnquete').hidden=false;boutons();toutAfficher();scrollTo({top:0,behavior:calme?'auto':'smooth'})}
 $('fEnquete').onclick=()=>ouvrirEnquete(true);$('fUsine').onclick=quitterEnquete;
-function debloquer(q){const p={q1:1,q2:2,q3:4,qp:8}[q];if(etat.pas<p)etape(p)}
-function etape(p){etat.pas=p;garder();peindreEnquete()}
+function debloquer(q){const p={q1:2,q2:3,q3:5,qp:8}[q];if(etat.pas<p)etape(p)}
+function etape(p){etat.pas=p;etat.pause=ENTREE.some(x=>x[1]===p)?1:0;garder();peindreEnquete();const c=document.querySelector('.continuer');amener(c||({1:$('q1'),4:$('q3'),5:$('e3b'),7:$('qp'),10:$('nEssai'),11:$('nFin')})[p],!!c)}
+/* fait défiler jusqu'à ce que l'élément soit lisible, sous la grille collante du téléphone */
+function amener(el,bas){if(!el)return;const h=$('hall'),b=el.getBoundingClientRect(),haut=innerWidth<1020&&getComputedStyle(h).position==='sticky'?h.offsetHeight+16:12;let d=0;
+  if(bas){if(b.bottom>innerHeight-12)d=b.bottom-innerHeight+14;else if(b.top<haut)d=b.top-haut}else if(b.top<haut||b.bottom>innerHeight-8)d=b.top-haut;if(Math.abs(d)>4)scrollBy({top:d,behavior:calme?'auto':'smooth'})}
 const essai=(q,h)=>{const z=$(q).matches('.essai')?$(q):$(q).querySelector('.essai');if(z.dataset.h!==h){z.dataset.h=h;z.innerHTML=h;z.querySelectorAll('[data-va]').forEach(b=>b.onclick=()=>LANCERS[b.dataset.va]());z.querySelectorAll('.zip').forEach(e=>bande(e,e.dataset.joie==='1'?'zfete':'znon',e.dataset.joie==='1'?16:10,1100,calme?1:2))}return z};
 const invaincus=n=>n?`<b>${nf(n)}\u00a0${n>1?'bots':'bot'}</b>`:'<b>aucun bot</b>';
 function peindreEnquete(){
-  const p=etat.pas,X=P.genieX;for(const [q,a] of [['q2',1],['q3',3],['qp',6],['qd',8],['qn',9],['q4',12]]){const li=$(q);if(li.hidden&&p>=a){li.hidden=false;if(!calme)li.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})}else if(p<a)li.hidden=true}
-  if(p>=1)document.querySelectorAll('.case').forEach((c,i)=>c.setAttribute('aria-pressed',i===0));
-  essai('q2',p<2?'':p===2?bouton('deux','Lancer 2 tours'):constat(1,`Dans l'usine : ${invaincus(P.invs[2])}.`));
-  if(p<4)essai('q3','');else if(p===4)essai('q3',bouton('trois','Lancer le tour 3'));
-  else if(p===5)essai('q3',constat(1,`Dans l'usine : ${invaincus(P.invs[3])}.`)+bouton('dix',"Continuer jusqu'au tour 10"));
-  else essai('q3',escalier()+constat(1,(X===10?`Il reste ${invaincus(P.invs[10])}.`:`Plus aucun invaincu, mais un bot a gagné <b>${X} fois sur 10</b>.`)+' Nouvelle fournée, nouveau génie !'));
-  $('qp').querySelector('form').hidden=p<7;peindreLances();essai('qp',p===6?bouton('vingt','Jouer 10 tours de plus'):'');
+  const p=etat.pas,X=P.genieX;const montre=a=>p>a||p===a&&!etat.pause;let der=$('q1');
+  for(const [q,a] of ENTREE){const li=$(q);if(!montre(a)){li.hidden=true;continue}der=li;if(li.hidden){li.hidden=false;if(!calme)li.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'})}}
+  let c=document.querySelector('.continuer');if(!etat.pause){if(c)c.remove()}else{if(!c){c=document.createElement('button');c.type='button';c.className='btn or continuer';c.onclick=()=>{etat.pause=0;garder();son.joue('clic');peindreEnquete();amener([...document.querySelectorAll('#questions ol>li')].filter(l=>!l.hidden).pop())}}c.textContent={3:'Indice suivant',6:'Indice suivant',9:'Indice suivant',12:'Donner mon verdict'}[p]||'Continuer';der.firstElementChild.append(c)}
+  [...$('indices').children].forEach((l,i)=>{const s=[3,6,9,12][i],ok=i<4?p>=s:!!etat.q4.f;l.className=ok?'fait':(i?p>=[0,3,6,9,12][i]:true)?'la':''});
+  if(p>=2)document.querySelectorAll('.case').forEach((c,i)=>c.setAttribute('aria-pressed',i===0));
+  const ont=(n,k)=>constat(1,`${invaincus(n)} ${n>1?'ont':'a'} gagné ${k} fois sur ${k}.`),compare=(n,x)=>constat(1,`Le calcul : <b>${x}</b>. L'usine : <b>${nf(n)}</b>. Le hasard change un peu le résultat.`);
+  essai('e1',p?ont(P.invs[2],2):'<p class="agir">Lance 2 tours et compte les étoiles.</p>'+bouton('deux','Lancer 2 tours'));$('q1').querySelector('.quest').hidden=!p;
+  essai('e2',p<3?'':compare(P.invs[2],250));
+  essai('e3a',p<3?'':p===3?'<p class="agir">Et 3 fois sur 3 ? Lance un tour de plus.</p>'+bouton('trois','Lancer le tour 3'):ont(P.invs[3],3));$('q3').querySelector('.quest').hidden=p<4;
+  if(p<5)essai('e3b','');else if(p===5)essai('e3b',compare(P.invs[3],125)+'<p class="agir">À chaque tour, environ la moitié des étoiles s\'éteint. Qui restera ?</p>'+bouton('dix',"Continuer jusqu'au tour 10"));
+  else essai('e3b',compare(P.invs[3],125)+escalier()+constat(1,(X===10?`Il reste ${invaincus(P.invs[10])}. Voilà le «\u00a0génie\u00a0» !`:`Plus aucun invaincu. Le «\u00a0génie\u00a0», c'est le meilleur : <b>${X} fois sur 10</b>.`)+' Personne n\'est doué, et pourtant il y en a un.'));
+  $('qp').querySelector('form').hidden=p<7;peindreLances();essai('qp',p===6?'<p class="agir">Il continue. Compte ses victoires.</p>'+bouton('vingt','Jouer 10 tours de plus'):'');
   if(p>=8)tracerDessin();$('dBtns').hidden=p!==8;essai('qd',p<9?'':bilanGenie()+constat(0,'La pièce ne se souvient de rien. Après son bon début, il gagne environ <span class="nb">1 fois sur 2.</span>'));
   essai('nEssai',p<9?'':p===9?'<p class="constat">Chaque bot va se placer sur son pourcentage de victoires.</p>'+bouton('placer','Placer les bots'):constat(1,'Un point, un bot. Plus il est à droite, plus il a gagné.')+plages(p));
   $('prono').hidden=p!==10;const v=etat.prono,m=p>=11?milieu(100):0;
@@ -1119,7 +1267,7 @@ function peindreEnquete(){
     '<label class="curseur"><span>Fais glisser : <span id="curN">1 000 tours</span></span><input type="range" id="cur" min="0" max="200" value="200" aria-label="Nombre de tours"></label>'+
     `<div class="loi">Plus on joue, plus le pourcentage de victoires se rapproche de 50\u00a0%.<small>C'est la loi des grands nombres.</small></div>`+constat(1,"Après 10 tours, un bot peut sembler génial. Après 1\u00a0000 tours, plus personne ne sort du lot.")));
   const cu=$('cur');if(cu&&!cu.oninput)cu.oninput=()=>{if(!nuage)return;nuage.n=Math.round(Math.pow(10,1+cu.value/100));$('curN').textContent=nf(nuage.n)+' tours';compteursNuage();reveiller()};
-  compteursNuage();
+  compteursNuage();majParcours();conseiller();
 }
 function peindreLances(){if(P.t<10)return;const l=(a,b)=>{let h='';for(let t=a;t<=b;t++)h+=`<i class="${t>P.t?'v':P.coups[t-1][P.genie]===1?'p':'f'}"></i>`;return h};
   $('lances').innerHTML=`<p>Tours 1 à 10</p><div role="img" aria-label="${gagnesAu(10)} gagnés sur 10">${l(1,10)}</div><p>Tours 11 à 20</p><div>${l(11,20)}</div>`}
@@ -1134,9 +1282,9 @@ function tourner(n,ms,pas,fin){
     if(joue){effetsTour(n<=10,avant);if(n<=10)son.joue('piece',{v:.55,h:.8+.07*(P.t%11)});else if(t-bruit>105){bruit=t;son.joue('jetons',{v:.3,h:.75+.8*faits/n})}toutAfficher();if(pas)pas()}
     if(faits<n)requestAnimationFrame(f);else setTimeout(()=>{if(course!==moi)return;course=null;regime(false);fin()},calme||n>10?0:450)})()}
 const LANCERS={
-  deux(){essai('q2','');tourner(2,1300,null,()=>{son.joue('juste',{v:.5});etape(3)})},
-  trois(){essai('q3','');tourner(1,300,null,()=>{son.joue('juste',{v:.5});etape(5)})},
-  dix(){tourner(7,3600,()=>essai('q3',escalier()),()=>{son.joue('gagne',{v:.6});etape(6);confettis($('q3').querySelector('.zip'))})},
+  deux(){essai('e1','');tourner(2,1500,null,()=>{etat.n2=P.invs[2];son.joue('juste',{v:.5});etape(1)})},
+  trois(){essai('e3a','');tourner(1,300,null,()=>{etat.n3=P.invs[3];son.joue('juste',{v:.5});etape(4)})},
+  dix(){tourner(7,3600,()=>essai('e3b',escalier()),()=>{son.joue('gagne',{v:.6});etape(6);confettis($('q3').querySelector('.zip'))})},
   vingt(){essai('qp','');tourner(10,3600,()=>{peindreLances();if(!calme&&P.t>10){const i=$('lances').lastElementChild.children[P.t-11];if(i)i.animate([{transform:'translateY(-22px) rotateX(540deg) scale(1.3)',opacity:0},{transform:'none',opacity:i.className==='f'?.62:1}],{duration:320,easing:'ease-out'})}},()=>{etat.k20=gagnesAu(20);son.joue('juste',{v:.5});etape(7)})},
   placer(){essai('nEssai',constat(1,'Un point, un bot. Plus il est à droite, plus il a gagné.'));prolonger();fermerFiche();montrerBulle(-1);nuage={k:0,n:10,G:P.G};son.joue('vague',{v:.5});glisser(10,10,1500,()=>etape(10))},
   cent(){$('prono').hidden=true;glisser(10,100,3600,()=>{const bon=Math.abs(etat.prono-milieu(100))<=50;son.joue(bon?'juste':'post',{v:.6});etape(11);if(bon)confettis($('nFin').querySelector('.zip'))})},
@@ -1187,7 +1335,7 @@ document.querySelectorAll('.indice').forEach(b=>b.onclick=()=>{if(b.classList.co
   if(document.querySelectorAll('.lu-ok').length===3&&!etat.pieges){etat.pieges=1;garder();const f=$('fRep');f.hidden=false;if(!calme)f.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:450,easing:'ease-out'});f.scrollIntoView({behavior:calme?'auto':'smooth',block:'nearest'})}});
 function ecrire(qui,mot){const p=document.createElement('p'),b=document.createElement('b');b.textContent=qui;p.append(b,mot);if(qui!=='Toi')p.className='g';$('fFil').append(p);if(!calme)p.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});return p}
 $('fMot').addEventListener('input',e=>$('fRep').querySelector('.btn').disabled=!e.target.value.trim());
-$('fRep').addEventListener('submit',e=>{e.preventDefault();const m=$('fMot').value.trim();if(!m||etat.mot)return;etat.mot=m;etat.morale=1;garder();document.activeElement.blur();$('fRep').hidden=true;$('fUsine').hidden=$('fRevoir').hidden=true;$('fFil').replaceChildren();
+$('fRep').addEventListener('submit',e=>{e.preventDefault();const m=$('fMot').value.trim();if(!m||etat.mot)return;etat.mot=m;etat.morale=1;garder();document.activeElement.blur();$('fRep').hidden=true;$('fUsine').hidden=$('fRevoir').hidden=$('fTuto').hidden=true;majParcours();$('fFil').replaceChildren();
   const att=(f,ms)=>setTimeout(f,calme?0:ms);let g;ecrire('Toi',m);son.joue('post',{v:.5});att(()=>{g=ecrire('@gourou','est en train d\u2019écrire…');son.joue('bip1',{v:.35})},1000);
   att(()=>{bande($('fGourou'),'tombe',8,900,1);son.joue('tete',{v:.6,d:.36})},2600);att(()=>{g.lastChild.textContent='a supprimé la vidéo.';$('fSup').hidden=false;son.joue('faux',{v:.4})},3700);att(()=>montrerMorale(true),5200)});
 function montrerMorale(fete){const m=$('morale'),z=SCENE.zip,s=$('zipFin').style;s.left=pc(z.l);s.top=pc(z.t);s.width=pc(z.w);s.height=pc(z.h);
@@ -1247,17 +1395,17 @@ $('aBtn').onclick=()=>{const b=$('aBtn'),z=$('zipAtelier'),co=$('cobaye'),j=$('j
     if(pile){bande(co,'wfete',16,1100,1);son.joue('bip1',{v:.45,h:1.2})}else{bande(co,'wnon',10,900,1);son.joue('faux',{v:.4})}zipBouge(z,!!pile);
     $('aDit').textContent=essais<3?(pile?'Gagné !':'Perdu !'):essais===3?'Et avec 1 000 bots ?':(pile?'Encore gagné !':'Encore perdu !').replace('Encore ',Math.random()<.5?'Encore ':'').replace(/^./,c=>c.toUpperCase());b.disabled=false;if(essais>=3&&$('aSuite').hidden){$('aSuite').hidden=false;pop($('aSuite'))}},880)};
 function finHistoire(){minuteurs.forEach(clearTimeout);minuteurs=[];etat.intro=1;garder();document.body.classList.remove('en-histoire');for(const e of document.querySelectorAll('body>header,body>main,body>footer'))e.inert=false;scrollTo(0,0);
-  const h=$('histoire'),f=()=>{h.hidden=true;$('ecran').innerHTML='';$('zipNuit').getAnimations().forEach(a=>a.cancel())};son.joue('vapeur',{v:.4});taille();
+  const h=$('histoire'),f=()=>{h.hidden=true;$('ecran').innerHTML='';$('zipNuit').getAnimations().forEach(a=>a.cancel());conseiller()};son.joue('vapeur',{v:.4});taille();
   if(calme)return f();for(let i=0;i<N;i++){vis[i]=0}vague={type:'montre',t0:performance.now()+250,d:Float32Array.from({length:N},()=>Math.random())};reveiller();h.animate([{transform:'none'},{transform:'translateY(-102%)'}],{duration:620,easing:'cubic-bezier(.7,0,.3,1)',fill:'none'}).onfinish=f}
 $('aSuite').onclick=finHistoire;$('hPasser').onclick=finHistoire;$('fRevoir').onclick=ouvrirHistoire;
 
 /* ----- Démarrage ----- */
-new ResizeObserver(()=>document.querySelector('main').style.setProperty('--hall-h',$('hall').offsetHeight+'px')).observe($('hall'));
+new ResizeObserver(()=>document.querySelector('main').style.setProperty('--jeu-h',$('jeu').offsetHeight+'px')).observe($('jeu'));
 new ResizeObserver(()=>{taille();tracerCourbe();majFiche()}).observe($('plateau'));
 addEventListener('resize',()=>{taille();tracerCourbe()});
 if(Number.isInteger(etat.mien)&&etat.mien>=0&&etat.mien<N)mien=etat.mien;
 if(etat.enquete)ouvrirEnquete(false);
-taille();boutons();toutAfficher();if(!etat.intro)ouvrirHistoire();
+$('fTuto').hidden=!etat.sans||!!etat.morale;if(!etat.intro)ouvrirHistoire();taille();boutons();toutAfficher();
 });
 </script>
 
