@@ -1,7 +1,8 @@
 # Bureau de Contrôle des Maths
 
-Jeu de contrôle de copies (5e, 4e, 3e), dans l'esprit de *Papers, Please* : l'élève lit une copie
-ligne par ligne, repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ.
+Jeu de contrôle de copies (5e, 4e, 3e), dans l'esprit de *Papers, Please*, fait pour les élèves sur
+leur temps libre. Au guichet, des visiteurs présentent leur copie ; l'élève la lit ligne par ligne,
+repère l'éventuelle erreur, puis tamponne VALIDÉ ou REFUSÉ.
 
 **État : étape 3 sur 3**, le jeu est jouable : ouvrir `index.html`. Son apparence est décrite dans
 `DIRECTION_ARTISTIQUE.md`. Il n'est pas encore publié sur le site (`scripts/publication.py` l'exclut).
@@ -35,6 +36,7 @@ Seul mot réservé : le code `VALID_COPY` (copie sans erreur).
 | `src/data/fault-codes.json` | codes d'erreur : nom, famille, mémo d'une ligne, niveaux |
 | `src/data/directives.json` | jours : règles actives, quota, chrono, barème ; part de copies valides (`mix`), solde minimal |
 | `src/data/texts.json` | tous les mots de l'interface, l'aide, le nom de la monnaie |
+| `src/data/visitors.json` | visiteurs, répliques, rendez-vous, cadeaux |
 | `src/data/dossiers/*.json` | banques de copies, un fichier par thème et par niveau |
 
 ## Écrire un dossier
@@ -92,12 +94,20 @@ Dans une cellule, les lignes de la copie se séparent par `|` ou par un retour �
 français sont acceptés (`énoncé`, `lignes`, `juste`, `ligne fautive`, `motif`…). `id` et `student_alias`
 peuvent rester vides. À la moindre erreur, rien n'est écrit.
 
-## Espace enseignant (dans le jeu)
+## Visiteurs, répliques et cadeaux
 
-Lien discret en bas de l'accueil. Il sert à essayer une copie précise (par thème, niveau, erreur ou
-identifiant), à importer un fichier JSON ou CSV et à télécharger un modèle. Les copies importées restent
-sur l'appareil et s'ajoutent aux piles du jour ; pour les donner à tous les élèves, les importer avec
-`npm run bank`, puis reconstruire. Cet espace n'a pas de mot de passe : un élève curieux peut l'ouvrir.
+Tout est dans `src/data/visitors.json`. C'est du décor : rien n'y change la correction.
+
+- **Un visiteur** a un surnom (jamais un prénom, un élève pourrait se croire visé), une apparence
+  (`look`) et des répliques : à l'arrivée, copie validée, copie refusée. 95 caractères au plus.
+- **Aucune réplique ne doit donner d'indice** sur la copie : les visiteurs sont tirés au hasard.
+  Celles de `approved` et `rejected` doivent aussi convenir quand le verdict est faux, car en mode
+  « Inspecteur strict » ce sont les seules montrées.
+- **`wronged` et `missed`** : réactions à une copie juste refusée, à une erreur laissée passer.
+- **`scripted`** : rendez-vous fixes, pour raconter une petite histoire d'un jour à l'autre.
+- **`souvenirs`** : objets posés sur le guichet quand le solde atteint `from`. Ils restent acquis.
+- Les coiffures, chapeaux, vêtements et objets possibles sont listés dans `src/schemas/visitors.ts` et
+  dessinés dans `src/scene/`.
 
 ## Organisation du code
 
@@ -107,6 +117,7 @@ sur l'appareil et s'ajoutent aux piles du jour ; pour les donner à tous les él
 | `src/content/` | lecture, vérification croisée, stock de copies par jour |
 | `src/engine/` | moteur sans affichage : hasard à graine, pile, verdict, journée, carrière, sauvegarde |
 | `src/engine/bank/` | CSV et fusion de banques |
-| `src/ui/` | écrans : accueil, directives, bureau, ticket, espace enseignant |
+| `src/ui/` | écrans : accueil, directives, bureau, ticket |
+| `src/scene/` | décor vivant : qui passe au guichet, dessin des personnages, façade |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `build.ts` |
 | `tests/` | tests (`node --test`) |

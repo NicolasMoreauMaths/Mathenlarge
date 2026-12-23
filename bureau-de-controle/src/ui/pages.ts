@@ -8,6 +8,9 @@ import type { Level } from "../schemas/common.ts";
 import type { Directive } from "../schemas/directives.ts";
 import type { Career, DaySummary, StampResult } from "../schemas/save.ts";
 import { copySheet, markSheet, stampMark } from "./copy.ts";
+import { chiefSays, facade } from "../scene/scene.ts";
+import { souvenirArt } from "../scene/souvenirs.ts";
+import { souvenirsFor } from "../scene/casting.ts";
 import { ruleCard } from "./desk.ts";
 import { fill, h, rich, signed } from "./dom.ts";
 
@@ -28,7 +31,6 @@ export type HomeActions = {
   setMode: (m: Career["mode"]) => void;
   setStrict: (s: boolean) => void;
   help: () => void;
-  teacher: () => void;
 };
 
 export function homePage(content: Content, career: Career | null, notice: string | null, act: HomeActions): HTMLElement {
@@ -74,11 +76,12 @@ export function homePage(content: Content, career: Career | null, notice: string
   };
 
   return h("div", { class: "page home" },
-    h("header", { class: "title" }, h("h1", { tabindex: "-1" }, t.title), h("p", {}, t.tagline),
+    facade(content),
+    h("header", { class: "title" }, h("p", {}, t.tagline),
       h("button", { class: "btn", type: "button", onclick: act.help }, t.common.help)),
     notice && h("p", { class: "notice", role: "status" }, notice),
     h("main", {}, career ? existing(career) : newForm()),
-    h("footer", {}, t.site && h("a", { href: t.site.url }, `← ${t.site.label}`), h("button", { class: "link", type: "button", onclick: act.teacher }, t.home.teacher)));
+    h("footer", {}, t.site && h("a", { href: t.site.url }, `← ${t.site.label}`)));
 }
 
 export function briefingPage(content: Content, career: Career, directive: Directive, open: () => void, home: () => void): HTMLElement {
@@ -89,11 +92,10 @@ export function briefingPage(content: Content, career: Career, directive: Direct
   const limit = career.mode === "zen" ? undefined : directive.time_limit_sec;
   const row = (label: string, value: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
   const money = (n: number) => fill(t.common.money, { n: signed(n, true) });
-  return h("div", { class: "page" },
+  return h("div", { class: "page" }, chiefSays(content, directive.briefing, "neutral"),
     h("main", { class: "paper briefing" },
       h("p", { class: "typed" }, fill(b.title, { n: directive.day })),
       h("h1", { tabindex: "-1" }, directive.title),
-      h("p", { class: "lead" }, directive.briefing),
       directive.day !== career.next_day && h("p", { class: "notice" }, b.training),
       h("h2", {}, b.rules),
       h("ul", { class: "rule-list" }, [...codes].sort((x, y) => Number(isNew(y)) - Number(isNew(x))).map((c) => ruleCard(content, c, isNew(c)))),
@@ -108,12 +110,19 @@ export function briefingPage(content: Content, career: Career, directive: Direct
 
 export type TicketActions = { next: (() => void) | null; replay: () => void; home: () => void };
 
-export function ticketPage(content: Content, s: DaySummary, stamped: StampResult[], act: TicketActions): HTMLElement {
+/** `past` : soldes déjà atteints avant cette journée, pour savoir quels cadeaux sont nouveaux. */
+export function ticketPage(content: Content, s: DaySummary, stamped: StampResult[], past: number[], act: TicketActions): HTMLElement {
   const t = content.texts, k = t.ticket;
   const row = (label: string, value: string, cls = "") => h("div", { class: cls }, h("dt", {}, label), h("dd", {}, value));
   const money = (n: number, plus = false) => fill(t.common.money, { n: signed(n, plus) });
   const review = Object.entries(s.to_review).sort((a, b) => b[1] - a[1]);
   const mood = s.correct === s.total ? k.perfect : s.correct * 2 >= s.total ? k.good : k.keep_going;
+
+  const before = souvenirsFor(content.visitors, past), after = souvenirsFor(content.visitors, [...past, s.balance_after]);
+  const gifts = after.owned.slice(before.owned.length);
+  const giftBox = (gifts.length > 0 || after.next) && h("div", { class: "gifts" },
+    gifts.map((g) => h("p", { class: "paper gift" }, souvenirArt(g.kind), h("strong", {}, fill(t.scene.souvenir, { label: g.label })))),
+    after.next && h("p", { class: "small" }, fill(t.scene.next_souvenir, { balance: fill(t.common.money, { n: after.next.from }) })));
 
   const receipt = h("section", { class: "receipt-wrap" }, h("div", { class: "receipt" },
     h("p", { class: "center-text" }, t.short_title), h("p", { class: "center-text" }, k.header),
@@ -140,7 +149,8 @@ export function ticketPage(content: Content, s: DaySummary, stamped: StampResult
         act.next && h("button", { class: "btn primary big", type: "button", onclick: act.next }, fill(k.next_day, { n: s.day + 1 })),
         h("button", { class: "btn", type: "button", onclick: act.replay }, k.replay), h("button", { class: "btn", type: "button", onclick: act.home }, t.common.home))),
     h("main", {},
-      h("p", { class: "mood" }, s.timed_out ? k.timed_out : mood),
+      chiefSays(content, s.timed_out ? k.timed_out : mood, s.correct * 2 >= s.total ? "happy" : "neutral"),
+      giftBox,
       !act.next && s.counted && h("p", { class: "mood" }, k.all_done),
       review.length > 0 && [h("h2", {}, k.review_title), h("ul", { class: "rule-list" }, review.map(([c]) => ruleCard(content, c, false)))],
       corrections.length > 0 && [h("h2", {}, k.corrections), corrections]));

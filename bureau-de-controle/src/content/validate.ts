@@ -1,6 +1,5 @@
 // Vérification complète du contenu : schémas + références croisées + stock de
-// copies pour chaque jour. Fonction pure (sans accès disque) : elle servira
-// aussi à l'import d'une banque dans le jeu.
+// copies pour chaque jour. Fonction pure, sans accès disque.
 
 import { z } from "zod";
 import fr from "zod/v4/locales/fr.js";
@@ -13,6 +12,7 @@ import { FaultCodesFile } from "../schemas/fault-codes.ts";
 import type { FaultCode } from "../schemas/fault-codes.ts";
 import { activeCodes, freshCodes, isCompatible, isReachable, validCountRange } from "../engine/eligibility.ts";
 import { Texts } from "../schemas/texts.ts";
+import { VisitorsFile } from "../schemas/visitors.ts";
 import { dayCoverage } from "./coverage.ts";
 import { latexProblem, latexPieces } from "./latex.ts";
 import type { Issue, RawContent, ValidationReport } from "./types.ts";
@@ -87,6 +87,21 @@ function checkBank(file: string, data: unknown, codes: Record<string, FaultCode>
   return { meta, dossiers };
 }
 
+/** Les rendez-vous fixes doivent désigner un visiteur connu et une place qui existe ce jour-là. */
+function checkVisitors(file: VisitorsFile, days: Directive[], report: Report): void {
+  for (const id of duplicates(file.visitors.map((v) => v.id))) report(id, "visiteur défini deux fois");
+  const slots = file.scripted.map((s) => `jour ${s.day}, place ${s.position}`);
+  for (const slot of duplicates(slots)) report(slot, "deux visiteurs prévus à la même place");
+  file.scripted.forEach((s, i) => {
+    if (!file.visitors.some((v) => v.id === s.visitor)) report(slots[i]!, `visiteur inconnu « ${s.visitor} »`);
+    const day = days.find((d) => d.day === s.day);
+    if (!day) report(slots[i]!, "ce jour n'existe pas");
+    else if (s.position > day.dossier_count) report(slots[i]!, `il n'y a que ${day.dossier_count} copies ce jour-là`);
+  });
+  const most = Math.max(0, ...days.map((d) => d.dossier_count));
+  if (file.visitors.length < most) report("visitors", `${file.visitors.length} visiteurs pour ${most} copies : certains passeront deux fois dans la journée`, "warning");
+}
+
 function duplicates(items: string[]): string[] {
   return [...new Set(items.filter((x, i) => items.indexOf(x) !== i))];
 }
@@ -101,6 +116,9 @@ export function validateContent(raw: RawContent): ValidationReport {
   if (plan) checkDirectives(plan.directives, codes, inDays);
 
   const texts = parse(Texts, raw.texts, reporter("texts.json"));
+
+  const visitors = parse(VisitorsFile, raw.visitors, reporter("visitors.json"));
+  if (visitors && plan) checkVisitors(visitors, plan.directives, reporter("visitors.json"));
 
   if (!raw.banks.length) inBanks("dossiers", "aucune banque de dossiers");
   const banks = raw.banks.flatMap(({ file, data }) => checkBank(file, data, codes, reporter(`dossiers/${file}`)) ?? []);
@@ -142,8 +160,8 @@ export function validateContent(raw: RawContent): ValidationReport {
   return {
     ok,
     issues,
-    content: ok && codes && plan && texts
-      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts }
+    content: ok && codes && plan && texts && visitors
+      ? { faultCodes: codes, mix: plan.mix, minBalance: plan.min_balance, directives: plan.directives, banks: banks.map((b) => b.meta), dossiers, texts, visitors }
       : null,
     stats: {
       faultCodes: Object.keys(codes ?? {}).length,

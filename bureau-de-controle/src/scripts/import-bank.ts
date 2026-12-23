@@ -1,4 +1,4 @@
-// Outil enseignant : importer, fusionner ou exporter une banque de dossiers.
+// Commande : importer, fusionner ou exporter une banque de dossiers.
 //
 //   npm run bank -- template [--format csv|json] [-o fichier]
 //       → modèle vierge à remplir

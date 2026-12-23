@@ -3,41 +3,31 @@
 import raw from "virtual:content";
 import { validateContent } from "../content/validate.ts";
 import type { Content } from "../content/types.ts";
-import type { BankData } from "../engine/bank/import.ts";
 import { closeDay, isCareerOver, newCareer, openDay, setMode } from "../engine/career.ts";
 import { applyPay, currentDossier, directiveOf, isDayOver, netPay, stamp, tick, timeLeft } from "../engine/day.ts";
 import { activeCodes, freshCodes } from "../engine/eligibility.ts";
-import { sandboxDirective } from "../engine/sandbox.ts";
-import type { DossierFilter } from "../engine/sandbox.ts";
 import { createStore } from "../engine/store.ts";
-import { judge, stampProblem } from "../engine/verdict.ts";
+import { castDay, souvenirsFor } from "../scene/casting.ts";
+import { createScene } from "../scene/scene.ts";
 import type { Career } from "../schemas/save.ts";
-import { deskScreen } from "./desk.ts";
+import { boothScreen, workstation } from "./desk.ts";
+import type { Booth } from "./desk.ts";
 import { dialog, dialogOpen, fill, h } from "./dom.ts";
-import type { Child } from "./dom.ts";
 import { briefingPage, homePage, ticketPage } from "./pages.ts";
-import { teacherPage } from "./teacher.ts";
 
 const store = createStore(() => window.localStorage);
 const root = document.getElementById("app")!;
 
-let custom: BankData[] = store.loadBanks();
-let content!: Content;
+const content: Content = validateContent(raw).content!; // déjà vérifié à la construction
 let notice: string | null = null;
 let career: Career | null;
 let cleanup = () => {};
 /** l'élève est-il en train de contrôler une copie ? (sinon le chrono attend) */
 let working = false;
 let clock: HTMLElement | null = null;
+/** le guichet de la journée : il reste affiché d'une copie à l'autre */
+let booth: Booth | null = null;
 
-function loadContent() {
-  const all = validateContent({ ...raw, banks: [...raw.banks, ...custom] });
-  if (all.content) { content = all.content; return; }
-  // des banques ajoutées devenues incompatibles ne doivent pas empêcher de jouer
-  content = validateContent(raw).content!;
-  notice = content.texts.teacher.banks_dropped;
-}
-loadContent();
 career = store.loadCareer(content);
 
 function save() {
@@ -49,6 +39,9 @@ function show(el: HTMLElement, stop: () => void = () => {}) {
   cleanup();
   cleanup = stop;
   root.replaceChildren(el);
+  focusTop(el);
+}
+function focusTop(el: HTMLElement) {
   window.scrollTo(0, 0);
   el.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 }
@@ -74,7 +67,6 @@ function home() {
     setMode: (m) => update(setMode(content, career!, m)),
     setStrict: (strict) => update({ ...career!, strict }),
     help,
-    teacher: () => teacher(),
   }));
 }
 
@@ -84,20 +76,32 @@ function briefing(day: number) {
 }
 
 // ── le bureau ──
+function openBooth(c: Career): Booth {
+  const today = c.current!, directive = directiveOf(content, today.day);
+  const before = content.directives.filter((d) => d.day < today.day).reduce((n, d) => n + d.dossier_count, 0);
+  const guests = castDay(content.visitors, { seed: c.seed, day: today.day, count: today.pile.length, before, run: c.history.length });
+  const scene = createScene(content, guests, souvenirsFor(content.visitors, balances(c)).owned);
+  clock = timeLeft(today) === null ? null : h("p", { class: "clock" });
+  const b = boothScreen(content, scene, {
+    day: fill(t().common.day, { n: today.day }), title: directive.title, clock, help, home: () => { save(); home(); },
+  });
+  show(b.el, () => { b.destroy(); booth = null; });
+  return b;
+}
+const balances = (c: Career) => [c.balance, ...c.history.map((s) => s.balance_after)];
+
 function desk() {
   const c = career!, today = c.current!;
   const dossier = currentDossier(content, today);
   if (!dossier) { ticket(); return; }
   const directive = directiveOf(content, today.day), counted = today.day === c.next_day;
-  clock = timeLeft(today) === null ? null : h("p", { class: "clock" });
+  booth ??= openBooth(c);
   showClock();
-  const { el, destroy } = deskScreen({
-    content, dossier, directive, clock, help,
-    heading: `${fill(t().common.day, { n: today.day })} · ${directive.title}`,
+  booth.place(workstation({
+    content, dossier, directive, scene: booth.scene,
     codes: activeCodes(content, directive, today.level),
     fresh: today.day > 1 ? freshCodes(content, directive) : [],
     strict: c.strict,
-    leave: { label: t().common.home, act: () => { save(); home(); } },
     status: () => {
       const s = career!.current!;
       // en mode strict, un solde qui bouge donnerait la correction
@@ -111,8 +115,9 @@ function desk() {
     },
     nextLabel: () => (isDayOver(career!.current!) ? t().desk.finish : t().desk.next),
     next: desk,
-  });
-  show(el, destroy);
+  }));
+  booth.scene.call(today.stamped.length);
+  focusTop(booth.el);
   working = true;
 }
 
@@ -148,51 +153,11 @@ function ticket() {
   const { summary, career: closed } = closeDay(content, career!);
   const leave = (then: () => void) => () => { update(closed); then(); };
   const canContinue = !isCareerOver(content, closed);
-  show(ticketPage(content, summary, career!.current!.stamped, {
+  show(ticketPage(content, summary, career!.current!.stamped, balances(career!), {
     next: summary.counted && canContinue ? leave(() => briefing(closed.next_day)) : null,
     replay: leave(() => briefing(summary.day)),
     home: leave(home),
   }));
-}
-
-// ── espace enseignant ──
-const filter: DossierFilter = {};
-function teacher(report: Child[] = []) {
-  working = false;
-  show(teacherPage({
-    content, builtin: raw, custom, filter, report, home,
-    setReport: teacher,
-    setCustom: (banks) => {
-      custom = banks;
-      const saved = store.saveBanks(banks);
-      loadContent();
-      career = store.loadCareer(content);
-      return saved;
-    },
-    tryDossier,
-  }));
-}
-
-function tryDossier(id: string) {
-  const dossier = content.dossiers.find((d) => d.id === id)!;
-  const directive = sandboxDirective(content);
-  const codes = activeCodes(content, directive, dossier.level);
-  let done = 0;
-  const { el, destroy } = deskScreen({
-    content, dossier, directive, codes, fresh: [], strict: false, clock: null, help,
-    heading: `${t().desk.sandbox} · ${id}`,
-    leave: { label: t().home.teacher, act: () => teacher() },
-    status: () => ({ done, total: 1, money: null, note: null }),
-    stamp: (input) => {
-      const problem = stampProblem(dossier, input, directive, codes);
-      if (problem) return { ok: false, problem };
-      done = 1;
-      return { ok: true, result: judge(dossier, input, directive) };
-    },
-    nextLabel: () => t().desk.back_to_teacher,
-    next: () => teacher(),
-  });
-  show(el, destroy);
 }
 
 home();

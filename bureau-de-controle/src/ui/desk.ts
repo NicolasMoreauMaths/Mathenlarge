@@ -1,5 +1,6 @@
 // Le poste de travail : carnet à gauche, copie au centre, tampons à droite.
-// Il ne connaît que la copie posée devant lui ; main.ts gère la journée.
+// `boothScreen` est le cadre de la journée (barre et guichet) ; `workstation`
+// s'occupe de la copie posée devant l'élève. main.ts gère la journée.
 
 import type { Content } from "../content/types.ts";
 import type { StampProblem } from "../engine/verdict.ts";
@@ -7,23 +8,21 @@ import type { Directive } from "../schemas/directives.ts";
 import type { Dossier } from "../schemas/dossiers.ts";
 import type { StampInput, StampResult } from "../schemas/save.ts";
 import { copySheet, lineNumber, markSheet, stampMark } from "./copy.ts";
+import { deskThings } from "../scene/scene.ts";
+import type { Scene } from "../scene/scene.ts";
 import { dialogOpen, fill, h, reducedMotion, rich, signed } from "./dom.ts";
 
 export type Status = { done: number; total: number; money: number | null; note: string | null };
 
 export type DeskProps = {
   content: Content;
-  heading: string;
+  scene: Scene;
   dossier: Dossier;
   directive: Directive;
   /** motifs proposés, et parmi eux les nouveautés du jour */
   codes: string[];
   fresh: string[];
   strict: boolean;
-  /** affichage du chrono, tenu à jour par main.ts */
-  clock: HTMLElement | null;
-  leave: { label: string; act: () => void };
-  help: () => void;
   status: () => Status;
   stamp: (input: StampInput) => { ok: true; result: StampResult } | { ok: false; problem: StampProblem | "day_over" };
   nextLabel: () => string;
@@ -34,7 +33,23 @@ const STAMPS = ["approve", "reject"] as const;
 /** Petit et moyen écran : une seule colonne (même seuil que la feuille de style). */
 const narrow = () => window.matchMedia("(max-width: 899px)").matches;
 
-export function deskScreen(p: DeskProps): { el: HTMLElement; destroy: () => void } {
+export type Booth = { el: HTMLElement; scene: Scene; place: (w: Workstation) => void; destroy: () => void };
+export type Workstation = { parts: HTMLElement[]; destroy: () => void };
+
+export function boothScreen(content: Content, scene: Scene, p: { day: string; title: string; clock: HTMLElement | null; home: () => void; help: () => void }): Booth {
+  const t = content.texts;
+  const el = h("div", { class: "desk" },
+    h("header", { class: "bar" },
+      h("button", { class: "btn quiet", type: "button", onclick: p.home }, `← ${t.common.home}`),
+      h("h1", { tabindex: "-1" }, p.day, h("span", {}, ` · ${p.title}`)), p.clock,
+      h("button", { class: "btn quiet", type: "button", onclick: p.help, "aria-label": t.common.help }, h("span", { class: "wide" }, t.common.help), h("span", { class: "tiny" }, "?"))),
+    scene.el);
+  let current: Workstation | null = null;
+  const clear = () => { current?.destroy(); current?.parts.forEach((x) => x.remove()); };
+  return { el, scene, destroy: clear, place(w) { clear(); current = w; el.append(...w.parts); } };
+}
+
+export function workstation(p: DeskProps): Workstation {
   const { content, dossier } = p;
   const t = content.texts;
   let line: string | null = null, reason: string | null = null, stamped = false;
@@ -42,10 +57,9 @@ export function deskScreen(p: DeskProps): { el: HTMLElement; destroy: () => void
 
   // ── la copie ──
   const hint = h("p", { class: "hint", "aria-live": "polite" }, t.desk.highlight_hint);
-  const status = p.status();
-  const sheet = copySheet(content, dossier, fill(t.desk.alias_note, { n: Math.min(status.done + 1, status.total), total: status.total }), pickLine);
+  const sheet = copySheet(content, dossier, pickLine);
   const zone = h("div", { class: "zone" }, h("span", { class: "typed" }, t.desk.zone), h("span", { class: "zone-hint" }, t.desk.zone_hint));
-  const copy = h("article", { class: "folder enter" }, h("div", { class: "paper copy" }, sheet, hint, zone));
+  const copy = h("article", { class: "folder enter" }, h("div", { class: "paper copy" }, sheet, zone, hint));
 
   function pickLine(id: string) {
     if (stamped) return;
@@ -147,14 +161,15 @@ export function deskScreen(p: DeskProps): { el: HTMLElement; destroy: () => void
     copy.classList.add("hit");
     for (const b of sheet.querySelectorAll<HTMLButtonElement>("button.line")) b.disabled = true;
     showStatus();
+    const echo = p.scene.react(out.result, p.strict);
     if (p.strict) {
       if (narrow()) zone.scrollIntoView({ block: "center" });
       tools.replaceChildren(h("p", { class: "filed", role: "status" }, t.feedback.filed));
-      timer = window.setTimeout(leaveCopy, 1100);
-    } else showFeedback(out.result);
+      timer = window.setTimeout(leaveCopy, 1700);
+    } else showFeedback(out.result, echo);
   }
 
-  function showFeedback(r: StampResult) {
+  function showFeedback(r: StampResult, echo: HTMLElement | null) {
     const f = t.feedback;
     markSheet(content, sheet, dossier, r);
     hint.hidden = true;
@@ -164,7 +179,7 @@ export function deskScreen(p: DeskProps): { el: HTMLElement; destroy: () => void
     const caught = r.correct && !dossier.is_valid;
     const next = h("button", { class: "btn primary next", type: "button", onclick: leaveCopy }, p.nextLabel());
     const gain = r.reward + r.bonus - r.fine;
-    tools.replaceChildren(h("section", { class: `paper feedback ${r.correct ? "right" : "wrong"}`, role: "status" },
+    tools.replaceChildren(...(echo ? [echo] : []), h("section", { class: `paper feedback ${r.correct ? "right" : "wrong"}`, role: "status" },
       h("h2", {}, r.correct ? f.right : f.wrong, h("span", { class: "gain" }, fill(t.common.money, { n: signed(gain, true) }))),
       h("p", {}, h("strong", {}, dossier.is_valid ? f.was_valid : fill(f.was_invalid, { label: label(dossier.fault_code).toLowerCase() }))),
       caught && h("ul", { class: "checks" },
@@ -180,10 +195,11 @@ export function deskScreen(p: DeskProps): { el: HTMLElement; destroy: () => void
   function leaveCopy() {
     if (leaving) return;
     leaving = true;
+    p.scene.dismiss();
     if (reducedMotion()) { p.next(); return; }
     copy.classList.remove("hit");
     copy.classList.add("leave");
-    timer = window.setTimeout(p.next, 190);
+    timer = window.setTimeout(p.next, 240);
   }
 
   // ── clavier ──
@@ -196,15 +212,10 @@ export function deskScreen(p: DeskProps): { el: HTMLElement; destroy: () => void
   }
   document.addEventListener("keydown", onKey);
 
-  const el = h("div", { class: "desk" },
-    h("header", { class: "bar" },
-      h("button", { class: "btn quiet", type: "button", onclick: p.leave.act }, `← ${p.leave.label}`),
-      h("h1", { tabindex: "-1" }, p.heading), p.clock,
-      h("button", { class: "btn quiet", type: "button", onclick: p.help }, t.common.help)),
-    h("aside", { class: "notebook" }, statusBox, rules),
-    h("main", { class: "center" }, copy),
-    tools);
-  return { el, destroy: () => { document.removeEventListener("keydown", onKey); clearTimeout(timer); } };
+  return {
+    parts: [h("aside", { class: "notebook" }, statusBox, rules), h("main", { class: "center" }, copy, deskThings()), tools],
+    destroy: () => { document.removeEventListener("keydown", onKey); clearTimeout(timer); },
+  };
 }
 
 export function ruleCard(content: Content, code: string, isNew: boolean): HTMLElement {

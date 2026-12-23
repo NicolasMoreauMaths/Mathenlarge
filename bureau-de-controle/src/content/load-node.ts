@@ -23,6 +23,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
     faultCodes: readJson(join(dataDir, "fault-codes.json")),
     directives: readJson(join(dataDir, "directives.json")),
     texts: readJson(join(dataDir, "texts.json")),
+    visitors: readJson(join(dataDir, "visitors.json")),
     banks: files.map((file) => ({ file, data: readJson(join(bankDir, file)) })),
   };
 }

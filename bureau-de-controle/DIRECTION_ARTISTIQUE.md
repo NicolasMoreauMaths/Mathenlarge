@@ -50,6 +50,16 @@ Contrastes mesurés (il faut au moins 4,5 pour du texte courant, 3 pour du grand
 - dossier suivant : glissement rapide sur le bureau ;
 - tout est coupé si l'appareil demande moins d'animations (`prefers-reduced-motion`).
 
+## Le guichet et ses visiteurs
+
+Ajoutés à la demande de Nicolas : on doit voir son bureau et les gens qui passent, pas seulement des copies.
+
+- une bande en haut de l'écran : fenêtre du guichet (visiteur en buste, bulle), hall avec la file
+  d'attente, comptoir avec les cadeaux gagnés ; dessous, le bureau en bois et la copie ;
+- personnages dessinés au trait, aplats de couleur, un seul dessin pour le buste et le personnage en pied ;
+- le hall suit la journée : horloge murale, couleur du ciel ; on revoit partir ceux qui ont été servis ;
+- la bande prend environ un quart de l'écran, et rien ne bouge près des calculs.
+
 ## Contrainte prioritaire
 
 Lisibilité des calculs et des fractions sur tablette et PC de collège : le grain et les ombres ne

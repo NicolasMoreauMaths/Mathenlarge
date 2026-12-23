@@ -18,7 +18,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   el.append(...flat(children));
   return el;
 }
-const flat = (list: Child[]): (Node | string)[] => list.flatMap((c) => (Array.isArray(c) ? flat(c) : c || c === "" ? [c] : []));
+const flat = (list: Child[]): (Node | string)[] => list.flatMap((c) => (Array.isArray(c) ? flat(c) : typeof c === "string" ? [glue(c)] : c ? [c] : []));
 
 export const fill = (text: string, values: Record<string, string | number>): string =>
   text.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));
@@ -33,11 +33,11 @@ function math(tex: string, output: "html" | "htmlAndMathml"): HTMLElement {
 }
 
 /** Espaces insécables : « 15 cm » et la ponctuation double ne se coupent pas en fin de ligne. */
-const glue = (s: string): string => s.replace(/(\d) (?=[a-zA-Z°%€]{1,3}\b)/g, "$1\u00a0").replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0");
+export const glue = (s: string): string => s.replace(/(\d) (?=[a-zA-Z°%€]{1,3}\b)/g, "$1\u00a0").replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0");
 
 /** Énoncé ou explication : texte avec des maths entre $…$. */
 export const rich = (text: string): Child[] => splitRich(text).map((p) => {
-  if (!p.math) return glue(p.value);
+  if (!p.math) return p.value;
   try { return math(p.value, "htmlAndMathml"); } catch { return p.value; }
 });
 

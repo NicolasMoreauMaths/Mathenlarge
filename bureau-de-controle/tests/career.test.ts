@@ -142,11 +142,3 @@ test("solde affiché pendant la journée : gains moins amendes", () => {
   const s = play(content, openDay(content, start()).current!, (d) => wrong(d, "RED"), 2);
   assert.equal(netPay(s.stamped), -8);
 });
-
-test("banques ajoutées : gardées à part de la carrière", () => {
-  const storage = fakeStorage(), store = createStore(() => storage);
-  assert.deepEqual(store.loadBanks(), []);
-  store.saveBanks([{ file: "perso.json", data: { a: 1 } }]);
-  store.clearCareer();
-  assert.deepEqual(store.loadBanks(), [{ file: "perso.json", data: { a: 1 } }]);
-});

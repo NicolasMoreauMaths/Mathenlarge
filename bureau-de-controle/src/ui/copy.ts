@@ -9,12 +9,12 @@ export const themeTitle = (content: Content, theme: string): string => content.b
 
 export const lineNumber = (d: Dossier, id: string | null): number => d.lines.findIndex((l) => l.id === id) + 1;
 
-export function copySheet(content: Content, d: Dossier, extra?: string, pick?: (lineId: string) => void): HTMLElement {
+export function copySheet(content: Content, d: Dossier, pick?: (lineId: string) => void): HTMLElement {
   const t = content.texts;
   return h("div", { class: "sheet" },
     h("header", { class: "sheet-head" },
       h("strong", { class: "alias" }, d.student_alias),
-      h("span", {}, [themeTitle(content, d.theme), d.level, extra].filter(Boolean).join(" · "))),
+      h("span", {}, `${themeTitle(content, d.theme)} · ${d.level}`)),
     h("p", { class: "statement" }, h("span", { class: "typed" }, t.common.statement), rich(d.prompt)),
     h("ol", { class: "lines" }, d.lines.map((l, i) => {
       const inside = [h("span", { class: "num", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "tex", "aria-hidden": "true" }, lineContent(l))];

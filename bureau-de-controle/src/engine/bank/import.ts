@@ -1,6 +1,5 @@
-// Import d'une banque externe : même chemin pour la commande import-bank et
-// pour l'espace enseignant du jeu. Rien n'est vérifié ici : l'appelant passe le
-// résultat à validateContent avant de l'enregistrer.
+// Import d'une banque externe (commande import-bank). Rien n'est vérifié ici :
+// l'appelant passe le résultat à validateContent avant de l'enregistrer.
 
 import type { Dossier } from "../../schemas/dossiers.ts";
 import { csvToDossiers, fillBlanks, mergeDossiers } from "./io.ts";

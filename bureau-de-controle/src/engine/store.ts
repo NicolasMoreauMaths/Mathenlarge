@@ -2,10 +2,9 @@
 // ou interdit (navigation privée, ENT dans un cadre) : la partie continue alors
 // en mémoire, sans planter.
 
-import { z } from "zod";
+import type { z } from "zod";
 import type { Content } from "../content/types.ts";
 import { Career } from "../schemas/save.ts";
-import type { BankData } from "./bank/import.ts";
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type GameStore = {
@@ -13,13 +12,9 @@ export type GameStore = {
   /** faux si rien n'a pu être écrit sur l'appareil */
   saveCareer(career: Career): boolean;
   clearCareer(): void;
-  /** banques ajoutées par l'enseignant sur cet appareil ; à revérifier avant usage */
-  loadBanks(): BankData[];
-  saveBanks(banks: BankData[]): boolean;
 };
 
 const PREFIX = "bureau-de-controle:";
-const BankList = z.array(z.strictObject({ file: z.string(), data: z.unknown() }));
 
 /** `open` est une fonction, car le simple accès à window.localStorage peut lever une erreur. */
 export function createStore(open: () => StorageLike): GameStore {
@@ -48,8 +43,6 @@ export function createStore(open: () => StorageLike): GameStore {
       memory.delete("carriere");
       attempt((s) => s.removeItem(PREFIX + "carriere"));
     },
-    loadBanks: () => read("banques", BankList) as BankData[] | null ?? [],
-    saveBanks: (banks) => write("banques", banks),
   };
 }
 
