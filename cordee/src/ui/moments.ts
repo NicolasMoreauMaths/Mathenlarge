@@ -57,6 +57,15 @@ export function annoncerCordee(nom: string, cartes: HTMLElement[]): void {
   a.style.top = Math.max(60, y - h / 2 - a.offsetHeight * 0.8) + "px";
   for (const c of cartes) gerbe("encordee", ...milieu(c));
 }
+/** Le deuxième type d'une double cordée : un second cri, et ses points s'envolent vers le calcul */
+export function annoncerDouble(nom: string, cartes: HTMLElement[]): HTMLElement {
+  const a = poser("annonce-cordee annonce-double", `<span>${t("jeu.annonce_double")}</span><small>${t("jeu.deuxieme_nom", { nom })}</small>`, duree(A.doubleCordee)), [, y] = milieu(cartes[0]!), h = cartes[0]!.offsetHeight;
+  a.style.animationDuration = duree(A.doubleCordee) + "ms";
+  a.style.top = Math.max(60, y - h / 2 - a.offsetHeight * 0.8) + "px";
+  for (const c of cartes) { gerbe("encordee", ...milieu(c)); rejouerAnim(c, "marque-coup"); }
+  secouer();
+  return a;
+}
 /** Les points et le coef se percutent : le total éclate, puis pleut sur la jauge */
 export async function frapperTotal(texte: string, gros: boolean, part: number): Promise<void> {
   const total = $("calcTotal"), x = innerWidth / 2, [, y] = milieu($("jouees"));
