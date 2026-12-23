@@ -4,6 +4,7 @@ import { audio, calm, game, inv, roomName, setBaseMusic, sheet, sheetOpen, T, to
 import { card } from "../documents.ts";
 import { $, esc, fill, h, svg } from "../dom.ts";
 import { buzz, isPhone, isTouch, touchStage } from "../device.ts";
+import { coach } from "../guide.ts";
 import { icon } from "../icons.ts";
 import { loadCase } from "../images.ts";
 import { View } from "../world/view.ts";
@@ -16,6 +17,7 @@ import { openTalk } from "./talk.ts";
 
 const MOVES: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const held = new Set<string>();
+let bubble: ReturnType<typeof coach> | null = null;
 let view: View | null = null, near: Target | null = null, ready = false, last = 0, loop = 0, odd = 0, hideCaption = 0;
 
 export function openCase(id: string, replay = false): void {
@@ -32,14 +34,14 @@ export function openCase(id: string, replay = false): void {
 export function leavePlay(): void { cancelAnimationFrame(loop); view = null; near = null; game.leave(); }
 
 function build(): void {
-  const c = inv().case;
+  const c = inv().case; bubble = coach("map");
   const stage = h("canvas", { id: "stage", tabindex: "0", role: "application", "aria-label": T("hud.stage") });
   fill($("play"), stage,
     h("header", { class: "hud-top" }, h("button", { type: "button", class: "round", "aria-label": T("hud.menu"), title: T("hud.menu"), onclick: openSettings }, icon("menu")), h("div", { class: "place" }, h("small", {}, c.title), h("strong", { id: "room", "aria-live": "polite" })), h("button", { type: "button", class: "round", id: "mute", onclick: () => game.changeSettings({ muted: !game.settings.muted }) })),
     h("button", { type: "button", id: "map", class: "minimap", title: T("hud.map"), "aria-label": T("hud.map"), onclick: openMap }),
     h("button", { type: "button", id: "prompt", hidden: true, onclick: () => { if (near) act(near); stage.focus({ preventScroll: true }); } }),
     h("div", { id: "hover", hidden: true }), h("div", { id: "stick", hidden: true }, h("i")),
-    h("div", { id: "caption", role: "status", hidden: true }),
+    bubble.el, h("div", { id: "caption", role: "status", hidden: true }),
     h("div", { id: "veil" }, h("p", {}, T("hud.loading")), h("i", {})),
     h("footer", { class: "hud-bottom" }, h("div", { class: "bag", id: "bag", role: "group", "aria-label": T("hud.inventory") }), h("div", { class: "hud-actions" }, h("button", { type: "button", class: "btn", id: "sack", onclick: openSack }), h("button", { type: "button", class: "btn", id: "notebook", onclick: () => openNotebook(refresh) }, icon("book"), T("hud.notebook"), h("kbd", {}, "C")), h("button", { type: "button", class: "btn accuse", id: "accuse", onclick: accuse }))));
   fill($("map"), svg(minimap()));
@@ -154,8 +156,8 @@ function frame(now: number): void {
   if (!game.scene) return;
   near = sheetOpen() ? null : scene.nearby();
   const { state } = inv(), talking = !!document.querySelector("dialog.talk");
-  view.draw(scene, { seconds, near, calm: calm(), zoom: talking ? 1.22 : 1, shift: talking && !isPhone() ? 0.2 : 0, lift: talking && isPhone() ? 0.3 : 0, mark, visited: (id) => state.rooms.includes(id), glint: (o) => { const id = o.clue_id ?? o.item_id; return !!id && !inv().has(id); }, off: (o) => inv().isOff(o) });
-  prompt(); moveDots();
+  view.draw(scene, { seconds, near, calm: calm(), zoom: talking ? 1.22 : 1, shift: talking && !isPhone() ? 0.2 : 0, lift: !isPhone() ? 0 : talking ? 0.3 : bubble?.el.hidden === false ? -0.08 : 0, mark, visited: (id) => state.rooms.includes(id), glint: (o) => { const id = o.clue_id ?? o.item_id; return !!id && !inv().has(id); }, off: (o) => inv().isOff(o) });
+  prompt(); moveDots(); if (!paused) bubble?.update(); bubble?.el.classList.toggle("away", paused);
 }
 let steering = false, shown = "";
 function prompt(): void {

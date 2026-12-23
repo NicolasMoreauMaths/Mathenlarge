@@ -31,6 +31,12 @@ export function parseAnswer(text: string, unit: string, tools: Tools): Answer {
   return { ok: true, value: minus ? -value : value };
 }
 
+/** La valeur tapée est-elle celle d'une erreur connue ? L'élève a pu l'arrondir, ou couper les chiffres en trop. */
+export function isLike(value: number, wrong: number): boolean {
+  if (isRight(value, wrong)) return true;
+  return [10, 100, 1000].some((k) => Math.abs(value * k - Math.round(wrong * k)) < 1e-6 || Math.abs(value * k - Math.trunc(wrong * k)) < 1e-6);
+}
+
 /** Un arrondi au rang demandé est accepté, et une valeur plus précise aussi */
 export function isRight(value: number, exact: number, decimals?: number): boolean {
   return Math.abs(value - exact) <= (decimals == null ? 1e-6 * Math.max(1, Math.abs(exact)) : 0.5 * 10 ** -decimals + 1e-9);

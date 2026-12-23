@@ -90,3 +90,10 @@ test("chaque pièce est décorée, et on peut toucher à son décor", () => {
     assert.ok(r.objects.some((o: any) => o.reaction), `${r.id} : rien ne réagit`);
   }
 });
+
+const firstSaid = (c: any) => c.suspects[0].statements[0];
+refuses("une erreur courante qui est la bonne réponse", ([c]) => { firstSaid(c).common_mistakes[0].value = "45"; }, /donne la bonne réponse/);
+refuses("deux erreurs courantes identiques", ([c]) => { firstSaid(c).common_mistakes[1].value = "85"; }, /déjà prévue/);
+refuses("un conseil qui donne la réponse", ([c]) => { firstSaid(c).common_mistakes[0].tip = "Tu devais trouver 45 minutes."; }, /donne la réponse/);
+refuses("un conseil avec une formule", ([c]) => { firstSaid(c).common_mistakes[0].tip = "Pense à 3 × 5."; }, /formule/);
+refusesSetup("une bulle qui attend une action inconnue", (r) => { r.guide[0].until = "danser"; }, /guide\.json/);

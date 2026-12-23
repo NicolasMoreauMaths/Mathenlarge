@@ -31,6 +31,7 @@ Pour l'insérer dans une page : `<iframe src="/dossier-404/" style="width:100%;h
 | `src/data/settings.json` | les réglages de départ du joueur |
 | `src/data/tools.json` | le convertisseur, et les écritures d'unités acceptées dans une réponse |
 | `src/data/texts.json` | tous les mots de l'interface |
+| `src/data/guide.json` | les bulles d'aide de la toute première partie, dans l'ordre |
 | `src/data/lights.json` | les meubles qui éclairent, et comment |
 | `src/data/sprites.json` | la liste des images, écrite par l'atelier : ne pas la modifier à la main |
 | `src/schemas/` | la forme exacte de chaque fichier, champ par champ |
@@ -65,11 +66,18 @@ Pour ajouter une image, il faut Python avec `bpy` (Blender), Pillow et numpy, et
 
 - **Confronter** : présenter une preuve **et** taper la valeur calculée. Une valeur illisible, une mauvaise unité ou un essai
   déjà raté ne coûtent rien. La première valeur fausse de chaque déclaration est pardonnée.
+- **Erreurs courantes** : quand la valeur fausse correspond à une erreur prévue, le jeu dit ce qui n'a pas marché, sans donner la réponse.
+  Elles sont dans `common_mistakes`, pour chaque déclaration : la valeur trouvée en se trompant (`value`) et le conseil (`tip`).
 - **Vérifier** une déclaration vraie avec la bonne preuve et la bonne valeur ne coûte rien non plus.
 - **Indices** : le premier est gratuit, les suivants comptent. Une fois tous lus, le joueur peut demander la solution :
   il n'est donc jamais bloqué.
 - **Accuser** : possible quand la moitié des contradictions sont levées. Il faut le coupable, la preuve de la méthode et la contradiction clé.
 - **Rang** : chaque faute ajoute une pénalité, et le total donne S, A, B ou C (`rules.json`).
+
+## Les bulles des premiers pas
+
+Chaque bulle de `guide.json` a un endroit (`place`), une action qui la fait partir (`until`) et, au besoin, une action à attendre (`after`).
+Elle ne se montre qu'une fois. « Masquer les bulles » les enlève toutes ; effacer la progression les fait revenir.
 
 ## Modifier une enquête
 

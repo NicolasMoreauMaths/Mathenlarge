@@ -3,10 +3,12 @@
 import type { Achievement } from "../schemas/achievement.ts";
 import type { Cue } from "../schemas/audio.ts";
 import type { Case } from "../schemas/case.ts";
+import type { Deed, Guide, GuideStep, Place } from "../schemas/guide.ts";
 import type { Rules, Tools } from "../schemas/rules.ts";
-import type { Progress, Settings } from "../schemas/save.ts";
+import type { GuideState, Progress, Settings } from "../schemas/save.ts";
 import { addLink, removeLink } from "./board.ts";
 import type { LinkColor } from "./board.ts";
+import { deeds, nextStep } from "./guide.ts";
 import { Investigation } from "./investigation.ts";
 import type { Accusation } from "./investigation.ts";
 import { bestRank, caseProgress, recordResult, unlock } from "./progress.ts";
@@ -14,7 +16,7 @@ import { Save } from "./save.ts";
 import type { Store } from "./save.ts";
 import { Scene } from "./scene.ts";
 
-export type GameContent = { cases: Case[]; achievements: Achievement[]; rules: Rules; tools: Tools; settings: Settings };
+export type GameContent = { cases: Case[]; achievements: Achievement[]; rules: Rules; tools: Tools; settings: Settings; guide: Guide };
 export type GameEvent = { type: "achievement"; achievement: Achievement } | { type: "cue"; cue: Cue } | { type: "settings"; settings: Settings };
 
 export class Game {
@@ -26,10 +28,12 @@ export class Game {
   scene: Scene | null = null;
   readonly #listeners = new Set<(e: GameEvent) => void>();
   #sinceSave = 0;
+  #guide: GuideState;
+  readonly #noted = new Set<Deed>();
 
   constructor(content: GameContent, store: Store | null) {
     this.content = content; this.save = new Save(store);
-    this.settings = this.save.settings(content.settings); this.progress = this.save.progress();
+    this.settings = this.save.settings(content.settings); this.progress = this.save.progress(); this.#guide = this.save.guide();
   }
   on(listener: (e: GameEvent) => void): () => void { this.#listeners.add(listener); return () => this.#listeners.delete(listener); }
   #emit(e: GameEvent): void { for (const l of this.#listeners) l(e); }
@@ -44,7 +48,7 @@ export class Game {
   open(caseId: string): Investigation {
     const c = this.content.cases.find((x) => x.id === caseId);
     if (!c) throw new Error(`enquête « ${caseId} » inconnue`);
-    this.leave();
+    this.leave(); this.#noted.clear();
     this.investigation = new Investigation(c, this.content.rules, this.content.tools, this.save.case(c) ?? undefined);
     this.scene = new Scene(c, this.content.rules, this.investigation.state.player);
     this.scene.sensitivity = this.settings.move_sensitivity;
@@ -62,7 +66,7 @@ export class Game {
   leave(): void { if (this.investigation) this.commit(); this.investigation = null; this.scene = null; }
   resetProgress(): void {
     this.investigation = null; this.scene = null;
-    this.save.reset(this.content.cases); this.progress = this.save.progress();
+    this.save.reset(this.content.cases); this.progress = this.save.progress(); this.#guide = this.save.guide();
   }
   changeSettings(change: Partial<Settings>): void {
     this.settings = { ...this.settings, ...change };
@@ -91,6 +95,18 @@ export class Game {
     this.#sinceSave = 0;
     for (const achievement of fresh) { this.#emit({ type: "achievement", achievement }); this.cue("achievement"); }
   }
+
+  /** La bulle d'aide à montrer à cet endroit, s'il y en a une */
+  guideStep(place: Place): GuideStep | null {
+    if (!this.investigation || !this.scene) return null;
+    const { step, over } = nextStep(this.content.guide, this.#guide, place, deeds(this.investigation, this.scene.player, this.#noted));
+    if (over.length) this.#keepGuide({ seen: [...this.#guide.seen, ...over] });
+    return step;
+  }
+  guideNote(deed: Deed): void { this.#noted.add(deed); }
+  guideSeen(id: string): void { this.#keepGuide({ seen: [...new Set([...this.#guide.seen, id])] }); }
+  guideOff(): void { this.#keepGuide({ off: true }); }
+  #keepGuide(change: Partial<GuideState>): void { this.#guide = { ...this.#guide, ...change }; this.save.writeGuide(this.#guide); }
 
   /** À appeler à chaque image, tant que le joueur est sur le plan */
   tick(seconds: number) {

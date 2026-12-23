@@ -8,7 +8,7 @@ import type { Rules, Tools } from "../schemas/rules.ts";
 import type { CaseState } from "../schemas/save.ts";
 import type { Statement } from "../schemas/statement.ts";
 import type { Suspect } from "../schemas/suspect.ts";
-import { isRight, parseAnswer } from "./answer.ts";
+import { isLike, isRight, parseAnswer } from "./answer.ts";
 import { score } from "./scoring.ts";
 import type { Score } from "./scoring.ts";
 
@@ -16,12 +16,13 @@ export type InspectOutcome = { code: "locked" | "found" | "seen"; object: RoomOb
 export type HintOutcome = { code: "hint"; index: number; text: string; paid: boolean } | { code: "no_more_hints" };
 export type ConfrontOutcome =
   /** Rien n'est compté : la valeur est illisible, l'unité n'est pas la bonne, le même essai a déjà raté, ou c'est déjà réglé */
-  | { code: "unreadable" | "wrong_unit" | "already_tried" | "already_judged" }
+  | { code: "unreadable" | "wrong_unit" | "already_judged" }
+  | { code: "already_tried"; tip?: string | null }
   /** Rien n'est compté : la preuve sert au calcul, mais ce n'est pas elle qui contredit */
   | { code: "partial_clue" }
   | { code: "wrong_clue"; reply: string; counted: true }
-  /** is_claim : le joueur a recopié le nombre du suspect */
-  | { code: "wrong_value"; counted: boolean; is_claim: boolean }
+  /** is_claim : le joueur a donné le nombre du suspect ; tip : le mot qui aide, si l'erreur est courante */
+  | { code: "wrong_value"; counted: boolean; is_claim: boolean; tip: string | null }
   | { code: "contradiction" | "verified"; explanation: string; reaction: string };
 export type RevealOutcome = { code: "revealed"; explanation: string; reaction: string; is_contradictory: boolean } | { code: "hints_left" | "missing_evidence" | "already_judged" };
 export type Accusation = { culprit_id: string; method_clue_id: string; statement_id: string };
@@ -40,7 +41,7 @@ export function newState(c: Case): CaseState {
 export class Investigation {
   readonly case: Case;
   readonly state: CaseState;
-  readonly statements: Map<string, { statement: Statement; suspect: Suspect; clue: string; sources: string[]; exact: number; claim: number }>;
+  readonly statements: Map<string, { statement: Statement; suspect: Suspect; clue: string; sources: string[]; exact: number; claim: number; mistakes: { value: number; tip: string }[] }>;
   readonly #rules: Rules;
   readonly #tools: Tools;
   readonly #objects: Map<string, RoomObject>;
@@ -54,7 +55,7 @@ export class Investigation {
     const lookup = (id: string, key: string) => c.clues.find((x) => x.id === id)!.math_data[key]!.value;
     this.statements = new Map(c.suspects.flatMap((suspect) => suspect.statements.map((statement) => {
       const m = statement.math_check, sources = cluesIn(m.actual);
-      return [statement.id, { statement, suspect, sources, clue: statement.contradicts_clue_id ?? sources[0]!, exact: evaluate(m.actual, lookup), claim: evaluate(m.claim, lookup) }] as const;
+      return [statement.id, { statement, suspect, sources, clue: statement.contradicts_clue_id ?? sources[0]!, exact: evaluate(m.actual, lookup), claim: evaluate(m.claim, lookup), mistakes: statement.common_mistakes.map((x) => ({ value: evaluate(x.value, lookup), tip: x.tip })) }] as const;
     })));
   }
 
@@ -106,7 +107,7 @@ export class Investigation {
 
   /** Présenter une preuve ET la valeur calculée face à une déclaration */
   confront(id: string, clueId: string, answer: string): ConfrontOutcome {
-    const { statement, suspect, clue, sources, exact, claim } = this.#statement(id), s = this.state, m = statement.math_check;
+    const { statement, suspect, clue, sources, exact, claim, mistakes } = this.#statement(id), s = this.state, m = statement.math_check;
     if (!this.has(clueId)) throw new Error(`« ${clueId} » n'est pas dans l'inventaire`);
     if (s.judged[id] || !this.#open()) return { code: "already_judged" };
     const given = parseAnswer(answer, m.unit, this.#tools);
@@ -118,11 +119,12 @@ export class Investigation {
       return { code: "wrong_clue", reply, counted: true };
     }
     if (!isRight(given.value, exact, m.answer_decimals)) {
-      if (!add(s.tried, `${id}|=${given.value}`)) return { code: "already_tried" };
+      const tip = (mistakes.find((x) => isRight(given.value, x.value)) ?? mistakes.find((x) => isLike(given.value, x.value)))?.tip ?? null;
+      if (!add(s.tried, `${id}|=${given.value}`)) return { code: "already_tried", tip };
       const before = s.wrong_values[id] ?? 0, counted = before >= this.#rules.scoring.free_wrong_values;
       s.wrong_values[id] = before + 1;
       if (counted) s.errors.confrontation++;
-      return { code: "wrong_value", counted, is_claim: isRight(given.value, claim) };
+      return { code: "wrong_value", counted, is_claim: isRight(given.value, claim), tip };
     }
     s.judged[id] = statement.is_contradictory ? "found" : "verified";
     return { code: statement.is_contradictory ? "contradiction" : "verified", explanation: statement.explanation, reaction: statement.reaction };

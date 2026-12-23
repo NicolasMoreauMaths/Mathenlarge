@@ -1,7 +1,7 @@
 // Sauvegarde dans le navigateur. Une sauvegarde abîmée ou un stockage interdit ne doit jamais empêcher de jouer.
 import type * as z from "zod/mini";
 import type { Case } from "../schemas/case.ts";
-import { CaseState, Progress, Settings } from "../schemas/save.ts";
+import { CaseState, GuideState, Progress, Settings } from "../schemas/save.ts";
 import { newState } from "./investigation.ts";
 import { newProgress } from "./progress.ts";
 
@@ -40,6 +40,9 @@ export class Save {
   progress(): Progress { return this.#read("progress", Progress) ?? newProgress(); }
   writeProgress(p: Progress): void { this.#write("progress", p); }
 
+  guide(): GuideState { return this.#read("guide", GuideState) ?? { seen: [], off: false }; }
+  writeGuide(g: GuideState): void { this.#write("guide", g); }
+
   /** L'affaire en cours, débarrassée de ce qui n'existe plus si l'enquête a été modifiée depuis */
   case(c: Case): CaseState | null {
     const s = this.#read("case." + c.id, CaseState);
@@ -58,5 +61,5 @@ export class Save {
   writeCase(s: CaseState): void { this.#write("case." + s.case_id, s); }
   removeCase(id: string): void { this.#remove("case." + id); }
   /** Efface la progression et les affaires ; les réglages restent */
-  reset(cases: Case[]): void { this.#remove("progress"); for (const c of cases) this.removeCase(c.id); }
+  reset(cases: Case[]): void { this.#remove("progress"); this.#remove("guide"); for (const c of cases) this.removeCase(c.id); }
 }

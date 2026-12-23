@@ -11,16 +11,17 @@ import { Rules, Tools } from "../schemas/rules.ts";
 import { onWall } from "../schemas/room.ts";
 import { Settings } from "../schemas/save.ts";
 import { Lights, Sprites } from "../schemas/sprites.ts";
+import { Guide } from "../schemas/guide.ts";
 import { Texts } from "../schemas/texts.ts";
-import { isRight, parseAnswer } from "../engine/answer.ts";
+import { isLike, isRight, parseAnswer } from "../engine/answer.ts";
 import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
 import { has, inside, reachable, touches, walkable } from "./grid.ts";
 import type { Pos } from "./grid.ts";
 import { figureProblems, mentions, valueProblem } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
-export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; sprites: unknown; lights: unknown };
-export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; sprites: Sprites; lights: Lights };
+export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; guide: unknown; sprites: unknown; lights: unknown };
+export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; guide: Guide; sprites: Sprites; lights: Lights };
 /** content : null s'il y a la moindre erreur */
 export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[]; content: Content | null };
 type Say = (where: string, message: string) => void;
@@ -128,6 +129,13 @@ function checkStatements(c: Case, tools: Tools | null, error: Say, warn: Say): v
         if (!read.ok || !isRight(read.value, actual, d)) error(s.id, `la bonne réponse « ${typed} » serait refusée`);
       }
       if (!answers.some((a) => mentions(s.explanation, a))) error(s.id, `l'explication ne donne pas le résultat (${answers.join(" ou ")})`);
+      const wrong = s.common_mistakes.map((x) => evaluate(x.value, lookup));
+      s.common_mistakes.forEach((x, i) => {
+        if (isRight(wrong[i]!, actual, d)) error(s.id, `l'erreur courante « ${x.value} » donne la bonne réponse`);
+        if (wrong.slice(0, i).some((w) => isLike(w, wrong[i]!) || isLike(wrong[i]!, w))) error(s.id, `l'erreur courante « ${x.value} » est déjà prévue`);
+        if (answers.some((a) => mentions(x.tip, a))) error(s.id, `le mot sur l'erreur « ${x.value} » donne la réponse`);
+        if (/[×÷=√]/.test(x.tip)) error(s.id, `le mot sur l'erreur « ${x.value} » contient une formule`);
+      });
       if (s.is_contradictory) s.graduated_hints.forEach((h, i) => { if (answers.some((a) => mentions(h, a))) error(s.id, `l'indice ${i + 1} donne la réponse`); });
     } catch (e) { error(s.id, (e as Error).message); }
     if (new Set(s.graduated_hints).size !== s.graduated_hints.length) error(s.id, "deux indices sont identiques");
@@ -194,7 +202,8 @@ export function validateContent(raw: RawContent): Report {
   const say = (level: Problem["level"], file: string): Say => (where, message) => { problems.push({ level, file, where, message }); };
   const cases: Case[] = [];
   const rules = parse(Rules, raw.rules, say("error", "rules.json")), settings = parse(Settings, raw.settings, say("error", "settings.json"));
-  const tools = parse(Tools, raw.tools, say("error", "tools.json")), audio = parse(Audio, raw.audio, say("error", "audio.json")), texts = parse(Texts, raw.texts, say("error", "texts.json"));
+  const tools = parse(Tools, raw.tools, say("error", "tools.json")), audio = parse(Audio, raw.audio, say("error", "audio.json")), texts = parse(Texts, raw.texts, say("error", "texts.json")), guide = parse(Guide, raw.guide, say("error", "guide.json"));
+  guide?.forEach((g, i) => { if (guide.findIndex((x) => x.id === g.id) !== i) say("error", "guide.json")(g.id, "identifiant en double"); if (g.after === g.until) say("error", "guide.json")(g.id, "cette bulle ne se montrerait jamais"); });
   const sprites = parse(Sprites, raw.sprites, say("error", "sprites.json")), lights = parse(Lights, raw.lights, say("error", "lights.json"));
   if (sprites) {
     const { fixtures: f, objects, textures } = sprites, error = say("error", "sprites.json");
@@ -220,5 +229,5 @@ export function validateContent(raw: RawContent): Report {
     if (k.type !== "counter" && k.count > max) error(a.id, `demande ${k.count} enquête(s), il n'y en a que ${max}`);
   });
   const ok = !problems.some((p) => p.level === "error");
-  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && sprites && lights ? { cases, achievements, rules, settings, tools, audio, texts, sprites, lights } : null };
+  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && guide && sprites && lights ? { cases, achievements, rules, settings, tools, audio, texts, guide, sprites, lights } : null };
 }

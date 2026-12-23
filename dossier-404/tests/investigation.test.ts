@@ -40,9 +40,11 @@ test("confronter demande la bonne preuve ET la bonne valeur", () => {
   assert.ok(clue.code === "wrong_clue" && clue.reply.length > 0);
   assert.equal(go("carnet_cuisine", "35").code, "already_tried");
   assert.equal(inv.score().errors, 1);
-  assert.deepEqual(go("registre_cles", "15"), { code: "wrong_value", counted: false, is_claim: true });
+  assert.deepEqual(go("registre_cles", "15"), { code: "wrong_value", counted: false, is_claim: true, tip: null });
   assert.equal(go("registre_cles", "15 min").code, "already_tried");
-  assert.deepEqual(go("registre_cles", "75"), { code: "wrong_value", counted: true, is_claim: false });
+  const wrong = go("registre_cles", "75"), again = go("registre_cles", "75 min");
+  assert.ok(wrong.code === "wrong_value" && wrong.counted && !wrong.is_claim && wrong.tip);
+  assert.deepEqual(again, { code: "already_tried", tip: wrong.tip }, "le conseil se relit sans rien coûter");
   assert.equal(inv.score().errors, 2);
   assert.equal(go("registre_cles", "35 minutes").code, "contradiction");
   assert.equal(go("registre_cles", "35").code, "already_judged");
@@ -142,4 +144,14 @@ test("tableau de liens : seulement les cartes connues, un seul fil par paire", (
   moveCard(inv, "registre_cles", 1.4, -2);
   assert.deepEqual(inv.state.board.positions, { registre_cles: { x: 1, y: 0 } });
   assert.ok(removeLink(inv, link.id) && !removeLink(inv, link.id));
+});
+
+test("chaque erreur courante reçoit son propre conseil, même arrondie", () => {
+  for (const c of content.cases) for (const { statement: s, mistakes } of newGame().game.open(c.id).statements.values()) for (const m of mistakes) for (const digits of [2, 3, 6]) {
+    const { game } = newGame(); game.open(c.id);
+    const inv = game.investigation!; inv.state.heard = [...inv.statements.keys()]; inv.state.evidence = [...c.clues.map((x) => x.id), ...c.items.map((x) => x.id)];
+    const clue = inv.statements.get(s.id)!.clue, typed = s.math_check.unit === "heure" ? `${Math.floor(m.value / 60)} h ${m.value % 60}` : String(Number(m.value.toFixed(digits))).replace(".", ",");
+    const r = game.confront(s.id, clue, typed);
+    assert.ok(r.code === "wrong_value" && r.tip === m.tip, `${s.id} : « ${typed} » → ${JSON.stringify(r)}`);
+  }
 });

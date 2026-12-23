@@ -4,7 +4,7 @@ type Props = Record<string, unknown>;
 
 /** Typographie française : pas de retour à la ligne avant « : ? ! », ni entre un nombre et son unité */
 export function nb(s: string): string {
-  return s.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(?!\d)|(?:h|min|s|km|m|cm|mm|kg|g|L|cL|mL|kW|km\/h|parts?|photos?)(?![\p{L}])|[€%°×÷+−=])/gu, "$1\u00a0");
+  return s.replace(/ ([:;?!»])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}(?!\d)|(?:h|min|s|km|m|cm|mm|kg|g|L|cL|mL|kW|km\/h|parts?|photos?)(?![\p{L}])|[€%°×÷+−=])/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0");
 }
 function add(el: Node, c: Child): void {
   if (Array.isArray(c)) for (const x of c) add(el, x);

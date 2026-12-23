@@ -16,6 +16,12 @@ export const MathCheck = z.strictObject({
   answer_decimals: z.number().int().min(0).max(2).optional().describe("arrondi demandé au joueur, quand la valeur exacte ne tombe pas juste (1 : au dixième)"),
 });
 
+/** Une erreur courante : la valeur que l'on trouve en se trompant ainsi, et le mot qui aide à la corriger */
+export const Mistake = z.strictObject({
+  value: Expression.describe("la valeur fausse, calculée comme l'élève l'a fait"),
+  tip: Text.describe("ce qui n'a pas marché, avec des mots simples ; sans formule et sans donner la réponse"),
+});
+
 export const Statement = z.strictObject({
   id: Id,
   text: Text,
@@ -24,6 +30,7 @@ export const Statement = z.strictObject({
   contradicts_clue_id: Id.nullable(),
   math_check_hint: Text.describe("la notion à mobiliser, affichée en permanence ; ne dit ni où chercher ni si c'est vrai"),
   math_check: MathCheck,
+  common_mistakes: z.array(Mistake).min(2).max(6),
   graduated_hints: z.array(Text).min(2).max(3).describe("1 : la méthode (gratuit) ; 2 : où chercher ; 3 : la première étape. Jamais la réponse."),
   explanation: Text.describe("le calcul rédigé, montré une fois la déclaration jugée"),
   reaction: Text.describe("contradictoire : ce que dit le suspect démasqué ; vraie : ce qu'il répond si on l'accuse à tort"),

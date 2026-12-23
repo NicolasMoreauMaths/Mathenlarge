@@ -49,3 +49,7 @@ export const Progress = z.strictObject({
   unlocked: Ids,
 });
 export type Progress = z.infer<typeof Progress>;
+
+/** Les bulles d'aide déjà vues */
+export const GuideState = z.strictObject({ seen: Ids, off: z.boolean() });
+export type GuideState = z.infer<typeof GuideState>;

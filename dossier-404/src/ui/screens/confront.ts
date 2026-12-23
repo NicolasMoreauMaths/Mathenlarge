@@ -3,8 +3,9 @@ import type { ConfrontOutcome } from "../../engine/investigation.ts";
 import type { Clue } from "../../schemas/evidence.ts";
 import { calm, compare, content, game, inv, sheet, T, toast } from "../app.ts";
 import { card, documentOf } from "../documents.ts";
-import { draggable, fill, h } from "../dom.ts";
+import { draggable, fill, h, nb } from "../dom.ts";
 import { isTouch } from "../device.ts";
+import { coach } from "../guide.ts";
 import { icon } from "../icons.ts";
 import { portrait } from "../portrait.ts";
 import { scratchpad } from "../scratchpad.ts";
@@ -16,11 +17,12 @@ export function openConfront(id: string, after: () => void): void {
   const verdict = (impact: boolean) => fill(body, verdictOf(id, impact, () => s.close()));
   if (inv().state.judged[id]) { verdict(false); return; }
 
+  const guide = coach("confront"); game.guideNote("confronting");
   let proof: string | null = null;
   const clues = inv().evidence().filter((e): e is Clue => inv().case.clues.some((c) => c.id === e.id));
   const slot = h("div", { class: "slot", "data-drop": "proof" }), message = h("div", { class: "message", role: "status" }), tray = h("div", { class: "tray" });
   const choose = (c: Clue) => {
-    proof = c.id; fill(message); fill(slot, documentOf(c)); slot.classList.add("filled"); game.cue("page");
+    proof = c.id; fill(message); fill(slot, documentOf(c)); slot.classList.add("filled"); game.cue("page"); game.guideNote("proof_chosen"); guide.update();
     for (const b of tray.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.id === c.id));
   };
   fill(slot, h("p", {}, clues.length ? T(isTouch() ? "confront.drop_touch" : "confront.drop") : T("confront.no_clue")));
@@ -29,15 +31,18 @@ export function openConfront(id: string, after: () => void): void {
   const hour = m.unit === "heure", spoken = hour || ["min", "h", "s", "°C"].includes(m.unit);
   const answer = h("input", { id: "answer", type: "text", inputmode: spoken ? "text" : "decimal", autocomplete: "off", spellcheck: "false", enterkeyhint: "send" });
   const say = (kind: string, ...lines: (string | HTMLElement)[]) => { fill(message, h("div", { class: "note " + kind }, lines.map((l) => (typeof l === "string" ? h("p", {}, l) : l)))); message.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" }); };
+  const tip = (t?: string | null) => (t ? [h("p", { class: "tip" }, nb(t))] : []);
   const submit = () => {
     if (!proof) { say("info", T("confront.need_proof")); return; }
     if (!answer.value.trim()) { say("info", T("confront.need_answer")); answer.focus(); return; }
+    game.guideNote("answered"); guide.update();
     const r: ConfrontOutcome = game.confront(id, proof, answer.value);
     if (r.code === "contradiction" || r.code === "verified") { verdict(true); return; }
     if (r.code === "wrong_clue") say("bad", h("q", {}, r.reply), T("confront.wrong_clue"), T("confront.counted"));
-    else if (r.code === "wrong_value") say("bad", T(r.is_claim ? "confront.is_claim" : "confront.wrong_value"), T(r.counted ? "confront.counted" : "confront.free"));
+    else if (r.code === "wrong_value") say("bad", T(r.tip ? "confront.near" : r.is_claim ? "confront.is_claim" : "confront.wrong_value"), ...tip(r.tip), T(r.counted ? "confront.counted" : "confront.free"));
     else if (r.code === "unreadable") say("info", T(hour ? "confront.unreadable_hour" : "confront.unreadable"));
     else if (r.code === "wrong_unit") say("info", T("confront.wrong_unit", { unit: m.unit }));
+    else if (r.code === "already_tried") say("info", ...tip(r.tip), T("confront.already_tried"));
     else if (r.code !== "already_judged") say("info", T(`confront.${r.code}`));
     if ((r.code === "wrong_clue" || r.code === "wrong_value") && !calm()) { body.classList.remove("shake"); void body.offsetWidth; body.classList.add("shake"); }
   };
@@ -64,7 +69,8 @@ export function openConfront(id: string, after: () => void): void {
     hints, scratchpad((v) => { answer.value = v; if (!isTouch()) answer.focus(); game.cue("click"); }));
   fill(body,
     h("header", { class: "claim" }, portrait(suspect), h("div", {}, h("p", { class: "eyebrow" }, T("confront.says", { name: suspect.name })), h("q", {}, statement.text), h("p", { class: "notion" }, m.notion, h("span", {}, statement.math_check_hint)))),
-    grid);
+    guide.el, grid);
+  guide.update();
 }
 
 /** Le face-à-face des deux nombres */
