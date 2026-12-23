@@ -30,6 +30,7 @@ import {
   settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
+import { fitCards } from "./fit.ts";
 
 const root = $("#app")!;
 const overlay = document.createElement("div");
@@ -104,6 +105,7 @@ export function render(): void {
     if (!lastHand.has(uid)) { el.classList.add("drawn"); drawn = true; }
   }
   lastHand = hand;
+  fitCards(root);
   if (key !== lastScreen && app.view === "game" && run) { const c = SCREEN_CUES[run.screen.kind]; if (c) cue(c); }
   else if (drawn) cue("card.draw");
   scene(...currentScene());
@@ -124,6 +126,7 @@ function renderOverlay(): void {
   const same = key !== "" && key === lastOverlay;
   const scroll = same ? $(".sheet", overlay)?.scrollTop ?? 0 : 0;
   overlay.innerHTML = app.modal ? modalHtml(inGame ? run : null) : pending ? pendingSheet(run!) : "";
+  fitCards(overlay);
   if (same) { $(".sheet-wrap", overlay)?.classList.add("still"); const sh = $(".sheet", overlay); if (sh) sh.scrollTop = scroll; }
   else if (app.modal?.k === "act") cue("act.intro");
   lastOverlay = key;
@@ -604,4 +607,9 @@ function boot(): void {
 }
 boot();
 onWideChange(() => { if (!quizOpen()) render(); });
+// la place change (fenêtre, police enfin chargée) : les cartes se réajustent
+let refit = 0;
+const refitCards = (): void => { cancelAnimationFrame(refit); refit = requestAnimationFrame(() => fitCards()); };
+window.addEventListener("resize", refitCards);
+void document.fonts?.ready.then(refitCards);
 document.addEventListener("banks-render", () => { if (app.view === "banks") render(); });
