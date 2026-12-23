@@ -577,3 +577,13 @@ def haut_parleur():
         fil([(0.2 + r * math.cos(math.radians(a)), -0.02, 0.38 + r * math.sin(math.radians(a))) for a in range(-42, 43, 6)], 0.03, "jaune")
 
 
+
+
+@bouton("post-it")
+def post_it():
+    """Une feuille jaune dont le bas se soulève ; le nombre s'écrit dans la page"""
+    n = 24
+    for k, (c, dx, a) in enumerate((("#ffb52e", 0.05, -7), ("#ffdf4f", 0, 5))):
+        points = [(-0.02 - 0.32 * (1 - i / n) ** 3 - 0.03 * k, i / n) for i in range(n + 1)]
+        profil = points + [(y + 0.012, z) for y, z in reversed(points)]
+        groupe([plaque(profil, 0.98, matiere(c, 0.75), (0, 0, 0), (90, 0, 90), 0)], (dx, 0.04 * (1 - k), 0.05), (0, a, 0))
