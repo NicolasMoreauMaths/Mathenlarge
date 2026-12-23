@@ -1,5 +1,5 @@
 // Le bureau de l'élève : la pièce de sa classe, les objets qu'il a gagnés, et le crayon qui écrit pour de vrai dans le cahier.
-import { $, P, bureau, contenu, defis, image, imageDecor, nuit, questions } from "./contexte.ts";
+import { $, P, bureau, contenu, defis, image, imageDecor, imagePupitre, nuit, questions } from "./contexte.ts";
 import { bruit } from "./sons.ts";
 import type { Scenes } from "../schemas/jeu.ts";
 
@@ -29,9 +29,19 @@ function poserObjet(place: number, nouveau: boolean): void {
   situer(place);
   scene.insertBefore(el, $("crayon"));
 }
+/** Le tableau et le clavier des questions : leurs images et leurs couleurs passent au style de la page */
+function habillerPupitre(tableau: string, clavier: string): void {
+  const { tableaux, claviers } = contenu.personnalisation, t = tableaux.find((x) => x.id === tableau)!.couleurs, c = claviers.find((x) => x.id === clavier)!.couleurs;
+  const style: Record<string, string> = { ...t, fond: nuit() ? t.fond_nuit : t.fond, tableau: imagePupitre("tableau-" + tableau + (nuit() ? "-nuit" : "")) };
+  for (const [nom, couleur] of Object.entries(c)) style["clavier_" + nom] = couleur;
+  for (const morceau of ["socle", "chiffre", "signe"]) style["image_" + morceau] = imagePupitre(`clavier-${clavier}-${morceau}`);
+  for (const [nom, x] of Object.entries(style)) $("question").style.setProperty("--" + nom, x);
+}
+/** Le cadre du tableau accroché au mur, en % de la scène */
+export const cadreDuMur = () => decorDe(bureau.choix("piece")).mur;
 /* ── La pièce, telle que l'élève l'a choisie ── */
 function afficherPiece(classe: string): void {
-  const piece = bureau.choix("piece"), plateau = bureau.choix("bureau"), cahier = bureau.choix("cahier"), crayon = bureau.choix("crayon"), cle = [classe, piece, plateau, cahier, crayon, nuit()].join();
+  const piece = bureau.choix("piece"), plateau = bureau.choix("bureau"), cahier = bureau.choix("cahier"), crayon = bureau.choix("crayon"), tableau = bureau.choix("tableau"), clavier = bureau.choix("clavier"), cle = [classe, piece, plateau, cahier, crayon, tableau, clavier, nuit()].join();
   if (cle === avant) return;
   const entree = !avant || avant.split(",")[1] !== piece;
   avant = cle;
@@ -45,6 +55,8 @@ function afficherPiece(classe: string): void {
   $("plateau").style.cssText = `top:${S.bureau.haut}%;height:calc(${100 - S.bureau.haut}% + 2px)`; // un peu plus, pour ne pas voir l'autre plateau dessous
   $("cahier").style.cssText = placer(d.cahiers[cahier]!); changerImage("cahier", imageDecor(piece, "cahier-" + cahier));
   $("crayon").style.cssText = placer(d.crayons[crayon]!); changerImage("crayon-img", imageDecor(piece, "crayon-" + crayon));
+  $("accroche").style.cssText = placer(d.tableaux[tableau]!); changerImage("accroche", imageDecor(piece, "tableau-" + tableau));
+  habillerPupitre(tableau, clavier);
   if (entree) { scene.classList.remove("entre"); void scene.offsetWidth; scene.classList.add("entre"); }
   suivre(false);
 }

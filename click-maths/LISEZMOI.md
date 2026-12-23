@@ -2,7 +2,7 @@
 
 Jeu de clics et de calcul mental (6e, 5e, 4e, 3e). L'élève écrit dans son cahier pour gagner des points, puis achète des
 objets en répondant à des questions de maths. Chaque objet gagné se pose sur son bureau, qu'il peut personnaliser :
-crayon, cahier, plateau, pièce, jour ou nuit, place des objets.
+crayon, cahier, plateau, tableau, clavier, pièce, jour ou nuit, place des objets.
 
 **Le jeu publié est `../click-maths.html`, avec les images de `images/` et les sons de `sons/`.** La page est construite à partir de ce dossier et
 versionnée, car le site n'a pas d'étape de construction. Ne jamais la modifier à la main.
@@ -27,7 +27,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `reponses.json` | unités acceptées, touches du clavier selon la réponse attendue (nombre, fraction, expression…) |
 | `competences.json`, `succes.json`, `bulletin.json` | compétences, succès et leur condition, appréciations et mentions |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
-| `personnalisation.json` | les crayons, cahiers et plateaux à choisir, et ce qu'il faut réussir pour les gagner |
+| `personnalisation.json` | les crayons, cahiers, plateaux, tableaux et claviers à choisir, et ce qu'il faut réussir pour les gagner |
 | `images.json` | les petites images qui remplacent les emojis des textes (⭐ devient `images/objets/etoile.webp`) |
 | `sons.json` | musiques du jour et de la nuit, bruits et leur volume |
 | `listes.json` | listes utilisables dans tous les tirages |
@@ -40,9 +40,11 @@ sont rangées dans cet ordre. Un nouvel élément prend la place suivante. On pe
 
 ## Le tableau, le clavier et les sons
 
-Une question s'écrit sur le tableau noir (`src/ui/ardoise.ts`), au-dessus du bureau. L'élève répond avec le clavier affiché, qui
+Un tableau est accroché au mur de chaque pièce. Pour une question, la caméra s'en approche, un grand tableau prend exactement sa
+place, et le clavier monte du bas de l'écran ; à la fin, tout recule (`src/ui/ardoise.ts`, durée `--zoom` dans `style-questions.css`). L'élève répond avec le clavier affiché, qui
 change selon la réponse attendue, ou avec son vrai clavier ; celui du téléphone ne s'ouvre jamais. Un test vérifie que chaque réponse
-du jeu peut s'écrire avec les touches proposées. Le tableau et les touches sont des images 3D : `python rendre.py pupitre`.
+du jeu peut s'écrire avec les touches proposées. Les tableaux et les claviers se choisissent
+et sont des images 3D (`atelier/pupitre.py`).
 
 Les sons sont de vrais enregistrements libres (CC0), listés avec leur origine dans `sons/LISEZMOI.txt`. Pour en changer : modifier
 `atelier/sons.py`, le lancer (il faut ffmpeg), puis `sons.json`. La musique et les bruits sont mis par défaut ; le navigateur ne les
@@ -80,6 +82,9 @@ Dans `personnalisation.json`, un modèle sans `si` est offert dès le départ. A
 
 Une pièce s'ouvre quand l'élève arrive dans sa classe. La nuit s'affiche quand l'appareil est en mode sombre, ou quand l'élève la choisit.
 Un nouveau modèle se dessine dans `atelier/perso.py`, sous le même nom (voir plus bas).
+
+Un tableau ou un clavier se dessine dans `atelier/pupitre.py`. Ses `couleurs` sont celles de l'écriture ; `fond`, `socle`, `chiffre` et
+`signe` reprennent celles de l'image. Un test refuse un texte trop peu lisible.
 
 **Souvenirs.** Pour chaque classe réussie, l'élève garde un objet de son choix, en plus petit et sans points. Rien à remplir : la liste vient des améliorations.
 
@@ -119,6 +124,9 @@ env/bin/python rendre.py couches 6e:6e-angles      # le même objet, posé sur l
 env/bin/python rendre.py decors 6e                 # la pièce vide
 env/bin/python rendre.py bureaux 6e:noyer          # un autre plateau
 env/bin/python rendre.py couches 6e:crayon-or      # un crayon ou un cahier, dans cette pièce
+env/bin/python rendre.py couches 6e:tableau-vert   # un tableau, accroché au mur de cette pièce
+env/bin/python rendre.py pupitre tableau-vert      # le même, en grand ; pour un clavier : clavier-bois-socle, -chiffre, -signe
+env/bin/python rendre.py icones tableau-vert       # son image dans le panneau de choix
 env/bin/python rendre.py vignettes                 # à la fin : images du choix de classe
 NUIT=1 env/bin/python rendre.py couches 6e:6e-angles   # NUIT=1 : la même image, la nuit (faire d'abord celle du jour)
 ```
@@ -126,8 +134,9 @@ NUIT=1 env/bin/python rendre.py couches 6e:6e-angles   # NUIT=1 : la même image
 | Fichier | Contenu |
 |---|---|
 | `objets.py` | un petit programme par objet, au nom de son `id`, puis les objets des boutons (coffre, calendrier…) |
-| `decors.py` | les quatre pièces, le cahier, et `PLACES` : où se pose chaque objet |
+| `decors.py` | les quatre pièces, le cahier, `PLACES` : où se pose chaque objet, `TABLEAU` : où est accroché le tableau |
 | `perso.py` | les crayons, cahiers et plateaux à choisir |
+| `pupitre.py` | les tableaux et les claviers à choisir, les dessins à la craie de chaque classe |
 | `outils.py` | formes de base, couleurs, lumière |
 | `rendre.py` | les prises de vue ; `ESSAIS=16` donne un aperçu rapide |
 

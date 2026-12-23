@@ -1,4 +1,4 @@
-// Le panneau « Mon bureau » : l'élève choisit crayon, cahier, plateau, pièce, jour ou nuit, et range ses objets.
+// Le panneau « Mon bureau » : l'élève choisit crayon, cahier, plateau, tableau, clavier, pièce, jour ou nuit, et range ses objets.
 import { GENRES } from "../engine/bureau.ts";
 import type { Genre } from "../engine/bureau.ts";
 import { $, P, bureau, image, imageDecor, t } from "./contexte.ts";

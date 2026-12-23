@@ -13,83 +13,91 @@
 #lvb b{position:absolute;left:10px;bottom:10px;padding:2px 16px;border-radius:99px;font-weight:400;font-size:28px;line-height:1.25;color:#4a2d10;background:linear-gradient(#ffe06a,#ffc928);box-shadow:0 3px 0 #c98500}
 @media(max-width:480px){#lvb{gap:10px}}
 
-/* ── Le tableau et le clavier, posés sur la scène ── */
+/* ── Le zoom sur le tableau : la caméra et le grand tableau bougent ensemble, le clavier monte du bas de l'écran ── */
 .cache{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#question{position:absolute;top:0;left:50%;width:100%;translate:-50% 0;z-index:300;outline:0;pointer-events:none}
-#ardoise,#clavier{pointer-events:auto}
-#big{transition:translate .35s cubic-bezier(.3,1.2,.5,1)}
-#ardoise{position:relative;min-height:0;display:grid;border-style:solid;border-width:18px 20px 30px;border-color:transparent;filter:drop-shadow(0 16px 14px rgba(20,14,40,.5));transform-origin:50% 30%;animation:approche .42s cubic-bezier(.25,1.3,.5,1) both}
-#ardoise::before{content:"";position:absolute;inset:-18px -20px -30px;z-index:-1;border-style:solid;border-width:26px 110px 54px 128px;border-image:url(click-maths/images/pupitre/tableau.webp) 60 256 126 298 fill stretch;background:linear-gradient(#1c5243,#1c5243) center/calc(100% - 30px) calc(100% - 30px) no-repeat border-box}
-[data-theme=dark] #ardoise::before{border-image-source:url(click-maths/images/pupitre/tableau-nuit.webp);background-image:linear-gradient(#0d2f33,#0d2f33)}
-@keyframes approche{from{transform:scale(.4);opacity:0}}
-#clavier{animation:monte .36s cubic-bezier(.25,1.3,.5,1) both .06s}
-@keyframes monte{from{transform:translateY(70px);opacity:0}}
-#question.part{pointer-events:none}
-.part #ardoise{animation:recule .2s ease-in both}.part #clavier{animation:descend .2s ease-in both}
-@keyframes recule{to{transform:scale(.5);opacity:0}}
-@keyframes descend{to{transform:translateY(60px);opacity:0}}
+:root{--zoom:.75s cubic-bezier(.5,.05,.15,1)}
+#camera{position:relative;transform-origin:0 0}
+html:has(>.zoom){overflow:hidden}.zoom{overflow:clip} /* la page coupe elle-même ce qui dépasse : sinon les téléphones agrandissent la page pour tout montrer */
+.zoom .gauche{z-index:50}.zoom .bureau{z-index:60}
+.zoom #camera{transition:transform var(--zoom)}
+#persob,#sonb,.refaire,.plaque{transition:opacity .25s,rotate .2s}
+.question :is(#persob,#sonb,.refaire,.plaque){opacity:0}
+.zoom:not(.question) :is(#persob,#sonb,.refaire,.plaque){transition-delay:.5s}
+#accroche{transition:opacity .2s .35s}
+.question #accroche{opacity:0;transition-delay:.25s} /* le grand tableau a pris sa place */
+.question #gold{display:none}
+#question{position:fixed;inset:0;z-index:1400;overflow:hidden;outline:0}
+#ardoise{position:absolute;box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr);border-style:solid;border-width:18px 20px 30px;border-color:transparent;filter:drop-shadow(0 14px 12px rgba(20,14,40,.4));transform-origin:0 0;transition:transform var(--zoom),opacity .22s}
+#ardoise::before{content:"";position:absolute;inset:-18px -20px -30px;z-index:-1;border-style:solid;border-width:26px 110px 54px 128px;border-image:var(--tableau) 60 256 126 298 fill stretch;background:linear-gradient(var(--fond),var(--fond)) center/calc(100% - 30px) calc(100% - 30px) no-repeat border-box}
+#ecran{transition:opacity .35s .3s}
+#clavier{transition:transform .55s cubic-bezier(.2,1.1,.35,1) .22s}
+.loin #ardoise{transform:var(--depart);opacity:0}
+.pret #ardoise{transition:none} /* il se place sur le tableau du mur sans bouger */
+.loin #ecran{opacity:0}
+.loin #clavier{transform:translateY(calc(100% + 30px))}
+.part{pointer-events:none}
+.part #ardoise{transition:transform var(--zoom),opacity .25s .5s}.part #ecran{transition:opacity .25s}
+.part #clavier{transition:transform .4s cubic-bezier(.5,0,.8,.4)}
 
 /* la craie */
-#ecran{container-type:size;min-height:0;overflow:auto;padding:10px 14px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.25;color:#f7f6ea;text-shadow:0 0 1px rgba(255,255,255,.5);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent}
+#ecran{container-type:size;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 14px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.25;color:var(--craie);scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--craie) 45%,transparent) transparent}
 #ecran>*{flex-shrink:0}
 #ecran>:first-child{margin-bottom:auto}#ecran>:last-child{margin-bottom:auto}
-.tete{width:100%;display:flex;align-items:center;gap:10px;text-align:left;font-size:17px;line-height:1.2;color:#ffe9a0}
+.tete{width:100%;display:flex;align-items:center;gap:10px;text-align:left;font-size:17px;line-height:1.2;color:var(--titre)}
 .tete p{flex:1;margin:0}
 #tpi{flex:none;width:54px;height:54px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
 @container (max-height:235px){.tete{font-size:15px;gap:7px}#tpi{width:34px;height:34px}.dots i{width:16px;height:16px}#q{margin:0}}
 .dots{display:flex;gap:7px}
-.dots i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.75)}
+.dots i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2.5px color-mix(in srgb,var(--craie) 75%,transparent)}
 .dots i.f{background:radial-gradient(circle at 35% 30%,#fff0a8,#ffb900);box-shadow:none;animation:pop .3s cubic-bezier(.2,2,.4,1)}
 #q{margin:.15em 0;font-size:1.95em;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .long #q{font-size:1.2em;line-height:1.3}
 #q sup{font-size:.62em}
-#hint{margin:0;font-size:max(15px,.68em);color:#bfe0d2}
+#hint{margin:0;font-size:max(15px,.68em);color:var(--doux)}
 #hint:empty{display:none}
-#ans{display:flex;align-items:center;justify-content:center;min-width:4.2em;min-height:1.5em;margin:.2em 0 .1em;padding:0 .4em;font-size:1.9em;line-height:1.2;color:#ffe066;border-bottom:2px dashed rgba(255,255,255,.5);white-space:pre}
+#ans{display:flex;align-items:center;justify-content:center;min-width:4.2em;min-height:1.5em;margin:.2em 0 .1em;padding:0 .4em;font-size:1.9em;line-height:1.2;color:var(--reponse);border-bottom:2px dashed color-mix(in srgb,var(--craie) 50%,transparent);white-space:pre}
 #ans sup{font-size:.62em}
 #ans:has(.fr){padding-bottom:.15em}
 .ici{display:inline-block;width:2px;height:.85em;margin:0 1px;vertical-align:-.12em;background:currentColor;animation:clignote 1s steps(2,jump-none) infinite}
 @keyframes clignote{to{opacity:0}}
 .trou{display:inline-block;width:.62em;height:.78em;vertical-align:-.06em;border:.07em dashed currentColor;border-radius:.12em;opacity:.8}
-.corr #ans{color:#ff9aa2;opacity:.85;border:0;font-size:1.25em;min-height:0;margin:.25em 0 .35em;text-decoration:line-through}
+.corr #ans{color:var(--faux);border:0;font-size:1.25em;min-height:0;margin:.25em 0 .35em;text-decoration:line-through}
 .corr.muet #ans,.corr #hint{display:none}
 .corr #q{font-size:1.25em}.corr.long #q{font-size:1em}
 #fb{width:100%;font-size:1em}
-#fb .ok{font-size:1.15em;color:#8ff0bd}#fb .ko{color:#ffb3b8}
-#fb .nu{display:inline-block;padding:3px 12px;font-size:.86em;line-height:1.25;color:#ffe9a0;border:2px dashed #ffd43b;border-radius:10px 7px 11px 6px}
-#fb .me{margin:.4em 0 0;color:#f7f6ea;font-size:.92em;background:rgba(255,255,255,.08);border-color:#8fd8ff}
-#fb .me>b{color:#8fd8ff}
-#fb .su{display:block;margin-top:.4em;font-size:.86em;line-height:1.3;color:#bfe0d2}
-#tm{width:100%;display:flex;align-items:center;gap:10px;margin:4px 0 0;color:#ffe066;font-size:18px}
-#tm b{flex:1;height:9px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.22)}
+#fb .ok{font-size:1.15em;color:var(--juste)}#fb .ko{color:var(--faux)}
+#fb .nu{display:inline-block;padding:3px 12px;font-size:.86em;line-height:1.25;color:var(--titre);border:2px dashed currentColor;border-radius:10px 7px 11px 6px}
+#fb .me{margin:.4em 0 0;color:var(--craie);font-size:.92em;background:color-mix(in srgb,var(--craie) 9%,transparent);border-color:var(--titre)}
+#fb .me>b{color:var(--titre)}
+#fb .su{display:block;margin-top:.4em;font-size:.86em;line-height:1.3;color:var(--doux)}
+#tm{width:100%;display:flex;align-items:center;gap:10px;margin:4px 0 0;color:var(--reponse);font-size:18px}
+#tm b{flex:1;height:9px;border-radius:5px;overflow:hidden;background:color-mix(in srgb,var(--craie) 22%,transparent)}
 #tm i{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,#ffb900,#ffe066);transition:width .2s linear}
 #tm span{min-width:2.6em;text-align:right}
 
 /* le clavier : des touches en 3D, étirées à la bonne taille */
-#clavier{position:absolute;left:0;right:0;padding:12px 14px 4px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#clavier::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:26px;border-image:url(click-maths/images/pupitre/socle.webp) 52 fill stretch;border-radius:20px;background:linear-gradient(#35458f,#35458f) center/calc(100% - 6px) calc(100% - 6px) no-repeat border-box;filter:drop-shadow(0 12px 12px rgba(20,14,40,.45))}
+#clavier{position:absolute;right:0;bottom:0;left:0;margin:0 auto;box-sizing:border-box;padding:12px 14px calc(4px + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#clavier::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;border-style:solid;border-width:26px;border-image:var(--image_socle) 52 fill stretch;border-radius:20px;background:linear-gradient(var(--clavier_socle),var(--clavier_socle)) center/calc(100% - 6px) calc(100% - 6px) no-repeat border-box;filter:drop-shadow(0 12px 12px rgba(20,14,40,.45))}
 #touches{display:flex;gap:7px}
 #rangs{flex:1;display:grid;gap:5px;min-width:0}
 #rangs>div{display:flex;gap:7px}
 .cote{flex:0 0 26%;display:grid;grid-template-rows:1fr 1fr;gap:5px}
-.touche{--t:url(click-maths/images/pupitre/touche-creme.webp);--c:#f3e9da;position:relative;z-index:0;flex:1 1 0;min-width:0;height:var(--ht,48px);padding:0 4px 7px;border:0;background:none;cursor:pointer;font-size:29px;line-height:1;color:#22307a;transition:transform .07s}
+.touche{--t:var(--image_chiffre);--c:var(--clavier_chiffre);position:relative;z-index:0;flex:1 1 0;min-width:0;height:var(--ht,48px);padding:0 4px 7px;border:0;background:none;cursor:pointer;font-size:29px;line-height:1;color:var(--clavier_chiffre_texte);transition:transform .07s}
 .touche::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:16px 16px 20px;border-image:var(--t) 60 60 76 60 fill stretch;border-radius:16px;background:linear-gradient(var(--c),var(--c)) center/calc(100% - 4px) calc(100% - 4px) no-repeat border-box} /* la couleur derrière : sinon un fil sombre se voit entre les morceaux étirés, sur les écrans agrandis à 125 ou 150 % */
 .touche:active:not(:disabled){transform:translateY(3px) scale(.97);filter:brightness(.93)}
 .touche:hover:not(:disabled){filter:brightness(1.05)}
-.touche.signe{--t:url(click-maths/images/pupitre/touche-bleue.webp);--c:#5b84ee;color:#fff}
+.touche.signe{--t:var(--image_signe);--c:var(--clavier_signe);color:var(--clavier_signe_texte)}
 .touche.rose{--t:url(click-maths/images/pupitre/touche-corail.webp);--c:#f77c82;color:#5c1020;height:auto}
 .touche.verte{--t:url(click-maths/images/pupitre/touche-menthe.webp);--c:#63d6a8;color:#0c4430;height:auto;font-size:24px}
 .touche .fr{font-size:.52em}.touche .trou{border-style:solid;opacity:1}.touche[data-k=","]{font-size:42px;line-height:0;padding-bottom:26px}.touche sup{font-size:.62em;line-height:0}
-.touche:disabled{cursor:default;color:#8a8478;--t:url(click-maths/images/pupitre/touche-creme.webp);--c:#f3e9da}
+.touche:disabled{cursor:default;color:var(--clavier_chiffre_texte);--t:var(--image_chiffre);--c:var(--clavier_chiffre);opacity:.6}
 .fini #rangs button,.fini #bk{opacity:.45;pointer-events:none}
 .corr #rangs,.corr #bk{display:none}
 .corr .cote{flex:1;grid-template-rows:var(--ht,48px)}
 .liens{display:flex;justify-content:space-between;padding:0 6px}
-.liens button{min-height:38px;padding:4px 10px;white-space:nowrap;border:0;background:none;color:#e6ebff;font-size:17px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
-.liens button:hover{color:#fff}
+.liens button{min-height:38px;padding:4px 10px;white-space:nowrap;border:0;background:none;color:var(--clavier_liens);font-size:17px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.liens button:hover{text-decoration-style:solid}
 
-.question :is(#gold,.plaque){display:none}
-.question :is(.actions-jeu,.stats.postit){visibility:hidden}
 @media(min-width:900px){ /* clavier large et bas : la dernière rangée se met debout, à droite des chiffres */
  #clavier{--ht:clamp(38px,5.6vh,58px)}
  #rangs{grid-template-columns:var(--cols,3fr) 1fr;column-gap:7px}
@@ -98,20 +106,16 @@
  .cote{flex-basis:22%}
 }
 @media(max-width:899px){
- body.question{overflow:hidden}
- .question .droite{visibility:hidden}
  #question{--ht:clamp(40px,6.3vh,56px)}
  #clavier{padding:12px 10px calc(4px + env(safe-area-inset-bottom,0px))}
  #ardoise{border-width:16px 16px 26px}#ardoise::before{inset:-16px -16px -26px;border-width:22px 90px 44px 104px}
-#ecran{padding:8px 8px 18px}
+ #ecran{padding:8px 8px 18px}
  .liens{padding:0}.liens button{font-size:clamp(14px,4.2vw,17px);padding:4px 6px}
 }
 @media(max-width:899px) and (max-height:480px){ /* téléphone couché : le tableau à gauche, le clavier à droite */
- #question{display:grid;grid-template:minmax(0,1fr)/1.1fr 1fr;align-items:end}
- #ardoise{height:100%}#clavier{position:relative}
- #question.corr{grid-template-columns:1fr 190px}.corr .liens{justify-content:center}
+ #clavier{left:auto;right:4px}.corr .liens{justify-content:center}
 }
-@media(prefers-reduced-motion:reduce){#ardoise,#clavier,.ici{animation:none!important}#tm i{transition:none}}
+@media(prefers-reduced-motion:reduce){.ici{animation:none}#camera,#accroche,#ardoise,#ecran,#clavier,#tm i{transition:none!important}}
 
 /* ── L'écriture des maths ── */
 .fr{position:relative;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.05;margin:0 .14em;font-size:.86em}

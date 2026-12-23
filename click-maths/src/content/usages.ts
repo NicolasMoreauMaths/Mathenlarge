@@ -37,11 +37,13 @@ export function verifierSons({ sons }: Contenu): Probleme[] {
 
 /** Toutes les images demandées par le contenu existent, et aucune ne traîne. */
 export function verifierImages(contenu: Contenu): Probleme[] {
-  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/post-it.webp", "objets/haut-parleur.webp", ...["tableau", "tableau-nuit", "socle", "touche-creme", "touche-bleue", "touche-corail", "touche-menthe"].map((x) => `pupitre/${x}.webp`)]);
+  const dossier = join(SRC, "..", "images"), problemes: Probleme[] = [], attendues = new Set(["logo.webp", "objets/post-it.webp", "objets/haut-parleur.webp", "pupitre/touche-corail.webp", "pupitre/touche-menthe.webp"]);
   for (const a of contenu.ameliorations) attendues.add(`objets/${a.id}.webp`);
   for (const nom of [...Object.values(contenu.images.emojis), ...Object.values(contenu.images.questions)]) attendues.add(`objets/${nom}.webp`);
-  const { crayons, cahiers, bureaux, moments } = contenu.personnalisation, perso = [...crayons.map((x) => "crayon-" + x.id), ...cahiers.map((x) => "cahier-" + x.id)], plateaux = bureaux.map((x) => "bureau-" + x.id);
-  for (const nom of [...perso, ...plateaux, ...moments.map((x) => "moment-" + x.id)]) attendues.add(`objets/${nom}.webp`);
+  const { crayons, cahiers, bureaux, tableaux, claviers, moments } = contenu.personnalisation, perso = [...crayons.map((x) => "crayon-" + x.id), ...cahiers.map((x) => "cahier-" + x.id), ...tableaux.map((x) => "tableau-" + x.id)], plateaux = bureaux.map((x) => "bureau-" + x.id);
+  for (const x of tableaux) for (const nuit of ["", "-nuit"]) attendues.add(`pupitre/tableau-${x.id}${nuit}.webp`);
+  for (const x of claviers) for (const morceau of ["socle", "chiffre", "signe"]) attendues.add(`pupitre/clavier-${x.id}-${morceau}.webp`);
+  for (const nom of [...perso, ...plateaux, ...claviers.map((x) => "clavier-" + x.id), ...moments.map((x) => "moment-" + x.id)]) attendues.add(`objets/${nom}.webp`);
   for (const d of contenu.scenes.decors) for (const nom of ["fond", "flou", "vignette", ...perso, ...plateaux.slice(1), ...d.objets.map((o) => o.id)]) for (const nuit of ["", "nuit/"]) attendues.add(`decors/${d.classe}/${nuit}${nom}.webp`);
   for (const f of attendues) if (!existsSync(join(dossier, f))) problemes.push({ niveau: "erreur", fichier: "images/" + f, ou: "image", message: "image absente : la fabriquer avec atelier/rendre.py" });
   for (const f of readdirSync(dossier, { recursive: true }) as string[]) if (f.endsWith(".webp") && !attendues.has(f.replaceAll("\\", "/"))) problemes.push({ niveau: "avertissement", fichier: "images/" + f, ou: "image", message: "image jamais affichée" });

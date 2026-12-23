@@ -15,6 +15,8 @@ const SOMBRE = matchMedia("(prefers-color-scheme:dark)");
 /** La nuit : choisie par l'élève, sinon quand l'appareil est en mode sombre */
 export function nuit(): boolean { const m = bureau.choix("moment"); return m === "nuit" || (m !== "jour" && SOMBRE.matches); }
 export const imageDecor = (classe: string, nom: string) => `${IMAGES}decors/${classe}/${nuit() ? "nuit/" : ""}${nom}.webp`;
+/** Le tableau et le clavier, en grand, pendant une question */
+export const imagePupitre = (nom: string) => `url("${IMAGES}pupitre/${nom}.webp")`;
 const emojis = new RegExp(Object.keys(contenu.images.emojis).sort((a, b) => b.length - a.length).join("|"), "g");
 /** Les emojis des textes deviennent les petites images du jeu (voir images.json) */
 export const illustrer = (html: string) => html.replace(emojis, (e) => `<img class="em" src="${image(contenu.images.emojis[e]!)}" alt="">`);

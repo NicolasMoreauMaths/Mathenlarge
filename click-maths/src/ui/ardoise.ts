@@ -1,62 +1,76 @@
-// Le tableau noir et le clavier : la question s'écrit sur le tableau, au-dessus du bureau, et la réponse se compose touche par touche.
+// Le tableau et le clavier : la caméra s'approche du tableau accroché au mur, la question s'y écrit, et la réponse se compose touche par touche.
 import type { Reponses } from "../schemas/jeu.ts";
 import { rapport } from "../engine/ecriture.ts";
 import { VIDE, deplacer, ecrireSaisie, effacer, signeTape, taper } from "../engine/saisie.ts";
 import type { Saisie } from "../engine/saisie.ts";
 import { $, contenu, t } from "./contexte.ts";
+import { cadreDuMur } from "./scene.ts";
 import { bruit } from "./sons.ts";
 
-const { claviers, nomsDesTouches } = contenu.reponses, DERRIERE = ["big", "refaire", "persob", "sonb", "chest", "daily", "bbtn"], PETIT = matchMedia("(max-width:899px)"), COUCHE = matchMedia("(max-width:899px) and (max-height:480px)"), LISIBLE = 20;
+const { claviers, nomsDesTouches } = contenu.reponses, COUCHE = matchMedia("(max-width:899px) and (max-height:480px)"), LISIBLE = 20;
 let saisie: Saisie = VIDE, rangees: string[] = [], ecrit = false; // ecrit : l'élève peut écrire
-let retour: HTMLElement | null = null, defile = 0, depart = 0, hautClavier = 0; // hautClavier : sa hauteur quand toutes les touches sont là
+let retour: HTMLElement | null = null, depart = 0 /* change à chaque ouverture et fermeture */, approche = false, largeur = 0, hauteur = 0;
+let hautClavier = 0, bordDuBureau = 0; // la hauteur du clavier avec toutes ses touches ; à l'écran, le bord du bureau contre le mur
 
 export const reponseTapee = () => saisie.texte;
 
-/* ── Ouvrir, fermer ── */
-function bloquerDerriere(oui: boolean): void {
-  document.body.classList.toggle("question", oui);
-  for (const id of DERRIERE) $(id).inert = oui;
-  document.querySelector<HTMLElement>(".droite")!.inert = oui;
-}
+/* ── Ouvrir, fermer : la caméra s'approche du tableau accroché au mur, le clavier monte du bas de l'écran ; puis tout recule ── */
+/** La question est là : on ne touche plus à la page derrière */
+function bloquerDerriere(oui: boolean): void { document.body.classList.toggle("question", oui); document.querySelector("main")!.inert = oui; }
 export function ouvrirArdoise(): void {
-  const q = $("question");
-  clearTimeout(depart); q.classList.remove("part"); // il était peut-être en train de s'en aller
-  if (document.body.classList.contains("question")) return;
-  retour = document.activeElement as HTMLElement | null; defile = scrollY;
-  q.hidden = false; bloquerDerriere(true);
-  if (PETIT.matches) scrollTo(0, 0);
-  hautClavier = $("clavier").offsetHeight; bruit("tableau");
+  const q = $("question"), page = document.body;
+  depart++; q.classList.remove("part"); // il était peut-être en train de s'en aller
+  if (page.classList.contains("question")) return;
+  retour = document.activeElement as HTMLElement | null;
+  if (q.hidden) { page.style.paddingRight = innerWidth - document.documentElement.clientWidth + "px"; q.hidden = false; q.classList.add("loin", "pret"); } // la barre de défilement disparaît : la page ne doit pas bouger
+  page.classList.add("zoom"); bloquerDerriere(true);
+  approche = true; bruit("tableau");
 }
 export function fermerArdoise(): void {
   const q = $("question");
   if (q.hidden || q.classList.contains("part")) return;
   ecrit = false; bloquerDerriere(false); bruit("tableau_part");
-  if (PETIT.matches) scrollTo(0, defile);
   if (retour?.isConnected) retour.focus({ preventScroll: true });
-  $("big").style.translate = "";
-  q.classList.add("part");
-  depart = window.setTimeout(() => { q.hidden = true; q.classList.remove("part"); }, 220);
+  cadrer(); q.classList.add("part", "loin");
+  $("camera").style.transform = "";
+  const n = ++depart;
+  void Promise.allSettled($("camera").getAnimations().map((x) => x.finished)).then(() => {
+    if (n !== depart) return; // une autre question s'est ouverte entre-temps
+    q.hidden = true; q.classList.remove("part"); document.body.classList.remove("zoom"); document.body.style.paddingRight = "";
+  });
+}
+/** Prépare le mouvement : où va la caméra pour que le tableau du mur vienne se poser exactement sous le grand, et d'où part le grand. */
+function cadrer(): string {
+  const q = $("question"), a = $("ardoise"), r = document.querySelector(".bureau")!.getBoundingClientRect(), m = cadreDuMur();
+  const x = (m.x * r.width) / 100, y = (m.y * r.height) / 100, l = (m.l * r.width) / 100, h = (m.h * r.height) / 100, table = (contenu.scenes.bureau.haut * r.height) / 100;
+  a.style.setProperty("--depart", `translate(${r.left + x - a.offsetLeft}px,${r.top + y - a.offsetTop}px) scale(${l / a.offsetWidth},${h / a.offsetHeight})`);
+  // le tableau en haut, le bord du bureau juste au-dessus du clavier, et jamais de vide autour de la pièce
+  const k = Math.max((bordDuBureau - a.offsetTop) / (table - y), q.clientWidth / r.width, bordDuBureau / table, (q.clientHeight - bordDuBureau) / (r.height - table));
+  const gauche = Math.min(0, Math.max(q.clientWidth - k * r.width, a.offsetLeft + a.offsetWidth / 2 - k * (x + l / 2)));
+  return `translate(${gauche - r.left}px,${bordDuBureau - k * table - r.top}px) scale(${k})`;
 }
 const tient = () => $("ecran").scrollHeight <= $("ecran").clientHeight + 1, ecrireEn = (taille: number) => { $("ecran").style.fontSize = taille + "px"; };
-/** Le tableau est accroché au mur, le clavier est devant le bureau : entre les deux, on voit toujours le cahier et les objets, sauf si le texte a vraiment besoin de la place. */
+/** Le tableau en haut, le clavier en bas ; entre les deux on voit le bureau, sauf si le texte a vraiment besoin de la place. */
 export function mesurer(): void {
-  const q = $("question"), a = $("ardoise"), petit = PETIT.matches, couche = COUCHE.matches;
-  if (q.hidden) return;
-  if (petit) scrollTo(0, 0);
-  const scene = $("scene").clientHeight, libre = Math.max(250, innerHeight - q.parentElement!.getBoundingClientRect().top - (petit ? 0 : 12)), clavier = $("clavier").offsetHeight;
-  q.style.height = libre + "px";
-  q.style.width = petit ? "100%" : Math.min(document.querySelector(".gauche")!.clientWidth, Math.max(560, scene * 1.194)) + "px";
-  const bas = petit ? libre - clavier : Math.max(Math.min(scene * 0.92, libre - hautClavier), Math.min(libre - hautClavier, 440)); // le haut du clavier
-  $("clavier").style.top = couche ? "" : bas + "px";
-  $("big").style.translate = couche ? "" : `0 ${Math.max(0, bas - scene * (petit ? 1 : 0.92))}px`; // s'il reste de la place, la scène descend jusqu'au clavier
+  const q = $("question"), a = $("ardoise"), clavier = $("clavier"), couche = COUCHE.matches, corr = q.classList.contains("corr");
+  if (q.hidden || q.classList.contains("part")) return;
+  const L = q.clientWidth, H = q.clientHeight, HAUT = 10;
+  const large = couche ? (corr ? L - 206 : L * 0.55) : Math.min(L - 12, Math.max(660, Math.min(940, H * 1.05)));
+  a.style.width = large + "px"; a.style.left = (couche ? 6 : (L - large) / 2) + "px"; a.style.top = HAUT + "px";
+  clavier.style.width = (couche ? L - large - 14 : Math.min(L, corr ? 560 : 820)) + "px";
+  const plein = corr ? hautClavier : (hautClavier = clavier.offsetHeight);
+  bordDuBureau = couche ? H * 0.8 : H - plein - Math.min(120, Math.max(50, H * 0.13));
+  const plusHaut = (couche ? H : H - clavier.offsetHeight) - HAUT - 6;
   ecrireEn(LISIBLE);
-  if (couche) a.style.height = "";
-  else {
-    const plusHaut = bas - 6;
-    for (let h = Math.min(plusHaut, Math.max(bas - scene * (petit ? 0.4 : 0.36), 190)); ; h += 14) { a.style.height = Math.min(h, plusHaut) + "px"; if (h >= plusHaut || tient()) break; }
-  }
-  for (let taille = 27; taille >= 15; taille--) { ecrireEn(taille); if (tient()) break; } // l'écriture la plus grande qui tient
+  for (let h = couche ? plusHaut : Math.min(plusHaut, bordDuBureau - HAUT - 10, large * 0.8); ; h += 14) { a.style.height = Math.min(h, plusHaut) + "px"; if (h >= plusHaut || tient()) break; }
+  for (let taille = 30; taille >= 15; taille--) { ecrireEn(taille); if (tient()) break; } // l'écriture la plus grande qui tient
   $("ecran").scrollTop = 0;
+  if (approche || largeur !== L || hauteur !== H) { // on arrive, ou la fenêtre a changé de taille
+    const camera = cadrer();
+    void a.offsetWidth; // le départ est dessiné avant de bouger
+    q.classList.remove("loin", "pret"); $("camera").style.transform = camera;
+    approche = false; largeur = L; hauteur = H;
+  }
 }
 
 /* ── Le clavier ── */
@@ -68,7 +82,6 @@ export function preparerSaisie(type: keyof Reponses["claviers"]): void {
   }
   saisie = VIDE; ecrit = true;
   $("clavier").classList.remove("fini");
-  if (!$("question").hidden) hautClavier = $("clavier").offsetHeight;
   afficherSaisie();
 }
 /** La réponse est donnée : elle reste au tableau, le clavier se met en pause */

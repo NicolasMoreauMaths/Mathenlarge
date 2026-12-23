@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { completer } from "../src/engine/sauvegarde.ts";
+import { GENRES, completer } from "../src/engine/sauvegarde.ts";
 import { contenu, copie, nouveauJeu } from "./outils.ts";
 
 test("bureau : le cahier suit la classe, puis le choix de l'élève", () => {
@@ -64,4 +64,32 @@ test("bureau : un souvenir par classe réussie, plus petit, là où il gêne le 
   bureau.ranger(); assert.deepEqual(bureau.cadre(a), petit);
   assert.equal(partie.production(), 0, "un souvenir ne rapporte rien");
   partie.choisirClasse(0); assert.deepEqual(bureau.souvenirsPoses(), [], "dans sa classe, il redevient un objet à gagner");
+});
+
+/** Contraste entre deux couleurs, de 1 à 21 (règle d'accessibilité : au moins 4,5 pour lire un texte, 3 pour de gros signes) */
+function contraste(a: string, b: string): number {
+  const clarte = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const [x, y] = [clarte(a), clarte(b)].sort((p, q) => q - p) as [number, number];
+  return (x + 0.05) / (y + 0.05);
+}
+test("bureau : on lit bien sur tous les tableaux, de jour comme de nuit, et sur toutes les touches", () => {
+  for (const { nom, couleurs: { fond, fond_nuit, ...ecritures } } of contenu.personnalisation.tableaux) for (const [quoi, c] of Object.entries(ecritures)) for (const f of [fond, fond_nuit]) assert.ok(contraste(c, f) >= 4.5, `${nom}, ${quoi} sur ${f} : ${contraste(c, f).toFixed(1)}`);
+  for (const { nom, couleurs: c } of contenu.personnalisation.claviers) {
+    assert.ok(contraste(c.chiffre_texte, c.chiffre) >= 4.5, nom + ", chiffres"); assert.ok(contraste(c.signe_texte, c.signe) >= 3, `${nom}, signes : ${contraste(c.signe_texte, c.signe).toFixed(1)}`);
+    assert.ok(contraste(c.liens, c.socle) >= 4.5, `${nom}, liens : ${contraste(c.liens, c.socle).toFixed(1)}`);
+  }
+});
+
+test("bureau : le tableau est accroché au-dessus du bureau, à la même place quel que soit le modèle", () => {
+  for (const d of contenu.scenes.decors) {
+    assert.ok(d.mur.y >= 0 && d.mur.y + d.mur.h < contenu.scenes.bureau.haut, d.classe);
+    for (const [nom, c] of Object.entries(d.tableaux)) assert.ok(c.x <= d.mur.x + 1 && c.x + c.l >= d.mur.x + d.mur.l - 1 && Math.abs(c.y - d.mur.y) < 3, `${d.classe}, ${nom}`);
+  }
+});
+
+test("bureau : tous les choix sont gardés dans la sauvegarde", () => {
+  const { partie, bureau } = nouveauJeu(1, "6e");
+  for (const g of GENRES) bureau.choisir(g, bureau.offres(g).filter((o) => o.libre).at(-1)!.id);
+  const relue = completer(JSON.parse(JSON.stringify(partie.s)), contenu, 0);
+  for (const g of GENRES) assert.equal(relue.bur[g], bureau.choix(g), g);
 });
