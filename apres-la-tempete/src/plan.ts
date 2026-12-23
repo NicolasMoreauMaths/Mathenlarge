@@ -22,3 +22,22 @@ export function marchable(x: number, z: number): boolean {
   if (Math.abs(x) < DEMI_LARGEUR - .75 && z > 0 && z < FIN_JETEE) return true;
   return Math.abs(x) < 5.6 && z >= FIN_JETEE - 2.5 && z < 111;
 }
+
+/* ── L'intérieur du phare : un escalier à vis autour d'un pilier. Les hauteurs partent du quai. ── */
+export const ESCALIER = { mur: 2.35, pilier: .3, tour: 3.7, marches: 20, depart: 1.86, palier: 1.5 };
+export const PORTE = ESCALIER.depart - 1; // la porte du bas donne sur le palier, un peu avant la première marche
+export const galerie = (poulie: number) => poulie - 2.25;
+/** Angle total parcouru dans l'escalier, de la première marche au palier du haut. */
+export const montee = (poulie: number) => { const { tour, marches } = ESCALIER; return Math.floor((galerie(poulie) - 2.5) / (tour / marches)) / marches * Math.PI * 2; };
+export const hauteurMarche = (phi: number, max: number) => Math.min(Math.max(phi, 0), max) / (Math.PI * 2) * ESCALIER.tour;
+/** Fenêtres : une par tour, à hauteur d'yeux de celui qui monte. */
+export function fenetres(poulie: number): { a: number; y: number }[] {
+  const max = montee(poulie), l: { a: number; y: number }[] = [];
+  for (let k = 0; ; k++) { const a = k % 2 ? .5 : -.42, phi = ((a - ESCALIER.depart) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) + k * Math.PI * 2; if (phi > max - 1.1) return l; l.push({ a, y: hauteurMarche(phi, max) + .95 }); }
+}
+/** Rayon extérieur de la tour à la hauteur y au-dessus du quai. */
+export const rayonTour = (y: number, poulie: number) => { const t = Math.min(1, Math.max(0, (y - .8) / (galerie(poulie) - 1.7))); return R_BASE + (R_HAUT - R_BASE) * (1 - (1 - t) ** 1.55); };
+/** La trappe de la galerie, à l'arrivée de l'escalier. */
+export const trappe = (poulie: number) => ESCALIER.depart + montee(poulie) + 1;
+export const ANNEAU = { min: 2.12, max: 3.62 }; // où l'on marche sur la galerie
+export const TREUIL = { x: -.5, z: 3.3 };       // dans le repère de la tour

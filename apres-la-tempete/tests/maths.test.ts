@@ -1,61 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DIST_MAX, DIST_MIN, afficher, angleVers, arrondi, calculer, diagnostic, lireLongueur, solution, tirer, verdict } from "../src/maths.ts";
-import type { Cible, Mesure } from "../src/maths.ts";
-import { DEMI_LARGEUR, FIN_JETEE, marchable } from "../src/plan.ts";
+import { AB_MAX, AB_MIN, AM_MIN, MIRE, PAS_AB, PAS_AM, afficher, amMax, arrondi, caler, calculer, diagnostic, mesurer, thales, tirer, verdict } from "../src/maths.ts";
+import { DEMI_LARGEUR, FIN_JETEE, fenetres, galerie, marchable, montee } from "../src/plan.ts";
 
-const mesurer = (t: { poulie: number; appareil: number }, d: number, cible: Cible = "poulie"): Mesure =>
-  ({ distance: arrondi(d, 2), angle: arrondi(angleVers(t, d), 1), hauteur: t.appareil, cible });
+const auHasard = () => { const t = tirer(), AB = caler(AB_MIN + Math.random() * (AB_MAX - AB_MIN), PAS_AB), AM = caler(AM_MIN + Math.random() * (amMax(t, AB) - AM_MIN), PAS_AM); return { t, m: mesurer(t, AB, AM) }; };
 
-test("un calcul juste donne toujours un câble à la bonne longueur, où que l'on se place", () => {
+test("partout où l'on peut poser le laser, il reste de la place pour la mire", () => {
+  for (let h = 22; h <= 30; h += .1) for (let AB = AB_MIN; AB <= AB_MAX; AB += PAS_AB) { const x = amMax({ poulie: h }, AB); assert.ok(x >= AM_MIN + .5, `${h} ${AB} ${x}`); assert.ok(h * x / AB <= MIRE); }
+});
+test("un calcul juste donne toujours la bonne longueur, même arrondi au dixième", () => {
   let pire = 0;
-  for (let n = 0; n < 4000; n++) {
-    const t = tirer(), d = DIST_MIN + Math.random() * (DIST_MAX - DIST_MIN), L = solution(mesurer(t, d)).longueur;
-    pire = Math.max(pire, Math.abs(L - t.poulie));
-    // même arrondi au dixième de mètre
-    for (const x of [L, arrondi(L, 2), arrondi(L, 1)]) assert.equal(verdict(x, t), "bon", JSON.stringify({ t, d, x }));
-  }
-  assert.ok(pire < .1, `écart maximal ${pire}`);
+  for (let n = 0; n < 5000; n++) { const { t, m } = auHasard(), L = arrondi(thales(m), 1); pire = Math.max(pire, Math.abs(L - t.poulie)); assert.equal(verdict(L, t), "bon", JSON.stringify({ t, m, L })); }
+  assert.ok(pire < .25, `écart maximal ${pire}`);
 });
-
-test("oublier la hauteur de l'appareil donne toujours un câble trop court, et le jeu le reconnaît", () => {
-  for (let n = 0; n < 4000; n++) {
-    const t = tirer(), m = mesurer(t, DIST_MIN + Math.random() * (DIST_MAX - DIST_MIN)), x = arrondi(solution(m).cote, 1);
-    assert.equal(verdict(x, t), "court");
-    assert.equal(diagnostic(x, [m]), "hauteur-oubliee");
-  }
+test("prendre MB au lieu de AB donne toujours un câble trop court, et le jeu le reconnaît", () => {
+  for (let n = 0; n < 5000; n++) { const { t, m } = auHasard(), L = arrondi((m.AB - m.AM) * m.MN / m.AM, 1); assert.equal(verdict(L, t), "court"); assert.equal(diagnostic(L, m), "morceau"); }
 });
-
-test("l'exemple donné à Nicolas : 40 m, 35°, appareil à 1,60 m", () => {
-  const s = solution({ distance: 40, angle: 35, hauteur: 1.6 });
-  assert.equal(arrondi(s.cote, 2), 28.01);
-  assert.equal(arrondi(s.longueur, 1), 29.6);
-});
-
 test("diagnostics", () => {
-  const m: Mesure = { distance: 40, angle: 30, hauteur: 1.6, cible: "poulie" };
-  assert.equal(diagnostic(20, [m]), "autre-rapport");            // sinus
-  assert.equal(diagnostic(34.64 + 1.6, [m]), "autre-rapport");   // cosinus
-  assert.equal(diagnostic(24, [m]), "arrondi");
-  assert.equal(diagnostic(55, [m]), "inconnue");
-  assert.equal(diagnostic(solution(m).longueur, [{ ...m, cible: "toit" }]), "autre-point");
-  assert.equal(diagnostic(12, []), "inconnue");
+  const m = { AB: 40, AM: 4, MN: 2.6 };
+  assert.equal(arrondi(thales(m), 2), 26);
+  assert.equal(diagnostic(38.6, m), "ajout"); assert.equal(diagnostic(.3, m), "inverse"); assert.equal(diagnostic(25.4, m), "presque"); assert.equal(diagnostic(15, m), "inconnue");
 });
-
-test("lecture de la longueur", () => {
-  for (const [t, v] of [["29,6", 29.6], [" 29.60 m ", 29.6], ["30", 30], ["29,60 mètres", 29.6]] as const) assert.equal(lireLongueur(t), v);
-  for (const t of ["", "m", "-3", "2,3,4", "abc"]) assert.equal(lireLongueur(t), null);
-});
-
-test("calculatrice en degrés", () => {
-  const cas: [string, number][] = [["tan(45)", 1], ["2+3×4", 14], ["(2+3)×4", 20], ["10÷4", 2.5], ["40tan(45)", 40], ["tan(35)×40÷1+1,6", 40 * Math.tan(35 * Math.PI / 180) + 1.6],
-    ["cos(60)", .5], ["sin 30", .5], ["−3+5", 2], ["40×tan(45", 40], ["2(3+1)", 8], ["8−3−2", 3], ["8÷4÷2", 1], ["tan(35°)", Math.tan(35 * Math.PI / 180)]];
+test("calculatrice", () => {
+  const cas: [string, number][] = [["2+3×4", 14], ["(2+3)×4", 20], ["10÷4", 2.5], ["40×2,6÷4", 26], ["−3+5", 2], ["2(3+1)", 8], ["8−3−2", 3], ["8÷4÷2", 1]];
   for (const [t, v] of cas) assert.ok(Math.abs(calculer(t) - v) < 1e-9, `${t} → ${calculer(t)}`);
-  for (const t of ["", "2+", "tan", "3÷0", "tan(90)", "2)", "abc", "×3"]) assert.throws(() => calculer(t), t);
+  for (const t of ["", "2+", "3÷0", "2)", "abc", "×3", "tan(3)"]) assert.throws(() => calculer(t), t);
   assert.equal(afficher(calculer("0,1+0,2")), "0,3");
 });
-
-test("le parcours est praticable du départ jusqu'à la prise, sans trou", () => {
+test("le quai est praticable du départ jusqu'à la prise, et devant la porte du phare", () => {
   for (let z = 0; z <= 106; z += .1) assert.ok(marchable(0, z), `z = ${z}`);
+  assert.ok(marchable(Math.sin(.86) * 5.6, -5.2 + Math.cos(.86) * 5.6));
   assert.ok(!marchable(DEMI_LARGEUR, 40) && !marchable(0, -5) && !marchable(0, FIN_JETEE + 20));
+});
+test("l'escalier arrive sous la galerie, et chaque fenêtre tient dans le mur", () => {
+  for (let h = 22; h <= 30; h += .05) { const f = fenetres(h), haut = montee(h) / (2 * Math.PI) * 3.7; assert.ok(haut < galerie(h) - 2.4 && haut > galerie(h) - 2.8, `${h} ${haut}`); assert.ok(f.length >= 4); for (const { y } of f) assert.ok(y > 2.5 && y + 1.2 < galerie(h) - .95, `${h} ${y}`); }
 });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Après la tempête : le phare | mathenlarge</title>
-<meta name="description" content="Un jeu en 3D : sur une île bretonne, mesure un phare avec un mètre et un théodolite, calcule la longueur du câble et rallume la lumière. Trigonométrie, 3e.">
+<meta name="description" content="Un jeu en 3D : sur une île bretonne, mesure un phare avec un laser et une mire, grimpe au treuil et rallume la lumière. Théorème de Thalès, 3e.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e1a21">
 <link rel="icon" href="../favicon.ico">
@@ -14,26 +14,23 @@
 <body>
 <canvas id="toile" aria-label="Vue du phare en 3D" tabindex="-1"></canvas>
 <div id="noir" aria-hidden="true"></div>
-<div id="lunette" hidden aria-hidden="true"><svg viewBox="-100 -100 200 200"><g stroke="#0b1114" stroke-width=".35" fill="none"><path d="M-98 0H-5M5 0H98M0-98V-5M0 5V98"/><path d="M-3 0H3M0-3V3" stroke="#d33a20" stroke-width=".4"/><path d="M-6-20H6M-6 20H6M-3-10H3M-3 10H3M-20-6V6M20-6V6M-10-3V3M10-3V3"/></g></svg></div>
-
 <div id="hud" hidden>
   <div id="objectif"><span id="objectif-texte"></span></div>
   <div id="ruban" hidden><small>Mètre ruban</small><b id="ruban-valeur"></b></div>
-  <div class="coins"><button id="b-carnet" type="button">Carnet<kbd>C</kbd></button><button id="b-pause" type="button" aria-label="Pause">❚❚</button></div>
+  <div class="coins"><button id="b-carnet" type="button">Ardoise<kbd>C</kbd></button><button id="b-pause" type="button" aria-label="Pause">❚❚</button></div>
   <div id="point" aria-hidden="true"></div>
   <div id="actions"><p id="consigne" hidden></p><button id="b-action" type="button" hidden><kbd>E</kbd><span></span></button><button id="b-action2" type="button" hidden><kbd>R</kbd><span></span></button></div>
-  <div id="visee" hidden><div><small>Angle avec l'horizontale</small><b id="v-angle"></b></div><div><small>Hauteur de l'appareil</small><b id="v-hauteur"></b></div></div>
+  <div id="commandes" hidden><button id="b-monter" type="button" aria-label="Remonter le câble"><i>▲</i>Remonter<kbd>R</kbd></button><button id="b-descendre" type="button" aria-label="Descendre le câble"><i>▼</i>Descendre<kbd>E</kbd></button><button id="b-frein" type="button" class="fort">Serrer le frein<kbd>Entrée</kbd></button></div>
   <div id="manette" aria-hidden="true"><i></i></div>
 </div>
 <div id="radio" role="status" aria-live="polite" hidden><b>Radio du port</b><p></p></div>
 <button id="b-passer" type="button" hidden>Passer</button>
 
-<aside id="carnet" hidden role="dialog" aria-label="Carnet">
-  <header><h2>Carnet</h2><button type="button" class="fermer" aria-label="Fermer le carnet">✕</button></header>
-  <section><div id="croquis"></div><ul id="mesures"></ul></section>
-  <section id="aide"><p id="aide-texte" hidden></p><div class="ligne"><button type="button" id="b-aide">Demander un indice</button><a href="../3eme_ch10_lecon1.html" target="_blank" rel="noopener">Revoir la leçon</a><button type="button" id="b-exemple" hidden>Voir un exemple rédigé</button></div><div id="exemple" class="redac" hidden></div></section>
-  <section id="calculatrice" aria-label="Calculatrice en degrés"><div class="ecran"><input id="calcul" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Calcul"><output id="resultat"></output></div><div id="touches"></div></section>
-  <form id="commande"><label for="longueur">Longueur du câble, de la poulie à la prise</label><div class="ligne"><span class="champ"><input id="longueur" inputmode="decimal" autocomplete="off" placeholder="…"> m</span><button type="submit" class="fort">Commander</button></div><p id="commande-erreur" role="alert"></p></form>
+<aside id="carnet" hidden aria-label="Ardoise">
+  <div id="croquis"></div>
+  <p id="aide-texte" hidden></p><div id="exemple" class="redac" hidden></div>
+  <div class="ligne"><button type="button" id="b-calcul" aria-expanded="false">Calculatrice</button><button type="button" id="b-aide">Indice</button><button type="button" id="b-exemple" hidden>Exemple</button><a href="../4eme_ch8_lecon1.html" target="_blank" rel="noopener">Leçon</a></div>
+  <section id="calculatrice" aria-label="Calculatrice" hidden><div class="ecran"><input id="calcul" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Calcul"><output id="resultat"></output></div><div id="touches"></div></section>
 </aside>
 
 <div id="bilan" class="panneau" hidden role="dialog" aria-label="Résultat"><div class="feuille"><h2></h2><div class="corps"></div><div class="ligne"></div></div></div>
@@ -41,8 +38,8 @@
 <main id="accueil">
   <div class="titre">
     <h1>Après la tempête</h1>
-    <p>Le phare est éteint. Mesure-le, calcule la longueur du câble, et rallume la lumière.</p>
-    <p class="niveau">Trigonométrie, niveau 3e. Prévois 10 minutes.</p>
+    <p>Le phare est éteint et un bateau est encore en mer. Mesure, grimpe, et rallume la lumière.</p>
+    <p class="niveau">Théorème de Thalès, niveau 3e. Prévois 15 minutes.</p>
     <button type="button" id="b-jouer" class="fort">Commencer</button>
     <fieldset><legend>Qualité de l'image</legend><label><input type="radio" name="q" value="legere"><span>Légère</span></label><label><input type="radio" name="q" value="moyenne"><span>Moyenne</span></label><label><input type="radio" name="q" value="haute"><span>Haute</span></label></fieldset>
     <p class="touches clavier"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches pour marcher, <kbd>Maj</kbd> pour courir, souris pour regarder</p>

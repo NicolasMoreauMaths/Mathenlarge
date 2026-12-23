@@ -1,12 +1,15 @@
 # Après la tempête : la mission du phare
 
-Jeu en 3D à la première personne, dans le navigateur. La tempête a arraché le câble d'un phare breton ;
-l'élève mesure (mètre ruban, théodolite), calcule la longueur du câble et la commande. C'est le monde qui
-répond : trop court, la fiche pend à côté d'une mire graduée ; trop long, le câble s'entasse par terre ;
-juste, le phare se rallume et la correction rédigée s'affiche. Trigonométrie, 3e.
+Jeu en 3D à la première personne, dans le navigateur. La tempête a arraché le câble d'un phare breton et un
+chalutier est encore en mer. L'élève mesure sur le quai (mètre ruban, laser, mire), grimpe l'escalier du phare,
+puis descend le câble au treuil et l'arrête à la longueur qu'il a trouvée. **Théorème de Thalès, 3e.**
 
-**État : prototype d'une seule mission**, pour juger l'image et la fluidité. La page porte `noindex`, n'est
-reliée à aucune autre page du site et n'est pas dans le plan du site.
+Le calcul ne se tape pas dans une case : c'est la manivelle du treuil qui donne la réponse. La brume cache la
+prise, donc il faut avoir calculé pour savoir où s'arrêter. Trop court, la fiche pend dans le vide ; trop long, le
+câble traîne par terre ; juste, le phare se rallume et le chalutier rentre. On peut recommencer autant qu'on veut.
+
+**État : prototype d'une seule mission.** La page porte `noindex`, n'est reliée à aucune autre page du site et
+n'est pas dans le plan du site.
 
 ## Commandes
 
@@ -15,28 +18,31 @@ npm install       # une seule fois
 npm run dev       # construit et sert le site : http://localhost:4176/apres-la-tempete/
 npm run build     # reconstruit index.html : à lancer après toute modification de src/
 npm run check     # typage et tests
+node src/scripts/build.ts --autonome   # un seul fichier, .tmp/phare-a-tester.html, qui s'ouvre d'un double-clic
 ```
 
-`index.html` est **fabriqué** : ne pas le modifier à la main. Le jeu a besoin d'un serveur (les images ne se
-chargent pas en ouvrant le fichier d'un double-clic).
+`index.html` est **fabriqué** : ne pas le modifier à la main. Il a besoin d'un serveur (les images ne se chargent
+pas en l'ouvrant d'un double-clic) ; la version `--autonome`, non.
 
 ## Où est quoi
 
 | Fichier | Contenu |
 |---|---|
-| `src/maths.ts` | tirage des hauteurs, verdict, reconnaissance des erreurs classiques, calculatrice en degrés |
-| `src/textes.ts` | tous les mots : objectifs, radio, indices, retours, correction, croquis |
-| `src/plan.ts` | cotes du lieu et zones où l'on marche |
-| `src/jeu.ts` | déroulement, commandes clavier / souris / doigts, carnet, livraison |
-| `src/monde/` | ciel, mer, phare, jetée, côte, matériel, rendu et qualités d'image |
+| `src/maths.ts` | tirage, mesures, Thalès, verdict, reconnaissance des erreurs classiques, calculatrice |
+| `src/textes.ts` | tous les mots : objectifs, radio, indices, retours, correction, dessin de l'ardoise |
+| `src/plan.ts` | cotes du lieu, zones où l'on marche, escalier, fenêtres, galerie |
+| `src/jeu.ts` | déroulement, commandes clavier / souris / doigts, ardoise, treuil |
+| `src/monde/` | ciel, mer, brume et chalutier (`large.ts`), phare, escalier (`tour.ts`), treuil, matériel, rendu |
 | `src/son.ts` | sons fabriqués par le navigateur, sans fichier |
 | `atelier/textures.py` | fabrique `images/` à partir de photos CC0 (voir `licences.txt`) |
 
 ## Règles du calcul
 
-- La poulie est entre 22 et 30 m, l'appareil entre 1,45 et 1,70 m : nouveau tirage à chaque partie.
-- Instruments : distance au centimètre, angle au dixième de degré. Tolérance : 15 cm en moins, 40 cm en plus.
-  Les tests vérifient qu'un calcul juste passe toujours, même arrondi au dixième de mètre, et qu'oublier la
-  hauteur de l'appareil donne toujours un câble trop court.
-- Erreurs reconnues : hauteur de l'appareil oubliée, autre point visé, autre rapport (sinus, cosinus…), arrondi.
-- La correction suit la leçon 3eme_ch10 : « On a / Or », puis le quotient sur 1.
+- A est le laser au sol, B la prise, C la poulie, M le pied de la mire, N la tache verte sur la mire.
+  La mire et le câble sont verticaux, donc (MN) est parallèle à (BC) : AB/AM = AC/AN = BC/MN.
+- BC est entre 22 et 30 m : nouveau tirage à chaque partie. L'élève choisit AB (20 à 60 m, tous les 50 cm) et AM
+  (à partir de 2 m, tous les 10 cm) : il peut prendre des nombres commodes, comme 40 m et 4 m.
+- Tolérance : 30 cm en moins, 50 cm en plus. Les tests vérifient qu'un calcul juste, même arrondi au dixième de
+  mètre, passe toujours, et que prendre MB au lieu de AB donne toujours un câble trop court.
+- Erreurs reconnues : MB au lieu de AB, addition au lieu de quotients, triangles inversés, arrondi.
+- La correction suit la leçon `4eme_ch8_lecon1.html` : « On a / Or / Donc », grand triangle en haut.

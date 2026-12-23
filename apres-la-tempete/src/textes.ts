@@ -1,65 +1,72 @@
-import { fr, solution } from "./maths.ts";
+import { arrondi, court, fr, thales } from "./maths.ts";
 import type { Erreur, Mesure, Verdict } from "./maths.ts";
 
 // Tous les mots du jeu. Aides : mots simples, sans formule, sans réponse (règles de notes/regles_indices.md).
 export const objectifs = {
   kit: "Prends le matériel posé sur la caisse, au début de la jetée",
   crochet: "Va au pied du phare et accroche le mètre à la prise jaune",
-  poser: "Recule sur la jetée et pose l'appareil là où tu veux",
-  viser: "Regarde dans la lunette et vise la poulie, au bout du bras jaune",
-  calculer: "Ouvre ton carnet et trouve la longueur du câble",
+  laser: "Recule sur la jetée et pose le laser là où tu veux",
+  viser: "Relève le rayon vert jusqu'à la poulie, au bout du bras jaune",
+  mire: "Reviens vers le phare avec la mire et plante-la dans le rayon",
+  monter: "Entre dans le phare et monte jusqu'au treuil",
+  treuil: "Au treuil : descends juste la longueur de câble qu'il faut",
   fini: "Le phare est rallumé. Profite de la vue !",
 } as const;
 export type Etape = keyof typeof objectifs;
 
 export const radio = {
-  debut: "Ici le port. La tempête a arraché le câble du phare : ce soir, les bateaux rentrent sans lumière. C'est toi, notre géomètre sur place.",
-  mission: "Il nous faut un câble neuf. Il descendra de la poulie, tout en haut, jusqu'à la prise jaune au pied de la tour. À toi de trouver sa longueur.",
-  kit: "Dans la valise, tu as un mètre ruban et un théodolite : une lunette sur trépied qui mesure les angles.",
+  debut: "Ici le port. La tempête a arraché le câble du phare, et un chalutier est encore dehors. Sans lumière, il ne trouvera pas l'entrée.",
+  mission: "Il y a un câble neuf sur le treuil, tout en haut. Il doit descendre de la poulie jusqu'à la prise jaune, au pied de la tour. À toi de trouver la bonne longueur.",
+  kit: "Tu as un mètre ruban, un laser et une mire de 4 mètres : une grande règle qui tient debout toute seule.",
   crochet: "Le mètre est accroché. Il se déroule tout seul quand tu recules.",
-  vise: "C'est noté dans ton carnet. Si tu veux vérifier, tu peux refaire une mesure ailleurs.",
-  commande: "Commande bien reçue. L'équipe est en haut, on déroule !",
-  court: "Le câble est entièrement déroulé, et la fiche n'arrive pas à la prise.",
-  long: "Stop ! Il y a trop de câble, il s'entasse au pied du phare. La première vague va l'emporter.",
-  bon: "La fiche est dans la prise. Attention les yeux…",
+  vise: "Le rayon touche la poulie. Prends la mire : quand tu avances, la tache verte monte dessus.",
+  mire: "C'est écrit à la craie sur le quai, et sur ton ardoise. Maintenant, monte au treuil. Dépêche-toi, la brume arrive.",
+  tour: "Plus de courant là-dedans : allume ta lampe. Et attention, les marches sont mouillées.",
+  galerie: "Tu es en haut ! La brume cache la prise : d'ici, personne ne pourra te dire quand arrêter le câble.",
+  treuil: "Tourne la manivelle, le compteur donne la longueur descendue. Quand tu penses que c'est bon, serre le frein : on ira voir en bas.",
+  court: "La fiche pend dans le vide. Elle n'arrive pas à la prise.",
+  long: "Il y a trop de câble, il traîne par terre. La première vague va l'emporter.",
+  bon: "La fiche est dans la prise ! Je mets le courant…",
+  bateau: "Ici le chalutier. Je vois la lumière ! Je rentre.",
 } as const;
 
 export function retour(e: Erreur, v: Verdict): string {
-  if (e === "hauteur-oubliee") return "Regarde la mire, à côté du câble : quelle longueur manque-t-il ? Elle ressemble à une de tes mesures.";
-  if (e === "autre-point") return "Vérifie ta visée. Le câble part de la poulie, au bout du bras jaune : est-ce bien elle que tu as visée ?";
-  if (e === "autre-rapport") return "Reprends ton triangle rectangle. Par rapport à l'angle mesuré, quel côté connais-tu, et quel côté cherches-tu ?";
-  if (e === "arrondi") return "Tu y es presque. Refais le calcul avec les nombres exacts de ton carnet, et arrondis seulement à la fin.";
-  return v === "court" ? "Il manque du câble. Reprends ton dessin et écris dessus toutes tes mesures." : "Il y a trop de câble. Reprends ton dessin et écris dessus toutes tes mesures.";
+  if (e === "morceau") return "Regarde ton ardoise. Au sol, où commence le grand triangle, et où finit-il ?";
+  if (e === "ajout") return "Dans Thalès, on compare des quotients. Est-ce que ton calcul part bien d'une égalité de quotients ?";
+  if (e === "inverse") return "Le phare est bien plus haut que la mire. Vérifie quel triangle tu as mis en haut dans tes quotients.";
+  if (e === "presque") return "Tu y es presque. Garde les nombres exacts de ton ardoise, et arrondis seulement à la fin.";
+  return v === "court" ? "Il manque du câble. Reprends ton ardoise : quelles longueurs vont ensemble ?" : "Il y a trop de câble. Reprends ton ardoise : quelles longueurs vont ensemble ?";
 }
 
 export const aides = [
-  "Dessine la tour, l'appareil et la visée. Où peux-tu faire apparaître un triangle rectangle ?",
-  "Regarde le triangle ABP tracé sur ton dessin. Par rapport à l'angle mesuré, quel côté connais-tu, et quel côté cherches-tu ?",
-  "Tu connais le côté adjacent et tu cherches le côté opposé. Dans ta leçon, quel rapport utilise ces deux côtés ?",
+  "Regarde la mire et le câble : ils sont tous les deux verticaux. Que sais-tu alors des droites (MN) et (BC) ?",
+  "Il y a un petit triangle et un grand triangle dans ton dessin. Quel point ont-ils en commun ?",
+  "Écris les trois quotients de Thalès, avec les côtés du grand triangle en haut. Garde celui que tu cherches et celui dont tu connais les deux longueurs.",
 ] as const;
 
 const fraction = (h: string, b: string) => `<span class="frac"><span>${h}</span><span>${b}</span></span>`;
-/** Correction rédigée comme dans la leçon : On a / Or, puis le quotient sur 1. */
-export function redaction(m: Pick<Mesure, "distance" | "angle" | "hauteur">, noms = { haut: "P", quoi: "du câble" }): string {
-  const { cote } = solution(m), a = `${fr(m.angle, 1)}°`, d = fr(m.distance, 2), P = noms.haut, bp = Number(cote.toFixed(2));
-  return `<p><b>On a :</b> le triangle AB${P} est rectangle en B, avec AB = ${d} m et <span class="angle">BA${P}</span> = ${a}.</p>
-    <p><b>Or :</b> tan(${a}) = ${fraction(`B${P}`, "AB")}</p>
-    <p class="suite">${fraction(`tan(${a})`, "1")} = ${fraction(`B${P}`, d)}</p>
-    <p class="suite">B${P} = tan(${a}) × ${d} ÷ 1 ≈ ${fr(bp, 2)} m</p>
-    <p>La visée part de l'appareil, à ${fr(m.hauteur, 2)} m du sol. Il faut donc ajouter cette hauteur.</p>
-    <p class="suite">Longueur ${noms.quoi} : ${fr(bp, 2)} + ${fr(m.hauteur, 2)} = <b>${fr(bp + m.hauteur, 2)} m</b></p>`;
+interface Noms { A: string; B: string; C: string; M: string; N: string; donc: (l: string) => string }
+const PHARE: Noms = { A: "A", B: "B", C: "C", M: "M", N: "N", donc: (l) => `le câble doit mesurer ${l}.` };
+/** Correction rédigée comme dans la leçon : On a / Or / Donc, grand triangle en haut. */
+export function redaction(m: Mesure, n: Noms = PHARE): string {
+  const { A, B, C, M, N } = n, bc = thales(m), exact = Math.abs(arrondi(bc, 2) - bc) < 1e-9, l = exact ? court(bc) : fr(bc, 2);
+  return `<p><b>On a :</b> ${A}, ${M}, ${B} alignés<br>${A}, ${N}, ${C} alignés<br>(${M}${N}) et (${B}${C}) sont perpendiculaires au sol (${A}${B}), donc (${M}${N}) est parallèle à (${B}${C}).</p>
+    <p><b>Or :</b> d'après le théorème de Thalès</p>
+    <p class="suite">${fraction(A + B, A + M)} = ${fraction(A + C, A + N)} = ${fraction(B + C, M + N)}</p>
+    <p class="suite">${fraction(court(m.AB), court(m.AM))} = ${fraction(B + C, court(m.MN))}</p>
+    <p class="suite">${B}${C} = ${court(m.AB)} × ${court(m.MN)} ÷ ${court(m.AM)} ${exact ? "=" : "≈"} ${l} m</p>
+    <p><b>Donc :</b> ${n.donc(`<b>${exact ? "" : "environ "}${l} m</b>`)}</p>`;
 }
-export const exemple = () => `<p>On cherche la hauteur d'un clocher. L'appareil est à 20,00 m du pied, à 1,50 m du sol, et vise le sommet C sous un angle de 42,0°.</p>${redaction({ distance: 20, angle: 42, hauteur: 1.5 }, { haut: "C", quoi: "cherchée" })}`;
+export const exemple = () => `<p>Un bâton de 1,5 m est planté devant un arbre. Le rayon part du sol en O, touche le haut du bâton en E et la cime de l'arbre en R. OD = 3 m et OS = 14 m.</p>${redaction({ AB: 14, AM: 3, MN: 1.5 }, { A: "O", B: "S", C: "R", M: "D", N: "E", donc: (l) => `l'arbre mesure ${l}.` })}`;
 
-/** Le croquis du carnet. Le triangle n'apparaît qu'avec la deuxième aide, ou dans la correction. */
-export function croquis(m: Mesure | undefined, triangle: boolean): string {
-  const x = m ? 118 + (m.distance - 10) / 65 * 190 : 230, sol = 190, yA = sol - 24, yP = m ? Math.max(24, yA - Math.tan(m.angle * Math.PI / 180) * (x - 62) * .92) : 40, y = Math.max(28, yP);
-  return `<svg viewBox="0 ${(y - 24).toFixed(0)} 340 ${(236 - y).toFixed(0)}" role="img" aria-label="Croquis : la tour, la prise au pied, et l'appareil sur la jetée">
-    <g fill="none" stroke="#33434d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M8 ${sol}h324" /><path d="M22 ${sol}l5 ${-(sol - y - 6)}h22l5 ${sol - y - 6}" /><path d="M23 ${y + 6}h30M28 ${y + 6}v-11h20v11M27 ${y - 5}q11-14 22 0" /><path d="M46 ${y + 4}V${y - 4}H62" stroke="#c98a00" stroke-width="2.4" />
-      ${m ? `<path d="M${x} ${yA}l-8 24M${x} ${yA}l8 24M${x} ${yA}v22" /><path d="M${x} ${yA}L62 ${y}" stroke="#b3322a" stroke-dasharray="6 4" />` : ""}
-      ${triangle && m ? `<path d="M62 ${y}V${yA}H${x}" stroke="#1f6f8b" stroke-width="2.2" /><path d="M62 ${yA - 9}h9v9" stroke="#1f6f8b" /><path d="M${x - 26} ${yA}q-1-9 5-${Math.min(17, 26 * Math.sin(m.angle * Math.PI / 180)).toFixed(1)}" stroke="#b3322a" />` : ""}
-    </g>
-    <circle cx="62" cy="${sol}" r="4" fill="#e2ac12" stroke="#33434d" /><circle cx="62" cy="${y}" r="3.6" fill="#b3322a" />
-    <g font-size="13" font-weight="700" fill="#33434d"><text x="68" y="${y - 4}">${triangle ? "P" : "poulie"}</text>${m ? `<text x="${x + 9}" y="${yA + 2}">${triangle ? "A" : "appareil"}</text>` : ""}${triangle && m ? `<text x="44" y="${yA + 5}" fill="#1f6f8b">B</text>` : ""}<text x="42" y="${sol + 16}">prise</text></g></svg>`;
+/** Le dessin de l'ardoise, à la craie. Les longueurs s'écrivent au fur et à mesure ; les triangles se colorent avec la deuxième aide. */
+export function croquis(m: Partial<Mesure>, couleurs: boolean): string {
+  const A = [306, 168], B = [58, 168], C = [58, 26], M = [226, 168], N = [226, 122.2], p = (...q: number[][]) => q.map((x) => x.join(" ")).join("L"), pose = m.AB !== undefined, mire = m.AM !== undefined;
+  const cote = (x1: number, x2: number, y: number, t: string) => `<path d="M${x1} ${y}H${x2}M${x1} ${y - 5}v10M${x2} ${y - 5}v10" opacity=".7" stroke-width="1.5"/><text stroke="none" fill="#f3f1e8" font-size="15" font-weight="800" x="${(x1 + x2) / 2}" y="${y + 17}" text-anchor="middle">${t}</text>`;
+  return `<svg viewBox="0 4 340 ${mire ? 228 : pose ? 204 : 172}" role="img" aria-label="Dessin : A le laser au sol, B la prise, C la poulie, M le pied de la mire, N la tache verte"><g fill="none" stroke="#f3f1e8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 168H326" opacity=".55"/><path d="M8 168l5-128h24l5 128M10 40h30M15 40v-13h20v13M14 27q11-15 22 0" opacity=".5" stroke-width="1.8"/><path d="M34 34l24-8" stroke="#ffd257"/>
+    <path d="M${p(B, C)}" stroke-dasharray="7 6"/>${pose ? `<path d="M${p(A, C)}" stroke="#6bff93"/>` : ""}${mire ? `<path d="M${M[0]} 168V104" stroke-width="3.4"/>` : ""}
+    ${couleurs && mire ? `<path d="M${p(A, B, C)}Z" stroke="#ff8a78" stroke-width="3.2"/><path d="M${p(A, M, N)}Z" stroke="#7dffa0" stroke-width="3.2" fill="rgba(110,255,150,.18)"/>` : ""}
+    ${mire ? cote(M[0]!, A[0]!, 186, `${court(m.AM!)} m`) : ""}${pose ? cote(B[0]!, A[0]!, mire ? 210 : 186, `${court(m.AB!)} m`) : ""}</g>
+    <g fill="#f3f1e8" stroke="none" font-size="15" font-weight="800"><text x="63" y="22">C</text><text x="64" y="162">B</text>${pose ? '<text x="311" y="162">A</text>' : ""}${mire ? `<text x="232" y="163">M</text><text x="233" y="117">N</text><text x="219" y="150" text-anchor="end">${court(m.MN!)} m</text>` : ""}<text x="66" y="104" fill="#ffd257" font-size="19">?</text></g></svg>`;
 }

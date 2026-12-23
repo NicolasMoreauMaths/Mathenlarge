@@ -85,7 +85,7 @@ export function souder(groupe: THREE.Object3D, sauf: THREE.Object3D[] = []): voi
   voir(groupe);
   for (const { m, o } of lots.values()) {
     if (o.length < 2) continue;
-    const g = mergeGeometries(o.map((p) => { const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); for (const n of Object.keys(q.attributes)) if (!["position", "normal", "uv"].includes(n)) q.deleteAttribute(n); q.applyMatrix4(inv.clone().multiply(p.matrixWorld)); return q; }));
+    const g = mergeGeometries(o.map((p) => { const q = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry.clone(); for (const n of Object.keys(q.attributes)) if (!["position", "normal", "uv", "ao"].includes(n)) q.deleteAttribute(n); q.applyMatrix4(inv.clone().multiply(p.matrixWorld)); return q; }));
     const s = new THREE.Mesh(g, m); s.castShadow = o[0]!.castShadow; s.receiveShadow = o[0]!.receiveShadow; for (const p of o) { p.removeFromParent(); p.geometry.dispose(); } groupe.add(s);
   }
 }

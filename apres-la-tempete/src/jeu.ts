@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { DIST_MAX, DIST_MIN, CABLE_MAX, afficher, arrondi, calculer, deg, diagnostic, fr, lireLongueur, solution, tirer, verdict } from "./maths.ts";
-import type { Cible, Mesure, Tirage } from "./maths.ts";
-import { FIN_JETEE, PONT, YEUX, marchable } from "./plan.ts";
+import { AB_MAX, AB_MIN, AM_MIN, CABLE_MAX, PAS_AB, PAS_AM, afficher, amMax, arrondi, calculer, caler, court, diagnostic, fr, mesurer, tache, thales, tirer, verdict } from "./maths.ts";
+import type { Mesure, Tirage } from "./maths.ts";
+import { ANNEAU, AXE_Z, ESCALIER, FIN_JETEE, PONT, PORTE, TREUIL, YEUX, galerie, hauteurMarche, marchable, montee, rayonTour, trappe } from "./plan.ts";
 import { Monde } from "./monde/monde.ts";
 import type { Qualite } from "./monde/monde.ts";
 import { Son } from "./son.ts";
@@ -14,147 +14,175 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), borne
 const doux = (t: number) => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); };
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const toile = $<HTMLCanvasElement>("#toile");
+
 /* ── Réglages gardés d'une fois à l'autre ── */
 interface Reglages { q?: Qualite; son: boolean; sens: number }
 const CLE = "apres-la-tempete", reglages: Reglages = { son: true, sens: 1 };
 try { Object.assign(reglages, JSON.parse(localStorage.getItem(CLE) ?? "{}")); } catch { /* stockage refusé : réglages par défaut */ }
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(reglages)); } catch { /* idem */ } };
 
-type Mode = "accueil" | "marche" | "visee" | "scene" | "fin";
+const mobile = matchMedia("(pointer: coarse)").matches;
+
+type Mode = "accueil" | "marche" | "laser" | "treuil" | "scene" | "fin";
+type Niveau = "sol" | "escalier" | "galerie";
 const son = new Son(); son.actif = reglages.son;
-let monde: Monde, mode: Mode = "accueil", pause = false, etape: Etape = "kit", tirage: Tirage = tirer();
-let mesures: Mesure[] = [], essais = 0, indice = 0, courante = { distance: 0 }, ouvert = false, nuit = false;
-const joueur = { x: 0, z: 101, cap: 0, tangage: .03, phase: 0, vx: 0, vz: 0 }, visee = { cap: 0, haut: 0, bouge: 0, colle: null as Cible | null };
-let posee = false, tendu = false, sceneFaire: ((dt: number) => void) | null = null, passer: (() => void) | null = null;
+let monde: Monde, mode: Mode = "accueil", niveau: Niveau = "sol", pause = false, etape: Etape = "kit", tirage: Tirage = tirer();
+let mesure: Mesure | null = null, essais = 0, indice = 0, ouvert = false, nuit = false, fondu = false, enBas = false;
+const joueur = { x: 0, z: 101, cap: 0, tangage: .03, phase: 0, vx: 0, vz: 0, phi: 0, y: 0 };
+/** Le laser : distance AB, direction de la prise vers lui, inclinaison du faisceau. */
+const laser = { AB: 0, ux: 0, uz: 1, pente: 0, avant: 0, touche: 0, regard: 0 };
+const cable = { L: 0, sens: 0, tenu: 0, bouton: 0, cran: 0 };
+let tendu = false, sceneFaire: ((dt: number) => void) | null = null, passer: (() => void) | null = null;
+const dites = new Set<string>();
 
 /* ── Affichage ── */
 const objectif = (e: Etape) => { etape = e; $("#objectif-texte").textContent = objectifs[e]; };
 let finRadio = 0; const file: string[] = [];
 function dire(...textes: string[]): void { file.push(...textes); if (!finRadio) suite(); }
+/** Une seule fois par partie. */
+function direUneFois(t: string): void { if (!dites.has(t)) { dites.add(t); taire(); dire(t); } }
 function taire(): void { file.length = 0; clearTimeout(finRadio); finRadio = 0; $("#radio").hidden = true; }
 function suite(): void { const t = file.shift(); $("#radio").hidden = !t; finRadio = 0; if (!t) return; son.radio(); $("#radio p").textContent = t; finRadio = window.setTimeout(suite, 2200 + t.length * 58); }
+/** L'ardoise tient dans un coin : on continue à marcher et à voir la mer. */
 function carnet(oui: boolean): void {
-  if (oui && mode !== "marche") return;
-  ouvert = oui; $("#carnet").hidden = !oui; document.body.classList.toggle("en-carnet", oui); if (oui) { document.exitPointerLock?.(); arreter(); dessinerCarnet(); $("#carnet .fermer").focus({ preventScroll: true }); } else { ($("#toile")).focus(); }
+  if (oui && mode !== "marche" && mode !== "treuil") return; ouvert = oui; $("#carnet").hidden = !oui; document.body.classList.toggle("en-carnet", oui);
+  if (oui) { document.exitPointerLock?.(); dessiner(); } else toile.focus();
 }
-function dessinerCarnet(): void {
-  const m = mesures.at(-1); $("#croquis").innerHTML = croquis(m, indice >= 2);
-  $("#mesures").innerHTML = mesures.length ? [...mesures].reverse().slice(0, 4).map((x) => `<li><dl><dt>Distance de la prise à l'appareil</dt><dd>${fr(x.distance, 2)} m</dd><dt>Angle avec l'horizontale</dt><dd>${fr(x.angle, 1)}°</dd><dt>Hauteur de l'appareil</dt><dd>${fr(x.hauteur, 2)} m</dd></dl></li>`).join("") : "<li>Aucune mesure pour l'instant.</li>";
-  $("#aide").hidden = !m; $("#aide-texte").hidden = !indice; if (indice) $("#aide-texte").textContent = aides[indice - 1]!;
-  $("#b-aide").hidden = indice >= aides.length; $("#b-aide").textContent = indice ? "Un autre indice" : "Demander un indice"; $("#b-exemple").hidden = essais < 2;
+function dessiner(): void {
+  $("#croquis").innerHTML = croquis(mesure ?? (laser.AB ? { AB: laser.AB } : {}), indice >= 2);
+  $("#aide-texte").hidden = !indice; if (indice) $("#aide-texte").textContent = aides[indice - 1]!; $("#b-aide").hidden = !mesure || indice >= aides.length; $("#b-aide").textContent = indice ? "Autre indice" : "Indice"; $("#b-exemple").hidden = essais < 2;
 }
 
 /* ── Calculatrice ── */
 const calcul = $<HTMLInputElement>("#calcul"), sortie = $("#resultat"); let dernier = 0;
-for (const t of ["sin(", "cos(", "tan(", "(", ")", "⌫", "7", "8", "9", "÷", "Rép", "C", "4", "5", "6", "×", "−", "", "1", "2", "3", "+", "", "", "0", ",", "="]) if (t) { const b = document.createElement("button"); b.type = "button"; b.textContent = t.replace(/(...)\($/, "$1"); b.dataset.t = t; if (t === "⌫") b.ariaLabel = "Effacer le dernier caractère"; if (t === "C") b.ariaLabel = "Tout effacer"; b.className = t === "=" ? "egal" : /[\d,]/.test(t) ? "" : "op"; if (t === "=") b.style.gridColumn = "span 4"; if (t === "+") b.style.gridColumn = "span 3"; if (t === "−") b.style.gridColumn = "span 2"; $("#touches").append(b); }
+for (const t of ["7", "8", "9", "÷", "(", "⌫", "4", "5", "6", "×", ")", "C", "1", "2", "3", "−", "Rép", "0", ",", "+", "="]) if (t) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.dataset.t = t; if (t === "⌫") b.ariaLabel = "Effacer le dernier caractère"; if (t === "C") b.ariaLabel = "Tout effacer"; b.className = t === "=" ? "egal" : /[\d,]/.test(t) ? "" : "op"; if (["0", "Rép", "="].includes(t)) b.style.gridColumn = "span 2"; $("#touches").append(b); }
 function evaluer(): void { try { dernier = calculer(calcul.value.replace(/Rép/g, `(${dernier})`)); sortie.textContent = afficher(dernier); } catch { sortie.textContent = calcul.value.trim() ? "Calcul à revoir" : ""; } }
 $("#touches").addEventListener("click", (e) => {
   const t = (e.target as HTMLElement).dataset.t; if (!t) return; son.clic(); const a = calcul.selectionStart ?? calcul.value.length, b = calcul.selectionEnd ?? a;
   if (t === "=") return evaluer(); if (t === "C") { calcul.value = ""; sortie.textContent = ""; return; }
-  const debut = t === "⌫" && a === b ? calcul.value.slice(0, a).replace(/(sin\(|cos\(|tan\(|Rép|.)$/, "") : calcul.value.slice(0, a), ajout = t === "⌫" ? "" : t;
+  const debut = t === "⌫" && a === b ? calcul.value.slice(0, a).replace(/(Rép|.)$/, "") : calcul.value.slice(0, a), ajout = t === "⌫" ? "" : t;
   calcul.value = debut + ajout + calcul.value.slice(b); calcul.setSelectionRange(debut.length + ajout.length, debut.length + ajout.length);
 });
 calcul.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "=") { e.preventDefault(); evaluer(); } });
 calcul.addEventListener("input", () => { const p = calcul.selectionStart; calcul.value = calcul.value.replace(/\*/g, "×").replace(/\//g, "÷").replace(/\./g, ",").replace(/-/g, "−"); calcul.setSelectionRange(p, p); });
 
 /* ── Le jeu ── */
+const enTour = (a: number, r: number) => ({ x: Math.sin(a) * r, z: AXE_Z + Math.cos(a) * r }), pres = (p: { x: number; z: number }, d: number) => Math.hypot(joueur.x - p.x, joueur.z - p.z) < d;
 function nouvellePartie(): void {
-  taire(); tirage = tirer(); mesures = []; essais = indice = 0; posee = tendu = nuit = false; monde.lumiere = 0; monde.rebatir(tirage.poulie); monde.heure("soir");
-  Object.assign(joueur, { x: 0, z: 101, cap: 0, tangage: .03, vx: 0, vz: 0 }); const m = monde.materiel; m.caisse.visible = true; m.appareil.visible = m.ruban.visible = m.crochet.visible = false; m.valise.forEach((c) => (c.visible = true));
-  calcul.value = ""; sortie.textContent = ""; $<HTMLInputElement>("#longueur").value = ""; $("#commande-erreur").textContent = ""; $("#aide-texte").hidden = $("#exemple").hidden = true; $("#bilan").hidden = true;
-  monde.cable.dessiner(monde.phare.poulie, .9, 0, 1); $("#hud").hidden = false; objectif("kit"); mode = "marche"; dire(radio.debut, radio.mission);
+  taire(); dites.clear(); tirage = tirer(); mesure = null; essais = indice = 0; tendu = nuit = enBas = false; Object.assign(laser, { AB: 0, touche: 0 }); Object.assign(cable, { L: 0, sens: 0, tenu: 0, bouton: 0 });
+  monde.lumiere = monde.courant = monde.nappe.force = 0; monde.bateau.groupe.visible = false; monde.rebatir(tirage.poulie); monde.heure("soir"); changer("sol"); carnet(false);
+  Object.assign(joueur, { x: 0, z: 101, cap: 0, tangage: .03, vx: 0, vz: 0 }); const m = monde.materiel; m.detendre(); m.pointer(null, false); m.laser.visible = m.mireObj.visible = false; m.effacer(); m.valise.forEach((c) => (c.visible = true));
+  calcul.value = ""; sortie.textContent = ""; $("#exemple").hidden = $("#bilan").hidden = true; $("#b-carnet").hidden = false; $("#hud").hidden = false; objectif("kit"); passerEn("marche"); dire(radio.debut, radio.mission);
 }
-const distance = () => Math.hypot(joueur.x, joueur.z);
+function passerEn(m: Mode): void { mode = m; arreter(); const c = document.body.classList; c.toggle("en-scene", m === "scene" || m === "fin"); c.toggle("au-treuil", m === "treuil"); $("#commandes").hidden = m !== "treuil"; }
+function changer(n: Niveau): void { niveau = n; monde.tour.groupe.visible = n === "escalier"; son.lieu(n); joueur.vx = joueur.vz = 0; }
+/** Passage d'une porte : un bref noir, puis l'autre côté. */
+function franchir(f: () => void): void { if (fondu) return; fondu = true; arreter(); son.porte(); $("#noir").classList.add("bref", "plein"); setTimeout(() => { f(); setTimeout(() => { $("#noir").classList.remove("plein"); fondu = false; }, 120); }, 420); }
+
 interface Action { texte: string; faire: () => void }
 /** Ce que l'on peut faire ici : une action principale, parfois une seconde, ou une consigne. */
 function possibles(): { a?: Action; b?: Action; consigne?: string } {
-  if (mode === "visee") return { a: { texte: "Noter la mesure", faire: noter }, b: { texte: "Quitter la lunette", faire: quitterVisee } };
-  if (mode !== "marche" || nuit) return {};
-  if (etape === "kit") return Math.hypot(joueur.x - 1.55, joueur.z - 86.6) < 2.6 ? { a: { texte: "Prendre le matériel", faire: prendre } } : {};
-  if (!tendu && !posee) return distance() < 2.4 ? { a: { texte: "Accrocher le mètre", faire: accrocher } } : {};
-  if (tendu) {
-    const d = distance(); if (joueur.z < 3 || d < DIST_MIN) return { consigne: d < 4 ? undefined : "Trop près du phare : recule encore" };
-    return d > DIST_MAX ? { consigne: `Le mètre s'arrête à ${DIST_MAX} m : rapproche-toi` } : { a: { texte: "Poser l'appareil ici", faire: poser } };
-  }
-  const p = monde.materiel.appareil.position; return Math.hypot(joueur.x - p.x, joueur.z - p.z) < 1.9 ? { a: { texte: "Regarder dans la lunette", faire: viser }, b: { texte: "Déplacer l'appareil", faire: reprendre } } : {};
+  if (fondu) return {}; if (mode === "scene") return enBas ? { a: { texte: "Remonter au treuil", faire: remonter } } : {};
+  if (mode === "laser") return { consigne: laser.touche ? undefined : document.body.classList.contains("tactile") ? "Glisse ton doigt vers le haut" : "Monte la souris, ou flèche du haut" };
+  if (mode === "treuil") return { b: { texte: "S'éloigner du treuil", faire: lacher } };
+  if (mode !== "marche") return {};
+  if (niveau === "escalier") { if (joueur.phi < -.55) return { a: { texte: "Sortir du phare", faire: () => franchir(sortirEnBas) } }; return joueur.phi > montee(tirage.poulie) + .45 ? { a: { texte: "Ouvrir la trappe", faire: () => franchir(sortirEnHaut) } } : {}; }
+  if (niveau === "galerie") { if (!nuit && pres({ x: TREUIL.x + .1, z: AXE_Z + 2.5 }, 1)) return { a: { texte: "Prendre la manivelle", faire: prendreTreuil } }; return pres(enTour(trappe(tirage.poulie), 2.8), .9) ? { a: { texte: "Redescendre", faire: () => franchir(() => { changer("escalier"); joueur.phi = montee(tirage.poulie) + .3; joueur.cap = ESCALIER.depart + joueur.phi + Math.PI / 2 - .55; joueur.tangage = -.3; }) } } : {}; }
+  if ((etape === "monter" || etape === "treuil" || nuit) && pres(enTour(PORTE, 5.3), 1.5)) return { a: { texte: "Entrer dans le phare", faire: () => franchir(entrer) } };
+  if (nuit) return {}; const m = monde.materiel;
+  if (etape === "kit") return pres({ x: 1.55, z: 86.6 }, 2.6) ? { a: { texte: "Prendre le matériel", faire: prendre } } : {};
+  if (etape === "crochet") return pres({ x: 0, z: 0 }, 2.4) ? { a: { texte: "Accrocher le mètre", faire: accrocher } } : {};
+  if (etape === "laser") { const d = Math.hypot(joueur.x, joueur.z); return joueur.z < 3 || d < AB_MIN ? { consigne: d < 4 ? undefined : "Trop près du phare : recule encore" } : d > AB_MAX + .2 ? { consigne: `Le mètre s'arrête à ${AB_MAX} m : rapproche-toi` } : { a: { texte: "Poser le laser ici", faire: poserLaser } }; }
+  if (etape === "mire") { const AM = devant(); return AM > amMax(tirage, laser.AB) ? { consigne: "Le rayon passe au-dessus de la mire : reviens vers le laser" } : { a: { texte: "Planter la mire ici", faire: planter } }; }
+  if (m.mireObj.visible && pres(m.mireObj.position, 1.9)) return { b: { texte: "Déplacer la mire", faire: () => { effacerMesure(); objectif("mire"); } } };
+  return pres(m.laser.position, 1.9) ? { b: { texte: "Déplacer le laser", faire: () => { effacerMesure(); m.mireObj.visible = m.laser.visible = false; m.pointer(null, false); laser.AB = 0; m.effacer(); tendu = true; objectif("laser"); son.prise(); if (ouvert) dessiner(); } } } : {};
 }
+function effacerMesure(): void { mesure = null; son.prise(); for (const k of [2, 4, 5]) monde.materiel.effacer(k); if (ouvert) dessiner(); }
 function prendre(): void { son.prise(); monde.materiel.valise.forEach((c) => (c.visible = false)); objectif("crochet"); taire(); dire(radio.kit); }
-function accrocher(): void { son.prise(); tendu = true; objectif("poser"); taire(); dire(radio.crochet); }
-function poser(): void {
-  const d = arrondi(distance(), 2), k = d / distance(), x = joueur.x * k, z = joueur.z * k, cap = Math.atan2(x, z) ; courante.distance = d; posee = true; tendu = false; son.prise();
-  monde.materiel.placerAppareil(x, z, tirage.appareil, cap); monde.materiel.tendre(x, z); objectif("viser"); viser(Math.atan2(x, z + 5.2) + .012, .1);
+function accrocher(): void { son.prise(); tendu = true; objectif("laser"); monde.materiel.craie(1, "B", .8, .25); taire(); dire(radio.crochet); }
+function poserLaser(): void {
+  const d = Math.hypot(joueur.x, joueur.z), AB = Math.min(AB_MAX, Math.max(AB_MIN, caler(d, PAS_AB))), m = monde.materiel; Object.assign(laser, { AB, ux: joueur.x / d, uz: joueur.z / d, pente: .1, avant: .1, touche: 0, regard: .1 }); tendu = false; son.prise();
+  const x = laser.ux * AB, z = laser.uz * AB; m.poserLaser(x, z); m.tendre(x, z); m.craie(0, "A", x + .75, z - .05); m.craie(3, `AB = ${court(AB)} m`, x / 2 + 1.05, z / 2); carnet(false); objectif("viser"); passerEn("laser"); taire();
 }
-function reprendre(): void { posee = false; tendu = true; monde.materiel.appareil.visible = false; son.prise(); objectif("poser"); }
-function viser(cap = visee.cap, haut = visee.haut): void { mode = "visee"; visee.cap = cap; visee.haut = haut; visee.colle = null; taire(); arreter(); $("#lunette").hidden = $("#visee").hidden = false; document.body.classList.add("en-visee"); monde.materiel.appareil.visible = false; $("#v-hauteur").textContent = `${fr(tirage.appareil, 2)} m`; }
-function quitterVisee(): void {
-  mode = "marche"; $("#lunette").hidden = $("#visee").hidden = true; document.body.classList.remove("en-visee"); monde.materiel.appareil.visible = true;
-  const p = monde.materiel.appareil.position, r = Math.hypot(p.x, p.z), k = (r + 1.15) / r; joueur.x = borne(p.x * k, -1.8, 1.8); joueur.z = p.z * k; if (!marchable(joueur.x, joueur.z)) { joueur.x = p.x; joueur.z = p.z + 1; } joueur.cap = visee.cap; joueur.tangage = .02;
+/** Où le faisceau s'arrête : sur la poulie, ou sur le mur de la tour. */
+function impact(): THREE.Vector3 {
+  const { AB, ux, uz } = laser; if (laser.touche) return monde.phare.poulie.clone(); let d = AB + 2;
+  for (let i = 0; i < 4; i++) { const y = d * Math.tan(laser.pente), r = y > galerie(tirage.poulie) ? 1.8 : rayonTour(y, tirage.poulie), b = uz * AXE_Z, c = AXE_Z * AXE_Z - r * r, q = b * b - c; d = AB + (q > 0 ? -b - Math.sqrt(q) : 5); }
+  return v(ux * (AB - d), PONT + d * Math.tan(laser.pente), uz * (AB - d));
 }
-const oeil = () => { const p = monde.materiel.appareil.position; return v(p.x, PONT + tirage.appareil, p.z); };
-/** Où sont les points remarquables, vus de l'appareil ? */
-function reperes(): { c: Cible; cap: number; haut: number }[] {
-  const o = oeil(); return ([["poulie", monde.phare.poulie], ["toit", monde.phare.toit]] as const).map(([c, p]) => ({ c, cap: Math.atan2(o.x - p.x, o.z - p.z), haut: Math.atan2(p.y - o.y, Math.hypot(p.x - o.x, p.z - o.z)) }));
+function laserRegle(): void { objectif("mire"); passerEn("marche"); Object.assign(joueur, { x: borne(laser.ux * (laser.AB + 1.5) + .55, -1.8, 1.8), z: laser.uz * (laser.AB + 1.5), cap: 0, tangage: .12 }); dire(radio.vise); }
+/** La mire est portée devant soi : à quelle distance du laser est-elle ? */
+const devant = () => { const s = laser.AB - (joueur.x * laser.ux + joueur.z * laser.uz) + 1.35; return caler(borne(s, AM_MIN, laser.AB - 2), PAS_AM); };
+const surLigne = (AM: number) => ({ x: laser.ux * (laser.AB - AM), z: laser.uz * (laser.AB - AM) });
+function porterMire(AM: number): void { const { x, z } = surLigne(AM); monde.materiel.poserMire(x, z, Math.atan2(laser.ux, laser.uz), AM <= amMax(tirage, laser.AB) ? tache(tirage, laser.AB, AM) : null); }
+function planter(): void {
+  const AM = devant(), m = monde.materiel, { x, z } = surLigne(AM); mesure = mesurer(tirage, laser.AB, AM); porterMire(AM); son.prise(); taire();
+  // On s'approche de la tache verte pour lire la mire
+  const cam = monde.camera, p0 = cam.position.clone(), q0 = cam.quaternion.clone(), but = v(x, PONT + mesure.MN, z), p1 = v(x + laser.ux * 1.25 + .12, PONT + mesure.MN + .05, z + laser.uz * 1.25), o = new THREE.Object3D(); o.position.copy(p1); o.lookAt(but.clone().multiplyScalar(-1).addScaledVector(p1, 2)); let t = 0; passerEn("scene");
+  sceneFaire = (dt) => { t += dt; const k = doux(t / 1.1) * (1 - doux((t - 2.7) / .8)); cam.position.lerpVectors(p0, p1, k); cam.quaternion.slerpQuaternions(q0, o.quaternion, k); if (t > 1.2 && !m_ecrit) { m_ecrit = true; son.clic(); m.craie(2, "M", x - .5, z + .05); m.craie(4, `AM = ${court(AM)} m`, x + laser.ux * AM / 2 + 1.05, z + laser.uz * AM / 2); m.craie(5, `MN = ${court(mesure!.MN)} m`, x + 1.15, z - .55); } if (t > 3.6) { sceneFaire = null; passerEn("marche"); objectif("monter"); dire(radio.mire); carnet(true); } }; let m_ecrit = false;
 }
-function noter(): void {
-  const cible = visee.colle ?? "autre", m: Mesure = { distance: courante.distance, angle: arrondi(deg(visee.haut), 1), hauteur: tirage.appareil, cible };
-  mesures.push(m); son.clic(); quitterVisee(); objectif("calculer"); dire(radio.vise); carnet(true);
-}
+function entrer(): void { changer("escalier"); joueur.phi = -.35; joueur.cap = ESCALIER.depart + joueur.phi - Math.PI / 2 + .55; joueur.tangage = .1; if (!nuit) direUneFois(radio.tour); }
+function sortirEnBas(): void { changer("sol"); Object.assign(joueur, enTour(PORTE, 5.7), { cap: PORTE + Math.PI, tangage: 0 }); }
+function sortirEnHaut(): void { changer("galerie"); const a = trappe(tirage.poulie); Object.assign(joueur, enTour(a, 2.9), { cap: a + Math.PI, tangage: -.08 }); if (etape === "monter") objectif("treuil"); if (!nuit) direUneFois(radio.galerie); }
 
-/* ── La livraison : le monde répond ── */
-/** Le sujet reste visible à côté du panneau : à gauche sur ordinateur, au-dessus sur téléphone. */
-const placer = (k: number, haut = .2) => innerWidth <= 640 ? monde.decaler(0, haut * k) : monde.decaler(Math.min(.27, 290 / innerWidth) * k, 0);
-function commander(L: number): void {
-  essais++; const V = verdict(L, tirage), P = monde.phare.poulie, cable = monde.cable, cam = monde.camera, duree = 6.5; let t = 0, bruitArret = false;
-  carnet(false); taire(); mode = "scene"; $("#hud").hidden = true; dire(radio.commande); son.dérouler(true);
-  const regard = P.clone(), fin = v(1.9, PONT + (V === "court" && tirage.poulie - L > 3 ? 1.1 : .95), 3.4), debut = v(2.6, PONT + 1.5, 9.5), conclure = () => { passer = null; $("#b-passer").hidden = true; sceneFaire = attente; son.dérouler(false); bilanCable(V, L); };
-  const vue = (k: number) => {
-    const l = .9 + (Math.min(L, CABLE_MAX) - .9) * (k < 1 ? k * k * (3 - 2 * k) : 1); cable.dessiner(P, l, monde.temps, k < 1 ? .5 : 1);
-    const b = cable.bout, but = v(0, Math.max(PONT + .45, b.y < PONT + 3 ? (b.y + PONT) / 2 + .12 : b.y), 0); regard.lerp(but, k >= 1 ? .08 : .2); cam.position.lerpVectors(debut, fin, doux((k - .35) / .65)); cam.fov = 52; cam.updateProjectionMatrix(); cam.lookAt(regard); placer(doux((k - .6) / .4));
+/* ── Le treuil ── */
+function prendreTreuil(): void { document.exitPointerLock?.(); passerEn("treuil"); son.prise(); monde.phare.treuil.frein(0); direUneFois(radio.treuil); }
+function lacher(): void { passerEn("marche"); Object.assign(joueur, { x: TREUIL.x + .1, z: AXE_Z + 2.35, cap: Math.PI, tangage: -.3 }); }
+function tourner(dt: number): void {
+  const t = (k: string) => touches.has(k), s = cable.bouton || (t("KeyE") || t("ArrowDown") ? 1 : t("KeyR") || t("ArrowUp") ? -1 : 0), avantL = cable.L;
+  if (s !== cable.sens) { cable.sens = s; cable.tenu = 0; cable.L = s ? caler(cable.L + s * .1, .1) : caler(cable.L, .1); }
+  else if (s) { cable.tenu += dt; if (cable.tenu > .28) cable.L += s * dt * Math.min(5, .45 * Math.exp((cable.tenu - .28) * 1.3)); }
+  cable.L = borne(cable.L, 0, CABLE_MAX); if ((cable.cran += Math.abs(cable.L - avantL)) > .24) { cable.cran = 0; son.cran(cable.tenu); } $("#b-descendre").classList.toggle("tenu", s > 0); $("#b-monter").classList.toggle("tenu", s < 0);
+}
+function freiner(): void {
+  if (mode !== "treuil") return; cable.L = arrondi(cable.L, 1); if (cable.L < 1) { taire(); dire("Descends d'abord du câble avec la manivelle."); return; }
+  essais++; carnet(false); taire(); son.prise(); monde.phare.treuil.frein(1); const L = cable.L, V = verdict(L, tirage), P = monde.phare.poulie, cam = monde.camera; passerEn("scene"); let t = 0, fini = false; const duree = calme ? 2.5 : 5.2;
+  // On passe par-dessus le garde-corps, puis on descend le long du câble, à travers la brume
+  const manque = Math.max(0, tirage.poulie - L), recul = 3.3 + Math.min(24, manque * .95), p0 = cam.position.clone(), p1 = v(1.5, P.y - .6, 2.6), p2 = v(1.7, PONT + 1.05, recul), q0 = cam.quaternion.clone(), vise = v(0, 0, 0), bas = v(0, PONT + .35 + manque * .46, 0);
+  sceneFaire = (dt) => {
+    t += dt; const a = doux(t / 1.3), k = doux((t - .9) / (duree - .9)); cam.position.lerpVectors(p0, p1, a); if (k) cam.position.lerp(p2, k); vise.set(0, cam.position.y - 1.5, 0).lerp(bas, doux((k - .5) * 2)); cam.lookAt(vise); if (a < 1) cam.quaternion.slerpQuaternions(q0, cam.quaternion.clone(), a); fov(innerWidth < innerHeight ? 70 : 54); monde.nappe.force = 1 - .75 * doux((k - .6) / .3);
+    if (t > duree && !fini) { fini = true; passer = null; $("#b-passer").hidden = true; if (V === "bon") { son.prise(); dire(radio.bon); setTimeout(rallumer, calme ? 1200 : 3000); } else { son.erreur(); enBas = true; dire(V === "court" ? radio.court : radio.long, retour(mesure ? diagnostic(L, mesure) : "inconnue", V)); } }
   };
-  const attente = () => vue(1);
-  sceneFaire = (dt) => { t += dt; vue(Math.min(1, t / duree)); if (t > duree && !bruitArret) { bruitArret = true; son.dérouler(false); if (V === "bon") son.prise(); else son.erreur(); } if (t > duree + 1.6) conclure(); };
-  passer = () => { regard.set(0, PONT + .6, 0); t = duree; }; $("#b-passer").hidden = false;
+  passer = () => { t = duree; }; $("#b-passer").hidden = false;
 }
-function bilanCable(V: ReturnType<typeof verdict>, L: number): void {
-  taire(); if (V === "bon") { dire(radio.bon); setTimeout(rallumer, calme ? 900 : 2600); return; }
-  const boite = $("#bilan"); boite.className = "panneau cote"; boite.hidden = false; $("#bilan h2").textContent = V === "court" ? "Trop court" : "Trop long";
-  $("#bilan .corps").innerHTML = `<p>${V === "court" ? radio.court : radio.long}</p><p>${retour(diagnostic(L, mesures), V)}</p>`;
-  boutons(["Reprendre mes calculs", () => { retourAuJeu(); carnet(true); }, true], ["Refaire une mesure", retourAuJeu]);
-}
-function retourAuJeu(): void { monde.decaler(); $("#bilan").hidden = true; sceneFaire = null; mode = "marche"; $("#hud").hidden = false; monde.cable.dessiner(monde.phare.poulie, .9, 0, 1); }
-function boutons(...liste: [string, () => void, boolean?][]): void { const l = $("#bilan .feuille > .ligne"); l.textContent = ""; for (const [t, f, fort] of liste) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (fort) b.className = "fort"; b.onclick = f; l.append(b); } (l.firstElementChild as HTMLElement | null)?.focus({ preventScroll: true }); }
+function remonter(): void { enBas = false; taire(); sceneFaire = null; monde.phare.treuil.frein(0); passerEn("treuil"); carnet(true); }
 
+function boutons(...liste: [string, () => void, boolean?][]): void { const l = $("#bilan .feuille > .ligne"); l.textContent = ""; for (const [t, f, fort] of liste) { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (fort) b.className = "fort"; b.onclick = f; l.append(b); } (l.firstElementChild as HTMLElement | null)?.focus({ preventScroll: true }); }
+/** Le sujet reste visible à côté du panneau : à gauche sur ordinateur, au-dessus sur téléphone. */
+const placer = (k: number) => innerWidth <= 640 ? monde.decaler(0, .16 * k) : monde.decaler(Math.min(.2, 220 / innerWidth) * k, 0);
 function rallumer(): void {
-  $("#noir").classList.add("plein"); son.contact();
+  $("#noir").classList.remove("bref"); $("#noir").classList.add("plein"); son.contact();
   setTimeout(() => {
-    nuit = true; monde.heure("nuit"); monde.materiel.ruban.visible = monde.materiel.crochet.visible = monde.materiel.appareil.visible = false; monde.cable.dessiner(monde.phare.poulie, tirage.poulie, 0, .4); let t = 0, corne = false; const cam = monde.camera;
-    sceneFaire = (dt) => { t += dt; if (t > 4.2 && !corne) { corne = true; son.corne(); } if (t > 7.4 && mode === "scene") victoire(); monde.lumiere = doux((t - 1.6) / 3.2); const k = calme ? .4 : doux(t / 26); cam.position.set(15 - 6 * k, 6.4 + 3.2 * k, 52 + 16 * k); cam.fov = innerWidth < innerHeight ? 74 : 58; cam.updateProjectionMatrix(); cam.lookAt(0, innerWidth < innerHeight ? 14 : 17, 0); placer(doux((t - 5) / 2.5), .235); };
-    sceneFaire(0); $("#noir").classList.remove("plein");
+    nuit = true; const m = monde.materiel; monde.heure("nuit"); m.detendre(); m.pointer(null, false); m.effacer(); m.mireObj.visible = m.laser.visible = false; monde.nappe.force = 0; monde.courant = 1; monde.bateau.groupe.visible = true; let t = 0, corne = false, appel = false; const cam = monde.camera, haut = innerWidth < innerHeight;
+    sceneFaire = (dt) => {
+      t += dt; monde.lumiere = doux((t - 1.6) / 3.2); monde.bateau.avancer(.08 + .84 * doux(t / 30)); if (t > 6 && !appel) { appel = true; dire(radio.bateau); } if (t > 11 && !corne) { corne = true; son.corne(); }
+      const k = calme ? .5 : doux(t / 28); cam.position.set(19 - 8 * k, 6.2 + 2.6 * k, 58 + 9 * k); fov(haut ? 74 : 58); cam.lookAt(4 * (1 - k) + 3, haut ? 12 : 13.5, 0); placer(mode === "fin" ? 1 : 0); if (t > 25 && mode === "scene") victoire();
+    };
+    passer = () => { victoire(); }; $("#b-passer").hidden = false; sceneFaire(0); $("#noir").classList.remove("plein");
   }, 900);
 }
 function victoire(): void {
-  mode = "fin"; taire(); const m = [...mesures].reverse().find((x) => x.cible === "poulie") ?? mesures.at(-1)!, boite = $("#bilan"); boite.className = "panneau cote"; boite.hidden = false; $("#bilan h2").textContent = "Le phare est rallumé";
-  $("#bilan .corps").innerHTML = `<p>${essais === 1 ? "Bonne longueur du premier coup : les bateaux peuvent rentrer." : `Bonne longueur, en ${essais} commandes : les bateaux peuvent rentrer.`}</p><div class="redac">${redaction(m)}</div>`;
-  boutons(["Rejouer avec d'autres mesures", () => { sceneFaire = null; monde.decaler(); nouvellePartie(); }, true], ["Se promener sur l'île", () => { monde.decaler(); boite.hidden = true; sceneFaire = null; mode = "marche"; Object.assign(joueur, { x: 0, z: 62, cap: 0, tangage: .12 }); $("#hud").hidden = false; objectif("fini"); $("#b-carnet").hidden = true; }]);
+  passer = null; $("#b-passer").hidden = true; passerEn("fin"); const boite = $("#bilan"); boite.className = "panneau cote"; boite.hidden = false; $("#bilan h2").textContent = "Le chalutier rentre au port";
+  $("#bilan .corps").innerHTML = `<p>${essais === 1 ? "Bonne longueur de câble du premier coup." : `Bonne longueur de câble au bout de ${essais} essais.`} Le phare éclaire de nouveau l'entrée.</p>${mesure ? `<details><summary>Voir le calcul rédigé</summary><div class="redac">${redaction(mesure)}</div></details>` : ""}`;
+  boutons(["Rejouer avec d'autres mesures", () => { sceneFaire = null; monde.decaler(); nouvellePartie(); }, true], ["Rester en haut du phare", () => { monde.decaler(); boite.hidden = true; sceneFaire = null; monde.lumiere = 1; changer("galerie"); passerEn("marche"); Object.assign(joueur, enTour(.7, 2.9), { cap: .7 + Math.PI, tangage: -.12 }); objectif("fini"); $("#b-carnet").hidden = true; }]);
 }
 
 /* ── Commandes : clavier, souris, doigts ── */
 const touches = new Set<string>(), manche = { x: 0, y: 0 }; let doigtM = -1, doigtR = -1; const orig = { x: 0, y: 0 }, der = { x: 0, y: 0 };
-const arreter = () => { touches.clear(); manche.x = manche.y = 0; doigtM = -1; $("#manette").classList.remove("la"); };
+const arreter = () => { touches.clear(); manche.x = manche.y = cable.bouton = 0; doigtM = -1; $("#manette").classList.remove("la"); };
 function regarder(dx: number, dy: number): void {
-  const s = reglages.sens * (mode === "visee" ? .00042 : .0023);
-  if (mode === "visee") { visee.cap -= dx * s; visee.haut = borne(visee.haut - dy * s, -.12, 1.32); visee.bouge = .18; visee.colle = null; } else if (mode === "marche") { joueur.cap -= dx * s; joueur.tangage = borne(joueur.tangage - dy * s, -1.35, 1.45); }
+  const s = reglages.sens * .0023;
+  if (mode === "laser") { if (!laser.touche) laser.pente = borne(laser.pente - dy * s * .55, .02, 1.25); } else if (mode === "marche" && !fondu) { joueur.cap -= dx * s; joueur.tangage = borne(joueur.tangage - dy * s, -1.35, 1.45); }
 }
 addEventListener("keydown", (e) => {
-  if (mode === "accueil") return; if (e.code === "Escape") { if (ouvert) carnet(false); else if (mode === "visee") quitterVisee(); else if (mode === "marche") pauser(!pause); return; }
-  if ((e.target as HTMLElement).closest?.("input")) return; if (e.key.toLowerCase() === "c" && !pause && !nuit) { carnet(!ouvert); return; } if (ouvert || pause) return;
-  if (!e.repeat) { const p = possibles(); if (e.key.toLowerCase() === "e") p.a?.faire(); if (e.key.toLowerCase() === "r") p.b?.faire(); } touches.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
+  if (mode === "accueil") return; if (e.code === "Escape") { if (ouvert && !pause) carnet(false); else if (mode === "treuil" && !pause) lacher(); else if (mode === "marche" || mode === "laser" || pause) pauser(!pause); return; }
+  if ((e.target as HTMLElement).closest?.("input")) return; if (e.key.toLowerCase() === "c" && !pause && !nuit) { carnet(!ouvert); return; } if (pause) return; if (e.code === "Enter" && mode === "treuil" && !(e.target as HTMLElement).closest?.("button")) { freiner(); return; }
+  if (!e.repeat) { const p = possibles(); if (e.key.toLowerCase() === "e") p.a?.faire(); if (e.key.toLowerCase() === "r" && mode !== "treuil") p.b?.faire(); } touches.add(e.code); if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
 addEventListener("keyup", (e) => touches.delete(e.code)); addEventListener("blur", arreter);
-const toile = $<HTMLCanvasElement>("#toile");
 toile.addEventListener("pointerdown", (e) => {
-  if (ouvert) { carnet(false); return; }
-  if (e.pointerType === "mouse") { if (mode === "marche" || mode === "visee") { try { const p = toile.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => {}); } catch { /* le glisser suffit */ } doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; } return; }
+  if (e.pointerType === "mouse") { if ((mode === "marche" && !ouvert) || mode === "laser") { try { const p = toile.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => {}); } catch { /* le glisser suffit */ } doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; } return; }
   document.body.classList.add("tactile"); toile.setPointerCapture(e.pointerId);
   if (mode === "marche" && e.clientX < innerWidth * .42 && doigtM < 0) { doigtM = e.pointerId; orig.x = e.clientX; orig.y = e.clientY; const m = $("#manette"); m.classList.add("la"); m.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; ($("#manette i")).style.transform = ""; } else if (doigtR < 0) { doigtR = e.pointerId; der.x = e.clientX; der.y = e.clientY; }
 });
@@ -164,47 +192,55 @@ addEventListener("pointermove", (e) => {
   else if (e.pointerId === doigtR) { regarder((e.clientX - der.x) * 1.7, (e.clientY - der.y) * 1.7); der.x = e.clientX; der.y = e.clientY; }
 });
 for (const t of ["pointerup", "pointercancel"] as const) addEventListener(t, (e) => { if (e.pointerId === doigtM) { doigtM = -1; manche.x = manche.y = 0; $("#manette").classList.remove("la"); } if (e.pointerId === doigtR) doigtR = -1; });
-$("#b-action").onclick = () => possibles().a?.faire(); $("#b-action2").onclick = () => possibles().b?.faire(); $("#b-carnet").onclick = () => carnet(!ouvert); $("#carnet .fermer").onclick = () => carnet(false); $("#b-passer").onclick = () => { const p = passer; passer = null; $("#b-passer").hidden = true; p?.(); };
-$("#b-aide").onclick = () => { indice = Math.min(aides.length, indice + 1); dessinerCarnet(); }; $("#b-exemple").onclick = () => { $("#exemple").innerHTML = exemple(); $("#exemple").hidden = !$("#exemple").hidden; };
-$("#commande").addEventListener("submit", (e) => {
-  e.preventDefault(); const L = lireLongueur($<HTMLInputElement>("#longueur").value), err = $("#commande-erreur"); err.textContent = "";
-  if (!mesures.length) err.textContent = "Il te faut d'abord une mesure : pose l'appareil et vise la poulie."; else if (L === null) err.textContent = "Écris une longueur en mètres, par exemple 12,5."; else if (L > CABLE_MAX || L < 2) err.textContent = `Le port vend des câbles de 2 m à ${CABLE_MAX} m. Vérifie ton calcul.`; else commander(L);
-});
+$("#b-action").onclick = () => possibles().a?.faire(); $("#b-action2").onclick = () => possibles().b?.faire(); $("#b-carnet").onclick = () => carnet(!ouvert); $("#b-passer").onclick = () => { const p = passer; passer = null; $("#b-passer").hidden = true; p?.(); };
+$("#b-aide").onclick = () => { indice = Math.min(aides.length, indice + 1); dessiner(); }; $("#b-exemple").onclick = () => { $("#exemple").innerHTML = exemple(); $("#exemple").hidden = !$("#exemple").hidden; };
+$("#b-calcul").onclick = () => { const s = $("#calculatrice"), b = $("#b-calcul"); s.hidden = !s.hidden; b.ariaExpanded = String(!s.hidden); document.body.classList.toggle("en-calcul", !s.hidden); if (!s.hidden) { if (!mobile) calcul.focus({ preventScroll: true }); s.scrollIntoView({ block: "nearest" }); } };
+for (const [id, s] of [["#b-descendre", 1], ["#b-monter", -1]] as const) { const b = $(id); b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); cable.bouton = s; }); for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(t, () => (cable.bouton = 0)); b.addEventListener("contextmenu", (e) => e.preventDefault()); b.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); cable.bouton = s; } }); b.addEventListener("keyup", () => (cable.bouton = 0)); }
+$("#b-frein").onclick = freiner;
 function pauser(oui: boolean): void { pause = oui; $("#pause").hidden = !oui; son.pause(oui); arreter(); if (oui) { document.exitPointerLock?.(); $("#b-reprendre").focus(); } }
-$("#b-pause").onclick = () => pauser(true); $("#b-reprendre").onclick = () => pauser(false); $("#b-nouveau").onclick = () => { pauser(false); carnet(false); $("#b-carnet").hidden = false; nouvellePartie(); };
+$("#b-pause").onclick = () => pauser(true); $("#b-reprendre").onclick = () => pauser(false); $("#b-nouveau").onclick = () => { pauser(false); nouvellePartie(); };
 const ecrireSon = () => { $("#b-son").textContent = `Son : ${reglages.son ? "activé" : "coupé"}`; }; ecrireSon(); $("#b-son").onclick = () => { reglages.son = !reglages.son; son.regler(reglages.son); ecrireSon(); garder(); };
 const sens = $<HTMLInputElement>("#sens"); sens.value = String(reglages.sens); sens.oninput = () => { reglages.sens = Number(sens.value); garder(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "marche" && !pause) pauser(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && ["marche", "laser", "treuil"].includes(mode) && !pause) pauser(true); });
 
 /* ── Boucle ── */
-let foulee = 0, affiche = "";
+const RAYON = 1.45; let foulee = 0, affiche = "";
+const fov = (f: number) => { const c = monde.camera; if (c.fov !== f) { c.fov = f; c.updateProjectionMatrix(); } };
+function surGalerie(x: number, z: number): boolean { const r = Math.hypot(x, z - AXE_Z); return r > ANNEAU.min && r < ANNEAU.max && Math.hypot(x - TREUIL.x, z - AXE_Z - TREUIL.z) > .72 && Math.hypot(x, z - AXE_Z - 3.68) > .35; }
 function marcher(dt: number): void {
-  const t = (...c: string[]) => c.some((k) => touches.has(k)) ? 1 : 0; let x = t("KeyD", "ArrowRight") - t("KeyA", "ArrowLeft") + manche.x, y = t("KeyS", "ArrowDown") - t("KeyW", "ArrowUp") + manche.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-  const vit = (t("ShiftLeft", "ShiftRight") || Math.hypot(manche.x, manche.y) > .97 ? 5.2 : 3), s = Math.sin(joueur.cap), c = Math.cos(joueur.cap), k = 1 - Math.exp(-dt * 11);
-  joueur.vx += ((x * c + y * s) * vit - joueur.vx) * k; joueur.vz += ((-x * s + y * c) * vit - joueur.vz) * k;
-  const nx = joueur.x + joueur.vx * dt, nz = joueur.z + joueur.vz * dt; if (marchable(nx, joueur.z)) joueur.x = nx; else joueur.vx = 0; if (marchable(joueur.x, nz)) joueur.z = nz; else joueur.vz = 0;
-  const v0 = Math.hypot(joueur.vx, joueur.vz); foulee += v0 * dt; if (foulee > (v0 > 4 ? 1.05 : .74)) { foulee = 0; son.pas(joueur.z > FIN_JETEE + 3); } joueur.phase += v0 * dt * 4.2;
+  const t = (...c: string[]) => c.some((k) => touches.has(k)) ? 1 : 0; let x = t("KeyD", "ArrowRight") - t("KeyA", "ArrowLeft") + manche.x, y = t("KeyS", "ArrowDown") - t("KeyW", "ArrowUp") + manche.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (fondu) x = y = 0;
+  const court = t("ShiftLeft", "ShiftRight") || Math.hypot(manche.x, manche.y) > .97, vit = niveau === "sol" ? (court ? 5.2 : 3) : niveau === "escalier" ? (court ? 3.4 : 2.3) : 1.9, s = Math.sin(joueur.cap), c = Math.cos(joueur.cap), k = 1 - Math.exp(-dt * 11);
+  joueur.vx += ((x * c + y * s) * vit - joueur.vx) * k; joueur.vz += ((-x * s + y * c) * vit - joueur.vz) * k; let v0 = Math.hypot(joueur.vx, joueur.vz);
+  if (niveau === "escalier") {
+    // On suit l'hélice : seule compte la vitesse le long des marches, et le regard tourne avec elles
+    const max = montee(tirage.poulie), a = ESCALIER.depart + joueur.phi, vt = joueur.vx * Math.cos(a) - joueur.vz * Math.sin(a), phi = borne(joueur.phi + vt * dt / RAYON, -1.35, max + 1.25), d = phi - joueur.phi; v0 = Math.abs(d) * RAYON / Math.max(dt, .001); joueur.phi = phi; joueur.cap += d; const q = enTour(a + d, RAYON); joueur.x = q.x; joueur.z = q.z;
+    if (phi > 5) monde.nappe.force = 1;
+  } else { const libre = niveau === "galerie" ? surGalerie : marchable, nx = joueur.x + joueur.vx * dt, nz = joueur.z + joueur.vz * dt; if (libre(nx, joueur.z)) joueur.x = nx; else joueur.vx = 0; if (libre(joueur.x, nz)) joueur.z = nz; else joueur.vz = 0; }
+  foulee += v0 * dt; if (foulee > (niveau === "escalier" ? .58 : v0 > 4 ? 1.05 : .74)) { foulee = 0; son.pas(niveau === "sol" && joueur.z > FIN_JETEE + 3); } joueur.phase += v0 * dt * (niveau === "escalier" ? 5.4 : 4.2);
 }
+
 function image(dt: number): void {
-  const cam = monde.camera;
+  const cam = monde.camera, m = monde.materiel, P = monde.phare.poulie, hG = PONT + galerie(tirage.poulie), droit = innerWidth < innerHeight;
   if (mode === "marche") {
-    if (!ouvert && !pause) marcher(dt); if (tendu) monde.materiel.tendre(joueur.x, joueur.z); const b = calme ? 0 : Math.min(1, Math.hypot(joueur.vx, joueur.vz) / 3);
-    cam.position.set(joueur.x + Math.cos(joueur.phase * .5) * .016 * b, PONT + YEUX + Math.sin(joueur.phase) * .022 * b, joueur.z); cam.rotation.set(joueur.tangage, joueur.cap, 0, "YXZ"); const f = innerWidth < innerHeight ? 76 : 62; if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); }
-  } else if (mode === "visee") {
-    const t = (c: string) => touches.has(c) ? 1 : 0, kx = t("ArrowRight") + t("KeyD") - t("ArrowLeft") - t("KeyA"), ky = t("ArrowDown") + t("KeyS") - t("ArrowUp") - t("KeyW"); if (kx || ky) regarder(kx * dt * 330, ky * dt * 330);
-    // La lunette se cale sur un point remarquable tout proche de la croix, comme une vis de rappel
-    if ((visee.bouge -= dt) < 0 && !visee.colle) for (const r of reperes()) { const e = Math.hypot((visee.cap - r.cap) * Math.cos(r.haut), visee.haut - r.haut); if (e < .0085) { const k = 1 - Math.exp(-dt * 14); visee.cap += (r.cap - visee.cap) * k; visee.haut += (r.haut - visee.haut) * k; if (e < .0002) { visee.cap = r.cap; visee.haut = r.haut; visee.colle = r.c; son.clic(); } break; } }
-    cam.position.copy(oeil()); cam.rotation.set(visee.haut, visee.cap, 0, "YXZ"); const f = innerWidth < innerHeight ? 13 : 8.5; if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); } $("#v-angle").textContent = `${fr(arrondi(deg(visee.haut), 1), 1)}°`;
+    if (!pause) marcher(dt); if (tendu) m.tendre(joueur.x, joueur.z); if (etape === "mire" && niveau === "sol") porterMire(devant()); if (niveau === "sol" && !nuit) monde.nappe.force = 0; const b = calme ? 0 : Math.min(1, Math.hypot(joueur.vx, joueur.vz) / 3);
+    const y = niveau === "sol" ? PONT : niveau === "galerie" ? hG : PONT + hauteurMarche(joueur.phi + .1, montee(tirage.poulie)) + .06; cam.position.set(joueur.x + Math.cos(joueur.phase * .5) * .016 * b, y + YEUX + Math.sin(joueur.phase) * .022 * b, joueur.z); cam.rotation.set(joueur.tangage, joueur.cap, 0, "YXZ"); fov(niveau === "escalier" ? (droit ? 84 : 72) : droit ? 76 : 62);
+  } else if (mode === "laser") {
+    if (touches.has("ArrowUp") || touches.has("KeyW")) regarder(0, -dt * 260); if (touches.has("ArrowDown") || touches.has("KeyS")) regarder(0, dt * 260); const e = Math.atan2(tirage.poulie, laser.AB);
+    // Un geste rapide ne saute pas par-dessus la poulie : le rayon s'y accroche au passage
+    if (!laser.touche && (Math.abs(laser.pente - e) < .02 || (laser.avant - e) * (laser.pente - e) < 0)) { laser.touche = .001; laser.pente = e; son.clic(); son.contact(); } else if (laser.touche && (laser.touche += dt) > 1.7) laserRegle(); laser.avant = laser.pente;
+    if (mode === "laser") { const p = impact(), { AB, ux, uz } = laser; m.pointer(p, !!laser.touche); cam.position.set(ux * (AB + 1.9) + .5, PONT + .95, uz * (AB + 1.9)); laser.regard += (Math.atan2(p.y - cam.position.y, Math.hypot(p.x - cam.position.x, p.z - cam.position.z)) - laser.regard) * (1 - Math.exp(-dt * 6)); cam.rotation.set(laser.regard - .1, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), 0, "YXZ"); fov(droit ? 66 : 50); }
+  } else if (mode === "treuil") {
+    if (!pause) tourner(dt); monde.nappe.force = 1; cam.position.set(TREUIL.x + (droit ? -.13 : .12), hG + 1.72, AXE_Z + (droit ? 1.98 : 2.1)); cam.lookAt(TREUIL.x + (droit ? -.15 : .06), hG + 1.02, AXE_Z + TREUIL.z); fov(droit ? 78 : 64);
   }
-  sceneFaire?.(dt); if (mode === "marche" && !nuit) monde.cable.dessiner(monde.phare.poulie, .9, monde.temps, 1);
-  const p = ouvert || pause ? {} : possibles(), cle = `${p.a?.texte}|${p.b?.texte}|${p.consigne}|${tendu && mode === "marche" ? fr(distance(), 2) : ""}`;
-  if (cle !== affiche) { affiche = cle; for (const [s, a] of [["#b-action", p.a], ["#b-action2", p.b]] as const) { $(s).hidden = !a; $(s + " span").textContent = a?.texte ?? ""; } $("#consigne").hidden = !p.consigne; $("#consigne").textContent = p.consigne ?? ""; $("#ruban").hidden = !(tendu && mode === "marche"); $("#ruban-valeur").textContent = `${fr(distance(), 2)} m`; }
+  sceneFaire?.(dt); if (!nuit) { monde.cable.dessiner(P, Math.max(.05, cable.L), monde.temps, 1); monde.phare.treuil.regler(cable.L); }
+  const p = pause ? {} : possibles(), regle = mode === "marche" && niveau === "sol" ? tendu ? ["Distance du phare", `${fr(Math.hypot(joueur.x, joueur.z), 2)} m`] : etape === "mire" ? ["Distance du laser", `${fr(devant(), 1)} m`] : null : null, cle = `${p.a?.texte}|${p.b?.texte}|${p.consigne}|${regle}`;
+  if (cle !== affiche) { affiche = cle; for (const [s, a] of [["#b-action", p.a], ["#b-action2", p.b]] as const) { $(s).hidden = !a; $(s + " span").textContent = a?.texte ?? ""; } $("#consigne").hidden = !p.consigne; $("#consigne").textContent = p.consigne ?? ""; $("#ruban").hidden = !regle; if (regle) { $("#ruban small").textContent = regle[0]!; $("#ruban-valeur").textContent = regle[1]!; } }
   son.ambiance(dt, nuit); monde.adapter(dt); monde.rendre(dt);
 }
 let avant = 0; function boucle(t: number): void { requestAnimationFrame(boucle); const dt = Math.min(.1, (t - avant) / 1000 || .016); avant = t; if (!pause) image(dt); }
 
 /* ── Accueil ── */
-const mobile = matchMedia("(pointer: coarse)").matches, choix = reglages.q ?? (!mobile && navigator.hardwareConcurrency >= 8 ? "haute" : "moyenne"); $<HTMLInputElement>(`#accueil input[value="${choix}"]`).checked = true; if (mobile) document.body.classList.add("tactile");
+const choix = reglages.q ?? (!mobile && navigator.hardwareConcurrency >= 8 ? "haute" : "moyenne"); $<HTMLInputElement>(`#accueil input[value="${choix}"]`).checked = true; if (mobile) document.body.classList.add("tactile");
 $("#b-jouer").onclick = () => {
   const q = $<HTMLInputElement>("#accueil input:checked").value as Qualite, b = $<HTMLButtonElement>("#b-jouer"); reglages.q = q; garder(); son.demarrer(); b.disabled = true; b.textContent = "On prépare l'île…"; $("#charge").hidden = false;
   setTimeout(() => {
@@ -213,4 +249,4 @@ $("#b-jouer").onclick = () => {
     monde.matieres.gestion.onProgress = (_, n, t) => ($("#charge i").style.width = `${n / t * 100}%`); monde.matieres.gestion.onError = (u) => console.error("image manquante", u); monde.matieres.gestion.onLoad = pret;
   }, 60);
 };
-if (__ESSAI__) Object.assign(window, { __jeu: { joueur, visee, possibles, reperes, solution, image, get monde() { return monde; }, get mode() { return mode; }, get etape() { return etape; }, get tirage() { return tirage; }, get mesures() { return mesures; }, get essais() { return essais; } } });
+if (__ESSAI__) Object.assign(window, { __jeu: { joueur, laser, cable, possibles, thales, image, freiner, get monde() { return monde; }, get mode() { return mode; }, get niveau() { return niveau; }, get etape() { return etape; }, get tirage() { return tirage; }, get mesure() { return mesure; }, get essais() { return essais; } } });

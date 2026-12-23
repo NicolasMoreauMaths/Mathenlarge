@@ -1,9 +1,11 @@
 import * as THREE from "three";
-import { AXE_Z, PONT, R_BASE, R_GALERIE, R_HAUT } from "../plan.ts";
+import { AXE_Z, PONT, PORTE, R_BASE, R_GALERIE, R_HAUT, fenetres, galerie, rayonTour, trappe } from "../plan.ts";
+import { construireTreuil } from "./treuil.ts";
+import type { Treuil } from "./treuil.ts";
 import { maille, souder, tige, uvMetres, v3 } from "./outils.ts";
 import type { Matieres } from "./matieres.ts";
 
-export interface Phare { groupe: THREE.Group; poulie: THREE.Vector3; toit: THREE.Vector3; allumer: (t: number, force: number) => void; faisceau: THREE.Vector4; tambour: THREE.Object3D }
+export interface Phare { groupe: THREE.Group; poulie: THREE.Vector3; treuil: Treuil; allumer: (t: number, force: number) => void; faisceau: THREE.Vector4; tambour: THREE.Object3D }
 
 /** Tour en pierre de taille : profil tourné, avec des UV en mètres. */
 function tourne(profil: [number, number][], metres: number, tours: number, debut = 0, arc = Math.PI * 2, cotes = 72): THREE.BufferGeometry {
@@ -16,7 +18,7 @@ export { tourne };
 
 export function construirePhare(m: Matieres, hPoulie: number): Phare {
   const G = new THREE.Group(); G.position.set(0, PONT, AXE_Z);
-  const hGal = hPoulie - 2.25; // plancher de la galerie
+  const hGal = galerie(hPoulie); // plancher de la galerie
   const granit = m.matiere("granit_mur", { taches: .55, lichen: .3 }), taille = m.matiere("granit_sol", { couleur: 0xd9d2c6, taches: .4 });
   const fonte = m.uni(0x20272b, { rugosite: .48, metal: .55, taches: .5 }), blanc = m.uni(0xd9d6cc, { rugosite: .5, taches: .45 }), rouge = m.uni(0x8c1a14, { rugosite: .36, metal: .15, taches: .5 });
   const laiton = m.uni(0xb08a45, { rugosite: .3, metal: .9 }), jaune = m.uni(0xd9a514, { rugosite: .45, taches: .4 }), noir = m.uni(0x0b0c0d, { rugosite: .8, taches: 0 });
@@ -63,7 +65,7 @@ export function construirePhare(m: Matieres, hPoulie: number): Phare {
 
   // Porte (à droite de la prise) et fenêtres, prises dans l'épaisseur du mur
   const ouverture = (angle: number, y: number, l: number, h: number, porte: boolean) => {
-    const g = new THREE.Group(), t = (y + h / 2 - .8) / (hGal - 1.7), r = porte ? R_BASE + .55 : R_BASE + (R_HAUT - R_BASE) * (1 - (1 - Math.max(0, t)) ** 1.55);
+    const g = new THREE.Group(), r = porte ? R_BASE + .55 : rayonTour(y + h / 2, hPoulie);
     const cadre = (x: number, yy: number, a: number, b: number, p: number, z: number, mat: THREE.Material) => g.add(maille(uvMetres(new THREE.BoxGeometry(a, b, p), 2.2, y), mat, x, yy, z));
     cadre(-l / 2 - .13, h / 2, .26, h + .1, .6, -.17, taille); cadre(l / 2 + .13, h / 2, .26, h + .1, .6, -.17, taille); cadre(0, h + .17, l + .7, .34, .66, -.17, taille); cadre(0, -.09, l + .66, .18, .74, -.13, taille);
     if (porte) {
@@ -79,8 +81,8 @@ export function construirePhare(m: Matieres, hPoulie: number): Phare {
     }
     g.position.set(Math.sin(angle) * r, y, Math.cos(angle) * r); g.rotation.y = angle; pose(g);
   };
-  ouverture(.86, .22, 1.05, 2.15, true);
-  for (let i = 0, y = 5.2; y < hGal - 3.2; i++, y += 4.6) ouverture(i % 2 ? .5 : -.42, y, .62, 1.15, false);
+  ouverture(PORTE, .22, 1.05, 2.15, true);
+  for (const f of fenetres(hPoulie)) ouverture(f.a, f.y, .62, 1.15, false);
 
   // Potence : mât sur la galerie, bras jaune, poulie. Le câble descend à l'aplomb exact de la prise.
   const zP = -AXE_Z, pied = v3(.0, hGal, R_GALERIE - .42), haut = v3(0, hPoulie + .34, R_GALERIE - .42), bout = v3(0, hPoulie + .34, zP + .12);
@@ -89,9 +91,10 @@ export function construirePhare(m: Matieres, hPoulie: number): Phare {
   const roue = maille(new THREE.TorusGeometry(.13, .035, 10, 28), rouge, -.13, hPoulie, zP), flasque = m.uni(0xe8e4d8, { rugosite: .5, taches: .2 });
   pose(roue); for (const s of [-1, 1]) { pose(maille(new THREE.CylinderGeometry(.115, .115, .012, 24).rotateX(Math.PI / 2), flasque, -.13, hPoulie, zP + s * .035)); pose(maille(new THREE.BoxGeometry(.06, .42, .014), fonte, -.13, hPoulie + .14, zP + s * .06)); }
   pose(maille(new THREE.CylinderGeometry(.022, .022, .16, 10).rotateX(Math.PI / 2), laiton, -.13, hPoulie, zP));
-  // Treuil sur la galerie et câble qui remonte jusqu'à la roue
-  pose(maille(new THREE.CylinderGeometry(.24, .24, .5, 20).rotateZ(Math.PI / 2), noir, -.45, hGal + .42, R_GALERIE - .8)); for (const x of [-.72, -.18]) pose(maille(new THREE.CylinderGeometry(.34, .34, .035, 22).rotateZ(Math.PI / 2), jaune, x, hGal + .42, R_GALERIE - .8));
-  pose(tige(v3(-.42, hGal + .62, R_GALERIE - .7), v3(-.26, hPoulie, zP), .017, noir, 6));
+  // Le treuil, et la trappe par où l'on arrive de l'escalier
+  const treuil = construireTreuil(m, v3(-.26, hPoulie, zP)); treuil.groupe.position.y = hGal; pose(treuil.groupe);
+  const at = trappe(hPoulie), plaque = maille(uvMetres(new THREE.BoxGeometry(.8, .05, .8), 1), m.matiere("rouille", { couleur: 0xa9b0ae, metal: .4, rugosite: .6 }), Math.sin(at) * 2.75, hGal + .02, Math.cos(at) * 2.75); plaque.rotation.y = at; pose(plaque);
+  const anneau = maille(new THREE.TorusGeometry(.07, .013, 8, 18).rotateX(Math.PI / 2), fonte, Math.sin(at) * 3, hGal + .055, Math.cos(at) * 3); pose(anneau);
 
   // Faisceaux : deux cônes de lumière dans la brume
   const cone = new THREE.CylinderGeometry(9, .42, 190, 40, 1, true).translate(0, 95, 0).rotateX(Math.PI / 2), uni = { uF: { value: 0 }, uBruit: { value: m.bruit }, uT: { value: 0 } };
@@ -118,6 +121,6 @@ export function construirePhare(m: Matieres, hPoulie: number): Phare {
     halo.material.opacity = f; halo.visible = f > .01; halo.scale.setScalar(6 + 12 * f);
     projecteurs.forEach((s, i) => { const b = a + i * Math.PI; s.intensity = f * 2600; s.visible = f > .01; s.target.position.set(Math.sin(b) * 60, tambour.position.y - 26, Math.cos(b) * 60); });
   };
-  allumer(0, 0); souder(G, [tambour, rayons]);
-  return { groupe: G, poulie: v3(0, PONT + hPoulie, 0), toit: v3(0, PONT + yToit, AXE_Z), allumer, faisceau, tambour };
+  allumer(0, 0); souder(G, [tambour, rayons, treuil.groupe]);
+  return { groupe: G, poulie: v3(0, PONT + hPoulie, 0), treuil, allumer, faisceau, tambour };
 }
