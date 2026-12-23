@@ -24,7 +24,7 @@ for (const c of cases) test(`${c.id} : les suspects en patrouille font leur rond
     s.update(0.05);
     for (const a of s.suspects) { seen.get(a.id)!.add(a.room_id); if (a.walking) { moving++; assert.ok(has(free, { x: Math.floor(a.x), y: Math.floor(a.y) })); } }
   }
-  assert.ok(moving > 0);
+  assert.equal(moving > 0, c.suspects.some((x) => x.movement_mode === "patrol"));
   for (const x of c.suspects) assert.deepEqual([...seen.get(x.id)!].sort(), (x.movement_mode === "patrol" ? [...x.patrol_room_ids] : [x.start_room_id]).sort(), x.id);
 });
 

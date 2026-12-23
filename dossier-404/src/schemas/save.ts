@@ -51,6 +51,12 @@ export const Progress = z.strictObject({
   counters: z.strictObject({ contradictions_found: Count, clues_collected: Count, board_links_created: Count, cases_replayed: Count }),
   cases: z.record(z.string(), z.strictObject({ results: z.array(Result), rooms: z.boolean(), clues: z.boolean(), contradictions: z.boolean() })),
   unlocked: Ids,
+  /** Les enquêtes dont la page du dossier 404 est retrouvée ; absent des sauvegardes d'avant */
+  pages: z.optional(Ids),
+  /** L'allure choisie pour le bureau */
+  office_style: z.optional(z.string()),
+  /** Le niveau affiché à l'accueil, sur téléphone */
+  level: z.optional(z.string()),
 });
 export type Progress = z.infer<typeof Progress>;
 

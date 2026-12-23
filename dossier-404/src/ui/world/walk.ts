@@ -1,0 +1,120 @@
+// Marcher sur un plan : clavier, souris ou doigt, l'étiquette de ce qui est à portée, et l'image à chaque instant.
+// Sert aux enquêtes et au bureau du joueur.
+import type { Scene, SceneEvent, Target } from "../../engine/scene.ts";
+import type { Plan } from "../../schemas/case.ts";
+import { calm, game, sheetOpen, T } from "../app.ts";
+import type { TextKey } from "../app.ts";
+import { buzz, isTouch, touchStage } from "../device.ts";
+import { $, fill, h } from "../dom.ts";
+import { icon } from "../icons.ts";
+import { loadPlan } from "../images.ts";
+import { View } from "./view.ts";
+import type { Frame } from "./view.ts";
+
+const MOVES: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+
+export type Walk = {
+  plan: Plan; scene: Scene;
+  /** le mot du bouton d'action et l'icône qui va avec */
+  verb: (t: Target) => { word: TextKey; icon: Parameters<typeof icon>[0] };
+  act: (t: Target) => void;
+  tick: (seconds: number) => SceneEvent[];
+  /** ce qui change dans l'image selon l'écran */
+  look: () => Omit<Frame, "seconds" | "near" | "calm">;
+  /** après chaque image */
+  after?: (paused: boolean) => void;
+  onroom?: () => void;
+};
+let now: Walk | null = null, view: View | null = null, near: Target | null = null, ready = false, last = 0, loop = 0, odd = 0, steering = false, shown = "";
+let stick: [number, number] = [0, 0];
+const held = new Set<string>();
+
+/** Les éléments communs aux deux écrans, à placer dans la page avant d'appeler startWalk */
+export function stageParts(label: TextKey): { stage: HTMLCanvasElement; parts: HTMLElement[]; veil: HTMLElement } {
+  const stage = h("canvas", { id: "stage", tabindex: "0", role: "application", "aria-label": T(label) });
+  return {
+    stage, veil: h("div", { id: "veil" }, h("p", {}, T("hud.loading")), h("i", {})),
+    parts: [h("button", { type: "button", id: "prompt", hidden: true, onclick: () => { if (near) act(near); stage.focus({ preventScroll: true }); } }), h("div", { id: "hover", hidden: true }), h("div", { id: "stick", hidden: true }, h("i"))],
+  };
+}
+export function startWalk(w: Walk): void {
+  stopWalk(); now = w;
+  const mine = view = new View($<HTMLCanvasElement>("stage"), w.plan), veil = $("veil");
+  void loadPlan(w.plan, (share) => { veil.style.setProperty("--share", String(share)); }).then(() => { if (view !== mine) return; mine.repaint(); ready = true; last = performance.now(); veil.classList.add("gone"); setTimeout(() => veil.remove(), 500); });
+  controls($<HTMLCanvasElement>("stage"));
+  last = performance.now(); loop = requestAnimationFrame(frame);
+}
+export function stopWalk(): void { cancelAnimationFrame(loop); now = null; view = null; near = null; ready = false; shown = ""; held.clear(); stick = [0, 0]; }
+export const shake = (id: string): void => view?.shake(id);
+export const walking = (): boolean => now !== null;
+
+/** Souris : cliquer pour aller, maintenir pour être suivi, molette pour le zoom. Doigt : voir device.ts. */
+function controls(stage: HTMLCanvasElement): void {
+  let down: { x: number; y: number } | null = null, again = 0;
+  const hover = $("hover"), mouse = (e: PointerEvent) => now && e.pointerType === "mouse" && game.settings.controls !== "keyboard" && !sheetOpen();
+  const at = (e: PointerEvent) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const go = (x: number, y: number) => { const { scene } = now!, t = view!.pick(scene, x, y); if (!t || !scene.approach(t)) scene.walkTo(view!.toMap(x, y)); return !!t; };
+  stage.addEventListener("pointerdown", (e) => { if (e.button || !mouse(e)) return; if (go(at(e).x, at(e).y)) return; down = { x: e.clientX, y: e.clientY }; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", (e) => {
+    if (!view || !mouse(e)) return;
+    const p = at(e);
+    if (down) { if (e.timeStamp - again > 160 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) { again = e.timeStamp; now!.scene.walkTo(view.toMap(p.x, p.y)); } return; }
+    const t = view.pick(now!.scene, p.x, p.y); stage.style.cursor = t ? "pointer" : ""; hover.hidden = !t || same(t, near);
+    if (t) { hover.textContent = nameOf(t); hover.style.transform = `translate(${Math.min(p.x + 16, stage.clientWidth - hover.offsetWidth - 8)}px, ${p.y + 18}px)`; }
+  });
+  for (const x of ["pointerup", "pointercancel", "pointerleave"]) stage.addEventListener(x, () => { down = null; hover.hidden = true; });
+  stage.addEventListener("wheel", (e) => { e.preventDefault(); view?.magnify(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
+  touchStage(stage, $("stick"), { tap: (x, y) => { if (now && go(x, y)) buzz(8); }, steer: (x, y) => { stick = [x, y]; }, pinch: (r) => view?.magnify(r) });
+}
+const same = (a: Target | null, b: Target | null) => !!a && a.kind === b?.kind && a.id === b.id;
+const objects = () => now!.plan.rooms.flatMap((r) => r.objects);
+const nameOf = (t: Target) => (t.kind === "suspect" ? now!.plan.suspects : objects()).find((x) => x.id === t.id)!.name;
+function act(t: Target): void { held.clear(); stick = [0, 0]; now!.scene.stop(); buzz(); now!.act(t); }
+
+function frame(time: number): void {
+  loop = requestAnimationFrame(frame);
+  if (!view || !now || !ready) return;
+  const seconds = Math.min(0.1, (time - last) / 1000), paused = sheetOpen(), w = now, { scene } = w;
+  if (paused && ++odd % 3) return; // derrière une fenêtre, le décor peut tourner au ralenti
+  last = time;
+  if (!paused) {
+    const d = [0, 0];
+    if (game.settings.controls !== "pointer") for (const k of held) { d[0]! += MOVES[k]![0]; d[1]! += MOVES[k]![1]; }
+    if (!d[0] && !d[1]) { d[0] = stick[0]; d[1] = stick[1]; }
+    if (d[0] || d[1] || steering) scene.setInput(d[0]!, d[1]!);
+    steering = !!(d[0] || d[1]);
+    for (const e of w.tick(seconds)) { if (e.type === "room") w.onroom?.(); if (e.type === "arrived" && e.target) act(e.target); }
+  }
+  if (now !== w) return; // on vient de changer d'écran
+  near = sheetOpen() ? null : scene.nearby();
+  view.draw(scene, { ...w.look(), seconds, near, calm: calm() });
+  prompt(); w.after?.(paused);
+}
+function prompt(): void {
+  const el = $("prompt"), key = near ? near.kind + near.id : "", { scene } = now!;
+  if (key !== shown) {
+    shown = key; el.hidden = !near;
+    if (near) { const v = now!.verb(near); $("hover").hidden = true; fill(el, icon(v.icon), h("span", {}, h("small", {}, T(v.word)), nameOf(near)), h("kbd", {}, "E")); }
+  }
+  if (!near) return;
+  if (isTouch()) { el.style.transform = ""; return; } // au doigt : un gros bouton toujours à la même place
+  const o = near.kind === "object" ? objects().find((x) => x.id === near!.id)! : null, s = o ? null : scene.suspects.find((x) => x.id === near!.id)!;
+  const at = o ? view!.toScreen(o.x + o.w / 2, o.y + o.h) : view!.toScreen(s!.x, s!.y + 0.35), w = $("play").clientWidth, half = el.offsetWidth / 2 + 8;
+  // Sous la cible, sauf si le joueur s'y trouve : alors au-dessus
+  const p = view!.toScreen(scene.player.x, scene.player.y), below = !(p.y > at.y - 30 && Math.abs(p.x - at.x) < half + 20), y = below ? at.y + 10 : (o ? view!.toScreen(0, o.y - 1).y : view!.toScreen(0, s!.y - 1.7).y) - el.offsetHeight - 6;
+  el.style.transform = `translate(${Math.round(Math.min(w - half, Math.max(half, at.x)) - el.offsetWidth / 2)}px, ${Math.round(Math.max(70, y))}px)`;
+}
+
+/** Une touche appuyée pendant la marche ; true si elle a servi à marcher ou à agir */
+export function walkKey(e: KeyboardEvent): boolean {
+  if (MOVES[e.code]) { held.add(e.code); e.preventDefault(); return true; }
+  const button = (e.target as HTMLElement).closest?.("button, a, input");
+  if (e.code !== "KeyE" && (button || (e.code !== "Space" && e.code !== "Enter"))) return false;
+  e.preventDefault(); if (near && !e.repeat) act(near);
+  return true;
+}
+export function listenWalk(): void {
+  window.addEventListener("keyup", (e) => held.delete(e.code));
+  window.addEventListener("blur", () => held.clear());
+  window.addEventListener("resize", () => view?.resize());
+}

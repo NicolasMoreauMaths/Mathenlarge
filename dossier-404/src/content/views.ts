@@ -34,7 +34,7 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math
 /** Les égalités et les durées écrites dans une explication : « 60 + 45 = 105 », « de 20 h 50 à 21 h, il y a 10 min » */
 export function sumProblems(text: string): string[] {
   const out: string[] = [], n = "\\(?−?\\d{1,3}(?: \\d{3})+\\)?(?!\\d)|\\(?−?\\d+(?:,\\d+)?\\)?", read = (s: string) => readNumber(s.replace(/[()]/g, ""))!;
-  for (const [all] of text.matchAll(new RegExp(`(?<![\\d,=+−×÷(] ?|\\p{L})(?:${n})(?: [+−×÷=] (?:${n})(?![\\d⁰¹²³⁴-⁹(]))+`, "gu"))) {
+  for (const [all] of text.matchAll(new RegExp(`(?<![\\d,=+−×÷(/] ?|\\p{L})(?:${n})(?: [+−×÷=] (?:${n})(?![\\d⁰¹²³⁴-⁹(/\\p{L}]))+`, "gu"))) {
     const sides = all.split(" = ").map((side) => {
       const t = side.split(/ ([+−×÷]) /), v = [read(t[0]!)];
       for (let i = 1; i < t.length; i += 2) { const x = read(t[i + 1]!); if (t[i] === "×") v.push(v.pop()! * x); else if (t[i] === "÷") v.push(v.pop()! / x); else v.push(t[i] === "+" ? x : -x); }

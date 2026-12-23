@@ -61,7 +61,8 @@ test("les textes se suivent ; arrêter vide la file", () => {
 
 test("les leçons du bilan existent sur le site, au bon niveau", () => {
   for (const { level, lesson } of content.lessons.notions) if (lesson) {
-    assert.ok(lesson.page.startsWith(level + "me_"), lesson.page);
+    // Le site range la leçon sur le théorème de Thalès dans le menu de 3e, sous un nom de page de 4e
+    assert.ok(lesson.page.startsWith(level + "me_") || lesson.page === "4eme_ch8_lecon1.html" && level === "3e", lesson.page);
     assert.ok(existsSync(join(DATA, "..", "..", content.lessons.base, lesson.page)), lesson.page);
   }
 });

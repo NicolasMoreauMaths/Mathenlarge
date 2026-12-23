@@ -21,11 +21,15 @@ export function bestRank(p: Progress, id: string): Result["rank"] | null {
   return (p.cases[id]?.results ?? []).reduce<Result["rank"] | null>((best, r) => (best === null || level(r.rank) > level(best) ? r.rank : best), null);
 }
 
+/** L'enquête fait-elle partie de celles que le succès demande ? */
+const counts = (c: Case, k: { level?: string | undefined; format?: string | undefined }) => (!k.level || c.level_label === k.level) && (!k.format || c.format === k.format);
+
 export function achievementProgress({ condition: k }: Achievement, p: Progress, cases: Case[]): { value: number; target: number } {
   const target = k.count;
   const value = k.type === "counter" ? p.counters[k.counter]
-    : k.type === "cases_explored" ? cases.filter((c) => p.cases[c.id]?.[k.what]).length
-    : cases.filter((c) => (!k.level || c.level_label === k.level) && p.cases[c.id]?.results.some((r) =>
+    : k.type === "pages_found" ? (p.pages ?? []).length
+    : k.type === "cases_explored" ? cases.filter((c) => counts(c, k) && p.cases[c.id]?.[k.what]).length
+    : cases.filter((c) => counts(c, k) && p.cases[c.id]?.results.some((r) =>
         (!k.min_rank || level(r.rank) >= level(k.min_rank)) && (k.max_errors == null || r.errors <= k.max_errors) && (k.max_paid_hints == null || r.paid_hints <= k.max_paid_hints))).length;
   return { value: Math.min(value, target), target };
 }

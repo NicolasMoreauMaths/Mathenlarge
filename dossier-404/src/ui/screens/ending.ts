@@ -6,9 +6,11 @@ import { card } from "../documents.ts";
 import { fill, h } from "../dom.ts";
 import { icon } from "../icons.ts";
 import type { IconName } from "../icons.ts";
+import { objectUrl } from "../images.ts";
 import { portrait } from "../portrait.ts";
 import { listenTo, speak } from "../voice.ts";
 import { confirmReplay } from "./menus.ts";
+import { openOffice } from "./office.ts";
 import { showTitle } from "./title.ts";
 
 export function openAccuse(after: () => void): void {
@@ -50,6 +52,16 @@ function notions(): HTMLElement {
   })));
 }
 
+/** Ce que l'affaire rapporte : le grade, le souvenir, et la page qui se cache peut-être encore */
+function career(caseId: string, close: () => void): HTMLElement {
+  const { rank, points, next } = game.standing(), souvenir = content.career.office.souvenirs.find((x) => x.case_id === caseId)!, hidden = game.hiddenPage() !== null;
+  return h("section", { class: "spoils" }, h("img", { src: objectUrl(souvenir), alt: "" }), h("div", {},
+    h("p", {}, h("b", {}, T("career.grade", { name: rank.name })), " ", next ? T("career.next", { n: next.points - points, name: next.name }) : T("career.last")),
+    h("p", {}, T("career.souvenir", { name: souvenir.name })),
+    hidden && h("p", { class: "page-here" }, icon("page"), T("mystery.shine")),
+    h("button", { type: "button", class: "btn small ghostly", onclick: () => { close(); openOffice(); } }, icon("desk"), T("career.visit"))));
+}
+
 export function openClosing(after: () => void, impact = false): void {
   const { case: c, state } = inv(), score = inv().score(), rank = state.closed!.rank, culprit = c.suspects.find((x) => x.id === c.solution.culprit_id)!, k = inv().contradictions();
   const lies = [...inv().statements.values()].filter((x) => x.statement.is_contradictory);
@@ -60,6 +72,7 @@ export function openClosing(after: () => void, impact = false): void {
       h("div", { class: "rank rank-" + rank, role: "img", "aria-label": T("closing.rank", { rank }) }, rank)),
     h("section", { class: "story" }, h("h3", {}, T("closing.story")), h("div", { class: "reaction" }, portrait(culprit, "caught"), h("div", {}, h("p", { class: "eyebrow" }, culprit.name), h("div", { class: "said" }, h("p", {}, culprit.if_accused), listenTo(culprit.if_accused, culprit)))), h("div", { class: "said" }, h("p", {}, c.solution.final_explanation), listenTo(c.solution.final_explanation))),
     notions(),
+    career(c.id, () => s.close()),
     h("section", {}, h("h3", {}, T("closing.list")), h("ul", { class: "recap" }, lies.map(({ statement: x, suspect }) => h("li", { class: k.solved.includes(x.id) ? "" : "missed" }, h("b", {}, suspect.name), h("q", {}, x.text), k.solved.includes(x.id) ? h("span", { class: "versus" }, compare(x).claim, h("b", {}, "≠"), compare(x).actual) : h("span", { class: "tag" }, T("closing.not_lifted")))))),
     h("footer", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: () => { s.close(); showTitle(); } }, T("closing.others")), h("button", { type: "button", class: "btn ghostly", onclick: () => confirmReplay(c.id) }, T("closing.replay")), h("button", { type: "button", class: "btn ghostly", onclick: () => s.close() }, T("closing.stay"))),
   ], { music: "closing", onclose: after });

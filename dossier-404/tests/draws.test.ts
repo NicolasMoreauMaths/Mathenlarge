@@ -50,7 +50,7 @@ const refuses = (name: string, change: (r: any) => void, expected: RegExp) => te
 refuses("un changement qui ne touche rien", (r) => { r.replays[0].data.draws[0][0].swap["99 h"] = "98 h"; }, /tirage 1.*99 h.*ne s'y trouve pas/);
 refuses("un élément inconnu dans un tirage", (r) => { r.replays[0].data.draws[1][0].in.push("fantome"); }, /tirage 2, fantome/);
 refuses("un tirage dont le calcul ne tombe plus juste", (r) => { delete r.replays[0].data.draws[0].find((x: any) => x.in[0] === "facture_baguette").swap["2.1"]; }, /replays\/case-01.*tirage 1/);
-refuses("une notion sans leçon indiquée", (r) => { r.lessons.notions.pop(); }, /lessons\.json.*Agrandissement/);
+refuses("une notion sans leçon indiquée", (r) => { r.lessons.notions.pop(); }, /lessons\.json.*Équations/);
 test("un tirage ne modifie pas l'enquête d'origine", () => {
   const c = content.cases[0]!, before = structuredClone(c);
   applyDraw(c, content.replays.find((r) => r.case_id === c.id)!.draws[0]!);

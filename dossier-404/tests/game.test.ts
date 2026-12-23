@@ -3,13 +3,14 @@ import { test } from "node:test";
 import { achievementProgress, bestRank, newProgress, recordResult } from "../src/engine/progress.ts";
 import { accuseRight, content, explore, memory, newGame, playPerfectly, solve } from "./helpers.ts";
 
-test("quatre enquêtes parfaites débloquent tout ce qui ne dépend pas des fils ni d'une nouvelle partie", () => {
+test("toutes les enquêtes, sans faute, débloquent tout ce qui ne dépend pas des fils ni d'une nouvelle partie", () => {
   const { game, unlocked } = newGame();
   for (const c of content.cases) playPerfectly(game, c.id);
   const missing = content.achievements.map((a) => a.id).filter((id) => !unlocked().includes(id));
   assert.deepEqual(missing, ["fil_rouge", "affaire_rouverte"]);
   assert.equal(new Set(unlocked()).size, unlocked().length, "un succès n'est annoncé qu'une fois");
   assert.deepEqual(game.overview().map((o) => [o.status, o.best_rank]), content.cases.map(() => ["closed", "S"]));
+  game.open("case-04-3e");
   const { evidence } = game.investigation!.state;
   for (let i = 1; i <= 10; i++) game.link(evidence[0]!, i < evidence.length ? evidence[i]! : game.investigation!.state.heard[i]!, "red");
   assert.ok(unlocked().includes("fil_rouge"));

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { isRight, parseAnswer } from "../src/engine/answer.ts";
 import { addLink, boardNodes, editLink, moveCard, removeLink } from "../src/engine/board.ts";
 import { calculate, convert } from "../src/engine/calculator.ts";
-import { accuseRight, content, explore, newGame, playPerfectly, solve } from "./helpers.ts";
+import { accuseRight, content, explore, newGame, openCase, playPerfectly, solve } from "./helpers.ts";
 
 for (const c of content.cases) test(`${c.id} : un robot la résout à pied, sans faute, avec le rang S`, () => {
   const { game } = newGame(), r = playPerfectly(game, c.id);
@@ -147,8 +147,8 @@ test("tableau de liens : seulement les cartes connues, un seul fil par paire", (
 });
 
 test("chaque erreur courante reçoit son propre conseil, même arrondie", () => {
-  for (const c of content.cases) for (const { statement: s, mistakes } of newGame().game.open(c.id).statements.values()) for (const m of mistakes) for (const digits of [2, 3, 6]) {
-    const { game } = newGame(); game.open(c.id);
+  for (const c of content.cases) for (const { statement: s, mistakes } of openCase(newGame().game, c.id).statements.values()) for (const m of mistakes) for (const digits of [2, 3, 6]) {
+    const { game } = newGame(); openCase(game, c.id);
     const inv = game.investigation!; inv.state.heard = [...inv.statements.keys()]; inv.state.evidence = [...c.clues.map((x) => x.id), ...c.items.map((x) => x.id)];
     const clue = inv.statements.get(s.id)!.clue, typed = s.math_check.unit === "heure" ? `${Math.floor(m.value / 60)} h ${m.value % 60}` : String(Number(m.value.toFixed(digits))).replace(".", ",");
     const r = game.confront(s.id, clue, typed);
