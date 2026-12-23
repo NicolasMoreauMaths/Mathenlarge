@@ -18,15 +18,26 @@
      MelSauvegarde.etat({ lire: () => objet, ecrire: objet => {…} });
    « lire » rend un objet simple (JSON) qui décrit tout le travail de l'élève ;
    « ecrire » remet la page dans cet état. Le script en garde une photo après
-   chaque geste et la restitue au rechargement (gardée 30 jours).
+   chaque geste et la restitue au rechargement.
+
+   Durée : exercices et activités longues sont gardés toute l'année scolaire
+   (300 jours). Passé le délai court (7 ou 30 jours), les réponses ne reviennent
+   que si la page n'a pas changé depuis : sinon elles pourraient tomber dans les
+   mauvaises cases. Leçons et starters, projetés en classe : 7 jours.
+
+   Exerciseurs à séries de questions (chrono, glisser-déposer…) : voir plutôt
+   reprise-serie.js.
    ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   if (window.__melSave) return;
   window.__melSave = true;
 
-  var JOURS_CONSERVATION = 7;          // la progression est oubliée après 7 jours sans visite
-  var JOURS_CONSERVATION_ETAT = 30;    // activités longues (pixel art…) : 30 jours
+  var JOURS_CONSERVATION = 7;          // en dessous, on restitue toujours la progression
+  var JOURS_CONSERVATION_ETAT = 30;    // idem pour les activités longues (pixel art…)
+  var JOURS_ANNEE = 300;               // au-delà, tout est oublié (rentrée suivante)
+  var LONGUE_DUREE = /_exerci(ce|seur)\d/.test(location.pathname);
+  var PLACE_MAX = 1500000;             // caractères pour l'ensemble des pages sauvegardées
   var MAX_ACTIONS = 3000;
   var CLE = 'mel-save:' + location.pathname.replace(/\/index\.html$/, '/');
 
@@ -36,11 +47,66 @@
   /* ---------- Lecture de la sauvegarde ---------- */
   var data = null;
   try { data = JSON.parse(store.getItem(CLE)); } catch (e) {}
-  if (!data || data.v !== 1 ||
-      (Date.now() - (data.t || 0)) > (data.etat ? JOURS_CONSERVATION_ETAT : JOURS_CONSERVATION) * 864e5) {
+  var age = data ? (Date.now() - (data.t || 0)) / 864e5 : 0;
+  var ancienne = !!data && age > (data.etat ? JOURS_CONSERVATION_ETAT : JOURS_CONSERVATION);
+  if (!data || data.v !== 1 || (ancienne && (!LONGUE_DUREE || !data.src || age > JOURS_ANNEE))) {
+    ancienne = false;
     data = { v: 1, seed: (Math.random() * 4294967296) >>> 0, ev: [], sy: 0, t: Date.now() };
   }
   var aRejouer = data.ev.slice();
+
+  /* ---------- La page a-t-elle changé depuis ? ----------
+     Empreinte de la page telle qu'elle arrive : ses balises et les nombres des
+     énoncés. Corriger une faute d'orthographe ne la change pas ; ajouter,
+     retirer ou modifier une question, si. */
+  function hacher(texte) {
+    var h = 5381;
+    for (var i = 0; i < texte.length; i++) h = (Math.imul(h, 33) ^ texte.charCodeAt(i)) | 0;
+    return (h >>> 0) || 1;
+  }
+  function empreintePage() {
+    var s = '', w = document.createTreeWalker(document.body, 5), n;     // éléments et textes
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 1) s += '<' + n.tagName + (n.id ? '#' + n.id : '');
+      else if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName)) s += n.data.replace(/\D+/g, ' ').trim();
+    }
+    return hacher(s);
+  }
+  function empreinteCode() {
+    var s = '';
+    document.querySelectorAll('script:not([src])').forEach(function (x) { s += x.textContent; });
+    return hacher(s);
+  }
+  document.addEventListener('readystatechange', function () {
+    if (document.readyState !== 'interactive' || modeEtat) return;
+    var n = empreintePage();
+    if (ancienne && data.src !== n) {          // page modifiée : on oublie ces vieilles réponses
+      aRejouer = []; data.ev = []; data.etat = null; data.sy = 0;
+      rejeuEnCours = false; window.__melSaveRejeu = false;
+      try { store.removeItem(CLE); } catch (e) {}
+    }
+    data.src = n;
+  });
+
+  /* ---------- Place dans le navigateur ----------
+     Les pages les plus anciennes sont oubliées en premier, pour laisser de la
+     place au reste (XP, badges, jeux…). */
+  function menage(max) {
+    var L = [], total = 0;
+    for (var i = 0; i < store.length; i++) {
+      var k = store.key(i);
+      if (!/^mel-(save|serie):/.test(k)) continue;
+      var x = store.getItem(k) || '', o = null;
+      try { o = JSON.parse(x); } catch (e) {}
+      var date = o ? (o.maj || o.t || 0) : 0;
+      if (k === CLE) { total += x.length; continue; }
+      L.push({ k: k, n: x.length, d: Date.now() - date > JOURS_ANNEE * 864e5 ? 0 : date });
+      total += x.length;
+    }
+    L.sort(function (a, b) { return a.d - b.d; });
+    while (L.length && (total > max || !L[0].d)) { total -= L[0].n; store.removeItem(L.shift().k); }
+    return total;
+  }
   /* Pendant le rejeu, c'est nous qui replaçons la page (en douceur, au
      début de l'exercice) : le navigateur ne doit pas sauter tout seul. */
   if (aRejouer.length && 'scrollRestoration' in history) {
@@ -76,7 +142,10 @@
       majBoutonEffacer();
     }
     data.t = Date.now();
-    try { store.setItem(CLE, JSON.stringify(data)); } catch (e) {}
+    var texte = JSON.stringify(data);
+    try { store.setItem(CLE, texte); } catch (e) {
+      try { menage(PLACE_MAX / 2); store.setItem(CLE, texte); } catch (e2) {}      // mémoire pleine
+    }
   }
   function sauverBientot() { if (!timer) timer = setTimeout(sauver, 300); }
 
@@ -449,6 +518,9 @@
       modeEtat = { lire: o.lire, ecrire: o.ecrire, vide: vide };
       aRejouer = []; data.ev = [];             // pas de rejeu d'actions dans ce mode
       rejeuEnCours = false; window.__melSaveRejeu = false;
+      var n = empreinteCode();
+      if (ancienne && data.src !== n) data.etat = null;    // activité modifiée depuis
+      data.src = n;
       if (data.etat) {
         try { o.ecrire(data.etat); etatRetrouve = true; }
         catch (e) { data.etat = null; try { console.warn('[sauvegarde] état illisible, ignoré', e); } catch (_) {} }
@@ -463,6 +535,7 @@
   /* ---------- Démarrage ---------- */
   function demarrer() {
     injecterStyle();
+    setTimeout(function () { try { menage(PLACE_MAX); } catch (e) {} }, 3000);
     if (aRejouer.length) {
       /* On laisse la page finir de s'initialiser avant de rejouer */
       setTimeout(rejouer, 350);
