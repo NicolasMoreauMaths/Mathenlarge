@@ -76,3 +76,17 @@ refusesSetup("un bruitage oublié", (r) => { delete r.audio.sfx.door; }, /audio\
 refusesSetup("des rangs dans le désordre", (r) => { r.rules.scoring.ranks[1].max_penalty = 0; }, /rules\.json scoring\.ranks/);
 refusesSetup("un volume impossible", (r) => { r.settings.music_volume = 3; }, /settings\.json music_volume/);
 refusesSetup("une valeur à arrondir sans le dire", (r) => { delete statement(r.cases[3].data, "leon_cable").math_check.answer_decimals; }, /leon_cable.*answer_decimals/);
+
+refuses("un meuble sans image", ([c]) => { c.rooms[0].objects[0].kind = "licorne"; }, /case-01.*« licorne »/);
+refuses("un meuble d'une taille qui n'existe pas", ([c]) => { const o = c.rooms[0].objects.find((x: any) => !x.solid) ?? c.rooms[0].objects[0]; o.kind = "computer"; o.w = 1; o.h = 1; }, /taille 1x1.*tailles/);
+refuses("un sol inconnu", ([c]) => { c.rooms[0].look.floor = "floor_lave"; }, /floor_lave/);
+refuses("un personnage inconnu", ([c]) => { c.suspects[0].figure = "colonel"; }, /colonel/);
+refusesSetup("une lumière sans meuble", (r) => { r.lights.soleil = { radius: 2, color: "#ffffff", height: 1 }; }, /lights\.json soleil/);
+refusesSetup("une porte sans image", (r) => { r.sprites.fixtures.door = "porte_perdue"; }, /porte_perdue/);
+
+test("chaque pièce est décorée, et on peut toucher à son décor", () => {
+  for (const { data } of loadContent().cases) for (const r of (data as any).rooms) {
+    assert.ok(r.objects.length + (r.decor?.length ?? 0) >= 7, `${r.id} est trop vide`);
+    assert.ok(r.objects.some((o: any) => o.reaction), `${r.id} : rien ne réagit`);
+  }
+});

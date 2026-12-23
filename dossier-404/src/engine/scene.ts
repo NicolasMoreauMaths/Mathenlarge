@@ -2,6 +2,7 @@
 // Les positions sont en cases ; le centre de la case (3 ; 2) est le point (3,5 ; 2,5).
 import { has, inside, reachable, walkable } from "../content/grid.ts";
 import type { Pos } from "../content/grid.ts";
+import { onWall } from "../schemas/room.ts";
 import type { Case } from "../schemas/case.ts";
 import type { Rules } from "../schemas/rules.ts";
 import type { Suspect } from "../schemas/suspect.ts";
@@ -89,9 +90,9 @@ export class Scene {
     return false;
   }
 
-  /** Direction du clavier, de −1 à 1 sur chaque axe. Reprendre le clavier annule le trajet au clic. */
+  /** Direction du clavier ou du doigt, de −1 à 1 sur chaque axe ; un petit vecteur fait marcher plus lentement. Annule le trajet au clic. */
   setInput(x: number, y: number): void {
-    this.#input = { x: Math.sign(x), y: Math.sign(y) };
+    this.#input = { x, y };
     if (x || y) { this.#path = []; this.#target = null; }
   }
   stop(): void { this.#input = { x: 0, y: 0 }; this.#path = []; this.#target = null; this.player.walking = false; }
@@ -107,7 +108,10 @@ export class Scene {
   approach(target: Target): boolean { return this.#go(this.#pathTo(target), target); }
 
   #go(path: Pos[] | null, target: Target | null): boolean {
-    this.#path = path ?? [];
+    this.#path = path ?? []; this.#input = { x: 0, y: 0 };
+    // Près d'un angle, aller tout droit vers la première case mordrait sur le mur : on se recentre d'abord
+    const p = this.player, first = this.#path[0];
+    if (first) { const to = center(first), n = Math.ceil(distance(p, to) / 0.1); for (let i = 1; i < n; i++) if (this.#blocked(p.x + (to.x - p.x) * i / n, p.y + (to.y - p.y) * i / n)) { this.#path = [cell(p), ...this.#path]; break; } }
     this.#target = path ? { target, at: target?.kind === "suspect" ? cell(this.suspects.find((s) => s.id === target.id)!) : null } : null;
     return path !== null;
   }
@@ -127,7 +131,7 @@ export class Scene {
     let best: Target | null = null, d = this.#m.reach;
     const see = (target: Target, room: string, gap: number) => { if (room === this.room_id && gap <= d) { d = gap; best = target; } };
     // Un tapis passe après les meubles posés à côté, et les personnes passent avant les meubles
-    for (const o of this.#case.rooms.find((r) => r.id === this.room_id)!.objects) see({ kind: "object", id: o.id }, this.room_id, distanceTo(this.player, o) + (o.solid ? 0 : 0.6));
+    for (const o of this.#case.rooms.find((r) => r.id === this.room_id)!.objects) see({ kind: "object", id: o.id }, this.room_id, distanceTo(this.player, o) + (o.solid ? 0 : onWall(o.kind) ? 0.2 : 0.6));
     for (const s of this.suspects) if (s.room_id === this.room_id) { const gap = distance(this.player, s) - 0.5; if (gap <= this.#m.reach && gap - 0.4 <= d) { d = gap - 0.4; best = { kind: "suspect", id: s.id }; } }
     return best;
   }
@@ -149,10 +153,10 @@ export class Scene {
     const p = this.player, { x, y } = this.#input, move = this.#m.player_speed * this.sensitivity * dt;
     let walked = 0;
     if (x || y) {
-      const k = move / Math.hypot(x, y), from = { ...p };
+      const force = Math.hypot(x, y), k = move / Math.max(1, force), from = { ...p };
       p.facing = face(x, y, p.facing);
-      if (x) this.#slide("x", x * k, y === 0);
-      if (y) this.#slide("y", y * k, x === 0);
+      if (x) this.#slide("x", x * k, Math.abs(y) < force * 0.4);
+      if (y) this.#slide("y", y * k, Math.abs(x) < force * 0.4);
       walked = distance(from, p);
     } else if (this.#target) {
       const t = this.#target;

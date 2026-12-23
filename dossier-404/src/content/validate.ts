@@ -8,7 +8,10 @@ import { Audio } from "../schemas/audio.ts";
 import { Case } from "../schemas/case.ts";
 import { Level } from "../schemas/common.ts";
 import { Rules, Tools } from "../schemas/rules.ts";
+import { onWall } from "../schemas/room.ts";
 import { Settings } from "../schemas/save.ts";
+import { Lights, Sprites } from "../schemas/sprites.ts";
+import { Texts } from "../schemas/texts.ts";
 import { isRight, parseAnswer } from "../engine/answer.ts";
 import { cluesIn, evaluate, french, spokenNumbers } from "./expression.ts";
 import { has, inside, reachable, touches, walkable } from "./grid.ts";
@@ -16,8 +19,8 @@ import type { Pos } from "./grid.ts";
 import { figureProblems, mentions, valueProblem } from "./views.ts";
 
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
-export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown };
-export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio };
+export type RawContent = { cases: { file: string; data: unknown }[]; achievements: unknown; rules: unknown; settings: unknown; tools: unknown; audio: unknown; texts: unknown; sprites: unknown; lights: unknown };
+export type Content = { cases: Case[]; achievements: Achievement[]; rules: Rules; settings: Settings; tools: Tools; audio: Audio; texts: Record<string, string>; sprites: Sprites; lights: Lights };
 /** content : null s'il y a la moindre erreur */
 export type Report = { ok: boolean; problems: Problem[]; cases: Case[]; achievements: Achievement[]; content: Content | null };
 type Say = (where: string, message: string) => void;
@@ -53,6 +56,13 @@ function checkMap(c: Case, error: Say): void {
       const sides: Pos[][] = [[{ x: d.x - 1, y: d.y }, { x: d.x + 1, y: d.y }], [{ x: d.x, y: d.y - 1 }, { x: d.x, y: d.y + 1 }]];
       if (!sides.some(([a, b]) => (inside(a!, r) && inside(b!, other)) || (inside(b!, r) && inside(a!, other)))) error(d.id, `cette porte n'est pas dans le mur entre « ${r.id} » et « ${other.id} »`);
       for (const o of r.objects) if (o.solid && NEXT(d).some((p) => inside(p, o))) error(d.id, `« ${o.id} » bloque cette porte`);
+    }
+    for (const o of r.decor) if (!inside(o, r) || !inside({ x: o.x + o.w - 1, y: o.y + o.h - 1 }, r)) error(r.id, `le décor « ${o.kind} » (${o.x} ; ${o.y}) dépasse de la pièce`);
+    const wall = r.objects.filter((o) => onWall(o.kind)), over = (a: Pos & { w: number }, b: Pos & { w: number }) => a.x < b.x + b.w && b.x < a.x + a.w;
+    for (const o of wall) {
+      if (o.y !== r.y) error(o.id, "un objet mural se place sur la première rangée de la pièce");
+      if (r.doors.some((d) => d.y === r.y - 1 && over(o, { ...d, w: 1 }))) error(o.id, "cet objet mural cache une porte");
+      for (const p of r.objects) if (p !== o && p.y === r.y && (p.solid || wall.indexOf(p) > wall.indexOf(o)) && over(o, p)) error(o.id, `cet objet mural est caché par « ${p.id} »`);
     }
     r.objects.forEach((o, j) => {
       if (!inside(o, r) || !inside({ x: o.x + o.w - 1, y: o.y + o.h - 1 }, r)) error(o.id, `cet objet dépasse de la pièce « ${r.id} »`);
@@ -171,19 +181,35 @@ function checkIds(c: Case, error: Say): void {
   for (const id of new Set(all.filter((x, i) => all.indexOf(x) !== i))) error(id, "identifiant en double dans l'enquête");
 }
 
+function checkImages(c: Case, { objects, textures, figures }: Sprites, error: Say): void {
+  for (const r of c.rooms) {
+    for (const t of [r.look.floor, r.look.wall]) if (!(t in textures)) error(r.id, `texture « ${t} » absente de sprites.json`);
+    for (const o of [...r.objects, ...r.decor]) if (!objects[o.kind]?.[`${o.w}x${o.h}`]) error("id" in o ? String(o.id) : r.id, `pas d'image « ${o.kind} » de taille ${o.w}x${o.h} dans sprites.json${objects[o.kind] ? ` (tailles : ${Object.keys(objects[o.kind]!).join(", ")})` : ""}`);
+  }
+  for (const s of c.suspects) if (!figures.includes(s.figure)) error(s.id, `personnage « ${s.figure} » absent de sprites.json`);
+}
+
 export function validateContent(raw: RawContent): Report {
   const problems: Problem[] = [];
   const say = (level: Problem["level"], file: string): Say => (where, message) => { problems.push({ level, file, where, message }); };
   const cases: Case[] = [];
   const rules = parse(Rules, raw.rules, say("error", "rules.json")), settings = parse(Settings, raw.settings, say("error", "settings.json"));
-  const tools = parse(Tools, raw.tools, say("error", "tools.json")), audio = parse(Audio, raw.audio, say("error", "audio.json"));
+  const tools = parse(Tools, raw.tools, say("error", "tools.json")), audio = parse(Audio, raw.audio, say("error", "audio.json")), texts = parse(Texts, raw.texts, say("error", "texts.json"));
+  const sprites = parse(Sprites, raw.sprites, say("error", "sprites.json")), lights = parse(Lights, raw.lights, say("error", "lights.json"));
+  if (sprites) {
+    const { fixtures: f, objects, textures } = sprites, error = say("error", "sprites.json");
+    for (const t of [f.water, f.sill]) if (!(t in textures)) error("fixtures", `texture « ${t} » introuvable`);
+    for (const o of [f.door, f.window, f.sconce]) if (!objects[o]?.["1x1"]) error("fixtures", `pas d'image « ${o} » de taille 1x1`);
+    if (!sprites.figures.includes(sprites.player)) error("player", `personnage « ${sprites.player} » introuvable`);
+    for (const k of Object.keys(lights ?? {})) if (!objects[k]) say("error", "lights.json")(k, "objet absent de sprites.json");
+  }
   for (const { file, data } of raw.cases) {
     const error = say("error", file), warn = say("warning", file), c = parse(Case, data, error);
     if (!c) continue;
     cases.push(c);
     if (`${c.id}.json` !== file.split("/").at(-1)) error("id", `« ${c.id} » ne correspond pas au nom du fichier`);
     if (!c.id.endsWith(c.level_label)) error("id", "le niveau du nom de fichier n'est pas celui de l'enquête");
-    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error);
+    checkIds(c, error); checkMap(c, error); checkSuspects(c, error); checkEvidence(c, error); checkStatements(c, tools, error, warn); checkSolution(c, error); checkPlayable(c, error); if (sprites) checkImages(c, sprites, error);
   }
   if (cases.length === raw.cases.length) for (const l of Level.options) if (!cases.some((c) => c.level_label === l)) say("error", "cases/")("(dossier)", `aucune enquête de ${l}`);
 
@@ -194,5 +220,5 @@ export function validateContent(raw: RawContent): Report {
     if (k.type !== "counter" && k.count > max) error(a.id, `demande ${k.count} enquête(s), il n'y en a que ${max}`);
   });
   const ok = !problems.some((p) => p.level === "error");
-  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio ? { cases, achievements, rules, settings, tools, audio } : null };
+  return { ok, problems, cases, achievements, content: ok && rules && settings && tools && audio && texts && sprites && lights ? { cases, achievements, rules, settings, tools, audio, texts, sprites, lights } : null };
 }

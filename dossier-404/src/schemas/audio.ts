@@ -3,8 +3,10 @@ import { z } from "zod";
 /** Les sons d'ambiance que les enquêtes et les pièces peuvent demander */
 export const AmbienceSound = z.enum(["clock", "rain", "wind", "sea", "paper", "murmur", "fire", "hum"]);
 export const MusicMood = z.enum(["velvet", "frost", "fog", "stage"]);
+/** Les bruits que font les objets de décor quand on les touche */
+export const PropSound = z.enum(["switch", "bell", "chime", "notes", "thud", "splash", "glass", "creak", "meow", "ring", "metal", "fabric", "strings", "drum", "tweet", "radio"]);
 /** Les bruitages que le moteur et l'interface appellent par leur nom */
-export const Cue = z.enum(["step", "door", "pickup", "inspect", "click", "stamp", "page", "thread", "contradiction", "verified", "error", "hint", "type", "achievement", "case_closed"]);
+export const Cue = z.enum(["step", "door", "pickup", "inspect", "click", "stamp", "page", "thread", "contradiction", "verified", "error", "hint", "type", "achievement", "case_closed", ...PropSound.options]);
 export const MusicScreen = z.enum(["title", "explore", "talk", "confront", "closing"]);
 export const MusicLayer = z.enum(["bass", "keys", "brush", "melody", "drone"]);
 

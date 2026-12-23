@@ -15,6 +15,7 @@ export const Case = z.strictObject({
   location_theme: z.enum(["manor", "observatory", "harbor", "opera"]),
   ambience: z.strictObject({
     music_mood: MusicMood,
+    weather: z.enum(["rain", "snow", "fog", "none"]).describe("ce que l'on voit par les fenêtres et dehors ; none : pas de fenêtre"),
     sounds: z.array(AmbienceSound).min(1).describe("dans les pièces qui n'ont pas les leurs"),
   }),
   briefing: z.array(Text).min(2).describe("le mot d'ouverture, paragraphe par paragraphe"),

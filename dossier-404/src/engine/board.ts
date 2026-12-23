@@ -7,14 +7,16 @@ export type BoardNode = { id: string; kind: "suspect" | "statement" | "clue" | "
 export type LinkColor = BoardLink["color"];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 
-/** Les cartes disponibles : seulement ce que le joueur connaît déjà. Positions de 0 à 1, sur la largeur et la hauteur de la toile. */
+/** Les cartes disponibles : seulement ce que le joueur connaît déjà. Positions de 0 à 1, sur la largeur et la hauteur de la toile.
+ *  Au départ, chaque déclaration est sous son suspect et les preuves occupent deux rangées en bas : une carte nouvelle ne bouscule pas les autres. */
 export function boardNodes({ case: c, state }: Investigation): BoardNode[] {
-  const lines: Omit<BoardNode, "x" | "y">[][] = [
-    c.suspects.filter((s) => state.met.includes(s.id)).map((s) => ({ id: s.id, kind: "suspect" })),
-    c.suspects.flatMap((s) => s.statements).filter((s) => state.heard.includes(s.id)).map((s) => ({ id: s.id, kind: "statement" })),
-    state.evidence.map((id) => ({ id, kind: c.clues.some((x) => x.id === id) ? "clue" : "item" })),
+  const { suspects } = c, column = (i: number) => (i + 0.5) / suspects.length, half = Math.ceil((c.clues.length + c.items.length) / 2);
+  const nodes: BoardNode[] = [
+    ...suspects.flatMap((s, i) => (state.met.includes(s.id) ? [{ id: s.id, kind: "suspect" as const, x: column(i), y: 0.1 }] : [])),
+    ...suspects.flatMap((s, i) => s.statements.filter((x) => state.heard.includes(x.id)).map((x, j) => ({ id: x.id, kind: "statement" as const, x: column(i), y: 0.29 + j * 0.17 }))),
+    ...state.evidence.map((id, i) => ({ id, kind: c.clues.some((x) => x.id === id) ? ("clue" as const) : ("item" as const), x: ((i % half) + 0.5) / half, y: i < half ? 0.8 : 0.93 })),
   ];
-  return lines.flatMap((l, row) => l.map((n, i) => ({ ...n, x: (i + 0.5) / l.length, y: [0.12, 0.5, 0.88][row]!, ...state.board.positions[n.id] })));
+  return nodes.map((n) => ({ ...n, ...state.board.positions[n.id] }));
 }
 export function moveCard(inv: Investigation, id: string, x: number, y: number): void {
   if (boardNodes(inv).some((n) => n.id === id)) inv.state.board.positions[id] = { x: clamp(x), y: clamp(y) };

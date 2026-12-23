@@ -1,0 +1,253 @@
+// Le plan à l'écran : des images posées sur une grille. Le sol et les murs sont assemblés une fois ;
+// à chaque instant, on pose les meubles et les personnes du fond vers l'avant, puis la lumière et la météo.
+import { inside } from "../../content/grid.ts";
+import type { Case } from "../../schemas/case.ts";
+import type { Room, RoomObject } from "../../schemas/room.ts";
+import type { Scene, Target } from "../../engine/scene.ts";
+import { onWall } from "../../schemas/room.ts";
+import { content } from "../app.ts";
+import { figureImage, image, objectImage, spot } from "../images.ts";
+import { Pen, shade, speck } from "./pen.ts";
+import type { Ctx } from "./pen.ts";
+
+export type Mark = "new" | "talk" | "done";
+export type Frame = { seconds: number; near: Target | null; glint: (o: RoomObject) => boolean; mark: (suspectId: string) => Mark; visited: (roomId: string) => boolean; calm: boolean; zoom: number; /** part de la largeur cachée par un panneau à droite */ shift: number; /** part de la hauteur cachée par un panneau en bas */ lift: number; /** lampe éteinte par le joueur */ off: (o: RoomObject) => boolean };
+type Thing = { kind: string; x: number; y: number; w: number; h: number };
+const { sheet, fixtures } = content.sprites, FACE = 96; // points par case dans les textures
+
+const MARGIN = 2, LIGHT = 14; // cases de vide autour du plan ; points de la carte de lumière par case
+const canvasOf = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join();
+
+export class View {
+  readonly canvas: HTMLCanvasElement;
+  readonly #c: Ctx;
+  readonly #case: Case;
+  readonly #size: { w: number; h: number };
+  readonly #reveal = new Map<string, number>();
+  readonly #light = canvasOf(1, 1);
+  #unit = 0;
+  #floor = canvasOf(1, 1);
+  #sconces: Thing[] = [];
+  #cell = 60;
+  #dpr = 1;
+  #cam: { x: number; y: number; zoom: number } | null = null;
+  #steps = new Map<string, { x: number; y: number; d: number }>();
+  #time = 0;
+  #zoom = 1;
+
+  constructor(canvas: HTMLCanvasElement, c: Case) {
+    this.canvas = canvas; this.#c = canvas.getContext("2d", { alpha: false })!; this.#case = c;
+    this.#size = { w: Math.max(...c.rooms.map((r) => r.x + r.w)) + 1, h: Math.max(...c.rooms.map((r) => r.y + r.h)) + 1 };
+    this.resize();
+  }
+  /** Molette ou pincement ; 1 : la vue normale */
+  magnify(ratio: number): void { this.#zoom = Math.min(1.6, Math.max(0.7, this.#zoom * ratio)); }
+  /** À appeler quand la fenêtre change de taille */
+  resize(): void {
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
+    this.#dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = Math.round(w * this.#dpr); this.canvas.height = Math.round(h * this.#dpr);
+    this.#cell = Math.min(96, Math.max(44, Math.min(w / (w < 700 ? 7.6 : 17), h / (h < 500 ? 6.4 : 9.6))));
+    // Le décor tient dans environ douze millions de points, même sur un petit appareil
+    const unit = Math.round(Math.min(this.#cell * this.#dpr, 120, Math.sqrt(12e6 / (this.#size.w * this.#size.h))));
+    if (unit !== this.#unit) { this.#unit = unit; this.#paint(); }
+  }
+
+  /** Assemble le sol, les murs, les portes et tout ce qui ne dépasse pas ; à refaire quand les images sont arrivées */
+  #paint(): void {
+    const { w, h } = this.#size, u = this.#unit, { rooms, ambience } = this.#case;
+    this.#floor = canvasOf(w * u, h * u); this.#sconces = [];
+    const c = this.#floor.getContext("2d")!, p = new Pen(c);
+    c.scale(u, u); c.imageSmoothingQuality = "high";
+    p.rect(0, 0, w, h, shade(rooms[0]!.look.dark, -0.45));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (this.#roomAt(x, y) || this.#isDoor(x, y)) continue;
+      const near = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dy]) => this.#roomAt(x + dx!, y + dy!)), around = near.filter((r) => r !== undefined), south = near[0];
+      if (!around.length) continue;
+      if (around.every((r) => r.outdoor)) { this.#tile(c, `textures/${fixtures.water}`, x, y, 1, 1); continue; }
+      p.rect(x, y, 1.01, 1.01, shade(rooms[0]!.look.dark, 0.06));
+      if (!south) continue;
+      // La face du mur, visible au nord de chaque pièce
+      const face = image(`textures/${south.look.wall}`);
+      if (face) c.drawImage(face, (x % 2) * FACE, 0, FACE, face.height, x, y, 1.01, 1);
+      const covered = south.objects.some((o) => (o.solid || onWall(o.kind)) && o.y === south.y && x >= o.x && x < o.x + o.w), beside = this.#isDoor(x - 1, y) || this.#isDoor(x + 1, y);
+      if (covered || beside || south.outdoor || (x - south.x) % 3 !== 1) continue;
+      const thing = { kind: ambience.weather === "none" ? fixtures.sconce : fixtures.window, x, y: y + 1, w: 1, h: 1 };
+      if (thing.kind === fixtures.sconce) this.#sconces.push(thing);
+      this.#put(c, thing);
+    }
+    for (const r of rooms) {
+      this.#tile(c, `textures/${r.look.floor}`, r.x, r.y, r.w, r.h);
+      const fall = (x: number, y: number, w: number, h: number, dx: number, dy: number, a: number) => { const g = c.createLinearGradient(dx < 0 ? x + w : x, y, dx < 0 ? x + w + dx : x + dx, y + dy); g.addColorStop(0, `rgba(8,5,10,${a})`); g.addColorStop(1, "rgba(8,5,10,0)"); p.rect(x, y, w, h, g); };
+      if (!r.outdoor) { fall(r.x, r.y, r.w, 0.7, 0, 0.7, 0.5); fall(r.x, r.y, 0.4, r.h, 0.4, 0, 0.4); fall(r.x + r.w - 0.3, r.y, 0.3, r.h, -0.3, 0, 0.3); }
+      for (const o of [...r.decor, ...r.objects.filter((o) => !o.solid)]) this.#put(c, o);
+      for (const d of r.doors) { this.#tile(c, `textures/${fixtures.sill}`, d.x, d.y, 1, 1); p.rect(d.x, d.y, 1, 1, "rgba(20,10,14,.38)"); }
+    }
+  }
+  /** Répète une texture sur un rectangle */
+  #tile(c: Ctx, name: string, x: number, y: number, w: number, h: number): void {
+    const img = image(name), cells = content.sprites.textures[name.split("/")[1]!] ?? 1;
+    if (!img) return;
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    for (let i = Math.floor(x / cells) * cells; i < x + w; i += cells) for (let j = Math.floor(y / cells) * cells; j < y + h; j += cells) c.drawImage(img, i, j, cells + 0.01, cells + 0.01);
+    c.restore();
+  }
+  /** Pose l'image d'un objet sur la grille ; un rectangle discret la remplace tant qu'elle n'est pas là */
+  #put(c: Ctx, o: Thing): void {
+    const img = image(objectImage(o)), at = spot(o);
+    if (img && at) c.drawImage(img, o.x + at[0], o.y + at[1], at[2], at[3]);
+    else { c.fillStyle = "rgba(245,233,206,.12)"; c.fillRect(o.x + 0.1, o.y + 0.1, o.w - 0.2, o.h - 0.2); }
+  }
+  /** À appeler quand les images sont prêtes */
+  repaint(): void { this.#paint(); }
+
+  #roomAt(x: number, y: number): Room | undefined { return this.#case.rooms.find((r) => inside({ x, y }, r)); }
+  #isDoor(x: number, y: number): boolean { return this.#case.rooms.some((r) => r.doors.some((d) => d.x === x && d.y === y)); }
+
+  /** Du point de l'écran (en pixels CSS, depuis le coin du canevas) à la position sur le plan, et inversement */
+  toMap(px: number, py: number): { x: number; y: number } { const o = this.#origin(); return { x: (px - o.x) / o.k, y: (py - o.y) / o.k }; }
+  toScreen(x: number, y: number): { x: number; y: number } { const o = this.#origin(); return { x: x * o.k + o.x, y: y * o.k + o.y }; }
+  #origin(): { x: number; y: number; k: number } {
+    const cam = this.#cam ?? { x: 0, y: 0, zoom: 1 }, k = this.#cell * cam.zoom;
+    return { k, x: this.canvas.clientWidth / 2 - cam.x * k, y: this.canvas.clientHeight / 2 - cam.y * k };
+  }
+  /** Ce qui se trouve sous le pointeur ; les personnes passent avant les meubles */
+  pick(scene: Scene, px: number, py: number): Target | null {
+    const m = this.toMap(px, py);
+    for (const s of scene.suspects) if (Math.abs(m.x - s.x) < 0.42 && m.y < s.y + 0.3 && m.y > s.y - 1.35) return { kind: "suspect", id: s.id };
+    const objects = this.#case.rooms.flatMap((r) => r.objects);
+    const over = (o: RoomObject, rise: number) => m.x >= o.x && m.x < o.x + o.w && m.y >= o.y - rise && m.y < o.y + o.h;
+    const hit = objects.find((o) => o.solid && over(o, 0)) ?? objects.find((o) => o.solid && over(o, 0.9)) ?? objects.find((o) => onWall(o.kind) && over({ ...o, y: o.y - 1 }, 0)) ?? null;
+    return hit && { kind: "object", id: hit.id };
+  }
+
+  #follow(scene: Scene, f: Frame): void {
+    const { w, h } = this.#size, { x, y } = scene.player, k = this.#cell * (this.#cam?.zoom ?? this.#zoom), vw = this.canvas.clientWidth / k, vh = this.canvas.clientHeight / k;
+    const hold = (v: number, view: number, size: number) => (size + 2 * MARGIN <= view ? size / 2 : Math.min(size + MARGIN - view / 2, Math.max(view / 2 - MARGIN, v)));
+    const to = { x: hold(x, vw, w) + f.shift * vw, y: hold(y - 0.4, vh, h) + f.lift * vh, zoom: f.zoom * this.#zoom };
+    if (!this.#cam) { this.#cam = to; return; }
+    const ease = (speed: number) => (f.calm ? 1 : 1 - Math.exp(-speed * f.seconds)), c = this.#cam;
+    c.x += (to.x - c.x) * ease(5); c.y += (to.y - c.y) * ease(5); c.zoom += (to.zoom - c.zoom) * ease(3);
+  }
+  #walked(id: string, a: { x: number; y: number }): number {
+    const s = this.#steps.get(id) ?? { x: a.x, y: a.y, d: 0 };
+    s.d += Math.hypot(a.x - s.x, a.y - s.y); s.x = a.x; s.y = a.y; this.#steps.set(id, s);
+    return s.d;
+  }
+
+  draw(scene: Scene, f: Frame): void {
+    if (!f.calm) this.#time += f.seconds;
+    this.#follow(scene, f);
+    const c = this.#c, o = this.#origin(), t = this.#time, p = new Pen(c);
+    c.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0);
+    c.fillStyle = shade(this.#case.rooms[0]!.look.dark, -0.6); c.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
+    c.translate(o.x, o.y); c.scale(o.k, o.k);
+    c.drawImage(this.#floor, 0, 0, this.#size.w, this.#size.h);
+    const { player } = scene;
+    // Halo du joueur, au sol
+    const halo = c.createRadialGradient(player.x, player.y, 0.1, player.x, player.y, 1.5); halo.addColorStop(0, "rgba(255,205,120,.30)"); halo.addColorStop(1, "rgba(255,205,120,0)"); p.oval(player.x, player.y, 1.5, 1.1, halo);
+    if (f.near) this.#outline(p, scene, f.near, t);
+    // Du fond vers l'avant
+    const things: { y: number; paint: () => void }[] = [], left = -o.x / o.k - 1, top = -o.y / o.k - 1, right = left + this.canvas.clientWidth / o.k + 2, bottom = top + this.canvas.clientHeight / o.k + 3;
+    for (const r of this.#case.rooms) {
+      for (const b of r.objects) if (b.solid && b.x < right && b.x + b.w > left && b.y < bottom && b.y + b.h > top) things.push({ y: b.y + b.h - 0.2, paint: () => {
+        const age = this.#shaken?.id === b.id ? t - this.#shaken.at : 9;
+        if (age > 0.9) { this.#put(c, b); return; }
+        const x = b.x + b.w / 2, y = b.y + b.h - 0.3;
+        c.save(); c.translate(x, y); c.rotate(Math.sin(age * 26) * 0.07 * Math.exp(-age * 4)); c.translate(-x, -y); this.#put(c, b); c.restore();
+      } });
+      // Le cadre d'une porte se place devant la personne qui la franchit
+      for (const d of r.doors) if (this.#roomAt(d.x, d.y - 1) === r) things.push({ y: d.y + 1, paint: () => this.#put(c, { kind: fixtures.door, x: d.x, y: d.y, w: 1, h: 1 }) });
+    }
+    const person = (id: string, figure: string | undefined, a: { x: number; y: number; facing: Scene["player"]["facing"]; walking: boolean }) => things.push({ y: a.y, paint: () => this.#person(p, figureImage(figure), a, a.walking && !f.calm ? 1 + Math.floor((this.#walked(id, a) * sheet.steps) / 1.5) % sheet.steps : 0, f.calm ? 0 : Math.sin(t * 2.2 + id.length) * 0.012) });
+    for (const s of scene.suspects) person(s.id, this.#case.suspects.find((x) => x.id === s.id)!.figure, s);
+    person("", undefined, player);
+    for (const x of things.sort((a, b) => a.y - b.y)) x.paint();
+    this.#lights(scene, f, o, t);
+    this.#weather(scene, p, t);
+    if (!f.calm) this.#dust(p, scene, t);
+    for (const r of this.#case.rooms) if (r.id === scene.room_id) for (const x of r.objects) if (f.glint(x)) this.#glint(p, x, t);
+    for (const s of scene.suspects) if ((this.#reveal.get(s.room_id) ?? 0) > 0.4 && s.room_id === scene.room_id) this.#bubble(p, s.x, s.y - 1.5 + (f.calm ? 0 : Math.sin(t * 2 + s.x) * 0.03), f.mark(s.id));
+  }
+
+  /** Une image de la planche : une ligne par direction (de face, de profil, de dos), la première colonne est l'arrêt */
+  #person(p: Pen, name: string, a: { x: number; y: number; facing: Scene["player"]["facing"] }, step: number, breath: number): void {
+    const { c } = p, img = image(name), w = sheet.width / sheet.cell, h = sheet.height / sheet.cell, row = a.facing === "down" ? 0 : a.facing === "up" ? 2 : 1;
+    p.oval(a.x, a.y + 0.2, 0.3, 0.13, "rgba(8,5,10,.28)"); p.oval(a.x, a.y + 0.2, 0.22, 0.09, "rgba(8,5,10,.28)");
+    if (!img) return;
+    c.save(); c.translate(a.x, a.y + 0.22 + sheet.foot / sheet.cell); if (a.facing === "left") c.scale(-1, 1); if (!step) c.scale(1, 1 + breath);
+    c.drawImage(img, step * sheet.width, row * sheet.height, sheet.width, sheet.height, -w / 2, -h, w, h); c.restore();
+  }
+
+  /** Fait bouger un meuble que l'on vient de toucher */
+  shake(id: string): void { this.#shaken = { id, at: this.#time }; }
+  #shaken: { id: string; at: number } | null = null;
+
+  #outline(p: Pen, scene: Scene, near: Target, t: number): void {
+    const a = 0.65 + Math.sin(t * 4) * 0.2, { c } = p;
+    c.save(); c.globalAlpha = a; c.shadowColor = "#ffcf7a"; c.shadowBlur = 14 * this.#dpr;
+    if (near.kind === "suspect") { const s = scene.suspects.find((x) => x.id === near.id)!; c.strokeStyle = "#ffcf7a"; c.lineWidth = 0.05; c.beginPath(); c.ellipse(s.x, s.y + 0.22, 0.4, 0.19, 0, 0, 7); c.stroke(); }
+    else { const o = this.#case.rooms.flatMap((r) => r.objects).find((x) => x.id === near.id)!; if (onWall(o.kind)) p.frame(o.x + 0.02, o.y - 0.97, o.w - 0.04, 0.86, "#ffcf7a", 0.05, 0.06); else p.frame(o.x - 0.04, o.y - 0.04, o.w + 0.08, o.h + 0.08, "#ffcf7a", 0.06, 0.12); }
+    c.restore();
+  }
+  #glint(p: Pen, o: RoomObject, t: number): void {
+    const x = o.x + o.w / 2, y = o.y - (o.solid ? 0.35 : -0.3), { c } = p;
+    const g = c.createRadialGradient(x, y, 0, x, y, 0.95); g.addColorStop(0, "rgba(255,226,150,.38)"); g.addColorStop(1, "rgba(255,226,150,0)"); p.oval(x, y, 0.95, 0.95, g);
+    for (let i = 0; i < 3; i++) {
+      const k = (Math.sin(t * 2.6 + i * 2.1) + 1) / 2, s = 0.05 + k * 0.13, a = x + [-0.3, 0.28, 0.02][i]! * Math.min(o.w, 2), b = y + [-0.12, 0.08, -0.32][i]!;
+      c.save(); c.globalAlpha = 0.35 + k * 0.65; p.shape([a, b - s, a + s * 0.2, b - s * 0.2, a + s, b, a + s * 0.2, b + s * 0.2, a, b + s, a - s * 0.2, b + s * 0.2, a - s, b, a - s * 0.2, b - s * 0.2], "#fff3c9"); c.restore();
+    }
+  }
+  #bubble(p: Pen, x: number, y: number, mark: Mark): void {
+    const ink = "#2a1d1a", fill = mark === "new" ? "#f2b45a" : mark === "done" ? "#cfe3cf" : "#f6ecd2";
+    p.rect(x - 0.24, y - 0.2, 0.48, 0.34, fill, 0.13); p.shape([x - 0.07, y + 0.12, x + 0.07, y + 0.12, x, y + 0.24], fill);
+    if (mark === "talk") for (const d of [-0.11, 0, 0.11]) p.oval(x + d, y - 0.03, 0.032, 0.032, ink);
+    if (mark === "done") p.line([x - 0.09, y - 0.03, x - 0.02, y + 0.05, x + 0.11, y - 0.1], "#2f6b4c", 0.05);
+    if (mark === "new") { p.line([x, y - 0.13, x, y - 0.02], ink, 0.055); p.oval(x, y + 0.07, 0.034, 0.034, ink); }
+  }
+
+  /** Une carte de lumière à faible résolution, multipliée au décor : sombre partout, chaude près des lampes */
+  #lights(scene: Scene, f: Frame, o: { x: number; y: number; k: number }, t: number): void {
+    const vw = this.canvas.clientWidth / o.k, vh = this.canvas.clientHeight / o.k, L = this.#light, w = Math.ceil(vw * LIGHT), h = Math.ceil(vh * LIGHT);
+    if (L.width !== w || L.height !== h) { L.width = w; L.height = h; }
+    const c = L.getContext("2d")!;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.fillStyle = "#15111c"; c.fillRect(0, 0, w, h);
+    c.setTransform(LIGHT, 0, 0, LIGHT, (o.x / o.k) * LIGHT, (o.y / o.k) * LIGHT); c.globalCompositeOperation = "lighter";
+    const glow = (x: number, y: number, r: number, color: string, a: number) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${color},${a})`); g.addColorStop(0.45, `rgba(${color},${a * 0.42})`); g.addColorStop(1, `rgba(${color},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+    for (const r of this.#case.rooms) {
+      const here = r.id === scene.room_id, to = here ? 1 : f.visited(r.id) ? 0.36 : 0.03, now = this.#reveal.get(r.id) ?? to, v = now + (to - now) * (f.calm ? 1 : 1 - Math.exp(-4 * f.seconds));
+      this.#reveal.set(r.id, v);
+      if (v < 0.02) continue;
+      c.save(); c.beginPath(); c.rect(r.x - 1, r.y - 1.8, r.w + 2, r.h + 2.8); c.clip();
+      c.globalAlpha = v;
+      c.fillStyle = r.outdoor ? "#7a93a3" : "#94808a"; c.fillRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
+      // Les meubles hauts dépassent du mur : la lumière s'éteint en douceur au-dessus
+      const top = c.createLinearGradient(0, r.y - 1.8, 0, r.y - 1); top.addColorStop(0, "rgba(148,128,138,0)"); top.addColorStop(1, r.outdoor ? "#7a93a3" : "#94808a"); c.fillStyle = top; c.fillRect(r.x, r.y - 1.8, r.w, 0.8);
+      // Le plafonnier
+      if (!r.outdoor) for (let i = 0, n = Math.max(1, Math.round(r.w / 9)); i < n; i++) glow(r.x + (r.w * (i + 0.5)) / n, r.y + r.h * 0.45, Math.max(4.6, Math.min(r.w, r.h) * 0.85), "255,200,130", 0.7);
+      for (const x of [...r.objects.filter((x) => !f.off(x)), ...this.#sconces.filter((x) => inside(x, r))]) { const g = content.lights[x.kind]; if (g) glow(x.x + x.w / 2, x.y + x.h - 0.4 - g.height, g.radius, rgb(g.color), 0.85 * (g.flicker && !f.calm ? 0.86 + Math.sin(t * 9 + x.x) * 0.06 + Math.sin(t * 23) * 0.05 : 1)); }
+      c.restore();
+    }
+    glow(scene.player.x, scene.player.y - 0.4, 3, "255,214,150", 0.5);
+    const m = this.#c;
+    m.save(); m.setTransform(this.#dpr, 0, 0, this.#dpr, 0, 0); m.globalCompositeOperation = "multiply"; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = "high"; m.drawImage(L, 0, 0, w, h, 0, 0, (w / LIGHT) * o.k, (h / LIGHT) * o.k); m.restore();
+  }
+  #weather(scene: Scene, p: Pen, t: number): void {
+    const { weather } = this.#case.ambience, { c } = p;
+    if (weather === "none") return;
+    for (const r of this.#case.rooms) {
+      if (!r.outdoor || (this.#reveal.get(r.id) ?? 0) < 0.2) continue;
+      c.save(); c.globalAlpha = this.#reveal.get(r.id)!; c.beginPath(); c.rect(r.x - 1, r.y - 0.9, r.w + 2, r.h + 1.8); c.clip();
+      if (weather === "fog") for (let i = 0; i < r.w; i++) { const x = r.x - 3 + ((speck(i, 1) * (r.w + 6) + t * (0.15 + speck(i, 2) * 0.25)) % (r.w + 6)), y = r.y + speck(i, 3) * r.h, s = 1.6 + speck(i, 4) * 1.8, g = c.createRadialGradient(x, y, 0, x, y, s); g.addColorStop(0, "rgba(190,206,214,.15)"); g.addColorStop(1, "rgba(190,206,214,0)"); p.oval(x, y, s, s * 0.6, g); }
+      else for (let i = 0; i < r.w * r.h; i++) { const fast = weather === "rain" ? 9 : 1.2, x = r.x + speck(i, 5) * r.w + (weather === "snow" ? Math.sin(t + i) * 0.2 : 0), y = r.y + ((speck(i, 6) * r.h + t * fast) % r.h); if (weather === "rain") p.line([x, y, x - 0.04, y + 0.3], "rgba(190,215,230,.35)", 0.018); else p.oval(x, y, 0.035, 0.035, "rgba(255,255,255,.7)"); }
+      c.restore();
+    }
+  }
+  #dust(p: Pen, scene: Scene, t: number): void {
+    const r = this.#case.rooms.find((x) => x.id === scene.room_id)!;
+    if (r.outdoor) return;
+    for (let i = 0; i < 22; i++) { const x = r.x + ((speck(i, 11) * r.w + t * 0.06 * (speck(i, 12) - 0.3) + r.w * 9) % r.w), y = r.y + ((speck(i, 13) * r.h - t * 0.05 * speck(i, 14) + r.h * 99) % r.h), a = 0.1 + 0.22 * (Math.sin(t * 0.9 + i * 3) + 1) / 2; p.oval(x, y, 0.018, 0.018, `rgba(255,232,180,${a})`); }
+  }
+}

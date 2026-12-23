@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Rank, Text } from "./common.ts";
+import { Level, Rank, Text } from "./common.ts";
 
 const Positive = z.number().positive(), Count = z.number().int().min(0);
 
@@ -35,6 +35,7 @@ export const Tools = z.strictObject({
     id: Text, label: Text,
     units: z.array(z.strictObject({ symbol: Text, factor: Positive.describe("combien d'unités de base contient cette unité") })).min(2),
   })).min(1),
+  calculator_extra_keys: z.record(Level, z.array(z.strictObject({ label: Text, insert: Text }))).describe("touches ajoutées à la calculatrice selon le niveau de l'enquête"),
   unit_aliases: z.record(Text, z.array(Text).min(1)),
 });
 export type Tools = z.infer<typeof Tools>;

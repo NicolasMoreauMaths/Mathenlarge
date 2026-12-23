@@ -108,7 +108,7 @@ export class Game {
   inspect(objectId: string) {
     const { inv } = this.#current(), r = inv.inspect(objectId);
     if (r.code === "found" && inv.case.clues.some((c) => c.id === r.evidence!.id)) this.progress.counters.clues_collected++;
-    this.cue(r.code === "found" ? "pickup" : "inspect");
+    this.cue(r.code === "found" ? "pickup" : (r.code === "seen" && r.object.reaction?.sound) || "inspect");
     this.commit();
     return r;
   }
