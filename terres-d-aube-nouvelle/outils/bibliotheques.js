@@ -7,8 +7,8 @@ export {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 export {MeshoptDecoder as MeshoptSecours} from '../node_modules/meshoptimizer/meshopt_decoder_reference.js';
 export {clone as cloner} from 'three/examples/jsm/utils/SkeletonUtils.js';
 export {ImprovedNoise} from 'three/examples/jsm/math/ImprovedNoise.js';
-export {EffectComposer,RenderPass,EffectPass,BloomEffect,VignetteEffect,SMAAEffect,ToneMappingEffect,ToneMappingMode} from 'postprocessing';
+export {EffectComposer,RenderPass,EffectPass,BloomEffect,VignetteEffect,SMAAEffect,ToneMappingEffect,ToneMappingMode,Effect,EffectAttribute} from 'postprocessing';
 // Chargé à la demande : seulement en qualité belle.
-export const chargerCoins=()=>import('n8ao').then(m=>m.N8AOPostPass);
+export const chargerEffets=()=>import('./effets.js');
 export {Story} from 'inkjs';
 export {default as nipplejs} from 'nipplejs';

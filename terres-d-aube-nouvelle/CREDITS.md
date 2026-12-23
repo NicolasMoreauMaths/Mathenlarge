@@ -20,6 +20,7 @@ Tout ce qui se voit et s'entend vient de ressources libres. Rien n'est repris de
 | Terre et herbe du sol (2K handpainted style textures) | rubberduck | CC0 |
 | Pavés de la place : même pierre que les maisons | Quaternius | CC0 |
 | Ombres de contact (N8AO) | N8python | CC0 |
+| Rayons de lumière (three-good-godrays), en essai | Casey Primozic, d'après N8python | Zlib |
 | Icônes | Phosphor | MIT |
 | Polices Fredoka et Nunito | leurs auteurs, via Google Fonts | OFL |
 | three.js, inkjs, nippleJS | leurs auteurs | MIT |
