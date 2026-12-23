@@ -2,7 +2,7 @@
    depuis la page (réponses justes, partielles, fausses, vides), le professeur ouvre les liens reçus par mail,
    corrige et rend une copie. Une copie envoyée avant l'ajout de l'exercice 5 doit aussi rester lisible. */
 const { chromium, devices } = require('playwright'); const fs = require('fs');
-const { demarrer, tmp, suivi, charger, devoir, nbQuestions } = require('./outils');
+const { demarrer, sansCode, tmp, suivi, charger, devoir, nbQuestions } = require('./outils');
 const ID = 'dm1_4eme_2027', NB = nbQuestions(ID), EX5 = ['q51', 'q52', 'q53a', 'q53b', 'q54'];
 const C = 'L\'évènement contraire de A est : ';
 const PHRASE = C + '« obtenir une somme inférieure ou égale à 5 »';
@@ -34,7 +34,7 @@ const ELEVES = [
     await p.waitForTimeout(400); await p.reload(); await p.waitForFunction(() => window.__dm);
     await p.evaluate(() => document.querySelectorAll('.ae-b[data-n="3"]').forEach(x => x.click()));
     const m = (await p.locator('#verifQ').textContent()).match(/(\d+) × (\d+)/); await p.fill('#verifRep', String(m[1] * m[2]));
-    await p.locator('#btnEnvoi').tap(); await p.waitForTimeout(400);
+    await p.locator('#btnEnvoi').tap(); await sansCode(p); await p.waitForTimeout(400);
     if (await p.locator('#confirme').isVisible()) await p.locator('#confirmeOui').tap();
     for (let i = 0; i < 40 && !envoi; i++) await p.waitForTimeout(100);
     await ctx.close(); return envoi;

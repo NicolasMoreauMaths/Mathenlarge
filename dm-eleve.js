@@ -119,6 +119,12 @@ var COQUILLE = {
   '    <input type="text" inputmode="numeric" id="verifRep" autocomplete="off" maxlength="3" aria-describedby="verifQ">',
   '  </div>',
   '  <button type="button" class="btn-envoi" id="btnEnvoi">Envoyer mon devoir</button>',
+  '  <div class="confirme" id="rappelCode" hidden>',
+  '    <label for="rappelSaisie">🔑 Tu as un code personnel ? Entre-le maintenant : ta copie arrivera directement chez ton professeur, et tes réponses sont gardées.</label>',
+  '    <form id="rappelForm" novalidate><input type="text" id="rappelSaisie" placeholder="RENARD-1234-AB" maxlength="24" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="btn-clair plein">Entrer mon code</button></form>',
+  '    <p class="rappel-msg" id="rappelMsg" role="status"></p>',
+  '    <button type="button" class="btn-clair" id="rappelSans">Je n\'ai pas mon code</button>',
+  '  </div>',
   '  <div class="confirme" id="confirme" hidden>',
   '    <span id="confirmeTxt"></span>',
   '    <div><button type="button" class="btn-clair" id="confirmeNon">Je continue mon devoir</button><button type="button" class="btn-clair" id="confirmeOui" style="background:#059669;border-color:#059669">Envoyer quand même</button></div>',
@@ -1534,16 +1540,18 @@ function peindreEnvoi() {
   btn.disabled = envoiEnCours || reste <= 0;
   btn.textContent = reste > 0 ? 'Renvoyer mon devoir corrigé' : 'Devoir envoyé ✓';
 }
+var sansCode = false;   /* l'élève a dit qu'il n'a pas son code : on ne le redemande plus */
 function envoyer() {
   if (envoiEnCours) return;
   $('#envoiSecours').hidden = true;
+  if (S.env.length >= CONFIG.ENVOIS_MAX) return;
+  if (CODE && !avecCode && !sansCode) { message('', ''); $('#confirme').hidden = true; messageCode('', ''); $('#rappelCode').hidden = false; $('#rappelSaisie').focus(); return; }
   var manque = avecCode ? [] : ['nom', 'prenom', 'classe'].filter(function (k) { return !S.id[k].trim(); });
   ['nom', 'prenom', 'classe'].forEach(function (k) { $('#id-' + k).classList.toggle('manque', manque.indexOf(k) >= 0); });
   if (manque.length) {
     message('err', 'Il manque ton ' + manque.join(', ton ').replace('ton classe', 'ta classe').replace('prenom', 'prénom') + ' en haut de la page.');
     $('#id-' + manque[0]).focus(); return;
   }
-  if (S.env.length >= CONFIG.ENVOIS_MAX) return;
   if (!avecCode && parseInt($('#verifRep').value, 10) !== verif.a * verif.b) { message('err', 'La réponse à la petite vérification n\'est pas la bonne. Réessaie.'); $('#verifRep').focus(); return; }
   if (!confirmeOk) {
     var vides = [], exs = {};
@@ -1804,7 +1812,7 @@ var PB_CODE = {
   refus: 'Les codes ne sont pas encore ouverts ici. Préviens ton professeur. En attendant, tu peux travailler sans code.',
   reseau: 'Internet ne répond pas. Réessaie dans un instant.'
 };
-function messageCode(cls, txt) { var m = $('#codeMsg'); m.className = 'code-msg ' + cls; m.textContent = txt; }
+function messageCode(cls, txt) { var m = $('#codeMsg'); m.className = 'code-msg ' + cls; m.textContent = $('#rappelMsg').textContent = txt; }
 function peindreCode() {
   $('#codeZone').hidden = !CODE || avecCode; $('#codeOuvert').hidden = !avecCode;
   $('#ident').hidden = avecCode || attente; $('#codeAide').hidden = $('#codeOu').hidden = attente;
@@ -1838,7 +1846,7 @@ function codeFerme() {
   CODE.quitter(true).then(function () { peindreCode(); messageCode('ko', 'Ton professeur t\'a donné un nouveau code. Ton devoir est gardé : entre avec ton nouveau code.'); $('#quiEsTu').scrollIntoView({ block: 'center' }); });
 }
 /* Ouvre un code tapé (ou déjà connu) : le devoir commencé avec ce code remplace ce qui est à l'écran. */
-function ouvrirCode(saisie) {
+function ouvrirCode(saisie, pourEnvoyer) {
   var b = $('#codeBtn'); if (b.disabled) return;
   b.disabled = true; messageCode('', 'Je cherche ton devoir…');
   CODE.ouvrir(saisie).then(function (x) {
@@ -1850,7 +1858,11 @@ function ouvrirCode(saisie) {
     var vide = !Object.keys(S.r).length && !S.env.length;
     RETOUR = null; $('#retour').hidden = true; messageCode('', ''); message('', ''); $('#envoiSecours').hidden = true; $('#confirme').hidden = true;
     toutPeindre(); peindreCode(); retourEnLigne(x.plus); prevoirCorrige();
+    $('#rappelCode').hidden = true;
     if (deja) proposerLocal(deja, vide);
+    /* Code entré au moment d'envoyer : le travail à l'écran est le sien, on le garde sans poser la question. */
+    if (pourEnvoyer && deja && vide) { $('#codeLocalOui').onclick(); message('info', 'Tes réponses sont gardées avec ton code. Tu peux envoyer.'); $('#btnEnvoi').focus(); return; }
+    if (pourEnvoyer) $('#quiEsTu').scrollIntoView({ block: 'center' });
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }).catch(function (e) {
     if (!PB_CODE[e.type] && window.console) console.error(e);
@@ -1880,6 +1892,8 @@ function quitterCode() {
 }
 $('#codeForm').addEventListener('submit', function (e) { e.preventDefault(); ouvrirCode($('#id-code').value); });
 $('#codeFin').addEventListener('click', quitterCode);
+$('#rappelForm').addEventListener('submit', function (e) { e.preventDefault(); ouvrirCode($('#rappelSaisie').value, true); });
+$('#rappelSans').addEventListener('click', function () { sansCode = true; $('#rappelCode').hidden = true; envoyer(); });
 
 /* ══════════ 9. DÉMARRAGE ══════════ */
 if (lire(CLE_SOMBRE) === '1') document.body.classList.add('dark');

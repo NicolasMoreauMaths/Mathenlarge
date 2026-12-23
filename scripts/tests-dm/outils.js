@@ -86,6 +86,9 @@ const EMAILJS = fs.readFileSync(path.join(__dirname, 'vendor', 'emailjs-browser-
 /* Fausse bibliothèque : capte les paramètres de l'envoi sans rien envoyer. */
 const FAUX_EMAILJS = 'window.emailjs={init(){},send(s,t,params){window.__capte(params);return Promise.resolve({status:200,text:"OK"});}};';
 
+/* Au premier « Envoyer » sans code personnel, la page demande le code : ces tests répondent « Je n'ai pas mon code ». */
+async function sansCode(page) { if (await page.locator('#rappelCode').isVisible()) await page.click('#rappelSans'); }
+
 /* Compteur d'échecs + conclusion normalisée (« TOUT EST BON » ou « ECHECS : n »). */
 function suivi() {
   const s = { ko: 0, errs: [] };
@@ -103,4 +106,4 @@ function suivi() {
   return s;
 }
 
-module.exports = { RACINE, MOT_ESSAI, demarrer, tmp, lireTmp, charger, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };
+module.exports = { RACINE, MOT_ESSAI, demarrer, sansCode, tmp, lireTmp, charger, devoirs, devoir, nbQuestions, ESSAI, LISTE_AVEC_ESSAI, EMAILJS, FAUX_EMAILJS, suivi };

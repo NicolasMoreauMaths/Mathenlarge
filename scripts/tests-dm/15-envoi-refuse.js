@@ -1,4 +1,4 @@
-const { demarrer, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
+const { demarrer, sansCode, tmp, lireTmp, charger, devoir, EMAILJS, FAUX_EMAILJS, RACINE } = require('./outils');
 const DEVOIR = devoir('dm2_3eme_2027');
 let BASE, FERMER;
 const { chromium, devices } = require('playwright'); const fs = require('fs');
@@ -10,7 +10,7 @@ const LIB = EMAILJS;
   await p.goto(BASE + '/3emedm2-eleve.html'); await p.waitForTimeout(500);
   await p.fill('#id-nom', 'Essai'); await p.fill('#id-prenom', 'Test'); await p.fill('#id-classe', '3e B');
   const m = (await p.locator('#verifQ').textContent()).match(/(\d+) × (\d+)/); await p.fill('#verifRep', String(m[1] * m[2]));
-  await p.locator('#btnEnvoi').tap(); await p.waitForTimeout(300); if (await p.locator('#confirme').isVisible()) await p.locator('#confirmeOui').tap();
+  await p.locator('#btnEnvoi').tap(); await sansCode(p); await p.waitForTimeout(300); if (await p.locator('#confirme').isVisible()) await p.locator('#confirmeOui').tap();
   await p.waitForTimeout(1500);
   const t = await p.locator('#envoiMsg').innerText(); console.log(t);
   console.log(/426 · The quota has been reached/.test(t) && await p.locator('#envoiSecours').isVisible() && await p.evaluate(() => __dm.etat().env.length) === 0 ? 'TOUT EST BON' : 'ECHEC');
