@@ -49,7 +49,7 @@ function afficherPiece(classe: string): void {
   racine.dataset.theme = nuit() ? "dark" : "light";
   racine.style.setProperty("--ambiance", `url("${imageDecor(piece, "flou")}")`);
   document.body.dataset.decor = piece;
-  changerImage("fond", imageDecor(piece, "fond"));
+  changerImage("fond", imageDecor(piece, "piece"));
   $("plateau").hidden = plateau === contenu.personnalisation.bureaux[0]!.id; // le premier est déjà dans la pièce
   if (!$("plateau").hidden) changerImage("plateau", imageDecor(piece, "bureau-" + plateau));
   $("plateau").style.cssText = `top:${S.bureau.haut}%;height:calc(${100 - S.bureau.haut}% + 2px)`; // un peu plus, pour ne pas voir l'autre plateau dessous

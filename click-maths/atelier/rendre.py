@@ -1,7 +1,7 @@
 """Fabrique les images du jeu.
 
   python rendre.py logo                le titre                          → images/logo.webp
-  python rendre.py decors [classe …]    les pièces vides                  → images/decors/<classe>/fond.webp
+  python rendre.py decors [classe …]    les pièces vides                  → images/decors/<classe>/piece.webp
   python rendre.py bureaux [classe …]   les autres plateaux de bureau     → images/decors/<classe>/bureau-<nom>.webp
   python rendre.py couches [classe …]   cahiers, crayons, tableaux et objets posés  → images/decors/<classe>/<nom>.webp et src/data/scenes.json
   python rendre.py vignettes            à relancer après les commandes précédentes
@@ -142,7 +142,7 @@ def decor(classe, essais, k, bureau=None):
     im = Image.open(f).convert("RGB")
     if bureau:
         im = im.crop((0, round(haut * im.height / 100), im.width, im.height))
-    im.save(os.path.join(dossier(classe), f"bureau-{bureau}.webp" if bureau else "fond.webp"), quality=84, method=6)
+    im.save(os.path.join(dossier(classe), f"bureau-{bureau}.webp" if bureau else "piece.webp"), quality=84, method=6)
 
 
 def pages():
@@ -249,9 +249,9 @@ def vignettes():
     """La pièce avec ses objets, en petit (choix de la classe), et une version floue (fond de la page)"""
     for c in lire_scenes()["decors"]:
         d = dossier(c["classe"])
-        if not os.path.exists(os.path.join(d, "fond.webp")):
+        if not os.path.exists(os.path.join(d, "piece.webp")):
             continue
-        im = Image.open(os.path.join(d, "fond.webp")).convert("RGBA")
+        im = Image.open(os.path.join(d, "piece.webp")).convert("RGBA")
         im.convert("RGB").resize((96, 80), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5)).save(os.path.join(d, "flou.webp"), quality=80, method=6)
         cahier = decors.CAHIERS[c["classe"]]
         for nom, o in [("tableau-vert", c["tableaux"]["vert"]), ("cahier-" + cahier, c["cahiers"][cahier]), *((o["id"], o) for o in c["objets"]), ("crayon-jaune", c["crayons"]["jaune"])]:

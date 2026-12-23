@@ -142,6 +142,7 @@ NUIT=1 env/bin/python rendre.py couches 6e:6e-angles   # NUIT=1 : la même image
 
 Pour **un nouvel objet** : l'ajouter dans `ameliorations.json` et `questions/`, le dessiner dans `objets.py`, lui donner une place
 dans `decors.py`, puis lancer `icones`, `couches` et `vignettes`, de jour et de nuit. `npm run validate` signale une image qui manque ou qui ne sert pas.
+Une image très différente de l'ancienne doit changer de nom : sinon un élève qui a déjà joué revoit l'ancienne à sa première visite.
 
 ## Commandes
 

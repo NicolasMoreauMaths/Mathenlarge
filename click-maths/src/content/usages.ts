@@ -44,7 +44,7 @@ export function verifierImages(contenu: Contenu): Probleme[] {
   for (const x of tableaux) for (const nuit of ["", "-nuit"]) attendues.add(`pupitre/tableau-${x.id}${nuit}.webp`);
   for (const x of claviers) for (const morceau of ["socle", "chiffre", "signe"]) attendues.add(`pupitre/clavier-${x.id}-${morceau}.webp`);
   for (const nom of [...perso, ...plateaux, ...claviers.map((x) => "clavier-" + x.id), ...moments.map((x) => "moment-" + x.id)]) attendues.add(`objets/${nom}.webp`);
-  for (const d of contenu.scenes.decors) for (const nom of ["fond", "flou", "vignette", ...perso, ...plateaux.slice(1), ...d.objets.map((o) => o.id)]) for (const nuit of ["", "nuit/"]) attendues.add(`decors/${d.classe}/${nuit}${nom}.webp`);
+  for (const d of contenu.scenes.decors) for (const nom of ["piece", "flou", "vignette", ...perso, ...plateaux.slice(1), ...d.objets.map((o) => o.id)]) for (const nuit of ["", "nuit/"]) attendues.add(`decors/${d.classe}/${nuit}${nom}.webp`);
   for (const f of attendues) if (!existsSync(join(dossier, f))) problemes.push({ niveau: "erreur", fichier: "images/" + f, ou: "image", message: "image absente : la fabriquer avec atelier/rendre.py" });
   for (const f of readdirSync(dossier, { recursive: true }) as string[]) if (f.endsWith(".webp") && !attendues.has(f.replaceAll("\\", "/"))) problemes.push({ niveau: "avertissement", fichier: "images/" + f, ou: "image", message: "image jamais affichée" });
   return problemes;
