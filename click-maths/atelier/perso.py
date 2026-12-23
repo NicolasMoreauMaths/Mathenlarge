@@ -80,6 +80,8 @@ def grand_crayon(nom):
 
 # ── Leurs images dans le panneau de choix ──
 def icone_crayon(nom):
+    if nom == "baguette":  # l'étoile en haut, de face
+        return lambda: groupe([groupe(CRAYONS[nom](1.6, 0.13), (0, 0, 0), (0, 0, 90))], (0, 0, 1.36), (0, 218, 0))
     return lambda: groupe(CRAYONS[nom](1.6, 0.13), (0, 0, 0), (0, 38, 0))
 
 
