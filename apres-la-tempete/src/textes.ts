@@ -1,10 +1,11 @@
 import { arrondi, court, fr, thales } from "./maths.ts";
-import type { Erreur, Mesure, Verdict } from "./maths.ts";
+import type { Erreur, Mesure } from "./maths.ts";
 
 // Tous les mots du jeu. Aides : mots simples, sans formule, sans réponse (règles de notes/regles_indices.md).
 export const objectifs = {
   kit: "Prends le matériel posé sur la caisse, au début de la jetée",
-  crochet: "Va au pied du phare et accroche le mètre à la prise jaune",
+  talkie: "Rejoins le technicien, au pied du phare",
+  crochet: "Accroche le mètre à la prise jaune, par terre",
   laser: "Recule sur la jetée et pose le laser là où tu veux",
   viser: "Relève le rayon vert jusqu'à la poulie, au bout du bras jaune",
   mire: "Reviens vers le phare avec la mire et plante-la dans le rayon",
@@ -14,29 +15,37 @@ export const objectifs = {
 } as const;
 export type Etape = keyof typeof objectifs;
 
+/** Une réplique : qui parle, et ce qui est dit. */
+export type Replique = readonly [qui: string, texte: string];
+export const PORT = "Haut-parleur du port", TECH = "Technicien", TOI = "Toi";
 export const radio = {
-  debut: "Ici le port. La tempête a arraché le câble du phare, et un chalutier est encore dehors. Sans lumière, il ne trouvera pas l'entrée.",
-  mission: "Il y a un câble neuf sur le treuil, tout en haut. Il doit descendre de la poulie jusqu'à la prise jaune, au pied de la tour. À toi de trouver la bonne longueur.",
-  kit: "Tu as un mètre ruban, un laser et une mire de 4 mètres : une grande règle qui tient debout toute seule.",
-  crochet: "Le mètre est accroché. Il se déroule tout seul quand tu recules.",
-  vise: "Le rayon touche la poulie. Prends la mire : quand tu avances, la tache verte monte dessus.",
-  mire: "C'est écrit à la craie sur le quai, et sur ton ardoise. Maintenant, monte au treuil. Dépêche-toi, la brume arrive.",
-  tour: "Plus de courant là-dedans : allume ta lampe. Et attention, les marches sont mouillées.",
-  galerie: "Tu es en haut ! La brume cache la prise : d'ici, personne ne pourra te dire quand arrêter le câble.",
-  treuil: "Tourne la manivelle, le compteur donne la longueur descendue. Attention, le frein coupe le câble : tu n'as qu'un essai. Fais ton calcul avant.",
-  court: "La fiche pend dans le vide. Elle n'arrive pas à la prise.",
-  long: "Il y a trop de câble, il traîne par terre. La première vague va l'emporter.",
-  suivant: "Ce câble est perdu, mais il reste un autre phare près de la passe. Il n'a pas la même hauteur : reprends tes mesures, je t'ai mis un indice sur l'ardoise.",
-  bon: "La fiche est dans la prise ! Je mets le courant…",
-  bateau: "Ici le chalutier. Je vois la lumière ! Je rentre.",
-} as const;
+  debut: [PORT, "La tempête a arraché le câble du phare, et un chalutier est encore dehors. Sans lumière, il ne trouvera pas l'entrée."],
+  mission: [PORT, "Il y a un câble neuf sur le treuil, tout en haut. Il doit descendre de la poulie jusqu'à la prise jaune. À toi de trouver la bonne longueur. Un technicien t'attend au pied du phare."],
+  kit: ["Dans la valise", "Un laser et un mètre ruban. Et contre la caisse, une mire de 4 mètres : une grande règle qui tient debout toute seule."],
+  salut: [TECH, "Salut ! Moi, je reste ici, à côté de la prise. Prends ce talkie, on se parlera avec."],
+  test: [TECH, "Un, deux… Tu me reçois ?"],
+  prise: [TECH, "La prise est là, par terre. Accroche ton mètre dessus pour mesurer."],
+  crochet: [TECH, "Le mètre est accroché. Il se déroule tout seul quand tu recules."],
+  vise: [TECH, "Le rayon touche la poulie. Prends la mire : quand tu avances, la tache verte monte dessus."],
+  mire: [TECH, "C'est écrit à la craie sur le quai, et sur ton ardoise. Maintenant, monte au treuil. Dépêche-toi, la brume arrive."],
+  tour: [TECH, "Plus de courant là-dedans : allume ta lampe. Et attention, les marches sont mouillées."],
+  galerie: [TECH, "Avec cette brume, tu ne vois plus la prise. Mais moi, je suis juste à côté."],
+  treuil: [TECH, "Tourne la manivelle, le compteur donne la longueur descendue. Quand tu as la bonne longueur, serre le frein : je regarde de mon côté."],
+  vide: [TECH, "Je ne vois rien arriver. Descends d'abord du câble avec la manivelle."],
+  demande: [TOI, "C'est bon de ton côté ?"],
+  attends: [TECH, "Attends, je regarde…"],
+  non: [TECH, "Non, ce n'est pas bon de mon côté. Remonte ton câble."],
+  bon: [TECH, "C'est bon de mon côté ! La fiche est dans la prise. Je mets le courant…"],
+  bateau: ["Chalutier", "Je vois la lumière ! Je rentre."],
+} as const satisfies Record<string, Replique>;
 
-export function retour(e: Erreur, v: Verdict): string {
-  if (e === "morceau") return "Regarde ton ardoise. Au sol, où commence le grand triangle, et où finit-il ?";
-  if (e === "ajout") return "Dans Thalès, on compare des quotients. Est-ce que ton calcul part bien d'une égalité de quotients ?";
-  if (e === "inverse") return "Le phare est bien plus haut que la mire. Vérifie quel triangle tu as mis en haut dans tes quotients.";
-  if (e === "presque") return "Tu y es presque. Garde les nombres exacts de ton ardoise, et arrondis seulement à la fin.";
-  return v === "court" ? "Il manque du câble. Reprends ton ardoise : quelles longueurs vont ensemble ?" : "Il y a trop de câble. Reprends ton ardoise : quelles longueurs vont ensemble ?";
+/** Après un refus : une question sur la méthode. Jamais « trop court », « trop long » ni « presque » : sinon, on pourrait deviner. */
+export function retour(e: Erreur, essais: number): Replique {
+  const t = e === "morceau" ? "Regarde ton ardoise. Au sol, où commence le grand triangle, et où finit-il ?"
+    : e === "ajout" ? "Dans Thalès, on compare des quotients. Est-ce que ton calcul part bien d'une égalité de quotients ?"
+    : e === "inverse" ? "Vérifie quel triangle tu as mis en haut dans tes quotients."
+    : essais % 2 ? "Reprends ton ardoise : quelles longueurs vont ensemble ?" : "Refais ton calcul avec les nombres exacts de l'ardoise, et arrondis seulement à la fin.";
+  return [TECH, t];
 }
 
 export const aides = [

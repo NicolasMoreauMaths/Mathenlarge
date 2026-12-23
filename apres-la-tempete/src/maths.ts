@@ -7,7 +7,7 @@
 export interface Tirage { poulie: number } // hauteur BC, en m
 export interface Mesure { AB: number; AM: number; MN: number }
 export type Verdict = "court" | "bon" | "long";
-export type Erreur = "morceau" | "ajout" | "inverse" | "presque" | "inconnue";
+export type Erreur = "morceau" | "ajout" | "inverse" | "inconnue";
 
 export const AB_MIN = 20, AB_MAX = 60, AM_MIN = 2, MIRE = 4, CABLE_MAX = 45;
 /** Le laser se cale tous les 50 cm, la mire tous les 10 cm : l'élève peut choisir des nombres commodes. */
@@ -34,11 +34,11 @@ export function verdict(longueur: number, t: Tirage): Verdict {
 
 /** D'où vient l'écart ? On compare la longueur déroulée à ce que donnent les erreurs classiques. */
 export function diagnostic(longueur: number, m: Mesure): Erreur {
-  const pres = (x: number) => Math.abs(longueur - x) <= .25, BC = thales(m), MB = m.AB - m.AM;
+  const pres = (x: number) => Math.abs(longueur - x) <= .25, MB = m.AB - m.AM;
   if (pres(MB * m.MN / m.AM)) return "morceau";      // MB au lieu de AB
   if (pres(m.MN + MB)) return "ajout";               // « + » au lieu de « × »
   if (pres(m.MN * m.AM / m.AB) || pres(m.AB * m.AM / m.MN)) return "inverse";
-  return Math.abs(longueur - BC) <= 1.2 ? "presque" : "inconnue";
+  return "inconnue";
 }
 export const fr = (x: number, n: number) => x.toFixed(n).replace(".", ",").replace("-", "−");
 /** « 4 », « 4,5 », « 2,64 » : sans zéros inutiles. */

@@ -38,6 +38,7 @@ export class Son {
   clic(): void { this.souffle(3200, 3, .5, .035); this.note(1900, .05, .04, "square"); }
   prise(): void { this.souffle(700, 1, .8, .12); this.note(240, .16, .12, "triangle", 120); }
   radio(): void { this.souffle(2100, 1.4, .3, .24, "bandpass", .01); this.note(1180, .05, .07, "square", 1180, .05); this.souffle(2600, 2, .12, .5, "bandpass", .2); }
+  charniere(): void { this.note(420, .03, .5, "sawtooth", 610, 0, .1); this.souffle(900, 3, .2, .35, "bandpass", .05); }
   erreur(): void { this.note(190, .16, .3, "triangle", 130); }
   gerbe(): void { this.souffle(1500, .5, .3, 1.5, "bandpass", .28, 520); }
   dérouler(oui: boolean): void {

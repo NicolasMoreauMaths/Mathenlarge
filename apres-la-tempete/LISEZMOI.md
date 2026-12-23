@@ -5,11 +5,12 @@ chalutier est encore en mer. L'élève mesure sur le quai (mètre ruban, laser, 
 puis descend le câble au treuil et l'arrête à la longueur qu'il a trouvée. **Théorème de Thalès, 3e.**
 
 Le calcul ne se tape pas dans une case : c'est la manivelle du treuil qui donne la réponse. La brume cache la
-prise, donc il faut avoir calculé pour savoir où s'arrêter. Trop court, la fiche pend dans le vide ; trop long, le
-câble traîne par terre ; juste, le phare se rallume et le chalutier rentre. 
+prise, donc il faut avoir calculé pour savoir où s'arrêter. Juste, le phare se rallume et le
+chalutier rentre.
 
-**Un seul essai par câble.** Après une erreur, le jeu l'explique, ajoute un indice et passe à un phare d'une autre
-hauteur : tâtonner n'apprend rien. L'élève refait ses mesures, mais remonte directement au treuil.
+**Le technicien.** Il attend au pied du phare, donne un talkie-walkie, puis répond de là-haut : « c'est bon de mon
+côté » ou « ce n'est pas bon ». Il ne dit jamais s'il manque du câble ou s'il y en a trop, et la brume cache la prise :
+on ne peut pas s'approcher de la réponse à tâtons. Après un refus, le câble remonte et il pose une question sur la méthode.
 
 **État : prototype d'une seule mission.** La page porte `noindex`, n'est reliée à aucune autre page du site et
 n'est pas dans le plan du site.
@@ -35,9 +36,10 @@ pas en l'ouvrant d'un double-clic) ; la version `--autonome`, non.
 | `src/textes.ts` | tous les mots : objectifs, radio, indices, retours, correction, dessin de l'ardoise |
 | `src/plan.ts` | cotes du lieu, zones où l'on marche, escalier, fenêtres, galerie |
 | `src/jeu.ts` | déroulement, commandes clavier / souris / doigts, ardoise, treuil |
-| `src/monde/` | ciel, mer, brume et chalutier (`large.ts`), phare, escalier (`tour.ts`), treuil, matériel, rendu |
+| `src/monde/` | ciel, mer, brume et chalutier (`large.ts`), phare, escalier (`tour.ts`), treuil, matériel, technicien et main du joueur (`personnages.ts`), rendu |
 | `src/son.ts` | sons fabriqués par le navigateur, sans fichier |
-| `atelier/textures.py` | fabrique `images/` à partir de photos CC0 (voir `licences.txt`) |
+| `atelier/textures.py` | fabrique les matières de `images/` à partir de photos CC0 (voir `licences.txt`) |
+| `atelier/personnage.py` | assemble le technicien et la main du joueur à partir des données CC0 de MakeHuman |
 
 ## Règles du calcul
 

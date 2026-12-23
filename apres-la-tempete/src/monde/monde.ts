@@ -16,6 +16,7 @@ import type { Materiel } from "./materiel.ts";
 import { Matieres } from "./matieres.ts";
 import { construireTour } from "./tour.ts";
 import type { Tour } from "./tour.ts";
+import { Technicien } from "./personnages.ts";
 import { Brume, Chalutier } from "./large.ts";
 
 export type Qualite = "legere" | "moyenne" | "haute";
@@ -31,7 +32,7 @@ export class Monde {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(62, 1, .06, 9000);
   readonly matieres: Matieres;
-  readonly ciel: Ciel; readonly mer: Mer; readonly lieu: Lieu; readonly materiel: Materiel; readonly cable: Cable;
+  readonly ciel: Ciel; readonly mer: Mer; readonly lieu: Lieu; readonly materiel: Materiel; readonly cable: Cable; readonly technicien: Technicien;
   phare: Phare; tour: Tour; readonly nappe: Brume; readonly bateau: Chalutier;
   lumiere = 0; // éclat du phare, de 0 à 1
   courant = 0; // ampoules de l'escalier
@@ -52,9 +53,9 @@ export class Monde {
     this.ciel = new Ciel(this.rendu, this.scene, this.matieres.bruit, r.ombres);
     this.lieu = construireLieu(this.matieres, r.detail); this.phare = construirePhare(this.matieres, hPoulie); this.tour = construireTour(this.matieres, hPoulie);
     this.nappe = new Brume(this.matieres.bruit); this.bateau = new Chalutier(this.matieres);
-    this.materiel = construireMateriel(this.matieres); this.cable = new Cable(this.matieres);
+    this.materiel = construireMateriel(this.matieres); this.cable = new Cable(this.matieres); this.technicien = new Technicien(this.matieres, dossier);
     this.mer = new Mer(this.ciel, this.matieres.bruit, this.lieu.rivage, r.detail);
-    this.scene.add(this.lieu.groupe, this.phare.groupe, this.materiel.groupe, this.cable.groupe, this.mer.maille, this.tour.groupe, this.nappe.groupe, this.bateau.groupe);
+    this.scene.add(this.lieu.groupe, this.phare.groupe, this.materiel.groupe, this.cable.groupe, this.mer.maille, this.tour.groupe, this.nappe.groupe, this.bateau.groupe, this.technicien.groupe, this.camera); this.camera.add(this.technicien.main);
     this.mer.maille.material.uniforms.uPhare!.value = this.phare.faisceau;
     if (r.post) {
       const cible = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -88,7 +89,7 @@ export class Monde {
   rendre(dt: number): void {
     this.temps += dt; const t = this.temps, c = this.camera.position;
     if (this.rendu.shadowMap.enabled && ++this.images % 3 === 0) this.rendu.shadowMap.needsUpdate = true;
-    this.ciel.suivre(c, t); this.mer.animer(t, c); this.lieu.animer(t, dt); this.phare.allumer(t, this.lumiere); this.nappe.animer(t, c, this.ciel); this.bateau.animer(t);
+    this.ciel.suivre(c, t); this.mer.animer(t, c); this.lieu.animer(t, dt); this.phare.allumer(t, this.lumiere); this.nappe.animer(t, c, this.ciel); this.bateau.animer(t); this.technicien.animer(t, dt, c);
     if (this.tour.groupe.visible) this.tour.eclairer(this.camera, this.ciel.heure === "nuit", this.courant);
     if (this.composeur) { this.film!.uniforms.uT!.value = t; this.composeur.render(dt); } else this.rendu.render(this.scene, this.camera);
   }

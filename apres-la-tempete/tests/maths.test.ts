@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AB_MAX, AB_MIN, AM_MIN, MIRE, PAS_AB, PAS_AM, afficher, amMax, arrondi, caler, calculer, diagnostic, mesurer, thales, tirer, verdict } from "../src/maths.ts";
 import { DEMI_LARGEUR, FIN_JETEE, fenetres, galerie, marchable, montee } from "../src/plan.ts";
+import { radio, retour } from "../src/textes.ts";
 
 const auHasard = () => { const t = tirer(), AB = caler(AB_MIN + Math.random() * (AB_MAX - AB_MIN), PAS_AB), AM = caler(AM_MIN + Math.random() * (amMax(t, AB) - AM_MIN), PAS_AM); return { t, m: mesurer(t, AB, AM) }; };
 
@@ -19,10 +20,14 @@ test("prendre MB au lieu de AB donne toujours un câble trop court, et le jeu le
 test("répondre au hasard réussit rarement, même en connaissant les hauteurs possibles", () => {
   for (const L of [23, 24.5, 26, 27.5, 29]) { let n = 0; for (let i = 0; i < 20000; i++) if (verdict(L, tirer()) === "bon") n++; assert.ok(n / 20000 < .12, `${L} : ${n / 20000}`); }
 });
+test("le technicien ne donne aucun indice sur la longueur", () => {
+  const paroles = [...Object.values(radio), ...(["morceau", "ajout", "inverse", "inconnue"] as const).flatMap((e) => [retour(e, 1), retour(e, 2)])].map(([, t]) => t).join(" ");
+  assert.doesNotMatch(paroles, /trop (court|long)|trop de câble|il manque|presque|plus (haut|bas) que/i);
+});
 test("diagnostics", () => {
   const m = { AB: 40, AM: 4, MN: 2.6 };
   assert.equal(arrondi(thales(m), 2), 26);
-  assert.equal(diagnostic(38.6, m), "ajout"); assert.equal(diagnostic(.3, m), "inverse"); assert.equal(diagnostic(25.4, m), "presque"); assert.equal(diagnostic(15, m), "inconnue");
+  assert.equal(diagnostic(38.6, m), "ajout"); assert.equal(diagnostic(.3, m), "inverse"); assert.equal(diagnostic(25.4, m), "inconnue"); assert.equal(diagnostic(15, m), "inconnue");
 });
 test("calculatrice", () => {
   const cas: [string, number][] = [["2+3×4", 14], ["(2+3)×4", 20], ["10÷4", 2.5], ["40×2,6÷4", 26], ["−3+5", 2], ["2(3+1)", 8], ["8−3−2", 3], ["8÷4÷2", 1]];

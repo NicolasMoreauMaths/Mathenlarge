@@ -15,7 +15,7 @@ const donnee = (f: string, type: string) => `data:${type};base64,${readFileSync(
 
 /** Tout dans un seul fichier : photos, polices, et liens vers le site publié. */
 function embarquer(page: string): string {
-  const images: Record<string, string> = {}; for (const f of readdirSync(join(JEU, "images"))) images[f.replace(".webp", "")] = donnee(join(JEU, "images", f), "image/webp");
+  const images: Record<string, string> = {}; for (const f of readdirSync(join(JEU, "images"))) images[f.replace(/\.\w+$/, "")] = donnee(join(JEU, "images", f), f.endsWith(".bin") ? "application/octet-stream" : "image/webp");
   const dossier = join(SITE, "polices", "google");
   return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u), "font/woff2")})`)}</style>`)
     .replaceAll(/url\("?images\/accueil\.webp"?\)/g, () => `url(${images.accueil})`).replace("<script>", () => `<script>window.__IMG=${JSON.stringify(images)}</script>\n<script>`)
@@ -37,7 +37,7 @@ async function construire(): Promise<void> {
   console.log(`✓ ${ou.slice(SITE.length + 1)} construit (${Math.round(Buffer.byteLength(sortie) / 1024)} Ko)`);
 }
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".ico": "image/x-icon" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".bin": "application/octet-stream", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".ico": "image/x-icon" };
 await construire();
 if (sert) {
   const port = Number(process.env.PORT ?? 4176);

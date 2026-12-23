@@ -14,7 +14,7 @@ function mire(): THREE.CanvasTexture {
 }
 
 export interface Materiel {
-  groupe: THREE.Group; valise: THREE.Object3D[]; laser: THREE.Group; mireObj: THREE.Group; tache: THREE.Sprite;
+  groupe: THREE.Group; kit: { caisse: THREE.Group; valise: THREE.Group; couvercle: THREE.Group; mire: THREE.Group; ranger: () => void }; laser: THREE.Group; mireObj: THREE.Group; tache: THREE.Sprite;
   tendre: (x: number, z: number) => void; detendre: () => void; poserLaser: (x: number, z: number) => void; pointer: (vers: THREE.Vector3 | null, touche: boolean) => void;
   poserMire: (x: number, z: number, cap: number, vert: number | null) => void; craie: (k: number, texte: string, x: number, z: number, cap?: number) => void; effacer: (k?: number) => void;
 }
@@ -36,10 +36,17 @@ export function construireMateriel(m: Matieres): Materiel {
   // Caisse de matériel, à l'entrée de la jetée
   const caisse = new THREE.Group(); caisse.position.set(1.55, PONT, 86.6); caisse.rotation.y = -.5; G.add(caisse);
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) caisse.add(maille(boite(1, .13, .025, 1.1, i * .3), bois, 0, .09 + i * .145, s * .3), maille(boite(.025, .13, .58, 1.1, i * .4), bois, s * .49, .09 + i * .145, 0)); caisse.add(maille(boite(1.02, .03, .64, 1.1), bois, 0, .6, 0));
-  souder(caisse); const valise = new THREE.Group(); valise.position.y = .615; caisse.add(valise); valise.add(maille(new THREE.BoxGeometry(.46, .2, .34), jaune, -.2, .1, 0), maille(new THREE.BoxGeometry(.47, .012, .35), noir, -.2, .13, 0), maille(new THREE.TorusGeometry(.055, .012, 6, 14, Math.PI), noir, -.2, .2, 0));
-  valise.add(maille(new THREE.CylinderGeometry(.12, .12, .05, 28), jaune, .25, .035, .05), maille(new THREE.CylinderGeometry(.05, .05, .06, 18), noir, .25, .04, .05));
-  const repliee = maille(new THREE.BoxGeometry(.13, 1.4, .05), cotes, .3, .7, .43); repliee.material = faces as never; repliee.rotation.x = -.16; caisse.add(repliee);
-  souder(valise);
+  souder(caisse);
+  // La valise s'ouvre : le laser et le mètre ruban sont rangés dedans, la mire repliée est appuyée contre la caisse
+  const valise = new THREE.Group(), fond = new THREE.Group(), couvercle = new THREE.Group(), mousse = m.uni(0x24282a, { rugosite: .95, taches: .1 }); valise.add(fond, couvercle); caisse.add(valise); couvercle.position.set(0, .13, -.17);
+  fond.add(maille(new THREE.BoxGeometry(.46, .012, .34), jaune, 0, .006, 0)); for (const [l, p, x, z] of [[.46, .012, 0, .164], [.46, .012, 0, -.164], [.012, .34, .224, 0], [.012, .34, -.224, 0]] as const) fond.add(maille(new THREE.BoxGeometry(l, .13, p), jaune, x, .065, z)); fond.add(maille(new THREE.BoxGeometry(.44, .03, .32), mousse, 0, .026, 0));
+  for (const x of [-.13, .13]) fond.add(maille(new THREE.BoxGeometry(.04, .03, .012), acier, x, .118, .174));
+  fond.add(maille(new THREE.BoxGeometry(.15, .1, .24), jaune, -.12, .088, 0), maille(new THREE.BoxGeometry(.154, .026, .244), noir, -.12, .09, 0), maille(new THREE.CylinderGeometry(.036, .04, .04, 20).rotateX(Math.PI / 2), noir, -.12, .09, .13), maille(new THREE.CylinderGeometry(.024, .024, .004, 18).rotateX(Math.PI / 2), m.uni(0x2f8a4c, { rugosite: .1 }), -.12, .09, .151));
+  fond.add(maille(new THREE.CylinderGeometry(.095, .095, .045, 30), jaune, .11, .062, .01), maille(new THREE.CylinderGeometry(.062, .062, .05, 24), noir, .11, .062, .01), maille(new THREE.TorusGeometry(.03, .006, 8, 18).rotateX(Math.PI / 2), acier, .11, .09, .01), maille(new THREE.BoxGeometry(.03, .022, .08), jaune, .11, .062, .12)); souder(fond);
+  couvercle.add(maille(new THREE.BoxGeometry(.464, .012, .344), jaune, 0, .062, .17)); for (const [l, p, x, z] of [[.464, .012, 0, .336], [.464, .012, 0, .004], [.012, .344, .226, .17], [.012, .344, -.226, .17]] as const) couvercle.add(maille(new THREE.BoxGeometry(l, .06, p), jaune, x, .032, z)); couvercle.add(maille(new THREE.BoxGeometry(.44, .025, .32), mousse, 0, .042, .17));
+  couvercle.add(maille(new THREE.CylinderGeometry(.011, .011, .13, 12).rotateZ(Math.PI / 2), noir, 0, .112, .17)); for (const x of [-.065, .065]) couvercle.add(maille(new THREE.BoxGeometry(.016, .05, .02), noir, x, .09, .17)); souder(couvercle);
+  const repliee = new THREE.Group(), regleP = maille(new THREE.BoxGeometry(.13, 1.4, .05), cotes, 0, .7, 0); regleP.material = faces as never; repliee.add(regleP); caisse.add(repliee);
+  const ranger = () => { valise.position.set(0, .615, 0); valise.rotation.set(0, 0, 0); couvercle.rotation.x = 0; repliee.position.set(.3, 0, .43); repliee.rotation.set(-.16, 0, 0); valise.visible = repliee.visible = true; }; ranger();
 
   // Le laser de chantier, au ras du sol : le faisceau part du point A
   const laser = new THREE.Group(), tete = new THREE.Group(); laser.visible = false; G.add(laser); laser.add(tete);
@@ -70,7 +77,7 @@ export function construireMateriel(m: Matieres): Materiel {
   const crochet = maille(new THREE.BoxGeometry(.05, .03, .04), rougeP, 0, PONT + .06, 0); crochet.visible = false; G.add(crochet);
   const tendre = (x: number, z: number) => { const d = Math.max(.01, Math.hypot(x, z)); ruban.scale.x = d; rtex.repeat.x = d; ruban.rotation.y = Math.atan2(-z, x); ruban.visible = crochet.visible = true; };
   const detendre = () => { ruban.visible = crochet.visible = false; };
-  return { groupe: G, valise: [valise, repliee], laser, mireObj, tache, tendre, detendre, poserLaser, pointer, poserMire, craie, effacer };
+  return { groupe: G, kit: { caisse, valise, couvercle, mire: repliee, ranger }, laser, mireObj, tache, tendre, detendre, poserLaser, pointer, poserMire, craie, effacer };
 }
 
 /** Le câble : une ligne de points tirée depuis la poulie, avec sa fiche au bout. */

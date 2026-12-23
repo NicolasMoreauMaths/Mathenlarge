@@ -10,8 +10,10 @@ export const R_GALERIE = 4.1;
 export const R_PLATEFORME = 10.5;
 export const YEUX = 1.65;
 
+export const TECHNICIEN = { x: -1.45, z: -.75, cap: .25 }; // il garde la prise, au pied du phare
+
 /** Objets posés sur le passage : x, z, rayon. */
-const OBSTACLES = [[1.55, 86.6, .85], [-1.6, 81.7, .75], [1.35, 51.5, .6], [-.62, -.14, .35]] as const;
+const OBSTACLES = [[1.55, 86.6, .85], [-1.6, 81.7, .75], [1.35, 51.5, .6], [-.62, -.14, .35], [-1.45, -.75, .5]] as const;
 
 /** Peut-on marcher ici ? */
 export function marchable(x: number, z: number): boolean {
