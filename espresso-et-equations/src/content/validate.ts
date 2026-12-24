@@ -1,16 +1,16 @@
 // Vérifie toutes les banques : d'abord la forme de chaque fichier, puis leur cohérence, puis l'équilibre des scénarios.
 import type { z } from "zod";
-import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
-import type { Achievement, Audit, GameEvent, Ingredient, Recipe, Term, Upgrade } from "../schemas/index.ts";
+import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, GuideFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
+import type { Achievement, Audit, GameEvent, Guide, Ingredient, Recipe, Term, Upgrade } from "../schemas/index.ts";
 import { fillAudit, looksLike } from "./audit-text.ts";
 import { portionCost } from "../engine/economics.ts";
 import type { Shelf } from "../engine/economics.ts";
 import { bestRatio, estimateDay, estimateRun, sampleFacts, worstStart } from "./estimate.ts";
 
-export type RawContent = Record<"ingredients" | "recipes" | "upgrades" | "events" | "audits" | "achievements" | "glossary" | "rules", unknown> & { scenarios: { file: string; data: unknown }[] };
+export type RawContent = Record<"ingredients" | "recipes" | "upgrades" | "events" | "audits" | "achievements" | "glossary" | "rules" | "guide", unknown> & { scenarios: { file: string; data: unknown }[] };
 export type Content = {
   ingredients: Ingredient[]; recipes: Recipe[]; upgrades: Upgrade[]; events: GameEvent[]; audits: Audit[];
-  achievements: Achievement[]; glossary: Term[]; rules: Rules; scenarios: Scenario[];
+  achievements: Achievement[]; glossary: Term[]; rules: Rules; scenarios: Scenario[]; guide: Guide;
 };
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
 
@@ -34,11 +34,11 @@ export function validateContent(raw: RawContent): { content: Content | null; she
   const audits = parse(AuditsFile, raw.audits, "audits.json")?.audits;
   const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
   const glossary = parse(GlossaryFile, raw.glossary, "glossary.json")?.terms;
-  const rules = parse(Rules, raw.rules, "rules.json");
+  const rules = parse(Rules, raw.rules, "rules.json"), guide = parse(GuideFile, raw.guide, "guide.json");
   const parsed = raw.scenarios.map(({ file, data }) => ({ file: `scenarios/${file}`, scenario: parse(Scenario, data, `scenarios/${file}`) }));
   if (!raw.scenarios.length) report("error", "scenarios/")("dossier", "aucun scénario");
   // Inutile de croiser des fichiers mal formés : les messages ci-dessus suffisent.
-  if (!ingredients || !recipes || !upgrades || !events || !audits || !achievements || !glossary || !rules || parsed.some((p) => !p.scenario)) return { content: null, shelf: null, problems };
+  if (!ingredients || !recipes || !upgrades || !events || !audits || !achievements || !glossary || !rules || !guide || parsed.some((p) => !p.scenario)) return { content: null, shelf: null, problems };
   const scenarios = parsed as { file: string; scenario: Scenario }[];
 
   /** Index par identifiant ; signale les doublons */
@@ -56,6 +56,19 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     return map.has(id);
   };
 
+  { // Guide
+    const error = report("error", "guide.json"), seen = new Set<string>();
+    for (const s of guide.steps) {
+      if (seen.has(s.id)) error(s.id, "identifiant utilisé deux fois");
+      seen.add(s.id);
+      if (s.scenario_id && known(scenarioById, s.scenario_id, "scénario", error, s.id) && s.day > scenarioById.get(s.scenario_id)!.duration_days) error(s.id, "ce jour n'existe pas dans le scénario");
+      const asked = s.until.type === "order" ? s.until.ingredient_id : null, offered = scenarios.find((x) => x.scenario.id === s.scenario_id)?.scenario.recipes.flatMap((r) => shelf.recipes.get(r)?.stock_ingredients.map((q) => q.ingredient_id) ?? []) ?? [];
+      for (const id of [s.ingredient_id, asked]) if (id && !offered.includes(id)) error(s.id, `ingrédient « ${id} » : ne sert pas dans ce scénario`);
+      if ((s.target === "ingredient") !== (s.ingredient_id != null)) error(s.id, "ingredient_id va avec target = ingredient");
+      for (const [, term] of s.text.matchAll(/\[\[([^|\]]*)/g)) known(termById, term!, "mot du lexique", error, s.id);
+    }
+    for (const r of guide.reveals) known(scenarioById, r.scenario_id, "scénario", error, "reveals");
+  }
   { // Recettes
     const error = report("error", "recipes.json");
     for (const r of recipes) {
@@ -138,6 +151,6 @@ export function validateContent(raw: RawContent): { content: Content | null; she
       } catch (e) { error(`audit ${id}`, (e as Error).message); }
     }
   }
-  const content = problems.some((p) => p.level === "error") ? null : { ingredients, recipes, upgrades, events, audits, achievements, glossary, rules, scenarios: scenarios.map((s) => s.scenario) };
+  const content = problems.some((p) => p.level === "error") ? null : { ingredients, recipes, upgrades, events, audits, achievements, glossary, rules, guide, scenarios: scenarios.map((s) => s.scenario) };
   return { content, shelf: content && shelf, problems };
 }

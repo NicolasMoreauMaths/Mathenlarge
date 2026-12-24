@@ -5,7 +5,7 @@ import { newProfile } from "./progress.ts";
 
 export const SAVE_KEY = "espresso-et-equations";
 export type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-export const newSave = (): Save => ({ version: 1, profile: newProfile(), settings: { zen: false, speed: "animated", volume: 60, muted: false }, run: null });
+export const newSave = (): Save => ({ version: 1, profile: newProfile(), settings: { zen: false, speed: "animated", volume: 60, muted: false, guide: true }, run: null });
 
 export function loadGame(store: Store, engine: Engine): Save {
   let raw: unknown;

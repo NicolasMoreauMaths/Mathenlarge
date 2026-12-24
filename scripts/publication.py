@@ -72,6 +72,7 @@ DOSSIERS_EXCLUS = {
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
     'espresso-et-equations/tests',
+    'espresso-et-equations/atelier',
     'espresso-et-equations/node_modules',
 }
 # Dossiers exclus où qu'ils soient.

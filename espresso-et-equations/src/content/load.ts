@@ -13,7 +13,7 @@ export function loadContent(dir = DATA): RawContent {
   const one = (name: string) => readJson(join(dir, name + ".json"));
   return {
     ingredients: one("ingredients"), recipes: one("recipes"), upgrades: one("upgrades"), events: one("events"), audits: one("audits"),
-    achievements: one("achievements"), glossary: one("glossary"), rules: one("rules"),
+    achievements: one("achievements"), glossary: one("glossary"), rules: one("rules"), guide: one("guide"),
     scenarios: readdirSync(join(dir, "scenarios")).filter((f) => f.endsWith(".json")).sort().map((file) => ({ file, data: readJson(join(dir, "scenarios", file)) })),
   };
 }

@@ -3,7 +3,7 @@ import type { Content } from "../content/validate.ts";
 import type { Achievement, Profile, RunState } from "../schemas/index.ts";
 import type { Summary } from "./engine.ts";
 
-export const newProfile = (): Profile => ({ achievements: [], scenarios_finished: 0, audits_right: 0, customers_served: 0, audits_right_by_id: {}, best: {} });
+export const newProfile = (): Profile => ({ achievements: [], scenarios_finished: 0, audits_right: 0, customers_served: 0, audits_right_by_id: {}, seen: [], best: {} });
 type Update = { profile: Profile; unlocked: Achievement[] };
 type Test = { metric: string; op: "at_least" | "at_most"; value: number };
 const passes = (tests: readonly Test[], values: Readonly<Record<string, number>>) => tests.every((t) => (t.op === "at_least" ? values[t.metric]! >= t.value : values[t.metric]! <= t.value));

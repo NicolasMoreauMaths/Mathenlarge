@@ -86,11 +86,13 @@ export const Profile = z.strictObject({
   achievements: z.array(Id),
   scenarios_finished: NonNegInt, audits_right: NonNegInt, customers_served: NonNegInt,
   audits_right_by_id: counts,
+  /** les conseils du guide déjà donnés */
+  seen: z.array(Id).default([]),
   best: z.record(Id, z.strictObject({ rank: Rank, net_profit: Num })),
 });
 export type Profile = z.infer<typeof Profile>;
 
-export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean() });
+export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean(), guide: z.boolean().default(true) });
 export type Settings = z.infer<typeof Settings>;
 
 export const Save = z.strictObject({ version: z.literal(1), profile: Profile, settings: Settings, run: RunState.nullable() });

@@ -3,11 +3,14 @@
 Jeu de gestion d'un café (6e/5e, 4e, 3e). L'élève fixe ses prix, commande ses ingrédients et choisit ses
 améliorations ; les audits lui posent des questions sur les comptes de *sa* partie. Pas de mode enseignant.
 
-**État : étape 2 sur 3.** Les données et le moteur sont terminés et testés. L'interface (étape 3) reste à
-faire : il n'y a encore rien à voir à l'écran.
+Le jeu publié est `index.html` (code, styles, polices et données réunis), avec `images/`, `sw.js`, `icons/` et
+`manifest.webmanifest`. **`index.html`, `sw.js` et le manifeste sont construits : ne pas les modifier à la main.**
+Après un changement dans `src/`, lancer `npm run build` ; un test échoue si on l'oublie.
 
 ```bash
 npm install                    # une seule fois
+npm run dev                    # joue sur http://localhost:4176/espresso-et-equations/ (reconstruit au rechargement)
+npm run build                  # construit index.html, sw.js et manifest.webmanifest
 npm run validate               # vérifie les banques et résume l'équilibre des scénarios
 npm run validate -- --audits   # montre en plus chaque audit rempli avec une journée type
 npm run simulate               # fait jouer des joueurs automatiques, pour régler la difficulté
@@ -26,6 +29,7 @@ npm run check                  # validation + typage + tests
 | `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications |
 | `achievements.json` | succès |
 | `glossary.json` | lexique : chaque mot de spécialité, avec un exemple |
+| `guide.json` | conseils de Tante Odette (premiers jours) et jour où chaque onglet apparaît |
 | `rules.json` | réglages communs : limites de prix, hasard, réputation, fréquence des audits |
 | `scenarios/` | un fichier par scénario : durée, caisse, coûts fixes, affluence, élasticité, rangs… |
 
@@ -64,6 +68,7 @@ Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redon
 | `audits.ts` | choix de l'audit du soir et correction de la réponse |
 | `progress.ts` | succès et records |
 | `session.ts` | le fil du jeu pour l'interface : `startGame`, `playDay`, `submitAudit` |
+| `dashboard.ts` | ce que les panneaux affichent : réserve, prévisions, carnet, ventes par article |
 | `storage.ts` | sauvegarde dans le navigateur ; une sauvegarde abîmée ne bloque jamais le jeu |
 
 L'interface ne calcule rien : tout ce qu'elle affiche vient de `quote`, `summarize` et de l'historique
@@ -71,3 +76,21 @@ L'interface ne calcule rien : tout ce qu'elle affiche vient de `quote`, `summari
 
 Après un changement de prix, de coût ou d'affluence, lancer `npm run simulate`. Repères : le joueur « sage »
 doit obtenir A, l'« expert » S, et l'« absent » C.
+
+## L'interface (`src/ui/`)
+
+| Fichier | Rôle |
+|---|---|
+| `app.ts` | le fil : titre, matin, service, ticket du soir, audit, bilan |
+| `title.ts`, `morning.ts`, `reports.ts`, `dialogs.ts` | les écrans et les fenêtres |
+| `stage.ts` | la salle animée (canvas) : elle raconte le bilan déjà calculé par le moteur |
+| `guide.ts` | les bulles de conseil ; les textes sont dans `src/data/guide.json` |
+| `charts.ts` | courbes et barres en SVG, chacune avec son tableau de valeurs |
+| `audio.ts` | sons fabriqués par le navigateur |
+| `styles.css` | PC et tablette couchée d'abord, puis téléphone couché, puis téléphone et tablette debout |
+
+## Les images (`images/`, fabriquées dans `atelier/`)
+
+Un nouvel article, ingrédient, évènement ou une nouvelle amélioration demande une image : `images/objets/<id>.webp`,
+avec le préfixe `ing-`, `ev-` ou `am-`. Le plus simple est d'y déposer une image carrée de 256 px à fond
+transparent. Pour refaire les rendus 3D, voir `atelier/LISEZMOI.md`. Crédits : `licences.txt`.
