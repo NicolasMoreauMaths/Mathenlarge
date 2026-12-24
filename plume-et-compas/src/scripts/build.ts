@@ -70,7 +70,9 @@ export async function buildGame(): Promise<{ bytes: number; warnings: number }> 
     // l'analyseur de formules de JSXGraph s'appuie sur eval ; le jeu ne s'en sert pas
     logOverride: { "direct-eval": "silent" },
   });
-  const js = result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
+  // La licence MIT de JSXGraph demande que sa mention accompagne le code livré.
+  const notice = `/*! JSXGraph — https://jsxgraph.org\n${readFileSync(join(ROOT, "node_modules", "jsxgraph", "LICENSE.MIT"), "utf8").trim()}\n*/\n`;
+  const js = notice + result.outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
   const font = readFileSync(join(ASSETS, "fonts", "patrick-hand-latin.woff2")).toString("base64");
   const css = (await build({
     entryPoints: [join(SRC, "ui", "styles.css")], bundle: true, minify: true, write: false, logLevel: "warning", external: ["__FONT__"],

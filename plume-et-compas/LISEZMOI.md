@@ -38,13 +38,26 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
   deck dont les cartes n'interrogent pas sur tous les thèmes. Tous sont ouverts dès le début ; le
   défi du jour impose le sien, le même pour tout le monde. Après un changement de cartes, vérifier
   avec `npm run simulate -- --deck gomme` que le taux de victoire monte avec les bonnes réponses.
+- **Premier combat guidé** : proposé à la première partie, à refaire depuis « Comment jouer ».
+  Un petit monstre, une main choisie, des bulles qui montrent quoi toucher et pourquoi. Ensuite,
+  une bulle explique chaque nouveauté la première fois qu'elle se présente (plan, boutique,
+  poches…). Tout est écrit dans `guide.json`.
+- **Relectures** : une victoire avec un deck ouvre pour ce deck la relecture 1, puis 2, etc. : la même
+  aventure, avec une règle de plus à chaque fois (`rereads.json`). La difficulté des questions ne
+  change pas. `npm run simulate -- --deck plume --relecture 4` mesure l'effet sur les victoires.
+- **Tes poches** : trois places pour des objets à usage unique, gagnés après un combat, trouvés dans
+  une rencontre ou achetés, et utilisés en combat à n'importe quel moment de son tour.
+- **Énigmes à code** : certaines rencontres cachent un cadenas. L'élève croise plusieurs indices,
+  tourne les roues et a trois essais ; après un essai raté, le jeu dit combien de roues sont bonnes.
+- **Carnet des monstres** (accueil) : une page par monstre, remplie quand on le croise (portrait,
+  histoire, point faible) et complétée quand on le bat (ses attaques). Il reste sur l'appareil.
 - **Code de partie** : à la création d'une partie, saisir le même code sur plusieurs appareils
   donne la même carte et les mêmes ennemis (les questions restent tirées dans les banques).
 - **Défi du jour** (accueil → « Défi du jour ») : chaque jour, une partie identique pour tout le
   monde (code `JOUR-AAAAMMJJ`, d'après la date de l'appareil), avec un coup de pouce et une
   contrainte tirés dans `daily.json`, et un score à la fin. Le meilleur score du jour et la série
   de jours joués restent sur l'appareil.
-- **Succès** (accueil → « Succès ») : 40 objectifs (bronze, argent, or, dont deux secrets), avec
+- **Succès** (accueil → « Succès ») : 46 objectifs (bronze, argent, or, dont deux secrets), avec
   jauge d'avancement. Ils ne sont visibles que par l'élève, sur son appareil.
 - **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
   défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
@@ -73,13 +86,20 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | `src/data/statuses.json` | états (Élan, Déstabilisé, Embrouillé…) |
 | `src/data/relics.json` | reliques (effets passifs) |
 | `src/data/enemies.json` | ennemis, schémas d'intentions, affinités notionnelles, rencontres |
-| `src/data/events.json` | événements à choix (risques / récompenses) |
+| `src/data/events.json` | rencontres à choix (risques / récompenses) ; `code` sur un choix pose une énigme |
+| `src/data/supplies.json` | objets à usage unique (réglages : `supplies` dans `rules.json`) |
+| `src/data/rereads.json` | relectures : une règle de plus par niveau |
+| `src/data/guide.json` | premier combat guidé et bulles de première fois |
 | `src/data/math-bank/*.json` | banques d'exercices, par thème et par niveau |
 | `src/data/texts.json` | vocabulaire du jeu : phrases des effets, mots-clés, aide, messages de correction, bilan |
 | `src/data/audio.json` | sons : quel bruitage à quel moment du jeu, quelle musique dans quelle ambiance, volumes, auteurs et licences |
 | `src/data/achievements.json` | succès : nom, rang, condition (statistique + seuil, combinables avec `all` / `any`) |
 | `src/data/daily.json` | défi du jour : modificateurs (coups de pouce, contraintes), nombre tiré par jour, barème du score |
-| `src/data/interface.json` | lien de retour vers le site, page des paramètres (réglages, valeurs par défaut), textes des succès et du défi |
+| `src/data/interface.json` | lien de retour vers le site, page des paramètres (réglages, valeurs par défaut), textes des succès, du carnet et du défi |
+
+Une exception, voulue : les **modèles de questions** (`src/models/`), des énoncés dont les nombres
+changent à chaque tirage. Il faut des calculs pour fabriquer la réponse et la correction : ils sont
+donc écrits en TypeScript, à part du moteur, qui n'en connaît aucun.
 
 L'interface (`src/ui/`) ne fait qu'afficher ces données ; les dessins sont des fichiers SVG dans
 `src/assets/` (personnages dans `enemies/`, pictogrammes dans `icons/`), désignés par leur nom
@@ -95,7 +115,7 @@ npm test             # tests du moteur
 npm run check        # validation + typage + tests
 npm run build        # reconstruit index.html, sw.js et manifest.webmanifest
 npm run dev          # idem, puis sert le jeu sur http://localhost:4173 (reconstruit à chaque rechargement)
-npm run simulate     # fait jouer des centaines de parties à un robot : équilibrage (--games, --level, --deck)
+npm run simulate     # fait jouer des centaines de parties à un robot : équilibrage (--games, --level, --deck, --relecture)
 ```
 
 Après toute modification des données ou du code, relancer `npm run build` et publier le nouvel
@@ -120,12 +140,40 @@ Un exercice :
 - `type` : `qcm` (avec `choices`, `answer` = le texte exact de la bonne proposition),
   `numeric` (nombre ou fraction ; `tolerance` facultative) ou `expression` (écriture littérale,
   comparée à la réponse quelle que soit sa présentation : `2 + 3x` vaut `3x + 2`).
+- Deux autres types : `figure` (on répond sur le dessin : poser un point, tourner une demi-droite,
+  toucher le bon élément, colorier des parts) et `code` (énigme : `clues`, de 2 à 5 indices, et
+  `answer`, les 2 à 4 chiffres du cadenas ; en JSON seulement, pas depuis un tableur).
+- `table` et `solution_table` (facultatifs) : un petit tableau avec l'énoncé ou dans la correction
+  (proportionnalité, produit en croix…). `?` marque la case à trouver.
+- `figure` (facultatif) : un dessin décrit par des nombres, tracé par JSXGraph. Six sortes : `axis`
+  (droite graduée), `plane` (repère), `angle` (avec rapporteur à deux graduations), `shape`,
+  `bars`, `parts`. Avec `ask`, c'est sur le dessin que l'élève répond (`src/schemas/figure.ts`).
 - `answer_form` (facultatif) : `irreducible`, `decimal`, `integer`, `fraction` pour `numeric` ;
   `expanded` (développée et réduite) ou `factored` pour `expression`. Si la valeur est juste mais
   pas la forme, le jeu propose à l'élève de terminer.
 - Les maths s'écrivent entre `$…$` : `$3/4$` (fraction), `$x^2$`, `$sqrt(49)$`, `$2 * 10^3$`,
   `$24 : 6$`. La virgule décimale est acceptée (`$2,5$`).
 - `difficulty` de 1 à 5. `hint` est consultable avant de répondre ; `solution_steps` s'affiche après.
+
+### Modèles : des questions à nombres variables
+
+574 modèles dans `src/models/` (un fichier par thème, `figures.ts` pour les dessins, `enigmes.ts`
+pour les cadenas) s'ajoutent aux banques. Un modèle s'écrit ainsi :
+
+```ts
+add("double", ["calcul-mental"], { "5e": 1 }, (d) => {
+  const a = d.int(12, 48);
+  return {
+    type: "numeric", prompt: `Calcule le double de $${a}$.`, answer: 2 * a,
+    hint: "Prendre le double, c'est ajouter le nombre à lui-même.",
+    solution_steps: [`$${a} + ${a} = ${2 * a}$.`],
+  };
+});
+```
+
+`{ "5e": 1 }` donne les niveaux et la difficulté ; `d` tire les nombres. Renvoyer `null` si le
+tirage ne convient pas : le jeu retire. `npm run validate` fabrique plusieurs exemples de chaque
+modèle et vérifie énoncé, réponse, indice et correction.
 
 ### Depuis un tableur
 
@@ -137,7 +185,7 @@ npm run bank -- list
 ```
 
 Dans le CSV, les colonnes à valeurs multiples (`choices`, `solution_steps`, `tags`) se séparent
-par `|`. Les en-têtes français sont acceptés (`énoncé`, `réponse`, `indice`, `étapes`…).
+par `|` ; dans un tableau (`table`), `|` sépare les cases et `//` les lignes. Les en-têtes français sont acceptés (`énoncé`, `réponse`, `indice`, `étapes`…).
 L'import vérifie tout avant d'écrire : en cas d'erreur, rien n'est modifié.
 
 ### Depuis le jeu
@@ -154,6 +202,7 @@ Ces banques restent sur l'appareil ; pour les livrer à tous, déposer le fichie
 | `src/schemas/` | schémas Zod de toutes les données |
 | `src/content/` | chargement et validation croisée (identifiants, réponses, couverture) |
 | `src/engine/` | moteur sans affichage : hasard à graine, pioche/défausse/épuisement, états, tour, carte d'acte, partie, tirage des exercices sans répétition récente |
+| `src/models/` | modèles de questions à nombres variables, énigmes à code |
 | `src/engine/math/` | lecture des écritures mathématiques et comparaison des réponses |
 | `src/ui/` | interface (plateau, main, intentions, carte d'acte, tiroir de question et de correction, éditeur de banques) |
 | `src/scripts/` | `validate-banks.ts`, `import-bank.ts`, `simulate.ts`, `build.ts` |
@@ -170,7 +219,8 @@ Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Op
 Textes et dessins créés pour ce jeu, sauf 30 monstres, 3 personnages et une partie des pictogrammes, listés dans
 `src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
 à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),
-aux couleurs du jeu. Ces crédits s'affichent en bas de la page « Paramètres »
+aux couleurs du jeu. Les figures des questions sont tracées par JSXGraph 1.14.4 (licence MIT ou LGPL 3.0), inclus dans
+`index.html` avec sa mention de licence. Ces crédits s'affichent en bas de la page « Paramètres »
 (`drawing_credits` dans `src/data/interface.json`).
 
 Musiques et bruitages : fichiers placés dans le domaine public (CC0 1.0) par leurs auteurs,

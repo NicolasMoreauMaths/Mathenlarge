@@ -156,7 +156,7 @@ export function statusText(content: Content, id: string, stacks: number): string
   const e = def.triggers?.[0]?.effects[0];
   const base = e ? ("amount" in e ? e.amount : "stacks" in e ? e.stacks : 1) : 1;
   const total = base * (e && "per_stack" in e && e.per_stack ? stacks : 1);
-  return fmt(def.description, { stacks, value, total, n: total });
+  return fmt(def.description, { stacks, value, total, n: e ? total : stacks });
 }
 
 /** Ce que prépare un ennemi, phrase par phrase (dégâts réels, états compris). */

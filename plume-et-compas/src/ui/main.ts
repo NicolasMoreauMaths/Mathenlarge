@@ -432,7 +432,7 @@ function showTip(): void {
   const tip = kind && kind in app.content.guide.tips ? app.content.guide.tips[kind as TipScreen] : undefined;
   if (!kind || !tip || app.profile.tips.includes(kind)) return;
   startGuide({
-    steps: [tip], hero: deckOfRun(run, app.content).hero, next: app.content.guide.next, paused: () => !!app.modal || !!$(".banner"),
+    steps: [tip], hero: deckOfRun(run, app.content).hero, next: app.content.guide.next, paused: () => app.busy || quizOpen() || !!app.modal || !!$(".banner"),
     done: () => { app.profile.tips.push(kind); store.saveProfile(app.profile); },
   });
 }
