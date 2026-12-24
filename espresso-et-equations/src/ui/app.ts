@@ -145,7 +145,7 @@ export function createApp(content: Content): App {
     const flash = h("div", { class: "flash" }); document.body.append(flash); audio.play("shutter"); app.photo = stage.photo(); setTimeout(() => flash.remove(), 900);
     await new Promise((ok) => setTimeout(ok, 350)); if (app.phase !== "party") return;
     const done = () => { root.classList.add("out"); document.removeEventListener("keydown", hold); setTimeout(() => { root.remove(); talking = false; go("end"); audio.play("fanfare"); }, reducedMotion() ? 0 : 220); }, see = h("button", { type: "button", class: "btn vert", "data-scene": "end", on: { click: done } }, "Voir le grand bilan");
-    const root = h("div", { class: "scene shot", role: "dialog", "aria-modal": "true", "aria-label": "La photo de la soirée" }, polaroid(app), h("div", { class: "row" }, keepPhoto(app), see)), hold = (e: KeyboardEvent) => { if (e.key !== "Tab") return; const list = [...root.querySelectorAll("button")], i = list.indexOf(document.activeElement as HTMLButtonElement); e.preventDefault(); list[(i + 1) % list.length]?.focus(); };
+    const root = h("div", { class: "scene shot", role: "dialog", "aria-modal": "true", "aria-label": "La photo de la soirée" }, polaroid(app), h("div", { class: "row" }, keepPhoto(app), see)), hold = (e: KeyboardEvent) => { if (e.key !== "Tab" || !root.isConnected || document.querySelector("dialog[open]")) return; const list = [...root.querySelectorAll("button")], i = list.indexOf(document.activeElement as HTMLButtonElement); e.preventDefault(); list[(i + 1) % list.length]?.focus(); };
     document.addEventListener("keydown", hold); document.body.append(root); see.focus({ preventScroll: true });
   }
   function morning(words?: Talk) { app.draft = morningDraft(engine, app.run); app.manual = false; app.tab = "menu"; go("morning");
@@ -166,6 +166,8 @@ export function createApp(content: Content): App {
   function openAudit() { app.audit = { typed: "", hint: false, filled: app.run.pending_audit, result: null, error: "" }; go("audit"); audio.play("alert"); }
 
   function go(phase: Phase, { events }: { events?: string[] } = {}) {
+    if (phase === "title") { document.querySelectorAll(".scene, .workshop").forEach((x) => x.remove()); talking = false; } // on peut quitter en pleine scène, depuis les réglages
+    if (phase === "service") clearBoard();
     app.phase = phase; root.dataset.phase = phase; root.dataset.place = app.small() ? "kiosque" : "salle";
     const run = app.save.run, playing = phase !== "title" && run;
     audio.radio(phase !== "end"); setStage({ events: events ?? (playing && phase === "morning" ? engine.eventsOn(run).map((e) => e.id) : []) });
@@ -210,8 +212,10 @@ export function createApp(content: Content): App {
 
   // ─── Pendant la journée ───
   const out = { revenue: h("b", null, eur(0)), sold: h("b", null, "0"), lost: h("b", null, "0"), slot: h("strong", null, ""), bar: h("i"), items: h("ul", { class: "live-items", "aria-label": "Ventes par article" }), speeds: h("div", { class: "speeds", role: "group", "aria-label": "Vitesse" }) };
+  /** Au début de la journée seulement : changer un réglage en plein service ne remet pas les compteurs à zéro */
+  function clearBoard() { cheered = false; out.items.replaceChildren(); delete out.items.dataset.now; out.revenue.textContent = eur(0); out.sold.textContent = out.lost.textContent = "0"; out.bar.style.width = "0"; out.slot.textContent = engine.scenarioOf(app.run).service.slots[0]!.name; }
   function liveBoard(): HTMLElement {
-    live(); cheered = false; out.items.replaceChildren(); out.revenue.textContent = eur(0); out.sold.textContent = out.lost.textContent = "0"; out.bar.style.width = "0"; out.slot.textContent = engine.scenarioOf(app.run).service.slots[0]!.name;
+    live();
     return h("section", { class: "live", "aria-label": "La journée en cours" }, h("p", { class: "live-slot" }, out.slot, h("span", { class: "live-bar" }, out.bar)),
       h("dl", null, h("div", null, pic("pieces"), h("dt", null, "En caisse aujourd'hui"), h("dd", null, out.revenue)), h("div", null, pic("sourire"), h("dt", null, "Clients servis"), h("dd", null, out.sold)), h("div", null, pic("perte"), h("dt", null, "Clients repartis"), h("dd", null, out.lost))), out.items, out.speeds);
   }
@@ -242,6 +246,11 @@ export function createApp(content: Content): App {
   const guide = createGuide(content, { seen: app.markSeen, setTab: (t) => { app.tab = t; document.querySelector(".desk-scroll")?.scrollTo(0, 0); render(); }, off: () => { app.change({ guide: false }); toast("lexique", "Conseils coupés", "Tu peux les remettre dans les réglages."); }, term: app.term, prepare, nudge: () => audio.play("alert") });
   stage.preloadIcons([...content.recipes.map((r) => r.id), "attente", "alerte"]);
   let timer = 0; addEventListener("resize", () => { clearTimeout(timer); timer = window.setTimeout(() => { if (app.phase !== "party") setStage(); render(); }, 160); });
+  // Échap met en pause et ouvre les réglages, partout où aucune fenêtre n'attend d'être fermée (<dialog> se ferme déjà tout seul). Pas pendant que la photo se prend.
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || e.defaultPrevented || document.querySelector("dialog[open], .novelty") || (app.phase === "party" && !document.querySelector(".scene"))) return;
+    e.preventDefault(); app.dialogs.settings();
+  });
   // Au clavier : 1 à 6 pour les onglets, O pour ouvrir, R pour la radio, 1 2 4 pour la vitesse pendant la journée
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || talking || guide.locked() || document.querySelector("dialog[open]") || (e.target as HTMLElement).matches?.("input")) return;

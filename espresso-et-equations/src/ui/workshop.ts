@@ -44,7 +44,7 @@ export function openWorkshop(app: App, recipeId: string, help: boolean, end: () 
     app.audio.play("right"); say.replaceChildren(...(help ? ["Il te reste ", h("strong", null, price(item.margin)), ". C'est ta ", word("marge_unitaire", "marge", app.term), " : ce que tu gagnes sur chaque tasse."] : [`Exact : cette tasse te coûte ${price(item.cost)}, et ta `, word("marge_unitaire", "marge", app.term), " est de ", h("strong", null, price(item.margin)), "."]));
     foot.replaceChildren(h("button", { type: "button", class: "btn vert", "data-ws": "end", on: { click: close } }, "À la carte !")); foot.querySelector("button")!.focus({ preventScroll: true });
   }
-  function close() { document.removeEventListener("keydown", stay); root.classList.add("out"); app.audio.play("page"); setTimeout(() => { root.remove(); end(); }, still ? 0 : 200); }
-  const stay = (e: KeyboardEvent) => { if (e.key !== "Tab" || document.querySelector("dialog[open]")) return; const list = [...root.querySelectorAll<HTMLElement>("button:not(:disabled)")], i = list.indexOf(document.activeElement as HTMLElement); e.preventDefault(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus(); };
+  function close() { document.removeEventListener("keydown", stay); root.classList.add("out"); app.audio.play("page"); setTimeout(() => { if (root.isConnected) { root.remove(); end(); } }, still ? 0 : 200); }
+  const stay = (e: KeyboardEvent) => { if (e.key !== "Tab" || !root.isConnected || document.querySelector("dialog[open]")) return; const list = [...root.querySelectorAll<HTMLElement>("button:not(:disabled)")], i = list.indexOf(document.activeElement as HTMLElement); e.preventDefault(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus(); };
   document.addEventListener("keydown", stay); mix(true);
 }

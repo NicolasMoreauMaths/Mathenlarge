@@ -56,10 +56,10 @@ test("plusieurs cafés : on ne perd ni celui du mode libre, ni le scénario en c
   let save = finish(engine, "quartier"); const mine = save.run!;
   save = startGame(engine, save, "inflation", "b"); assert.equal(save.aside.length, 1); assert.ok(save.aside[0]!.free, "le café fini est gardé tout seul");
   save = live(engine, save); const going = save.run!;
-  save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(campaignOf(save), going);
+  save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(campaignOf(engine, save), going);
   save = live(engine, save); save = openGame(engine, save, "inflation", "campaign"); assert.deepEqual(save.run, going); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
   // Rejouer le même scénario garde l'ancien café tant qu'on ne choisit pas de le remplacer
-  save = finish(engine, "quartier", save); assert.equal(campaignOf(save), null); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
+  save = finish(engine, "quartier", save); assert.equal(campaignOf(engine, save), null); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
   save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(save.aside.filter((r) => r.scenario_id === "quartier").length, 0);
   // Une faillite ne se garde pas
   let bad = startGame(engine, newSave(), "quartier", "z"); while (bad.run!.status === "running") bad = answer(engine, playDay(engine, bad, { ...engine.defaultDecisions(bad.run!), off_menu: [...engine.scenarioOf(bad.run!).recipes] }).save);

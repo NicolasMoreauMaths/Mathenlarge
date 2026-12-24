@@ -8,8 +8,11 @@ import type { Engine } from "./engine.ts";
 import { afterDay, afterRightAudit, afterRun } from "./progress.ts";
 import { defaultCafe, fitCafe } from "./storage.ts";
 
-/** Le scénario en train d'être joué, qu'il soit ouvert ou mis de côté */
-export const campaignOf = (save: Save): RunState | null => [save.run, ...save.aside].find((r) => r && !r.free && !r.closed) ?? null;
+const underway = (engine: Engine, save: Save, prologue: boolean): RunState | null => [save.run, ...save.aside].find((r) => r && !r.free && !r.closed && !!engine.scenarioOf(r).prologue === prologue) ?? null;
+/** Le café en train d'être joué, qu'il soit ouvert ou mis de côté */
+export const campaignOf = (engine: Engine, save: Save): RunState | null => underway(engine, save, false);
+/** Le kiosque commencé et pas encore fini : il vit à côté du café, sans le remplacer */
+export const kioskOf = (engine: Engine, save: Save): RunState | null => underway(engine, save, true);
 const canGoFree = (r: RunState | null) => !!r && r.closed && r.status === "finished";
 /** Le café à retrouver en mode libre : déjà continué, ou tout juste fini */
 export const cafeToKeep = (save: Save, scenarioId: string): RunState | null => { const mine = [save.run, ...save.aside].filter((r) => r?.scenario_id === scenarioId); return mine.find((r) => r?.free) ?? mine.find((r) => canGoFree(r)) ?? null; };
@@ -24,7 +27,7 @@ function putAside(engine: Engine, save: Save): RunState[] {
 export function openGame(engine: Engine, save: Save, scenarioId: string, kind: "campaign" | "free"): Save {
   const { run } = save;
   if (kind === "free" && run?.scenario_id === scenarioId && canGoFree(run)) return { ...save, run: engine.goFree(run), aside: save.aside.filter((r) => !(r.free && r.scenario_id === scenarioId)) };
-  const wanted = kind === "campaign" ? campaignOf(save) : cafeToKeep(save, scenarioId); if (!wanted) throw new Error("Cette partie n'existe plus.");
+  const wanted = kind === "campaign" ? (engine.content.scenarios.find((s) => s.id === scenarioId)?.prologue ? kioskOf : campaignOf)(engine, save) : cafeToKeep(save, scenarioId); if (!wanted) throw new Error("Cette partie n'existe plus.");
   if (wanted === run) return save;
   return { ...save, run: { ...(canGoFree(wanted) ? engine.goFree(wanted) : wanted), zen: save.settings.zen }, aside: putAside(engine, save).filter((r) => r !== wanted) };
 }
@@ -34,8 +37,10 @@ const running = (save: Save): RunState => { if (!save.run) throw new Error("Aucu
 
 /** Nouvelle partie ou « Rejouer » : les succès et les records restent. `seed` : fournie par l'appelant, pour que le moteur reste prévisible. */
 export const startGame = (engine: Engine, save: Save, scenarioId: string, seed: string): Save => {
-  const run = engine.startRun(scenarioId, seed, save.settings.zen), aside = putAside(engine, save).filter((r) => r.free), { nest_egg } = save.profile;
-  if (engine.scenarioOf(run).prologue || !nest_egg) return { ...save, run, aside };
+  // Le kiosque et les cafés ne se remplacent pas l'un l'autre
+  const run = engine.startRun(scenarioId, seed, save.settings.zen), prologue = !!engine.scenarioOf(run).prologue, aside = putAside(engine, save).filter((r) => r.free || !!engine.scenarioOf(r).prologue !== prologue), { nest_egg } = save.profile;
+  if (prologue) { const tips = engine.content.guide.steps.filter((s) => s.scenario_id === scenarioId).map((s) => s.id); return { ...save, run, aside, profile: { ...save.profile, seen: save.profile.seen.filter((id) => !tips.includes(id)) } }; } // on y revient pour le tuto : il recommence
+  if (!nest_egg) return { ...save, run, aside };
   return { ...save, run: { ...run, cash: cents(run.cash + nest_egg), nest_egg }, aside, profile: { ...save.profile, nest_egg: 0 } }; // l'argent du kiosque va dans la première caisse
 };
 /** Un joueur qui n'a encore rien joué commence par le kiosque ; ceux qui connaissent déjà le jeu choisissent leur café. */
