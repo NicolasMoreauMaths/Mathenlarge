@@ -3,7 +3,7 @@ import { fillAudit, looksLike } from "../content/audit-text.ts";
 import type { Names } from "../content/audit-text.ts";
 import { round } from "../content/calc.ts";
 import type { Content } from "../content/validate.ts";
-import type { Audit, Facts, FilledAudit, INDICATORS, RunState, Scenario } from "../schemas/index.ts";
+import type { Audit, Facts, FilledAudit, INDICATORS, RunState, Scenario, Upgrade } from "../schemas/index.ts";
 import { minutes } from "../schemas/index.ts";
 import { percentOf, unitMargin } from "./economics.ts";
 import type { Shelf } from "./economics.ts";
@@ -35,6 +35,9 @@ export function indicators(state: RunState, c: AuditContext): Record<(typeof IND
   };
 }
 
+/** Le moins cher des achats qui attirent des clients */
+export const nextDraw = (list: readonly Upgrade[]) => best(list.filter((u) => u.effect_type === "customers_percent"), (u) => -u.cost);
+
 /** Les données de la question. null : la partie n'a pas de quoi poser cette question aujourd'hui. */
 function facts(state: RunState, c: AuditContext, focus: Audit["focus"]): { facts: Facts; names: Names } | null {
   const d = state.history.at(-1)!, sold = Object.entries(d.items).filter(([, i]) => i.sold > 0), list = ingredientsOf(c);
@@ -44,6 +47,7 @@ function facts(state: RunState, c: AuditContext, focus: Audit["focus"]): { facts
     : focus === "biggest_rise" ? best(list, (i) => rise(c, i.id))
     : best(keeps.filter((i) => d.missing[i.id]), (i) => d.missing[i.id]!) ?? best(keeps, (i) => packsPerDay(i.id));
   const rush = best(d.slots, (s) => s.lost_queue * 1000 + s.arrivals), hours = c.scenario.service.slots.find((s) => s.id === rush?.id);
+  const wish = nextDraw(c.content.upgrades.filter((u) => c.scenario.upgrades.includes(u.id) && !state.upgrades.includes(u.id)));
   if (!item || !ingredient || !rush || !hours) return null;
   const [recipeId, i] = item;
   return {
@@ -53,8 +57,9 @@ function facts(state: RunState, c: AuditContext, focus: Audit["focus"]): { facts
       item_price: i.price, item_cost: i.cost, item_sold: i.sold,
       ingredient_daily: dailyNeed(state, c.shelf, ingredient.id), ingredient_stock: state.stock.reduce((t, b) => t + (b.ingredient_id === ingredient.id ? b.quantity : 0), 0),
       ingredient_pack: ingredient.pack_size, pack_cost_before: ingredient.pack_cost, pack_cost_now: c.packCost(ingredient.id),
+      wages: d.wages, upgrade_cost: wish?.cost ?? 0, upgrade_daily: wish?.daily_fixed_cost_delta ?? 0, upgrade_customers_percent: wish?.effect_value ?? 0,
     },
-    names: { item_name: c.shelf.recipes.get(recipeId)!.name, ingredient_name: ingredient.name, pack_name: ingredient.pack_name, ingredient_unit: ingredient.unit },
+    names: { item_name: c.shelf.recipes.get(recipeId)!.name, ingredient_name: ingredient.name, pack_name: ingredient.pack_name, ingredient_unit: ingredient.unit, upgrade_name: wish?.name ?? "" },
   };
 }
 

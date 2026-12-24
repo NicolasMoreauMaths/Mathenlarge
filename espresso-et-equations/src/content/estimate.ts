@@ -57,6 +57,8 @@ export function worstStart(s: Scenario, shelf: Shelf, days = 3) {
   return { days, fixed, stock, left: s.starting_cash - fixed - stock };
 }
 
+/** Un achat et des salaires vraisemblables, pour essayer les questions */
+const SAMPLE = { wages: 28, cost: 60, daily: 4, percent: 15 };
 /** Des données vraisemblables pour essayer les audits d'un scénario sans jouer. */
 export function sampleFacts(s: Scenario, shelf: Shelf, focus: Audit["focus"] = "best_seller"): { facts: Facts; names: Names } {
   const day = Math.min(10, s.duration_days), d = estimateDay(s, shelf, day), use = dailyUse(s, shelf), cost = (id: string) => packCostOn(shelf.ingredients.get(id)!, s, day);
@@ -71,7 +73,8 @@ export function sampleFacts(s: Scenario, shelf: Shelf, focus: Audit["focus"] = "
       customers: Math.round(d.customers), elasticity: s.price_elasticity.default, avg_prep_sec: d.avgPrep, rush_minutes: minutes(rush.to) - minutes(rush.from),
       item_price: item.suggested_price, item_cost: portionCost(item, cost, shelf), item_sold: Math.round((d.sold * item.appeal_weight) / sum(menu, (r) => r.appeal_weight)),
       ingredient_daily: perDay, ingredient_stock: perDay * 0.6, ingredient_pack: main.pack_size, pack_cost_before: main.pack_cost, pack_cost_now: s.cost_changes.length ? cost(mainId) : main.pack_cost * 1.2,
+      wages: SAMPLE.wages, upgrade_cost: SAMPLE.cost, upgrade_daily: SAMPLE.daily, upgrade_customers_percent: SAMPLE.percent,
     },
-    names: { item_name: item.name, ingredient_name: main.name, pack_name: main.pack_name, ingredient_unit: main.unit },
+    names: { item_name: item.name, ingredient_name: main.name, pack_name: main.pack_name, ingredient_unit: main.unit, upgrade_name: "La terrasse" },
   };
 }

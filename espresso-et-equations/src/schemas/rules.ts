@@ -33,7 +33,7 @@ export const Rules = z.strictObject({
     switch_percent: Share,
   }),
   /** la responsable des achats : commande = ventes prévues × ce pourcentage, moins la réserve */
-  automation: z.strictObject({ safety_percent: z.strictObject({ min: PosInt, max: PosInt, step: PosInt, default: PosInt }), /** la gérante tient le café au plus tant de jours d'affilée */ manager_days: PosInt.max(10) }),
+  automation: z.strictObject({ safety_percent: z.strictObject({ min: PosInt, max: PosInt, step: PosInt, default: PosInt }), /** la gérante tient le café au plus tant de jours d'affilée */ manager_days: PosInt.max(10), /** sans le patron, une partie des habitués ne reste pas */ away_customers_percent: z.number().min(-60).max(0) }),
   audits: z.strictObject({
     /** au moins tant de jours entre deux alertes, et avant de revoir la même question (les jours d'audit du scénario ont toujours lieu) */
     min_days_between_alerts: PosInt,

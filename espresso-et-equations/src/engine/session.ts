@@ -1,7 +1,8 @@
 // Le fil du jeu pour l'interface : jouer une journée, répondre, terminer, recommencer. Toujours sans rien modifier sur place.
 import type { Achievement, Cafe, Decisions, RunState, Save, Settings } from "../schemas/index.ts";
 import type { AuditResult } from "./audits.ts";
-import { managerDraft } from "./automation.ts";
+import { accountsOf, checkAccounts, managerDraft } from "./automation.ts";
+import type { AccountsSlip } from "./automation.ts";
 import type { Engine } from "./engine.ts";
 import { afterDay, afterRightAudit, afterRun } from "./progress.ts";
 import { defaultCafe, fitCafe } from "./storage.ts";
@@ -55,9 +56,10 @@ export type Recall = "done" | "audit" | "scene" | "low_cash" | "over";
 export function delegate(engine: Engine, save: Save, days: number, first?: Decisions): Step & { from: number; to: number; recall: Recall } {
   const start = running(save), most = Math.min(days, engine.content.rules.automation.manager_days);
   if (start.status !== "running" || start.pending_audit || !engine.can(start, "manager")) throw new Error("Personne ne peut tenir le café à ta place.");
+  if (start.accounts) throw new Error("Les comptes de la dernière fois ne sont pas vérifiés.");
   let now: Step = { save, unlocked: [] }, recall: Recall = "done", played = 0;
   while (played < most) {
-    const step = playDay(engine, now.save, !played && first ? first : managerDraft(engine, running(now.save))); played++;
+    const step = playDay(engine, now.save, !played && first ? { ...first, away: true } : managerDraft(engine, running(now.save))); played++;
     now = { save: step.save, unlocked: [...now.unlocked, ...step.unlocked] };
     const run = running(now.save);
     if (run.status !== "running") { recall = "over"; break; }
@@ -65,5 +67,13 @@ export function delegate(engine: Engine, save: Save, days: number, first?: Decis
     if (engine.sceneNow(run, "evening") || engine.sceneNow(run, "morning")) { recall = "scene"; break; }
     if (!run.zen && run.cash < engine.fixedCostsOf(run)) { recall = "low_cash"; break; }
   }
-  return { ...now, from: start.day, to: start.day + played - 1, recall };
+  const to = start.day + played - 1, run = running(now.save);
+  return { unlocked: now.unlocked, save: { ...now.save, run: { ...run, accounts: run.status === "running" ? { from: start.day, to, tries: 0 } : null } }, from: start.day, to, recall };
+}
+const MOST_TRIES = 2;
+/** Vérifier les comptes de la gérante. Après deux erreurs, elle montre son calcul : on ne trouve pas en essayant au hasard. */
+export function submitAccounts(save: Save, typed: number): { save: Save; right: boolean; slip: AccountsSlip | null; done: boolean } {
+  const run = running(save), a = accountsOf(run); if (!a) throw new Error("Aucun compte à vérifier.");
+  const { right, slip } = checkAccounts(a, typed), tries = run.accounts!.tries + (right ? 0 : 1), done = right || tries >= MOST_TRIES;
+  return { save: { ...save, run: { ...run, accounts: done ? null : { ...run.accounts!, tries } } }, right, slip, done };
 }

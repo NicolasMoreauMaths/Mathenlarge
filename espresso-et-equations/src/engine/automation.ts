@@ -2,8 +2,10 @@
 import type { Decisions, RunState } from "../schemas/index.ts";
 import type { Engine } from "./engine.ts";
 import { minutes } from "../schemas/index.ts";
-import { evolve } from "./economics.ts";
+import { round } from "../content/calc.ts";
+import { cents, evolve } from "./economics.ts";
 
+const sum = <T>(list: readonly T[], f: (x: T) => number) => list.reduce((t, x) => t + f(x), 0);
 export type Expected = { customers: number; /** clients qu'on a le temps de servir */ served: number; /** ventes prévues par article */ items: Record<string, number>; slots: { id: string; arrivals: number; capacity: number }[] };
 /** La journée prévue, sans la part de hasard : combien de clients, combien de ventes, et la file */
 export function expect(e: Engine, s: RunState, d: Decisions, day = s.day): Expected {
@@ -36,4 +38,18 @@ export function morningDraft(e: Engine, s: RunState): Decisions {
   return s.automation.orders && e.can(s, "orders") ? { ...d, orders: autoOrders(e, s, d) } : d;
 }
 /** La journée de la gérante : prix d'hier et commande prudente, même sans responsable des achats */
-export const managerDraft = (e: Engine, s: RunState): Decisions => { const d = e.defaultDecisions(s); return { ...d, orders: autoOrders(e, s, d) }; };
+export const managerDraft = (e: Engine, s: RunState): Decisions => { const d = { ...e.defaultDecisions(s), away: true }; return { ...d, orders: autoOrders(e, s, d) }; };
+
+/** Les comptes que la gérante rend : le joueur doit retrouver ce que le café a gagné en moyenne par jour, à l'euro près */
+export function accountsOf(s: RunState) {
+  if (!s.accounts) return null;
+  const { from, to } = s.accounts, days = s.history.filter((d) => d.day >= from && d.day <= to), before = s.history.filter((d) => d.day < from).slice(-days.length), mean = (l: typeof days) => sum(l, (d) => d.profit) / l.length;
+  const revenue = cents(sum(days, (d) => d.revenue)), profit = cents(sum(days, (d) => d.profit)), costs = cents(revenue - profit), exact = profit / days.length;
+  return { from, to, days, revenue, costs, profit, exact, average: round(exact, 0), before: before.length ? { days: before.length, average: round(mean(before), 0) } : null };
+}
+export type AccountsSlip = "total" | "costs" | "rounding" | "sign";
+export function checkAccounts(a: NonNullable<ReturnType<typeof accountsOf>>, typed: number): { right: boolean; slip: AccountsSlip | null } {
+  const near = (n: number) => Math.abs(typed - n) < 0.51, right = Math.abs(typed - a.average) < 1e-9;
+  const slip = near(a.exact) ? "rounding" : near(-a.exact) ? "sign" : near(a.profit) ? "total" : near(a.revenue / a.days.length) ? "costs" : null;
+  return { right, slip: right ? null : slip };
+}

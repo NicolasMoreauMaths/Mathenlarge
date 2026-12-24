@@ -270,6 +270,73 @@
       "hint": "De combien as-tu besoin en tout ? Quelle quantité as-tu déjà ? Il ne reste qu'à trouver les lots qui complètent.",
       "explanation": ["Besoin total : {par_jour} × {jours} = {= par_jour * jours | 0} {ingredient_unit}.", "Il en manque {= par_jour * jours | 0} − {stock} = {= par_jour * jours - stock | 0} {ingredient_unit}.", "{= par_jour * jours - stock | 0} ÷ {lot} ≈ {= (par_jour * jours - stock) / lot | 2}, qu'on arrondit à l'entier supérieur."],
       "terms": ["stock", "rupture_stock", "lot"], "reward": { "cash": 25, "reputation": 2 }
+    },
+    {
+      "id": "clients_en_plus", "title": "Un achat qui attire", "notion": "Appliquer un pourcentage", "min_level": 1,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "clients", "fact": "customers", "label": "Clients venus aujourd'hui", "unit": "clients", "decimals": 0 },
+        { "key": "hausse", "fact": "upgrade_customers_percent", "label": "Clients en plus", "unit": "%", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Tu regardes un achat possible : « {upgrade_name} ». Il attirerait {hausse} % de clients en plus. Aujourd'hui, {clients} clients sont venus.",
+      "question": "Combien de clients de plus viendraient dans une journée comme celle-ci ? Arrondis à l'unité.",
+      "answer": { "calc": "clients * hausse / 100", "unit": "clients", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "clients * (100 + hausse) / 100", "feedback": "C'est le nombre total de clients. On cherche seulement ceux qui viennent en plus." }],
+      "hint": "Commence par chercher 10 % de tes clients. Comment passer ensuite à {hausse} % ?",
+      "explanation": ["{hausse} % de {clients} clients : {clients} × {hausse} ÷ 100 = {= clients * hausse / 100 | 2}.", "À l'unité près, cela fait {= clients * hausse / 100 | 0} clients de plus."],
+      "terms": ["investissement"], "reward": { "cash": 10, "reputation": 2 }
+    },
+    {
+      "id": "salaires_ventes", "title": "Payer l'équipe", "notion": "Division et arrondi à l'entier supérieur", "min_level": 1,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "salaires", "fact": "wages", "label": "Salaires de la journée", "unit": "€", "decimals": 0 },
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 2 }
+      ],
+      "params": {},
+      "situation": "Ce soir, tu verses {salaires} € de salaires. En moyenne, chaque vente te rapporte {marge} €, une fois les ingrédients payés.",
+      "question": "Combien de ventes faut-il, au minimum, pour payer ces salaires ?",
+      "answer": { "calc": "salaires / marge", "unit": "ventes", "decimals": 0, "rounding": "up", "tolerance": 0 },
+      "mistakes": [{ "calc": "salaires * marge", "feedback": "Tu as multiplié. On cherche plutôt combien de fois {marge} € tiennent dans {salaires} €." }],
+      "hint": "Une vente apporte {marge} €. Combien de ventes faut-il réunir pour arriver à la somme à verser ?",
+      "explanation": ["{salaires} ÷ {marge} ≈ {= salaires / marge | 2}.", "On ne fait pas une partie de vente : on arrondit à l'entier supérieur. À partir de là, l'équipe a payé ses salaires."],
+      "terms": ["salaire", "masse_salariale", "marge_unitaire"], "reward": { "cash": 15, "reputation": 2 }
+    },
+    {
+      "id": "part_salaires", "title": "La part des salaires", "notion": "Calculer un pourcentage", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "salaires", "fact": "wages", "label": "Salaires de la journée", "unit": "€", "decimals": 0 },
+        { "key": "ventes", "fact": "revenue", "label": "Chiffre d'affaires de la journée", "unit": "€", "decimals": 0 }
+      ],
+      "params": {},
+      "situation": "Aujourd'hui, les clients ont dépensé {ventes} € au café. Sur cette somme, {salaires} € paient les salaires.",
+      "question": "Quel pourcentage du chiffre d'affaires part dans les salaires ? Arrondis à l'unité.",
+      "answer": { "calc": "salaires * 100 / ventes", "unit": "%", "decimals": 0, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "ventes / salaires", "feedback": "Tu as cherché combien de fois les salaires tiennent dans le chiffre d'affaires. On veut leur part, sur 100 €." }, { "calc": "(ventes - salaires) * 100 / ventes", "feedback": "C'est la part qui reste après les salaires. On cherche celle des salaires." }],
+      "hint": "Le chiffre d'affaires représente 100 %. Pour 100 € de ventes, combien d'euros iraient aux salaires ?",
+      "explanation": ["Le chiffre d'affaires représente 100 %.", "{salaires} × 100 ÷ {ventes} ≈ {= salaires * 100 / ventes | 0} %."],
+      "terms": ["masse_salariale", "chiffre_affaires"], "reward": { "cash": 20, "reputation": 2 }
+    },
+    {
+      "id": "achat_rentable", "title": "Est-ce que ça vaut le coup ?", "notion": "Problème à étapes et pourcentage", "min_level": 2,
+      "trigger": { "type": "milestone" }, "focus": "none",
+      "givens": [
+        { "key": "cout", "fact": "upgrade_cost", "label": "Prix de l'achat", "unit": "€", "decimals": 0 },
+        { "key": "hausse", "fact": "upgrade_customers_percent", "label": "Ventes en plus", "unit": "%", "decimals": 0 },
+        { "key": "frais", "fact": "upgrade_daily", "label": "Frais en plus par jour", "unit": "€", "decimals": 0 },
+        { "key": "ventes", "fact": "sold", "label": "Ventes d'aujourd'hui", "unit": "ventes", "decimals": -1 },
+        { "key": "marge", "fact": "avg_margin", "label": "Marge moyenne par vente", "unit": "€", "decimals": 1 }
+      ],
+      "params": {},
+      "situation": "Achat à l'étude : « {upgrade_name} », pour {cout} €. Tu fais environ {ventes} ventes par jour, à {marge} € de marge. Cet achat apporterait {hausse} % de ventes en plus, mais coûterait {frais} € de plus chaque jour.",
+      "question": "Combien d'euros cet achat te rapporterait-il de plus chaque jour, une fois les frais payés ?",
+      "answer": { "calc": "ventes * hausse / 100 * marge - frais", "unit": "€", "decimals": 2, "rounding": "nearest", "tolerance": 0 },
+      "mistakes": [{ "calc": "ventes * hausse / 100 * marge", "feedback": "Tu as oublié les frais de {frais} € à payer chaque jour." }, { "calc": "ventes * marge - frais", "feedback": "Tu as compté toutes tes ventes. Seules les ventes en plus viennent de cet achat." }],
+      "hint": "Procède par étapes : combien de ventes en plus par jour ? Que rapportent-elles ? Que reste-t-il après les frais du jour ?",
+      "explanation": ["Ventes en plus : {ventes} × {hausse} ÷ 100 = {= ventes * hausse / 100 | 2} par jour.", "Gain par jour : {= ventes * hausse / 100 | 2} × {marge} − {frais} = {= ventes * hausse / 100 * marge - frais | 2} €.", "À ce rythme, les {cout} € seraient remboursés en {= cout / (ventes * hausse / 100 * marge - frais) | 1} jours environ. S'il reste plus de jours que ça, l'achat vaut le coup."],
+      "terms": ["investissement", "marge_unitaire", "cout_fixe"], "reward": { "cash": 25, "reputation": 2 }
     }
   ]
 }

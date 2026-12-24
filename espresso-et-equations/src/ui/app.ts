@@ -3,7 +3,7 @@ import type { Content } from "../content/validate.ts";
 import { createEngine } from "../engine/engine.ts";
 import type { Engine } from "../engine/engine.ts";
 import { autoOrders, morningDraft } from "../engine/automation.ts";
-import { cafeOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, playDay, startGame, submitAudit } from "../engine/session.ts";
+import { cafeOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, playDay, startGame, submitAccounts, submitAudit } from "../engine/session.ts";
 import { loadGame, resetGame, saveGame } from "../engine/storage.ts";
 import type { AuditResult } from "../engine/audits.ts";
 import type { Achievement, Cafe, DayReport, Decisions, FilledAudit, RunState, Save, Scene, Settings, Tab } from "../schemas/index.ts";
@@ -34,7 +34,7 @@ export type App = {
   audit: { typed: string; hint: boolean; filled: FilledAudit | null; result: AuditResult | null; error: string };
   readonly run: RunState; readonly last: DayReport;
   keep(save?: Save): void; term(id: string): void; revealed(feature: "promo" | Exclude<Tab, "menu" | "pantry">): boolean; tabs(): typeof TABS;
-  start(scenarioId: string): void; resume(): void; toTitle(): void; choose(change: (d: Decisions) => void): void; order(change: (d: Decisions) => void): void; buy(id: string): void; automate(patch: Partial<RunState["automation"]>): void; delegate(days: number): void; decorate(patch: Partial<Cafe>): void; setTab(t: Tab): void; open(): Promise<void>; speed(n: number): void; skip(): void;
+  start(scenarioId: string): void; resume(): void; toTitle(): void; choose(change: (d: Decisions) => void): void; order(change: (d: Decisions) => void): void; buy(id: string): void; automate(patch: Partial<RunState["automation"]>): void; delegate(days: number): void; accounts(): void; checkAccounts(typed: number): ReturnType<typeof submitAccounts>; decorate(patch: Partial<Cafe>): void; setTab(t: Tab): void; open(): Promise<void>; speed(n: number): void; skip(): void;
   afterEvening(): void; answer(value: number): void; afterAudit(): void; change(patch: Partial<Settings>): void; reset(): void; markSeen(ids: string[]): void; render(): void;
 };
 const $ = (id: string) => document.getElementById(id)!;
@@ -77,8 +77,10 @@ export function createApp(content: Content): App {
     delegate(days: number) {
       const problems = engine.checkDecisions(app.run, app.draft); if (problems.length) { audio.play("alert"); toast("alerte", "Impossible d'ouvrir", problems.join(" ")); return; }
       const day = app.run.day, r = delegate(engine, app.save, days, { ...app.draft, orders: app.manual || Object.keys(app.draft.orders).length ? app.draft.orders : autoOrders(engine, app.run, app.draft) });
-      app.keep(r.save); audio.play("door"); go("evening"); const d = app.dialogs.open("equipe", r.to > day ? `Jours ${day} à ${r.to}` : `Jour ${day}`, [...managerReport(app, r.from, r.to, r.recall), h("div", { class: "row" }, h("button", { type: "button", class: "btn vert", "data-key": "report-ok", on: { click: () => d.close() } }, "Merci !"))]); celebrate(r.unlocked);
+      app.keep(r.save); audio.play("door"); go("evening"); showAccounts(r.from, r.to, r.recall); celebrate(r.unlocked);
     },
+    accounts() { const a = app.run.accounts; if (a) showAccounts(a.from, a.to, null); },
+    checkAccounts(typed: number) { const r = submitAccounts(app.save, typed); app.keep(r.save); if (r.done) render(); return r; },
     decorate(patch) { app.keep(changeCafe(engine, app.save, patch)); stage.set({ cafe: cafeOf(engine, app.save) }); audio.play(patch.name != null ? "page" : "pose"); render(); },
     setTab(t: Tab) { if (t === app.tab) return; app.tab = t; audio.play("click"); document.querySelector(".desk-scroll")?.scrollTo(0, 0); render(); },
     async open() {
@@ -180,6 +182,7 @@ export function createApp(content: Content): App {
     $("toasts").replaceChildren(el); setTimeout(() => el.remove(), 5000); // un seul message à la fois
   }
   const waiting: Achievement[] = []; let showing = 0;
+  function showAccounts(from: number, to: number, recall: Parameters<typeof managerReport>[3]) { const d = app.dialogs.open("equipe", to > from ? `Jours ${from} à ${to}` : `Jour ${from}`, managerReport(app, from, to, recall, () => d.close())); }
   function celebrate(list: Achievement[]) { waiting.push(...list); clearTimeout(showing); showing = window.setTimeout(nextTrophy, 1500); }
   function nextTrophy() { const a = waiting.shift(); if (!a) return; toast("succes", `Succès : ${a.title}`, a.text, "gold"); audio.play("unlock"); showing = window.setTimeout(nextTrophy, 3200); }
 

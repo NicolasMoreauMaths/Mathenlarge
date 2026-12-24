@@ -61,6 +61,12 @@ nom. Les calculs et les textes utilisent ces noms : `{prix}` affiche la valeur, 
 résultat avec 2 décimales. Tout est calculé à partir des valeurs **affichées** : l'élève peut toujours retrouver
 la réponse avec ce qu'il lit.
 
+## Déléguer sans sauter le travail
+
+La gérante peut tenir le café `manager_days` jours, mais `away_customers_percent` des clients ne restent pas sans le
+patron. Au retour, l'élève calcule le bénéfice moyen par jour à partir de ses comptes ; elle ne reprend pas les clés
+avant. Repère : une partie entièrement déléguée ne doit pas dépasser le rang B. (`rules.json`, `automation.ts`)
+
 ## Le moteur (`src/engine/`)
 
 Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redonnent la même partie.

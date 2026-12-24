@@ -26,13 +26,17 @@ export const FACTS = {
   ingredient_pack: "quantité contenue dans un lot",
   pack_cost_before: "prix du lot au début du scénario",
   pack_cost_now: "prix du lot aujourd'hui",
+  wages: "salaires versés ce soir (0 sans équipe)",
+  upgrade_cost: "prix du prochain achat qui attire des clients (0 si tout est acheté)",
+  upgrade_daily: "ce que cet achat coûte en plus chaque jour",
+  upgrade_customers_percent: "clients en plus grâce à cet achat, en pour cent",
 } as const;
 export type Fact = keyof typeof FACTS;
 export type Facts = Record<Fact, number>;
 const FactName = z.enum(Object.keys(FACTS) as [Fact, ...Fact[]]);
 
 /** Les noms qu'un texte d'audit peut citer entre accolades, en plus de ses données */
-export const NAMES = ["item_name", "ingredient_name", "pack_name", "ingredient_unit"] as const;
+export const NAMES = ["item_name", "ingredient_name", "pack_name", "ingredient_unit", "upgrade_name"] as const;
 
 /** De quel article ou ingrédient parle la question. to_reorder : parmi les ingrédients qui se gardent au moins 3 jours, celui qui a le plus manqué, ou à défaut celui dont il faut le plus de lots par jour. */
 export const FOCUS = ["none", "best_seller", "lowest_margin", "most_wasted", "to_reorder", "biggest_rise"] as const;

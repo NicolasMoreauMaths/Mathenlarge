@@ -11,15 +11,22 @@ export type Sound = keyof typeof FILES | "alert" | "right" | "wrong" | "unlock" 
 export const SOUND_FILES: string[] = Object.values(FILES).flat().map((f) => `sons/bruits/${f}.mp3`);
 
 export function createAudio(settings: () => Settings, stations: Radio["stations"], changed: () => void) {
-  let ctx: AudioContext | null = null, master: GainNode | null = null, touched = false, wanted = false;
-  const buffers = new Map<string, AudioBuffer | null>(), radio = new Audio(); radio.loop = true; radio.preload = "none"; let broken = false, tuned = "", fading = 0;
+  let ctx: AudioContext | null = null, master: GainNode | null = null, tuner: GainNode | null = null, touched = false, wanted = false;
+  const buffers = new Map<string, AudioBuffer | null>(), radio = new Audio(); radio.loop = true; radio.preload = "none"; let broken = false, tuned = "", fading = 0; const FADE = 0.5;
   const level = () => { const { volume, muted } = settings(); return muted ? 0 : (volume / 100) ** 1.6 * 0.9; };
   function ready(): boolean {
-    if (!touched || !level()) return false;
+    if (!level() || !wake()) return false;
+    master!.gain.value = level(); return true;
+  }
+  /** Le moteur de son du navigateur, réveillé si besoin (un appel téléphonique le met en pause) */
+  function wake(): boolean {
+    if (!touched) return false;
     try {
       if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.connect(ctx.destination); for (const f of SOUND_FILES) void fetchSound(f); }
-      if (ctx.state === "suspended") void ctx.resume();
-      master!.gain.value = level(); return true;
+      if (ctx.state !== "running") void ctx.resume();
+      // Sur iPhone et iPad, un lecteur ignore son propre volume : la radio passe donc par un bouton de volume à part.
+      if (!tuner) { const g = ctx.createGain(); g.gain.value = 0; ctx.createMediaElementSource(radio).connect(g).connect(ctx.destination); tuner = g; }
+      return true;
     } catch { return false; } // pas de son sur cet appareil : le jeu continue
   }
   async function fetchSound(file: string) { if (buffers.has(file)) return; buffers.set(file, null); try { buffers.set(file, await ctx!.decodeAudioData(await (await fetch(file)).arrayBuffer())); } catch { /* ce bruit manquera, c'est tout */ } }
@@ -46,10 +53,16 @@ export function createAudio(settings: () => Settings, stations: Radio["stations"
   // ─── La radio ───
   const station = () => stations.find((s) => s.id === settings().station) ?? stations[0]!;
   const musicLevel = () => { const { music_volume, muted, music } = settings(); return muted || !music ? 0 : (music_volume / 100) ** 1.5 * 0.7; };
-  function fade(to: number, then?: () => void) { clearInterval(fading); fading = window.setInterval(() => { const gap = to - radio.volume; if (Math.abs(gap) < 0.02) { radio.volume = to; clearInterval(fading); then?.(); } else radio.volume = Math.min(1, Math.max(0, radio.volume + gap * 0.25)); }, 40); }
+  /** Monter ou baisser la radio en douceur */
+  function fade(to: number, then?: () => void) {
+    clearTimeout(fading); if (!ctx || !tuner) return;
+    const t = ctx.currentTime; tuner.gain.cancelScheduledValues(t); tuner.gain.setValueAtTime(tuner.gain.value, t); tuner.gain.linearRampToValueAtTime(to, t + FADE);
+    if (then) fading = window.setTimeout(then, FADE * 1000 + 40);
+  }
   function tune() {
-    if (!touched || !wanted || !musicLevel()) { if (!radio.paused) fade(0, () => { radio.pause(); changed(); }); return; }
-    const s = station(); if (tuned !== s.id) { tuned = s.id; broken = false; radio.src = `sons/radio/${s.file}`; radio.volume = 0; }
+    if (!wanted || !musicLevel()) { if (!radio.paused) fade(0, () => { radio.pause(); changed(); }); return; }
+    if (!wake() || !tuner) return;
+    const s = station(); if (tuned !== s.id) { tuned = s.id; broken = false; radio.src = `sons/radio/${s.file}`; tuner.gain.cancelScheduledValues(0); tuner.gain.value = 0; }
     if (broken) return;
     fade(musicLevel()); if (radio.paused) radio.play().then(changed, () => {});
   }

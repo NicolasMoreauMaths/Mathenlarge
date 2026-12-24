@@ -1,9 +1,9 @@
 // L'équipe, l'automatisation, les travaux, les rencontres et la décoration.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { autoOrders, expect, morningDraft } from "../src/engine/automation.ts";
+import { accountsOf, autoOrders, expect, morningDraft } from "../src/engine/automation.ts";
 import { team } from "../src/engine/dashboard.ts";
-import { cafeOf, changeAutomation, changeCafe, chooseInScene, delegate, playDay, startGame, submitAudit } from "../src/engine/session.ts";
+import { cafeOf, changeAutomation, changeCafe, chooseInScene, delegate, playDay, startGame, submitAccounts, submitAudit } from "../src/engine/session.ts";
 import { SAVE_KEY, loadGame, newSave, saveGame } from "../src/engine/storage.ts";
 import { canChoose, threadsOf } from "../src/engine/story.ts";
 import type { Decisions, RunState, Save } from "../src/schemas/index.ts";
@@ -53,8 +53,9 @@ test("déléguer : la gérante joue avec les mêmes règles, et rend les clés d
   let save: Save = startGame(engine, newSave(), "grand_cafe", "elise"); assert.throws(() => delegate(engine, save, 3));
   save = { ...save, run: { ...save.run!, cash: 5000 } }; const first = { ...engine.defaultDecisions(save.run!), hire: ["elise"] }; save = playDay(engine, save, { ...first, orders: autoOrders(engine, save.run!, first) }).save;
   const calls = new Set<string>(); let guard = 0;
-  while (save.run!.status === "running" && guard++ < 40) {
+  while (save.run!.status === "running" && guard++ < 90) {
     if (save.run!.pending_audit) { save = submitAudit(engine, save, 0).save; continue; }
+    const books = accountsOf(save.run!); if (books) { assert.throws(() => delegate(engine, save, 1)); const r = submitAccounts(save, books.average); assert.ok(r.right && r.done && !r.save.run!.accounts); save = r.save; }
     const scene = engine.sceneNow(save.run!, "evening") ?? engine.sceneNow(save.run!, "morning"); if (scene) { save = chooseInScene(engine, save, scene.id, 0); continue; }
     const from = save.run!.day, r = delegate(engine, save, 5); calls.add(r.recall); assert.equal(r.from, from); assert.ok(r.to >= from && r.to < from + 5);
     if (r.recall === "done") assert.equal(r.to, from + 4); if (r.recall === "audit") assert.ok(r.save.run!.pending_audit); if (r.recall === "over") assert.equal(r.save.run!.status, "finished");
@@ -82,7 +83,30 @@ test("décoration : nom raccourci, choix inconnus remplacés, objets verrouillé
 test("les sauvegardes de la première version s'ouvrent encore, avec la partie en cours", () => {
   const box = new Map<string, string>(), store = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) };
   const save = playDay(engine, startGame(engine, newSave(), "quartier", "vieux"), engine.defaultDecisions(engine.startRun("quartier", "vieux"))).save, old = JSON.parse(JSON.stringify(save));
-  delete old.cafe; delete old.run.staff; delete old.run.automation; delete old.run.story; for (const d of old.run.history) delete d.wages; for (const k of ["music", "music_volume", "station"]) delete old.settings[k];
+  delete old.cafe; delete old.run.staff; delete old.run.accounts; delete old.run.automation; delete old.run.story; for (const d of old.run.history) delete d.wages; for (const k of ["music", "music_volume", "station"]) delete old.settings[k];
   store.setItem(SAVE_KEY, JSON.stringify(old)); assert.deepEqual(loadGame(store, engine), save);
   saveGame(store, { ...save, run: { ...save.run!, staff: [{ id: "elise", level: 1 }] } }); assert.equal(loadGame(store, engine).run, null, "une employée absente de ce scénario");
+});
+test("sans le patron, moins de clients ; et la gérante attend qu'on vérifie ses comptes", () => {
+  const e = calm((c) => { rich(c); for (const s of c.scenarios) Object.assign(s, { threads: [], audits: [], audit_days: [] }); }), away = e.content.rules.automation.away_customers_percent, s0 = e.startRun("grand_cafe", "a"), d = e.defaultDecisions(s0);
+  near(e.demand(s0, { ...d, away: true }).customers, (e.demand(s0, d).customers * (100 + away)) / 100);
+  let save: Save = { ...newSave(), run: go(e, s0, { hire: ["elise"], orders: plenty(e, s0) }) }; const { save: after, from, to } = delegate(e, save, 2); save = after;
+  const books = accountsOf(save.run!)!, days = save.run!.history.filter((x) => x.day >= from && x.day <= to), total = days.reduce((t, x) => t + x.profit, 0);
+  near(books.profit, total); near(books.revenue - books.costs, total); assert.equal(books.average, Math.round(total / days.length)); assert.equal(days.length, 2);
+  assert.equal(submitAccounts(save, Math.round(books.profit)).slip, "total"); assert.equal(submitAccounts(save, Math.round(books.revenue / 2)).slip, "costs"); assert.equal(submitAccounts(save, -books.average).slip, "sign");
+  const one = submitAccounts(save, 1); assert.deepEqual([one.right, one.done], [false, false]); const two = submitAccounts(one.save, 2); assert.deepEqual([two.right, two.done, two.save.run!.accounts], [false, true, null]);
+  const box = new Map<string, string>(), store = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) };
+  saveGame(store, one.save); assert.deepEqual(loadGame(store, e), one.save);
+});
+test("les questions sur les travaux et l'équipe ne tombent que si elles ont un sens", () => {
+  const asked = new Set<string>();
+  for (const sc of engine.content.scenarios) for (const crew of [[], sc.staff.slice(0, 1).map((x) => x.id)]) for (let k = 0; k < 4; k++) {
+    let s = engine.startRun(sc.id, `q${k}`, true), first = true;
+    while (s.status === "running") {
+      const d = { ...engine.defaultDecisions(s), ...(first ? { hire: crew, buy_upgrades: k % 2 ? sc.upgrades : [] } : {}) }; first = false; s = day(engine, s, { ...d, orders: autoOrders(engine, s, d) });
+      const q = s.pending_audit; if (!q) continue; asked.add(q.id); assert.ok(!q.situation.includes("« »"), q.situation);
+      if (["salaires_ventes", "part_salaires"].includes(q.id)) assert.ok(crew.length); if (["achat_rentable", "clients_en_plus"].includes(q.id)) assert.ok(!(k % 2)); s = engine.answerAudit(s, q.answer.value).state;
+    }
+  }
+  for (const id of ["salaires_ventes", "part_salaires", "achat_rentable", "clients_en_plus"]) assert.ok(asked.has(id), id);
 });

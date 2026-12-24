@@ -119,7 +119,7 @@ export function createEngine(content: Content) {
     const pull = (sum(menu, (r) => r.appeal_weight * charm(r)) / appeal) * demandAt(priceLevel, sc.price_elasticity.default);
     const people = [
       ...modifiers(s, "customers", day).map((m) => m.percent), ...effect(setup, "customers_percent"),
-      (s.reputation - rules.reputation.neutral) * rules.reputation.customers_percent_per_point, openingDay(s, day).customers_percent - 100,
+      (s.reputation - rules.reputation.neutral) * rules.reputation.customers_percent_per_point, openingDay(s, day).customers_percent - 100, d.away ? rules.automation.away_customers_percent : 0,
     ].reduce(evolve, sc.base_customers);
     const weights = Object.fromEntries(menu.map((r) => {
       const wish = demandAt(paidPrice(d, r) / r.suggested_price, sc.price_elasticity.by_category[r.category] ?? sc.price_elasticity.default);
@@ -129,7 +129,7 @@ export function createEngine(content: Content) {
   }
 
   // ─── Décisions ───
-  const defaultDecisions = (s: RunState): Decisions => ({ prices: { ...s.prices }, off_menu: [], discounts: [], orders: {}, buy_upgrades: [], hire: [], train: [], leave: [] });
+  const defaultDecisions = (s: RunState): Decisions => ({ prices: { ...s.prices }, off_menu: [], discounts: [], orders: {}, buy_upgrades: [], hire: [], train: [], leave: [], away: false });
   const spending = (s: RunState, d: Decisions) => ({
     ordersCost: cents(sum(Object.entries(d.orders), ([id, packs]) => packs * packCost(s, id, s.day, setupAfter(s, d)))),
     /** investissements : matériel, travaux et formations */
@@ -189,7 +189,7 @@ export function createEngine(content: Content) {
       scenario_id: sc.id, seed, zen, status: "running", day: 1, cash: sc.starting_cash, reputation: sc.starting_reputation,
       stock: sc.starting_stock.map((x) => { const i = need(shelf.ingredients, x.ingredient_id); return { ingredient_id: i.id, quantity: x.packs * i.pack_size, delivered_on: 1, unit_cost: i.pack_cost / i.pack_size }; }),
       upgrades: [], events: planEvents(sc, createRng(seed, "events")), prices: Object.fromEntries(sc.recipes.map((id) => [id, need(shelf.recipes, id).suggested_price])),
-      history: [], pending_audit: null, audits: [], staff: [], automation: { orders: true, safety_percent: rules.automation.safety_percent.default }, story: [], closed: false,
+      history: [], pending_audit: null, audits: [], staff: [], automation: { orders: true, safety_percent: rules.automation.safety_percent.default }, story: [], accounts: null, closed: false,
     };
   }
   /** Le hasard de la journée à venir : dépend de la partie et du jour, jamais de l'horloge */

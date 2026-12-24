@@ -21,6 +21,8 @@ export const Decisions = z.strictObject({
   buy_upgrades: z.array(Id),
   /** l'équipe : qui on engage, qui on forme, qui on laisse partir ce matin */
   hire: z.array(Id).default([]), train: z.array(Id).default([]), leave: z.array(Id).default([]),
+  /** true : la gérante tient le café, le joueur n'est pas là */
+  away: z.boolean().default(false),
 });
 export type Decisions = z.infer<typeof Decisions>;
 
@@ -80,6 +82,8 @@ export const RunState = z.strictObject({
   audits: z.array(z.strictObject({ day: PosInt, audit_id: Id, alert: z.boolean(), right: z.boolean().nullable(), cash: Num })),
   staff: z.array(z.strictObject({ id: Id, level: PosInt })).default([]),
   automation: z.strictObject({ orders: z.boolean(), safety_percent: PosInt }).default({ orders: true, safety_percent: 110 }),
+  /** les comptes de la gérante, à vérifier avant de lui rendre les clés */
+  accounts: z.strictObject({ from: PosInt, to: PosInt, tries: NonNegInt }).nullable().default(null),
   /** les scènes déjà vécues, dans l'ordre */
   story: z.array(z.strictObject({ scene_id: Id, choice: NonNegInt, day: PosInt, cash: Num })).default([]),
   /** la partie a déjà été comptée dans les succès */
