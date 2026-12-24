@@ -1084,8 +1084,6 @@ function resetState(){
   S.ins.ruler.on=S.ins.sq.on=S.ins.cmp.on=S.ins.pro.on=false;
   if(S.tool==='gomme')S.tool='move';
 }
-/* une seule fois, sur téléphone tenu droit, et jamais par-dessus le tuto ou une fenêtre */
-function proposeTourner(){if(window.Tourner)Tourner.proposer('geometrie',stage,()=>!TU&&$('#modal').classList.contains('hidden')&&$('#fb').classList.contains('hidden'));}
 function newExercise(){
   const s=stageSize(),portrait=s.h>s.w*1.05;
   S.dim=dimsFor(portrait);
@@ -1094,7 +1092,6 @@ function newExercise(){
   S.ex=ex;S.objs={pts:[],segs:[],lines:[],arcs:[]};
   S.hintsUsed=0;S.attempts=0;S.solved=false;resetState();
   setFb(null);fit();updateUI();saveCur();
-  proposeTourner();
   if(!CFG.tuto)try{if(!localStorage.getItem('atelierGeo.seenHelp.'+CFG.id)){localStorage.setItem('atelierGeo.seenHelp.'+CFG.id,'1');openHelp(true);}}catch(_){}
 }
 function restore(c){

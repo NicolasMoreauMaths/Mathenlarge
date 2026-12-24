@@ -20,12 +20,13 @@
 /* Scripts communs à toutes les pages, chargés d'ici pour ne pas avoir à modifier chaque page :
    - confort.js : réglages de confort de lecture choisis sur l'accueil (police, taille, espacement…) ;
    - navigation-fiches.js : petite barre en bas des fiches (activité suivante, retour au chapitre) ;
-   - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie. */
+   - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie ;
+   - orientation.js : l'appli reste verticale sur téléphone, sauf si l'élève tient à jouer couché. */
 (function () {
   try {
     var moi = document.currentScript && document.currentScript.src;
     if (!moi) return;
-    ['confort.js', 'navigation-fiches.js', 'traduction.js'].forEach(function (nom) {
+    ['confort.js', 'navigation-fiches.js', 'traduction.js', 'orientation.js'].forEach(function (nom) {
       var s = document.createElement('script');
       s.src = moi.replace(/largeur-mobile\.js(\?.*)?$/, nom);
       (document.head || document.documentElement).appendChild(s);
