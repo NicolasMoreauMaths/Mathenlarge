@@ -19,8 +19,8 @@ interrupteurs, aiguilles, bidons à faire glisser, disque à tourner. Chaque ges
 
 La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages.
 
-**Sur le site :** un bandeau sous les chapitres de 3ème, à l'accueil (`index.html`, classes `ta-bandeau do-bandeau`, avec
-`la-derniere-ombre-vignette.webp` et `la-derniere-ombre-logo.webp`), comme Terres d'Aube en 6ème. Le jeu ne passe pas par le cache du site (`sw.js`).
+**Sur le site :** en tête des ateliers de 3e, à l'accueil (`ateliers.js`, image `ateliers-vignettes/la-derniere-ombre.webp`).
+Il n'apparaît qu'une fois la classe de 3e choisie (`apresChoix`). Le jeu ne passe pas par le cache du site (`sw.js`).
 Aucun suivi pour le professeur : le jeu est fait pour les élèves.
 
 ## La peur, avec quelles limites
