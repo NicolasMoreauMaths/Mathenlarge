@@ -1,0 +1,157 @@
+/* ============================================
+   ateliers.css — Accueil : choix de la classe, étagère et salle des ateliers
+   (la liste des ateliers est dans ateliers.js)
+   ============================================ */
+
+/* ---- Une classe choisie : on ne montre que son niveau ---- */
+html[data-classe="6eme"] .level-section:not(#niv-6eme),
+html[data-classe="5eme"] .level-section:not(#niv-5eme),
+html[data-classe="4eme"] .level-section:not(#niv-4eme),
+html[data-classe="3eme"] .level-section:not(#niv-3eme),
+html[data-classe="2nde"] .level-section:not(#niv-2nde),
+html[data-classe="1erestc"] .level-section:not(#niv-1erestc) { display: none; }
+
+/* Un seul niveau affiché : inutile de replier sa liste de chapitres sur téléphone */
+html[data-classe] .level-section.niv-replie .chapter-bubble.bulle-cachee:not(.filter-hidden) { display: inline-flex; }
+html[data-classe] .level-section.a-replier .niv-deplier { display: none; }
+
+/* ---- Haut de page ---- */
+.classe-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
+.classe-label { font-weight: 800; font-size: 0.95rem; color: var(--text-muted); margin-right: 4px; }
+.classe-label .apres { display: none; }
+html:not([data-classe]):not([data-vue="ateliers"]) .classe-label { width: 100%; }
+.classe-btn {
+    --c: var(--primary);
+    font-family: 'Fredoka One', cursive; font-size: 1.12rem; line-height: 1.1;
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 9px 16px; border-radius: 14px; cursor: pointer;
+    color: var(--c); background: var(--card-bg);
+    border: 2px solid color-mix(in srgb, var(--c) 38%, transparent);
+    box-shadow: var(--shadow);
+    transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+html:not([data-theme="dark"]) .classe-btn { color: color-mix(in srgb, var(--c) 80%, #000); }
+.classe-btn:hover { transform: translateY(-2px); border-color: var(--c); }
+.classe-btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--c) 60%, transparent); outline-offset: 2px; }
+.classe-btn[aria-pressed="true"],
+html:not([data-theme="dark"]) .classe-btn[aria-pressed="true"] {
+    color: #fff; background: color-mix(in srgb, var(--c) 78%, #000); border-color: transparent;
+}
+.classe-btn.tout {
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.86rem;
+    --c: var(--text-muted); background: transparent; box-shadow: none; display: none;
+}
+
+/* Classe choisie, ou salle des ateliers : le haut de page se réduit à la ligne des classes */
+html[data-classe] .hero, html[data-vue="ateliers"] .hero { margin-bottom: 26px; }
+html[data-classe] .hero-tag, html[data-classe] .hero-sub, html[data-classe] .hero-illustration,
+html[data-vue="ateliers"] .hero-tag, html[data-vue="ateliers"] .hero-sub, html[data-vue="ateliers"] .hero-illustration { display: none; }
+html[data-classe] .hero h1, html[data-vue="ateliers"] .hero h1 {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html[data-classe] .classe-choix, html[data-vue="ateliers"] .classe-choix { margin-top: 0; }
+html[data-classe] .classe-label .avant { display: none; }
+html[data-classe] .classe-label .apres { display: inline; }
+html[data-classe] .classe-btn.tout { display: inline-flex; }
+/* « Reprendre » reste là, sans pousser la page vers le bas */
+html[data-classe] .resume-wrap { margin-top: 14px; }
+html[data-vue="ateliers"] .resume-wrap { display: none !important; }
+
+/* ---- Ateliers ---- */
+#main-content { min-width: 0; }
+.at-section { margin-bottom: 36px; }
+.at-tete { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 12px; }
+.at-titre { font-family: 'Fredoka One', cursive; font-weight: 400; font-size: 1.5rem; line-height: 1.1; color: #8b5cf6; }
+.at-lien { font-weight: 800; font-size: 0.9rem; color: #7c3aed; text-decoration: none; white-space: nowrap; padding: 8px 4px; }
+[data-theme="dark"] .at-titre, [data-theme="dark"] .at-lien { color: #a78bfa; }
+.at-lien:hover { text-decoration: underline; }
+.at-lien:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; border-radius: 8px; }
+.at-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.at-fleche {
+    width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #7c3aed; background: var(--card-bg); border: 1px solid var(--bubble-border); box-shadow: var(--shadow);
+}
+[data-theme="dark"] .at-fleche { color: #a78bfa; }
+.at-fleche svg { width: 16px; height: 16px; }
+.at-fleche:hover:not(:disabled) { background: var(--option-hover-bg); }
+.at-fleche:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+.at-fleche:disabled { opacity: 0.35; cursor: default; }
+.at-fleches { display: flex; gap: 8px; }
+.at-fleches[hidden], .at-voir[hidden] { display: none; }
+
+/* L'étagère : une seule ligne, qui défile sur le côté */
+.at-liste {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 196px; gap: 14px;
+    contain: inline-size; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; scrollbar-width: none;
+    margin: 0 -6px; padding: 6px 6px 14px; scroll-padding: 0 6px;
+    list-style: none;
+}
+.at-liste::-webkit-scrollbar { display: none; }
+.at-liste > li { scroll-snap-align: start; display: flex; }
+.at-carte {
+    position: relative; display: flex; flex-direction: column; width: 100%;
+    border-radius: 16px; overflow: hidden; text-decoration: none; color: var(--text);
+    background: var(--card-bg); border: 1.5px solid var(--bubble-border); box-shadow: var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.at-carte:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); border-color: #8b5cf6; }
+.at-carte:focus-visible { outline: 3px solid #8b5cf6; outline-offset: 2px; }
+.at-carte img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #2a2140; }
+.at-nom { font-family: 'Fredoka One', cursive; font-size: 1.02rem; line-height: 1.18; padding: 10px 13px 12px; }
+.at-phrase { display: none; font-weight: 600; font-size: 0.82rem; line-height: 1.4; color: var(--text-muted); padding: 0 13px 12px; }
+.at-classes { display: none; flex-wrap: wrap; gap: 5px; margin-top: auto; padding: 0 13px 13px; }
+.at-classes span {
+    font-weight: 800; font-size: 0.72rem; padding: 2px 8px; border-radius: 8px;
+    color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent);
+}
+html:not([data-theme="dark"]) .at-classes span { color: color-mix(in srgb, var(--c) 72%, #000); }
+.at-etiquette {
+    position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 9px;
+    font-weight: 900; font-size: 0.68rem; letter-spacing: 0.3px;
+    color: #fff; background: #d7442f; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.at-etiquette.special { color: #2a2140; background: #ffd43b; }
+
+/* ---- La salle des ateliers (#ateliers) : la même liste, en grille ---- */
+.at-retour { display: none; }
+html[data-vue="ateliers"] .level-section { display: none; }
+html[data-vue="ateliers"] .at-titre { font-size: 2rem; }
+html[data-vue="ateliers"] .at-retour { display: inline-block; }
+html[data-vue="ateliers"] .at-voir, html[data-vue="ateliers"] .at-fleches { display: none; }
+html[data-vue="ateliers"] .at-liste {
+    grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    contain: none; overflow: visible; gap: 16px;
+}
+html[data-vue="ateliers"] .at-nom { padding-bottom: 4px; }
+html[data-vue="ateliers"] .at-phrase { display: block; }
+html[data-vue="ateliers"]:not([data-classe]) .at-classes { display: flex; }
+
+@media (max-width: 768px) {
+    .classe-choix { gap: 7px; }
+    .classe-label { width: 100%; }
+    /* « Tout voir » à droite de « Ma classe », les six classes en dessous */
+    html[data-classe] .classe-label { width: auto; margin-right: 0; flex: 1 1 calc(100% - 110px); }
+    html[data-classe] .classe-btn { order: 2; }
+    html[data-classe] .classe-btn.tout { order: 1; border: none; text-decoration: underline; text-underline-offset: 3px; }
+    .classe-btn { font-size: 1.02rem; padding: 8px 13px; border-radius: 12px; }
+    .classe-emoji { display: none; }
+    .at-section { margin-bottom: 26px; }
+    .at-titre { font-size: 1.28rem; }
+    html[data-vue="ateliers"] .at-titre { font-size: 1.6rem; }
+    .at-fleches { display: none; }
+    .at-liste { grid-auto-columns: 158px; gap: 11px; }
+    .at-nom { font-size: 0.96rem; padding: 9px 11px 11px; }
+    html[data-vue="ateliers"] .at-liste { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 11px; }
+    .at-phrase { font-size: 0.78rem; padding: 0 11px 11px; }
+    .at-classes { padding: 0 11px 11px; }
+}
+/* Six classes sur une seule ligne, même sur un petit téléphone */
+@media (max-width: 400px) {
+    .classe-choix { gap: 5px; }
+    .classe-btn { font-size: 0.95rem; padding: 8px 9px; }
+    .at-titre { font-size: 1.15rem; }
+    .at-lien { font-size: 0.82rem; }
+}
+@media (prefers-reduced-motion: reduce) { .at-carte, .classe-btn { transition: none; } .at-carte:hover, .classe-btn:hover { transform: none; } }

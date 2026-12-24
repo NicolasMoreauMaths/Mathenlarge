@@ -1,0 +1,91 @@
+// ============================================
+//   ateliers.js — La liste des ateliers de l'accueil
+//
+//   AJOUTER UN ATELIER : ajouter une ligne dans ATELIERS, à la place voulue
+//   (l'ordre de la liste est l'ordre d'affichage), et déposer son image dans
+//   ateliers-vignettes/ (560 × 350 px, .webp). Rien d'autre à changer : il
+//   apparaît sur l'accueil et dans la salle des ateliers.
+//
+//   nom, phrase  : ce que l'élève lit sur la carte
+//   url          : la page du jeu
+//   image        : nom du fichier dans ateliers-vignettes/, sans « .webp »
+//   classes      : les classes concernées ; TOUTES si le jeu va à tout le monde
+//   special      : (facultatif) étiquette dorée, ex. 'Spécial 3e'
+//   nouveau      : (facultatif) true pour l'étiquette « Nouveau »
+//   apresChoix   : (facultatif) true : visible seulement une fois la classe
+//                  choisie (jeu d'horreur : pas de 6e qui tombe dessus)
+//
+//   Un jeu lié à un chapitre n'est PAS un atelier : il se range dans data.js.
+// ============================================
+(function () {
+    var TOUTES = ['6eme', '5eme', '4eme', '3eme', '2nde', '1erestc'];
+    var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
+
+    window.ATELIERS = [
+        { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', image: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
+        { nom: 'La dernière ombre', phrase: 'Un jeu d\'horreur : sept énigmes pour sortir du collège.', url: 'la-derniere-ombre/', image: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
+        { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', image: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], nouveau: true },
+        { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', image: 'geometrie', classes: COLLEGE },
+        { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', image: 'dossier-404', classes: COLLEGE, nouveau: true },
+        { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', image: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
+        { nom: 'Cordée', phrase: 'Encorde multiples, diviseurs et nombres premiers.', url: 'jeu_cordee.html', image: 'cordee', classes: COLLEGE },
+        { nom: "Click'Maths", phrase: 'Clique, calcule juste et passe en classe supérieure.', url: 'click-maths.html', image: 'click-maths', classes: COLLEGE },
+        { nom: 'La Pause Maths', phrase: 'Relève les défis et allume les étoiles de ton ciel.', url: 'pause-maths-defis.html', image: 'pause-maths', classes: ['4eme', '3eme'] },
+        { nom: 'Échecs', phrase: 'Des leçons pour débuter et 20 niveaux.', url: 'jeu_echecs.html', image: 'echecs', classes: TOUTES },
+        { nom: 'Le Cube', phrase: 'Tutoriel, mode rythme et défi du jour.', url: 'jeu_cube.html', image: 'cube', classes: TOUTES }
+    ];
+
+    // ============================================
+    //   Classe choisie par l'élève
+    //   <html data-classe="3eme"> : ateliers.css n'affiche plus que ce niveau.
+    //   <html data-vue="ateliers"> : la salle des ateliers (adresse #ateliers).
+    //   Ce fichier est lu dans le <head> : la page s'affiche directement au bon niveau.
+    //   Lien direct pour une classe : mathenlarge.fr/?classe=3e
+    // ============================================
+    var CLE = 'mathenlarge_classe';
+    var COURTS = { '6eme': '6e', '5eme': '5e', '4eme': '4e', '3eme': '3e', '2nde': '2de', '1erestc': '1re' };
+    var racine = document.documentElement;
+
+    function normaliser(texte) {
+        var t = String(texte || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+        var m = /^([3-6])e(me)?$/.exec(t);
+        if (m) return m[1] + 'eme';
+        if (/^2n?de?$/.test(t)) return '2nde';
+        if (/^1(re|ere|erestc)$/.test(t)) return '1erestc';
+        return '';
+    }
+    function poser(niv) {
+        if (COURTS[niv]) racine.setAttribute('data-classe', niv);
+        else racine.removeAttribute('data-classe');
+    }
+    function poserVue() {
+        if (location.hash === '#ateliers') racine.setAttribute('data-vue', 'ateliers');
+        else racine.removeAttribute('data-vue');
+    }
+
+    window.mlClasse = {
+        cle: CLE,
+        courts: COURTS,
+        actuelle: function () { return racine.getAttribute('data-classe') || ''; },
+        poser: poser,
+        poserVue: poserVue,
+        retenir: function (niv) {
+            try { if (COURTS[niv]) localStorage.setItem(CLE, niv); else localStorage.removeItem(CLE); } catch (e) {}
+        }
+    };
+
+    var demandee = '';
+    try {
+        var params = new URLSearchParams(location.search);
+        if (params.has('classe')) {
+            demandee = normaliser(params.get('classe'));
+            params.delete('classe');
+            var reste = params.toString();
+            history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + location.hash);
+            if (demandee) window.mlClasse.retenir(demandee);
+        }
+        if (!demandee) demandee = normaliser(localStorage.getItem(CLE));
+    } catch (e) {}
+    poser(demandee);
+    poserVue();
+})();
