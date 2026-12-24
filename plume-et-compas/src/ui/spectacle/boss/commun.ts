@@ -68,14 +68,14 @@ export function annonce(texte: string, y: number, lueur: number, petit = false):
 }
 export function surgir(p: HTMLElement, u: number): void { const v = Math.min(1, u); p.style.opacity = String(Math.min(1, v * 2)); p.style.transform = `scale(${1 + 1.1 * (1 - rebond(v))})`; }
 
-/** L'entrée : le noir, l'arrivée du boss, son nom, et il prend sa place. */
-export async function entrer(s: Spectacle, boss: Boss, ref: string, nom: string): Promise<void> {
+/** L'entrée : le noir, l'arrivée du boss, son nom, et il prend sa place. `courte` : celle d'une élite, sans grand noir. */
+export async function entrer(s: Spectacle, boss: Pick<Boss, "nuit" | "lueur" | "entree">, ref: string, nom: string, courte = false): Promise<void> {
   const place = (): HTMLElement | null => document.querySelector(`.combat [data-ref="${ref}"]`), el = place();
   if (!el) return;
   s.cacher(el, true);
-  const o = { x: innerWidth / 2, y: innerHeight * 0.44 }, t = Math.min(innerWidth * 0.78, innerHeight * 0.58);
+  const o = { x: innerWidth / 2, y: innerHeight * 0.44 }, t = Math.min(innerWidth * 0.78, innerHeight * 0.58) * (courte ? 0.82 : 1);
   const tx = await s.texture(dessin(el), 640), titre = annonce(nom, o.y + t * 0.56, boss.lueur);
-  await s.s.assombrir(0.9, 240, boss.nuit);
+  await s.s.assombrir(courte ? 0.72 : 0.9, courte ? 140 : 240, boss.nuit);
   const halo = s.s.poser("rayons", { ...o, taille: t * 2.1, teinte: boss.lueur, alpha: 0, couche: "bas" });
   const b = s.s.poser(tx, { ...o, taille: t }), k = b.scale.x;
   try {
@@ -83,7 +83,7 @@ export async function entrer(s: Spectacle, boss: Boss, ref: string, nom: string)
     await boss.entree(s, { b, k, o, t });
     b.position.set(o.x, o.y); b.scale.set(k); b.rotation = 0; b.alpha = 1;
     document.body.append(titre);
-    await s.s.anim(950, (u) => { surgir(titre, u * 2.6); b.scale.set(k * (1 + 0.02 * Math.sin(u * 14))); halo.rotation = 1 + u; });
+    await s.s.anim(courte ? 520 : 950, (u) => { surgir(titre, u * 2.6); b.scale.set(k * (1 + 0.02 * Math.sin(u * 14))); halo.rotation = 1 + u; });
     titre.remove();
     const z = s.zone(place());
     void s.s.assombrir(0, 420);

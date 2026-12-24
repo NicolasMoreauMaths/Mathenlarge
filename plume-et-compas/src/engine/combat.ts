@@ -618,7 +618,8 @@ function beginPlayerTurn(state: CombatState, content: Content): void {
   if (over(state)) return;
   state.turn++;
   state.phase = "player";
-  if (!Object.keys(state.player.statuses).some((id) => content.statuses[id]?.keep_block)) state.player.block = 0;
+  // au premier tour, on garde le blocage donné par les reliques de début de combat
+  if (state.turn > 1 && !Object.keys(state.player.statuses).some((id) => content.statuses[id]?.keep_block)) state.player.block = 0;
   state.player.energy = relicStat(content, state.relics, "energy_per_turn", content.rules.player.energy_per_turn);
   state.log.push({ t: "turn", turn: state.turn });
   fire(state, content, "turn_start", { owner: "player" });

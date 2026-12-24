@@ -16,7 +16,7 @@ const lire = (...p: string[]): string => readFileSync(join(ROOT, ...p), "utf8");
 const js = (await build({
   entryPoints: [join(SRC, "essai", "essai.ts")],
   bundle: true, minify: true, write: false, format: "iife", target: "es2022", legalComments: "none", logLevel: "warning",
-  define: { __ESSAI__: "true", __EFFETS__: '""' }, loader: { ".webp": "dataurl", ".css": "text" }, logOverride: { "direct-eval": "silent" },
+  define: { __ESSAI__: "true", __EFFETS__: '""' }, loader: { ".webp": "dataurl", ".css": "text", ".svg": "text" }, logOverride: { "direct-eval": "silent" },
   plugins: [{ name: "essai", setup(b) { b.onResolve({ filter: /^virtual:essai$/ }, () => ({ path: join(SRC, "essai", "pont.ts") })); } }, virtual, jsxgraph],
 })).outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
 const feuilles = [["ui", "styles.css"], ["essai", "essai.css"]];

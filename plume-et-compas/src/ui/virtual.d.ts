@@ -20,4 +20,5 @@ declare module "virtual:essai" {
   } | null;
 }
 declare module "*.webp" { const url: string; export default url; }
+declare module "*.svg" { const texte: string; export default texte; }
 declare module "*.css" { const texte: string; export default texte; }

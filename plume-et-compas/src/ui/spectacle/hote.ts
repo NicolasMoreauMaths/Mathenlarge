@@ -8,8 +8,8 @@ export interface Hote {
   app: typeof app;
   /** les dessins du jeu, par nom */
   svgs: Record<string, string>;
-  /** un bruitage ; `enemy` : le monstre qui a le sien */
-  son(c: Cue, enemy?: string): void;
+  /** un bruitage ; `who` : le monstre ou l'objet qui a le sien */
+  son(c: Cue, who?: string): void;
   /** réglage du joueur : complets, legers ou aucun */
   niveau(): string;
 }

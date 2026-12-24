@@ -56,8 +56,8 @@ const SCREEN_CUES: Record<string, Cue> = {
 /** Bruitage d'un geste ; les autres gestes font le clic ordinaire. */
 const ACT_CUES: Record<string, Cue | null> = {
   card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
-  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "card.remove",
-  rest: "rest", revise: "card.upgrade", play: null, enemy: null, start: null, startdaily: null, pending: null,
+  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", reread: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", buysupply: "shop.buy", shopremove: "ui.open",
+  rest: "rest", revise: "ui.open", play: null, enemy: null, start: null, startdaily: null, pending: null,
 };
 
 /** L'ambiance du moment, pour la musique de fond. */
@@ -143,6 +143,7 @@ function renderOverlay(): void {
   else if (app.modal?.k === "act") cue("act.intro");
   else if (!app.modal && pending?.kind === "card_reward" && pending.cards.some((c) => app.content.cards[c.id]?.rarity === "legendary")) cue("achievement");
   lastOverlay = key;
+  void effets()?.moment("fenetre");
 }
 
 function scrollMap(): void {
@@ -176,9 +177,11 @@ function float(target: HTMLElement | null, text: string, cls: string): void {
 /** Annonce les succès qui viennent de tomber (petite étiquette en haut de l'écran). */
 function announce(list: Achievement[]): void {
   const t = app.content.ui.achievements;
-  list.forEach((a, i) => {
-    const xp = creditSite([a]);
-    setTimeout(() => {
+  const gains = list.map((a) => ({ a, xp: creditSite([a]) }));
+  void (async () => {
+    if (gains.length) await wait(60);
+    for (const { a, xp } of gains) {
+      await effets()?.libre(); // après une grande scène (l'entrée d'un boss, la victoire), jamais par-dessus
       const el = document.createElement("div");
       el.className = `toast rank-${a.rank}`;
       el.setAttribute("role", "status");
@@ -186,8 +189,9 @@ function announce(list: Achievement[]): void {
       $("#toasts")!.append(el);
       cue("achievement");
       setTimeout(() => el.remove(), 4200);
-    }, i * 900);
-  });
+      await wait(900);
+    }
+  })();
 }
 
 function banner(text: string, cls = ""): void {
@@ -295,7 +299,7 @@ async function animate(events: CombatEvent[], shown: Shown, combat: CombatState)
       }
       case "energy": { float($("[data-energy]"), `+${ev.amount}`, "heal"); break; }
       case "gold": { float($(".hud-stat.gold"), `+${ev.amount}`, "gold"); cue("gold"); break; }
-      case "supply": { const s = content.supplies[ev.id]; if (s) { banner(`${icon(s.art)}<b>${esc(s.name)}</b>`, "good supply"); cue("relic.trigger"); await wait(420 * k); } break; }
+      case "supply": { const s = content.supplies[ev.id]; if (s && !effets()?.enMarche) { banner(`${icon(s.art)}<b>${esc(s.name)}</b>`, "good supply"); cue("supply.use", ev.id); await wait(420 * k); } break; }
       case "replay": case "take_back": {
         const c = content.cards[ev.id];
         if (c) banner(`${icon(c.art)}<b>${esc(c.name)}</b><span>${ev.t === "replay" ? "une deuxième fois !" : "revient en main"}</span>`, "good supply legend");
@@ -303,13 +307,27 @@ async function animate(events: CombatEvent[], shown: Shown, combat: CombatState)
         await wait(520 * k);
         break;
       }
-      case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); cue("relic.trigger"); break; }
+      case "relic": { pulse($(`[data-relic="${ev.id}"]`), "bump", 600); if (!effets()?.enMarche) cue("relic.trigger", ev.id); break; }
       case "add_card": { float($(".controls"), `${icon("card-rature")}${esc(content.cards[ev.id]?.name ?? "")}`, "stat st-debuff"); cue("card.add"); await wait(200 * k); break; }
       case "turn": if (ev.turn > 1) { banner(`<b>À toi !</b><span>Tour ${ev.turn}</span>`, "turn"); cue("turn.start"); await wait(380 * k); } break;
-      case "end": await wait(350 * k); break;
+      case "end": if (ev.result === "won" || !effets()?.enMarche) await wait(350 * k); break;
       default: break;
     }
   }
+}
+
+/** Le combat s'ouvre : les objets qui agissent au départ le montrent, après l'entrée d'un boss. */
+async function openFight(combat: CombatState, events: CombatEvent[]): Promise<void> {
+  const seen = events.filter((e) => e.t !== "draw" && e.t !== "turn" && e.t !== "shuffle");
+  if (!seen.some((e) => e.t === "relic")) return;
+  app.busy = true;
+  await effets()?.libre();
+  // la page montre déjà le résultat : on revient au départ, puis on rejoue
+  const shown = snapshot(combat);
+  for (const e of seen) if (e.t === "block") { const s = shown.get(String(e.target)); if (s) { s.block -= e.amount; paint(e.target, shown); } }
+  await animate(seen, shown, combat);
+  app.busy = false;
+  showTip();
 }
 
 // ── Actions de combat ─────────────────────────────────────────────────────
@@ -565,6 +583,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "close":
       // un clic dans la fenêtre ne la ferme pas : seulement le fond ou un bouton « fermer »
       if (el.classList.contains("sheet-wrap") && lastClickTarget !== el && !el.classList.contains("act-intro")) return;
+      if (app.modal?.k === "act") void effets()?.moment("tourner", $(".act-intro", overlay));
       app.modal = null; renderOverlay(); showTip(); return;
     case "modal": if (!app.busy) openModal(arg); return;
     case "askabandon": app.modal = { k: "confirm", text: "Abandonner cette partie ? Tu verras ton bilan.", yes: "Abandonner", act: "abandon" }; renderOverlay(); return;
@@ -575,7 +594,20 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
   if (!run || app.view !== "game" || app.busy) return;
   const actBefore = run.act;
   switch (act) {
-    case "node": enterNode(run, content, arg); meetFoes(); app.sel = null; persist(); render(); return;
+    case "node": {
+      const from = run.position;
+      app.busy = true;
+      cue("map.path");
+      void (async () => {
+        await effets()?.moment("chemin", from, arg);
+        app.busy = false;
+        enterNode(run, content, arg); meetFoes(); app.sel = null;
+        const combat = combatNow(), events = combat ? drainLog(combat) : [];
+        persist(); render();
+        if (combat) await openFight(combat, events);
+      })();
+      return;
+    }
     case "card": {
       const uid = Number(arg);
       app.sel = app.sel === uid ? null : uid;
@@ -611,12 +643,25 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "pending": {
       const p = run.pending[0];
       if (!p) return;
-      if (arg === "skip") resolvePending(run, content, null);
-      else if (app.pick !== null) resolvePending(run, content, app.pick);
-      else return;
-      app.pick = null;
-      persist();
-      render();
+      const pick = arg === "skip" ? null : app.pick;
+      if (arg !== "skip" && pick === null) return;
+      app.busy = true;
+      void (async () => {
+        // la carte choisie est réécrite, dédoublée, jetée ou rangée sous les yeux du joueur
+        if (pick !== null) {
+          const [a, b] = [...overlay.querySelectorAll<HTMLElement>(".compare .card")], fx = effets();
+          if (p.kind === "upgrade_card") { cue("card.upgrade"); await fx?.moment("ameliorer", a ?? null, b ?? null); }
+          else if (p.kind === "copy_card") { cue("card.copy"); await fx?.moment("dedoubler", a ?? null); }
+          else if (p.kind === "remove_card") { cue("card.remove"); await fx?.moment("jeter", a ?? null); }
+          else if (p.kind === "card_reward") { cue("card.play"); await fx?.moment("prendre", $(".offer .card.sel", overlay)); }
+          else if (p.kind === "relic_choice") { cue("relic.gain"); await fx?.moment("prendre", $(".relic-pick.sel .ico", overlay)); }
+        }
+        app.busy = false;
+        resolvePending(run, content, pick);
+        app.pick = null;
+        persist();
+        render();
+      })();
       return;
     }
     case "proceed": proceed(run, content); persist(); afterStep(actBefore); return;
@@ -624,11 +669,12 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       if (run.screen.kind !== "event") return;
       const choice = content.events[run.screen.event]!.choices[Number(arg)]!;
       const finish = (o?: Outcome) => { eventChoose(run, content, Number(arg), o); persist(); app.busy = false; render(); };
+      const answered = async (o: Outcome) => { if (choice.code) await effets()?.moment("cadenas", o !== "wrong"); finish(o); };
       if (!asks(choice)) { finish(); return; }
       const ex = choice.code ? drawLock(run, content, choice.code) : drawQuestion([choice.quiz!.theme], choice.quiz!.difficulty as [number, number] | undefined);
       if (!ex) { finish("hinted"); return; }
       app.busy = true;
-      openQuiz(content, ex, { title: content.events[run.screen.event]!.name, ...(choice.code ? { icon: "ui-cadenas" } : {}) }, (o) => { recordAnswer(run, ex, o); finish(o); });
+      openQuiz(content, ex, { title: content.events[run.screen.event]!.name, ...(choice.code ? { icon: "ui-cadenas" } : {}) }, (o) => { recordAnswer(run, ex, o); void answered(o); });
       return;
     }
     case "shopcard": {
@@ -639,13 +685,19 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       shopPreview(Number(arg));
       return;
     }
-    case "buycard": if (shopBuyCard(run, Number(arg))) { persist(); } closeShopPreview(); render(); return;
-    case "buysupply": if (shopBuySupply(run, content, Number(arg))) persist(); render(); return;
-    case "buyrelic": if (shopBuyRelic(run, content, Number(arg))) persist(); render(); return;
+    case "buycard": buy($(".shop-preview .card"), () => shopBuyCard(run, Number(arg))); closeShopPreview(); render(); return;
+    case "buysupply": buy($(".ico", el.closest(".relic-row")!), () => shopBuySupply(run, content, Number(arg))); render(); return;
+    case "buyrelic": buy($(".ico", el.closest(".relic-row")!), () => shopBuyRelic(run, content, Number(arg))); render(); return;
     case "shopremove": if (shopRemoveCard(run)) persist(); render(); return;
-    case "rest": campfireRest(run, content); persist(); render(); return;
+    case "rest": void effets()?.moment("repos"); campfireRest(run, content); persist(); render(); return;
     case "revise": campfireRevise(run, content); persist(); render(); return;
   }
+}
+
+/** Un achat réussi : l'article (`el`) quitte l'étalage. */
+function buy(el: HTMLElement | null, pay: () => boolean): void {
+  void effets()?.moment("achat", el); // d'abord : la page va être redessinée
+  if (pay()) persist();
 }
 
 function shopPreview(index: number): void {

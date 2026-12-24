@@ -9,6 +9,7 @@ import { $, $$, art, esc, reducedMotion } from "../ui/dom.ts";
 import { render } from "../ui/main.ts";
 import { brancher, hoteDuJeu } from "../ui/effets.ts";
 import { creer } from "../ui/spectacle/entree.ts";
+import { attaque } from "../ui/spectacle/attaques.ts";
 import type { Question } from "../ui/spectacle/preuve.ts";
 import type { Spectacle } from "../ui/spectacle/spectacle.ts";
 import type { Outcome } from "../ui/quizview.ts";
@@ -21,11 +22,16 @@ let apres = true;
 type Id = keyof typeof plan.persos;
 let perso: Id = "plume";
 let choix = "correct", coups = 0;
-/** le boss affronté, ou "" : les deux petits monstres */
+/** les poches se remplissent de trois objets, différents à chaque combat */
+let poche = 0;
+/** le monstre affronté, ou "" : les deux petits monstres */
 let boss = "";
-// à l'essai, un boss sort tout de suite son grand coup, et le refait souvent
-const chefs = app.content.encounters.filter((e) => e.tier === "boss").sort((a, b) => a.act - b.act).map((e) => ({ act: e.act, def: app.content.enemies[e.enemies[0]!]! }));
-for (const { def } of chefs) if (def.signature) def.pattern = { type: "cycle", sequence: [def.signature, Object.keys(def.moves).find((m) => m !== def.signature)!] };
+const TIERS = ["boss", "elite", "normal"] as const;
+const chefs = TIERS.flatMap((tier) => app.content.encounters.filter((e) => e.tier === tier).sort((a, b) => a.act - b.act).flatMap((e) => e.enemies.map((id) => ({ act: e.act, tier, def: app.content.enemies[id]! }))).filter((c, i, l) => c.def.tier === tier && l.findIndex((x) => x.def.id === c.def.id) === i));
+// à l'essai, un boss sort tout de suite son grand coup, et le refait souvent ; les autres montrent toutes leurs attaques, l'une après l'autre
+const frappe = (id: string, m: string): number => (attaque(id, m)?.g === "elite" ? 0 : attaque(id, m)?.g === "soi" ? 2 : 1);
+for (const { tier, def } of chefs) if (tier !== "boss") def.pattern = { type: "cycle", sequence: Object.keys(def.moves).sort((a, b) => frappe(def.id, a) - frappe(def.id, b)) };
+else if (def.signature) def.pattern = { type: "cycle", sequence: [def.signature, Object.keys(def.moves).find((m) => m !== def.signature)!] };
 /** « Parfois fausses » : une erreur au deuxième coup, puis tous les quatre. */
 essai.reponse = () => (choix === "parfois" ? (++coups % 4 === 2 ? "wrong" : "correct") : (choix || null) as Outcome | null);
 
@@ -40,10 +46,11 @@ function lancer(): void {
   const cartes = (ids: string[]) => ids.map((id) => ({ uid: uid++, id, upgraded: false }));
   const main = cartes(plan.persos[perso].main), pioche = cartes(plan.persos[perso].pioche), relics = content.decks.find((d) => d.id === perso)!.starting_relics;
   coups = 0;
-  run.relics = [...relics]; run.supplies = []; run.deck = [...main, ...pioche]; run.nextUid = uid;
+  const objets = Object.keys(content.supplies);
+  run.relics = [...relics, ...plan.reliques]; run.supplies = [0, 1, 2].map((i) => objets[(poche + i) % objets.length]!); poche += 3; run.deck = [...main, ...pioche]; run.nextUid = uid;
   const chef = chefs.find((c) => c.def.id === boss);
   if (chef) run.act = chef.act;
-  const combat = startCombat(content, { act: chef?.act ?? plan.act, tier: chef ? "boss" : "normal", encounter: "essai", enemies: chef ? [boss] : plan.ennemis.map((e) => e.id), deck: run.deck, relics: [...relics], hp: run.hp, maxHp: run.maxHp, streak: 0, rng: run.rng.combat });
+  const combat = startCombat(content, { act: chef?.act ?? plan.act, tier: chef?.tier ?? "normal", encounter: "essai", enemies: chef ? [boss] : plan.ennemis.map((e) => e.id), deck: run.deck, relics: [...run.relics], hp: run.hp, maxHp: run.maxHp, streak: 0, rng: run.rng.combat });
   combat.hand = main.map((c) => ({ ...c }));
   combat.draw = pioche.map((c) => ({ ...c })).reverse();
   combat.log = [];
@@ -63,7 +70,7 @@ function choisir(v: boolean): void {
   if (nouveaux) { nouveaux.actif = apres; nouveaux.monter(); }
   for (const b of $$("#essai [data-effets]")) b.setAttribute("aria-pressed", String((b.dataset.effets === "apres") === apres));
 }
-const persos = (): string => `<label class="contre"><span>${esc(T.contre)}</span><select data-contre><option value="">${esc(T.petits)}</option>${chefs.map(({ def }) => `<option value="${def.id}" ${def.id === boss ? "selected" : ""}>${esc(def.name)}</option>`).join("")}</select></label><div class="decks">${app.content.decks.map((d) => `<button type="button" class="deck-pick ${d.id === perso ? "on" : ""}" style="--deck:${d.color}" data-perso="${d.id}"><span class="sprite">${art(d.hero)}</span><b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("")}</div>`;
+const persos = (): string => `<label class="contre"><span>${esc(T.contre)}</span><select data-contre><option value="">${esc(T.petits)}</option>${TIERS.map((t) => `<optgroup label="${esc(T.groupes[t])}">${chefs.filter((c) => c.tier === t).map(({ def }) => `<option value="${def.id}" ${def.id === boss ? "selected" : ""}>${esc(def.name)}</option>`).join("")}</optgroup>`).join("")}</select></label><div class="decks">${app.content.decks.map((d) => `<button type="button" class="deck-pick ${d.id === perso ? "on" : ""}" style="--deck:${d.color}" data-perso="${d.id}"><span class="sprite">${art(d.hero)}</span><b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("")}</div>`;
 function fenetre(id: string, titre: string, texte: string, actions: string): void {
   $(`#${id}`)?.remove();
   const el = document.createElement("div");
@@ -97,6 +104,7 @@ document.addEventListener("click", (e) => {
   lancer();
 }, true);
 
+(globalThis as { essaiPlume?: unknown }).essaiPlume = { app, render, effets: () => nouveaux }; // pour les contrôles automatiques
 void creer(hoteDuJeu).then((s) => {
   nouveaux = s;
   brancher(s);

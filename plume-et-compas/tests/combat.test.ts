@@ -113,6 +113,10 @@ describe("énergie", () => {
     endTurn(s, content);
     assert.equal(s.player.energy, 3);
   });
+  it("le blocage gagné au début du combat tient jusqu'à la fin du premier tour", () => {
+    content.relics.couverture = { ...content.relics.depart!, id: "couverture", triggers: [{ on: "combat_start", effects: [{ type: "block", amount: 8 }] }] };
+    try { assert.equal(fight({ deck: STARTER, relics: ["couverture"] }).player.block, 8); } finally { delete content.relics.couverture; }
+  });
   it("une carte améliorée peut coûter moins cher", () => {
     assert.equal(resolveCard(content, { id: "elan", upgraded: false }).cost, 1);
     assert.equal(resolveCard(content, { id: "elan", upgraded: true }).cost, 0);

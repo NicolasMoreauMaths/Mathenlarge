@@ -337,7 +337,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
       usedSounds.add(id);
       if (!soundIds.has(id)) err("audio.json", `cues.${cue}`, `bruitage inconnu « ${id} »`);
     }
-    for (const [kind, sets, known] of [["decks", audio.decks, decksFile?.decks], ["enemies", audio.enemies, enemiesFile?.enemies]] as const) for (const [who, set] of Object.entries(sets)) {
+    for (const [kind, sets, known] of [["decks", audio.decks, decksFile?.decks], ["enemies", audio.enemies, enemiesFile?.enemies], ["items", audio.items, relicsFile && suppliesFile ? [...relicsFile.relics, ...suppliesFile.supplies] : undefined]] as const) for (const [who, set] of Object.entries(sets)) {
       if (known && !known.some((k) => k.id === who)) err("audio.json", `${kind}.${who}`, "identifiant inconnu");
       for (const [cue, id] of Object.entries(set)) { usedSounds.add(id); if (!soundIds.has(id)) err("audio.json", `${kind}.${who}.${cue}`, `bruitage inconnu « ${id} »`); }
     }

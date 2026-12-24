@@ -449,7 +449,7 @@ function mapCanvas(run: RunState, o: { horizontal: boolean; readonly?: boolean }
       const done = visited.has(n.id) && visited.has(to);
       const live = run.position === n.id && open.has(to);
       const cx = (a.x + b.x) / 2 + (o.horizontal ? 0 : jitter(n.id + to, 16)), cy = (a.y + b.y) / 2 + (o.horizontal ? jitter(n.id + to, 22) : 0);
-      edges += `<path class="${done ? "done" : live ? "live" : ""}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`;
+      edges += `<path data-lien="${n.id}>${to}" class="${done ? "done" : live ? "live" : ""}" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}"/>`;
     }
   }
   const nodes = Object.values(map.nodes).map((n) => {
