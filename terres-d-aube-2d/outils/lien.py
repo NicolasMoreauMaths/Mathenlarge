@@ -25,6 +25,15 @@ for nom,F,t in(('sons',[f for f in T if f.startswith('sons/') and os.path.getsiz
     for f in F:os.remove(f'{O}/{f}')
 for f in T:
     if re.match(r'peintures/duel/\w+_g\.webp$',f):os.remove(f'{O}/{f}')
+# Les décors de duel du téléphone : un lot par lieu, chargé seulement quand un duel de ce lieu commence.
+import glob;ou={a:f.replace(os.sep,'/').split('/')[-2] for f in sorted(glob.glob(O+'/contenu/zones/*/carte.json')) for a in json.load(open(f)).get('arenes',{})};lots={}
+for f in T:
+    m=re.match(r'peintures/duel/(\w+)_(?:aube|nuit)_l\.webp$',f)
+    if m:lots.setdefault('decors_'+ou.get(m[1],'divers'),[]).append(f)
+for nom,F in lots.items():
+    json.dump({f:b64(f,'image/webp') for f in sorted(F)},open(f'{O}/planches/{nom}.json','w'));print(nom,len(F),os.path.getsize(f'{O}/planches/{nom}.json')//1000,'Ko')
+    for f in F:os.remove(f'{O}/{f}')
+json.dump({f:n for n,F in lots.items() for f in F},open(O+'/planches/lots.json','w'))
 # Les petits dessins (SVG) que seules les feuilles de style demandent sont écrits dedans.
 import base64
 STY=[f for f in('style.css','ordinateur.css','telephone.css') if f in T];UR=r'url\((["\']?)(images/[\w/-]+\.svg)\1\)';vus=set()
