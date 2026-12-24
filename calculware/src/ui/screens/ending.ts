@@ -40,7 +40,7 @@ export const ending = (app: App, r: Result): Screen => {
         relay ? h("div", { class: "versus" }, ...r.players.map((p, i) => h("div", { class: `side p${i} ${end.winner === i ? "best" : ""}` }, h("small", {}, t(i ? "relay.p2" : "relay.p1")), h("b", {}, formatNumber(p.score)), end.winner === i ? icon("couronne") : null)))
           : score,
         counted ? squares(app, mine!) : mine ? h("p", { class: "one-try" }, icon("livre"), h("span", {}, t("daily.off_record", { n: formatNumber(mine.score) }))) : null,
-        counted ? stampLine(app, mine!) : null,
+        counted ? h("div", { class: "stamp-row" }, stampLine(app, mine!), bookButton(app)) : null,
         h("ul", { class: "facts" }, h("li", {}, icon("manette"), t("end.rounds", { n: end.rounds })), relay ? null : h("li", {}, icon("flamme"), t("end.streak", { n: haul.bestStreak })), h("li", { class: "won" }, icon("jeton"), t("end.tokens", { n: haul.tokens }))),
         prize ? h("div", { class: "won-prize" }, h("div", { class: "vitrine" }, trinket(prize)), h("div", {}, h("small", {}, t("end.trophy")), h("b", {}, prize.name), opened ? h("span", {}, icon(content.scenes.difficulties[harder!.id]!), `${t("end.harder_text")} : ${harder!.label}`) : null)) : null,
         haul.gold ? h("div", { class: "gold-won" }, h("div", { class: "gold-pic" }, app.bust(haul.gold, "triomphe").el), h("div", {}, h("b", {}, t("gold.won", { name: app.character(haul.gold).name })), h("span", {}, t("gold.won_text", { n: content.rules.gold.tokens })))) : null,
@@ -50,7 +50,7 @@ export const ending = (app: App, r: Result): Screen => {
         haul.unlocked.length ? h("div", { class: "unlocked" }, h("small", {}, t("end.unlocked")), ...haul.unlocked.map((a) => h("span", { class: "medal-chip" }, icon("medaille"), a.name))) : null,
       ),
       // Les boutons restent toujours visibles, même quand il y a beaucoup à fêter.
-      h("div", { class: "row result-foot" }, counted ? copyButton(app, mine!) : null, counted ? bookButton(app) : null, app.button(t(counted ? "daily.replay" : "end.again"), () => app.go(r.again), { cls: counted ? "" : "go", art: "recommencer", focus: true }),
+      h("div", { class: "row result-foot" }, counted ? copyButton(app, mine!) : null, app.button(t(counted ? "daily.replay" : "end.again"), () => app.go(r.again), { cls: counted ? "" : "go", art: "recommencer", focus: true }),
         harder ? app.button(t("end.harder", { name: harder.label }), () => app.go(() => setup(app, { mode: "story", target: end.target, difficulty: harder.id }, () => hub(app))), { cls: "hot", art: content.scenes.difficulties[harder.id] }) : null,
         freeNow ? app.button(t("end.free_play"), () => app.go(() => freeSetup(app)), { cls: "gold", art: content.scenes.menu.free }) : null,
         canOpen(content, app.profile) ? app.button(t("end.capsule"), () => app.go(() => capsules(app)), { cls: "gold", art: "ticket" }) : null,

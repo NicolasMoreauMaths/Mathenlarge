@@ -1,7 +1,7 @@
 import type { SkinOf } from "../../schemas/scenes.ts";
 import { icon } from "../art.ts";
 import { clamp, h, replay } from "../dom.ts";
-import { DRUM, FALL_GRAVITY, LINE, PATHS, RAMPS, SIZE, furnish, launch } from "../physics/falls.ts";
+import { DRUM, FALL_GRAVITY, LINE, PATHS, RAMPS, REACH, SIZE, furnish, launch } from "../physics/falls.ts";
 import { freeze, onHit } from "../physics/flat.ts";
 import type { Thing } from "../physics/flat.ts";
 import { sprite } from "../physics/sprite.ts";
@@ -12,8 +12,8 @@ import { grade, plate, truths } from "./sign.ts";
 type Drop = { label: string; thing: Thing; state: "wait" | "fall" | "lost" | "caught"; t: number };
 /** Temps entre deux arrivées en bas, à la vitesse 1, et moment de la première. */
 const EVERY_SEC = 0.85, FIRST_SEC = 2.45;
-/** Le panier : demi-largeur où il attrape, et jusqu'où il va. */
-const REACH = 1.3, EDGE = 5.6;
+/** Jusqu'où va le panier. */
+const EDGE = 5.6;
 /** Au clavier : cinq arrêts. */
 const STOPS = [-4.6, -2.9, 0, 2.9, 4.6];
 

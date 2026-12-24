@@ -17,7 +17,7 @@ import { stall } from "../ui/screens/hub.ts";
 import { play } from "../ui/screens/play.ts";
 import { Tilt } from "../ui/tilt.ts";
 
-const NEW: Mechanic[] = ["sling", "roll", "stack"];
+const NEW: Mechanic[] = ["sling", "stack", "catapult", "crane", "knock", "balance", "pull", "rope", "roll", "catch"];
 /** Tempo au plus fort du jeu. */
 const FULL = 1.6;
 

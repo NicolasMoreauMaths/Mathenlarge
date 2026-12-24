@@ -3,7 +3,7 @@ import { Id, Mechanic, byDevice, shortText } from "./common.ts";
 
 /** Ce que l'interface sait faire pour embêter le joueur. Une farce gêne la vue ou presse le pas :
  *  elle ne change jamais la question, et chacune s'arrête ou se chasse d'elle-même. */
-export const PRANK_TYPES = ["cat_paw", "paint_splat", "blackout", "torch", "fog", "popups", "melting_prompt", "flipped_prompt", "quake", "parade", "pocket_screen", "snow", "short_fuse"] as const;
+export const PRANK_TYPES = ["cat_paw", "paint_splat", "blackout", "torch", "fog", "popups", "melting_prompt", "flipped_prompt", "quake", "parade", "pocket_screen", "snow", "short_fuse", "rain"] as const;
 
 export const Prank = z.strictObject({
   id: Id,

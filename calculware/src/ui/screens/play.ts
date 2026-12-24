@@ -1,6 +1,6 @@
 // La partie : fait avancer la machine à états et montre ce qu'elle dit. Aucune règle ici.
 
-import { BOOM_MS, boom } from "../boom.ts";
+import { BOOM_MS, RUBBLE_MS, boom, rubble } from "../boom.ts";
 import { viewOf } from "../../engine/round-view.ts";
 import { asked, houseRule, houseText, startRun, step } from "../../engine/run.ts";
 import type { Effect, EndRecord, RoundRecord, RunConfig, RunEvent, RunState } from "../../engine/run.ts";
@@ -185,9 +185,12 @@ class Play implements Screen {
     clearTimeout(this.#blinkId);
     const { booms } = this.#app.content.texts, words = timeout ? booms.time_up : booms.wrong;
     this.#flash.replaceChildren(boom(words[this.#s.round % words.length]!));
+    this.#rubble?.stop();
+    if (!this.#app.calm) { const r = this.#rubble = rubble(this.el); this.el.append(r.el); setTimeout(r.stop, RUBBLE_MS); }
     if (!this.#app.calm) navigator.vibrate?.(timeout ? [40, 20, 160] : 90);
     this.#blinkId = window.setTimeout(() => this.#flash.replaceChildren(), BOOM_MS);
   }
+  #rubble: { stop: () => void } | null = null;
   /** Ce que la règle de la maison vient de faire, à dire avec le résultat. */
   #fired: string | null = null;
   #scored(r: RoundRecord): void {

@@ -7,9 +7,9 @@ ni mode enseignant, ni suivi, ni bilan.
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
 Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
-Contenu : 7 personnages (Basile Minuit à partir de la 4e), 138 micro-jeux dont 7 boss, joués avec 23 gestes différents,
-2 062 questions, 13 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
-boss battu, et un défi du jour, le même pour toute une classe.
+Contenu : 7 personnages (Basile Minuit à partir de la 4e), 200 micro-jeux dont 7 boss, joués avec 29 gestes différents,
+2 845 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
+boss battu, un défi du jour, le même pour toute une classe, et un profil avec 44 avatars et un carnet de tampons.
 
 ## La règle de contenu : un seul geste mental
 
@@ -31,8 +31,32 @@ En mode Histoire, chaque personnage change la façon de jouer (`house_rule` dans
 | Hector Litre | Le temps en carton | le temps gagné est gardé pour le boss |
 | Basile Minuit | Pas d'horloge | pas de mèche : les yeux dans le noir disent le temps, points × 1,5 |
 
-Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
+Sur un chapitre, la tranche nette et la rafale servent au moins deux fois avant le boss, quel que soit le tirage
+(`picker.ts` › `weave`). Les valeurs se règlent dans les données. La mèche de Basile reste affichée si les effets sont coupés
 ou les animations réduites.
+
+## Les objets qui ont un vrai poids
+
+Dix gestes utilisent la physique (cannon-es) : fronde, pile, plateau à pencher, chamboule-tout, balance, grue, tour à
+démonter, corde à trancher, catapulte, et « attraper », où les objets rebondissent et dévalent des planches.
+
+- **Le geste décide, la physique montre.** C'est ce que l'élève a visé qui part au moteur ; un rebond ne change jamais
+  la réponse. La fronde et la catapulte visent large, un lancer dans le vide ne coûte que du temps.
+- Le monde est à plat, de la même taille partout, et avance par pas de 1/120 s : même chute sur tous les appareils.
+- Les chutes d'« attraper » sont mesurées d'avance (`physics/falls.ts`) : un test vérifie l'heure et l'endroit de chaque arrivée.
+- Pour le plaisir seulement (`physics/heap.ts`) : débris de la bombe, boules du distributeur, averse de donuts.
+  Avec les animations réduites, ces effets disparaissent ou sont déjà posés.
+
+## Mon profil
+
+Tout reste sur l'appareil de l'élève ; rien n'est envoyé ni montré à quelqu'un d'autre.
+
+- **Avatars** (`avatars.json`) : 8 offerts, les autres se gagnent en jouant. La condition s'écrit comme celle d'un succès.
+  Un avatar gagné reste acquis.
+- **Carnet de tampons** (`stamps.ts`, `rules.json` › `stamps`) : un tampon par défi du jour réussi, bleu dès 6 réussites, rose
+  dès 9, doré pour un sans-faute. Le dessin change chaque jour (`scenes.json` › `stamps`), le même pour toute la classe.
+- Les défis terminés avant l'arrivée du carnet comptent chacun pour un tampon simple, sans date.
+- « Recommencer en gardant ma collection » garde aussi le carnet et les avatars.
 
 ## Pour donner envie de rejouer
 
@@ -49,7 +73,7 @@ ou les animations réduites.
   au même endroit. Elle tombe, glisse, arrive en remorque, ou c'est tout l'écran qui défile jusqu'à elle. Sur un écran
   étroit, gauche et droite deviennent haut et bas. Sans les effets, ou avec les animations réduites, elle change de
   place sans faire de numéro.
-- **Bouger le téléphone** (`src/ui/tilt.ts`, au choix du joueur) : pencher dirige le panier, la voiture et les cartes ; secouer
+- **Bouger le téléphone** (`src/ui/tilt.ts`, au choix du joueur) : pencher dirige le panier, la voiture, les cartes et la bille du plateau ; secouer
   chasse la patte, la peinture, la buée, les pubs et la neige. Le doigt marche toujours. Proposé sur téléphone et tablette
   seulement, jamais sur un ordinateur, même à écran tactile. Rien n'est gardé ni envoyé,
   et le micro n'est jamais utilisé.
@@ -91,7 +115,8 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 | `pranks.json` | farces : effet, temps ajouté, gestes et micro-jeux où elles sont interdites |
 | `collectibles.json` | bibelots et catégories |
 | `achievements.json` | succès (`site_xp` : XP gagnée sur Mathenlarge, une seule fois, par `../xp-ateliers.js`) |
-| `rules.json` | tempo, modes, difficultés, médailles, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
+| `avatars.json` | avatars du profil : dessin, couleur, condition |
+| `rules.json` | tempo, modes, difficultés, médailles, tampons, vies, score, capsules, paramètres par défaut, seuils de jouabilité |
 | `audio.json` | thèmes, jingles et bruitages, écrits en notes |
 | `scenes.json` | décor de chaque menu (`places`) et de chaque personnage, couronnes, habillage de chaque micro-jeu, dessins des menus |
 | `texts.json` | tous les textes de l'interface, tutoriel, crédits |
@@ -137,6 +162,7 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 | `pranks.ts` | tirage des farces et de la place de la question |
 | `modifiers.ts` | combinaisons permises et effets cumulés |
 | `profile.ts`, `achievements.ts`, `capsules.ts` | progression, records, succès, distributeur, échange |
+| `stamps.ts` | carnet du défi du jour : tampons, mois, dessin du jour |
 | `storage.ts` | sauvegarde localStorage (clé `calculware:profil`) |
 | `audio/` | lecture des partitions et synthèse Web Audio |
 
@@ -154,11 +180,12 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 | Fichier | Rôle |
 |---|---|
 | `main.ts`, `app.ts` | démarrage ; écran affiché, textes, profil, fenêtres, transitions |
-| `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, capsules, musée, jukebox, réglages |
-| `mechanics/` | les 23 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
+| `screens/` | titre et tutoriel, foire (menu), préparation, partie, fin, défi du jour, profil, capsules, musée, jukebox, réglages |
+| `mechanics/` | les 29 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin), ceux qui ont un poids par `physical.ts` |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
+| `avatar.ts` | l'avatar du joueur et le tampon du jour |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
-| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or) et `places.css` (la question qui change de place) |
+| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or), `places.css` (la question qui change de place), `physique.css` (gestes physiques) et `profil.css` |
 | `physics/` | le poids des objets (cannon-es) : un monde à plat de 13 × 8 unités, le même partout, à pas de temps fixe ; il montre, le moteur juge |
 | `tilt.ts` | pencher et secouer l'appareil |
 

@@ -9,6 +9,8 @@ import { Flat, wake } from "./flat.ts";
 export const FALL_GRAVITY = 7;
 /** Taille d'un objet, et hauteur où le panier l'attrape. */
 export const SIZE = 2, LINE = 1.75;
+/** Demi-largeur où le panier attrape. */
+export const REACH = 1.3;
 const FIXED = 2, FALLING = 4;
 
 /** Planches inclinées sur les côtés, et de quoi rebondir au milieu. */

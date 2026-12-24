@@ -6,6 +6,7 @@ import type { Prank } from "../schemas/pranks.ts";
 import type { Mechanic as Gesture } from "../schemas/common.ts";
 import { icon } from "./art.ts";
 import { clamp, h, replay } from "./dom.ts";
+import { Heap } from "./physics/heap.ts";
 
 type Stage = {
   /** L'écran de jeu, le bandeau de la consigne, et la page entière. */
@@ -25,7 +26,7 @@ type Act = { el?: HTMLElement; tick?: (t: number, dt: number, part: number) => v
   shake?: () => void };
 
 /** Farces que l'on chasse en secouant l'appareil. */
-export const SHAKEABLE: Prank["type"][] = ["cat_paw", "paint_splat", "fog", "popups", "snow"];
+export const SHAKEABLE: Prank["type"][] = ["cat_paw", "paint_splat", "fog", "popups", "snow", "rain"];
 
 /** Ces gestes-là suivent le doigt sans jamais valider : essuyer et jouer vont ensemble. */
 const STEERS: Gesture[] = ["catch", "drive", "roll"];
@@ -147,12 +148,54 @@ export class PrankShow {
         const el = h("div", { class: "parade" }, ...[0, 1, 2, 3, 4].map((k) => { const a = icon(art); a.style.setProperty("--i", String(k)); return a; }));
         return { el, tick: (t) => el.style.setProperty("--walk", String(calm ? 0.55 : (t % 4.6) / 4.6)) };
       }
+      case "rain": return this.#rain(art);
       case "snow": {
         // Une secousse fait tomber la moitié des flocons.
         const el = h("div", { class: "snow" }, ...Array.from({ length: 34 }, (_, k) => h("i", { style: `--x:${(k * 37) % 100}%;--y:${(k * 23) % 90}%;--d:${-((k * 0.41) % 3).toFixed(2)}s;--s:${0.6 + ((k * 7) % 5) / 5}` })));
         return { el, shake: () => [...el.children].filter((_, k) => k % 2).forEach((x) => x.remove()) };
       }
     }
+  }
+
+  /** Des objets ronds tombent, rebondissent et s'entassent devant le jeu. On les pousse du doigt ; à la fin, le sol s'ouvre. */
+  #rain(art: string): Act {
+    const { cabinet, calm } = this.#s, el = h("div", { class: "rain" }), HIGH = 10, SIZE = 1.7;
+    let u = 0, wide = 0, open = false, sent = 0, floor: ReturnType<Heap["flat"]["solid"]> | null = null;
+    const heap = new Heap(24, (t, p) => { t.el.style.transform = `translate(${(p.x * u).toFixed(1)}px, ${((HIGH - p.y) * u).toFixed(1)}px) translate(-50%, -50%) rotate(${(-p.a).toFixed(3)}rad)`; });
+    const send = () => {
+      const k = sent++, d = icon(art), size = SIZE * (0.8 + (k % 3) * 0.16);
+      d.style.width = d.style.height = `${size * u}px`;
+      el.append(d);
+      const t = heap.add({ x: wide * (0.08 + ((k * 0.37) % 0.84)), y: HIGH + 1 + (calm ? k * 0.6 : 0), w: size, h: size, round: true, mass: 1, el: d, bounce: 0.55 });
+      t.body.velocity.set(((k * 5) % 7) - 3, 0, 0); t.body.angularVelocity.set(0, 0, ((k * 3) % 7) - 3);
+    };
+    const ready = () => {
+      if (!cabinet.clientHeight) return false;
+      u = cabinet.clientHeight / HIGH; wide = cabinet.clientWidth / u;
+      floor = heap.flat.solid({ x: wide / 2, y: -1, w: wide * 2, h: 2, mass: 0 });
+      for (const x of [-1, wide + 1]) heap.flat.solid({ x, y: HIGH, w: 2, h: HIGH * 6, mass: 0 });
+      // Animations réduites : tout est déjà posé.
+      if (calm) { while (sent < 9) send(); heap.settle(3); }
+      return true;
+    };
+    const push = (x: number, y: number, reach: number, force: number) => {
+      for (const { body: b } of heap.flat.things) {
+        const dx = b.position.x - x * wide, dy = b.position.y - (1 - y) * HIGH, far = Math.hypot(dx, dy);
+        if (far < reach) { b.wakeUp(); b.velocity.set((dx / (far + 0.1)) * force, (dy / (far + 0.1)) * force + force * 0.5, 0); }
+      }
+    };
+    return {
+      el,
+      touch: (x, y, down) => { push(x, y, down ? 2.3 : 1.5, down ? 15 : 9); return false; },
+      shake: () => push(0.5, 1.2, 99, 19),
+      tick: (t, dt, part) => {
+        if (!floor && !ready()) return;
+        const most = Math.min(16, Math.round(wide * 0.9));
+        if (!calm && sent < most && t > 0.15 + sent * 0.11) send();
+        if (part > 0.62 && !open) { open = true; heap.flat.world.removeBody(floor!); for (const { body } of heap.flat.things) body.wakeUp(); }
+        heap.tick(dt);
+      },
+    };
   }
 
   /** Peinture ou buée : une couche opaque que l'on enlève en frottant. */

@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Flat, angleOf, freeze, wake } from "../src/ui/physics/flat.ts";
+import { FALL_GRAVITY, LINE, PATHS, REACH, SIZE, furnish, launch } from "../src/ui/physics/falls.ts";
+import { Heap } from "../src/ui/physics/heap.ts";
 import { forthTilt, sideTilt } from "../src/ui/tilt.ts";
 
 /** Une caisse lancée de travers qui tombe, cogne et roule pendant deux secondes, à tant d'images par seconde. */
@@ -36,4 +38,32 @@ test("incliner l'appareil : de côté et d'avant en arrière, quel que soit le s
   // Couché sur le côté, c'est l'autre axe du capteur qui sert.
   for (const [gamma, turned] of [[-45, 90], [45, 270]] as const) assert.ok(Math.abs(forthTilt(0, gamma, turned) - forthTilt(45, 0, 0)) < 1e-6);
   assert.ok(Math.abs(sideTilt(0, -45, 90)) < 1e-6);
+});
+
+test("chaque chute arrive à l'heure et à l'endroit prévus, quelle que soit la fluidité", () => {
+  for (const [i, p] of PATHS.entries()) for (const fps of [30, 60, 144]) {
+    const flat = new Flat(FALL_GRAVITY);
+    furnish(flat);
+    const b = flat.solid({ x: p.x, y: p.y, w: SIZE, h: SIZE, round: true, mass: 1, bounce: 0.95 });
+    launch(b, p);
+    let t = 0;
+    while (b.position.y > LINE && t < 6) { flat.run(1 / fps, () => {}); t += 1 / fps; }
+    assert.ok(Math.abs(t - p.sec) < 0.05, `chemin ${i} à ${fps} images par seconde : ${t.toFixed(2)} s au lieu de ${p.sec}`);
+    assert.ok(Math.abs(b.position.x - p.at) < 0.25, `chemin ${i} : arrive en ${b.position.x.toFixed(2)} au lieu de ${p.at}`);
+  }
+});
+
+test("deux chutes qui se suivent n'arrivent jamais sous le même panier : on peut prendre l'une et laisser l'autre", () => {
+  PATHS.forEach((p, i) => assert.ok(Math.abs(p.at - PATHS[(i + 1) % PATHS.length]!.at) > REACH, `chemins ${i} et ${i + 1}`));
+});
+
+test("un tas pour le décor se pose, et un onglet resté en veille ne le fait pas exploser", () => {
+  const seen = new Map<HTMLElement, { x: number; y: number }>(), heap = new Heap(24, (t, at) => seen.set(t.el, at));
+  heap.flat.solid({ x: 0, y: -1, w: 20, h: 2, mass: 0 });
+  for (const x of [-11, 11]) heap.flat.solid({ x, y: 5, w: 2, h: 40, mass: 0 });
+  for (let i = 0; i < 6; i++) heap.add({ x: (i % 3) * 0.4, y: 2 + i * 1.6, w: 1.5, h: 1.5, round: true, mass: 1, bounce: 0.5, el: { i } as unknown as HTMLElement });
+  heap.settle(3);
+  heap.tick(500);
+  assert.equal(seen.size, 6);
+  for (const { x, y } of seen.values()) assert.ok(y > 0.6 && y < 9 && Math.abs(x) < 12, `${x} ; ${y}`);
 });
