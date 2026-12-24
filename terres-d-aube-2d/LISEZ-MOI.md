@@ -162,6 +162,10 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 - **Les lanternes du lac** (`gestes.json` → `lanternes`) : poser des lanternes à la même distance de deux barques. Deux cordes disent leur longueur, la flamme prend à égalité. Puis les deux tours, sans cordes : on compte les ronds dans l'eau. Un rai de lumière traverse toutes les lanternes : la médiatrice.
 - **Le bassin** (`gestes.json` → `bassin`) : poser le reflet de chaque fleur, de l'autre côté d'une corde debout, couchée, puis en biais. À la vérification, chaque fleur se retourne par-dessus la corde.
 
+## La loupe des PV
+
+Quand un Familier a plus de 50 PV, la barre visée ne montre que 40 PV à la fois, en grand. Une petite barre entière, au-dessus, entoure l'endroit montré. Tirer le repère au bord fait avancer la loupe ; toucher la petite barre saute plus loin ; maintenir − ou + fait défiler. Réglage : `contenu/duels.json` → `loupe`.
+
 ## Le sac : le bivouac et le carnet
 
 Le bouton du sac (touche I) ouvre un bivouac peint. Il n'y a pas de liste : les Familiers sont là, les objets sont posés sur la couverture.
