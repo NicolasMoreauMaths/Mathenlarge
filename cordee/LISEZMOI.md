@@ -65,6 +65,7 @@ quatre réponses différentes. Elle ne peut pas savoir si un leurre est lui auss
 Quand les mêmes cartes forment deux types (3, 17, 31 : Premiers et Progression), le meilleur compte normalement et
 le deuxième ajoute une part de son barème : `doubleCordee` dans `reglages.json` (1 = tout, 0 = rien ; ici, tous ses
 points et pas de coef). Seul le premier type compte comme « joué » pour les défis des rivaux ; les deux comptent pour les quêtes et les succès.
+Les compagnons, eux, regardent **tous** les types que forment les cartes de la cordée (`"si": { "cordee": … }`), même ceux qui vont de soi : 2, 4 et 8 jouées en Puissances font agir Bézout (Diviseurs).
 
 Dans `cordees.json`, `implique` liste les types qui vont de soi (une Chaîne est toujours faite de Diviseurs) : ils ne
 donnent pas de double cordée. Un test vérifie que cette liste est exacte. `enBref` est la raison courte affichée pour le deuxième type.
@@ -103,6 +104,7 @@ Les mots `et ou non dans pour si vrai faux` sont réservés : ils ne peuvent pas
 | effets de fin d'étape | `pieces interets echanges_restants x` |
 | règles des rivaux et météo | `n cordees_jouees` |
 | textes de l'interface et de l'aide | `nb(x)` (espace des milliers), `icone('loupe')`, `piece`, et les nombres du jeu : `nb_etapes nb_cordees nb_echanges taille_main max_cartes nb_compagnons nb_rivaux touches.indice`… |
+| `proposeSi` d'un compagnon | `doublons ameliorees` : le nombre de cartes en double et de cartes améliorées du paquet. Le refuge ne propose le compagnon que si la formule est vraie |
 
 Un nom inconnu est signalé par `npm run validate`.
 
@@ -129,9 +131,10 @@ npm run temoin     # après un changement d'équilibrage voulu : refait les part
 | `src/ui/montagne.ts`, `chemin.ts`, `personnages.ts` | la montagne, le sentier, les grimpeurs animés |
 | `src/ui/particules.ts`, `moments.ts` | les étincelles, les temps forts |
 | `src/ui/definition.ts` | l'encadré qui explique une cordée quand on touche son nom (option du menu, éteinte au départ) |
+| `src/ui/survol.ts` | à la souris, la bulle d'un compagnon, d'une carte améliorée, d'un nom de cordée ou d'un bouton (`data-bulle`, textes dans `survol`) |
 | `src/ui/sons.ts`, `synthe.ts` | musiques et bruitages enregistrés, notes fabriquées |
 | `src/scripts/` | `valider.ts`, `construire.ts` |
-| `tests/` | tests (`node --test`), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes |
+| `tests/` | tests (`node --test`), dont un par compagnon (`compagnons.test.ts` : à compléter quand on en ajoute un), 27 parties témoins (`npm run temoin` les refait), 3 vraies sauvegardes anciennes |
 
 Téléphone (`style-telephone.css`) : tout tient dans l'écran, la main est sur deux rangées. Ordinateur
 (`style-ordinateur.css`) : le défi à gauche, l'équipe à droite, la main en éventail. Un appareil réglé sur

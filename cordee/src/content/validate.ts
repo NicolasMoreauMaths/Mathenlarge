@@ -33,6 +33,7 @@ export const ICONES = ["piece", "carnet", "son", "muet", "menu", "paquet", "loup
 const NOMBRES = ["est", "rang_dans"];
 const COMPAGNON = [...NOMBRES, "cordee", "nb_cartes", "ns", "ordre", "somme", "diviseur", "niveau", "nb_jouees", "numero", "restantes", "nb_types_joues", "echanges_faits", "duel", "pieces",
   "nb_compagnons", "max_compagnons", "nb_de_rarete", "n", "rang", "amelioree", "x"];
+const PROPOSITION = ["doublons", "ameliorees"];
 const FIN_ETAPE = ["pieces", "interets", "echanges_restants", "x"];
 const EVENEMENTS: Record<string, string[]> = {
   cordee: ["cordee", "types", "cartes", "total", "parfaite", "diviseur", "gain_ordre"], question: ["juste"], entrainement: ["note"], etape: ["indices"], victoire: ["difficulte", "indices"], rival: [], recrue: [], finition: [],
@@ -149,6 +150,7 @@ export function verifierContenu(brut: ContenuBrut): Rapport {
       if (e.quand === "carte" && e.rejoue && (e.points ?? e.coef ?? e.fois ?? e.pieces) != null) erreur(f, c.id, "un effet « rejoue » ne peut rien rapporter d'autre : fais-en deux effets");
     }
     verifTexte(c.compteur?.affichage, ["x"], f, c.id);
+    verifFormule(c.proposeSi, PROPOSITION, f, c.id);
     if (!dessins.personnages.personnages[c.id]) erreur("dessins/personnages.json", c.id, "ce compagnon n'est pas dessiné");
     if (c.notion && !programme.classes.some((k) => k.conseils.includes(c.id))) avertir("programme.json", "conseils", `${c.nom} fait travailler une notion mais n'est conseillé dans aucune classe`);
   }

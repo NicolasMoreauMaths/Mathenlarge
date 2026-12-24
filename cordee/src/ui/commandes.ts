@@ -6,6 +6,7 @@ import { commencerEtape, ouvrirIntro } from "./bilan.ts";
 import { ouvrirCompagnon, ouvrirLoupe, ouvrirRival } from "./briques.ts";
 import { abandonner, basculerSon, changerVolume, demanderAbandon, ouvrirCarnet, ouvrirCredits, ouvrirMenu, ouvrirPaquet, ouvrirParcours } from "./carnet.ts";
 import { definir, installerDefinition } from "./definition.ts";
+import { installerSurvol } from "./survol.ts";
 import { deplacerAuClavier, deplacerCompagnon } from "./deplacer.ts";
 import { continuerEntrainement, lancerEntrainement, ouvrirEntrainement, repondreEntrainement } from "./entrainement.ts";
 import { direAstuce, donnerIndice, echangerSelection, jouerSelection, majApercu, majEquipe, toucherCarte, trierMain } from "./etape.ts";
@@ -186,6 +187,7 @@ export function installerCommandes(): void {
   $("main").addEventListener("click", auClicMain);
   installerLoupe();
   installerDefinition();
+  installerSurvol();
   document.addEventListener("keydown", auClavier);
   // toucher la table pendant le calcul l'accélère
   $("ecranJeu").addEventListener("pointerdown", () => { if (E.occupe) E.accelere = true; });

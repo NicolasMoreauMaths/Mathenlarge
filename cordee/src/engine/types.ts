@@ -30,15 +30,22 @@ export type Partie = {
 
 /** Une cordée repérée dans des cartes. info : les « valeurs » de cordees.json. */
 export type Candidate = { combo: string; cartes: Carte[]; ordre?: Carte[]; info: Record<string, number>; sansType?: boolean;
+  /** Tous les types que forment ces mêmes cartes, et leur plus grand diviseur commun : ce que regardent les compagnons */
+  types?: string[]; diviseur?: number;
   /** Un autre type formé par les mêmes cartes (double cordée) */
   double?: { combo: string; info: Record<string, number> } };
+/** i, id : le compagnon qui agit (pour une carte rejouée : celui qui la fait marquer encore) */
 export type EtapeCalcul = {
   t: "base" | "double" | "carte" | "comp" | "main" | "neutre"; points: number; coef: number;
   uid?: number; n?: number; i?: number; id?: string; fin?: string | undefined; rejoue?: boolean; dp?: number; dc?: number; xc?: number; pieces?: number;
 };
 export type Resultat = { points: number; coef: number; total: number; pieces: number; etapes: EtapeCalcul[]; base: { points: number; coef: number }; niveau: number };
 export type Meilleure = { cand: Candidate; res: Resultat; nom: string; explication: string; niveau: number; 
-  double?: { combo: string; nom: string; explication: string; points: number; coef: number }; premiereFois?: boolean; gainOrdre?: number };
+  double?: { combo: string; nom: string; explication: string; points: number; coef: number }; premiereFois?: boolean; gainOrdre?: number;
+  /** places des compagnons qui viennent de grandir */
+  grandis?: number[] };
+/** Ce que fait un compagnon avec les cartes choisies. manque : ce qui l'empêche d'agir. */
+export type EtatCompagnon = { etat: "endormi" | "personne" | "depart" | "refuge" | "fin" | "attend" | "agit" | "peut_etre" | "muet"; manque?: "cordee" | "cartes" | "nombre" | "condition" };
 
 export type Quete = { id: string; type: string; param: string | null; cible: number; n: number; fait: boolean };
 /** Ce qui vient de se passer. Les champs sont utilisables dans les formules de progression.json. */

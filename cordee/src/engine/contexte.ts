@@ -38,7 +38,8 @@ export function creerContexte(c: Contenu) {
   function remplie(si: Condition | undefined, env: Env): boolean {
     if (!si) return true;
     if (si.nombre != null && !critere(si.nombre, env.n)) return false;
-    if (si.cordee != null && !(Array.isArray(si.cordee) ? si.cordee.includes(env.cordee) : si.cordee === env.cordee)) return false;
+    // toutes les cordées que forment les cartes comptent, pas seulement celle qui donne le barème
+    if (si.cordee != null && ![si.cordee].flat().some((c) => (env.types ?? [env.cordee]).includes(c))) return false;
     if (si.cartes != null && !(typeof si.cartes === "number" ? env.nb_cartes === si.cartes : critere(si.cartes, env.nb_cartes))) return false;
     if (si.formule != null && !formule(si.formule)(env)) return false;
     if (si.chance != null && !(env.rng && env.rng() < si.chance)) return false;
