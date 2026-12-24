@@ -15,18 +15,20 @@ def halo(im):
     for r, k in ((l // 170, .3), (l // 45, .34)): im = ImageChops.screen(im, c.filter(ImageFilter.GaussianBlur(r)).point([int(v * k) for v in range(256)] * 3))
     return im
 # Les monstres doivent se détacher du décor : un liseré de lumière et un halo autour d'eux, un fond plus sombre, plus doux et légèrement flou
-def detacher(im, r=1.8, clair=.88):
-    a = im.getchannel('A'); im = im.convert('RGB').point([round(255 * (v / 255) ** clair) for v in range(256)] * 3).convert('RGBA'); im.putalpha(a); bord = a.filter(ImageFilter.GaussianBlur(r)).point(lambda v: min(255, int(v * 5))); lueur = a.filter(ImageFilter.GaussianBlur(r * 3)).point(lambda v: int(v * .55))
+# Plus clair, mais les noirs restent noirs et les couleurs vives
+def eclaircir(im, g): a = im.getchannel('A'); im = ImageEnhance.Color(im.convert('RGB').point([min(255, round(268 * (v / 255) ** g * min(1, v / 82) ** .55)) for v in range(256)] * 3)).enhance(1.3).convert('RGBA'); im.putalpha(a); return im
+def detacher(im, r=1.8, clair=.8):
+    a = im.getchannel('A'); im = eclaircir(im, clair); bord = a.filter(ImageFilter.GaussianBlur(r)).point(lambda v: min(255, int(v * 5))); lueur = a.filter(ImageFilter.GaussianBlur(r * 3)).point(lambda v: int(v * .55))
     f = Image.new('RGBA', im.size, (255, 226, 170, 0)); f.putalpha(ImageChops.lighter(bord.point(lambda v: int(v * .78)), lueur)); f.alpha_composite(im); return f
 # Seules les lampes et les fenêtres gardent tout leur éclat
 def reculer(im, k=.74):
     f = im.filter(ImageFilter.GaussianBlur(im.width / 900)); s = ImageEnhance.Brightness(ImageEnhance.Color(f).enhance(.92)).enhance(k)
     return Image.composite(f, s, f.convert('L').point(lambda v: max(0, min(255, (v - 150) * 4))).filter(ImageFilter.GaussianBlur(im.width / 300)))
 for n in sorted({os.path.basename(f).split('-')[1] for f in glob.glob(tmp + '/m-*.png')}):
-    fs = sorted(glob.glob(f'{tmp}/m-{n}-*.png')); ims = [demi(f, 230) if n == 'Chef' else detacher(demi(f, 200), clair=.68 if n == 'Tree' else .88) for f in fs]; t = ims[0].width
+    fs = sorted(glob.glob(f'{tmp}/m-{n}-*.png')); ims = [eclaircir(demi(f, 230), .68) if n == 'Chef' else detacher(demi(f, 200), clair=.62 if n == 'Tree' else .8) for f in fs]; t = ims[0].width
     pl = Image.new('RGBA', (t * 12, t * (len(ims) // 12)))
     for i, im in enumerate(ims): pl.paste(im, (i % 12 * t, i // 12 * t))
-    ecrire(pl, 'monstre-' + n.lower(), 78)
+    ecrire(pl, 'monstre-' + n.lower(), 66)
 for f in glob.glob(tmp + '/d-*.png'):
     im = Image.open(f); n = os.path.basename(f)[2:-4]; ecrire(vif(im, 1.15) if 'table' in n or 'ruban' in n else vif(halo(reculer(im.convert('RGB'))) if 'plan' not in n else ImageEnhance.Brightness(im.convert('RGB')).enhance(1.55), 1.12), n, 84)
 for f in glob.glob(tmp + '/o-*.png'):
