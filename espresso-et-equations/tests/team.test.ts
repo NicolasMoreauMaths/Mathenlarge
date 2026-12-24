@@ -7,7 +7,7 @@ import { cafeOf, changeAutomation, changeCafe, chooseInScene, delegate, playDay,
 import { SAVE_KEY, loadGame, newSave, saveGame } from "../src/engine/storage.ts";
 import { canChoose, threadsOf } from "../src/engine/story.ts";
 import type { Decisions, RunState, Save } from "../src/schemas/index.ts";
-import { calm, day, engine, near, plenty } from "./helpers.ts";
+import { CAFES, calm, day, wide as engine, near, plenty } from "./helpers.ts";
 
 const rich = (c: { scenarios: { starting_cash: number }[] }) => { for (const s of c.scenarios) s.starting_cash = 100000; };
 /** Un jour, audit rempli */
@@ -64,7 +64,7 @@ test("déléguer : la gérante joue avec les mêmes règles, et rend les clés d
   assert.equal(save.run!.status, "finished"); assert.ok(calls.has("audit") && calls.has("scene") && calls.has("over"), [...calls].join());
 });
 test("rencontres : dans chaque scénario, tous les chemins mènent chaque histoire à sa fin, une scène par jour au plus", () => {
-  for (const sc of engine.content.scenarios) for (let k = 0; k < 12; k++) {
+  for (const sc of CAFES) for (let k = 0; k < 12; k++) {
     let s = engine.startRun(sc.id, `h${k}`, true); const pick = (n: number, i: number) => (k < 3 ? Math.min(k, n - 1) : (k * 7 + i * 5) % n);
     const talk = (moment: "morning" | "evening") => { const x = engine.sceneNow(s, moment); if (!x) return; let c = pick(x.choices.length, s.story.length); if (!canChoose(sc, s, x.choices[c]!)) c = x.choices.findIndex((y) => canChoose(sc, s, y)); const cash = s.cash; s = engine.tellScene(s, x.id, c); near(s.cash, cash + x.choices[c]!.cash); };
     while (s.status === "running") { talk("morning"); s = day(engine, s, { orders: autoOrders(engine, s, engine.defaultDecisions(s)) }); talk("evening"); if (s.pending_audit) s = engine.answerAudit(s, 0).state; }
@@ -85,7 +85,7 @@ test("les sauvegardes de la première version s'ouvrent encore, avec la partie e
   const save = playDay(engine, startGame(engine, newSave(), "quartier", "vieux"), engine.defaultDecisions(engine.startRun("quartier", "vieux"))).save, old = JSON.parse(JSON.stringify(save));
   delete old.cafe; delete old.run.staff; delete old.run.accounts; delete old.run.automation; delete old.run.story; for (const d of old.run.history) delete d.wages; for (const k of ["music", "music_volume", "station"]) delete old.settings[k];
   store.setItem(SAVE_KEY, JSON.stringify(old)); assert.deepEqual(loadGame(store, engine), save);
-  saveGame(store, { ...save, run: { ...save.run!, staff: [{ id: "elise", level: 1 }] } }); assert.equal(loadGame(store, engine).run, null, "une employée absente de ce scénario");
+  saveGame(store, { ...save, run: { ...save.run!, staff: [{ id: "elise", level: 1 }] } }); assert.deepEqual(loadGame(store, engine).run!.staff, [], "une employée absente de ce scénario s'en va, et la partie continue");
 });
 test("sans le patron, moins de clients ; et la gérante attend qu'on vérifie ses comptes", () => {
   const e = calm((c) => { rich(c); for (const s of c.scenarios) Object.assign(s, { threads: [], audits: [], audit_days: [] }); }), away = e.content.rules.automation.away_customers_percent, s0 = e.startRun("grand_cafe", "a"), d = e.defaultDecisions(s0);
@@ -100,7 +100,7 @@ test("sans le patron, moins de clients ; et la gérante attend qu'on vérifie se
 });
 test("les questions sur les travaux et l'équipe ne tombent que si elles ont un sens", () => {
   const asked = new Set<string>();
-  for (const sc of engine.content.scenarios) for (const crew of [[], sc.staff.slice(0, 1).map((x) => x.id)]) for (let k = 0; k < 4; k++) {
+  for (const sc of CAFES) for (const crew of [[], sc.staff.slice(0, 1).map((x) => x.id)]) for (let k = 0; k < 4; k++) {
     let s = engine.startRun(sc.id, `q${k}`, true), first = true;
     while (s.status === "running") {
       const d = { ...engine.defaultDecisions(s), ...(first ? { hire: crew, buy_upgrades: k % 2 ? sc.upgrades : [] } : {}) }; first = false; s = day(engine, s, { ...d, orders: autoOrders(engine, s, d) });

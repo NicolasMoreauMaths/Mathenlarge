@@ -2,11 +2,13 @@
 import { minutes } from "../schemas/index.ts";
 import type { Batch, DayReport, Decisions, Effect, FilledAudit, GameEvent, Modifier, Rank, Recipe, RunState, Scenario, StaffMember, Upgrade } from "../schemas/index.ts";
 import type { Content } from "../content/validate.ts";
-import { breakEven, cents, demandAt, evolve, marginRate, packCostOn, percentOf, portionCost, unitMargin } from "./economics.ts";
+import { breakEven, cents, demandAt, evolve, marginRate, packCostOn, percentOf, portionCost, shelfFor, unitMargin } from "./economics.ts";
 import type { Shelf } from "./economics.ts";
 import { chooseAudit, correctAudit } from "./audits.ts";
 import type { AuditResult } from "./audits.ts";
 import { createRng, pick } from "./rng.ts";
+import { advance, goalOf as pathGoal, openedOf } from "./path.ts";
+import type { Part } from "./till.ts";
 import { castOf, nextScene, partyOf, playScene } from "./story.ts";
 import type { Rng } from "./rng.ts";
 
@@ -37,15 +39,20 @@ export function createEngine(content: Content) {
   const { rules } = content;
   function need<T>(map: ReadonlyMap<string, T>, id: string): T { const x = map.get(id); if (!x) throw new Error(`« ${id} » : introuvable`); return x; }
 
+  /** Le même, avec les règles d'avant le chemin */
+  const first = new Map(content.scenarios.map((x) => [x.id, x.before_path ? { ...x, ...x.before_path } : x]));
   /** Le scénario de la partie ; en mode libre, avec les prix que les fournisseurs ont changés depuis */
   const longer = new WeakMap<object, Scenario>();
   const scenarioOf = (s: RunState): Scenario => {
-    const sc = need(scenarios, s.scenario_id); if (!s.free) return sc;
+    const sc = !s.path && !s.free ? need(first, s.scenario_id) : need(scenarios, s.scenario_id); if (!s.free) return sc;
     let x = longer.get(s.free); if (!x) longer.set(s.free, (x = { ...sc, cost_changes: [...sc.cost_changes, ...s.free.cost_changes] })); return x;
   };
   /** Jours encore à jouer, aujourd'hui compris ; sans fin en mode libre */
   const daysLeft = (s: RunState) => (s.free ? Infinity : scenarioOf(s).duration_days - s.day + 1);
-  const menuOf = (s: RunState): Recipe[] => scenarioOf(s).recipes.map((id) => need(shelf.recipes, id));
+  /** Ce que le chemin a déjà ouvert */
+  const opened = (s: RunState) => openedOf(scenarioOf(s), s);
+  const menuOf = (s: RunState): Recipe[] => { const { recipes } = opened(s); return scenarioOf(s).recipes.filter((id) => recipes.includes(id)).map((id) => need(shelf.recipes, id)); };
+  const shelves = new Map(content.scenarios.map((x) => [x.id, shelfFor(shelf, x)])), shelfOf = (s: RunState) => need(shelves, s.scenario_id), good = (s: RunState, id: string) => need(shelfOf(s).ingredients, id);
   const openingDay = (s: RunState, day = s.day) => { const d = scenarioOf(s).opening_days; return d[(day - 1) % d.length]!; };
 
   // ─── Évènements ───
@@ -82,7 +89,7 @@ export function createEngine(content: Content) {
     const sc = scenarioOf(s), { plan_days, prices } = rules.free_mode, from = s.free.planned_until + 1, to = from + plan_days - 1, rng = createRng(s.seed, `libre-${from}`), used = usedIngredients(s), changes = [...s.free.cost_changes];
     const plan = draw(rng, sc, [...new Set([...sc.events.pool, ...sc.events.scripted.map((x) => x.event_id)])], s.events.filter((e) => e.end >= s.day - 1), from, to, Infinity);
     for (let day = from; day <= to; day++) if ((day - s.free.since + 1) % prices.every_days === 0) {
-      const id = pick(rng, used, () => 1)!, now = packCostOn(need(shelf.ingredients, id), { ...sc, cost_changes: [...need(scenarios, sc.id).cost_changes, ...changes] }, day), usual = need(shelf.ingredients, id);
+      const id = pick(rng, used, () => 1)!, now = packCostOn(good(s, id), { ...sc, cost_changes: [...need(scenarios, sc.id).cost_changes, ...changes] }, day), usual = good(s, id);
       const ok = (p: number) => { const share = percentOf(evolve(now, p), usual.pack_cost); return share >= prices.min_percent && share <= prices.max_percent; };
       const percent = pick(rng, prices.percents, (p) => (ok(p) ? 1 : 0)); if (percent == null) continue;
       const say = percent > 0 ? prices.up : prices.down, fill = (t: string) => t.replaceAll("{nom}", usual.name).replaceAll("{p}", String(Math.abs(percent)));
@@ -117,9 +124,11 @@ export function createEngine(content: Content) {
 
   // ─── Coûts et stock ───
   const packCost = (s: RunState, ingredientId: string, day = s.day, setup: Setup = s) =>
-    packCostOn(need(shelf.ingredients, ingredientId), scenarioOf(s), day, [...modifiers(s, "ingredient_cost", day).filter((m) => m.ingredient_id === ingredientId).map((m) => m.percent), ...effect(setup, "ingredient_cost_percent")]);
+    packCostOn(good(s, ingredientId), scenarioOf(s), day, [...modifiers(s, "ingredient_cost", day).filter((m) => m.ingredient_id === ingredientId).map((m) => m.percent), ...effect(setup, "ingredient_cost_percent")]);
   /** Coût des ingrédients d'un article aux prix du jour, au centime près */
-  const itemCost = (s: RunState, r: Recipe, setup: Setup = s) => cents(portionCost(r, (id) => packCost(s, id, s.day, setup), shelf));
+  /** Une portion, ingrédient par ingrédient */
+  const partsOf = (s: RunState, r: Recipe): Part[] => r.stock_ingredients.map((q) => ({ ...q, cost: cents((q.quantity * packCost(s, q.ingredient_id)) / good(s, q.ingredient_id).pack_size) }));
+  const itemCost = (s: RunState, r: Recipe, setup: Setup = s) => cents(portionCost(r, (id) => packCost(s, id, s.day, setup), shelfOf(s)));
   /** Loyer, énergie, entretien, salaires et frais du matériel */
   function fixedCostsOf(s: RunState, setup: Setup = s): number {
     const { rent, energy, maintenance } = scenarioOf(s).fixed_costs;
@@ -153,7 +162,7 @@ export function createEngine(content: Content) {
     const people = [
       ...modifiers(s, "customers", day).map((m) => m.percent), ...effect(setup, "customers_percent"),
       (s.reputation - rules.reputation.neutral) * rules.reputation.customers_percent_per_point, openingDay(s, day).customers_percent - 100, d.away ? rules.automation.away_customers_percent : 0,
-    ].reduce(evolve, sc.base_customers);
+    ].reduce(evolve, (sc.base_customers * opened(s).customers) / 100);
     const weights = Object.fromEntries(menu.map((r) => {
       const wish = demandAt(paidPrice(d, r) / r.suggested_price, sc.price_elasticity.by_category[r.category] ?? sc.price_elasticity.default);
       return [r.id, modifiers(s, "category_demand", day).filter((m) => m.category === r.category).reduce((w, m) => evolve(w, m.percent), r.appeal_weight * charm(r) * wish)];
@@ -188,6 +197,10 @@ export function createEngine(content: Content) {
       else if (packs && !delivers(s, id)) out.push(`${name} : pas de livraison aujourd'hui.`);
       else if (packs > maxPacks(s, id)) out.push(`${name} : au plus ${maxPacks(s, id)} lot(s) aujourd'hui.`);
     }
+    const { features } = opened(s); // ce que le chemin n'a pas encore ouvert
+    if (d.buy_upgrades.length && !features.includes("shop")) out.push("Les travaux ne sont pas encore ouverts.");
+    if (d.discounts.length && !features.includes("promo")) out.push("Les remises ne sont pas encore ouvertes.");
+    if (d.hire.length + d.train.length && !features.includes("team")) out.push("L'équipe n'est pas encore ouverte.");
     for (const id of d.buy_upgrades) if (!sc.upgrades.includes(id)) out.push(`« ${id} » n'est pas en vente.`); else if (s.upgrades.includes(id)) out.push(`${need(upgrades, id).name} : déjà acheté.`);
     if (new Set(d.buy_upgrades).size < d.buy_upgrades.length) out.push("La même amélioration est achetée deux fois.");
     for (const id of d.hire) if (!sc.staff.some((x) => x.id === id)) out.push(`« ${id} » ne cherche pas de travail ici.`); else if (s.staff.some((x) => x.id === id)) out.push(`${need(people, id).name} travaille déjà ici.`);
@@ -208,7 +221,7 @@ export function createEngine(content: Content) {
     const items = menuOf(s).map((recipe) => {
       const price = paidPrice(d, recipe), cost = itemCost(s, recipe, setup);
       return { recipe, onMenu: !d.off_menu.includes(recipe.id), price, cost, margin: unitMargin(price, cost), marginRate: marginRate(price, cost),
-        servings: servings(recipe, (id) => stockOf(s, id) + (d.orders[id] ?? 0) * need(shelf.ingredients, id).pack_size) };
+        servings: servings(recipe, (id) => stockOf(s, id) + (d.orders[id] ?? 0) * good(s, id).pack_size) };
     });
     const sold = items.filter((i) => i.onMenu), wish = sum(sold, (i) => weights[i.recipe.id]!);
     const avgMargin = wish ? sum(sold, (i) => i.margin * weights[i.recipe.id]!) / wish : 0;
@@ -220,9 +233,10 @@ export function createEngine(content: Content) {
     const sc = need(scenarios, scenarioId);
     return {
       scenario_id: sc.id, seed, zen, status: "running", day: 1, cash: sc.starting_cash, reputation: sc.starting_reputation,
-      stock: sc.starting_stock.map((x) => { const i = need(shelf.ingredients, x.ingredient_id); return { ingredient_id: i.id, quantity: x.packs * i.pack_size, delivered_on: 1, unit_cost: i.pack_cost / i.pack_size }; }),
+      stock: sc.starting_stock.map((x) => { const i = need(need(shelves, sc.id).ingredients, x.ingredient_id); return { ingredient_id: i.id, quantity: x.packs * i.pack_size, delivered_on: 1, unit_cost: i.pack_cost / i.pack_size }; }),
       upgrades: [], events: planEvents(sc, createRng(seed, "events")), prices: Object.fromEntries(sc.recipes.map((id) => [id, need(shelf.recipes, id).suggested_price])),
       history: [], pending_audit: null, audits: [], staff: [], automation: { orders: true, safety_percent: rules.automation.safety_percent.default }, story: [], accounts: null, free: null, closed: false,
+      path: sc.path && { done: 0, since: 1, gift: false }, nest_egg: 0,
     };
   }
   /** Le hasard de la journée à venir : dépend de la partie et du jour, jamais de l'horloge */
@@ -237,7 +251,7 @@ export function createEngine(content: Content) {
     // Matin : livraisons
     const stock: Batch[] = state.stock.map((b) => ({ ...b }));
     for (const [id, packs] of Object.entries(decisions.orders)) if (packs) {
-      const { pack_size } = need(shelf.ingredients, id);
+      const { pack_size } = good(state, id);
       stock.push({ ingredient_id: id, quantity: packs * pack_size, delivered_on: state.day, unit_cost: packCost(state, id, state.day, setup) / pack_size });
     }
     stock.sort((a, b) => a.delivered_on - b.delivered_on); // les plus anciens d'abord
@@ -312,12 +326,12 @@ export function createEngine(content: Content) {
     const history = [...state.history, report].slice(state.free ? -rules.free_mode.history_days : 0), week = sc.opening_days.length;
     const free = state.free && (state.day - state.free.since + 1) % week === 0 ? { ...state.free, weeks: [...state.free.weeks, cents(sum(history.slice(-week), (d) => d.profit))] } : state.free;
     const evening: RunState = {
-      ...state, status, cash, reputation, ...setup, prices: Object.fromEntries(menu.map((r) => [r.id, decisions.prices[r.id]!])),
+      ...state, status, cash, reputation, ...setup, prices: { ...state.prices, ...Object.fromEntries(menu.map((r) => [r.id, decisions.prices[r.id]!])) },
       stock: stock.filter((b) => b.quantity > 1e-9), history, free,
     };
-    const audit = status === "bankrupt" ? null : chooseAudit(evening, { content, scenario: sc, shelf, packCost: (id) => packCost(evening, id) });
+    const audit = status === "bankrupt" ? null : chooseAudit(evening, { content, scenario: sc, menu: menu.map((r) => r.id), shelf: shelfOf(state), packCost: (id) => packCost(evening, id) });
     return {
-      ...planAhead({ ...evening, day: status === "running" ? state.day + 1 : state.day }), pending_audit: audit?.filled ?? null,
+      ...planAhead({ ...evening, path: advance(sc, evening), day: status === "running" ? state.day + 1 : state.day }), pending_audit: audit?.filled ?? null,
       audits: audit ? [...state.audits, { day: state.day, audit_id: audit.filled.id, alert: audit.alert, right: null, cash: 0 }] : state.audits,
     };
   }
@@ -325,8 +339,8 @@ export function createEngine(content: Content) {
   /** Réponse à l'audit en attente : prime si c'est juste, explication sinon. La partie continue dans tous les cas. */
   function answerAudit(state: RunState, typed: number): { state: RunState; result: AuditResult } {
     if (!state.pending_audit) throw new Error("Aucun audit en attente.");
-    const filled: FilledAudit = state.pending_audit, result = correctAudit(filled, typed, rules.audits.rounding_feedback), audit = content.audits.find((a) => a.id === filled.id)!;
-    const reward = result.right ? audit.reward : { cash: 0, reputation: 0 };
+    const filled: FilledAudit = state.pending_audit, result = correctAudit(filled, typed, rules.audits.rounding_feedback), audit = content.audits.find((a) => a.id === filled.id);
+    const reward = result.right && audit ? audit.reward : { cash: 0, reputation: 0 };
     return {
       result: { ...result, reward },
       state: {
@@ -359,6 +373,6 @@ export function createEngine(content: Content) {
   const party = (s: RunState, cafe: string) => partyOf(content.story, scenarioOf(s), s, summarize(s), cafe, rules.reputation.max);
   const cast = (s: RunState) => castOf(content.story, scenarioOf(s), s);
 
-  return { content, shelf, setupAfter, can, service, wageOf, wagesOf, trainingCost, sceneNow, tellScene, cast, party, daysLeft, goFree, startRun, dayRng, stepDay, answerAudit, summarize, defaultDecisions, checkDecisions, quote, demand, scenarioOf, menuOf, openingDay, eventsOn, announced, packCost, itemCost, fixedCostsOf, stockOf, usedIngredients, delivers, maxPacks, priceBounds, lastDay };
+  return { content, shelf, shelfOf, partsOf, opened, goalOf: (s: RunState) => pathGoal(scenarioOf(s), s), setupAfter, can, service, wageOf, wagesOf, trainingCost, sceneNow, tellScene, cast, party, daysLeft, goFree, startRun, dayRng, stepDay, answerAudit, summarize, defaultDecisions, checkDecisions, quote, demand, scenarioOf, menuOf, openingDay, eventsOn, announced, packCost, itemCost, fixedCostsOf, stockOf, usedIngredients, delivers, maxPacks, priceBounds, lastDay };
 }
 export type Engine = ReturnType<typeof createEngine>;

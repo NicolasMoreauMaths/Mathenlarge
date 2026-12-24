@@ -99,6 +99,10 @@ export const RunState = z.strictObject({
     weeks: z.array(Num),
     cost_changes: z.array(CostChange),
   }).nullable().default(null),
+  /** le chemin : étapes franchies, premier jour de l'étape en cours ; gift : la dernière a été offerte. null : tout est ouvert (parties d'avant le chemin) */
+  path: z.strictObject({ done: NonNegInt, since: PosInt, gift: z.boolean() }).nullable().default(null),
+  /** les économies du kiosque, ajoutées à la caisse de départ */
+  nest_egg: Num.default(0),
   /** la partie a déjà été comptée dans les succès */
   closed: z.boolean(),
 });
@@ -114,6 +118,10 @@ export const Profile = z.strictObject({
   audits_right_by_id: counts,
   /** les conseils du guide déjà donnés */
   seen: z.array(Id).default([]),
+  /** le kiosque du début est fini */
+  prologue_done: z.boolean().default(false),
+  /** ce que le kiosque a rapporté : la caisse du prochain café commence avec */
+  nest_egg: Num.default(0),
   best: z.record(Id, z.strictObject({ rank: Rank, net_profit: Num })),
 });
 export type Profile = z.infer<typeof Profile>;

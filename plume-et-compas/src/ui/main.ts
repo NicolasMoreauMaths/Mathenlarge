@@ -26,7 +26,7 @@ import { banksScreen, onBanksAction } from "./editor.ts";
 import { openQuiz, quizOpen } from "./quizview.ts";
 import type { Outcome } from "./quizview.ts";
 import {
-  achievementsScreen, campfireScreen, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
+  achievementsScreen, campfireScreen, chosenDeck, combatScreen, dailyScreen, endScreen, eventScreen, helpScreen, mapScreen, modalHtml, newScreen, pendingSheet, rewardScreen,
   settingsScreen, shopScreen, titleScreen,
 } from "./screens.ts";
 import { store } from "./store.ts";
@@ -48,7 +48,7 @@ const SCREEN_CUES: Record<string, Cue> = {
 /** Bruitage d'un geste ; les autres gestes font le clic ordinaire. */
 const ACT_CUES: Record<string, Cue | null> = {
   card: "card.select", endturn: "turn.end", close: "ui.close", closepreview: "ui.close", back: "ui.back", modal: "ui.open", shopcard: "ui.open",
-  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", shopremove: "card.remove",
+  toggle: "ui.toggle", sound: "ui.toggle", level: "ui.toggle", pickdeck: "card.select", pick: "card.select", buycard: "shop.buy", buyrelic: "shop.buy", shopremove: "card.remove",
   rest: "rest", revise: "card.upgrade", play: null, enemy: null, start: null, startdaily: null, pending: null,
 };
 
@@ -367,10 +367,12 @@ function startRun(daily = false): void {
   const typed = ($<HTMLInputElement>("#seed")?.value ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
   const date = today();
   app.profile.level = level;
+  const deck = chosenDeck().id;
+  if (!daily) app.profile.deck = deck;
   resetRecap();
   app.run = daily
     ? newRun(app.content, { seed: dailySeed(app.content.daily, date), level, quiz: app.profile.quiz, daily: date })
-    : newRun(app.content, { seed: typed || randomSeed(), level, quiz: app.profile.quiz });
+    : newRun(app.content, { seed: typed || randomSeed(), level, quiz: app.profile.quiz, deck });
   cue("run.start");
   app.view = "game";
   app.modal = { k: "act" };
@@ -391,7 +393,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       // depuis une partie (menu Pause), « retour » ramène à la partie
       app.from = app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
       app.view = arg as View;
-      if (arg === "new" || arg === "daily") app.newLevel = app.profile.level;
+      if (arg === "new" || arg === "daily") { app.newLevel = app.profile.level; app.newDeck = app.profile.deck; }
       render();
       return;
     case "back":
@@ -401,6 +403,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       render();
       return;
     case "level": app.newLevel = arg; render(); return;
+    case "pickdeck": app.newDeck = arg; render(); return;
     case "start": startRun(); return;
     case "startdaily": startRun(true); return;
     case "sound": setPref("sound", !on("sound")); cue("ui.toggle"); render(); return;

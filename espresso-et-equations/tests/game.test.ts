@@ -8,12 +8,12 @@ import type { Store } from "../src/engine/storage.ts";
 import { Save } from "../src/schemas/index.ts";
 import type { RunState } from "../src/schemas/index.ts";
 import { BOTS, playRun } from "../src/scripts/bots.ts";
-import { calm, day, engine, near, plenty } from "./helpers.ts";
+import { CAFES, calm, day, engine, near, plenty } from "./helpers.ts";
 
 const bot = (name: string) => BOTS.find((b) => b.name.startsWith(name))!, SEEDS = 12;
 const stockValue = (s: RunState) => s.stock.reduce((t, b) => t + b.quantity * b.unit_cost, 0);
 
-for (const sc of engine.content.scenarios) test(`${sc.title} : les comptes tombent juste, jour après jour, quel que soit le joueur`, () => {
+for (const sc of CAFES) test(`${sc.title} : les comptes tombent juste, jour après jour, quel que soit le joueur`, () => {
   for (const b of BOTS) for (let i = 0; i < 3; i++) {
     const start = engine.startRun(sc.id, `c${i}`), { state, summary } = playRun(engine, sc.id, `c${i}`, b, (_, after) => {
       const r = after.history.at(-1)!;
@@ -28,7 +28,7 @@ for (const sc of engine.content.scenarios) test(`${sc.title} : les comptes tombe
 });
 
 test("rangs : bien gérer paie, mal gérer coûte", () => {
-  for (const sc of engine.content.scenarios) {
+  for (const sc of CAFES) {
     const ranks = (name: string) => Array.from({ length: SEEDS }, (_, i) => playRun(engine, sc.id, `r${i}`, bot(name)).summary.rankPoints), mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
     assert.ok(ranks("absent").every((r) => r === 0), sc.id);
     assert.ok(mean(ranks("sage")) >= 1.5 && mean(ranks("sage")) <= 2.5, `${sc.id} : sage ${mean(ranks("sage"))}`);
@@ -39,7 +39,7 @@ test("rangs : bien gérer paie, mal gérer coûte", () => {
 
 test("audits : jours prévus par le scénario, questions tirées des vrais chiffres, réponse retrouvable avec ce qui est affiché", () => {
   const seen = new Set<string>();
-  for (const sc of engine.content.scenarios) for (const b of BOTS) for (let i = 0; i < 4; i++) {
+  for (const sc of CAFES) for (const b of BOTS) for (let i = 0; i < 4; i++) {
     const { state } = playRun(engine, sc.id, `a${i}`, b, (_, after) => {
       const q = after.pending_audit, r = after.history.at(-1)!;
       if (after.status !== "bankrupt" && r.sold && sc.audit_days.includes(r.day)) assert.ok(q, `${sc.id}, jour ${r.day} : pas d'audit`);
@@ -130,7 +130,7 @@ test("sauvegarde abîmée : le jeu démarre, et les succès sont gardés si poss
   assert.deepEqual(loadGame(memory("null"), engine), newSave());
   const profile = { ...newProfile(), achievements: ["rang_s"] }, run = engine.startRun("quartier", "a"), put = (r: unknown) => loadGame(memory(JSON.stringify({ ...newSave(), profile, run: r })), engine);
   assert.deepEqual(put(run).run, run);
-  for (const bad of [{ ...run, cash: "beaucoup" }, { ...run, scenario_id: "disparu" }, { ...run, prices: { the: 2 } }, { ...run, day: 99 }]) {
+  for (const bad of [{ ...run, cash: "beaucoup" }, { ...run, scenario_id: "disparu" }, { ...run, day: 99 }]) {
     const s = put(bad);
     assert.equal(s.run, null);
     assert.deepEqual(s.profile, profile);

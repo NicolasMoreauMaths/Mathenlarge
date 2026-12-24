@@ -53,6 +53,28 @@ export class View {
     // Le décor tient dans environ douze millions de points, même sur un petit appareil
     const unit = Math.round(Math.min(this.#cell * this.#dpr, 120, Math.sqrt(12e6 / (this.#size.w * this.#size.h))));
     if (unit !== this.#unit) { this.#unit = unit; this.#paint(); }
+    this.#pace = { n: 0, time: 0, slow: 0, before: 0, done: this.#dpr <= 1 };
+  }
+  #pace = { n: 0, time: 0, slow: 0, before: 0, done: false };
+  /** Appareil trop lent : l'image est dessinée un peu moins fine, pour rester fluide. Si cela n'y change rien
+   *  (téléphone en économie d'énergie, limité à 30 images par seconde), la finesse d'origine revient. */
+  adapt(seconds: number): void {
+    const p = this.#pace;
+    if (p.done || seconds >= 0.1) return;
+    p.n++; p.time += seconds;
+    if (p.time < 1.5) return;
+    const mean = p.time / p.n; p.n = p.time = 0;
+    if (p.before) {
+      if (mean > p.before * 0.9) { this.#fine(Math.min(2, window.devicePixelRatio || 1)); p.done = true; return; }
+      p.before = 0;
+    }
+    p.slow = mean > 0.028 ? p.slow + 1 : 0;
+    if (p.slow < 2) return;
+    p.slow = 0; p.before = mean; this.#fine(Math.max(1, this.#dpr * 0.75));
+    if (this.#dpr <= 1) p.done = true;
+  }
+  #fine(dpr: number): void {
+    this.#dpr = dpr; this.canvas.width = Math.round(this.canvas.clientWidth * dpr); this.canvas.height = Math.round(this.canvas.clientHeight * dpr);
   }
 
   /** Assemble le sol, les murs, les portes et tout ce qui ne dépasse pas ; à refaire quand les images sont arrivées */

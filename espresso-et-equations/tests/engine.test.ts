@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { breakEven, demandAt, marginRate, unitMargin } from "../src/engine/economics.ts";
 import { createRng, pick } from "../src/engine/rng.ts";
-import { calm, day, engine, engineWith, near, plenty } from "./helpers.ts";
+import { calm, day, wide as engine, engineWith, near, plenty } from "./helpers.ts";
 
 const rich = (c: { scenarios: { starting_cash: number }[] }) => { for (const s of c.scenarios) s.starting_cash = 100000; };
 
@@ -170,7 +170,7 @@ test("faillite au-delà du découvert ; jamais en mode zen", () => {
   assert.ok(lost.cash < -50 && lost.history.at(-2)!.cash >= -50);
   assert.equal(engine.summarize(lost).rank, "C");
   assert.equal(zen.status, "finished");
-  assert.equal(zen.history.length, 10);
+  assert.equal(zen.history.length, 12);
 });
 
 test("même graine, même partie ; graine différente, partie différente ; l'état reçu n'est jamais modifié", () => {

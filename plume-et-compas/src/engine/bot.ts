@@ -75,12 +75,15 @@ export function botStep(run: RunState, content: Content, opts: BotOptions): bool
       const needBlock = incoming > combat.player.block;
       const playable = combat.hand.filter((c) => canPlay(combat, content, c.uid).ok);
       // priorité : pouvoirs, puis blocage si l'on va prendre des coups, puis attaques, puis le reste
+      const harmful = (id: string) => (content.statuses[id]?.triggers ?? []).some((t) => t.effects.some((e) => e.type === "lose_hp"));
+      const wantsBlock = combat.hand.some((c) => resolveCard(content, c).effects.some((e) => "bonus" in e && e.bonus?.per === "block"));
       const score = (uid: number): number => {
         const card = resolveCard(content, combat.hand.find((c) => c.uid === uid)!);
         if (card.def.type === "power") return 4;
         const blocks = card.effects.some((e) => e.type === "block");
-        if (blocks) return needBlock ? 3 : 0;
+        if (blocks) return needBlock ? 3 : wantsBlock ? 2.5 : 0;
         if (card.def.type === "attack") return 2;
+        if (card.effects.some((e) => e.type === "status" && e.target !== "self" && harmful(e.status))) return 2.2;
         return 1;
       };
       const best = playable.map((c) => ({ c, s: score(c.uid) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s)[0];

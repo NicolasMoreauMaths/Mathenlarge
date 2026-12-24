@@ -30,6 +30,8 @@ function remove(key: string): void {
 
 export type Profile = {
   level: string | null;
+  /** dernier deck joué (proposé la fois suivante) */
+  deck: string | null;
   quiz: QuizHistory;
   runs: number;
   wins: number;
@@ -43,7 +45,7 @@ export type Progress = { career: Tally; earned: Record<string, string>; daily: D
 export type Settings = Record<string, boolean | number>;
 export type CustomBank = { file: string; enabled: boolean; data: unknown };
 
-const DEFAULT_PROFILE: Profile = { level: null, quiz: { recent: [], seen: {} }, runs: 0, wins: 0, bestStreak: 0, preferCustom: true, helpSeen: false };
+const DEFAULT_PROFILE: Profile = { level: null, deck: null, quiz: { recent: [], seen: {} }, runs: 0, wins: 0, bestStreak: 0, preferCustom: true, helpSeen: false };
 
 export const store = {
   loadRun: (): RunState | null => {

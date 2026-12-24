@@ -68,6 +68,10 @@ DOSSIERS_EXCLUS = {
     'apres-la-tempete/atelier',
     'apres-la-tempete/node_modules',
     'apres-la-tempete/.tmp',
+    # La cantine des monstres : la page, ses images, ses sons, ses polices et licences.txt,
+    # pas ses tests ni son atelier.
+    'cantine-des-monstres/tests',
+    'cantine-des-monstres/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',

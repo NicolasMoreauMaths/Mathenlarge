@@ -3,18 +3,23 @@ import type { Achievement, Cafe, Decisions, RunState, Save, Settings } from "../
 import type { AuditResult } from "./audits.ts";
 import { accountsOf, checkAccounts, managerDraft } from "./automation.ts";
 import type { AccountsSlip } from "./automation.ts";
+import { cents } from "./economics.ts";
 import type { Engine } from "./engine.ts";
 import { afterDay, afterRightAudit, afterRun } from "./progress.ts";
 import { defaultCafe, fitCafe } from "./storage.ts";
 
-/** Le scénario en train d'être joué, qu'il soit ouvert ou mis de côté */
-export const campaignOf = (save: Save): RunState | null => [save.run, ...save.aside].find((r) => r && !r.free && !r.closed) ?? null;
+const underway = (engine: Engine, save: Save, prologue: boolean): RunState | null => [save.run, ...save.aside].find((r) => r && !r.free && !r.closed && !!engine.scenarioOf(r).prologue === prologue) ?? null;
+/** Le café en train d'être joué, qu'il soit ouvert ou mis de côté */
+export const campaignOf = (engine: Engine, save: Save): RunState | null => underway(engine, save, false);
+/** Le kiosque commencé et pas encore fini : il vit à côté du café, sans le remplacer */
+export const kioskOf = (engine: Engine, save: Save): RunState | null => underway(engine, save, true);
 const canGoFree = (r: RunState | null) => !!r && r.closed && r.status === "finished";
 /** Le café à retrouver en mode libre : déjà continué, ou tout juste fini */
 export const cafeToKeep = (save: Save, scenarioId: string): RunState | null => { const mine = [save.run, ...save.aside].filter((r) => r?.scenario_id === scenarioId); return mine.find((r) => r?.free) ?? mine.find((r) => canGoFree(r)) ?? null; };
 /** Range la partie ouverte avant d'en ouvrir une autre : on ne perd ni un café du mode libre, ni un scénario en cours */
 function putAside(engine: Engine, save: Save): RunState[] {
   const { run, aside } = save; if (!run) return aside;
+  if (run.closed && engine.scenarioOf(run).prologue) return aside; // le kiosque ne se garde pas
   if (run.closed && !run.free) return run.status === "finished" && !cafeToKeep({ ...save, run: null }, run.scenario_id) ? [...aside, engine.goFree(run)] : aside; // une faillite ne se garde pas
   return [...aside, run];
 }
@@ -22,7 +27,7 @@ function putAside(engine: Engine, save: Save): RunState[] {
 export function openGame(engine: Engine, save: Save, scenarioId: string, kind: "campaign" | "free"): Save {
   const { run } = save;
   if (kind === "free" && run?.scenario_id === scenarioId && canGoFree(run)) return { ...save, run: engine.goFree(run), aside: save.aside.filter((r) => !(r.free && r.scenario_id === scenarioId)) };
-  const wanted = kind === "campaign" ? campaignOf(save) : cafeToKeep(save, scenarioId); if (!wanted) throw new Error("Cette partie n'existe plus.");
+  const wanted = kind === "campaign" ? (engine.content.scenarios.find((s) => s.id === scenarioId)?.prologue ? kioskOf : campaignOf)(engine, save) : cafeToKeep(save, scenarioId); if (!wanted) throw new Error("Cette partie n'existe plus.");
   if (wanted === run) return save;
   return { ...save, run: { ...(canGoFree(wanted) ? engine.goFree(wanted) : wanted), zen: save.settings.zen }, aside: putAside(engine, save).filter((r) => r !== wanted) };
 }
@@ -31,7 +36,18 @@ type Step = { save: Save; unlocked: Achievement[] };
 const running = (save: Save): RunState => { if (!save.run) throw new Error("Aucune partie en cours."); return save.run; };
 
 /** Nouvelle partie ou « Rejouer » : les succès et les records restent. `seed` : fournie par l'appelant, pour que le moteur reste prévisible. */
-export const startGame = (engine: Engine, save: Save, scenarioId: string, seed: string): Save => ({ ...save, run: engine.startRun(scenarioId, seed, save.settings.zen), aside: putAside(engine, save).filter((r) => r.free) });
+export const startGame = (engine: Engine, save: Save, scenarioId: string, seed: string): Save => {
+  // Le kiosque et les cafés ne se remplacent pas l'un l'autre
+  const run = engine.startRun(scenarioId, seed, save.settings.zen), prologue = !!engine.scenarioOf(run).prologue, aside = putAside(engine, save).filter((r) => r.free || !!engine.scenarioOf(r).prologue !== prologue), { nest_egg } = save.profile;
+  if (prologue) { const tips = engine.content.guide.steps.filter((s) => s.scenario_id === scenarioId).map((s) => s.id); return { ...save, run, aside, profile: { ...save.profile, seen: save.profile.seen.filter((id) => !tips.includes(id)) } }; } // on y revient pour le tuto : il recommence
+  if (!nest_egg) return { ...save, run, aside };
+  return { ...save, run: { ...run, cash: cents(run.cash + nest_egg), nest_egg }, aside, profile: { ...save.profile, nest_egg: 0 } }; // l'argent du kiosque va dans la première caisse
+};
+/** Un joueur qui n'a encore rien joué commence par le kiosque ; ceux qui connaissent déjà le jeu choisissent leur café. */
+export const mustStartSmall = (engine: Engine, save: Save): boolean => {
+  const { profile: p } = save, other = [save.run, ...save.aside].some((r) => r && !engine.scenarioOf(r).prologue);
+  return engine.content.scenarios.some((s) => s.prologue) && !p.prologue_done && !other && !p.customers_served && !p.achievements.length && !Object.keys(p.best).length;
+};
 
 /** Un réglage changé en cours de route vaut aussi pour la partie en cours (mode zen). */
 export const changeSettings = (save: Save, patch: Partial<Settings>): Save => ({ ...save, settings: { ...save.settings, ...patch }, run: save.run && patch.zen != null ? { ...save.run, zen: patch.zen } : save.run });
@@ -41,12 +57,13 @@ function close(engine: Engine, step: Step): Step {
   const run = running(step.save);
   if (run.closed || run.status === "running" || run.pending_audit) return step;
   const save = { ...step.save, run: { ...run, closed: true } };
+  if (engine.scenarioOf(run).prologue) return { ...step, save: { ...save, profile: { ...save.profile, prologue_done: true, nest_egg: Math.max(0, run.cash) } } }; // ni rang, ni succès : c'était l'entraînement
   if (run.status === "bankrupt") return { ...step, save };
   const { profile, unlocked } = afterRun(save.profile, run, engine.summarize(run), engine.content);
   return { save: { ...save, profile }, unlocked: [...step.unlocked, ...unlocked] };
 }
 export function playDay(engine: Engine, save: Save, decisions: Decisions): Step {
-  const before = running(save), run = engine.stepDay(before, decisions, engine.dayRng(before)), { profile, unlocked } = afterDay(save.profile, run, engine.content);
+  const before = running(save), run = engine.stepDay(before, decisions, engine.dayRng(before)), { profile, unlocked } = engine.scenarioOf(run).prologue ? { profile: save.profile, unlocked: [] } : afterDay(save.profile, run, engine.content);
   return close(engine, { save: { ...save, run, profile }, unlocked });
 }
 export function submitAudit(engine: Engine, save: Save, typed: number): Step & { result: AuditResult } {

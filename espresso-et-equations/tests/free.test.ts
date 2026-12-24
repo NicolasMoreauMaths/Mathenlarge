@@ -7,14 +7,14 @@ import { SAVE_KEY, loadGame, newSave } from "../src/engine/storage.ts";
 import type { Engine } from "../src/engine/engine.ts";
 import { Save } from "../src/schemas/index.ts";
 import type { RunState } from "../src/schemas/index.ts";
-import { calm, day, engine, near } from "./helpers.ts";
+import { CAFES, calm, day, engine, near } from "./helpers.ts";
 
 const answer = (e: Engine, save: Save): Save => (save.run!.pending_audit ? submitAudit(e, save, save.run!.pending_audit.answer.value).save : save);
 /** Une journée jouée avec soin : mêmes prix, commande juste, audit rempli */
 const live = (e: Engine, save: Save): Save => answer(e, playDay(e, save, { ...managerDraft(e, save.run!), away: false }).save);
 function finish(e: Engine, id: string, save = newSave()): Save { save = startGame(e, save, id, "libre"); while (save.run!.status === "running") save = live(e, save); return save; }
 
-for (const sc of engine.content.scenarios) test(`${sc.title} : en mode libre, le café tient 60 jours de plus, avec des surprises et des audits`, () => {
+for (const sc of CAFES) test(`${sc.title} : en mode libre, le café tient 60 jours de plus, avec des surprises et des audits`, () => {
   let save = finish(engine, sc.id); const end = save.run!, rank = save.profile.best[sc.id]; assert.equal(end.status, "finished");
   save = openGame(engine, save, sc.id, "free"); const start = save.run!;
   assert.deepEqual([start.day, start.cash, start.upgrades, start.staff, start.prices], [sc.duration_days + 1, end.cash, end.upgrades, end.staff, end.prices]);
@@ -36,7 +36,7 @@ for (const sc of engine.content.scenarios) test(`${sc.title} : en mode libre, le
 });
 
 test("mode libre : la semaine et son record", () => {
-  const e = calm((c) => { for (const s of c.scenarios) s.threads = []; }), sc = e.content.scenarios[0]!, n = sc.opening_days.length; let save = openGame(e, finish(e, sc.id), sc.id, "free");
+  const e = calm((c) => { for (const s of c.scenarios) s.threads = []; }), sc = e.content.scenarios.find((s) => !s.prologue)!, n = sc.opening_days.length; let save = openGame(e, finish(e, sc.id), sc.id, "free");
   const first = weekOf(e, save.run!)!; assert.deepEqual([first.number, first.played, first.profit, first.best], [1, 0, 0, null]);
   let total = 0; for (let i = 0; i < n; i++) { save = live(e, save); total += save.run!.history.at(-1)!.profit; }
   const evening = weekOf(e, save.run!, save.run!.day - 1)!; assert.ok(evening.done); near(evening.profit, total); assert.equal(evening.best, null);
@@ -56,10 +56,10 @@ test("plusieurs cafés : on ne perd ni celui du mode libre, ni le scénario en c
   let save = finish(engine, "quartier"); const mine = save.run!;
   save = startGame(engine, save, "inflation", "b"); assert.equal(save.aside.length, 1); assert.ok(save.aside[0]!.free, "le café fini est gardé tout seul");
   save = live(engine, save); const going = save.run!;
-  save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(campaignOf(save), going);
+  save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(campaignOf(engine, save), going);
   save = live(engine, save); save = openGame(engine, save, "inflation", "campaign"); assert.deepEqual(save.run, going); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
   // Rejouer le même scénario garde l'ancien café tant qu'on ne choisit pas de le remplacer
-  save = finish(engine, "quartier", save); assert.equal(campaignOf(save), null); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
+  save = finish(engine, "quartier", save); assert.equal(campaignOf(engine, save), null); assert.equal(cafeToKeep(save, "quartier")!.day, mine.day + 2);
   save = openGame(engine, save, "quartier", "free"); assert.equal(save.run!.day, mine.day + 1); assert.equal(save.aside.filter((r) => r.scenario_id === "quartier").length, 0);
   // Une faillite ne se garde pas
   let bad = startGame(engine, newSave(), "quartier", "z"); while (bad.run!.status === "running") bad = answer(engine, playDay(engine, bad, { ...engine.defaultDecisions(bad.run!), off_menu: [...engine.scenarioOf(bad.run!).recipes] }).save);

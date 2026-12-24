@@ -33,12 +33,24 @@ npm run check                  # validation + typage + tests
 | `audits.json` | questions, calculs attendus, erreurs fréquentes, indices et explications |
 | `achievements.json` | succès |
 | `glossary.json` | lexique : chaque mot de spécialité, avec un exemple |
-| `guide.json` | conseils de Tante Odette (premiers jours) et jour où chaque onglet apparaît |
+| `guide.json` | conseils de Tante Odette : le jour (`day`) ou l'étape du chemin (`after`), ce qu'ils montrent et le geste attendu (`until`). `lock` : le reste de l'écran attend ce geste |
 | `rules.json` | réglages communs : limites de prix, hasard, réputation, fréquence des audits |
-| `scenarios/` | un fichier par scénario : durée, caisse, coûts fixes, affluence, élasticité, rangs… |
+| `scenarios/` | un fichier par scénario : durée, caisse, coûts fixes, affluence, élasticité, rangs, et le chemin (`path`) qui ouvre la carte et les outils. `scenario-00-kiosque.json` est le tout début |
 
 Chaque champ est expliqué dans `src/schemas/`. Les sommes sont en euros (`2.5` = 2,50 €), les évolutions en
 pour cent (`-20` = baisse de 20 %).
+
+## Le kiosque et le chemin
+
+Une nouvelle partie commence par cinq petites journées au kiosque (`prologue` dans son scénario), communes à toutes les classes.
+Chaque matin apporte une seule nouveauté. Les cafés restent fermés jusque-là ; ce que le kiosque a rapporté s'ajoute à la caisse du
+premier café. Il ne donne ni rang ni succès. On peut y revenir à tout moment depuis l'écran titre : le café en cours attend à côté, et le tuto recommence.
+
+Chaque café ouvre ensuite sa carte et ses outils par étapes (`path.steps`) : un objectif (`goal`) à atteindre, puis une récompense
+(`reward` : articles, outils, clients). Au plus tard à `latest_day`, la tante l'ouvre quand même : personne ne reste bloqué. Outils :
+`pantry`, `price`, `news`, `forecast`, `rates`, `break_even`, `reputation`, `promo`, `decor`, `shop`, `ledger`, `team`.
+
+Une partie commencée avant l'arrivée du chemin garde tout ouvert, avec les règles de `before_path`.
 
 ## Le modèle économique
 
@@ -78,6 +90,13 @@ bouge plus ; le but devient de battre sa meilleure semaine. Les imprévus, les a
 (`free_mode` dans `rules.json`). Caisse vide : le café ne ferme pas, il est renfloué et la réputation baisse. Un café par
 scénario est gardé à côté des autres parties (`aside` dans la sauvegarde).
 
+## Modifier le jeu quand des parties sont en cours
+
+Au chargement, `fitRun` (`storage.ts`) remet chaque partie commencée d'accord avec les données : un nouvel article s'ajoute à la carte
+à son prix conseillé, un article, un évènement ou un employé supprimé disparaît, et la partie continue. Deux changements la
+terminent quand même : supprimer un scénario, ou le raccourcir en dessous du jour où en est le joueur. Pour changer la durée
+ou les rangs sans toucher aux parties commencées avant le chemin, il y a `before_path` dans le scénario.
+
 ## Le moteur (`src/engine/`)
 
 Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redonnent la même partie.
@@ -90,6 +109,8 @@ Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redon
 | `progress.ts` | succès et records |
 | `session.ts` | le fil du jeu pour l'interface : `startGame`, `playDay`, `submitAudit` |
 | `automation.ts` | les commandes passées par un employé et les journées confiées à un autre |
+| `path.ts` | le chemin : ce qui est ouvert, l'objectif en cours, l'étape franchie ce soir |
+| `till.ts` | les pièces du client, pour l'atelier recette |
 | `story.ts` | quelle scène raconter ce jour-là, et l'effet des choix |
 | `dashboard.ts` | ce que les panneaux affichent : réserve, prévisions, carnet, ventes par article |
 | `storage.ts` | sauvegarde dans le navigateur ; une sauvegarde abîmée ne bloque jamais le jeu |
@@ -108,7 +129,9 @@ doit obtenir A, l'« expert » S, et l'« absent » C.
 | `title.ts`, `morning.ts`, `reports.ts`, `dialogs.ts` | les écrans et les fenêtres |
 | `team.ts`, `decor.ts` | les panneaux Équipe et Déco |
 | `story.ts` | les scènes : portrait, répliques, choix |
-| `stage.ts` | la salle animée (canvas) : elle raconte le bilan déjà calculé par le moteur |
+| `workshop.ts` | l'atelier recette : préparer la tasse, puis mettre de côté les pièces qui paient les ingrédients |
+| `novelty.ts` | la fenêtre « Nouveau ! » du matin |
+| `stage.ts` | la salle, ou le kiosque, animés (canvas) : elle raconte le bilan déjà calculé par le moteur |
 | `guide.ts` | les bulles de conseil ; les textes sont dans `src/data/guide.json` |
 | `charts.ts` | courbes et barres en SVG, chacune avec son tableau de valeurs |
 | `audio.ts` | bruitages (`sons/bruits/`), radio (`sons/radio/`) et petits airs fabriqués par le navigateur |

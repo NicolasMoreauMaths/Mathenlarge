@@ -1,6 +1,7 @@
 // Ce que l'interface affiche : tout est calculé ici, elle n'a plus qu'à écrire les nombres.
 import type { Decisions, Effect, Ingredient, Recipe, RunState, StaffMember } from "../schemas/index.ts";
 import type { Engine } from "./engine.ts";
+import { expect } from "./automation.ts";
 import { breakEven, cents, percentOf } from "./economics.ts";
 
 export type PantryRow = {
@@ -16,15 +17,17 @@ export type PantryRow = {
   keeps: number;
   usedYesterday: number | null;
   uses: { recipe: Recipe; quantity: number }[];
+  /** réserve et commande suffisent pour les clients attendus */
+  enough: boolean;
 };
 export function pantry(e: Engine, s: RunState, d: Decisions): PantryRow[] {
-  const menu = e.menuOf(s), last = s.history.at(-1), setup = e.setupAfter(s, d);
+  const menu = e.menuOf(s), last = s.history.at(-1), setup = e.setupAfter(s, d), { items } = expect(e, s, d);
   return e.usedIngredients(s).map((id) => {
-    const ingredient = e.shelf.ingredients.get(id)!, uses = menu.flatMap((recipe) => recipe.stock_ingredients.filter((q) => q.ingredient_id === id).map((q) => ({ recipe, quantity: q.quantity })));
+    const ingredient = e.shelfOf(s).ingredients.get(id)!, uses = menu.flatMap((recipe) => recipe.stock_ingredients.filter((q) => q.ingredient_id === id).map((q) => ({ recipe, quantity: q.quantity })));
     const daysLeft = (delivered_on: number) => e.lastDay({ ingredient_id: id, quantity: 1, unit_cost: 0, delivered_on }, setup) - s.day + 1, packCost = e.packCost(s, id, s.day, setup);
     const lots = s.stock.filter((b) => b.ingredient_id === id).map((b) => ({ quantity: b.quantity, daysLeft: daysLeft(b.delivered_on) })).sort((a, b) => a.daysLeft - b.daysLeft);
     return {
-      ingredient, lots, uses, packCost, stock: e.stockOf(s, id), lastChance: lots.filter((l) => l.daysLeft <= 1).reduce((t, l) => t + l.quantity, 0),
+      ingredient, lots, uses, packCost, enough: e.stockOf(s, id) + (d.orders[id] ?? 0) * ingredient.pack_size >= uses.reduce((t, u) => t + (items[u.recipe.id] ?? 0) * u.quantity, 0) - 1e-6, stock: e.stockOf(s, id), lastChance: lots.filter((l) => l.daysLeft <= 1).reduce((t, l) => t + l.quantity, 0),
       packs: d.orders[id] ?? 0, maxPacks: e.maxPacks(s, id), delivers: e.delivers(s, id), change: Math.round((packCost / ingredient.pack_cost - 1) * 100), keeps: daysLeft(s.day),
       usedYesterday: last ? uses.reduce((t, u) => t + (last.items[u.recipe.id]?.sold ?? 0) * u.quantity, 0) : null,
     };

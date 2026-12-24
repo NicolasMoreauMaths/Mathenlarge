@@ -207,6 +207,19 @@ export function computeDamage(content: Content, state: CombatState, base: number
   return { amount: Math.max(0, round(dmg * mul)), affinity };
 }
 
+/** Ce que le bonus d'une carte ajoute en ce moment (« +1 par bonne réponse d'affilée »…). */
+export function bonusOf(state: CombatState, e: CombatEffect, target?: Ref): number {
+  if (!("bonus" in e) || !e.bonus) return 0;
+  const b = e.bonus;
+  const n = b.per === "streak" ? state.streak
+    : b.per === "block" ? state.player.block
+    : (b.on === "target" ? (target === undefined ? undefined : fighter(state, target)) : state.player)?.statuses[b.status!]?.stacks ?? 0;
+  return Math.min(b.max, Math.floor(n / (b.every ?? 1)) * b.amount);
+}
+/** Les effets d'une carte, bonus ajoutés : la carte vaut ce qu'elle affiche quand on la joue. */
+const withBonus = (state: CombatState, effects: CombatEffect[], target?: Ref): CombatEffect[] =>
+  effects.map((e) => ("bonus" in e && e.bonus ? { ...e, amount: e.amount + bonusOf(state, e, target) } : e));
+
 /** Blocage obtenu après modificateurs. */
 export function computeBlock(content: Content, state: CombatState, base: number, target: Ref, scale = 1): number {
   const f = fighter(state, target);
@@ -366,6 +379,13 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
         if (ctx.source === "player") {
           state.player.energy += e.amount * times;
           state.log.push({ t: "energy", amount: e.amount * times });
+        }
+        break;
+      case "cleanse":
+        for (const t of resolveTargets(state, e.target, ctx)) {
+          for (const [id, st] of Object.entries({ ...fighter(state, t)?.statuses })) {
+            if (content.statuses[id]?.kind === "debuff") applyStatus(state, content, t, id, -st.stacks);
+          }
         }
         break;
       case "gold":
@@ -595,6 +615,9 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
   const res = resolveQuiz(content.rules, state.streak, quiz ? outcome : "none", quizModifiers(content, state.relics));
   if (quiz && outcome === "none") throw new Error("cette carte pose une question : issue attendue (correct, hinted ou wrong)");
 
+  // bonus lus AVANT que la réponse ne change quoi que ce soit : la carte vaut ce qu'elle affichait
+  const effects = withBonus(state, card.effects, target), combo = withBonus(state, card.combo, target);
+
   state.player.energy -= card.cost;
   state.hand.splice(state.hand.indexOf(inst), 1);
   state.streak = res.streak;
@@ -608,8 +631,8 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
     source: "player", target, scale: res.multiplier, attack: true,
     tags: card.def.tags, allowWeak: res.outcome !== "wrong", stacks: 1,
   };
-  applyEffects(state, content, card.effects, ctx);
-  if (res.combo) applyEffects(state, content, card.combo, ctx);
+  applyEffects(state, content, effects, ctx);
+  if (res.combo) applyEffects(state, content, combo, ctx);
   if (!over(state)) fire(state, content, "card_played", info);
 
   // où va la carte : un Pouvoir reste en jeu (il quitte les piles), sinon défausse ou exil

@@ -88,6 +88,40 @@
   } catch (e) {}
 })();
 
+/* Leçons, bouton « Afficher toutes les corrections » : tout ouvrir d'un coup figeait la page
+   (jusqu'à une seconde et demie sur un téléphone lent, à cause des formules). Les corrections
+   proches de l'écran s'ouvrent tout de suite, les suivantes une par une, image après image. */
+(function () {
+  try {
+    var attente = [], prevu = 0;
+    function suivante() {
+      prevu = 0;
+      if (!attente.length) return;
+      attente.shift().classList.remove('mel-attend');
+      if (attente.length) prevu = requestAnimationFrame(suivante);
+    }
+    function toutes() { while (attente.length) attente.shift().classList.remove('mel-attend'); }
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest && ev.target.closest('button[onclick*="showAll"]');
+      if (!b) return;
+      toutes();
+      if (!document.getElementById('mel-attend')) {
+        var s = document.createElement('style');
+        s.id = 'mel-attend';
+        s.textContent = '.corr-body.mel-attend{display:none!important}';
+        document.head.appendChild(s);
+      }
+      var limite = innerHeight * 1.5;
+      attente = Array.prototype.filter.call(document.querySelectorAll('.corr-body'), function (c) {
+        return !c.offsetHeight && c.parentElement.getBoundingClientRect().top > limite;
+      });
+      attente.forEach(function (c) { c.classList.add('mel-attend'); });
+      if (attente.length && !prevu) prevu = requestAnimationFrame(function () { prevu = requestAnimationFrame(suivante); });
+    }, true);
+    window.addEventListener('beforeprint', toutes);   // à l'impression, tout est là d'un coup
+  } catch (e) {}
+})();
+
 /* Vieux navigateurs (iPad et iPhone avant iOS 16.2) : ils ignorent toute couleur
    écrite avec color-mix(), et des fonds disparaissent. On la remplace par la
    couleur dominante du mélange. Les teintes légères (moins de 70 % d'une couleur

@@ -26,9 +26,9 @@ export function playScene(app: App, scene: Talk, choose: (choice: number) => voi
     const write = () => { text.replaceChildren(l.text.slice(0, shown), h("span", { class: "ghost" }, l.text.slice(shown))); if (shown >= l.text.length) { clearInterval(timer); more.classList.add("ready"); } };
     const more = h("button", { type: "button", class: "btn vert small", "data-scene": "next", on: { click: (e: Event) => { e.stopPropagation(); next(); } } }, i + 1 === lines.length && !scene.choices.length && scene.last ? scene.last : "Suite");
     box.className = `scene-box${who ? "" : " tells"}`; box.replaceChildren(who ? h("p", { class: "scene-who" }, who.name, h("small", null, who.who)) : "", text, h("div", { class: "scene-foot" }, h("span", { class: "scene-steps", "aria-hidden": "true" }, "●".repeat(i + 1), "○".repeat(lines.length - i - 1)), more)); box.onclick = next;
-    timer = window.setInterval(() => { shown += 2; write(); }, 26); write(); more.focus({ preventScroll: true });
+    timer = window.setInterval(() => { if (!root.isConnected) clearInterval(timer); else if (!document.querySelector("dialog[open]")) { shown += 2; write(); } }, 26); write(); more.focus({ preventScroll: true });
   }
-  const quit = () => { clearInterval(timer); root.classList.add("out"); document.removeEventListener("keydown", stay); setTimeout(() => { root.remove(); end(); }, reducedMotion() ? 0 : 220); };
+  const quit = () => { clearInterval(timer); root.classList.add("out"); document.removeEventListener("keydown", stay); setTimeout(() => { if (root.isConnected) { root.remove(); end(); } }, reducedMotion() ? 0 : 220); };
   function ask() {
     if (!scene.choices.length) return quit();
     box.onclick = null; box.className = "scene-box asks";
@@ -44,6 +44,6 @@ export function playScene(app: App, scene: Talk, choose: (choice: number) => voi
     if (ending) app.audio.play("unlock"); box.querySelector<HTMLElement>("button")!.focus({ preventScroll: true });
   }
   /** Le clavier reste dans la scène */
-  const stay = (e: KeyboardEvent) => { if (e.key !== "Tab") return; const list = [...root.querySelectorAll<HTMLElement>("button:not(:disabled)")], i = list.indexOf(document.activeElement as HTMLElement); e.preventDefault(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus(); };
+  const stay = (e: KeyboardEvent) => { if (e.key !== "Tab" || !root.isConnected || document.querySelector("dialog[open]")) return; const list = [...root.querySelectorAll<HTMLElement>("button:not(:disabled)")], i = list.indexOf(document.activeElement as HTMLElement); e.preventDefault(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus(); };
   document.addEventListener("keydown", stay); if (scene.party) root.append(h("button", { type: "button", class: "btn creme small scene-skip", "data-scene": "skip", on: { click: quit } }, "Passer")); else app.audio.play("bell"); say(scene.lines, ask);
 }

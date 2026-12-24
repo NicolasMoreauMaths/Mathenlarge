@@ -4,7 +4,7 @@
 // défaut et regroupements vivent dans interface.json.
 
 import { z } from "zod";
-import { Text } from "./common.ts";
+import { Id, Text } from "./common.ts";
 import { MODIFIER_KINDS, RANKS } from "./progress.ts";
 
 /** Réglages que l'interface sait appliquer, et leur forme. */
@@ -37,6 +37,11 @@ export const Interface = z.strictObject({
     title: Text,
     groups: z.array(z.strictObject({ label: Text, items: z.array(Setting).min(1) })).min(1),
     credits: z.strictObject({ title: Text, text: Text, line: Text }),
+    /** auteurs des dessins repris d'ailleurs (mêmes lignes que les crédits sonores) */
+    drawing_credits: z.strictObject({
+      title: Text, text: Text,
+      sources: z.array(z.strictObject({ id: Id, title: Text, author: Text, license: Text, url: z.url() })).min(1),
+    }),
   }),
   achievements: z.strictObject({
     title: Text, lead: Text, count: Text, progress: Text, unlocked: Text, earned: Text,
@@ -48,6 +53,8 @@ export const Interface = z.strictObject({
     best: Text, none: Text, todo: Text, points: Text, levels: Text, today: Text, streak: Text, week: Text, score: Text, record: Text, done: Text,
     kinds: z.record(z.enum(MODIFIER_KINDS), Text),
   }),
+  /** choix du deck au début d'une partie */
+  decks: z.strictObject({ title: Text, lead: Text, cards: Text, relic: Text, more: Text, own: Text, daily: Text }),
   glossary: z.strictObject({ title: Text, lead: Text, also: Text }),
 });
 export type Interface = z.infer<typeof Interface>;

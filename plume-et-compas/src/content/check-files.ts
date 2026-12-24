@@ -11,6 +11,7 @@ export function citedDrawings(c: Content): [string, string][] {
   const settings = c.ui.settings.groups.flatMap((g) => g.items);
   return [
     ...Object.values(c.cards).map((x): [string, string] => [x.art, `carte ${x.id}`]),
+    ...c.decks.flatMap((x): [string, string][] => [[x.icon, `deck ${x.id}`], [x.hero, `deck ${x.id}`]]),
     ...Object.values(c.relics).map((x): [string, string] => [x.art, `objet ${x.id}`]),
     ...Object.values(c.statuses).map((x): [string, string] => [x.icon, `état ${x.id}`]),
     ...Object.values(c.enemies).map((x): [string, string] => [x.art, `ennemi ${x.id}`]),

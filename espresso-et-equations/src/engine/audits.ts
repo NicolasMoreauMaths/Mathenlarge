@@ -9,14 +9,14 @@ import { percentOf, unitMargin } from "./economics.ts";
 import type { Shelf } from "./economics.ts";
 
 /** state : l'état du soir, avec le bilan du jour déjà rangé dans l'historique ; packCost : prix d'un lot aujourd'hui */
-export type AuditContext = { content: Content; scenario: Scenario; shelf: Shelf; packCost: (ingredientId: string) => number };
+export type AuditContext = { content: Content; scenario: Scenario; /** les articles déjà ouverts */ menu: readonly string[]; shelf: Shelf; packCost: (ingredientId: string) => number };
 export type AuditResult = { right: boolean; expected: number; feedback: string | null; explanation: string[]; reward: { cash: number; reputation: number } };
 
 const REORDER_DAYS = 3; // jours pris en compte pour la consommation moyenne, et conservation minimale pour une commande groupée
 const best = <T>(items: readonly T[], score: (x: T) => number): T | undefined => items.reduce<T | undefined>((a, x) => (a === undefined || score(x) > score(a) ? x : a), undefined);
 
-function ingredientsOf({ scenario, shelf }: AuditContext) {
-  return [...new Set(scenario.recipes.flatMap((r) => shelf.recipes.get(r)!.stock_ingredients.map((q) => q.ingredient_id)))].map((id) => shelf.ingredients.get(id)!);
+function ingredientsOf({ menu, shelf }: AuditContext) {
+  return [...new Set(menu.flatMap((r) => shelf.recipes.get(r)!.stock_ingredients.map((q) => q.ingredient_id)))].map((id) => shelf.ingredients.get(id)!);
 }
 const rise = (c: AuditContext, id: string) => ((c.packCost(id) / c.shelf.ingredients.get(id)!.pack_cost) - 1) * 100;
 
