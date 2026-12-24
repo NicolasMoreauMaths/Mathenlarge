@@ -43,5 +43,6 @@ Les nombres changent à chaque partie. La partie est gardée sur l'appareil, tab
 ```bash
 node --test tests/*.test.js            # chaque commande est faisable, avec des nombres simples
 node tests/glisser.mjs tel             # le geste de glisser, en visant mal exprès
-node tests/robot.mjs tel /tmp/vues 0-3 # joue dans un navigateur : tel, petit, couche ou pc
+node tests/dialogues.mjs tel           # un dialogue du chef attend toujours que l'élève touche la bulle
+node tests/robot.mjs tel /tmp/vues 0-3 # joue dans un navigateur : tel, petit, couche ou pc (tables 0 à 2 : la dernière est exclue)
 ```

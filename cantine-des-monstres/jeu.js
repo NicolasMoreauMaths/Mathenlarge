@@ -16,7 +16,7 @@
   const TOTAL = C.SERVICES.reduce((s, x) => s + x.commandes.length, 0);
 
   // ───── Partie gardée sur l'appareil ─────
-  let S = { service: 0, rang: 0, graine: 1 + Math.floor(Math.random() * 1e6), etoiles: [], mots: [], son: true };
+  let S = { service: 0, rang: 0, graine: 1 + Math.floor(Math.random() * 1e6), etoiles: [], mots: [], son: true, bulle: false };
   try { Object.assign(S, JSON.parse(localStorage.getItem(CLE)) || {}); } catch (e) {}
   const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
   let P = null;   // la commande en cours
@@ -79,6 +79,14 @@
     const c = $('#chef'); c.style.setProperty('--l', humeur); c.style.setProperty('--d', '.6s'); clearTimeout(tete);
     tete = setTimeout(() => { c.style.setProperty('--l', 0); c.style.setProperty('--d', '2.5s'); }, 1500);
   }
+
+  // Un dialogue ne passe jamais tout seul : le triangle apparaît, et on touche la bulle pour continuer
+  let suivre = null;
+  const lu = () => new Promise(r => { const b = $('#suite'); b.hidden = false; b.classList.toggle('conseil', !S.bulle); $('.bulle').classList.add('attend'); poste.inert = true; b.focus({ preventScroll: true }); suivre = r; });
+  $('.bulle').onclick = e => {
+    if (!suivre || e.target.closest('.mot') || !$('#motBulle').hidden) return;   // un mot expliqué se lit d'abord
+    const r = suivre; suivre = null; $('#suite').hidden = true; $('.bulle').classList.remove('attend'); poste.inert = false; S.bulle = true; garder(); Son.jouer('page', .4); r();
+  };
 
   // ───── La salle ─────
   let gens = [];
@@ -143,7 +151,7 @@
   }
   async function partir() { if (R) { R.el.style.transition = ''; R.el.classList.add('roule', 'parti-loin'); Son.jouer('roule', .4); }
     const L = scene.clientWidth; gens.forEach(g => { g.el.style.setProperty('--dep', (g.x < L / 2 ? -1 : 1) * (L * .65) + 'px'); g.el.classList.remove('gonfle', 'faim'); geste(g, 'marche'); g.el.classList.add('dehors'); }); parts.innerHTML = ''; await attendre(900); }
-  function cri(g, t) { const e = document.createElement('div'); e.className = 'cri'; e.textContent = t; const m = 74; e.style.left = Math.max(m, Math.min(scene.clientWidth - m, g.x)) + 'px'; e.style.top = Math.max(70, g.y - g.t * .86) + 'px'; scene.append(e); setTimeout(() => e.remove(), 2600); }
+  function cri(g, t) { const e = document.createElement('div'); e.className = 'cri'; e.textContent = t; const m = 74; e.style.left = Math.max(m, Math.min(scene.clientWidth - m, g.x)) + 'px'; e.style.top = Math.max(86, g.y - g.t * .86) + 'px'; scene.append(e); setTimeout(() => e.remove(), 2600); }
   function briller() { const { L, bord } = mesurer(); for (let i = 0; i < 26; i++) { const e = document.createElement('i'); e.className = 'brille'; e.style.left = Math.random() * L + 'px'; e.style.top = bord - Math.random() * bord * .5 + 'px'; e.style.setProperty('--x', (Math.random() * 90 - 45) + 'px'); e.style.setProperty('--y', -40 - Math.random() * 90 + 'px'); e.style.animationDelay = Math.random() * .6 + 's'; scene.append(e); setTimeout(() => e.remove(), 2200); } }
   function enseigne(html) { const e = $('#enseigne'); e.hidden = !html; if (html) { e.innerHTML = html; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; } }
   window.ResizeObserver ? new ResizeObserver(placer).observe(scene) : addEventListener('resize', placer);
@@ -301,10 +309,13 @@
         : marche() ? '<p>Mon garde-manger est vide. On file au <b>marché de nuit</b> ! Ici, plus de recettes : les marchands affichent un prix… jamais pour la quantité qu\'il nous faut.</p>'
         : route() ? '<p>Des monstres ont faim, mais ils habitent loin ! Ma <b>charrette enchantée</b> va leur porter la soupe. Attention : elle roule exactement ce que tu lui dis, ni plus, ni moins.</p>'
         : '<p>Deuxième service ! Tu as deux nouveaux ustensiles : le saladier pour <b>assembler</b> deux plats, l\'assiette pour <b>retirer</b> une part.</p>');
-      await attendre(400); await arriver(); await attendre(premiere() ? 2600 : marche() || route() ? 3000 : 2200); enseigne('');
-    } else { Son.jouer('cloche', .7); dire(route() ? `<p>${['', 'Livraison suivante ! Lis bien la question : elle a changé de sens.', 'Le prochain client habite loin. Heureusement, j\'ai une <b>carte</b> !', 'Même carte, mais la question est dans l\'autre sens. Lis-la bien.'][S.rang]}</p>` : marche() ? `<p>Étal suivant ! Il nous faut <b>${table()}</b> ${matiere().de}.</p>` : `<p>Une nouvelle table arrive : <b>${table()}</b> !</p>`); await arriver(); }
+      await attendre(400); await arriver(); await lireEnseigne();
+    } else { Son.jouer('cloche', .7); dire(route() ? `<p>${['', 'Livraison suivante ! Lis bien la question : elle a changé de sens.', 'Le prochain client habite loin. Heureusement, j\'ai une <b>carte</b> !', 'Même carte, mais la question est dans l\'autre sens. Lis-la bien.'][S.rang]}</p>` : marche() ? `<p>Étal suivant ! Il nous faut <b>${table()}</b> ${matiere().de}.</p>` : `<p>Une nouvelle table arrive : <b>${table()}</b> !</p>`); await arriver(); await lu(); }
     grandeurs();
   }
+
+  // Le panneau du service se range après un moment, ou dès que l'élève passe à la suite
+  async function lireEnseigne() { const t = setTimeout(() => enseigne(''), 2600); await lu(); clearTimeout(t); enseigne(''); }
 
   async function grandeurs() {
     const m = matiere(), A = C.premiere(P.cmd); apprendre('grandeur', m.mot, A.sorte);
@@ -488,7 +499,7 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
   async function reussi(p) {
     if (R) geste(R.livreur, 'danse');
     gens.forEach(g => geste(g, 'danse')); briller(); Son.jouer('juste', .7); for (let i = 0; i < 3; i++) setTimeout(() => Son.hasard('content', 3, .5), 200 + i * 350);
-    P.servi = p; P.methode = C.methode(p); carnet(); if (marche()) Son.jouer('monnaie', .7); dire(`<p>${lieu().juste}</p>`, [], 2); await attendre(1500);
+    P.servi = p; P.methode = C.methode(p); carnet(); if (marche()) Son.jouer('monnaie', .7); dire(`<p>${lieu().juste}</p>`, [], 2); await attendre(700); await lu();
     jeu.dataset.etat = 'redige'; await attendre(320); P.occupe = false;
     const h = C.alea(S.graine + S.rang * 17 + S.service * 91), feuille = n => t => `<p class="rappel-q">${question()}</p>${copie(n, t)}`;
     // Étape 2 : l'élève regarde ses calculs et nomme lui-même la méthode
@@ -519,8 +530,8 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
     if (!S.rang) {
       enseigne(`<small>Service ${S.service + 1}</small>${C.SERVICES[S.service].nom}`);
       dire(`<p>Dernier service, dans ma <b>réserve</b>. Les clients passent commande… mais attention : parfois, les grandeurs ne sont <b>pas ${mot('proportionnelles', 'proportionnelles')}</b> !</p><p>À toi de repérer les pièges.</p>`);
-      await attendre(400); await arriver(); await attendre(3400); enseigne('');
-    } else { dire(`<p>${['', 'Commande suivante. Piège, ou pas ? On ne le sait pas encore…', 'Encore un client. Méfie-toi…', 'La dernière commande de la soirée !'][S.rang]}</p>`); await arriver(); }
+      await attendre(400); await arriver(); await lireEnseigne();
+    } else { dire(`<p>${['', 'Commande suivante. Piège, ou pas ? On ne le sait pas encore…', 'Encore un client. Méfie-toi…', 'La dernière commande de la soirée !'][S.rang]}</p>`); await arriver(); await lu(); }
     apprendre(...X.type(cmd).mots); const h = C.alea(S.graine + S.rang * 13 + 285), papier = p => `${texteCommande()}<p class="phrase">${p}</p>`;
     dire(S.rang ? `<p>Quelles sont les deux ${mot('grandeur', 'grandeurs')} de cette commande ?</p>` : `<p>C'est le même monstre, à trois âges. Quelles sont les deux ${mot('grandeur', 'grandeurs')} ?</p>`);
     await phraseATrous({ feuille: papier, phrase: ['Les deux grandeurs sont ', {}, ' et ', {}, '.'], etiquettes: X.etiquettesGrandeurs(cmd, h) });
@@ -586,7 +597,7 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
   }
   async function redigerPiege() {
     const c = P.cmd, h = C.alea(S.graine + S.rang * 17 + 455), feuille = n => t => `<p class="rappel-q">${n === 5 && !c.prop ? X.recit(c) + ' ' : ''}${question()}</p>${copie(n, t)}`, poser = (n, phrase, etiquettes) => phraseATrous({ feuille: feuille(n), phrase, etiquettes });
-    briller(); Son.jouer('juste', .7); dire(`<p>${c.prop ? 'Exact : aucun piège dans cette commande.' : 'Bien vu : c\'était une commande piégée !'}</p>`, [], 2); await attendre(1100);
+    briller(); Son.jouer('juste', .7); dire(`<p>${c.prop ? 'Exact : aucun piège dans cette commande.' : 'Bien vu : c\'était une commande piégée !'}</p>`, [], 2); await attendre(700); await lu();
     jeu.dataset.etat = 'redige'; await attendre(320); P.occupe = false;
     dire('<p>Maintenant, il faut le <b>justifier</b>. Regarde tes quotients, puis complète la conclusion.</p>', [], 2);
     await poser(2, X.phraseConclusion(c), X.etiquettesConclusion(c, h)); P.etape = 3; carnet();

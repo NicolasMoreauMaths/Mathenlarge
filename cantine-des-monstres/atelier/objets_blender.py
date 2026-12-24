@@ -92,17 +92,24 @@ def ruban(carte, l=720, h=120):
             for z in (-.42, .42): boite(p - .05, .2, .14, uni(H[i % N % 3], .9), (i + .5 - N / 2) * p, .06, z, .05)
     return l, h
 PANNEAUX = {'orange': 0xe8701a, 'violet': 0x6a45b5, 'vert': 0x2f9e5b, 'sombre': 0x3f2f5c, 'bois': None, 'enseigne': None}
+# Le triangle « suite » des dialogues, pointe en bas
+def triangle():
+    r = [(-.42, .3), (.42, .3), (0, -.4)]; monde(0xe6dcf6, .9); pan(-1.5, 3, 4, 0, 0, 0, 170, 0xfff0d8, 3, 1.5); plat_ortho(1.1, 1, False)
+    for m, dy, dz in ((uni(0xe8701a, .28), .04, 0), (uni(0x5a2408, .6), -.04, -.1)):
+        me = bpy.data.meshes.new('t'); me.from_pydata([tuple(P(x, y + dy, z + dz)) for z in (.1, -.1) for x, y in r], [], [(2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]); me.materials.append(m)
+        o = bpy.data.objects.new('t', me); bpy.context.collection.objects.link(o); b = o.modifiers.new('b', 'BEVEL'); b.width = .09; b.segments = 6; b.limit_method = 'NONE'; [setattr(f, 'use_smooth', True) for f in me.polygons]
+    return 220, 200
 def panneau(nom):
     l, h = (640, 400) if nom == 'enseigne' else (480, 200); L, H, c = l / 200, h / 200, PANNEAUX[nom]; m = uni(c, .28) if c else BOIS(0x4a2616, 0x9a5c38, .4)
     fonce = uni(0x20100a if not c else sum((int(((c >> s) & 255) * .38) << s) for s in (0, 8, 16)), .6); boite(L - .06, H - .1, .26, m, 0, .03, 0, .12); boite(L - .06, H - .1, .26, fonce, 0, -.03, -.1, .12)
     if nom == 'enseigne': [boule(.05, uni(0xffc860, .25, .8), x * (L / 2 - .15), y * (H / 2 - .16) + .03, .13, 1) for x in (-1, 1) for y in (-1, 1)]
     monde(0xe6dcf6, .9); pan(-1.5, 3, 4, 0, 0, 0, 170, 0xfff0d8, 3, 1.5); pan(0, 1.6, 1.2, 0, .3, 0, 22, 0xffffff, L, .3); plat_ortho(L, H, False); return l, h
 EXPO.update({'o': .15, 'p': 0})
-TOUT = [*OBJETS, 'ruban-route', 'ruban-carte', *PANNEAUX]
+TOUT = [*OBJETS, 'ruban-route', 'ruban-carte', *PANNEAUX, 'suite']
 if __name__ == '__main__':
     import decor_blender as D
     for nom in IMAGES or TOUT:
-        vider(); pref = 'd' if nom.startswith('ruban') else 'p' if nom in PANNEAUX else 'o'
-        l, h = ruban(nom == 'ruban-carte') if pref == 'd' else panneau(nom) if pref == 'p' else objet(nom, **VUES.get(nom, {}))
+        vider(); pref = 'd' if nom.startswith('ruban') else 'p' if nom in PANNEAUX or nom == 'suite' else 'o'
+        l, h = ruban(nom == 'ruban-carte') if pref == 'd' else triangle() if nom == 'suite' else panneau(nom) if pref == 'p' else objet(nom, **VUES.get(nom, {}))
         bpy.context.scene.view_settings.exposure = 0; D.EXPO[nom.split('-')[0]] = .25 if pref == 'o' else 0; rendre(nom, l, h, 48, True)
         os.replace(os.path.join(SORTIE, f'd-{nom}.png'), os.path.join(SORTIE, f'{pref}-{nom}.png'))

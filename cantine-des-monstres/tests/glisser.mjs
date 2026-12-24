@@ -14,7 +14,7 @@ const boite = l => l.first().boundingBox();
 const glisser = async (a, x, y, photo) => { const p = await boite(a), x0 = p.x + p.width / 2, y0 = p.y + p.height / 2; await tact('bas', x0, y0); for (let i = 1; i <= 8; i++) await tact('bouge', x0 + (x - x0) * i / 8, y0 + (y - y0) * i / 8); await page.waitForTimeout(200); if (photo) await vue(photo); await tact('haut'); await page.waitForTimeout(450); };
 const etq = t => page.locator('.etiquette', { hasText: t }), pleins = () => page.locator('.trou.plein').count(), restes = () => page.locator('.fantome:not(.demo), .parti').count();
 await page.addInitScript(() => localStorage.setItem('cantine-des-monstres-1', JSON.stringify({ service: 2, rang: 1 })));
-await page.goto(`http://localhost:${srv.address().port}/cantine-des-monstres/`); await page.click('#go'); await page.waitForSelector('.trou'); await page.waitForTimeout(400);
+await page.goto(`http://localhost:${srv.address().port}/cantine-des-monstres/`); await page.click('#go'); await page.click('#suite'); await page.waitForSelector('.trou'); await page.waitForTimeout(400);
 const e = await boite(etq('le prix (en')), t = await boite(page.locator('.trou')); verif(Math.abs(e.width - t.width) < 1 && Math.abs(e.height - t.height) < 1, `case ${Math.round(t.width)} × ${Math.round(t.height)}, étiquette ${Math.round(e.width)} × ${Math.round(e.height)}`);
 await glisser(etq('le prix (en'), e.x + e.width / 2 + 14, e.y + e.height / 2 + 12); 
 await page.evaluate(() => document.querySelectorAll('.demo').forEach(x => x.remove()));
