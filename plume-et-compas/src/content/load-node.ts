@@ -22,6 +22,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
   const files = readdirSync(bankDir).filter((f) => f.endsWith(".json")).sort();
   return {
     rules: readJson(join(dataDir, "rules.json")),
+    decks: readJson(join(dataDir, "decks.json")),
     cards: readJson(join(dataDir, "cards.json")),
     relics: readJson(join(dataDir, "relics.json")),
     statuses: readJson(join(dataDir, "statuses.json")),

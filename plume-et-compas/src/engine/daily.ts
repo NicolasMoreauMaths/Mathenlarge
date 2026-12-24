@@ -2,12 +2,13 @@
 // tirés dans daily.json, score selon le barème de daily.json, série de jours.
 // La date est fournie par l'interface (AAAA-MM-JJ) : le moteur ne lit pas l'horloge.
 
+import type { DeckDef } from "../schemas/decks.ts";
 import type { Level } from "../schemas/common.ts";
 import { MODIFIER_KINDS } from "../schemas/progress.ts";
 import type { Daily, DailyModifier } from "../schemas/progress.ts";
 import { runTally } from "./progress.ts";
 import type { Tally } from "./progress.ts";
-import { rngFromSeed, shuffle } from "./rng.ts";
+import { pick, rngFromSeed, shuffle } from "./rng.ts";
 import type { RunState } from "./run.ts";
 
 export type DailyEntry = { score: number; victory: boolean; level: Level };
@@ -39,6 +40,9 @@ export function dailyModifiers(daily: Daily, date: string): DailyModifier[] {
   const rng = rngFromSeed(dailySeed(daily, date), "daily");
   return MODIFIER_KINDS.flatMap((kind) => shuffle(rng, daily.modifiers.filter((m) => m.kind === kind)).slice(0, daily.draw[kind]));
 }
+
+/** Le deck du jour : le même pour tous, tiré à part (il ne change rien aux modificateurs du jour). */
+export const dailyDeck = (daily: Daily, decks: readonly DeckDef[], date: string): DeckDef => pick(rngFromSeed(dailySeed(daily, date), "daily-deck"), [...decks]);
 
 export type ScoreLine = { label: string; value: number; points: number };
 export function dailyScore(daily: Daily, run: RunState): { total: number; lines: ScoreLine[] } {

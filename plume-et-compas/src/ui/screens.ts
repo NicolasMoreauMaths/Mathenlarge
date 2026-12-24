@@ -4,11 +4,12 @@
 import { affinityOf, canPlay, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
 import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
-import { currentStreak, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
+import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
 import { progressOf } from "../engine/progress.ts";
-import { eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import { deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 import { app } from "./app.ts";
+import type { DeckDef } from "../schemas/decks.ts";
 import type { Setting } from "../schemas/interface.ts";
 import { RANKS } from "../schemas/progress.ts";
 import type { Achievement } from "../schemas/progress.ts";
@@ -79,15 +80,37 @@ export function titleScreen(): string {
   );
 }
 
+/** Le deck choisi sur l'écran « Nouvelle partie » (à défaut : le dernier joué, sinon le premier de la liste). */
+export function chosenDeck(): DeckDef {
+  const { decks } = C();
+  return decks.find((d) => d.id === (app.newDeck ?? app.profile.deck)) ?? decks[0]!;
+}
+
+/** Ce que contient un deck : façon de jouer, objet et cartes de départ. */
+function deckDetails(d: DeckDef): string {
+  const { cards, relics, ui } = C();
+  const own = Object.values(cards).filter((c) => c.deck === d.id && c.rarity !== "starter").length;
+  return (
+    `<section class="deck-details" style="--deck:${d.color}"><p>${esc(d.description)}</p>` +
+    `<div class="deck-start"><div><h3>${esc(ui.decks.cards)}</h3><div class="deck-cards">${d.starting_deck.map((x) => `<span class="deck-card">${cardHtml(C(), { id: x.card, upgraded: false }, { cls: "mini" })}<b>×${x.count}</b></span>`).join("")}</div></div>` +
+    `<div><h3>${esc(ui.decks.relic)}</h3>${d.starting_relics.filter((r) => relics[r]).map((r) => relicRow(r)).join("")}<p class="lead small">${esc(fmt(ui.decks.more, { n: own }))}</p></div></div></section>`
+  );
+}
+
 export function newScreen(): string {
   const { rules, texts } = C();
+  const { decks, ui } = C();
   const level = app.newLevel ?? app.profile.level;
+  const deck = chosenDeck();
   return (
-    `<main class="page paper">${backBar("Nouvelle partie")}` +
+    `<main class="page paper new-run">${backBar("Nouvelle partie")}` +
     `<p class="lead">${esc(texts.intro)}</p>` +
     `<h2>Ta classe</h2><div class="levels">` +
     rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
     `</div>` +
+    `<h2>${esc(ui.decks.title)}</h2><p class="lead small">${esc(ui.decks.lead)}</p><div class="decks">` +
+    decks.map((d) => `<button type="button" class="deck-pick ${deck.id === d.id ? "on" : ""}" style="--deck:${d.color}" data-act="pickdeck" data-arg="${d.id}" aria-pressed="${deck.id === d.id}"><span class="sprite">${art(d.hero)}</span><b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("") +
+    `</div>${deckDetails(deck)}` +
     `<details class="seed"><summary>Jouer la même partie que tes camarades</summary>` +
     `<label for="seed">Code de partie (facultatif) : le même code donne la même carte et les mêmes ennemis.</label>` +
     `<input id="seed" type="text" inputmode="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex. PLUME7"></details>` +
@@ -138,13 +161,14 @@ export function settingsScreen(): string {
     }
     return `<div class="set-row action">${head}${btn("askaction", esc(it.button), "ghost small danger", it.id)}</div>`;
   };
-  const credit = (x: (typeof audio.sources)[number]) =>
+  const credit = (x: { title: string; author: string; license: string; url: string }) =>
     `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(fmt(s.credits.line, { title: x.title, author: x.author, license: x.license }))}</a></li>`;
   return (
     `<main class="page paper settings">${backBar(s.title)}` +
     (app.notice ? `<p class="notice" role="status">${icon("ui-ok")}${esc(app.notice)}</p>` : "") +
     s.groups.map((g) => `<section class="set-group"><h2>${esc(g.label)}</h2>${g.items.map(row).join("")}</section>`).join("") +
     `<section class="set-group credits"><h2>${esc(s.credits.title)}</h2><p class="lead small">${esc(s.credits.text)}</p><ul>${audio.sources.map(credit).join("")}</ul></section>` +
+    `<section class="set-group credits"><h2>${esc(s.drawing_credits.title)}</h2><p class="lead small">${esc(s.drawing_credits.text)}</p><ul>${s.drawing_credits.sources.map(credit).join("")}</ul></section>` +
     (ui.home ? `<p class="page-foot">${homeLink("site-link", "")}</p>` : "") +
     `</main>`
   );
@@ -197,6 +221,10 @@ function modifierCard(id: string): string {
   return `<article class="mod kind-${m.kind}">${icon(m.icon)}<div><small>${esc(ui.daily.kinds[m.kind])}</small><b>${esc(m.name)}</b><p>${esc(m.description)}</p><p class="chips">${runEffectChips(C(), m.effects)}</p></div></article>`;
 }
 
+function dailyDeckCard(d: DeckDef): string {
+  return `<article class="mod deck-day" style="--deck:${d.color}"><span class="sprite">${art(d.hero)}</span><div><small>${esc(d.style)}</small><b>${esc(d.name)}</b><p>${esc(d.description)}</p></div></article>`;
+}
+
 export function dailyScreen(): string {
   const { rules, ui, daily } = C();
   const t = ui.daily;
@@ -213,6 +241,7 @@ export function dailyScreen(): string {
     `<p class="day">${icon("card-calendrier")}<b>${esc(frDate(day, { weekday: "long", day: "numeric", month: "long" }))}</b><span class="chip">${esc(t.code)} : ${esc(dailySeed(daily, day))}</span></p>` +
     `<p class="lead">${esc(t.lead)}</p>` +
     `<h2>${esc(t.today)}</h2><div class="mods">${dailyModifiers(daily, day).map((m) => modifierCard(m.id)).join("")}</div>` +
+    `<h2>${esc(ui.decks.daily)}</h2>${dailyDeckCard(dailyDeck(daily, C().decks, day))}` +
     `<h2>${esc(t.levels)}</h2><div class="levels">` +
     rules.levels.map((l) => `<button type="button" class="level ${level === l.id ? "on" : ""}" data-act="level" data-arg="${l.id}"><b>${esc(l.label)}</b><span>${esc(l.description)}</span></button>`).join("") +
     `</div>` +
@@ -487,7 +516,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     focus =
       `<div class="focus" role="dialog" aria-label="${esc(sel.name)}">` +
       (isWide() ? "" : cardHtml(content, selInst, { combat, cls: "big" })) +
-      `<div class="focus-side"><div class="focus-info">${isWide() ? `<b class="focus-name">${esc(sel.name)}</b>` : cardNotes(content, selInst)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}</div>` +
+      `<div class="focus-side"><div class="focus-info">${isWide() ? `<b class="focus-name">${esc(sel.name)}</b>` : cardNotes(content, selInst, true)}${hintAff ? `<p class="chips">${hintAff}</p>` : ""}</div>` +
       `<div class="focus-acts">${action}${btn("card", `Annuler${isWide() ? "<kbd>Échap</kbd>" : ""}`, "ghost small", String(selInst.uid))}</div>` +
       `</div></div>`;
   }
@@ -515,14 +544,14 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     return (
       `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}<div class="desk">` +
       `<aside class="panel left">` +
-      (selInst && sel ? `<section class="sel-card"><h2>Carte choisie</h2><b class="sel-name">${esc(sel.name)}</b>${cardNotes(content, selInst) || `<p class="muted">${esc(content.texts.card_types[sel.def.type])}</p>`}</section>` : "") +
+      (selInst && sel ? `<section class="sel-card"><h2>Carte choisie</h2><b class="sel-name">${esc(sel.name)}</b>${cardNotes(content, selInst, true) || `<p class="muted">${esc(content.texts.card_types[sel.def.type])}</p>`}</section>` : "") +
       `<section><h2>Combo Précision</h2>${streak}${tiersList(bonus.label)}</section>` +
       `<section><h2>Tes états</h2><ul class="legend">${mine || `<li><span class="muted">Aucun état en cours.</span></li>`}</ul></section>` +
       `<section><h2>Tes objets</h2>${combat.relics.map((r) => relicLine(r)).join("") || `<p class="muted">Aucun objet pour l'instant.</p>`}</section>` +
       `</aside>` +
       `<section class="arena">` +
       `<div class="stage"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
-      `<span class="sprite">${art("hero")}</span>${heroInfo}</button>${enemies}</div>` +
+      `<span class="sprite">${art(deckOfRun(run, content).hero)}</span>${heroInfo}</button>${enemies}</div>` +
       `<div class="focus-slot">${focus}</div>` +
       `<section class="controls"><div class="ctl-side">${energy}${pile("draw", "ui-deck", "Pioche")}</div>${handHtml}` +
       `<div class="ctl-side right">${endTurn}<div class="piles">${pile("discard", "ui-defausse", "Défausse")}${combat.exhaust.length ? pile("exhaust", "ui-exil", "Sorties du combat") : ""}</div></div></section>` +
@@ -535,7 +564,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     `<main class="game combat bg-${act.background} ${needsTarget ? "aiming" : ""}">${hud(run)}` +
     `<section class="arena">${enemies}` +
     `<div class="hero-row"><button type="button" class="hero" data-act="modal" data-arg="hero" data-ref="player" aria-label="Ton personnage">` +
-    `<span class="sprite">${art("hero")}</span>${heroInfo}</button>${streak}</div>` +
+    `<span class="sprite">${art(deckOfRun(run, content).hero)}</span>${heroInfo}</button>${streak}</div>` +
     `</section>` +
     `<section class="controls">${energy}${pile("draw", "ui-deck", "Pioche")}${pile("discard", "ui-defausse", "Défausse")}` +
     (combat.exhaust.length ? pile("exhaust", "ui-exil", "Cartes sorties du combat") : "") + endTurn +
@@ -638,7 +667,7 @@ export function endScreen(run: RunState): string {
     `<details class="review"><summary>${mathText(ex.prompt)}</summary><p class="expected">${esc(texts.quiz.expected)} <b>${answerHtml(ex.answer, ex.type)}${ex.unit && ex.type !== "qcm" ? ` ${esc(ex.unit)}` : ""}</b></p><ol>${ex.solution_steps.map((s) => `<li>${mathText(s)}</li>`).join("")}</ol></details>`).join("");
   return (
     `<main class="page paper end ${won ? "won" : "lost"}"><div class="end-main">` +
-    `<div class="end-art">${won ? art("hero") : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
+    `<div class="end-art">${won ? art(deckOfRun(run, C()).hero) : art(Object.values(C().enemies).find((x) => x.tier === "boss")?.art ?? "hero")}</div>` +
     `<h1 class="logo small">${esc(e.label)}</h1><p class="lead">${esc(e.text)}</p>` +
     `<section class="grade"><small>Ton bilan (il reste sur cet appareil)</small><h2>${esc(grade.label)}</h2><p>${esc(grade.text)}</p></section>` +
     `<ul class="stats"><li><b>${total ? Math.round(rate * 100) : 0} %</b><span>de réussite</span></li><li><b>${total}</b><span>questions</span></li><li><b>${st.bestStreak}</b><span>meilleure série</span></li>` +
@@ -723,7 +752,7 @@ export function modalHtml(run: RunState | null): string {
         (run.daily ? `<div class="mods compact">${run.daily.modifiers.map(modifierCard).join("")}</div>` : "") +
         (C().ui.home ? `<p class="page-foot">${homeLink("site-link", C().ui.home!.menu)}</p>` : ""));
     case "map": return wrap(`Chapitre ${run.act} · ${actOf(run).name}`, mapCanvas(run, { horizontal: isWide(), readonly: true }) + legendList(), "tall map-modal");
-    case "deck": return wrap(`Ton deck (${run.deck.length} cartes)`, cards(byName(run.deck)), "tall");
+    case "deck": return wrap(`${deckOfRun(run, content).name} (${run.deck.length} cartes)`, `<p class="lead small">${esc(deckOfRun(run, content).description)}</p>` + cards(byName(run.deck)), "tall");
     case "relics": return wrap("Tes objets", run.relics.map((r) => relicRow(r)).join("") || `<p class="lead small">Aucun objet pour l'instant.</p>`, "tall");
     case "pile": {
       if (!combat) return "";
