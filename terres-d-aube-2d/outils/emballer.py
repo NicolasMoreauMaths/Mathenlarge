@@ -84,7 +84,7 @@ if quoi=='donnees':
     if ZONE=='village':
         m=idx==2;d0=np.percentile(dist[m],.5);dm=np.max(dist[m])-d0;B=np.where(dist>d0,.07+.93*np.clip((dist-d0)/dm,0,1),.07*np.clip(1+(dist-d0)/.35,0,1));B=np.where((idx==5)|(idx==3),0,gaussian_filter(B,.8));print('rivage',d0)
     else:
-        mer=(idx==2)&(Z<-3);ru=(idx==2)&~mer;q=distance_transform_edt(mer)/40;B=np.where(mer,.35+.65*np.clip(q/16,0,1),np.where(ru,.28,0));B=np.where((idx!=2),0,gaussian_filter(B,.8));print('mer',mer.mean(),'ruisseau',ru.mean())
+        mer=(idx==2)&(Z<-3);ru=(idx==2)&~mer;q=distance_transform_edt(mer)/40;B=np.where(mer,.35+.65*np.clip(q/16,0,1),np.where(ru,V.get('eau_calme',.28),0));B=np.where((idx!=2),0,gaussian_filter(B,.8));print('mer',mer.mean(),'ruisseau',ru.mean())
     # une lueur cachée par un arbre ne doit pas briller par-dessus lui
     PL=json.load(open(LIEU+'plan.json'));vu=lambda x,y,z:(lambda i,j:Y[j,i]>y-.7)(min(Y.shape[1]-1,max(0,int((x-K['ouest'])/(K['est']-K['ouest'])*Y.shape[1]))),min(Y.shape[0]-1,max(0,int(((K['nord']-y)-z)/(K['nord']-K['sud'])*Y.shape[0]))))
     for k in('champignons','lampes'):n=len(PL.get(k,[]));PL[k]=[q for q in PL.get(k,[]) if vu(*q)];print(k,n,'->',len(PL[k]))

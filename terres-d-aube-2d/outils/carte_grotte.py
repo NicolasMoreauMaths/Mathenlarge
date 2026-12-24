@@ -7,7 +7,7 @@ D={
 "nom":"Grotte des Échos","sous":"Là où les voix se répètent",
 "cadre":{"ouest":-6,"est":42,"sud":-6,"nord":37,"points_par_metre":80,"tuiles":[2,2]},
 "marche":{"ouest":-5,"est":41,"sud":-3.2,"nord":35},
-"cavites":{"haut":3.9,"bas":0.55,"monte":0.85,"nuit":[1.5,3.4],"noir":"#0b0a18",
+"eau_calme":0.55,"cavites":{"haut":3.9,"bas":0.55,"monte":0.85,"nuit":[1.5,3.4],"noir":"#0b0a18",
  "salles":[{"nom":"entree","ou":[2,2],"rayon":[4.6,3.4]},{"nom":"mine","ou":[17.5,3.4],"rayon":[8.0,4.6]},{"nom":"lac","ou":[4.6,17.8],"rayon":[9.0,6.2]},{"nom":"miroirs","ou":[23.5,17.6],"rayon":[7.0,5.0]},{"nom":"coeur","ou":[23.5,29.6],"rayon":[6.8,4.2]},{"nom":"cachette","ou":[35.6,10],"rayon":[4.6,3.9]}],
  "couloirs":[{"points":[[2,-14],[2,2]],"largeur":1.5},{"points":[[2,2],[8,2.6],[12,3]],"largeur":1.35},{"points":[[3,3],[2.4,9],[4.6,14]],"largeur":1.35},{"points":[[5.5,17.5],[14,17.2],[20,17.4]],"largeur":1.45},{"points":[[17.5,5],[19.4,10.4],[21.6,15]],"largeur":1.35},{"points":[[23.5,18],[23.5,29]],"largeur":1.5},{"points":[[23.5,29.6],[23.5,46]],"largeur":1.5},{"points":[[24,4],[30,6.4],[34.6,9.4]],"largeur":1.2}]},
 "modeles":{n:["../oga4/cristaux/crystal_%d_bevel.glb"%k,1.6 if n!="Cristal_C" else 1.3,0] for n,k in(("Cristal_A",3),("Cristal_B",6),("Cristal_C",8))}|{n:["../oga4/mine_glb/%s.glb"%f,h,t,{"nuance":nu}] for n,f,h,t,nu in(("Rail","Rail",.13,90,[.52,.72,.62]),("Wagon","Wagon",1.35,0,[.515,.8,.8]),("Wagon_bas","Wagon_bas",1.1,0,[.515,.8,.8]),("Etai","Etai",3.0,0,[.525,.66,.6]),("Portique","Portique",3.0,0,[.525,.66,.6]),("Pioche","Pioche",.95,0,[.52,.7,.8]),("Levier","Levier",1.25,0,[.515,.75,.75]),("Barriere_mine","Fence",.95,0,[.525,.66,.6]),("Seau","Bucket",.5,0,[.5,.8,1]))},"plans_maisons":{},

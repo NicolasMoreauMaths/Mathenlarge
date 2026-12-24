@@ -192,3 +192,11 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - `outils/manip.py` : les objets que l'élève prend en main
 - `ARENE=atelier outils/decor.py nuit 2560 40` (puis `aube`), `outils/duellistes.sh` et `duellistes2.sh` : décor et personnages des duels, rangés par `outils/emballer_duel.py decor atelier 2560` et `persos`
 - `outils/emballer.py decor 80`, `decor 120`, `donnees 40`, `persos`, puis `outils/portraits.py` : range le tout pour le jeu
+
+## La Grotte des Échos
+
+- **Les wagonnets** (`gestes.json` → `wagons`) : une division avec un reste. On accroche des wagonnets et on met de côté les cristaux qui n'en rempliront pas un entier. Rien n'est dit avant le départ : c'est le chargement qui répond. Pour changer les nombres : `trains` (`total` cristaux, `par` wagonnet).
+- **Le rayon** (`gestes.json` → `rayon`) : mesurer un angle avec un vrai rapporteur, puis régler la lampe. Le cristal d'ombre change de place à chaque erreur : il faut mesurer encore. Pour changer les angles : `niveaux` (`base` : direction du rayon de départ ; `sens` : le côté où tourne la lampe ; `angles` : des multiples de 5).
+- **Creuser la grotte** (`outils/carte_grotte.py`, qui écrit `contenu/zones/grotte/carte.json`) : tout est rocher, sauf les salles et les couloirs de `cavites`. `cristaux` : les cristaux qui éclairent. `fermetures` : ce qui bouche un passage, peint à part (`AVEC=ombre`) puis posé par le jeu en calque.
+- **Les décors de duel de la grotte** (`arenes`) : `salles` creuse la place de la caméra, `plafond` ajoute la voûte et ses pointes de pierre.
+- **La lumière** (`partie.json` → zone `grotte` → `lueurs`) : `halos` garde les lampes et les cristaux allumés, même de jour.
