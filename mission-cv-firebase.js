@@ -19,6 +19,7 @@
                             dmRetour:{ [devoir]:{j,le} } }      ← copie corrigée, écrite par le professeur (dm-prof.js)
      /corrections/{code}  { [devoir_date]:{j,maj} }  ← corrections en cours, lues et écrites par le professeur seul : il les retrouve
                           sur tous ses appareils (dm-prof.js). Les noms écrits dans les commentaires sont remplacés par « ‹L.› »
+     /corriges/{devoir}   { j, ouvre, le }  ← corrigé d'un devoir maison ; les élèves ne peuvent le lire qu'à partir de « ouvre » (dm-corriges.js)
      (anciens dossiers : prenom, nom et classes.nom, à retirer avec retirerNoms)
      /temoignages/{id}    interview d'un lycéen envoyée par un élève (code personnel) :
                           { code, classe, lycee, formation, niveau, prenom, reponses{q1…q6},
@@ -235,6 +236,9 @@
       T.set(ref, champs, { merge: true });
     });
   }
+  /* Corrigés des devoirs maison (dm-corriges.js) : { devoir: { j, ouvre } } ; « ouvre » : l'heure à partir de laquelle les élèves peuvent le lire */
+  async function lireCorriges() { const o = {}; (await db.collection('corriges').get({ source: 'server' })).docs.forEach(d => { const x = d.data(); o[d.id] = { j: x.j, ouvre: x.ouvre ? x.ouvre.toMillis() : 0 }; }); return o; }
+  async function poserCorrige(id, j, ouvre) { return db.collection('corriges').doc(id).set({ j, ouvre: firebase.firestore.Timestamp.fromMillis(ouvre), le: horodatage() }); }
   async function majEleve(code, champs) { return db.collection('eleves').doc(code).update(champs); }
   async function supprimerEleve(code) { await db.collection('eleves').doc(code).delete(); await sansRegle(() => db.collection('corrections').doc(code).delete()); await NOMS.oterEleves([code]); }
   /* Tant que les nouvelles règles ne sont pas publiées, « corrections » est refusé : le reste doit marcher quand même. */
@@ -319,7 +323,7 @@
     eleveOuvrir, eleveMaj, eleveEcouter,
     profConnexion, profDeconnexion, profReinitMdp, surEtatProf,
     ecouterClasses, creerClasse, renommerClasse, supprimerClasse,
-    ecouterEleves, ecouterDevoirs, ecouterCorrections, poserCorrections, ajouterEleves, majEleve, supprimerEleve, changerCode,
+    ecouterEleves, ecouterDevoirs, ecouterCorrections, poserCorrections, lireCorriges, poserCorrige, ajouterEleves, majEleve, supprimerEleve, changerCode,
     temoignagesPublies, envoyerTemoignage, ecouterTemoignages, ecouterTemoignagesPublies,
     publierTemoignage, retirerTemoignage, statutTemoignage, supprimerTemoignage, nouvelId
   };
