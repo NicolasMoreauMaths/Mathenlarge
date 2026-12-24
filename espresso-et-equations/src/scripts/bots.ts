@@ -29,12 +29,12 @@ export const BOTS: Bot[] = [
 function plan(engine: Engine, s: RunState, bot: Bot): Decisions {
   const sc = engine.scenarioOf(s), menu = engine.menuOf(s), d = engine.defaultDecisions(s);
   const priced = (percent: number): Decisions["prices"] => Object.fromEntries(menu.map((r) => { const { min, max, step } = engine.priceBounds(r); return [r.id, Math.min(max, Math.max(min, cents(Math.round((r.suggested_price * percent) / 100 / step) * step)))]; }));
-  const daysLeft = sc.duration_days - s.day + 1;
-  if (daysLeft > 5) for (const id of bot.upgrades) if (sc.upgrades.includes(id) && !s.upgrades.includes(id)) {
+  const daysLeft = sc.duration_days - s.day + 1, { features } = engine.opened(s);
+  if (daysLeft > 5 && features.includes("shop")) for (const id of bot.upgrades) if (sc.upgrades.includes(id) && !s.upgrades.includes(id)) {
     const cost = engine.content.upgrades.find((u) => u.id === id)!.cost;
     if (s.cash - cost > engine.fixedCostsOf(s) * 2.5) { d.buy_upgrades.push(id); break; }
   }
-  if (daysLeft > 3) { const p = (bot.staff ?? []).find((id) => sc.staff.some((x) => x.id === id) && !s.staff.some((x) => x.id === id) && s.day > 1); if (p && s.cash > engine.fixedCostsOf(s) * 2) d.hire.push(p); }
+  if (daysLeft > 3 && features.includes("team")) { const p = (bot.staff ?? []).find((id) => sc.staff.some((x) => x.id === id) && !s.staff.some((x) => x.id === id) && s.day > 1); if (p && s.cash > engine.fixedCostsOf(s) * 2) d.hire.push(p); }
   if (bot.price === "best") {
     const profit = (percent: number) => { // bénéfice attendu, file comprise
       const tryout = { ...d, prices: priced(percent) }, { items: sales } = expect(engine, s, tryout);
@@ -46,7 +46,7 @@ function plan(engine: Engine, s: RunState, bot: Bot): Decisions {
 
   let budget = s.cash - d.buy_upgrades.reduce((t, id) => t + engine.content.upgrades.find((u) => u.id === id)!.cost, 0);
   for (const id of engine.usedIngredients(s)) if (engine.delivers(s, id)) {
-    const i = engine.shelf.ingredients.get(id)!, days = Math.min(daysLeft, engine.delivers(s, id, s.day + 1) ? 1 : sc.delivery.every_days);
+    const i = engine.shelfOf(s).ingredients.get(id)!, days = Math.min(daysLeft, engine.delivers(s, id, s.day + 1) ? 1 : sc.delivery.every_days);
     let need = 0;
     for (let day = s.day; day < s.day + days; day++) {
       const { customers, weights } = engine.demand(s, d, day), all = Object.values(weights).reduce((a, b) => a + b, 0);

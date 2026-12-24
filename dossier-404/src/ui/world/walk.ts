@@ -87,6 +87,7 @@ function frame(time: number): void {
   }
   if (now !== w) return; // on vient de changer d'écran
   near = sheetOpen() ? null : scene.nearby();
+  if (!paused) view.adapt(seconds);
   view.draw(scene, { ...w.look(), seconds, near, calm: calm() });
   prompt(); w.after?.(paused);
 }

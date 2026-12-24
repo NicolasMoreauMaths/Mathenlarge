@@ -3,7 +3,8 @@ import type { z } from "zod";
 import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, GuideFile, DecorFile, RadioFile, StaffFile, StoryFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
 import type { Achievement, Audit, GameEvent, Guide, Decor, Ingredient, Radio, Recipe, StaffMember, Story, Term, Upgrade } from "../schemas/index.ts";
 import { fillAudit, looksLike } from "./audit-text.ts";
-import { portionCost } from "../engine/economics.ts";
+import { portionCost, shelfFor } from "../engine/economics.ts";
+import { FEATURES } from "../schemas/index.ts";
 import type { Shelf } from "../engine/economics.ts";
 import { bestRatio, estimateDay, estimateRun, sampleFacts, worstStart } from "./estimate.ts";
 
@@ -63,13 +64,18 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     for (const s of guide.steps) {
       if (seen.has(s.id)) error(s.id, "identifiant utilisé deux fois");
       seen.add(s.id);
-      if (s.scenario_id && known(scenarioById, s.scenario_id, "scénario", error, s.id) && s.day > scenarioById.get(s.scenario_id)!.duration_days) error(s.id, "ce jour n'existe pas dans le scénario");
-      const asked = s.until.type === "order" ? s.until.ingredient_id : null, offered = scenarios.find((x) => x.scenario.id === s.scenario_id)?.scenario.recipes.flatMap((r) => shelf.recipes.get(r)?.stock_ingredients.map((q) => q.ingredient_id) ?? []) ?? [];
+      if (s.scenario_id && known(scenarioById, s.scenario_id, "scénario", error, s.id) && (s.day ?? 1) > scenarioById.get(s.scenario_id)!.duration_days) error(s.id, "ce jour n'existe pas dans le scénario");
+      if ((s.day == null) === (s.after == null)) error(s.id, "il faut un jour (day), ou une étape du chemin (after)");
+      if (s.after && !scenarioById.get(s.scenario_id ?? "")?.path?.steps.some((x) => x.id === s.after)) error(s.id, `« ${s.after} » n'est pas une étape de ce chemin`);
+      if ((s.target === "item") !== (s.recipe_id != null)) error(s.id, "recipe_id va avec target = item");
+      if (s.lock && s.until.type !== "next" && s.target === "none") error(s.id, "une étape qui bloque l'écran doit montrer où faire le geste");
+      if (/[{}]/.test(s.text.replace(/\{(clients|couts)\}/g, ""))) error(s.id, "seuls {clients} et {couts} sont remplacés");
+      for (const id of [s.recipe_id, s.until.type === "recipe" || s.until.type === "price" ? s.until.recipe_id : null]) if (id && !scenarioById.get(s.scenario_id ?? "")?.recipes.includes(id)) error(s.id, `article « ${id} » : absent de ce scénario`);
+      const asked = s.until.type === "order" || s.until.type === "enough" ? s.until.ingredient_id : null, offered = scenarios.find((x) => x.scenario.id === s.scenario_id)?.scenario.recipes.flatMap((r) => shelf.recipes.get(r)?.stock_ingredients.map((q) => q.ingredient_id) ?? []) ?? [];
       for (const id of [s.ingredient_id, asked]) if (id && !offered.includes(id)) error(s.id, `ingrédient « ${id} » : ne sert pas dans ce scénario`);
       if ((s.target === "ingredient") !== (s.ingredient_id != null)) error(s.id, "ingredient_id va avec target = ingredient");
       for (const [, term] of s.text.matchAll(/\[\[([^|\]]*)/g)) known(termById, term!, "mot du lexique", error, s.id);
     }
-    for (const r of guide.reveals) known(scenarioById, r.scenario_id, "scénario", error, "reveals");
   }
   { // Recettes
     const error = report("error", "recipes.json");
@@ -138,9 +144,29 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     if (!scenarios.some(({ scenario: s }) => s.audits.includes(a.id))) report("warning", "audits.json")(a.id, "aucun scénario ne l'utilise");
   }
 
+  for (const { file, scenario: s } of scenarios) if (s.path) { // Le chemin
+    const error = report("error", file), { path } = s, recipes = [...path.recipes, ...path.steps.flatMap((x) => x.reward.recipes)], features = [...path.features, ...path.steps.flatMap((x) => x.reward.features)], open = new Set(path.recipes); let last = 0, people = path.customers_percent;
+    if ([...recipes].sort().join() !== [...s.recipes].sort().join()) error("path", "chaque article du scénario doit s'ouvrir une fois, et une seule");
+    if (new Set(features).size < features.length) error("path", "la même chose s'ouvre deux fois");
+    if (!s.prologue && features.length < FEATURES.length) error("path", `ne s'ouvre jamais : ${FEATURES.filter((f) => !features.includes(f)).join(", ")}`);
+    index(path.steps, file);
+    for (const x of path.steps) {
+      if (x.latest_day <= last) error(x.id, "chaque étape doit finir après la précédente"); last = x.latest_day;
+      if (x.latest_day >= s.duration_days && !s.prologue) error(x.id, "s'ouvre après la fin du scénario");
+      if (x.goal.recipe_id && !open.has(x.goal.recipe_id)) error(x.id, `« ${x.goal.recipe_id} » n'est pas encore à la carte`);
+      if (x.reward.customers_percent < people) error(x.id, "une récompense ne fait pas fuir les clients"); people = x.reward.customers_percent;
+      if (x.reward.recipes.length && x.latest_day % s.delivery.every_days) error(x.id, "un nouvel article s'ouvre un jour de livraison");
+      for (const id of x.reward.recipes) open.add(id);
+    }
+  }
+  for (const { file, scenario: s } of scenarios) for (const p of s.packs) known(shelf.ingredients, p.ingredient_id, "ingrédient", report("error", file), "packs");
+  if (scenarios.filter((x) => x.scenario.prologue).length > 1) report("error", "scenarios/")("prologue", "un seul scénario peut ouvrir le jeu");
+  for (const { scenario: s } of scenarios) if (s.prologue) for (const l of [...s.prologue.welcome, ...s.prologue.farewell]) if (l.who !== "narrateur" && known(people, l.who, "personnage", report("error", "scenarios/"), s.id) && !people.get(l.who)!.moods.includes(l.mood)) report("error", "scenarios/")(s.id, `${l.who} n'a pas de visage « ${l.mood} »`);
+
   const catalogOk = !problems.some((p) => p.level === "error");
+  const catalog = shelf;
   for (const { file, scenario: s } of scenarios) {
-    const error = report("error", file), warn = report("warning", file);
+    const shelf = shelfFor(catalog, s), error = report("error", file), warn = report("warning", file);
     if (!new RegExp(`/scenario-\\d{2}-${s.id}\\.json$`).test(file)) error("id", `« ${s.id} » ne correspond pas au nom du fichier`);
     const before = problems.length;
     for (const [where, ids] of [["starting_stock", s.starting_stock.map((x) => x.ingredient_id)], ["delivery.daily_ingredients", s.delivery.daily_ingredients], ["cost_changes", s.cost_changes.flatMap((c) => (c.ingredients === "all" ? [] : c.ingredients))]] as const)
@@ -169,6 +195,7 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     for (const id of new Set(s.recipes.flatMap((r) => shelf.recipes.get(r)!.stock_ingredients.map((q) => q.ingredient_id))))
       if (!s.delivery.daily_ingredients.includes(id) && shelf.ingredients.get(id)!.shelf_life_days < s.delivery.every_days) error("delivery", `« ${id} » se périme avant la livraison suivante`);
 
+    if (s.prologue) continue; // quelques jours sans loyer : rien à équilibrer
     // Équilibre
     const worst = worstStart(s, shelf, SURVIVAL_DAYS);
     if (worst.left < 0) error("starting_cash", `insuffisant : ${SURVIVAL_DAYS} jours sans aucun client coûtent ${eur(worst.fixed)} de coûts fixes et ${eur(worst.stock)} de stock, il manque ${eur(-worst.left)}`);

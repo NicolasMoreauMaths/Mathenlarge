@@ -21,7 +21,7 @@ export function expect(e: Engine, s: RunState, d: Decisions, day = s.day): Expec
 export function autoOrders(e: Engine, s: RunState, d: Decisions, safety = s.automation.safety_percent): Decisions["orders"] {
   const sc = e.scenarioOf(s), left = e.daysLeft(s), wanted: { id: string; packs: number; cost: number }[] = [];
   for (const id of e.usedIngredients(s)) if (e.delivers(s, id)) {
-    const i = e.shelf.ingredients.get(id)!, days = Math.min(left, e.delivers(s, id, s.day + 1) ? 1 : sc.delivery.every_days);
+    const i = e.shelfOf(s).ingredients.get(id)!, days = Math.min(left, e.delivers(s, id, s.day + 1) ? 1 : sc.delivery.every_days);
     let need = 0;
     for (let day = s.day; day < s.day + days; day++) { const { items } = expect(e, s, d, day); for (const r of e.menuOf(s)) need += (items[r.id] ?? 0) * (r.stock_ingredients.find((q) => q.ingredient_id === id)?.quantity ?? 0); }
     // Ce qui se périme ce soir se compte au plus juste ; le reste s'arrondit au lot du dessus.

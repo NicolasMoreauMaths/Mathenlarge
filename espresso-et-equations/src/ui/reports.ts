@@ -1,5 +1,7 @@
 // Le ticket du soir, la fiche de l'audit et le grand bilan.
 import { parseFrench } from "../content/calc.ts";
+import { freshOf } from "../engine/path.ts";
+import { goalText } from "./morning.ts";
 import { ledger, rankGoals, salesByItem, weekOf } from "../engine/dashboard.ts";
 import { cafeOf, cafeToKeep } from "../engine/session.ts";
 import { threadsOf } from "../engine/story.ts";
@@ -21,18 +23,20 @@ export function eveningTicket(app: App): HTMLElement[] {
     wasted.length > 0 && { icon: "gaspillage", title: `${price(d.wasted_cost)} à la poubelle`, text: wasted.map(([id, w]) => `${name(id).name} : ${count(w.quantity, name(id).unit)}`).join(" · ") + "." },
     d.fine > 0 && { icon: "ev-controle_sanitaire", title: "Contrôle raté", text: `Trop d'ingrédients jetés : ${eur(d.fine)} d'amende.` },
   ].filter((x) => !!x);
+  const plain = !!engine.scenarioOf(run).prologue, sc = engine.scenarioOf(run), step = run.status === "running" ? freshOf(sc, run) : null, won = step && !run.path!.gift;
   const good = d.profit > 0, last = run.status !== "running";
   return [
     h("div", { class: "desk-scroll evening" }, h("article", { class: "ticket", "data-guide": "ticket" },
       h("header", null, h("h2", { tabindex: -1, "data-focus": true }, "Ticket du soir"), h("p", null, `${engine.openingDay(run, d.day).name}, jour ${d.day}`)),
       h("ul", { class: "ticket-items" }, sold.map(([id, i]) => h("li", null, pic(id), h("span", null, `${int(i.sold)} × ${price(i.price)}`), h("b", null, engine.shelf.recipes.get(id)!.name)))),
-      h("dl", null, line(term("chiffre_affaires", "Chiffre d'affaires"), d.revenue, ""), line("Ingrédients utilisés", d.used_cost, "−"), d.wasted_cost > 0 && line("Ingrédients jetés", d.wasted_cost, "−", "loss"), line(term("cout_fixe", "Coûts fixes"), d.fixed_costs - d.wages, "−"), d.wages > 0 && line(term("salaire", "Salaires"), d.wages, "−"), d.fine > 0 && line("Amende", d.fine, "−", "loss"),
-        h("div", { class: `line total ${good ? "good" : "loss"}`, "data-guide": "profit" }, h("dt", null, term("benefice", d.profit < 0 ? "Perte" : "Bénéfice"), " du jour"), h("dd", null, pic(good ? "benefice" : "perte"), signed(d.profit)))),
-      h("ul", { class: "ticket-facts" }, h("li", null, pic("sourire"), h("b", null, percent(d.satisfaction_percent)), h("span", null, `${int(d.sold)} clients servis sur ${int(d.customers)}`)), h("li", null, pic("reputation"), h("b", null, int(d.reputation)), h("span", null, term("reputation", "Réputation"), " ce soir")), h("li", null, pic("pieces"), h("b", null, eur(d.cash)), h("span", null, d.orders_cost + d.upgrades_cost > 0 ? `En caisse, après ${eur(d.orders_cost + d.upgrades_cost)} d'achats ce matin` : "En caisse")))),
+      h("dl", null, line(plain ? "Les clients ont payé" : term("chiffre_affaires", "Chiffre d'affaires"), d.revenue, ""), line("Ingrédients utilisés", d.used_cost, "−"), d.wasted_cost > 0 && line("Ingrédients jetés", d.wasted_cost, "−", "loss"), d.fixed_costs > d.wages && line(term("cout_fixe", "Coûts fixes"), d.fixed_costs - d.wages, "−"), d.wages > 0 && line(term("salaire", "Salaires"), d.wages, "−"), d.fine > 0 && line("Amende", d.fine, "−", "loss"),
+        h("div", { class: `line total ${good ? "good" : "loss"}`, "data-guide": "profit" }, plain ? h("dt", null, d.profit < 0 ? "Tu as perdu" : "Tu as gagné") : h("dt", null, term("benefice", d.profit < 0 ? "Perte" : "Bénéfice"), " du jour"), h("dd", null, pic(good ? "benefice" : "perte"), signed(d.profit)))),
+      h("ul", { class: "ticket-facts" }, h("li", null, pic("sourire"), h("b", null, percent(d.satisfaction_percent)), h("span", null, `${int(d.sold)} clients servis sur ${int(d.customers)}`)), app.revealed("reputation") && h("li", null, pic("reputation"), h("b", null, int(d.reputation)), h("span", null, term("reputation", "Réputation"), " ce soir")), h("li", null, pic("pieces"), h("b", null, eur(d.cash)), h("span", null, d.orders_cost + d.upgrades_cost > 0 ? `En caisse, après ${eur(d.orders_cost + d.upgrades_cost)} d'achats ce matin` : "En caisse")))),
+      step && h("section", { class: `week reached${won ? " record" : ""}` }, pic(step.reward.icon), h("div", null, h("strong", null, won ? `Objectif atteint : ${goalText({ step, value: step.goal.value }).toLowerCase()}` : "Objectif pas encore atteint"), h("p", null, `${won ? "Demain" : "Tante Odette t'aide. Demain"} : ${step.reward.title.toLowerCase()} !`))),
       week?.done && h("section", { class: `week${record ? " record" : ""}` }, pic(record ? "succes" : "calendrier"), h("div", null, h("strong", null, `Semaine ${week.number} : ${signed(week.profit)}`),
         h("p", null, week.best == null ? "Voilà ton premier record. À battre la semaine prochaine !" : record ? `Record battu ! L'ancien : ${signed(week.best)}.` : `Ton record tient toujours : ${signed(week.best)}.`))),
       why.length ? h("section", { class: "why" }, h("h3", null, "À retenir pour demain"), h("ul", null, why.map((w) => h("li", null, pic(w.icon), h("div", null, h("strong", null, w.title), h("p", null, w.text)))))) : h("section", { class: "why perfect" }, h("ul", null, h("li", null, pic("etoile"), h("div", null, h("strong", null, "Journée parfaite"), h("p", null, "Tout le monde est reparti servi et rien n'a été jeté.")))))),
-    h("footer", { class: "desk-foot" }, h("button", { type: "button", class: "btn vert", "data-guide": "next", "data-key": "next", on: { click: () => app.afterEvening() } }, run.pending_audit ? "Recevoir le comptable" : last ? LAST(run.status) : "Jour suivant")),
+    h("footer", { class: "desk-foot" }, h("button", { type: "button", class: "btn vert", "data-guide": "next", "data-key": "next", on: { click: () => app.afterEvening() } }, run.pending_audit ? "Recevoir le comptable" : last ? (plain ? "Fermer le kiosque" : LAST(run.status)) : "Jour suivant")),
   ];
 }
 
@@ -83,6 +87,6 @@ export function endScreen(app: App): HTMLElement[] {
     goal && !broke && h("p", { class: "end-goal" }, pic(`rang-${goal.rank}`), h("span", null, `Pour le rang ${goal.rank} : `, [!goal.profitOk && `au moins ${eur(goal.profit)} de bénéfice net`, !goal.satisfactionOk && `au moins ${percent(goal.satisfaction)} de clients servis`, !goal.wasteOk && `au plus ${percent(goal.waste)} de gaspillage`].filter(Boolean).join(", "), ".")),
     endings.length > 0 && h("section", { class: "endings" }, h("h2", null, "Ce qu'ils sont devenus"), h("ul", null, endings.map((t) => h("li", null, portrait(faceOf(t.thread.icon, t.finished ? "joie" : "calme"), "thread-face"), h("div", null, h("strong", null, t.thread.title), h("p", null, t.ending ?? "Leur histoire n'est pas finie. Une autre partie, peut-être ?")))))),
     !broke && h("section", { class: "go-on" }, pic("am-grande_salle"), h("div", null, h("strong", null, "Et si tu gardais ton café ?"), h("p", null, "En mode libre, il n'y a plus de date de fin. Ton équipe, ton argent et tes travaux restent. Ton rang est déjà gagné.")), h("button", { type: "button", class: "btn cuivre", "data-key": "free", on: { click: free } }, "Continuer mon café")),
-    h("div", { class: "end-charts" }, cashChart(days, sc.starting_cash, sc.overdraft_limit, width), revenueChart(days, width), salesChart(salesByItem(engine, run))),
+    h("div", { class: "end-charts" }, cashChart(days, sc.starting_cash + run.nest_egg, sc.overdraft_limit, width), revenueChart(days, width), salesChart(salesByItem(engine, run))),
     h("footer", null, h("button", { type: "button", class: `btn ${broke ? "vert" : "creme"}`, on: { click: () => app.start(sc.id) } }, "Rejouer"), h("button", { type: "button", class: "btn creme", on: { click: () => app.dialogs.achievements() } }, "Mes succès"), h("button", { type: "button", class: "btn creme", on: { click: () => app.toTitle() } }, "Tous les scénarios"), h("small", null, "Tes succès et tes records sont gardés.")))];
 }
