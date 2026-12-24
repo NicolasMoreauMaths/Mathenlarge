@@ -76,6 +76,8 @@ DOSSIERS_EXCLUS = {
     'chantier-cabane/atelier',
     # La ville grise (4ème, proportionnalité) : les images et le script, pas l'atelier 3D.
     'ville-grise/atelier',
+    # Le parc d'attractions (4ème, calcul littéral partie 2) : les images et les scripts, pas l'atelier 3D.
+    'parc-attractions/atelier',
     # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
     # (les audits contiennent les réponses).
     'espresso-et-equations/src',
