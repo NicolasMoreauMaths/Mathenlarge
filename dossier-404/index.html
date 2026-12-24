@@ -16,85 +16,107 @@
 <main id="play"></main>
 <noscript><p>Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>
 <script>/*
- * orientation.js — le site se tient droit ; on ne le couche que si on le veut vraiment.
+ * orientation.js — sur téléphone, les ateliers se jouent à la verticale ; on ne couche l'écran que si on y tient.
  *
- * Appli installée, sur téléphone : l'écran reste vertical (réglage « orientation » de manifest.json).
- * Ce script applique ce choix tout de suite, sans attendre que le téléphone relise le manifeste,
- * et laisse les tablettes libres.
+ * Deux protections, parce qu'aucune ne suffit seule :
+ *  - manifest.json demande une appli verticale. Android ne lit ce réglage qu'à l'installation, puis
+ *    à une mise à jour de l'appli (au plus une vérification par jour, téléphone en charge et en wifi) ;
+ *  - ici : si l'écran se couche quand même (navigateur, iPhone, appli pas encore à jour), un panneau
+ *    « Redresse ton téléphone » couvre l'atelier. « Jouer couché quand même » l'écarte jusqu'à la
+ *    fermeture de l'appli ou de l'onglet.
  *
- * Dans un atelier (liste ATELIERS), un élève qui garde son téléphone couché deux secondes voit un
- * petit bouton « Jouer couché ». S'il l'ignore, rien ne bouge. S'il le touche, l'écran tourne, et
- * revient à la verticale dès que le téléphone est redressé.
+ * Quand l'écran est bien bloqué à la verticale et que l'élève garde son téléphone couché deux
+ * secondes, un petit bouton « Jouer couché » apparaît. S'il l'ignore, il s'efface.
  *
- * Une page faite pour être jouée couchée le dit : <html data-orientation="couchee">. Elle se couche
- * à l'ouverture (appli), sinon au toucher d'un bouton marqué data-coucher.
+ * Page faite pour être jouée couchée : <html data-orientation="couchee">, sans panneau ; elle se
+ * couche au toucher d'un bouton marqué data-coucher.
  *
- * Dans un navigateur, un site ne peut tourner l'écran qu'en plein écran : le bouton s'en charge.
- * Sur iPhone, rien de tout cela n'est possible : le script ne fait rien.
+ * Chrome refuse screen.orientation.lock() hors plein écran, même dans l'appli installée : tourner
+ * l'écran demande donc toujours un toucher, puis le plein écran. Inutile d'essayer au chargement.
  */
 (function () {
   'use strict';
   if (window.top !== window.self || window.__melOrientation || !window.matchMedia) return;
   window.__melOrientation = true;
+  if (!matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) >= 600) return; // ordinateurs et tablettes : libres
 
-  var ecran = window.screen && screen.orientation, racine = document.documentElement;
-  if (!ecran || typeof ecran.lock !== 'function' || !matchMedia('(pointer:coarse)').matches) return;
-
-  var ATELIERS = /\/(atelier_[a-z_]+|ateliers_geometrie|quete_geometrie|jeu_cube|jeu_cordee|jeu_echecs|click-maths)(\.html)?$|\/(plume-et-compas|dossier-404)\//;
+  var ATELIERS = /\/(atelier_[a-z_]+|ateliers_geometrie|quete_geometrie|jeu_cube|jeu_cordee|jeu_echecs|click-maths|pause-maths-defis)(\.html)?$|\/(plume-et-compas|dossier-404|bureau-de-controle)\//;
   var DUREE = 2000, CLE = 'mel_couche';
-  var telephone = Math.min(screen.width, screen.height) < 600;
-  var appli = matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen)').matches;
+  var racine = document.documentElement, ecran = screen.orientation;
   var pageCouchee = racine.getAttribute('data-orientation') === 'couchee';
-  var couche = false, pleinParNous = false, bouton = null;
+  var couche = false, bouton = null, panneau = null, force = lire();
 
   function rien() {}
-  function tenter(sens) { try { return ecran.lock(sens); } catch (e) { return Promise.reject(e); } }
-  function retenir(oui) { try { if (oui) sessionStorage.setItem(CLE, '1'); else sessionStorage.removeItem(CLE); } catch (e) {} }
-  function retenu() { try { return sessionStorage.getItem(CLE) === '1'; } catch (e) { return false; } }
-  function droit() { return matchMedia('(orientation:portrait)').matches; }
+  function lire() { try { return sessionStorage.getItem(CLE) === '1'; } catch (e) { return false; } }
+  function forcer() { force = true; try { sessionStorage.setItem(CLE, '1'); } catch (e) {} }
+  // Le sens de l'écran lui-même, pas celui de la fenêtre : un clavier ouvert la rend plus large que haute
+  function ecranCouche() {
+    if (ecran && ecran.type) return ecran.type.indexOf('landscape') === 0;
+    if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
+    return matchMedia('(orientation:landscape)').matches;
+  }
+  var peutTourner = !!(ecran && typeof ecran.lock === 'function' && racine.requestFullscreen);
 
-  // Après le toucher d'un bouton : on tourne ; si le navigateur l'exige, on passe d'abord en plein écran
+  // Seulement pendant un toucher : le navigateur refuse le plein écran autrement
   function coucher() {
-    return tenter('landscape').catch(function () {
-      if (document.fullscreenElement || !racine.requestFullscreen) throw new Error('rotation impossible');
-      return racine.requestFullscreen().then(function () {
-        pleinParNous = true;
-        return tenter('landscape').catch(function (e) { document.exitFullscreen().catch(rien); throw e; });
-      });
-    }).then(function () { couche = true; });
+    var plein = document.fullscreenElement ? Promise.resolve() : racine.requestFullscreen();
+    return plein.then(function () { return ecran.lock('landscape'); }).then(function () { couche = true; }, function (e) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(rien);
+      throw e;
+    });
   }
-  function redresser() {
-    couche = false;
-    retenir(false);
-    if (pleinParNous && document.fullscreenElement) document.exitFullscreen().catch(rien);
-    pleinParNous = false;
-    if (appli) tenter('portrait').catch(rien); else ecran.unlock();
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) couche = false; });
+
+  if (pageCouchee) {
+    if (peutTourner) document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-coucher]') && !ecranCouche()) coucher().catch(rien);
+    }, true);
+    return;
   }
+  if (!ATELIERS.test(location.pathname)) return;
 
-  // L'orientation voulue pour cette page, dans l'appli
-  function appliquer() {
-    if (!appli || document.visibilityState !== 'visible') return;
-    if (!telephone) { tenter('any').catch(rien); return; }
-    if (pageCouchee || couche || (atelier && retenu())) tenter('landscape').then(function () { couche = true; }).catch(rien);
-    else tenter('portrait').catch(rien);
+  /* ── L'écran s'est couché : « Redresse ton téléphone » ── */
+  var STYLE =
+    '#redresse{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;gap:clamp(20px,6vw,56px);box-sizing:border-box;margin:0;' +
+    'padding:16px max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left));border:0;background:linear-gradient(135deg,#2a1f55,#4b3488);color:#fff;font-family:"DM Sans",system-ui,sans-serif;text-align:left;line-height:1.4}' +
+    '#redresse svg{width:clamp(84px,34vh,130px);height:auto;flex:none;animation:redresse 3s ease-in-out infinite}' +
+    '#redresse b{display:block;font-family:Fraunces,Georgia,serif;font-size:clamp(22px,8vh,32px);line-height:1.15;color:#fff}' +
+    '#redresse p{margin:8px 0 18px;font-size:16px;color:#e6dcff}' +
+    '#redresse button{min-height:46px;margin:0;padding:0 20px;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;background:transparent;color:#fff;font:600 15px/1.2 "DM Sans",system-ui,sans-serif;cursor:pointer}' +
+    '#redresse button:focus-visible{outline:3px solid #ffd77a;outline-offset:3px}' +
+    '@keyframes redresse{0%,20%{transform:rotate(-90deg)}55%,85%{transform:rotate(0)}100%{transform:rotate(-90deg)}}' +
+    '@media (prefers-reduced-motion:reduce){#redresse svg{animation:none}}';
+  function couvrir() {
+    var style = document.createElement('style');
+    style.textContent = STYLE;
+    panneau = document.createElement('div');
+    panneau.id = 'redresse';
+    panneau.setAttribute('role', 'dialog');
+    panneau.setAttribute('aria-modal', 'true');
+    panneau.setAttribute('aria-labelledby', 'redresse-titre');
+    panneau.innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="18" y="5" width="28" height="54" rx="6"/><path d="M29 52h6"/><path d="M26 28l5 5 9-10" stroke="#ffd77a"/></svg>' +
+      '<div><b id="redresse-titre">Redresse ton téléphone</b><p>Cet atelier se joue à la verticale.</p><button type="button">Jouer couché quand même</button></div>';
+    panneau.querySelector('button').addEventListener('click', function () { forcer(); suivre(); });
+    ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchmove', 'keydown'].forEach(function (nom) { panneau.addEventListener(nom, function (e) { e.stopPropagation(); }); });
+    panneau.insertBefore(style, panneau.firstChild);
+    document.body.appendChild(panneau);
   }
+  function suivre() {
+    var voulu = ecranCouche() && !force && !couche;
+    if (voulu && !panneau) couvrir();
+    else if (!voulu && panneau) { panneau.remove(); panneau = null; }
+    if (ecranCouche()) retirer();
+  }
+  function commencer() {
+    suivre();
+    if (ecran && ecran.addEventListener) ecran.addEventListener('change', suivre);
+    window.addEventListener('orientationchange', suivre);
+    window.addEventListener('resize', suivre);
+  }
+  if (document.body) commencer(); else document.addEventListener('DOMContentLoaded', commencer);
 
-  var atelier = telephone && !pageCouchee && ATELIERS.test(location.pathname);
-  appliquer();
-  document.addEventListener('visibilitychange', appliquer);
-  document.addEventListener('fullscreenchange', function () {
-    if (document.fullscreenElement) return;
-    if (pleinParNous) { pleinParNous = false; couche = false; retenir(false); } // l'élève a quitté le plein écran
-    appliquer();
-  });
-
-  if (pageCouchee && telephone) document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('[data-coucher]') && droit()) coucher().catch(rien);
-  }, true);
-
-  if (!atelier) return;
-
-  /* ── « Jouer couché » ── */
+  /* ── L'écran est resté droit, le téléphone est couché : « Jouer couché » ── */
   function retirer() {
     if (!bouton) return;
     var b = bouton;
@@ -102,7 +124,7 @@
     b.style.opacity = '0';
     setTimeout(function () { b.remove(); }, 300);
   }
-  // L'écran est resté vertical alors que le téléphone est couché : le bouton est tourné pour se lire dans ce sens
+  // Le bouton est tourné pour se lire dans le sens où l'élève tient son téléphone
   function montrer(versLaDroite) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -116,7 +138,7 @@
       'box-shadow:0 6px 22px rgba(0,0,0,.45);opacity:0;transition:opacity .25s';
     b.addEventListener('click', function (e) {
       e.stopPropagation();
-      coucher().then(function () { retenir(true); retirer(); }, function () {
+      coucher().then(function () { suivre(); retirer(); }, function () {
         b.lastChild.textContent = 'Ton téléphone ne le permet pas';
         proposer = false;
         setTimeout(retirer, 2500);
@@ -129,6 +151,7 @@
     setTimeout(function () { if (bouton === b && proposer) retirer(); }, 6000);
   }
 
+  if (!peutTourner) return;
   var proposer = true, propose = false, tenue = '', depuis = 0;
   window.addEventListener('devicemotion', function (e) {
     var g = e.accelerationIncludingGravity;
@@ -140,8 +163,8 @@
     if (t === 'droit') {
       propose = false;
       retirer();
-      if (couche) redresser();
-    } else if (!propose && proposer && !couche && droit() && document.visibilityState === 'visible') {
+      if (couche && document.fullscreenElement) { couche = false; document.exitFullscreen().catch(rien); } // quitter le plein écran libère l'écran
+    } else if (!propose && proposer && !couche && !ecranCouche() && document.visibilityState === 'visible') {
       propose = true; // une seule fois tant que le téléphone n'est pas redressé
       montrer(t === 'couche+');
     }

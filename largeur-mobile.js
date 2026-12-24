@@ -21,7 +21,7 @@
    - confort.js : réglages de confort de lecture choisis sur l'accueil (police, taille, espacement…) ;
    - navigation-fiches.js : petite barre en bas des fiches (activité suivante, retour au chapitre) ;
    - traduction.js : pour les élèves allophones, menu, leçons et fiches traduits dans la langue choisie ;
-   - orientation.js : l'appli reste verticale sur téléphone, sauf si l'élève tient à jouer couché. */
+   - orientation.js : sur téléphone, les ateliers se jouent à la verticale, sauf si l'élève tient à jouer couché. */
 (function () {
   try {
     var moi = document.currentScript && document.currentScript.src;
