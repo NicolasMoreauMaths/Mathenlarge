@@ -135,6 +135,17 @@ export const Rules = z.strictObject({
     /** Garde-fou : nombre moyen de capsules pour finir la collection. */
     max_average_capsules: PosInt,
   }),
+  /** L'amitié : points d'un cadeau selon sa rareté, multipliés selon les goûts du personnage. */
+  friendship: z.strictObject({
+    gift_points: z.record(Rarity, PosInt),
+    taste_mult: z.strictObject({ plain: PosInt, like: PosInt, love: PosInt }),
+    /** Du premier bonjour au meilleur ami : points à réunir en tout. */
+    levels: z.array(z.strictObject({ label: shortText(20), points: PosInt })).min(3).max(6),
+    /** Niveau à partir duquel il accueille le joueur en ami. */
+    greeting_level: PosInt,
+    /** Garde-fou : nombre moyen de capsules pour devenir le meilleur ami de tout le monde. */
+    max_average_capsules: PosInt,
+  }),
   correction: z.strictObject({
     choices: z.array(z.strictObject({ id: z.string(), label: shortText(40), seconds: Sec.nullable() })).min(2),
     /** Longueur maximale de « answer » + « trap ». */

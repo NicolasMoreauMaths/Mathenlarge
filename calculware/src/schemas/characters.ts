@@ -1,6 +1,22 @@
 import { z } from "zod";
 import { Color, Id, Level, PosInt, Text, Theme, shortText } from "./common.ts";
 
+/** Son amitié : ce qu'il aime recevoir, ce qu'il dit, ce qu'il confie et les tenues qu'elle donne. */
+const Friend = z.strictObject({
+  /** Étagères qu'il aime bien ; le jeu le dit. */
+  likes: z.array(Id).min(1).max(3),
+  /** Coups de cœur précis : à découvrir, avec un indice dans les confidences. */
+  loves: z.array(Id).min(2).max(4),
+  /** Ce qu'il répond à un cadeau, selon ses goûts. */
+  thanks: z.strictObject({ love: z.array(shortText(64)).min(2), like: z.array(shortText(64)).min(2), plain: z.array(shortText(64)).min(2) }),
+  /** Une confidence par niveau d'amitié. */
+  secrets: z.array(shortText(150)).min(1),
+  /** Ce qu'il dit à un ami à la place de sa devise. */
+  greetings: z.array(shortText(64)).min(3),
+  /** Tenues : les aplats « from » de ses images changent de couleur. */
+  outfits: z.array(z.strictObject({ id: Id, name: shortText(26), level: PosInt, dyes: z.array(z.strictObject({ from: Color, to: Color })).min(1) })).min(1),
+});
+
 /** Effets visuels légers, propres à chaque chapitre. Ils habillent le bord de l'écran
  *  et ne touchent jamais à la figure à lire. */
 export const GIMMICKS = ["flour_puffs", "deck_sway", "fizzy_bubbles", "speed_lines", "tv_static", "falling_boxes", "candle_dark"] as const;
@@ -50,6 +66,7 @@ export const Character = z.strictObject({
   bio: Text.max(320),
   reactions: z.strictObject({ streak: Lines, fail_streak: Lines, boss_intro: Lines, win_run: Lines }),
   house_rule: HouseRule,
+  friend: Friend,
   gimmick: z.strictObject({ type: z.enum(GIMMICKS), label: shortText(30), description: shortText(140) }),
 });
 export type Character = z.infer<typeof Character>;

@@ -12,6 +12,7 @@ import { placeOf } from "../scene.ts";
 import { onSite } from "../site.ts";
 import { trinket } from "../trinket.ts";
 import { rarityKey } from "./capsules.ts";
+import { visitButton } from "./friend.ts";
 import { hub } from "./hub.ts";
 
 type Tab = "items" | "album" | "people" | "success";
@@ -83,7 +84,7 @@ export const museum = (app: App, start: Tab = "items", open: string | null = nul
       return h("article", { class: "poster person", style: `--main:${c.archetype_color};--accent:${c.accent_color}` }, h("div", { class: "person-pic" }, app.bust(c.id, boss ? "joie" : "calme").el),
         h("div", { class: "person-text" }, h("h2", {}, c.name), h("em", {}, c.title), h("p", {}, c.bio), houseCard(app, c.id),
           s ? h("dl", {}, fact(t("stats.played"), formatNumber(s.played)), fact(t("stats.won"), formatNumber(s.won)), fact(t("stats.rate"), `${Math.round(s.won / s.played * 100)}\u00A0%`), ...(best ? [fact(t("stats.best"), formatNumber(best))] : [])) : h("p", { class: "small" }, t("stats.none")),
-          s ? h("p", { class: "boss-line" }, icon(boss ? "couronne" : "cadenas"), boss ? t("stats.boss", { n: boss }) : t("stats.no_boss")) : null, goldCard(app, c.id, render)));
+          s ? h("p", { class: "boss-line" }, icon(boss ? "couronne" : "cadenas"), boss ? t("stats.boss", { n: boss }) : t("stats.no_boss")) : null, visitButton(app, c.id, () => museum(app, "people")), goldCard(app, c.id, render)));
     }));
   };
 

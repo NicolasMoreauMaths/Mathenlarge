@@ -30,6 +30,11 @@ export const Condition = z.discriminatedUnion("type", [
   /** Mini-jeux qui ont cette médaille dans l'album. */
   z.strictObject({ type: z.literal("medals"), medal: z.enum(["bronze", "argent", "or"]), count: PosInt }),
   z.strictObject({ type: z.literal("free_rounds"), count: PosInt }),
+  /** Personnages dont l'amitié a atteint ce niveau. */
+  z.strictObject({ type: z.literal("friends"), level: PosInt, count: PosInt }),
+  /** L'amitié d'un personnage précis. */
+  z.strictObject({ type: z.literal("friend_of"), character_id: Id, level: PosInt }),
+  z.strictObject({ type: z.literal("gifts"), count: PosInt }),
   /** Manches réussies malgré une farce. */
   z.strictObject({ type: z.literal("pranks_survived"), count: PosInt }),
 ]);

@@ -27,7 +27,7 @@ import { ScenesFile, TextsFile } from "../schemas/scenes.ts";
 import { judge } from "../engine/judge.ts";
 import { guestSeconds } from "../engine/tempo.ts";
 import { guestsOf, openCharacters, openPresets, playable } from "../engine/picker.ts";
-import { averageCapsules, storyRuns } from "./capsules.ts";
+import { averageCapsules, averageFriends, storyRuns } from "./capsules.ts";
 import { atStart, timing } from "./playability.ts";
 import { checkRelations, mentions } from "./relations.ts";
 import type { Content, Issue, RawContent, Report } from "./types.ts";
@@ -573,6 +573,23 @@ export function validateContent(raw: RawContent): Report {
   report.capsules = { average, runs: storyRuns(average, rules) };
   if (average > rules.capsules.max_average_capsules) sayB("collection", `${average.toFixed(0)} capsules en moyenne pour tout réunir (${rules.capsules.max_average_capsules} au plus)`);
 
+  // Amitié : des goûts qui existent, une confidence par niveau, des tenues que l'on peut gagner.
+  const { friendship } = rules, tiers = friendship.levels.length;
+  friendship.levels.forEach((l, i) => { if (i && l.points <= friendship.levels[i - 1]!.points) at("rules.json")(`friendship (${l.label})`, "chaque niveau doit demander plus de points que le précédent"); });
+  if (friendship.greeting_level > tiers) at("rules.json")("friendship.greeting_level", "niveau d'amitié inconnu");
+  if (!(friendship.taste_mult.plain < friendship.taste_mult.like && friendship.taste_mult.like < friendship.taste_mult.love)) at("rules.json")("friendship.taste_mult", "un coup de cœur doit compter plus qu'un cadeau aimé, et lui plus qu'un cadeau quelconque");
+  for (const c of characters) {
+    const f = c.friend;
+    for (const id of f.likes) if (!drawn.some((x) => x.category === id)) sayC(`${c.id} · likes`, `aucun bibelot à offrir dans la catégorie « ${id} »`);
+    for (const id of f.loves) if (!drawn.some((x) => x.id === id)) sayC(`${c.id} · loves`, `« ${id} » ne sort pas des capsules : impossible à offrir`);
+    if (f.secrets.length !== tiers) sayC(`${c.id} · secrets`, `${f.secrets.length} confidence(s) pour ${tiers} niveaux d'amitié`);
+    for (const o of f.outfits) if (o.level > tiers) sayC(`${c.id} · ${o.id}`, "tenue impossible à gagner : ce niveau d'amitié n'existe pas");
+  }
+  for (const id of duplicates(characters.flatMap((c) => c.friend.loves))) sayC("loves", `« ${id} » est le coup de cœur de deux personnages`);
+  for (const id of duplicates(characters.flatMap((c) => c.friend.outfits.map((o) => o.id)))) sayC("outfits", `tenue « ${id} » en double`);
+  const befriend = averageFriends(drawn, characters, rules);
+  if (befriend > friendship.max_average_capsules) sayB("amitié", `${befriend.toFixed(0)} capsules en moyenne pour être le meilleur ami de tout le monde (${friendship.max_average_capsules} au plus)`);
+
   // Succès.
   const maxMult = Math.max(...Object.values(rules.modes).map((m) => m.max_mult)) + Math.max(...rules.difficulties.map((d) => d.extra_max_mult));
   const possible = (k: Condition, say: (m: string) => void) => {
@@ -583,6 +600,8 @@ export function validateContent(raw: RawContent): Report {
     if (k.type === "modifier_run" && modIds.get(k.modifier_id)?.scope !== "run") say(`modificateur inconnu ou automatique « ${k.modifier_id} »`);
     if (k.type === "fast_answers" && Math.abs(k.time_left_ratio * 10 - Math.round(k.time_left_ratio * 10)) > 1e-9) say("part de temps attendue par dixièmes (0,5 ; 0,6…) : les statistiques sont rangées ainsi");
     if (k.type === "crowns" && (k.count > characters.length || !rules.difficulties.some((d) => d.id === k.difficulty))) say("difficulté inconnue, ou plus de personnages qu'il n'y en a");
+    if (k.type === "friends" && (k.count > characters.length || k.level > rules.friendship.levels.length)) say("plus de personnages ou de niveaux d'amitié qu'il n'y en a");
+    if (k.type === "friend_of" && (!characters.some((c) => c.id === k.character_id) || k.level > rules.friendship.levels.length)) say("personnage ou niveau d'amitié inconnu");
     if (k.type === "gold_characters" && k.count > characters.length) say("plus de personnages qu'il n'y en a");
     if ((k.type === "games_found" || k.type === "medals") && k.count > microgames.length) say(`impossible : il n'y a que ${microgames.length} mini-jeux`);
     if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");

@@ -12,9 +12,10 @@ import type { Cue } from "../schemas/audio.ts";
 import type { ByDevice } from "../schemas/common.ts";
 import { icon } from "./art.ts";
 import type { Mood } from "../content/check-art.ts";
-import { wearsGold } from "../engine/progress.ts";
+import { GOLD, lookOf } from "../engine/friendship.ts";
 import { avatarPic } from "./avatar.ts";
 import { Bust } from "./cast.ts";
+import type { Look } from "./cast.ts";
 import { h, replay } from "./dom.ts";
 import { creditSite } from "./site.ts";
 import { Tilt } from "./tilt.ts";
@@ -160,8 +161,11 @@ export class App {
     return h("button", { type: "button", class: `btn ${opts.cls ?? ""}`, onclick, disabled: opts.disabled, "data-focus": opts.focus }, opts.art ? icon(opts.art) : null, h("span", {}, label));
   }
   /** Barre du haut des menus : retour, titre, jetons. */
-  /** Le portrait d'un personnage, en or s'il l'a gagné. */
-  bust(id: string, mood: Mood = "calme"): Bust { return new Bust(id, this.content.scenes, mood, wearsGold(this.profile, id)); }
+  /** Le portrait d'un personnage, dans la tenue qu'il porte ou dans celle demandée. */
+  bust(id: string, mood: Mood = "calme", look = lookOf(this.content, this.profile, id)): Bust {
+    const outfit = this.character(id).friend.outfits.find((o) => o.id === look), worn: Look = look === GOLD ? { id: GOLD, dyes: "gold" } : outfit ? { id: outfit.id, dyes: outfit.dyes } : null;
+    return new Bust(id, this.content.scenes, mood, worn);
+  }
 
   bar(title: string, back: () => void, tokens = true): HTMLElement {
     return h("header", { class: "bar" },

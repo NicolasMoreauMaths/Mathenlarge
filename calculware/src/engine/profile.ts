@@ -64,6 +64,10 @@ const schemaFor = (content: Content, seed: number) => {
     /** Personnages passés en or (acquis pour toujours), et ceux dont la tenue est rangée. */
     gold: z.array(z.string()).catch(() => []),
     gold_off: z.array(z.string()).catch(() => []),
+    /** Amitié : points par personnage, cadeaux offerts (« tata-tartine:cle-du-fournil »), tenue portée. */
+    friendship: Tally,
+    gifts: Tally,
+    outfits: z.record(z.string(), z.string()).catch(() => ({})),
     /** Meilleurs scores : « story:tata-tartine », « mixtape ». */
     best: Tally,
     stats: z.object({
@@ -101,7 +105,7 @@ export type Profile = z.infer<ReturnType<typeof schemaFor>>;
 export function newProfile(content: Content, seed: number): Profile {
   return {
     version: PROFILE_VERSION, settings: { ...content.rules.settings_defaults }, level: null, tokens: 0, points: 0, collection: {},
-    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], gold: [], gold_off: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
+    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], gold: [], gold_off: [], friendship: {}, gifts: {}, outfits: {}, best: {}, stats: emptyStats(), daily: null, daily_days: 0,
     days: {}, avatar: content.avatars[0]!.id, avatars: [], avatars_seen: [],
   };
 }
@@ -254,6 +258,7 @@ export function resetProfile(content: Content, before: Profile, keepCollection: 
   p.days = { ...before.days }; p.daily_days = before.daily_days;
   p.avatar = before.avatar; p.avatars = [...before.avatars]; p.avatars_seen = [...before.avatars_seen];
   p.gold = [...before.gold]; p.gold_off = [...before.gold_off];
+  p.friendship = { ...before.friendship }; p.gifts = { ...before.gifts }; p.outfits = { ...before.outfits };
   // Les trophées gardés gardent aussi leur couronne.
   p.stats = { ...p.stats, conquests: { ...before.stats.conquests }, chapters_won: { ...before.stats.chapters_won }, capsules: before.stats.capsules, duplicates: before.stats.duplicates };
   // Les succès de collection restent acquis, sinon ils paieraient leurs jetons une deuxième fois.

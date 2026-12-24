@@ -9,7 +9,8 @@ Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateli
 
 Contenu : 7 personnages (Basile Minuit à partir de la 4e), 200 micro-jeux dont 7 boss, joués avec 29 gestes différents,
 2 845 questions, 14 farces, 3 difficultés, 120 bibelots dont 21 trophées, un jeu libre qui s'ouvre au premier
-boss battu, un défi du jour, le même pour toute une classe, et un profil avec 44 avatars et un carnet de tampons.
+boss battu, un défi du jour, le même pour toute une classe, et un profil avec 51 avatars et un carnet de tampons,
+et l'amitié des personnages, à qui l'on offre ses bibelots en double.
 
 ## La règle de contenu : un seul geste mental
 
@@ -56,7 +57,22 @@ Tout reste sur l'appareil de l'élève ; rien n'est envoyé ni montré à quelqu
 - **Carnet de tampons** (`stamps.ts`, `rules.json` › `stamps`) : un tampon par défi du jour réussi, bleu dès 6 réussites, rose
   dès 9, doré pour un sans-faute. Le dessin change chaque jour (`scenes.json` › `stamps`), le même pour toute la classe.
 - Les défis terminés avant l'arrivée du carnet comptent chacun pour un tampon simple, sans date.
-- « Recommencer en gardant ma collection » garde aussi le carnet et les avatars.
+- « Recommencer en gardant ma collection » garde aussi le carnet, les avatars et l'amitié.
+
+## L'amitié
+
+Au distributeur, un bibelot en double donne toujours ses points, et l'exemplaire en trop peut ensuite s'offrir à un
+personnage (`friendship.ts`, écran `screens/friend.ts` : depuis le distributeur, le musée ou l'affiche d'un chapitre).
+
+- **Rien de perdu, aucun avantage** : le premier exemplaire et les trophées ne s'offrent pas ; l'amitié ne donne ni vie, ni
+  temps, ni points de partie. Les doubles sortis avant son arrivée peuvent s'offrir aussi.
+- **Goûts** (`characters.json` › `friend`) : `likes`, les étagères qu'il aime (×2, le jeu le dit) ; `loves`, trois coups de
+  cœur (×3) à découvrir, avec un indice dans chacune des trois premières confidences.
+- **Cinq cœurs** (`rules.json` › `friendship`) : une confidence par cœur, une tenue à 2 et à 5 cœurs, un avatar à 3, un
+  accueil d'ami à 4. À 5 cœurs, il ne prend plus de cadeau : aucun double n'est gâché.
+- **Tenues** : `dyes` remplace un aplat de couleur par un autre dans les images du personnage (`cast.ts`). Aucune image à
+  ajouter ; le visage n'est pas touché.
+- Les cadeaux reçus s'entassent à ses pieds, avec un vrai poids.
 
 ## Pour donner envie de rejouer
 
@@ -113,7 +129,7 @@ Tout le contenu est dans `src/data/`. Le code ne contient ni réplique, ni quest
 
 | Fichier | Contenu |
 |---|---|
-| `characters.json` | personnages, répliques, effet visuel de chapitre, règle de la maison |
+| `characters.json` | personnages, répliques, amitié (goûts, confidences, tenues), effet visuel de chapitre, règle de la maison |
 | `microgames.json` | micro-jeux et boss : geste, durée, consigne, paramètres attendus, règle de validation |
 | `math-presets/*.json` | les questions : paramètres, réponse, tolérance, correction |
 | `modifiers.json` | modificateurs de série |
@@ -167,6 +183,7 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 | `question.ts` | la question telle qu'elle est posée : étiquettes retirées, consigne à l'envers, correction accordée |
 | `pranks.ts` | tirage des farces et de la place de la question |
 | `modifiers.ts` | combinaisons permises et effets cumulés |
+| `friendship.ts` | cadeaux, niveaux d'amitié, tenues |
 | `profile.ts`, `achievements.ts`, `capsules.ts` | progression, records, succès, distributeur, échange |
 | `stamps.ts` | carnet du défi du jour : tampons, mois, dessin du jour |
 | `storage.ts` | sauvegarde localStorage (clé `calculware:profil`) |

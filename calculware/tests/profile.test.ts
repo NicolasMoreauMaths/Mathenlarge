@@ -4,6 +4,7 @@ import { progressOf } from "../src/engine/achievements.ts";
 import { exchange, openCapsule, ownedCount } from "../src/engine/capsules.ts";
 import { applyEnd, applyRound, configFrom, dailyRun, dayOf, freshAvatars, newProfile, readProfile, resetProfile, reward, wearAvatar } from "../src/engine/profile.ts";
 import type { Profile } from "../src/engine/profile.ts";
+import { give } from "../src/engine/friendship.ts";
 import { monthNextTo, monthWeeks, stampArt, stampCount, stampOf, undatedStamps } from "../src/engine/stamps.ts";
 import type { Condition } from "../src/schemas/achievements.ts";
 import { startRun } from "../src/engine/run.ts";
@@ -142,6 +143,14 @@ function fulfil(k: Condition): Profile {
       case "medals": for (const m of content.microgames.slice(0, k.count)) for (let i = 0; i < content.rules.mastery.find((x) => x.id === k.medal)!.wins; i++) round({ microgame_id: m.id }); break;
       case "pranks_survived": for (let i = 0; i < k.count; i++) round({ pranks: [content.pranks[0]!.id] }); break;
       case "free_rounds": round({ mode: "free", round: k.count }); break;
+      case "friends": case "friend_of": {
+        const { points } = content.rules.friendship.levels[k.level - 1]!, ids = k.type === "friend_of" ? [k.character_id] : content.characters.slice(0, k.count).map((c) => c.id);
+        p = reward(content, fresh({ friendship: Object.fromEntries(ids.map((id) => [id, points])) })).profile;
+      } break;
+      case "gifts": {
+        const item = content.collectibles[0]!.id, given = give(content, fresh({ collection: { [item]: k.count + 1 } }), content.characters[0]!.id, item)!;
+        p = reward(content, given.profile).profile;
+      } break;
       case "last_life_boss": round({ is_boss: true, lives_left: 1 }); break;
     }
     return p;

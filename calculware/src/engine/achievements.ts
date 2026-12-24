@@ -4,6 +4,7 @@ import type { Content } from "../content/types.ts";
 import type { Achievement, Condition } from "../schemas/achievements.ts";
 import type { Avatar } from "../schemas/avatars.ts";
 import { ownedCount } from "./capsules.ts";
+import { friendLevel, giftsGiven } from "./friendship.ts";
 import type { Profile } from "./profile.ts";
 import { stampCount } from "./stamps.ts";
 import { crownsOf, medalOf } from "./progress.ts";
@@ -37,6 +38,9 @@ export function progressOf(content: Content, p: Profile, a: Goal): { value: numb
     case "gold_characters": return { value: p.gold.length, goal: k.count };
     case "free_rounds": return { value: st.longest_free, goal: k.count };
     case "pranks_survived": return { value: st.pranks_survived, goal: k.count };
+    case "gifts": return { value: giftsGiven(p), goal: k.count };
+    case "friends": return { value: content.characters.filter((c) => friendLevel(content, p, c.id) >= k.level).length, goal: k.count };
+    case "friend_of": return { value: friendLevel(content, p, k.character_id), goal: k.level };
     case "last_life_boss": return { value: st.last_life_bosses, goal: 1 };
   }
 }

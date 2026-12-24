@@ -68,6 +68,11 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["trou inconnu dans une règle", (r) => { r.characters.characters[0].house_rule.description = "Gagne {secondes}"; }, /trou inconnu/],
   ["boss qui invite des épreuves sans leur laisser le temps", (r) => { r.rules.boss.guest_time = 0.5; r.rules.boss.guest_min_sec = 2; }, /n'a pas le temps d'être jouée/],
   ["rafale chez un autre personnage", (r) => { microgame(r, "lou-carre").phases = 2; }, /vont avec la règle « burst »/],
+  ["coup de cœur impossible à offrir", (r) => { r.characters.characters[0].friend.loves[0] = "trophee-tata-tartine-normal"; }, /impossible à offrir/],
+  ["confidence oubliée", (r) => { r.characters.characters[0].friend.secrets.pop(); }, /4 confidence\(s\) pour 5 niveaux/],
+  ["tenue impossible à gagner", (r) => { r.characters.characters[0].friend.outfits[0].level = 6; }, /tenue impossible à gagner/],
+  ["amitié interminable", (r) => { r.rules.friendship.levels[4].points = 900; }, /meilleur ami de tout le monde/],
+  ["avatar d'un ami inconnu", (r) => { r.avatars.avatars.find((a: Any) => a.condition?.type === "friend_of").condition.character_id = "wario"; }, /personnage ou niveau d'amitié inconnu/],
   ["moment sans son", (r) => { delete r.audio.cues.round_win; }, /round_win/],
 ];
 for (const [name, damage, expected] of DAMAGES) test(`refuse : ${name}`, () => assert.match(errorsAfter(damage), expected));

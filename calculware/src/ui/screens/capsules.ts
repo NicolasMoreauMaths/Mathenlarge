@@ -1,5 +1,6 @@
 import { canOpen, openCapsule, ownedCount } from "../../engine/capsules.ts";
 import type { Opened } from "../../engine/capsules.ts";
+import { bestFriendFor, friendGauge, spareCount } from "../../engine/friendship.ts";
 import { reward } from "../../engine/profile.ts";
 import type { App, Screen } from "../app.ts";
 import { h, replay } from "../dom.ts";
@@ -9,6 +10,7 @@ import { placeOf } from "../scene.ts";
 import { Heap } from "../physics/heap.ts";
 import type { Thing } from "../physics/flat.ts";
 import { trinket } from "../trinket.ts";
+import { friend } from "./friend.ts";
 import { hub } from "./hub.ts";
 import { museum } from "./museum.ts";
 
@@ -119,16 +121,21 @@ export const capsules = (app: App): Screen => {
     ? app.button(t("caps.again"), turn, { cls: "go", focus: true })
     : h("p", { class: "caps-missing" }, t("caps.missing", { n: price - app.profile.tokens, a: content.rules.capsules.tokens_per_success, b: content.rules.capsules.tokens_per_boss }));
   const show = (o: Opened) => {
+    const dear = bestFriendFor(content, app.profile, o.item);
     side.replaceChildren(
       h("div", { class: "prize", style: `--ray:${RARITY_COLORS[o.item.rarity]}` }, h("i", { class: "rays" }), trinket(o.item), o.duplicate ? h("span", { class: "tagline double" }, t("caps.double", { n: o.points })) : h("span", { class: "tagline new" }, t("caps.new"))),
       h("h2", {}, o.item.name), h("span", { class: "rarity", "data-rarity": o.item.rarity }, t(rarityKey(o.item.rarity))), h("p", {}, o.item.quirky_note),
-      h("div", { class: "row" }, again(), app.button(t("caps.see"), () => app.go(() => museum(app, "items", o.item.id)), { cls: "quiet" })));
+      h("div", { class: "row" }, again(), o.duplicate && dear ? app.button(t("friend.offer"), () => app.go(() => friend(app, dear, () => capsules(app))), { cls: "gold", art: "cadeau" }) : null, app.button(t("caps.see"), () => app.go(() => museum(app, "items", o.item.id)), { cls: "quiet" })));
   };
+  /** Le personnage dont on est déjà le plus proche, tant qu'on peut encore le gâter. */
+  const favorite = () => content.characters.map((c) => ({ id: c.id, n: friendGauge(content, app.profile, c.id).goal === null ? -1 : app.profile.friendship[c.id] ?? 0 })).sort((a, b) => b.n - a.n)[0]!.id;
   const idle = () => {
+    const spare = spareCount(content, app.profile);
     const n = ownedCount(content, app.profile), m = content.collectibles.length;
     side.replaceChildren(h("div", { class: "caps-count" }, icon("musee"), h("b", {}, t("caps.owned", { n, m }))), h("div", { class: "meter", style: `--p:${n / m}` }, h("i")),
       canOpen(content, app.profile) ? app.button(t("caps.turn"), turn, { cls: "go huge", focus: true }) : again(),
-      h("p", { class: "caps-price" }, icon("jeton"), t("caps.price", { n: price })), h("p", { class: "small" }, t("caps.points_help")));
+      h("p", { class: "caps-price" }, icon("jeton"), t("caps.price", { n: price })), h("p", { class: "small" }, t("caps.points_help")),
+      ...(spare ? [app.button(t("friend.offer_all", { n: spare }), () => app.go(() => friend(app, favorite(), () => capsules(app))), { cls: "gold", art: "cadeau" })] : []));
   };
   refresh(); idle();
   rig.addEventListener("click", () => { if (canOpen(content, app.profile) && !side.querySelector(".capsule")) turn(); });
