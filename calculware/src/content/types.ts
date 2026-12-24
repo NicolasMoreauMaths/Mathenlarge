@@ -1,4 +1,5 @@
 import type { Achievement } from "../schemas/achievements.ts";
+import type { Avatar } from "../schemas/avatars.ts";
 import type { AudioFile } from "../schemas/audio.ts";
 import type { Character } from "../schemas/characters.ts";
 import type { Collectible } from "../schemas/collectibles.ts";
@@ -12,14 +13,14 @@ import type { Scenes, Texts } from "../schemas/scenes.ts";
 /** Fichiers tels que lus sur le disque, pas encore vérifiés. */
 export type RawContent = {
   characters: unknown; microgames: unknown; modifiers: unknown; pranks: unknown; collectibles: unknown;
-  achievements: unknown; rules: unknown; audio: unknown; scenes: unknown; texts: unknown;
+  achievements: unknown; avatars: unknown; rules: unknown; audio: unknown; scenes: unknown; texts: unknown;
   presets: { file: string; data: unknown }[];
 };
 
 export type Content = {
   characters: Character[]; microgames: Microgame[]; modifiers: Modifier[]; pranks: Prank[];
   categories: { id: string; label: string }[]; collectibles: Collectible[];
-  achievements: Achievement[]; rules: Rules; audio: AudioFile; scenes: Scenes; texts: Texts; presets: Preset[];
+  achievements: Achievement[]; avatars: Avatar[]; rules: Rules; audio: AudioFile; scenes: Scenes; texts: Texts; presets: Preset[];
 };
 
 export type Issue = { level: "error" | "warning"; file: string; where: string; message: string };

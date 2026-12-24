@@ -19,6 +19,8 @@ export const Condition = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("last_life_boss") }),
   z.strictObject({ type: z.literal("boss_beaten"), microgame_id: Id }),
   z.strictObject({ type: z.literal("daily_days"), count: PosInt }),
+  /** Tampons du défi du jour, de ce niveau ou plus beaux. */
+  z.strictObject({ type: z.literal("stamps"), grade: Id, count: PosInt }),
   /** Personnages battus à cette difficulté (ou plus fort). */
   z.strictObject({ type: z.literal("crowns"), difficulty: Id, count: PosInt }),
   /** Mini-jeux différents réussis au moins une fois. */

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { progressOf } from "../src/engine/achievements.ts";
 import { exchange, openCapsule, ownedCount } from "../src/engine/capsules.ts";
-import { applyEnd, applyRound, configFrom, dailyRun, dayOf, newProfile, readProfile, resetProfile, reward } from "../src/engine/profile.ts";
+import { applyEnd, applyRound, configFrom, dailyRun, dayOf, freshAvatars, newProfile, readProfile, resetProfile, reward, wearAvatar } from "../src/engine/profile.ts";
 import type { Profile } from "../src/engine/profile.ts";
+import { monthNextTo, monthWeeks, stampArt, stampCount, stampOf, undatedStamps } from "../src/engine/stamps.ts";
+import type { Condition } from "../src/schemas/achievements.ts";
 import { startRun } from "../src/engine/run.ts";
 import type { EndRecord, RoundRecord, RunConfig } from "../src/engine/run.ts";
 import { BROKEN_KEY, ProfileStorage, SAVE_KEY } from "../src/engine/storage.ts";
@@ -110,12 +112,11 @@ test("s'entraîner sur un boss ne rapporte ni butin de boss ni succès de boss",
 const ROUND: RoundRecord = { type: "round", mode: "mixtape", day: null, level: "3e", player: 0, round: 1, character_id: "tata-tartine", microgame_id: "x", is_boss: false, won: true, timeout: false, perfect: true, time_left_ratio: 0.2, pace: 1, streak: 1, points: 1, lives_left: 3, modifiers: [], difficulty: "normal", pranks: [], house: null };
 const END: EndRecord = { type: "end", difficulty: "normal", mode: "mixtape", day: null, target: { kind: "all" }, outcome: "lost", scores: [500], rounds: 9, flawless: false, winner: null };
 
-test("chacun des succès peut se débloquer", () => {
-  const bosses = content.microgames.filter((m) => m.is_boss);
-  for (const a of content.achievements) {
+/** Remplit une condition en jouant, à partir d'un profil neuf. */
+function fulfil(k: Condition): Profile {
+    const bosses = content.microgames.filter((m) => m.is_boss);
     let p = fresh();
     const round = (over: Partial<RoundRecord>) => { p = applyRound(content, p, { ...ROUND, ...over }).profile; };
-    const k = a.condition;
     switch (k.type) {
       case "tempo_reached": round({ pace: k.mult }); break;
       case "perfect_run": p = applyEnd(content, p, { ...END, mode: k.mode, outcome: "won", flawless: true }).profile; break;
@@ -131,6 +132,7 @@ test("chacun des succès peut se débloquer", () => {
       case "relay_played": for (let i = 0; i < k.count; i++) p = applyEnd(content, p, { ...END, mode: "relay", outcome: "done", scores: [1, 2], winner: 1 }).profile; break;
       case "boss_beaten": round({ is_boss: true, microgame_id: k.microgame_id }); break;
       case "daily_days": for (let i = 0; i < k.count; i++) p = play(p, daily(p, `2026-12-${10 + i}`)).p; break;
+      case "stamps": { const { wins } = content.rules.stamps.find((g) => g.id === k.grade)!; for (let i = 0; i < k.count; i++) p = play(p, daily(p, dayOf(new Date(2026, 8, 1 + i))), (s) => s.round <= wins).p; break; }
       case "crowns": for (const c of content.characters.slice(0, k.count)) p = applyEnd(content, p, { ...END, mode: "story", outcome: "won", target: { kind: "character", id: c.id }, difficulty: k.difficulty }).profile; break;
       case "gold_characters": for (const c of content.characters.slice(0, k.count)) {
         for (const m of content.microgames.filter((x) => x.character_id === c.id && !x.is_boss)) round({ microgame_id: m.id, character_id: c.id });
@@ -142,10 +144,81 @@ test("chacun des succès peut se débloquer", () => {
       case "free_rounds": round({ mode: "free", round: k.count }); break;
       case "last_life_boss": round({ is_boss: true, lives_left: 1 }); break;
     }
-    assert.ok(p.achievements.includes(a.id), a.id);
+    return p;
+}
+
+test("chacun des succès peut se débloquer", () => {
+  for (const a of content.achievements) {
+    assert.ok(fulfil(a.condition).achievements.includes(a.id), a.id);
     const { value, goal } = progressOf(content, fresh(), a);
     assert.ok(value < goal, `${a.id} déjà acquis au départ`);
   }
+});
+
+// ── Avatars et tampons ───────────────────────────────────────────────────────
+
+test("chacun des avatars se porte dès le début, ou se gagne en jouant", () => {
+  for (const a of content.avatars) {
+    const locked = fresh();
+    if (!a.condition) { assert.equal(wearAvatar(content, locked, a.id).avatar, a.id); continue; }
+    assert.equal(wearAvatar(content, locked, a.id).avatar, locked.avatar, `${a.id} se porte sans être gagné`);
+    const p = fulfil(a.condition);
+    assert.ok(p.avatars.includes(a.id), a.id);
+    assert.equal(wearAvatar(content, p, a.id).avatar, a.id);
+  }
+});
+
+test("un avatar gagné s'annonce une seule fois et reste acquis", () => {
+  const grade = content.rules.stamps[0]!, p = fresh();
+  const g = new Game(startRun(content, config(daily(p, "2026-12-24")))).finish((s) => s.round <= grade.wins);
+  let q = p; const won: string[] = [];
+  for (const e of g.effects) if (e.type === "round" || e.type === "end") { const n = e.type === "round" ? applyRound(content, q, e) : applyEnd(content, q, e); q = n.profile; won.push(...n.avatars.map((a) => a.id)); }
+  assert.equal(new Set(won).size, won.length);
+  assert.ok(won.includes(content.avatars.find((a) => a.condition?.type === "stamps")!.id));
+  assert.equal(reward(content, q).avatars.length, 0);
+  // Recommencer en gardant sa collection garde aussi le carnet et les avatars.
+  const kept = resetProfile(content, { ...q, avatar: won[0]! }, true, 3), all = resetProfile(content, q, false, 3);
+  assert.deepEqual([kept.avatar, kept.avatars, kept.days, kept.daily_days], [won[0], q.avatars, q.days, 1]);
+  assert.deepEqual([all.avatar, all.avatars, all.days], [content.avatars[0]!.id, [], {}]);
+});
+
+test("carnet : le tampon suit le nombre de réussites, à la date du défi", () => {
+  for (const [i, g] of content.rules.stamps.entries()) {
+    const day = `2026-11-0${i + 1}`, at = (n: number) => play(fresh(), daily(fresh(), day), (s) => s.round <= n).p;
+    assert.equal(stampOf(content, at(g.wins), day)!.id, g.id);
+    assert.notEqual(stampOf(content, at(g.wins - 1), day)?.id, g.id);
+  }
+  // Un défi terminé sans assez de réussites reste noté, sans tampon. S'entraîner ensuite n'y change rien.
+  const day = "2026-11-09", low = play(fresh(), daily(fresh(), day), () => false).p;
+  assert.deepEqual([stampOf(content, low, day), low.days[day]!.wins, stampCount(content, low)], [null, 0, 0]);
+  assert.deepEqual(play(low, daily(low, day)).p.days, low.days);
+});
+
+test("une sauvegarde d'avant le carnet ne perd rien : chaque défi terminé compte pour un tampon", () => {
+  const day = "2026-12-20", now = play(fresh(), daily(fresh(), day)).p;
+  const { days: _, avatar: __, avatars: ___, avatars_seen: ____, ...old } = { ...now, daily_days: 7 };
+  const p = readProfile(content, JSON.parse(JSON.stringify(old)), 1)!;
+  assert.deepEqual([p.days, undatedStamps(p), stampCount(content, p)], [now.days, 6, 7]);
+  assert.deepEqual([p.tokens, p.achievements, p.best, p.stats, p.collection], [now.tokens, now.achievements, now.best, now.stats, now.collection]);
+  // Les avatars déjà mérités l'attendent dans son profil.
+  assert.ok(p.avatars.length >= 3);
+  assert.deepEqual(freshAvatars(p), p.avatars);
+  // Relire une deuxième fois ne recompte rien.
+  assert.deepEqual(readProfile(content, JSON.parse(JSON.stringify(p)), 1), p);
+});
+
+test("un avatar inconnu ou pas gagné dans la sauvegarde redevient celui du départ", () => {
+  const locked = content.avatars.find((a) => a.condition)!;
+  for (const avatar of [locked.id, "nimporte-quoi", 12]) assert.equal(readProfile(content, { ...fresh(), avatar }, 1)!.avatar, content.avatars[0]!.id);
+});
+
+test("calendrier : les semaines commencent le lundi, et le dessin change chaque jour", () => {
+  const dec = monthWeeks("2026-12");
+  assert.deepEqual([dec.length, dec[0]!.slice(0, 2), dec.flat().filter(Boolean).length], [5, [null, "2026-12-01"], 31]);
+  assert.equal(monthWeeks("2027-02").length, 4);
+  assert.deepEqual([monthNextTo("2026-12", 1), monthNextTo("2026-01", -1)], ["2027-01", "2025-12"]);
+  const days = [...dec, ...monthWeeks("2027-01")].flat().filter((d) => d !== null);
+  days.slice(1).forEach((d, i) => assert.notEqual(stampArt(content, d), stampArt(content, days[i]!)));
 });
 
 test("record : il faut battre un score existant", () => {

@@ -9,6 +9,8 @@ import { PROBE, itemsOf, solve, solveEquation, sumsTo, toEnv, truthOf, xOf } fro
 import { fill, holesOf } from "../engine/math/template.ts";
 import { variantOf } from "../engine/question.ts";
 import { AchievementsFile } from "../schemas/achievements.ts";
+import type { Condition } from "../schemas/achievements.ts";
+import { AvatarsFile } from "../schemas/avatars.ts";
 import { AudioFile, CUES, DRUMS, ROLES } from "../schemas/audio.ts";
 import { CharactersFile } from "../schemas/characters.ts";
 import { CollectiblesFile } from "../schemas/collectibles.ts";
@@ -407,19 +409,20 @@ export function validateContent(raw: RawContent): Report {
   const pranks = parse(PranksFile, raw.pranks, "pranks.json")?.pranks;
   const coll = parse(CollectiblesFile, raw.collectibles, "collectibles.json");
   const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
+  const avatars = parse(AvatarsFile, raw.avatars, "avatars.json")?.avatars;
   const rules = parse(Rules, raw.rules, "rules.json");
   const audio = parse(AudioFile, raw.audio, "audio.json");
   const scenes = parse(ScenesFile, raw.scenes, "scenes.json");
   const texts = parse(TextsFile, raw.texts, "texts.json");
   const banks = raw.presets.map((f) => ({ file: f.file, bank: parse(PresetsFile, f.data, f.file) }));
-  if (!characters || !microgames || !modifiers || !pranks || !coll || !achievements || !rules || !audio || !scenes || !texts || banks.some((b) => !b.bank)) return report;
+  if (!characters || !microgames || !modifiers || !pranks || !coll || !achievements || !avatars || !rules || !audio || !scenes || !texts || banks.some((b) => !b.bank)) return report;
 
   const presets = banks.flatMap((b) => b.bank!.presets);
-  const content: Content = { characters, microgames, modifiers, pranks, categories: coll.categories, collectibles: coll.collectibles, achievements, rules, audio, scenes, texts, presets };
+  const content: Content = { characters, microgames, modifiers, pranks, categories: coll.categories, collectibles: coll.collectibles, achievements, avatars, rules, audio, scenes, texts, presets };
 
   // Identifiants uniques.
   const idLists: [string, { id: string }[]][] = [["characters.json", characters], ["microgames.json", microgames], ["modifiers.json", modifiers], ["pranks.json", pranks], ["collectibles.json", coll.collectibles],
-    ["collectibles.json", coll.categories], ["achievements.json", achievements], ["math-presets", presets], ["audio.json", [...audio.themes, ...audio.jingles, ...audio.sfx]]];
+    ["collectibles.json", coll.categories], ["achievements.json", achievements], ["avatars.json", avatars], ["math-presets", presets], ["audio.json", [...audio.themes, ...audio.jingles, ...audio.sfx]]];
   for (const [file, list] of idLists) for (const id of duplicates(list.map((x) => x.id))) at(file)(id, "identifiant en double");
 
   // Personnages.
@@ -566,9 +569,7 @@ export function validateContent(raw: RawContent): Report {
 
   // Succès.
   const maxMult = Math.max(...Object.values(rules.modes).map((m) => m.max_mult)) + Math.max(...rules.difficulties.map((d) => d.extra_max_mult));
-  for (const a of achievements) {
-    const say = (m: string) => at("achievements.json")(a.id, m);
-    const k = a.condition;
+  const possible = (k: Condition, say: (m: string) => void) => {
     if (k.type === "tempo_reached" && k.mult > maxMult) say(`impossible : le tempo ne dépasse jamais ×${maxMult}`);
     if ((k.type === "bosses_beaten" || k.type === "boss_perfect") && k.count > characters.length) say(`impossible : il n'y a que ${characters.length} boss`);
     if (k.type === "collection_count" && k.count > coll.collectibles.length) say(`impossible : il n'y a que ${coll.collectibles.length} bibelots`);
@@ -579,7 +580,25 @@ export function validateContent(raw: RawContent): Report {
     if (k.type === "gold_characters" && k.count > characters.length) say("plus de personnages qu'il n'y en a");
     if ((k.type === "games_found" || k.type === "medals") && k.count > microgames.length) say(`impossible : il n'y a que ${microgames.length} mini-jeux`);
     if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");
+    if (k.type === "stamps" && !rules.stamps.some((g) => g.id === k.grade)) say(`tampon inconnu « ${k.grade} »`);
+    if (k.type === "mechanic_wins" && !microgames.some((m) => m.mechanic_type === k.mechanic)) say(`aucun micro-jeu avec le geste « ${k.mechanic} »`);
+  };
+  for (const a of achievements) possible(a.condition, (m) => at("achievements.json")(a.id, m));
+
+  // Avatars : de quoi choisir dès le début, et une consigne qui dit le vrai nombre.
+  if (avatars.filter((a) => !a.condition).length < 4) at("avatars.json")("avatars", "au moins 4 avatars offerts");
+  for (const a of avatars) {
+    const say = (m: string) => at("avatars.json")(a.id, m), { picture: pic, condition: k } = a;
+    if (pic.type === "character" && !characters.some((c) => c.id === pic.character_id)) say(`personnage inconnu « ${pic.character_id} »`);
+    if (!k) continue;
+    possible(k, say);
+    if ("count" in k && k.count > 1 && !new RegExp(`(^|\\D)${k.count}(\\D|$)`).test(a.how!)) say(`la consigne ne dit pas le nombre demandé (${k.count})`);
   }
+
+  // Tampons : de plus en plus difficiles, et le plus beau reste possible.
+  const { stamps, modes: { daily } } = rules;
+  stamps.forEach((g, i) => { if (i && g.wins <= stamps[i - 1]!.wins) at("rules.json")(`stamps (${g.id})`, "chaque tampon doit demander plus de réussites que le précédent"); });
+  if (stamps.at(-1)!.wins > (daily.rounds_total ?? 0)) at("rules.json")("stamps", `le défi du jour n'a que ${daily.rounds_total} manches`);
 
   checkAudio(content, at("audio.json"));
 
@@ -594,6 +613,7 @@ export function validateContent(raw: RawContent): Report {
   covers("pranks", Object.keys(scenes.pranks), pranks.map((p) => p.id));
   covers("difficulties", Object.keys(scenes.difficulties), rules.difficulties.map((d) => d.id));
   covers("crowns", Object.keys(scenes.crowns), rules.difficulties.map((d) => d.id));
+  covers("stamps.inks", Object.keys(scenes.stamps.inks), rules.stamps.map((g) => g.id));
   covers("medals", Object.keys(scenes.medals), rules.mastery.map((m) => m.id));
   covers("modifiers", Object.keys(scenes.modifiers), modifiers.filter((m) => m.scope === "run").map((m) => m.id));
   for (const m of microgames) {

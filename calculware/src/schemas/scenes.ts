@@ -95,7 +95,9 @@ export const ScenesFile = z.strictObject({
   places: z.record(z.enum(PLACES), Place),
   microgames: z.record(Id, Skin),
   /** Dessin de chaque stand du menu. */
-  menu: z.strictObject({ story: Art, mixtape: Art, free: Art, training: Art, relay: Art, daily: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art }),
+  menu: z.strictObject({ story: Art, mixtape: Art, free: Art, training: Art, relay: Art, daily: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art, stamps: Art }),
+  /** Carnet de tampons : un dessin par jour, à tour de rôle ; une encre par niveau de tampon. */
+  stamps: z.strictObject({ arts: z.array(Art).min(7), inks: z.record(Id, Color) }),
   modifiers: z.record(Id, Art),
   /** Dessin de chaque farce, et de chaque niveau de difficulté. */
   pranks: z.record(Id, Art),

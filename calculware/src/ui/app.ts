@@ -7,11 +7,13 @@ import type { ProfileStorage } from "../engine/storage.ts";
 import type { AudioEngine } from "../engine/audio/audio-engine.ts";
 import type { Character } from "../schemas/characters.ts";
 import type { Achievement } from "../schemas/achievements.ts";
+import type { Avatar } from "../schemas/avatars.ts";
 import type { Cue } from "../schemas/audio.ts";
 import type { ByDevice } from "../schemas/common.ts";
 import { icon } from "./art.ts";
 import type { Mood } from "../content/check-art.ts";
 import { wearsGold } from "../engine/progress.ts";
+import { avatarPic } from "./avatar.ts";
 import { Bust } from "./cast.ts";
 import { h, replay } from "./dom.ts";
 import { creditSite } from "./site.ts";
@@ -85,7 +87,7 @@ export class App {
   // ── Profil ──
   update(profile: Profile): void { this.profile = profile; this.storage.save(profile); }
   /** Enregistre un progrès et annonce les succès. */
-  gain(p: Progress): void { this.update(p.profile); for (const a of p.unlocked) this.#announce(a); }
+  gain(p: Progress): void { this.update(p.profile); for (const a of p.unlocked) this.#announce(a); for (const a of p.avatars) this.#welcome(a); }
   applySettings(): void {
     const s = this.profile.settings;
     this.audio.setSettings({ music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted: s.muted });
@@ -107,6 +109,13 @@ export class App {
   #announce(a: Achievement): void {
     const xp = creditSite([a]);
     const el = h("div", { class: "toast", role: "status" }, icon("trophee"), h("div", {}, h("small", {}, this.t("end.unlocked")), h("b", {}, a.name), h("span", {}, icon("jeton"), this.t("museum.reward", { n: a.reward_tokens }) + (xp ? ` · ${this.t("museum.site_xp", { n: xp })}` : ""))));
+    this.#toasts.append(el);
+    this.cue("achievement");
+    setTimeout(() => el.remove(), 4200);
+  }
+
+  #welcome(a: Avatar): void {
+    const el = h("div", { class: "toast", role: "status" }, avatarPic(this, a), h("div", {}, h("small", {}, this.t("end.avatar")), h("b", {}, a.name)));
     this.#toasts.append(el);
     this.cue("achievement");
     setTimeout(() => el.remove(), 4200);

@@ -10,6 +10,7 @@ import { solve } from "../../engine/math/solve.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { HouseRule } from "../../schemas/characters.ts";
 import type { Achievement } from "../../schemas/achievements.ts";
+import type { Avatar } from "../../schemas/avatars.ts";
 import type { Mechanic as Gesture } from "../../schemas/common.ts";
 import type { Microgame } from "../../schemas/microgames.ts";
 import type { App, Screen } from "../app.ts";
@@ -30,7 +31,7 @@ const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 
-export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null; gold: string | null };
+export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null; gold: string | null; avatars: Avatar[] };
 
 export function play(app: App, config: RunConfig, again: () => Screen): Screen { return new Play(app, config, again); }
 
@@ -42,7 +43,7 @@ class Play implements Screen {
   #again: () => Screen;
   #s: RunState;
   #pending: Effect[];
-  #haul: Haul = { tokens: 0, unlocked: [], record: false, bestStreak: 0, successes: 0, medals: [], trophy: null, gold: null };
+  #haul: Haul = { tokens: 0, unlocked: [], record: false, bestStreak: 0, successes: 0, medals: [], trophy: null, gold: null, avatars: [] };
   #known: Set<string>;
   #mech: Mechanic | null = null;
   #show: PrankShow | null = null;
@@ -154,6 +155,7 @@ class Play implements Screen {
         this.#app.update(p.profile);
         this.#haul.tokens += p.tokens + p.unlocked.reduce((n, a) => n + a.reward_tokens, 0);
         this.#haul.unlocked.push(...p.unlocked);
+        this.#haul.avatars.push(...p.avatars);
         this.#haul.record ||= p.record;
         if (p.medal) this.#haul.medals.push(p.medal.id);
         this.#medal = p.medal?.id ?? null;

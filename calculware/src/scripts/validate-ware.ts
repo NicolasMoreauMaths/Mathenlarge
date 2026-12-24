@@ -34,7 +34,7 @@ function printStats(r: Report): void {
   if (!c) return;
   const bosses = c.microgames.filter((m) => m.is_boss);
   console.log(`  ${c.characters.length} personnages · ${c.microgames.length - bosses.length} micro-jeux + ${bosses.length} boss · ${c.presets.length} lots de paramètres`);
-  console.log(`  ${c.modifiers.length} modificateurs · ${c.collectibles.length} bibelots · ${c.achievements.length} succès · ${c.audio.themes.length} thèmes, ${c.audio.jingles.length} jingles, ${c.audio.sfx.length} bruitages`);
+  console.log(`  ${c.modifiers.length} modificateurs · ${c.collectibles.length} bibelots · ${c.achievements.length} succès · ${c.avatars.length} avatars · ${c.audio.themes.length} thèmes, ${c.audio.jingles.length} jingles, ${c.audio.sfx.length} bruitages`);
   console.log(`  ${c.presets.length} réponses recalculées · ${r.relations.checked} égalités et comparaisons relues dans les corrections`);
 
   console.log("\n" + bold("Gestes"));

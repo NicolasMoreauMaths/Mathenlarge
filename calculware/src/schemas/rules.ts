@@ -91,6 +91,8 @@ export const Rules = z.strictObject({
   daily_difficulty: Id,
   /** Médailles d'un mini-jeu dans l'album : réussites demandées et jetons gagnés. */
   mastery: z.array(z.strictObject({ id: z.enum(["bronze", "argent", "or"]), label: shortText(24), wins: PosInt, tokens: PosInt })).length(3),
+  /** Tampons du défi du jour, du plus simple au plus beau : réussites demandées sur la série. */
+  stamps: z.array(z.strictObject({ id: Id, label: shortText(16), wins: PosInt })).min(1).max(4),
   /** Tous les défis d'un personnage faits : il passe en or, et ces jetons tombent. */
   gold: z.strictObject({ tokens: PosInt }),
   /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
