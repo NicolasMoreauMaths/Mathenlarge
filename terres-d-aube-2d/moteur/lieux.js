@@ -8,7 +8,7 @@ export const Lieux={
   // Un élément du contenu est là si ses conditions sont remplies : "si":[{"etape":[0,2]},{"demo_vue":true}] = l'une ou l'autre.
   vrai(si){return!si||si.some(c=>Object.entries(c).every(([k,v])=>{const x=J.histoire.variablesState.$(k);return Array.isArray(v)?x>=v[0]&&x<=v[1]:x===v}))},
   async entrer(nom,avance=()=>{}){const Z=J.Z=J.D.partie.zones[nom];J.zone=nom;const[carte,plan,lum]=await Promise.all(['carte','plan','lumiere'].map(f=>lire(nom+'/'+f)));J.carte=carte;J.plan2=plan;J.lum=lum;
-    const P=J.P=new Peintre(J.app,nom,carte.cadre);J.troupe.P=P;await P.fond(J.finesse,avance);
+    const P=J.P=new Peintre(J.app,nom,carte.cadre);J.troupe.P=P;await P.fond(this.fin(nom),avance);
     J.grille=new T.PF.Grid(plan.grille.map(l=>[...l].map(c=>c=='1'?0:1)));J.N=[plan.grille[0].length,plan.grille.length];
     J.gens={};J.betes=[];J.etals={};J.sauvages=[];J.compagnon=J.compagnon2=null;J.route=null;J.parlerA=null;J.trace=[];this.lueurs();await this.actualiser();
     for(const d of Z.decor_vivant||[]){const a=await J.troupe.creer(d.familier,{taille:d.taille});a.poser(...d.ou);a.zone=[...d.ou,d.rayon];a.attend=Math.random()*3;J.betes.push(a)}
@@ -53,6 +53,8 @@ export const Lieux={
   teinte(a){const L=J.lum,[W,H]=[L.largeur,L.hauteur],P=J.P,u=Math.min(W-1.001,Math.max(0,P.X(a.x)/P.L*W-.5)),v=Math.min(H-1.001,Math.max(0,P.Y(a.y)/P.H*H-.5)),i=u|0,j=v|0,fx=u-i,fy=v-j,o=[0,0,0];
     for(let c=0;c<3;c++){const s=k=>{const g=(x,y)=>L[k][(y*W+x)*3+c];return(g(i,j)*(1-fx)+g(i+1,j)*fx)*(1-fy)+(g(i,j+1)*(1-fx)+g(i+1,j+1)*fx)*fy};o[c]=s('nuit')*(1-J.jour)+s('aube')*J.jour}
     if(J.heros){const d=Math.hypot(a.x-J.heros.x,a.y-J.heros.y),l=Math.exp(-d*d/5)*J.lampe*(1-J.jour)*.42;o[0]+=l;o[1]+=l*.72;o[2]+=l*.4}for(let c=0;c<3;c++)o[c]=Math.min(1.14,o[c]);return o},
+  // La grande peinture n'existe pas pour tous les lieux (« grande » dans partie.json) : sinon, la normale.
+  fin(nom){return J.finesse=='_g'&&!J.D.partie.zones[nom].grande?'':J.finesse},
   // Demande à l'avance les images du lieu voisin : le passage est presque immédiat.
-  flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);for(const u of Peintre.fichiers(nom,J.finesse,(J.D.partie.zones[nom].tuiles||[2,1])))fetch(u).catch(()=>{})}
+  flairer(nom){if((this.flaires??=new Set()).has(nom))return;this.flaires.add(nom);for(const u of Peintre.fichiers(nom,this.fin(nom),(J.D.partie.zones[nom].tuiles||[2,1])))fetch(u).catch(()=>{})}
 };

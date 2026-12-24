@@ -123,8 +123,9 @@ export class Duel{
     if(lecon){const T={p:fr(c.p),a:fr(c.att),d:fr(c.def),n:fr(c.degats),attaque:at.nom};await this.voyage(a,d,c,{raconte:e=>this.parle(L[e],T)})}else await this.voyage(a,d,c,{vite:vise&&!juste?1.7:this.S.lecon&&this.tour<2?1.4:1});
     if(vise){if(juste){Sons.bruit('juste',.6);d.e.querySelector('.repere').classList.add('bravo')}else Sons.bruit('rate',.4)}
     if(!moi&&juste){await this.parade(a,d,c)}else{await this.toucher(a,d,c)}
-    if(vise)setTimeout(()=>this.finViser(d),juste?500:900);
+    if(vise&&!(!moi&&!juste&&this.S.truque))setTimeout(()=>this.finViser(d),juste?500:900);
     if(vise&&moi&&juste&&d.pv>0){this.annonce(this.t('juste'),1300,'bravo');Sons.bruit('charge',.6);this.gerbe(...this.tete(a.a),'star_08',0xffd45c,{nb:18,force:.8,g:-.3});await J.anime(.4,k=>this.zoom=.07*lisser(k));await this.toucher(a,d,c,{encore:true});J.anime(.4,k=>this.zoom=.07*(1-lisser(k)))}
+    else if(vise&&!moi&&!juste&&this.S.truque&&d.pv>0){await this.annonce(this.t('trompe'),2300);Sons.bruit('charge',.5);await this.toucher(a,d,c,{encore:true})}
     else if(vise)await this.annonce(this.t(moi?(juste?'juste':'rate'):this.S.truque?(juste?(this.ditVrai?'vrai':'demasque'):'trompe'):juste?'pare':'perce'),juste?1300:2100,juste?'bravo':'');else if(c.m!=1)await this.annonce(this.t(c.m>1?'fort':'faible',{t1:at.type,t2:d.type}),1200);
     if(vise)this.finViser(d);if(!vise){a.visee++;if(a.visee<=this.S.visee[moi?'moi':'eux']){this.barre(a);if(a.visee==this.S.visee[moi?'moi':'eux'])Sons.bruit('lien',.5)}}
     await pause(350);this.oterJetons();return c}

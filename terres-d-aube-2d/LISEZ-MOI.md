@@ -1,6 +1,6 @@
-# Terres d'Aube — le village en 2D (essai)
+# Terres d'Aube, en 2D
 
-Le même village que dans la version 3D (`terres-d-aube-nouvelle/`), avec la même histoire et les mêmes défis, mais en images peintes d'avance. Sert à comparer les deux.
+Le chapitre 1, en images peintes d'avance : Bourg-Aurore, le premier duel contre Malo, la Route 1, la capture, la Soigneuse, le Brouilleur, puis le lever du soleil.
 
 **Pour y jouer** : ouvrir `terres-d-aube-2d/index.html` depuis le site (pas en double-cliquant sur le fichier). La page n'est liée nulle part et n'est pas proposée aux moteurs de recherche.
 
@@ -34,11 +34,11 @@ Tout est dans `moteur/ecran.js` :
 
 **À respecter pour la suite** : lire `Ecran.l`, `Ecran.h` et `Ecran.point(e)`, jamais `innerWidth`, `innerHeight` ou `clientX`, sinon le jeu se dérègle quand la page a pivoté. Dans `telephone.css`, pas de `vh` ni de `vw` pour ce qui sert pendant la partie. Viser 300 points de haut : textes courts, rien d'empilé.
 
-Pour essayer : `?direct` saute l'introduction, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo` ou `?duel=revanche` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
+Pour essayer : `?direct` saute l'introduction, `?direct&zone=route1&etape=4&familier=braisot&avec=flotin,pousselin&sac&vars=demo_vue,soigneuse_vue` commence sur la Route 1 avec trois Familiers, `?finesse=l`, `n` ou `g` force une peinture. `?duel=malo`, `revanche`, `demo`, `sauvage` ou `brouilleur` lance un duel tout de suite, avec `&familier=braisot`, `flotin` ou `pousselin`, et `&jour=1` pour l'aube.
 
 ## Les duels
 
-Le premier duel contre Malo arrive juste après le choix du Familier. Ensuite, Malo propose une revanche chaque fois qu'on lui parle.
+Le premier duel contre Malo arrive juste après le choix du Familier. Au village, Malo propose ensuite une revanche chaque fois qu'on lui parle.
 
 **Où sont les maths.** Dégâts = (puissance + attaque) × multiplicateur des types − défense. Le calcul se voit dans la scène : la puissance part du Familier, prend son attaque, traverse l'anneau des types, bute sur le bouclier.
 
@@ -57,14 +57,52 @@ Répondre au hasard ne sert à rien : la barre a 16 à 24 graduations, et on n'a
 | La formule | `moteur/regles.js` |
 | La mise en scène | `moteur/duel.js` |
 | Places et tailles | `ordinateur.css` et `telephone.css`, partie « duel » |
-| Le point de vue du décor | `contenu/village.json` → `arenes`, puis refaire les images |
+| Le point de vue du décor | `contenu/zones/<lieu>/carte.json` → `arenes`, puis refaire les images |
 
 Sur ordinateur : 1 et 2 pour attaquer, flèches ou souris pour le repère, ou taper le nombre de PV perdus, puis Entrée. Survoler une attaque montre ses nombres.
+
+Quand la Défense bloque presque tout, un coup enlève quand même 1 PV. Le jeu l'écrit en toutes lettres, pour ne jamais afficher une égalité fausse.
+
+## Lier un Familier sauvage
+
+Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux s'approchent, les autres s'écartent.
+
+- **Malo montre d'abord**, avec un vrai duel : la moitié de 16, c'est 8, donc il attaque jusqu'à passer sous 8, puis il pose son Lien.
+- **Ensuite, l'élève** fait glisser le Lien ½ sur la barre, à la moitié de tous les PV.
+- Mal posé : le Lien glisse, il est rendu, mais le tour est perdu. Bien posé et assez peu de PV : le Familier devient un ami. Bien posé mais trop tôt : le Lien casse.
+- L'équipe compte 4 Familiers au plus. Les autres attendent au refuge.
+
+**Le Brouilleur** pose lui-même le repère sur la barre de l'élève, et peut mentir. Il faut vérifier son calcul : laisser le repère, ou le déplacer. S'il se laisse avoir, le Brouilleur frappe deux fois. Vérifié par simulation : avec un seul Familier de niveau 5 et deux potions, on gagne toujours si on compte juste, et environ une fois sur quatre au hasard.
+
+**Perdre ne bloque jamais** : on revient se faire soigner, sans rien perdre.
+
+## Le sac : le bivouac et le carnet
+
+Le bouton du sac (touche I) ouvre un bivouac peint. Il n'y a pas de liste : les Familiers sont là, les objets sont posés sur la couverture.
+
+- Toucher un Familier : sa fiche. Le faire glisser sur un autre : ils échangent leur place. Le premier entre en duel.
+- Toucher ou faire glisser une potion : la donner.
+- Toucher le carnet : le chemin et ce qui s'est passé, l'album des Familiers, les types, le son.
+
+| Pour changer… | Fichier |
+|---|---|
+| Les places des objets et des Familiers | `contenu/partie.json` → `bivouac` |
+| Les pages et les phrases du carnet | `contenu/partie.json` → `carnet` |
+| Le fonctionnement | `moteur/bivouac.js`, `moteur/carnet.js` |
+| Les images des objets | `outils/objets.py`, `outils/livre.py` |
+
+**La partie s'enregistre toute seule** dans le navigateur de l'appareil. Rien n'est envoyé ailleurs.
+
+## Ajouter un lieu
+
+1. `contenu/zones/<lieu>/carte.json` : la carte (chemins, arbres, objets, lumières, hautes herbes, décors de duel).
+2. `ZONE=<lieu>` devant les commandes de « Refaire les images ».
+3. `contenu/partie.json` → `zones` : les habitants, les passages, les Familiers sauvages, les mouvements de caméra.
 
 
 ## Comment c'est fait
 
-1. Le village est composé dans Blender avec des modèles libres, puis photographié deux fois : la nuit et à l'aube.
+1. Chaque lieu est composé dans Blender avec des modèles libres, puis photographié deux fois : la nuit et à l'aube.
 2. Les personnages et les Familiers sont photographiés sous 8 angles, geste par geste.
 3. Le navigateur n'affiche que ces images. Il ajoute le vent, les vagues, la lanterne, les lucioles et la fumée.
 
@@ -78,7 +116,7 @@ Sur ordinateur : 1 et 2 pour attaquer, flèches ou souris pour le repère, ou ta
 | L'aspect des cadres et des boutons | `style.css` et `images/menus/` |
 | Les textes des Familiers | `contenu/familiers.json` |
 | Les sons | `contenu/sons.json` et `sons/` |
-| La carte (maisons, arbres, objets, lumières) | `contenu/village.json`, puis refaire les peintures |
+| La carte (maisons, arbres, objets, lumières) | `contenu/zones/<lieu>/carte.json`, puis refaire les peintures |
 
 ## Refaire les images
 
@@ -87,6 +125,7 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - `outils/decor.py nuit 80 16`, `outils/decor.py aube 80 16` : les deux peintures (et `120 12` pour les grandes)
 - `outils/decor.py donnees 40 1` : ce qui cache les personnages, le vent, l'eau
 - `outils/decor.py plan 80 1` : où l'on peut marcher
-- `outils/persos.sh` : les personnages
-- `ARENE=atelier outils/decor.py nuit 2560 40` (puis `aube`), `outils/duellistes.sh` : décor et personnages des duels, rangés par `outils/emballer_duel.py decor atelier 2560` et `persos`
+- `outils/route.sh`, puis `outils/arenes.sh` : toute la Route 1, ses décors de duel et le bivouac
+- `outils/persos.sh` et `outils/persos2.sh` : les personnages
+- `ARENE=atelier outils/decor.py nuit 2560 40` (puis `aube`), `outils/duellistes.sh` et `duellistes2.sh` : décor et personnages des duels, rangés par `outils/emballer_duel.py decor atelier 2560` et `persos`
 - `outils/emballer.py decor 80`, `decor 120`, `donnees 40`, `persos`, puis `outils/portraits.py` : range le tout pour le jeu

@@ -24,13 +24,13 @@ export class Bivouac extends Duel{
   dire(t){this.z.querySelector('.mot').innerHTML=t||(this.J.equipe.length?this.C.accueil:this.C.sans_equipe)}
 
   // --- places ---
-  placer(){if(!this.fond)return;const l=Ecran.l,h=Ecran.h,C=this.C,k=this.k=Math.max(l/1920,h/1080);this.ox=(l-1920*k)/2;this.oy=(h-1080*k)*C.cadrage;this.fond.scale.set(k);this.fond.position.set(this.ox,this.oy);this.H=C.taille*k;this.cx=l/2;
+  placer(){if(!this.fond)return;const l=Ecran.l,h=Ecran.h,C=this.C,k=this.k=Math.max(l/1920,h/1080);this.ox=(l-1920*k)/2;this.oy=(h-1080*k)*C.cadrage;this.fond.scale.set(k);this.fond.position.set(this.ox,this.oy);this.H=C.taille*k;this.z.style.setProperty('--ecart',C.familiers.ecart*k+'px');this.cx=l/2;
     const serre=Math.min(1,l/k/1920*1.04);this.pos=([x,y])=>[this.ox+(960+(x-960)*serre)*k,this.oy+y*k];[this.heros.x0,this.heros.y0]=this.pos(C.heros);this.sol=this.heros.y0;
     const n=this.fams?.length||0;this.fams?.forEach((a,i)=>{[a.x0,a.y0]=this.pos([C.familiers.centre+(i-(n-1)/2)*C.familiers.ecart,C.familiers.sol]);a.sens=i<n/2&&n>1||n==1?1:-1;const w=this.H*1.02,t=this.H*1.02;Object.assign(a.b.style,{left:a.x0-w/2+'px',top:a.y0-t+'px',width:w+'px',height:t+'px'})});
     for(const o of this.objets||[]){const[x,y]=this.pos(o.d.ou),H=o.d.haut*k;o.x0=x;o.y0=y;o.c.position.set(x,y);let L=0;o.sp.forEach((s,i)=>{const e=H/s.texture.height;s.scale.set(e);L=s.texture.width*e;const m=o.sp.length-1;s.position.set((i-m/2)*L*(o.d.decale||.5),-(i%2)*H*.1);s.rotation=(i-m/2)*.09});const W=L*(1+(o.sp.length-1)*(o.d.decale||.5));o.om.width=W*1.25;o.om.height=H*.42;o.om.y=-H*.04;const w=Math.max(W,44),t=Math.max(H,44);o.w=w;Object.assign(o.b.style,{left:x-w/2+'px',top:y-t+'px',width:w+'px',height:t+'px'})}
     this.viser()}
   // Où regarde la caméra : toute la scène, ou un Familier de près quand sa fiche est ouverte.
-  viser(){const l=Ecran.l,h=Ecran.h,a=this.vise,p=this.z.querySelector('.cote').firstElementChild;let z=1,x=0,y=0;if(a&&p){z=this.C.pres;const libre=l-p.offsetWidth;x=libre/2-a.x0*z;y=h*.86-a.y0*z;x=Math.min(-this.ox*z,Math.max(l-(this.ox+1920*this.k)*z,x));y=Math.min(-this.oy*z,Math.max(h-(this.oy+1080*this.k)*z,y))}this.butVue={x,y,z}}
+  viser(){const l=Ecran.l,h=Ecran.h,a=this.vise,p=this.z.querySelector('.cote').firstElementChild;let z=1,x=0,y=0;if(a&&p){z=this.C.pres;const libre=l-p.offsetWidth,g=a.x0>l*.5;this.z.classList.toggle('gauche',g);x=(g?l-libre/2:libre/2)-a.x0*z;y=h*.86-a.y0*z;x=Math.min(-this.ox*z,Math.max(l-(this.ox+1920*this.k)*z,x));y=Math.min(-this.oy*z,Math.max(h-(this.oy+1080*this.k)*z,y))}this.butVue={x,y,z}}
   maj(dt,t){if(!this.fond)return;super.maj(dt,t);const v=this.vue,b=this.butVue||v,k=1-Math.exp(-dt*7);for(const q of['x','y','z'])v[q]+=(b[q]-v[q])*k;this.scene.scale.set(v.z);this.scene.position.set(v.x,v.y);this.couche.style.transform=`translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) scale(${v.z.toFixed(4)})`;
     for(const o of this.objets){const on=this.etat?.objet===o||o.tenu;o.c.y=(o.tenu?.y??o.y0)-(on&&!o.tenu?(8+5*Math.sin(t*5))*this.k:0);if(o.tenu)o.c.x=o.tenu.x;else o.c.x=o.x0;const f=on?1.12:1;o.c.scale.set(o.c.scale.x+(f-o.c.scale.x)*Math.min(1,dt*12))}}
 
