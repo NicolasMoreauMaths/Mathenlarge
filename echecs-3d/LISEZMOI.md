@@ -15,6 +15,9 @@ Choix retenus dans le navigateur : `echecs-vue` (parties), `echecs-vue-ecole`, `
 ## Refaire les pièces
 Dans l'ordre : `atelier/alleger.mjs`, `atelier/pieces.py` (Blender), `atelier/images.mjs`. L'usage est en tête de chaque fichier.
 
+## Refaire les médailles
+`atelier/formes.mjs`, puis `atelier/medailles.py` (Blender et scipy), puis `atelier/planche.mjs`, qui écrit `deco/echecs-medailles.webp` dans l'ordre de `MEDAILLES` (`jeu_echecs.html`).
+
 ## Vérifier
 Servir la racine du dépôt sur le port 4190, puis `node tests/robot.cjs <scénario> [option]` :
 - parties : special, mat, pat, alerte, deux, vue, rotation, noirs, tel, calme, sansgl ;
