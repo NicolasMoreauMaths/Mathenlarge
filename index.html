@@ -3675,16 +3675,18 @@
 
     function dessinerAteliers() {
         const niv = mlClasse.actuelle();
-        const liste = ATELIERS.filter(a => niv ? a.classes.includes(niv) : !a.apresChoix);
+        const liste = mlAteliers.pour(niv);
         const salle = document.documentElement.dataset.vue === 'ateliers';
         document.getElementById('atTitre').textContent = salle ? 'La salle des ateliers'
             : niv ? 'Les ateliers de ' + mlClasse.courts[niv] : 'Les ateliers';
         document.getElementById('atVoir').textContent = 'Voir les ' + liste.length + ' →';
-        atListe.innerHTML = liste.map(a => {
-            const etiquette = a.special ? '<span class="at-etiquette special">' + escapeHtml(a.special) + '</span>'
+        atListe.innerHTML = liste.map(({ atelier: a, repris }) => {
+            const etiquette = repris ? '<span class="at-etiquette repris"><span aria-hidden="true">▶</span> Continuer</span>'
+                : a.coeur ? '<span class="at-etiquette coeur"><span aria-hidden="true">★</span> Coup de cœur</span>'
+                : a.special ? '<span class="at-etiquette special">' + escapeHtml(a.special) + '</span>'
                 : a.nouveau ? '<span class="at-etiquette">Nouveau</span>' : '';
             const classes = a.classes.map(c => '<span style="--c:var(--c-' + c + ')">' + mlClasse.courts[c] + '</span>').join('');
-            return '<li><a class="at-carte" href="' + a.url + '">'
+            return '<li' + (a.coeur ? ' class="at-affiche"' : '') + '><a class="at-carte" href="' + a.url + '">'
                 + '<img src="ateliers-vignettes/' + a.image + '.webp" alt="" width="560" height="350" decoding="async">'
                 + etiquette
                 + '<span class="at-nom">' + escapeHtml(a.nom) + '</span>'
@@ -3703,6 +3705,14 @@
         atFleches.children[1].disabled = atListe.scrollLeft > reste - 8;
     }
     atListe.addEventListener('scroll', majFleches, { passive: true });
+
+    // Un atelier lancé (clic, ou clic du milieu pour un nouvel onglet) revient en tête à la prochaine visite
+    ['click', 'auxclick'].forEach(type => atListe.addEventListener(type, (e) => {
+        const carte = e.target.closest('.at-carte');
+        if (carte && e.button < 2) mlAteliers.noter(carte.getAttribute('href'));
+    }));
+    // Retour par la flèche du navigateur : la page gardée en mémoire est remise à jour
+    window.addEventListener('pageshow', (e) => { if (e.persisted) dessinerAteliers(); });
     window.addEventListener('resize', majFleches);
     atFleches.addEventListener('click', (e) => {
         const b = e.target.closest('.at-fleche');
