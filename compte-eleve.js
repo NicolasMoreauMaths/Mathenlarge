@@ -87,6 +87,8 @@ window.COMPTE = (() => {
       dit(du ? 'attente' : 'ok'); if (du) prevoir(true); return { d: local ? o.d : L.d, local, plus: L.plus };
     },
     sauver(vite) { if (!code || etat === 'ferme' || etat === 'ailleurs') return; du = true; ranger(); if (etat === 'ok') dit('attente'); prevoir(vite); },
+    /* Le corrigé d'un devoir maison : la base ne le donne qu'une fois la date limite passée */
+    async corrige(id) { const d = await demander(`${RACINE}/corriges/${id}`); return d.fields.j.stringValue; },
     maintenant: () => { rates = 0; return enRoute ? enRoute.then(() => pousser()) : pousser(); },
     /* Ferme le code. Rend false si le travail n'a pas pu partir : il reste alors sur cet ordinateur. */
     async quitter(force) {
