@@ -694,6 +694,8 @@ dire(`<p>${lieu().outils[o.op](o.k)} Touche d'abord un ${nom()}, puis cet ustens
     dire('<p>Cinq services dans la même soirée… Je t\'engage ! Reviens quand tu veux : les tables et les pièges changent à chaque fois.</p>', [], 2);
   }
 
+  // La maison ramène au chapitre d'où vient l'élève (l'accueil du site le note) : 4e par défaut, 3e sinon
+  try { if (sessionStorage.getItem('mathenlarge_chap_courant') === '3eme:Proportionnalité') $('#retour').href = $('#retour').href.replace('4eme', '3eme'); } catch { /* réglages du navigateur */ }
   boutonSon(); accueil();
   window.__cantine = { etat: () => S, partie: () => P };   // pour les essais automatiques
 })();

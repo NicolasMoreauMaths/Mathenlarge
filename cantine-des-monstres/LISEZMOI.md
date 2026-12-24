@@ -3,7 +3,7 @@
 Exerciseur ludique sur la **proportionnalité en 4e**, à partir de la leçon `4eme_ch2_lecon1.html` (méthode 3, la linéarité, et la rédaction en quatre étapes).
 Le chef connaît une recette pour quelques monstres, une table d'une autre taille arrive. Pas assez : ils grognent. Trop : ils gonflent.
 
-**État : complet, cinq services** (3 + 4 tables, 4 étals, 4 livraisons, puis 4 commandes piégées). La page n'est pas encore reliée au site : pas de lien dans `data.js`, une balise `noindex` dans `index.html` et une ligne dans `EXCLUDE_DIRS` de `scripts/generate_sitemap.py`, à retirer le jour où elle le sera.
+**État : complet, cinq services** (3 + 4 tables, 4 étals, 4 livraisons, puis 4 commandes piégées). Le jeu est rangé dans `data.js`, parmi les exerciseurs du chapitre Proportionnalité, en 4e et en 3e.
 
 | Service | Gestes | Ce que ça travaille |
 |---|---|---|
