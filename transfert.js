@@ -16,10 +16,8 @@
 //   4) Incrémenter la version de sw.js pour que les élèves aient la mise à jour.
 // ============================================================
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getFirestore, doc, getDoc, setDoc, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// Firebase est lourd et ne sert qu'ici : il est chargé à l'ouverture de la fenêtre, pas avec l'accueil.
+const FIREBASE = "https://www.gstatic.com/firebasejs/10.12.2/";
 
 // ---------- Config du projet Firebase mathenlarge-sauvegarde ----------
 const firebaseConfig = {
@@ -32,9 +30,20 @@ const firebaseConfig = {
 };
 // -----------------------------------------------------------------------
 
-// Nom d'appli à part : pas de conflit avec le Firebase d'Orient'Action
-const app = initializeApp(firebaseConfig, "transfert-progression");
-const db = getFirestore(app);
+let db, doc, getDoc, setDoc, serverTimestamp;
+let firebasePret = null;
+function chargerFirebase() {
+  if (!firebasePret) {
+    firebasePret = Promise.all([import(FIREBASE + "firebase-app.js"), import(FIREBASE + "firebase-firestore.js")])
+      .then(([appli, fs]) => {
+        ({ doc, getDoc, setDoc, serverTimestamp } = fs);
+        // Nom d'appli à part : pas de conflit avec le Firebase d'Orient'Action
+        db = fs.getFirestore(appli.initializeApp(firebaseConfig, "transfert-progression"));
+      });
+    firebasePret.catch(() => { firebasePret = null; });   // pas de connexion : on réessaiera
+  }
+  return firebasePret;
+}
 
 const COLLECTION = "transferts";
 const VALIDITE_JOURS = 7;                       // un code sert pendant 7 jours
@@ -106,6 +115,7 @@ async function decompresser(b64) {
 // Les morceaux vont dans transferts/CODE/parts/0, 1, 2…
 // Le document principal transferts/CODE est écrit en DERNIER : s'il existe, tout est complet.
 async function envoyer() {
+  await chargerFirebase();
   const brut = JSON.stringify(lireProgression());
   const texte = await compresser(brut);
   const morceaux = [];
@@ -134,6 +144,7 @@ async function envoyer() {
 
 // ---------- Récupération (nouvel appareil) ----------
 async function recuperer(code) {
+  await chargerFirebase();
   const snap = await getDoc(doc(db, COLLECTION, code));
   if (!snap.exists()) throw new Error("introuvable");
 
@@ -267,6 +278,7 @@ function construire() {
 
 let dialogue = null;
 function ouvrirTransfert() {
+  chargerFirebase().catch(() => {});
   if (!dialogue) dialogue = construire();
   dialogue.showModal();
 }

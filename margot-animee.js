@@ -175,7 +175,10 @@
     if (this.o.deborde) c.classList.add('margot-deborde');
     this.x = c.getContext('2d'); this.taille(i.getBoundingClientRect().width || +i.getAttribute('width') || 64);
     if (!i.parentNode) return;
+    // le flottement (animation CSS) reprend là où en était l'image : pas de sursaut au remplacement
+    var flotte = i.getAnimations ? i.getAnimations()[0] : null, ou = flotte && flotte.currentTime;
     i.parentNode.replaceChild(c, i); c.__margot = this;
+    try { if (ou) c.getAnimations()[0].currentTime = ou; } catch (e) {}
     var moi = this;
     if (window.IntersectionObserver) { this.io = new IntersectionObserver(function (e) { moi.vue = e[e.length - 1].isIntersecting; if (moi.vue) { moi.sale = true; reveille(); } }); this.io.observe(c); }
     if (window.ResizeObserver) { this.ro = new ResizeObserver(function () { var w = c.offsetWidth; if (w) moi.taille(w); }); this.ro.observe(c); }
