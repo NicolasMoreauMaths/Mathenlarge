@@ -48,6 +48,8 @@ export type CombatEvent =
   | { t: "death"; uid: number }
   | { t: "relic"; id: string }
   | { t: "supply"; id: string }
+  | { t: "replay"; id: string }
+  | { t: "take_back"; id: string }
   | { t: "end"; result: "won" | "lost" };
 
 export type CombatPhase = "player" | "enemy" | "won" | "lost";
@@ -70,6 +72,8 @@ export type CombatState = {
   streak: number;
   /** compteurs des déclencheurs « toutes les N fois » */
   counters: Record<string, number>;
+  /** carte en train d'être jouée : combien de fois elle agit en plus, et si elle revient en main (posé par un état) */
+  playing?: { replays: number; back: boolean };
   /** pièces gagnées pendant le combat */
   gold: number;
   nextUid: number;
@@ -170,6 +174,24 @@ export const freeHint = (state: CombatState, content: Content): string | null =>
 /** L'issue qui compte : avec un indice gratuit, une réponse juste vaut comme sans indice. */
 export const countedOutcome = (state: CombatState, content: Content, outcome: QuizOutcome): QuizOutcome =>
   outcome === "hinted" && freeHint(state, content) ? "correct" : outcome;
+
+/** Les états que quelque chose empêche de s'user sur les ennemis (tant que le joueur porte l'état qui les fige). */
+export const frozenStatuses = (state: CombatState, content: Content): Set<string> =>
+  new Set(Object.keys(state.player.statuses).flatMap((id) => content.statuses[id]?.freeze ?? []));
+
+/** L'état du joueur qui ferait agir la carte deux fois, ou la rendrait, si la réponse était celle-là ; pour l'annoncer. */
+export function foresee(state: CombatState, content: Content, outcome: QuizOutcome): { status: string; type: "replay" | "take_back" } | null {
+  const on = outcome === "correct" ? "answer_correct" : outcome === "wrong" ? "answer_wrong" : null;
+  if (!on) return null;
+  for (const id of Object.keys(state.player.statuses)) {
+    for (const [i, trig] of (content.statuses[id]?.triggers ?? []).entries()) {
+      const e = trig.effects.find((x) => x.type === "replay" || x.type === "take_back");
+      if (trig.on !== on || !e) continue;
+      if (conditionHolds(state, `status:player:${id}:${i}`, trig, {}, on === "answer_correct" ? state.streak + 1 : 0)) return { status: id, type: e.type as "replay" | "take_back" };
+    }
+  }
+  return null;
+}
 
 /** Affinité notionnelle d'un ennemi face aux étiquettes d'une carte. */
 export function affinityOf(content: Content, enemyId: string, tags: string[]): "weak" | "resist" | null {
@@ -409,6 +431,8 @@ function applyEffects(state: CombatState, content: Content, effects: CombatEffec
           state.log.push({ t: "add_card", id: e.card, to: e.to });
         }
         break;
+      case "replay": if (state.playing) state.playing.replays++; break;
+      case "take_back": if (state.playing) state.playing.back = true; break;
     }
   }
 }
@@ -422,12 +446,22 @@ type TriggerDef = NonNullable<StatusDef["triggers"]>[number];
 /** Événements propres à un combattant (les autres concernent le joueur). */
 const OWNED: ReadonlySet<string> = new Set(["turn_start", "turn_end", "attacked"]);
 
-function conditionMet(state: CombatState, key: string, trig: TriggerDef, info: TriggerInfo): boolean {
+/** Tout sauf « toutes les N fois », qui demande de compter. */
+function conditionHolds(state: CombatState, key: string, trig: TriggerDef, info: TriggerInfo, streak = state.streak): boolean {
   const w = trig.when;
   if (!w) return true;
+  if (w.streak_every !== undefined && (streak === 0 || streak % w.streak_every !== 0)) return false;
+  if (w.once_per_turn && state.counters[`${key}:turn`] === state.turn) return false;
   if (w.turn !== undefined && state.turn !== w.turn) return false;
   if (w.card_type !== undefined && info.cardType !== w.card_type) return false;
   if (w.tag !== undefined && !info.tags?.includes(w.tag)) return false;
+  return true;
+}
+function conditionMet(state: CombatState, key: string, trig: TriggerDef, info: TriggerInfo): boolean {
+  if (!conditionHolds(state, key, trig, info)) return false;
+  const w = trig.when;
+  if (!w) return true;
+  if (w.once_per_turn) state.counters[`${key}:turn`] = state.turn;
   if (w.every !== undefined) {
     const n = (state.counters[key] ?? 0) + 1;
     state.counters[key] = n;
@@ -476,9 +510,10 @@ function applyEffectsEvenIfOver(state: CombatState, content: Content, effects: C
 function decay(state: CombatState, content: Content, ref: Ref, at: "turn_start" | "turn_end" | "round_end"): void {
   const f = fighter(state, ref);
   if (!f) return;
+  const frozen = ref === "player" ? null : frozenStatuses(state, content);
   for (const [id, st] of Object.entries(f.statuses)) {
     const d = content.statuses[id]?.decay;
-    if (!d || d.at !== at) continue;
+    if (!d || d.at !== at || frozen?.has(id)) continue;
     if (st.fresh) { delete st.fresh; continue; }
     const left = d.amount === "all" ? 0 : st.stacks - d.amount;
     if (left <= 0) delete f.statuses[id];
@@ -583,7 +618,7 @@ function beginPlayerTurn(state: CombatState, content: Content): void {
   if (over(state)) return;
   state.turn++;
   state.phase = "player";
-  state.player.block = 0;
+  if (!Object.keys(state.player.statuses).some((id) => content.statuses[id]?.keep_block)) state.player.block = 0;
   state.player.energy = relicStat(content, state.relics, "energy_per_turn", content.rules.player.energy_per_turn);
   state.log.push({ t: "turn", turn: state.turn });
   fire(state, content, "turn_start", { owner: "player" });
@@ -636,15 +671,27 @@ export function playCard(state: CombatState, content: Content, uid: number, targ
   state.log.push({ t: "card", uid, id: inst.id, outcome: res.outcome, multiplier: res.multiplier, label: res.label, streak: res.streak });
 
   const info: TriggerInfo = { target, cardType: card.def.type, tags: card.def.tags };
+  const playing = (state.playing = { replays: 0, back: false });
   if (res.outcome === "correct") fire(state, content, "answer_correct", info);
   if (res.outcome === "wrong") fire(state, content, "answer_wrong", info);
+  delete state.playing;
+  if (playing.back) {
+    state.player.energy += card.cost;
+    state.hand.push(inst);
+    state.log.push({ t: "take_back", id: inst.id });
+    checkEnd(state, content);
+    return res;
+  }
 
   const ctx: EffectContext = {
     source: "player", target, scale: res.multiplier, attack: true,
     tags: card.def.tags, allowWeak: res.outcome !== "wrong", stacks: 1,
   };
-  applyEffects(state, content, effects, ctx);
-  if (res.combo) applyEffects(state, content, combo, ctx);
+  for (let i = 0; i <= playing.replays && !over(state); i++) {
+    if (i > 0) state.log.push({ t: "replay", id: inst.id });
+    applyEffects(state, content, effects, ctx);
+    if (res.combo) applyEffects(state, content, combo, ctx);
+  }
   if (!over(state)) fire(state, content, "card_played", info);
 
   // où va la carte : un Pouvoir reste en jeu (il quitte les piles), sinon défausse ou exil

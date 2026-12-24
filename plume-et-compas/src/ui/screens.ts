@@ -1,7 +1,7 @@
 // Écrans du jeu : chaque fonction fabrique le HTML d'un écran à partir de
 // l'état de la partie et des données. Aucune règle ni contenu de jeu ici.
 
-import { affinityOf, canPlay, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
+import { affinityOf, canPlay, frozenStatuses, intentOf, quizModifiers, relicStat, resolveCard } from "../engine/combat.ts";
 import type { CombatState, EnemyState, Fighter } from "../engine/combat.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { currentStreak, dailyDeck, dailyModifiers, dailySeed, shiftDate } from "../engine/daily.ts";
@@ -10,7 +10,7 @@ import { bookChapters, bookTally } from "../engine/book.ts";
 import { asks } from "../schemas/events.ts";
 import type { EnemyDef } from "../schemas/enemies.ts";
 import { exerciseById } from "../engine/models.ts";
-import { campfireHeal, deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
+import { campfireHeal, copyableCards, deckOfRun, eventChoiceAvailable, reachable, removableCards, upgradableCards } from "../engine/run.ts";
 import { rereadLevels, rereadOpen } from "../engine/rereads.ts";
 import type { RereadLevel } from "../schemas/rereads.ts";
 import type { RunState } from "../engine/run.ts";
@@ -117,11 +117,14 @@ function rereadPicker(deck: DeckDef): string {
 /** Ce que contient un deck : façon de jouer, objet et cartes de départ. */
 function deckDetails(d: DeckDef): string {
   const { cards, relics, ui } = C();
-  const own = Object.values(cards).filter((c) => c.deck === d.id && c.rarity !== "starter").length;
+  const own = Object.values(cards).filter((c) => c.deck === d.id && c.rarity !== "starter" && c.rarity !== "legendary").length;
+  const legend = Object.values(cards).find((c) => c.deck === d.id && c.rarity === "legendary");
   return (
     `<section class="deck-details" style="--deck:${d.color}"><p>${esc(d.description)}</p>` +
     `<div class="deck-start"><div><h3>${esc(ui.decks.cards)}</h3><div class="deck-cards">${d.starting_deck.map((x) => `<span class="deck-card">${cardHtml(C(), { id: x.card, upgraded: false }, { cls: "mini" })}<b>×${x.count}</b></span>`).join("")}</div></div>` +
-    `<div><h3>${esc(ui.decks.relic)}</h3>${d.starting_relics.filter((r) => relics[r]).map((r) => relicRow(r)).join("")}<p class="lead small">${esc(fmt(ui.decks.more, { n: own }))}</p></div></div></section>`
+    `<div><h3>${esc(ui.decks.relic)}</h3>${d.starting_relics.filter((r) => relics[r]).map((r) => relicRow(r)).join("")}<p class="lead small">${esc(fmt(ui.decks.more, { n: own }))}</p>` +
+    (legend ? `<div class="deck-legend">${cardHtml(C(), { id: legend.id, upgraded: false }, { cls: "mid" })}<div><h3>${icon("ui-legende")}${esc(ui.decks.legendary)}</h3><p class="lead small">${esc(ui.decks.legendary_text)}</p></div></div>` : "") +
+    `</div></div></section>`
   );
 }
 
@@ -491,18 +494,18 @@ export function mapScreen(run: RunState): string {
 
 // ── Combat ────────────────────────────────────────────────────────────────
 
-function statusBadges(f: Fighter): string {
+function statusBadges(f: Fighter, frozen?: ReadonlySet<string>): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<span class="st st-${def?.kind ?? "buff"}" ${tip(`${def?.name ?? id} ${s.stacks} — ${statusText(C(), id, s.stacks)}`)}>${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
+    return `<span class="st st-${def?.kind ?? "buff"}" ${tip(`${def?.name ?? id} ${s.stacks} — ${statusText(C(), id, s.stacks, frozen?.has(id))}`)}>${icon(def?.icon ?? "")}<b>${s.stacks}</b></span>`;
   }).join("");
 }
 
 /** Les états d'un combattant, en toutes lettres. */
-function statusLines(f: Fighter): string {
+function statusLines(f: Fighter, frozen?: ReadonlySet<string>): string {
   return Object.entries(f.statuses).filter(([, s]) => s.stacks !== 0).map(([id, s]) => {
     const def = C().statuses[id];
-    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
+    return `<li>${icon(def?.icon ?? "")}<span><b>${esc(def?.name ?? id)} ${s.stacks}</b> — ${esc(statusText(C(), id, s.stacks, frozen?.has(id)))}${notesFor(C(), (def?.triggers ?? []).flatMap((t) => t.effects), new Set([id]))}</span></li>`;
   }).join("");
 }
 
@@ -547,7 +550,7 @@ function enemyHtml(combat: CombatState, e: EnemyState, targeting: boolean): stri
     (targeting && isWide() ? `<kbd class="key-hint">${order}</kbd>` : "") +
     `<span class="sprite">${art(def.art)}</span>` +
     `<span class="e-name">${esc(def.name)}</span>${bar(e)}` +
-    `<span class="e-tags">${aff}${statusBadges(e)}</span>` +
+    `<span class="e-tags">${aff}${statusBadges(e, frozenStatuses(combat, C()))}</span>` +
     `</button>`
   );
 }
@@ -633,7 +636,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
         `<article class="foe-card tier-${def.tier}"><header><b>${esc(def.name)}</b><span>${e.hp}/${e.maxHp} PV${e.block > 0 ? ` · blocage ${e.block}` : ""}</span></header>` +
         `<p class="foe-move"><i>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} :</i> <b>${esc(it.name)}</b></p>` +
         `<ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>${moveNotes(e)}` +
-        `<ul class="legend">${affinityLines(e.id, true)}${statusLines(e)}</ul></article>`
+        `<ul class="legend">${affinityLines(e.id, true)}${statusLines(e, frozenStatuses(combat, content))}</ul></article>`
       );
     }).join("");
     return (
@@ -810,7 +813,8 @@ export function pendingSheet(run: RunState): string {
   if (!p) return "";
   const content = C();
   if (p.kind === "card_reward") {
-    return `<div class="sheet-wrap"><div class="sheet pending"><h2>Choisis une carte</h2><p class="lead small">Elle rejoint ton deck pour le reste de la partie.</p>` +
+    const legend = p.cards.some((c) => content.cards[c.id]?.rarity === "legendary");
+    return `<div class="sheet-wrap"><div class="sheet pending"><h2>${legend ? `${icon("ui-legende")}${esc(content.texts.legendary.offer)}` : "Choisis une carte"}</h2><p class="lead small">${legend ? esc(content.texts.legendary.offer_text) : "Elle rejoint ton deck pour le reste de la partie."}</p>` +
       `<div class="offer">${p.cards.map((c, i) => `<div class="offer-item">${cardHtml(content, c, { cls: `mid ${app.pick === i ? "sel" : ""}`, attrs: `role="button" tabindex="0" data-act="pick" data-arg="${i}"` })}</div>`).join("")}</div>` +
       (app.pick !== null && p.cards[app.pick] ? cardNotes(content, p.cards[app.pick]!) : "") +
       `<div class="q-actions">${btn("pending", "Passer", "ghost", "skip")}${btn("pending", "Prendre", "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
@@ -827,7 +831,7 @@ export function pendingSheet(run: RunState): string {
       `<div class="q-actions">${btn("pending", esc(t.leave), "ghost", "skip")}${btn("pending", esc(t.swap), "primary", "take", app.pick === null ? "disabled" : "")}</div></div></div>`;
   }
   const upgrade = p.kind === "upgrade_card", copy = p.kind === "copy_card";
-  const list = upgrade ? upgradableCards(run, content) : copy ? run.deck : removableCards(run);
+  const list = upgrade ? upgradableCards(run, content) : copy ? copyableCards(run, content) : removableCards(run);
   const chosen = list.find((c) => c.uid === app.pick);
   return `<div class="sheet-wrap"><div class="sheet pending tall"><h2>${upgrade ? "Quelle carte améliorer ?" : copy ? "Quelle carte copier ?" : "Quelle carte retirer ?"}</h2>` +
     (chosen
@@ -904,7 +908,7 @@ export function modalHtml(run: RunState | null): string {
       const def = content.enemies[e.id]!;
       const it = intentOf(combat, content, e);
       const affs = affinityLines(e.id);
-      const sts = statusLines(e);
+      const sts = statusLines(e, frozenStatuses(combat, content));
       return wrap(def.name, `<div class="enemy-card"><span class="sprite">${art(def.art)}</span><p class="flavor">${esc(def.lore)}</p></div>` +
         `<h3>${esc(content.texts.intents[it.kinds[0] ?? "attack"])} : ${esc(it.name)}</h3><ul class="legend moves">${moveLines(content, combat, e).map((l) => `<li><span>${l}</span></li>`).join("")}</ul>${moveNotes(e)}` +
         `<ul class="legend">${affs}${sts}</ul>`, "tall");

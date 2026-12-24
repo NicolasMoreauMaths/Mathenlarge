@@ -13,6 +13,8 @@ export const RoomType = z.enum(ROOM_TYPES);
 export type RoomType = z.infer<typeof RoomType>;
 
 const cardRarityWeights = weights(["common", "uncommon", "rare"] as const);
+/** Les cartes légendaires ne se gagnent que contre un boss : aucun autre tirage n'a de poids pour elles. */
+const bossRarityWeights = weights(["common", "uncommon", "rare", "legendary"] as const);
 
 export const Rules = z.strictObject({
   version: z.literal(1),
@@ -61,7 +63,7 @@ export const Rules = z.strictObject({
     card_choices: PosInt,
     /** parmi les cartes proposées (récompenses, papeterie), combien sont d'office propres au deck choisi */
     own_deck_cards: NonNegInt,
-    card_rarity: z.strictObject({ normal: cardRarityWeights, elite: cardRarityWeights, boss: cardRarityWeights, shop: cardRarityWeights }),
+    card_rarity: z.strictObject({ normal: cardRarityWeights, elite: cardRarityWeights, boss: bossRarityWeights, shop: cardRarityWeights }),
     relic_rarity: weights(["common", "uncommon", "rare"] as const),
     boss_relic_choices: PosInt,
     boss_heal_percent: NonNegInt.max(100),

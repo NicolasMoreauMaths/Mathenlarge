@@ -248,6 +248,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
     for (const e of effects ?? []) {
       if (e.type === "status" && statusesFile && !statusIds.has(e.status)) err(file, where, `état inconnu « ${e.status} »`);
       if (e.type === "add_card" && cardsFile && !cardIds.has(e.card)) err(file, where, `carte inconnue « ${e.card} »`);
+      if (e.type === "replay" || e.type === "take_back") err(file, where, `« ${e.type} » n'est possible que dans un état, sur le déclencheur « ${e.type === "replay" ? "answer_correct" : "answer_wrong"} »`);
       if ("bonus" in e && e.bonus) {
         if (allowed !== CARD_TARGETS) err(file, where, "« bonus » n'est possible que sur une carte");
         if (e.bonus.status && statusesFile && !statusIds.has(e.bonus.status)) err(file, where, `bonus : état inconnu « ${e.bonus.status} »`);
@@ -371,6 +372,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
       if (!hitsEnemy && c.target === "enemy") err("cards.json", where + suffix, "target = enemy mais aucun effet ne vise l'ennemi choisi");
       if (c.type === "attack" && !v.effects.some((e) => e.type === "damage")) err("cards.json", where + suffix, "une carte Attaque doit infliger des dégâts");
     }
+    if (c.rarity === "legendary" && !c.deck) err("cards.json", where, "une carte légendaire appartient à un deck (deck)");
     if (c.deck && decksFile && !deckIds.has(c.deck)) err("cards.json", where, `deck inconnu « ${c.deck} »`);
     const playable = !c.keywords?.includes("unplayable");
     if (playable && c.effects.length === 0) err("cards.json", where, "carte jouable sans aucun effet");
@@ -384,6 +386,8 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   // ── decks ──
   for (const d of decks) {
     const where = `deck ${d.id}`;
+    const legends = cards.filter((c) => c.deck === d.id && c.rarity === "legendary");
+    if (legends.length > 1) err("cards.json", where, `une seule carte légendaire par deck (trouvé : ${legends.map((c) => c.id).join(", ")})`);
     for (const x of d.starting_deck) {
       const card = cards.find((c) => c.id === x.card);
       if (cardsFile && !card) err("decks.json", where, `carte inconnue « ${x.card} »`);
@@ -399,8 +403,13 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
 
   // ── états, reliques ──
   for (const s of statuses) {
-    for (const t of s.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "statuses.json", `état ${s.id}`);
-    if (!s.free_hint && !s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
+    for (const t of s.triggers ?? []) checkCombatEffects(t.effects.filter((e) => !(e.type === "replay" && t.on === "answer_correct") && !(e.type === "take_back" && t.on === "answer_wrong")), TRIGGER_TARGETS, "statuses.json", `état ${s.id}`);
+    if (s.freeze) {
+      const held = statuses.find((x) => x.id === s.freeze);
+      if (!held) err("statuses.json", `état ${s.id}`, `freeze : état inconnu « ${s.freeze} »`);
+      else if (!held.decay || !held.description_frozen) err("statuses.json", `état ${s.id}`, `freeze : « ${s.freeze} » doit s'user (decay) et dire ce qui change quand il ne s'use plus (description_frozen)`);
+    }
+    if (!s.free_hint && !s.keep_block && !s.freeze && !s.modifiers?.length && !s.triggers?.length) warn("statuses.json", `état ${s.id}`, "état sans modificateur ni déclencheur : il ne fait rien");
   }
   for (const r of relics) {
     for (const t of r.triggers ?? []) checkCombatEffects(t.effects, TRIGGER_TARGETS, "relics.json", `relique ${r.id}`);

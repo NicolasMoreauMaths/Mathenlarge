@@ -89,6 +89,11 @@ Dessins d'OpenMoji 17.0 recolorés et recadrés, partagés sous la même licence
 | `card-carnet.svg` | 1F4D3, notebook |
 | `card-ballon.svg` | 1F3C0, basketball |
 | `card-encrier.svg` | 1FAD9, jar |
+| `ui-legende.svg` | 1F31F, glowing star |
+| `legende-licorne.svg` | 1F984, unicorn |
+| `legende-dragon.svg` | 1F409, dragon |
+| `legende-kraken.svg` | 1F991, squid |
+| `legende-phenix.svg` | 1F426-200D-1F525, phoenix |
 | `relic-boite.svg` | 1F9F0, toolbox |
 | `relic-balle.svg` | 1F3BE, tennis |
 | `event-casier.svg` | 1F5C4, file cabinet |

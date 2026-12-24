@@ -59,7 +59,7 @@ export const Interface = z.strictObject({
     kinds: z.record(z.enum(MODIFIER_KINDS), Text),
   }),
   /** choix du deck au début d'une partie */
-  decks: z.strictObject({ title: Text, lead: Text, cards: Text, relic: Text, more: Text, own: Text, daily: Text }),
+  decks: z.strictObject({ title: Text, lead: Text, cards: Text, relic: Text, more: Text, own: Text, daily: Text, legendary: Text, legendary_text: Text }),
   glossary: z.strictObject({ title: Text, lead: Text, also: Text }),
 });
 export type Interface = z.infer<typeof Interface>;
