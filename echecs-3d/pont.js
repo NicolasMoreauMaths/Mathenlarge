@@ -21,6 +21,7 @@
         noirs: (playerColor === 'b') !== $('board').classList.contains('flip'), sansAnim: !!sansAnim };
     },
     peut: i => inputAllowed() && col(board[i]) === playerColor,
+    refuse: i => { if (!gameOn || HINT_BUSY) ditBlocage(i); },
     prend: i => startDrag(i, -999, -999),
     lache: i => { if (drag.active) { cible = i; endDrag(0, 0); cible = null; } else if (i < 0) PARTIE.oublie(); },
     touche: i => { if (i >= 0) onSqClick({ currentTarget: { dataset: { i } } }); else PARTIE.oublie(); },
@@ -112,7 +113,7 @@
       if (!window.Echecs3D) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = BASE + 'vue3d.js'; s.onload = ok; s.onerror = non; document.head.appendChild(s); });
       const petit = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900, q = lis('echecs-3d-qualite', '');
       const v = new window.Echecs3D.Vue3D({ conteneur: boite, base: BASE, petit, calme: calme.matches, qualite: q === '' ? null : +q, jeu: {
-        peut: i => !!src && src.peut(i), prend: i => src && src.prend(i), lache: i => src && src.lache(i), touche: i => src && src.touche(i),
+        peut: i => !!src && src.peut(i), prend: i => src && src.prend(i), lache: i => src && src.lache(i), touche: i => src && src.touche(i), refuse: i => src && src.refuse && src.refuse(i),
         promo: () => $('modal-promo').classList.contains('show'),
         bruit: () => _snd('move'), calme: finScene, panne: pasDe3d, pente: () => src === PARTIE || !src ? 1.05 : 1.12, zone: () => boite.parentNode.getBoundingClientRect(),
         camera: () => tous('.vue-centre', b => b.classList.toggle('utile', !v.estRecentree())),
