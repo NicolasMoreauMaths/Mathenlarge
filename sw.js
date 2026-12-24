@@ -38,6 +38,7 @@ const URLS_TO_CACHE = [
   "confort.js",
   "traduction.js",
   "curseur.js",
+  "decos-animees.js",
   "corrections.js",
   "logo-saison.js",
   "logo/mathenlarge.svg",
