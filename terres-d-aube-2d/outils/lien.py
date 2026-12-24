@@ -1,0 +1,18 @@
+# Prépare la version du lien (512 fichiers au plus) : lien.py <dossier du jeu, modifié sur place>. Les petites images sont rangées sur des planches WebP.
+import os,sys,re,json,shutil
+from PIL import Image
+O=sys.argv[1];T=[os.path.relpath(os.path.join(r,n),O) for r,_,N in os.walk(O) for n in N];L=2048
+fixes=set(re.findall(r'(?:images|portraits)/[\w/-]+\.\w+',''.join(open(f'{O}/{f}').read() for f in('style.css','ordinateur.css','telephone.css','index.html'))))
+G={'portraits':r'portraits/[\w-]+\.webp$','objets':r'images/(objets|effets)/[\w-]+\.webp$','manip':r'images/manip/[\w-]+\.webp$'}
+os.makedirs(O+'/planches');I={}
+for g,m in G.items():
+    F=[(f,Image.open(f'{O}/{f}').convert('RGBA')) for f in T if re.match(m,f) and f not in fixes];F.sort(key=lambda q:-q[1].height);x=y=h=0;I[g+'.webp']=P=[]
+    for f,im in F:
+        if x+im.width>L:x=0;y+=h+2;h=0
+        P.append([f,x,y,im.width,im.height]);x+=im.width+2;h=max(h,im.height)
+    o=Image.new('RGBA',(L,y+h))
+    for(f,im),q in zip(F,P):o.paste(im,(q[1],q[2]));os.remove(f'{O}/{f}')
+    o.save(f'{O}/planches/{g}.webp',quality=92,alpha_quality=100,method=6);print(g,len(F),o.size,os.path.getsize(f'{O}/planches/{g}.webp')//1000,'Ko')
+json.dump(I,open(O+'/planches/index.json','w'))
+h=open(O+'/index.html').read();assert 'src="moteur/jeu.js"' in h;open(O+'/index.html','w').write(h.replace('src="moteur/jeu.js"','src="moteur/lien.js"'))
+shutil.copy(os.path.dirname(os.path.abspath(__file__))+'/lien.js',O+'/moteur/lien.js');print(sum(len(N) for _,_,N in os.walk(O)),'fichiers')

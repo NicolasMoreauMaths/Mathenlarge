@@ -200,3 +200,7 @@ Il faut Python avec `bpy` (Blender 5.1), `numpy`, `scipy`, `pillow`, `OpenEXR`, 
 - **Creuser la grotte** (`outils/carte_grotte.py`, qui écrit `contenu/zones/grotte/carte.json`) : tout est rocher, sauf les salles et les couloirs de `cavites`. `cristaux` : les cristaux qui éclairent. `fermetures` : ce qui bouche un passage, peint à part (`AVEC=ombre`) puis posé par le jeu en calque.
 - **Les décors de duel de la grotte** (`arenes`) : `salles` creuse la place de la caméra, `plafond` ajoute la voûte et ses pointes de pierre.
 - **La lumière** (`partie.json` → zone `grotte` → `lueurs`) : `halos` garde les lampes et les cristaux allumés, même de jour.
+
+## Le lien de démonstration
+
+Le lien n'accepte que 512 fichiers. `outils/lien.py <copie du jeu>` range les petites images sur quelques planches WebP, et `lien.js` les découpe au démarrage. Sur le site, rien de tout cela n'est utile : on dépose le dossier tel quel.
