@@ -8,6 +8,7 @@ import type { CombatEvent, CombatState } from "../../engine/combat.ts";
 import type { Content } from "../../content/types.ts";
 import { BOSS, annonce, entrer, surgir } from "./boss/index.ts";
 import type { Boss } from "./boss/commun.ts";
+import { Decor } from "./decor.ts";
 import gestes from "./gestes.json";
 import { Marques } from "./marques.ts";
 import { prouver } from "./maths.ts";
@@ -45,6 +46,7 @@ export class Spectacle {
   /** monstres dont le dessin est remplacé un instant par des morceaux */
   private caches = new Map<string, number>();
   private marques: Marques;
+  private decor: Decor;
   readonly s: Scene;
   perso: Perso = PERSOS.plume!;
   /** bonnes réponses d'affilée */
@@ -58,6 +60,7 @@ export class Spectacle {
   private vues = new Set<string>();
   private constructor(s: Scene) {
     this.s = s;
+    this.decor = new Decor(s);
     this.marques = new Marques(s, async (svg) => (await this.texture(brut(svg), 420)).source.resource as HTMLCanvasElement);
   }
   static async creer(): Promise<Spectacle | null> { const s = await Scene.creer(); return s && new Spectacle(s); }
@@ -76,6 +79,7 @@ export class Spectacle {
     if (nouveau) { this.combat = e.combat; this.nouveauCombat(); }
     if (hote.app.run && hote.app.run.seed !== this.partie) { this.partie = hote.app.run.seed; this.vues.clear(); }
     this.s.remonter(this.enMarche ? c : null);
+    this.decor.monter(this.enMarche ? c : null, !this.leger, this.combat?.turn ?? 1);
     if (!c) return;
     if (!this.enMarche) { this.marques.retirer(c); return; }
     if (hote.app.run?.screen.kind === "combat") page.style.setProperty("--elan", String(Math.min(6, hote.app.run.screen.combat.streak)));
