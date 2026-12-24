@@ -56,6 +56,18 @@
             scene: '<span class="om-cadre">' + img('la-derniere-ombre-1.webp', 'om-1') + img('la-derniere-ombre-2.webp', 'om-2') + img('la-derniere-ombre-3.webp', 'om-3')
                 + '<i class="om-lueur"></i><i class="om-oeil g"></i><i class="om-oeil d"></i></span>'
         },
+        'espresso-et-equations': {
+            titre: '<span class="t-cafe">Espresso <em>&amp;</em> Équations</span>',
+            // Le café coule, la serveuse le fête, la caisse imprime la marge (les vrais prix du café au lait dans le jeu)
+            scene: img('espresso-fond.webp', 'es-fond') + '<span class="es-cadre">'
+                + '<span class="es-serveuse attente">' + img('espresso-serveuse-attente.webp') + '</span><span class="es-serveuse joie">' + img('espresso-serveuse-joie.webp') + '</span>'
+                + img('espresso-comptoir.webp', 'es-comptoir') + '<i class="es-aiguille"></i>'
+                + '<span class="es-tasse"><i class="es-jet g"></i><i class="es-jet d"></i>' + img('espresso-liquide.webp', 'es-liquide') + img('espresso-creme.webp', 'es-creme') + img('espresso-verre.webp', 'es-verre')
+                + repeter(3, function (i) { return '<i class="es-vapeur" style="--i:' + i + '"></i>'; }) + '</span>'
+                + '<span class="es-caisse"><span class="es-fente"><span class="es-ticket"><span>Prix<b>2,50 €</b></span><span>Coût<b>−0,40 €</b></span><span class="total">Marge<b>2,10 €</b></span></span></span>'
+                + img('espresso-caisse.webp') + '<b class="es-ecran">2,10 €</b>'
+                + repeter(3, function (i) { return '<i class="es-piece" style="--i:' + i + '">' + img('espresso-piece.webp') + '</i>'; }) + '</span></span>'
+        },
         'geometrie': {
             titre: '<span class="t-geo">L\'Atelier <em>de géométrie</em></span>',
             // La construction du triangle équilatéral : un arc depuis A, un arc depuis B, puis les côtés

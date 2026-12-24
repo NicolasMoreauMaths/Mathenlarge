@@ -20,4 +20,5 @@ construire le jeu.
 | `vignettes.py` | `images/deco/` : échantillons du panneau Déco, découpés dans les couches de la salle (à lancer après `salle.py`) |
 | `personnages.py` | `images/gens/` : planches de marche, réglées par `personnages.json` |
 | `cadres.py` | `images/cadres/` : boutons, papiers, ardoise, planches ; et les portraits |
+| `affiche.py` | `../ateliers-affiches/espresso-*.webp` : l'affiche animée des Ateliers, un calque par élément ; il affiche leurs positions, à reporter dans `ateliers-affiches.css` |
 | `outils.py`, `vue.py` | matières, formes, lumière et caméra communes |
