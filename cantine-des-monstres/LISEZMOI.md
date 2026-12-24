@@ -1,0 +1,32 @@
+# La cantine des monstres
+
+Exerciseur ludique sur la **proportionnalité en 4e**, à partir de la leçon `4eme_ch2_lecon1.html` (méthode 3, la linéarité, et la rédaction en quatre étapes).
+Le chef connaît une recette pour quelques monstres, une table d'une autre taille arrive. Pas assez : ils grognent. Trop : ils gonflent.
+
+**État : services 1 et 2 seulement** (3 + 4 tables, sur les cinq services prévus). La page n'est pas encore reliée au site : pas de lien dans `data.js`, une balise `noindex` dans `index.html` et une ligne dans `EXCLUDE_DIRS` de `scripts/generate_sitemap.py`, à retirer le jour où elle le sera.
+
+| Service | Gestes | Ce que ça travaille |
+|---|---|---|
+| 1. Doubler, partager | grande marmite (×), planche à découper (÷) | multiplier ou diviser les deux grandeurs par le même nombre |
+| 2. Assembler, retirer | saladier (+), assiette (−) | additionner ou soustraire deux situations connues |
+
+Restent à faire : la table de 7 (passage à l'unité), les commandes pièges (non proportionnelles), le mur du chef (graphique).
+
+## Une table
+1. L'élève nomme les deux grandeurs (étape 1).
+2. Il glisse ses plats dans les ustensiles, ou les touche. Le jeu donne le nombre de monstres ; la quantité, c'est lui qui la calcule et l'écrit. Rien n'est corrigé à ce moment-là.
+3. Il sert. En cas d'erreur, le chef renvoie au **premier** plat faux, avec une aide qui se précise (question, puis calcul à poser, puis résultat).
+4. Il complète la phrase réponse (étape 4). Le carnet montre la rédaction entière, à recopier dans le cahier.
+
+Les nombres changent à chaque partie. La partie est gardée sur l'appareil, table par table. Aucun suivi pour le professeur.
+
+## Fichiers
+- `commandes.js` : les commandes, les calculs, les phrases. **C'est ici qu'on ajoute ou change une commande.**
+- `jeu.js`, `style.css`, `index.html` : l'affichage. Pas d'étape de fabrication.
+- `atelier/` : fabrication des images (three.js dans Chromium). `TRAVAIL=/dossier node atelier/images.mjs [monstres|decor|objets|pieces]`, avec dans ce dossier `dl/` (les kits de `licences.txt`) et `outil/` (three, esbuild).
+
+## Vérifier
+```bash
+node --test tests/*.test.js            # chaque commande est faisable, avec des nombres simples
+node tests/robot.mjs tel /tmp/vues 0-3 # joue dans un navigateur : tel, petit, couche ou pc
+```

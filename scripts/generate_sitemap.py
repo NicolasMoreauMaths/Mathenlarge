@@ -50,6 +50,7 @@ EXCLUDE_DIRS = [
     ".github",
     "node_modules",
     "scripts",
+    "cantine-des-monstres",  # jeu en construction (deux services sur cinq) : à retirer quand il sera complet
     "_site",          # dossier de publication construit par scripts/publication.py
 ]
 # ──────────────────────────────────────────────────────────────────────────
