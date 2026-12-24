@@ -14,7 +14,7 @@ if sys.argv[1]=='persos':
         if not fs:continue
         fam=n in FAM;TE=np.array(FAM.get(n,{}).get('nuance',[1,1,1]),np.float32)
         for f in fs:
-            g,i=re.match(r'(.*)_(\d\d)\.png',os.path.basename(f)).groups();g='Idle' if g=='Flying' else g;im=Image.open(f).convert('RGBA');C=im.width;pp=500 if fam else 360;z=.42 if fam else .86;c=np.cos(np.radians(11));pied=(C/2,C/2+z*c*pp)
+            g,i=re.match(r'(.*)_(\d\d)\.png',os.path.basename(f)).groups();g='Idle' if g=='Flying' else g;im=Image.open(f).convert('RGBA');C=im.width;pp=500 if fam else 360;z=.42+(C-850)/1000 if fam else .86;c=np.cos(np.radians(11));pied=(C/2,C/2+z*c*pp)
             a=np.asarray(im).astype(np.float32)/255;al=a[...,3:];rgb=a[...,:3]
             rgb=np.clip(rgb*1.12,0,1)**.86;l=(rgb@np.array([.3,.59,.11],np.float32))[...,None];rgb=np.clip(l+(rgb-l)*1.18,0,1) *TE;rgb=np.clip(rgb,0,1) # plus clair et plus vif : il se bat la nuit
             pr=peindre(rgb*al,2,.4,.5)

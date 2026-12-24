@@ -15,7 +15,7 @@ async function demarrer(){T.loadTextures.config.preferWorkers=false;const barre=
   const app=J.app=new T.Application();await app.init({preference:'webgl',background:'#0e1d4a',resizeTo:$('#vue'),resolution:Math.min(devicePixelRatio||1,A.points),autoDensity:true,antialias:false,powerPreference:'default'});$('#vue').append(app.canvas);Ecran.quand=()=>app.resize();Ecran.mesurer();
   // Trois finesses de la même peinture : légère (téléphone), normale, et grande dès que l'écran a de quoi la montrer.
   const besoin=Ecran.h*Math.min(devicePixelRatio||1,A.points)/A.vue,gl=app.renderer.gl,fin=PARAM.has('finesse')?{l:'_l',g:'_g'}[PARAM.get('finesse')]||'':telephone?'_l':besoin>82&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096&&(navigator.deviceMemory||8)>=4?'_g':'';J.finesse=fin;
-    J.eff={};await Lieux.preparer(J);J.bivouac=new Bivouac(J);for(const n of['halo','fumee','star_08','star_06','faisceau','brin'])J.eff[n]=await T.Assets.load(`images/effets/${n}.webp`);
+    J.eff={};await Lieux.preparer(J);J.bivouac=new Bivouac(J);for(const n of['halo','fumee','star_08','star_06','faisceau','brin','touffe_1','touffe_2','touffe_3'])J.eff[n]=await T.Assets.load(`images/effets/${n}.webp`);
   J.trouveur=new T.PF.AStarFinder({diagonalMovement:T.PF.DiagonalMovement.OnlyWhenNoObstacles});av(.05);J.suite=PARAM.has('duel')||PARAM.has('direct')?null:Equipe.lire();
   await Lieux.entrer(PARAM.get('zone')||J.suite?.zone||partie.depart.zone,k=>av(.05+k*.85));montrerPlan('titre');app.ticker.maxFPS=60;app.ticker.add(t=>boucle(Math.min(.05,t.deltaMS/1000)));av(1);await pause(250);titre()}
 function etincelles(x,y,n=16,tex='star_08',teinte=0xffe08a){for(let i=0;i<n;i++){const s=J.P.lueur(J.eff[tex],x,y,10+Math.random()*26,teinte,1),a=Math.random()*6.28,f=40+Math.random()*120;J.anime(.7+Math.random()*.7,k=>{s.position.set(x+Math.cos(a)*f*k,y+Math.sin(a)*f*k*.8-50*k+60*k*k);s.alpha=1-k;s.rotation=a+k*3}).then(()=>s.destroy())}}
@@ -61,7 +61,7 @@ const ORDRES={
   // Un objet du sac arrive dans la main du héros, en grand.
   eclat:async()=>{UI.fermerDialogue();const h=J.heros,x=J.P.X(h.x+1.5),y=J.P.Y(h.y-.1,.1);Sons.bruit('eclat',.7);etincelles(x,y,26);const s=J.P.lueur(await T.Assets.load('images/objets/eclat.webp'),x,y,10,0xffffff,1,'normal'),g=J.P.lueur(J.eff.halo,x,y,10,0xffb050,.8);h.vers(h.x+1,h.y);await J.anime(1.9,k=>{const q=lisser(k),X=x+(J.P.X(h.x)-x)*q,Y=y+(J.P.Y(h.y,2.5)-y)*q-60*Math.sin(Math.PI*q);s.position.set(X,Y);g.position.set(X,Y);s.width=s.height=46+54*q;g.width=g.height=130+150*q+14*Math.sin(k*30)});J.eclat=[s,g];J.sac.eclat=1;UI.note('eclat','Éclat de Pierre d\'Aube','Il est tiède.');await pause(500)},
   aube:async()=>{UI.fermerDialogue();Sons.musique('aube');Sons.bruit('niveau',.4);if(J.eclat){const[s,g]=J.eclat;J.eclat=null;J.anime(3,k=>{g.width=g.height=280+1100*k;g.alpha=.8*(1-k);s.alpha=k<.6?1:1-(k-.6)/.4}).then(()=>{s.destroy();g.destroy()})}changerCiel(1,8);await pause(4200)},
-  fin:async()=>{UI.fermerDialogue();await pause(300);await UI.confirmer(`<div class="carte"><h2>L'aube est là !</h2><p>Fin du chapitre 1. Tu peux continuer à explorer : lier d'autres Familiers dans les hautes herbes, faire grandir ton équipe, demander une revanche à Malo, et repasser de l'aube à la nuit avec le bouton en haut à droite.</p></div>`,[['Continuer à explorer',0,1]]);Sons.musique(J.Z.musique)},
+  fin:async()=>{UI.fermerDialogue();majCiel();await pause(300);await UI.confirmer(`<div class="carte"><h2>L'aube est là !</h2><p>Fin du chapitre 1. Tu peux continuer à explorer : lier d'autres Familiers dans les hautes herbes, faire grandir ton équipe, demander une revanche à Malo, et repasser de l'aube à la nuit avec le bouton en haut à droite.</p></div>`,[['Continuer à explorer',0,1]]);Sons.musique(J.Z.musique)},
   repli:async()=>{UI.fermerDialogue();await UI.fondu(true);J.heros.poser(...J.Z.repos);J.heros.vise=J.heros.dir=J.Z.repos[2];J.heros.z=0;J.trace=[];if(J.compagnon)J.compagnon.poser(J.Z.repos[0]-.8,J.Z.repos[1]-.3);J.plan=null;J.coupe=true;await pause(200);UI.fondu(false)}
 };
 // Choix du premier Familier : on touche une carte, on lit sa fiche, on confirme.
@@ -73,7 +73,8 @@ async function choisir(){UI.fermerDialogue();const F=J.D.fam,id=await new Promis
 
 // --- ciel ---
 function changerCiel(v,d=2.5){const a=J.jour,n=J.cielN=(J.cielN||0)+1;J.cible=v;majCiel();return J.anime(d,k=>{if(n===J.cielN)J.jour=a+(v-a)*lisser(k)})}
-function majCiel(){$('#b_ciel i').style.setProperty('--i',`url(images/icones/${(J.cible??J.jour)>.5?'moon-stars':'sun'}.svg)`)}
+// Passer de la nuit à l'aube : seulement quand l'élève a fait lever le soleil (ou pendant un essai).
+function majCiel(){const ok=J.essai||J.histoire.variablesState.$('etape')>=9;$('#b_ciel').hidden=!ok;$('#touches').classList.toggle('sans_ciel',!ok);$('#b_ciel i').style.setProperty('--i',`url(images/icones/${(J.cible??J.jour)>.5?'moon-stars':'sun'}.svg)`)}
 function majSon(){$('#b_son i').style.setProperty('--i',`url(images/icones/speaker-${Sons.actif?'high':'slash'}.svg)`)}
 
 // --- commandes ---
@@ -93,7 +94,7 @@ function commandes(){const dirs={ArrowUp:'h',KeyW:'h',ArrowDown:'b',KeyS:'b',Arr
   zone.addEventListener('pointermove',e=>{if(e.pointerType=='mouse')zone.classList.toggle('main',libre()&&!!sous(e.clientX,e.clientY))});
   if(!tactile){const t=n=>`<img src="images/touches/${n}.svg" alt="">`;$('#touches').innerHTML=[[['keyboard_z','keyboard_q','keyboard_s','keyboard_d'],'marcher'],[['keyboard_shift_icon'],'courir'],[['mouse_left'],'aller là'],[['mouse_scroll'],'zoom'],[['keyboard_i'],'sac'],[['keyboard_n'],'nuit ou aube']].map(([i,x])=>`<span>${i.map(t).join('')} ${x}</span>`).join('');$('#touches').classList.add('on')}
   
-  $('#action').onclick=()=>{const q=J.proche;if(q&&!J.occupe){Sons.bruit('clic',.4);J.lancer(q.info.id)}};$('#b_son').onclick=()=>{Sons.basculer();majSon()};$('#b_ciel').onclick=()=>{Sons.bruit('clic',.4);changerCiel((J.cible??J.jour)>.5?0:1)};
+  $('#action').onclick=()=>{const q=J.proche;if(q&&!J.occupe){Sons.bruit('clic',.4);J.lancer(q.info.id)}};$('#b_son').onclick=()=>{Sons.basculer();majSon()};$('#b_ciel').onclick=()=>{if($('#b_ciel').hidden)return;Sons.bruit('clic',.4);changerCiel((J.cible??J.jour)>.5?0:1)};
   $('#b_sac').onclick=async()=>{if(J.occupe)return;J.occupe=true;J.route=null;await J.bivouac.ouvrir();J.occupe=false;await Lieux.compagnon();Equipe.enregistrer()};
   $('#objectif').onclick=()=>{const o=but();if(o&&!J.occupe)J.route=chemin(...o)};
   $('#dialogue .suite img').src=`images/touches/${tactile?'touch_tap':'keyboard_space_icon'}.svg`;if(tactile){$('#courir').hidden=false;$('#courir').onclick=()=>{J.courir=!J.courir;$('#courir').classList.toggle('on',J.courir)}}}
