@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { COINS } from "../engine/till.ts";
 import { build } from "esbuild";
 import type { Plugin } from "esbuild";
 import { loadContent } from "../content/load.ts";
@@ -38,12 +39,13 @@ const noLocales: Plugin = {
 export function neededFiles(content: Content): string[] {
   const { decor, staff, story } = content, moods = new Map(story.characters.map((c) => [c.id, c.moods as readonly string[]]));
   const layers = [...decor.floors.filter((x) => x.id !== "parquet").flatMap((x) => [`sol-${x.id}`, `aile-sol-${x.id}`]), ...decor.walls.filter((x) => x.id !== "sauge").flatMap((x) => [`mur-${x.id}`, `aile-mur-${x.id}`]), ...decor.counters.map((x) => `comptoir-${x.id}`), ...decor.furniture.flatMap((x) => [`table-${x.id}`, `chaise-${x.id}-n`, `chaise-${x.id}-o`]), ...decor.items.map((x) => `d-${x.id}`)];
+  if (content.scenarios.some((x) => x.place === "kiosque")) layers.push("kiosque-fond", "kiosque");
   const samples = [...decor.floors.map((x) => `floor-${x.id}`), ...decor.walls.map((x) => `walls-${x.id}`), ...decor.counters.map((x) => `counter-${x.id}`), ...decor.furniture.map((x) => `furniture-${x.id}`), ...decor.items.map((x) => `item-${x.id}`)];
   const people = [...staff.flatMap((x) => [x.id, `visage-${x.id}-calme`, `visage-${x.id}-joie`]), ...[...moods].flatMap(([id, list]) => [id, ...list.map((m) => `visage-${id}-${m}`)])];
   return [...images(content), ...layers.map((n) => `images/salle/${n}.webp`), ...samples.map((n) => `images/deco/${n}.webp`), ...people.map((n) => `images/gens/${n}.webp`), ...SOUND_FILES, ...content.radio.map((x) => `sons/radio/${x.file}`)];
 }
 function images(content: Content): string[] {
-  return [...content.recipes.map((x) => x.id), ...content.ingredients.map((x) => `ing-${x.id}`), ...content.upgrades.map((x) => `am-${x.id}`), ...content.events.map((x) => `ev-${x.id}`), ...["S", "A", "B", "C"].map((r) => `rang-${r}`)].map((n) => `images/objets/${n}.webp`).concat(`images/gens/${content.guide.host.image}.webp`);
+  return [...content.recipes.map((x) => x.id), ...content.ingredients.map((x) => `ing-${x.id}`), ...content.upgrades.map((x) => `am-${x.id}`), ...content.events.map((x) => `ev-${x.id}`), ...["S", "A", "B", "C"].map((r) => `rang-${r}`), ...COINS.map((c) => `piece_${c}`), "main", ...content.scenarios.flatMap((s) => (s.path ? s.path.steps.map((x) => x.reward.icon) : []))].map((n) => `images/objets/${n}.webp`).concat(`images/gens/${content.guide.host.image}.webp`);
 }
 /** Gardés dès la première visite. La musique (lourde) l'est à la première écoute, station par station. */
 const kept = () => ["images/objets", "images/salle", "images/deco", "images/gens", "images/cadres", "sons/bruits"].flatMap((d) => readdirSync(join(GAME, d)).filter((f) => /\.(webp|mp3)$/.test(f)).sort().map((f) => `${d}/${f}`));

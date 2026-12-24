@@ -9,11 +9,16 @@ import type { Decisions, RunState } from "../src/schemas/index.ts";
 const { content } = validateContent(loadContent());
 assert.ok(content, "banques non valables");
 export const engine = createEngine(content);
+/** Les quatre cafés, sans le kiosque du début */
+export const CAFES = engine.content.scenarios.filter((s) => !s.prologue);
 /** Un moteur aux données modifiées, pour isoler une règle */
 export function engineWith(change: (c: Content) => void): Engine { const c = structuredClone(content!); change(c); return createEngine(c); }
-/** Sans évènement ni hasard sur l'affluence */
+/** Tout est ouvert dès le premier jour : pour les règles qui ne parlent pas du chemin */
+const open = (c: Content) => { for (const s of c.scenarios) { s.path = null; s.before_path = null; } };
+export const wide = engineWith(open);
+/** Tout ouvert, sans évènement ni hasard sur l'affluence */
 export const calm = (more: (c: Content) => void = () => {}) => engineWith((c) => {
-  c.rules.demand.noise_percent = 0;
+  open(c); c.rules.demand.noise_percent = 0;
   for (const s of c.scenarios) s.events = { daily_chance_percent: 0, pool: [], scripted: [] };
   more(c);
 });

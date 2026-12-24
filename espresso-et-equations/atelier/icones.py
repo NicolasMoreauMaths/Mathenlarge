@@ -379,6 +379,23 @@ def m_S(): rang("S", "dore", "cuivre")
 def m_A(): rang("A", "sauge", "sauge_fonce")
 def m_B(): rang("B", "cuivre", "bois")
 def m_C(): rang("C", "gris", "brun")
+def monnaie(t, coeur_, bord, r):
+    """Une pièce en euros, debout, un peu tournée"""
+    o = [cyl(r, r * .2, mat(bord, .3, .6), arrondi=.035), tour([(r * .84, 0), (r * .84, .03), (r * .9, .05), (r * .97, .03), (r * .97, 0)], mat(bord, .28, .65), (0, 0, r * .1)), cyl(r * .72, r * .215, mat(coeur_, .3, .6), arrondi=.02)]
+    o.append(texte(t, r * (1.15 if len(t) < 2 else .85), mat("#5b3a16" if coeur_ != "#cfd3d6" else "#4a4f55", .5), (0, 0, r * .11), (0, 0, 0), .035)); tourne(o, (66, 0, 14), (0, 0, r))
+def p_piece_200(): monnaie("2", "#e3b14b", "#cfd3d6", 1.0)
+def p_piece_100(): monnaie("1", "#cfd3d6", "#e3b14b", .94)
+def p_piece_50(): monnaie("50", "#e3b14b", "#e3b14b", .98)
+def p_piece_20(): monnaie("20", "#e3b14b", "#e3b14b", .9)
+def p_piece_10(): monnaie("10", "#e3b14b", "#e3b14b", .82)
+def p_piece_5(): monnaie("5", "#c9774a", "#c9774a", .88)
+def p_main():
+    # la main du tutoriel : gantée de blanc, l'index levé
+    m = mat("#fffaf2", .55); doigt = lambda x, z0, z1, r: (cyl(r, z1 - z0, m, (x, 0, (z0 + z1) / 2), arrondi=.0), boule(r, m, (x, 0, z1)), boule(r, m, (x, 0, z0)))
+    boite((1.12, .5, .95), m, (0, 0, .75), arrondi=.24, seg=8); doigt(-.34, 1.0, 2.25, .2)
+    for i, x in enumerate((.06, .36, .62)): boule(.21 - i * .015, m, (x - .02, -.08, 1.2 - i * .07), (1, 1.15, 1)); boule(.2 - i * .015, m, (x - .03, -.27, 1.02 - i * .07), (1, .8, .95))
+    tube([(-.5, -.05, .62), (-.78, -.12, .92), (-.8, -.16, 1.2)], .17, m); boule(.17, m, (-.8, -.16, 1.2))
+    cyl(.5, .3, mat("sauge", .8), (.02, 0, .2), arrondi=.06); cyl(.52, .1, mat("creme", .8), (.02, 0, .34), arrondi=.03)
 def p_cadenas(): boite((1.3, .5, 1.05), mat("cuivre", .35, .5), (0, 0, .55), arrondi=.12); tube([(-.42, 0, 1.0), (-.42, 0, 1.6), (0, 0, 1.95), (.42, 0, 1.6), (.42, 0, 1.0)], .1, mat("gris", .3, .8)); cyl(.13, .52, mat("espresso"), (0, 0, .62), (90, 0, 0)); boite((.1, .54, .3), mat("espresso"), (0, 0, .45), arrondi=.02)
 
 ALIAS = {"r": "", "i": "ing-", "u": "am-", "e": "ev-", "p": "", "m": "rang-"}

@@ -17,6 +17,7 @@ construire le jeu.
 |---|---|
 | `icones.py` | `images/objets/` : articles, ingrédients, améliorations, évènements, rangs, pictos |
 | `salle.py` | `images/salle/`, une couche par meuble ; `python salle.py plan` écrit leurs positions dans `src/ui/salle.json` |
+| `kiosque.py` | `images/salle/kiosque*.webp` : la place et le kiosque du début ; ajoute leurs positions dans `src/ui/salle.json` |
 | `vignettes.py` | `images/deco/` : échantillons du panneau Déco, découpés dans les couches de la salle (à lancer après `salle.py`) |
 | `personnages.py` | `images/gens/` : planches de marche, réglées par `personnages.json` |
 | `cadres.py` | `images/cadres/` : boutons, papiers, ardoise, planches ; et les portraits |

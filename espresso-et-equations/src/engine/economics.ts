@@ -3,6 +3,8 @@ import { round } from "../content/calc.ts";
 import type { Ingredient, Recipe, Scenario } from "../schemas/index.ts";
 
 export type Shelf = { ingredients: ReadonlyMap<string, Ingredient>; recipes: ReadonlyMap<string, Recipe> };
+/** Les étagères d'un scénario : les mêmes produits, parfois vendus par lots plus petits */
+export const shelfFor = (shelf: Shelf, s: Scenario): Shelf => (s.packs.length ? { ...shelf, ingredients: new Map([...shelf.ingredients].map(([id, i]) => { const p = s.packs.find((x) => x.ingredient_id === id); return [id, p ? { ...i, pack_name: p.pack_name, pack_size: p.pack_size, pack_cost: p.pack_cost } : i]; })) } : shelf);
 export const cents = (n: number) => round(n, 2);
 export const percentOf = (part: number, total: number) => (total ? (part * 100) / total : 0);
 /** Valeur après une évolution : +20 % → × 1,2 */

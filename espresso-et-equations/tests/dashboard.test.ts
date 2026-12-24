@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { forecast, ledger, nextDelivery, pantry, priceNews, rankGoals, salesByItem } from "../src/engine/dashboard.ts";
 import { changeSettings } from "../src/engine/session.ts";
 import { newSave } from "../src/engine/storage.ts";
-import { calm, day, engine, near } from "./helpers.ts";
+import { calm, day, wide as engine, near } from "./helpers.ts";
 
 test("la réserve : quantités, lots commandés et jours restants", () => {
   const e = calm(), s0 = e.startRun("quartier", "a"), d0 = { ...e.defaultDecisions(s0), orders: { lait: 2 } }, milk = pantry(e, s0, d0).find((r) => r.ingredient.id === "lait")!;
@@ -15,7 +15,7 @@ test("la réserve : quantités, lots commandés et jours restants", () => {
   assert.deepEqual(rows.map((r) => r.ingredient.id), e.usedIngredients(s1));
 });
 test("ce qui se périme ce soir annonce la vraie perte", () => {
-  const e = calm((c) => { c.scenarios[0]!.base_customers = 1; }), s0 = e.startRun("quartier", "b"), s1 = day(e, s0, { orders: { cookies: 1 } });
+  const e = calm((c) => { c.scenarios[1]!.base_customers = 1; }), s0 = e.startRun("quartier", "b"), s1 = day(e, s0, { orders: { cookies: 1 } });
   let s = s1;
   for (let k = 0; k < 6 && s.stock.some((b) => b.ingredient_id === "cookies"); k++) {
     const row = pantry(e, s, e.defaultDecisions(s)).find((r) => r.ingredient.id === "cookies")!, next = day(e, s), sold = next.history.at(-1)!.items.cookie!.sold;

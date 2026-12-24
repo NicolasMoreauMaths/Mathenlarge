@@ -3,16 +3,17 @@
 import { fillAudit } from "../content/audit-text.ts";
 import { french } from "../content/calc.ts";
 import { bestRatio, estimateDay, estimateRun, sampleFacts, worstStart } from "../content/estimate.ts";
+import { shelfFor } from "../engine/economics.ts";
 import { loadContent } from "../content/load.ts";
 import { validateContent } from "../content/validate.ts";
 
 try {
-  const { content, shelf, problems } = validateContent(loadContent());
-  if (content && shelf) {
+  const { content, shelf: catalog, problems } = validateContent(loadContent());
+  if (content && catalog) {
     const c = content;
     console.log(`\n${c.ingredients.length} ingrédients, ${c.recipes.length} recettes, ${c.upgrades.length} améliorations, ${c.events.length} évènements, ${c.audits.length} audits, ${c.achievements.length} succès, ${c.glossary.length} mots au lexique`);
     for (const s of c.scenarios) {
-      const d = estimateDay(s, shelf), last = estimateDay(s, shelf, s.duration_days), worst = worstStart(s, shelf), best = bestRatio(s, shelf);
+      const shelf = shelfFor(catalog, s), d = estimateDay(s, shelf), last = estimateDay(s, shelf, s.duration_days), worst = worstStart(s, shelf), best = bestRatio(s, shelf);
       const e = (n: number, digits = 2) => french(n, digits) + " €";
       console.log(`\n${"★".repeat(s.level)}${"☆".repeat(3 - s.level)}  ${s.level_label} — ${s.title}  (${s.duration_days} jours, ${s.recipes.length} articles)`);
       console.log(`   Journée moyenne : ${french(d.customers, 0)} clients, ${french(d.sold, 0)} servis ; panier ${e(d.avgPrice)}, ingrédients ${e(d.avgCost)}, marge ${e(d.avgMargin)}`);
