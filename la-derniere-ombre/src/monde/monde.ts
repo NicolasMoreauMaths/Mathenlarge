@@ -23,7 +23,6 @@ import type { Avatar, Modeles } from "./modeles.ts";
 import { Ombre, cache } from "./ombre.ts";
 import { Chantier, MAIN, POLICE, borne, doux, lueur, toile, v } from "./outils.ts";
 
-declare const __EFFETS__: boolean;
 export type NomEpreuve = "cadenas" | "disj" | "horloge" | "bidons" | "disque" | "clavier";
 /** Quelles pièces se voient l'une l'autre, et par quelle porte. */
 const LIENS: readonly [NomPiece, NomPiece, NomPorte | null][] = [["classe", "couloir", null], ["couloir", "local", "local"], ["couloir", "hall", "feu"], ["hall", "labo", "labo"], ["hall", "cdi", "cdi"], ["hall", "passage", null], ["passage", "coude", null], ["coude", "fond", null]];
@@ -49,7 +48,7 @@ export class Monde {
     { this.cle = new THREE.Group(); const k = objet("cle"); k.rotation.set(D, 0, -D, "ZXY"); this.cle.add(k); const h = lueur(0xffd070, .5, .4); this.cle.add(h); this.cle.visible = false; s.add(this.cle); }
     /* Oscar, le squelette du labo */
     { const q = M.squelette, b = new THREE.Box3().setFromObject(q), k = 1.78 / (b.max.y - b.min.y); q.scale.multiplyScalar(k); q.position.y = -b.min.y * k; this.oscar.add(q); this.oscar.position.set(-8.4, 0, -28.8); s.add(this.oscar); }
-    s.add((this.cour = batirCour(M)).groupe); if (__EFFETS__) this.effets = new Effets(r, s, this.camera); this.taille();
+    s.add((this.cour = batirCour(M)).groupe); try { this.effets = new Effets(r, s, this.camera); } catch (e) { console.warn("effets d'écran indisponibles", e); r.setRenderTarget(null); } this.taille();
   }
   async preparer(): Promise<void> { const a = await this.M.avatar("male-e"); this.ombre = new Ombre(a); this.scene.add(this.ombre.objet); this.lina = await this.M.avatar("female-e"); this.lina.objet.visible = false; this.scene.add(this.lina.objet); const oeil = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }); for (const s of [-1, 1]) { const y = new THREE.Mesh(new THREE.CircleGeometry(.023, 20), oeil), h = lueur(0xdfe8ff, .16, .5); y.position.x = h.position.x = s * .073; h.position.z = .004; this.regard.add(y, h); } this.regard.visible = false; this.scene.add(this.regard); }
   installer(T: Tirage): void {

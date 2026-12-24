@@ -22,7 +22,7 @@ import type { NomPapier, Sms } from "./textes.ts";
 import { Pouls, sentir } from "./presence.ts";
 import { banc } from "./banc.ts";
 
-declare const __ESSAI__: boolean, __BANC__: boolean, __EFFETS__: boolean;
+declare const __ESSAI__: boolean, __BANC__: boolean;
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const toile = $<HTMLCanvasElement>("#toile"), corps = document.body.classList;
 const reglages = chargerReglages(), son = new Son(); son.regler(reglages.ambiance, reglages.bruitages);
@@ -182,7 +182,7 @@ function attraper(texte = attrapee[prises % attrapee.length]!): void {
     t += dt; const k = doux(t / .5); c.position.copy(p0); c.quaternion.slerpQuaternions(q0, q1, k); const l = 1.7 - .95 * doux((t - .55) / .22); o.visible = true; o.poser(p0.x + f.x * l, p0.z + f.z * l, a + 0); o.objet.rotation.y = Math.atan2(-f.x, -f.z); o.objet.position.y = p0.y + .03 - o.grandeur; o.objet.visible = t > .28; o.sourit(t > .5);
     if (t > .5 && !crie) { crie = true; son.jouer("cri", { vol: 1 }); son.jouer("choc", { vol: .9 }); } if (t > .55 && !reglages.reduit) { c.rotateZ(Math.sin(t * 34) * .018); c.rotateX(Math.sin(t * 27) * .012); }
     saisie = t > .28 ? doux((t - .28) / .4) : 0;
-    if (t > 1.55) { const yeux = __EFFETS__ && monde.effets?.marche ? .9 : 0; /* le noir d'abord, et ses yeux encore imprimés dans les nôtres */ saisie = 0; if (yeux) { monde.coupure = 4; dans(yeux * .5, () => $("#noir").classList.add("plein")); } else $("#noir").classList.add("sec", "plein"); dans(yeux, () => ($("#carton").textContent = texte)); scene = null; o.partir(); dans(3.2 + yeux, () => { if (yeux) monde.coupure = 0; monde.main.visible = true; revenir(); $("#carton").textContent = ""; $("#noir").classList.remove("sec", "plein"); corps.remove("en-scene", "danger"); }); }
+    if (t > 1.55) { const yeux = monde.effets?.marche ? .9 : 0; /* le noir d'abord, et ses yeux encore imprimés dans les nôtres */ saisie = 0; if (yeux) { monde.coupure = 4; dans(yeux * .5, () => $("#noir").classList.add("plein")); } else $("#noir").classList.add("sec", "plein"); dans(yeux, () => ($("#carton").textContent = texte)); scene = null; o.partir(); dans(3.2 + yeux, () => { if (yeux) monde.coupure = 0; monde.main.visible = true; revenir(); $("#carton").textContent = ""; $("#noir").classList.remove("sec", "plein"); corps.remove("en-scene", "danger"); }); }
   };
 }
 const PIECES_CENTRE: Record<NomEpreuve, [number, number, number]> = { cadenas: [-3.7, OEIL, -2.6], disj: [4.7, OEIL, -19], horloge: [-4.9, OEIL, -36.2], bidons: [-12.4, OEIL, -34.4], disque: [17.7, OEIL, -33.6], clavier: [1.86, OEIL, -36.3] };
@@ -416,8 +416,8 @@ function accueil(dt: number): void { // l'élève éclairé dans le couloir ; au
   temps += dt; const c = monde.camera, o = monde.ombre, portrait = innerWidth <= 700; c.fov = portrait ? 75 : 50; c.updateProjectionMatrix(); c.position.set(portrait ? .5 : -.35, 1.5, portrait ? 5.2 : 6.2); c.lookAt(portrait ? .3 : -.6, portrait ? -2.2 : 1.3, -4); const n = Math.floor(temps / 7), z = -17 + Math.min(4, n) * 4.2; if (!o.visible || Math.abs(o.p.z - z) > .1) { if (o.visible) monde.coupure = .3; o.poser(-.75, z, 0); } o.regarder(c.position); monde.main.visible = false; if (avatar) { avatar.bouger(dt); avatar.objet.rotation.y = .2 + Math.sin(temps * .3) * .1; }
 }
 function avancer(dt: number): void {
-  const M = monde, c = M.camera, t = (...k: string[]) => k.some((x) => touches.has(x)); if (aPhotographier && avatar) { aPhotographier = false; M.photographier(avatar, mode === "accueil" ? 0 : rang(etape) / (ETAPES.length - 1)); } M.marche = mode === "marche" && !panneau ? Math.hypot(joueur.v.x, joueur.v.z) : 0; if (mode === "accueil") { accueil(dt); if (__EFFETS__) ambiance(dt); M.image(dt); return; }
-  if (panneau === "papier" || panneau === "telephone") { if (__EFFETS__) ambiance(dt); M.image(dt); return; } horloge(dt); messages(dt); if (mode !== "fin") duree += dt; if (retourT > 0 && (retourT -= dt) <= 0) { $("#retour").hidden = true; recadrer(); } if (aideT > 0 && (aideT -= dt) <= 0) compris(aide); avatar?.bouger(dt);
+  const M = monde, c = M.camera, t = (...k: string[]) => k.some((x) => touches.has(x)); if (aPhotographier && avatar) { aPhotographier = false; M.photographier(avatar, mode === "accueil" ? 0 : rang(etape) / (ETAPES.length - 1)); } M.marche = mode === "marche" && !panneau ? Math.hypot(joueur.v.x, joueur.v.z) : 0; if (mode === "accueil") { accueil(dt); ambiance(dt); M.image(dt); return; }
+  if (panneau === "papier" || panneau === "telephone") { ambiance(dt); M.image(dt); return; } horloge(dt); messages(dt); if (mode !== "fin") duree += dt; if (retourT > 0 && (retourT -= dt) <= 0) { $("#retour").hidden = true; recadrer(); } if (aideT > 0 && (aideT -= dt) <= 0) compris(aide); avatar?.bouger(dt);
   if (scene) scene(dt);
   else if (mode === "gros" || (mode === "scene" && but)) { if (but && cadreDe) { cadreDe.t = Math.min(1, cadreDe.t + dt * 1.7); const k = 1 - Math.pow(1 - (cadreDe.t < 1 ? doux(cadreDe.t) : 1), 1); if (cadreDe.t < 1) { c.position.lerpVectors(cadreDe.p, but.p, k); c.quaternion.slerpQuaternions(cadreDe.q, but.q, k); c.fov = cadreDe.fov + (but.fov - cadreDe.fov) * k; } else { const e = Math.min(1, dt * 8); c.position.lerp(but.p, e); c.quaternion.slerp(but.q, e); c.fov += (but.fov - c.fov) * e; } c.updateProjectionMatrix(); } M.main.visible = false; }
   else if (mode === "marche") {
@@ -426,7 +426,7 @@ function avancer(dt: number): void {
     if (cadreDe) { cadreDe.t = Math.min(1, cadreDe.t + dt * 2.6); const k = doux(cadreDe.t), p = c.position.clone(), q = c.quaternion.clone(); c.position.lerpVectors(cadreDe.p, p, k); c.quaternion.slerpQuaternions(cadreDe.q, q, k); c.fov = cadreDe.fov + (66 - cadreDe.fov) * k; c.updateProjectionMatrix(); if (cadreDe.t >= 1) cadreDe = null; } M.main.visible = true;
     c.updateMatrixWorld(); if (joueur.distance > 2.5 && joueur.regarde > 1) compris("bouger"); lieux(); surveiller(dt); traquer(dt); charger(dt); chercher(dt); if (mode === "marche" && etape === "retour") suivre(dt); if (mode === "marche" && etape === "fuite") fuir(dt);
   }
-  craie(dt); const p = proche(), i = $("#invite"); if (p) { i.lastElementChild!.textContent = p.texte; if (i.hidden) i.hidden = false; expliquer("agir"); } else if (!i.hidden) i.hidden = true; if (__EFFETS__) ambiance(dt); M.image(dt);
+  craie(dt); const p = proche(), i = $("#invite"); if (p) { i.lastElementChild!.textContent = p.texte; if (i.hidden) i.hidden = false; expliquer("agir"); } else if (!i.hidden) i.hidden = true; ambiance(dt); M.image(dt);
 }
 /** Ce qui se déclenche en marchant. */
 function lieux(): void {

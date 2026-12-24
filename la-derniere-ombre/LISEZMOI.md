@@ -53,10 +53,9 @@ de profil s'assombrit à chaque étape, puis ses yeux deviennent blancs, puis ce
 sans qu'aucun message n'arrive veut dire que l'Ombre est tout près ; elle envoie une photo de l'élève, de dos, prise à
 l'instant dans la pièce. Ses indices, eux, sont toujours justes.
 
-## Les effets d'écran (à l'essai)
+## Les effets d'écran
 
-**Pas encore dans le jeu en ligne** : on les essaie sur une page à part (`npm run banc`). Une fois validés, mettre `EFFETS` à `true` pour
-La dernière ombre dans `src/scripts/build.ts`, puis `npm run build`. La chaise vide n'en a aucun, et son fichier ne change pas.
+Validés par Nicolas le 24/12/2026 sur une page d'essai (`npm run banc`), qui sert encore à comparer Avant et Après. La chaise vide n'en a aucun.
 
 - **La lampe** : motif de vraie ampoule, brume et poussière dans le faisceau ; les yeux et les néons débordent. La lampe violette a sa couleur et sa poussière.
 - **L'Ombre approche** (`src/presence.ts`) : à partir de 12 m, l'image grisaille, tremble, décale ses couleurs, et le noir se referme *du côté où elle est*.

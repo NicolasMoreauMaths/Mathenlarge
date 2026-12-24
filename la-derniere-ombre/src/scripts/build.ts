@@ -14,8 +14,6 @@ import { avecTouches } from "../touches.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), ".."), JEU = join(SRC, ".."), SITE = join(JEU, "..");
 const essai = process.argv.includes("--essai"), sert = process.argv.includes("--serve"), autonome = process.argv.includes("--autonome"), banc = process.argv.includes("--banc");
-/** Les effets d'écran de La dernière ombre : dans le vrai jeu une fois validés par Nicolas ; en attendant, seulement dans les essais. */
-const EFFETS = essai || banc;
 const aCote = essai || banc && !autonome;
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".ico": "image/x-icon", ".glb": "model/gltf-binary", ".mp3": "audio/mpeg" };
 const donnee = (f: string) => `data:${TYPES[extname(f)]!.split(";")[0]};base64,${readFileSync(f).toString("base64")}`;
@@ -37,7 +35,7 @@ const HISTOIRES = [
 async function construire({ dossier, nom, seul, texte, feuille }: (typeof HISTOIRES)[number]): Promise<void> {
   const commun = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning", charset: "utf8" } as const;
   const [js, css] = await Promise.all([
-    build({ ...commun, entryPoints: [join(dossier, "jeu.ts")], format: "iife", target: "es2022", define: { __ESSAI__: String(essai), __BANC__: String(banc), __EFFETS__: String(EFFETS), __RES__: JSON.stringify(aCote ? "../" : "") } }),
+    build({ ...commun, entryPoints: [join(dossier, "jeu.ts")], format: "iife", target: "es2022", define: { __ESSAI__: String(essai), __BANC__: String(banc), __RES__: JSON.stringify(aCote ? "../" : "") } }),
     build({ ...commun, entryPoints: [join(dossier, feuille)], external: ["habillage/*"], target: ["chrome107", "firefox104", "safari16"] }),
   ]);
   const styles = aCote ? css.outputFiles[0]!.text.replaceAll("habillage/", "../habillage/") : css.outputFiles[0]!.text;
