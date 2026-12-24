@@ -1,11 +1,13 @@
 // Le refuge : offres, prix, achats.
 import type { Contexte } from "./contexte.ts";
 import { index } from "./contexte.ts";
+import { formule } from "./formule.ts";
 import type { ModuleCordees } from "./cordees.ts";
 import type { ModuleEquipe } from "./equipe.ts";
 import type { ModuleQuestions } from "./questions.ts";
 import { hasard, melanger, rngPour, tirer, tirerSelonChance } from "./hasard.ts";
 import type { Rng } from "./hasard.ts";
+import type { Compagnon } from "../schemas/cartes.ts";
 import type { Carte, EtatRefuge, Partie } from "./types.ts";
 
 export function moduleRefuge({ contenu, gabarit }: Contexte, cordees: ModuleCordees, equipe: ModuleEquipe, questions: ModuleQuestions) {
@@ -23,8 +25,14 @@ export function moduleRefuge({ contenu, gabarit }: Contexte, cordees: ModuleCord
   }
 
   /* ── Offres ── */
+  /** Avec ce paquet, le compagnon pourra-t-il servir ? (inutile de proposer Lobatchevski sans carte en double) */
+  function proposable(run: Partie, c: Compagnon): boolean {
+    if (!c.proposeSi) return true;
+    const { paquet } = run;
+    return !!formule(c.proposeSi)({ doublons: paquet.length - new Set(paquet.map((x) => x.n)).size, ameliorees: paquet.filter((x) => x.bonus).length });
+  }
   function tirerCompagnons(run: Partie, nb: number, rng: Rng): string[] {
-    const libres = contenu.compagnons.filter((c) => !run.compagnons.some((x) => x.id === c.id)), res: string[] = [];
+    const libres = contenu.compagnons.filter((c) => !run.compagnons.some((x) => x.id === c.id) && proposable(run, c)), res: string[] = [];
     for (let i = 0; i < nb; i++) {
       const rarete = tirerSelonChance(refuge.tirageRaretes, rng)?.id, choix = libres.filter((c) => !res.includes(c.id));
       const bons = choix.filter((c) => c.rarete === rarete), urne = bons.length ? bons : choix;
@@ -153,7 +161,7 @@ export function moduleRefuge({ contenu, gabarit }: Contexte, cordees: ModuleCord
   }
 
   return {
-    OUTILS, ajouterCarte, genererRefuge, prixRelance, relancer, prixCompagnon, acheterCompagnon, prixRevente, vendreCompagnon, placerCompagnon, deplacerCompagnon,
+    OUTILS, ajouterCarte, proposable, genererRefuge, prixRelance, relancer, prixCompagnon, acheterCompagnon, prixRevente, vendreCompagnon, placerCompagnon, deplacerCompagnon,
     prixFiche, acheterFiche, prixOutil, acheterOutil,
   };
 }

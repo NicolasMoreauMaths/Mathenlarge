@@ -52,6 +52,7 @@ export const Compagnon = z.strictObject({
   passif: Passif.optional().describe("ajouté à chaque étape"),
   compteur: z.strictObject({ depart: z.number(), ajoute: z.number(), quand: z.enum(["finEtape", "nouvelleCordee"]), affichage: TexteATrous }).optional().describe("nombre x qui grandit pendant la partie"),
   copie: z.literal("droite").optional(),
+  proposeSi: Formule.optional().describe("le refuge ne le propose que si c'est vrai ; doublons : cartes en double dans le paquet, ameliorees : cartes améliorées"),
   ordre: z.literal(true).optional().describe("son effet dépend de l'ordre des cartes"),
   montreSomme: z.literal(true).optional().describe("l'aperçu écrit la somme des cartes"),
   notion: Texte.optional(), histoire: Texte,

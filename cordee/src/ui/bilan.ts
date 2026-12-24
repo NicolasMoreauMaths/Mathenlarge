@@ -2,8 +2,8 @@
 import { D, E, M, R, nb, t, tt, typo } from "./contexte.ts";
 import { confettis, verifierDeblocages } from "./animations.ts";
 import { ecran } from "./accueil.ts";
-import { bulle, discipline, htmlMeteo, htmlRival, medaillonRival } from "./briques.ts";
-import { afficherManche, majEquipe, majPanneau, poserCalcul, viderZone } from "./etape.ts";
+import { bulle, discipline, htmlCompagnon, htmlMeteo, htmlRival, medaillonRival } from "./briques.ts";
+import { afficherManche, annoncerDepart, majEquipe, majPanneau, poserCalcul, viderZone } from "./etape.ts";
 import { entrerRival, monter } from "./moments.ts";
 import { carteParcours } from "./parcours.ts";
 import { $, bouton, fermer, ouvrir, vue } from "./page.ts";
@@ -60,6 +60,7 @@ export function commencerEtape(): void {
   sauver();
   afficherManche(true);
   son("melange");
+  void annoncerDepart();
 }
 
 /** Ce que l'élève a travaillé pendant la partie */
@@ -81,6 +82,11 @@ function ligneMeilleure(run: Partie): string {
   return m ? ligne(t("bilan.meilleure", m), nb(m.total)) : "";
 }
 
+/** Un compagnon à compteur a grandi : « Euler progresse ! Actuellement : ×1,5 coef. » */
+function htmlGrandi(run: Partie, i: number): string {
+  const c = run.compagnons[i]!;
+  return `<div class="encart progres-comp">${htmlCompagnon(c.id, { classe: "vitrine", fin: c.fin })}<span>${tt("compagnon.progresse", { nom: M.COMPAGNONS[c.id]!.nom })} ${typo(M.effetDynamique(c))}</span></div>`;
+}
 export async function etapeGagnee(): Promise<void> {
   const run = E.run!, info = M.infoEtape(run.etape), m = run.manche!, dernier = run.etape === M.NB_ETAPES - 1, r = m.rival ? M.RIVAUX[m.rival]! : null;
   son("victoire");
@@ -115,7 +121,7 @@ export async function etapeGagnee(): Promise<void> {
   const lignes = rec.lignes.map((l) => ligne(typo(l.label), t("refuge.gain", { n: l.pieces }))).join("") + `<div class="total"><span>${t("bilan.pieces")}</span><b>${t("refuge.gain", { n: rec.total })}</b></div>`;
   ouvrir(`<div class="sur-titre">${info.nomMassif}</div><h2>${r ? t(r.femme ? "bilan.battue" : "bilan.battu", { nom: r.nom }) : t("bilan.franchi", { etape: info.etape.franchi })}</h2>` +
     `<p>${t("bilan.score", { score: m.score, objectif: m.objectif })}</p>${histoire}<div class="lignes">${lignes}</div>` +
-    rec.notes.map((n) => `<div class="encart">${typo(n)}</div>`).join("") + htmlAltitude(E.dernierGain) + `<div class="fenetre-pied">${btn("refuge", t("bilan.entrer_refuge"))}</div>`, { fixe: true });
+    rec.notes.map((n) => `<div class="encart">${typo(n)}</div>`).join("") + rec.grandis.map((i) => htmlGrandi(run, i)).join("") + htmlAltitude(E.dernierGain) + `<div class="fenetre-pied">${btn("refuge", t("bilan.entrer_refuge"))}</div>`, { fixe: true });
 }
 
 export function finDePartie(): void {
