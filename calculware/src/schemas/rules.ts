@@ -12,6 +12,8 @@ const ModeRules = z.strictObject({
   rounds_before_boss: PosInt.nullable(),
   /** Nombre total de manches ; null : jusqu'à la dernière vie (ou jusqu'au boss). */
   rounds_total: PosInt.nullable(),
+  /** Boss perdu : on le rejoue (vrai) ou la partie continue sans lui (faux). */
+  boss_retry: z.boolean(),
   speed_up_every: z.number().int().min(4).max(5),
   speed_up_step: z.number().positive().max(0.5),
   max_mult: z.number().min(1).max(2.5),
@@ -22,10 +24,28 @@ export const Rules = z.strictObject({
     start_mult: z.literal(1),
     /** Choix du joueur dans les paramètres : le tempo ne dépassera jamais cette valeur. */
     cap_choices: z.array(z.strictObject({ id: z.string(), label: shortText(40), cap_mult: z.number().min(0.5).nullable() })).min(2),
+    /** Carton d'annonce : verbe, personnage, vies. */
     announce_sec: Sec,
+    /** Annonce plus longue la première fois qu'on rencontre un micro-jeu (le geste est expliqué). */
+    announce_first_sec: Sec,
     curtain_sec: Sec,
+    success_sec: Sec,
+    speed_up_sec: Sec,
+    boss_intro_sec: Sec,
+    /** Le tic-tac commence quand il reste ce nombre de secondes. */
+    last_seconds: Sec,
   }),
   modes: z.strictObject({ story: ModeRules, mixtape: ModeRules, training: ModeRules, relay: ModeRules }),
+  /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
+  boss: z.strictObject({ errors_allowed: z.number().int().min(0) }),
+  picker: z.strictObject({
+    /** Poids d'une question selon l'écart entre sa classe et celle du joueur (0, 1, 2 ou 3 ans plus tôt). */
+    level_weights: z.tuple([Sec, Sec, Sec, Sec]),
+    /** Manche à partir de laquelle chaque effort (tier 1, 2, 3) peut sortir. */
+    tier_from_round: z.tuple([PosInt, PosInt, PosInt]),
+  }),
+  /** Le personnage réagit toutes les N réussites, ou tous les N échecs d'affilée. */
+  reactions: z.strictObject({ streak_every: PosInt, fail_streak_every: PosInt }),
   modifiers: z.strictObject({ max_active: PosInt, guides_off_tolerance_mult: z.number().min(1).max(2) }),
   scoring: z.strictObject({ success: PosInt, speed_bonus_max: PosInt, boss: PosInt, streak_bonus_step: PosInt, streak_bonus_max: PosInt }),
   capsules: z.strictObject({

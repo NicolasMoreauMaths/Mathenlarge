@@ -416,6 +416,11 @@ export function validateContent(raw: RawContent): Report {
   }
   if (rules.modes.relay.rounds_total === null || rules.modes.relay.rounds_total % 2) sayR("modes.relay.rounds_total", "nombre pair attendu : autant de manches pour chaque joueur");
 
+  if (rules.tempo.last_seconds >= Math.min(...microgames.map((m) => m.base_duration_sec / rules.modes.mixtape.max_mult))) sayR("tempo.last_seconds", "le tic-tac durerait tout le micro-jeu");
+  const [t1, t2, t3] = rules.picker.tier_from_round;
+  if (t1 !== 1 || t2 < t1 || t3 < t2) sayR("picker.tier_from_round", "l'effort 1 doit sortir dès la manche 1, puis 2, puis 3");
+  if (rules.picker.level_weights.some((w) => !(w > 0))) sayR("picker.level_weights", "un poids nul cacherait des questions");
+
   // Bibelots.
   const sayB = at("collectibles.json");
   const weight = coll.collectibles.reduce((s, c) => s + c.capsule_weight, 0);
@@ -444,6 +449,7 @@ export function validateContent(raw: RawContent): Report {
     if ((k.type === "bosses_beaten" || k.type === "boss_perfect") && k.count > characters.length) say(`impossible : il n'y a que ${characters.length} boss`);
     if (k.type === "collection_count" && k.count > coll.collectibles.length) say(`impossible : il n'y a que ${coll.collectibles.length} bibelots`);
     if (k.type === "modifier_run" && modIds.get(k.modifier_id)?.scope !== "run") say(`modificateur inconnu ou automatique « ${k.modifier_id} »`);
+    if (k.type === "fast_answers" && Math.abs(k.time_left_ratio * 10 - Math.round(k.time_left_ratio * 10)) > 1e-9) say("part de temps attendue par dixièmes (0,5 ; 0,6…) : les statistiques sont rangées ainsi");
     if (k.type === "perfect_run" && rules.modes[k.mode].lives === null) say("ce mode n'a pas de vies à perdre");
   }
 

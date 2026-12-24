@@ -59,6 +59,9 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["bibelot introuvable", (r) => { r.collectibles.collectibles[0].capsule_weight = 0.01; }, /presque introuvable/],
   ["catégorie inconnue", (r) => { r.collectibles.collectibles[0].category = "grenier"; }, /catégorie inconnue/],
   ["succès impossible", (r) => { r.achievements.achievements[0].condition.mult = 3; }, /impossible : le tempo/],
+  ["tic-tac interminable", (r) => { r.rules.tempo.last_seconds = 6; }, /tic-tac/],
+  ["efforts dans le désordre", (r) => { r.rules.picker.tier_from_round = [2, 1, 7]; }, /tier_from_round/],
+  ["part de temps trop précise", (r) => { r.achievements.achievements.find((a: Any) => a.condition.type === "fast_answers").condition.time_left_ratio = 0.55; }, /par dixièmes/],
   ["boucle musicale bancale", (r) => { r.audio.themes[0].drums.kick += "x"; }, /« kick » a 33 pas/],
   ["moment sans son", (r) => { delete r.audio.cues.round_win; }, /round_win/],
 ];

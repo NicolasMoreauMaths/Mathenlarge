@@ -3,10 +3,10 @@
 Micro-jeux frénétiques de mathématiques, de la 6e à la 3e. Jeu pour les élèves uniquement :
 ni mode enseignant, ni suivi, ni bilan.
 
-**État : étape 1 sur 3** (données, schémas, vérificateur). Pas encore de jeu à l'écran.
+**État : étape 2 sur 3** (données, moteur, son, sauvegarde). Pas encore de jeu à l'écran.
 
 1. Données, schémas Zod, `validate-ware.ts` ← fait
-2. Moteur de rythme, sauvegarde, capsules, son (Web Audio), tests
+2. Moteur de rythme, sauvegarde, capsules, son (Web Audio), tests ← fait
 3. Interface
 
 ## Commandes
@@ -53,3 +53,29 @@ il signale toute erreur en français.
 - temps suffisant au tempo maximal (lecture, réflexion, geste), sauf plafond posé par un modificateur ;
 - collection et succès réellement faisables ; au moins une vie avec toute combinaison de modificateurs ;
 - longueur des boucles musicales, et un son pour chaque moment du jeu.
+
+## Le moteur (`src/engine/`)
+
+Aucun affichage et aucune horloge dedans : l'interface envoie des évènements et dessine l'état reçu.
+
+| Fichier | Rôle |
+|---|---|
+| `run.ts` | la partie : `startRun(content, config)` puis `step(content, state, event)` → nouvel état + effets |
+| `round-view.ts` | ce qu'il faut afficher pour la question : consigne, axe, étiquettes, figure, repères |
+| `tempo.ts` | vitesse, paliers et plafonds |
+| `picker.ts`, `rng.ts` | tirage des micro-jeux et des questions, hasard à graine |
+| `judge.ts` | juste, faux ou incomplet |
+| `modifiers.ts` | combinaisons permises et effets cumulés |
+| `profile.ts`, `achievements.ts`, `capsules.ts` | progression, records, succès, distributeur, échange |
+| `storage.ts` | sauvegarde localStorage (clé `calculware:profil`) |
+| `audio/` | lecture des partitions et synthèse Web Audio |
+
+Déroulé d'une manche : `announce` → `playing` → `success` ou `correction` → (`speed_up`) → manche suivante.
+Un boss passe par `boss_intro` et pardonne une erreur (`boss_slip` : correction, chrono arrêté, nouvelle question).
+
+Côté interface (étape 3) :
+
+- `step(…, { type: "tick", dt })` à chaque image ; `draft` pendant un geste, `answer` quand il est validé ;
+- effets `cue` → `audio.cue()`, `pace` → `audio.setPace()`, `reaction` → réplique à afficher,
+  `round` → `applyRound()` et `end` → `applyEnd()`, puis `storage.save()` ;
+- `audio.unlock()` à chaque appui, `followFocus(audio)` une fois au démarrage.

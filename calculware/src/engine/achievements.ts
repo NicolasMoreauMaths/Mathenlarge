@@ -1,0 +1,39 @@
+// Succès : lus dans le profil, jamais dans la partie en cours.
+
+import type { Content } from "../content/types.ts";
+import type { Achievement } from "../schemas/achievements.ts";
+import { ownedCount } from "./capsules.ts";
+import type { Profile } from "./profile.ts";
+
+/** Avancement : { value, goal }. Le succès est atteint quand value ≥ goal. */
+export function progressOf(content: Content, p: Profile, a: Achievement): { value: number; goal: number } {
+  const k = a.condition, st = p.stats;
+  switch (k.type) {
+    case "tempo_reached": return { value: st.top_pace, goal: k.mult };
+    case "perfect_run": return { value: st.flawless[k.mode] ?? 0, goal: 1 };
+    case "streak": return { value: st.best_streak, goal: k.count };
+    case "bosses_beaten": return { value: Object.keys(st.bosses_beaten).length, goal: k.count };
+    case "boss_perfect": return { value: Object.keys(st.bosses_perfect).length, goal: k.count };
+    case "fast_answers": return { value: st.speed.slice(Math.round(k.time_left_ratio * 10)).reduce((s, n) => s + n, 0), goal: k.count };
+    case "collection_count": return { value: ownedCount(content, p), goal: k.count };
+    case "collection_complete": return { value: ownedCount(content, p), goal: content.collectibles.length };
+    case "duplicates": return { value: st.duplicates, goal: k.count };
+    case "survival_rounds": return { value: st.longest_mixtape, goal: k.count };
+    case "mechanic_wins": return { value: content.microgames.filter((m) => m.mechanic_type === k.mechanic).reduce((s, m) => s + (st.microgames[m.id]?.won ?? 0), 0), goal: k.count };
+    case "modifier_run": return { value: st.modifier_bosses[k.modifier_id] ?? 0, goal: 1 };
+    case "relay_played": return { value: st.relays, goal: k.count };
+    case "last_life_boss": return { value: st.last_life_bosses, goal: 1 };
+  }
+}
+
+export const earned = (content: Content, p: Profile, a: Achievement): boolean => { const { value, goal } = progressOf(content, p, a); return value >= goal; };
+
+/** Ajoute les succès nouvellement atteints et leurs jetons. */
+export function unlock(content: Content, before: Profile): { profile: Profile; unlocked: Achievement[] } {
+  const unlocked = content.achievements.filter((a) => !before.achievements.includes(a.id) && earned(content, before, a));
+  if (!unlocked.length) return { profile: before, unlocked };
+  const profile = structuredClone(before);
+  profile.achievements.push(...unlocked.map((a) => a.id));
+  profile.tokens += unlocked.reduce((s, a) => s + a.reward_tokens, 0);
+  return { profile, unlocked };
+}
