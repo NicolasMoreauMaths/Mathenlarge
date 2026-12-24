@@ -78,6 +78,11 @@ DOSSIERS_EXCLUS = {
     'espresso-et-equations/tests',
     'espresso-et-equations/atelier',
     'espresso-et-equations/node_modules',
+    # CalculWare ! : en cours de fabrication. Seul le jeu construit sera publié,
+    # pas ses sources ni ses tests (les banques contiennent les réponses).
+    'calculware/src',
+    'calculware/tests',
+    'calculware/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -118,6 +123,10 @@ FICHIERS_EXCLUS = {
     'espresso-et-equations/package-lock.json',
     'espresso-et-equations/tsconfig.json',
     'espresso-et-equations/.gitignore',
+    'calculware/package.json',  # fabrication de CalculWare !
+    'calculware/package-lock.json',
+    'calculware/tsconfig.json',
+    'calculware/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.
