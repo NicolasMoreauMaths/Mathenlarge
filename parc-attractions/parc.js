@@ -104,7 +104,8 @@ class Parc {
     const f = this.fond, base = this.pret['e'+this.n] || this.dernier; if(this.pret['e'+this.n]) this.dernier = base;   // l'image suivante n'est pas encore arrivée : on garde celle d'avant
     if(f && f.de && f.a){ c.drawImage(f.de, 0, y0); c.globalAlpha = Math.min(1, (t-f.t0)/700); c.drawImage(f.a, 0, y0); c.globalAlpha = 1; } else if(base) c.drawImage(base, 0, y0);
     if(this.fete && this.pret.rondes) for(const a of ['roue','manege']){
-      const R = P.rondes[a], i = Math.floor((t-this.t0fete)/(a==='roue' ? 150 : 95))%R.f.length; c.clearRect(R.x, R.y+y0, R.l, R.h); c.drawImage(this.pret.rondes, R.f[i][0], R.f[i][1], R.l, R.h, R.x, R.y+y0, R.l, R.h);
+      const R = P.rondes[a], i = Math.floor((t-this.t0fete)/(a==='roue' ? 150 : 95))%R.f.length, b = 3, x = R.x+b, y = R.y+y0+b, l = R.l-2*b, h = R.h-2*b;   // b : le bord, abîmé par la compression
+      c.clearRect(x, y, l, h); c.drawImage(this.pret.rondes, R.f[i][0]+b, R.f[i][1]+b, l, h, x, y, l, h);
     }
     if(this.nuit || this.n>=13 || this.instant!==null){
       if(this.instant!==null && this.pret.tour0){ const i = this.trame(this.instant), F = P.tour.f[i]; this.pose(this.pret['tour'+F[6]], F); }
