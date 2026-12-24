@@ -3,6 +3,8 @@ import { beatenCharacters } from "../../engine/progress.ts";
 import type { Mode } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
+import { avatarPic, myAvatar } from "../avatar.ts";
+import { freshAvatars } from "../../engine/profile.ts";
 import { h } from "../dom.ts";
 import { placeOf } from "../scene.ts";
 import { daily, dayName, squares, today, triedToday } from "./daily.ts";
@@ -10,6 +12,7 @@ import { formatNumber } from "../../engine/math/quantity.ts";
 import { capsules } from "./capsules.ts";
 import { jukebox } from "./jukebox.ts";
 import { museum } from "./museum.ts";
+import { profile as myProfile } from "./profile.ts";
 import { settings } from "./settings.ts";
 import { freeSetup, setup, story, training } from "./setup.ts";
 import { titleScreen } from "./title.ts";
@@ -47,10 +50,13 @@ export const hub = (app: App): Screen => {
     tried ? icon("coche") : fresh ? null : h("em", {}, t("daily.new")));
   const side = (key: "capsules" | "museum" | "jukebox" | "settings", make: () => Screen, tag: string | null = null) =>
     h("button", { type: "button", class: "btn ticket", onclick: () => app.go(make) }, icon(menu[key]), h("span", {}, t(`hub.${key}`)), tag ? h("em", {}, tag) : null);
+  const me = myAvatar(app), news = freshAvatars(profile).length > 0;
+  const bar = app.bar(t("hub.title"), () => app.go(() => titleScreen(app)));
+  bar.querySelector(".purse")!.before(h("button", { type: "button", class: "me", "data-cue": "", "aria-label": t("profile.open", { name: me.name }), onclick: () => app.go(() => myProfile(app, news ? "avatars" : "stamps")) }, avatarPic(app, me), h("span", {}, t("profile.title")), news ? h("em", {}, t("profile.new")) : null));
   return {
     theme: content.audio.screens.title,
     back: () => app.go(() => titleScreen(app)),
-    el: h("main", { class: "screen in-place hub" }, placeOf(app, "fair"), app.bar(t("hub.title"), () => app.go(() => titleScreen(app))),
+    el: h("main", { class: "screen in-place hub" }, placeOf(app, "fair"), bar,
       h("div", { class: "fairground" }, banner, h("div", { class: "stalls" }, ...modes)),
       h("nav", { class: "tickets" }, side("capsules", () => capsules(app), canOpen(content, profile) ? t("hub.can_open") : null), side("museum", () => museum(app)), side("jukebox", () => jukebox(app)), side("settings", () => settings(app)))),
     key: (e) => { const m = (Object.keys(open) as Mode[])[Number(e.key) - 1]; if (m && (m !== "free" || freeOpen)) app.go(open[m]); return !!m; },

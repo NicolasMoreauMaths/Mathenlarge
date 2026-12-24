@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Color, Id, MECHANICS, Text } from "./common.ts";
+import { Color, Id, MECHANICS, Text, byDevice } from "./common.ts";
 
 /** Nom d'un dessin de src/assets/objets (sans « .svg »). */
 const Art = Id;
@@ -56,7 +56,8 @@ export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("keypad_fast"), machine: Art, tint: Color }),
   /** left_art, right_art : ce qui attend de chaque côté. */
   z.strictObject({ mechanic_type: z.literal("swipe"), card: Art, left_art: Art, right_art: Art, tint: Color }),
-  z.strictObject({ mechanic_type: z.literal("catch"), item: Art, basket: Art, tint: Color }),
+  /** drum : ce sur quoi les objets rebondissent, au milieu. */
+  z.strictObject({ mechanic_type: z.literal("catch"), item: Art, basket: Art, drum: Art, ground: Color, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("whack"), creature: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("stop"), card: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("hop"), hopper: Art, goal: Art, tint: Color }),
@@ -69,6 +70,22 @@ export const Skin = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("hold_fill"), machine: Art, fill: Color }),
   z.strictObject({ mechanic_type: z.literal("slice"), item: Art, tint: Color }),
   z.strictObject({ mechanic_type: z.literal("drive"), car: Art, road: Color, tint: Color }),
+  /** ammo : ce qu'on lance ; target : ce qu'on vise ; ground : la couleur du sol.
+   *  layout : posées sur des étagères, sur des rails qui vont et viennent, pendues à une corde, ou portées par un ballon. */
+  z.strictObject({ mechanic_type: z.literal("sling"), layout: z.enum(["shelves", "rails", "ropes", "balloons"]), tool: Art, ammo: Art, target: Art, ground: Color, tint: Color }),
+  /** ball : ce qui roule ; bumper : ce qui la fait rebondir. */
+  z.strictObject({ mechanic_type: z.literal("roll"), ball: Art, bumper: Art, board: Color, tint: Color }),
+  /** shape : caisse, objet plat, ou boule. base : ce qui porte la pile ; null : une palette. */
+  z.strictObject({ mechanic_type: z.literal("stack"), shape: z.enum(["crate", "flat", "ball"]), base: Art.nullable(), block: Art, dust: Art, ground: Color, tint: Color }),
+  /** can : ce qui est posé sur l'étagère ; moving : les étagères vont et viennent. */
+  z.strictObject({ mechanic_type: z.literal("knock"), can: Art, ball: Art, moving: z.boolean(), ground: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("balance"), weight: Art, ground: Color, tint: Color }),
+  /** hook : ce qui tient la charge ; bin : où on la lâche. */
+  z.strictObject({ mechanic_type: z.literal("crane"), hook: Art, load: Art, bin: Art, ground: Color, tint: Color }),
+  /** top : qui est assis en haut de la tour. */
+  z.strictObject({ mechanic_type: z.literal("pull"), block: Art, top: Art, ground: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("rope"), item: Art, ground: Color, tint: Color }),
+  z.strictObject({ mechanic_type: z.literal("catapult"), ammo: Art, bin: Art, ground: Color, tint: Color }),
 ]);
 export type Skin = z.infer<typeof Skin>;
 export type SkinOf<M extends (typeof MECHANICS)[number]> = Extract<Skin, { mechanic_type: M }>;
@@ -78,7 +95,9 @@ export const ScenesFile = z.strictObject({
   places: z.record(z.enum(PLACES), Place),
   microgames: z.record(Id, Skin),
   /** Dessin de chaque stand du menu. */
-  menu: z.strictObject({ story: Art, mixtape: Art, free: Art, training: Art, relay: Art, daily: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art }),
+  menu: z.strictObject({ story: Art, mixtape: Art, free: Art, training: Art, relay: Art, daily: Art, capsules: Art, museum: Art, jukebox: Art, settings: Art, stamps: Art }),
+  /** Carnet de tampons : un dessin par jour, à tour de rôle ; une encre par niveau de tampon. */
+  stamps: z.strictObject({ arts: z.array(Art).min(7), inks: z.record(Id, Color) }),
   modifiers: z.record(Id, Art),
   /** Dessin de chaque farce, et de chaque niveau de difficulté. */
   pranks: z.record(Id, Art),
@@ -96,8 +115,8 @@ export type Scenes = z.infer<typeof ScenesFile>;
 export const TextsFile = z.strictObject({
   title: Text,
   tagline: Text,
-  ui: z.record(z.string().regex(/^[a-z0-9_.]+$/), Text),
-  tutorial: z.array(z.strictObject({ character_id: Id, mood: Text, art: z.array(Art).min(1), title: Text, text: Text })).min(3),
+  ui: z.record(z.string().regex(/^[a-z0-9_.]+$/), byDevice(Text)),
+  tutorial: z.array(z.strictObject({ character_id: Id, mood: Text, art: z.array(Art).min(1), title: Text, text: byDevice(Text) })).min(3),
   /** Réponse écrite par le jeu quand la question a été allégée : « {list} » reçoit les bonnes étiquettes, « and » sépare les deux dernières. */
   answer_list: z.strictObject({ rest: z.string().includes("{list}"), and: z.string() }),
   /** Le mot de l'explosion : temps écoulé, ou réponse fausse. */

@@ -7,11 +7,15 @@ import type { ProfileStorage } from "../engine/storage.ts";
 import type { AudioEngine } from "../engine/audio/audio-engine.ts";
 import type { Character } from "../schemas/characters.ts";
 import type { Achievement } from "../schemas/achievements.ts";
+import type { Avatar } from "../schemas/avatars.ts";
 import type { Cue } from "../schemas/audio.ts";
+import type { ByDevice } from "../schemas/common.ts";
 import { icon } from "./art.ts";
 import type { Mood } from "../content/check-art.ts";
-import { wearsGold } from "../engine/progress.ts";
+import { GOLD, lookOf } from "../engine/friendship.ts";
+import { avatarPic } from "./avatar.ts";
 import { Bust } from "./cast.ts";
+import type { Look } from "./cast.ts";
 import { h, replay } from "./dom.ts";
 import { creditSite } from "./site.ts";
 import { Tilt } from "./tilt.ts";
@@ -49,6 +53,7 @@ export class App {
     this.applySettings();
     // Le navigateur ne laisse le son démarrer qu'après un appui.
     for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => this.audio.unlock(), { capture: true });
+    addEventListener("pointerdown", (e) => { this.#touch = e.pointerType !== "mouse"; }, { capture: true });
     // Les capteurs aussi attendent un appui : certains appareils redemandent la permission à chaque visite.
     addEventListener("click", () => { if (this.profile.settings.tilt && !this.tilt.on) void this.setTilt(true); }, { once: true });
     addEventListener("click", (e) => { if ((e.target as Element).closest?.("button[data-cue], .btn, .tab, .stall, .choice")) this.cue("ui_click"); });
@@ -68,9 +73,14 @@ export class App {
   }
 
   // ── Textes ──
+  /** Joue-t-on au doigt ? D'abord d'après l'appareil, puis d'après le dernier geste : un portable tactile a les deux. */
+  #touch = matchMedia("(pointer: coarse)").matches;
+  /** La consigne qui va avec la façon de jouer. */
+  say = (text: ByDevice): string => (typeof text === "string" ? text : this.#touch ? text.touch : text.mouse);
   t = (key: string, holes: Record<string, unknown> = {}): string => {
-    const s = this.content.texts.ui[key];
-    if (s === undefined) throw new Error(`texte absent : ${key}`);
+    const raw = this.content.texts.ui[key];
+    if (raw === undefined) throw new Error(`texte absent : ${key}`);
+    const s = this.say(raw);
     return holesOf(s).length ? fill(s, holes) : s;
   };
   character(id: string): Character { return this.content.characters.find((c) => c.id === id)!; }
@@ -78,7 +88,7 @@ export class App {
   // ── Profil ──
   update(profile: Profile): void { this.profile = profile; this.storage.save(profile); }
   /** Enregistre un progrès et annonce les succès. */
-  gain(p: Progress): void { this.update(p.profile); for (const a of p.unlocked) this.#announce(a); }
+  gain(p: Progress): void { this.update(p.profile); for (const a of p.unlocked) this.#announce(a); for (const a of p.avatars) this.#welcome(a); }
   applySettings(): void {
     const s = this.profile.settings;
     this.audio.setSettings({ music_volume: s.music_volume, sfx_volume: s.sfx_volume, muted: s.muted });
@@ -100,6 +110,13 @@ export class App {
   #announce(a: Achievement): void {
     const xp = creditSite([a]);
     const el = h("div", { class: "toast", role: "status" }, icon("trophee"), h("div", {}, h("small", {}, this.t("end.unlocked")), h("b", {}, a.name), h("span", {}, icon("jeton"), this.t("museum.reward", { n: a.reward_tokens }) + (xp ? ` · ${this.t("museum.site_xp", { n: xp })}` : ""))));
+    this.#toasts.append(el);
+    this.cue("achievement");
+    setTimeout(() => el.remove(), 4200);
+  }
+
+  #welcome(a: Avatar): void {
+    const el = h("div", { class: "toast", role: "status" }, avatarPic(this, a), h("div", {}, h("small", {}, this.t("end.avatar")), h("b", {}, a.name)));
     this.#toasts.append(el);
     this.cue("achievement");
     setTimeout(() => el.remove(), 4200);
@@ -144,8 +161,11 @@ export class App {
     return h("button", { type: "button", class: `btn ${opts.cls ?? ""}`, onclick, disabled: opts.disabled, "data-focus": opts.focus }, opts.art ? icon(opts.art) : null, h("span", {}, label));
   }
   /** Barre du haut des menus : retour, titre, jetons. */
-  /** Le portrait d'un personnage, en or s'il l'a gagné. */
-  bust(id: string, mood: Mood = "calme"): Bust { return new Bust(id, this.content.scenes, mood, wearsGold(this.profile, id)); }
+  /** Le portrait d'un personnage, dans la tenue qu'il porte ou dans celle demandée. */
+  bust(id: string, mood: Mood = "calme", look = lookOf(this.content, this.profile, id)): Bust {
+    const outfit = this.character(id).friend.outfits.find((o) => o.id === look), worn: Look = look === GOLD ? { id: GOLD, dyes: "gold" } : outfit ? { id: outfit.id, dyes: outfit.dyes } : null;
+    return new Bust(id, this.content.scenes, mood, worn);
+  }
 
   bar(title: string, back: () => void, tokens = true): HTMLElement {
     return h("header", { class: "bar" },

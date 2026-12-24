@@ -114,7 +114,7 @@ export function solve(mg: Microgame, params: Record<string, unknown>): Solution 
       return { kind: "labels", labels: scored.map((s) => s.label) };
     }
     case "bins": {
-      const slots = "slots" in mg.view ? mg.view.slots.length : 0;
+      const slots = "slots" in mg.view && mg.view.slots ? mg.view.slots.length : 0;
       const bins: string[][] = Array.from({ length: slots }, () => []);
       for (const it of itemsOf(mg, params, rule.over)) {
         const bin = bins[evaluate(rule.bin, it.env)];

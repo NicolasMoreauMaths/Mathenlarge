@@ -42,6 +42,8 @@ export const Difficulty = z.strictObject({
   start_mult: z.number().min(1).max(1.5),
   /** S'ajoute à la vitesse maximale du mode. */
   extra_max_mult: z.number().min(0).max(0.5),
+  /** Le chrono ne descend jamais sous le temps qu'il faut à la question, multiplié par cette marge. */
+  time_margin: z.number().min(1).max(2),
   extra_lives: z.number().int().min(-3).max(0),
   score_mult: z.number().min(1).max(5),
   tokens_mult: z.number().min(1).max(4),
@@ -52,6 +54,8 @@ export const Difficulty = z.strictObject({
     more_from_round: PosInt.nullable(),
     /** Bonnes réponses à trouver au plus dans le tas ; null : toutes. */
     max_good: PosInt.nullable(),
+    /** Secondes de lecture et de calcul demandées au plus par les étiquettes : au-delà, il y en a moins (jamais moins de trois). */
+    max_effort_sec: Sec,
     /** Vrai : certains mini-jeux posent la question à l'envers (« tape les intrus »). */
     reversed: z.boolean(),
     /** Secondes ajoutées pour chaque étiquette à juger. */
@@ -91,10 +95,20 @@ export const Rules = z.strictObject({
   daily_difficulty: Id,
   /** Médailles d'un mini-jeu dans l'album : réussites demandées et jetons gagnés. */
   mastery: z.array(z.strictObject({ id: z.enum(["bronze", "argent", "or"]), label: shortText(24), wins: PosInt, tokens: PosInt })).length(3),
+  /** Tampons du défi du jour, du plus simple au plus beau : réussites demandées sur la série. */
+  stamps: z.array(z.strictObject({ id: Id, label: shortText(16), wins: PosInt })).min(1).max(4),
   /** Tous les défis d'un personnage faits : il passe en or, et ces jetons tombent. */
   gold: z.strictObject({ tokens: PosInt }),
   /** Erreurs pardonnées dans l'enchaînement d'un boss, avant de perdre une vie. */
-  boss: z.strictObject({ errors_allowed: z.number().int().min(0) }),
+  boss: z.strictObject({
+    errors_allowed: z.number().int().min(0),
+    /** Épreuves empruntées aux mini-jeux du personnage, toutes d'un geste différent, avant la question du boss. */
+    guests: z.number().int().min(0).max(5),
+    /** Part de sa durée habituelle que garde une épreuve empruntée. */
+    guest_time: z.number().min(0.5).max(1.2),
+    /** …et jamais moins que ces secondes. */
+    guest_min_sec: Sec,
+  }),
   picker: z.strictObject({
     /** Poids d'une question selon l'écart entre sa classe et celle du joueur (0, 1, 2 ou 3 ans plus tôt). */
     level_weights: z.tuple([Sec, Sec, Sec, Sec]),
@@ -121,6 +135,17 @@ export const Rules = z.strictObject({
     /** Garde-fou : nombre moyen de capsules pour finir la collection. */
     max_average_capsules: PosInt,
   }),
+  /** L'amitié : points d'un cadeau selon sa rareté, multipliés selon les goûts du personnage. */
+  friendship: z.strictObject({
+    gift_points: z.record(Rarity, PosInt),
+    taste_mult: z.strictObject({ plain: PosInt, like: PosInt, love: PosInt }),
+    /** Du premier bonjour au meilleur ami : points à réunir en tout. */
+    levels: z.array(z.strictObject({ label: shortText(20), points: PosInt })).min(3).max(6),
+    /** Niveau à partir duquel il accueille le joueur en ami. */
+    greeting_level: PosInt,
+    /** Garde-fou : nombre moyen de capsules pour devenir le meilleur ami de tout le monde. */
+    max_average_capsules: PosInt,
+  }),
   correction: z.strictObject({
     choices: z.array(z.strictObject({ id: z.string(), label: shortText(40), seconds: Sec.nullable() })).min(2),
     /** Longueur maximale de « answer » + « trap ». */
@@ -139,11 +164,16 @@ export const Rules = z.strictObject({
     /** Jouer aussi en penchant et en secouant l'appareil. */
     tilt: z.boolean(),
   }),
-  /** Temps qu'il faut au joueur : sert à vérifier que chaque question reste jouable au tempo maximal. */
+  /** Temps qu'il faut au joueur : le chrono ne descend jamais en dessous (src/engine/effort.ts). */
   playability: z.strictObject({
+    /** Le temps de poser les yeux sur la question. */
+    start_sec: z.number().min(0),
     reading_chars_per_sec: z.number().positive(),
     think_sec_by_tier: z.tuple([Sec, Sec, Sec]),
-    look_sec_per_item: z.number().min(0),
+    /** Juger ce qui est écrit : le nombre lui-même, puis ce qui s'ajoute s'il y a un calcul, une puissance, une fraction. */
+    label_sec: z.strictObject({ plain: Sec, easy_op: Sec, op: Sec, hard_op: Sec, chain: Sec, power: Sec, fraction: Sec }),
+    /** Vitesse la plus basse de ce qui défile tout seul, quand il y a beaucoup à lire. */
+    min_flow: z.number().positive().max(1),
     figure_sec: z.number().min(0),
     gesture_sec: z.record(z.enum(MECHANICS), z.strictObject({
       base: Sec, per_step: z.number().min(0),
@@ -151,6 +181,8 @@ export const Rules = z.strictObject({
       by_speed: z.boolean(),
     })),
     max_regular_sec: Sec,
+    /** Chrono le plus long qu'une question peut demander au tempo maximal : micro-jeu, rafale, boss entier. */
+    max_clock_sec: z.strictObject({ regular: Sec, burst: Sec, boss: Sec }),
     /** Rafale : plusieurs questions très courtes dans une manche. */
     max_burst_sec: Sec,
     max_boss_sec: Sec,

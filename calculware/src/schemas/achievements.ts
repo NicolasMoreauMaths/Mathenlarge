@@ -19,6 +19,8 @@ export const Condition = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("last_life_boss") }),
   z.strictObject({ type: z.literal("boss_beaten"), microgame_id: Id }),
   z.strictObject({ type: z.literal("daily_days"), count: PosInt }),
+  /** Tampons du défi du jour, de ce niveau ou plus beaux. */
+  z.strictObject({ type: z.literal("stamps"), grade: Id, count: PosInt }),
   /** Personnages battus à cette difficulté (ou plus fort). */
   z.strictObject({ type: z.literal("crowns"), difficulty: Id, count: PosInt }),
   /** Mini-jeux différents réussis au moins une fois. */
@@ -28,6 +30,11 @@ export const Condition = z.discriminatedUnion("type", [
   /** Mini-jeux qui ont cette médaille dans l'album. */
   z.strictObject({ type: z.literal("medals"), medal: z.enum(["bronze", "argent", "or"]), count: PosInt }),
   z.strictObject({ type: z.literal("free_rounds"), count: PosInt }),
+  /** Personnages dont l'amitié a atteint ce niveau. */
+  z.strictObject({ type: z.literal("friends"), level: PosInt, count: PosInt }),
+  /** L'amitié d'un personnage précis. */
+  z.strictObject({ type: z.literal("friend_of"), character_id: Id, level: PosInt }),
+  z.strictObject({ type: z.literal("gifts"), count: PosInt }),
   /** Manches réussies malgré une farce. */
   z.strictObject({ type: z.literal("pranks_survived"), count: PosInt }),
 ]);

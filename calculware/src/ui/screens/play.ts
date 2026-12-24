@@ -1,6 +1,6 @@
 // La partie : fait avancer la machine à états et montre ce qu'elle dit. Aucune règle ici.
 
-import { BOOM_MS, boom } from "../boom.ts";
+import { BOOM_MS, RUBBLE_MS, boom, rubble } from "../boom.ts";
 import { viewOf } from "../../engine/round-view.ts";
 import { asked, houseRule, houseText, startRun, step } from "../../engine/run.ts";
 import type { Effect, EndRecord, RoundRecord, RunConfig, RunEvent, RunState } from "../../engine/run.ts";
@@ -10,7 +10,9 @@ import { solve } from "../../engine/math/solve.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { HouseRule } from "../../schemas/characters.ts";
 import type { Achievement } from "../../schemas/achievements.ts";
+import type { Avatar } from "../../schemas/avatars.ts";
 import type { Mechanic as Gesture } from "../../schemas/common.ts";
+import type { Microgame } from "../../schemas/microgames.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { Bust } from "../cast.ts";
@@ -25,11 +27,11 @@ import { ending } from "./ending.ts";
 import { hub } from "./hub.ts";
 
 /** Gestes qui se jouent aussi en penchant l'appareil. */
-const LEANS: Gesture[] = ["catch", "drive", "swipe"];
+const LEANS: Gesture[] = ["catch", "drive", "swipe", "roll", "crane"];
 /** Délai pendant lequel un appui ne passe pas l'écran qui vient d'arriver : il visait le précédent. */
 const GRACE_MS = 420;
 
-export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null; gold: string | null };
+export type Haul = { tokens: number; unlocked: Achievement[]; record: boolean; bestStreak: number; successes: number; medals: string[]; trophy: string | null; gold: string | null; avatars: Avatar[] };
 
 export function play(app: App, config: RunConfig, again: () => Screen): Screen { return new Play(app, config, again); }
 
@@ -41,7 +43,7 @@ class Play implements Screen {
   #again: () => Screen;
   #s: RunState;
   #pending: Effect[];
-  #haul: Haul = { tokens: 0, unlocked: [], record: false, bestStreak: 0, successes: 0, medals: [], trophy: null, gold: null };
+  #haul: Haul = { tokens: 0, unlocked: [], record: false, bestStreak: 0, successes: 0, medals: [], trophy: null, gold: null, avatars: [] };
   #known: Set<string>;
   #mech: Mechanic | null = null;
   #show: PrankShow | null = null;
@@ -64,7 +66,7 @@ class Play implements Screen {
   #cabinet = h("div", { class: "cabinet" });
   #hero = h("div", { class: "hero" });
   #bubble = h("p", { class: "bubble", "aria-live": "polite" });
-  #fuse = h("div", { class: "fuse", "aria-hidden": "true" }, h("i", { class: "rope" }), icon("flamme", "spark"), icon("bombe", "bomb"));
+  #fuse = h("div", { class: "fuse", "aria-hidden": "true" }, h("i", { class: "wick" }), icon("flamme", "spark"), icon("bombe", "bomb"));
   #curtain = h("div", { class: "curtain" });
   #next = h("div", { class: "go-on" });
   #stamp = h("div", { class: "stamp-zone", "aria-live": "polite" });
@@ -135,7 +137,8 @@ class Play implements Screen {
     if (!this.#s.paused && !waiting) {
       this.#send({ type: "tick", dt });
       const { stage } = this.#s;
-      if (!this.#dead && stage.id === "playing") { const side = this.#app.tilt.side; if (side !== null) this.#mech?.tilt(side); this.#mech?.tick(dt); this.#show?.tick(dt, 1 - stage.left! / stage.total!); }
+      if (!this.#dead && stage.id === "playing") { const { side, forth } = this.#app.tilt; if (side !== null) this.#mech?.tilt(side, forth ?? 0); this.#mech?.tick(dt); this.#show?.tick(dt, 1 - stage.left! / stage.total!); }
+      else if (!this.#dead) this.#mech?.after(dt);
     }
     if (!this.#dead) this.#frame = requestAnimationFrame(this.#loop);
   };
@@ -152,6 +155,7 @@ class Play implements Screen {
         this.#app.update(p.profile);
         this.#haul.tokens += p.tokens + p.unlocked.reduce((n, a) => n + a.reward_tokens, 0);
         this.#haul.unlocked.push(...p.unlocked);
+        this.#haul.avatars.push(...p.avatars);
         this.#haul.record ||= p.record;
         if (p.medal) this.#haul.medals.push(p.medal.id);
         this.#medal = p.medal?.id ?? null;
@@ -164,25 +168,29 @@ class Play implements Screen {
   #medal: string | null = null;
   /** Une question du boss est réussie : la suivante arrive déjà, alors tout l'écran le dit en vert. */
   #hit(): void {
-    this.#blink(icon("coche"));
+    this.#blink(icon("coche"), asked(this.#app.content, this.#s).mg);
     this.#flash.setAttribute("aria-label", this.#app.t("play.step", { n: this.#s.current.index }));
     this.#bust?.mood("joie", "jump");
   }
   #blinkId = 0;
-  #blink(mark: HTMLElement | null = null): void {
+  /** next : l'épreuve suivante d'un boss ne se joue pas pareil, son verbe claque à l'écran. */
+  #blink(mark: HTMLElement | null = null, next: Microgame | null = null): void {
     clearTimeout(this.#blinkId);
     const f = h("i", { class: "glow" });
-    this.#flash.replaceChildren(f, ...(mark ? [h("div", { class: "bravo" }, mark)] : []));
-    this.#blinkId = window.setTimeout(() => this.#flash.replaceChildren(), 720);
+    this.#flash.replaceChildren(f, ...(mark ? [next && this.#s.current.games.length > 1 && this.#s.current.games[this.#s.current.index - 1] !== next.id ? h("div", { class: "next-call" }, mark, h("strong", { class: "verb" }, next.verb_call)) : h("div", { class: "bravo" }, mark)] : []));
+    this.#blinkId = window.setTimeout(() => this.#flash.replaceChildren(), 820);
   }
   /** La bombe saute : temps écoulé ou mauvaise réponse. Rien n'attend la fin de l'explosion. */
   #explode(timeout: boolean): void {
     clearTimeout(this.#blinkId);
     const { booms } = this.#app.content.texts, words = timeout ? booms.time_up : booms.wrong;
     this.#flash.replaceChildren(boom(words[this.#s.round % words.length]!));
+    this.#rubble?.stop();
+    if (!this.#app.calm) { const r = this.#rubble = rubble(this.el); this.el.append(r.el); setTimeout(r.stop, RUBBLE_MS); }
     if (!this.#app.calm) navigator.vibrate?.(timeout ? [40, 20, 160] : 90);
     this.#blinkId = window.setTimeout(() => this.#flash.replaceChildren(), BOOM_MS);
   }
+  #rubble: { stop: () => void } | null = null;
   /** Ce que la règle de la maison vient de faire, à dire avec le résultat. */
   #fired: string | null = null;
   #scored(r: RoundRecord): void {
@@ -300,8 +308,10 @@ class Play implements Screen {
 
   /** Le rideau : verbe, personnage, vies. */
   #announce(): void {
-    const s = this.#s, { t, content } = this.#app, { mg } = asked(content, s), c = this.#app.character(mg.character_id);
-    const fresh = !this.#known.has(mg.id), special = this.#special(s.stage.id === "boss_intro"), boss = s.stage.id === "boss_intro", relay = this.#config.mode === "relay", p = s.players[s.turn]!;
+    const s = this.#s, { t, content } = this.#app, boss = s.stage.id === "boss_intro", mg = boss ? content.microgames.find((m) => m.id === s.current.microgame_id)! : asked(content, s).mg, c = this.#app.character(mg.character_id);
+    /** Épreuves surprises avant la question du boss. */
+    const guests = s.current.games.filter((id) => id !== mg.id).length;
+    const fresh = !this.#known.has(mg.id), special = this.#special(boss), relay = this.#config.mode === "relay", p = s.players[s.turn]!;
     this.#stamp.replaceChildren();
     this.#show?.destroy(); this.#show = null;
     this.#flash.replaceChildren();
@@ -321,9 +331,9 @@ class Play implements Screen {
           boss ? h("div", { class: "alert" }, t("play.boss_alert")) : fresh ? h("div", { class: "fresh" }, t("play.new")) : null,
           h("strong", { class: "verb" }, boss ? mg.name : mg.verb_call),
           special ? h("div", { class: "house-call" }, special) : null,
-          fresh || boss ? h("div", { class: "how" }, icon("main"), h("span", {}, mg.gesture_hint)) : null,
+          fresh || boss ? h("div", { class: "how" }, icon("main"), h("span", {}, boss && guests ? t("play.boss_plan", { n: guests }) : this.#app.say(mg.gesture_hint))) : null,
           // La première fois, la farce s'explique ; ensuite son nom suffit.
-          pranks.length ? h("div", { class: "tricks" }, ...pranks.map((x) => h("div", { class: "trick" }, icon(content.scenes.pranks[x.id]!), h("span", {}, h("b", {}, x.label), this.#app.tilt.live && SHAKEABLE.includes(x.type) ? h("small", {}, t("gesture.shake")) : this.#app.profile.pranks_seen.includes(x.id) ? null : h("small", {}, x.description))))) : null,
+          pranks.length ? h("div", { class: "tricks" }, ...pranks.map((x) => h("div", { class: "trick" }, icon(content.scenes.pranks[x.id]!), h("span", {}, h("b", {}, x.label), this.#app.tilt.live && SHAKEABLE.includes(x.type) ? h("small", {}, t("gesture.shake")) : this.#app.profile.pranks_seen.includes(x.id) ? null : h("small", {}, this.#app.say(x.description)))))) : null,
           p.lives !== null && !pranks.length ? h("div", { class: "cart-lives" }, ...Array.from({ length: Math.min(p.lives, 7) }, () => icon("coeur"))) : null,
           relay ? h("div", { class: "ready" }, t("relay.ready")) : null)));
   }
@@ -368,10 +378,10 @@ class Play implements Screen {
     this.#mech.el.classList.toggle("mirror", view.mirror);
     this.#cabinet.dataset.mechanic = mg.mechanic_type;
     this.#cabinet.dataset.preset = preset.id;
-    this.#cabinet.replaceChildren(this.#mech.el, ...(fresh && s.current.index === 0 ? [h("div", { class: `demo ${mg.mechanic_type}`, "aria-hidden": "true" }, icon("main"), h("b", {}, t(`gesture.${mg.mechanic_type}`), this.#app.tilt.live && LEANS.includes(mg.mechanic_type) ? h("span", { class: "tilt-tip" }, t("gesture.tilt")) : null))] : []));
+    this.#cabinet.replaceChildren(this.#mech.el, ...(fresh ? [h("div", { class: `demo ${mg.mechanic_type}`, "aria-hidden": "true" }, icon("main"), h("b", {}, t(`gesture.${mg.mechanic_type}`), this.#app.tilt.live && LEANS.includes(mg.mechanic_type) ? h("span", { class: "tilt-tip" }, t("gesture.tilt")) : null))] : []));
     if (s.current.pranks.length) {
       this.#show ??= new PrankShow(s.current.pranks.map((id) => prankOf(content, id)), { cabinet: this.#cabinet, banner: this.#banner, page: this.el, gesture: mg.mechanic_type, calm: this.#app.calm, art: (id) => content.scenes.pranks[id]!, ads: content.texts.ads, shoo: () => cue("cut") });
-      this.#show.mount();
+      this.#show.mount(mg.mechanic_type);
       this.#show.hide(false);
     }
     this.#mech.measure();

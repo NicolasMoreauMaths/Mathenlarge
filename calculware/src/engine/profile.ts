@@ -5,12 +5,13 @@
 import { z } from "zod";
 import type { Content } from "../content/types.ts";
 import { Level } from "../schemas/common.ts";
-import { earned, unlock } from "./achievements.ts";
+import { earned, newAvatars, ownsAvatar, unlock } from "./achievements.ts";
 import { difficultyOf } from "./pranks.ts";
 import { conquestKey, goldProgress, medalFor, medalOf } from "./progress.ts";
 import type { Medal } from "./progress.ts";
 import type { EndRecord, RoundRecord, RunConfig } from "./run.ts";
 import type { Achievement } from "../schemas/achievements.ts";
+import type { Avatar } from "../schemas/avatars.ts";
 
 export const PROFILE_VERSION = 1;
 /** Nombre de manches que l'on garde en mémoire pour ne pas resservir les mêmes mini-jeux. */
@@ -22,8 +23,9 @@ const Tally = z.record(z.string(), Count).catch(() => ({}));
 /** Joués, gagnés, meilleure part de temps restante. */
 const Played = z.record(z.string(), z.object({ played: Count, won: Count, best_time_left: z.number().min(0).max(1) })).catch(() => ({}));
 
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Daily = z.object({
-  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), level: Level,
+  day: Day, level: Level,
   /** Une case par manche jouée. */
   rounds: z.array(z.object({ won: z.boolean(), boss: z.boolean() })).max(50),
   score: Count, done: z.boolean(),
@@ -62,6 +64,10 @@ const schemaFor = (content: Content, seed: number) => {
     /** Personnages passés en or (acquis pour toujours), et ceux dont la tenue est rangée. */
     gold: z.array(z.string()).catch(() => []),
     gold_off: z.array(z.string()).catch(() => []),
+    /** Amitié : points par personnage, cadeaux offerts (« tata-tartine:cle-du-fournil »), tenue portée. */
+    friendship: Tally,
+    gifts: Tally,
+    outfits: z.record(z.string(), z.string()).catch(() => ({})),
     /** Meilleurs scores : « story:tata-tartine », « mixtape ». */
     best: Tally,
     stats: z.object({
@@ -77,6 +83,12 @@ const schemaFor = (content: Content, seed: number) => {
     daily: Daily.nullable().catch(null),
     /** Défis du jour menés jusqu'au bout. */
     daily_days: Count.catch(0),
+    /** Carnet du défi du jour : date → réussites et score de chaque défi terminé. */
+    days: z.record(Day, z.object({ wins: Count, score: Count })).catch(() => ({})),
+    /** Avatar porté, avatars gagnés (acquis pour toujours), et ceux que le joueur a déjà vus dans son profil. */
+    avatar: oneOf(content.avatars, content.avatars[0]!.id),
+    avatars: z.array(z.string()).catch(() => []),
+    avatars_seen: z.array(z.string()).catch(() => []),
   });
 };
 const emptyStats = () => ({
@@ -93,15 +105,32 @@ export type Profile = z.infer<ReturnType<typeof schemaFor>>;
 export function newProfile(content: Content, seed: number): Profile {
   return {
     version: PROFILE_VERSION, settings: { ...content.rules.settings_defaults }, level: null, tokens: 0, points: 0, collection: {},
-    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], gold: [], gold_off: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
+    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], gold: [], gold_off: [], friendship: {}, gifts: {}, outfits: {}, best: {}, stats: emptyStats(), daily: null, daily_days: 0,
+    days: {}, avatar: content.avatars[0]!.id, avatars: [], avatars_seen: [],
   };
 }
 
 /** Relit un profil enregistré ; null s'il est méconnaissable (ou d'une version future). */
 export function readProfile(content: Content, data: unknown, seed: number): Profile | null {
   const r = schemaFor(content, seed >>> 0).safeParse(data);
-  return r.success ? r.data : null;
+  if (!r.success) return null;
+  const p = r.data;
+  // Sauvegarde d'avant le carnet : le dernier défi terminé y entre à sa date.
+  if (!(data as { days?: unknown }).days && p.daily?.done) p.days[p.daily.day] = dayResult(p.daily);
+  // Avatars déjà mérités : ils attendent dans le profil, sans rafale d'annonces.
+  p.avatars.push(...newAvatars(content, p).map((a) => a.id));
+  if (!content.avatars.some((a) => a.id === p.avatar && ownsAvatar(p, a))) p.avatar = content.avatars[0]!.id;
+  return p;
 }
+const dayResult = (d: Daily) => ({ wins: d.rounds.filter((x) => x.won).length, score: d.score });
+
+/** Change d'avatar, si le joueur l'a. */
+export function wearAvatar(content: Content, p: Profile, id: string): Profile {
+  const a = content.avatars.find((x) => x.id === id);
+  return a && ownsAvatar(p, a) ? { ...p, avatar: id } : p;
+}
+/** Avatars gagnés que le joueur n'a pas encore vus dans son profil. */
+export const freshAvatars = (p: Profile): string[] => p.avatars.filter((id) => !p.avatars_seen.includes(id));
 
 /** Le jour du joueur, à l'heure de son appareil : « 2026-12-24 ». */
 export const dayOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -119,7 +148,9 @@ export type Progress = { profile: Profile; tokens: number; unlocked: Achievement
   /** Médaille de l'album qui vient de tomber, et trophée gagné. */
   medal: Medal | null; trophy: string | null;
   /** Personnage qui vient de passer en or. */
-  gold: string | null };
+  gold: string | null;
+  /** Avatars qui viennent d'être gagnés. */
+  avatars: Avatar[] };
 
 function bump(tally: Record<string, number>, key: string): void { tally[key] = (tally[key] ?? 0) + 1; }
 
@@ -198,6 +229,7 @@ export function applyEnd(content: Content, before: Profile, e: EndRecord): Progr
   if (e.day !== null && e.outcome === "done" && p.daily?.day === e.day && !p.daily.done) {
     p.daily.done = true;
     p.daily_days++;
+    p.days[e.day] = dayResult(p.daily);
     tokens += content.rules.capsules.tokens_per_daily;
   }
   if (e.mode === "relay" && e.outcome === "done") p.stats.relays++;
@@ -210,8 +242,8 @@ export function reward(content: Content, p: Profile, tokens = 0, record = false)
   // Tous les défis d'un personnage sont faits : il passe en or, pour toujours.
   const gold = content.characters.find((c) => { const { value, goal } = goldProgress(content, p, c.id); return !p.gold.includes(c.id) && goal > 0 && value >= goal; })?.id ?? null;
   if (gold) { p = { ...p, gold: [...p.gold, gold], tokens: p.tokens + content.rules.gold.tokens }; tokens += content.rules.gold.tokens; }
-  const { profile, unlocked } = unlock(content, p);
-  return { profile, tokens, unlocked, record, medal: null, trophy: null, gold };
+  const { profile, unlocked } = unlock(content, p), avatars = newAvatars(content, profile);
+  return { profile: avatars.length ? { ...profile, avatars: [...profile.avatars, ...avatars.map((a) => a.id)] } : profile, tokens, unlocked, record, medal: null, trophy: null, gold, avatars };
 }
 
 /** Remet le profil à zéro. Les réglages et la classe restent ; la collection aussi, si on le demande. */
@@ -222,7 +254,11 @@ export function resetProfile(content: Content, before: Profile, keepCollection: 
   if (!keepCollection) return p;
   p.collection = { ...before.collection };
   p.points = before.points;
+  // Le carnet et les avatars sont une collection comme une autre.
+  p.days = { ...before.days }; p.daily_days = before.daily_days;
+  p.avatar = before.avatar; p.avatars = [...before.avatars]; p.avatars_seen = [...before.avatars_seen];
   p.gold = [...before.gold]; p.gold_off = [...before.gold_off];
+  p.friendship = { ...before.friendship }; p.gifts = { ...before.gifts }; p.outfits = { ...before.outfits };
   // Les trophées gardés gardent aussi leur couronne.
   p.stats = { ...p.stats, conquests: { ...before.stats.conquests }, chapters_won: { ...before.stats.chapters_won }, capsules: before.stats.capsules, duplicates: before.stats.duplicates };
   // Les succès de collection restent acquis, sinon ils paieraient leurs jetons une deuxième fois.

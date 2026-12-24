@@ -51,8 +51,9 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["nom inconnu dans une formule", (r) => { microgame(r, "lou-voile").validator_rule.expected = "180 - a - c"; }, /nom inconnu/],
   ["consigne avec un trou inconnu", (r) => { microgame(r, "lou-cap").prompt = "Ouvre {angl}"; }, /ne correspond à aucun paramètre/],
   ["règle impossible avec le geste", (r) => { microgame(r, "lou-cap").validator_rule = { check: "exact_number", expected: "angle" }; }, /règle impossible/],
-  ["durée trop courte", (r) => { microgame(r, "nitro-klaxon").base_duration_sec = 3; }, /injouable au tempo/],
-  ["boss sans plafond de tempo", (r) => { microgame(r, "tartine-piece-montee").base_duration_sec = 16; microgame(r, "tartine-piece-montee").tempo_cap_modifier_id = null; }, /injouable au tempo ×1.6/],
+  ["durée trop courte", (r) => { microgame(r, "nitro-klaxon").base_duration_sec = 3; }, /nitro-klaxon durée trop courte/],
+  ["boss trop court", (r) => { microgame(r, "tartine-piece-montee").base_duration_sec = 3; }, /tartine-piece-montee durée trop courte/],
+  ["combat interminable", (r) => { r.rules.boss.guest_time = 1.2; r.rules.playability.max_clock_sec.boss = 40; }, /combat trop long/],
   ["modificateur inconnu", (r) => { microgame(r, "lou-tempete").tempo_cap_modifier_id = "nimporte"; }, /modificateur inconnu/],
   ["combinaison qui ne laisse aucune vie", (r) => { r.modifiers.modifiers.find((m: Any) => m.id === "funambule").extra_lives = -4; }, /ne laisse aucune vie/],
   ["incompatibilité à sens unique", (r) => { r.modifiers.modifiers[0].incompatible_with = []; }, /doit aussi déclarer/],
@@ -65,15 +66,21 @@ const DAMAGES: [string, (raw: Any) => void, RegExp][] = [
   ["boucle musicale bancale", (r) => { r.audio.themes[0].drums.kick += "x"; }, /« kick » a 257 pas/],
   ["règle de la maison en double", (r) => { r.characters.characters[1].house_rule = r.characters.characters[0].house_rule; }, /sert à deux personnages/],
   ["trou inconnu dans une règle", (r) => { r.characters.characters[0].house_rule.description = "Gagne {secondes}"; }, /trou inconnu/],
+  ["boss qui invite des épreuves sans leur laisser le temps", (r) => { r.rules.boss.guest_time = 0.5; r.rules.boss.guest_min_sec = 2; }, /n'a pas le temps d'être jouée/],
   ["rafale chez un autre personnage", (r) => { microgame(r, "lou-carre").phases = 2; }, /vont avec la règle « burst »/],
+  ["coup de cœur impossible à offrir", (r) => { r.characters.characters[0].friend.loves[0] = "trophee-tata-tartine-normal"; }, /impossible à offrir/],
+  ["confidence oubliée", (r) => { r.characters.characters[0].friend.secrets.pop(); }, /4 confidence\(s\) pour 5 niveaux/],
+  ["tenue impossible à gagner", (r) => { r.characters.characters[0].friend.outfits[0].level = 6; }, /tenue impossible à gagner/],
+  ["amitié interminable", (r) => { r.rules.friendship.levels[4].points = 900; }, /meilleur ami de tout le monde/],
+  ["avatar d'un ami inconnu", (r) => { r.avatars.avatars.find((a: Any) => a.condition?.type === "friend_of").condition.character_id = "wario"; }, /personnage ou niveau d'amitié inconnu/],
   ["moment sans son", (r) => { delete r.audio.cues.round_win; }, /round_win/],
 ];
 for (const [name, damage, expected] of DAMAGES) test(`refuse : ${name}`, () => assert.match(errorsAfter(damage), expected));
 
-test("durée trop courte acceptée si un modificateur plafonne le tempo", () => {
-  const damage = (cap: boolean) => (r: Any) => { const m = microgame(r, "nitro-klaxon"); m.base_duration_sec = 14; if (cap) m.tempo_cap_modifier_id = "souffle-du-boss"; };
-  assert.match(errorsAfter(damage(false)), /nitro-klaxon injouable/);
-  assert.equal(errorsAfter(damage(true)), "");
+test("une question trop lourde pour un jeu de rapidité est refusée, la même en plus simple est acceptée", () => {
+  const panels = (list: string[], right: string[], answer: string) => (r: Any) => { const p = preset(r, "lou-recifs-05"); p.params.panneaux = list; p.expected = right; p.correction.answer = answer; };
+  assert.match(errorsAfter(panels(["135 + 45", "135 + 55", "68 + 122", "68 + 112", "107 + 73", "107 + 83"], ["135 + 45", "68 + 112", "107 + 73"], "135 + 45 = 180 ; 68 + 112 = 180 ; 107 + 73 = 180")), /question trop lourde/);
+  assert.equal(errorsAfter(panels(["90 + 90", "90 + 80", "60 + 110", "60 + 120", "100 + 80", "100 + 90"], ["90 + 90", "60 + 120", "100 + 80"], "90 + 90 = 180 ; 60 + 120 = 180 ; 100 + 80 = 180")), "");
 });
 
 test("lecture des écritures mathématiques", () => {
