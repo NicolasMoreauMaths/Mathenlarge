@@ -249,7 +249,7 @@
   @media(max-width:640px){.reglage{flex-wrap:nowrap!important;gap:.4rem!important;font-size:.92rem;}}
 </style>
 </head>
-<body>
+<body data-cq="non">
 <nav class="barre" aria-label="Progression">
   <a href="index.html" class="btn-retour-flottant">🏠 Menu</a>
   <div class="jalons" id="jalons"></div>
@@ -367,6 +367,7 @@
   </section>
 </main>
 
+<script src="fiche-theme.js"></script>
 <script>
 const CLE = 'mathenlarge:4eme_ch11_exercice1:chantier';           // à changer pour chaque fiche
 const DEBUT = 0;                                             // étape de la cabane au départ
@@ -424,9 +425,10 @@ Q.forEach(q => {
   if(q.querySelector('.indice2')){ q.querySelector('.indice').insertAdjacentHTML('beforeend', '<button type="button" class="lien b-indice2" aria-expanded="false">Encore un indice</button>');
     q.querySelector('.b-indice2').addEventListener('click', e => { const o = q.classList.toggle('montre-indice2'); e.target.setAttribute('aria-expanded', o); e.target.textContent = o ? 'Masquer le deuxième indice' : 'Encore un indice'; }); }
   $$('.bilan button', q).forEach(b => b.addEventListener('click', () => {
-    etat[q.id] = etat[q.id]===b.dataset.e ? undefined : b.dataset.e; progression();
+    const avant = etat[q.id]; etat[q.id] = choisit(q, avant, b.dataset.e); progression();
     $$('.piece').forEach(p => p.remove());
-    if(etat[q.id]==='ok') b.parentNode.insertAdjacentHTML('afterend', `<div class="piece" role="status"><img src="${image(etape)}" alt="" width="1100" height="880"><span>Tu viens de poser ${PIECES[etape]}.</span></div>`);
+    if(etat[q.id]==='ok' && avant!=='ok') q.querySelector('.correction').insertAdjacentHTML('afterend', `<div class="piece" role="status"><img src="${image(etape)}" alt="" width="1100" height="880"><span>Tu viens de poser ${PIECES[etape]}.</span></div>`);
+    if(etat[q.id]) releve(q, () => ouvre(q, false));
   }));
 });
 function ouvre(q, oui){
@@ -459,5 +461,6 @@ maths(document.body);
     <script src="calculatrice.js" defer></script>
 <script src="imprimer.js" defer></script>
 <script src="indices.js" defer></script>
+<script src="corrections.js" defer></script>
 </body>
 </html>
