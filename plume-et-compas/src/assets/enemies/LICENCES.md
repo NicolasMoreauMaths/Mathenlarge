@@ -1,14 +1,14 @@
 # Dessins de monstres repris de ressources libres
 
-Les dessins qui ne figurent pas dans ce tableau ont été créés pour le jeu.
+Les dessins qui ne figurent pas dans ces tableaux ont été créés pour le jeu.
 
 | Ressource | Auteur | Licence | Utilisée pour |
 |---|---|---|---|
-| [OpenMoji](https://openmoji.org/) 17.0 | projet OpenMoji | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | le corps des 15 monstres ci-dessous |
+| [OpenMoji](https://openmoji.org/) 17.0 | projet OpenMoji | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | le corps des 30 monstres ci-dessous |
 | [Monster Builder Pack](https://opengameart.org/content/monster-builder-pack) | Kenney (kenney.nl) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | leurs yeux, sourcils, bouches, bras et jambes |
 
 Modifications : couleurs remplacées par celles du jeu, quelques détails retirés (lettres, étiquette,
-filament, porte, fenêtres), visage et membres ajoutés. Ces 15 fichiers sont donc partagés sous la même
+filament, porte, fenêtres), visage et membres ajoutés. Ces 30 fichiers sont donc partagés sous la même
 licence qu'OpenMoji, **CC BY-SA 4.0**.
 
 | Fichier | Dessin OpenMoji d'origine |
@@ -28,3 +28,66 @@ licence qu'OpenMoji, **CC BY-SA 4.0**.
 | `enemy-piece-montee.svg` | 1F382, birthday cake |
 | `enemy-imprimante-folle.svg` | 1F5A8, printer |
 | `enemy-controle-surprise.svg` | 1F3EB, school |
+| `enemy-cookie-arrondi.svg` | 1F36A, cookie |
+| `enemy-poisson-gonfle.svg` | 1F421, blowfish |
+| `enemy-champignon-geant.svg` | 1F344, mushroom |
+| `enemy-piece-faussee.svg` | 1FA99, coin |
+| `enemy-citrouille-au-carre.svg` | 1F383, jack-o-lantern |
+| `enemy-nuage-d-excuses.svg` | 1F327, cloud with rain |
+| `enemy-tableau-decadre.svg` | 1F5BC, framed picture |
+| `enemy-valise-mal-defaite.svg` | 1F9F3, luggage |
+| `enemy-pile-de-crepes.svg` | 1F95E, pancakes |
+| `enemy-miroir-menteur.svg` | 1FA9E, mirror |
+| `enemy-bulletin-vengeur.svg` | 1F4CB, clipboard |
+| `enemy-donut-glouton.svg` | 1F369, doughnut |
+| `enemy-soucoupe-pressee.svg` | 1F6F8, flying saucer |
+| `enemy-robot-tout-cuit.svg` | 1F916, robot |
+| `enemy-volcan-de-minuit.svg` | 1F30B, volcano |
+
+## Personnages des decks
+
+`hero-compas.svg`, `hero-encrier.svg` et `hero-gomme.svg` reprennent le héros du jeu (`hero.svg`) avec d'autres
+couleurs et un objet d'OpenMoji en main : 1F6E1, shield ; 1F58C, paintbrush ; 270F, pencil. Licence : CC BY-SA 4.0.
+
+## Pictogrammes des cartes et des objets (`src/assets/icons/`)
+
+Dessins d'OpenMoji 17.0 recolorés et recadrés, partagés sous la même licence, CC BY-SA 4.0.
+
+| Fichier | Dessin OpenMoji d'origine |
+|---|---|
+| `card-echelle.svg` | 1FA9C, ladder |
+| `card-chaine.svg` | 26D3, chains |
+| `card-vague.svg` | 1F30A, water wave |
+| `card-frise.svg` | 1F9F1, brick |
+| `card-tambour.svg` | 1F941, drum |
+| `card-courbe.svg` | 1F4C8, chart increasing |
+| `card-stylo-plume.svg` | 1F58B, fountain pen |
+| `card-bouee.svg` | 1F6DF, ring buoy |
+| `card-boulier.svg` | 1F9EE, abacus |
+| `card-boomerang.svg` | 1FA83, boomerang |
+| `card-coquillage.svg` | 1F41A, spiral shell |
+| `card-papillon.svg` | 1F98B, butterfly |
+| `card-carte-du-monde.svg` | 1F5FA, world map |
+| `card-diagramme.svg` | 1F4CA, bar chart |
+| `card-tortue.svg` | 1F422, turtle |
+| `card-goutte.svg` | 1F4A7, droplet |
+| `card-eclaboussures.svg` | 1F4A6, sweat droplets |
+| `card-bulles.svg` | 1FAE7, bubbles |
+| `card-fantome.svg` | 1F47B, ghost |
+| `card-trou.svg` | 1F573, hole |
+| `card-eprouvette.svg` | 1F9EA, test tube |
+| `card-radio.svg` | 1F4FB, radio |
+| `card-pieuvre.svg` | 1F419, octopus |
+| `card-pinceau.svg` | 1F58C, paintbrush |
+| `card-memo.svg` | 1F4DD, memo |
+| `card-yoyo.svg` | 1FA80, yo-yo |
+| `card-flacon.svg` | 1F9F4, lotion bottle |
+| `card-eponge.svg` | 1F9FD, sponge |
+| `card-pansement.svg` | 1FA79, adhesive bandage |
+| `card-parachute.svg` | 1FA82, parachute |
+| `card-pousse.svg` | 1F331, seedling |
+| `card-carnet.svg` | 1F4D3, notebook |
+| `card-ballon.svg` | 1F3C0, basketball |
+| `card-encrier.svg` | 1FAD9, jar |
+| `relic-boite.svg` | 1F9F0, toolbox |
+| `relic-balle.svg` | 1F3BE, tennis |

@@ -71,7 +71,7 @@ describe("validation : erreurs détectées", () => {
     (raw.cards as Any).cards[2].effects[0].status = "inexistant";
     expectError(raw, /état inconnu « inexistant »/);
     raw = fresh();
-    (raw.rules as Any).player.starting_deck[0].card = "fantome";
+    (raw.decks as Any).decks[0].starting_deck[0].card = "fantome";
     expectError(raw, /carte inconnue « fantome »/);
     raw = fresh();
     (raw.enemies as Any).encounters[0].enemies = ["personne"];

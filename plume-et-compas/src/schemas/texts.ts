@@ -12,7 +12,7 @@ import { CombatTarget } from "./effects.ts";
 import { CARD_KEYWORDS } from "./cards.ts";
 import { ROOM_TYPES } from "./rules.ts";
 
-const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card"] as const;
+const EFFECT_KEYS = ["damage", "block", "status", "status_self", "draw", "energy", "heal", "lose_hp", "gold", "add_card", "cleanse"] as const;
 const RUN_EFFECT_KEYS = [
   "gold_gain", "gold_loss", "heal", "heal_percent", "lose_hp", "max_hp_gain", "max_hp_loss",
   "gain_card", "card_reward", "remove_card", "upgrade_card", "gain_relic",
@@ -32,7 +32,12 @@ export const Texts = z.strictObject({
   rooms: z.record(z.enum(ROOM_TYPES), Labelled),
   intents: z.record(z.enum(["attack", "defend", "buff", "debuff"]), Text),
   affinities: z.strictObject({ weak: Labelled, resist: Labelled }),
-  effects: z.strictObject({ card: Phrases, enemy: Phrases, hits: Text }),
+  effects: z.strictObject({
+    card: Phrases, enemy: Phrases, hits: Text,
+    /** ce qui fait grandir une carte ; bonus_note : explication sous la carte ({bonus} {max}) */
+    bonus: z.strictObject({ streak: Text, block: Text, status_self: Text, status_target: Text }),
+    bonus_note: Text,
+  }),
   targets: z.strictObject({ card: Targets, enemy: Targets }),
   piles: z.record(z.enum(["hand", "draw", "discard"]), Text),
   run_effects: z.record(z.enum(RUN_EFFECT_KEYS), Text),

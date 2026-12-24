@@ -32,13 +32,19 @@ Deux dispositions, choisies d'après la taille de la fenêtre :
 - **Sauvegarde** : la partie en cours, les préférences et les banques ajoutées restent dans le
   navigateur de l'appareil (`localStorage`). Rien n'est envoyé nulle part ; le bilan de fin de
   partie n'est visible que par l'élève.
+- **Quatre decks** (« Nouvelle partie ») : La Plume (enchaîner les bonnes réponses), Le Compas (se
+  protéger et renvoyer les coups), L'Encrier (tacher les ennemis), La Gomme (rebondir après une
+  erreur). Un deck est une façon de jouer, jamais un thème de maths : `npm run validate` signale un
+  deck dont les cartes n'interrogent pas sur tous les thèmes. Tous sont ouverts dès le début ; le
+  défi du jour impose le sien, le même pour tout le monde. Après un changement de cartes, vérifier
+  avec `npm run simulate -- --deck gomme` que le taux de victoire monte avec les bonnes réponses.
 - **Code de partie** : à la création d'une partie, saisir le même code sur plusieurs appareils
   donne la même carte et les mêmes ennemis (les questions restent tirées dans les banques).
 - **Défi du jour** (accueil → « Défi du jour ») : chaque jour, une partie identique pour tout le
   monde (code `JOUR-AAAAMMJJ`, d'après la date de l'appareil), avec un coup de pouce et une
   contrainte tirés dans `daily.json`, et un score à la fin. Le meilleur score du jour et la série
   de jours joués restent sur l'appareil.
-- **Succès** (accueil → « Succès ») : 35 objectifs (bronze, argent, or, dont deux secrets), avec
+- **Succès** (accueil → « Succès ») : 40 objectifs (bronze, argent, or, dont deux secrets), avec
   jauge d'avancement. Ils ne sont visibles que par l'élève, sur son appareil.
 - **Paramètres** (accueil ou menu Pause → « Paramètres ») : musique et bruitages (coupés par
   défaut, bouton haut-parleur sur l'accueil), volumes, animations réduites, enchaînement
@@ -62,7 +68,8 @@ ni événement. Tout vit dans `src/data/`, vérifié par des schémas (`src/sche
 | Fichier | Contenu |
 |---|---|
 | `src/data/rules.json` | réglages : PV, énergie, Combo Précision, carte d'acte, récompenses, boutique |
-| `src/data/cards.json` | cartes (coût, rareté, effets, étiquettes pédagogiques) |
+| `src/data/decks.json` | decks de départ : façon de jouer, premières cartes, objet, personnage |
+| `src/data/cards.json` | cartes (coût, rareté, effets, étiquettes pédagogiques, `deck` si la carte est réservée à un deck) |
 | `src/data/statuses.json` | états (Élan, Déstabilisé, Embrouillé…) |
 | `src/data/relics.json` | reliques (effets passifs) |
 | `src/data/enemies.json` | ennemis, schémas d'intentions, affinités notionnelles, rencontres |
@@ -88,7 +95,7 @@ npm test             # tests du moteur
 npm run check        # validation + typage + tests
 npm run build        # reconstruit index.html, sw.js et manifest.webmanifest
 npm run dev          # idem, puis sert le jeu sur http://localhost:4173 (reconstruit à chaque rechargement)
-npm run simulate     # fait jouer des centaines de parties à un robot : équilibrage (--games, --level)
+npm run simulate     # fait jouer des centaines de parties à un robot : équilibrage (--games, --level, --deck)
 ```
 
 Après toute modification des données ou du code, relancer `npm run build` et publier le nouvel
@@ -160,7 +167,7 @@ licence, pour la carte de présentation de l'accueil de mathenlarge.fr). Sur ce 
 ## Crédits
 
 Police d'écriture « Patrick Hand » (Patrick Wagesreiter), sous licence SIL Open Font License 1.1.
-Textes et dessins créés pour ce jeu, sauf les 15 monstres listés dans
+Textes et dessins créés pour ce jeu, sauf 30 monstres, 3 personnages et une partie des pictogrammes, listés dans
 `src/assets/enemies/LICENCES.md` : ils sont assemblés à partir de dessins d'OpenMoji (CC BY-SA 4.0,
 à créditer, et à partager sous la même licence) et du « Monster Builder Pack » de Kenney (CC0),
 aux couleurs du jeu. Ces crédits s'affichent en bas de la page « Paramètres »

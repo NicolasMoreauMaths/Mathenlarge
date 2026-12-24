@@ -44,6 +44,8 @@ export const app = {
   busy: false,
   modal: null as Modal | null,
   newLevel: null as string | null,
+  /** deck choisi sur l'écran « Nouvelle partie » */
+  newDeck: null as string | null,
 };
 
 export const builtin: RawContent = data.raw;

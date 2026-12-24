@@ -3,6 +3,7 @@
 // JSON simple, sauvegardable tel quel et rejouable à l'identique (graine).
 
 import type { Content } from "../content/types.ts";
+import type { DeckDef } from "../schemas/decks.ts";
 import type { CardDef } from "../schemas/cards.ts";
 import type { Level, Tier } from "../schemas/common.ts";
 import type { RunEffect } from "../schemas/effects.ts";
@@ -14,7 +15,7 @@ import { generateMap, reachableNodes } from "./map.ts";
 import type { ActMap } from "./map.ts";
 import { difficultyRange, emptyHistory, pickExercise } from "./quiz.ts";
 import type { QuizHistory, QuizOutcome, QuizResolution } from "./quiz.ts";
-import { dailyModifiers } from "./daily.ts";
+import { dailyDeck, dailyModifiers } from "./daily.ts";
 import { nextInt, pick, rngFromSeed, shuffle, weightedPick } from "./rng.ts";
 import type { RngState } from "./rng.ts";
 
@@ -67,6 +68,8 @@ export type RunState = {
   maxHp: number;
   gold: number;
   deck: CardInstance[];
+  /** deck choisi au départ (decks.json) ; absent d'une partie commencée avant l'arrivée des decks */
+  deckId?: string;
   relics: string[];
   nextUid: number;
   streak: number;
@@ -89,25 +92,32 @@ type RewardKind = "normal" | "elite" | "boss" | "shop";
 
 // ── Création ──────────────────────────────────────────────────────────────
 
-/** `daily` : date du défi du jour (AAAA-MM-JJ) ; ses modificateurs, lus dans daily.json, s'appliquent au départ. */
-export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string }): RunState {
+/** Le deck de la partie (le premier de la liste pour une partie commencée avant l'arrivée des decks). */
+export function deckOfRun(run: RunState, content: Content): DeckDef {
+  return content.decks.find((d) => d.id === run.deckId) ?? content.decks[0]!;
+}
+
+/** `deck` : deck de départ (le premier par défaut ; le défi du jour impose le sien).
+ *  `daily` : date du défi du jour (AAAA-MM-JJ) ; ses modificateurs, lus dans daily.json, s'appliquent au départ. */
+export function newRun(content: Content, opts: { seed: string; level: Level; quiz?: QuizHistory; daily?: string; deck?: string }): RunState {
   const { rules } = content;
   const stream = (name: string) => rngFromSeed(opts.seed, name);
   const rng = { map: stream("map"), combat: stream("combat"), reward: stream("reward"), quiz: stream("quiz"), event: stream("event"), shop: stream("shop") };
+  const start = opts.daily ? dailyDeck(content.daily, content.decks, opts.daily) : content.decks.find((d) => d.id === opts.deck) ?? content.decks[0]!;
   let uid = 1;
-  const deck: CardInstance[] = rules.player.starting_deck.flatMap((d) => Array.from({ length: d.count }, () => ({ uid: uid++, id: d.card, upgraded: false })));
+  const deck: CardInstance[] = start.starting_deck.flatMap((d) => Array.from({ length: d.count }, () => ({ uid: uid++, id: d.card, upgraded: false })));
   const run: RunState = {
     version: 1, seed: opts.seed, level: opts.level,
     act: 1, map: generateMap(rules, 1, rng.map), position: null, visited: [],
     hp: rules.player.max_hp, maxHp: rules.player.max_hp, gold: rules.player.gold,
-    deck, relics: [], nextUid: uid,
+    deck, deckId: start.id, relics: [], nextUid: uid,
     streak: 0, wrongStreak: 0,
     quiz: opts.quiz ?? emptyHistory(),
     stats: { correct: 0, hinted: 0, wrong: 0, bestStreak: 0, byTheme: {}, combats: 0, elites: 0, bosses: 0, rooms: 0, missed: [] },
     seenEvents: [], lastEncounters: [], removals: 0,
     rng, screen: { kind: "map" }, pending: [],
   };
-  for (const r of rules.player.starting_relics) gainRelic(run, content, r);
+  for (const r of start.starting_relics) gainRelic(run, content, r);
   if (opts.daily) {
     const mods = dailyModifiers(content.daily, opts.daily);
     run.daily = { date: opts.daily, modifiers: mods.map((m) => m.id) };
@@ -142,19 +152,22 @@ function rewardableCards(content: Content): CardDef[] {
   return Object.values(content.cards).filter((c) => (REWARD_RARITIES as readonly string[]).includes(c.rarity) && c.type !== "status");
 }
 
-/** Tire `count` cartes différentes selon les poids de rareté du contexte. */
+/** Tire `count` cartes différentes selon les poids de rareté du contexte, parmi les cartes communes et celles du deck choisi.
+ *  Quand il y a le choix, `own_deck_cards` places reviennent d'office à des cartes propres au deck. */
 export function rollCards(run: RunState, content: Content, kind: RewardKind, count: number, rng: RngState, filter?: (c: CardDef) => boolean): CardOffer[] {
-  const pool = rewardableCards(content).filter((c) => !filter || filter(c));
+  const mine = deckOfRun(run, content).id;
+  const pool = rewardableCards(content).filter((c) => (!c.deck || c.deck === mine) && (!filter || filter(c)));
+  const own = count > 1 ? Math.min(content.rules.rewards.own_deck_cards, pool.filter((c) => c.deck === mine).length) : 0;
   const weights = content.rules.rewards.card_rarity[kind];
   const chosen: CardDef[] = [];
   for (let i = 0; i < count; i++) {
-    const left = pool.filter((c) => !chosen.includes(c));
+    const left = pool.filter((c) => !chosen.includes(c) && (i >= own || c.deck === mine));
     if (left.length === 0) break;
     const rarities = REWARD_RARITIES.filter((r) => weights[r] > 0 && left.some((c) => c.rarity === r));
     const rarity = rarities.length ? weightedPick(rng, rarities, (r) => weights[r]) : undefined;
     chosen.push(pick(rng, rarity ? left.filter((c) => c.rarity === rarity) : left));
   }
-  return chosen.map((c) => ({ id: c.id, upgraded: false }));
+  return (own ? shuffle(rng, chosen) : chosen).map((c) => ({ id: c.id, upgraded: false }));
 }
 
 /** Tire une relique que le joueur n'a pas encore (undefined s'il les a toutes). */

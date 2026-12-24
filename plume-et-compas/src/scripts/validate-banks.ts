@@ -72,7 +72,7 @@ if (flag("--json")) {
 } else {
   const s = report.stats;
   console.log(bold("Plume & Compas — vérification du contenu"));
-  console.log(`  ${s.cards} cartes · ${s.relics} reliques · ${s.statuses} états · ${s.enemies} ennemis (${s.encounters} rencontres) · ${s.events} événements`);
+  console.log(`  ${s.decks} decks · ${s.cards} cartes · ${s.relics} reliques · ${s.statuses} états · ${s.enemies} ennemis (${s.encounters} rencontres) · ${s.events} événements`);
   console.log(`  ${s.achievements} succès · ${s.sounds} sons · ${s.banks} banque(s) d'exercices · ${s.exercises} exercices`);
   printCoverage(report);
   printIssues("Erreurs", errors, red);

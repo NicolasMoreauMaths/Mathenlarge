@@ -1,4 +1,5 @@
 import type { CardDef } from "../schemas/cards.ts";
+import type { DeckDef } from "../schemas/decks.ts";
 import type { EnemyDef, Encounter } from "../schemas/enemies.ts";
 import type { EventDef } from "../schemas/events.ts";
 import type { BankFile, Exercise } from "../schemas/math-bank.ts";
@@ -13,6 +14,7 @@ import type { Achievement, Daily } from "../schemas/progress.ts";
 /** Contenu brut, tel que lu dans les fichiers JSON (pas encore vérifié). */
 export type RawContent = {
   rules: unknown;
+  decks: unknown;
   cards: unknown;
   relics: unknown;
   statuses: unknown;
@@ -29,6 +31,8 @@ export type RawContent = {
 /** Contenu vérifié, indexé par identifiant : c'est tout ce que le moteur connaît du jeu. */
 export type Content = {
   rules: Rules;
+  /** decks de départ ; le premier est celui proposé par défaut */
+  decks: DeckDef[];
   cards: Record<string, CardDef>;
   relics: Record<string, RelicDef>;
   statuses: Record<string, StatusDef>;
@@ -60,6 +64,7 @@ export type ValidationReport = {
   content: Content | null;
   stats: {
     cards: number;
+    decks: number;
     relics: number;
     statuses: number;
     enemies: number;
