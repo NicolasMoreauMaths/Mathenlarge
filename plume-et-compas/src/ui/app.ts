@@ -7,6 +7,7 @@ import { MODELS } from "../models/index.ts";
 import { drawExercise } from "../engine/run.ts";
 import type { RunState } from "../engine/run.ts";
 import type { Exercise } from "../schemas/math-bank.ts";
+import { tidyAll } from "./mathview.ts";
 import { store } from "./store.ts";
 import type { Profile, Progress } from "./store.ts";
 
@@ -15,6 +16,7 @@ export type Modal =
   | { k: "pile"; which: "draw" | "discard" | "exhaust" }
   | { k: "enemy"; uid: number }
   | { k: "act" } | { k: "map" }
+  | { k: "guide_offer"; daily: boolean } | { k: "guide_done" }
   | { k: "confirm"; text: string; yes: string; act: string; arg?: string };
 
 export type View = "title" | "new" | "help" | "banks" | "daily" | "achievements" | "settings" | "game";
@@ -45,6 +47,10 @@ export const app = {
   busy: false,
   modal: null as Modal | null,
   newLevel: null as string | null,
+  /** combat d'entraînement du guide : la partie affichée n'est ni comptée ni enregistrée */
+  training: null as { after: "start" | "daily" | "back"; from: View } | null,
+  /** code de partie saisi avant l'entraînement */
+  newSeed: "",
   /** deck choisi sur l'écran « Nouvelle partie » */
   newDeck: null as string | null,
 };
@@ -57,23 +63,31 @@ export function loadContent(): void {
   const custom = store.banks().filter((b) => b.enabled);
   const base = validateContent(builtin, MODELS);
   if (!base.content) throw new Error("Contenu du jeu invalide : " + base.issues.filter((i) => i.level === "error").slice(0, 3).map((i) => `${i.file} — ${i.message}`).join(" ; "));
-  app.content = base.content;
+  app.content = polished(base.content);
   app.customIds = new Set();
   app.customIssues = [];
   if (custom.length === 0) return;
   const merged = validateContent({ ...builtin, banks: [...builtin.banks, ...custom.map((b) => ({ file: b.file, data: b.data }))] }, MODELS);
   if (merged.content) {
     const known = new Set(base.content.exercises.map((e) => e.id));
-    app.content = merged.content;
+    app.content = polished(merged.content);
     app.customIds = new Set(merged.content.exercises.filter((e) => !known.has(e.id)).map((e) => e.id));
   } else {
     app.customIssues = merged.issues.filter((i) => i.level === "error");
   }
 }
 
+/** Textes du jeu prêts à afficher ; les exercices sont traités au moment de les montrer. */
+const polished = (c: Content): Content => {
+  const { exercises, models, banks, ...rest } = c;
+  return { ...tidyAll(rest), exercises, models, banks };
+};
+
 /** Tire la question d'une carte ou d'une rencontre ; les exercices ajoutés par l'enseignant passent plus souvent. */
 export function drawQuestion(tags: string[], range?: [number, number]): Exercise | null {
   const run = app.run!;
+  // pendant l'entraînement : une question facile, sans dessin (on montre le jeu, pas les maths)
+  if (app.training) return drawExercise(run, { ...app.content, models: app.content.models.filter((m) => !m.figure) }, tags, [1, 1]);
   if (app.customIds.size && app.profile.preferCustom && Math.random() < 0.6) {
     const own = app.content.exercises.filter((e) => app.customIds.has(e.id) && e.level === run.level);
     const wanted = tags.includes("any") ? null : tags;
@@ -87,7 +101,7 @@ export function drawQuestion(tags: string[], range?: [number, number]): Exercise
 
 export function persist(): void {
   const run = app.run;
-  if (!run) return;
+  if (!run || app.training) return;
   app.profile.quiz = run.quiz;
   app.profile.bestStreak = Math.max(app.profile.bestStreak, run.stats.bestStreak);
   store.saveProfile(app.profile);

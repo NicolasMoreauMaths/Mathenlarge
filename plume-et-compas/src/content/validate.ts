@@ -25,6 +25,7 @@ import { Texts } from "../schemas/texts.ts";
 import { AudioFile, CUES, SCENES } from "../schemas/audio.ts";
 import { Interface, SETTING_KINDS } from "../schemas/interface.ts";
 import { AchievementsFile, Daily, MODIFIER_KINDS } from "../schemas/progress.ts";
+import { Guide } from "../schemas/guide.ts";
 import type { Condition } from "../schemas/progress.ts";
 import type { Content, Coverage, Issue, RawContent, ValidationReport } from "./types.ts";
 
@@ -206,6 +207,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   const audio = parseFile(AudioFile, raw.audio, "audio.json", issues);
   const achievementsFile = parseFile(AchievementsFile, raw.achievements, "achievements.json", issues);
   const daily = parseFile(Daily, raw.daily, "daily.json", issues);
+  const guide = parseFile(Guide, raw.guide, "guide.json", issues);
   const achievements = achievementsFile?.achievements ?? [];
   const banks = raw.banks.map((b) => ({ file: `math-bank/${b.file}`, data: parseFile(BankFile, b.data, `math-bank/${b.file}`, issues) }));
 
@@ -273,6 +275,16 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   }
 
   // ── défi du jour ──
+  if (guide) {
+    const { fight } = guide;
+    const foe = enemies.find((e) => e.id === fight.enemy);
+    if (!foe) err("guide.json", "fight.enemy", `ennemi inconnu : « ${fight.enemy} »`);
+    else if (!foe.moves[fight.move]) err("guide.json", "fight.move", `« ${foe.name} » n'a pas de coup « ${fight.move} »`);
+    for (const id of [...fight.hand, ...fight.draw]) if (!cards.some((c) => c.id === id)) err("guide.json", "fight", `carte inconnue : « ${id} »`);
+    fight.steps.forEach((s, i) => {
+      if (s.at?.startsWith("card:") && !fight.hand.includes(s.at.slice(5))) err("guide.json", `étape ${i + 1}`, `la carte « ${s.at.slice(5)} » n'est pas dans la main de départ`);
+    });
+  }
   if (daily) {
     for (const d of findDuplicates(daily.modifiers, (m) => m.id)) err("daily.json", `modificateur ${d}`, "identifiant en double");
     for (const m of daily.modifiers) checkRunEffects(m.effects, "daily.json", `modificateur ${m.id}`);
@@ -492,11 +504,11 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
   }
 
   const ok = !issues.some((i) => i.level === "error");
-  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily;
+  const complete = rules && decksFile && cardsFile && relicsFile && statusesFile && enemiesFile && eventsFile && texts && ui && audio && achievementsFile && daily && guide;
   const content: Content | null = ok && complete
     ? {
         rules, decks, cards: index(cards), relics: index(relics), statuses: index(statuses), enemies: index(enemies),
-        encounters, events: index(events), texts, ui, audio, achievements, daily,
+        encounters, events: index(events), texts, ui, audio, achievements, daily, guide,
         banks: banks.flatMap((b) => (b.data ? [b.data.bank] : [])),
         exercises, models,
       }

@@ -125,7 +125,9 @@ export function helpScreen(): string {
   const q = rules.quiz;
   return (
     `<main class="page paper">${backBar("Comment jouer")}` +
-    texts.help.map((h) => `<section class="help-item">${icon(h.icon)}<div><h2>${esc(h.title)}</h2><p>${esc(h.text)}</p></div></section>`).join("") +
+    `<section class="guide-again"><span class="sprite">${art(chosenDeck().hero)}</span><div><p>${esc(C().guide.offer.text)}</p>${btn("training", `${icon("room-combat")}${esc(C().guide.replay)}`, "primary")}</div></section>` +
+    `<details class="help-brief"><summary>${esc(C().guide.brief)}</summary>` +
+    texts.help.map((h) => `<section class="help-item">${icon(h.icon)}<div><h2>${esc(h.title)}</h2><p>${esc(h.text)}</p></div></section>`).join("") + `</details>` +
     `<h2>Combo Précision</h2>${tiersList()}` +
     `<h2>Les salles</h2>${legendList()}` +
     `<h2>${esc(C().ui.glossary.title)}</h2><p class="lead small">${esc(C().ui.glossary.lead)}</p>${glossaryList()}` +
@@ -501,7 +503,7 @@ export function combatScreen(run: RunState, combat: CombatState): string {
     const mid = (n - 1) / 2;
     return cardHtml(content, c, {
       combat, cls: `in-hand ${ok ? "" : "off"} ${app.sel === c.uid ? "sel" : ""}`,
-      attrs: `role="button" tabindex="0" data-act="card" data-arg="${c.uid}" data-uid="${c.uid}" data-key="${i < 9 ? i + 1 : i === 9 ? 0 : ""}"`,
+      attrs: `role="button" tabindex="0" data-act="card" data-card="${c.id}" data-arg="${c.uid}" data-uid="${c.uid}" data-key="${i < 9 ? i + 1 : i === 9 ? 0 : ""}"`,
       style: `--i:${i};--r:${((i - mid) * (n > 6 ? 2.2 : 3.2)).toFixed(1)}deg;--y:${(Math.abs(i - mid) ** 1.6 * 2.4).toFixed(1)}px`,
     });
   }).join("");
@@ -739,6 +741,11 @@ export function modalHtml(run: RunState | null): string {
   const byName = <T extends { id: string }>(l: T[]) => [...l].sort((a, b) => content.cards[a.id]!.name.localeCompare(content.cards[b.id]!.name, "fr"));
   if (m.k === "confirm") return `<div class="sheet-wrap"><div class="sheet info"><p class="lead">${esc(m.text)}</p><div class="q-actions">${btn("close", "Annuler", "ghost")}${btn(m.act, esc(m.yes), "primary", m.arg ?? "")}</div></div></div>`;
   if (m.k === "legend") return wrap("Légende", legendList());
+  if (m.k === "guide_offer" || m.k === "guide_done") {
+    const g = m.k === "guide_offer" ? content.guide.offer : content.guide.done;
+    const acts = "yes" in g ? btn("guideno", esc(g.no), "ghost") + btn("guideyes", esc(g.yes), "primary") : btn("guidedone", `${icon("ui-fleche")}${esc(g.ok)}`, "primary wide");
+    return `<div class="sheet-wrap"><div class="sheet info guide-sheet" role="dialog" aria-modal="true" aria-label="${esc(g.title)}"><span class="sprite">${art(chosenDeck().hero)}</span><h2>${esc(g.title)}</h2><p class="lead">${esc(g.text)}</p><div class="q-actions">${acts}</div></div></div>`;
+  }
   if (!run) return "";
   const combat = run.screen.kind === "combat" ? run.screen.combat : null;
   switch (m.k) {
@@ -747,6 +754,7 @@ export function modalHtml(run: RunState | null): string {
       return `<div class="sheet-wrap act-intro" data-act="close"><div class="act-card"><small>Chapitre ${run.act}</small><h1 class="logo small">${esc(act.name)}</h1><p>${esc(act.subtitle)}</p>${btn("close", "Tourner la page", "primary")}</div></div>`;
     }
     case "menu":
+      if (app.training) return wrap("Pause", `<div class="choices-list">${btn("close", "Reprendre", "primary big")}${soundRow()}${btn("guideskip", esc(content.guide.skip), "big ghost")}</div>`);
       return wrap("Pause", `<p class="lead small">Niveau ${esc(run.level)} · chapitre ${run.act} · code de partie <b>${esc(run.seed)}</b></p><div class="choices-list">` +
         btn("close", "Reprendre", "primary big") + soundRow() + btn("nav", esc(C().ui.menu.help), "big", "help") + btn("nav", esc(C().ui.menu.settings), "big", "settings") +
         btn("nav", "Retour à l'accueil (partie gardée)", "big", "title") + btn("askabandon", "Abandonner la partie", "big ghost") + `</div>` +

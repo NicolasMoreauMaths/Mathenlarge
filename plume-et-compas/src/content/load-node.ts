@@ -34,6 +34,7 @@ export function readRawContent(dataDir = DATA_DIR): RawContent {
     audio: readJson(join(dataDir, "audio.json")),
     achievements: readJson(join(dataDir, "achievements.json")),
     daily: readJson(join(dataDir, "daily.json")),
+    guide: readJson(join(dataDir, "guide.json")),
     banks: files.map((file) => ({ file, data: readJson(join(bankDir, file)) })),
   };
 }

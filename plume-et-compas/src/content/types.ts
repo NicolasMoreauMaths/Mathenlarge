@@ -2,6 +2,7 @@ import type { Model } from "../engine/models.ts";
 import type { CardDef } from "../schemas/cards.ts";
 import type { DeckDef } from "../schemas/decks.ts";
 import type { EnemyDef, Encounter } from "../schemas/enemies.ts";
+import type { Guide } from "../schemas/guide.ts";
 import type { EventDef } from "../schemas/events.ts";
 import type { BankFile, Exercise } from "../schemas/math-bank.ts";
 import type { RelicDef } from "../schemas/relics.ts";
@@ -26,6 +27,7 @@ export type RawContent = {
   audio: unknown;
   achievements: unknown;
   daily: unknown;
+  guide: unknown;
   banks: { file: string; data: unknown }[];
 };
 
@@ -46,6 +48,8 @@ export type Content = {
   audio: AudioFile;
   achievements: Achievement[];
   daily: Daily;
+  /** premier combat guidé et bulles de première fois */
+  guide: Guide;
   banks: BankFile["bank"][];
   exercises: Exercise[];
   /** questions dont les nombres changent à chaque fois */

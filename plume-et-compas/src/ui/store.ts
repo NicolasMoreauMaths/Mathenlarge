@@ -38,14 +38,17 @@ export type Profile = {
   bestStreak: number;
   /** poser d'abord les exercices des banques ajoutées */
   preferCustom: boolean;
-  helpSeen: boolean;
+  /** combat guidé fait ou refusé */
+  guided: boolean;
+  /** bulles de première fois déjà lues (guide.json, « tips ») */
+  tips: string[];
 };
 /** Progression : cumul des parties, succès obtenus (identifiant → date), défis du jour. */
 export type Progress = { career: Tally; earned: Record<string, string>; daily: DailyState };
 export type Settings = Record<string, boolean | number>;
 export type CustomBank = { file: string; enabled: boolean; data: unknown };
 
-const DEFAULT_PROFILE: Profile = { level: null, deck: null, quiz: { recent: [], seen: {} }, runs: 0, wins: 0, bestStreak: 0, preferCustom: true, helpSeen: false };
+const DEFAULT_PROFILE: Profile = { level: null, deck: null, quiz: { recent: [], seen: {} }, runs: 0, wins: 0, bestStreak: 0, preferCustom: true, guided: false, tips: [] };
 
 export const store = {
   loadRun: (): RunState | null => {
@@ -54,7 +57,12 @@ export const store = {
   },
   saveRun: (run: RunState): void => write("run", run),
   clearRun: (): void => remove("run"),
-  profile: (): Profile => ({ ...DEFAULT_PROFILE, ...read<Partial<Profile>>("profile", {}) }),
+  profile: (): Profile => {
+    const saved = read<Partial<Profile>>("profile", {});
+    // a déjà joué avant l'arrivée du guide : on ne lui réexplique pas ce qu'il connaît
+    if (saved.runs && saved.tips === undefined) Object.assign(saved, { guided: true, tips: ["map", "reward", "event", "shop", "campfire"] });
+    return { ...DEFAULT_PROFILE, ...saved };
+  },
   saveProfile: (p: Profile): void => write("profile", p),
   progress: (): Progress => {
     const saved = read<Partial<Progress>>("progress", {});

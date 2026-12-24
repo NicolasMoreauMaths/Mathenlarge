@@ -45,10 +45,19 @@ export function exprHtml(src: string): string {
   }
 }
 
-/** Un texte de banque : phrases avec des maths entre $…$. */
+/** Pas de retour à la ligne avant « ; : ? ! € % », ni à l'intérieur des guillemets. */
+export const tidy = (s: string): string => s.replace(/ (?=[;:!?»€%])/g, "\u00a0").replace(/« /g, "«\u00a0");
+/** La même chose dans tout un fichier de textes (les identifiants n'ont pas d'espace : ils ne changent pas). */
+export function tidyAll<T>(x: T): T {
+  if (typeof x === "string") return tidy(x) as T;
+  if (Array.isArray(x)) return x.map(tidyAll) as T;
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, tidyAll(v)])) as T;
+  return x;
+}
+
+/** Un texte de banque : phrases avec des maths entre $…$ (un nombre ne quitte pas son unité). */
 export function mathText(text: string): string {
-  // pas de retour à la ligne avant « ; : ? ! € % », ni entre un nombre et son unité
-  const glue = (s: string) => s.replace(/ (?=[;:!?»€%])/g, "\u00a0").replace(/« /g, "«\u00a0").replace(/(\d) (?=(?:[kcm]?m[²³]?|[mk]?g|[cm]?L|h|min|°C)(?![a-zà-ÿ]))/g, "$1\u00a0");
+  const glue = (s: string) => tidy(s).replace(/(\d) (?=(?:[kcm]?m[²³]?|[mk]?g|[cm]?L|h|min|°C)(?![a-zà-ÿ]))/g, "$1\u00a0");
   return splitMathText(text).map((s) => (s.kind === "math" ? exprHtml(s.value) : esc(glue(s.value)))).join("");
 }
 

@@ -30,6 +30,9 @@ const wideQuery = typeof window.matchMedia === "function" ? window.matchMedia("(
 export const isWide = (): boolean => !!wideQuery?.matches;
 export function onWideChange(cb: () => void): void { wideQuery?.addEventListener?.("change", cb); }
 
+/** Bouton du jeu, pour ce qui vit hors des écrans (les gestes y sont traités sur place). */
+export const btnHtml = (label: string, cls: string, attrs: string): string => `<button type="button" class="btn ${cls}" ${attrs}>${label}</button>`;
+
 export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 /** Réglage « réduire les animations » (voir prefs.ts) ; s'ajoute à la préférence du système. */
 export const motion = { reduced: false };

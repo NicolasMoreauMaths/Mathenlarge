@@ -1,16 +1,17 @@
 // Chef d'orchestre de l'interface : affiche l'écran courant, traite les
 // gestes du joueur, appelle le moteur, anime ce qu'il raconte (journal).
 
-import { drainLog, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
+import { drainLog, intentOf, livingEnemies, needsQuiz, quizModifiers, canPlay, resolveCard } from "../engine/combat.ts";
 import type { CombatEvent, CombatState, Ref } from "../engine/combat.ts";
 import { exerciseById } from "../engine/models.ts";
 import { resolveQuiz } from "../engine/quiz.ts";
 import { randomSeed } from "../engine/rng.ts";
 import {
-  campfireRest, campfireRevise, combatEndTurn, combatPlay, enterNode, eventChoose, newRun, proceed, recordAnswer,
+  campfireRest, campfireRevise, combatEndTurn, combatPlay, deckOfRun, enterNode, eventChoose, newRun, proceed, recordAnswer,
   removableCards, resolvePending, shopBuyCard, shopBuyRelic, shopRemoveCard, upgradableCards,
 } from "../engine/run.ts";
 import { dailySeed } from "../engine/daily.ts";
+import { guidedRun } from "../engine/guide.ts";
 import type { Cue, Scene } from "../schemas/audio.ts";
 import type { Level } from "../schemas/common.ts";
 import { SETTING_KINDS } from "../schemas/interface.ts";
@@ -32,6 +33,8 @@ import {
 } from "./screens.ts";
 import { store } from "./store.ts";
 import { fitCards } from "./fit.ts";
+import { guideOn, guideSees, startGuide, stopGuide } from "./guide.ts";
+import type { TipScreen } from "../schemas/guide.ts";
 
 const root = $("#app")!;
 const overlay = document.createElement("div");
@@ -116,7 +119,8 @@ export function render(): void {
   else window.scrollTo(0, 0);
   lastScreen = key;
   renderOverlay();
-  if (app.view === "game" && run) announce(checkAchievements());
+  if (app.view === "game" && run && !app.training) announce(checkAchievements());
+  showTip();
 }
 
 function renderOverlay(): void {
@@ -310,6 +314,7 @@ async function resolveMove(combat: CombatState, action: () => void, cardUid?: nu
 
 function afterStep(actBefore: number): void {
   const run = app.run!;
+  if (app.training) { afterTrainingStep(); return; }
   if (run.act !== actBefore) app.modal = { k: "act" };
   if (run.screen.kind === "victory" || run.screen.kind === "defeat") finishRun();
   app.pick = null;
@@ -344,6 +349,7 @@ function playSelected(targetUid?: number): void {
   if (!ex) { go("hinted"); return; }
   app.busy = true;
   persist();
+  guideSees("question");
   const mods = quizModifiers(app.content, combat.relics);
   openQuiz(app.content, ex, {
     title: card.name, icon: card.def.art,
@@ -351,6 +357,64 @@ function playSelected(targetUid?: number): void {
   }, (outcome) => {
     recordAnswer(run, ex, outcome);
     go(outcome);
+  });
+}
+
+// ── Premier combat guidé, bulles de première fois ─────────────────────────
+
+/** Lance le combat d'entraînement ; `after` : ce qui vient ensuite (la partie choisie, ou l'écran d'où l'on vient). */
+function startTraining(after: "start" | "daily" | "back"): void {
+  const { guide, rules } = app.content;
+  app.training = { after, from: app.view === "help" && app.from === "game" ? "game" : "title" };
+  app.modal = null;
+  app.sel = null;
+  app.run = guidedRun(app.content, { seed: randomSeed(), level: (app.newLevel ?? app.profile.level ?? rules.levels[0]!.id) as Level, quiz: app.profile.quiz, deck: chosenDeck().id });
+  drainLog(combatNow()!);
+  app.view = "game";
+  cue("run.start");
+  render();
+  startGuide({
+    steps: guide.fight.steps, hero: chosenDeck().hero, next: guide.next, skip: { label: guide.skip, act: endTraining }, done: () => {},
+    vars: () => { const c = combatNow(), e = c && livingEnemies(c)[0]; return { n: (e && intentOf(c, app.content, e).damage) ?? "" }; },
+    paused: (at) => !!app.modal || !!$(".banner") || (at === "quiz" || at === "hint" ? !$(".sheet.quiz:not(.done)") : app.busy),
+  });
+}
+function afterTrainingStep(): void {
+  const combat = combatNow();
+  if (!combat) { stopGuide(); app.run!.pending = []; app.modal = { k: "guide_done" }; renderOverlay(); return; }
+  render();
+  guideSees("played");
+  if (combat.turn > 1) guideSees("turn");
+  if (!combat.hand.some((c) => canPlay(combat, app.content, c.uid).ok)) guideSees("dry");
+}
+/** Fin de l'entraînement (gagné ou passé) : la vraie partie commence, ou l'on retrouve ce que l'on faisait. */
+function endTraining(): void {
+  const t = app.training;
+  if (!t) return;
+  stopGuide();
+  app.training = null;
+  app.modal = null;
+  app.sel = null;
+  app.busy = false;
+  app.profile.guided = true;
+  store.saveProfile(app.profile);
+  if (t.after !== "back") { launchRun(t.after === "daily"); return; }
+  app.run = store.loadRun();
+  app.view = app.run && t.from === "game" ? "game" : "title";
+  app.from = "title";
+  render();
+}
+
+/** Une bulle, la première fois qu'on arrive sur un écran. */
+function showTip(): void {
+  const run = app.run;
+  if (guideOn() || app.training || app.busy || app.modal || app.view !== "game" || !run) return;
+  const kind = run.pending.length ? (run.pending[0]!.kind === "card_reward" ? "reward" : null) : run.screen.kind;
+  const tip = kind && kind in app.content.guide.tips ? app.content.guide.tips[kind as TipScreen] : undefined;
+  if (!kind || !tip || app.profile.tips.includes(kind)) return;
+  startGuide({
+    steps: [tip], hero: deckOfRun(run, app.content).hero, next: app.content.guide.next, paused: () => !!app.modal || !!$(".banner"),
+    done: () => { app.profile.tips.push(kind); store.saveProfile(app.profile); },
   });
 }
 
@@ -364,9 +428,14 @@ function openModal(arg: string): void {
 
 /** `daily` : la partie du jour (même code pour tous, modificateurs tirés dans daily.json). */
 function startRun(daily = false): void {
-  const level = (app.newLevel ?? app.profile.level) as Level | null;
-  if (!level) return;
-  const typed = ($<HTMLInputElement>("#seed")?.value ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  if (!(app.newLevel ?? app.profile.level)) return;
+  app.newSeed = ($<HTMLInputElement>("#seed")?.value ?? "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  if (app.profile.guided) { launchRun(daily); return; }
+  app.modal = { k: "guide_offer", daily };
+  renderOverlay();
+}
+function launchRun(daily: boolean): void {
+  const level = (app.newLevel ?? app.profile.level) as Level;
   const date = today();
   app.profile.level = level;
   const deck = chosenDeck().id;
@@ -374,7 +443,7 @@ function startRun(daily = false): void {
   resetRecap();
   app.run = daily
     ? newRun(app.content, { seed: dailySeed(app.content.daily, date), level, quiz: app.profile.quiz, daily: date })
-    : newRun(app.content, { seed: typed || randomSeed(), level, quiz: app.profile.quiz, deck });
+    : newRun(app.content, { seed: app.newSeed || randomSeed(), level, quiz: app.profile.quiz, deck });
   cue("run.start");
   app.view = "game";
   app.modal = { k: "act" };
@@ -391,7 +460,6 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "nav":
       app.modal = null;
       app.notice = "";
-      if (arg === "help") app.profile.helpSeen = true;
       // depuis une partie (menu Pause), « retour » ramène à la partie
       app.from = app.view === "game" && arg !== "title" && arg !== "new" && arg !== "daily" ? "game" : "title";
       app.view = arg as View;
@@ -408,6 +476,16 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "pickdeck": app.newDeck = arg; render(); return;
     case "start": startRun(); return;
     case "startdaily": startRun(true); return;
+    case "training": startTraining("back"); return;
+    case "guideyes": if (app.modal?.k === "guide_offer") startTraining(app.modal.daily ? "daily" : "start"); return;
+    case "guideno": {
+      const daily = app.modal?.k === "guide_offer" && app.modal.daily;
+      app.profile.guided = true;
+      app.profile.tips = [...new Set([...app.profile.tips, ...Object.keys(content.guide.tips)])];
+      launchRun(daily);
+      return;
+    }
+    case "guidedone": case "guideskip": endTraining(); return;
     case "sound": setPref("sound", !on("sound")); cue("ui.toggle"); render(); return;
     case "toggle":
       if (arg in SETTING_KINDS && settingDef(arg as SettingId)?.type === "toggle") { setPref(arg as SettingId, !on(arg as SettingId)); cue("ui.toggle"); render(); }
@@ -439,7 +517,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
     case "close":
       // un clic dans la fenêtre ne la ferme pas : seulement le fond ou un bouton « fermer »
       if (el.classList.contains("sheet-wrap") && lastClickTarget !== el && !el.classList.contains("act-intro")) return;
-      app.modal = null; renderOverlay(); return;
+      app.modal = null; renderOverlay(); showTip(); return;
     case "modal": if (!app.busy) openModal(arg); return;
     case "askabandon": app.modal = { k: "confirm", text: "Abandonner cette partie ? Tu verras ton bilan.", yes: "Abandonner", act: "abandon" }; renderOverlay(); return;
     case "abandon":
@@ -454,6 +532,7 @@ function onAction(act: string, arg: string, el: HTMLElement): void {
       const uid = Number(arg);
       app.sel = app.sel === uid ? null : uid;
       render();
+      if (app.sel !== null) guideSees("selected");
       return;
     }
     case "play": playSelected(); return;
@@ -565,7 +644,7 @@ document.addEventListener("keydown", (ev) => {
   if ((ev.key === "Enter" || ev.key === " ") && el.matches?.("[role=button][data-act]")) { ev.preventDefault(); el.click(); }
   if (ev.key === "Escape") {
     if ($(".shop-preview")) closeShopPreview();
-    else if (app.modal && app.modal.k !== "act") { app.modal = null; renderOverlay(); }
+    else if (app.modal && app.modal.k !== "act" && app.modal.k !== "guide_done") { app.modal = null; renderOverlay(); }
     else if (app.sel !== null) { app.sel = null; render(); }
     else if (app.view !== "game" && app.view !== "title") $<HTMLButtonElement>("[data-act=back]")?.click();
   }
@@ -584,7 +663,7 @@ function combatKeys(ev: KeyboardEvent, el: HTMLElement): boolean {
     const i = ev.key === "0" ? 9 : Number(ev.key) - 1;
     if (aiming) { const e = alive[i]; if (e) playSelected(e.uid); return true; }
     const c = combat.hand[i];
-    if (c) { app.sel = app.sel === c.uid ? null : c.uid; render(); }
+    if (c) onAction("card", String(c.uid), el);
     return true;
   }
   if (ev.key === "Enter" && inst && !aiming && !el.matches?.("button, [role=button]")) { playSelected(); return true; }
