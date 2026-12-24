@@ -19,7 +19,7 @@ interrupteurs, aiguilles, bidons à faire glisser, disque à tourner. Chaque ges
 
 La partie est gardée sur l'appareil à chaque étape (bouton « Reprendre » à l'accueil), ainsi que les réglages.
 
-**Sur le site :** en tête des ateliers de 3e, à l'accueil (`ateliers.js`, image `ateliers-vignettes/la-derniere-ombre.webp`).
+**Sur le site :** en tête des ateliers de 3e, à l'accueil (`ateliers.js`, affiche animée `ateliers-affiches/la-derniere-ombre-1.webp` à `-3.webp`).
 Il n'apparaît qu'une fois la classe de 3e choisie (`apresChoix`). Le jeu ne passe pas par le cache du site (`sw.js`).
 Aucun suivi pour le professeur : le jeu est fait pour les élèves.
 
