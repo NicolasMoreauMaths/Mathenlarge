@@ -10,6 +10,7 @@ ZONE=os.environ.get('ZONE','village');LIEU=S+'/jeu/contenu/zones/'+ZONE+'/';D=js
 AR=D['arenes'].get(os.environ.get('ARENE',''),{}) # un décor de duel peut ôter des objets de la carte ("oter") et en poser d'autres ("objets", "tapis")
 D['objets']+=D.get('fermetures',{}).get(AR.get('avec') or os.environ.get('AVEC',''),{}).get('objets',[]) # une porte fermée, peinte à part
 D['objets']=[q for q in D['objets'] if [q[1],q[2]] not in AR.get('oter',[])]+AR.get('objets',[]);D['lanternes']=[q for q in D['lanternes'] if q[:2] not in AR.get('oter',[])]+AR.get('lanternes',[]);D['massifs']=[m for m in D['massifs'] if m['de'] not in AR.get('oter',[])]+AR.get('massifs',[])
+D['cristaux']=[q for q in D.get('cristaux',[]) if [q[1],q[2]] not in AR.get('oter',[])]
 if AR.get('salles'):D['cavites']['salles']+=AR['salles'] # une grotte : on creuse sous la caméra du duel
 if AR.get('avec'):os.environ['AVEC']=AR['avec']
 s=neuve();rng=np.random.default_rng(D['vegetation']['graine'])
@@ -84,6 +85,22 @@ for n,q in D.get('modeles',{}).items():
                     z.node_tree.links.new(so_,b_.inputs['Base Color'])
                 me.materials.append(z)
             me.polygons.foreach_set('material_index',ix_)
+    if op.get('chalet'): # un chalet de rondins : chaque couleur unie reçoit un grain peint à la main
+        for z in{o.data.materials[i] for o in M_ for i in range(len(o.data.materials))}:
+            if z.get('grain'):continue
+            z['grain']=1;N_,L_=z.node_tree.nodes,z.node_tree.links;b_=N_['Principled BSDF'];t=N_.new('ShaderNodeTexImage');t.image=bpy.data.images.load(S+'/src/handpainted-style-textures-3_0/hp_01.png',check_existing=True);t.projection='BOX';t.projection_blend=.2
+            g=N_.new('ShaderNodeNewGeometry');v=N_.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=.55;L_.new(g.outputs['Position'],v.inputs[0]);L_.new(v.outputs[0],t.inputs[0]);h=N_.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=0;h.inputs['Value'].default_value=1.35;L_.new(t.outputs[0],h.inputs['Color'])
+            x=N_.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='OVERLAY';x.inputs[0].default_value=.15 if 'neige' in z.name else .8;x.inputs[6].default_value=b_.inputs['Base Color'].default_value;L_.new(h.outputs[0],x.inputs[7]);L_.new(x.outputs[2],b_.inputs['Base Color'])
+    if op.get('glace'): # le palais : la pierre du kit devient de la glace, plus claire vers le haut
+        PIECES[n]=[(o,(o.data.transform(m),Matrix())[1]) for o,m in PIECES[n]];z=bpy.data.materials.get('glace')
+        if not z:
+            z=bpy.data.materials.new('glace');z.use_nodes=True;N_,L_=z.node_tree.nodes,z.node_tree.links;b_=N_['Principled BSDF'];b_.inputs['Roughness'].default_value=.18;b_.inputs['Specular IOR Level'].default_value=.6
+            g=N_.new('ShaderNodeNewGeometry');t=N_.new('ShaderNodeTexImage');t.image=next(x.image for x in bpy.data.materials['MI_UnevenBrick'].node_tree.nodes if x.type=='TEX_IMAGE' and x.outputs[0].links and x.outputs[0].links[0].to_node.type in('BSDF_PRINCIPLED','MIX','HUE_SAT'));t.projection='BOX';t.projection_blend=.2
+            v=N_.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=.26;L_.new(g.outputs['Position'],v.inputs[0]);L_.new(v.outputs[0],t.inputs[0]);h=N_.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=0;h.inputs['Value'].default_value=1.15;L_.new(t.outputs[0],h.inputs['Color'])
+            no_=N_.new('ShaderNodeTexNoise');no_.inputs['Scale'].default_value=.55;no_.inputs['Detail'].default_value=2;L_.new(g.outputs['Position'],no_.inputs['Vector']);r_=N_.new('ShaderNodeValToRGB');L_.new(no_.outputs[0],r_.inputs[0]);e_=r_.color_ramp.elements;e_[0].position=.34;e_[0].color=(*lin('#5fa6dc'),1);e_[1].position=.66;e_[1].color=(*lin('#bfe6fa'),1)
+            x=N_.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='OVERLAY';x.inputs[0].default_value=.62;L_.new(r_.outputs[0],x.inputs[6]);L_.new(h.outputs[0],x.inputs[7]);lw=N_.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.3;y=N_.new('ShaderNodeMix');y.data_type='RGBA';L_.new(lw.outputs['Facing'],y.inputs[0]);L_.new(x.outputs[2],y.inputs[6]);y.inputs[7].default_value=(*lin('#eaf8ff'),1);L_.new(y.outputs[2],b_.inputs['Base Color'])
+            b_.inputs['Emission Color'].default_value=(*lin('#5fb4ee'),1);b_.inputs['Emission Strength'].default_value=.1
+        for o,m in PIECES[n]:o.data.materials.clear();o.data.materials.append(z)
     if op.get('pierre'): # la couleur unie du modèle devient une vraie pierre peinte ; ce qui est bleu devient de l'eau
         for o,m in PIECES[n]:
             me=o.data;bleu=[(lambda c:c[2]-c[0]>.25)(next(x for x in z.node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value) for z in me.materials];print('FONTAINE',[(z.name,b) for z,b in zip(me.materials,bleu)]);ix_=[f_.material_index for f_ in me.polygons];me.materials.clear()
@@ -102,6 +119,7 @@ def piece(n):
         f=next(p+n+'.gltf' for p in(KIT,S+'/src/fantasy_props_megakitstandard/Exports/glTF/') if os.path.exists(p+n+'.gltf'));av=set(s.objects);bpy.ops.import_scene.gltf(filepath=f);bpy.context.view_layer.update();PIECES[n]=[(c,c.matrix_world.copy()) for c in s.objects if c not in av and c.type=='MESH' and not c.name.startswith('Icosphere')]
     return PIECES[n]
 for nom,m in D.get('plans_maisons',{}).items():
+    if m.get('monte'):continue # déjà monté (atelier/chalets.py) : on ne garde ici que ses lanternes et sa cheminée
     P_=[];E_=m['etages'];Lx,Lz=len(E_[0]['avant'])*2,len(E_[0]['gauche'])*2
     for i,e in enumerate(E_):
         y=i*3.

@@ -16,7 +16,7 @@ async function demarrer(){T.loadTextures.config.preferWorkers=false;const barre=
   const app=J.app=new T.Application();await app.init({preference:'webgl',background:'#0e1d4a',resizeTo:$('#vue'),resolution:Math.min(devicePixelRatio||1,A.points),autoDensity:true,antialias:false,powerPreference:'default'});$('#vue').append(app.canvas);Ecran.quand=()=>app.resize();Ecran.mesurer();
   // Trois finesses de la même peinture : légère (téléphone), normale, et grande dès que l'écran a de quoi la montrer.
   const besoin=Ecran.h*Math.min(devicePixelRatio||1,A.points)/A.vue,gl=app.renderer.gl,fin=PARAM.has('finesse')?{l:'_l',g:'_g'}[PARAM.get('finesse')]||'':telephone?'_l':besoin>82&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096&&(navigator.deviceMemory||8)>=4?'_g':'';J.finesse=fin;
-    J.eff={};await Lieux.preparer(J);J.bivouac=new Bivouac(J);J.gestes=new Gestes(J);for(const n of['halo','fumee','star_08','star_06','faisceau','brin','touffe_1','touffe_2','touffe_3'])J.eff[n]=await T.Assets.load(`images/effets/${n}.webp`);
+    J.eff={};await Lieux.preparer(J);J.bivouac=new Bivouac(J);J.gestes=new Gestes(J);for(const n of['halo','fumee','star_08','star_06','flame_05','faisceau','brin','touffe_1','touffe_2','touffe_3'])J.eff[n]=await T.Assets.load(`images/effets/${n}.webp`);
   J.trouveur=new T.PF.AStarFinder({diagonalMovement:T.PF.DiagonalMovement.OnlyWhenNoObstacles});av(.05);J.suite=PARAM.has('duel')||PARAM.has('direct')?null:Equipe.lire();
   await Lieux.entrer(PARAM.get('zone')||J.suite?.zone||partie.depart.zone,k=>av(.05+k*.85));montrerPlan('titre');app.ticker.maxFPS=60;app.ticker.add(t=>boucle(Math.min(.05,t.deltaMS/1000)));av(1);await pause(250);$('#etiquettes').style.opacity=1;titre()}
 function etincelles(x,y,n=16,tex='star_08',teinte=0xffe08a){for(let i=0;i<n;i++){const s=J.P.lueur(J.eff[tex],x,y,10+Math.random()*26,teinte,1),a=Math.random()*6.28,f=40+Math.random()*120;J.anime(.7+Math.random()*.7,k=>{s.position.set(x+Math.cos(a)*f*k,y+Math.sin(a)*f*k*.8-50*k+60*k*k);s.alpha=1-k;s.rotation=a+k*3}).then(()=>s.destroy())}}
@@ -32,7 +32,7 @@ async function nouvelle(){await UI.fondu(true);const D=J.D.partie.depart,z=PARAM
     if(PARAM.has('duel')){J.occupe=true;J.resultat=await J.duel.jouer(PARAM.get('duel')||'malo',{id:PARAM.get('sauvage'),niv:+PARAM.get('niv')||5});J.occupe=false}else if(!e)J.objectif('maman');return}
   await poserHeros(...D.ou);commencer();montrerPlan('intro_mer');UI.cine(true);setTimeout(()=>UI.fondu(false),200);await J.lancer('intro');Sons.musique(J.Z.musique);
   UI.note('person-simple-run','Pour te déplacer',tactile?'Touche le sol, ou glisse ton doigt.':'Avec ZQSD ou les flèches, ou en cliquant où tu veux aller.',7000)}
-async function reprendre(p){await UI.fondu(true);Equipe.reprendre(p);J.familier=p.familier;J.jour=J.cible=p.jour;J.lampe=J.sac.lanterne?1:.35;if(J.familier){for(const a of Object.values(J.etals))a.detruire();J.etals={}}for(const k of Object.keys(J.gens))Lieux.retirer(k);await Lieux.actualiser();await poserHeros(...p.ou);commencer();J.objectif(lireVar('etape')==21?'montrempart':p.obj);J.plan=null;J.coupe=true;Sons.musique(J.Z.musique);UI.lieu(J.Z);await pause(300);UI.fondu(false)}
+async function reprendre(p){await UI.fondu(true);Equipe.reprendre(p);J.familier=p.familier;J.jour=J.cible=p.jour;J.lampe=J.sac.lanterne?1:.35;if(J.familier){for(const a of Object.values(J.etals))a.detruire();J.etals={}}for(const k of Object.keys(J.gens))Lieux.retirer(k);await Lieux.actualiser();await poserHeros(...p.ou);commencer();J.objectif({21:'montrempart',27:'givrepic'}[lireVar('etape')]||p.obj);J.plan=null;J.coupe=true;Sons.musique(J.Z.musique);UI.lieu(J.Z);await pause(300);UI.fondu(false)}
 // Passer d'un lieu à l'autre : fondu, panneau du lieu, arrivée.
 J.passer=async(z,[x,y,c])=>{J.occupe=true;J.route=null;J.elan=0;await UI.fondu(true);const l=UI.lieu(J.D.partie.zones[z],true);const jour=J.jour;Lieux.quitter();await Lieux.entrer(z);J.jour=J.Z.nuit===false?1:jour;majCiel();await poserHeros(x,y,c);J.objectif(J.obj);J.plan=null;J.coupe=true;J.repit=1.2;Sons.musique(J.Z.musique);await pause(250);UI.fondu(false);l.finir();J.occupe=false;Equipe.enregistrer()};
 const lireVar=n=>J.histoire.variablesState.$(n),mettre=(n,v)=>J.histoire.variablesState.$(n,v);
@@ -41,7 +41,7 @@ const lireVar=n=>J.histoire.variablesState.$(n),mettre=(n,v)=>J.histoire.variabl
 J.lancer=async n=>{if(J.occupe)return;J.occupe=true;J.route=null;J.touches.clear();J.stick=null;const q0=J.gens[n];if(q0&&!q0.info.garde){J.heros.vers(q0.x,q0.y);if(!q0.info.geste)q0.vers(J.heros.x,J.heros.y);J.parle=q0}
   UI.cine(true);const H=J.histoire;H.ChoosePathString(n);while(H.canContinue){const l=typo(H.Continue().trim());if(!l)continue;
     if(l.startsWith('>>>')){const[o,...a]=l.slice(3).trim().split(/\s+/);if(!ORDRES[o]){console.error('ordre inconnu',o);continue}await ORDRES[o](...a)}
-    else{const m=l.match(/^([A-ZÉ][\wéèêïîçô'-]{1,18}(?: [A-ZÉ][\wéèêïîçô'-]{1,14})?) : (.*)$/),q=m&&Object.values(J.gens).find(g=>g.info.nom==m[1]);if(q){J.parle=q;if(!q.info.geste)q.vers(J.heros.x,J.heros.y)}await UI.dire(m?m[1]:'',m?m[2]:l,q?.info.id)}}
+    else{const m=l.match(/^([A-ZÉ][\wéèêïîçô'-]{1,18}(?: (?:de )?[A-ZÉ][\wéèêïîçô'-]{1,14})?) : (.*)$/),q=m&&Object.values(J.gens).find(g=>g.info.nom==m[1]);if(q){J.parle=q;if(!q.info.geste)q.vers(J.heros.x,J.heros.y)}await UI.dire(m?m[1]:'',m?m[2]:l,q?.info.id)}}
   UI.fermerDialogue();UI.cine(false);J.plan=null;for(const a of Object.values(J.gens))a.vise=a.dir0;J.parle=null;await Lieux.actualiser();if(J.mode=='jeu')await grandir(J);J.occupe=false;J.repit=1.2;Equipe.enregistrer()};
 function montrerPlan(n){const p=J.Z.plans[n];J.plan=p;J.planT=0;J.coupe=true}
 const ORDRES={
@@ -50,6 +50,8 @@ const ORDRES={
   actualiser:async()=>{Sons.bruit('gros_coup',.35,.6);await Lieux.actualiser();await pause(300)},
   objectif:n=>J.objectif(n),geste:(q,g)=>{J.gens[q]?.une(g)},
   donner:async(o,n)=>{const d=J.D.partie.objets[o];J.sac[o]=(J.sac[o]||0)+ +n;if(o=='lanterne')J.anime(1.2,k=>J.lampe=.35+.65*lisser(k));Sons.bruit('objet',.7);UI.note(d.image||d.icone,d.nom+(+n>1?` × ${n}`:''),d.texte);await pause(700)},
+  // Un long voyage : on change de lieu au milieu d'une scène.
+  voyager:async(z,x,y,c)=>{UI.fermerDialogue();await J.passer(z,[+x,+y,+c]);J.occupe=true},
   // Complète jusqu'à n, sans dépasser (la Soigneuse ne laisse jamais l'élève sans Lien).
   completer:async(o,n)=>{const q=+n-(J.sac[o]||0);if(q>0)await ORDRES.donner(o,q)},
   retirer:o=>{delete J.sac[o]},

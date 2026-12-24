@@ -5,8 +5,9 @@ from commun import *
 import numpy as np,json;from PIL import Image,ImageFilter;from mathutils import Matrix;from peinture import peindre
 PR=S+'/src/fantasy_props_megakitstandard/Exports/glTF/';VI=S+'/src/medieval_village_megakitstandard/';NAT=S+'/src/stylized_nature_megakitstandard/glTF/'
 CR=S+'/oga2/crops/Nature Crops Pack - Jan 2020/FBX/';FO=S+'/oga2/food2/Ultimate Food Pack - Oct 2019/FBX/';FI=S+'/oga2/fish/Animated Fish Pack by @Quaternius/FBX/';KF=S+'/oga2/food/Models/GLB format/'
+HO=S+'/oga2/holiday/Models/GLB format/';CA=S+'/oga2/castle/Models/GLB format/'
 def trouver(n):
-    for d,e in((PR,'.gltf'),(NAT,'.gltf'),(CR,'.fbx'),(FO,'.fbx'),(FI,'.fbx'),(KF,'.glb'),(S+'/oga4/mine_glb/','.glb'),(S+'/oga4/cristaux/','.glb')):
+    for d,e in((PR,'.gltf'),(NAT,'.gltf'),(CR,'.fbx'),(FO,'.fbx'),(FI,'.fbx'),(KF,'.glb'),(HO,'.glb'),(CA,'.glb'),(S+'/oga4/mine_glb/','.glb'),(S+'/oga4/cristaux/','.glb')):
         if os.path.exists(d+n+e):return d+n+e
     import glob;return glob.glob(VI+'**/'+n+'.gltf',recursive=True)[0]
 # nom : {el: hauteur de la caméra, t: taille de l'image, m: [[modèle, (x,y,z), (tourne x,y,z), hauteur voulue en mètres], …], eau: [(x,y,z,rayon)…], teinte}
@@ -64,6 +65,13 @@ for n in sys.argv[1:] or O:
         for m in bpy.data.materials:
             for b in(m.node_tree.nodes if m.use_nodes else []):
                 if b.type=='BSDF_PRINCIPLED':b.inputs['Roughness'].default_value=.25;b.inputs['Emission Color'].default_value=b.inputs['Base Color'].default_value;b.inputs['Emission Strength'].default_value=d['lueur']
+    if d.get('glace'): # de la glace taillée : des bleus fondus, un grain peint, les bords clairs
+        z=bpy.data.materials.new('glace');z.use_nodes=True;N,L=z.node_tree.nodes,z.node_tree.links;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=.2
+        g=N.new('ShaderNodeNewGeometry');t=N.new('ShaderNodeTexImage');t.image=bpy.data.images.load(S+'/src/medieval_village_megakitstandard/Textures/T_UnevenBrick_BaseColor.png');t.projection='BOX';t.projection_blend=.2;v=N.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=.42;L.new(g.outputs['Position'],v.inputs[0]);L.new(v.outputs[0],t.inputs[0]);h=N.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=0;h.inputs['Value'].default_value=1.15;L.new(t.outputs[0],h.inputs['Color'])
+        no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.6;L.new(g.outputs['Position'],no.inputs['Vector']);r=N.new('ShaderNodeValToRGB');L.new(no.outputs[0],r.inputs[0]);e=r.color_ramp.elements;e[0].position=.36;e[0].color=(*lin('#4f97d2'),1);e[1].position=.64;e[1].color=(*lin('#9fd4f2'),1)
+        x=N.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='OVERLAY';x.inputs[0].default_value=.7;L.new(r.outputs[0],x.inputs[6]);L.new(h.outputs[0],x.inputs[7]);se=N.new('ShaderNodeSeparateXYZ');L.new(g.outputs['Normal'],se.inputs[0]);y=N.new('ShaderNodeMix');y.data_type='RGBA';L.new(se.outputs[2],y.inputs[0]);L.new(x.outputs[2],y.inputs[6]);y.inputs[7].default_value=(*lin('#f4faff'),1);L.new(y.outputs[2],b.inputs['Base Color'])
+        for o in tout:
+            o.data.materials.clear();o.data.materials.append(z);q=o.modifiers.new('b','BEVEL');q.width=d.get('bord',.045);q.segments=3
     if d.get('nuance'):
         for m in bpy.data.materials:
             for b in(list(m.node_tree.nodes) if m.use_nodes else []):

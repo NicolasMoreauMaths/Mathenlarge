@@ -17,7 +17,7 @@ export const Lieux={
     if(Z.sauvages)for(const h of carte.herbes_hautes)for(let i=0;i<Z.sauvages.par_herbe;i++)await this.sauvage(h);J.installe=true},
   quitter(){J.installe=false;for(const a of Object.values(J.gens))a.etiq.retirer();J.balise?.retirer();J.balise=null;J.P.detruire();J.heros=null;J.anims.clear()},
   // Fait entrer ou sortir les habitants quand l'histoire avance.
-  async actualiser(){await this.tresors();for(const c of J.calques)c.m.visible=c.la=this.vrai(c.si);for(const o of J.rocs)this.poserRoc(o,...(this.vrai(o.si)?o.ou:o.apres));for(const h of J.Z.habitants){const la=this.vrai(h.si),a=J.gens[h.cle||h.id];if(la&&!a){const a=await J.troupe.creer(h.id);J.gens[h.cle||h.id]=a;a.poser(...h.ou,this.plancher(...h.ou));a.sol=a.z;a.info=h;a.dir=a.vise=a.dir0=h.vers;if(h.geste){a.repos=h.geste;a.jouer(h.geste)}a.etiq=UI.etiquette(h.nom,()=>[J.P.X(a.x),a.tete-4],'nomh');
+  async actualiser(){await this.tresors();for(const s of [...J.fumees,...J.feux])s.la=this.vrai(s.si);for(const c of J.calques)c.m.visible=c.la=this.vrai(c.si);for(const o of J.rocs)this.poserRoc(o,...(this.vrai(o.si)?o.ou:o.apres));for(const h of J.Z.habitants){const la=this.vrai(h.si),a=J.gens[h.cle||h.id];if(la&&!a){const a=await J.troupe.creer(h.id);J.gens[h.cle||h.id]=a;a.poser(...h.ou,this.plancher(...h.ou));a.sol=a.z;a.info=h;a.dir=a.vise=a.dir0=h.vers;if(h.geste){a.repos=h.geste;a.jouer(h.geste)}a.etiq=UI.etiquette(h.nom,()=>[J.P.X(a.x),a.tete-4],'nomh');
         if(h.avec=='contre'&&J.familier){const c=J.compagnon2=await J.troupe.creer(J.D.fam.contre[J.familier]);c.poser(h.ou[0]+.9,h.ou[1]-.3);c.sol=0;c.dir=c.vise=h.vers;a.avec=c}}
       else if(!la&&a&&!a.info.garde){this.retirer(h.cle||h.id)}}},
   // Un gros objet qui barre le chemin tant que l'histoire le veut : la carte le peint à part, et on ne le traverse pas.
@@ -51,14 +51,20 @@ export const Lieux={
     J.poussieres=Array.from({length:60},()=>{const s=P.lueur(L,al(0,P.L),al(0,P.H),al(6,13),0xffdf9a,1);Object.assign(s,{f:al(0,9),v:al(8,22)});return s});
     // La neige tombe autour du regard : quelques dizaines de flocons suffisent, où que l'on soit.
     J.flocons=Array.from({length:V.neige||0},()=>{const s=P.lueur(L,0,0,al(9,24),0xffffff,.95,'normal');Object.assign(s,{a:al(0,1),b:al(0,1),f:al(0,9),v:al(70,150)});return s});
-    J.fumees=J.plan2.fumees.flatMap(([x,y,z])=>Array.from({length:6},(_,i)=>{const s=P.lueur(J.eff.fumee,P.X(x),P.Y(y,z),60,0xc9d2ea,0,'normal');Object.assign(s,{x0:s.x,y0:s.y,f:i/6});return s}));
+    J.fumees=J.plan2.fumees.flatMap(([x,y,z])=>Array.from({length:6},(_,i)=>{const s=P.lueur(J.eff.fumee,P.X(x),P.Y(y,z),60,0xc9d2ea,0,'normal');Object.assign(s,{x0:s.x,y0:s.y,f:i/6,si:(J.Z.fumees||[]).find(q=>!q.pres||Math.hypot(q.pres[0]-x,q.pres[1]-y)<q.pres[2])?.si});return s}));
+    for(const q of J.Z.feux||[])if(q.fumee)for(let i=0;i<6;i++){const s=P.lueur(J.eff.fumee,P.X(q.ou[0]),P.Y(q.ou[1],q.fumee),60,0xc9d2ea,0,'normal');Object.assign(s,{x0:s.x,y0:s.y,f:i/6,si:q.si});J.fumees.push(s)}
+    // Les feux allumés par l'histoire : des flammes qui dansent, leur lueur, et des étincelles qui montent (contenu/partie.json, « feux »).
+    J.feux=(J.Z.feux||[]).map(q=>{const X=P.X(q.ou[0]),Y=P.Y(q.ou[1],q.pied||.2),h=q.haut*P.k,z=100+(P.K.nord-q.ou[1])*10+6,L=[];const g=P.lueur(J.eff.halo,X,Y-h*.3,h*5,0xff8a2e,.5);L.push([g,'g',0]);for(let i=0;i<7;i++){const s=P.lueur(J.eff.flame_05,X,Y,h,i<3?0xff6a1c:i<5?0xffa032:0xffe08a,1);s.anchor.set(.5,.88);L.push([s,'f',i])}for(let i=0;i<9;i++)L.push([P.lueur(J.eff.halo,X,Y,8,0xffc05a,1),'e',i]);for(const[s]of L)s.zIndex=z;return{...q,X,Y,h,L}});
     J.rayons=Array.from({length:V.rayons??7},(_,i,n=V.rayons??7)=>{const s=P.lueur(J.eff.faisceau,P.L*(.08+i*.91/n),P.H*al(.12,.7),1,0xffe2a8,0);s.width=al(150,320);s.height=al(1100,1700);s.rotation=.62;s.f=al(0,9);return s})},
   vivre(dt,t){const V=J.Z.lueurs||{},n=Math.max(1-J.jour,V.halos||0),P=J.P;
     for(const s of J.halos)s.alpha=n*(s.a*.9+.05*Math.sin(t*7+s.f)+.03*Math.sin(t*13+s.f*3));
     for(const s of J.lucioles){s.x=s.x0+Math.sin(t*s.v*.7+s.f)*70+Math.sin(t*.23+s.f)*50;s.y=s.y0+Math.cos(t*s.v*.6+s.f*2)*42;s.alpha=n*Math.max(0,Math.sin(t*s.v*1.6+s.f))}
     for(const s of J.poussieres){s.x=(s.x+s.v*dt+P.L)%P.L;s.y=(s.y-s.v*.35*dt+P.H)%P.H;s.alpha=J.jour*.6*Math.max(0,Math.sin(t*.7+s.f))}
     if(J.flocons.length&&J.cam){const c=J.cam,l=Ecran.l/c.z+80,h=Ecran.h/c.z+80;for(const s of J.flocons){const m=(v,n)=>((v%n)+n)%n;s.position.set(c.x+m(s.a*l+t*s.v*.35+Math.sin(t*.9+s.f)*22-c.x,l)-l/2,c.y+m(s.b*h+t*s.v-c.y,h)-h/2)}}
-    for(const s of J.fumees){const k=(t*.11+s.f)%1;s.position.set(s.x0+k*k*60+Math.sin(t*.6+s.f*9)*8*k,s.y0-k*150);s.width=s.height=30+k*110;s.alpha=Math.sin(Math.PI*Math.min(1,k*1.15))*.3;s.rotation=k+s.f*6}
+    for(const q of J.feux){for(const[s,m,i]of q.L){s.visible=q.la;if(!q.la)continue;if(m=='g'){s.width=s.height=q.h*(5+.35*Math.sin(t*9)+.25*Math.sin(t*17));s.alpha=.42+.05*Math.sin(t*11)}
+      else if(m=='f'){const u=i<3?1:i<5?.72:.45,d=t*(2.2+i*.37)+i*2.1;s.position.set(q.X+(i%3-1)*q.h*.24*u+Math.sin(d*1.7)*q.h*.03,q.Y+q.h*.04);s.width=q.h*u*(.95+.1*Math.sin(d*2.3))*(i%2?1:-1);s.height=q.h*1.25*u*(1+.16*Math.sin(d*3.1)+.07*Math.sin(d*7));s.rotation=Math.sin(d*1.3)*.09;s.alpha=.75}
+      else{const k=(t*(.35+i*.03)+i*.31)%1;s.position.set(q.X+Math.sin(i*2.4+k*3)*q.h*.35,q.Y-q.h*(.4+k*2.1));s.width=s.height=9*(1-k)+3;s.alpha=1-k}}}
+    for(const s of J.fumees){if(!(s.visible=s.la!==false))continue;const k=(t*.11+s.f)%1;s.position.set(s.x0+k*k*60+Math.sin(t*.6+s.f*9)*8*k,s.y0-k*150);s.width=s.height=30+k*110;s.alpha=Math.sin(Math.PI*Math.min(1,k*1.15))*.3;s.rotation=k+s.f*6}
     for(const s of J.rayons)s.alpha=J.jour*(.10+.05*Math.sin(t*.35+s.f))},
   // Lumière reçue par un personnage, d'après la peinture du sol à cet endroit.
   teinte(a){const L=J.lum,[W,H]=[L.largeur,L.hauteur],P=J.P,u=Math.min(W-1.001,Math.max(0,P.X(a.x)/P.L*W-.5)),v=Math.min(H-1.001,Math.max(0,P.Y(a.y)/P.H*H-.5)),i=u|0,j=v|0,fx=u-i,fy=v-j,o=[0,0,0];

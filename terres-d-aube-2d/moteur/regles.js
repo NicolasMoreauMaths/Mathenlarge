@@ -3,7 +3,9 @@
 const arr=x=>Math.round(x*100)/100;
 export const Regles={F:null,
   // Un Familier prêt pour le duel. niv : niveau ; r : nombres changés pour ce duel (contenu/duels.json).
-  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);const S=g.sauvages,n=Math.max(0,niv-g.niveau_depart);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att+Math.floor(n/S.attaque_tous_les),def:r.def??b.def+Math.floor(n/S.defense_tous_les),vit:b.vit,attaques:b.attaques,visee:0,armure:r.armure||0}},
+  // Les attaques d'un Familier à ce niveau : la dernière devient plus puissante aux niveaux écrits dans renforts.
+  forces(b,niv){const p=this.F.regles.renforts.reduce((q,r)=>q+(niv>=r.niveau?r.puissance:0),0);return p?b.attaques.map((a,i,L)=>i==L.length-1?{...a,puissance:a.puissance+p}:a):b.attaques},
+  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);const S=g.sauvages,n=Math.max(0,niv-g.niveau_depart);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att+Math.floor(n/S.attaque_tous_les),def:r.def??b.def+Math.floor(n/S.defense_tous_les),vit:b.vit,attaques:this.forces(b,niv),visee:0,armure:r.armure||0,givre:r.givre||0}},
   // Un membre de l'équipe de l'élève : ses points gagnés s'ajoutent, et il garde les PV qu'il lui reste.
   membre(f){const b=this.F.familiers[f.id],m=this.creer(f.id,{att:b.att,def:b.def},f.niv);m.f=f;m.pv=f.pv;m.att+=f.att;m.def+=f.def;return m},
   // L'attaque choisie par l'ordinateur : souvent la plus forte, parfois une autre.
@@ -12,11 +14,13 @@ export const Regles={F:null,
   truquer(d,c){const n=this.apres(d,c.degats),L=[c.passe,c.somme-c.def,c.passe+c.def,c.p*c.m-c.def,c.degats+2].map(x=>this.apres(d,x)).filter(x=>x!==n&&x>=0&&x<d.pv);return L.length?L[Math.random()*Math.min(3,L.length)|0]:n>0?Math.max(0,n-1):1},
   multiplicateur(a,d){return this.F.types[a].contre?.[d]??1},
   // Les étapes du calcul, dans l'ordre où le coup les traverse.
-  coup(a,d,at){const m=this.multiplicateur(at.type,d.type),somme=at.puissance+a.att,passe=arr(somme*m);return{at,p:at.puissance,att:a.att,somme,m,passe,def:d.def,degats:m?Math.max(1,arr(passe-d.def)):0,...this.armure(d.armure,m?Math.max(1,arr(passe-d.def)):0)}},
+  coup(a,d,at){const m=this.multiplicateur(at.type,d.type),somme=at.puissance+a.att,passe=arr(somme*m);return{at,p:at.puissance,att:a.att,somme,m,passe,def:d.def,degats:m?Math.max(1,arr(passe-d.def)):0,...this[d.givre?'givre':'armure'](d.givre||d.armure,m?Math.max(1,arr(passe-d.def)):0,at.type)}},
+  // Le givre garde 1 dégât sur n (1 sur 2, puis 1 sur 3, puis 1 sur 4), et fond un peu à chaque coup. Une attaque Flamme le fait fondre d'un seul coup.
+  givre(n,brut,type){const fond=type=='Flamme',garde=fond?0:Math.floor(brut/n);return{givre:n,brut,garde,fond,degats:arr(brut-garde)}},
   // Une Armure n ne laisse passer les dégâts que par paquets de n. Le reste est arrêté. Pas de reste : l'armure se brise.
   armure(n,brut){if(!n)return{};const paquets=Math.floor(brut/n),reste=arr(brut-paquets*n);return{armure:n,brut,paquets,reste,brise:paquets>0&&!reste,degats:paquets*n}},
   // L'armure après le coup : brisée, ou un peu entamée par ce qu'elle a arrêté.
-  user(d,c){if(c.armure&&c.brut)d.armure=c.brise?0:Math.max(0,d.armure-1);return d.armure},
+  user(d,c){if(c.givre){if(c.brut)d.givre=c.fond||c.givre>=4?0:c.givre+1;return d.givre}if(c.armure&&c.brut)d.armure=c.brise?0:Math.max(0,d.armure-1);return d.armure},
   // Où tombe la barre après le coup.
   apres(d,n){return Math.max(0,arr(d.pv-n))},
   moitie(f){return arr(f.pvMax/2)},

@@ -1,10 +1,12 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos et Montrempart.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart et Givrepic.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
 //   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,
 //   14 la Route 2 est commencée, 15 le pont est réparé, 16 le faux péage est démasqué,
 //   17 la grotte est ouverte, 18 la mine est libre, 19 les wagonnets sont partis, 20 le mur d'ombre est tombé, 21 Vesper est battue,
-//   22 la sentinelle laisse entrer, 23 les soldats sont en rangs, 24 Margot a expliqué les armures, 25 Rémi est battu, 26 la porte aux boucliers est ouverte, 27 le capitaine Armand est battu.
+//   22 la sentinelle laisse entrer, 23 les soldats sont en rangs, 24 Margot a expliqué les armures, 25 Rémi est battu, 26 la porte aux boucliers est ouverte, 27 le capitaine Armand est battu,
+//   28 Siku a raconté le vol du bois, 29 les trois familles ont parlé, 30 le bois est retrouvé, 31 le bois est partagé et la porte de glace a fondu,
+//   32 le garde de givre est battu, 33 l'escalier de glace a poussé, 34 Iris est battue et la Pierre du Givre est sauvée.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -55,6 +57,17 @@ VAR porte_nord_vue = false
 VAR armand_vu = false
 VAR odile_vue = false
 VAR faussaire_parti = false
+VAR diligence_vue = false
+VAR nanouk_vu = false
+VAR aput_vu = false
+VAR ivalu_vue = false
+VAR ivalu_pain = false
+VAR tenzin_battu = false
+VAR brouilleur_givre_vu = false
+VAR garde_givre_vu = false
+VAR mur_vu = false
+VAR iris_vue = false
+VAR renforts_givre = false
 
 === intro ===
 >>> plan intro_mer
@@ -1040,6 +1053,7 @@ Huit noms de villages. Halle-Grain est barré. Le suivant, entouré en rouge, c'
     >>> objectif sergent
     -> END
 }
+{ etape >= 27: -> diligence }
 { sentinelle_battue:
     Sentinelle : Mes Familiers font encore réparer leurs plaques chez Margot. Bien joué !
     -> END
@@ -1240,10 +1254,11 @@ Il ne reste qu'un petit mot, posé sur la neige.
 Capitaine Armand : J'ai fermé ma porte à la bonne personne, et je l'ai ouverte à la mauvaise. Pardonne-moi.
 Capitaine Armand : Tu as rangé mes soldats, ouvert ma porte et brisé mes armures. Cet Emblème est à toi.
 >>> donner embleme_rempart 1
-Capitaine Armand : Et prends ce laissez-passer. Les diligences de la garnison t'emmèneront au Tournoi de l'Aube. C'est là qu'il va frapper.
+Capitaine Armand : Après Montrempart, la liste du Faussaire parle de Givrepic, tout au nord. C'est là qu'il ira ensuite.
+Capitaine Armand : Prends ce laissez-passer. La diligence de la garnison t'y conduira. Demande à la Sentinelle, à la porte de la ville.
 >>> donner laissez_passer 1
 >>> plan jeu
->>> objectif rien
+>>> objectif givrepic
 >>> fin rempart
 -> END
 
@@ -1265,3 +1280,346 @@ Odile : { victoire: Couvre-toi bien, {prenom} ! | Reviens quand tu veux. Moi, je
 -> END
 
 
+
+=== diligence ===
+{ not diligence_vue:
+    ~ diligence_vue = true
+    Sentinelle : Un laissez-passer du capitaine ! Alors c'est toi qui pars pour Givrepic. La diligence attend juste derrière la porte.
+    Sentinelle : Couvre-toi. Là-haut, il paraît qu'ils n'ont plus de feu depuis trois nuits. Personne ne sait pourquoi.
+- else:
+    Sentinelle : Les chevaux sont prêts. Tu montes dans la diligence ?
+}
+{ not sentinelle_battue:
+    >>> proposer sentinelle
+    { accepte:
+        >>> combat sentinelle
+        { victoire:
+            ~ sentinelle_battue = true
+            Sentinelle : Mes orteils te disent merci ! Tiens, prends ça pour la route.
+            >>> donner super_potion 1
+        - else:
+            Sentinelle : Ça réchauffe ! Je te les soigne, et on recommence quand tu veux.
+        }
+        >>> soigner
+    }
+}
+>>> proposer diligence
+{ not accepte:
+    Sentinelle : Prends ton temps. Elle ne partira pas sans toi.
+    -> END
+}
+>>> voyager givrepic 0 -18.6 0
+-> END
+
+=== arrivee_givre ===
+{ etape != 27: -> END }
+~ etape = 28
+>>> plan col_givre
+La diligence fait demi-tour dans la neige. Devant toi, le col de Givrepic. Pas un bruit. Pas une seule fumée au-dessus des toits.
+Tenzin : Hé, là-bas ! Tu arrives bien mal. Au village, plus personne n'a de bois, et plus personne ne se parle.
+Tenzin : Va voir Siku, sur la place. C'est la plus ancienne. Si quelqu'un peut t'expliquer, c'est elle.
+Tenzin : Et méfie-toi des Familiers des hautes herbes. Ici, ils se couvrent de givre !
+>>> plan jeu
+>>> objectif siku
+-> END
+
+=== tenzin ===
+{ etape < 28: -> arrivee_givre }
+{ tenzin_battu:
+    Tenzin : J'ai gravi quatorze montagnes. Aucune ne m'a fait transpirer comme toi !
+    -> END
+}
+Tenzin : Je m'entraîne avec mes Familiers pour ne pas geler sur place. Un duel, avant de monter au village ?
+>>> proposer tenzin
+{ not accepte:
+    Tenzin : Je suis là si tu changes d'avis. Je saute sur un pied, puis sur l'autre.
+    -> END
+}
+>>> combat tenzin
+{ victoire:
+    ~ tenzin_battu = true
+    Tenzin : Ouf ! Je ne sens plus mes bras, mais je sens de nouveau mes pieds. Tiens, un Lien d'alpiniste.
+    >>> donner tiers 1
+- else:
+    Tenzin : Le givre fond un peu à chaque coup. Commence par une petite attaque, et garde la plus forte pour la fin !
+}
+>>> soigner
+-> END
+
+=== siku ===
+{ etape < 28:
+    Siku : Approche, petite flamme. On voit rarement du monde, par ici.
+    -> END
+}
+{ etape == 28 && not (nanouk_vu || aput_vu || ivalu_vue):
+    >>> plan place_givre
+    Siku : Une lanterne ! Ça fait trois nuits que je n'avais pas vu une flamme. Viens plus près, que je me réchauffe les yeux.
+    Siku : Je suis Siku, la plus ancienne du village. Ici, il fait froid neuf mois sur douze. Sans bois, Givrepic s'éteint.
+    Siku : Et le bois a disparu. Tout le bois, en une nuit. Chaque famille croit que c'est une autre qui l'a pris.
+    Siku : Alors ils se crient dessus d'une maison à l'autre. Moi, je suis trop vieille pour crier. Toi, tu peux écouter.
+    Siku : Va parler aux trois familles : Nanouk dans la maison bleue, Aput dans la rouge, Ivalu dans la verte. Quelqu'un a forcément vu quelque chose.
+    >>> plan jeu
+    >>> objectif familles
+    -> END
+}
+{ etape == 28:
+    Siku : Tu n'as pas encore écouté tout le monde. {not nanouk_vu:Nanouk est devant la maison bleue.} {not aput_vu:Aput est devant la maison rouge.} {not ivalu_vue:Ivalu est devant la maison verte.}
+    -> END
+}
+{ etape == 29:
+    Siku : Une luge, des bottes de ville, de la fumée dans les sapins du sud... Ce n'est donc aucun d'entre nous ! Va voir là-bas. Et sois {fille:prudente|prudent}.
+    -> END
+}
+{ etape == 30: -> partage_bois }
+>>> soigner
+{ etape == 31:
+    Siku : Mets tes Familiers près du feu, ils ont les pattes gelées. La porte du palais est ouverte, au nord. Iris est la championne : c'est elle qui garde la Pierre.
+    -> END
+}
+{ etape < 34:
+    Siku : Repose-toi près du feu, petite flamme. Et retourne voir là-haut quand tu seras {fille:prête|prêt}.
+- else:
+    Siku : Regarde-les : ils ont mis leurs trois tables bout à bout pour souper ensemble. Le bois, ça chauffe deux fois.
+}
+-> END
+
+=== nanouk ===
+{ etape < 28:
+    Nanouk : Hmf.
+    -> END
+}
+{ etape == 28 && not nanouk_vu:
+    ~ nanouk_vu = true
+    Nanouk : C'est Aput ! Ils sont huit, dans cette maison. Ils brûlent plus de bois que tout le monde.
+    Nanouk : La preuve ? La nuit du vol, j'ai entendu une luge. Une grosse, bien chargée. Elle descendait vers le sud.
+    Nanouk : ... Vers le sud. Et la maison d'Aput est à l'est. C'est vrai que c'est bizarre.
+    -> indices
+}
+{ etape < 31:
+    Nanouk : Je ne parle plus à personne. Sauf à toi. Et encore, pas longtemps.
+- else:
+    Nanouk : J'ai dit pardon à Aput. Il m'a serré dans ses bras. Je préférais quand on ne se parlait pas... Non, je plaisante.
+}
+-> END
+
+=== aput ===
+{ etape < 28:
+    Aput : Pas le temps, pas le temps, les petits ont froid !
+    -> END
+}
+{ etape == 28 && not aput_vu:
+    ~ aput_vu = true
+    Aput : C'est Ivalu ! Avec son four à pain, il lui en faut, du bois. J'ai six enfants qui dorment avec leurs moufles, moi !
+    Aput : Et il y avait des traces, devant la réserve. Des traces de bottes avec un talon. Des bottes de ville.
+    Aput : ... Ivalu n'a que des chaussons fourrés. Personne n'a de bottes à talon, ici.
+    -> indices
+}
+{ etape < 31:
+    Aput : Demain, sans bois, je brûle la table. Après-demain, les chaises.
+- else:
+    Aput : Les petits ont retrouvé leurs doigts ! Le problème, c'est qu'ils s'en servent.
+}
+-> END
+
+=== ivalu ===
+{ etape < 28:
+    Ivalu : Plus de feu, plus de pain. Désolée.
+    -> END
+}
+{ etape == 28 && not ivalu_vue:
+    ~ ivalu_vue = true
+    Ivalu : C'est Nanouk ! Il ne dit jamais bonjour. Quand on ne dit jamais bonjour, c'est qu'on cache quelque chose.
+    Ivalu : Ce matin, en ouvrant ma porte, j'ai senti de la fumée. Moi, le feu, je le sens de loin. Ça venait des sapins, au sud, près de la vieille cabane.
+    Ivalu : ... Mais Nanouk n'avait pas bougé de chez lui. Je le voyais bouder par la fenêtre.
+    -> indices
+}
+{ etape < 31:
+    Ivalu : Le four est aussi froid que mes pieds. Je n'aurais jamais cru dire ça un jour.
+    -> END
+}
+{ not ivalu_pain:
+    ~ ivalu_pain = true
+    Ivalu : Le premier pain chaud est pour toi, comme promis ! Il requinque même les Familiers.
+    >>> donner super_potion 2
+- else:
+    Ivalu : Tu sens cette odeur ? Trois cinquièmes de bois, et cinq cinquièmes de bonheur !
+}
+-> END
+
+=== indices ===
+{ nanouk_vu && aput_vu && ivalu_vue:
+    ~ etape = 29
+    Une luge qui part vers le sud. Des bottes de ville. De la fumée dans les sapins, près de la vieille cabane.
+    Aucune des trois familles n'a pris le bois. Quelqu'un d'autre est caché là-bas.
+    >>> objectif camp
+}
+-> END
+
+=== brouilleur_bois ===
+{ etape != 29: -> END }
+{ not brouilleur_givre_vu:
+    ~ brouilleur_givre_vu = true
+    >>> plan camp
+    Brouilleur : Mmh, bien au chaud... Hé ! Qui t'a dit de venir ici ?
+    Brouilleur : Trois familles qui se disputent, et personne ne surveille le palais. C'est le plan du chef. Il est beau, le plan, non ?
+    Brouilleur : Alors tu ne vas pas tout gâcher avec ta petite lanterne !
+- else:
+    >>> plan camp
+    Brouilleur : Encore toi ? J'allais juste remettre une bûche !
+}
+>>> combat brouilleur_givre
+{ not victoire:
+    Brouilleur : Va donc grelotter avec les autres !
+    >>> plan jeu
+    >>> reculer 0.4 -5.6
+    >>> soigner
+    -> END
+}
+~ etape = 30
+Brouilleur : D'accord, d'accord ! Gardez-le, votre bois ! De toute façon, il pique les doigts.
+>>> fuir brouilleur_bois 3.4 -2.2
+Il a laissé tomber un papier dans la neige.
+>>> donner mot_bois 1
+« Volez le bois et cachez-le sous la neige. Quand ils se disputeront, plus personne ne regardera la Pierre. — F. »
+Tu grattes la neige près de la cabane. Dessous, il y a des bûches. Tout le bois du village !
+>>> actualiser
+Nanouk, Aput et Ivalu arrivent en courant avec leurs luges. Ils se regardent. Personne ne crie plus.
+>>> soigner
+>>> plan jeu
+>>> objectif partage
+-> END
+
+=== partage_bois ===
+>>> plan place_givre
+Siku : Tout le bois est revenu sur la place ! Mais écoute-les : « À moi la moitié ! », « Non, à moi ! ». Ils vont recommencer.
+Siku : Autrefois, on partageait avec des fractions. Une fraction, c'est juste une façon de dire quelle part on prend.
+Siku : Un quart, c'est écrit 1 sur 4. On fait 4 tas pareils avec tout le bois, et on en prend 1.
+Siku : Nanouk vit seul avec son chien : un quart du premier chargement lui suffit. Tu veux bien charger les luges ?
+>>> defi buches
+{ not victoire:
+    Siku : Souffle un peu. Je garde le bois à l'œil. Et les trois autres aussi.
+    >>> plan jeu
+    -> END
+}
+~ etape = 31
+>>> actualiser
+Une allumette, puis une autre. Les cheminées fument. Au milieu de la place, le grand feu de Givrepic se rallume.
+>>> plan porte_glace
+La chaleur monte jusqu'au palais. Devant l'arche, la glace goutte, craque... et la porte s'ouvre.
+Siku : Trois nuits sans feu, et la porte avait gelé ! Iris est là-haut, avec la Pierre du Givre. Le Faussaire la veut : préviens-la !
+Siku : Et tiens. Chaque famille a voulu te donner quelque chose.
+>>> gagner 400
+>>> soigner
+>>> plan jeu
+>>> objectif garde_givre
+-> END
+
+=== garde_givre ===
+{ etape < 31: -> END }
+{ etape == 31:
+    { not garde_givre_vu:
+        ~ garde_givre_vu = true
+        >>> plan cour_givre
+        Garde de Givre : Halte ! Oh, de la visite ! Ça fait si longtemps que j'ai de la glace entre les oreilles.
+        Garde de Givre : Personne ne monte chez Iris sans se mesurer à moi. C'est la règle. Et puis, je m'ennuie.
+        Garde de Givre : Mes Familiers sont couverts de givre. Le givre garde pour lui une part de chaque coup. D'abord un dégât sur 2 !
+        Garde de Givre : Mais plus on tape dessus, plus il fond. Allez, montre-moi !
+    - else:
+        Garde de Givre : Je t'attendais. J'ai fait regeler tout le monde.
+    }
+    >>> combat garde_givre
+    >>> soigner
+    { not victoire:
+        Garde de Givre : Une petite attaque pour faire fondre le givre, et la grosse ensuite. Je dis ça, je ne dis rien.
+        >>> plan jeu
+        -> END
+    }
+    ~ etape = 32
+    Garde de Givre : Splash ! Me voilà en flaque. Bon. L'escalier du palais a fondu l'été dernier. Il faut le faire repousser.
+    Garde de Givre : Approche-toi du mur, au fond de la cour. Je vais te donner des graines.
+    >>> plan jeu
+    >>> objectif mur_givre
+    -> END
+}
+{ etape == 32:
+    Garde de Givre : Le mur est derrière moi. Une graine, un trou, une marche !
+    -> END
+}
+{ etape == 33:
+    Garde de Givre : Quel bel escalier ! Monte. Iris est tout en haut, et elle déteste attendre.
+- else:
+    Garde de Givre : Une voleuse est passée devant moi, et je n'ai rien vu. J'ai cru que c'était un courant d'air !
+}
+-> END
+
+=== mur_givre ===
+{ etape != 32: -> END }
+{ not mur_vu:
+    ~ mur_vu = true
+    Garde de Givre : Voilà des graines de givre. Tu en plantes une, et une marche de glace pousse. La fraction gravée dessus dit jusqu'où elle monte.
+    Garde de Givre : Un demi, 1 sur 2, ça monte à la moitié du mur. Un tiers, 1 sur 3 : on coupe le mur en 3 parts pareilles, et ça monte d'une part.
+    Garde de Givre : Ton Familier grimpera de marche en marche. Mais il ne sait que monter ! Alors, de la plus petite à la plus grande.
+}
+>>> defi marches
+{ not victoire:
+    Garde de Givre : Les graines ne fondent pas. Reviens quand tu veux !
+    >>> reculer 0 23.4
+    -> END
+}
+~ etape = 33
+>>> actualiser
+Garde de Givre : Magnifique ! Cet escalier-là, je vais le lustrer tous les matins.
+>>> soigner
+>>> objectif iris
+-> END
+
+=== iris ===
+{ etape < 33: -> END }
+{ etape > 33:
+    Iris : La Pierre est toujours là. Je l'ai recomptée ce matin : une. Va vite à Mirelac, {prenom} !
+    -> END
+}
+>>> plan palais
+{ not iris_vue:
+    ~ iris_vue = true
+    Iris : Alors c'est toi qui as rallumé le feu. J'ai vu la fumée d'ici. Trois maisons, trois fumées. C'était beau.
+    Iris : Je suis Iris, championne de Givrepic. Le Faussaire veut ma Pierre ? Il faudra d'abord battre Cornegel. Et toi aussi !
+    Iris : Si tu me bats, je saurai que tu peux l'arrêter. Montre-moi comment tu fais fondre la glace.
+- else:
+    Iris : Te revoilà ! Cornegel commençait à s'endormir. Et quand il dort, il ronfle de la neige.
+}
+>>> combat iris
+{ not victoire:
+    Iris : Tu frappes fort, mais trop tôt. Quand le givre a fondu, là, tu peux y aller.
+    >>> soigner
+    >>> plan jeu
+    >>> reculer 0 27
+    -> END
+}
+~ etape = 34
+>>> soigner
+Iris : Cornegel, debout ! ... Bravo. Personne ne l'avait couché depuis quatre hivers. Cet Emblème est à toi.
+>>> donner embleme_givre 1
+~ renforts_givre = true
+>>> actualiser
+Vesper : Quel joli duel. Et quelle championne fatiguée... C'est exactement ce que j'attendais.
+Iris : Vesper ! Éloigne-toi de la Pierre !
+Malo : Pas cette fois ! J'ai couru depuis Bourg-Aurore, et je suis de très mauvaise humeur !
+Vesper : Deux enfants, une championne et un dinosaure. Bon. Je sais compter, moi aussi.
+Vesper : Mais vous n'aurez pas la carte !
+Elle jette un rouleau de papier dans la flamme d'une lanterne.
+>>> fuir vesper_givre 3.6 -1.4
+Iris : Cornegel, souffle !
+La flamme gèle d'un coup. La carte est sauvée... à moitié.
+>>> donner carte_brulee 1
+Malo : Regarde, il reste un nom. Mirelac, la ville au bord du lac. Et une phrase : « Là-bas, tout a un double. »
+Malo : Tu te rends compte ? C'est la première Pierre qu'il n'a pas réussi à prendre !
+Iris : Attends, il y a autre chose. Une lettre du Conseil est arrivée ce matin. Le Tournoi de l'Aube aura lieu plus tôt que prévu.
+Iris : « À la demande de Maître Anselme », c'est écrit. Lui qui recompte tout trois fois, pourquoi serait-il pressé ?
+Malo : Anselme ? Bizarre... Je file prévenir Ysée. Toi, va à Mirelac !
+>>> partir malo_givre 0 26
+~ renforts_givre = false
+>>> plan jeu
+>>> objectif rien
+>>> fin givre
+-> END

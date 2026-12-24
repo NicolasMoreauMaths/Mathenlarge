@@ -12,12 +12,12 @@ export const Equipe={
   // Les niveaux possibles d'un Familier sauvage : ceux où ses PV se partagent bien (½, ⅓).
   niveaux(id,[a,b]){const L=[];for(let n=a;n<=b;n++)if(this.pvMax({id,niv:n})%this.R.sauvages.multiple==0)L.push(n);return L.length?L:[a]},
   pvMax(f){return this.base(f.id).pv+(f.niv-this.R.niveau_depart)*this.R.pv_par_niveau},
-  seuil(f){const X=this.R.experience,n=f.niv-this.R.niveau_depart;return Math.max(4,Math.round((X.seuil+(n<0?X.seuil_avant:X.seuil_par_niveau)*n)*(this.base(f.id).rythme||1)))},
+  seuil(f){const X=this.R.experience,n=f.niv-this.R.niveau_depart;const p=Math.min(n,X.palier.niveau-this.R.niveau_depart);return Math.max(4,Math.round((X.seuil+(n<0?X.seuil_avant*n:X.seuil_par_niveau*p+X.palier.ensuite*(n-p)))*(this.base(f.id).rythme||1)))},
   // Gagne de l'expérience ; renvoie le nombre de niveaux gagnés.
-  experience(f,n){f.xp+=n;let k=0;while(f.xp>=this.seuil(f)){f.xp-=this.seuil(f);f.niv++;f.pv+=this.R.pv_par_niveau;k++}return k},
+  experience(f,n){f.xp+=n;let k=0;while(f.xp>=this.seuil(f)){f.xp-=this.seuil(f);f.niv++;if(f.pv>0)f.pv+=this.R.pv_par_niveau;k++}return k},
   gain(adv){return this.R.experience.par_niveau_adverse*adv.niv},
-  // Ceux qui attendaient leur tour apprennent aussi, en regardant. Renvoie ceux qui ont gagné un niveau.
-  partager(sauf,n){const L=[];for(const f of J.equipe){if(sauf.includes(f)||f.pv<=0)continue;const k=this.experience(f,Math.ceil(n*this.R.experience.partage));if(k){f.pts=(f.pts||0)+k;L.push(f)}}return L},
+  // Toute l'équipe gagne la même expérience (partage = 1), même celui qui n'a pas combattu ou qui est K.O. Renvoie ceux qui ont gagné un niveau.
+  partager(sauf,n){const L=[];for(const f of J.equipe){if(sauf.includes(f))continue;const k=this.experience(f,Math.ceil(n*this.R.experience.partage));if(k){f.pts=(f.pts||0)+k;L.push(f)}}return L},
   placer(f,c){if(!f.pts)return false;f.pts--;f[c]++;return true},
   // --- grandir : le premier de l'équipe qui est prêt à changer de forme ---
   pret(){return J.equipe.find(f=>{const e=this.base(f.id).evolue;return e&&this.base(e.vers)&&f.niv>=e.niveau&&f.pv>0&&!(f.attend>=f.niv)})},
