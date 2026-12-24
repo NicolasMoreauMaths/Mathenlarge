@@ -26,7 +26,7 @@ export function garnir(images: Map<string, HTMLImageElement>): void {
 }
 /** Donne à chaque face sa matière et sa place dans l'image, à l'échelle du décor. */
 export function habiller(g: THREE.BufferGeometry, c: string): THREE.BufferGeometry {
-  const p = g.getAttribute("position"), q = g.getAttribute("normal"), n = p.count, k = MATIERE[c] ?? 0, u = new Float32Array(n * 2), l = new Float32Array(n).fill(k), [pu, pv] = PAS[k]!;
+  const p = g.getAttribute("position"), q = g.getAttribute("normal"), n = p.count, k = MATIERE[c.split(":")[0]!] ?? 0, u = new Float32Array(n * 2), l = new Float32Array(n).fill(k), [pu, pv] = PAS[k]!;
   for (let i = 0; i < n; i++) { const a = Math.abs(q.getX(i)), b = Math.abs(q.getY(i)), d = Math.abs(q.getZ(i)); u[i * 2] = (a > b && a > d ? p.getZ(i) : p.getX(i)) / pu; u[i * 2 + 1] = -(b > a && b > d ? p.getZ(i) : p.getY(i)) / pv; }
   g.setAttribute("aUv", new THREE.BufferAttribute(u, 2)); g.setAttribute("aCouche", new THREE.BufferAttribute(l, 1)); return g;
 }

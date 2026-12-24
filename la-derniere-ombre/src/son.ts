@@ -2,20 +2,23 @@ import type { PerspectiveCamera, Vector3 } from "three";
 import { octets } from "./monde/modeles.ts";
 
 const FICHIERS = ["nuit", "pas1", "pas2", "pas3", "porte", "aigu", "basse", "sourd", "grave", "choc", "monte", "traque", "coeur", "souffle", "cri", "grogne", "rugit", "rale", "claque", "bois", "grince", "casier", "ferme", "serrure", "cles", "disj-oui", "disj-non", "eau", "verse", "neige", "lourd", "craie1", "craie2"] as const;
-export type Bruit = (typeof FICHIERS)[number];
+/** Les sons de « La chaise vide ». */
+const FICHIERS2 = ["pluie", "tic", "couverts", "tasse", "inter", "oiseaux", "recre", "espoir", "piano", "manivelle"] as const;
+export type Bruit = (typeof FICHIERS)[number] | (typeof FICHIERS2)[number];
 interface Options { vol?: number; v?: number; coupe?: number; retard?: number; ou?: Vector3 | null }
-const BOUCLES = { nuit: .34, traque: .8, coeur: .9, neige: .3 } as const; type Boucle = keyof typeof BOUCLES;
+const BOUCLES = { nuit: .34, traque: .8, coeur: .9, neige: .3, pluie: .75, tic: .5, oiseaux: .55, recre: .5, piano: .6 } as const; type Boucle = keyof typeof BOUCLES;
 
 /** Enregistrements CC0 (voir licences.txt), sauf la sonnerie, le téléphone et les clics, fabriqués par le navigateur. */
 export class Son {
   private c: AudioContext | null = null; private sortie!: GainNode; private ambiant!: GainNode; private filtreA = .7; private filtreB = .8; private bruit!: AudioBuffer; private b = new Map<string, AudioBuffer>(); private nappes = new Map<string, { g: GainNode; s: AudioBufferSourceNode }>(); private veut = new Map<string, [number, number]>([["nuit", [1, 1]]]); private n = 0; camera: PerspectiveCamera | null = null;
   /** Mode « moins forte » : les coups les plus durs baissent. */
-  doux = false;
+  doux = false; private fichiers: readonly Bruit[];
+  constructor(plus = false) { this.fichiers = plus ? [...FICHIERS, ...FICHIERS2] : FICHIERS; }
   demarrer(): void {
     if (this.c) { void this.c.resume(); return; } const A = window.AudioContext; if (!A) return; const c = this.c = new A(), l = c.createDynamicsCompressor(); l.threshold.value = -10; l.ratio.value = 6; l.connect(c.destination); // un limiteur : un sursaut ne dépasse jamais ce plafond
     this.sortie = c.createGain(); this.sortie.gain.value = this.filtreB; this.sortie.connect(l); this.ambiant = c.createGain(); this.ambiant.gain.value = this.filtreA; this.ambiant.connect(l);
     const n = c.sampleRate * 2, b = this.bruit = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    for (const f of FICHIERS) void octets(`sons/${f}.mp3`).then((o) => c.decodeAudioData(o)).then((x) => { this.b.set(f, x); const k = this.veut.get(f); if (k) this.nappe(f as Boucle, ...k); }).catch(() => { /* un son manque : le jeu continue */ });
+    for (const f of this.fichiers) void octets(`sons/${f}.mp3`).then((o) => c.decodeAudioData(o)).then((x) => { this.b.set(f, x); const k = this.veut.get(f); if (k) this.nappe(f as Boucle, ...k); }).catch(() => { /* un son manque : le jeu continue */ });
   }
   /** Un fond sonore continu. k : force de 0 à 1 ; v : vitesse. */
   nappe(f: Boucle, k: number, v = 1): void {
@@ -38,6 +41,10 @@ export class Son {
   private note(f: number, vol: number, d: number, type: OscillatorType = "sine", fin = f, retard = 0, monte = .006): void { if (!this.c) return; const c = this.c, t = c.currentTime + retard, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(fin, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + monte); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(this.sortie); o.start(t); o.stop(t + d + .05); }
   private frotte(f: number, q: number, vol: number, d: number, fin = f, monte = .01, retard = 0): void { if (!this.c) return; const c = this.c, t = c.currentTime + retard, s = c.createBufferSource(), x = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.bruit; s.loop = true; x.type = "bandpass"; x.Q.value = q; x.frequency.setValueAtTime(f, t); x.frequency.exponentialRampToValueAtTime(fin, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + monte); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(x).connect(g).connect(this.sortie); s.start(t); s.stop(t + d + .05); }
   pas(course = false): void { this.jouer(`pas${1 + (this.n++ % 3)}` as Bruit, { vol: course ? .42 : .24, v: .85 + Math.random() * .2 }); }
+  /** Un ballon qui rebondit sur un parquet. */
+  rebond(k: number, ou: Vector3): void { if (!this.camera) return; const e = this.camera.matrixWorld.elements, d = Math.hypot(ou.x - e[12]!, ou.z - e[14]!), a = k * Math.min(1, 5 / (d + 1)); this.note(118, .5 * a, .2, "sine", 54); this.frotte(900, .7, .22 * a, .07, 300); this.note(62, .22 * a, .5, "sine", 48, .03); }
+  /** Une phrase qui sort d'un haut-parleur : on n'entend que le souffle et l'accord, le texte est à l'écran. */
+  parole(i: number): void { [0, 1, 2].forEach((n) => this.note([196, 220, 262, 294, 330][i % 5]! * [1, 1.25, 1.5][n]!, .055, 2.6, "triangle", [196, 220, 262, 294, 330][i % 5]! * [1, 1.25, 1.5][n]!, n * .07, .25)); this.frotte(1700, .5, .03, 1.4, 1500, .2); }
   clic(): void { this.note(880, .04, .05, "square", 700); }
   cran(): void { this.frotte(2200, 3, .12, .05); this.note(210, .06, .05, "triangle", 120); }
   vibre(): void { for (const r of [0, .22]) this.note(150, .09, .16, "sawtooth", 146, r, .01); }
