@@ -923,7 +923,8 @@ Bertin : Au nord, il y a Lou. Elle cherche justement de la lumière. Un mur de c
     -> END
 }
 Lou : Oh, tu as 5 cristaux de lumière ! Avec ça, ma lampe va percer n'importe quoi.
-Lou : Mais elle ne tourne que de l'angle qu'on lui donne. Alors, il faut mesurer. Prends mon rapporteur !
+Lou : Il faut juste lui dire de combien tourner. Cette ouverture, entre le rayon et le cristal, ça s'appelle un angle.
+Lou : Et pour la mesurer, voilà mon rapporteur : un demi-cercle, avec des nombres de 0 à 180 tout autour.
 >>> plan jeu
 >>> defi rayon
 { not victoire:
