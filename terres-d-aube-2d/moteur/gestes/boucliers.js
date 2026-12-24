@@ -1,0 +1,33 @@
+// La porte aux boucliers : on allume à la torche ceux dont le nombre se partage en paquets égaux (de 3, puis de 9).
+// La porte ne dit pas lequel est faux : tout s'éteint, les boucliers tournent, et d'autres nombres apparaissent.
+import * as T from '../../lib/bibliotheques.js';import {Sons} from '../sons.js';import {pause,lisser,mel} from '../gestes.js';
+export class Boucliers{
+  constructor(G,C){this.G=G;this.C=C;this.k=0;this.i=0}
+  get t(){return this.C.tours[this.k]}
+  async monter(){const G=this.G,C=this.C,R=C.rang,V=C.voile;const v=new T.Sprite(T.Texture.WHITE);v.position.set(-2000,-2000);v.width=v.height=6000;v.tint=parseInt(V.couleur.slice(1),16);v.alpha=V.force;G.monde.addChild(v);const n=R.nombre;
+    this.B=[...Array(n).keys()].map(i=>{const x=960+(i-(n-1)/2)*R.pas,y=R.y+Math.abs(i-(n-1)/2)*R.arc,o=G.ombre(x+14,y+22,R.taille*1.25,R.taille*1.25,.7),l=new T.Sprite(J.eff.halo);l.anchor.set(.5);l.position.set(x,y);l.width=l.height=R.taille*2.3;l.tint=0xff9a3c;l.blendMode='add';l.alpha=0;G.monde.addChild(l);const s=G.objet('bouclier',x,y,R.taille,{ay:.5}),f=[-1,0,1].map(q=>{const f=new T.Sprite(J.eff.flame_05);f.anchor.set(.5,.78);f.position.set(x+q*R.taille*.24,y-R.taille*(.36+(q?0:.08)));f.blendMode='add';f.tint=q?0xff8a30:0xffc060;f.alpha=0;G.monde.addChild(f);return f}),b={i,x,y,s,l,f,feu:0,vif:false,p:Math.random()*6};s.tint=0x9aa0b8;
+      b.pl=G.plaquette('',()=>[x,y],'bouclier');b.pr=G.prise(C.nom_bouclier.replace('{i}',i+1),()=>[x,y+R.taille/2,R.taille,R.taille],{clic:()=>this.toucher(b)});return b});
+    const t=C.torche;this.tx=t.ou[0];this.ty=t.ou[1];this.tl=new T.Sprite(J.eff.halo);this.tl.anchor.set(.5);this.tl.tint=0xffa040;this.tl.blendMode='add';this.tl.width=this.tl.height=t.haut*2.6;this.tl.alpha=.6;G.monde.addChild(this.tl);this.tf=[0,1].map(q=>{const f=new T.Sprite(J.eff.flame_05);f.anchor.set(.5,.8);f.blendMode='add';f.tint=q?0xffd070:0xff8a30;G.monde.addChild(f);return f});this.torche=G.objet('torche',...t.ou,t.haut);G.monde.addChild(this.tf[1]);
+    G.prise(C.nom_torche,()=>[this.tx,this.ty,t.haut*.7,t.haut],{debut:()=>{this.tenue=true},bouge:(X,Y)=>{this.tx=X;this.ty=Y+t.haut*.8;const b=this.dessous(X,Y);if(b!==this.dessus){this.dessus=b;if(b)Sons.bruit('clic',.2,1.4)}},fin:(X,Y,bon)=>{const b=bon&&this.dessous(X,Y);this.tenue=false;this.dessus=null;this.revenir();if(b)this.allumer(b,!b.vif)}});
+    this.nombres(this.t.jeux[0],true)}
+  debut(){const b=this.B[0],t=this.C.torche;this.G.main([t.ou[0],t.ou[1]-t.haut*.8],[b.x,b.y+30])}
+  dessous(X,Y){const r=this.C.rang.taille;let m=null,d=r*.85;for(const b of this.B){const q=Math.hypot(b.x-X,b.y-Y);if(q<d){d=q;m=b}}return m}
+  revenir(){const t=this.C.torche,x=this.tx,y=this.ty;return J.anime(.3,k=>{if(this.tenue)return;this.tx=mel(x,t.ou[0],lisser(k));this.ty=mel(y,t.ou[1],lisser(k))})}
+  // Sans glisser : on touche un bouclier, et la torche y va toute seule.
+  toucher(b){this.G.montre?.remove();const t=this.C.torche,x=this.tx,y=this.ty;this.allumer(b,!b.vif);J.anime(.16,k=>{if(this.tenue)return;this.tx=mel(x,b.x+30,k);this.ty=mel(y,b.y+t.haut*.8,k)}).then(()=>this.revenir())}
+  allumer(b,oui){this.G.montre?.remove();b.vif=oui;Sons.bruit(oui?'Flamme':'clic',oui?.4:.35,oui?1.2:.6);const[x,y]=this.G.pos([b.x,b.y-this.C.rang.taille*.4]);this.G.gerbe(x,y,oui?'star_08':'smoke_07',oui?0xffb45c:0x8a94b8,{nb:oui?10:6,force:.35,taille:oui?.6:1.2,g:-.3,mode:oui?'add':'normal',a:oui?1:.6});b.pr.b.setAttribute('aria-pressed',oui);this.G.jauge()}
+  // D'autres nombres : les boucliers tournent sur eux-mêmes.
+  async nombres(L,net){this.L=L;if(!net)Sons.bruit('page',.5);await Promise.all(this.B.map(async(b,i)=>{b.n=L[i];if(net){b.pl.e.innerHTML=`<b>${b.n}</b>`;return}await pause(i*90);const k0=Math.abs(b.s.scale.y);await J.anime(.22,k=>{b.s.scale.x=k0*(1-lisser(k));b.pl.e.style.opacity=1-k});b.pl.e.innerHTML=`<b>${b.n}</b>`;Sons.bruit('clic',.35,.7+i*.08);await J.anime(.24,k=>{b.s.scale.x=k0*lisser(k);b.pl.e.style.opacity=k})}));this.B.forEach((b,i)=>b.pr.b.setAttribute('aria-label',this.C.nom_bouclier.replace('{i}',i+1)+' : '+L[i]))}
+  // Au-delà des nombres préparés, on en tire d'autres : trois bons, trois pièges.
+  tirer(){const p=this.t.par,s=n=>[...String(n)].reduce((a,c)=>a+ +c,0),bons=[],faux=[];while(bons.length<3||faux.length<3){const n=101+Math.random()*890|0;if([...bons,...faux].includes(n))continue;if(n%p==0){if(bons.length<3&&(n%10)%3)bons.push(n)}else if(faux.length<3&&(p==9?n%3==0:(n%10)%3==0))faux.push(n)}return[...bons,...faux].sort(()=>Math.random()-.5)}
+  pas(){}
+  touche(e){const m=/^(?:Digit|Numpad)([1-9])$/.exec(e.code),b=m&&this.B[m[1]-1];if(!b)return false;this.toucher(b);return true}
+  pret(){return this.B.some(b=>b.vif)}
+  maj(dt,t){const R=this.C.rang.taille;for(const b of this.B){b.feu+=((b.vif?1:0)-b.feu)*Math.min(1,dt*7);const v=.85+.15*Math.sin(t*9+b.p)*Math.sin(t*5.3+b.p);b.l.alpha=b.feu*.55*v+(this.dessus===b?.25:0);b.f.forEach((f,q)=>{f.alpha=b.feu*(.95-.1*Math.sin(t*11+q*2+b.p));const h=R*(q==1?.72:.5)*(1+.13*Math.sin(t*(8+q)+b.p+q));f.width=h*.72*(1+.08*Math.sin(t*13+q));f.height=h});const g=Math.round(mel(154,255,b.feu)),bl=Math.round(mel(184,232,b.feu));b.s.tint=(g<<16)|(Math.round(mel(160,240,b.feu))<<8)|bl;b.pl.e.classList.toggle('vif',b.vif)}
+    const h=this.C.torche.haut,x=this.tx,y=this.ty;this.torche.position.set(x,y);this.tl.position.set(x,y-h);this.tl.alpha=.5+.08*Math.sin(t*9);this.tf.forEach((f,q)=>{f.position.set(x,y-h*.78);const e=h*(q?.62:.86)*(1+.1*Math.sin(t*(9+q*3)));f.width=e*.7;f.height=e})}
+  async verifier(){const G=this.G,C=this.C,p=this.t.par,ok=this.B.every(b=>b.vif==(b.n%p==0));G.dire('');Sons.bruit('charge',.5,.7);G.choc=.35;await pause(700);
+    if(ok){Sons.bruit('gros_coup',.6,.7);G.choc=.8;for(const b of this.B.filter(b=>b.vif)){const[x,y]=G.pos([b.x,b.y-30]);G.gerbe(x,y,'star_08',0xffc45c,{nb:16,force:.9,g:-.2});Sons.bruit('Flamme',.4,1+b.i*.08);b.pl.e.innerHTML=`<b>${b.n}</b><small>${[...String(b.n)].join(' + ')} = ${[...String(b.n)].reduce((a,c)=>a+ +c,0)}</small>`;await pause(650)}await pause(700);if(G.qui)G.geste(G.qui,'Cheer',{fois:2});if(this.k+1>=C.tours.length)return true;
+      await G.parler(this.t.suite);this.k++;this.i=0;await this.eteindre();await this.nombres(this.t.jeux[0]);G.dire(this.t.accueil);return false}
+    Sons.bruit('rate',.5);await this.eteindre();await pause(250);this.i++;await G.parler(this.t.dit_non[Math.min(this.i,this.t.dit_non.length)-1],{p});await this.nombres(this.t.jeux[this.i]||this.tirer());G.dire(this.t.accueil);return false}
+  async eteindre(){for(const b of this.B)if(b.vif){this.allumer(b,false);await pause(90)}}
+}

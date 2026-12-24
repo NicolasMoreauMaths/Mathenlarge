@@ -20,6 +20,7 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Bruitages (80 CC0 RPG SFX) | rubberduck | CC0 |
 | Bruits d'interface | netforge | CC0 |
 | Crystal Cave, song18 (Grotte des Échos, opengameart.org) | cynicmusic | CC0 |
+| Remparts, tours, portes, catapultes et balistes de Montrempart (Castle Kit), neige, luge et bonhomme de neige (Holiday Kit) | Kenney | CC0 |
 | Wagonnets, rails, étais et outils de mine (Mine Object collection, opengameart.org) | Loafbrr | CC0 |
 | Town Theme RPG (village), Battle Theme A (duel), Victory Fanfare Short (victoire) | cynicmusic | CC0 |
 | Medieval: Market Day (Halle-Grain, opengameart.org) | RandomMind | CC0 |

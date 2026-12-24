@@ -136,6 +136,13 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 - **Le péage** (`gestes.json` → `quart`) : partager 6 écus en 4 parts égales, pour voir si un quart, c'est bien ce que le péagiste réclame.
 - **Un morceau de décor qui change** (`partie.json` → `calques`) : le pont cassé est une image posée sur la peinture tant que l'histoire le veut. Elle a ses propres données, pour que l'eau y bouge aussi. Fabriquée par `outils/calque.py`.
 
+## Montrempart
+
+- **Les soldats en rangs** (`gestes.json` → `rangs`) : tendre une corde autour d'un rectangle, puis regarder les soldats s'y ranger. Les places vides rougissent, ceux qui n'ont pas de place restent dans la neige. 12 soldats, puis 28, puis 36 de trois façons différentes (3 × 12, 4 × 9, 6 × 6). Le même rectangle tourné ne compte pas deux fois.
+- **Les armures** (`duels.json` → `reglages` → `armure`) : une Armure 5 ne laisse passer les dégâts que par paquets de 5, le reste est arrêté. Pas de reste : l'armure se brise. Sinon elle baisse de 1. Le plus gros coup n'est donc plus toujours le meilleur. Certains Familiers sauvages en portent aussi (`partie.json` → `sauvages` → `armures`).
+- **La porte aux boucliers** (`gestes.json` → `boucliers`) : allumer à la torche les nombres qui se partagent par 3, puis par 9. Après une erreur, les nombres changent, et la porte ne dit pas lequel était faux : une réponse au hasard a une chance sur 64. Les pièges finissent par 3, 6 ou 9 (premier verrou), ou se partagent par 3 mais pas par 9 (deuxième verrou).
+- **La neige qui tombe** : `partie.json` → `lueurs` → `neige` (nombre de flocons autour du regard).
+
 ## Le sac : le bivouac et le carnet
 
 Le bouton du sac (touche I) ouvre un bivouac peint. Il n'y a pas de liste : les Familiers sont là, les objets sont posés sur la couverture.

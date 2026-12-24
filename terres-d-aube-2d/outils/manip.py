@@ -38,6 +38,19 @@ for n in sys.argv[1:] or O:
                 for f in o.data.polygons:f.use_smooth=True
                 if d.get('rond'):q=o.modifiers.new('r','SUBSURF');q.levels=q.render_levels=2
             tout.append(o)
+    if d.get('sans_fond'): # une torche prise en main : on laisse au mur la plaque qui la tenait
+        import bmesh
+        for o in tout:
+            b=bmesh.new();b.from_mesh(o.data);bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-5);reste=set(b.verts);I=[]
+            while reste:
+                p=[reste.pop()];i=set(p)
+                while p:
+                    for e in p.pop().link_edges:
+                        for v in e.verts:
+                            if v in reste:reste.discard(v);i.add(v);p.append(v)
+                I.append(i)
+            y=lambda i:sum((o.matrix_world@v.co).y for v in i)/len(i);print('MORCEAUX',[(len(i),round(y(i),3)) for i in I]);ref=sorted(y(i) for i in I)[len(I)//2]
+            bmesh.ops.delete(b,geom=list(set().union(*[i for i in I if y(i)>ref+.06] or [set()])),context='VERTS');b.to_mesh(o.data)
     for x,y,z,r in d.get('eau',[]):
         bpy.ops.mesh.primitive_circle_add(vertices=48,radius=r,fill_type='NGON',location=(x,y,z));o=bpy.context.object;M=bpy.data.materials.new('eau');M.use_nodes=True;b=M.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*lin(d.get('eau_c','#2b86b4')),1);b.inputs['Roughness'].default_value=.12;b.inputs['Emission Color'].default_value=(*lin(d.get('eau_c','#2b86b4')),1);b.inputs['Emission Strength'].default_value=.06;o.data.materials.append(M);tout.append(o)
     for nom_m,c in d.get('couleurs',{}).items(): # une matière repeinte, ou pour tous : "*"

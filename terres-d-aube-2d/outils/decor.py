@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter
 quoi,ppm,ech=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]);bord=[float(x) for x in sys.argv[4:8]]
 ZONE=os.environ.get('ZONE','village');LIEU=S+'/jeu/contenu/zones/'+ZONE+'/';D=json.load(open(LIEU+'carte.json'));A=D['ambiances'].get(quoi,D['ambiances']['aube']);K=D['cadre'];X0,X1,Y0,Y1=K['ouest'],K['est'],K['sud'],K['nord']
 AR=D['arenes'].get(os.environ.get('ARENE',''),{}) # un décor de duel peut ôter des objets de la carte ("oter") et en poser d'autres ("objets", "tapis")
-D['objets']+=D.get('fermetures',{}).get(os.environ.get('AVEC',''),{}).get('objets',[]) # une porte fermée, peinte à part
+D['objets']+=D.get('fermetures',{}).get(AR.get('avec') or os.environ.get('AVEC',''),{}).get('objets',[]) # une porte fermée, peinte à part
 D['objets']=[q for q in D['objets'] if [q[1],q[2]] not in AR.get('oter',[])]+AR.get('objets',[]);D['lanternes']=[q for q in D['lanternes'] if q[:2] not in AR.get('oter',[])]+AR.get('lanternes',[]);D['massifs']=[m for m in D['massifs'] if m['de'] not in AR.get('oter',[])]+AR.get('massifs',[])
 if AR.get('salles'):D['cavites']['salles']+=AR['salles'] # une grotte : on creuse sous la caméra du duel
 if AR.get('avec'):os.environ['AVEC']=AR['avec']
@@ -181,7 +181,10 @@ if D.get('neige'): # la neige se pose sur tout ce qui regarde le ciel
         l=b.inputs['Base Color'].links;so=l[0].from_socket if l else None;feuille=any(k in m.name for k in('Leaves','Vine'));vers=[x.to_socket for x in so.links] if so else [b.inputs['Base Color']]
         g=N.new('ShaderNodeNewGeometry');z=N.new('ShaderNodeSeparateXYZ');L.new(g.outputs['Normal'],z.inputs[0]);no=N.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=3.2;no.inputs['Detail'].default_value=3;L.new(g.outputs['Position'],no.inputs['Vector'])
         ad=N.new('ShaderNodeMath');ad.operation='MULTIPLY_ADD';L.new(no.outputs[0],ad.inputs[0]);ad.inputs[1].default_value=.7;L.new(z.outputs[2],ad.inputs[2]);mr=N.new('ShaderNodeMapRange');L.new(ad.outputs[0],mr.inputs[0]);mr.inputs[1].default_value,mr.inputs[2].default_value=NE['feuilles'] if feuille else NE['objets'];mr.inputs[4].default_value=NE.get('force',.95)
-        x=N.new('ShaderNodeMix');x.data_type='RGBA';L.new(mr.outputs[0],x.inputs[0]);x.inputs[7].default_value=(*lin(NE['couleur']),1)
+        fo=mr.outputs[0]
+        if AR.get('sans_neige'): # une table à l'abri : pas de neige à moins de r mètres de ce point
+            X_,Y_,Z_,r_=AR['sans_neige'];dv=N.new('ShaderNodeVectorMath');dv.operation='DISTANCE';L.new(g.outputs['Position'],dv.inputs[0]);dv.inputs[1].default_value=(X_,Y_,Z_);gt=N.new('ShaderNodeMath');gt.operation='GREATER_THAN';L.new(dv.outputs['Value'],gt.inputs[0]);gt.inputs[1].default_value=r_;mu=N.new('ShaderNodeMath');mu.operation='MULTIPLY';L.new(fo,mu.inputs[0]);L.new(gt.outputs[0],mu.inputs[1]);fo=mu.outputs[0]
+        x=N.new('ShaderNodeMix');x.data_type='RGBA';L.new(fo,x.inputs[0]);x.inputs[7].default_value=(*lin(NE['couleur']),1)
         if so:L.new(so,x.inputs[6])
         else:x.inputs[6].default_value=b.inputs['Base Color'].default_value
         for v in vers:L.new(x.outputs[2],v)
@@ -369,7 +372,7 @@ for a,b,n in D.get('rails',[]): # une voie droite : le même tronçon répété
     for i in range(k_):
         q=a+(b-a)*(i+.5)/k_;M=Matrix.Translation((*q,float(hauteur(*q))+.02))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Diagonal((1,l/k_/lo_,1,1))
         for o,m in PIECES[n]:w_=bpy.data.objects.new('rail',o.data);w_.matrix_world=M@m;s.collection.objects.link(w_);w_.pass_index=1
-for q in D.get('remparts',[]): # {de, a, modele, demi} : le tronçon regarde vers la gauche de sa marche
+for q in [q for i,q in enumerate(D.get('remparts',[])) if i not in AR.get('sans_remparts',[])]: # {de, a, modele, demi} : le tronçon regarde vers la gauche de sa marche
     a,b,n=np.array(q['de'],float),np.array(q['a'],float),q['modele'];P_=np.array([m@Vector(c) for o,m in PIECES[n] for c in o.bound_box]);lo_=P_[:,1].max()-P_[:,1].min();l=np.hypot(*(b-a));k_=max(1,round(l/lo_));r_=math.degrees(math.atan2(*(b-a)[::-1]))-90
     for i in range(k_):
         w=a+(b-a)*(i+.5)/k_;M=Matrix.Translation((*w,0))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Diagonal((1,l/k_/lo_,1,1))

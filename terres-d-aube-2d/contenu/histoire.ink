@@ -1,9 +1,10 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2 et la Grotte des Échos.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos et Montrempart.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
 //   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,
 //   14 la Route 2 est commencée, 15 le pont est réparé, 16 le faux péage est démasqué,
-//   17 la grotte est ouverte, 18 la mine est libre, 19 les wagonnets sont partis, 20 le mur d'ombre est tombé, 21 Vesper est battue.
+//   17 la grotte est ouverte, 18 la mine est libre, 19 les wagonnets sont partis, 20 le mur d'ombre est tombé, 21 Vesper est battue,
+//   22 la sentinelle laisse entrer, 23 les soldats sont en rangs, 24 Margot a expliqué les armures, 25 Rémi est battu, 26 la porte aux boucliers est ouverte, 27 le capitaine Armand est battu.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -47,6 +48,13 @@ VAR paul_battu = false
 VAR vesper_vue = false
 VAR part_juste = false
 VAR grotte_vue = false
+VAR sentinelle_battue = false
+VAR sergent_vu = false
+VAR remi_vu = false
+VAR porte_nord_vue = false
+VAR armand_vu = false
+VAR odile_vue = false
+VAR faussaire_parti = false
 
 === intro ===
 >>> plan intro_mer
@@ -1011,13 +1019,249 @@ Ses pas s'éloignent, puis plus rien. Par terre, il reste une feuille.
 Huit noms de villages. Halle-Grain est barré. Le suivant, entouré en rouge, c'est Montrempart.
 >>> soigner
 >>> plan jeu
->>> objectif rien
+>>> objectif montrempart
 >>> fin echos
 -> END
 
-=== nord ===
-Dehors, il neige. Au loin, on devine les murs de Montrempart.
-L'écho : ... à bientôt... à bientôt...
-Pour une fois, il ne s'est pas trompé.
->>> reculer 23.5 30.6
+=== rempart ===
+{ etape != 21: -> END }
+-> sentinelle
+
+=== sentinelle ===
+{ etape < 22:
+    >>> plan porte_sud
+    Sentinelle : Halte ! Qui va là ?
+    Sentinelle : {prenom}, de Bourg-Aurore ? Avec une lanterne ? On m'a parlé de toi. Et pas en bien.
+    Sentinelle : Un conseiller est arrivé la semaine dernière. Il a dit au capitaine Armand qu'{fille:une fille|un garçon} à la lanterne viendrait voler la Pierre d'Aube.
+    Sentinelle : Mais toi, tu n'as pas l'air d'{fille:une voleuse|un voleur}. Tu as l'air d'avoir froid.
+    Sentinelle : Entre. Ici, tout se range : par rangs, par piles, par paquets. Va voir le sergent, sur la place. Lui saura quoi faire.
+    ~ etape = 22
+    >>> plan jeu
+    >>> objectif sergent
+    -> END
+}
+{ sentinelle_battue:
+    Sentinelle : Mes Familiers font encore réparer leurs plaques chez Margot. Bien joué !
+    -> END
+}
+{ etape < 24:
+    Sentinelle : Le sergent est au fond de la place, devant la grille. Suis le chemin.
+    -> END
+}
+Sentinelle : Tu connais les armures, maintenant ? Alors aide-moi à me réchauffer. Un petit duel, au pied du rempart ?
+>>> proposer sentinelle
+{ not accepte:
+    Sentinelle : Dommage. Je vais encore compter les flocons.
+    -> END
+}
+>>> combat sentinelle
+{ victoire:
+    ~ sentinelle_battue = true
+    Sentinelle : Mes orteils te disent merci ! Tiens, prends ça.
+    >>> donner super_potion 1
+- else:
+    Sentinelle : Ça réchauffe ! Je te les soigne, et on recommence quand tu veux.
+}
+>>> soigner
 -> END
+
+=== sergent ===
+{ etape < 22:
+    Sergent : Je n'ai rien demandé à personne. Vois ça avec la sentinelle.
+    -> END
+}
+{ etape == 22:
+    { not sergent_vu:
+        ~ sergent_vu = true
+        >>> plan place
+        Sergent : Un peu de tenue ! Ah... tu n'es pas un soldat. Toi, tu es l'enfant qu'on nous a dit d'arrêter.
+        Sergent : Ce conseiller ne me plaît pas. Depuis qu'il est là, le capitaine Armand ne quitte plus le donjon, et mes soldats courent dans tous les sens.
+        Sergent : Aide-moi à les remettre en rangs, et je t'ouvre la grille de la cour. Pas un trou, et pas un seul soldat laissé de côté !
+    - else:
+        Sergent : Alors ? On les range, ces soldats ?
+    }
+    >>> defi rangs
+    { not victoire:
+        Sergent : Repos ! Reviens quand tu veux. Eux, ils ne sont pas près de se ranger tout seuls.
+        >>> plan jeu
+        -> END
+    }
+    ~ etape = 23
+    Sergent : Trois armées avec les mêmes soldats ! Le guetteur est parti en courant prévenir le Faussaire.
+    Rémi : Attendez-moi ! Je suis là, sergent !
+    Sergent : Soldat Rémi. Toujours en retard. Avec toi, ça fait 37... Par 2, il en reste 1. Par 3, il en reste 1. Par 4, il en reste 1 !
+    Sergent : 36 se range de plein de façons, et 37 ne veut jamais. Va m'attendre dans la cour, toi.
+    Sergent : Tiens, c'est mérité. J'ai fait lever la grille. Mais avant d'entrer, passe voir Margot, à la forge. Là-bas, tous les Familiers portent une armure.
+    >>> gagner 300
+    >>> plan jeu
+    >>> objectif margot
+    -> END
+}
+{ etape < 27:
+    Sergent : La grille est ouverte. Moi, je garde un œil sur ce conseiller.
+- else:
+    Sergent : Le conseiller, c'était lui. Et on lui a tenu la porte ! Merci, {prenom}. Repos !
+}
+-> END
+
+=== margot ===
+{ etape < 23:
+    Margot : Bonjour ! Entre te réchauffer, la forge ne s'éteint jamais. Le sergent te cherche, sur la place.
+    -> END
+}
+{ etape == 23:
+    >>> plan forge
+    Margot : Ah, c'est toi qui vas te battre dans la cour ? Alors regarde bien mon travail.
+    Margot : Ça, c'est une Armure 5. Ses plaques s'ouvrent pour laisser passer 5 dégâts d'un coup. Jamais moins.
+    Margot : Si ton coup fait 13 dégâts : 5 passent, et encore 5. Il en reste 3, et ces 3-là sont arrêtés. Ton coup n'a fait que 10.
+    Margot : Et si ça tombe pile, 5, 10, 15, 20... il ne reste rien à arrêter. Toutes les plaques sautent, et l'armure se brise !
+    Margot : À toi. Contre une Armure 5, tu frappes à 14, ou à 10 ?
+    >>> proposer armure
+    { accepte:
+        Margot : Exact ! Les deux font passer 10. Mais avec 14, il en reste 4. Avec 10, rien ne reste : l'armure se brise.
+    - else:
+        Margot : 14, c'est plus gros. Mais compte : 5, et encore 5, ça fait 10, et les 4 qui restent sont arrêtés.
+        Margot : Avec 10, il passe 10 aussi. Et comme rien ne reste, l'armure se brise ! Voilà pourquoi le plus gros coup n'est pas toujours le meilleur.
+    }
+    ~ etape = 24
+    Margot : Tiens, prends ça pour la route. Rémi t'attend dans la cour. Il s'entraîne toujours tout seul, le pauvre.
+    >>> donner potion 2
+    >>> soigner
+    >>> plan jeu
+    >>> objectif remi
+    -> END
+}
+Margot : Viens te mettre au chaud. Je m'occupe de tes Familiers.
+>>> soigner
+{ etape < 27:
+    Margot : Et souviens-toi : cherche le coup qui tombe pile sur le nombre de l'armure. 5, 10, 15...
+- else:
+    Margot : J'ai trois armures à refaire à cause de toi. Tu es {fille:ma meilleure cliente|mon meilleur client} !
+}
+-> END
+
+=== remi ===
+{ etape < 24:
+    Rémi : Tu n'as pas encore vu Margot ? Passe à la forge d'abord, à gauche de la place. Sinon, tu vas frapper pour rien.
+    -> END
+}
+{ etape == 24:
+    { not remi_vu:
+        ~ remi_vu = true
+        >>> plan cour
+        Rémi : Salut ! Moi, c'est Rémi. Le 37e. Personne ne veut jamais de moi dans un rang.
+        Rémi : La porte du donjon ne s'ouvre qu'à ceux qui savent se battre et compter. Montre-moi d'abord la moitié « se battre » !
+    - else:
+        Rémi : Encore {fille:prête|prêt} ? Mes Familiers ont fait revisser leurs plaques.
+    }
+    >>> combat remi
+    >>> soigner
+    { not victoire:
+        Rémi : Moi aussi, au début, je frappais toujours le plus fort possible. Cherche plutôt le coup qui tombe pile.
+        >>> plan jeu
+        -> END
+    }
+    ~ etape = 25
+    Rémi : Ouah ! Bon. Maintenant, la moitié « compter ». Tu vois les boucliers, sur le mur ? Il faut allumer ceux qui se partagent en paquets de 3.
+    Rémi : Trouver ça pour 142, c'est long. Mais j'ai un truc. J'ai le temps de réfléchir, quand on me laisse de côté.
+    Rémi : Prends 100 soldats. Fais des paquets de 3 : 33 paquets, et il en reste 1. Prends-en 10 : 3 paquets, et il en reste 1 aussi.
+    Rémi : Alors 142, c'est 1 centaine : il reste 1. Puis 4 dizaines : il reste 4. Et 2 soldats tout seuls. 1 + 4 + 2, ça fait 7.
+    Rémi : 7, ça ne se partage pas par 3. Donc 142 non plus ! Il suffit d'ajouter les chiffres.
+    >>> plan jeu
+    >>> objectif boucliers
+    -> END
+}
+{ etape == 25:
+    Rémi : Ajoute les chiffres du nombre. 142 : 1 + 4 + 2, ça fait 7. Ça ne se partage pas par 3, donc 142 non plus. La porte est derrière moi !
+    -> END
+}
+{ etape == 26:
+    Rémi : Tu as ouvert la porte ! Vas-y. Le capitaine Armand est tout en haut. Ses armures sont les plus belles de Margot.
+- else:
+    Rémi : Le sergent dit qu'avec toi, on aurait été 38. Et 38, ça se range par 2 !
+}
+-> END
+
+=== porte_boucliers ===
+{ etape < 25:
+    { etape == 24: Rémi : Hé ! Par ici, d'abord ! | La porte du donjon est fermée. Six boucliers sont accrochés au mur. }
+    >>> reculer 0 21.4
+    -> END
+}
+{ etape > 25: -> END }
+{ not porte_nord_vue:
+    ~ porte_nord_vue = true
+    Rémi : Prends la torche. Et attention : si tu te trompes, tout s'éteint, et les nombres changent. Personne ne passe au hasard !
+}
+>>> defi boucliers
+{ not victoire:
+    Rémi : On reviendra. Ajoute les chiffres, tu vas voir, ça marche toujours.
+    >>> reculer 0 21.4
+    -> END
+}
+~ etape = 26
+La grille du donjon remonte dans un bruit de chaînes.
+>>> soigner
+>>> objectif armand
+-> END
+
+=== terrasse ===
+{ etape != 26: -> END }
+>>> reculer 0 32.5
+{ not armand_vu:
+    ~ armand_vu = true
+    >>> plan donjon
+    Capitaine Armand : Voilà donc l'enfant à la lanterne. Mon conseiller avait raison : tu es {fille:venue|venu} pour la Pierre.
+    Capitaine Armand : La voici, la Pierre du Rempart. Personne ne l'a jamais prise. Personne ne m'a jamais battu.
+- else:
+    >>> plan donjon
+    Capitaine Armand : Encore toi ? Tu as du courage. Mais la Pierre ne bougera pas d'ici.
+}
+>>> combat armand
+{ not victoire:
+    Capitaine Armand : Va te réchauffer chez Margot. Et reviens quand tu sauras briser une armure.
+    >>> soigner
+    >>> plan jeu
+    >>> reculer 0 24
+    -> END
+}
+~ etape = 27
+>>> soigner
+Capitaine Armand : Impossible... Tu comptes chaque coup avant de frapper. Un voleur ne prend pas ce temps-là.
+Un craquement, derrière vous. La lumière de la Pierre s'éteint.
+>>> actualiser
+Faussaire : Bravo, capitaine. Bravo, {prenom}. Quel beau duel ! Pendant ce temps, personne ne regardait la Pierre.
+Capitaine Armand : Mon conseiller ! C'était... c'était toi !
+Faussaire : Vesper l'avait promis : le Rempart tomberait de l'intérieur. Merci pour l'accueil !
+~ faussaire_parti = true
+>>> fuir faussaire -4.4 1.6
+Il ne reste qu'un petit mot, posé sur la neige.
+>>> donner mot 1
+Capitaine Armand : J'ai fermé ma porte à la bonne personne, et je l'ai ouverte à la mauvaise. Pardonne-moi.
+Capitaine Armand : Tu as rangé mes soldats, ouvert ma porte et brisé mes armures. Cet Emblème est à toi.
+>>> donner embleme_rempart 1
+Capitaine Armand : Et prends ce laissez-passer. Les diligences de la garnison t'emmèneront au Tournoi de l'Aube. C'est là qu'il va frapper.
+>>> donner laissez_passer 1
+>>> plan jeu
+>>> objectif rien
+>>> fin rempart
+-> END
+
+=== armand ===
+{ etape < 27: -> terrasse }
+Capitaine Armand : Le socle est vide, mais mes yeux sont ouverts. Je double la garde : deux fois 36 soldats. Et Rémi.
+-> END
+
+=== odile ===
+{ not odile_vue:
+    ~ odile_vue = true
+    Odile : Bienvenue chez Odile ! Des potions bien chaudes, des Liens bien solides. Gaspard, c'est mon cousin.
+    Odile : La même règle que lui : trois fois le compte juste, et je t'offre une potion.
+- else:
+    Odile : Encore {fille:toi, ma grande|toi, mon grand} ! Qu'est-ce qu'il te faut ?
+}
+>>> acheter etal
+Odile : { victoire: Couvre-toi bien, {prenom} ! | Reviens quand tu veux. Moi, je ne crains pas le froid. }
+-> END
+
+

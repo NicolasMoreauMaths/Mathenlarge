@@ -3,7 +3,7 @@ import {Sons} from './sons.js';
 const $=s=>document.querySelector(s);export const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 // Les espaces de la ponctuation française ne passent jamais à la ligne. « Nom : » en tête de réplique reste tel quel, le jeu s'en sert.
-export const typo=t=>{const n=/^[A-ZÉ{][\wéèêïîçô}'-]{1,18} : /.exec(t)?.[0]||'';return n+t.slice(n.length).replace(/ ([:;!?»])/g,'\u00a0$1').replace(/« /g,'«\u00a0')};
+export const typo=t=>{const n=/^[A-ZÉ{][\wéèêïîçô}'-]{1,18}(?: [A-ZÉ][\wéèêïîçô'-]{1,14})? : /.exec(t)?.[0]||'';return n+t.slice(n.length).replace(/ ([:;!?»])/g,'\u00a0$1').replace(/« /g,'«\u00a0')};
 export const fr=n=>String(Math.round(n*100)/100).replace('.',',');
 export const ico=n=>`<i class="ico" style="--i:url(images/icones/${n}.svg)"></i>`;
 export const UI={

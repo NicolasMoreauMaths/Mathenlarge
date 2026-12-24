@@ -1,6 +1,6 @@
 // Un lieu (le village, la Route 1…) : sa peinture, sa grille de marche, ses habitants, ses Familiers sauvages, ses lueurs.
 // La carte vient de contenu/zones/<lieu>/, les habitants et les passages de contenu/partie.json.
-import * as T from '../lib/bibliotheques.js';import {Peintre} from './images.js';import {Troupe,cap} from './acteurs.js';import {UI} from './interface.js';import {Equipe} from './equipe.js';import {Sons} from './sons.js';
+import * as T from '../lib/bibliotheques.js';import {Peintre} from './images.js';import {Troupe,cap} from './acteurs.js';import {UI} from './interface.js';import {Equipe} from './equipe.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';
 const lire=n=>fetch('contenu/zones/'+n+'.json').then(r=>{if(!r.ok)throw Error(n);return r.json()}),al=(a,b)=>a+Math.random()*(b-a),pris=l=>l[Math.random()*l.length|0];
 let J;
 export const Lieux={
@@ -49,12 +49,15 @@ export const Lieux={
     J.halos=[...J.plan2.lampes.map(l=>[l,230,0xffa64a,.4]),...(J.plan2.champignons||[]).map(l=>[l,190,0x46e6d2,.34]),...(J.plan2.cristaux||[]).map(([x,y,z,c,f])=>[[x,y,z],300*Math.sqrt(f),parseInt(c.slice(1),16),.42])].map(([[x,y,z],t,c,a])=>{const s=P.lueur(L,P.X(x),P.Y(y,z),t,c,a);s.f=Math.random()*9;s.a=a;return s});
     J.lucioles=Array.from({length:V.lucioles??70},()=>{const s=P.lueur(L,al(0,P.L*(V.terre||.72)),al(P.H*(V.terre?0:.2),P.H),al(12,20),V.lucioles_couleur||0xffe88a,1);Object.assign(s,{x0:s.x,y0:s.y,f:al(0,9),v:al(.4,1)});return s});
     J.poussieres=Array.from({length:60},()=>{const s=P.lueur(L,al(0,P.L),al(0,P.H),al(6,13),0xffdf9a,1);Object.assign(s,{f:al(0,9),v:al(8,22)});return s});
+    // La neige tombe autour du regard : quelques dizaines de flocons suffisent, où que l'on soit.
+    J.flocons=Array.from({length:V.neige||0},()=>{const s=P.lueur(L,0,0,al(9,24),0xffffff,.95,'normal');Object.assign(s,{a:al(0,1),b:al(0,1),f:al(0,9),v:al(70,150)});return s});
     J.fumees=J.plan2.fumees.flatMap(([x,y,z])=>Array.from({length:6},(_,i)=>{const s=P.lueur(J.eff.fumee,P.X(x),P.Y(y,z),60,0xc9d2ea,0,'normal');Object.assign(s,{x0:s.x,y0:s.y,f:i/6});return s}));
     J.rayons=Array.from({length:V.rayons??7},(_,i,n=V.rayons??7)=>{const s=P.lueur(J.eff.faisceau,P.L*(.08+i*.91/n),P.H*al(.12,.7),1,0xffe2a8,0);s.width=al(150,320);s.height=al(1100,1700);s.rotation=.62;s.f=al(0,9);return s})},
   vivre(dt,t){const V=J.Z.lueurs||{},n=Math.max(1-J.jour,V.halos||0),P=J.P;
     for(const s of J.halos)s.alpha=n*(s.a*.9+.05*Math.sin(t*7+s.f)+.03*Math.sin(t*13+s.f*3));
     for(const s of J.lucioles){s.x=s.x0+Math.sin(t*s.v*.7+s.f)*70+Math.sin(t*.23+s.f)*50;s.y=s.y0+Math.cos(t*s.v*.6+s.f*2)*42;s.alpha=n*Math.max(0,Math.sin(t*s.v*1.6+s.f))}
     for(const s of J.poussieres){s.x=(s.x+s.v*dt+P.L)%P.L;s.y=(s.y-s.v*.35*dt+P.H)%P.H;s.alpha=J.jour*.6*Math.max(0,Math.sin(t*.7+s.f))}
+    if(J.flocons.length&&J.cam){const c=J.cam,l=Ecran.l/c.z+80,h=Ecran.h/c.z+80;for(const s of J.flocons){const m=(v,n)=>((v%n)+n)%n;s.position.set(c.x+m(s.a*l+t*s.v*.35+Math.sin(t*.9+s.f)*22-c.x,l)-l/2,c.y+m(s.b*h+t*s.v-c.y,h)-h/2)}}
     for(const s of J.fumees){const k=(t*.11+s.f)%1;s.position.set(s.x0+k*k*60+Math.sin(t*.6+s.f*9)*8*k,s.y0-k*150);s.width=s.height=30+k*110;s.alpha=Math.sin(Math.PI*Math.min(1,k*1.15))*.3;s.rotation=k+s.f*6}
     for(const s of J.rayons)s.alpha=J.jour*(.10+.05*Math.sin(t*.35+s.f))},
   // Lumière reçue par un personnage, d'après la peinture du sol à cet endroit.

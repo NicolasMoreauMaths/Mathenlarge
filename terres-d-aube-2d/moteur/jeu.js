@@ -32,7 +32,7 @@ async function nouvelle(){await UI.fondu(true);const D=J.D.partie.depart,z=PARAM
     if(PARAM.has('duel')){J.occupe=true;J.resultat=await J.duel.jouer(PARAM.get('duel')||'malo',{id:PARAM.get('sauvage'),niv:+PARAM.get('niv')||5});J.occupe=false}else if(!e)J.objectif('maman');return}
   await poserHeros(...D.ou);commencer();montrerPlan('intro_mer');UI.cine(true);setTimeout(()=>UI.fondu(false),200);await J.lancer('intro');Sons.musique(J.Z.musique);
   UI.note('person-simple-run','Pour te déplacer',tactile?'Touche le sol, ou glisse ton doigt.':'Avec ZQSD ou les flèches, ou en cliquant où tu veux aller.',7000)}
-async function reprendre(p){await UI.fondu(true);Equipe.reprendre(p);J.familier=p.familier;J.jour=J.cible=p.jour;J.lampe=J.sac.lanterne?1:.35;if(J.familier){for(const a of Object.values(J.etals))a.detruire();J.etals={}}for(const k of Object.keys(J.gens))Lieux.retirer(k);await Lieux.actualiser();await poserHeros(...p.ou);commencer();J.objectif(p.obj);J.plan=null;J.coupe=true;Sons.musique(J.Z.musique);UI.lieu(J.Z);await pause(300);UI.fondu(false)}
+async function reprendre(p){await UI.fondu(true);Equipe.reprendre(p);J.familier=p.familier;J.jour=J.cible=p.jour;J.lampe=J.sac.lanterne?1:.35;if(J.familier){for(const a of Object.values(J.etals))a.detruire();J.etals={}}for(const k of Object.keys(J.gens))Lieux.retirer(k);await Lieux.actualiser();await poserHeros(...p.ou);commencer();J.objectif(lireVar('etape')==21?'montrempart':p.obj);J.plan=null;J.coupe=true;Sons.musique(J.Z.musique);UI.lieu(J.Z);await pause(300);UI.fondu(false)}
 // Passer d'un lieu à l'autre : fondu, panneau du lieu, arrivée.
 J.passer=async(z,[x,y,c])=>{J.occupe=true;J.route=null;J.elan=0;await UI.fondu(true);const l=UI.lieu(J.D.partie.zones[z],true);const jour=J.jour;Lieux.quitter();await Lieux.entrer(z);J.jour=J.Z.nuit===false?1:jour;majCiel();await poserHeros(x,y,c);J.objectif(J.obj);J.plan=null;J.coupe=true;J.repit=1.2;Sons.musique(J.Z.musique);await pause(250);UI.fondu(false);l.finir();J.occupe=false;Equipe.enregistrer()};
 const lireVar=n=>J.histoire.variablesState.$(n),mettre=(n,v)=>J.histoire.variablesState.$(n,v);
@@ -41,11 +41,13 @@ const lireVar=n=>J.histoire.variablesState.$(n),mettre=(n,v)=>J.histoire.variabl
 J.lancer=async n=>{if(J.occupe)return;J.occupe=true;J.route=null;J.touches.clear();J.stick=null;const q0=J.gens[n];if(q0&&!q0.info.garde){J.heros.vers(q0.x,q0.y);if(!q0.info.geste)q0.vers(J.heros.x,J.heros.y);J.parle=q0}
   UI.cine(true);const H=J.histoire;H.ChoosePathString(n);while(H.canContinue){const l=typo(H.Continue().trim());if(!l)continue;
     if(l.startsWith('>>>')){const[o,...a]=l.slice(3).trim().split(/\s+/);if(!ORDRES[o]){console.error('ordre inconnu',o);continue}await ORDRES[o](...a)}
-    else{const m=l.match(/^([A-ZÉ][\wéèêïîçô'-]{1,18}) : (.*)$/),q=m&&Object.values(J.gens).find(g=>g.info.nom==m[1]);if(q){J.parle=q;if(!q.info.geste)q.vers(J.heros.x,J.heros.y)}await UI.dire(m?m[1]:'',m?m[2]:l,q?.info.id)}}
+    else{const m=l.match(/^([A-ZÉ][\wéèêïîçô'-]{1,18}(?: [A-ZÉ][\wéèêïîçô'-]{1,14})?) : (.*)$/),q=m&&Object.values(J.gens).find(g=>g.info.nom==m[1]);if(q){J.parle=q;if(!q.info.geste)q.vers(J.heros.x,J.heros.y)}await UI.dire(m?m[1]:'',m?m[2]:l,q?.info.id)}}
   UI.fermerDialogue();UI.cine(false);J.plan=null;for(const a of Object.values(J.gens))a.vise=a.dir0;J.parle=null;await Lieux.actualiser();if(J.mode=='jeu')await grandir(J);J.occupe=false;J.repit=1.2;Equipe.enregistrer()};
 function montrerPlan(n){const p=J.Z.plans[n];J.plan=p;J.planT=0;J.coupe=true}
 const ORDRES={
   plan:async n=>{UI.fermerDialogue();if(n=='jeu'){J.plan=null;return}const avant=J.plan;montrerPlan(n);if(!avant&&!n.startsWith('intro'))J.coupe=false},
+  // Le décor change au milieu d'une scène : ce qui dépend de l'histoire apparaît ou disparaît.
+  actualiser:async()=>{Sons.bruit('gros_coup',.35,.6);await Lieux.actualiser();await pause(300)},
   objectif:n=>J.objectif(n),geste:(q,g)=>{J.gens[q]?.une(g)},
   donner:async(o,n)=>{const d=J.D.partie.objets[o];J.sac[o]=(J.sac[o]||0)+ +n;if(o=='lanterne')J.anime(1.2,k=>J.lampe=.35+.65*lisser(k));Sons.bruit('objet',.7);UI.note(d.image||d.icone,d.nom+(+n>1?` × ${n}`:''),d.texte);await pause(700)},
   // Complète jusqu'à n, sans dépasser (la Soigneuse ne laisse jamais l'élève sans Lien).
