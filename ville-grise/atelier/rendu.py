@@ -28,6 +28,6 @@ for q in QUOI:
                     o.hide_render=(k in FR and k-1 not in G)
                     for s,m in zip(o.material_slots,ms):
                         t=T[G.index(k-1)] if k-1 in G else noir
-                        if k in FR and m.name.startswith('image') : t=Q.masque(O,m,G.index(k-1))
+                        if k in FR and k-1 in G and m.name.startswith('image'): t=Q.masque(O,m,G.index(k-1))
                         s.material=t
             S.render.filepath=sortie+f'objet{g}.png'; bpy.ops.render.render(write_still=True); CA.retire(c)

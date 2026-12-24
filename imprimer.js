@@ -61,6 +61,8 @@
     'html.mel-print .header h1,html.mel-print header h1{font-size:18pt!important;}',
     /* Tout ce qui sert à naviguer ou à cliquer disparaît */
     'html.mel-print nav,html.mel-print button,html.mel-print .controls-bar,html.mel-print .ctrl-bar,html.mel-print .phase-nav,html.mel-print .progress-bar,html.mel-print .menu-btn,html.mel-print .btn-retour-flottant,html.mel-print .mel-print-wrap,html.mel-print .mel-hide-print,html.mel-print .reset-bar-btn,html.mel-print .guided-ctrls,html.mel-print .score-card,html.mel-print .quiz-score,html.mel-print .sommaire,html.mel-print .zoom-arrow,html.mel-print .zoom-arrow-down,html.mel-print #calc-fab,html.mel-print #calc-panel{display:none!important;}',
+    /* Les nombres à surligner font partie de l'énoncé : ils restent */
+    'html.mel-print button.marq{display:inline!important;border:0!important;background:none!important;padding:0!important;}',
     /* Retours « Bravo / Essaie encore » et indices : inutiles sur papier */
     'html.mel-print .fb,html.mel-print .feedback,html.mel-print .quiz-feedback,html.mel-print .quiz-fb,html.mel-print .hint-box,html.mel-print .hint-text,html.mel-print .hint-content{display:none!important;}',
     /* Contenu en plusieurs étapes / phases : tout est affiché */
@@ -391,8 +393,10 @@
       else if (mq.addListener) mq.addListener(placeButton);
     }
     /* La calculatrice peut s'ajouter après le bouton : on revérifie */
-    window.addEventListener('load', function () { placeButton(); setTimeout(placeButton, 1500); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeButton);
+    /* (sans refermer le menu si on vient de l'ouvrir) */
+    function replacer() { if (!wrap.classList.contains('open')) placeButton(); }
+    window.addEventListener('load', function () { replacer(); setTimeout(replacer, 1500); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(replacer);
   }
 
   /* Ordinateur : bouton flottant en bas à droite (ajouté à la fin du body).
