@@ -25,9 +25,13 @@ if sys.argv[1]=='persos':
             haut=max(0,70+max(p[4]+p[2].height for p in P if p[0]=='Idle'));nd=max([p[1] for p in P if p[0]=='Death'],default=1) or 1
             P=[(g,i,im,x,y-haut*(1-i/nd if g=='Death' else 1)) for g,i,im,x,y in P]
         surf=sum((p[2].width+4)*(p[2].height+4) for p in P);W=min(4096,max(1024,int(surf**.5*1.06)//4*4));P.sort(key=lambda p:-p[2].height);x=y=h=0;pos=[]
+        vues=[] # deux poses identiques (à peine un grain d'écart) partagent la même place
         for p in P:
+            a=np.asarray(p[2]).astype(np.int16);deja=next((q for b,q in vues if b.shape==a.shape and np.abs(a-b).mean()<1.2),None)
+            if deja:pos.append(deja);continue
             if x+p[2].width+4>W:x=0;y+=h;h=0
-            pos.append((x+2,y+2));x+=p[2].width+4;h=max(h,p[2].height+4)
+            pos.append((x+2,y+2));vues.append((a,pos[-1]));x+=p[2].width+4;h=max(h,p[2].height+4)
+        if y+h>8192:sys.exit(f'{n} : planche trop haute ({y+h}). Au-delà de 8192, beaucoup de cartes graphiques affichent un carré noir.')
         pl=Image.new('RGBA',(W,(y+h+3)//4*4));G={}
         for p,(px,py) in zip(P,pos):pl.paste(p[2],(px,py));G.setdefault(p[0],{})[p[1]]=[px,py,p[2].width,p[2].height,round(p[3],1),round(p[4],1)]
         idle=G['Idle'][0];D[n]={'haut':round(-idle[5]),'gestes':{g:{'duree':DUREE[g],'images':[v[i] for i in sorted(v)]} for g,v in G.items()}}
