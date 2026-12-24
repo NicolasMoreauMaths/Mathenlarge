@@ -21,6 +21,9 @@ if sys.argv[1]=='persos':
             m=np.asarray(im.getchannel('A').filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(.8))).astype(np.float32)[...,None]/255*.6
             tot=al+m*(1-al);out=pr+np.array([.09,.06,.15])*m*(1-al);o=np.concatenate([np.clip(out/np.maximum(tot,1e-4),0,1),tot],-1);im=Image.fromarray((o*255+.5).astype(np.uint8))
             b=im.getchannel('A').point(lambda v:255 if v>6 else 0).getbbox();b=(b[0]//2*2,b[1]//2*2,(b[2]+1)//2*2,(b[3]+1)//2*2);P.append((g,int(i),im.crop(b),b[0]-pied[0],b[1]-pied[1]))
+        if FAM.get(n,{}).get('vole'): # il vole : le bout de ses ailes reste au-dessus du sol, et il ne s'y pose que quand il est battu
+            haut=max(0,70+max(p[4]+p[2].height for p in P if p[0]=='Idle'));nd=max([p[1] for p in P if p[0]=='Death'],default=1) or 1
+            P=[(g,i,im,x,y-haut*(1-i/nd if g=='Death' else 1)) for g,i,im,x,y in P]
         surf=sum((p[2].width+4)*(p[2].height+4) for p in P);W=min(4096,max(1024,int(surf**.5*1.06)//4*4));P.sort(key=lambda p:-p[2].height);x=y=h=0;pos=[]
         for p in P:
             if x+p[2].width+4>W:x=0;y+=h;h=0

@@ -1,6 +1,6 @@
 # Terres d'Aube, en 2D
 
-Les chapitres 1 et 2, en images peintes d'avance.
+Les chapitres 1 à 4, en images peintes d'avance.
 
 1. **Bourg-Aurore et la Route 1** : le premier duel contre Malo, la capture, la Soigneuse, le Brouilleur, puis le lever du soleil.
 2. **Halle-Grain** : les 6 potions, les rochers du col, les prix truqués du marché, le marchand pressé, puis Anselme et l'Emblème du Grain.

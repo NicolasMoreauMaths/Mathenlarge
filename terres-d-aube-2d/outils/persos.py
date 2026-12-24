@@ -10,7 +10,7 @@ P=json.load(open(REF+'personnages.json'));F=json.load(open(REF+'familiers.json')
 P['teintes']['auburn']=[[0,40,0,.62,14,1.55,.7]];P['personnages']['heros_fille']['tete']=['Rogue_Head','auburn']
 # Garçon : un roux soutenu, bien distinct de la peau.
 P['teintes']['cuivre']=[[30,60,0,1,15,1.05,.45]];P['personnages']['heros_garcon']['tete']=['Knight_Head','cuivre']
-for _f in('gens_halle','gens_route2'):
+for _f in('gens_halle','gens_route2','gens_grotte'):
     _g=json.load(open(S+f'/atelier/{_f}.json'));P['teintes'].update(_g['teintes']);P['personnages'].update(_g['personnages']);F.update(_g.get('familiers',{}))
 nom=sys.argv[1];gestes=[a.split(':') for a in sys.argv[2:]]
 s=neuve();s.cycles.samples=40
@@ -68,7 +68,7 @@ for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remo
 vol=VOL if MONSTRE else .35 if not humain and 'Idle' not in bpy.data.actions else 0
 C=(290 if humain else 260 if MONSTRE else 210)*Z
 camera(s,0,0,0,C,C,PPM,z=.8 if humain else .7 if MONSTRE else .45)
-def cadrer(): # on ne calcule que la partie de l'image où se tient le monstre
+def cadrer(recale=False): # on ne calcule que la partie de l'image où se tient le monstre
     from bpy_extras.object_utils import world_to_camera_view as vue
     d=bpy.context.evaluated_depsgraph_get();xs=[];ys=[]
     for o in s.objects:
@@ -77,6 +77,12 @@ def cadrer(): # on ne calcule que la partie de l'image où se tient le monstre
         for v in m.vertices:
             p=vue(s,s.camera,M@v.co);xs.append(p.x);ys.append(p.y)
         e.to_mesh_clear()
+    # battu, un Familier qui vole se pose sur le sol au lieu de passer dessous ; et rien ne sort de l'image sur les côtés
+    if not recale:
+        bas=min((o.evaluated_get(d).matrix_world@Vector(c)).z for o in s.objects if o.type=='MESH' for c in o.evaluated_get(d).bound_box) if geste=='Death' else 0
+        cote=max(0,.004-min(xs)) or -max(0,max(xs)-.996)
+        if bas<-.005 or abs(cote)>1e-6:
+            piv.location.z+=max(0,-bas);piv.location.x+=cote*C/PPM;bpy.context.view_layer.update();return cadrer(True)
     r=s.render;r.use_border=True;r.use_crop_to_border=False;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=max(0,min(xs)-.015),min(1,max(xs)+.015),max(0,min(ys)-.015),min(1,max(ys)+.015)
     if min(xs)<0 or max(xs)>1 or min(ys)<0 or max(ys)>1:print('DEBORDE',s.render.filepath[-30:],[round(v,2) for v in(min(xs),max(xs),min(ys),max(ys))],flush=True)
 soleil(s,(1,.93,.82),2.9,-128,48,.25);soleil(s,(.62,.78,1),1.5,62,30,.3);fond(s,(.80,.86,1),.62)
@@ -87,6 +93,6 @@ for geste,n,dirs in gestes:
     for d in dirs:
         piv.rotation_euler[2]=math.radians(45*int(d));piv.location.z=vol
         for i in range(int(n)):
-            f=lon*i/int(n);s.frame_set(int(f),subframe=f%1);s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png';cadrer() if MONSTRE else None
+            f=lon*i/int(n);piv.location.z=vol;piv.location.x=0;s.frame_set(int(f),subframe=f%1);s.render.filepath=f'{D}/{geste}_{d}_{i:02d}.png';cadrer() if MONSTRE else None
             if not os.path.exists(s.render.filepath): bpy.ops.render.render(write_still=True)
 print('FAIT',nom)

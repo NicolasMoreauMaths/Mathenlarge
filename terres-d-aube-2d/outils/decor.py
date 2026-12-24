@@ -9,6 +9,8 @@ quoi,ppm,ech=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]);bord=[float(x) for 
 ZONE=os.environ.get('ZONE','village');LIEU=S+'/jeu/contenu/zones/'+ZONE+'/';D=json.load(open(LIEU+'carte.json'));A=D['ambiances'].get(quoi,D['ambiances']['aube']);K=D['cadre'];X0,X1,Y0,Y1=K['ouest'],K['est'],K['sud'],K['nord']
 AR=D['arenes'].get(os.environ.get('ARENE',''),{}) # un décor de duel peut ôter des objets de la carte ("oter") et en poser d'autres ("objets", "tapis")
 D['objets']=[q for q in D['objets'] if [q[1],q[2]] not in AR.get('oter',[])]+AR.get('objets',[]);D['lanternes']=[q for q in D['lanternes'] if q[:2] not in AR.get('oter',[])]+AR.get('lanternes',[]);D['massifs']=[m for m in D['massifs'] if m['de'] not in AR.get('oter',[])]+AR.get('massifs',[])
+if AR.get('salles'):D['cavites']['salles']+=AR['salles'] # une grotte : on creuse sous la caméra du duel
+if AR.get('avec'):os.environ['AVEC']=AR['avec']
 s=neuve();rng=np.random.default_rng(D['vegetation']['graine'])
 # --- pièces des paquets libres ---
 bpy.ops.import_scene.gltf(filepath=S+'/src/glb/decor_belle.glb')
@@ -48,6 +50,11 @@ for n,q in D.get('modeles',{}).items():
     M_=[o for o in ne if o.type=='MESH' and not o.name.startswith('Icosphere')];P_=np.array([o.matrix_world@Vector(c) for o in M_ for c in o.bound_box]);a_,b_=P_.min(0),P_.max(0)
     T_=Matrix.Rotation(math.radians(q[2] if len(q)>2 else 0),4,'Z')@Matrix.Scale(q[1]/(b_[2]-a_[2]),4)@Matrix.Translation((-(a_[0]+b_[0])/2,-(a_[1]+b_[1])/2,-a_[2]));PIECES[n]=[(o,T_@o.matrix_world.copy()) for o in M_]
     op=q[3] if len(q)>3 else {}
+    if op.get('nuance'): # accorder les couleurs d'un paquet à celles du jeu : [teinte, saturation, clarté]
+        for z in{o.data.materials[i] for o in M_ for i in range(len(o.data.materials))}:
+            for x in list(z.node_tree.nodes):
+                if x.type=='BSDF_PRINCIPLED' and x.inputs['Base Color'].links and not z.get('nuance'):
+                    l=x.inputs['Base Color'].links[0].from_socket;h=z.node_tree.nodes.new('ShaderNodeHueSaturation');h.inputs['Hue'].default_value,h.inputs['Saturation'].default_value,h.inputs['Value'].default_value=op['nuance'];z.node_tree.links.new(l,h.inputs['Color']);z.node_tree.links.new(h.outputs[0],x.inputs['Base Color']);z['nuance']=1
     if op.get('touffe'): # une touffe d'épis fondue en un seul objet
         import bmesh;bm=bmesh.new();g_=np.random.default_rng(3)
         for i in range(op['touffe']):
@@ -185,9 +192,16 @@ def druis(X,Y):
     d=np.full(np.shape(X),1e9)
     for P,l in RU:d=np.minimum(d,segs(P,X,Y)-l)
     return d
+CAV=D.get('cavites') # une grotte : tout est rocher, sauf les salles et les couloirs
+def dcav(X,Y):
+    d=np.full(np.shape(X),1e9)
+    for q in CAV['salles']:rx,ry=q['rayon'];d=np.minimum(d,(np.hypot((X-q['ou'][0])/rx,(Y-q['ou'][1])/ry)-1)*min(rx,ry))
+    for q in CAV['couloirs']:d=np.minimum(d,segs(lisse(q['points']),X,Y)-q['largeur'])
+    return d
 def dplat(X,Y):
     d=np.full(np.shape(X),1e9)
     for q in D.get('plateaux',[]):d=np.minimum(d,signe(q['points'],X,Y))
+    if CAV:d=np.minimum(d,-dcav(X,Y))
     return d
 def bruit(sig,g):
     b=gaussian_filter(np.random.default_rng(g).standard_normal(GX.shape),sig*R);return b/b.std()
@@ -207,7 +221,7 @@ def carte(nom,*c):
     for i,k in enumerate(c):a[...,i]=k
     im.pixels.foreach_set(a.ravel());im.update();return im
 # sous-bois (terre brune et aiguilles) loin du sentier, lit du ruisseau
-boisb=f(dc+n2*1.1+n3*.8,1.8,5.)*f(-dm,1.,4) if RU else np.zeros_like(dc);lit=1-f(dr+n1*.1,-.1,.35);M3=carte('masques3',boisb,lit,np.zeros_like(dc))
+boisb=f(dc+n2*1.1+n3*.8,1.8,5.)*f(-dm,1.,4) if RU else np.zeros_like(dc);lit=1-f(dr+n1*.1,-.1,.35);M3=carte('masques3',boisb,lit,f(-dplat(GX,GY)+n1*.25+n2*.4,*CAV['nuit']) if CAV else np.zeros_like(dc))
 M1=carte('masques',chemin,pave,sable);M2=carte('masques2',f(n2,-1.6,1.6),f(n3,-1.6,1.6),f(dm,-3,9))
 def tex(nm,im,ech,proj='uv'):
     N,L=nm.nodes,nm.links;t=N.new('ShaderNodeTexImage');t.image=im;g=N.new('ShaderNodeNewGeometry');v=N.new('ShaderNodeVectorMath');v.operation='MULTIPLY_ADD'
@@ -226,7 +240,7 @@ def lum(sock,mul):  # texture en gris, centrée sur 1 : elle module une teinte c
     h=N.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=0;L.new(sock,h.inputs['Color']);g=N.new('ShaderNodeBrightContrast');L.new(h.outputs[0],g.inputs[0]);g.inputs[1].default_value=mul[0];g.inputs[2].default_value=mul[1];return g.outputs[0]
 th,tt=tex(nt,ch(H+'hp_03.png'),(4.5,4.5,0,0)),tex(nt,ch(H+'hp_04.png'),(3.4,3.4,0,0))
 h1_,h2_=[lin(c) for c in D.get('sol',{}).get('herbe',['#4f8a34','#86ab3c'])];herbe=melange(s2.outputs[1],h1_,h2_);herbe=melange(s2.outputs[0],herbe,melange(.5,herbe,lin('#5f9a3f') if ZONE=='village' else h2_));herbe=melange(.45,herbe,th.outputs[0],'OVERLAY')
-terre=melange(s2.outputs[0],lin('#b08a58'),lin('#cfae7a'));terre=melange(.55,terre,tt.outputs[0],'OVERLAY')
+terre=melange(s2.outputs[0],*[lin(c_) for c_ in D.get('sol',{}).get('terre',['#b08a58','#cfae7a'])]);terre=melange(.55,terre,tt.outputs[0],'OVERLAY')
 pim=[i for i in bpy.data.images if 'UnevenBrick' in i.name];mb=bpy.data.materials['MI_UnevenBrick'];pim=next(n.image for n in mb.node_tree.nodes if n.type=='TEX_IMAGE' and n.outputs[0].links and n.outputs[0].links[0].to_node.type in('BSDF_PRINCIPLED','MIX','HUE_SAT'))
 tp=tex(nt,pim,(3.2,3.2,0,0));pav=melange(.35,tp.outputs[0],lin('#d9c4a0'));pav=melange(.3,pav,melange(s2.outputs[0],lin('#8e8474'),lin('#e2d2b4')),'OVERLAY')
 sab=melange(s2.outputs[0],lin('#dcc188'),lin('#efdcae'));sab=melange(.25,sab,tt.outputs[0],'OVERLAY')
@@ -235,13 +249,14 @@ if RU:
     sb=[lin(c) for c in D['sol']['sous_bois']];sousb=melange(.6,melange(s2.outputs[0],*sb),tt.outputs[0],'OVERLAY');fb=N.new('ShaderNodeMath');fb.operation='MULTIPLY';fb.inputs[1].default_value=.72;L.new(s3.outputs[0],fb.inputs[0]);herbe=melange(fb.outputs[0],herbe,sousb)
 c=melange(s1.outputs[0],herbe,terre);c=melange(s1.outputs[1],c,pav);c=melange(s1.outputs[2],c,sab);mouille=N.new('ShaderNodeMapRange');L.new(s2.outputs[2],mouille.inputs[0]);mouille.inputs[1].default_value=.28;mouille.inputs[2].default_value=.36;c=melange(mouille.outputs[0],c,melange(.55,c,lin('#8a7350')))
 if RU:c=melange(s3.outputs[1],c,melange(.5,tt.outputs[0],lin('#5b6a52')))
-if 'falaise' in C or 'plateaux' in D:  # roche peinte sur tout ce qui est en pente
+if 'falaise' in C or 'plateaux' in D or CAV:  # roche peinte sur tout ce qui est en pente
     geo_=N.new('ShaderNodeNewGeometry');sn=N.new('ShaderNodeSeparateXYZ');L.new(geo_.outputs['Normal'],sn.inputs[0]);rr=N.new('ShaderNodeMapRange');L.new(sn.outputs[2],rr.inputs[0]);rr.inputs[1].default_value=.82;rr.inputs[2].default_value=.6
     def boite(im,e):
         t=N.new('ShaderNodeTexImage');t.image=im;t.projection='BOX';t.projection_blend=.3;v=N.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=1/e;L.new(geo_.outputs['Position'],v.inputs[0]);L.new(v.outputs[0],t.inputs[0]);return t
-    r1,r2=boite(ch(H+'hp_01.png'),4.2),boite(ch(H+'hp_02.png'),5.4);roche=melange(s2.outputs[0],r1.outputs[0],r2.outputs[0]);roche=melange(.35,roche,lin('#b9a68c'),'OVERLAY')
+    r1,r2=boite(ch(H+'hp_01.png'),4.2),boite(ch(H+'hp_02.png'),5.4);roche=melange(s2.outputs[0],r1.outputs[0],r2.outputs[0]);roche=melange(D.get('sol',{}).get('roche_force',.35),roche,lin(D.get('sol',{}).get('roche','#b9a68c')),D.get('sol',{}).get('roche_mode','OVERLAY'))
     zz=N.new('ShaderNodeSeparateXYZ');L.new(geo_.outputs['Position'],zz.inputs[0]);bas=N.new('ShaderNodeMapRange');L.new(zz.outputs[2],bas.inputs[0]);bas.inputs[1].default_value=C['mer']+1.3;bas.inputs[2].default_value=C['mer']+.1;roche=melange(bas.outputs[0],roche,melange(.6,roche,lin('#3c4a45')))
     c=melange(rr.outputs[0],c,roche)
+    if CAV:c=melange(s3.outputs[2],c,lin(CAV['noir']))
 SOL_HERBE=(lin('#4f8a34'),lin('#86ab3c'))
 L.new(c,b.inputs['Base Color']);b.inputs['Roughness'].default_value=.95;b.inputs['Specular IOR Level'].default_value=.1
 # relief peint : hauteur des textures
@@ -252,12 +267,18 @@ pied=melange(se.outputs[1],lin('#4c8632') if ZONE=='village' else h1_,lin('#7fa6
 oi=N.new('ShaderNodeObjectInfo');hv=N.new('ShaderNodeHueSaturation');L.new(melange(mz.outputs[0],pied,bout),hv.inputs['Color']);ma=N.new('ShaderNodeMapRange');L.new(oi.outputs['Random'],ma.inputs[0]);ma.inputs[3].default_value=1.2;ma.inputs[4].default_value=1.6;L.new(ma.outputs[0],hv.inputs['Value']);L.new(hv.outputs[0],b2.inputs['Base Color']);b2.inputs['Roughness'].default_value=.9;b2.inputs['Specular IOR Level'].default_value=.05
 tl=N.new('ShaderNodeBsdfTranslucent');L.new(hv.outputs[0],tl.inputs[0]);mk=N.new('ShaderNodeMixShader');mk.inputs[0].default_value=.4;L.new(b2.outputs[0],mk.inputs[1]);L.new(tl.outputs[0],mk.inputs[2]);L.new(mk.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
 _g=lambda d,a,b:(lambda t:t*t*(3-2*t))(np.clip((d-a)/(b-a),0,1))
+if CAV: # la roche monte haut au nord d'une salle, et reste basse au sud : elle ne cache jamais le sol
+    _dc=dcav(GX,GY);_vide=_dc<.2;_n=np.full(_vide.shape,99.);_k=np.full(_vide.shape[1],99.)
+    for _j in range(len(gy)-1,-1,-1):_k=np.where(_vide[_j],0,_k+1/R);_n[_j]=_k
+    HC=gaussian_filter(np.where(_vide,np.nan_to_num(CAV['bas']),np.clip(CAV['bas']+(_n-.4)*CAV.get('monte',.8),CAV['bas'],CAV['haut'])),.3*R)*(1+.09*n2*(_dc>.2))
+    from scipy.ndimage import map_coordinates
 def ondule(x,y):return .34*np.sin(x*1.7+y*.6)+.24*np.sin(y*2.3-x*.9+1)+.16*np.sin(x*4.1+y*3.3)  # bords de roche irréguliers
 def hauteur(x,y):
     if 'falaise' in C:z=-C['falaise']*(.55*_g(dmer(x,y)+ondule(x,y),-.3,.35)+.45*_g(dmer(x,y)+ondule(x*.8,y*.8),.5,1.5))
     else:d=dmer(x,y);z=np.where(d>-1.2,-(d+1.2)*C['pente'],0.)
     if RU:z=z-.62*(1-_g(druis(x,y),-.45,.3))*(1-_g(dmer(x,y),-.6,0))
     for q in D.get('plateaux',[]):d=signe(q['points'],x,y)+ondule(x,y)*.8;z=z+q['hauteur']*(.6*(1-_g(d,-.35,.15))+.4*(1-_g(d,-1.5,-.8)))
+    if CAV:x,y=np.asarray(x,float),np.asarray(y,float);d=-dcav(x,y)+ondule(x,y)*.8;z=z+map_coordinates(HC,[((y-BY0)*R).ravel(),((x-BX0)*R).ravel()],order=1,mode='nearest').reshape(np.shape(x))*(.62*(1-_g(d,-.35,.15))+.38*(1-_g(d,-1.3,-.6)))
     return z
 def grille(nom,x0,x1,y0,y1,p,fz):
     xs,ys=np.arange(x0,x1+p,p),np.arange(y0,y1+p,p);X,Y=np.meshgrid(xs,ys);V=np.stack([X,Y,fz(X,Y)],-1).reshape(-1,3);w=len(xs);i=np.arange(len(V)).reshape(X.shape)[:-1,:-1].ravel()
@@ -271,6 +292,14 @@ g=N.new('ShaderNodeNewGeometry');no=N.new('ShaderNodeTexNoise');no.inputs['Scale
 tr=N.new('ShaderNodeBsdfTransparent');mx=N.new('ShaderNodeMixShader');al=N.new('ShaderNodeMapRange');L.new(sp.outputs[2],al.inputs[0]);al.inputs[1].default_value=.36;al.inputs[2].default_value=.6;al.inputs[3].default_value=.45;al.inputs[4].default_value=1
 L.new(al.outputs[0],mx.inputs[0]);L.new(tr.outputs[0],mx.inputs[1]);L.new(b.outputs[0],mx.inputs[2]);L.new(mx.outputs[0],next(n for n in N if n.type=='OUTPUT_MATERIAL').inputs[0])
 o=grille('mer',C['x']-3 if 'x' in C else BX1+500 if C.get('sec') else min(q[0] for q in C['points'])-3,BX1+(520 if C.get('sec') else 0),BY0,BY1+12,2,lambda x,y:np.full(x.shape,C['mer']));o.data.materials.append(mm);o.pass_index=2;o.visible_shadow=False
+if AR.get('plafond'): # la voûte de la grotte, avec ses pointes de pierre
+    q=AR['plafond'];rv=np.random.default_rng(q.get('graine',3));x0,x1,y0,y1=q['zone'];PS=[(rv.uniform(x0,x1),rv.uniform(y0,y1),rv.uniform(.5,1.9),rv.uniform(.16,.42)) for _ in range(q.get('pointes',60))]
+    def voute(x,y):
+        z=q['z']-.45*np.sin(x*.8+y*.5)*np.sin(y*.7-x*.3+1)-.4*ondule(x*1.3,y*1.3)
+        for a_,b_,h_,r_ in PS:z=z-h_*np.exp(-(np.hypot(x-a_,y-b_)/r_)**1.25)
+        return z
+    o=grille('voute',x0,x1,y0,y1,.07,voute);mv=bpy.data.materials.new('voute');mv.use_nodes=True;N,L=noeuds(mv);b=N['Principled BSDF'];nv=N.new('ShaderNodeTexNoise');nv.inputs['Scale'].default_value=1.4;nv.inputs['Detail'].default_value=6;gv=N.new('ShaderNodeNewGeometry');L.new(gv.outputs['Position'],nv.inputs['Vector']);L.new(melange(nv.outputs[0],lin('#4d466b'),lin('#8a7fa3')),b.inputs['Base Color']);b.inputs['Roughness'].default_value=.95
+    bv=N.new('ShaderNodeBump');bv.inputs['Strength'].default_value=.6;bv.inputs['Distance'].default_value=.15;L.new(nv.outputs[0],bv.inputs['Height']);L.new(bv.outputs[0],b.inputs['Normal']);o.data.materials.append(mv);o.pass_index=1;o.visible_shadow=False;o.visible_diffuse=False
 EAUX=[]
 for P,l in RU:  # le ruisseau : une nappe d'eau posée dans son lit
     g0=(l+1 if C.get('sec') else 0);x0,x1=min(p[0] for p in P)-g0,max(p[0] for p in P)+g0;y0,y1=min(p[1] for p in P)-2-g0,max(p[1] for p in P)+2+g0;x0,y0=(math.floor(x0*4)/4,math.floor(y0*4)/4) if g0 else (x0,y0);xs,ys=np.arange(max(x0,BX0),x1,.25),np.arange(y0,y1,.25);X,Y=np.meshgrid(xs,ys);w=len(xs);ici=(segs(P,X,Y)<l+.45)&(dmer(X,Y)<-.35);ici&=~np.logical_or.reduce([segs(P_,X,Y)<l_+.45 for P_,l_ in EAUX]) if EAUX else True;EAUX.append((P,l));ok=ici[:-1,:-1].ravel();i=np.arange(X.size).reshape(X.shape)[:-1,:-1].ravel()[ok]
@@ -291,6 +320,24 @@ if t:poser(t['modele'],*t['ou'],t['tourne'],t['echelle']);OBST.append((*t['ou'],
 for q in D['objets']:
     n,x,y,r,e,ra=q[:6];z=q[6] if len(q)>6 else 0;poser(n,x,y,r,e,z+(float(hauteur(x,y)) if z==0 else 0))
     if ra:OBST.append((x,y,ra))
+CRIS={};LUEURS=[]
+def cristal(coul):
+    if coul not in CRIS:
+        m=bpy.data.materials.new('cristal');m.use_nodes=True;N,L=noeuds(m);b=N['Principled BSDF'];co=lin(coul);b.inputs['Base Color'].default_value=(*co,1);b.inputs['Roughness'].default_value=.22;b.inputs['Specular IOR Level'].default_value=.6;b.inputs['Emission Color'].default_value=(*co,1)
+        g_=N.new('ShaderNodeNewGeometry');lw=N.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.35;oc=N.new('ShaderNodeTexNoise');oc.inputs['Scale'].default_value=2.2;L.new(g_.outputs['Position'],oc.inputs['Vector']);mr=N.new('ShaderNodeMapRange');L.new(oc.outputs[0],mr.inputs[0]);mr.inputs[1].default_value=.3;mr.inputs[2].default_value=.7;mr.inputs[3].default_value=.16*A['cristaux'];mr.inputs[4].default_value=.62*A['cristaux'];L.new(mr.outputs[0],b.inputs['Emission Strength'])
+        L.new(melange(lw.outputs['Facing'],co,tuple(min(1,.55+.6*k) for k in co)),b.inputs['Base Color']);CRIS[coul]=m
+    return CRIS[coul]
+for q in D.get('cristaux',[])+AR.get('cristaux',[])+D.get('fermetures',{}).get(os.environ.get('AVEC',''),{}).get('cristaux',[]): # [modèle, est, nord, tourne, taille, couleur, force de la lueur, encombrement]
+    n,x,y,r_,e,co,fo,ra=q[:8];z=q[8] if len(q)>8 else float(hauteur(x,y));M=Matrix.Translation((x,y,z-.06*e))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Scale(e,4)
+    for o,m in PIECES[n]:
+        d_=o.data.copy();d_.materials.clear();d_.materials.append(cristal(co));w_=bpy.data.objects.new('cristal',d_);w_.matrix_world=M@m;s.collection.objects.link(w_);w_.pass_index=5
+    if fo:LUEURS.append((x,y-.5*e,z+.75*e,co,fo))
+    if ra:OBST.append((x,y,ra))
+for a,b,n in D.get('rails',[]): # une voie droite : le même tronçon répété
+    a,b=np.array(a,float),np.array(b,float);P_=np.array([m@Vector(c) for o,m in PIECES[n] for c in o.bound_box]);lo_=P_[:,1].max()-P_[:,1].min();l=np.hypot(*(b-a));k_=max(1,round(l/lo_));r_=math.degrees(math.atan2(*(b-a)[::-1]))-90
+    for i in range(k_):
+        q=a+(b-a)*(i+.5)/k_;M=Matrix.Translation((*q,float(hauteur(*q))+.02))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Diagonal((1,l/k_/lo_,1,1))
+        for o,m in PIECES[n]:w_=bpy.data.objects.new('rail',o.data);w_.matrix_world=M@m;s.collection.objects.link(w_);w_.pass_index=1
 if 'tapis' in AR: # une étoffe étendue par terre
     q=AR['tapis'];L_=[(o,m) for o,m in PIECES[q['modele']]];P_=np.array([m@Vector(c) for o,m in L_ for c in o.bound_box]);lo_,hi_=P_.min(0),P_.max(0);d_=hi_-lo_;ep=int(np.argmin(d_));lar,lon_=[i for i in range(3) if i!=ep];B_=np.zeros((4,4));B_[0,lar]=q['taille'][0]/d_[lar];B_[1,lon_]=q['taille'][1]/d_[lon_];B_[2,ep]=q.get('relief',1);B_[3,3]=1;B_[:3,3]=-(B_[:3,:3]@((lo_+hi_)/2))
     M=Matrix.Translation((*q['ou'],q['hauteur']))@Matrix.Rotation(math.radians(q['tourne']),4,'Z')@Matrix(B_.tolist())
@@ -343,6 +390,7 @@ def dcr(x,y):return dc[min(len(gy)-1,max(0,int((y-BY0)*R))),min(len(gx)-1,max(0,
 GRE=np.arange(BY0,BY1,1/R);DP=dplat(GX,GY)
 def autour_de(M,x,y):return M[min(len(gy)-1,max(0,int((y-BY0)*R))),min(len(gx)-1,max(0,int((x-BX0)*R)))]
 def libre(x,y,g,mg):
+    if CAV and autour_de(DP,x,y)<.35+g.get('rayon',0):return False # rien ne pousse dans la roche
     if ZONE!='village':
         if autour_de(dr,x,y)<.35+g.get('rayon',0) or -1.7<autour_de(DP,x,y)<g.get('rayon',.1)*1.5+.2 or any(math.hypot(x-a,y-b)<r_+g.get('rayon',0) for a,b,r_ in D['degage'] if g.get('rayon')) or (g.get('rayon') and any(math.hypot(x-h['ou'][0],y-h['ou'][1])<h['rayon']+(1.2 if g.get('recul') else -.6) for h in D['herbes_hautes'])):return False
         # un arbre ne doit pas cacher le sentier, ni les herbes où l'on cherche des Familiers
@@ -385,7 +433,7 @@ if ZONE!='village':
     for x,y in D['champignons']:
         for _ in range(4):e=rng.uniform(.9,1.9);poser('Mushroom_Common',x+rng.uniform(-.45,.45),y+rng.uniform(-.4,.4),rng.uniform(0,360),e)
     for x,y in D['champignons']:LAMPES.append((x,y-.3,.45,-.16))
-g=V['herbe'];nb=int(g['densite']*(BX1-BX0)*(BY1-BY0));xs,ys=rng.uniform(BX0,cote(0)+3 if ZONE=='village' else BX1-6,nb),rng.uniform(BY0,BY1,nb);dd=dist_chemin(xs,ys);dmt=dmer(xs,ys);ex=np.minimum(druis(xs,ys)-.15,np.where(np.abs(dplat(xs,ys)+.8)<1.1,-1,9)) if ZONE!='village' else np.full(nb,9.);dens=np.array([autour_de(boisb,a,b) for a,b in zip(xs,ys)]);tirage=rng.random(nb) if ZONE!='village' else np.ones(nb);bz=np.array([n1[min(len(gy)-1,int((b-BY0)*R)),min(len(gx)-1,int((a-BX0)*R))] for a,b in zip(xs,ys)])
+g=V['herbe'];nb=int(g['densite']*(BX1-BX0)*(BY1-BY0));xs,ys=rng.uniform(BX0,cote(0)+3 if ZONE=='village' else BX1-6,nb),rng.uniform(BY0,BY1,nb);dd=dist_chemin(xs,ys);dmt=dmer(xs,ys);ex=np.minimum(druis(xs,ys)-.15,np.where(dplat(xs,ys)<.4,-1,9) if CAV else np.where(np.abs(dplat(xs,ys)+.8)<1.1,-1,9)) if ZONE!='village' else np.full(nb,9.);dens=np.array([autour_de(boisb,a,b) for a,b in zip(xs,ys)]);tirage=rng.random(nb) if ZONE!='village' else np.ones(nb);bz=np.array([n1[min(len(gy)-1,int((b-BY0)*R)),min(len(gx)-1,int((a-BX0)*R))] for a,b in zip(xs,ys)])
 TOUF=[]
 for x,y,d,q,dq,xx,ti,de_ in zip(xs,ys,dd,bz,dmt,ex,tirage,dens):
     if xx<0 or ti<de_*.55 or d+q*.2<g['ecart_chemin'] or dq>(-1.7 if ZONE=='village' else -.75)+q*.3 or dans_maison(x,y,-.1):continue
@@ -419,6 +467,8 @@ fond(s,lin(A['ciel'][0]),A['ciel'][1]);so=A['soleil'];soleil(s,lin(so[0]),so[1],
 if A['lampes']:
     for x,y,z,k in LAMPES:
         l=bpy.data.lights.new('l','POINT');l.color=lin('#ffb055' if k>0 else '#4fe3d0');l.energy=95*abs(k)*A['lampes'];l.shadow_soft_size=.18;o=bpy.data.objects.new('l',l);o.location=(x,y-.1,z+.12);s.collection.objects.link(o)
+for x,y,z,co,fo in LUEURS:
+    l=bpy.data.lights.new('c','POINT');l.color=lin(co);l.energy=60*fo*A['cristaux'];l.shadow_soft_size=.35;o=bpy.data.objects.new('c',l);o.location=(x,y,z);s.collection.objects.link(o)
 s.view_settings.exposure=A['exposition']
 # --- ce que le jeu doit savoir : où l'on peut marcher ---
 if quoi=='plan':
@@ -435,7 +485,7 @@ if quoi=='plan':
     for a,b in D['clotures']:ok&=segs([a,b],X,Y)>.38
     for m in D['massifs']:
         w,h=(m['colonnes']-1)*m['pas'][0],(m['rangees']-1)*m['pas'][1];ok&=~((X>m['de'][0]-.4)&(X<m['de'][0]+w+.4)&(Y>m['de'][1]-.4)&(Y<m['de'][1]+h+.4))
-    json.dump({'_lisez-moi':'Fabriqué par outils/decor.py. 1 = on peut marcher. Première ligne = le sud.','pas':p,'origine':[X0,Y0],'angle':45,'lampes':[[round(x,2),round(y,2),round(z,2)] for x,y,z,k in LAMPES if k>0],'champignons':[[round(x,2),round(y,2),round(z,2)] for x,y,z,k in LAMPES if k<0],'fumees':[[round(float(k),2) for k in f] for f in FUMEES],'grille':[''.join('1' if k else '0' for k in l) for l in ok]},open(LIEU+'plan.json','w'),ensure_ascii=False,indent=0);print('PLAN',ok.mean());sys.exit()
+    json.dump({'_lisez-moi':'Fabriqué par outils/decor.py. 1 = on peut marcher. Première ligne = le sud.','pas':p,'origine':[X0,Y0],'angle':45,'lampes':[[round(x,2),round(y,2),round(z,2)] for x,y,z,k in LAMPES if k>0],'champignons':[[round(x,2),round(y,2),round(z,2)] for x,y,z,k in LAMPES if k<0],**({'cristaux':[[round(x,2),round(y,2),round(z,2),co,fo] for x,y,z,co,fo in LUEURS]} if LUEURS else {}),'fumees':[[round(float(k),2) for k in f] for f in FUMEES],'grille':[''.join('1' if k else '0' for k in l) for l in ok]},open(LIEU+'plan.json','w'),ensure_ascii=False,indent=0);print('PLAN',ok.mean());sys.exit()
 # --- décor de duel : même village, vu à hauteur d'enfant, en perspective (ARENE=nom de l'arène dans village.json) ---
 if os.environ.get('ARENE'):
     if VIDE:

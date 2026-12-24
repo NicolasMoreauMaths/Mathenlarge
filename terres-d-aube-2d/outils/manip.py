@@ -6,7 +6,7 @@ import numpy as np,json;from PIL import Image,ImageFilter;from mathutils import 
 PR=S+'/src/fantasy_props_megakitstandard/Exports/glTF/';VI=S+'/src/medieval_village_megakitstandard/';NAT=S+'/src/stylized_nature_megakitstandard/glTF/'
 CR=S+'/oga2/crops/Nature Crops Pack - Jan 2020/FBX/';FO=S+'/oga2/food2/Ultimate Food Pack - Oct 2019/FBX/';FI=S+'/oga2/fish/Animated Fish Pack by @Quaternius/FBX/';KF=S+'/oga2/food/Models/GLB format/'
 def trouver(n):
-    for d,e in((PR,'.gltf'),(NAT,'.gltf'),(CR,'.fbx'),(FO,'.fbx'),(FI,'.fbx'),(KF,'.glb')):
+    for d,e in((PR,'.gltf'),(NAT,'.gltf'),(CR,'.fbx'),(FO,'.fbx'),(FI,'.fbx'),(KF,'.glb'),(S+'/oga4/mine_glb/','.glb'),(S+'/oga4/cristaux/','.glb')):
         if os.path.exists(d+n+e):return d+n+e
     import glob;return glob.glob(VI+'**/'+n+'.gltf',recursive=True)[0]
 # nom : {el: hauteur de la caméra, t: taille de l'image, m: [[modèle, (x,y,z), (tourne x,y,z), hauteur voulue en mètres], …], eau: [(x,y,z,rayon)…], teinte}
@@ -47,6 +47,14 @@ for n in sys.argv[1:] or O:
                     if b.type=='BSDF_PRINCIPLED':
                         for l in list(b.inputs['Base Color'].links):m.node_tree.links.remove(l)
                         b.inputs['Base Color'].default_value=(*lin(c),1)
+    if d.get('lueur'): # un cristal : poli, et un peu de lumière au-dedans
+        for m in bpy.data.materials:
+            for b in(m.node_tree.nodes if m.use_nodes else []):
+                if b.type=='BSDF_PRINCIPLED':b.inputs['Roughness'].default_value=.25;b.inputs['Emission Color'].default_value=b.inputs['Base Color'].default_value;b.inputs['Emission Strength'].default_value=d['lueur']
+    if d.get('nuance'):
+        for m in bpy.data.materials:
+            for b in(list(m.node_tree.nodes) if m.use_nodes else []):
+                if b.type=='BSDF_PRINCIPLED' and b.inputs['Base Color'].links:l=b.inputs['Base Color'].links[0].from_socket;h=m.node_tree.nodes.new('ShaderNodeHueSaturation');h.inputs['Hue'].default_value,h.inputs['Saturation'].default_value,h.inputs['Value'].default_value=d['nuance'];m.node_tree.links.new(l,h.inputs['Color']);m.node_tree.links.new(h.outputs[0],b.inputs['Base Color'])
     if d.get('dire'):print(n,[(m.name,[round(x,2) for x in next(b for b in m.node_tree.nodes if b.type=='BSDF_PRINCIPLED').inputs['Base Color'].default_value][:3]) for m in bpy.data.materials if m.use_nodes and m.users])
     if d.get('bouton'): # le haut du modèle dans une autre couleur : le bouton d'une fleur fermée
         bpy.context.view_layer.update();lo,hi=boite(tout);M=bpy.data.materials.new('bouton');M.use_nodes=True;b=M.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=(*lin(d['bouton'][1]),1);b.inputs['Roughness'].default_value=.6

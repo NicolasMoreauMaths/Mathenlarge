@@ -3,8 +3,8 @@
 // Nombres, places et textes : contenu/gestes.json (places en points sur la peinture de 1920 × 1080).
 import * as T from '../lib/bibliotheques.js';import {Duel} from './duel.js';import {UI,el,fr,ico} from './interface.js';import {Sons} from './sons.js';import {Ecran} from './ecran.js';
 export const pause=ms=>new Promise(r=>setTimeout(r,ms)),lisser=k=>k*k*(3-2*k),mel=(a,b,k)=>a+(b-a)*k;
-import {Boites} from './gestes/boites.js';import {Balance} from './gestes/balance.js';import {Champ} from './gestes/champ.js';import {Potion} from './gestes/potion.js';import {Monnaie} from './gestes/monnaie.js';import {Ardoises} from './gestes/ardoises.js';import {Boutique} from './gestes/boutique.js';import {Pont} from './gestes/pont.js';import {Partage} from './gestes/partage.js';
-const JEUX={boites:Boites,balance:Balance,champ:Champ,potion:Potion,monnaie:Monnaie,ardoises:Ardoises,boutique:Boutique,pont:Pont,partage:Partage};
+import {Boites} from './gestes/boites.js';import {Balance} from './gestes/balance.js';import {Champ} from './gestes/champ.js';import {Potion} from './gestes/potion.js';import {Monnaie} from './gestes/monnaie.js';import {Ardoises} from './gestes/ardoises.js';import {Boutique} from './gestes/boutique.js';import {Pont} from './gestes/pont.js';import {Partage} from './gestes/partage.js';import {Wagons} from './gestes/wagons.js';import {Rayon} from './gestes/rayon.js';
+const JEUX={boites:Boites,balance:Balance,champ:Champ,potion:Potion,monnaie:Monnaie,ardoises:Ardoises,boutique:Boutique,pont:Pont,partage:Partage,wagons:Wagons,rayon:Rayon};
 export class Gestes extends Duel{
   constructor(J){super(J);this.z=document.querySelector('#geste');this.fixe=true}
   async jouer(n){const J=this.J,C=this.C=J.D.gestes[n],z=this.z;this.essai=0;this.vuAide=-1;await this.preparer();UI.fermerDialogue();Sons.bruit('page',.4);await UI.fondu(true);UI.cine(false);document.body.classList.add('geste');

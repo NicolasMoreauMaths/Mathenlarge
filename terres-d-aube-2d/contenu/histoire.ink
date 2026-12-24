@@ -1,8 +1,9 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain et la Route 2.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2 et la Grotte des Échos.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
 //   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,
-//   14 la Route 2 est commencée, 15 le pont est réparé, 16 le faux péage est démasqué.
+//   14 la Route 2 est commencée, 15 le pont est réparé, 16 le faux péage est démasqué,
+//   17 la grotte est ouverte, 18 la mine est libre, 19 les wagonnets sont partis, 20 le mur d'ombre est tombé, 21 Vesper est battue.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -38,6 +39,12 @@ VAR elsa_vue = false
 VAR elsa_battue = false
 VAR line_vue = false
 VAR peage_vu = false
+VAR echos_vus = false
+VAR garde_vu = false
+VAR lou_vue = false
+VAR paul_vu = false
+VAR paul_battu = false
+VAR vesper_vue = false
 VAR part_juste = false
 VAR grotte_vue = false
 
@@ -799,7 +806,7 @@ Brouilleur : Grrr ! D'abord le marché, maintenant le péage ! Tu vas voir ce qu
 }
 ~ etape = 16
 Brouilleur : Ça suffit ! Le Faussaire est déjà dans la grotte. Et là-bas, même les échos mentent !
->>> fuir peagiste 54.6 5.5
+>>> fuir peagiste 6 5.7
 Gaspard : Mes 6 écus sont sauvés ! Je m'installe ici. Si tu manques de quelque chose, viens me voir.
 >>> soigner
 >>> plan jeu
@@ -808,7 +815,10 @@ Gaspard : Mes 6 écus sont sauvés ! Je m'installe ici. Si tu manques de quelque
 
 === grotte ===
 { grotte_vue:
-    La grotte est toute noire. Même ta lanterne n'éclaire pas le fond.
+    { etape == 16:
+        ~ etape = 17
+        >>> objectif echos
+    }
     -> END
 }
 { etape < 16: -> END }
@@ -818,7 +828,195 @@ Un souffle froid sort de la montagne. Tu lèves ta lanterne.
 Tu appelles : « Il y a quelqu'un ? »
 « ... quelqu'un ? » répond l'écho. Puis, tout bas : « ... il y a... {prenom}... »
 Ton Familier recule d'un pas. Toi, tu n'as jamais dit ton prénom.
+~ etape = 17
+>>> plan jeu
+>>> fin grotte
+>>> objectif echos
+-> END
+
+// ---------------------------------------------------------------- LA GROTTE DES ÉCHOS
+
+=== echos ===
+// Les premiers pas dans la grotte.
+{ echos_vus: -> END }
+~ echos_vus = true
+>>> plan entree
+Des cristaux brillent dans le noir. Ta voix te revient de partout.
+Tu dis tout haut : « Je vois 2 chemins. »
+L'écho : ... 3 chemins... 3 chemins...
+Tu recomptes : un chemin à droite, un chemin au fond. Il y en a bien 2. Ici, même les échos se trompent.
+>>> plan mine
+À droite, on entend des coups de pioche. Et quelqu'un qui crie.
+>>> plan jeu
+>>> objectif mine
+-> END
+
+=== garde ===
+{ etape != 17: -> END }
+{ not garde_vu:
+    ~ garde_vu = true
+    >>> plan mine
+    Brouilleur : Plus vite, vieux barbu ! Vesper veut tous ces cristaux ce soir !
+    Bertin : Mais vos comptes sont faux ! À chaque fois, le dernier wagonnet sort des rails !
+    Brouilleur : Hein ? Qui est là ? Encore toi ! Le marché, le péage, et maintenant la mine ?
+- else:
+    Brouilleur : Tu en veux encore ?
+}
+>>> combat garde
+{ not victoire:
+    Brouilleur : Ha ha ! Va donc compter les cailloux dehors !
+    >>> soigner
+    >>> plan jeu
+    >>> reculer 8.6 2.6
+    -> END
+}
+~ etape = 18
+Brouilleur : Bon, bon ! De toute façon, Vesper a presque fini, tout au fond !
+>>> fuir brouilleur -7 -0.4
+>>> soigner
+>>> objectif wagons
+-> bertin
+
+=== bertin ===
+{ etape < 18:
+    Bertin : Chut ! Il nous surveille !
+    -> END
+}
+{ etape >= 19:
+    Bertin : Mes wagonnets sont tous arrivés, pleins à ras bord. Trente ans de métier, et c'est toi qui m'apprends à compter !
+    { etape == 19: Bertin : Porte tes cristaux à Lou. Suis le couloir, au nord. }
+    -> END
+}
+>>> plan mine
+Bertin : Merci, petit{fille:e} ! Moi, c'est Bertin. Je suis mineur : je creuse la montagne pour trouver des cristaux.
+Bertin : Ces cristaux-là gardent la lumière. Le village en a besoin pour ses lampes, et les Brouilleurs voulaient tout prendre.
+Bertin : Il faut faire partir les wagonnets. Mais ils doivent être pleins, sinon ils sortent des rails. Tu m'aides ?
+>>> plan jeu
+>>> defi wagons
+{ not victoire:
+    Bertin : Souffle un peu. Les cristaux ne vont pas s'envoler.
+    -> END
+}
+~ etape = 19
+Bertin : Tous pleins, et tous sur les rails ! Voilà les 5 cristaux qui restent, et ta paye de mineur.
+>>> donner cristal 5
+>>> gagner 300
+Bertin : Au nord, il y a Lou. Elle cherche justement de la lumière. Un mur de cristaux noirs lui barre la route.
+>>> objectif miroirs
+-> END
+
+=== lou ===
+{ etape >= 20:
+    Lou : Tu as vu ce rayon ? Pile au bon angle ! Repose-toi un peu avec moi.
+    >>> soigner
+    -> END
+}
+{ not lou_vue:
+    ~ lou_vue = true
+    >>> plan mur
+    Lou : Attention où tu marches ! Moi, c'est Lou. Je suis géologue : j'étudie les roches.
+    Lou : Et celles-là, je ne les ai jamais vues. Des cristaux d'ombre ! Ils avalent la lumière. Seul un rayon très fort peut les casser.
+}
+{ etape < 19:
+    Lou : Il me faudrait des cristaux de lumière pour ma lampe. Bertin en a, à la mine, tout en bas.
+    >>> plan jeu
+    -> END
+}
+Lou : Oh, tu as 5 cristaux de lumière ! Avec ça, ma lampe va percer n'importe quoi.
+Lou : Mais elle ne tourne que de l'angle qu'on lui donne. Alors, il faut mesurer. Prends mon rapporteur !
+>>> plan jeu
+>>> defi rayon
+{ not victoire:
+    Lou : Pas de souci, on reprendra. Les cristaux d'ombre ne bougent que si on les manque.
+    -> END
+}
+~ etape = 20
+>>> retirer cristal
+>>> plan mur
+Le mur d'ombre éclate en mille morceaux. Derrière, un couloir monte vers le cœur de la montagne.
+Lou : On l'a fait ! Tiens, prends ça. Quelque chose me dit que tu vas en avoir besoin.
+>>> donner super_potion 2
+>>> soigner
+Une voix : ... trop tard... trop tard...
+Lou : Ça, ce n'était pas un écho.
+>>> plan jeu
+>>> objectif coeur
+-> END
+
+=== mur ===
+{ etape >= 20: -> END }
+Un mur de cristaux noirs. Quand tu lèves ta lanterne, ils avalent sa lumière.
+{ not lou_vue: -> lou }
+>>> reculer 23.4 19.6
+-> END
+
+=== paul ===
+{ paul_battu:
+    Paul : J'ai crié « Paul est le plus fort ». L'écho a répondu « ... presque... ».
+    -> END
+}
+{ not paul_vu:
+    ~ paul_vu = true
+    Paul : Chut ! J'écoute l'écho. J'ai crié 12, il a répondu 6. J'ai crié 20, il a répondu 10.
+    Paul : Il ne répète pas. Il coupe tout en deux ! Moi, c'est Paul, explorateur.
+- else:
+    Paul : Re-bonjour ! L'écho dit que tu vas perdre. Mais il se trompe tout le temps.
+}
+>>> proposer paul
+{ not accepte:
+    Paul : D'accord. Mais marche doucement, j'écoute.
+    -> END
+}
+>>> combat paul
+{ victoire:
+    ~ paul_battu = true
+    Paul : Bien joué ! Tiens, j'ai trouvé ça au bord du lac. Regarde aussi dans les herbes qui brillent : elles sont habitées.
+    >>> donner tiers 2
+- else:
+    Paul : Et voilà, l'écho avait raison, pour une fois ! Je te les soigne.
+}
+>>> soigner
+-> END
+
+=== coeur ===
+{ etape != 20: -> END }
+{ not vesper_vue:
+    ~ vesper_vue = true
+    >>> plan coeur
+    Faussaire : Encore un éclat, et le Rempart tombera. Huit Pierres d'Aube, Vesper. Quand je les aurai toutes, plus personne ne saura compter juste.
+    Vesper : Maître. Nous ne sommes plus seuls.
+    Faussaire : Alors, occupe-t'en.
+    >>> fuir faussaire 0 4.4
+    Vesper : Tiens. {fille:La petite recrue|Le petit protégé} d'Ysée. Tu en as fait, du chemin, depuis ton village.
+    Vesper : Je suis Vesper. Et les curieux, c'est moi qui m'en occupe.
+- else:
+    Vesper : Tu insistes. J'aime bien.
+}
+>>> combat vesper
+{ not victoire:
+    Vesper : Rentre chez toi. C'est un conseil d'amie.
+    Lou te tire en arrière, dans le couloir.
+    >>> soigner
+    >>> plan jeu
+    >>> reculer 23.5 20.4
+    -> END
+}
+~ etape = 21
+Vesper : Plus coriace que prévu. Mais tu arrives trop tard. À Montrempart, tout est déjà en place.
+Vesper : Et le Rempart tombera... de l'intérieur.
+>>> fuir vesper 0.4 4.2
+Ses pas s'éloignent, puis plus rien. Par terre, il reste une feuille.
+>>> donner liste 1
+Huit noms de villages. Halle-Grain est barré. Le suivant, entouré en rouge, c'est Montrempart.
+>>> soigner
 >>> plan jeu
 >>> objectif rien
->>> fin grotte
+>>> fin echos
+-> END
+
+=== nord ===
+Dehors, il neige. Au loin, on devine les murs de Montrempart.
+L'écho : ... à bientôt... à bientôt...
+Pour une fois, il ne s'est pas trompé.
+>>> reculer 23.5 30.6
 -> END
