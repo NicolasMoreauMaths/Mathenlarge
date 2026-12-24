@@ -11,6 +11,8 @@
 //   image        : nom du fichier dans ateliers-vignettes/, sans « .webp »
 //   classes      : les classes concernées ; TOUTES si le jeu va à tout le monde
 //   special      : (facultatif) étiquette dorée, ex. 'Spécial 3e'
+//   coeur        : (facultatif) true pour un coup de cœur : grande affiche, en
+//                  tête de l'étagère. En garder deux ou trois au plus.
 //   nouveau      : (facultatif) true pour l'étiquette « Nouveau »
 //   apresChoix   : (facultatif) true : visible seulement une fois la classe
 //                  choisie (jeu d'horreur : pas de 6e qui tombe dessus)
@@ -24,8 +26,8 @@
     window.ATELIERS = [
         { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', image: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
         { nom: 'La dernière ombre', phrase: 'Un jeu d\'horreur : sept énigmes pour sortir du collège.', url: 'la-derniere-ombre/', image: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
-        { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', image: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], nouveau: true },
-        { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', image: 'geometrie', classes: COLLEGE },
+        { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', image: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
+        { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', image: 'geometrie', classes: COLLEGE, coeur: true },
         { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', image: 'dossier-404', classes: COLLEGE, nouveau: true },
         { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', image: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
         { nom: 'Cordée', phrase: 'Encorde multiples, diviseurs et nombres premiers.', url: 'jeu_cordee.html', image: 'cordee', classes: COLLEGE },
@@ -71,6 +73,34 @@
         poserVue: poserVue,
         retenir: function (niv) {
             try { if (COURTS[niv]) localStorage.setItem(CLE, niv); else localStorage.removeItem(CLE); } catch (e) {}
+        }
+    };
+
+    // ============================================
+    //   Ateliers déjà lancés sur cet appareil : { adresse: date du dernier lancement }
+    //   Les derniers passent en tête avec « Continuer » (chaque jeu garde lui-même la partie).
+    // ============================================
+    var CLE_LANCES = 'mathenlarge_ateliers_lances';
+    function lances() {
+        try { return JSON.parse(localStorage.getItem(CLE_LANCES)) || {}; } catch (e) { return {}; }
+    }
+    window.mlAteliers = {
+        noter: function (url) {
+            var l = lances();
+            l[url] = Date.now();
+            try { localStorage.setItem(CLE_LANCES, JSON.stringify(l)); } catch (e) {}
+        },
+        // Les ateliers d'une classe ('' = tout voir), dans l'ordre d'affichage :
+        // les deux derniers lancés, les coups de cœur, puis la liste
+        pour: function (niv) {
+            var l = lances();
+            var liste = window.ATELIERS.filter(function (a) { return niv ? a.classes.indexOf(niv) >= 0 : !a.apresChoix; });
+            var repris = liste.filter(function (a) { return l[a.url]; })
+                .sort(function (a, b) { return l[b.url] - l[a.url]; }).slice(0, 2);
+            var autres = liste.filter(function (a) { return repris.indexOf(a) < 0; });
+            return repris.map(function (a) { return { atelier: a, repris: true }; })
+                .concat(autres.filter(function (a) { return a.coeur; }), autres.filter(function (a) { return !a.coeur; }))
+                .map(function (x) { return x.atelier ? x : { atelier: x, repris: false }; });
         }
     };
 
