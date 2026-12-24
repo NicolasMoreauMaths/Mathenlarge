@@ -6,6 +6,53 @@
 <script src="confort.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Ce que l'élève voit en premier est demandé tout de suite : polices, Margot, puis (script) la déco -->
+    <link rel="preload" href="polices/google/fichiers/nunito-XRXV3I6Li01BKofINeaB.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="polices/google/fichiers/fredokaone-k3kUo8kEI-tA1RRcTZGmTlHGCac.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="margot.webp" as="image">
+    <script>
+    // Thème et déco connus avant le premier affichage : la page n'apparaît pas en clair, puis en
+    // sombre, puis avec son paysage. applyDeco() (plus bas) et decos-animees.js prennent la suite.
+    (function () {
+        var h = document.documentElement, fond = null;
+        function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
+        var theme = lire('mathenlarge-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '');
+        if (theme) h.setAttribute('data-theme', theme);
+
+        // Paysage de la déco (null : aucun). Il n'apparaît qu'une fois l'image entièrement prête, en fondu.
+        window.mlFond = function (id) {
+            var url = id ? new URL('deco/fonds/' + id + (h.getAttribute('data-theme') === 'dark' ? '-nuit' : '-jour') + '.webp', document.baseURI).href : '';
+            if (url === fond) return;
+            fond = url;
+            h.classList.remove('fond-pret');
+            h.style.setProperty('--fond-deco', url ? 'url("' + url + '")' : 'none');
+            if (!url) return;
+            var i = new Image(), pret = function () { if (fond === url) h.classList.add('fond-pret'); };
+            i.src = url;
+            if (i.decode) i.decode().then(pret, pret); else i.onload = i.onerror = pret;
+        };
+        // Le paysage s'arrête toujours sous le haut de page, même si celui-ci change de hauteur
+        window.mlCalerFond = function () {
+            var f = document.getElementById('sceneFond'), main = document.getElementById('main-content'), hero = document.querySelector('.hero');
+            if (!f || !main || !hero) return;
+            function caler() {
+                f.style.left = main.getBoundingClientRect().left + 'px';
+                f.style.height = (main.offsetTop + hero.offsetTop + hero.offsetHeight + 40) + 'px';
+            }
+            // ResizeObserver appelle « caler » de lui-même juste avant le premier affichage
+            if (window.ResizeObserver) new ResizeObserver(caler).observe(hero);
+            else { caler(); window.addEventListener('resize', caler); }
+        };
+
+        // Même choix que getDeco() : la déco de l'élève, sinon celle de la saison
+        var d = new Date(), m = d.getMonth() + 1, j = d.getDate();
+        var saison = m === 12 ? 'noel' : (m === 10 && j >= 15) || (m === 11 && j <= 2) ? 'halloween' : '';
+        var deco = lire('mathenlarge_deco') || saison || 'classique';
+        if ((deco === 'noel' || deco === 'halloween') && deco !== saison) deco = 'classique';
+        h.setAttribute('data-deco', deco);
+        if (/^[a-z]+$/.test(deco) && deco !== 'classique') window.mlFond(deco);
+    })();
+    </script>
     <meta name="description" content="Mathenlarge — Ressources gratuites de maths pour le collège et le lycée : leçons, exercices et exerciseurs interactifs de la 6ème à la 1ère.">
     <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
     <link rel="icon" href="logo/mathenlarge.svg" type="image/svg+xml">
@@ -19,20 +66,12 @@
     <meta name="apple-mobile-web-app-title" content="Mathenlarge">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <title>Mathenlarge | Ton Atelier de Maths</title>
-    <script>try{var d=localStorage.getItem('mathenlarge_deco');if(d)document.documentElement.setAttribute('data-deco',d);}catch(e){}</script>
     <link href="polices/google/nunito_fredoka-one-f0cdeaf2.css" rel="stylesheet">
     <!-- Ateliers et classe choisie : dans le <head>, pour afficher directement le bon niveau -->
     <script src="ateliers.js"></script>
     <script src="ateliers-affiches.js"></script>
     <!-- Données externalisées — premier script, sans defer ni async -->
     <script src="data.js"></script>
-    <!-- KaTeX — rendu des formules mathématiques -->
-    <link rel="stylesheet" href="katex/katex.min.css">
-    <script defer src="katex/katex.min.js"></script>
-    <script defer src="katex/contrib/auto-render.min.js"></script>
-    <!-- jsPDF + html2canvas — export PDF des fiches -->
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
         :root {
             --primary: #7c5cbf;
@@ -1926,17 +1965,22 @@
             .badge-card.earned.rar-legendaire .bm, .grade-current .grade-emblem, .badge-toast.show .bm { animation: none !important; }
         }
         /* ======= DÉCOS ANIMÉES (scènes en Canvas) ======= */
-        .scene-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        /* 100lvh : la hauteur ne change pas quand la barre d'adresse du téléphone se cache
+           (avec 100 %, tout le décor était étiré puis redessiné à chaque défilement) */
+        .scene-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; z-index: 0; opacity: 0; }
+        .scene-canvas.prete { opacity: 1; transition: opacity 0.5s ease; }
         .scene-fond {
             position: absolute; top: 0; left: var(--sidebar-w); right: 0; height: 420px; pointer-events: none; z-index: 0;
-            background-size: auto 100%; background-position: 100% 100%; background-repeat: repeat-x;
+            background-image: var(--fond-deco, none); background-size: auto 100%; background-position: 100% 100%; background-repeat: repeat-x;
+            opacity: 0;
             -webkit-mask-image: linear-gradient(180deg, #000 91%, transparent); mask-image: linear-gradient(180deg, #000 91%, transparent);
         }
+        html.fond-pret .scene-fond { opacity: 1; transition: opacity 0.35s ease; }
         /* voile derrière le titre : le texte reste facile à lire sur tous les paysages */
         .scene-fond::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,253,248,0.74) 0%, rgba(255,253,248,0.7) 44%, transparent 66%); }
         [data-theme="dark"] .scene-fond::after { background: linear-gradient(90deg, rgba(20,18,32,0.62) 0%, rgba(20,18,32,0.55) 44%, transparent 66%); }
         html[data-deco]:not([data-deco="classique"]) .hero :is(.hero-sub, .classe-label, .classe-question) { color: color-mix(in srgb, var(--text) 82%, transparent); }
-        @media (max-width: 768px) { .scene-fond::after { background: rgba(255,253,248,0.6); } [data-theme="dark"] .scene-fond::after { background: rgba(20,18,32,0.5); } }
+        @media (max-width: 768px) { .scene-fond { left: 0; } .scene-fond::after { background: rgba(255,253,248,0.6); } [data-theme="dark"] .scene-fond::after { background: rgba(20,18,32,0.5); } }
         .scene-side { position: absolute; top: 0; left: 0; width: 100%; height: 190px; pointer-events: none; z-index: -1;
             -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent); mask-image: linear-gradient(180deg, #000 50%, transparent); }
         html[data-deco="foret"] nav { background-image: linear-gradient(180deg, #1f4d2c 0%, transparent 230px); }
@@ -2432,8 +2476,8 @@
                 display: flex; align-items: center; gap: 10px;
                 position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 140;
                 padding: 0 14px 0 70px;
-                background: color-mix(in srgb, var(--bg) 84%, transparent);
-                -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+                /* pas de flou d'arrière-plan : recalculé à chaque image, il ralentissait le défilement */
+                background: color-mix(in srgb, var(--bg) 95%, transparent);
                 border-bottom: 1px solid var(--bubble-border);
             }
             .barre-mobile-marque { font-family: 'Fredoka One', cursive; font-size: 1.15rem; color: var(--text); letter-spacing: 0.2px; }
@@ -2484,7 +2528,10 @@
     <link rel="stylesheet" href="ateliers.css">
     <link rel="stylesheet" href="ateliers-affiches.css">
 </head>
-<body>
+<body class="avec-margot">
+    <!-- Déco de l'élève : paysage, puis objets animés (decos-animees.js) -->
+    <div class="scene-fond" id="sceneFond" aria-hidden="true"></div>
+    <canvas class="scene-canvas" id="sceneCanvas" aria-hidden="true"></canvas>
 
     <!-- BG symbols -->
     <div class="bg-symbols" aria-hidden="true">
@@ -2716,9 +2763,9 @@
                     </button>
                 </div>
             </div>
-            <div class="hero-illustration hero-visuel" id="heroVisuel">
-                <!-- Margot : déposer margot.webp à la racine du site pour qu'elle apparaisse ; sinon le dessin géométrique reste affiché -->
-                <img class="hero-margot-img" src="margot.webp" alt="Margot, la renarde de Mathenlarge" width="260" height="260" decoding="async">
+            <div class="hero-illustration hero-visuel avec-margot" id="heroVisuel">
+                <!-- Margot (margot.webp) ; si son image ne peut pas être chargée, le dessin géométrique la remplace -->
+                <img class="hero-margot-img" src="margot.webp" alt="Margot, la renarde de Mathenlarge" width="260" height="260">
                 <button type="button" class="margot-bulle" id="heroMargotBulle">Une question&nbsp;? <strong>Demande-moi&nbsp;!</strong></button>
                 <svg class="hero-dessin" viewBox="0 0 200 200" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
                     <circle class="anim-circle-outer" cx="100" cy="100" r="90" stroke="#7c5cbf" stroke-width="2" stroke-dasharray="8 6"/>
@@ -2736,6 +2783,8 @@
                 </svg>
             </div>
         </div>
+
+        <script>mlCalerFond();</script>
 
         <!-- ===== ATELIERS ===== (la liste est dans ateliers.js) -->
         <section class="at-section" aria-labelledby="atTitre">
@@ -2985,6 +3034,7 @@
     const atVues = 'IntersectionObserver' in window
         ? new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('vu', e.isIntersecting))) : null;
 
+    let dejaDessine = false, flechesPrevues = 0;
     function dessinerAteliers() {
         if (atVues) atVues.disconnect();
         const niv = mlClasse.actuelle();
@@ -3008,13 +3058,28 @@
                 + '<span class="at-phrase">' + escapeHtml(a.phrase) + '</span>'
                 + '<span class="at-classes">' + classes + '</span></a></li>';
         }).join('');
-        atListe.scrollLeft = 0;
+        // Le décor d'une affiche apparaît d'un coup, quand toutes ses images sont prêtes
+        atListe.querySelectorAll('.at-affiche').forEach(af => {
+            const enCours = [...af.querySelectorAll('img')].filter(i => !i.complete);
+            if (!enCours.length) return;
+            const montrer = () => af.classList.remove('en-attente');
+            af.classList.add('en-attente');
+            Promise.all(enCours.map(i => new Promise(ok => { i.onload = i.onerror = ok; }))).then(montrer);
+            setTimeout(montrer, 4000);
+        });
+        if (dejaDessine) atListe.scrollLeft = 0;
+        dejaDessine = true;
         majFleches();
         atListe.querySelectorAll('.at-carte').forEach(c => atVues ? atVues.observe(c) : c.classList.add('vu'));
     }
 
     // Flèches de l'étagère (ordinateur) et lien « Voir les… » : cachés si tout tient sur la ligne
+    // (mesuré une seule fois par image affichée : la première mesure en plein démarrage coûtait cher)
     function majFleches() {
+        if (!flechesPrevues) flechesPrevues = requestAnimationFrame(mesurerFleches);
+    }
+    function mesurerFleches() {
+        flechesPrevues = 0;
         const reste = atListe.scrollWidth - atListe.clientWidth;
         atFleches.hidden = document.getElementById('atVoir').hidden = reste < 8;
         atFleches.children[0].disabled = atListe.scrollLeft < 8;
@@ -3120,22 +3185,25 @@
         if (b) document.body.classList.toggle('filtre-actif', b.dataset.filter !== 'all');
     });
 
-    // Margot dans le haut de page : affichée seulement si margot.webp existe
+    // Margot dans le haut de page. Son image est affichée tout de suite ; elle ne s'anime qu'une fois
+    // la page chargée, et seulement si on la voit (sur téléphone, elle n'est que dans la barre du haut).
     // (var : showXPPop peut s'en servir avant cette ligne)
     var margotHero = null;
     (function () {
         const visuel = document.getElementById('heroVisuel');
         const img = visuel && visuel.querySelector('.hero-margot-img');
         if (img) {
-            const ok = () => {
-                visuel.classList.add('avec-margot'); document.body.classList.add('avec-margot');
-                if (!window.Margot) return;
+            const absente = () => { visuel.classList.remove('avec-margot'); document.body.classList.remove('avec-margot'); };
+            if (img.complete && !img.naturalWidth) absente(); else img.addEventListener('error', absente);
+            const animer = () => {
+                if (margotHero || !window.Margot || !img.naturalWidth || !img.offsetWidth) return;
                 margotHero = Margot.anime(img, { regard: true, deborde: true });
-                visuel.addEventListener('click', () => margotHero.humeur('contente', 2200));
-                visuel.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') margotHero.humeur('encourage', 1500); });
             };
-            if (img.complete && img.naturalWidth > 0) ok();
-            else img.addEventListener('load', ok);
+            visuel.addEventListener('click', () => { if (margotHero) margotHero.humeur('contente', 2200); });
+            visuel.addEventListener('pointerenter', e => { if (margotHero && e.pointerType === 'mouse') margotHero.humeur('encourage', 1500); });
+            const plusTard = () => window.requestIdleCallback ? requestIdleCallback(animer, { timeout: 1500 }) : setTimeout(animer, 200);
+            if (document.readyState === 'complete') plusTard(); else window.addEventListener('load', plusTard);
+            window.addEventListener('resize', animer);   // fenêtre élargie, téléphone tourné
         }
         ['heroMargotBulle', 'barreMargot'].forEach(id => {
             const b = document.getElementById(id);
@@ -4884,7 +4952,7 @@
     window.addEventListener('scroll', updateActiveNav, { passive: true });
     document.addEventListener('scroll', updateActiveNav, { passive: true, capture: true });
     if (mainContent) mainContent.addEventListener('scroll', updateActiveNav, { passive: true });
-    updateActiveNav();
+    requestAnimationFrame(updateActiveNav);   // la première mesure attend l'affichage : elle coûtait cher ici
 
     function getScrollY() {
         // Check main element scroll, then window, then fallbacks
@@ -5050,6 +5118,7 @@ ${buildCatalogueSummary()}${ficheMode ? buildMargotFicheBlock() : ''}`;
             return;
         }
         margotOpen = true;
+        chargerKatex().catch(() => {});
         margotPanel.classList.add('open');
         margotHumeur('contente', 2200);
         margotBtn.setAttribute('aria-expanded', 'true');
@@ -5259,16 +5328,31 @@ ${buildCatalogueSummary()}${ficheMode ? buildMargotFicheBlock() : ''}`;
     }
 
     // ── Rendu KaTeX sur un élément ──
-    function renderKatex(el) {
-        if (typeof renderMathInElement === 'function') {
-            renderMathInElement(el, {
-                delimiters: [
-                    { left: '$$', right: '$$', display: true },
-                    { left: '$', right: '$', display: false }
-                ],
-                throwOnError: false
-            });
+    // Sur l'accueil, KaTeX ne sert qu'aux fiches de Margot : il est chargé quand on ouvre Margot.
+    let katexPret = null;
+    function chargerKatex() {
+        const script = src => new Promise((ok, ko) => {
+            const e = document.createElement('script');
+            e.src = src; e.onload = ok; e.onerror = () => { e.remove(); ko(new Error(src)); };
+            document.head.appendChild(e);
+        });
+        if (!katexPret) {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet'; css.href = 'katex/katex.min.css';
+            document.head.appendChild(css);
+            katexPret = script('katex/katex.min.js').then(() => script('katex/contrib/auto-render.min.js'));
+            katexPret.catch(() => { katexPret = null; });   // pas de connexion : on réessaiera
         }
+        return katexPret;
+    }
+    function renderKatex(el) {
+        chargerKatex().then(() => renderMathInElement(el, {
+            delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+        })).catch(() => {});
     }
 
     // ── Récupère les ressources d'un chapitre depuis dataChapitres ──
@@ -6080,8 +6164,10 @@ ${clone.outerHTML}
     <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js')
-                .catch(err => console.warn('SW non enregistré :', err));
+            // Première visite : on laisse d'abord la page finir de s'afficher (l'installation télécharge
+            // une centaine de fichiers).
+            setTimeout(() => navigator.serviceWorker.register('./sw.js')
+                .catch(err => console.warn('SW non enregistré :', err)), navigator.serviceWorker.controller ? 0 : 3000);
             // Pas de rechargement automatique quand une nouvelle version
             // s'installe : les pages viennent du réseau en priorité, elles sont
             // donc déjà à jour, et un rechargement ferait perdre ce que l'élève
