@@ -1,16 +1,17 @@
 // Vérifie toutes les banques : d'abord la forme de chaque fichier, puis leur cohérence, puis l'équilibre des scénarios.
 import type { z } from "zod";
-import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, GuideFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
-import type { Achievement, Audit, GameEvent, Guide, Ingredient, Recipe, Term, Upgrade } from "../schemas/index.ts";
+import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, GuideFile, DecorFile, RadioFile, StaffFile, StoryFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
+import type { Achievement, Audit, GameEvent, Guide, Decor, Ingredient, Radio, Recipe, StaffMember, Story, Term, Upgrade } from "../schemas/index.ts";
 import { fillAudit, looksLike } from "./audit-text.ts";
 import { portionCost } from "../engine/economics.ts";
 import type { Shelf } from "../engine/economics.ts";
 import { bestRatio, estimateDay, estimateRun, sampleFacts, worstStart } from "./estimate.ts";
 
-export type RawContent = Record<"ingredients" | "recipes" | "upgrades" | "events" | "audits" | "achievements" | "glossary" | "rules" | "guide", unknown> & { scenarios: { file: string; data: unknown }[] };
+export type RawContent = Record<"ingredients" | "recipes" | "upgrades" | "events" | "audits" | "achievements" | "glossary" | "rules" | "guide" | "staff" | "story" | "decor" | "radio", unknown> & { scenarios: { file: string; data: unknown }[] };
 export type Content = {
   ingredients: Ingredient[]; recipes: Recipe[]; upgrades: Upgrade[]; events: GameEvent[]; audits: Audit[];
   achievements: Achievement[]; glossary: Term[]; rules: Rules; scenarios: Scenario[]; guide: Guide;
+  staff: StaffMember[]; story: Story; decor: Decor; radio: Radio["stations"];
 };
 export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
 
@@ -34,11 +35,11 @@ export function validateContent(raw: RawContent): { content: Content | null; she
   const audits = parse(AuditsFile, raw.audits, "audits.json")?.audits;
   const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
   const glossary = parse(GlossaryFile, raw.glossary, "glossary.json")?.terms;
-  const rules = parse(Rules, raw.rules, "rules.json"), guide = parse(GuideFile, raw.guide, "guide.json");
+  const rules = parse(Rules, raw.rules, "rules.json"), guide = parse(GuideFile, raw.guide, "guide.json"), staff = parse(StaffFile, raw.staff, "staff.json")?.staff, story = parse(StoryFile, raw.story, "story.json"), decor = parse(DecorFile, raw.decor, "decor.json"), radio = parse(RadioFile, raw.radio, "radio.json")?.stations;
   const parsed = raw.scenarios.map(({ file, data }) => ({ file: `scenarios/${file}`, scenario: parse(Scenario, data, `scenarios/${file}`) }));
   if (!raw.scenarios.length) report("error", "scenarios/")("dossier", "aucun scénario");
   // Inutile de croiser des fichiers mal formés : les messages ci-dessus suffisent.
-  if (!ingredients || !recipes || !upgrades || !events || !audits || !achievements || !glossary || !rules || !guide || parsed.some((p) => !p.scenario)) return { content: null, shelf: null, problems };
+  if (!ingredients || !recipes || !upgrades || !events || !audits || !achievements || !glossary || !rules || !guide || !staff || !story || !decor || !radio || parsed.some((p) => !p.scenario)) return { content: null, shelf: null, problems };
   const scenarios = parsed as { file: string; scenario: Scenario }[];
 
   /** Index par identifiant ; signale les doublons */
@@ -50,7 +51,8 @@ export function validateContent(raw: RawContent): { content: Content | null; she
   const shelf: Shelf = { ingredients: index(ingredients, "ingredients.json"), recipes: index(recipes, "recipes.json") };
   const upgradeById = index(upgrades, "upgrades.json"), eventById = index(events, "events.json"), auditById = index(audits, "audits.json"), termById = index(glossary, "glossary.json");
   const scenarioById = index(scenarios.map((s) => s.scenario), "scenarios/");
-  index(achievements, "achievements.json");
+  const achievementById = index(achievements, "achievements.json"), staffById = index(staff, "staff.json"), threadById = index(story.threads, "story.json"), sceneById = index(story.scenes, "story.json"), people = index(story.characters, "story.json");
+  index(radio, "radio.json"); for (const list of [decor.floors, decor.walls, decor.counters, decor.furniture, decor.items]) index(list, "decor.json");
   const known = (map: ReadonlyMap<string, unknown>, id: string, kind: string, say: (where: string, message: string) => void, where: string) => {
     if (!map.has(id)) say(where, `${kind} « ${id} » : introuvable`);
     return map.has(id);
@@ -82,6 +84,30 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     }
     for (const i of ingredients) if (!recipes.some((r) => r.stock_ingredients.some((q) => q.ingredient_id === i.id))) report("warning", "ingredients.json")(i.id, "aucune recette ne l'utilise");
   }
+  for (const x of decor.items) if (x.unlock_id) known(achievementById, x.unlock_id, "succès", report("error", "decor.json"), x.id);
+  { // Équipe
+    const error = report("error", "staff.json");
+    for (const p of staff) p.levels.forEach((l, k) => {
+      if ((k === 0) !== (l.training_days_cost === 0)) error(p.id, "seul le premier niveau est gratuit");
+      if (k && l.wage_percent < p.levels[k - 1]!.wage_percent) error(p.id, "le salaire baisse après une formation");
+      for (const x of l.effects) if (Math.sign(x.value) !== GOOD_SIGN[x.type]) error(p.id, `${x.type} ${x.value} serait une dégradation`);
+    });
+  }
+  { // Histoires
+    const error = report("error", "story.json");
+    for (const t of story.threads) { known(people, t.icon, "personnage", error, t.id); if (!story.scenes.some((x) => x.thread_id === t.id && x.choices.every((c) => c.ending))) error(t.id, "ce fil n'a pas de dernière scène"); if (!scenarios.some(({ scenario: s }) => s.threads.includes(t.id))) error(t.id, "aucun scénario ne raconte ce fil"); }
+    for (const x of story.scenes) {
+      known(threadById, x.thread_id, "fil", error, x.id);
+      for (const id of x.after) if (known(sceneById, id, "scène", error, x.id) && (sceneById.get(id)!.thread_id !== x.thread_id || sceneById.get(id)!.from_percent >= x.from_percent)) error(x.id, `« ${id} » doit être une scène plus ancienne du même fil`);
+      if (x.needs && known(sceneById, x.needs.scene_id, "scène", error, x.id) && x.needs.choices.some((c) => !sceneById.get(x.needs!.scene_id)!.choices[c])) error(x.id, "needs cite un choix qui n'existe pas");
+      if (x.choices.every((c) => c.cash < 0)) error(x.id, "tous les choix coûtent de l'argent : le joueur pourrait rester bloqué");
+      if (x.choices.some((c) => c.ending) && !x.choices.every((c) => c.ending)) error(x.id, "certains choix terminent le fil, d'autres non");
+      for (const c of x.choices) if (c.event_id) known(eventById, c.event_id, "évènement", error, x.id);
+      for (const l of [...x.lines, ...x.choices.flatMap((c) => c.reply)]) if (l.who !== "narrateur" && known(people, l.who, "personnage", error, x.id) && !people.get(l.who)!.moods.includes(l.mood)) error(x.id, `${l.who} n'a pas de visage « ${l.mood} »`);
+    }
+    for (const x of [...story.scenes, ...story.threads]) { const at = x.seats.map((p) => `${p.table}${p.side}`); if (new Set(at).size < at.length) error(x.id, "deux personnes sur la même chaise"); for (const p of x.seats) known(people, p.who, "personnage", error, x.id); }
+  }
+  for (const u of upgrades) for (const x of u.more_effects) if (Math.sign(x.value) !== GOOD_SIGN[x.type]) report("error", "upgrades.json")(u.id, `${x.type} ${x.value} serait une dégradation`);
   for (const u of upgrades) if (Math.sign(u.effect_value) !== GOOD_SIGN[u.effect_type]) report("error", "upgrades.json")(u.id, `avec ${u.effect_type}, effect_value ${u.effect_value} serait une dégradation`);
   for (const e of events) for (const m of e.modifiers) if ("ingredient_id" in m) known(shelf.ingredients, m.ingredient_id, "ingrédient", report("error", "events.json"), e.id);
   for (const a of achievements) {
@@ -114,6 +140,8 @@ export function validateContent(raw: RawContent): { content: Content | null; she
       for (const id of ids) known(shelf.ingredients, id, "ingrédient", error, where);
     for (const id of s.recipes) if (known(shelf.recipes, id, "recette", error, "recipes") && shelf.recipes.get(id)!.min_level > s.level) error("recipes", `« ${id} » est réservée au niveau ${shelf.recipes.get(id)!.min_level} et plus`);
     for (const id of s.upgrades) known(upgradeById, id, "amélioration", error, "upgrades");
+    for (const x of s.staff) known(staffById, x.id, "personne", error, "staff");
+    for (const id of s.threads) known(threadById, id, "fil", error, "threads");
     for (const id of [...s.events.pool, ...s.events.scripted.map((x) => x.event_id)]) known(eventById, id, "évènement", error, "events");
     for (const id of s.audits) if (known(auditById, id, "audit", error, "audits") && auditById.get(id)!.min_level > s.level) error("audits", `« ${id} » est réservé au niveau ${auditById.get(id)!.min_level} et plus`);
 
@@ -139,8 +167,9 @@ export function validateContent(raw: RawContent): { content: Content | null; she
     if (worst.left < 0) error("starting_cash", `insuffisant : ${SURVIVAL_DAYS} jours sans aucun client coûtent ${eur(worst.fixed)} de coûts fixes et ${eur(worst.stock)} de stock, il manque ${eur(-worst.left)}`);
     const first = estimateDay(s, shelf), best = bestRatio(s, shelf), bestTotal = estimateRun(s, shelf, best);
     if (first.profit <= 0) error("équilibre", `aux prix habituels, une journée moyenne perd ${eur(-first.profit)}`);
-    if (bestTotal < A.min_net_profit) error("ranks.A", `${A.min_net_profit} € semble hors d'atteinte : même aux meilleurs prix, le scénario rapporte environ ${Math.round(bestTotal)} €`);
-    if (S.min_net_profit > bestTotal * 1.5) warn("ranks.S", `${S.min_net_profit} € est très haut (environ ${Math.round(bestTotal)} € aux meilleurs prix)`);
+    const growth = s.upgrades.some((id) => upgradeById.get(id)?.kind === "extension") ? 1.5 : 1; // agrandir et engager rapporte plus que cette estimation, faite sans rien acheter
+    if (bestTotal * growth < A.min_net_profit) error("ranks.A", `${A.min_net_profit} € semble hors d'atteinte : même aux meilleurs prix, le scénario rapporte environ ${Math.round(bestTotal)} €`);
+    if (S.min_net_profit > bestTotal * growth * 1.7) warn("ranks.S", `${S.min_net_profit} € est très haut (environ ${Math.round(bestTotal)} € aux meilleurs prix)`);
 
     // Chaque audit doit donner une question juste avec des données vraisemblables
     for (const id of s.audits) {
@@ -151,6 +180,6 @@ export function validateContent(raw: RawContent): { content: Content | null; she
       } catch (e) { error(`audit ${id}`, (e as Error).message); }
     }
   }
-  const content = problems.some((p) => p.level === "error") ? null : { ingredients, recipes, upgrades, events, audits, achievements, glossary, rules, guide, scenarios: scenarios.map((s) => s.scenario) };
+  const content = problems.some((p) => p.level === "error") ? null : { ingredients, recipes, upgrades, events, audits, achievements, glossary, rules, guide, staff, story, decor, radio, scenarios: scenarios.map((s) => s.scenario) };
   return { content, shelf: content && shelf, problems };
 }

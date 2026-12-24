@@ -28,10 +28,10 @@ const broken: [string, (raw: any) => void, RegExp][] = [
   ["jour d'audit après la fin", (r) => { r.scenarios[0].data.audit_days = [12]; }, /jour 12 n'existe pas/],
   ["parts de clients", (r) => { r.scenarios[2].data.service.slots[0].customers_percent = 50; }, /105 %/],
   ["périmé avant la livraison", (r) => { r.scenarios[2].data.delivery.daily_ingredients = []; }, /« croissants » se périme/],
-  ["rangs mélangés", (r) => { r.scenarios[1].data.ranks.A.min_net_profit = 900; }, /mauvais ordre/],
+  ["rangs mélangés", (r) => { r.scenarios[1].data.ranks.A.min_net_profit = 1400; }, /mauvais ordre/],
   ["calcul d'audit cassé", (r) => { r.audits.audits[0].answer.calc = "prix - coutt"; }, /« coutt » n'existe pas/],
   ["accolade inconnue", (r) => { r.audits.audits[0].question = "Et {truc} ?"; }, /\{truc\}/],
-  ["succès impossible", (r) => { r.scenarios[1].data.events.scripted = []; }, /impossible à obtenir/],
+  ["succès impossible", (r) => { for (const { data } of r.scenarios) { data.events.scripted = data.events.scripted.filter((x: { event_id: string }) => x.event_id !== "penurie_lait"); data.events.pool = data.events.pool.filter((x: string) => x !== "penurie_lait"); } }, /impossible à obtenir/],
 ];
 for (const [name, damage, expected] of broken) test(`refuse : ${name}`, () => {
   const raw = structuredClone(loadContent());

@@ -30,6 +30,7 @@ export function afterRun(profile: Profile, state: RunState, s: Summary, content:
   const next: Profile = { ...profile, scenarios_finished: profile.scenarios_finished + 1, best: { ...profile.best, [id]: { rank: old && "SABC".indexOf(old.rank) < "SABC".indexOf(s.rank) ? old.rank : s.rank, net_profit: best } } };
   return unlock(next, content, (w) => w.scope === "run" && (!w.scenario_id || w.scenario_id === id) && passes(w.tests, {
     net_profit: s.netProfit, waste_percent: s.wastePercent, satisfaction_percent: s.satisfactionPercent, reputation: s.reputation, rank_points: s.rankPoints,
-    upgrades: state.upgrades.length, audits_right: s.auditsRight, audits_wrong: s.auditsWrong, profitable_days_in_a_row: s.bestStreak,
+    upgrades: state.upgrades.length, staff: state.staff.length, extensions: state.upgrades.filter((x) => content.upgrades.find((u) => u.id === x)?.kind === "extension").length,
+    stories: state.story.filter((x) => content.story.scenes.find((y) => y.id === x.scene_id)?.choices[x.choice]?.ending).length, audits_right: s.auditsRight, audits_wrong: s.auditsWrong, profitable_days_in_a_row: s.bestStreak,
   }));
 }

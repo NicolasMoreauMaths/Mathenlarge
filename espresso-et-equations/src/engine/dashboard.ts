@@ -1,7 +1,7 @@
 // Ce que l'interface affiche : tout est calculé ici, elle n'a plus qu'à écrire les nombres.
-import type { Decisions, Ingredient, Recipe, RunState } from "../schemas/index.ts";
+import type { Decisions, Effect, Ingredient, Recipe, RunState, StaffMember } from "../schemas/index.ts";
 import type { Engine } from "./engine.ts";
-import { cents, percentOf } from "./economics.ts";
+import { breakEven, cents, percentOf } from "./economics.ts";
 
 export type PantryRow = {
   ingredient: Ingredient; stock: number;
@@ -18,10 +18,10 @@ export type PantryRow = {
   uses: { recipe: Recipe; quantity: number }[];
 };
 export function pantry(e: Engine, s: RunState, d: Decisions): PantryRow[] {
-  const menu = e.menuOf(s), last = s.history.at(-1), owned = [...s.upgrades, ...d.buy_upgrades];
+  const menu = e.menuOf(s), last = s.history.at(-1), setup = e.setupAfter(s, d);
   return e.usedIngredients(s).map((id) => {
     const ingredient = e.shelf.ingredients.get(id)!, uses = menu.flatMap((recipe) => recipe.stock_ingredients.filter((q) => q.ingredient_id === id).map((q) => ({ recipe, quantity: q.quantity })));
-    const daysLeft = (delivered_on: number) => e.lastDay({ ingredient_id: id, quantity: 1, unit_cost: 0, delivered_on }, owned) - s.day + 1, packCost = e.packCost(s, id);
+    const daysLeft = (delivered_on: number) => e.lastDay({ ingredient_id: id, quantity: 1, unit_cost: 0, delivered_on }, setup) - s.day + 1, packCost = e.packCost(s, id, s.day, setup);
     const lots = s.stock.filter((b) => b.ingredient_id === id).map((b) => ({ quantity: b.quantity, daysLeft: daysLeft(b.delivered_on) })).sort((a, b) => a.daysLeft - b.daysLeft);
     return {
       ingredient, lots, uses, packCost, stock: e.stockOf(s, id), lastChance: lots.filter((l) => l.daysLeft <= 1).reduce((t, l) => t + l.quantity, 0),
@@ -53,5 +53,24 @@ export function rankGoals(e: Engine, s: RunState) {
     const r = ranks[rank];
     return { rank, profit: r.min_net_profit, satisfaction: r.min_satisfaction_percent, waste: r.max_waste_percent,
       profitOk: m.netProfit >= r.min_net_profit, satisfactionOk: m.satisfactionPercent >= r.min_satisfaction_percent, wasteOk: m.wastePercent <= r.max_waste_percent };
+  });
+}
+
+export type TeamRow = {
+  member: StaffMember; status: "candidate" | "hiring" | "hired" | "leaving"; training: boolean;
+  /** niveau ce soir, formation du matin comprise (1 : le premier) */
+  level: number; title: string; effects: readonly Effect[]; wage: number;
+  /** ventes de plus à faire chaque jour pour payer son salaire ; null : la carte ne rapporte rien */
+  salesToPay: number | null;
+  next: { title: string; cost: number; wage: number; effects: readonly Effect[] } | null;
+};
+export function team(e: Engine, s: RunState, d: Decisions): TeamRow[] {
+  const { avgMargin } = e.quote(s, d);
+  return e.scenarioOf(s).staff.map(({ id }) => {
+    const member = e.content.staff.find((x) => x.id === id)!, here = s.staff.find((x) => x.id === id), training = d.train.includes(id), level = (here?.level ?? 1) + (training ? 1 : 0), now = member.levels[level - 1]!, after = member.levels[level], wage = e.wageOf(s, { id, level });
+    return {
+      member, training, level, wage, title: now.title, effects: now.effects, status: here ? (d.leave.includes(id) ? "leaving" : "hired") : d.hire.includes(id) ? "hiring" : "candidate",
+      salesToPay: breakEven(wage, avgMargin), next: after ? { title: after.title, cost: e.trainingCost(s, { id, level })!, wage: e.wageOf(s, { id, level: level + 1 }), effects: after.effects } : null,
+    };
   });
 }

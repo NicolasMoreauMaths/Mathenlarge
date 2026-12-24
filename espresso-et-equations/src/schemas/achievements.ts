@@ -4,7 +4,7 @@ import { Id, PosInt, Text } from "./common.ts";
 /** Mesures du soir, sur une seule journée */
 export const DAY_METRICS = ["profit", "sold", "margin_rate_percent", "waste_percent", "satisfaction_percent", "queue_lost"] as const;
 /** Mesures du bilan, sur un scénario terminé */
-export const RUN_METRICS = ["net_profit", "waste_percent", "satisfaction_percent", "reputation", "rank_points", "upgrades", "audits_right", "audits_wrong", "profitable_days_in_a_row"] as const;
+export const RUN_METRICS = ["net_profit", "waste_percent", "satisfaction_percent", "reputation", "rank_points", "upgrades", "staff", "extensions", "stories", "audits_right", "audits_wrong", "profitable_days_in_a_row"] as const;
 /** Compteurs gardés d'une partie à l'autre */
 export const CAREER_METRICS = ["scenarios_finished", "audits_right", "customers_served"] as const;
 

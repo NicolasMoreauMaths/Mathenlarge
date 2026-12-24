@@ -19,7 +19,7 @@ for (const sc of engine.content.scenarios) test(`${sc.title} : les comptes tombe
       const r = after.history.at(-1)!;
       assert.equal(r.customers, r.sold + r.lost_stock + r.lost_menu + r.lost_queue);
       assert.equal(r.slots.reduce((t, x) => t + x.arrivals, 0), r.customers);
-      assert.ok(after.stock.every((x) => x.quantity > 0 && engine.lastDay(x, after.upgrades) > r.day), "stock négatif ou périmé");
+      assert.ok(after.stock.every((x) => x.quantity > 0 && engine.lastDay(x, after) > r.day), "stock négatif ou périmé");
       assert.ok(r.reputation >= 0 && r.reputation <= 100);
     });
     // Rien ne se perd : ce qui a changé dans la caisse et dans la réserve, c'est le bénéfice net.

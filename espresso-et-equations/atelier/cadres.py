@@ -56,18 +56,23 @@ def cadre(nom, f):
     im = rend(); a = im.getchannel("A").point(lambda v: 0 if v < 8 else v); im.putalpha(a); ecrit(im, os.path.join(IMAGES, "cadres", nom[2:] + ".webp"), 88); print(nom, im.size, flush=True)
 
 
-def portrait(qui, sortie, tour_=18, action="Idle", image=1):
+def portrait(qui, humeur, tour_=16):
+    """Le buste d'un personnage, avec une expression : images/gens/visage-<qui>-<humeur>.webp"""
     import personnages as G
-    r = G.RECETTES[qui]; s = reset(48); parts = [G.amene(r["body"], cache=r.get("hide", ()))] + [G.amene(n, m, sous=(reste or [None])[0]) for n, m, *reste in r.get("add", [])]
-    G.teinte([p[1] for p in parts], {"Face": "#2a1c18", "Shoes": "#3a2a26", **r["c"]}); pivot = bpy.data.objects.new("pivot", None); s.collection.objects.link(pivot); G.pose([p[0] for p in parts], action, image)
-    for a, _ in parts: a.parent = pivot
-    pivot.rotation_euler = (0, 0, math.radians(tour_)); haut = max(p.z for p in points([p[1] for p in parts])); c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); s.collection.objects.link(o); s.camera = o; c.lens = 150
-    o.location = (0, -9.4, haut - .8); o.rotation_euler = (math.radians(90), 0, 0); s.render.resolution_x = s.render.resolution_y = 320; ciel("#fff0dd", .7); soleil(3, "#ffe2bd", (48, -36, 0), .3); soleil(.8, "#cfe0ee", (60, 120, 0), .5)
-    ecrit(rend(), os.path.join(IMAGES, "gens", sortie + ".webp"), 90); print(sortie, flush=True)
+    r = G.RECETTES[qui]; s = reset(40); a, c = G.amene(r["body"], cache=r.get("hide", ()), humeur=humeur); G.teinte([c], {"Face": "#2a1c18", "Shoes": "#3a2a26", **r["c"]}); pivot = bpy.data.objects.new("pivot", None); s.collection.objects.link(pivot)
+    G.pose([a], *{"joie": ("Victory", 22) if qui in VIFS else ("Idle", 12), "peine": ("Defeat", 14)}.get(humeur, ("Idle", 1))); a.parent = pivot; pivot.rotation_euler = (0, 0, math.radians(tour_))
+    # la tête peut bouger selon la pose : on cadre dessus
+    bpy.context.view_layer.update(); tete = next(b for b in a.pose.bones if b.name.lower().startswith("head")); m = a.matrix_world @ tete.tail; cam = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", cam); s.collection.objects.link(o); s.camera = o; cam.lens = 135
+    o.location = (m.x * .6, -9.4, m.z - .42); o.rotation_euler = (math.radians(90), 0, 0); s.render.resolution_x = s.render.resolution_y = 400; ciel("#fff0dd", .7); soleil(3, "#ffe2bd", (48, -36, 0), .3); soleil(.8, "#cfe0ee", (60, 120, 0), .5)
+    ecrit(rend(), os.path.join(IMAGES, "gens", f"visage-{qui}-{humeur}.webp"), 88); print(qui, humeur, flush=True)
+VIFS = ("odette", "lea", "malik", "tom")
+VISAGES = {**{q: ("calme", "joie", "peine") for q in ("tom", "malik", "gaspard")}, **{q: ("calme", "joie", "peine", "colere") for q in ("odette", "lea", "hugo")}, "claire": ("calme", "joie"), "victor": ("calme",), **{q: ("calme", "joie") for q in ("yasmine", "jules", "bruno", "samira", "elise")}}
 
 
 if __name__ == "__main__":
     motif = sys.argv[1] if len(sys.argv) > 1 else "."
     for n, f in list(globals().items()):
         if re.match(r"[bf]_", n) and re.search(motif, n): cadre(n, f)
-    if re.search(motif, "portrait"): portrait("odette", "portrait-tante"); portrait("odette", "portrait-tante-joie", -14, "Victory", 22); portrait("victor", "portrait-comptable", 14)
+    for q, hs in VISAGES.items():
+        for u in hs:
+            if re.search(motif, f"visage-{q}-{u}"): portrait(q, u)

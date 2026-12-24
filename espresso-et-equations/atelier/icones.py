@@ -199,12 +199,15 @@ def vitrine(produits=True):
     return o
 def u_vitrine_froide(): vitrine()
 def u_machine_rapide(): machine("brique", deux=True)
-def u_renfort():
-    # le tablier du deuxième serveur, sur son cintre
-    tube([(-.75, 0, 1.75), (0, 0, 2.05), (.75, 0, 1.75), (0, 0, 1.7), (-.75, 0, 1.75)], .045, bois("bois", 1)); tube([(0, 0, 2.0), (0, 0, 2.25), (.16, 0, 2.32), (.18, 0, 2.48), (0, 0, 2.52)], .025, mat("gris", .3, .7))
-    m = mat("sauge", .85); plaque([(-.36, 1.55), (.36, 1.55), (.48, 1.05), (.85, .85), (.9, -.35), (-.9, -.35), (-.85, .85), (-.48, 1.05)], .07, m, (0, 0, .4), (90, 0, 0), .035)
-    for s in (-1, 1): tube([(s * .33, 0, 1.92), (s * .36, 0, 2.0), (s * .2, 0, 1.95)], .03, m); tube([(s * .85, 0, 1.2), (s * 1.05, -.05, 1.0), (s * 1.0, -.1, .6)], .03, m)
-    boite((.95, .06, .5), mat("sauge_fonce", .85), (0, -.08, .72), arrondi=.03); plaque(coeur(.17), .03, mat("creme"), (0, -.1, 1.45), (90, 0, 0), .01)
+def u_terrasse():
+    tour([(0, 0), (.42, 0), (.42, .05), (.08, .12), (.05, .2), (.05, 1.0), (0, 1.0)], mat("noir", .4)); cyl(.8, .08, mat("lait", .3), (0, 0, 1.02)); cyl(.04, 2.3, bois("bois_clair", 1, "Z"), (0, 0, 2.1))
+    tour([(0, 3.5), (.1, 3.47), (.8, 3.2), (1.42, 2.75), (1.4, 2.7), (.7, 3.1), (0, 3.38)], mat("brique", .8), seg=8); tour([(1.42, 2.75), (1.43, 2.55), (1.4, 2.55), (1.4, 2.74)], mat("creme", .8), seg=8); boule(.07, mat("dore", .3, .6), (0, 0, 3.55)); tour([(0, 0), (.13, 0), (.17, .22), (.14, .22), (0, .05)], mat("sauge", .4), (.35, -.3, 1.06))
+def u_grande_salle():
+    # une petite maison, et son aile qui se déploie
+    def maison(x, l, h, c, t_): boite((l, 1.3, h), mat(c, .8), (x, 0, h / 2), arrondi=.03); boite((l + .2, 1.5, .16), mat(t_, .6), (x, 0, h + .06), arrondi=.05)
+    maison(-.75, 1.25, 1.7, "creme", "brun"); maison(.62, 1.45, 1.25, "bois_clair", "sauge_fonce"); boite((.42, .06, .85), mat("sauge", .6), (-.95, -.66, .43), arrondi=.03); boite((.45, .06, .45), mat("bleu_clair", .2, lueur=.3), (-.45, -.66, .95), arrondi=.02)
+    for x in (.25, .95): boite((.5, .06, .6), mat("bleu_clair", .2, lueur=.3), (x, -.66, .65), arrondi=.02)
+    tourne([plaque(fleche(.5), .16, mat("dore", .3, .4), rot=(90, 0, 0), arrondi=.05)], (0, 90, 0), (.95, -.7, 1.95))
 
 # ——— Évènements ———
 def nuage(x, z, k=1., c="#dfe6ea", y=0):
@@ -254,6 +257,10 @@ def cle(loc, rot, k=1.):
     m = mat("gris", .3, .8); pts = [(-.16, -1), (.16, -1), (.13, .5), (.4, .68), (.42, 1.05), (.18, 1.25), (.18, .88), (-.18, .88), (-.18, 1.25), (-.42, 1.05), (-.4, .68), (-.13, .5)]; return tourne([plaque(pts, .14, m, rot=(90, 0, 0), arrondi=.04)], rot, loc, k)
 def e_panne_machine(): machine("sauge"); cle((.75, -1.0, .85), (0, 35, 0), .75); nuage(-.35, 2.5, .42, "#9a948c")
 def e_facture_energie(): ampoule(); plaque([(.1, 1), (-.45, -.1), (-.05, -.1), (-.18, -.95), (.45, .22), (.05, .22), (.3, 1)], .14, mat("dore", .3, .3), (.85, -.3, 1.1), (90, 0, 0), .04)
+def e_cafe_en_face():
+    boite((2.3, .9, 1.6), mat("bleu_clair", .8), (0, .3, .8), arrondi=.03); [boite((.33, .62, .1), mat("brique" if i % 2 else "lait", .7), (-.99 + i * .33, -.36, 1.38), (24, 0, 0), .03) for i in range(7)]
+    boite((1.9, .1, .42), mat("espresso", .6), (0, -.18, 1.85), arrondi=.04); texte("CHEZ HUGO", .24, mat("dore", .4), (0, -.25, 1.85)); boite((.5, .08, .95), mat("brun"), (-.55, -.17, .48), arrondi=.02); boite((.9, .06, .6), mat("#ffe2a0", .3, lueur=.5), (.45, -.17, .7), arrondi=.02); etiquette("-10%", "brique", (.95, -.75, .55), .62)
+def e_bouche_a_oreille(): bulle(-.35, .95, .95, "sauge"); bulle(.72, 1.95, .62, "dore")
 def presse(contenu=True):
     o = [boite((1.6, .1, 2.1), bois("bois", 1, "Z"), arrondi=.05), boite((1.36, .05, 1.75), mat("lait", .8), (0, -.07, -.06), arrondi=.01), boite((.6, .12, .16), mat("gris", .3, .8), (0, -.08, .95), arrondi=.04), cyl(.1, .1, mat("gris", .3, .8), (0, -.08, 1.07), (90, 0, 0))]
     if contenu:
@@ -343,7 +350,28 @@ def p_logo():
     for dz in (-.09, .09): boite((.42, .1, .09), mat("creme", .6), (0, -.56, .72 + dz), (-4, 0, 0), .02)
     for x in (-.2, .16): tube([(x, .1, z + .3), (x + .14, .1, z + .52), (x - .1, .1, z + .74), (x + .06, .1, z + 1.0)], .045, mat("dore", .5))
 def p_ampoule(): ampoule()
-def p_equipe(): u_renfort()
+def p_equipe():
+    # le tablier de l'équipe, sur son cintre
+    tube([(-.75, 0, 1.75), (0, 0, 2.05), (.75, 0, 1.75), (0, 0, 1.7), (-.75, 0, 1.75)], .045, bois("bois", 1)); tube([(0, 0, 2.0), (0, 0, 2.25), (.16, 0, 2.32), (.18, 0, 2.48), (0, 0, 2.52)], .025, mat("gris", .3, .7))
+    m = mat("sauge", .85); plaque([(-.36, 1.55), (.36, 1.55), (.48, 1.05), (.85, .85), (.9, -.35), (-.9, -.35), (-.85, .85), (-.48, 1.05)], .07, m, (0, 0, .4), (90, 0, 0), .035)
+    for s in (-1, 1): tube([(s * .33, 0, 1.92), (s * .36, 0, 2.0), (s * .2, 0, 1.95)], .03, m); tube([(s * .85, 0, 1.2), (s * 1.05, -.05, 1.0), (s * 1.0, -.1, .6)], .03, m)
+    boite((.95, .06, .5), mat("sauge_fonce", .85), (0, -.08, .72), arrondi=.03); plaque(coeur(.17), .03, mat("creme"), (0, -.1, 1.45), (90, 0, 0), .01)
+def pinceau(): return tourne([cyl(.1, 1.3, bois("bois_clair", 1, "Z"), (0, 0, -.1)), cyl(.16, .32, mat("dore", .3, .7), (0, 0, .68)), tour([(0, .8), (.17, .8), (.2, 1.05), (.1, 1.35), (0, 1.42)], mat("brique", .8))], (0, 34, 0), (.55, -.45, .95))
+def p_deco():
+    tour([(0, 0), (.62, 0), (.66, 1.05), (.6, 1.05), (.56, .1), (0, .08)], mat("gris", .3, .7), (-.35, 0, 0)); cyl(.59, .04, mat("sauge", .3), (-.35, 0, .95)); tour([(.66, .98), (.7, 1.0), (.7, 1.08), (.64, 1.08)], mat("sauge", .3), (-.35, 0, 0)); [cyl(.07, l, mat("sauge", .3), (-.35 + x, -.63, 1.0 - l / 2), arrondi=.05) for x, l in ((-.2, .45), (.02, .7), (.2, .3))]; pinceau()
+def p_radio():
+    boite((2.0, .8, 1.25), bois("#a4602a", .9), (0, 0, .68), arrondi=.24, seg=8); boite((1.8, .1, 1.05), mat("creme", .6), (0, -.37, .68), arrondi=.05); cyl(.4, .06, mat("#7a5233", .95), (-.43, -.44, .68), (90, 0, 0), .02)
+    for k in range(-2, 3): boite((.7 - abs(k) * .1, .03, .03), mat("dore", .4, .5), (-.43, -.49, .68 + k * .12), arrondi=0)
+    boite((.68, .05, .32), mat("#ffd58a", .3, lueur=1.1), (.45, -.42, .9), arrondi=.02); boite((.03, .06, .28), mat("brique"), (.55, -.45, .9), arrondi=0); [cyl(.11, .14, mat("cuivre", .3, .7), (x, -.48, .42), (90, 0, 0), .02) for x in (.27, .63)]
+    tube([(.75, .1, 1.3), (.95, .1, 1.9), (1.15, .1, 2.3)], .025, mat("gris", .2, .9)); boule(.06, mat("dore", .3, .7), (1.15, .1, 2.33))
+def bulle(x, z, k, c, points_=True):
+    plaque([(-.8 * k, -.45 * k), (-.35 * k, -.45 * k), (-.5 * k, -.85 * k), (0, -.45 * k), (.8 * k, -.45 * k), (.8 * k, .55 * k), (-.8 * k, .55 * k)], .2, mat(c, .5), (x, 0, z), (90, 0, 0), .1)
+    if points_: [boule(.1 * k, mat("espresso"), (x + d * k, -.15, z + .05 * k), (1, .5, 1)) for d in (-.4, 0, .4)]
+def p_histoires(): bulle(0, 1.0, 1.15, "lait", False); plaque(coeur(.42), .14, mat("brique", .3), (0, -.17, 1.02), (90, 0, 0), .06)
+def p_retour():
+    boite((1.5, 1.1, 1.0), mat("creme", .8), (0, 0, .5), arrondi=.03); plaque([(-1.05, 0), (1.05, 0), (0, .85)], 1.4, mat("brique", .7), (0, 0, 1.0), (90, 0, 0), .06); boite((.42, .08, .68), bois("bois", 1, "Z"), (0, -.56, .36), arrondi=.03); boule(.045, mat("dore", .3, .7), (.13, -.63, .36)); [boite((.3, .06, .3), mat("bleu_clair", .2, lueur=.3), (x, -.55, .6), arrondi=.02) for x in (-.5, .5)]
+def p_musique(): [boule(.27, mat("cuivre", .35, .4), (x, 0, z), (1.15, .8, .85)) for x, z in ((-.62, .3), (.5, .5))]; [cyl(.055, 1.35, mat("cuivre", .35, .4), (x, 0, z), arrondi=.02) for x, z in ((-.36, .95), (.76, 1.15))]; plaque([(-.42, 1.38), (.82, 1.6), (.82, 1.92), (-.42, 1.7)], .13, mat("cuivre", .35, .4), (0, 0, 0), (90, 0, 0), .03)
+
 def rang(l, c, c2):
     for s in (-1, 1): plaque([(-.24, 0), (.24, 0), (.3, -1.15), (0, -.9), (-.3, -1.15)], .05, mat("brique" if s < 0 else "brique_fonce", .7), (s * .36, .12, .85), (90, s * 14, 0), .01)
     plaque(etoile(1.0, .87, 14), .16, mat(c, .3, .55), (0, 0, 1.3), (90, 0, 0), .05); cyl(.72, .24, mat(c2, .4, .2), (0, 0, 1.3), (90, 0, 0)); texte(l, 1.0, mat("lait", .4), (0, -.14, 1.3), ep=.05)

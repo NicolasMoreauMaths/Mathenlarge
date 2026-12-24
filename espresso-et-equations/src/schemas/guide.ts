@@ -2,9 +2,9 @@ import { z } from "zod";
 import { Id, PosInt, Text } from "./common.ts";
 
 /** Les panneaux du matin, et ce que le guide peut montrer du doigt */
-export const TABS = ["menu", "pantry", "shop", "ledger"] as const;
+export const TABS = ["menu", "pantry", "shop", "team", "decor", "ledger"] as const;
 export type Tab = (typeof TABS)[number];
-export const TARGETS = ["none", "scene", "news", "tab_menu", "tab_pantry", "tab_shop", "tab_ledger", "first_item", "first_price", "first_promo", "ingredient", "till", "forecast", "break_even", "open", "ticket", "profit", "next", "audit"] as const;
+export const TARGETS = ["none", "scene", "news", "tab_menu", "tab_pantry", "tab_shop", "tab_ledger", "tab_team", "tab_decor", "radio", "automation", "first_item", "first_price", "first_promo", "ingredient", "till", "forecast", "break_even", "open", "ticket", "profit", "next", "audit"] as const;
 
 /** Un conseil de la tante. Dans le texte, [[marge_unitaire|ta marge]] ouvre le mot du lexique. */
 export const GuideStep = z.strictObject({
@@ -35,7 +35,7 @@ export const GuideFile = z.strictObject({
   version: z.literal(1),
   host: z.strictObject({ name: Text.max(30), image: Text }),
   /** ce qui n'apparaît qu'après quelques jours, la première fois qu'on joue le scénario */
-  reveals: z.array(z.strictObject({ scenario_id: Id, feature: z.enum(["promo", "shop", "ledger"]), from_day: PosInt })),
+  reveals: z.array(z.strictObject({ scenario_id: Id, feature: z.enum(["promo", "shop", "team", "decor", "ledger"]), from_day: PosInt })),
   steps: z.array(GuideStep).min(1),
 });
 export type Guide = z.infer<typeof GuideFile>;

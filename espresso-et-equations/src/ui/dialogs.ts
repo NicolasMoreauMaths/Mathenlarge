@@ -1,15 +1,19 @@
 // Les fenêtres : réglages, lexique, succès, objectifs, présentation d'un scénario. <dialog> gère le clavier et la touche Échap.
 import { rankGoals } from "../engine/dashboard.ts";
+import { threadsOf } from "../engine/story.ts";
 import type { Scenario, Settings, Term } from "../schemas/index.ts";
 import type { App } from "./app.ts";
-import { eur, h, percent, pic, plural } from "./dom.ts";
+import { eur, h, percent, pic, plural, portrait } from "./dom.ts";
+import { faceOf } from "./story.ts";
 
 type Child = Node | string | false | null;
 export function createDialogs(app: App) {
   const { content } = app.engine;
+  /** Le site qui accueille le jeu */
+  const home = () => h("a", { class: "btn creme", href: "../index.html" }, pic("retour"), "Retour à mathenlarge");
   function open(icon: string, title: string, body: Child | Child[], cls = ""): HTMLDialogElement {
-    const d = h("dialog", { class: `paper ${cls}`, "aria-label": title, on: { close: () => d.remove(), click: (e: MouseEvent) => { if (e.target === d) d.close(); } } }, h("div", { class: "paper-in" }, h("header", null, pic(icon), h("h2", null, title), h("button", { type: "button", class: "close", "aria-label": "Fermer", on: { click: () => d.close() } }, "×")), h("div", { class: "paper-body" }, body)));
-    document.body.append(d); d.showModal(); return d;
+    const d = h("dialog", { class: `paper ${cls}`, "aria-label": title, on: { close: () => { d.remove(); app.audio.play("close"); }, click: (e: MouseEvent) => { if (e.target === d) d.close(); } } }, h("div", { class: "paper-in" }, h("header", null, pic(icon), h("h2", null, title), h("button", { type: "button", class: "close", "aria-label": "Fermer", on: { click: () => d.close() } }, "×")), h("div", { class: "paper-body" }, body)));
+    document.body.append(d); d.showModal(); app.audio.play("open"); return d;
   }
   const definition = (t: Term) => h("div", { class: "def" }, h("p", null, t.definition), h("p", { class: "example" }, h("b", null, "Exemple. "), t.example));
 
@@ -29,7 +33,7 @@ export function createDialogs(app: App) {
     const { engine, run } = app, sc = engine.scenarioOf(run), ok = (text: string, yes: boolean) => h("td", { class: yes ? "yes" : "no" }, text, h("span", null, yes ? " ✓" : ""));
     open("etoile", "Ta mission", [h("p", { class: "mission" }, sc.mission), h("p", null, `Voici ce qu'il faut à la fin des ${sc.duration_days} jours. Un ✓ : c'est bon pour l'instant.`),
       h("table", { class: "goals" }, h("thead", null, h("tr", null, ["Rang", "Bénéfice net", "Clients servis", "Gaspillage"].map((x) => h("th", { scope: "col" }, x)))), h("tbody", null, rankGoals(engine, run).map((g) => h("tr", null, h("th", { scope: "row" }, pic(`rang-${g.rank}`, "", `Rang ${g.rank}`)), ok(`${eur(g.profit)} ou plus`, g.profitOk), ok(`${percent(g.satisfaction)} ou plus`, run.history.length > 0 && g.satisfactionOk), ok(`${percent(g.waste)} ou moins`, run.history.length > 0 && g.wasteOk))))),
-      h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des améliorations, plus les primes d'audit.")]);
+      h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des travaux et des formations, plus les primes d'audit et l'argent des rencontres.")]);
   }
   function confirm(title: string, text: string, yes: string, act: () => void) {
     const d = open("alerte", title, [h("p", null, text), h("div", { class: "row" }, h("button", { type: "button", class: "btn creme", on: { click: () => d.close() } }, "Annuler"), h("button", { type: "button", class: "btn brique", on: { click: () => { document.querySelectorAll("dialog").forEach((x) => x.close()); act(); } } }, yes))], "small");
@@ -39,19 +43,49 @@ export function createDialogs(app: App) {
       h("ul", { class: "intro-facts" }, [["pieces", `${eur(sc.starting_cash)} en caisse`], ["loyer", `${eur(sc.fixed_costs.rent)} de loyer par jour`], ["calendrier", plural(sc.duration_days, "jour")]].map(([i, t]) => h("li", null, pic(i!), t!))),
       h("div", { class: "row" }, h("button", { type: "button", class: "btn vert", "data-start": sc.id, on: { click: () => app.start(sc.id) } }, "Prendre les clés"))]);
   }
+  /** La radio du comptoir : une station par ambiance, et les deux volumes */
+  function radio() {
+    const stations = content.radio, body = h("div", { class: "radio-box" }), s = () => app.save.settings;
+    const draw = () => {
+      const now = app.audio.station(), on = s().music && !s().muted, i = stations.indexOf(now), tune = (id: string) => { app.change({ station: id, music: true, muted: false }); app.audio.play("knob"); draw(); };
+      body.replaceChildren(
+        h("div", { class: `radio-set${on ? " on" : ""}` },
+          h("div", { class: "radio-dial", "aria-hidden": "true" }, stations.map((x) => h("i", { class: x === now ? "on" : "" }, x.frequency.split(",")[0]!)), h("b", { style: `left:${((i + 0.5) / stations.length) * 100}%` })),
+          h("p", { class: "radio-now", "aria-live": "polite" }, app.audio.broken() ? "Pas de réseau : cette station reviendra plus tard." : on ? [h("strong", null, now.name), h("span", null, `« ${now.title} », ${now.author}`)] : [h("strong", null, "Radio éteinte"), h("span", null, "Choisis une station pour l'allumer.")]),
+          h("div", { class: "radio-knobs" }, h("button", { type: "button", class: "btn small creme", "aria-label": "Station précédente", on: { click: () => tune(stations[(i + stations.length - 1) % stations.length]!.id) } }, "◀"), h("button", { type: "button", class: `btn small ${on ? "brique" : "vert"}`, "data-radio": "power", on: { click: () => { app.audio.play("knob"); app.change(on ? { music: false } : { music: true, muted: false }); draw(); } } }, on ? "Éteindre" : "Allumer"), h("button", { type: "button", class: "btn small creme", "aria-label": "Station suivante", on: { click: () => tune(stations[(i + 1) % stations.length]!.id) } }, "▶"))),
+        h("ul", { class: "stations" }, stations.map((x) => h("li", null, h("button", { type: "button", class: x === now && on ? "on" : "", "aria-pressed": x === now && on, "data-station": x.id, on: { click: () => tune(x.id) } }, h("b", null, x.frequency), h("span", null, h("strong", null, x.name), x.style))))),
+        h("ul", { class: "settings" }, slider("music_volume", "Volume de la musique"), slider("volume", "Volume des bruitages")));
+    };
+    draw(); const again = () => { if (body.isConnected) { const f = document.activeElement?.getAttribute("data-station"); draw(); if (f) body.querySelector<HTMLElement>(`[data-station="${f}"]`)?.focus(); } }; document.addEventListener("radio", again);
+    open("radio", "La radio du comptoir", body).addEventListener("close", () => document.removeEventListener("radio", again));
+  }
+  function slider(id: "volume" | "music_volume", label: string) {
+    const v = app.save.settings[id], input = h("input", { type: "range", min: 0, max: 100, step: 5, value: v, id: `set-${id}`, on: { input: () => { out.textContent = percent(Number(input.value)); if (id === "music_volume") app.change({ music_volume: Number(input.value) }); }, change: () => app.change({ [id]: Number(input.value), muted: false }) } }), out = h("output", { for: `set-${id}` }, percent(v));
+    return h("li", { class: "volume" }, h("label", { for: `set-${id}` }, h("strong", null, label), out), input);
+  }
+  /** Le carnet de rencontres : ce que tu as vécu avec chacun, dans cette partie */
+  function stories() {
+    const { engine, run } = app, list = threadsOf(content.story, engine.scenarioOf(run), run);
+    open("histoires", "Le carnet de rencontres", h("ul", { class: "threads" }, list.map((t) => h("li", { class: t.finished ? "done" : "" }, portrait(faceOf(t.thread.icon, t.finished ? "joie" : "calme"), "thread-face"), h("div", null, h("strong", null, t.thread.title), t.scenes.length === 0 ? h("p", null, t.thread.teaser) : h("ol", null, t.scenes.map((x) => h("li", null, h("small", null, `Jour ${x.day}`), h("b", null, x.scene.title), h("span", null, `Toi : ${x.choice.text}`)))), t.ending ? h("p", { class: "thread-end" }, t.ending) : t.scenes.length > 0 && h("p", { class: "quiet" }, "À suivre…"))))), "wide");
+  }
+  function locked(id: string) {
+    const x = content.decor.items.find((i) => i.id === id)!, a = content.achievements.find((y) => y.id === x.unlock_id)!;
+    open("cadenas", x.name, [h("p", null, x.text), h("p", { class: "mission" }, pic("succes"), h("span", null, `Se débloque avec le succès « ${a.title} » : ${a.text}`))], "small");
+  }
   function settings() {
     const s = () => app.save.settings, playing = app.phase !== "title" && app.save.run;
     const toggle = (id: keyof Settings, title: string, text: string, on: boolean, act: (v: boolean) => void) => { const box = h("input", { type: "checkbox", role: "switch", id: `set-${id}`, checked: on, on: { change: () => act(box.checked) } }); return h("li", null, h("label", { for: `set-${id}` }, h("strong", null, title), h("span", null, text)), box); };
-    const volume = h("input", { type: "range", min: 0, max: 100, step: 5, value: s().volume, id: "set-volume", on: { input: () => { out.textContent = percent(Number(volume.value)); }, change: () => app.change({ volume: Number(volume.value), muted: false }) } }), out = h("output", { for: "set-volume" }, percent(s().volume));
     const d = open("reglages", "Réglages", [h("ul", { class: "settings" },
       toggle("zen", "Mode zen", "Pas de faillite : même avec une caisse vide, le café reste ouvert.", s().zen, (v) => app.change({ zen: v })),
       toggle("speed", "Journée animée", "Voir les clients entrer et la caisse tourner. Sinon, le bilan arrive tout de suite.", s().speed === "animated", (v) => app.change({ speed: v ? "animated" : "instant" })),
       toggle("guide", "Conseils de Tante Odette", "Les bulles qui expliquent les premiers jours.", s().guide, (v) => app.change({ guide: v })),
-      toggle("muted", "Son", "Machine à café, caisse et petites alertes.", !s().muted, (v) => app.change({ muted: !v })),
-      h("li", { class: "volume" }, h("label", { for: "set-volume" }, h("strong", null, "Volume"), out), volume)),
-      h("div", { class: "row" }, playing && h("button", { type: "button", class: "btn bois", on: { click: () => { d.close(); app.toTitle(); } } }, "Quitter vers le menu"), h("button", { type: "button", class: "btn brique", on: { click: () => confirm("Tout effacer ?", "Ta partie, tes records et tes succès seront effacés pour toujours.", "Tout effacer", () => app.reset()) } }, "Effacer ma sauvegarde")),
-      h("p", { class: "quiet" }, "La partie s'enregistre toute seule après chaque journée, sur cet appareil. ", h("a", { href: "licences.txt", target: "_blank", rel: "noopener" }, "Crédits des images")) ]);
+      toggle("muted", "Son", "Tout le son du jeu : la musique et les bruitages.", !s().muted, (v) => app.change({ muted: !v })),
+      toggle("music", "Musique", "La radio posée sur le comptoir. Touche-la pour changer de station.", s().music, (v) => app.change({ music: v })),
+      slider("music_volume", "Volume de la musique"), slider("volume", "Volume des bruitages")),
+      h("div", { class: "row" }, h("button", { type: "button", class: "btn cuivre", on: { click: () => { d.close(); radio(); } } }, pic("radio"), "Choisir la station"), home()),
+      h("div", { class: "row" }, playing && h("button", { type: "button", class: "btn bois", on: { click: () => { d.close(); app.toTitle(); } } }, "Tous les cafés"), h("button", { type: "button", class: "btn brique", on: { click: () => confirm("Tout effacer ?", "Ta partie, ta décoration, tes records et tes succès seront effacés pour toujours.", "Tout effacer", () => app.reset()) } }, "Effacer ma sauvegarde")),
+      h("p", { class: "quiet" }, "La partie s'enregistre toute seule après chaque journée, sur cet appareil. ", h("a", { href: "licences.txt", target: "_blank", rel: "noopener" }, "Crédits des images et des musiques")) ]);
   }
-  return { open, term, lexicon, achievements, goals, confirm, intro, settings };
+  return { open, term, lexicon, achievements, goals, confirm, intro, settings, radio, stories, locked, home };
 }
 export type Dialogs = ReturnType<typeof createDialogs>;

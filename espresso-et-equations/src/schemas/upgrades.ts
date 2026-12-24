@@ -8,21 +8,29 @@ export const EFFECT_TYPES = [
   "capacity_percent",     // évolution du temps de service disponible à chaque créneau
   "shelf_life_days",      // journées de conservation en plus pour tous les ingrédients
   "reputation_per_day",   // points de réputation gagnés chaque soir
+  "ingredient_cost_percent", // évolution du prix de tous les lots
 ] as const;
 /** Pour chaque effet, le signe qui en fait une amélioration */
 export const GOOD_SIGN: Record<(typeof EFFECT_TYPES)[number], 1 | -1> = {
-  prep_time_percent: -1, customers_percent: 1, energy_cost_percent: -1, capacity_percent: 1, shelf_life_days: 1, reputation_per_day: 1,
+  prep_time_percent: -1, customers_percent: 1, energy_cost_percent: -1, capacity_percent: 1, shelf_life_days: 1, reputation_per_day: 1, ingredient_cost_percent: -1,
 };
+
+export const Effect = z.strictObject({ type: z.enum(EFFECT_TYPES), value: z.number().gt(-100).max(200).refine((n) => n !== 0, "un effet nul ne sert à rien") });
+export type Effect = z.infer<typeof Effect>;
 
 export const Upgrade = z.strictObject({
   id: Id,
   name: Text.max(40),
+  /** extension : on pousse les murs, le café s'agrandit */
+  kind: z.enum(["equipment", "extension"]).default("equipment"),
   /** prix d'achat, payé une fois */
   cost: PosEuros,
   /** ce que l'amélioration ajoute (ou retire) aux coûts fixes de chaque journée */
   daily_fixed_cost_delta: DeltaEuros,
   effect_type: z.enum(EFFECT_TYPES),
   effect_value: z.number().gt(-100).max(200).refine((n) => n !== 0, "un effet nul ne sert à rien"),
+  /** les autres effets, s'il y en a */
+  more_effects: z.array(Effect).default([]),
   description: Text.max(220),
 });
 export type Upgrade = z.infer<typeof Upgrade>;

@@ -3,13 +3,48 @@
    MODELES=dossier [ASSIS=1] python personnages.py [part/total] [motif]      (ASSIS=1 : ne refait que la pose assise)      → images/gens/<nom>.webp"""
 import json, re, glob
 from outils import *
+from mathutils.bvhtree import BVHTree   # après outils : c'est bpy qui apporte mathutils
 from vue import *
 
 PAS, LARG, HAUT, LARGE_ASSIS = 8, 150, 270, 220
 RECETTES = json.load(open(os.path.join(ICI, "personnages.json")))
 
 
-def amene(nom, garde=None, cache=(), sous=None):
+HUMEURS = {"calme": (.05, .03, .03), "joie": (.12, .075, .07), "peine": (.5, .03, -.045), "colere": (-.36, -.015, -.03)}   # sourcils : inclinaison (vers le nez), hauteur ; bouche : courbure
+def visage(corps, humeur):
+    """Les modèles ont tous les sourcils froncés et pas de bouche : on règle les uns et on ajoute l'autre, attachée à la tête comme les yeux."""
+    noms = [m.name.split(".")[0] for m in corps.data.materials]
+    if "Face" not in noms: return
+    angle, monte, courbe = HUMEURS[humeur]; bm = bmesh.new(); bm.from_mesh(corps.data); bm.verts.index_update(); W = corps.matrix_world; Wi = W.inverted(); face = noms.index("Face"); vus, iles = set(), []
+    for f in bm.faces:
+        if f.material_index != face or f in vus: continue
+        ile = [f]; vus.add(f)
+        for g in ile:
+            for v in g.verts:
+                for h in v.link_faces:
+                    if h not in vus and h.material_index == face: vus.add(h); ile.append(h)
+        iles.append({v for g in ile for v in g.verts})
+    monde = [[W @ v.co for v in i] for i in iles]; centre = [sum(p, Vector()) / len(p) for p in monde]; haut = max(c.z for c in centre); large = [max(q.x for q in p) - min(q.x for q in p) for p in monde]
+    yeux = [i for i in range(len(iles)) if large[i] < .15]
+    for i, c in enumerate(centre):
+        if large[i] < .15 or c.z < haut - .12 or abs(c.x) < .05: continue
+        s = 1 if c.x > 0 else -1; R = Matrix.Rotation(s * angle, 3, "Y")
+        for v in iles[i]: v.co = Wi @ (c + R @ (W @ v.co - c) + Vector((0, 0, monte)))
+    if len(yeux) == 2:
+        dl = bm.verts.layers.deform.verify(); modele_v = next(iter(iles[yeux[0]])); poids = dict(modele_v[dl].items()); zy = sum(centre[i].z for i in yeux) / 2; peau = BVHTree.FromPolygons([W @ v.co for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces]); n = 12; ep = .017; l = .105 if humeur != "joie" else .125; prec = None
+        for k in range(n + 1):
+            t = -1 + 2 * k / n; x = l * t; z = zy - .27 - courbe * (1 - t * t); r = ep * (1 - .55 * t ** 4); anneau = []; touche = peau.ray_cast(Vector((x, -3, z)), Vector((0, 1, 0)))[0]; y = touche.y if touche else -.45
+            for a in range(8):
+                b = 2 * math.pi * a / 8; v = bm.verts.new(Wi @ Vector((x, y + r * math.cos(b), z + r * math.sin(b))))
+                for g, w in poids.items(): v[dl][g] = w
+                anneau.append(v)
+            if prec:
+                for a in range(8): f = bm.faces.new((prec[a], prec[(a + 1) % 8], anneau[(a + 1) % 8], anneau[a])); f.material_index = face; f.smooth = True
+            prec = anneau
+    bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.material_index == face]); bm.to_mesh(corps.data); bm.free()
+
+
+def amene(nom, garde=None, cache=(), sous=None, humeur="calme"):
     f = glob.glob(f"{MODELES}/animated-characters-pack/x/**/{nom}.fbx", recursive=True)[0]; avant = set(bpy.data.objects)
     nul = os.open(os.devnull, os.O_WRONLY); g = os.dup(1); os.dup2(nul, 1)
     try: bpy.ops.import_scene.fbx(filepath=f)
@@ -22,7 +57,7 @@ def amene(nom, garde=None, cache=(), sous=None):
         for f in bm.faces:
             if noms[f.material_index] == "Skin" and z(f) < .24: f.material_index = len(noms)
         noms.append("Shoes")
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in ote or z(f) > haut.get(noms[f.material_index], 99) or (sous and z(f) > sous)], context="FACES"); bm.to_mesh(corps.data); bm.free()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in ote or z(f) > haut.get(noms[f.material_index], 99) or (sous and z(f) > sous)], context="FACES"); bm.to_mesh(corps.data); bm.free(); visage(corps, humeur)
     return rig, corps
 
 

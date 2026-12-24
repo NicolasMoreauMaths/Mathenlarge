@@ -1,5 +1,6 @@
 // L'état d'une partie et la sauvegarde. Ces schémas servent aussi à refuser une sauvegarde abîmée.
 import { z } from "zod";
+import { Cafe } from "./cafe.ts";
 import { Id, NonNegInt, PosInt, Share } from "./common.ts";
 
 const Num = z.number();
@@ -18,6 +19,8 @@ export const Decisions = z.strictObject({
   /** nombre de lots commandés */
   orders: counts,
   buy_upgrades: z.array(Id),
+  /** l'équipe : qui on engage, qui on forme, qui on laisse partir ce matin */
+  hire: z.array(Id).default([]), train: z.array(Id).default([]), leave: z.array(Id).default([]),
 });
 export type Decisions = z.infer<typeof Decisions>;
 
@@ -38,6 +41,8 @@ export const DayReport = z.strictObject({
   missing: counts,
   wasted: z.record(Id, z.strictObject({ quantity: Num, cost: Num })),
   revenue: Num, used_cost: Num, wasted_cost: Num, fixed_costs: Num, fine: Num,
+  /** les salaires, déjà comptés dans fixed_costs */
+  wages: Num.default(0),
   /** bénéfice = chiffre d'affaires − ingrédients utilisés − ingrédients jetés − coûts fixes − amende */
   profit: Num,
   /** dépenses du matin */
@@ -73,6 +78,10 @@ export const RunState = z.strictObject({
   history: z.array(DayReport),
   pending_audit: Filled.nullable(),
   audits: z.array(z.strictObject({ day: PosInt, audit_id: Id, alert: z.boolean(), right: z.boolean().nullable(), cash: Num })),
+  staff: z.array(z.strictObject({ id: Id, level: PosInt })).default([]),
+  automation: z.strictObject({ orders: z.boolean(), safety_percent: PosInt }).default({ orders: true, safety_percent: 110 }),
+  /** les scènes déjà vécues, dans l'ordre */
+  story: z.array(z.strictObject({ scene_id: Id, choice: NonNegInt, day: PosInt, cash: Num })).default([]),
   /** la partie a déjà été comptée dans les succès */
   closed: z.boolean(),
 });
@@ -92,8 +101,8 @@ export const Profile = z.strictObject({
 });
 export type Profile = z.infer<typeof Profile>;
 
-export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean(), guide: z.boolean().default(true) });
+export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean(), guide: z.boolean().default(true), music: z.boolean().default(true), music_volume: Share.default(45), station: z.string().default("") });
 export type Settings = z.infer<typeof Settings>;
 
-export const Save = z.strictObject({ version: z.literal(1), profile: Profile, settings: Settings, run: RunState.nullable() });
+export const Save = z.strictObject({ version: z.literal(1), profile: Profile, settings: Settings, run: RunState.nullable(), cafe: Cafe.nullable().default(null) });
 export type Save = z.infer<typeof Save>;

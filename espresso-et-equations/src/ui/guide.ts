@@ -1,6 +1,6 @@
 // Les conseils de la tante : une bulle près de ce qu'il faut regarder, un pas à la fois. Le texte est dans data/guide.json.
 import type { Content } from "../content/validate.ts";
-import type { Decisions, GuideStep, RunState, Save, Tab } from "../schemas/index.ts";
+import type { Decisions, Guide, GuideStep, RunState, Save, Tab } from "../schemas/index.ts";
 import { h, portrait, rich } from "./dom.ts";
 
 export type Moment = GuideStep["moment"];
@@ -16,7 +16,7 @@ export function createGuide(content: Content, actions: GuideActions) {
   const target = (s: GuideStep) => (s.target === "none" ? null : document.querySelector<HTMLElement>(s.target === "ingredient" ? `[data-ingredient="${s.ingredient_id}"]` : `[data-guide="${s.target}"]`));
 
   /** Une fonction nouvelle n'apparaît qu'après quelques jours, la première fois qu'on joue le scénario. */
-  const revealed = (save: Save, run: RunState, feature: "promo" | "shop" | "ledger") => { const r = reveals.find((x) => x.feature === feature && x.scenario_id === run.scenario_id); return !r || run.day >= r.from_day || !!save.profile.best[run.scenario_id] || !save.settings.guide; };
+  const revealed = (save: Save, run: RunState, feature: Guide["reveals"][number]["feature"]) => { const r = reveals.find((x) => x.feature === feature && x.scenario_id === run.scenario_id); return !r || run.day >= r.from_day || !!save.profile.best[run.scenario_id] || !save.settings.guide; };
 
   function place() {
     if (!current) return;

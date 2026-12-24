@@ -5,13 +5,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { loadContent } from "../src/content/load.ts";
 import { validateContent } from "../src/content/validate.ts";
-import { buildGame, neededImages } from "../src/scripts/build.ts";
+import { buildGame, neededFiles } from "../src/scripts/build.ts";
 
 const GAME = join(import.meta.dirname, ".."), UI = join(GAME, "src", "ui"), content = validateContent(loadContent()).content!;
 const sources = readdirSync(UI).filter((f) => f.endsWith(".ts") && !f.endsWith(".d.ts")).map((f) => ({ f, text: readFileSync(join(UI, f), "utf8") }));
 
-test("chaque article, ingrédient, amélioration et évènement a son image", () => {
-  assert.deepEqual(neededImages(content).filter((f) => !existsSync(join(GAME, f))), []);
+test("chaque article, évènement, décor, personnage et humeur a son image, et chaque bruit et station son fichier", () => {
+  assert.deepEqual(neededFiles(content).filter((f) => !existsSync(join(GAME, f))), []);
 });
 test("chaque image nommée dans le code ou les styles existe", () => {
   const names = sources.flatMap(({ text }) => [...text.matchAll(/(?:pic\(|icon: |open\()"([a-z][\w-]*)"/g)].filter((m) => !m[1]!.endsWith("-")).map((m) => `images/objets/${m[1]}.webp`));

@@ -13,6 +13,7 @@ import type { Plugin } from "esbuild";
 import { loadContent } from "../content/load.ts";
 import { validateContent } from "../content/validate.ts";
 import type { Content } from "../content/validate.ts";
+import { SOUND_FILES } from "../ui/audio.ts";
 
 const UI = join(dirname(fileURLToPath(import.meta.url)), "..", "ui"), GAME = join(UI, "..", ".."), SITE = join(GAME, "..");
 const NAME = "Espresso & Équations", TEXT = "Tiens ton café : fixe tes prix, remplis ta réserve, et fais parler les chiffres.";
@@ -33,17 +34,25 @@ const noLocales: Plugin = {
     b.onLoad({ filter: /.*/, namespace: "vide" }, () => ({ contents: "export {}", loader: "js" }));
   },
 };
-/** Toutes les images que le jeu peut demander, déduites des données */
-export function neededImages(content: Content): string[] {
+/** Toutes les images et tous les sons que le jeu peut demander, déduits des données */
+export function neededFiles(content: Content): string[] {
+  const { decor, staff, story } = content, moods = new Map(story.characters.map((c) => [c.id, c.moods as readonly string[]]));
+  const layers = [...decor.floors.filter((x) => x.id !== "parquet").flatMap((x) => [`sol-${x.id}`, `aile-sol-${x.id}`]), ...decor.walls.filter((x) => x.id !== "sauge").flatMap((x) => [`mur-${x.id}`, `aile-mur-${x.id}`]), ...decor.counters.map((x) => `comptoir-${x.id}`), ...decor.furniture.flatMap((x) => [`table-${x.id}`, `chaise-${x.id}-n`, `chaise-${x.id}-o`]), ...decor.items.map((x) => `d-${x.id}`)];
+  const samples = [...decor.floors.map((x) => `floor-${x.id}`), ...decor.walls.map((x) => `walls-${x.id}`), ...decor.counters.map((x) => `counter-${x.id}`), ...decor.furniture.map((x) => `furniture-${x.id}`), ...decor.items.map((x) => `item-${x.id}`)];
+  const people = [...staff.flatMap((x) => [x.id, `visage-${x.id}-calme`, `visage-${x.id}-joie`]), ...[...moods].flatMap(([id, list]) => [id, ...list.map((m) => `visage-${id}-${m}`)])];
+  return [...images(content), ...layers.map((n) => `images/salle/${n}.webp`), ...samples.map((n) => `images/deco/${n}.webp`), ...people.map((n) => `images/gens/${n}.webp`), ...SOUND_FILES, ...content.radio.map((x) => `sons/radio/${x.file}`)];
+}
+function images(content: Content): string[] {
   return [...content.recipes.map((x) => x.id), ...content.ingredients.map((x) => `ing-${x.id}`), ...content.upgrades.map((x) => `am-${x.id}`), ...content.events.map((x) => `ev-${x.id}`), ...["S", "A", "B", "C"].map((r) => `rang-${r}`)].map((n) => `images/objets/${n}.webp`).concat(`images/gens/${content.guide.host.image}.webp`);
 }
-const images = () => ["objets", "salle", "gens", "cadres"].flatMap((d) => readdirSync(join(GAME, "images", d)).filter((f) => f.endsWith(".webp")).sort().map((f) => `images/${d}/${f}`));
+/** Gardés dès la première visite. La musique (lourde) l'est à la première écoute, station par station. */
+const kept = () => ["images/objets", "images/salle", "images/deco", "images/gens", "images/cadres", "sons/bruits"].flatMap((d) => readdirSync(join(GAME, d)).filter((f) => /\.(webp|mp3)$/.test(f)).sort().map((f) => `${d}/${f}`));
 
 /** Fabrique les trois fichiers, sans les écrire ; lève une erreur lisible si une donnée ou une image manque */
 export async function buildGame(): Promise<Record<string, string>> {
   const { content, problems } = validateContent(loadContent());
   if (!content) throw new Error("Contenu non valable (voir « npm run validate ») :\n" + problems.filter((p) => p.level === "error").slice(0, 8).map((p) => `  ${p.file} — ${p.where} : ${p.message}`).join("\n"));
-  const lost = neededImages(content).filter((f) => !existsSync(join(GAME, f))); if (lost.length) throw new Error(`Images manquantes (voir atelier/LISEZMOI.md) : ${lost.join(", ")}`);
+  const lost = neededFiles(content).filter((f) => !existsSync(join(GAME, f))); if (lost.length) throw new Error(`Images ou sons manquants (voir atelier/LISEZMOI.md) : ${lost.join(", ")}`);
   const common = { bundle: true, minify: true, write: false as const, legalComments: "none" as const, logLevel: "warning" as const, charset: "utf8" as const, target: ["chrome107", "firefox104", "safari16"] };
   const [js, css] = await Promise.all([
     build({ ...common, entryPoints: [join(UI, "main.ts")], format: "iife", plugins: [contentPlugin(content), noLocales] }),
@@ -53,7 +62,7 @@ export async function buildGame(): Promise<Record<string, string>> {
     .replace("<!DOCTYPE html>", "<!DOCTYPE html>\n<!-- Page construite : ne pas la modifier ici. Les sources sont dans espresso-et-equations/src (voir LISEZMOI.md). -->")
     .replace("/*__ORIENTATION__*/", () => readFileSync(join(SITE, "orientation.js"), "utf8").trim())
     .replace("/*__CSS__*/", () => css.outputFiles![0]!.text).replace("/*__JS__*/", () => js.outputFiles![0]!.text.replace(/<\/script/gi, "<\\/script"));
-  const files = images(), hash = createHash("sha1").update(html); for (const f of files) hash.update(f).update(readFileSync(join(GAME, f)));
+  const files = kept(), hash = createHash("sha1").update(html); for (const f of files) hash.update(f).update(readFileSync(join(GAME, f)));
   return {
     "index.html": html,
     "sw.js": readFileSync(join(UI, "sw.js"), "utf8").replace("__VERSION__", hash.digest("hex").slice(0, 10)).replace("__FILES__", JSON.stringify(["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", ...files.map((f) => "./" + f)])),
@@ -68,7 +77,7 @@ async function write(): Promise<void> {
   console.log(`✓ espresso-et-equations/index.html construit (${Math.round(Buffer.byteLength(out["index.html"]!) / 1024)} Ko)`);
 }
 
-const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webmanifest": "application/manifest+json", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".txt": "text/plain; charset=utf-8" };
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {
   const serve = process.argv.includes("--serve");
   try { await write(); } catch (e) { console.error("✗ " + (e as Error).message); if (!serve) process.exit(1); }

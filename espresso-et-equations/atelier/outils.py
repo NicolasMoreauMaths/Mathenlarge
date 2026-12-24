@@ -140,17 +140,18 @@ _index = {}
 def modele(nom, taille=None, loc=(0, 0, 0), rot=0, couleurs=None, selon="z"):
     """Charge un modèle libre (« dossier/fichier »), posé au sol et centré ; taille : hauteur (ou plus grande dimension si selon='max')"""
     if not _index:
-        rang = {".glb": 3, ".gltf": 2, ".fbx": 1, ".blend": 0}
+        rang = {".glb": 3, ".gltf": 2, ".fbx": 1, ".obj": .5, ".blend": 0}  # les .fbx de certains paquets sont en texte, illisibles : on prend alors le .obj
         for d, _, fs in os.walk(MODELES):
             for f in fs:
                 n, e = os.path.splitext(f); e = e.lower()
-                if e not in rang or "unity" in d: continue
+                if e not in rang or "unity" in d or (e == ".fbx" and "furniture-kit" in d): continue
                 k = os.path.relpath(d, MODELES).split(os.sep)[0] + "/" + n
                 if k not in _index or rang[e] > rang[os.path.splitext(_index[k])[1].lower()]: _index[k] = os.path.join(d, f)
     f = _index[nom]; avant = set(bpy.data.objects); e = os.path.splitext(f)[1].lower(); nul = os.open(os.devnull, os.O_WRONLY); garde = os.dup(1); os.dup2(nul, 1)
     try:
         if e in (".glb", ".gltf"): bpy.ops.import_scene.gltf(filepath=f)
         elif e == ".fbx": bpy.ops.import_scene.fbx(filepath=f)
+        elif e == ".obj": bpy.ops.wm.obj_import(filepath=f)
         else:
             with bpy.data.libraries.load(f) as (src, dst): dst.objects = src.objects
             for o in dst.objects:

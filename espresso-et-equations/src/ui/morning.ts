@@ -3,6 +3,8 @@ import { forecast, ledger, nextDelivery, pantry, priceNews, rankGoals, salesByIt
 import type { Tab, Upgrade } from "../schemas/index.ts";
 import type { App } from "./app.ts";
 import { cashChart, revenueChart, salesChart } from "./charts.ts";
+import { decorPanel } from "./decor.ts";
+import { effectList, ordersBox, teamPanel } from "./team.ts";
 import { amount, change, count, eur, h, int, percent, pic, plural, price, signed, word } from "./dom.ts";
 
 const term = (app: App, id: string, label: string) => word(id, label, app.term);
@@ -27,7 +29,7 @@ export function hud(app: App): HTMLElement[] {
     h("button", { type: "button", class: "hud-goal", "aria-label": `Objectif : ${eur(net)} de bénéfice sur ${eur(top)} pour le rang S. Voir les objectifs`, on: { click: () => app.dialogs.goals() } },
       h("span", { class: "goal-text" }, "Bénéfice ", h("strong", null, eur(net)), goal && h("small", null, ` · rang ${goal.rank} à ${eur(goal.profit)}`)),
       h("span", { class: "goal-bar" }, h("i", { class: net < 0 ? "bad" : "", style: `width:${width(Math.abs(net))}` }), (["B", "A", "S"] as const).map((r) => h("b", { style: `left:${width(sc.ranks[r].min_net_profit)}`, class: net >= sc.ranks[r].min_net_profit ? "ok" : "" }, r)))),
-    h("nav", { class: "hud-nav", "aria-label": "Menu" }, icon(save.settings.muted ? "muet" : "son", save.settings.muted ? "Remettre le son" : "Couper le son", () => app.change({ muted: !save.settings.muted })), icon("lexique", "Lexique", () => app.dialogs.lexicon()), icon("reglages", "Réglages et menu", () => app.dialogs.settings())),
+    h("nav", { class: "hud-nav", "aria-label": "Menu" }, icon(save.settings.muted ? "muet" : "radio", "La radio et le son", () => app.dialogs.radio()), sc.threads.length > 0 && icon("histoires", "Le carnet de rencontres", () => app.dialogs.stories()), icon("lexique", "Lexique", () => app.dialogs.lexicon()), icon("reglages", "Réglages et menu", () => app.dialogs.settings())),
   ];
 }
 
@@ -46,15 +48,15 @@ export function news(app: App): HTMLElement {
 }
 const newsItem = (n: { icon: string; when: string; title: string; text: string; tone: string }) => h("li", { class: n.tone }, pic(n.icon), h("div", null, h("small", null, n.when), h("strong", null, n.title), n.text && h("p", null, n.text)));
 
-const TABS: { id: Tab; icon: string; name: string }[] = [{ id: "menu", icon: "carte", name: "Carte" }, { id: "pantry", icon: "reserve", name: "Réserve" }, { id: "shop", icon: "ameliorations", name: "Améliorer" }, { id: "ledger", icon: "carnet", name: "Carnet" }];
+export const TABS: { id: Tab; icon: string; name: string }[] = [{ id: "menu", icon: "carte", name: "Carte" }, { id: "pantry", icon: "reserve", name: "Réserve" }, { id: "shop", icon: "ameliorations", name: "Travaux" }, { id: "team", icon: "equipe", name: "Équipe" }, { id: "decor", icon: "deco", name: "Déco" }, { id: "ledger", icon: "carnet", name: "Carnet" }];
 export function desk(app: App): HTMLElement[] {
-  const { engine, run, draft, tab } = app, q = engine.quote(run, draft), people = forecast(engine, run, draft), list = TABS.filter((t) => t.id === "menu" || t.id === "pantry" || app.revealed(t.id)), urgent = pantry(engine, run, draft).filter((r) => r.stock <= 0 && !r.packs && r.delivers).length;
-  const panel = { menu: menuPanel, pantry: pantryPanel, shop: shopPanel, ledger: ledgerPanel }[tab](app), late = q.breakEven == null || q.breakEven > people;
+  const { engine, run, draft, tab } = app, q = engine.quote(run, draft), people = forecast(engine, run, draft), list = app.tabs(), urgent = pantry(engine, run, draft).filter((r) => r.stock <= 0 && !r.packs && r.delivers).length;
+  const panel = { menu: menuPanel, pantry: pantryPanel, shop: shopPanel, team: teamPanel, decor: decorPanel, ledger: ledgerPanel }[tab](app), late = q.breakEven == null || q.breakEven > people;
   return [
     h("div", { class: "tabs", role: "tablist", "aria-label": "Préparer la journée" }, list.map((t) => h("button", { type: "button", role: "tab", id: `tab-${t.id}`, "aria-selected": t.id === tab, "aria-controls": "panel", "data-guide": `tab_${t.id}`, "data-key": `tab-${t.id}`, tabindex: t.id === tab ? 0 : -1, class: t.id === tab ? "on" : "",
       on: { click: () => app.setTab(t.id), keydown: (e: KeyboardEvent) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { const to = list[(list.indexOf(t) + d + list.length) % list.length]!; app.setTab(to.id); document.getElementById(`tab-${to.id}`)?.focus(); } } } },
       pic(t.icon), h("span", null, t.name), t.id === "pantry" && urgent > 0 && h("em", { title: `${plural(urgent, "ingrédient")} à zéro` }, urgent)))),
-    h("div", { class: `desk-scroll panel-${tab}`, id: "panel", role: "tabpanel", "aria-labelledby": `tab-${tab}`, tabindex: -1 }, panel),
+    h("div", { class: `desk-scroll panel panel-${tab}`, id: "panel", role: "tabpanel", "aria-labelledby": `tab-${tab}`, tabindex: -1 }, panel),
     h("footer", { class: "till" },
       h("div", { class: "till-row" },
         h("div", { "data-guide": "forecast" }, pic("clients"), h("span", null, "Clients", h("i", null, " attendus")), h("b", null, `≈ ${int(people)}`)),
@@ -83,9 +85,10 @@ function menuPanel(app: App): HTMLElement {
 }
 
 function pantryPanel(app: App): HTMLElement {
-  const { engine, run, draft } = app, rows = pantry(engine, run, draft), q = engine.quote(run, draft), wait = nextDelivery(engine, run), order = (id: string, n: number) => app.choose((d) => { if (n > 0) d.orders[id] = n; else delete d.orders[id]; });
+  const { engine, run, draft } = app, rows = pantry(engine, run, draft), q = engine.quote(run, draft), wait = nextDelivery(engine, run), order = (id: string, n: number) => app.order((d) => { if (n > 0) d.orders[id] = n; else delete d.orders[id]; });
   return h("div", { class: "store" },
     h("section", { class: "serve", "aria-label": "Ce que tu peux servir aujourd'hui" }, h("h2", null, "Avec ta réserve et tes commandes, tu peux servir jusqu'à :"), h("ul", null, q.items.filter((i) => i.onMenu).map((i) => h("li", { class: i.servings ? "" : "none", title: i.recipe.name }, pic(i.recipe.id, "", i.recipe.name), h("b", null, int(i.servings)))))),
+    engine.can(engine.setupAfter(run, draft), "orders") && ordersBox(app),
     wait > 0 && h("p", { class: "note" }, pic("livraison"), `Prochaine grande livraison dans ${plural(wait, "jour")}.`),
     h("ul", { class: "goods" }, rows.map((r) => {
       const i = r.ingredient, empty = r.stock <= 0, short = `${i.name}, ${i.pack_name}`;
@@ -101,11 +104,12 @@ function pantryPanel(app: App): HTMLElement {
 function shopPanel(app: App): HTMLElement {
   const { engine, run, draft } = app, ids = engine.scenarioOf(run).upgrades, all = ids.map((id) => engine.content.upgrades.find((u) => u.id === id)!);
   const card = (u: Upgrade) => {
-    const owned = run.upgrades.includes(u.id), chosen = draft.buy_upgrades.includes(u.id), tryIt = { ...draft, buy_upgrades: [...draft.buy_upgrades, u.id] }, can = owned || chosen || !engine.checkDecisions(run, tryIt).length;
-    return h("li", { class: `upgrade${owned ? " owned" : chosen ? " chosen" : ""}` }, pic(`am-${u.id}`), h("div", { class: "upgrade-text" }, h("strong", null, u.name), h("p", null, u.description)),
-      h("div", { class: "upgrade-buy" }, owned ? h("span", { class: "tag ok" }, "Installée") : [h("b", null, eur(u.cost)), h("button", { type: "button", class: `btn small ${chosen ? "creme" : "cuivre"}`, "data-key": `buy-${u.id}`, disabled: !can, on: { click: () => { app.audio.play(chosen ? "click" : "register"); app.choose((d) => { d.buy_upgrades = chosen ? d.buy_upgrades.filter((x) => x !== u.id) : [...d.buy_upgrades, u.id]; }); } } }, chosen ? "Annuler" : can ? "Acheter" : "Trop cher")]));
+    const owned = run.upgrades.includes(u.id), chosen = draft.buy_upgrades.includes(u.id), tryIt = { ...draft, buy_upgrades: [...draft.buy_upgrades, u.id] }, can = owned || chosen || !engine.checkDecisions(run, tryIt).length, big = u.kind === "extension";
+    return h("li", { class: `upgrade${big ? " big" : ""}${owned ? " owned" : chosen ? " chosen" : ""}` }, pic(`am-${u.id}`), h("div", { class: "upgrade-text" }, h("strong", null, u.name), h("p", null, u.description), h("p", { class: "gain" }, effectList([{ type: u.effect_type, value: u.effect_value }, ...u.more_effects]), u.daily_fixed_cost_delta > 0 && h("span", null, ` · ${eur(u.daily_fixed_cost_delta)} de plus par jour`))),
+      h("div", { class: "upgrade-buy" }, owned ? h("span", { class: "tag ok" }, big ? "Ouverte" : "En service") : [h("b", null, eur(u.cost)), h("button", { type: "button", class: `btn small ${chosen ? "creme" : "cuivre"}`, "data-key": `buy-${u.id}`, disabled: !can, on: { click: () => app.buy(u.id) } }, chosen ? "Annuler" : !can ? "Trop cher" : big ? "Construire" : "Acheter")]));
   };
-  return h("div", { class: "shop" }, h("p", { class: "intro" }, "Un ", term(app, "investissement", "investissement"), " se paie une fois et sert tous les jours suivants. Il te reste ", h("strong", null, plural(engine.scenarioOf(run).duration_days - run.day + 1, "jour")), " pour le rembourser."), h("ul", null, all.map(card)));
+  const group = (title: string, list: Upgrade[]) => list.length > 0 && [h("h3", null, title), h("ul", null, list.map(card))];
+  return h("div", { class: "shop" }, h("p", { class: "intro" }, "Un ", term(app, "investissement", "investissement"), " se paie une fois et sert tous les jours suivants. Il te reste ", h("strong", null, plural(engine.scenarioOf(run).duration_days - run.day + 1, "jour")), " pour le rembourser."), group("Agrandir le café", all.filter((u) => u.kind === "extension")), group("Équiper le café", all.filter((u) => u.kind !== "extension")));
 }
 
 function ledgerPanel(app: App): HTMLElement {

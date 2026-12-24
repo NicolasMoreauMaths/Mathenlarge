@@ -1,4 +1,5 @@
 // Des joueurs automatiques, pour régler la difficulté et éprouver le moteur. Ils ne voient que ce que voit un élève.
+import { expect } from "../engine/automation.ts";
 import { cents } from "../engine/economics.ts";
 import type { Engine, Summary } from "../engine/engine.ts";
 import type { Decisions, RunState } from "../schemas/index.ts";
@@ -11,6 +12,8 @@ export type Bot = {
   safety: number;
   /** ordre d'achat des améliorations, dès que la caisse le permet */
   upgrades: readonly string[];
+  /** qui engager, dès que la caisse le permet */
+  staff?: readonly string[];
   /** part d'audits réussis : 1 sur `auditEvery` (0 = jamais) */
   auditEvery: number;
 };
@@ -19,8 +22,8 @@ export const BOTS: Bot[] = [
   { name: "dépensier (stock × 2)", price: 100, safety: 2, upgrades: [], auditEvery: 0 },
   { name: "gourmand (prix × 1,5)", price: 150, safety: 1.1, upgrades: [], auditEvery: 2 },
   { name: "sage (prix habituels)", price: 100, safety: 1.15, upgrades: [], auditEvery: 2 },
-  { name: "appliqué", price: "best", safety: 1.15, upgrades: ["isolation", "enseigne"], auditEvery: 2 },
-  { name: "expert", price: "best", safety: 1.05, upgrades: ["isolation", "enseigne", "machine_rapide", "carte_fidelite"], auditEvery: 1 },
+  { name: "appliqué", price: "best", safety: 1.15, upgrades: ["isolation", "enseigne", "terrasse"], staff: ["bruno"], auditEvery: 2 },
+  { name: "expert", price: "best", safety: 1.05, upgrades: ["isolation", "terrasse", "enseigne", "carte_fidelite", "grande_salle", "machine_rapide"], staff: ["bruno", "jules", "yasmine"], auditEvery: 1 },
 ];
 
 function plan(engine: Engine, s: RunState, bot: Bot): Decisions {
@@ -31,11 +34,11 @@ function plan(engine: Engine, s: RunState, bot: Bot): Decisions {
     const cost = engine.content.upgrades.find((u) => u.id === id)!.cost;
     if (s.cash - cost > engine.fixedCostsOf(s) * 2.5) { d.buy_upgrades.push(id); break; }
   }
+  if (daysLeft > 3) { const p = (bot.staff ?? []).find((id) => sc.staff.some((x) => x.id === id) && !s.staff.some((x) => x.id === id) && s.day > 1); if (p && s.cash > engine.fixedCostsOf(s) * 2) d.hire.push(p); }
   if (bot.price === "best") {
     const profit = (percent: number) => { // bénéfice attendu, file comprise
-      const tryout = { ...d, prices: priced(percent) }, { customers, weights } = engine.demand(s, tryout), all = Object.values(weights).reduce((a, b) => a + b, 0), items = engine.quote(s, tryout).items;
-      const margin = items.reduce((t, i) => t + i.margin * weights[i.recipe.id]!, 0) / all, prep = items.reduce((t, i) => t + i.recipe.prep_time_sec * weights[i.recipe.id]!, 0) / all * (s.upgrades.includes("machine_rapide") ? 0.75 : 1) / (s.upgrades.includes("renfort") ? 1.6 : 1);
-      return margin * sc.service.slots.reduce((t, x) => t + Math.min((customers * x.customers_percent) / 100, ((Number(x.to.slice(0, 2)) - Number(x.from.slice(0, 2)) + (Number(x.to.slice(3)) - Number(x.from.slice(3))) / 60) * 3600 + 300) / prep), 0);
+      const tryout = { ...d, prices: priced(percent) }, { items: sales } = expect(engine, s, tryout);
+      return engine.quote(s, tryout).items.reduce((t, i) => t + i.margin * (sales[i.recipe.id] ?? 0), 0);
     };
     const levels = Array.from({ length: 21 }, (_, i) => 80 + i * 4);
     d.prices = priced(levels.reduce((a, b) => (profit(b) > profit(a) ? b : a)));

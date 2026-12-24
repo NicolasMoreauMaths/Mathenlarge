@@ -10,3 +10,6 @@ export * from "./rules.ts";
 export * from "./scenarios.ts";
 export * from "./save.ts";
 export * from "./guide.ts";
+export * from "./staff.ts";
+export * from "./story.ts";
+export * from "./cafe.ts";

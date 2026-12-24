@@ -87,15 +87,16 @@ test("les lots les plus anciens partent d'abord", () => {
   assert.ok(milk(2) === 15000 || milk(1) === 0, "un bidon neuf est entamé alors qu'il reste de l'ancien lait");
 });
 
-test("capacité : la file déborde au rush, et la machine rapide ou le renfort la réduisent", () => {
-  const e = calm(rich), run = (buy: string[]) => { const s = e.startRun("rush", "a"); return day(e, s, { orders: Object.fromEntries(e.usedIngredients(s).map((id) => [id, 60])), buy_upgrades: buy }).history[0]!; };
-  const alone = run([]), fast = run(["machine_rapide"]), helped = run(["renfort"]);
+test("capacité : la file déborde au rush, et la machine rapide ou un serveur la réduisent", () => {
+  const e = calm(rich), run = (buy: string[], hire: string[] = []) => { const s = e.startRun("rush", "a"); return day(e, s, { orders: Object.fromEntries(e.usedIngredients(s).map((id) => [id, 60])), buy_upgrades: buy, hire }).history[0]!; };
+  const alone = run([]), fast = run(["machine_rapide"]), helped = run([], ["jules"]);
   assert.ok(alone.lost_queue > 20, `${alone.lost_queue}`);
   assert.ok(fast.lost_queue < alone.lost_queue && helped.lost_queue < alone.lost_queue);
   const slot = alone.slots[0]!, served = Object.values(slot.sold).reduce((a, b) => a + b, 0);
   assert.ok(served * slot.sec_per_customer <= 65 * 60 + 1e-6);
   assert.equal(slot.arrivals, served + slot.lost_queue);
   assert.equal(helped.fixed_costs, alone.fixed_costs + 25);
+  assert.equal(helped.wages, 25);
 });
 
 test("remise et prix psychologique : prix payé exact, un peu plus d'envie", () => {
@@ -159,7 +160,7 @@ test("décisions refusées : prix hors limites, achat trop cher, remise inconnue
   no({ orders: { oranges: 1 } }, /ne sert à aucun/);
   no({ discounts: [{ recipe_id: "the", percent: 15 }] }, /pas proposée/);
   no({ buy_upgrades: ["enseigne", "enseigne"] }, /deux fois/);
-  no({ buy_upgrades: ["renfort"] }, /pas en vente/);
+  no({ buy_upgrades: ["machine_rapide"] }, /pas en vente/);
 });
 
 test("faillite au-delà du découvert ; jamais en mode zen", () => {

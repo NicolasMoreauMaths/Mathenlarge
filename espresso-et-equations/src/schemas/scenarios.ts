@@ -19,7 +19,7 @@ export const Scenario = z.strictObject({
   mission: Text.max(200),
   notions: z.array(Text).min(1),
 
-  duration_days: PosInt.min(3).max(30),
+  duration_days: PosInt.min(3).max(40),
   starting_cash: PosEuros,
   /** la banque accepte une caisse négative jusqu'à cette somme ; au-delà, c'est la faillite (sauf mode zen) */
   overdraft_limit: Euros,
@@ -47,6 +47,10 @@ export const Scenario = z.strictObject({
 
   recipes: uniqueList(Id).min(1),
   upgrades: uniqueList(Id),
+  /** les personnes qu'on peut engager, et leur salaire de base par jour */
+  staff: z.array(z.strictObject({ id: Id, wage: PosEuros })).default([]),
+  /** les fils de l'histoire qui passent par ce café */
+  threads: uniqueList(Id).default([]),
   promotions: z.strictObject({ discounts_percent: uniqueList(PosInt.max(90)).min(1), attraction_percent: PosInt, max_products: PosInt }),
   /** prix psychologique : un prix qui finit par ces centimes semble plus petit et attire un peu plus. null : sans effet */
   psychological_prices: z.strictObject({ endings_cents: uniqueList(PosInt.max(99)).min(1), attraction_percent: PosInt }).nullable(),

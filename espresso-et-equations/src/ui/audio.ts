@@ -1,47 +1,70 @@
-// Tous les sons sont fabriqués par le navigateur (Web Audio) : aucun fichier à charger. Rien ne joue avant le premier geste du joueur.
-type Sound = "click" | "coin" | "register" | "machine" | "bell" | "alert" | "right" | "wrong" | "unlock" | "fanfare";
+// Les bruits du café (sons/bruits), quelques petits airs fabriqués par le navigateur, et la radio (sons/radio). Rien ne joue avant le premier geste du joueur.
+import type { Radio, Settings } from "../schemas/index.ts";
 
-export function createAudio(settings: () => { volume: number; muted: boolean }) {
-  let ctx: AudioContext | null = null, master: GainNode | null = null, noise: AudioBuffer | null = null;
-  const level = () => { const { volume, muted } = settings(); return muted ? 0 : (volume / 100) ** 1.6 * 0.6; };
+/** Les bruits enregistrés ; plusieurs noms : on en tire un au hasard, pour ne pas lasser */
+const FILES = {
+  click: ["clic"], open: ["ouvre"], close: ["ferme"], pose: ["pose"], coin: ["piece1", "piece2", "piece3"], register: ["caisse"], bell: ["clochette"], steam: ["vapeur", "vapeur2"], cup: ["tasse", "couvert", "vaisselle"],
+  stir: ["cuillere"], paper: ["papier"], page: ["page"], knob: ["bouton"], door: ["porte"], tools: ["outils"], hammer: ["marteau"],
+} as const;
+const LOUD: Partial<Record<keyof typeof FILES, number>> = { click: 0.5, open: 0.45, close: 0.45, coin: 0.32, register: 0.6, bell: 0.28, steam: 0.5, cup: 0.4, stir: 0.35, paper: 0.7, page: 0.7, pose: 0.6, door: 0.5 };
+export type Sound = keyof typeof FILES | "alert" | "right" | "wrong" | "unlock" | "fanfare" | "level";
+export const SOUND_FILES: string[] = Object.values(FILES).flat().map((f) => `sons/bruits/${f}.mp3`);
+
+export function createAudio(settings: () => Settings, stations: Radio["stations"], changed: () => void) {
+  let ctx: AudioContext | null = null, master: GainNode | null = null, touched = false, wanted = false;
+  const buffers = new Map<string, AudioBuffer | null>(), radio = new Audio(); radio.loop = true; radio.preload = "none"; let broken = false, tuned = "", fading = 0;
+  const level = () => { const { volume, muted } = settings(); return muted ? 0 : (volume / 100) ** 1.6 * 0.9; };
   function ready(): boolean {
-    if (!level()) return false;
+    if (!touched || !level()) return false;
     try {
-      if (!ctx) {
-        ctx = new AudioContext(); master = ctx.createGain(); master.connect(ctx.destination);
-        noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const data = noise.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      }
+      if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.connect(ctx.destination); for (const f of SOUND_FILES) void fetchSound(f); }
       if (ctx.state === "suspended") void ctx.resume();
-      master!.gain.value = level();
-      return true;
+      master!.gain.value = level(); return true;
     } catch { return false; } // pas de son sur cet appareil : le jeu continue
   }
+  async function fetchSound(file: string) { if (buffers.has(file)) return; buffers.set(file, null); try { buffers.set(file, await ctx!.decodeAudioData(await (await fetch(file)).arrayBuffer())); } catch { /* ce bruit manquera, c'est tout */ } }
+  function sample(name: keyof typeof FILES) {
+    const list = FILES[name], file = `sons/bruits/${list[Math.floor(Math.random() * list.length)]}.mp3`, buffer = buffers.get(file); if (!buffer) return;
+    const n = ctx!.createBufferSource(), g = ctx!.createGain(); n.buffer = buffer; n.playbackRate.value = 0.95 + Math.random() * 0.1; g.gain.value = LOUD[name] ?? 0.6; n.connect(g).connect(master!); n.start();
+  }
   /** Une note : fréquence, départ, durée, force */
-  function tone(f: number, at: number, length: number, gain: number, type: OscillatorType = "sine", slide = f) {
+  function tone(f: number, at: number, length: number, gain: number, type: OscillatorType = "triangle", slide = f) {
     const o = ctx!.createOscillator(), g = ctx!.createGain(), t = ctx!.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== f) o.frequency.exponentialRampToValueAtTime(slide, t + length);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + length);
     o.connect(g).connect(master!); o.start(t); o.stop(t + length + 0.02);
   }
-  /** Un souffle filtré : vapeur, frottement */
-  function hiss(at: number, length: number, gain: number, freq: number, q = 1, type: BiquadFilterType = "bandpass", to = freq) {
-    const n = ctx!.createBufferSource(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(), t = ctx!.currentTime + at;
-    n.buffer = noise; n.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t); f.frequency.linearRampToValueAtTime(to, t + length);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + Math.min(0.15, length / 3)); g.gain.linearRampToValueAtTime(0.0001, t + length);
-    n.connect(f).connect(g).connect(master!); n.start(t, Math.random()); n.stop(t + length + 0.02);
-  }
-  const SOUNDS: Record<Sound, () => void> = {
-    click: () => tone(520, 0, 0.05, 0.12, "triangle", 380),
-    coin: () => { const k = 1 + Math.random() * 0.12; tone(1560 * k, 0, 0.09, 0.09, "triangle"); tone(2350 * k, 0.05, 0.16, 0.07, "triangle"); },
-    register: () => { hiss(0, 0.07, 0.35, 2600, 2); tone(1320, 0.07, 0.5, 0.22, "triangle"); tone(1980, 0.09, 0.6, 0.16); hiss(0.16, 0.16, 0.14, 900, 1.5); [0, 0.05, 0.11].forEach((d) => tone(3100 + d * 4000, 0.28 + d, 0.08, 0.06, "triangle")); },
-    machine: () => { tone(98, 0, 1.5, 0.12, "sawtooth", 104); hiss(0.05, 1.5, 0.12, 320, 1.2); hiss(0.9, 1.3, 0.16, 3800, 0.8, "bandpass", 5200); tone(740, 2.15, 0.16, 0.08, "triangle"); },
-    bell: () => { tone(1870, 0, 0.7, 0.09); tone(2490, 0.02, 0.5, 0.06); tone(1870, 0.16, 0.6, 0.06); },
-    alert: () => { tone(494, 0, 0.22, 0.16, "triangle"); tone(392, 0.17, 0.34, 0.16, "triangle"); },
-    right: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.32, 0.16, "triangle")),
-    wrong: () => { tone(311, 0, 0.24, 0.14, "triangle", 294); tone(262, 0.18, 0.4, 0.14, "triangle", 247); },
-    unlock: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.4, 0.11, "triangle")),
-    fanfare: () => { [523, 523, 659, 784, 1047].forEach((f, i) => tone(f, [0, 0.14, 0.28, 0.42, 0.6][i]!, i === 4 ? 0.9 : 0.2, 0.15, "triangle")); [262, 330, 392].forEach((f) => tone(f, 0.6, 0.9, 0.08)); },
+  const TUNES: Record<Exclude<Sound, keyof typeof FILES>, () => void> = {
+    alert: () => { tone(494, 0, 0.22, 0.13); tone(392, 0.17, 0.34, 0.13); },
+    right: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.32, 0.13)),
+    wrong: () => { tone(311, 0, 0.24, 0.12, "triangle", 294); tone(262, 0.18, 0.4, 0.12, "triangle", 247); },
+    unlock: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.4, 0.09)),
+    level: () => [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.35, 0.11)),
+    fanfare: () => { [523, 523, 659, 784, 1047].forEach((f, i) => tone(f, [0, 0.14, 0.28, 0.42, 0.6][i]!, i === 4 ? 0.9 : 0.2, 0.13)); [262, 330, 392].forEach((f) => tone(f, 0.6, 0.9, 0.07)); },
   };
-  return { play(name: Sound) { if (ready()) SOUNDS[name](); }, refresh() { if (master) master.gain.value = level(); } };
+
+  // ─── La radio ───
+  const station = () => stations.find((s) => s.id === settings().station) ?? stations[0]!;
+  const musicLevel = () => { const { music_volume, muted, music } = settings(); return muted || !music ? 0 : (music_volume / 100) ** 1.5 * 0.7; };
+  function fade(to: number, then?: () => void) { clearInterval(fading); fading = window.setInterval(() => { const gap = to - radio.volume; if (Math.abs(gap) < 0.02) { radio.volume = to; clearInterval(fading); then?.(); } else radio.volume = Math.min(1, Math.max(0, radio.volume + gap * 0.25)); }, 40); }
+  function tune() {
+    if (!touched || !wanted || !musicLevel()) { if (!radio.paused) fade(0, () => { radio.pause(); changed(); }); return; }
+    const s = station(); if (tuned !== s.id) { tuned = s.id; broken = false; radio.src = `sons/radio/${s.file}`; radio.volume = 0; }
+    if (broken) return;
+    fade(musicLevel()); if (radio.paused) radio.play().then(changed, () => {});
+  }
+  radio.addEventListener("error", () => { if (radio.src) { broken = true; changed(); } });
+  // Le navigateur n'autorise le son qu'après un geste
+  const first = () => { touched = true; ready(); tune(); removeEventListener("pointerup", first, true); removeEventListener("keydown", first, true); };
+  addEventListener("pointerup", first, true); addEventListener("keydown", first, true);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) radio.pause(); else tune(); });
+
+  return {
+    play(name: Sound) { if (!ready()) return; if (name in FILES) sample(name as keyof typeof FILES); else TUNES[name as keyof typeof TUNES](); },
+    refresh() { if (master) master.gain.value = level(); tune(); },
+    /** La radio s'allume quand on entre dans le café */
+    radio(on: boolean) { wanted = on; tune(); },
+    station, playing: () => !radio.paused && !broken, broken: () => broken,
+  };
 }
-export type Audio = ReturnType<typeof createAudio>;
+export type AudioKit = ReturnType<typeof createAudio>;

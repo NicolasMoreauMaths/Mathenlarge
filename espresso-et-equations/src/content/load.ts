@@ -14,6 +14,7 @@ export function loadContent(dir = DATA): RawContent {
   return {
     ingredients: one("ingredients"), recipes: one("recipes"), upgrades: one("upgrades"), events: one("events"), audits: one("audits"),
     achievements: one("achievements"), glossary: one("glossary"), rules: one("rules"), guide: one("guide"),
+    staff: one("staff"), story: one("story"), decor: one("decor"), radio: one("radio"),
     scenarios: readdirSync(join(dir, "scenarios")).filter((f) => f.endsWith(".json")).sort().map((file) => ({ file, data: readJson(join(dir, "scenarios", file)) })),
   };
 }
