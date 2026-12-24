@@ -85,7 +85,7 @@ test("les sauvegardes de la première version s'ouvrent encore, avec la partie e
   const save = playDay(engine, startGame(engine, newSave(), "quartier", "vieux"), engine.defaultDecisions(engine.startRun("quartier", "vieux"))).save, old = JSON.parse(JSON.stringify(save));
   delete old.cafe; delete old.run.staff; delete old.run.accounts; delete old.run.automation; delete old.run.story; for (const d of old.run.history) delete d.wages; for (const k of ["music", "music_volume", "station"]) delete old.settings[k];
   store.setItem(SAVE_KEY, JSON.stringify(old)); assert.deepEqual(loadGame(store, engine), save);
-  saveGame(store, { ...save, run: { ...save.run!, staff: [{ id: "elise", level: 1 }] } }); assert.equal(loadGame(store, engine).run, null, "une employée absente de ce scénario");
+  saveGame(store, { ...save, run: { ...save.run!, staff: [{ id: "elise", level: 1 }] } }); assert.deepEqual(loadGame(store, engine).run!.staff, [], "une employée absente de ce scénario s'en va, et la partie continue");
 });
 test("sans le patron, moins de clients ; et la gérante attend qu'on vérifie ses comptes", () => {
   const e = calm((c) => { rich(c); for (const s of c.scenarios) Object.assign(s, { threads: [], audits: [], audit_days: [] }); }), away = e.content.rules.automation.away_customers_percent, s0 = e.startRun("grand_cafe", "a"), d = e.defaultDecisions(s0);

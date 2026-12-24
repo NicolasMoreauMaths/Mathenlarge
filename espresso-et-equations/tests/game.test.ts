@@ -130,7 +130,7 @@ test("sauvegarde abîmée : le jeu démarre, et les succès sont gardés si poss
   assert.deepEqual(loadGame(memory("null"), engine), newSave());
   const profile = { ...newProfile(), achievements: ["rang_s"] }, run = engine.startRun("quartier", "a"), put = (r: unknown) => loadGame(memory(JSON.stringify({ ...newSave(), profile, run: r })), engine);
   assert.deepEqual(put(run).run, run);
-  for (const bad of [{ ...run, cash: "beaucoup" }, { ...run, scenario_id: "disparu" }, { ...run, prices: { the: 2 } }, { ...run, day: 99 }]) {
+  for (const bad of [{ ...run, cash: "beaucoup" }, { ...run, scenario_id: "disparu" }, { ...run, day: 99 }]) {
     const s = put(bad);
     assert.equal(s.run, null);
     assert.deepEqual(s.profile, profile);

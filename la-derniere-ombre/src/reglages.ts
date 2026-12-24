@@ -12,5 +12,7 @@ export function nettoyer(x: Record<string, unknown>, d: Reglages): Reglages {
 }
 export const charger = () => nettoyer(lire(CLE), defaut());
 export const garder = (r: Reglages) => ecrire(CLE, r);
-export const lirePartie = () => lire(PARTIE);
-export const garderPartie = (p: unknown) => ecrire(PARTIE, p);
+/** Chaque histoire garde sa partie à part. */
+export const CHAISE = "la-derniere-ombre-chaise";
+export const lirePartie = (cle = PARTIE) => lire(cle);
+export const garderPartie = (p: unknown, cle = PARTIE) => ecrire(cle, p);
