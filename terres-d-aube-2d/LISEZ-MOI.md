@@ -153,8 +153,12 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 - **Les feux et les fumées** (`partie.json` → `feux`, `fumees`) : allumés ou éteints selon l'histoire (`si`).
 - **Petit écran** (`gestes.json` → `telephone`) : ce qu'un défi range autrement sur un téléphone.
 
-## Mirelac (en construction)
+## Mirelac
 
+- **Le billet** (`gestes.json` → `billet`) : un message écrit à l'envers se lit dans son reflet, en faisant pivoter le papier au bord de l'eau.
+- **Les dalles** (`partie.json` → `mirelac` → `dalles`, `histoire.ink` → `dalle`) : marcher jusqu'à la dalle donnée par ses deux nombres, puis la soulever. Si les nombres sont inversés, le jeu le dit.
+- **Le vitrail** (`gestes.json` → `vitrail`) : détacher les coins d'un triangle et remplir une demi-lune (180°). Puis tailler le coin qui manque : triangle quelconque, angle droit, triangle isocèle. Trop grand, il dépasse ; trop petit, la lumière passe. Après une erreur, un autre triangle arrive.
+- **Le mirage** (`duels.json` → `reglages` → `mirage`, `moteur/mirage.js`) : le Familier ne montre que son reflet. Il faut frapper de l'autre côté du miroir, à la même distance. Neuf places : une réponse au hasard ne sert à rien. Au bout de deux erreurs de suite, les pas du reflet sont comptés à l'écran.
 - **Les lanternes du lac** (`gestes.json` → `lanternes`) : poser des lanternes à la même distance de deux barques. Deux cordes disent leur longueur, la flamme prend à égalité. Puis les deux tours, sans cordes : on compte les ronds dans l'eau. Un rai de lumière traverse toutes les lanternes : la médiatrice.
 - **Le bassin** (`gestes.json` → `bassin`) : poser le reflet de chaque fleur, de l'autre côté d'une corde debout, couchée, puis en biais. À la vérification, chaque fleur se retourne par-dessus la corde.
 

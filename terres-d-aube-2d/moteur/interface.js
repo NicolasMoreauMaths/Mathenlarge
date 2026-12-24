@@ -1,5 +1,5 @@
 // Tout ce qui se lit et se touche par-dessus le monde : dialogues, panneaux, calculs, équipe.
-import {Sons} from './sons.js';
+import {Sons} from './sons.js';import {Ecran} from './ecran.js';
 const $=s=>document.querySelector(s);export const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild};
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 // Les espaces de la ponctuation française ne passent jamais à la ligne. « Nom : » en tête de réplique reste tel quel, le jeu s'en sert.
@@ -36,7 +36,7 @@ export const UI={
   lieu(Z,garde){const e=el(`<div class="lieu"><b>${Z.nom}</b><small>${Z.sous}</small></div>`);document.body.append(e);const finir=()=>setTimeout(()=>{e.classList.add('part');setTimeout(()=>e.remove(),700)},1500);if(!garde)finir();return{finir}},
   // --- étiquettes posées dans le monde ---
   etiquette(html,pos,classe=''){const e=el(`<div class="${classe}">${html}</div>`);$('#etiquettes').append(e);const o={e,pos,retirer:()=>{e.remove();this.etiq=this.etiq.filter(x=>x!==o)}};this.etiq.push(o);return o},
-  placer(ecran){for(const o of this.etiq){const vis=o.voir!==false,p=vis&&ecran(o.pos());o.e.style.display=vis?'':'none';if(vis)o.e.style.transform=`translate(-50%,-100%) translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`}},
+  placer(ecran){for(const o of this.etiq){const vis=o.voir!==false,p=vis&&ecran(o.pos());o.e.style.display=vis?'':'none';if(vis&&o.bord){const bas=Ecran.h-(Ecran.telephone?6:118);if(o.bord=='ouest'){p[0]=Math.max(p[0],24);if(p[1]>bas-26)o.e.style.display='none'}else{if(p[0]<44)o.e.style.display='none';p[1]=Math.min(p[1],bas)}}if(vis)o.e.style.transform=`translate(-50%,-100%) translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`}},
   fondu(on){$('#fondu').classList.toggle('on',on);return attendre(on?470:350)},cine(on){document.body.classList.toggle('cine',on)}
 };
 $('#dialogue').addEventListener('pointerdown',e=>{e.preventDefault();UI.suite?.()});

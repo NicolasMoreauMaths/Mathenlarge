@@ -41,7 +41,13 @@ else:
     from finir_arene import peint,lire;import OpenEXR
     O=J+'peintures/duel/';os.makedirs(O,exist_ok=True);nom,W=sys.argv[2],int(sys.argv[3])
     for q in sys.argv[4:] or('nuit','aube'):
-        a,z=peint(nom,q,W);im=Image.fromarray((a*255+.5).astype(np.uint8))
+        a,z=peint(nom,q,W)
+        VE=json.load(open(J+'contenu/zones/'+os.environ.get('ZONE','village')+'/carte.json')).get('arenes',{}).get(nom,{}).get('veillee') # une cave : tout est bleu sombre, sauf autour des lanternes [x, y, rayon, force], en part de l'image
+        if VE:
+            h_,w_=a.shape[:2];y_,x_=np.mgrid[:h_,:w_].astype(np.float32);L=np.zeros((h_,w_),np.float32)
+            for X_,Y_,R_,F_ in VE:L+=F_*np.exp(-(((x_/w_-X_)*16/9)**2+(y_/h_-Y_)**2)/R_**2)
+            a=np.clip(a*(np.array([.36,.38,.58],np.float32)+L[...,None]*np.array([1,.74,.42],np.float32)),0,1)
+        im=Image.fromarray((a*255+.5).astype(np.uint8))
         for suf,w in(('_g',2560),('',1920),('_l',1280)):im.resize((w,w*9//16),Image.LANCZOS).save(O+f'{nom}_{q}{suf}.webp',quality=86,method=5);print(q+suf,os.path.getsize(O+f'{nom}_{q}{suf}.webp')//1024,'Ko')
         # rouge : proche (1) ou lointain (0) ; vert : plantes ; bleu : mer
         f=OpenEXR.File(S+f'/rendu/decor/arene_{nom}_{q}_{W}.exr');ch={}

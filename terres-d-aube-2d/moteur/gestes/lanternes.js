@@ -19,16 +19,16 @@ export class Lanternes{
       l.pl=[A,B].map(P=>G.plaquette('',()=>l.f[0].visible?[mel(P[0],l.x,.5),mel(P[1],l.y,.5)]:[-999,-999]));
       l.pr=G.prise(C.nom_lanterne.replace('{n}',i+1),()=>[l.x,l.y+46,130,150],{clic:()=>this.choisir(this.pris===l?null:l),debut:()=>{G.montre?.remove();this.choisir(l);this.eteindre(l)},bouge:(X,Y)=>{l.x=X;l.y=Y;l.pose=this.eau(X,Y);this.tendre(l)},fin:(X,Y,ok)=>{this.choisir(null);this.lacher(l,ok)}});return l});G.jauge()}
   eau(x,y){return y<this.C.bas&&x>40&&x<1880&&y>30&&!this.C.terres.some(P=>dans(P,x,y))}
-  choisir(l){this.pris?.pr.b.classList.remove('choisi');this.pris=l;l?.pr.b.classList.add('choisi')}
+  choisir(l){if(l)l.retour=null;this.pris?.pr.b.classList.remove('choisi');this.pris=l;l?.pr.b.classList.add('choisi')}
   eteindre(l){l.feu=false}
   // Les deux cordes, tendues de la lanterne à chaque barque, avec leur longueur.
   tendre(l,force){const on=l.pose&&(force||!this.n.ronds);for(const[i,P]of this.paire.entries()){const s=l.f[i],d=Math.hypot(l.x-P[0],l.y-P[1]);s.visible=on;s.position.set(P[0],P[1]);s.rotation=Math.atan2(l.y-P[1],l.x-P[0]);for(const[j,q]of s.brins.entries()){q.x=j*d/9;q.width=d/9+1;q.height=17}const e=l.pl[i].e;e.innerHTML=on?`<b>${fr(Math.round(this.distance(l,P)*10)/10)} m</b>`:'';e.classList.toggle('egal',l.feu);e.hidden=!on}}
   // Tout près de l'égalité, le courant la cale pile au bon endroit.
   caler(l){const[A,B]=this.paire,e=this.distance(l,A)-this.distance(l,B);if(Math.abs(e)>this.C.aimant)return false;const d=Math.hypot(B[0]-A[0],B[1]-A[1]),u=[(B[0]-A[0])/d,(B[1]-A[1])/d],m=[(A[0]+B[0])/2,(A[1]+B[1])/2],q=(l.x-m[0])*u[0]+(l.y-m[1])*u[1];l.x-=q*u[0];l.y-=q*u[1];return true}
-  lacher(l,ok){if(!ok||!this.eau(l.x,l.y)){l.pose=false;this.tendre(l);return this.rentrer(l)}l.pose=true;const autre=this.L.find(o=>o!==l&&o.pose&&Math.hypot(o.x-l.x,o.y-l.y)<this.C.ecart);if(autre){l.pose=false;this.tendre(l);this.G.dire(this.C.dit_pres);return this.rentrer(l)}
+  lacher(l,ok){if(!ok||!this.eau(l.x,l.y)){l.pose=false;this.tendre(l);return this.rentrer(l)}l.pose=true;l.retour=null;const autre=this.L.find(o=>o!==l&&o.pose&&Math.hypot(o.x-l.x,o.y-l.y)<this.C.ecart);if(autre){l.pose=false;this.tendre(l);this.G.dire(this.C.dit_pres);return this.rentrer(l)}
     Sons.bruit('Onde',.3,1.3);const[x,y]=this.G.pos([l.x,l.y]);this.G.gerbe(x,y,'halo',0xcff4ff,{nb:6,force:.25,taille:.5,vie:.5});if(!this.n.ronds&&this.caler(l))this.allumer(l);this.tendre(l);this.G.jauge()}
   allumer(l){l.feu=true;Sons.bruit('Flamme',.4,1.3);const[x,y]=this.G.pos([l.x,l.y-60]);this.G.gerbe(x,y,'star_08',0xffd45c,{nb:12,force:.5});this.G.dire(this.n.accueil)}
-  rentrer(l){const a=l.x,b=l.y;l.feu=false;this.G.jauge();return J.anime(.3,k=>{const q=lisser(k);l.x=mel(a,l.x0,q);l.y=mel(b,l.y0,q)})}
+  rentrer(l){const a=l.x,b=l.y,T=l.retour={};l.feu=false;this.G.jauge();return J.anime(.3,k=>{if(l.retour!==T)return;const q=lisser(k);l.x=mel(a,l.x0,q);l.y=mel(b,l.y0,q)})}
   // Au clavier : 1, 2, 3 choisit une lanterne, les flèches la déplacent, Retour arrière la reprend.
   touche(e){const m=/^(?:Digit|Numpad)([0-9])$/.exec(e.code),l=m&&this.L[m[1]-1];if(l){this.G.montre?.remove();this.choisir(this.pris===l?null:l);if(this.pris&&!l.pose){const[A,B]=this.paire;l.x=(A[0]+B[0])/2+90+40*l.i;l.y=(A[1]+B[1])/2-90*(l.i-1);l.pose=true;this.eteindre(l);this.tendre(l)}return true}
     const p=this.pris;if(!p)return false;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){this.eteindre(p);const q=e.shiftKey?40:12;if(this.eau(p.x+d[0]*q,p.y+d[1]*q)){p.x+=d[0]*q;p.y+=d[1]*q}this.tendre(p);if(!this.n.ronds&&Math.abs(this.distance(p,this.paire[0])-this.distance(p,this.paire[1]))<=this.C.aimant&&!e.repeat){this.caler(p);this.allumer(p);this.tendre(p)}return true}if(e.key=='Backspace'){p.pose=false;this.tendre(p);this.rentrer(p);this.choisir(null);return true}return false}

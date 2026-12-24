@@ -5,7 +5,7 @@ export const Regles={F:null,
   // Un Familier prêt pour le duel. niv : niveau ; r : nombres changés pour ce duel (contenu/duels.json).
   // Les attaques d'un Familier à ce niveau : la dernière devient plus puissante aux niveaux écrits dans renforts.
   forces(b,niv){const p=this.F.regles.renforts.reduce((q,r)=>q+(niv>=r.niveau?r.puissance:0),0);return p?b.attaques.map((a,i,L)=>i==L.length-1?{...a,puissance:a.puissance+p}:a):b.attaques},
-  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);const S=g.sauvages,n=Math.max(0,niv-g.niveau_depart);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att+Math.floor(n/S.attaque_tous_les),def:r.def??b.def+Math.floor(n/S.defense_tous_les),vit:b.vit,attaques:this.forces(b,niv),visee:0,armure:r.armure||0,givre:r.givre||0}},
+  creer(id,r={},niv=this.F.regles.niveau_depart){const b=this.F.familiers[id],g=this.F.regles,pv=Math.max(8,(r.pv??b.pv)+(niv-g.niveau_depart)*g.pv_par_niveau);const S=g.sauvages,n=Math.max(0,niv-g.niveau_depart);return{id,niv,nom:b.nom,type:b.type,pv,pvMax:pv,att:r.att??b.att+Math.floor(n/S.attaque_tous_les),def:r.def??b.def+Math.floor(n/S.defense_tous_les),vit:b.vit,attaques:this.forces(b,niv),visee:0,armure:r.armure||0,givre:r.givre||0,mirage:r.mirage||0,voile:!!r.mirage,depuis:0}},
   // Un membre de l'équipe de l'élève : ses points gagnés s'ajoutent, et il garde les PV qu'il lui reste.
   membre(f){const b=this.F.familiers[f.id],m=this.creer(f.id,{att:b.att,def:b.def},f.niv);m.f=f;m.pv=f.pv;m.att+=f.att;m.def+=f.def;return m},
   // L'attaque choisie par l'ordinateur : souvent la plus forte, parfois une autre.

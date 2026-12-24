@@ -1,4 +1,4 @@
-// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart et Givrepic.
+// L'HISTOIRE de Terres d'Aube, version 2D : Bourg-Aurore, la Route 1, Halle-Grain, la Route 2, la Grotte des Échos, Montrempart, Givrepic et Mirelac.
 // « Nom : texte » = une réplique. Une ligne sans nom = le récit. « >>> » donne un ordre au jeu.
 // etape : 0 début, 1 lanterne reçue, 2 atelier, 3 la Route 1 est ouverte, 4 Soigneuse rencontrée, 5 face au Brouilleur, 9 le soleil est levé,
 //   10 le col est ouvert, 11 le Crieur a demandé de l'aide, 12 le marchand est démasqué, 13 l'Emblème du Grain est gagné,
@@ -6,7 +6,9 @@
 //   17 la grotte est ouverte, 18 la mine est libre, 19 les wagonnets sont partis, 20 le mur d'ombre est tombé, 21 Vesper est battue,
 //   22 la sentinelle laisse entrer, 23 les soldats sont en rangs, 24 Margot a expliqué les armures, 25 Rémi est battu, 26 la porte aux boucliers est ouverte, 27 le capitaine Armand est battu,
 //   28 Siku a raconté le vol du bois, 29 les trois familles ont parlé, 30 le bois est retrouvé, 31 le bois est partagé et la porte de glace a fondu,
-//   32 le garde de givre est battu, 33 l'escalier de glace a poussé, 34 Iris est battue et la Pierre du Givre est sauvée.
+//   32 le garde de givre est battu, 33 l'escalier de glace a poussé, 34 Iris est battue et la Pierre du Givre est sauvée,
+//   35 arrivée à Mirelac, 36 le billet de Sorel est lu, 37 la trappe est trouvée, 38 Sorel est libre, 39 le pont de lumière est rallumé,
+//   40 le Jardin des Reflets est ouvert, 41 Alba est battue et la Pierre des Reflets se révèle fausse.
 // Après modification : node outils/histoire.mjs
 
 VAR prenom = "Lou"
@@ -67,6 +69,20 @@ VAR brouilleur_givre_vu = false
 VAR garde_givre_vu = false
 VAR mur_vu = false
 VAR iris_vue = false
+VAR tim_vu = false
+VAR nerine_vue = false
+VAR brouilleur_la = false
+VAR brouilleur_place_vu = false
+VAR brouilleur_place_battu = false
+VAR trappe_vue = false
+VAR pont_vu = false
+VAR lise_vue = false
+VAR colin_battu = false
+VAR alba_vue = false
+VAR dalle_x = 0
+VAR dalle_y = 0
+VAR dalles_vues = 0
+VAR essais_dalle = 0
 VAR renforts_givre = false
 
 === intro ===
@@ -1630,6 +1646,363 @@ Malo : Anselme ? Bizarre... Je file prévenir Ysée. Toi, va à Mirelac !
 >>> partir malo_givre 0 26
 ~ renforts_givre = false
 >>> plan jeu
->>> objectif rien
+>>> actualiser
+>>> objectif mirelac
 >>> fin givre
+-> END
+
+=== nanouk_luge ===
+// La luge de Nanouk : elle relie Givrepic et Mirelac, dans les deux sens.
+{ etape == 34:
+    Nanouk : Iris m'a dit pour Mirelac. Ma luge descend jusqu'au lac. Je t'emmène.
+    Nanouk : ... Je ne fais pas ça pour tout le monde.
+- else:
+    Nanouk : Encore Mirelac ? Bon. Monte. Tiens-toi à la barre, pas à moi.
+}
+>>> proposer luge
+{ not accepte:
+    Nanouk : D'accord. Je reste là. J'aime bien rester là.
+    -> END
+}
+>>> voyager mirelac 0 -17.6 0
+{ etape == 34: -> arrivee_mirelac }
+-> END
+
+=== nanouk_mirelac ===
+Nanouk : Trop chaud, ici. Trop de fleurs. On remonte à Givrepic ?
+>>> proposer retour_givre
+{ not accepte:
+    Nanouk : Alors je t'attends. À l'ombre.
+    -> END
+}
+>>> voyager givrepic 0 -16.4 0
+-> END
+
+=== arrivee_mirelac ===
+{ etape != 34: -> END }
+~ etape = 35
+>>> plan arrivee_lac
+La luge glisse sur la dernière plaque de neige, puis s'arrête dans l'herbe. Plus bas, des toits, des cerisiers en fleur, et un lac aussi lisse qu'une vitre.
+Nanouk : Mirelac. Tout ce qui est en haut, tu le vois aussi en bas, dans l'eau. Ça me donne mal au cœur.
+Nanouk : Il y a du monde devant la verrerie, au nord-ouest. Ça parle fort. Moi, je garde la luge.
+>>> plan jeu
+>>> objectif tim
+-> END
+
+=== tim ===
+{ etape < 35: -> END }
+{ etape == 35 && not tim_vu:
+    ~ tim_vu = true
+    >>> plan verrerie
+    Tim : Tu n'as pas vu un grand monsieur chauve, avec une barbe blanche et des brûlures plein les manches ? C'est mon maître !
+    Tim : Sorel est maître verrier. Il fait fondre du sable dans un four, et ça devient du verre. Le plus beau verre du pays !
+    Tim : Il a disparu depuis trois jours. Avant, des hommes masqués venaient la nuit. Ils repartaient avec des caisses, et les caisses faisaient « cling ».
+    Tim : Ils ont aussi éteint le pont de lumière. Alba, notre championne, est coincée sur l'île, avec la Pierre des Reflets !
+    Tim : Nérine, la pêcheuse, est la dernière à avoir vu Sorel. Elle est au bout du quai. Vas-y, toi, s'il te plaît. Moi, elle me donne toujours du poisson.
+    >>> plan jeu
+    >>> objectif nerine
+    -> END
+}
+{ etape < 38:
+    Tim : {etape == 35:Nérine est au bout du quai, au nord de la place.|La place des Repères est juste au milieu de la ville. Sorel m'a appris à compter dessus.}
+    -> END
+}
+{ etape == 38:
+    Tim : Il est revenu ! Il m'a déjà dit que mon établi était mal rangé. Je suis tellement content !
+- else:
+    Tim : Aujourd'hui, j'ai taillé mon premier triangle. Les trois coins font bien un demi-tour. J'ai vérifié quatre fois.
+}
+-> END
+
+=== nerine ===
+{ etape < 35 || (etape == 35 && not tim_vu):
+    Nérine : Chut. Tu fais peur aux poissons.
+    -> END
+}
+{ etape == 35:
+    { not nerine_vue:
+        ~ nerine_vue = true
+        >>> plan quai
+        Nérine : Sorel ? Je l'ai vu passer entre deux hommes masqués. Il a trébuché exprès, juste à côté de mon seau.
+        Nérine : Et voilà ce que j'ai trouvé sous mes poissons. Un billet. Mais c'est écrit n'importe comment ! Regarde.
+        Tu tournes le papier dans tous les sens. Les lettres sont à l'envers, comme dans un miroir.
+        Nérine : Un miroir... Dis, ce n'est pas ça qui manque, ici. Approche-le de l'eau, pour voir ?
+    - else:
+        Nérine : Tu veux essayer encore avec le billet ? L'eau n'a pas bougé.
+    }
+    >>> defi billet
+    { not victoire:
+        Nérine : Ne le mouille pas trop. Reviens quand tu veux.
+        >>> plan jeu
+        -> END
+    }
+    ~ etape = 36
+    >>> donner billet_sorel 1
+    >>> actualiser
+    >>> plan place_reperes
+    Nérine : La place des Repères ! Chaque dalle a une adresse, avec deux nombres.
+    Nérine : On part du coin, près de la fontaine. Le premier nombre, c'est vers la droite. Le deuxième, c'est vers le haut. Toujours dans cet ordre !
+    Nérine : Par exemple, la dalle (3 ; 1) : 3 vers la droite, 1 vers le haut. Les numéros sont gravés au bord.
+    >>> plan jeu
+    >>> objectif dalle1
+    -> END
+}
+{ etape < 38:
+    Nérine : Premier nombre : vers la droite. Deuxième nombre : vers le haut. La place est juste derrière toi.
+    -> END
+}
+{ etape == 38: -> pont_lumiere }
+>>> soigner
+{ etape < 41:
+    Nérine : Tes Familiers ont bu l'eau du lac, ils sont tout neufs. Le pont tient bon, vas-y.
+- else:
+    Nérine : Le bateau de Port-Sablier est parti avec les caisses. Mais un bateau, ça laisse des traces... Repose-toi, je garde l'œil sur l'eau.
+}
+-> END
+
+=== dalle ===
+// L'élève soulève la dalle où il se trouve. dalle_x et dalle_y : son adresse.
+{ etape != 36: -> END }
+{ dalles_vues == 0 && dalle_x == 5 && dalle_y == 2:
+    ~ dalles_vues = 1
+    Dalle (5 ; 2). Elle bouge ! Dessous, Sorel a gravé deux nombres : (2 ; 4).
+    ~ brouilleur_la = true
+    >>> actualiser
+    -> brouilleur_place
+}
+{ dalles_vues == 1 && not brouilleur_place_battu && dalle_x == 2 && dalle_y == 4: -> brouilleur_place }
+{ dalles_vues == 1 && dalle_x == 2 && dalle_y == 4:
+    ~ dalles_vues = 2
+    Dalle (2 ; 4). Dessous, une phrase : « Au-dessus de la première dalle. À la même hauteur que celle-ci. »
+    La première dalle était (5 ; 2). Celle-ci est (2 ; 4). Il faut trouver l'adresse de la troisième.
+    >>> objectif dalle3
+    -> END
+}
+{ dalles_vues == 2 && dalle_x == 5 && dalle_y == 4:
+    ~ etape = 37
+    Dalle (5 ; 4). Elle pivote toute seule ! Dessous, il y a une trappe en bois. Et une voix...
+    Sorel : Il y a quelqu'un ? Je suis en bas ! Doucement sur les marches, j'ai posé du verre partout !
+    >>> actualiser
+    >>> objectif trappe
+    -> END
+}
+{ dalles_vues > 0 && dalle_x == 5 && dalle_y == 2:
+    Tu as déjà soulevé cette dalle, la (5 ; 2). Dessous, Sorel a gravé (2 ; 4).
+    -> END
+}
+{ dalles_vues == 2 && dalle_x == 2 && dalle_y == 4:
+    Celle-ci, c'est la (2 ; 4). « Au-dessus de la première dalle. À la même hauteur que celle-ci. »
+    -> END
+}
+Tu es sur la dalle ({dalle_x} ; {dalle_y}). Rien dessous, sauf un ver de terre très surpris.
+{ (dalles_vues == 0 && dalle_x == 2 && dalle_y == 5) || (dalles_vues == 1 && dalle_x == 4 && dalle_y == 2):
+    Ce sont les bons nombres, mais dans l'autre ordre. D'abord vers la droite, ensuite vers le haut.
+    -> END
+}
+~ essais_dalle = essais_dalle + 1
+{ essais_dalle % 2 == 0:
+    { dalles_vues == 2:
+        Au-dessus d'une dalle, on garde son premier nombre. À la même hauteur qu'une dalle, on garde son deuxième nombre.
+    - else:
+        Pars du coin, près de la fontaine : le 0. Le premier nombre dit combien de dalles vers la droite, le deuxième combien vers le haut.
+    }
+}
+-> END
+
+=== brouilleur_place ===
+{ etape != 36 || brouilleur_place_battu: -> END }
+>>> plan jeu
+{ not brouilleur_place_vu:
+    ~ brouilleur_place_vu = true
+    Brouilleur : Pas touche ! Cette place, c'est moi qui la surveille !
+    Brouilleur : J'avais dit au chef : cachez le vieux sous une dalle, il y en a quarante-huit, personne ne trouvera jamais !
+    Brouilleur : ... J'ai dit « sous une dalle » tout haut, là ?
+- else:
+    Brouilleur : Tu ne soulèveras plus rien ! Même pas un caillou !
+}
+>>> combat brouilleur_place
+{ not victoire:
+    Brouilleur : Et voilà ! Circulez, il n'y a rien à voir. Surtout pas sous les dalles.
+    >>> soigner
+    >>> reculer 0 -11
+    -> END
+}
+~ brouilleur_place_battu = true
+Brouilleur : Bon. Quarante-huit dalles, ça fait beaucoup à surveiller, aussi. Je démissionne ! Jusqu'à demain.
+>>> fuir brouilleur_place 4 -5
+~ brouilleur_la = false
+>>> soigner
+Sous la dalle (5 ; 2), il y avait une autre adresse : (2 ; 4).
+>>> objectif dalle2
+-> END
+
+=== trappe ===
+{ etape != 37: -> END }
+{ not trappe_vue:
+    ~ trappe_vue = true
+    En bas de l'échelle, une porte. Au-dessus, une fenêtre en demi-lune, sans vitre. De l'autre côté, une barbe blanche.
+    Sorel : Une lanterne ! Je suis Sorel. Ils m'ont enfermé dans ma propre cave. Mais ils ne connaissent pas ma porte !
+    Sorel : C'est une porte de maître verrier. Elle s'ouvre quand sa demi-lune est remplie de verre. Sans un trou !
+    Sorel : Il me reste des triangles. Prends-en un, détache ses trois coins, et pose-les l'un contre l'autre. Tu vas voir quelque chose de très joli.
+- else:
+    Sorel : Te revoilà ! La demi-lune t'attend. Et moi aussi, un peu.
+}
+>>> defi vitrail
+{ not victoire:
+    Sorel : Prends ton temps. Ça fait trois jours que je suis là, je ne suis plus à cinq minutes.
+    >>> reculer 0.6 -2.2
+    -> END
+}
+~ etape = 38
+>>> actualiser
+>>> plan place_sorel
+Sorel : De l'air ! Du soleil ! Trois jours sans voir une seule couleur, pour un verrier, c'est long. Merci, {prenom}.
+Sorel : Ils m'ont forcé à tailler des Pierres d'Aube. En verre ! Huit copies parfaites. On jurerait des vraies.
+Tim : Alors c'était ça, les caisses qui font « cling » ?
+Sorel : Oui. Mais le verre est plus léger que la pierre. Celui qui en prend une dans sa main sent tout de suite que c'est une fausse.
+Sorel : Le bon de commande était signé « F. ». Et les caisses partaient en bateau, pour Port-Sablier.
+Sorel : Va voir Alba, sur l'île ! Il faut vérifier sa Pierre. Pour rallumer le pont, demande à Nérine.
+>>> soigner
+>>> plan jeu
+>>> objectif pont_lumiere
+-> END
+
+=== sorel ===
+{ etape < 38: -> END }
+{ etape == 38:
+    Sorel : Le pont de lumière s'allume quand la lumière passe pile entre les deux tours. Nérine connaît le lac par cœur : va la voir au bout du quai.
+    -> END
+}
+{ etape < 41:
+    Sorel : Le pont ! Il est magnifique ! C'est moi qui l'ai fabriqué. Enfin, c'est toi qui l'as rallumé. Disons : nous.
+- else:
+    Sorel : Une fausse dans le coffre d'Alba... Taillée de mes propres mains. J'aurais dû en rater une exprès.
+}
+-> END
+
+=== pont_lumiere ===
+{ not pont_vu:
+    ~ pont_vu = true
+    >>> plan tours
+    Nérine : Le pont de l'île ? C'est de la lumière qui durcit. Il s'allume quand elle passe pile entre les deux tours.
+    Nérine : Pile entre les deux, ça veut dire : pas plus près de l'une que de l'autre. On va s'entraîner avec mes barques.
+    Nérine : Une corde pour chaque barque, et ma lanterne au bout des deux cordes. Quand les deux cordes ont la même longueur, elle prend feu.
+- else:
+    Nérine : Les barques sont prêtes, les cordes aussi. On y retourne ?
+}
+>>> defi lanternes
+{ not victoire:
+    Nérine : Le vent tourne. On réessaiera tout à l'heure.
+    >>> plan jeu
+    -> END
+}
+~ etape = 39
+>>> actualiser
+>>> plan tours
+Une ligne de lumière traverse le lac, pile entre les deux tours. Elle s'élargit, elle durcit. Le pont de Mirelac est rallumé !
+Nérine : Tu marches dessus sans peur, hein. Il a tenu le poids de Sorel après le banquet du printemps.
+>>> soigner
+>>> plan jeu
+>>> objectif lise
+-> END
+
+=== lise ===
+{ etape < 39: -> END }
+{ etape == 39:
+    { not lise_vue:
+        ~ lise_vue = true
+        >>> plan jardin_porte
+        Lise : Quelqu'un ! Trois jours que je ne parle qu'à mes fleurs. Elles sont gentilles, mais elles ne répondent pas.
+        Lise : Je suis Lise, la gardienne du Jardin des Reflets. Alba est derrière cette haie. Pour l'ouvrir, il faut réveiller le bassin.
+        Lise : Une moitié du bassin est fleurie. L'autre doit être son reflet. Une corde sert de miroir.
+    - else:
+        Lise : Le bassin est toujours là. Les fleurs aussi. Tu t'y remets ?
+    }
+    >>> defi bassin
+    { not victoire:
+        Lise : Les fleurs ne sont pas pressées. Reviens quand tu veux.
+        >>> plan jeu
+        >>> reculer 0 27.6
+        -> END
+    }
+    ~ etape = 40
+    >>> plan jardin_porte
+    >>> actualiser
+    La haie s'écarte sans un bruit. Derrière, des pétales tombent sur une allée blanche.
+    Lise : C'est ouvert ! Alba est au fond. Attention, avec elle, il ne faut pas toujours croire ce qu'on voit.
+    >>> soigner
+    >>> plan jeu
+    >>> objectif alba
+    -> END
+}
+>>> soigner
+{ etape == 40:
+    Lise : Tes Familiers ont dormi une minute dans les fleurs, et les voilà en forme. Alba t'attend au fond du jardin.
+- else:
+    Lise : J'ai planté une fleur pour toi. Et son reflet, de l'autre côté. Comme ça, il y en a deux.
+}
+-> END
+
+=== colin ===
+{ etape < 35: -> END }
+{ colin_battu:
+    Colin : « Engage le jeu, que je le gagne. » Lis-le à l'envers, lettre par lettre. Tu vois ? Même mes défaites se lisent dans les deux sens.
+    -> END
+}
+Colin : Je suis Colin, poète. Je cherche des mots qui se lisent dans les deux sens. Radar. Kayak. Ressasser.
+Colin : Et toi, tu perds dans les deux sens ? Un duel, pour voir ?
+>>> proposer colin
+{ not accepte:
+    Colin : « Non » ! Tiens, celui-là aussi se lit dans les deux sens.
+    -> END
+}
+>>> combat colin
+{ victoire:
+    ~ colin_battu = true
+    Colin : Perdu ! À l'envers, ça fait « udrep ». Ça ne veut rien dire, et c'est tant mieux. Tiens, pour ton voyage.
+    >>> donner super_potion 1
+- else:
+    Colin : Gagné ! « Été », comme la saison. Elle aussi, elle se lit dans les deux sens.
+}
+>>> soigner
+-> END
+
+=== alba ===
+{ etape < 40: -> END }
+{ etape > 40:
+    Alba : J'ai remis la fausse Pierre sur son socle. Que le Faussaire croie que personne n'a rien vu. File à Port-Sablier, {prenom} !
+    -> END
+}
+>>> plan jardin
+{ not alba_vue:
+    ~ alba_vue = true
+    Alba : Enfin de la visite ! Trois jours sans pont. J'ai eu le temps de compter tous mes pétales.
+    Alba : Je suis Alba, championne de Mirelac. La Pierre des Reflets est là, derrière moi. Bien gardée, comme tu vois.
+    Alba : Comme tu vois... ou comme tu crois voir ! Mes Familiers se battent avec leur reflet. Trouve où est le vrai, ou tu frapperas dans le vide.
+- else:
+    Alba : Tu reviens ! Mon reflet et moi, on t'attendait.
+}
+>>> combat alba
+{ not victoire:
+    Alba : Compte tes pas jusqu'au miroir, puis autant de l'autre côté. Tu y étais presque.
+    >>> soigner
+    >>> plan jeu
+    >>> reculer 0 33.4
+    -> END
+}
+~ etape = 41
+>>> soigner
+Alba : Tu ne t'es pas laissé avoir. Ça, c'est rare. Cet Emblème est à toi.
+>>> donner embleme_reflet 1
+Alba : Et maintenant, la Pierre. Sorel dit que les fausses sont plus légères ? Voyons ça.
+>>> plan pierre_reflets
+Elle prend la Pierre à deux mains. Son sourire s'arrête.
+Alba : ... Elle ne pèse rien. C'est du verre. C'est une fausse !
+Alba : Mais personne n'est venu ! Personne, sauf... un monsieur très poli, la semaine dernière. Avec une petite balance, dans une mallette.
+Alba : Il voulait « vérifier » la Pierre, pour le Conseil. Il a recompté mes pétales trois fois. J'ai trouvé ça charmant.
+Un monsieur très poli, qui recompte tout trois fois, et qui vient de la part du Conseil...
+Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre quelque part, c'est là-bas. Fais vite !
+>>> plan jeu
+>>> objectif rien
+>>> fin reflet
 -> END

@@ -25,6 +25,14 @@ for nom,F,t in(('sons',[f for f in T if f.startswith('sons/') and os.path.getsiz
     for f in F:os.remove(f'{O}/{f}')
 for f in T:
     if re.match(r'peintures/duel/\w+_g\.webp$',f):os.remove(f'{O}/{f}')
+# Les petits dessins (SVG) que seules les feuilles de style demandent sont écrits dedans.
+import base64
+STY=[f for f in('style.css','ordinateur.css','telephone.css') if f in T];UR=r'url\((["\']?)(images/[\w/-]+\.svg)\1\)';vus=set()
+def dedans(m):vus.add(m[2]);return "url('data:image/svg+xml;base64,"+base64.b64encode(open(f'{O}/{m[2]}','rb').read()).decode()+"')"
+for f in STY:t=open(f'{O}/{f}').read();open(f'{O}/{f}','w').write(re.sub(UR,dedans,t))
+ailleurs=''.join(open(f'{O}/{f}').read() for f in T if re.match(r'(moteur/.*\.js|contenu/.*\.(json|ink)|index\.html)$',f))
+for f in vus:
+    if f not in ailleurs and f.split('/')[1]=='menus':os.remove(f'{O}/{f}')
 C=[os.path.relpath(os.path.join(r,n),O) for r,_,N in os.walk(O+'/contenu') for n in N if n.endswith('.json')]
 D=set(re.findall(r'images/[\w/-]+\.svg',open(O+'/moteur/jeu.js').read()))|{f'images/icones/{n}.svg' for n in('moon-stars','moon','sun','sun-horizon','speaker-high','speaker-slash','device-mobile','device-tablet')}|fixes # posées par le style : elles restent en fichiers
 C+=[f for f in T if re.match(r'images/(icones|touches)/[\w-]+\.svg$',f) and f not in D]+[f for f in('CREDITS.md','LISEZ-MOI.md','contenu/histoire.ink') if f in T][2:]
