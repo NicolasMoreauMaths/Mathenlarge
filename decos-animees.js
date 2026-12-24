@@ -24,11 +24,9 @@
     const TAU = Math.PI * 2;
 
     // ── Paysage et canevas ──
-    const fond = document.createElement('div');
-    fond.className = 'scene-fond'; fond.setAttribute('aria-hidden', 'true');
-    const bg = document.createElement('canvas');
-    bg.className = 'scene-canvas'; bg.setAttribute('aria-hidden', 'true');
-    document.body.prepend(fond, bg);
+    // Le paysage (#sceneFond) est posé par index.html dès le début de la page : mlFond() choisit
+    // l'image, mlCalerFond() la hauteur. Ici, on ne s'occupe que des objets animés.
+    const bg = document.getElementById('sceneCanvas');
     const nav = document.getElementById('sidebar');
     const sb = document.createElement('canvas');
     sb.className = 'scene-side'; sb.setAttribute('aria-hidden', 'true');
@@ -37,12 +35,18 @@
     let W = 0, H = 0, SW = 0, SH = 190, X0 = 0, dpr = 1;
     let calm = { x0: 0, x1: 0, heroBottom: 420 };
 
+    // Taille réelle du canevas à l'écran : sur téléphone, elle ne change pas quand la barre d'adresse se cache
+    const taille = () => ({ w: bg.clientWidth || innerWidth, h: bg.clientHeight || innerHeight });
     function resize() {
-        dpr = Math.min(2, window.devicePixelRatio || 1);
-        W = innerWidth; H = innerHeight;
+        ({ w: W, h: H } = taille());
+        dpr = Math.min(W < 700 ? 1.5 : 2, window.devicePixelRatio || 1);
         bg.width = W * dpr; bg.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
         SW = nav ? nav.clientWidth : 0;
         sb.width = SW * dpr; sb.height = SH * dpr; s.setTransform(dpr, 0, 0, dpr, 0, 0);
+        mesurer();
+    }
+    // Place du haut de page et de la colonne de contenu
+    function mesurer() {
         const main = document.getElementById('main-content'), hero = document.querySelector('.hero');
         if (main) {
             const r = main.getBoundingClientRect(), cs = getComputedStyle(main);
@@ -51,8 +55,6 @@
             calm.x1 = r.right - parseFloat(cs.paddingRight) + 10;
         }
         if (hero) calm.heroBottom = hero.offsetTop + hero.offsetHeight + (main ? main.offsetTop : 0);
-        fond.style.left = X0 + 'px';
-        fond.style.height = (calm.heroBottom + 40) + 'px';
     }
 
     // Opacité selon la position : plein effet autour du haut de page et dans les marges,
@@ -70,7 +72,8 @@
         let i = images[chemin];
         if (!i) {
             i = images[chemin] = new Image();
-            i.onload = () => { if (scene && !running()) scene.draw(t || 3, 0); };
+            i.onload = () => { if (montree && !running()) dessinFixe(); };
+            i.fetchPriority = 'high';            // petites images, à voir avant celles des affiches d'ateliers
             i.src = 'deco/' + chemin + '.webp';
         }
         return i;
@@ -417,34 +420,63 @@
     const ANIM_KEY = 'mathenlarge_anim';
     let animOn = true;
     try { animOn = localStorage.getItem(ANIM_KEY) !== 'off'; } catch (e) {}
-    let scene = null, cur = null, last = 0, t = 0, raf = 0;
-    function running() { return scene && animOn && !reduce && !document.hidden; }
+    let scene = null, cur, last = 0, t = 0, raf = 0;
+    let attente = null;
+    let montree = false;                         // vrai quand les images de la scène sont prêtes
+    // Sur téléphone, le menu est rangé hors de l'écran : inutile de l'animer tant qu'il est fermé
+    const menuVisible = () => innerWidth > 768 || !nav || nav.classList.contains('open');
+    function running() { return montree && animOn && !reduce && !document.hidden; }
+    function dessinFixe() { scene.page(t || 3, 0); scene.menu(t || 3, 0); }
     function loop(now) {
         raf = 0;
         if (!running()) return;
         raf = requestAnimationFrame(loop);
         if (now - last < 33) return;
         const dt = Math.min(0.05, (now - last) / 1000 || 0.033); last = now; t += dt;
-        scene.draw(t, dt);
+        scene.page(t, dt);
+        if (menuVisible()) scene.menu(t, dt);
     }
     function kick() {
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        if (!scene) return;
+        if (!montree) return;
         if (running()) { last = performance.now(); raf = requestAnimationFrame(loop); }
-        else scene.draw(t || 3, 0);          // image fixe
+        else dessinFixe();                   // image fixe
     }
     window.mlScene = function (id, force) {
+        // Pendant la lecture de la page, on note la scène ; elle est montée juste après, en une seule mesure
+        if (document.readyState === 'loading') {
+            if (!attente) document.addEventListener('DOMContentLoaded', () => window.mlScene(attente.id));
+            attente = { id };
+            if (window.mlFond) window.mlFond(SCENES[id] ? id : null);
+            return;
+        }
         if (id === cur && !force) return;
-        cur = id; resize();
-        g.clearRect(0, 0, W, H); s.clearRect(0, 0, SW, SH);
-        const sc = SCENES[id] ? SCENES[id]() : null;
-        scene = sc && { draw(t, dt) {
-            g.clearRect(0, 0, W, H); sc.page(t, dt, isDark()); g.globalAlpha = 1;
-            sc.menu(t, dt);
-        } };
-        fond.style.backgroundImage = scene ? 'url("deco/fonds/' + id + (isDark() ? '-nuit' : '-jour') + '.webp")' : '';
-        fond.style.display = bg.style.display = sb.style.display = scene ? '' : 'none';
-        kick();
+        cur = id; montree = false; kick();
+        if (window.mlFond) window.mlFond(SCENES[id] ? id : null);
+        bg.style.display = sb.style.display = SCENES[id] ? '' : 'none';
+        scene = null;
+        if (!SCENES[id]) return;
+        resize();
+        const sc = SCENES[id]();
+        const nouvelle = scene = {
+            page(t, dt) { g.clearRect(0, 0, W, H); sc.page(t, dt, isDark()); g.globalAlpha = 1; },
+            menu: sc.menu
+        };
+        // Premier dessin, invisible : il fait demander toutes les images de la scène. On montre la scène
+        // quand elles sont prêtes, d'un coup et en fondu, plutôt que de voir les objets surgir un à un.
+        const montrer = () => {
+            if (scene !== nouvelle || montree) return;
+            montree = true; kick();
+            if (!running()) dessinFixe();
+            bg.classList.add('prete');
+        };
+        nouvelle.page(t || 3, 0);
+        if (menuVisible()) nouvelle.menu(t || 3, 0);
+        const enCours = Object.values(images).filter(i => !prete(i));
+        if (!enCours.length) return montrer();
+        bg.classList.remove('prete');
+        Promise.all(enCours.map(i => i.decode ? i.decode().catch(() => {}) : 0)).then(montrer);
+        setTimeout(montrer, 5000);               // connexion très lente : on montre ce qui est arrivé
     };
     window.mlSceneAnim = function (on) {
         if (on === undefined) return animOn;
@@ -455,14 +487,25 @@
     };
     window.mlSceneAnimAvailable = !reduce;
     document.addEventListener('visibilitychange', kick);
+    // La scène n'est refaite que si la place a vraiment changé (fenêtre redimensionnée, téléphone tourné) :
+    // la barre d'adresse du téléphone, elle aussi, déclenche « resize » à chaque défilement.
     let rt = 0;
-    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cur) window.mlScene(cur, true); }, 250); });
-    // la hauteur du haut de page change quand les polices ou Margot arrivent
-    addEventListener('load', () => { if (cur) window.mlScene(cur, true); });
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => {
+        if (!cur || !SCENES[cur]) return;
+        const v = taille(), x = X0, sw = SW;
+        mesurer();
+        if (v.w !== W || v.h !== H || x !== X0 || sw !== (nav ? nav.clientWidth : 0)) window.mlScene(cur, true);
+        else if (montree && !running()) dessinFixe();
+    }, 250); });
+    // le haut de page change de hauteur (police, classe choisie…) : les objets s'adaptent sans repartir de zéro
+    const haut = document.querySelector('.hero');
+    if (haut && window.ResizeObserver) new ResizeObserver(() => { mesurer(); if (montree && !running()) dessinFixe(); }).observe(haut);
     // le haut de page défile : on redessine l'image fixe au défilement
-    addEventListener('scroll', () => { if (scene && !running()) scene.draw(t || 3, 0); }, { passive: true });
-    // changement clair / sombre : le paysage et les couleurs changent
-    new MutationObserver(() => { if (cur) window.mlScene(cur, true); })
-        .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    resize();
+    addEventListener('scroll', () => { if (montree && !running()) dessinFixe(); }, { passive: true });
+    // changement clair / sombre : le paysage change, les objets prennent leurs couleurs au dessin suivant
+    new MutationObserver(() => {
+        if (!cur || !SCENES[cur]) return;
+        if (window.mlFond) window.mlFond(cur);
+        if (montree && !running()) dessinFixe();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
