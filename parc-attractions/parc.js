@@ -48,13 +48,14 @@ class Parc {
   async attractions(){ return this.charge('rondes', PLAN[this.mode].rondes.src); }
 
   etape(n){
-    this.tirage++; this.suite = Promise.resolve(); this.course = this.anim = this.fond = null; this.instant = null; this.fete = false; this.feux = [];
+    this.tirage++; this.occupe = false; this.suite = Promise.resolve(); this.course = this.anim = this.fond = null; this.instant = null; this.fete = false; this.feux = [];
     this.n = n; this.k = n; this.gens = this.nuit ? 2*(n%3) : 0; this.prepare();
     const id = this.tirage; return this.charge('e'+n, this.fichier(n)).then(() => { if(id===this.tirage){ this.dessine(); if(n<this.total) Parc.image(this.fichier(n+1)).catch(() => {}); } }, () => {});
   }
   reussite(n){
     if(Parc.calme || n!==this.n+1) { const p = this.etape(n); if(n===this.total) p.then(() => this.fini()); return p; }
-    const id = this.tirage, avant = this.n; this.n = n; this.prepare(); if(this.nuit && n%3===0 || n===this.total) this.pistes();
+    if(this.occupe) this.etape(n-1);                      // l'élève va plus vite que l'animation : on rattrape
+    const id = this.tirage, avant = this.n; this.n = n; this.occupe = true; this.prepare(); if(this.nuit && n%3===0 || n===this.total) this.pistes();
     const ici = () => id===this.tirage;
     return this.suite = this.suite.then(async () => {
       const image = await this.charge('e'+n, this.fichier(n)); if(!ici()) return;
@@ -66,8 +67,8 @@ class Parc {
         this.gens = 2*(n%3||3); this.dessine();
         if(n%3===0){ await Parc.attends(500); if(!ici()) return; await this.part({vitesse:2.6}); if(!ici()) return; this.gens = 0; }
       } else await Parc.attends(650);
-      if(ici() && n===this.total) this.fini();
-    }).catch(() => {});
+      if(!ici()) return; this.occupe = false; if(n===this.total) this.fini();
+    }).catch(() => { if(ici()) this.occupe = false; });
   }
   static attends(ms){ return new Promise(ok => setTimeout(ok, ms)); }
 
@@ -100,8 +101,8 @@ class Parc {
   dessine(){
     if(!this.vues.some(v => v.visible)) return;
     const c = this.c, P = PLAN[this.mode], y0 = Parc.CIEL, t = performance.now(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, this.toile.width, this.toile.height);
-    const f = this.fond, base = this.pret['e'+this.n] || f && f.de;
-    if(f && f.de){ c.drawImage(f.de, 0, y0); c.globalAlpha = Math.min(1, (t-f.t0)/700); c.drawImage(f.a, 0, y0); c.globalAlpha = 1; } else if(base) c.drawImage(base, 0, y0);
+    const f = this.fond, base = this.pret['e'+this.n] || this.dernier; if(this.pret['e'+this.n]) this.dernier = base;   // l'image suivante n'est pas encore arrivée : on garde celle d'avant
+    if(f && f.de && f.a){ c.drawImage(f.de, 0, y0); c.globalAlpha = Math.min(1, (t-f.t0)/700); c.drawImage(f.a, 0, y0); c.globalAlpha = 1; } else if(base) c.drawImage(base, 0, y0);
     if(this.fete && this.pret.rondes) for(const a of ['roue','manege']){
       const R = P.rondes[a], i = Math.floor((t-this.t0fete)/(a==='roue' ? 150 : 95))%R.f.length; c.clearRect(R.x, R.y+y0, R.l, R.h); c.drawImage(this.pret.rondes, R.f[i][0], R.f[i][1], R.l, R.h, R.x, R.y+y0, R.l, R.h);
     }

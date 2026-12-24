@@ -44,13 +44,15 @@ for mode in (sys.argv[3:] or ['jour','nuit']):
     if os.path.exists(d+'/f072.png'):
         vide=np.asarray(lit(d,'f072')[0])[...,3]/255.; G=[]
         for k in (range(73) if N else (0,)):
-            im,j=lit(d,f'f{k:03d}'); a=np.asarray(im).astype(float).copy(); al=a[...,3]/255; nal=np.where(vide>.985,0,1-(1-al)/np.maximum(1-vide,.015)); nal=np.where(al>.99,1,np.clip(nal,0,1)); nal[nal<.05]=0; a[...,3]=nal*255; G.append(rogne(Image.fromarray(a.round().astype('uint8')),j[0],j[1]))
+            im,j=lit(d,f'f{k:03d}'); a=np.asarray(im).astype(float).copy(); al=a[...,3]/255; nal=np.where(vide>.985,0,1-(1-al)/np.maximum(1-vide,.015)); nal=np.where(al>.99,1,np.clip(nal,0,1)); nal[nal<.10]=0; a[...,3]=nal*255; a[...,:3]=255*(a[...,:3]/255)**(.80 if N else 1); G.append(rogne(Image.fromarray(a.round().astype('uint8')),j[0],j[1]))
         im,pos=planche([g[0] for g in G],1950); sauve(im,f'{mode}-file.webp',78); P['file']=dict(src=f'{mode}-file.webp',f=[[x,y,g[0].width,g[0].height,g[1],g[2]] for g,(x,y) in zip(G,pos)])
     d=K+'r'+c
     if os.path.exists(d+'/manege23.png'):
         L=[]; R={}
         for a in ('roue','manege'):
-            j=json.load(open(f'{d}/{a}.json')); R[a]=dict(x=j[0],y=j[1],l=j[2],h=j[3]); L+=[fx(Image.open(f'{d}/{a}{k:02d}.png').convert('RGBA')) for k in range(24)]
+            j=json.load(open(f'{d}/{a}.json')); G=38 if N else 0; x0,y0,x1,y1=max(0,j[0]-G),max(0,j[1]-G),min(1400,j[0]+j[2]+G),min(840,j[1]+j[3]+G); R[a]=dict(x=x0,y=y0,l=x1-x0,h=y1-y0)
+            for k in range(24):                        # la vignette est reposée dans l'image finale avant le halo : aucun raccord visible
+                e=Image.open(f'{F}{mode}-18.png').convert('RGBA'); e.paste(Image.open(f'{d}/{a}{k:02d}.png').convert('RGBA'),(j[0],j[1])); L.append(fx(e.crop((max(0,x0-60),max(0,y0-60),x1+60,y1+60))).crop((min(60,x0),min(60,y0),min(60,x0)+x1-x0,min(60,y0)+y1-y0)))
         im,pos=planche(L,2100); sauve(im,f'{mode}-rondes.webp',76)
         for i,a in enumerate(('roue','manege')): R[a]['f']=[list(p) for p in pos[i*24:i*24+24]]; assert L[i*24].size==(R[a]['l'],R[a]['h']),(L[i*24].size,R[a]['l'],R[a]['h'])
         P['rondes']=dict(src=f'{mode}-rondes.webp',**R)

@@ -46,7 +46,8 @@ if QUOI=='file':
 if QUOI=='tours':
     for n in range(24):
         if n%NM!=IM or (n//NM)%PAS: continue
-        O.debut(); S=O.S; R=S.render; rapide.pose(O); M=O.matieres(); decor(M,n/24)
+        O.debut(); S=O.S; R=S.render; rapide.pose(O); M=O.matieres(); decor(M,n/24); bpy.context.view_layer.update()   # sinon la caméra n'est pas encore en place pour le premier calque
         for nom,(x,y,z,r,h0,h1) in dict(roue=(-6.55,4.15,2.75,2.6,-2.75,2.6),manege=(-.95,.6,0,1.5,0,2.75)).items():
+            if nom=='manege' and os.path.exists(f'{DOS}/manege{n:02d}.png'): continue
             b=cadre([camera.ecran(O,(x+u*r,y+v,z+w)) for u in (-1,1) for v in ((-.6,.6) if nom=='roue' else (-1.4,1.4)) for w in (h0,h1)],2); json.dump(b,open(f'{DOS}/{nom}.json','w')); rend(f'{nom}{n:02d}')
 print('>>',QUOI,MODE,round(time.time()-t0,1),'s',flush=True)
