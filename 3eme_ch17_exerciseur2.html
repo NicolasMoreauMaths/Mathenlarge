@@ -394,10 +394,7 @@ function saved(){ try{ return JSON.parse(store(STORE)||'{}'); }catch(e){ return 
 function setSaved(o){ store(STORE,JSON.stringify(o)); }
 
 /* ================= rendu ================= */
-/* couleurs du thème, relues seulement quand il change (le dessin les demande à chaque image) */
-let cssTheme, cssLues={};
-function css(v){ const h=document.documentElement; if(h.dataset.theme!==cssTheme){ cssTheme=h.dataset.theme; cssLues={}; }
-  return cssLues[v]||(cssLues[v]=getComputedStyle(h).getPropertyValue(v).trim()); }
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 const isDark=()=>document.documentElement.dataset.theme==='dark';
 const LIGHT=nrm([-.4,.8,-.6]);
 function faceColor(sp,f,nw,alpha){
@@ -484,12 +481,11 @@ function buildHome(){
   $('#slots').innerHTML=SOL.map((s,i)=>`<button class="spec ${s.w}${s.w==='w3'?' big':''}" data-s="${s.id}" aria-label="${s.name} — ${s.min}">
     <canvas></canvas>${(sv.cat||[]).includes(s.id)?'<span class="stamp">Catalogué</span>':''}
     <span class="tag"><span class="no">N° ${String(i+1).padStart(2,'0')}</span><b>${s.name}</b><i>${s.min}</i></span></button>`).join('');
-  minis.length=0; if(minisVus) minisVus.disconnect();
-  $$('.spec').forEach(b=>{ const sp=BY[b.dataset.s]; minis.push({cv:b.querySelector('canvas'),sp,S:sp.build(sp.d0)}); if(minisVus) minisVus.observe(minis[minis.length-1].cv); b.onclick=()=>openLab(sp.id); });
+  minis.length=0;
+  $$('.spec').forEach(b=>{ const sp=BY[b.dataset.s]; minis.push({cv:b.querySelector('canvas'),sp,S:sp.build(sp.d0)}); b.onclick=()=>openLab(sp.id); });
 }
 let homeYaw=.6, homeRAF=0;
-const minisVus='IntersectionObserver' in window?new IntersectionObserver(l=>l.forEach(e=>{ const m=minis.find(m=>m.cv===e.target); if(m) m.cache=!e.isIntersecting; }),{rootMargin:'120px'}):null;
-function drawMinis(){ minis.forEach((m,i)=>m.cache||render(m.cv,m.sp,m.S,{view:{mode:'orbit',yaw:homeYaw+i*.7,pitch:.42},pad:26,alpha:.62})); }
+function drawMinis(){ minis.forEach((m,i)=>render(m.cv,m.sp,m.S,{view:{mode:'orbit',yaw:homeYaw+i*.7,pitch:.42},pad:26,alpha:.62})); }
 function homeLoop(){ cancelAnimationFrame(homeRAF); if(reduce){ drawMinis(); return; }
   const step=()=>{ if(!$('#home').classList.contains('on')) return; homeYaw+=.006; drawMinis(); homeRAF=requestAnimationFrame(step); }; step(); }
 
