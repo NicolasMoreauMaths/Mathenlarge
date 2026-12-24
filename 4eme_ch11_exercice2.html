@@ -137,9 +137,10 @@
   .badge{justify-self:start;background:var(--encre);color:#fff;border-radius:5px;padding:.05rem .7rem;font-weight:700;white-space:nowrap;}
   .lignes{list-style:none;}
   .lignes li{padding:.16rem 0;}
-  .membres{display:flex;flex-wrap:wrap;gap:.8rem;margin:.6rem 0 .2rem;}
-  .membre{flex:1 1 15rem;max-width:22rem;border:2px solid var(--trait);border-radius:6px;padding:.5rem 1rem .6rem;}
-  .membre b{color:var(--gris);}
+  /* Gauche et Droite côte à côte, séparées par un trait vertical */
+  .membres{display:flex;margin:.6rem 0 .2rem;}
+  .membre:first-child{padding-right:1.6rem;}
+  .membre+.membre{padding-left:1.6rem;border-left:2.5px solid var(--encre);}
   .membre p{white-space:nowrap;padding:.1rem 0;}
   .compare{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.3rem;}
   .niveau{width:112px;height:auto;flex:none;}
@@ -234,6 +235,9 @@
     .correction::before{display:none!important;}
   }
   @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
+  @media(max-width:640px){.membre:first-child{padding-right:.7rem;}.membre+.membre{padding-left:.7rem;}.membre{font-size:.92rem;}}
+  @media(max-width:360px){.membre{font-size:.78rem;}}
+  @media(max-width:640px){.reglage{flex-wrap:nowrap!important;gap:.4rem!important;font-size:.92rem;}}
 </style>
 </head>
 <body>
@@ -418,7 +422,7 @@ if($('#planches')){
       + `<text x="${mx+nx*21}" y="${my+ny*21}" transform="rotate(${deg} ${mx+nx*21} ${my+ny*21})" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#1b2433">${virgule(bc/10)} m</text>`;
     $('#valBC').textContent = virgule(bc/10)+' m'; $('#moins').disabled = bc<=44; $('#plus').disabled = bc>=56;
     const kt = v => virgule(v).replace(',','{,}');
-    $('#calc').innerHTML = `Gauche : <span class="nb">\\(BC^2 = ${kt(bc/10)}^2 = ${kt(g)}\\)</span><br>Droite : <span class="nb">\\(AB^2 + AC^2 = 4^2 + 3^2 = 25\\)</span>`; maths($('#calc'));
+    $('#calc').innerHTML = `<div class="membres"><div class="membre"><b>Gauche</b><p>\\(BC^2 = ${kt(bc/10)}^2\\)</p><p>\\(BC^2 = ${kt(g)}\\)</p></div><div class="membre"><b>Droite</b><p>\\(AB^2 + AC^2 = 4^2 + 3^2\\)</p><p>\\(AB^2 + AC^2 = 25\\)</p></div></div>`; maths($('#calc'));
     $('#bulleR').style.transform = `translateX(${egal ? 0 : Math.sign(50-bc)*Math.min(44, 20+Math.abs(50-bc)*4)}px)`;
     $('#verdict').innerHTML = egal ? "<strong class=\"conclusion\">C'est égal.</strong> D'après la <strong>réciproque</strong> du théorème de Pythagore, le triangle ABC est rectangle en A." : "<strong>Ce n'est pas égal.</strong> D'après la <strong>contraposée</strong> du théorème de Pythagore, le triangle ABC n'est pas rectangle.";
   };

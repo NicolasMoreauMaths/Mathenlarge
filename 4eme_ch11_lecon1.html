@@ -93,7 +93,12 @@
   .pas{display:flex;flex-direction:column;margin-top:.7rem;}
   .pas:not(.lance) .cahier{background-image:radial-gradient(circle,#b0a2db 1.15px,transparent 1.6px);background-size:8px 2.55rem;background-position:0 1.1rem;}
   .ligne{min-height:2.55rem;display:flex;align-items:center;padding:.3rem 0 .2rem;border-bottom:2px dotted transparent;line-height:1.5;}
-  .retrait{padding-left:4.2rem;}
+  /* Gauche et Droite côte à côte, séparées par un trait vertical */
+  .gd{display:flex;margin:.35rem 0 .3rem;}
+  .gd .ligne{border-bottom-color:transparent;white-space:nowrap;}
+  .gd .col:first-child{padding-right:1.6rem;}
+  .gd .col+.col{padding-left:1.6rem;border-left:2.5px solid transparent;}
+  .gd:has(.vu) .col+.col{border-left-color:var(--encre);}
   .conclu{font-weight:600;margin-top:.7rem;line-height:1.6;}
   .cmd{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.1rem;margin-top:1rem;}
 
@@ -103,7 +108,7 @@
   .ct{display:block;}
   .anime .vu.neuf .ct{animation:ecrit .7s ease-out both;}
   @keyframes ecrit{from{clip-path:inset(-30% 100% -30% -2%);}to{clip-path:inset(-30% -5% -30% -2%);}}
-  .ligne.vu{border-bottom-color:#cfc5ec;}
+  .cahier>.ligne.vu{border-bottom-color:#cfc5ec;}
 
   /* ── BOUTONS ── */
   .btn-verif{background:var(--violet);color:#fff;border:0;border-radius:8px;min-height:2.7rem;padding:0 1.2rem;font-size:1rem;font-weight:600;cursor:pointer;transition:background .2s;}
@@ -131,10 +136,19 @@
     .corps{padding:.3rem .85rem 1.5rem calc(var(--marge) + var(--retrait));}
     .sous{font-size:1.15rem;}
     .cadre{padding:.65rem .8rem;}
-    .retrait{padding-left:0;}
+    .gd{margin-right:-.5rem;}
+    .gd .ligne{font-size:.84rem;}
+    .gd .col:first-child{padding-right:.55rem;}
+    .gd .col+.col{padding-left:.55rem;}
   }
-  @media(max-width:360px){.ligne{font-size:.92rem;}.sommaire{display:none;}.barre{justify-content:space-between;}}
-  @media print{html.mel-corr .pas .ct,html.mel-corr .pas .conclu{visibility:visible!important;}}
+  @media(max-width:360px){.ligne{font-size:.92rem;}:root{--marge:14px;--retrait:.4rem;}.gd .ligne{font-size:.71rem;}.sommaire{display:none;}.barre{justify-content:space-between;}}
+  @media print{
+    .duo{display:grid!important;grid-template-columns:minmax(0,1fr) 13rem!important;gap:1.5rem!important;}
+    .exemple{display:flex!important;}.exemple>h4,.exemple>p{order:0!important;}
+    .fig{position:static!important;order:0!important;}
+    .partie{break-inside:avoid;}
+  }
+  @media print{html.mel-corr .pas .ct,html.mel-corr .pas .conclu{visibility:visible!important;}html.mel-corr .gd .col+.col{border-left-color:#000;}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}html{scroll-behavior:auto;}}
 </style>
 </head>
@@ -161,11 +175,11 @@
         <h4>Exemple</h4>
         <p>Le triangle KJI est-il rectangle ?</p>
         <div class="pas" data-n="6">
-          <div class="cahier"><div class="ligne txt" data-e="1"><span class="ct"><b>On a :</b> le plus long côté est [IJ].</span></div><div class="ligne txt" data-e="2"><span class="ct"><b>Gauche :</b> <span class="nb">\(\textcolor{#1d4ed8}{IJ^2} = 5{,}4^2 = \textcolor{#1d4ed8}{29{,}16}\)</span></span></div><div class="ligne txt" data-e="3"><span class="ct"><b>Droite :</b> <span class="nb">\(\textcolor{#157347}{KI^2 + KJ^2} = 4{,}1^2 + 3{,}5^2\)</span></span></div><div class="ligne txt" data-e="4"><span class="ct"><span class="nb retrait">\(\textcolor{#157347}{KI^2 + KJ^2} = 16{,}81 + 12{,}25 = \textcolor{#157347}{29{,}06}\)</span></span></div><div class="ligne txt" data-e="5"><span class="ct"><b>Or :</b> <span class="nb">\(\textcolor{#1d4ed8}{IJ^2} \neq \textcolor{#157347}{KI^2 + KJ^2}\)</span></span></div><p class="conclu" data-e="6"><span class="ct">Donc, d'après la contraposée du théorème de Pythagore, le triangle KJI n'est pas rectangle.</span></p></div>
+          <div class="cahier"><div class="ligne txt" data-e="1"><span class="ct"><b>On a :</b> le plus long côté est [IJ].</span></div><div class="gd"><div class="col"><p class="ligne" data-e="2"><b class="ct">Gauche</b></p><p class="ligne" data-e="2"><span class="ct nb">\(\textcolor{#1d4ed8}{IJ^2} = 5{,}4^2\)</span></p><p class="ligne" data-e="2"><span class="ct nb">\(\textcolor{#1d4ed8}{IJ^2} = \textcolor{#1d4ed8}{29{,}16}\)</span></p></div><div class="col"><p class="ligne" data-e="2"><b class="ct">Droite</b></p><p class="ligne" data-e="3"><span class="ct nb">\(\textcolor{#157347}{KI^2 + KJ^2} = 4{,}1^2 + 3{,}5^2\)</span></p><p class="ligne" data-e="4"><span class="ct nb">\(\textcolor{#157347}{KI^2 + KJ^2} = 16{,}81 + 12{,}25\)</span></p><p class="ligne" data-e="4"><span class="ct nb">\(\textcolor{#157347}{KI^2 + KJ^2} = \textcolor{#157347}{29{,}06}\)</span></p></div></div><div class="ligne txt" data-e="5"><span class="ct"><b>Or :</b> <span class="nb">\(\textcolor{#1d4ed8}{IJ^2} \neq \textcolor{#157347}{KI^2 + KJ^2}\)</span></span></div><p class="conclu" data-e="6"><span class="ct">Donc, d'après la contraposée du théorème de Pythagore, le triangle KJI n'est pas rectangle.</span></p></div>
           <div class="cmd"><button type="button" class="btn-verif suiv">Étape suivante</button><button type="button" class="btn-lien tout">Tout afficher</button></div>
         </div>
       </article>
-      <div class="fig"><svg class="figure" viewBox="0 0 300 270" style="max-width:300px" role="img" aria-label="Triangle KJI : KI = 4,1 cm, KJ = 3,5 cm et IJ = 5,4 cm"><path class="cote" d="M80 40L80 212"/><path class="cote" d="M80 212L227 212"/><path class="long" d="M80 40L227 212"/><path d="M61 51L61 201" stroke="#1565c0" stroke-width="2"/><path d="M61 45L65.5 56L56.5 56ZM61 207L65.5 196L56.5 196Z" fill="#1565c0"/><text x="44" y="126" transform="rotate(90 44 126)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">4,1 cm</text><path d="M91 232L216 232" stroke="#1565c0" stroke-width="2"/><path d="M85 232L96 227.5L96 236.5ZM222 232L211 227.5L211 236.5Z" fill="#1565c0"/><text x="153.5" y="249" transform="rotate(0 153.5 249)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">3,5 cm</text><path d="M103.9 34.1L236.6 189.3" stroke="#1565c0" stroke-width="2"/><path d="M100 29.5L110.5 34.9L103.7 40.8ZM240.5 193.9L236.7 182.6L229.9 188.5Z" fill="#1565c0"/><text x="183.1" y="100.7" transform="rotate(49.5 183.1 100.7)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">5,4 cm</text><text x="66" y="26" class="pt" text-anchor="middle" dominant-baseline="central">I</text><text x="62" y="228" class="pt" text-anchor="middle" dominant-baseline="central">K</text><text x="247" y="220" class="pt" text-anchor="middle" dominant-baseline="central">J</text></svg></div>
+      <div class="fig"><svg class="figure" viewBox="0 0 300 270" style="max-width:348px" role="img" aria-label="Triangle KJI : KI = 4,1 cm, KJ = 3,5 cm et IJ = 5,4 cm"><path class="cote" d="M80 40L80 212"/><path class="cote" d="M80 212L227 212"/><path class="long" d="M80 40L227 212"/><path d="M61 51L61 201" stroke="#1565c0" stroke-width="2"/><path d="M61 45L65.5 56L56.5 56ZM61 207L65.5 196L56.5 196Z" fill="#1565c0"/><text x="44" y="126" transform="rotate(90 44 126)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">4,1 cm</text><path d="M91 232L216 232" stroke="#1565c0" stroke-width="2"/><path d="M85 232L96 227.5L96 236.5ZM222 232L211 227.5L211 236.5Z" fill="#1565c0"/><text x="153.5" y="249" transform="rotate(0 153.5 249)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">3,5 cm</text><path d="M103.9 34.1L236.6 189.3" stroke="#1565c0" stroke-width="2"/><path d="M100 29.5L110.5 34.9L103.7 40.8ZM240.5 193.9L236.7 182.6L229.9 188.5Z" fill="#1565c0"/><text x="183.1" y="100.7" transform="rotate(49.5 183.1 100.7)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">5,4 cm</text><text x="66" y="26" class="pt" text-anchor="middle" dominant-baseline="central">I</text><text x="62" y="228" class="pt" text-anchor="middle" dominant-baseline="central">K</text><text x="247" y="220" class="pt" text-anchor="middle" dominant-baseline="central">J</text></svg></div>
     </div>
     </div>
   </section>
@@ -178,11 +192,11 @@
         <h4>Exemple</h4>
         <p>Le triangle SUT est-il rectangle ?</p>
         <div class="pas" data-n="6">
-          <div class="cahier"><div class="ligne txt" data-e="1"><span class="ct"><b>On a :</b> le plus long côté est [ST].</span></div><div class="ligne txt" data-e="2"><span class="ct"><b>Gauche :</b> <span class="nb">\(\textcolor{#1d4ed8}{ST^2} = 5^2 = \textcolor{#1d4ed8}{25}\)</span></span></div><div class="ligne txt" data-e="3"><span class="ct"><b>Droite :</b> <span class="nb">\(\textcolor{#157347}{SU^2 + UT^2} = 3^2 + 4^2\)</span></span></div><div class="ligne txt" data-e="4"><span class="ct"><span class="nb retrait">\(\textcolor{#157347}{SU^2 + UT^2} = 9 + 16 = \textcolor{#157347}{25}\)</span></span></div><div class="ligne txt" data-e="5"><span class="ct"><b>Or :</b> <span class="nb">\(\textcolor{#1d4ed8}{ST^2} = \textcolor{#157347}{SU^2 + UT^2}\)</span></span></div><p class="conclu" data-e="6"><span class="ct">Donc, d'après la réciproque du théorème de Pythagore, le triangle SUT est rectangle en U.</span></p></div>
+          <div class="cahier"><div class="ligne txt" data-e="1"><span class="ct"><b>On a :</b> le plus long côté est [ST].</span></div><div class="gd"><div class="col"><p class="ligne" data-e="2"><b class="ct">Gauche</b></p><p class="ligne" data-e="2"><span class="ct nb">\(\textcolor{#1d4ed8}{ST^2} = 5^2\)</span></p><p class="ligne" data-e="2"><span class="ct nb">\(\textcolor{#1d4ed8}{ST^2} = \textcolor{#1d4ed8}{25}\)</span></p></div><div class="col"><p class="ligne" data-e="2"><b class="ct">Droite</b></p><p class="ligne" data-e="3"><span class="ct nb">\(\textcolor{#157347}{SU^2 + UT^2} = 3^2 + 4^2\)</span></p><p class="ligne" data-e="4"><span class="ct nb">\(\textcolor{#157347}{SU^2 + UT^2} = 9 + 16\)</span></p><p class="ligne" data-e="4"><span class="ct nb">\(\textcolor{#157347}{SU^2 + UT^2} = \textcolor{#157347}{25}\)</span></p></div></div><div class="ligne txt" data-e="5"><span class="ct"><b>Or :</b> <span class="nb">\(\textcolor{#1d4ed8}{ST^2} = \textcolor{#157347}{SU^2 + UT^2}\)</span></span></div><p class="conclu" data-e="6"><span class="ct">Donc, d'après la réciproque du théorème de Pythagore, le triangle SUT est rectangle en U.</span></p></div>
           <div class="cmd"><button type="button" class="btn-verif suiv">Étape suivante</button><button type="button" class="btn-lien tout">Tout afficher</button></div>
         </div>
       </article>
-      <div class="fig"><svg class="figure" viewBox="0 0 300 270" style="max-width:300px" role="img" aria-label="Triangle SUT : SU = 3 cm, UT = 4 cm et ST = 5 cm"><path class="cote" d="M70 56L70 194"/><path class="cote" d="M70 194L254 194"/><path class="long" d="M70 56L254 194"/><path d="M51 67L51 183" stroke="#1565c0" stroke-width="2"/><path d="M51 61L55.5 72L46.5 72ZM51 189L55.5 178L46.5 178Z" fill="#1565c0"/><text x="34" y="125" transform="rotate(90 34 125)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">3 cm</text><path d="M81 214L243 214" stroke="#1565c0" stroke-width="2"/><path d="M75 214L86 209.5L86 218.5ZM249 214L238 209.5L238 218.5Z" fill="#1565c0"/><text x="162" y="231" transform="rotate(0 162 231)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">4 cm</text><path d="M92 45L258.4 169.8" stroke="#1565c0" stroke-width="2"/><path d="M87.2 41.4L98.7 44.4L93.3 51.6ZM263.2 173.4L257.1 163.2L251.7 170.4Z" fill="#1565c0"/><text x="185.4" y="93.8" transform="rotate(36.9 185.4 93.8)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">5 cm</text><text x="56" y="42" class="pt" text-anchor="middle" dominant-baseline="central">S</text><text x="52" y="210" class="pt" text-anchor="middle" dominant-baseline="central">U</text><text x="274" y="202" class="pt" text-anchor="middle" dominant-baseline="central">T</text></svg></div>
+      <div class="fig"><svg class="figure" viewBox="0 0 300 270" style="max-width:348px" role="img" aria-label="Triangle SUT : SU = 3 cm, UT = 4 cm et ST = 5 cm"><path class="cote" d="M70 56L70 194"/><path class="cote" d="M70 194L254 194"/><path class="long" d="M70 56L254 194"/><path d="M51 67L51 183" stroke="#1565c0" stroke-width="2"/><path d="M51 61L55.5 72L46.5 72ZM51 189L55.5 178L46.5 178Z" fill="#1565c0"/><text x="34" y="125" transform="rotate(90 34 125)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">3 cm</text><path d="M81 214L243 214" stroke="#1565c0" stroke-width="2"/><path d="M75 214L86 209.5L86 218.5ZM249 214L238 209.5L238 218.5Z" fill="#1565c0"/><text x="162" y="231" transform="rotate(0 162 231)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">4 cm</text><path d="M92 45L258.4 169.8" stroke="#1565c0" stroke-width="2"/><path d="M87.2 41.4L98.7 44.4L93.3 51.6ZM263.2 173.4L257.1 163.2L251.7 170.4Z" fill="#1565c0"/><text x="185.4" y="93.8" transform="rotate(36.9 185.4 93.8)" class="mes" font-size="17" text-anchor="middle" dominant-baseline="central">5 cm</text><text x="56" y="42" class="pt" text-anchor="middle" dominant-baseline="central">S</text><text x="52" y="210" class="pt" text-anchor="middle" dominant-baseline="central">U</text><text x="274" y="202" class="pt" text-anchor="middle" dominant-baseline="central">T</text></svg></div>
     </div>
     </div>
   </section>
