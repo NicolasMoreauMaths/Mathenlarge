@@ -75,7 +75,7 @@ export class Spectacle {
     page.classList.toggle("avec-spectacle", this.enMarche);
     page.dataset.perso = deck;
     this.s.plafond = this.leger ? 0.35 : 1;
-    const e = hote.app.run?.screen, nouveau = e?.kind === "combat" && e.combat !== this.combat;
+    const e = hote.app.run?.screen, nouveau = !!c && e?.kind === "combat" && e.combat !== this.combat; // sans page de combat, on est encore à l'accueil
     if (nouveau) { this.combat = e.combat; this.nouveauCombat(); }
     if (hote.app.run && hote.app.run.seed !== this.partie) { this.partie = hote.app.run.seed; this.vues.clear(); }
     this.s.remonter(this.enMarche ? c : null);
