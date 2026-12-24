@@ -126,11 +126,13 @@ export const Figure = z.strictObject({
   bind: z.record(z.string(), Text),
 });
 
+const Verb = z.string().regex(/^[A-ZÀÂÇÉÈÊËÎÏÔÛÜ' ]{3,14} !$/, "verbe attendu en capitales, suivi de « ! »");
+
 export const Microgame = z.strictObject({
   id: Id,
   character_id: Id,
   name: shortText(34),
-  verb_call: z.string().regex(/^[A-ZÀÂÇÉÈÊËÎÏÔÛÜ' ]{3,14} !$/, "verbe attendu en capitales, suivi de « ! »"),
+  verb_call: Verb,
   mechanic_type: z.enum(MECHANICS),
   is_boss: z.boolean(),
   /** Questions enchaînées dans la même manche : boss, ou rafale d'un personnage qui a la règle « burst ». */
@@ -149,6 +151,8 @@ export const Microgame = z.strictObject({
   view: View,
   param_schema: ParamSchema,
   validator_rule: ValidatorRule,
+  /** La même chose à l'envers (« tape les intrus »), pour les difficultés qui le demandent. Dans la correction, réponse et piège s'échangent. */
+  reverse: z.strictObject({ prompt: Template, verb_call: Verb, gesture_hint: shortText(70), validator_rule: ValidatorRule }).optional(),
 })
   .refine((m) => m.view.mechanic_type === m.mechanic_type, { path: ["view"], message: "« view » ne correspond pas à « mechanic_type »" })
   .refine((m) => CHECKS_BY_MECHANIC[m.mechanic_type].includes(m.validator_rule.check), { path: ["validator_rule"], message: "règle impossible avec ce geste" })

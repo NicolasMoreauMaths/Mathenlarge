@@ -3,8 +3,8 @@
 import type { Content } from "../content/types.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Prank } from "../schemas/pranks.ts";
-import type { Difficulty } from "../schemas/rules.ts";
-import { pickWeighted } from "./rng.ts";
+import type { Difficulty, Staging } from "../schemas/rules.ts";
+import { pick, pickWeighted } from "./rng.ts";
 import type { Rng } from "./rng.ts";
 
 export const difficultyOf = (content: Content, id: string): Difficulty => {
@@ -27,6 +27,14 @@ export function drawPranks(content: Content, rng: Rng, d: Difficulty, mg: Microg
   }
   return out.map((p) => p.id);
 }
+
+/** Où se pose la question cette fois : jamais deux fois de suite la même mise en place, ni la même place. */
+export function drawStaging(content: Content, rng: Rng, d: Difficulty, round: number, last: string | null): Staging {
+  const all = content.rules.stagings, before = all.find((x) => x.id === last);
+  const open = all.filter((x) => x !== before && x.place !== before?.place && (d.stagings.moving || x.motion !== "drift")), drawn = pick(rng, open);
+  return round < d.stagings.from_round ? all[0]! : drawn;
+}
+export const stagingOf = (content: Content, id: string): Staging => content.rules.stagings.find((x) => x.id === id)!;
 
 /** Ce que la farce embête : la consigne, le chrono ou l'écran. */
 const layer = (p: Prank): string => (p.type === "melting_prompt" || p.type === "flipped_prompt" ? "prompt" : p.type === "short_fuse" ? "fuse" : "screen");

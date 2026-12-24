@@ -5,6 +5,7 @@ import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { h } from "../dom.ts";
 import { placeOf } from "../scene.ts";
+import { Tilt } from "../tilt.ts";
 import { hub } from "./hub.ts";
 import { tutorial } from "./title.ts";
 
@@ -27,6 +28,12 @@ export const settings = (app: App): Screen => {
     el.addEventListener("change", () => { set({ [key]: el.checked }); app.cue("ui_click"); });
     return h("label", { class: "set-row toggle" }, h("span", {}, label, help ? h("small", {}, help) : null), el, h("i", { class: "lever", "aria-hidden": "true" }));
   };
+  const tilt = () => {
+    if (!Tilt.possible) return null;
+    const el = h("input", { type: "checkbox", role: "switch", checked: app.profile.settings.tilt }), help = h("small", {}, t("set.tilt_help"));
+    el.addEventListener("change", async () => { app.cue("ui_click"); const wanted = el.checked; el.checked = await app.setTilt(wanted); help.textContent = t(wanted && !el.checked ? "set.tilt_no" : "set.tilt_help"); });
+    return h("label", { class: "set-row toggle" }, h("span", {}, t("set.tilt"), help), el, h("i", { class: "lever", "aria-hidden": "true" }));
+  };
   const options = <T extends string>(name: string, label: string, list: { id: T; label: string }[], now: T | null, pick: (v: T) => void) =>
     h("fieldset", { class: "set-row options-row" }, h("legend", {}, label), h("div", { class: "segments" }, ...list.map((o) => {
       const el = h("input", { type: "radio", name, value: o.id, checked: o.id === now });
@@ -48,7 +55,7 @@ export const settings = (app: App): Screen => {
         options("level", t("set.level"), LEVELS.map((l) => ({ id: l, label: `${l[0]}ᵉ` })), app.profile.level, (level) => app.update({ ...app.profile, level })),
         options("tempo", t("set.tempo"), rules.tempo.cap_choices, s.tempo_cap, (tempo_cap) => set({ tempo_cap })),
         options("fix", t("set.correction"), rules.correction.choices, s.correction, (correction) => set({ correction })),
-        toggle("pranks", t("set.pranks"), t("set.pranks_help"))),
+        toggle("pranks", t("set.pranks"), t("set.pranks_help")), tilt()),
       group(t("set.display"), toggle("gimmicks", t("set.gimmicks"), t("set.gimmicks_help")), toggle("visual_aids", t("set.aids"), t("set.aids_help")),
         options("motion", t("set.motion"), [{ id: "system" as const, label: t("set.motion_system") }, { id: "on" as const, label: t("set.motion_on") }, { id: "off" as const, label: t("set.motion_off") }], s.reduced_motion, (reduced_motion) => set({ reduced_motion }))),
       group(t("set.save"), app.storage.persistent ? null : h("p", { class: "warn" }, t("set.not_saved")), h("div", { class: "row left" }, app.button(t("tuto.title"), () => app.go(() => tutorial(app, () => settings(app))), {}), app.button(t("set.reset_keep"), () => reset(true), { cls: "quiet" }), app.button(t("set.reset_all"), () => reset(false), { cls: "quiet" })), done ? h("p", { role: "status" }, t("set.done")) : null),

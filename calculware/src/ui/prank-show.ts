@@ -19,7 +19,12 @@ type Stage = {
 };
 type Act = { el?: HTMLElement; tick?: (t: number, dt: number, part: number) => void; end?: () => void;
   /** Doigt posé, puis qui glisse, en part de l'écran. Vrai : la farce garde ce geste pour elle. */
-  touch?: (x: number, y: number, down: boolean, mouse: boolean) => boolean };
+  touch?: (x: number, y: number, down: boolean, mouse: boolean) => boolean;
+  /** L'appareil a été secoué. */
+  shake?: () => void };
+
+/** Farces que l'on chasse en secouant l'appareil. */
+export const SHAKEABLE: Prank["type"][] = ["cat_paw", "paint_splat", "fog", "popups", "snow"];
 
 /** Ces gestes-là suivent le doigt sans jamais valider : essuyer et jouer vont ensemble. */
 const STEERS: Gesture[] = ["catch", "drive"];
@@ -44,6 +49,11 @@ export class PrankShow {
   hide(on: boolean): void { this.#layer.hidden = on; this.#s.page.classList.toggle("prank-rest", on); }
   /** part : ce qui s'est écoulé de la mèche, de 0 à 1. */
   tick(dt: number, part: number): void { this.#time += dt; for (const a of this.#acts) a.tick?.(this.#time, dt, part); }
+  shake(): void {
+    const mine = this.#layer.hidden ? [] : this.#acts.filter((a) => a.shake);
+    for (const a of mine) a.shake!();
+    if (mine.length) { this.#s.shoo(); replay(this.#layer, "shaken"); }
+  }
   destroy(): void {
     for (const a of this.#acts) a.end?.();
     for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "click"] as const) this.#s.cabinet.removeEventListener(type, this.#pointer as EventListener, { capture: true });
@@ -85,7 +95,7 @@ export class PrankShow {
         go();
         paw.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); if (!paw.classList.contains("in")) return; shoo(); leave(1.9); });
         let stay = 0;
-        return { el: paw, tick: (_t, dt) => {
+        return { el: paw, shake: () => { if (paw.classList.contains("in")) leave(1.9); }, tick: (_t, dt) => {
           if (paw.classList.contains("in")) { if ((stay -= dt) <= 0) leave(1.1); return; }
           if (visits >= 5 || (away -= dt) > 0) return;
           visits++; stay = 3; i = (i + 2) % homes.length; go(); void paw.offsetWidth; paw.classList.add("in");
@@ -118,7 +128,7 @@ export class PrankShow {
           box.append(shut);
           return box;
         }));
-        return { el, tick: (_t, _dt, part) => { if (part > 0.75) el.replaceChildren(); } };
+        return { el, shake: () => el.lastElementChild?.remove(), tick: (_t, _dt, part) => { if (part > 0.75) el.replaceChildren(); } };
       }
       case "melting_prompt": {
         const melt = (v: number) => banner.style.setProperty("--melt", String(v));
@@ -136,7 +146,11 @@ export class PrankShow {
         const el = h("div", { class: "parade" }, ...[0, 1, 2, 3, 4].map((k) => { const a = icon(art); a.style.setProperty("--i", String(k)); return a; }));
         return { el, tick: (t) => el.style.setProperty("--walk", String(calm ? 0.55 : (t % 4.6) / 4.6)) };
       }
-      case "snow": return { el: h("div", { class: "snow" }, ...Array.from({ length: 34 }, (_, k) => h("i", { style: `--x:${(k * 37) % 100}%;--y:${(k * 23) % 90}%;--d:${-((k * 0.41) % 3).toFixed(2)}s;--s:${0.6 + ((k * 7) % 5) / 5}` }))) };
+      case "snow": {
+        // Une secousse fait tomber la moitié des flocons.
+        const el = h("div", { class: "snow" }, ...Array.from({ length: 34 }, (_, k) => h("i", { style: `--x:${(k * 37) % 100}%;--y:${(k * 23) % 90}%;--d:${-((k * 0.41) % 3).toFixed(2)}s;--s:${0.6 + ((k * 7) % 5) / 5}` })));
+        return { el, shake: () => [...el.children].filter((_, k) => k % 2).forEach((x) => x.remove()) };
+      }
     }
   }
 
@@ -172,9 +186,12 @@ export class PrankShow {
         g.fillStyle = "#ffffffb0"; g.beginPath(); g.ellipse(x - r * 0.35, y - r * 0.4, r * 0.24, r * 0.12, -0.6, 0, 7); g.fill();
       }
     };
+    // Chaque secousse en fait partir une bonne moitié.
+    let shaken = 1;
     return {
       el: canvas,
-      tick: (_t, _dt, part) => { if (!ready) cover(); canvas.style.opacity = String(1 - smooth((part - 0.5) / 0.25)); },
+      shake: () => { shaken = shaken > 0.6 ? 0.45 : 0; },
+      tick: (_t, _dt, part) => { if (!ready) cover(); canvas.style.opacity = String(shaken * (1 - smooth((part - 0.5) / 0.25))); },
       touch: (px, py, down) => {
         if (!ready) return false;
         const x = px * canvas.width, y = py * canvas.height, wide = Math.max(34, Math.min(canvas.width, canvas.height) * (fog ? 0.13 : 0.1));

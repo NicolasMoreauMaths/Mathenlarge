@@ -4,8 +4,7 @@ import { readRawContent } from "../src/content/load-node.ts";
 import { validateContent } from "../src/content/validate.ts";
 import type { Answer } from "../src/engine/judge.ts";
 import { solve } from "../src/engine/math/solve.ts";
-import { microgameOf, presetOf } from "../src/engine/picker.ts";
-import { step } from "../src/engine/run.ts";
+import { asked, step } from "../src/engine/run.ts";
 import type { Effect, RunConfig, RunEvent, RunState, Step } from "../src/engine/run.ts";
 import type { Preset } from "../src/schemas/math-presets.ts";
 import type { Microgame } from "../src/schemas/microgames.ts";
@@ -31,7 +30,7 @@ export function wrongAnswer(mg: Microgame, p: Preset, choices: string[]): Answer
   return { kind: "labels", labels: [choices.find((c) => !s.labels.includes(c))!] };
 }
 export function answerTo(s: RunState, right: boolean): Answer {
-  const mg = microgameOf(content, s.current.microgame_id), p = presetOf(content, s.current.presets[s.current.index]!);
+  const { mg, preset: p } = asked(content, s);
   return right ? rightAnswer(mg, p) : wrongAnswer(mg, p, s.current.choices);
 }
 

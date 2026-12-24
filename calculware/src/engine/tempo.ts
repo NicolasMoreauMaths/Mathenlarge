@@ -30,6 +30,6 @@ export function paceOf(content: Content, mg: Microgame, pace: number): number {
   return own === undefined ? pace : Math.min(pace, own);
 }
 
-/** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile et chaque farce. */
-export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number, pranks: Prank[] = []): number =>
-  (mg.base_duration_sec + presets.reduce((s, p) => s + content.rules.tempo.tier_bonus_sec[p.tier - 1]!, 0) + pranks.reduce((s, p) => s + p.bonus_sec, 0)) * pranks.reduce((k, p) => k * p.time_mult, 1) / mult;
+/** Durée d'une manche : celle du micro-jeu, plus un supplément pour chaque question difficile, chaque farce, et ce que la question demande de lire. */
+export const secondsFor = (content: Content, mg: Microgame, presets: Preset[], mult: number, pranks: Prank[] = [], extra = 0): number =>
+  (mg.base_duration_sec + extra + presets.reduce((s, p) => s + content.rules.tempo.tier_bonus_sec[p.tier - 1]!, 0) + pranks.reduce((s, p) => s + p.bonus_sec, 0)) * pranks.reduce((k, p) => k * p.time_mult, 1) / mult;

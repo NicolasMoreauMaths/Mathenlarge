@@ -5,6 +5,7 @@ import { LEVELS } from "../schemas/common.ts";
 import type { Level } from "../schemas/common.ts";
 import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
+import type { Difficulty } from "../schemas/rules.ts";
 import { pickWeighted, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
 
@@ -74,9 +75,10 @@ export function nextMicrogame(content: Content, rng: Rng, bag: string[], pool: M
   return { mg: microgameOf(content, rest[0]!), bag: rest.slice(1) };
 }
 
+type Tiers = Difficulty["questions"]["tier_from_round"];
 /** Tire une question : effort adapté à l'avancée, classe du joueur en priorité, jamais deux fois la même si possible. */
-export function nextPreset(content: Content, rng: Rng, mg: Microgame, level: Level, round: number, seen: { used: string[]; exclude?: string[]; tier?: number }): Preset {
-  const { level_weights, tier_from_round } = content.rules.picker;
+export function nextPreset(content: Content, rng: Rng, mg: Microgame, level: Level, round: number, tiers: Tiers, seen: { used: string[]; exclude?: string[]; tier?: number }): Preset {
+  const { level_weights } = content.rules.picker;
   const all = openPresets(content, mg, level);
   const allowed = all.filter((p) => !seen.exclude?.includes(p.id));
   const open = allowed.length ? allowed : all;
@@ -84,13 +86,13 @@ export function nextPreset(content: Content, rng: Rng, mg: Microgame, level: Lev
   // Toutes déjà vues : n'importe laquelle, sauf la dernière jouée.
   const latest = seen.used.findLast((id) => open.some((p) => p.id === id));
   const pool = fresh.length || open.length === 1 ? (fresh.length ? fresh : open) : open.filter((p) => p.id !== latest);
-  const wanted = pool.filter((p) => (seen.tier === undefined ? round >= tier_from_round[p.tier - 1]! : p.tier === seen.tier));
+  const wanted = pool.filter((p) => (seen.tier === undefined ? round >= tiers[p.tier - 1]! : p.tier === seen.tier));
   return pickWeighted(rng, wanted.length ? wanted : pool, (p) => level_weights[LEVELS.indexOf(level) - LEVELS.indexOf(p.level)]!);
 }
 
 /** Tire les questions d'une manche, toutes différentes : une seule, ou plusieurs pour un boss ou une rafale. */
-export function drawPresets(content: Content, rng: Rng, mg: Microgame, level: Level, round: number, used: string[], tier?: number): Preset[] {
+export function drawPresets(content: Content, rng: Rng, mg: Microgame, level: Level, round: number, tiers: Tiers, used: string[], tier?: number): Preset[] {
   const out: Preset[] = [];
-  while (out.length < mg.phases) out.push(nextPreset(content, rng, mg, level, round, { used, exclude: out.map((p) => p.id), tier }));
+  while (out.length < mg.phases) out.push(nextPreset(content, rng, mg, level, round, tiers, { used, exclude: out.map((p) => p.id), tier }));
   return out;
 }

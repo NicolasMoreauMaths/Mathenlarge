@@ -46,6 +46,8 @@ export abstract class Mechanic {
   abstract reveal(): void;
   /** Le temps passe (jamais pendant la pause) : pour ce qui bouge tout seul. */
   tick(_dt: number): void {}
+  /** L'appareil penche, de −1 (à gauche) à 1 (à droite). Seuls les gestes qui vont de côté s'en servent. */
+  tilt(_side: number): void {}
   /** Touche du clavier ; renvoie vrai si elle a servi. */
   key(_key: string): boolean { return false; }
   lock(): void { this.locked = true; this.el.classList.add("locked"); }

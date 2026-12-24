@@ -10,6 +10,7 @@ import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
 import { h } from "../dom.ts";
 import { placeOf, sceneOf } from "../scene.ts";
+import { Tilt } from "../tilt.ts";
 import { hub, stall } from "./hub.ts";
 import { play } from "./play.ts";
 
@@ -166,6 +167,15 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
       ...(prize ? [h("span", { class: "prize-tag" }, icon(prize.visual_preset.drawing), t(profile.collection[prize.id] ? "setup.prize_won" : "setup.prize", { name: prize.name }))] : []));
   };
   render(); greet();
+  /** Sur un appareil qui se tient dans la main : proposer de jouer en le bougeant. */
+  const moves = (): HTMLElement | null => {
+    if (!Tilt.possible) return null;
+    const help = h("small", {}, t("set.tilt_help"));
+    const el = h("button", { type: "button", class: "choice mod tilt", onclick: async () => { const wanted = !app.profile.settings.tilt, on = await app.setTilt(wanted); help.textContent = t(wanted && !on ? "set.tilt_no" : "set.tilt_help"); paint(); } }, icon("telephone-penche"), h("span", {}, h("b", {}, t("set.tilt")), help));
+    const paint = () => { const { tilt } = app.profile.settings; el.classList.toggle("on", tilt); el.setAttribute("aria-pressed", String(tilt)); };
+    paint();
+    return el;
+  };
   const portrait = h("div", { class: "intro-who" }), goldBox = h("div", { class: "gold-box" });
   const dress = () => { if (!c) return; portrait.replaceChildren(app.bust(c.id, "malice").el); goldBox.replaceChildren(goldCard(app, c.id, () => { dress(); goldBox.querySelector<HTMLElement>(".wear")?.focus({ preventScroll: true }); })); };
   dress();
@@ -184,7 +194,7 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
             c && choice.mode === "story" ? houseCard(app, c.id) : null,
             c && choice.mode === "story" ? goldBox : null,
             games.length ? h("ul", { class: "games", "aria-label": t("story.games") }, ...games.map((m) => h("li", { class: m.is_boss ? "boss" : "" }, icon(gameArt(app, m.id)), h("span", {}, m.is_boss ? `${t("story.boss")} : ${m.name}` : m.name), medalIcon(app, m.id)))) : null)),
-        h("section", { class: "poster options" }, ranked ? h("h2", {}, t("setup.difficulty")) : null, ranked ? levels : null, ranked && !profile.settings.pranks ? h("p", {}, t("setup.pranks_off")) : null, h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
+        h("section", { class: "poster options" }, ranked ? h("h2", {}, t("setup.difficulty")) : null, ranked ? levels : null, ranked && !profile.settings.pranks ? h("p", {}, t("setup.pranks_off")) : null, moves(), h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
         h("footer", { class: "launch" }, recap, app.button(t("nav.start"), launch, { cls: "go huge", focus: true })))),
   };
 };

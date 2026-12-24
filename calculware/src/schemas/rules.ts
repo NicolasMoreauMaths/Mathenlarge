@@ -21,7 +21,20 @@ const ModeRules = z.strictObject({
   max_mult: z.number().min(1).max(2.5),
 });
 
-/** Un niveau de difficulté : vitesse de départ, vies, et rythme des farces. */
+/** Où se pose la question, comment elle arrive, et si elle bouge ensuite. Le jeu, lui, reste toujours visible. */
+export const Staging = z.strictObject({
+  id: Id,
+  /** left, right : à côté du jeu, au-dessus du personnage (sur un écran étroit : en haut, en bas). */
+  place: z.enum(["top", "bottom", "left", "right"]),
+  /** elevator, pan : c'est tout l'écran qui défile jusqu'à la question. */
+  entry: z.enum(["drop", "rise", "from_left", "from_right", "plane", "balloon", "close_up", "flip", "elevator", "pan"]),
+  motion: z.enum(["still", "swing", "drift"]),
+  /** Secondes ajoutées : le temps de la retrouver. */
+  bonus_sec: z.number().min(0).max(2),
+});
+export type Staging = z.infer<typeof Staging>;
+
+/** Un niveau de difficulté : questions, vitesse de départ, vies, et rythme des farces. */
 export const Difficulty = z.strictObject({
   id: Id,
   label: shortText(20),
@@ -32,6 +45,22 @@ export const Difficulty = z.strictObject({
   extra_lives: z.number().int().min(-3).max(0),
   score_mult: z.number().min(1).max(5),
   tokens_mult: z.number().min(1).max(4),
+  /** Ce que l'on demande vraiment à l'élève. */
+  questions: z.strictObject({
+    /** Étiquettes affichées au plus (null : toutes), une de plus à partir de la manche « more_from_round ». */
+    max_items: z.number().int().min(3).nullable(),
+    more_from_round: PosInt.nullable(),
+    /** Bonnes réponses à trouver au plus dans le tas ; null : toutes. */
+    max_good: PosInt.nullable(),
+    /** Vrai : certains mini-jeux posent la question à l'envers (« tape les intrus »). */
+    reversed: z.boolean(),
+    /** Secondes ajoutées pour chaque étiquette à juger. */
+    sec_per_item: z.number().min(0).max(2),
+    /** Manche à partir de laquelle chaque effort (tier 1, 2, 3) peut sortir. */
+    tier_from_round: z.tuple([PosInt, PosInt, PosInt]),
+  }),
+  /** La question change de place dès la manche « from_round » ; « moving » : elle peut aussi continuer à bouger. */
+  stagings: z.strictObject({ from_round: PosInt, moving: z.boolean() }),
   /** Farces : dès la manche « from_round », une manche sur « every », « at_once » à la fois. */
   pranks: z.strictObject({ from_round: PosInt, every: PosInt, at_once: PosInt.max(2), on_boss: z.boolean() }),
 });
@@ -73,9 +102,9 @@ export const Rules = z.strictObject({
     max_level_gap: z.number().int().min(0).max(3),
     /** Un chapitre garde au moins ce nombre de mini-jeux différents, même faciles. */
     min_variety: PosInt,
-    /** Manche à partir de laquelle chaque effort (tier 1, 2, 3) peut sortir. */
-    tier_from_round: z.tuple([PosInt, PosInt, PosInt]),
   }),
+  /** Mises en place de la question. La première est la plus simple : elle sert au tout début. */
+  stagings: z.array(Staging).min(4),
   /** Le personnage réagit toutes les N réussites, ou tous les N échecs d'affilée. */
   reactions: z.strictObject({ streak_every: PosInt, fail_streak_every: PosInt }),
   modifiers: z.strictObject({ max_active: PosInt, guides_off_tolerance_mult: z.number().min(1).max(2) }),
@@ -107,6 +136,8 @@ export const Rules = z.strictObject({
     correction: z.string(),
     reduced_motion: z.enum(["system", "on", "off"]),
     visual_aids: z.boolean(),
+    /** Jouer aussi en penchant et en secouant l'appareil. */
+    tilt: z.boolean(),
   }),
   /** Temps qu'il faut au joueur : sert à vérifier que chaque question reste jouable au tempo maximal. */
   playability: z.strictObject({

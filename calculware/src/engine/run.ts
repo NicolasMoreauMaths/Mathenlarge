@@ -18,7 +18,9 @@ import type { Answer, Verdict } from "./judge.ts";
 import { formatNumber } from "./math/quantity.ts";
 import { itemsOf, solve } from "./math/solve.ts";
 import { activate, effectsOf } from "./modifiers.ts";
-import { difficultyOf, drawPranks, prankOf } from "./pranks.ts";
+import { difficultyOf, drawPranks, drawStaging, prankOf, stagingOf } from "./pranks.ts";
+import { askedOf, correctionOf, itemCount, lighten } from "./question.ts";
+import type { Asked } from "./question.ts";
 import { drawPresets, microgameOf, nextMicrogame, nextPreset, openBosses, playable, presetOf } from "./picker.ts";
 import type { Target } from "./picker.ts";
 import { pick, rngFrom, shuffle } from "./rng.ts";
@@ -58,6 +60,10 @@ export type Current = {
   microgame_id: string;
   /** Questions de la manche (une seule, sauf pour un boss) et rang de celle affichée. */
   presets: string[];
+  /** Ce que chaque question montre vraiment : la difficulté peut enlever des étiquettes. */
+  params: Record<string, unknown>[];
+  /** Où se pose chaque question (identifiants de rules.json). */
+  stagings: string[];
   index: number;
   /** Ordre d'affichage des étiquettes, mélangé à chaque manche. */
   choices: string[];
@@ -137,6 +143,9 @@ const diffOf = (c: Content, s: RunState) => difficultyOf(c, s.config.difficulty)
 /** Vitesse de la partie en ce moment. */
 const paceNow = (c: Content, s: RunState): number =>
   paceAfter(c, s.config.mode, c.rules.modes[s.config.mode].same_for_all ? s.round : s.successes, tempoCap(c, s.config.tempo_cap, modifiersOf(c, s)), diffOf(c, s));
+/** La question en cours, telle qu'elle est posée au joueur. */
+export const asked = (c: Content, s: RunState): Asked =>
+  askedOf(microgameOf(c, s.current.microgame_id), presetOf(c, s.current.presets[s.current.index]!), s.current.params[s.current.index]!, diffOf(c, s).questions.reversed);
 const player = (s: RunState): Player => s.players[s.turn]!;
 
 /** Règle de la maison en vigueur : celle du personnage, dans son chapitre seulement. */
@@ -172,7 +181,7 @@ export function startRun(content: Content, config: RunConfig): Step {
     players: config.mode === "relay" ? [fresh(), fresh()] : [fresh()],
     turn: 0, round: 0, since_boss: 0, successes: 0,
     pace: paceAfter(content, config.mode, 0, tempoCap(content, config.tempo_cap, active), diff),
-    current: { microgame_id: "", presets: [], index: 0, choices: [], partners: [], mult: 1, seconds: 0, errors: 0, draft: null, special: null, paused_left: null, pranks: [] },
+    current: { microgame_id: "", presets: [], params: [], stagings: [], index: 0, choices: [], partners: [], mult: 1, seconds: 0, errors: 0, draft: null, special: null, paused_left: null, pranks: [] },
     shown: null, won_last: false, bag: [], used: [], seen: [...config.seen], last_lines: [], house: { free: rule?.type === "detour" ? rule.free : 0, saved: 0, owed: [] }, end: null,
   };
   const effects: Effect[] = [{ type: "pace", mult: state.pace }];
@@ -210,7 +219,7 @@ function chooseMicrogame(c: Content, s: RunState): Microgame {
 
 function beginRound(c: Content, s: RunState, effects: Effect[]): void {
   const { level, mode } = s.config;
-  const relay = mode === "relay";
+  const relay = mode === "relay", diff = diffOf(c, s);
   // Relais : les manches vont par deux (même micro-jeu, même effort, même vitesse), et le premier joueur change à chaque paire.
   const second = relay && s.round % 2 === 1;
   s.round++;
@@ -230,13 +239,17 @@ function beginRound(c: Content, s: RunState, effects: Effect[]): void {
   const sameTier = second ? presetOf(c, s.current.presets[0]!).tier : undefined;
   // En relais, l'effort monte avec les tours de chaque joueur, pas avec le total.
   const depth = relay ? Math.ceil(s.round / 2) : s.round;
-  const presets = owed ? [presetOf(c, owed.preset)] : drawPresets(c, s.rng, mg, level, depth, s.used, sameTier);
+  const presets = owed ? [presetOf(c, owed.preset)] : drawPresets(c, s.rng, mg, level, depth, diff.questions.tier_from_round, s.used, sameTier);
   const mult = paceOf(c, mg, s.pace);
+  const params = presets.map((p) => lighten(s.rng, mg, p, diff, depth));
   // Relais : les deux joueurs subissent les mêmes farces.
-  const drawn = second ? s.current.pranks : drawPranks(c, s.rng, diffOf(c, s), mg, depth, s.current.pranks);
+  const drawn = second ? s.current.pranks : drawPranks(c, s.rng, diff, mg, depth, s.current.pranks);
   // Le tirage a toujours lieu : couper les farces ne change pas la série du défi du jour.
   const pranks = s.config.pranks ? drawn : [];
-  s.current = { microgame_id: mg.id, presets: presets.map((p) => p.id), index: 0, choices: [], partners: [], mult, seconds: secondsFor(c, mg, presets, mult, pranks.map((id) => prankOf(c, id))) + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null, pranks };
+  // La question change de place à chaque fois. Relais : aux mêmes endroits pour les deux joueurs.
+  const stagings = second ? s.current.stagings : presets.reduce<string[]>((out) => [...out, drawStaging(c, s.rng, diff, depth, out.at(-1) ?? s.current.stagings.at(-1) ?? null).id], []);
+  const extra = params.reduce((n, p) => n + itemCount(mg, p) * diff.questions.sec_per_item, 0) + stagings.reduce((n, id) => n + stagingOf(c, id).bonus_sec, 0);
+  s.current = { microgame_id: mg.id, presets: presets.map((p) => p.id), params, stagings, index: 0, choices: [], partners: [], mult, seconds: secondsFor(c, mg, presets, mult, pranks.map((id) => prankOf(c, id)), extra) + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null, pranks };
   s.shown = null;
   showQuestion(c, s);
 
@@ -258,7 +271,7 @@ function beginRound(c: Content, s: RunState, effects: Effect[]): void {
 /** Prépare la question affichée : étiquettes mélangées, jamais déjà rangées. */
 function showQuestion(c: Content, s: RunState): void {
   const cur = s.current;
-  const mg = microgameOf(c, cur.microgame_id), preset = presetOf(c, cur.presets[cur.index]!);
+  const { mg, preset } = asked(c, s);
   s.used.push(preset.id);
   cur.draft = null;
   cur.choices = [];
@@ -284,8 +297,8 @@ function startPlaying(s: RunState): void {
 const correctionSeconds = (c: Content, s: RunState) => c.rules.correction.choices.find((x) => x.id === s.config.correction)!.seconds;
 
 function verdictOf(c: Content, s: RunState, answer: Answer): Verdict {
-  const mg = microgameOf(c, s.current.microgame_id);
-  return judge(mg, presetOf(c, s.current.presets[s.current.index]!), answer, guidesHidden(c, s, mg) ? c.rules.modifiers.guides_off_tolerance_mult : 1);
+  const { mg, preset } = asked(c, s);
+  return judge(mg, preset, answer, guidesHidden(c, s, mg) ? c.rules.modifiers.guides_off_tolerance_mult : 1);
 }
 
 function settle(c: Content, s: RunState, effects: Effect[], right: boolean, given: Answer | null, timeout: boolean): void {
@@ -299,12 +312,14 @@ function settle(c: Content, s: RunState, effects: Effect[], right: boolean, give
   }
   if (!right) {
     const preset = presetOf(c, cur.presets[cur.index]!);
-    s.shown = { ...preset.correction, preset_id: preset.id, given, timeout };
+    s.shown = { ...correctionOf(c, mg, preset, cur.params[cur.index]!, diffOf(c, s).questions.reversed), preset_id: preset.id, given, timeout };
     cur.errors++;
     if (mg.is_boss && !timeout && cur.errors <= c.rules.boss.errors_allowed) {
       // Une erreur pardonnée : on montre la correction, le chrono attend, et une autre question la remplace.
       cur.paused_left = s.stage.left;
-      cur.presets.splice(cur.index, 1, nextPreset(c, s.rng, mg, s.config.level, s.round, { used: s.used, exclude: cur.presets }).id);
+      const diff = diffOf(c, s), next = nextPreset(c, s.rng, mg, s.config.level, s.round, diff.questions.tier_from_round, { used: s.used, exclude: cur.presets });
+      cur.presets.splice(cur.index, 1, next.id);
+      cur.params.splice(cur.index, 1, lighten(s.rng, mg, next, diff, s.round));
       setStage(s, "boss_slip", correctionSeconds(c, s));
       effects.push({ type: "cue", cue: "round_fail" });
       return;
@@ -316,7 +331,7 @@ function settle(c: Content, s: RunState, effects: Effect[], right: boolean, give
 function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, won: boolean, timeout: boolean, given: Answer | null): void {
   const p = player(s), sc = c.rules.scoring, react = c.rules.reactions;
   const ratio = won ? s.stage.left! / s.stage.total! : 0;
-  const rule = houseRule(c, s.config), { special } = s.current, p0 = presetOf(c, s.current.presets[s.current.index]!);
+  const rule = houseRule(c, s.config), { special } = s.current, p0 = asked(c, s).preset;
   let points = 0, house: RoundRecord["house"] = null;
   const plays = (n: number) => { house = { type: rule!.type, n }; };
   if (won) {
@@ -324,7 +339,7 @@ function finishRound(c: Content, s: RunState, effects: Effect[], mg: Microgame, 
     p.best_streak = Math.max(p.best_streak, p.streak);
     s.successes++;
     let base = (mg.is_boss ? sc.boss : sc.success) + sc.speed_bonus_max * ratio + Math.min(sc.streak_bonus_max, (p.streak - 1) * sc.streak_bonus_step);
-    if (rule?.type === "clean_cut" && mg.validator_rule.check === "within_tolerance" && given && judge(mg, p0, given, rule.within) === "right") { base += rule.points; plays(rule.points); }
+    if (rule?.type === "clean_cut" && mg.validator_rule.check === "within_tolerance" && given && judge(asked(c, s).mg, p0, given, rule.within) === "right") { base += rule.points; plays(rule.points); }
     if (rule?.type === "golden_round" && special === "golden") { base *= rule.mult; plays(rule.mult); }
     if (rule?.type === "hidden_clock") base *= rule.mult;
     if (rule?.type === "save_time" && !mg.is_boss) {

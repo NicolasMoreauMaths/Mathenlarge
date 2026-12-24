@@ -313,7 +313,7 @@ test("les modificateurs changent les vies, le score, les repères et le sens", (
 test("chaque question produit un écran complet : consigne remplie, axe qui contient la réponse", () => {
   for (const p of content.presets) {
     const mg = microgameOf(content, p.microgame_id), s = game().state;
-    s.current = { ...s.current, microgame_id: mg.id, presets: [p.id], index: 0 };
+    s.current = { ...s.current, microgame_id: mg.id, presets: [p.id], params: [p.params], index: 0 };
     const v = viewOf(content, s);
     assert.doesNotMatch(v.prompt, /[{}]|undefined|NaN/, p.id);
     if (v.axis) {

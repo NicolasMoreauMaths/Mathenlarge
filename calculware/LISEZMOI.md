@@ -40,6 +40,18 @@ ou les animations réduites.
   micro-jeux jamais vus, puis ceux absents des dernières parties, sortent en premier.
 - **Difficultés** (`rules.json` › `difficulties`) : Normal, puis Corsé et Cauchemar, qui s'ouvrent en battant le boss
   de la difficulté d'avant. Plus de vitesse, plus de farces, moins de vies, plus de points et de jetons.
+- **Questions selon la difficulté** (`difficulties` › `questions`, moteur : `question.ts`) : en Normal, 3 étiquettes (4 à partir
+  de la manche 7) dont 2 bonnes au plus, des consignes directes et du temps pour juger chaque étiquette ; en Corsé, une
+  étiquette de plus ; en Cauchemar, tout, avec quelques consignes à l'envers (« tape les intrus » : `reverse` dans
+  `microgames.json`). La banque garde ses listes complètes : le jeu en retire au tirage, et la correction ne parle que
+  de ce qui était à l'écran.
+- **La question change de place** (`rules.json` › `stagings`) : en haut, en bas, à gauche ou à droite, jamais deux fois de suite
+  au même endroit. Elle tombe, glisse, arrive en remorque, ou c'est tout l'écran qui défile jusqu'à elle. Sur un écran
+  étroit, gauche et droite deviennent haut et bas. Sans les effets, ou avec les animations réduites, elle change de
+  place sans faire de numéro.
+- **Bouger le téléphone** (`src/ui/tilt.ts`, au choix du joueur) : pencher dirige le panier, la voiture et les cartes ; secouer
+  chasse la patte, la peinture, la buée, les pubs et la neige. Le doigt marche toujours. Rien n'est gardé ni envoyé,
+  et le micro n'est jamais utilisé.
 - **Farces** (`pranks.json`) : patte de chat, peinture, panne de courant, neige, fausses pubs… Certaines ajoutent un peu
   de temps (`bonus_sec`, `time_mult`). On peut les couper dans les Réglages.
 - **Jeu libre** : avec les personnages déjà battus, sans vies et sans fin.
@@ -102,6 +114,7 @@ il signale toute erreur en français.
 - moins d'une chance sur trois environ de réussir au hasard ;
 - égalités et comparaisons des corrections, et présence de la bonne valeur ;
 - temps suffisant au tempo maximal (lecture, réflexion, geste), sauf plafond posé par un modificateur ;
+- une consigne à l'envers vise exactement les autres étiquettes, et le piège les cite toutes ;
 - collection et succès réellement faisables ; au moins une vie avec toute combinaison de modificateurs ;
 - longueur des boucles musicales, et un son pour chaque moment du jeu.
 
@@ -116,7 +129,8 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 | `tempo.ts` | vitesse, paliers et plafonds |
 | `picker.ts`, `rng.ts` | tirage des micro-jeux et des questions, hasard à graine |
 | `judge.ts` | juste, faux ou incomplet |
-| `pranks.ts` | tirage des farces selon la difficulté |
+| `question.ts` | la question telle qu'elle est posée : étiquettes retirées, consigne à l'envers, correction accordée |
+| `pranks.ts` | tirage des farces et de la place de la question |
 | `modifiers.ts` | combinaisons permises et effets cumulés |
 | `profile.ts`, `achievements.ts`, `capsules.ts` | progression, records, succès, distributeur, échange |
 | `storage.ts` | sauvegarde localStorage (clé `calculware:profil`) |
@@ -139,7 +153,8 @@ TypeScript et DOM, sans bibliothèque. Elle envoie des évènements au moteur et
 | `mechanics/` | les 20 gestes ; tous passent par `base.ts` (`draft` pendant le geste, `answer` à la fin) |
 | `scene.ts`, `cast.ts`, `trinket.ts`, `art.ts` | décors, personnages animés, bibelots, dessins |
 | `prank-show.ts`, `boom.ts` | les farces à l'écran, l'explosion |
-| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie) et `lieux.css` (décors des menus, couronnes, or) |
+| `main.css` | rassemble `styles.css` (écrans, mise en page), `gestes.css` (gestes récents, farces, album, fin de partie), `lieux.css` (décors des menus, couronnes, or) et `places.css` (la question qui change de place) |
+| `tilt.ts` | pencher et secouer l'appareil |
 
 Dessins : `src/assets/objets/` (SVG 72 × 72, le nom du fichier est celui cité dans les données).
 Un décor de menu (`scenes.json` › `places`) empile un fond, des collines, des objets en l'air (`y` en % de l'écran), un
