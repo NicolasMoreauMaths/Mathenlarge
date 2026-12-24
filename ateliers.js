@@ -71,8 +71,9 @@
         actuelle: function () { return racine.getAttribute('data-classe') || ''; },
         poser: poser,
         poserVue: poserVue,
+        // Retenue le temps de la visite seulement : voir retourDansLeSite()
         retenir: function (niv) {
-            try { if (COURTS[niv]) localStorage.setItem(CLE, niv); else localStorage.removeItem(CLE); } catch (e) {}
+            try { if (COURTS[niv]) sessionStorage.setItem(CLE, niv); else sessionStorage.removeItem(CLE); } catch (e) {}
         }
     };
 
@@ -104,6 +105,15 @@
         }
     };
 
+    // Par défaut, l'accueil montre toutes les classes. La classe choisie n'est gardée
+    // que si l'élève revient d'une page du site (un jeu, un exercice…), pas s'il ouvre
+    // ou recharge l'accueil.
+    function retourDansLeSite() {
+        var nav = performance.getEntriesByType('navigation')[0];
+        var type = nav ? nav.type : 'navigate';
+        return type === 'back_forward' || (type === 'navigate' && document.referrer.indexOf(location.origin + '/') === 0);
+    }
+
     var demandee = '';
     try {
         var params = new URLSearchParams(location.search);
@@ -114,7 +124,9 @@
             history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + location.hash);
             if (demandee) window.mlClasse.retenir(demandee);
         }
-        if (!demandee) demandee = normaliser(localStorage.getItem(CLE));
+        localStorage.removeItem(CLE);   // ancienne version : la classe restait d'une visite à l'autre
+        if (!demandee && retourDansLeSite()) demandee = normaliser(sessionStorage.getItem(CLE));
+        if (!demandee) window.mlClasse.retenir('');
     } catch (e) {}
     poser(demandee);
     poserVue();
