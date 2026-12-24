@@ -325,6 +325,7 @@ export class Vue3D {
     const seuil = e => e.pointerType === "mouse" ? 6 : 11;
     const lache = () => { this.traine = false; if (g?.piece !== undefined) { const f = g; g = null; this.tenue = null; this.vuCase = undefined; this.retour(f.ent); this.jeu.lache(-1); } g = null; if (this.rot) this.rot = null; };
     c.addEventListener("pointerdown", e => {
+      if (e.isPrimary && D.size) { D.clear(); pince = null; bloque = false; lache(); }        // premier doigt posé : un ancien doigt jamais relâché ne compte plus
       D.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { c.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } this.clavierVu = false;
       if (D.size === 2) { lache(); const [a, b] = [...D.values()]; pince = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; bloque = true; return; }
       if (D.size > 2 || bloque) return;
@@ -348,7 +349,7 @@ export class Vue3D {
         g.ent.g.position.set(borne(v.x, -5.5, 5.5), .34, borne(v.z, -5.5, 5.5)); this.contactSous(g.ent); g.ent.contact.visible = true; const s = this.caseSol(e.clientX, e.clientY); if (s !== this.vuCase) { this.vuCase = s; this.dessineMarques(); }
         c.style.cursor = "grabbing"; this.ombres(); this.demande();
       } else {
-        if (!g.bouge) { g.bouge = true; g.px = e.clientX; g.py = e.clientY; }
+        if (!g.bouge) { g.bouge = true; g.px = e.clientX; g.py = e.clientY; if (!g.droit && g.i >= 0) this.jeu.refuse?.(g.i); }
         const dx = e.clientX - g.px, dy = e.clientY - g.py; g.px = e.clientX; g.py = e.clientY; this.vaz = dx * .0062; this.vel = dy * .005; this.az -= this.vaz; this.el = borne(this.el + this.vel, .42, 1.5); g.t = e.timeStamp; c.style.cursor = "move"; this.jeu.camera?.(); this.demande();
       }
     });

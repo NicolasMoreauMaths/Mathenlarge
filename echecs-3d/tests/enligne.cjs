@@ -13,7 +13,7 @@ const faux=()=>{let B={};const E=[];const lire=c=>c.split('/').filter(Boolean).r
     async transaction(f){const v=f(await __lire(c));if(v===undefined)return{committed:false,snapshot:snap(c,await __lire(c))};await __ecrit(c,{'':v});return{committed:true,snapshot:snap(c,v)};},onDisconnect:()=>({set:async()=>{},update:async()=>{},remove:async()=>{},cancel:async()=>{}})});
   window.firebase={initializeApp(){},database:Object.assign(()=>({ref,goOnline(){},goOffline(){}}),{ServerValue:{TIMESTAMP:Date.now(),increment:n=>n}})};};
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-for(const v of ['3d','plat']){const c=await b.newContext({viewport:{width:1100,height:760}}),p=await c.newPage();pages.push(p);p.v=v;p.on('pageerror',e=>ok(false,v+' erreur '+e.message));p.on('dialog',d=>d.accept());await p.route(/gstatic|firebase/,x=>x.abort());
+for(const v of ['3d','plat']){const c=await b.newContext({serviceWorkers:'block',viewport:{width:1100,height:760}}),p=await c.newPage();pages.push(p);p.v=v;p.on('pageerror',e=>ok(false,v+' erreur '+e.message));p.on('dialog',d=>d.accept());await p.route(/gstatic|firebase/,x=>x.abort());
   await p.exposeFunction('__lire',c=>lire(c));await p.exposeFunction('__ecrit',async(c,o)=>{for(const k in o)met(k?c+'/'+k:c,o[k]);base=net(JSON.parse(JSON.stringify(base)))||{};await crie();});
   await p.addInitScript(faux);await p.addInitScript(v=>{localStorage.setItem('echecs-vue',v);localStorage.setItem('echecs-3d-qualite','0');localStorage.setItem('echecs-tuto','non');},v);await p.goto(ADRESSE);}
 const [A,B]=pages;await A.evaluate(()=>openLobby());await A.click('#btn-create');await A.waitForFunction(()=>/^[A-Z2-9]{4}$/.test(document.getElementById('room-code').textContent));const code=await A.textContent('#room-code');
@@ -36,4 +36,10 @@ const L=await A.evaluate(()=>turn)==='w'?[['b1','c3'],['b8','c6']]:[['b8','c6'],
 await B.evaluate(()=>{});await B.click('#btn-resign');for(const p of pages)await p.waitForFunction(()=>!gameOn,null,{timeout:6000}).catch(()=>ok(false,'abandon non reçu'));await calme();
 for(const p of pages){await p.waitForTimeout(900);const r=p.locator('#overlay-end button, #modal-end button, .overlay.show button').filter({hasText:/revanche|rejouer|nouvelle/i}).first();await r.click({timeout:4000}).catch(async()=>{const q=p.locator('#rematch-banner button').first();await q.click({timeout:3000}).catch(()=>ok(false,p.v+' bouton revanche introuvable'));});await p.waitForTimeout(400);}
 for(const p of pages)await p.waitForFunction(()=>gameOn&&history.length===0,null,{timeout:8000}).catch(()=>ok(false,p.v+' revanche non lancée'));await calme();await pareils('revanche');await joue('e2','e4');await joue('e7','e5');
+// salle créée puis quittée : un camarade qui arrive ensuite ne doit pas remplacer la partie lancée contre l'ordinateur
+for(const p of pages){await p.evaluate(()=>goMenu());await p.waitForTimeout(400);}
+await A.reload();await A.waitForTimeout(500);await A.evaluate(()=>openLobby());await A.click('#btn-create');await A.waitForFunction(()=>document.getElementById('lobby-waiting').style.display==='block'&&/^[A-Z2-9]{4}$/.test(document.getElementById('room-code').textContent));const code2=await A.textContent('#room-code');
+await A.click('#lobby-back');await A.waitForTimeout(400);await A.click('#card-solo');await A.locator('#regl-b button',{hasText:'Jouer'}).click();
+await B.evaluate(()=>openLobby());await B.fill('#join-code',code2);await B.click('#btn-join');await A.waitForTimeout(1200);
+ok(await A.evaluate(()=>mode==='solo'&&gameOn&&inputAllowed()),'une salle quittée a remplacé la partie en cours');
 console.log(err?err+' problème(s)':'en ligne : tout est bon');await b.close();process.exit(err?1:0);})().catch(e=>{console.log('ARRÊT',e.message.slice(0,500));process.exit(1);});

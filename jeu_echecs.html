@@ -1708,9 +1708,16 @@ function endGame(winner,reason){
 function closeEnd(){ document.getElementById('modal-end').classList.remove('show'); }
 
 /* ── interactions plateau ── */
+/* Une pièce touchée alors que rien ne peut bouger : on dit pourquoi, au lieu d'un échiquier qui ne répond pas. */
+function ditBlocage(i){
+  if(!board[i]||document.querySelector('.overlay.show'))return;
+  if(!gameOn){ if(mode==='online'||history.length)toast('Cette partie est finie.'+(mode==='online'?'':' Touche « Nouvelle partie » pour rejouer.')); else ouvreRegl(true); }
+  else if(HINT_BUSY)toast('Je cherche ton indice : encore un instant.');
+  else if(turn!==playerColor&&col(board[i])===playerColor)toast(mode==='solo'?'C\'est à l\'ordinateur de jouer.':'C\'est à ton adversaire de jouer.');
+}
 function onSqClick(e){
-  if(!inputAllowed())return;
   const i=parseInt(e.currentTarget.dataset.i);
+  if(!inputAllowed())return ditBlocage(i);
   if(selSq===null){
     if(board[i]&&col(board[i])===playerColor){ selSq=i; legalDests=legalMoves(board,i,playerColor,ep,castling); render(); }
   } else {
@@ -1798,7 +1805,8 @@ document.body.appendChild(document.getElementById('ghost'));
 // Souris, doigt et stylet passent par les mêmes événements « pointer ». Le plateau capture le pointeur :
 // startDrag redessine les cases, et sans capture les mouvements du doigt seraient perdus avec la pièce effacée.
 boardEl.addEventListener('pointerdown',e=>{
-  if(drag.active||e.button>0)return;
+  if(e.button>0)return;
+  if(drag.active){ if(!e.isPrimary)return; endDrag(-1,-1); }   // le geste d'avant n'a jamais été relâché : on l'oublie
   const p=e.target.closest('.piece'); if(!p)return;
   startDrag(parseInt(p.dataset.i),e.clientX,e.clientY);
   if(!drag.active)return;
@@ -2127,6 +2135,8 @@ function showGameScreen(m){
 function goMenu(){
   closeEnd(); fermeRegl(); document.getElementById('modal-promo').classList.remove('show'); document.body.classList.remove('ec-jeu');
   if(mode==='online'){ if(gameOn)pushOnlineResult(opp(playerColor),'resign'); try{sessionStorage.removeItem('chess-room');}catch(e){} if(roomRef){ roomRef.child('presence/'+myUid).remove().catch(()=>{}); } detachRoom(); }
+  else if(roomRef){   // salle d'attente quittée : sinon, un camarade qui arrive plus tard remplacerait la partie en cours
+    try{sessionStorage.removeItem('chess-room');}catch(e){} if(!roomVal||roomVal.status==='waiting')roomRef.remove().catch(()=>{}); detachRoom(); }
   gameOn=false; if(tickId)clearInterval(tickId);
   document.getElementById('screen-game').style.display='none';
   document.getElementById('screen-lobby').style.display='none';
@@ -3117,6 +3127,10 @@ document.getElementById('btn-hint').onclick=function(){
 };
 /* Pendant la recherche de l'indice, on attend sa réponse avant de jouer (moins d'une seconde). */
 const _iaH=inputAllowed; inputAllowed=function(){ return !HINT_BUSY&&_iaH(); };
+/* Une nouvelle partie repart toujours libre : ni indice en attente, ni pièce restée « en main ». */
+const _rbH=resetBoardState; resetBoardState=function(){
+  if(HINT_BUSY){ sfAnnule(); HINT_BUSY=false; const b=document.getElementById('btn-hint'); b.disabled=false; b.innerHTML=ic('indice')+'Indice'; }
+  drag.active=false; drag.from=-1; document.getElementById('ghost').style.display='none'; _rbH(); };
 
 /* Pièces de la couleur c attaquées et mal défendues (pas assez protégées, ou attaquées par moins cher) */
 function enPrise(b,c){
