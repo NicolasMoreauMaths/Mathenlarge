@@ -9,7 +9,7 @@ type Pinceau = (c: CanvasRenderingContext2D, L: number, H: number) => void;
 const D = Math.PI / 2;
 /** L'encre invisible : elle ne se voit que dans le faisceau de la lampe violette. */
 export class Encre {
-  readonly groupe = new THREE.Group(); private u = { p: { value: new THREE.Vector3() }, d: { value: new THREE.Vector3(0, 0, -1) }, on: { value: 0 } }; private variables: { m: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; L: number; H: number; f: (t: Tirage) => Pinceau }[] = []; force = 0;
+  readonly groupe = new THREE.Group(); private u = { p: { value: new THREE.Vector3() }, d: { value: new THREE.Vector3(0, 0, -1) }, on: { value: 0 }, vif: { value: 0 } }; private variables: { m: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; L: number; H: number; f: (t: Tirage) => Pinceau }[] = []; force = 0;
   /** Où est écrit chaque dessin du code : pour savoir quand l'élève le regarde. */
   readonly dessins: Record<Dessin, THREE.Vector3>; readonly mur = new THREE.Vector3(19.38, 1.7, -29.4); private pas: THREE.Object3D[] = [];
   constructor() {
@@ -28,10 +28,12 @@ export class Encre {
   }
   private matiere(t: THREE.Texture): THREE.ShaderMaterial {
     return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { t: { value: t }, ...this.u }, vertexShader: "varying vec2 u;varying vec3 w;void main(){u=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}",
-      fragmentShader: "uniform sampler2D t;uniform vec3 p,d;uniform float on;varying vec2 u;varying vec3 w;void main(){vec3 e=w-p;float l=length(e),c=dot(e/l,d),k=smoothstep(.80,.93,c)*(1.-smoothstep(5.,9.,l))*on,a=texture2D(t,u).a;if(a*k<.01)discard;gl_FragColor=vec4(mix(vec3(.45,.25,1.),vec3(.80,1.,.95),k*.85),a*k);}" });
+      fragmentShader: "uniform sampler2D t;uniform vec3 p,d;uniform float on,vif;varying vec2 u;varying vec3 w;void main(){vec3 e=w-p;float l=length(e),c=dot(e/l,d),k=smoothstep(.80,.93,c)*(1.-smoothstep(5.,9.,l))*on,a=texture2D(t,u).a;if(a*k<.01)discard;vec3 c1=mix(vec3(.45,.25,1.),vec3(.80,1.,.95),k*.85);if(vif>0.)c1=pow(c1,vec3(2.2))*vif;gl_FragColor=vec4(c1,a*k);}" });
   }
   private fixe(x: number, y: number, z: number, cap: number, l: number, h: number, f: Pinceau): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, h) as THREE.BufferGeometry, this.matiere(toile(Math.round(l * 230), Math.round(h * 230), (c, L, H) => { c.fillStyle = "#fff"; f(c, L, H); }))); m.position.set(x, y, z); m.rotation.y = cap; m.renderOrder = 5; this.groupe.add(m); return m; }
   private variable(x: number, y: number, z: number, cap: number, l: number, h: number, f: (t: Tirage) => Pinceau): void { this.variables.push({ m: this.fixe(x, y, z, cap, l, h, () => {}), L: Math.round(l * 230), H: Math.round(h * 230), f }); }
   installer(t: Tirage): void { for (const x of this.variables) { const u = x.m.material.uniforms.t!; (u.value as THREE.Texture).dispose(); u.value = toile(x.L, x.H, (c, L, H) => { c.fillStyle = "#fff"; x.f(t)(c, L, H); }); } }
+  /** 0 : peinte telle quelle ; au-delà : lumineuse, pour l'image avec effets. */
+  briller(k: number): void { this.u.vif.value = k; }
   image(p: THREE.Vector3, d: THREE.Vector3, on: number): void { this.u.p.value.copy(p); this.u.d.value.copy(d).normalize(); this.u.on.value = on; this.groupe.visible = on > .01; }
 }
