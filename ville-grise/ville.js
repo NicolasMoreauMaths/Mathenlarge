@@ -19,11 +19,13 @@
   window.Ville = function(num, Q){
     const S = D[num], quartier = QUARTIERS[num-1], vues = [], peint = Q.map(() => false);
 
-    // une scène complète : l'image grise, les calques et l'œil
-    function scene(){
+    // une scène complète : l'image grise, les calques et l'œil. Avec seul = true : le caméléon détouré, sans décor
+    function scene(seul){
       const v = document.createElement('div'); v.className = 'ville'; v.style.aspectRatio = D.l+'/'+D.h;
-      v.innerHTML = `<img class="fond" src="${dossier}q${num}-gris.webp" alt="" width="${D.l}" height="${D.h}">`;
-      v.calques = [['objet',S.objets],['bande',S.bandes]].map(([t,L]) => L.map((b,i) => {
+      const c = D.cameleon;
+      v.innerHTML = seul ? `<img src="${dossier}cameleon-gris.webp" alt="" style="left:${c[0]}%;top:${c[1]}%;width:${c[2]}%;height:${c[3]}%">`
+        : `<img class="fond" src="${dossier}q${num}-gris.webp" alt="" width="${D.l}" height="${D.h}">`;
+      v.calques = [['objet',S.objets],['bande',S.bandes]].slice(seul ? 1 : 0).map(([t,L]) => L.map((b,i) => {
         const im = new Image(); im.alt = ''; im.className = 'calque'; im.dataset.fichier = `${dossier}q${num}-${t}-${deux(i+1)}.webp`;
         im.style.cssText = `left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`; v.append(im); return im;
       }));
@@ -36,11 +38,11 @@
         else im.classList.toggle('peint', oui); });
     }
     // une vue rapprochée : la zone [gauche, haut, largeur, hauteur] de la scène remplit l'élément
-    function vue(el, zone, marge = 1.35, zoomMax = 5){
+    function vue(el, zone, marge = 1.35, zoomMax = 5, seul = false){
       const l = el.clientWidth, h = el.clientHeight; if(!l) return; el.classList.add('vue');
       const r = D.h/D.l, L = Math.min(l*zoomMax, Math.max(l, Math.min(l/(zone[2]/100*marge), h/(zone[3]/100*marge*r)))), H = L*r;
       const borne = (x, taille, cadre) => taille>cadre ? Math.min(0, Math.max(cadre-taille, x)) : (cadre-taille)/2;
-      const v = scene(); v.style.width = L+'px'; v.style.left = borne(l/2-(zone[0]+zone[2]/2)/100*L, L, l)+'px'; v.style.top = borne(h/2-(zone[1]+zone[3]/2)/100*H, H, h)+'px';
+      const v = scene(seul); v.style.width = L+'px'; v.style.left = borne(l/2-(zone[0]+zone[2]/2)/100*L, L, l)+'px'; v.style.top = borne(h/2-(zone[1]+zone[3]/2)/100*H, H, h)+'px';
       el.append(v); return v;
     }
 
@@ -61,7 +63,7 @@
 
     return {
       nom: i => quartier.noms[i], scene, vue,
-      cameleon: el => vue(el, [S.bandes[0][0], S.bandes.reduce((m,b) => Math.min(m,b[1]), 100), S.bandes[S.bandes.length-1][0]+S.bandes[S.bandes.length-1][2]-S.bandes[0][0], 32], 1.05, 9),
+      cameleon: el => vue(el, D.cameleon, 1.03, 9, true),
       objet: (el, i) => vue(el, S.objets[i]),
       oublie: v => { const k = vues.indexOf(v); if(k>=0) vues.splice(k,1); },
       peins: ok => { ok.forEach((oui,i) => { if(oui!==peint[i]){ peint[i] = oui; vues.forEach(v => pose(v, i, oui)); } }); ville(); }

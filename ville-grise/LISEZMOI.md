@@ -8,6 +8,7 @@ L'ordre des réponses n'a pas d'importance : chaque élément est une image à p
 - `q1-objet-01.webp`, `q1-bande-01.webp` : ce que peint la première question de la feuille 1.
 - `q1-mini-gris.webp`, `q1-mini-couleur.webp` : les vignettes de la partie « La ville », en bas des feuilles.
 - `scenes.js` : la place de chaque image (fabriqué par `atelier/assemble.py`).
+- `cameleon-gris.webp` : le caméléon détouré de la barre du haut (fabriqué par `atelier/petit_cameleon.py`, à lancer après `assemble.py`).
 - `ville.js` : le fonctionnement, et le nom de chaque élément (liste `noms`, dans l'ordre des questions).
 - `ville.css` : la mise en page.
 
