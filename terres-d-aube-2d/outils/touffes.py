@@ -22,3 +22,8 @@ for v in [int(a) for a in sys.argv[1:]] or (1,2,3):
     a=np.asarray(Image.open(f).convert('RGBA')).astype(np.float32)/255;al=a[...,3:];rgb=np.clip(peindre(a[...,:3]*al,2,.45,.5)/np.maximum(al,.02)*1.45,0,1) # claires : la couleur du décor les assombrit ensuite
     H=al.shape[0];y=np.arange(H)[:,None,None];pied=H/2+.2*np.cos(np.radians(11))*PX/L_;al=al*np.clip((pied+6-y)/(H*.2),0,1)**.8 # le pied se fond dans le sol
     im=Image.fromarray((np.concatenate([np.where(al>.02,rgb,0),al],-1)*255+.5).astype(np.uint8)).resize((512,154),Image.LANCZOS);im.save(S+f'/jeu/images/effets/touffe_{v}.webp',quality=88);print('TOUFFE',v,im.getbbox())
+# Les mêmes touffes en herbe d'automne : le vert devient doré (touffe_or_1 … 3).
+from PIL import Image
+for i in(1,2,3):
+    im=Image.open(S+f'/jeu/images/effets/touffe_{i}.webp').convert('RGBA');a=np.asarray(im).astype(np.float32)/255;y=(a[...,:3]@np.array([.3,.59,.11],np.float32))[...,None];y=np.clip(y*1.25,0,1)
+    o=np.clip(np.array([1.12,.86,.36],np.float32)*y**.9+np.array([.10,.05,.02],np.float32)*(1-y),0,1);Image.fromarray((np.concatenate([o,a[...,3:]],-1)*255+.5).astype(np.uint8)).save(S+f'/jeu/images/effets/touffe_or_{i}.webp',quality=90)
