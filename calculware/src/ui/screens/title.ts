@@ -15,6 +15,8 @@ export const titleScreen = (app: App): Screen => {
   return {
     theme: content.audio.screens.title,
     el: h("main", { class: "screen title" }, sceneOf(app, null),
+      // Le jeu est un atelier du site : on revient à son accueil d'ici.
+      h("a", { class: "btn to-site", href: "../index.html", "aria-label": t("title.site_label") }, h("i", { class: "chevron" }), t("title.site")),
       h("div", { class: "logo" }, h("h1", { "aria-label": content.texts.title }, h("span", {}, first), h("span", {}, rest.join(""))), h("p", {}, content.texts.tagline), icon("boum", "logo-boom"), icon("bombe", "logo-bomb")),
       crowd,
       h("div", { class: "title-foot" }, app.button(t("title.play"), start, { cls: "huge go", focus: true }), h("small", {}, t("title.hint", { n: content.characters.length, m: content.microgames.length })))),
