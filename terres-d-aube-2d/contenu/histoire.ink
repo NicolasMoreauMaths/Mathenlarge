@@ -363,6 +363,7 @@ Il manque encore des éclats. Et quelque part, à Halle-Grain, le Faussaire reco
 - else:
     { etape == 12:
         Malo : L'arène est ouverte ! Anselme a des Familiers de pierre, avec des Défenses à virgule.
+        Malo : La pierre craint la Sève et l'Onde. Un Glandou des hautes herbes, sur la Route 1, ça aide !
     - else:
         Malo : J'ai gagné la course ! Bon, l'arène est fermée. Alors je m'entraîne avec des Défenses à virgule.
     }
@@ -567,7 +568,8 @@ Une charrette cassée barre la Route 2. Le charron a laissé un mot : « Je revi
 >>> soigner
 >>> combat anselme
 { not victoire:
-    Anselme : La balance a penché de mon côté. De très peu ! Reprends des forces, et reviens.
+    Anselme : La balance a penché de mon côté. Reprends des forces, et reviens.
+    Anselme : Un conseil. La pierre craint la Sève et l'Onde. Si ton équipe n'en a pas, cherche un Glandou dans les hautes herbes de la Route 1.
     >>> soigner
     >>> plan jeu
     -> END
