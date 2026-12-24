@@ -68,6 +68,11 @@ DOSSIERS_EXCLUS = {
     'apres-la-tempete/atelier',
     'apres-la-tempete/node_modules',
     'apres-la-tempete/.tmp',
+    # Espresso & Équations : le jeu construit sera publié, pas ses sources ni ses tests
+    # (les audits contiennent les réponses).
+    'espresso-et-equations/src',
+    'espresso-et-equations/tests',
+    'espresso-et-equations/node_modules',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -104,6 +109,10 @@ FICHIERS_EXCLUS = {
     'apres-la-tempete/package-lock.json',
     'apres-la-tempete/tsconfig.json',
     'apres-la-tempete/.gitignore',
+    'espresso-et-equations/package.json',  # fabrication d'Espresso & Équations
+    'espresso-et-equations/package-lock.json',
+    'espresso-et-equations/tsconfig.json',
+    'espresso-et-equations/.gitignore',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.

@@ -1,0 +1,33 @@
+// Les réglages communs aux trois scénarios.
+import { z } from "zod";
+import { PosEuros, PosInt, Share } from "./common.ts";
+
+export const Rules = z.strictObject({
+  version: z.literal(1),
+  prices: z.strictObject({
+    step: PosEuros,
+    /** limites de prix, en pourcentage du prix habituel */
+    min_percent: PosInt.max(100),
+    max_percent: PosInt.min(100),
+  }),
+  demand: z.strictObject({
+    /** l'affluence ne dépasse jamais ce pourcentage de l'affluence normale, même avec des prix très bas */
+    max_percent: PosInt.min(100),
+    /** petite part de hasard : ± ce pourcentage chaque jour */
+    noise_percent: Share.max(20),
+  }),
+  reputation: z.strictObject({
+    max: PosInt,
+    /** à cette réputation, l'affluence est normale */
+    neutral: PosInt,
+    /** chaque point au-dessus (ou au-dessous) ajoute (ou retire) ce pourcentage de clients */
+    customers_percent_per_point: z.number().positive().max(2),
+    /** au-dessus de cette satisfaction, la réputation monte ; au-dessous, elle baisse */
+    neutral_satisfaction_percent: Share,
+    /** points de satisfaction d'écart pour un point de réputation */
+    satisfaction_per_point: z.number().positive(),
+    max_change_per_day: PosInt,
+  }),
+  audits: z.strictObject({ max_per_day: PosInt, min_days_between_alerts: PosInt }),
+}).refine((r) => r.reputation.neutral <= r.reputation.max, { path: ["reputation", "neutral"], message: "la réputation neutre dépasse le maximum" });
+export type Rules = z.infer<typeof Rules>;

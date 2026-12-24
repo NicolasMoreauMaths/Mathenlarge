@@ -1,0 +1,142 @@
+// Vérifie toutes les banques : d'abord la forme de chaque fichier, puis leur cohérence, puis l'équilibre des scénarios.
+import type { z } from "zod";
+import { AchievementsFile, AuditsFile, EventsFile, GOOD_SIGN, GlossaryFile, IngredientsFile, RecipesFile, Rules, Scenario, UpgradesFile, minutes } from "../schemas/index.ts";
+import type { Achievement, Audit, GameEvent, Ingredient, Recipe, Term, Upgrade } from "../schemas/index.ts";
+import { fillAudit, looksLike } from "./audit-text.ts";
+import { bestRatio, estimateDay, estimateRun, portionCost, sampleFacts, worstStart } from "./estimate.ts";
+import type { Shelf } from "./estimate.ts";
+
+export type RawContent = Record<"ingredients" | "recipes" | "upgrades" | "events" | "audits" | "achievements" | "glossary" | "rules", unknown> & { scenarios: { file: string; data: unknown }[] };
+export type Content = {
+  ingredients: Ingredient[]; recipes: Recipe[]; upgrades: Upgrade[]; events: GameEvent[]; audits: Audit[];
+  achievements: Achievement[]; glossary: Term[]; rules: Rules; scenarios: Scenario[];
+};
+export type Problem = { level: "error" | "warning"; file: string; where: string; message: string };
+
+const SURVIVAL_DAYS = 3;
+const eur = (n: number) => n.toFixed(2).replace(".", ",") + " €";
+
+export function validateContent(raw: RawContent): { content: Content | null; shelf: Shelf | null; problems: Problem[] } {
+  const problems: Problem[] = [];
+  const report = (level: Problem["level"], file: string) => (where: string, message: string) => { problems.push({ level, file, where, message }); };
+
+  function parse<T extends z.ZodType>(schema: T, data: unknown, file: string): z.infer<T> | null {
+    const r = schema.safeParse(data);
+    if (r.success) return r.data;
+    for (const issue of r.error.issues) report("error", file)(issue.path.join(".") || "fichier", issue.message);
+    return null;
+  }
+  const ingredients = parse(IngredientsFile, raw.ingredients, "ingredients.json")?.ingredients;
+  const recipes = parse(RecipesFile, raw.recipes, "recipes.json")?.recipes;
+  const upgrades = parse(UpgradesFile, raw.upgrades, "upgrades.json")?.upgrades;
+  const events = parse(EventsFile, raw.events, "events.json")?.events;
+  const audits = parse(AuditsFile, raw.audits, "audits.json")?.audits;
+  const achievements = parse(AchievementsFile, raw.achievements, "achievements.json")?.achievements;
+  const glossary = parse(GlossaryFile, raw.glossary, "glossary.json")?.terms;
+  const rules = parse(Rules, raw.rules, "rules.json");
+  const parsed = raw.scenarios.map(({ file, data }) => ({ file: `scenarios/${file}`, scenario: parse(Scenario, data, `scenarios/${file}`) }));
+  if (!raw.scenarios.length) report("error", "scenarios/")("dossier", "aucun scénario");
+  // Inutile de croiser des fichiers mal formés : les messages ci-dessus suffisent.
+  if (!ingredients || !recipes || !upgrades || !events || !audits || !achievements || !glossary || !rules || parsed.some((p) => !p.scenario)) return { content: null, shelf: null, problems };
+  const scenarios = parsed as { file: string; scenario: Scenario }[];
+
+  /** Index par identifiant ; signale les doublons */
+  function index<T extends { id: string }>(items: T[], file: string): Map<string, T> {
+    const map = new Map<string, T>();
+    for (const x of items) { if (map.has(x.id)) report("error", file)(x.id, "identifiant utilisé deux fois"); map.set(x.id, x); }
+    return map;
+  }
+  const shelf: Shelf = { ingredients: index(ingredients, "ingredients.json"), recipes: index(recipes, "recipes.json") };
+  const upgradeById = index(upgrades, "upgrades.json"), eventById = index(events, "events.json"), auditById = index(audits, "audits.json"), termById = index(glossary, "glossary.json");
+  const scenarioById = index(scenarios.map((s) => s.scenario), "scenarios/");
+  index(achievements, "achievements.json");
+  const known = (map: ReadonlyMap<string, unknown>, id: string, kind: string, say: (where: string, message: string) => void, where: string) => {
+    if (!map.has(id)) say(where, `${kind} « ${id} » : introuvable`);
+    return map.has(id);
+  };
+
+  { // Recettes
+    const error = report("error", "recipes.json");
+    for (const r of recipes) {
+      const found = r.stock_ingredients.map((q) => known(shelf.ingredients, q.ingredient_id, "ingrédient", error, r.id));
+      if (new Set(r.stock_ingredients.map((q) => q.ingredient_id)).size < r.stock_ingredients.length) error(r.id, "le même ingrédient est cité deux fois");
+      if (found.includes(false)) continue;
+      const cost = portionCost(r, (id) => shelf.ingredients.get(id)!.pack_cost, shelf);
+      if (Math.abs(cost - r.base_cost) > 1e-6) error(r.id, `base_cost vaut ${r.base_cost} mais les ingrédients coûtent ${Number(cost.toFixed(4))}`);
+      if (r.suggested_price <= r.base_cost) error(r.id, "vendu à perte : suggested_price doit dépasser base_cost");
+      if (Math.abs(r.suggested_price / rules.prices.step - Math.round(r.suggested_price / rules.prices.step)) > 1e-6) error(r.id, `suggested_price n'est pas un multiple de ${eur(rules.prices.step)}`);
+    }
+    for (const i of ingredients) if (!recipes.some((r) => r.stock_ingredients.some((q) => q.ingredient_id === i.id))) report("warning", "ingredients.json")(i.id, "aucune recette ne l'utilise");
+  }
+  for (const u of upgrades) if (Math.sign(u.effect_value) !== GOOD_SIGN[u.effect_type]) report("error", "upgrades.json")(u.id, `avec ${u.effect_type}, effect_value ${u.effect_value} serait une dégradation`);
+  for (const e of events) for (const m of e.modifiers) if ("ingredient_id" in m) known(shelf.ingredients, m.ingredient_id, "ingrédient", report("error", "events.json"), e.id);
+  for (const a of achievements) {
+    const error = report("error", "achievements.json");
+    if (a.when.scope === "day" && a.when.event_id) {
+      const id = a.when.event_id;
+      if (known(eventById, id, "évènement", error, a.id) && !scenarios.some(({ scenario: s }) => s.events.pool.includes(id) || s.events.scripted.some((x) => x.event_id === id))) error(a.id, `impossible à obtenir : aucun scénario n'utilise l'évènement « ${id} »`);
+    }
+    if (a.when.scope === "run" && a.when.scenario_id) known(scenarioById, a.when.scenario_id, "scénario", error, a.id);
+    if (a.when.scope === "audit") {
+      const id = a.when.audit_id;
+      if (known(auditById, id, "audit", error, a.id) && !scenarios.some(({ scenario: s }) => s.audits.includes(id))) error(a.id, `impossible à obtenir : aucun scénario n'utilise l'audit « ${id} »`);
+    }
+  }
+  for (const a of audits) {
+    const error = report("error", "audits.json"), keys = [...a.givens.map((g) => g.key), ...Object.keys(a.params)];
+    for (const t of a.terms) known(termById, t, "mot du lexique", error, a.id);
+    if (new Set(keys).size < keys.length) error(a.id, "deux données portent le même nom");
+    const cited = [a.answer.calc, a.situation, a.question, ...a.explanation, ...a.mistakes.flatMap((m) => [m.calc, m.feedback])].join(" ");
+    for (const k of keys) if (!new RegExp(`\\b${k}\\b`).test(cited)) error(a.id, `la donnée « ${k} » ne sert nulle part`);
+    if (!scenarios.some(({ scenario: s }) => s.audits.includes(a.id))) report("warning", "audits.json")(a.id, "aucun scénario ne l'utilise");
+  }
+
+  const catalogOk = !problems.some((p) => p.level === "error");
+  for (const { file, scenario: s } of scenarios) {
+    const error = report("error", file), warn = report("warning", file);
+    if (!new RegExp(`/scenario-\\d{2}-${s.id}\\.json$`).test(file)) error("id", `« ${s.id} » ne correspond pas au nom du fichier`);
+    const before = problems.length;
+    for (const [where, ids] of [["starting_stock", s.starting_stock.map((x) => x.ingredient_id)], ["delivery.daily_ingredients", s.delivery.daily_ingredients], ["cost_changes", s.cost_changes.flatMap((c) => (c.ingredients === "all" ? [] : c.ingredients))]] as const)
+      for (const id of ids) known(shelf.ingredients, id, "ingrédient", error, where);
+    for (const id of s.recipes) if (known(shelf.recipes, id, "recette", error, "recipes") && shelf.recipes.get(id)!.min_level > s.level) error("recipes", `« ${id} » est réservée au niveau ${shelf.recipes.get(id)!.min_level} et plus`);
+    for (const id of s.upgrades) known(upgradeById, id, "amélioration", error, "upgrades");
+    for (const id of [...s.events.pool, ...s.events.scripted.map((x) => x.event_id)]) known(eventById, id, "évènement", error, "events");
+    for (const id of s.audits) if (known(auditById, id, "audit", error, "audits") && auditById.get(id)!.min_level > s.level) error("audits", `« ${id} » est réservé au niveau ${auditById.get(id)!.min_level} et plus`);
+
+    for (const day of [...s.audit_days, ...s.events.scripted.map((x) => x.day), ...s.cost_changes.map((c) => c.day)]) if (day > s.duration_days) error("jours", `le jour ${day} n'existe pas : le scénario dure ${s.duration_days} jours`);
+    if (s.audit_days.length && !s.audits.some((id) => auditById.get(id)?.trigger.type === "milestone")) error("audits", "des jours d'audit sont prévus, mais aucun audit de type milestone");
+    const share = s.service.slots.reduce((t, x) => t + x.customers_percent, 0);
+    if (Math.abs(share - 100) > 1e-6) error("service.slots", `les parts de clients font ${share} % au lieu de 100 %`);
+    s.service.slots.forEach((x, i) => {
+      if (minutes(x.to) <= minutes(x.from)) error(`service.slots.${x.id}`, "se termine avant de commencer");
+      if (i && minutes(x.from) < minutes(s.service.slots[i - 1]!.to)) error(`service.slots.${x.id}`, "commence avant la fin du créneau précédent");
+    });
+    if (s.starting_reputation > rules.reputation.max) error("starting_reputation", `dépasse le maximum (${rules.reputation.max})`);
+    const { S, A, B } = s.ranks;
+    for (const [hi, lo, name] of [[S, A, "S et A"], [A, B, "A et B"]] as const) if (hi.min_net_profit <= lo.min_net_profit || hi.min_satisfaction_percent < lo.min_satisfaction_percent || hi.max_waste_percent > lo.max_waste_percent) error("ranks", `les rangs ${name} sont dans le mauvais ordre`);
+    if (!catalogOk || problems.length > before) continue; // la suite calcule : il lui faut des données cohérentes
+
+    // Un ingrédient livré tous les n jours doit se garder n jours, sinon l'article manque un jour sur deux.
+    for (const id of new Set(s.recipes.flatMap((r) => shelf.recipes.get(r)!.stock_ingredients.map((q) => q.ingredient_id))))
+      if (!s.delivery.daily_ingredients.includes(id) && shelf.ingredients.get(id)!.shelf_life_days < s.delivery.every_days) error("delivery", `« ${id} » se périme avant la livraison suivante`);
+
+    // Équilibre
+    const worst = worstStart(s, shelf, SURVIVAL_DAYS);
+    if (worst.left < 0) error("starting_cash", `insuffisant : ${SURVIVAL_DAYS} jours sans aucun client coûtent ${eur(worst.fixed)} de coûts fixes et ${eur(worst.stock)} de stock, il manque ${eur(-worst.left)}`);
+    const first = estimateDay(s, shelf), best = bestRatio(s, shelf), bestTotal = estimateRun(s, shelf, best);
+    if (first.profit <= 0) error("équilibre", `aux prix habituels, une journée moyenne perd ${eur(-first.profit)}`);
+    if (bestTotal < A.min_net_profit) error("ranks.A", `${A.min_net_profit} € semble hors d'atteinte : même aux meilleurs prix, le scénario rapporte environ ${Math.round(bestTotal)} €`);
+    if (S.min_net_profit > bestTotal * 1.5) warn("ranks.S", `${S.min_net_profit} € est très haut (environ ${Math.round(bestTotal)} € aux meilleurs prix)`);
+
+    // Chaque audit doit donner une question juste avec des données vraisemblables
+    for (const id of s.audits) {
+      try {
+        const audit = auditById.get(id)!, { facts, names } = sampleFacts(s, shelf, audit.focus), q = fillAudit(audit, facts, names);
+        if (!(q.answer.value > 0)) error(`audit ${id}`, `sur une journée type, la réponse vaut ${q.answer.value}`);
+        for (const m of q.mistakes) if (looksLike(q.answer.value, m.value)) warn(`audit ${id}`, `sur une journée type, une erreur fréquente donne la bonne réponse (${m.value})`);
+      } catch (e) { error(`audit ${id}`, (e as Error).message); }
+    }
+  }
+  const content = problems.some((p) => p.level === "error") ? null : { ingredients, recipes, upgrades, events, audits, achievements, glossary, rules, scenarios: scenarios.map((s) => s.scenario) };
+  return { content, shelf: content && shelf, problems };
+}
