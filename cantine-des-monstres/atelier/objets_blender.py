@@ -49,14 +49,13 @@ TAS = lambda q: [['@' + q, 0, 0, 0, .8, 0, -.25]]
 OBJETS = {
     # les plats
     'plat-ragout': [['pot-stew', 0, 0, 0, 1.45]], 'plat-soupe': [['bowl-soup', 0, 0, 0, 2.05]], 'plat-donuts': [['plate-rectangle', 0, 0, 0, 1.55], *DONUTS(1.6)],
-    'plat-jus': [['mug', -.36, 0, .1, 1.7, 0, -.5], ['@jus', -.36, .42, .1, .2], ['mug', .4, 0, -.1, 1.7, 0, -.5], ['@jus', .4, .42, -.1, .2]],
+    'plat-jus': [['mug', -.36, 0, .1, 1.7, 0, -.5], ['@jus', -.36, .4, .1, .155], ['mug', .4, 0, -.1, 1.7, 0, -.5], ['@jus', .4, .4, -.1, .155]],
     'plat-citrouilles': TAS('citrouilles'), 'plat-carottes': TAS('carottes'), 'plat-champignons': TAS('champignons'),
     'plat-betterave': [['@tonneau', -.14, .3, -.05, 1.25, 0, .45], ['beet', .52, .02, .42, 1.7, 0, 0, -.25], ['beet', .74, .02, .2, 1.5, 0, 1, .2]],
     'plat-cuisson': [['pot', 0, 0, 0, 1.5], ['pumpkin-basic', -.16, .42, .1, .95], ['pumpkin-basic', .2, .4, -.06, .9, 0, 1]],
     # les parts servies
     'part-ragout': [['plate-dinner', 0, 0, 0, 1.15]], 'part-soupe': [['bowl-broth', 0, 0, 0, 1.75]], 'part-donuts': [['plate', 0, 0, 0, 1.15], ['donut-sprinkles', -.18, .05, .05, 1.5], ['donut-chocolate', .2, .05, .1, 1.5, 0, 1]],
-    'part-jus': [['mug', -.05, 0, 0, 1.9, 0, -.5], ['@jus', -.05, .47, 0, .22]], 'part-pieces': [*pile(-.3, 0, 3), *pile(.12, -.18, 5), *pile(.2, .28, 2), ['@piece', -.12, .03, .36, 1], ['@piece', .58, .03, .12, 1]],
-    'assiette': [['plate', 0, 0, 0, 1.15], ['utensil-fork', -.72, .02, .05, 1.1], ['utensil-knife', .72, .02, .05, 1.1]],
+    'part-jus': [['mug', -.05, 0, 0, 1.9, 0, -.5], ['@jus', -.05, .45, 0, .172]], 'part-pieces': [*pile(-.3, 0, 3), *pile(.12, -.18, 5), *pile(.2, .28, 2), ['@piece', -.12, .03, .36, 1], ['@piece', .58, .03, .12, 1]],
     # les ustensiles de la cuisine, du marché, de la route
     'outil-fois': [['pot', 0, 0, 0, 1.25], ['cooking-spoon', .22, .42, -.02, 1.35, 0, .5, -1.05], ['pumpkin-basic', -.62, 0, .3, .8], ['mushroom', .6, 0, .42, 2]],
     'outil-divise': [['cutting-board', 0, 0, 0, 1.55, 0, PI / 2], ['cooking-knife-chopping', .02, .14, .05, 1.75, 0, -.45]],

@@ -68,7 +68,7 @@ def fil(pts, r, m):
     for q, p in zip(s.points, pts): q.co = (*P(*p), 1)
     o = bpy.data.objects.new('fil', c); c.materials.append(m); bpy.context.collection.objects.link(o); return o
 # Un modèle des kits : bords adoucis, petites nuances, et plusieurs copies possibles
-RONDS = ('donut', 'pumpkin', 'beet', 'carrot', 'cabbage', 'mushroom', 'apple', 'orange', 'honey', 'onion', 'tomato', 'eggplant', 'paprika', 'lemon', 'rollingPin', 'loaf', 'tree')   # à lisser
+RONDS = ('donut', 'pot', 'bowl', 'plate', 'cooking-spoon', 'pumpkin', 'beet', 'carrot', 'cabbage', 'mushroom', 'apple', 'orange', 'honey', 'onion', 'tomato', 'eggplant', 'paprika', 'lemon', 'rollingPin', 'loaf', 'tree')   # à lisser
 MODELES = {}
 def modele(kit, nom):
     if (kit, nom) not in MODELES:
