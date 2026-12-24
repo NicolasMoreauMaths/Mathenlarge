@@ -105,7 +105,14 @@ export function validateContent(raw: RawContent): { content: Content | null; she
       for (const c of x.choices) if (c.event_id) known(eventById, c.event_id, "évènement", error, x.id);
       for (const l of [...x.lines, ...x.choices.flatMap((c) => c.reply)]) if (l.who !== "narrateur" && known(people, l.who, "personnage", error, x.id) && !people.get(l.who)!.moods.includes(l.mood)) error(x.id, `${l.who} n'a pas de visage « ${l.mood} »`);
     }
-    for (const x of [...story.scenes, ...story.threads]) { const at = x.seats.map((p) => `${p.table}${p.side}`); if (new Set(at).size < at.length) error(x.id, "deux personnes sur la même chaise"); for (const p of x.seats) known(people, p.who, "personnage", error, x.id); }
+    const speak = (where: string, lines: readonly { who: string; mood: string; text: string }[]) => { for (const l of lines) {
+      if (l.who !== "narrateur" && !staffById.has(l.who) && known(people, l.who, "personnage", error, where) && !people.get(l.who)!.moods.includes(l.mood as never)) error(where, `${l.who} n'a pas de visage « ${l.mood} »`);
+      if (/[{}]/.test(l.text.replace(/\{(cafe|jours|clients)\}/g, ""))) error(where, "seuls {cafe}, {jours} et {clients} sont remplacés");
+    } };
+    const { party: p } = story; speak("party", [...p.opening, ...p.team, ...Object.values(p.ranks).flat(), ...p.closing, ...p.free]);
+    for (const l of p.team) known(staffById, l.who, "personne", error, "party.team"); for (const x of staff) if (!p.team.some((l) => l.who === x.id)) error("party.team", `« ${x.id} » n'a rien à dire`);
+    for (const t of story.threads) speak(t.id, t.finale.lines); for (const x of story.scenes) for (const c of x.choices) { if (!c.ending !== !c.finale) error(x.id, "un choix qui termine le fil a une fin (ending) et un mot pour la soirée (finale)"); if (c.finale) speak(x.id, c.finale.lines); }
+    for (const x of [...story.scenes, ...story.threads, ...story.threads.map((t) => ({ id: t.id, seats: t.finale.seats })), ...story.scenes.flatMap((x) => x.choices.flatMap((c) => (c.finale ? [{ id: x.id, seats: c.finale.seats }] : [])))]) { const at = x.seats.map((p) => `${p.table}${p.side}`); if (new Set(at).size < at.length) error(x.id, "deux personnes sur la même chaise"); for (const p of x.seats) known(people, p.who, "personnage", error, x.id); }
   }
   for (const u of upgrades) for (const x of u.more_effects) if (Math.sign(x.value) !== GOOD_SIGN[x.type]) report("error", "upgrades.json")(u.id, `${x.type} ${x.value} serait une dégradation`);
   for (const u of upgrades) if (Math.sign(u.effect_value) !== GOOD_SIGN[u.effect_type]) report("error", "upgrades.json")(u.id, `avec ${u.effect_type}, effect_value ${u.effect_value} serait une dégradation`);

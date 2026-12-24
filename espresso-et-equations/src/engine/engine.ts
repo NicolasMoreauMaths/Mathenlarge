@@ -7,7 +7,7 @@ import type { Shelf } from "./economics.ts";
 import { chooseAudit, correctAudit } from "./audits.ts";
 import type { AuditResult } from "./audits.ts";
 import { createRng, pick } from "./rng.ts";
-import { castOf, nextScene, playScene } from "./story.ts";
+import { castOf, nextScene, partyOf, playScene } from "./story.ts";
 import type { Rng } from "./rng.ts";
 
 const sum = <T>(list: readonly T[], f: (x: T) => number) => list.reduce((t, x) => t + f(x), 0);
@@ -37,7 +37,14 @@ export function createEngine(content: Content) {
   const { rules } = content;
   function need<T>(map: ReadonlyMap<string, T>, id: string): T { const x = map.get(id); if (!x) throw new Error(`« ${id} » : introuvable`); return x; }
 
-  const scenarioOf = (s: RunState): Scenario => need(scenarios, s.scenario_id);
+  /** Le scénario de la partie ; en mode libre, avec les prix que les fournisseurs ont changés depuis */
+  const longer = new WeakMap<object, Scenario>();
+  const scenarioOf = (s: RunState): Scenario => {
+    const sc = need(scenarios, s.scenario_id); if (!s.free) return sc;
+    let x = longer.get(s.free); if (!x) longer.set(s.free, (x = { ...sc, cost_changes: [...sc.cost_changes, ...s.free.cost_changes] })); return x;
+  };
+  /** Jours encore à jouer, aujourd'hui compris ; sans fin en mode libre */
+  const daysLeft = (s: RunState) => (s.free ? Infinity : scenarioOf(s).duration_days - s.day + 1);
   const menuOf = (s: RunState): Recipe[] => scenarioOf(s).recipes.map((id) => need(shelf.recipes, id));
   const openingDay = (s: RunState, day = s.day) => { const d = scenarioOf(s).opening_days; return d[(day - 1) % d.length]!; };
 
@@ -53,15 +60,41 @@ export function createEngine(content: Content) {
 
   /** Tire les évènements de toute la partie : ceux du scénario d'abord, puis le hasard, jamais deux à la fois. */
   function planEvents(sc: Scenario, rng: Rng): RunState["events"] {
-    const span = (e: GameEvent, start: number) => ({ event_id: e.id, start, end: Math.min(sc.duration_days, start + e.duration_days - 1) });
-    const plan = sc.events.scripted.map((x) => span(need(events, x.event_id), x.day)), pool = sc.events.pool.map((id) => need(events, id));
-    for (let day = 2; day <= sc.duration_days; day++) {
+    return draw(rng, sc, sc.events.pool, sc.events.scripted.map((x) => span(x.event_id, x.day, sc.duration_days)), 2, sc.duration_days, sc.duration_days);
+  }
+  const span = (id: string, start: number, last: number) => ({ event_id: id, start, end: Math.min(last, start + need(events, id).duration_days - 1) });
+  function draw(rng: Rng, sc: Scenario, ids: readonly string[], before: RunState["events"], from: number, to: number, last: number): RunState["events"] {
+    const plan = [...before], pool = ids.map((id) => need(events, id));
+    for (let day = from; day <= to; day++) {
       const lucky = rng() * 100 < sc.events.daily_chance_percent;
-      const free = (e: GameEvent) => { const { start, end } = span(e, day); return !plan.some((p) => p.start <= end && start <= p.end) && plan.at(-1)?.event_id !== e.id; };
+      const free = (e: GameEvent) => { const { start, end } = span(e.id, day, last); return !plan.some((p) => p.start <= end && start <= p.end) && plan.at(-1)?.event_id !== e.id; };
       const event = lucky ? pick(rng, pool, (e) => (free(e) ? e.probability_weight : 0)) : null;
-      if (event) plan.push(span(event, day));
+      if (event) plan.push(span(event.id, day, last));
     }
     return plan.sort((a, b) => a.start - b.start);
+  }
+
+  // ─── Mode libre ───
+  /** Tire la suite des imprévus et des changements de prix, avant que le journal n'en ait besoin */
+  const farthest = Math.max(...content.events.map((e) => e.notice_days));
+  function planAhead(s: RunState): RunState {
+    if (!s.free || s.day + farthest < s.free.planned_until) return s;
+    const sc = scenarioOf(s), { plan_days, prices } = rules.free_mode, from = s.free.planned_until + 1, to = from + plan_days - 1, rng = createRng(s.seed, `libre-${from}`), used = usedIngredients(s), changes = [...s.free.cost_changes];
+    const plan = draw(rng, sc, [...new Set([...sc.events.pool, ...sc.events.scripted.map((x) => x.event_id)])], s.events.filter((e) => e.end >= s.day - 1), from, to, Infinity);
+    for (let day = from; day <= to; day++) if ((day - s.free.since + 1) % prices.every_days === 0) {
+      const id = pick(rng, used, () => 1)!, now = packCostOn(need(shelf.ingredients, id), { ...sc, cost_changes: [...need(scenarios, sc.id).cost_changes, ...changes] }, day), usual = need(shelf.ingredients, id);
+      const ok = (p: number) => { const share = percentOf(evolve(now, p), usual.pack_cost); return share >= prices.min_percent && share <= prices.max_percent; };
+      const percent = pick(rng, prices.percents, (p) => (ok(p) ? 1 : 0)); if (percent == null) continue;
+      const say = percent > 0 ? prices.up : prices.down, fill = (t: string) => t.replaceAll("{nom}", usual.name).replaceAll("{p}", String(Math.abs(percent)));
+      changes.push({ day, ingredients: [id], percent, title: fill(say.title), text: fill(say.text) });
+    }
+    return { ...s, events: plan, free: { ...s.free, planned_until: to, cost_changes: changes } };
+  }
+  /** Le scénario est fini, le café reste ouvert : même caisse, même équipe, mêmes prix, et plus de date de fin */
+  function goFree(s: RunState): RunState {
+    if (s.status !== "finished" || s.pending_audit || s.free) throw new Error("Le mode libre s'ouvre à la fin d'un scénario réussi.");
+    const last = s.history.at(-1)!.day;
+    return planAhead({ ...s, status: "running", day: last + 1, accounts: null, history: s.history.slice(-rules.free_mode.history_days), free: { since: last + 1, planned_until: last, weeks: [], cost_changes: [] } });
   }
 
   // ─── Matériel et équipe ───
@@ -189,7 +222,7 @@ export function createEngine(content: Content) {
       scenario_id: sc.id, seed, zen, status: "running", day: 1, cash: sc.starting_cash, reputation: sc.starting_reputation,
       stock: sc.starting_stock.map((x) => { const i = need(shelf.ingredients, x.ingredient_id); return { ingredient_id: i.id, quantity: x.packs * i.pack_size, delivered_on: 1, unit_cost: i.pack_cost / i.pack_size }; }),
       upgrades: [], events: planEvents(sc, createRng(seed, "events")), prices: Object.fromEntries(sc.recipes.map((id) => [id, need(shelf.recipes, id).suggested_price])),
-      history: [], pending_audit: null, audits: [], staff: [], automation: { orders: true, safety_percent: rules.automation.safety_percent.default }, story: [], accounts: null, closed: false,
+      history: [], pending_audit: null, audits: [], staff: [], automation: { orders: true, safety_percent: rules.automation.safety_percent.default }, story: [], accounts: null, free: null, closed: false,
     };
   }
   /** Le hasard de la journée à venir : dépend de la partie et du jour, jamais de l'horloge */
@@ -261,26 +294,30 @@ export function createEngine(content: Content) {
     const inspections = modifiers(state, "inspection"), failed = inspections.filter((m) => waste_percent > m.max_waste_percent), fine = sum(failed, (m) => m.fine);
     const { neutral_satisfaction_percent, satisfaction_per_point, max_change_per_day, max } = rules.reputation;
     const today = state.events.filter((e) => e.start === state.day).flatMap((e) => need(events, e.event_id).modifiers);
-    const reputation = clamp(Math.round((state.reputation
+    const profit = cents(revenue - used_cost - wasted_cost - fixed_costs - fine), till = cents(state.cash - ordersCost - upgradesCost + revenue - fixed_costs - fine), empty = !state.zen && till < -sc.overdraft_limit;
+    // En mode libre, on ne perd pas son café : la caisse est renflouée, et le quartier en parle.
+    const { rescue: help } = rules.free_mode, rescue = empty && state.free ? cents(help.cash - till) : 0, cash = cents(till + rescue);
+    const reputation = clamp(Math.round((state.reputation + (rescue ? help.reputation : 0)
       + (customers ? clamp((satisfaction_percent - neutral_satisfaction_percent) / satisfaction_per_point, -max_change_per_day, max_change_per_day) : -max_change_per_day)
       + total(effect(setup, "reputation_per_day")) + sum(today, (m) => (m.type === "reputation" ? m.points : 0))
       + sum(inspections, (m) => (failed.includes(m) ? m.fail_reputation : m.pass_reputation))) * 10) / 10, 0, max);
-    const profit = cents(revenue - used_cost - wasted_cost - fixed_costs - fine), cash = cents(state.cash - ordersCost - upgradesCost + revenue - fixed_costs - fine);
     const lost = (key: "lost_stock" | "lost_menu" | "lost_queue") => sum(slots, (x) => x[key]);
     const report: DayReport = {
       day: state.day, events: eventsOn(state).map((e) => e.id), customers, sold, lost_stock: lost("lost_stock"), lost_menu: lost("lost_menu"), lost_queue: lost("lost_queue"),
-      slots, items, missing, wasted, revenue, used_cost, wasted_cost, fixed_costs, fine, wages, profit, orders_cost: ordersCost, upgrades_cost: upgradesCost,
+      slots, items, missing, wasted, revenue, used_cost, wasted_cost, fixed_costs, fine, wages, profit, rescue, orders_cost: ordersCost, upgrades_cost: upgradesCost,
       satisfaction_percent, waste_percent, margin_rate_percent: marginRate(revenue, used_cost), reputation, cash,
     };
 
-    const status = !state.zen && cash < -sc.overdraft_limit ? "bankrupt" : state.day >= sc.duration_days ? "finished" : "running";
+    const status = empty && !state.free ? "bankrupt" : !state.free && state.day >= sc.duration_days ? "finished" : "running";
+    const history = [...state.history, report].slice(state.free ? -rules.free_mode.history_days : 0), week = sc.opening_days.length;
+    const free = state.free && (state.day - state.free.since + 1) % week === 0 ? { ...state.free, weeks: [...state.free.weeks, cents(sum(history.slice(-week), (d) => d.profit))] } : state.free;
     const evening: RunState = {
       ...state, status, cash, reputation, ...setup, prices: Object.fromEntries(menu.map((r) => [r.id, decisions.prices[r.id]!])),
-      stock: stock.filter((b) => b.quantity > 1e-9), history: [...state.history, report],
+      stock: stock.filter((b) => b.quantity > 1e-9), history, free,
     };
     const audit = status === "bankrupt" ? null : chooseAudit(evening, { content, scenario: sc, shelf, packCost: (id) => packCost(evening, id) });
     return {
-      ...evening, day: status === "running" ? state.day + 1 : state.day, pending_audit: audit?.filled ?? null,
+      ...planAhead({ ...evening, day: status === "running" ? state.day + 1 : state.day }), pending_audit: audit?.filled ?? null,
       audits: audit ? [...state.audits, { day: state.day, audit_id: audit.filled.id, alert: audit.alert, right: null, cash: 0 }] : state.audits,
     };
   }
@@ -319,8 +356,9 @@ export function createEngine(content: Content) {
   // ─── L'histoire ───
   const sceneNow = (s: RunState, moment: "morning" | "evening") => nextScene(content.story, scenarioOf(s), s, moment);
   const tellScene = (s: RunState, sceneId: string, choice: number) => { const x = content.story.scenes.find((y) => y.id === sceneId); if (!x) throw new Error(`« ${sceneId} » : scène introuvable`); return playScene(scenarioOf(s), content.events, s, x, choice, rules.reputation.max); };
+  const party = (s: RunState, cafe: string) => partyOf(content.story, scenarioOf(s), s, summarize(s), cafe, rules.reputation.max);
   const cast = (s: RunState) => castOf(content.story, scenarioOf(s), s);
 
-  return { content, shelf, setupAfter, can, service, wageOf, wagesOf, trainingCost, sceneNow, tellScene, cast, startRun, dayRng, stepDay, answerAudit, summarize, defaultDecisions, checkDecisions, quote, demand, scenarioOf, menuOf, openingDay, eventsOn, announced, packCost, itemCost, fixedCostsOf, stockOf, usedIngredients, delivers, maxPacks, priceBounds, lastDay };
+  return { content, shelf, setupAfter, can, service, wageOf, wagesOf, trainingCost, sceneNow, tellScene, cast, party, daysLeft, goFree, startRun, dayRng, stepDay, answerAudit, summarize, defaultDecisions, checkDecisions, quote, demand, scenarioOf, menuOf, openingDay, eventsOn, announced, packCost, itemCost, fixedCostsOf, stockOf, usedIngredients, delivers, maxPacks, priceBounds, lastDay };
 }
 export type Engine = ReturnType<typeof createEngine>;

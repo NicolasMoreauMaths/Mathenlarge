@@ -1,9 +1,9 @@
 // Les fenêtres : réglages, lexique, succès, objectifs, présentation d'un scénario. <dialog> gère le clavier et la touche Échap.
-import { rankGoals } from "../engine/dashboard.ts";
+import { rankGoals, weekOf } from "../engine/dashboard.ts";
 import { threadsOf } from "../engine/story.ts";
 import type { Scenario, Settings, Term } from "../schemas/index.ts";
 import type { App } from "./app.ts";
-import { eur, h, percent, pic, plural, portrait } from "./dom.ts";
+import { eur, h, percent, pic, plural, portrait, signed } from "./dom.ts";
 import { faceOf } from "./story.ts";
 
 type Child = Node | string | false | null;
@@ -30,6 +30,9 @@ export function createDialogs(app: App) {
       h("ul", { class: "achievements" }, [...content.achievements].sort((a, b) => Number(won(b.id)) - Number(won(a.id))).map((a) => h("li", { class: won(a.id) ? "won" : "" }, pic(won(a.id) ? "succes" : "cadenas", "", won(a.id) ? "Obtenu" : "À obtenir"), h("div", null, h("strong", null, a.title), h("p", null, a.text)))))]);
   }
   function goals() {
+    const week = weekOf(app.engine, app.run, app.phase === "evening" || app.phase === "audit" ? app.last.day : app.run.day);
+    if (week) return void open("etoile", "Ta meilleure semaine", [h("p", { class: "mission" }, week.best == null ? "Fais le plus grand bénéfice possible cette semaine : ce sera ton premier record." : `Bats ton record : ${signed(week.best)} de bénéfice en une semaine.`),
+      h("p", null, `Semaine ${week.number} : ${signed(week.profit)} après ${plural(week.played, "jour")} sur ${week.length}.`), h("p", { class: "quiet" }, "On additionne les bénéfices de chaque journée, sans les travaux ni les formations.")]);
     const { engine, run } = app, sc = engine.scenarioOf(run), ok = (text: string, yes: boolean) => h("td", { class: yes ? "yes" : "no" }, text, h("span", null, yes ? " ✓" : ""));
     open("etoile", "Ta mission", [h("p", { class: "mission" }, sc.mission), h("p", null, `Voici ce qu'il faut à la fin des ${sc.duration_days} jours. Un ✓ : c'est bon pour l'instant.`),
       h("table", { class: "goals" }, h("thead", null, h("tr", null, ["Rang", "Bénéfice net", "Clients servis", "Gaspillage"].map((x) => h("th", { scope: "col" }, x)))), h("tbody", null, rankGoals(engine, run).map((g) => h("tr", null, h("th", { scope: "row" }, pic(`rang-${g.rank}`, "", `Rang ${g.rank}`)), ok(`${eur(g.profit)} ou plus`, g.profitOk), ok(`${percent(g.satisfaction)} ou plus`, run.history.length > 0 && g.satisfactionOk), ok(`${percent(g.waste)} ou moins`, run.history.length > 0 && g.wasteOk))))),

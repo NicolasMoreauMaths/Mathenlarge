@@ -66,7 +66,7 @@ function facts(state: RunState, c: AuditContext, focus: Audit["focus"]): { facts
 export function chooseAudit(state: RunState, c: AuditContext): { filled: FilledAudit; alert: boolean } | null {
   const { day } = state.history.at(-1)!, { min_days_between_alerts, min_days_between_same } = c.content.rules.audits, now = indicators(state, c);
   const asked = (id: string) => state.audits.filter((a) => a.audit_id === id), pool = c.scenario.audits.map((id) => c.content.audits.find((a) => a.id === id)!);
-  const milestone = c.scenario.audit_days.includes(day), lastAlert = state.audits.filter((a) => a.alert).at(-1)?.day ?? -Infinity;
+  const milestone = (state.free ? (day - state.free.since + 1) % c.content.rules.free_mode.audit_every_days === 0 : c.scenario.audit_days.includes(day)), lastAlert = state.audits.filter((a) => a.alert).at(-1)?.day ?? -Infinity;
   const candidates = pool.filter(({ id, trigger: t }) => milestone ? t.type === "milestone"
     : t.type === "indicator" && day - lastAlert >= min_days_between_alerts && day - (asked(id).at(-1)?.day ?? -Infinity) >= min_days_between_same
       && (t.op === "above" ? now[t.indicator] > t.value : now[t.indicator] < t.value));

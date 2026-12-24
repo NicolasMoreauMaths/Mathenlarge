@@ -7,6 +7,10 @@ export const minutes = (hour: string) => Number(hour.slice(0, 2)) * 60 + Number(
 
 const RankRule = z.strictObject({ min_net_profit: z.number(), min_satisfaction_percent: Share, max_waste_percent: Share });
 
+/** Une hausse ou une baisse durable chez les fournisseurs */
+export const CostChange = z.strictObject({ day: PosInt, ingredients: z.union([z.literal("all"), uniqueList(Id).min(1)]), percent: Change, title: Text.max(50), text: Text.max(240) });
+export type CostChange = z.infer<typeof CostChange>;
+
 export const Scenario = z.strictObject({
   version: z.literal(1),
   id: Id,
@@ -56,7 +60,7 @@ export const Scenario = z.strictObject({
   psychological_prices: z.strictObject({ endings_cents: uniqueList(PosInt.max(99)).min(1), attraction_percent: PosInt }).nullable(),
 
   /** hausses et baisses durables, qui s'enchaînent (+20 % puis +10 % ne font pas +30 %) */
-  cost_changes: z.array(z.strictObject({ day: PosInt, ingredients: z.union([z.literal("all"), uniqueList(Id).min(1)]), percent: Change, title: Text.max(50), text: Text.max(240) })),
+  cost_changes: z.array(CostChange),
   events: z.strictObject({
     daily_chance_percent: Share,
     pool: uniqueList(Id),

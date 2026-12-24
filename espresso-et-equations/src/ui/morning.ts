@@ -1,5 +1,5 @@
 // Le matin : la carte, la réserve, les améliorations, le carnet, et le comptoir du bas avec le bouton pour ouvrir.
-import { forecast, ledger, nextDelivery, pantry, priceNews, rankGoals, salesByItem } from "../engine/dashboard.ts";
+import { forecast, ledger, nextDelivery, pantry, priceNews, rankGoals, salesByItem, weekOf } from "../engine/dashboard.ts";
 import type { Tab, Upgrade } from "../schemas/index.ts";
 import type { App } from "./app.ts";
 import { cashChart, revenueChart, salesChart } from "./charts.ts";
@@ -20,13 +20,16 @@ export function step(app: App, key: string, sign: "+" | "−", label: string, di
 
 export function hud(app: App): HTMLElement[] {
   const { engine, save, phase } = app, run = phase === "service" && app.before ? app.before : app.run, sc = engine.scenarioOf(run), day = phase === "morning" || phase === "service" ? run.day : app.last.day;
-  const net = engine.summarize(run).netProfit, top = sc.ranks.S.min_net_profit, goal = rankGoals(engine, run).findLast((g) => !g.profitOk), { cash, reputation } = run, width = (n: number) => `${Math.max(0, Math.min(100, (n / top) * 100))}%`;
+  const week = weekOf(engine, run, day), net = week ? week.profit : engine.summarize(run).netProfit, top = sc.ranks.S.min_net_profit, goal = rankGoals(engine, run).findLast((g) => !g.profitOk), { cash, reputation } = run, width = (n: number) => `${Math.max(0, Math.min(100, (n / top) * 100))}%`;
   const icon = (name: string, label: string, act: () => void, guide?: string) => h("button", { type: "button", class: "hud-btn", "data-guide": guide, "aria-label": label, title: label, on: { click: act } }, pic(name));
   return [
-    h("div", { class: "hud-day" }, pic("calendrier"), h("div", null, h("strong", null, engine.openingDay(run, day).name), h("span", null, `Jour ${day} sur ${sc.duration_days}`))),
+    h("div", { class: "hud-day" }, pic("calendrier"), h("div", null, h("strong", null, engine.openingDay(run, day).name), h("span", null, week ? `Jour ${day}, mode libre` : `Jour ${day} sur ${sc.duration_days}`))),
     h("div", { class: `hud-stat${cash < 0 ? " bad" : ""}`, title: "Ta trésorerie : l'argent en caisse" }, pic("pieces"), h("div", null, h("span", null, "Caisse"), h("strong", { "data-stat": "cash" }, eur(cash)))),
     h("div", { class: "hud-stat", title: "Ta réputation, sur 100" }, pic("reputation"), h("div", null, h("span", null, "Réputation"), h("strong", null, int(reputation), h("small", null, " / 100")))),
-    h("button", { type: "button", class: "hud-goal", "aria-label": `Objectif : ${eur(net)} de bénéfice sur ${eur(top)} pour le rang S. Voir les objectifs`, on: { click: () => app.dialogs.goals() } },
+    week ? h("button", { type: "button", class: "hud-goal", "aria-label": `Semaine ${week.number} : ${eur(net)} de bénéfice. Voir le record`, on: { click: () => app.dialogs.goals() } },
+      h("span", { class: "goal-text" }, `Semaine ${week.number} : `, h("strong", null, eur(net)), h("small", null, week.best == null ? ` · jour ${week.played} sur ${week.length}` : ` · record ${eur(week.best)}`)),
+      h("span", { class: "goal-bar" }, h("i", { class: net < 0 ? "bad" : "", style: `width:${week.best && week.best > 0 ? Math.min(100, Math.abs(net / week.best) * 100) : (week.played / week.length) * 100}%` })))
+    : h("button", { type: "button", class: "hud-goal", "aria-label": `Objectif : ${eur(net)} de bénéfice sur ${eur(top)} pour le rang S. Voir les objectifs`, on: { click: () => app.dialogs.goals() } },
       h("span", { class: "goal-text" }, "Bénéfice ", h("strong", null, eur(net)), goal && h("small", null, ` · rang ${goal.rank} à ${eur(goal.profit)}`)),
       h("span", { class: "goal-bar" }, h("i", { class: net < 0 ? "bad" : "", style: `width:${width(Math.abs(net))}` }), (["B", "A", "S"] as const).map((r) => h("b", { style: `left:${width(sc.ranks[r].min_net_profit)}`, class: net >= sc.ranks[r].min_net_profit ? "ok" : "" }, r)))),
     h("nav", { class: "hud-nav", "aria-label": "Menu" }, icon(save.settings.muted ? "muet" : "radio", "La radio et le son", () => app.dialogs.radio(), "radio"), sc.threads.length > 0 && icon("histoires", "Le carnet de rencontres", () => app.dialogs.stories()), icon("lexique", "Lexique", () => app.dialogs.lexicon()), icon("reglages", "Réglages et menu", () => app.dialogs.settings())),
@@ -109,12 +112,13 @@ function shopPanel(app: App): HTMLElement {
       h("div", { class: "upgrade-buy" }, owned ? h("span", { class: "tag ok" }, big ? "Ouverte" : "En service") : [h("b", null, eur(u.cost)), h("button", { type: "button", class: `btn small ${chosen ? "creme" : "cuivre"}`, "data-key": `buy-${u.id}`, disabled: !can, on: { click: () => app.buy(u.id) } }, chosen ? "Annuler" : !can ? "Trop cher" : big ? "Construire" : "Acheter")]));
   };
   const group = (title: string, list: Upgrade[]) => list.length > 0 && [h("h3", null, title), h("ul", null, list.map(card))];
-  return h("div", { class: "shop" }, h("p", { class: "intro" }, "Un ", term(app, "investissement", "investissement"), " se paie une fois et sert tous les jours suivants. Il te reste ", h("strong", null, plural(engine.scenarioOf(run).duration_days - run.day + 1, "jour")), " pour le rembourser."), group("Agrandir le café", all.filter((u) => u.kind === "extension")), group("Équiper le café", all.filter((u) => u.kind !== "extension")));
+  return h("div", { class: "shop" }, h("p", { class: "intro" }, "Un ", term(app, "investissement", "investissement"), " se paie une fois et sert tous les jours suivants. ", run.free ? "Avant d'acheter, demande-toi en combien de jours il sera remboursé." : ["Il te reste ", h("strong", null, plural(engine.daysLeft(run), "jour")), " pour le rembourser."]), group("Agrandir le café", all.filter((u) => u.kind === "extension")), group("Équiper le café", all.filter((u) => u.kind !== "extension")));
 }
 
 function ledgerPanel(app: App): HTMLElement {
   const { engine, run } = app, days = ledger(engine, run), sc = engine.scenarioOf(run), width = Math.min(620, (document.getElementById("desk")?.clientWidth ?? 460) - 74), m = engine.summarize(run);
   if (!days.length) return h("div", { class: "book" }, h("p", { class: "empty-note" }, pic("carnet"), "Tes courbes commenceront ce soir, après ta première journée."));
-  return h("div", { class: "book" }, h("dl", { class: "facts" }, [["Chiffre d'affaires", eur(m.revenue)], ["Bénéfice net", signed(m.netProfit)], ["Clients servis", percent(m.satisfactionPercent)], ["Gaspillage", percent(m.wastePercent)]].map(([a, b]) => h("div", null, h("dt", null, a!), h("dd", null, b!)))),
-    cashChart(days, sc.starting_cash, sc.overdraft_limit, width), revenueChart(days, width), salesChart(salesByItem(engine, run)));
+  const week = weekOf(engine, run), weeks = run.free?.weeks ?? [];
+  return h("div", { class: "book" }, week && h("p", { class: "intro" }, `Tes ${plural(days.length, "dernier jour", "derniers jours")}.`), h("dl", { class: "facts" }, [...(week ? [["Dernière semaine", week.previous == null ? "–" : signed(week.previous)], ["Meilleure semaine", weeks.length ? signed(Math.max(...weeks)) : "–"]] : [["Chiffre d'affaires", eur(m.revenue)], ["Bénéfice net", signed(m.netProfit)]]), ["Clients servis", percent(m.satisfactionPercent)], ["Gaspillage", percent(m.wastePercent)]].map(([a, b]) => h("div", null, h("dt", null, a!), h("dd", null, b!)))),
+    cashChart(days, run.free ? null : sc.starting_cash, sc.overdraft_limit, width), revenueChart(days, width), salesChart(salesByItem(engine, run)));
 }

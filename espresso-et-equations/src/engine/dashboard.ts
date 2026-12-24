@@ -46,6 +46,12 @@ export function salesByItem(e: Engine, s: RunState): { recipe: Recipe; sold: num
   const { sales, sold } = e.summarize(s);
   return e.menuOf(s).map((recipe) => ({ recipe, sold: sales[recipe.id] ?? 0, share: percentOf(sales[recipe.id] ?? 0, sold) })).sort((a, b) => b.sold - a.sold);
 }
+/** Mode libre : la semaine en cours le matin, ou celle qui vient de compter ce jour le soir. Une semaine : les jours d'ouverture, du premier au dernier. */
+export function weekOf(e: Engine, s: RunState, day = s.day) {
+  if (!s.free) return null;
+  const length = e.scenarioOf(s).opening_days.length, index = Math.floor((day - s.free.since) / length), first = s.free.since + index * length, days = s.history.filter((d) => d.day >= first && d.day <= day), past = s.free.weeks.slice(0, index);
+  return { number: index + 1, length, played: days.length, profit: cents(days.reduce((t, d) => t + d.profit, 0)), done: days.length === length, best: past.length ? Math.max(...past) : null, previous: past.at(-1) ?? null };
+}
 /** Ce qui sépare la partie de chaque rang : une ligne par exigence */
 export function rankGoals(e: Engine, s: RunState) {
   const { ranks } = e.scenarioOf(s), m = e.summarize(s);

@@ -26,16 +26,19 @@ type Float = { text: string; x: number; y: number; age: number; kind: "good" | "
 type Worker = { who: string; x: number; goal: number; wait: number; step: number; spots: readonly number[] };
 export type Tick = { revenue: number; sold: number; lost: number; slot: number; progress: number; items: Record<string, number> };
 export type StageEvent = "sale" | "lost" | "enter" | "cup";
-export type Look = { upgrades: readonly string[]; events: readonly string[]; mood: "day" | "evening"; crowd: boolean; cafe: Cafe; staff: readonly string[]; cast: readonly Seat[]; /** le local voisin est à louer */ vacant: boolean; music: boolean; /** place à laisser libre sur les bords, en pixels : haut, droite, bas, gauche */ pad: readonly [number, number, number, number] };
+export type Look = { upgrades: readonly string[]; events: readonly string[]; mood: "day" | "evening"; crowd: boolean; cafe: Cafe; staff: readonly string[]; cast: readonly Seat[]; /** le local voisin est à louer */ vacant: boolean; music: boolean; /** la soirée de fin : ceux qui dansent */ party: readonly string[] | null; /** place à laisser libre sur les bords, en pixels : haut, droite, bas, gauche */ pad: readonly [number, number, number, number] };
 
 export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   const ctx = canvas.getContext("2d")!, images = new Map<string, HTMLImageElement | HTMLCanvasElement>(), rng = createRng("salle", "decor"), back = document.createElement("canvas"), bctx = back.getContext("2d")!;
-  let look: Look = { upgrades: [], events: [], mood: "day", crowd: false, cafe, staff: [], cast: [], vacant: false, music: false, pad: [0, 0, 0, 0] }, view = { k: 1, dx: 0, dy: 0 }, raf = 0, last = 0, clock = 0, dusk = 0, backKey = "", quiet = 0.4;
+  let look: Look = { upgrades: [], events: [], mood: "day", crowd: false, cafe, staff: [], cast: [], vacant: false, music: false, party: null, pad: [0, 0, 0, 0] }, view = { k: 1, dx: 0, dy: 0 }, raf = 0, last = 0, clock = 0, dusk = 0, backKey = "", quiet = 0.4;
   let shot: number[] = [28, 28, 1644, 1272], guests: Guest[] = [], floats: Float[] = [], taken = new Set<number>(), nextWalker = 1, nextNote = 0, nextHeart = 3, nextCode = 5, steam: { x: number; y: number; age: number; r: number }[] = [], dust: { x: number; y: number; vx: number; vy: number; age: number; r: number }[] = [], still = false;
   /** Quand chaque objet est apparu : un achat tombe en place, au lieu de surgir */
   const born = new Map<string, { at: number; seen: number }>(); let frameNo = 0;
   const you: Worker = { who: YOU, x: 3.4, goal: 3.4, wait: 1, step: 0, spots: [3.4, 4.4, 3.4, 3.4] };
   const behind: Worker[] = [{ who: "bruno", x: 1.9, goal: 1.9, wait: 2, step: 0, spots: [1.7, 2.5, 2.1] }, { who: "yasmine", x: 5.5, goal: 5.5, wait: 1.5, step: 0, spots: [5.5, 5.9, 5.1] }];
+  /** La fête : les invités dansent, puis se rangent devant le comptoir pour la photo */
+  let dancers: { who: string; x: number; y: number; to: Pt; beat: number; step: number; row: 0 | 1; flip: boolean }[] = [], posing = false, confetti: { x: number; y: number; vx: number; vy: number; end: number; turn: number; spin: number; color: string; age: number }[] = [], nextThrow = 0;
+  const FLOOR: Pt[] = [[4.05, 3.35], [5.45, 3.3], [3.0, 2.85], [6.55, 3.05], [4.75, 2.35], [3.6, 1.75], [6.0, 2.1], [7.2, 2.2], [4.7, 1.2], [2.95, 0.75], [7.2, 1.2], [3.9, 0.3]], POSE: Pt[] = [[4.45, 2.6], [5.25, 2.6], [3.65, 2.6], [6.05, 2.6], [2.85, 2.6], [4.75, 3.7], [5.55, 3.7], [3.95, 3.7], [6.35, 3.7], [3.15, 3.7], [6.85, 2.6], [2.35, 3.7]], PAPER = ["#e05a47", "#f2b84b", "#7fb069", "#5b9bd5", "#e98fb0", "#fff3d6"];
   /** Jules apporte les commandes en salle ; Élise accueille près de la porte ; Samira compte les stocks */
   const jules = { x: 4.6, y: 3.7, path: [] as Pt[], home: [] as Pt[], row: 1 as 0 | 1 | 2, flip: false, step: 0, pause: 0, todo: [] as number[], carry: false };
   let day: null | { queue: { at: number; slot: number; out: Outcome; show: boolean }[]; t: number; length: number; speed: number; tick: Tick; slotEnds: number[]; onTick: (t: Tick) => void; onEvent: (kind: StageEvent) => void; done: () => void } = null;
@@ -60,7 +63,8 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
 
   // ─── Cadrage ───
   /** La partie du décor à montrer : elle s'élargit quand le café s'agrandit */
-  const goalShot = () => [has("grande_salle") ? -292 : 28, 28, 1644, has("terrasse") ? 1385 : has("grande_salle") ? 1330 : 1272];
+  const roomShot = () => [has("grande_salle") ? -240 : 60, 92, 1455, has("grande_salle") ? 1240 : has("terrasse") ? 1170 : 1110];
+  const goalShot = () => look.party ? roomShot() : [has("grande_salle") ? -292 : 28, 28, 1644, has("terrasse") ? 1385 : has("grande_salle") ? 1330 : 1272];
   function fit() {
     const dpr = canvas.width / (canvas.clientWidth || 1), [top, right, bottom, left] = look.pad, w = canvas.clientWidth - left - right, hgt = canvas.clientHeight - top - bottom, [x0, y0, x1, y1] = shot as [number, number, number, number], k = Math.max(0.05, Math.min((w - 16) / (x1 - x0), (hgt - 12) / (y1 - y0)));
     view = { k: k * dpr, dx: (left + w / 2 - ((x0 + x1) / 2) * k) * dpr, dy: (top + hgt / 2 - ((y0 + y1) / 2) * k) * dpr };
@@ -85,15 +89,17 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   }
   let moving = false;
   const puff = (x: number, y: number, r: number, n = 8) => { for (let i = 0; i < n; i++) dust.push({ x: x + (rng() - 0.5) * r * 2, y: y - rng() * 14, vx: (rng() - 0.5) * 70, vy: -18 - rng() * 30, age: 0, r: 10 + rng() * 14 }); };
-  function person(who: string, x: number, y: number, row: number, col: number, flip: boolean, shadow = true, alpha = 1) {
+  function person(who: string, x: number, y: number, row: number, col: number, flip: boolean, shadow = true, alpha = 1, lift = 0) {
     const im = images.get(`images/gens/${who}.webp`), [px, py] = at(x, y); if (alpha <= 0) return;
     ctx.globalAlpha = alpha; if (shadow) { ctx.fillStyle = "rgba(43,24,14,.22)"; ctx.beginPath(); ctx.ellipse(px, py, 30, 14, 0, 0, 7); ctx.fill(); }
-    if (im) { ctx.save(); ctx.translate(px, py); if (flip) ctx.scale(-1, 1); const w = col > STEPS ? SEAT_W : FW; ctx.drawImage(im, col * FW, row * FH, w, FH, -FW / 2, -FH * 0.9, w, FH); ctx.restore(); }
+    if (im) { ctx.save(); ctx.translate(px, py - lift); if (flip) ctx.scale(-1, 1); const w = col > STEPS ? SEAT_W : FW; ctx.drawImage(im, col * FW, row * FH, w, FH, -FW / 2, -FH * 0.9, w, FH); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
   const seated = (g: Guest) => g.mode === "sit" && !g.path.length, edge = (y: number) => Math.min(1, Math.max(0, Math.min((NORTH - y) / 1.4, (y - SOUTH) / 1.4)));
   const guest = (g: Guest) => person(g.who, g.x, g.y, seated(g) ? 1 : g.row, seated(g) ? STEPS + 1 : g.walking ? 1 + (Math.floor(g.step) % STEPS) : 0, g.flip, !seated(g), g.x > 8 ? edge(g.y) : 1);
-  const worker = (p: Worker) => { const go = Math.abs(p.goal - p.x) > 0.02; person(p.who, p.x, 5.62, go && p.goal < p.x ? 0 : 1, go ? 1 + (Math.floor(p.step) % STEPS) : 0, go && p.goal > p.x); };
+  const worker = (p: Worker) => { const go = Math.abs(p.goal - p.x) > 0.02; person(p.who, p.x, 5.62, go && p.goal < p.x ? 0 : 1, go ? 1 + (Math.floor(p.step) % STEPS) : 0, go && p.goal > p.x, true, 1, hop(p.x)); };
+  /** Le petit saut en rythme */
+  const hop = (beat: number, height = 9) => (look.party && !still && !posing ? Math.abs(Math.sin((clock * 1.9 + beat * 0.37) * Math.PI)) * height : 0);
   /** Ce qui ne bouge pas, derrière tout le monde : dessiné une fois, puis recopié */
   function backdrop() {
     const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[], big = has("grande_salle"), items = ["plantes", "guirlande", "neon", "bibliotheque"].filter((i) => c.items.includes(i)), key = [view.k, view.dx, view.dy, back.width, big, look.vacant, c.name, room.join(), items.join(), has("isolation"), has("terrasse")].join("|");
@@ -129,8 +135,9 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       if (t.needs === "terrasse") list.push({ z: z + 0.05, go: () => layer("parasol", ctx, dx, dy, `parasol${k}`) });
     });
     for (const g of guests) { const s = seated(g) ? TABLES[SEATS[g.seat]!.table]! : null; (g.x < 8.05 ? inside : outside).push({ z: s ? s.x - s.y - 0.3 : g.x - g.y, go: () => guest(g) }); }
+    for (const p of dancers) { const go = p.x !== p.to[0] || p.y !== p.to[1]; inside.push({ z: p.x - p.y, go: () => person(p.who, p.x, p.y, p.row, go ? 1 + (Math.floor(p.step) % STEPS) : 0, p.flip, true, 1, go ? 0 : hop(p.beat, 15)) }); }
     if (c.items.includes("chat")) inside.push({ z: 3.25 - 0.6, go: () => { layer("d-chat"); } });
-    if (hired("jules")) inside.push({ z: jules.x - jules.y, go: () => person("jules", jules.x, jules.y, jules.row, jules.path.length ? 1 + (Math.floor(jules.step) % STEPS) : 0, jules.flip) });
+    if (hired("jules") && !look.party) inside.push({ z: jules.x - jules.y, go: () => person("jules", jules.x, jules.y, jules.row, jules.path.length ? 1 + (Math.floor(jules.step) % STEPS) : 0, jules.flip) });
     if (hired("elise")) inside.push({ z: 7.35 - 3.35, go: () => person("elise", 7.35, 3.35, 1, 0, false) });
     if (hired("samira")) inside.push({ z: 0.72 - 5.35, go: () => person("samira", 0.75, 5.3, 1, 0, true) });
     for (const i of inside.sort((a, b) => a.z - b.z)) i.go();
@@ -140,7 +147,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     if (on("travaux_rue")) outside.push({ z: 9.6 - 3.6, go: () => layer("ev-travaux_rue") });
     for (const i of outside.sort((a, b) => a.z - b.z)) i.go();
     for (const d of dust) { ctx.fillStyle = `rgba(238,222,196,${0.75 * (1 - d.age)})`; ctx.beginPath(); ctx.arc(d.x + d.vx * d.age, d.y + d.vy * d.age, d.r * (0.5 + d.age), 0, 7); ctx.fill(); }
-    weather(); evening(); bubbles();
+    weather(); evening(); if (look.party) disco(); paper(); bubbles();
   }
   /** La lueur de l'écran change au rythme de la frappe */
   function screen(x: number, y: number) { const [a, b] = at(x - 0.1, y, 0.95), g = ctx.createRadialGradient(a, b, 2, a, b, 70); g.addColorStop(0, `rgba(190,228,245,${0.2 + 0.1 * Math.sin(clock * 9) * Math.sin(clock * 2.3)})`); g.addColorStop(1, "rgba(190,228,245,0)"); ctx.fillStyle = g; ctx.fillRect(a - 70, b - 70, 140, 140); }
@@ -171,11 +178,29 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   /** Le soir : tout bleuit, sauf la lumière des lampes. On assombrit seulement ce qui est déjà dessiné. */
   function evening() {
     if (dusk < 0.01) return;
-    const [x0, y0, x1, y1] = seen(); ctx.save(); ctx.globalCompositeOperation = "source-atop"; outdoors(); ctx.fillStyle = `rgba(28,28,70,${0.24 * dusk})`; ctx.fill("evenodd"); ctx.fillStyle = `rgba(38,34,74,${0.44 * dusk})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const [x0, y0, x1, y1] = seen(); ctx.save(); ctx.globalCompositeOperation = "source-atop"; outdoors(); ctx.fillStyle = `rgba(28,28,70,${0.24 * dusk})`; ctx.fill("evenodd"); ctx.fillStyle = `rgba(38,34,74,${(look.party ? 0.16 : 0.44) * dusk})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); if (look.party) { outdoors(); ctx.fillStyle = `rgba(24,22,60,${0.36 * dusk})`; ctx.fill("evenodd"); }
     const lights: (readonly [number, number, number, number, number])[] = [[2.1, 4.6, 1.5, 330, 0.27], [3.9, 4.6, 1.5, 330, 0.27], [5.7, 4.6, 1.5, 330, 0.27], [10.15, 3.95, 2.8, 260, 0.42], [1.5, 2.4, 0.8, 300, 0.2], [15.95, -3.5, 2.7, 240, 0.4], [15.95, 14, 2.7, 240, 0.4]];
     if (has("grande_salle")) lights.push([0.4, -0.35, 1.5, 320, 0.34], [4.6, -1.8, 0.8, 340, 0.2]); if (has("terrasse")) lights.push([9.05, -1.6, 0.8, 260, 0.22]); if (look.cafe.items.includes("guirlande")) lights.push([0.2, 3.6, 2.8, 360, 0.1], [2.4, 6.2, 2.8, 360, 0.08]); if (look.cafe.items.includes("neon")) lights.push([1, 6.3, 1.8, 170, 0.2]);
-    for (const [x, y, z, r, a] of lights) { const [a0, b0] = at(x, y, z), g = ctx.createRadialGradient(a0, b0, 4, a0, b0, r); g.addColorStop(0, `rgba(255,196,110,${a * dusk * 1.5})`); g.addColorStop(1, "rgba(255,196,110,0)"); ctx.fillStyle = g; ctx.fillRect(a0 - r, b0 - r, 2 * r, 2 * r); }
+    for (const [x, y, z, r, a] of lights) { const [a0, b0] = at(x, y, z), g = ctx.createRadialGradient(a0, b0, 4, a0, b0, r); g.addColorStop(0, `rgba(255,196,110,${a * dusk * (look.party && x < 8 ? 0.7 : 1.5)})`); g.addColorStop(1, "rgba(255,196,110,0)"); ctx.fillStyle = g; ctx.fillRect(a0 - r, b0 - r, 2 * r, 2 * r); }
     ctx.restore();
+  }
+  /** Trois lumières de couleur qui se promènent sur le sol */
+  function disco() {
+    ctx.save(); ctx.globalCompositeOperation = "soft-light";
+    ([["255,120,150", 0], ["120,210,255", 2.1], ["255,214,90", 4.2]] as const).forEach(([rgb, shift]) => { const t = still ? shift : clock * 0.7 + shift, [x, y] = at(4.4 + Math.cos(t) * 2.6, 2.3 + Math.sin(t * 1.3) * 1.5), r = 250, g = ctx.createRadialGradient(x, y, 8, x, y, r); g.addColorStop(0, `rgba(${rgb},${0.85 * dusk})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); });
+    ctx.restore();
+  }
+  function paper() { for (const p of confetti) { ctx.save(); ctx.globalAlpha = Math.min(1, (6 - p.age) * 1.2); ctx.translate(p.x, p.y); ctx.rotate(p.turn); ctx.scale(1, p.y < p.end ? Math.cos(p.age * p.spin * 1.7) : 0.55); ctx.fillStyle = p.color; ctx.fillRect(-7, -4.5, 14, 9); ctx.restore(); } }
+  /** Des confettis partout dans la salle, chacun retombe à sa place sur le sol */
+  function burst(n: number) { if (still) return; for (let i = 0; i < n; i++) { const [x, end] = at(0.4 + rng() * 7.2, 0.4 + rng() * 5.4); confetti.push({ x: x + (rng() - 0.5) * 60, y: end - 560 - rng() * 330, vx: (rng() - 0.5) * 46, vy: 150 + rng() * 120, end, turn: rng() * 6, spin: 2 + rng() * 4, color: PAPER[Math.floor(rng() * PAPER.length)]!, age: 0 }); } }
+  function dance(dt: number) {
+    for (const p of dancers) {
+      const dx = p.to[0] - p.x, dy = p.to[1] - p.y, step = 1.9 * dt; p.step += dt * 11;
+      if (Math.abs(dx) + Math.abs(dy) <= step) { [p.x, p.y] = p.to; if (posing) { p.row = 1; p.flip = p.beat % 2 === 1; } else { const turn = Math.floor(clock * 0.95 + p.beat * 0.8) % 6; p.row = turn === 5 ? 0 : 1; p.flip = turn % 2 === 1; } }
+      else if (Math.abs(dx) > 0.01) { p.x += Math.sign(dx) * Math.min(step, Math.abs(dx)); [p.row, p.flip] = dx < 0 ? [0, false] : [1, true]; } else { p.y += Math.sign(dy) * Math.min(step, Math.abs(dy)); [p.row, p.flip] = dy > 0 ? [0, true] : [1, false]; }
+    }
+    if (look.party && !posing && (nextThrow -= dt) < 0) { nextThrow = 0.5; burst(5); }
+    confetti = confetti.filter((p) => { p.age += dt; if (p.y < p.end) { p.x += (p.vx + Math.sin(p.age * 3 + p.spin) * 40) * dt; p.y = Math.min(p.end, p.y + p.vy * dt); p.turn += p.spin * dt; } return p.age < 6; });
   }
   function bubbles() {
     const small = Math.max(1, 0.62 / (view.k / Math.min(2, devicePixelRatio || 1)));
@@ -269,7 +294,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       if (!day.queue.length && day.t > day.length && (guests.every((g) => g.told) || day.t > day.length + 14)) finish();
     } else if ((nextWalker -= dt) < 0) { // la vie du quartier, entre deux journées
       nextWalker = look.crowd ? 1.6 + rng() * 1.8 : 4 + rng() * 5;
-      if (guests.length < 10) spawn({ item: "cafe_au_lait", price: 0, lost: null }, !look.crowd || rng() < 0.25);
+      if (!look.party && guests.length < 10) spawn({ item: "cafe_au_lait", price: 0, lost: null }, !look.crowd || rng() < 0.25);
     }
     line.sort((a, b) => a.wait - b.wait);
     for (const g of guests) {
@@ -289,7 +314,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     guests = guests.filter((g) => !(g.mode === "leave" && !g.path.length));
     floats = floats.filter((f) => (f.age += dt * 0.8) < 1);
     for (const p of [you, ...behind]) { const gap = p.goal - p.x; if (Math.abs(gap) > 0.02) { p.x += Math.sign(gap) * Math.min(Math.abs(gap), 1.5 * d); p.step += d * 8; } else if ((p.wait -= d) < 0) { p.goal = p.spots[Math.floor(rng() * p.spots.length)]!; p.wait = 1 + rng() * (day ? 1 : 3); } }
-    serve(d); dust = dust.filter((p) => (p.age += dt * 1.6) < 1);
+    serve(d); dance(dt); dust = dust.filter((p) => (p.age += dt * 1.6) < 1);
     const rise = (text: string, x: number, y: number, z: number, kind: Float["kind"]) => { const [a, b] = at(x, y, z); floats.push({ text, x: a, y: b, age: 0, kind, drift: (rng() - 0.5) * 6 }); };
     if (look.music && (nextNote -= dt) < 0) { nextNote = 0.9 + rng() * 0.9; rise(["♪", "♫", "♩"][Math.floor(rng() * 3)]!, 6.28, 4.68, 1.65, "note"); }
     if ((nextHeart -= dt) < 0) { nextHeart = 3.5 + rng() * 4; const a = look.cast.find((p) => p.who === "lea"), b = look.cast.find((p) => p.who === "tom"); if (a && b && a.table === b.table) { const t = TABLES[a.table - 1]!; rise("♥", t.x - 0.2, t.y + 0.3, 1.6, "love"); } }
@@ -330,12 +355,21 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
       const before = look; look = { ...look, ...next }; if (before.crowd && !look.crowd) empty(); void fetchLook();
       // Une place prise par un habitué, ou une table qui n'existe plus : celui qui y était s'en va
       for (const g of guests) if (g.seat >= 0) { const s = SEATS[g.seat]!; if ((s.needs && !has(s.needs)) || look.cast.some((p) => p.table - 1 === s.table && (p.side === "o") === s.flip) || look.cast.some((p) => p.who === g.who)) { taken.delete(g.seat); g.seat = -1; leave(g); if (s.needs && !has(s.needs)) g.path = []; } }
+      if (next.party !== undefined && next.party !== before.party) { posing = false; confetti = []; dancers = (look.party ?? []).slice(0, FLOOR.length).map((who, i) => ({ who, x: FLOOR[i]![0], y: FLOOR[i]![1], to: FLOOR[i]!, beat: i, step: 0, row: 1, flip: i % 2 === 1 })); if (look.party) burst(170); }
       if (next.pad && next.pad.some((v, i) => v !== before.pad[i])) resize();
     },
     /** Le café se vide (changement de partie) : ce qui change alors se met en place sans animation */
     clear() { guests = []; taken.clear(); floats = []; dust = []; day = null; quiet = 0.5; jules.todo = []; jules.path = []; jules.x = 4.6; jules.y = 3.7; jules.carry = false; },
     /** Le chantier d'un agrandissement : un nuage de poussière là où l'on construit */
     build(id: string) { const spot = id === "grande_salle" ? [4, -1.7, 700] as const : id === "terrasse" ? [9, -1.6, 260] as const : null; if (spot && !still) { const [x, y] = at(spot[0], spot[1]); puff(x, y, spot[2] / 2, 46); } },
+    /** Tout le monde devant le comptoir ! */
+    async pose() { posing = true; jules.todo = []; dancers.forEach((p, i) => { p.to = POSE[i]!; if (still) [p.x, p.y] = p.to; }); await new Promise((ok) => setTimeout(ok, still ? 200 : 1900)); burst(90); await new Promise((ok) => setTimeout(ok, still ? 0 : 1100)); },
+    /** La photo : la salle entière, à la même taille sur tous les écrans */
+    photo(): HTMLCanvasElement {
+      const out = document.createElement("canvas"), w = (canvas.width = back.width = out.width = 1200), hgt = (canvas.height = back.height = out.height = 960), [x0, y0, x1, y1] = roomShot() as [number, number, number, number], k = Math.min(w / (x1 - x0), hgt / (y1 - y0)) * 1.04;
+      floats = []; view = { k, dx: w / 2 - ((x0 + x1) / 2) * k, dy: hgt / 2 - ((y0 + y1) / 2) * k }; backKey = ""; draw();
+      const c = out.getContext("2d")!; c.fillStyle = "#24160e"; c.fillRect(0, 0, w, hgt); c.drawImage(canvas, 0, 0); resize(); return out;
+    },
     speed(n: number) { if (day) day.speed = n; },
     skip: finish,
     playing: () => !!day,

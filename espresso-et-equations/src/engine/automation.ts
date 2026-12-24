@@ -19,7 +19,7 @@ export function expect(e: Engine, s: RunState, d: Decisions, day = s.day): Expec
 
 /** Le bon de commande : de quoi tenir jusqu'à la prochaine livraison, × la marge de sécurité, moins la réserve. Jamais plus que l'argent en caisse. */
 export function autoOrders(e: Engine, s: RunState, d: Decisions, safety = s.automation.safety_percent): Decisions["orders"] {
-  const sc = e.scenarioOf(s), left = sc.duration_days - s.day + 1, wanted: { id: string; packs: number; cost: number }[] = [];
+  const sc = e.scenarioOf(s), left = e.daysLeft(s), wanted: { id: string; packs: number; cost: number }[] = [];
   for (const id of e.usedIngredients(s)) if (e.delivers(s, id)) {
     const i = e.shelf.ingredients.get(id)!, days = Math.min(left, e.delivers(s, id, s.day + 1) ? 1 : sc.delivery.every_days);
     let need = 0;

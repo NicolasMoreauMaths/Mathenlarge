@@ -17,7 +17,7 @@ export function append(el: Element, children: Child[]): void {
   for (const c of children) if (Array.isArray(c)) append(el, c); else if (c != null && c !== false) el.append(c instanceof Node ? c : tidy(String(c)));
 }
 /** Pas de « : », « ? » ou « € » rejeté seul au début de la ligne suivante */
-const tidy = (t: string) => t.replace(/ ([:;?!»%€×])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=[a-zé€%])/g, "$1\u00a0");
+export const tidy = (t: string) => t.replace(/ ([:;?!»%€×])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=[a-zé€%])/g, "$1\u00a0");
 const SVG = "http://www.w3.org/2000/svg";
 export function s(tag: string, attrs: Record<string, string | number | null | undefined> = {}, ...children: (Node | string)[]): SVGElement {
   const el = document.createElementNS(SVG, tag);

@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { Cafe } from "./cafe.ts";
 import { Id, NonNegInt, PosInt, Share } from "./common.ts";
+import { CostChange } from "./scenarios.ts";
 
 const Num = z.number();
 const counts = z.record(Id, NonNegInt);
@@ -50,6 +51,8 @@ export const DayReport = z.strictObject({
   /** dépenses du matin */
   orders_cost: Num, upgrades_cost: Num,
   satisfaction_percent: Share, waste_percent: Share, margin_rate_percent: Num,
+  /** mode libre : ce que Tante Odette a ajouté dans la caisse vide */
+  rescue: Num.default(0),
   /** le soir, avant l'audit */
   reputation: Num, cash: Num,
 });
@@ -86,6 +89,16 @@ export const RunState = z.strictObject({
   accounts: z.strictObject({ from: PosInt, to: PosInt, tries: NonNegInt }).nullable().default(null),
   /** les scènes déjà vécues, dans l'ordre */
   story: z.array(z.strictObject({ scene_id: Id, choice: NonNegInt, day: PosInt, cash: Num })).default([]),
+  /** mode libre : le café continue après la fin du scénario */
+  free: z.strictObject({
+    /** premier jour du mode libre */
+    since: PosInt,
+    /** les imprévus sont tirés jusqu'à ce jour */
+    planned_until: PosInt,
+    /** le bénéfice de chaque semaine finie */
+    weeks: z.array(Num),
+    cost_changes: z.array(CostChange),
+  }).nullable().default(null),
   /** la partie a déjà été comptée dans les succès */
   closed: z.boolean(),
 });
@@ -108,5 +121,5 @@ export type Profile = z.infer<typeof Profile>;
 export const Settings = z.strictObject({ zen: z.boolean(), speed: z.enum(["instant", "animated"]), volume: Share, muted: z.boolean(), guide: z.boolean().default(true), music: z.boolean().default(true), music_volume: Share.default(45), station: z.string().default("") });
 export type Settings = z.infer<typeof Settings>;
 
-export const Save = z.strictObject({ version: z.literal(1), profile: Profile, settings: Settings, run: RunState.nullable(), cafe: Cafe.nullable().default(null) });
+export const Save = z.strictObject({ version: z.literal(1), profile: Profile, settings: Settings, run: RunState.nullable(), /** les autres parties : les cafés du mode libre, et le scénario en cours s'il y en a un */ aside: z.array(RunState).default([]), cafe: Cafe.nullable().default(null) });
 export type Save = z.infer<typeof Save>;

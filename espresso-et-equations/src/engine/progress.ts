@@ -17,7 +17,7 @@ function unlock(profile: Profile, content: Content, earned: (when: Achievement["
 export function afterDay(profile: Profile, state: RunState, content: Content): Update {
   const d = state.history.at(-1)!;
   return unlock({ ...profile, customers_served: profile.customers_served + d.sold }, content, (w) => w.scope === "day" && (!w.event_id || d.events.includes(w.event_id))
-    && passes(w.tests, { profit: d.profit, sold: d.sold, margin_rate_percent: d.margin_rate_percent, waste_percent: d.waste_percent, satisfaction_percent: d.satisfaction_percent, queue_lost: d.lost_queue }));
+    && passes(w.tests, { profit: d.profit, sold: d.sold, margin_rate_percent: d.margin_rate_percent, waste_percent: d.waste_percent, satisfaction_percent: d.satisfaction_percent, queue_lost: d.lost_queue, day: d.day }));
 }
 /** Après chaque audit réussi */
 export function afterRightAudit(profile: Profile, auditId: string, content: Content): Update {

@@ -3,7 +3,7 @@ import type { Content } from "../content/validate.ts";
 import { createEngine } from "../engine/engine.ts";
 import type { Engine } from "../engine/engine.ts";
 import { autoOrders, morningDraft } from "../engine/automation.ts";
-import { cafeOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, playDay, startGame, submitAccounts, submitAudit } from "../engine/session.ts";
+import { cafeOf, changeAutomation, changeCafe, changeSettings, chooseInScene, delegate, openGame, playDay, startGame, submitAccounts, submitAudit } from "../engine/session.ts";
 import { loadGame, resetGame, saveGame } from "../engine/storage.ts";
 import type { AuditResult } from "../engine/audits.ts";
 import type { Achievement, Cafe, DayReport, Decisions, FilledAudit, RunState, Save, Scene, Settings, Tab } from "../schemas/index.ts";
@@ -14,16 +14,19 @@ import type { Dialogs } from "./dialogs.ts";
 import { eur, h, int, percent, pic, reducedMotion } from "./dom.ts";
 import { createGuide } from "./guide.ts";
 import { TABS, desk, hud, news } from "./morning.ts";
-import { auditSheet, endScreen, eveningTicket } from "./reports.ts";
+import { auditSheet, endScreen, eveningTicket, keepPhoto, polaroid } from "./reports.ts";
 import { createStage } from "./stage.ts";
 import type { Look, Stage, Tick } from "./stage.ts";
 import { playScene } from "./story.ts";
+import type { Talk } from "./story.ts";
 import { managerReport } from "./team.ts";
 import { titleScreen } from "./title.ts";
 
 /** L'écran titre montre le café rêvé : tout le monde est là */
 const TITLE_CAST: Look["cast"] = [{ who: "malik", table: 2, side: "o", prop: "ordi" }, { who: "lea", table: 1, side: "n", prop: "cafe" }, { who: "tom", table: 1, side: "o" }, { who: "gaspard", table: 3, side: "n", prop: "journal" }];
-export type Phase = "title" | "morning" | "service" | "evening" | "audit" | "end";
+/** Les invités sans histoire particulière */
+const STRANGERS = ["claire", "nora", "victor", "mei", "karim", "rosa", "leon", "ines", "paul", "sara"];
+export type Phase = "title" | "morning" | "service" | "evening" | "audit" | "party" | "end";
 export type App = {
   engine: Engine; stage: Stage; audio: AudioKit; save: Save; phase: Phase; tab: Tab; draft: Decisions; dialogs: Dialogs;
   /** la commande du jour a été corrigée à la main : l'automatisation n'y touche plus */
@@ -32,9 +35,11 @@ export type App = {
   before: RunState | null;
   /** la réponse tapée, l'indice ouvert et la correction de l'audit affiché */
   audit: { typed: string; hint: boolean; filled: FilledAudit | null; result: AuditResult | null; error: string };
+  /** la photo de la soirée de fin */
+  photo: HTMLCanvasElement | null;
   readonly run: RunState; readonly last: DayReport;
   keep(save?: Save): void; term(id: string): void; revealed(feature: "promo" | Exclude<Tab, "menu" | "pantry">): boolean; tabs(): typeof TABS;
-  start(scenarioId: string): void; resume(): void; toTitle(): void; choose(change: (d: Decisions) => void): void; order(change: (d: Decisions) => void): void; buy(id: string): void; automate(patch: Partial<RunState["automation"]>): void; delegate(days: number): void; accounts(): void; checkAccounts(typed: number): ReturnType<typeof submitAccounts>; decorate(patch: Partial<Cafe>): void; setTab(t: Tab): void; open(): Promise<void>; speed(n: number): void; skip(): void;
+  start(scenarioId: string): void; resume(scenarioId: string, kind: "campaign" | "free"): void; toTitle(): void; choose(change: (d: Decisions) => void): void; order(change: (d: Decisions) => void): void; buy(id: string): void; automate(patch: Partial<RunState["automation"]>): void; delegate(days: number): void; accounts(): void; checkAccounts(typed: number): ReturnType<typeof submitAccounts>; decorate(patch: Partial<Cafe>): void; setTab(t: Tab): void; open(): Promise<void>; speed(n: number): void; skip(): void;
   afterEvening(): void; answer(value: number): void; afterAudit(): void; change(patch: Partial<Settings>): void; reset(): void; markSeen(ids: string[]): void; render(): void;
 };
 const $ = (id: string) => document.getElementById(id)!;
@@ -46,7 +51,7 @@ export function createApp(content: Content): App {
   let warned = false, speed = 1;
 
   const app: App = {
-    engine, stage, audio, save: first, manual: false, phase: "title", tab: "menu", draft: null as unknown as Decisions, dialogs: null as unknown as Dialogs, before: null, render,
+    engine, stage, audio, save: first, manual: false, phase: "title", tab: "menu", photo: null, draft: null as unknown as Decisions, dialogs: null as unknown as Dialogs, before: null, render,
     audit: { typed: "", hint: false, filled: null, result: null, error: "" },
     get run(): RunState { if (!app.save.run) throw new Error("Aucune partie en cours."); return app.save.run; },
     get last(): DayReport { return app.run.history.at(-1)!; },
@@ -64,7 +69,11 @@ export function createApp(content: Content): App {
       app.keep(startGame(engine, app.save, scenarioId, `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`));
       stage.clear(); audio.play("click"); morning();
     },
-    resume() { const { run } = app; audio.play("click"); if (run.history.length) go("evening"); else morning(); } /* le dernier ticket sert de rappel, même si la page a été fermée en plein service */,
+    resume(scenarioId, kind) {
+      app.keep(openGame(engine, app.save, scenarioId, kind)); const { run } = app; audio.play("click"); stage.clear();
+      if (run.free?.since === run.day) { const words = engine.party(run, cafeOf(engine, app.save).name).free; morning({ title: "Le mode libre", small: "Ton café continue", lines: words, choices: [], last: "J'ouvre !" }); }
+      else if (run.history.length) go("evening"); else morning();
+    } /* le dernier ticket sert de rappel, même si la page a été fermée en plein service */,
     toTitle() { stage.clear(); go("title"); },
     choose(change: (d: Decisions) => void) { change(app.draft); reorder(); render(); },
     order(change: (d: Decisions) => void) { change(app.draft); app.manual = true; render(); },
@@ -108,17 +117,34 @@ export function createApp(content: Content): App {
     reset() { app.keep(resetGame(store)); stage.clear(); go("title"); },
     markSeen(ids: string[]) { app.keep({ ...app.save, profile: { ...app.save.profile, seen: [...new Set([...app.save.profile.seen, ...ids])] } }); render(); },
   };
-  const next = () => { if (app.run.status === "running") morning(); else { go("end"); audio.play(app.run.status === "bankrupt" ? "wrong" : "fanfare"); } };
-  function morning() { app.draft = morningDraft(engine, app.run); app.manual = false; app.tab = "menu"; go("morning"); const scene = engine.sceneNow(app.run, "morning"); if (scene) tellScene(scene, () => { app.draft = morningDraft(engine, app.run); render(); }); }
+  const next = () => { if (app.run.status === "running") morning(); else if (app.run.status === "finished") party(); else { app.photo = null; go("end"); audio.play("wrong"); } };
+  /** Le dernier soir : la fête dans le café, la photo, puis le grand bilan */
+  function party() {
+    const p = engine.party(app.run, cafeOf(engine, app.save).name), away = [...p.seats.map((x) => x.who), ...p.standing], cafe = cafeOf(engine, app.save), wide = innerWidth > innerHeight;
+    app.photo = null; stage.clear(); app.phase = "party"; talking = true; guide.hide(); go("party");
+    setStage({ party: [...p.standing, ...(app.run.staff.some((x) => x.id === "jules") ? ["jules"] : []), ...STRANGERS.filter((w) => !away.includes(w)).slice(0, Math.max(0, p.guests - p.standing.length))], cast: p.seats, cafe: { ...cafe, items: [...new Set([...cafe.items, "guirlande"])] }, vacant: false, events: [], pad: wide ? [8, 0, Math.min(165, innerHeight * 0.24), 0] : [70, 0, Math.min(330, innerHeight * 0.38), 0] });
+    audio.play("fanfare"); playScene(app, { title: p.title, small: cafe.name, lines: p.lines, choices: [], last: "Prendre la photo", party: true }, () => {}, () => void shoot());
+  }
+  async function shoot() {
+    audio.play("bell"); await stage.pose(); if (app.phase !== "party") return;
+    const flash = h("div", { class: "flash" }); document.body.append(flash); audio.play("shutter"); app.photo = stage.photo(); setTimeout(() => flash.remove(), 900);
+    await new Promise((ok) => setTimeout(ok, 350)); if (app.phase !== "party") return;
+    const done = () => { root.classList.add("out"); document.removeEventListener("keydown", hold); setTimeout(() => { root.remove(); talking = false; go("end"); audio.play("fanfare"); }, reducedMotion() ? 0 : 220); }, see = h("button", { type: "button", class: "btn vert", "data-scene": "end", on: { click: done } }, "Voir le grand bilan");
+    const root = h("div", { class: "scene shot", role: "dialog", "aria-modal": "true", "aria-label": "La photo de la soirée" }, polaroid(app), h("div", { class: "row" }, keepPhoto(app), see)), hold = (e: KeyboardEvent) => { if (e.key !== "Tab") return; const list = [...root.querySelectorAll("button")], i = list.indexOf(document.activeElement as HTMLButtonElement); e.preventDefault(); list[(i + 1) % list.length]?.focus(); };
+    document.addEventListener("keydown", hold); document.body.append(root); see.focus({ preventScroll: true });
+  }
+  function morning(words?: Talk) { app.draft = morningDraft(engine, app.run); app.manual = false; app.tab = "menu"; go("morning");
+    const meet = () => { const scene = engine.sceneNow(app.run, "morning"); if (scene) tellScene(scene, () => { app.draft = morningDraft(engine, app.run); render(); }); };
+    if (words) { guide.hide(); talking = true; playScene(app, words, () => {}, () => { talking = false; render(); meet(); }); } else meet(); }
   /** La responsable des achats refait la commande à chaque changement, tant qu'on ne l'a pas corrigée */
   function reorder() { if (!app.manual && app.run.automation.orders && engine.can(engine.setupAfter(app.run, app.draft), "orders")) app.draft.orders = autoOrders(engine, app.run, app.draft); }
-  function tellScene(scene: Scene, end: () => void) { guide.hide(); talking = true; playScene(app, scene, (choice) => { app.keep(chooseInScene(engine, app.save, scene.id, choice)); setStage(); }, () => { talking = false; end(); }); }
+  function tellScene(scene: Scene, end: () => void) { guide.hide(); talking = true; playScene(app, { ...scene, small: content.story.threads.find((t) => t.id === scene.thread_id)!.title }, (choice) => { app.keep(chooseInScene(engine, app.save, scene.id, choice)); setStage(); }, () => { talking = false; end(); }); }
   let talking = false;
   /** Ce que montre la salle */
   function setStage(extra: Partial<Look> = {}) {
     const { save, phase } = app, run = save.run, playing = phase !== "title" && !!run, setup = playing ? (phase === "morning" && app.draft ? engine.setupAfter(run, app.draft) : run) : null, wide = innerWidth > 800 && innerHeight > 500 && !(innerWidth <= 1100 && innerHeight > innerWidth);
     stage.set({ upgrades: setup ? setup.upgrades : content.upgrades.map((u) => u.id), staff: setup ? setup.staff.map((x) => x.id) : content.staff.map((x) => x.id), cast: playing ? engine.cast(run) : TITLE_CAST, cafe: cafeOf(engine, save), vacant: playing && engine.scenarioOf(run).upgrades.includes("grande_salle"),
-      mood: phase === "evening" || phase === "audit" || phase === "end" ? "evening" : "day", crowd: phase === "title", pad: phase === "title" && wide ? [Math.min(128, innerHeight * 0.14), 0, Math.max(230, innerHeight - (document.querySelector(".scenarios")?.getBoundingClientRect().top ?? innerHeight * 0.62) - 24), 0] : [0, 0, 0, 0], ...extra });
+      party: null, mood: phase === "party" || phase === "evening" || phase === "audit" || phase === "end" ? "evening" : "day", crowd: phase === "title", pad: phase === "title" && wide ? [Math.min(128, innerHeight * 0.14), 0, Math.max(230, innerHeight - (document.querySelector(".scenarios")?.getBoundingClientRect().top ?? innerHeight * 0.62) - 24), 0] : [0, 0, 0, 0], ...extra });
   }
   function openAudit() { app.audit = { typed: "", hint: false, filled: app.run.pending_audit, result: null, error: "" }; go("audit"); audio.play("alert"); }
 
@@ -140,7 +166,7 @@ export function createApp(content: Content): App {
     const active = document.activeElement as HTMLElement | null, key = active?.dataset?.key, scroll = document.querySelector(".desk-scroll")?.scrollTop ?? 0;
     const p = app.phase, playing = !!app.save.run && p !== "title";
     if (playing && p === "morning") setStage();
-    $("hud").replaceChildren(...(playing ? hud(app) : []));
+    $("hud").replaceChildren(...(playing && p !== "party" ? hud(app) : []));
     $("side").replaceChildren(...(p === "morning" ? [news(app)] : p === "service" ? [liveBoard()] : []));
     $("desk").replaceChildren(...(p === "morning" ? desk(app) : p === "evening" ? eveningTicket(app) : p === "audit" ? auditSheet(app) : []));
     $("page").replaceChildren(...(p === "title" ? titleScreen(app) : p === "end" ? endScreen(app) : []));
@@ -157,7 +183,7 @@ export function createApp(content: Content): App {
       { tab: "menu", at: [3.3, 6.3, 2.95], name: "La carte", icon: "carte" }, { tab: "pantry", at: [0.45, 5.75, 1.45], name: "La réserve", icon: "reserve" },
       { tab: "ledger", at: [3.4, 4.7, 1.85], name: "Le carnet", icon: "carnet" }, { tab: "shop", at: [7.95, -0.4, 0.7], name: "Travaux", icon: "ameliorations" }, { tab: "team", at: [7.3, 5.7, 2.2], name: "L'équipe", icon: "equipe" }, { tab: "decor", at: [0.05, 2.5, 2.55], name: "Déco", icon: "deco" }];
     const list = app.phase === "morning" ? spots.filter((s) => s.tab === "menu" || s.tab === "pantry" || app.revealed(s.tab)) : [];
-    const [rx, ry] = stage.locate(6.28, 4.68, 1.62), radio = app.phase === "title" || app.phase === "end" ? [] : [h("button", { type: "button", class: `spot mini radio${audio.playing() ? " plays" : ""}`, "data-guide": "radio", style: `left:${rx}px;top:${ry}px`, "aria-label": "La radio : changer de musique", on: { click: () => app.dialogs.radio() } }, pic("musique"), h("span", null, "Radio"))];
+    const [rx, ry] = stage.locate(6.28, 4.68, 1.62), radio = app.phase === "title" || app.phase === "party" || app.phase === "end" ? [] : [h("button", { type: "button", class: `spot mini radio${audio.playing() ? " plays" : ""}`, "data-guide": "radio", style: `left:${rx}px;top:${ry}px`, "aria-label": "La radio : changer de musique", on: { click: () => app.dialogs.radio() } }, pic("musique"), h("span", null, "Radio"))];
     // Deux étiquettes ne se touchent jamais : la seconde devient une simple icône
     const tidy = () => { const seen: DOMRect[] = []; for (const el of $("spots").children) { const hit = () => seen.some((q) => { const r = el.getBoundingClientRect(); return r.left < q.right + 2 && r.right > q.left - 2 && r.top < q.bottom + 2 && r.bottom > q.top - 2; }); if (hit()) el.classList.add("mini"); if (hit()) (el as HTMLElement).hidden = true; else seen.push(el.getBoundingClientRect()); } };
     queueMicrotask(tidy); $("spots").replaceChildren(...radio, ...list.map((s) => { const [x, y] = stage.locate(...s.at); return h("button", { type: "button", class: `spot${app.tab === s.tab ? " on" : ""}`, style: `left:${x}px;top:${y}px`, on: { click: () => app.setTab(s.tab) } }, pic(s.icon), h("span", null, s.name)); }));
@@ -189,7 +215,7 @@ export function createApp(content: Content): App {
   app.dialogs = createDialogs(app);
   const guide = createGuide(content, { seen: app.markSeen, setTab: (t) => { app.tab = t; document.querySelector(".desk-scroll")?.scrollTo(0, 0); render(); }, off: () => { app.change({ guide: false }); toast("lexique", "Conseils coupés", "Tu peux les remettre dans les réglages."); }, term: app.term });
   stage.preloadIcons([...content.recipes.map((r) => r.id), "attente", "alerte"]);
-  let timer = 0; addEventListener("resize", () => { clearTimeout(timer); timer = window.setTimeout(() => { setStage(); render(); }, 160); });
+  let timer = 0; addEventListener("resize", () => { clearTimeout(timer); timer = window.setTimeout(() => { if (app.phase !== "party") setStage(); render(); }, 160); });
   // Au clavier : 1 à 6 pour les onglets, O pour ouvrir, R pour la radio, 1 2 4 pour la vitesse pendant la journée
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || talking || document.querySelector("dialog[open]") || (e.target as HTMLElement).matches?.("input")) return;

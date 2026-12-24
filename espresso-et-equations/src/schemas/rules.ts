@@ -1,6 +1,6 @@
 // Les réglages communs aux trois scénarios.
 import { z } from "zod";
-import { PosEuros, PosInt, Share, Text } from "./common.ts";
+import { Change, PosEuros, PosInt, Share, Text } from "./common.ts";
 
 export const Rules = z.strictObject({
   version: z.literal(1),
@@ -40,6 +40,24 @@ export const Rules = z.strictObject({
     min_days_between_same: PosInt,
     /** réponse juste avant l'arrondi, mais mal arrondie */
     rounding_feedback: Text.max(260),
+  }),
+  /** après la fin d'un scénario, le café peut rester ouvert, sans date de fin */
+  free_mode: z.strictObject({
+    /** les imprévus sont tirés par paquets de tant de jours */
+    plan_days: PosInt.min(14),
+    /** les courbes et les comptes ne gardent que les derniers jours */
+    history_days: PosInt.min(14),
+    audit_every_days: PosInt,
+    /** de temps en temps, un fournisseur change durablement le prix d'un ingrédient */
+    prices: z.strictObject({
+      every_days: PosInt, percents: z.array(Change).min(2),
+      /** le prix reste entre ces deux pourcentages du prix habituel */
+      min_percent: PosInt.max(100), max_percent: PosInt.min(100),
+      /** {nom} et {p} sont remplacés */
+      up: z.strictObject({ title: Text.max(40), text: Text.max(200) }), down: z.strictObject({ title: Text.max(40), text: Text.max(200) }),
+    }),
+    /** sous le découvert autorisé, le café ne ferme pas : la caisse est remise à cette somme, et la réputation baisse */
+    rescue: z.strictObject({ cash: PosEuros, reputation: z.number().int().max(0) }),
   }),
 }).refine((r) => r.reputation.neutral <= r.reputation.max, { path: ["reputation", "neutral"], message: "la réputation neutre dépasse le maximum" });
 export type Rules = z.infer<typeof Rules>;

@@ -7,11 +7,31 @@ import type { Engine } from "./engine.ts";
 import { afterDay, afterRightAudit, afterRun } from "./progress.ts";
 import { defaultCafe, fitCafe } from "./storage.ts";
 
+/** Le scénario en train d'être joué, qu'il soit ouvert ou mis de côté */
+export const campaignOf = (save: Save): RunState | null => [save.run, ...save.aside].find((r) => r && !r.free && !r.closed) ?? null;
+const canGoFree = (r: RunState | null) => !!r && r.closed && r.status === "finished";
+/** Le café à retrouver en mode libre : déjà continué, ou tout juste fini */
+export const cafeToKeep = (save: Save, scenarioId: string): RunState | null => { const mine = [save.run, ...save.aside].filter((r) => r?.scenario_id === scenarioId); return mine.find((r) => r?.free) ?? mine.find((r) => canGoFree(r)) ?? null; };
+/** Range la partie ouverte avant d'en ouvrir une autre : on ne perd ni un café du mode libre, ni un scénario en cours */
+function putAside(engine: Engine, save: Save): RunState[] {
+  const { run, aside } = save; if (!run) return aside;
+  if (run.closed && !run.free) return run.status === "finished" && !cafeToKeep({ ...save, run: null }, run.scenario_id) ? [...aside, engine.goFree(run)] : aside; // une faillite ne se garde pas
+  return [...aside, run];
+}
+/** Reprendre une partie mise de côté, ou continuer en mode libre un café tout juste fini (il remplace alors l'ancien) */
+export function openGame(engine: Engine, save: Save, scenarioId: string, kind: "campaign" | "free"): Save {
+  const { run } = save;
+  if (kind === "free" && run?.scenario_id === scenarioId && canGoFree(run)) return { ...save, run: engine.goFree(run), aside: save.aside.filter((r) => !(r.free && r.scenario_id === scenarioId)) };
+  const wanted = kind === "campaign" ? campaignOf(save) : cafeToKeep(save, scenarioId); if (!wanted) throw new Error("Cette partie n'existe plus.");
+  if (wanted === run) return save;
+  return { ...save, run: { ...(canGoFree(wanted) ? engine.goFree(wanted) : wanted), zen: save.settings.zen }, aside: putAside(engine, save).filter((r) => r !== wanted) };
+}
+
 type Step = { save: Save; unlocked: Achievement[] };
 const running = (save: Save): RunState => { if (!save.run) throw new Error("Aucune partie en cours."); return save.run; };
 
 /** Nouvelle partie ou « Rejouer » : les succès et les records restent. `seed` : fournie par l'appelant, pour que le moteur reste prévisible. */
-export const startGame = (engine: Engine, save: Save, scenarioId: string, seed: string): Save => ({ ...save, run: engine.startRun(scenarioId, seed, save.settings.zen) });
+export const startGame = (engine: Engine, save: Save, scenarioId: string, seed: string): Save => ({ ...save, run: engine.startRun(scenarioId, seed, save.settings.zen), aside: putAside(engine, save).filter((r) => r.free) });
 
 /** Un réglage changé en cours de route vaut aussi pour la partie en cours (mode zen). */
 export const changeSettings = (save: Save, patch: Partial<Settings>): Save => ({ ...save, settings: { ...save.settings, ...patch }, run: save.run && patch.zen != null ? { ...save.run, zen: patch.zen } : save.run });

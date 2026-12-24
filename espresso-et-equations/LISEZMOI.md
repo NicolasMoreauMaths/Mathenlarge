@@ -67,6 +67,17 @@ La gérante peut tenir le café `manager_days` jours, mais `away_customers_perce
 patron. Au retour, l'élève calcule le bénéfice moyen par jour à partir de ses comptes ; elle ne reprend pas les clés
 avant. Repère : une partie entièrement déléguée ne doit pas dépasser le rang B. (`rules.json`, `automation.ts`)
 
+## La soirée de fin et le mode libre
+
+Après le dernier jour (sauf faillite), les habitués, l'équipe et Tante Odette font la fête dans le café, puis une photo.
+Les textes sont dans `story.json` : `party` (accueil, équipe, un mot par rang, premier matin du mode libre), et `finale`
+pour chaque fin d'histoire (ou pour un fil inachevé). `{cafe}`, `{jours}` et `{clients}` sont remplacés.
+
+Le bilan propose ensuite « Continuer mon café » : même caisse, même équipe, sans date de fin. Le rang est déjà compté et ne
+bouge plus ; le but devient de battre sa meilleure semaine. Les imprévus, les audits et les changements de prix continuent
+(`free_mode` dans `rules.json`). Caisse vide : le café ne ferme pas, il est renfloué et la réputation baisse. Un café par
+scénario est gardé à côté des autres parties (`aside` dans la sauvegarde).
+
 ## Le moteur (`src/engine/`)
 
 Aucun hasard ni horloge cachés : la même graine et les mêmes décisions redonnent la même partie.

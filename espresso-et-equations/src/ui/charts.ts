@@ -50,8 +50,8 @@ function lines(series: Series[], labels: { short: string; long: string }[], widt
 }
 const legend = (series: Series[]) => h("ul", { class: "legend" }, series.map((c) => h("li", null, h("i", { class: c.dash ? "dash" : "", style: `--c:${c.color}` }), c.name)));
 
-export function cashChart(days: LedgerDay[], startingCash: number, overdraft: number | null, width: number): HTMLElement {
-  const values = [startingCash, ...days.map((d) => d.cash)], labels = [{ short: "0", long: "Au départ" }, ...days.map((d) => ({ short: String(d.day), long: `Jour ${d.day}, ${d.name.toLowerCase()} soir` }))];
+export function cashChart(days: LedgerDay[], startingCash: number | null, overdraft: number | null, width: number): HTMLElement {
+  const values = [...(startingCash == null ? [] : [startingCash]), ...days.map((d) => d.cash)], labels = [...(startingCash == null ? [] : [{ short: "0", long: "Au départ" }]), ...days.map((d) => ({ short: String(d.day), long: `Jour ${d.day}, ${d.name.toLowerCase()} soir` }))];
   return figure("Ta trésorerie", "L'argent en caisse chaque soir, en euros", lines([{ name: "Caisse", color: "#b06a24", values }], labels, width, `Trésorerie : de ${eur(values[0]!)} au départ à ${eur(values.at(-1)!)}`, true, overdraft && Math.min(...values) < overdraft ? { value: -overdraft, name: `Découvert autorisé : ${eur(-overdraft)}` } : undefined),
     table(["Jour", "Caisse le soir"], labels.map((l, i) => [l.long, eur(values[i]!)])));
 }
@@ -62,6 +62,6 @@ export function revenueChart(days: LedgerDay[], width: number): HTMLElement {
 }
 export function salesChart(sales: { recipe: Recipe; sold: number; share: number }[]): HTMLElement {
   const top = Math.max(1, ...sales.map((x) => x.sold));
-  return figure("Tes ventes par article", "Le nombre vendu depuis le premier jour", h("ul", { class: "bars" }, sales.map((x) => h("li", { title: `${x.recipe.name} : ${plural(x.sold, "vendu")}, soit ${percent(x.share)} des ventes` }, pic(x.recipe.id), h("span", { class: "bar-name" }, x.recipe.name), h("span", { class: "bar-track" }, h("i", { style: `width:${(x.sold / top) * 100}%` })), h("b", null, int(x.sold))))),
+  return figure("Tes ventes par article", "Le nombre vendu de chaque article", h("ul", { class: "bars" }, sales.map((x) => h("li", { title: `${x.recipe.name} : ${plural(x.sold, "vendu")}, soit ${percent(x.share)} des ventes` }, pic(x.recipe.id), h("span", { class: "bar-name" }, x.recipe.name), h("span", { class: "bar-track" }, h("i", { style: `width:${(x.sold / top) * 100}%` })), h("b", null, int(x.sold))))),
     table(["Article", "Vendus", "Part"], sales.map((x) => [x.recipe.name, int(x.sold), percent(x.share, 1)])));
 }

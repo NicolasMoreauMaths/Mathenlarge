@@ -10,6 +10,10 @@ export type Line = z.infer<typeof Line>;
 export const Seat = z.strictObject({ who: Id, table: PosInt.max(3), side: z.enum(["n", "o"]), prop: z.enum(["ordi", "cafe", "journal"]).optional() });
 export type Seat = z.infer<typeof Seat>;
 
+/** À la soirée de fin : ce que le personnage dit, et où il est assis */
+export const Finale = z.strictObject({ lines: z.array(Line).min(1).max(2), seats: z.array(Seat).default([]) });
+export type Finale = z.infer<typeof Finale>;
+
 export const Choice = z.strictObject({
   text: Text.max(90),
   reply: z.array(Line).min(1).max(4),
@@ -19,6 +23,8 @@ export const Choice = z.strictObject({
   event_id: Id.optional(),
   /** ce choix termine le fil : la phrase qu'on lira dans le bilan */
   ending: Text.max(240).optional(),
+  /** … et ce qui se passe à la soirée de fin */
+  finale: Finale.optional(),
 });
 export type Choice = z.infer<typeof Choice>;
 
@@ -40,10 +46,27 @@ export const Scene = z.strictObject({
 });
 export type Scene = z.infer<typeof Scene>;
 
-export const Thread = z.strictObject({ id: Id, title: Text.max(40), icon: Text, teaser: Text.max(160), seats: z.array(Seat).default([]) });
+export const Thread = z.strictObject({ id: Id, title: Text.max(40), icon: Text, teaser: Text.max(160), seats: z.array(Seat).default([]), /** à la soirée, si l'histoire n'est pas finie */ finale: Finale });
 export type Thread = z.infer<typeof Thread>;
 export const Character = z.strictObject({ id: Id, name: Text.max(24), who: Text.max(60), moods: z.array(Mood).min(1) });
 export type Character = z.infer<typeof Character>;
 
-export const StoryFile = z.strictObject({ version: z.literal(1), characters: z.array(Character).min(1), threads: z.array(Thread).min(1), scenes: z.array(Scene).min(1) });
+const Lines = z.array(Line).min(1).max(3);
+/** La soirée de fin, après le dernier jour d'un scénario réussi. {cafe}, {jours} et {clients} sont remplacés. */
+export const Party = z.strictObject({
+  title: Text.max(50),
+  /** invités debout dans la salle, de 0 à 100 de réputation */
+  guests: z.strictObject({ min: NonNegInt, max: PosInt.max(10) }),
+  opening: Lines,
+  /** un mot de l'équipe : la première personne de la liste qui travaille au café */
+  team: z.array(Line).min(1),
+  /** Tante Odette a lu tes comptes */
+  ranks: z.strictObject({ S: Lines, A: Lines, B: Lines, C: Lines }),
+  closing: Lines,
+  /** le premier matin du mode libre */
+  free: Lines,
+});
+export type Party = z.infer<typeof Party>;
+
+export const StoryFile = z.strictObject({ version: z.literal(1), party: Party, characters: z.array(Character).min(1), threads: z.array(Thread).min(1), scenes: z.array(Scene).min(1) });
 export type Story = z.infer<typeof StoryFile>;

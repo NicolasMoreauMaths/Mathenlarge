@@ -7,7 +7,7 @@ const FILES = {
   stir: ["cuillere"], paper: ["papier"], page: ["page"], knob: ["bouton"], door: ["porte"], tools: ["outils"], hammer: ["marteau"],
 } as const;
 const LOUD: Partial<Record<keyof typeof FILES, number>> = { click: 0.5, open: 0.45, close: 0.45, coin: 0.32, register: 0.6, bell: 0.28, steam: 0.5, cup: 0.4, stir: 0.35, paper: 0.7, page: 0.7, pose: 0.6, door: 0.5 };
-export type Sound = keyof typeof FILES | "alert" | "right" | "wrong" | "unlock" | "fanfare" | "level";
+export type Sound = keyof typeof FILES | "alert" | "right" | "wrong" | "unlock" | "fanfare" | "level" | "shutter";
 export const SOUND_FILES: string[] = Object.values(FILES).flat().map((f) => `sons/bruits/${f}.mp3`);
 
 export function createAudio(settings: () => Settings, stations: Radio["stations"], changed: () => void) {
@@ -46,6 +46,7 @@ export function createAudio(settings: () => Settings, stations: Radio["stations"
     right: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.09, 0.32, 0.13)),
     wrong: () => { tone(311, 0, 0.24, 0.12, "triangle", 294); tone(262, 0.18, 0.4, 0.12, "triangle", 247); },
     unlock: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.07, 0.4, 0.09)),
+    shutter: () => { tone(2400, 0, 0.03, 0.12, "square", 900); tone(1500, 0.09, 0.05, 0.1, "square", 500); },
     level: () => [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.35, 0.11)),
     fanfare: () => { [523, 523, 659, 784, 1047].forEach((f, i) => tone(f, [0, 0.14, 0.28, 0.42, 0.6][i]!, i === 4 ? 0.9 : 0.2, 0.13)); [262, 330, 392].forEach((f) => tone(f, 0.6, 0.9, 0.07)); },
   };
