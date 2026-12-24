@@ -16,10 +16,10 @@ const lire = (...p: string[]): string => readFileSync(join(ROOT, ...p), "utf8");
 const js = (await build({
   entryPoints: [join(SRC, "essai", "essai.ts")],
   bundle: true, minify: true, write: false, format: "iife", target: "es2022", legalComments: "none", logLevel: "warning",
-  define: { __SPECTACLE__: "true" }, loader: { ".webp": "dataurl" }, logOverride: { "direct-eval": "silent" },
-  plugins: [{ name: "essai", setup(b) { b.onResolve({ filter: /^virtual:spectacle$/ }, () => ({ path: join(SRC, "essai", "pont.ts") })); } }, virtual, jsxgraph],
+  define: { __ESSAI__: "true", __EFFETS__: '""' }, loader: { ".webp": "dataurl", ".css": "text" }, logOverride: { "direct-eval": "silent" },
+  plugins: [{ name: "essai", setup(b) { b.onResolve({ filter: /^virtual:essai$/ }, () => ({ path: join(SRC, "essai", "pont.ts") })); } }, virtual, jsxgraph],
 })).outputFiles[0]!.text.replace(/<\/script/gi, "<\\/script");
-const feuilles = [["ui", "styles.css"], ["ui", "spectacle", "spectacle.css"], ["essai", "essai.css"]];
+const feuilles = [["ui", "styles.css"], ["essai", "essai.css"]];
 const css = (await Promise.all(feuilles.map((f) => build({ entryPoints: [join(SRC, ...f)], bundle: true, minify: true, write: false, external: ["__FONT__"], logLevel: "warning" }))))
   // la barre de comparaison prend le haut de l'écran : le jeu se règle sur la hauteur qui reste
   .map((r, i) => (i ? r.outputFiles[0]!.text : r.outputFiles[0]!.text.replace(/\b100d?vh\b/g, "calc(100dvh - var(--barre))"))).join("").replace("__FONT__", `data:font/woff2;base64,${readFileSync(join(SRC, "assets", "fonts", "patrick-hand-latin.woff2")).toString("base64")}`);

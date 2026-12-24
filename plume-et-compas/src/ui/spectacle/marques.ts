@@ -1,7 +1,7 @@
 // Ce qui reste sur les monstres d'un tour à l'autre : les taches d'encre (autant
 // que leur état « Taché ») et, face à La Gomme, le dessin qui s'efface avec les PV.
 
-import { app } from "../app.ts";
+import { hote } from "./hote.ts";
 import type { Nom, Scene } from "./scene.ts";
 
 const COTE = 260;
@@ -24,7 +24,7 @@ export class Marques {
   }
   /** Remet sur chaque monstre ses marques du moment. */
   poser(combat: HTMLElement, encre: string, efface: boolean): void {
-    const jeu = app.run?.screen.kind === "combat" ? app.run.screen.combat : null;
+    const jeu = hote.app.run?.screen.kind === "combat" ? hote.app.run.screen.combat : null;
     for (const e of jeu?.enemies ?? []) {
       const sprite = combat.querySelector<HTMLElement>(`[data-ref="e${e.uid}"]:not(.dead) .sprite`), svg = sprite?.querySelector("svg");
       if (!sprite || !svg) continue;

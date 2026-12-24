@@ -3,22 +3,19 @@
 // se joue pendant qu'il continue.
 
 import { Container, Graphics, Mesh, MeshGeometry, Rectangle, Sprite, Texture } from "pixi.js";
-import svgs from "virtual:assets";
-import type { CombatEvent } from "../../engine/combat.ts";
+import { hote } from "./hote.ts";
+import type { CombatEvent, CombatState } from "../../engine/combat.ts";
 import type { Content } from "../../content/types.ts";
+import { BOSS, annonce, entrer, surgir } from "./boss/index.ts";
+import type { Boss } from "./boss/commun.ts";
 import gestes from "./gestes.json";
-import { app } from "../app.ts";
 import { Marques } from "./marques.ts";
 import type { Perso } from "./perso.ts";
 import { PERSOS } from "./persos/index.ts";
 import { Scene, douce, hasard, lance, parmi, rebond } from "./scene.ts";
 import type { Nom, Point } from "./scene.ts";
+import { BLANC, FEUILLE, FLAMME, FUMEES, GOUTTES, GRIS, JETS, NUIT, OR, ROUGE, TACHES, VERT, VIOLET, css } from "./teintes.ts";
 
-export const NUIT = 0x1f2347, BLANC = 0xfffdf6, OR = 0xf3b32a, FLAMME = 0xe8622a, ROUGE = 0xd7442f, VERT = 0x2f9c8f, VIOLET = 0x7a4fb5, GRIS = 0x8d90a8, FEUILLE = 0x4c9a4a;
-export const TACHES: Nom[] = ["tache0", "tache1", "tache2", "tache3", "tache4", "tache5", "tache6", "tache7"];
-export const FUMEES: Nom[] = ["fumee0", "fumee1"];
-export const GOUTTES: Nom[] = ["goutte0", "goutte1", "goutte2"];
-export const JETS: Nom[] = ["jet0", "jet1", "jet2", "jet3", "jet4", "jet5"];
 type Geste = keyof typeof gestes;
 const GESTE = new Map((Object.entries(gestes) as [Geste, string[]][]).flatMap(([g, l]) => l.map((a) => [a, g] as const)));
 
@@ -26,12 +23,13 @@ export type Zone = Point & { l: number; bas: number };
 /** Un bout du monstre, sa place de départ et sa direction depuis le centre. */
 export type Morceau = { m: Mesh; x: number; y: number; dx: number; dy: number };
 export type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; /** nombre de vols déjà faits */ suite: number; attaque: boolean; /** un Rebond vient de servir */ rebond: boolean };
-export const css = (c: number): string => `#${c.toString(16).padStart(6, "0")}`;
 /** Une encre foncée est bue par le papier : la tache doit rester pâle, on lit par-dessus. */
 const sombre = (c: number): boolean => (c >> 16) + ((c >> 8) & 255) + (c & 255) < 380;
 /** Le dessin sans ce que les effets ont pu lui ajouter. */
 export const brut = (svg: SVGElement): string => { const c = svg.cloneNode(true) as SVGElement; c.removeAttribute("style"); return c.outerHTML; };
 const calme = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calm");
+/** Une grande scène déjà vue dans la partie défile plus vite ; un toucher, et elle file. */
+const REVUE = 2.1, PASSER = 9;
 
 export class Spectacle {
   /** « Avant / après » de l'essai : coupé, le jeu montre ses effets d'origine. */
@@ -48,27 +46,41 @@ export class Spectacle {
   perso: Perso = PERSOS.plume!;
   /** bonnes réponses d'affilée */
   serie = 0;
+  private combat: CombatState | null = null;
+  private partie = "";
+  /** grandes scènes déjà vues dans cette partie */
+  private vues = new Set<string>();
   private constructor(s: Scene) {
     this.s = s;
     this.marques = new Marques(s, async (svg) => (await this.texture(brut(svg), 420)).source.resource as HTMLCanvasElement);
   }
   static async creer(): Promise<Spectacle | null> { const s = await Scene.creer(); return s && new Spectacle(s); }
 
-  get enMarche(): boolean { return this.actif && !calme(); }
+  get enMarche(): boolean { return this.actif && hote.niveau() !== "aucun" && !calme(); }
+  /** Effets légers : peu de particules, pas de tremblement, scènes courtes. */
+  get leger(): boolean { return hote.niveau() === "legers"; }
   /** Après chaque affichage. */
   monter(): void {
-    const c = document.querySelector<HTMLElement>(".combat"), page = document.documentElement, deck = app.run?.deckId ?? "plume";
+    const c = document.querySelector<HTMLElement>(".combat"), page = document.documentElement, deck = hote.app.run?.deckId ?? "plume";
     this.perso = PERSOS[deck] ?? PERSOS.plume!;
     page.classList.toggle("avec-spectacle", this.enMarche);
     page.dataset.perso = deck;
+    this.s.plafond = this.leger ? 0.35 : 1;
+    const e = hote.app.run?.screen, nouveau = e?.kind === "combat" && e.combat !== this.combat;
+    if (nouveau) { this.combat = e.combat; this.nouveauCombat(); }
+    if (hote.app.run && hote.app.run.seed !== this.partie) { this.partie = hote.app.run.seed; this.vues.clear(); }
     this.s.remonter(this.enMarche ? c : null);
     if (!c) return;
     if (!this.enMarche) { this.marques.retirer(c); return; }
-    if (app.run?.screen.kind === "combat") page.style.setProperty("--elan", String(Math.min(6, app.run.screen.combat.streak)));
+    if (hote.app.run?.screen.kind === "combat") page.style.setProperty("--elan", String(Math.min(6, hote.app.run.screen.combat.streak)));
     for (const el of c.querySelectorAll<HTMLElement>(".enemy .sprite")) this.preparer(el);
     for (const ref of this.caches.keys()) c.querySelector(`[data-ref="${ref}"]`)?.classList.add("sans-dessin");
     this.marquer();
+    const chef = nouveau && e.combat.turn <= 1 ? e.combat.enemies.find((x) => BOSS[x.id] && x.hp > 0) : null;
+    if (chef) { hote.son("boss.enter", chef.id); void this.grande(`entree-${chef.id}`, () => entrer(this, BOSS[chef.id]!, `e${chef.uid}`, hote.app.content.enemies[chef.id]?.name ?? "")).catch((x: unknown) => console.warn("effet ignoré", x)); }
   }
+  /** L'id du monstre, d'après sa place dans la page. */
+  private quel(el: HTMLElement | null): string { return this.combat?.enemies.find((x) => `e${x.uid}` === el?.dataset.ref)?.id ?? ""; }
   private marquer(): void {
     const c = document.querySelector<HTMLElement>(".combat");
     if (c) this.marques.poser(c, css(PERSOS.encrier!.c.encre), this.perso === PERSOS.gomme);
@@ -136,7 +148,7 @@ export class Spectacle {
         if (!def) return;
         this.poserCarte();
         const main = document.querySelector<HTMLElement>(`.hand [data-uid="${ev.uid}"]`);
-        if (def.rarity === "legendary") { this.serie = ev.streak; await this.perso.legende(this, def.art); return; }
+        if (def.rarity === "legendary") { this.serie = ev.streak; hote.son("legend.play"); await this.grande(def.id, () => this.perso.legende(this, def.art)); return; }
         const perdue = this.serie;
         this.serie = ev.streak;
         const c = this.lever(def.art, main, ev.outcome === "wrong", ev.multiplier, def.type === "attack");
@@ -170,8 +182,17 @@ export class Spectacle {
         else this.elan(z());
         return;
       }
-      case "enemy_move": this.poserCarte(); this.assaillant = z(); this.poussiere(z()); return;
-      case "death": await (this.perso.mort ?? ((s, e, zone) => s.briser(e, zone)))(this, el!, z()); return;
+      case "enemy_move": {
+        const id = this.quel(el), b = BOSS[id], def = content.enemies[id];
+        this.poserCarte(); this.assaillant = z(); this.poussiere(z());
+        if (b && el && def?.signature === ev.move) { hote.son("boss.special", id); await this.grande(`special-${id}`, () => this.special(b, z(), el, def.moves[ev.move]!.name)); }
+        return;
+      }
+      case "death": {
+        const id = this.quel(el), b = BOSS[id];
+        if (b && el) { hote.son("boss.fall", id); await this.grande(`fin-${id}`, () => b.mort(this, el, z())); return; }
+        await (this.perso.mort ?? ((s, e, zone) => s.briser(e, zone)))(this, el!, z()); return;
+      }
       case "replay": await this.perso.rejoue?.(this); return;
       case "take_back": { const def = content.cards[ev.id]; this.poserCarte(); if (def) await this.perso.reprend?.(this, def.art); return; }
       case "draw": case "energy": if (!this.enAttente) this.poserCarte(); return;
@@ -180,6 +201,34 @@ export class Spectacle {
     }
   }
 
+  /** Le grand coup d'un boss, et son nom au-dessus de la page. */
+  private async special(b: Boss, z: Zone, el: HTMLElement, nom: string): Promise<void> {
+    const t = annonce(nom, Math.max(8, z.y - z.l * 0.62), b.lueur, true);
+    t.style.translate = `${Math.round(z.x - innerWidth / 2)}px`; // au-dessus du boss, pas du milieu de l'écran
+    if (!b.muet) { document.body.append(t); void this.s.anim(1150, (u) => { surgir(t, u * 5); if (u > 0.75) t.style.opacity = String((1 - u) * 4); }).then(() => t.remove()); }
+    try { await b.special(this, z, this.heros(), el, nom); } finally { t.remove(); }
+  }
+  /** Une grande scène : en entier la première fois, vite les suivantes. Un toucher ou une touche la fait filer. */
+  async grande(nom: string, jouer: () => Promise<void>): Promise<void> {
+    let doigt = false;
+    const vue = this.vues.has(nom), passer = (e: Event): void => { e.preventDefault(); e.stopPropagation(); doigt = e.type === "pointerdown"; this.s.vitesse = PASSER; aide.remove(); };
+    this.vues.add(nom);
+    // le toucher qui passe la scène ne doit rien choisir dessous
+    const avaler = (e: Event): void => { e.preventDefault(); e.stopPropagation(); };
+    addEventListener("click", avaler, true);
+    this.s.vitesse = vue || this.leger ? REVUE : 1;
+    const aide = document.createElement("p");
+    aide.className = "passer";
+    aide.textContent = hote.app.content.ui.effects.skip;
+    if (!vue && !this.leger) document.body.append(aide);
+    for (const t of ["pointerdown", "keydown"]) addEventListener(t, passer, true);
+    try { await jouer(); } finally {
+      for (const t of ["pointerdown", "keydown"]) removeEventListener(t, passer, true);
+      if (doigt) setTimeout(() => removeEventListener("click", avaler, true), 350); else removeEventListener("click", avaler, true);
+      this.s.vitesse = 1;
+      aide.remove();
+    }
+  }
   /** Une attaque levée qui n'a pas encore frappé : ce qui arrive au personnage ne la consomme pas. */
   private get enAttente(): boolean { return !!this.carte?.attaque && !this.carte.suite; }
 
@@ -192,7 +241,7 @@ export class Spectacle {
     const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, attaque, rebond: false };
     this.carte = c;
     c.pret = (async () => {
-      const d = c.dessin = this.s.poser(await this.texture(svgs[art] ?? "", 240, true), { ...de, taille: t });
+      const d = c.dessin = this.s.poser(await this.texture(hote.svgs[art] ?? "", 240, true), { ...de, taille: t });
       const k = d.scale.x, or = !rate && mult > 1;
       await this.s.anim(330, (u) => {
         const e = douce(u);
@@ -321,13 +370,13 @@ export class Spectacle {
     }).then(() => groupe.destroy({ children: true }));
     this.s.tacher(parmi(JETS), z.x + hasard(-0.3, 0.3) * z.l, z.bas, z.l * 0.8 * f, css(p.lavis), 0.6);
   }
-  foudre(z: Zone, f: number): void {
+  foudre(z: Zone, f: number, depuis = 0): void {
     void this.s.assombrir(0.62, 60).then(() => this.s.pause(260)).then(() => this.s.assombrir(0, 320));
     const haut = z.bas + 10, tir = (retard: number, dx: number, nom: Nom, large: number) => {
       void this.s.pause(retard + 1).then(() => {
         const l = [0xffc84a, 0xffffff].map((teinte, i) => {
           const s = this.s.poser(nom, { x: z.x + dx, y: 0, taille: 330, teinte, couche: "lumiere" });
-          s.anchor.set(0.5, 1); s.position.y = haut; s.scale.set((z.l * large * (1 - i * 0.4)) / 150, haut / 326);
+          s.anchor.set(0.5, 1); s.position.y = haut; s.scale.set((z.l * large * (1 - i * 0.4)) / 150, (haut - depuis) / 326);
           return s;
         });
         const g = this.s.poser("halo", { x: z.x + dx, y: z.y, taille: z.l * 2 * Math.min(f, 1.3), teinte: 0xe08a1e, couche: "lumiere" });
@@ -371,7 +420,7 @@ export class Spectacle {
   cercle(z: Zone, f: number): void {
     const g = new Graphics(), r = z.l * 0.62 * Math.min(1.2, f), couleur = this.perso === PERSOS.plume ? (f >= 1.45 ? FLAMME : ROUGE) : this.perso.c.vif;
     this.s.ajouter(g, "haut");
-    void this.texture(svgs["card-compas"] ?? "", 240, true).then((t) => {
+    void this.texture(hote.svgs["card-compas"] ?? "", 240, true).then((t) => {
       const c = this.s.poser(t, { ...z, taille: z.l * 0.5 });
       return this.s.anim(300, (u) => {
         const w = -1.57 + 6.283 * douce(u);
@@ -422,7 +471,7 @@ export class Spectacle {
   }
   bouclier(z: Zone, plein: boolean, choc = false): void {
     const t = Math.max(z.l, 96) * 1.45;
-    void this.texture((svgs["ui-bouclier"] ?? "").replace(/currentColor/g, css(VERT)), 260).then((tx) => {
+    void this.texture((hote.svgs["ui-bouclier"] ?? "").replace(/currentColor/g, css(VERT)), 260).then((tx) => {
       const b = this.s.poser(tx, { ...z, taille: t * 0.8 }), k = b.scale.x, o = this.s.poser("anneau", { ...z, taille: t, teinte: VERT, couche: "bas" }), ko = o.scale.x;
       void this.s.anim(520, (u) => { b.scale.set(k * (choc ? 1 + 0.25 * Math.sin(u * 9) * (1 - u) : 0.4 + 0.6 * rebond(Math.min(1, u * 2.5)))); b.alpha = Math.min(1, (1 - u) * 2) * 0.92; o.scale.set(ko * (0.6 + 0.8 * douce(u))); o.alpha = 1 - u; }).then(() => { b.destroy(); o.destroy(); });
     });
@@ -494,6 +543,7 @@ export class Spectacle {
 
   /** Tremblement court de la page entière, amorti. */
   secouer(px: number): void {
+    if (this.leger) return;
     const el = document.querySelector<HTMLElement>(".combat");
     if (!el) return;
     el.animate([0, 1, 2, 3, 4, 5].map((i) => ({ transform: i === 5 ? "none" : `translate(${hasard(-1, 1) * px * (1 - i / 5)}px, ${hasard(-1, 1) * px * (1 - i / 5)}px)` })), { duration: 260, easing: "linear" });

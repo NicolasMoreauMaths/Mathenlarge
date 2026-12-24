@@ -2,12 +2,12 @@
 // renvoie les coups, monstre coupé en parts égales ; et le Dragon.
 
 import { Graphics } from "pixi.js";
-import svgs from "virtual:assets";
+import { hote } from "../hote.ts";
 import { couleurs } from "../perso.ts";
 import type { Perso } from "../perso.ts";
 import { douce, hasard, lance, parmi, rebond } from "../scene.ts";
 import type { Couche, Nom, Point } from "../scene.ts";
-import { BLANC, FLAMME, OR, css } from "../spectacle.ts";
+import { BLANC, FLAMME, OR, css } from "../teintes.ts";
 import type { Spectacle, Zone } from "../spectacle.ts";
 
 const c = couleurs("compas"), PI = Math.PI;
@@ -116,7 +116,7 @@ export const compas: Perso = {
     s.s.tacher("anneau", z.x, z.bas, z.l * 1.7, css(c.lavis), 0.8);
   },
   async legende(s, art) {
-    const o = { x: innerWidth / 2, y: innerHeight * 0.5 }, t = Math.min(innerWidth * 0.92, innerHeight * 0.66), tx = await s.texture(svgs[art] ?? "", 640);
+    const o = { x: innerWidth / 2, y: innerHeight * 0.5 }, t = Math.min(innerWidth * 0.92, innerHeight * 0.66), tx = await s.texture(hote.svgs[art] ?? "", 640);
     void s.s.assombrir(0.8, 220, 0x052420);
     void rosace(s, o, t * 0.56, { ms: 420, tenue: 1350, trait: 5, fond: c.vif, couche: "bas", tourne: 1.2 });
     const halo = s.s.poser("halo", { ...o, taille: t * 1.9, teinte: 0x1f8f7e, alpha: 0, couche: "bas" }), clair = s.s.poser("tache4", { ...o, taille: t * 1.02, teinte: 0xd9fff5, alpha: 0 });

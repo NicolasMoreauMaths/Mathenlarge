@@ -2,8 +2,7 @@
 // restent sur le papier, sous les personnages. Rien ne tourne quand rien ne bouge.
 
 import "pixi.js/unsafe-eval";
-import { Container, Graphics, Rectangle, Sprite, Texture, autoDetectRenderer } from "pixi.js";
-import type { Renderer } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Texture, WebGLRenderer } from "pixi.js";
 import cadres from "../../assets/effets/planche.json";
 import planche from "../../assets/effets/planche.webp";
 
@@ -22,9 +21,14 @@ export const hasard = (a: number, b: number): number => a + Math.random() * (b -
 export const parmi = <T>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)]!;
 
 export class Scene {
-  readonly rendu: Renderer;
+  readonly rendu: WebGLRenderer;
   /** part des particules réellement montrées : baisse toute seule si l'appareil peine */
-  qualite = 1;
+  private part = 1;
+  /** ce que le réglage du joueur permet au plus */
+  plafond = 1;
+  get qualite(): number { return Math.min(this.part, this.plafond); }
+  /** 1 : vitesse normale ; plus haut : la scène défile plus vite, sans rien sauter */
+  vitesse = 1;
   private racine = new Container();
   private couches: Record<Couche, Container>;
   private voile = new Graphics();
@@ -39,7 +43,7 @@ export class Scene {
   private sol = document.createElement("canvas");
   private tampons = new Map<string, HTMLCanvasElement>();
 
-  private constructor(rendu: Renderer, image: HTMLImageElement) {
+  private constructor(rendu: WebGLRenderer, image: HTMLImageElement) {
     this.rendu = rendu;
     this.image = image;
     const c = () => new Container();
@@ -64,8 +68,9 @@ export class Scene {
     try {
       const image = new Image();
       image.src = planche;
-      const [rendu] = await Promise.all([
-        autoDetectRenderer({ preference: "webgl", width: innerWidth, height: innerHeight, backgroundAlpha: 0, antialias: false, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 2) }),
+      const rendu = new WebGLRenderer();
+      await Promise.all([
+        rendu.init({ width: innerWidth, height: innerHeight, backgroundAlpha: 0, antialias: false, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 2) }),
         image.decode(),
       ]);
       const s = new Scene(rendu, image);
@@ -91,8 +96,8 @@ export class Scene {
     this.avant = t;
     // trois images lentes de suite : moins de particules pour la suite
     this.lenteur = brut > 34 && brut < 400 ? this.lenteur + 1 : Math.max(0, this.lenteur - 0.2);
-    if (this.lenteur > 5 && this.qualite > 0.35) { this.qualite *= 0.7; this.lenteur = 0; }
-    let dt = Math.min(brut, 50);
+    if (this.lenteur > 5 && this.part > 0.35) { this.part *= 0.7; this.lenteur = 0; }
+    let dt = Math.min(brut, 50) * this.vitesse;
     if (this.fige > 0) { this.fige -= dt; dt *= 0.08; }
     for (const a of [...this.anims]) {
       if (!this.anims.includes(a)) continue;
@@ -105,7 +110,10 @@ export class Scene {
     this.boucle = this.anims.length || this.vivants.length ? requestAnimationFrame(this.image1) : 0;
   };
   private avancer(s: number): void {
-    this.vivants = this.vivants.filter((v) => {
+    // ce qui touche le sol peut lancer d'autres particules : elles rejoignent la suite
+    const l = this.vivants;
+    this.vivants = [];
+    const restent = l.filter((v) => {
       const { g, objet: o } = v;
       if ((g.attente ?? 0) > 0) { g.attente! -= s; if (g.attente! > 0) return true; }
       o.visible = true;
@@ -125,6 +133,7 @@ export class Scene {
       o.alpha = (g.alpha ?? 1) * Math.min(1, (1 - k) * 3);
       return true;
     });
+    this.vivants = [...restent, ...this.vivants];
   }
   /** Joue `pas` de 0 à 1 ; la promesse aboutit toujours, même si l'onglet est caché. */
   anim(ms: number, pas: (t: number) => void): Promise<void> {

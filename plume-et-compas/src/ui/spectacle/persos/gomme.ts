@@ -2,18 +2,19 @@
 // un rebond ; quand tout semble perdu, le Phénix.
 
 import { Sprite, Texture } from "pixi.js";
-import svgs from "virtual:assets";
+import { hote } from "../hote.ts";
 import { couleurs } from "../perso.ts";
 import type { Perso } from "../perso.ts";
 import { douce, hasard, lance, parmi, rebond } from "../scene.ts";
 import type { Nom } from "../scene.ts";
-import { FLAMME, OR, ROUGE, brut, css } from "../spectacle.ts";
+import { brut } from "../spectacle.ts";
+import { FLAMME, OR, ROUGE, css } from "../teintes.ts";
 import type { Spectacle, Zone } from "../spectacle.ts";
 
 const c = couleurs("gomme");
 const FEUX: Nom[] = ["flamme0", "flamme1", "flamme2", "flamme3", "meche0", "meche1"];
 /** La gomme du jeu, sans son petit cœur. */
-const outil = (svgs["card-gomme"] ?? "").replace(/<path fill="#d7442f"[^>]*\/>/, "");
+const outil = (): string => (hote.svgs["card-gomme"] ?? "").replace(/<path fill="#d7442f"[^>]*\/>/, "");
 
 /** Les gommages en cours : un nouveau coup sur le même monstre reprend là où le premier en était. */
 const enCours = new Map<string, { toile: HTMLCanvasElement; finir: () => void }>();
@@ -22,7 +23,7 @@ const enCours = new Map<string, { toile: HTMLCanvasElement; finir: () => void }>
 async function effacer(s: Spectacle, el: HTMLElement, z: Zone, tout: boolean, f: number): Promise<void> {
   const svg = el.querySelector<SVGElement>(".sprite svg");
   if (!svg) return;
-  const [dessin, tg] = await Promise.all([s.texture(brut(svg), 420), s.texture(outil, 240, true)]);
+  const [dessin, tg] = await Promise.all([s.texture(brut(svg), 420), s.texture(outil(), 240, true)]);
   const toile = document.createElement("canvas"), x = toile.getContext("2d")!;
   toile.width = toile.height = 420;
   const ref = el.dataset.ref ?? "", avantLui = enCours.get(ref);
@@ -64,7 +65,7 @@ async function effacer(s: Spectacle, el: HTMLElement, z: Zone, tout: boolean, f:
 
 /** La balle tombe, s'écrase, et remonte plus haut qu'elle n'est tombée. */
 async function balle(s: Spectacle, z: Zone): Promise<void> {
-  const t = await s.texture(svgs["card-ballon"] ?? "", 240, true), cote = Math.max(54, z.l * 0.42), x = z.x + z.l * 0.62, sol = z.bas - cote * 0.35, b = s.s.poser(t, { x, y: z.y - z.l * 0.9, taille: cote }), k = b.scale.x, haut = b.y;
+  const t = await s.texture(hote.svgs["card-ballon"] ?? "", 240, true), cote = Math.max(54, z.l * 0.42), x = z.x + z.l * 0.62, sol = z.bas - cote * 0.35, b = s.s.poser(t, { x, y: z.y - z.l * 0.9, taille: cote }), k = b.scale.x, haut = b.y;
   const ecraser = (fort: number): void => {
     for (let i = s.s.nombre(12); i--;) { const a = hasard(-2.9, -0.2), v = hasard(140, 380) * fort; s.s.grain(parmi(["etoile5", "miette"]), { x, y: sol + cote * 0.3, taille: hasard(12, 24), teinte: parmi([c.feu, c.vif, OR]), vx: Math.cos(a) * v, vy: Math.sin(a) * v, poids: 800, vrille: 6, vie: 0.7, vers: 0.3 }); }
     const o = s.s.poser("anneau", { x, y: sol + cote * 0.35, taille: cote * 3.2 * fort, teinte: c.feu, hauteur: 0.32, couche: "bas" }), kx = o.scale.x, ky = o.scale.y;
@@ -112,7 +113,7 @@ export const gomme: Perso = {
   async reprend(s, art) {
     // la carte brûle, et revient intacte dans la main
     const h = s.heros(), main = document.querySelector(".hand")?.getBoundingClientRect(), a = { x: h.x + h.l * 0.5, y: h.y - h.l * 0.5 }, vers = main ? { x: main.left + main.width / 2, y: main.top + main.height * 0.4 } : a;
-    const [carte, oiseau] = await Promise.all([s.texture(svgs[art] ?? "", 240, true), s.texture(svgs["legende-phenix"] ?? "", 640)]);
+    const [carte, oiseau] = await Promise.all([s.texture(hote.svgs[art] ?? "", 240, true), s.texture(hote.svgs["legende-phenix"] ?? "", 640)]);
     const t = Math.max(120, h.l * 0.95);
     a.y = Math.max(a.y, t * 0.75 + 40);
     const p = s.s.poser(oiseau, { ...a, taille: t * 1.5 }), kp = p.scale.x;
@@ -128,7 +129,7 @@ export const gomme: Perso = {
     brasier(s, vers.x, vers.y, 130, 14, 110);
   },
   async legende(s, art) {
-    const o = { x: innerWidth / 2, y: innerHeight * 0.5 }, t = Math.min(innerWidth * 0.95, innerHeight * 0.66), sol = o.y + t * 0.5, tx = await s.texture(svgs[art] ?? "", 640);
+    const o = { x: innerWidth / 2, y: innerHeight * 0.5 }, t = Math.min(innerWidth * 0.95, innerHeight * 0.66), sol = o.y + t * 0.5, tx = await s.texture(hote.svgs[art] ?? "", 640);
     void s.s.assombrir(0.82, 260, 0x250a12);
     // d'abord des cendres…
     const tas = [-1, 0, 1].map((i) => s.s.poser(parmi(["fumee0", "fumee1"]), { x: o.x + i * t * 0.16, y: sol, taille: t * 0.4, teinte: 0x8a7f86, hauteur: 0.45 }));

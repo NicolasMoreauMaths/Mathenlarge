@@ -7,10 +7,12 @@ import { newRun } from "../engine/run.ts";
 import { app } from "../ui/app.ts";
 import { $, $$, art, esc, reducedMotion } from "../ui/dom.ts";
 import { render } from "../ui/main.ts";
-import { Spectacle } from "../ui/spectacle/spectacle.ts";
+import { brancher, hoteDuJeu } from "../ui/effets.ts";
+import { creer } from "../ui/spectacle/entree.ts";
+import type { Spectacle } from "../ui/spectacle/spectacle.ts";
 import type { Outcome } from "../ui/quizview.ts";
 import plan from "./combat.json";
-import { spectacle } from "./pont.ts";
+import { essai } from "./pont.ts";
 
 const T = plan.textes;
 let nouveaux: Spectacle | null = null;
@@ -18,8 +20,13 @@ let apres = true;
 type Id = keyof typeof plan.persos;
 let perso: Id = "plume";
 let choix = "correct", coups = 0;
+/** le boss affronté, ou "" : les deux petits monstres */
+let boss = "";
+// à l'essai, un boss sort tout de suite son grand coup, et le refait souvent
+const chefs = app.content.encounters.filter((e) => e.tier === "boss").sort((a, b) => a.act - b.act).map((e) => ({ act: e.act, def: app.content.enemies[e.enemies[0]!]! }));
+for (const { def } of chefs) if (def.signature) def.pattern = { type: "cycle", sequence: [def.signature, Object.keys(def.moves).find((m) => m !== def.signature)!] };
 /** « Parfois fausses » : une erreur au deuxième coup, puis tous les quatre. */
-spectacle.reponse = () => (choix === "parfois" ? (++coups % 4 === 2 ? "wrong" : "correct") : (choix || null) as Outcome | null);
+essai.reponse = () => (choix === "parfois" ? (++coups % 4 === 2 ? "wrong" : "correct") : (choix || null) as Outcome | null);
 
 function lancer(): void {
   const { content } = app;
@@ -29,11 +36,13 @@ function lancer(): void {
   const main = cartes(plan.persos[perso].main), pioche = cartes(plan.persos[perso].pioche), relics = content.decks.find((d) => d.id === perso)!.starting_relics;
   coups = 0;
   run.relics = [...relics]; run.supplies = []; run.deck = [...main, ...pioche]; run.nextUid = uid;
-  const combat = startCombat(content, { act: plan.act, tier: "normal", encounter: "essai", enemies: plan.ennemis.map((e) => e.id), deck: run.deck, relics: [...relics], hp: run.hp, maxHp: run.maxHp, streak: 0, rng: run.rng.combat });
+  const chef = chefs.find((c) => c.def.id === boss);
+  if (chef) run.act = chef.act;
+  const combat = startCombat(content, { act: chef?.act ?? plan.act, tier: chef ? "boss" : "normal", encounter: "essai", enemies: chef ? [boss] : plan.ennemis.map((e) => e.id), deck: run.deck, relics: [...relics], hp: run.hp, maxHp: run.maxHp, streak: 0, rng: run.rng.combat });
   combat.hand = main.map((c) => ({ ...c }));
   combat.draw = pioche.map((c) => ({ ...c })).reverse();
   combat.log = [];
-  combat.enemies.forEach((e, i) => { e.hp = e.maxHp = plan.ennemis[i]!.hp; });
+  combat.enemies.forEach((e, i) => { e.hp = e.maxHp = chef ? plan.pv_boss : plan.ennemis[i]!.hp; });
   const node = Object.keys(run.map.nodes)[0]!;
   run.position = node;
   run.screen = { kind: "combat", node, combat };
@@ -42,7 +51,6 @@ function lancer(): void {
   $("#fin-essai")?.remove();
   $("#choix-essai")?.remove();
   $("#essai .qui")!.innerHTML = art(content.decks.find((d) => d.id === perso)!.hero);
-  nouveaux?.nouveauCombat();
   render();
 }
 function choisir(v: boolean): void {
@@ -50,7 +58,7 @@ function choisir(v: boolean): void {
   if (nouveaux) { nouveaux.actif = apres; nouveaux.monter(); }
   for (const b of $$("#essai [data-effets]")) b.setAttribute("aria-pressed", String((b.dataset.effets === "apres") === apres));
 }
-const persos = (): string => `<div class="decks">${app.content.decks.map((d) => `<button type="button" class="deck-pick ${d.id === perso ? "on" : ""}" style="--deck:${d.color}" data-perso="${d.id}"><span class="sprite">${art(d.hero)}</span><b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("")}</div>`;
+const persos = (): string => `<label class="contre"><span>${esc(T.contre)}</span><select data-contre><option value="">${esc(T.petits)}</option>${chefs.map(({ def }) => `<option value="${def.id}" ${def.id === boss ? "selected" : ""}>${esc(def.name)}</option>`).join("")}</select></label><div class="decks">${app.content.decks.map((d) => `<button type="button" class="deck-pick ${d.id === perso ? "on" : ""}" style="--deck:${d.color}" data-perso="${d.id}"><span class="sprite">${art(d.hero)}</span><b>${esc(d.name)}</b><span>${esc(d.style)}</span></button>`).join("")}</div>`;
 function fenetre(id: string, titre: string, texte: string, actions: string): void {
   $(`#${id}`)?.remove();
   const el = document.createElement("div");
@@ -58,7 +66,7 @@ function fenetre(id: string, titre: string, texte: string, actions: string): voi
   el.innerHTML = `<div class="sheet-wrap"><div class="sheet info" role="dialog" aria-modal="true" aria-label="${esc(titre)}"><h2>${esc(titre)}</h2><p class="lead">${esc(texte)}</p>${persos()}<div class="q-actions">${actions}</div></div></div>`;
   $("#overlay")!.append(el);
 }
-spectacle.fini = () => fenetre("fin-essai", (app.run?.hp ?? 0) > 0 ? T.gagne : T.perdu, T.fin, `<button type="button" class="btn primary" data-essai="autre">${esc(T.encore.replace("{autre}", apres ? T.avant : T.apres))}</button>`);
+essai.fini = () => fenetre("fin-essai", (app.run?.hp ?? 0) > 0 ? T.gagne : T.perdu, T.fin, `<button type="button" class="btn primary" data-essai="autre">${esc(T.encore.replace("{autre}", apres ? T.avant : T.apres))}</button>`);
 
 const barre = document.createElement("div");
 barre.id = "essai";
@@ -68,6 +76,7 @@ barre.innerHTML = `<button type="button" class="qui" data-essai="choisir" aria-l
   `<button type="button" class="encore" data-essai="meme">${esc(T.recommencer)}</button>`;
 document.body.prepend(barre);
 const reponses = barre.querySelector("select")!;
+document.addEventListener("change", (e) => { const c = e.target as HTMLSelectElement; if (c.matches("[data-contre]")) boss = c.value; });
 reponses.addEventListener("change", () => { choix = reponses.value; });
 // avant le jeu : ses propres boutons de fin de guide ne mènent nulle part ici
 document.addEventListener("click", (e) => {
@@ -83,8 +92,9 @@ document.addEventListener("click", (e) => {
   lancer();
 }, true);
 
-void Spectacle.creer().then((s) => {
-  nouveaux = spectacle.effets = s;
+void creer(hoteDuJeu).then((s) => {
+  nouveaux = s;
+  brancher(s);
   app.content.guide.skip = T.recommencer;
   lancer();
   choisir(true);

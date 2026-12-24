@@ -324,11 +324,11 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
     for (const d of findDuplicates(audio.sounds, (x) => x.id)) err("audio.json", `bruitage ${d}`, "identifiant en double");
     for (const d of findDuplicates(audio.music, (x) => x.id)) err("audio.json", `musique ${d}`, "identifiant en double");
     for (const x of audio.sounds) {
-      if (!sourceIds.has(x.source)) err("audio.json", `bruitage ${x.id}`, `source inconnue « ${x.source} » : chaque fichier doit citer son auteur et sa licence`);
+      for (const s of [x.source].flat()) if (!sourceIds.has(s)) err("audio.json", `bruitage ${x.id}`, `source inconnue « ${s} » : chaque fichier doit citer son auteur et sa licence`);
       if (x.pitch && x.pitch[0] > x.pitch[1]) err("audio.json", `bruitage ${x.id}`, "pitch : attendu [min, max]");
     }
     for (const x of audio.music) if (!sourceIds.has(x.source)) err("audio.json", `musique ${x.id}`, `source inconnue « ${x.source} » : chaque fichier doit citer son auteur et sa licence`);
-    const usedSources = new Set([...audio.sounds, ...audio.music].map((x) => x.source));
+    const usedSources = new Set([...audio.sounds, ...audio.music].flatMap((x) => x.source));
     for (const x of audio.sources) if (!usedSources.has(x.id)) warn("audio.json", `source ${x.id}`, "source citée par aucun son");
     const usedSounds = new Set<string>();
     for (const cue of CUES) {
@@ -336,6 +336,10 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
       if (id === null) continue;
       usedSounds.add(id);
       if (!soundIds.has(id)) err("audio.json", `cues.${cue}`, `bruitage inconnu « ${id} »`);
+    }
+    for (const [kind, sets, known] of [["decks", audio.decks, decksFile?.decks], ["enemies", audio.enemies, enemiesFile?.enemies]] as const) for (const [who, set] of Object.entries(sets)) {
+      if (known && !known.some((k) => k.id === who)) err("audio.json", `${kind}.${who}`, "identifiant inconnu");
+      for (const [cue, id] of Object.entries(set)) { usedSounds.add(id); if (!soundIds.has(id)) err("audio.json", `${kind}.${who}.${cue}`, `bruitage inconnu « ${id} »`); }
     }
     for (const x of audio.sounds) if (!usedSounds.has(x.id)) warn("audio.json", `bruitage ${x.id}`, "bruitage utilisé par aucun moment du jeu");
     const usedMusic = new Set<string>();
@@ -422,7 +426,7 @@ export function validateContent(raw: RawContent, models: Model[] = []): Validati
     const moveIds = new Set(Object.keys(e.moves));
     const used = new Set<string>();
     const refs = e.pattern.type === "cycle" ? e.pattern.sequence : e.pattern.moves.map((m) => m.move);
-    for (const m of [...(e.pattern.opening ?? []), ...refs]) {
+    for (const m of [...(e.pattern.opening ?? []), ...refs, ...(e.signature ? [e.signature] : [])]) {
       used.add(m);
       if (!moveIds.has(m)) err("enemies.json", where, `le schéma d'intentions cite une action inconnue « ${m} »`);
     }

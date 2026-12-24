@@ -2,19 +2,19 @@
 // plumes qui tombent ; et la Licorne qui traverse la page.
 
 import { Graphics } from "pixi.js";
-import svgs from "virtual:assets";
+import { hote } from "../hote.ts";
 import { couleurs } from "../perso.ts";
 import type { Perso } from "../perso.ts";
 import { douce, hasard, lance, parmi } from "../scene.ts";
 import type { Couche, Point } from "../scene.ts";
-import { BLANC, GRIS, NUIT, OR } from "../spectacle.ts";
+import { BLANC, GRIS, NUIT, OR } from "../teintes.ts";
 import type { Spectacle, Zone } from "../spectacle.ts";
 
 const c = couleurs("plume");
 const ARC = [0xd7442f, 0xf08a2c, 0xf3b32a, 0x2f9c8f, 0x5b7fd0];
 
 /** La plume du jeu, sans ses petits traits rouges, remplie d'une couleur. */
-const plumette = (fond: string): string => (svgs["card-plume"] ?? "").replace(/<path stroke="#d7442f"[^>]*\/>/, "").replace('<path d="M42', `<path fill="${fond}" d="M42`);
+const plumette = (fond: string): string => (hote.svgs["card-plume"] ?? "").replace(/<path stroke="#d7442f"[^>]*\/>/, "").replace('<path d="M42', `<path fill="${fond}" d="M42`);
 
 /** Des plumes qui redescendent en se balançant. */
 function plumes(s: Spectacle, z: Zone, n: number, eteintes = false): void {
@@ -81,7 +81,7 @@ export const plume: Perso = {
   },
   async mort(s, el, z) { plumes(s, z, 9); await s.briser(el, z); },
   async rejoue(s) {
-    const h = s.heros(), t = await s.texture(svgs["legende-licorne"] ?? "", 640), cote = Math.max(110, h.l * 0.9), r = ruban(s, "haut", cote * 0.07), de = -cote, a = innerWidth + cote;
+    const h = s.heros(), t = await s.texture(hote.svgs["legende-licorne"] ?? "", 640), cote = Math.max(110, h.l * 0.9), r = ruban(s, "haut", cote * 0.07), de = -cote, a = innerWidth + cote;
     const l = s.s.poser(t, { x: de, y: h.y, taille: cote }), y = Math.min(h.y, (document.querySelector(".enemies")?.getBoundingClientRect().bottom ?? h.y) - cote * 0.7);
     l.scale.x *= -1;
     await s.s.anim(620, (u) => {
@@ -93,7 +93,7 @@ export const plume: Perso = {
     l.destroy(); r.finir();
   },
   async legende(s, art) {
-    const W = innerWidth, o = { x: W / 2, y: innerHeight * 0.48 }, t = Math.min(W * 0.8, innerHeight * 0.58), tx = await s.texture(svgs[art] ?? "", 640);
+    const W = innerWidth, o = { x: W / 2, y: innerHeight * 0.48 }, t = Math.min(W * 0.8, innerHeight * 0.58), tx = await s.texture(hote.svgs[art] ?? "", 640);
     void s.s.assombrir(0.74, 240, 0x1a1346);
     const halo = s.s.poser("halo", { ...o, taille: t * 1.9, teinte: 0x8a5bd6, alpha: 0 }), soleil = s.s.poser("rayons", { ...o, taille: t * 1.7, teinte: 0xffd98a, alpha: 0 });
     const r = ruban(s, "haut", t * 0.058), brume = [0, 1, 2].map(() => s.s.poser(parmi(["fumee0", "fumee1"]), { x: -t, y: o.y, taille: t * 0.62, teinte: BLANC }));

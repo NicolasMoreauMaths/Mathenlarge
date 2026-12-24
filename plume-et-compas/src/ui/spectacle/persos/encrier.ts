@@ -2,12 +2,13 @@
 // et le Kraken suivi d'une pluie d'encre.
 
 import { Sprite, Texture } from "pixi.js";
-import svgs from "virtual:assets";
+import { hote } from "../hote.ts";
 import { couleurs } from "../perso.ts";
 import type { Perso } from "../perso.ts";
 import { douce, hasard, lance, parmi, rebond } from "../scene.ts";
 import type { Nom } from "../scene.ts";
-import { GOUTTES, JETS, NUIT, OR, TACHES, brut, css } from "../spectacle.ts";
+import { brut } from "../spectacle.ts";
+import { GOUTTES, JETS, NUIT, OR, TACHES, css } from "../teintes.ts";
 import type { Spectacle, Zone } from "../spectacle.ts";
 
 const c = couleurs("encrier");
@@ -70,7 +71,7 @@ export const encrier: Perso = {
     await s.s.pause(300);
   },
   async legende(s, art) {
-    const o = { x: innerWidth / 2, y: innerHeight * 0.52 }, t = Math.min(innerWidth * 0.95, innerHeight * 0.68), tx = await s.texture(svgs[art] ?? "", 640);
+    const o = { x: innerWidth / 2, y: innerHeight * 0.52 }, t = Math.min(innerWidth * 0.95, innerHeight * 0.68), tx = await s.texture(hote.svgs[art] ?? "", 640);
     void s.s.assombrir(0.78, 220, 0x0d1030);
     const cerne = s.s.poser("tache4", { ...o, taille: t * 1.45, teinte: NUIT });
     const lueur = [s.s.poser("halo", { ...o, taille: t * 1.7, teinte: 0x4e49c4, alpha: 0 }), s.s.poser("rayons" as Nom, { ...o, taille: t * 1.35, teinte: 0x8f86ff, alpha: 0 })];
