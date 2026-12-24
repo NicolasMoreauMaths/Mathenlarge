@@ -29,7 +29,8 @@ INDEX = os.path.join(RACINE, DOSSIER, 'index.json')
 # Un navigateur récent reçoit des fichiers .woff2 « variables » (un seul fichier pour toutes les graisses).
 NAVIGATEUR = ('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
               'Chrome/126.0.0.0 Safari/537.36')
-ALPHABETS = {'latin', 'latin-ext', 'greek', 'math', 'symbols'}
+# « fallback » : polices livrées en un seul fichier (écritures scolaires Playwrite)
+ALPHABETS = {'latin', 'latin-ext', 'greek', 'math', 'symbols', 'fallback'}
 
 RE_URL = re.compile(r'''https://fonts\.googleapis\.com/css2?\?[^"'\s)<>]+''')
 RE_PRECONNECT = re.compile(
