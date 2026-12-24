@@ -36,5 +36,5 @@ Dans `atelier/` (non publié sur le site), les scripts Blender : `parc.py` (le d
 ## Sources
 
 Décor et personnages assemblés pour Mathenlarge avec des modèles de Kenney (kenney.nl) en licence CC0 (domaine public) :
-Coaster Kit (décor, stands, rails du train) et Blocky Characters (visiteurs et mannequins).
+Coaster Kit, Nature Kit, City Kit Roads, City Kit Suburban et Blocky Characters (visiteurs et mannequins).
 Le circuit du Grand 8, la grande roue et le manège sont faits pour Mathenlarge.
