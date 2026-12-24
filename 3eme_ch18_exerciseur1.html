@@ -406,8 +406,8 @@ function qAng(i,P){
   const n1=T1.join(''), n2=T2.join('');
   const q={tag:'Angles',recap:`${n1} et ${n2} : ${sim?'semblables':'pas semblables'}`,prints:polar(svg1,'Photo '+n1)+polar(svg2,'Tirage '+n2),
     bubble:`Ce tirage <b>${n2}</b> est-il un agrandissement ou une réduction exacte de la photo <b>${n1}</b> ? Autrement dit : les triangles ${n1} et ${n2} sont-ils <b>semblables</b> ? Commence par calculer l'angle qui manque dans chaque triangle.`};
-  const st1={title:'Étape 1 — Calculer les angles manquants (somme = 180°)',
-    body:()=>`<div class="eq">${hat(T1[h1])} = 180° − ${a1.filter((_,k)=>k!==h1).join('° − ')}° = <input class="in s" id="m1" inputmode="numeric" autocomplete="off" aria-label="angle manquant de ${n1}"> °</div><div class="eq">${hat(T2[h2])} = 180° − ${a2.filter((_,k)=>k!==h2).join('° − ')}° = <input class="in s" id="m2" inputmode="numeric" autocomplete="off" aria-label="angle manquant de ${n2}"> °</div>`,
+  const st1={title:'Étape 1 — Calculer les angles manquants',
+    body:()=>`<div class="eq">${hat(T1[h1])} = <input class="in s" id="m1" inputmode="numeric" autocomplete="off" aria-label="angle manquant de ${n1}"> °</div><div class="eq">${hat(T2[h2])} = <input class="in s" id="m2" inputmode="numeric" autocomplete="off" aria-label="angle manquant de ${n2}"> °</div>`,
     check:()=>{ const v1=num($('#m1').value), v2=num($('#m2').value); if(isNaN(v1)||isNaN(v2)) return {invalid:'Calcule les deux angles manquants.'};
       if(v1===a1[h1]&&v2===a2[h2]) return {ok:true}; return {ok:false,diag:`Dans un triangle, la somme des trois angles vaut 180° : on soustrait les deux angles connus à 180.`}; },
     solve:()=>{ $('#m1').value=a1[h1]; $('#m2').value=a2[h2]; }, wrong:()=>{ $('#m1').value=a1[h1]+10; $('#m2').value=a2[h2]; },
@@ -420,7 +420,7 @@ function qAng(i,P){
   q.steps=[st1,st2];
   q.solution=()=>[`${hat(T1[h1])} = 180° − ${a1.filter((_,k)=>k!==h1).join('° − ')}° = ${a1[h1]}° ; ${hat(T2[h2])} = 180° − ${a2.filter((_,k)=>k!==h2).join('° − ')}° = ${a2[h2]}°`,`${n1} : ${list(T1,a1)}`,`${n2} : ${list(T2,a2)}`,sim?'Les angles sont égaux deux à deux, donc les triangles sont <b>semblables</b>.':'Les angles ne sont pas égaux deux à deux, donc les triangles <b>ne sont pas semblables</b>.'];
   q.expected=()=>sim?'semblables':'pas semblables';
-  q.aid=()=>[`La somme des angles d'un triangle vaut 180° : angle manquant = 180° − (les deux autres).`,`Deux triangles sont semblables lorsque leurs angles sont <b>égaux deux à deux</b>. La taille et l'orientation ne comptent pas.`][q.si];
+  q.aid=()=>[`La somme des angles d'un triangle vaut 180° : comment trouver celui qui manque ?`,`Deux triangles sont semblables lorsque leurs angles sont <b>égaux deux à deux</b>. La taille et l'orientation ne comptent pas.`][q.si];
   return q;
 }
 function choiceStep(title,prompt,opts,good,q){
@@ -488,7 +488,7 @@ function qAngle(i,P){
   const svg2=triSVG({N:T2,ang:[90,g,v],rot:rnd(0,3)*90+rnd(-15,15),mir:rnd(0,1),W:200,H:165,marks:{0:{right:1},1:{c:'var(--c2)',t:g+'°'}}});
   const q={tag:'Angle',recap:`${n1}, ${n2} ${sim?`semblables : ${hat(T1[2])} = ${v}°`:'pas semblables : impossible'}`,prints:polar(svg1,'Photo '+n1)+polar(svg2,'Tirage '+n2),
     bubble:`Les triangles <b>${n1}</b> et <b>${n2}</b> sont rectangles en ${T1[0]} et ${T2[0]}, et ils ${sim?'<b>sont semblables</b>':'<b style="color:var(--ko)">ne sont pas semblables</b>'}${sim?` (${hat(T1[1])} et ${hat(T2[1])} sont homologues)`:''}. L'angle <b style="color:var(--c2)">rouge</b> ${hat(T2[1])} mesure <b>${g}°</b>. Peut-on calculer l'angle <b style="color:var(--vio)">violet</b> ${hat(T1[2])} ?`};
-  const st1=choiceStep('Étape 1 — Peut-on calculer l\'angle violet ?',`Rappel : on ne peut utiliser l'égalité des angles homologues que si les deux triangles sont semblables.`,[['oui','Oui, on peut le calculer'],['non','Non, on ne peut pas']],sim?'oui':'non',q);
+  const st1=choiceStep('Étape 1 — Peut-on calculer l\'angle violet ?','',[['oui','Oui, on peut le calculer'],['non','Non, on ne peut pas']],sim?'oui':'non',q);
   st1.final=!sim;
   st1.check=()=>{ if(!st1.sel) return {invalid:'Choisis une réponse.'}; const ok=st1.sel===(sim?'oui':'non');
     return ok?{ok:true}:{ok:false,diag:sim?`Les triangles sont semblables, donc leurs angles homologues sont égaux : ${hat(T1[1])} = ${hat(T2[1])} = ${g}°. On peut calculer l'angle violet !`:`Les triangles ne sont pas semblables : on ne peut pas utiliser l'égalité des angles homologues.`}; };

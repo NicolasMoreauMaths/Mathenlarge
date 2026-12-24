@@ -379,7 +379,7 @@ const val=id=>parseQ($('#'+id).value);
 const R={},C={},CORR={};
 /* 1. a, b, c */
 R.abc=(q,z)=>{ q.label=txt(cartH(q.a,q.b,q.c));
-  z.innerHTML=`<div class="rem">Une équation cartésienne s’écrit ${'a'}${X} + b${Y} + c = 0.</div><p class="q">Identifie les coefficients de ce faisceau :</p>
+  z.innerHTML=`<p class="q">Identifie les coefficients de cette équation cartésienne :</p>
   <div class="cx"><span class="eq">${cartH(q.a,q.b,q.c)}</span></div><div class="fields">${inp('ia','a =')}${inp('ib','b =')}${inp('ic','c =')}</div>`; };
 C.abc=q=>{ const v=[val('ia'),val('ib'),val('ic')]; if(v.some(x=>!x)) return {wait:1,msg:'Remplis les trois cases (un terme absent vaut 0).'};
   const t=[q.a,q.b,q.c], ok=v.map((x,i)=>eqF(x,F(t[i]))); ['ia','ib','ic'].forEach((id,i)=>mk($('#'+id),ok[i]));
@@ -396,7 +396,7 @@ CORR.abc=q=>`On compare terme à terme avec a${X} + b${Y} + c = 0 : <b>a = ${sN(
 
 /* 2. u(1 ; m) */
 R.u1m=(q,z)=>{ q.label=txt(redH(F(q.m),q.p));
-  z.innerHTML=`<div class="rem">Si 𝒟 : ${Y} = m${X} + p, alors ${U()}(1 ; m) est un vecteur directeur de 𝒟.</div><p class="q">Donne un vecteur directeur de ce faisceau :</p>
+  z.innerHTML=`<p class="q">Donne un vecteur directeur de ce faisceau :</p>
   <div class="cx"><span class="eq">${redH(F(q.m),q.p)}</span></div><div class="fields">${vecIn()}</div><p class="hint cx">Tout multiple non nul est aussi accepté.</p>`; };
 C.u1m=q=>{ const v=[val('ux'),val('uy')]; if(v.some(x=>!x)) return {wait:1,msg:'Complète les deux coordonnées.'};
   const ok=propTo(v,[1,q.m]); mk($('#ux'),ok); mk($('#uy'),ok);
@@ -410,7 +410,7 @@ const fv=f=>f.n/f.d;
 
 /* 3. u(−b ; a) */
 R.uba=(q,z)=>{ q.label=txt(cartH(q.a,q.b,q.c));
-  z.innerHTML=`<div class="rem">Si 𝒟 : a${X} + b${Y} + c = 0, alors ${U()}(−b ; a) est un vecteur directeur de 𝒟.</div><p class="q">Donne un vecteur directeur de ce faisceau :</p>
+  z.innerHTML=`<p class="q">Donne un vecteur directeur de ce faisceau :</p>
   <div class="cx"><span class="eq">${cartH(q.a,q.b,q.c)}</span></div><div class="fields">${vecIn()}</div><p class="hint cx">Tout multiple non nul est aussi accepté.</p>`; };
 C.uba=q=>{ const v=[val('ux'),val('uy')]; if(v.some(x=>!x)) return {wait:1,msg:'Complète les deux coordonnées.'};
   const ok=propTo(v,[-q.b,q.a]); mk($('#ux'),ok); mk($('#uy'),ok);
@@ -423,7 +423,7 @@ CORR.uba=q=>`a = ${sN(q.a)}, b = ${sN(q.b)}, donc <b>${U()}(−b ; a) = ${U()}($
 
 /* 4. vers cartésienne */
 R.toC=(q,z)=>{ q.label=txt(redH(F(q.m),q.p));
-  z.innerHTML=`<div class="rem">Pour passer de ${Y} = m${X} + p à a${X} + b${Y} + c = 0, on passe tout à gauche du signe =.</div><p class="q">Écris ce faisceau sous forme cartésienne :</p>
+  z.innerHTML=`<p class="q">Écris ce faisceau sous forme cartésienne a${X} + b${Y} + c = 0 :</p>
   <div class="cx"><span class="eq">${redH(F(q.m),q.p)}</span></div><div class="fields">${inp('ia','a =')}${inp('ib','b =')}${inp('ic','c =')}</div><p class="hint cx">Toute équation équivalente (multipliée par un même nombre non nul) est acceptée.</p>`; };
 C.toC=q=>{ const v=[val('ia'),val('ib'),val('ic')]; if(v.some(x=>!x)) return {wait:1,msg:'Remplis les trois cases.'};
   const t=[q.m,-1,q.p]; const ok=propTo(v,t); ['ia','ib','ic'].forEach(id=>mk($('#'+id),ok));
@@ -435,7 +435,7 @@ CORR.toC=q=>`${redH(F(q.m),q.p)} ⟺ ${cartH(q.m,-1,q.p)} (on soustrait ${Y} des
 
 /* 5. vers réduite */
 R.toR=(q,z)=>{ q.label=txt(cartH(q.a,q.b,q.c));
-  z.innerHTML=`<div class="rem">Si b ≠ 0, on isole ${Y} dans a${X} + b${Y} + c = 0 pour obtenir ${Y} = m${X} + p.</div><p class="q">Écris ce faisceau sous forme réduite ${Y} = m${X} + p :</p>
+  z.innerHTML=`<p class="q">Écris ce faisceau sous forme réduite ${Y} = m${X} + p :</p>
   <div class="cx"><span class="eq">${cartH(q.a,q.b,q.c)}</span></div><div class="fields">${inp('im','m =')}${inp('ip','p =')}</div><p class="hint cx">Si m n’est pas entier, écris une fraction (ex. 7/3).</p>`; };
 C.toR=q=>{ const v=[val('im'),val('ip')]; if(v.some(x=>!x)) return {wait:1,msg:'Remplis m et p.'};
   const okM=eqF(v[0],q.m), okP=eqF(v[1],F(q.p)); mk($('#im'),okM); mk($('#ip'),okP);
@@ -448,12 +448,11 @@ CORR.toR=q=>`On isole ${Y} : ${terms([[q.b,Y]])} = ${terms([[-q.a,X],[-q.c,'']])
 
 /* 6. parallélisme (méthode de la leçon : vecteurs directeurs puis déterminant) */
 R.par=(q,z)=>{ q.label=`𝒟₁ : ${txt(cartH(q.a1,q.b1,q.c1))} ; 𝒟₂ : ${txt(cartH(q.a2,q.b2,q.c2))}`;
-  z.innerHTML=`<div class="rem">𝒟₁ et 𝒟₂ sont parallèles ⟺ leurs vecteurs directeurs sont colinéaires ⟺ x₁y₂ − x₂y₁ = 0.</div>
-  <p class="q">Deux faisceaux :</p><div class="cx"><span class="eq sm">𝒟₁ : ${cartH(q.a1,q.b1,q.c1)}</span><br><span class="eq sm">𝒟₂ : ${cartH(q.a2,q.b2,q.c2)}</span></div><div id="steps"></div>`;
+  z.innerHTML=`  <p class="q">Deux faisceaux :</p><div class="cx"><span class="eq sm">𝒟₁ : ${cartH(q.a1,q.b1,q.c1)}</span><br><span class="eq sm">𝒟₂ : ${cartH(q.a2,q.b2,q.c2)}</span></div><div id="steps"></div>`;
   parStep(q); };
 function parStep(q){ const st=$('#steps'); st.querySelectorAll('.step').forEach(s=>{s.classList.add('done'); s.querySelectorAll('input,.ch').forEach(i=>i.disabled=true);});
   let h='';
-  if(q.step===0) h=`<div class="step"><h4>Étape 1 · Un vecteur directeur de chaque droite</h4><p class="hint">Avec ${U()}(−b ; a).</p>
+  if(q.step===0) h=`<div class="step"><h4>Étape 1 · Un vecteur directeur de chaque droite</h4>
     <div class="fields"><span>${U('u')}<sub>1</sub>(</span><input class="in" id="x1" autocomplete="off"><span>;</span><input class="in" id="y1" autocomplete="off"><span>)</span></div>
     <div class="fields"><span>${U('u')}<sub>2</sub>(</span><input class="in" id="x2" autocomplete="off"><span>;</span><input class="in" id="y2" autocomplete="off"><span>)</span></div></div>`;
   else if(q.step===1) h=`<div class="step"><h4>Étape 2 · Le déterminant</h4><div class="fields">x₁y₂ − x₂y₁ = ${par(q.u1[0])} × ${par(q.u2[1])} − ${par(q.u2[0])} × ${par(q.u1[1])} = <input class="in" id="det" autocomplete="off"></div></div>`;

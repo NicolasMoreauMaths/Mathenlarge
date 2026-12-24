@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathenlarge-v319';
+const CACHE_NAME = 'mathenlarge-v320';
 // Polices (Google Fonts, KaTeX, MathJax) : cache à part, gardé d'une version à l'autre.
 const CACHE_POLICES = 'mathenlarge-polices';
 // Pages, scripts et images déjà ouverts : cache gardé d'une version à l'autre.
@@ -30,6 +30,7 @@ const URLS_TO_CACHE = [
   "data.js",
   "ateliers.js",
   "ateliers.css",
+  "coup-de-pouce.css",
   "ateliers-affiches.js",
   "ateliers-affiches.css",
   "imprimer.js",

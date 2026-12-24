@@ -478,7 +478,7 @@ function qPos(i){
       r.steps=[`${pw(b,e)} = ${[...Array(e)].map(()=>b).join(' × ')} (${e} facteurs)`, `De proche en proche : ${chain(b,e).join(' → ')}`, `Donc ${pw(b,e)} = <b>${val}</b>.`];
       return r;
     };
-    q.aid=()=>`<div class="ht">Méthode</div>On multiplie de proche en proche : ${b} × ${b} = ${b*b}${e>2?`, puis ${b*b} × ${b} = ${b**3}, et on continue…`:'.'}`;
+    q.aid=()=>`<div class="ht">Méthode</div>Quel nombre est répété ? Combien de fois ? Multiplie ensuite de proche en proche.`;
     q.reveal=()=>{ q.setN(e); $('#a1').value=val; $('#a1').className='ans ok'; };
   } else if(kind==='direct'){
     q.bubble=`Calcul de poussée : combien vaut ${pw(b,e)} ?`;
@@ -491,7 +491,7 @@ function qPos(i){
       else if(v===e**b && b!==e) r.diag=`Tu as inversé : tu as calculé ${pw(e,b)}. Dans ${pw(b,e)}, c'est ${b} qui est multiplié ${e} fois.`;
       else if(v===b**(e-1)||v===b**(e+1)) r.diag=`Presque : tu as un facteur ${b} de trop ou en moins. Compte-les bien : il y en a ${e}.`;
       r.steps=[`${pw(b,e)} = ${[...Array(e)].map(()=>b).join(' × ')}`, `${chain(b,e).join(' → ')}`, `Donc ${pw(b,e)} = <b>${val}</b>.`]; return r; };
-    q.aid=()=>`<div class="ht">Développe d'abord</div>${pw(b,e)} = ${[...Array(e)].map(()=>b).join(' × ')}`;
+    q.aid=()=>`<div class="ht">Développe d'abord</div>Écris la puissance comme un produit. Quel nombre est répété ? Combien de fois ?`;
     q.reveal=()=>{ $('#a1').value=val; $('#a1').className='ans w ok'; };
   } else {
     const prod=[...Array(e)].map(()=>b).join(' × ');
@@ -569,7 +569,7 @@ function qP10(i,plan){
       else if(g.m===1n && n<0) r.diag=`Dans ${pw(10,n)}, le chiffre 1 est au <b>${-n}ᵉ rang après la virgule</b> (${-n===1?'dixièmes':-n===2?'centièmes':-n===3?'millièmes':'rang '+(-n)}).`;
       r.steps = n>0 ? [`${pw(10,n)} = 1 suivi de ${n} zéro${n>1?'s':''}`,`<b>${fmtD(val)}</b>`] : [`${pw(10,n)} = ${fr(1,pw(10,-n))} = ${fr(1,fmtD(mul10(v,-n)))}`,`Le 1 se place au ${-n}ᵉ rang après la virgule : <b>${fmtD(val)}</b>`];
       return r; };
-    q.aid=()=>`<div class="ht">Astuce</div>${n>0?`${pw(10,n)} : un 1 suivi de ${n} zéros.`:`${pw(10,n)} = ${fr(1,pw(10,-n))} : le chiffre 1 est au ${-n}ᵉ rang après la virgule.`}`;
+    q.aid=()=>`<div class="ht">Astuce</div>${n>0?`Exposant positif : il indique le nombre de zéros après le 1.`:`Exposant négatif : il indique à quel rang après la virgule se trouve le 1.`}`;
     q.reveal=()=>{ $('#a1').value=fmtD(val); $('#a1').className='ans w ok'; };
   } else if(kind==='inverse'){
     const n=pick([-5,-4,-3,-2,-1,2,3,4,5,6]); const val=mul10(D(1),n);
@@ -597,7 +597,7 @@ function qP10(i,plan){
       if(!ok&&Math.abs(k)===Math.abs(n)) r.diag = n>0 ? `Bon nombre de rangs, mais mauvais sens : multiplier par ${pw(10,n)} rend le nombre <b>plus grand</b>, la virgule va vers la <b>droite</b>.` : `Bon nombre de rangs, mais mauvais sens : multiplier par ${pw(10,n)} rend le nombre <b>plus petit</b>, la virgule va vers la <b>gauche</b>.`;
       else if(!ok) r.diag=`Il faut déplacer la virgule de <b>${Math.abs(n)}</b> rang${Math.abs(n)>1?'s':''} (l'exposant), tu l'as déplacée de ${Math.abs(k)}.`;
       r.steps=[`Multiplier par ${pw(10,n)}, c'est ${n>0?'multiplier par '+fmtD(mul10(D(1),n)):'diviser par '+fmtD(mul10(D(1),-n))}.`,`La virgule se décale de ${Math.abs(n)} rang${Math.abs(n)>1?'s':''} vers la ${n>0?'droite':'gauche'} (on complète par des zéros si besoin).`,`${fmtD(c)} × ${pw(10,n)} = <b>${fmtD(val)}</b>`]; return r; };
-    q.aid=()=>`<div class="ht">Dans quel sens ?</div>× ${pw(10,n)} ${n>0?': le nombre grandit → virgule vers la <b>droite</b>':': le nombre rapetisse → virgule vers la <b>gauche</b>'}, de ${Math.abs(n)} rang${Math.abs(n)>1?'s':''}.`;
+    q.aid=()=>`<div class="ht">Dans quel sens ?</div>× ${pw(10,n)} : le nombre devient-il plus grand ou plus petit ? Déduis-en le sens dans lequel la virgule se déplace. L'exposant donne le nombre de rangs.`;
     q.reveal=()=>{ sl.set(sl.st.c0+n); sl.lock(); };
     q.lock=()=>sl&&sl.lock();
   }
@@ -645,7 +645,7 @@ function qSci(i){
       if(eqD(g,mul10(a,-n))) r.diag=`Mauvais sens : ${n>0?'un exposant positif rend le nombre plus grand (virgule vers la droite)':'un exposant négatif rend le nombre plus petit (virgule vers la gauche)'}.`;
       else if(g.m===val.m) r.diag=`Les bons chiffres, mais la virgule n'est pas au bon endroit : décale-la de ${Math.abs(n)} rangs exactement.`;
       r.steps=[`× ${pw(10,n)} : virgule de ${Math.abs(n)} rang${Math.abs(n)>1?'s':''} vers la ${n>0?'droite':'gauche'}.`,`${sci(a,n)} = <b>${fmtD(val)}</b>`]; return r; };
-    q.aid=()=>`<div class="ht">Astuce</div>Pars de ${fmtD(a)} et décale la virgule de ${Math.abs(n)} rangs vers la ${n>0?'droite':'gauche'}, en ajoutant des zéros.`;
+    q.aid=()=>`<div class="ht">Astuce</div>Que dit le signe de l'exposant sur le sens du déplacement de la virgule ? Et sa valeur ? Ajoute des zéros si nécessaire.`;
     q.reveal=()=>{ $('#a1').value=fmtD(val); $('#a1').className='ans w ok'; };
   }
   return q;
@@ -673,7 +673,7 @@ function qOrd(i){
   const sz=o=>o[3]===0 ? `${o[2]} m` : `${o[2]==='1'?'':o[2]+' × '}${pw(10,o[3])} m`;
   const q={kind:'ord',key:[A[0],B[0]].sort().join(),tag:'Ordres de grandeur'}; let choice=null;
   q.recap=`${want[1]} ${want[0]} est le plus ${big?'grand':'petit'}`;
-  q.bubble=`Scanner de la Nébuleuse : lequel est le plus <b>${big?'GRAND':'PETIT'}</b> ? Compare d'abord les <b>exposants</b>.`;
+  q.bubble=`Scanner de la Nébuleuse : lequel est le plus <b>${big?'GRAND':'PETIT'}</b> ?`;
   q.render=w=>{ w.innerHTML=`<div class="duel">${[A,B].map((o,k)=>`<button class="obj" data-k="${k}"><span class="em">${o[1]}</span><b>${o[0]}</b><span class="sz">${sz(o)}</span></button>`).join('')}</div>`;
     const d=w.querySelector('.duel'); const bs=[...d.querySelectorAll('.obj')]; d.insertBefore(Object.assign(document.createElement('span'),{className:'vs',textContent:'VS'}),bs[1]);
     bs.forEach(b=>b.onclick=()=>{ if(q.locked) return; choice=+b.dataset.k; bs.forEach(x=>x.classList.toggle('sel',x===b)); }); };

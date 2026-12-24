@@ -217,6 +217,7 @@ section{animation:rise .3s ease}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="coup-de-pouce.css">
 </head>
 <body>
 <header class="topbar">
@@ -385,6 +386,7 @@ function kbdHTML(digits){
 }
 function bindKbd(){document.querySelectorAll('#machine .key').forEach(b=>b.onclick=()=>{if(onKey)onKey(b.dataset.k);});}
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target && e.target.closest && e.target.closest('summary')) return; // Entrée ouvre le coup de pouce
   if($('play').classList.contains('hidden')||!onKey)return;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   let k=e.key;
@@ -483,7 +485,7 @@ function renderKey(){
     <div class="tape-lbl">Message chiffré correspondant</div><div class="tape cipher notranslate" translate="no">${q.cipher}</div>`;
   if(help){
     const d=rang(ec)-rang(ep);
-    h+=`<div class="help">Indice : observe la 1<sup>re</sup> lettre. <b>${ep}</b> (rang ${rang(ep)}) est devenue <b>${ec}</b> (rang ${rang(ec)}).<div class="formula">clé = rang(${ec}) − rang(${ep}) = ${rang(ec)} − ${rang(ep)} = ?</div>${d<0?'<div style="font-size:.88em;margin-top:3px">Si le résultat est négatif, on a fait le tour de l\'alphabet : on ajoute 26.</div>':''}</div>`;
+    h+=`<details class="cdp"><summary>💡 Un coup de pouce ?</summary><div>Compare la 1<sup>re</sup> lettre du message clair et la 1<sup>re</sup> lettre du message chiffré. De combien de rangs a-t-on avancé dans l'alphabet ?${d<0?' Après le Z, on recommence au A.':''}</div></details>`;
   }else h+=`<div class="shutnote" style="margin-top:12px">🔒 Plus d'indice : trouve la clé par toi-même !</div>`;
   h+=`<div class="dial">Clé = <span class="val" id="dialV">?</span> rangs</div>`;
   h+=`<div id="keyHint"></div>`;
@@ -513,11 +515,11 @@ function checkKey(){
 /* ----- Mode 6 : analyse de fréquences ----- */
 function renderFreq(){
   const q=cq,top=q.sorted.slice(0,14),mx=top[0][1];
-  let h=`<div class="help" style="margin:0 0 10px">En français, la lettre la plus courante est le <b>E</b> (environ 15 % des lettres). Dans un texte chiffré avec César, la lettre <b>la plus fréquente</b> correspond souvent à <b>E</b>.</div>
+  let h=`<div class="help" style="margin:0 0 10px">En français, la lettre la plus courante est le <b>E</b> (environ 15 % des lettres).</div>
     <div class="plate">Texte chiffré intercepté</div><div class="tape cipher small notranslate" translate="no">${q.cipher}</div>
     <div class="tape-lbl">Fréquences des lettres dans le texte chiffré</div>
     <div class="chart">${top.map(([l,n],i)=>`<div class="bar${i===0?' top':''}"><s>${n}</s><i style="height:${Math.round(n/mx*70)}px"></i><b>${l}</b></div>`).join('')}</div>
-    <div class="tape-lbl" style="text-align:center">Quelle lettre du texte chiffré est la plus fréquente ? (elle correspond probablement à E)</div>
+    <div class="tape-lbl" style="text-align:center">Quelle lettre du texte chiffré correspond probablement à E ?</div>
     <div class="qcm">${q.opts.map((o,i)=>`<button data-o="${i}">${o}</button>`).join('')}</div>
     <div id="part2"></div>`;
   $('machine').innerHTML=h;onKey=null;q.step=1;
@@ -529,7 +531,7 @@ function pickFreq(i){
   document.querySelectorAll('.qcm button').forEach((b,j)=>{b.disabled=true;if(q.opts[j]===q.good)b.classList.add('ok');else if(j===i)b.classList.add('ko');});
   if(!ok){q.mis=true;locked=true;finish(false,`❌ Ce n'est pas la bonne lettre : la plus fréquente est <b>${q.good}</b> (barre la plus haute du graphique). Elle correspond à E, donc clé = rang(${q.good}) − rang(E) = ${rang(q.good)} − 5 = ${q.shift}.`);return;}
   q.step=2;
-  $('part2').innerHTML=`<div class="help">Bien vu : <b>${q.good}</b> correspond sûrement à <b>E</b>. Déduis-en la clé !<div class="formula">clé = rang(${q.good}) − rang(E) = ${rang(q.good)} − 5 = ?</div></div>
+  $('part2').innerHTML=`<div class="help">Bien vu : <b>${q.good}</b> correspond sûrement à <b>E</b>. Déduis-en la clé !</div>
     <div class="dial">Clé = <span class="val" id="dialV">?</span> rangs</div><div id="keyHint"></div>${kbdHTML(true)}`;
   bindKbd();dialVal='';
   onKey=k=>{
