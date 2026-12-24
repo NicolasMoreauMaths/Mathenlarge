@@ -66,9 +66,14 @@ Tout reste sur l'appareil de l'élève ; rien n'est envoyé ni montré à quelqu
   de la difficulté d'avant. Plus de vitesse, plus de farces, moins de vies, plus de points et de jetons.
 - **Questions selon la difficulté** (`difficulties` › `questions`, moteur : `question.ts`) : en Normal, 3 étiquettes (4 à partir
   de la manche 7) dont 2 bonnes au plus, des consignes directes et du temps pour juger chaque étiquette ; en Corsé, une
-  étiquette de plus ; en Cauchemar, tout, avec quelques consignes à l'envers (« tape les intrus » : `reverse` dans
+  étiquette de plus ; en Cauchemar, encore plus, avec quelques consignes à l'envers (« tape les intrus » : `reverse` dans
   `microgames.json`). La banque garde ses listes complètes : le jeu en retire au tirage, et la correction ne parle que
   de ce qui était à l'écran.
+- **Jamais une question impossible** (`effort.ts`) : le jeu estime le temps qu'il faut pour lire, réfléchir, juger chaque
+  étiquette et faire le geste (`rules.json` › `playability`). « 3 × 29 » compte plus que « 5 ». Le chrono raccourcit quand
+  la partie accélère, mais ne descend jamais sous ce temps, multiplié par la marge de la difficulté (`time_margin` : 1,3 en
+  Normal, 1,15 en Corsé, 1,05 en Cauchemar), plus ce que les farces font perdre. S'il y a trop à calculer
+  (`max_effort_sec`), il y a moins d'étiquettes ; ce qui défile ralentit. Ces durées sont estimées, pas mesurées en classe.
 - **La question change de place** (`rules.json` › `stagings`) : en haut, en bas, à gauche ou à droite, jamais deux fois de suite
   au même endroit. Elle tombe, glisse, arrive en remorque, ou c'est tout l'écran qui défile jusqu'à elle. Sur un écran
   étroit, gauche et droite deviennent haut et bas. Sans les effets, ou avec les animations réduites, elle change de
@@ -142,7 +147,7 @@ il signale toute erreur en français.
 - tolérance assez large pour un doigt, sans accepter la graduation voisine ;
 - moins d'une chance sur trois environ de réussir au hasard ;
 - égalités et comparaisons des corrections, et présence de la bonne valeur ;
-- temps suffisant au tempo maximal (lecture, réflexion, geste), sauf plafond posé par un modificateur ;
+- durée suffisante au rythme de départ, et aucune question si lourde qu'il faudrait plus de 12,5 s au tempo maximal ;
 - une consigne à l'envers vise exactement les autres étiquettes, et le piège les cite toutes ;
 - collection et succès réellement faisables ; au moins une vie avec toute combinaison de modificateurs ;
 - longueur des boucles musicales, et un son pour chaque moment du jeu.
@@ -155,7 +160,8 @@ Aucun affichage et aucune horloge dedans : l'interface envoie des évènements e
 |---|---|
 | `run.ts` | la partie : `startRun(content, config)` puis `step(content, state, event)` → nouvel état + effets |
 | `round-view.ts` | ce qu'il faut afficher pour la question : consigne, axe, étiquettes, figure, repères |
-| `tempo.ts` | vitesse, paliers et plafonds |
+| `tempo.ts` | vitesse, paliers et plafonds, durée du chrono |
+| `effort.ts` | temps qu'il faut à un élève pour une question |
 | `picker.ts`, `rng.ts` | tirage des micro-jeux et des questions, hasard à graine |
 | `judge.ts` | juste, faux ou incomplet |
 | `question.ts` | la question telle qu'elle est posée : étiquettes retirées, consigne à l'envers, correction accordée |

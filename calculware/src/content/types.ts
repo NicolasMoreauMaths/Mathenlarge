@@ -25,7 +25,7 @@ export type Content = {
 
 export type Issue = { level: "error" | "warning"; file: string; where: string; message: string };
 
-/** Durée nécessaire et durée réelle d'un micro-jeu à son tempo maximal. */
+/** Durée nécessaire et durée laissée par le chrono à la question la plus longue d'un micro-jeu, au tempo maximal. */
 export type TimingRow = { id: string; mechanic: string; base: number; mult: number; available: number; needed: number; tightest: string };
 
 export type Report = {

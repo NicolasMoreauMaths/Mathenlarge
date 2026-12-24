@@ -2,14 +2,14 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { neededSeconds } from "../src/content/playability.ts";
+import { effortOf } from "../src/engine/effort.ts";
 import { judge } from "../src/engine/judge.ts";
 import { itemsOf, solve } from "../src/engine/math/solve.ts";
 import { forget, askedOf, correctionOf, itemCount, lighten, roomFor, speaksOf } from "../src/engine/question.ts";
 import { rngFrom } from "../src/engine/rng.ts";
 import { asked, startRun } from "../src/engine/run.ts";
 import type { RunConfig } from "../src/engine/run.ts";
-import { secondsFor } from "../src/engine/tempo.ts";
+import { neededFor } from "../src/engine/tempo.ts";
 import { viewOf } from "../src/engine/round-view.ts";
 import { sideTilt } from "../src/ui/tilt.ts";
 import { Game, config, content, rightAnswer, wrongAnswer } from "./bot.ts";
@@ -22,7 +22,7 @@ const labelsOf = (mg: ReturnType<typeof mgOf>, params: Record<string, unknown>) 
 test("alléger une question laisse toujours de quoi répondre et de quoi se tromper", () => {
   let lighter = 0;
   for (const d of content.rules.difficulties) for (const p of content.presets) for (const depth of [1, 20]) {
-    const mg = mgOf(p.microgame_id), params = lighten(rngFrom(p.id + depth), mg, p, d, depth), q = askedOf(mg, p, params, d.questions.reversed);
+    const mg = mgOf(p.microgame_id), params = lighten(rngFrom(p.id + depth), mg, p, d, depth, content.rules), q = askedOf(mg, p, params, d.questions.reversed);
     if (params === p.params) continue;
     lighter++;
     const labels = labelsOf(mg, params), truth = solve(q.mg, params);
@@ -30,7 +30,7 @@ test("alléger une question laisse toujours de quoi répondre et de quoi se trom
     assert.equal(judge(q.mg, q.preset, rightAnswer(q.mg, q.preset)), "right", p.id);
     if (mg.validator_rule.check === "pick_all") {
       assert.ok(truth.kind === "labels" && truth.labels.length >= 1 && truth.labels.length < labels.length, p.id);
-      assert.ok(truth.kind === "labels" && truth.labels.length <= (d.questions.max_good ?? 99) && labels.length <= roomFor(d, depth)!, p.id);
+      assert.ok(truth.kind === "labels" && truth.labels.length <= (d.questions.max_good ?? 99) && labels.length <= (roomFor(d, depth) ?? 99), p.id);
       assert.equal(judge(q.mg, q.preset, wrongAnswer(q.mg, q.preset, labels)), "wrong", p.id);
     }
     if (truth.kind === "bins") assert.ok(truth.bins.every((b) => b.length), p.id);
@@ -40,11 +40,12 @@ test("alléger une question laisse toujours de quoi répondre et de quoi se trom
 
 test("la correction d'une question allégée ne parle que de ce qui était à l'écran", () => {
   let checked = 0;
-  for (const d of [normal, corse]) for (const p of content.presets) for (let k = 0; k < 3; k++) {
-    const mg = mgOf(p.microgame_id), params = lighten(rngFrom(`${p.id}${k}`), mg, p, d, 1), { answer } = correctionOf(content, mg, p, params, false);
+  for (const d of content.rules.difficulties) for (const p of content.presets) for (let k = 0; k < 3; k++) {
+    const turned = d.questions.reversed && mgOf(p.microgame_id).reverse !== undefined;
+    const mg = mgOf(p.microgame_id), params = lighten(rngFrom(`${p.id}${k}`), mg, p, d, 1, content.rules), { answer } = correctionOf(content, mg, p, params, turned);
     assert.doesNotMatch(answer, /undefined|\{| ; $|^ ?[;,:=]|: \.|et \.$/, `${p.id} : ${answer}`);
-    if (params === p.params) { assert.equal(answer, p.correction.answer); continue; }
-    const kept = labelsOf(mg, params), gone = labelsOf(mg, p.params).filter((l) => !kept.includes(l)), truth = solve(mg, params);
+    if (params === p.params) { assert.equal(answer, turned ? p.correction.trap : p.correction.answer); continue; }
+    const kept = labelsOf(mg, params), gone = labelsOf(mg, p.params).filter((l) => !kept.includes(l)), truth = solve(askedOf(mg, p, params, turned).mg, params);
     for (const l of gone) assert.ok(!speaksOf(answer, l), `${p.id} : « ${answer} » parle encore de « ${l} »`);
     if (truth.kind === "labels" && !mg.tags.includes("conversion")) for (const l of truth.labels) assert.ok(answer.includes(l.split(/ [=<>] /)[0]!), `${p.id} : « ${l} » manque dans « ${answer} »`);
     checked++;
@@ -76,15 +77,33 @@ test("consigne à l'envers : seulement en Cauchemar, avec les deux phrases écha
   }
 });
 
-test("en Normal, chaque étiquette a son temps de réflexion, même au plus vite", () => {
+test("le chrono laisse toujours le temps de répondre : toutes les difficultés, au plus vite, farces comprises", () => {
   const { rules } = content;
-  for (const mg of content.microgames.filter((m) => !m.is_boss && m.phases === 1 && m.validator_rule.check === "pick_all" && !("row" in m.view))) for (const p of content.presets.filter((x) => x.microgame_id === mg.id)) {
-    const params = lighten(rngFrom(p.id), mg, p, normal, 1), truth = solve(mg, params), n = itemCount(mg, params);
-    assert.ok(truth.kind === "labels");
-    const mult = rules.modes.story.max_mult, sec = secondsFor(content, mg, [p], mult, [], n * normal.questions.sec_per_item);
-    // Presque une seconde pour juger chaque étiquette, en plus de lire la consigne et de faire le geste.
-    const need = neededSeconds(mg, { ...p, params, expected: truth.labels }, rules, mult) + n * 0.65;
-    assert.ok(sec >= need, `${p.id} : ${sec.toFixed(1)} s pour ${need.toFixed(1)} s`);
+  for (const d of rules.difficulties) for (const [mode, target] of [["mixtape", { kind: "all" }], ["story", { kind: "character", id: "basile-minuit" }], ["free", { kind: "all" }]] as const) {
+    const g = game({ mode, target, difficulty: d.id, seed: `temps-${d.id}-${mode}` });
+    let round = 0;
+    g.finish((s) => {
+      if (s.round !== round) {
+        round = s.round;
+        const { games, presets, params, mult, seconds } = s.current;
+        const asks = presets.map((id, i) => askedOf(mgOf(games[i]!), content.presets.find((p) => p.id === id)!, params[i]!, d.questions.reversed));
+        const need = neededFor(rules, asks, mult);
+        assert.ok(seconds >= need, `${d.id}, ${presets.join(" + ")} : ${seconds.toFixed(1)} s pour ${need.toFixed(1)} s`);
+      }
+      return s.round < 60;
+    });
+    assert.ok(round >= 13);
+  }
+});
+
+test("une étiquette à calculer compte plus qu'un nombre, et on en montre moins", () => {
+  const { rules } = content, sec = (l: string) => effortOf(l, rules);
+  assert.ok(sec("5") < sec("7 × 8") && sec("7 × 8") < sec("7 × 48") && sec("7 × 48") < sec("37 × 48"));
+  assert.ok(sec("5") < sec("√64") && sec("2 × 3") < sec("2 + 3 × 4"));
+  assert.equal(sec("5 m²"), sec("5 m"));
+  for (const p of content.presets) {
+    const mg = mgOf(p.microgame_id), n = itemCount(mg, p.params);
+    for (const d of rules.difficulties) assert.ok(itemCount(mg, lighten(rngFrom(p.id), mg, p, d, 99, rules)) >= Math.min(n, 2), p.id);
   }
 });
 

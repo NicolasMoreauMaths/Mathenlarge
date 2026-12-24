@@ -22,9 +22,19 @@ export const presetOf = (content: Content, id: string): Preset => {
   return p;
 };
 
+/** Les questions rangées une fois pour toutes par micro-jeu : on les redemande à chaque manche. */
+const banks = new WeakMap<Preset[], Map<string, Preset[]>>();
+function bankOf(all: Preset[]): Map<string, Preset[]> {
+  let bank = banks.get(all);
+  if (!bank) {
+    banks.set(all, bank = new Map());
+    for (const p of all) { const own = bank.get(p.microgame_id); if (own) own.push(p); else bank.set(p.microgame_id, [p]); }
+  }
+  return bank;
+}
 /** Questions que ce joueur a le droit de voir : sa classe et celles d'avant. */
 export const openPresets = (content: Content, mg: Microgame, level: Level): Preset[] =>
-  content.presets.filter((p) => p.microgame_id === mg.id && LEVELS.indexOf(p.level) <= LEVELS.indexOf(level));
+  (bankOf(content.presets).get(mg.id) ?? []).filter((p) => LEVELS.indexOf(p.level) <= LEVELS.indexOf(level));
 
 const rank = (level: Level) => LEVELS.indexOf(level);
 

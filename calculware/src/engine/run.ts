@@ -25,7 +25,7 @@ import { drawGuests, drawPresets, microgameOf, nextMicrogame, nextPreset, openBo
 import type { Target } from "./picker.ts";
 import { pick, rngFrom, shuffle } from "./rng.ts";
 import type { Rng } from "./rng.ts";
-import { guestSeconds, paceAfter, paceOf, secondsFor, tempoCap } from "./tempo.ts";
+import { guestSeconds, leastSeconds, neededFor, paceAfter, paceOf, secondsFor, tempoCap } from "./tempo.ts";
 
 export type RunConfig = {
   mode: Mode;
@@ -250,15 +250,19 @@ function beginRound(c: Content, s: RunState, effects: Effect[]): void {
   // Boss : les épreuves surprises d'abord, sa propre question pour finir.
   const games = [...guests, ...presets.map(() => mg)], asks = [...invited, ...presets];
   const mult = paceOf(c, mg, s.pace);
-  const params = asks.map((p, i) => lighten(s.rng, games[i]!, p, diff, depth));
+  const params = asks.map((p, i) => lighten(s.rng, games[i]!, p, diff, depth, c.rules));
   // Relais : les deux joueurs subissent les mêmes farces.
   const drawn = second ? s.current.pranks : drawPranks(c, s.rng, diff, mg, depth, s.current.pranks, games.map((g) => g.mechanic_type));
   // Le tirage a toujours lieu : couper les farces ne change pas la série du défi du jour.
-  const pranks = s.config.pranks ? drawn : [];
+  const pranks = s.config.pranks ? drawn : [], played = pranks.map((id) => prankOf(c, id));
   // La question change de place à chaque fois. Relais : aux mêmes endroits pour les deux joueurs.
   const stagings = second ? s.current.stagings : asks.reduce<string[]>((out) => [...out, drawStaging(c, s.rng, diff, depth, out.at(-1) ?? s.current.stagings.at(-1) ?? null).id], []);
-  const extra = params.reduce((n, p, i) => n + itemCount(games[i]!, p) * diff.questions.sec_per_item, 0) + stagings.reduce((n, id) => n + stagingOf(c, id).bonus_sec, 0);
-  s.current = { microgame_id: mg.id, games: games.map((g) => g.id), presets: asks.map((p) => p.id), params, stagings, index: 0, choices: [], partners: [], mult, seconds: secondsFor(c, mg, asks, mult, pranks.map((id) => prankOf(c, id)), extra + guests.reduce((n, g) => n + guestSeconds(c, g), 0)) + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null, pranks };
+  const moves = stagings.reduce((n, id) => n + stagingOf(c, id).bonus_sec, 0);
+  const extra = params.reduce((n, p, i) => n + itemCount(games[i]!, p) * diff.questions.sec_per_item, moves) + guests.reduce((n, g) => n + guestSeconds(c, g), 0);
+  // Plus la partie va vite, plus le chrono est court, mais jamais trop pour répondre à la question affichée.
+  const posed = asks.map((p, i) => askedOf(games[i]!, p, params[i]!, diff.questions.reversed));
+  const seconds = Math.max(secondsFor(c, mg, asks, mult, played, extra), leastSeconds(c.rules, posed, mult, diff, played, moves));
+  s.current = { microgame_id: mg.id, games: games.map((g) => g.id), presets: asks.map((p) => p.id), params, stagings, index: 0, choices: [], partners: [], mult, seconds: seconds + (mg.is_boss ? s.house.saved : 0), errors: 0, draft: null, special, paused_left: null, pranks };
   s.shown = null;
   showQuestion(c, s);
 
@@ -329,7 +333,10 @@ function settle(c: Content, s: RunState, effects: Effect[], right: boolean, give
       cur.paused_left = s.stage.left;
       const diff = diffOf(c, s), next = nextPreset(c, s.rng, quiz, s.config.level, s.round, diff.questions.tier_from_round, { used: s.used, exclude: cur.presets });
       cur.presets.splice(cur.index, 1, next.id);
-      cur.params.splice(cur.index, 1, lighten(s.rng, quiz, next, diff, s.round));
+      cur.params.splice(cur.index, 1, lighten(s.rng, quiz, next, diff, s.round, c.rules));
+      // Pardonner n'a de sens que s'il reste de quoi répondre à la suite.
+      const rest = cur.presets.slice(cur.index).map((id, i) => askedOf(microgameOf(c, cur.games[cur.index + i]!), presetOf(c, id), cur.params[cur.index + i]!, diff.questions.reversed));
+      cur.paused_left = Math.min(cur.seconds, Math.max(cur.paused_left!, neededFor(c.rules, rest, cur.mult)));
       setStage(s, "boss_slip", correctionSeconds(c, s));
       effects.push({ type: "cue", cue: "round_fail" });
       return;

@@ -42,6 +42,8 @@ export const Difficulty = z.strictObject({
   start_mult: z.number().min(1).max(1.5),
   /** S'ajoute à la vitesse maximale du mode. */
   extra_max_mult: z.number().min(0).max(0.5),
+  /** Le chrono ne descend jamais sous le temps qu'il faut à la question, multiplié par cette marge. */
+  time_margin: z.number().min(1).max(2),
   extra_lives: z.number().int().min(-3).max(0),
   score_mult: z.number().min(1).max(5),
   tokens_mult: z.number().min(1).max(4),
@@ -52,6 +54,8 @@ export const Difficulty = z.strictObject({
     more_from_round: PosInt.nullable(),
     /** Bonnes réponses à trouver au plus dans le tas ; null : toutes. */
     max_good: PosInt.nullable(),
+    /** Secondes de lecture et de calcul demandées au plus par les étiquettes : au-delà, il y en a moins (jamais moins de trois). */
+    max_effort_sec: Sec,
     /** Vrai : certains mini-jeux posent la question à l'envers (« tape les intrus »). */
     reversed: z.boolean(),
     /** Secondes ajoutées pour chaque étiquette à juger. */
@@ -149,11 +153,16 @@ export const Rules = z.strictObject({
     /** Jouer aussi en penchant et en secouant l'appareil. */
     tilt: z.boolean(),
   }),
-  /** Temps qu'il faut au joueur : sert à vérifier que chaque question reste jouable au tempo maximal. */
+  /** Temps qu'il faut au joueur : le chrono ne descend jamais en dessous (src/engine/effort.ts). */
   playability: z.strictObject({
+    /** Le temps de poser les yeux sur la question. */
+    start_sec: z.number().min(0),
     reading_chars_per_sec: z.number().positive(),
     think_sec_by_tier: z.tuple([Sec, Sec, Sec]),
-    look_sec_per_item: z.number().min(0),
+    /** Juger ce qui est écrit : le nombre lui-même, puis ce qui s'ajoute s'il y a un calcul, une puissance, une fraction. */
+    label_sec: z.strictObject({ plain: Sec, easy_op: Sec, op: Sec, hard_op: Sec, chain: Sec, power: Sec, fraction: Sec }),
+    /** Vitesse la plus basse de ce qui défile tout seul, quand il y a beaucoup à lire. */
+    min_flow: z.number().positive().max(1),
     figure_sec: z.number().min(0),
     gesture_sec: z.record(z.enum(MECHANICS), z.strictObject({
       base: Sec, per_step: z.number().min(0),
@@ -161,6 +170,8 @@ export const Rules = z.strictObject({
       by_speed: z.boolean(),
     })),
     max_regular_sec: Sec,
+    /** Chrono le plus long qu'une question peut demander au tempo maximal : micro-jeu, rafale, boss entier. */
+    max_clock_sec: z.strictObject({ regular: Sec, burst: Sec, boss: Sec }),
     /** Rafale : plusieurs questions très courtes dans une manche. */
     max_burst_sec: Sec,
     max_boss_sec: Sec,

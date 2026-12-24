@@ -3,6 +3,7 @@
 
 import type { Content } from "../content/types.ts";
 import type { Microgame } from "../schemas/microgames.ts";
+import { flowOf } from "./effort.ts";
 import { evaluate } from "./math/expr.ts";
 import { itemsOf, solve, toEnv } from "./math/solve.ts";
 import { fill } from "./math/template.ts";
@@ -65,7 +66,7 @@ export function viewOf(content: Content, s: RunState): RoundView {
     pans: v.mechanic_type === "balance" ? { left: fill(v.left, params), right: fill(v.right, params) } : null,
     board: v.mechanic_type === "paint" ? { rows: evaluate(v.rows, env), cols: evaluate(v.cols, env) } : null,
     grid: v.mechanic_type === "place_point" ? { min: evaluate(v.min, env), max: evaluate(v.max, env), marks: v.marks ? (params[v.marks] as { label: string; x: number; y: number }[]) : [], guide: v.guide ? String(params[v.guide]) : "aucun" } : null,
-    speed: s.current.mult,
+    speed: flowOf(mg, params, content.rules, s.current.mult),
     goal: "goal" in v ? fill(v.goal, params) : null,
     unit: "unit" in v && v.unit ? fill(v.unit, params) : null,
     axis,

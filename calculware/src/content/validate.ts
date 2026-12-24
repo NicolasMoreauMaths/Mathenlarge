@@ -28,7 +28,7 @@ import { judge } from "../engine/judge.ts";
 import { guestSeconds } from "../engine/tempo.ts";
 import { guestsOf, openCharacters, openPresets, playable } from "../engine/picker.ts";
 import { averageCapsules, storyRuns } from "./capsules.ts";
-import { guestTiming, timing } from "./playability.ts";
+import { atStart, timing } from "./playability.ts";
 import { checkRelations, mentions } from "./relations.ts";
 import type { Content, Issue, RawContent, Report } from "./types.ts";
 
@@ -496,15 +496,21 @@ export function validateContent(raw: RawContent): Report {
     if (!own.length) continue;
     const row = timing(m, own, modifiers, rules);
     report.timings.push(row);
-    if (row.needed > row.available) sayM(m.id, `injouable au tempo ×${row.mult} : ${row.available.toFixed(1)} s disponibles, ${row.needed.toFixed(1)} s nécessaires (base_duration_sec : ${Math.ceil(row.needed * row.mult * 2) / 2} s au moins, ou un modificateur qui plafonne le tempo)`);
+    const start = atStart(m, own, rules);
+    if (start.have < start.needed) sayM(m.id, `durée trop courte : ${start.have.toFixed(1)} s au rythme de départ, ${start.needed.toFixed(1)} s nécessaires (« ${start.tightest} »)`);
     if (m.is_boss) {
-      // Les épreuves empruntées doivent tenir dans le temps que le boss leur laisse, et le combat ne pas s'éterniser.
-      const guests = guestsOf(content, m, "3e").map((g) => ({ g, t: guestTiming(g, good.filter((p) => p.microgame_id === g.id), m, modifiers, rules), sec: guestSeconds(content, g) }));
-      for (const { g, t } of guests) if (t.needed > t.available) sayM(m.id, `l'épreuve « ${g.id} » n'a pas le temps d'être jouée : ${t.available.toFixed(1)} s disponibles, ${t.needed.toFixed(1)} s nécessaires`);
-      const longest = m.base_duration_sec + guests.map((x) => x.sec).sort((a, b) => b - a).slice(0, rules.boss.guests).reduce((a, b) => a + b, 0);
-      if (longest > play.max_boss_sec) sayM(m.id, `combat trop long : ${longest.toFixed(1)} s (${play.max_boss_sec} s au plus)`);
+      // Un combat ne doit pas s'éterniser : les épreuves empruntées les plus longues, puis sa propre question.
+      for (const g of guestsOf(content, m, "3e")) {
+        const t = atStart({ ...g, phases: 1 }, good.filter((p) => p.microgame_id === g.id), rules, guestSeconds(content, g));
+        if (t.have < t.needed) sayM(m.id, `l'épreuve « ${g.id} » n'a pas le temps d'être jouée : ${t.have.toFixed(1)} s au rythme de départ, ${t.needed.toFixed(1)} s nécessaires`);
+      }
+      const guests = guestsOf(content, m, "3e").map((g) => Math.max(guestSeconds(content, g), timing({ ...g, phases: 1 }, good.filter((p) => p.microgame_id === g.id), modifiers, rules, m).available));
+      const longest = Math.max(m.base_duration_sec, row.available) + guests.sort((a, b) => b - a).slice(0, rules.boss.guests).reduce((a, b) => a + b, 0);
+      if (longest > play.max_clock_sec.boss) sayM(m.id, `combat trop long : ${longest.toFixed(1)} s (${play.max_clock_sec.boss} s au plus)`);
     }
     const max = m.is_boss ? play.max_boss_sec : m.phases > 1 ? play.max_burst_sec : play.max_regular_sec;
+    const clock = m.is_boss ? play.max_clock_sec.boss : m.phases > 1 ? play.max_clock_sec.burst : play.max_clock_sec.regular;
+    if (row.available > clock) sayM(m.id, `question trop lourde pour un jeu de rapidité : il faudrait laisser ${row.available.toFixed(1)} s au tempo maximal (${clock} s au plus, « ${row.tightest} »). Étiquettes plus simples ou moins nombreuses`);
     if (m.base_duration_sec > max) sayM(m.id, `trop long pour un micro-jeu : ${m.base_duration_sec} s (${max} s au plus)`);
   }
   LEVELS.forEach((level, i) => {
