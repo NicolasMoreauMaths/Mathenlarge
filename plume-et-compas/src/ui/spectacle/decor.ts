@@ -132,7 +132,9 @@ export class Decor {
   // ── L'horloge du contrôle ────────────────────────────────────────────────
 
   private poserPendule(): boolean {
-    const l = this.large ? Math.min(150, innerHeight * 0.17) : 58, p = this.libre(l, l + (this.large ? 34 : 20), 40);
+    // en grand si la page le permet, sinon un peu plus petite
+    let l = this.large ? Math.min(150, innerHeight * 0.17) : 58, p: { x: number; y: number } | null = null;
+    for (let k = 0; k < 3 && !p; k++) { if (k) l *= 0.8; p = this.libre(l, l + (this.large ? 34 : 20), 40); }
     if (!p) return false;
     const traits = Array.from({ length: 60 }, (_, i) => (i % 5 && !this.large ? "" : `<path d="M0 -43V${i % 15 ? (i % 5 ? -41 : -37) : -34}" stroke-width="${i % 5 ? 1 : 3}" transform="rotate(${i * 6})"/>`)).join("");
     const el = document.createElement("div");
