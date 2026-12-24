@@ -6,10 +6,15 @@ import { z } from "zod";
 import type { Content } from "../content/types.ts";
 import { Level } from "../schemas/common.ts";
 import { earned, unlock } from "./achievements.ts";
+import { difficultyOf } from "./pranks.ts";
+import { conquestKey, medalFor, medalOf } from "./progress.ts";
+import type { Medal } from "./progress.ts";
 import type { EndRecord, RoundRecord, RunConfig } from "./run.ts";
 import type { Achievement } from "../schemas/achievements.ts";
 
 export const PROFILE_VERSION = 1;
+/** Nombre de manches que l'on garde en mémoire pour ne pas resservir les mêmes mini-jeux. */
+const RECENT = 40;
 
 const Count = z.number().int().min(0);
 // Valeur de secours toujours neuve : un objet partagé ferait avancer plusieurs compteurs à la fois.
@@ -36,7 +41,7 @@ const schemaFor = (content: Content, seed: number) => {
     settings: z.object({
       music_volume: Volume.catch(d.music_volume), sfx_volume: Volume.catch(d.sfx_volume), muted: z.boolean().catch(d.muted),
       tempo_cap: oneOf(tempo.cap_choices, d.tempo_cap), correction: oneOf(correction.choices, d.correction),
-      gimmicks: z.boolean().catch(d.gimmicks), visual_aids: z.boolean().catch(d.visual_aids),
+      gimmicks: z.boolean().catch(d.gimmicks), pranks: z.boolean().catch(d.pranks), visual_aids: z.boolean().catch(d.visual_aids),
       reduced_motion: z.enum(["system", "on", "off"]).catch(d.reduced_motion),
     }).catch({ ...d }),
     /** Classe choisie ; null : pas encore demandée. */
@@ -48,6 +53,10 @@ const schemaFor = (content: Content, seed: number) => {
     capsule_rng: z.object({ s: Count }).catch({ s: seed }),
     /** Micro-jeux déjà rencontrés (leur annonce devient courte). */
     seen: z.array(z.string()).catch(() => []),
+    /** Micro-jeux des dernières parties, du plus ancien au plus récent. */
+    recent: z.array(z.string()).max(RECENT).catch(() => []),
+    /** Farces déjà subies (on les explique la première fois). */
+    pranks_seen: z.array(z.string()).catch(() => []),
     /** Succès débloqués. */
     achievements: z.array(z.string()).catch(() => []),
     /** Meilleurs scores : « story:tata-tartine », « mixtape ». */
@@ -58,7 +67,7 @@ const schemaFor = (content: Content, seed: number) => {
       /** Réussites selon la part de temps restante, par dixième (0-10 %, 10-20 %…). */
       speed: z.array(Count).length(10).catch(() => Array<number>(10).fill(0)),
       modifier_bosses: Tally, last_life_bosses: Count.catch(0),
-      flawless: Tally, chapters_won: Tally, longest_mixtape: Count.catch(0), relays: Count.catch(0),
+      flawless: Tally, chapters_won: Tally, longest_mixtape: Count.catch(0), longest_free: Count.catch(0), pranks_survived: Count.catch(0), conquests: Tally, relays: Count.catch(0),
       capsules: Count.catch(0), duplicates: Count.catch(0),
     }).catch(() => emptyStats()),
     /** Dernier défi du jour qui a compté ; null : jamais joué. */
@@ -72,7 +81,7 @@ const emptyStats = () => ({
   characters: {} as Record<string, PlayedStat>, microgames: {} as Record<string, PlayedStat>,
   bosses_beaten: {} as Record<string, number>, bosses_perfect: {} as Record<string, number>, speed: Array<number>(10).fill(0),
   modifier_bosses: {} as Record<string, number>, last_life_bosses: 0, flawless: {} as Record<string, number>, chapters_won: {} as Record<string, number>,
-  longest_mixtape: 0, relays: 0, capsules: 0, duplicates: 0,
+  longest_mixtape: 0, longest_free: 0, pranks_survived: 0, conquests: {} as Record<string, number>, relays: 0, capsules: 0, duplicates: 0,
 });
 type PlayedStat = { played: number; won: number; best_time_left: number };
 
@@ -81,7 +90,7 @@ export type Profile = z.infer<ReturnType<typeof schemaFor>>;
 export function newProfile(content: Content, seed: number): Profile {
   return {
     version: PROFILE_VERSION, settings: { ...content.rules.settings_defaults }, level: null, tokens: 0, points: 0, collection: {},
-    capsule_rng: { s: seed >>> 0 }, seen: [], achievements: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
+    capsule_rng: { s: seed >>> 0 }, seen: [], recent: [], pranks_seen: [], achievements: [], best: {}, stats: emptyStats(), daily: null, daily_days: 0,
   };
 }
 
@@ -95,15 +104,17 @@ export function readProfile(content: Content, data: unknown, seed: number): Prof
 export const dayOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Le défi du jour : même graine pour tous les élèves d'une classe. Seul le premier essai du jour compte. */
-export const dailyRun = (p: Profile, day: string, level: Level) =>
-  ({ mode: "daily", target: { kind: "all" }, level, seed: `defi-${day}-${level}`, modifiers: [] as string[], day: p.daily?.day === day ? null : day }) as const;
+export const dailyRun = (p: Profile, day: string, level: Level, difficulty: string) =>
+  ({ mode: "daily", difficulty, target: { kind: "all" }, level, seed: `defi-${day}-${level}`, modifiers: [] as string[], day: p.daily?.day === day ? null : day }) as const;
 
 /** Réglages de la partie d'après le profil. */
-export function configFrom(p: Profile, run: Pick<RunConfig, "mode" | "target" | "seed" | "modifiers" | "level"> & { day?: string | null }): RunConfig {
-  return { day: null, ...run, tempo_cap: p.settings.tempo_cap, correction: p.settings.correction, visual_aids: p.settings.visual_aids, seen: p.seen };
+export function configFrom(p: Profile, run: Pick<RunConfig, "mode" | "target" | "seed" | "modifiers" | "level" | "difficulty"> & { day?: string | null }): RunConfig {
+  return { day: null, ...run, tempo_cap: p.settings.tempo_cap, correction: p.settings.correction, visual_aids: p.settings.visual_aids, pranks: p.settings.pranks, seen: p.seen, recent: p.recent };
 }
 
-export type Progress = { profile: Profile; tokens: number; unlocked: Achievement[]; record: boolean };
+export type Progress = { profile: Profile; tokens: number; unlocked: Achievement[]; record: boolean;
+  /** Médaille de l'album qui vient de tomber, et trophée gagné. */
+  medal: Medal | null; trophy: string | null };
 
 function bump(tally: Record<string, number>, key: string): void { tally[key] = (tally[key] ?? 0) + 1; }
 
@@ -120,13 +131,17 @@ export function applyRound(content: Content, before: Profile, r: RoundRecord): P
     if (r.won) { row.won++; row.best_time_left = Math.max(row.best_time_left, r.time_left_ratio); }
   }
   if (!p.seen.includes(r.microgame_id)) p.seen.push(r.microgame_id);
+  p.recent = [...p.recent.filter((id) => id !== r.microgame_id), r.microgame_id].slice(-RECENT);
+  for (const id of r.pranks) if (!p.pranks_seen.includes(id)) p.pranks_seen.push(id);
+  if (r.mode === "free") st.longest_free = Math.max(st.longest_free, r.round);
   if (r.mode === "mixtape") st.longest_mixtape = Math.max(st.longest_mixtape, r.round);
   if (r.won) {
     st.wins++;
+    if (r.pranks.length) st.pranks_survived++;
     st.speed[Math.min(9, Math.floor(r.time_left_ratio * 10))]!++;
     // S'entraîner sur un boss, sans vies à perdre, ne rapporte ni son butin ni ses succès.
     const trophy = r.is_boss && r.mode !== "training";
-    tokens = trophy ? cap.tokens_per_boss : cap.tokens_per_success;
+    tokens = Math.round((trophy ? cap.tokens_per_boss : cap.tokens_per_success) * difficultyOf(content, r.difficulty).tokens_mult);
     if (trophy) {
       bump(st.bosses_beaten, r.microgame_id);
       if (r.perfect) bump(st.bosses_perfect, r.microgame_id);
@@ -139,12 +154,16 @@ export function applyRound(content: Content, before: Profile, r: RoundRecord): P
     p.daily.rounds.push({ won: r.won, boss: r.is_boss });
     p.daily.score += r.points;
   }
+  // Album : la médaille tombe à la réussite exacte qui la mérite.
+  const now = medalOf(content, p, r.microgame_id);
+  const medal = r.won && now > medalFor(content, st.microgames[r.microgame_id]!.won - 1) ? content.rules.mastery[now - 1]! : null;
+  if (medal) tokens += medal.tokens;
   p.tokens += tokens;
-  return reward(content, p, tokens, false);
+  return { ...reward(content, p, tokens, false), medal: medal && { id: medal.id, microgame_id: r.microgame_id, tokens: medal.tokens } };
 }
 
 export const bestKey = (e: EndRecord): string | null =>
-  e.mode === "mixtape" ? "mixtape" : e.mode === "story" && e.target.kind === "character" ? `story:${e.target.id}` : null;
+  e.mode === "mixtape" ? "mixtape" : e.mode === "free" ? "free" : e.mode === "story" && e.target.kind === "character" ? `story:${e.target.id}` : null;
 
 /** Range la fin de partie : record, sans-faute, relais. */
 export function applyEnd(content: Content, before: Profile, e: EndRecord): Progress {
@@ -158,7 +177,18 @@ export function applyEnd(content: Content, before: Profile, e: EndRecord): Progr
     if (score > old) p.best[key] = score;
     if (record) tokens = content.rules.capsules.tokens_per_record;
   }
-  if (e.outcome === "won" && e.target.kind === "character") bump(p.stats.chapters_won, e.target.id);
+  let trophy: string | null = null;
+  if (e.outcome === "won" && e.target.kind === "character") {
+    const { id } = e.target;
+    bump(p.stats.chapters_won, id);
+    // Battre une difficulté vaut aussi pour les plus faciles : leurs trophées viennent avec.
+    const { difficulties } = content.rules, top = difficulties.findIndex((d) => d.id === e.difficulty);
+    for (const d of difficulties.slice(0, top + 1)) {
+      bump(p.stats.conquests, conquestKey(id, d.id));
+      const won = content.collectibles.find((c) => c.won_by?.character_id === id && c.won_by.difficulty === d.id);
+      if (won && !p.collection[won.id]) { p.collection[won.id] = 1; trophy = won.id; }
+    }
+  }
   if (e.flawless && (e.outcome === "won" || e.outcome === "done")) bump(p.stats.flawless, e.mode);
   if (e.day !== null && e.outcome === "done" && p.daily?.day === e.day && !p.daily.done) {
     p.daily.done = true;
@@ -167,13 +197,13 @@ export function applyEnd(content: Content, before: Profile, e: EndRecord): Progr
   }
   if (e.mode === "relay" && e.outcome === "done") p.stats.relays++;
   p.tokens += tokens;
-  return reward(content, p, tokens, record);
+  return { ...reward(content, p, tokens, record), trophy };
 }
 
 /** Débloque les succès atteints (à appeler aussi après une capsule ou un échange). */
 export function reward(content: Content, p: Profile, tokens = 0, record = false): Progress {
   const { profile, unlocked } = unlock(content, p);
-  return { profile, tokens, unlocked, record };
+  return { profile, tokens, unlocked, record, medal: null, trophy: null };
 }
 
 /** Remet le profil à zéro. Les réglages et la classe restent ; la collection aussi, si on le demande. */
@@ -184,7 +214,8 @@ export function resetProfile(content: Content, before: Profile, keepCollection: 
   if (!keepCollection) return p;
   p.collection = { ...before.collection };
   p.points = before.points;
-  p.stats = { ...p.stats, capsules: before.stats.capsules, duplicates: before.stats.duplicates };
+  // Les trophées gardés gardent aussi leur couronne.
+  p.stats = { ...p.stats, conquests: { ...before.stats.conquests }, chapters_won: { ...before.stats.chapters_won }, capsules: before.stats.capsules, duplicates: before.stats.duplicates };
   // Les succès de collection restent acquis, sinon ils paieraient leurs jetons une deuxième fois.
   p.achievements = content.achievements.filter((a) => before.achievements.includes(a.id) && earned(content, p, a)).map((a) => a.id);
   return p;

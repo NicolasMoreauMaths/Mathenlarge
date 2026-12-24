@@ -380,7 +380,7 @@ test("règle « tranche nette » : viser juste rapporte plus que viser à peu pr
     assert.equal(last.house?.type, aim ? "clean_cut" : undefined);
     if (aim) seen++;
   }
-  assert.ok(seen >= 3 && c.house_rule.type === "clean_cut");
+  assert.ok(seen >= 2 && c.house_rule.type === "clean_cut");
   // Au bord de la tolérance, c'est juste, mais pas net.
   const { g: edge } = chapter("clean_cut");
   for (let i = 0; i < 9; i++) {

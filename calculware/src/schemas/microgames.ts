@@ -5,7 +5,7 @@ import { Formula, Id, MECHANICS, PosInt, Template, Text, Theme, shortText } from
 
 const bounds = { min: z.number().optional(), max: z.number().optional() };
 
-export const ITEM_KINDS = ["quantity", "expression", "point", "bar", "node", "mark"] as const;
+export const ITEM_KINDS = ["quantity", "expression", "claim", "point", "bar", "node", "mark"] as const;
 
 export const ParamSpec = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("integer"), ...bounds }),
@@ -20,7 +20,7 @@ export const ParamSpec = z.discriminatedUnion("type", [
   /** Une phrase parmi d'autres, qui peut contenir des trous. Vaut son rang (0, 1, 2…) dans les formules. */
   z.strictObject({ type: z.literal("choice"), values: z.array(Text).min(2) }),
   z.strictObject({ type: z.literal("unit"), values: z.array(Text).min(1) }),
-  /** quantity, expression : écriture · point : {label, x, y} · bar : {label, value} · node : {x, y} · mark : {label, x} */
+  /** quantity, expression : écriture · claim : affirmation (« 7 × 8 = 54 »), qui vaut 1 si elle est vraie, 0 sinon · point : {label, x, y} · bar : {label, value} · node : {x, y} · mark : {label, x} */
   z.strictObject({ type: z.literal("list"), of: z.enum(ITEM_KINDS), min_items: PosInt, max_items: PosInt }),
 ]);
 export type ParamSpec = z.infer<typeof ParamSpec>;
@@ -40,6 +40,12 @@ export const ValidatorRule = z.discriminatedUnion("check", [
   z.strictObject({ check: z.literal("pick_all"), over: Text, where: Formula }),
   z.strictObject({ check: z.literal("order"), over: Text, by: Formula }),
   z.strictObject({ check: z.literal("bins"), over: Text, bin: Formula }),
+  /** Relier chaque élément de « over » à celui de « with » qui a la même valeur. */
+  z.strictObject({ check: z.literal("pairs"), over: Text, with: Text }),
+  /** Choisir des éléments dont la somme fait exactement « target » (plusieurs solutions possibles). */
+  z.strictObject({ check: z.literal("sum_to"), over: Text, target: Formula }),
+  /** Poser un point sur un quadrillage. */
+  z.strictObject({ check: z.literal("point"), x: Formula, y: Formula }),
 ]);
 export type ValidatorRule = z.infer<typeof ValidatorRule>;
 
@@ -51,6 +57,20 @@ export const CHECKS_BY_MECHANIC: Record<(typeof MECHANICS)[number], ValidatorRul
   keypad_fast: ["exact_number"],
   angle_dial: ["within_tolerance"],
   cut_bar: ["within_tolerance"],
+  swipe: ["bins"],
+  catch: ["pick_one", "pick_all"],
+  whack: ["pick_one", "pick_all"],
+  stop: ["pick_one"],
+  hop: ["pick_all"],
+  link: ["pairs"],
+  fill_up: ["sum_to"],
+  tap_count: ["exact_number"],
+  paint: ["exact_number"],
+  place_point: ["point"],
+  pop_order: ["order"],
+  hold_fill: ["within_tolerance"],
+  slice: ["pick_one", "pick_all"],
+  drive: ["pick_all"],
 };
 
 // ── Ce que l'écran affiche (l'interface n'invente rien) ────────────────────────
@@ -62,7 +82,28 @@ export const View = z.discriminatedUnion("mechanic_type", [
   z.strictObject({ mechanic_type: z.literal("keypad_fast"), unit: Template.nullable(), allow_negative: z.boolean() }),
   z.strictObject({ mechanic_type: z.literal("angle_dial"), min: Formula, max: Formula, tick: Formula }),
   z.strictObject({ mechanic_type: z.literal("cut_bar"), min: Formula, max: Formula, tick: Formula, left: shortText(16), right: shortText(16) }),
+  /** Deux côtés : à gauche, à droite. */
+  z.strictObject({ mechanic_type: z.literal("swipe"), slots: z.array(shortText(16)).length(2) }),
+  z.strictObject({ mechanic_type: z.literal("catch") }),
+  z.strictObject({ mechanic_type: z.literal("whack") }),
+  z.strictObject({ mechanic_type: z.literal("stop") }),
+  /** Une rangée après l'autre ; « row » : nombre de choix par rangée. Une formule peut lire row_max et row_min. */
+  z.strictObject({ mechanic_type: z.literal("hop"), row: z.number().int().min(2).max(3) }),
+  /** Comme « hop », mais la route avance toute seule. */
+  z.strictObject({ mechanic_type: z.literal("drive"), row: z.number().int().min(2).max(3) }),
+  z.strictObject({ mechanic_type: z.literal("slice") }),
+  z.strictObject({ mechanic_type: z.literal("pop_order") }),
+  z.strictObject({ mechanic_type: z.literal("hold_fill"), min: Formula, max: Formula, tick: Formula, unit: Template.nullable() }),
+  z.strictObject({ mechanic_type: z.literal("link") }),
+  z.strictObject({ mechanic_type: z.literal("fill_up"), goal: Template }),
+  z.strictObject({ mechanic_type: z.literal("tap_count"), counter: shortText(16) }),
+  z.strictObject({ mechanic_type: z.literal("paint"), rows: Formula, cols: Formula }),
+  /** marks : liste de points déjà posés ; guide : paramètre « choice » qui dit quel axe ou quel centre dessiner. */
+  z.strictObject({ mechanic_type: z.literal("place_point"), min: Formula, max: Formula, marks: Text.nullable(), guide: Text.nullable() }),
 ]);
+
+/** Ce que « guide » peut valoir : dessiné par-dessus le quadrillage. */
+export const GRID_GUIDES = ["axe-horizontal", "axe-vertical", "centre", "aucun"] as const;
 
 /** Figures disponibles et paramètres que chacune réclame. */
 export const FIGURES = {

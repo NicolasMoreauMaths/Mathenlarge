@@ -51,7 +51,7 @@ export async function renderGame(): Promise<{ html: string; title: string; tagli
   const options = { bundle: true, minify: true, write: false, legalComments: "none", logLevel: "warning" } as const;
   const [js, css] = await Promise.all([
     build({ ...options, entryPoints: [join(SRC, "ui", "main.ts")], format: "iife", target: "es2022", plugins: [virtual] }),
-    build({ ...options, entryPoints: [join(SRC, "ui", "styles.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
+    build({ ...options, entryPoints: [join(SRC, "ui", "main.css")], target: ["chrome111", "safari16.4", "firefox115"], external: ["__TITRE__", "__TEXTE__"] }),
   ]);
   const { title, tagline } = report.content.texts;
   const styles = css.outputFiles[0]!.text

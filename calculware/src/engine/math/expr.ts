@@ -76,6 +76,8 @@ const FUNCTIONS: Record<string, (...a: Value[]) => number> = {
   median: (a) => { const v = [...list(a)].sort((p, q) => p - q), m = v.length >> 1; return v.length % 2 ? v[m]! : (v[m - 1]! + v[m]!) / 2; },
   prime: (a) => { const n = num(a); if (!Number.isInteger(n) || n < 2) return 0; for (let d = 2; d * d <= n; d++) if (n % d === 0) return 0; return 1; },
   if: (c, a, b) => (num(c) ? num(a) : num(b)),
+  /** Un élément d'une liste, compté à partir de 0. */
+  at: (a, i) => { const v = list(a)[num(i)]; if (v === undefined) throw new FormulaError("rang hors de la liste"); return v; },
   lookup: (p, x) => { if (!Array.isArray(p) || typeof p[0] !== "object") throw new FormulaError("lookup attend une courbe"); return lookup(p as Node[], num(x)); },
 };
 

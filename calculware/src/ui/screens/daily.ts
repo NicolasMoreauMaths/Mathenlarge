@@ -54,7 +54,7 @@ export const copyButton = (app: App, d: Daily): HTMLElement => {
 };
 
 /** Partie neuve : le premier essai du jour compte, les suivants sont hors concours. */
-export const playDaily = (app: App): Screen => play(app, configFrom(app.profile, dailyRun(app.profile, today(), app.profile.level ?? "6e")), () => playDaily(app));
+export const playDaily = (app: App): Screen => play(app, configFrom(app.profile, dailyRun(app.profile, today(), app.profile.level ?? "6e", app.content.rules.daily_difficulty)), () => playDaily(app));
 
 export const daily = (app: App): Screen => {
   const { content, t, profile } = app, back = () => app.go(() => hub(app)), rules = content.rules.modes.daily, tried = triedToday(app), level = tried?.level ?? profile.level ?? "6e";

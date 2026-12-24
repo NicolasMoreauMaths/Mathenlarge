@@ -8,10 +8,13 @@ import type { Env, Node } from "./expr.ts";
 import { UNITS, parseQuantity, same } from "./quantity.ts";
 
 export type Item = { label: string; env: Env; dim: string };
+export type Spot = { x: number; y: number };
 export type Solution =
   | { kind: "number"; value: number }
   | { kind: "labels"; labels: string[] }
-  | { kind: "bins"; bins: string[][] };
+  /** Paquets d'étiquettes ; pour « relier », le paquet n contient l'ami du n-ième élément. */
+  | { kind: "bins"; bins: string[][] }
+  | { kind: "point"; at: Spot };
 
 /** Valeur donnée à x pour comparer deux expressions : assez quelconque pour ne pas les confondre par hasard. */
 export const PROBE = 2.718281828459045;
@@ -35,8 +38,16 @@ export function xOf(mg: Microgame, params: Record<string, unknown>): number | un
   const specs = Object.entries(mg.param_schema.fields);
   const eq = specs.find(([, s]) => s.type === "equation");
   if (eq) return solveEquation(params[eq[0]] as string);
-  if (!specs.some(([, s]) => s.type === "expression" || (s.type === "list" && s.of === "expression"))) return undefined;
+  if (!specs.some(([, s]) => s.type === "expression" || (s.type === "list" && (s.of === "expression" || s.of === "claim")))) return undefined;
   return typeof params.x === "number" ? params.x : PROBE;
+}
+
+/** « 7 × 8 = 54 » → 0 (faux) ; « −3 > −5 » → 1 (vrai). */
+export function truthOf(claim: string, x?: number): number {
+  const m = /^(.+?)\s([=<>])\s(.+)$/.exec(claim), a = m && parseQuantity(m[1]!, x), b = m && parseQuantity(m[3]!, x);
+  if (!m || !a || !b || a.dim !== b.dim) throw new Error(`affirmation illisible « ${claim} »`);
+  const eq = same(a.value, b.value);
+  return +(m[2] === "=" ? eq : !eq && (m[2] === "<" ? a.value < b.value : a.value > b.value));
 }
 
 type RawItem = string | { label?: string; x?: number; y?: number; value?: number };
@@ -54,7 +65,10 @@ export function toEnv(mg: Microgame, params: Record<string, unknown>): Env {
     else if (spec.type === "choice") env[name] = spec.values.indexOf(v as string);
     else if (spec.type === "list" && spec.of === "bar") env[`${name}_v`] = (v as { value: number }[]).map((b) => b.value);
     else if (spec.type === "unit") env[name] = UNITS[v as string]![1];
-    else if (spec.type === "list" && spec.of === "node") {
+    else if (spec.type === "list" && spec.of === "point") {
+      env[`${name}_x`] = (v as Spot[]).map((p) => p.x);
+      env[`${name}_y`] = (v as Spot[]).map((p) => p.y);
+    } else if (spec.type === "list" && spec.of === "node") {
       env[name] = v as Node[];
       env[`${name}_y`] = (v as Node[]).map((p) => p.y);
     }
@@ -64,7 +78,9 @@ export function toEnv(mg: Microgame, params: Record<string, unknown>): Env {
 
 export function itemsOf(mg: Microgame, params: Record<string, unknown>, list: string): Item[] {
   const env = toEnv(mg, params), x = xOf(mg, params);
+  const spec = mg.param_schema.fields[list], claims = spec?.type === "list" && spec.of === "claim";
   const items = (params[list] as RawItem[]).map((raw): Item => {
+    if (claims) return { label: raw as string, env: { value: truthOf(raw as string, x) }, dim: "" };
     if (typeof raw === "string") { const q = parseQuantity(raw, x)!; return { label: raw, env: { value: q.value }, dim: q.dim }; }
     const own: Env = {};
     for (const k of ["x", "y", "value"] as const) if (raw[k] !== undefined) own[k] = raw[k];
@@ -72,9 +88,13 @@ export function itemsOf(mg: Microgame, params: Record<string, unknown>, list: st
   });
   const values = items.map((it) => it.env.value).filter((v): v is number => typeof v === "number");
   // Les noms propres à l'élément sont préfixés pour les points : « item_x », « item_y ».
-  return items.map((it) => ({
+  // Rangées à franchir : chaque élément connaît le plus grand et le plus petit de la sienne.
+  const row = "row" in mg.view ? mg.view.row : 0;
+  const all = items.map((it) => (it.env.value ?? it.env.x) as number);
+  const near = (i: number) => { const r = all.slice(Math.floor(i / row) * row, Math.floor(i / row) * row + row); return { row_max: Math.max(...r), row_min: Math.min(...r) }; };
+  return items.map((it, i) => ({
     ...it,
-    env: { ...env, values, ...Object.fromEntries(Object.entries(it.env).map(([k, v]) => [k === "value" ? k : `item_${k}`, v])) },
+    env: { ...env, values, ...(row ? near(i) : {}), ...Object.fromEntries(Object.entries(it.env).map(([k, v]) => [k === "value" ? k : `item_${k}`, v])) },
   }));
 }
 
@@ -94,7 +114,7 @@ export function solve(mg: Microgame, params: Record<string, unknown>): Solution 
       return { kind: "labels", labels: scored.map((s) => s.label) };
     }
     case "bins": {
-      const slots = mg.view.mechanic_type === "drag_sort" ? mg.view.slots.length : 0;
+      const slots = "slots" in mg.view ? mg.view.slots.length : 0;
       const bins: string[][] = Array.from({ length: slots }, () => []);
       for (const it of itemsOf(mg, params, rule.over)) {
         const bin = bins[evaluate(rule.bin, it.env)];
@@ -103,5 +123,26 @@ export function solve(mg: Microgame, params: Record<string, unknown>): Solution 
       }
       return { kind: "bins", bins };
     }
+    case "pairs": {
+      const right = itemsOf(mg, params, rule.with), key = (it: Item) => (it.env.value ?? it.env.item_x) as number;
+      return { kind: "bins", bins: itemsOf(mg, params, rule.over).map((it) => right.filter((o) => o.dim === it.dim && same(key(o), key(it))).map((o) => o.label)) };
+    }
+    case "sum_to": {
+      const items = itemsOf(mg, params, rule.over), target = evaluate(rule.target, toEnv(mg, params));
+      const found = sumsTo(items.map((it) => it.env.value as number), target)[0];
+      if (!found) throw new Error("aucun choix ne tombe juste");
+      return { kind: "labels", labels: found.map((i) => items[i]!.label) };
+    }
+    case "point": { const env = toEnv(mg, params); return { kind: "point", at: { x: evaluate(rule.x, env), y: evaluate(rule.y, env) } }; }
   }
+}
+
+/** Tous les choix dont la somme fait la cible, du plus court au plus long (rangs des éléments). */
+export function sumsTo(values: number[], target: number): number[][] {
+  const out: number[][] = [];
+  for (let mask = 1; mask < 2 ** values.length; mask++) {
+    const pick = values.map((_, i) => i).filter((i) => mask & (1 << i));
+    if (same(pick.reduce((s, i) => s + values[i]!, 0), target)) out.push(pick);
+  }
+  return out.sort((a, b) => a.length - b.length);
 }

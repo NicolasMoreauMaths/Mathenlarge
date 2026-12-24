@@ -5,18 +5,19 @@ import type { Collectible } from "../schemas/collectibles.ts";
 import type { Preset } from "../schemas/math-presets.ts";
 import type { Microgame } from "../schemas/microgames.ts";
 import type { Modifier } from "../schemas/modifiers.ts";
+import type { Prank } from "../schemas/pranks.ts";
 import type { Rules } from "../schemas/rules.ts";
 import type { Scenes, Texts } from "../schemas/scenes.ts";
 
 /** Fichiers tels que lus sur le disque, pas encore vérifiés. */
 export type RawContent = {
-  characters: unknown; microgames: unknown; modifiers: unknown; collectibles: unknown;
+  characters: unknown; microgames: unknown; modifiers: unknown; pranks: unknown; collectibles: unknown;
   achievements: unknown; rules: unknown; audio: unknown; scenes: unknown; texts: unknown;
   presets: { file: string; data: unknown }[];
 };
 
 export type Content = {
-  characters: Character[]; microgames: Microgame[]; modifiers: Modifier[];
+  characters: Character[]; microgames: Microgame[]; modifiers: Modifier[]; pranks: Prank[];
   categories: { id: string; label: string }[]; collectibles: Collectible[];
   achievements: Achievement[]; rules: Rules; audio: AudioFile; scenes: Scenes; texts: Texts; presets: Preset[];
 };

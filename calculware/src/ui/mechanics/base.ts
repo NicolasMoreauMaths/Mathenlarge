@@ -1,4 +1,4 @@
-// Ce qu'ont en commun les six gestes.
+// Ce qu'ont en commun tous les gestes.
 
 import type { Answer } from "../../engine/judge.ts";
 import type { Solution } from "../../engine/math/solve.ts";
@@ -6,6 +6,7 @@ import type { RoundView } from "../../engine/round-view.ts";
 import type { Cue } from "../../schemas/audio.ts";
 import type { Skin } from "../../schemas/scenes.ts";
 import { clamp, h } from "../dom.ts";
+import { spot } from "./sign.ts";
 
 export type Deps = {
   view: RoundView;
@@ -43,6 +44,8 @@ export abstract class Mechanic {
   protected abstract layout(): void;
   /** Montre la bonne réponse sur l'instrument. */
   abstract reveal(): void;
+  /** Le temps passe (jamais pendant la pause) : pour ce qui bouge tout seul. */
+  tick(_dt: number): void {}
   /** Touche du clavier ; renvoie vrai si elle a servi. */
   key(_key: string): boolean { return false; }
   lock(): void { this.locked = true; this.el.classList.add("locked"); }
@@ -87,8 +90,8 @@ export abstract class ValueMechanic extends Mechanic {
   protected released(): void {}
 
   #follow(e: PointerEvent): void {
-    const r = this.el.getBoundingClientRect();
-    this.set(this.valueAt(e.clientX - r.left, e.clientY - r.top));
+    const p = spot(this.el, e);
+    this.set(this.valueAt(p.x, p.y));
   }
   protected set(v: number): void {
     const { min, max, tick } = this.axis;

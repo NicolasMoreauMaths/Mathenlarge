@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { Id, Level, Text, Theme } from "./common.ts";
 
-/** Réponse attendue : un nombre, ou des étiquettes (choix, ordre), ou des paquets d'étiquettes (tri). */
-export const Expected = z.union([z.number(), z.array(Text).min(1), z.array(z.array(Text))]);
+/** Réponse attendue : un nombre, ou des étiquettes (choix, ordre), des paquets d'étiquettes (tri), ou un point (x, y). */
+export const Expected = z.union([z.number(), z.tuple([z.number(), z.number()]), z.array(Text).min(1), z.array(z.array(Text))]);
 export type Expected = z.infer<typeof Expected>;
 
 export const Preset = z.strictObject({

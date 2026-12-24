@@ -1,4 +1,5 @@
 import { canOpen } from "../../engine/capsules.ts";
+import { beatenCharacters } from "../../engine/progress.ts";
 import type { Mode } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
 import { icon } from "../art.ts";
@@ -10,7 +11,7 @@ import { capsules } from "./capsules.ts";
 import { jukebox } from "./jukebox.ts";
 import { museum } from "./museum.ts";
 import { settings } from "./settings.ts";
-import { setup, story, training } from "./setup.ts";
+import { freeSetup, setup, story, training } from "./setup.ts";
 import { titleScreen } from "./title.ts";
 
 /** Toile rayée à festons, étirée à la largeur du stand ; le trait garde son épaisseur. */
@@ -26,16 +27,17 @@ export const stall = (opts: { art: string[]; name: string; text?: string; main: 
 
 export const hub = (app: App): Screen => {
   const { content, t, profile } = app, { menu } = content.scenes, back = () => hub(app);
-  const colors: Record<Mode, [string, string]> = { story: ["#FF5A36", "#FFD23F"], mixtape: ["#6A00F4", "#C6FF00"], training: ["#0B7A75", "#FFB703"], relay: ["#0077FF", "#FFE94E"], daily: ["#D6006C", "#FFD23F"] };
+  const colors: Record<Mode, [string, string]> = { story: ["#FF5A36", "#FFD23F"], mixtape: ["#6A00F4", "#C6FF00"], free: ["#00A6A6", "#FF9AC4"], training: ["#0B7A75", "#FFB703"], relay: ["#0077FF", "#FFE94E"], daily: ["#D6006C", "#FFD23F"] };
   const open: Record<Mode, () => Screen> = {
     story: () => story(app), mixtape: () => setup(app, { mode: "mixtape", target: { kind: "all" } }, back),
-    training: () => training(app), relay: () => setup(app, { mode: "relay", target: { kind: "all" } }, back), daily: () => daily(app),
+    free: () => freeSetup(app), training: () => training(app), relay: () => setup(app, { mode: "relay", target: { kind: "all" } }, back), daily: () => daily(app),
   };
-  const fresh = profile.stats.rounds === 0;
-  const modes = (Object.keys(open) as Mode[]).filter((m) => m !== "daily").map((m) => stall({
-    art: [menu[m]], name: content.rules.modes[m].label, text: content.rules.modes[m].description, main: colors[m][0], accent: colors[m][1], onclick: () => app.go(open[m]), focus: m === "story",
-    tag: fresh && m === "story" ? h("span", { class: "start-here" }, icon("main"), t("hub.first")) : null,
-  }));
+  // Le jeu libre s'ouvre avec le premier boss battu.
+  const fresh = profile.stats.rounds === 0, freeOpen = beatenCharacters(content, profile).length > 0, freeNew = freeOpen && !profile.stats.longest_free;
+  const modes = (Object.keys(open) as Mode[]).filter((m) => m !== "daily").map((m) => { const shut = m === "free" && !freeOpen, el = stall({
+    art: [menu[m]], name: content.rules.modes[m].label, text: shut ? t("hub.free_locked") : content.rules.modes[m].description, cls: shut ? "shut-stall" : "", main: colors[m][0], accent: colors[m][1], onclick: () => app.go(open[m]), focus: m === "story",
+    tag: fresh && m === "story" ? h("span", { class: "start-here" }, icon("main"), t("hub.first")) : shut ? h("span", { class: "won-tag" }, icon("cadenas")) : m === "free" && freeNew ? h("span", { class: "start-here" }, icon("main"), t("hub.free_open")) : null,
+  }); if (shut) el.setAttribute("disabled", ""); return el; });
   const tried = triedToday(app);
   const banner = h("button", { type: "button", class: "choice daily-banner", onclick: () => app.go(open.daily) },
     h("span", { class: "calendar", "aria-hidden": "true" }, icon(menu.daily), h("b", {}, String(Number(today().slice(8))))),
@@ -51,6 +53,6 @@ export const hub = (app: App): Screen => {
     el: h("main", { class: "screen hub" }, sceneOf(app, null), app.bar(t("hub.title"), () => app.go(() => titleScreen(app))),
       h("div", { class: "fairground" }, banner, h("div", { class: "stalls" }, ...modes)),
       h("nav", { class: "tickets" }, side("capsules", () => capsules(app), canOpen(content, profile) ? t("hub.can_open") : null), side("museum", () => museum(app)), side("jukebox", () => jukebox(app)), side("settings", () => settings(app)))),
-    key: (e) => { const m = (Object.keys(open) as Mode[])[Number(e.key) - 1]; if (m) app.go(open[m]); return !!m; },
+    key: (e) => { const m = (Object.keys(open) as Mode[])[Number(e.key) - 1]; if (m && (m !== "free" || freeOpen)) app.go(open[m]); return !!m; },
   };
 };

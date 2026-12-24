@@ -14,16 +14,18 @@ export const content = validateContent(readRawContent()).content!;
 
 export const config = (over: Partial<RunConfig> = {}): RunConfig => ({
   mode: "story", target: { kind: "character", id: "tata-tartine" }, level: "3e", seed: "test", modifiers: [],
-  tempo_cap: "libre", correction: "normale", visual_aids: true, seen: [], day: null, ...over,
+  tempo_cap: "libre", correction: "normale", visual_aids: true, seen: [], recent: [], difficulty: "normal", pranks: true, day: null, ...over,
 });
 
 export function rightAnswer(mg: Microgame, p: Preset): Answer {
   const s = solve(mg, p.params);
-  return s.kind === "number" ? { kind: "value", value: s.value } : s.kind === "labels" ? { kind: "labels", labels: s.labels } : { kind: "bins", bins: s.bins };
+  return s.kind === "number" ? { kind: "value", value: s.value } : s.kind === "labels" ? { kind: "labels", labels: s.labels } : s.kind === "point" ? { kind: "point", ...s.at } : { kind: "bins", bins: s.bins };
 }
 export function wrongAnswer(mg: Microgame, p: Preset, choices: string[]): Answer {
   const s = solve(mg, p.params);
   if (s.kind === "number") return { kind: "value", value: s.value + (p.tolerance ?? 1) * 3 + 1 };
+  if (s.kind === "point") return { kind: "point", x: s.at.x + 1, y: s.at.y };
+  if (mg.validator_rule.check === "sum_to") return { kind: "labels", labels: choices };
   if (s.kind === "bins") return { kind: "bins", bins: [...s.bins.slice(1), s.bins[0]!] };
   if (mg.validator_rule.check === "order") return { kind: "labels", labels: [...s.labels].reverse() };
   return { kind: "labels", labels: [choices.find((c) => !s.labels.includes(c))!] };

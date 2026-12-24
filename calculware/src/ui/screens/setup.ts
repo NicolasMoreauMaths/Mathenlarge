@@ -3,6 +3,7 @@ import { openCharacters, playable } from "../../engine/picker.ts";
 import type { Target } from "../../engine/picker.ts";
 import { houseText } from "../../engine/run.ts";
 import { configFrom } from "../../engine/profile.ts";
+import { beatenCharacters, crownsOf, medalOf, openDifficulties } from "../../engine/progress.ts";
 import { formatNumber } from "../../engine/math/quantity.ts";
 import type { Mode } from "../../schemas/common.ts";
 import type { App, Screen } from "../app.ts";
@@ -13,7 +14,16 @@ import { sceneOf } from "../scene.ts";
 import { hub, stall } from "./hub.ts";
 import { play } from "./play.ts";
 
-export type Choice = { mode: Mode; target: Target };
+export type Choice = { mode: Mode; target: Target; difficulty?: string };
+
+/** Une couronne par difficulté battue. */
+export const crowns = (app: App, id: string): HTMLElement[] =>
+  app.content.rules.difficulties.slice(0, crownsOf(app.content, app.profile, id)).map((d) => icon(app.content.scenes.difficulties[d.id]!, "crown", d.label));
+/** La médaille d'un mini-jeu dans l'album. */
+export const medalIcon = (app: App, id: string): HTMLElement | null => {
+  const m = app.content.rules.mastery[medalOf(app.content, app.profile, id) - 1];
+  return m ? icon(app.content.scenes.medals[m.id]!, "medal-dot", m.label) : null;
+};
 
 /** Vrai si le stand attend une classe plus haute. */
 const closed = (app: App, id: string) => !openCharacters(app.content, app.profile.level ?? "6e").some((c) => c.id === id);
@@ -34,7 +44,7 @@ export const story = (app: App): Screen => {
     const c = app.character(id);
     card.style.cssText = `--main:${c.archetype_color};--accent:${c.accent_color}`;
     card.replaceChildren(h("h2", {}, c.name), h("em", {}, c.title), h("q", {}, c.motto), houseCard(app, id),
-      h("p", {}, h("b", {}, `${t("story.games")} : `), content.microgames.filter((m) => m.character_id === id && (m.is_boss || playable(content, { kind: "microgame", id: m.id }, profile.level ?? "6e").length || closed(app, id))).map((m) => m.is_boss ? `${t("story.boss")} « ${m.name} »` : m.name).join(" · ")));
+      h("p", {}, h("b", {}, `${t("story.games")} : `), t("story.count", { n: content.microgames.filter((m) => m.character_id === id && !m.is_boss && (closed(app, id) || playable(content, { kind: "microgame", id: m.id }, profile.level ?? "6e").length)).length, boss: content.microgames.find((m) => m.character_id === id && m.is_boss)!.name })));
   };
   present(content.characters[0]!.id);
   return {
@@ -44,7 +54,7 @@ export const story = (app: App): Screen => {
         const best = profile.best[`story:${c.id}`], beaten = profile.stats.chapters_won[c.id], shut = closed(app, c.id);
         const s = stall({ art: content.scenes.characters[c.id]!.booth, name: c.name, text: shut ? opensAt(app, c.id) : best ? t("story.best", { n: formatNumber(best) }) : t("story.never"), main: c.archetype_color, accent: c.accent_color, focus: i === 0, cls: shut ? "shut-stall" : "",
           onclick: () => app.go(() => setup(app, { mode: "story", target: { kind: "character", id: c.id } }, () => story(app))),
-          tag: shut ? h("span", { class: "won-tag" }, icon("cadenas")) : beaten ? h("span", { class: "won-tag" }, icon("couronne"), t("story.beaten")) : null });
+          tag: shut ? h("span", { class: "won-tag" }, icon("cadenas")) : beaten ? h("span", { class: "won-tag" }, ...crowns(app, c.id)) : null });
         s.querySelector(".window")!.append(new Bust(c.id, content.scenes, beaten ? "joie" : "malice").el);
         if (shut) s.setAttribute("disabled", "");
         for (const type of ["pointerenter", "focus"]) s.addEventListener(type, () => present(c.id));
@@ -70,7 +80,7 @@ export const training = (app: App): Screen => {
             const usable = playable(content, { kind: "microgame", id: m.id }, level).length > 0, locked = m.is_boss && !profile.seen.includes(m.id);
             if (!usable) return null;
             return h("button", { type: "button", class: `choice ${m.is_boss ? "boss" : ""}`, disabled: locked, title: locked ? t("training.locked") : undefined, onclick: () => open({ kind: "microgame", id: m.id }) },
-              icon(locked ? "cadenas" : gameArt(app, m.id)), h("span", {}, m.name, locked ? h("small", {}, t("training.locked")) : null));
+              icon(locked ? "cadenas" : gameArt(app, m.id)), h("span", {}, m.name, locked ? h("small", {}, t("training.locked")) : null), medalIcon(app, m.id));
           })))))),
   };
 };
@@ -78,9 +88,12 @@ export const training = (app: App): Screen => {
 /** Dessin qui résume un micro-jeu : son outil, sa carte ou sa machine. */
 export function gameArt(app: App, id: string): string {
   const s = app.content.scenes.microgames[id]! as Record<string, unknown>;
-  const a = s.tool ?? s.machine ?? s.card;
+  const a = s.tool ?? s.machine ?? s.card ?? s.item ?? s.creature ?? s.hopper ?? s.car ?? s.left_art ?? s.vessel;
   return typeof a === "string" ? a : app.content.scenes.characters[app.content.microgames.find((m) => m.id === id)!.character_id]!.booth[0]!;
 }
+
+/** Jeu libre : tous les forains battus sont invités ; on peut en laisser à la porte. */
+export const freeSetup = (app: App): Screen => setup(app, { mode: "free", target: { kind: "some", ids: beatenCharacters(app.content, app.profile) } }, () => hub(app));
 
 /** Dernière étape avant de jouer : qui, quoi, et les modificateurs facultatifs. */
 export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
@@ -89,15 +102,39 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
   const who = mg?.character_id ?? (choice.target.kind === "character" ? choice.target.id : null);
   const c = who ? app.character(who) : null;
   let picked: string[] = [];
+  const guests = choice.target.kind === "some" ? choice.target.ids : null;
+  let invited = guests ? [...guests] : [];
+  // Les difficultés s'ouvrent une par une ; on propose la plus haute que l'on vient d'ouvrir.
+  const { difficulties } = content.rules, open = openDifficulties(content, profile, choice.mode === "story" ? who : null), ranked = choice.mode !== "training";
+  let difficulty = choice.difficulty && open.includes(choice.difficulty) ? choice.difficulty : difficulties[0]!.id;
+  const chosen = () => difficulties.find((d) => d.id === difficulty)!;
   const back = () => app.go(from);
   /** Une partie neuve ; « Recommencer » et « Rejouer » en relancent une aussitôt, avec les mêmes choix. */
   const fresh = (): Screen => {
     const seed = `${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
-    return play(app, configFrom(app.profile, { ...choice, level, seed, modifiers: picked }), fresh);
+    return play(app, configFrom(app.profile, { mode: choice.mode, target: guests ? { kind: "some", ids: invited } : choice.target, difficulty, level, seed, modifiers: picked }), fresh);
   };
   const launch = () => app.go(fresh);
+  const levels = h("div", { class: "spice", role: "group", "aria-label": t("setup.difficulty") }), door = h("div", { class: "guests" });
   const recap = h("div", { class: "recap", "aria-live": "polite" }), list = h("div", { class: "mods" });
+  const spice = () => {
+    if (!ranked) return;
+    levels.replaceChildren(...difficulties.map((d) => {
+      const shut = !open.includes(d.id), on = d.id === difficulty, before = difficulties[difficulties.indexOf(d) - 1];
+      return h("button", { type: "button", class: `choice heat ${on ? "on" : ""}`, "data-heat": d.id, "aria-pressed": on ? "true" : "false", disabled: shut, onclick: () => { difficulty = d.id; render(); levels.querySelector<HTMLElement>(`[data-heat="${d.id}"]`)?.focus({ preventScroll: true }); } },
+        icon(shut ? "cadenas" : content.scenes.difficulties[d.id]!), h("b", {}, d.label), h("small", {}, shut ? t(choice.mode === "story" ? "setup.locked_who" : "setup.locked", { name: before!.label }) : d.description));
+    }));
+  };
+  const greet = () => {
+    if (!guests || guests.length < 2) return;
+    door.replaceChildren(...guests.map((id) => {
+      const x = app.character(id), on = invited.includes(id);
+      return h("button", { type: "button", class: `choice guest ${on ? "on" : ""}`, "aria-pressed": on ? "true" : "false", "aria-label": x.name, title: x.name, style: `--main:${x.archetype_color};--accent:${x.accent_color}`, onclick: () => { if (on && invited.length === 1) return; invited = on ? invited.filter((g) => g !== id) : [...invited, id]; greet(); } }, new Bust(id, content.scenes, on ? "joie" : "calme").el);
+    }));
+  };
   const render = () => {
+    spice();
+    const prize = choice.mode === "story" && who ? content.collectibles.find((x) => x.won_by?.character_id === who && x.won_by.difficulty === difficulty) : null;
     const fx = effectsOf(activate(content, picked)), can = addable(content, picked).map((m) => m.id);
     list.replaceChildren(...content.modifiers.filter((m) => m.scope === "run" && !(rules.lives === null && m.extra_lives && m.score_mult < 1)).map((m) => {
       const on = picked.includes(m.id);
@@ -108,25 +145,27 @@ export const setup = (app: App, choice: Choice, from: () => Screen): Screen => {
       } }, icon(content.scenes.modifiers[m.id]!), h("span", {}, h("b", {}, m.label), h("small", {}, m.description)));
     }));
     recap.replaceChildren(
-      ...(rules.lives === null ? [] : [h("span", {}, icon("coeur"), t("setup.lives", { n: rules.lives + fx.extraLives }))]),
-      h("span", {}, icon("etoile"), t("setup.score", { n: formatNumber(fx.scoreMult) })),
-      h("span", {}, icon("livre"), `${t("setup.level")} : ${level[0]}ᵉ`));
+      ...(rules.lives === null ? [] : [h("span", {}, icon("coeur"), t("setup.lives", { n: Math.max(1, rules.lives + fx.extraLives + chosen().extra_lives) }))]),
+      h("span", {}, icon("etoile"), t("setup.score", { n: formatNumber(Math.round(fx.scoreMult * chosen().score_mult * 100) / 100) })),
+      h("span", {}, icon("livre"), `${t("setup.level")} : ${level[0]}ᵉ`),
+      ...(prize ? [h("span", { class: "prize-tag" }, icon(prize.visual_preset.drawing), t(profile.collection[prize.id] ? "setup.prize_won" : "setup.prize", { name: prize.name }))] : []));
   };
-  render();
+  render(); greet();
   const games = c && !mg ? content.microgames.filter((m) => m.character_id === c.id && (choice.mode === "story" || !m.is_boss)) : [];
   return {
     ...(c && { theme: app.audio.themeOfCharacter(c.id) }), back,
     el: h("main", { class: "screen setup", style: c ? `--main:${c.archetype_color};--accent:${c.accent_color}` : "" }, sceneOf(app, who), app.bar(mg ? mg.name : c && choice.mode === "story" ? c.name : rules.label, back, false),
       h("div", { class: "setup-body" },
         h("section", { class: "poster intro" },
-          c ? h("div", { class: "intro-who" }, new Bust(c.id, content.scenes, "malice").el) : h("div", { class: "intro-crowd" }, ...openCharacters(content, level).map((x) => new Bust(x.id, content.scenes, "joie").el)),
+          c ? h("div", { class: "intro-who" }, new Bust(c.id, content.scenes, "malice").el) : h("div", { class: "intro-crowd" }, ...openCharacters(content, level).filter((x) => !guests || guests.includes(x.id)).map((x) => new Bust(x.id, content.scenes, "joie").el)),
           h("div", { class: "intro-text" },
             c && !mg ? h("em", {}, c.title) : null,
             c && !mg ? h("q", {}, c.motto) : null,
             h("p", {}, mg ? mg.scene : c && choice.mode === "story" ? c.bio : rules.description),
+            guests && guests.length > 1 ? door : null,
             c && choice.mode === "story" ? houseCard(app, c.id) : null,
-            games.length ? h("ul", { class: "games", "aria-label": t("story.games") }, ...games.map((m) => h("li", { class: m.is_boss ? "boss" : "" }, icon(gameArt(app, m.id)), h("span", {}, m.is_boss ? `${t("story.boss")} : ${m.name}` : m.name)))) : null)),
-        h("section", { class: "poster options" }, h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
+            games.length ? h("ul", { class: "games", "aria-label": t("story.games") }, ...games.map((m) => h("li", { class: m.is_boss ? "boss" : "" }, icon(gameArt(app, m.id)), h("span", {}, m.is_boss ? `${t("story.boss")} : ${m.name}` : m.name), medalIcon(app, m.id)))) : null)),
+        h("section", { class: "poster options" }, ranked ? h("h2", {}, t("setup.difficulty")) : null, ranked ? levels : null, ranked && !profile.settings.pranks ? h("p", {}, t("setup.pranks_off")) : null, h("h2", {}, t("setup.modifiers")), h("p", {}, t("setup.modifiers_help")), list),
         h("footer", { class: "launch" }, recap, app.button(t("nav.start"), launch, { cls: "go huge", focus: true })))),
   };
 };
