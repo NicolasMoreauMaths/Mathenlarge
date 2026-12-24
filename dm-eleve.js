@@ -1379,10 +1379,19 @@ var corrigeEtat = 0, corrigeEssai = 0, corrigeMinuterie = null;   /* 0 = pas dem
 function ouvrirCorrige() {
   if (corrigeEtat || Date.now() - corrigeEssai < 30000) return;
   corrigeEtat = 1; corrigeEssai = Date.now();
+  /* Le fichier du site s'il y est encore, sinon la base, qui vérifie elle-même la date (dm-corriges.js) */
+  if (!DM.CORRIGE) return corrigeEnLigne();
   var s = cree('script'); s.src = DM.CORRIGE;
-  s.onload = function () { corrigeEtat = 2; afficherCorrige(); };
-  s.onerror = function () { corrigeEtat = 0; };
+  s.onload = function () { if (DM.corrigeCharge) { corrigeEtat = 2; afficherCorrige(); } else corrigeEnLigne(); };
+  s.onerror = corrigeEnLigne;
   document.head.appendChild(s);
+}
+function corrigeEnLigne() {
+  if (!CODE || !CODE.corrige) { corrigeEtat = 0; return; }
+  CODE.corrige(DM.ID).then(function (j) {
+    var s = cree('script'); s.textContent = j; document.head.appendChild(s);
+    corrigeEtat = DM.corrigeCharge ? 2 : 0; afficherCorrige();
+  }).catch(function () { corrigeEtat = 0; });
 }
 function prevoirCorrige() {
   if (corrigeEtat !== 2) return;
