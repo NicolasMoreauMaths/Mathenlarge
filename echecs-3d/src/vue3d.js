@@ -1,8 +1,8 @@
 // La vue 3D : elle affiche la partie que la page lui donne (maj), et renvoie les gestes de l'élève (jeu.*).
 // Elle ne connaît aucune règle : ni coups possibles, ni échec, ni fin de partie ne sont calculés ici.
-import { Group, MathUtils, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, AgXToneMapping, NeutralToneMapping, Vector2, Vector3, WebGLRenderer, CanvasTexture, AdditiveBlending } from "three";
+import { Group, MathUtils, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Sprite, SpriteMaterial, Plane, PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, AgXToneMapping, NeutralToneMapping, Vector2, Vector3, WebGLRenderer, CanvasTexture, AdditiveBlending } from "three";
 import { Decor, Fichiers, matieres, ombreContact, Y_TABLE } from "./scene.js";
-import { Marques } from "./marques.js";
+import { Marques, imageEtoile } from "./marques.js";
 
 const lin = t => t, doux = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2, sorti = t => 1 - (1 - t) ** 3, entre = t => t * t;
 const borne = MathUtils.clamp, x_ = i => i % 8 - 3.5, z_ = i => Math.floor(i / 8) - 3.5;
@@ -67,7 +67,7 @@ export class Vue3D {
     if (ou.case !== undefined) return { x: x_(ou.case), y: 0, z: z_(ou.case), k: 1 };
     const s = (ou.camp === "w") === (this.azJoueur === 0) ? 1 : -1, a = this.azJoueur === 0 ? 1 : -1; let u, v, k;   // s = 1 : prises de l'élève
     if (this.cotes) { k = .82; u = s * (5.42 + (ou.n >> 3) * .74); v = s * (3.55 - (ou.n & 7) * .76); }
-    else { k = .6; u = -3.92 + ou.n * .56; v = s > 0 ? 5.22 : -5.72; }
+    else { k = .6; u = s * (-3.92 + ou.n * .56); v = s > 0 ? 5.22 : -5.72; }
     return { x: a * u, y: Y_TABLE, z: a * v, k };
   }
   pose(e, ou = e.ou) { e.ou = ou; const p = this.place(ou); e.g.position.set(p.x, p.y, p.z); e.g.scale.setScalar(p.k); e.g.rotation.set(0, 0, 0); e.corps.position.set(0, 0, 0); e.corps.rotation.set(0, this.tourne(e), 0); e.contact.visible = true; e.contact.position.y = .006; }
@@ -78,7 +78,8 @@ export class Vue3D {
     this.recent = etat; const p = this.file.at(-1)?.etat ?? this.vu;
     const change = !p || p.id !== etat.id || p.n !== etat.n || p.noirs !== etat.noirs || p.b.some((x, i) => x !== etat.b[i]);
     if (change) { this.file.push({ etat, poses: [] }); if (this.file.length > 3 || document.hidden) this.passe(); else this.suite(); }
-    else { if (this.file.length) this.file.at(-1).etat = etat; else this.vu = etat; }
+    else { if (this.tenue && !this.traine && !this.jeu.promo?.()) { const e = this.tenue; this.tenue = null; this.retour(e); }
+      if (this.file.length) this.file.at(-1).etat = etat; else this.vu = etat; }
     this.dessineMarques();
   }
   /** Appelle f au moment où la pièce touche le plateau (bruit du coup), ou tout de suite s'il n'y a rien en cours. */
@@ -108,8 +109,8 @@ export class Vue3D {
     for (const c of [...cibles]) { let m = null, dm = 1e9; const pc = this.place(c.ou); for (const e of reste) if (e.code === c.code) { const d = Math.hypot(e.g.position.x - pc.x, e.g.position.z - pc.z); if (d < dm) { dm = d; m = e; } } if (m) prend(m, c); }
     const neuves = cibles.slice(), partantes = [...reste];
 
-    const tourne = !v || v.noirs !== etat.noirs, premiere = !v;
-    if (tourne) { this.azJoueur = etat.noirs ? Math.PI : 0; this.d.oriente(etat.noirs); const a = this.azJoueur; if (premiere || this.calme || p.vite || v.id !== etat.id) { this.az = a; this.recentre(true); } else this.tourneVers(a); this.ents.forEach(e => { if (!L.some(([x, c]) => x === e && !memes(c.ou, e.ou))) this.pose(e); }); }
+    const tourne = !v || v.noirs !== etat.noirs, premiere = !v; let suivent = null;
+    if (tourne) { this.azJoueur = etat.noirs ? Math.PI : 0; this.d.oriente(etat.noirs); const a = this.azJoueur; if (premiere || this.calme || p.vite || v.id !== etat.id) { this.az = a; this.recentre(true); } else { this.tourneVers(a); suivent = L.filter(([e, c]) => memes(c.ou, e.ou) && !e.couche).map(([e]) => [e, e.g.position.clone(), e.corps.rotation.y]); } if (!suivent) this.ents.forEach(e => { if (!L.some(([x, c]) => x === e && !memes(c.ou, e.ou))) this.pose(e); }); }
     const vite = p.vite || this.calme || premiere || document.hidden;
     if (vite) {
       partantes.forEach(e => this.enleve(e)); L.forEach(([e, c]) => { if (e.code !== c.code) { e.code = c.code; this.habille(e); } this.pose(e, c.ou); }); neuves.forEach(c => this.pose(this.cree(c.code), c.ou));
@@ -117,6 +118,7 @@ export class Vue3D {
     }
     let n = 1; const bout = () => { if (--n === 0) fini(); }, dure = f => { n++; f(bout); };
     if (suit && acteur) {
+      partantes.forEach(e => this.enleve(e)); neuves.forEach(c => this.pose(this.cree(c.code), c.ou));
       const c = L.find(x => x[0] === acteur)[1], tenue = this.tenue === acteur && etat.sansAnim; this.tenue = null;
       const roque = L.find(([e, d]) => e !== acteur && e !== prise && !memes(e.ou, d.ou));
       const dep = acteur.g.position.clone(), arr = this.place(c.ou), dl = Math.hypot(arr.x - dep.x, arr.z - dep.z), saute = acteur.code[1] === "N" && !tenue;
@@ -139,6 +141,7 @@ export class Vue3D {
         dure(ok => this.anime(nouvelle ? 520 : 380, t => { const u = doux(t); e.g.position.set(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + Math.sin(Math.PI * t) * (nouvelle ? 1.1 : .5), a.z + (b.z - a.z) * u); e.g.scale.setScalar(ka + (b.k - ka) * u); e.corps.quaternion.slerpQuaternions(q0, q1, u); this.contactSous(e); }, () => { this.pose(e, c.ou); ok(); }, lin, nouvelle ? Math.random() * 180 : 0));
       }
     }
+    if (suivent) dure(ok => this.anime(850, t => { const u = doux(t); for (const [e, a, y] of suivent) { const b = this.place(e.ou); e.g.position.set(a.x + (b.x - a.x) * u, b.y, a.z + (b.z - a.z) * u); e.corps.rotation.set(0, y + Math.PI * u, 0); } }, () => { suivent.forEach(([e]) => this.pose(e)); ok(); }, lin));
     bout();
   }
   contactSous(e) { const bord = Math.abs(e.g.position.x) < 4.7 && Math.abs(e.g.position.z) < 4.7, y = e.g.position.y - (bord ? 0 : Y_TABLE); e.contact.visible = y < .5; e.contact.position.y = (-y + .006) / e.g.scale.x; }
@@ -195,17 +198,31 @@ export class Vue3D {
   dessineMarques() {
     const e = this.recent, v = this.enCours?.pose && this.enCours.etat ? this.enCours.etat : this.vu ?? e, L = []; if (!e) return;
     if (v?.dernier) L.push(["dernier", v.dernier.from], ["dernier", v.dernier.to]);
-    if (e.indice && !this.enCours) L.push(["indice", e.indice.from], ["indice", e.indice.to]);
-    if (v && v.echec >= 0) L.push(["echec", v.echec]);
+    if (e.indice && !this.enCours) for (const i of [e.indice.from, e.indice.to]) if (i !== undefined) L.push(["indice", i]);
+    for (const i of v?.echecs ?? [v?.echec]) if (i >= 0) L.push(["echec", i]);
     if (e.sel !== null) L.push(["choisie", e.sel]);
-    for (const i of e.dests) L.push([e.b[i] ? "prise" : "coup", i]);
+    for (const i of e.dests) L.push([e.b[i] || i === e.passant ? "prise" : "coup", i]);
     if (this.vuCase !== undefined && this.vuCase >= 0) L.push(["vise", this.vuCase]);
     if (this.curseur !== undefined && this.clavierVu) L.push(["curseur", this.curseur]);
-    this.m.montre(L);
+    for (const i of v?.etoiles ?? []) L.push(["etoile", i]);
+    this.m.montre(L); this.montreEtoiles(v?.etoiles ?? [], v?.id);
     // la pièce choisie se soulève un peu
     for (const q of this.ents) if (q !== this.tenue && !this.enCours) { const but = q.ou.case !== undefined && q.ou.case === e.sel ? .16 : 0; if (q.ou.case !== undefined && !q.couche && Math.abs(q.g.position.y - but) > .001) { const y0 = q.g.position.y; if (this.calme) { q.g.position.y = but; this.contactSous(q); this.ombres(); } else if (q.but !== but) { q.but = but; this.anime(110, t => { if (q !== this.tenue && q.ou.case !== undefined) { q.g.position.y = y0 + (but - y0) * t; this.contactSous(q); } }, () => { q.but = undefined; }, sorti, 0, true); } } }
     this.demande();
   }
+
+  /** Étoiles à ramasser (école) : une étoile flotte sur sa case, et s'envole quand la pièce s'y pose. */
+  montreEtoiles(cases, id) {
+    const E = this.etoiles ??= new Map(), meme = this.etoilesDe === id; this.etoilesDe = id;
+    for (const [i, s] of [...E]) if (!cases.includes(i) || !meme) {
+      E.delete(i); const enleve = () => { this.d.marques.remove(s); s.material.dispose(); };
+      if (!meme || this.calme) { enleve(); continue; }
+      this.montreHalo(x_(i), z_(i), "#ffd36a", 700); this.anime(420, t => { s.position.y = .5 + sorti(t) * 1.5; s.scale.setScalar(.66 + t * .5); s.material.opacity = 1 - t * t; }, enleve, lin);
+    }
+    for (const i of cases) if (!E.has(i)) { this.texEtoile ??= imageEtoile(); const s = new Sprite(new SpriteMaterial({ map: this.texEtoile, transparent: true, depthWrite: false, toneMapped: false })); s.position.set(x_(i), .5, z_(i)); s.scale.setScalar(.66); s.renderOrder = 15; this.d.marques.add(s); E.set(i, s); }
+  }
+  /** Mauvaise réponse ou bonne réponse : un éclat sur la case, sans rien bloquer. */
+  eclat(i, bon) { this.montreHalo(x_(i), z_(i), bon ? "#ffd36a" : "#ff4a30", 700); }
 
   // ── Images : rien n'est redessiné tant que rien ne bouge ──
   anime(duree, pas, fin, courbe = lin, attente = 0) { this.tweens.add({ t0: null, duree, pas, fin, courbe, attente }); this.demande(); }
@@ -249,7 +266,8 @@ export class Vue3D {
   /** Trouve la distance où plateau et pièces prises tiennent dans la zone libre (sans les panneaux), et la meilleure place des prises. */
   calibre() {
     const c = this.conteneur.getBoundingClientRect(), z = this.jeu.zone?.() ?? c; this.zone = { x: z.left - c.left, y: z.top - c.top, l: z.width, h: z.height };
-    const portrait = this.zone.l < this.zone.h * 1.02; const el = portrait ? .98 : .94; if (this.elDefaut === undefined || Math.abs(this.el - this.elDefaut) < .001) this.el = el; this.elDefaut = el;
+    const portrait = this.zone.l < this.zone.h * 1.02; const el = this.jeu.pente?.() ?? 1.05;   // assez haut pour que la croix du roi laisse voir le milieu de la case derrière lui
+    if (this.elDefaut === undefined || Math.abs(this.el - this.elDefaut) < .001) this.el = el; this.elDefaut = el;
     const F = this.foyer = 2.7 * Math.max(this.zone.l, this.zone.h);
     const essai = cotes => {
       const P = []; for (const x of [-4.75, 4.75]) for (const zz of [-4.75, 4.75]) P.push([x, -.2, zz]); for (const x of [-3.9, 3.9]) P.push([x, 1.6, -3.5], [x, .9, 3.5]);
@@ -305,7 +323,7 @@ export class Vue3D {
   gestes() {
     const c = this.toile, D = new Map(); let g = null, pince = null, bloque = false;
     const seuil = e => e.pointerType === "mouse" ? 6 : 11;
-    const lache = () => { if (g?.piece !== undefined) { const f = g; g = null; this.tenue = null; this.vuCase = undefined; this.retour(f.ent); this.jeu.lache(-1); } g = null; if (this.rot) this.rot = null; };
+    const lache = () => { this.traine = false; if (g?.piece !== undefined) { const f = g; g = null; this.tenue = null; this.vuCase = undefined; this.retour(f.ent); this.jeu.lache(-1); } g = null; if (this.rot) this.rot = null; };
     c.addEventListener("pointerdown", e => {
       D.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { c.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ } this.clavierVu = false;
       if (D.size === 2) { lache(); const [a, b] = [...D.values()]; pince = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; bloque = true; return; }
@@ -326,7 +344,7 @@ export class Vue3D {
       if (!g || e.pointerId !== g.id) { if (!D.size && e.pointerType === "mouse") this.survole(e.clientX, e.clientY); return; }
       if (!g.bouge && Math.hypot(e.clientX - g.x, e.clientY - g.y) < seuil(e)) return;
       if (g.piece !== undefined) {
-        g.bouge = true; if (!g.ent) return; this.tenue = g.ent; const v = this.auSol(e.clientX, e.clientY, 0); if (!v) return;
+        g.bouge = this.traine = true; if (!g.ent) return; this.tenue = g.ent; const v = this.auSol(e.clientX, e.clientY, 0); if (!v) return;
         g.ent.g.position.set(borne(v.x, -5.5, 5.5), .34, borne(v.z, -5.5, 5.5)); this.contactSous(g.ent); g.ent.contact.visible = true; const s = this.caseSol(e.clientX, e.clientY); if (s !== this.vuCase) { this.vuCase = s; this.dessineMarques(); }
         c.style.cursor = "grabbing"; this.ombres(); this.demande();
       } else {
@@ -336,7 +354,7 @@ export class Vue3D {
     });
     const fin = e => {
       const annule = e.type === "pointercancel"; D.delete(e.pointerId); if (D.size < 2) pince = null; if (bloque) { if (!D.size) bloque = false; g = null; this.rot = null; return; }
-      if (!g || g.id !== e.pointerId) return; const f = g; g = null; this.rot = null; c.style.cursor = "";
+      if (!g || g.id !== e.pointerId) return; const f = g; g = null; this.traine = false; this.rot = null; c.style.cursor = "";
       if (f.piece !== undefined) {
         this.vuCase = undefined;
         if (!f.bouge) { this.jeu.lache(annule ? -1 : f.piece); return; }

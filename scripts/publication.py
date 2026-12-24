@@ -89,6 +89,13 @@ DOSSIERS_EXCLUS = {
     'calculware/src',
     'calculware/tests',
     'calculware/node_modules',
+    # Vue 3D de l'atelier Échecs : vue3d.js, pont.js, pont.css, les modèles, les images et licences.txt,
+    # pas ses sources, ses tests ni son atelier.
+    'echecs-3d/src',
+    'echecs-3d/tests',
+    'echecs-3d/atelier',
+    'echecs-3d/node_modules',
+    'echecs-3d/.tmp',
 }
 # Dossiers exclus où qu'ils soient.
 NOMS_DE_DOSSIERS_EXCLUS = {'__pycache__'}
@@ -133,6 +140,10 @@ FICHIERS_EXCLUS = {
     'calculware/package-lock.json',
     'calculware/tsconfig.json',
     'calculware/.gitignore',
+    'echecs-3d/package.json',  # fabrication de la vue 3D des échecs
+    'echecs-3d/package-lock.json',
+    'echecs-3d/.gitignore',
+    'echecs-3d/LISEZMOI.md',
 }
 
 # Types de fichiers jamais publiés, où qu'ils soient.

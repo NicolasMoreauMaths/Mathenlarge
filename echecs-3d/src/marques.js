@@ -11,9 +11,16 @@ const DESSINS = {
   echec: () => dessin(x => { x.fillStyle = "rgba(214,40,28,.6)"; x.fillRect(0, 0, 256, 256); const g = x.createRadialGradient(128, 128, 50, 128, 128, 150); g.addColorStop(0, "rgba(255,60,40,0)"); g.addColorStop(1, "rgba(255,40,24,.95)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
   indice: () => aplat("rgba(255,214,70,.5)", "rgba(255,221,84,1)"),
   curseur: () => dessin(x => { x.lineWidth = 26; x.strokeStyle = "rgba(20,60,120,.95)"; x.strokeRect(13, 13, 230, 230); x.lineWidth = 10; x.strokeStyle = "#fff"; x.strokeRect(13, 13, 230, 230); }),
+  etoile: () => dessin(x => { const g = x.createRadialGradient(128, 128, 20, 128, 128, 126); g.addColorStop(0, "rgba(255,214,90,.95)"); g.addColorStop(.62, "rgba(255,200,60,.5)"); g.addColorStop(1, "rgba(255,200,60,0)"); x.fillStyle = g; x.fillRect(0, 0, 256, 256); }),
   vise: () => dessin(x => { x.lineWidth = 20; x.strokeStyle = "rgba(255,246,220,.95)"; x.strokeRect(10, 10, 236, 236); }),
 };
-const ORDRE = ["dernier", "indice", "echec", "choisie", "prise", "coup", "vise", "curseur"];
+/** La même étoile dorée que sur l'échiquier à plat. */
+export const imageEtoile = () => dessin(x => {
+  const trace = r => { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .5 : r; x.lineTo(128 + q * Math.cos(a), 134 + q * Math.sin(a)); } x.closePath(); };
+  x.lineJoin = "round"; const g = x.createLinearGradient(0, 20, 0, 240); g.addColorStop(0, "#fff2b0"); g.addColorStop(.55, "#f7c531"); g.addColorStop(1, "#d98e12");
+  trace(96); x.lineWidth = 26; x.strokeStyle = "#8a4b08"; x.stroke(); x.lineWidth = 14; x.strokeStyle = "#ffe89a"; x.stroke(); x.fillStyle = g; x.fill();
+});
+const ORDRE = ["dernier", "indice", "echec", "choisie", "etoile", "prise", "coup", "vise", "curseur"];
 
 export class Marques {
   constructor(groupe) {
