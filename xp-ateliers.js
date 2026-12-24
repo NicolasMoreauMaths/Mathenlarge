@@ -13,6 +13,10 @@
    Réponse : l'XP réellement gagnée (0 si tout avait déjà été compté).
    L'accueil joue ensuite l'animation « +10 XP » au retour de l'élève.
 
+   Ce script retient aussi le grade qu'avait l'élève avant que les seuils
+   soient relevés (décembre 2026) : personne ne redescend, ni ne perd une
+   déco déjà gagnée. L'accueil et curseur.js lisent « mathenlarge_rang_acquis ».
+
    Le nombre d'XP de chaque succès est écrit dans les données du jeu.
    À placer dans <head>, sans defer (le jeu s'en sert dès son démarrage) :
    <script src="xp-ateliers.js"></script>
@@ -24,7 +28,18 @@
 
   function nombre(cle) { return parseInt(localStorage.getItem(cle)) || 0; }
 
+  // Les seuils d'avant (G → S). Retenu une seule fois, avant de donner la moindre XP.
+  var ANCIENS_SEUILS = [100, 350, 900, 2000, 4000, 5500, 8500], ACQUIS = 'mathenlarge_rang_acquis';
+  try {
+    if (localStorage.getItem(ACQUIS) === null) {
+      var xp = nombre(TOTAL), rang = 0;
+      while (rang < ANCIENS_SEUILS.length && xp >= ANCIENS_SEUILS[rang]) rang++;
+      localStorage.setItem(ACQUIS, String(rang));
+    }
+  } catch (e) {}
+
   window.mlXpAteliers = {
+    anciensSeuils: ANCIENS_SEUILS,
     crediter: function (jeu, succes) {
       try {
         var comptes = {}, gain = 0;

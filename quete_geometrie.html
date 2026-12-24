@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <script src="curseur.js" defer></script>
+<script src="xp-ateliers.js"></script>
 <script src="largeur-mobile.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -214,6 +215,14 @@ const chOpen=c=>c<=startIdx()||chDone(c-1);
 /* dans un chapitre, les missions se suivent */
 const mOpen=(c,m)=>chOpen(c)&&(m===0||mDone(c,m-1));
 let openCh=null;
+/* XP sur Mathenlarge (xp-ateliers.js) : chaque morceau de la carte compte une fois, et la carte complète aussi */
+const XP_MORCEAU=25,XP_CARTE=50,tagXP=n=>window.mlXpAteliers?` <b>+${n} XP</b>`:'';
+function crediterXP(){
+  if(!window.mlXpAteliers)return;
+  const o={};CH.forEach((_,c)=>{if(chDone(c))o['quete-c'+(c+1)]=XP_MORCEAU;});
+  if(CH.every((_,c)=>chDone(c)))o['quete-carte']=XP_CARTE;
+  mlXpAteliers.crediter('geometrie',o);
+}
 
 function renderStart(){
   const b=['6e','5e','4e','3e'].map(c=>`<button data-c="${c}" style="--k:${K[c]}" class="${Q.start===c?'on':''}">${c}</button>`).join('');
@@ -254,7 +263,7 @@ function renderChs(){
     }).join('');
     const body=op?`<div class="story"><img src="margot.webp" alt="" width="40" height="40"><div>${c.intro}</div></div>
       <div class="ms">${ms}</div>
-      ${done?`<div class="piece"><span class="pz" aria-hidden="true">🧩</span><div>${c.piece}</div></div>`:''}
+      ${done?`<div class="piece"><span class="pz" aria-hidden="true">🧩</span><div>${c.piece}${tagXP(XP_MORCEAU)}</div></div>`:''}
       <p class="tools-l">Besoin d’un rappel ? <a href="${c.url}?tuto=1">Lance le tuto de l’atelier ${c.notion.toLowerCase()}</a> ou <a href="${c.url}">entraîne-toi librement</a>.</p>`
       :`<p class="lock-msg">🔒 Termine le chapitre ${i} pour débloquer celui-ci${i>startIdx()?' (ou choisis ta classe en haut de la page)':''}.</p>`;
     return `<section class="ch ${op?'':'lock'} ${openCh===i?'open':''}" id="c${i+1}" style="--c:${c.col}">
@@ -270,13 +279,13 @@ function renderEpi(){
   if(all){
     const st=Object.values(Q.done).reduce((s,v)=>s+v,0),mx=CH.reduce((s,c)=>s+c.ms.length*3,0);
     e.innerHTML=`<section class="epi"><h2>La carte est <em>complète</em> !</h2><p>Grâce à toi, Géoméa a retrouvé sa Grande Carte. Les maçons peuvent rebâtir les tours, les ponts et les moulins. Margot range ses instruments et te sourit : « Tu n’es plus mon apprentie ou mon apprenti. Tu es cartographe. »</p>
-      <div class="cert">🏅 Cartographe de Géoméa · ${st} ★ sur ${mx}</div><br>
+      <div class="cert">🏅 Cartographe de Géoméa · ${st} ★ sur ${mx}${tagXP(XP_CARTE)}</div><br>
       <a href="ateliers_geometrie.html">Continuer en mode libre →</a></section>`;
   } else e.innerHTML=`<section class="epi locked"><h2>🗺️ Épilogue</h2><p>Retrouve les sept morceaux pour découvrir la fin de l’histoire.</p></section>`;
 }
 function scrollToCh(i){if(i==null)return;requestAnimationFrame(()=>{const el=document.getElementById('c'+(i+1));if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});}
 function current(){for(let i=0;i<CH.length;i++)if(chOpen(i)&&!chDone(i)&&i>=startIdx())return i;for(let i=0;i<CH.length;i++)if(chOpen(i)&&!chDone(i))return i;return null;}
-function renderAll(){renderStart();renderMap();renderChs();renderEpi();}
+function renderAll(){crediterXP();renderStart();renderMap();renderChs();renderEpi();}
 
 /* chapitre à ouvrir : celui de l'ancre (#c3, retour d'une mission) ou le chapitre en cours */
 const h=/^#c(\d)$/.exec(location.hash);

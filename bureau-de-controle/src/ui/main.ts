@@ -23,6 +23,7 @@ import { applySettings, settingsDialog } from "./settings.ts";
 import { sound } from "./sound.ts";
 import { endingPage, endingsDialog, introPage, morningPage } from "./story.ts";
 import { announce, trophiesDialog } from "./trophies.ts";
+import { creditSite } from "./site.ts";
 
 const store = createStore(() => window.localStorage);
 const root = document.getElementById("app")!;
@@ -39,6 +40,7 @@ let booth: Booth | null = null;
 
 career = store.loadCareer(content);
 let profile: Profile = store.loadProfile();
+creditSite(content.achievements.filter((a) => profile.achievements.includes(a.id))); // les succès déjà gagnés comptent aussi
 let settings: Settings = store.loadSettings();
 applySettings(settings);
 sound.listen();

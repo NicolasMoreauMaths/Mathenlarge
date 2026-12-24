@@ -99,6 +99,7 @@ node src/scripts/build.ts --autonome   # .tmp/la-derniere-ombre.html et .tmp/la-
 | `src/dessins.ts` | les dessins du code (lune, étoile, œil, main, clé, bougie, crâne) |
 | `src/plan.ts` | cotes du collège, portes, reprises, casiers, chemin de la fuite |
 | `src/reglages.ts` | réglages et partie gardés sur l'appareil |
+| `src/site.ts` | XP gagnée sur Mathenlarge par énigme résolue et pour la fin de l'histoire, une seule fois (`../xp-ateliers.js`) |
 | `src/jeu.ts` | déroulement, commandes, scènes |
 | `src/joueur.ts` | marche, course, regard |
 | `src/son.ts` | ambiances et bruitages |

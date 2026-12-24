@@ -25,7 +25,7 @@ Tout est dans `src/data/`. Rien de ce que l'élève lit, et aucun réglage du je
 | `methodes.json` | les méthodes montrées après une erreur, utilisables par plusieurs questions |
 | `reglages.json` | équilibrage : hausse des prix, défi du jour, brevet blanc, stylo doré, coffre, étoiles |
 | `reponses.json` | unités acceptées, touches du clavier selon la réponse attendue (nombre, fraction, expression…) |
-| `competences.json`, `succes.json`, `bulletin.json` | compétences, succès et leur condition, appréciations et mentions |
+| `competences.json`, `succes.json`, `bulletin.json` | compétences, succès et leur condition (`xpSite` : XP gagnée sur Mathenlarge, une seule fois, par `xp-ateliers.js`), appréciations et mentions |
 | `textes.json` | tous les textes de l'interface, rangés par écran |
 | `personnalisation.json` | les crayons, cahiers, plateaux, tableaux et claviers à choisir, et ce qu'il faut réussir pour les gagner |
 | `images.json` | les petites images qui remplacent les emojis des textes (⭐ devient `images/objets/etoile.webp`) |

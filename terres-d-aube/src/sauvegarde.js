@@ -7,7 +7,16 @@ const SKEY='terres-aube-proto-v1';
 const SAVE_V=2;
 function niveauV2(l,xp){l=l||5;xp=xp||0;if(l<5)return{lvl:l,xp};const p=Math.min(.999,xp/(8*l)),k=Math.floor(4*p),n=5+4*(l-5)+k;return{lvl:n,xp:Math.round((4*p-k)*xpNext(n))}}
 function donneesSauvegarde(){return {v:SAVE_V,pname,P:{map:P.map,x:P.x,y:P.y,dir:P.dir},F,items,team:team.map(f=>({id:f.id,pv:f.pv,lvl:f.lvl,xp:f.xp,...(f.surnom?{surnom:f.surnom}:{})}))}}
-function save(){try{localStorage.setItem(SKEY,JSON.stringify(donneesSauvegarde()));if(window.majFond)majFond();return true}catch(e){return false}}   // majFond : le décor de la page suit la partie (src/fond.js)
+/* XP sur Mathenlarge (../xp-ateliers.js ; sans ce script, rien) : emblèmes, médailles, défis des habitants et retour de
+   l'aube. Chaque réussite compte une seule fois, même en recommençant la partie. Vérifié à chaque sauvegarde. */
+const XP_SITE={embleme:50,bronze:10,argent:25,or:50,defi:10,aube:100};
+function xpSite(){if(!window.mlXpAteliers||!F)return;const o={};
+  for(const b of F.badges||[])o['embleme-'+b]=XP_SITE.embleme;
+  for(const j in MEDAILLES)for(const m of ['bronze','argent','or'])if(aMedaille(j,m))o['medaille-'+j+'-'+m]=XP_SITE[m];
+  for(const d of F.defis||[])o['defi-'+d]=XP_SITE.defi;
+  if(F.aube)o.aube=XP_SITE.aube;
+  const n=mlXpAteliers.crediter('terres-d-aube',o);if(n)showBanner({title:'MATHENLARGE',text:'+'+n+' XP pour ton grade sur le site !',t:0})}
+function save(){try{localStorage.setItem(SKEY,JSON.stringify(donneesSauvegarde()));if(window.majFond)majFond();xpSite();return true}catch(e){return false}}   // majFond : le décor de la page suit la partie (src/fond.js)
 // Une sauvegarde illisible (carte ou Familier inconnus après une mise à jour...) laissait l'écran noir à chaque
 // chargement : elle est ignorée.
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY));return sauvegardeValide(s)?s:null}catch(e){return null}}

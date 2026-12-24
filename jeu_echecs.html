@@ -2,6 +2,7 @@
 <html lang="fr" data-theme="light">
 <head>
 <script src="curseur.js" defer></script>
+<script src="xp-ateliers.js"></script>
 <script src="largeur-mobile.js" defer></script>
 <link rel="manifest" href="manifest.json">
 <meta charset="UTF-8">
@@ -2593,6 +2594,15 @@ function ecEtat(c,k){
   return(k===0||ecEt(ch.defis[k-1].id)>0)?'dispo':'verrou';
 }
 const ec$=id=>document.getElementById(id);
+/* XP sur Mathenlarge (xp-ateliers.js), chaque réussite une seule fois : défis de l'école, puzzles, victoires contre l'ordinateur */
+const XP_PUZZLES=[[10,10],[50,25],[100,50]], XP_NIVEAUX=[[1,10],[5,25],[10,50],[15,50],[20,50]];
+const ecXP=o=>window.mlXpAteliers?mlXpAteliers.crediter('echecs',o):0, ecPlusXP=n=>n?' +'+n+' XP':'';
+function ecXPEcole(){ const o={}, n=(ecSauve.pz&&ecSauve.pz.n)||0;
+  ECOLE.forEach(c=>c.defis.forEach(d=>{ if(ecEt(d.id)>0)o['defi-'+d.id]=d.boss?25:10; }));
+  XP_PUZZLES.forEach(([k,x])=>{ if(n>=k)o['puzzles-'+k]=x; });
+  return ecXP(o); }
+/* une victoire au niveau 10 vaut aussi pour les paliers 1 et 5 */
+function ecXPVictoire(niv){ const o={}; XP_NIVEAUX.forEach(([k,x])=>{ if(niv>=k)o['ordi-'+k]=x; }); return ecXP(o); }
 
 /* ── Navigation ── */
 function ecMontrer(qui){
@@ -2813,6 +2823,7 @@ function ecBilan(){
   ec$('ec-bilan-et').innerHTML=[1,2,3].map(x=>`<i class="${x<=n?'on':''}" style="animation-delay:${.15+x*.22}s">★</i>`).join('');
   ec$('ec-bilan-t').textContent=n===3?'Parfait !':n===2?'Bien joué !':'Défi réussi !';
   let p=EC.err===0?'Aucune erreur : trois étoiles !':`${EC.err} erreur${EC.err>1?'s':''} ou indice${EC.err>1?'s':''}.`+(n<3?' Rejoue ce défi pour décrocher les trois étoiles.':'');
+  p+=ecPlusXP(ecXPEcole());
   if(avant&&n<=avant)p+=` Ton record reste de ${avant} étoile${avant>1?'s':''}.`;
   if(avantBoss&&EC.c<ECOLE.length-1)p+=` Nouveau chemin ouvert : « ${ECOLE[EC.c+1].nom} » !`;
   if(avantBoss&&EC.c===ECOLE.length-1)p+=' Tu as terminé tous les chemins de l\'école. Bravo, champion !';
@@ -2930,6 +2941,7 @@ endGame=function(w,r){ const was=gameOn; _eg(w,r); if(!was&&r!=='opp-left')retur
   if(r==='rep'){E.textContent='🤝';T.textContent='Nulle par répétition';B.textContent='La même position est apparue trois fois.';}
   else if(r==='fifty'){E.textContent='🤝';T.textContent='Règle des 50 coups';B.textContent='Aucune prise ni coup de pion depuis 50 coups : partie nulle.';}
   else if(mode==='local'&&['checkmate','flag','resign'].includes(r)){E.textContent='🏆';T.textContent=(w==='w'?'Les Blancs':'Les Noirs')+' gagnent !';B.textContent={checkmate:'Échec et mat !',flag:'Au temps.',resign:"L'adversaire a abandonné."}[r];}
+  if(mode==='solo'&&w===playerColor&&(r==='checkmate'||r==='flag'))B.textContent+=ecPlusXP(ecXPVictoire(+sfLevel));
   if(mode==='local')document.getElementById('end-buttons').innerHTML='<button class="btn primary" onclick="closeEnd();startLocal()">▶ Rejouer</button><button class="btn" onclick="closeEnd()">✕ Fermer</button>';
 };
 const _ia=inputAllowed; inputAllowed=function(){ return mode==='local'?gameOn:_ia(); };
@@ -3256,7 +3268,7 @@ function pzJoue(m){
     pzDessine(); setTimeout(()=>{ if(PZ){ PZ.bad=null; pzDessine(); } },700); return; }
   PZ.P=np; PZ.last=m; snd(b[m.to]?'cap':'move'); PZ.i++; PZ.hint=null;
   if(PZ.i>=PZ.sol.length||ecMat(PZ.P,opp(PZ.col))){ PZ.fini=true; const echec=PZ.noted, d=pzNote(PZ.aide?.5:1); snd('win'); setTimeout(()=>pzWin(d,echec),500);
-    pzMsg(echec?'Résolu ! (avec une erreur : niveau inchangé)':'🎉 Puzzle réussi ! '+(d>=0?'+':'')+d+(PZ.aide?' (avec un indice)':''),'ok'); pzDessine(); return; }
+    pzMsg(echec?'Résolu ! (avec une erreur : niveau inchangé)':'🎉 Puzzle réussi ! '+(d>=0?'+':'')+d+(PZ.aide?' (avec un indice)':'')+ecPlusXP(ecXPEcole()),'ok'); pzDessine(); return; }
   pzDessine(); PZ.attente=true; const z=PZ;
   setTimeout(()=>{ if(PZ!==z)return; const o=pzUci(PZ.sol[PZ.i]); PZ.P=ecJouer(PZ.P,o); PZ.last=o; PZ.i++; PZ.attente=false; snd('move'); pzMsg('✓ Bien ! Continue…','ok'); pzDessine(); },550); }
 ec$('pz-hint').onclick=()=>{ if(!PZ||PZ.fini||PZ.attente)return; const s=pzUci(PZ.sol[PZ.i]); PZ.aide=true; PZ.sel=null; PZ.dests=[];
@@ -3270,6 +3282,7 @@ function startPuzzles(){
   ['screen-menu','screen-lobby','screen-game','screen-ecole','screen-lecon'].forEach(id=>ec$(id).style.display='none');
   ec$('screen-puzzle').style.display='block'; document.body.classList.add('ec-ecole'); window.scrollTo(0,0); navPush('puzzle'); pzCharge(); }
 ec$('card-puzzle').addEventListener('click',startPuzzles);
+ecXPEcole();   // ce qui a été réussi avant compte aussi
 
 /* ════ AJOUTS 9 : import de la base Lichess + filtre par thème ════ */
 const TH_FR={mate:'Mat',gain:'Gain de matériel',mateIn1:'Mat en 1',mateIn2:'Mat en 2',mateIn3:'Mat en 3',fork:'Fourchette',pin:'Clouage',skewer:'Enfilade',hangingPiece:'Pièce en prise',discoveredAttack:'Attaque à la découverte',sacrifice:'Sacrifice',backRankMate:'Mat du couloir',smotheredMate:'Mat à l\'étouffée',promotion:'Promotion',endgame:'Finale',middlegame:'Milieu de partie',opening:'Ouverture',short:'Court',long:'Long'};

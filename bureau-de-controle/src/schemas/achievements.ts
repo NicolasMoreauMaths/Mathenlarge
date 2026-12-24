@@ -12,6 +12,8 @@ export const Achievement = z.strictObject({
   title: Text.max(40),
   text: Text.max(110),
   icon: z.enum(ICONS),
+  /** XP gagnée une seule fois sur Mathenlarge (10, 25 ou 50 selon la difficulté) */
+  site_xp: PosInt,
   /** titre et texte cachés tant qu'il n'est pas obtenu */
   secret: z.boolean().default(false),
   when: z.union([

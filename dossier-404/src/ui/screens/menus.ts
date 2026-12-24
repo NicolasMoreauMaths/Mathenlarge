@@ -6,6 +6,7 @@ import type { TextKey } from "../app.ts";
 import { isTouch } from "../device.ts";
 import { h } from "../dom.ts";
 import { icon } from "../icons.ts";
+import { onSite } from "../site.ts";
 import { listenTo, speak, voiceOffer } from "../voice.ts";
 import { openCase } from "./play.ts";
 import { showTitle } from "./title.ts";
@@ -34,7 +35,7 @@ export function openAchievements(): void {
   sheet("achievements", T("achievements.title"), [h("h2", {}, T("achievements.title")), h("p", { class: "lead" }, T("achievements.count", { n: won.length, total: achievements.length })),
     h("ul", { class: "medals" }, achievements.map((a) => {
       const done = won.includes(a.id), { value, target } = achievementProgress(a, game.progress, cases);
-      return h("li", { class: done ? "done" : "" }, h("span", { class: "medal" }, icon(a.icon)), h("div", {}, h("h3", {}, a.name), h("p", {}, a.description),
+      return h("li", { class: done ? "done" : "" }, h("span", { class: "medal" }, icon(a.icon)), h("div", {}, h("h3", {}, a.name), h("p", {}, a.description, onSite() && h("b", {}, ` ${T("achievements.site_xp", { n: a.site_xp })}`)),
         done ? h("p", { class: "tag" }, icon("check"), T("achievements.done")) : h("p", { class: "gauge" }, h("progress", { max: target, value, "aria-label": a.name }), T("achievements.progress", { value, target }))));
     }))]);
 }

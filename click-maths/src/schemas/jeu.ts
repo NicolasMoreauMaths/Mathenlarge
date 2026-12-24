@@ -38,7 +38,7 @@ export type Effet = (typeof EFFETS)[number];
 export const Competences = z.array(z.strictObject({ place: Place, effet: z.enum(EFFETS), valeur: Positif, valeurClic: Positif.optional(), nom: Texte, description: TexteATrous }));
 export type Competence = z.infer<typeof Competences>[number];
 
-export const ListeSucces = z.array(z.strictObject({ place: Place, nom: Texte, description: Texte, si: Formule }));
+export const ListeSucces = z.array(z.strictObject({ place: Place, nom: Texte, description: Texte, xpSite: EntierPositif.describe("XP gagnée une seule fois sur Mathenlarge : 10, 25 ou 50 selon la difficulté"), si: Formule }));
 export type Succes = z.infer<typeof ListeSucces>[number];
 
 export const Bulletin = z.strictObject({

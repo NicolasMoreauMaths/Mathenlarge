@@ -72,6 +72,8 @@ function lireProgression() {
 // Écrit par-dessus les clés reçues, sans effacer le reste de l'appareil
 function ecrireProgression(donnees) {
   let ratees = 0;
+  // Progression d'avant le changement des seuils de grade : son grade acquis sera recalculé (xp-ateliers.js)
+  if ("mathenlarge_xp_total" in donnees && !("mathenlarge_rang_acquis" in donnees)) localStorage.removeItem("mathenlarge_rang_acquis");
   for (const [cle, valeur] of Object.entries(donnees)) {
     try { localStorage.setItem(cle, valeur); } catch (e) { ratees++; console.warn("Non copié :", cle, e); }
   }

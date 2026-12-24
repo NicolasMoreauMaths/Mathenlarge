@@ -46,7 +46,7 @@ test("la page construite est à jour (sinon : npm run build)", async () => {
 
 // Seule exception : le curseur choisi par l'élève dans « Ma déco ». Sans lui, le jeu marche pareil.
 test("la page est autonome : ni script, ni style, ni police, ni image venus d'ailleurs", () => {
-  const html = readFileSync(PAGE, "utf8"), markup = html.replace('<script src="../curseur.js" defer></script>', "").replace(/<script>[\s\S]*<\/script>/, "").replace(/<style>[\s\S]*<\/style>/, "");
+  const html = readFileSync(PAGE, "utf8"), markup = html.replace('<script src="../curseur.js" defer></script>', "").replace('<script src="../xp-ateliers.js"></script>', "").replace(/<script>[\s\S]*<\/script>/, "").replace(/<style>[\s\S]*<\/style>/, "");
   assert.doesNotMatch(markup, /<(script|link|img|iframe)[^>]+(src|href)="(?!data:)/);
   const css = html.match(/<style>[\s\S]*<\/style>/)![0];
   assert.doesNotMatch(css, /@import|url\((?!["']?data:)/);

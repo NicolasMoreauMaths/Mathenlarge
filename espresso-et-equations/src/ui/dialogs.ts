@@ -5,6 +5,7 @@ import type { RunState, Scenario, Settings, Term } from "../schemas/index.ts";
 import { goalText } from "./morning.ts";
 import type { App } from "./app.ts";
 import { eur, h, percent, pic, plural, portrait, signed } from "./dom.ts";
+import { onSite } from "./site.ts";
 import { faceOf } from "./story.ts";
 
 type Child = Node | string | false | null;
@@ -27,8 +28,8 @@ export function createDialogs(app: App) {
   }
   function achievements() {
     const { profile } = app.save, won = (id: string) => profile.achievements.includes(id);
-    open("succes", "Mes succès", [h("p", { class: "count" }, `${profile.achievements.length} sur ${content.achievements.length}`),
-      h("ul", { class: "achievements" }, [...content.achievements].sort((a, b) => Number(won(b.id)) - Number(won(a.id))).map((a) => h("li", { class: won(a.id) ? "won" : "" }, pic(won(a.id) ? "succes" : "cadenas", "", won(a.id) ? "Obtenu" : "À obtenir"), h("div", null, h("strong", null, a.title), h("p", null, a.text)))))]);
+    open("succes", "Mes succès", [h("p", { class: "count" }, `${profile.achievements.length} sur ${content.achievements.length}`), onSite() && h("p", { class: "quiet" }, "Chaque succès te rapporte aussi de l'XP pour ton grade sur Mathenlarge."),
+      h("ul", { class: "achievements" }, [...content.achievements].sort((a, b) => Number(won(b.id)) - Number(won(a.id))).map((a) => h("li", { class: won(a.id) ? "won" : "" }, pic(won(a.id) ? "succes" : "cadenas", "", won(a.id) ? "Obtenu" : "À obtenir"), h("div", null, h("strong", null, a.title), h("p", null, a.text)), onSite() && h("span", { class: "site-xp" }, `+${a.site_xp} XP`))))]);
   }
   function goals() {
     const week = weekOf(app.engine, app.run, app.phase === "evening" || app.phase === "audit" ? app.last.day : app.run.day);

@@ -13,6 +13,7 @@ import type { Mood } from "../content/check-art.ts";
 import { wearsGold } from "../engine/progress.ts";
 import { Bust } from "./cast.ts";
 import { h, replay } from "./dom.ts";
+import { creditSite } from "./site.ts";
 import { Tilt } from "./tilt.ts";
 
 export interface Screen {
@@ -97,7 +98,8 @@ export class App {
   cue = (cue: Cue): void => { this.audio.cue(cue); };
 
   #announce(a: Achievement): void {
-    const el = h("div", { class: "toast", role: "status" }, icon("trophee"), h("div", {}, h("small", {}, this.t("end.unlocked")), h("b", {}, a.name), h("span", {}, icon("jeton"), this.t("museum.reward", { n: a.reward_tokens }))));
+    const xp = creditSite([a]);
+    const el = h("div", { class: "toast", role: "status" }, icon("trophee"), h("div", {}, h("small", {}, this.t("end.unlocked")), h("b", {}, a.name), h("span", {}, icon("jeton"), this.t("museum.reward", { n: a.reward_tokens }) + (xp ? ` · ${this.t("museum.site_xp", { n: xp })}` : ""))));
     this.#toasts.append(el);
     this.cue("achievement");
     setTimeout(() => el.remove(), 4200);

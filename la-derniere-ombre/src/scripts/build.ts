@@ -23,7 +23,7 @@ function embarquer(page: string, texte: string): string {
   return page.replace(/<link rel="stylesheet" href="\.\.\/polices\/google\/([^"]+)">/g, (_, f: string) => `<style>${readFileSync(join(dossier, f), "utf8").replace(/url\((["']?)([^)"']+\.woff2)\1\)/g, (_m, _g, u: string) => `url(${donnee(join(dossier, u))})`)}</style>`)
     .replaceAll(/url\("?habillage\/([^")]+)"?\)/g, (_, f: string) => `url(${donnee(join(JEU, "habillage", f))})`).replace("<script>", () => `<script>window.__RES=${JSON.stringify(res)}</script>\n<script>`)
     .replace("</title>", `</title>\n<meta name="claude:search" content="${texte}">`)
-    .replace(/<link rel="icon"[^>]*>\n/, "").replaceAll('"../', '"https://mathenlarge.fr/').replaceAll(/href="(index|chaise-vide)\.html"/g, 'href="https://mathenlarge.fr/la-derniere-ombre/$1.html"');
+    .replace(/<link rel="icon"[^>]*>\n/, "").replace('<script src="../xp-ateliers.js"></script>\n', "").replaceAll('"../', '"https://mathenlarge.fr/').replaceAll(/href="(index|chaise-vide)\.html"/g, 'href="https://mathenlarge.fr/la-derniere-ombre/$1.html"');
 }
 /** Les deux histoires : chacune sa page, son code et ses styles. */
 const HISTOIRES = [
