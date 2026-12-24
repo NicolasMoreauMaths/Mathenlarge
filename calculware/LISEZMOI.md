@@ -5,7 +5,7 @@ ni mode enseignant, ni suivi, ni bilan.
 
 **État : les 3 étapes sont faites, le jeu est jouable.** Ouvrir `index.html` d'un double-clic suffit :
 tout est dans ce seul fichier. En ligne, il s'installe et se joue sans connexion (PWA).
-Le jeu n'est pas encore présenté sur l'accueil du site.
+Le jeu est dans la partie Ateliers de l'accueil (carte : `ateliers.js` et `ateliers-affiches.*` à la racine).
 
 Contenu : 7 personnages (Basile Minuit à partir de la 4e), 38 micro-jeux dont 7 boss, 786 questions,
 et un défi du jour, le même pour toute une classe.
