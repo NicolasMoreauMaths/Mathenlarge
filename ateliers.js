@@ -3,12 +3,12 @@
 //
 //   AJOUTER UN ATELIER : ajouter une ligne dans ATELIERS, à la place voulue
 //   (l'ordre de la liste est l'ordre d'affichage), et déposer son image dans
-//   ateliers-vignettes/ (560 × 350 px, .webp). Rien d'autre à changer : il
-//   apparaît sur l'accueil et dans la salle des ateliers.
+//   ateliers-affiches/ (640 × 740 px, .webp, le sujet plutôt vers le bas : le
+//   titre se pose en haut). Pour une affiche animée, voir ateliers-affiches.js.
 //
 //   nom, phrase  : ce que l'élève lit sur la carte
 //   url          : la page du jeu
-//   image        : nom du fichier dans ateliers-vignettes/, sans « .webp »
+//   affiche      : le nom de l'image, sans « .webp », ou de l'affiche animée
 //   classes      : les classes concernées ; TOUTES si le jeu va à tout le monde
 //   special      : (facultatif) étiquette dorée, ex. 'Spécial 3e'
 //   coeur        : (facultatif) true pour un coup de cœur : grande affiche, en
@@ -24,17 +24,17 @@
     var COLLEGE = ['6eme', '5eme', '4eme', '3eme'];
 
     window.ATELIERS = [
-        { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', image: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
-        { nom: 'La dernière ombre', phrase: 'Un jeu d\'horreur : sept énigmes pour sortir du collège.', url: 'la-derniere-ombre/', image: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
-        { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', image: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
-        { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', image: 'geometrie', classes: COLLEGE },
-        { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', image: 'dossier-404', classes: COLLEGE, nouveau: true },
-        { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', image: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
-        { nom: 'Cordée', phrase: 'Encorde multiples, diviseurs et nombres premiers.', url: 'jeu_cordee.html', image: 'cordee', classes: COLLEGE, coeur: true },
-        { nom: "Click'Maths", phrase: 'Clique, calcule juste et passe en classe supérieure.', url: 'click-maths.html', image: 'click-maths', classes: COLLEGE },
-        { nom: 'La Pause Maths', phrase: 'Relève les défis et allume les étoiles de ton ciel.', url: 'pause-maths-defis.html', image: 'pause-maths', classes: ['4eme', '3eme'] },
-        { nom: 'Échecs', phrase: 'Des leçons pour débuter et 20 niveaux.', url: 'jeu_echecs.html', image: 'echecs', classes: TOUTES },
-        { nom: 'Le Cube', phrase: 'Tutoriel, mode rythme et défi du jour.', url: 'jeu_cube.html', image: 'cube', classes: TOUTES }
+        { nom: "Terres d'Aube", phrase: "Choisis ton Familier et ramène l'aube.", url: 'terres-d-aube/', affiche: 'terres-d-aube', classes: ['6eme'], special: 'Spécial 6e' },
+        { nom: 'La dernière ombre', phrase: 'Un jeu d\'horreur : sept énigmes pour sortir du collège.', url: 'la-derniere-ombre/', affiche: 'la-derniere-ombre', classes: ['3eme'], special: 'Spécial 3e', apresChoix: true },
+        { nom: 'Plume & Compas', phrase: 'Le grand jeu de cartes : réponds juste pour frapper plus fort.', url: 'plume-et-compas/index.html', affiche: 'plume-et-compas', classes: ['5eme', '4eme', '3eme'], coeur: true },
+        { nom: 'L\'Atelier de géométrie', phrase: 'Règle, équerre, compas et rapporteur, comme sur ta table.', url: 'ateliers_geometrie.html', affiche: 'geometrie', classes: COLLEGE },
+        { nom: 'Dossier 404 : Contradiction', phrase: 'Interroge les suspects et prouve par le calcul qui ment.', url: 'dossier-404/index.html', affiche: 'dossier-404', classes: COLLEGE, nouveau: true },
+        { nom: 'Bureau de Contrôle des Maths', phrase: 'Trouve l\'erreur dans chaque copie et sors ton tampon.', url: 'bureau-de-controle/index.html', affiche: 'bureau-de-controle', classes: ['5eme', '4eme', '3eme'], nouveau: true },
+        { nom: 'Cordée', phrase: 'Encorde multiples, diviseurs et nombres premiers.', url: 'jeu_cordee.html', affiche: 'cordee', classes: COLLEGE, coeur: true },
+        { nom: "Click'Maths", phrase: 'Clique, calcule juste et passe en classe supérieure.', url: 'click-maths.html', affiche: 'click-maths', classes: COLLEGE },
+        { nom: 'La Pause Maths', phrase: 'Relève les défis et allume les étoiles de ton ciel.', url: 'pause-maths-defis.html', affiche: 'pause-maths', classes: ['4eme', '3eme'] },
+        { nom: 'Échecs', phrase: 'Des leçons pour débuter et 20 niveaux.', url: 'jeu_echecs.html', affiche: 'echecs', classes: TOUTES },
+        { nom: 'Le Cube', phrase: 'Tutoriel, mode rythme et défi du jour.', url: 'jeu_cube.html', affiche: 'cube', classes: TOUTES }
     ];
 
     // ============================================

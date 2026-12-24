@@ -23,6 +23,7 @@
     <link href="polices/google/nunito_fredoka-one-f0cdeaf2.css" rel="stylesheet">
     <!-- Ateliers et classe choisie : dans le <head>, pour afficher directement le bon niveau -->
     <script src="ateliers.js"></script>
+    <script src="ateliers-affiches.js"></script>
     <!-- Données externalisées — premier script, sans defer ni async -->
     <script src="data.js"></script>
     <!-- KaTeX — rendu des formules mathématiques -->
@@ -2464,6 +2465,7 @@
         }
     </style>
     <link rel="stylesheet" href="ateliers.css">
+    <link rel="stylesheet" href="ateliers-affiches.css">
 </head>
 <body>
 
@@ -2677,9 +2679,9 @@
                 <div class="hero-tag">✦ Mathenlarge, 100 % gratuit</div>
                 <h1>Les maths, <span class="accent">ça s'entraîne</span>&nbsp;!</h1>
                 <p class="hero-sub">Leçons, exercices, exerciseurs et ateliers, de la 6e à la 1re. Choisis ta classe : tout ce qui est pour toi s'affiche.</p>
-                <div class="classe-choix" id="classeChoix" role="group" aria-label="Choisir ma classe">
-                    <div class="classe-question"><span class="classe-label">Tu es en quelle classe&nbsp;?</span>
-                        <button type="button" class="classe-btn tout" data-classe="" aria-pressed="true">Toutes</button></div>
+                <span class="classe-label" id="classeLabel">Tu es en quelle classe&nbsp;?</span>
+                <div class="classe-choix" id="classeChoix" role="group" aria-labelledby="classeLabel">
+                    <button type="button" class="classe-btn tout" data-classe="" aria-pressed="true">Toutes</button>
                     <button type="button" class="classe-btn" data-classe="6eme" aria-pressed="false" style="--c:var(--c-6eme)"><span class="classe-emoji" aria-hidden="true">🎒</span>6e</button>
                     <button type="button" class="classe-btn" data-classe="5eme" aria-pressed="false" style="--c:var(--c-5eme)"><span class="classe-emoji" aria-hidden="true">🔍</span>5e</button>
                     <button type="button" class="classe-btn" data-classe="4eme" aria-pressed="false" style="--c:var(--c-4eme)"><span class="classe-emoji" aria-hidden="true">📐</span>4e</button>
@@ -3668,12 +3670,17 @@
 
     // ============================================
     //   CLASSE CHOISIE ET SALLE DES ATELIERS
-    //   (liste, mémoire et lien ?classe=3e : ateliers.js ; affichage : ateliers.css)
+    //   (liste, mémoire et lien ?classe=3e : ateliers.js ; affichage : ateliers.css, ateliers-affiches.js et .css)
     // ============================================
     const atListe = document.getElementById('atListe');
     const atFleches = document.getElementById('atFleches');
 
+    // Seules les affiches visibles à l'écran s'animent
+    const atVues = 'IntersectionObserver' in window
+        ? new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('vu', e.isIntersecting))) : null;
+
     function dessinerAteliers() {
+        if (atVues) atVues.disconnect();
         const niv = mlClasse.actuelle();
         const liste = mlAteliers.pour(niv);
         const salle = document.documentElement.dataset.vue === 'ateliers';
@@ -3686,15 +3693,18 @@
                 : a.special ? '<span class="at-etiquette special">' + escapeHtml(a.special) + '</span>'
                 : a.nouveau ? '<span class="at-etiquette">Nouveau</span>' : '';
             const classes = a.classes.map(c => '<span style="--c:var(--c-' + c + ')">' + mlClasse.courts[c] + '</span>').join('');
-            return '<li' + (a.coeur ? ' class="at-affiche"' : '') + '><a class="at-carte" href="' + a.url + '">'
-                + '<img src="ateliers-vignettes/' + a.image + '.webp" alt="" width="560" height="350" decoding="async">'
-                + etiquette
-                + '<span class="at-nom">' + escapeHtml(a.nom) + '</span>'
+            const affiche = AFFICHES[a.affiche] || {};
+            return '<li' + (a.coeur ? ' class="at-grand"' : '') + '><a class="at-carte" href="' + a.url + '"><span class="at-affiche">'
+                + (affiche.scene ? '<span class="sc sc-' + a.affiche + '" aria-hidden="true">' + affiche.scene + '</span>'
+                    : '<img src="ateliers-affiches/' + a.affiche + '.webp" alt="" decoding="async">')
+                + '<span class="at-haut' + (a.affiche === 'plume-et-compas' ? ' clair' : '') + '">' + etiquette
+                + '<span class="at-nom">' + (affiche.titre || escapeHtml(a.nom)) + '</span></span></span>'
                 + '<span class="at-phrase">' + escapeHtml(a.phrase) + '</span>'
                 + '<span class="at-classes">' + classes + '</span></a></li>';
         }).join('');
         atListe.scrollLeft = 0;
         majFleches();
+        atListe.querySelectorAll('.at-carte').forEach(c => atVues ? atVues.observe(c) : c.classList.add('vu'));
     }
 
     // Flèches de l'étagère (ordinateur) et lien « Voir les… » : cachés si tout tient sur la ligne
