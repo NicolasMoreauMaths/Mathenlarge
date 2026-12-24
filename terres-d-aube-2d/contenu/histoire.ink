@@ -84,6 +84,18 @@ VAR dalle_y = 0
 VAR dalles_vues = 0
 VAR essais_dalle = 0
 VAR renforts_givre = false
+VAR yann_vu = false
+VAR nour_vue = false
+VAR malo_port_battu = false
+VAR malo_port_vu = false
+VAR duel_coralie_vu = false
+VAR carte_vue = false
+VAR marine_vue = false
+VAR coralie_vue = false
+VAR caisses_vues = false
+VAR entrepot_vu = false
+VAR safia_vue = false
+VAR bastide_vu = false
 
 === intro ===
 >>> plan intro_mer
@@ -1752,12 +1764,9 @@ Nanouk : Il y a du monde devant la verrerie, au nord-ouest. Ça parle fort. Moi,
     -> END
 }
 { etape == 38: -> pont_lumiere }
+{ etape >= 41: -> nerine_barque }
 >>> soigner
-{ etape < 41:
-    Nérine : Tes Familiers ont bu l'eau du lac, ils sont tout neufs. Le pont tient bon, vas-y.
-- else:
-    Nérine : Le bateau de Port-Sablier est parti avec les caisses. Mais un bateau, ça laisse des traces... Repose-toi, je garde l'œil sur l'eau.
-}
+Nérine : Tes Familiers ont bu l'eau du lac, ils sont tout neufs. Le pont tient bon, vas-y.
 -> END
 
 === dalle ===
@@ -1970,7 +1979,11 @@ Colin : Et toi, tu perds dans les deux sens ? Un duel, pour voir ?
 === alba ===
 { etape < 40: -> END }
 { etape > 40:
-    Alba : J'ai remis la fausse Pierre sur son socle. Que le Faussaire croie que personne n'a rien vu. File à Port-Sablier, {prenom} !
+    { etape >= 45:
+        Alba : La vraie Pierre des Reflets est revenue, cachée sous des poissons ! La fausse brille sur le socle. La vraie dort dans mon panier. Merci, {prenom}.
+        -> END
+    }
+    Alba : J'ai remis la fausse Pierre sur son socle. Que le Faussaire croie que personne n'a rien vu. Nérine t'emmène à Port-Sablier, au bout du quai. File, {prenom} !
     -> END
 }
 >>> plan jardin
@@ -2001,8 +2014,380 @@ Alba : ... Elle ne pèse rien. C'est du verre. C'est une fausse !
 Alba : Mais personne n'est venu ! Personne, sauf... un monsieur très poli, la semaine dernière. Avec une petite balance, dans une mallette.
 Alba : Il voulait « vérifier » la Pierre, pour le Conseil. Il a recompté mes pétales trois fois. J'ai trouvé ça charmant.
 Un monsieur très poli, qui recompte tout trois fois, et qui vient de la part du Conseil...
-Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre quelque part, c'est là-bas. Fais vite !
+Alba : Les caisses de Sorel partent pour Port-Sablier. S'il y a une vraie Pierre quelque part, c'est là-bas. Va voir Nérine, au bout du quai : sa barque descend jusqu'à la mer !
+>>> plan jeu
+>>> objectif sablier
+>>> fin reflet
+-> END
+
+// =============== CHAPITRE 8 : PORT-SABLIER ===============
+=== nerine_barque ===
+// La barque de Nérine : elle relie Mirelac et Port-Sablier, dans les deux sens.
+{ etape == 41:
+    Nérine : Le bateau aux caisses est parti pour Port-Sablier. La rivière y va tout droit, et ma barque aussi. On le suit ?
+- else:
+    Nérine : On redescend à Port-Sablier ? Assieds-toi au milieu. Et ne touche pas au seau.
+}
+>>> proposer barque
+{ not accepte:
+    Nérine : D'accord. Je répare un filet, en attendant.
+    { etape > 41:
+        >>> soigner
+    }
+    -> END
+}
+>>> voyager sablier 5 -15 0
+{ etape == 41: -> arrivee_sablier }
+-> END
+
+=== nerine_port ===
+{ etape >= 45:
+    Nérine : La vraie Pierre des Reflets est chez Alba. Elle a pleuré. Moi aussi, un peu. Mais c'était le vent.
+}
+Nérine : Tu veux remonter à Mirelac ? La marée nous poussera.
+>>> proposer retour_mirelac
+{ not accepte:
+    Nérine : Alors je reste là. Les poissons de mer sont plus bavards que ceux du lac.
+    -> END
+}
+>>> voyager mirelac -1.6 13.2 2
+-> END
+
+=== arrivee_sablier ===
+{ etape != 41: -> END }
+~ etape = 42
+>>> actualiser
+>>> plan arrivee_port
+La rivière s'élargit, l'air sent le sel. Des mâts, des palmiers, des étals de toutes les couleurs. Et au milieu de la place, un sablier plus haut qu'une maison.
+Nérine : Port-Sablier. Ici, tout se mesure. Les caisses, le vent, les heures... Même les siestes.
+Nérine : Va voir Bastide, le maître du port. Aucune caisse n'arrive sans passer sous son nez. Il est devant la capitainerie, à gauche du grand sablier.
+>>> plan jeu
+>>> objectif bastide
+-> END
+
+=== bastide ===
+{ etape < 42: -> END }
+{ etape == 42:
+    { not bastide_vu:
+        ~ bastide_vu = true
+        >>> plan capitainerie
+        Bastide : Halte. Nom, taille, poids du sac ? ... Non, laisse. C'est l'habitude.
+        Bastide : Des caisses qui font « cling » ? Arrivées cette nuit. Dix d'un coup ! Elles sont dans l'entrepôt, à l'est de la place.
+        Bastide : Mais des hommes masqués ont planté l'un des leurs devant la porte. Il ne laisse passer personne. Personne, sauf... le repas.
+        Bastide : Il a toujours faim. Safia, l'épicière, cuisine pour tous les marins du port. Va l'aider, et demande-lui un bol en plus.
+        >>> plan jeu
+        >>> objectif safia
+    - else:
+        Bastide : Safia est derrière son étal rouge, à droite du grand sablier. Suis l'odeur du riz.
+    }
+    -> END
+}
+{ etape == 43:
+    Bastide : Tu as le bol ? Alors file à l'entrepôt, à l'est de la place. Je te rejoins dès que la porte est libre.
+    -> END
+}
+{ etape == 44: -> caisses }
+>>> soigner
+{ etape == 45: Bastide : Coralie est sur la jetée, à l'ouest, à côté de son navire. Tes Familiers ont dormi sur mes registres. Ça leur a fait du bien. }
+{ etape == 46: Bastide : Marine garde la Tour des Marées, juste derrière le grand sablier. Elle seule sait quand la mer est assez haute. }
+{ etape == 47 || etape == 48: Bastide : Le navire flotte, la voie est libre. Qu'est-ce que tu attends ? Va voir Coralie, sur la jetée ! }
+{ etape >= 49: Bastide : J'ai pesé le port entier, ce matin. Tout est juste. Je ne sais plus quoi faire de ma journée. }
+-> END
+
+=== safia ===
+{ etape < 42 || (etape == 42 && not bastide_vu):
+    Safia : Riz, épices, figues sèches ! Tout est frais. Sauf les figues sèches.
+    -> END
+}
+{ etape == 42:
+    { not safia_vue:
+        ~ safia_vue = true
+        >>> plan marche_port
+        Safia : Un bol pour le gardien de l'entrepôt ? Celui-là, il mange pour quatre et il ne dit jamais merci.
+        Safia : D'accord. Mais d'abord, aide-moi ! Trois équipages arrivent, et j'ai juste une recette : 200 grammes de riz et 3 litres d'eau pour 4 marins.
+        Safia : Le secret, c'est que tout grandit ensemble. Deux fois plus de marins ? Deux fois plus de riz, ET deux fois plus d'eau. Sinon, c'est de la colle, ou de la soupe.
+        Safia : Tiens mes sacs au-dessus de la marmite, ils se vident tout seuls. Et l'ardoise t'aide à ne rien oublier.
+    - else:
+        Safia : Les marins ont toujours faim, et moi, j'ai toujours deux mains. On s'y remet ?
+    }
+    >>> defi rations
+    { not victoire:
+        Safia : Va souffler un peu. Je surveille le feu.
+        >>> plan jeu
+        -> END
+    }
+    ~ etape = 43
+    >>> donner bol_riz 1
+    >>> actualiser
+    Safia : Trois équipages servis, et pas un grain de perdu ! Voilà le bol pour le gardien. Un grand. Avec beaucoup de piment.
+    Safia : Pourquoi du piment ? Oh... pour rien. L'entrepôt est juste derrière moi, au bord du quai.
+    >>> soigner
+    >>> plan jeu
+    >>> objectif gardien
+    -> END
+}
+>>> soigner
+{ etape == 43:
+    Safia : Porte-lui son bol pendant qu'il est chaud. L'entrepôt, c'est la grande maison de pierre, à l'est.
+- else:
+    Safia : Assieds-toi, mange ! Tes Familiers aussi. Pour 4 marins ou pour 40, c'est toujours la même recette.
+}
+-> END
+
+=== brouilleur_entrepot ===
+{ etape < 43:
+    Brouilleur : Entrepôt fermé ! On ne passe pas. À part le repas. Il arrive quand, le repas ?
+    -> END
+}
+{ etape > 43: -> END }
+{ not entrepot_vu:
+    ~ entrepot_vu = true
+    >>> plan entrepot
+    Brouilleur : Du riz ! Enfin quelqu'un de bien ! Donne, donne, donne...
+    Il avale la moitié du bol d'un coup. Puis il devient rouge. Très rouge.
+    Brouilleur : Ça... ça PIQUE ! De l'eau ! DE L'EAU ! ... Attends. Je connais cette lanterne. C'est toi qui as fait démissionner mon cousin !
+- else:
+    Brouilleur : Encore toi ! J'ai encore la langue en feu, je te préviens.
+}
+>>> combat brouilleur_entrepot
+{ not victoire:
+    Brouilleur : Ha ! Et ne reviens pas sans un verre de lait !
+    >>> soigner
+    >>> plan jeu
+    >>> reculer 9.4 -4.2
+    -> END
+}
+>>> retirer bol_riz
+~ etape = 44
+Brouilleur : Je garde une porte, je mange du piment, et je perds. Quel métier. Je vais boire la mer !
+>>> fuir brouilleur_entrepot 8 -8
+>>> soigner
+>>> actualiser
+>>> plan entrepot
+Bastide : Beau travail ! Je n'ai rien vu, j'ai seulement tout entendu. Viens, les caisses sont là. Et j'ai apporté ma grande balance.
+>>> plan jeu
+>>> objectif caisses
+-> END
+
+=== caisses ===
+{ not caisses_vues:
+    ~ caisses_vues = true
+    >>> plan entrepot
+    Bastide : Dix caisses, en deux tas. Sur chacune, il y a écrit combien de Pierres elle contient. En verre, sûrement. Mais dans chaque tas, une caisse sonne bizarrement...
+    Bastide : On ne peut pas tout ouvrir : chaque couvercle fait un bruit terrible, et les autres masqués ne sont pas loin.
+    Bastide : Alors on pèse ! Des Pierres pareilles, ça a la même masse. Deux fois plus de Pierres, deux fois plus lourd. Celle qui ne suit pas la règle... c'est elle.
+- else:
+    Bastide : Les caisses n'ont pas bougé, la balance non plus. On reprend ?
+}
+>>> defi caisses
+{ not victoire:
+    Bastide : Rien ne presse. Une caisse, ça ne s'envole pas.
+    >>> plan jeu
+    -> END
+}
+~ etape = 45
+>>> donner billet_f 1
+>>> actualiser
+>>> plan entrepot
+Bastide : La vraie Pierre des Reflets, cachée au milieu des fausses ! Personne ne l'aurait trouvée. Sauf quelqu'un qui pèse tout.
+Bastide : Et ce billet ? « J'échangerai les autres Pierres moi-même, le jour du Tournoi, sur la Grande Balance. F. »
+Bastide : La Grande Balance... Elle est sur l'île du Sanctuaire. Le jour du Tournoi de l'Aube, on y pose les huit Pierres, et le soleil se lève pour tout le pays.
+Bastide : S'il les remplace par des fausses ce jour-là, plus personne ne saura jamais compter juste. Il faut arriver avant lui !
+Nérine : Donne-moi la Pierre des Reflets. Je la ramène à Alba cette nuit, sous mes poissons. Personne ne fouille jamais sous mes poissons.
+Bastide : Et toi, il te faut un navire. Un seul va jusqu'au Sanctuaire : celui de Coralie. Elle est sur la jetée, à l'ouest. C'est aussi notre championne.
+>>> soigner
+>>> plan jeu
+>>> objectif coralie
+-> END
+
+=== coralie ===
+{ etape < 45:
+    Coralie : Pas maintenant ! Je pars dans... je pars quand la mer voudra. Et quand ma cale sera pleine. Et quand j'aurai retrouvé ma botte.
+    -> END
+}
+{ etape == 45: -> coralie_cale }
+{ etape == 46:
+    Coralie : La cale est pleine, on est lourds, et l'eau est basse. Va voir Marine, à la Tour des Marées, derrière le grand sablier.
+    -> END
+}
+{ etape == 47: -> coralie_carte }
+{ etape == 48: -> coralie_duel }
+Coralie : Le navire est prêt, la route est tracée, et j'ai retrouvé ma botte. On part bientôt, {prenom} !
+-> END
+
+=== coralie_cale ===
+{ not coralie_vue:
+    ~ coralie_vue = true
+    >>> plan jetee
+    Coralie : L'île du Sanctuaire ? J'y vais, figure-toi. J'apporte tout ce qu'il faut pour le Tournoi. Enfin, si on arrive à charger !
+    Coralie : Je suis Coralie, capitaine de ce navire et championne du port. Et j'ai un problème : le quai ne livre les caisses qu'une seule fois.
+    Coralie : Si j'en commande trop, elles restent sur le quai. Pas assez, et tout roule à la première vague. Il faut tomber pile !
+    Coralie : Toutes mes caisses sont pareilles : 1 mètre de long, 1 mètre de large, 1 mètre de haut. La place que ça prend, on appelle ça 1 mètre cube.
+- else:
+    Coralie : Te revoilà ! La cale est toujours vide, et moi, je suis toujours pressée.
+}
+>>> defi cale
+{ not victoire:
+    Coralie : On reprendra. La mer n'est pas pressée, elle. C'est bien la seule.
+    >>> plan jeu
+    -> END
+}
+~ etape = 46
+>>> plan jetee
+Coralie : Trois cales pleines, pas un trou ! Mais maintenant, on est lourds. Et à la sortie du port, il y a un banc de sable.
+Coralie : À marée basse, on resterait plantés dessus comme un parasol. Va voir Marine, à la Tour des Marées. Elle nous dira quand partir.
+>>> soigner
+>>> plan jeu
+>>> objectif marine
+-> END
+
+=== marine ===
+{ etape < 46:
+    Marine : Chut, j'écoute la mer. Elle monte, elle descend, elle remonte. Elle n'est jamais en retard, elle.
+    -> END
+}
+{ etape > 46:
+    >>> soigner
+    Marine : L'eau est belle, aujourd'hui. Un bateau, une hauteur, une heure : tu as tout compris. Repose tes Familiers à l'ombre de ma tour.
+    -> END
+}
+{ not marine_vue:
+    ~ marine_vue = true
+    >>> plan tour_marees
+    Marine : Coralie est chargée ? Alors c'est moi qui commande, maintenant. Je suis Marine, gardienne de la Tour des Marées.
+    Marine : La mer monte pendant des heures, puis elle redescend. C'est la marée. À la sortie du port, il y a un banc de sable. À marée basse, on le touche presque du pied !
+    Marine : Trois bateaux veulent sortir. Chacun attend qu'il y ait assez d'eau. Trop tôt, il s'échoue. Trop tard, il perd son tour.
+    Marine : Moi, je mesure le temps avec mes sabliers. Mets-les bout à bout sur l'étagère : ils coulent l'un après l'autre. À la fin du dernier, le bateau part !
+- else:
+    Marine : Les bateaux attendent encore. Mes sabliers aussi.
+}
+>>> defi maree
+{ not victoire:
+    Marine : La mer reviendra. Elle revient toujours. Toi aussi, j'espère.
+    >>> plan jeu
+    -> END
+}
+~ etape = 47
+>>> plan tour_marees
+Marine : Le grand navire est de l'autre côté du sable. Il attend au bout de la jetée. Va vite, Coralie n'aime pas attendre !
+>>> soigner
+>>> plan jeu
+>>> objectif coralie_carte
+-> END
+
+=== coralie_carte ===
+{ not carte_vue:
+    ~ carte_vue = true
+    >>> plan jetee
+    Coralie : On flotte ! Bon. Maintenant, la route. Viens voir ma carte. Tout y est, mais en tout petit.
+    Coralie : 1 centimètre sur la carte, c'est 5 kilomètres en mer. Et mon navire fait 20 kilomètres en 1 heure.
+    Coralie : Une fois au large, il y a tellement de brume qu'on ne voit plus rien. Alors on se fie aux sabliers : quand le dernier est vide, on jette l'ancre.
+    Coralie : Trop tôt, on s'arrête en pleine mer. Trop tard, on s'arrête... dans l'île. Je l'ai fait une fois. Je n'aime pas en parler.
+- else:
+    Coralie : La carte est toujours sur la table. J'ai juste posé mon thé dessus. On y retourne ?
+}
+>>> defi carte
+{ not victoire:
+    Coralie : On respire l'air du large, et on s'y remet.
+    >>> plan jeu
+    -> END
+}
+~ etape = 48
+>>> plan jetee
+Coralie : La route est prête. Il reste une chose. Au Sanctuaire, on n'entre pas dans le Tournoi sans tous ses Emblèmes. Et le mien, il se gagne.
+>>> soigner
+>>> plan jeu
+>>> objectif coralie_duel
+-> coralie_duel
+
+=== coralie_duel ===
+{ not duel_coralie_vu:
+    ~ duel_coralie_vu = true
+    Coralie : Monte à bord ! Mes Familiers se battent avec la marée. Elle monte, ils frappent plus fort. Elle descend, ils se calment.
+    Coralie : Alors regarde bien la perche, à côté d'eux. Si tu sais où sera la prochaine vague, tu sais te garder.
+- else:
+    Coralie : La mer est bonne, et moi aussi. On remet ça ?
+}
+>>> proposer coralie
+{ not accepte:
+    Coralie : Va te reposer chez Safia ou à la tour. Je ne pars pas sans toi.
+    -> END
+}
+>>> combat coralie
+{ not victoire:
+    Coralie : La mer t'a eu ! Elle m'a eue souvent, moi aussi. Regarde la perche : elle dit si l'eau monte ou descend.
+    >>> soigner
+    -> END
+}
+~ etape = 49
+>>> soigner
+>>> plan jetee
+Coralie : Tu n'as pas bu la tasse une seule fois ! Voilà l'Emblème de la Marée. Il est un peu mouillé. C'est normal.
+>>> donner embleme_maree 1
+Coralie : Prochain arrêt : l'île du Sanctuaire. Le Tournoi, la Grande Balance, les huit Pierres... et ton monsieur F.
+Coralie : On lève l'ancre dès que tout le monde est à bord. Prépare ton équipe. Là-bas, il n'y aura que les meilleurs.
 >>> plan jeu
 >>> objectif rien
->>> fin reflet
+>>> actualiser
+>>> fin maree
+-> END
+
+=== malo_port ===
+{ etape < 45: -> END }
+{ malo_port_battu:
+    Malo : { etape >= 49: Tu as battu Coralie ! On se retrouve au Tournoi, alors. Et là-bas, je ne te laisserai pas gagner. | Bon. Tu es plus fort que moi. Aujourd'hui. Il est quelle heure ? Je veux le noter. }
+    -> END
+}
+{ not malo_port_vu:
+    ~ malo_port_vu = true
+    Malo : {prenom} ! J'ai couru depuis le village ! Ysée est déjà partie pour le Sanctuaire. Quand je lui ai dit que le Tournoi était avancé, elle est devenue toute blanche.
+    Malo : Elle a dit : « Une seule personne peut changer la date. » Et elle a refusé de me dire qui. Tu te rends compte ?
+- else:
+    Malo : Tu as l'air en forme. Moi aussi.
+}
+Malo : Bon. En attendant le bateau... un duel ? J'ai beaucoup progressé.
+>>> proposer malo_port
+{ not accepte:
+    Malo : Tu as peur ? ... Non, je plaisante. Reviens quand tu veux.
+    -> END
+}
+>>> combat malo_port
+{ victoire:
+    ~ malo_port_battu = true
+    >>> geste malo Hit_A
+    Malo : Encore perdu ! Mais de moins en moins. À ce rythme, je te bats dans... trois duels. J'ai fait un tableau. Tiens, prends ça.
+    >>> donner super_potion 1
+- else:
+    >>> geste malo Cheer
+    Malo : Gagné ! J'ai gagné ! Tu l'as vu, hein ? Dis-moi que quelqu'un l'a vu !
+}
+>>> soigner
+-> END
+
+=== nour ===
+{ etape < 42: -> END }
+{ not nour_vue:
+    ~ nour_vue = true
+    Nour : Je construis un château. La mer arrive dans une demi-heure. Il me faut dix minutes par tour. J'ai le temps d'en faire combien ?
+    >>> proposer nour
+    { accepte:
+        Nour : Trois ! Oui ! Dix, vingt, trente minutes ! Tiens, j'ai trouvé ça en creusant. Moi, je ne m'en sers pas, j'ai déjà un crabe.
+        >>> donner tiers 1
+    - else:
+        Nour : Deux ? Mais non... Dix et dix, ça fait vingt minutes. Il en reste dix. J'en fais une de plus !
+    }
+    -> END
+}
+Nour : { etape >= 47: La mer a mangé mon château. Il a tenu quarante minutes ! C'est mon record. | Je fais la troisième tour. Ne marche pas dessus, s'il te plaît. }
+-> END
+
+=== yann ===
+{ etape < 42: -> END }
+{ not yann_vu:
+    ~ yann_vu = true
+    Yann : Tu vois cette épave ? C'était mon bateau. « Il y a bien assez d'eau », que j'ai dit. Il y en avait 1 mètre. Il en fallait 2.
+    Yann : Depuis, je regarde toujours la courbe de Marine avant de sortir. Et mon bateau me sert de cabane. On y est bien, quand il ne pleut pas.
+- else:
+    Yann : { etape >= 47: Le grand navire est passé sans toucher ? Alors tu lis mieux la mer que moi à ton âge. Et au mien. | Si tu as le temps, fouille un peu les dunes. La mer y laisse toujours quelque chose. }
+}
 -> END

@@ -100,6 +100,24 @@ def monstre(s,C,teinter):
                 if max(v.co.z for v in I)>zs-1.1 and min(v.co.z for v in I)>2.86:
                     for v in I:v.tag=True
             bmesh.ops.delete(b,geom=[v for v in b.verts if v.tag],context='VERTS');b.to_mesh(o.data);b.free()
+    if 'gourdin' in sans: # le gourdin du lutin : les morceaux couleur de bois, et le ruban de sa poignée
+        for o in M:
+            im=next(x.image for sl in o.material_slots for x in sl.material.node_tree.nodes if x.type=='TEX_IMAGE');W,H=im.size;A_=np.array(im.pixels[:]).reshape(H,W,-1);b=bmesh.new();b.from_mesh(o.data);uv=b.loops.layers.uv.active;bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-5);vu=set();L_=[]
+            for v0 in list(b.verts):
+                if v0 in vu:continue
+                I=[];q=[v0];vu.add(v0)
+                while q:
+                    v=q.pop();I.append(v)
+                    for e in v.link_edges:
+                        w=e.other_vert(v)
+                        if w not in vu:vu.add(w);q.append(w)
+                c=np.array([A_[int(l[uv].uv.y%1*H)%H,int(l[uv].uv.x%1*W)%W,:3] for v in I for l in v.link_loops]);bois=np.mean((c[:,0]>c[:,2]*1.5)&(abs(c[:,0]-c[:,1])<.2)&(c[:,2]>.12));P_=np.array([v.co for v in I]);L_.append((I,bois,P_.min(0),P_.max(0)))
+            for i,(I,k,a,c) in enumerate(L_):print('MORCEAU',i,len(I),round(float(k),2),a.round(2),c.round(2))
+            B_=[q for q in L_ if q[1]>.5 and len(q[0])>30];G_=[]
+            for q in L_:
+                m_=(q[2]+q[3])/2
+                if any(q is z or ((m_>z[2]-.15).all() and (m_<z[3]+.15).all() and len(q[0])<200 and q[1]<.5) for z in B_):G_+=q[0]
+            print('GOURDIN',len(G_));bmesh.ops.delete(b,geom=G_,context='VERTS');b.to_mesh(o.data);b.free()
     if 'aureole' in sans:
         for o in M:
             b=bmesh.new();b.from_mesh(o.data);bmesh.ops.remove_doubles(b,verts=b.verts,dist=1e-4);zs=max(v.co.z for v in b.verts);g={v for v in b.verts if v.co.z>zs-1e-3};n0=0

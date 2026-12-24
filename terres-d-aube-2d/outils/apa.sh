@@ -1,0 +1,3 @@
+#!/bin/bash
+# aperçus rapides des décors : apa.sh largeur nom…
+cd "$(dirname "$0")"; W=$1; shift; for a in "$@"; do ARENE=$a FILS=2 ZONE=${ZONE:-sablier} python decor.py aube $W 5 > ${ATELIER}/rendu/apa_$a.log 2>&1 & done; wait; grep -h -a "Saved:.*arene\|Saved" ${ATELIER}/rendu/apa_*.log | sed "s/.*Saved: //" | tail -n $#; grep -a -A5 Traceback $(for a in "$@"; do echo ${ATELIER}/rendu/apa_$a.log; done)

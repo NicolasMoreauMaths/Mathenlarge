@@ -162,6 +162,17 @@ Dans les hautes herbes de la Route 1, on voit les Familiers bouger. Les curieux 
 - **Les lanternes du lac** (`gestes.json` → `lanternes`) : poser des lanternes à la même distance de deux barques. Deux cordes disent leur longueur, la flamme prend à égalité. Puis les deux tours, sans cordes : on compte les ronds dans l'eau. Un rai de lumière traverse toutes les lanternes : la médiatrice.
 - **Le bassin** (`gestes.json` → `bassin`) : poser le reflet de chaque fleur, de l'autre côté d'une corde debout, couchée, puis en biais. À la vérification, chaque fleur se retourne par-dessus la corde.
 
+## Port-Sablier
+
+- **Le riz des marins** (`gestes.json` → `rations`) : une recette pour 4 marins, trois équipages à nourrir. On tient le sac et la cruche au-dessus de la marmite. Si le riz et l'eau ne vont pas ensemble, c'est de la soupe ou de la colle ; si la recette est juste mais la quantité non, il reste des bols vides ou un fond de marmite.
+- **Les caisses** (`caisses`) : peser des caisses de Pierres toutes pareilles. L'ardoise se remplit, et une seule caisse ne suit pas la règle. Ouvrir la mauvaise fait du bruit : les caisses sont mélangées et les nombres changent.
+- **La cale** (`cale`) : commander le bon nombre de caisses d'un mètre de côté. D'abord on les voit tomber une par une (rangée, étage, étages), puis on commande d'un seul coup, puis il y a un coffre au fond.
+- **La marée** (`maree`) : lire sur une courbe l'heure où il y a assez d'eau, puis faire couler juste assez de sabliers. L'eau est animée par `moteur/eau.js` (surface en perspective, reflets, fond déformé).
+- **La carte** (`carte`) : mesurer la route avec une règle, trouver les kilomètres, puis la durée. Uniquement par proportionnalité, sans formule de vitesse.
+- **Le duel de Coralie** (`duels.json` → `reglages` → `maree`) : à chaque attaque, la marée ajoute 0, puis 1, 2, 3 fois le nombre choisi, puis elle redescend. La perche montre la dernière vague ; pour se garder, il faut trouver la suivante.
+
+Après une erreur, les nombres changent toujours. `moteur/gestes/sabliers.js` est la base commune de la marée et de la carte.
+
 ## La loupe des PV
 
 Quand un Familier a plus de 50 PV, la barre visée ne montre que 40 PV à la fois, en grand. Une petite barre entière, au-dessus, entoure l'endroit montré. Tirer le repère au bord fait avancer la loupe ; toucher la petite barre saute plus loin ; maintenir − ou + fait défiler. Réglage : `contenu/duels.json` → `loupe`.

@@ -21,7 +21,8 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | Bruits d'interface | netforge | CC0 |
 | Crystal Cave, song18 (Grotte des Échos, opengameart.org) | cynicmusic | CC0 |
 | Remparts, tours, portes, catapultes et balistes de Montrempart, palais de glace et bûches de Givrepic (Castle Kit), chalets, neige, luge, flocon et bonhomme de neige (Holiday Kit) | Kenney | CC0 |
-| Barques du lac de Mirelac (Pirate Kit) | Kenney | CC0 |
+| Barques de Mirelac, navires, quais, palmiers, tour, épave et caisses de Port-Sablier (Pirate Kit, Watercraft Kit) | Kenney | CC0 |
+| **Sabliers** (Old Hourglass, Low Poly, opengameart.org) | **bobjh** | **CC BY 4.0** (nom obligatoire ; ouvert en deux pour faire couler le sable) |
 | Wagonnets, rails, étais et outils de mine (Mine Object collection, opengameart.org) | Loafbrr | CC0 |
 | Town Theme RPG (village), Battle Theme A (duel), Victory Fanfare Short (victoire) | cynicmusic | CC0 |
 | Medieval: Market Day (Halle-Grain, opengameart.org) | RandomMind | CC0 |
@@ -31,8 +32,8 @@ Tout ce qui se voit et s'entend vient de ressources libres.
 | **Rise of Spirit** (aube) | **Alexandr Zhelanov** | **CC BY 3.0** (nom obligatoire) |
 | Icônes | Phosphor | MIT |
 | Polices Fredoka et Nunito | leurs auteurs, via Google Fonts | OFL |
-| PixiJS, inkjs, PathFinding.js | leurs auteurs | MIT |
+| PixiJS, pixi-filters, inkjs, PathFinding.js | leurs auteurs | MIT |
 
 Les images ont été calculées avec Blender à partir de ces modèles, puis passées dans un filtre qui leur donne un aspect peint.
 
-CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/ — les musiques ont été recompressées.
+CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/ ; CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/ — les musiques ont été recompressées.

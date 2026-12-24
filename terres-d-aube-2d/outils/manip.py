@@ -21,7 +21,7 @@ def charger(s,n):
     for m in bpy.data.materials:
         if m.use_nodes:
             for b in m.node_tree.nodes:
-                if b.type=='BSDF_PRINCIPLED' and not b.inputs['Alpha'].links:b.inputs['Alpha'].default_value=1
+                if b.type=='BSDF_PRINCIPLED' and not b.inputs['Alpha'].links and 'verre_sablier' not in m.name:b.inputs['Alpha'].default_value=1
     return ne
 def boite(L):
     P=[o.matrix_world@Vector(c) for o in L if o.type=='MESH' for c in o.bound_box];return Vector([min(p[i] for p in P) for i in range(3)]),Vector([max(p[i] for p in P) for i in range(3)])

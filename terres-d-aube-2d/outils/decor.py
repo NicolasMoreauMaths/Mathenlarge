@@ -42,13 +42,17 @@ for n in sorted(veut-set(D.get('modeles',{}))):
         g=np.random.default_rng(1).choice(len(q),min(26,len(q)),replace=False);_,k=cKDTree(q[g]).query(q);w=q-q[g][k]
         nrm=lambda a:a/np.maximum(1e-6,np.linalg.norm(a,axis=1,keepdims=True));nn[fe]=nrm(nrm(v)*.62+nrm(w)*.5);me.normals_split_custom_set_from_vertices(nn.tolist())
 PROPS=S+'/src/fantasy_props_megakitstandard/Exports/glTF/'
+def piece_nature(n):
+    if n not in PIECES:
+        av=set(s.objects);bpy.ops.import_scene.gltf(filepath=NAT+n+'.gltf');bpy.context.view_layer.update();PIECES[n]=[(c,c.matrix_world.copy()) for c in s.objects if c not in av and c.type=='MESH' and not c.name.startswith('Icosphere')]
+    return PIECES[n]
 # Modèles pris dans d'autres paquets ("modeles" : nom -> [fichier dans oga2, hauteur en mètres, tourne, teinte de clarté]).
 for n,q in D.get('modeles',{}).items():
     av=set(s.objects);f=S+'/oga2/'+q[0];(bpy.ops.import_scene.fbx if f.lower().endswith('.fbx') else bpy.ops.import_scene.gltf)(filepath=f);ne=[o for o in s.objects if o not in av];bpy.context.view_layer.update()
     for o in ne:
         for sl in o.material_slots:
             for b_ in(sl.material.node_tree.nodes if sl.material and sl.material.use_nodes else []):
-                if b_.type=='BSDF_PRINCIPLED' and not b_.inputs['Alpha'].links:b_.inputs['Alpha'].default_value=1
+                if b_.type=='BSDF_PRINCIPLED' and not b_.inputs['Alpha'].links and 'verre_sablier' not in b_.id_data.name and not any('verre_sablier' in m_.name and m_.node_tree==b_.id_data for m_ in bpy.data.materials):b_.inputs['Alpha'].default_value=1
     M_=[o for o in ne if o.type=='MESH' and not o.name.startswith('Icosphere')];P_=np.array([o.matrix_world@Vector(c) for o in M_ for c in o.bound_box]);a_,b_=P_.min(0),P_.max(0)
     T_=Matrix.Rotation(math.radians(q[2] if len(q)>2 else 0),4,'Z')@Matrix.Scale(q[1]/(b_[2]-a_[2]),4)@Matrix.Translation((-(a_[0]+b_[0])/2,-(a_[1]+b_[1])/2,-a_[2]));PIECES[n]=[(o,T_@o.matrix_world.copy()) for o in M_]
     op=q[3] if len(q)>3 else {}
@@ -57,6 +61,33 @@ for n,q in D.get('modeles',{}).items():
             for x in list(z.node_tree.nodes):
                 if x.type=='BSDF_PRINCIPLED' and x.inputs['Base Color'].links and not z.get('nuance'):
                     l=x.inputs['Base Color'].links[0].from_socket;h=z.node_tree.nodes.new('ShaderNodeHueSaturation');h.inputs['Hue'].default_value,h.inputs['Saturation'].default_value,h.inputs['Value'].default_value=op['nuance'];z.node_tree.links.new(l,h.inputs['Color']);z.node_tree.links.new(h.outputs[0],x.inputs['Base Color']);z['nuance']=1
+    if op.get('peint'): # un modèle en aplats de couleurs : un grain peint à la main par-dessus ; ce qui est vert devient un vrai feuillage (il bouge au vent)
+        for z in{o.data.materials[i] for o in M_ for i in range(len(o.data.materials))}:
+            if z.get('peint'):continue
+            z['peint']=1;N_,L_=z.node_tree.nodes,z.node_tree.links;b_=next(x for x in N_ if x.type=='BSDF_PRINCIPLED');l_=b_.inputs['Base Color'].links;so_=l_[0].from_socket if l_ else None;b_.inputs['Roughness'].default_value=.85;b_.inputs['Metallic'].default_value=0
+            t=N_.new('ShaderNodeTexImage');t.image=bpy.data.images.load(S+'/src/handpainted-style-textures-3_0/hp_01.png',check_existing=True);t.projection='BOX';t.projection_blend=.2;g=N_.new('ShaderNodeNewGeometry');v=N_.new('ShaderNodeVectorMath');v.operation='SCALE';v.inputs[3].default_value=op.get('maille',.5);L_.new(g.outputs['Position'],v.inputs[0]);L_.new(v.outputs[0],t.inputs[0]);h=N_.new('ShaderNodeHueSaturation');h.inputs['Saturation'].default_value=0;h.inputs['Value'].default_value=1.3;L_.new(t.outputs[0],h.inputs['Color'])
+            c_=N_.new('ShaderNodeHueSaturation');c_.inputs['Hue'].default_value,c_.inputs['Saturation'].default_value,c_.inputs['Value'].default_value=op['peint'] if isinstance(op['peint'],list) else (.5,.85,.95)
+            if so_:L_.new(so_,c_.inputs['Color'])
+            else:c_.inputs['Color'].default_value=b_.inputs['Base Color'].default_value
+            x=N_.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='OVERLAY';x.inputs[0].default_value=op.get('grain',.7);L_.new(c_.outputs[0],x.inputs[6]);L_.new(h.outputs[0],x.inputs[7]);L_.new(x.outputs[2],b_.inputs['Base Color'])
+        if op.get('feuilles'):
+            for o in M_:
+                me=o.data;im_=next(x.image for z in me.materials if z for x in z.node_tree.nodes if x.type=='TEX_IMAGE' and x.image and 'hp_' not in x.image.name);px_=np.array(im_.pixels[:]).reshape(im_.size[1],im_.size[0],4);uv_=me.uv_layers[0].data;z=bpy.data.materials.get('Leaves_Palme')
+                if not z:z=me.materials[0].copy();z.name='Leaves_Palme'
+                k_=len(me.materials);me.materials.append(z)
+                for f_ in me.polygons:
+                    u_=np.mean([uv_[l_].uv for l_ in f_.loop_indices],0);r_,g_,b_=px_[min(im_.size[1]-1,int(u_[1]%1*im_.size[1])),min(im_.size[0]-1,int(u_[0]%1*im_.size[0]))][:3]
+                    if g_>r_+.04:f_.material_index=k_
+            if op.get('couronne'): # les palmes en aplats laissent la place à de vraies feuilles découpées (la grande fougère du paquet Nature)
+                import bmesh
+                mo_,ec_,mont_=op['couronne'];nm=[z.name.startswith('Leaves_Palme') for z in M_[0].data.materials];haut_=[]
+                for o,m in PIECES[n]:
+                    b=bmesh.new();b.from_mesh(o.data);V_=[f for f in b.faces if nm[f.material_index]];tr_=[m@v.co for f in b.faces if not nm[f.material_index] for v in f.verts];h_=max(p.z for p in tr_);T_=[p for p in tr_ if p.z>h_-.25];haut_.append(sum(T_,Vector())/len(T_));bmesh.ops.delete(b,geom=V_,context='FACES');b.to_mesh(o.data);b.free()
+                fo_=[]
+                for k_,(r_,e_,i_) in enumerate(((0,1,0),(37,.82,1),(80,.6,2))):
+                    for o,m in piece_nature(mo_):
+                        d_=o.data.copy();z=d_.materials[0].copy();z.name='Leaves_Palme';d_.materials[0]=z;c_=bpy.data.objects.new(o.name,d_);s.collection.objects.link(c_);fo_.append((c_,Matrix.Translation(haut_[0]+Vector((0,0,mont_+.12*i_)))@Matrix.Rotation(math.radians(r_),4,'Z')@Matrix.Scale(ec_*e_,4)@Matrix.Diagonal((1,1,.8+.5*i_,1))@m))
+                PIECES[n]=PIECES[n]+fo_
     if op.get('touffe'): # une touffe d'épis fondue en un seul objet
         import bmesh;bm=bmesh.new();g_=np.random.default_rng(3)
         for i in range(op['touffe']):
@@ -159,7 +190,7 @@ def poser(nom,x,y,r=0,e=1,z=0,cat=None):
     M=Matrix.Translation((x,y,z))@Matrix.Rotation(math.radians(r),4,'Z')@Matrix.Scale(e,4)
     for o,m in (PIECES.get(nom) or piece(nom)):
         n=bpy.data.objects.new(nom,o.data);n.matrix_world=M@m;s.collection.objects.link(n)
-        mat=o.data.materials[0].name if o.data.materials else ''
+        mat=' '.join(z.name for z in o.data.materials if z) if nom.startswith('Palmier') else o.data.materials[0].name if o.data.materials else ''
         n.pass_index=CAT[cat] if cat else (3 if any(k in mat for k in('Leaves','Vine')) else 4 if any(k in mat for k in('Grass','Flower')) else 5)
 # --- matières ---
 def noeuds(m): return m.node_tree.nodes,m.node_tree.links
@@ -539,7 +570,7 @@ if quoi=='plan':
     else:
         q=D['marche'];ok=(dmer(X,Y)<-1.)&(X>q['ouest'])&(X<q['est'])&(Y>q['sud'])&(Y<q['nord'])&(druis(X,Y)>.35)&(dplat(X,Y)>.45)
         for t in D['planchers']+D.get('passages',[]):
-            d_=segs([t['de'],t['a']],X,Y);a_,b_=np.array(t['de'],float),np.array(t['a'],float);l_=np.hypot(*(b_-a_));v_=(b_-a_)/l_;le_=(X-a_[0])*v_[0]+(Y-a_[1])*v_[1];tr_=np.abs((X-a_[0])*v_[1]-(Y-a_[1])*v_[0]);dd_=(tr_<t['demi']+.5)&(le_>0)&(le_<l_);ok=np.where(dd_,d_<t['demi']-.25,ok)
+            d_=segs([t['de'],t['a']],X,Y);a_,b_=np.array(t['de'],float),np.array(t['a'],float);l_=np.hypot(*(b_-a_));v_=(b_-a_)/l_;le_=(X-a_[0])*v_[0]+(Y-a_[1])*v_[1];tr_=np.abs((X-a_[0])*v_[1]-(Y-a_[1])*v_[0]);dd_=(tr_<t['demi']+.5)&(le_>0)&(le_<l_);ok=np.where(dd_,(d_<t['demi']-.25)|(ok if t.get('borde') else False),ok) # borde : le plancher longe la terre, on y monte par le côté
     for q in PERCE:ok|=(segs(q['points'],X,Y)<q['largeur']-.1)&(Y<q['nord'])
     for m in D['maisons']:
         a=math.radians(-m['tourne']);u=(X-m['ou'][0])*math.cos(a)-(Y-m['ou'][1])*math.sin(a);v=(X-m['ou'][0])*math.sin(a)+(Y-m['ou'][1])*math.cos(a);ok&=~((abs(u)<m['demi'][0]+.35)&(abs(v)<m['demi'][1]+.45))
@@ -553,7 +584,7 @@ if os.environ.get('ARENE'):
     if VIDE:
         noms={*(D['vegetation'].get('falaise') or {'modeles':[]})['modeles'],*(m for g in D['vegetation'].values() if isinstance(g,dict) and 'modeles' in g for m in g['modeles'])}
         for o in list(s.objects):
-            if o.name.split('.')[0] in noms and not hors(o.matrix_world.translation.x,o.matrix_world.translation.y):bpy.data.objects.remove(o)
+            if o.name.split('.')[0] in noms and not any(abs(o.matrix_world.translation.x-q[1])+abs(o.matrix_world.translation.y-q[2])<.02 for q in AR.get('objets',[])) and not hors(o.matrix_world.translation.x,o.matrix_world.translation.y):bpy.data.objects.remove(o)
         LAMPES=[l for l in LAMPES]
     from arene import photographier;photographier(s,D,A,quoi,os.environ['ARENE'],int(ppm),ech,cote,C,BX1,BY0,BY1,mm,msol,bord);sys.exit()
 # --- prise de vue ---
