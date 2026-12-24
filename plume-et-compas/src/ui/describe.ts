@@ -84,10 +84,11 @@ export function cardHtml(content: Content, inst: { id: string; upgraded: boolean
   const combo = card.combo.length ? `<div class="c-combo"><span>${icon("ui-serie")}${esc(texts.quiz.combo)}</span>${card.combo.map(line).join("")}</div>` : "";
   const flavor = !card.effects.length && def.flavor ? `<p class="c-flavor">${esc(def.flavor)}</p>` : "";
   const body = `${card.effects.map(line).join("")}${combo}${kw}${flavor}`;
+  const cheaper = card.cost < def.cost;
   const long = body.replace(/<[^>]*>/g, "").length > 46;
   return (
     `<div class="card t-${def.type} r-${def.rarity} ${inst.upgraded ? "up" : ""} ${long ? "wordy" : ""} ${o.cls ?? ""}" ${o.attrs ?? ""} style="--theme:${theme?.color ?? "#3b4275"};${o.style ?? ""}">` +
-    `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
+    `<span class="c-cost ${card.keywords.has("unplayable") ? "none" : cheaper ? "less" : ""}">${card.keywords.has("unplayable") ? "" : card.cost}</span>` +
     `<span class="c-name"><span>${esc(card.name)}</span></span>` +
     `<span class="c-art">${icon(def.art)}</span>` +
     (deck ? `<span class="c-deck" style="--deck:${deck.color}" title="${esc(fmt(content.ui.decks.own, { deck: deck.name }))}">${icon(deck.icon)}</span>` : "") +
@@ -103,6 +104,8 @@ export function cardNotes(content: Content, inst: { id: string; upgraded: boolea
   const card = resolveCard(content, inst);
   const { texts, rules } = content;
   const notes: string[] = [];
+  // sans cette ligne, une amélioration qui ne baisse que le coût passe inaperçue : le texte de la carte est le même
+  if (card.cost < card.def.cost) notes.push(`<p class="cheaper">${icon("ui-encre")}<b>${esc(fmt(texts.cheaper, { n: card.cost, old: card.def.cost }))}</b></p>`);
   const legendary = card.def.rarity === "legendary";
   if (legendary && !inCombat) notes.push(`<p class="legend-note">${icon("ui-legende")}<span><b>${esc(texts.rarities.legendary)}</b> — ${esc(texts.legendary.note)}</span></p>`);
   if (needsQuiz(content, card.def)) {
