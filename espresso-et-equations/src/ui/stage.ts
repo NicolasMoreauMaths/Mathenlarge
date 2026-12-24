@@ -13,6 +13,8 @@ type LayerName = keyof typeof scene.layers;
 /** Les places de la file : devant la caisse, puis en remontant vers la porte */
 const QUEUE: Pt[] = [[3.4, 3.8], [3.4, 3.12], [3.4, 2.44], [3.62, 1.9], [4.3, 1.9], [4.98, 1.9], [5.66, 1.9], [6.34, 1.9], [7.02, 1.9]];
 const DOOR: Pt = [8.6, 1.9], OUT: Pt = [9.1, 2.45], NORTH = 8.4, SOUTH = -5.2;
+/** Le kiosque : le cadrage sur la place, et les places du serveur derrière le comptoir */
+const SQUARE = [250, 78, 1330, 1010], STALL = [3.35, 3.9, 2.95, 3.35];
 /** Les tables : la salle, puis la grande salle, puis la terrasse. needs : l'agrandissement qui les apporte */
 const TABLES = [...COLS.salle.map(([x, y]) => ({ x: x!, y: y!, needs: "" })), ...COLS.aile.map(([x, y]) => ({ x: x!, y: y!, needs: "grande_salle" })), ...COLS.terrasse.map(([x, y]) => ({ x: x!, y: y!, needs: "terrasse" }))];
 /** Dans la grande salle, l'allée par laquelle on rejoint chaque table */
@@ -26,11 +28,11 @@ type Float = { text: string; x: number; y: number; age: number; kind: "good" | "
 type Worker = { who: string; x: number; goal: number; wait: number; step: number; spots: readonly number[] };
 export type Tick = { revenue: number; sold: number; lost: number; slot: number; progress: number; items: Record<string, number> };
 export type StageEvent = "sale" | "lost" | "enter" | "cup";
-export type Look = { upgrades: readonly string[]; events: readonly string[]; mood: "day" | "evening"; crowd: boolean; cafe: Cafe; staff: readonly string[]; cast: readonly Seat[]; /** le local voisin est à louer */ vacant: boolean; music: boolean; /** la soirée de fin : ceux qui dansent */ party: readonly string[] | null; /** place à laisser libre sur les bords, en pixels : haut, droite, bas, gauche */ pad: readonly [number, number, number, number] };
+export type Look = { upgrades: readonly string[]; events: readonly string[]; mood: "day" | "evening"; crowd: boolean; cafe: Cafe; staff: readonly string[]; cast: readonly Seat[]; /** le local voisin est à louer */ vacant: boolean; /** le petit kiosque du début, ou la salle */ place: "salle" | "kiosque"; music: boolean; /** la soirée de fin : ceux qui dansent */ party: readonly string[] | null; /** place à laisser libre sur les bords, en pixels : haut, droite, bas, gauche */ pad: readonly [number, number, number, number] };
 
 export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   const ctx = canvas.getContext("2d")!, images = new Map<string, HTMLImageElement | HTMLCanvasElement>(), rng = createRng("salle", "decor"), back = document.createElement("canvas"), bctx = back.getContext("2d")!;
-  let look: Look = { upgrades: [], events: [], mood: "day", crowd: false, cafe, staff: [], cast: [], vacant: false, music: false, party: null, pad: [0, 0, 0, 0] }, view = { k: 1, dx: 0, dy: 0 }, raf = 0, last = 0, clock = 0, dusk = 0, backKey = "", quiet = 0.4;
+  let look: Look = { upgrades: [], events: [], mood: "day", crowd: false, cafe, staff: [], cast: [], vacant: false, place: "salle", music: false, party: null, pad: [0, 0, 0, 0] }, view = { k: 1, dx: 0, dy: 0 }, raf = 0, last = 0, clock = 0, dusk = 0, backKey = "", quiet = 0.4;
   let shot: number[] = [28, 28, 1644, 1272], guests: Guest[] = [], floats: Float[] = [], taken = new Set<number>(), nextWalker = 1, nextNote = 0, nextHeart = 3, nextCode = 5, steam: { x: number; y: number; age: number; r: number }[] = [], dust: { x: number; y: number; vx: number; vy: number; age: number; r: number }[] = [], still = false;
   /** Quand chaque objet est apparu : un achat tombe en place, au lieu de surgir */
   const born = new Map<string, { at: number; seen: number }>(); let frameNo = 0;
@@ -50,9 +52,11 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     return c;
   }
   const load = (path: string) => new Promise<void>((ok) => { if (images.has(path)) return ok(); const im = new Image(); im.onload = () => { images.set(path, path.includes("quartier") ? soften(im) : im); backKey = ""; ok(); }; im.onerror = () => ok(); im.src = path; });
+  const kiosk = () => look.place === "kiosque";
   const has = (id: string) => look.upgrades.includes(id), on = (id: string) => look.events.includes(id), hired = (id: string) => look.staff.includes(id);
   /** Seulement ce qui se voit : les autres sols, murs et meubles se chargent quand on les choisit */
   const wanted = (): LayerName[] => {
+    if (kiosk()) return ["quartier", "kiosque-fond", "kiosque", "chevalet", "reverbere"];
     const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[];
     return ["quartier", "fond", ...room, ...(has("grande_salle") ? ["aile", "aile-facade", ...room.map((n) => `aile-${n}`)] : []), `comptoir-${c.counter}`, `table-${c.furniture}`, `chaise-${c.furniture}-n`, `chaise-${c.furniture}-o`, "machine", "machine-rapide", "radio", "panneau", "facade", "chevalet", "reverbere", "terrasse", "parasol", "a-louer", "p-cafe", "p-vase", "p-journal", "p-ordi",
       ...c.items.map((i) => `d-${i}`), "am-isolation", "am-enseigne", "am-carte_fidelite", "am-vitrine_froide", "ev-travaux_rue", "ev-fete_ecole"].filter((n) => n in scene.layers) as LayerName[];
@@ -64,7 +68,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   // ─── Cadrage ───
   /** La partie du décor à montrer : elle s'élargit quand le café s'agrandit */
   const roomShot = () => [has("grande_salle") ? -240 : 60, 92, 1455, has("grande_salle") ? 1240 : has("terrasse") ? 1170 : 1110];
-  const goalShot = () => look.party ? roomShot() : [has("grande_salle") ? -292 : 28, 28, 1644, has("terrasse") ? 1385 : has("grande_salle") ? 1330 : 1272];
+  const goalShot = () => kiosk() ? SQUARE : look.party ? roomShot() : [has("grande_salle") ? -292 : 28, 28, 1644, has("terrasse") ? 1385 : has("grande_salle") ? 1330 : 1272];
   function fit() {
     const dpr = canvas.width / (canvas.clientWidth || 1), [top, right, bottom, left] = look.pad, w = canvas.clientWidth - left - right, hgt = canvas.clientHeight - top - bottom, [x0, y0, x1, y1] = shot as [number, number, number, number], k = Math.max(0.05, Math.min((w - 16) / (x1 - x0), (hgt - 12) / (y1 - y0)));
     view = { k: k * dpr, dx: (left + w / 2 - ((x0 + x1) / 2) * k) * dpr, dy: (top + hgt / 2 - ((y0 + y1) / 2) * k) * dpr };
@@ -97,11 +101,15 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
   }
   const seated = (g: Guest) => g.mode === "sit" && !g.path.length, edge = (y: number) => Math.min(1, Math.max(0, Math.min((NORTH - y) / 1.4, (y - SOUTH) / 1.4)));
   const guest = (g: Guest) => person(g.who, g.x, g.y, seated(g) ? 1 : g.row, seated(g) ? STEPS + 1 : g.walking ? 1 + (Math.floor(g.step) % STEPS) : 0, g.flip, !seated(g), g.x > 8 ? edge(g.y) : 1);
-  const worker = (p: Worker) => { const go = Math.abs(p.goal - p.x) > 0.02; person(p.who, p.x, 5.62, go && p.goal < p.x ? 0 : 1, go ? 1 + (Math.floor(p.step) % STEPS) : 0, go && p.goal > p.x, true, 1, hop(p.x)); };
+  const worker = (p: Worker) => { const go = Math.abs(p.goal - p.x) > 0.02; person(p.who, p.x, kiosk() ? 5.42 : 5.62, go && p.goal < p.x ? 0 : 1, go ? 1 + (Math.floor(p.step) % STEPS) : 0, go && p.goal > p.x, true, 1, hop(p.x)); };
   /** Le petit saut en rythme */
   const hop = (beat: number, height = 9) => (look.party && !still && !posing ? Math.abs(Math.sin((clock * 1.9 + beat * 0.37) * Math.PI)) * height : 0);
   /** Ce qui ne bouge pas, derrière tout le monde : dessiné une fois, puis recopié */
   function backdrop() {
+    if (kiosk()) {
+      const key = [view.k, view.dx, view.dy, back.width, "kiosque"].join("|"); if (key === backKey) return;
+      moving = false; bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, back.width, back.height); bctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy); bctx.imageSmoothingQuality = "high"; layer("quartier", bctx); layer("kiosque-fond", bctx); backKey = moving ? "" : key; return;
+    }
     const c = look.cafe, room = [c.floor !== "parquet" && `sol-${c.floor}`, c.walls !== "sauge" && `mur-${c.walls}`].filter(Boolean) as string[], big = has("grande_salle"), items = ["plantes", "guirlande", "neon", "bibliotheque"].filter((i) => c.items.includes(i)), key = [view.k, view.dx, view.dy, back.width, big, look.vacant, c.name, room.join(), items.join(), has("isolation"), has("terrasse")].join("|");
     for (const n of ["quartier", "fond", ...room, ...(big ? ["aile", ...room.map((r) => `aile-${r}`)] : []), "panneau", ...items.map((i) => `d-${i}`), has("isolation") && "am-isolation", has("terrasse") && "terrasse", look.vacant && !big && "a-louer"]) if (n && born.has(n)) born.get(n)!.seen = frameNo;
     if (key === backKey) return;
@@ -122,9 +130,13 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     frameNo++; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); if (!canvas.width) return;
     backdrop(); ctx.drawImage(back, 0, 0); ctx.setTransform(view.k, 0, 0, view.k, view.dx, view.dy); ctx.imageSmoothingQuality = "high"; moving = false;
     const c = look.cafe, chair = (k: number, side: string) => { const t = TABLES[k]!, [dx, dy] = at(t.x, t.y); layer(`chaise-${c.furniture}-${side}`, ctx, dx - scene.origin[0]!, dy - scene.origin[1]!, `chaise${k}${side}${c.furniture}`); };
+    if (kiosk()) {
+      worker(you); layer("kiosque"); vapour(); const out = [...guests.map((g) => ({ z: g.x - g.y, go: () => guest(g) })), { z: 10.15 - 3.95, go: () => layer("reverbere") }, { z: 9.55 - 1.15, go: () => layer("chevalet") }]; for (const i of out.sort((a, b) => a.z - b.z)) i.go();
+      weather(); evening(); bubbles(); return;
+    }
     for (const p of behind) if (hired(p.who)) worker(p); worker(you);
     layer(`comptoir-${c.counter}`); layer(has("machine_rapide") ? "machine-rapide" : "machine"); if (has("vitrine_froide")) layer("am-vitrine_froide"); if (has("carte_fidelite")) layer("am-carte_fidelite"); layer("radio");
-    for (const s of steam) { ctx.fillStyle = `rgba(255,250,240,${0.26 * (1 - s.age)})`; ctx.beginPath(); ctx.arc(s.x + Math.sin(s.age * 5 + s.r) * 5, s.y - s.age * 70, s.r * (0.6 + s.age), 0, 7); ctx.fill(); }
+    vapour();
     const inside: { z: number; go: () => void }[] = [], outside: { z: number; go: () => void }[] = [];
     TABLES.forEach((t, k) => {
       if (t.needs && !has(t.needs)) return;
@@ -149,13 +161,14 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     for (const d of dust) { ctx.fillStyle = `rgba(238,222,196,${0.75 * (1 - d.age)})`; ctx.beginPath(); ctx.arc(d.x + d.vx * d.age, d.y + d.vy * d.age, d.r * (0.5 + d.age), 0, 7); ctx.fill(); }
     weather(); evening(); if (look.party) disco(); paper(); bubbles();
   }
+  const vapour = () => { for (const s of steam) { ctx.fillStyle = `rgba(255,250,240,${0.26 * (1 - s.age)})`; ctx.beginPath(); ctx.arc(s.x + Math.sin(s.age * 5 + s.r) * 5, s.y - s.age * 70, s.r * (0.6 + s.age), 0, 7); ctx.fill(); } };
   /** La lueur de l'écran change au rythme de la frappe */
   function screen(x: number, y: number) { const [a, b] = at(x - 0.1, y, 0.95), g = ctx.createRadialGradient(a, b, 2, a, b, 70); g.addColorStop(0, `rgba(190,228,245,${0.2 + 0.1 * Math.sin(clock * 9) * Math.sin(clock * 2.3)})`); g.addColorStop(1, "rgba(190,228,245,0)"); ctx.fillStyle = g; ctx.fillRect(a - 70, b - 70, 140, 140); }
   /** Tout ce qui est visible, en unités du décor */
   const seen = () => { const x0 = -view.dx / view.k, y0 = -view.dy / view.k; return [x0, y0, x0 + canvas.width / view.k, y0 + canvas.height / view.k] as const; };
   /** Dehors : tout, sauf l'intérieur du café */
   function outdoors() {
-    const [x0, y0, x1, y1] = seen(), front = has("grande_salle") ? -3.45 : -0.05; ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0);
+    const [x0, y0, x1, y1] = seen(), front = has("grande_salle") ? -3.45 : -0.05; ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); if (kiosk()) return;
     ([[-0.25, 6.6, 3.1], [8.05, 6.6, 3.1], [8.05, 6.6, 0], [8.05, front, 0], [-0.25, front, 0], [-0.25, front, 3.1]] as const).forEach(([x, y, z], i) => { const [a, b] = at(x, y, z); if (i) ctx.lineTo(a, b); else ctx.moveTo(a, b); }); ctx.closePath();
   }
   function weather() {
@@ -180,6 +193,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     if (dusk < 0.01) return;
     const [x0, y0, x1, y1] = seen(); ctx.save(); ctx.globalCompositeOperation = "source-atop"; outdoors(); ctx.fillStyle = `rgba(28,28,70,${0.24 * dusk})`; ctx.fill("evenodd"); ctx.fillStyle = `rgba(38,34,74,${(look.party ? 0.16 : 0.44) * dusk})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); if (look.party) { outdoors(); ctx.fillStyle = `rgba(24,22,60,${0.36 * dusk})`; ctx.fill("evenodd"); }
     const lights: (readonly [number, number, number, number, number])[] = [[2.1, 4.6, 1.5, 330, 0.27], [3.9, 4.6, 1.5, 330, 0.27], [5.7, 4.6, 1.5, 330, 0.27], [10.15, 3.95, 2.8, 260, 0.42], [1.5, 2.4, 0.8, 300, 0.2], [15.95, -3.5, 2.7, 240, 0.4], [15.95, 14, 2.7, 240, 0.4]];
+    if (kiosk()) lights.splice(0, 5, [2.9, 4.8, 2.6, 300, 0.42], [4.25, 4.8, 2.6, 300, 0.42], [3.5, 3.4, 0.4, 330, 0.3], [10.15, 3.95, 2.8, 260, 0.42]);
     if (has("grande_salle")) lights.push([0.4, -0.35, 1.5, 320, 0.34], [4.6, -1.8, 0.8, 340, 0.2]); if (has("terrasse")) lights.push([9.05, -1.6, 0.8, 260, 0.22]); if (look.cafe.items.includes("guirlande")) lights.push([0.2, 3.6, 2.8, 360, 0.1], [2.4, 6.2, 2.8, 360, 0.08]); if (look.cafe.items.includes("neon")) lights.push([1, 6.3, 1.8, 170, 0.2]);
     for (const [x, y, z, r, a] of lights) { const [a0, b0] = at(x, y, z), g = ctx.createRadialGradient(a0, b0, 4, a0, b0, r); g.addColorStop(0, `rgba(255,196,110,${a * dusk * (look.party && x < 8 ? 0.7 : 1.5)})`); g.addColorStop(1, "rgba(255,196,110,0)"); ctx.fillStyle = g; ctx.fillRect(a0 - r, b0 - r, 2 * r, 2 * r); }
     ctx.restore();
@@ -249,6 +263,7 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     return c.y > 3 ? (c.flip ? [[2.7, y0], [2.7, 4.05], [c.x, 4.05], [c.x, c.y]] : [[2.7, y0], [2.7, c.y], [c.x, c.y]]) : c.x < 3 ? [[2.7, y0], [2.7, 2.58], [c.x, 2.58], [c.x, c.y]] : [[4.6, y0], [4.6, c.flip ? c.y : 1.62], [c.x, c.flip ? c.y : 1.62], [c.x, c.y]];
   }
   function sit(g: Guest) {
+    if (kiosk()) return false; // au kiosque, on emporte sa tasse
     const open = SEATS.flatMap((s, i) => ((!s.needs || has(s.needs)) && !taken.has(i) && !look.cast.some((p) => p.table - 1 === s.table && (p.side === "o") === s.flip) ? [i] : []));
     if (!open.length || (day && (taken.size >= 4 + SEATS.filter((s) => s.needs && has(s.needs)).length * 0.6 || rng() < 0.25))) return false; // il faut garder du monde pour la file
     const seat = open[Math.floor(rng() * open.length)]!; taken.add(seat); g.seat = seat; g.mode = "sit"; g.wait = day ? 4 + rng() * 4 : 14 + rng() * 20; g.path = pathTo(seat, g.y);
@@ -313,13 +328,13 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     });
     guests = guests.filter((g) => !(g.mode === "leave" && !g.path.length));
     floats = floats.filter((f) => (f.age += dt * 0.8) < 1);
-    for (const p of [you, ...behind]) { const gap = p.goal - p.x; if (Math.abs(gap) > 0.02) { p.x += Math.sign(gap) * Math.min(Math.abs(gap), 1.5 * d); p.step += d * 8; } else if ((p.wait -= d) < 0) { p.goal = p.spots[Math.floor(rng() * p.spots.length)]!; p.wait = 1 + rng() * (day ? 1 : 3); } }
+    for (const p of [you, ...behind]) { const gap = p.goal - p.x; if (Math.abs(gap) > 0.02) { p.x += Math.sign(gap) * Math.min(Math.abs(gap), 1.5 * d); p.step += d * 8; } else if ((p.wait -= d) < 0) { { const spots = kiosk() ? STALL : p.spots; p.goal = spots[Math.floor(rng() * spots.length)]!; } p.wait = 1 + rng() * (day ? 1 : 3); } }
     serve(d); dance(dt); dust = dust.filter((p) => (p.age += dt * 1.6) < 1);
     const rise = (text: string, x: number, y: number, z: number, kind: Float["kind"]) => { const [a, b] = at(x, y, z); floats.push({ text, x: a, y: b, age: 0, kind, drift: (rng() - 0.5) * 6 }); };
-    if (look.music && (nextNote -= dt) < 0) { nextNote = 0.9 + rng() * 0.9; rise(["♪", "♫", "♩"][Math.floor(rng() * 3)]!, 6.28, 4.68, 1.65, "note"); }
+    if (look.music && !kiosk() && (nextNote -= dt) < 0) { nextNote = 0.9 + rng() * 0.9; rise(["♪", "♫", "♩"][Math.floor(rng() * 3)]!, 6.28, 4.68, 1.65, "note"); }
     if ((nextHeart -= dt) < 0) { nextHeart = 3.5 + rng() * 4; const a = look.cast.find((p) => p.who === "lea"), b = look.cast.find((p) => p.who === "tom"); if (a && b && a.table === b.table) { const t = TABLES[a.table - 1]!; rise("♥", t.x - 0.2, t.y + 0.3, 1.6, "love"); } }
     if ((nextCode -= dt) < 0) { nextCode = 2.5 + rng() * 4; const m = look.cast.find((p) => p.prop === "ordi"); if (m) { const t = TABLES[m.table - 1]!; rise(["π", "x²", "{ }", "+1", "√2", "%"][Math.floor(rng() * 6)]!, t.x - 0.5, t.y, 1.7, "code"); } }
-    if (rng() < dt * 7) { const [x, y] = at(5.55, 4.75, 2); steam.push({ x: x + (rng() - 0.5) * 60, y, age: 0, r: 9 + rng() * 9 }); }
+    if (rng() < dt * 7) { const [x, y] = kiosk() ? at(2.68, 4.72, 1.9) : at(5.55, 4.75, 2); steam.push({ x: x + (rng() - 0.5) * 60, y, age: 0, r: 9 + rng() * 9 }); }
     steam = steam.filter((c) => (c.age += dt * 0.7) < 1);
   }
   let serving = 0;
@@ -352,7 +367,8 @@ export function createStage(canvas: HTMLCanvasElement, cafe: Cafe) {
     loading, resize, locate, play, preloadIcons,
     start() { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(frame); },
     set(next: Partial<Look>) {
-      const before = look; look = { ...look, ...next }; if (before.crowd && !look.crowd) empty(); void fetchLook();
+      const before = look; look = { ...look, ...next }; if (before.crowd && !look.crowd) empty();
+      if (before.place !== look.place) { guests = []; taken.clear(); steam = []; born.clear(); quiet = 0.5; backKey = ""; you.x = you.goal = 3.35; shot = [...goalShot()]; fit(); requestAnimationFrame(() => canvas.dispatchEvent(new CustomEvent("stage-resize"))); } void fetchLook();
       // Une place prise par un habitué, ou une table qui n'existe plus : celui qui y était s'en va
       for (const g of guests) if (g.seat >= 0) { const s = SEATS[g.seat]!; if ((s.needs && !has(s.needs)) || look.cast.some((p) => p.table - 1 === s.table && (p.side === "o") === s.flip) || look.cast.some((p) => p.who === g.who)) { taken.delete(g.seat); g.seat = -1; leave(g); if (s.needs && !has(s.needs)) g.path = []; } }
       if (next.party !== undefined && next.party !== before.party) { posing = false; confetti = []; dancers = (look.party ?? []).slice(0, FLOOR.length).map((who, i) => ({ who, x: FLOOR[i]![0], y: FLOOR[i]![1], to: FLOOR[i]!, beat: i, step: 0, row: 1, flip: i % 2 === 1 })); if (look.party) burst(170); }

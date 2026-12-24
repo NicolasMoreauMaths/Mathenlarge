@@ -2,6 +2,7 @@
 import { rankGoals, weekOf } from "../engine/dashboard.ts";
 import { threadsOf } from "../engine/story.ts";
 import type { Scenario, Settings, Term } from "../schemas/index.ts";
+import { goalText } from "./morning.ts";
 import type { App } from "./app.ts";
 import { eur, h, percent, pic, plural, portrait, signed } from "./dom.ts";
 import { faceOf } from "./story.ts";
@@ -34,16 +35,19 @@ export function createDialogs(app: App) {
     if (week) return void open("etoile", "Ta meilleure semaine", [h("p", { class: "mission" }, week.best == null ? "Fais le plus grand bénéfice possible cette semaine : ce sera ton premier record." : `Bats ton record : ${signed(week.best)} de bénéfice en une semaine.`),
       h("p", null, `Semaine ${week.number} : ${signed(week.profit)} après ${plural(week.played, "jour")} sur ${week.length}.`), h("p", { class: "quiet" }, "On additionne les bénéfices de chaque journée, sans les travaux ni les formations.")]);
     const { engine, run } = app, sc = engine.scenarioOf(run), ok = (text: string, yes: boolean) => h("td", { class: yes ? "yes" : "no" }, text, h("span", null, yes ? " ✓" : ""));
-    open("etoile", "Ta mission", [h("p", { class: "mission" }, sc.mission), h("p", null, `Voici ce qu'il faut à la fin des ${sc.duration_days} jours. Un ✓ : c'est bon pour l'instant.`),
+    // Le chemin : ce qui est fait, l'objectif du moment, et ce qui attend derrière
+    const { path } = sc, at = run.path && path ? run.path.done : null, unit = at != null && path && h("ol", { class: "path" }, path.steps.map((x, k) => { const goal = k === at ? engine.goalOf(run) : null; return h("li", { class: k < at ? "done" : k === at ? "now" : "later" }, h("span", { class: "path-pic" }, pic(x.reward.icon), k > at && pic("cadenas", "lock")), h("div", null, h("strong", null, k < at ? x.reward.title : goalText({ step: x, value: x.goal.value })), h("small", null, k < at ? "C'est ouvert" : `Pour ouvrir : ${x.reward.title.toLowerCase()}`), goal && h("span", { class: "goal-bar" }, h("i", { style: `width:${goal.percent}%` })))); }));
+    if (sc.prologue) return void open("etoile", "Tes objectifs", [h("p", { class: "mission" }, sc.mission), unit]);
+    open("etoile", "Ta mission", [h("p", { class: "mission" }, sc.mission), unit, h("p", null, `Voici ce qu'il faut à la fin des ${sc.duration_days} jours. Un ✓ : c'est bon pour l'instant.`),
       h("table", { class: "goals" }, h("thead", null, h("tr", null, ["Rang", "Bénéfice net", "Clients servis", "Gaspillage"].map((x) => h("th", { scope: "col" }, x)))), h("tbody", null, rankGoals(engine, run).map((g) => h("tr", null, h("th", { scope: "row" }, pic(`rang-${g.rank}`, "", `Rang ${g.rank}`)), ok(`${eur(g.profit)} ou plus`, g.profitOk), ok(`${percent(g.satisfaction)} ou plus`, run.history.length > 0 && g.satisfactionOk), ok(`${percent(g.waste)} ou moins`, run.history.length > 0 && g.wasteOk))))),
       h("p", { class: "quiet" }, "Bénéfice net : les bénéfices de chaque journée, moins le prix des travaux et des formations, plus les primes d'audit et l'argent des rencontres.")]);
   }
-  function confirm(title: string, text: string, yes: string, act: () => void) {
-    const d = open("alerte", title, [h("p", null, text), h("div", { class: "row" }, h("button", { type: "button", class: "btn creme", on: { click: () => d.close() } }, "Annuler"), h("button", { type: "button", class: "btn brique", on: { click: () => { document.querySelectorAll("dialog").forEach((x) => x.close()); act(); } } }, yes))], "small");
+  function confirm(title: string, text: string, yes: string, act: () => void, no = "Annuler") {
+    const d = open("alerte", title, [h("p", null, text), h("div", { class: "row" }, h("button", { type: "button", class: `btn ${no === "Annuler" ? "creme" : "vert"}`, "data-dialog": "no", on: { click: () => d.close() } }, no), h("button", { type: "button", class: "btn brique", on: { click: () => { document.querySelectorAll("dialog").forEach((x) => x.close()); act(); } } }, yes))], "small");
   }
   function intro(sc: Scenario) {
     open("logo", sc.title, [h("p", { class: "lead" }, sc.intro), h("p", { class: "mission" }, pic("etoile"), sc.mission),
-      h("ul", { class: "intro-facts" }, [["pieces", `${eur(sc.starting_cash)} en caisse`], ["loyer", `${eur(sc.fixed_costs.rent)} de loyer par jour`], ["calendrier", plural(sc.duration_days, "jour")]].map(([i, t]) => h("li", null, pic(i!), t!))),
+      h("ul", { class: "intro-facts" }, [["pieces", `${eur(sc.starting_cash)} en caisse`], ...(app.save.profile.nest_egg ? [["caisse", `+ ${eur(app.save.profile.nest_egg)} gagnés au kiosque`]] : []), ["loyer", `${eur(sc.fixed_costs.rent)} de loyer par jour`], ["calendrier", plural(sc.duration_days, "jour")]].map(([i, t]) => h("li", null, pic(i!), t!))),
       h("div", { class: "row" }, h("button", { type: "button", class: "btn vert", "data-start": sc.id, on: { click: () => app.start(sc.id) } }, "Prendre les clés"))]);
   }
   /** La radio du comptoir : une station par ambiance, et les deux volumes */
