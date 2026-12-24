@@ -15,7 +15,7 @@ for g,m in G.items():
     o.save(f'{O}/planches/{g}.webp',**(dict(lossless=True,quality=60,method=3) if g=='donnees' else dict(quality=92,alpha_quality=100,method=4)));print(g,len(F),o.size,os.path.getsize(f'{O}/planches/{g}.webp')//1000,'Ko')
 json.dump(I,open(O+'/planches/index.json','w'))
 C=[os.path.relpath(os.path.join(r,n),O) for r,_,N in os.walk(O+'/contenu') for n in N if n.endswith('.json')]
-D=set(re.findall(r'images/[\w/-]+\.svg',open(O+'/moteur/jeu.js').read()))|{f'images/icones/{n}.svg' for n in('moon-stars','moon','sun','sun-horizon','speaker-high','speaker-slash')}|fixes # posées par le style : elles restent en fichiers
+D=set(re.findall(r'images/[\w/-]+\.svg',open(O+'/moteur/jeu.js').read()))|{f'images/icones/{n}.svg' for n in('moon-stars','moon','sun','sun-horizon','speaker-high','speaker-slash','device-mobile','device-tablet')}|fixes # posées par le style : elles restent en fichiers
 C+=[f for f in T if re.match(r'images/(icones|touches)/[\w-]+\.svg$',f) and f not in D]+[f for f in('CREDITS.md','LISEZ-MOI.md','contenu/histoire.ink') if f in T][2:]
 json.dump({f:open(f'{O}/{f}').read() for f in sorted(C)},open(O+'/planches/contenu.json','w'),ensure_ascii=False)
 for f in C:os.remove(f'{O}/{f}')
