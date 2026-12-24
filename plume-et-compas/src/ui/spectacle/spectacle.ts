@@ -7,21 +7,30 @@ import svgs from "virtual:assets";
 import type { CombatEvent } from "../../engine/combat.ts";
 import type { Content } from "../../content/types.ts";
 import gestes from "./gestes.json";
+import { app } from "../app.ts";
+import { Marques } from "./marques.ts";
+import type { Perso } from "./perso.ts";
+import { PERSOS } from "./persos/index.ts";
 import { Scene, douce, hasard, lance, parmi, rebond } from "./scene.ts";
 import type { Nom, Point } from "./scene.ts";
 
-const NUIT = 0x1f2347, BLANC = 0xfffdf6, OR = 0xf3b32a, FLAMME = 0xe8622a, ROUGE = 0xd7442f, VERT = 0x2f9c8f, VIOLET = 0x7a4fb5, GRIS = 0x8d90a8, /** l'encre bue par le papier : assez pâle pour lire par-dessus */ LAVIS = 0x8c95cf, FEUILLE = 0x4c9a4a;
-const TACHES: Nom[] = ["tache0", "tache1", "tache2", "tache3", "tache4", "tache5", "tache6", "tache7"];
-const GOUTTES: Nom[] = ["goutte0", "goutte1", "goutte2"];
-const JETS: Nom[] = ["jet0", "jet1", "jet2", "jet3", "jet4", "jet5"];
+export const NUIT = 0x1f2347, BLANC = 0xfffdf6, OR = 0xf3b32a, FLAMME = 0xe8622a, ROUGE = 0xd7442f, VERT = 0x2f9c8f, VIOLET = 0x7a4fb5, GRIS = 0x8d90a8, FEUILLE = 0x4c9a4a;
+export const TACHES: Nom[] = ["tache0", "tache1", "tache2", "tache3", "tache4", "tache5", "tache6", "tache7"];
+export const FUMEES: Nom[] = ["fumee0", "fumee1"];
+export const GOUTTES: Nom[] = ["goutte0", "goutte1", "goutte2"];
+export const JETS: Nom[] = ["jet0", "jet1", "jet2", "jet3", "jet4", "jet5"];
 type Geste = keyof typeof gestes;
 const GESTE = new Map((Object.entries(gestes) as [Geste, string[]][]).flatMap(([g, l]) => l.map((a) => [a, g] as const)));
 
-type Zone = Point & { l: number; bas: number };
-type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; suite: number; tourne: boolean };
-const css = (c: number): string => `#${c.toString(16).padStart(6, "0")}`;
+export type Zone = Point & { l: number; bas: number };
+/** Un bout du monstre, sa place de départ et sa direction depuis le centre. */
+export type Morceau = { m: Mesh; x: number; y: number; dx: number; dy: number };
+export type Carte = { dessin: Sprite | null; pret: Promise<void>; geste: Geste; art: string; force: number; rate: boolean; /** nombre de vols déjà faits */ suite: number; attaque: boolean; /** un Rebond vient de servir */ rebond: boolean };
+export const css = (c: number): string => `#${c.toString(16).padStart(6, "0")}`;
+/** Une encre foncée est bue par le papier : la tache doit rester pâle, on lit par-dessus. */
+const sombre = (c: number): boolean => (c >> 16) + ((c >> 8) & 255) + (c & 255) < 380;
 /** Le dessin sans ce que les effets ont pu lui ajouter. */
-const brut = (svg: SVGElement): string => { const c = svg.cloneNode(true) as SVGElement; c.removeAttribute("style"); return c.outerHTML; };
+export const brut = (svg: SVGElement): string => { const c = svg.cloneNode(true) as SVGElement; c.removeAttribute("style"); return c.outerHTML; };
 const calme = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calm");
 
 export class Spectacle {
@@ -30,20 +39,47 @@ export class Spectacle {
   private carte: Carte | null = null;
   private dessins = new Map<string, Promise<Texture>>();
   private assaillant: Zone | null = null;
-  private derniereTache = -9999;
-  private s: Scene;
-  private constructor(s: Scene) { this.s = s; }
+  /** dernière grande éclaboussure : quand, et sur qui */
+  private derniereTache = { t: -9999, x: 0 };
+  /** monstres dont le dessin est remplacé un instant par des morceaux */
+  private caches = new Map<string, number>();
+  private marques: Marques;
+  readonly s: Scene;
+  perso: Perso = PERSOS.plume!;
+  /** bonnes réponses d'affilée */
+  serie = 0;
+  private constructor(s: Scene) {
+    this.s = s;
+    this.marques = new Marques(s, async (svg) => (await this.texture(brut(svg), 420)).source.resource as HTMLCanvasElement);
+  }
   static async creer(): Promise<Spectacle | null> { const s = await Scene.creer(); return s && new Spectacle(s); }
 
   get enMarche(): boolean { return this.actif && !calme(); }
   /** Après chaque affichage. */
   monter(): void {
-    const c = document.querySelector<HTMLElement>(".combat");
-    document.documentElement.classList.toggle("avec-spectacle", this.enMarche);
+    const c = document.querySelector<HTMLElement>(".combat"), page = document.documentElement, deck = app.run?.deckId ?? "plume";
+    this.perso = PERSOS[deck] ?? PERSOS.plume!;
+    page.classList.toggle("avec-spectacle", this.enMarche);
+    page.dataset.perso = deck;
     this.s.remonter(this.enMarche ? c : null);
-    if (c && this.enMarche) for (const el of c.querySelectorAll<HTMLElement>(".enemy .sprite, .hand .card")) this.preparer(el);
+    if (!c) return;
+    if (!this.enMarche) { this.marques.retirer(c); return; }
+    if (app.run?.screen.kind === "combat") page.style.setProperty("--elan", String(Math.min(6, app.run.screen.combat.streak)));
+    for (const el of c.querySelectorAll<HTMLElement>(".enemy .sprite")) this.preparer(el);
+    for (const ref of this.caches.keys()) c.querySelector(`[data-ref="${ref}"]`)?.classList.add("sans-dessin");
+    this.marquer();
   }
-  nouveauCombat(): void { this.s.essuyer(); this.derniereTache = -9999; this.carte = null; }
+  private marquer(): void {
+    const c = document.querySelector<HTMLElement>(".combat");
+    if (c) this.marques.poser(c, css(PERSOS.encrier!.c.encre), this.perso === PERSOS.gomme);
+  }
+  nouveauCombat(): void { this.s.essuyer(); this.derniereTache = { t: -9999, x: 0 }; this.poserCarte(); this.serie = 0; this.caches.clear(); this.marques.vider(); }
+  /** Cache le dessin d'un monstre (même si le jeu réaffiche la page entre-temps), ou le rend. */
+  cacher(el: HTMLElement, oui: boolean): void {
+    const ref = el.dataset.ref ?? "", n = (this.caches.get(ref) ?? 0) + (oui ? 1 : -1);
+    if (n > 0) this.caches.set(ref, n); else this.caches.delete(ref);
+    document.querySelector(`.combat [data-ref="${ref}"]`)?.classList.toggle("sans-dessin", n > 0);
+  }
 
   // ── Dessins du jeu, en textures ──────────────────────────────────────────
 
@@ -51,7 +87,7 @@ export class Spectacle {
     const svg = el.querySelector("svg");
     if (el.classList.contains("sprite") && svg) void this.texture(brut(svg), 420);
   }
-  private texture(svg: string, cote: number, vignette = false): Promise<Texture> {
+  texture(svg: string, cote: number, vignette = false): Promise<Texture> {
     const cle = `${cote}${vignette}${svg}`;
     let t = this.dessins.get(cle);
     if (!t) {
@@ -80,7 +116,7 @@ export class Spectacle {
     }
     return t;
   }
-  private zone(el: HTMLElement | null): Zone {
+  zone(el: HTMLElement | null): Zone {
     const r = (el?.querySelector(".sprite") ?? el ?? document.body).getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height * 0.52, l: r.width, bas: r.top + r.height * 0.93 };
   }
@@ -100,8 +136,11 @@ export class Spectacle {
         if (!def) return;
         this.poserCarte();
         const main = document.querySelector<HTMLElement>(`.hand [data-uid="${ev.uid}"]`);
-        if (def.rarity === "legendary") { await this.legende(def.art); return; }
-        this.lever(def.art, main, ev.outcome === "wrong", ev.multiplier);
+        if (def.rarity === "legendary") { this.serie = ev.streak; await this.perso.legende(this, def.art); return; }
+        const perdue = this.serie;
+        this.serie = ev.streak;
+        const c = this.lever(def.art, main, ev.outcome === "wrong", ev.multiplier, def.type === "attack");
+        if (ev.outcome === "wrong") this.perso.faute?.(this, c, perdue);
         if (ev.outcome === "none") await this.s.pause(120);
         return;
       }
@@ -109,40 +148,48 @@ export class Spectacle {
         if (ev.target === "player") { this.griffer(z(), ev.amount, ev.blocked); return; }
         const c = this.carte;
         if (c && ev.source === "player") { await this.voler(c, z()); this.frapper(c, z(), el!, ev.amount, ev.affinity === "weak"); }
-        else this.bulles(z(), VIOLET);
+        else if (ev.source === "player") { if (this.perso.riposte) await this.perso.riposte(this, z()); else this.choc(z(), 0.8, this.perso.c.vif); }
+        else this.suinter(z());
         return;
       }
       case "block":
-        if (ev.target === "player") await this.rendre(z());
+        if (ev.target === "player" && !this.enAttente) await this.rendre(z());
         this.bouclier(z(), ev.target === "player");
         return;
       case "heal":
-        if (ev.target === "player") await this.rendre(z());
+        if (ev.target === "player" && !this.enAttente) await this.rendre(z());
         for (let i = this.s.nombre(14); i--;) this.monteEtoile(z(), i % 2 ? FEUILLE : OR, "etoile5");
         return;
       case "status": {
         const def = content.statuses[ev.status];
+        if (ev.status === "rebond" && ev.stacks < 0 && this.carte) this.carte.rebond = true;
         if (ev.stacks <= 0 || !def) return;
-        if (this.carte?.dessin && this.carte.suite === 0) await (ev.target === "player" ? this.rendre(z()) : this.voler(this.carte, z()));
-        if (def.kind === "debuff") { if (ev.status === "tache") this.eclabousser(z(), 0.8); else this.brouillard(z()); }
+        if (ev.target === "player" && this.perso.etat && await this.perso.etat(this, ev.status, z())) return;
+        if (this.carte?.dessin && this.carte.suite === 0 && !this.enAttente) await (ev.target === "player" ? this.rendre(z()) : this.voler(this.carte, z()));
+        if (def.kind === "debuff") { if (ev.status === "tache") { this.eclabousser(z(), 0.8); void this.s.pause(260).then(() => this.marquer()); } else this.brouillard(z()); }
         else this.elan(z());
         return;
       }
       case "enemy_move": this.poserCarte(); this.assaillant = z(); this.poussiere(z()); return;
-      case "death": await this.briser(el!, z()); return;
-      case "draw": case "energy": this.poserCarte(); return;
+      case "death": await (this.perso.mort ?? ((s, e, zone) => s.briser(e, zone)))(this, el!, z()); return;
+      case "replay": await this.perso.rejoue?.(this); return;
+      case "take_back": { const def = content.cards[ev.id]; this.poserCarte(); if (def) await this.perso.reprend?.(this, def.art); return; }
+      case "draw": case "energy": if (!this.enAttente) this.poserCarte(); return;
       case "end": this.poserCarte(); if (ev.result === "won") this.fete(); return;
       default: return;
     }
   }
 
+  /** Une attaque levée qui n'a pas encore frappé : ce qui arrive au personnage ne la consomme pas. */
+  private get enAttente(): boolean { return !!this.carte?.attaque && !this.carte.suite; }
+
   // ── La carte devient un projectile ───────────────────────────────────────
 
-  private lever(art: string, main: HTMLElement | null, rate: boolean, mult: number): void {
-    const r = main?.getBoundingClientRect(), h = this.zone(document.querySelector("[data-ref=player]"));
+  private lever(art: string, main: HTMLElement | null, rate: boolean, mult: number, attaque: boolean): Carte {
+    const p = this.perso.c, r = main?.getBoundingClientRect(), h = this.heros();
     const de = r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.3 } : h;
     const t = Math.max(84, Math.min(140, innerWidth * 0.2)), a = { x: h.x + h.l * 0.55, y: Math.max(h.y - h.l * 0.75 - t * 0.2, (document.querySelector(".hud")?.getBoundingClientRect().bottom ?? 0) + t * 0.62) };
-    const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, tourne: false };
+    const c: Carte = { dessin: null, pret: Promise.resolve(), geste: GESTE.get(art) ?? "frappe", art, force: rate ? 0.6 : Math.min(1.7, Math.max(1, mult)), rate, suite: 0, attaque, rebond: false };
     this.carte = c;
     c.pret = (async () => {
       const d = c.dessin = this.s.poser(await this.texture(svgs[art] ?? "", 240, true), { ...de, taille: t });
@@ -152,33 +199,48 @@ export class Spectacle {
         d.position.set(de.x + (a.x - de.x) * e, de.y + (a.y - de.y) * e - Math.sin(u * Math.PI) * 50);
         d.scale.set(k * (0.6 + 0.55 * rebond(u)));
         d.rotation = (1 - e) * -2.4;
-        if (Math.random() < 0.5 * this.s.qualite) this.s.grain(parmi(GOUTTES), { x: d.x, y: d.y, taille: hasard(6, 15), teinte: rate ? GRIS : or ? parmi([OR, FLAMME, NUIT]) : NUIT, couche: "bas", vx: hasard(-30, 30), vy: hasard(-20, 60), poids: 260, vie: 0.5, vers: 0.2 });
+        if (Math.random() < 0.5 * this.s.qualite) this.s.grain(parmi(GOUTTES), { x: d.x, y: d.y, taille: hasard(6, 15), teinte: rate ? GRIS : or ? parmi([p.vif, p.feu, p.encre]) : p.encre, couche: "bas", vx: hasard(-30, 30), vy: hasard(-20, 60), poids: 260, vie: 0.5, vers: 0.2 });
       });
-      if (rate) { for (let i = 3; i--;) this.s.grain(parmi(["fumee0", "fumee1"] as Nom[]), { ...a, taille: t * 0.9, teinte: GRIS, alpha: 0.7, vx: hasard(-40, 40), vy: hasard(-60, -20), vrille: hasard(-1, 1), vie: 0.7, vers: 1.7 }); }
+      if (rate) { for (let i = 3; i--;) this.s.grain(parmi(FUMEES), { ...a, taille: t * 0.9, teinte: GRIS, alpha: 0.7, vx: hasard(-40, 40), vy: hasard(-60, -20), vrille: hasard(-1, 1), vie: 0.7, vers: 1.7 }); }
       else if (or) {
         // bonne réponse : l'élan se voit, et grandit avec la série
-        const o = this.s.poser("anneau", { ...a, taille: 10, teinte: OR, couche: "bas" });
+        const o = this.s.poser("anneau", { ...a, taille: 10, teinte: p.vif, couche: "bas" });
         void this.s.anim(380, (u) => { o.scale.set((t * 2.3 * c.force * douce(u)) / 230); o.alpha = 1 - u; }).then(() => o.destroy());
-        for (let i = this.s.nombre(12 * c.force); i--;) { const w = hasard(0, 6.28), v = hasard(120, 300) * c.force; this.s.grain(parmi(["etoile5", "etoile"] as Nom[]), { ...a, taille: hasard(14, 30), teinte: parmi([OR, FLAMME]), vx: Math.cos(w) * v, vy: Math.sin(w) * v, frein: 3, vrille: hasard(-5, 5), vie: hasard(0.4, 0.8), vers: 0.2 }); }
+        for (let i = this.s.nombre(12 * c.force); i--;) { const w = hasard(0, 6.28), v = hasard(120, 300) * c.force; this.s.grain(parmi(["etoile5", "etoile"] as Nom[]), { ...a, taille: hasard(14, 30), teinte: parmi([p.vif, p.feu]), vx: Math.cos(w) * v, vy: Math.sin(w) * v, frein: 3, vrille: hasard(-5, 5), vie: hasard(0.4, 0.8), vers: 0.2 }); }
+        this.perso.levee?.(this, c, a.x, a.y, t);
       }
     })();
+    return c;
   }
   private async voler(c: Carte, z: Zone): Promise<void> {
     await c.pret;
     if (!c.dessin) return;
-    const h = this.zone(document.querySelector("[data-ref=player]"));
+    const h = this.heros();
     if (c.suite++) { c.dessin.visible = true; c.dessin.position.set(h.x + h.l * 0.4, h.y - h.l * 0.5); }
     const d = c.dessin, de = { x: d.x, y: d.y }, recul = { x: de.x - (z.x - de.x) * 0.08, y: de.y - (z.y - de.y) * 0.08 }, cap = Math.atan2(z.y - de.y, z.x - de.x), courbe = c.suite % 2 ? -46 : 46;
     if (c.suite === 1) await this.s.anim(90, (u) => { d.position.set(de.x + (recul.x - de.x) * u, de.y + (recul.y - de.y) * u); });
-    const teinte = c.rate ? GRIS : c.force >= 1.5 ? OR : NUIT;
+    if (c.rebond && c.suite === 1) {
+      // le Rebond : un ricochet sur la ligne du cahier avant de frapper
+      const r = { x: (recul.x + z.x) / 2, y: z.bas + 6 };
+      await this.s.anim(170, (u) => { const e = lance(u); d.position.set(recul.x + (r.x - recul.x) * u, recul.y + (r.y - recul.y) * e); d.rotation = u * 5; this.trainee(c, d.x, d.y, 1.2); });
+      const o = this.s.poser("anneau", { ...r, taille: 150, teinte: this.perso.c.feu, hauteur: 0.35 }), ko = o.scale.x, kh = o.scale.y;
+      void this.s.anim(320, (u) => { o.scale.set(ko * (0.3 + douce(u)), kh * (0.3 + douce(u))); o.alpha = 1 - u; }).then(() => o.destroy());
+      this.poussiere({ ...z, x: r.x });
+      recul.x = r.x; recul.y = r.y; c.force *= 1.15;
+    }
     await this.s.anim(c.suite === 1 ? 190 : 130, (u) => {
       const e = lance(u), x = recul.x + (z.x - recul.x) * e, y = recul.y + (z.y - recul.y) * e + Math.sin(e * Math.PI) * courbe;
       d.position.set(x, y);
       d.rotation = c.geste === "compas" || c.geste === "frappe" ? e * 9 : Math.sin(e * 3) * 0.5;
-      this.s.grain("trace", { x, y, taille: 90, tour: cap + Math.PI / 2, teinte, alpha: 0.75, couche: "bas", vx: 0, vy: 0, vie: 0.22, vers: 0.5 });
-      if (Math.random() < this.s.qualite) this.s.grain(parmi(GOUTTES), { x, y, taille: hasard(6, 16), teinte, couche: "bas", vx: hasard(-60, 60), vy: hasard(-60, 60), poids: 400, vie: 0.45, vers: 0.2 });
+      this.trainee(c, x, y, cap);
     });
     d.visible = false;
+  }
+  private trainee(c: Carte, x: number, y: number, cap: number): void {
+    const p = this.perso.c, teinte = c.rate ? GRIS : c.force >= 1.5 ? p.vif : p.encre;
+    if (this.perso.trace && !c.rate) { this.perso.trace(this, c, x, y, cap); return; }
+    this.s.grain("trace", { x, y, taille: 90, tour: cap + Math.PI / 2, teinte, alpha: 0.75, couche: "bas", vx: 0, vy: 0, vie: 0.22, vers: 0.5 });
+    if (Math.random() < this.s.qualite) this.s.grain(parmi(GOUTTES), { x, y, taille: hasard(6, 16), teinte, couche: "bas", vx: hasard(-60, 60), vy: hasard(-60, 60), poids: 400, vie: 0.45, vers: 0.2 });
   }
   /** La carte revient au personnage (défense, soin, élan). */
   private async rendre(z: Zone): Promise<void> {
@@ -201,60 +263,65 @@ export class Spectacle {
   // ── Impacts ──────────────────────────────────────────────────────────────
 
   private frapper(c: Carte, z: Zone, el: HTMLElement, degats: number, faible: boolean): void {
-    const f = c.force * (faible ? 1.2 : 1) * Math.min(1.25, 0.85 + degats / 40), teinte = c.rate ? GRIS : NUIT;
+    const f = c.force * (faible ? 1.2 : 1) * Math.min(1.25, 0.85 + degats / 40), p = this.perso.c;
     this.s.arret(c.rate ? 0 : 40 + 45 * (f - 0.8));
-    if (c.rate) { this.tacheMonstre(z, 0.55, GRIS); this.gouttes(z, 6, GRIS, 0.7); return; }
-    if (c.geste === "plume") this.trait(z, f);
-    else if (c.geste === "eclair") this.foudre(z, f);
-    else if (c.geste === "coupe") void this.couper(el, z, f);
-    else if (c.geste === "compas") this.cercle(z, f);
-    else if (c.geste === "encre") this.eclabousser(z, f * 1.15);
-    else this.choc(z, f, OR);
-    if (c.geste !== "eclair") this.gouttes(z, 16 * f, c.force >= 1.5 ? OR : teinte, f);
-    if (faible) this.choc({ ...z, x: z.x + z.l * 0.3, y: z.y - z.l * 0.3 }, 0.55, OR);
+    if (c.rate) { this.tacheMonstre(z, 0.55, GRIS); this.gouttes(z, 6, 0.7, GRIS); return; }
+    if (!this.perso.coup?.(this, c, z, el, f)) {
+      if (c.geste === "plume") this.trait(z, f);
+      else if (c.geste === "eclair") this.foudre(z, f);
+      else if (c.geste === "coupe") void this.couper(el, z, f);
+      else if (c.geste === "compas") this.cercle(z, f);
+      else if (c.geste === "encre") this.eclabousser(z, f * 1.15);
+      else this.choc(z, f, p.vif);
+    }
+    if (c.geste !== "eclair") this.gouttes(z, 16 * f, f);
+    if (faible) this.choc({ ...z, x: z.x + z.l * 0.3, y: z.y - z.l * 0.3 }, 0.55, p.feu);
     this.secouer(3 + 5 * f);
   }
   /** Étoile de bande dessinée : une tache pointue, cernée d'encre. */
-  private choc(z: Zone, f: number, coeur: number): void {
+  choc(z: Zone, f: number, coeur: number): void {
     const t = z.l * 1.15 * f, tour = hasard(0, 6);
-    const l = [this.s.poser("tache5", { ...z, taille: t * 1.18, tour, teinte: NUIT }), this.s.poser("tache5", { ...z, taille: t, tour, teinte: coeur }), this.s.poser("tache5", { ...z, taille: t * 0.6, tour: tour + 0.4, teinte: BLANC })];
+    const l = [this.s.poser("tache5", { ...z, taille: t * 1.18, tour, teinte: this.perso.c.encre }), this.s.poser("tache5", { ...z, taille: t, tour, teinte: coeur }), this.s.poser("tache5", { ...z, taille: t * 0.6, tour: tour + 0.4, teinte: BLANC })];
     this.grossir(l, 340);
   }
-  private grossir(l: Sprite[], ms: number): void {
+  grossir(l: Sprite[], ms: number): void {
     const k = l.map((s) => s.scale.x);
     void this.s.anim(ms, (u) => l.forEach((s, i) => { s.scale.set(k[i]! * (0.3 + 0.7 * rebond(Math.min(1, u * 2.6)))); s.alpha = Math.min(1, (1 - u) * 3); s.rotation += 0.006; })).then(() => l.forEach((s) => s.destroy()));
   }
-  private gouttes(z: Zone, n: number, teinte: number, f: number): void {
+  /** Ce qui s'envole d'un coup et retombe sur le papier : gouttes, figures ou miettes, selon le personnage. */
+  gouttes(z: Zone, n: number, f: number, teinte?: number): void {
+    const p = this.perso.c, encre = p.grains[0]!.startsWith("goutte") || teinte !== undefined;
     for (let i = this.s.nombre(n); i--;) {
-      const a = hasard(-3.0, -0.1), v = hasard(160, 520) * Math.sqrt(f), t = hasard(6, 22);
-      this.s.grain(parmi(GOUTTES), {
-        x: z.x + hasard(-0.2, 0.2) * z.l, y: z.y + hasard(-0.2, 0.2) * z.l, taille: t, teinte, vx: Math.cos(a) * v, vy: Math.sin(a) * v, poids: 1150, vrille: hasard(-9, 9), vie: 1.4,
-        sol: z.bas + hasard(-6, 26), auSol: (x, y) => this.s.tacher(parmi([...GOUTTES, ...TACHES]), x, y, t * hasard(1.3, 2.4), css(teinte === NUIT ? LAVIS : teinte), 0.5),
+      const a = hasard(-3.0, -0.1), v = hasard(160, 520) * Math.sqrt(f), t = encre ? hasard(6, 22) : hasard(11, 24), c = teinte ?? parmi(p.teintes);
+      this.s.grain(encre ? parmi(GOUTTES) : parmi(p.grains), {
+        x: z.x + hasard(-0.2, 0.2) * z.l, y: z.y + hasard(-0.2, 0.2) * z.l, taille: t, teinte: c, vx: Math.cos(a) * v, vy: Math.sin(a) * v, poids: 1150, vrille: hasard(-9, 9), vie: 1.4,
+        sol: z.bas + hasard(-6, 26),
+        ...(encre ? { auSol: (x: number, y: number) => this.s.tacher(parmi([...GOUTTES, ...TACHES]), x, y, t * hasard(1.3, 2.4), css(sombre(c) ? p.lavis : c), 0.5) } : {}),
       });
     }
   }
-  private tacheMonstre(z: Zone, f: number, teinte: number): void {
+  tacheMonstre(z: Zone, f: number, teinte: number): void {
     const s = this.s.poser(parmi(TACHES), { x: z.x + hasard(-0.08, 0.08) * z.l, y: z.y, taille: z.l * f, tour: hasard(0, 6), teinte }), k = s.scale.x, y = s.y;
     void this.s.anim(620, (u) => { s.scale.set(k * rebond(Math.min(1, u * 4))); s.y = y + z.l * 0.16 * u * u; s.alpha = Math.min(1, (1 - u) * 2.2); }).then(() => s.destroy());
   }
   /** Un grand coup de plume, tracé d'un bout à l'autre. */
-  private trait(z: Zone, f: number): void {
-    const groupe = new Container(), cache = new Graphics(), long = z.l * 1.35 * Math.min(f, 1.3), or = f >= 1.45;
+  trait(z: Zone, f: number, o: { bord?: number; encre?: number; tour?: number; epais?: number } = {}): void {
+    const p = this.perso.c, groupe = new Container(), cache = new Graphics(), long = z.l * 1.35 * Math.min(f, 1.3), h = o.epais ?? 1;
     const nom = parmi(["trait0", "trait1"] as Nom[]);
-    const fond = this.s.poser(nom, { x: 0, y: 0, taille: long * 1.06, teinte: or ? OR : BLANC, hauteur: 1.4 }), encre = this.s.poser(nom, { x: 0, y: 0, taille: long, teinte: NUIT });
+    const fond = this.s.poser(nom, { x: 0, y: 0, taille: long * 1.06, teinte: o.bord ?? BLANC, hauteur: 1.4 * h }), encre = this.s.poser(nom, { x: 0, y: 0, taille: long, teinte: o.encre ?? p.encre, hauteur: h });
     groupe.addChild(fond, encre, cache);
     groupe.mask = cache;
     groupe.position.set(z.x, z.y);
-    groupe.rotation = parmi([-0.55, -0.35, 0.4]);
+    groupe.rotation = o.tour ?? parmi([-0.55, -0.35, 0.4]);
     this.s.ajouter(groupe, "haut");
     void this.s.anim(520, (u) => {
-      const p = Math.min(1, u * 4.2);
-      cache.clear().rect(-long * 0.6, -long * 0.6, long * 1.2 * douce(p), long * 1.2).fill(0xffffff);
+      const e = Math.min(1, u * 4.2);
+      cache.clear().rect(-long * 0.6, -long * 0.6, long * 1.2 * douce(e), long * 1.2).fill(0xffffff);
       groupe.alpha = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45;
     }).then(() => groupe.destroy({ children: true }));
-    this.s.tacher(parmi(JETS), z.x + hasard(-0.3, 0.3) * z.l, z.bas, z.l * 0.8 * f, css(LAVIS), 0.6);
+    this.s.tacher(parmi(JETS), z.x + hasard(-0.3, 0.3) * z.l, z.bas, z.l * 0.8 * f, css(p.lavis), 0.6);
   }
-  private foudre(z: Zone, f: number): void {
+  foudre(z: Zone, f: number): void {
     void this.s.assombrir(0.62, 60).then(() => this.s.pause(260)).then(() => this.s.assombrir(0, 320));
     const haut = z.bas + 10, tir = (retard: number, dx: number, nom: Nom, large: number) => {
       void this.s.pause(retard + 1).then(() => {
@@ -287,22 +354,22 @@ export class Spectacle {
       this.s.ajouter(s, "monstres");
       return s;
     };
-    const a = moitie(true), b = moitie(false), fin = f >= 1.45 ? OR : BLANC;
-    const barre = [this.s.poser("trait1", { x: z.x, y: z.y, taille: z.l * 1.95 * Math.min(f, 1.3), teinte: fin, hauteur: 0.75 }), this.s.poser("trait1", { x: z.x, y: z.y, taille: z.l * 1.85 * Math.min(f, 1.3), teinte: ROUGE, hauteur: 0.42 })];
+    const a = moitie(true), b = moitie(false), fin = f >= 1.45 ? this.perso.c.feu : BLANC, vif = this.perso === PERSOS.plume ? ROUGE : this.perso.c.vif;
+    const barre = [this.s.poser("trait1", { x: z.x, y: z.y, taille: z.l * 1.95 * Math.min(f, 1.3), teinte: fin, hauteur: 0.75 }), this.s.poser("trait1", { x: z.x, y: z.y, taille: z.l * 1.85 * Math.min(f, 1.3), teinte: vif, hauteur: 0.42 })];
     const k = barre.map((s) => s.scale.x);
-    svg.style.visibility = "hidden";
+    this.cacher(el, true);
     await this.s.anim(620, (u) => {
       const e = u < 0.2 ? douce(u / 0.2) : u < 0.55 ? 1 : 1 - rebond((u - 0.55) / 0.45);
       a.position.set(z.x + z.l * 0.2 * f * e, y0 + z.l / 2 - z.l * 0.07 * e); a.rotation = 0.12 * e;
       b.position.set(z.x - z.l * 0.16 * f * e, y0 + z.l / 2 + z.l * 0.03 * e); b.rotation = -0.05 * e;
       barre.forEach((s, i) => { s.scale.x = k[i]! * douce(Math.min(1, u * 5)); s.alpha = u < 0.45 ? 1 : Math.max(0, 1 - (u - 0.45) * 4); });
     });
-    if (!el.classList.contains("dying")) svg.style.visibility = "";
+    this.cacher(el, false);
     [a, b, ...barre].forEach((s) => s.destroy());
   }
   /** Le compas plante sa pointe, trace le cercle et le referme. */
-  private cercle(z: Zone, f: number): void {
-    const g = new Graphics(), r = z.l * 0.62 * Math.min(1.2, f), couleur = f >= 1.45 ? FLAMME : ROUGE;
+  cercle(z: Zone, f: number): void {
+    const g = new Graphics(), r = z.l * 0.62 * Math.min(1.2, f), couleur = this.perso === PERSOS.plume ? (f >= 1.45 ? FLAMME : ROUGE) : this.perso.c.vif;
     this.s.ajouter(g, "haut");
     void this.texture(svgs["card-compas"] ?? "", 240, true).then((t) => {
       const c = this.s.poser(t, { ...z, taille: z.l * 0.5 });
@@ -313,23 +380,34 @@ export class Spectacle {
         if (Math.random() < this.s.qualite) this.s.grain("etoile5", { x: z.x + Math.cos(w) * r, y: z.y + Math.sin(w) * r, taille: hasard(8, 20), teinte: parmi([OR, couleur]), vx: hasard(-90, 90), vy: hasard(-120, 40), poids: 400, vie: 0.6, vers: 0.2, vrille: 5 });
       }).then(() => { c.destroy(); });
     }).then(() => {
-      this.choc(z, 0.75 * f, OR);
-      const o = [NUIT, couleur].map((teinte, i) => this.s.poser("anneau", { ...z, taille: r * 2.4, teinte, couche: i ? "haut" : "bas" })), k = o[0]!.scale.x;
+      this.choc(z, 0.75 * f, this.perso.c.feu);
+      const o = [this.perso.c.encre, couleur].map((teinte, i) => this.s.poser("anneau", { ...z, taille: r * 2.4, teinte, couche: i ? "haut" : "bas" })), k = o[0]!.scale.x;
       return this.s.anim(360, (u) => { o.forEach((s, i) => { s.scale.set(k * (1 + (0.35 + i * 0.2) * douce(u))); s.alpha = 0.55 * (1 - u); }); g.alpha = 1 - u; }).then(() => { o.forEach((s) => s.destroy()); g.destroy(); });
     });
   }
-  private eclabousser(z: Zone, f: number): void {
+  eclabousser(z: Zone, f: number): void {
     // la carte tache souvent deux fois de suite : une seule grande éclaboussure, puis des gouttes
-    const t = performance.now(), deja = t - this.derniereTache < 1100;
-    this.gouttes(z, (deja ? 8 : 16) * f, NUIT, f * 1.2);
+    const p = PERSOS.encrier!.c, t = performance.now(), deja = t - this.derniereTache.t < 1100 && Math.abs(z.x - this.derniereTache.x) < z.l * 0.6;
+    this.gouttes(z, (deja ? 8 : 16) * f, f * 1.2, p.encre);
     if (deja) return;
-    this.derniereTache = t;
-    this.tacheMonstre(z, 0.95 * Math.min(1.25, f), NUIT);
-    for (let i = 3; i--;) {
-      const c = this.s.poser("coulure", { x: z.x + (i - 1) * z.l * 0.26, y: z.y, taille: z.l * hasard(0.4, 0.7), tour: 1.05, teinte: NUIT }), k = c.scale.y;
+    this.derniereTache = { t, x: z.x };
+    this.tacheMonstre(z, 0.95 * Math.min(1.25, f), p.encre);
+    this.couler(z, 3, p.encre);
+    for (let i = 2; i--;) this.s.tacher(parmi(JETS), z.x + hasard(-0.6, 0.6) * z.l, z.bas + hasard(-4, 14), z.l * hasard(0.6, 1.1) * f, css(p.lavis), 0.7);
+  }
+  /** Des coulures descendent le long du monstre. */
+  couler(z: Zone, n: number, teinte: number): void {
+    for (let i = n; i--;) {
+      const c = this.s.poser("coulure", { x: z.x + (i - (n - 1) / 2) * z.l * (0.78 / n), y: z.y, taille: z.l * hasard(0.4, 0.7), tour: 1.05, teinte }), k = c.scale.y;
       void this.s.anim(700, (u) => { c.scale.x = k * (0.3 + 0.9 * douce(u)); c.y = z.y + z.l * 0.3 * u; c.alpha = Math.min(1, (1 - u) * 2.5); }).then(() => c.destroy());
     }
-    for (let i = 2; i--;) this.s.tacher(parmi(JETS), z.x + hasard(-0.6, 0.6) * z.l, z.bas + hasard(-4, 14), z.l * hasard(0.6, 1.1) * f, css(LAVIS), 0.7);
+  }
+  /** L'encre agit au début du tour : elle goutte du monstre et la flaque grandit. */
+  private suinter(z: Zone): void {
+    const p = PERSOS.encrier!.c;
+    this.couler(z, 2, p.encre);
+    for (let i = this.s.nombre(10); i--;) { const t = hasard(8, 20); this.s.grain(parmi(GOUTTES), { x: z.x + hasard(-0.38, 0.38) * z.l, y: z.y + hasard(-0.1, 0.25) * z.l, taille: t, teinte: p.encre, vx: hasard(-12, 12), vy: 0, poids: 900, vie: 1.2, attente: hasard(0, 0.3), sol: z.bas + hasard(0, 14), auSol: (x, y) => this.s.tacher(parmi(GOUTTES), x, y, t * 2.2, css(p.lavis), 0.6) }); }
+    this.s.tacher(parmi(TACHES), z.x, z.bas + 4, z.l * 0.9, css(p.lavis), 0.5);
   }
   /** Les coups des monstres : l'encre rouge des corrections. */
   private griffer(z: Zone, degats: number, pare: number): void {
@@ -339,94 +417,83 @@ export class Spectacle {
     const l = [this.s.poser("ratures", { ...z, taille: t * 1.05, teinte: BLANC, tour }), this.s.poser("ratures", { ...z, taille: t, teinte: ROUGE, tour })], k = l[1]!.scale.x;
     this.s.arret(45);
     void this.s.anim(480, (u) => l.forEach((s) => { s.scale.set(k * cap * (0.7 + 0.3 * rebond(Math.min(1, u * 4))), k); s.alpha = Math.min(1, (1 - u) * 2); })).then(() => l.forEach((s) => s.destroy()));
-    this.gouttes(z, 3 + degats * 0.4, NUIT, 0.7);
+    this.gouttes(z, 3 + degats * 0.4, 0.7);
     this.secouer(5 + degats * 0.7);
   }
-  private bouclier(z: Zone, plein: boolean, choc = false): void {
+  bouclier(z: Zone, plein: boolean, choc = false): void {
     const t = Math.max(z.l, 96) * 1.45;
     void this.texture((svgs["ui-bouclier"] ?? "").replace(/currentColor/g, css(VERT)), 260).then((tx) => {
       const b = this.s.poser(tx, { ...z, taille: t * 0.8 }), k = b.scale.x, o = this.s.poser("anneau", { ...z, taille: t, teinte: VERT, couche: "bas" }), ko = o.scale.x;
       void this.s.anim(520, (u) => { b.scale.set(k * (choc ? 1 + 0.25 * Math.sin(u * 9) * (1 - u) : 0.4 + 0.6 * rebond(Math.min(1, u * 2.5)))); b.alpha = Math.min(1, (1 - u) * 2) * 0.92; o.scale.set(ko * (0.6 + 0.8 * douce(u))); o.alpha = 1 - u; }).then(() => { b.destroy(); o.destroy(); });
     });
+    if (plein) this.perso.garde?.(this, z, t);
     if (plein) for (let i = this.s.nombre(12); i--;) { const a = (i / 12) * 6.28, r = t * 0.9; this.s.grain("etoile5", { x: z.x + Math.cos(a) * r, y: z.y + Math.sin(a) * r, taille: hasard(12, 22), teinte: parmi([VERT, 0x8fb8de]), vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, vie: 0.4, vers: 0.3, vrille: 6 }); }
   }
-  private monteEtoile(z: Zone, teinte: number, nom: Nom): void {
+  monteEtoile(z: Zone, teinte: number, nom: Nom): void {
     this.s.grain(nom, { x: z.x + hasard(-0.5, 0.5) * z.l, y: z.bas, taille: hasard(14, 30), teinte, vx: hasard(-20, 20), vy: hasard(-190, -70), frein: 0.6, vrille: hasard(-3, 3), vie: hasard(0.7, 1.2), vers: 0.3, attente: hasard(0, 0.25) });
   }
-  private elan(z: Zone): void {
-    const o = this.s.poser("spirale", { ...z, taille: Math.max(z.l, 90) * 1.7, teinte: OR, couche: "bas" });
+  monterEnEtoiles(z: Zone): void { for (let i = this.s.nombre(14); i--;) this.monteEtoile(z, parmi([this.perso.c.vif, this.perso.c.feu, OR]), "etoile5"); }
+  elan(z: Zone): void {
+    const o = this.s.poser("spirale", { ...z, taille: Math.max(z.l, 90) * 1.7, teinte: this.perso.c.vif, couche: "bas" });
     void this.s.anim(700, (u) => { o.rotation = u * 7; o.alpha = Math.sin(u * Math.PI); }).then(() => o.destroy());
-    for (let i = this.s.nombre(16); i--;) this.monteEtoile(z, parmi([OR, FLAMME]), "etoile");
+    for (let i = this.s.nombre(16); i--;) this.monteEtoile(z, parmi([this.perso.c.vif, this.perso.c.feu]), "etoile");
   }
   private brouillard(z: Zone): void {
-    for (let i = this.s.nombre(7); i--;) this.s.grain(parmi(["fumee0", "fumee1"] as Nom[]), { x: z.x + hasard(-0.35, 0.35) * z.l, y: z.y + hasard(-0.2, 0.3) * z.l, taille: z.l * hasard(0.4, 0.7), teinte: VIOLET, alpha: 0.6, vx: hasard(-30, 30), vy: hasard(-60, -15), vrille: hasard(-0.8, 0.8), vie: hasard(0.6, 1), vers: 1.5, attente: hasard(0, 0.12) });
+    for (let i = this.s.nombre(7); i--;) this.s.grain(parmi(FUMEES), { x: z.x + hasard(-0.35, 0.35) * z.l, y: z.y + hasard(-0.2, 0.3) * z.l, taille: z.l * hasard(0.4, 0.7), teinte: VIOLET, alpha: 0.6, vx: hasard(-30, 30), vy: hasard(-60, -15), vrille: hasard(-0.8, 0.8), vie: hasard(0.6, 1), vers: 1.5, attente: hasard(0, 0.12) });
   }
-  private bulles(z: Zone, teinte: number): void {
-    for (let i = this.s.nombre(12); i--;) this.s.grain("halo", { x: z.x + hasard(-0.4, 0.4) * z.l, y: z.bas, taille: hasard(12, 30), teinte, vx: 0, vy: hasard(-160, -60), vie: hasard(0.4, 0.9), vers: 0.4, attente: hasard(0, 0.2) });
-  }
-  private poussiere(z: Zone): void {
-    for (let i = this.s.nombre(6); i--;) this.s.grain(parmi(["fumee0", "fumee1"] as Nom[]), { x: z.x + hasard(-0.4, 0.4) * z.l, y: z.bas, taille: z.l * hasard(0.18, 0.32), teinte: 0xc9b98f, alpha: 0.7, couche: "bas", vx: hasard(-110, 110), vy: hasard(-40, -5), frein: 3, vie: 0.6, vers: 1.7 });
+  poussiere(z: Zone): void {
+    for (let i = this.s.nombre(6); i--;) this.s.grain(parmi(FUMEES), { x: z.x + hasard(-0.4, 0.4) * z.l, y: z.bas, taille: z.l * hasard(0.18, 0.32), teinte: 0xc9b98f, alpha: 0.7, couche: "bas", vx: hasard(-110, 110), vy: hasard(-40, -5), frein: 3, vie: 0.6, vers: 1.7 });
   }
 
   // ── Fins ─────────────────────────────────────────────────────────────────
 
-  /** Le monstre vole en éclats, découpés dans son propre dessin. */
-  private async briser(el: HTMLElement, z: Zone): Promise<void> {
+  /** Découpe le monstre dans son propre dessin ; `triangles` en fractions de sa largeur. Le vrai dessin est caché. */
+  async morceaux(el: HTMLElement, z: Zone, triangles: Point[][]): Promise<Morceau[]> {
     const svg = el.querySelector<SVGElement>(".sprite svg");
-    if (!svg) return;
-    const t = await this.texture(brut(svg), 420), n = t.width;
-    const px = (t.source.resource as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, n, n).data, plein = (x: number, y: number) => px[(Math.min(n - 1, y | 0) * n + Math.min(n - 1, x | 0)) * 4 + 3]! > 90;
-    const N = this.s.qualite > 0.6 ? 9 : 6, pas = n / N, noeuds: Point[][] = [];
-    for (let j = 0; j <= N; j++) { noeuds.push([]); for (let i = 0; i <= N; i++) noeuds[j]!.push({ x: i % N ? (i + hasard(-0.32, 0.32)) * pas : i * pas, y: j % N ? (j + hasard(-0.32, 0.32)) * pas : j * pas }); }
-    const k = z.l / n, ox = z.x - z.l / 2, oy = z.y - z.l * 0.52, eclats: { m: Mesh; dx: number; dy: number }[] = [];
+    if (!svg) return [];
+    const t = await this.texture(brut(svg), 420), n = t.width, l: Morceau[] = [];
+    const px = (t.source.resource as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, n, n).data, plein = (x: number, y: number) => px[(Math.min(n - 1, (y * n) | 0) * n + Math.min(n - 1, (x * n) | 0)) * 4 + 3]! > 90;
+    for (const tri of triangles) {
+      const cx = (tri[0]!.x + tri[1]!.x + tri[2]!.x) / 3, cy = (tri[0]!.y + tri[1]!.y + tri[2]!.y) / 3;
+      if (cy > 0.9 || ![{ x: cx, y: cy }, ...tri.map((p) => ({ x: (p.x + cx) / 2, y: (p.y + cy) / 2 }))].some((p) => plein(p.x, p.y))) continue; // vide, ou l'ombre au sol
+      const m = new Mesh({ geometry: new MeshGeometry({ positions: new Float32Array(tri.flatMap((p) => [(p.x - cx) * z.l, (p.y - cy) * z.l])), uvs: new Float32Array(tri.flatMap((p) => [p.x, p.y])), indices: new Uint32Array([0, 1, 2]) }), texture: t });
+      m.position.set(z.x + (cx - 0.5) * z.l, z.y + (cy - 0.52) * z.l);
+      this.s.ajouter(m, "monstres");
+      l.push({ m, x: m.x, y: m.y, dx: cx - 0.5, dy: cy - 0.55 });
+    }
+    this.cacher(el, true);
+    return l;
+  }
+  /** Le monstre vole en éclats. */
+  async briser(el: HTMLElement, z: Zone): Promise<void> {
+    const N = this.s.qualite > 0.6 ? 9 : 6, noeuds: Point[][] = [], tris: Point[][] = [];
+    for (let j = 0; j <= N; j++) { noeuds.push([]); for (let i = 0; i <= N; i++) noeuds[j]!.push({ x: (i % N ? i + hasard(-0.32, 0.32) : i) / N, y: (j % N ? j + hasard(-0.32, 0.32) : j) / N }); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const [a, b, c, d] = [noeuds[j]![i]!, noeuds[j]![i + 1]!, noeuds[j + 1]![i + 1]!, noeuds[j + 1]![i]!];
-      for (const tri of (i + j) % 2 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
-        const cx = (tri[0]!.x + tri[1]!.x + tri[2]!.x) / 3, cy = (tri[0]!.y + tri[1]!.y + tri[2]!.y) / 3;
-        if (cy > n * 0.9 || ![{ x: cx, y: cy }, ...tri.map((p) => ({ x: (p.x + cx) / 2, y: (p.y + cy) / 2 }))].some((p) => plein(p.x, p.y))) continue; // vide, ou l'ombre au sol
-        const m = new Mesh({ geometry: new MeshGeometry({ positions: new Float32Array(tri.flatMap((p) => [p.x - cx, p.y - cy])), uvs: new Float32Array(tri.flatMap((p) => [p.x / n, p.y / n])), indices: new Uint32Array([0, 1, 2]) }), texture: t });
-        m.scale.set(k); m.position.set(ox + cx * k, oy + cy * k);
-        this.s.ajouter(m, "monstres");
-        eclats.push({ m, dx: (cx - n / 2) / n, dy: (cy - n * 0.55) / n });
-      }
+      tris.push(...((i + j) % 2 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]));
     }
-    svg.style.visibility = "hidden";
+    const eclats = await this.morceaux(el, z, tris);
     // un frisson, puis tout lâche
-    const depart = eclats.map((e) => ({ x: e.m.x, y: e.m.y }));
     this.s.arret(60);
-    await this.s.anim(170, (u) => eclats.forEach((e, i) => { const o = depart[i]!; e.m.position.set(o.x + e.dx * z.l * 0.16 * u + hasard(-2, 2), o.y + e.dy * z.l * 0.16 * u + hasard(-2, 2)); }));
-    this.choc(z, 1.15, OR);
+    await this.s.anim(170, (u) => eclats.forEach((e) => e.m.position.set(e.x + e.dx * z.l * 0.16 * u + hasard(-2, 2), e.y + e.dy * z.l * 0.16 * u + hasard(-2, 2))));
+    this.choc(z, 1.15, this.perso.c.vif);
     for (const e of eclats) this.s.lancer(e.m, { x: 0, y: 0, taille: 0, vx: e.dx * hasard(500, 1050) + hasard(-60, 60), vy: e.dy * hasard(300, 700) - hasard(180, 480), poids: 1250, vrille: hasard(-9, 9), vie: hasard(0.9, 1.5), vers: 0.55, sol: z.bas + hasard(-4, 22) });
-    this.gouttes(z, 26, NUIT, 1.5);
-    for (let i = 5; i--;) this.s.grain(parmi(["fumee0", "fumee1"] as Nom[]), { x: z.x + hasard(-0.3, 0.3) * z.l, y: z.y + hasard(-0.2, 0.3) * z.l, taille: z.l * 0.6, teinte: 0xc9b98f, alpha: 0.75, couche: "bas", vx: hasard(-120, 120), vy: hasard(-90, 10), frein: 2.5, vie: 0.8, vers: 1.8 });
-    this.s.tacher(parmi(JETS), z.x, z.bas, z.l * 1.5, css(LAVIS), 0.7);
+    this.gouttes(z, 26, 1.5);
+    this.nuage(z, 0xc9b98f);
+    this.s.tacher(parmi(JETS), z.x, z.bas, z.l * 1.5, css(this.perso.c.lavis), 0.7);
     this.secouer(12);
   }
+  nuage(z: Zone, teinte: number): void {
+    for (let i = 5; i--;) this.s.grain(parmi(FUMEES), { x: z.x + hasard(-0.3, 0.3) * z.l, y: z.y + hasard(-0.2, 0.3) * z.l, taille: z.l * 0.6, teinte, alpha: 0.75, couche: "bas", vx: hasard(-120, 120), vy: hasard(-90, 10), frein: 2.5, vie: 0.8, vers: 1.8 });
+  }
   private fete(): void {
-    for (let i = this.s.nombre(90); i--;) { const g = i % 2, v = hasard(500, 1050), a = g ? hasard(-1.35, -0.75) : hasard(-2.4, -1.8); this.s.grain(parmi(["etoile5", "tache0", "tache3", "trait1"] as Nom[]), { x: g ? 0 : innerWidth, y: innerHeight * 0.75, taille: hasard(12, 30), teinte: parmi([OR, ROUGE, VERT, 0x5b7fd0, FLAMME]), vx: Math.cos(a) * v, vy: Math.sin(a) * v, poids: 900, frein: 0.7, vrille: hasard(-8, 8), vie: hasard(1.2, 2.2), attente: hasard(0, 0.25) }); }
+    for (let i = this.s.nombre(90); i--;) { const g = i % 2, v = hasard(500, 1050), a = g ? hasard(-1.35, -0.75) : hasard(-2.4, -1.8); this.s.grain(parmi(["etoile5", "tache0", "tache3", "trait1"] as Nom[]), { x: g ? 0 : innerWidth, y: innerHeight * 0.75, taille: hasard(12, 30), teinte: parmi([OR, ROUGE, VERT, this.perso.c.vif, this.perso.c.feu]), vx: Math.cos(a) * v, vy: Math.sin(a) * v, poids: 900, frein: 0.7, vrille: hasard(-8, 8), vie: hasard(1.2, 2.2), attente: hasard(0, 0.25) }); }
   }
-  /** Carte légendaire : la page s'assombrit, la créature surgit. */
-  private async legende(art: string): Promise<void> {
-    const c = { x: innerWidth / 2, y: innerHeight * 0.52 }, t = Math.min(innerWidth * 0.95, innerHeight * 0.68);
-    const tx = await this.texture(svgs[art] ?? "", 640);
-    void this.s.assombrir(0.78, 220);
-    const cerne = this.s.poser("tache4", { ...c, taille: t * 1.45, teinte: NUIT });
-    const lueur = [this.s.poser("halo", { ...c, taille: t * 1.7, teinte: 0x4e49c4, alpha: 0 }), this.s.poser("rayons", { ...c, taille: t * 1.35, teinte: 0x8f86ff, alpha: 0 })];
-    const b = this.s.poser(tx, { ...c, taille: t }), k = b.scale.x, kc = cerne.scale.x;
-    this.secouer(9);
-    for (let i = this.s.nombre(40); i--;) this.s.grain("etincelle", { x: c.x + hasard(-0.6, 0.6) * t, y: c.y + t * 0.6, taille: hasard(16, 44), teinte: parmi([0xb9b2ff, OR, 0xffffff]), couche: "lumiere", vx: hasard(-40, 40), vy: hasard(-420, -120), vie: hasard(0.7, 1.4), vers: 0.2, attente: hasard(0, 0.5) });
-    await this.s.anim(1050, (u) => {
-      const e = Math.min(1, u * 3.2), s = Math.min(1, (1 - u) * 5);
-      b.position.y = c.y + t * 0.55 * (1 - rebond(e)); b.scale.set(k * (0.55 + 0.45 * rebond(e)) * (1 + 0.05 * Math.sin(u * 14))); b.rotation = Math.sin(u * 9) * 0.05; b.alpha = s;
-      cerne.scale.set(kc * rebond(e)); cerne.rotation = u * 0.5; cerne.alpha = 0.9 * s;
-      lueur[0]!.alpha = 0.7 * e * s; lueur[1]!.alpha = 0.45 * e * s; lueur[1]!.rotation = u * 1.6;
-    });
-    [b, cerne, ...lueur].forEach((x) => x.destroy());
-    void this.s.assombrir(0, 350);
-  }
+  /** Le personnage du joueur. */
+  heros(): Zone { return this.zone(document.querySelector("[data-ref=player]")); }
 
   /** Tremblement court de la page entière, amorti. */
-  private secouer(px: number): void {
+  secouer(px: number): void {
     const el = document.querySelector<HTMLElement>(".combat");
     if (!el) return;
     el.animate([0, 1, 2, 3, 4, 5].map((i) => ({ transform: i === 5 ? "none" : `translate(${hasard(-1, 1) * px * (1 - i / 5)}px, ${hasard(-1, 1) * px * (1 - i / 5)}px)` })), { duration: 260, easing: "linear" });

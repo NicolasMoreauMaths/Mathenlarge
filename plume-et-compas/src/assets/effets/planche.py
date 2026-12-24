@@ -25,6 +25,10 @@ IMAGES = {
     "etoile": (P("star_07"), 170), "etincelle": (P("star_04"), 130), "etoile5": (P("symbol_02"), 150), "impact": (P("scorch_01"), 240), "poudre": (P("dirt_02"), 200),
     "eclair0": (P("spark_05"), 330), "eclair1": (P("spark_06"), 330), "arc": (P("spark_01"), 230), "arc2": (P("spark_02"), 230),
     "fumee0": (P("smoke_07"), 200), "fumee1": (P("smoke_08"), 200), "spirale": (P("twirl_01"), 230), "croissant": (P("slash_02"), 230), "trace": (P("trace_06"), 230),
+    # feu : le dragon et le phénix
+    **{f"flamme{i}": (P(f"flame_{n:02d}"), 200) for i, n in enumerate([1, 2, 3, 4])}, "meche0": (P("flame_05"), 150), "meche1": (P("flame_06"), 150),
+    "torche0": (P("muzzle_02"), 260), "torche1": (P("muzzle_04"), 260), "braise": (P("fire_01"), 170),
+    "lune": (P("slash_03"), 220),
 }
 
 
@@ -50,7 +54,27 @@ def goutte(l, h):
     return a.resize((l, h), Image.LANCZOS)
 
 
-gouttes = [("goutte0", goutte(64, 64)), ("goutte1", goutte(64, 50)), ("goutte2", goutte(64, 36))]
+def forme(*points, trait=0):
+    """Une petite figure de géométrie : pleine, ou en contour si `trait` est donné."""
+    a = Image.new("L", (256, 256), 0)
+    d = ImageDraw.Draw(a)
+    if trait:
+        d.line([*points, points[0], points[1]], fill=255, width=trait, joint="curve")
+    else:
+        d.polygon(points, fill=255)
+    return a.resize((64, 64), Image.LANCZOS)
+
+
+def miette():
+    a = Image.new("L", (256, 112), 0)
+    d = ImageDraw.Draw(a)
+    d.arc((28, -96, 228, 100), 30, 150, fill=255, width=74)
+    return a.resize((64, 28), Image.LANCZOS)
+
+
+gouttes = [("goutte0", goutte(64, 64)), ("goutte1", goutte(64, 50)), ("goutte2", goutte(64, 36)), ("miette", miette()),
+           ("triangle", forme((128, 24), (236, 212), (20, 212))), ("triangle2", forme((128, 40), (222, 204), (34, 204), trait=30)),
+           ("carre", forme((40, 40), (216, 40), (216, 216), (40, 216))), ("carre2", forme((44, 44), (212, 44), (212, 212), (44, 212), trait=30))]
 images = sorted([(n, charge(*v)) for n, v in IMAGES.items()] + gouttes, key=lambda x: -x[1].height)
 x = y = MARGE
 haut = 0

@@ -15,7 +15,7 @@ declare module "virtual:spectacle" {
   export const spectacle: {
     effets: Spectacle | null;
     /** réponse donnée d'office, pour comparer les effets sans répondre aux questions */
-    reponse: Outcome | null;
+    reponse(): Outcome | null;
     fini(): void;
   } | null;
 }

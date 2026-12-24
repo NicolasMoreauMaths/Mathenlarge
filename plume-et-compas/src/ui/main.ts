@@ -378,7 +378,7 @@ function playSelected(targetUid?: number): void {
   const uid = inst.uid;
   const go = (outcome: Outcome | "none") => void resolveMove(combat, () => combatPlay(run, app.content, uid, card.def.target === "enemy" ? targetUid : undefined, outcome), uid);
   if (!needsQuiz(app.content, card.def)) { go("none"); return; }
-  if (__SPECTACLE__ && spectacle?.reponse) { go(spectacle.reponse); return; }
+  if (__SPECTACLE__) { const r = spectacle?.reponse(); if (r) { go(r); return; } }
   const ex = drawQuestion(card.def.tags);
   if (!ex) { go("hinted"); return; }
   app.busy = true;

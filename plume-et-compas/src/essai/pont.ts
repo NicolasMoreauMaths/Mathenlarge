@@ -2,4 +2,4 @@
 import type { Outcome } from "../ui/quizview.ts";
 import type { Spectacle } from "../ui/spectacle/spectacle.ts";
 
-export const spectacle = { effets: null as Spectacle | null, reponse: "correct" as Outcome | null, fini: (): void => {} };
+export const spectacle = { effets: null as Spectacle | null, reponse: (): Outcome | null => null, fini: (): void => {} };

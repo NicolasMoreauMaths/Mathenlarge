@@ -12,7 +12,7 @@ export type Point = { x: number; y: number };
 export type Couche = "bas" | "monstres" | "haut" | "lumiere";
 type Pose = { x: number; y: number; taille: number; tour?: number; teinte?: number; alpha?: number; couche?: Couche; hauteur?: number };
 type Grain = Pose & { vx: number; vy: number; poids?: number; vrille?: number; vie: number; vers?: number; frein?: number; attente?: number; sol?: number; auSol?: (x: number, y: number) => void };
-type Vivant = { objet: Container; g: Grain; age: number; base: number };
+type Vivant = { objet: Container; g: Grain; age: number; base: number; /** hauteur sur largeur */ forme: number };
 type Anim = { ms: number; age: number; pas: (t: number) => void; fini: () => void };
 
 export const douce = (t: number): number => 1 - (1 - t) ** 3;
@@ -37,7 +37,7 @@ export class Scene {
   private lenteur = 0;
   private image: HTMLImageElement;
   private sol = document.createElement("canvas");
-  private pinceau = document.createElement("canvas");
+  private tampons = new Map<string, HTMLCanvasElement>();
 
   private constructor(rendu: Renderer, image: HTMLImageElement) {
     this.rendu = rendu;
@@ -46,6 +46,7 @@ export class Scene {
     this.couches = { bas: c(), monstres: c(), haut: c(), lumiere: c() };
     this.couches.lumiere.blendMode = "add";
     this.voile.alpha = 0;
+    this.voile.tint = 0x0d1030;
     this.racine.addChild(this.voile, this.couches.bas, this.couches.monstres, this.couches.haut, this.couches.lumiere);
     const toile = rendu.canvas as HTMLCanvasElement;
     toile.id = "spectacle";
@@ -75,7 +76,7 @@ export class Scene {
 
   private taille(): void {
     this.rendu.resize(innerWidth, innerHeight);
-    this.voile.clear().rect(-60, -60, innerWidth + 120, innerHeight + 120).fill(0x0d1030);
+    this.voile.clear().rect(-60, -60, innerWidth + 120, innerHeight + 120).fill(0xffffff);
   }
 
   // ── Temps ────────────────────────────────────────────────────────────────
@@ -119,7 +120,8 @@ export class Scene {
         if (g.auSol) { g.auSol(o.x, g.sol); o.destroy(); return false; }
         o.y = g.sol; g.vy *= -0.38; g.vx *= 0.6; g.vrille = (g.vrille ?? 0) * 0.4;
       }
-      o.scale.set(v.base * (1 + ((g.vers ?? 1) - 1) * k));
+      const e = v.base * (1 + ((g.vers ?? 1) - 1) * k);
+      o.scale.set(e, e * v.forme);
       o.alpha = (g.alpha ?? 1) * Math.min(1, (1 - k) * 3);
       return true;
     });
@@ -137,7 +139,8 @@ export class Scene {
   pause(ms: number): Promise<void> { return this.anim(ms, () => {}); }
   /** Le temps se fige un instant : le coup a du poids. */
   arret(ms: number): void { this.fige = Math.max(this.fige, ms); }
-  assombrir(fort: number, ms: number): Promise<void> {
+  assombrir(fort: number, ms: number, teinte?: number): Promise<void> {
+    if (teinte !== undefined) this.voile.tint = teinte;
     const de = this.voile.alpha;
     return this.anim(ms, (t) => { this.voile.alpha = de + (fort - de) * t; });
   }
@@ -162,7 +165,7 @@ export class Scene {
   /** Un objet déjà posé devient une particule. */
   lancer(objet: Container, g: Grain): void {
     objet.visible = !g.attente;
-    this.vivants.push({ objet, g, age: 0, base: objet.scale.x });
+    this.vivants.push({ objet, g, age: 0, base: objet.scale.x, forme: objet.scale.y / objet.scale.x });
     this.reveiller();
   }
   nombre(n: number): number { return Math.max(1, Math.round(n * this.qualite)); }
@@ -179,20 +182,29 @@ export class Scene {
   }
   essuyer(): void { this.sol.getContext("2d")!.clearRect(0, 0, this.sol.width, this.sol.height); }
   tacher(nom: Nom, x: number, y: number, taille: number, couleur: string, alpha: number, aplati = 0.45): void {
-    const [sx, sy, l, h] = cadres.cadres[nom] as [number, number, number, number];
-    const k = Math.max(l, h), p = this.pinceau, c = p.getContext("2d")!, r = this.sol.getBoundingClientRect();
-    p.width = l; p.height = h;
-    c.drawImage(this.image, sx, sy, l, h, 0, 0, l, h);
-    c.globalCompositeOperation = "source-in";
-    c.fillStyle = couleur;
-    c.fillRect(0, 0, l, h);
+    const p = this.tampon(nom, couleur), k = Math.max(p.width, p.height), r = this.sol.getBoundingClientRect();
     const s = this.sol.getContext("2d")!;
     s.save();
     s.globalAlpha = alpha;
     s.translate(x - r.left, y - r.top);
     s.scale(taille / k, (taille / k) * aplati);
     s.rotate(hasard(0, 6.28));
-    s.drawImage(p, -l / 2, -h / 2);
+    s.drawImage(p, -p.width / 2, -p.height / 2);
     s.restore();
+  }
+  /** Une image de la planche, d'une seule couleur, prête à être tamponnée sur une toile 2D. */
+  tampon(nom: Nom, couleur: string): HTMLCanvasElement {
+    const cle = nom + couleur;
+    let p = this.tampons.get(cle);
+    if (!p) {
+      const [sx, sy, l, h] = cadres.cadres[nom] as [number, number, number, number], c = (p = document.createElement("canvas")).getContext("2d")!;
+      p.width = l; p.height = h;
+      c.drawImage(this.image, sx, sy, l, h, 0, 0, l, h);
+      c.globalCompositeOperation = "source-in";
+      c.fillStyle = couleur;
+      c.fillRect(0, 0, l, h);
+      this.tampons.set(cle, p);
+    }
+    return p;
   }
 }
